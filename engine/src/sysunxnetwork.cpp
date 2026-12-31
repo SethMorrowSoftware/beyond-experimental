@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -33,13 +37,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //   of the network adapters this machine has.  For Linux and OS X, this uses getifaddrs
 //   to fetch the list and inet_ntop to convert the IP addresses to a human readable form.
 
-bool MCS_getnetworkinterfaces(MCStringRef& r_interfaces)
+bool OXTS_getnetworkinterfaces(OXTStringRef& r_interfaces)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCAutoListRef t_list;
-	t_success = MCListCreateMutable('\n', &t_list);
+	OXTAutoListRef t_list;
+	t_success = OXTListCreateMutable('\n', &t_list);
 
 	struct ifaddrs *t_if_addrs;
 	t_if_addrs = NULL;
@@ -53,22 +57,22 @@ bool MCS_getnetworkinterfaces(MCStringRef& r_interfaces)
 		{
 			if (t_success && t_curr_if_addr->ifa_addr != NULL && t_curr_if_addr->ifa_addr->sa_family == AF_INET)
 			{
-				MCAutoStringRef t_interface;
-				MCStringFormat(&t_interface, "%s", inet_ntop(AF_INET, &((struct sockaddr_in *) t_curr_if_addr->ifa_addr)->sin_addr, t_ip_buff, INET_ADDRSTRLEN));
-				t_success = MCListAppend(*t_list, *t_interface);
+				OXTAutoStringRef t_interface;
+				OXTStringFormat(&t_interface, "%s", inet_ntop(AF_INET, &((struct sockaddr_in *) t_curr_if_addr->ifa_addr)->sin_addr, t_ip_buff, INET_ADDRSTRLEN));
+				t_success = OXTListAppend(*t_list, *t_interface);
 			}
 		}
 		freeifaddrs(t_if_addrs);
 	}
 
 	if (t_success)
-		return MCListCopyAsString(*t_list, r_interfaces);
+		return OXTListCopyAsString(*t_list, r_interfaces);
 
 	return false;
 }
 
 /*
-void MCS_getnetworkinterfaces(MCExecPoint& ep)
+void OXTS_getnetworkinterfaces(OXTExecPoint& ep)
 {
 	ep.clear();
 

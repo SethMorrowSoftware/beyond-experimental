@@ -52,20 +52,20 @@ extern "C"
 
 // IM-2014-01-28: [[ HiDPI ]] Return the DPI scale factor of the main screen.
 //   This gives us the pixelscale for system-DPI-aware applications.
-MCGFloat MCWin32GetLogicalToScreenScale(void)
+OXTGFloat OXTWin32GetLogicalToScreenScale(void)
 {
 	// TODO - determine the correct value on Win8.1 - this may depend on the display in question
 
 	// IM-2014-08-08: [[ Bug 12372 ]] If pixel scaling is disabled, then
 	// we don't need to scale from logical -> screen.
-	if (!MCResGetUsePixelScaling())
+	if (!OXTResGetUsePixelScaling())
 		return 1.0;
 
 	uint32_t t_x, t_y;
-	t_x = ((MCScreenDC *)MCscreen)->getscreenxdpi();
-	t_y = ((MCScreenDC *)MCscreen)->getscreenydpi();
+	t_x = ((OXTScreenDC *)OXTscreen)->getscreenxdpi();
+	t_y = ((OXTScreenDC *)OXTscreen)->getscreenydpi();
 
-	return (MCGFloat) MCMax(t_x, t_y) / NORMAL_DENSITY;
+	return (OXTGFloat) OXTMax(t_x, t_y) / NORMAL_DENSITY;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -73,20 +73,20 @@ MCGFloat MCWin32GetLogicalToScreenScale(void)
 // IM-2014-01-28: [[ HiDPI ]] Return the DPI scale factor of the given monitor.
 //   For system-DPI-aware applications this will be the global system DPI value.
 //   For Per-Monitor-DPI-aware applications, this will be the effective DPI scale of the given monitor
-bool MCWin32GetMonitorPixelScale(HMONITOR p_monitor, MCGFloat &r_pixel_scale)
+bool OXTWin32GetMonitorPixelScale(HMONITOR p_monitor, OXTGFloat &r_pixel_scale)
 {
 	UINT t_xdpi, t_ydpi;
 	HRESULT t_result;
 	
 	// try to get per-monitor DPI setting
-	if (!MCWin32GetDpiForMonitor(t_result, p_monitor, kMCWin32MDTDefault, &t_xdpi, &t_ydpi) ||
+	if (!OXTWin32GetDpiForMonitor(t_result, p_monitor, kOXTWin32MDTDefault, &t_xdpi, &t_ydpi) ||
 		t_result != S_OK)
 	{
-		t_xdpi = ((MCScreenDC *)MCscreen)->getscreenxdpi();
-		t_ydpi = ((MCScreenDC *)MCscreen)->getscreenydpi();
+		t_xdpi = ((OXTScreenDC *)OXTscreen)->getscreenxdpi();
+		t_ydpi = ((OXTScreenDC *)OXTscreen)->getscreenydpi();
 	}
 
-	r_pixel_scale = (MCGFloat)MCMax(t_xdpi, t_ydpi) / NORMAL_DENSITY;
+	r_pixel_scale = (OXTGFloat)OXTMax(t_xdpi, t_ydpi) / NORMAL_DENSITY;
 
 	return true;
 }
@@ -94,98 +94,98 @@ bool MCWin32GetMonitorPixelScale(HMONITOR p_monitor, MCGFloat &r_pixel_scale)
 ///////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-08-08: [[ Bug 12372 ]] Set up dpi-awareness if pixel scaling is enabled
-void MCResPlatformInitPixelScaling()
+void OXTResPlatformInitPixelScaling()
 {
-	if (MCModeCanEnablePixelScaling() && MCModeGetPixelScalingEnabled())
+	if (OXTModeCanEnablePixelScaling() && OXTModeGetPixelScalingEnabled())
 	{
 		BOOL t_result;
-		/* UNCHECKED */ MCWin32SetProcessDPIAware(t_result);
+		/* UNCHECKED */ OXTWin32SetProcessDPIAware(t_result);
 	}
 }
 
 // IM-2014-01-27: [[ HiDPI ]] Return whether the application is DPI-aware
-bool MCResPlatformSupportsPixelScaling(void)
+bool OXTResPlatformSupportsPixelScaling(void)
 {
 	BOOL t_aware;
-	if (!MCWin32IsProcessDPIAware(t_aware) || !t_aware)
+	if (!OXTWin32IsProcessDPIAware(t_aware) || !t_aware)
 		return false;
 
 	// IM-2014-08-08: [[ Bug 12372 ]] Support for pixel scaling depends on
 	// whether or not it is enabled for the current environment.
-	return MCModeGetPixelScalingEnabled();
+	return OXTModeGetPixelScalingEnabled();
 }
 
 // IM-2014-01-27: [[ HiDPI ]] On Windows, DPI-awareness can only be set at app startup or in the app manifest
-bool MCResPlatformCanChangePixelScaling(void)
+bool OXTResPlatformCanChangePixelScaling(void)
 {
 	return false;
 }
 
 // IM-2014-01-30: [[ HiDPI ]] Pixel scale cannot be set on Windows
-bool MCResPlatformCanSetPixelScale(void)
+bool OXTResPlatformCanSetPixelScale(void)
 {
 	return false;
 }
 
 // IM-2014-01-30: [[ HiDPI ]] Pixel scale is 1.0 on Windows
-MCGFloat MCResPlatformGetDefaultPixelScale(void)
+OXTGFloat OXTResPlatformGetDefaultPixelScale(void)
 {
 	return 1.0;
 }
 
 // IM-2014-03-14: [[ HiDPI ]] UI scale is 1.0 on Windows
-MCGFloat MCResPlatformGetUIDeviceScale(void)
+OXTGFloat OXTResPlatformGetUIDeviceScale(void)
 {
 	return 1.0;
 }
 
 // IM-2014-01-30: [[ HiDPI ]] No-op as this cannot be modified at runtime on Windows
-void MCResPlatformHandleScaleChange(void)
+void OXTResPlatformHandleScaleChange(void)
 {
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
-extern MCGFloat MCWin32GetLogicalToScreenScale(void);
+extern OXTGFloat OXTWin32GetLogicalToScreenScale(void);
 
-MCPoint MCScreenDC::logicaltoscreenpoint(const MCPoint &p_point)
+OXTPoint OXTScreenDC::logicaltoscreenpoint(const OXTPoint &p_point)
 {
-	MCGFloat t_scale;
-	t_scale = MCWin32GetLogicalToScreenScale();
-	return MCPointTransform(p_point, MCGAffineTransformMakeScale(t_scale, t_scale));
+	OXTGFloat t_scale;
+	t_scale = OXTWin32GetLogicalToScreenScale();
+	return OXTPointTransform(p_point, OXTGAffineTransformMakeScale(t_scale, t_scale));
 }
 
-MCPoint MCScreenDC::screentologicalpoint(const MCPoint &p_point)
+OXTPoint OXTScreenDC::screentologicalpoint(const OXTPoint &p_point)
 {
-	MCGFloat t_scale;
-	t_scale = 1 / MCWin32GetLogicalToScreenScale();
-	return MCPointTransform(p_point, MCGAffineTransformMakeScale(t_scale, t_scale));
+	OXTGFloat t_scale;
+	t_scale = 1 / OXTWin32GetLogicalToScreenScale();
+	return OXTPointTransform(p_point, OXTGAffineTransformMakeScale(t_scale, t_scale));
 }
 
-MCRectangle MCScreenDC::logicaltoscreenrect(const MCRectangle &p_rect)
+OXTRectangle OXTScreenDC::logicaltoscreenrect(const OXTRectangle &p_rect)
 {
 	// IM-2014-04-21: [[ Bug 12236 ]] Switch to scaled floor function which
 	// gives consistent width & height for different x, y values
-	return MCRectangleGetScaledFloorRect(p_rect, MCWin32GetLogicalToScreenScale());
+	return OXTRectangleGetScaledFloorRect(p_rect, OXTWin32GetLogicalToScreenScale());
 }
 
-MCRectangle MCScreenDC::screentologicalrect(const MCRectangle &p_rect)
+OXTRectangle OXTScreenDC::screentologicalrect(const OXTRectangle &p_rect)
 {
 	// IM-2014-04-21: [[ Bug 12236 ]] Switch to scaled ceiling function which
 	// gives consistent width & height for different x, y values
-	return MCRectangleGetScaledCeilingRect(p_rect, 1 / MCWin32GetLogicalToScreenScale());
+	return OXTRectangleGetScaledCeilingRect(p_rect, 1 / OXTWin32GetLogicalToScreenScale());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline MCRectangle MCRectangleFromWin32RECT(const RECT &p_rect)
+static inline OXTRectangle OXTRectangleFromWin32RECT(const RECT &p_rect)
 {
-	return MCRectangleMake(p_rect.left, p_rect.top, p_rect.right - p_rect.left, p_rect.bottom - p_rect.top);
+	return OXTRectangleMake(p_rect.left, p_rect.top, p_rect.right - p_rect.left, p_rect.bottom - p_rect.top);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// IM-2014-01-28: [[ HiDPI ]] Set MCDisplay fields directly in monitor enumeration callback
+// IM-2014-01-28: [[ HiDPI ]] Set OXTDisplay fields directly in monitor enumeration callback
 static BOOL CALLBACK AddMonitorCallback(HMONITOR p_monitor, HDC p_monitor_dc, LPRECT p_rect, LPARAM p_displays)
 {
 	MONITORINFO t_info;
@@ -194,20 +194,20 @@ static BOOL CALLBACK AddMonitorCallback(HMONITOR p_monitor, HDC p_monitor_dc, LP
 	if (GetMonitorInfo(p_monitor, &t_info))
 	{
 		// IM-2014-01-28: [[ HiDPI ]] Get the pixel scale for each display
-		MCGFloat t_scale;
-		if (!MCWin32GetMonitorPixelScale(p_monitor, t_scale))
+		OXTGFloat t_scale;
+		if (!OXTWin32GetMonitorPixelScale(p_monitor, t_scale))
 			t_scale = 1.0;
 
 		// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
-		((MCDisplayList *)p_displays) -> add(MCscreen->screentologicalrect(MCRectangleFromWin32RECT(t_info.rcMonitor)),
-			MCscreen->screentologicalrect(MCRectangleFromWin32RECT(t_info.rcWork)), t_scale, (t_info.dwFlags & MONITORINFOF_PRIMARY) != 0);
+		((OXTDisplayList *)p_displays) -> add(OXTscreen->screentologicalrect(OXTRectangleFromWin32RECT(t_info.rcMonitor)),
+			OXTscreen->screentologicalrect(OXTRectangleFromWin32RECT(t_info.rcWork)), t_scale, (t_info.dwFlags & MONITORINFOF_PRIMARY) != 0);
 	}
 
 	return TRUE;
 }
 
-// IM-2014-01-28: [[ HiDPI ]] Refactored to handle display info caching in MCUIDC superclass
-bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
+// IM-2014-01-28: [[ HiDPI ]] Refactored to handle display info caching in OXTUIDC superclass
+bool OXTScreenDC::platform_getdisplays(bool p_effective, OXTDisplayList& x_displays)
 {
 	if (!EnumDisplayMonitors(NULL, NULL, AddMonitorCallback, (LPARAM)&x_displays) || x_displays . get_count() == 0)
 	{
@@ -216,13 +216,13 @@ bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_display
 
 		// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
 		x_displays . clear();
-		x_displays . add(MCRectangleMake(0, 0, platform_getwidth(), platform_getheight()), screentologicalrect(MCRectangleFromWin32RECT(r)), 1.0);
+		x_displays . add(OXTRectangleMake(0, 0, platform_getwidth(), platform_getheight()), screentologicalrect(OXTRectangleFromWin32RECT(r)), 1.0);
 	}
 
 	// While the engine hides the taskbar, all of a screen can be used
 	if (taskbarhidden)
 	{
-		MCDisplayList t_displays = std::move(x_displays);
+		OXTDisplayList t_displays = std::move(x_displays);
 		x_displays . clear();
 		for (uindex_t i = 0; i < t_displays . get_count(); i++)
 			x_displays . add(t_displays[i] . viewport, t_displays[i] . viewport, t_displays[i] . pixel_scale);
@@ -232,14 +232,14 @@ bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_display
 }
 
 // IM-2014-01-29: [[ HiDPI ]] We receive notification of desktop changes on Windows, so can safely cache display info
-bool MCScreenDC::platform_displayinfocacheable(void)
+bool OXTScreenDC::platform_displayinfocacheable(void)
 {
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint2 MCScreenDC::platform_getwidth()
+uint2 OXTScreenDC::platform_getwidth()
 {
 	HDC winhdc = GetDC(NULL);
 
@@ -249,12 +249,12 @@ uint2 MCScreenDC::platform_getwidth()
 	ReleaseDC(NULL, winhdc);
 
 	// IM-2014-01-28: [[ HiDPI ]] Convert screen width to logical size
-	t_width = t_width / MCWin32GetLogicalToScreenScale();
+	t_width = t_width / OXTWin32GetLogicalToScreenScale();
 
 	return t_width;
 }
 
-uint2 MCScreenDC::platform_getheight()
+uint2 OXTScreenDC::platform_getheight()
 {
 	HDC winhdc = GetDC(NULL);
 
@@ -264,14 +264,14 @@ uint2 MCScreenDC::platform_getheight()
 	ReleaseDC(NULL, winhdc);
 
 	// IM-2014-01-28: [[ HiDPI ]] Convert screen height to logical size
-	t_height = t_height / MCWin32GetLogicalToScreenScale();
+	t_height = t_height / OXTWin32GetLogicalToScreenScale();
 
 	return t_height;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::updatemetrics(void)
+void OXTScreenDC::updatemetrics(void)
 {
 	/* Get the DC representing the whole 'screen' so we can get default dpi
 	 * metrics from it. */
@@ -298,7 +298,7 @@ void MCScreenDC::updatemetrics(void)
 	}
 }
 
-void MCScreenDC::processdesktopchanged(bool p_notify, bool p_update_fonts)
+void OXTScreenDC::processdesktopchanged(bool p_notify, bool p_update_fonts)
 {
 	// IM-2014-01-28: [[ HiDPI ]] Use updatedisplayinfo() method to update & compare display details
 	bool t_changed;
@@ -314,10 +314,10 @@ void MCScreenDC::processdesktopchanged(bool p_notify, bool p_update_fonts)
 
     // Force a recompute of fonts as they may have changed
 	if (p_update_fonts)
-	    MCdispatcher->recomputefonts(NULL, true);
-    //MCRedrawDirtyScreen();
+	    OXTdispatcher->recomputefonts(NULL, true);
+    //OXTRedrawDirtyScreen();
     
 	// OXT-Beyond: (without a stack there is nobody to tell)
-	if (p_notify && t_changed && MCDefaultStackGet() != NULL)
-		MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_desktop_changed);
+	if (p_notify && t_changed && OXTDefaultStackGet() != NULL)
+		OXTscreen -> delaymessage(OXTDefaultStackGet() -> getcurcard(), OXTM_desktop_changed);
 }

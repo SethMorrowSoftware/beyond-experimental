@@ -24,12 +24,12 @@ static bool s_locked = false;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCMessagesAreLocked(void)
+bool OXTMessagesAreLocked(void)
 {
 	return s_locked;
 }
 
-void MCMessagesSetLocked(bool p_locked)
+void OXTMessagesSetLocked(bool p_locked)
 {
 	s_locked = p_locked;
 }

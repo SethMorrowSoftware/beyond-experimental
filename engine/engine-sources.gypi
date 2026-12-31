@@ -333,7 +333,7 @@
 			'src/aclipimport.h',
 			'src/attachedmenu.h',
 			'src/clipsound.h',
-			'src/MCBlock.h',
+			'src/OXTBlock.h',
 			'src/button.h',
 			'src/card.h',
 			'src/cardlst.h',

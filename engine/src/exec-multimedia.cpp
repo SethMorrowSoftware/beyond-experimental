@@ -53,7 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // OXT-Beyond: the settings of QuickTime that the engine only keeps, for the
 // stacks that set and read them. They are made as the engine starts, and the
 // thread that runs scripts is the only one that uses them.
-struct MCMultimediaSettings
+struct OXTMultimediaSettings
 {
 	intenum_t record_format = 0;
 	// Each names a codec or a device of QuickTime's, by four characters
@@ -68,128 +68,128 @@ struct MCMultimediaSettings
 	uint4 idle_rate = 50;
 };
 
-static MCMultimediaSettings s_settings;
+static OXTMultimediaSettings s_settings;
 
-void MCMultimediaInitialize(void)
+void OXTMultimediaInitialize(void)
 {
-	s_settings = MCMultimediaSettings();
-	MCMultimediaChangeDontUseQT(true);
+	s_settings = OXTMultimediaSettings();
+	OXTMultimediaChangeDontUseQT(true);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCMultimediaRecordFormat
+struct OXTMultimediaRecordFormat
 {
     intenum_t format;
 };
 
-static void MCMultimediaRecordFormatParse(MCExecContext& ctxt, MCStringRef p_input, MCMultimediaRecordFormat& r_format)
+static void OXTMultimediaRecordFormatParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTMultimediaRecordFormat& r_format)
 {
-    extern intenum_t MCQTGetRecordFormatId(MCStringRef);
-    r_format.format = MCQTGetRecordFormatId(p_input);
+    extern intenum_t OXTQTGetRecordFormatId(OXTStringRef);
+    r_format.format = OXTQTGetRecordFormatId(p_input);
 }
 
-static void MCMultimediaRecordFormatFormat(MCExecContext& ctxt, const MCMultimediaRecordFormat& p_format, MCStringRef& r_output)
+static void OXTMultimediaRecordFormatFormat(OXTExecContext& ctxt, const OXTMultimediaRecordFormat& p_format, OXTStringRef& r_output)
 {
-    extern MCStringRef MCQTGetRecordFormatLabel(intenum_t);
-    r_output = MCValueRetain(MCQTGetRecordFormatLabel(p_format.format));
+    extern OXTStringRef OXTQTGetRecordFormatLabel(intenum_t);
+    r_output = OXTValueRetain(OXTQTGetRecordFormatLabel(p_format.format));
 }
 
-static void MCMultimediaRecordFormatInit(MCExecContext& ctxt, MCMultimediaRecordFormat& r_format)
+static void OXTMultimediaRecordFormatInit(OXTExecContext& ctxt, OXTMultimediaRecordFormat& r_format)
 {
-    MCMemoryClear(&r_format, sizeof(MCMultimediaRecordFormat));
+    OXTMemoryClear(&r_format, sizeof(OXTMultimediaRecordFormat));
 }
 
-static void MCMultimediaRecordFormatFree(MCExecContext& ctxt, MCMultimediaRecordFormat& p_format)
-{
-}
-
-static void MCMultimediaRecordFormatCopy(MCExecContext& ctxt, const MCMultimediaRecordFormat& p_source, MCMultimediaRecordFormat& r_target)
+static void OXTMultimediaRecordFormatFree(OXTExecContext& ctxt, OXTMultimediaRecordFormat& p_format)
 {
 }
 
-static bool MCMultimediaRecordFormatIsEqualTo(const MCMultimediaRecordFormat& p_left, const MCMultimediaRecordFormat& p_right)
+static void OXTMultimediaRecordFormatCopy(OXTExecContext& ctxt, const OXTMultimediaRecordFormat& p_source, OXTMultimediaRecordFormat& r_target)
+{
+}
+
+static bool OXTMultimediaRecordFormatIsEqualTo(const OXTMultimediaRecordFormat& p_left, const OXTMultimediaRecordFormat& p_right)
 {
     return p_left . format == p_right . format;
 }
 
-static MCExecCustomTypeInfo _kMCMultimediaRecordFormatTypeInfo =
+static OXTExecCustomTypeInfo _kOXTMultimediaRecordFormatTypeInfo =
 {
     "Multimedia.RecordFormat",
-    sizeof(MCMultimediaRecordFormat),
-    (void *)MCMultimediaRecordFormatParse,
-    (void *)MCMultimediaRecordFormatFormat,
-    (void *)MCMultimediaRecordFormatFree,
+    sizeof(OXTMultimediaRecordFormat),
+    (void *)OXTMultimediaRecordFormatParse,
+    (void *)OXTMultimediaRecordFormatFormat,
+    (void *)OXTMultimediaRecordFormatFree,
 };
 
-MCExecCustomTypeInfo *kMCMultimediaRecordFormatTypeInfo = &_kMCMultimediaRecordFormatTypeInfo;
+OXTExecCustomTypeInfo *kOXTMultimediaRecordFormatTypeInfo = &_kOXTMultimediaRecordFormatTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMultimediaEvalQTVersion(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTMultimediaEvalQTVersion(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-    if (!MCTemplatesGetPlayer()->getversion(r_string))
+    if (!OXTTemplatesGetPlayer()->getversion(r_string))
         ctxt.Throw();
 }
 
 // SN-2014-06-25: [[ PlatformPlayer ]] Refactoring functions from quicktime.cpp
-void MCMultimediaEvalQTEffects(MCExecContext& ctxt, MCStringRef& r_result)
+void OXTMultimediaEvalQTEffects(OXTExecContext& ctxt, OXTStringRef& r_result)
 {
-    extern void MCQTEffectsList(MCStringRef &r_string);
-    MCQTEffectsList(r_result);
+    extern void OXTQTEffectsList(OXTStringRef &r_string);
+    OXTQTEffectsList(r_result);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // SN-2014-06-25: [[ PlatformPlayer ]] Now calling the function from quicktime.cpp
-void MCMultimediaEvalRecordCompressionTypes(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTMultimediaEvalRecordCompressionTypes(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-    extern void MCQTGetRecordCompressionList(MCStringRef &r_string);
-    MCQTGetRecordCompressionList(r_string);
+    extern void OXTQTGetRecordCompressionList(OXTStringRef &r_string);
+    OXTQTGetRecordCompressionList(r_string);
 }
 
-void MCMultimediaEvalRecordFormats(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTMultimediaEvalRecordFormats(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-    extern bool MCQTGetRecordFormatList(MCStringRef &r_string);
-    if (MCQTGetRecordFormatList(r_string))
+    extern bool OXTQTGetRecordFormatList(OXTStringRef &r_string);
+    if (OXTQTGetRecordFormatList(r_string))
         return;
     ctxt . Throw();
 }
 
 // SN-2014-06-25: [[ PlatformPlayer ]] Now calling the function from quicktime.cpp
-void MCMultimediaEvalRecordLoudness(MCExecContext& ctxt, integer_t& r_loudness)
+void OXTMultimediaEvalRecordLoudness(OXTExecContext& ctxt, integer_t& r_loudness)
 {
-	extern void MCQTGetRecordLoudness(integer_t &r_loudness);
-    MCQTGetRecordLoudness(r_loudness);
+	extern void OXTQTGetRecordLoudness(integer_t &r_loudness);
+    OXTQTGetRecordLoudness(r_loudness);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMultimediaEvalMovie(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTMultimediaEvalMovie(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
 #ifdef X11
 	IO_cleanprocesses();
 #else
 
-	real8 ctime = MCS_time();
+	real8 ctime = OXTS_time();
 	real8 etime = ctime;
-	MCscreen->handlepending(ctime, etime, True);
+	OXTscreen->handlepending(ctime, etime, True);
 #endif
 
-	MCAutoListRef t_list;
+	OXTAutoListRef t_list;
 	bool t_playing = false;
 	bool t_success = true;
-	if (MCPlayer::getplayers() != nil)
+	if (OXTPlayer::getplayers() != nil)
 	{
-		t_success = MCListCreateMutable('\n', &t_list);
+		t_success = OXTListCreateMutable('\n', &t_list);
 
-		MCPlayerHandle t_player(MCPlayer::getplayers());
+		OXTPlayerHandle t_player(OXTPlayer::getplayers());
 		while (t_success && t_player.IsValid())
 		{
 			if (t_player->isdisposable())
 			{
-				MCAutoValueRef t_string;
-				t_success = t_player->names(P_NAME, &t_string) && MCListAppend(*t_list, *t_string);
+				OXTAutoValueRef t_string;
+				t_success = t_player->names(P_NAME, &t_string) && OXTListAppend(*t_list, *t_string);
 				t_playing = true;
 			}
 			t_player = t_player->getnextplayer();
@@ -198,9 +198,9 @@ void MCMultimediaEvalMovie(MCExecContext& ctxt, MCStringRef& r_string)
 	if (t_success)
 	{
 		if (t_playing)
-			t_success = MCListCopyAsString(*t_list, r_string);
+			t_success = OXTListCopyAsString(*t_list, r_string);
 		else
-			t_success = MCStringCopy(MCNameGetString(MCN_done), r_string);
+			t_success = OXTStringCopy(OXTNameGetString(OXTN_done), r_string);
 	}
 	if (t_success)
 		return;
@@ -210,21 +210,21 @@ void MCMultimediaEvalMovie(MCExecContext& ctxt, MCStringRef& r_string)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMultimediaEvalMCISendString(MCExecContext& ctxt, MCStringRef p_command, MCStringRef& r_result)
+void OXTMultimediaEvalOXTISendString(OXTExecContext& ctxt, OXTStringRef p_command, OXTStringRef& r_result)
 {
-	MCAutoStringRef t_result;
+	OXTAutoStringRef t_result;
 	bool t_error;
     t_error = false;
-	if (MCS_mcisendstring(p_command, &t_result, t_error))
+	if (OXTS_mcisendstring(p_command, &t_result, t_error))
 	{
 		if (!t_error)
 		{
-			r_result = MCValueRetain(*t_result);
+			r_result = OXTValueRetain(*t_result);
 			ctxt.SetTheResultToEmpty();
 		}
 		else
 		{
-			r_result = MCValueRetain(kMCEmptyString);
+			r_result = OXTValueRetain(kOXTEmptyString);
 			ctxt.SetTheResultToValue(*t_result);
 		}
 
@@ -236,23 +236,23 @@ void MCMultimediaEvalMCISendString(MCExecContext& ctxt, MCStringRef p_command, M
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMultimediaEvalSound(MCExecContext& ctxt, MCStringRef& r_sound)
+void OXTMultimediaEvalSound(OXTExecContext& ctxt, OXTStringRef& r_sound)
 {
 #ifdef _MOBILE
-	extern void MCSystemGetPlayingSound(MCStringRef &r_sound);
-	MCStringRef t_sound;
-	MCSystemGetPlayingSound(t_sound);
-	if (MCStringIsEmpty(t_sound))
+	extern void OXTSystemGetPlayingSound(OXTStringRef &r_sound);
+	OXTStringRef t_sound;
+	OXTSystemGetPlayingSound(t_sound);
+	if (OXTStringIsEmpty(t_sound))
 	{
-		MCValueAssign(t_sound, MCSTR("done"));
+		OXTValueAssign(t_sound, OXTSTR("done"));
 	}
 	r_sound = t_sound;
 	return;
 #else
 	// (One that has ended is stopped then)
-	MCU_play();
-    MCAudioClip *t_playing;
-    t_playing = MCAudioClip::getplaying();
+	OXTU_play();
+    OXTAudioClip *t_playing;
+    t_playing = OXTAudioClip::getplaying();
     if (t_playing != nil)
 	{
 		t_playing -> getstringprop(ctxt, 0, P_NAME, False, r_sound);
@@ -260,7 +260,7 @@ void MCMultimediaEvalSound(MCExecContext& ctxt, MCStringRef& r_sound)
 	}
 	else
 	{
-		/* UNCHECKED */ MCStringCreateWithCString("done", r_sound);
+		/* UNCHECKED */ OXTStringCreateWithCString("done", r_sound);
 		return;
 	}
 #endif
@@ -268,146 +268,146 @@ void MCMultimediaEvalSound(MCExecContext& ctxt, MCStringRef& r_sound)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMultimediaExecStartPlayer(MCExecContext& ctxt, MCPlayer *p_target)
+void OXTMultimediaExecStartPlayer(OXTExecContext& ctxt, OXTPlayer *p_target)
 {
-	p_target->playstart(kMCEmptyString);
+	p_target->playstart(kOXTEmptyString);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMultimediaExecStopPlaying(MCExecContext& ctxt)
+void OXTMultimediaExecStopPlaying(OXTExecContext& ctxt)
 {
-	MCU_play_stop();
+	OXTU_play_stop();
 }
 
-void MCMultimediaExecStopPlayingObject(MCExecContext& ctxt, MCObject *p_object)
+void OXTMultimediaExecStopPlayingObject(OXTExecContext& ctxt, OXTObject *p_object)
 {
 	if (p_object->gettype() == CT_PLAYER)
 	{
-		MCPlayer *player = (MCPlayer *)p_object;
+		OXTPlayer *player = (OXTPlayer *)p_object;
 		if (player->isdisposable())
 			player->playstop();
 		else
 			player->playpause(True);
 	}
 	else
-		MCU_play_stop();
+		OXTU_play_stop();
 }
 
 // SN-2014-06-25 [[ PlatformPlayer ]] Now calling the function from quicktime.cpp
-void MCMultimediaExecStopRecording(MCExecContext& ctxt)
+void OXTMultimediaExecStopRecording(OXTExecContext& ctxt)
 {
-    extern void MCQTStopRecording(void);
-    MCQTStopRecording();
+    extern void OXTQTStopRecording(void);
+    OXTQTStopRecording();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // SN-2014-06-25: [[ PlatformPlayer ]] Now calling the function from quicktime.cpp
-void MCMultimediaExecRecord(MCExecContext& ctxt, MCStringRef p_filename)
+void OXTMultimediaExecRecord(OXTExecContext& ctxt, OXTStringRef p_filename)
 {
 	if (!ctxt . EnsurePrivacyIsAllowed())
 		return;
 
-	MCAutoStringRef soundfile;
-    MCS_resolvepath(p_filename, &soundfile);
+	OXTAutoStringRef soundfile;
+    OXTS_resolvepath(p_filename, &soundfile);
     
-	extern void MCQTRecordSound(MCStringRef soundfile);
-	MCQTRecordSound(*soundfile);
+	extern void OXTQTRecordSound(OXTStringRef soundfile);
+	OXTQTRecordSound(*soundfile);
 }
 
-void MCMultimediaExecRecordPause(MCExecContext& ctxt)
+void OXTMultimediaExecRecordPause(OXTExecContext& ctxt)
 {
-    extern void MCQTRecordPause(void);
-    MCQTRecordPause();
+    extern void OXTQTRecordPause(void);
+    OXTQTRecordPause();
 }
 
-void MCMultimediaExecRecordResume(MCExecContext& ctxt)
+void OXTMultimediaExecRecordResume(OXTExecContext& ctxt)
 {
-    extern void MCQTRecordResume(void);
-    MCQTRecordResume();
+    extern void OXTQTRecordResume(void);
+    OXTQTRecordResume();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // SN-2014-06-25: [[ PlatformPlayer ]] Now calling the function from quicktime.cpp
-void MCMultimediaExecAnswerEffect(MCExecContext &ctxt)
+void OXTMultimediaExecAnswerEffect(OXTExecContext &ctxt)
 {
-    MCScriptResultClear();
-    extern Boolean MCQTEffectsDialog(MCStringRef &r_data);
+    OXTScriptResultClear();
+    extern Boolean OXTQTEffectsDialog(OXTStringRef &r_data);
     
-    MCAutoStringRef t_value;    
-    if (MCQTEffectsDialog(&t_value))
+    OXTAutoStringRef t_value;    
+    if (OXTQTEffectsDialog(&t_value))
         ctxt . SetItToValue(*t_value);
 }
 
 // SN-2014-06-25: [[ PlatformPlayer ]] Now calling the function from quicktime.cpp
-void MCMultimediaExecAnswerRecord(MCExecContext &ctxt)
+void OXTMultimediaExecAnswerRecord(OXTExecContext &ctxt)
 {
-    MCScriptResultClear();
+    OXTScriptResultClear();
 
-    extern void MCQTRecordDialog();
-    MCQTRecordDialog();
+    extern void OXTQTRecordDialog();
+    OXTQTRecordDialog();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCPlayer* MCMultimediaExecGetClip(MCExecContext& ctxt, MCStringRef p_clip, int p_chunk_type)
+static OXTPlayer* OXTMultimediaExecGetClip(OXTExecContext& ctxt, OXTStringRef p_clip, int p_chunk_type)
 {
 	IO_cleanprocesses();
 	// Lookup the name we are searching for. If it doesn't exist, then no object can
 	// have it as a name.
 	if (p_chunk_type == CT_EXPRESSION)
 	{
-        // AL-2014-05-27: [[ Bug 12517 ]] MCNameLookup does not increase the ref count
-        MCNameRef t_name = MCNameLookupCaseless(p_clip);
+        // AL-2014-05-27: [[ Bug 12517 ]] OXTNameLookup does not increase the ref count
+        OXTNameRef t_name = OXTNameLookupCaseless(p_clip);
         if (t_name == nullptr)
             return nullptr;
-		return MCPlayer::FindPlayerByName(t_name);
+		return OXTPlayer::FindPlayerByName(t_name);
 	}
 	
     if (p_chunk_type == CT_ID)
 	{
         uint4 t_id;
-        if (!MCU_stoui4(p_clip, t_id))
+        if (!OXTU_stoui4(p_clip, t_id))
         {
         	ctxt . LegacyThrow(EE_PLAY_BADCLIP);
             return nullptr;
         }
 
-        return MCPlayer::FindPlayerById(t_id);
+        return OXTPlayer::FindPlayerById(t_id);
 	}
 
-    MCUnreachableReturn(nullptr);
+    OXTUnreachableReturn(nullptr);
 }
 
-void MCMultimediaExecLoadVideoClip(MCExecContext& ctxt, MCStack *p_target, int p_chunk_type, MCStringRef p_filename, bool p_looping, MCPoint *p_at, MCStringRef p_options, bool p_prepare)
+void OXTMultimediaExecLoadVideoClip(OXTExecContext& ctxt, OXTStack *p_target, int p_chunk_type, OXTStringRef p_filename, bool p_looping, OXTPoint *p_at, OXTStringRef p_options, bool p_prepare)
 {
-	MCAutoStringRef t_video_name;
-	MCAutoStringRef t_temp;
+	OXTAutoStringRef t_video_name;
+	OXTAutoStringRef t_temp;
 	Boolean tmpfile = False;
-	MCVideoClip *vcptr;
-	MCPlayer *tptr;
+	OXTVideoClip *vcptr;
+	OXTPlayer *tptr;
 	real8 scale;
 	Boolean dontrefresh;
-	MCStack *sptr;
+	OXTStack *sptr;
 
-	sptr = p_target != nil ? p_target : MCDefaultStackGet();
+	sptr = p_target != nil ? p_target : OXTDefaultStackGet();
 
-	MCNewAutoNameRef t_filename;
-	/* UNCHECKED */ MCNameCreate(p_filename, &t_filename);
-	if ((vcptr = (MCVideoClip *)(sptr->getAV((Chunk_term)p_chunk_type, p_filename, CT_VIDEO_CLIP))) == NULL &&
-		(vcptr = (MCVideoClip *)(sptr->getobjname(CT_VIDEO_CLIP, *t_filename))) == NULL)
+	OXTNewAutoNameRef t_filename;
+	/* UNCHECKED */ OXTNameCreate(p_filename, &t_filename);
+	if ((vcptr = (OXTVideoClip *)(sptr->getAV((Chunk_term)p_chunk_type, p_filename, CT_VIDEO_CLIP))) == NULL &&
+		(vcptr = (OXTVideoClip *)(sptr->getobjname(CT_VIDEO_CLIP, *t_filename))) == NULL)
 	{
-		MCAutoValueRef t_file;
+		OXTAutoValueRef t_file;
 		bool t_url = true;
-		if (MCStringGetLength(p_filename) < 4096)
+		if (OXTStringGetLength(p_filename) < 4096)
 		{
-			/* UNCHECKED */ MCStringCopy(p_filename, &t_video_name);
-			if (!MCS_exists(p_filename, True))
+			/* UNCHECKED */ OXTStringCopy(p_filename, &t_video_name);
+			if (!OXTS_exists(p_filename, True))
 			{
-				MCU_geturl(ctxt, p_filename, &t_file);
-				if (MCValueIsEmpty(*t_file))
+				OXTU_geturl(ctxt, p_filename, &t_file);
+				if (OXTValueIsEmpty(*t_file))
 				{
 					ctxt . SetTheResultToStaticCString("no data in videoClip");
 					return;
@@ -424,10 +424,10 @@ void MCMultimediaExecLoadVideoClip(MCExecContext& ctxt, MCStack *p_target, int p
             /* UNCHECKED */ t_file = p_filename;
 		if (t_url)
 		{
-			/* UNCHECKED */ MCS_tmpnam(&t_temp);
+			/* UNCHECKED */ OXTS_tmpnam(&t_temp);
 			IO_handle t_stream;
 			
-			if ((t_stream = MCS_open(*t_temp, kMCOpenFileModeWrite, False, False, 0)) == NULL)
+			if ((t_stream = OXTS_open(*t_temp, kOXTOpenFileModeWrite, False, False, 0)) == NULL)
 			{
 				ctxt . SetTheResultToStaticCString("error opening temp file");
 				return;
@@ -435,36 +435,36 @@ void MCMultimediaExecLoadVideoClip(MCExecContext& ctxt, MCStack *p_target, int p
 			// Write the downloaded (or passed) clip data to the temp file as
 			// raw bytes, so the player can open it.
 			IO_stat stat = IO_ERROR;
-			MCAutoDataRef t_data;
+			OXTAutoDataRef t_data;
 			if (ctxt . ConvertToData(*t_file, &t_data))
-				stat = IO_write(MCDataGetBytePtr(*t_data), 1, MCDataGetLength(*t_data), t_stream);
-			MCS_close(t_stream);
+				stat = IO_write(OXTDataGetBytePtr(*t_data), 1, OXTDataGetLength(*t_data), t_stream);
+			OXTS_close(t_stream);
 			if (stat != IO_NORMAL)
 			{
-				MCS_unlink(*t_temp);
+				OXTS_unlink(*t_temp);
 				ctxt . SetTheResultToStaticCString("error writing videoClip");
 				return;
 			}
 			tmpfile = True;
 		}
-		scale = MCTemplatesGetVideoClip()->getscale();
-		dontrefresh = MCTemplatesGetVideoClip()->getflag(F_DONT_REFRESH);
+		scale = OXTTemplatesGetVideoClip()->getscale();
+		dontrefresh = OXTTemplatesGetVideoClip()->getflag(F_DONT_REFRESH);
 	}
 	else
 	{
-		/* UNCHECKED */ MCStringCopy(MCNameGetString(vcptr->getname()), &t_video_name);
+		/* UNCHECKED */ OXTStringCopy(OXTNameGetString(vcptr->getname()), &t_video_name);
 	    /* UNCHECKED */ vcptr->getfile(&t_temp);
 		scale = vcptr->getscale();
 		dontrefresh = vcptr->getflag(F_DONT_REFRESH);
 		tmpfile = True;
 	}
-	tptr = (MCPlayer *)MCTemplatesGetPlayer()->clone(False, OP_NONE, false);
+	tptr = (OXTPlayer *)OXTTemplatesGetPlayer()->clone(False, OP_NONE, false);
     tptr -> setboolprop(ctxt, 0, P_SHOW_BORDER, False, false);
 	tptr->setfilename(*t_video_name, *t_temp, tmpfile);
 	tptr->open();
 	if (p_prepare)
 		tptr->setflag(False, F_VISIBLE);
-	MCRectangle trect = tptr->getrect();
+	OXTRectangle trect = tptr->getrect();
 	
 	if (p_at != nil)
 	{
@@ -473,7 +473,7 @@ void MCMultimediaExecLoadVideoClip(MCExecContext& ctxt, MCStack *p_target, int p
 	}
 	else
 	{
-		MCRectangle crect = tptr->getcard()->getrect();
+		OXTRectangle crect = tptr->getcard()->getrect();
 		trect.x = crect.width >> 1;
 		trect.y = crect.height >> 1;
 	}
@@ -483,100 +483,100 @@ void MCMultimediaExecLoadVideoClip(MCExecContext& ctxt, MCStack *p_target, int p
 	tptr->setflag(dontrefresh, F_DONT_REFRESH);
 	if (p_looping)
 		tptr->setflag(True, F_LOOPING);
-	if ((p_prepare && !tptr->prepare(p_options == nil ? kMCEmptyString : p_options)) ||
-	    (!p_prepare && !tptr->playstart(p_options == nil ? kMCEmptyString : p_options)))
+	if ((p_prepare && !tptr->prepare(p_options == nil ? kOXTEmptyString : p_options)) ||
+	    (!p_prepare && !tptr->playstart(p_options == nil ? kOXTEmptyString : p_options)))
 	{
 		if (tptr->isdisposable())
 			delete tptr;
 	}
 }
 
-void MCMultimediaExecPrepareVideoClip(MCExecContext& ctxt, MCStack *p_target, int p_chunk_type, MCStringRef p_clip, bool p_looping, MCPoint *p_at, MCStringRef p_options)
+void OXTMultimediaExecPrepareVideoClip(OXTExecContext& ctxt, OXTStack *p_target, int p_chunk_type, OXTStringRef p_clip, bool p_looping, OXTPoint *p_at, OXTStringRef p_options)
 {
-	MCMultimediaExecLoadVideoClip(ctxt, p_target, p_chunk_type, p_clip, p_looping, p_at, p_options, true);
+	OXTMultimediaExecLoadVideoClip(ctxt, p_target, p_chunk_type, p_clip, p_looping, p_at, p_options, true);
 }
 
-void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p_chunk_type, MCStringRef p_clip, bool p_looping, MCStringRef p_notes, double p_tempo)
+void OXTMultimediaExecPlayAudioClip(OXTExecContext& ctxt, OXTStack *p_target, int p_chunk_type, OXTStringRef p_clip, bool p_looping, OXTStringRef p_notes, double p_tempo)
 {
 	// (The script that hears that the clip before has stopped may delete the
 	// stack, and its clips with it)
-	MCStackHandle t_target;
+	OXTStackHandle t_target;
 	t_target = p_target;
 	
-    // AL-2014-09-12: [[ Bug 13428 ]] Missed an MCU_play_stop() in the refactoring
-    MCU_play_stop();
+    // AL-2014-09-12: [[ Bug 13428 ]] Missed an OXTU_play_stop() in the refactoring
+    OXTU_play_stop();
     
-	MCStack *sptr;
+	OXTStack *sptr;
 	if (p_target == nil)
-		sptr = MCDefaultStackGet();
+		sptr = OXTDefaultStackGet();
 	else
 		sptr = t_target . IsValid() ? t_target . Get() : nil;
 
-	if (!MCTemplatesGetAudioClip()->issupported())
+	if (!OXTTemplatesGetAudioClip()->issupported())
 	{
 #ifdef _MOBILE
-		extern bool MCSystemPlaySound(MCStringRef p_string, bool p_looping);
-		if (!MCSystemPlaySound(p_clip, p_looping))
-		MCScriptResultSet("no sound support");
+		extern bool OXTSystemPlaySound(OXTStringRef p_string, bool p_looping);
+		if (!OXTSystemPlaySound(p_clip, p_looping))
+		OXTScriptResultSet("no sound support");
 #endif
 		return;
 	}
 	
-	MCNewAutoNameRef t_clipname;
-	/* UNCHECKED */ MCNameCreate(p_clip, &t_clipname);
-	MCAudioClip *t_clip = nil;
+	OXTNewAutoNameRef t_clipname;
+	/* UNCHECKED */ OXTNameCreate(p_clip, &t_clipname);
+	OXTAudioClip *t_clip = nil;
 	if (sptr != nil)
 	{
-		t_clip = MCObjectCast<MCAudioClip>(sptr->getAV((Chunk_term)p_chunk_type, p_clip, CT_AUDIO_CLIP));
+		t_clip = OXTObjectCast<OXTAudioClip>(sptr->getAV((Chunk_term)p_chunk_type, p_clip, CT_AUDIO_CLIP));
 		if (t_clip == nil)
-			t_clip = MCObjectCast<MCAudioClip>(sptr->getobjname(CT_AUDIO_CLIP, *t_clipname));
+			t_clip = OXTObjectCast<OXTAudioClip>(sptr->getobjname(CT_AUDIO_CLIP, *t_clipname));
 	}
-	MCAudioClip::setplaying(t_clip);
+	OXTAudioClip::setplaying(t_clip);
 	if (t_clip == nil)
 	{
 		IO_handle stream;
 		// (What comes from a URL is read where it is, so it stays until then)
-		MCAutoDataRef t_data;
+		OXTAutoDataRef t_data;
 		
-		if (!MCS_exists(p_clip, True)
-		        || (stream = MCS_open(p_clip, kMCOpenFileModeRead, True, False, 0)) == NULL)
+		if (!OXTS_exists(p_clip, True)
+		        || (stream = OXTS_open(p_clip, kOXTOpenFileModeRead, True, False, 0)) == NULL)
 		{
-			MCAutoValueRef t_url;
-			MCU_geturl(ctxt, p_clip, &t_url);
-			if (MCValueIsEmpty(*t_url))
+			OXTAutoValueRef t_url;
+			OXTU_geturl(ctxt, p_clip, &t_url);
+			if (OXTValueIsEmpty(*t_url))
 			{
 				ctxt . SetTheResultToStaticCString("no data in audioClip");
 				return;
 			}
             /* UNCHECKED */ ctxt . ConvertToData(*t_url, &t_data);
-            stream = MCS_fakeopen(MCDataGetBytePtr(*t_data), MCDataGetLength(*t_data));
+            stream = OXTS_fakeopen(OXTDataGetBytePtr(*t_data), OXTDataGetLength(*t_data));
 		}
-		t_clip = new (nothrow) MCAudioClip;
-		MCAudioClip::setplaying(t_clip);
+		t_clip = new (nothrow) OXTAudioClip;
+		OXTAudioClip::setplaying(t_clip);
 		t_clip->setdisposable();
 		if (!t_clip->import(p_clip, stream))
 		{
-			MCS_close(stream);
-			MCScriptResultSet("error reading audioClip");
+			OXTS_close(stream);
+			OXTScriptResultSet("error reading audioClip");
 			// (which stops it)
 			delete t_clip;
 			ctxt . Throw();
 			return;
 		}
-		MCS_close(stream);
+		OXTS_close(stream);
 	}
 	// HyperCard's notes: the clip, taken to sound middle C, pitched for each
 	// note, as a clip of its own that goes when it has played
-	if (p_notes != nil && !MCStringIsEmpty(p_notes))
+	if (p_notes != nil && !OXTStringIsEmpty(p_notes))
 	{
-		MCAutoStringRefAsCString t_notes;
+		OXTAutoStringRefAsCString t_notes;
 		int16_t *t_source = nil, *t_melody = nil;
 		uint32_t t_count, t_rate, t_length;
 		if (t_notes . Lock(p_notes) &&
 		    t_clip -> getmono16(t_source, t_count, t_rate) &&
-		    MCHcRenderNotes(t_source, t_count, t_rate, *t_notes, p_tempo, t_melody, t_length))
+		    OXTHcRenderNotes(t_source, t_count, t_rate, *t_notes, p_tempo, t_melody, t_length))
 		{
-			MCAudioClip *t_notes_clip = new (nothrow) MCAudioClip;
+			OXTAudioClip *t_notes_clip = new (nothrow) OXTAudioClip;
 			if (t_notes_clip != nil)
 			{
 				t_notes_clip -> setmono16(t_melody, t_length, t_rate);
@@ -586,25 +586,25 @@ void MCMultimediaExecPlayAudioClip(MCExecContext& ctxt, MCStack *p_target, int p
 				if (t_clip -> isdisposable())
 					delete t_clip;
 				t_clip = t_notes_clip;
-				MCAudioClip::setplaying(t_clip);
+				OXTAudioClip::setplaying(t_clip);
 			}
 		}
 		delete[] t_source;
 		delete[] t_melody;
 	}
 	t_clip->setlooping(p_looping);
-	MCU_play();
+	OXTU_play();
 	// (It has gone already if there is nothing to play it on)
-	if (MCAudioClip::getplaying() != nil)
-		MCscreen->addtimer(MCAudioClip::getplaying(), MCM_internal, PLAY_RATE);
+	if (OXTAudioClip::getplaying() != nil)
+		OXTscreen->addtimer(OXTAudioClip::getplaying(), OXTM_internal, PLAY_RATE);
 }
 
-void MCMultimediaExecPlayStopAudio(MCExecContext& ctxt)
+void OXTMultimediaExecPlayStopAudio(OXTExecContext& ctxt)
 {
-	MCU_play_stop(); 
+	OXTU_play_stop(); 
 }
 
-void MCMultimediaExecPlayOperation(MCExecContext& ctxt, MCPlayer *p_player, int p_operation)
+void OXTMultimediaExecPlayOperation(OXTExecContext& ctxt, OXTPlayer *p_player, int p_operation)
 {
 	if (p_player != nil)
 	{	
@@ -639,67 +639,67 @@ void MCMultimediaExecPlayOperation(MCExecContext& ctxt, MCPlayer *p_player, int 
 		ctxt . SetTheResultToStaticCString("videoClip is not playing");
 }
 
-void MCMultimediaExecPlayVideoClip(MCExecContext& ctxt, MCStack *p_target, int p_chunk_type, MCStringRef p_clip, bool p_looping, MCPoint *p_at, MCStringRef p_options)
+void OXTMultimediaExecPlayVideoClip(OXTExecContext& ctxt, OXTStack *p_target, int p_chunk_type, OXTStringRef p_clip, bool p_looping, OXTPoint *p_at, OXTStringRef p_options)
 {
 #ifdef _MOBILE
 	// PM-2015-09-22: [[ Bug 15969 ]] Playing a video on iOS crashes when touching the screen
-	MCScriptCaller t_caller(ctxt);
+	OXTScriptCaller t_caller(ctxt);
 	
-	extern bool MCSystemPlayVideo(MCStringRef p_video);
-	if (!MCSystemPlayVideo(p_clip))
-		MCScriptResultSet("no video support");
+	extern bool OXTSystemPlayVideo(OXTStringRef p_video);
+	if (!OXTSystemPlayVideo(p_clip))
+		OXTScriptResultSet("no video support");
 	
 	return;
 #endif
 
-	MCPlayer *tptr = MCMultimediaExecGetClip(ctxt, p_clip, p_chunk_type);
+	OXTPlayer *tptr = OXTMultimediaExecGetClip(ctxt, p_clip, p_chunk_type);
 	
 	if (ctxt . HasError())
 		return;
 	
 	if (tptr != nil)
-		MCMultimediaExecPlayOperation(ctxt, tptr, PP_UNDEFINED);
+		OXTMultimediaExecPlayOperation(ctxt, tptr, PP_UNDEFINED);
 	else
-		MCMultimediaExecLoadVideoClip(ctxt, p_target, p_chunk_type, p_clip, p_looping, p_at, p_options, false);
+		OXTMultimediaExecLoadVideoClip(ctxt, p_target, p_chunk_type, p_clip, p_looping, p_at, p_options, false);
 }
 
-void MCMultimediaExecPlayPlayerOperation(MCExecContext& ctxt, MCStack *p_target, int p_chunk_type, MCStringRef p_player, int p_player_chunk_type, int p_operation)
+void OXTMultimediaExecPlayPlayerOperation(OXTExecContext& ctxt, OXTStack *p_target, int p_chunk_type, OXTStringRef p_player, int p_player_chunk_type, int p_operation)
 {
 	IO_cleanprocesses();
-	MCStack *t_stack = p_target == nil ? MCDefaultStackGet() : p_target;
-	MCPlayer *tptr = (MCPlayer *)t_stack->getcard()->getchild((Chunk_term)p_chunk_type, p_player, CT_PLAYER, (Chunk_term)p_player_chunk_type);
-	MCMultimediaExecPlayOperation(ctxt, tptr, p_operation);
+	OXTStack *t_stack = p_target == nil ? OXTDefaultStackGet() : p_target;
+	OXTPlayer *tptr = (OXTPlayer *)t_stack->getcard()->getchild((Chunk_term)p_chunk_type, p_player, CT_PLAYER, (Chunk_term)p_player_chunk_type);
+	OXTMultimediaExecPlayOperation(ctxt, tptr, p_operation);
 }
 
-void MCMultimediaExecPlayVideoOperation(MCExecContext& ctxt, MCStack *p_target, int p_chunk_type, MCStringRef p_clip, int p_operation)
+void OXTMultimediaExecPlayVideoOperation(OXTExecContext& ctxt, OXTStack *p_target, int p_chunk_type, OXTStringRef p_clip, int p_operation)
 {
 #ifdef _MOBILE
-		extern bool MCSystemStopVideo();
-		if (!MCSystemStopVideo())
-			MCScriptResultSet("no video support");
+		extern bool OXTSystemStopVideo();
+		if (!OXTSystemStopVideo())
+			OXTScriptResultSet("no video support");
 		return;
 #endif
-	MCPlayer *tptr = MCMultimediaExecGetClip(ctxt, p_clip, p_chunk_type);
+	OXTPlayer *tptr = OXTMultimediaExecGetClip(ctxt, p_clip, p_chunk_type);
 	
 	if (ctxt . HasError())
 		return;
 	
-	MCMultimediaExecPlayOperation(ctxt, tptr, p_operation);
+	OXTMultimediaExecPlayOperation(ctxt, tptr, p_operation);
 }
 
-void MCMultimediaExecPlayLastVideoOperation(MCExecContext& ctxt, int p_operation)
+void OXTMultimediaExecPlayLastVideoOperation(OXTExecContext& ctxt, int p_operation)
 {
-	MCMultimediaExecPlayOperation(ctxt, MCPlayer::getplayers(), p_operation);
+	OXTMultimediaExecPlayOperation(ctxt, OXTPlayer::getplayers(), p_operation);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMultimediaGetRecordFormat(MCExecContext& ctxt, MCMultimediaRecordFormat& r_value)
+void OXTMultimediaGetRecordFormat(OXTExecContext& ctxt, OXTMultimediaRecordFormat& r_value)
 {
     r_value.format = s_settings . record_format;
 }
 
-void MCMultimediaSetRecordFormat(MCExecContext& ctxt, const MCMultimediaRecordFormat& p_value)
+void OXTMultimediaSetRecordFormat(OXTExecContext& ctxt, const OXTMultimediaRecordFormat& p_value)
 {
     s_settings . record_format = p_value.format;
 }
@@ -707,65 +707,65 @@ void MCMultimediaSetRecordFormat(MCExecContext& ctxt, const MCMultimediaRecordFo
 // Keep the first four characters of a text. OXT-Beyond: a shorter one, which
 // LiveCode 6 refused, is filled up with zeros. Four bytes were copied whatever
 // its length, so what lay behind it in memory became part of it.
-static void set_record_code(MCStringRef p_value, char (&r_code)[5])
+static void set_record_code(OXTStringRef p_value, char (&r_code)[5])
 {
-    MCAutoMallocPointer<char> t_value;
-    /* UNCHECKED */ MCStringConvertToCString(p_value, &t_value);
+    OXTAutoMallocPointer<char> t_value;
+    /* UNCHECKED */ OXTStringConvertToCString(p_value, &t_value);
     strncpy(r_code, *t_value, 4);
 }
 
-void MCMultimediaGetRecordCompression(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTMultimediaGetRecordCompression(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	if (MCStringCreateWithNativeChars((const char_t*)s_settings . record_compression, 4, r_value))
+	if (OXTStringCreateWithNativeChars((const char_t*)s_settings . record_compression, 4, r_value))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCMultimediaSetRecordCompression(MCExecContext& ctxt, MCStringRef p_value)
+void OXTMultimediaSetRecordCompression(OXTExecContext& ctxt, OXTStringRef p_value)
 {
     set_record_code(p_value, s_settings . record_compression);
 }
 
-void MCMultimediaGetRecordInput(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTMultimediaGetRecordInput(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	if (MCStringCreateWithNativeChars((const char_t*)s_settings . record_input, 4, r_value))
+	if (OXTStringCreateWithNativeChars((const char_t*)s_settings . record_input, 4, r_value))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCMultimediaSetRecordInput(MCExecContext& ctxt, MCStringRef p_value)
+void OXTMultimediaSetRecordInput(OXTExecContext& ctxt, OXTStringRef p_value)
 {
     set_record_code(p_value, s_settings . record_input);
 }
 
-void MCMultimediaGetRecordSampleSize(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTMultimediaGetRecordSampleSize(OXTExecContext& ctxt, uinteger_t& r_value)
 {
 	r_value = s_settings . sample_size;
 }
 
-void MCMultimediaSetRecordSampleSize(MCExecContext& ctxt, uinteger_t p_value)
+void OXTMultimediaSetRecordSampleSize(OXTExecContext& ctxt, uinteger_t p_value)
 {
 	s_settings . sample_size = (p_value <= 8) ? 8 : 16;
 }
 
-void MCMultimediaGetRecordChannels(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTMultimediaGetRecordChannels(OXTExecContext& ctxt, uinteger_t& r_value)
 {
 	r_value = s_settings . channels;
 }
 
-void MCMultimediaSetRecordChannels(MCExecContext& ctxt, uinteger_t p_value)
+void OXTMultimediaSetRecordChannels(OXTExecContext& ctxt, uinteger_t p_value)
 {
 	s_settings . channels = (p_value <= 1) ? 1 : 2;
 }
 
-void MCMultimediaGetRecordRate(MCExecContext& ctxt, double& r_value)
+void OXTMultimediaGetRecordRate(OXTExecContext& ctxt, double& r_value)
 {
 	r_value = s_settings . rate;
 }
 
-void MCMultimediaSetRecordRate(MCExecContext& ctxt, double p_value)
+void OXTMultimediaSetRecordRate(OXTExecContext& ctxt, double p_value)
 {
 	if (p_value <= (8.000 + 11.025) / 2.0)
 		s_settings . rate = 8.000;
@@ -794,79 +794,79 @@ void MCMultimediaSetRecordRate(MCExecContext& ctxt, double p_value)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMultimediaGetPlayDestination(MCExecContext& ctxt, intenum_t& r_dest)
+void OXTMultimediaGetPlayDestination(OXTExecContext& ctxt, intenum_t& r_dest)
 {
-	MCTemplatesGetAudioClip() -> GetPlayDestination(ctxt, r_dest);
+	OXTTemplatesGetAudioClip() -> GetPlayDestination(ctxt, r_dest);
 }
 
-void MCMultimediaSetPlayDestination(MCExecContext& ctxt, intenum_t p_dest)
+void OXTMultimediaSetPlayDestination(OXTExecContext& ctxt, intenum_t p_dest)
 {
-	MCTemplatesGetAudioClip() -> SetPlayDestination(ctxt, p_dest);
+	OXTTemplatesGetAudioClip() -> SetPlayDestination(ctxt, p_dest);
 }
 
-void MCMultimediaGetPlayLoudness(MCExecContext& ctxt, uinteger_t& r_loudness)
+void OXTMultimediaGetPlayLoudness(OXTExecContext& ctxt, uinteger_t& r_loudness)
 {
     // AL-2014-08-12: [[ Bug 13161 ]] Get the global playLoudness rather than templateAudioClip playLoudness
     uint2 t_loudness = 0;
-    extern bool MCSystemGetPlayLoudness(uint2& r_loudness);
+    extern bool OXTSystemGetPlayLoudness(uint2& r_loudness);
 #ifdef _MOBILE
-    if (MCSystemGetPlayLoudness(t_loudness))
+    if (OXTSystemGetPlayLoudness(t_loudness))
 #else
         if (false)
 #endif
             ;
         else
-            t_loudness = MCS_getplayloudness();
+            t_loudness = OXTS_getplayloudness();
     
     r_loudness = t_loudness;
 }
 
-void MCMultimediaSetPlayLoudness(MCExecContext& ctxt, uinteger_t p_loudness)
+void OXTMultimediaSetPlayLoudness(OXTExecContext& ctxt, uinteger_t p_loudness)
 {
     // AL-2014-08-12: [[ Bug 13161 ]] Setting templateAudioClip playLoudness shouldn't set the global playLoudness
-    p_loudness = MCU_max(MCU_min((uint16_t)p_loudness, 100), 0);
+    p_loudness = OXTU_max(OXTU_min((uint16_t)p_loudness, 100), 0);
         
-    extern bool MCSystemSetPlayLoudness(uint2 loudness);
+    extern bool OXTSystemSetPlayLoudness(uint2 loudness);
 #ifdef _MOBILE
-    if (MCSystemSetPlayLoudness(p_loudness))
+    if (OXTSystemSetPlayLoudness(p_loudness))
         return;
 #endif
     
-    MCPlayer::SetPlayersVolume(p_loudness);
+    OXTPlayer::SetPlayersVolume(p_loudness);
     
-    MCS_setplayloudness(p_loudness);
+    OXTS_setplayloudness(p_loudness);
 
-	MCTemplatesGetAudioClip() -> SetPlayLoudness(ctxt, p_loudness);
+	OXTTemplatesGetAudioClip() -> SetPlayLoudness(ctxt, p_loudness);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMultimediaGetQtIdleRate(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTMultimediaGetQtIdleRate(OXTExecContext& ctxt, uinteger_t& r_value)
 {
 	r_value = s_settings . idle_rate;
 }
 
-void MCMultimediaSetQtIdleRate(MCExecContext& ctxt, uinteger_t p_value)
+void OXTMultimediaSetQtIdleRate(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	s_settings . idle_rate = MCU_max(p_value, (uint4)1);
+	s_settings . idle_rate = OXTU_max(p_value, (uint4)1);
 }
 
-void MCMultimediaGetDontUseQt(MCExecContext& ctxt, bool& r_value)
+void OXTMultimediaGetDontUseQt(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCMultimediaDontUseQT();
+	r_value = OXTMultimediaDontUseQT();
 }
 
-void MCMultimediaSetDontUseQt(MCExecContext& ctxt, bool p_value)
+void OXTMultimediaSetDontUseQt(OXTExecContext& ctxt, bool p_value)
 {
-	MCMultimediaChangeDontUseQT(p_value);
+	OXTMultimediaChangeDontUseQT(p_value);
 }
 
-void MCMultimediaGetDontUseQtEffects(MCExecContext& ctxt, bool& r_value)
+void OXTMultimediaGetDontUseQtEffects(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = s_settings . dont_use_effects;
 }
 
-void MCMultimediaSetDontUseQtEffects(MCExecContext& ctxt, bool p_value)
+void OXTMultimediaSetDontUseQtEffects(OXTExecContext& ctxt, bool p_value)
 {
 	s_settings . dont_use_effects = p_value;
 }
@@ -874,17 +874,17 @@ void MCMultimediaSetDontUseQtEffects(MCExecContext& ctxt, bool p_value)
 ////////////////////////////////////////////////////////////////////////////////
 
 // OXT-Beyond: only the QuickTime of a 32-bit Mac ever made this true
-void MCMultimediaGetRecording(MCExecContext& ctxt, bool& r_value)
+void OXTMultimediaGetRecording(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = false;
 }
 
 // SN-2014-06-25: [[ PlatformPlayer ]] Refactoring functions from quicktime.cpp
-void MCMultimediaSetRecording(MCExecContext& ctxt, bool p_value)
+void OXTMultimediaSetRecording(OXTExecContext& ctxt, bool p_value)
 {
 	if (!p_value)
     {
-        extern void MCQTStopRecording(void);
-        MCQTStopRecording();
+        extern void OXTQTStopRecording(void);
+        OXTQTStopRecording();
     }
 }

@@ -33,16 +33,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 void surface_extract_alpha(void *p_pixels, uint4 p_pixel_stride, void *p_alpha, uint4 p_alpha_stride, uint4 p_width, uint4 p_height);
 
-MCWindowShape *MCImage::makewindowshape(const MCGIntegerSize &p_size)
+OXTWindowShape *OXTImage::makewindowshape(const OXTGIntegerSize &p_size)
 {
 	bool t_success;
 	t_success = true;
 
-	MCWindowShape *t_mask;
-	if (!MCMemoryNew(t_mask))
+	OXTWindowShape *t_mask;
+	if (!OXTMemoryNew(t_mask))
 		return nil;
 	
-	MCImageBitmap *t_bitmap = nil;
+	OXTImageBitmap *t_bitmap = nil;
 	bool t_has_mask = false, t_has_alpha = false;
 	
 	t_success = lockbitmap(true, true, &p_size, t_bitmap);
@@ -53,7 +53,7 @@ MCWindowShape *MCImage::makewindowshape(const MCGIntegerSize &p_size)
 		t_mask -> width = t_bitmap -> width;
 		t_mask -> height = t_bitmap -> height;
 		
-		t_has_mask = MCImageBitmapHasTransparency(t_bitmap, t_has_alpha);
+		t_has_mask = OXTImageBitmapHasTransparency(t_bitmap, t_has_alpha);
 		if (t_has_alpha)
 		{
 			// The mask is not sharp.
@@ -78,7 +78,7 @@ MCWindowShape *MCImage::makewindowshape(const MCGIntegerSize &p_size)
 			t_mask -> data = nil;
 
 			// Handle is region.
-			t_success = nil != (t_mask -> handle = ((MCScreenDC *)MCscreen) -> BitmapToRegion(t_bitmap));
+			t_success = nil != (t_mask -> handle = ((OXTScreenDC *)OXTscreen) -> BitmapToRegion(t_bitmap));
 		}
 		else
 			t_success = false;
@@ -88,7 +88,7 @@ MCWindowShape *MCImage::makewindowshape(const MCGIntegerSize &p_size)
 	if (t_success)
 		return t_mask;
 
-	MCMemoryDelete(t_mask);
+	OXTMemoryDelete(t_mask);
 
 	return nil;
 }
@@ -111,7 +111,7 @@ static inline uint32_t packed_bilinear_bounded(uint32_t x, uint8_t a, uint32_t y
 // It seems that the only DIB format that is guaranteed to be accepted by apps such as
 // WordPad and Paint is 3-byte per pixel RGB...
 //
-bool MCImageBitmapToDIB(MCImageBitmap *p_bitmap, MCWinSysHandle &r_dib)
+bool OXTImageBitmapToDIB(OXTImageBitmap *p_bitmap, OXTWinSysHandle &r_dib)
 {
 	HGLOBAL t_handle = nil;
 
@@ -124,7 +124,7 @@ bool MCImageBitmapToDIB(MCImageBitmap *p_bitmap, MCWinSysHandle &r_dib)
 		return false;
 
 	BITMAPINFOHEADER *t_header = (BITMAPINFOHEADER*)t_handle;
-	MCMemoryClear(t_header, sizeof(BITMAPINFOHEADER));
+	OXTMemoryClear(t_header, sizeof(BITMAPINFOHEADER));
 	t_header -> biSize = sizeof(BITMAPINFOHEADER);
 	t_header -> biWidth = p_bitmap->width;
 	t_header -> biHeight = p_bitmap->height;
@@ -154,12 +154,12 @@ bool MCImageBitmapToDIB(MCImageBitmap *p_bitmap, MCWinSysHandle &r_dib)
 		t_src_ptr -= p_bitmap->stride;
 	}
 
-	r_dib = (MCWinSysHandle)t_handle;
+	r_dib = (OXTWinSysHandle)t_handle;
 
 	return true;
 }
 
-bool MCImageBitmapToV5DIB(MCImageBitmap *p_bitmap, MCWinSysHandle &r_dib)
+bool OXTImageBitmapToV5DIB(OXTImageBitmap *p_bitmap, OXTWinSysHandle &r_dib)
 {
 	HGLOBAL t_handle = nil;
 
@@ -171,7 +171,7 @@ bool MCImageBitmapToV5DIB(MCImageBitmap *p_bitmap, MCWinSysHandle &r_dib)
 		return false;
 
 	BITMAPV5HEADER *t_header = (BITMAPV5HEADER*)t_handle;
-	MCMemoryClear(t_header, sizeof(BITMAPV5HEADER));
+	OXTMemoryClear(t_header, sizeof(BITMAPV5HEADER));
 	t_header -> bV5Size = sizeof(BITMAPV5HEADER);
 	t_header -> bV5Width = p_bitmap->width;
 	t_header -> bV5Height = p_bitmap->height;
@@ -194,17 +194,17 @@ bool MCImageBitmapToV5DIB(MCImageBitmap *p_bitmap, MCWinSysHandle &r_dib)
 
 	for (uindex_t y = 0; y < p_bitmap->height; y++)
 	{
-		MCMemoryCopy(t_dst_ptr, t_src_ptr, t_stride);
+		OXTMemoryCopy(t_dst_ptr, t_src_ptr, t_stride);
 		t_dst_ptr += t_stride;
 		t_src_ptr -= p_bitmap->stride;
 	}
 
-	r_dib = (MCWinSysHandle)t_handle;
+	r_dib = (OXTWinSysHandle)t_handle;
 
 	return true;
 }
 
-bool MCImageBitmapToEnhancedMetafile(MCImageBitmap *p_bitmap, MCWinSysEnhMetafileHandle &r_enh_metafile)
+bool OXTImageBitmapToEnhancedMetafile(OXTImageBitmap *p_bitmap, OXTWinSysEnhMetafileHandle &r_enh_metafile)
 {
 	bool t_success = true;
 
@@ -221,7 +221,7 @@ bool MCImageBitmapToEnhancedMetafile(MCImageBitmap *p_bitmap, MCWinSysEnhMetafil
 	if (t_success)
 		t_success = create_temporary_dib(t_src_dc, p_bitmap->width, p_bitmap->height, t_hbitmap, t_bits);
 	if (t_success)
-		MCMemoryCopy(t_bits, p_bitmap->data, p_bitmap->stride * p_bitmap->height);
+		OXTMemoryCopy(t_bits, p_bitmap->data, p_bitmap->stride * p_bitmap->height);
 
 	if (t_success)
 	{
@@ -259,7 +259,7 @@ bool MCImageBitmapToEnhancedMetafile(MCImageBitmap *p_bitmap, MCWinSysEnhMetafil
 		DeleteDC(t_src_dc);
 
 	if (t_success)
-		r_enh_metafile = (MCWinSysEnhMetafileHandle)t_emetafile;
+		r_enh_metafile = (OXTWinSysEnhMetafileHandle)t_emetafile;
 	else
 	{
 		if (t_emetafile != nil)
@@ -306,14 +306,14 @@ bool MCImageBitmapToEnhancedMetafile(MCImageBitmap *p_bitmap, MCWinSysEnhMetafil
 //   RestoreDC
 //
 
-extern bool MCImageBitmapSplitHBITMAPWithMask(HDC p_dc, MCImageBitmap *p_bitmap, HBITMAP &r_bitmap, HBITMAP &r_mask);
-bool MCImageBitmapToMetafile(MCImageBitmap *p_bitmap, MCWinSysMetafileHandle &r_metafile)
+extern bool OXTImageBitmapSplitHBITMAPWithMask(HDC p_dc, OXTImageBitmap *p_bitmap, HBITMAP &r_bitmap, HBITMAP &r_mask);
+bool OXTImageBitmapToMetafile(OXTImageBitmap *p_bitmap, OXTWinSysMetafileHandle &r_metafile)
 {
 	bool t_success = true;
 
 	// OXT-Beyond: has a DC in no-UI mode too (w32dc.h)
 	HDC t_src_dc;
-	t_src_dc = MCWin32GetScreenSourceDC();
+	t_src_dc = OXTWin32GetScreenSourceDC();
 
 	HDC t_dst_dc;
 	t_success = nil != (t_dst_dc = CreateMetaFileA(NULL));
@@ -322,7 +322,7 @@ bool MCImageBitmapToMetafile(MCImageBitmap *p_bitmap, MCWinSysMetafileHandle &r_
 	HBITMAP t_hmask = nil;
 
 	if (t_success)
-		t_success = MCImageBitmapSplitHBITMAPWithMask(t_src_dc, p_bitmap, t_hbitmap, t_hmask);
+		t_success = OXTImageBitmapSplitHBITMAPWithMask(t_src_dc, p_bitmap, t_hbitmap, t_hmask);
 
 	if (t_success)
 	{
@@ -396,7 +396,7 @@ bool MCImageBitmapToMetafile(MCImageBitmap *p_bitmap, MCWinSysMetafileHandle &r_
 		DeleteObject(t_hmask);
 
 	if (t_success)
-		r_metafile = (MCWinSysMetafileHandle)t_pict;
+		r_metafile = (OXTWinSysMetafileHandle)t_pict;
 	else
 	{
 		if (t_metafile != nil)
@@ -406,10 +406,10 @@ bool MCImageBitmapToMetafile(MCImageBitmap *p_bitmap, MCWinSysMetafileHandle &r_
 	return t_success;
 }
 
-bool MCImageBitmapToDragImage(MCImageBitmap *p_bitmap, MCDataRef &r_dragimage)
+bool OXTImageBitmapToDragImage(OXTImageBitmap *p_bitmap, OXTDataRef &r_dragimage)
 {
 	uint32_t t_header_size;
-	if (MCOSVersionGetCurrent() <= MCOSVersionMake(5,0,0))
+	if (OXTOSVersionGetCurrent() <= OXTOSVersionMake(5,0,0))
 		t_header_size = sizeof(BITMAPINFOHEADER);
 	else
 		t_header_size = sizeof(BITMAPV4HEADER);
@@ -421,7 +421,7 @@ bool MCImageBitmapToDragImage(MCImageBitmap *p_bitmap, MCDataRef &r_dragimage)
 	t_data_size = t_header_size + t_image_size;
 
 	char *t_data = nil;
-	MCAutoByteArray t_buffer;
+	OXTAutoByteArray t_buffer;
 	if (!t_buffer.New(t_data_size))
 		return false;
 
@@ -432,12 +432,12 @@ bool MCImageBitmapToDragImage(MCImageBitmap *p_bitmap, MCDataRef &r_dragimage)
 	t_out_bits = t_data + t_header_size;
 
 	// First we copy the bits of the image into our DIB
-	MCMemoryCopy(t_out_bits, p_bitmap->data, t_image_size);
+	OXTMemoryCopy(t_out_bits, p_bitmap->data, t_image_size);
 
 	// For pre-Vista versions, we composite each pixel against white then set
 	// all transparent pixels to a color key value. This value at the moment
 	// is a fixed, arbitrarily chosen value.
-	if (MCOSVersionGetCurrent() <= MCOSVersionMake(5,0,0))
+	if (OXTOSVersionGetCurrent() <= OXTOSVersionMake(5,0,0))
 	{
 		char *t_ptr;
 		t_ptr = t_out_bits;
@@ -477,7 +477,7 @@ bool MCImageBitmapToDragImage(MCImageBitmap *p_bitmap, MCDataRef &r_dragimage)
 	{
 		BITMAPV4HEADER *t_header;
 		t_header = (BITMAPV4HEADER *)t_data;
-		MCMemoryClear(t_header, sizeof(BITMAPV4HEADER));
+		OXTMemoryClear(t_header, sizeof(BITMAPV4HEADER));
 		t_header -> bV4Size = sizeof(BITMAPV4HEADER);
 		t_header -> bV4Width = p_bitmap->width;
 		t_header -> bV4Height = -(int32_t)p_bitmap->height;
@@ -499,14 +499,14 @@ bool MCImageBitmapToDragImage(MCImageBitmap *p_bitmap, MCDataRef &r_dragimage)
 	return t_buffer.CreateDataAndRelease(r_dragimage);
 }
 
-void MCImage::converttodragimage(MCDataRef& r_output)
+void OXTImage::converttodragimage(OXTDataRef& r_output)
 {
-	MCImageBitmap *t_bitmap = nil;
+	OXTImageBitmap *t_bitmap = nil;
     
 	if (!lockbitmap(t_bitmap, true))
 		return;
 
-	/* UNCHECKED */ MCImageBitmapToDragImage(t_bitmap, r_output);
+	/* UNCHECKED */ OXTImageBitmapToDragImage(t_bitmap, r_output);
 
 	unlockbitmap(t_bitmap);
 }

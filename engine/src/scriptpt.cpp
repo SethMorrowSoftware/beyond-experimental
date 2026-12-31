@@ -116,22 +116,22 @@ static const unichar_t livecode_tag[] = {'l','i','v', 'e', 'c', 'o', 'd', 'e'};
 template <size_t N>
 static bool comes_next(const unichar_t *p_next, const unichar_t *p_end, const unichar_t (&p_text)[N])
 {
-	return size_t(p_end - p_next) >= N && MCMemoryCompare(p_next, p_text, sizeof(p_text)) == 0;
+	return size_t(p_end - p_next) >= N && OXTMemoryCompare(p_next, p_text, sizeof(p_text)) == 0;
 }
 
-MCScriptPoint::MCScriptPoint(MCObject *o, MCHandlerlist *hl, MCDataRef s)
+OXTScriptPoint::OXTScriptPoint(OXTObject *o, OXTHandlerlist *hl, OXTDataRef s)
 {
-    utf16_script = MCValueRetain(s);
-    length = MCDataGetLength(s) / 2 - 1;
+    utf16_script = OXTValueRetain(s);
+    length = OXTDataGetLength(s) / 2 - 1;
     
 	curobj = o;
 	curhlist = hl;
 	curhandler = NULL;
-	curptr = tokenptr = backupptr = (const unichar_t *)MCDataGetBytePtr(utf16_script);
+	curptr = tokenptr = backupptr = (const unichar_t *)OXTDataGetBytePtr(utf16_script);
     endptr = curptr + length;
     
     uindex_t t_index = 0;
-    codepoint = MCUnicodeCodepointAdvance(curptr, length, t_index);
+    codepoint = OXTUnicodeCodepointAdvance(curptr, length, t_index);
     curlength = t_index;
     
 	line = pos = 1;
@@ -143,23 +143,23 @@ MCScriptPoint::MCScriptPoint(MCObject *o, MCHandlerlist *hl, MCDataRef s)
 	m_literal_arrays = true;
 	m_constant_expression = false;
 	inittext();
-	token_nameref = MCValueRetain(kMCEmptyName);
+	token_nameref = OXTValueRetain(kOXTEmptyName);
 }
 
-MCScriptPoint::MCScriptPoint(MCObject *o, MCHandlerlist *hl, MCStringRef s)
+OXTScriptPoint::OXTScriptPoint(OXTObject *o, OXTHandlerlist *hl, OXTStringRef s)
 {
     unichar_t *t_unicode_string;
-    /* UNCHECKED */ MCStringConvertToUnicode(s, t_unicode_string, length);
-    /* UNCHECKED */ MCDataCreateWithBytesAndRelease((byte_t *)t_unicode_string, (length + 1) * 2, utf16_script);
+    /* UNCHECKED */ OXTStringConvertToUnicode(s, t_unicode_string, length);
+    /* UNCHECKED */ OXTDataCreateWithBytesAndRelease((byte_t *)t_unicode_string, (length + 1) * 2, utf16_script);
     
     curobj = o;
     curhlist = hl;
     curhandler = NULL;
-    curptr = tokenptr = backupptr = (const unichar_t *)MCDataGetBytePtr(utf16_script);
+    curptr = tokenptr = backupptr = (const unichar_t *)OXTDataGetBytePtr(utf16_script);
     endptr = curptr + length;
     
     uindex_t t_index = 0;
-    codepoint = MCUnicodeCodepointAdvance(curptr, length, t_index);
+    codepoint = OXTUnicodeCodepointAdvance(curptr, length, t_index);
     curlength = t_index;
     
     line = pos = 1;
@@ -171,12 +171,12 @@ MCScriptPoint::MCScriptPoint(MCObject *o, MCHandlerlist *hl, MCStringRef s)
     m_literal_arrays = true;
     m_constant_expression = false;
     inittext();
-    token_nameref = MCValueRetain(kMCEmptyName);
+    token_nameref = OXTValueRetain(kOXTEmptyName);
 }
 
-MCScriptPoint::MCScriptPoint(MCScriptPoint &sp)
+OXTScriptPoint::OXTScriptPoint(OXTScriptPoint &sp)
 {
-    utf16_script = MCValueRetain(sp . utf16_script);
+    utf16_script = OXTValueRetain(sp . utf16_script);
     endptr = sp.endptr;
     codepoint = sp.codepoint;
     curlength = sp.curlength;
@@ -198,14 +198,14 @@ MCScriptPoint::MCScriptPoint(MCScriptPoint &sp)
 	m_constant_expression = sp.m_constant_expression;
 	inittext();
 	copytext(sp);
-	token_nameref = MCValueRetain(kMCEmptyName);
+	token_nameref = OXTValueRetain(kOXTEmptyName);
     m_type = ST_UNDEFINED;
 }
 
-MCScriptPoint::MCScriptPoint(MCExecContext &ctxt)
-    : utf16_script(MCValueRetain(kMCEmptyData)),
-      length(MCDataGetLength(utf16_script)/sizeof(unichar_t)),
-      curptr(reinterpret_cast<const unichar_t*>(MCDataGetBytePtr(utf16_script))),
+OXTScriptPoint::OXTScriptPoint(OXTExecContext &ctxt)
+    : utf16_script(OXTValueRetain(kOXTEmptyData)),
+      length(OXTDataGetLength(utf16_script)/sizeof(unichar_t)),
+      curptr(reinterpret_cast<const unichar_t*>(OXTDataGetBytePtr(utf16_script))),
       tokenptr(curptr),
       backupptr(curptr),
       endptr(curptr + length)
@@ -224,24 +224,24 @@ MCScriptPoint::MCScriptPoint(MCExecContext &ctxt)
     m_literal_arrays = true;
     m_constant_expression = false;
     inittext();
-    token_nameref = MCValueRetain(kMCEmptyName);
+    token_nameref = OXTValueRetain(kOXTEmptyName);
     m_type = ST_UNDEFINED;
 }
 
-MCScriptPoint::MCScriptPoint(MCExecContext &ctxt, MCStringRef p_string)
+OXTScriptPoint::OXTScriptPoint(OXTExecContext &ctxt, OXTStringRef p_string)
 {
     unichar_t *t_unicode_string;
-	/* UNCHECKED */ MCStringConvertToUnicode(p_string, t_unicode_string, length);
-	/* UNCHECKED */ MCDataCreateWithBytesAndRelease((byte_t *)t_unicode_string, (length + 1) * 2, utf16_script);
+	/* UNCHECKED */ OXTStringConvertToUnicode(p_string, t_unicode_string, length);
+	/* UNCHECKED */ OXTDataCreateWithBytesAndRelease((byte_t *)t_unicode_string, (length + 1) * 2, utf16_script);
     
     curobj = ctxt . GetObject();
     curhlist = ctxt . GetHandlerList();
     curhandler = ctxt . GetHandler();
-    curptr = tokenptr = backupptr = (const unichar_t *)MCDataGetBytePtr(utf16_script);
+    curptr = tokenptr = backupptr = (const unichar_t *)OXTDataGetBytePtr(utf16_script);
     endptr = curptr + length;
     
     uindex_t t_index = 0;
-    codepoint = MCUnicodeCodepointAdvance(curptr, length, t_index);
+    codepoint = OXTUnicodeCodepointAdvance(curptr, length, t_index);
     curlength = t_index;
     
     line = pos = 0;
@@ -253,25 +253,25 @@ MCScriptPoint::MCScriptPoint(MCExecContext &ctxt, MCStringRef p_string)
     m_literal_arrays = true;
     m_constant_expression = false;
     inittext();
-    token_nameref = MCValueRetain(kMCEmptyName);
+    token_nameref = OXTValueRetain(kOXTEmptyName);
     
     m_type = ST_UNDEFINED;
 }
 
-MCScriptPoint::MCScriptPoint(MCStringRef p_string)
+OXTScriptPoint::OXTScriptPoint(OXTStringRef p_string)
 {
     unichar_t *t_unicode_string;
-	/* UNCHECKED */ MCStringConvertToUnicode(p_string, t_unicode_string, length);
-	/* UNCHECKED */ MCDataCreateWithBytesAndRelease((byte_t *)t_unicode_string, (length + 1) * 2, utf16_script);
+	/* UNCHECKED */ OXTStringConvertToUnicode(p_string, t_unicode_string, length);
+	/* UNCHECKED */ OXTDataCreateWithBytesAndRelease((byte_t *)t_unicode_string, (length + 1) * 2, utf16_script);
     
 	curobj = NULL;
 	curhlist = NULL;
 	curhandler = NULL;
-	curptr = tokenptr = backupptr = (const unichar_t *)MCDataGetBytePtr(utf16_script);
+	curptr = tokenptr = backupptr = (const unichar_t *)OXTDataGetBytePtr(utf16_script);
     endptr = curptr + length;
     
     uindex_t t_index = 0;
-    codepoint = MCUnicodeCodepointAdvance(curptr, length, t_index);
+    codepoint = OXTUnicodeCodepointAdvance(curptr, length, t_index);
     curlength = t_index;
     
 	line = pos = 0;
@@ -283,14 +283,14 @@ MCScriptPoint::MCScriptPoint(MCStringRef p_string)
 	m_literal_arrays = true;
 	m_constant_expression = false;
 	inittext();
-	token_nameref = MCValueRetain(kMCEmptyName);
+	token_nameref = OXTValueRetain(kOXTEmptyName);
     
     m_type = ST_UNDEFINED;
 }
 
-MCScriptPoint& MCScriptPoint::operator =(const MCScriptPoint& sp)
+OXTScriptPoint& OXTScriptPoint::operator =(const OXTScriptPoint& sp)
 {
-    MCValueAssign(utf16_script, sp . utf16_script);
+    OXTValueAssign(utf16_script, sp . utf16_script);
     codepoint = sp.codepoint;
     curlength = sp.curlength;;
     
@@ -309,18 +309,18 @@ MCScriptPoint& MCScriptPoint::operator =(const MCScriptPoint& sp)
     m_literal_arrays = sp.m_literal_arrays;
     m_constant_expression = sp.m_constant_expression;
     copytext(sp);
-    MCValueAssign(token_nameref, sp.token_nameref);
+    OXTValueAssign(token_nameref, sp.token_nameref);
 	return *this;
 }
 
-MCScriptPoint::~MCScriptPoint()
+OXTScriptPoint::~OXTScriptPoint()
 {
-	MCValueRelease(token_nameref);
-	MCValueRelease(utf16_script);
-	MCValueRelease(m_text_value);
+	OXTValueRelease(token_nameref);
+	OXTValueRelease(utf16_script);
+	OXTValueRelease(m_text_value);
 }
 
-void MCScriptPoint::restore(const MCScriptPoint &sp)
+void OXTScriptPoint::restore(const OXTScriptPoint &sp)
 {
 	*this = sp;
 	length = sp.length;
@@ -330,50 +330,50 @@ void MCScriptPoint::restore(const MCScriptPoint &sp)
 	was_in_tag = sp.was_in_tag;
 }
 
-void MCScriptPoint::cleartoken(void)
+void OXTScriptPoint::cleartoken(void)
 {
 	token . setlength(0);
-	MCValueAssign(token_nameref, kMCEmptyName);
-	MCValueRelease(m_text_value);
+	OXTValueAssign(token_nameref, kOXTEmptyName);
+	OXTValueRelease(m_text_value);
 	m_text_value = nil;
 }
 
-bool MCScriptPoint::token_is_cstring(const char *p_cstring)
+bool OXTScriptPoint::token_is_cstring(const char *p_cstring)
 {
-	return MCStringIsEqualToCString(gettoken_stringref(), p_cstring, kMCCompareCaseless);
+	return OXTStringIsEqualToCString(gettoken_stringref(), p_cstring, kOXTCompareCaseless);
 }
 
-bool MCScriptPoint::token_is_microseconds(void)
+bool OXTScriptPoint::token_is_microseconds(void)
 {
 	return token_is_cstring("microseconds") || token_is_cstring("microsecond")
 		|| token_is_cstring("microsecs") || token_is_cstring("microsec");
 }
 
-MCNameRef MCScriptPoint::gettoken_nameref(void)
+OXTNameRef OXTScriptPoint::gettoken_nameref(void)
 {
-	if (MCNameIsEmpty(token_nameref))
+	if (OXTNameIsEmpty(token_nameref))
     {
-        MCAutoStringRef t_string_token;
+        OXTAutoStringRef t_string_token;
         if (token_nameref != nil)
-            MCValueRelease(token_nameref);
+            OXTValueRelease(token_nameref);
         // OXT-Beyond: multi-line text has its value apart (readtext)
         if (m_text_value != nil)
             t_string_token = m_text_value;
         else
-        /* UNCHECKED */ MCStringCreateWithBytes((const byte_t *)token . getstring(), (token . getlength() * 2), kMCStringEncodingUTF16, false, &t_string_token);
-		/* UNCHECKED */ MCNameCreate(*t_string_token, token_nameref);
+        /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)token . getstring(), (token . getlength() * 2), kOXTStringEncodingUTF16, false, &t_string_token);
+		/* UNCHECKED */ OXTNameCreate(*t_string_token, token_nameref);
     }
 	return token_nameref;
 }
 
-MCStringRef MCScriptPoint::gettoken_stringref(void)
+OXTStringRef OXTScriptPoint::gettoken_stringref(void)
 {
-	MCNameRef t_name_token;
+	OXTNameRef t_name_token;
 	t_name_token = gettoken_nameref();
-	return MCNameGetString(t_name_token);
+	return OXTNameGetString(t_name_token);
 }
 
-Symbol_type MCScriptPoint::gettype(codepoint_t p_codepoint)
+Symbol_type OXTScriptPoint::gettype(codepoint_t p_codepoint)
 {
     Symbol_type type;
     type = ST_UNDEFINED;
@@ -406,7 +406,7 @@ Symbol_type MCScriptPoint::gettype(codepoint_t p_codepoint)
     return type;
 }
 
-bool MCScriptPoint::is_identifier(codepoint_t p_codepoint, bool p_initial)
+bool OXTScriptPoint::is_identifier(codepoint_t p_codepoint, bool p_initial)
 {
     Symbol_type t_type;
     t_type = gettype(p_codepoint);
@@ -419,56 +419,56 @@ bool MCScriptPoint::is_identifier(codepoint_t p_codepoint, bool p_initial)
     }
     
     if (p_initial)
-        return MCUnicodeIsIdentifierInitial(p_codepoint);
+        return OXTUnicodeIsIdentifierInitial(p_codepoint);
     
-    return MCUnicodeIsIdentifierContinue(p_codepoint);
+    return OXTUnicodeIsIdentifierContinue(p_codepoint);
 }
 
-void MCScriptPoint::advance(uindex_t number)
+void OXTScriptPoint::advance(uindex_t number)
 {
     curptr += curlength;
     
     uindex_t t_index = 0;
     while (--number)
-        MCUnicodeCodepointAdvance(curptr, endptr - curptr, t_index);
+        OXTUnicodeCodepointAdvance(curptr, endptr - curptr, t_index);
 
     curptr += t_index;
     
     t_index = 0;
-    codepoint = MCUnicodeCodepointAdvance(curptr, endptr - curptr, t_index);
+    codepoint = OXTUnicodeCodepointAdvance(curptr, endptr - curptr, t_index);
     curlength = t_index;
 }
 
-codepoint_t MCScriptPoint::getcurrent()
+codepoint_t OXTScriptPoint::getcurrent()
 {
     return codepoint;
 }
 
-codepoint_t MCScriptPoint::getnext()
+codepoint_t OXTScriptPoint::getnext()
 {
     uindex_t t_index = 0;
-    return MCUnicodeCodepointAdvance((curptr + curlength), endptr - curptr - curlength, t_index);
+    return OXTUnicodeCodepointAdvance((curptr + curlength), endptr - curptr - curlength, t_index);
 }
 
-codepoint_t MCScriptPoint::getcodepointatindex(uindex_t p_index)
+codepoint_t OXTScriptPoint::getcodepointatindex(uindex_t p_index)
 {
     uindex_t t_index = 0;
     while (p_index--)
-        MCUnicodeCodepointAdvance(curptr, endptr - curptr - t_index, t_index);
+        OXTUnicodeCodepointAdvance(curptr, endptr - curptr - t_index, t_index);
     
-    return MCUnicodeCodepointAdvance(curptr, endptr - curptr - t_index, t_index);
+    return OXTUnicodeCodepointAdvance(curptr, endptr - curptr - t_index, t_index);
 }
 
-void MCScriptPoint::setcurptr(const unichar_t *ptr)
+void OXTScriptPoint::setcurptr(const unichar_t *ptr)
 {
     curptr = ptr;
     uindex_t t_index = 0;
-    codepoint = MCUnicodeCodepointAdvance(curptr, endptr - curptr, t_index);
+    codepoint = OXTUnicodeCodepointAdvance(curptr, endptr - curptr, t_index);
     curlength = t_index;
 }
 
 #ifdef OLD_SCRIPT_POINT
-Parse_stat MCScriptPoint::skip_space()
+Parse_stat OXTScriptPoint::skip_space()
 {
 	for(;;)
 	{
@@ -579,7 +579,7 @@ Parse_stat MCScriptPoint::skip_space()
 	}
 }
 
-Parse_stat MCScriptPoint::skip_eol()
+Parse_stat OXTScriptPoint::skip_eol()
 {
 	Symbol_type type;
 	Boolean lit = False;
@@ -632,7 +632,7 @@ Parse_stat MCScriptPoint::skip_eol()
 	return PS_NORMAL;
 }
 
-Parse_stat MCScriptPoint::backup()
+Parse_stat OXTScriptPoint::backup()
 {
 	if (curptr == tokenptr)
 	{
@@ -652,7 +652,7 @@ Parse_stat MCScriptPoint::backup()
 	return PS_NORMAL;
 }
 
-Parse_stat MCScriptPoint::next(Symbol_type &type)
+Parse_stat OXTScriptPoint::next(Symbol_type &type)
 {
 	Parse_stat stat;
 	
@@ -872,7 +872,7 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
                 Symbol_type newtype = gettype(*curptr);
                 if (newtype != type)
                 {
-                    char c = MCS_tolower(*curptr);
+                    char c = OXTS_tolower(*curptr);
                     if (c == 'e')
                     {
                         if (*(curptr + 1) == '+' || *(curptr + 1) == '-')
@@ -902,7 +902,7 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
 	return PS_NORMAL;
 }
 
-Parse_stat MCScriptPoint::nexttoken()
+Parse_stat OXTScriptPoint::nexttoken()
 {
 	Symbol_type type;
 	Parse_stat ps = next(type);
@@ -915,7 +915,7 @@ Parse_stat MCScriptPoint::nexttoken()
 }
 #endif
 
-Parse_stat MCScriptPoint::skip_space()
+Parse_stat OXTScriptPoint::skip_space()
 {
 	while (gettype(getcurrent()) == ST_SPC)
         advance();
@@ -1017,7 +1017,7 @@ Parse_stat MCScriptPoint::skip_space()
 	}
 }
 
-Parse_stat MCScriptPoint::skip_eol()
+Parse_stat OXTScriptPoint::skip_eol()
 {
 	Symbol_type type;
 	Boolean lit = False;
@@ -1070,7 +1070,7 @@ Parse_stat MCScriptPoint::skip_eol()
 	return PS_NORMAL;
 }
 
-Parse_stat MCScriptPoint::backup()
+Parse_stat OXTScriptPoint::backup()
 {
 	if (curptr == tokenptr)
 	{
@@ -1126,7 +1126,7 @@ Parse_stat MCScriptPoint::backup()
 // text with no closing line is. The lines are taken as they are: "--",
 // "#", "\", quotes and "[[" in them are text.
 
-void MCScriptPoint::inittext(void)
+void OXTScriptPoint::inittext(void)
 {
 	m_text_value = nil;
 	m_text_lines = 0;
@@ -1137,11 +1137,11 @@ void MCScriptPoint::inittext(void)
 	m_prev_text_pos = 0;
 }
 
-void MCScriptPoint::copytext(const MCScriptPoint &sp)
+void OXTScriptPoint::copytext(const OXTScriptPoint &sp)
 {
 	if (sp . m_text_value != nil)
-		MCValueRetain(sp . m_text_value);
-	MCValueRelease(m_text_value);
+		OXTValueRetain(sp . m_text_value);
+	OXTValueRelease(m_text_value);
 	m_text_value = sp . m_text_value;
 	m_text_lines = sp . m_text_lines;
 	m_text_line = sp . m_text_line;
@@ -1152,14 +1152,14 @@ void MCScriptPoint::copytext(const MCScriptPoint &sp)
 }
 
 // Whether a line of the script ends at p_ptr: a line break, or the end
-static bool MCScriptPointIsLineEnd(const unichar_t *p_ptr, const unichar_t *p_end)
+static bool OXTScriptPointIsLineEnd(const unichar_t *p_ptr, const unichar_t *p_end)
 {
 	return p_ptr >= p_end || *p_ptr == 0 || *p_ptr == 10 || *p_ptr == 13;
 }
 
 // The start of the next line, after the line break at p_ptr (CR LF, CR or
 // LF), or p_end where the script ends there
-static const unichar_t *MCScriptPointNextLine(const unichar_t *p_ptr, const unichar_t *p_end)
+static const unichar_t *OXTScriptPointNextLine(const unichar_t *p_ptr, const unichar_t *p_end)
 {
 	if (p_ptr >= p_end || *p_ptr == 0)
 		return p_end;
@@ -1170,7 +1170,7 @@ static const unichar_t *MCScriptPointNextLine(const unichar_t *p_ptr, const unic
 
 // Whether the quote just read (curptr is after it) opens multi-line text:
 // two more quotes, then nothing but spaces and tabs before the line ends
-bool MCScriptPoint::opensText(void)
+bool OXTScriptPoint::opensText(void)
 {
 	if (curptr + 1 >= endptr || curptr[0] != '"' || curptr[1] != '"')
 		return false;
@@ -1182,7 +1182,7 @@ bool MCScriptPoint::opensText(void)
 
 // Reads multi-line text, its first quote just read (opensText): the token
 // is one literal, its value m_text_value. p_startptr is where next() began
-Parse_stat MCScriptPoint::readtext(const unichar_t *p_startptr)
+Parse_stat OXTScriptPoint::readtext(const unichar_t *p_startptr)
 {
 	// Where the text starts: errors are reported there, and backup() puts
 	// the script point back there
@@ -1191,9 +1191,9 @@ Parse_stat MCScriptPoint::readtext(const unichar_t *p_startptr)
 
 	// The text's lines start on the line after the opening quotes
 	const unichar_t *t_ptr = curptr + 2;
-	while (!MCScriptPointIsLineEnd(t_ptr, endptr))
+	while (!OXTScriptPointIsLineEnd(t_ptr, endptr))
 		t_ptr++;
-	t_ptr = MCScriptPointNextLine(t_ptr, endptr);
+	t_ptr = OXTScriptPointNextLine(t_ptr, endptr);
 	const unichar_t *t_first = t_ptr;
 
 	// The closing line, and the number of lines before it
@@ -1211,35 +1211,35 @@ Parse_stat MCScriptPoint::readtext(const unichar_t *p_startptr)
 			t_quotes = t_char;
 			break;
 		}
-		while (!MCScriptPointIsLineEnd(t_ptr, endptr))
+		while (!OXTScriptPointIsLineEnd(t_ptr, endptr))
 			t_ptr++;
 		if (t_ptr >= endptr || *t_ptr == 0)
 			break;
-		t_ptr = MCScriptPointNextLine(t_ptr, endptr);
+		t_ptr = OXTScriptPointNextLine(t_ptr, endptr);
 		t_count++;
 	}
 	if (t_closer == nil)
 	{
 		adderror(PE_PARSE_BADLIT, t_line, t_pos);
-		MCNewSyntax::TextFailed();
+		OXTNewSyntax::TextFailed();
 		return PS_ERROR;
 	}
 
 	// Each line without the closing line's indentation
 	uindex_t t_indent = uindex_t(t_quotes - t_closer);
-	MCAutoStringRef t_text;
-	if (!MCStringCreateMutable(0, &t_text))
+	OXTAutoStringRef t_text;
+	if (!OXTStringCreateMutable(0, &t_text))
 		return PS_ERROR;
 	t_ptr = t_first;
 	for (uindex_t i = 0; i < t_count; i++)
 	{
 		const unichar_t *t_end = t_ptr;
-		while (!MCScriptPointIsLineEnd(t_end, endptr))
+		while (!OXTScriptPointIsLineEnd(t_end, endptr))
 			t_end++;
 		uindex_t t_length = uindex_t(t_end - t_ptr);
 
 		const unichar_t *t_from;
-		if (t_length >= t_indent && MCMemoryCompare(t_ptr, t_closer, t_indent * sizeof(unichar_t)) == 0)
+		if (t_length >= t_indent && OXTMemoryCompare(t_ptr, t_closer, t_indent * sizeof(unichar_t)) == 0)
 			t_from = t_ptr + t_indent;
 		else
 		{
@@ -1250,24 +1250,24 @@ Parse_stat MCScriptPoint::readtext(const unichar_t *p_startptr)
 			if (t_char != t_end)
 			{
 				adderror(PE_PARSE_BADLIT, t_line, t_pos);
-				MCNewSyntax::TextFailed();
+				OXTNewSyntax::TextFailed();
 				return PS_ERROR;
 			}
 			t_from = t_end;
 		}
 
-		if (i > 0 && !MCStringAppendNativeChar(*t_text, '\n'))
+		if (i > 0 && !OXTStringAppendNativeChar(*t_text, '\n'))
 			return PS_ERROR;
-		if (!MCStringAppendChars(*t_text, t_from, uindex_t(t_end - t_from)))
+		if (!OXTStringAppendChars(*t_text, t_from, uindex_t(t_end - t_from)))
 			return PS_ERROR;
 
-		t_ptr = MCScriptPointNextLine(t_end, endptr);
+		t_ptr = OXTScriptPointNextLine(t_end, endptr);
 	}
 
-	MCStringRef t_value;
-	if (!MCStringCopy(*t_text, t_value))
+	OXTStringRef t_value;
+	if (!OXTStringCopy(*t_text, t_value))
 		return PS_ERROR;
-	MCValueRelease(m_text_value);
+	OXTValueRelease(m_text_value);
 	m_text_value = t_value;
 
 	// The token: the script point is after the closing quotes, on the
@@ -1284,7 +1284,7 @@ Parse_stat MCScriptPoint::readtext(const unichar_t *p_startptr)
 	return PS_NORMAL;
 }
 
-Parse_stat MCScriptPoint::next(Symbol_type &type)
+Parse_stat OXTScriptPoint::next(Symbol_type &type)
 {
 	Parse_stat stat;
 	
@@ -1477,14 +1477,14 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
 		// OXT-Beyond: three quotes that end their line open multi-line
 		// text. Before, they were always an error: an empty literal, then
 		// a quote that the line ends inside. They are read only where the
-		// syntax new in OXT-Beyond may be (MCNewSyntax), so every script
+		// syntax new in OXT-Beyond may be (OXTNewSyntax), so every script
 		// that compiled before compiles as it did, and never in text that
 		// is worked out only if it compiles (m_literal_arrays)
 		if (opensText())		if (opensText() && m_literal_arrays)
 		{
-			if (MCNewSyntax::Read())
+			if (OXTNewSyntax::Read())
 				return readtext(startptr);
-			MCNewSyntax::MetText();
+			OXTNewSyntax::MetText();
 		}
 		while (True)
 		{
@@ -1507,7 +1507,7 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
 		break;
 	case ST_OP:
 		// OXT-Beyond: where a key of a literal array is read, a colon is a
-		// token by itself, which ends the key (MCArrayLiteral)
+		// token by itself, which ends the key (OXTArrayLiteral)
 		if (m_key_colon && getcurrent() == ':')
 		{
 			advance();
@@ -1530,7 +1530,7 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
                 if (getcurrent() > 127)
                     break;
                 
-				char c = MCS_tolower(*curptr);
+				char c = OXTS_tolower(*curptr);
 				if (c == 'e')
 				{
 					if (getnext() == '+' || getnext() == '-')
@@ -1560,7 +1560,7 @@ Parse_stat MCScriptPoint::next(Symbol_type &type)
 	return PS_NORMAL;
 }
 
-Parse_stat MCScriptPoint::nexttoken()
+Parse_stat OXTScriptPoint::nexttoken()
 {
 	Symbol_type type;
 	Parse_stat ps = next(type);
@@ -1572,7 +1572,7 @@ Parse_stat MCScriptPoint::nexttoken()
 	return ps;
 }
 
-Parse_stat MCScriptPoint::lookup(Script_point t, const LT *&dlt)
+Parse_stat OXTScriptPoint::lookup(Script_point t, const LT *&dlt)
 {
 	if (m_type == ST_LIT)
 		return PS_NO_MATCH;
@@ -1583,7 +1583,7 @@ Parse_stat MCScriptPoint::lookup(Script_point t, const LT *&dlt)
 		uint2 high = table_sizes[t];
 		uint2 low = 0;
 		int4 cond;
-        MCAutoStringRefAsCString t_token;
+        OXTAutoStringRefAsCString t_token;
         t_token . Lock(gettoken_stringref());
         const char *token_cstring = *t_token;
         
@@ -1591,7 +1591,7 @@ Parse_stat MCScriptPoint::lookup(Script_point t, const LT *&dlt)
 		{
 			// Both the table and the token are encoded in UTF-8
 			uint2 mid = low + ((high - low) >> 1);
-			cond = MCU_strncasecmp(token_cstring, table[mid].token, token.getlength());
+			cond = OXTU_strncasecmp(token_cstring, table[mid].token, token.getlength());
 			if (cond == 0)
 				cond -= table[mid].token[token.getlength()];
 			if (cond < 0)
@@ -1634,31 +1634,31 @@ bool lookup_property_override(const LT&p_lt, Properties &r_property)
 	return false;
 }
 
-bool lookup_property_override_name(uint16_t p_property, MCNameRef &r_name)
+bool lookup_property_override_name(uint16_t p_property, OXTNameRef &r_name)
 {
 	for (uint32_t i = 0; i < property_overrides_size; i++)
 		if (property_overrides[i].property == p_property)
         {
-            r_name = MCNAME(property_overrides[i].lt.token);
+            r_name = OXTNAME(property_overrides[i].lt.token);
             return true;
         }
 	
 	return false;
 }
 
-bool MCScriptPoint::lookupconstantintable(int& r_position)
+bool OXTScriptPoint::lookupconstantintable(int& r_position)
 {
     int high = constant_table_size;
     int low = 0;
     int cond;
     
-    MCAutoStringRefAsCString t_token;
+    OXTAutoStringRefAsCString t_token;
     t_token . Lock(gettoken_stringref());
     const char *token_cstring = *t_token;
     while (low < high)
     {
         int mid = low + ((high - low) >> 1);
-        cond = MCU_strncasecmp(token_cstring, constant_table[mid].token, token.getlength());
+        cond = OXTU_strncasecmp(token_cstring, constant_table[mid].token, token.getlength());
         if (cond == 0)
         {
             cond -= constant_table[mid].token[token.getlength()];
@@ -1684,7 +1684,7 @@ bool MCScriptPoint::lookupconstantintable(int& r_position)
     return false;
 }
 
-bool MCScriptPoint::constantnameconvertstoconstantvalue()
+bool OXTScriptPoint::constantnameconvertstoconstantvalue()
 {
     int t_position;
     if (!lookupconstantintable(t_position))
@@ -1693,22 +1693,22 @@ bool MCScriptPoint::constantnameconvertstoconstantvalue()
     switch (constant_table[t_position].type)
     {
         case kCValueTypeString:
-            return MCStringIsEqualToCString(gettoken_stringref(), constant_table[t_position].string, kMCCompareExact);
+            return OXTStringIsEqualToCString(gettoken_stringref(), constant_table[t_position].string, kOXTCompareExact);
         case kCValueTypeInfinity:
         case kCValueTypeTrue:
         case kCValueTypeFalse:
-            return MCStringIsEqualToCString(gettoken_stringref(), constant_table[t_position].token, kMCCompareExact);
+            return OXTStringIsEqualToCString(gettoken_stringref(), constant_table[t_position].token, kOXTCompareExact);
         case kCValueTypeReal:
         case kCValueTypeInteger:
         case kCValueTypeEmpty:
         case kCValueTypeNull:
             return false;
         default:
-            MCUnreachableReturn(false);
+            OXTUnreachableReturn(false);
     }
 }
 
-Parse_stat MCScriptPoint::lookupconstant(MCExpression **dest)
+Parse_stat OXTScriptPoint::lookupconstant(OXTExpression **dest)
 {
 	if (m_type == ST_LIT)
 		return PS_NO_MATCH;
@@ -1727,52 +1727,52 @@ Parse_stat MCScriptPoint::lookupconstant(MCExpression **dest)
     if (!lookupconstantintable(t_position))
         return PS_NO_MATCH;
     
-    MCValueRef t_constant_value = nullptr;
+    OXTValueRef t_constant_value = nullptr;
     switch (constant_table[t_position].type)
     {
         case kCValueTypeReal:
-            /* UNCHECKED */ MCNumberCreateWithReal(constant_table[t_position].real,
-                                                   reinterpret_cast<MCNumberRef&>(t_constant_value));
+            /* UNCHECKED */ OXTNumberCreateWithReal(constant_table[t_position].real,
+                                                   reinterpret_cast<OXTNumberRef&>(t_constant_value));
             break;
         case kCValueTypeInteger:
-            /* UNCHECKED */ MCNumberCreateWithInteger(constant_table[t_position].integer,
-                                                      reinterpret_cast<MCNumberRef&>(t_constant_value));
+            /* UNCHECKED */ OXTNumberCreateWithInteger(constant_table[t_position].integer,
+                                                      reinterpret_cast<OXTNumberRef&>(t_constant_value));
             break;
         case kCValueTypeString:
-            /* UNCHECKED */ MCNameCreateWithNativeChars(reinterpret_cast<const char_t *>(constant_table[t_position].string),
+            /* UNCHECKED */ OXTNameCreateWithNativeChars(reinterpret_cast<const char_t *>(constant_table[t_position].string),
                                                         strlen(constant_table[t_position].string),
-                                                        reinterpret_cast<MCNameRef&>(t_constant_value));
+                                                        reinterpret_cast<OXTNameRef&>(t_constant_value));
             break;
         case kCValueTypeNull:
             // Create a nameref that contains an explicit nul character
-            /* UNCHECKED */ MCNameCreateWithNativeChars(reinterpret_cast<const char_t *>("\0"),
+            /* UNCHECKED */ OXTNameCreateWithNativeChars(reinterpret_cast<const char_t *>("\0"),
                                                         1,
-                                                        reinterpret_cast<MCNameRef&>(t_constant_value));
+                                                        reinterpret_cast<OXTNameRef&>(t_constant_value));
             break;
         case kCValueTypeEmpty:
-            t_constant_value = MCValueRetain(kMCEmptyString);
+            t_constant_value = OXTValueRetain(kOXTEmptyString);
             break;
         case kCValueTypeTrue:
-            t_constant_value = MCValueRetain(kMCTrue);
+            t_constant_value = OXTValueRetain(kOXTTrue);
             break;
         case kCValueTypeFalse:
-            t_constant_value = MCValueRetain(kMCFalse);
+            t_constant_value = OXTValueRetain(kOXTFalse);
             break;
         case kCValueTypeInfinity:
-            /* UNCHECKED */ MCNumberCreateWithReal(HUGE_VAL,
-                                                   reinterpret_cast<MCNumberRef&>(t_constant_value));
+            /* UNCHECKED */ OXTNumberCreateWithReal(HUGE_VAL,
+                                                   reinterpret_cast<OXTNumberRef&>(t_constant_value));
             break;
         default:
-            MCUnreachableReturn(PS_NO_MATCH);
+            OXTUnreachableReturn(PS_NO_MATCH);
     }
-    MCAutoValueRef t_unique_value;
-    /* UNCHECKED */ MCValueInterAndRelease(t_constant_value, &t_unique_value);
-    *dest = new (nothrow) MCLiteral(*t_unique_value);
+    OXTAutoValueRef t_unique_value;
+    /* UNCHECKED */ OXTValueInterAndRelease(t_constant_value, &t_unique_value);
+    *dest = new (nothrow) OXTLiteral(*t_unique_value);
     
     return PS_NORMAL;
 }
 
-Parse_stat MCScriptPoint::skip_token(Script_point table,
+Parse_stat OXTScriptPoint::skip_token(Script_point table,
                                      Token_type ttype, uint2 which)
 {
 	Parse_stat stat;
@@ -1802,9 +1802,9 @@ Parse_stat MCScriptPoint::skip_token(Script_point table,
 	return PS_NORMAL;
 }
 
-MCExpression *MCScriptPoint::insertfactor(MCExpression *nfact,
-        MCExpression *&cfact,
-        MCExpression **top)
+OXTExpression *OXTScriptPoint::insertfactor(OXTExpression *nfact,
+        OXTExpression *&cfact,
+        OXTExpression **top)
 {
 	if (cfact == NULL)
 		cfact = *top = nfact;
@@ -1816,9 +1816,9 @@ MCExpression *MCScriptPoint::insertfactor(MCExpression *nfact,
 	return nfact;
 }
 
-MCExpression *MCScriptPoint::insertbinop(MCExpression *nfact,
-        MCExpression *&cfact,
-        MCExpression **top)
+OXTExpression *OXTScriptPoint::insertbinop(OXTExpression *nfact,
+        OXTExpression *&cfact,
+        OXTExpression **top)
 {
 	if (cfact == NULL)
 	{
@@ -1857,9 +1857,9 @@ MCExpression *MCScriptPoint::insertbinop(MCExpression *nfact,
 	return nfact;
 }
 
-bool MCScriptPoint::istoodeep(void *p_here)
+bool OXTScriptPoint::istoodeep(void *p_here)
 {
-	if (!MCCallStackIsNearlyFull(p_here))
+	if (!OXTCallStackIsNearlyFull(p_here))
 		return false;
 	adderror(PE_OUTOFMEMORY);
 	return true;
@@ -1867,28 +1867,28 @@ bool MCScriptPoint::istoodeep(void *p_here)
 
 // OXT-Beyond: Where an expression ends that has so many tokens. A long row of operators can
 //   take more of the stack than there is. (Each comes with an operand.)
-static Parse_stat MCScriptEndExpression(MCExpression *&x_expression, uindex_t p_token_count)
+static Parse_stat OXTScriptEndExpression(OXTExpression *&x_expression, uindex_t p_token_count)
 {
-	if (p_token_count > 2 * MCOperatorChain::kMostOnStack && x_expression != nil)
-		MCOperatorChain::Shorten(x_expression);
+	if (p_token_count > 2 * OXTOperatorChain::kMostOnStack && x_expression != nil)
+		OXTOperatorChain::Shorten(x_expression);
 	return PS_NORMAL;
 }
 
-Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
-                                   MCExpression **top)
+Parse_stat OXTScriptPoint::parseexp(Boolean single, Boolean items,
+                                   OXTExpression **top)
 {
 	if (istoodeep())
 		return PS_ERROR;
 
 	Symbol_type type;
 	const LT *te;
-	MCExpression *newfact = NULL;
-	MCExpression *curfact = NULL;
+	OXTExpression *newfact = NULL;
+	OXTExpression *curfact = NULL;
 	Boolean doingthe = False;
 	Boolean needfact = True;
 	uindex_t depth = 0;
 	uindex_t t_token_count = 0;
-	MCScriptPoint thesp(*this);
+	OXTScriptPoint thesp(*this);
 	Parse_stat pstat;
 	Boolean litems = items;
 
@@ -1903,7 +1903,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 				return PS_ERROR;
 			}
 			else if (depth == 0)
-					return MCScriptEndExpression(*top, t_token_count);
+					return OXTScriptEndExpression(*top, t_token_count);
 				else
 				{
 					adderror(PE_EXPRESSION_NORPAR);
@@ -1911,25 +1911,25 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 				}
 		}
 		// OXT-Beyond: a colon ends the key of an element of a literal
-		// array, as a comma ends its value (MCArrayLiteral)
+		// array, as a comma ends its value (OXTArrayLiteral)
 		if (!needfact && depth == 0 && m_key_colon && type == ST_OP &&
 			token_is_cstring(":"))
 		{
 			backup();
-			return MCScriptEndExpression(*top, t_token_count);
+			return OXTScriptEndExpression(*top, t_token_count);
 		}
 		// OXT-Beyond: HyperXTalk's "matches wildcard" and "matches regex"
-		// operators (MCMatches). "matches" is no keyword, so variables,
+		// operators (OXTMatches). "matches" is no keyword, so variables,
 		// handlers and custom properties keep the name: it is the operator
 		// only after an operand and before "wildcard" or "regex", where the
 		// expression ended before. That was an error, or the rest of the
 		// line was a statement of its own, a call of a handler named
 		// matches: so it is read only where what holds it did not compile
-		// without it (MCNewSyntax)
-		if (!needfact && type == ST_ID && MCMatches::isahead(*this) &&
-			MCNewSyntax::Read())
+		// without it (OXTNewSyntax)
+		if (!needfact && type == ST_ID && OXTMatches::isahead(*this) &&
+			OXTNewSyntax::Read())
 		{
-			newfact = new (nothrow) MCMatches;
+			newfact = new (nothrow) OXTMatches;
 			if (newfact->parse(*this, doingthe) != PS_NORMAL)
 			{
 				delete newfact;
@@ -1940,19 +1940,19 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 			needfact = True;
 			continue;
 		}
-		// OXT-Beyond: LiveCode 11's "<value> as a <kind>" (MCAsType). "as"
+		// OXT-Beyond: LiveCode 11's "<value> as a <kind>" (OXTAsType). "as"
 		// is no keyword either, and it already follows an expression in
 		// statements ("do x as appleScript", "save stack x as y", "go stack
 		// x as palette"): it is the operator only where "a" or "an" and one
-		// of its kinds come next (MCAsType::isahead), and only where what
-		// holds it did not compile without it (MCNewSyntax). Its one
+		// of its kinds come next (OXTAsType::isahead), and only where what
+		// holds it did not compile without it (OXTNewSyntax). Its one
 		// operand is the value before it, which it takes as the validation
 		// operators do ("x is a number"): it sits on the right, and the
 		// expression may end or go on after it
-		if (!needfact && type == ST_ID && MCAsType::isahead(*this) &&
-			MCNewSyntax::Read())
+		if (!needfact && type == ST_ID && OXTAsType::isahead(*this) &&
+			OXTNewSyntax::Read())
 		{
-			newfact = new (nothrow) MCAsType;
+			newfact = new (nothrow) OXTAsType;
 			if (newfact == nil)
 			{
 				adderror(PE_OUTOFMEMORY);
@@ -1978,7 +1978,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 			if (depth == 0)
 			{
 				backup();
-				return MCScriptEndExpression(*top, t_token_count);
+				return OXTScriptEndExpression(*top, t_token_count);
 			}
 			else
 			{
@@ -1991,26 +1991,26 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 		case ST_NUM:
         {
             // It is absolutely *vital* that we use the same method here for
-            // parsing numbers as MCExecContext::ConvertToNumber. If we don't,
+            // parsing numbers as OXTExecContext::ConvertToNumber. If we don't,
             // very strange inconsistencies occur depending on whether the
             // number is used in an arithmetic context or not (for an example,
             // see bug #17338 in Bugzilla).
             real8 nvalue;
-            if (!MCTypeConvertStringToReal(gettoken_stringref(), nvalue, false))
+            if (!OXTTypeConvertStringToReal(gettoken_stringref(), nvalue, false))
 			{
 				adderror(PE_EXPRESSION_NOTLITERAL);
 				return PS_ERROR;
             }
 
-            MCStringSetNumericValue(MCNameGetString(gettoken_nameref()), nvalue);
+            OXTStringSetNumericValue(OXTNameGetString(gettoken_nameref()), nvalue);
 
-			newfact = insertfactor(new MCLiteral(gettoken_nameref()), curfact, top);
+			newfact = insertfactor(new OXTLiteral(gettoken_nameref()), curfact, top);
 			newfact->parse(*this, doingthe);
 			needfact = False;
         }
 			break;
 		case ST_LIT:
-			newfact = insertfactor(new MCLiteral(gettoken_nameref()), curfact, top);
+			newfact = insertfactor(new OXTLiteral(gettoken_nameref()), curfact, top);
 			newfact->parse(*this, doingthe);
 			needfact = False;
 			break;
@@ -2022,7 +2022,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 					adderror(PE_EXPRESSION_DOUBLEBINOP);
 					return PS_ERROR;
 				}
-				if ((newfact = insertbinop(new MCItem, curfact, top)) == NULL)
+				if ((newfact = insertbinop(new OXTItem, curfact, top)) == NULL)
 					return PS_ERROR;
 				newfact->parse(*this, doingthe);
 				needfact = True;
@@ -2030,20 +2030,20 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 			else
 			{
 				if (needfact)
-					newfact = insertfactor(new MCLiteral(kMCEmptyName), curfact, top);
+					newfact = insertfactor(new OXTLiteral(kOXTEmptyName), curfact, top);
 				backup();
-				return MCScriptEndExpression(*top, t_token_count);
+				return OXTScriptEndExpression(*top, t_token_count);
 			}
 			break;
-		// OXT-Beyond: a literal array, "[...]" or "{...}" (MCArrayLiteral).
+		// OXT-Beyond: a literal array, "[...]" or "{...}" (OXTArrayLiteral).
 		// Neither began an expression before, so it is read only where what
-		// holds it did not compile without it (MCNewSyntax), and never in
+		// holds it did not compile without it (OXTNewSyntax), and never in
 		// text that is worked out only if it compiles (m_literal_arrays)
 		case ST_LB:
 		case ST_LC:
-			if (needfact && !doingthe && m_literal_arrays && MCNewSyntax::Read())
+			if (needfact && !doingthe && m_literal_arrays && OXTNewSyntax::Read())
 			{
-				newfact = new (nothrow) MCArrayLiteral(type == ST_LC);
+				newfact = new (nothrow) OXTArrayLiteral(type == ST_LC);
 				if (newfact == nil)
 				{
 					adderror(PE_OUTOFMEMORY);
@@ -2084,7 +2084,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 							return PS_ERROR;
 						}
 						backup();
-						return MCScriptEndExpression(*top, t_token_count);
+						return OXTScriptEndExpression(*top, t_token_count);
 					}
 					if (curfact->getright() == NULL)
 					{
@@ -2104,7 +2104,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 					depth++;
 					litems = True;
 				case TT_UNOP:
-					newfact = MCN_new_operator(te->which);
+					newfact = OXTN_new_operator(te->which);
 					if ((pstat = newfact->parse(*this, doingthe)) == PS_ERROR)
 					{
 						delete newfact;
@@ -2133,7 +2133,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 					        && curfact->getright() == NULL)
 					    || (curfact->getright() == NULL && curfact->getleft() != NULL))
 					{
-						newfact = MCN_new_operator(te->which);
+						newfact = OXTN_new_operator(te->which);
 						newfact->parse(*this, doingthe);
 						newfact->setrank(FR_UNARY);
 						if (curfact == NULL)
@@ -2154,7 +2154,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 						adderror(PE_EXPRESSION_DOUBLEBINOP);
 						return PS_ERROR;
 					}
-					newfact = MCN_new_operator(te->which);
+					newfact = OXTN_new_operator(te->which);
 					if ((pstat = newfact->parse(*this, doingthe)) == PS_ERROR)
 					{
 						delete newfact;
@@ -2170,7 +2170,7 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 					}
 					break;
 				case TT_CHUNK:
-					newfact = MCN_new_chunk();
+					newfact = OXTN_new_chunk();
 					backup();
 					if (newfact->parse(*this, doingthe) != PS_NORMAL)
 					{
@@ -2182,8 +2182,8 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 					doingthe = needfact = False;
 					break;
 				case TT_FUNCTION:
-					newfact = MCN_new_function(te->which);
-                    // SN-2014-11-25: [[ Bug 14088 ]] MCN_new_function returns NULL in case the function doesn't exist
+					newfact = OXTN_new_function(te->which);
+                    // SN-2014-11-25: [[ Bug 14088 ]] OXTN_new_function returns NULL in case the function doesn't exist
                     if (newfact == NULL)
                     {
                         adderror(PE_EXPRESSION_BADFUNCTION);
@@ -2194,13 +2194,13 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 					if (newfact->parse(*this, doingthe) != PS_NORMAL)
 					{
 						delete newfact;
-						if (doingthe || !MCperror->isempty())
+						if (doingthe || !OXTperror->isempty())
 						{
 							adderror(PE_EXPRESSION_BADFUNCTION);
 							return PS_ERROR;
 						}
 						*this = thesp;
-						MCVarref *newvar;
+						OXTVarref *newvar;
 						// MW-2011-06-22: [[ SERVER ]] Update to use SP findvar method to take into account
 						//   execution outwith a handler.
 						if (gethandler() != NULL && findvar(gettoken_nameref(), &newvar) == PS_NORMAL)
@@ -2209,13 +2209,13 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 							newfact = newvar;
 						}
 						else
-							if (MCEngineScriptSettings() . explicit_variables)
+							if (OXTEngineScriptSettings() . explicit_variables)
 							{
 								adderror(PE_EXPRESSION_NOTLITERAL);
 								return PS_ERROR;
 							}
 							else
-								newfact = new (nothrow) MCLiteral(gettoken_nameref());
+								newfact = new (nothrow) OXTLiteral(gettoken_nameref());
 						newfact->parse(*this, doingthe);
 					}
 					insertfactor(newfact, curfact, top);
@@ -2224,22 +2224,22 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 				case TT_PROPERTY:
 					thesp = *this;
 					backup();
-					newfact = MCN_new_property();
+					newfact = OXTN_new_property();
 					bool t_is_property;
 					{
-						MCErrorsLocked t_locked;
+						OXTErrorsLocked t_locked;
 						t_is_property = newfact->parse(*this, doingthe) == PS_NORMAL;
 					}
 					if (!t_is_property)
 					{
 						delete newfact;
 						*this = thesp;
-						if (doingthe || MCEngineScriptSettings() . explicit_variables)
+						if (doingthe || OXTEngineScriptSettings() . explicit_variables)
 						{
 							adderror(PE_PROPERTY_NOTOF);
 							return PS_ERROR;
 						}
-						newfact = new (nothrow) MCLiteral(gettoken_nameref());
+						newfact = new (nothrow) OXTLiteral(gettoken_nameref());
 					}
 					insertfactor(newfact, curfact, top);
 					doingthe = needfact = False;
@@ -2256,10 +2256,10 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 				{
 					backup();
 					thesp = *this;
-					newfact = MCN_new_property();
+					newfact = OXTN_new_property();
 					bool t_is_property;
 					{
-						MCErrorsLocked t_locked;
+						OXTErrorsLocked t_locked;
 						t_is_property = newfact->parse(*this, doingthe) == PS_NORMAL;
 					}
 					if (!t_is_property)
@@ -2276,25 +2276,25 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 						// begin ("beep the microseconds" was "beep", then a
 						// call of a handler named the): so it is read only
 						// where what holds it did not compile without it
-						// (MCNewSyntax)
-						MCScriptPoint t_name(*this);
+						// (OXTNewSyntax)
+						OXTScriptPoint t_name(*this);
 						Symbol_type t_name_type;
 						if (t_name.next(t_name_type) == PS_NORMAL && t_name_type == ST_ID &&
-							t_name.token_is_microseconds() && MCNewSyntax::Read())
+							t_name.token_is_microseconds() && OXTNewSyntax::Read())
 						{
 							next(type);
-							newfact = MCN_new_function(F_MICROSECS);
+							newfact = OXTN_new_function(F_MICROSECS);
 							newfact->parse(*this, doingthe);
 						}
 						else
 						{
-							if (MCStringIsEmpty(gettoken_stringref()))
+							if (OXTStringIsEmpty(gettoken_stringref()))
 							{
 								adderror(PE_EXPRESSION_NOTFACT);
 								return PS_ERROR;
 							}
 
-							newfact = new (nothrow) MCFuncref(gettoken_nameref());
+							newfact = new (nothrow) OXTFuncref(gettoken_nameref());
 							newfact->parse(*this, doingthe);
 						}
 					}
@@ -2309,10 +2309,10 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 
 					if (lookupconstant(&newfact) != PS_NORMAL)
 					{
-						MCVarref *newvar;
+						OXTVarref *newvar;
 						newfact = NULL;
 
-						MCNewAutoNameRef t_name = gettoken_nameref();
+						OXTNewAutoNameRef t_name = gettoken_nameref();
 
 						if (next(type) == PS_NORMAL)
 							backup();
@@ -2325,11 +2325,11 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 							newvar->parsearray(*this);
 							newfact = newvar;
 						}
-						else if (type == ST_LB && !MCEngineScriptSettings() . explicit_variables)
+						else if (type == ST_LB && !OXTEngineScriptSettings() . explicit_variables)
 							{
 								// MW-2011-06-22: [[ SERVER ]] Update to use SP findvar method to take into account
 								//   execution outwith a handler.
-							if (findnewvar(*t_name, kMCEmptyName, &newvar) != PS_NORMAL)
+							if (findnewvar(*t_name, kOXTEmptyName, &newvar) != PS_NORMAL)
 								{
 									adderror(PE_EXPRESSION_NOTFACT);
 									return PS_ERROR;
@@ -2338,10 +2338,10 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 								newfact = newvar;
 							}
 						else if (type == ST_LP)
-								newfact = new (nothrow) MCFuncref(*t_name);
+								newfact = new (nothrow) OXTFuncref(*t_name);
 						if (newfact == NULL)
 						{
-							if (MCEngineScriptSettings() . explicit_variables)
+							if (OXTEngineScriptSettings() . explicit_variables)
 							{
 								adderror(PE_EXPRESSION_NOTLITERAL);
 								return PS_ERROR;
@@ -2377,10 +2377,10 @@ Parse_stat MCScriptPoint::parseexp(Boolean single, Boolean items,
 		if (single && !needfact && depth == 0)
 			break;
 	}
-	return MCScriptEndExpression(*top, t_token_count);
+	return OXTScriptEndExpression(*top, t_token_count);
 }
 
-Parse_stat MCScriptPoint::findvar(MCNameRef p_name, MCVarref** r_var)
+Parse_stat OXTScriptPoint::findvar(OXTNameRef p_name, OXTVarref** r_var)
 {
 	if (curhandler != NULL)
 		return curhandler -> findvar(p_name, r_var);
@@ -2393,7 +2393,7 @@ Parse_stat MCScriptPoint::findvar(MCNameRef p_name, MCVarref** r_var)
 	return PS_ERROR;
 }
 
-Parse_stat MCScriptPoint::findnewvar(MCNameRef p_name, MCNameRef p_init, MCVarref** r_var)
+Parse_stat OXTScriptPoint::findnewvar(OXTNameRef p_name, OXTNameRef p_init, OXTVarref** r_var)
 {
 	if (findvar(p_name, r_var) == PS_NORMAL)
 		return PS_NORMAL;
@@ -2407,7 +2407,7 @@ Parse_stat MCScriptPoint::findnewvar(MCNameRef p_name, MCNameRef p_init, MCVarre
 	return PS_ERROR;
 }
 	
-Parse_stat MCScriptPoint::finduqlvar(MCNameRef p_name, MCVarref** r_var)
+Parse_stat OXTScriptPoint::finduqlvar(OXTNameRef p_name, OXTVarref** r_var)
 {
 	if (findvar(p_name, r_var) == PS_NORMAL)
 		return PS_NORMAL;
@@ -2423,55 +2423,55 @@ Parse_stat MCScriptPoint::finduqlvar(MCNameRef p_name, MCVarref** r_var)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCNewSyntax::s_read = false;
-bool MCNewSyntax::s_passed = false;
-bool MCNewSyntax::s_text = false;
+bool OXTNewSyntax::s_read = false;
+bool OXTNewSyntax::s_passed = false;
+bool OXTNewSyntax::s_text = false;
 
-bool MCNewSyntax::Read(void)
+bool OXTNewSyntax::Read(void)
 {
 	if (!s_read)
 		s_passed = true;
 	return s_read;
 }
 
-void MCNewSyntax::MetText(void)
+void OXTNewSyntax::MetText(void)
 {
 	if (!s_read)
 		s_text = true;
 }
 
-void MCNewSyntax::TextFailed(void)
+void OXTNewSyntax::TextFailed(void)
 {
 	if (s_read)
 		s_text = true;
 }
 
-// A copy of an error (MCperror or MCeerror), to put back later; nil if it
+// A copy of an error (OXTperror or OXTeerror), to put back later; nil if it
 // holds nothing, as it most often does where a reading starts, so that a
 // reading that does not fail costs no copy
-static MCError *MCNewSyntaxKeepError(MCError &p_error)
+static OXTError *OXTNewSyntaxKeepError(OXTError &p_error)
 {
 	if (p_error . isclear())
 		return nil;
 
-	MCError *t_kept = new (nothrow) MCError;
+	OXTError *t_kept = new (nothrow) OXTError;
 	t_kept -> copyfrom(p_error);
 	return t_kept;
 }
 
-static void MCNewSyntaxPutBackError(MCError &p_error, MCError *p_kept)
+static void OXTNewSyntaxPutBackError(OXTError &p_error, OXTError *p_kept)
 {
 	if (p_kept != nil)
 		p_error . copyfrom(*p_kept);
 	else
 	{
-		// (Not clear(), which on MCeerror forgets the object too)
-		MCError t_clear;
+		// (Not clear(), which on OXTeerror forgets the object too)
+		OXTError t_clear;
 		p_error . copyfrom(t_clear);
 	}
 }
 
-MCNewSyntaxRetry::MCNewSyntaxRetry(MCScriptPoint &sp)
+OXTNewSyntaxRetry::OXTNewSyntaxRetry(OXTScriptPoint &sp)
 	: m_sp(sp),
 	  m_start(sp),
 	  m_first_text(false),
@@ -2481,10 +2481,10 @@ MCNewSyntaxRetry::MCNewSyntaxRetry(MCScriptPoint &sp)
 {
 	m_start . restore(sp);
 
-	m_errors[0] = MCNewSyntaxKeepError(*MCperror);
-	m_errors[1] = MCNewSyntaxKeepError(*MCeerror);
+	m_errors[0] = OXTNewSyntaxKeepError(*OXTperror);
+	m_errors[1] = OXTNewSyntaxKeepError(*OXTeerror);
 
-	m_globals = MCGlobalVariablesGetNewest();
+	m_globals = OXTGlobalVariablesGetNewest();
 	m_handler = sp . gethandler();
 	if (m_handler != nil)
 		m_handler -> getdeclarations(m_handler_declarations);
@@ -2492,32 +2492,32 @@ MCNewSyntaxRetry::MCNewSyntaxRetry(MCScriptPoint &sp)
 	if (m_hlist != nil)
 		m_hlist -> getdeclarations(m_hlist_declarations);
 
-	m_outer_read = MCNewSyntax::s_read;
-	m_outer_passed = MCNewSyntax::s_passed;
-	m_outer_text = MCNewSyntax::s_text;
-	MCNewSyntax::s_read = false;
-	MCNewSyntax::s_passed = false;
-	MCNewSyntax::s_text = false;
+	m_outer_read = OXTNewSyntax::s_read;
+	m_outer_passed = OXTNewSyntax::s_passed;
+	m_outer_text = OXTNewSyntax::s_text;
+	OXTNewSyntax::s_read = false;
+	OXTNewSyntax::s_passed = false;
+	OXTNewSyntax::s_text = false;
 }
 
-bool MCNewSyntaxRetry::Failed(Parse_stat p_stat) const
+bool OXTNewSyntaxRetry::Failed(Parse_stat p_stat) const
 {
-	return p_stat != PS_NORMAL || MCNewSyntax::s_text;
+	return p_stat != PS_NORMAL || OXTNewSyntax::s_text;
 }
 
-MCNewSyntaxRetry::~MCNewSyntaxRetry(void)
+OXTNewSyntaxRetry::~OXTNewSyntaxRetry(void)
 {
 	delete m_errors[0];
 	delete m_errors[1];
 	delete m_second_errors;
 
 	// What this reading met, a reading around it met too
-	MCNewSyntax::s_passed = m_outer_passed || MCNewSyntax::s_passed;
-	MCNewSyntax::s_text = m_outer_text || MCNewSyntax::s_text;
-	MCNewSyntax::s_read = m_outer_read;
+	OXTNewSyntax::s_passed = m_outer_passed || OXTNewSyntax::s_passed;
+	OXTNewSyntax::s_text = m_outer_text || OXTNewSyntax::s_text;
+	OXTNewSyntax::s_read = m_outer_read;
 }
 
-void MCNewSyntaxRetry::Rollback(void)
+void OXTNewSyntaxRetry::Rollback(void)
 {
 	if (m_handler != nil)
 		m_handler -> undeclare(m_handler_declarations);
@@ -2525,34 +2525,34 @@ void MCNewSyntaxRetry::Rollback(void)
 		m_hlist -> undeclare(m_hlist_declarations);
 
 	m_sp . restore(m_start);
-	MCNewSyntaxPutBackError(*MCperror, m_errors[0]);
-	MCNewSyntaxPutBackError(*MCeerror, m_errors[1]);
+	OXTNewSyntaxPutBackError(*OXTperror, m_errors[0]);
+	OXTNewSyntaxPutBackError(*OXTeerror, m_errors[1]);
 }
 
-bool MCNewSyntaxRetry::Again(void)
+bool OXTNewSyntaxRetry::Again(void)
 {
 	// Only the first reading is tried again, and only where it met the
 	// syntax: otherwise the second would fail as the first did
-	if (MCNewSyntax::s_read || !MCNewSyntax::s_passed)
+	if (OXTNewSyntax::s_read || !OXTNewSyntax::s_passed)
 		return false;
 
 	// The globals the first reading made stay, as what it made can still
 	// point at them, and one declared again is no duplicate
 	Rollback();
 
-	MCNewSyntax::s_read = true;
-	m_first_text = MCNewSyntax::s_text;
-	MCNewSyntax::s_text = false;
+	OXTNewSyntax::s_read = true;
+	m_first_text = OXTNewSyntax::s_text;
+	OXTNewSyntax::s_text = false;
 
 	return true;
 }
 
-void MCNewSyntaxRetry::Undo(void)
+void OXTNewSyntaxRetry::Undo(void)
 {
 	if (m_first_text)
 	{
 		delete m_second_errors;
-		m_second_errors = MCNewSyntaxKeepError(*MCperror);
+		m_second_errors = OXTNewSyntaxKeepError(*OXTperror);
 		m_second . restore(m_sp);
 		m_have_second = true;
 	}
@@ -2561,14 +2561,14 @@ void MCNewSyntaxRetry::Undo(void)
 
 	// What the readings made is gone, and so can the globals they made be:
 	// the third reading makes the first's again, in the same order
-	// (MCVariable::ensureglobal puts each new global first)
-	MCGlobalVariablesDeleteNewerThan(m_globals);
+	// (OXTVariable::ensureglobal puts each new global first)
+	OXTGlobalVariablesDeleteNewerThan(m_globals);
 
-	MCNewSyntax::s_read = false;
-	MCNewSyntax::s_text = false;
+	OXTNewSyntax::s_read = false;
+	OXTNewSyntax::s_text = false;
 }
 
-void MCNewSyntaxRetry::Finish(Parse_stat p_stat)
+void OXTNewSyntaxRetry::Finish(Parse_stat p_stat)
 {
 	// (A second reading that failed with no error, one that gave a handler
 	// a name another has for example, is no better)
@@ -2577,8 +2577,8 @@ void MCNewSyntaxRetry::Finish(Parse_stat p_stat)
 
 	// (The handler the second reading made is gone: the script point keeps
 	// the one it has now)
-	MCHandler *t_handler = m_sp . gethandler();
-	MCNewSyntaxPutBackError(*MCperror, m_second_errors);
+	OXTHandler *t_handler = m_sp . gethandler();
+	OXTNewSyntaxPutBackError(*OXTperror, m_second_errors);
 	m_sp . restore(m_second);
 	m_sp . sethandler(t_handler);
 }
@@ -2587,7 +2587,7 @@ void MCNewSyntaxRetry::Finish(Parse_stat p_stat)
 
 // An error at the place that is being read. (It is here because the other errors, mcerror.cpp,
 // can come from code that knows no scripts)
-void MCError::add(uint2 id, MCScriptPoint &sp)
+void OXTError::add(uint2 id, OXTScriptPoint &sp)
 {
 	add(id, sp.getline(), sp.getpos(), sp.gettoken_stringref());
 }

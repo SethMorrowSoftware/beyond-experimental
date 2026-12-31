@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_PROCESS_OUTPUT__
-#define __MC_PROCESS_OUTPUT__
+#ifndef __OXT_PROCESS_OUTPUT__
+#define __OXT_PROCESS_OUTPUT__
 
 #include <stddef.h>
 
@@ -26,11 +26,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //
 // Nothing of the engine is used here, so that the C++ tests of those can be
 // built without one.
-class MCProcessOutput
+class OXTProcessOutput
 {
 public:
-	MCProcessOutput(void);
-	~MCProcessOutput(void);
+	OXTProcessOutput(void);
+	~OXTProcessOutput(void);
 
 	const char *GetBytes(void) const { return m_bytes; }
 	size_t GetLength(void) const { return m_length; }
@@ -45,8 +45,8 @@ public:
 	char *Take(size_t& r_length);
 
 private:
-	MCProcessOutput(const MCProcessOutput&);
-	MCProcessOutput& operator=(const MCProcessOutput&);
+	OXTProcessOutput(const OXTProcessOutput&);
+	OXTProcessOutput& operator=(const OXTProcessOutput&);
 
 	char *m_bytes;
 	size_t m_length;

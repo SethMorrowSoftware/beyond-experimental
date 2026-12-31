@@ -38,28 +38,28 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class TestHost : public MCImageHost
+class TestHost : public OXTImageHost
 {
 public:
 	int sizes = 0;
 	uinteger_t width = 0;
 	uinteger_t height = 0;
-	MCStack *opened = nil;
-	MCStack *beside = nil;
-	MCCard *drawn = nil;
-	MCRectangle part = {0, 0, 0, 0};
+	OXTStack *opened = nil;
+	OXTStack *beside = nil;
+	OXTCard *drawn = nil;
+	OXTRectangle part = {0, 0, 0, 0};
 	int cursors = 0;
-	MCStack *cursor_in = nil;
-	MCStack *cursor_of = nil;
+	OXTStack *cursor_in = nil;
+	OXTStack *cursor_of = nil;
 
-	void SetLargestSize(MCExecContext& ctxt, MCStack *p_stack, uinteger_t p_width, uinteger_t p_height) override
+	void SetLargestSize(OXTExecContext& ctxt, OXTStack *p_stack, uinteger_t p_width, uinteger_t p_height) override
 	{
 		sizes += 1;
 		width = p_width;
 		height = p_height;
 	}
 
-	void OpenPalette(MCStack *p_stack, MCStack *p_beside) override
+	void OpenPalette(OXTStack *p_stack, OXTStack *p_beside) override
 	{
 		opened = p_stack;
 		beside = p_beside;
@@ -67,21 +67,21 @@ public:
 
 	// The card is white here, with one red pixel: the second from the left in the second row of
 	// what is asked for
-	void DrawCard(MCCard *p_card, MCContext *p_context, const MCRectangle& p_part) override
+	void DrawCard(OXTCard *p_card, OXTContext *p_context, const OXTRectangle& p_part) override
 	{
 		drawn = p_card;
 		part = p_part;
-		MCColor t_color;
+		OXTColor t_color;
 		t_color . red = t_color . green = t_color . blue = 65535;
 		p_context -> setforeground(t_color);
 		p_context -> setfillstyle(FillSolid, nil, 0, 0);
 		p_context -> fillrect(p_part);
 		t_color . green = t_color . blue = 0;
 		p_context -> setforeground(t_color);
-		p_context -> fillrect(MCRectangleMake(p_part . x + 1, p_part . y + 1, 1, 1));
+		p_context -> fillrect(OXTRectangleMake(p_part . x + 1, p_part . y + 1, 1, 1));
 	}
 
-	void ShareCursor(MCStack *p_stack, MCStack *p_other) override
+	void ShareCursor(OXTStack *p_stack, OXTStack *p_other) override
 	{
 		cursors += 1;
 		cursor_in = p_stack;
@@ -90,7 +90,7 @@ public:
 };
 
 // It counts as open from the start, so that it needs no font (a test has none) when it opens
-class TestMagnifier : public MCMagnify
+class TestMagnifier : public OXTMagnify
 {
 public:
 	TestMagnifier(void)
@@ -112,35 +112,35 @@ protected:
 		EngineWithObjects::SetUp();
 		// (a stack called Magnify that is not open is looked for on the disk, and macOS asks
 		// where the engine is for that)
-		MCStartupSetEnginePath(MCSTR("/usr/bin/engine"));
+		OXTStartupSetEnginePath(OXTSTR("/usr/bin/engine"));
 		// (no script is told of what is made here)
-		MCMessagesLocked t_locked;
+		OXTMessagesLocked t_locked;
 		m_stack = add_stack("Host", 400, 300);
-		m_image = new MCImage;
-		add(m_image, m_stack, 1001, MCRectangleMake(10, 20, 100, 60));
-		MCImageSetHost(&m_host);
+		m_image = new OXTImage;
+		add(m_image, m_stack, 1001, OXTRectangleMake(10, 20, 100, 60));
+		OXTImageSetHost(&m_host);
 	}
 
 	void TearDown() override
 	{
-		MCEngineConnectImages();
-		MCStartupFinalize();
+		OXTEngineConnectImages();
+		OXTStartupFinalize();
 		EngineWithObjects::TearDown();
 	}
 
-	static MCStack *add_stack(const char *p_name, uint2 p_width, uint2 p_height)
+	static OXTStack *add_stack(const char *p_name, uint2 p_width, uint2 p_height)
 	{
-		MCStack *t_stack = make_stack();
-		t_stack -> setparent(MCdispatcher);
+		OXTStack *t_stack = make_stack();
+		t_stack -> setparent(OXTdispatcher);
 		t_stack -> setname_cstring(p_name);
 		t_stack -> appendcard(make_card(t_stack, "a"));
-		t_stack -> setrect(MCRectangleMake(0, 0, p_width, p_height));
-		t_stack -> getcards() -> setrect(MCRectangleMake(0, 0, p_width, p_height));
-		MCdispatcher -> appendstack(t_stack);
+		t_stack -> setrect(OXTRectangleMake(0, 0, p_width, p_height));
+		t_stack -> getcards() -> setrect(OXTRectangleMake(0, 0, p_width, p_height));
+		OXTdispatcher -> appendstack(t_stack);
 		return t_stack;
 	}
 
-	static void add(MCControl *p_control, MCStack *p_stack, uint32_t p_id, const MCRectangle& p_rect)
+	static void add(OXTControl *p_control, OXTStack *p_stack, uint32_t p_id, const OXTRectangle& p_rect)
 	{
 		p_control -> setparent(p_stack -> getcards());
 		p_control -> setid(p_id);
@@ -152,24 +152,24 @@ protected:
 	// The stack that magnifies, as the IDE has it
 	void add_magnifier(void)
 	{
-		MCMessagesLocked t_locked;
+		OXTMessagesLocked t_locked;
 		m_window = add_stack("Magnify", 100, 100);
 		m_magnifier = new TestMagnifier;
-		add(m_magnifier, m_window, 1002, MCRectangleMake(0, 0, 256, 256));
+		add(m_magnifier, m_window, 1002, OXTRectangleMake(0, 0, 256, 256));
 	}
 
 	void magnify(bool p_magnify)
 	{
-		MCMessagesLocked t_locked;
-		MCExecContext ctxt(m_image, nil, nil);
+		OXTMessagesLocked t_locked;
+		OXTExecContext ctxt(m_image, nil, nil);
 		m_image -> SetMagnify(ctxt, p_magnify);
 	}
 
 	TestHost m_host;
-	MCStack *m_stack = nil;
-	MCImage *m_image = nil;
-	MCStack *m_window = nil;
-	MCMagnify *m_magnifier = nil;
+	OXTStack *m_stack = nil;
+	OXTImage *m_image = nil;
+	OXTStack *m_window = nil;
+	OXTMagnify *m_magnifier = nil;
 };
 
 } // namespace
@@ -179,14 +179,14 @@ TEST_F(image_host, without_the_stack_there_is_nothing_to_open)
 	magnify(true);
 	EXPECT_EQ(0, m_host . sizes);
 	EXPECT_EQ(nullptr, m_host . opened);
-	EXPECT_EQ(nullptr, MCImage::getmagnified());
+	EXPECT_EQ(nullptr, OXTImage::getmagnified());
 }
 
 TEST_F(image_host, the_stack_opens_beside_the_image_and_is_no_larger_than_all_of_it)
 {
 	add_magnifier();
 	magnify(true);
-	EXPECT_EQ(m_image, MCImage::getmagnified());
+	EXPECT_EQ(m_image, OXTImage::getmagnified());
 	EXPECT_EQ(1, m_host . sizes);
 	EXPECT_EQ(800u, m_host . width);
 	EXPECT_EQ(480u, m_host . height);
@@ -197,7 +197,7 @@ TEST_F(image_host, the_stack_opens_beside_the_image_and_is_no_larger_than_all_of
 	EXPECT_EQ(256, m_window -> getrect() . height);
 
 	magnify(false);
-	EXPECT_EQ(nullptr, MCImage::getmagnified());
+	EXPECT_EQ(nullptr, OXTImage::getmagnified());
 	EXPECT_EQ(1, m_host . sizes);
 }
 
@@ -206,17 +206,17 @@ TEST_F(image_host, each_pixel_of_the_card_is_eight_by_eight)
 	add_magnifier();
 	magnify(true);
 	m_magnifier -> open();
-	EXPECT_EQ(m_magnifier, MCMagnify::getopen());
+	EXPECT_EQ(m_magnifier, OXTMagnify::getopen());
 
-	MCImageBitmap *t_bitmap = nil;
-	ASSERT_TRUE(MCImageBitmapCreate(256, 256, t_bitmap));
-	MCGContextRef t_pixels = nil;
-	ASSERT_TRUE(MCGContextCreateWithPixels(t_bitmap -> width, t_bitmap -> height, t_bitmap -> stride, t_bitmap -> data, true, t_pixels));
+	OXTImageBitmap *t_bitmap = nil;
+	ASSERT_TRUE(OXTImageBitmapCreate(256, 256, t_bitmap));
+	OXTGContextRef t_pixels = nil;
+	ASSERT_TRUE(OXTGContextCreateWithPixels(t_bitmap -> width, t_bitmap -> height, t_bitmap -> stride, t_bitmap -> data, true, t_pixels));
 	{
-		MCGraphicsContext t_context(t_pixels);
-		m_magnifier -> draw(&t_context, MCRectangleMake(0, 0, 256, 256), false, false);
+		OXTGraphicsContext t_context(t_pixels);
+		m_magnifier -> draw(&t_context, OXTRectangleMake(0, 0, 256, 256), false, false);
 	}
-	MCGContextRelease(t_pixels);
+	OXTGContextRelease(t_pixels);
 
 	// The part around the middle of the image, which is at 60,50 of the card
 	EXPECT_EQ(m_stack -> getcurcard(), m_host . drawn);
@@ -225,8 +225,8 @@ TEST_F(image_host, each_pixel_of_the_card_is_eight_by_eight)
 	EXPECT_EQ(32, m_host . part . width);
 	EXPECT_EQ(32, m_host . part . height);
 
-	uint32_t t_red = MCImageBitmapGetPixel(t_bitmap, 8, 8);
-	uint32_t t_white = MCImageBitmapGetPixel(t_bitmap, 0, 0);
+	uint32_t t_red = OXTImageBitmapGetPixel(t_bitmap, 8, 8);
+	uint32_t t_white = OXTImageBitmapGetPixel(t_bitmap, 0, 0);
 	EXPECT_NE(t_red, t_white);
 	int t_reds = 0;
 	int t_whites = 0;
@@ -234,16 +234,16 @@ TEST_F(image_host, each_pixel_of_the_card_is_eight_by_eight)
 		for (uindex_t x = 0; x < 256; x++)
 		{
 			bool t_in = x >= 8 && x < 16 && y >= 8 && y < 16;
-			if (MCImageBitmapGetPixel(t_bitmap, x, y) == (t_in ? t_red : t_white))
+			if (OXTImageBitmapGetPixel(t_bitmap, x, y) == (t_in ? t_red : t_white))
 				(t_in ? t_reds : t_whites) += 1;
 		}
 	EXPECT_EQ(64, t_reds);
 	EXPECT_EQ(256 * 256 - 64, t_whites);
-	MCImageFreeBitmap(t_bitmap);
+	OXTImageFreeBitmap(t_bitmap);
 
 	m_magnifier -> close();
-	EXPECT_EQ(nullptr, MCMagnify::getopen());
-	EXPECT_EQ(nullptr, MCImage::getmagnified());
+	EXPECT_EQ(nullptr, OXTMagnify::getopen());
+	EXPECT_EQ(nullptr, OXTImage::getmagnified());
 }
 
 TEST_F(image_host, the_pointer_is_that_of_the_image_once_it_comes_in)

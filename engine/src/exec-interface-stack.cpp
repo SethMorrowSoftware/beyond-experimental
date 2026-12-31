@@ -59,113 +59,113 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCStack::kProperties[] =
+OXTPropertyInfo OXTStack::kProperties[] =
 {
-	DEFINE_RW_OBJ_PROPERTY(P_FULLSCREEN, Bool, MCStack, Fullscreen)
-	DEFINE_RO_OBJ_PROPERTY(P_NUMBER, UInt16, MCStack, Number)
-	DEFINE_RO_OBJ_PROPERTY(P_LAYER, Int16, MCStack, Layer)
-	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_FILE_NAME, OptionalString, MCStack, FileName)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_FILE_NAME, OptionalString, MCStack, FileName)
-	DEFINE_RW_OBJ_PROPERTY(P_SAVE_COMPRESSED, Bool, MCStack, SaveCompressed)
-	DEFINE_RW_OBJ_PROPERTY(P_CANT_ABORT, Bool, MCStack, CantAbort)
-	DEFINE_RW_OBJ_PROPERTY(P_CANT_DELETE, Bool, MCStack, CantDelete)
-	DEFINE_RW_OBJ_ENUM_PROPERTY(P_STYLE, InterfaceStackStyle, MCStack, Style)
-	DEFINE_RW_OBJ_PROPERTY(P_CANT_MODIFY, Bool, MCStack, CantModify)
-	DEFINE_RW_OBJ_PROPERTY(P_CANT_PEEK, Bool, MCStack, CantPeek)
-	DEFINE_RW_OBJ_PROPERTY(P_DESTROY_STACK, Bool, MCStack, DestroyStack)
-	DEFINE_RW_OBJ_PROPERTY(P_DESTROY_WINDOW, Bool, MCStack, DestroyWindow)
-    DEFINE_RW_OBJ_PROPERTY(P_DYNAMIC_PATHS, Bool, MCStack, DynamicPaths)
-	DEFINE_RW_OBJ_PROPERTY(P_ALWAYS_BUFFER, Bool, MCStack, AlwaysBuffer)
-	DEFINE_RW_OBJ_PROPERTY(P_LABEL, String, MCStack, Label)
-	DEFINE_RW_OBJ_PROPERTY(P_UNICODE_LABEL, BinaryString, MCStack, UnicodeLabel)
+	DEFINE_RW_OBJ_PROPERTY(P_FULLSCREEN, Bool, OXTStack, Fullscreen)
+	DEFINE_RO_OBJ_PROPERTY(P_NUMBER, UInt16, OXTStack, Number)
+	DEFINE_RO_OBJ_PROPERTY(P_LAYER, Int16, OXTStack, Layer)
+	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_FILE_NAME, OptionalString, OXTStack, FileName)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_FILE_NAME, OptionalString, OXTStack, FileName)
+	DEFINE_RW_OBJ_PROPERTY(P_SAVE_COMPRESSED, Bool, OXTStack, SaveCompressed)
+	DEFINE_RW_OBJ_PROPERTY(P_CANT_ABORT, Bool, OXTStack, CantAbort)
+	DEFINE_RW_OBJ_PROPERTY(P_CANT_DELETE, Bool, OXTStack, CantDelete)
+	DEFINE_RW_OBJ_ENUM_PROPERTY(P_STYLE, InterfaceStackStyle, OXTStack, Style)
+	DEFINE_RW_OBJ_PROPERTY(P_CANT_MODIFY, Bool, OXTStack, CantModify)
+	DEFINE_RW_OBJ_PROPERTY(P_CANT_PEEK, Bool, OXTStack, CantPeek)
+	DEFINE_RW_OBJ_PROPERTY(P_DESTROY_STACK, Bool, OXTStack, DestroyStack)
+	DEFINE_RW_OBJ_PROPERTY(P_DESTROY_WINDOW, Bool, OXTStack, DestroyWindow)
+    DEFINE_RW_OBJ_PROPERTY(P_DYNAMIC_PATHS, Bool, OXTStack, DynamicPaths)
+	DEFINE_RW_OBJ_PROPERTY(P_ALWAYS_BUFFER, Bool, OXTStack, AlwaysBuffer)
+	DEFINE_RW_OBJ_PROPERTY(P_LABEL, String, OXTStack, Label)
+	DEFINE_RW_OBJ_PROPERTY(P_UNICODE_LABEL, BinaryString, OXTStack, UnicodeLabel)
 
-	DEFINE_RW_OBJ_PROPERTY(P_CLOSE_BOX, Bool, MCStack, CloseBox)
-	DEFINE_RW_OBJ_PROPERTY(P_ZOOM_BOX, Bool, MCStack, ZoomBox)
-	DEFINE_RW_OBJ_PROPERTY(P_DRAGGABLE, Bool, MCStack, Draggable)
-	DEFINE_RW_OBJ_PROPERTY(P_COLLAPSE_BOX, Bool, MCStack, CollapseBox)
-	DEFINE_RW_OBJ_PROPERTY(P_LIVE_RESIZING, Bool, MCStack, LiveResizing)
-	DEFINE_RW_OBJ_PROPERTY(P_SYSTEM_WINDOW, Bool, MCStack, SystemWindow)
-	DEFINE_RW_OBJ_PROPERTY(P_METAL, Bool, MCStack, Metal)
-	DEFINE_RW_OBJ_PROPERTY(P_SHADOW, Bool, MCStack, WindowShadow)
-	DEFINE_RW_OBJ_PROPERTY(P_RESIZABLE, Bool, MCStack, Resizable)
+	DEFINE_RW_OBJ_PROPERTY(P_CLOSE_BOX, Bool, OXTStack, CloseBox)
+	DEFINE_RW_OBJ_PROPERTY(P_ZOOM_BOX, Bool, OXTStack, ZoomBox)
+	DEFINE_RW_OBJ_PROPERTY(P_DRAGGABLE, Bool, OXTStack, Draggable)
+	DEFINE_RW_OBJ_PROPERTY(P_COLLAPSE_BOX, Bool, OXTStack, CollapseBox)
+	DEFINE_RW_OBJ_PROPERTY(P_LIVE_RESIZING, Bool, OXTStack, LiveResizing)
+	DEFINE_RW_OBJ_PROPERTY(P_SYSTEM_WINDOW, Bool, OXTStack, SystemWindow)
+	DEFINE_RW_OBJ_PROPERTY(P_METAL, Bool, OXTStack, Metal)
+	DEFINE_RW_OBJ_PROPERTY(P_SHADOW, Bool, OXTStack, WindowShadow)
+	DEFINE_RW_OBJ_PROPERTY(P_RESIZABLE, Bool, OXTStack, Resizable)
 
     // AL-2014-05-26: [[ Bug 12510 ]] Stack decoration synonyms not implemented in 7.0
-    DEFINE_RW_OBJ_PROPERTY(P_MAXIMIZE_BOX, Bool, MCStack, ZoomBox)
-	DEFINE_RW_OBJ_PROPERTY(P_MINIMIZE_BOX, Bool, MCStack, CollapseBox)
+    DEFINE_RW_OBJ_PROPERTY(P_MAXIMIZE_BOX, Bool, OXTStack, ZoomBox)
+	DEFINE_RW_OBJ_PROPERTY(P_MINIMIZE_BOX, Bool, OXTStack, CollapseBox)
     
-	DEFINE_RW_OBJ_PROPERTY(P_MIN_WIDTH, UInt16, MCStack, MinWidth)
-	DEFINE_RW_OBJ_PROPERTY(P_MAX_WIDTH, UInt16, MCStack, MaxWidth)
-	DEFINE_RW_OBJ_PROPERTY(P_MIN_HEIGHT, UInt16, MCStack, MinHeight)
-	DEFINE_RW_OBJ_PROPERTY(P_MAX_HEIGHT, UInt16, MCStack, MaxHeight)
+	DEFINE_RW_OBJ_PROPERTY(P_MIN_WIDTH, UInt16, OXTStack, MinWidth)
+	DEFINE_RW_OBJ_PROPERTY(P_MAX_WIDTH, UInt16, OXTStack, MaxWidth)
+	DEFINE_RW_OBJ_PROPERTY(P_MIN_HEIGHT, UInt16, OXTStack, MinHeight)
+	DEFINE_RW_OBJ_PROPERTY(P_MAX_HEIGHT, UInt16, OXTStack, MaxHeight)
 
-	DEFINE_RO_OBJ_PROPERTY(P_RECENT_NAMES, String, MCStack, RecentNames)
-	DEFINE_RO_OBJ_PROPERTY(P_RECENT_CARDS, String, MCStack, RecentCards)
+	DEFINE_RO_OBJ_PROPERTY(P_RECENT_NAMES, String, OXTStack, RecentNames)
+	DEFINE_RO_OBJ_PROPERTY(P_RECENT_CARDS, String, OXTStack, RecentCards)
 
-	DEFINE_RW_OBJ_PROPERTY(P_ICONIC, Bool, MCStack, Iconic)
-	DEFINE_RW_OBJ_PROPERTY(P_START_UP_ICONIC, Bool, MCStack, StartUpIconic)
-	DEFINE_RW_OBJ_PROPERTY(P_ICON, UInt16, MCStack, Icon)
+	DEFINE_RW_OBJ_PROPERTY(P_ICONIC, Bool, OXTStack, Iconic)
+	DEFINE_RW_OBJ_PROPERTY(P_START_UP_ICONIC, Bool, OXTStack, StartUpIconic)
+	DEFINE_RW_OBJ_PROPERTY(P_ICON, UInt16, OXTStack, Icon)
 
-	DEFINE_RO_OBJ_PROPERTY(P_OWNER, OptionalString, MCStack, Owner)
-	DEFINE_RW_OBJ_PROPERTY(P_MAIN_STACK, String, MCStack, MainStack)
-	DEFINE_RW_OBJ_PROPERTY(P_SUBSTACKS, OptionalString, MCStack, Substacks)
+	DEFINE_RO_OBJ_PROPERTY(P_OWNER, OptionalString, OXTStack, Owner)
+	DEFINE_RW_OBJ_PROPERTY(P_MAIN_STACK, String, OXTStack, MainStack)
+	DEFINE_RW_OBJ_PROPERTY(P_SUBSTACKS, OptionalString, OXTStack, Substacks)
 
-	DEFINE_RO_OBJ_PROPERTY(P_BACKGROUND_NAMES, String, MCStack, BackgroundNames)
-	DEFINE_RO_OBJ_PROPERTY(P_BACKGROUND_IDS, String, MCStack, BackgroundIds)
-	DEFINE_RO_OBJ_PROPERTY(P_SHARED_GROUP_NAMES, String, MCStack, SharedGroupNames)
-	DEFINE_RO_OBJ_PROPERTY(P_SHARED_GROUP_IDS, String, MCStack, SharedGroupIds)
-	DEFINE_RO_OBJ_LIST_PROPERTY(P_CARD_IDS, LinesOfLooseUInt, MCStack, CardIds)
-	DEFINE_RO_OBJ_LIST_PROPERTY(P_CARD_NAMES, LinesOfString, MCStack, CardNames)
+	DEFINE_RO_OBJ_PROPERTY(P_BACKGROUND_NAMES, String, OXTStack, BackgroundNames)
+	DEFINE_RO_OBJ_PROPERTY(P_BACKGROUND_IDS, String, OXTStack, BackgroundIds)
+	DEFINE_RO_OBJ_PROPERTY(P_SHARED_GROUP_NAMES, String, OXTStack, SharedGroupNames)
+	DEFINE_RO_OBJ_PROPERTY(P_SHARED_GROUP_IDS, String, OXTStack, SharedGroupIds)
+	DEFINE_RO_OBJ_LIST_PROPERTY(P_CARD_IDS, LinesOfLooseUInt, OXTStack, CardIds)
+	DEFINE_RO_OBJ_LIST_PROPERTY(P_CARD_NAMES, LinesOfString, OXTStack, CardNames)
 
-	DEFINE_RW_OBJ_PROPERTY(P_EDIT_BACKGROUND, Bool, MCStack, EditBackground)
-	DEFINE_RW_OBJ_PROPERTY(P_EXTERNALS, String, MCStack, Externals)
-	DEFINE_RO_OBJ_PROPERTY(P_EXTERNAL_COMMANDS, OptionalString, MCStack, ExternalCommands)
-	DEFINE_RO_OBJ_PROPERTY(P_EXTERNAL_FUNCTIONS, OptionalString, MCStack, ExternalFunctions)
-	DEFINE_RO_OBJ_PROPERTY(P_EXTERNAL_PACKAGES, OptionalString, MCStack, ExternalPackages)
+	DEFINE_RW_OBJ_PROPERTY(P_EDIT_BACKGROUND, Bool, OXTStack, EditBackground)
+	DEFINE_RW_OBJ_PROPERTY(P_EXTERNALS, String, OXTStack, Externals)
+	DEFINE_RO_OBJ_PROPERTY(P_EXTERNAL_COMMANDS, OptionalString, OXTStack, ExternalCommands)
+	DEFINE_RO_OBJ_PROPERTY(P_EXTERNAL_FUNCTIONS, OptionalString, OXTStack, ExternalFunctions)
+	DEFINE_RO_OBJ_PROPERTY(P_EXTERNAL_PACKAGES, OptionalString, OXTStack, ExternalPackages)
 
-	DEFINE_RO_OBJ_PROPERTY(P_MODE, Int16, MCStack, Mode)
-	DEFINE_RW_OBJ_PROPERTY(P_WM_PLACE, Bool, MCStack, WmPlace)
-	DEFINE_RO_OBJ_PROPERTY(P_WINDOW_ID, UInt16, MCStack, WindowId)
-	DEFINE_RO_OBJ_PROPERTY(P_PIXMAP_ID, UInt16, MCStack, PixmapId)
-	DEFINE_RW_OBJ_PROPERTY(P_HC_ADDRESSING, Bool, MCStack, HcAddressing)
-	DEFINE_RO_OBJ_PROPERTY(P_HC_STACK, Bool, MCStack, HcStack)
-	DEFINE_RO_OBJ_PROPERTY(P_SIZE, UInt16, MCStack, Size)
-	DEFINE_RO_OBJ_PROPERTY(P_FREE_SIZE, UInt16, MCStack, FreeSize)
-	DEFINE_RW_OBJ_PROPERTY(P_LOCK_SCREEN, Bool, MCStack, LockScreen)
+	DEFINE_RO_OBJ_PROPERTY(P_MODE, Int16, OXTStack, Mode)
+	DEFINE_RW_OBJ_PROPERTY(P_WM_PLACE, Bool, OXTStack, WmPlace)
+	DEFINE_RO_OBJ_PROPERTY(P_WINDOW_ID, UInt16, OXTStack, WindowId)
+	DEFINE_RO_OBJ_PROPERTY(P_PIXMAP_ID, UInt16, OXTStack, PixmapId)
+	DEFINE_RW_OBJ_PROPERTY(P_HC_ADDRESSING, Bool, OXTStack, HcAddressing)
+	DEFINE_RO_OBJ_PROPERTY(P_HC_STACK, Bool, OXTStack, HcStack)
+	DEFINE_RO_OBJ_PROPERTY(P_SIZE, UInt16, OXTStack, Size)
+	DEFINE_RO_OBJ_PROPERTY(P_FREE_SIZE, UInt16, OXTStack, FreeSize)
+	DEFINE_RW_OBJ_PROPERTY(P_LOCK_SCREEN, Bool, OXTStack, LockScreen)
 
-	DEFINE_RW_OBJ_PROPERTY(P_STACK_FILES, String, MCStack, StackFiles)
-	DEFINE_RW_OBJ_PROPERTY(P_MENU_BAR, String, MCStack, MenuBar)
-	DEFINE_RW_OBJ_PROPERTY(P_EDIT_MENUS, Bool, MCStack, EditMenus)
-	DEFINE_RO_OBJ_PROPERTY(P_VSCROLL, Int32, MCStack, VScroll)
-	DEFINE_RO_OBJ_ENUM_PROPERTY(P_CHARSET, InterfaceCharset, MCStack, Charset)
-	DEFINE_RW_OBJ_PROPERTY(P_FORMAT_FOR_PRINTING, Bool, MCStack, FormatForPrinting)
+	DEFINE_RW_OBJ_PROPERTY(P_STACK_FILES, String, OXTStack, StackFiles)
+	DEFINE_RW_OBJ_PROPERTY(P_MENU_BAR, String, OXTStack, MenuBar)
+	DEFINE_RW_OBJ_PROPERTY(P_EDIT_MENUS, Bool, OXTStack, EditMenus)
+	DEFINE_RO_OBJ_PROPERTY(P_VSCROLL, Int32, OXTStack, VScroll)
+	DEFINE_RO_OBJ_ENUM_PROPERTY(P_CHARSET, InterfaceCharset, OXTStack, Charset)
+	DEFINE_RW_OBJ_PROPERTY(P_FORMAT_FOR_PRINTING, Bool, OXTStack, FormatForPrinting)
 
-	DEFINE_RW_OBJ_NON_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_COLOR, InterfaceNamedColor, MCStack, LinkColor)
-	DEFINE_RO_OBJ_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_COLOR, InterfaceNamedColor, MCStack, LinkColor)
-	DEFINE_RW_OBJ_NON_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_HILITE_COLOR, InterfaceNamedColor, MCStack, LinkHiliteColor)
-	DEFINE_RO_OBJ_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_HILITE_COLOR, InterfaceNamedColor, MCStack, LinkHiliteColor)
-	DEFINE_RW_OBJ_NON_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_VISITED_COLOR, InterfaceNamedColor, MCStack, LinkVisitedColor)
-	DEFINE_RO_OBJ_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_VISITED_COLOR, InterfaceNamedColor, MCStack, LinkVisitedColor)
-	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_UNDERLINE_LINKS, OptionalBool, MCStack, UnderlineLinks)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_UNDERLINE_LINKS, Bool, MCStack, UnderlineLinks)
+	DEFINE_RW_OBJ_NON_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_COLOR, InterfaceNamedColor, OXTStack, LinkColor)
+	DEFINE_RO_OBJ_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_COLOR, InterfaceNamedColor, OXTStack, LinkColor)
+	DEFINE_RW_OBJ_NON_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_HILITE_COLOR, InterfaceNamedColor, OXTStack, LinkHiliteColor)
+	DEFINE_RO_OBJ_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_HILITE_COLOR, InterfaceNamedColor, OXTStack, LinkHiliteColor)
+	DEFINE_RW_OBJ_NON_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_VISITED_COLOR, InterfaceNamedColor, OXTStack, LinkVisitedColor)
+	DEFINE_RO_OBJ_EFFECTIVE_CUSTOM_PROPERTY(P_LINK_VISITED_COLOR, InterfaceNamedColor, OXTStack, LinkVisitedColor)
+	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_UNDERLINE_LINKS, OptionalBool, OXTStack, UnderlineLinks)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_UNDERLINE_LINKS, Bool, OXTStack, UnderlineLinks)
 
-	DEFINE_RW_OBJ_PROPERTY(P_WINDOW_SHAPE, UInt32, MCStack, WindowShape)
-	DEFINE_RO_OBJ_PROPERTY(P_SCREEN, Int16, MCStack, Screen)
-	DEFINE_RW_OBJ_PROPERTY(P_CURRENT_CARD, OptionalString, MCStack, CurrentCard)
-	DEFINE_RW_OBJ_PROPERTY(P_MODIFIED_MARK, Bool, MCStack, ModifiedMark)
-	DEFINE_RW_OBJ_PROPERTY(P_ACCELERATED_RENDERING, Bool, MCStack, AcceleratedRendering)
+	DEFINE_RW_OBJ_PROPERTY(P_WINDOW_SHAPE, UInt32, OXTStack, WindowShape)
+	DEFINE_RO_OBJ_PROPERTY(P_SCREEN, Int16, OXTStack, Screen)
+	DEFINE_RW_OBJ_PROPERTY(P_CURRENT_CARD, OptionalString, OXTStack, CurrentCard)
+	DEFINE_RW_OBJ_PROPERTY(P_MODIFIED_MARK, Bool, OXTStack, ModifiedMark)
+	DEFINE_RW_OBJ_PROPERTY(P_ACCELERATED_RENDERING, Bool, OXTStack, AcceleratedRendering)
 
-	DEFINE_RW_OBJ_ENUM_PROPERTY(P_COMPOSITOR_TYPE, InterfaceCompositorType, MCStack, CompositorType)
-	DEFINE_RW_OBJ_PROPERTY(P_COMPOSITOR_CACHE_LIMIT, OptionalUInt32, MCStack, CompositorCacheLimit)
-    DEFINE_RW_OBJ_PROPERTY(P_COMPOSITOR_TILE_SIZE, OptionalUInt32, MCStack, CompositorTileSize)
-	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_DEFER_SCREEN_UPDATES, Bool, MCStack, DeferScreenUpdates)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_DEFER_SCREEN_UPDATES, Bool, MCStack, DeferScreenUpdates)
+	DEFINE_RW_OBJ_ENUM_PROPERTY(P_COMPOSITOR_TYPE, InterfaceCompositorType, OXTStack, CompositorType)
+	DEFINE_RW_OBJ_PROPERTY(P_COMPOSITOR_CACHE_LIMIT, OptionalUInt32, OXTStack, CompositorCacheLimit)
+    DEFINE_RW_OBJ_PROPERTY(P_COMPOSITOR_TILE_SIZE, OptionalUInt32, OXTStack, CompositorTileSize)
+	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_DEFER_SCREEN_UPDATES, Bool, OXTStack, DeferScreenUpdates)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_DEFER_SCREEN_UPDATES, Bool, OXTStack, DeferScreenUpdates)
     
-    DEFINE_RW_OBJ_PROPERTY(P_IGNORE_MOUSE_EVENTS, Bool, MCStack, IgnoreMouseEvents)
+    DEFINE_RW_OBJ_PROPERTY(P_IGNORE_MOUSE_EVENTS, Bool, OXTStack, IgnoreMouseEvents)
 
     // OXT-Beyond: HyperCard's message order for a stack imported from HyperCard
-    DEFINE_RW_OBJ_PROPERTY(P_HYPERTALK_COMPATIBLE, Bool, MCStack, HyperTalkCompatible)
+    DEFINE_RW_OBJ_PROPERTY(P_HYPERTALK_COMPATIBLE, Bool, OXTStack, HyperTalkCompatible)
     
-    DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_DECORATIONS, InterfaceDecoration, MCStack, Decorations)
+    DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_DECORATIONS, InterfaceDecoration, OXTStack, Decorations)
 
 	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_SHOW_BORDER)
 	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_BORDER_WIDTH)
@@ -179,30 +179,30 @@ MCPropertyInfo MCStack::kProperties[] =
 	DEFINE_UNAVAILABLE_OBJ_PROPERTY(P_LAYER)
     
    	// IM-2013-09-23: [[ FullscreenMode ]] Add stack fullscreenMode property
-    DEFINE_RW_OBJ_ENUM_PROPERTY(P_FULLSCREENMODE, InterfaceStackFullscreenMode, MCStack, FullscreenMode)
+    DEFINE_RW_OBJ_ENUM_PROPERTY(P_FULLSCREENMODE, InterfaceStackFullscreenMode, OXTStack, FullscreenMode)
     
-    DEFINE_RW_OBJ_PROPERTY(P_KEY, Any, MCStack, Key)
-    DEFINE_RW_OBJ_PROPERTY(P_PASSWORD, Any, MCStack, Password)
+    DEFINE_RW_OBJ_PROPERTY(P_KEY, Any, OXTStack, Key)
+    DEFINE_RW_OBJ_PROPERTY(P_PASSWORD, Any, OXTStack, Password)
     
     // IM-2014-01-07: [[ StackScale ]] Add stack scalefactor property
-    DEFINE_RW_OBJ_PROPERTY(P_SCALE_FACTOR, Double, MCStack, ScaleFactor)
+    DEFINE_RW_OBJ_PROPERTY(P_SCALE_FACTOR, Double, OXTStack, ScaleFactor)
     
     // MERG-2015-08-31: [[ ScriptOnly ]] Add stack scriptOnly property
-    DEFINE_RW_OBJ_PROPERTY(P_SCRIPT_ONLY, Bool, MCStack, ScriptOnly)
+    DEFINE_RW_OBJ_PROPERTY(P_SCRIPT_ONLY, Bool, OXTStack, ScriptOnly)
     
     // MERG-2015-10-11: [[ DocumentFilename ]] Add stack documentFilename property
-    DEFINE_RW_OBJ_PROPERTY(P_DOCUMENT_FILENAME, String, MCStack, DocumentFilename)
+    DEFINE_RW_OBJ_PROPERTY(P_DOCUMENT_FILENAME, String, OXTStack, DocumentFilename)
 	
 	// IM-2016-02-26: [[ Bug 16244 ]] Add stack showInvisibles property
-	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_SHOW_INVISIBLES, OptionalBool, MCStack, ShowInvisibleObjects)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_SHOW_INVISIBLES, Bool, MCStack, ShowInvisibleObjects)
+	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_SHOW_INVISIBLES, OptionalBool, OXTStack, ShowInvisibleObjects)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_SHOW_INVISIBLES, Bool, OXTStack, ShowInvisibleObjects)
     
-    DEFINE_RO_OBJ_PROPERTY(P_MIN_STACK_FILE_VERSION, String, MCStack, MinStackFileVersion)
+    DEFINE_RO_OBJ_PROPERTY(P_MIN_STACK_FILE_VERSION, String, OXTStack, MinStackFileVersion)
 };
 
-MCObjectPropertyTable MCStack::kPropertyTable =
+OXTObjectPropertyTable OXTStack::kPropertyTable =
 {
-	&MCObject::kPropertyTable,
+	&OXTObject::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 	nil,
@@ -210,142 +210,142 @@ MCObjectPropertyTable MCStack::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceStackStyleElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceStackStyleElementInfo[] =
 {	
-	{ MCmodelessstring, WM_MODELESS, false },
-	{ MCpalettestring, WM_PALETTE, false },
-	{ MCshadowstring, WM_PALETTE, false },
-	{ MCroundrectstring, WM_PALETTE, false },
-	{ MCmodalstring, WM_MODAL, false },
-	{ MCdialogstring, WM_MODAL, false },
-	{ MCmovablestring, WM_MODAL, false },
-	{ MCsheetstring, WM_SHEET, false },
-	{ MCdrawerstring, WM_DRAWER, true },
-	{ MCtoplevelstring, WM_TOP_LEVEL, false },
+	{ OXTmodelessstring, WM_MODELESS, false },
+	{ OXTpalettestring, WM_PALETTE, false },
+	{ OXTshadowstring, WM_PALETTE, false },
+	{ OXTroundrectstring, WM_PALETTE, false },
+	{ OXTmodalstring, WM_MODAL, false },
+	{ OXTdialogstring, WM_MODAL, false },
+	{ OXTmovablestring, WM_MODAL, false },
+	{ OXTsheetstring, WM_SHEET, false },
+	{ OXTdrawerstring, WM_DRAWER, true },
+	{ OXTtoplevelstring, WM_TOP_LEVEL, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceStackStyleTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceStackStyleTypeInfo =
 {
 	"Interface.StackStyle",
-	sizeof(_kMCInterfaceStackStyleElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceStackStyleElementInfo
+	sizeof(_kOXTInterfaceStackStyleElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceStackStyleElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceCharsetElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceCharsetElementInfo[] =
 {	
 	{ "ISO", 0, true },
 	{ "MacOS", 1, true },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceCharsetTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceCharsetTypeInfo =
 {
 	"Interface.Charset",
-	sizeof(_kMCInterfaceCharsetElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceCharsetElementInfo
+	sizeof(_kOXTInterfaceCharsetElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceCharsetElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceCompositorTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceCompositorTypeElementInfo[] =
 {
-    { "", kMCTileCacheCompositorNone, false },
-	{ "none", kMCTileCacheCompositorNone, true },
-	{ "Software", kMCTileCacheCompositorSoftware, false },
-	{ "CoreGraphics", kMCTileCacheCompositorCoreGraphics, false },
-	{ "opengl", kMCTileCacheCompositorOpenGL, false },
-	{ "Static OpenGL", kMCTileCacheCompositorStaticOpenGL, false },
-	{ "Dynamic OpenGL", kMCTileCacheCompositorDynamicOpenGL, false },
+    { "", kOXTTileCacheCompositorNone, false },
+	{ "none", kOXTTileCacheCompositorNone, true },
+	{ "Software", kOXTTileCacheCompositorSoftware, false },
+	{ "CoreGraphics", kOXTTileCacheCompositorCoreGraphics, false },
+	{ "opengl", kOXTTileCacheCompositorOpenGL, false },
+	{ "Static OpenGL", kOXTTileCacheCompositorStaticOpenGL, false },
+	{ "Dynamic OpenGL", kOXTTileCacheCompositorDynamicOpenGL, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceCompositorTypeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceCompositorTypeTypeInfo =
 {
 	"Interface.CompositorType",
-	sizeof(_kMCInterfaceCompositorTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceCompositorTypeElementInfo
+	sizeof(_kOXTInterfaceCompositorTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceCompositorTypeElementInfo
 };
 
 //////////
 
-struct MCInterfaceDecoration
+struct OXTInterfaceDecoration
 {
     bool has_decorations;
 	uint2 decorations;
 };
 
-static void MCInterfaceDecorationParse(MCExecContext& ctxt, MCStringRef p_input, MCInterfaceDecoration& r_output)
+static void OXTInterfaceDecorationParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTInterfaceDecoration& r_output)
 {
     // TODO
     uint2 decorations;
     decorations = WD_CLEAR;
     
-    if (MCStringIsEqualToCString(p_input, MCdefaultstring, kMCCompareCaseless))
+    if (OXTStringIsEqualToCString(p_input, OXTdefaultstring, kOXTCompareCaseless))
         r_output . has_decorations = false;
     else
     {
         r_output . has_decorations = true;
         uint2 i1;
-        if (MCU_stoui2(p_input, i1))
+        if (OXTU_stoui2(p_input, i1))
             decorations = i1 | WD_WDEF;
         else
         {
 			uindex_t t_start_pos, t_end_pos;
 			t_end_pos = 0;
-			while (t_end_pos < MCStringGetLength(p_input))
+			while (t_end_pos < OXTStringGetLength(p_input))
 			{
 				t_start_pos = t_end_pos;
 				// skip spaces at the beginning or after a comma (if any)
-				MCU_skip_spaces(p_input, t_start_pos);
+				OXTU_skip_spaces(p_input, t_start_pos);
 				
 				uindex_t t_comma;
-				if (!MCStringFirstIndexOfChar(p_input, ',', t_start_pos, kMCCompareExact, t_comma))
-					t_end_pos = MCStringGetLength(p_input) + 1;
+				if (!OXTStringFirstIndexOfChar(p_input, ',', t_start_pos, kOXTCompareExact, t_comma))
+					t_end_pos = OXTStringGetLength(p_input) + 1;
 				else
 					t_end_pos = t_comma + 1;
 
-                MCRange t_range = MCRangeMakeMinMax(t_start_pos, t_end_pos - 1);
-				if (MCStringSubstringIsEqualTo(p_input, t_range, MCSTR(MCtitlestring), kMCCompareCaseless))
+                OXTRange t_range = OXTRangeMakeMinMax(t_start_pos, t_end_pos - 1);
+				if (OXTStringSubstringIsEqualTo(p_input, t_range, OXTSTR(OXTtitlestring), kOXTCompareCaseless))
 				{
 					decorations |= WD_TITLE;
 					continue;
 				}
-				if (MCStringSubstringIsEqualTo(p_input, t_range, MCSTR(MCmenustring), kMCCompareCaseless))
+				if (OXTStringSubstringIsEqualTo(p_input, t_range, OXTSTR(OXTmenustring), kOXTCompareCaseless))
 				{
 					decorations |= WD_MENU | WD_TITLE;
 					continue;
 				}
-				if (MCStringSubstringIsEqualTo(p_input, t_range, MCSTR(MCminimizestring), kMCCompareCaseless))
+				if (OXTStringSubstringIsEqualTo(p_input, t_range, OXTSTR(OXTminimizestring), kOXTCompareCaseless))
 				{
 					decorations |= WD_MINIMIZE | WD_TITLE;
 					continue;
 				}
-				if (MCStringSubstringIsEqualTo(p_input, t_range, MCSTR(MCmaximizestring), kMCCompareCaseless))
+				if (OXTStringSubstringIsEqualTo(p_input, t_range, OXTSTR(OXTmaximizestring), kOXTCompareCaseless))
 				{
 					decorations |= WD_MAXIMIZE | WD_TITLE;
 					continue;
 				}
-				if (MCStringSubstringIsEqualTo(p_input, t_range, MCSTR(MCclosestring), kMCCompareCaseless))
+				if (OXTStringSubstringIsEqualTo(p_input, t_range, OXTSTR(OXTclosestring), kOXTCompareCaseless))
 				{
 					decorations |= WD_CLOSE | WD_TITLE;
 					continue;
 				}
-				if (MCStringSubstringIsEqualTo(p_input, t_range, MCSTR(MCmetalstring), kMCCompareCaseless))
+				if (OXTStringSubstringIsEqualTo(p_input, t_range, OXTSTR(OXTmetalstring), kOXTCompareCaseless))
 				{
 					decorations |= WD_METAL; //metal can not have title
 					continue;
 				}
-				if (MCStringSubstringIsEqualTo(p_input, t_range, MCSTR(MCutilitystring), kMCCompareCaseless))
+				if (OXTStringSubstringIsEqualTo(p_input, t_range, OXTSTR(OXTutilitystring), kOXTCompareCaseless))
 				{
 					decorations |= WD_UTILITY;
 					continue;
 				}
-				if (MCStringSubstringIsEqualTo(p_input, t_range, MCSTR(MCnoshadowstring), kMCCompareCaseless))
+				if (OXTStringSubstringIsEqualTo(p_input, t_range, OXTSTR(OXTnoshadowstring), kOXTCompareCaseless))
 				{
 					decorations |= WD_NOSHADOW;
 					continue;
 				}
-				if (MCStringSubstringIsEqualTo(p_input, t_range, MCSTR(MCforcetaskbarstring), kMCCompareCaseless))
+				if (OXTStringSubstringIsEqualTo(p_input, t_range, OXTSTR(OXTforcetaskbarstring), kOXTCompareCaseless))
 				{
 					decorations |= WD_FORCETASKBAR;
 					continue;
@@ -358,142 +358,142 @@ static void MCInterfaceDecorationParse(MCExecContext& ctxt, MCStringRef p_input,
     r_output . decorations = decorations;
 }
 
-static void MCInterfaceDecorationFormat(MCExecContext& ctxt, const MCInterfaceDecoration& p_input, MCStringRef& r_output)
+static void OXTInterfaceDecorationFormat(OXTExecContext& ctxt, const OXTInterfaceDecoration& p_input, OXTStringRef& r_output)
 {
 
     if (p_input . has_decorations)
     {
         if (p_input . decorations & WD_WDEF)
         {
-            if (MCStringFormat(r_output, "%d", (p_input . decorations & ~WD_WDEF)))
+            if (OXTStringFormat(r_output, "%d", (p_input . decorations & ~WD_WDEF)))
                 return;
         }
         else
         {
-			MCListRef t_output;
-			/* UNCHECKED */ MCListCreateMutable(',', t_output);
+			OXTListRef t_output;
+			/* UNCHECKED */ OXTListCreateMutable(',', t_output);
 			
             if (p_input . decorations & WD_TITLE)
-				/* UNCHECKED */ MCListAppendCString(t_output, MCtitlestring);
+				/* UNCHECKED */ OXTListAppendCString(t_output, OXTtitlestring);
 				
             if (p_input . decorations & WD_MENU)
-				/* UNCHECKED */ MCListAppendCString(t_output, MCmenustring);
+				/* UNCHECKED */ OXTListAppendCString(t_output, OXTmenustring);
             if (p_input . decorations & WD_MINIMIZE)
-				/* UNCHECKED */ MCListAppendCString(t_output, MCminimizestring);
+				/* UNCHECKED */ OXTListAppendCString(t_output, OXTminimizestring);
 				
             if (p_input . decorations & WD_MAXIMIZE)
-				/* UNCHECKED */ MCListAppendCString(t_output, MCmaximizestring);
+				/* UNCHECKED */ OXTListAppendCString(t_output, OXTmaximizestring);
 		
             if (p_input . decorations & WD_CLOSE)
-				/* UNCHECKED */ MCListAppendCString(t_output, MCclosestring);
+				/* UNCHECKED */ OXTListAppendCString(t_output, OXTclosestring);
 				
             if (p_input . decorations & WD_METAL)
-				/* UNCHECKED */ MCListAppendCString(t_output, MCmetalstring);
+				/* UNCHECKED */ OXTListAppendCString(t_output, OXTmetalstring);
 				
             if (p_input . decorations & WD_UTILITY)
-				/* UNCHECKED */ MCListAppendCString(t_output, MCutilitystring);
+				/* UNCHECKED */ OXTListAppendCString(t_output, OXTutilitystring);
 			
             if (p_input . decorations & WD_NOSHADOW)
-				/* UNCHECKED */ MCListAppendCString(t_output, MCnoshadowstring);
+				/* UNCHECKED */ OXTListAppendCString(t_output, OXTnoshadowstring);
 				
             if (p_input . decorations & WD_FORCETASKBAR)
-				/* UNCHECKED */ MCListAppendCString(t_output, MCforcetaskbarstring);
+				/* UNCHECKED */ OXTListAppendCString(t_output, OXTforcetaskbarstring);
 				
-            /* UNCHECKED */ MCListCopyAsStringAndRelease(t_output, r_output);
+            /* UNCHECKED */ OXTListCopyAsStringAndRelease(t_output, r_output);
 			return;
         }
     }
     else
     {
-        if (MCStringCreateWithCString(MCdefaultstring, r_output))
+        if (OXTStringCreateWithCString(OXTdefaultstring, r_output))
             return;
     }
     
     ctxt . Throw();
 }
 
-static void MCInterfaceDecorationFree(MCExecContext& ctxt, MCInterfaceDecoration& p_input)
+static void OXTInterfaceDecorationFree(OXTExecContext& ctxt, OXTInterfaceDecoration& p_input)
 {
 }
 
-static MCExecCustomTypeInfo _kMCInterfaceDecorationTypeInfo =
+static OXTExecCustomTypeInfo _kOXTInterfaceDecorationTypeInfo =
 {
 	"Interface.Decoration",
-	sizeof(MCInterfaceDecoration),
-	(void *)MCInterfaceDecorationParse,
-	(void *)MCInterfaceDecorationFormat,
-	(void *)MCInterfaceDecorationFree
+	sizeof(OXTInterfaceDecoration),
+	(void *)OXTInterfaceDecorationParse,
+	(void *)OXTInterfaceDecorationFormat,
+	(void *)OXTInterfaceDecorationFree
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCInterfaceStackPassword
+struct OXTInterfaceStackPassword
 {
-    MCStringRef password;
+    OXTStringRef password;
     bool password_set;
 };
 
-static void MCInterfaceStackPasswordParse(MCExecContext& ctxt, MCStringRef p_input, MCInterfaceStackPassword& r_output)
+static void OXTInterfaceStackPasswordParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTInterfaceStackPassword& r_output)
 {
 
 }
 
-static void MCInterfaceStackPasswordFormat(MCExecContext& ctxt, const MCInterfaceLayer& p_input, MCStringRef& r_output)
+static void OXTInterfaceStackPasswordFormat(OXTExecContext& ctxt, const OXTInterfaceLayer& p_input, OXTStringRef& r_output)
 {
 
 }
 
-static void MCInterfaceStackPasswordFree(MCExecContext& ctxt, MCInterfaceLayer& p_input)
+static void OXTInterfaceStackPasswordFree(OXTExecContext& ctxt, OXTInterfaceLayer& p_input)
 {
 }
 
-static MCExecCustomTypeInfo _kMCInterfaceStackPasswordTypeInfo =
+static OXTExecCustomTypeInfo _kOXTInterfaceStackPasswordTypeInfo =
 {
 	"Interface.StackPassword",
-	sizeof(MCInterfaceStackPassword),
-	(void *)MCInterfaceStackPasswordParse,
-	(void *)MCInterfaceStackPasswordFormat,
-	(void *)MCInterfaceStackPasswordFree
+	sizeof(OXTInterfaceStackPassword),
+	(void *)OXTInterfaceStackPasswordParse,
+	(void *)OXTInterfaceStackPasswordFormat,
+	(void *)OXTInterfaceStackPasswordFree
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceStackFullscreenModeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceStackFullscreenModeElementInfo[] =
 {
-	{"", kMCStackFullscreenResize, false},
-	{"exactfit", kMCStackFullscreenExactFit, false},
-	{"letterbox", kMCStackFullscreenLetterbox, false},
-	{"noborder", kMCStackFullscreenNoBorder, false},
-	{"noscale", kMCStackFullscreenNoScale, false},
+	{"", kOXTStackFullscreenResize, false},
+	{"exactfit", kOXTStackFullscreenExactFit, false},
+	{"letterbox", kOXTStackFullscreenLetterbox, false},
+	{"noborder", kOXTStackFullscreenNoBorder, false},
+	{"noscale", kOXTStackFullscreenNoScale, false},
     // AL-2014-05-27: [[ Bug 12509 ]] showAll not added to refactored fullscreen modes
-    {"showAll", kMCStackFullscreenShowAll, false},
-	{"", kMCStackFullscreenModeNone, true},
+    {"showAll", kOXTStackFullscreenShowAll, false},
+	{"", kOXTStackFullscreenModeNone, true},
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceStackFullscreenModeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceStackFullscreenModeTypeInfo =
 {
 	"Interface.StackFullscreenMode",
-	sizeof(_kMCInterfaceStackFullscreenModeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceStackFullscreenModeElementInfo
+	sizeof(_kOXTInterfaceStackFullscreenModeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceStackFullscreenModeElementInfo
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExecEnumTypeInfo *kMCInterfaceStackStyleTypeInfo = &_kMCInterfaceStackStyleTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceCharsetTypeInfo = &_kMCInterfaceCharsetTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceCompositorTypeTypeInfo = &_kMCInterfaceCompositorTypeTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceStackFullscreenModeTypeInfo = &_kMCInterfaceStackFullscreenModeTypeInfo;
-MCExecCustomTypeInfo *kMCInterfaceDecorationTypeInfo = &_kMCInterfaceDecorationTypeInfo;
-MCExecCustomTypeInfo *kMCInterfaceStackPasswordTypeInfo = &_kMCInterfaceStackPasswordTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceStackStyleTypeInfo = &_kOXTInterfaceStackStyleTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceCharsetTypeInfo = &_kOXTInterfaceCharsetTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceCompositorTypeTypeInfo = &_kOXTInterfaceCompositorTypeTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceStackFullscreenModeTypeInfo = &_kOXTInterfaceStackFullscreenModeTypeInfo;
+OXTExecCustomTypeInfo *kOXTInterfaceDecorationTypeInfo = &_kOXTInterfaceDecorationTypeInfo;
+OXTExecCustomTypeInfo *kOXTInterfaceStackPasswordTypeInfo = &_kOXTInterfaceStackPasswordTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStack::GetFullscreen(MCExecContext& ctxt, bool &r_setting)
+void OXTStack::GetFullscreen(OXTExecContext& ctxt, bool &r_setting)
 {
 	r_setting = getextendedstate(ECS_FULLSCREEN);
 }
 
-void MCStack::SetFullscreen(MCExecContext& ctxt, bool setting)
+void OXTStack::SetFullscreen(OXTExecContext& ctxt, bool setting)
 {
 	if (getextendedstate(ECS_FULLSCREEN) != setting)
 	{
@@ -516,12 +516,12 @@ void MCStack::SetFullscreen(MCExecContext& ctxt, bool setting)
 	}
 }
 
-void MCStack::GetFullscreenMode(MCExecContext& ctxt, intenum_t& r_mode)
+void OXTStack::GetFullscreenMode(OXTExecContext& ctxt, intenum_t& r_mode)
 {
     r_mode = view_getfullscreenmode();
 }
 
-void MCStack::SetFullscreenMode(MCExecContext& ctxt, intenum_t p_mode)
+void OXTStack::SetFullscreenMode(OXTExecContext& ctxt, intenum_t p_mode)
 {
     // MW-2013-11-07: [[ Bug 11393 ]] Whether we need to reset fonts depends
     //   on both formatForPrinting and fullscreenmode (on Windows).
@@ -530,18 +530,18 @@ void MCStack::SetFullscreenMode(MCExecContext& ctxt, intenum_t p_mode)
     t_ideal_layout = getuseideallayout();
     
     if (p_mode != view_getfullscreenmode())
-        view_setfullscreenmode((MCStackFullscreenMode)p_mode);
+        view_setfullscreenmode((OXTStackFullscreenMode)p_mode);
     
     if ((t_ideal_layout != getuseideallayout()) && opened)
         purgefonts();
 }
 
-void MCStack::GetScaleFactor(MCExecContext& ctxt, double& r_scale)
+void OXTStack::GetScaleFactor(OXTExecContext& ctxt, double& r_scale)
 {
     r_scale = view_get_content_scale();
 }
 
-void MCStack::SetScaleFactor(MCExecContext& ctxt, double p_scale)
+void OXTStack::SetScaleFactor(OXTExecContext& ctxt, double p_scale)
 {
     if (p_scale <= 0)
     {
@@ -552,39 +552,39 @@ void MCStack::SetScaleFactor(MCExecContext& ctxt, double p_scale)
     view_set_content_scale(p_scale);
 }
 
-void MCStack::SetName(MCExecContext& ctxt, MCStringRef p_name)
+void OXTStack::SetName(OXTExecContext& ctxt, OXTStringRef p_name)
 {
 	bool t_success;
 	t_success = true;
 
 	// MW-2008-10-28: [[ ParentScripts ]] If this stack has its 'has parentscripts'
 	//   flag set, temporarily store a copy of the current name.
-	MCNewAutoNameRef t_old_name;
+	OXTNewAutoNameRef t_old_name;
 	if (getextendedstate(ECS_HAS_PARENTSCRIPTS))
 	{
         t_old_name = getname();
 	}
 
 	// We don't allow ',' in stack names - so coerce to '_'.
-	MCAutoStringRef t_new_string;
+	OXTAutoStringRef t_new_string;
 	if (t_success)
-		t_success = MCStringMutableCopy(p_name, &t_new_string);
+		t_success = OXTStringMutableCopy(p_name, &t_new_string);
 	
 	if (t_success)
-		t_success = MCStringFindAndReplaceChar(*t_new_string, ',', '_', kMCCompareExact);
+		t_success = OXTStringFindAndReplaceChar(*t_new_string, ',', '_', kOXTCompareExact);
 
 	if (t_success)
 	{
 		// If the name is going to be empty, coerce to 'Untitled'.
-		if (MCStringGetLength(*t_new_string) == 0)
+		if (OXTStringGetLength(*t_new_string) == 0)
 		{
-			MCAutoStringRef t_untitled;
-			t_success = MCStringCreateWithCString(MCuntitledstring, &t_untitled);
+			OXTAutoStringRef t_untitled;
+			t_success = OXTStringCreateWithCString(OXTuntitledstring, &t_untitled);
 			if (t_success)
-				MCObject::SetName(ctxt, *t_untitled);
+				OXTObject::SetName(ctxt, *t_untitled);
 		}
 		else
-			MCObject::SetName(ctxt, *t_new_string);
+			OXTObject::SetName(ctxt, *t_new_string);
 	}
 
 	if (t_success && !ctxt . HasError())
@@ -599,14 +599,14 @@ void MCStack::SetName(MCExecContext& ctxt, MCStringRef p_name)
 			if (!hasname(*t_old_name))
 			{
 				// First flush any references to parentScripts on this stack
-				MCParentScript::FlushStack(this);
+				OXTParentScript::FlushStack(this);
 				setextendedstate(false, ECS_HAS_PARENTSCRIPTS);
 			}
 		}
 	}
 }
 
-void MCStack::SetId(MCExecContext& ctxt, uinteger_t p_new_id)
+void OXTStack::SetId(OXTExecContext& ctxt, uinteger_t p_new_id)
 {
 	if (p_new_id < obj_id)
 	{
@@ -617,16 +617,16 @@ void MCStack::SetId(MCExecContext& ctxt, uinteger_t p_new_id)
 	{
 		uint4 oldid = obj_id;
 		obj_id = (uint4)p_new_id;
-		message_with_args(MCM_id_changed, oldid, obj_id);
+		message_with_args(OXTM_id_changed, oldid, obj_id);
 	}
 }
 
-void MCStack::SetVisible(MCExecContext& ctxt, uint32_t part, bool setting)
+void OXTStack::SetVisible(OXTExecContext& ctxt, uint32_t part, bool setting)
 {
 	bool t_was_visible;
 	t_was_visible = getflag(F_VISIBLE);
 
-	MCObject::SetVisible(ctxt, part, setting);
+	OXTObject::SetVisible(ctxt, part, setting);
 	if (opened && (!(state & CS_IGNORE_CLOSE)) )
 	{
 		if (flags & F_VISIBLE)
@@ -643,10 +643,10 @@ void MCStack::SetVisible(MCExecContext& ctxt, uint32_t part, bool setting)
 		}
 		else
 		{
-			MCCardGetHost() -> ForgetCard(curcard);
-			MCscreen->closewindow(window);
+			OXTCardGetHost() -> ForgetCard(curcard);
+			OXTscreen->closewindow(window);
 		}
-		MCscreen->sync(getw());
+		OXTscreen->sync(getw());
         
 #ifdef _WINDOWS_DESKTOP
         // On Windows force a redraw, otherwise a stack with a windowshape does not show
@@ -656,14 +656,14 @@ void MCStack::SetVisible(MCExecContext& ctxt, uint32_t part, bool setting)
 	}
 }
 
-void MCStack::GetNumber(MCExecContext& ctxt, uinteger_t& r_number)
+void OXTStack::GetNumber(OXTExecContext& ctxt, uinteger_t& r_number)
 {
 	uint2 num;
 
-	if (parent && !MCdispatcher -> ismainstack(this))
+	if (parent && !OXTdispatcher -> ismainstack(this))
 	{
-		MCStack *sptr;
-		sptr = parent.GetAs<MCStack>();
+		OXTStack *sptr;
+		sptr = parent.GetAs<OXTStack>();
 		sptr -> count(CT_STACK, CT_UNDEFINED, this, num);
 	}
 	else
@@ -672,72 +672,72 @@ void MCStack::GetNumber(MCExecContext& ctxt, uinteger_t& r_number)
 	r_number = num;
 }
 
-void MCStack::GetLayer(MCExecContext& ctxt, integer_t& r_layer)
+void OXTStack::GetLayer(OXTExecContext& ctxt, integer_t& r_layer)
 {
 	r_layer = 0;
 }
 
-void MCStack::GetFileName(MCExecContext& ctxt, MCStringRef& r_file_name)
+void OXTStack::GetFileName(OXTExecContext& ctxt, OXTStringRef& r_file_name)
 {
-	r_file_name = MCValueRetain(filename);
+	r_file_name = OXTValueRetain(filename);
 }
 
-void MCStack::SetFileName(MCExecContext& ctxt, MCStringRef p_file_name)
+void OXTStack::SetFileName(OXTExecContext& ctxt, OXTStringRef p_file_name)
 {	
 	// MW-2007-03-15: [[ Bug 616 ]] Throw an error if you try and set the filename of a substack
-	if (!MCdispatcher->ismainstack(this))
+	if (!OXTdispatcher->ismainstack(this))
 	{
 		ctxt . LegacyThrow(EE_STACK_NOTMAINSTACK);
 		return;
 	}
 	
-	MCValueAssign(filename, p_file_name);
+	OXTValueAssign(filename, p_file_name);
 }
 
-void MCStack::GetEffectiveFileName(MCExecContext& ctxt, MCStringRef& r_file_name)
+void OXTStack::GetEffectiveFileName(OXTExecContext& ctxt, OXTStringRef& r_file_name)
 {
-	if (parent && !MCdispatcher -> ismainstack(this))
+	if (parent && !OXTdispatcher -> ismainstack(this))
 	{
-		MCStack *sptr;
-		sptr = parent.GetAs<MCStack>();
+		OXTStack *sptr;
+		sptr = parent.GetAs<OXTStack>();
 		sptr -> GetEffectiveFileName(ctxt, r_file_name);
 		return;
 	}
 
-	r_file_name = MCValueRetain(filename);
+	r_file_name = OXTValueRetain(filename);
 }
 
-void MCStack::GetSaveCompressed(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetSaveCompressed(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = true;
 }
 
-void MCStack::SetSaveCompressed(MCExecContext& ctxt, bool setting)
+void OXTStack::SetSaveCompressed(OXTExecContext& ctxt, bool setting)
 {
 	//	NO OP
 }
 
-void MCStack::GetCantAbort(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetCantAbort(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_CANT_ABORT);
 }
 
-void MCStack::SetCantAbort(MCExecContext& ctxt, bool setting)
+void OXTStack::SetCantAbort(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_CANT_ABORT);
 }
 
-void MCStack::GetCantDelete(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetCantDelete(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_S_CANT_DELETE);
 }
 
-void MCStack::SetCantDelete(MCExecContext& ctxt, bool setting)
+void OXTStack::SetCantDelete(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_S_CANT_DELETE);
 }
 
-void MCStack::GetStyle(MCExecContext& ctxt, intenum_t& r_style)
+void OXTStack::GetStyle(OXTExecContext& ctxt, intenum_t& r_style)
 {
 	int style = getstyleint(flags) + WM_TOP_LEVEL_LOCKED;
 	
@@ -756,7 +756,7 @@ void MCStack::GetStyle(MCExecContext& ctxt, intenum_t& r_style)
 	}
 }
 
-void MCStack::SetStyle(MCExecContext& ctxt, intenum_t p_style)
+void OXTStack::SetStyle(OXTExecContext& ctxt, intenum_t p_style)
 {
 	flags &= ~F_STYLE;
 
@@ -783,12 +783,12 @@ void MCStack::SetStyle(MCExecContext& ctxt, intenum_t p_style)
 	}
 }
 
-void MCStack::GetCantModify(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetCantModify(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_CANT_MODIFY);
 }
 
-void MCStack::SetCantModify(MCExecContext& ctxt, bool setting)
+void OXTStack::SetCantModify(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_CANT_MODIFY) && opened)
 	{
@@ -800,7 +800,7 @@ void MCStack::SetCantModify(MCExecContext& ctxt, bool setting)
 		}
 		if (mode == WM_TOP_LEVEL || mode == WM_TOP_LEVEL_LOCKED)
 		{
-			if (flags & F_CANT_MODIFY || !MCdispatcher->cut(True))
+			if (flags & F_CANT_MODIFY || !OXTdispatcher->cut(True))
 				mode = WM_TOP_LEVEL_LOCKED;
 			else
 				mode = WM_TOP_LEVEL;
@@ -808,83 +808,83 @@ void MCStack::SetCantModify(MCExecContext& ctxt, bool setting)
 		stopedit();
 		dirtywindowname();
 		resetcursor(True);
-		MCOpenStacksTop(this);
+		OXTOpenStacksTop(this);
 	}
 }
 
-void MCStack::GetCantPeek(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetCantPeek(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = true;
 }
 
-void MCStack::SetCantPeek(MCExecContext& ctxt, bool setting)
+void OXTStack::SetCantPeek(OXTExecContext& ctxt, bool setting)
 {
 	// NO OP
 }
 
-void MCStack::GetDynamicPaths(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetDynamicPaths(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_DYNAMIC_PATHS);
 }
 
-void MCStack::SetDynamicPaths(MCExecContext& ctxt, bool setting)
+void OXTStack::SetDynamicPaths(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_DYNAMIC_PATHS);
 }
 
-void MCStack::GetDestroyStack(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetDestroyStack(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_DESTROY_STACK);
 }
 
-void MCStack::SetDestroyStack(MCExecContext& ctxt, bool setting)
+void OXTStack::SetDestroyStack(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_DESTROY_STACK);
 }
 
-void MCStack::GetDestroyWindow(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetDestroyWindow(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_DESTROY_WINDOW);
 }
 
-void MCStack::SetDestroyWindow(MCExecContext& ctxt, bool setting)
+void OXTStack::SetDestroyWindow(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_DESTROY_WINDOW);
 }
 
-void MCStack::GetAlwaysBuffer(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetAlwaysBuffer(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_ALWAYS_BUFFER);
 }
 
-void MCStack::SetAlwaysBuffer(MCExecContext& ctxt, bool setting)
+void OXTStack::SetAlwaysBuffer(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_ALWAYS_BUFFER);
 }
 
-void MCStack::GetLabel(MCExecContext& ctxt, MCStringRef& r_label)
+void OXTStack::GetLabel(OXTExecContext& ctxt, OXTStringRef& r_label)
 {
-	r_label = MCValueRetain(title);
+	r_label = OXTValueRetain(title);
 }
 
-void MCStack::SetLabel(MCExecContext& ctxt, MCStringRef p_label)
+void OXTStack::SetLabel(OXTExecContext& ctxt, OXTStringRef p_label)
 {
-	MCValueAssign(title, p_label);
+	OXTValueAssign(title, p_label);
 	dirtywindowname();
 }
 
-void MCStack::GetUnicodeLabel(MCExecContext& ctxt, MCDataRef& r_label)
+void OXTStack::GetUnicodeLabel(OXTExecContext& ctxt, OXTDataRef& r_label)
 {
-	if (MCStringEncode(title, kMCStringEncodingUTF16, false, r_label))
+	if (OXTStringEncode(title, kOXTStringEncodingUTF16, false, r_label))
 		return;
 		
 	ctxt . Throw();
 }
 
-void MCStack::SetUnicodeLabel(MCExecContext& ctxt, MCDataRef p_label)
+void OXTStack::SetUnicodeLabel(OXTExecContext& ctxt, OXTDataRef p_label)
 {
-	MCAutoStringRef t_new_label;
-	if (MCStringDecode(p_label, kMCStringEncodingUTF16, false, &t_new_label))
+	OXTAutoStringRef t_new_label;
+	if (OXTStringDecode(p_label, kOXTStringEncodingUTF16, false, &t_new_label))
 	{
 		SetLabel(ctxt, *t_new_label);
 		return;
@@ -893,7 +893,7 @@ void MCStack::SetUnicodeLabel(MCExecContext& ctxt, MCDataRef p_label)
 	ctxt . Throw();
 }
 
-void MCStack::SetDecoration(Properties which, bool setting)
+void OXTStack::SetDecoration(Properties which, bool setting)
 {
 	uint4 t_old_flags = flags;
 	uint2 t_old_decorations = decorations;
@@ -945,103 +945,103 @@ void MCStack::SetDecoration(Properties which, bool setting)
 		remakewindow();
 }
 
-void MCStack::GetCloseBox(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetCloseBox(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_DECORATIONS) && decorations & WD_CLOSE;
 }
 
-void MCStack::SetCloseBox(MCExecContext& ctxt, bool setting)
+void OXTStack::SetCloseBox(OXTExecContext& ctxt, bool setting)
 {
 	SetDecoration(P_CLOSE_BOX, setting);
 }
 
-void MCStack::GetZoomBox(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetZoomBox(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_DECORATIONS) && decorations & WD_MAXIMIZE;
 }
 
-void MCStack::SetZoomBox(MCExecContext& ctxt, bool setting)
+void OXTStack::SetZoomBox(OXTExecContext& ctxt, bool setting)
 {
 	SetDecoration(P_ZOOM_BOX, setting);
 }
 
-void MCStack::GetDraggable(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetDraggable(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_DECORATIONS) && decorations & WD_TITLE;
 }
 
-void MCStack::SetDraggable(MCExecContext& ctxt, bool setting)
+void OXTStack::SetDraggable(OXTExecContext& ctxt, bool setting)
 {
 	SetDecoration(P_DRAGGABLE, setting);
 }
 
-void MCStack::GetCollapseBox(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetCollapseBox(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_DECORATIONS) && decorations & WD_TITLE;
 }
 
-void MCStack::SetCollapseBox(MCExecContext& ctxt, bool setting)
+void OXTStack::SetCollapseBox(OXTExecContext& ctxt, bool setting)
 {
 	SetDecoration(P_COLLAPSE_BOX, setting);
 }
 
-void MCStack::GetLiveResizing(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetLiveResizing(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_DECORATIONS) && decorations & WD_LIVERESIZING;
 }
 
-void MCStack::SetLiveResizing(MCExecContext& ctxt, bool setting)
+void OXTStack::SetLiveResizing(OXTExecContext& ctxt, bool setting)
 {
 	SetDecoration(P_LIVE_RESIZING, setting);
 }
 
-void MCStack::GetSystemWindow(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetSystemWindow(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_DECORATIONS) && decorations & WD_UTILITY;
 }
 
-void MCStack::SetSystemWindow(MCExecContext& ctxt, bool setting)
+void OXTStack::SetSystemWindow(OXTExecContext& ctxt, bool setting)
 {
 	SetDecoration(P_SYSTEM_WINDOW, setting);
 }
 
-void MCStack::GetMetal(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetMetal(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_DECORATIONS) && decorations & WD_METAL;
 }
 
-void MCStack::SetMetal(MCExecContext& ctxt, bool setting)
+void OXTStack::SetMetal(OXTExecContext& ctxt, bool setting)
 {
 	SetDecoration(P_METAL, setting);
 }
 
-void MCStack::GetWindowShadow(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetWindowShadow(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = (flags & F_DECORATIONS && decorations & WD_NOSHADOW) == False;
 }
 
-void MCStack::SetWindowShadow(MCExecContext& ctxt, bool setting)
+void OXTStack::SetWindowShadow(OXTExecContext& ctxt, bool setting)
 {
 	SetDecoration(P_SHADOW, setting);
 }
 
-void MCStack::GetResizable(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetResizable(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_RESIZABLE);
 }
 
-void MCStack::SetResizable(MCExecContext& ctxt, bool setting)
+void OXTStack::SetResizable(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_RESIZABLE))
 		remakewindow();
 }
 
-void MCStack::GetMinWidth(MCExecContext& ctxt, uinteger_t& r_width)
+void OXTStack::GetMinWidth(OXTExecContext& ctxt, uinteger_t& r_width)
 {
 	r_width = minwidth;
 }
 
-void MCStack::SetMinWidth(MCExecContext& ctxt, uinteger_t p_width)
+void OXTStack::SetMinWidth(OXTExecContext& ctxt, uinteger_t p_width)
 {
 	minwidth = p_width;
 	if (minwidth > maxwidth)
@@ -1053,12 +1053,12 @@ void MCStack::SetMinWidth(MCExecContext& ctxt, uinteger_t p_width)
 	}
 }
 
-void MCStack::GetMaxWidth(MCExecContext& ctxt, uinteger_t& r_width)
+void OXTStack::GetMaxWidth(OXTExecContext& ctxt, uinteger_t& r_width)
 {
 	r_width = maxwidth;
 }
 
-void MCStack::SetMaxWidth(MCExecContext& ctxt, uinteger_t p_width)
+void OXTStack::SetMaxWidth(OXTExecContext& ctxt, uinteger_t p_width)
 {
 	maxwidth = p_width;
 	if (minwidth > maxwidth)
@@ -1070,12 +1070,12 @@ void MCStack::SetMaxWidth(MCExecContext& ctxt, uinteger_t p_width)
 	}
 }
 
-void MCStack::GetMinHeight(MCExecContext& ctxt, uinteger_t& r_height)
+void OXTStack::GetMinHeight(OXTExecContext& ctxt, uinteger_t& r_height)
 {
 	r_height = minheight;
 }
 
-void MCStack::SetMinHeight(MCExecContext& ctxt, uinteger_t p_height)
+void OXTStack::SetMinHeight(OXTExecContext& ctxt, uinteger_t p_height)
 {
 	minheight = p_height;
 	if (minheight > maxheight)
@@ -1087,12 +1087,12 @@ void MCStack::SetMinHeight(MCExecContext& ctxt, uinteger_t p_height)
 	}
 }
 
-void MCStack::GetMaxHeight(MCExecContext& ctxt, uinteger_t& r_height)
+void OXTStack::GetMaxHeight(OXTExecContext& ctxt, uinteger_t& r_height)
 {
 	r_height = maxheight;
 }
 
-void MCStack::SetMaxHeight(MCExecContext& ctxt, uinteger_t p_height)
+void OXTStack::SetMaxHeight(OXTExecContext& ctxt, uinteger_t p_height)
 {
 	maxheight = p_height;
 	if (minheight > maxheight)
@@ -1104,28 +1104,28 @@ void MCStack::SetMaxHeight(MCExecContext& ctxt, uinteger_t p_height)
 	}
 }
 
-void MCStack::GetRecentNames(MCExecContext& ctxt, MCStringRef& r_names)
+void OXTStack::GetRecentNames(OXTExecContext& ctxt, OXTStringRef& r_names)
 {
-	if (MCRecentCardsCopyList(ctxt, this, P_SHORT_NAME, r_names))
+	if (OXTRecentCardsCopyList(ctxt, this, P_SHORT_NAME, r_names))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCStack::GetRecentCards(MCExecContext& ctxt, MCStringRef& r_cards)
+void OXTStack::GetRecentCards(OXTExecContext& ctxt, OXTStringRef& r_cards)
 {
-	if (MCRecentCardsCopyList(ctxt, this, P_LONG_ID, r_cards))
+	if (OXTRecentCardsCopyList(ctxt, this, P_LONG_ID, r_cards))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCStack::GetIconic(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetIconic(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getstate(CS_ICONIC) != False;
 }
 
-void MCStack::SetIconic(MCExecContext& ctxt, bool setting)
+void OXTStack::SetIconic(OXTExecContext& ctxt, bool setting)
 {
 	uint4 newstate = state;
 	
@@ -1139,33 +1139,33 @@ void MCStack::SetIconic(MCExecContext& ctxt, bool setting)
         if (opened)
         {
             //SMR 1261 don't set state to allow iconify() to take care of housekeeping
-            // need to check X11 to make sure MCStack::iconify() (in stack2.cpp) is called when this prop is set
+            // need to check X11 to make sure OXTStack::iconify() (in stack2.cpp) is called when this prop is set
             sethints();
             if (newstate & CS_ICONIC)
-                MCscreen->iconifywindow(window);
+                OXTscreen->iconifywindow(window);
             else
-                MCscreen->uniconifywindow(window);
+                OXTscreen->uniconifywindow(window);
         }
 	}
 }
 
-void MCStack::GetStartUpIconic(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetStartUpIconic(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_START_UP_ICONIC) == True;
 }
 
-void MCStack::SetStartUpIconic(MCExecContext& ctxt, bool setting)
+void OXTStack::SetStartUpIconic(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_START_UP_ICONIC) && opened)
 		sethints();
 }
 
-void MCStack::GetIcon(MCExecContext& ctxt, uinteger_t& r_id)
+void OXTStack::GetIcon(OXTExecContext& ctxt, uinteger_t& r_id)
 {
 	r_id = iconid;
 }
 
-void MCStack::SetIcon(MCExecContext& ctxt, uinteger_t p_id)
+void OXTStack::SetIcon(OXTExecContext& ctxt, uinteger_t p_id)
 {
 	if (opened && iconid != p_id)
 	{
@@ -1175,48 +1175,48 @@ void MCStack::SetIcon(MCExecContext& ctxt, uinteger_t p_id)
 	}
 }
 
-void MCStack::GetOwner(MCExecContext& ctxt, MCStringRef& r_owner)
+void OXTStack::GetOwner(OXTExecContext& ctxt, OXTStringRef& r_owner)
 {
-	if (parent && !MCdispatcher -> ismainstack(this))
+	if (parent && !OXTdispatcher -> ismainstack(this))
 		parent -> GetLongId(ctxt, 0, r_owner);
 }
 
-void MCStack::GetMainStack(MCExecContext& ctxt, MCStringRef& r_main_stack)
+void OXTStack::GetMainStack(OXTExecContext& ctxt, OXTStringRef& r_main_stack)
 {
-	MCStack *sptr = this;
+	OXTStack *sptr = this;
 
-	if (parent && !MCdispatcher->ismainstack(sptr))
-		sptr = parent.GetAs<MCStack>();
+	if (parent && !OXTdispatcher->ismainstack(sptr))
+		sptr = parent.GetAs<OXTStack>();
 
-	r_main_stack = MCValueRetain(MCNameGetString(sptr->getname()));
+	r_main_stack = OXTValueRetain(OXTNameGetString(sptr->getname()));
 }
 
-void MCStack::SetMainStack(MCExecContext& ctxt, MCStringRef p_main_stack)
+void OXTStack::SetMainStack(OXTExecContext& ctxt, OXTStringRef p_main_stack)
 {
-	MCStack *stackptr = nil;
+	OXTStack *stackptr = nil;
 
-	MCNewAutoNameRef t_name;
-	/* UNCHECKED */ MCNameCreate(p_main_stack, &t_name);
-	if ((stackptr = MCdispatcher -> findstackname(*t_name)) == nil)
+	OXTNewAutoNameRef t_name;
+	/* UNCHECKED */ OXTNameCreate(p_main_stack, &t_name);
+	if ((stackptr = OXTdispatcher -> findstackname(*t_name)) == nil)
 	{
 		ctxt . LegacyThrow(EE_STACK_NOMAINSTACK);
 		return;
 	}
 
-	if (stackptr != this && !MCdispatcher -> ismainstack(stackptr))
+	if (stackptr != this && !OXTdispatcher -> ismainstack(stackptr))
 	{
 		ctxt . LegacyThrow(EE_STACK_NOTMAINSTACK);
 		return;
 	}
 	
-	if (parent && this != MCdispatcher -> gethome() && (substacks == nil || stackptr == this))
+	if (parent && this != OXTdispatcher -> gethome() && (substacks == nil || stackptr == this))
 	{
 		bool t_this_is_mainstack;
-		t_this_is_mainstack = MCdispatcher -> ismainstack(this) == True;
+		t_this_is_mainstack = OXTdispatcher -> ismainstack(this) == True;
 
 		// OK-2008-04-10 : Added parameters to mainstackChanged message to specify the new
 		// and old mainstack names.
-		MCObject *t_old_stackptr;
+		OXTObject *t_old_stackptr;
 		if (t_this_is_mainstack)
 			t_old_stackptr = this;
 		else
@@ -1226,10 +1226,10 @@ void MCStack::SetMainStack(MCExecContext& ctxt, MCStringRef p_main_stack)
 		//   If this was previously a substack, it will have been referenced by (name, old_mainstack).
 
 		if (t_this_is_mainstack)
-			MCdispatcher -> removestack(this);
+			OXTdispatcher -> removestack(this);
 		else
 		{
-			MCStack *pstack = parent.GetAs<MCStack>();
+			OXTStack *pstack = parent.GetAs<OXTStack>();
 			remove(pstack -> substacks);
 			// MW-2012-09-07: [[ Bug 10372 ]] If the stack no longer has substacks, then 
 			//   make sure we undo the extraopen.
@@ -1239,8 +1239,8 @@ void MCStack::SetMainStack(MCExecContext& ctxt, MCStringRef p_main_stack)
 
 		if (stackptr == this)
 		{
-			MCdispatcher -> appendstack(this);
-			parent = MCdispatcher -> gethome();
+			OXTdispatcher -> appendstack(this);
+			parent = OXTdispatcher -> gethome();
 		}
 		else
 		{
@@ -1257,7 +1257,7 @@ void MCStack::SetMainStack(MCExecContext& ctxt, MCStringRef p_main_stack)
         
 		// OK-2008-04-10 : Added parameters to mainstackChanged message to specify the new
 		// and old mainstack names.
-		message_with_valueref_args(MCM_main_stack_changed, t_old_stackptr -> getname(), stackptr -> getname());
+		message_with_valueref_args(OXTM_main_stack_changed, t_old_stackptr -> getname(), stackptr -> getname());
 	}
 	else
 	{
@@ -1266,7 +1266,7 @@ void MCStack::SetMainStack(MCExecContext& ctxt, MCStringRef p_main_stack)
 	}
 }
 
-void MCStack::GetSubstacks(MCExecContext& ctxt, MCStringRef& r_substacks)
+void OXTStack::GetSubstacks(OXTExecContext& ctxt, OXTStringRef& r_substacks)
 {
 	if (substacks == nil)
 		return;
@@ -1274,23 +1274,23 @@ void MCStack::GetSubstacks(MCExecContext& ctxt, MCStringRef& r_substacks)
 	bool t_success;
 	t_success = true;
 
-	MCAutoListRef t_substacks_list;
+	OXTAutoListRef t_substacks_list;
 
 	if (t_success)
-		t_success = MCListCreateMutable('\n', &t_substacks_list);
+		t_success = OXTListCreateMutable('\n', &t_substacks_list);
 
-	MCStack *sptr = substacks;
+	OXTStack *sptr = substacks;
 	do
 	{
 		if (t_success)
-			t_success = MCListAppend(*t_substacks_list, sptr -> getname());
+			t_success = OXTListAppend(*t_substacks_list, sptr -> getname());
 
 		sptr = sptr -> next();
 	}
 	while (t_success && sptr != substacks);
 
 	if (t_success)
-		t_success = MCListCopyAsString(*t_substacks_list, r_substacks);
+		t_success = OXTListCopyAsString(*t_substacks_list, r_substacks);
 
 	if (t_success)
 		return;
@@ -1298,12 +1298,12 @@ void MCStack::GetSubstacks(MCExecContext& ctxt, MCStringRef& r_substacks)
 	ctxt . Throw();
 }
 
-void MCStack::SetSubstacks(MCExecContext& ctxt, MCStringRef p_substacks)
+void OXTStack::SetSubstacks(OXTExecContext& ctxt, OXTStringRef p_substacks)
 {
 	if (p_substacks == nil)
 		return;
 
-	if (!MCdispatcher->ismainstack(this))
+	if (!OXTdispatcher->ismainstack(this))
 	{
 		ctxt . LegacyThrow(EE_STACK_NOTMAINSTACK);
 		return;
@@ -1317,7 +1317,7 @@ void MCStack::SetSubstacks(MCExecContext& ctxt, MCStringRef p_substacks)
 	bool t_had_substacks;
 	t_had_substacks = substacks != nil;
 
-	MCStack *oldsubs = substacks;
+	OXTStack *oldsubs = substacks;
 	substacks = nil;
 
 	uindex_t t_old_offset;
@@ -1326,31 +1326,31 @@ void MCStack::SetSubstacks(MCExecContext& ctxt, MCStringRef p_substacks)
 	t_new_offset = 0;
 
 	uindex_t t_length;
-	t_length = MCStringGetLength(p_substacks);
+	t_length = OXTStringGetLength(p_substacks);
 
 	while (t_success && t_old_offset <= t_length)
 	{
-		MCAutoStringRef t_name_string;
+		OXTAutoStringRef t_name_string;
 		
-		if (!MCStringFirstIndexOfChar(p_substacks, '\n', t_old_offset, kMCCompareExact, t_new_offset))
+		if (!OXTStringFirstIndexOfChar(p_substacks, '\n', t_old_offset, kOXTCompareExact, t_new_offset))
 			t_new_offset = t_length;
 
-		t_success = MCStringCopySubstring(p_substacks, MCRangeMakeMinMax(t_old_offset, t_new_offset), &t_name_string);
+		t_success = OXTStringCopySubstring(p_substacks, OXTRangeMakeMinMax(t_old_offset, t_new_offset), &t_name_string);
 		if (t_success && t_new_offset > t_old_offset)
 		{
 			// If tsub is one of the existing substacks of the stack, it is set to
 			// non-null, as it needs to be removed.
-			MCStack *tsub = oldsubs;
+			OXTStack *tsub = oldsubs;
 			if (tsub != nil)
 			{
 				// Lookup 't_name_string' as a name, if it doesn't exist it can't exist as a substack
 				// name.
-                MCNameRef t_name = MCNameLookupCaseless(*t_name_string);
+                OXTNameRef t_name = OXTNameLookupCaseless(*t_name_string);
                 if (t_name != nullptr)
                 {
 					while (tsub -> hasname(t_name))
 					{
-						tsub = (MCStack *)tsub->nptr;
+						tsub = (OXTStack *)tsub->nptr;
 						if (tsub == oldsubs)
 						{
 							tsub = nil;
@@ -1363,13 +1363,13 @@ void MCStack::SetSubstacks(MCExecContext& ctxt, MCStringRef p_substacks)
 			bool t_was_mainstack;
 			if (tsub == nil)
 			{
-				MCNewAutoNameRef t_stack_name;
-				/* UNCHECKED */ MCNameCreate(*t_name_string, &t_stack_name);
-				MCStack *toclone = MCdispatcher -> findstackname(*t_stack_name);
-				t_was_mainstack = MCdispatcher -> ismainstack(toclone) == True;	
+				OXTNewAutoNameRef t_stack_name;
+				/* UNCHECKED */ OXTNameCreate(*t_name_string, &t_stack_name);
+				OXTStack *toclone = OXTdispatcher -> findstackname(*t_stack_name);
+				t_was_mainstack = OXTdispatcher -> ismainstack(toclone) == True;	
 
 				if (toclone != nil)
-					tsub = new (nothrow) MCStack(*toclone);
+					tsub = new (nothrow) OXTStack(*toclone);
 			}
 			else
 			{
@@ -1381,7 +1381,7 @@ void MCStack::SetSubstacks(MCExecContext& ctxt, MCStringRef p_substacks)
 
 			if (tsub != nil)
 			{
-				MCObject *t_old_mainstack;
+				OXTObject *t_old_mainstack;
 				if (t_was_mainstack)
 					t_old_mainstack = tsub;
 				else
@@ -1389,7 +1389,7 @@ void MCStack::SetSubstacks(MCExecContext& ctxt, MCStringRef p_substacks)
 
 				tsub -> appendto(substacks);
 				tsub -> parent = this;
-				tsub -> message_with_valueref_args(MCM_main_stack_changed, t_old_mainstack -> getname(), getname());
+				tsub -> message_with_valueref_args(OXTM_main_stack_changed, t_old_mainstack -> getname(), getname());
 			}
 			else
 				ctxt . LegacyThrow(EE_STACK_BADSUBSTACK);
@@ -1401,7 +1401,7 @@ void MCStack::SetSubstacks(MCExecContext& ctxt, MCStringRef p_substacks)
 	{
 		while (oldsubs != nil)
 		{
-			MCStack *dsub = (MCStack *)oldsubs->remove(oldsubs);
+			OXTStack *dsub = (OXTStack *)oldsubs->remove(oldsubs);
 			delete dsub;
 		}
 
@@ -1414,25 +1414,25 @@ void MCStack::SetSubstacks(MCExecContext& ctxt, MCStringRef p_substacks)
 
 		// MW-2011-08-17: [[ Redraw ]] This seems a little extreme, but leave as is
 		//   for now.
-		MCRedrawDirtyScreen();
+		OXTRedrawDirtyScreen();
 		return;
 	}
 
 	ctxt . Throw();
 }
 
-void MCStack::GetGroupProps(MCExecContext& ctxt, Properties which, MCStringRef& r_props)
+void OXTStack::GetGroupProps(OXTExecContext& ctxt, Properties which, OXTStringRef& r_props)
 {
-	MCControl *startptr = editing == nil ? controls : savecontrols;
-	MCControl *optr = startptr;
+	OXTControl *startptr = editing == nil ? controls : savecontrols;
+	OXTControl *optr = startptr;
 
-	MCAutoListRef t_prop_list;
+	OXTAutoListRef t_prop_list;
 
 	bool t_success;
 	t_success = true;
 
 	if (t_success)
-		t_success = MCListCreateMutable('\n', &t_prop_list);
+		t_success = OXTListCreateMutable('\n', &t_prop_list);
 
 	if (t_success && optr != nil)
 	{
@@ -1445,10 +1445,10 @@ void MCStack::GetGroupProps(MCExecContext& ctxt, Properties which, MCStringRef& 
 		do
 		{
 			// MW-2011-08-08: [[ Groups ]] Use 'isbackground()' rather than !F_GROUP_ONLY.
-			MCGroup *t_group;
+			OXTGroup *t_group;
 			t_group = nil;
 			if (optr->gettype() == CT_GROUP)
-				t_group = static_cast<MCGroup *>(optr);
+				t_group = static_cast<OXTGroup *>(optr);
 
 			optr = optr -> next();
 
@@ -1461,7 +1461,7 @@ void MCStack::GetGroupProps(MCExecContext& ctxt, Properties which, MCStringRef& 
 			if (t_want_shared && !t_group -> isshared())
 				continue;
 
-			MCAutoStringRef t_property;
+			OXTAutoStringRef t_property;
 
 			if (which == P_BACKGROUND_NAMES || which == P_SHARED_GROUP_NAMES)
 			{
@@ -1472,17 +1472,17 @@ void MCStack::GetGroupProps(MCExecContext& ctxt, Properties which, MCStringRef& 
 			{
 				uint32_t t_id;
 				t_group -> GetId(ctxt, t_id);
-				t_success = MCStringFormat(&t_property, "%d", t_id);
+				t_success = OXTStringFormat(&t_property, "%d", t_id);
 			}
 
 			if (t_success)
-				t_success = MCListAppend(*t_prop_list, *t_property);
+				t_success = OXTListAppend(*t_prop_list, *t_property);
 		}
 		while (t_success && optr != startptr);
 	}
 
 	if (t_success)
-		t_success = MCListCopyAsString(*t_prop_list, r_props);
+		t_success = OXTListCopyAsString(*t_prop_list, r_props);
 
 	if (t_success)
 		return;
@@ -1490,50 +1490,50 @@ void MCStack::GetGroupProps(MCExecContext& ctxt, Properties which, MCStringRef& 
 	ctxt . Throw();
 }
 
-void MCStack::GetBackgroundNames(MCExecContext& ctxt, MCStringRef& r_names)
+void OXTStack::GetBackgroundNames(OXTExecContext& ctxt, OXTStringRef& r_names)
 {
 	GetGroupProps(ctxt, P_BACKGROUND_NAMES, r_names);
 }
 
-void MCStack::GetBackgroundIds(MCExecContext& ctxt, MCStringRef& r_ids)
+void OXTStack::GetBackgroundIds(OXTExecContext& ctxt, OXTStringRef& r_ids)
 {
 	GetGroupProps(ctxt, P_BACKGROUND_IDS, r_ids);
 }
 
-void MCStack::GetSharedGroupNames(MCExecContext& ctxt, MCStringRef& r_names)
+void OXTStack::GetSharedGroupNames(OXTExecContext& ctxt, OXTStringRef& r_names)
 {
 	GetGroupProps(ctxt, P_SHARED_GROUP_NAMES, r_names);
 }
 
-void MCStack::GetSharedGroupIds(MCExecContext& ctxt, MCStringRef& r_ids)
+void OXTStack::GetSharedGroupIds(OXTExecContext& ctxt, OXTStringRef& r_ids)
 {
 	GetGroupProps(ctxt, P_SHARED_GROUP_IDS, r_ids);
 }
 
-void MCStack::GetCardIds(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_ids)
+void OXTStack::GetCardIds(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_ids)
 {
-    MCObject::GetCardIds(ctxt, cards, true, 0, r_count, r_ids);
+    OXTObject::GetCardIds(ctxt, cards, true, 0, r_count, r_ids);
 }
 
-void MCStack::GetCardNames(MCExecContext& ctxt, uindex_t& r_count, MCStringRef*& r_names)
+void OXTStack::GetCardNames(OXTExecContext& ctxt, uindex_t& r_count, OXTStringRef*& r_names)
 {
-    MCObject::GetCardNames(ctxt, cards, true, 0, r_count, r_names);
+    OXTObject::GetCardNames(ctxt, cards, true, 0, r_count, r_names);
 }
 
-void MCStack::GetEditBackground(MCExecContext& ctxt, bool& r_value)
+void OXTStack::GetEditBackground(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = editing != nil;
 }
 
-void MCStack::SetEditBackground(MCExecContext& ctxt, bool p_value)
+void OXTStack::SetEditBackground(OXTExecContext& ctxt, bool p_value)
 {
 	if (opened)
 	{
 		if (p_value)
 		{
-			MCGroup *gptr = (MCGroup *)curcard->getchild(CT_FIRST, kMCEmptyString, CT_GROUP, CT_UNDEFINED);
+			OXTGroup *gptr = (OXTGroup *)curcard->getchild(CT_FIRST, kOXTEmptyString, CT_GROUP, CT_UNDEFINED);
 			if (gptr == nil)
-				gptr = getbackground(CT_FIRST, kMCEmptyString, CT_GROUP);
+				gptr = getbackground(CT_FIRST, kOXTEmptyString, CT_GROUP);
 			if (gptr != nil)
 				startedit(gptr);
 		}
@@ -1546,107 +1546,107 @@ void MCStack::SetEditBackground(MCExecContext& ctxt, bool p_value)
 	ctxt . Throw();
 }
 
-void MCStack::GetExternals(MCExecContext& ctxt, MCStringRef& r_externals)
+void OXTStack::GetExternals(OXTExecContext& ctxt, OXTStringRef& r_externals)
 {
 	if (externalfiles == nil)
 		return;
 
-	r_externals = MCValueRetain(externalfiles);
+	r_externals = OXTValueRetain(externalfiles);
 }
 
-void MCStack::SetExternals(MCExecContext& ctxt, MCStringRef p_externals)
+void OXTStack::SetExternals(OXTExecContext& ctxt, OXTStringRef p_externals)
 {
-	MCValueAssign(externalfiles, p_externals);
+	OXTValueAssign(externalfiles, p_externals);
 }
 
-void MCStack::GetExternalCommands(MCExecContext& ctxt, MCStringRef& r_commands)
+void OXTStack::GetExternalCommands(OXTExecContext& ctxt, OXTStringRef& r_commands)
 {
 	if (m_externals != nil)
 		m_externals -> ListHandlers(HT_MESSAGE, r_commands);
 }
 
-void MCStack::GetExternalFunctions(MCExecContext& ctxt, MCStringRef& r_functions)
+void OXTStack::GetExternalFunctions(OXTExecContext& ctxt, OXTStringRef& r_functions)
 {
 	if (m_externals != nil)
 		m_externals -> ListHandlers(HT_FUNCTION, r_functions);
 }
 
-void MCStack::GetExternalPackages(MCExecContext& ctxt, MCStringRef& r_externals)
+void OXTStack::GetExternalPackages(OXTExecContext& ctxt, OXTStringRef& r_externals)
 {
 	if (m_externals != nil)
 		m_externals -> ListExternals(r_externals);
 }
 
-void MCStack::GetMode(MCExecContext& ctxt, integer_t& r_mode)
+void OXTStack::GetMode(OXTExecContext& ctxt, integer_t& r_mode)
 {
 	r_mode = getmode();
 }
 
-void MCStack::GetWmPlace(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetWmPlace(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_WM_PLACE) == True;
 }
 
-void MCStack::SetWmPlace(MCExecContext& ctxt, bool setting)
+void OXTStack::SetWmPlace(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_WM_PLACE);
 }
 
-void MCStack::GetWindowId(MCExecContext& ctxt, uinteger_t& r_id)
+void OXTStack::GetWindowId(OXTExecContext& ctxt, uinteger_t& r_id)
 {
-    r_id = MCscreen -> dtouint((Drawable)window);
+    r_id = OXTscreen -> dtouint((Drawable)window);
 }
 
-void MCStack::GetPixmapId(MCExecContext& ctxt, uinteger_t& r_id)
+void OXTStack::GetPixmapId(OXTExecContext& ctxt, uinteger_t& r_id)
 {
 	r_id = 0;
 }
 
-void MCStack::GetHcAddressing(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetHcAddressing(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_HC_ADDRESSING) == True;
 }
 
-void MCStack::SetHcAddressing(MCExecContext& ctxt, bool setting)
+void OXTStack::SetHcAddressing(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_HC_ADDRESSING);
 }
 
-void MCStack::GetHcStack(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetHcStack(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_HC_STACK) == True;
 }
 
-void MCStack::GetSize(MCExecContext& ctxt, uinteger_t& r_size)
+void OXTStack::GetSize(OXTExecContext& ctxt, uinteger_t& r_size)
 {
 	uint4 t_size;
-	/* UNCHECKED */ MCU_stoui4(STACK_SIZE, t_size);
+	/* UNCHECKED */ OXTU_stoui4(STACK_SIZE, t_size);
 	r_size = t_size;
 }
 
-void MCStack::GetFreeSize(MCExecContext& ctxt, uinteger_t& r_size)
+void OXTStack::GetFreeSize(OXTExecContext& ctxt, uinteger_t& r_size)
 {
 	uint4 t_size;
-	/* UNCHECKED */ MCU_stoui4(FREE_SIZE, t_size);
+	/* UNCHECKED */ OXTU_stoui4(FREE_SIZE, t_size);
 	r_size = t_size;
 }
 
-void MCStack::GetLockScreen(MCExecContext& ctxt, bool& r_locked)
+void OXTStack::GetLockScreen(OXTExecContext& ctxt, bool& r_locked)
 {
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
-	r_locked = MCRedrawIsScreenLocked();
+	r_locked = OXTRedrawIsScreenLocked();
 }
 
-void MCStack::SetLockScreen(MCExecContext& ctxt, bool lock)
+void OXTStack::SetLockScreen(OXTExecContext& ctxt, bool lock)
 {
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
 	if (lock)
-		MCRedrawLockScreen();
+		OXTRedrawLockScreen();
 	else
-		MCRedrawUnlockScreenWithEffects();
+		OXTRedrawUnlockScreenWithEffects();
 }
 
-void MCStack::GetStackFiles(MCExecContext& ctxt, MCStringRef& r_files)
+void OXTStack::GetStackFiles(OXTExecContext& ctxt, OXTStringRef& r_files)
 {
 	if (getstackfiles(r_files))
 		return;
@@ -1654,12 +1654,12 @@ void MCStack::GetStackFiles(MCExecContext& ctxt, MCStringRef& r_files)
 	ctxt . Throw();
 }
 
-void MCStack::SetStackFiles(MCExecContext& ctxt, MCStringRef p_files)
+void OXTStack::SetStackFiles(OXTExecContext& ctxt, OXTStringRef p_files)
 {
 	while (nstackfiles--)
 	{
-		MCValueRelease(stackfiles[nstackfiles].stackname);
-		MCValueRelease(stackfiles[nstackfiles].filename);
+		OXTValueRelease(stackfiles[nstackfiles].stackname);
+		OXTValueRelease(stackfiles[nstackfiles].filename);
 	}
 	delete[] stackfiles; /* Allocated with new[] */
 
@@ -1669,24 +1669,24 @@ void MCStack::SetStackFiles(MCExecContext& ctxt, MCStringRef p_files)
 	ctxt . Throw();
 }
 
-void MCStack::GetMenuBar(MCExecContext& ctxt, MCStringRef& r_menubar)
+void OXTStack::GetMenuBar(OXTExecContext& ctxt, OXTStringRef& r_menubar)
 {
-	r_menubar = MCValueRetain(MCNameGetString(getmenubar()));
+	r_menubar = OXTValueRetain(OXTNameGetString(getmenubar()));
 }
 
-void MCStack::SetMenuBar(MCExecContext& ctxt, MCStringRef p_menubar)
+void OXTStack::SetMenuBar(OXTExecContext& ctxt, OXTStringRef p_menubar)
 {
 	bool t_success;
 	t_success = true;
 
-	MCNewAutoNameRef t_new_menubar;
+	OXTNewAutoNameRef t_new_menubar;
 
 	if (t_success)
-		t_success = MCNameCreate(p_menubar, &t_new_menubar);
+		t_success = OXTNameCreate(p_menubar, &t_new_menubar);
 
-	if (t_success && !MCNameIsEqualToCaseless(getmenubar(), *t_new_menubar))
+	if (t_success && !OXTNameIsEqualToCaseless(getmenubar(), *t_new_menubar))
 	{
-        MCValueAssign(_menubar, *t_new_menubar);
+        OXTValueAssign(_menubar, *t_new_menubar);
         
         if (!hasmenubar())
             flags &= ~F_MENU_BAR;
@@ -1709,12 +1709,12 @@ void MCStack::SetMenuBar(MCExecContext& ctxt, MCStringRef p_menubar)
 	ctxt . Throw();
 }
 
-void MCStack::GetEditMenus(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetEditMenus(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getstate(CS_EDIT_MENUS) == True;
 }
 
-void MCStack::SetEditMenus(MCExecContext& ctxt, bool setting)
+void OXTStack::SetEditMenus(OXTExecContext& ctxt, bool setting)
 {
 	if (changestate(setting, CS_EDIT_MENUS) && opened)
 	{
@@ -1723,12 +1723,12 @@ void MCStack::SetEditMenus(MCExecContext& ctxt, bool setting)
 	}
 }
 
-void MCStack::GetVScroll(MCExecContext& ctxt, integer_t& r_scroll)
+void OXTStack::GetVScroll(OXTExecContext& ctxt, integer_t& r_scroll)
 {
 	r_scroll = getscroll();
 }
 
-void MCStack::GetCharset(MCExecContext& ctxt, intenum_t& r_charset)
+void OXTStack::GetCharset(OXTExecContext& ctxt, intenum_t& r_charset)
 {
 #ifdef _MACOSX
 		r_charset = (state & CS_TRANSLATED) != 0 ? 0 : 1;
@@ -1737,12 +1737,12 @@ void MCStack::GetCharset(MCExecContext& ctxt, intenum_t& r_charset)
 #endif
 }
 
-void MCStack::GetFormatForPrinting(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetFormatForPrinting(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_FORMAT_FOR_PRINTING);
 }
 
-void MCStack::SetFormatForPrinting(MCExecContext& ctxt, bool setting)
+void OXTStack::SetFormatForPrinting(OXTExecContext& ctxt, bool setting)
 {
     // MW-2013-11-07: [[ Bug 11393 ]] Whether we need to reset fonts depends
     //   on both formatForPrinting and fullscreenmode (on Windows).
@@ -1758,25 +1758,25 @@ void MCStack::SetFormatForPrinting(MCExecContext& ctxt, bool setting)
 static Linkatts *copy_link_settings(void)
 {
 	Linkatts *t_links;
-	/* UNCHECKED */ t_links = new (nothrow) Linkatts(MCInterfaceLinkSettings());
+	/* UNCHECKED */ t_links = new (nothrow) Linkatts(OXTInterfaceLinkSettings());
 	if (t_links -> colorname != nil)
-		MCValueRetain(t_links -> colorname);
+		OXTValueRetain(t_links -> colorname);
 	if (t_links -> hilitecolorname != nil)
-		MCValueRetain(t_links -> hilitecolorname);
+		OXTValueRetain(t_links -> hilitecolorname);
 	if (t_links -> visitedcolorname != nil)
-		MCValueRetain(t_links -> visitedcolorname);
+		OXTValueRetain(t_links -> visitedcolorname);
 	return t_links;
 }
 
-void MCStack::SetLinkAtt(MCExecContext& ctxt, Properties which, MCInterfaceNamedColor p_color)
+void OXTStack::SetLinkAtt(OXTExecContext& ctxt, Properties which, OXTInterfaceNamedColor p_color)
 {
-	if (p_color . name != nil && MCStringGetLength(p_color . name) == 0)
+	if (p_color . name != nil && OXTStringGetLength(p_color . name) == 0)
 	{
 		if (linkatts != nil)
 		{
-			MCValueRelease(linkatts->colorname);
-			MCValueRelease(linkatts->hilitecolorname);
-			MCValueRelease(linkatts->visitedcolorname);
+			OXTValueRelease(linkatts->colorname);
+			OXTValueRelease(linkatts->hilitecolorname);
+			OXTValueRelease(linkatts->visitedcolorname);
 			delete linkatts;
 			linkatts = nil;
 		}
@@ -1806,10 +1806,10 @@ void MCStack::SetLinkAtt(MCExecContext& ctxt, Properties which, MCInterfaceNamed
 }
 
 
-void MCStack::GetLinkColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTStack::GetLinkColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
 {
 	if (linkatts == nil)
-		r_color . name = MCValueRetain(kMCEmptyString);
+		r_color . name = OXTValueRetain(kOXTEmptyString);
 	else
 	{
 		const Linkatts *la = getlinkatts();
@@ -1817,21 +1817,21 @@ void MCStack::GetLinkColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
 	}
 }
 
-void MCStack::SetLinkColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
+void OXTStack::SetLinkColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color)
 {
 	SetLinkAtt(ctxt, P_LINK_COLOR, p_color);
 }
 
-void MCStack::GetEffectiveLinkColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTStack::GetEffectiveLinkColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
 {
 	const Linkatts *la = getlinkatts();
 	get_interface_color(la->color, la->colorname, r_color);
 }
 
-void MCStack::GetLinkHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTStack::GetLinkHiliteColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
 {
 	if (linkatts == nil)
-		r_color . name = MCValueRetain(kMCEmptyString);
+		r_color . name = OXTValueRetain(kOXTEmptyString);
 	else
 	{
 		const Linkatts *la = getlinkatts();
@@ -1840,22 +1840,22 @@ void MCStack::GetLinkHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_c
 	}
 }
 
-void MCStack::SetLinkHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
+void OXTStack::SetLinkHiliteColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color)
 {
 	SetLinkAtt(ctxt, P_LINK_HILITE_COLOR, p_color);
 }
 
-void MCStack::GetEffectiveLinkHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTStack::GetEffectiveLinkHiliteColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
 {
 	const Linkatts *la = getlinkatts();
     // AL-2014-10-21: [[ Bug 13717 ]] Get the correct link attribute
 	get_interface_color(la->hilitecolor, la->hilitecolorname, r_color);
 }
 
-void MCStack::GetLinkVisitedColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTStack::GetLinkVisitedColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
 {
 	if (linkatts == nil)
-		r_color . name = MCValueRetain(kMCEmptyString);
+		r_color . name = OXTValueRetain(kOXTEmptyString);
 	else
 	{
 		const Linkatts *la = getlinkatts();
@@ -1864,20 +1864,20 @@ void MCStack::GetLinkVisitedColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_
 	}
 }
 
-void MCStack::SetLinkVisitedColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
+void OXTStack::SetLinkVisitedColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color)
 {
     // AL-2014-10-21: [[ Bug 13717 ]] Set the correct link attribute
 	SetLinkAtt(ctxt, P_LINK_VISITED_COLOR, p_color);
 }
 
-void MCStack::GetEffectiveLinkVisitedColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTStack::GetEffectiveLinkVisitedColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
 {
 	const Linkatts *la = getlinkatts();
     // AL-2014-10-21: [[ Bug 13717 ]] Get the correct link attribute
 	get_interface_color(la->visitedcolor, la->visitedcolorname, r_color);
 }
 
-void MCStack::GetUnderlineLinks(MCExecContext& ctxt, bool*& r_value)
+void OXTStack::GetUnderlineLinks(OXTExecContext& ctxt, bool*& r_value)
 {
 	if (linkatts == nil)
 		r_value = nil;
@@ -1888,16 +1888,16 @@ void MCStack::GetUnderlineLinks(MCExecContext& ctxt, bool*& r_value)
 	}
 }
 
-void MCStack::SetUnderlineLinks(MCExecContext& ctxt, bool* p_value)
+void OXTStack::SetUnderlineLinks(OXTExecContext& ctxt, bool* p_value)
 {
     if (p_value == nil)
     {
         if (linkatts == NULL)
             return;
 
-        MCValueRelease(linkatts->colorname);
-        MCValueRelease(linkatts->hilitecolorname);
-        MCValueRelease(linkatts->visitedcolorname);
+        OXTValueRelease(linkatts->colorname);
+        OXTValueRelease(linkatts->hilitecolorname);
+        OXTValueRelease(linkatts->visitedcolorname);
         delete linkatts;
         linkatts = nil;
     }
@@ -1912,18 +1912,18 @@ void MCStack::SetUnderlineLinks(MCExecContext& ctxt, bool* p_value)
 	dirtyall();
 }
 
-void MCStack::GetEffectiveUnderlineLinks(MCExecContext& ctxt, bool& r_value)
+void OXTStack::GetEffectiveUnderlineLinks(OXTExecContext& ctxt, bool& r_value)
 {
 	const Linkatts *la = getlinkatts();
 	r_value = la->underline == True;
 }
 
-void MCStack::GetWindowShape(MCExecContext& ctxt, uinteger_t& r_shape)
+void OXTStack::GetWindowShape(OXTExecContext& ctxt, uinteger_t& r_shape)
 {
 	r_shape = windowshapeid;
 }
 
-void MCStack::SetWindowShape(MCExecContext& ctxt, uinteger_t p_shape)
+void OXTStack::SetWindowShape(OXTExecContext& ctxt, uinteger_t p_shape)
 {
 	// unless we opened the window ourselves, we can't change the window shape
 	windowshapeid = p_shape;
@@ -1937,7 +1937,7 @@ void MCStack::SetWindowShape(MCExecContext& ctxt, uinteger_t p_shape)
 		// MW-2004-04-27: [[Deep Masks]] If a window already has a mask, replace it now to avoid flicker
 		if (m_window_shape != NULL)
 		{
-			MCImage *t_image;
+			OXTImage *t_image;
 			// MW-2009-02-02: [[ Improved image search ]] Search for the appropriate image object using the standard method.
 			t_image = resolveimageid(windowshapeid);
 			if (t_image != NULL)
@@ -1964,7 +1964,7 @@ void MCStack::SetWindowShape(MCExecContext& ctxt, uinteger_t p_shape)
 #endif
 }
 
-void MCStack::SetBlendLevel(MCExecContext& ctxt, uinteger_t p_level)
+void OXTStack::SetBlendLevel(OXTExecContext& ctxt, uinteger_t p_level)
 {
 	// OXT-Beyond: on the desktop and the web, old_blendlevel is the opacity
 	// the stack's window was last given (when it was made, by applyupdates
@@ -1983,80 +1983,80 @@ void MCStack::SetBlendLevel(MCExecContext& ctxt, uinteger_t p_level)
 #if !(defined(_DESKTOP) || defined(__EMSCRIPTEN__))
 	old_blendlevel = blendlevel;
 #endif
-	MCObject::SetBlendLevel(ctxt, p_level);
+	OXTObject::SetBlendLevel(ctxt, p_level);
 
 	// MW-2011-11-03: [[ Bug 9852 ]] Make sure an update is scheduled to sync the
 	//   opacity.
-	MCRedrawScheduleUpdateForStack(this);
+	OXTRedrawScheduleUpdateForStack(this);
 }
 
-void MCStack::GetScreen(MCExecContext& ctxt, integer_t& r_screen)
+void OXTStack::GetScreen(OXTExecContext& ctxt, integer_t& r_screen)
 {
-	MCDisplay t_display;
-    if (MCscreen -> getnearestdisplay(rect, t_display))
+	OXTDisplay t_display;
+    if (OXTscreen -> getnearestdisplay(rect, t_display))
         r_screen = t_display . index + 1;
     else
         r_screen = 0;
 }
 
-void MCStack::GetCurrentCard(MCExecContext& ctxt, MCStringRef& r_card)
+void OXTStack::GetCurrentCard(OXTExecContext& ctxt, OXTStringRef& r_card)
 {
 	if (curcard != nil)
 		curcard -> GetShortName(ctxt, r_card);
 }
 
-void MCStack::SetCurrentCard(MCExecContext& ctxt, MCStringRef p_card)
+void OXTStack::SetCurrentCard(OXTExecContext& ctxt, OXTStringRef p_card)
 {
-	MCCard *t_card;
+	OXTCard *t_card;
 	t_card = getchild(CT_EXPRESSION, p_card, CT_CARD);
 	if (t_card != NULL)
 		setcard(t_card, False, False);
 }
 
 
-void MCStack::GetModifiedMark(MCExecContext& ctxt, bool& r_setting)
+void OXTStack::GetModifiedMark(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getextendedstate(ECS_MODIFIED_MARK);
 }
 
-void MCStack::SetModifiedMark(MCExecContext& ctxt, bool setting)
+void OXTStack::SetModifiedMark(OXTExecContext& ctxt, bool setting)
 {
 	if (changeextendedstate(setting, ECS_MODIFIED_MARK) && opened)
 		updatemodifiedmark();
 }
 
-void MCStack::GetAcceleratedRendering(MCExecContext& ctxt, bool& r_value)
+void OXTStack::GetAcceleratedRendering(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = view_getacceleratedrendering();
 }
 
-void MCStack::SetAcceleratedRendering(MCExecContext& ctxt, bool p_value)
+void OXTStack::SetAcceleratedRendering(OXTExecContext& ctxt, bool p_value)
 {
 	view_setacceleratedrendering(p_value);
 }
 
-void MCStack::GetCompositorType(MCExecContext& ctxt, intenum_t& r_type)
+void OXTStack::GetCompositorType(OXTExecContext& ctxt, intenum_t& r_type)
 {
 	intenum_t t_type;
 	t_type = (intenum_t)view_getcompositortype();
 	r_type = t_type;
 }
 
-void MCStack::SetCompositorType(MCExecContext& ctxt, intenum_t p_type)
+void OXTStack::SetCompositorType(OXTExecContext& ctxt, intenum_t p_type)
 {
-	MCTileCacheCompositorType t_type;
+	OXTTileCacheCompositorType t_type;
 
-	if (p_type == kMCTileCacheCompositorOpenGL)
+	if (p_type == kOXTTileCacheCompositorOpenGL)
 	{
-		if (MCTileCacheSupportsCompositor(kMCTileCacheCompositorDynamicOpenGL))
-			t_type = kMCTileCacheCompositorDynamicOpenGL;
+		if (OXTTileCacheSupportsCompositor(kOXTTileCacheCompositorDynamicOpenGL))
+			t_type = kOXTTileCacheCompositorDynamicOpenGL;
 		else
-			t_type = kMCTileCacheCompositorStaticOpenGL;
+			t_type = kOXTTileCacheCompositorStaticOpenGL;
 	}
 	else
-		t_type = (MCTileCacheCompositorType)p_type;
+		t_type = (OXTTileCacheCompositorType)p_type;
 
-	if (!MCTileCacheSupportsCompositor(t_type))
+	if (!OXTTileCacheSupportsCompositor(t_type))
 	{
 		ctxt . LegacyThrow(EE_COMPOSITOR_NOTSUPPORTED);
 		return;
@@ -2067,22 +2067,22 @@ void MCStack::SetCompositorType(MCExecContext& ctxt, intenum_t p_type)
 	dirtyall();
 }
 
-void MCStack::GetDeferScreenUpdates(MCExecContext& ctxt, bool& r_value)
+void OXTStack::GetDeferScreenUpdates(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = m_defer_updates;
 }
 
-void MCStack::SetDeferScreenUpdates(MCExecContext& ctxt, bool p_value)
+void OXTStack::SetDeferScreenUpdates(OXTExecContext& ctxt, bool p_value)
 {
 	m_defer_updates = p_value;
 }
 
-void MCStack::GetEffectiveDeferScreenUpdates(MCExecContext& ctxt, bool& r_value)
+void OXTStack::GetEffectiveDeferScreenUpdates(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = m_defer_updates && view_getacceleratedrendering();
 }
 
-void MCStack::SetDecorations(MCExecContext& ctxt, const MCInterfaceDecoration& p_value)
+void OXTStack::SetDecorations(OXTExecContext& ctxt, const OXTInterfaceDecoration& p_value)
 {
     uint2 olddec = decorations;
     uint4 oldflags = flags;
@@ -2098,13 +2098,13 @@ void MCStack::SetDecorations(MCExecContext& ctxt, const MCInterfaceDecoration& p
         remakewindow();
 }
 
-void MCStack::GetDecorations(MCExecContext& ctxt, MCInterfaceDecoration& r_value)
+void OXTStack::GetDecorations(OXTExecContext& ctxt, OXTInterfaceDecoration& r_value)
 {
     r_value . has_decorations = (flags & F_DECORATIONS) != False;
     r_value . decorations = decorations;
 }
 
-void MCStack::SetCompositorTileSize(MCExecContext& ctxt, uinteger_t *p_value)
+void OXTStack::SetCompositorTileSize(OXTExecContext& ctxt, uinteger_t *p_value)
 {
     if (p_value == nil)
     {
@@ -2121,7 +2121,7 @@ void MCStack::SetCompositorTileSize(MCExecContext& ctxt, uinteger_t *p_value)
     view_setcompositortilesize(*p_value);
 }
 
-void MCStack::GetCompositorTileSize(MCExecContext& ctxt, uinteger_t*& r_value)
+void OXTStack::GetCompositorTileSize(OXTExecContext& ctxt, uinteger_t*& r_value)
 {
     if (!view_getacceleratedrendering())
         r_value = nil;
@@ -2133,7 +2133,7 @@ void MCStack::GetCompositorTileSize(MCExecContext& ctxt, uinteger_t*& r_value)
     }
 }
 
-void MCStack::SetCompositorCacheLimit(MCExecContext& ctxt, uinteger_t *p_value)
+void OXTStack::SetCompositorCacheLimit(OXTExecContext& ctxt, uinteger_t *p_value)
 {
     if (p_value == nil)
     {
@@ -2144,7 +2144,7 @@ void MCStack::SetCompositorCacheLimit(MCExecContext& ctxt, uinteger_t *p_value)
     view_setcompositorcachelimit(*p_value);
 }
 
-void MCStack::GetCompositorCacheLimit(MCExecContext& ctxt, uinteger_t*& r_value)
+void OXTStack::GetCompositorCacheLimit(OXTExecContext& ctxt, uinteger_t*& r_value)
 {
     if (!view_getacceleratedrendering())
         r_value = nil;
@@ -2156,228 +2156,228 @@ void MCStack::GetCompositorCacheLimit(MCExecContext& ctxt, uinteger_t*& r_value)
     }
 }
 
-void MCStack::SetForePixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetForePixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetForePixel(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetForePixel(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetBackPixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetBackPixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetBackPixel(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetBackPixel(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetHilitePixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetHilitePixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetHilitePixel(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetHilitePixel(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetBorderPixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetBorderPixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetBorderPixel(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetBorderPixel(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetTopPixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetTopPixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetTopPixel(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetTopPixel(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetBottomPixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetBottomPixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetBottomPixel(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetBottomPixel(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetShadowPixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetShadowPixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetShadowPixel(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetShadowPixel(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetFocusPixel(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetFocusPixel(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetFocusPixel(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetFocusPixel(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetForeColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTStack::SetForeColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-    MCObject::SetForeColor(ctxt, r_color);
-    MCRedrawDirtyScreen();
+    OXTObject::SetForeColor(ctxt, r_color);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetBackColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTStack::SetBackColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-	MCObject::SetBackColor(ctxt, r_color);
-    MCRedrawDirtyScreen();
+	OXTObject::SetBackColor(ctxt, r_color);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTStack::SetHiliteColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-    MCObject::SetHiliteColor(ctxt, r_color);
-    MCRedrawDirtyScreen();
+    OXTObject::SetHiliteColor(ctxt, r_color);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetBorderColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTStack::SetBorderColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-    MCObject::SetBorderColor(ctxt, r_color);
-    MCRedrawDirtyScreen();
+    OXTObject::SetBorderColor(ctxt, r_color);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetTopColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTStack::SetTopColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-    MCObject::SetTopColor(ctxt, r_color);
-    MCRedrawDirtyScreen();
+    OXTObject::SetTopColor(ctxt, r_color);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetBottomColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTStack::SetBottomColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-    MCObject::SetBottomColor(ctxt, r_color);
-    MCRedrawDirtyScreen();
+    OXTObject::SetBottomColor(ctxt, r_color);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetShadowColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTStack::SetShadowColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-    MCObject::SetShadowColor(ctxt, r_color);
-    MCRedrawDirtyScreen();
+    OXTObject::SetShadowColor(ctxt, r_color);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetFocusColor(MCExecContext& ctxt, const MCInterfaceNamedColor& r_color)
+void OXTStack::SetFocusColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& r_color)
 {
-    MCObject::SetFocusColor(ctxt, r_color);
-    MCRedrawDirtyScreen();
+    OXTObject::SetFocusColor(ctxt, r_color);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetForePattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetForePattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetForePattern(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetForePattern(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetBackPattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetBackPattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetBackPattern(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetBackPattern(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetHilitePattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetHilitePattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetHilitePattern(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetHilitePattern(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetBorderPattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetBorderPattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetBorderPattern(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetBorderPattern(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetTopPattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetTopPattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetTopPattern(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetTopPattern(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetBottomPattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetBottomPattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetBottomPattern(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetBottomPattern(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetShadowPattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetShadowPattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetShadowPattern(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetShadowPattern(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetFocusPattern(MCExecContext& ctxt, uinteger_t* pixel)
+void OXTStack::SetFocusPattern(OXTExecContext& ctxt, uinteger_t* pixel)
 {
-    MCObject::SetFocusPattern(ctxt, pixel);
-    MCRedrawDirtyScreen();
+    OXTObject::SetFocusPattern(ctxt, pixel);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetTextHeight(MCExecContext& ctxt, uinteger_t* height)
+void OXTStack::SetTextHeight(OXTExecContext& ctxt, uinteger_t* height)
 {
-    MCObject::SetTextHeight(ctxt, height);
-    MCRedrawDirtyScreen();
+    OXTObject::SetTextHeight(ctxt, height);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetTextFont(MCExecContext& ctxt, MCStringRef font)
+void OXTStack::SetTextFont(OXTExecContext& ctxt, OXTStringRef font)
 {
-    MCObject::SetTextFont(ctxt, font);
+    OXTObject::SetTextFont(ctxt, font);
     if (!ctxt . HasError())
-        MCRedrawDirtyScreen();
+        OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetTextSize(MCExecContext& ctxt, uinteger_t* size)
+void OXTStack::SetTextSize(OXTExecContext& ctxt, uinteger_t* size)
 {
-    MCObject::SetTextSize(ctxt, size);
-    MCRedrawDirtyScreen();
+    OXTObject::SetTextSize(ctxt, size);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_style)
+void OXTStack::SetTextStyle(OXTExecContext& ctxt, const OXTInterfaceTextStyle& p_style)
 {
-    MCObject::SetTextStyle(ctxt, p_style);
-    MCRedrawDirtyScreen();
+    OXTObject::SetTextStyle(ctxt, p_style);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::GetPassword(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTStack::GetPassword(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
-	r_value = MCValueRetain(kMCEmptyData);
+	r_value = OXTValueRetain(kOXTEmptyData);
 }
 
-void MCStack::SetPassword(MCExecContext &ctxt, MCValueRef p_password)
+void OXTStack::SetPassword(OXTExecContext &ctxt, OXTValueRef p_password)
 {
-    MCeerror->add(EE_STACK_PASSWORD_NOT_SUPPORTED, 0, 0);
+    OXTeerror->add(EE_STACK_PASSWORD_NOT_SUPPORTED, 0, 0);
     ctxt . Throw();
 }
 
-void MCStack::GetKey(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTStack::GetKey(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
     // OK-2010-02-11: [[Bug 8610]] - Passkey property more useful if it returns
     //   whether or not the script is available.
-    r_value = MCValueRetain(iskeyed() ? kMCTrue : kMCFalse);
+    r_value = OXTValueRetain(iskeyed() ? kOXTTrue : kOXTFalse);
 }
 
-void MCStack::SetKey(MCExecContext &ctxt, MCValueRef p_password)
+void OXTStack::SetKey(OXTExecContext &ctxt, OXTValueRef p_password)
 {
-    MCeerror->add(EE_STACK_PASSWORD_NOT_SUPPORTED, 0, 0);
+    OXTeerror->add(EE_STACK_PASSWORD_NOT_SUPPORTED, 0, 0);
     ctxt . Throw();
 }
 
 // SN-2014-06-25: [[ IgnoreMouseEvents ]] Setter and getter for the P_IGNORE_MOUSE_EVENTS property
-void MCStack::SetIgnoreMouseEvents(MCExecContext &ctxt, bool p_ignore)
+void OXTStack::SetIgnoreMouseEvents(OXTExecContext &ctxt, bool p_ignore)
 {
     // (A stack that was closed keeps its window for the next time)
     if (changeextendedstate(p_ignore, ECS_IGNORE_MOUSE_EVENTS))
         updateignoremouseevents();
 }
 
-void MCStack::GetIgnoreMouseEvents(MCExecContext &ctxt, bool &r_ignored)
+void OXTStack::GetIgnoreMouseEvents(OXTExecContext &ctxt, bool &r_ignored)
 {
     r_ignored = getextendedstate(ECS_IGNORE_MOUSE_EVENTS);
 }
 
-// OXT-Beyond: the stack's hyperTalkCompatible (MCStack::ishypertalkcompatible).
+// OXT-Beyond: the stack's hyperTalkCompatible (OXTStack::ishypertalkcompatible).
 // Kept as the stack's custom property of the same name too, which the stack
-// is saved with (MCStack::loadhypertalkcompatible); set with messages locked,
+// is saved with (OXTStack::loadhypertalkcompatible); set with messages locked,
 // so no setProp handler can keep the two apart. A handler that is already
 // compiled keeps its name check: set it before the stack's scripts compile.
-void MCStack::SetHyperTalkCompatible(MCExecContext &ctxt, bool p_compatible)
+void OXTStack::SetHyperTalkCompatible(OXTExecContext &ctxt, bool p_compatible)
 {
     // as text, which every stack file format keeps
-    MCExecValue t_value;
-    t_value . type = kMCExecValueTypeStringRef;
-    t_value . stringref_value = MCValueRetain(p_compatible ? kMCTrueString : kMCFalseString);
+    OXTExecValue t_value;
+    t_value . type = kOXTExecValueTypeStringRef;
+    t_value . stringref_value = OXTValueRetain(p_compatible ? kOXTTrueString : kOXTFalseString);
 
     bool t_stored;
     {
-        MCMessagesLocked t_locked;
-        t_stored = setcustomprop(ctxt, kMCEmptyName, MCNAME("hyperTalkCompatible"), nil, t_value);
+        OXTMessagesLocked t_locked;
+        t_stored = setcustomprop(ctxt, kOXTEmptyName, OXTNAME("hyperTalkCompatible"), nil, t_value);
     }
     if (!t_stored)
     {
@@ -2386,25 +2386,25 @@ void MCStack::SetHyperTalkCompatible(MCExecContext &ctxt, bool p_compatible)
     }
 
     // the stack's link text, and its substacks', is drawn as HyperCard
-    // drew grouped text (MCBlock::draw)
+    // drew grouped text (OXTBlock::draw)
     bool t_changed = m_hypertalk_compatible != p_compatible;
     m_hypertalk_compatible = p_compatible;
     if (t_changed)
-        MCRedrawDirtyScreen();
+        OXTRedrawDirtyScreen();
 }
 
-void MCStack::GetHyperTalkCompatible(MCExecContext &ctxt, bool &r_compatible)
+void OXTStack::GetHyperTalkCompatible(OXTExecContext &ctxt, bool &r_compatible)
 {
     r_compatible = m_hypertalk_compatible;
 }
 
 // MERG-2015-08-31: [[ ScriptOnly ]] Setter and getter for scriptOnly
-void MCStack::GetScriptOnly(MCExecContext& ctxt, bool& r_script_only)
+void OXTStack::GetScriptOnly(OXTExecContext& ctxt, bool& r_script_only)
 {
     r_script_only = isscriptonly();
 }
 
-void MCStack::SetScriptOnly(MCExecContext& ctxt, bool p_script_only)
+void OXTStack::SetScriptOnly(OXTExecContext& ctxt, bool p_script_only)
 {
     if (haspassword())
     {
@@ -2416,88 +2416,88 @@ void MCStack::SetScriptOnly(MCExecContext& ctxt, bool p_script_only)
 }
 
 // MERG-2015-10-11: [[ DocumentFilename ]] Add stack documentFilename property
-void MCStack::GetDocumentFilename(MCExecContext &ctxt, MCStringRef& r_document_filename)
+void OXTStack::GetDocumentFilename(OXTExecContext &ctxt, OXTStringRef& r_document_filename)
 {
-    r_document_filename = MCValueRetain(m_document_filename);
+    r_document_filename = OXTValueRetain(m_document_filename);
 }
 
-void MCStack::SetDocumentFilename(MCExecContext &ctxt, MCStringRef p_document_filename)
+void OXTStack::SetDocumentFilename(OXTExecContext &ctxt, OXTStringRef p_document_filename)
 {
-    MCStringRef t_resolved_filename;
+    OXTStringRef t_resolved_filename;
     
-    if (MCStringIsEmpty(p_document_filename))
+    if (OXTStringIsEmpty(p_document_filename))
     {
         t_resolved_filename = p_document_filename;
     }
-    else if (!MCS_resolvepath(p_document_filename, t_resolved_filename))
+    else if (!OXTS_resolvepath(p_document_filename, t_resolved_filename))
     {
         ctxt . LegacyThrow(EE_DOCUMENTFILENAME_BADFILENAME);
         return;
     }
     
-    MCValueAssign(m_document_filename, t_resolved_filename);
+    OXTValueAssign(m_document_filename, t_resolved_filename);
     
     updatedocumentfilename();
 
 }
 
-void MCStack::SetTheme(MCExecContext& ctxt, intenum_t p_theme)
+void OXTStack::SetTheme(OXTExecContext& ctxt, intenum_t p_theme)
 {
-    MCObject::SetTheme(ctxt, p_theme);
-    MCRedrawDirtyScreen();
+    OXTObject::SetTheme(ctxt, p_theme);
+    OXTRedrawDirtyScreen();
 }
 
-void MCStack::GetShowInvisibleObjects(MCExecContext &ctxt, bool *&r_show_invisibles)
+void OXTStack::GetShowInvisibleObjects(OXTExecContext &ctxt, bool *&r_show_invisibles)
 {
-	MCStackObjectVisibility t_visibility;
+	OXTStackObjectVisibility t_visibility;
 	t_visibility = gethiddenobjectvisibility();
 	
 	switch (gethiddenobjectvisibility())
 	{
-		case kMCStackObjectVisibilityDefault:
+		case kOXTStackObjectVisibilityDefault:
 			r_show_invisibles = nil;
 			break;
 			
-		case kMCStackObjectVisibilityShow:
+		case kOXTStackObjectVisibilityShow:
 			*r_show_invisibles = true;
 			break;
 			
-		case kMCStackObjectVisibilityHide:
+		case kOXTStackObjectVisibilityHide:
 			*r_show_invisibles = false;
 			break;
 	}
 }
 
-void MCStack::SetShowInvisibleObjects(MCExecContext &ctxt, bool *p_show_invisibles)
+void OXTStack::SetShowInvisibleObjects(OXTExecContext &ctxt, bool *p_show_invisibles)
 {
 	if (p_show_invisibles == nil)
-		sethiddenobjectvisibility(kMCStackObjectVisibilityDefault);
+		sethiddenobjectvisibility(kOXTStackObjectVisibilityDefault);
 	else if (*p_show_invisibles)
-		sethiddenobjectvisibility(kMCStackObjectVisibilityShow);
+		sethiddenobjectvisibility(kOXTStackObjectVisibilityShow);
 	else
-		sethiddenobjectvisibility(kMCStackObjectVisibilityHide);
+		sethiddenobjectvisibility(kOXTStackObjectVisibilityHide);
 }
 
-void MCStack::GetEffectiveShowInvisibleObjects(MCExecContext& ctxt, bool& r_value)
+void OXTStack::GetEffectiveShowInvisibleObjects(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = geteffectiveshowinvisibleobjects();
 }
 
-void MCStack::GetMinStackFileVersion(MCExecContext &ctxt, MCStringRef& r_stack_file_version)
+void OXTStack::GetMinStackFileVersion(OXTExecContext &ctxt, OXTStringRef& r_stack_file_version)
 {
     uint32_t t_version = geteffectiveminimumstackfileversion();
     
-    if (t_version < kMCStackFileFormatVersion_7_0)
-        t_version = kMCStackFileFormatVersion_7_0;
+    if (t_version < kOXTStackFileFormatVersion_7_0)
+        t_version = kOXTStackFileFormatVersion_7_0;
     
     if (t_version % 100 == 0)
     {
-        if (MCStringFormat(r_stack_file_version, "%d.%d", t_version / 1000, (t_version % 1000) / 100))
+        if (OXTStringFormat(r_stack_file_version, "%d.%d", t_version / 1000, (t_version % 1000) / 100))
             return;
     }
     else
     {
-        if (MCStringFormat(r_stack_file_version, "%d.%d.%d", t_version / 1000, (t_version % 1000) / 100, (t_version % 100) / 10))
+        if (OXTStringFormat(r_stack_file_version, "%d.%d.%d", t_version / 1000, (t_version % 1000) / 100, (t_version % 100) / 10))
             return;
     }
     

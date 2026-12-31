@@ -41,21 +41,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "w32dc.h"
 #include "eventqueue.h"
 
-void MCScreenDC::appendevent(MCEventnode *tptr)
+void OXTScreenDC::appendevent(OXTEventnode *tptr)
 {
 	tptr->appendto(pendingevents);
 }
 
-void MCScreenDC::queueevent(const MSG& p_message)
+void OXTScreenDC::queueevent(const MSG& p_message)
 {
-	appendevent(new (nothrow) MCEventnode(p_message, m_event, MCInputGetModifiers(), MCInputGetEventTime()));
+	appendevent(new (nothrow) OXTEventnode(p_message, m_event, OXTInputGetModifiers(), OXTInputGetEventTime()));
 }
 
-Boolean MCScreenDC::abortkey()
+Boolean OXTScreenDC::abortkey()
 {
-	if (MCEngineAreScriptsAborted())
+	if (OXTEngineAreScriptsAborted())
 		return True;
-	if (!MCAlarmHasGoneOff())
+	if (!OXTAlarmHasGoneOff())
 		return False;
 	MSG msg;
 	Boolean abort = False;
@@ -64,7 +64,7 @@ Boolean MCScreenDC::abortkey()
 		handle(0, False, True, abort, reset);
 	if (pendingevents != NULL)
 	{
-		MCEventnode *tptr = pendingevents;
+		OXTEventnode *tptr = pendingevents;
 		do
 		{
 			// MW-2005-10-29: We should use tptr -> modifier here as opposed to direct
@@ -86,14 +86,14 @@ Boolean MCScreenDC::abortkey()
 				tptr = pendingevents;
 				continue;
 			}
-			tptr = (MCEventnode *)tptr->next();
+			tptr = (OXTEventnode *)tptr->next();
 		}
 		while (tptr != pendingevents);
 	}
-	return abort && MCEngineInterruptScript();
+	return abort && OXTEngineInterruptScript();
 }
 
-Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
+Boolean OXTScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 {
 	Boolean abort, reset;
 	MSG msg;
@@ -112,16 +112,16 @@ Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 		}
 	}
 	// The first press that waits, and the first release after it
-	MCEventnode *pressptr = NULL;
-	MCEventnode *releaseptr = NULL;
+	OXTEventnode *pressptr = NULL;
+	OXTEventnode *releaseptr = NULL;
 	uint2 t_released = 0;
-	MCEventnode *tptr = pendingevents;
+	OXTEventnode *tptr = pendingevents;
 	if (tptr != NULL)
 		do
 		{
 			uint2 t_which;
 			bool t_down, t_twice;
-			if (MCWindowsGetButton(tptr->msg, t_which, t_down, t_twice) && (button == 0 || t_which == button))
+			if (OXTWindowsGetButton(tptr->msg, t_which, t_down, t_twice) && (button == 0 || t_which == button))
 			{
 				if (pressptr == NULL && t_down)
 					pressptr = tptr;
@@ -138,21 +138,21 @@ Boolean MCScreenDC::getmouseclick(uint2 button, Boolean& r_abort)
 		return False;
 
 	// The script that takes the click knows that it is over
-	MCInputRemoveButtons(t_released);
+	OXTInputRemoveButtons(t_released);
 	m_mouse.seenup |= t_released;
 
 	// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
-	MCPoint t_clickloc;
-	t_clickloc = MCPointMake(LOWORD(releaseptr->lParam), HIWORD(releaseptr->lParam));
-	t_clickloc = MCscreen->screentologicalpoint(t_clickloc);
-	MCscreen->setclickloc(MCInputGetMouseStack(), t_clickloc);
+	OXTPoint t_clickloc;
+	t_clickloc = OXTPointMake(LOWORD(releaseptr->lParam), HIWORD(releaseptr->lParam));
+	t_clickloc = OXTscreen->screentologicalpoint(t_clickloc);
+	OXTscreen->setclickloc(OXTInputGetMouseStack(), t_clickloc);
 
 	delete pressptr->remove(pendingevents);
 	delete releaseptr->remove(pendingevents);
 	return True;
 }
 
-void MCScreenDC::flushevents(uint2 e)
+void OXTScreenDC::flushevents(uint2 e)
 {
 	static UINT event_types[FE_LAST] = { 0, WM_LBUTTONDOWN, WM_LBUTTONUP,
 	                                     WM_KEYDOWN, WM_KEYUP, 0, 0,
@@ -163,7 +163,7 @@ void MCScreenDC::flushevents(uint2 e)
 		handle(0, False, True, abort, reset);
 	if (pendingevents != NULL)
 	{
-		MCEventnode *tptr = pendingevents;
+		OXTEventnode *tptr = pendingevents;
 		Boolean done;
 		do
 		{
@@ -188,7 +188,7 @@ void MCScreenDC::flushevents(uint2 e)
 				done = False;
 			}
 			else
-				tptr = (MCEventnode *)tptr->next();
+				tptr = (OXTEventnode *)tptr->next();
 		}
 		while (!done || tptr != pendingevents);
 	}

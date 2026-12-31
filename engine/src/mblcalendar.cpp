@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -34,27 +38,27 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCArrayDataToCalendar (MCArrayRef p_array, MCCalendar& r_calendar)
+bool OXTArrayDataToCalendar (OXTArrayRef p_array, OXTCalendar& r_calendar)
 {
     bool t_success;
     
-    MCValueRelease(r_calendar.mcnote);
-    MCValueRelease(r_calendar.mctitle);
-    MCValueRelease(r_calendar.mclocation);
-    MCValueRelease(r_calendar.mccalendar);
-    MCValueRelease(r_calendar.mcfrequency);    
+    OXTValueRelease(r_calendar.mcnote);
+    OXTValueRelease(r_calendar.mctitle);
+    OXTValueRelease(r_calendar.mclocation);
+    OXTValueRelease(r_calendar.mccalendar);
+    OXTValueRelease(r_calendar.mcfrequency);    
     
-    t_success = MCArrayGetCount(p_array) > 0;
+    t_success = OXTArrayGetCount(p_array) > 0;
     
     if (t_success)
     {
-        MCValueRef t_str_allday;
+        OXTValueRef t_str_allday;
     
-        t_success = MCArrayFetchValue(p_array, false, MCNAME("allday"), t_str_allday);
+        t_success = OXTArrayFetchValue(p_array, false, OXTNAME("allday"), t_str_allday);
         
         if (t_success)
         {
-            if (MCStringIsEqualTo((MCStringRef)t_str_allday, kMCTrueString, kMCCompareCaseless))
+            if (OXTStringIsEqualTo((OXTStringRef)t_str_allday, kOXTTrueString, kOXTCompareCaseless))
                 r_calendar.mcallday = true;
             else
                 r_calendar.mcallday = false;
@@ -63,113 +67,113 @@ bool MCArrayDataToCalendar (MCArrayRef p_array, MCCalendar& r_calendar)
     
     if (t_success)
     {
-        MCValueRef t_str_note;
+        OXTValueRef t_str_note;
         
-        t_success = MCArrayFetchValue(p_array, false, MCNAME("note"), t_str_note);
+        t_success = OXTArrayFetchValue(p_array, false, OXTNAME("note"), t_str_note);
         
         if (t_success)
-            t_success = MCStringCopy((MCStringRef)t_str_note, r_calendar.mcnote);
+            t_success = OXTStringCopy((OXTStringRef)t_str_note, r_calendar.mcnote);
     }
     
     if (t_success)
     {
-        MCValueRef t_str_title;
+        OXTValueRef t_str_title;
         
-        t_success = MCArrayFetchValue(p_array, false, MCNAME("title"), t_str_title);
+        t_success = OXTArrayFetchValue(p_array, false, OXTNAME("title"), t_str_title);
         
         if (t_success)
-            t_success = MCStringCopy((MCStringRef)t_str_title, r_calendar.mctitle);
+            t_success = OXTStringCopy((OXTStringRef)t_str_title, r_calendar.mctitle);
     }
     
     if (t_success)
     {
-        MCValueRef t_str_location;
+        OXTValueRef t_str_location;
         
-        t_success = MCArrayFetchValue(p_array, false, MCNAME("location"), t_str_location);
+        t_success = OXTArrayFetchValue(p_array, false, OXTNAME("location"), t_str_location);
         
         if (t_success)
-            t_success = MCStringCopy((MCStringRef)t_str_location, r_calendar.mclocation);
+            t_success = OXTStringCopy((OXTStringRef)t_str_location, r_calendar.mclocation);
     }
     
     if (t_success)
     {
-        MCValueRef t_str_calendar;
+        OXTValueRef t_str_calendar;
         
-        t_success = MCArrayFetchValue(p_array, false, MCNAME("calendar"), t_str_calendar);
+        t_success = OXTArrayFetchValue(p_array, false, OXTNAME("calendar"), t_str_calendar);
         
         if (t_success)
-            t_success = MCStringCopy((MCStringRef)t_str_calendar, r_calendar.mccalendar);
+            t_success = OXTStringCopy((OXTStringRef)t_str_calendar, r_calendar.mccalendar);
     }
     
     if (t_success)
     {
-        MCValueRef t_str_frequency;
-        MCValueRef t_int_frequency_count;
-        MCValueRef t_int_frequency_interval;
+        OXTValueRef t_str_frequency;
+        OXTValueRef t_int_frequency_count;
+        OXTValueRef t_int_frequency_interval;
         
-        t_success = MCArrayFetchValue(p_array, false, MCNAME("frequency"), t_str_frequency);
-        
-        if (t_success)
-            t_success = MCStringCopy((MCStringRef)t_str_frequency, r_calendar.mcfrequency);
+        t_success = OXTArrayFetchValue(p_array, false, OXTNAME("frequency"), t_str_frequency);
         
         if (t_success)
-            t_success = MCArrayFetchValue(p_array, false, MCNAME("frequencycount"), t_int_frequency_count);
+            t_success = OXTStringCopy((OXTStringRef)t_str_frequency, r_calendar.mcfrequency);
+        
+        if (t_success)
+            t_success = OXTArrayFetchValue(p_array, false, OXTNAME("frequencycount"), t_int_frequency_count);
             
         if (t_success)
-            r_calendar.mcfrequencycount = MCNumberFetchAsInteger((MCNumberRef)t_int_frequency_count);
+            r_calendar.mcfrequencycount = OXTNumberFetchAsInteger((OXTNumberRef)t_int_frequency_count);
         
         if (t_success)
-            t_success = MCArrayFetchValue(p_array, false, MCNAME("frequencyinterval"), t_int_frequency_interval);
+            t_success = OXTArrayFetchValue(p_array, false, OXTNAME("frequencyinterval"), t_int_frequency_interval);
         
         if (t_success)
-            r_calendar.mcfrequencyinterval = MCNumberFetchAsInteger((MCNumberRef)t_int_frequency_interval);
+            r_calendar.mcfrequencyinterval = OXTNumberFetchAsInteger((OXTNumberRef)t_int_frequency_interval);
     }
     
     if (t_success)
     {
-        MCValueRef t_int_alert1;
+        OXTValueRef t_int_alert1;
         
-        t_success = MCArrayFetchValue(p_array, false, MCNAME("alert1"), t_int_alert1);
+        t_success = OXTArrayFetchValue(p_array, false, OXTNAME("alert1"), t_int_alert1);
         
         if (t_success)
-            r_calendar.mcalert1 = MCNumberFetchAsInteger((MCNumberRef)t_int_alert1);
+            r_calendar.mcalert1 = OXTNumberFetchAsInteger((OXTNumberRef)t_int_alert1);
     }
     
     if (t_success)
     {
-        MCValueRef t_int_alert2;
+        OXTValueRef t_int_alert2;
         
-        t_success = MCArrayFetchValue(p_array, false, MCNAME("alert2"), t_int_alert2);
+        t_success = OXTArrayFetchValue(p_array, false, OXTNAME("alert2"), t_int_alert2);
         
         if (t_success)
-            r_calendar.mcalert2 = MCNumberFetchAsInteger((MCNumberRef)t_int_alert2);
+            r_calendar.mcalert2 = OXTNumberFetchAsInteger((OXTNumberRef)t_int_alert2);
     }
     
     if (t_success)
     {
-        MCValueRef t_int_startdate;
+        OXTValueRef t_int_startdate;
         
-        t_success = MCArrayFetchValue(p_array, false, MCNAME("startdate"), t_int_startdate);
+        t_success = OXTArrayFetchValue(p_array, false, OXTNAME("startdate"), t_int_startdate);
         
         if (t_success)
         {
-            MCExecContext ctxt(nil, nil, nil);
+            OXTExecContext ctxt(nil, nil, nil);
 			
-            t_success = MCD_convert_to_datetime(ctxt, (MCNumberRef)t_int_startdate, CF_SECONDS, CF_SECONDS, r_calendar.mcstartdate);
+            t_success = OXTD_convert_to_datetime(ctxt, (OXTNumberRef)t_int_startdate, CF_SECONDS, CF_SECONDS, r_calendar.mcstartdate);
         }
     }
     
     if (t_success)
     {
-        MCValueRef t_int_enddate;
+        OXTValueRef t_int_enddate;
         
-        t_success = MCArrayFetchValue(p_array, false, MCNAME("enddate"), t_int_enddate);
+        t_success = OXTArrayFetchValue(p_array, false, OXTNAME("enddate"), t_int_enddate);
         
         if (t_success)
         {
-            MCExecContext ctxt(nil, nil, nil);
+            OXTExecContext ctxt(nil, nil, nil);
 			
-            t_success = MCD_convert_to_datetime(ctxt, t_int_enddate, CF_SECONDS, CF_SECONDS, r_calendar.mcenddate);
+            t_success = OXTD_convert_to_datetime(ctxt, t_int_enddate, CF_SECONDS, CF_SECONDS, r_calendar.mcenddate);
         }
     }
     
@@ -177,130 +181,130 @@ bool MCArrayDataToCalendar (MCArrayRef p_array, MCCalendar& r_calendar)
 }
 
 
-bool MCCalendarToArrayData (MCExecContext &ctxt, MCCalendar p_calendar, MCArrayRef &r_result)
+bool OXTCalendarToArrayData (OXTExecContext &ctxt, OXTCalendar p_calendar, OXTArrayRef &r_result)
 {
     bool t_success = false;
     
-    if (!MCArrayIsMutable(r_result))
-        t_success = MCArrayCreateMutable(r_result);
+    if (!OXTArrayIsMutable(r_result))
+        t_success = OXTArrayCreateMutable(r_result);
     
     if (t_success)
     {
-        MCAutoStringRef t_str_allday;
+        OXTAutoStringRef t_str_allday;
         
         if (p_calendar.mcallday == true)
-            t_success = MCStringCopy(kMCTrueString, &t_str_allday);
+            t_success = OXTStringCopy(kOXTTrueString, &t_str_allday);
         else
-            t_success = MCStringCopy(kMCFalseString, &t_str_allday);
+            t_success = OXTStringCopy(kOXTFalseString, &t_str_allday);
         
-        t_success = MCArrayStoreValue(r_result, false, MCNAME("allday"), *t_str_allday);
+        t_success = OXTArrayStoreValue(r_result, false, OXTNAME("allday"), *t_str_allday);
     }
     if (t_success)
     {
-        if (MCStringGetLength(p_calendar.mcnote) > 0)
+        if (OXTStringGetLength(p_calendar.mcnote) > 0)
         {
-            t_success = MCArrayStoreValue(r_result, false, MCNAME("note"), p_calendar.mcnote);
+            t_success = OXTArrayStoreValue(r_result, false, OXTNAME("note"), p_calendar.mcnote);
         }
     }
     if (t_success)
     {
-        if (MCStringGetLength(p_calendar.mctitle) > 0)
+        if (OXTStringGetLength(p_calendar.mctitle) > 0)
         {
-            t_success = MCArrayStoreValue(r_result, false, MCNAME("title"), p_calendar.mctitle);
+            t_success = OXTArrayStoreValue(r_result, false, OXTNAME("title"), p_calendar.mctitle);
         }
     }
     if (t_success)
     {
-        if (MCStringGetLength(p_calendar.mclocation) > 0)
+        if (OXTStringGetLength(p_calendar.mclocation) > 0)
         {
-            MCArrayStoreValue(r_result, false, MCNAME("location"), p_calendar.mclocation);
+            OXTArrayStoreValue(r_result, false, OXTNAME("location"), p_calendar.mclocation);
         }
     }
     if (t_success)
     {
-        MCAutoStringRef t_str_calendar;
+        OXTAutoStringRef t_str_calendar;
         
-        if (MCStringGetLength(p_calendar.mccalendar) > 0)
+        if (OXTStringGetLength(p_calendar.mccalendar) > 0)
         {
-            t_success = MCArrayStoreValue(r_result, false, MCNAME("calendar"), p_calendar.mccalendar);
+            t_success = OXTArrayStoreValue(r_result, false, OXTNAME("calendar"), p_calendar.mccalendar);
         }
     }
     
     if (t_success)
     {
-        MCAutoNumberRef t_int_frequency_count;
-        MCAutoNumberRef t_int_frequency_interval;
+        OXTAutoNumberRef t_int_frequency_count;
+        OXTAutoNumberRef t_int_frequency_interval;
         
-        if (MCStringGetLength(p_calendar.mcfrequency) > 0)
+        if (OXTStringGetLength(p_calendar.mcfrequency) > 0)
         {
-            t_success = MCArrayStoreValue(r_result, false, MCNAME("frequency"), p_calendar.mcfrequency);
+            t_success = OXTArrayStoreValue(r_result, false, OXTNAME("frequency"), p_calendar.mcfrequency);
             
             if (t_success)
-                t_success = MCNumberCreateWithInteger(p_calendar.mcfrequencycount, &t_int_frequency_count);
+                t_success = OXTNumberCreateWithInteger(p_calendar.mcfrequencycount, &t_int_frequency_count);
             
             if (t_success)
-                t_success = MCArrayStoreValue(r_result, false, MCNAME("frequencycount"), *t_int_frequency_count);
+                t_success = OXTArrayStoreValue(r_result, false, OXTNAME("frequencycount"), *t_int_frequency_count);
             
             if (t_success)
-                t_success = MCNumberCreateWithInteger(p_calendar.mcfrequencyinterval, &t_int_frequency_interval);
+                t_success = OXTNumberCreateWithInteger(p_calendar.mcfrequencyinterval, &t_int_frequency_interval);
             
             if (t_success)
-                t_success = MCArrayStoreValue(r_result, false, MCNAME("frequencyinterval"), *t_int_frequency_interval);
+                t_success = OXTArrayStoreValue(r_result, false, OXTNAME("frequencyinterval"), *t_int_frequency_interval);
         }
     }
     if (t_success)
     {
-        MCAutoNumberRef t_int_alert1;
+        OXTAutoNumberRef t_int_alert1;
         
         if (p_calendar.mcalert1 >= 0)
         {
-            t_success = MCNumberCreateWithInteger(p_calendar.mcalert1, &t_int_alert1);
+            t_success = OXTNumberCreateWithInteger(p_calendar.mcalert1, &t_int_alert1);
             
             if (t_success)
-                t_success = MCArrayStoreValue(r_result, false, MCNAME("alert1"), *t_int_alert1);
+                t_success = OXTArrayStoreValue(r_result, false, OXTNAME("alert1"), *t_int_alert1);
         }
     }
     
     if (t_success)
     {
-        MCAutoNumberRef t_int_alert2;
+        OXTAutoNumberRef t_int_alert2;
         
         if (p_calendar.mcalert2 >= 0)
         {
-            t_success = MCNumberCreateWithInteger(p_calendar.mcalert2, &t_int_alert2);
+            t_success = OXTNumberCreateWithInteger(p_calendar.mcalert2, &t_int_alert2);
             
             if (t_success)
-                t_success = MCArrayStoreValue(r_result, false, MCNAME("alert2"), *t_int_alert2);
+                t_success = OXTArrayStoreValue(r_result, false, OXTNAME("alert2"), *t_int_alert2);
         }
     }
     
     if (t_success)
     {
         // Convert the start date to seconds
-		MCAutoValueRef t_time;
-        if (MCD_convert_from_datetime(ctxt, p_calendar.mcstartdate, CF_SECONDS, CF_SECONDS, &t_time))
+		OXTAutoValueRef t_time;
+        if (OXTD_convert_from_datetime(ctxt, p_calendar.mcstartdate, CF_SECONDS, CF_SECONDS, &t_time))
         {
-            MCAutoNumberRef t_int_startdate;
+            OXTAutoNumberRef t_int_startdate;
             
             t_success = ctxt.ConvertToNumber(*t_time, &t_int_startdate);
             
             if (t_success)
-                t_success = MCArrayStoreValue(r_result, false, MCNAME("startdate"), *t_int_startdate);
+                t_success = OXTArrayStoreValue(r_result, false, OXTNAME("startdate"), *t_int_startdate);
         }
     }
     
     if (t_success)
     {
         // Convert the start date to seconds
-		MCAutoValueRef t_time;
-        if (MCD_convert_from_datetime(ctxt, p_calendar.mcenddate, CF_SECONDS, CF_SECONDS, &t_time))
+		OXTAutoValueRef t_time;
+        if (OXTD_convert_from_datetime(ctxt, p_calendar.mcenddate, CF_SECONDS, CF_SECONDS, &t_time))
         {
-            MCAutoNumberRef t_int_enddate;
+            OXTAutoNumberRef t_int_enddate;
             
             t_success = ctxt.ConvertToNumber(*t_time, &t_int_enddate);
             
             if (t_success)
-                t_success = MCArrayStoreValue(r_result, false, MCNAME("enddate"), *t_int_enddate);
+                t_success = OXTArrayStoreValue(r_result, false, OXTNAME("enddate"), *t_int_enddate);
         }
     }
     

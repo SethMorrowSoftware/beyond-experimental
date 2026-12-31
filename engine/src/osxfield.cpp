@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "osxprefix.h"
 
 #include "globdefs.h"
@@ -29,14 +33,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 #include "util.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 
 #include "globals.h"
 
 #include "text.h"
 
 
-bool MCField::macmatchfontname(const char *p_font_name, char p_derived_font_name[])
+bool OXTField::macmatchfontname(const char *p_font_name, char p_derived_font_name[])
 {
     // Create a CTFont using the given name. It performs fall-back processing of
     // the name (which we had to previously do by hand for ATSUI): it checks for

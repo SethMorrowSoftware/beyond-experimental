@@ -27,7 +27,7 @@ Software Foundation. */
 //    The command works in two phases:
 //      1. exec_ctxt sets a flag and, on macOS, quits, to safely unwind the
 //         handler chain (same mechanism as the quit command).
-//      2. MCRespringDoRespring() is called from the main loop after
+//      2. OXTRespringDoRespring() is called from the main loop after
 //         the handler chain has fully unwound. It performs the actual
 //         teardown and reload.
 //
@@ -82,9 +82,9 @@ Software Foundation. */
 #include "respring.h"
 #include "license.h"
 
-extern uint4 MCstartupstack_length;
-extern uint1 MCstartupstack[];
-extern bool MCFiltersDecompress(MCDataRef p_source, MCDataRef& r_result);
+extern uint4 OXTstartupstack_length;
+extern uint1 OXTstartupstack[];
+extern bool OXTFiltersDecompress(OXTDataRef p_source, OXTDataRef& r_result);
 #endif /* OXT-TOM */
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -92,7 +92,7 @@ extern bool MCFiltersDecompress(MCDataRef p_source, MCDataRef& r_result);
 // Global flag: set by exec_ctxt, checked by the main loop.
 static Boolean s_respring_pending = False;
 
-Boolean MCRespringIsPending(void)
+Boolean OXTRespringIsPending(void)
 {
     return s_respring_pending;
 }
@@ -100,9 +100,9 @@ Boolean MCRespringIsPending(void)
 // The standalone and installer engines do not link this file: the main loop is told of it here
 // (mainloop.h). The web IDE's engine has a main loop of its own (em-dc-mainloop.cpp) that never
 // asks: _internal respring does nothing on the web.
-static struct MCRespringRegistrar {
-    MCRespringRegistrar() {
-        MCMainLoopSetRespring(MCRespringIsPending, MCRespringDoRespring);
+static struct OXTRespringRegistrar {
+    OXTRespringRegistrar() {
+        OXTMainLoopSetRespring(OXTRespringIsPending, OXTRespringDoRespring);
     }
 } s_respring_registrar;
 
@@ -112,24 +112,24 @@ extern void send_startup_message(bool p_do_relaunch = true);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCInternalRespring::MCInternalRespring(void)
+OXTInternalRespring::OXTInternalRespring(void)
 {
 }
 
-MCInternalRespring::~MCInternalRespring(void)
+OXTInternalRespring::~OXTInternalRespring(void)
 {
 }
 
-Parse_stat MCInternalRespring::parse(MCScriptPoint& sp)
+Parse_stat OXTInternalRespring::parse(OXTScriptPoint& sp)
 {
     return PS_NORMAL;
 }
 
-void MCInternalRespring::exec_ctxt(MCExecContext &ctxt)
+void OXTInternalRespring::exec_ctxt(OXTExecContext &ctxt)
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 {
     // Set the respring flag. The actual work happens in
-    // MCRespringDoRespring() after the handler chain has unwound.
+    // OXTRespringDoRespring() after the handler chain has unwound.
 #else /* OXT-TOM: Windows */
 {
     // Just set the flag. The main loop checks it before each iteration.
@@ -139,9 +139,9 @@ void MCInternalRespring::exec_ctxt(MCExecContext &ctxt)
     s_respring_pending = True;
 
     // Trigger the same quit/exitall mechanism the engine uses for
-    // the "quit" command. This causes MCHandler::exec to break out
+    // the "quit" command. This causes OXTHandler::exec to break out
     // of its statement loop and unwind cleanly back to X_main_loop.
-    MCEngineQuitAndExitHandlers();
+    OXTEngineQuitAndExitHandlers();
 #else /* OXT-TOM: Windows */
     s_respring_pending = True;
 #endif /* OXT-TOM */
@@ -149,7 +149,7 @@ void MCInternalRespring::exec_ctxt(MCExecContext &ctxt)
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-//  MCRespringDoRespring — called from the main loop after the handler
+//  OXTRespringDoRespring — called from the main loop after the handler
 //  chain has fully unwound (the quit caused X_main_loop to exit).
 //
 //  Phase 1: Teardown — close all stacks and clear per-session state.
@@ -159,7 +159,7 @@ void MCInternalRespring::exec_ctxt(MCExecContext &ctxt)
 //
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCRespringDoRespring(void)
+Boolean OXTRespringDoRespring(void)
 {
     // Clear the pending flag
     s_respring_pending = False;
@@ -169,54 +169,54 @@ Boolean MCRespringDoRespring(void)
     //
 
     // Lock messages so no scripts fire during teardown
-    MCMessagesSetLocked(true);
+    OXTMessagesSetLocked(true);
 
     // Close all open stack windows
-    MCOpenStacksCloseAll();
+    OXTOpenStacksCloseAll();
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 
 #else /* OXT-TOM: Windows */
 
     // Closing the home stack quits — the engine goes on
-    MCEngineCancelQuit();
-    MCExitToTop::SetAsked(false);
+    OXTEngineCancelQuit();
+    OXTExitToTop::SetAsked(false);
 
 #endif /* OXT-TOM */
     // The closed stacks that wait to be destroyed
-    MCClosedStacksDestroy();
+    OXTClosedStacksDestroy();
 #if !defined(_MACOSX) /* OXT-TOM: Windows */
 
     // Once more, in case destroy triggered it
-    MCEngineCancelQuit();
+    OXTEngineCancelQuit();
 #endif /* OXT-TOM */
 
     // Clear selection and undo state
-    MCSelectedObjectsClear(false);
-    MCUndoForget();
+    OXTSelectedObjectsClear(false);
+    OXTUndoForget();
 
     // Clear card history lists
-    MCRecentCardsForgetAll();
+    OXTRecentCardsForgetAll();
 
     // Clear front/backscript lists (these are object reference chains)
-    MCMessagePathForgetScripts();
+    OXTMessagePathForgetScripts();
 
     // No stack is the default stack, in front or has the mouse or the keyboard
-    MCCurrentStacksForgetAll();
-    MCInputSetMouseStack(nil);
-    MCInputSetClickStack(nil);
+    OXTCurrentStacksForgetAll();
+    OXTInputSetMouseStack(nil);
+    OXTInputSetClickStack(nil);
 
     // Clear the message stack reference of the clip that plays
-    if (MCAudioClip::getplaying() != nil)
-        MCAudioClip::setmessagestack(nil);
+    if (OXTAudioClip::getplaying() != nil)
+        OXTAudioClip::setmessagestack(nil);
 
     // Destroy all loaded stacks from the dispatcher's internal list.
     // This deletes all mainstack and substack objects but keeps the
     // dispatcher itself alive.
-    MCdispatcher->clearstacks();
+    OXTdispatcher->clearstacks();
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 
     // Reset image cache
-    MCCachedImageRep::init();
+    OXTCachedImageRep::init();
 
 #else /* OXT-TOM: Windows */
 
@@ -226,28 +226,28 @@ Boolean MCRespringDoRespring(void)
     //
 
     // Reset quit/exit flags so the engine doesn't shut down
-    MCEngineCancelQuit();
-    MCExitToTop::SetAsked(false);
-    MCDebugger::SetTraceAbort(false);
-    MCDebugger::SetTraceReturn(false);
+    OXTEngineCancelQuit();
+    OXTExitToTop::SetAsked(false);
+    OXTDebugger::SetTraceAbort(false);
+    OXTDebugger::SetTraceReturn(false);
 
     // Unlock messages before startup (scripts need to run)
-    MCMessagesSetLocked(false);
+    OXTMessagesSetLocked(false);
 
     // Clear the result
-    MCScriptResultClear();
+    OXTScriptResultClear();
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 
     // Re-run the dispatcher's startup sequence.
     // In development mode this decompresses and loads the embedded
     // startup stack (the IDE environment stack).
     IO_stat t_stat;
-    t_stat = MCdispatcher->startup();
+    t_stat = OXTdispatcher->startup();
     if (t_stat != IO_NORMAL)
 #else /* OXT-TOM: Windows */
 
     // Re-load the environment following the same sequence as
-    // MCDispatch::startup() in mode_development.cpp, but without
+    // OXTDispatch::startup() in mode_development.cpp, but without
     // entering a nested X_main_loop().
     //
     // Normal boot order:
@@ -260,48 +260,48 @@ Boolean MCRespringDoRespring(void)
     //   6. Open the home stack
 
     // Re-init image cache
-    MCCachedImageRep::init();
+    OXTCachedImageRep::init();
 
-    MCStack *sptr = nil;
+    OXTStack *sptr = nil;
 
     // Step 1: Decompress and read the embedded startup stack
     {
-        MCAutoDataRef t_decompressed;
+        OXTAutoDataRef t_decompressed;
         {
-            MCAutoDataRef t_compressed;
-            /* UNCHECKED */ MCDataCreateWithBytes((const char_t*)MCstartupstack,
-                                                  MCstartupstack_length,
+            OXTAutoDataRef t_compressed;
+            /* UNCHECKED */ OXTDataCreateWithBytes((const char_t*)OXTstartupstack,
+                                                  OXTstartupstack_length,
                                                   &t_compressed);
-            /* UNCHECKED */ MCFiltersDecompress(*t_compressed, &t_decompressed);
+            /* UNCHECKED */ OXTFiltersDecompress(*t_compressed, &t_decompressed);
         }
 
-        IO_handle stream = MCS_fakeopen(MCDataGetBytePtr(*t_decompressed),
-                                        MCDataGetLength(*t_decompressed));
+        IO_handle stream = OXTS_fakeopen(OXTDataGetBytePtr(*t_decompressed),
+                                        OXTDataGetLength(*t_decompressed));
 
-        IO_stat stat = MCdispatcher->readfile(NULL, NULL, stream, sptr);
-        MCS_close(stream);
+        IO_stat stat = OXTdispatcher->readfile(NULL, NULL, stream, sptr);
+        OXTS_close(stream);
 
-        /* FRAGILE */ memset((void *)MCDataGetBytePtr(*t_decompressed), 0,
-                             MCDataGetLength(*t_decompressed));
+        /* FRAGILE */ memset((void *)OXTDataGetBytePtr(*t_decompressed), 0,
+                             OXTDataGetLength(*t_decompressed));
 
         if (stat != IO_NORMAL || sptr == nil)
             return False;
     }
 
-    MCscreen -> bringprogramtofront();
+    OXTscreen -> bringprogramtofront();
 
     // Step 2: Send startup message to the environment stack
-    MCLicenseSetEnvironmentActive(true);
-    sptr -> setfilename(MCStartupGetEnginePath());
-    MCDefaultStackSetForGood(MCdispatcher->getstacks());
+    OXTLicenseSetEnvironmentActive(true);
+    sptr -> setfilename(OXTStartupGetEnginePath());
+    OXTDefaultStackSetForGood(OXTdispatcher->getstacks());
 
-    MCDefaultStackGet() -> setextendedstate(true, ECS_DURING_STARTUP);
-    MCDefaultStackGet() -> message(MCM_start_up, nil, False, True);
-    MCDefaultStackGet() -> setextendedstate(false, ECS_DURING_STARTUP);
+    OXTDefaultStackGet() -> setextendedstate(true, ECS_DURING_STARTUP);
+    OXTDefaultStackGet() -> message(OXTM_start_up, nil, False, True);
+    OXTDefaultStackGet() -> setextendedstate(false, ECS_DURING_STARTUP);
 
-    if (MCEngineIsQuitting())
+    if (OXTEngineIsQuitting())
     {
-        MCEngineCancelQuit();
+        OXTEngineCancelQuit();
 #endif /* OXT-TOM */
 #if defined(_MACOSX) /* OXT-TOM: macOS */
         return False;
@@ -312,29 +312,29 @@ Boolean MCRespringDoRespring(void)
     // Step 3: Check the result — the startup stack's script should have
     // set it to the home stack path
     {
-        MCExecContext ctxt(nil, nil, nil);
-        MCValueRef t_valueref = nil;
-        MCScriptResultCopy(t_valueref);
+        OXTExecContext ctxt(nil, nil, nil);
+        OXTValueRef t_valueref = nil;
+        OXTScriptResultCopy(t_valueref);
 
-        if (!MCValueIsEmpty(t_valueref))
+        if (!OXTValueIsEmpty(t_valueref))
         {
             // Step 3a: Destroy the startup/environment stack
-            MCdispatcher->destroystack(sptr, True);
-            MCTopStackSet(nil);
-            MCEngineCancelQuit();
-            MCLicenseSetEnvironmentActive(false);
+            OXTdispatcher->destroystack(sptr, True);
+            OXTTopStackSet(nil);
+            OXTEngineCancelQuit();
+            OXTLicenseSetEnvironmentActive(false);
 
             // Step 4: Load the home stack by name
 
-            MCNewAutoNameRef t_name;
+            OXTNewAutoNameRef t_name;
             if (ctxt.ConvertToName(t_valueref, &t_name))
             {
-                sptr = MCdispatcher->findstackname(*t_name);
+                sptr = OXTdispatcher->findstackname(*t_name);
                 if (sptr == NULL)
-                    MCdispatcher->loadfile(MCNameGetString(*t_name), sptr);
+                    OXTdispatcher->loadfile(OXTNameGetString(*t_name), sptr);
             }
 
-            MCValueRelease(t_valueref);
+            OXTValueRelease(t_valueref);
 
             if (sptr == nil)
                 return False;
@@ -342,20 +342,20 @@ Boolean MCRespringDoRespring(void)
         else
         {
             // No result — just open the startup stack directly
-            MCValueRelease(t_valueref);
+            OXTValueRelease(t_valueref);
         }
     }
 
     // Step 5 & 6: Set up and open the home stack
-    if (!MCEngineIsQuitting())
+    if (!OXTEngineIsQuitting())
     {
-        MCEngineChangeAllowInterrupts(true);
-        sptr -> setparent(MCdispatcher);
-        MCDefaultStackSetForGood(MCdispatcher->getstacks());
+        OXTEngineChangeAllowInterrupts(true);
+        sptr -> setparent(OXTdispatcher);
+        OXTDefaultStackSetForGood(OXTdispatcher->getstacks());
 
         send_startup_message(false);
 
-        if (!MCEngineIsQuitting())
+        if (!OXTEngineIsQuitting())
             sptr -> open();
     }
 #endif /* OXT-TOM */

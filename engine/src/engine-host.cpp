@@ -36,69 +36,69 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class EngineHost : public MCScriptHost
+class EngineHost : public OXTScriptHost
 {
 public:
 	bool Wait(double p_seconds, bool p_until_something) override
 	{
-		return MCscreen->wait(p_seconds, False, p_until_something);
+		return OXTscreen->wait(p_seconds, False, p_until_something);
 	}
 
 	void KeepPlaying(void) override
 	{
-		MCU_play();
+		OXTU_play();
 	}
 
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
 	// That of the default stack
 	void *GetWindow(void) override
 	{
-		MCStack *t_stack = MCDefaultStackGet();
+		OXTStack *t_stack = OXTDefaultStackGet();
 		return t_stack != nil ? t_stack->getrealwindow() : nullptr;
 	}
 #endif
 
 	void SetResult(const char *p_text) override
 	{
-		MCScriptResultSet(p_text);
+		OXTScriptResultSet(p_text);
 	}
 
 	void ClearResult(void) override
 	{
-		MCScriptResultClear();
+		OXTScriptResultClear();
 	}
 
 	bool IsResultClear(void) override
 	{
-		return MCScriptResultIsClear();
+		return OXTScriptResultIsClear();
 	}
 
-	void Send(MCObject *p_object, MCNameRef p_message, MCStringRef p_first, MCStringRef p_second) override
+	void Send(OXTObject *p_object, OXTNameRef p_message, OXTStringRef p_first, OXTStringRef p_second) override
 	{
-		MCscreen->delaymessage(p_object, p_message, p_first, p_second);
+		OXTscreen->delaymessage(p_object, p_message, p_first, p_second);
 	}
 
-	void SendData(MCObject *p_object, MCNameRef p_message, MCNameRef p_from, MCDataRef p_data, MCNameRef p_to) override
+	void SendData(OXTObject *p_object, OXTNameRef p_message, OXTNameRef p_from, OXTDataRef p_data, OXTNameRef p_to) override
 	{
-		MCParameter *t_from = new (nothrow) MCParameter;
+		OXTParameter *t_from = new (nothrow) OXTParameter;
 		t_from->setvalueref_argument(p_from);
-		MCParameter *t_data = new (nothrow) MCParameter;
+		OXTParameter *t_data = new (nothrow) OXTParameter;
 		t_data->setvalueref_argument(p_data);
 		t_from->setnext(t_data);
 		if (p_to != nullptr)
 		{
-			MCParameter *t_to = new (nothrow) MCParameter;
+			OXTParameter *t_to = new (nothrow) OXTParameter;
 			t_to->setvalueref_argument(p_to);
 			t_data->setnext(t_to);
 		}
 		// (They came before now: they count from the time that was read last)
-		MCscreen->addmessage(p_object, p_message, MCS_lasttime(), t_from);
+		OXTscreen->addmessage(p_object, p_message, OXTS_lasttime(), t_from);
 	}
 };
 
 } // namespace
 
-MCScriptHost *MCEngineGetHost(void)
+OXTScriptHost *OXTEngineGetHost(void)
 {
 	static EngineHost s_engine_host;
 	return &s_engine_host;

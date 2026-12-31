@@ -27,25 +27,25 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCHandlerCreate(MCTypeInfoRef p_typeinfo, const MCHandlerCallbacks *p_callbacks, void *p_context, MCHandlerRef& r_handler)
+OXT_DLLEXPORT_DEF
+bool OXTHandlerCreate(OXTTypeInfoRef p_typeinfo, const OXTHandlerCallbacks *p_callbacks, void *p_context, OXTHandlerRef& r_handler)
 {
-	MCAssert(MCTypeInfoIsHandler(p_typeinfo));
-	MCAssert(p_callbacks != nil);
+	OXTAssert(OXTTypeInfoIsHandler(p_typeinfo));
+	OXTAssert(p_callbacks != nil);
 
-    // The context data for an MCHandler is stored after the common elements. The
+    // The context data for an OXTHandler is stored after the common elements. The
     // start of this is a field 'context' in the struct so we must adjust for its
     // length.
-    __MCHandler *self;
-    if (!__MCValueCreateExtended(kMCValueTypeCodeHandler,
-         /* prevent overflow */  MCMin(p_callbacks -> size - sizeof(self->context),
+    __OXTHandler *self;
+    if (!__OXTValueCreateExtended(kOXTValueTypeCodeHandler,
+         /* prevent overflow */  OXTMin(p_callbacks -> size - sizeof(self->context),
                                        p_callbacks -> size),
                                  self))
         return false;
     
-    MCMemoryCopy(MCHandlerGetContext(self), p_context, p_callbacks -> size);
+    OXTMemoryCopy(OXTHandlerGetContext(self), p_context, p_callbacks -> size);
     
-    self->typeinfo = MCValueRetain(p_typeinfo);
+    self->typeinfo = OXTValueRetain(p_typeinfo);
 	self->closure = nil;
     self->function_ptr = nil;
 #ifdef __HAS_MULTIPLE_ABIS__
@@ -58,127 +58,127 @@ bool MCHandlerCreate(MCTypeInfoRef p_typeinfo, const MCHandlerCallbacks *p_callb
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCHandlerInvoke(MCHandlerRef self, MCValueRef *p_arguments, uindex_t p_argument_count, MCValueRef& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTHandlerInvoke(OXTHandlerRef self, OXTValueRef *p_arguments, uindex_t p_argument_count, OXTValueRef& r_value)
 {
-	__MCAssertIsHandler(self);
-	MCAssert(p_arguments != nil || p_argument_count == 0);
-    return self -> callbacks -> invoke(MCHandlerGetContext(self), p_arguments, p_argument_count, r_value);
+	__OXTAssertIsHandler(self);
+	OXTAssert(p_arguments != nil || p_argument_count == 0);
+    return self -> callbacks -> invoke(OXTHandlerGetContext(self), p_arguments, p_argument_count, r_value);
 }
 
 #if defined(TARGET_SUBPLATFORM_ANDROID) && !defined(CROSS_COMPILE_HOST)
-struct MCHandlerInvokeTrampolineContext
+struct OXTHandlerInvokeTrampolineContext
 {
-    MCHandlerRef self;
-    MCValueRef *p_arguments;
+    OXTHandlerRef self;
+    OXTValueRef *p_arguments;
     uindex_t p_argument_count;
-    MCValueRef& r_value;
+    OXTValueRef& r_value;
     bool return_value;
 };
 
-static void MCHandlerInvokeTrampoline(void *p_context)
+static void OXTHandlerInvokeTrampoline(void *p_context)
 {
-    auto ctxt = static_cast<MCHandlerInvokeTrampolineContext *>(p_context);
-    ctxt->return_value = MCHandlerInvoke(ctxt->self, ctxt->p_arguments, ctxt->p_argument_count, ctxt->r_value);
+    auto ctxt = static_cast<OXTHandlerInvokeTrampolineContext *>(p_context);
+    ctxt->return_value = OXTHandlerInvoke(ctxt->self, ctxt->p_arguments, ctxt->p_argument_count, ctxt->r_value);
 }
 #endif
 
-MC_DLLEXPORT_DEF
-bool MCHandlerExternalInvoke(MCHandlerRef self, MCValueRef *p_arguments, uindex_t p_argument_count, MCValueRef& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTHandlerExternalInvoke(OXTHandlerRef self, OXTValueRef *p_arguments, uindex_t p_argument_count, OXTValueRef& r_value)
 {
 #if defined(TARGET_SUBPLATFORM_ANDROID) && !defined(CROSS_COMPILE_HOST)
-    extern bool MCAndroidIsOnEngineThread(void);
-    if (!MCAndroidIsOnEngineThread())
+    extern bool OXTAndroidIsOnEngineThread(void);
+    if (!OXTAndroidIsOnEngineThread())
     {
         typedef void (*co_yield_callback_t)(void *);
         extern void co_yield_to_engine_and_call(co_yield_callback_t callback, void *context);
-        MCHandlerInvokeTrampolineContext t_context = {self, p_arguments, p_argument_count, r_value, true};
-        co_yield_to_engine_and_call(MCHandlerInvokeTrampoline, &t_context);
+        OXTHandlerInvokeTrampolineContext t_context = {self, p_arguments, p_argument_count, r_value, true};
+        co_yield_to_engine_and_call(OXTHandlerInvokeTrampoline, &t_context);
         return t_context.return_value;
     }
 #endif
-    return MCHandlerInvoke(self, p_arguments, p_argument_count, r_value);
+    return OXTHandlerInvoke(self, p_arguments, p_argument_count, r_value);
 }
 
-MC_DLLEXPORT_DEF
-MCErrorRef MCHandlerTryToInvokeWithList(MCHandlerRef self, MCProperListRef& x_arguments, MCValueRef& r_value)
+OXT_DLLEXPORT_DEF
+OXTErrorRef OXTHandlerTryToInvokeWithList(OXTHandlerRef self, OXTProperListRef& x_arguments, OXTValueRef& r_value)
 {
-	__MCAssertIsHandler(self);
-	__MCAssertIsProperList(x_arguments);
-    MCAutoValueRefArray t_args;
-    MCAutoProperListRef t_out_args;
+	__OXTAssertIsHandler(self);
+	__OXTAssertIsProperList(x_arguments);
+    OXTAutoValueRefArray t_args;
+    OXTAutoProperListRef t_out_args;
     
-    if (!t_args . New(MCProperListGetLength(x_arguments)))
+    if (!t_args . New(OXTProperListGetLength(x_arguments)))
         goto error_exit;
     
-    for(uindex_t i = 0; i < MCProperListGetLength(x_arguments); i++)
-        t_args[i] = MCValueRetain(MCProperListFetchElementAtIndex(x_arguments, i));
+    for(uindex_t i = 0; i < OXTProperListGetLength(x_arguments); i++)
+        t_args[i] = OXTValueRetain(OXTProperListFetchElementAtIndex(x_arguments, i));
     
-    if (!MCHandlerInvoke(self, t_args . Ptr(), t_args . Size(), r_value))
+    if (!OXTHandlerInvoke(self, t_args . Ptr(), t_args . Size(), r_value))
         goto error_exit;
     
     if (!t_args . TakeAsProperList(Out(t_out_args)))
         goto error_exit;
     
-    MCValueAssign(x_arguments, t_out_args . Take());
+    OXTValueAssign(x_arguments, t_out_args . Take());
     
     return nil;
     
 error_exit:
     r_value = nil;
     
-    MCErrorRef t_error;
-    if (!MCErrorCatch(t_error))
+    OXTErrorRef t_error;
+    if (!OXTErrorCatch(t_error))
         return nil;
     
     return t_error;
 }
 
-MC_DLLEXPORT_DEF
-MCErrorRef MCHandlerTryToExternalInvokeWithList(MCHandlerRef self, MCProperListRef& x_arguments, MCValueRef& r_value)
+OXT_DLLEXPORT_DEF
+OXTErrorRef OXTHandlerTryToExternalInvokeWithList(OXTHandlerRef self, OXTProperListRef& x_arguments, OXTValueRef& r_value)
 {
-    __MCAssertIsHandler(self);
-    __MCAssertIsProperList(x_arguments);
-    MCAutoValueRefArray t_args;
-    MCAutoProperListRef t_out_args;
+    __OXTAssertIsHandler(self);
+    __OXTAssertIsProperList(x_arguments);
+    OXTAutoValueRefArray t_args;
+    OXTAutoProperListRef t_out_args;
     
-    if (!t_args . New(MCProperListGetLength(x_arguments)))
+    if (!t_args . New(OXTProperListGetLength(x_arguments)))
         goto error_exit;
     
-    for(uindex_t i = 0; i < MCProperListGetLength(x_arguments); i++)
-        t_args[i] = MCValueRetain(MCProperListFetchElementAtIndex(x_arguments, i));
+    for(uindex_t i = 0; i < OXTProperListGetLength(x_arguments); i++)
+        t_args[i] = OXTValueRetain(OXTProperListFetchElementAtIndex(x_arguments, i));
     
-    if (!MCHandlerExternalInvoke(self, t_args . Ptr(), t_args . Size(), r_value))
+    if (!OXTHandlerExternalInvoke(self, t_args . Ptr(), t_args . Size(), r_value))
         goto error_exit;
     
     if (!t_args . TakeAsProperList(Out(t_out_args)))
         goto error_exit;
     
-    MCValueAssign(x_arguments, t_out_args . Take());
+    OXTValueAssign(x_arguments, t_out_args . Take());
     
     return nil;
     
 error_exit:
     r_value = nil;
     
-    MCErrorRef t_error;
-    if (!MCErrorCatch(t_error))
+    OXTErrorRef t_error;
+    if (!OXTErrorCatch(t_error))
         return nil;
     
     return t_error;
 }
 
-MC_DLLEXPORT_DEF
-void *MCHandlerGetContext(MCHandlerRef self)
+OXT_DLLEXPORT_DEF
+void *OXTHandlerGetContext(OXTHandlerRef self)
 {
-	__MCAssertIsHandler(self);
+	__OXTAssertIsHandler(self);
     return (void *)self -> context;
 }
 
-MC_DLLEXPORT_DEF
-const MCHandlerCallbacks *MCHandlerGetCallbacks(MCHandlerRef self)
+OXT_DLLEXPORT_DEF
+const OXTHandlerCallbacks *OXTHandlerGetCallbacks(OXTHandlerRef self)
 {
-	__MCAssertIsHandler(self);
+	__OXTAssertIsHandler(self);
     return self -> callbacks;
 }
 
@@ -191,44 +191,44 @@ const MCHandlerCallbacks *MCHandlerGetCallbacks(MCHandlerRef self)
  * was one of the bridging type: a comparison was false whatever it was, a
  * number was read from the wrong place in memory, and a Pointer, which has no
  * bridging type, ended the engine. */
-static bool __exec_closure_return(const MCResolvedTypeInfo& p_type, MCValueRef& x_value, void *ret)
+static bool __exec_closure_return(const OXTResolvedTypeInfo& p_type, OXTValueRef& x_value, void *ret)
 {
-    const MCForeignTypeDescriptor *t_to_desc = nil;
-    if (MCTypeInfoIsForeign(p_type . type))
-        t_to_desc = MCForeignTypeInfoGetDescriptor(p_type . type);
+    const OXTForeignTypeDescriptor *t_to_desc = nil;
+    if (OXTTypeInfoIsForeign(p_type . type))
+        t_to_desc = OXTForeignTypeInfoGetDescriptor(p_type . type);
 
-    MCResolvedTypeInfo t_value_type;
-    if (!MCTypeInfoResolve(MCValueGetTypeInfo(x_value), t_value_type))
-        return MCErrorThrowUnboundType(MCValueGetTypeInfo(x_value));
+    OXTResolvedTypeInfo t_value_type;
+    if (!OXTTypeInfoResolve(OXTValueGetTypeInfo(x_value), t_value_type))
+        return OXTErrorThrowUnboundType(OXTValueGetTypeInfo(x_value));
 
-    if (MCTypeInfoIsForeign(t_value_type . type))
+    if (OXTTypeInfoIsForeign(t_value_type . type))
     {
-        const MCForeignTypeDescriptor *t_from_desc;
-        t_from_desc = MCForeignTypeInfoGetDescriptor(t_value_type . type);
+        const OXTForeignTypeDescriptor *t_from_desc;
+        t_from_desc = OXTForeignTypeInfoGetDescriptor(t_value_type . type);
 
         if (t_from_desc == t_to_desc)
-            return t_to_desc -> copy(t_to_desc, MCForeignValueGetContentsPtr(x_value), ret);
+            return t_to_desc -> copy(t_to_desc, OXTForeignValueGetContentsPtr(x_value), ret);
 
         if (t_from_desc -> doimport != nil)
         {
-            MCValueRef t_bridged_value;
-            if (!t_from_desc -> doimport(t_from_desc, MCForeignValueGetContentsPtr(x_value), false, t_bridged_value))
+            OXTValueRef t_bridged_value;
+            if (!t_from_desc -> doimport(t_from_desc, OXTForeignValueGetContentsPtr(x_value), false, t_bridged_value))
                 return false;
-            MCValueRelease(x_value);
+            OXTValueRelease(x_value);
             x_value = t_bridged_value;
         }
     }
 
     if (t_to_desc == nil)
     {
-        *(MCValueRef *)ret = x_value;
+        *(OXTValueRef *)ret = x_value;
         x_value = nil;
         return true;
     }
 
     // (Nothing, for an optional type: zero, which is what is there, if the type
     // has no nothing of its own)
-    if (x_value == kMCNull)
+    if (x_value == kOXTNull)
         return t_to_desc -> initialize == nil || t_to_desc -> initialize(ret);
 
     return t_to_desc -> doexport(t_to_desc, x_value, false, ret);
@@ -236,81 +236,81 @@ static bool __exec_closure_return(const MCResolvedTypeInfo& p_type, MCValueRef& 
 
 static void __exec_closure(ffi_cif *cif, void *ret, void **args, void *user_data)
 {
-    MCHandlerRef t_handler;
-    t_handler = (MCHandlerRef)user_data;
+    OXTHandlerRef t_handler;
+    t_handler = (OXTHandlerRef)user_data;
     
-    MCTypeInfoRef t_signature;
+    OXTTypeInfoRef t_signature;
     t_signature = t_handler -> typeinfo;
     
     // Check the arity of the handler - at the moment we can only handle 16
     // arguments.
     uindex_t t_arity;
-    t_arity = MCHandlerTypeInfoGetParameterCount(t_signature);
+    t_arity = OXTHandlerTypeInfoGetParameterCount(t_signature);
     if (t_arity > 16)
     {
-        MCErrorThrowUnimplemented(MCSTR("closures only supported for handlers with at most 16 parameters"));
+        OXTErrorThrowUnimplemented(OXTSTR("closures only supported for handlers with at most 16 parameters"));
         return;
     }
     
     // Check that we can resolve the return type.
-    MCTypeInfoRef t_return_type;
-    t_return_type = MCHandlerTypeInfoGetReturnType(t_signature);
+    OXTTypeInfoRef t_return_type;
+    t_return_type = OXTHandlerTypeInfoGetReturnType(t_signature);
     
-    MCResolvedTypeInfo t_resolved_return_type;
-    if (!MCTypeInfoResolve(t_return_type, t_resolved_return_type))
+    OXTResolvedTypeInfo t_resolved_return_type;
+    if (!OXTTypeInfoResolve(t_return_type, t_resolved_return_type))
     {
-        MCErrorThrowUnboundType(t_return_type);
+        OXTErrorThrowUnboundType(t_return_type);
         return;
     }
     
     // Build the argument list, doing foreign type bridging as necessary.
-    MCValueRef t_value_result;
-    MCValueRef t_value_args[16];
+    OXTValueRef t_value_result;
+    OXTValueRef t_value_args[16];
     uindex_t t_arg_index;
     t_arg_index = 0;
     t_value_result = nil;
     for(t_arg_index = 0; t_arg_index < t_arity; t_arg_index++)
     {
-        MCHandlerTypeFieldMode t_mode;
-        t_mode = MCHandlerTypeInfoGetParameterMode(t_signature, t_arg_index);
+        OXTHandlerTypeFieldMode t_mode;
+        t_mode = OXTHandlerTypeInfoGetParameterMode(t_signature, t_arg_index);
         
-        MCTypeInfoRef t_type;
-        t_type = MCHandlerTypeInfoGetParameterType(t_signature, t_arg_index);
+        OXTTypeInfoRef t_type;
+        t_type = OXTHandlerTypeInfoGetParameterType(t_signature, t_arg_index);
         
         // We don't support anything other than 'in' mode parameters at the moment.
-        if (t_mode != kMCHandlerTypeFieldModeIn)
+        if (t_mode != kOXTHandlerTypeFieldModeIn)
         {
-            MCErrorThrowUnimplemented(MCSTR("closures only support in arguments"));
+            OXTErrorThrowUnimplemented(OXTSTR("closures only support in arguments"));
             goto cleanup;
         }
         
         // Make sure we can resolve the parameter type.
-        MCResolvedTypeInfo t_resolved_type;
-        if (!MCTypeInfoResolve(t_type, t_resolved_type))
+        OXTResolvedTypeInfo t_resolved_type;
+        if (!OXTTypeInfoResolve(t_type, t_resolved_type))
         {
-            MCErrorThrowUnboundType(t_type);
+            OXTErrorThrowUnboundType(t_type);
             goto cleanup;
         }
         
         // If the parameter type is foreign then we must attempt to bridge it
         // from the passed in type; otherwise we just retain the valueref.
-        if (MCTypeInfoIsForeign(t_resolved_type . type))
+        if (OXTTypeInfoIsForeign(t_resolved_type . type))
         {
-            const MCForeignTypeDescriptor *t_descriptor;
-            t_descriptor = MCForeignTypeInfoGetDescriptor(t_resolved_type . type);
+            const OXTForeignTypeDescriptor *t_descriptor;
+            t_descriptor = OXTForeignTypeInfoGetDescriptor(t_resolved_type . type);
             if (t_descriptor -> defined != nil &&
                 !t_descriptor -> defined(args[t_arg_index]))
-                t_value_args[t_arg_index] = MCValueRetain(kMCNull);
+                t_value_args[t_arg_index] = OXTValueRetain(kOXTNull);
             else
             {
-                if (t_descriptor -> bridgetype != kMCNullTypeInfo)
+                if (t_descriptor -> bridgetype != kOXTNullTypeInfo)
                 {
                     if (!t_descriptor -> doimport(t_descriptor, args[t_arg_index], false, t_value_args[t_arg_index]))
                         goto cleanup;
                 }
                 else
                 {
-                    if (!MCForeignValueCreate(t_resolved_type . GetTypeForValue(), args[t_arg_index], (MCForeignValueRef&)t_value_args[t_arg_index]))
+                    if (!OXTForeignValueCreate(t_resolved_type . GetTypeForValue(), args[t_arg_index], (OXTForeignValueRef&)t_value_args[t_arg_index]))
                         goto cleanup;
                 }
             }
@@ -318,19 +318,19 @@ static void __exec_closure(ffi_cif *cif, void *ret, void **args, void *user_data
         else
         {
             // (A C function gives nil where there is no value)
-            MCValueRef t_value_arg;
-            t_value_arg = *(MCValueRef*)args[t_arg_index];
-            t_value_args[t_arg_index] = MCValueRetain(t_value_arg != nil ? t_value_arg : kMCNull);
+            OXTValueRef t_value_arg;
+            t_value_arg = *(OXTValueRef*)args[t_arg_index];
+            t_value_args[t_arg_index] = OXTValueRetain(t_value_arg != nil ? t_value_arg : kOXTNull);
         }
     }
     
     // Actually call the LCB handler.
-    if (!MCHandlerInvoke(t_handler, t_value_args, t_arity, t_value_result))
+    if (!OXTHandlerInvoke(t_handler, t_value_args, t_arity, t_value_result))
         goto cleanup;
     
     // If the return type is not 'void' then we must map the value back
     // appropriately.
-    if (t_resolved_return_type . named_type != kMCNullTypeInfo)
+    if (t_resolved_return_type . named_type != kOXTNullTypeInfo)
     {
         if (!__exec_closure_return(t_resolved_return_type, t_value_result, ret))
             goto cleanup;
@@ -338,9 +338,9 @@ static void __exec_closure(ffi_cif *cif, void *ret, void **args, void *user_data
     
 cleanup:
     if (t_value_result != nil)
-        MCValueRelease(t_value_result);
+        OXTValueRelease(t_value_result);
     for(uindex_t i = 0; i < t_arg_index; i++)
-        MCValueRelease(t_value_args[i]);
+        OXTValueRelease(t_value_args[i]);
 }
 
 /* OXT-Beyond: what a handler's function pointer runs when it is called.
@@ -352,14 +352,14 @@ cleanup:
  * handler, which has what describes the call, may be let go of while it runs. */
 static void __exec_closure_in_word(ffi_cif *cif, void *ret, void **args, void *user_data)
 {
-    MCAutoValueRefBase<MCHandlerRef> t_handler;
-    t_handler = static_cast<MCHandlerRef>(user_data);
+    OXTAutoValueRefBase<OXTHandlerRef> t_handler;
+    t_handler = static_cast<OXTHandlerRef>(user_data);
     
     if (cif->rtype->type == FFI_TYPE_VOID ||
         cif->rtype->type == FFI_TYPE_STRUCT)
     {
         if (cif->rtype->type == FFI_TYPE_STRUCT)
-            MCMemoryClear(ret, cif->rtype->size);
+            OXTMemoryClear(ret, cif->rtype->size);
         __exec_closure(cif, ret, args, user_data);
         return;
     }
@@ -377,7 +377,7 @@ static void __exec_closure_in_word(ffi_cif *cif, void *ret, void **args, void *u
         void *pointer;
     } t_value;
     t_value.u64 = 0;
-    MCAssert(cif->rtype->size <= sizeof(t_value));
+    OXTAssert(cif->rtype->size <= sizeof(t_value));
 
     __exec_closure(cif, &t_value, args, user_data);
 
@@ -402,7 +402,7 @@ static void __exec_closure_in_word(ffi_cif *cif, void *ret, void **args, void *u
             *(ffi_sarg *)ret = t_value.s32;
             break;
         default:
-            MCMemoryCopy(ret, &t_value, cif->rtype->size);
+            OXTMemoryCopy(ret, &t_value, cif->rtype->size);
             break;
     }
 }
@@ -414,7 +414,7 @@ static void __exec_closure_in_word(ffi_cif *cif, void *ret, void **args, void *u
  * the function pointer is a JavaScript function that the engine adds to its
  * function table instead: called from C, it stores its arguments as a
  * libffi closure is given them, and runs the handler through
- * MCHandlerEmscriptenInvoke. */
+ * OXTHandlerEmscriptenInvoke. */
 
 #include <emscripten.h>
 
@@ -424,7 +424,7 @@ EM_JS_DEPS(foundation_handler_js,
 /* The function of the handler <p_handler> with the WebAssembly signature
  * <p_signature> (the return type, then each parameter's: v, i, j, f or d)
  * and the libffi layout <p_cif> */
-EM_JS(void *, __MCHandlerEmscriptenCreateFunction, (const char *p_signature, void *p_cif, void *p_handler), {
+EM_JS(void *, __OXTHandlerEmscriptenCreateFunction, (const char *p_signature, void *p_cif, void *p_handler), {
 	var signature = UTF8ToString(p_signature);
 	var types = { 'i': 'i32', 'j': 'i64', 'f': 'float', 'd': 'double' };
 	var func = function() {
@@ -441,7 +441,7 @@ EM_JS(void *, __MCHandlerEmscriptenCreateFunction, (const char *p_signature, voi
 				setValue(argv + i * 4, slots + i * 8, '*');
 			}
 			setValue(result, 0, 'i64');
-			_MCHandlerEmscriptenInvoke(p_cif, result, argv, p_handler);
+			_OXTHandlerEmscriptenInvoke(p_cif, result, argv, p_handler);
 			if (signature[0] != 'v') {
 				return getValue(result, types[signature[0]]);
 			}
@@ -452,12 +452,12 @@ EM_JS(void *, __MCHandlerEmscriptenCreateFunction, (const char *p_signature, voi
 	return addFunction(func, signature);
 });
 
-EM_JS(void, __MCHandlerEmscriptenDestroyFunction, (void *p_function), {
+EM_JS(void, __OXTHandlerEmscriptenDestroyFunction, (void *p_function), {
 	removeFunction(p_function);
 });
 
 /* The code of a WebAssembly type for libffi's <p_type> */
-static bool __MCHandlerEmscriptenTypeCode(ffi_type *p_type, bool p_is_return, char& r_code)
+static bool __OXTHandlerEmscriptenTypeCode(ffi_type *p_type, bool p_is_return, char& r_code)
 {
     switch (p_type->type)
     {
@@ -493,66 +493,66 @@ static bool __MCHandlerEmscriptenTypeCode(ffi_type *p_type, bool p_is_return, ch
 /* Runs the handler <p_handler> with the arguments <p_args>, as a libffi
  * closure does, putting its result in <x_ret> */
 extern "C" EMSCRIPTEN_KEEPALIVE
-void MCHandlerEmscriptenInvoke(ffi_cif *p_cif, void *x_ret, void **p_args, void *p_handler)
+void OXTHandlerEmscriptenInvoke(ffi_cif *p_cif, void *x_ret, void **p_args, void *p_handler)
 {
     __exec_closure_in_word(p_cif, x_ret, p_args, p_handler);
 }
 
 /* The function pointer of the handler <self>, whose layout is <p_cif> */
-static bool __MCHandlerEmscriptenFunctionPtr(MCHandlerRef self, ffi_cif *p_cif, void*& r_function_ptr)
+static bool __OXTHandlerEmscriptenFunctionPtr(OXTHandlerRef self, ffi_cif *p_cif, void*& r_function_ptr)
 {
     // As __exec_closure, at most 16 parameters
     char t_signature[18];
     if (p_cif->nargs > 16 ||
-        !__MCHandlerEmscriptenTypeCode(p_cif->rtype, true, t_signature[0]))
-        return MCErrorThrowGeneric(MCSTR("this handler type cannot be a function pointer on the web"));
+        !__OXTHandlerEmscriptenTypeCode(p_cif->rtype, true, t_signature[0]))
+        return OXTErrorThrowGeneric(OXTSTR("this handler type cannot be a function pointer on the web"));
     for (unsigned i = 0; i < p_cif->nargs; i++)
     {
-        if (!__MCHandlerEmscriptenTypeCode(p_cif->arg_types[i], false, t_signature[i + 1]))
-            return MCErrorThrowGeneric(MCSTR("this handler type cannot be a function pointer on the web"));
+        if (!__OXTHandlerEmscriptenTypeCode(p_cif->arg_types[i], false, t_signature[i + 1]))
+            return OXTErrorThrowGeneric(OXTSTR("this handler type cannot be a function pointer on the web"));
     }
     t_signature[p_cif->nargs + 1] = '\0';
 
-    r_function_ptr = __MCHandlerEmscriptenCreateFunction(t_signature, p_cif, self);
+    r_function_ptr = __OXTHandlerEmscriptenCreateFunction(t_signature, p_cif, self);
     if (r_function_ptr == nil)
-        return MCErrorThrowOutOfMemory();
+        return OXTErrorThrowOutOfMemory();
     return true;
 }
 
 #endif
 
-MC_DLLEXPORT_DEF
-bool MCHandlerGetFunctionPtrWithAbi(MCHandlerRef self, MCHandlerAbiKind p_abi_kind, void*& r_function_ptr)
+OXT_DLLEXPORT_DEF
+bool OXTHandlerGetFunctionPtrWithAbi(OXTHandlerRef self, OXTHandlerAbiKind p_abi_kind, void*& r_function_ptr)
 {
-	__MCAssertIsHandler(self);
+	__OXTAssertIsHandler(self);
 
 	ffi_abi t_abi;
 #ifdef __HAS_MULTIPLE_ABIS__
 	switch (p_abi_kind)
 	{
-	case kMCHandlerAbiDefault:
+	case kOXTHandlerAbiDefault:
 		t_abi = FFI_DEFAULT_ABI;
 		break;
-	case kMCHandlerAbiStdCall:
+	case kOXTHandlerAbiStdCall:
 		t_abi = FFI_STDCALL;
 		break;
-	case kMCHandlerAbiThisCall:
+	case kOXTHandlerAbiThisCall:
 		t_abi = FFI_THISCALL;
 		break;
-	case kMCHandlerAbiFastCall:
+	case kOXTHandlerAbiFastCall:
 		t_abi = FFI_FASTCALL;
 		break;
-	case kMCHandlerAbiCDecl:
+	case kOXTHandlerAbiCDecl:
 		t_abi = FFI_MS_CDECL;
 		break;
-	case kMCHandlerAbiPascal:
+	case kOXTHandlerAbiPascal:
 		t_abi = FFI_PASCAL;
 		break;
-	case kMCHandlerAbiRegister:
+	case kOXTHandlerAbiRegister:
 		t_abi = FFI_REGISTER;
 		break;
 	default:
-		return MCErrorThrowGeneric(MCSTR("invalid abi specified"));
+		return OXTErrorThrowGeneric(OXTSTR("invalid abi specified"));
 	};
 #else
 	t_abi = FFI_DEFAULT_ABI;
@@ -572,7 +572,7 @@ bool MCHandlerGetFunctionPtrWithAbi(MCHandlerRef self, MCHandlerAbiKind p_abi_ki
 	 * and return it, if found. */
 	if (self->other_closures != nil)
 	{
-		for (__MCHandlerClosureWithAbi *t_closure_with_abi = self->other_closures;
+		for (__OXTHandlerClosureWithAbi *t_closure_with_abi = self->other_closures;
 				t_closure_with_abi != nil;
 				t_closure_with_abi = t_closure_with_abi->next)
 		{
@@ -586,12 +586,12 @@ bool MCHandlerGetFunctionPtrWithAbi(MCHandlerRef self, MCHandlerAbiKind p_abi_ki
 #endif
 
 	ffi_cif *t_cif;
-	if (!MCHandlerTypeInfoGetLayoutType(self->typeinfo, t_abi, (void*&)t_cif))
+	if (!OXTHandlerTypeInfoGetLayoutType(self->typeinfo, t_abi, (void*&)t_cif))
 		return false;
 
 #if defined(__EMSCRIPTEN__)
 	/* OXT-Beyond: the web has one ABI, and no libffi closures */
-	if (!__MCHandlerEmscriptenFunctionPtr(self, t_cif, self->function_ptr))
+	if (!__OXTHandlerEmscriptenFunctionPtr(self, t_cif, self->function_ptr))
 		return false;
 	r_function_ptr = self->function_ptr;
 	return true;
@@ -599,12 +599,12 @@ bool MCHandlerGetFunctionPtrWithAbi(MCHandlerRef self, MCHandlerAbiKind p_abi_ki
 	void *t_closure, *t_function_ptr;
 	t_closure = ffi_closure_alloc(sizeof(ffi_closure), &t_function_ptr);
 	if (t_closure == nil)
-		return MCErrorThrowOutOfMemory();
+		return OXTErrorThrowOutOfMemory();
 
 	if (ffi_prep_closure_loc((ffi_closure *)t_closure, t_cif, __exec_closure_in_word, self, t_function_ptr) != FFI_OK)
 	{
 		ffi_closure_free(t_closure);
-		return MCErrorThrowGeneric(MCSTR("unexpected libffi failure"));
+		return OXTErrorThrowGeneric(OXTSTR("unexpected libffi failure"));
 	}
 
 	/* We now have a closure and function ptr, if it is of default ABI we store
@@ -619,11 +619,11 @@ bool MCHandlerGetFunctionPtrWithAbi(MCHandlerRef self, MCHandlerAbiKind p_abi_ki
 	/* If the ABI is non-default then we must link it into the closures list. */
 	if (t_abi != FFI_DEFAULT_ABI)
 	{
-		__MCHandlerClosureWithAbi *t_closure_with_abi;
-		if (!MCMemoryNew(t_closure_with_abi))
+		__OXTHandlerClosureWithAbi *t_closure_with_abi;
+		if (!OXTMemoryNew(t_closure_with_abi))
 		{
 			ffi_closure_free(t_closure);
-			return MCErrorThrowOutOfMemory();
+			return OXTErrorThrowOutOfMemory();
 		}
 
 		t_closure_with_abi->next = self->other_closures;
@@ -641,20 +641,20 @@ bool MCHandlerGetFunctionPtrWithAbi(MCHandlerRef self, MCHandlerAbiKind p_abi_ki
 #endif
 }
 
-MC_DLLEXPORT_DEF
-bool MCHandlerGetFunctionPtr(MCHandlerRef self, void*& r_function_ptr)
+OXT_DLLEXPORT_DEF
+bool OXTHandlerGetFunctionPtr(OXTHandlerRef self, void*& r_function_ptr)
 {
-	return MCHandlerGetFunctionPtrWithAbi(self, kMCHandlerAbiDefault, r_function_ptr);
+	return OXTHandlerGetFunctionPtrWithAbi(self, kOXTHandlerAbiDefault, r_function_ptr);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void __MCHandlerDestroy(__MCHandler *self)
+void __OXTHandlerDestroy(__OXTHandler *self)
 {
 #if defined(__EMSCRIPTEN__)
     /* OXT-Beyond: the function that stood for the handler on the web */
     if (self -> function_ptr != nil)
-        __MCHandlerEmscriptenDestroyFunction(self -> function_ptr);
+        __OXTHandlerEmscriptenDestroyFunction(self -> function_ptr);
 #else
     if (self -> function_ptr != nil)
         ffi_closure_free(self -> closure);
@@ -664,36 +664,36 @@ void __MCHandlerDestroy(__MCHandler *self)
 	/* Free any closures created with the non-default ABI. */
 	while (self->other_closures != nil)
 	{
-		__MCHandlerClosureWithAbi *t_closure_with_abi = self->other_closures;
+		__OXTHandlerClosureWithAbi *t_closure_with_abi = self->other_closures;
 		self->other_closures = self->other_closures->next;
 		ffi_closure_free(t_closure_with_abi->closure);
-		MCMemoryDelete(t_closure_with_abi);
+		OXTMemoryDelete(t_closure_with_abi);
 	}
 #endif
 
 	/* OXT-Beyond: the handler's type, which stayed in memory */
-	MCValueRelease(self->typeinfo);
+	OXTValueRelease(self->typeinfo);
 }
 
-hash_t __MCHandlerHash(__MCHandler *self)
+hash_t __OXTHandlerHash(__OXTHandler *self)
 {
-    return MCHashPointer(self);
+    return OXTHashPointer(self);
 }
 
-bool __MCHandlerIsEqualTo(__MCHandler *self, __MCHandler *other_self)
+bool __OXTHandlerIsEqualTo(__OXTHandler *self, __OXTHandler *other_self)
 {
     return self == other_self;
 }
 
-bool __MCHandlerCopyDescription(__MCHandler *self, MCStringRef& r_desc)
+bool __OXTHandlerCopyDescription(__OXTHandler *self, OXTStringRef& r_desc)
 {
 	if (NULL != self->callbacks->describe)
-		return self->callbacks->describe(MCHandlerGetContext (self), r_desc);
+		return self->callbacks->describe(OXTHandlerGetContext (self), r_desc);
 
 	/* Default implementation. */
 	/* FIXME Should include information about arguments and return
 	 * values, extracted from the handler's typeinfo. */
-	return MCStringCopy(MCSTR("<handler>"), r_desc);
+	return OXTStringCopy(OXTSTR("<handler>"), r_desc);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

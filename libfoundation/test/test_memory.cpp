@@ -50,16 +50,16 @@ void _memory_malloc_size(int p_size)
 TEST(memory, information)
 {
     /* Dump out the struct sizes of the core value types */
-    _memory_value_size<__MCNull>("MCNull");
-    _memory_value_size<__MCBoolean>("MCBoolean");
-    _memory_value_size<__MCNumber>("MCNumber");
-    _memory_value_size<__MCName>("MCName");
-    _memory_value_size<__MCString>("MCString");
-    _memory_value_size<__MCData>("MCData");
-    _memory_value_size<__MCArray>("MCArray");
-    _memory_value_size<__MCList>("MCList");
-    _memory_value_size<__MCSet>("MCSet");
-    _memory_value_size<__MCProperList>("MCProperList");
+    _memory_value_size<__OXTNull>("MCNull");
+    _memory_value_size<__OXTBoolean>("MCBoolean");
+    _memory_value_size<__OXTNumber>("MCNumber");
+    _memory_value_size<__OXTName>("MCName");
+    _memory_value_size<__OXTString>("MCString");
+    _memory_value_size<__OXTData>("MCData");
+    _memory_value_size<__OXTArray>("MCArray");
+    _memory_value_size<__OXTList>("MCList");
+    _memory_value_size<__OXTSet>("MCSet");
+    _memory_value_size<__OXTProperList>("MCProperList");
     
     /* Check the veracity of the malloc implementation with regards small objects */
     _memory_malloc_size(8);
@@ -73,40 +73,40 @@ TEST(memory, information)
 TEST(memory, sizes)
 {
 #ifdef __32_BIT__
-    EXPECT_EQ(sizeof(__MCNull), 8);
-    EXPECT_EQ(sizeof(__MCBoolean), 8);
-    EXPECT_EQ(sizeof(__MCNumber), 16);
-    EXPECT_EQ(sizeof(__MCName), 24);
-    EXPECT_EQ(sizeof(__MCString), 32);
-    EXPECT_EQ(sizeof(__MCData), 20);
+    EXPECT_EQ(sizeof(__OXTNull), 8);
+    EXPECT_EQ(sizeof(__OXTBoolean), 8);
+    EXPECT_EQ(sizeof(__OXTNumber), 16);
+    EXPECT_EQ(sizeof(__OXTName), 24);
+    EXPECT_EQ(sizeof(__OXTString), 32);
+    EXPECT_EQ(sizeof(__OXTData), 20);
     // (16, before arrays knew how far a key can be from its place)
-    EXPECT_EQ(sizeof(__MCArray), 20);
-    EXPECT_EQ(sizeof(__MCList), 16);
-    EXPECT_EQ(sizeof(__MCSet), 16);
-    EXPECT_EQ(sizeof(__MCProperList), 16);
+    EXPECT_EQ(sizeof(__OXTArray), 20);
+    EXPECT_EQ(sizeof(__OXTList), 16);
+    EXPECT_EQ(sizeof(__OXTSet), 16);
+    EXPECT_EQ(sizeof(__OXTProperList), 16);
 #else
-    EXPECT_EQ(sizeof(__MCNull), 8);
-    EXPECT_EQ(sizeof(__MCBoolean), 8);
-    EXPECT_EQ(sizeof(__MCNumber), 16);
-    EXPECT_EQ(sizeof(__MCName), 32);
-    EXPECT_EQ(sizeof(__MCString), 32);
-    EXPECT_EQ(sizeof(__MCData), 24);
-    EXPECT_EQ(sizeof(__MCArray), 24);
-    EXPECT_EQ(sizeof(__MCList), 24);
-    EXPECT_EQ(sizeof(__MCSet), 24);
-    EXPECT_EQ(sizeof(__MCProperList), 24);
+    EXPECT_EQ(sizeof(__OXTNull), 8);
+    EXPECT_EQ(sizeof(__OXTBoolean), 8);
+    EXPECT_EQ(sizeof(__OXTNumber), 16);
+    EXPECT_EQ(sizeof(__OXTName), 32);
+    EXPECT_EQ(sizeof(__OXTString), 32);
+    EXPECT_EQ(sizeof(__OXTData), 24);
+    EXPECT_EQ(sizeof(__OXTArray), 24);
+    EXPECT_EQ(sizeof(__OXTList), 24);
+    EXPECT_EQ(sizeof(__OXTSet), 24);
+    EXPECT_EQ(sizeof(__OXTProperList), 24);
 #endif
 }
 
-/* OXT-Beyond: MCAutoMallocPointer owns memory from the C heap, as
- * MCMemoryNew, MCMemoryNewArray and the string converters give it, and
- * frees it with MCMemoryDeallocate. MCAutoPointer<T> frees with delete,
+/* OXT-Beyond: OXTAutoMallocPointer owns memory from the C heap, as
+ * OXTMemoryNew, OXTMemoryNewArray and the string converters give it, and
+ * frees it with OXTMemoryDeallocate. OXTAutoPointer<T> frees with delete,
  * which is undefined for that memory; the ASan lane runs with ASan's
  * alloc_dealloc_mismatch check on, so a mismatch fails it. */
 
 TEST(memory, auto_malloc_pointer_starts_empty)
 {
-    MCAutoMallocPointer<char> t_none;
+    OXTAutoMallocPointer<char> t_none;
     EXPECT_TRUE(*t_none == nullptr);
     EXPECT_FALSE(t_none);
     EXPECT_TRUE(t_none.Get() == nullptr);
@@ -119,35 +119,35 @@ TEST(memory, auto_malloc_pointer_starts_empty)
 
 TEST(memory, auto_malloc_pointer_holds_a_converted_string)
 {
-    MCAutoMallocPointer<char> t_cstring;
-    ASSERT_TRUE(MCStringConvertToCString(MCSTR("legacy"), &t_cstring));
+    OXTAutoMallocPointer<char> t_cstring;
+    ASSERT_TRUE(OXTStringConvertToCString(OXTSTR("legacy"), &t_cstring));
     ASSERT_TRUE(t_cstring);
     EXPECT_STREQ(*t_cstring, "legacy");
 
     /* Reset frees the string and takes the block it is given */
     char *t_block = nullptr;
-    ASSERT_TRUE(MCMemoryNewArray(4, t_block));
+    ASSERT_TRUE(OXTMemoryNewArray(4, t_block));
     t_cstring.Reset(t_block);
     EXPECT_TRUE(*t_cstring == t_block);
 
-    MCAutoMallocPointer<char> t_utf8;
+    OXTAutoMallocPointer<char> t_utf8;
     uindex_t t_length = 0;
-    ASSERT_TRUE(MCStringConvertToUTF8(MCSTR("abc"), &t_utf8, t_length));
+    ASSERT_TRUE(OXTStringConvertToUTF8(OXTSTR("abc"), &t_utf8, t_length));
     EXPECT_EQ(t_length, 3u);
     EXPECT_STREQ(*t_utf8, "abc");
 }
 
 TEST(memory, auto_malloc_pointer_moves_and_gives_up_its_block)
 {
-    MCAutoMallocPointer<byte_t> t_first;
-    ASSERT_TRUE(MCMemoryNewArray(16, &t_first));
+    OXTAutoMallocPointer<byte_t> t_first;
+    ASSERT_TRUE(OXTMemoryNewArray(16, &t_first));
     byte_t *t_block = *t_first;
 
-    MCAutoMallocPointer<byte_t> t_second(std::move(t_first));
+    OXTAutoMallocPointer<byte_t> t_second(std::move(t_first));
     EXPECT_TRUE(*t_first == nullptr);
     EXPECT_TRUE(*t_second == t_block);
 
-    MCAutoMallocPointer<byte_t> t_third;
+    OXTAutoMallocPointer<byte_t> t_third;
     t_third = std::move(t_second);
     EXPECT_TRUE(*t_second == nullptr);
     EXPECT_TRUE(*t_third == t_block);
@@ -156,14 +156,14 @@ TEST(memory, auto_malloc_pointer_moves_and_gives_up_its_block)
     t_third.Take(t_taken);
     EXPECT_TRUE(t_taken == t_block);
     EXPECT_FALSE(t_third);
-    MCMemoryDeleteArray(t_taken);
+    OXTMemoryDeleteArray(t_taken);
 
     byte_t *t_released = nullptr;
-    ASSERT_TRUE(MCMemoryNewArray(8, t_released));
-    MCAutoMallocPointer<byte_t> t_fourth(t_released);
+    ASSERT_TRUE(OXTMemoryNewArray(8, t_released));
+    OXTAutoMallocPointer<byte_t> t_fourth(t_released);
     EXPECT_TRUE(t_fourth.Release() == t_released);
     EXPECT_TRUE(*t_fourth == nullptr);
-    MCMemoryDeleteArray(t_released);
+    OXTMemoryDeleteArray(t_released);
 }
 
 struct auto_malloc_pointer_record_t
@@ -174,10 +174,10 @@ struct auto_malloc_pointer_record_t
 
 TEST(memory, auto_malloc_pointer_holds_a_record)
 {
-    MCAutoMallocPointer<auto_malloc_pointer_record_t> t_record;
-    ASSERT_TRUE(MCMemoryNew(&t_record));
+    OXTAutoMallocPointer<auto_malloc_pointer_record_t> t_record;
+    ASSERT_TRUE(OXTMemoryNew(&t_record));
 
-    /* MCMemoryNew clears what it gives */
+    /* OXTMemoryNew clears what it gives */
     EXPECT_EQ(t_record->count, 0);
     t_record->value = 2.5;
     EXPECT_EQ((*t_record)->value, 2.5);
@@ -188,22 +188,22 @@ TEST(memory, auto_malloc_pointer_holds_a_record)
 // uses of freed memory could see none of a value: with one, no pool takes any.
 TEST(memory, freed_values_are_kept_unless_the_memory_is_watched)
 {
-    MCNumberRef t_number;
-    ASSERT_TRUE(MCNumberCreateWithReal(1.5, t_number));
+    OXTNumberRef t_number;
+    ASSERT_TRUE(OXTNumberCreateWithReal(1.5, t_number));
     const void *t_freed = t_number;
-    MCValueRelease(t_number);
+    OXTValueRelease(t_number);
 
-    ASSERT_TRUE(MCNumberCreateWithReal(2.5, t_number));
-    EXPECT_EQ(t_number == t_freed, !MCMemoryIsWatched());
-    MCValueRelease(t_number);
+    ASSERT_TRUE(OXTNumberCreateWithReal(2.5, t_number));
+    EXPECT_EQ(t_number == t_freed, !OXTMemoryIsWatched());
+    OXTValueRelease(t_number);
 }
 
 #ifdef __SANITIZE_ADDRESS__
 TEST(memory, a_use_of_a_freed_value_is_seen)
 {
-    MCNumberRef t_number;
-    ASSERT_TRUE(MCNumberCreateWithReal(1.5, t_number));
-    MCValueRelease(t_number);
-    EXPECT_DEATH(MCNumberFetchAsReal(t_number), "heap-use-after-free");
+    OXTNumberRef t_number;
+    ASSERT_TRUE(OXTNumberCreateWithReal(1.5, t_number));
+    OXTValueRelease(t_number);
+    EXPECT_DEATH(OXTNumberFetchAsReal(t_number), "heap-use-after-free");
 }
 #endif

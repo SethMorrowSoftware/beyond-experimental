@@ -29,57 +29,57 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCInterfaceAllSettings s_settings;
+static OXTInterfaceAllSettings s_settings;
 
-MCInterfaceAllSettings& MCInterfaceChangeSettings(void)
+OXTInterfaceAllSettings& OXTInterfaceChangeSettings(void)
 {
 	return s_settings;
 }
 
-static_assert(MCPaintToolSettings() . round_radius == DEFAULT_RADIUS,
+static_assert(OXTPaintToolSettings() . round_radius == DEFAULT_RADIUS,
               "the roundRadius begins as the radius of a round rect graphic");
 
-const MCPaintToolSettings& MCInterfacePaintToolSettings(void)
+const OXTPaintToolSettings& OXTInterfacePaintToolSettings(void)
 {
 	return s_settings . paint_tools;
 }
 
-const MCPointerSettings& MCInterfacePointerSettings(void)
+const OXTPointerSettings& OXTInterfacePointerSettings(void)
 {
 	return s_settings . pointer;
 }
 
-const MCRateSettings& MCInterfaceRateSettings(void)
+const OXTRateSettings& OXTInterfaceRateSettings(void)
 {
 	return s_settings . rates;
 }
 
-const MCWindowSettings& MCInterfaceWindowSettings(void)
+const OXTWindowSettings& OXTInterfaceWindowSettings(void)
 {
 	return s_settings . windows;
 }
 
-const MCControlSettings& MCInterfaceControlSettings(void)
+const OXTControlSettings& OXTInterfaceControlSettings(void)
 {
 	return s_settings . controls;
 }
 
-const MCFormatSettings& MCInterfaceFormatSettings(void)
+const OXTFormatSettings& OXTInterfaceFormatSettings(void)
 {
 	return s_settings . formats;
 }
 
-const MCSystemColorSettings& MCInterfaceSystemColorSettings(void)
+const OXTSystemColorSettings& OXTInterfaceSystemColorSettings(void)
 {
 	return s_settings . system_colors;
 }
 
-const Linkatts& MCInterfaceLinkSettings(void)
+const Linkatts& OXTInterfaceLinkSettings(void)
 {
 	return s_settings . links;
 }
 
-void MCInterfaceChangeSystemColors(const MCSystemColorSettings& p_colors)
+void OXTInterfaceChangeSystemColors(const OXTSystemColorSettings& p_colors)
 {
 	s_settings . system_colors = p_colors;
 }
@@ -89,92 +89,92 @@ void MCInterfaceChangeSystemColors(const MCSystemColorSettings& p_colors)
 static Linkatts default_links(void)
 {
 	Linkatts t_links;
-	t_links . color = MCColor{0, 0, 0xEFBE};
+	t_links . color = OXTColor{0, 0, 0xEFBE};
 	t_links . colorname = nil;
-	t_links . hilitecolor = MCColor{0xFFFF, 0, 0};
+	t_links . hilitecolor = OXTColor{0xFFFF, 0, 0};
 	t_links . hilitecolorname = nil;
-	t_links . visitedcolor = MCColor{0x5144, 0x1861, 0x8038};
+	t_links . visitedcolor = OXTColor{0x5144, 0x1861, 0x8038};
 	t_links . visitedcolorname = nil;
 	t_links . underline = True;
 	return t_links;
 }
 
-// X_clear_globals calls this, long before MCInterfaceInitialize: the screen and
+// X_clear_globals calls this, long before OXTInterfaceInitialize: the screen and
 // the template objects are made between the two, and may read a setting
-void MCInterfaceInitializeSettings(void)
+void OXTInterfaceInitializeSettings(void)
 {
-	s_settings = MCInterfaceAllSettings();
+	s_settings = OXTInterfaceAllSettings();
 	s_settings . links = default_links();
 }
 
-void MCInterfaceFinalizeSettings(void)
+void OXTInterfaceFinalizeSettings(void)
 {
-	MCValueRelease(s_settings . formats . stack_file_type);
+	OXTValueRelease(s_settings . formats . stack_file_type);
 	s_settings . formats . stack_file_type = nil;
-	MCValueRelease(s_settings . links . colorname);
-	MCValueRelease(s_settings . links . hilitecolorname);
-	MCValueRelease(s_settings . links . visitedcolorname);
+	OXTValueRelease(s_settings . links . colorname);
+	OXTValueRelease(s_settings . links . hilitecolorname);
+	OXTValueRelease(s_settings . links . visitedcolorname);
 	s_settings . links = default_links();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceChangePaintColors(const MCColor& p_pen, const MCColor& p_brush)
+void OXTInterfaceChangePaintColors(const OXTColor& p_pen, const OXTColor& p_brush)
 {
 	s_settings . paint_tools . pen_color = p_pen;
 	s_settings . paint_tools . brush_color = p_brush;
 }
 
-void MCInterfaceChangeDragSpeed(uint2 p_speed)
+void OXTInterfaceChangeDragSpeed(uint2 p_speed)
 {
 	s_settings . rates . drag_speed = p_speed;
 }
 
-void MCInterfaceChangeIdleRate(int4 p_rate)
+void OXTInterfaceChangeIdleRate(int4 p_rate)
 {
 	s_settings . rates . idle_rate = p_rate;
 }
 
-void MCInterfaceChangeWindowBoundingRect(const MCRectangle& p_rect)
+void OXTInterfaceChangeWindowBoundingRect(const OXTRectangle& p_rect)
 {
 	s_settings . windows . bounding_rect = p_rect;
 }
 
-void MCInterfaceChangePrivateColors(bool p_value)
+void OXTInterfaceChangePrivateColors(bool p_value)
 {
 	s_settings . windows . private_colors = p_value;
 }
 
-void MCInterfaceChangeRelayerGroupedControls(bool p_value)
+void OXTInterfaceChangeRelayerGroupedControls(bool p_value)
 {
 	s_settings . controls . relayer_grouped_controls = p_value;
 }
 
-void MCInterfaceChangeUnderlineHyperTalkGroups(bool p_value)
+void OXTInterfaceChangeUnderlineHyperTalkGroups(bool p_value)
 {
 	s_settings . controls . underline_hypertalk_groups = p_value;
 }
 
-void MCInterfaceChangeUnderlineLinks(bool p_value)
+void OXTInterfaceChangeUnderlineLinks(bool p_value)
 {
 	s_settings . links . underline = p_value;
 }
 
-MCHiddenImagesAreOpened::MCHiddenImagesAreOpened(void)
+OXTHiddenImagesAreOpened::OXTHiddenImagesAreOpened(void)
 	: m_before(s_settings . controls . buffer_hidden_images)
 {
 	s_settings . controls . buffer_hidden_images = true;
 }
 
-MCHiddenImagesAreOpened::~MCHiddenImagesAreOpened(void)
+OXTHiddenImagesAreOpened::~OXTHiddenImagesAreOpened(void)
 {
 	s_settings . controls . buffer_hidden_images = m_before;
 }
 
 // (util.h)
-void MCU_snap(int2 &p)
+void OXTU_snap(int2 &p)
 {
-	const MCPaintToolSettings& t_tools = MCInterfacePaintToolSettings();
+	const OXTPaintToolSettings& t_tools = OXTInterfacePaintToolSettings();
 	if (!t_tools . grid)
 		return;
 	p = (p + (t_tools . grid_size >> 1)) / t_tools . grid_size * t_tools . grid_size;

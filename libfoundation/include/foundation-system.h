@@ -15,9 +15,13 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MCS_SYSTEM_H__
-#define __MCS_SYSTEM_H__
-#define __MCS_SYSTEM_H_INSIDE__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#ifndef __OXTS_SYSTEM_H__
+#define __OXTS_SYSTEM_H__
+#define __OXTS_SYSTEM_H_INSIDE__
 
 #include <foundation.h>
 
@@ -38,5 +42,5 @@ extern "C" {
 
 }
 
-#undef __MCS_SYSTEM_H_INSIDE__
-#endif /* !__MC_SYSTEM_H__ */
+#undef __OXTS_SYSTEM_H_INSIDE__
+#endif /* !__OXT_SYSTEM_H__ */

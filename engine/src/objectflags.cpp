@@ -36,19 +36,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // Where an object is, and whether it is shown
 
-const MCRectangle& MCObject::getrect(void) const
+const OXTRectangle& OXTObject::getrect(void) const
 {
 	return rect;
 }
 
-void MCObject::setrect(const MCRectangle &p_rect)
+void OXTObject::setrect(const OXTRectangle &p_rect)
 {
 	applyrect(p_rect);
 	
 	geometrychanged(getrect());
 }
 
-bool MCObject::isvisible(bool p_effective)
+bool OXTObject::isvisible(bool p_effective)
 {
 	if (!getflag(F_VISIBLE))
 		return false;
@@ -59,9 +59,9 @@ bool MCObject::isvisible(bool p_effective)
 	return true;
 }
 
-bool MCObject::showinvisible()
+bool OXTObject::showinvisible()
 {
-	MCStackHandle t_stack = getstack();
+	OXTStackHandle t_stack = getstack();
 	
 	if (!t_stack)
 		return false;
@@ -72,12 +72,12 @@ bool MCObject::showinvisible()
 ////////////////////////////////////////////////////////////////////////////////
 
 // (Whether the objects of a stack that are not visible are shown nevertheless)
-MCStackObjectVisibility MCStack::gethiddenobjectvisibility()
+OXTStackObjectVisibility OXTStack::gethiddenobjectvisibility()
 {
 	return m_hidden_object_visibility;
 }
 
-void MCStack::sethiddenobjectvisibility(MCStackObjectVisibility p_visibility)
+void OXTStack::sethiddenobjectvisibility(OXTStackObjectVisibility p_visibility)
 {
 	bool t_visible = showinvisible();
 	
@@ -90,35 +90,35 @@ void MCStack::sethiddenobjectvisibility(MCStackObjectVisibility p_visibility)
 	}
 }
 
-bool MCStack::geteffectiveshowinvisibleobjects()
+bool OXTStack::geteffectiveshowinvisibleobjects()
 {
 	switch (gethiddenobjectvisibility())
 	{
-		case kMCStackObjectVisibilityDefault:
-			return MCInterfaceControlSettings() . show_invisibles;
+		case kOXTStackObjectVisibilityDefault:
+			return OXTInterfaceControlSettings() . show_invisibles;
 			
-		case kMCStackObjectVisibilityShow:
+		case kOXTStackObjectVisibilityShow:
 			return true;
 			
-		case kMCStackObjectVisibilityHide:
+		case kOXTStackObjectVisibilityHide:
 			return false;
 
 		default:
-			MCUnreachable();
+			OXTUnreachable();
 			return false;
 	}
 }
 
 // The part of a player inside its border
-MCRectangle MCPlayer::getactiverect(void)
+OXTRectangle OXTPlayer::getactiverect(void)
 {
-	return MCU_reduce_rect(getrect(), getflag(F_SHOW_BORDER) ? borderwidth : 0);
+	return OXTU_reduce_rect(getrect(), getflag(F_SHOW_BORDER) ? borderwidth : 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Whether an object has a color of its own of this kind, and which of its colors it is
-Boolean MCObject::getcindex(uint2 di, uint2 &i)
+Boolean OXTObject::getcindex(uint2 di, uint2 &i)
 {
 	i = 0;
 	uint2 j = DF_FORE_COLOR;

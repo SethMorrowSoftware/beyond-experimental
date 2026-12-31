@@ -47,24 +47,24 @@ namespace
 class dynamic_path : public ::testing::Test
 {
 protected:
-	MCStack *m_stack = nil;
-	MCCard *m_card = nil;
+	OXTStack *m_stack = nil;
+	OXTCard *m_card = nil;
 
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
-		if (MCsystem == nil)
-			MCS_preinit();
+		ASSERT_TRUE(OXTInitialize());
+		if (OXTsystem == nil)
+			OXTS_preinit();
 		X_clear_globals();
-		MCUndoInitialize();
-		ASSERT_TRUE(MCErrorsInitialize());
-		MCScreenReplace(new MCUIDC);
-		MCDeletedObjectsSetup();
-		MCDispatcherOpen();
-		MCTemplatesOpen();
+		OXTUndoInitialize();
+		ASSERT_TRUE(OXTErrorsInitialize());
+		OXTScreenReplace(new OXTUIDC);
+		OXTDeletedObjectsSetup();
+		OXTDispatcherOpen();
+		OXTTemplatesOpen();
 
-		m_stack = new MCStack;
-		m_card = new MCCard;
+		m_stack = new OXTStack;
+		m_card = new OXTCard;
 		m_card -> setparent(m_stack);
 	}
 
@@ -72,16 +72,16 @@ protected:
 	{
 		delete m_card;
 		delete m_stack;
-		MCTemplatesClose();
-		delete MCdispatcher;
-		MCDispatcherInitialize();
-		MCDeletedObjectsTeardown();
-		MCMessagePathFinalize();
-		delete MCscreen;
-		MCScreenReplace(nil);
-		MCErrorsFinalize();
-		MCUndoFinalize();
-		MCFinalize();
+		OXTTemplatesClose();
+		delete OXTdispatcher;
+		OXTDispatcherInitialize();
+		OXTDeletedObjectsTeardown();
+		OXTMessagePathFinalize();
+		delete OXTscreen;
+		OXTScreenReplace(nil);
+		OXTErrorsFinalize();
+		OXTUndoFinalize();
+		OXTFinalize();
 	}
 
 	void delete_card(void)
@@ -95,83 +95,83 @@ protected:
 
 TEST_F(dynamic_path, there_is_none_at_the_start)
 {
-	EXPECT_EQ(nullptr, MCMessagePathGetDynamicCard());
-	EXPECT_FALSE(MCMessagePathIsDynamic());
+	EXPECT_EQ(nullptr, OXTMessagePathGetDynamicCard());
+	EXPECT_FALSE(OXTMessagePathIsDynamic());
 
 	// No handler has gone anywhere
-	MCMessagePathStart t_start(true);
-	EXPECT_FALSE(MCMessagePathIsDynamic());
+	OXTMessagePathStart t_start(true);
+	EXPECT_FALSE(OXTMessagePathIsDynamic());
 }
 
 TEST_F(dynamic_path, is_for_what_is_called_or_dispatched)
 {
-	MCMessagePathSetDynamicCard(m_card);
-	EXPECT_EQ(m_card, MCMessagePathGetDynamicCard());
-	EXPECT_FALSE(MCMessagePathIsDynamic());
+	OXTMessagePathSetDynamicCard(m_card);
+	EXPECT_EQ(m_card, OXTMessagePathGetDynamicCard());
+	EXPECT_FALSE(OXTMessagePathIsDynamic());
 	{
-		MCMessagePathStart t_start(true);
-		EXPECT_TRUE(MCMessagePathIsDynamic());
+		OXTMessagePathStart t_start(true);
+		EXPECT_TRUE(OXTMessagePathIsDynamic());
 	}
 	{
-		MCMessagePathStart t_start(false);
-		EXPECT_FALSE(MCMessagePathIsDynamic());
+		OXTMessagePathStart t_start(false);
+		EXPECT_FALSE(OXTMessagePathIsDynamic());
 	}
-	EXPECT_FALSE(MCMessagePathIsDynamic());
+	EXPECT_FALSE(OXTMessagePathIsDynamic());
 }
 
 TEST_F(dynamic_path, a_message_in_between_changes_nothing)
 {
-	MCMessagePathSetDynamicCard(m_card);
-	MCMessagePathStart t_start(true);
+	OXTMessagePathSetDynamicCard(m_card);
+	OXTMessagePathStart t_start(true);
 	{
-		MCMessagePathStart t_in_between(false);
-		EXPECT_FALSE(MCMessagePathIsDynamic());
+		OXTMessagePathStart t_in_between(false);
+		EXPECT_FALSE(OXTMessagePathIsDynamic());
 		{
-			MCMessagePathStart t_one_more(true);
-			EXPECT_TRUE(MCMessagePathIsDynamic());
-			MCMessagePathEndDynamic();
-			EXPECT_FALSE(MCMessagePathIsDynamic());
+			OXTMessagePathStart t_one_more(true);
+			EXPECT_TRUE(OXTMessagePathIsDynamic());
+			OXTMessagePathEndDynamic();
+			EXPECT_FALSE(OXTMessagePathIsDynamic());
 		}
-		EXPECT_FALSE(MCMessagePathIsDynamic());
+		EXPECT_FALSE(OXTMessagePathIsDynamic());
 	}
-	EXPECT_TRUE(MCMessagePathIsDynamic());
+	EXPECT_TRUE(OXTMessagePathIsDynamic());
 
 	// It goes to the card once
-	MCMessagePathEndDynamic();
-	EXPECT_FALSE(MCMessagePathIsDynamic());
-	EXPECT_EQ(m_card, MCMessagePathGetDynamicCard());
+	OXTMessagePathEndDynamic();
+	EXPECT_FALSE(OXTMessagePathIsDynamic());
+	EXPECT_EQ(m_card, OXTMessagePathGetDynamicCard());
 }
 
 TEST_F(dynamic_path, ends_with_the_card)
 {
-	MCMessagePathSetDynamicCard(m_card);
-	MCMessagePathStart t_start(true);
+	OXTMessagePathSetDynamicCard(m_card);
+	OXTMessagePathStart t_start(true);
 	delete_card();
-	EXPECT_FALSE(MCMessagePathIsDynamic());
-	EXPECT_EQ(nullptr, MCMessagePathGetDynamicCard());
+	EXPECT_FALSE(OXTMessagePathIsDynamic());
+	EXPECT_EQ(nullptr, OXTMessagePathGetDynamicCard());
 }
 
 // While the debugger has a script, and while a message that waited is handled, what belongs
 // to the script that is in the middle of something is put aside
 TEST_F(dynamic_path, comes_back_with_the_script)
 {
-	MCMessagePathSetDynamicCard(m_card);
-	MCSaveprops t_props;
-	MCU_saveprops(t_props);
-	MCU_resetprops(False);
-	EXPECT_EQ(nullptr, MCMessagePathGetDynamicCard());
-	MCU_restoreprops(t_props);
-	EXPECT_EQ(m_card, MCMessagePathGetDynamicCard());
+	OXTMessagePathSetDynamicCard(m_card);
+	OXTSaveprops t_props;
+	OXTU_saveprops(t_props);
+	OXTU_resetprops(False);
+	EXPECT_EQ(nullptr, OXTMessagePathGetDynamicCard());
+	OXTU_restoreprops(t_props);
+	EXPECT_EQ(m_card, OXTMessagePathGetDynamicCard());
 }
 
 // (This read the memory of the card that was gone)
 TEST_F(dynamic_path, does_not_come_back_when_the_card_is_gone)
 {
-	MCMessagePathSetDynamicCard(m_card);
-	MCSaveprops t_props;
-	MCU_saveprops(t_props);
-	MCU_resetprops(False);
+	OXTMessagePathSetDynamicCard(m_card);
+	OXTSaveprops t_props;
+	OXTU_saveprops(t_props);
+	OXTU_resetprops(False);
 	delete_card();
-	MCU_restoreprops(t_props);
-	EXPECT_EQ(nullptr, MCMessagePathGetDynamicCard());
+	OXTU_restoreprops(t_props);
+	EXPECT_EQ(nullptr, OXTMessagePathGetDynamicCard());
 }

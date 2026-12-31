@@ -44,110 +44,110 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCfastpaths = true;
+bool OXTfastpaths = true;
 
 // The environment is read once, as the engine starts, so that every script of
 // a run is compiled alike
-void MCFastPathsInitialize(void)
+void OXTFastPathsInitialize(void)
 {
     const char *t_fast_paths = getenv("OXT_FAST_PATHS");
-    MCfastpaths = t_fast_paths == nullptr || strcmp(t_fast_paths, "0") != 0;
+    OXTfastpaths = t_fast_paths == nullptr || strcmp(t_fast_paths, "0") != 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The frame allocator keeps one free list per block size, for each thread.
-// Sizes are rounded up to a multiple of kMCFrameBlockGranularity; anything
-// over kMCFrameBlockMaxSize goes straight to the heap, as does a block freed
-// when its list already holds kMCFrameBlockListLimit bytes.
+// Sizes are rounded up to a multiple of kOXTFrameBlockGranularity; anything
+// over kOXTFrameBlockMaxSize goes straight to the heap, as does a block freed
+// when its list already holds kOXTFrameBlockListLimit bytes.
 enum
 {
-    kMCFrameBlockGranularity = 16,
-    kMCFrameBlockMaxSize = 256,
-    kMCFrameBlockListCount = kMCFrameBlockMaxSize / kMCFrameBlockGranularity,
-    kMCFrameBlockListLimit = 8192,
+    kOXTFrameBlockGranularity = 16,
+    kOXTFrameBlockMaxSize = 256,
+    kOXTFrameBlockListCount = kOXTFrameBlockMaxSize / kOXTFrameBlockGranularity,
+    kOXTFrameBlockListLimit = 8192,
 };
 
-struct MCFrameBlock
+struct OXTFrameBlock
 {
-    MCFrameBlock *next;
+    OXTFrameBlock *next;
 };
 
-struct MCFrameBlockList
+struct OXTFrameBlockList
 {
-    MCFrameBlock *head;
+    OXTFrameBlock *head;
     size_t count;
 };
 
 // Zero-initialised for each thread, so no set-up is needed.
-static thread_local MCFrameBlockList s_frame_blocks[kMCFrameBlockListCount];
+static thread_local OXTFrameBlockList s_frame_blocks[kOXTFrameBlockListCount];
 
 // A tool that watches the memory sees no use of a block while it waits here
 // for the next frame. With one, each list counts as full from the start, so
 // that a block goes back to the heap as it is freed.
-void MCFrameInitialize(void)
+void OXTFrameInitialize(void)
 {
-    if (!MCMemoryIsWatched())
+    if (!OXTMemoryIsWatched())
         return;
     
-    for(size_t i = 0; i < kMCFrameBlockListCount; i++)
-        s_frame_blocks[i].count = kMCFrameBlockListLimit;
+    for(size_t i = 0; i < kOXTFrameBlockListCount; i++)
+        s_frame_blocks[i].count = kOXTFrameBlockListLimit;
 }
 
-void *MCFrameAllocate(size_t p_size)
+void *OXTFrameAllocate(size_t p_size)
 {
-    if (p_size > kMCFrameBlockMaxSize)
+    if (p_size > kOXTFrameBlockMaxSize)
         return ::operator new(p_size, std::nothrow);
     
     // A request for no bytes still gets a distinct block.
-    size_t t_index = p_size == 0 ? 0 : (p_size - 1) / kMCFrameBlockGranularity;
+    size_t t_index = p_size == 0 ? 0 : (p_size - 1) / kOXTFrameBlockGranularity;
     
-    MCFrameBlockList& t_list = s_frame_blocks[t_index];
+    OXTFrameBlockList& t_list = s_frame_blocks[t_index];
     if (t_list.head != nullptr)
     {
-        MCFrameBlock *t_block = t_list.head;
+        OXTFrameBlock *t_block = t_list.head;
         t_list.head = t_block->next;
         t_list.count -= 1;
         return t_block;
     }
     
-    return ::operator new((t_index + 1) * kMCFrameBlockGranularity, std::nothrow);
+    return ::operator new((t_index + 1) * kOXTFrameBlockGranularity, std::nothrow);
 }
 
-void MCFrameDeallocate(void *p_block, size_t p_size)
+void OXTFrameDeallocate(void *p_block, size_t p_size)
 {
     if (p_block == nullptr)
         return;
     
-    if (p_size > kMCFrameBlockMaxSize)
+    if (p_size > kOXTFrameBlockMaxSize)
     {
         ::operator delete(p_block);
         return;
     }
     
-    size_t t_index = p_size == 0 ? 0 : (p_size - 1) / kMCFrameBlockGranularity;
+    size_t t_index = p_size == 0 ? 0 : (p_size - 1) / kOXTFrameBlockGranularity;
     
-    MCFrameBlockList& t_list = s_frame_blocks[t_index];
-    if ((t_list.count + 1) * (t_index + 1) * kMCFrameBlockGranularity > kMCFrameBlockListLimit)
+    OXTFrameBlockList& t_list = s_frame_blocks[t_index];
+    if ((t_list.count + 1) * (t_index + 1) * kOXTFrameBlockGranularity > kOXTFrameBlockListLimit)
     {
         ::operator delete(p_block);
         return;
     }
     
-    MCFrameBlock *t_block = static_cast<MCFrameBlock *>(p_block);
+    OXTFrameBlock *t_block = static_cast<OXTFrameBlock *>(p_block);
     t_block->next = t_list.head;
     t_list.head = t_block;
     t_list.count += 1;
 }
 
-void MCFrameDrainForThread(void)
+void OXTFrameDrainForThread(void)
 {
-    for(size_t i = 0; i < kMCFrameBlockListCount; i++)
+    for(size_t i = 0; i < kOXTFrameBlockListCount; i++)
     {
-        MCFrameBlockList& t_list = s_frame_blocks[i];
+        OXTFrameBlockList& t_list = s_frame_blocks[i];
         while(t_list.head != nullptr)
         {
-            MCFrameBlock *t_block = t_list.head;
+            OXTFrameBlock *t_block = t_list.head;
             t_list.head = t_block->next;
             ::operator delete(t_block);
         }
@@ -157,10 +157,10 @@ void MCFrameDrainForThread(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCVariable::createwithname(MCNameRef p_name, MCVariable*& r_var)
+bool OXTVariable::createwithname(OXTNameRef p_name, OXTVariable*& r_var)
 {
-	MCVariable *self;
-	self = new (nothrow) MCVariable;
+	OXTVariable *self;
+	self = new (nothrow) OXTVariable;
 	if (self == nil)
 		return false;
 
@@ -171,20 +171,20 @@ bool MCVariable::createwithname(MCNameRef p_name, MCVariable*& r_var)
 	return true;
 }
 
-bool MCVariable::createwithinit(MCNameRef p_name, MCValueRef p_init, MCVariable*& r_var)
+bool OXTVariable::createwithinit(OXTNameRef p_name, OXTValueRef p_init, OXTVariable*& r_var)
 {
-	MCVariable *self;
+	OXTVariable *self;
 	if (!createwithname(p_name, self))
 		return false;
 	
 	// What setvalueref does for a variable with no keys, but for releasing
 	// the value the variable had, which a new variable does not have. A
 	// variable whose value cannot be copied is kept empty, as it was.
-	MCValueRef t_value;
-	if (MCValueCopy(p_init != nil ? p_init : p_name, t_value))
-		MCExecTypeSetValueRef(self -> value, t_value);
+	OXTValueRef t_value;
+	if (OXTValueCopy(p_init != nil ? p_init : p_name, t_value))
+		OXTExecTypeSetValueRef(self -> value, t_value);
 	
-	// The unquoted literal: its value is its name (MCHandler::exec)
+	// The unquoted literal: its value is its name (OXTHandler::exec)
 	if (p_init == nil)
 		self -> is_uql = true;
 	
@@ -192,52 +192,52 @@ bool MCVariable::createwithinit(MCNameRef p_name, MCValueRef p_init, MCVariable*
 	return true;
 }
 
-bool MCVariable::encode(void *&r_buffer, uindex_t& r_size)
+bool OXTVariable::encode(void *&r_buffer, uindex_t& r_size)
 {
     IO_handle t_stream;
-    t_stream = MCS_fakeopenwrite();
+    t_stream = OXTS_fakeopenwrite();
     if (t_stream == NULL)
         return false;
 
     IO_stat t_stat;
     t_stat = IO_NORMAL;
 
-    if (value . type == kMCExecValueTypeArrayRef)
+    if (value . type == kOXTExecValueTypeArrayRef)
     {
-        t_stat = IO_write_uint1(kMCEncodedValueTypeLegacyArray, t_stream);
+        t_stat = IO_write_uint1(kOXTEncodedValueTypeLegacyArray, t_stream);
 
         if (t_stat == IO_NORMAL)
-            t_stat = MCArraySaveToHandleLegacy(value . arrayref_value, t_stream);
+            t_stat = OXTArraySaveToHandleLegacy(value . arrayref_value, t_stream);
     }
-    else if (value . type == kMCExecValueTypeDataRef)
+    else if (value . type == kOXTExecValueTypeDataRef)
     {
-        t_stat = IO_write_uint1(kMCEncodedValueTypeString, t_stream);
+        t_stat = IO_write_uint1(kOXTEncodedValueTypeString, t_stream);
         if (t_stat == IO_NORMAL)
-            t_stat = IO_write(MCDataGetBytePtr(value . dataref_value), 1, MCDataGetLength(value . dataref_value), t_stream);
+            t_stat = IO_write(OXTDataGetBytePtr(value . dataref_value), 1, OXTDataGetLength(value . dataref_value), t_stream);
     }
-    else if (value . type == kMCExecValueTypeStringRef)
+    else if (value . type == kOXTExecValueTypeStringRef)
     {
-        t_stat = IO_write_uint1(kMCEncodedValueTypeString, t_stream);
+        t_stat = IO_write_uint1(kOXTEncodedValueTypeString, t_stream);
         if (t_stat == IO_NORMAL)
             t_stat = IO_write_stringref_legacy(value . stringref_value, t_stream, false);
     }
-    else if (value . type == kMCExecValueTypeNone)
+    else if (value . type == kOXTExecValueTypeNone)
     {
-        t_stat = IO_write_uint1((uint1)kMCEncodedValueTypeEmpty, t_stream);
+        t_stat = IO_write_uint1((uint1)kOXTEncodedValueTypeEmpty, t_stream);
     }
-    else if (MCExecTypeIsNumber(value . type))
+    else if (OXTExecTypeIsNumber(value . type))
     {
         double t_value = 0.0;
-        if (value . type == kMCExecValueTypeUInt)
+        if (value . type == kOXTExecValueTypeUInt)
             t_value = (double)value . uint_value;
-        else if (value . type == kMCExecValueTypeUInt)
+        else if (value . type == kOXTExecValueTypeUInt)
             t_value = (double) value . int_value;
-        else if (value . type == kMCExecValueTypeUInt)
+        else if (value . type == kOXTExecValueTypeUInt)
             t_value = (double) value . float_value;
-        else if (value . type == kMCExecValueTypeUInt)
+        else if (value . type == kOXTExecValueTypeUInt)
             t_value = value . double_value;
 
-        t_stat = IO_write_uint1((uint1)kMCEncodedValueTypeNumber, t_stream);
+        t_stat = IO_write_uint1((uint1)kOXTEncodedValueTypeNumber, t_stream);
 
         if (t_stat == IO_NORMAL)
             t_stat = IO_write_real8(t_value, t_stream);
@@ -249,7 +249,7 @@ bool MCVariable::encode(void *&r_buffer, uindex_t& r_size)
     {
         char *t_buffer;
         size_t t_length;
-        t_stat = MCS_closetakingbuffer(t_stream, (void*&)t_buffer, t_length);
+        t_stat = OXTS_closetakingbuffer(t_stream, (void*&)t_buffer, t_length);
 
         if (t_stat == IO_NORMAL)
         {
@@ -260,15 +260,15 @@ bool MCVariable::encode(void *&r_buffer, uindex_t& r_size)
             delete t_buffer;
     }
     else
-        MCS_close(t_stream);
+        OXTS_close(t_stream);
     
     return t_stat == IO_NORMAL;
 }
 
-bool MCVariable::decode(void *p_buffer, uindex_t p_size)
+bool OXTVariable::decode(void *p_buffer, uindex_t p_size)
 {
     IO_handle t_stream;
-    t_stream = MCS_fakeopen(p_buffer, p_size);
+    t_stream = OXTS_fakeopen(p_buffer, p_size);
     if (t_stream == NULL)
         return false;
 
@@ -281,19 +281,19 @@ bool MCVariable::decode(void *p_buffer, uindex_t p_size)
     {
         switch(t_type)
         {
-        case kMCEncodedValueTypeEmpty:
+        case kOXTEncodedValueTypeEmpty:
             clear();
         break;
-        case kMCEncodedValueTypeString:
+        case kOXTEncodedValueTypeString:
         {
-            MCAutoStringRef t_value;
+            OXTAutoStringRef t_value;
             t_stat = IO_read_stringref_legacy(&t_value, t_stream, false);
 
             if (t_stat == IO_NORMAL)
                 /* UNCHECKED */ setvalueref(*t_value);
         }
         break;
-        case kMCEncodedValueTypeNumber:
+        case kOXTEncodedValueTypeNumber:
         {
             real8 t_value;
             t_stat = IO_read_real8(&t_value, t_stream);
@@ -302,14 +302,14 @@ bool MCVariable::decode(void *p_buffer, uindex_t p_size)
                 setnvalue(t_value);
         }
         break;
-        case kMCEncodedValueTypeLegacyArray:
+        case kOXTEncodedValueTypeLegacyArray:
         {
-            MCAutoArrayRef t_array;
-			if (!MCArrayCreateMutable(&t_array))
+            OXTAutoArrayRef t_array;
+			if (!OXTArrayCreateMutable(&t_array))
 				t_stat = IO_ERROR;
 				
 			if (t_stat == IO_NORMAL)
-            	t_stat = MCArrayLoadFromHandleLegacy(*t_array, t_stream);
+            	t_stat = OXTArrayLoadFromHandleLegacy(*t_array, t_stream);
 
             if (t_stat == IO_NORMAL && !setvalueref(*t_array))
                 t_stat = IO_ERROR;
@@ -321,143 +321,143 @@ bool MCVariable::decode(void *p_buffer, uindex_t p_size)
         }
     }
 
-    MCS_close(t_stream);
+    OXTS_close(t_stream);
     return t_stat == IO_NORMAL;
 }
 
-MCVariable::~MCVariable(void)
+OXTVariable::~OXTVariable(void)
 {
-    MCExecTypeRelease(value);
+    OXTExecTypeRelease(value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCVariable::isuql(void) const
+bool OXTVariable::isuql(void) const
 {
 	return is_uql;
 }
 
-void MCVariable::clearuql(void)
+void OXTVariable::clearuql(void)
 {    
 	if (!is_uql)
 		return;
     
     // SN-2014-04-09 [[ Bug 12160 ]] Put after/before on an uninitialised, by-reference parameter inserts the variable's name in it
     // The content of a UQL value was not cleared when needed
-    if (value . type == kMCExecValueTypeNameRef && MCNameIsEqualToCaseless(value . nameref_value, *name))
+    if (value . type == kOXTExecValueTypeNameRef && OXTNameIsEqualToCaseless(value . nameref_value, *name))
         clear();
     
 	is_uql = false;
 }
 
-Boolean MCVariable::isclear(void) const
+Boolean OXTVariable::isclear(void) const
 {
-    return value . type == kMCExecValueTypeNone;
+    return value . type == kOXTExecValueTypeNone;
 }
 
-Boolean MCVariable::isfree(void) const
+Boolean OXTVariable::isfree(void) const
 {
-	return value . type == kMCExecValueTypeNone;
+	return value . type == kOXTExecValueTypeNone;
 }
 
-Boolean MCVariable::isarray(void) const
+Boolean OXTVariable::isarray(void) const
 {
-	return value . type == kMCExecValueTypeArrayRef;
+	return value . type == kOXTExecValueTypeArrayRef;
 }
 
-Boolean MCVariable::isempty(void) const
+Boolean OXTVariable::isempty(void) const
 {
-	if (value . nameref_value== kMCEmptyName)
+	if (value . nameref_value== kOXTEmptyName)
 		return True;
-	return value . type == kMCExecValueTypeStringRef && MCValueIsEmpty(value . stringref_value);
+	return value . type == kOXTExecValueTypeStringRef && OXTValueIsEmpty(value . stringref_value);
 }
 
-void MCVariable::clear(Boolean p_delete_buffer)
+void OXTVariable::clear(Boolean p_delete_buffer)
 {
-    MCExecTypeRelease(value);
-    value . type = kMCExecValueTypeNone;
+    OXTExecTypeRelease(value);
+    value . type = kOXTExecValueTypeNone;
 }
 
 // OXT-Beyond: see variable.h
-void MCVariable::exchangevalue(MCExecValue& x_value)
+void OXTVariable::exchangevalue(OXTExecValue& x_value)
 {
-    MCExecValue t_value = value;
+    OXTExecValue t_value = value;
     value = x_value;
     x_value = t_value;
 }
 
-Exec_stat MCVariable::sets(const MCString& p_string)
+Exec_stat OXTVariable::sets(const OXTString& p_string)
 {
 	copysvalue(p_string);
 	return ES_NORMAL;
 }
 
-void MCVariable::copysvalue(const MCString& p_string)
+void OXTVariable::copysvalue(const OXTString& p_string)
 {
-	MCStringRef t_string;
-	if (MCStringCreateWithNativeChars((const char_t *)p_string . getstring(), p_string . getlength(), t_string))
+	OXTStringRef t_string;
+	if (OXTStringCreateWithNativeChars((const char_t *)p_string . getstring(), p_string . getlength(), t_string))
 	{
-        MCExecTypeRelease(value);
-        value . type = kMCExecValueTypeStringRef;
+        OXTExecTypeRelease(value);
+        value . type = kOXTExecValueTypeStringRef;
 		value . stringref_value = t_string;
 		return;
 	}
 }
 
-void MCVariable::grab(char *p_buffer, uint32_t p_length)
+void OXTVariable::grab(char *p_buffer, uint32_t p_length)
 {
-	copysvalue(MCString(p_buffer, p_length));
+	copysvalue(OXTString(p_buffer, p_length));
 	free(p_buffer);
 }
 
-void MCVariable::setnvalue(real8 p_number)
+void OXTVariable::setnvalue(real8 p_number)
 {
-	MCExecTypeRelease(value);
-	value . type = kMCExecValueTypeDouble;
+	OXTExecTypeRelease(value);
+	value . type = kOXTExecValueTypeDouble;
     value . double_value = p_number;
 }
 
-bool MCVariable::setvalueref(MCValueRef p_value)
+bool OXTVariable::setvalueref(OXTValueRef p_value)
 {
 	return setvalueref({}, false, p_value);
 }
 
-bool MCVariable::setvalueref(MCSpan<MCNameRef> p_path, bool p_case_sensitive, MCValueRef p_value)
+bool OXTVariable::setvalueref(OXTSpan<OXTNameRef> p_path, bool p_case_sensitive, OXTValueRef p_value)
 {
 	if (p_path.empty())
 	{
-		MCValueRef t_new_value;
-		if (!MCValueCopy(p_value, t_new_value))
+		OXTValueRef t_new_value;
+		if (!OXTValueCopy(p_value, t_new_value))
 			return false;
         
-		MCExecTypeRelease(value);
-		MCExecTypeSetValueRef(value, t_new_value);
+		OXTExecTypeRelease(value);
+		OXTExecTypeSetValueRef(value, t_new_value);
 		return true;
 	}
 
 	if (!converttomutablearray())
 		return false;
 
-    MCAutoValueRef t_copied_value;
-    if (!MCValueCopy(p_value, &t_copied_value))
+    OXTAutoValueRef t_copied_value;
+    if (!OXTValueCopy(p_value, &t_copied_value))
         return false;
 
-    if (MCArrayStoreValueOnPath(value . arrayref_value, p_case_sensitive, p_path, *t_copied_value))
+    if (OXTArrayStoreValueOnPath(value . arrayref_value, p_case_sensitive, p_path, *t_copied_value))
 		return true;
 
 	return false;
 }
 
-MCValueRef MCVariable::getvalueref(void)
+OXTValueRef OXTVariable::getvalueref(void)
 {
 	if (!is_uql)
     {
-        if (!MCExecTypeIsValueRef(value . type))
+        if (!OXTExecTypeIsValueRef(value . type))
         {
-            MCExecContext ctxt(nil, nil, nil);
-            /* UNCHECKED */ MCExecTypeConvertAndReleaseAlways(ctxt, value . type, &value, kMCExecValueTypeValueRef, &value);
+            OXTExecContext ctxt(nil, nil, nil);
+            /* UNCHECKED */ OXTExecTypeConvertAndReleaseAlways(ctxt, value . type, &value, kOXTExecValueTypeValueRef, &value);
             // SN-2014-07-28: [[ Bug 12937 ]] The value stored is now a valueRef
-            value . type = kMCExecValueTypeValueRef;
+            value . type = kOXTExecValueTypeValueRef;
         }
         
         return value . valueref_value;
@@ -465,77 +465,77 @@ MCValueRef MCVariable::getvalueref(void)
 	return *name;
 }
 
-MCValueRef MCVariable::getvalueref(MCSpan<MCNameRef> p_path, bool p_case_sensitive)
+OXTValueRef OXTVariable::getvalueref(OXTSpan<OXTNameRef> p_path, bool p_case_sensitive)
 {
 	if (p_path.empty())
 		return getvalueref();
 
-	MCValueRef t_value;
-	if (value . type == kMCExecValueTypeArrayRef &&
-            MCArrayFetchValueOnPath(value . arrayref_value, p_case_sensitive, p_path, t_value))
+	OXTValueRef t_value;
+	if (value . type == kOXTExecValueTypeArrayRef &&
+            OXTArrayFetchValueOnPath(value . arrayref_value, p_case_sensitive, p_path, t_value))
 		return t_value;
 
-	return kMCEmptyString;
+	return kOXTEmptyString;
 }
 
-bool MCVariable::copyasexecvalue(MCExecValue& r_value)
+bool OXTVariable::copyasexecvalue(OXTExecValue& r_value)
 {
-    MCExecTypeCopy(value, r_value);
+    OXTExecTypeCopy(value, r_value);
     return true;
 }
 
-MCExecValue MCVariable::getexecvalue(void)
+OXTExecValue OXTVariable::getexecvalue(void)
 {
     return value;
 }
 
-bool MCVariable::copyasvalueref(MCValueRef& r_value)
+bool OXTVariable::copyasvalueref(OXTValueRef& r_value)
 {
     return copyasvalueref({}, false, r_value);
 }
 
-bool MCVariable::copyasvalueref(MCSpan<MCNameRef> p_path, bool p_case_sensitive, MCValueRef& r_value)
+bool OXTVariable::copyasvalueref(OXTSpan<OXTNameRef> p_path, bool p_case_sensitive, OXTValueRef& r_value)
 {
-    return MCValueCopy(getvalueref(p_path, p_case_sensitive), r_value);
+    return OXTValueCopy(getvalueref(p_path, p_case_sensitive), r_value);
 }
 
-bool MCVariable::eval(MCExecContext& ctxt, MCValueRef& r_value)
+bool OXTVariable::eval(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
     return eval(ctxt, {}, r_value);
 }
 
-bool MCVariable::eval(MCExecContext& ctxt, MCSpan<MCNameRef> p_path, MCValueRef& r_value)
+bool OXTVariable::eval(OXTExecContext& ctxt, OXTSpan<OXTNameRef> p_path, OXTValueRef& r_value)
 {
     return copyasvalueref(p_path, ctxt . GetCaseSensitive(), r_value);
 }
 
-bool MCVariable::eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+bool OXTVariable::eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
 {
-    MCExecTypeCopy(value, r_value);
+    OXTExecTypeCopy(value, r_value);
     return true;
 }
 
-bool MCVariable::eval_ctxt(MCExecContext& ctxt, MCSpan<MCNameRef> p_path, MCExecValue& r_value)
+bool OXTVariable::eval_ctxt(OXTExecContext& ctxt, OXTSpan<OXTNameRef> p_path, OXTExecValue& r_value)
 {
     if (p_path.empty())
         return eval_ctxt(ctxt, r_value);
     
     if (copyasvalueref(p_path, ctxt . GetCaseSensitive(), r_value . valueref_value))
     {
-        r_value . type = kMCExecValueTypeValueRef;
+        r_value . type = kOXTExecValueTypeValueRef;
         return true;
     }
     return false;
 }
 
-bool MCVariable::set(MCExecContext& ctxt, MCValueRef p_value, MCVariableSettingStyle p_setting)
+bool OXTVariable::set(OXTExecContext& ctxt, OXTValueRef p_value, OXTVariableSettingStyle p_setting)
 {
     return set(ctxt, p_value, {}, p_setting);
 }
 
-bool MCVariable::set(MCExecContext& ctxt, MCValueRef p_value, MCSpan<MCNameRef> p_path, MCVariableSettingStyle p_setting)
+bool OXTVariable::set(OXTExecContext& ctxt, OXTValueRef p_value, OXTSpan<OXTNameRef> p_path, OXTVariableSettingStyle p_setting)
 {
-    if (p_setting != kMCVariableSetInto)
+    if (p_setting != kOXTVariableSetInto)
         return modify(ctxt, p_value, p_path, p_setting);
     
     if (setvalueref(p_path, ctxt . GetCaseSensitive(), p_value))
@@ -547,19 +547,19 @@ bool MCVariable::set(MCExecContext& ctxt, MCValueRef p_value, MCSpan<MCNameRef> 
     return false;
 }
 
-bool MCVariable::give_value(MCExecContext& ctxt, MCExecValue p_value, MCVariableSettingStyle p_setting)
+bool OXTVariable::give_value(OXTExecContext& ctxt, OXTExecValue p_value, OXTVariableSettingStyle p_setting)
 {
-    if (p_setting != kMCVariableSetInto)
+    if (p_setting != kOXTVariableSetInto)
         return modify_ctxt(ctxt, p_value, p_setting);
     
-    if (MCExecTypeIsValueRef(p_value . type))
+    if (OXTExecTypeIsValueRef(p_value . type))
     {
         setvalueref(p_value . valueref_value);
-        MCValueRelease(p_value . valueref_value);
+        OXTValueRelease(p_value . valueref_value);
     }
     else
     {
-        MCExecTypeRelease(value);
+        OXTExecTypeRelease(value);
         value = p_value;
     }
     
@@ -568,16 +568,16 @@ bool MCVariable::give_value(MCExecContext& ctxt, MCExecValue p_value, MCVariable
     return true;
 }
 
-bool MCVariable::give_value(MCExecContext& ctxt, MCExecValue p_value, MCSpan<MCNameRef> p_path, MCVariableSettingStyle p_setting)
+bool OXTVariable::give_value(OXTExecContext& ctxt, OXTExecValue p_value, OXTSpan<OXTNameRef> p_path, OXTVariableSettingStyle p_setting)
 {
-    if (p_setting != kMCVariableSetInto)
+    if (p_setting != kOXTVariableSetInto)
         return modify_ctxt(ctxt, p_value, p_path, p_setting);
     
     if (p_path.empty())
         return give_value(ctxt, p_value, p_setting);
     
-    MCAutoValueRef t_value;
-    MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeValueRef, &(&t_value));
+    OXTAutoValueRef t_value;
+    OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeValueRef, &(&t_value));
     
     if (!ctxt . HasError() && setvalueref(p_path, ctxt . GetCaseSensitive(), *t_value))
     {
@@ -588,19 +588,19 @@ bool MCVariable::give_value(MCExecContext& ctxt, MCExecValue p_value, MCSpan<MCN
     return false;
 }
 
-bool MCVariable::can_become_data(MCExecContext& ctxt, MCSpan<MCNameRef> p_path)
+bool OXTVariable::can_become_data(OXTExecContext& ctxt, OXTSpan<OXTNameRef> p_path)
 {
-    MCValueRef t_current_value;
+    OXTValueRef t_current_value;
     t_current_value = nil;
  
     if (p_path.empty())
     {
         // If we are already data, then we can stay data
-        if (value . type == kMCExecValueTypeDataRef)
+        if (value . type == kOXTExecValueTypeDataRef)
             return true;
         
         // If we are anything other than a value, we can always convert to data safely
-        if (!MCExecTypeIsValueRef(value . type))
+        if (!OXTExecTypeIsValueRef(value . type))
             return true;
         
         // Otherwise, check the value ref
@@ -610,35 +610,35 @@ bool MCVariable::can_become_data(MCExecContext& ctxt, MCSpan<MCNameRef> p_path)
         t_current_value = getvalueref(p_path, ctxt . GetCaseSensitive());
     
     // The only values that cannot convert losslessly to data are strings or names that contain non-native characters
-    if (MCValueGetTypeCode(t_current_value) == kMCValueTypeCodeString)
-        return MCStringIsNative((MCStringRef)t_current_value);
+    if (OXTValueGetTypeCode(t_current_value) == kOXTValueTypeCodeString)
+        return OXTStringIsNative((OXTStringRef)t_current_value);
     
-    if (MCValueGetTypeCode(t_current_value) == kMCValueTypeCodeName)
-        return MCStringIsNative(MCNameGetString((MCNameRef)t_current_value));
+    if (OXTValueGetTypeCode(t_current_value) == kOXTValueTypeCodeName)
+        return OXTStringIsNative(OXTNameGetString((OXTNameRef)t_current_value));
     
     return true;
 }
 
-bool MCVariable::modify(MCExecContext& ctxt, MCValueRef p_value, MCVariableSettingStyle p_setting)
+bool OXTVariable::modify(OXTExecContext& ctxt, OXTValueRef p_value, OXTVariableSettingStyle p_setting)
 {
 	return modify(ctxt, p_value, {}, p_setting);
 }
 
 // OXT-Beyond: Something could not be put before or after a value. When that is
 // for want of memory, or because the whole would be longer than a text or data
-// can be, the script is told, as it is by "&" (MCStringsEvalConcatenate). It
+// can be, the script is told, as it is by "&" (OXTStringsEvalConcatenate). It
 // went on without a word, and with a text that lacked a piece.
-static bool modify_failed(MCExecContext& ctxt)
+static bool modify_failed(OXTExecContext& ctxt)
 {
-    if (!ctxt . HasError() && MCErrorIsPending())
+    if (!ctxt . HasError() && OXTErrorIsPending())
     {
-        MCErrorReset();
+        OXTErrorReset();
         ctxt . LegacyThrow(EE_NO_MEMORY);
     }
     return false;
 }
 
-bool MCVariable::modify_data(MCExecContext& ctxt, MCDataRef p_data, MCSpan<MCNameRef> p_path, MCVariableSettingStyle p_setting)
+bool OXTVariable::modify_data(OXTExecContext& ctxt, OXTDataRef p_data, OXTSpan<OXTNameRef> p_path, OXTVariableSettingStyle p_setting)
 {    
 	if (p_path.empty())
 	{
@@ -647,10 +647,10 @@ bool MCVariable::modify_data(MCExecContext& ctxt, MCDataRef p_data, MCSpan<MCNam
         
         bool t_success = false;
         // SN-2014-04-11 [[ FasterVariable ]] now chose between appending or prepending
-        if (p_setting == kMCVariableSetAfter)
-            t_success = MCDataAppend(value . dataref_value, p_data);
-        else if (p_setting == kMCVariableSetBefore)
-            t_success = MCDataPrepend(value . dataref_value, p_data);
+        if (p_setting == kOXTVariableSetAfter)
+            t_success = OXTDataAppend(value . dataref_value, p_data);
+        else if (p_setting == kOXTVariableSetBefore)
+            t_success = OXTDataPrepend(value . dataref_value, p_data);
         
         if (!t_success)
 			return modify_failed(ctxt);
@@ -660,10 +660,10 @@ bool MCVariable::modify_data(MCExecContext& ctxt, MCDataRef p_data, MCSpan<MCNam
 		return true;
 	}
     
-	MCValueRef t_current_value;
+	OXTValueRef t_current_value;
 	t_current_value = getvalueref(p_path, ctxt . GetCaseSensitive());
 
-    MCDataRef t_value_as_data;
+    OXTDataRef t_value_as_data;
     t_value_as_data = nil;
 	if (!ctxt . ConvertToData(t_current_value, t_value_as_data))
 		return false;
@@ -672,23 +672,23 @@ bool MCVariable::modify_data(MCExecContext& ctxt, MCDataRef p_data, MCSpan<MCNam
 	// added to, so that the data is this one's alone and grows where it is
 	// (see modify_string)
 	bool t_handed_over = false;
-	if (MCValueGetTypeCode(t_current_value) == kMCValueTypeCodeData)
+	if (OXTValueGetTypeCode(t_current_value) == kOXTValueTypeCodeData)
 	{
-		if (!setvalueref(p_path, ctxt . GetCaseSensitive(), kMCEmptyData))
+		if (!setvalueref(p_path, ctxt . GetCaseSensitive(), kOXTEmptyData))
 		{
-			MCValueRelease(t_value_as_data);
+			OXTValueRelease(t_value_as_data);
 			return false;
 		}
 		t_handed_over = true;
 	}
 
     // SN-2014-04-11 [[ FasterVariable ]] now chose between appending or prepending
-	if (MCDataMutableCopyAndRelease(t_value_as_data, t_value_as_data) &&
-		((p_setting == kMCVariableSetAfter && MCDataAppend(t_value_as_data, p_data)) ||
-         (p_setting == kMCVariableSetBefore && MCDataPrepend(t_value_as_data, p_data))) &&
+	if (OXTDataMutableCopyAndRelease(t_value_as_data, t_value_as_data) &&
+		((p_setting == kOXTVariableSetAfter && OXTDataAppend(t_value_as_data, p_data)) ||
+         (p_setting == kOXTVariableSetBefore && OXTDataPrepend(t_value_as_data, p_data))) &&
 		setvalueref(p_path, ctxt . GetCaseSensitive(), t_value_as_data))
 	{
-		MCValueRelease(t_value_as_data);
+		OXTValueRelease(t_value_as_data);
         synchronize(ctxt, true);
 		return true;
 	}
@@ -697,11 +697,11 @@ bool MCVariable::modify_data(MCExecContext& ctxt, MCDataRef p_data, MCSpan<MCNam
 	// memory, leaves it as it was)
 	if (t_handed_over)
 		setvalueref(p_path, ctxt . GetCaseSensitive(), t_value_as_data);
-	MCValueRelease(t_value_as_data);
+	OXTValueRelease(t_value_as_data);
 	return modify_failed(ctxt);
 }
 
-bool MCVariable::modify_string(MCExecContext& ctxt, MCStringRef p_value, MCSpan<MCNameRef> p_path, MCVariableSettingStyle p_setting)
+bool OXTVariable::modify_string(OXTExecContext& ctxt, OXTStringRef p_value, OXTSpan<OXTNameRef> p_path, OXTVariableSettingStyle p_setting)
 {
     if (p_path.empty())
     {
@@ -711,10 +711,10 @@ bool MCVariable::modify_string(MCExecContext& ctxt, MCStringRef p_value, MCSpan<
         bool t_success = false;
         // SN-2014-04-11 [[ FasterVariable ]] now chose between appending or prepending
         // The value is now a stringref
-        if (p_setting == kMCVariableSetAfter)
-            t_success = MCStringAppend(value . stringref_value, p_value);
-        else if (p_setting == kMCVariableSetBefore)
-            t_success = MCStringPrepend(value . stringref_value, p_value);
+        if (p_setting == kOXTVariableSetAfter)
+            t_success = OXTStringAppend(value . stringref_value, p_value);
+        else if (p_setting == kOXTVariableSetBefore)
+            t_success = OXTStringPrepend(value . stringref_value, p_value);
         
         if (!t_success)
             return modify_failed(ctxt);
@@ -724,10 +724,10 @@ bool MCVariable::modify_string(MCExecContext& ctxt, MCStringRef p_value, MCSpan<
         return true;
     }
     
-    MCValueRef t_current_value;
+    OXTValueRef t_current_value;
     t_current_value = getvalueref(p_path, ctxt . GetCaseSensitive());
     
-    MCStringRef t_current_value_as_string;
+    OXTStringRef t_current_value_as_string;
     t_current_value_as_string = nil;
     if (!ctxt . ConvertToString(t_current_value, t_current_value_as_string))
         return false;
@@ -745,24 +745,24 @@ bool MCVariable::modify_string(MCExecContext& ctxt, MCStringRef p_value, MCSpan<
     // (no element, a number, a name, data) becomes a new string here,
     // which is this one's alone already.
     bool t_handed_over = false;
-    if (MCValueGetTypeCode(t_current_value) == kMCValueTypeCodeString &&
-        t_current_value != kMCEmptyString)
+    if (OXTValueGetTypeCode(t_current_value) == kOXTValueTypeCodeString &&
+        t_current_value != kOXTEmptyString)
     {
-        if (!setvalueref(p_path, ctxt . GetCaseSensitive(), kMCEmptyString))
+        if (!setvalueref(p_path, ctxt . GetCaseSensitive(), kOXTEmptyString))
         {
-            MCValueRelease(t_current_value_as_string);
+            OXTValueRelease(t_current_value_as_string);
             return false;
         }
         t_handed_over = true;
     }
     
     // SN-2014-04-11 [[ FasterVariable ]] now chose between appending or prepending
-    if (MCStringMutableCopyAndRelease(t_current_value_as_string, t_current_value_as_string) &&
-        ((p_setting == kMCVariableSetAfter && MCStringAppend(t_current_value_as_string, p_value)) ||
-         (p_setting == kMCVariableSetBefore && MCStringPrepend(t_current_value_as_string, p_value))) &&
+    if (OXTStringMutableCopyAndRelease(t_current_value_as_string, t_current_value_as_string) &&
+        ((p_setting == kOXTVariableSetAfter && OXTStringAppend(t_current_value_as_string, p_value)) ||
+         (p_setting == kOXTVariableSetBefore && OXTStringPrepend(t_current_value_as_string, p_value))) &&
         setvalueref(p_path, ctxt . GetCaseSensitive(), t_current_value_as_string))
     {
-        MCValueRelease(t_current_value_as_string);
+        OXTValueRelease(t_current_value_as_string);
         synchronize(ctxt, true);
         return true;
     }
@@ -771,43 +771,43 @@ bool MCVariable::modify_string(MCExecContext& ctxt, MCStringRef p_value, MCSpan<
     // memory, leaves it as it was)
     if (t_handed_over)
         setvalueref(p_path, ctxt . GetCaseSensitive(), t_current_value_as_string);
-    MCValueRelease(t_current_value_as_string);
+    OXTValueRelease(t_current_value_as_string);
     return modify_failed(ctxt);
 }
 
-bool MCVariable::modify(MCExecContext& ctxt, MCValueRef p_value, MCSpan<MCNameRef> p_path, MCVariableSettingStyle p_setting)
+bool OXTVariable::modify(OXTExecContext& ctxt, OXTValueRef p_value, OXTSpan<OXTNameRef> p_path, OXTVariableSettingStyle p_setting)
 {
-    if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeData && can_become_data(ctxt, p_path))
-        return modify_data(ctxt, (MCDataRef)p_value, p_path, p_setting);
+    if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeData && can_become_data(ctxt, p_path))
+        return modify_data(ctxt, (OXTDataRef)p_value, p_path, p_setting);
 
-    MCAutoStringRef t_value;
+    OXTAutoStringRef t_value;
     if (!ctxt . ConvertToString(p_value, &t_value))
         return false;
     
     return modify_string(ctxt, *t_value, p_path, p_setting);
 }
 
-bool MCVariable::modify_ctxt(MCExecContext& ctxt, MCExecValue p_value, MCVariableSettingStyle p_setting)
+bool OXTVariable::modify_ctxt(OXTExecContext& ctxt, OXTExecValue p_value, OXTVariableSettingStyle p_setting)
 {
 	return modify_ctxt(ctxt, p_value, {}, p_setting);
 }
 
-bool MCVariable::modify_ctxt(MCExecContext& ctxt, MCExecValue p_value, MCSpan<MCNameRef> p_path, MCVariableSettingStyle p_setting)
+bool OXTVariable::modify_ctxt(OXTExecContext& ctxt, OXTExecValue p_value, OXTSpan<OXTNameRef> p_path, OXTVariableSettingStyle p_setting)
 {
-    if (MCExecTypeIsValueRef(p_value.type) &&
-        MCValueGetTypeCode(p_value.valueref_value) == kMCValueTypeCodeData)
+    if (OXTExecTypeIsValueRef(p_value.type) &&
+        OXTValueGetTypeCode(p_value.valueref_value) == kOXTValueTypeCodeData)
     {
         if (can_become_data(ctxt, p_path))
         {
             // AL-2014-11-20: In this codepath, we are taking the value rather than retaining, so make sure the DataRef is released.
-            MCAutoDataRef t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeDataRef, &(&t_value));
+            OXTAutoDataRef t_value;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeDataRef, &(&t_value));
             return modify_data(ctxt, *t_value, p_path, p_setting);
         }
     }
     
-    MCAutoStringRef t_value;
-    MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeStringRef, &(&t_value));
+    OXTAutoStringRef t_value;
+    OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeStringRef, &(&t_value));
     
     if (ctxt . HasError())
         return ctxt . IgnoreLastError(), false;
@@ -815,12 +815,12 @@ bool MCVariable::modify_ctxt(MCExecContext& ctxt, MCExecValue p_value, MCSpan<MC
     return modify_string(ctxt, *t_value, p_path, p_setting);
 }
 
-bool MCVariable::replace(MCExecContext& ctxt, MCValueRef p_replacement, MCRange p_range)
+bool OXTVariable::replace(OXTExecContext& ctxt, OXTValueRef p_replacement, OXTRange p_range)
 {
     return replace(ctxt, p_replacement, p_range, {});
 }
 
-bool MCVariable::replace_data(MCExecContext& ctxt, MCDataRef p_replacement, MCRange p_range, MCSpan<MCNameRef> p_path)
+bool OXTVariable::replace_data(OXTExecContext& ctxt, OXTDataRef p_replacement, OXTRange p_range, OXTSpan<OXTNameRef> p_path)
 {
     if (p_path.empty())
     {
@@ -828,34 +828,34 @@ bool MCVariable::replace_data(MCExecContext& ctxt, MCDataRef p_replacement, MCRa
             return false;
             
         // We are now sure to have a dataref in our ExecValue
-        MCDataReplace(value . dataref_value, p_range, (MCDataRef)p_replacement);
+        OXTDataReplace(value . dataref_value, p_range, (OXTDataRef)p_replacement);
         
         synchronize(ctxt, true);
         
         return true;
     }
     
-    MCValueRef t_current_value;
+    OXTValueRef t_current_value;
     t_current_value = getvalueref(p_path, ctxt . GetCaseSensitive());
     
-    MCDataRef t_current_value_as_data;
+    OXTDataRef t_current_value_as_data;
     t_current_value_as_data = nil;
         
     if (ctxt . ConvertToData(t_current_value, t_current_value_as_data) &&
-        MCDataMutableCopyAndRelease(t_current_value_as_data, t_current_value_as_data) &&
-        MCDataReplace(t_current_value_as_data, p_range, (MCDataRef)p_replacement) &&
+        OXTDataMutableCopyAndRelease(t_current_value_as_data, t_current_value_as_data) &&
+        OXTDataReplace(t_current_value_as_data, p_range, (OXTDataRef)p_replacement) &&
         setvalueref(p_path, ctxt . GetCaseSensitive(), t_current_value_as_data))
     {
-        MCValueRelease(t_current_value_as_data);
+        OXTValueRelease(t_current_value_as_data);
         synchronize(ctxt, true);
         return true;
     }
         
-    MCValueRelease(t_current_value_as_data);
+    OXTValueRelease(t_current_value_as_data);
     return false;
 }
 
-bool MCVariable::replace_string(MCExecContext& ctxt, MCStringRef p_replacement, MCRange p_range, MCSpan<MCNameRef> p_path)
+bool OXTVariable::replace_string(OXTExecContext& ctxt, OXTStringRef p_replacement, OXTRange p_range, OXTSpan<OXTNameRef> p_path)
 {
     if (p_path.empty())
     {
@@ -863,67 +863,67 @@ bool MCVariable::replace_string(MCExecContext& ctxt, MCStringRef p_replacement, 
             return false;
         
         // We are now sure to have a stringref in our ExecValue
-        MCStringReplace(value . stringref_value, p_range, p_replacement);
+        OXTStringReplace(value . stringref_value, p_range, p_replacement);
         
         synchronize(ctxt, true);
         
         return true;
     }
     
-    MCValueRef t_current_value;
+    OXTValueRef t_current_value;
     t_current_value = getvalueref(p_path, ctxt . GetCaseSensitive());
     
-    MCStringRef t_current_value_as_string;
+    OXTStringRef t_current_value_as_string;
     t_current_value_as_string = nil;
     // SN-2014-04-11 [[ FasterVariable ]] now chose between appending or prepending
     if (ctxt . ConvertToString(t_current_value, t_current_value_as_string) &&
-        MCStringMutableCopyAndRelease(t_current_value_as_string, t_current_value_as_string) &&
-        MCStringReplace(t_current_value_as_string, p_range, p_replacement) &&
+        OXTStringMutableCopyAndRelease(t_current_value_as_string, t_current_value_as_string) &&
+        OXTStringReplace(t_current_value_as_string, p_range, p_replacement) &&
         setvalueref(p_path, ctxt . GetCaseSensitive(), t_current_value_as_string))
     {
-        MCValueRelease(t_current_value_as_string);
+        OXTValueRelease(t_current_value_as_string);
         synchronize(ctxt, true);
         return true;
     }
     
-    MCValueRelease(t_current_value_as_string);
+    OXTValueRelease(t_current_value_as_string);
     return false;
 }
 
-bool MCVariable::replace(MCExecContext& ctxt, MCValueRef p_replacement, MCRange p_range, MCSpan<MCNameRef> p_path)
+bool OXTVariable::replace(OXTExecContext& ctxt, OXTValueRef p_replacement, OXTRange p_range, OXTSpan<OXTNameRef> p_path)
 {
-    if (MCValueGetTypeCode(p_replacement) == kMCValueTypeCodeData && can_become_data(ctxt, p_path))
-        return replace_data(ctxt, (MCDataRef)p_replacement, p_range, p_path);
+    if (OXTValueGetTypeCode(p_replacement) == kOXTValueTypeCodeData && can_become_data(ctxt, p_path))
+        return replace_data(ctxt, (OXTDataRef)p_replacement, p_range, p_path);
     
-    MCAutoStringRef t_replacement;
+    OXTAutoStringRef t_replacement;
     if (!ctxt . ConvertToString(p_replacement, &t_replacement))
         return false;
     
     return replace_string(ctxt, *t_replacement, p_range, p_path);
 }
 
-bool MCVariable::deleterange(MCExecContext& ctxt, MCRange p_range)
+bool OXTVariable::deleterange(OXTExecContext& ctxt, OXTRange p_range)
 {
-    if (value . type == kMCExecValueTypeDataRef)
-        return replace_data(ctxt, kMCEmptyData, p_range, {});
+    if (value . type == kOXTExecValueTypeDataRef)
+        return replace_data(ctxt, kOXTEmptyData, p_range, {});
     
-    return replace_string(ctxt, kMCEmptyString, p_range, {});
+    return replace_string(ctxt, kOXTEmptyString, p_range, {});
 }
 
-bool MCVariable::deleterange(MCExecContext& ctxt, MCRange p_range, MCSpan<MCNameRef> p_path)
+bool OXTVariable::deleterange(OXTExecContext& ctxt, OXTRange p_range, OXTSpan<OXTNameRef> p_path)
 {
-    if (MCValueGetTypeCode(getvalueref(p_path, ctxt . GetCaseSensitive())) == kMCValueTypeCodeData)
-        return replace_data(ctxt, kMCEmptyData, p_range, p_path);
+    if (OXTValueGetTypeCode(getvalueref(p_path, ctxt . GetCaseSensitive())) == kOXTValueTypeCodeData)
+        return replace_data(ctxt, kOXTEmptyData, p_range, p_path);
     
-    return replace_string(ctxt, kMCEmptyString, p_range, p_path);
+    return replace_string(ctxt, kOXTEmptyString, p_range, p_path);
 }
 
-bool MCVariable::remove(MCExecContext& ctxt)
+bool OXTVariable::remove(OXTExecContext& ctxt)
 {
 	return remove(ctxt, {});
 }
 
-bool MCVariable::remove(MCExecContext& ctxt, MCSpan<MCNameRef> p_path)
+bool OXTVariable::remove(OXTExecContext& ctxt, OXTSpan<OXTNameRef> p_path)
 {
 	if (p_path.empty())
 	{
@@ -931,78 +931,78 @@ bool MCVariable::remove(MCExecContext& ctxt, MCSpan<MCNameRef> p_path)
 		
 		if (is_env)
 		{
-            MCStringRef t_name_string = MCNameGetString(*name);
-			if (!isdigit(MCStringGetNativeCharAtIndex(t_name_string, 1)) && MCStringGetNativeCharAtIndex(t_name_string, 1) != '#')
+            OXTStringRef t_name_string = OXTNameGetString(*name);
+			if (!isdigit(OXTStringGetNativeCharAtIndex(t_name_string, 1)) && OXTStringGetNativeCharAtIndex(t_name_string, 1) != '#')
 			{
-				MCAutoStringRef t_env;
-				/* UNCHECKED */ MCStringCopySubstring(MCNameGetString(*name), MCRangeMake(1, MCStringGetLength(t_name_string)), &t_env);
-				MCS_unsetenv(*t_env);
+				OXTAutoStringRef t_env;
+				/* UNCHECKED */ OXTStringCopySubstring(OXTNameGetString(*name), OXTRangeMake(1, OXTStringGetLength(t_name_string)), &t_env);
+				OXTS_unsetenv(*t_env);
 			}
 		}
 	}
     
-	if (value . type != kMCExecValueTypeArrayRef)
+	if (value . type != kOXTExecValueTypeArrayRef)
 		return true;
     
 	if (!converttomutablearray())
 		return false;
     
-	MCArrayRemoveValueOnPath(value . arrayref_value, ctxt . GetCaseSensitive(), p_path);
+	OXTArrayRemoveValueOnPath(value . arrayref_value, ctxt . GetCaseSensitive(), p_path);
     
 	return true;
     
 }
 
 
-bool MCVariable::converttomutablearray(void)
+bool OXTVariable::converttomutablearray(void)
 {
-	if (value . type == kMCExecValueTypeArrayRef)
+	if (value . type == kOXTExecValueTypeArrayRef)
 	{
-        if (!MCArrayIsMutable(value . arrayref_value))
+        if (!OXTArrayIsMutable(value . arrayref_value))
         {
-            MCArrayRef t_array;
-            if (!MCArrayMutableCopyAndRelease(value . arrayref_value, t_array))
+            OXTArrayRef t_array;
+            if (!OXTArrayMutableCopyAndRelease(value . arrayref_value, t_array))
                 return false;
             value . arrayref_value = t_array;
         }
 	}
 	else
 	{
-		MCArrayRef t_array;
-		if (!MCArrayCreateMutable(t_array))
+		OXTArrayRef t_array;
+		if (!OXTArrayCreateMutable(t_array))
 			return false;
-		MCExecTypeRelease(value);
-		MCExecTypeSetValueRef(value, t_array);
+		OXTExecTypeRelease(value);
+		OXTExecTypeSetValueRef(value, t_array);
 	}
 
 	return true;
 }
 
-bool MCVariable::converttoarrayofstrings(MCExecContext& ctxt)
+bool OXTVariable::converttoarrayofstrings(OXTExecContext& ctxt)
 {
 	return false;
 }
 
-bool MCVariable::converttomutablestring(MCExecContext& ctxt)
+bool OXTVariable::converttomutablestring(OXTExecContext& ctxt)
 {
-	if (value . type != kMCExecValueTypeStringRef)
+	if (value . type != kOXTExecValueTypeStringRef)
 	{
-		MCStringRef t_string = nil;
+		OXTStringRef t_string = nil;
         
-        // If we have nothing stored, we don't try to convert - but we may need to release kMCNull in case it has been stored
-        if (value . type != kMCExecValueTypeNone)
-            MCExecTypeConvertAndReleaseAlways(ctxt, value . type, &value, kMCExecValueTypeStringRef, &t_string);
+        // If we have nothing stored, we don't try to convert - but we may need to release kOXTNull in case it has been stored
+        if (value . type != kOXTExecValueTypeNone)
+            OXTExecTypeConvertAndReleaseAlways(ctxt, value . type, &value, kOXTExecValueTypeStringRef, &t_string);
         else
-            MCExecTypeRelease(value);
+            OXTExecTypeRelease(value);
         
         if (t_string == nil || ctxt . HasError())
         {
-            MCStringRef t_mutable_string;
+            OXTStringRef t_mutable_string;
             ctxt . IgnoreLastError();
-            if (MCStringCreateMutable(0, t_mutable_string))
+            if (OXTStringCreateMutable(0, t_mutable_string))
             {
-                MCExecTypeRelease(value);
-                MCExecTypeSetValueRef(value, t_mutable_string);
+                OXTExecTypeRelease(value);
+                OXTExecTypeSetValueRef(value, t_mutable_string);
                 return true;
             }
             
@@ -1010,14 +1010,14 @@ bool MCVariable::converttomutablestring(MCExecContext& ctxt)
         }
         else
         {
-            MCExecTypeSetValueRef(value, t_string);
+            OXTExecTypeSetValueRef(value, t_string);
         }
 	}
     
-    if (!MCStringIsMutable(value . stringref_value))
+    if (!OXTStringIsMutable(value . stringref_value))
     {
-        MCStringRef t_mutable_string;
-        if (MCStringMutableCopyAndRelease(value . stringref_value, t_mutable_string))
+        OXTStringRef t_mutable_string;
+        if (OXTStringMutableCopyAndRelease(value . stringref_value, t_mutable_string))
         {
             value . stringref_value = t_mutable_string;
             return true;
@@ -1027,26 +1027,26 @@ bool MCVariable::converttomutablestring(MCExecContext& ctxt)
     return true;
 }
 
-bool MCVariable::converttomutabledata(MCExecContext& ctxt)
+bool OXTVariable::converttomutabledata(OXTExecContext& ctxt)
 {
-	if (value . type != kMCExecValueTypeDataRef)
+	if (value . type != kOXTExecValueTypeDataRef)
 	{
-		MCAutoStringRef t_string;
+		OXTAutoStringRef t_string;
         
-        // If we have nothing stored, we don't try to convert - but we may need to release kMCNull in case it has been stored
-        if (value . type != kMCExecValueTypeNone)
-            MCExecTypeConvertAndReleaseAlways(ctxt, value . type, &value, kMCExecValueTypeStringRef, &(&t_string));
+        // If we have nothing stored, we don't try to convert - but we may need to release kOXTNull in case it has been stored
+        if (value . type != kOXTExecValueTypeNone)
+            OXTExecTypeConvertAndReleaseAlways(ctxt, value . type, &value, kOXTExecValueTypeStringRef, &(&t_string));
         else
-            MCExecTypeRelease(value);
+            OXTExecTypeRelease(value);
         
         if (*t_string == nil || ctxt . HasError())
         {
-            MCDataRef t_mutable_data;
+            OXTDataRef t_mutable_data;
             ctxt . IgnoreLastError();
-            if (MCDataCreateMutable(0, t_mutable_data))
+            if (OXTDataCreateMutable(0, t_mutable_data))
             {
-                MCExecTypeRelease(value);
-                MCExecTypeSetValueRef(value, t_mutable_data);
+                OXTExecTypeRelease(value);
+                OXTExecTypeSetValueRef(value, t_mutable_data);
                 return true;
             }
             
@@ -1054,18 +1054,18 @@ bool MCVariable::converttomutabledata(MCExecContext& ctxt)
         }
         else
         {
-            MCDataRef t_data;
+            OXTDataRef t_data;
             if (!ctxt . ConvertToData(*t_string, t_data))
                 return false;
             
-            MCExecTypeSetValueRef(value, t_data);
+            OXTExecTypeSetValueRef(value, t_data);
         }
 	}
     
-    if (!MCDataIsMutable(value . dataref_value))
+    if (!OXTDataIsMutable(value . dataref_value))
     {
-        MCDataRef t_mutable_data;
-        if (MCDataMutableCopyAndRelease(value . dataref_value, t_mutable_data))
+        OXTDataRef t_mutable_data;
+        if (OXTDataMutableCopyAndRelease(value . dataref_value, t_mutable_data))
         {
             value . dataref_value = t_mutable_data;
             return true;
@@ -1077,73 +1077,73 @@ bool MCVariable::converttomutabledata(MCExecContext& ctxt)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCVariable *s_globals;
-static MCVariable *s_message_box;
-static MCVariable *s_each;
+static OXTVariable *s_globals;
+static OXTVariable *s_message_box;
+static OXTVariable *s_each;
 
-void MCGlobalVariablesInitialize(void)
+void OXTGlobalVariablesInitialize(void)
 {
 	s_globals = nil;
 	s_message_box = nil;
 	s_each = nil;
 }
 
-void MCGlobalVariablesFinalize(void)
+void OXTGlobalVariablesFinalize(void)
 {
-	MCGlobalVariablesDeleteNewerThan(nil);
+	OXTGlobalVariablesDeleteNewerThan(nil);
 	s_message_box = nil;
 	s_each = nil;
 }
 
-bool MCGlobalVariablesOpen(void)
+bool OXTGlobalVariablesOpen(void)
 {
-	if (!MCVariable::ensureglobal(MCN_msg, s_message_box))
+	if (!OXTVariable::ensureglobal(OXTN_msg, s_message_box))
 		return false;
 	s_message_box -> setmsg();
 
-	return MCVariable::ensureglobal(MCN_each, s_each);
+	return OXTVariable::ensureglobal(OXTN_each, s_each);
 }
 
-MCVariable *MCGlobalVariablesGetNewest(void)
+OXTVariable *OXTGlobalVariablesGetNewest(void)
 {
 	return s_globals;
 }
 
-void MCGlobalVariablesAdd(MCVariable *p_variable)
+void OXTGlobalVariablesAdd(OXTVariable *p_variable)
 {
 	p_variable -> setnext(s_globals);
 	s_globals = p_variable;
 }
 
-void MCGlobalVariablesDeleteNewerThan(MCVariable *p_variable)
+void OXTGlobalVariablesDeleteNewerThan(OXTVariable *p_variable)
 {
 	while (s_globals != p_variable && s_globals != nil)
 	{
-		MCVariable *t_global = s_globals;
+		OXTVariable *t_global = s_globals;
 		s_globals = t_global -> getnext();
 		delete t_global;
 	}
 }
 
-MCVariable *MCGlobalVariablesGetMessageBox(void)
+OXTVariable *OXTGlobalVariablesGetMessageBox(void)
 {
 	return s_message_box;
 }
 
-MCVariable *MCGlobalVariablesGetEach(void)
+OXTVariable *OXTGlobalVariablesGetEach(void)
 {
 	return s_each;
 }
 
-MCVariable *MCVariable::lookupglobal_cstring(const char *p_name)
+OXTVariable *OXTVariable::lookupglobal_cstring(const char *p_name)
 {
-    MCAutoStringRef t_string;
-    /* UNCHECKED */ MCStringCreateWithCString(p_name, &t_string);
+    OXTAutoStringRef t_string;
+    /* UNCHECKED */ OXTStringCreateWithCString(p_name, &t_string);
 
 	// If we can't find an existing name, then there can be no global with
 	// name 'p_name'.
-	MCNameRef t_name;
-	t_name = MCNameLookupCaseless(*t_string);
+	OXTNameRef t_name;
+	t_name = OXTNameLookupCaseless(*t_string);
 	if (t_name == nil)
 		return nil;
 
@@ -1151,20 +1151,20 @@ MCVariable *MCVariable::lookupglobal_cstring(const char *p_name)
 	return lookupglobal(t_name);
 }
 
-MCVariable *MCVariable::lookupglobal(MCNameRef p_name)
+OXTVariable *OXTVariable::lookupglobal(OXTNameRef p_name)
 {
 	// See if the global already exists.
-	for (MCVariable *t_var = s_globals; t_var != nil; t_var = t_var -> next)
+	for (OXTVariable *t_var = s_globals; t_var != nil; t_var = t_var -> next)
 		if (t_var -> hasname(p_name))
 			return t_var;
 
 	return nil;
 }
 
-bool MCVariable::ensureglobal(MCNameRef p_name, MCVariable*& r_var)
+bool OXTVariable::ensureglobal(OXTNameRef p_name, OXTVariable*& r_var)
 {
 	// First check to see if the global variable already exists
-	MCVariable *t_var;
+	OXTVariable *t_var;
 	t_var = lookupglobal(p_name);
 	if (t_var != nil)
 	{
@@ -1173,19 +1173,19 @@ bool MCVariable::ensureglobal(MCNameRef p_name, MCVariable*& r_var)
 	}
 
 	// Didn't find one, so create a shiny new one!
-	MCVariable *t_new_global;
+	OXTVariable *t_new_global;
 	if (!createwithname(p_name, t_new_global))
 		return false;
 
-	if (MCStringGetNativeCharAtIndex(MCNameGetString(p_name), 0) == '$')
+	if (OXTStringGetNativeCharAtIndex(OXTNameGetString(p_name), 0) == '$')
     {
-        MCAutoStringRef t_env;
-        /* UNCHECKED */ MCStringCopySubstring(MCNameGetString(p_name),
-                                              MCRangeMake(1, MCStringGetLength(MCNameGetString(p_name))),
+        OXTAutoStringRef t_env;
+        /* UNCHECKED */ OXTStringCopySubstring(OXTNameGetString(p_name),
+                                              OXTRangeMake(1, OXTStringGetLength(OXTNameGetString(p_name))),
                                               &t_env);
             
-        MCAutoStringRef t_value;
-        if (MCS_getenv(*t_env, &t_value))
+        OXTAutoStringRef t_value;
+        if (OXTS_getenv(*t_env, &t_value))
             t_new_global -> setvalueref(*t_value);
 
         t_new_global -> is_env = true;
@@ -1193,7 +1193,7 @@ bool MCVariable::ensureglobal(MCNameRef p_name, MCVariable*& r_var)
 
 	t_new_global -> is_global = true;
 
-	MCGlobalVariablesAdd(t_new_global);
+	OXTGlobalVariablesAdd(t_new_global);
 
 	r_var = t_new_global;
 
@@ -1204,80 +1204,80 @@ bool MCVariable::ensureglobal(MCNameRef p_name, MCVariable*& r_var)
 
 // OXT-Beyond: synchronize (variable.h) calls this only for a variable that
 // may have something to bring up to date, after the same test as below.
-void MCVariable::dosynchronize(MCExecContext& ctxt, bool p_notify)
+void OXTVariable::dosynchronize(OXTExecContext& ctxt, bool p_notify)
 {
     // Nearly every variable is neither an environment variable nor the
     // message box, and is not being watched by the debugger, so there is
     // nothing to bring up to date.
-    if (!is_env && !is_msg && !(p_notify && MCScriptDebugger::IsWatching()))
+    if (!is_env && !is_msg && !(p_notify && OXTScriptDebugger::IsWatching()))
         return;
     
-    MCExecValue t_value;
-    MCAutoStringRef t_stringref_value;
+    OXTExecValue t_value;
+    OXTAutoStringRef t_stringref_value;
 	if (is_env)
 	{
-        MCStringRef t_name_string = MCNameGetString(*name);
-		if (!isdigit(MCStringGetNativeCharAtIndex(t_name_string, 1)) && MCStringGetNativeCharAtIndex(t_name_string, 1) != '#')
+        OXTStringRef t_name_string = OXTNameGetString(*name);
+		if (!isdigit(OXTStringGetNativeCharAtIndex(t_name_string, 1)) && OXTStringGetNativeCharAtIndex(t_name_string, 1) != '#')
 		{
-            MCExecTypeCopy(value, t_value);
-            MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeStringRef, &(&t_stringref_value));
+            OXTExecTypeCopy(value, t_value);
+            OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kOXTExecValueTypeStringRef, &(&t_stringref_value));
             if (!ctxt . HasError())
             {
-                MCAutoStringRef t_env;
-				/* UNCHECKED */ MCStringCopySubstring(MCNameGetString(*name), MCRangeMake(1, MCStringGetLength(MCNameGetString(*name))), &t_env);
-				MCS_setenv(*t_env, *t_stringref_value);
+                OXTAutoStringRef t_env;
+				/* UNCHECKED */ OXTStringCopySubstring(OXTNameGetString(*name), OXTRangeMake(1, OXTStringGetLength(OXTNameGetString(*name))), &t_env);
+				OXTS_setenv(*t_env, *t_stringref_value);
             }
 		}
 	}
 	else if (is_msg)
     {
-        MCExecTypeCopy(value, t_value);
-        MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeStringRef, &(&t_stringref_value));
+        OXTExecTypeCopy(value, t_value);
+        OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kOXTExecValueTypeStringRef, &(&t_stringref_value));
         if (!ctxt . HasError())
-            MCB_setmsg(ctxt, *t_stringref_value);
+            OXTB_setmsg(ctxt, *t_stringref_value);
 	}
     
-	if (p_notify && MCScriptDebugger::IsWatching())
-		MCB_variablechanged(ctxt, *name, is_global, value);
+	if (p_notify && OXTScriptDebugger::IsWatching())
+		OXTB_variablechanged(ctxt, *name, is_global, value);
 }
 
-MCVarref *MCVariable::newvarref(void)
+OXTVarref *OXTVariable::newvarref(void)
 {
 	if (!is_deferred)
-		return new MCVarref(this);
+		return new OXTVarref(this);
 
-	return new MCDeferredVarref(this);
+	return new OXTDeferredVarref(this);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCContainer *MCContainer::createarray(uindex_t p_count)
+OXTContainer *OXTContainer::createarray(uindex_t p_count)
 {
     // Always ask for room for at least one container, so that there is valid
     // storage to refer to even when a call has no container arguments.
-    void *t_storage = MCFrameAllocate((p_count != 0 ? p_count : 1) * sizeof(MCContainer));
+    void *t_storage = OXTFrameAllocate((p_count != 0 ? p_count : 1) * sizeof(OXTContainer));
     if (t_storage == nullptr)
         return nullptr;
     
-    MCContainer *t_containers = static_cast<MCContainer *>(t_storage);
+    OXTContainer *t_containers = static_cast<OXTContainer *>(t_storage);
     for(uindex_t i = 0; i < p_count; i++)
-        ::new (static_cast<void *>(&t_containers[i])) MCContainer;
+        ::new (static_cast<void *>(&t_containers[i])) OXTContainer;
     
     return t_containers;
 }
 
-void MCContainer::destroyarray(MCContainer *p_containers, uindex_t p_count)
+void OXTContainer::destroyarray(OXTContainer *p_containers, uindex_t p_count)
 {
     if (p_containers == nullptr)
         return;
     
     for(uindex_t i = p_count; i > 0; i--)
-        p_containers[i - 1].~MCContainer();
+        p_containers[i - 1].~OXTContainer();
     
-    MCFrameDeallocate(p_containers, (p_count != 0 ? p_count : 1) * sizeof(MCContainer));
+    OXTFrameDeallocate(p_containers, (p_count != 0 ? p_count : 1) * sizeof(OXTContainer));
 }
 
-MCContainer::~MCContainer(void)
+OXTContainer::~OXTContainer(void)
 {
     /* If the path_length < 6, then use fallthrough to release each element
      * explicitly. This should compile to a 'jump' followed by straight thru
@@ -1285,79 +1285,79 @@ MCContainer::~MCContainer(void)
     switch(m_path_length)
     {
     case 6:
-        MCValueRelease(m_short_path[5]);
+        OXTValueRelease(m_short_path[5]);
     case 5:
-        MCValueRelease(m_short_path[4]);
+        OXTValueRelease(m_short_path[4]);
     case 4:
-        MCValueRelease(m_short_path[3]);
+        OXTValueRelease(m_short_path[3]);
     case 3:
-        MCValueRelease(m_short_path[2]);
+        OXTValueRelease(m_short_path[2]);
     case 2:
-        MCValueRelease(m_short_path[1]);
+        OXTValueRelease(m_short_path[1]);
     case 1:
-        MCValueRelease(m_short_path[0]);
+        OXTValueRelease(m_short_path[0]);
     case 0:
         break;
     default:
         for(unsigned i = 0; i < m_path_length; i++)
-            MCValueRelease(m_long_path[i]);
-        MCMemoryDeleteArray(m_long_path);
+            OXTValueRelease(m_long_path[i]);
+        OXTMemoryDeleteArray(m_long_path);
         break;
     }
 }
 
-bool MCContainer::eval(MCExecContext& ctxt, MCValueRef& r_value)
+bool OXTContainer::eval(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
     return m_variable -> eval(ctxt, getpath(), r_value);
 }
 
-bool MCContainer::set(MCExecContext& ctxt, MCValueRef p_value, MCVariableSettingStyle p_setting)
+bool OXTContainer::set(OXTExecContext& ctxt, OXTValueRef p_value, OXTVariableSettingStyle p_setting)
 {
 	return m_variable -> set(ctxt, p_value, getpath(), p_setting);
 }
 
-bool MCContainer::eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+bool OXTContainer::eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
 {
     return m_variable -> eval_ctxt(ctxt, getpath(), r_value);
 }
 
-bool MCContainer::give_value(MCExecContext& ctxt, MCExecValue p_value, MCVariableSettingStyle p_setting)
+bool OXTContainer::give_value(OXTExecContext& ctxt, OXTExecValue p_value, OXTVariableSettingStyle p_setting)
 {
 	return m_variable -> give_value(ctxt, p_value, getpath(), p_setting);
 }
 
-bool MCContainer::replace(MCExecContext &ctxt, MCValueRef p_replacement, MCRange p_range)
+bool OXTContainer::replace(OXTExecContext &ctxt, OXTValueRef p_replacement, OXTRange p_range)
 {
     return m_variable -> replace(ctxt, p_replacement, p_range, getpath());
 }
 
-bool MCContainer::deleterange(MCExecContext &ctxt, MCRange p_range)
+bool OXTContainer::deleterange(OXTExecContext &ctxt, OXTRange p_range)
 {
     return m_variable -> deleterange(ctxt, p_range, getpath());
 }
 
-bool MCContainer::remove(MCExecContext& ctxt)
+bool OXTContainer::remove(OXTExecContext& ctxt)
 {
 	return m_variable -> remove(ctxt, getpath());
 }
 
-bool MCContainer::set_valueref(MCValueRef p_value)
+bool OXTContainer::set_valueref(OXTValueRef p_value)
 {
     m_variable -> clearuql();
     return m_variable -> setvalueref(getpath(), false, p_value);
 }
 
-MCValueRef MCContainer::get_valueref()
+OXTValueRef OXTContainer::get_valueref()
 {
 	return m_variable -> getvalueref(getpath(), false);
 }
 
-bool MCContainer::clear(void)
+bool OXTContainer::clear(void)
 {
-	return set_valueref(kMCEmptyString);
+	return set_valueref(kOXTEmptyString);
 }
 
-bool MCContainer::set_real(double p_real)
+bool OXTContainer::set_real(double p_real)
 {
     if (m_path_length == 0)
     {
@@ -1365,25 +1365,25 @@ bool MCContainer::set_real(double p_real)
         return true;
     }
     
-	MCAutoNumberRef t_number;
-	if (!MCNumberCreateWithReal(p_real, &t_number))
+	OXTAutoNumberRef t_number;
+	if (!OXTNumberCreateWithReal(p_real, &t_number))
 		return false;
 	return set_valueref(*t_number);
 }
 
-MCSpan<MCNameRef> MCContainer::getpath()
+OXTSpan<OXTNameRef> OXTContainer::getpath()
 {
-    MCNameRef *t_path = nullptr;
+    OXTNameRef *t_path = nullptr;
     if (m_path_length <= sizeof(m_short_path) / sizeof(m_short_path[0]))
         t_path = m_short_path;
     else
         t_path = m_long_path;
-    return MCMakeSpan(t_path, m_path_length);
+    return OXTMakeSpan(t_path, m_path_length);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCVarref::~MCVarref()
+OXTVarref::~OXTVarref()
 {
     if (dimensions <= 1)
         delete exp;
@@ -1391,16 +1391,16 @@ MCVarref::~MCVarref()
     {
         for(uint4 i = 0; i < dimensions; ++i)
             delete exps[i];
-        MCMemoryDeleteArray(exps); /* Allocated with MCMemoryNewArray() */
+        OXTMemoryDeleteArray(exps); /* Allocated with OXTMemoryNewArray() */
     }
 }
 
-MCVariable *MCVarref::fetchvar(MCExecContext& ctxt)
+OXTVariable *OXTVarref::fetchvar(OXTExecContext& ctxt)
 {
 	// MW-2009-01-28: [[ Inherited parentScripts ]]
 	// If we are in parentScript context, then fetch the script local from there,
 	// otherwise use the information stored in this.
-	MCParentScriptUse *t_parentscript;
+	OXTParentScriptUse *t_parentscript;
 	t_parentscript = ctxt . GetParentScript();
 	if (!isscriptlocal || t_parentscript == NULL)
 	{
@@ -1410,15 +1410,15 @@ MCVariable *MCVarref::fetchvar(MCExecContext& ctxt)
 		return handler -> getvar(index, isparam);
 	}
 	
-	return MCScriptObjectGetBehaviorVariable(t_parentscript, ctxt . GetParentScriptObject(), index);
+	return OXTScriptObjectGetBehaviorVariable(t_parentscript, ctxt . GetParentScriptObject(), index);
 }
 
-MCContainer *MCVarref::fetchcontainer(MCExecContext& ctxt)
+OXTContainer *OXTVarref::fetchcontainer(OXTExecContext& ctxt)
 {
 	// MW-2009-01-28: [[ Inherited parentScripts ]]
 	// If we are in parentScript context, then fetch the script local from there,
 	// otherwise use the information stored in this.
-	MCParentScriptUse *t_parentscript;
+	OXTParentScriptUse *t_parentscript;
 	t_parentscript = ctxt . GetParentScript();
 	if (!isscriptlocal || t_parentscript == NULL)
 		return handler -> getcontainer(index, isparam);
@@ -1426,12 +1426,12 @@ MCContainer *MCVarref::fetchcontainer(MCExecContext& ctxt)
     return nil;
 }
 
-MCVariable *MCVarref::fetchwholevar(MCExecContext& ctxt)
+OXTVariable *OXTVarref::fetchwholevar(OXTExecContext& ctxt)
 {
     if (dimensions != 0 || isparam)
         return nullptr;
     
-    // A deferred variable is computed by MCDeferredVarref::evalcontainer, so
+    // A deferred variable is computed by OXTDeferredVarref::evalcontainer, so
     // it has to go the long way round until that has happened.
     if (ref != nullptr && ref->isdeferred())
         return nullptr;
@@ -1439,15 +1439,15 @@ MCVariable *MCVarref::fetchwholevar(MCExecContext& ctxt)
     return fetchvar(ctxt);
 }
 
-void MCVarref::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTVarref::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
     // OXT-Beyond: the compile step's fast path for a whole local of the
-    // handler (variable.h, MCfastpaths). fetchwholevar would find the same
+    // handler (variable.h, OXTfastpaths). fetchwholevar would find the same
     // variable through fetchvar (no keys, no parameter, no deferred or
-    // script-local variable), and MCVariable::eval_ctxt copies its value
+    // script-local variable), and OXTVariable::eval_ctxt copies its value
     // with nothing else to do for a whole variable, so the result is the
     // one the code below gives.
-    if (MCfastpaths && islocal())
+    if (OXTfastpaths && islocal())
     {
         handler -> getvar(index, False) -> eval_ctxt(ctxt, r_value);
         return;
@@ -1466,10 +1466,10 @@ void MCVarref::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
             return;
         }
         
-        MCVariable *t_var = fetchwholevar(ctxt);
+        OXTVariable *t_var = fetchwholevar(ctxt);
         if (t_var != nullptr)
         {
-            if (t_var->eval_ctxt(ctxt, MCSpan<MCNameRef>(), r_value))
+            if (t_var->eval_ctxt(ctxt, OXTSpan<OXTNameRef>(), r_value))
                 return;
             
             ctxt . Throw();
@@ -1477,7 +1477,7 @@ void MCVarref::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
         }
     }
     
-    MCContainer t_container;
+    OXTContainer t_container;
     if (evalcontainer(ctxt, t_container)
             && t_container.eval_ctxt(ctxt, r_value))
         return;
@@ -1485,17 +1485,17 @@ void MCVarref::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
     ctxt . Throw();
 }
 
-bool MCVarref::evalcontainer(MCExecContext& ctxt, MCContainer& r_container)
+bool OXTVarref::evalcontainer(OXTExecContext& ctxt, OXTContainer& r_container)
 {
     return resolve(ctxt, r_container);
 }
 
-MCVarref *MCVarref::getrootvarref(void)
+OXTVarref *OXTVarref::getrootvarref(void)
 {
 	return this;
 }
 
-bool MCVarref::set(MCExecContext& ctxt, MCValueRef p_value, MCVariableSettingStyle p_setting)
+bool OXTVarref::set(OXTExecContext& ctxt, OXTValueRef p_value, OXTVariableSettingStyle p_setting)
 {
     // As for eval_ctxt, a whole variable or parameter is written directly.
     if (dimensions == 0)
@@ -1503,19 +1503,19 @@ bool MCVarref::set(MCExecContext& ctxt, MCValueRef p_value, MCVariableSettingSty
         if (isparam)
             return fetchcontainer(ctxt)->set(ctxt, p_value, p_setting);
         
-        MCVariable *t_var = fetchwholevar(ctxt);
+        OXTVariable *t_var = fetchwholevar(ctxt);
         if (t_var != nullptr)
-            return t_var->set(ctxt, p_value, MCSpan<MCNameRef>(), p_setting);
+            return t_var->set(ctxt, p_value, OXTSpan<OXTNameRef>(), p_setting);
     }
     
-	MCContainer t_container;
+	OXTContainer t_container;
     if (!evalcontainer(ctxt, t_container))
 		return false;
 	
 	return t_container.set(ctxt, p_value, p_setting);
 }
 
-bool MCVarref::give_value(MCExecContext& ctxt, MCExecValue p_value, MCVariableSettingStyle p_setting)
+bool OXTVarref::give_value(OXTExecContext& ctxt, OXTExecValue p_value, OXTVariableSettingStyle p_setting)
 {
     // As for eval_ctxt, a whole variable or parameter is written directly.
     if (dimensions == 0)
@@ -1523,30 +1523,30 @@ bool MCVarref::give_value(MCExecContext& ctxt, MCExecValue p_value, MCVariableSe
         if (isparam)
             return fetchcontainer(ctxt)->give_value(ctxt, p_value, p_setting);
         
-        MCVariable *t_var = fetchwholevar(ctxt);
+        OXTVariable *t_var = fetchwholevar(ctxt);
         if (t_var != nullptr)
-            return t_var->give_value(ctxt, p_value, MCSpan<MCNameRef>(), p_setting);
+            return t_var->give_value(ctxt, p_value, OXTSpan<OXTNameRef>(), p_setting);
     }
     
-    MCContainer t_container;
+    OXTContainer t_container;
     if (!evalcontainer(ctxt, t_container))
 		return false;
 	
     return t_container.give_value(ctxt, p_value, p_setting);
 }
 
-bool MCVarref::replace(MCExecContext &ctxt, MCValueRef p_replacement, MCRange p_range)
+bool OXTVarref::replace(OXTExecContext &ctxt, OXTValueRef p_replacement, OXTRange p_range)
 {
-    MCContainer t_container;
+    OXTContainer t_container;
     if (!evalcontainer(ctxt, t_container))
         return false;
     
     return t_container.replace(ctxt, p_replacement, p_range);
 }
 
-bool MCVarref::deleterange(MCExecContext &ctxt, MCRange p_range)
+bool OXTVarref::deleterange(OXTExecContext &ctxt, OXTRange p_range)
 {
-    MCContainer t_container;
+    OXTContainer t_container;
     if (!evalcontainer(ctxt, t_container))
         return false;
     
@@ -1565,9 +1565,9 @@ bool MCVarref::deleterange(MCExecContext &ctxt, MCRange p_range)
 // From HyperXTalk (Emily-Elizabeth Howard, commit 2144ce3a, HyperXTalk #608),
 // tried only for one word between the brackets, so that the errors of every
 // other key that fails to compile are the ones they were
-static bool MCVarrefKeywordKey(MCScriptPoint &sp, MCExpression *&r_key)
+static bool OXTVarrefKeywordKey(OXTScriptPoint &sp, OXTExpression *&r_key)
 {
-	MCScriptPoint t_start(sp);
+	OXTScriptPoint t_start(sp);
 
 	// One word, then "]"
 	Symbol_type t_type;
@@ -1576,7 +1576,7 @@ static bool MCVarrefKeywordKey(MCScriptPoint &sp, MCExpression *&r_key)
 		sp.restore(t_start);
 		return false;
 	}
-	MCNewAutoNameRef t_word;
+	OXTNewAutoNameRef t_word;
 	t_word = sp.gettoken_nameref();
 
 	// Only a word of the language's expressions (the factor table: from,
@@ -1600,10 +1600,10 @@ static bool MCVarrefKeywordKey(MCScriptPoint &sp, MCExpression *&r_key)
 	// Does the word read as an expression? Its errors are not kept: if it
 	// does not, it is the key, and if it does, it is read again below
 	sp.restore(t_start);
-	MCExpression *t_exp = nullptr;
+	OXTExpression *t_exp = nullptr;
 	bool t_reads;
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		t_reads = sp.parseexp(False, True, &t_exp) == PS_NORMAL;
 	}
 	delete t_exp;
@@ -1613,11 +1613,11 @@ static bool MCVarrefKeywordKey(MCScriptPoint &sp, MCExpression *&r_key)
 
 	// It does not: the word is the key, and sp goes to the "]"
 	/* UNCHECKED */ sp.next(t_type);
-	r_key = new (nothrow) MCLiteral(*t_word);
+	r_key = new (nothrow) OXTLiteral(*t_word);
 	return r_key != nullptr;
 }
 
-Parse_stat MCVarref::parsearray(MCScriptPoint &sp)
+Parse_stat OXTVarref::parsearray(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 
@@ -1641,8 +1641,8 @@ Parse_stat MCVarref::parsearray(MCScriptPoint &sp)
 		// is read, and fails, exactly as before. From HyperXTalk (Emily-
 		// Elizabeth Howard, commit 2144ce3a, "Fix debugger failure when array
 		// keys are reserved words", HyperXTalk #608)
-		MCExpression *t_new_dimension = nullptr;
-		if (dimensions != 255 && MCVarrefKeywordKey(sp, t_new_dimension))
+		OXTExpression *t_new_dimension = nullptr;
+		if (dimensions != 255 && OXTVarrefKeywordKey(sp, t_new_dimension))
 			;
 		else if (dimensions == 255 || sp.parseexp(False, True, &t_new_dimension) != PS_NORMAL)
 		{
@@ -1663,9 +1663,9 @@ Parse_stat MCVarref::parsearray(MCScriptPoint &sp)
 		}
 		else if (dimensions == 1)
 		{
-			MCExpression *t_current_exp = exp;
+			OXTExpression *t_current_exp = exp;
 			uindex_t t_dimensions = dimensions;
-			if (!MCMemoryNewArray(2, exps, t_dimensions))
+			if (!OXTMemoryNewArray(2, exps, t_dimensions))
 				return PS_ERROR;
 			exps[0] = t_current_exp;
 			exps[1] = t_new_dimension;
@@ -1674,7 +1674,7 @@ Parse_stat MCVarref::parsearray(MCScriptPoint &sp)
 		else
 		{
 			uindex_t t_dimensions = dimensions;
-			if (!MCMemoryResizeArray(t_dimensions + 1, exps, t_dimensions))
+			if (!OXTMemoryResizeArray(t_dimensions + 1, exps, t_dimensions))
 				return PS_ERROR;
 			exps[dimensions] = t_new_dimension;
 			dimensions = t_dimensions;
@@ -1684,14 +1684,14 @@ Parse_stat MCVarref::parsearray(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-Exec_stat MCVarref::sets(const MCString &s)
+Exec_stat OXTVarref::sets(const OXTString &s)
 {
 	if (ref != NULL)
 		return ref->sets(s);
 	return handler->getvar(index, isparam)->sets(s);
 }
 
-void MCVarref::clear()
+void OXTVarref::clear()
 {
 	if (ref != NULL)
 		ref->clear(True);
@@ -1699,7 +1699,7 @@ void MCVarref::clear()
 		handler->getvar(index, isparam)->clear(True);
 }
 
-void MCVarref::clearuql()
+void OXTVarref::clearuql()
 {
 	if (ref != NULL)
 		ref->clearuql();
@@ -1712,19 +1712,19 @@ void MCVarref::clearuql()
 }
 
 // MW-2008-08-18: [[ Bug 6945 ]] Cannot delete a nested array key.
-bool MCVarref::dofree(MCExecContext& ctxt)
+bool OXTVarref::dofree(OXTExecContext& ctxt)
 {
-	MCContainer t_container;
+	OXTContainer t_container;
     if (!resolve(ctxt, t_container))
         return false;
     
 	return t_container.remove(ctxt);
 }
 
-class MCContainerBuilder
+class OXTContainerBuilder
 {
 public:
-    MCContainerBuilder(MCContainer& p_target)
+    OXTContainerBuilder(OXTContainer& p_target)
         : m_container(p_target)
     {
     }
@@ -1732,30 +1732,30 @@ public:
     /* Append a value-ref to the path. If the value-ref is a sequence array then
      * each element of the sequence will be added (as a value-ref); otherwise
      * value is converted to a name and appended. */
-    bool AppendValueRef(MCExecContext& ctxt, MCValueRef p_value)
+    bool AppendValueRef(OXTExecContext& ctxt, OXTValueRef p_value)
     {
-        MCValueTypeCode t_code = MCValueGetTypeCode(p_value);
-        if (t_code == kMCValueTypeCodeName)
-            return AppendNameRef((MCNameRef)p_value);
-        else if (t_code != kMCValueTypeCodeArray ||
-                 (MCArrayRef)p_value == kMCEmptyArray)
+        OXTValueTypeCode t_code = OXTValueGetTypeCode(p_value);
+        if (t_code == kOXTValueTypeCodeName)
+            return AppendNameRef((OXTNameRef)p_value);
+        else if (t_code != kOXTValueTypeCodeArray ||
+                 (OXTArrayRef)p_value == kOXTEmptyArray)
             return AppendNonArrayRef(ctxt, p_value);
         else
-            return AppendArrayRef(ctxt, (MCArrayRef)p_value);
+            return AppendArrayRef(ctxt, (OXTArrayRef)p_value);
     }
     
-    bool AppendNameSpan(MCSpan<MCNameRef> p_path)
+    bool AppendNameSpan(OXTSpan<OXTNameRef> p_path)
     {
-        for (MCNameRef t_name : p_path)
+        for (OXTNameRef t_name : p_path)
             if (!AppendNameRef(t_name))
                 return false;
         return true;
     }
     
 private:
-    bool AppendNonArrayRef(MCExecContext& ctxt, MCValueRef p_value)
+    bool AppendNonArrayRef(OXTExecContext& ctxt, OXTValueRef p_value)
     {
-        MCNewAutoNameRef t_name;
+        OXTNewAutoNameRef t_name;
         if (!ctxt.ConvertToName(p_value, &t_name))
         {
             ctxt.LegacyThrow(EE_VARIABLE_BADINDEX);
@@ -1766,23 +1766,23 @@ private:
     
     // (What it needs of the stack isn't in the frame of its caller, which is there
     // while the value is worked out that goes into the element.)
-    MC_NOT_DURING_CALLS bool AppendArrayRef(MCExecContext& ctxt, MCArrayRef p_value)
+    OXT_NOT_DURING_CALLS bool AppendArrayRef(OXTExecContext& ctxt, OXTArrayRef p_value)
     {
-        if (!MCArrayIsSequence(p_value))
+        if (!OXTArrayIsSequence(p_value))
         {
             ctxt . LegacyThrow(EE_VARIABLE_BADINDEX);
             return false;
         }
         
         // OXT-Beyond: no room for as many arrays as there are in each other
-        if (MCExecIsTooDeep(ctxt))
+        if (OXTExecIsTooDeep(ctxt))
             return false;
         
-        uindex_t t_length = MCArrayGetCount(p_value);
+        uindex_t t_length = OXTArrayGetCount(p_value);
         for(uindex_t t_index = 1; t_index <= t_length; t_index += 1)
         {
-            MCValueRef t_value_fetched;
-            if (!MCArrayFetchValueAtIndex(p_value, t_index, t_value_fetched))
+            OXTValueRef t_value_fetched;
+            if (!OXTArrayFetchValueAtIndex(p_value, t_index, t_value_fetched))
                 return false;
             if (!AppendValueRef(ctxt, t_value_fetched))
                 return false;
@@ -1790,14 +1790,14 @@ private:
         return true;
     }
 
-    bool AppendNameRef(MCNameRef p_name)
+    bool AppendNameRef(OXTNameRef p_name)
     {
-        if (m_container.m_path_length < MCContainer::kShortPathLength)
+        if (m_container.m_path_length < OXTContainer::kShortPathLength)
         {
-            m_container.m_short_path[m_container.m_path_length++] = MCValueRetain(p_name);
+            m_container.m_short_path[m_container.m_path_length++] = OXTValueRetain(p_name);
             return true;
         }
-        else if (m_container.m_path_length != MCContainer::kShortPathLength)
+        else if (m_container.m_path_length != OXTContainer::kShortPathLength)
         {
             if (m_container.m_path_length == m_container.m_long_path_capacity)
             {
@@ -1811,7 +1811,7 @@ private:
                 return false;
         }
         
-        m_container.m_long_path[m_container.m_path_length++] = MCValueRetain(p_name);
+        m_container.m_long_path[m_container.m_path_length++] = OXTValueRetain(p_name);
         
         return true;
     }
@@ -1819,30 +1819,30 @@ private:
     bool Extend(void)
     {
         // OXT-Beyond: (by more each time, or a long path is copied again and again)
-        return MCMemoryResizeArray(m_container.m_long_path_capacity +
-                                       MCU_max(m_container.m_long_path_capacity / 2, uindex_t(MCContainer::kLongPathSegmentLength)),
+        return OXTMemoryResizeArray(m_container.m_long_path_capacity +
+                                       OXTU_max(m_container.m_long_path_capacity / 2, uindex_t(OXTContainer::kLongPathSegmentLength)),
                                    m_container.m_long_path,
                                    m_container.m_long_path_capacity);
     }
     
     bool Switch(void)
     {
-        MCNameRef *t_long_path;
-        if (!MCMemoryNewArray(MCContainer::kLongPathSegmentLength, t_long_path))
+        OXTNameRef *t_long_path;
+        if (!OXTMemoryNewArray(OXTContainer::kLongPathSegmentLength, t_long_path))
             return false;
-        MCMemoryCopy(t_long_path, m_container.m_short_path, sizeof(m_container.m_short_path));
+        OXTMemoryCopy(t_long_path, m_container.m_short_path, sizeof(m_container.m_short_path));
         m_container.m_long_path = t_long_path;
-        m_container.m_long_path_capacity = MCContainer::kLongPathSegmentLength;
+        m_container.m_long_path_capacity = OXTContainer::kLongPathSegmentLength;
         return true;
     }
     
-    MCContainer& m_container;
+    OXTContainer& m_container;
 };
 
 // Resolve references to the appropriate element refered to by this Varref.
-bool MCVarref::resolve(MCExecContext& ctxt, MCContainer& r_container)
+bool OXTVarref::resolve(OXTExecContext& ctxt, OXTContainer& r_container)
 {
-    MCAssert(r_container.m_variable == nullptr && r_container.m_path_length == 0);
+    OXTAssert(r_container.m_variable == nullptr && r_container.m_path_length == 0);
     
     if (dimensions == 0 && !isparam)
     {
@@ -1850,28 +1850,28 @@ bool MCVarref::resolve(MCExecContext& ctxt, MCContainer& r_container)
         return true;
     }
 
-	MCExpression **t_dimensions;
+	OXTExpression **t_dimensions;
 	if (dimensions == 1)
 		t_dimensions = &exp;
 	else
 		t_dimensions = exps;
     
-    MCContainerBuilder t_builder(r_container);
+    OXTContainerBuilder t_builder(r_container);
     
     // AL-2014-08-20: [[ ArrayElementRefParams ]] If the Varref refers to a container then
     //  resolving the path requires appending the new dimensions to the old path
-    MCSpan<MCNameRef> t_old_path = getpath(ctxt);
+    OXTSpan<OXTNameRef> t_old_path = getpath(ctxt);
     if (t_old_path.length() > 0)
         if (!t_builder.AppendNameSpan(t_old_path))
             return false;
             
     // OXT-Beyond: a[a[a[...
-    if (MCExecIsTooDeepInAPage(ctxt))
+    if (OXTExecIsTooDeepInAPage(ctxt))
         return false;
 
     for(uindex_t i = 0; i < dimensions; i++)
 	{
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         if (!ctxt . EvalExprAsValueRef(t_dimensions[i], EE_VARIABLE_BADINDEX, &t_value))
             return false;
         
@@ -1887,7 +1887,7 @@ bool MCVarref::resolve(MCExecContext& ctxt, MCContainer& r_container)
     return true;
 }
 
-MCSpan<MCNameRef> MCVarref::getpath(MCExecContext& ctxt)
+OXTSpan<OXTNameRef> OXTVarref::getpath(OXTExecContext& ctxt)
 {
     if (!isparam)
         return {};
@@ -1897,17 +1897,17 @@ MCSpan<MCNameRef> MCVarref::getpath(MCExecContext& ctxt)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCDeferredVariable::createwithname(MCNameRef p_name, MCDeferredVariableComputeCallback p_callback, void *p_context, MCVariable*& r_var)
+bool OXTDeferredVariable::createwithname(OXTNameRef p_name, OXTDeferredVariableComputeCallback p_callback, void *p_context, OXTVariable*& r_var)
 {
-	MCDeferredVariable *self;
-	self = new (nothrow) MCDeferredVariable;
+	OXTDeferredVariable *self;
+	self = new (nothrow) OXTDeferredVariable;
 	if (self == nil)
 		return false;
 
 	self -> next = nil;
-	self -> name = MCValueRetain(p_name);
+	self -> name = OXTValueRetain(p_name);
 
-	self -> value . type = kMCExecValueTypeNone;
+	self -> value . type = kOXTExecValueTypeNone;
     self -> value . valueref_value = nil;
 	self -> is_msg = false;
 	self -> is_env = false;
@@ -1923,40 +1923,40 @@ bool MCDeferredVariable::createwithname(MCNameRef p_name, MCDeferredVariableComp
 	return true;
 }
 
-bool MCDeferredVariable::compute(void)
+bool OXTDeferredVariable::compute(void)
 {
 	// Compute can only be called once. By setting deferred to false here, any
-	// future access of the variable via an MCDeferredVarref will result in this
+	// future access of the variable via an OXTDeferredVarref will result in this
 	// not being called.
 	is_deferred = false;
 
     return m_callback(m_context, this);
 }
 
-void MCDeferredVarref::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTDeferredVarref::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
-    if (ref -> isdeferred() && !static_cast<MCDeferredVariable *>(ref) -> compute())
+    if (ref -> isdeferred() && !static_cast<OXTDeferredVariable *>(ref) -> compute())
     {
         ctxt . Throw();
         return;
     }
 
-    MCVarref::eval_ctxt(ctxt, r_value);
+    OXTVarref::eval_ctxt(ctxt, r_value);
 }
 
-bool MCDeferredVarref::evalcontainer(MCExecContext &ctxt, MCContainer& r_container)
+bool OXTDeferredVarref::evalcontainer(OXTExecContext &ctxt, OXTContainer& r_container)
 {
     // OXT-Beyond: a variable that cannot be computed (a web form that breaks
     //   off before its end) is an error here too. This said that all was well,
     //   and the engine crashed where a script wrote into $_POST before it had
     //   read it.
-    if (ref -> isdeferred() && !static_cast<MCDeferredVariable *>(ref) -> compute())
+    if (ref -> isdeferred() && !static_cast<OXTDeferredVariable *>(ref) -> compute())
     {
         ctxt . LegacyThrow(EE_CHUNK_CANTGETDEST);
         return false;
     }
 
-    return MCVarref::evalcontainer(ctxt, r_container);
+    return OXTVarref::evalcontainer(ctxt, r_container);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

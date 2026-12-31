@@ -46,209 +46,209 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCParseParameters(MCParameter*& p_parameters, const char *p_format, ...);
+bool OXTParseParameters(OXTParameter*& p_parameters, const char *p_format, ...);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 typedef enum
 {
-    kMCInputCapitalizeNone = 0,
-    kMCInputCapitalizeCharacters = 0x1000,
-    kMCInputCapitalizeWords = 0x2000,
-    kMCInputCapitalizeSentences = 0x4000,
-} MCInputCapitalizationType;
+    kOXTInputCapitalizeNone = 0,
+    kOXTInputCapitalizeCharacters = 0x1000,
+    kOXTInputCapitalizeWords = 0x2000,
+    kOXTInputCapitalizeSentences = 0x4000,
+} OXTInputCapitalizationType;
 
-static MCNativeControlEnumEntry s_autocapitalizationtype_enum[] = 
+static OXTNativeControlEnumEntry s_autocapitalizationtype_enum[] = 
 {
-    {"none", kMCInputCapitalizeNone},
-    {"words", kMCInputCapitalizeWords},
-    {"sentences", kMCInputCapitalizeSentences},
-    {"all characters", kMCInputCapitalizeCharacters},
+    {"none", kOXTInputCapitalizeNone},
+    {"words", kOXTInputCapitalizeWords},
+    {"sentences", kOXTInputCapitalizeSentences},
+    {"all characters", kOXTInputCapitalizeCharacters},
     {nil, 0},
 };
 
 typedef enum
 {
-    kMCInputAutocorrectionNo,
-    kMCInputAutocorrectionYes,
-    kMCInputAutocorrectionDefault = kMCInputAutocorrectionYes,
-} MCInputAutocorrectionType;
+    kOXTInputAutocorrectionNo,
+    kOXTInputAutocorrectionYes,
+    kOXTInputAutocorrectionDefault = kOXTInputAutocorrectionYes,
+} OXTInputAutocorrectionType;
 
-static MCNativeControlEnumEntry s_autocorrectiontype_enum[] = 
+static OXTNativeControlEnumEntry s_autocorrectiontype_enum[] = 
 {
-    {"default", kMCInputAutocorrectionDefault},
-    {"no", kMCInputAutocorrectionNo},
-    {"yes", kMCInputAutocorrectionYes},
+    {"default", kOXTInputAutocorrectionDefault},
+    {"no", kOXTInputAutocorrectionNo},
+    {"yes", kOXTInputAutocorrectionYes},
     {nil, 0},
 };
 
 typedef enum
 {
-    kMCInputKeyboardTypeAlphabet = 0x1, // TYPE_CLASS_TEXT
-    kMCInputKeyboardTypeNumeric = (0x2 | 0x1000 | 0x2000), // TYPE_CLASS_NUMBER | TYPE_NUMBER_FLAG_SIGNED | TYPE_NUMBER_FLAG_DECIMAL
-    kMCInputKeyboardTypeURL = (0x1 | 0x10), // TYPE_CLASS_TEXT | TYPE_TEXT_VARIATION_URI
-    kMCInputKeyboardTypeNumber = 0x2, // TYPE_CLASS_NUMBER
-    kMCInputKeyboardTypePhone = 0x3, // TYPE_CLASS_PHONE
-    kMCInputKeyboardTypeContact = (0x1 | 0x60), // TYPE_CLASS_TEXT | TYPE_TEXT_VARIATION_PERSON_NAME
-    kMCInputKeyboardTypeEmail = (0x1 | 0x20), // TYPE_CLASS_TEXT | TYPE_TEXT_VARIATION_EMAIL_ADDRESS
-    kMCInputKeyboardTypeDecimal = kMCInputKeyboardTypeNumeric,
-    kMCInputKeyboardTypeDefault = kMCInputKeyboardTypeAlphabet,
-} MCInputKeyboardType;
+    kOXTInputKeyboardTypeAlphabet = 0x1, // TYPE_CLASS_TEXT
+    kOXTInputKeyboardTypeNumeric = (0x2 | 0x1000 | 0x2000), // TYPE_CLASS_NUMBER | TYPE_NUMBER_FLAG_SIGNED | TYPE_NUMBER_FLAG_DECIMAL
+    kOXTInputKeyboardTypeURL = (0x1 | 0x10), // TYPE_CLASS_TEXT | TYPE_TEXT_VARIATION_URI
+    kOXTInputKeyboardTypeNumber = 0x2, // TYPE_CLASS_NUMBER
+    kOXTInputKeyboardTypePhone = 0x3, // TYPE_CLASS_PHONE
+    kOXTInputKeyboardTypeContact = (0x1 | 0x60), // TYPE_CLASS_TEXT | TYPE_TEXT_VARIATION_PERSON_NAME
+    kOXTInputKeyboardTypeEmail = (0x1 | 0x20), // TYPE_CLASS_TEXT | TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+    kOXTInputKeyboardTypeDecimal = kOXTInputKeyboardTypeNumeric,
+    kOXTInputKeyboardTypeDefault = kOXTInputKeyboardTypeAlphabet,
+} OXTInputKeyboardType;
 
-static MCNativeControlEnumEntry s_keyboard_type_enum[] =
+static OXTNativeControlEnumEntry s_keyboard_type_enum[] =
 {
-    { "default", kMCInputKeyboardTypeDefault},
-    { "alphabet", kMCInputKeyboardTypeAlphabet},
-    { "numeric", kMCInputKeyboardTypeNumeric},
-    { "url", kMCInputKeyboardTypeURL},
-    { "number", kMCInputKeyboardTypeNumber},
-    { "phone", kMCInputKeyboardTypePhone},
-    { "contact", kMCInputKeyboardTypeContact},
-    { "email", kMCInputKeyboardTypeEmail},
-    { "decimal", kMCInputKeyboardTypeDecimal},
+    { "default", kOXTInputKeyboardTypeDefault},
+    { "alphabet", kOXTInputKeyboardTypeAlphabet},
+    { "numeric", kOXTInputKeyboardTypeNumeric},
+    { "url", kOXTInputKeyboardTypeURL},
+    { "number", kOXTInputKeyboardTypeNumber},
+    { "phone", kOXTInputKeyboardTypePhone},
+    { "contact", kOXTInputKeyboardTypeContact},
+    { "email", kOXTInputKeyboardTypeEmail},
+    { "decimal", kOXTInputKeyboardTypeDecimal},
     {nil, 0},
 };
 
 typedef enum
 {
-    kMCInputReturnKeyTypeDefault = 0x0, // IME_ACTION_UNSPECIFIED
-    kMCInputReturnKeyTypeGo = 0x2, // IME_ACTION_GO
-    kMCInputReturnKeyTypeNext = 0x5, // IME_ACTION_NEXT
-    kMCInputReturnKeyTypeSearch = 0x3, // IME_ACTION_SEARCH
-    kMCInputReturnKeyTypeSend = 0x4, // IME_ACTION_SEND
-    kMCInputReturnKeyTypeDone = 0x6, // IME_ACTION_DONE
-} MCInputReturnKeyType;
+    kOXTInputReturnKeyTypeDefault = 0x0, // IME_ACTION_UNSPECIFIED
+    kOXTInputReturnKeyTypeGo = 0x2, // IME_ACTION_GO
+    kOXTInputReturnKeyTypeNext = 0x5, // IME_ACTION_NEXT
+    kOXTInputReturnKeyTypeSearch = 0x3, // IME_ACTION_SEARCH
+    kOXTInputReturnKeyTypeSend = 0x4, // IME_ACTION_SEND
+    kOXTInputReturnKeyTypeDone = 0x6, // IME_ACTION_DONE
+} OXTInputReturnKeyType;
 
-static MCNativeControlEnumEntry s_return_key_type_enum[] =
+static OXTNativeControlEnumEntry s_return_key_type_enum[] =
 {
-    { "default", kMCInputReturnKeyTypeDefault },
-    { "done", kMCInputReturnKeyTypeDone },
-    { "go", kMCInputReturnKeyTypeGo },
-    { "next", kMCInputReturnKeyTypeNext },
-    { "search", kMCInputReturnKeyTypeSearch },
-    { "send", kMCInputReturnKeyTypeSend },
+    { "default", kOXTInputReturnKeyTypeDefault },
+    { "done", kOXTInputReturnKeyTypeDone },
+    { "go", kOXTInputReturnKeyTypeGo },
+    { "next", kOXTInputReturnKeyTypeNext },
+    { "search", kOXTInputReturnKeyTypeSearch },
+    { "send", kOXTInputReturnKeyTypeSend },
     { nil, 0 },
 };
 
 typedef enum
 {
-    kMCInputContentTypePlain,
-    kMCInputContentTypePassword,
-} MCInputContentType;
+    kOXTInputContentTypePlain,
+    kOXTInputContentTypePassword,
+} OXTInputContentType;
 
-static MCNativeControlEnumEntry s_content_type_enum[] =
+static OXTNativeControlEnumEntry s_content_type_enum[] =
 {
-    { "plain", kMCInputContentTypePlain },
-    { "password", kMCInputContentTypePassword },
+    { "plain", kOXTInputContentTypePlain },
+    { "password", kOXTInputContentTypePassword },
     { nil, 0 },
 };
 
 typedef enum
 {
-    kMCInputDataTypeWebUrl = 0x1,
-    kMCInputDataTypeEmailAddress = 0x2,
-    kMCInputDataTypePhoneNumber = 0x4,
-    kMCInputDataTypeMapAddress = 0x8,
-    kMCInputDataTypeAll = (0x1 | 0x2 | 0x4 | 0x8)
-} MCInputDataType;
+    kOXTInputDataTypeWebUrl = 0x1,
+    kOXTInputDataTypeEmailAddress = 0x2,
+    kOXTInputDataTypePhoneNumber = 0x4,
+    kOXTInputDataTypeMapAddress = 0x8,
+    kOXTInputDataTypeAll = (0x1 | 0x2 | 0x4 | 0x8)
+} OXTInputDataType;
 
-static MCNativeControlEnumEntry s_datadetectortype_enum[] =
+static OXTNativeControlEnumEntry s_datadetectortype_enum[] =
 {
-    { "link", kMCInputDataTypeWebUrl },
-    { "address", kMCInputDataTypeMapAddress },
-    { "phone number", kMCInputDataTypePhoneNumber },
-    { "email", kMCInputDataTypeEmailAddress },
+    { "link", kOXTInputDataTypeWebUrl },
+    { "address", kOXTInputDataTypeMapAddress },
+    { "phone number", kOXTInputDataTypePhoneNumber },
+    { "email", kOXTInputDataTypeEmailAddress },
     { nil, 0 },
 };
 
 typedef enum
 {
-    kMCInputTextAlignCenter = 0x1,
-    kMCInputTextAlignLeft = 0x3,
-    kMCInputTextAlignRight = 0x5,
-} MCInputTextAlign;
+    kOXTInputTextAlignCenter = 0x1,
+    kOXTInputTextAlignLeft = 0x3,
+    kOXTInputTextAlignRight = 0x5,
+} OXTInputTextAlign;
 
-static MCNativeControlEnumEntry s_textalign_enum[] =
+static OXTNativeControlEnumEntry s_textalign_enum[] =
 {
-    { "center", kMCInputTextAlignCenter },
-    { "left", kMCInputTextAlignLeft },
-    { "right", kMCInputTextAlignRight },
+    { "center", kOXTInputTextAlignCenter },
+    { "left", kOXTInputTextAlignLeft },
+    { "right", kOXTInputTextAlignRight },
     { nil, 0 },
 };
 
 typedef enum
 {
-	kMCInputVerticalAlignCenter = 0x10,
-	kMCInputVerticalAlignTop = 0x30,
-	kMCInputVerticalAlignBottom = 0x50,
-} MCInputVerticalAlign;
+	kOXTInputVerticalAlignCenter = 0x10,
+	kOXTInputVerticalAlignTop = 0x30,
+	kOXTInputVerticalAlignBottom = 0x50,
+} OXTInputVerticalAlign;
 
-static MCNativeControlEnumEntry s_verticalalign_enum[] =
+static OXTNativeControlEnumEntry s_verticalalign_enum[] =
 {
-	{ "center", kMCInputVerticalAlignCenter },
-	{ "top", kMCInputVerticalAlignTop },
-	{ "bottom", kMCInputVerticalAlignBottom },
+	{ "center", kOXTInputVerticalAlignCenter },
+	{ "top", kOXTInputVerticalAlignTop },
+	{ "bottom", kOXTInputVerticalAlignBottom },
 	{ nil, 0 },
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCAndroidInputControl: public MCAndroidControl
+class OXTAndroidInputControl: public OXTAndroidControl
 {
 protected:
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
-    static MCNativeControlActionInfo kActions[];
-	static MCNativeControlActionTable kActionTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
+    static OXTNativeControlActionInfo kActions[];
+	static OXTNativeControlActionTable kActionTable;
 
 public:
-    MCAndroidInputControl(void);
+    OXTAndroidInputControl(void);
     
-	virtual MCNativeControlType GetType(void);
-    virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
-    virtual const MCNativeControlActionTable *getactiontable(void) const { return &kActionTable; }
+	virtual OXTNativeControlType GetType(void);
+    virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+    virtual const OXTNativeControlActionTable *getactiontable(void) const { return &kActionTable; }
     
     void SetMultiLine(bool p_multiline);
     
-    void SetMultiLine(MCExecContext& ctxt, bool p_multiline);
-    void SetText(MCExecContext& ctxt, MCStringRef p_string);
-    void SetTextColor(MCExecContext& ctxt, const MCNativeControlColor& p_color);
-    void SetTextSize(MCExecContext& ctxt, uinteger_t p_size);
-    void SetTextAlign(MCExecContext& ctxt, MCNativeControlInputTextAlign p_align);
-    void SetVerticalTextAlign(MCExecContext& ctxt, MCNativeControlInputVerticalAlign p_align);
-    void SetEnabled(MCExecContext& ctxt, bool p_value);
-	void SetEditable(MCExecContext& ctxt, bool p_value);
-    void SetAutoCapitalizationType(MCExecContext& ctxt, MCNativeControlInputCapitalizationType p_type);
-    void SetAutoCorrectionType(MCExecContext& ctxt, MCNativeControlInputAutocorrectionType p_type);
-    void SetKeyboardType(MCExecContext& ctxt, MCNativeControlInputKeyboardType p_type);
-    void SetReturnKey(MCExecContext& ctxt, MCNativeControlInputReturnKeyType p_key);
-    void SetContentType(MCExecContext& ctxt, MCNativeControlInputContentType p_type);
-    void SetScrollingEnabled(MCExecContext& ctxt, bool p_value);
-    void SetDataDetectorTypes(MCExecContext& ctxt, MCNativeControlInputDataDetectorType p_type);
-    void SetSelectedRange(MCExecContext& ctxt, const MCNativeControlRange& p_range);
+    void SetMultiLine(OXTExecContext& ctxt, bool p_multiline);
+    void SetText(OXTExecContext& ctxt, OXTStringRef p_string);
+    void SetTextColor(OXTExecContext& ctxt, const OXTNativeControlColor& p_color);
+    void SetTextSize(OXTExecContext& ctxt, uinteger_t p_size);
+    void SetTextAlign(OXTExecContext& ctxt, OXTNativeControlInputTextAlign p_align);
+    void SetVerticalTextAlign(OXTExecContext& ctxt, OXTNativeControlInputVerticalAlign p_align);
+    void SetEnabled(OXTExecContext& ctxt, bool p_value);
+	void SetEditable(OXTExecContext& ctxt, bool p_value);
+    void SetAutoCapitalizationType(OXTExecContext& ctxt, OXTNativeControlInputCapitalizationType p_type);
+    void SetAutoCorrectionType(OXTExecContext& ctxt, OXTNativeControlInputAutocorrectionType p_type);
+    void SetKeyboardType(OXTExecContext& ctxt, OXTNativeControlInputKeyboardType p_type);
+    void SetReturnKey(OXTExecContext& ctxt, OXTNativeControlInputReturnKeyType p_key);
+    void SetContentType(OXTExecContext& ctxt, OXTNativeControlInputContentType p_type);
+    void SetScrollingEnabled(OXTExecContext& ctxt, bool p_value);
+    void SetDataDetectorTypes(OXTExecContext& ctxt, OXTNativeControlInputDataDetectorType p_type);
+    void SetSelectedRange(OXTExecContext& ctxt, const OXTNativeControlRange& p_range);
     
-    void GetMultiLine(MCExecContext& ctxt, bool& r_multiline);
-    void GetText(MCExecContext& ctxt, MCStringRef& r_string);
-    void GetTextColor(MCExecContext& ctxt, MCNativeControlColor& r_color);
-    void GetTextSize(MCExecContext& ctxt, uinteger_t& r_size);
-    void GetTextAlign(MCExecContext& ctxt, MCNativeControlInputTextAlign& r_align);
-    void GetVerticalTextAlign(MCExecContext& ctxt, MCNativeControlInputVerticalAlign& r_align);
-    void GetEnabled(MCExecContext& ctxt, bool& r_value);
-	void GetEditable(MCExecContext& ctxt, bool& r_value);
-    void GetAutoCapitalizationType(MCExecContext& ctxt, MCNativeControlInputCapitalizationType& r_type);
-    void GetAutoCorrectionType(MCExecContext& ctxt, MCNativeControlInputAutocorrectionType& r_type);
-    void GetKeyboardType(MCExecContext& ctxt, MCNativeControlInputKeyboardType& r_type);
-    void GetReturnKey(MCExecContext& ctxt, MCNativeControlInputReturnKeyType& r_key);
-    void GetContentType(MCExecContext& ctxt, MCNativeControlInputContentType& r_type);
-    void GetScrollingEnabled(MCExecContext& ctxt, bool& r_value);
-    void GetDataDetectorTypes(MCExecContext& ctxt, MCNativeControlInputDataDetectorType& r_type);
-    void GetSelectedRange(MCExecContext& ctxt, MCNativeControlRange& r_range);
+    void GetMultiLine(OXTExecContext& ctxt, bool& r_multiline);
+    void GetText(OXTExecContext& ctxt, OXTStringRef& r_string);
+    void GetTextColor(OXTExecContext& ctxt, OXTNativeControlColor& r_color);
+    void GetTextSize(OXTExecContext& ctxt, uinteger_t& r_size);
+    void GetTextAlign(OXTExecContext& ctxt, OXTNativeControlInputTextAlign& r_align);
+    void GetVerticalTextAlign(OXTExecContext& ctxt, OXTNativeControlInputVerticalAlign& r_align);
+    void GetEnabled(OXTExecContext& ctxt, bool& r_value);
+	void GetEditable(OXTExecContext& ctxt, bool& r_value);
+    void GetAutoCapitalizationType(OXTExecContext& ctxt, OXTNativeControlInputCapitalizationType& r_type);
+    void GetAutoCorrectionType(OXTExecContext& ctxt, OXTNativeControlInputAutocorrectionType& r_type);
+    void GetKeyboardType(OXTExecContext& ctxt, OXTNativeControlInputKeyboardType& r_type);
+    void GetReturnKey(OXTExecContext& ctxt, OXTNativeControlInputReturnKeyType& r_key);
+    void GetContentType(OXTExecContext& ctxt, OXTNativeControlInputContentType& r_type);
+    void GetScrollingEnabled(OXTExecContext& ctxt, bool& r_value);
+    void GetDataDetectorTypes(OXTExecContext& ctxt, OXTNativeControlInputDataDetectorType& r_type);
+    void GetSelectedRange(OXTExecContext& ctxt, OXTNativeControlRange& r_range);
     
 	// Input-specific actions
-	void ExecFocus(MCExecContext& ctxt);
+	void ExecFocus(OXTExecContext& ctxt);
     
 protected:
-    virtual ~MCAndroidInputControl(void);
+    virtual ~OXTAndroidInputControl(void);
     virtual jobject CreateView(void);
     virtual void DeleteView(jobject view);
     
@@ -258,29 +258,29 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCAndroidInputControl::kProperties[] =
+OXTPropertyInfo OXTAndroidInputControl::kProperties[] =
 {
-    DEFINE_RW_CTRL_PROPERTY(P_MULTI_LINE, Bool, MCAndroidInputControl, MultiLine)
-    DEFINE_RW_CTRL_PROPERTY(P_TEXT, String, MCAndroidInputControl, Text)
-    DEFINE_RW_CTRL_PROPERTY(P_UNICODE_TEXT, String, MCAndroidInputControl, Text)
-    DEFINE_RW_CTRL_CUSTOM_PROPERTY(P_TEXT_COLOR, NativeControlColor, MCAndroidInputControl, TextColor)
-    DEFINE_RW_CTRL_PROPERTY(P_FONT_SIZE, UInt32, MCAndroidInputControl, TextSize)
-    DEFINE_RW_CTRL_ENUM_PROPERTY(P_TEXT_ALIGN, NativeControlInputTextAlign, MCAndroidInputControl, TextAlign)
-    DEFINE_RW_CTRL_PROPERTY(P_ENABLED, Bool, MCAndroidInputControl, Enabled)
-    DEFINE_RW_CTRL_PROPERTY(P_EDITABLE, Bool, MCAndroidInputControl, Editable)
-    DEFINE_RW_CTRL_ENUM_PROPERTY(P_AUTO_CAPITALIZATION_TYPE, NativeControlInputCapitalizationType, MCAndroidInputControl, AutoCapitalizationType)
-    DEFINE_RW_CTRL_ENUM_PROPERTY(P_AUTOCORRECTION_TYPE, NativeControlInputAutocorrectionType, MCAndroidInputControl, AutoCorrectionType)
-    DEFINE_RW_CTRL_ENUM_PROPERTY(P_KEYBOARD_TYPE, NativeControlInputKeyboardType, MCAndroidInputControl, KeyboardType)
-    DEFINE_RW_CTRL_ENUM_PROPERTY(P_RETURN_KEY_TYPE, NativeControlInputReturnKeyType, MCAndroidInputControl, ReturnKey)
-    DEFINE_RW_CTRL_ENUM_PROPERTY(P_CONTENT_TYPE, NativeControlInputContentType, MCAndroidInputControl, ContentType)
-    DEFINE_RW_CTRL_PROPERTY(P_SCROLLING_ENABLED, Bool, MCAndroidInputControl, ScrollingEnabled)
-    DEFINE_RW_CTRL_SET_PROPERTY(P_DATA_DETECTOR_TYPES, NativeControlInputDataDetectorType, MCAndroidInputControl, DataDetectorTypes)
-    DEFINE_RW_CTRL_CUSTOM_PROPERTY(P_SELECTED_RANGE, NativeControlRange, MCAndroidInputControl, SelectedRange)
+    DEFINE_RW_CTRL_PROPERTY(P_MULTI_LINE, Bool, OXTAndroidInputControl, MultiLine)
+    DEFINE_RW_CTRL_PROPERTY(P_TEXT, String, OXTAndroidInputControl, Text)
+    DEFINE_RW_CTRL_PROPERTY(P_UNICODE_TEXT, String, OXTAndroidInputControl, Text)
+    DEFINE_RW_CTRL_CUSTOM_PROPERTY(P_TEXT_COLOR, NativeControlColor, OXTAndroidInputControl, TextColor)
+    DEFINE_RW_CTRL_PROPERTY(P_FONT_SIZE, UInt32, OXTAndroidInputControl, TextSize)
+    DEFINE_RW_CTRL_ENUM_PROPERTY(P_TEXT_ALIGN, NativeControlInputTextAlign, OXTAndroidInputControl, TextAlign)
+    DEFINE_RW_CTRL_PROPERTY(P_ENABLED, Bool, OXTAndroidInputControl, Enabled)
+    DEFINE_RW_CTRL_PROPERTY(P_EDITABLE, Bool, OXTAndroidInputControl, Editable)
+    DEFINE_RW_CTRL_ENUM_PROPERTY(P_AUTO_CAPITALIZATION_TYPE, NativeControlInputCapitalizationType, OXTAndroidInputControl, AutoCapitalizationType)
+    DEFINE_RW_CTRL_ENUM_PROPERTY(P_AUTOCORRECTION_TYPE, NativeControlInputAutocorrectionType, OXTAndroidInputControl, AutoCorrectionType)
+    DEFINE_RW_CTRL_ENUM_PROPERTY(P_KEYBOARD_TYPE, NativeControlInputKeyboardType, OXTAndroidInputControl, KeyboardType)
+    DEFINE_RW_CTRL_ENUM_PROPERTY(P_RETURN_KEY_TYPE, NativeControlInputReturnKeyType, OXTAndroidInputControl, ReturnKey)
+    DEFINE_RW_CTRL_ENUM_PROPERTY(P_CONTENT_TYPE, NativeControlInputContentType, OXTAndroidInputControl, ContentType)
+    DEFINE_RW_CTRL_PROPERTY(P_SCROLLING_ENABLED, Bool, OXTAndroidInputControl, ScrollingEnabled)
+    DEFINE_RW_CTRL_SET_PROPERTY(P_DATA_DETECTOR_TYPES, NativeControlInputDataDetectorType, OXTAndroidInputControl, DataDetectorTypes)
+    DEFINE_RW_CTRL_CUSTOM_PROPERTY(P_SELECTED_RANGE, NativeControlRange, OXTAndroidInputControl, SelectedRange)
 };
 
-MCObjectPropertyTable MCAndroidInputControl::kPropertyTable =
+OXTObjectPropertyTable OXTAndroidInputControl::kPropertyTable =
 {
-	&MCAndroidControl::kPropertyTable,
+	&OXTAndroidControl::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 	nil,
@@ -288,180 +288,180 @@ MCObjectPropertyTable MCAndroidInputControl::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCNativeControlActionInfo MCAndroidInputControl::kActions[] =
+OXTNativeControlActionInfo OXTAndroidInputControl::kActions[] =
 {
-    DEFINE_CTRL_EXEC_METHOD(Focus, Void, MCAndroidInputControl, Focus)
+    DEFINE_CTRL_EXEC_METHOD(Focus, Void, OXTAndroidInputControl, Focus)
 };
 
-MCNativeControlActionTable MCAndroidInputControl::kActionTable =
+OXTNativeControlActionTable OXTAndroidInputControl::kActionTable =
 {
-    &MCAndroidControl::kActionTable,
+    &OXTAndroidControl::kActionTable,
     sizeof(kActions) / sizeof(kActions[0]),
     &kActions[0],
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCAndroidInputControl::MCAndroidInputControl(void)
+OXTAndroidInputControl::OXTAndroidInputControl(void)
 {
     m_is_multiline = true;
 }
 
-MCAndroidInputControl::~MCAndroidInputControl(void)
+OXTAndroidInputControl::~OXTAndroidInputControl(void)
 {
     
 }
 
-MCNativeControlType MCAndroidInputControl::GetType(void)
+OXTNativeControlType OXTAndroidInputControl::GetType(void)
 {
-    return m_is_multiline ? kMCNativeControlTypeMultiLineInput : kMCNativeControlTypeInput;
+    return m_is_multiline ? kOXTNativeControlTypeMultiLineInput : kOXTNativeControlTypeInput;
 }
 
-void MCAndroidInputControl::SetMultiLine(bool p_multiline)
+void OXTAndroidInputControl::SetMultiLine(bool p_multiline)
 {
     jobject t_view = GetView();
     
     m_is_multiline = p_multiline;
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "setMultiLine", "vb", nil, p_multiline);
+        OXTAndroidObjectRemoteCall(t_view, "setMultiLine", "vb", nil, p_multiline);
 }
 
-void MCAndroidInputControl::SetMultiLine(MCExecContext& ctxt, bool p_multiline)
+void OXTAndroidInputControl::SetMultiLine(OXTExecContext& ctxt, bool p_multiline)
 {
     jobject t_view = GetView();
     
     m_is_multiline = p_multiline;
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "setMultiLine", "vb", nil, p_multiline);
+        OXTAndroidObjectRemoteCall(t_view, "setMultiLine", "vb", nil, p_multiline);
 }
 
-void MCAndroidInputControl::SetText(MCExecContext& ctxt, MCStringRef p_string)
+void OXTAndroidInputControl::SetText(OXTExecContext& ctxt, OXTStringRef p_string)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "setText", "vx", nil, p_string);
+        OXTAndroidObjectRemoteCall(t_view, "setText", "vx", nil, p_string);
 }
 
-void MCAndroidInputControl::SetTextColor(MCExecContext& ctxt, const MCNativeControlColor& p_color)
+void OXTAndroidInputControl::SetTextColor(OXTExecContext& ctxt, const OXTNativeControlColor& p_color)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "setTextColor", "viiii", nil, p_color . r >> 8, p_color . g >> 8, p_color . b >> 8, p_color . a >> 8);
+        OXTAndroidObjectRemoteCall(t_view, "setTextColor", "viiii", nil, p_color . r >> 8, p_color . g >> 8, p_color . b >> 8, p_color . a >> 8);
 }
 
-void MCAndroidInputControl::SetTextSize(MCExecContext& ctxt, uinteger_t p_size)
+void OXTAndroidInputControl::SetTextSize(OXTExecContext& ctxt, uinteger_t p_size)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "setTextSize", "vi", nil, p_size);
+        OXTAndroidObjectRemoteCall(t_view, "setTextSize", "vi", nil, p_size);
 }
 
-void MCAndroidInputControl::SetTextAlign(MCExecContext& ctxt, MCNativeControlInputTextAlign p_align)
+void OXTAndroidInputControl::SetTextAlign(OXTExecContext& ctxt, OXTNativeControlInputTextAlign p_align)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
     {
-        MCInputTextAlign t_align;
+        OXTInputTextAlign t_align;
         
         switch (p_align)
         {
-            case kMCNativeControlInputTextAlignCenter:
-                t_align = kMCInputTextAlignCenter;
+            case kOXTNativeControlInputTextAlignCenter:
+                t_align = kOXTInputTextAlignCenter;
                 break;
-            case kMCNativeControlInputTextAlignLeft:
-                t_align = kMCInputTextAlignLeft;
+            case kOXTNativeControlInputTextAlignLeft:
+                t_align = kOXTInputTextAlignLeft;
                 break;
-            case kMCNativeControlInputTextAlignRight:
-                t_align = kMCInputTextAlignRight;
+            case kOXTNativeControlInputTextAlignRight:
+                t_align = kOXTInputTextAlignRight;
                 break;
         }
         
-        MCAndroidObjectRemoteCall(t_view, "setTextAlign", "vi", nil, t_align);
+        OXTAndroidObjectRemoteCall(t_view, "setTextAlign", "vi", nil, t_align);
     }
 }
 
-void MCAndroidInputControl::SetVerticalTextAlign(MCExecContext& ctxt, MCNativeControlInputVerticalAlign p_align)
+void OXTAndroidInputControl::SetVerticalTextAlign(OXTExecContext& ctxt, OXTNativeControlInputVerticalAlign p_align)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
     {
-        MCInputVerticalAlign t_align;
+        OXTInputVerticalAlign t_align;
         
         switch (p_align)
         {
-            case kMCNativeControlInputVerticalAlignCenter:
-                t_align = kMCInputVerticalAlignCenter;
+            case kOXTNativeControlInputVerticalAlignCenter:
+                t_align = kOXTInputVerticalAlignCenter;
                 break;
-            case kMCNativeControlInputVerticalAlignTop:
-                t_align = kMCInputVerticalAlignTop;
+            case kOXTNativeControlInputVerticalAlignTop:
+                t_align = kOXTInputVerticalAlignTop;
                 break;
-            case kMCNativeControlInputVerticalAlignBottom:
-                t_align = kMCInputVerticalAlignBottom;
+            case kOXTNativeControlInputVerticalAlignBottom:
+                t_align = kOXTInputVerticalAlignBottom;
                 break;
         }
         
-        MCAndroidObjectRemoteCall(t_view, "setVerticalAlign", "vi", nil, t_align);
+        OXTAndroidObjectRemoteCall(t_view, "setVerticalAlign", "vi", nil, t_align);
     }
 }
 
-void MCAndroidInputControl::SetEnabled(MCExecContext& ctxt, bool p_value)
+void OXTAndroidInputControl::SetEnabled(OXTExecContext& ctxt, bool p_value)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "setEnabled", "vb", nil, p_value);
+        OXTAndroidObjectRemoteCall(t_view, "setEnabled", "vb", nil, p_value);
 }
 
 // PM-2015-01-14: [[ Bug 16704 ]] Allow a non-editable multiline fld to be scrolled
-void MCAndroidInputControl::SetEditable(MCExecContext& ctxt, bool p_value)
+void OXTAndroidInputControl::SetEditable(OXTExecContext& ctxt, bool p_value)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "setEditable", "vb", nil, p_value);
+        OXTAndroidObjectRemoteCall(t_view, "setEditable", "vb", nil, p_value);
 }
 
 
-void MCAndroidInputControl::SetAutoCapitalizationType(MCExecContext& ctxt, MCNativeControlInputCapitalizationType p_type)
+void OXTAndroidInputControl::SetAutoCapitalizationType(OXTExecContext& ctxt, OXTNativeControlInputCapitalizationType p_type)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
     {
-        MCInputCapitalizationType t_type;
+        OXTInputCapitalizationType t_type;
         switch (p_type)
         {
-            case kMCNativeControlInputCapitalizeNone:
-                t_type = kMCInputCapitalizeNone;
+            case kOXTNativeControlInputCapitalizeNone:
+                t_type = kOXTInputCapitalizeNone;
                 break;
-            case kMCNativeControlInputCapitalizeWords:
-                t_type = kMCInputCapitalizeWords;
+            case kOXTNativeControlInputCapitalizeWords:
+                t_type = kOXTInputCapitalizeWords;
                 break;
-            case kMCNativeControlInputCapitalizeSentences:
-                t_type = kMCInputCapitalizeSentences;
+            case kOXTNativeControlInputCapitalizeSentences:
+                t_type = kOXTInputCapitalizeSentences;
                 break;
-            case kMCNativeControlInputCapitalizeCharacters:
-                t_type = kMCInputCapitalizeCharacters;
+            case kOXTNativeControlInputCapitalizeCharacters:
+                t_type = kOXTInputCapitalizeCharacters;
                 break;
         }
-        MCAndroidObjectRemoteCall(t_view, "setCapitalization", "vi", nil, t_type);
+        OXTAndroidObjectRemoteCall(t_view, "setCapitalization", "vi", nil, t_type);
     }
 }
 
-void MCAndroidInputControl::SetAutoCorrectionType(MCExecContext& ctxt, MCNativeControlInputAutocorrectionType p_type)
+void OXTAndroidInputControl::SetAutoCorrectionType(OXTExecContext& ctxt, OXTNativeControlInputAutocorrectionType p_type)
 {
     jobject t_view;
     t_view = GetView();
@@ -469,83 +469,83 @@ void MCAndroidInputControl::SetAutoCorrectionType(MCExecContext& ctxt, MCNativeC
     if (t_view != nil)
     {
         bool t_autocorrect;
-        t_autocorrect = p_type != kMCNativeControlInputAutocorrectionNo;
-        MCAndroidObjectRemoteCall(t_view, "setAutocorrect", "vb", nil, t_autocorrect);
+        t_autocorrect = p_type != kOXTNativeControlInputAutocorrectionNo;
+        OXTAndroidObjectRemoteCall(t_view, "setAutocorrect", "vb", nil, t_autocorrect);
     }
 }
 
-void MCAndroidInputControl::SetKeyboardType(MCExecContext& ctxt, MCNativeControlInputKeyboardType p_type)
+void OXTAndroidInputControl::SetKeyboardType(OXTExecContext& ctxt, OXTNativeControlInputKeyboardType p_type)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
     {
-        MCInputKeyboardType t_type;
+        OXTInputKeyboardType t_type;
         switch (p_type)
         {
-            case kMCNativeControlInputKeyboardTypeDefault:
-            case kMCNativeControlInputKeyboardTypeAlphabet:
-                t_type = kMCInputKeyboardTypeAlphabet;
+            case kOXTNativeControlInputKeyboardTypeDefault:
+            case kOXTNativeControlInputKeyboardTypeAlphabet:
+                t_type = kOXTInputKeyboardTypeAlphabet;
                 break;
-            case kMCNativeControlInputKeyboardTypeDecimal:
-            case kMCNativeControlInputKeyboardTypeNumeric:
-                t_type = kMCInputKeyboardTypeNumeric;
+            case kOXTNativeControlInputKeyboardTypeDecimal:
+            case kOXTNativeControlInputKeyboardTypeNumeric:
+                t_type = kOXTInputKeyboardTypeNumeric;
                 break;
-            case kMCNativeControlInputKeyboardTypeURL:
-                t_type = kMCInputKeyboardTypeURL;
+            case kOXTNativeControlInputKeyboardTypeURL:
+                t_type = kOXTInputKeyboardTypeURL;
                 break;
-            case kMCNativeControlInputKeyboardTypeNumber:
-                t_type = kMCInputKeyboardTypeNumber;
+            case kOXTNativeControlInputKeyboardTypeNumber:
+                t_type = kOXTInputKeyboardTypeNumber;
                 break;
-            case kMCNativeControlInputKeyboardTypePhone:
-                t_type = kMCInputKeyboardTypePhone;
+            case kOXTNativeControlInputKeyboardTypePhone:
+                t_type = kOXTInputKeyboardTypePhone;
                 break;
-            case kMCNativeControlInputKeyboardTypeContact:
-                t_type = kMCInputKeyboardTypeContact;
+            case kOXTNativeControlInputKeyboardTypeContact:
+                t_type = kOXTInputKeyboardTypeContact;
                 break;
-            case kMCNativeControlInputKeyboardTypeEmail:
-                t_type = kMCInputKeyboardTypeEmail;
+            case kOXTNativeControlInputKeyboardTypeEmail:
+                t_type = kOXTInputKeyboardTypeEmail;
                 break;
         }
-        MCAndroidObjectRemoteCall(t_view, "setKeyboardType", "vi", nil, t_type);
+        OXTAndroidObjectRemoteCall(t_view, "setKeyboardType", "vi", nil, t_type);
     }
 }
 
-void MCAndroidInputControl::SetReturnKey(MCExecContext& ctxt, MCNativeControlInputReturnKeyType p_key)
+void OXTAndroidInputControl::SetReturnKey(OXTExecContext& ctxt, OXTNativeControlInputReturnKeyType p_key)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
     {
-        MCInputReturnKeyType t_type;
+        OXTInputReturnKeyType t_type;
         switch (p_key)
         {
-            case kMCNativeControlInputReturnKeyTypeDefault:
-                t_type = kMCInputReturnKeyTypeDefault;
+            case kOXTNativeControlInputReturnKeyTypeDefault:
+                t_type = kOXTInputReturnKeyTypeDefault;
                 break;
-            case kMCNativeControlInputReturnKeyTypeGo:
-                t_type = kMCInputReturnKeyTypeGo;
+            case kOXTNativeControlInputReturnKeyTypeGo:
+                t_type = kOXTInputReturnKeyTypeGo;
                 break;
-            case kMCNativeControlInputReturnKeyTypeNext:
-                t_type = kMCInputReturnKeyTypeNext;
+            case kOXTNativeControlInputReturnKeyTypeNext:
+                t_type = kOXTInputReturnKeyTypeNext;
                 break;
-            case kMCNativeControlInputReturnKeyTypeSearch:
-                t_type = kMCInputReturnKeyTypeSearch;
+            case kOXTNativeControlInputReturnKeyTypeSearch:
+                t_type = kOXTInputReturnKeyTypeSearch;
                 break;
-            case kMCNativeControlInputReturnKeyTypeSend:
-                t_type = kMCInputReturnKeyTypeSend;
+            case kOXTNativeControlInputReturnKeyTypeSend:
+                t_type = kOXTInputReturnKeyTypeSend;
                 break;
-            case kMCNativeControlInputReturnKeyTypeDone:
-                t_type = kMCInputReturnKeyTypeDone;
+            case kOXTNativeControlInputReturnKeyTypeDone:
+                t_type = kOXTInputReturnKeyTypeDone;
                 break;
         }
-        MCAndroidObjectRemoteCall(t_view, "setReturnKeyType", "vix", nil, t_type, kMCEmptyString);
+        OXTAndroidObjectRemoteCall(t_view, "setReturnKeyType", "vix", nil, t_type, kOXTEmptyString);
     }
 }
 
-void MCAndroidInputControl::SetContentType(MCExecContext& ctxt, MCNativeControlInputContentType p_type)
+void OXTAndroidInputControl::SetContentType(OXTExecContext& ctxt, OXTNativeControlInputContentType p_type)
 {
     jobject t_view;
     t_view = GetView();
@@ -553,22 +553,22 @@ void MCAndroidInputControl::SetContentType(MCExecContext& ctxt, MCNativeControlI
     if (t_view != nil)
     {
         bool t_is_password;
-        t_is_password = p_type == kMCNativeControlInputContentTypePassword;
+        t_is_password = p_type == kOXTNativeControlInputContentTypePassword;
      
-        MCAndroidObjectRemoteCall(t_view, "setIsPassword", "vb", nil, t_is_password);
+        OXTAndroidObjectRemoteCall(t_view, "setIsPassword", "vb", nil, t_is_password);
     }
 }
 
-void MCAndroidInputControl::SetScrollingEnabled(MCExecContext& ctxt, bool p_value)
+void OXTAndroidInputControl::SetScrollingEnabled(OXTExecContext& ctxt, bool p_value)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "setScrollingEnabled", "vb", nil, p_value);
+        OXTAndroidObjectRemoteCall(t_view, "setScrollingEnabled", "vb", nil, p_value);
 }
 
-void MCAndroidInputControl::SetDataDetectorTypes(MCExecContext& ctxt, MCNativeControlInputDataDetectorType p_type)
+void OXTAndroidInputControl::SetDataDetectorTypes(OXTExecContext& ctxt, OXTNativeControlInputDataDetectorType p_type)
 {
     jobject t_view;
     t_view = GetView();
@@ -578,179 +578,179 @@ void MCAndroidInputControl::SetDataDetectorTypes(MCExecContext& ctxt, MCNativeCo
         uint32_t t_type;
         t_type = 0;
         
-        if (p_type & kMCNativeControlInputDataDetectorTypeAll)
-            t_type |= kMCInputDataTypeAll;
-        if (p_type & kMCNativeControlInputDataDetectorTypeWebUrl)
-            t_type |= kMCInputDataTypeWebUrl;
-        if (p_type & kMCNativeControlInputDataDetectorTypeMapAddress)
-            t_type |= kMCInputDataTypeMapAddress;
-        if (p_type & kMCNativeControlInputDataDetectorTypePhoneNumber)
-            t_type |= kMCInputDataTypePhoneNumber;
-        if (p_type & kMCNativeControlInputDataDetectorTypeEmailAddress)
-            t_type |= kMCInputDataTypeEmailAddress;
+        if (p_type & kOXTNativeControlInputDataDetectorTypeAll)
+            t_type |= kOXTInputDataTypeAll;
+        if (p_type & kOXTNativeControlInputDataDetectorTypeWebUrl)
+            t_type |= kOXTInputDataTypeWebUrl;
+        if (p_type & kOXTNativeControlInputDataDetectorTypeMapAddress)
+            t_type |= kOXTInputDataTypeMapAddress;
+        if (p_type & kOXTNativeControlInputDataDetectorTypePhoneNumber)
+            t_type |= kOXTInputDataTypePhoneNumber;
+        if (p_type & kOXTNativeControlInputDataDetectorTypeEmailAddress)
+            t_type |= kOXTInputDataTypeEmailAddress;
 
-        MCAndroidObjectRemoteCall(t_view, "setDataDetectorTypes", "vi", nil, t_type);
+        OXTAndroidObjectRemoteCall(t_view, "setDataDetectorTypes", "vi", nil, t_type);
     }
 }
 
-void MCAndroidInputControl::SetSelectedRange(MCExecContext& ctxt, const MCNativeControlRange& p_range)
+void OXTAndroidInputControl::SetSelectedRange(OXTExecContext& ctxt, const OXTNativeControlRange& p_range)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "setSelectedRange", "vii", nil, p_range . start, p_range . length);
+        OXTAndroidObjectRemoteCall(t_view, "setSelectedRange", "vii", nil, p_range . start, p_range . length);
 }
 
-void MCAndroidInputControl::GetMultiLine(MCExecContext& ctxt, bool& r_multiline)
+void OXTAndroidInputControl::GetMultiLine(OXTExecContext& ctxt, bool& r_multiline)
 {
     jobject t_view = GetView();
 
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getMultiLine", "b", &r_multiline);
+        OXTAndroidObjectRemoteCall(t_view, "getMultiLine", "b", &r_multiline);
 }
 
-void MCAndroidInputControl::GetText(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTAndroidInputControl::GetText(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getText", "x", &r_string);
+        OXTAndroidObjectRemoteCall(t_view, "getText", "x", &r_string);
     else
-        r_string = MCValueRetain(kMCEmptyString);
+        r_string = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCAndroidInputControl::GetTextColor(MCExecContext& ctxt, MCNativeControlColor& r_color)
+void OXTAndroidInputControl::GetTextColor(OXTExecContext& ctxt, OXTNativeControlColor& r_color)
 {
     jobject t_view;
     t_view = GetView();
     int32_t t_color = 0;
 
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getTextColor", "i", &t_color);
+        OXTAndroidObjectRemoteCall(t_view, "getTextColor", "i", &t_color);
     
-    MCJavaColorToComponents(t_color, r_color . r, r_color . g, r_color . b, r_color . a);
+    OXTJavaColorToComponents(t_color, r_color . r, r_color . g, r_color . b, r_color . a);
 }
 
-void MCAndroidInputControl::GetTextSize(MCExecContext& ctxt, uinteger_t& r_size)
+void OXTAndroidInputControl::GetTextSize(OXTExecContext& ctxt, uinteger_t& r_size)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getTextSize", "i", &r_size);
+        OXTAndroidObjectRemoteCall(t_view, "getTextSize", "i", &r_size);
     else
         r_size = 0;
 }
 
-void MCAndroidInputControl::GetTextAlign(MCExecContext& ctxt, MCNativeControlInputTextAlign& r_align)
+void OXTAndroidInputControl::GetTextAlign(OXTExecContext& ctxt, OXTNativeControlInputTextAlign& r_align)
 {
     jobject t_view;
     t_view = GetView();
     
-    MCInputTextAlign t_align;
+    OXTInputTextAlign t_align;
     // Default to the switch's default
-    t_align = kMCInputTextAlignLeft;
+    t_align = kOXTInputTextAlignLeft;
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getTextAlign", "v", &t_align);
+        OXTAndroidObjectRemoteCall(t_view, "getTextAlign", "v", &t_align);
         
     switch (t_align)
     {
-        case kMCInputTextAlignCenter:
-            r_align = kMCNativeControlInputTextAlignCenter;
+        case kOXTInputTextAlignCenter:
+            r_align = kOXTNativeControlInputTextAlignCenter;
             return;
-        case kMCInputTextAlignRight:
-            r_align = kMCNativeControlInputTextAlignRight;
+        case kOXTInputTextAlignRight:
+            r_align = kOXTNativeControlInputTextAlignRight;
             return;
-        case kMCInputTextAlignLeft:
+        case kOXTInputTextAlignLeft:
         default:
-            r_align = kMCNativeControlInputTextAlignLeft;
+            r_align = kOXTNativeControlInputTextAlignLeft;
             return;
     }
 }
 
-void MCAndroidInputControl::GetVerticalTextAlign(MCExecContext& ctxt, MCNativeControlInputVerticalAlign& r_align)
+void OXTAndroidInputControl::GetVerticalTextAlign(OXTExecContext& ctxt, OXTNativeControlInputVerticalAlign& r_align)
 {
     jobject t_view;
     t_view = GetView();
     
-    MCInputVerticalAlign t_align;
+    OXTInputVerticalAlign t_align;
     // Default to the switch's default
-    t_align = kMCInputVerticalAlignCenter;
+    t_align = kOXTInputVerticalAlignCenter;
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getVerticalAlign", "i", &t_align);
+        OXTAndroidObjectRemoteCall(t_view, "getVerticalAlign", "i", &t_align);
         
     switch (t_align)
     {
-        case kMCInputVerticalAlignTop:
-            r_align = kMCNativeControlInputVerticalAlignTop;
+        case kOXTInputVerticalAlignTop:
+            r_align = kOXTNativeControlInputVerticalAlignTop;
             return;
-        case kMCInputVerticalAlignBottom:
-            r_align = kMCNativeControlInputVerticalAlignBottom;
+        case kOXTInputVerticalAlignBottom:
+            r_align = kOXTNativeControlInputVerticalAlignBottom;
             return;
-        case kMCInputVerticalAlignCenter:
+        case kOXTInputVerticalAlignCenter:
         default:
-            r_align = kMCNativeControlInputVerticalAlignCenter;
+            r_align = kOXTNativeControlInputVerticalAlignCenter;
             return;
     }
 }
 
-void MCAndroidInputControl::GetEnabled(MCExecContext& ctxt, bool& r_value)
+void OXTAndroidInputControl::GetEnabled(OXTExecContext& ctxt, bool& r_value)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getEnabled", "b", &r_value);
+        OXTAndroidObjectRemoteCall(t_view, "getEnabled", "b", &r_value);
     else
         r_value = false;
 }
 
-void MCAndroidInputControl::GetEditable(MCExecContext& ctxt, bool& r_value)
+void OXTAndroidInputControl::GetEditable(OXTExecContext& ctxt, bool& r_value)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getEditable", "b", &r_value);
+        OXTAndroidObjectRemoteCall(t_view, "getEditable", "b", &r_value);
     else
         r_value = false;
 }
 
-void MCAndroidInputControl::GetAutoCapitalizationType(MCExecContext& ctxt, MCNativeControlInputCapitalizationType& r_type)
+void OXTAndroidInputControl::GetAutoCapitalizationType(OXTExecContext& ctxt, OXTNativeControlInputCapitalizationType& r_type)
 {
     jobject t_view;
     t_view = GetView();
     
-    MCInputCapitalizationType t_type;
+    OXTInputCapitalizationType t_type;
     // Default to the switch default
-    t_type = kMCInputCapitalizeNone;
+    t_type = kOXTInputCapitalizeNone;
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getCapitalization", "i", &t_type);
+        OXTAndroidObjectRemoteCall(t_view, "getCapitalization", "i", &t_type);
 
     switch (t_type)
     {
-        case kMCInputCapitalizeWords:
-            r_type = kMCNativeControlInputCapitalizeWords;
+        case kOXTInputCapitalizeWords:
+            r_type = kOXTNativeControlInputCapitalizeWords;
             return;
-        case kMCInputCapitalizeSentences:
-            r_type = kMCNativeControlInputCapitalizeSentences;
+        case kOXTInputCapitalizeSentences:
+            r_type = kOXTNativeControlInputCapitalizeSentences;
             return;
-        case kMCInputCapitalizeCharacters:
-            r_type = kMCNativeControlInputCapitalizeCharacters;
+        case kOXTInputCapitalizeCharacters:
+            r_type = kOXTNativeControlInputCapitalizeCharacters;
             return;
-        case kMCInputCapitalizeNone:
+        case kOXTInputCapitalizeNone:
         default:
-            r_type = kMCNativeControlInputCapitalizeNone;
+            r_type = kOXTNativeControlInputCapitalizeNone;
             return;
     }
 }
 
-void MCAndroidInputControl::GetAutoCorrectionType(MCExecContext& ctxt, MCNativeControlInputAutocorrectionType& r_type)
+void OXTAndroidInputControl::GetAutoCorrectionType(OXTExecContext& ctxt, OXTNativeControlInputAutocorrectionType& r_type)
 {
     jobject t_view;
     t_view = GetView();
@@ -758,87 +758,87 @@ void MCAndroidInputControl::GetAutoCorrectionType(MCExecContext& ctxt, MCNativeC
     bool t_autocorrect = true;
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getAutocorrect", "b", &t_autocorrect);
+        OXTAndroidObjectRemoteCall(t_view, "getAutocorrect", "b", &t_autocorrect);
     
-    r_type = t_autocorrect ? kMCNativeControlInputAutocorrectionYes : kMCNativeControlInputAutocorrectionNo;
+    r_type = t_autocorrect ? kOXTNativeControlInputAutocorrectionYes : kOXTNativeControlInputAutocorrectionNo;
 }
 
-void MCAndroidInputControl::GetKeyboardType(MCExecContext& ctxt, MCNativeControlInputKeyboardType& r_type)
+void OXTAndroidInputControl::GetKeyboardType(OXTExecContext& ctxt, OXTNativeControlInputKeyboardType& r_type)
 {
     jobject t_view;
     t_view = GetView();
 
-    MCInputKeyboardType t_type;
+    OXTInputKeyboardType t_type;
     // Default to the switch's default
-    t_type = kMCInputKeyboardTypeDefault;
+    t_type = kOXTInputKeyboardTypeDefault;
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getKeyboardType", "v", &t_type);
+        OXTAndroidObjectRemoteCall(t_view, "getKeyboardType", "v", &t_type);
 
     switch (t_type)
     {
-        case kMCInputKeyboardTypeNumeric:
-            r_type = kMCNativeControlInputKeyboardTypeNumeric;
+        case kOXTInputKeyboardTypeNumeric:
+            r_type = kOXTNativeControlInputKeyboardTypeNumeric;
             return;
-        case kMCInputKeyboardTypeURL:
-            r_type = kMCNativeControlInputKeyboardTypeURL;
+        case kOXTInputKeyboardTypeURL:
+            r_type = kOXTNativeControlInputKeyboardTypeURL;
             return;
-        case kMCInputKeyboardTypeNumber:
-            r_type = kMCNativeControlInputKeyboardTypeNumber;
+        case kOXTInputKeyboardTypeNumber:
+            r_type = kOXTNativeControlInputKeyboardTypeNumber;
             return;
-        case kMCInputKeyboardTypePhone:
-            r_type = kMCNativeControlInputKeyboardTypePhone;
+        case kOXTInputKeyboardTypePhone:
+            r_type = kOXTNativeControlInputKeyboardTypePhone;
             return;
-        case kMCInputKeyboardTypeContact:
-            r_type = kMCNativeControlInputKeyboardTypeContact;
+        case kOXTInputKeyboardTypeContact:
+            r_type = kOXTNativeControlInputKeyboardTypeContact;
             return;
-        case kMCInputKeyboardTypeEmail:
-            r_type = kMCNativeControlInputKeyboardTypeEmail;
+        case kOXTInputKeyboardTypeEmail:
+            r_type = kOXTNativeControlInputKeyboardTypeEmail;
             return;
-        case kMCInputKeyboardTypeAlphabet:
+        case kOXTInputKeyboardTypeAlphabet:
         default:
-            r_type = kMCNativeControlInputKeyboardTypeAlphabet;
+            r_type = kOXTNativeControlInputKeyboardTypeAlphabet;
             return;
     }
 }
 
-void MCAndroidInputControl::GetReturnKey(MCExecContext& ctxt, MCNativeControlInputReturnKeyType& r_type)
+void OXTAndroidInputControl::GetReturnKey(OXTExecContext& ctxt, OXTNativeControlInputReturnKeyType& r_type)
 {
     jobject t_view;
     t_view = GetView();
 
-    MCInputReturnKeyType t_type;
+    OXTInputReturnKeyType t_type;
     // Default to the switch's default
-    t_type = kMCInputReturnKeyTypeDefault;
+    t_type = kOXTInputReturnKeyTypeDefault;
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getReturnKeyType", "i", &t_type);
+        OXTAndroidObjectRemoteCall(t_view, "getReturnKeyType", "i", &t_type);
     
     switch (t_type)
     {
-        case kMCInputReturnKeyTypeGo:
-            r_type = kMCNativeControlInputReturnKeyTypeGo;
+        case kOXTInputReturnKeyTypeGo:
+            r_type = kOXTNativeControlInputReturnKeyTypeGo;
             break;
-        case kMCInputReturnKeyTypeNext:
-            r_type = kMCNativeControlInputReturnKeyTypeNext;
+        case kOXTInputReturnKeyTypeNext:
+            r_type = kOXTNativeControlInputReturnKeyTypeNext;
             break;
-        case kMCInputReturnKeyTypeSearch:
-            r_type = kMCNativeControlInputReturnKeyTypeSearch;
+        case kOXTInputReturnKeyTypeSearch:
+            r_type = kOXTNativeControlInputReturnKeyTypeSearch;
             break;
-        case kMCInputReturnKeyTypeSend:
-            r_type = kMCNativeControlInputReturnKeyTypeSend;
+        case kOXTInputReturnKeyTypeSend:
+            r_type = kOXTNativeControlInputReturnKeyTypeSend;
             break;
-        case kMCInputReturnKeyTypeDone:
-            r_type = kMCNativeControlInputReturnKeyTypeDone;
+        case kOXTInputReturnKeyTypeDone:
+            r_type = kOXTNativeControlInputReturnKeyTypeDone;
             break;
-        case kMCInputReturnKeyTypeDefault:
+        case kOXTInputReturnKeyTypeDefault:
         default:
-            r_type = kMCNativeControlInputReturnKeyTypeDefault;
+            r_type = kOXTNativeControlInputReturnKeyTypeDefault;
             break;
     }
 }
 
-void MCAndroidInputControl::GetContentType(MCExecContext& ctxt, MCNativeControlInputContentType& r_type)
+void OXTAndroidInputControl::GetContentType(OXTExecContext& ctxt, OXTNativeControlInputContentType& r_type)
 {
     jobject t_view;
     t_view = GetView();
@@ -847,21 +847,21 @@ void MCAndroidInputControl::GetContentType(MCExecContext& ctxt, MCNativeControlI
     t_is_password = false;
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getIsPassword", "b", &t_is_password);
+        OXTAndroidObjectRemoteCall(t_view, "getIsPassword", "b", &t_is_password);
     
-    r_type = t_is_password ? kMCNativeControlInputContentTypePassword : kMCNativeControlInputContentTypePlain;
+    r_type = t_is_password ? kOXTNativeControlInputContentTypePassword : kOXTNativeControlInputContentTypePlain;
 }
 
-void MCAndroidInputControl::GetScrollingEnabled(MCExecContext& ctxt, bool& r_value)
+void OXTAndroidInputControl::GetScrollingEnabled(OXTExecContext& ctxt, bool& r_value)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getScrollingEnabled", "b", nil, &r_value);
+        OXTAndroidObjectRemoteCall(t_view, "getScrollingEnabled", "b", nil, &r_value);
 }
 
-void MCAndroidInputControl::GetDataDetectorTypes(MCExecContext& ctxt, MCNativeControlInputDataDetectorType& r_type)
+void OXTAndroidInputControl::GetDataDetectorTypes(OXTExecContext& ctxt, OXTNativeControlInputDataDetectorType& r_type)
 {
     jobject t_view;
     t_view = GetView();
@@ -874,34 +874,34 @@ void MCAndroidInputControl::GetDataDetectorTypes(MCExecContext& ctxt, MCNativeCo
     
     if (t_view != nil)
     {
-        MCAndroidObjectRemoteCall(t_view, "getDataDetectorTypes", "i", &t_type);
+        OXTAndroidObjectRemoteCall(t_view, "getDataDetectorTypes", "i", &t_type);
     
-        if (t_type & kMCInputDataTypeWebUrl)
-            t_detector_types |= kMCNativeControlInputDataDetectorTypeWebUrl;
-        if (t_type & kMCInputDataTypeMapAddress)
-            t_detector_types |= kMCNativeControlInputDataDetectorTypeMapAddress;
-        if (t_type & kMCInputDataTypePhoneNumber)
-            t_type |= kMCNativeControlInputDataDetectorTypePhoneNumber;
-        if (t_detector_types & kMCInputDataTypeEmailAddress)
-            t_detector_types |= kMCNativeControlInputDataDetectorTypeEmailAddress;
+        if (t_type & kOXTInputDataTypeWebUrl)
+            t_detector_types |= kOXTNativeControlInputDataDetectorTypeWebUrl;
+        if (t_type & kOXTInputDataTypeMapAddress)
+            t_detector_types |= kOXTNativeControlInputDataDetectorTypeMapAddress;
+        if (t_type & kOXTInputDataTypePhoneNumber)
+            t_type |= kOXTNativeControlInputDataDetectorTypePhoneNumber;
+        if (t_detector_types & kOXTInputDataTypeEmailAddress)
+            t_detector_types |= kOXTNativeControlInputDataDetectorTypeEmailAddress;
     }
     
-    r_type = (MCNativeControlInputDataDetectorType)t_detector_types;
+    r_type = (OXTNativeControlInputDataDetectorType)t_detector_types;
 }
 
-void MCAndroidInputControl::GetSelectedRange(MCExecContext& ctxt, MCNativeControlRange& r_range)
+void OXTAndroidInputControl::GetSelectedRange(OXTExecContext& ctxt, OXTNativeControlRange& r_range)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
     {
-        MCAndroidObjectRemoteCall(t_view, "getSelectedRangeStart", "i", &r_range . start);
-        MCAndroidObjectRemoteCall(t_view, "getSelectedRangeLength", "i", &r_range . length);
+        OXTAndroidObjectRemoteCall(t_view, "getSelectedRangeStart", "i", &r_range . start);
+        OXTAndroidObjectRemoteCall(t_view, "getSelectedRangeLength", "i", &r_range . length);
     }
 }
 
-void MCAndroidInputControl::ExecFocus(MCExecContext& ctxt)
+void OXTAndroidInputControl::ExecFocus(OXTExecContext& ctxt)
 {
     jobject t_view;
     t_view = GetView();
@@ -909,7 +909,7 @@ void MCAndroidInputControl::ExecFocus(MCExecContext& ctxt)
     if (t_view == nil)
         return;
         
-    MCAndroidObjectRemoteCall(t_view, "focusControl", "v", nil);
+    OXTAndroidObjectRemoteCall(t_view, "focusControl", "v", nil);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -917,66 +917,66 @@ void MCAndroidInputControl::ExecFocus(MCExecContext& ctxt)
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doBeginEditing(JNIEnv *env, jobject object) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doBeginEditing(JNIEnv *env, jobject object)
 {
-    MCCustomEvent *t_event;
-    MCAndroidControl *t_control = nil;
+    OXTCustomEvent *t_event;
+    OXTAndroidControl *t_control = nil;
     
-    if (MCAndroidControl::FindByView(object, t_control))
-        t_control->PostNotifyEvent(MCM_input_begin_editing);
+    if (OXTAndroidControl::FindByView(object, t_control))
+        t_control->PostNotifyEvent(OXTM_input_begin_editing);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doEndEditing(JNIEnv *env, jobject object) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doEndEditing(JNIEnv *env, jobject object)
 {
-    MCCustomEvent *t_event;
-    MCAndroidControl *t_control = nil;
+    OXTCustomEvent *t_event;
+    OXTAndroidControl *t_control = nil;
     
-    if (MCAndroidControl::FindByView(object, t_control))
-        t_control->PostNotifyEvent(MCM_input_end_editing);
+    if (OXTAndroidControl::FindByView(object, t_control))
+        t_control->PostNotifyEvent(OXTM_input_end_editing);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doTextChanged(JNIEnv *env, jobject object) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doTextChanged(JNIEnv *env, jobject object)
 {
-    MCCustomEvent *t_event;
-    MCAndroidControl *t_control = nil;
+    OXTCustomEvent *t_event;
+    OXTAndroidControl *t_control = nil;
     
-    if (MCAndroidControl::FindByView(object, t_control))
-        t_control->PostNotifyEvent(MCM_input_text_changed);
+    if (OXTAndroidControl::FindByView(object, t_control))
+        t_control->PostNotifyEvent(OXTM_input_text_changed);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doReturnKey(JNIEnv *env, jobject object) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_InputControl_doReturnKey(JNIEnv *env, jobject object)
 {
-    MCCustomEvent *t_event;
-    MCAndroidControl *t_control = nil;
+    OXTCustomEvent *t_event;
+    OXTAndroidControl *t_control = nil;
     
-    if (MCAndroidControl::FindByView(object, t_control))
-        t_control->PostNotifyEvent(MCM_input_return_key);
+    if (OXTAndroidControl::FindByView(object, t_control))
+        t_control->PostNotifyEvent(OXTM_input_return_key);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-jobject MCAndroidInputControl::CreateView(void)
+jobject OXTAndroidInputControl::CreateView(void)
 {
     jobject t_view;
-    MCAndroidEngineRemoteCall("createInputControl", "o", &t_view);
-    MCAndroidObjectRemoteCall(t_view, "setMultiLine", "vb", nil, m_is_multiline);
+    OXTAndroidEngineRemoteCall("createInputControl", "o", &t_view);
+    OXTAndroidObjectRemoteCall(t_view, "setMultiLine", "vb", nil, m_is_multiline);
     return t_view;
 }
 
-void MCAndroidInputControl::DeleteView(jobject p_view)
+void OXTAndroidInputControl::DeleteView(jobject p_view)
 {
     JNIEnv *env;
-    env = MCJavaGetThreadEnv();
+    env = OXTJavaGetThreadEnv();
     
     env->DeleteGlobalRef(p_view);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCNativeInputControlCreate(MCNativeControl *&r_control)
+bool OXTNativeInputControlCreate(OXTNativeControl *&r_control)
 {
-    MCAndroidInputControl *t_control = new (nothrow) MCAndroidInputControl();
+    OXTAndroidInputControl *t_control = new (nothrow) OXTAndroidInputControl();
     // configure as single-line input control
     t_control->SetMultiLine(false);
     
@@ -984,10 +984,10 @@ bool MCNativeInputControlCreate(MCNativeControl *&r_control)
     return true;
 }
 
-bool MCNativeMultiLineInputControlCreate(MCNativeControl *&r_control)
+bool OXTNativeMultiLineInputControlCreate(OXTNativeControl *&r_control)
 {
     // configure as multi-line input control
-    MCAndroidInputControl *t_control = new (nothrow) MCAndroidInputControl();
+    OXTAndroidInputControl *t_control = new (nothrow) OXTAndroidInputControl();
     t_control->SetMultiLine(true);
     
     r_control = t_control;

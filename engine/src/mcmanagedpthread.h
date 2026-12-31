@@ -16,8 +16,12 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_MANAGED_PTHREAD_H__
-#define __MC_MANAGED_PTHREAD_H__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#ifndef __OXT_MANAGED_PTHREAD_H__
+#define __OXT_MANAGED_PTHREAD_H__
 
 #include <pthread.h>
 
@@ -26,24 +30,24 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * stuff. Note that this structure is not itself thread-safe, and
  * should normally be protected with a mutex.  (You'll probably need a
  * mutex anyway). */
-class MCManagedPThread
+class OXTManagedPThread
 {
  public:
-	MCManagedPThread() : m_live(false) {}
-	MCManagedPThread(pthread_t p_thread)
+	OXTManagedPThread() : m_live(false) {}
+	OXTManagedPThread(pthread_t p_thread)
 		: m_live(true), m_thread(p_thread) {}
 
 	operator bool() const { return m_live; }
 
-	MCManagedPThread & operator=(pthread_t p_thread)
+	OXTManagedPThread & operator=(pthread_t p_thread)
 	{
-		MCAssert(!m_live);
+		OXTAssert(!m_live);
 		m_thread = p_thread;
 		m_live = true;
 		return *this;
 	}
 
-	bool operator==(const MCManagedPThread & other) const
+	bool operator==(const OXTManagedPThread & other) const
 	{
 		return (0 != pthread_equal(m_thread, other.m_thread));
 	}
@@ -95,4 +99,4 @@ class MCManagedPThread
 	pthread_t m_thread;
 };
 
-#endif /* !__MC_MANAGED_PTHREAD_H__ */
+#endif /* !__OXT_MANAGED_PTHREAD_H__ */

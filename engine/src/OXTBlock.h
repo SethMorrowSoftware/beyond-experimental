@@ -24,28 +24,28 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "dllst.h"
 #include "field.h"
 
-class MCParagraph;
-class MCField;
-class MCLine;
-class MCSegment;
-struct MCFieldCharacterStyle;
+class OXTParagraph;
+class OXTField;
+class OXTLine;
+class OXTSegment;
+struct OXTFieldCharacterStyle;
 
 typedef struct Blockatts
 {
-	MCColor *color;
-	MCColor *backcolor;
+	OXTColor *color;
+	OXTColor *backcolor;
 	// MW-2012-05-04: [[ Values ]] linkText, imageSource and metaData are all
 	//   better represented as uniqued strings, rather than names.
-	MCStringRef linktext;
-	MCStringRef imagesource;
-	MCStringRef metadata;
-	MCImage *image;
+	OXTStringRef linktext;
+	OXTStringRef imagesource;
+	OXTStringRef metadata;
+	OXTImage *image;
 	// MW-2012-01-06: [[ Block Changes ]] These are the x, y location of the
 	//   image source (previously unioned with colornames).
 	int2 x, y;
 	// MW-2012-02-14: [[ FontRefs ]] The block's textFont attr is now stored as
 	//   a name.
-	MCNameRef fontname;
+	OXTNameRef fontname;
 	uint2 fontsize;
 	uint2 fontstyle;
 	int2 shift;
@@ -58,11 +58,11 @@ typedef struct Blockatts
 }
 Blockatts;
 
-class MCBlock : public MCDLlist
+class OXTBlock : public OXTDLlist
 {
 
 protected:
-	MCParagraph *parent;
+	OXTParagraph *parent;
 	uint4 flags;
 	Blockatts *atts;
 	findex_t m_index, m_size;
@@ -74,20 +74,20 @@ protected:
     uint8_t direction_level;
 
     // Store pointer to containing segment for convenience
-    MCSegment *segment;
+    OXTSegment *segment;
 	
     // MW-2012-02-14: [[ FontRefs ]] The concrete font to use for the block.
 	//   (only valid when the block is open).
-	MCFontRef m_font;
+	OXTFontRef m_font;
 public:
-	MCBlock();
-	MCBlock(const MCBlock &bref);
-	~MCBlock();
+	OXTBlock();
+	OXTBlock(const OXTBlock &bref);
+	~OXTBlock();
 
-	bool visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor* p_visitor);
+	bool visit(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor);
 
-	// MCBlock functions
-	void copy(MCBlock *bptr);
+	// OXTBlock functions
+	void copy(OXTBlock *bptr);
 	
 	// IM-2016-07-06: [[ Bug 17690 ]] Test if block sizes or offsets require 32bit
 	//   values to store (stack file format v8.1).
@@ -99,39 +99,39 @@ public:
 	IO_stat save(IO_handle stream, uint4 p_part, uint32_t p_version);
 
 	// MW-2012-02-14: [[ FontRefs ]] To open a block, we need the parent's fontref.
-	void open(MCFontRef parent_font);
+	void open(OXTFontRef parent_font);
 	void close();
 
 	// MW-2012-02-14: [[ FontRefs ]] Compute a concrete font for the block using the given
 	//   parent font.
-	void mapfont(MCFontRef p_parent_font);
+	void mapfont(OXTFontRef p_parent_font);
 	// MW-2012-02-14: [[ FontRefs ]] Free the block's concrete font.
 	void unmapfont(void);
 	// MW-2012-02-14: [[ FontRefs ]] Recompute the concrete font for the block using the
 	//   given parent font. Returns 'true' if something changed.
-	bool recomputefonts(MCFontRef p_parent_font);
+	bool recomputefonts(OXTFontRef p_parent_font);
 
 	// MW-2012-02-06: The 'persistent_only' param determines whether things like
 	//   'flagged' are excluded from the sameness check (used by styledText).
-	Boolean sameatts(MCBlock *bptr, bool p_persistent_only);
+	Boolean sameatts(OXTBlock *bptr, bool p_persistent_only);
 
 	bool fit(coord_t x, coord_t width, findex_t& r_break_index, bool& r_break_fits);
 	void split(findex_t p_index);
     // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
-	void drawstring(MCDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t start, findex_t length, Boolean image, uint32_t style);
+	void drawstring(OXTDC *dc, coord_t x, coord_t lx, coord_t cx, int2 y, findex_t start, findex_t length, Boolean image, uint32_t style);
 	
 	// MW-2012-02-27: [[ Bug 2939 ]] The 'flags' parameter indicates whether the left and/or
 	//   right edge of any box or 3d-box should be rendered.
     // SN-2014-08-13: [[ Bug 13016 ]] Added a parameter for the left of the cell
-	void draw(MCDC *dc, coord_t x, coord_t p_left_cell, coord_t cx, int2 y, findex_t si, findex_t ei, MCStringRef p_text, uint2 pstyle, uint32_t flags, bool p_links);
+	void draw(OXTDC *dc, coord_t x, coord_t p_left_cell, coord_t cx, int2 y, findex_t si, findex_t ei, OXTStringRef p_text, uint2 pstyle, uint32_t flags, bool p_links);
 
 	// MW-2012-02-17: [[ SplitTextAttrs ]] Returns the effective font attrs of the block.
 	//   If 'base_attrs' is non-nil, it uses that to derive the attrs.
-	void getfontattrs(MCObjectFontAttrs *base_attrs, MCNameRef& fname, uint2& fsize, uint2& fstyle);
+	void getfontattrs(OXTObjectFontAttrs *base_attrs, OXTNameRef& fname, uint2& fsize, uint2& fstyle);
 
 	// MW-2012-02-17: [[ SplitTextAttrs ]] Fetches the textFont property of the block, or returns
 	//   false if none is set.
-	bool gettextfont(MCNameRef& r_textfont) const;
+	bool gettextfont(OXTNameRef& r_textfont) const;
 	// MW-2012-02-17: [[ SplitTextAttrs ]] Fetches the textFont property of the block, or returns
 	//   false if none is set.
 	bool gettextfont(const char*& r_textfont) const;
@@ -148,35 +148,35 @@ public:
 
 	// MW-2012-02-21: [[ FieldExport ]] Update the fields in the field style export struct to
 	//   reflect changes made by this block.
-	void exportattrs(MCFieldCharacterStyle& x_syle);
+	void exportattrs(OXTFieldCharacterStyle& x_syle);
 	// MW-2012-03-04: [[ FieldImport ]] Set the attributes of the block to those described by
 	//  the style.
-	void importattrs(const MCFieldCharacterStyle& x_style);
+	void importattrs(const OXTFieldCharacterStyle& x_style);
 	
 	// MW-2012-03-04: [[ StackFile5500 ]] Measure the size of the serialized attributes.
 	uint32_t measureattrs(uint32_t p_version);
 
 	Boolean getshift(int2 &out);
 	void setshift(int2 in);
-	Boolean getcolor(const MCColor *&color);
-	Boolean getbackcolor(const MCColor *&color);
-	void setcolor(const MCColor *color);
-	void setbackcolor(const MCColor *color);
-	MCParagraph *getparent()
+	Boolean getcolor(const OXTColor *&color);
+	Boolean getbackcolor(const OXTColor *&color);
+	void setcolor(const OXTColor *color);
+	void setbackcolor(const OXTColor *color);
+	OXTParagraph *getparent()
 	{
 		return parent;
 	}
-	void setparent(MCParagraph *pgptr)
+	void setparent(OXTParagraph *pgptr)
 	{
 		parent = pgptr;
 	}
 
-	coord_t getsubwidth(MCDC *dc, coord_t x, findex_t i, findex_t l);
+	coord_t getsubwidth(OXTDC *dc, coord_t x, findex_t i, findex_t l);
 	// Whether the letters before and after this index are drawn joined, as in Arabic
 	bool isjoinedat(findex_t p_index);
 	// The width of the text from an index on up to another, between two such letters
 	coord_t getjoinedwidth(findex_t p_from, findex_t p_to);
-	coord_t getwidth(MCDC *dc, coord_t x);
+	coord_t getwidth(OXTDC *dc, coord_t x);
 	// The width of the text, as it was laid out
 	coord_t gettextwidth();
 	void reset();
@@ -190,9 +190,9 @@ public:
 
 	// MW-2012-05-04: [[ Values ]] linkText / imageSource / metaData are now uniqued
 	//   strings.
-	MCStringRef getlinktext();
-	MCStringRef getimagesource();
-	MCStringRef getmetadata(void);
+	OXTStringRef getlinktext();
+	OXTStringRef getimagesource();
+	OXTStringRef getmetadata(void);
 
 	void sethilite(Boolean on);
 	
@@ -250,40 +250,40 @@ public:
 		return (flags & f) != 0;
 	}
 
-	MCBlock *next()
+	OXTBlock *next()
 	{
-		return (MCBlock *)MCDLlist::next();
+		return (OXTBlock *)OXTDLlist::next();
 	}
-	MCBlock *prev()
+	OXTBlock *prev()
 	{
-		return (MCBlock *)MCDLlist::prev();
+		return (OXTBlock *)OXTDLlist::prev();
 	}
-	void totop(MCBlock *&list)
+	void totop(OXTBlock *&list)
 	{
-		MCDLlist::totop((MCDLlist *&)list);
+		OXTDLlist::totop((OXTDLlist *&)list);
 	}
-	void insertto(MCBlock *&list)
+	void insertto(OXTBlock *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
-	void appendto(MCBlock *&list)
+	void appendto(OXTBlock *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	void append(MCBlock *node)
+	void append(OXTBlock *node)
 	{
-		MCDLlist::append((MCDLlist *)node);
+		OXTDLlist::append((OXTDLlist *)node);
 	}
-	void splitat(MCBlock *node)
+	void splitat(OXTBlock *node)
 	{
-		MCDLlist::splitat((MCDLlist *)node) ;
+		OXTDLlist::splitat((OXTDLlist *)node) ;
 	}
-	MCBlock *remove(MCBlock *&list)
+	OXTBlock *remove(OXTBlock *&list)
 	{
-		return (MCBlock *)MCDLlist::remove((MCDLlist *&)list);
+		return (OXTBlock *)OXTDLlist::remove((OXTDLlist *&)list);
 	}
 
-	bool imagechanged(MCImage *p_image, bool p_deleting);
+	bool imagechanged(OXTImage *p_image, bool p_deleting);
     
     ////////// BIDIRECTIONAL SUPPORT
     
@@ -323,7 +323,7 @@ public:
         return GetDirectionLevel() & 1;
     }
     
-    coord_t getwidth(MCDC *dc = NULL)
+    coord_t getwidth(OXTDC *dc = NULL)
     {
         if (is_rtl())
             return getwidth(dc, origin - width);
@@ -337,15 +337,15 @@ public:
     }
     
     // Returns the next/previous block in visual order (or nil if none)
-    MCBlock *GetNextBlockVisualOrder();
-    MCBlock *GetPrevBlockVisualOrder();
+    OXTBlock *GetNextBlockVisualOrder();
+    OXTBlock *GetPrevBlockVisualOrder();
 	
-    void SetSegment(MCSegment *p_segment)
+    void SetSegment(OXTSegment *p_segment)
     {
         segment = p_segment;
     }
     
-    MCSegment *GetSegment(void)
+    OXTSegment *GetSegment(void)
     {
         return segment;
     }
@@ -374,10 +374,10 @@ public:
 	coord_t GetCursorX(findex_t fi);
 	
 	// Moves the index forwards by one codepoint, possibly changing block
-	MCBlock *AdvanceIndex(findex_t &x_index);
+	OXTBlock *AdvanceIndex(findex_t &x_index);
 	
 	// Moves the index backwards by one codepoint, possibly changing block
-	MCBlock *RetreatIndex(findex_t &x_index);
+	OXTBlock *RetreatIndex(findex_t &x_index);
 	
 	// Returns the codepoint at the given index into the block
 	codepoint_t GetCodepointAtIndex(findex_t p_index) const;
@@ -400,44 +400,44 @@ public:
     
     //////////
 
-    void GetLinkText(MCExecContext& ctxt, MCStringRef& r_linktext);
-    void SetLinktext(MCExecContext& ctxt, MCStringRef p_linktext);
-    void GetMetadata(MCExecContext& ctxt, MCStringRef& r_metadata);
-    void SetMetadata(MCExecContext& ctxt, MCStringRef p_metadata);
-    void GetImageSource(MCExecContext& ctxt, MCStringRef &r_image_source);
-    void SetImageSource(MCExecContext& ctxt, MCStringRef p_image_source);
-    void GetVisited(MCExecContext& ctxt, bool& r_value);
+    void GetLinkText(OXTExecContext& ctxt, OXTStringRef& r_linktext);
+    void SetLinktext(OXTExecContext& ctxt, OXTStringRef p_linktext);
+    void GetMetadata(OXTExecContext& ctxt, OXTStringRef& r_metadata);
+    void SetMetadata(OXTExecContext& ctxt, OXTStringRef p_metadata);
+    void GetImageSource(OXTExecContext& ctxt, OXTStringRef &r_image_source);
+    void SetImageSource(OXTExecContext& ctxt, OXTStringRef p_image_source);
+    void GetVisited(OXTExecContext& ctxt, bool& r_value);
 	// PM-2015-07-06: [[ Bug 15577 ]] "visited" property should be RW
-	void SetVisited(MCExecContext& ctxt, bool p_value);
-    void GetFlagged(MCExecContext& ctxt, bool &r_value);
-    void SetFlagged(MCExecContext& ctxt, bool p_value);
+	void SetVisited(OXTExecContext& ctxt, bool p_value);
+    void GetFlagged(OXTExecContext& ctxt, bool &r_value);
+    void SetFlagged(OXTExecContext& ctxt, bool p_value);
 
-    void GetTextFont(MCExecContext& ctxt, MCStringRef &r_fontname);
-    void SetTextFont(MCExecContext& ctxt, MCStringRef p_fontname);
-    void GetTextStyle(MCExecContext& ctxt, MCInterfaceTextStyle &r_style);
-    void SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_style);
-    void GetTextSize(MCExecContext& ctxt, uinteger_t*& r_size);
-    void SetTextSize(MCExecContext& ctxt, uinteger_t* p_size);
-    void GetTextShift(MCExecContext& ctxt, integer_t*& r_shift);
-    void GetEffectiveTextShift(MCExecContext& ctxt, integer_t& r_shift);
-    void SetTextShift(MCExecContext& ctxt, integer_t* p_shift);
+    void GetTextFont(OXTExecContext& ctxt, OXTStringRef &r_fontname);
+    void SetTextFont(OXTExecContext& ctxt, OXTStringRef p_fontname);
+    void GetTextStyle(OXTExecContext& ctxt, OXTInterfaceTextStyle &r_style);
+    void SetTextStyle(OXTExecContext& ctxt, const OXTInterfaceTextStyle& p_style);
+    void GetTextSize(OXTExecContext& ctxt, uinteger_t*& r_size);
+    void SetTextSize(OXTExecContext& ctxt, uinteger_t* p_size);
+    void GetTextShift(OXTExecContext& ctxt, integer_t*& r_shift);
+    void GetEffectiveTextShift(OXTExecContext& ctxt, integer_t& r_shift);
+    void SetTextShift(OXTExecContext& ctxt, integer_t* p_shift);
 
-    void GetForeColor(MCExecContext& ctxt, MCInterfaceNamedColor &r_color);
-    void GetEffectiveForeColor(MCExecContext& ctxt, MCInterfaceNamedColor &r_color);
-    void SetForeColor(MCExecContext& ctxt, const MCInterfaceNamedColor &p_color);
-    void GetBackColor(MCExecContext& ctxt, MCInterfaceNamedColor &r_color);
-    void SetBackColor(MCExecContext& ctxt, const MCInterfaceNamedColor &p_color);
+    void GetForeColor(OXTExecContext& ctxt, OXTInterfaceNamedColor &r_color);
+    void GetEffectiveForeColor(OXTExecContext& ctxt, OXTInterfaceNamedColor &r_color);
+    void SetForeColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor &p_color);
+    void GetBackColor(OXTExecContext& ctxt, OXTInterfaceNamedColor &r_color);
+    void SetBackColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor &p_color);
 
-    void GetTextStyleElement(MCExecContext& ctxt, MCNameRef p_index, bool*& r_value);
-    void SetTextStyleElement(MCExecContext& ctxt, MCNameRef p_index, bool p_value);
+    void GetTextStyleElement(OXTExecContext& ctxt, OXTNameRef p_index, bool*& r_value);
+    void SetTextStyleElement(OXTExecContext& ctxt, OXTNameRef p_index, bool p_value);
 
     //////////
 
     // FG-2014-11-11: [[ Better theming ]]
     // Sets up the colours on the DC for the given type of drawing
-    void setcolorfornormaltext(MCDC*, const MCColor*);
-    void setcolorforhilite(MCDC*);
-    void setcolorforselectedtext(MCDC*, const MCColor*);
-    bool getwordsonselection(MCDC *dc, const MCColor *p_words, MCColor &r_words);
+    void setcolorfornormaltext(OXTDC*, const OXTColor*);
+    void setcolorforhilite(OXTDC*);
+    void setcolorforselectedtext(OXTDC*, const OXTColor*);
+    bool getwordsonselection(OXTDC *dc, const OXTColor *p_words, OXTColor &r_words);
 };
 #endif

@@ -63,7 +63,7 @@
 #include "graphics_util.h"
 
 
-MCNativeLayerMac::MCNativeLayerMac(MCObject *p_object, NSView *p_view) :
+OXTNativeLayerMac::OXTNativeLayerMac(OXTObject *p_object, NSView *p_view) :
   m_view(p_view),
   m_cached(nil)
 {
@@ -71,7 +71,7 @@ MCNativeLayerMac::MCNativeLayerMac(MCObject *p_object, NSView *p_view) :
 	[m_view retain];
 }
 
-MCNativeLayerMac::~MCNativeLayerMac()
+OXTNativeLayerMac::~OXTNativeLayerMac()
 {
     if (m_view != nil)
     {
@@ -84,7 +84,7 @@ MCNativeLayerMac::~MCNativeLayerMac()
     }
 }
 
-void MCNativeLayerMac::doAttach()
+void OXTNativeLayerMac::doAttach()
 {
     // Act as if there was a re-layer to put the widget in the right place
     // *** Can we assume open happens in back-to-front order? ***
@@ -97,13 +97,13 @@ void MCNativeLayerMac::doAttach()
 	doSetVisible(ShouldShowLayer());
 }
 
-void MCNativeLayerMac::doDetach()
+void OXTNativeLayerMac::doDetach()
 {
     // Remove the view from the stack's content view
     [m_view removeFromSuperview];
 }
 
-bool MCNativeLayerMac::doPaint(MCGContextRef p_context)
+bool OXTNativeLayerMac::doPaint(OXTGContextRef p_context)
 {
     NSRect t_bounds = [m_view bounds];
     
@@ -118,34 +118,34 @@ bool MCNativeLayerMac::doPaint(MCGContextRef p_context)
     [m_view cacheDisplayInRect:t_bounds toBitmapImageRep:m_cached];
     
     // Turn the NSBitmapImageRep into something we can actually draw
-    MCGRaster t_raster;
-    MCGImageRef t_gimage;
-    t_raster.format = kMCGRasterFormat_ARGB;
+    OXTGRaster t_raster;
+    OXTGImageRef t_gimage;
+    t_raster.format = kOXTGRasterFormat_ARGB;
     t_raster.width = [m_cached pixelsWide];
     t_raster.height = [m_cached pixelsHigh];
     t_raster.stride = [m_cached bytesPerRow];
     t_raster.pixels = [m_cached bitmapData];
     
-    if (!MCGImageCreateWithRasterNoCopy(t_raster, t_gimage))
+    if (!OXTGImageCreateWithRasterNoCopy(t_raster, t_gimage))
 		return false;
     
     // Draw the image - we use the bounds width/height as the cached bitmap
     // might be retina sized (NSBitmapImageRep has not concept of resolution)
-    MCGRectangle rect = {{0, 0}, {MCGFloat(t_bounds.size.width), MCGFloat(t_bounds.size.height)}};
-    MCGContextDrawImage(p_context, t_gimage, rect, kMCGImageFilterNone);
-    MCGImageRelease(t_gimage);
+    OXTGRectangle rect = {{0, 0}, {OXTGFloat(t_bounds.size.width), OXTGFloat(t_bounds.size.height)}};
+    OXTGContextDrawImage(p_context, t_gimage, rect, kOXTGImageFilterNone);
+    OXTGImageRelease(t_gimage);
     
     return true;
 }
 
-NSRect MCNativeLayerMac::calculateFrameRect(const MCRectangle &p_rect)
+NSRect OXTNativeLayerMac::calculateFrameRect(const OXTRectangle &p_rect)
 {
 	// IM-2017-04-20: [[ Bug 19327 ]] Transform rect to ui view coords
-	MCRectangle t_view_rect;
-	t_view_rect = MCRectangleGetTransformedBounds(p_rect, m_object->getstack()->getviewtransform());
+	OXTRectangle t_view_rect;
+	t_view_rect = OXTRectangleGetTransformedBounds(p_rect, m_object->getstack()->getviewtransform());
 	
-    MCRectangle t_parent_view_rect;
-    t_parent_view_rect = MCRectangleGetTransformedBounds(m_object->getparent()->getrect(), m_object->getstack()->getviewtransform());
+    OXTRectangle t_parent_view_rect;
+    t_parent_view_rect = OXTRectangleGetTransformedBounds(m_object->getparent()->getrect(), m_object->getstack()->getviewtransform());
     
     // First compute rect of this object relative to parent
     t_view_rect.y -= t_parent_view_rect.y;
@@ -158,12 +158,12 @@ NSRect MCNativeLayerMac::calculateFrameRect(const MCRectangle &p_rect)
 	return t_rect;
 }
 
-void MCNativeLayerMac::doSetViewportGeometry(const MCRectangle &p_rect)
+void OXTNativeLayerMac::doSetViewportGeometry(const OXTRectangle &p_rect)
 {
     doSetGeometry(m_rect);
 }
 
-void MCNativeLayerMac::doSetGeometry(const MCRectangle &p_rect)
+void OXTNativeLayerMac::doSetGeometry(const OXTRectangle &p_rect)
 {
     [m_view setFrame:calculateFrameRect(p_rect)];
     [m_view setNeedsDisplay:YES];
@@ -171,15 +171,15 @@ void MCNativeLayerMac::doSetGeometry(const MCRectangle &p_rect)
     m_cached = nil;
 }
 
-void MCNativeLayerMac::doSetVisible(bool p_visible)
+void OXTNativeLayerMac::doSetVisible(bool p_visible)
 {
     [m_view setHidden:!p_visible];
 }
 
-void MCNativeLayerMac::doRelayer()
+void OXTNativeLayerMac::doRelayer()
 {
     // Find which native layer this should be inserted below
-    MCObject *t_before;
+    OXTObject *t_before;
     t_before = findNextLayerAbove(m_object);
 	
 	NSView *t_parent_view;
@@ -208,10 +208,10 @@ void MCNativeLayerMac::doRelayer()
     }
 }
 
-NSWindow* MCNativeLayerMac::getStackWindow()
+NSWindow* OXTNativeLayerMac::getStackWindow()
 {
-    MCMacPlatformWindow *t_window;
-    t_window = (MCMacPlatformWindow*)(m_object->getstack()->getwindow());
+    OXTMacPlatformWindow *t_window;
+    t_window = (OXTMacPlatformWindow*)(m_object->getstack()->getwindow());
     
     if (t_window != nil)
         return t_window -> GetHandle();
@@ -219,14 +219,14 @@ NSWindow* MCNativeLayerMac::getStackWindow()
     return nil;
 }
 
-bool MCNativeLayerMac::getParentView(NSView *&r_view)
+bool OXTNativeLayerMac::getParentView(NSView *&r_view)
 {
 	if (m_object->getparent()->gettype() == CT_GROUP)
 	{
-		MCNativeLayer *t_container;
+		OXTNativeLayer *t_container;
 		t_container = nil;
 		
-		if (((MCGroup*)m_object->getparent())->getNativeContainerLayer(t_container))
+		if (((OXTGroup*)m_object->getparent())->getNativeContainerLayer(t_container))
             return t_container->GetNativeView((void*&)r_view);
 	}
 	else
@@ -244,7 +244,7 @@ bool MCNativeLayerMac::getParentView(NSView *&r_view)
     return false;
 }
 
-bool MCNativeLayerMac::GetNativeView(void *&r_view)
+bool OXTNativeLayerMac::GetNativeView(void *&r_view)
 {
 	r_view = m_view;
 	return true;
@@ -252,12 +252,12 @@ bool MCNativeLayerMac::GetNativeView(void *&r_view)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCNativeLayer* MCNativeLayer::CreateNativeLayer(MCObject *p_object, void *p_view)
+OXTNativeLayer* OXTNativeLayer::CreateNativeLayer(OXTObject *p_object, void *p_view)
 {
 	if (p_view == nil)
 		return nil;
 	
-    return new MCNativeLayerMac(p_object, (NSView*)p_view);
+    return new OXTNativeLayerMac(p_object, (NSView*)p_view);
 }
 
 //////////
@@ -266,16 +266,16 @@ MCNativeLayer* MCNativeLayer::CreateNativeLayer(MCObject *p_object, void *p_view
 
 @end
 
-@compatibility_alias MCContainerView com_runrev_livecode_MCContainerView;
+@compatibility_alias OXTContainerView com_runrev_livecode_MCContainerView;
 
 @implementation com_runrev_livecode_MCContainerView
 
 @end
 
-bool MCNativeLayer::CreateNativeContainer(MCObject *p_object, void *&r_view)
+bool OXTNativeLayer::CreateNativeContainer(OXTObject *p_object, void *&r_view)
 {
 	NSView *t_view;
-	t_view = [[[ MCContainerView alloc] init] autorelease];
+	t_view = [[[ OXTContainerView alloc] init] autorelease];
 	
 	if (t_view == nil)
 		return false;
@@ -288,7 +288,7 @@ bool MCNativeLayer::CreateNativeContainer(MCObject *p_object, void *&r_view)
 
 //////////
 
-void MCNativeLayer::ReleaseNativeView(void *p_view)
+void OXTNativeLayer::ReleaseNativeView(void *p_view)
 {
 	if (p_view == nil)
 		return;

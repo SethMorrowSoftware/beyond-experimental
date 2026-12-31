@@ -27,7 +27,7 @@ Preloaded into an engine by tests/lcs/core/engine/crashexit.livecodescript
    runs on.
 
 2. Once the engine has quit and exit() runs the destructors (after the
-   engine has killed its processes, MCS_killall), it writes "CRASH NOW"
+   engine has killed its processes, OXTS_killall), it writes "CRASH NOW"
    and raises SIGSEGV: a crash while the engine quits, which is when
    0.2.8-rc.1's handler sent SIGKILL to thousands of numbers that were
    never process ids of its own. Only a process that has called kill()

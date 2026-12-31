@@ -49,7 +49,7 @@ static uint32_t s_next_size = kStackSize;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCCallStackInitialize(void)
+void OXTCallStackInitialize(void)
 {
 	s_recursion_limit = kRecursionLimit;
 	s_limited = true;
@@ -71,7 +71,7 @@ static const char *find_end(const char *p_here)
 		t_size = static_cast<const char *>(t_info . BaseAddress) + t_info . RegionSize - t_end;
 	}
 #elif defined(__EMSCRIPTEN__)
-	// MCEmscriptenIsCallStackFull knows more
+	// OXTEmscriptenIsCallStackFull knows more
 #elif defined(__APPLE__)
 	t_size = pthread_get_stacksize_np(pthread_self());
 	t_end = static_cast<const char *>(pthread_get_stackaddr_np(pthread_self())) - t_size;
@@ -91,94 +91,94 @@ static const char *find_end(const char *p_here)
 	return t_end;
 }
 
-void MCCallStackBegin(void *p_here)
+void OXTCallStackBegin(void *p_here)
 {
 	s_bottom = static_cast<const char *>(p_here);
 	s_end = find_end(s_bottom);
 }
 
-uint32_t MCCallStackGetTaken(void *p_here)
+uint32_t OXTCallStackGetTaken(void *p_here)
 {
-	return MCU_abs(int4(s_bottom - static_cast<const char *>(p_here)));
+	return OXTU_abs(int4(s_bottom - static_cast<const char *>(p_here)));
 }
 
-bool MCHandlersAreTooDeep(void *p_here)
+bool OXTHandlersAreTooDeep(void *p_here)
 {
 	if (!s_limited)
 		return false;
 
-	uint32_t t_taken = MCCallStackGetTaken(p_here);
+	uint32_t t_taken = OXTCallStackGetTaken(p_here);
 	if (t_taken > s_recursion_limit)
 		return true;
 #if defined(__EMSCRIPTEN__)
-	return MCEmscriptenIsCallStackFull(t_taken, false);
+	return OXTEmscriptenIsCallStackFull(t_taken, false);
 #else
 	return false;
 #endif
 }
 
-bool MCCallStackIsNearlyFull(void *p_here)
+bool OXTCallStackIsNearlyFull(void *p_here)
 {
 	// (What is on another stack, below this one or above it, is further away. And
 	// when the end is nil, everything is.)
 	if (reinterpret_cast<uintptr_t>(p_here) - reinterpret_cast<uintptr_t>(s_end) < kLeftForTheRest)
 		return true;
 #if defined(__EMSCRIPTEN__)
-	return MCEmscriptenIsCallStackFull(MCCallStackGetTaken(p_here), true);
+	return OXTEmscriptenIsCallStackFull(OXTCallStackGetTaken(p_here), true);
 #else
 	return false;
 #endif
 }
 
-uint32_t MCCallStackGetRecursionLimit(void)
+uint32_t OXTCallStackGetRecursionLimit(void)
 {
 	return s_recursion_limit;
 }
 
-void MCCallStackSetRecursionLimit(uint32_t p_limit, void *p_here)
+void OXTCallStackSetRecursionLimit(uint32_t p_limit, void *p_here)
 {
 	// (three times what is taken where a script sets it)
-	uint32_t t_least = MCCallStackGetTaken(p_here) * 3;
+	uint32_t t_least = OXTCallStackGetTaken(p_here) * 3;
 #ifdef _WINDOWS
-	t_least = MCMax(t_least, kLeftByLimit);
-	s_recursion_limit = MCMin(MCMax(p_limit, t_least), s_size - kLeftByLimit);
+	t_least = OXTMax(t_least, kLeftByLimit);
+	s_recursion_limit = OXTMin(OXTMax(p_limit, t_least), s_size - kLeftByLimit);
 #else
-	s_recursion_limit = MCMax(p_limit, t_least);
+	s_recursion_limit = OXTMax(p_limit, t_least);
 #endif
 }
 
-MCNoRecursionLimit::MCNoRecursionLimit(void)
+OXTNoRecursionLimit::OXTNoRecursionLimit(void)
 	: m_was_limited(s_limited)
 {
 	s_limited = false;
 }
 
-MCNoRecursionLimit::~MCNoRecursionLimit(void)
+OXTNoRecursionLimit::~OXTNoRecursionLimit(void)
 {
 	s_limited = m_was_limited;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint32_t MCCallStackGetSize(void)
+uint32_t OXTCallStackGetSize(void)
 {
 	return s_size;
 }
 
-uint32_t MCCallStackGetNextSize(void)
+uint32_t OXTCallStackGetNextSize(void)
 {
 	return s_next_size;
 }
 
-void MCCallStackSetNextSize(uint32_t p_size)
+void OXTCallStackSetNextSize(uint32_t p_size)
 {
 	s_next_size = p_size;
 }
 
-void MCCallStackSetSize(uint32_t p_size)
+void OXTCallStackSetSize(uint32_t p_size)
 {
 	s_size = s_next_size = p_size;
-	s_recursion_limit = MCMin(s_recursion_limit, s_size - kLeftByLimit);
+	s_recursion_limit = OXTMin(s_recursion_limit, s_size - kLeftByLimit);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

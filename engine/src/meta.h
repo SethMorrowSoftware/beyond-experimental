@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __META_H
 #define __META_H
 
@@ -74,7 +78,7 @@ public:
 	{
 	}
 
-	simple_string(const MCString& p_string)
+	simple_string(const OXTString& p_string)
 		: f_data(p_string . getstring()), f_length(p_string . getlength())
 	{
 	}
@@ -96,7 +100,7 @@ public:
 		return *this;
 	}
 
-	simple_string& operator = (const MCString& p_other)
+	simple_string& operator = (const OXTString& p_other)
 	{
 		assign(p_other . getstring(), p_other . getlength());
 		return *this;
@@ -117,9 +121,9 @@ public:
 		return f_data;
 	}
 
-	operator MCString(void) const
+	operator OXTString(void) const
 	{
-		return MCString(f_data, uint4(f_length));
+		return OXTString(f_data, uint4(f_length));
 	}
 
 private:

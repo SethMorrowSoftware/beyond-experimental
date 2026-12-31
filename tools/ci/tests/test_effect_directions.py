@@ -69,7 +69,7 @@ PLACE_STEPS = ('shrinkeffect_step', 'stretcheffect_step')
 STEPS = SIDE_STEPS + PLACE_STEPS
 
 # what the parser takes as a direction (engine/src/visual.cpp,
-# MCVisualEffect::parse), and none
+# OXTVisualEffect::parse), and none
 DIRECTIONS = ('VE_UNDEFINED', 'VE_CLOSE', 'VE_OPEN', 'VE_IN', 'VE_OUT', 'VE_DOWN', 'VE_LEFT',
               'VE_RIGHT', 'VE_UP', 'VE_BOTTOM', 'VE_CENTER', 'VE_TOP')
 SIDES = ('VE_DOWN', 'VE_LEFT', 'VE_RIGHT', 'VE_UP')
@@ -103,48 +103,48 @@ PRELUDE = r'''
 #include <cstdlib>
 #include <cstdint>
 #include <cstring>
-typedef float MCGFloat;
+typedef float OXTGFloat;
 typedef uint32_t uint4;
 typedef uint16_t uint2;
 typedef int16_t int2;
 typedef int Boolean;
 enum { False, True };
 %(enum)s
-struct MCRectangle { int16_t x, y; uint16_t width, height; };
-struct MCGPoint { MCGFloat x, y; };
-struct MCGSize { MCGFloat width, height; };
-struct MCGRectangle { MCGPoint origin; MCGSize size; };
-typedef const void *MCGImageRef;
-enum { kMCGBlendModeCopy };
-static inline MCGRectangle MCGRectangleMake(MCGFloat x, MCGFloat y, MCGFloat w, MCGFloat h)
-{ MCGRectangle r; r.origin.x = x; r.origin.y = y; r.size.width = w; r.size.height = h; return r; }
-static inline MCGRectangle MCGRectangleTranslate(MCGRectangle r, MCGFloat dx, MCGFloat dy)
+struct OXTRectangle { int16_t x, y; uint16_t width, height; };
+struct OXTGPoint { OXTGFloat x, y; };
+struct OXTGSize { OXTGFloat width, height; };
+struct OXTGRectangle { OXTGPoint origin; OXTGSize size; };
+typedef const void *OXTGImageRef;
+enum { kOXTGBlendModeCopy };
+static inline OXTGRectangle OXTGRectangleMake(OXTGFloat x, OXTGFloat y, OXTGFloat w, OXTGFloat h)
+{ OXTGRectangle r; r.origin.x = x; r.origin.y = y; r.size.width = w; r.size.height = h; return r; }
+static inline OXTGRectangle OXTGRectangleTranslate(OXTGRectangle r, OXTGFloat dx, OXTGFloat dy)
 { r.origin.x += dx; r.origin.y += dy; return r; }
-static inline MCGRectangle MCRectangleToMCGRectangle(const MCRectangle &r)
-{ return MCGRectangleMake(r.x, r.y, r.width, r.height); }
+static inline OXTGRectangle OXTRectangleToOXTGRectangle(const OXTRectangle &r)
+{ return OXTGRectangleMake(r.x, r.y, r.width, r.height); }
 static const char kStart[] = "start", kEnd[] = "end";
-struct MCStackSurface
+struct OXTStackSurface
 {
-	__attribute__((noinline)) void Composite(MCGRectangle d, MCGImageRef p_image, MCGRectangle s, float, int)
+	__attribute__((noinline)) void Composite(OXTGRectangle d, OXTGImageRef p_image, OXTGRectangle s, float, int)
 	{
 		printf(" %%s %%g,%%g,%%g,%%g from %%g,%%g,%%g,%%g", (const char *)p_image,
 			d.origin.x, d.origin.y, d.size.width, d.size.height,
 			s.origin.x, s.origin.y, s.size.width, s.size.height);
 	}
 };
-#define MCUnreachable() __builtin_trap()
+#define OXTUnreachable() __builtin_trap()
 '''
 
 MAIN = r'''
-typedef Boolean (*Step)(const MCRectangle &, MCStackSurface *, MCGImageRef, MCGImageRef, Visual_effects, uint4, uint4);
+typedef Boolean (*Step)(const OXTRectangle &, OXTStackSurface *, OXTGImageRef, OXTGImageRef, Visual_effects, uint4, uint4);
 int main(int argc, char **argv)
 {
 	static const Step kSteps[] = { %(steps)s };
 	static const char *kStepNames[] = { %(step_names)s };
 	static const Visual_effects kDirections[] = { %(directions)s };
 	static const char *kDirectionNames[] = { %(direction_names)s };
-	MCStackSurface t_surface;
-	MCRectangle t_rect = { 10, 20, 400, 300 };
+	OXTStackSurface t_surface;
+	OXTRectangle t_rect = { 10, 20, 400, 300 };
 	for (size_t i = 0; i < sizeof(kSteps) / sizeof(kSteps[0]); i++)
 		for (size_t j = 0; j < sizeof(kDirections) / sizeof(kDirections[0]); j++)
 			for (uint4 t_delta = 0; t_delta <= 100; t_delta += 25)
@@ -412,7 +412,7 @@ class TheSource(unittest.TestCase):
         text = read(STACKE)
         for name in re.findall(r'^Boolean (\w+effect_step)\(', text, re.M):
             body = re.sub(r'//[^\n]*', '', function(text, name))
-            if 'MCUnreachable' in body:
+            if 'OXTUnreachable' in body:
                 self.assertIn(name, STEPS, '%s has an unreachable default and no test' % name)
 
     def test_effectside_keeps_the_four_sides_and_maps_the_rest(self):
@@ -437,7 +437,7 @@ class TheSource(unittest.TestCase):
         # picture of the window in memory. With the platform's lines in or
         # out, the release stands alone.
         text = re.sub(r'//[^\n]*', '', read(STACKE))
-        release = 'MCGImageRelease(t_initial_image);\n\t\t\n\t\t'
+        release = 'OXTGImageRelease(t_initial_image);\n\t\t\n\t\t'
         self.assertEqual(text.count(release), 1)
         before = [line.strip() for line in text[:text.index(release)].splitlines()
                   if line.strip() and not line.strip().startswith('#')]

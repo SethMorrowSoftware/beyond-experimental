@@ -33,9 +33,9 @@ namespace x11
 #include <gdk/gdkx.h>
 }
 
-// The display that the screen is on: nil until it is opened (MCScreenDC::open), and for good
+// The display that the screen is on: nil until it is opened (OXTScreenDC::open), and for good
 // in an engine without windows
-GdkDisplay *MCLinuxGetDisplay(void);
+GdkDisplay *OXTLinuxGetDisplay(void);
 
 typedef struct
 {

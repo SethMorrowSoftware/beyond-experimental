@@ -92,12 +92,12 @@
 // That of the thread or fiber that scripts run on
 static int *s_errno = nullptr;
 
-void MCWindowsUseErrnoOfThisThread(void)
+void OXTWindowsUseErrnoOfThisThread(void)
 {
 	s_errno = _errno();
 }
 
-bool MCWindowsHasErrno(void)
+bool OXTWindowsHasErrno(void)
 {
 	return s_errno != nullptr;
 }
@@ -115,20 +115,20 @@ typedef LONG (NTAPI* RtlGetVersionPtr)(OSVERSIONINFOEXW*);
 
 //////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStringRef*&r_strings, uindex_t& r_count);
+extern bool OXTStringsSplit(OXTStringRef p_string, codepoint_t p_separator, OXTStringRef*&r_strings, uindex_t& r_count);
 
 //////////////////////////////////////////////////////////////////////////////////
 
 #ifdef _WINDOWS_DESKTOP
 // The program itself, as Windows knows it: its windows and their classes are made with it.
 // The main function sets it (dskw32main.cpp)
-HINSTANCE MChInst;
+HINSTANCE OXThInst;
 #endif
 
 // Set when the system starts
 static uint32_t s_os_version;
 
-uint32_t MCOSVersionGetCurrent(void)
+uint32_t OXTOSVersionGetCurrent(void)
 {
 	return s_os_version;
 }
@@ -138,12 +138,12 @@ static Boolean wsainited = False;
 static HWND s_socket_window = NULL;
 static HANDLE s_socket_event = NULL;
 
-HWND MCWindowsGetSocketWindow(void)
+HWND OXTWindowsGetSocketWindow(void)
 {
 	return s_socket_window;
 }
 
-HANDLE MCWindowsGetSocketEvent(void)
+HANDLE OXTWindowsGetSocketEvent(void)
 {
 	return s_socket_event;
 }
@@ -155,7 +155,7 @@ Boolean wsainit()
 		WORD request = MAKEWORD(1,1);
 		WSADATA wsaData;
 		if (WSAStartup(request, (LPWSADATA)&wsaData))
-			MCScriptResultSet("can't find a usable winsock.dll");
+			OXTScriptResultSet("can't find a usable winsock.dll");
 		else
 		{
 			wsainited = True;
@@ -163,11 +163,11 @@ Boolean wsainit()
 			// OK-2009-02-24: [[Bug 7628]]
 			// (Clear, and not an empty text, which counts as set: the first
 			// "open socket" to a host that no server knows said nothing.)
-			MCScriptResultClear();
+			OXTScriptResultClear();
 #ifdef _WINDOWS_DESKTOP
-			if (MCStartupHasUI())
-				s_socket_window = CreateWindowA(MC_WIN_CLASS_NAME, "MCsocket", WS_POPUP, 0, 0,
-										   8, 8, NULL, NULL, MChInst, NULL);
+			if (OXTStartupHasUI())
+				s_socket_window = CreateWindowA(OXT_WIN_CLASS_NAME, "MCsocket", WS_POPUP, 0, 0,
+										   8, 8, NULL, NULL, OXThInst, NULL);
 #endif
 		}
 	}
@@ -178,10 +178,10 @@ Boolean wsainit()
 	// w32spec.cpp was removed in 2016: since then WSAEventSelect failed
 	// on its NULL handle, so accept connections never listened.
 	// (Not only the first time: the C++ tests run both kinds one after the other.)
-	if (wsainited && !MCStartupHasUI() && s_socket_event == NULL)
+	if (wsainited && !OXTStartupHasUI() && s_socket_event == NULL)
 		s_socket_event = CreateEvent(NULL, FALSE, FALSE, NULL);
 
-	MCS_seterrno(0);
+	OXTS_seterrno(0);
 	return wsainited;
 }
 
@@ -193,7 +193,7 @@ static void handle_fp_exception(int p_signal)
 	p_signal = p_signal;
 }
 
-static bool handle_is_pipe(MCWinSysHandle p_handle)
+static bool handle_is_pipe(OXTWinSysHandle p_handle)
 {
 	DWORD t_flags;
 
@@ -206,9 +206,9 @@ static bool handle_is_pipe(MCWinSysHandle p_handle)
 ///////////////////////////////////////////////////////////////////////////////
 static MMRESULT tid;
 
-void CALLBACK MCS_tp(UINT id, UINT msg, DWORD_PTR user, DWORD_PTR dw1, DWORD_PTR dw2)
+void CALLBACK OXTS_tp(UINT id, UINT msg, DWORD_PTR user, DWORD_PTR dw1, DWORD_PTR dw2)
 {
-	MCAlarmGoesOff();
+	OXTAlarmGoesOff();
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -222,18 +222,18 @@ DEFINE_GUID_(CATID_ActiveScriptParse, 0xf0b7a1a2, 0x9847, 0x11cf, 0x8f, 0x20, 0x
 //////////////////////////////////////////////////////////////////////////////////
 
 
-bool dns_servers_from_network_params(MCListRef& r_list)
+bool dns_servers_from_network_params(OXTListRef& r_list)
 {
-	MCAutoListRef t_list;
+	OXTAutoListRef t_list;
 	ULONG t_buffer_size = 0;
-	MCAutoBlock<byte_t> t_buffer;
+	OXTAutoBlock<byte_t> t_buffer;
     
 	FIXED_INFO *t_fixed_info = nil;
     
 	errno = GetNetworkParams(t_fixed_info, &t_buffer_size);
 	if (errno == ERROR_NO_DATA)
 	{
-		r_list = MCValueRetain(kMCEmptyList);
+		r_list = OXTValueRetain(kOXTEmptyList);
 		return true;
 	}
 	else if (errno != ERROR_BUFFER_OVERFLOW)
@@ -242,11 +242,11 @@ bool dns_servers_from_network_params(MCListRef& r_list)
 	if (!t_buffer.Allocate(t_buffer_size))
 		return false;
     
-	if (!MCListCreateMutable('\n', &t_list))
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
     
 	t_fixed_info = (FIXED_INFO*)*t_buffer;
-	MCMemoryClear(t_fixed_info, t_buffer_size);
+	OXTMemoryClear(t_fixed_info, t_buffer_size);
     
 	errno = GetNetworkParams(t_fixed_info, &t_buffer_size);
     
@@ -255,44 +255,44 @@ bool dns_servers_from_network_params(MCListRef& r_list)
 		IP_ADDR_STRING *t_addr_string = &t_fixed_info->DnsServerList;
 		while (t_addr_string != nil && t_addr_string->IpAddress.String[0] != '\0')
 		{
-			if (!MCListAppendCString(*t_list, t_addr_string->IpAddress.String))
+			if (!OXTListAppendCString(*t_list, t_addr_string->IpAddress.String))
 				return false;
 			t_addr_string = t_addr_string->Next;
 		}
 	}
     
-	return MCListCopy(*t_list, r_list);
+	return OXTListCopy(*t_list, r_list);
 }
 
 #define NAMESERVER_REG_KEY "HKEY_LOCAL_MACHINE\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\NameServer"
-bool dns_servers_from_registry(MCListRef& r_list)
+bool dns_servers_from_registry(OXTListRef& r_list)
 {
-	MCAutoStringRef t_key, t_type, t_error;
-	MCAutoValueRef t_value;
-	t_key = MCSTR(NAMESERVER_REG_KEY);
-	if (!MCS_query_registry(*t_key, &t_value, &t_type, &t_error))
+	OXTAutoStringRef t_key, t_type, t_error;
+	OXTAutoValueRef t_value;
+	t_key = OXTSTR(NAMESERVER_REG_KEY);
+	if (!OXTS_query_registry(*t_key, &t_value, &t_type, &t_error))
 		return false;
     
-	if (!MCStringIsEmpty(*t_error))
+	if (!OXTStringIsEmpty(*t_error))
 	{
-		r_list = MCValueRetain(kMCEmptyList);
+		r_list = OXTValueRetain(kOXTEmptyList);
 		return true;
 	}
     
 	// If the type is wrong, abort
-	if (MCValueGetTypeCode(*t_value) != kMCValueTypeCodeString)
+	if (OXTValueGetTypeCode(*t_value) != kOXTValueTypeCodeString)
 		return false;
 
-	MCStringRef t_string = (MCStringRef)*t_value;
+	OXTStringRef t_string = (OXTStringRef)*t_value;
 
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
     
 	const unichar_t *t_chars;
 	uindex_t t_char_count;
-	t_chars = MCStringGetCharPtr(t_string);
-	t_char_count = MCStringGetLength(t_string);
+	t_chars = OXTStringGetCharPtr(t_string);
+	t_char_count = OXTStringGetLength(t_string);
     
 	uindex_t t_start = 0;
     
@@ -300,29 +300,29 @@ bool dns_servers_from_registry(MCListRef& r_list)
 	{
 		if (t_chars[i] == ' ' || t_chars[i] == ',' || t_chars[i] == '\n')
 		{
-			MCAutoStringRef t_substring;
-			if (!MCStringCopySubstring(t_string, MCRangeMakeMinMax(t_start, i), &t_substring) || 
-					!MCListAppend(*t_list, *t_substring))
+			OXTAutoStringRef t_substring;
+			if (!OXTStringCopySubstring(t_string, OXTRangeMakeMinMax(t_start, i), &t_substring) || 
+					!OXTListAppend(*t_list, *t_substring))
 				return false;
 			t_start = i + 1;
 		}
 	}
 	if (t_start < t_char_count)
 	{
-		MCAutoStringRef t_final_string;
-		if (!MCStringCopySubstring(t_string, MCRangeMakeMinMax(t_start, MCStringGetLength(t_string)), &t_final_string) ||
-			!MCListAppend(*t_list, *t_final_string))
+		OXTAutoStringRef t_final_string;
+		if (!OXTStringCopySubstring(t_string, OXTRangeMakeMinMax(t_start, OXTStringGetLength(t_string)), &t_final_string) ||
+			!OXTListAppend(*t_list, *t_final_string))
 			return false;
 	}
     
-	return MCListCopy(*t_list, r_list);
+	return OXTListCopy(*t_list, r_list);
 }
 
 //////////////////////////////////////////////////////////////////////////////////
 
-static void MCS_do_launch(MCStringRef p_document)
+static void OXTS_do_launch(OXTStringRef p_document)
 {
-	MCAutoStringRefAsWString t_document_wstr;
+	OXTAutoStringRefAsWString t_document_wstr;
 	/* UNCHECKED */ t_document_wstr.Lock(p_document);
 	
 	// MW-2011-02-01: [[ Bug 9332 ]] Adjust the 'show' hint to normal to see if that makes
@@ -340,36 +340,36 @@ static void MCS_do_launch(MCStringRef p_document)
 		case SE_ERR_PNF:
 		case SE_ERR_SHARE:
 		case SE_ERR_DLLNOTFOUND:
-			MCScriptResultSet("can't open file");
+			OXTScriptResultSet("can't open file");
 		break;
 
 		case SE_ERR_ASSOCINCOMPLETE:
 		case SE_ERR_NOASSOC:
-			MCScriptResultSet("no association");
+			OXTScriptResultSet("no association");
 		break;
 
 		case SE_ERR_DDEBUSY:
 		case SE_ERR_DDEFAIL:
 		case SE_ERR_DDETIMEOUT:
-			MCScriptResultSet("request failed");
+			OXTScriptResultSet("request failed");
 		break;
 
 		case 0:
 		case SE_ERR_OOM:
-			MCScriptResultSet("no memory");
+			OXTScriptResultSet("no memory");
 		break;
 		}
 	}
 	else
-		MCScriptResultClear();
+		OXTScriptResultClear();
 }
 
 //////////////////////////////////////////////////////////////////////////////////
-struct MCWindowsSystemService: public MCWindowsRegistry
+struct OXTWindowsSystemService: public OXTWindowsRegistry
 {
-    virtual bool MCISendString(MCStringRef p_command, MCStringRef& r_result, bool& r_error)
+    virtual bool OXTISendString(OXTStringRef p_command, OXTStringRef& r_result, bool& r_error)
     {
-        MCAutoStringRefAsWString t_command_wstr;
+        OXTAutoStringRefAsWString t_command_wstr;
 		/* UNCHECKED */ t_command_wstr.Lock(p_command);
 		
 		DWORD t_error_code;
@@ -381,36 +381,36 @@ struct MCWindowsSystemService: public MCWindowsRegistry
 		{
 			size_t t_length;
 			if (SUCCEEDED(StringCchLengthW(t_buffer, 256, &t_length)))
-				return MCStringCreateWithChars(t_buffer, t_length, r_result);
+				return OXTStringCreateWithChars(t_buffer, t_length, r_result);
 		}
         
         size_t t_length;
 		return mciGetErrorStringW(t_error_code, t_buffer, 255) &&
 			SUCCEEDED(StringCchLengthW(t_buffer, 256, &t_length)) &&
-			MCStringCreateWithChars(t_buffer, t_length, r_result);
+			OXTStringCreateWithChars(t_buffer, t_length, r_result);
     }
 };
 
 static real8 starttime;
 static DWORD startcount;
 
-struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemService
+struct OXTWindowsDesktop: public OXTWindowsProcesses, public OXTWindowsSystemService
 {
-    virtual MCServiceInterface *QueryService(MCServiceType p_type)
+    virtual OXTServiceInterface *QueryService(OXTServiceType p_type)
     {
-        if (p_type == kMCServiceTypeWindowsSystem)
-            return (MCWindowsSystemServiceInterface *)this;
+        if (p_type == kOXTServiceTypeWindowsSystem)
+            return (OXTWindowsSystemServiceInterface *)this;
         return nil;
     }
     
 	virtual bool Initialize(void)
 	{
-		IO_stdin = MCsystem -> OpenFd(STD_INPUT_HANDLE, kMCOpenFileModeRead);
-		IO_stdout = MCsystem -> OpenFd(STD_OUTPUT_HANDLE, kMCOpenFileModeWrite);
-		IO_stderr = MCsystem -> OpenFd(STD_ERROR_HANDLE, kMCOpenFileModeWrite);
+		IO_stdin = OXTsystem -> OpenFd(STD_INPUT_HANDLE, kOXTOpenFileModeRead);
+		IO_stdout = OXTsystem -> OpenFd(STD_OUTPUT_HANDLE, kOXTOpenFileModeWrite);
+		IO_stderr = OXTsystem -> OpenFd(STD_ERROR_HANDLE, kOXTOpenFileModeWrite);
 
-		setlocale(LC_CTYPE, MCnullstring);
-		setlocale(LC_COLLATE, MCnullstring);
+		setlocale(LC_CTYPE, OXTnullstring);
+		setlocale(LC_COLLATE, OXTnullstring);
 
 #ifdef _WINDOWS_SERVER
 		WORD request = MAKEWORD(1, 1);
@@ -421,47 +421,47 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 		// MW-2004-11-28: The ctype array seems to have changed in the latest version of VC++
 		((unsigned short *)_pctype)[160] &= ~_SPACE;
 
-		MCS_time(); // force init
-        MCExecContext ctxt(nil, nil, nil);
+		OXTS_time(); // force init
+        OXTExecContext ctxt(nil, nil, nil);
 		if (timeBeginPeriod(1) == TIMERR_NOERROR)
-			MCS_reset_time();
+			OXTS_reset_time();
 		else
-			MCClockSetUsesLowResolutionTimers(true);
+			OXTClockSetUsesLowResolutionTimers(true);
 
-		MCStringRef t_key;
-		t_key = MCSTR("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings\\ProxyEnable");
-        MCAutoStringRef t_type, t_error;
-        MCAutoValueRef t_value;
-        MCS_query_registry(t_key, &t_value, &t_type, &t_error);
+		OXTStringRef t_key;
+		t_key = OXTSTR("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings\\ProxyEnable");
+        OXTAutoStringRef t_type, t_error;
+        OXTAutoValueRef t_value;
+        OXTS_query_registry(t_key, &t_value, &t_type, &t_error);
         
-        MCAutoNumberRef t_enabled;
-        if (*t_value != nil && ctxt.ConvertToNumber(*t_value, &t_enabled) && MCNumberFetchAsInteger(*t_enabled) == 1)
+        OXTAutoNumberRef t_enabled;
+        if (*t_value != nil && ctxt.ConvertToNumber(*t_value, &t_enabled) && OXTNumberFetchAsInteger(*t_enabled) == 1)
 		{
-            MCStringRef t_key2;
-            t_key2 = MCSTR("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings\\ProxyServer");
-            MCAutoStringRef t_type2, t_error2;
-            MCAutoValueRef t_value2;
+            OXTStringRef t_key2;
+            t_key2 = OXTSTR("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings\\ProxyServer");
+            OXTAutoStringRef t_type2, t_error2;
+            OXTAutoValueRef t_value2;
 
-			MCS_query_registry(t_key2, &t_value2, &t_type2, &t_error2);
+			OXTS_query_registry(t_key2, &t_value2, &t_type2, &t_error2);
 
-			if (*t_value2 != nil && !MCValueIsEmpty(*t_value2))
+			if (*t_value2 != nil && !OXTValueIsEmpty(*t_value2))
 			{
-				MCAutoStringRef t_http_proxy;
+				OXTAutoStringRef t_http_proxy;
 				/* UNCHECKED */ ctxt . ConvertToString(*t_value2, &t_http_proxy);
-				MCNetworkSetHttpProxy(ctxt, *t_http_proxy);
+				OXTNetworkSetHttpProxy(ctxt, *t_http_proxy);
 			}
 		}
 
 		/* Default the shellCommand to the value of the COMSPEC environment
 		 * variable. */
-		MCAutoStringRef t_comspec;
-		if (MCS_getenv(MCSTR("COMSPEC"), &t_comspec))
+		OXTAutoStringRef t_comspec;
+		if (OXTS_getenv(OXTSTR("COMSPEC"), &t_comspec))
 		{
-			MCFilesSetShellCommand(ctxt, *t_comspec);
+			OXTFilesSetShellCommand(ctxt, *t_comspec);
 		}
 		else
 		{
-			MCFilesSetShellCommand(ctxt, kMCEmptyString);
+			OXTFilesSetShellCommand(ctxt, kOXTEmptyString);
 		}
 
 		// MW-2005-05-26: Store a global variable containing major OS version...
@@ -480,11 +480,11 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 					if (osv.dwMajorVersion == 10 && osv.dwBuildNumber >= 22000)
 					{
 						// Report as Windows 11 for user clarity
-						s_os_version = MCOSVersionMake(11, 0, 0);
+						s_os_version = OXTOSVersionMake(11, 0, 0);
 					}
 					else
 					{
-						s_os_version = MCOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
+						s_os_version = OXTOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
 					}
 				}
 			}
@@ -496,7 +496,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 			memset(&osv, 0, sizeof(OSVERSIONINFOA));
 			osv.dwOSVersionInfoSize = sizeof(OSVERSIONINFOA);
 			GetVersionExA(&osv);
-			s_os_version = MCOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
+			s_os_version = OXTOSVersionMake(osv.dwMajorVersion, osv.dwMinorVersion, 0);
 		}
 
 		OleInitialize(NULL); //for drag & drop
@@ -513,9 +513,9 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
         OleUninitialize();
     }
 	
-	virtual void Debug(MCStringRef p_string)
+	virtual void Debug(OXTStringRef p_string)
 	{
-		MCAutoStringRefAsWString t_string;
+		OXTAutoStringRefAsWString t_string;
 		if (t_string.Lock(p_string))
 			OutputDebugStringW(*t_string);
 	}
@@ -538,36 +538,36 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
     
     virtual void ResetTime(void)
     {
-        if (!MCClockUsesLowResolutionTimers())
+        if (!OXTClockUsesLowResolutionTimers())
         {
             startcount = 0;
-            MCS_time();
+            OXTS_time();
             startcount = timeGetTime();
         }
     }
     
-	virtual bool GetVersion(MCStringRef& r_string)
+	virtual bool GetVersion(OXTStringRef& r_string)
     {
-        return MCStringFormat(r_string, "NT %d.%d", MCOSVersionGetMajor(s_os_version), MCOSVersionGetMinor(s_os_version));
+        return OXTStringFormat(r_string, "NT %d.%d", OXTOSVersionGetMajor(s_os_version), OXTOSVersionGetMinor(s_os_version));
     }
     
-	virtual bool GetMachine(MCStringRef& r_string)
+	virtual bool GetMachine(OXTStringRef& r_string)
     {
-        return MCS_getprocessor(r_string);
+        return OXTS_getprocessor(r_string);
     }
     
-	virtual bool GetAddress(MCStringRef& r_address)
+	virtual bool GetAddress(OXTStringRef& r_address)
     {
         if (!wsainit())
 		{
-			r_address = MCSTR("unknown");
+			r_address = OXTSTR("unknown");
 			return true;
 		}
         
         char *buffer = new (nothrow) char[MAXHOSTNAMELEN + 1];
         gethostname(buffer, MAXHOSTNAMELEN);
 		buffer[MAXHOSTNAMELEN] = '\0';
-        return MCStringFormat(r_address, "%s:%@", buffer, MCStartupGetEnginePath());
+        return OXTStringFormat(r_address, "%s:%@", buffer, OXTStartupGetEnginePath());
     }
     
 	virtual uint32_t GetProcessId(void)
@@ -578,7 +578,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 	virtual void Alarm(real64_t p_when)
     {
         //no action
-        if (MCStartupHasUI())
+        if (OXTStartupHasUI())
             if (p_when == 0)
             {
                 if (tid != 0)
@@ -589,7 +589,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
             }
             else
                 if (tid == 0)
-                    tid = timeSetEvent((UINT)(p_when * 1000.0), 100, MCS_tp,
+                    tid = timeSetEvent((UINT)(p_when * 1000.0), 100, OXTS_tp,
                                        0, TIME_PERIODIC);
     }
     
@@ -602,7 +602,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 	{
 		char szLocaleData[6];
 		uint2 codepage = 0;
-		GetLocaleInfoA(MAKELCID(MCS_charsettolangid(p_to_charset), SORT_DEFAULT)
+		GetLocaleInfoA(MAKELCID(OXTS_charsettolangid(p_to_charset), SORT_DEFAULT)
 					   , LOCALE_IDEFAULTANSICODEPAGE, szLocaleData, 6);
 		codepage = (uint2)strtoul(szLocaleData, NULL, 10);
 		uint4 dsize;
@@ -631,10 +631,10 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 		}
 
 		UINT t_codepage;
-		if (p_input_encoding >= kMCTextEncodingWindowsNative)
-			t_codepage = p_input_encoding - kMCTextEncodingWindowsNative;
-		else if (p_input_encoding >= kMCTextEncodingMacNative)
-			t_codepage = 10000 + p_input_encoding - kMCTextEncodingMacNative;
+		if (p_input_encoding >= kOXTTextEncodingWindowsNative)
+			t_codepage = p_input_encoding - kOXTTextEncodingWindowsNative;
+		else if (p_input_encoding >= kOXTTextEncodingMacNative)
+			t_codepage = 10000 + p_input_encoding - kOXTTextEncodingMacNative;
 		else
 		{
 			r_used = 0;
@@ -666,7 +666,7 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
     
 	virtual Boolean Poll(real8 p_delay, int p_fd)
 	{
-		return MCWindowsWait(p_delay);
+		return OXTWindowsWait(p_delay);
 	}
 
     virtual Boolean IsInteractiveConsole(int p_fd)
@@ -689,42 +689,42 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
         *s_errno = p_errno;
     }
     
-    virtual void LaunchDocument(MCStringRef p_document)
+    virtual void LaunchDocument(OXTStringRef p_document)
 	{
-		MCS_do_launch(p_document);
+		OXTS_do_launch(p_document);
 	}
 
-    virtual void LaunchUrl(MCStringRef p_document)
+    virtual void LaunchUrl(OXTStringRef p_document)
 	{
-		MCS_do_launch(p_document);
+		OXTS_do_launch(p_document);
 	}
     
-    virtual void DoAlternateLanguage(MCStringRef p_script, MCStringRef p_language)
+    virtual void DoAlternateLanguage(OXTStringRef p_script, OXTStringRef p_language)
 	{
-		MCScriptEnvironment *t_environment;
-		t_environment = MCscreen -> createscriptenvironment(p_language);
+		OXTScriptEnvironment *t_environment;
+		t_environment = OXTscreen -> createscriptenvironment(p_language);
 		if (t_environment == NULL)
-			MCScriptResultSet("alternate language not found");
+			OXTScriptResultSet("alternate language not found");
 		else
 		{
-			MCAutoStringRef t_result;
+			OXTAutoStringRef t_result;
 			t_environment -> Run(p_script, &t_result);
 			t_environment -> Release();
 
 			if (*t_result != nil)
 			{
-				MCScriptResultSetValue(*t_result);
+				OXTScriptResultSetValue(*t_result);
 			}
 			else
-				MCScriptResultSet("execution error");
+				OXTScriptResultSet("execution error");
 		}
 	}
 
-    virtual bool AlternateLanguages(MCListRef& r_list)
+    virtual bool AlternateLanguages(OXTListRef& r_list)
 	{
-		MCAutoListRef t_list;
+		OXTAutoListRef t_list;
 		
-		if (!MCListCreateMutable('\n', &t_list))
+		if (!OXTListCreateMutable('\n', &t_list))
 			return false;
 
 		bool t_success = true;
@@ -750,8 +750,8 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 				LPOLESTR t_prog_id;
 				if (ProgIDFromCLSID(t_cls_uuid, &t_prog_id) == S_OK)
 				{
-					MCAutoStringRef t_string;
-					t_success = MCStringCreateWithChars(t_prog_id, wcslen(t_prog_id), &t_string) && MCListAppend(*t_list, *t_string);
+					OXTAutoStringRef t_string;
+					t_success = OXTStringCreateWithChars(t_prog_id, wcslen(t_prog_id), &t_string) && OXTListAppend(*t_list, *t_string);
 
 					CoTaskMemFree(t_prog_id);
 				}
@@ -764,29 +764,29 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
 		if (t_cat_info != NULL)
 			t_cat_info -> Release();
 		
-		return t_success && MCListCopy(*t_list, r_list);
+		return t_success && OXTListCopy(*t_list, r_list);
 	}
     
-    virtual bool GetDNSservers(MCListRef& r_list)
+    virtual bool GetDNSservers(OXTListRef& r_list)
     {
-        MCAutoListRef t_list;
+        OXTAutoListRef t_list;
         if (!dns_servers_from_network_params(&t_list))
             return false;
         
-        if (!MCListIsEmpty(*t_list))
-            return MCListCopy(*t_list, r_list);
+        if (!OXTListIsEmpty(*t_list))
+            return OXTListCopy(*t_list, r_list);
         
         return dns_servers_from_registry(r_list);
     }
     
-    virtual void ShowMessageDialog(MCStringRef p_title,
-                                   MCStringRef p_message)
+    virtual void ShowMessageDialog(OXTStringRef p_title,
+                                   OXTStringRef p_message)
     {
-        MCAutoStringRefAsWString t_title_w;
+        OXTAutoStringRefAsWString t_title_w;
         if (!t_title_w . Lock(p_title))
             return;
         
-        MCAutoStringRefAsWString t_message_w;
+        OXTAutoStringRefAsWString t_message_w;
         if (!t_message_w . Lock(p_message))
             return;
         
@@ -794,13 +794,13 @@ struct MCWindowsDesktop: public MCWindowsProcesses, public MCWindowsSystemServic
     }
 };
 
-void MCS_multibytetounicode(const char *s, uint4 len, char *d,
+void OXTS_multibytetounicode(const char *s, uint4 len, char *d,
                             uint4 destbufferlength, uint4 &destlen,
                             uint1 charset)
 {
 	char szLocaleData[6];
 	uint2 codepage = 0;
-	GetLocaleInfoA(MAKELCID(MCS_charsettolangid(charset), SORT_DEFAULT) ,
+	GetLocaleInfoA(MAKELCID(OXTS_charsettolangid(charset), SORT_DEFAULT) ,
 	               LOCALE_IDEFAULTANSICODEPAGE, szLocaleData, 6);
 	codepage = (uint2)strtoul(szLocaleData, NULL, 10);
 	uint4 dsize = MultiByteToWideChar( codepage, 0, s, len, (LPWSTR)d,
@@ -808,13 +808,13 @@ void MCS_multibytetounicode(const char *s, uint4 len, char *d,
 	destlen = dsize << 1;
 }
 
-void MCS_unicodetomultibyte(const char *s, uint4 len, char *d,
+void OXTS_unicodetomultibyte(const char *s, uint4 len, char *d,
                             uint4 destbufferlength, uint4 &destlen,
                             uint1 charset)
 {
 	char szLocaleData[6];
 	uint2 codepage = 0;
-	GetLocaleInfoA(MAKELCID(MCS_charsettolangid(charset), SORT_DEFAULT)
+	GetLocaleInfoA(MAKELCID(OXTS_charsettolangid(charset), SORT_DEFAULT)
 	               , LOCALE_IDEFAULTANSICODEPAGE, szLocaleData, 6);
 	codepage = (uint2)strtoul(szLocaleData, NULL, 10);
 	uint4 dsize = WideCharToMultiByte( codepage, 0, (LPCWSTR)s, len >> 1,
@@ -822,9 +822,9 @@ void MCS_unicodetomultibyte(const char *s, uint4 len, char *d,
 	destlen = dsize;
 }
 
-MCSystemInterface *MCDesktopCreateWindowsSystem(void)
+OXTSystemInterface *OXTDesktopCreateWindowsSystem(void)
 {
-	return new MCWindowsDesktop;
+	return new OXTWindowsDesktop;
 }
 
 struct  LangID2Charset
@@ -852,7 +852,7 @@ static LangID2Charset langidtocharsets[] = {
     { LCH_UNICODE, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT)}
 };
 
-uint1 MCS_langidtocharset(uint2 langid)
+uint1 OXTS_langidtocharset(uint2 langid)
 {
 	uint2 i;
 	for (i = 0; i < ELEMENTS(langidtocharsets); i++)
@@ -861,7 +861,7 @@ uint1 MCS_langidtocharset(uint2 langid)
 	return 0;
 }
 
-uint2 MCS_charsettolangid(uint1 charset)
+uint2 OXTS_charsettolangid(uint1 charset)
 {
 	uint2 i;
 	for (i = 0; i < ELEMENTS(langidtocharsets); i++)
@@ -872,7 +872,7 @@ uint2 MCS_charsettolangid(uint1 charset)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCS_get_browsers(MCStringRef &r_browsers)
+bool OXTS_get_browsers(OXTStringRef &r_browsers)
 {
     r_browsers = nullptr;
     return true;

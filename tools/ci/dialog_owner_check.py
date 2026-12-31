@@ -25,10 +25,10 @@ window it belongs to (WM_TRANSIENT_FOR), and the two move as one. With none of
 the user's stacks on the screen the IDE's dialogs belong to its menu bar, so
 dragging the dialog of File > Open pulled the docked menu bar out of its place
 (Experimental's issue 144). There the engine leaves the mark away
-(engine/src/lnxmisc.cpp, MCLinuxDialogWouldDragOwner); the dialog belongs to the
+(engine/src/lnxmisc.cpp, OXTLinuxDialogWouldDragOwner); the dialog belongs to the
 menu bar as before, which keeps it in front. For a dialog with the mark GNOME also
 keeps the keyboard in it when the window it belongs to is clicked, so without it
-the engine asks for the keyboard back (MCLinuxDialogKeepKeyboard), and the
+the engine asks for the keyboard back (OXTLinuxDialogKeepKeyboard), and the
 dialog's script hears nothing of that: in a field that has lost the keyboard and
 got it back the text is selected, and the next key would replace it.
 

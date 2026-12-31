@@ -39,15 +39,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // Finding a card of a stack: by its number, its name or its id, the one before or after another, or
 // the one that an object is on. And how many cards, substacks, clips and controls a stack has
 
-MCCard *MCCard::findname(Chunk_term type, MCNameRef inname)
+OXTCard *OXTCard::findname(Chunk_term type, OXTNameRef inname)
 {
-	if (type == CT_CARD && MCU_matchname(inname, CT_CARD, getname()))
+	if (type == CT_CARD && OXTU_matchname(inname, CT_CARD, getname()))
 		return this;
 	else
 		return NULL;
 }
 
-MCCard *MCCard::findid(Chunk_term type, uint4 inid, Boolean alt)
+OXTCard *OXTCard::findid(Chunk_term type, uint4 inid, Boolean alt)
 {
 	if (type == CT_CARD && (inid == obj_id || (alt && inid == altid)))
 		return this;
@@ -55,7 +55,7 @@ MCCard *MCCard::findid(Chunk_term type, uint4 inid, Boolean alt)
 		return NULL;
 }
 
-Boolean MCCard::countme(uint4 groupid, Boolean marked)
+Boolean OXTCard::countme(uint4 groupid, Boolean marked)
 {
 	if (marked && !(flags & F_MARKED))
 		return False;
@@ -63,7 +63,7 @@ Boolean MCCard::countme(uint4 groupid, Boolean marked)
 		return True;
 	if (objptrs != NULL)
 	{
-		MCObjptr *tptr = objptrs;
+		OXTObjptr *tptr = objptrs;
 		do
 		{
 			if (tptr->getid() == groupid)
@@ -77,15 +77,15 @@ Boolean MCCard::countme(uint4 groupid, Boolean marked)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCCard *MCStack::getcardid(uint4 inid)
+OXTCard *OXTStack::getcardid(uint4 inid)
 {
 	// MW-2012-10-10: [[ IdCache ]] First check for the object in the cache.
-	MCObject *t_object;
+	OXTObject *t_object;
 	t_object = findobjectbyid(inid);
 	if (t_object != nil && t_object -> gettype() == CT_CARD)
-		return (MCCard *)t_object;
+		return (OXTCard *)t_object;
 	
-	MCCard *cptr;
+	OXTCard *cptr;
 	cptr = cards;
 	do
 	{
@@ -95,7 +95,7 @@ MCCard *MCStack::getcardid(uint4 inid)
 			cacheobjectbyid(cptr);
 			return cptr;
 		}
-		cptr = (MCCard *)cptr->next();
+		cptr = (OXTCard *)cptr->next();
 	}
 	while (cptr != cards);
 
@@ -107,15 +107,15 @@ MCCard *MCStack::getcardid(uint4 inid)
 
 // OK-2009-03-12: [[Bug 7787]] - Temporary fix. This method is the same as getcardid() except
 // that it searches the savecards member, enabling cards to be found in edit group mode.
-MCCard *MCStack::findcardbyid(uint4 p_id)
+OXTCard *OXTStack::findcardbyid(uint4 p_id)
 {
-	MCCard *t_cards;
+	OXTCard *t_cards;
 	if (editing == NULL)
 		t_cards = cards;
 	else
 		t_cards = savecards;
 
-	MCCard *t_card;
+	OXTCard *t_card;
 	t_card = t_cards;
 
 	do
@@ -123,14 +123,14 @@ MCCard *MCStack::findcardbyid(uint4 p_id)
 		if (t_card -> getid() == p_id)
 			return t_card;
 
-		t_card = (MCCard *)t_card -> next();
+		t_card = (OXTCard *)t_card -> next();
 	}
 	while (t_card != t_cards);
 
 	return NULL;
 }
 
-Boolean MCStack::count(Chunk_term otype, Chunk_term ptype, MCObject *stop, uint2 &num)
+Boolean OXTStack::count(Chunk_term otype, Chunk_term ptype, OXTObject *stop, uint2 &num)
 {
 	num = 0;
 	switch (otype)
@@ -138,7 +138,7 @@ Boolean MCStack::count(Chunk_term otype, Chunk_term ptype, MCObject *stop, uint2
 	case CT_AUDIO_CLIP:
 		if (aclips != NULL)
 		{
-			MCAudioClip *aptr = aclips;
+			OXTAudioClip *aptr = aclips;
 			do
 			{
 				num++;
@@ -150,7 +150,7 @@ Boolean MCStack::count(Chunk_term otype, Chunk_term ptype, MCObject *stop, uint2
 	case CT_VIDEO_CLIP:
 		if (vclips != NULL)
 		{
-			MCVideoClip *vptr = vclips;
+			OXTVideoClip *vptr = vclips;
 			do
 			{
 				num++;
@@ -162,7 +162,7 @@ Boolean MCStack::count(Chunk_term otype, Chunk_term ptype, MCObject *stop, uint2
 	case CT_CARD:
 		if (cards != NULL)
 		{
-			MCCard *cptr = cards;
+			OXTCard *cptr = cards;
 			do
 			{
 				if (cptr->countme(backgroundid, (state & CS_MARKED) != 0))
@@ -177,7 +177,7 @@ Boolean MCStack::count(Chunk_term otype, Chunk_term ptype, MCObject *stop, uint2
 	case CT_STACK:
 		if (substacks != NULL)
 		{
-			MCStack *sptr = substacks;
+			OXTStack *sptr = substacks;
 			do
 			{
 				num++;
@@ -191,7 +191,7 @@ Boolean MCStack::count(Chunk_term otype, Chunk_term ptype, MCObject *stop, uint2
 	default:
 		if (controls != NULL)
 		{
-			MCControl *cptr = controls;
+			OXTControl *cptr = controls;
 			if (otype == CT_BACKGROUND)
 				do
 				{
@@ -213,7 +213,7 @@ Boolean MCStack::count(Chunk_term otype, Chunk_term ptype, MCObject *stop, uint2
 	return True;
 }
 
-MCCard *MCStack::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_term otype)
+OXTCard *OXTStack::getchild(Chunk_term etype, OXTStringRef p_expression, Chunk_term otype)
 {
 	if (otype != CT_CARD)
 		return NULL;
@@ -222,19 +222,19 @@ MCCard *MCStack::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_term
 
 	if (cards == NULL)
 	{
-		curcard = cards = MCTemplatesGetCard()->clone(False, False);
+		curcard = cards = OXTTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 	}
 
 	// OK-2007-04-09 : Allow cards to be found by ID when in edit group mode.
-	MCCard *cptr;
+	OXTCard *cptr;
 	if (editing != NULL && savecards != NULL)
 		cptr = savecards;
 	else
 		cptr = cards;
 
-	MCCard *found = NULL;
-	if (etype == CT_EXPRESSION && MCStringIsEqualToCString(p_expression, "window", kMCCompareCaseless))
+	OXTCard *found = NULL;
+	if (etype == CT_EXPRESSION && OXTStringIsEqualToCString(p_expression, "window", kOXTCompareCaseless))
 		etype = CT_THIS;
 	switch (etype)
 	{
@@ -287,7 +287,7 @@ MCCard *MCStack::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_term
 			num >>= 1;
 			break;
 		case CT_ANY:
-			num = MCU_any(num);
+			num = OXTU_any(num);
 			break;
 		default:
 			break;
@@ -295,10 +295,10 @@ MCCard *MCStack::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_term
 		break;
 	case CT_ID:
 		uint4 inid;
-		if (MCU_stoui4(p_expression, inid))
+		if (OXTU_stoui4(p_expression, inid))
 		{
 			// OK-2008-06-27: <Bug where looking up a card by id when in edit group mode could cause an infinite loop>
-			MCCard *t_cards;
+			OXTCard *t_cards;
 			if (editing != NULL && savecards != NULL)
 				t_cards = savecards;
 			else
@@ -323,7 +323,7 @@ MCCard *MCStack::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_term
 		}
 		return found;
 	case CT_EXPRESSION:
-		if (MCU_stoui2(p_expression, num))
+		if (OXTU_stoui2(p_expression, num))
 		{
 			if (num < 1)
 				return NULL;
@@ -334,8 +334,8 @@ MCCard *MCStack::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_term
 		{
 			do
 			{
-                MCNewAutoNameRef t_expression;
-                /* UNCHECKED */ MCNameCreate(p_expression, &t_expression);
+                OXTNewAutoNameRef t_expression;
+                /* UNCHECKED */ OXTNameCreate(p_expression, &t_expression);
 				found = cptr->findname(otype, *t_expression);
 				if (found != NULL
 				        && found->countme(backgroundid, (state & CS_MARKED) != 0))
@@ -358,11 +358,11 @@ MCCard *MCStack::getchild(Chunk_term etype, MCStringRef p_expression, Chunk_term
 	return NULL;
 }
 
-Boolean MCStack::checkid(uint4 cardid, uint4 controlid)
+Boolean OXTStack::checkid(uint4 cardid, uint4 controlid)
 {
 	if (cards != NULL)
 	{
-		MCCard *cptr = cards;
+		OXTCard *cptr = cards;
 		do
 		{
 			if (cptr->getid() == cardid)
@@ -378,22 +378,22 @@ Boolean MCStack::checkid(uint4 cardid, uint4 controlid)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCCard *MCObject::getcard(uint4 cid)
+OXTCard *OXTObject::getcard(uint4 cid)
 {
 	if (cid == 0)
-		return getstack()->getchild(CT_THIS, kMCEmptyString, CT_CARD);
+		return getstack()->getchild(CT_THIS, kOXTEmptyString, CT_CARD);
 	return getstack()->getcardid(cid);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// OXT-Beyond: only while cards are looked for (MCInterfaceEvalCardOfBackground...)
-void MCStack::setbackground(uint4 p_id)
+// OXT-Beyond: only while cards are looked for (OXTInterfaceEvalCardOfBackground...)
+void OXTStack::setbackground(uint4 p_id)
 {
 	backgroundid = p_id;
 }
 
-void MCStack::clearbackground()
+void OXTStack::clearbackground()
 {
 	backgroundid = 0;
 }

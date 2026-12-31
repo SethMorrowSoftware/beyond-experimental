@@ -28,27 +28,27 @@
 #include <include/cef_client.h>
 #include <mutex>
 
-class MCCefBrowserClient;
-class MCCefMessageResult;
+class OXTCefBrowserClient;
+class OXTCefMessageResult;
 
-enum MCCefAuthScheme
+enum OXTCefAuthScheme
 {
-	kMCCefAuthBasic = 0,
-	kMCCefAuthDigest,
-	kMCCefAuthNTLM,
-	kMCCefAuthNegotiate,
-	kMCCefAuthSPDYProxy,
+	kOXTCefAuthBasic = 0,
+	kOXTCefAuthDigest,
+	kOXTCefAuthNTLM,
+	kOXTCefAuthNegotiate,
+	kOXTCefAuthSPDYProxy,
 };
 
 // OXT-Beyond: a page, or something on it, needs a name and a password
-struct MCCefAuthRequest
+struct OXTCefAuthRequest
 {
 	// What asks for them, a server or a proxy, and its name for what they open
 	bool is_proxy;
 	CefString host;
 	int port;
 	CefString realm;
-	MCCefAuthScheme scheme;
+	OXTCefAuthScheme scheme;
 	
 	// What was to be loaded
 	CefString url;
@@ -57,26 +57,26 @@ struct MCCefAuthRequest
 	CefRefPtr<CefAuthCallback> callback;
 };
 
-enum MCCefScrollbarDirection
+enum OXTCefScrollbarDirection
 {
-	kMCCefScrollbarVertical = 1<<0,
-	kMCCefScrollbarHorizontal = 1<<1,
+	kOXTCefScrollbarVertical = 1<<0,
+	kOXTCefScrollbarHorizontal = 1<<1,
 };
 
-class MCCefBrowserBase : public MCBrowserBase
+class OXTCefBrowserBase : public OXTBrowserBase
 {
 public:
 	virtual void *GetNativeLayer();
 	
-	virtual bool GetRect(MCBrowserRect &r_rect);
-	virtual bool SetRect(const MCBrowserRect &p_rect);
+	virtual bool GetRect(OXTBrowserRect &r_rect);
+	virtual bool SetRect(const OXTBrowserRect &p_rect);
 	
-	virtual bool GetBoolProperty(MCBrowserProperty p_property, bool &r_value);
-	virtual bool SetBoolProperty(MCBrowserProperty p_property, bool p_value);
-	virtual bool GetStringProperty(MCBrowserProperty p_property, char *&r_utf8_string);
-	virtual bool SetStringProperty(MCBrowserProperty p_property, const char *p_utf8_string);
-	virtual bool GetIntegerProperty(MCBrowserProperty p_property, int32_t &r_value);
-	virtual bool SetIntegerProperty(MCBrowserProperty p_property, int32_t p_value);
+	virtual bool GetBoolProperty(OXTBrowserProperty p_property, bool &r_value);
+	virtual bool SetBoolProperty(OXTBrowserProperty p_property, bool p_value);
+	virtual bool GetStringProperty(OXTBrowserProperty p_property, char *&r_utf8_string);
+	virtual bool SetStringProperty(OXTBrowserProperty p_property, const char *p_utf8_string);
+	virtual bool GetIntegerProperty(OXTBrowserProperty p_property, int32_t &r_value);
+	virtual bool SetIntegerProperty(OXTBrowserProperty p_property, int32_t p_value);
 
 	virtual bool GoBack();
 	virtual bool GoForward();
@@ -90,7 +90,7 @@ public:
 	
 private:
 	CefRefPtr<CefBrowser> m_browser;
-	CefRefPtr<MCCefBrowserClient> m_client;
+	CefRefPtr<OXTCefBrowserClient> m_client;
 	
 	CefString m_user_agent;
 	char *m_javascript_handlers;
@@ -111,24 +111,24 @@ private:
 	// committed in, or the main frame whose render process asked for it)
 	bool SyncJavaScriptHandlers(CefRefPtr<CefFrame> p_frame);
 	
-	bool GetMessageResult(CefProcessId p_target, CefRefPtr<CefProcessMessage> p_message, CefRefPtr<MCCefMessageResult> &r_result);
-	bool EvalJavaScript(const CefString &p_script, CefRefPtr<MCCefMessageResult> &r_result);
+	bool GetMessageResult(CefProcessId p_target, CefRefPtr<CefProcessMessage> p_message, CefRefPtr<OXTCefMessageResult> &r_result);
+	bool EvalJavaScript(const CefString &p_script, CefRefPtr<OXTCefMessageResult> &r_result);
 	
 	bool EvalJavaScript(const CefString &p_script, CefString &r_value);
 	bool EvalJavaScript(const CefString &p_script, int &r_value);
 	
 	bool GetMessageResultString(CefProcessId p_target, CefRefPtr<CefProcessMessage> p_message, CefString &r_result);
 	
-	bool GetOverflowHidden(MCCefScrollbarDirection);
-	void SetOverflowHidden(MCCefScrollbarDirection, bool p_hidden);
+	bool GetOverflowHidden(OXTCefScrollbarDirection);
+	void SetOverflowHidden(OXTCefScrollbarDirection, bool p_hidden);
 	
 public:
 	bool GetUserAgent(CefString &r_user_agent);
 	
 	// CWebBrowserBase Interface
 public:
-	MCCefBrowserBase();
-	virtual ~MCCefBrowserBase(void);
+	OXTCefBrowserBase();
+	virtual ~OXTCefBrowserBase(void);
 	
 	bool Initialize();
 	void Finalize();
@@ -170,15 +170,15 @@ public:
 	
 	virtual void PlatformConfigureWindow(CefWindowInfo &r_info) = 0;
 	
-	virtual bool PlatformGetRect(MCBrowserRect &r_rect) = 0;
-	virtual bool PlatformSetRect(const MCBrowserRect &p_rect) = 0;
+	virtual bool PlatformGetRect(OXTBrowserRect &r_rect) = 0;
+	virtual bool PlatformSetRect(const OXTBrowserRect &p_rect) = 0;
 	
 	virtual bool PlatformGetNativeLayer(void *&r_layer) = 0;
 	
 	// OXT-Beyond: asks the user for a name and a password, and gives them to the
 	// request's callback once they are typed. Called on a thread of CEF's, so it
 	// does not wait for them. False if the platform has no way to ask.
-	virtual bool PlatformRequestAuthCredentials(const MCCefAuthRequest &p_request) = 0;
+	virtual bool PlatformRequestAuthCredentials(const OXTCefAuthRequest &p_request) = 0;
 	// The user goes to another page, which may ask again for what was cancelled
 	// on this one. If p_page_left, this one needs none any more; else it is only
 	// a frame that gets another page. Called on a thread of CEF's too.
@@ -195,16 +195,16 @@ public:
 	virtual void OnCefBrowserCreated(CefRefPtr<CefBrowser> p_browser);
 	virtual void OnCefBrowserClosed(CefRefPtr<CefBrowser> p_browser);
 	
-	friend class MCCefBrowserClient;
+	friend class OXTCefBrowserClient;
 };
 
-class MCCefBrowserFactory : public MCBrowserFactory
+class OXTCefBrowserFactory : public OXTBrowserFactory
 {
 public:
-	MCCefBrowserFactory();
-	virtual ~MCCefBrowserFactory();
+	OXTCefBrowserFactory();
+	virtual ~OXTCefBrowserFactory();
 	
-	bool CreateBrowser(void *p_display, void *p_parent_view, MCBrowser *&r_browser);
+	bool CreateBrowser(void *p_display, void *p_parent_view, OXTBrowser *&r_browser);
 	
 	//////////
 	
@@ -212,60 +212,60 @@ public:
 	void Finalize();
 };
 
-bool MCCefBrowserFactoryCreate(MCBrowserFactoryRef &r_factory);
+bool OXTCefBrowserFactoryCreate(OXTBrowserFactoryRef &r_factory);
 
-bool MCCefPlatformCreateBrowser(void *p_display, void *p_parent_window, MCCefBrowserBase *&r_browser);
+bool OXTCefPlatformCreateBrowser(void *p_display, void *p_parent_window, OXTCefBrowserBase *&r_browser);
 
-bool MCCefStringToUtf8String(const CefString &p_cef_string, char *&r_u8_string);
-bool MCCefStringFromUtf8String(const char *p_u8_string, CefString &r_cef_string);
+bool OXTCefStringToUtf8String(const CefString &p_cef_string, char *&r_u8_string);
+bool OXTCefStringFromUtf8String(const char *p_u8_string, CefString &r_cef_string);
 
-bool MCCefAuthSchemeFromCefString(const CefString &p_string, MCCefAuthScheme &r_scheme);
+bool OXTCefAuthSchemeFromCefString(const CefString &p_string, OXTCefAuthScheme &r_scheme);
 
-bool MCCefListToBrowserList(CefRefPtr<CefListValue> p_list, MCBrowserListRef &r_list);
-bool MCCefDictionaryToBrowserDictionary(CefRefPtr<CefDictionaryValue> p_dict, MCBrowserDictionaryRef &r_dict);
+bool OXTCefListToBrowserList(CefRefPtr<CefListValue> p_list, OXTBrowserListRef &r_list);
+bool OXTCefDictionaryToBrowserDictionary(CefRefPtr<CefDictionaryValue> p_dict, OXTBrowserDictionaryRef &r_dict);
 
 //////////
 
-#define MC_CEF_HIDPI_SWITCH "lc-enable-hi-dpi"
-bool MCCefPlatformEnableHiDPI();
-bool MCCefPlatformGetHiDPIEnabled();
+#define OXT_CEF_HIDPI_SWITCH "lc-enable-hi-dpi"
+bool OXTCefPlatformEnableHiDPI();
+bool OXTCefPlatformGetHiDPIEnabled();
 
 #if defined(TARGET_PLATFORM_LINUX)
 // OXT-Beyond: [[ HiDPI ]] The scale CEF draws its pages at (the engine's
 // logical-to-screen scale; 1 where the desktop does not scale)
-double MCCefPlatformGetDeviceScaleFactor();
+double OXTCefPlatformGetDeviceScaleFactor();
 #endif
 
 //////////
 
-// OXT-Beyond: a request to the page that it answers with MC_CEFMSG_RESULT has
+// OXT-Beyond: a request to the page that it answers with OXT_CEFMSG_RESULT has
 // the request's number as its last argument. The answer brings it back, as the
 // last of its own (success, value, number): libbrowser_cef_result.h.
-#define MC_CEFMSG_EXECUTE_SCRIPT "cefbrowser_request_execute_script"
-#define MC_CEFMSG_CALL_SCRIPT "cefbrowser_request_call_script"
-#define MC_CEFMSG_GET_SELECTED_TEXT "cefbrowser_request_get_seleted_text"
-#define MC_CEFMSG_GET_TITLE "cefbrowser_request_get_title"
-#define MC_CEFMSG_SET_JS_HANDLER_LIST "cebrowser_request_set_js_handler_list"
+#define OXT_CEFMSG_EXECUTE_SCRIPT "cefbrowser_request_execute_script"
+#define OXT_CEFMSG_CALL_SCRIPT "cefbrowser_request_call_script"
+#define OXT_CEFMSG_GET_SELECTED_TEXT "cefbrowser_request_get_seleted_text"
+#define OXT_CEFMSG_GET_TITLE "cefbrowser_request_get_title"
+#define OXT_CEFMSG_SET_JS_HANDLER_LIST "cebrowser_request_set_js_handler_list"
 // OXT-Beyond: a render process that made a main frame's script context and
 // has not been sent the handler list yet asks the browser process for it
-// (see MCCefRenderApp::OnContextCreated)
-#define MC_CEFMSG_GET_JS_HANDLER_LIST "cefbrowser_request_get_js_handler_list"
+// (see OXTCefRenderApp::OnContextCreated)
+#define OXT_CEFMSG_GET_JS_HANDLER_LIST "cefbrowser_request_get_js_handler_list"
 
-#define MC_CEFMSG_JS_HANDLER "cefbrowser_js_handler"
+#define OXT_CEFMSG_JS_HANDLER "cefbrowser_js_handler"
 
 // OXT-Beyond: the render process tells the browser process that the page was
 // clicked, so that the browser takes the keyboard (Linux only: see
-// MCCefRenderApp::OnContextCreated)
-#define MC_CEFMSG_TAKE_FOCUS "cefbrowser_take_focus"
+// OXTCefRenderApp::OnContextCreated)
+#define OXT_CEFMSG_TAKE_FOCUS "cefbrowser_take_focus"
 
-#define MC_CEFMSG_RESULT "cefbrowser_result"
+#define OXT_CEFMSG_RESULT "cefbrowser_result"
 
 //////////
 
 #if defined (_WIN32)
-#define MC_CEF_USE_MULTITHREADED_MESSAGELOOP 1
+#define OXT_CEF_USE_MULTITHREADED_MESSAGELOOP 1
 #else
-#define MC_CEF_USE_MULTITHREADED_MESSAGELOOP 0
+#define OXT_CEF_USE_MULTITHREADED_MESSAGELOOP 0
 #endif
 
 #endif

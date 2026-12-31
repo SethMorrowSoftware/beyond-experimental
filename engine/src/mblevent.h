@@ -14,20 +14,24 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef MBLEVENTS_H
 #define MBLEVENTS_H
 
 #include "eventqueue.h"
 
-class MCMovieTouchedEvent: public MCCustomEvent
+class OXTMovieTouchedEvent: public OXTCustomEvent
 {
 public:
-	MCMovieTouchedEvent(MCObject *p_object) :
+	OXTMovieTouchedEvent(OXTObject *p_object) :
       m_object(p_object->GetHandle())
 	{
 	}
     
-    virtual ~MCMovieTouchedEvent()
+    virtual ~OXTMovieTouchedEvent()
     {
     }
 	
@@ -39,11 +43,11 @@ public:
 	void Dispatch(void)
 	{
 		if (m_object.IsValid())
-			m_object->message(MCM_movie_touched);
+			m_object->message(OXTM_movie_touched);
 	}
 	
 private:
-	MCObjectHandle m_object;
+	OXTObjectHandle m_object;
 };
 
 #endif // MBLEVENTS_H

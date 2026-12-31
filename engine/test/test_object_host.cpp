@@ -38,12 +38,12 @@ namespace
 {
 
 // A layer that keeps a view and does nothing with it. It counts itself
-class TestLayer : public MCNativeLayer
+class TestLayer : public OXTNativeLayer
 {
 public:
 	static int count;
 
-	TestLayer(MCObject *p_object, void *p_view)
+	TestLayer(OXTObject *p_object, void *p_view)
 		: m_view(p_view)
 	{
 		m_object = p_object;
@@ -64,10 +64,10 @@ public:
 protected:
 	void doAttach(void) override {}
 	void doDetach(void) override {}
-	bool doPaint(MCGContextRef p_context) override { return false; }
+	bool doPaint(OXTGContextRef p_context) override { return false; }
 	void doSetVisible(bool p_visible) override {}
-	void doSetGeometry(const MCRectangle& p_rect) override {}
-	void doSetViewportGeometry(const MCRectangle& p_rect) override {}
+	void doSetGeometry(const OXTRectangle& p_rect) override {}
+	void doSetViewportGeometry(const OXTRectangle& p_rect) override {}
 	void doRelayer(void) override {}
 
 private:
@@ -76,22 +76,22 @@ private:
 
 int TestLayer::count = 0;
 
-class TestHost : public MCObjectHost
+class TestHost : public OXTObjectHost
 {
 public:
-	MCObject *object = nil;
-	MCObject *image = nil;
-	MCAutoStringRef asked;
-	MCStack *asked_from = nil;
+	OXTObject *object = nil;
+	OXTObject *image = nil;
+	OXTAutoStringRef asked;
+	OXTStack *asked_from = nil;
 	int patterns = 0;
-	MCObject *layer_for = nil;
+	OXTObject *layer_for = nil;
 	bool layers = true;
-	MCObject *made = nil;
+	OXTObject *made = nil;
 	int mark = 0;
 	int menubars = 0;
-	MCStack *menubar_of = nil;
+	OXTStack *menubar_of = nil;
 
-	bool FindObject(MCExecContext& ctxt, MCStringRef p_text, MCObject*& r_object) override
+	bool FindObject(OXTExecContext& ctxt, OXTStringRef p_text, OXTObject*& r_object) override
 	{
 		asked . Reset();
 		asked = p_text;
@@ -101,26 +101,26 @@ public:
 		return true;
 	}
 
-	MCStack *FindStack(MCStack *p_from, MCNameRef p_name) override
+	OXTStack *FindStack(OXTStack *p_from, OXTNameRef p_name) override
 	{
 		return nil;
 	}
 
-	MCObject *FindImage(MCStack *p_from, MCNameRef p_name) override
+	OXTObject *FindImage(OXTStack *p_from, OXTNameRef p_name) override
 	{
 		asked_from = p_from;
 		asked . Reset();
-		asked = MCNameGetString(p_name);
+		asked = OXTNameGetString(p_name);
 		return image;
 	}
 
-	MCObject *CreateObject(uint1 p_type) override
+	OXTObject *CreateObject(uint1 p_type) override
 	{
 		mark = p_type;
 		return made;
 	}
 
-	bool CreatePattern(MCImage *p_image, MCPatternRef& r_pattern) override
+	bool CreatePattern(OXTImage *p_image, OXTPatternRef& r_pattern) override
 	{
 		patterns += 1;
 		r_pattern = nil;
@@ -131,13 +131,13 @@ public:
 	{
 	}
 
-	MCNativeLayer *CreateNativeLayer(MCObject *p_object, void *p_view) override
+	OXTNativeLayer *CreateNativeLayer(OXTObject *p_object, void *p_view) override
 	{
 		layer_for = p_object;
 		return layers ? new TestLayer(p_object, p_view) : nil;
 	}
 
-	void UpdateMenubar(MCStack *p_stack) override
+	void UpdateMenubar(OXTStack *p_stack) override
 	{
 		menubars += 1;
 		menubar_of = p_stack;
@@ -151,26 +151,26 @@ protected:
 	{
 		EngineWithObjects::SetUp();
 		// (no script is told of what is made here)
-		MCMessagesLocked t_locked;
+		OXTMessagesLocked t_locked;
 		m_stack = make_stack();
-		m_stack -> setparent(MCdispatcher);
+		m_stack -> setparent(OXTdispatcher);
 		m_stack -> setname_cstring("Host");
 		m_stack -> appendcard(make_card(m_stack, "a"));
-		MCdispatcher -> appendstack(m_stack);
+		OXTdispatcher -> appendstack(m_stack);
 		m_button = make_button(1001);
 		m_behavior = make_button(1002);
-		MCObjectSetHost(&m_host);
+		OXTObjectSetHost(&m_host);
 	}
 
 	void TearDown() override
 	{
-		MCEngineConnectObjects();
+		OXTEngineConnectObjects();
 		EngineWithObjects::TearDown();
 	}
 
-	MCButton *make_button(uint32_t p_id)
+	OXTButton *make_button(uint32_t p_id)
 	{
-		MCButton *t_button = new MCButton;
+		OXTButton *t_button = new OXTButton;
 		t_button -> setparent(m_stack -> getcards());
 		t_button -> setid(p_id);
 		m_stack -> appendcontrol(t_button);
@@ -179,9 +179,9 @@ protected:
 	}
 
 	TestHost m_host;
-	MCStack *m_stack = nil;
-	MCButton *m_button = nil;
-	MCButton *m_behavior = nil;
+	OXTStack *m_stack = nil;
+	OXTButton *m_button = nil;
+	OXTButton *m_behavior = nil;
 };
 
 }
@@ -189,16 +189,16 @@ protected:
 TEST_F(object_host, a_behavior_is_the_object_that_the_text_names)
 {
 	m_host . object = m_behavior;
-	MCExecContext ctxt(m_button, nil, nil);
-	m_button -> SetParentScript(ctxt, MCSTR("that one"));
+	OXTExecContext ctxt(m_button, nil, nil);
+	m_button -> SetParentScript(ctxt, OXTSTR("that one"));
 	EXPECT_FALSE(ctxt . HasError());
-	EXPECT_TRUE(MCStringIsEqualTo(*m_host . asked, MCSTR("that one"), kMCStringOptionCompareExact));
+	EXPECT_TRUE(OXTStringIsEqualTo(*m_host . asked, OXTSTR("that one"), kOXTStringOptionCompareExact));
 	ASSERT_NE(nullptr, m_button -> getparentscript());
 	EXPECT_EQ(m_behavior, m_button -> getparentscript() -> GetObject());
 
 	// Empty takes it away, without asking for an object
 	m_host . asked . Reset();
-	m_button -> SetParentScript(ctxt, kMCEmptyString);
+	m_button -> SetParentScript(ctxt, kOXTEmptyString);
 	EXPECT_FALSE(ctxt . HasError());
 	EXPECT_EQ(nullptr, m_button -> getparentscript());
 	EXPECT_EQ(nullptr, *m_host . asked);
@@ -207,33 +207,33 @@ TEST_F(object_host, a_behavior_is_the_object_that_the_text_names)
 TEST_F(object_host, a_text_that_names_nothing_is_an_error_where_there_is_a_behavior)
 {
 	// (Without one nothing is said, as ever)
-	MCExecContext t_quiet(m_button, nil, nil);
-	m_button -> SetParentScript(t_quiet, MCSTR("nothing"));
+	OXTExecContext t_quiet(m_button, nil, nil);
+	m_button -> SetParentScript(t_quiet, OXTSTR("nothing"));
 	EXPECT_FALSE(t_quiet . HasError());
 
 	m_host . object = m_behavior;
-	MCExecContext t_set(m_button, nil, nil);
-	m_button -> SetParentScript(t_set, MCSTR("that one"));
+	OXTExecContext t_set(m_button, nil, nil);
+	m_button -> SetParentScript(t_set, OXTSTR("that one"));
 	ASSERT_NE(nullptr, m_button -> getparentscript());
 
 	m_host . object = nil;
-	MCExecContext t_bad(m_button, nil, nil);
-	m_button -> SetParentScript(t_bad, MCSTR("nothing"));
+	OXTExecContext t_bad(m_button, nil, nil);
+	m_button -> SetParentScript(t_bad, OXTSTR("nothing"));
 	EXPECT_TRUE(t_bad . HasError());
 	EXPECT_NE(nullptr, m_button -> getparentscript()) << "the behavior stays";
 
-	m_button -> SetParentScript(t_set, kMCEmptyString);
+	m_button -> SetParentScript(t_set, kOXTEmptyString);
 }
 
 TEST_F(object_host, an_image_that_is_not_near_is_asked_for)
 {
-	EXPECT_EQ(nullptr, m_button -> resolveimagename(MCSTR("Leaf")));
+	EXPECT_EQ(nullptr, m_button -> resolveimagename(OXTSTR("Leaf")));
 	EXPECT_EQ(m_stack, m_host . asked_from);
-	EXPECT_TRUE(MCStringIsEqualTo(*m_host . asked, MCSTR("Leaf"), kMCStringOptionCompareExact));
+	EXPECT_TRUE(OXTStringIsEqualTo(*m_host . asked, OXTSTR("Leaf"), kOXTStringOptionCompareExact));
 
-	MCImage *t_image = new MCImage;
+	OXTImage *t_image = new OXTImage;
 	m_host . image = t_image;
-	EXPECT_EQ(t_image, m_button -> resolveimagename(MCSTR("Leaf")));
+	EXPECT_EQ(t_image, m_button -> resolveimagename(OXTSTR("Leaf")));
 	m_host . image = nil;
 	delete t_image;
 }
@@ -272,31 +272,31 @@ TEST_F(object_host, a_view_of_the_systems_own_is_kept_by_the_layer_it_is_given)
 
 TEST_F(object_host, only_a_control_goes_to_a_layer)
 {
-	MCCard *t_card = m_stack -> getcards();
-	EXPECT_FALSE(static_cast<MCObject *>(m_stack) -> setlayer(t_card, 1));
-	EXPECT_FALSE(static_cast<MCObject *>(t_card) -> setlayer(t_card, 1));
+	OXTCard *t_card = m_stack -> getcards();
+	EXPECT_FALSE(static_cast<OXTObject *>(m_stack) -> setlayer(t_card, 1));
+	EXPECT_FALSE(static_cast<OXTObject *>(t_card) -> setlayer(t_card, 1));
 
 	// (and that one while its card is open)
-	EXPECT_FALSE(static_cast<MCObject *>(m_button) -> setlayer(t_card, 1));
+	EXPECT_FALSE(static_cast<OXTObject *>(m_button) -> setlayer(t_card, 1));
 }
 
 TEST_F(object_host, an_object_that_is_read_is_of_the_kind_that_its_mark_says)
 {
 	m_button -> setname_cstring("written");
-	MCAutoDataRef t_data;
-	MCObject::pickle(m_button, 0, &t_data);
+	OXTAutoDataRef t_data;
+	OXTObject::pickle(m_button, 0, &t_data);
 	ASSERT_NE(nullptr, *t_data);
 
-	m_host . made = new MCButton;
-	MCObject *t_read = MCObject::unpickle(*t_data, m_stack);
+	m_host . made = new OXTButton;
+	OXTObject *t_read = OXTObject::unpickle(*t_data, m_stack);
 	EXPECT_EQ(OT_BUTTON, m_host . mark);
 	EXPECT_EQ(m_host . made, t_read);
-	EXPECT_TRUE(t_read != nil && t_read -> hasname(MCNAME("written")));
+	EXPECT_TRUE(t_read != nil && t_read -> hasname(OXTNAME("written")));
 	delete t_read;
 
 	// Nothing is read where there is no such kind
 	m_host . made = nil;
-	EXPECT_EQ(nullptr, MCObject::unpickle(*t_data, m_stack));
+	EXPECT_EQ(nullptr, OXTObject::unpickle(*t_data, m_stack));
 }
 
 namespace
@@ -306,13 +306,13 @@ namespace
 struct Told
 {
 	int times = 0;
-	MCStack *stack = nil;
+	OXTStack *stack = nil;
 };
 
-void count_tools(void *p_context, MCStack *p_stack, MCStackAttachmentEvent p_event)
+void count_tools(void *p_context, OXTStack *p_stack, OXTStackAttachmentEvent p_event)
 {
 	Told& t_told = *static_cast<Told *>(p_context);
-	if (p_event == kMCStackAttachmentEventToolChanged)
+	if (p_event == kOXTStackAttachmentEventToolChanged)
 		t_told . times += 1;
 	t_told . stack = p_stack;
 }
@@ -321,15 +321,15 @@ void count_tools(void *p_context, MCStack *p_stack, MCStackAttachmentEvent p_eve
 
 TEST_F(object_host, another_tool_is_told_to_every_stack_and_may_change_the_menu_bar)
 {
-	MCMessagesLocked t_locked;
-	MCStack *t_other = make_stack();
-	t_other -> setparent(MCdispatcher);
+	OXTMessagesLocked t_locked;
+	OXTStack *t_other = make_stack();
+	t_other -> setparent(OXTdispatcher);
 	t_other -> setname_cstring("Other");
 	t_other -> appendcard(make_card(t_other, "b"));
-	MCdispatcher -> appendstack(t_other);
+	OXTdispatcher -> appendstack(t_other);
 
 	// (On macOS and Windows the template player hears of it as well, and its stack is this one)
-	MCDefaultStackSet(m_stack);
+	OXTDefaultStackSet(m_stack);
 
 	Told t_first, t_second;
 	EXPECT_TRUE(m_stack -> attach(&t_first, count_tools));
@@ -337,10 +337,10 @@ TEST_F(object_host, another_tool_is_told_to_every_stack_and_may_change_the_menu_
 	EXPECT_TRUE(t_other -> attach(&t_second, count_tools));
 
 	// No stack is on top, so there is no menu bar to change
-	MCExecContext ctxt(m_stack, nil, nil);
-	MCTopStackSet(nil);
-	MCToolsChoose(ctxt, kMCEmptyString, T_POINTER);
-	EXPECT_EQ(T_POINTER, MCToolsGetCurrent());
+	OXTExecContext ctxt(m_stack, nil, nil);
+	OXTTopStackSet(nil);
+	OXTToolsChoose(ctxt, kOXTEmptyString, T_POINTER);
+	EXPECT_EQ(T_POINTER, OXTToolsGetCurrent());
 	EXPECT_EQ(0, m_host . menubars);
 	EXPECT_EQ(1, t_first . times);
 	EXPECT_EQ(m_stack, t_first . stack);
@@ -348,19 +348,19 @@ TEST_F(object_host, another_tool_is_told_to_every_stack_and_may_change_the_menu_
 	EXPECT_EQ(t_other, t_second . stack);
 
 	// The same tool again is no change
-	MCToolsChoose(ctxt, kMCEmptyString, T_POINTER);
+	OXTToolsChoose(ctxt, kOXTEmptyString, T_POINTER);
 	EXPECT_EQ(1, t_first . times);
 
-	MCTopStackSet(t_other);
+	OXTTopStackSet(t_other);
 	m_stack -> detach(&t_first, count_tools);
-	MCToolsChoose(ctxt, kMCEmptyString, T_BROWSE);
-	EXPECT_EQ(T_BROWSE, MCToolsGetCurrent());
+	OXTToolsChoose(ctxt, kOXTEmptyString, T_BROWSE);
+	EXPECT_EQ(T_BROWSE, OXTToolsGetCurrent());
 	EXPECT_EQ(1, m_host . menubars);
 	EXPECT_EQ(t_other, m_host . menubar_of);
 	EXPECT_EQ(1, t_first . times);
 	EXPECT_EQ(2, t_second . times);
 
-	MCTopStackSet(nil);
-	MCDefaultStackSet(nil);
+	OXTTopStackSet(nil);
+	OXTDefaultStackSet(nil);
 	t_other -> detach(&t_second, count_tools);
 }

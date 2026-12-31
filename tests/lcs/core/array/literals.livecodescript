@@ -20,7 +20,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- [<value>, ...], whose keys are 1, 2, 3 and on, and an array of keys and
 -- values, {<key>: <value>, ...}. "[" and "{" began no expression before,
 -- so a handler that holds one did not compile, and is read with them (the
--- engine's MCNewSyntax): what compiled before compiles as it did, and
+-- engine's OXTNewSyntax): what compiled before compiles as it did, and
 -- means what it did, as the tests at the end say. Text that is worked out
 -- only if it compiles, a merge template's or a parameter of send given as
 -- text, is read with none, and left as text as before.

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef STACKSECURITY_H
 #define STACKSECURITY_H
 
@@ -21,41 +25,41 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStackSecurityInit(void);
+void OXTStackSecurityInit(void);
 
 //////////
 
-bool MCStackSecurityEncryptString(MCStringRef p_string, MCStringRef &r_enc);
+bool OXTStackSecurityEncryptString(OXTStringRef p_string, OXTStringRef &r_enc);
 
 //////////
 
-bool MCStackSecurityCreateStack(MCStack *&r_stack);
-bool MCStackSecurityCopyStack(const MCStack *p_stack, MCStack *&r_copy);
+bool OXTStackSecurityCreateStack(OXTStack *&r_stack);
+bool OXTStackSecurityCopyStack(const OXTStack *p_stack, OXTStack *&r_copy);
 
-bool MCStackSecurityCreateObjectInputStream(IO_handle p_stream, uint32_t p_length, bool p_new_format, MCObjectInputStream *&r_object_stream);
-bool MCStackSecurityCreateObjectOutputStream(IO_handle p_stream, MCObjectOutputStream *&r_object_stream);
-
-//////////
-
-bool MCStackSecurityIsIOEncrypted(void);
-bool MCStackSecurityIsIOEncryptionEnabled(void);
-void MCStackSecuritySetIOEncryptionEnabled(bool p_encrypted);
+bool OXTStackSecurityCreateObjectInputStream(IO_handle p_stream, uint32_t p_length, bool p_new_format, OXTObjectInputStream *&r_object_stream);
+bool OXTStackSecurityCreateObjectOutputStream(IO_handle p_stream, OXTObjectOutputStream *&r_object_stream);
 
 //////////
 
-IO_stat MCStackSecurityWrite(const char *p_string, uint32_t p_length, IO_handle p_stream);
-IO_stat MCStackSecurityRead(char *r_string, uint32_t p_length, IO_handle p_stream);
-IO_stat MCStackSecurityReadUTF8StringRef(MCStringRef& r_string, uint32_t p_length, IO_handle p_stream);
+bool OXTStackSecurityIsIOEncrypted(void);
+bool OXTStackSecurityIsIOEncryptionEnabled(void);
+void OXTStackSecuritySetIOEncryptionEnabled(bool p_encrypted);
 
 //////////
 
-void MCStackSecurityProcessCapsule(void *p_start, void *p_finish);
+IO_stat OXTStackSecurityWrite(const char *p_string, uint32_t p_length, IO_handle p_stream);
+IO_stat OXTStackSecurityRead(char *r_string, uint32_t p_length, IO_handle p_stream);
+IO_stat OXTStackSecurityReadUTF8StringRef(OXTStringRef& r_string, uint32_t p_length, IO_handle p_stream);
 
 //////////
 
-struct MCDeployParameters;
-bool MCStackSecurityPreDeploy(uint32_t p_platform, MCDeployParameters& p_params);
-void MCStackSecurityExecutionTimeout(void);
+void OXTStackSecurityProcessCapsule(void *p_start, void *p_finish);
+
+//////////
+
+struct OXTDeployParameters;
+bool OXTStackSecurityPreDeploy(uint32_t p_platform, OXTDeployParameters& p_params);
+void OXTStackSecurityExecutionTimeout(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

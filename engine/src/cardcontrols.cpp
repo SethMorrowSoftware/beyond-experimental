@@ -37,12 +37,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // The controls that are on a card: a list of places, each with one control. The place of one that
 // has been deleted goes when the list is next walked through
 
-MCObjptr *MCCard::getobjptrforcontrol(MCControl *p_control)
+OXTObjptr *OXTCard::getobjptrforcontrol(OXTControl *p_control)
 {
 	if (objptrs == nil)
 		return nil;
 
-	MCObjptr *t_ptr;
+	OXTObjptr *t_ptr;
 	t_ptr = objptrs;
 	do
 	{
@@ -55,11 +55,11 @@ MCObjptr *MCCard::getobjptrforcontrol(MCControl *p_control)
 	return nil;
 }
 
-Boolean MCCard::checkid(uint4 controlid)
+Boolean OXTCard::checkid(uint4 controlid)
 {
 	if (objptrs != NULL)
 	{
-		MCObjptr *optr = objptrs;
+		OXTObjptr *optr = objptrs;
 		do
 		{
 			if (optr->getid() == controlid)
@@ -71,11 +71,11 @@ Boolean MCCard::checkid(uint4 controlid)
 	return False;
 }
 
-MCObjptr *MCCard::getrefs()
+OXTObjptr *OXTCard::getrefs()
 {
 	if (objptrs != NULL)
 	{
-		MCObjptr *optr = objptrs;
+		OXTObjptr *optr = objptrs;
 		do
 		{
 			optr->setref(optr->getref());
@@ -86,11 +86,11 @@ MCObjptr *MCCard::getrefs()
 	return objptrs;
 }
 
-void MCCard::resetid(uint4 oldid, uint4 newid)
+void OXTCard::resetid(uint4 oldid, uint4 newid)
 {
 	if (objptrs != NULL)
 	{
-		MCObjptr *tptr = objptrs;
+		OXTObjptr *tptr = objptrs;
 		do
 		{
 			if (tptr->getid() == oldid)
@@ -104,18 +104,18 @@ void MCCard::resetid(uint4 oldid, uint4 newid)
 	}
 }
 
-void MCCard::clean()
+void OXTCard::clean()
 {
 	if (objptrs == NULL)
 		return;
 	clear();
-	MCObjptr *tptr = objptrs;
+	OXTObjptr *tptr = objptrs;
 	Boolean check;
 	do
 	{
 		check = False;
-		MCObjectHandle control = tptr->Get();
-		MCObjptr *ntptr = tptr->next();
+		OXTObjectHandle control = tptr->Get();
+		OXTObjptr *ntptr = tptr->next();
         
         // If the control has been deleted, remove it from the object list
 		if (!control.IsValid())
@@ -130,9 +130,9 @@ void MCCard::clean()
 	while (check || tptr != objptrs);
 }
 
-void MCCard::clear()
+void OXTCard::clear()
 {
-	MCObjptr *tptr = objptrs;
+	OXTObjptr *tptr = objptrs;
 	do
 	{
 		tptr->clearref();
@@ -141,7 +141,7 @@ void MCCard::clear()
 	while (tptr != objptrs);
 }
 
-void MCCard::deleteplace(MCObjptr *p_place)
+void OXTCard::deleteplace(OXTObjptr *p_place)
 {
 	clearfocus(p_place, nil);
 	p_place -> remove(objptrs);
@@ -149,7 +149,7 @@ void MCCard::deleteplace(MCObjptr *p_place)
 	m_places_deleted++;
 }
 
-void MCCard::clearfocus(MCObjptr *oldoptr, MCObjptr *newoptr)
+void OXTCard::clearfocus(OXTObjptr *oldoptr, OXTObjptr *newoptr)
 {
 	if (kfocused == oldoptr)
 		kfocused = newoptr;
@@ -167,8 +167,8 @@ void MCCard::clearfocus(MCObjptr *oldoptr, MCObjptr *newoptr)
 
 // How many of a kind there are, and finding one: by its layer, its number, its id or its name
 
-Boolean MCCard::count(Chunk_term otype, Chunk_term ptype,
-                      MCObject *stop, uint2 &num, Boolean dohc)
+Boolean OXTCard::count(Chunk_term otype, Chunk_term ptype,
+                      OXTObject *stop, uint2 &num, Boolean dohc)
 {
 	if (otype != CT_LAYER && otype != CT_MENU && ptype == CT_UNDEFINED
 	        && dohc && getstack()->hcaddress())
@@ -178,7 +178,7 @@ Boolean MCCard::count(Chunk_term otype, Chunk_term ptype,
 		clean();
 	if (objptrs != NULL)
 	{
-		MCObjptr *optr = objptrs;
+		OXTObjptr *optr = objptrs;
 		do
 		{
 			Chunk_term ttype = optr->getref()->gettype();
@@ -187,7 +187,7 @@ Boolean MCCard::count(Chunk_term otype, Chunk_term ptype,
 			if (ptype == CT_UNDEFINED
 			    || (otype == CT_GROUP && ttype == CT_GROUP)
 			    || (ptype != CT_BACKGROUND && ttype != CT_GROUP)
-			    || ((ttype == CT_GROUP && ptype == CT_BACKGROUND) == static_cast<MCGroup *>(optr->getref())->isbackground()))
+			    || ((ttype == CT_GROUP && ptype == CT_BACKGROUND) == static_cast<OXTGroup *>(optr->getref())->isbackground()))
 				if (optr->getref()->count(otype, stop, num))
 				{
 					if (!opened)
@@ -203,7 +203,7 @@ Boolean MCCard::count(Chunk_term otype, Chunk_term ptype,
 	return False;
 }
 
-MCObject *MCCard::getobjbylayer(uint32_t p_layer)
+OXTObject *OXTCard::getobjbylayer(uint32_t p_layer)
 {
 	// Layers below 1 and above 65535 don't exist.
 	if (p_layer < 1 || p_layer > 65535)
@@ -214,8 +214,8 @@ MCObject *MCCard::getobjbylayer(uint32_t p_layer)
 		return nil;
 
 	// Loop through to find the layer.
-	MCObjptr *t_ptr;
-	MCControl *t_found_obj;
+	OXTObjptr *t_ptr;
+	OXTControl *t_found_obj;
 	uint2 t_layer;
 	t_layer = p_layer - 1;
 	t_ptr = objptrs;
@@ -232,12 +232,12 @@ MCObject *MCCard::getobjbylayer(uint32_t p_layer)
 	return t_found_obj;
 }
 
-MCControl *MCCard::getnumberedchild(integer_t p_number, Chunk_term p_obj_type, Chunk_term p_parent_type)
+OXTControl *OXTCard::getnumberedchild(integer_t p_number, Chunk_term p_obj_type, Chunk_term p_parent_type)
 {
 	if (p_obj_type <= CT_CARD)
 		return NULL;
 	
-	MCObjptr *t_optr = objptrs;
+	OXTObjptr *t_optr = objptrs;
 	if (t_optr == NULL)
 		return NULL;
 	
@@ -254,14 +254,14 @@ MCControl *MCCard::getnumberedchild(integer_t p_number, Chunk_term p_obj_type, C
 	uint16_t t_num = p_number - 1;
 	do
 	{
-		MCControl *t_foundobj = NULL;
+		OXTControl *t_foundobj = NULL;
 		Chunk_term t_type = t_optr->getref()->gettype();
 		
 		// MW-2011-08-08: [[ Groups ]] Use 'isbackground()' rather than !F_GROUP_ONLY.
 		if (p_parent_type == CT_UNDEFINED
 		    || (p_obj_type == CT_GROUP && t_type == CT_GROUP)
 		    || (p_parent_type != CT_BACKGROUND && t_type != CT_GROUP)
-		    || ((t_type == CT_GROUP && p_parent_type == CT_BACKGROUND) == static_cast<MCGroup *>(t_optr->getref())->isbackground()))
+		    || ((t_type == CT_GROUP && p_parent_type == CT_BACKGROUND) == static_cast<OXTGroup *>(t_optr->getref())->isbackground()))
 		{
 			if (!t_optr->getref()->getopened())
 				t_optr->getref()->setparent(this);
@@ -279,7 +279,7 @@ MCControl *MCCard::getnumberedchild(integer_t p_number, Chunk_term p_obj_type, C
 	return NULL;
 }
 
-MCControl *MCCard::getchild(Chunk_term etype, MCStringRef p_expression,
+OXTControl *OXTCard::getchild(Chunk_term etype, OXTStringRef p_expression,
                             Chunk_term otype, Chunk_term ptype)
 {
 	if (otype <= CT_CARD)
@@ -289,7 +289,7 @@ MCControl *MCCard::getchild(Chunk_term etype, MCStringRef p_expression,
 	if (!opened)
 		clean();
 	
-	MCObjptr *optr = objptrs;
+	OXTObjptr *optr = objptrs;
 	if (optr == NULL)
 		return NULL;
 	
@@ -327,7 +327,7 @@ MCControl *MCCard::getchild(Chunk_term etype, MCStringRef p_expression,
 			num >>= 1;
 			break;
 		case CT_ANY:
-			num = MCU_any(num);
+			num = OXTU_any(num);
 			break;
 		default:
 			break;
@@ -335,17 +335,17 @@ MCControl *MCCard::getchild(Chunk_term etype, MCStringRef p_expression,
 		break;
 	case CT_ID:
 		uint4 tofindid;
-		if (MCU_stoui4(p_expression, tofindid))
+		if (OXTU_stoui4(p_expression, tofindid))
 		{
-			MCStack *t_stack;
+			OXTStack *t_stack;
 			t_stack = getstack();
 			
 			// MW-2012-10-10: [[ IdCache ]] First check the id-cache.
-			MCObject *t_object;
+			OXTObject *t_object;
 			t_object = t_stack -> findobjectbyid(tofindid);
 			if (t_object != nil)
 			{
-				MCObject *t_parent;
+				OXTObject *t_parent;
 				t_parent = t_object -> getparent();
 				while(t_parent -> gettype() != CT_CARD && t_parent -> gettype() != CT_STACK)
 					t_parent = t_parent -> getparent();
@@ -355,24 +355,24 @@ MCControl *MCCard::getchild(Chunk_term etype, MCStringRef p_expression,
 					if (ptype == CT_UNDEFINED
 					    || (otype == CT_GROUP && ttype == CT_GROUP)
 					    || (ptype != CT_BACKGROUND && ttype != CT_GROUP)
-					    || ((ttype == CT_GROUP && ptype == CT_BACKGROUND) == static_cast<MCGroup *>(optr->getref())->isbackground()))
+					    || ((ttype == CT_GROUP && ptype == CT_BACKGROUND) == static_cast<OXTGroup *>(optr->getref())->isbackground()))
 					{
 						if ((otype == CT_LAYER && t_object -> gettype() > CT_CARD) || t_object -> gettype() == otype)
-							return (MCControl *)t_object;
+							return (OXTControl *)t_object;
 					}
 				}
 			}
 		
 			do
 			{
-				MCControl *foundobj = NULL;
+				OXTControl *foundobj = NULL;
 				Chunk_term ttype = optr->getref()->gettype();
 
 				// MW-2011-08-08: [[ Groups ]] Use 'isbackground()' rather than !F_GROUP_ONLY.
 				if (ptype == CT_UNDEFINED
 				    || (otype == CT_GROUP && ttype == CT_GROUP)
 				    || (ptype != CT_BACKGROUND && ttype != CT_GROUP)
-				    || ((ttype == CT_GROUP && ptype == CT_BACKGROUND) == static_cast<MCGroup *>(optr->getref())->isbackground()))
+				    || ((ttype == CT_GROUP && ptype == CT_BACKGROUND) == static_cast<OXTGroup *>(optr->getref())->isbackground()))
 				{
 					if (!optr->getref()->getopened())
 						optr->getref()->setparent(this);
@@ -394,12 +394,12 @@ MCControl *MCCard::getchild(Chunk_term etype, MCStringRef p_expression,
 
 			// If we are in group editing mode, also search the controls on the
 			// phantom card if the ids match.
-			MCGroup *t_editing;
+			OXTGroup *t_editing;
 			t_editing = getstack() -> getediting();
 
 			// OK-2008-10-27 : [[Bug 7355]] - Infinite loop caused by incorrect
 			// assumption that getcurcard() will always be equal to this.
-			MCObjptr *t_objects;
+			OXTObjptr *t_objects;
 			t_objects = getstack() -> getcurcard() -> objptrs;
 
 			if (t_editing != NULL && t_editing -> getcard() -> obj_id == obj_id)
@@ -407,14 +407,14 @@ MCControl *MCCard::getchild(Chunk_term etype, MCStringRef p_expression,
 				optr = t_objects;
 				do
 				{
-					MCControl *foundobj = NULL;
+					OXTControl *foundobj = NULL;
 					Chunk_term ttype = optr->getref()->gettype();
 
 					// MW-2011-08-08: [[ Groups ]] Use 'isbackground()' rather than !F_GROUP_ONLY.
 					if (ptype == CT_UNDEFINED
 					    || (otype == CT_GROUP && ttype == CT_GROUP)
 					    || (ptype != CT_BACKGROUND && ttype != CT_GROUP)
-					    || ((ttype == CT_GROUP && ptype == CT_BACKGROUND) == static_cast<MCGroup *>(optr->getref())->isbackground()))
+					    || ((ttype == CT_GROUP && ptype == CT_BACKGROUND) == static_cast<OXTGroup *>(optr->getref())->isbackground()))
 						foundobj = optr->getref()->findid(otype, tofindid, True);
 					if (foundobj != NULL)
 					{
@@ -429,7 +429,7 @@ MCControl *MCCard::getchild(Chunk_term etype, MCStringRef p_expression,
 		}
 		return NULL;
 	case CT_EXPRESSION:
-		if (MCU_stoui2(p_expression, num))
+		if (OXTU_stoui2(p_expression, num))
 		{
 			if (num < 1)
 				return NULL;
@@ -439,18 +439,18 @@ MCControl *MCCard::getchild(Chunk_term etype, MCStringRef p_expression,
 		{
 			do
 			{
-				MCControl *foundobj = NULL;
+				OXTControl *foundobj = NULL;
 				Chunk_term ttype = optr->getref()->gettype();					
 				// MW-2011-08-08: [[ Groups ]] Use 'isbackground()' rather than !F_GROUP_ONLY.
 				if (ptype == CT_UNDEFINED
 				    || (otype == CT_GROUP && ttype == CT_GROUP)
 				    || (ptype != CT_BACKGROUND && ttype != CT_GROUP)
-				    || ((ttype == CT_GROUP && ptype == CT_BACKGROUND) == static_cast<MCGroup *>(optr->getref())->isbackground()))
+				    || ((ttype == CT_GROUP && ptype == CT_BACKGROUND) == static_cast<OXTGroup *>(optr->getref())->isbackground()))
 				{
 					if (!optr->getref()->getopened())
 						optr->getref()->setparent(this);
-					MCNewAutoNameRef t_name;
-					/* UNCHECKED */ MCNameCreate(p_expression, &t_name);
+					OXTNewAutoNameRef t_name;
+					/* UNCHECKED */ OXTNameCreate(p_expression, &t_name);
 					foundobj = optr->getref()->findname(otype, *t_name);
 				}
 				if (foundobj != NULL)
@@ -472,13 +472,13 @@ MCControl *MCCard::getchild(Chunk_term etype, MCStringRef p_expression,
 	return getnumberedchild(num + 1, otype, ptype);
 }
 
-MCControl *MCCard::getchildbyordinal(Chunk_term p_ordinal_type, Chunk_term p_object_type, Chunk_term p_parent_type)
+OXTControl *OXTCard::getchildbyordinal(Chunk_term p_ordinal_type, Chunk_term p_object_type, Chunk_term p_parent_type)
 {
 	// MM-2012-12-02: [[ Bug ]] Make sure we clean the object list before checking if null.
 	if (!opened)
 		clean();
 	
-	MCObjptr *optr = objptrs;
+	OXTObjptr *optr = objptrs;
 	if (optr == nil)
 		return nil;
 	
@@ -514,7 +514,7 @@ MCControl *MCCard::getchildbyordinal(Chunk_term p_ordinal_type, Chunk_term p_obj
                 num >>= 1;
                 break;
             case CT_ANY:
-                num = MCU_any(num);
+                num = OXTU_any(num);
                 break;
             default:
                 break;
@@ -526,13 +526,13 @@ MCControl *MCCard::getchildbyordinal(Chunk_term p_ordinal_type, Chunk_term p_obj
     return getnumberedchild(num + 1, p_object_type, p_parent_type);
 }
 
-MCControl *MCCard::getchildbyid(uinteger_t p_id, Chunk_term p_object_type, Chunk_term p_parent_type)
+OXTControl *OXTCard::getchildbyid(uinteger_t p_id, Chunk_term p_object_type, Chunk_term p_parent_type)
 {
 	// MM-2012-12-02: [[ Bug ]] Make sure we clean the object list before checking if null.
 	if (!opened)
 		clean();
 	
-	MCObjptr *optr = objptrs;
+	OXTObjptr *optr = objptrs;
 	if (optr == nil)
 		return nil;
 	
@@ -540,15 +540,15 @@ MCControl *MCCard::getchildbyid(uinteger_t p_id, Chunk_term p_object_type, Chunk
         && getstack()->hcaddress())
 		p_parent_type = p_object_type == CT_FIELD ? CT_BACKGROUND : CT_CARD;
     
-    MCStack *t_stack;
+    OXTStack *t_stack;
     t_stack = getstack();
     
     // MW-2012-10-10: [[ IdCache ]] First check the id-cache.
-    MCObject *t_object;
+    OXTObject *t_object;
     t_object = t_stack -> findobjectbyid(p_id);
     if (t_object != nil)
     {
-        MCObject *t_parent;
+        OXTObject *t_parent;
         t_parent = t_object -> getparent();
         while(t_parent -> gettype() != CT_CARD && t_parent -> gettype() != CT_STACK)
             t_parent = t_parent -> getparent();
@@ -558,24 +558,24 @@ MCControl *MCCard::getchildbyid(uinteger_t p_id, Chunk_term p_object_type, Chunk
             if (p_parent_type == CT_UNDEFINED
                 || (p_object_type == CT_GROUP && ttype == CT_GROUP)
                 || (p_parent_type != CT_BACKGROUND && ttype != CT_GROUP)
-                || (ttype == CT_GROUP && p_parent_type == CT_BACKGROUND) == static_cast<MCGroup *>(optr->getref())->isbackground())
+                || (ttype == CT_GROUP && p_parent_type == CT_BACKGROUND) == static_cast<OXTGroup *>(optr->getref())->isbackground())
             {
                 if ((p_object_type == CT_LAYER && t_object -> gettype() > CT_CARD) || t_object -> gettype() == p_object_type)
-                    return (MCControl *)t_object;
+                    return (OXTControl *)t_object;
             }
         }
     }
 		
     do
     {
-        MCControl *foundobj = NULL;
+        OXTControl *foundobj = NULL;
         Chunk_term ttype = optr->getref()->gettype();
         
         // MW-2011-08-08: [[ Groups ]] Use 'isbackground()' rather than !F_GROUP_ONLY.
         if (p_parent_type == CT_UNDEFINED
             || (p_object_type == CT_GROUP && ttype == CT_GROUP)
             || (p_parent_type != CT_BACKGROUND && ttype != CT_GROUP)
-            || (ttype == CT_GROUP && p_parent_type == CT_BACKGROUND) == static_cast<MCGroup *>(optr->getref())->isbackground())
+            || (ttype == CT_GROUP && p_parent_type == CT_BACKGROUND) == static_cast<OXTGroup *>(optr->getref())->isbackground())
         {
             if (!optr->getref()->getopened())
                 optr->getref()->setparent(this);
@@ -597,12 +597,12 @@ MCControl *MCCard::getchildbyid(uinteger_t p_id, Chunk_term p_object_type, Chunk
     
     // If we are in group editing mode, also search the controls on the
     // phantom card if the ids match.
-    MCGroup *t_editing;
+    OXTGroup *t_editing;
     t_editing = getstack() -> getediting();
     
     // OK-2008-10-27 : [[Bug 7355]] - Infinite loop caused by incorrect
     // assumption that getcurcard() will always be equal to this.
-    MCObjptr *t_objects;
+    OXTObjptr *t_objects;
     t_objects = getstack() -> getcurcard() -> objptrs;
     
     // AL-2015-03-31: [[ Bug 15123 ]] Ensure we don't enter the loop if there are no objects
@@ -611,14 +611,14 @@ MCControl *MCCard::getchildbyid(uinteger_t p_id, Chunk_term p_object_type, Chunk
         optr = t_objects;
         do
         {
-            MCControl *foundobj = NULL;
+            OXTControl *foundobj = NULL;
             Chunk_term ttype = optr->getref()->gettype();
             
             // MW-2011-08-08: [[ Groups ]] Use 'isbackground()' rather than !F_GROUP_ONLY.
             if (p_parent_type == CT_UNDEFINED
                 || (p_object_type == CT_GROUP && ttype == CT_GROUP)
                 || (p_parent_type != CT_BACKGROUND && ttype != CT_GROUP)
-                || (ttype == CT_GROUP && p_parent_type == CT_BACKGROUND) == static_cast<MCGroup *>(optr->getref())->isbackground())
+                || (ttype == CT_GROUP && p_parent_type == CT_BACKGROUND) == static_cast<OXTGroup *>(optr->getref())->isbackground())
                 foundobj = optr->getref()->findid(p_object_type, p_id, True);
             if (foundobj != NULL)
             {
@@ -634,7 +634,7 @@ MCControl *MCCard::getchildbyid(uinteger_t p_id, Chunk_term p_object_type, Chunk
     return NULL;
 }
 
-MCControl *MCCard::getchildbyname(MCNameRef p_name, Chunk_term p_object_type, Chunk_term p_parent_type)
+OXTControl *OXTCard::getchildbyname(OXTNameRef p_name, Chunk_term p_object_type, Chunk_term p_parent_type)
 {
     if (p_object_type <= CT_CARD)
         return nil;
@@ -643,7 +643,7 @@ MCControl *MCCard::getchildbyname(MCNameRef p_name, Chunk_term p_object_type, Ch
 	if (!opened)
 		clean();
 	
-	MCObjptr *optr = objptrs;
+	OXTObjptr *optr = objptrs;
 	if (optr == nil)
 		return nil;
 	
@@ -652,7 +652,7 @@ MCControl *MCCard::getchildbyname(MCNameRef p_name, Chunk_term p_object_type, Ch
 		p_parent_type = p_object_type == CT_FIELD ? CT_BACKGROUND : CT_CARD;
     
     uint2 t_num = 0;
-    if (MCU_stoui2(MCNameGetString(p_name), t_num))
+    if (OXTU_stoui2(OXTNameGetString(p_name), t_num))
     {
         if (t_num < 1)
             return nil;
@@ -663,14 +663,14 @@ MCControl *MCCard::getchildbyname(MCNameRef p_name, Chunk_term p_object_type, Ch
     
     do
     {
-        MCControl *foundobj = nil;
+        OXTControl *foundobj = nil;
         Chunk_term ttype = optr->getref()->gettype();
         
         // MW-2011-08-08: [[ Groups ]] Use 'isbackground()' rather than !F_GROUP_ONLY.
         if (p_parent_type == CT_UNDEFINED
             || (p_object_type == CT_GROUP && ttype == CT_GROUP)
             || (p_parent_type != CT_BACKGROUND && ttype != CT_GROUP)
-            || (ttype == CT_GROUP && p_parent_type == CT_BACKGROUND) == static_cast<MCGroup *>(optr->getref())->isbackground())
+            || (ttype == CT_GROUP && p_parent_type == CT_BACKGROUND) == static_cast<OXTGroup *>(optr->getref())->isbackground())
         {
             if (!optr->getref()->getopened())
                 optr->getref()->setparent(this);

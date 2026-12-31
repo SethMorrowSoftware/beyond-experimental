@@ -33,19 +33,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "uidc.h"
 
-#if kMCGPixelFormatNative == kMCGPixelFormatBGRA
+#if kOXTGPixelFormatNative == kOXTGPixelFormatBGRA
 #define NATIVE_IMAGE_FORMAT EX_RAW_BGRA
-#elif kMCGPixelFormatNative == kMCGPixelFormatRGBA
+#elif kOXTGPixelFormatNative == kOXTGPixelFormatRGBA
 #define NATIVE_IMAGE_FORMAT EX_RAW_RGBA
-#elif kMCGPixelFormatNative == kMCGPixelFormatARGB
+#elif kOXTGPixelFormatNative == kOXTGPixelFormatARGB
 #define NATIVE_IMAGE_FORMAT EX_RAW_ARGB
-#elif kMCGPixelFormatNative == kMCGPixelFormatABGR
+#elif kOXTGPixelFormatNative == kOXTGPixelFormatABGR
 #define NATIVE_IMAGE_FORMAT EX_RAW_ABGR
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline uint32_t MCImageDepth(uint32_t p_color_count)
+static inline uint32_t OXTImageDepth(uint32_t p_color_count)
 {
 	uint32_t t_depth = 1;
 	// skip depths not a power of 2
@@ -60,32 +60,32 @@ static inline uint32_t MCImageDepth(uint32_t p_color_count)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline uint32_t MCBMPDepth(uint32_t p_color_count)
+static inline uint32_t OXTBMPDepth(uint32_t p_color_count)
 {
-	uint32_t t_depth =  MCImageDepth(p_color_count);
+	uint32_t t_depth =  OXTImageDepth(p_color_count);
 	// skip (unsupported?) 2-bpp depth
 	if (t_depth == 2)
 		t_depth = 4;
 	return t_depth;
 }
 
-static inline uint32_t MCBMPStride(uint32_t p_width, uint32_t p_depth)
+static inline uint32_t OXTBMPStride(uint32_t p_width, uint32_t p_depth)
 {
 	// rows are padded to a multiple of 4 bytes
 	return ((p_width * p_depth + 31) & ~0x1F ) / 8;
 }
 
-// OXT-Beyond: MCBMPStride for a width and a depth that come from a file. The
+// OXT-Beyond: OXTBMPStride for a width and a depth that come from a file. The
 // bits of a very wide row (134 million pixels of 32 bits, say) do not fit in
 // 32 bits: the length wrapped round to a few bytes, and the engine crashed
 // reading the pixels of the row from a buffer of that length. Such a file is
 // refused: its rows would be half a gigabyte each.
-static bool MCBMPReadStride(uint32_t p_width, uint32_t p_depth, uint32_t &r_stride)
+static bool OXTBMPReadStride(uint32_t p_width, uint32_t p_depth, uint32_t &r_stride)
 {
 	if (uint64_t(p_width) * p_depth > UINT32_MAX - 31)
 		return false;
 
-	r_stride = MCBMPStride(p_width, p_depth);
+	r_stride = OXTBMPStride(p_width, p_depth);
 	return true;
 }
 
@@ -93,35 +93,35 @@ static bool MCBMPReadStride(uint32_t p_width, uint32_t p_depth, uint32_t &r_stri
 // and the others are for.
 static IO_stat bmp_read_uint4(uint32_t *r_value, IO_handle p_stream)
 {
-	IO_stat t_stat = MCS_readfixed(r_value, sizeof(uint32_t), p_stream);
+	IO_stat t_stat = OXTS_readfixed(r_value, sizeof(uint32_t), p_stream);
 	if (t_stat != IO_ERROR)
-		*r_value = MCSwapIntLittleToHost(*r_value);
+		*r_value = OXTSwapIntLittleToHost(*r_value);
 	return t_stat;
 }
 
 static IO_stat bmp_read_uint2(uint16_t *r_value, IO_handle p_stream)
 {
-	IO_stat t_stat = MCS_readfixed(r_value, sizeof(uint16_t), p_stream);
+	IO_stat t_stat = OXTS_readfixed(r_value, sizeof(uint16_t), p_stream);
 	if (t_stat != IO_ERROR)
-		*r_value = MCSwapIntLittleToHost(*r_value);
+		*r_value = OXTSwapIntLittleToHost(*r_value);
 	return t_stat;
 }
 
 static IO_stat bmp_write_uint4(uint32_t p_value, IO_handle p_stream)
 {
-	p_value = MCSwapIntHostToLittle(p_value);
-	return MCS_write(&p_value, sizeof(uint32_t), 1, p_stream);
+	p_value = OXTSwapIntHostToLittle(p_value);
+	return OXTS_write(&p_value, sizeof(uint32_t), 1, p_stream);
 }
 
 static IO_stat bmp_write_uint2(uint16_t p_value, IO_handle p_stream)
 {
-	p_value = MCSwapIntHostToLittle(p_value);
-	return MCS_write(&p_value, sizeof(uint16_t), 1, p_stream);
+	p_value = OXTSwapIntHostToLittle(p_value);
+	return OXTS_write(&p_value, sizeof(uint16_t), 1, p_stream);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCBitmapPackRow(uint8_t *p_dst, const uint8_t *p_src, uint32_t p_width, uint32_t p_depth, bool p_msb_first = true)
+static void OXTBitmapPackRow(uint8_t *p_dst, const uint8_t *p_src, uint32_t p_width, uint32_t p_depth, bool p_msb_first = true)
 {
 	//uint32_t t_pixel_mask = (1 << p_depth) - 1;
 	const uint8_t *t_src_row = p_src;
@@ -163,7 +163,7 @@ static void MCBitmapPackRow(uint8_t *p_dst, const uint8_t *p_src, uint32_t p_wid
 		*t_dst_row = t_byte;
 }
 
-void MCBitmapUnpackRow(uint8_t *p_dst, const uint8_t *p_src, uint32_t p_width, uint32_t p_depth, bool p_msb_first = true)
+void OXTBitmapUnpackRow(uint8_t *p_dst, const uint8_t *p_src, uint32_t p_width, uint32_t p_depth, bool p_msb_first = true)
 {
 	if (p_width == 0)
 		return;
@@ -221,7 +221,7 @@ void MCBitmapUnpackRow(uint8_t *p_dst, const uint8_t *p_src, uint32_t p_width, u
 }
 
 template <Export_format FSrc, Export_format FDst>
-static void MCBitmapConvertRow(uint8_t *p_dst, const uint8_t *p_src, uint32_t p_width)
+static void OXTBitmapConvertRow(uint8_t *p_dst, const uint8_t *p_src, uint32_t p_width)
 {
 	while (p_width--)
 	{
@@ -328,16 +328,16 @@ static void MCBitmapConvertRow(uint8_t *p_dst, const uint8_t *p_src, uint32_t p_
 }
 
 template <Export_format FDst>
-static void MCBitmapConvertRow(uint8_t *p_dst, const uint32_t *p_src, uint32_t p_width)
+static void OXTBitmapConvertRow(uint8_t *p_dst, const uint32_t *p_src, uint32_t p_width)
 {
-	MCBitmapConvertRow<NATIVE_IMAGE_FORMAT, FDst>(p_dst, (uint8_t*)p_src, p_width);
+	OXTBitmapConvertRow<NATIVE_IMAGE_FORMAT, FDst>(p_dst, (uint8_t*)p_src, p_width);
 }
 
-bool MCImageEncodeBMP(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_bytes_written)
+bool OXTImageEncodeBMP(OXTImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_bytes_written)
 {
 	bool t_success = true;
 
-	MCImageIndexedBitmap *t_indexed = nil;
+	OXTImageIndexedBitmap *t_indexed = nil;
 
 	uindex_t t_width = p_bitmap->width;
 	uindex_t t_height = p_bitmap->height;
@@ -345,15 +345,15 @@ bool MCImageEncodeBMP(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_b
 	uint32_t t_depth = 0;
 	uint32_t t_color_count = 0;
 
-	if (MCImageConvertBitmapToIndexed(p_bitmap, false, t_indexed))
+	if (OXTImageConvertBitmapToIndexed(p_bitmap, false, t_indexed))
 	{
-		t_depth = MCBMPDepth(t_indexed->palette_size);
+		t_depth = OXTBMPDepth(t_indexed->palette_size);
 		t_color_count = t_indexed->palette_size;
 	}
 	else
 		t_depth = 24;
 
-	uint32_t t_stride = MCBMPStride(t_width, t_depth);
+	uint32_t t_stride = OXTBMPStride(t_width, t_depth);
 	uint32_t t_data_size = t_stride * t_height;
 	uint32_t t_header_size = 14 + 40;
 	uint32_t t_data_offset = t_header_size + t_color_count * 4;
@@ -382,7 +382,7 @@ bool MCImageEncodeBMP(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_b
 	uint8_t *t_row_buffer = nil;
 
 	if (t_success)
-		t_success = MCMemoryNewArray(t_stride, t_row_buffer);
+		t_success = OXTMemoryNewArray(t_stride, t_row_buffer);
 
 	if (t_indexed != nil)
 	{
@@ -401,7 +401,7 @@ bool MCImageEncodeBMP(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_b
 		uint8_t *t_src_ptr = (uint8_t*)t_indexed->data + (t_height - 1) * t_indexed->stride;
 		while (t_success && t_src_ptr >= t_indexed->data)
 		{
-			MCBitmapPackRow(t_row_buffer, t_src_ptr, t_width, t_depth);
+			OXTBitmapPackRow(t_row_buffer, t_src_ptr, t_width, t_depth);
 			t_success = IO_NORMAL == IO_write(t_row_buffer, sizeof(uint8_t), t_stride, p_stream);
 			t_src_ptr -= t_indexed->stride;
 		}
@@ -412,14 +412,14 @@ bool MCImageEncodeBMP(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_b
 		uint8_t *t_src_ptr = (uint8_t*)p_bitmap->data + (t_height - 1) * p_bitmap->stride;
 		while (t_success && t_src_ptr >= (uint8_t*)p_bitmap->data)
 		{
-			MCBitmapConvertRow<EX_RAW_BGR>(t_row_buffer, (uint32_t*)t_src_ptr, t_width);
+			OXTBitmapConvertRow<EX_RAW_BGR>(t_row_buffer, (uint32_t*)t_src_ptr, t_width);
 			t_success = IO_NORMAL == IO_write(t_row_buffer, sizeof(uint8_t), t_stride, p_stream);
 			t_src_ptr -= p_bitmap->stride;
 		}
 	}
 
-	MCImageFreeIndexedBitmap(t_indexed);
-	MCMemoryDeleteArray(t_row_buffer);
+	OXTImageFreeIndexedBitmap(t_indexed);
+	OXTMemoryDeleteArray(t_row_buffer);
 
 	if (t_success)
 		r_bytes_written = t_size;
@@ -468,7 +468,7 @@ typedef struct _mcbitmapheader
 	uint32_t green_mask;
 	uint32_t blue_mask;
 	uint32_t alpha_mask;
-} MCBitmapHeader;
+} OXTBitmapHeader;
 
 bool bmp_read_file_header(IO_handle p_stream, uindex_t &x_bytes_read, uint16_t &r_file_type, uint32_t &r_file_size, uint16_t &r_reserved_1, uint16_t &r_reserved_2, uint32_t &r_image_offset)
 {
@@ -485,11 +485,11 @@ bool bmp_read_file_header(IO_handle p_stream, uindex_t &x_bytes_read, uint16_t &
 	return t_success;
 }
 
-bool bmp_read_dib_header(IO_handle p_stream, uindex_t &x_bytes_read, MCBitmapHeader &r_header, bool &r_is_os2)
+bool bmp_read_dib_header(IO_handle p_stream, uindex_t &x_bytes_read, OXTBitmapHeader &r_header, bool &r_is_os2)
 {
 	bool t_success = true;
 
-	MCMemoryClear(&r_header, sizeof(MCBitmapHeader));
+	OXTMemoryClear(&r_header, sizeof(OXTBitmapHeader));
 
 	t_success = IO_NORMAL == bmp_read_uint4(&r_header.header_size, p_stream);
 	if (t_success)
@@ -538,7 +538,7 @@ bool bmp_read_dib_header(IO_handle p_stream, uindex_t &x_bytes_read, MCBitmapHea
 					/* OVERHAUL - REVISIT - apply colorspace info to decoded bitmap */
 					/* UNIMPLEMENTED - skip to end of header */
 					if (t_success)
-						t_success = IO_NORMAL == MCS_seek_cur(p_stream, r_header.header_size - BMP_BITMAPV3INFOHEADER_SIZE);
+						t_success = IO_NORMAL == OXTS_seek_cur(p_stream, r_header.header_size - BMP_BITMAPV3INFOHEADER_SIZE);
 				}
 			}
 
@@ -563,7 +563,7 @@ bool bmp_read_dib_header(IO_handle p_stream, uindex_t &x_bytes_read, MCBitmapHea
 					r_header.height = t_height;
 					r_header.compression = BMP_COMPRESSION_RGB;
 					r_header.color_count = 0;
-					r_header.image_size = t_height * MCBMPStride(t_width, 24);
+					r_header.image_size = t_height * OXTBMPStride(t_width, 24);
 					r_is_os2 = true;
 				}
 			}
@@ -594,14 +594,14 @@ bool bmp_read_color_table(IO_handle p_stream, uindex_t &x_bytes_read, uint32_t p
 
 	uint32_t *t_color_table = nil;
 	// color table may be larger than color count in case of invalid image data
-	uindex_t t_table_size = 1 << MCBMPDepth(p_color_count);
+	uindex_t t_table_size = 1 << OXTBMPDepth(p_color_count);
 	// OXT-Beyond: and as large as the indices a pixel of the bitmap's depth
 	// can hold. A BMP of 8 bits a pixel with two colours had a table of two,
 	// and a pixel of 200 was read from past its end; a colour the file does
 	// not give is 0 (transparent) now, as the table is cleared.
 	if (p_depth <= 8 && t_table_size < (1U << p_depth))
 		t_table_size = 1U << p_depth;
-	t_success = MCMemoryNewArray(t_table_size, t_color_table);
+	t_success = OXTMemoryNewArray(t_table_size, t_color_table);
 
 	uint32_t *t_dst_ptr = t_color_table;
 	uint8_t t_color[4];
@@ -610,9 +610,9 @@ bool bmp_read_color_table(IO_handle p_stream, uindex_t &x_bytes_read, uint32_t p
 	for (uindex_t i = 0; t_success && i < p_color_count; i++)
 	{
 		uindex_t t_byte_count = t_color_size;
-		t_success = IO_NORMAL == MCS_readfixed(t_color, t_byte_count * sizeof(uint8_t), p_stream);
-		MCBitmapConvertRow<EX_RAW_RGB, NATIVE_IMAGE_FORMAT>((uint8_t*)t_dst_ptr, t_color, 1);
-		*t_dst_ptr++ = MCGPixelPackNative(t_color[2], t_color[1], t_color[0], 255);
+		t_success = IO_NORMAL == OXTS_readfixed(t_color, t_byte_count * sizeof(uint8_t), p_stream);
+		OXTBitmapConvertRow<EX_RAW_RGB, NATIVE_IMAGE_FORMAT>((uint8_t*)t_dst_ptr, t_color, 1);
+		*t_dst_ptr++ = OXTGPixelPackNative(t_color[2], t_color[1], t_color[0], 255);
 	}
 
 	if (t_success)
@@ -621,13 +621,13 @@ bool bmp_read_color_table(IO_handle p_stream, uindex_t &x_bytes_read, uint32_t p
 		x_bytes_read += p_color_count * t_color_size;
 	}
 	else
-		MCMemoryDeleteArray(t_color_table);
+		OXTMemoryDeleteArray(t_color_table);
 
 	return t_success;
 }
 
 // IM-2013-08-16: [[ Bugfix 10278 ]] Add support for reading RLE compressed BMP images
-bool bmp_read_rle4_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitmap *p_bitmap, uint32_t *p_color_table, uindex_t p_color_count, bool p_topdown)
+bool bmp_read_rle4_image(IO_handle p_stream, uindex_t &x_bytes_read, OXTImageBitmap *p_bitmap, uint32_t *p_color_table, uindex_t p_color_count, bool p_topdown)
 {
 	bool t_success;
 	t_success = true;
@@ -660,7 +660,7 @@ bool bmp_read_rle4_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitm
 					t_index = ((i & 0x1) == 0) ? t_upper : t_lower;
 					
 					if (t_index < p_color_count && x < p_bitmap->width && y < p_bitmap->height)
-						MCImageBitmapSetPixel(p_bitmap, x, p_topdown ? y : (p_bitmap->height - 1 - y), p_color_table[t_index]);
+						OXTImageBitmapSetPixel(p_bitmap, x, p_topdown ? y : (p_bitmap->height - 1 - y), p_color_table[t_index]);
 					x++;
 				}
 			}
@@ -700,7 +700,7 @@ bool bmp_read_rle4_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitm
 				t_run_bytes = (t_value + 1) / 2;
 				t_run_bytes = (t_run_bytes + 1) & ~0x1;
 				
-				t_success = IO_NORMAL == MCS_readfixed(t_run_buffer, t_run_bytes, p_stream);
+				t_success = IO_NORMAL == OXTS_readfixed(t_run_buffer, t_run_bytes, p_stream);
 				
 				if (t_success)
 					x_bytes_read += t_run_bytes;
@@ -718,7 +718,7 @@ bool bmp_read_rle4_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitm
 					t_index = ((i & 0x1) == 0) ? t_upper : t_lower;
 					
 					if (t_index < p_color_count && x < p_bitmap->width && y < p_bitmap->height)
-						MCImageBitmapSetPixel(p_bitmap, x, p_topdown ? y : (p_bitmap->height - 1 - y), p_color_table[t_index]);
+						OXTImageBitmapSetPixel(p_bitmap, x, p_topdown ? y : (p_bitmap->height - 1 - y), p_color_table[t_index]);
 					x++;
 				}
 			}
@@ -729,7 +729,7 @@ bool bmp_read_rle4_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitm
 }
 
 // IM-2013-08-16: [[ Bugfix 10278 ]] Add support for reading RLE compressed BMP images
-bool bmp_read_rle8_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitmap *p_bitmap, uint32_t *p_color_table, uindex_t p_color_count, bool p_topdown)
+bool bmp_read_rle8_image(IO_handle p_stream, uindex_t &x_bytes_read, OXTImageBitmap *p_bitmap, uint32_t *p_color_table, uindex_t p_color_count, bool p_topdown)
 {
 	bool t_success;
 	t_success = true;
@@ -758,7 +758,7 @@ bool bmp_read_rle8_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitm
 					t_index = t_value;
 					
 					if (t_index < p_color_count && x < p_bitmap->width && y < p_bitmap->height)
-						MCImageBitmapSetPixel(p_bitmap, x, p_topdown ? y : (p_bitmap->height - 1 - y), p_color_table[t_index]);
+						OXTImageBitmapSetPixel(p_bitmap, x, p_topdown ? y : (p_bitmap->height - 1 - y), p_color_table[t_index]);
 					x++;
 				}
 			}
@@ -794,7 +794,7 @@ bool bmp_read_rle8_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitm
 				uint32_t t_run_bytes;
 				t_run_bytes = (t_value + 1) & ~0x1;
 				
-				t_success = IO_NORMAL == MCS_readfixed(t_run_buffer, t_run_bytes, p_stream);
+				t_success = IO_NORMAL == OXTS_readfixed(t_run_buffer, t_run_bytes, p_stream);
 				
 				if (t_success)
 					x_bytes_read += t_run_bytes;
@@ -805,7 +805,7 @@ bool bmp_read_rle8_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitm
 					t_index = t_run_buffer[i];
 					
 					if (t_index < p_color_count && x < p_bitmap->width && y < p_bitmap->height)
-						MCImageBitmapSetPixel(p_bitmap, x, p_topdown ? y : (p_bitmap->height - 1 - y), p_color_table[t_index]);
+						OXTImageBitmapSetPixel(p_bitmap, x, p_topdown ? y : (p_bitmap->height - 1 - y), p_color_table[t_index]);
 					x++;
 				}
 			}
@@ -815,7 +815,7 @@ bool bmp_read_rle8_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitm
 	return t_success;
 }
 
-bool bmp_read_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitmap *p_bitmap, uindex_t p_depth, uint32_t *p_color_table, uindex_t p_color_count, bool p_top_down)
+bool bmp_read_image(IO_handle p_stream, uindex_t &x_bytes_read, OXTImageBitmap *p_bitmap, uindex_t p_depth, uint32_t *p_color_table, uindex_t p_color_count, bool p_top_down)
 {
 	bool t_success = true;
 
@@ -825,7 +825,7 @@ bool bmp_read_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitmap *p
 		return true;
 
 	uindex_t t_src_stride = 0;
-	if (!MCBMPReadStride(p_bitmap->width, p_depth, t_src_stride))
+	if (!OXTBMPReadStride(p_bitmap->width, p_depth, t_src_stride))
 		return false;
 	uint8_t *t_src_buffer = nil;
 	uint8_t *t_dst_ptr = (uint8_t*)p_bitmap->data;
@@ -836,7 +836,7 @@ bool bmp_read_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitmap *p
 	// black now.
 	uint32_t t_row_pixels = p_bitmap->width;
 	if (p_depth > 8 && p_depth != 24)
-		t_row_pixels = MCMin(t_row_pixels, t_src_stride / 4);
+		t_row_pixels = OXTMin(t_row_pixels, t_src_stride / 4);
 
 	uint32_t t_pixel_mask, t_first_shift;
 
@@ -851,11 +851,11 @@ bool bmp_read_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitmap *p
 
 	// OXT-Beyond: not cleared, as every row is read before it is used: of a
 	// damaged file's row of gigabytes there may be nothing to read.
-	t_success = MCMemoryAllocate(t_src_stride, t_src_buffer);
+	t_success = OXTMemoryAllocate(t_src_stride, t_src_buffer);
 
 	for (uindex_t y = 0; t_success && y < p_bitmap->height; y++)
 	{
-		t_success = IO_NORMAL == MCS_readfixed(t_src_buffer, t_src_stride, p_stream);
+		t_success = IO_NORMAL == OXTS_readfixed(t_src_buffer, t_src_stride, p_stream);
 		if (t_success)
 		{
 			if (p_depth <= 8)
@@ -880,12 +880,12 @@ bool bmp_read_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitmap *p
 			else
 			{
 				if (p_depth == 24)
-					MCBitmapConvertRow<EX_RAW_BGR, NATIVE_IMAGE_FORMAT>(t_dst_ptr, t_src_buffer, t_row_pixels);
+					OXTBitmapConvertRow<EX_RAW_BGR, NATIVE_IMAGE_FORMAT>(t_dst_ptr, t_src_buffer, t_row_pixels);
 				else
-					MCBitmapConvertRow<EX_RAW_BGRX, NATIVE_IMAGE_FORMAT>(t_dst_ptr, t_src_buffer, t_row_pixels);
+					OXTBitmapConvertRow<EX_RAW_BGRX, NATIVE_IMAGE_FORMAT>(t_dst_ptr, t_src_buffer, t_row_pixels);
 
 				for (uint32_t x = t_row_pixels; x < p_bitmap->width; x++)
-					((uint32_t*)t_dst_ptr)[x] = MCGPixelPackNative(0, 0, 0, 255);
+					((uint32_t*)t_dst_ptr)[x] = OXTGPixelPackNative(0, 0, 0, 255);
 			}
 		}
 
@@ -898,7 +898,7 @@ bool bmp_read_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitmap *p
 	if (t_success)
 		x_bytes_read += t_src_stride * p_bitmap->height;
 
-	MCMemoryDeallocate(t_src_buffer);
+	OXTMemoryDeallocate(t_src_buffer);
 
 	return t_success;
 }
@@ -959,11 +959,11 @@ static void bmp_convert_bitfield_row(uint32_t *p_dst, const uint8_t *p_src, uint
 		g = (g * 0xFF) / t_g_max;
 		b = (b * 0xFF) / t_b_max;
 
-		*p_dst++ = MCGPixelPackNative(r, g, b, a);
+		*p_dst++ = OXTGPixelPackNative(r, g, b, a);
 	}
 }
 
-bool bmp_read_bitfield_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitmap *p_bitmap, uindex_t p_depth, uint32_t p_a_mask, uint32_t p_r_mask, uint32_t p_g_mask, uint32_t p_b_mask, bool p_top_down)
+bool bmp_read_bitfield_image(IO_handle p_stream, uindex_t &x_bytes_read, OXTImageBitmap *p_bitmap, uindex_t p_depth, uint32_t p_a_mask, uint32_t p_r_mask, uint32_t p_g_mask, uint32_t p_b_mask, bool p_top_down)
 {
 	// OXT-Beyond: as in bmp_read_image, no pixels may still be many rows.
 	if (p_bitmap->width == 0 || p_bitmap->height == 0)
@@ -976,14 +976,14 @@ bool bmp_read_bitfield_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImage
 		return false;
 
 	uindex_t t_src_stride = 0;
-	if (!MCBMPReadStride(p_bitmap->width, p_depth, t_src_stride))
+	if (!OXTBMPReadStride(p_bitmap->width, p_depth, t_src_stride))
 		return false;
 	uint8_t *t_dst_ptr = (uint8_t*)p_bitmap->data;
 
 	if (!p_top_down)
 		t_dst_ptr += (p_bitmap->height - 1) * p_bitmap->stride;
 
-    MCAutoPointer<uint8_t[]> t_src_buffer = new (std::nothrow) uint8_t[t_src_stride];
+    OXTAutoPointer<uint8_t[]> t_src_buffer = new (std::nothrow) uint8_t[t_src_stride];
     if (!t_src_buffer)
     {
         return false;
@@ -991,7 +991,7 @@ bool bmp_read_bitfield_image(IO_handle p_stream, uindex_t &x_bytes_read, MCImage
 
 	for (uindex_t y = 0; y < p_bitmap->height; y++)
 	{
-        if (IO_NORMAL != MCS_readfixed(t_src_buffer.Get(), t_src_stride, p_stream))
+        if (IO_NORMAL != OXTS_readfixed(t_src_buffer.Get(), t_src_stride, p_stream))
         {
             return false;
         }
@@ -1027,24 +1027,24 @@ bool bmp_read_rgb_bitfields(IO_handle p_stream, uindex_t &x_bytes_read, uint32_t
 	return t_success;
 }
 
-class MCBitmapStructImageLoader : public MCImageLoader
+class OXTBitmapStructImageLoader : public OXTImageLoader
 {
 public:
-	MCBitmapStructImageLoader(IO_handle p_stream) : MCImageLoader(p_stream) {}
+	OXTBitmapStructImageLoader(IO_handle p_stream) : OXTImageLoader(p_stream) {}
 	
-	virtual MCImageLoaderFormat GetFormat() { return kMCImageFormatBMP; }
+	virtual OXTImageLoaderFormat GetFormat() { return kOXTImageFormatBMP; }
 
 protected:
-	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata);
-	virtual bool LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count);
+	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata);
+	virtual bool LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count);
 	
 private:
-	MCBitmapHeader m_header;
+	OXTBitmapHeader m_header;
 	bool m_is_topdown;
 	bool m_is_os2;
 };
 
-bool MCBitmapStructImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata)
+bool OXTBitmapStructImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata)
 {
 	bool t_success;
 	t_success = true;
@@ -1105,14 +1105,14 @@ bool MCBitmapStructImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height
 		
 		r_xhot = r_yhot = 0;
 		
-		r_name = MCValueRetain(kMCEmptyString);
+		r_name = OXTValueRetain(kOXTEmptyString);
 		r_frame_count = 1;
 	}
 	
 	return t_success;
 }
 
-bool MCBitmapStructImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
+bool OXTBitmapStructImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 {
 	bool t_success;
 	t_success = true;
@@ -1123,7 +1123,7 @@ bool MCBitmapStructImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r
 	uint32_t t_bytes_read;
 	t_bytes_read = 0;
 
-	MCBitmapFrame *t_frame;
+	OXTBitmapFrame *t_frame;
 	t_frame = nil;
 
 	uint32_t *t_color_table;
@@ -1147,10 +1147,10 @@ bool MCBitmapStructImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r
 	uint32_t t_rle_color_count = t_color_table != nil ? m_header.color_count : 0;
 
 	if (t_success)
-		t_success = MCMemoryNew(t_frame);
+		t_success = OXTMemoryNew(t_frame);
 
 	if (t_success)
-		t_success = MCImageBitmapCreate(m_header.width, m_header.height, t_frame->image);
+		t_success = OXTImageBitmapCreate(m_header.width, m_header.height, t_frame->image);
 
 	// OXT-Beyond: an RLE bitmap need not set every pixel (a delta or an
 	// early end of line skips some, and with no colours none is set), and the
@@ -1158,7 +1158,7 @@ bool MCBitmapStructImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r
 	// held before. They are 0 now, which a large bitmap's fresh memory held
 	// anyway.
 	if (t_success && (m_header.compression == BMP_COMPRESSION_RLE8 || m_header.compression == BMP_COMPRESSION_RLE4))
-		MCMemoryClear(t_frame->image->data, t_frame->image->height * t_frame->image->stride);
+		OXTMemoryClear(t_frame->image->data, t_frame->image->height * t_frame->image->stride);
 
 	if (t_success)
 	{
@@ -1187,30 +1187,30 @@ bool MCBitmapStructImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r
 	if (t_success)
 	{
 		if (m_header.compression == BMP_COMPRESSION_BITFIELDS && m_header.alpha_mask != 0)
-			MCImageBitmapCheckTransparency(t_frame->image);
+			OXTImageBitmapCheckTransparency(t_frame->image);
 		
 		r_frames = t_frame;
 		r_count = 1;
 	}
 	else
-		MCImageFreeFrames(t_frame, 1);
+		OXTImageFreeFrames(t_frame, 1);
 
-	MCMemoryDeleteArray(t_color_table);
+	OXTMemoryDeleteArray(t_color_table);
 
 	return t_success;
 }
 
-bool MCImageDecodeBMPStruct(IO_handle p_stream, uindex_t &x_bytes_read, MCImageBitmap *&r_bitmap)
+bool OXTImageDecodeBMPStruct(IO_handle p_stream, uindex_t &x_bytes_read, OXTImageBitmap *&r_bitmap)
 {
 	bool t_success;
 	t_success = true;
 
-	MCBitmapStructImageLoader *t_loader;
+	OXTBitmapStructImageLoader *t_loader;
     t_loader = NULL;
 	if (t_success)
-		t_success = nil != (t_loader = new (nothrow) MCBitmapStructImageLoader(p_stream));
+		t_success = nil != (t_loader = new (nothrow) OXTBitmapStructImageLoader(p_stream));
 
-	MCBitmapFrame *t_frames;
+	OXTBitmapFrame *t_frames;
 	t_frames = nil;
 
 	uint32_t t_count;
@@ -1228,25 +1228,25 @@ bool MCImageDecodeBMPStruct(IO_handle p_stream, uindex_t &x_bytes_read, MCImageB
 	if (t_loader != nil)
 		delete t_loader;
 
-	MCImageFreeFrames(t_frames, t_count);
+	OXTImageFreeFrames(t_frames, t_count);
 
 	return t_success;
 }
 
-class MCBitmapImageLoader : public MCBitmapStructImageLoader
+class OXTBitmapImageLoader : public OXTBitmapStructImageLoader
 {
 public:
-	MCBitmapImageLoader(IO_handle p_stream) : MCBitmapStructImageLoader(p_stream) {} ;
+	OXTBitmapImageLoader(IO_handle p_stream) : OXTBitmapStructImageLoader(p_stream) {} ;
 
-	virtual MCImageLoaderFormat GetFormat() { return kMCImageFormatBMP; }
+	virtual OXTImageLoaderFormat GetFormat() { return kOXTImageFormatBMP; }
 
 protected:
-	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata);
+	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata);
 
 private:
 };
 
-bool MCBitmapImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata)
+bool OXTBitmapImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata)
 {
 	bool t_success;
 	t_success = true;
@@ -1261,7 +1261,7 @@ bool MCBitmapImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint
 		t_success = bmp_read_file_header(GetStream(), t_bytes_read, t_file_type, t_file_size, t_reserved_1, t_reserved_2, t_image_offset);
 
 	if (t_success)
-		t_success = MCBitmapStructImageLoader::LoadHeader(r_width, r_height, r_xhot, r_yhot, r_name, r_frame_count, r_metadata);
+		t_success = OXTBitmapStructImageLoader::LoadHeader(r_width, r_height, r_xhot, r_yhot, r_name, r_frame_count, r_metadata);
 
 	if (t_success)
 	{
@@ -1272,10 +1272,10 @@ bool MCBitmapImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint
 	return t_success;
 }
 
-bool MCImageLoaderCreateForBMPStream(IO_handle p_stream, MCImageLoader *&r_loader)
+bool OXTImageLoaderCreateForBMPStream(IO_handle p_stream, OXTImageLoader *&r_loader)
 {
-	MCBitmapImageLoader *t_loader;
-	t_loader = new (nothrow) MCBitmapImageLoader(p_stream);
+	OXTBitmapImageLoader *t_loader;
+	t_loader = new (nothrow) OXTBitmapImageLoader(p_stream);
 	
 	if (t_loader == nil)
 		return false;
@@ -1289,7 +1289,7 @@ bool MCImageLoaderCreateForBMPStream(IO_handle p_stream, MCImageLoader *&r_loade
 
 #define PBM_MAX_LINE 256
 
-bool MCImageEncodePPM(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_bytes_written)
+bool OXTImageEncodePPM(OXTImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_bytes_written)
 {
 	bool t_success = true;
 
@@ -1298,11 +1298,11 @@ bool MCImageEncodePPM(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_b
 	uint32_t t_header_size;
 	uint8_t *t_row_buffer = nil;
 
-	t_success = MCCStringFormat(t_header, "P6\n%d %d\n255\n", p_bitmap->width, p_bitmap->height);
+	t_success = OXTCStringFormat(t_header, "P6\n%d %d\n255\n", p_bitmap->width, p_bitmap->height);
 
 	if (t_success)
 	{
-		t_header_size = MCCStringLength(t_header);
+		t_header_size = OXTCStringLength(t_header);
 		t_success = IO_NORMAL == IO_write(t_header, sizeof(char), t_header_size, p_stream);
 	}
 
@@ -1311,19 +1311,19 @@ bool MCImageEncodePPM(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_b
 	if (t_success)
 	{
 		t_byte_count += t_header_size;
-		t_success = MCMemoryNewArray(t_stride, t_row_buffer);
+		t_success = OXTMemoryNewArray(t_stride, t_row_buffer);
 	}
 
 	uint8_t *t_src_ptr = (uint8_t*)p_bitmap->data;
 	for (uindex_t y = 0; t_success && y < p_bitmap->height; y++)
 	{
-		MCBitmapConvertRow<EX_RAW_RGB>(t_row_buffer, (uint32_t*)t_src_ptr, p_bitmap->width);
+		OXTBitmapConvertRow<EX_RAW_RGB>(t_row_buffer, (uint32_t*)t_src_ptr, p_bitmap->width);
 		t_success = IO_NORMAL == IO_write(t_row_buffer, sizeof(uint8_t), t_stride, p_stream);
 		t_src_ptr += p_bitmap->stride;
 		t_byte_count += t_stride;
 	}
 
-	MCMemoryDeleteArray(t_row_buffer);
+	OXTMemoryDeleteArray(t_row_buffer);
 
 	if (t_success)
 		r_bytes_written = t_byte_count;
@@ -1334,7 +1334,7 @@ bool MCImageEncodePPM(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_b
 void surface_extract_mask(void *p_pixels, uint4 p_pixel_stride, void *p_mask, uint4 p_mask_stride, uint4 p_width, uint4 p_height, uint1 p_threshold);
 
 // creates a 1 bpp mask image - 0 == transparent, 1 == opaque
-bool MCImageEncodePBM(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_bytes_written)
+bool OXTImageEncodePBM(OXTImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_bytes_written)
 {
 	bool t_success = true;
 
@@ -1343,11 +1343,11 @@ bool MCImageEncodePBM(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_b
 	uint32_t t_header_size;
 	uint8_t *t_row_buffer = nil;
 
-	t_success = MCCStringFormat(t_header, "P4\n%d %d\n", p_bitmap->width, p_bitmap->height);
+	t_success = OXTCStringFormat(t_header, "P4\n%d %d\n", p_bitmap->width, p_bitmap->height);
 
 	if (t_success)
 	{
-		t_header_size = MCCStringLength(t_header);
+		t_header_size = OXTCStringLength(t_header);
 		t_success = IO_NORMAL == IO_write(t_header, sizeof(char), t_header_size, p_stream);
 	}
 
@@ -1356,7 +1356,7 @@ bool MCImageEncodePBM(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_b
 	if (t_success)
 	{
 		t_byte_count += t_header_size;
-		t_success = MCMemoryNewArray(t_stride, t_row_buffer);
+		t_success = OXTMemoryNewArray(t_stride, t_row_buffer);
 	}
 
 	uint8_t *t_src_ptr = (uint8_t*)p_bitmap->data;
@@ -1368,7 +1368,7 @@ bool MCImageEncodePBM(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_b
 		t_byte_count += t_stride;
 	}
 
-	MCMemoryDeleteArray(t_row_buffer);
+	OXTMemoryDeleteArray(t_row_buffer);
 
 	if (t_success)
 		r_bytes_written = t_byte_count;
@@ -1378,10 +1378,10 @@ bool MCImageEncodePBM(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_b
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCNetPBMTokenReader
+class OXTNetPBMTokenReader
 {
 public:
-	MCNetPBMTokenReader(IO_handle p_stream)
+	OXTNetPBMTokenReader(IO_handle p_stream)
 	{
 		m_start = m_end = 0;
 		m_size = 0;
@@ -1389,14 +1389,14 @@ public:
 		m_stream = p_stream;
 	}
 	
-	~MCNetPBMTokenReader()
+	~OXTNetPBMTokenReader()
 	{
-		MCMemoryDeleteArray(m_buffer);
+		OXTMemoryDeleteArray(m_buffer);
 	}
 
 	bool Allocate(uindex_t p_size)
 	{
-		if (!MCMemoryNewArray(p_size, m_buffer))
+		if (!OXTMemoryNewArray(p_size, m_buffer))
 			return false;
 
 		m_size = p_size;
@@ -1442,13 +1442,13 @@ public:
 		{
 			if (m_start < m_end)
 			{
-				uindex_t t_count = MCMin(p_count, m_end - m_start);
-				MCMemoryCopy(t_buffer, m_buffer + m_start, t_count);
+				uindex_t t_count = OXTMin(p_count, m_end - m_start);
+				OXTMemoryCopy(t_buffer, m_buffer + m_start, t_count);
 				m_start += t_count;
 				t_buffer += t_count;
 				p_count -= t_count;
 			}
-			if (p_count > 0 && !Ensure(MCMin(p_count, m_size)))
+			if (p_count > 0 && !Ensure(OXTMin(p_count, m_size)))
 				return false;
 		}
 
@@ -1464,7 +1464,7 @@ private:
 		if (p_count <= (m_end - m_start))
 			return true;
 
-		if (MCS_eof(m_stream))
+		if (OXTS_eof(m_stream))
 			return false;
 
 		p_count -= (m_end - m_start);
@@ -1472,12 +1472,12 @@ private:
 		{
 			if ((m_size - (m_end - m_start)) < p_count) // can't fit in buffer
 				return false;
-			MCMemoryMove(m_buffer, m_buffer + m_start, m_end - m_start);
+			OXTMemoryMove(m_buffer, m_buffer + m_start, m_end - m_start);
 			m_end -= m_start;
 			m_start = 0;
 		}
 
-		if (IO_NORMAL != MCS_readfixed(m_buffer + m_end, p_count, m_stream))
+		if (IO_NORMAL != OXTS_readfixed(m_buffer + m_end, p_count, m_stream))
 			return false;
 
 		m_end += p_count;
@@ -1521,7 +1521,7 @@ private:
 			// OXT-Beyond: move down what follows the comment in the buffer.
 			// As many bytes as the comment has were moved, so one was read
 			// past the end of a full buffer.
-			MCMemoryMove(m_buffer + t_start, m_buffer + t_start + t_index, m_end - (t_start + t_index));
+			OXTMemoryMove(m_buffer + t_start, m_buffer + t_start + t_index, m_end - (t_start + t_index));
 
 			m_end -= t_index;
 
@@ -1557,7 +1557,7 @@ void netpbm_scale_to_byte(uint8_t *p_buffer, uint32_t p_max_value, uindex_t p_wi
 	// as it now does on both.
 	if (p_max_value == 0)
 	{
-		MCMemoryClear(p_buffer, p_width);
+		OXTMemoryClear(p_buffer, p_width);
 		return;
 	}
 
@@ -1578,37 +1578,37 @@ void netpbm_scale_to_byte(uint8_t *p_buffer, uint32_t p_max_value, uindex_t p_wi
 	}
 }
 
-class MCNetPBMImageLoader : public MCImageLoader
+class OXTNetPBMImageLoader : public OXTImageLoader
 {
 public:
-	MCNetPBMImageLoader(IO_handle p_stream);
-	virtual ~MCNetPBMImageLoader();
+	OXTNetPBMImageLoader(IO_handle p_stream);
+	virtual ~OXTNetPBMImageLoader();
 	
-	virtual MCImageLoaderFormat GetFormat() { return kMCImageFormatNetPBM; }
+	virtual OXTImageLoaderFormat GetFormat() { return kOXTImageFormatNetPBM; }
 	
 protected:
-	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata);
-	virtual bool LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count);
+	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata);
+	virtual bool LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count);
 	
 private:
-	MCNetPBMTokenReader *m_reader;
+	OXTNetPBMTokenReader *m_reader;
 	uint8_t m_format;
 	uint32_t m_max_value;
 };
 
-MCNetPBMImageLoader::MCNetPBMImageLoader(IO_handle p_stream) : MCImageLoader(p_stream)
+OXTNetPBMImageLoader::OXTNetPBMImageLoader(IO_handle p_stream) : OXTImageLoader(p_stream)
 {
 	m_reader = nil;
 	m_max_value = 1;
 }
 
-MCNetPBMImageLoader::~MCNetPBMImageLoader()
+OXTNetPBMImageLoader::~OXTNetPBMImageLoader()
 {
 	if (m_reader != nil)
 		delete m_reader;
 }
 
-bool MCNetPBMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata)
+bool OXTNetPBMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata)
 {
 	bool t_success = true;
 
@@ -1617,7 +1617,7 @@ bool MCNetPBMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint
 	uindex_t t_token_size;
 
 	if (t_success)
-		t_success = nil != (m_reader = new (nothrow) MCNetPBMTokenReader(GetStream()));
+		t_success = nil != (m_reader = new (nothrow) OXTNetPBMTokenReader(GetStream()));
 
 	if (t_success)
 		t_success = m_reader->GetToken(t_token, t_token_size);
@@ -1631,16 +1631,16 @@ bool MCNetPBMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint
 		m_format = t_token[1] - '0';
 
 		t_success = m_reader->GetToken(t_token, t_token_size) &&
-			MCU_stoui4(MCString((const char*)t_token, t_token_size), t_width);
+			OXTU_stoui4(OXTString((const char*)t_token, t_token_size), t_width);
 	}
 
 	if (t_success)
 		t_success = m_reader->GetToken(t_token, t_token_size) &&
-		MCU_stoui4(MCString((const char*)t_token, t_token_size), t_height);
+		OXTU_stoui4(OXTString((const char*)t_token, t_token_size), t_height);
 
 	if (t_success && m_format != 1 && m_format != 4)
 		t_success = m_reader->GetToken(t_token, t_token_size) &&
-		MCU_stoui4(MCString((const char*)t_token, t_token_size), m_max_value);
+		OXTU_stoui4(OXTString((const char*)t_token, t_token_size), m_max_value);
 
 	if (t_success)
 		t_success = t_width > 0 && t_height > 0 && m_max_value < 65536;
@@ -1651,18 +1651,18 @@ bool MCNetPBMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint
 		r_height = t_height;
 		
 		r_xhot = r_yhot = 0;
-		r_name = MCValueRetain(kMCEmptyString);
+		r_name = OXTValueRetain(kOXTEmptyString);
 		r_frame_count = 1;
 	}
 
 	return t_success;
 }
 
-bool MCNetPBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
+bool OXTNetPBMImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 {
 	bool t_success = true;
 	
-	MCBitmapFrame *t_frame = nil;
+	OXTBitmapFrame *t_frame = nil;
 	
 	uint8_t *t_row_buffer = nil;
 	uint8_t *t_unpacked_buffer = nil;
@@ -1681,10 +1681,10 @@ bool MCNetPBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count
 		t_success = GetGeometry(t_width, t_height);
 	
 	if (t_success)
-		t_success = MCMemoryNew(t_frame);
+		t_success = OXTMemoryNew(t_frame);
 	
 	if (t_success)
-		t_success = MCImageBitmapCreate(t_width, t_height, t_frame->image);
+		t_success = OXTImageBitmapCreate(t_width, t_height, t_frame->image);
 	
 	if (t_success)
 	{
@@ -1718,7 +1718,7 @@ bool MCNetPBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count
 		// buffer is not cleared (each row is read whole before it is used), so
 		// that a short file that claims such a row takes no memory for it.
 		uint64_t t_row_size = (uint64_t(t_width) * t_depth * t_channel_count + 7) / 8;
-		t_success = t_row_size <= UINDEX_MAX && MCMemoryAllocate(size_t(t_row_size), t_row_buffer);
+		t_success = t_row_size <= UINDEX_MAX && OXTMemoryAllocate(size_t(t_row_size), t_row_buffer);
 		t_stride = uindex_t(t_row_size);
 	}
 
@@ -1729,7 +1729,7 @@ bool MCNetPBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count
 
 	if (t_success && m_format == 4)
 	{
-		t_success = MCMemoryNewArray(t_width, t_unpacked_buffer);
+		t_success = OXTMemoryNewArray(t_width, t_unpacked_buffer);
 		t_src_ptr = t_unpacked_buffer;
 	}
 
@@ -1744,7 +1744,7 @@ bool MCNetPBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count
 			t_success = m_reader->Read(t_row_buffer, t_stride);
 
 			if (t_success && m_format == 4)
-				MCBitmapUnpackRow(t_unpacked_buffer, t_row_buffer, t_width, 1);
+				OXTBitmapUnpackRow(t_unpacked_buffer, t_row_buffer, t_width, 1);
 		}
 		else
 		{
@@ -1754,7 +1754,7 @@ bool MCNetPBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count
 			for (uindex_t x = 0; t_success && x < t_width * t_channel_count; x++)
 			{
 				t_success = m_reader->GetToken(t_token, t_token_size) &&
-				MCU_stoui4(MCString((const char*)t_token, t_token_size), t_value);
+				OXTU_stoui4(OXTString((const char*)t_token, t_token_size), t_value);
 
 				if (t_success)
 					t_success = t_value <= m_max_value;
@@ -1772,16 +1772,16 @@ bool MCNetPBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count
 		{
 			netpbm_scale_to_byte(t_src_ptr, m_max_value, t_width * t_channel_count);
 			if (t_channel_count == 1)
-				MCBitmapConvertRow<EX_RAW_GRAY, NATIVE_IMAGE_FORMAT>(t_dst_ptr, t_src_ptr, t_width);
+				OXTBitmapConvertRow<EX_RAW_GRAY, NATIVE_IMAGE_FORMAT>(t_dst_ptr, t_src_ptr, t_width);
 			else
-				MCBitmapConvertRow<EX_RAW_RGB, NATIVE_IMAGE_FORMAT>(t_dst_ptr, t_src_ptr, t_width);
+				OXTBitmapConvertRow<EX_RAW_RGB, NATIVE_IMAGE_FORMAT>(t_dst_ptr, t_src_ptr, t_width);
 
 			t_dst_ptr += t_frame->image->stride;
 		}
 	}
 
-	MCMemoryDeleteArray(t_row_buffer);
-	MCMemoryDeleteArray(t_unpacked_buffer);
+	OXTMemoryDeleteArray(t_row_buffer);
+	OXTMemoryDeleteArray(t_unpacked_buffer);
 
 	if (t_success)
 	{
@@ -1789,15 +1789,15 @@ bool MCNetPBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count
 		r_count = 1;
 	}
 	else
-		MCImageFreeFrames(t_frame, 1);
+		OXTImageFreeFrames(t_frame, 1);
 
 	return t_success;
 }
 
-bool MCImageLoaderCreateForNetPBMStream(IO_handle p_stream, MCImageLoader *&r_loader)
+bool OXTImageLoaderCreateForNetPBMStream(IO_handle p_stream, OXTImageLoader *&r_loader)
 {
-	MCNetPBMImageLoader *t_loader;
-	t_loader = new (nothrow) MCNetPBMImageLoader(p_stream);
+	OXTNetPBMImageLoader *t_loader;
+	t_loader = new (nothrow) OXTNetPBMImageLoader(p_stream);
 	
 	if (t_loader == nil)
 		return false;
@@ -1807,17 +1807,17 @@ bool MCImageLoaderCreateForNetPBMStream(IO_handle p_stream, MCImageLoader *&r_lo
 	return true;
 }
 
-bool MCImageDecodeNetPBM(IO_handle p_stream, MCImageBitmap *&r_bitmap)
+bool OXTImageDecodeNetPBM(IO_handle p_stream, OXTImageBitmap *&r_bitmap)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCImageLoader *t_loader;
+	OXTImageLoader *t_loader;
 	t_loader = nil;
 	if (t_success)
-		t_success = MCImageLoaderCreateForNetPBMStream(p_stream, t_loader);
+		t_success = OXTImageLoaderCreateForNetPBMStream(p_stream, t_loader);
 	
-	MCBitmapFrame *t_frames;
+	OXTBitmapFrame *t_frames;
 	t_frames = nil;
 	
 	uint32_t t_count;
@@ -1835,7 +1835,7 @@ bool MCImageDecodeNetPBM(IO_handle p_stream, MCImageBitmap *&r_bitmap)
 	if (t_loader != nil)
 		delete t_loader;
 	
-	MCImageFreeFrames(t_frames, t_count);
+	OXTImageFreeFrames(t_frames, t_count);
 	
 	return t_success;
 }
@@ -1845,16 +1845,16 @@ bool MCImageDecodeNetPBM(IO_handle p_stream, MCImageBitmap *&r_bitmap)
 typedef enum
 {
 	// XBM
-	kMCDefineUnknown,
-	kMCDefineWidth,
-	kMCDefineHeight,
-	kMCDefineXHot,
-	kMCDefineYHot,
+	kOXTDefineUnknown,
+	kOXTDefineWidth,
+	kOXTDefineHeight,
+	kOXTDefineXHot,
+	kOXTDefineYHot,
 
 	// XPM
-	kMCDefineFormat,
-	kMCDefineNColors,
-	kMCDefineCharsPerPixel,
+	kOXTDefineFormat,
+	kOXTDefineNColors,
+	kOXTDefineCharsPerPixel,
 } c_bitmap_define;
 
 struct c_bitmap_key_define
@@ -1864,16 +1864,16 @@ struct c_bitmap_key_define
 };
 
 static c_bitmap_key_define s_c_bitmap_defines[] = {
-	{"_width", kMCDefineWidth},
-	{"_height", kMCDefineHeight},
-	{"_x_hot", kMCDefineXHot},
-	{"_y_hot", kMCDefineYHot},
+	{"_width", kOXTDefineWidth},
+	{"_height", kOXTDefineHeight},
+	{"_x_hot", kOXTDefineXHot},
+	{"_y_hot", kOXTDefineYHot},
 
-	{"_format", kMCDefineFormat},
-	{"_ncolors", kMCDefineNColors},
-	{"_chars_per_pixel", kMCDefineCharsPerPixel},
+	{"_format", kOXTDefineFormat},
+	{"_ncolors", kOXTDefineNColors},
+	{"_chars_per_pixel", kOXTDefineCharsPerPixel},
 
-	{nil, kMCDefineUnknown}
+	{nil, kOXTDefineUnknown}
 };
 
 bool c_bitmap_split_define(const char *p_line, char *&r_name, c_bitmap_define &r_key, int32_t &r_value)
@@ -1881,11 +1881,11 @@ bool c_bitmap_split_define(const char *p_line, char *&r_name, c_bitmap_define &r
 	bool t_success = true;
 
 	char *t_name = nil;
-	c_bitmap_define t_define = kMCDefineUnknown;
+	c_bitmap_define t_define = kOXTDefineUnknown;
 	const char *t_key = nil;
 	int32_t t_value = 0;
 
-	if (!MCCStringBeginsWith(p_line, "#define "))
+	if (!OXTCStringBeginsWith(p_line, "#define "))
 		return false;
 
 	const char *t_name_ptr = p_line + 8; // skip over #define
@@ -1893,25 +1893,25 @@ bool c_bitmap_split_define(const char *p_line, char *&r_name, c_bitmap_define &r
 		t_name_ptr++;
 
 	uindex_t t_value_index = 0;
-	if (!MCCStringFirstIndexOf(t_name_ptr, ' ', t_value_index))
+	if (!OXTCStringFirstIndexOf(t_name_ptr, ' ', t_value_index))
 		return false;
 
-	t_success = MCCStringCloneSubstring(t_name_ptr, t_value_index, t_name);
+	t_success = OXTCStringCloneSubstring(t_name_ptr, t_value_index, t_name);
 
 	if (t_success)
 	{
 		while (t_name_ptr[t_value_index] == ' ')
 			t_value_index++;
 
-		t_success = True == MCU_stoi4(MCString(t_name_ptr + t_value_index), t_value);
+		t_success = True == OXTU_stoi4(OXTString(t_name_ptr + t_value_index), t_value);
 	}
 
 	if (t_success)
 	{
 		c_bitmap_key_define *t_defines = s_c_bitmap_defines;
-		while (t_define == kMCDefineUnknown && t_defines->key != nil)
+		while (t_define == kOXTDefineUnknown && t_defines->key != nil)
 		{
-			if (MCCStringEndsWith(t_name, t_defines->key))
+			if (OXTCStringEndsWith(t_name, t_defines->key))
 			{
 				t_define = t_defines->define;
 				t_key = t_defines->key;
@@ -1922,23 +1922,23 @@ bool c_bitmap_split_define(const char *p_line, char *&r_name, c_bitmap_define &r
 
 	if (t_success)
 	{
-		if (t_define != kMCDefineUnknown)
-			t_name[MCCStringLength(t_name) - MCCStringLength(t_key)] = '\0';
+		if (t_define != kOXTDefineUnknown)
+			t_name[OXTCStringLength(t_name) - OXTCStringLength(t_key)] = '\0';
 
 		r_name = t_name;
 		r_key = t_define;
 		r_value = t_value;
 	}
 	else
-		MCCStringFree(t_name);
+		OXTCStringFree(t_name);
 
 	return t_success;
 }
 
 bool c_get_string_content_bounds(const char *p_line, uindex_t &r_content_start, uindex_t &r_content_end)
 {
-	if (!MCCStringFirstIndexOf(p_line, "\"", r_content_start) ||
-		!MCCStringLastIndexOf(p_line + r_content_start + 1, "\"", r_content_end))
+	if (!OXTCStringFirstIndexOf(p_line, "\"", r_content_start) ||
+		!OXTCStringLastIndexOf(p_line + r_content_start + 1, "\"", r_content_end))
 		return false;
 
 	r_content_start += 1;
@@ -1948,33 +1948,33 @@ bool c_get_string_content_bounds(const char *p_line, uindex_t &r_content_start, 
 
 #define XBM_MAX_LINE 128
 
-class MCXBMImageLoader : public MCImageLoader
+class OXTXBMImageLoader : public OXTImageLoader
 {
 public:
-	MCXBMImageLoader(IO_handle p_stream);
-	virtual ~MCXBMImageLoader();
+	OXTXBMImageLoader(IO_handle p_stream);
+	virtual ~OXTXBMImageLoader();
 	
-	virtual MCImageLoaderFormat GetFormat() { return kMCImageFormatXBM; }
+	virtual OXTImageLoaderFormat GetFormat() { return kOXTImageFormatXBM; }
 	
 protected:
-	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata);
-	virtual bool LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count);
+	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata);
+	virtual bool LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count);
 	
 private:
 	char m_line[XBM_MAX_LINE];
 };
 
-MCXBMImageLoader::MCXBMImageLoader(IO_handle p_stream) : MCImageLoader(p_stream)
+OXTXBMImageLoader::OXTXBMImageLoader(IO_handle p_stream) : OXTImageLoader(p_stream)
 {
 	// OXT-Beyond: LoadFrames may read on past the end of a line (see there).
-	MCMemoryClear(m_line, sizeof(m_line));
+	OXTMemoryClear(m_line, sizeof(m_line));
 }
 
-MCXBMImageLoader::~MCXBMImageLoader()
+OXTXBMImageLoader::~OXTXBMImageLoader()
 {
 }
 
-bool MCXBMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata)
+bool OXTXBMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata)
 {
 	bool t_success = true;
 	
@@ -1998,10 +1998,10 @@ bool MCXBMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_
 			{
 				int32_t t_value = 0;
 				char *t_newname = nil;
-				c_bitmap_define t_define = kMCDefineUnknown;
+				c_bitmap_define t_define = kOXTDefineUnknown;
 
 				t_success = c_bitmap_split_define(m_line, t_newname, t_define, t_value);
-				if (t_success && t_define != kMCDefineUnknown)
+				if (t_success && t_define != kOXTDefineUnknown)
 				{
 					if (t_name == nil)
 					{
@@ -2009,25 +2009,25 @@ bool MCXBMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_
 						t_newname = nil;
 					}
 
-					if (t_newname == nil || MCCStringEqual(t_name, t_newname))
+					if (t_newname == nil || OXTCStringEqual(t_name, t_newname))
 					{
 						switch (t_define)
 						{
-						case kMCDefineWidth:
+						case kOXTDefineWidth:
 							t_width = t_value;
 							t_xhot = t_width / 2;
 							break;
 
-						case kMCDefineHeight:
+						case kOXTDefineHeight:
 							t_height = t_value;
 							t_yhot = t_height / 2;
 							break;
 
-						case kMCDefineXHot:
+						case kOXTDefineXHot:
 							t_xhot = t_value;
 							break;
 
-						case kMCDefineYHot:
+						case kOXTDefineYHot:
 							t_yhot = t_value;
 							break;
 
@@ -2043,7 +2043,7 @@ bool MCXBMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_
 						}
 					}
 				}
-				MCCStringFree(t_newname);
+				OXTCStringFree(t_newname);
 			}
 			else // t_line[0] != '#'
 			{
@@ -2053,11 +2053,11 @@ bool MCXBMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_
 				t_success = t_name != nil && t_width != 0 && t_height != 0;
 
 				if (t_success)
-					t_success = MCCStringFirstIndexOf(m_line, t_name, t_bits_index);
+					t_success = OXTCStringFirstIndexOf(m_line, t_name, t_bits_index);
 				if (t_success)
 				{
-					t_bits_index += MCCStringLength(t_name);
-					t_success = MCCStringEqualSubstring(m_line + t_bits_index, "_bits[] = {", 11);
+					t_bits_index += OXTCStringLength(t_name);
+					t_success = OXTCStringEqualSubstring(m_line + t_bits_index, "_bits[] = {", 11);
 				}
 
 				break;
@@ -2071,25 +2071,25 @@ bool MCXBMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_
 		r_height = t_height;
 		r_xhot = t_xhot;
 		r_yhot = t_yhot;
-		/* UNCHECKED */ MCStringCreateWithCString(t_name, r_name);
+		/* UNCHECKED */ OXTStringCreateWithCString(t_name, r_name);
 		r_frame_count = 1;
 	}
 	else
     {
-        r_name = MCValueRetain(kMCEmptyString);
+        r_name = OXTValueRetain(kOXTEmptyString);
     }
 
-	MCCStringFree(t_name);
+	OXTCStringFree(t_name);
 	return t_success;
 }
 
-bool MCXBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
+bool OXTXBMImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 {
 	bool t_success = true;
 	
 	uint32_t t_width, t_height;
 	
-	MCBitmapFrame *t_frame;
+	OXTBitmapFrame *t_frame;
 	t_frame = nil;
 	
 	uint8_t *t_row_buffer;
@@ -2102,10 +2102,10 @@ bool MCXBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 		t_success = GetGeometry(t_width, t_height);
 	
 	if (t_success)
-		t_success = MCMemoryNew(t_frame);
+		t_success = OXTMemoryNew(t_frame);
 	
 	if (t_success)
-		t_success = MCImageBitmapCreate(t_width, t_height, t_frame->image);
+		t_success = OXTImageBitmapCreate(t_width, t_height, t_frame->image);
 
 	const char *t_ptr = m_line;
 	if (t_success)
@@ -2117,12 +2117,12 @@ bool MCXBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
     {
         uindex_t t_stride = (t_width + 7) / 8;
 		t_dst_ptr = (uint8_t*)t_frame->image->data;
-		t_success = MCMemoryAllocate(t_stride, t_row_buffer);
+		t_success = OXTMemoryAllocate(t_stride, t_row_buffer);
 	}
 
 	uint32_t t_black_pixel, t_white_pixel;
-	t_black_pixel = MCGPixelPackNative(0, 0, 0, 255);
-	t_white_pixel = MCGPixelPackNative(255, 255, 255, 255);
+	t_black_pixel = OXTGPixelPackNative(0, 0, 0, 255);
+	t_white_pixel = OXTGPixelPackNative(255, 255, 255, 255);
 	for (uindex_t y = 0 ; t_success && y < t_height ; y++)
 	{
 		uindex_t t_stride = (t_width + 7) >> 3;
@@ -2150,7 +2150,7 @@ bool MCXBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 		}
 		if (t_success)
 		{
-			MCBitmapUnpackRow(t_dst_ptr, t_row_buffer, t_width, 1, false);
+			OXTBitmapUnpackRow(t_dst_ptr, t_row_buffer, t_width, 1, false);
 			// convert 8 bit 0 / 1 values to 32bit black / white pixels
 			uint32_t *t_pixel_ptr = (uint32_t*)t_dst_ptr;
 			uint8_t *t_index_ptr = t_dst_ptr + (t_width - 1);
@@ -2165,7 +2165,7 @@ bool MCXBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 		t_dst_ptr += t_frame->image->stride;
 	}
 
-	MCMemoryDeallocate(t_row_buffer);
+	OXTMemoryDeallocate(t_row_buffer);
 
 	if (t_success)
 	{
@@ -2173,15 +2173,15 @@ bool MCXBMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 		r_count = 1;
 	}
 	else
-		MCImageFreeFrames(t_frame, 1);
+		OXTImageFreeFrames(t_frame, 1);
 
 	return t_success;
 }
 
-bool MCImageLoaderCreateForXBMStream(IO_handle p_stream, MCImageLoader *&r_loader)
+bool OXTImageLoaderCreateForXBMStream(IO_handle p_stream, OXTImageLoader *&r_loader)
 {
-	MCXBMImageLoader *t_loader;
-	t_loader = new (nothrow) MCXBMImageLoader(p_stream);
+	OXTXBMImageLoader *t_loader;
+	t_loader = new (nothrow) OXTXBMImageLoader(p_stream);
 	
 	if (t_loader == nil)
 		return false;
@@ -2206,11 +2206,11 @@ static const char *s_xpm_color_keys[] =
 
 typedef enum
 {
-	kMCXPMKeySymbol,
-	kMCXPMKeyMono,
-	kMCXPMKey4Gray,
-	kMCXPMKeyGray,
-	kMCXPMKeyColor,
+	kOXTXPMKeySymbol,
+	kOXTXPMKeyMono,
+	kOXTXPMKey4Gray,
+	kOXTXPMKeyGray,
+	kOXTXPMKeyColor,
 } xpm_color_key_t;
 
 static bool xpm_lookup_color_key(const char *p_line, uindex_t p_start, uindex_t p_end, uindex_t &r_key)
@@ -2219,7 +2219,7 @@ static bool xpm_lookup_color_key(const char *p_line, uindex_t p_start, uindex_t 
 	const char *t_string = p_line + p_start;
 	for (uindex_t i = 0; i < ELEMENTS(s_xpm_color_keys); i++)
 	{
-		if (MCCStringLength(s_xpm_color_keys[i]) == t_len && MCCStringEqualSubstring(s_xpm_color_keys[i], t_string, t_len))
+		if (OXTCStringLength(s_xpm_color_keys[i]) == t_len && OXTCStringEqualSubstring(s_xpm_color_keys[i], t_string, t_len))
 		{
 			r_key = i;
 			return true;
@@ -2299,15 +2299,15 @@ static bool xpm_parse_color(const char *p_line, uindex_t p_color_start, uindex_t
 	// & assumes colors are hex RGB values
 	if (p_color_end - p_color_start != 7 || p_line[p_color_start] != '#')
 	{
-		MCColor t_color;
-        MCAutoStringRef t_s;
-        /* UNCHECKED */ MCStringCreateWithNativeChars((const char_t *) p_line + p_color_start, p_color_end - p_color_start, &t_s);
-		if (MCscreen->lookupcolor(*t_s, &t_color))
+		OXTColor t_color;
+        OXTAutoStringRef t_s;
+        /* UNCHECKED */ OXTStringCreateWithNativeChars((const char_t *) p_line + p_color_start, p_color_end - p_color_start, &t_s);
+		if (OXTscreen->lookupcolor(*t_s, &t_color))
 		{
-			r_color = MCGPixelPackNative(t_color.red >> 8, t_color.green >> 8, t_color.blue >> 8, 255);
+			r_color = OXTGPixelPackNative(t_color.red >> 8, t_color.green >> 8, t_color.blue >> 8, 255);
 			return true;
 		}
-		if (MCCStringEqualSubstring(p_line + p_color_start, "none", p_color_end - p_color_start))
+		if (OXTCStringEqualSubstring(p_line + p_color_start, "none", p_color_end - p_color_start))
 		{
 			r_color = 0x00000000;
 			return true;
@@ -2331,7 +2331,7 @@ static bool xpm_parse_color(const char *p_line, uindex_t p_color_start, uindex_t
 		t_color[i] = (t_high << 4) | t_low;
 	}
 
-	r_color = MCGPixelPackNative(t_color[0], t_color[1], t_color[2], 255);
+	r_color = OXTGPixelPackNative(t_color[0], t_color[1], t_color[2], 255);
 	return true;
 }
 
@@ -2374,7 +2374,7 @@ static bool xpm_parse_v3_color_line(const char *p_line, uint32_t p_chars_per_pix
 	return t_have_color;
 }
 
-bool xpm_read_v3_header(IO_handle p_stream, uindex_t &r_width, uindex_t &r_height, uindex_t &r_chars_per_pixel, uint32_t *&r_colors, uint32_t *&r_color_chars, uindex_t &r_color_count) //, MCPoint &r_hotspot, char *&r_name)
+bool xpm_read_v3_header(IO_handle p_stream, uindex_t &r_width, uindex_t &r_height, uindex_t &r_chars_per_pixel, uint32_t *&r_colors, uint32_t *&r_color_chars, uindex_t &r_color_count) //, OXTPoint &r_hotspot, char *&r_name)
 {
 	bool t_success = true;
 
@@ -2388,7 +2388,7 @@ bool xpm_read_v3_header(IO_handle p_stream, uindex_t &r_width, uindex_t &r_heigh
 	/* read the assignment line */
 	t_success = IO_NORMAL == IO_fgets(t_line, XPM_MAX_LINE, p_stream);
 	if (t_success)
-		t_success = MCCStringBeginsWith(t_line, "static char");
+		t_success = OXTCStringBeginsWith(t_line, "static char");
 
 	/* read the hints line */
 	if (t_success)
@@ -2397,9 +2397,9 @@ bool xpm_read_v3_header(IO_handle p_stream, uindex_t &r_width, uindex_t &r_heigh
 	/* skip the comments line if any */
 	if (t_success)
 	{
-		while (t_success && MCCStringBeginsWith(t_line, "/*"))
+		while (t_success && OXTCStringBeginsWith(t_line, "/*"))
 		{
-			while (t_success && !MCCStringContains(t_line, "*/"))
+			while (t_success && !OXTCStringContains(t_line, "*/"))
 				t_success = IO_NORMAL == IO_fgets(t_line, XPM_MAX_LINE, p_stream);
 			if (t_success)
 				t_success = IO_NORMAL == IO_fgets(t_line, XPM_MAX_LINE, p_stream);
@@ -2430,15 +2430,15 @@ bool xpm_read_v3_header(IO_handle p_stream, uindex_t &r_width, uindex_t &r_heigh
 		 * wrap round to less than the file's colours take). */
 		if (i == t_colors_size)
 		{
-			uindex_t t_size = MCMin(MCMax(i, 128U) * 2, uindex_t(t_color_count));
-			t_success = MCMemoryResizeArray(t_size, t_colors, t_colors_size) &&
-				MCMemoryResizeArray(t_size, t_color_chars, t_color_chars_size);
+			uindex_t t_size = OXTMin(OXTMax(i, 128U) * 2, uindex_t(t_color_count));
+			t_success = OXTMemoryResizeArray(t_size, t_colors, t_colors_size) &&
+				OXTMemoryResizeArray(t_size, t_color_chars, t_color_chars_size);
 		}
 
 		if (t_success)
 			t_success = IO_NORMAL == IO_fgets(t_line, XPM_MAX_LINE, p_stream);
 		/* skip the comment line if any */
-		if (t_success && MCCStringBeginsWith(t_line, "/*"))
+		if (t_success && OXTCStringBeginsWith(t_line, "/*"))
 			t_success = IO_NORMAL == IO_fgets(t_line, XPM_MAX_LINE, p_stream);
 
 		if (t_success)
@@ -2456,8 +2456,8 @@ bool xpm_read_v3_header(IO_handle p_stream, uindex_t &r_width, uindex_t &r_heigh
 	}
 	else
 	{
-		MCMemoryDeleteArray(t_colors);
-		MCMemoryDeleteArray(t_color_chars);
+		OXTMemoryDeleteArray(t_colors);
+		OXTMemoryDeleteArray(t_color_chars);
 	}
 
 	return t_success;
@@ -2482,7 +2482,7 @@ static bool xpm_parse_v1_color_line(const char *p_line, uint32_t p_chars_per_pix
 
 	uindex_t t_color_start, t_color_end;
 	if (!xpm_next_color(p_line, t_line_start, t_line_end, t_color_start, t_color_end) ||
-		!xpm_parse_color(p_line, t_color_start, t_color_end, kMCXPMKeyColor, r_color))
+		!xpm_parse_color(p_line, t_color_start, t_color_end, kOXTXPMKeyColor, r_color))
 		return false;
 
 	r_color_char = t_index;
@@ -2508,10 +2508,10 @@ static bool xpm_read_v1_header(IO_handle p_stream, char x_line[XPM_MAX_LINE], ui
 		{
 			int32_t t_value = 0;
 			char *t_newname = nil;
-			c_bitmap_define t_define = kMCDefineUnknown;
+			c_bitmap_define t_define = kOXTDefineUnknown;
 
 			t_success = c_bitmap_split_define(x_line, t_newname, t_define, t_value);
-			if (t_success && t_define != kMCDefineUnknown)
+			if (t_success && t_define != kOXTDefineUnknown)
 			{
 				if (t_name == nil)
 				{
@@ -2519,47 +2519,47 @@ static bool xpm_read_v1_header(IO_handle p_stream, char x_line[XPM_MAX_LINE], ui
 					t_newname = nil;
 				}
 
-				if (t_newname == nil || MCCStringEqual(t_name, t_newname))
+				if (t_newname == nil || OXTCStringEqual(t_name, t_newname))
 				{
 					switch (t_define)
 					{
-					case kMCDefineWidth:
+					case kOXTDefineWidth:
 						t_width = t_value;
 						//t_hotspot.x = t_width / 2;
 						break;
 
-					case kMCDefineHeight:
+					case kOXTDefineHeight:
 						t_height = t_value;
 						//t_hotspot.y = t_height / 2;
 						break;
 
-					case kMCDefineXHot:
+					case kOXTDefineXHot:
 					//	t_hotspot.x = t_value;
 						break;
 
-					case kMCDefineYHot:
+					case kOXTDefineYHot:
 					//	t_hotspot.y = t_value;
 						break;
 
-					case kMCDefineFormat:
+					case kOXTDefineFormat:
 						t_format = t_value;
 						break;
 
-					case kMCDefineNColors:
+					case kOXTDefineNColors:
 						t_color_count = t_value;
 						break;
 
-					case kMCDefineCharsPerPixel:
+					case kOXTDefineCharsPerPixel:
 						t_chars_per_pixel = t_value;
 						break;
 							
-					case kMCDefineUnknown:
-						MCUnreachable();
+					case kOXTDefineUnknown:
+						OXTUnreachable();
 						break;
 					}
 				}
 			}
-			MCCStringFree(t_newname);
+			OXTCStringFree(t_newname);
 		}
 		else // t_line[0] != '#'
 		{
@@ -2568,11 +2568,11 @@ static bool xpm_read_v1_header(IO_handle p_stream, char x_line[XPM_MAX_LINE], ui
 
 			t_success = t_name != nil && t_width != 0 && t_height != 0;
 
-			if (t_success && MCCStringFirstIndexOf(x_line, t_name, t_colors_index))
+			if (t_success && OXTCStringFirstIndexOf(x_line, t_name, t_colors_index))
 			{
-				t_colors_index += MCCStringLength(t_name);
+				t_colors_index += OXTCStringLength(t_name);
 				// may be a monochrome table, in which case we keep looking
-				if (MCCStringEqualSubstring(x_line + t_colors_index, "_colors[] = {", 13))
+				if (OXTCStringEqualSubstring(x_line + t_colors_index, "_colors[] = {", 13))
 				{
 					t_at_color_table = true;
 					break;
@@ -2588,7 +2588,7 @@ static bool xpm_read_v1_header(IO_handle p_stream, char x_line[XPM_MAX_LINE], ui
 		t_success = t_at_color_table && t_color_count > 0;
 
 	if (t_success)
-		t_success = MCMemoryNewArray(t_color_count, t_colors) && MCMemoryNewArray(t_color_count, t_color_chars);
+		t_success = OXTMemoryNewArray(t_color_count, t_colors) && OXTMemoryNewArray(t_color_count, t_color_chars);
 
 	for (uindex_t i = 0; t_success && i < t_color_count; i++)
 	{
@@ -2607,11 +2607,11 @@ static bool xpm_read_v1_header(IO_handle p_stream, char x_line[XPM_MAX_LINE], ui
 			// check we have the start of the <name>_pixels array
 			uindex_t t_index = 0;
 
-			if (MCCStringFirstIndexOf(x_line, t_name, t_index))
+			if (OXTCStringFirstIndexOf(x_line, t_name, t_index))
 			{
-				t_index += MCCStringLength(t_name);
+				t_index += OXTCStringLength(t_name);
 				//if it's the pixels we can stop looking
-				if (MCCStringEqualSubstring(x_line + t_index, "_pixels[] = {", 13))
+				if (OXTCStringEqualSubstring(x_line + t_index, "_pixels[] = {", 13))
 					break;
 			}
 		}
@@ -2628,25 +2628,25 @@ static bool xpm_read_v1_header(IO_handle p_stream, char x_line[XPM_MAX_LINE], ui
 	}
 	else
 	{
-		MCMemoryDeleteArray(t_colors);
-		MCMemoryDeleteArray(t_color_chars);
+		OXTMemoryDeleteArray(t_colors);
+		OXTMemoryDeleteArray(t_color_chars);
 	}
 
-    MCCStringFree(t_name);
+    OXTCStringFree(t_name);
 	return t_success;
 }
 
-class MCXPMImageLoader : public MCImageLoader
+class OXTXPMImageLoader : public OXTImageLoader
 {
 public:
-	MCXPMImageLoader(IO_handle p_stream);
-	virtual ~MCXPMImageLoader();
+	OXTXPMImageLoader(IO_handle p_stream);
+	virtual ~OXTXPMImageLoader();
 	
-	virtual MCImageLoaderFormat GetFormat() { return kMCImageFormatXPM; }
+	virtual OXTImageLoaderFormat GetFormat() { return kOXTImageFormatXPM; }
 	
 protected:
-	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata);
-	virtual bool LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count);
+	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata);
+	virtual bool LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count);
 	
 private:
 	char m_line[XPM_MAX_LINE];
@@ -2656,7 +2656,7 @@ private:
 	uint32_t *m_color_chars;
 };
 
-MCXPMImageLoader::MCXPMImageLoader(IO_handle p_stream) : MCImageLoader(p_stream)
+OXTXPMImageLoader::OXTXPMImageLoader(IO_handle p_stream) : OXTImageLoader(p_stream)
 {
 	m_chars_per_pixel = 0;
 	m_color_count = 0;
@@ -2664,13 +2664,13 @@ MCXPMImageLoader::MCXPMImageLoader(IO_handle p_stream) : MCImageLoader(p_stream)
 	m_color_chars = nil;
 }
 
-MCXPMImageLoader::~MCXPMImageLoader()
+OXTXPMImageLoader::~OXTXPMImageLoader()
 {
-	MCMemoryDeleteArray(m_colors);
-	MCMemoryDeleteArray(m_color_chars);
+	OXTMemoryDeleteArray(m_colors);
+	OXTMemoryDeleteArray(m_color_chars);
 }
 
-bool MCXPMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata)
+bool OXTXPMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata)
 {
 	bool t_success = true;
 	
@@ -2683,7 +2683,7 @@ bool MCXPMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_
 	t_success = IO_NORMAL == IO_fgets(m_line, XPM_MAX_LINE, t_stream);
 	if (t_success)
 	{
-		if (MCCStringBeginsWith(m_line, "/* XPM") && MCCStringContains(m_line + 6, " */"))
+		if (OXTCStringBeginsWith(m_line, "/* XPM") && OXTCStringContains(m_line + 6, " */"))
 			t_success = xpm_read_v3_header(t_stream, t_width, t_height, m_chars_per_pixel, m_colors, m_color_chars, m_color_count);
 		else
 			t_success = xpm_read_v1_header(t_stream, m_line, t_width, t_height, m_chars_per_pixel, m_colors, m_color_chars, m_color_count);
@@ -2696,19 +2696,19 @@ bool MCXPMImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_
 		
 		r_xhot = r_yhot = 0;
 		
-		r_name = MCValueRetain(kMCEmptyString);
+		r_name = OXTValueRetain(kOXTEmptyString);
 		r_frame_count = 1;
 	}
 	
 	return t_success;
 }
 
-bool MCXPMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
+bool OXTXPMImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCBitmapFrame *t_frame;
+	OXTBitmapFrame *t_frame;
 	t_frame = nil;
 	
 	IO_handle t_stream;
@@ -2719,10 +2719,10 @@ bool MCXPMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 		t_success = GetGeometry(t_width, t_height);
 	
 	if (t_success)
-		t_success = MCMemoryNew(t_frame);
+		t_success = OXTMemoryNew(t_frame);
 
 	if (t_success)
-		t_success = MCImageBitmapCreate(t_width, t_height, t_frame->image);
+		t_success = OXTImageBitmapCreate(t_width, t_height, t_frame->image);
 
 	uint8_t *t_dst_ptr = nil;
 
@@ -2735,7 +2735,7 @@ bool MCXPMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 
 		if (t_success)
 			t_success = IO_NORMAL == IO_fgets(m_line, XPM_MAX_LINE, t_stream);
-		while (t_success && MCCStringBeginsWith(m_line, "/*"))
+		while (t_success && OXTCStringBeginsWith(m_line, "/*"))
 			t_success = IO_NORMAL == IO_fgets(m_line, XPM_MAX_LINE, t_stream);
 		
 		// OXT-Beyond: in 64 bits, as the product may not fit in 32: a picture
@@ -2752,7 +2752,7 @@ bool MCXPMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 			for (uindex_t i = 0; i < m_chars_per_pixel; i++)
 				t_index = (t_index << 8) | m_line[t_row_start++];
 			bool t_found_color = false;
-			uint32_t t_color = MCGPixelPackNative(0, 0, 0, 255);
+			uint32_t t_color = OXTGPixelPackNative(0, 0, 0, 255);
 			for (uindex_t i = 0; !t_found_color && i < m_color_count; i++)
 			{
 				if (m_color_chars[i] == t_index)
@@ -2777,15 +2777,15 @@ bool MCXPMImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 		r_count = 1;
 	}
 	else
-		MCImageFreeFrames(t_frame, 1);
+		OXTImageFreeFrames(t_frame, 1);
 
 	return t_success;
 }
 
-bool MCImageLoaderCreateForXPMStream(IO_handle p_stream, MCImageLoader *&r_loader)
+bool OXTImageLoaderCreateForXPMStream(IO_handle p_stream, OXTImageLoader *&r_loader)
 {
-	MCXPMImageLoader *t_loader;
-	t_loader = new (nothrow) MCXPMImageLoader(p_stream);
+	OXTXPMImageLoader *t_loader;
+	t_loader = new (nothrow) OXTXPMImageLoader(p_stream);
 	
 	if (t_loader == nil)
 		return false;
@@ -2828,31 +2828,31 @@ typedef struct
 
 #define xwd_file_header_size 100
 
-class MCXWDImageLoader : public MCImageLoader
+class OXTXWDImageLoader : public OXTImageLoader
 {
 public:
-	MCXWDImageLoader(IO_handle p_stream);
-	virtual ~MCXWDImageLoader();
+	OXTXWDImageLoader(IO_handle p_stream);
+	virtual ~OXTXWDImageLoader();
 	
-	virtual MCImageLoaderFormat GetFormat() { return kMCImageFormatXWD; }
+	virtual OXTImageLoaderFormat GetFormat() { return kOXTImageFormatXWD; }
 	
 protected:
-	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata);
-	virtual bool LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count);
+	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata);
+	virtual bool LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count);
 	
 private:
 	xwd_file_header_t m_fh;
 };
 
-MCXWDImageLoader::MCXWDImageLoader(IO_handle p_stream) : MCImageLoader(p_stream)
+OXTXWDImageLoader::OXTXWDImageLoader(IO_handle p_stream) : OXTImageLoader(p_stream)
 {
 }
 
-MCXWDImageLoader::~MCXWDImageLoader()
+OXTXWDImageLoader::~OXTXWDImageLoader()
 {
 }
 
-bool MCXWDImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, MCStringRef &r_name, uint32_t &r_frame_count, MCImageMetadata &r_metadata)
+bool OXTXWDImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_xhot, uint32_t &r_yhot, OXTStringRef &r_name, uint32_t &r_frame_count, OXTImageMetadata &r_metadata)
 {
 	bool t_success = true;
 	
@@ -2875,10 +2875,10 @@ bool MCXWDImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_
 	char *newname = nil;
 
 	if (t_success)
-        // SN-2015-06-19: [[ CID 48071 ]] Use MCMemoryNewArray for consistency
+        // SN-2015-06-19: [[ CID 48071 ]] Use OXTMemoryNewArray for consistency
         // OXT-Beyond: one character more, a zero, as the name in the file may
         // not end in one: what followed it in memory became part of the name.
-        t_success = MCMemoryNewArray(namesize + 1, newname)
+        t_success = OXTMemoryNewArray(namesize + 1, newname)
             && IO_read(newname, namesize, stream) == IO_NORMAL;
 
 	if (t_success)
@@ -2888,19 +2888,19 @@ bool MCXWDImageLoader::LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_
 		
 		r_xhot = r_yhot = 0;
 		
-		/* UNCHEKCED */ MCStringCreateWithCString(newname, r_name);
+		/* UNCHEKCED */ OXTStringCreateWithCString(newname, r_name);
 		r_frame_count = 1;
 	}
 	else
-        r_name = MCValueRetain(kMCEmptyString);
+        r_name = OXTValueRetain(kOXTEmptyString);
 
 	// OXT-Beyond: the string above is a copy, and this was never freed.
-	MCMemoryDeleteArray(newname);
+	OXTMemoryDeleteArray(newname);
 
 	return t_success;
 }
 
-bool MCXWDImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
+bool OXTXWDImageLoader::LoadFrames(OXTBitmapFrame *&r_frames, uint32_t &r_count)
 {
 	IO_handle stream;
 	stream = GetStream();
@@ -2908,10 +2908,10 @@ bool MCXWDImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
     // OXT-Beyond: as many as a pixel of 8 bits can name, those that the file
     // does not give black. There were only as many as it gives, and a pixel
     // that named one of the others was given what lay past them in memory.
-    MCAutoPointer<MCColor[]> colors = new (nothrow) MCColor[256];
+    OXTAutoPointer<OXTColor[]> colors = new (nothrow) OXTColor[256];
     if (!colors)
         return false;
-    MCMemoryClear(colors.Get(), 256 * sizeof(MCColor));
+    OXTMemoryClear(colors.Get(), 256 * sizeof(OXTColor));
 
 	for (uint32_t i = 0 ; i < (uint2)m_fh.ncolors ; i++)
 	{
@@ -2943,7 +2943,7 @@ bool MCXWDImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
     if (m_fh.bits_per_pixel == 1)
         bytes *= m_fh.pixmap_depth;
 
-    MCAutoPointer<char[]> t_newimage_data = new (nothrow) char[bytes];
+    OXTAutoPointer<char[]> t_newimage_data = new (nothrow) char[bytes];
     if (!t_newimage_data)
         return false;
 
@@ -2954,13 +2954,13 @@ bool MCXWDImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
     if (!GetGeometry(t_width, t_height))
         return false;
 
-    MCBitmapFrame *t_frame = nullptr;
-    if (!MCMemoryNew(t_frame))
+    OXTBitmapFrame *t_frame = nullptr;
+    if (!OXTMemoryNew(t_frame))
         return false;
 
-    if (!MCImageBitmapCreate(t_width, t_height, t_frame->image))
+    if (!OXTImageBitmapCreate(t_width, t_height, t_frame->image))
     {
-        MCImageFreeFrames(t_frame, 1);
+        OXTImageFreeFrames(t_frame, 1);
         return false;
     }
 
@@ -2968,13 +2968,13 @@ bool MCXWDImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
 
     if (m_fh.bits_per_pixel > 8)
     {
-        MCU_getshift(m_fh.red_mask, redshift, redbits);
-        MCU_getshift(m_fh.green_mask, greenshift, greenbits);
-        MCU_getshift(m_fh.blue_mask, blueshift, bluebits);
+        OXTU_getshift(m_fh.red_mask, redshift, redbits);
+        OXTU_getshift(m_fh.green_mask, greenshift, greenbits);
+        OXTU_getshift(m_fh.blue_mask, blueshift, bluebits);
     }
 
-    uint32_t t_black = MCGPixelPackNative(0,   0,   0,   255);
-    uint32_t t_white = MCGPixelPackNative(255, 255, 255, 255);
+    uint32_t t_black = OXTGPixelPackNative(0,   0,   0,   255);
+    uint32_t t_white = OXTGPixelPackNative(255, 255, 255, 255);
 
     // The bits the loop below reads for a pixel: 32 for all it does not know
     uint32_t t_pixel_bits = 32;
@@ -3001,7 +3001,7 @@ bool MCXWDImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
         // black.
         uint32_t t_held = 0;
         if (t_offset < bytes)
-            t_held = uint32_t(MCMin(uint64_t(bytes - t_offset) * 8 / t_pixel_bits, uint64_t(t_width)));
+            t_held = uint32_t(OXTMin(uint64_t(bytes - t_offset) * 8 / t_pixel_bits, uint64_t(t_width)));
 
         uint32_t x;
         for (x = 0 ; x < t_held ; x++)
@@ -3014,15 +3014,15 @@ bool MCXWDImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
                 break;
             case 4:
                 pixel = oneptr[x >> 1] >> 4 * (x & 1) & 0x0F;
-                *dptr++ = MCColorGetPixel(colors[pixel]);
+                *dptr++ = OXTColorGetPixel(colors[pixel]);
                 break;
             case 8:
                 pixel = oneptr[x];
-                *dptr++ = MCColorGetPixel(colors[pixel]);
+                *dptr++ = OXTColorGetPixel(colors[pixel]);
                 break;
             case 16:
                 pixel = twoptr[x];
-                *dptr++ = MCGPixelPackNative(
+                *dptr++ = OXTGPixelPackNative(
                     ((pixel & m_fh.red_mask) >> redshift) << (8 - redbits),
                     ((pixel & m_fh.green_mask) >> greenshift) << (8 - greenbits),
                     ((pixel & m_fh.blue_mask) >> blueshift) << (8 - bluebits),
@@ -3030,14 +3030,14 @@ bool MCXWDImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
                 break;
             case 32:
                 swap_uint4(&fourptr[x]);
-                *dptr++ = MCGPixelPackNative(
+                *dptr++ = OXTGPixelPackNative(
                     (fourptr[x] >> 24) & 0xFF,
                     (fourptr[x] >> 16) & 0xFF,
                     (fourptr[x] >> 8) & 0xFF,
                     255);
                 break;
             default:
-                *dptr++ = MCGPixelPackNative(
+                *dptr++ = OXTGPixelPackNative(
                     (fourptr[x] >> 24) & 0xFF,
                     (fourptr[x] >> 16) & 0xFF,
                     (fourptr[x] >> 8) & 0xFF,
@@ -3054,10 +3054,10 @@ bool MCXWDImageLoader::LoadFrames(MCBitmapFrame *&r_frames, uint32_t &r_count)
     return true;
 }
 
-bool MCImageLoaderCreateForXWDStream(IO_handle p_stream, MCImageLoader *&r_loader)
+bool OXTImageLoaderCreateForXWDStream(IO_handle p_stream, OXTImageLoader *&r_loader)
 {
-	MCXWDImageLoader *t_loader;
-	t_loader = new (nothrow) MCXWDImageLoader(p_stream);
+	OXTXWDImageLoader *t_loader;
+	t_loader = new (nothrow) OXTXWDImageLoader(p_stream);
 	
 	if (t_loader == nil)
 		return false;
@@ -3069,7 +3069,7 @@ bool MCImageLoaderCreateForXWDStream(IO_handle p_stream, MCImageLoader *&r_loade
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageEncodeRawTrueColor(MCImageBitmap *p_bitmap, IO_handle p_stream, Export_format p_format, uindex_t &r_bytes_written)
+bool OXTImageEncodeRawTrueColor(OXTImageBitmap *p_bitmap, IO_handle p_stream, Export_format p_format, uindex_t &r_bytes_written)
 {
 	bool t_success = true;
 
@@ -3078,7 +3078,7 @@ bool MCImageEncodeRawTrueColor(MCImageBitmap *p_bitmap, IO_handle p_stream, Expo
 	uint8_t *t_row_buffer = nil;
 	uint32_t t_stride = p_bitmap->width * 4;
 
-	t_success = MCMemoryAllocate(t_stride, t_row_buffer);
+	t_success = OXTMemoryAllocate(t_stride, t_row_buffer);
 
 	uint8_t *t_src_ptr = (uint8_t*)p_bitmap->data;
 	for (uindex_t y = 0; y < p_bitmap->height; y++)
@@ -3086,26 +3086,26 @@ bool MCImageEncodeRawTrueColor(MCImageBitmap *p_bitmap, IO_handle p_stream, Expo
 		switch (p_format)
 		{
 		case EX_RAW_RGBA:
-			MCBitmapConvertRow<EX_RAW_RGBA>(t_row_buffer, (uint32_t*)t_src_ptr, p_bitmap->width);
+			OXTBitmapConvertRow<EX_RAW_RGBA>(t_row_buffer, (uint32_t*)t_src_ptr, p_bitmap->width);
 			break;
 		case EX_RAW_BGRA:
-			MCBitmapConvertRow<EX_RAW_BGRA>(t_row_buffer, (uint32_t*)t_src_ptr, p_bitmap->width);
+			OXTBitmapConvertRow<EX_RAW_BGRA>(t_row_buffer, (uint32_t*)t_src_ptr, p_bitmap->width);
 			break;
 		case EX_RAW_ARGB:
-			MCBitmapConvertRow<EX_RAW_ARGB>(t_row_buffer, (uint32_t*)t_src_ptr, p_bitmap->width);
+			OXTBitmapConvertRow<EX_RAW_ARGB>(t_row_buffer, (uint32_t*)t_src_ptr, p_bitmap->width);
 			break;
 		case EX_RAW_ABGR:
-			MCBitmapConvertRow<EX_RAW_ABGR>(t_row_buffer, (uint32_t*)t_src_ptr, p_bitmap->width);
+			OXTBitmapConvertRow<EX_RAW_ABGR>(t_row_buffer, (uint32_t*)t_src_ptr, p_bitmap->width);
 			break;
 		default:
-			MCUnreachable();
+			OXTUnreachable();
 		}
 		t_success = IO_NORMAL == IO_write(t_row_buffer, sizeof(uint8_t), t_stride, p_stream);
 		t_byte_count += t_stride;
 		t_src_ptr += p_bitmap->stride;
 	}
 
-	MCMemoryDeleteArray(t_row_buffer);
+	OXTMemoryDeleteArray(t_row_buffer);
 
 	if (t_success)
 		r_bytes_written = t_byte_count;
@@ -3113,7 +3113,7 @@ bool MCImageEncodeRawTrueColor(MCImageBitmap *p_bitmap, IO_handle p_stream, Expo
 	return t_success;
 }
 
-bool MCImageEncodeRawIndexed(MCImageIndexedBitmap *p_indexed, IO_handle p_stream, uindex_t &r_bytes_written)
+bool OXTImageEncodeRawIndexed(OXTImageIndexedBitmap *p_indexed, IO_handle p_stream, uindex_t &r_bytes_written)
 {
 	bool t_success = true;
 
@@ -3121,14 +3121,14 @@ bool MCImageEncodeRawIndexed(MCImageIndexedBitmap *p_indexed, IO_handle p_stream
 	// TODO
 
 
-	uint32_t t_depth = MCImageDepth(p_indexed->palette_size);
+	uint32_t t_depth = OXTImageDepth(p_indexed->palette_size);
 
 	uint32_t t_byte_count = 0;
 
 	uint8_t *t_row_buffer = nil;
 	uint32_t t_stride = (p_indexed->width * t_depth + 0x7) >> 3;
 
-	t_success = MCMemoryNewArray(t_stride, t_row_buffer);
+	t_success = OXTMemoryNewArray(t_stride, t_row_buffer);
 
 	uint8_t *t_src_ptr;
 	if (t_success)
@@ -3136,13 +3136,13 @@ bool MCImageEncodeRawIndexed(MCImageIndexedBitmap *p_indexed, IO_handle p_stream
 
 	for (uint32_t y = 0; t_success && y < p_indexed->height && t_success; y++)
 	{
-		MCBitmapPackRow(t_row_buffer, t_src_ptr, p_indexed->width, t_depth);
+		OXTBitmapPackRow(t_row_buffer, t_src_ptr, p_indexed->width, t_depth);
 		t_success = IO_NORMAL == IO_write(t_row_buffer, sizeof(uint8_t), t_stride, p_stream);
 		t_byte_count += t_stride;
 		t_src_ptr += p_indexed->stride;
 	}
 
-	MCMemoryDeleteArray(t_row_buffer);
+	OXTMemoryDeleteArray(t_row_buffer);
 
 	if (t_success)
 		r_bytes_written = t_byte_count;
@@ -3150,17 +3150,17 @@ bool MCImageEncodeRawIndexed(MCImageIndexedBitmap *p_indexed, IO_handle p_stream
 	return t_success;
 }
 
-bool MCImageEncodeRawIndexed(MCImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_bytes_written)
+bool OXTImageEncodeRawIndexed(OXTImageBitmap *p_bitmap, IO_handle p_stream, uindex_t &r_bytes_written)
 {
 	bool t_success = true;
 
-	MCImageIndexedBitmap *t_indexed = nil;
-	if (!MCImageConvertBitmapToIndexed(p_bitmap, false, t_indexed))
+	OXTImageIndexedBitmap *t_indexed = nil;
+	if (!OXTImageConvertBitmapToIndexed(p_bitmap, false, t_indexed))
 		return false;
 
-	t_success = MCImageEncodeRawIndexed(t_indexed, p_stream, r_bytes_written);
+	t_success = OXTImageEncodeRawIndexed(t_indexed, p_stream, r_bytes_written);
 
-	MCImageFreeIndexedBitmap(t_indexed);
+	OXTImageFreeIndexedBitmap(t_indexed);
 
 	return t_success;
 }

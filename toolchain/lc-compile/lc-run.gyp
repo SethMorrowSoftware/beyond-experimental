@@ -1,3 +1,7 @@
+# Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+# (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+# Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 {
 	'includes':
 	[
@@ -19,6 +23,7 @@
 				'../../libfoundation/libfoundation.gyp:libFoundation',
 				'../../libscript/libscript.gyp:libScript',
 				'../../libscript/libscript.gyp:stdscript',
+				'../../engine/old-names.gyp:lc-run-old-names',
 				'../../prebuilt/thirdparty.gyp:thirdparty_prebuilt_ffi',
 			],
 			

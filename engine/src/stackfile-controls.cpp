@@ -50,7 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define GRAPHIC_EXTRA_STROKEGRADIENT	(1UL << 2)
 #define GRAPHIC_EXTRA_MARGINS			(1UL << 3)
 
-IO_stat MCGraphic::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTGraphic::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	// Extended data area for a graphic consists of:
 	//   tag graphic_extensions
@@ -66,7 +66,7 @@ IO_stat MCGraphic::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, ui
 	//     int16 rightmargin
 	//     int16 bottommargin
 	//
-	//   MCObject::extensions
+	//   OXTObject::extensions
 
 	uint4 t_flags;
 	t_flags = 0;
@@ -83,13 +83,13 @@ IO_stat MCGraphic::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, ui
 	if (m_fill_gradient != NULL)
 	{
 		t_flags |= GRAPHIC_EXTRA_FILLGRADIENT;
-		t_length += MCGradientFillMeasure(m_fill_gradient);
+		t_length += OXTGradientFillMeasure(m_fill_gradient);
 	}
 
 	if (m_stroke_gradient != NULL)
 	{
 		t_flags |= GRAPHIC_EXTRA_STROKEGRADIENT;
-		t_length += MCGradientFillMeasure(m_stroke_gradient);
+		t_length += OXTGradientFillMeasure(m_stroke_gradient);
 	}
 	
 	// MW-2008-08-12: [[ Bug 2849 ]] Margins should be saved in the stackfile
@@ -107,10 +107,10 @@ IO_stat MCGraphic::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, ui
 		t_stat = p_stream . WriteFloat32(m_stroke_miter_limit);
 		
 	if (t_stat == IO_NORMAL && m_fill_gradient != NULL)
-		t_stat = MCGradientFillSerialize(m_fill_gradient, p_stream);
+		t_stat = OXTGradientFillSerialize(m_fill_gradient, p_stream);
 		
 	if (t_stat == IO_NORMAL && m_stroke_gradient != NULL)
-		t_stat = MCGradientFillSerialize(m_stroke_gradient, p_stream);
+		t_stat = OXTGradientFillSerialize(m_stroke_gradient, p_stream);
 		
 	// MW-2008-08-12: [[ Bug 2849 ]] Margins should be saved in the stackfile
 	if (t_stat == IO_NORMAL && (t_flags & GRAPHIC_EXTRA_MARGINS) != 0)
@@ -125,12 +125,12 @@ IO_stat MCGraphic::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, ui
 	}
 
 	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedsave(p_stream, p_part, p_version);
+		t_stat = OXTObject::extendedsave(p_stream, p_part, p_version);
 
 	return t_stat;
 }
 
-IO_stat MCGraphic::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
+IO_stat OXTGraphic::extendedload(OXTObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
 {
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
@@ -154,18 +154,18 @@ IO_stat MCGraphic::extendedload(MCObjectInputStream& p_stream, uint32_t p_versio
 
 		if (t_stat == IO_NORMAL && (t_flags & GRAPHIC_EXTRA_FILLGRADIENT) != 0)
 		{
-			MCGradientFillInit(m_fill_gradient, rect);
-			t_stat = checkloadstat(MCGradientFillUnserialize(m_fill_gradient, p_stream));
+			OXTGradientFillInit(m_fill_gradient, rect);
+			t_stat = checkloadstat(OXTGradientFillUnserialize(m_fill_gradient, p_stream));
 			if (t_length == 0)
-				t_corrected_length += MCGradientFillMeasure(m_fill_gradient);
+				t_corrected_length += OXTGradientFillMeasure(m_fill_gradient);
 		}
 
 		if (t_stat == IO_NORMAL && (t_flags & GRAPHIC_EXTRA_STROKEGRADIENT) != 0)
 		{
-			MCGradientFillInit(m_stroke_gradient, rect);
-			t_stat = checkloadstat(MCGradientFillUnserialize(m_stroke_gradient, p_stream));
+			OXTGradientFillInit(m_stroke_gradient, rect);
+			t_stat = checkloadstat(OXTGradientFillUnserialize(m_stroke_gradient, p_stream));
 			if (t_length == 0)
-				t_corrected_length += MCGradientFillMeasure(m_stroke_gradient);
+				t_corrected_length += OXTGradientFillMeasure(m_stroke_gradient);
 		}
 
 		// MW-2008-08-12: [[ Bug 2849 ]] Make sure margins are saved with the graphic object
@@ -199,7 +199,7 @@ IO_stat MCGraphic::extendedload(MCObjectInputStream& p_stream, uint32_t p_versio
 	}
 
 	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedload(p_stream, p_version, p_remaining);
+		t_stat = OXTObject::extendedload(p_stream, p_version, p_remaining);
 
 	return t_stat;
 }
@@ -212,18 +212,18 @@ IO_stat MCGraphic::extendedload(MCObjectInputStream& p_stream, uint32_t p_versio
 //   which is Unicode in memory for good once its characters were asked for so
 //   (sorting lines "international" does it when one is empty). It was then saved
 //   with a font record and its extended part in the formats before 7.0.
-bool MCGraphic::savesasunicode(uint32_t p_version)
+bool OXTGraphic::savesasunicode(uint32_t p_version)
 {
-	return !MCStringIsEmpty(label) && !MCStringIsNative(label);
+	return !OXTStringIsEmpty(label) && !OXTStringIsNative(label);
 }
 
-IO_stat MCGraphic::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTGraphic::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	uint2 i;
 	IO_stat stat;
 
 	// Ensure that the F_G_LABEL and FF_HAS_UNICODE flags is set correctly
-	if (MCStringIsEmpty(label))
+	if (OXTStringIsEmpty(label))
 		flags &= ~F_G_LABEL;
 	else 
 		flags |= F_G_LABEL;
@@ -240,7 +240,7 @@ IO_stat MCGraphic::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32
 //---- 2.7+:
 //  . F_G_ANTI_ALIASED now defined, default false
 	uint4 t_old_flags;
-	if (p_version < kMCStackFileFormatVersion_2_7)
+	if (p_version < kOXTStackFileFormatVersion_2_7)
 	{
 		t_old_flags = flags;
 		flags &= ~F_G_ANTI_ALIASED;
@@ -250,11 +250,11 @@ IO_stat MCGraphic::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32
 	bool t_has_extensions;
 	t_has_extensions = m_stroke_gradient != NULL || m_fill_gradient != NULL || m_stroke_miter_limit != 10.0 ||
 		leftmargin != defaultmargin || topmargin != defaultmargin || rightmargin != defaultmargin || bottommargin != defaultmargin;
-	if ((stat = MCControl::save(stream, p_part, t_has_extensions || p_force_ext, p_version)) != IO_NORMAL)
+	if ((stat = OXTControl::save(stream, p_part, t_has_extensions || p_force_ext, p_version)) != IO_NORMAL)
 		return stat;
 
 //---- 2.7+:
-	if (p_version < kMCStackFileFormatVersion_2_7)
+	if (p_version < kOXTStackFileFormatVersion_2_7)
 		flags = t_old_flags;
 //----
 
@@ -301,9 +301,9 @@ IO_stat MCGraphic::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32
 		// MW-2012-02-22: [[ NoScrollSave ]] Adjust the real points by the current group offset.
 		for (i = 0 ; i < nrealpoints ; i++)
 		{
-			if ((stat = IO_write_int2(realpoints[i].x + MCGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
+			if ((stat = IO_write_int2(realpoints[i].x + OXTGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
 				return stat;
-			if ((stat = IO_write_int2(realpoints[i].y + MCGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
+			if ((stat = IO_write_int2(realpoints[i].y + OXTGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
 				return stat;
 		}
 	}
@@ -320,7 +320,7 @@ IO_stat MCGraphic::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32
 	//   legacy unicode output.
     if (flags & F_G_LABEL)
 	{
-		if (p_version < kMCStackFileFormatVersion_7_0)
+		if (p_version < kOXTStackFileFormatVersion_7_0)
 		{
 			if ((stat = IO_write_stringref_legacy(label, stream, hasunicode())) != IO_NORMAL)
 				return stat;
@@ -335,18 +335,18 @@ IO_stat MCGraphic::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32
     return savepropsets(stream, p_version);
 }
 
-IO_stat MCGraphic::load(IO_handle stream, uint32_t version)
+IO_stat OXTGraphic::load(IO_handle stream, uint32_t version)
 {
 	uint2 i;
 	IO_stat stat;
 	Boolean loaddashes = False;
 
-	if ((stat = MCControl::load(stream, version)) != IO_NORMAL)
+	if ((stat = OXTControl::load(stream, version)) != IO_NORMAL)
 		return checkloadstat(stat);
 
 //---- 2.7+:
 //  . F_G_ANTI_ALIASED now defined
-	if (version < kMCStackFileFormatVersion_2_7)
+	if (version < kOXTStackFileFormatVersion_2_7)
 		flags &= ~F_G_ANTI_ALIASED;
 //----
 
@@ -384,7 +384,7 @@ IO_stat MCGraphic::load(IO_handle stream, uint32_t version)
 		if (nmarkerpoints != 0)
 		{
 			// OXT-Beyond: C heap memory, as the copy constructor says.
-			if (!MCMemoryNewArray(nmarkerpoints, markerpoints))
+			if (!OXTMemoryNewArray(nmarkerpoints, markerpoints))
 			{
 				nmarkerpoints = 0;
 				return checkloadstat(IO_ERROR);
@@ -406,7 +406,7 @@ IO_stat MCGraphic::load(IO_handle stream, uint32_t version)
 		if (nrealpoints != 0)
 		{
 			// OXT-Beyond: C heap memory, as the copy constructor says.
-			if (!MCMemoryNewArray(nrealpoints, realpoints))
+			if (!OXTMemoryNewArray(nrealpoints, realpoints))
 			{
 				nrealpoints = 0;
 				return checkloadstat(IO_ERROR);
@@ -419,9 +419,9 @@ IO_stat MCGraphic::load(IO_handle stream, uint32_t version)
 					return checkloadstat(stat);
 			}
 		}
-		if (version < kMCStackFileFormatVersion_1_4)
+		if (version < kOXTStackFileFormatVersion_1_4)
 			loaddashes = True;
-		if (version <= kMCStackFileFormatVersion_1_4)
+		if (version <= kOXTStackFileFormatVersion_1_4)
 			arrowsize = DEFAULT_ARROW_SIZE;
 		break;
 	}
@@ -433,7 +433,7 @@ IO_stat MCGraphic::load(IO_handle stream, uint32_t version)
 		{
 			flags |= F_DASHES;
 			// OXT-Beyond: C heap memory, as the copy constructor says.
-			if (!MCMemoryNewArray(ndashes, dashes))
+			if (!OXTMemoryNewArray(ndashes, dashes))
 			{
 				ndashes = 0;
 				return checkloadstat(IO_ERROR);
@@ -448,7 +448,7 @@ IO_stat MCGraphic::load(IO_handle stream, uint32_t version)
 					t_allzero = false;
 			if (t_allzero)
 			{
-				MCMemoryDeleteArray(dashes);
+				OXTMemoryDeleteArray(dashes);
 				dashes = NULL;
 				ndashes = 0;
 			}
@@ -459,7 +459,7 @@ IO_stat MCGraphic::load(IO_handle stream, uint32_t version)
 	//   legacy unicode output.
 	if (flags & F_G_LABEL)
 	{
-		if (version < kMCStackFileFormatVersion_7_0)
+		if (version < kOXTStackFileFormatVersion_7_0)
 		{
 			if ((stat = IO_read_stringref_legacy(label, stream, hasunicode())) != IO_NORMAL)
 				return checkloadstat(stat);
@@ -476,23 +476,23 @@ IO_stat MCGraphic::load(IO_handle stream, uint32_t version)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat MCEPS::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTEPS::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	return defaultextendedsave(p_stream, p_part, p_version);
 }
 
-IO_stat MCEPS::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
+IO_stat OXTEPS::extendedload(OXTObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
 {
 	return defaultextendedload(p_stream, p_version, p_length);
 }
 
-IO_stat MCEPS::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTEPS::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 
-	if ((stat = IO_write_uint1(OT_MCEPS, stream)) != IO_NORMAL)
+	if ((stat = IO_write_uint1(OT_OXTEPS, stream)) != IO_NORMAL)
 		return stat;
-	if ((stat = MCObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
+	if ((stat = OXTObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
 		return stat;
 	if ((stat = IO_write_uint4(size, stream)) != IO_NORMAL)
 		return stat;
@@ -501,10 +501,10 @@ IO_stat MCEPS::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p
 	// MW-2013-11-19: [[ UnicodeFileFormat ]] EPS is always ASCII so legacy.
 	if ((stat = IO_write_cstring_legacy(prolog, stream, 2)) != IO_NORMAL)
 		return stat;
-	if ((stat = IO_write_int4(MCU_r8toi4(xscale), stream)) != IO_NORMAL)
+	if ((stat = IO_write_int4(OXTU_r8toi4(xscale), stream)) != IO_NORMAL)
 		return stat;
 	if (flags & F_SCALE_INDEPENDENTLY)
-		if ((stat = IO_write_int4(MCU_r8toi4(yscale), stream)) != IO_NORMAL)
+		if ((stat = IO_write_int4(OXTU_r8toi4(yscale), stream)) != IO_NORMAL)
 			return stat;
 	if ((stat = IO_write_int2(angle, stream)) != IO_NORMAL)
 		return stat;
@@ -530,11 +530,11 @@ IO_stat MCEPS::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p
 	return savepropsets(stream, p_version);
 }
 
-IO_stat MCEPS::load(IO_handle stream, uint32_t version)
+IO_stat OXTEPS::load(IO_handle stream, uint32_t version)
 {
 	IO_stat stat;
 
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
+	if ((stat = OXTObject::load(stream, version)) != IO_NORMAL)
 		return checkloadstat(stat);
 	// OXT-Beyond: both are made with new[], and were freed with delete;
 	//   and left as they were, so that a read that failed below left them
@@ -565,16 +565,16 @@ IO_stat MCEPS::load(IO_handle stream, uint32_t version)
 	if ((stat = IO_read_cstring_legacy(t_prolog, stream, 2)) != IO_NORMAL)
 		return checkloadstat(stat);
 	prolog = strclone(t_prolog);
-	MCMemoryDeallocate(t_prolog);
+	OXTMemoryDeallocate(t_prolog);
 	int4 i;
 	if ((stat = IO_read_int4(&i, stream)) != IO_NORMAL)
 		return checkloadstat(stat);
-	xscale = MCU_i4tor8(i);
+	xscale = OXTU_i4tor8(i);
 	if (flags & F_SCALE_INDEPENDENTLY)
 	{
 		if ((stat = IO_read_int4(&i, stream)) != IO_NORMAL)
 			return checkloadstat(stat);
-		yscale = MCU_i4tor8(i);
+		yscale = OXTU_i4tor8(i);
 	}
 	else
 		yscale = xscale;
@@ -590,12 +590,12 @@ IO_stat MCEPS::load(IO_handle stream, uint32_t version)
 		return checkloadstat(stat);
 	if (flags & F_RETAIN_IMAGE)
 	{
-		image = new (nothrow) MCImage;
+		image = new (nothrow) OXTImage;
 		image->setparent(this);
 		if ((stat = image->load(stream, version)) != IO_NORMAL)
 			return checkloadstat(stat);
 	}
-	if (version > kMCStackFileFormatVersion_1_3)
+	if (version > kOXTStackFileFormatVersion_1_3)
 	{
 		if ((stat = IO_read_uint2(&curpage, stream)) != IO_NORMAL)
 			return checkloadstat(stat);
@@ -614,60 +614,60 @@ IO_stat MCEPS::load(IO_handle stream, uint32_t version)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat MCColors::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTColors::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
-	return MCObject::defaultextendedsave(p_stream, p_part, p_version);
+	return OXTObject::defaultextendedsave(p_stream, p_part, p_version);
 }
 
-IO_stat MCColors::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
+IO_stat OXTColors::extendedload(OXTObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
 {
-	return MCObject::defaultextendedload(p_stream, p_version, p_length);
+	return OXTObject::defaultextendedload(p_stream, p_version, p_length);
 }
 
-IO_stat MCColors::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTColors::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 
 	if ((stat = IO_write_uint1(OT_COLORS, stream)) != IO_NORMAL)
 		return stat;
-	if ((stat = MCObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
+	if ((stat = OXTObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
 		return stat;
 	return savepropsets(stream, p_version);
 }
 
-IO_stat MCColors::load(IO_handle stream, uint32_t version)
+IO_stat OXTColors::load(IO_handle stream, uint32_t version)
 {
 	IO_stat stat;
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
+	if ((stat = OXTObject::load(stream, version)) != IO_NORMAL)
 		return checkloadstat(stat);
 	return loadpropsets(stream, version);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat MCMagnify::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTMagnify::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 
 	if ((stat = IO_write_uint1(OT_MAGNIFY, stream)) != IO_NORMAL)
 		return stat;
-	if ((stat = MCObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
+	if ((stat = OXTObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
 		return stat;
 
 	return IO_NORMAL;
 }
 
-IO_stat MCMagnify::load(IO_handle stream, uint32_t version)
+IO_stat OXTMagnify::load(IO_handle stream, uint32_t version)
 {
-	return MCObject::load(stream, version);
+	return OXTObject::load(stream, version);
 }
 
-IO_stat MCMagnify::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
+IO_stat OXTMagnify::extendedload(OXTObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
 {
 	return defaultextendedload(p_stream, p_version, p_length);
 }
 
-IO_stat MCMagnify::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTMagnify::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	return defaultextendedsave(p_stream, p_part, p_version);
 }

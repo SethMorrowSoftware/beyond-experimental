@@ -21,7 +21,7 @@ from LiveCode. On a Mac a stack whose menubar group is at the top of its
 cards, with editMenus false, is shifted up by the group's height (its
 vScroll), so that the group is out of view. "go to card" then did not
 redraw the bottom of the window, as tall as the menu bar: it went on
-showing the card before. MCStack::dirtyall handed dirtyrect() the visible
+showing the card before. OXTStack::dirtyall handed dirtyrect() the visible
 rect in stack coordinates, and dirtyrect() takes card coordinates and
 shifts them up by the scroll (engine/src/stackredraw.cpp).
 

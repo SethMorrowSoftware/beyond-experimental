@@ -39,13 +39,13 @@ class Module
 public:
 	Module(void)
 	{
-		MCScriptBeginModule(kMCScriptModuleKindLibrary, MCNAME("com.livecode.tests.module"), m_builder);
+		OXTScriptBeginModule(kOXTScriptModuleKindLibrary, OXTNAME("com.livecode.tests.module"), m_builder);
 	}
 
 	uindex_t optional(uindex_t p_type)
 	{
 		uindex_t t_type = UINDEX_MAX;
-		MCScriptAddOptionalTypeToModule(m_builder, p_type, t_type);
+		OXTScriptAddOptionalTypeToModule(m_builder, p_type, t_type);
 		return t_type;
 	}
 
@@ -53,20 +53,20 @@ public:
 	uindex_t record(uindex_t p_type = UINDEX_MAX)
 	{
 		uindex_t t_type = UINDEX_MAX;
-		MCScriptBeginRecordTypeInModule(m_builder);
+		OXTScriptBeginRecordTypeInModule(m_builder);
 		if (p_type != UINDEX_MAX)
-			MCScriptContinueRecordTypeInModule(m_builder, MCNAME("mField"), p_type);
-		MCScriptEndRecordTypeInModule(m_builder, t_type);
+			OXTScriptContinueRecordTypeInModule(m_builder, OXTNAME("mField"), p_type);
+		OXTScriptEndRecordTypeInModule(m_builder, t_type);
 		return t_type;
 	}
 
 	uindex_t handler(uindex_t p_parameter, uindex_t p_return,
-					 MCScriptHandlerTypeParameterMode p_mode = kMCScriptHandlerTypeParameterModeIn)
+					 OXTScriptHandlerTypeParameterMode p_mode = kOXTScriptHandlerTypeParameterModeIn)
 	{
 		uindex_t t_type = UINDEX_MAX;
-		MCScriptBeginHandlerTypeInModule(m_builder, p_return);
-		MCScriptContinueHandlerTypeInModule(m_builder, p_mode, MCNAME("pParameter"), p_parameter);
-		MCScriptEndHandlerTypeInModule(m_builder, t_type);
+		OXTScriptBeginHandlerTypeInModule(m_builder, p_return);
+		OXTScriptContinueHandlerTypeInModule(m_builder, p_mode, OXTNAME("pParameter"), p_parameter);
+		OXTScriptEndHandlerTypeInModule(m_builder, t_type);
 		return t_type;
 	}
 
@@ -74,52 +74,52 @@ public:
 	uindex_t defined(uindex_t p_definition)
 	{
 		uindex_t t_type = UINDEX_MAX;
-		MCScriptAddDefinedTypeToModule(m_builder, p_definition, t_type);
+		OXTScriptAddDefinedTypeToModule(m_builder, p_definition, t_type);
 		return t_type;
 	}
 
-	uindex_t definition(MCScriptDefinitionKind p_kind)
+	uindex_t definition(OXTScriptDefinitionKind p_kind)
 	{
 		uindex_t t_definition = UINDEX_MAX;
-		MCScriptAddDefinitionToModule(m_builder, p_kind, t_definition);
+		OXTScriptAddDefinitionToModule(m_builder, p_kind, t_definition);
 		return t_definition;
 	}
 
 	uindex_t type_definition(void)
 	{
-		return definition(kMCScriptDefinitionKindType);
+		return definition(kOXTScriptDefinitionKindType);
 	}
 
 	void define_type(uindex_t p_definition, uindex_t p_type)
 	{
-		MCScriptAddTypeToModule(m_builder, MCNAME("Type"), p_type, p_definition);
+		OXTScriptAddTypeToModule(m_builder, OXTNAME("Type"), p_type, p_definition);
 	}
 
-	MCScriptModuleBuilderRef builder(void)
+	OXTScriptModuleBuilderRef builder(void)
 	{
 		return m_builder;
 	}
 
-	bool load(MCAutoScriptModuleRef& r_module)
+	bool load(OXTAutoScriptModuleRef& r_module)
 	{
-		MCAutoValueRefBase<MCStreamRef> t_stream;
-		MCAutoDataRef t_data;
+		OXTAutoValueRefBase<OXTStreamRef> t_stream;
+		OXTAutoDataRef t_data;
 		void *t_bytes = nil;
 		size_t t_size = 0;
-		if (!MCMemoryOutputStreamCreate(&t_stream) ||
-			!MCScriptEndModule(m_builder, *t_stream) ||
-			!MCMemoryOutputStreamFinish(*t_stream, t_bytes, t_size))
+		if (!OXTMemoryOutputStreamCreate(&t_stream) ||
+			!OXTScriptEndModule(m_builder, *t_stream) ||
+			!OXTMemoryOutputStreamFinish(*t_stream, t_bytes, t_size))
 		{
 			ADD_FAILURE() << "the module could not be built";
 			return false;
 		}
-		bool t_made = MCDataCreateWithBytes(static_cast<const byte_t *>(t_bytes), uindex_t(t_size), &t_data);
-		MCMemoryDeallocate(t_bytes);
-		return t_made && MCScriptCreateModuleFromData(*t_data, &r_module);
+		bool t_made = OXTDataCreateWithBytes(static_cast<const byte_t *>(t_bytes), uindex_t(t_size), &t_data);
+		OXTMemoryDeallocate(t_bytes);
+		return t_made && OXTScriptCreateModuleFromData(*t_data, &r_module);
 	}
 
 private:
-	MCScriptModuleBuilderRef m_builder;
+	OXTScriptModuleBuilderRef m_builder;
 };
 
 class extension_modules : public ::testing::Test
@@ -127,23 +127,23 @@ class extension_modules : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 	}
 
 	void TearDown() override
 	{
-		MCScriptSetCallStackCallback(nil);
-		MCFinalize();
+		OXTScriptSetCallStackCallback(nil);
+		OXTFinalize();
 	}
 
 	// What the last error says, which is forgotten
 	static std::string error(void)
 	{
-		MCAutoErrorRef t_error;
-		if (!MCErrorCatch(&t_error))
+		OXTAutoErrorRef t_error;
+		if (!OXTErrorCatch(&t_error))
 			return "none";
-		MCAutoStringRefAsUTF8String t_message;
-		if (!t_message.Lock(MCErrorGetMessage(*t_error)))
+		OXTAutoStringRefAsUTF8String t_message;
+		if (!t_message.Lock(OXTErrorGetMessage(*t_error)))
 			return "one without a message";
 		return *t_message;
 	}
@@ -161,9 +161,9 @@ TEST_F(extension_modules, a_type_can_come_before_what_it_is_made_of)
 	t_module.define_type(t_second, t_module.record(t_module.defined(t_third)));
 	t_module.define_type(t_third, t_module.record());
 
-	MCAutoScriptModuleRef t_loaded;
+	OXTAutoScriptModuleRef t_loaded;
 	ASSERT_TRUE(t_module.load(t_loaded)) << error();
-	EXPECT_TRUE(MCScriptEnsureModuleIsUsable(*t_loaded)) << error();
+	EXPECT_TRUE(OXTScriptEnsureModuleIsUsable(*t_loaded)) << error();
 }
 
 // Each is an error, which it still is when it is tried again.
@@ -189,11 +189,11 @@ TEST_F(extension_modules, a_type_that_leads_to_itself)
 			t_module.define_type(t_first, t_through_another ? t_module.defined(t_second) : t_type);
 			t_module.define_type(t_second, t_through_another ? t_type : t_module.record());
 
-			MCAutoScriptModuleRef t_loaded;
+			OXTAutoScriptModuleRef t_loaded;
 			ASSERT_TRUE(t_module.load(t_loaded)) << error();
 			for (int i = 0; i < 2; i++)
 			{
-				EXPECT_FALSE(MCScriptEnsureModuleIsUsable(*t_loaded));
+				EXPECT_FALSE(OXTScriptEnsureModuleIsUsable(*t_loaded));
 				EXPECT_NE(error().find("a type refers to itself"), std::string::npos);
 			}
 		}
@@ -218,12 +218,12 @@ TEST_F(extension_modules, types_that_are_too_deep)
 		ASSERT_EQ(i, t_module.optional(i + 1));
 	ASSERT_EQ(kDepth, t_module.record());
 
-	MCAutoScriptModuleRef t_loaded;
+	OXTAutoScriptModuleRef t_loaded;
 	ASSERT_TRUE(t_module.load(t_loaded)) << error();
 	char t_here;
 	s_start_of_stack = &t_here;
-	MCScriptSetCallStackCallback(is_stack_nearly_full);
-	EXPECT_FALSE(MCScriptEnsureModuleIsUsable(*t_loaded));
+	OXTScriptSetCallStackCallback(is_stack_nearly_full);
+	EXPECT_FALSE(OXTScriptEnsureModuleIsUsable(*t_loaded));
 	EXPECT_NE(error(), "none");
 }
 
@@ -237,8 +237,8 @@ TEST_F(extension_modules, numbers_that_nothing_has)
 	{
 		{ "a type of a definition", [](Module& x_module) { x_module.defined(kNone); } },
 		{ "a type of a definition that is none", [](Module& x_module) {
-			uindex_t t_variable = x_module.definition(kMCScriptDefinitionKindVariable);
-			MCScriptAddVariableToModule(x_module.builder(), MCNAME("sVariable"), x_module.record(), t_variable);
+			uindex_t t_variable = x_module.definition(kOXTScriptDefinitionKindVariable);
+			OXTScriptAddVariableToModule(x_module.builder(), OXTNAME("sVariable"), x_module.record(), t_variable);
 			x_module.defined(t_variable);
 		} },
 		{ "an optional type", [](Module& x_module) { x_module.optional(kNone); } },
@@ -246,39 +246,39 @@ TEST_F(extension_modules, numbers_that_nothing_has)
 		{ "a handler's parameter", [](Module& x_module) { x_module.handler(kNone, x_module.record()); } },
 		{ "a handler's result", [](Module& x_module) { x_module.handler(x_module.record(), kNone); } },
 		{ "a mode of a parameter", [](Module& x_module) {
-			x_module.handler(x_module.record(), x_module.record(), MCScriptHandlerTypeParameterMode(kMCScriptHandlerTypeParameterMode__Last));
+			x_module.handler(x_module.record(), x_module.record(), OXTScriptHandlerTypeParameterMode(kOXTScriptHandlerTypeParameterMode__Last));
 		} },
 		{ "the type of a type", [](Module& x_module) { x_module.define_type(x_module.type_definition(), kNone); } },
 		{ "a constant's value", [](Module& x_module) {
-			MCScriptAddConstantToModule(x_module.builder(), MCNAME("kConstant"), kNone, x_module.definition(kMCScriptDefinitionKindConstant));
+			OXTScriptAddConstantToModule(x_module.builder(), OXTNAME("kConstant"), kNone, x_module.definition(kOXTScriptDefinitionKindConstant));
 		} },
 		{ "a variable's type", [](Module& x_module) {
-			MCScriptAddVariableToModule(x_module.builder(), MCNAME("sVariable"), kNone, x_module.definition(kMCScriptDefinitionKindVariable));
+			OXTScriptAddVariableToModule(x_module.builder(), OXTNAME("sVariable"), kNone, x_module.definition(kOXTScriptDefinitionKindVariable));
 		} },
 		{ "a foreign handler's type", [](Module& x_module) {
-			MCScriptAddForeignHandlerToModule(x_module.builder(), MCNAME("Foreign"), kNone, MCSTR("abs"), x_module.definition(kMCScriptDefinitionKindForeignHandler));
+			OXTScriptAddForeignHandlerToModule(x_module.builder(), OXTNAME("Foreign"), kNone, OXTSTR("abs"), x_module.definition(kOXTScriptDefinitionKindForeignHandler));
 		} },
 		{ "a foreign handler's type that is none of a handler", [](Module& x_module) {
-			MCScriptAddForeignHandlerToModule(x_module.builder(), MCNAME("Foreign"), x_module.record(), MCSTR("abs"), x_module.definition(kMCScriptDefinitionKindForeignHandler));
+			OXTScriptAddForeignHandlerToModule(x_module.builder(), OXTNAME("Foreign"), x_module.record(), OXTSTR("abs"), x_module.definition(kOXTScriptDefinitionKindForeignHandler));
 		} },
 		{ "a property's getter", [](Module& x_module) {
-			MCScriptAddPropertyToModule(x_module.builder(), MCNAME("property"), kNone, UINDEX_MAX, x_module.definition(kMCScriptDefinitionKindProperty));
+			OXTScriptAddPropertyToModule(x_module.builder(), OXTNAME("property"), kNone, UINDEX_MAX, x_module.definition(kOXTScriptDefinitionKindProperty));
 		} },
 		{ "a property's setter", [](Module& x_module) {
-			MCScriptAddPropertyToModule(x_module.builder(), MCNAME("property"), UINDEX_MAX, kNone, x_module.definition(kMCScriptDefinitionKindProperty));
+			OXTScriptAddPropertyToModule(x_module.builder(), OXTNAME("property"), UINDEX_MAX, kNone, x_module.definition(kOXTScriptDefinitionKindProperty));
 		} },
 		{ "an event's type", [](Module& x_module) {
-			MCScriptAddEventToModule(x_module.builder(), MCNAME("event"), kNone, x_module.definition(kMCScriptDefinitionKindEvent));
+			OXTScriptAddEventToModule(x_module.builder(), OXTNAME("event"), kNone, x_module.definition(kOXTScriptDefinitionKindEvent));
 		} },
 		{ "a group's handler", [](Module& x_module) {
 			uindex_t t_group;
-			MCScriptBeginDefinitionGroupInModule(x_module.builder());
-			MCScriptAddHandlerToDefinitionGroupInModule(x_module.builder(), kNone);
-			MCScriptEndDefinitionGroupInModule(x_module.builder(), t_group);
+			OXTScriptBeginDefinitionGroupInModule(x_module.builder());
+			OXTScriptAddHandlerToDefinitionGroupInModule(x_module.builder(), kNone);
+			OXTScriptEndDefinitionGroupInModule(x_module.builder(), t_group);
 		} },
 		{ "the module of what is imported", [](Module& x_module) {
 			uindex_t t_import;
-			MCScriptAddImportToModule(x_module.builder(), kNone, MCNAME("Imported"), kMCScriptDefinitionKindHandler, x_module.record(), t_import);
+			OXTScriptAddImportToModule(x_module.builder(), kNone, OXTNAME("Imported"), kOXTScriptDefinitionKindHandler, x_module.record(), t_import);
 		} },
 	};
 	for (const auto& t_mistake : kMistakes)
@@ -289,7 +289,7 @@ TEST_F(extension_modules, numbers_that_nothing_has)
 		t_module.define_type(t_module.type_definition(), t_module.record());
 		t_mistake.second(t_module);
 
-		MCAutoScriptModuleRef t_loaded;
+		OXTAutoScriptModuleRef t_loaded;
 		EXPECT_FALSE(t_module.load(t_loaded));
 		EXPECT_EQ(error(), "error reading module");
 	}

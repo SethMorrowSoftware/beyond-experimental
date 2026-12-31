@@ -287,38 +287,38 @@ mergeInto(LibraryManager.library, {
 		},
 	},
 
-	MCEmscriptenPrinterUsesLetter__deps: ['$LiveCodePrinter'],
-	MCEmscriptenPrinterUsesLetter: function() {
+	OXTEmscriptenPrinterUsesLetter__deps: ['$LiveCodePrinter'],
+	OXTEmscriptenPrinterUsesLetter: function() {
 		return LiveCodePrinter.usesLetter();
 	},
 
-	MCEmscriptenPrintJobBegin__deps: ['$LiveCodePrinter', '$LiveCodeUtil'],
-	MCEmscriptenPrintJobBegin: function(title, titleLength) {
+	OXTEmscriptenPrintJobBegin__deps: ['$LiveCodePrinter', '$LiveCodeUtil'],
+	OXTEmscriptenPrintJobBegin: function(title, titleLength) {
 		return LiveCodePrinter.begin(LiveCodeUtil.stringFromUTF16(title, titleLength));
 	},
 
-	MCEmscriptenPrintJobAddPage__deps: ['$LiveCodePrinter'],
-	MCEmscriptenPrintJobAddPage: function(id, rgba, width, height, widthPt, heightPt) {
+	OXTEmscriptenPrintJobAddPage__deps: ['$LiveCodePrinter'],
+	OXTEmscriptenPrintJobAddPage: function(id, rgba, width, height, widthPt, heightPt) {
 		return LiveCodePrinter.addPage(id, rgba, width, height, widthPt, heightPt);
 	},
 
-	MCEmscriptenPrintJobEnd__deps: ['$LiveCodePrinter'],
-	MCEmscriptenPrintJobEnd: function(id) {
+	OXTEmscriptenPrintJobEnd__deps: ['$LiveCodePrinter'],
+	OXTEmscriptenPrintJobEnd: function(id) {
 		LiveCodePrinter.end(id);
 	},
 
-	MCEmscriptenPrintJobIsPrinting__deps: ['$LiveCodePrinter'],
-	MCEmscriptenPrintJobIsPrinting: function(id) {
+	OXTEmscriptenPrintJobIsPrinting__deps: ['$LiveCodePrinter'],
+	OXTEmscriptenPrintJobIsPrinting: function(id) {
 		return LiveCodePrinter.isPrinting(id);
 	},
 
-	MCEmscriptenPrintJobFailed__deps: ['$LiveCodePrinter'],
-	MCEmscriptenPrintJobFailed: function(id) {
+	OXTEmscriptenPrintJobFailed__deps: ['$LiveCodePrinter'],
+	OXTEmscriptenPrintJobFailed: function(id) {
 		return LiveCodePrinter.failed(id);
 	},
 
-	MCEmscriptenPrintJobRelease__deps: ['$LiveCodePrinter'],
-	MCEmscriptenPrintJobRelease: function(id) {
+	OXTEmscriptenPrintJobRelease__deps: ['$LiveCodePrinter'],
+	OXTEmscriptenPrintJobRelease: function(id) {
 		LiveCodePrinter.release(id);
 	},
 

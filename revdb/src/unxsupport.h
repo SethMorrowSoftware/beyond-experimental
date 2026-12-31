@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 ///////////////////////////////////////////////////////////////////////////////
 // Unix support function definitions
 
@@ -47,11 +51,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "revdb.h"
 
-void MCU_path2std(char *p_path);
-void MCU_path2native(char *p_path);
-void MCU_fix_path(char *cstr);
-char *MCS_getcurdir(void);
-char *MCS_resolvepath(const char *path);
+void OXTU_path2std(char *p_path);
+void OXTU_path2native(char *p_path);
+void OXTU_fix_path(char *cstr);
+char *OXTS_getcurdir(void);
+char *OXTS_resolvepath(const char *path);
 
 #include <pwd.h>
 #include <unistd.h>

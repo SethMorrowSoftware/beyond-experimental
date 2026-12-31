@@ -25,30 +25,30 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// What ends the engine's wait for the events of its windows (MCPlatformWaitForEvent, which is
+// What ends the engine's wait for the events of its windows (OXTPlatformWaitForEvent, which is
 // in mac-core.mm), and what is to be done before the next one. Another thread may call
-// MCPlatformBreakWait and MCMacPlatformScheduleCallback. It needs nothing of the engine.
+// OXTPlatformBreakWait and OXTMacPlatformScheduleCallback. It needs nothing of the engine.
 
 static NSLock *s_callback_lock = nil;
 static bool s_wait_broken = false;
 
-struct MCCallback
+struct OXTCallback
 {
 	void (*method)(void *);
 	void *context;
 };
 
-static MCCallback *s_callbacks = nil;
+static OXTCallback *s_callbacks = nil;
 static uindex_t s_callback_count;
 
-void MCMacPlatformInitializeBreakWait(void)
+void OXTMacPlatformInitializeBreakWait(void)
 {
 	s_callback_lock = [[NSLock alloc] init];
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformBreakWait(void)
+void OXTPlatformBreakWait(void)
 {
     [s_callback_lock lock];
 	if (s_wait_broken)
@@ -69,7 +69,7 @@ void MCPlatformBreakWait(void)
 								timestamp:0
 							 windowNumber:0
 								  context:NULL
-								  subtype:kMCMacPlatformBreakEvent
+								  subtype:kOXTMacPlatformBreakEvent
 									data1:0
 									data2:0];
 	
@@ -79,22 +79,22 @@ void MCPlatformBreakWait(void)
 	[t_pool release];
 }
 
-void MCMacPlatformScheduleCallback(void (*p_callback)(void *), void *p_context)
+void OXTMacPlatformScheduleCallback(void (*p_callback)(void *), void *p_context)
 {
     [s_callback_lock lock];
-	/* UNCHECKED */ MCMemoryResizeArray(s_callback_count + 1, s_callbacks, s_callback_count);
+	/* UNCHECKED */ OXTMemoryResizeArray(s_callback_count + 1, s_callbacks, s_callback_count);
 	s_callbacks[s_callback_count - 1] . method = p_callback;
 	s_callbacks[s_callback_count - 1] . context = p_context;
     [s_callback_lock unlock];
     
-    MCPlatformBreakWait();
+    OXTPlatformBreakWait();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMacPlatformRunScheduledCallbacks(void)
+void OXTMacPlatformRunScheduledCallbacks(void)
 {
-	MCCallback *t_callbacks;
+	OXTCallback *t_callbacks;
 	uindex_t t_callback_count;
 	[s_callback_lock lock];
 	s_wait_broken = false;
@@ -106,10 +106,10 @@ void MCMacPlatformRunScheduledCallbacks(void)
 
 	for(uindex_t i = 0; i < t_callback_count; i++)
 		t_callbacks[i] . method(t_callbacks[i] . context);
-	MCMemoryDeleteArray(t_callbacks);
+	OXTMemoryDeleteArray(t_callbacks);
 }
 
-void MCMacPlatformWaitHasEnded(void)
+void OXTMacPlatformWaitHasEnded(void)
 {
 	[s_callback_lock lock];
 	s_wait_broken = false;

@@ -63,7 +63,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStack *MCStack::findstackd(Window w)
+OXTStack *OXTStack::findstackd(Window w)
 {
 	if (w == DNULL)
 		return NULL;
@@ -72,12 +72,12 @@ MCStack *MCStack::findstackd(Window w)
 		return this;
 	if (substacks != NULL)
 	{
-		MCStack *tptr = substacks;
+		OXTStack *tptr = substacks;
 		do
 		{
 			if (w == tptr->window)
 				return tptr;
-			tptr = (MCStack *)tptr->next();
+			tptr = (OXTStack *)tptr->next();
 		}
 		while (tptr != substacks);
 	}
@@ -86,35 +86,35 @@ MCStack *MCStack::findstackd(Window w)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStack::start_externals()
+void OXTStack::start_externals()
 {
     loadexternals();
 }
 
-void MCStack::stop_externals()
+void OXTStack::stop_externals()
 {
     destroywindowshape();
     unloadexternals();
 }
  
-void MCStack::applyscroll(void)
+void OXTStack::applyscroll(void)
 {
 }
 
-void MCStack::clearscroll(void)
+void OXTStack::clearscroll(void)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline MCRectangle MCGRectangleToMCRectangle(const MCGRectangle &p_rect)
+static inline OXTRectangle OXTGRectangleToOXTRectangle(const OXTGRectangle &p_rect)
 {
-	return MCU_make_rect(p_rect.origin.x, p_rect.origin.y, p_rect.size.width, p_rect.size.height);
+	return OXTU_make_rect(p_rect.origin.x, p_rect.origin.y, p_rect.size.width, p_rect.size.height);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCX11PutImage(GdkDisplay *p_dpy, GdkDrawable* d, GdkRegion* p_clip_region, GdkPixbuf *source, int2 sx, int2 sy,
+void OXTX11PutImage(GdkDisplay *p_dpy, GdkDrawable* d, GdkRegion* p_clip_region, GdkPixbuf *source, int2 sx, int2 sy,
                           int2 dx, int2 dy, uint2 w, uint2 h)
 {
 	if (d == nil)
@@ -132,31 +132,31 @@ void MCX11PutImage(GdkDisplay *p_dpy, GdkDrawable* d, GdkRegion* p_clip_region, 
     cairo_destroy(t_cr);
 }
 
-bool MCLinuxMCGRegionToRegion(MCGRegionRef p_region, GdkRegion* &r_region);
-void MCLinuxRegionDestroy(GdkRegion* p_region);
+bool OXTLinuxOXTGRegionToRegion(OXTGRegionRef p_region, GdkRegion* &r_region);
+void OXTLinuxRegionDestroy(GdkRegion* p_region);
 
 //////////
 
-class MCLinuxStackSurface: public MCRasterStackSurface
+class OXTLinuxStackSurface: public OXTRasterStackSurface
 {
 public:
-	MCLinuxStackSurface(MCStack *p_stack, MCGRegionRef p_region)
-		: MCRasterStackSurface(p_region), m_stack(p_stack), m_region(p_region)
+	OXTLinuxStackSurface(OXTStack *p_stack, OXTGRegionRef p_region)
+		: OXTRasterStackSurface(p_region), m_stack(p_stack), m_region(p_region)
 	{
 	}
 
 	bool Lock(void) override
 	{
-		MCGIntegerRectangle t_area = MCGRegionGetBounds(m_region);
-		if (m_bitmap != nil || MCGIntegerRectangleIsEmpty(t_area))
+		OXTGIntegerRectangle t_area = OXTGRegionGetBounds(m_region);
+		if (m_bitmap != nil || OXTGIntegerRectangleIsEmpty(t_area))
 			return false;
 
-		m_bitmap = ((MCScreenDC *)MCscreen) -> createimage(32, t_area . size . width, t_area . size . height, false, 0x00);
+		m_bitmap = ((OXTScreenDC *)OXTscreen) -> createimage(32, t_area . size . width, t_area . size . height, false, 0x00);
 		if (m_bitmap == nil)
 			return false;
 
 		// (what a stack draws is never clear, only its windowShape is)
-		SetPixels(gdk_pixbuf_get_pixels(m_bitmap), gdk_pixbuf_get_rowstride(m_bitmap), t_area, kMCGRasterFormat_xRGB);
+		SetPixels(gdk_pixbuf_get_pixels(m_bitmap), gdk_pixbuf_get_rowstride(m_bitmap), t_area, kOXTGRasterFormat_xRGB);
 		return true;
 	}
 
@@ -168,30 +168,30 @@ public:
 		MaskPixels(m_stack -> getwindowshape());
 
 		GdkRegion *t_region = nil;
-		/* UNCHECKED */ MCLinuxMCGRegionToRegion(m_region, t_region);
+		/* UNCHECKED */ OXTLinuxOXTGRegionToRegion(m_region, t_region);
 
-		const MCGIntegerRectangle& t_area = GetArea();
-		MCX11PutImage(((MCScreenDC *)MCscreen) -> getDisplay(), m_stack -> getwindow(), t_region, m_bitmap, 0, 0,
+		const OXTGIntegerRectangle& t_area = GetArea();
+		OXTX11PutImage(((OXTScreenDC *)OXTscreen) -> getDisplay(), m_stack -> getwindow(), t_region, m_bitmap, 0, 0,
 			t_area . origin . x, t_area . origin . y, t_area . size . width, t_area . size . height);
-		MCLinuxRegionDestroy(t_region);
+		OXTLinuxRegionDestroy(t_region);
 
 		TakePixels();
-		((MCScreenDC *)MCscreen) -> destroyimage(m_bitmap);
+		((OXTScreenDC *)OXTscreen) -> destroyimage(m_bitmap);
 		m_bitmap = nil;
 	}
 
 private:
-	MCStack *m_stack;
-	MCGRegionRef m_region;
-	MCBitmap *m_bitmap = nil;
+	OXTStack *m_stack;
+	OXTGRegionRef m_region;
+	OXTBitmap *m_bitmap = nil;
 };
 
 // IM-2014-01-29: [[ HiDPI ]] Placeholder method for Linux HiDPI support
 // OXT-Beyond: [[ HiDPI ]] The region to redraw is in logical coords: scale it
 // to the window's backing buffer (as on Windows, w32stack.cpp).
-void MCStack::view_platform_updatewindow(MCRegionRef p_region)
+void OXTStack::view_platform_updatewindow(OXTRegionRef p_region)
 {
-	MCGFloat t_surface_scale;
+	OXTGFloat t_surface_scale;
 	t_surface_scale = view_getbackingscale();
 	if (t_surface_scale == 1.0)
 	{
@@ -199,14 +199,14 @@ void MCStack::view_platform_updatewindow(MCRegionRef p_region)
 		return;
 	}
 
-	MCGRegionRef t_scaled_region;
+	OXTGRegionRef t_scaled_region;
 	t_scaled_region = nil;
-	if (!MCGRegionCopyWithTransform((MCGRegionRef)p_region, MCGAffineTransformMakeScale(t_surface_scale, t_surface_scale), t_scaled_region))
+	if (!OXTGRegionCopyWithTransform((OXTGRegionRef)p_region, OXTGAffineTransformMakeScale(t_surface_scale, t_surface_scale), t_scaled_region))
 		return;
 
-	view_device_updatewindow((MCRegionRef)t_scaled_region);
+	view_device_updatewindow((OXTRegionRef)t_scaled_region);
 
-	MCGRegionDestroy(t_scaled_region);
+	OXTGRegionDestroy(t_scaled_region);
 }
 
 static bool filter_expose(GdkEvent *p_event, void *p_window)
@@ -214,55 +214,55 @@ static bool filter_expose(GdkEvent *p_event, void *p_window)
     return p_event->any.window == p_window && (p_event->type == GDK_EXPOSE || p_event->type == GDK_DAMAGE);
 }
 
-void MCStack::view_device_updatewindow(MCRegionRef p_region)
+void OXTStack::view_device_updatewindow(OXTRegionRef p_region)
 {
-	MCRegionRef t_update_region;
+	OXTRegionRef t_update_region;
 	t_update_region = nil;
 
     GdkEvent *t_event;
-    while (((MCScreenDC*)MCscreen)->GetFilteredEvent(filter_expose, t_event, window))
+    while (((OXTScreenDC*)OXTscreen)->GetFilteredEvent(filter_expose, t_event, window))
     {
         if (t_update_region == nil)
-            MCRegionCreate(t_update_region);
+            OXTRegionCreate(t_update_region);
         
-        MCRegionIncludeRect(t_update_region, MCU_make_rect(t_event->expose.area.x, t_event->expose.area.y, t_event->expose.area.width, t_event->expose.area.height));
+        OXTRegionIncludeRect(t_update_region, OXTU_make_rect(t_event->expose.area.x, t_event->expose.area.y, t_event->expose.area.width, t_event->expose.area.height));
     }
     
 	if (t_update_region != nil)
-		MCRegionAddRegion(t_update_region, p_region);
+		OXTRegionAddRegion(t_update_region, p_region);
 	else
 		t_update_region = p_region;
 
 	onexpose(t_update_region);
 
 	if (t_update_region != p_region)
-		MCRegionDestroy(t_update_region);
+		OXTRegionDestroy(t_update_region);
 }
 
-void MCStack::view_platform_updatewindowwithcallback(MCRegionRef p_region, MCStackUpdateCallback p_callback, void *p_context)
+void OXTStack::view_platform_updatewindowwithcallback(OXTRegionRef p_region, OXTStackUpdateCallback p_callback, void *p_context)
 {
-	MCStackPaintedBy t_painter(this, p_callback, p_context);
+	OXTStackPaintedBy t_painter(this, p_callback, p_context);
 	view_platform_updatewindow(p_region);
 }
 
-void MCStack::onexpose(MCRegionRef p_region)
+void OXTStack::onexpose(OXTRegionRef p_region)
 {
-    MCLinuxStackSurface t_surface(this, (MCGRegionRef)p_region);
+    OXTLinuxStackSurface t_surface(this, (OXTGRegionRef)p_region);
     if (t_surface.Lock())
     {
-        view_surface_paint(&t_surface, (MCGRegionRef)p_region);
+        view_surface_paint(&t_surface, (OXTGRegionRef)p_region);
         t_surface.Unlock();
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCStack::configure_window_buffer()
+bool OXTStack::configure_window_buffer()
 {
 	return true;
 }
 
-void MCStack::release_window_buffer()
+void OXTStack::release_window_buffer()
 {
 }
 

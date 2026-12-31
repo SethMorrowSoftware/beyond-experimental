@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "context.h"
@@ -22,7 +26,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInfo *p_info_ptr)
+bool OXTThemeDraw(OXTGContextRef p_context, OXTThemeDrawType p_type, OXTThemeDrawInfo *p_info_ptr)
 {
 	return false;
 }

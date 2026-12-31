@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __EM_JAVASCRIPT_H__
 #define __EM_JAVASCRIPT_H__
 
@@ -21,19 +25,19 @@
 
 #include <jsobject.h>
 
-extern "C" MC_DLLEXPORT
-bool MCEmscriptenJSEvaluateScript(MCStringRef p_script, MCValueRef &r_result);
+extern "C" OXT_DLLEXPORT
+bool OXTEmscriptenJSEvaluateScript(OXTStringRef p_script, OXTValueRef &r_result);
 
-extern "C" MC_DLLEXPORT
-bool MCEmscriptenJSEvaluateScriptWithArguments(MCStringRef p_script, MCProperListRef p_args, MCValueRef &r_result);
+extern "C" OXT_DLLEXPORT
+bool OXTEmscriptenJSEvaluateScriptWithArguments(OXTStringRef p_script, OXTProperListRef p_args, OXTValueRef &r_result);
 
-extern "C" MC_DLLEXPORT
-bool MCEmscriptenJSWrapHandler(MCHandlerRef p_handler, MCJSObjectRef &r_wrapper);
+extern "C" OXT_DLLEXPORT
+bool OXTEmscriptenJSWrapHandler(OXTHandlerRef p_handler, OXTJSObjectRef &r_wrapper);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCEmscriptenJSInitialize();
-void MCEmscriptenJSFinalize();
+bool OXTEmscriptenJSInitialize();
+void OXTEmscriptenJSFinalize();
 
 ////////////////////////////////////////////////////////////////////////////////
 

@@ -31,7 +31,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class Thing : public MCObject
+class Thing : public OXTObject
 {
 public:
 	Thing(char p_name, std::string& r_log)
@@ -46,7 +46,7 @@ public:
 		m_log += ' ';
 	}
 
-	bool visit_self(MCObjectVisitor *) override
+	bool visit_self(OXTObjectVisitor *) override
 	{
 		return true;
 	}
@@ -92,7 +92,7 @@ protected:
 
 	void TearDown() override
 	{
-		MCUndoForget();
+		OXTUndoForget();
 		delete m_a;
 		delete m_b;
 		delete m_c;
@@ -102,7 +102,7 @@ protected:
 	static Ustruct *save(Thing *p_thing, Undo_type p_type = UT_MOVE)
 	{
 		Ustruct *t_state = new Ustruct(p_type);
-		EXPECT_TRUE(MCUndoSave(p_thing, t_state));
+		EXPECT_TRUE(OXTUndoSave(p_thing, t_state));
 		return t_state;
 	}
 
@@ -119,11 +119,11 @@ protected:
 
 TEST_F(undo, begins_with_nothing)
 {
-	EXPECT_FALSE(MCUndoPerform());
-	EXPECT_FALSE(MCUndoIsUndone());
-	EXPECT_EQ(MCUndoGetState(m_a), nullptr);
-	MCUndoForget();
-	MCUndoForgetObject(m_a);
+	EXPECT_FALSE(OXTUndoPerform());
+	EXPECT_FALSE(OXTUndoIsUndone());
+	EXPECT_EQ(OXTUndoGetState(m_a), nullptr);
+	OXTUndoForget();
+	OXTUndoForgetObject(m_a);
 	EXPECT_EQ(log(), "");
 }
 
@@ -139,33 +139,33 @@ TEST_F(undo, a_state_begins_with_nothing_in_it)
 TEST_F(undo, is_undone_and_done_again)
 {
 	Ustruct *t_state = save(m_a);
-	EXPECT_EQ(MCUndoGetState(m_a), t_state);
-	EXPECT_FALSE(MCUndoIsUndone());
+	EXPECT_EQ(OXTUndoGetState(m_a), t_state);
+	EXPECT_FALSE(OXTUndoIsUndone());
 
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "a ");
-	EXPECT_TRUE(MCUndoIsUndone());
-	EXPECT_EQ(MCUndoGetState(m_a), t_state);
+	EXPECT_TRUE(OXTUndoIsUndone());
+	EXPECT_EQ(OXTUndoGetState(m_a), t_state);
 
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "a ");
-	EXPECT_FALSE(MCUndoIsUndone());
+	EXPECT_FALSE(OXTUndoIsUndone());
 }
 
 TEST_F(undo, what_is_new_has_not_been_undone)
 {
 	save(m_a);
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	save(m_b);
-	EXPECT_FALSE(MCUndoIsUndone());
+	EXPECT_FALSE(OXTUndoIsUndone());
 }
 
 TEST_F(undo, only_the_first_record_gives_its_state)
 {
 	Ustruct *t_state = save(m_a);
 	save(m_b);
-	EXPECT_EQ(MCUndoGetState(m_a), t_state);
-	EXPECT_EQ(MCUndoGetState(m_b), nullptr);
+	EXPECT_EQ(OXTUndoGetState(m_a), t_state);
+	EXPECT_EQ(OXTUndoGetState(m_b), nullptr);
 }
 
 TEST_F(undo, what_was_undone_last_is_done_again_first)
@@ -173,9 +173,9 @@ TEST_F(undo, what_was_undone_last_is_done_again_first)
 	save(m_a);
 	save(m_b);
 	save(m_c);
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "a b c ");
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "c b a ");
 }
 
@@ -183,9 +183,9 @@ TEST_F(undo, forgets_all)
 {
 	save(m_a);
 	save(m_b);
-	MCUndoForget();
+	OXTUndoForget();
 	EXPECT_EQ(log(), "-a -b ");
-	EXPECT_FALSE(MCUndoPerform());
+	EXPECT_FALSE(OXTUndoPerform());
 	EXPECT_EQ(log(), "");
 }
 
@@ -194,9 +194,9 @@ TEST_F(undo, forgets_every_record_of_an_object)
 	save(m_a);
 	save(m_b);
 	save(m_a);
-	MCUndoForgetObject(m_a);
+	OXTUndoForgetObject(m_a);
 	EXPECT_EQ(log(), "-a -a ");
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "b ");
 }
 
@@ -205,7 +205,7 @@ TEST_F(undo, a_deleted_control_goes_with_its_record)
 {
 	Thing *t_deleted = new Thing('d', m_log);
 	save(t_deleted, UT_DELETE);
-	MCUndoForget();
+	OXTUndoForget();
 	EXPECT_EQ(log(), "-d ~d ");
 }
 
@@ -213,9 +213,9 @@ TEST_F(undo, a_deleted_control_goes_when_there_is_nothing_that_it_could_come_bac
 {
 	Thing *t_deleted = new Thing('d', m_log);
 	save(t_deleted, UT_DELETE);
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "-d ~d ");
-	EXPECT_FALSE(MCUndoPerform());
+	EXPECT_FALSE(OXTUndoPerform());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -226,10 +226,10 @@ TEST_F(undo, an_undo_in_an_undo_does_nothing)
 {
 	save(m_a);
 	save(m_b);
-	m_a -> m_while_undone = []() { EXPECT_FALSE(MCUndoPerform()); };
-	EXPECT_TRUE(MCUndoPerform());
+	m_a -> m_while_undone = []() { EXPECT_FALSE(OXTUndoPerform()); };
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "a b ");
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "b a ");
 }
 
@@ -237,15 +237,15 @@ TEST_F(undo, what_is_done_in_an_undo_is_undone_with_it)
 {
 	save(m_a);
 	m_a -> m_while_undone = [this]() { save(m_c); };
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "a c -c ");
-	EXPECT_TRUE(MCUndoIsUndone());
+	EXPECT_TRUE(OXTUndoIsUndone());
 
 	// The next time there is only what was undone
 	m_a -> m_while_undone = nullptr;
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "a ");
-	EXPECT_FALSE(MCUndoIsUndone());
+	EXPECT_FALSE(OXTUndoIsUndone());
 }
 
 TEST_F(undo, an_undo_in_an_undo_takes_back_what_was_done_in_it)
@@ -253,12 +253,12 @@ TEST_F(undo, an_undo_in_an_undo_takes_back_what_was_done_in_it)
 	save(m_a);
 	m_a -> m_while_undone = [this]() {
 		save(m_c);
-		EXPECT_TRUE(MCUndoPerform());
+		EXPECT_TRUE(OXTUndoPerform());
 	};
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "a c -c ");
 	m_a -> m_while_undone = nullptr;
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "a ");
 }
 
@@ -268,7 +268,7 @@ TEST_F(undo, what_is_done_in_every_undo_does_not_go_on_for_ever)
 	save(m_a);
 	m_a -> m_while_undone = [this]() { save(m_c); };
 	m_c -> m_while_undone = [this]() { save(m_b); };
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "a c -c -b ");
 }
 
@@ -277,11 +277,11 @@ TEST_F(undo, the_rest_is_undone_when_one_is_forgotten_meanwhile)
 	save(m_a);
 	save(m_b);
 	save(m_c);
-	m_a -> m_while_undone = [this]() { MCUndoForgetObject(m_b); };
-	EXPECT_TRUE(MCUndoPerform());
+	m_a -> m_while_undone = [this]() { OXTUndoForgetObject(m_b); };
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "a -b c ");
 	m_a -> m_while_undone = nullptr;
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "c a ");
 }
 
@@ -289,10 +289,10 @@ TEST_F(undo, a_record_goes_when_its_object_is_forgotten_as_it_is_undone)
 {
 	save(m_a);
 	save(m_b);
-	m_a -> m_while_undone = [this]() { MCUndoForgetObject(m_a); };
-	EXPECT_TRUE(MCUndoPerform());
+	m_a -> m_while_undone = [this]() { OXTUndoForgetObject(m_a); };
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "a -a b ");
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "b ");
 }
 
@@ -300,10 +300,10 @@ TEST_F(undo, one_that_has_been_undone_can_be_forgotten_too)
 {
 	save(m_a);
 	save(m_b);
-	m_b -> m_while_undone = [this]() { MCUndoForgetObject(m_a); };
-	EXPECT_TRUE(MCUndoPerform());
+	m_b -> m_while_undone = [this]() { OXTUndoForgetObject(m_a); };
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "a b -a ");
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "b ");
 }
 
@@ -314,11 +314,11 @@ TEST_F(undo, the_undo_goes_on_when_all_is_forgotten_meanwhile)
 	save(m_b);
 	m_a -> m_while_undone = [this]() {
 		save(m_c);
-		MCUndoForget();
+		OXTUndoForget();
 	};
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "a -c b ");
 	m_a -> m_while_undone = nullptr;
-	EXPECT_TRUE(MCUndoPerform());
+	EXPECT_TRUE(OXTUndoPerform());
 	EXPECT_EQ(log(), "b a ");
 }

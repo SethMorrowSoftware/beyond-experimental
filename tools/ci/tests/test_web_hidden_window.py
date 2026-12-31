@@ -102,9 +102,9 @@ LiveCodeDC._createFrame = function(owner) {
 LiveCodeDC._attachFrame = function() {};
 LiveCodeDC.initialize();
 
-// what the engine reads (MCEmscriptenGetWindowRect, em-dc.cpp)
+// what the engine reads (OXTEmscriptenGetWindowRect, em-dc.cpp)
 function engineReads(id, frame) {
-  library[frame ? 'MCEmscriptenGetWindowFrameRect' : 'MCEmscriptenGetWindowRect'](id, 'l', 't', 'r', 'b');
+  library[frame ? 'OXTEmscriptenGetWindowFrameRect' : 'OXTEmscriptenGetWindowRect'](id, 'l', 't', 'r', 'b');
   return [memory.l, memory.t, memory.r, memory.b];
 }
 function hears() { changed(); var t = told; told = []; return t; }
@@ -112,26 +112,26 @@ function hears() { changed(); var t = told; told = []; return t; }
 var out = {};
 var first = LiveCodeDC.createWindow(), id = LiveCodeDC.createWindow();
 out.never = engineReads(id);
-library.MCEmscriptenSetWindowRect(id, 300, 280, 700, 520);
-library.MCEmscriptenSetWindowVisible(id, true);
+library.OXTEmscriptenSetWindowRect(id, 300, 280, 700, 520);
+library.OXTEmscriptenSetWindowVisible(id, true);
 hears();
 out.shown = engineReads(id);
 out.shownFrame = engineReads(id, true);
-library.MCEmscriptenSetWindowVisible(id, false);
+library.OXTEmscriptenSetWindowVisible(id, false);
 out.hides = hears();
 out.hidden = engineReads(id);
 out.hiddenFrame = engineReads(id, true);
-library.MCEmscriptenSetWindowRect(id, 420, 330, 720, 570);
+library.OXTEmscriptenSetWindowRect(id, 420, 330, 720, 570);
 out.movedHidden = engineReads(id);
-library.MCEmscriptenSetWindowVisible(id, true);
+library.OXTEmscriptenSetWindowVisible(id, true);
 out.shownAgain = engineReads(id);
 // the main window, the page's canvas: hidden, it keeps its place in the
 // page, which is where the page has it now
-library.MCEmscriptenSetWindowVisible(first, true);
-library.MCEmscriptenSetWindowVisible(first, false);
+library.OXTEmscriptenSetWindowVisible(first, true);
+library.OXTEmscriptenSetWindowVisible(first, false);
 main.style.left = '50px';
 out.mainHidden = engineReads(first);
-library.MCEmscriptenSetWindowVisible(id, false);
+library.OXTEmscriptenSetWindowVisible(id, false);
 LiveCodeDC.destroyWindow(id);
 out.gone = engineReads(id);
 console.log(JSON.stringify(out));

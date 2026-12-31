@@ -31,7 +31,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // take none, but for those of a fault in the thread itself: these are for the
 // engine's handling of a crash.
 
-static inline void MCUnixGetSignalsForMainThread(sigset_t& r_signals)
+static inline void OXTUnixGetSignalsForMainThread(sigset_t& r_signals)
 {
 	sigfillset(&r_signals);
 	sigdelset(&r_signals, SIGSEGV);
@@ -45,20 +45,20 @@ static inline void MCUnixGetSignalsForMainThread(sigset_t& r_signals)
 
 #if defined(__APPLE__)
 
-struct MCUnixThreadStart
+struct OXTUnixThreadStart
 {
 	void *(*run)(void *);
 	void *context;
 };
 
-static inline void *MCUnixThreadMain(void *p_start)
+static inline void *OXTUnixThreadMain(void *p_start)
 {
 	sigset_t t_signals;
-	MCUnixGetSignalsForMainThread(t_signals);
+	OXTUnixGetSignalsForMainThread(t_signals);
 	pthread_sigmask(SIG_BLOCK, &t_signals, nullptr);
 
-	MCUnixThreadStart t_start = *static_cast<MCUnixThreadStart *>(p_start);
-	delete static_cast<MCUnixThreadStart *>(p_start);
+	OXTUnixThreadStart t_start = *static_cast<OXTUnixThreadStart *>(p_start);
+	delete static_cast<OXTUnixThreadStart *>(p_start);
 	return t_start.run(t_start.context);
 }
 
@@ -68,14 +68,14 @@ static inline void *MCUnixThreadMain(void *p_start)
 // come, and it stays with that. So the new thread stops taking them itself,
 // before all else. One that comes earlier goes to the main thread, which is
 // asked first.
-static inline bool MCUnixStartThread(void *(*p_run)(void *), void *p_context, pthread_t& r_thread)
+static inline bool OXTUnixStartThread(void *(*p_run)(void *), void *p_context, pthread_t& r_thread)
 {
-	MCUnixThreadStart *t_start = new (std::nothrow) MCUnixThreadStart;
+	OXTUnixThreadStart *t_start = new (std::nothrow) OXTUnixThreadStart;
 	if (t_start == nullptr)
 		return false;
 	t_start->run = p_run;
 	t_start->context = p_context;
-	if (pthread_create(&r_thread, nullptr, MCUnixThreadMain, t_start) != 0)
+	if (pthread_create(&r_thread, nullptr, OXTUnixThreadMain, t_start) != 0)
 	{
 		delete t_start;
 		return false;
@@ -87,10 +87,10 @@ static inline bool MCUnixStartThread(void *(*p_run)(void *), void *p_context, pt
 
 // A thread starts with what the one that makes it takes. So that one takes none
 // for a moment: a signal that comes just then waits, and there is no gap.
-static inline bool MCUnixStartThread(void *(*p_run)(void *), void *p_context, pthread_t& r_thread)
+static inline bool OXTUnixStartThread(void *(*p_run)(void *), void *p_context, pthread_t& r_thread)
 {
 	sigset_t t_signals, t_before;
-	MCUnixGetSignalsForMainThread(t_signals);
+	OXTUnixGetSignalsForMainThread(t_signals);
 	pthread_sigmask(SIG_BLOCK, &t_signals, &t_before);
 	bool t_started = pthread_create(&r_thread, nullptr, p_run, p_context) == 0;
 	pthread_sigmask(SIG_SETMASK, &t_before, nullptr);

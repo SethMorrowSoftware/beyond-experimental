@@ -1025,12 +1025,12 @@ class EngineSource(unittest.TestCase):
     besides."""
 
     def test_whoever_reads_the_appearance_tells_the_kept_colours(self):
-        self.assertIn('MCWin32FollowSystemAppearance(t_is_dark);',
-                      body(source('w32-appearance.cpp'), 'void MCScreenDC::getsystemappearance('))
+        self.assertIn('OXTWin32FollowSystemAppearance(t_is_dark);',
+                      body(source('w32-appearance.cpp'), 'void OXTScreenDC::getsystemappearance('))
 
     def test_the_colours_are_set_at_once_and_the_windows_follow_from_the_message_loop(self):
-        follow = body(source('w32-appearance.cpp'), 'void MCWin32FollowSystemAppearance(bool p_is_dark)')
-        self.assertLess(follow.index('MCWin32SetSystemColors(p_is_dark);'),
+        follow = body(source('w32-appearance.cpp'), 'void OXTWin32FollowSystemAppearance(bool p_is_dark)')
+        self.assertLess(follow.index('OXTWin32SetSystemColors(p_is_dark);'),
                         follow.index('PostMessageW(t_window, CWM_APPEARANCE_CHANGED'))
         # (not while the colours themselves are being set, and not before
         # they have been set once)
@@ -1040,15 +1040,15 @@ class EngineSource(unittest.TestCase):
     def test_the_posted_message_and_windows_notice_do_the_same(self):
         proc = source('w32dcw32.cpp')
         self.assertRegex(proc, re.compile(
-            r'case CWM_APPEARANCE_CHANGED:.{0,400}?MCWin32SystemAppearanceWasFound\(\);', re.S))
+            r'case CWM_APPEARANCE_CHANGED:.{0,400}?OXTWin32SystemAppearanceWasFound\(\);', re.S))
         appearance = source('w32-appearance.cpp')
-        self.assertRegex(body(appearance, 'void MCWin32SystemAppearanceWasFound(void)'), re.compile(
-            r'if \(s_system_appearance_pending\)\s*MCWin32SystemAppearanceChanged\(\);'))
-        self.assertRegex(body(appearance, 'void MCWin32SystemSettingChanged('), re.compile(
-            r'if \(t_color_set && MCWin32SystemAppearanceIsStale\(\)\)\s*MCWin32SystemAppearanceChanged\(\);'))
-        changed = body(appearance, 'static void MCWin32SystemAppearanceChanged(void)')
-        for what in ('MCWin32UpdateSystemColors();', 'MCWin32SetWindowDarkMode(t_hwnd, t_dark_mode);',
-                     'MCPlatformCallbackSendSystemAppearanceChanged();'):
+        self.assertRegex(body(appearance, 'void OXTWin32SystemAppearanceWasFound(void)'), re.compile(
+            r'if \(s_system_appearance_pending\)\s*OXTWin32SystemAppearanceChanged\(\);'))
+        self.assertRegex(body(appearance, 'void OXTWin32SystemSettingChanged('), re.compile(
+            r'if \(t_color_set && OXTWin32SystemAppearanceIsStale\(\)\)\s*OXTWin32SystemAppearanceChanged\(\);'))
+        changed = body(appearance, 'static void OXTWin32SystemAppearanceChanged(void)')
+        for what in ('OXTWin32UpdateSystemColors();', 'OXTWin32SetWindowDarkMode(t_hwnd, t_dark_mode);',
+                     'OXTPlatformCallbackSendSystemAppearanceChanged();'):
             self.assertIn(what, changed)
 
     def test_the_notices_name_is_read_as_the_window_takes_its_strings(self):
@@ -1057,29 +1057,29 @@ class EngineSource(unittest.TestCase):
         # Up to 0.2.7 the name was compared as a wide string only, which never
         # matched, so the notice was never acted on.
         screen = source('w32dcs.cpp')
-        self.assertRegex(screen, r'invisiblehwnd = CreateWindowA\(MC_WIN_CLASS_NAME, "MCdummy"')
+        self.assertRegex(screen, r'invisiblehwnd = CreateWindowA\(OXT_WIN_CLASS_NAME, "MCdummy"')  # an old name, kept
         self.assertIn('RegisterClassA(&wc)', screen)
         proc = source('w32dcw32.cpp')
         case = proc[proc.index('case WM_SETTINGCHANGE:'):]
         case = case[:case.index('processdesktopchanged(true);')]
         self.assertIn('if (hwnd != pms -> getinvisiblewindow())', case)
         self.assertRegex(case, re.compile(
-            r'if \(msg == WM_SETTINGCHANGE\)\s*MCWin32SystemSettingChanged\(hwnd, \(const void \*\)lParam\);'))
-        told = body(source('w32-appearance.cpp'), 'void MCWin32SystemSettingChanged(HWND p_window, const void *p_setting)')
+            r'if \(msg == WM_SETTINGCHANGE\)\s*OXTWin32SystemSettingChanged\(hwnd, \(const void \*\)lParam\);'))
+        told = body(source('w32-appearance.cpp'), 'void OXTWin32SystemSettingChanged(HWND p_window, const void *p_setting)')
         self.assertRegex(told, re.compile(
             r'if \(IsWindowUnicode\(p_window\)\)\s*'
             r't_color_set = wcscmp\(\(LPCWSTR\)p_setting, L"ImmersiveColorSet"\) == 0;\s*else\s*'
             r't_color_set = strcmp\(\(LPCSTR\)p_setting, "ImmersiveColorSet"\) == 0;'))
 
     def test_a_notice_does_its_work_once_for_each_change(self):
-        stale = body(source('w32-appearance.cpp'), 'bool MCWin32SystemAppearanceIsStale(void)')
+        stale = body(source('w32-appearance.cpp'), 'bool OXTWin32SystemAppearanceIsStale(void)')
         # (its own reading of the appearance does not set the colours)
         self.assertLess(stale.index('s_system_colors_updating = true;'),
-                        stale.index('MCscreen->getsystemappearance(t_appearance);'))
-        self.assertLess(stale.index('MCscreen->getsystemappearance(t_appearance);'),
+                        stale.index('OXTscreen->getsystemappearance(t_appearance);'))
+        self.assertLess(stale.index('OXTscreen->getsystemappearance(t_appearance);'),
                         stale.index('s_system_colors_updating = false;'))
         self.assertIn('return !s_system_colors_set || '
-                      's_system_colors_dark != (t_appearance == kMCSystemAppearanceDark);', stale)
+                      's_system_colors_dark != (t_appearance == kOXTSystemAppearanceDark);', stale)
 
     def test_the_message_has_a_number_of_its_own(self):
         numbers = re.findall(r'(?m)^#define (CWM_\w+) \(WM_USER \+ (\d+)\)', source('w32dc.h'))

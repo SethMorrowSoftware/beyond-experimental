@@ -14,26 +14,30 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <foundation.h>
 #include <foundation-system.h>
 #include <foundation-auto.h>
 #include <foundation-chunk.h>
 
-extern "C" MC_DLLEXPORT_DEF void MCByteEvalNumberOfBytesIn(MCDataRef p_source, uindex_t& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteEvalNumberOfBytesIn(OXTDataRef p_source, uindex_t& r_output)
 {
-    r_output = MCDataGetLength(p_source);
+    r_output = OXTDataGetLength(p_source);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteEvalIsAmongTheBytesOf(MCDataRef p_needle, MCDataRef p_target, bool p_is_not, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteEvalIsAmongTheBytesOf(OXTDataRef p_needle, OXTDataRef p_target, bool p_is_not, bool& r_output)
 {
     // Error if there is more than one byte.
-    if (MCDataGetLength(p_needle) != 1)
+    if (OXTDataGetLength(p_needle) != 1)
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("needle must be a single byte"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("needle must be a single byte"), nil);
         return;
     }
     
-    bool t_found = MCDataContains(p_target, p_needle);
+    bool t_found = OXTDataContains(p_target, p_needle);
     
     if (p_is_not)
         t_found = !t_found;
@@ -41,22 +45,22 @@ extern "C" MC_DLLEXPORT_DEF void MCByteEvalIsAmongTheBytesOf(MCDataRef p_needle,
     r_output = t_found;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteEvalContainsBytes(MCDataRef p_target, MCDataRef p_needle, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteEvalContainsBytes(OXTDataRef p_target, OXTDataRef p_needle, bool& r_output)
 {
-    r_output = MCDataContains(p_target, p_needle);
+    r_output = OXTDataContains(p_target, p_needle);
 }
  
-extern "C" MC_DLLEXPORT_DEF void MCByteEvalBeginsWithBytes(MCDataRef p_target, MCDataRef p_needle, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteEvalBeginsWithBytes(OXTDataRef p_target, OXTDataRef p_needle, bool& r_output)
 {
-    r_output = MCDataBeginsWith(p_target, p_needle);
+    r_output = OXTDataBeginsWith(p_target, p_needle);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteEvalEndsWithBytes(MCDataRef p_target, MCDataRef p_needle, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteEvalEndsWithBytes(OXTDataRef p_target, OXTDataRef p_needle, bool& r_output)
 {
-    r_output = MCDataEndsWith(p_target, p_needle);
+    r_output = OXTDataEndsWith(p_target, p_needle);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteEvalOffsetOfBytesInRange(MCDataRef p_needle, MCDataRef p_target, bool p_is_last, MCRange p_range, uindex_t& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteEvalOffsetOfBytesInRange(OXTDataRef p_needle, OXTDataRef p_target, bool p_is_last, OXTRange p_range, uindex_t& r_output)
 {
     // Incoming range must be 0-based.
     uindex_t t_offset;
@@ -64,12 +68,12 @@ extern "C" MC_DLLEXPORT_DEF void MCByteEvalOffsetOfBytesInRange(MCDataRef p_need
     
     bool t_found;
     
-    if (!MCDataIsEmpty(p_needle))
+    if (!OXTDataIsEmpty(p_needle))
     {
         if (!p_is_last)
-            t_found = MCDataFirstIndexOf(p_target, p_needle, p_range, t_offset);
+            t_found = OXTDataFirstIndexOf(p_target, p_needle, p_range, t_offset);
         else
-            t_found = MCDataLastIndexOf(p_target, p_needle, p_range, t_offset);
+            t_found = OXTDataLastIndexOf(p_target, p_needle, p_range, t_offset);
         
         if (t_found)
             t_offset += p_range.offset + 1;
@@ -78,134 +82,134 @@ extern "C" MC_DLLEXPORT_DEF void MCByteEvalOffsetOfBytesInRange(MCDataRef p_need
     r_output = t_offset;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteEvalOffsetOfBytes(bool p_is_last, MCDataRef p_needle, MCDataRef p_target, uindex_t& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteEvalOffsetOfBytes(bool p_is_last, OXTDataRef p_needle, OXTDataRef p_target, uindex_t& r_output)
 {
-    return MCByteEvalOffsetOfBytesInRange(p_needle, p_target, p_is_last, MCRangeMake(0, UINDEX_MAX), r_output);
+    return OXTByteEvalOffsetOfBytesInRange(p_needle, p_target, p_is_last, OXTRangeMake(0, UINDEX_MAX), r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteEvalOffsetOfBytesAfter(bool p_is_last, MCDataRef p_needle, index_t p_after, MCDataRef p_target, uindex_t& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteEvalOffsetOfBytesAfter(bool p_is_last, OXTDataRef p_needle, index_t p_after, OXTDataRef p_target, uindex_t& r_output)
 {
     uindex_t t_start, t_count;
-    if (!MCChunkGetExtentsOfByteChunkByExpressionInRange(p_target, nil, p_after, true, true, false, t_start, t_count))
+    if (!OXTChunkGetExtentsOfByteChunkByExpressionInRange(p_target, nil, p_after, true, true, false, t_start, t_count))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("chunk index out of range"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("chunk index out of range"), nil);
         return;
     }
     
-    return MCByteEvalOffsetOfBytesInRange(p_needle, p_target, p_is_last, MCRangeMake(t_start + t_count, UINDEX_MAX), r_output);
+    return OXTByteEvalOffsetOfBytesInRange(p_needle, p_target, p_is_last, OXTRangeMake(t_start + t_count, UINDEX_MAX), r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteEvalOffsetOfBytesBefore(bool p_is_first, MCDataRef p_needle, index_t p_before, MCDataRef p_target, uindex_t& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteEvalOffsetOfBytesBefore(bool p_is_first, OXTDataRef p_needle, index_t p_before, OXTDataRef p_target, uindex_t& r_output)
 {
     uindex_t t_start, t_count;
 	if (0 == p_before)
 	{
 		t_start = UINDEX_MAX;
 	}
-	else if (!MCChunkGetExtentsOfByteChunkByExpressionInRange(p_target, nil, p_before, true, false, true, t_start, t_count))
+	else if (!OXTChunkGetExtentsOfByteChunkByExpressionInRange(p_target, nil, p_before, true, false, true, t_start, t_count))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("chunk index out of range"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("chunk index out of range"), nil);
         return;
     }
     
-    return MCByteEvalOffsetOfBytesInRange(p_needle, p_target, !p_is_first, MCRangeMake(0, t_start), r_output);
+    return OXTByteEvalOffsetOfBytesInRange(p_needle, p_target, !p_is_first, OXTRangeMake(0, t_start), r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteFetchByteRangeOf(index_t p_start, index_t p_finish, MCDataRef p_target, MCDataRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteFetchByteRangeOf(index_t p_start, index_t p_finish, OXTDataRef p_target, OXTDataRef& r_output)
 {
     uindex_t t_start, t_count;
-    if (!MCChunkGetExtentsOfByteChunkByRangeInRange(p_target, nil, p_start, p_finish, true, false, false, t_start, t_count))
+    if (!OXTChunkGetExtentsOfByteChunkByRangeInRange(p_target, nil, p_start, p_finish, true, false, false, t_start, t_count))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("chunk index out of range"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("chunk index out of range"), nil);
         return;
     }
     
-    if (!MCDataCopyRange(p_target, MCRangeMake(t_start, t_count), r_output))
+    if (!OXTDataCopyRange(p_target, OXTRangeMake(t_start, t_count), r_output))
         return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteStoreByteRangeOf(MCDataRef p_value, index_t p_start, index_t p_finish, MCDataRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteStoreByteRangeOf(OXTDataRef p_value, index_t p_start, index_t p_finish, OXTDataRef& x_target)
 {
     uindex_t t_start, t_count;
-    if (!MCChunkGetExtentsOfByteChunkByRangeInRange(x_target, nil, p_start, p_finish, true, false, false, t_start, t_count))
+    if (!OXTChunkGetExtentsOfByteChunkByRangeInRange(x_target, nil, p_start, p_finish, true, false, false, t_start, t_count))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("chunk index out of range"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("chunk index out of range"), nil);
         return;
     }
     
-    MCAutoDataRef t_data;
-    if (!MCDataMutableCopy(x_target, &t_data))
+    OXTAutoDataRef t_data;
+    if (!OXTDataMutableCopy(x_target, &t_data))
         return;
     
-    if (!MCDataReplace(*t_data, MCRangeMake(t_start, t_count), p_value))
+    if (!OXTDataReplace(*t_data, OXTRangeMake(t_start, t_count), p_value))
         return;
     
-    MCAutoDataRef t_new_data;
-    if (!MCDataCopy(*t_data, &t_new_data))
+    OXTAutoDataRef t_new_data;
+    if (!OXTDataCopy(*t_data, &t_new_data))
         return;
     
-    MCValueAssign(x_target, *t_new_data);
+    OXTValueAssign(x_target, *t_new_data);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteFetchByteOf(index_t p_index, MCDataRef p_target, MCDataRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteFetchByteOf(index_t p_index, OXTDataRef p_target, OXTDataRef& r_output)
 {
-    MCByteFetchByteRangeOf(p_index, p_index, p_target, r_output);
+    OXTByteFetchByteRangeOf(p_index, p_index, p_target, r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteStoreByteOf(MCDataRef p_value, index_t p_index, MCDataRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteStoreByteOf(OXTDataRef p_value, index_t p_index, OXTDataRef& x_target)
 {
-    MCByteStoreByteRangeOf(p_value, p_index, p_index, x_target);
+    OXTByteStoreByteRangeOf(p_value, p_index, p_index, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteFetchFirstByteOf(MCDataRef p_target, MCDataRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteFetchFirstByteOf(OXTDataRef p_target, OXTDataRef& r_output)
 {
-    MCByteFetchByteOf(1, p_target, r_output);
+    OXTByteFetchByteOf(1, p_target, r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteStoreFirstByteOf(MCDataRef p_value, MCDataRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteStoreFirstByteOf(OXTDataRef p_value, OXTDataRef& x_target)
 {
-    MCByteStoreByteOf(p_value, 1, x_target);
+    OXTByteStoreByteOf(p_value, 1, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteFetchLastByteOf(MCDataRef p_target, MCDataRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteFetchLastByteOf(OXTDataRef p_target, OXTDataRef& r_output)
 {
-    MCByteFetchByteOf(-1, p_target, r_output);
+    OXTByteFetchByteOf(-1, p_target, r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteStoreLastByteOf(MCDataRef p_value, MCDataRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteStoreLastByteOf(OXTDataRef p_value, OXTDataRef& x_target)
 {
-    MCByteStoreByteOf(p_value, -1, x_target);
+    OXTByteStoreByteOf(p_value, -1, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteExecDeleteByteRangeOf(index_t p_start, index_t p_finish, MCDataRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteExecDeleteByteRangeOf(index_t p_start, index_t p_finish, OXTDataRef& x_target)
 {
-    MCByteStoreByteRangeOf(kMCEmptyData, p_start, p_finish, x_target);
+    OXTByteStoreByteRangeOf(kOXTEmptyData, p_start, p_finish, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteExecDeleteByteOf(index_t p_index, MCDataRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteExecDeleteByteOf(index_t p_index, OXTDataRef& x_target)
 {
-    MCByteStoreByteOf(kMCEmptyData, p_index, x_target);
+    OXTByteStoreByteOf(kOXTEmptyData, p_index, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteExecDeleteFirstByteOf(MCDataRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteExecDeleteFirstByteOf(OXTDataRef& x_target)
 {
-    MCByteExecDeleteByteOf(1, x_target);
+    OXTByteExecDeleteByteOf(1, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCByteExecDeleteLastByteOf(MCDataRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTByteExecDeleteLastByteOf(OXTDataRef& x_target)
 {
-    MCByteExecDeleteByteOf(-1, x_target);
+    OXTByteExecDeleteByteOf(-1, x_target);
 }
 
-extern "C" MC_DLLEXPORT_DEF bool MCByteRepeatForEachByte(void*& x_iterator, MCDataRef& r_iterand, MCDataRef p_data)
+extern "C" OXT_DLLEXPORT_DEF bool OXTByteRepeatForEachByte(void*& x_iterator, OXTDataRef& r_iterand, OXTDataRef p_data)
 {
     uintptr_t t_offset;
     t_offset = (uintptr_t)x_iterator;
     
-    if (t_offset == MCDataGetLength(p_data))
+    if (t_offset == OXTDataGetLength(p_data))
         return false;
     
-    if (!MCDataCopyRange(p_data, MCRangeMake(t_offset, 1), r_iterand))
+    if (!OXTDataCopyRange(p_data, OXTRangeMake(t_offset, 1), r_iterand))
         return false;
     
     x_iterator = (void *)(t_offset + 1);
@@ -215,57 +219,57 @@ extern "C" MC_DLLEXPORT_DEF bool MCByteRepeatForEachByte(void*& x_iterator, MCDa
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void
-MCDataExecRandomBytes (uindex_t p_count, MCDataRef & r_data)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTDataExecRandomBytes (uindex_t p_count, OXTDataRef & r_data)
 {
-	/* UNCHECKED */ MCSRandomData (p_count, r_data);
+	/* UNCHECKED */ OXTSRandomData (p_count, r_data);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void
-MCDataExecReverseBytesOf(MCDataRef &x_data)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTDataExecReverseBytesOf(OXTDataRef &x_data)
 {
-    MCAutoDataRef t_data;
-    if (!MCDataMutableCopy(x_data, &t_data))
+    OXTAutoDataRef t_data;
+    if (!OXTDataMutableCopy(x_data, &t_data))
         return;
-    if (!MCDataReverse(*t_data))
+    if (!OXTDataReverse(*t_data))
         return;
     if (!t_data.MakeImmutable())
         return;
-    MCValueAssign(x_data, *t_data);
+    OXTValueAssign(x_data, *t_data);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void
-MCByteEvalByteWithCode (uinteger_t p_value,
-                        MCDataRef & r_data)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTByteEvalByteWithCode (uinteger_t p_value,
+                        OXTDataRef & r_data)
 {
 	if (p_value > BYTE_MAX)
 	{
-		MCErrorCreateAndThrow (kMCGenericErrorTypeInfo,
-		                       "reason", MCSTR("overflow in byte operation"),
+		OXTErrorCreateAndThrow (kOXTGenericErrorTypeInfo,
+		                       "reason", OXTSTR("overflow in byte operation"),
 		                       nil);
 		return;
 	}
 
 	const byte_t t_byte = p_value;
 
-	MCDataCreateWithBytes (&t_byte, 1, r_data);
+	OXTDataCreateWithBytes (&t_byte, 1, r_data);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCByteEvalCodeOfByte (MCDataRef p_data,
+extern "C" OXT_DLLEXPORT_DEF void
+OXTByteEvalCodeOfByte (OXTDataRef p_data,
                       uinteger_t & r_value)
 {
-	if (1 != MCDataGetLength (p_data))
+	if (1 != OXTDataGetLength (p_data))
 	{
-		MCErrorThrowGeneric(MCSTR("not a single byte"));
+		OXTErrorThrowGeneric(OXTSTR("not a single byte"));
 		return;
 	}
 
-	r_value = MCDataGetByteAtIndex (p_data, 0);
+	r_value = OXTDataGetByteAtIndex (p_data, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -284,108 +288,108 @@ extern "C" void com_livecode_byte_Finalize(void)
 #ifdef _TEST
 extern void log(const char *module, const char *test, bool result);
 #define log_result(test, result) log("BYTE MODULE", test, result)
-void MCByteRunTests()
+void OXTByteRunTests()
 {
     byte_t bytes[8] = { 0x0, 0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7 };
     
-    MCAutoDataRef t_data;
-    MCDataCreateWithBytes(bytes, 8, &t_data);
+    OXTAutoDataRef t_data;
+    OXTDataCreateWithBytes(bytes, 8, &t_data);
 
-// void MCByteEvalNumberOfBytesIn(MCDataRef p_source, uindex_t& r_output)
+// void OXTByteEvalNumberOfBytesIn(OXTDataRef p_source, uindex_t& r_output)
     uindex_t t_num;
-    MCByteEvalNumberOfBytesIn(*t_data, t_num);
+    OXTByteEvalNumberOfBytesIn(*t_data, t_num);
     
     log_result("number of bytes", t_num == 8);
     
-// void MCByteEvalIsAmongTheBytesOf(MCDataRef p_needle, MCDataRef p_target, bool p_is_not, bool& r_output)
+// void OXTByteEvalIsAmongTheBytesOf(OXTDataRef p_needle, OXTDataRef p_target, bool p_is_not, bool& r_output)
     
-    MCAutoDataRef t_byte;
-    MCDataCreateWithBytes(bytes + 5, 1, &t_byte);
+    OXTAutoDataRef t_byte;
+    OXTDataCreateWithBytes(bytes + 5, 1, &t_byte);
     bool t_result;
-    MCByteEvalIsAmongTheBytesOf(*t_byte, *t_data, false, t_result);
+    OXTByteEvalIsAmongTheBytesOf(*t_byte, *t_data, false, t_result);
     
     log_result("is among the bytes", t_result);
     
-    MCByteEvalIsAmongTheBytesOf(kMCEmptyData, *t_data, true, t_result);
+    OXTByteEvalIsAmongTheBytesOf(kOXTEmptyData, *t_data, true, t_result);
     
-    MCAutoDataRef t_other_byte;
+    OXTAutoDataRef t_other_byte;
     byte_t byte = 0x08;
-    MCDataCreateWithBytes(&byte, 1, &t_other_byte);
+    OXTDataCreateWithBytes(&byte, 1, &t_other_byte);
     
     log_result("is not among the bytes", t_result);
     
-// void MCByteEvalContainsBytes(MCDataRef p_target, MCDataRef p_needle, bool& r_output)
+// void OXTByteEvalContainsBytes(OXTDataRef p_target, OXTDataRef p_needle, bool& r_output)
     
-    MCByteEvalContainsBytes(*t_data, kMCEmptyData, t_result);
+    OXTByteEvalContainsBytes(*t_data, kOXTEmptyData, t_result);
     
     log_result("data contains empty", t_result);
     
-    MCAutoDataRef t_sub_data;
-    MCDataCopyRange(*t_data, MCRangeMake(2, 5), &t_sub_data);
-    MCByteEvalContainsBytes(*t_data, *t_sub_data, t_result);
+    OXTAutoDataRef t_sub_data;
+    OXTDataCopyRange(*t_data, OXTRangeMake(2, 5), &t_sub_data);
+    OXTByteEvalContainsBytes(*t_data, *t_sub_data, t_result);
     
     log_result("data contains subdata", t_result);
     
-    MCByteEvalContainsBytes(*t_data, *t_other_byte, t_result);
+    OXTByteEvalContainsBytes(*t_data, *t_other_byte, t_result);
     t_result = !t_result;
     
     log_result("data does not contain other", t_result);
     
-    MCAutoDataRef t_begin, t_end;
+    OXTAutoDataRef t_begin, t_end;
     
-    MCDataCopyRange(*t_data, MCRangeMake(0, 4), &t_begin);
-    MCDataCopyRange(*t_data, MCRangeMake(4, 4), &t_end);
+    OXTDataCopyRange(*t_data, OXTRangeMake(0, 4), &t_begin);
+    OXTDataCopyRange(*t_data, OXTRangeMake(4, 4), &t_end);
 
-//    void MCByteEvalBeginsWithBytes(MCDataRef p_target, MCDataRef p_needle, bool& r_output)
+//    void OXTByteEvalBeginsWithBytes(OXTDataRef p_target, OXTDataRef p_needle, bool& r_output)
     
-    MCByteEvalBeginsWithBytes(*t_data, *t_begin, t_result);
+    OXTByteEvalBeginsWithBytes(*t_data, *t_begin, t_result);
     
     log_result("begins with", t_result);
     
-    MCByteEvalBeginsWithBytes(*t_data, *t_end, t_result);
+    OXTByteEvalBeginsWithBytes(*t_data, *t_end, t_result);
     t_result = !t_result;
     
     log_result("does not begin with", t_result);
     
-//    void MCByteEvalEndsWithBytes(MCDataRef p_target, MCDataRef p_needle, bool& r_output)
-    MCByteEvalEndsWithBytes(*t_data, *t_end, t_result);
+//    void OXTByteEvalEndsWithBytes(OXTDataRef p_target, OXTDataRef p_needle, bool& r_output)
+    OXTByteEvalEndsWithBytes(*t_data, *t_end, t_result);
     
     log_result("ends with", t_result);
     
-    MCByteEvalEndsWithBytes(*t_data, *t_begin, t_result);
+    OXTByteEvalEndsWithBytes(*t_data, *t_begin, t_result);
     t_result = !t_result;
     
     log_result("does not end with", t_result);
     
-//    void MCByteEvalOffsetOfBytesInRange(MCDataRef p_needle, MCDataRef p_target, bool p_is_last, MCRange p_range, uindex_t& r_output)
+//    void OXTByteEvalOffsetOfBytesInRange(OXTDataRef p_needle, OXTDataRef p_target, bool p_is_last, OXTRange p_range, uindex_t& r_output)
     
-    MCAutoDataRef t_quadruple;
-    MCDataMutableCopy(*t_begin, &t_quadruple);
-    MCDataAppend(*t_quadruple, *t_quadruple);
-    MCDataAppend(*t_quadruple, *t_quadruple);
+    OXTAutoDataRef t_quadruple;
+    OXTDataMutableCopy(*t_begin, &t_quadruple);
+    OXTDataAppend(*t_quadruple, *t_quadruple);
+    OXTDataAppend(*t_quadruple, *t_quadruple);
     
     uindex_t t_offset;
-    MCByteEvalOffsetOfBytesAfter(*t_begin, *t_quadruple, 6, false, t_offset);
+    OXTByteEvalOffsetOfBytesAfter(*t_begin, *t_quadruple, 6, false, t_offset);
     
     log_result("first offset of bytes after", t_offset == 3);
     
-    MCByteEvalOffsetOfBytesAfter(*t_begin, *t_quadruple, 0, true, t_offset);
+    OXTByteEvalOffsetOfBytesAfter(*t_begin, *t_quadruple, 0, true, t_offset);
     
     log_result("last offset of bytes after", t_offset == 13);
     
-    MCByteEvalOffsetOfBytesAfter(*t_begin, *t_quadruple, 13, true, t_offset);
+    OXTByteEvalOffsetOfBytesAfter(*t_begin, *t_quadruple, 13, true, t_offset);
     
     log_result("last offset of bytes after no occurrences", t_offset == 0);
     
-    MCByteEvalOffsetOfBytesBefore(*t_begin, *t_quadruple, 11, false, t_offset);
+    OXTByteEvalOffsetOfBytesBefore(*t_begin, *t_quadruple, 11, false, t_offset);
     
     log_result("last offset of bytes before", t_offset == 5);
     
-    MCByteEvalOffsetOfBytesBefore(*t_begin, *t_quadruple, 17, true, t_offset);
+    OXTByteEvalOffsetOfBytesBefore(*t_begin, *t_quadruple, 17, true, t_offset);
     
     log_result("first offset of bytes before", t_offset == 1);
     
-    MCByteEvalOffsetOfBytesBefore(*t_begin, *t_quadruple, 4, true, t_offset);
+    OXTByteEvalOffsetOfBytesBefore(*t_begin, *t_quadruple, 4, true, t_offset);
     
     log_result("first offset of bytes before no occurrences", t_offset == 0);
 }

@@ -23,15 +23,15 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // there, and the desktop asks the user whether it may
 // (https://flatpak.github.io/xdg-desktop-portal/docs)
 
-enum MCLinuxPortalAnswer
+enum OXTLinuxPortalAnswer
 {
-    kMCLinuxPortalAnswerYes,
+    kOXTLinuxPortalAnswerYes,
 
     // The user doesn't want it, this time or ever
-    kMCLinuxPortalAnswerNo,
+    kOXTLinuxPortalAnswerNo,
 
     // The desktop has no portal, or has one that can't do it
-    kMCLinuxPortalAnswerNone,
+    kOXTLinuxPortalAnswerNone,
 };
 
 // Asks for a picture of all that is on the screen, and waits for it. Most desktops ask the
@@ -39,6 +39,6 @@ enum MCLinuxPortalAnswer
 //
 // Meanwhile the stacks are painted, but hear of nothing. The Escape key takes the question
 // back, which is a no, when a stack has the keyboard rather than the desktop's question
-MCLinuxPortalAnswer MCLinuxPortalTakePictureOfScreen(MCImageBitmap*& r_picture);
+OXTLinuxPortalAnswer OXTLinuxPortalTakePictureOfScreen(OXTImageBitmap*& r_picture);
 
 #endif

@@ -15,23 +15,27 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "system-private.h"
 
-MC_DLLEXPORT_DEF bool
-MCSInitialize(void)
+OXT_DLLEXPORT_DEF bool
+OXTSInitialize(void)
 {
 	return
-		__MCSCommandLineInitialize() &&
-		__MCSFileInitialize() &&
-		__MCSStreamInitialize() &&
-        __MCSLibraryInitialize();
+		__OXTSCommandLineInitialize() &&
+		__OXTSFileInitialize() &&
+		__OXTSStreamInitialize() &&
+        __OXTSLibraryInitialize();
 }
 
-MC_DLLEXPORT_DEF void
-MCSFinalize(void)
+OXT_DLLEXPORT_DEF void
+OXTSFinalize(void)
 {
-    __MCSLibraryFinalize();
-	__MCSStreamFinalize();
-	__MCSFileFinalize();
-	__MCSCommandLineFinalize();
+    __OXTSLibraryFinalize();
+	__OXTSStreamFinalize();
+	__OXTSFileFinalize();
+	__OXTSCommandLineFinalize();
 }

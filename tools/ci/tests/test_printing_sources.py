@@ -50,7 +50,7 @@ KINDS = {
     ],
     'osxprinter*.cpp': [
         ('draws on the page', 'osxprinter-drawing.cpp', r'\bC[GT][A-Z]\w*\s*\(', 50),
-        ('shows a dialog', 'osxprinter.cpp', r'\bMCPlatformBegin(?:PageSetup|PrintSettings)Dialog\s*\(', 2),
+        ('shows a dialog', 'osxprinter.cpp', r'\bOXTPlatformBegin(?:PageSetup|PrintSettings)Dialog\s*\(', 2),
         ('begins or ends a job or a page', 'osxprinter.cpp',
          r'\bPMSession(?:Begin|End)(?:CGDocument|Document|Page)(?:NoDialog)?\s*\(', 4),
     ],
@@ -58,8 +58,8 @@ KINDS = {
         ('writes a PDF', 'em-printer-pdf.cpp', r'\bend(?:obj|stream)\b|\bdeflate\w*\s*\(', 4),
     ],
     'customprinter*.cpp': [
-        ('mixes what the printer cannot draw', 'customprinter-context.cpp', r'\bMCG(?:Context|Image|Raster)\w*\s*\(', 10),
-        ('asks where the letters of a text are', 'customprinter-text.cpp', r'\bMCTextLayout\s*\(', 1),
+        ('mixes what the printer cannot draw', 'customprinter-context.cpp', r'\bOXTG(?:Context|Image|Raster)\w*\s*\(', 10),
+        ('asks where the letters of a text are', 'customprinter-text.cpp', r'\bOXTTextLayout\s*\(', 1),
     ],
 }
 

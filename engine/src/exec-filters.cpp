@@ -37,13 +37,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCFiltersIsoToMac(MCDataRef p_source, MCDataRef &r_result)
+bool OXTFiltersIsoToMac(OXTDataRef p_source, OXTDataRef &r_result)
 {
-	MCAutoByteArray t_buffer;
+	OXTAutoByteArray t_buffer;
 	const char_t *t_srcptr;
 	uindex_t t_srclen;
-	t_srcptr = MCDataGetBytePtr(p_source);
-	t_srclen = MCDataGetLength(p_source);
+	t_srcptr = OXTDataGetBytePtr(p_source);
+	t_srclen = OXTDataGetLength(p_source);
 
 	if (!t_buffer.New(t_srclen))
 		return false;
@@ -51,18 +51,18 @@ bool MCFiltersIsoToMac(MCDataRef p_source, MCDataRef &r_result)
 	uint1 *sptr = (uint1 *)t_buffer.Bytes();
 	uindex_t len = t_srclen;
 	while (len--)
-		*sptr++ = MCisotranslations[*t_srcptr++];
+		*sptr++ = OXTisotranslations[*t_srcptr++];
 
 	return t_buffer.CreateDataAndRelease(r_result);
 }
 
-bool MCFiltersMacToIso(MCDataRef p_source, MCDataRef &r_result)
+bool OXTFiltersMacToIso(OXTDataRef p_source, OXTDataRef &r_result)
 {
-	MCAutoByteArray t_buffer;
+	OXTAutoByteArray t_buffer;
 	const char_t *t_srcptr;
 	uindex_t t_srclen;
-	t_srcptr = MCDataGetBytePtr(p_source);
-	t_srclen = MCDataGetLength(p_source);
+	t_srcptr = OXTDataGetBytePtr(p_source);
+	t_srclen = OXTDataGetLength(p_source);
 
 	if (!t_buffer.New(t_srclen))
 		return false;
@@ -70,38 +70,38 @@ bool MCFiltersMacToIso(MCDataRef p_source, MCDataRef &r_result)
 	uint1 *sptr = (uint1 *)t_buffer.Bytes();
 	uindex_t len = t_srclen;
 	while (len--)
-		*sptr++ = MCmactranslations[*t_srcptr++];
+		*sptr++ = OXTmactranslations[*t_srcptr++];
 
 	return t_buffer.CreateDataAndRelease(r_result);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFiltersEvalCompress(MCExecContext& ctxt, MCDataRef p_source, MCDataRef& r_result)
+void OXTFiltersEvalCompress(OXTExecContext& ctxt, OXTDataRef p_source, OXTDataRef& r_result)
 {
-	if (!MCFiltersCompress(p_source, r_result))
+	if (!OXTFiltersCompress(p_source, r_result))
 		ctxt.LegacyThrow(EE_COMPRESS_ERROR);
 }
 
-void MCFiltersEvalDecompress(MCExecContext& ctxt, MCDataRef p_source, MCDataRef& r_result)
+void OXTFiltersEvalDecompress(OXTExecContext& ctxt, OXTDataRef p_source, OXTDataRef& r_result)
 {
-	if (!MCFiltersIsCompressed(p_source))
+	if (!OXTFiltersIsCompressed(p_source))
 		ctxt.LegacyThrow(EE_DECOMPRESS_NOTCOMPRESSED);
-	else if (!MCFiltersDecompress(p_source, r_result))
+	else if (!OXTFiltersDecompress(p_source, r_result))
 		ctxt.LegacyThrow(EE_DECOMPRESS_ERROR);
 }
 
 //////////
 
-void MCFiltersEvalBase64Decode(MCExecContext& ctxt, MCStringRef p_source, MCDataRef& r_result)
+void OXTFiltersEvalBase64Decode(OXTExecContext& ctxt, OXTStringRef p_source, OXTDataRef& r_result)
 {
-	if (!MCFiltersBase64Decode(p_source, r_result))
+	if (!OXTFiltersBase64Decode(p_source, r_result))
 		ctxt.Throw();
 }
 
-void MCFiltersEvalBase64Encode(MCExecContext& ctxt, MCDataRef p_source, MCStringRef& r_result)
+void OXTFiltersEvalBase64Encode(OXTExecContext& ctxt, OXTDataRef p_source, OXTStringRef& r_result)
 {
-	if (!MCFiltersBase64Encode(p_source, r_result))
+	if (!OXTFiltersBase64Encode(p_source, r_result))
 		ctxt.Throw();
 }
 
@@ -112,45 +112,45 @@ void MCFiltersEvalBase64Encode(MCExecContext& ctxt, MCDataRef p_source, MCString
 // (extensions/libraries/hxtcompat), which binds to these by name, not
 // functions of the engine: a script's own handlers of those names then come
 // first, as they did before
-extern "C" MC_DLLEXPORT_DEF bool MCHyperXTalkQuotedPrintableEncode(MCDataRef p_data, MCStringRef& r_string)
+extern "C" OXT_DLLEXPORT_DEF bool OXTHyperXTalkQuotedPrintableEncode(OXTDataRef p_data, OXTStringRef& r_string)
 {
-	return MCFiltersQuotedPrintableEncode(p_data, r_string);
+	return OXTFiltersQuotedPrintableEncode(p_data, r_string);
 }
 
-extern "C" MC_DLLEXPORT_DEF bool MCHyperXTalkQuotedPrintableDecode(MCStringRef p_string, MCDataRef& r_data)
+extern "C" OXT_DLLEXPORT_DEF bool OXTHyperXTalkQuotedPrintableDecode(OXTStringRef p_string, OXTDataRef& r_data)
 {
-	return MCFiltersQuotedPrintableDecode(p_string, r_data);
-}
-
-//////////
-
-void MCFiltersEvalIsoToMac(MCExecContext& ctxt, MCDataRef p_source, MCDataRef& r_result)
-{
-	if (!MCFiltersIsoToMac(p_source, r_result))
-		ctxt.Throw();
-}
-
-void MCFiltersEvalMacToIso(MCExecContext& ctxt, MCDataRef p_source, MCDataRef& r_result)
-{
-	if (!MCFiltersMacToIso(p_source, r_result))
-		ctxt.Throw();
+	return OXTFiltersQuotedPrintableDecode(p_string, r_data);
 }
 
 //////////
 
-void MCFiltersEvalUrlEncode(MCExecContext& ctxt, MCStringRef p_source, MCStringRef& r_result)
+void OXTFiltersEvalIsoToMac(OXTExecContext& ctxt, OXTDataRef p_source, OXTDataRef& r_result)
 {
-    // SN-2014-12-02: [[ Bug 14015 ]] Need a further checking for allowing the UTF-8 encoding for URLs
-    //  at the script level
-	if (!MCFiltersUrlEncode(p_source, false, r_result))
+	if (!OXTFiltersIsoToMac(p_source, r_result))
 		ctxt.Throw();
 }
 
-void MCFiltersEvalUrlDecode(MCExecContext& ctxt, MCStringRef p_source, MCStringRef& r_result)
+void OXTFiltersEvalMacToIso(OXTExecContext& ctxt, OXTDataRef p_source, OXTDataRef& r_result)
+{
+	if (!OXTFiltersMacToIso(p_source, r_result))
+		ctxt.Throw();
+}
+
+//////////
+
+void OXTFiltersEvalUrlEncode(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef& r_result)
 {
     // SN-2014-12-02: [[ Bug 14015 ]] Need a further checking for allowing the UTF-8 encoding for URLs
     //  at the script level
-	if (!MCFiltersUrlDecode(p_source, false, r_result))
+	if (!OXTFiltersUrlEncode(p_source, false, r_result))
+		ctxt.Throw();
+}
+
+void OXTFiltersEvalUrlDecode(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef& r_result)
+{
+    // SN-2014-12-02: [[ Bug 14015 ]] Need a further checking for allowing the UTF-8 encoding for URLs
+    //  at the script level
+	if (!OXTFiltersUrlDecode(p_source, false, r_result))
 		ctxt.Throw();
 }
 
@@ -160,47 +160,47 @@ void MCFiltersEvalUrlDecode(MCExecContext& ctxt, MCStringRef p_source, MCStringR
 #define BINARY_ALL (UINDEX_MAX)
 
 // From exec-strings.cpp
-extern bool MCStringsEvalTextEncoding(MCStringRef p_encoding, MCStringEncoding &r_encoding);
+extern bool OXTStringsEvalTextEncoding(OXTStringRef p_encoding, OXTStringEncoding &r_encoding);
 
 // OXT-Beyond: isdigit is not for characters above 255.
-static bool MCU_istemplatedigit(unichar_t p_char)
+static bool OXTU_istemplatedigit(unichar_t p_char)
 {
 	return p_char >= '0' && p_char <= '9';
 }
 
-static bool MCU_gettemplate(MCStringRef format, uindex_t &x_offset, unichar_t &cmd, uindex_t &count, MCStringEncoding &r_encoding)
+static bool OXTU_gettemplate(OXTStringRef format, uindex_t &x_offset, unichar_t &cmd, uindex_t &count, OXTStringEncoding &r_encoding)
 {
-	cmd = MCStringGetCharAtIndex(format, x_offset++);    
+	cmd = OXTStringGetCharAtIndex(format, x_offset++);    
     
     // Check the encoding specified by the user
-    if (MCStringGetCharAtIndex(format, x_offset) == '{')
+    if (OXTStringGetCharAtIndex(format, x_offset) == '{')
     {
         uindex_t t_brace_end;
-        MCAutoStringRef t_encoding_string;
-        if (!MCStringFirstIndexOfChar(format, '}', x_offset, kMCStringOptionCompareExact, t_brace_end))
+        OXTAutoStringRef t_encoding_string;
+        if (!OXTStringFirstIndexOfChar(format, '}', x_offset, kOXTStringOptionCompareExact, t_brace_end))
             // No ending curly brace: error
             return false;
         
-        /* UNCHECKED */ MCStringCopySubstring(format, MCRangeMakeMinMax(x_offset, t_brace_end), &t_encoding_string);
+        /* UNCHECKED */ OXTStringCopySubstring(format, OXTRangeMakeMinMax(x_offset, t_brace_end), &t_encoding_string);
         
         x_offset = t_brace_end + 1;
         
-        if (!MCStringsEvalTextEncoding(*t_encoding_string, r_encoding))
+        if (!OXTStringsEvalTextEncoding(*t_encoding_string, r_encoding))
             // Encoding not recognised
             return false;    
     }
-	if (MCU_istemplatedigit(MCStringGetCharAtIndex(format, x_offset)))
+	if (OXTU_istemplatedigit(OXTStringGetCharAtIndex(format, x_offset)))
     {
-        MCAutoNumberRef t_number;
+        OXTAutoNumberRef t_number;
         uindex_t t_number_size;
         t_number_size = 1;
 
-        while (MCU_istemplatedigit(MCStringGetCharAtIndex(format, x_offset + t_number_size)))
+        while (OXTU_istemplatedigit(OXTStringGetCharAtIndex(format, x_offset + t_number_size)))
             t_number_size++;
 
-        if (MCNumberParseOffset(format, x_offset, t_number_size, &t_number))
+        if (OXTNumberParseOffset(format, x_offset, t_number_size, &t_number))
         {        
-            count = MCNumberFetchAsUnsignedInteger(*t_number);
+            count = OXTNumberFetchAsUnsignedInteger(*t_number);
             x_offset += t_number_size;
         }
         else
@@ -208,7 +208,7 @@ static bool MCU_gettemplate(MCStringRef format, uindex_t &x_offset, unichar_t &c
     }
 	else
     {
-		if (MCStringGetCharAtIndex(format, x_offset) == '*')
+		if (OXTStringGetCharAtIndex(format, x_offset) == '*')
 		{
 			count = BINARY_ALL;
 			x_offset++;
@@ -220,7 +220,7 @@ static bool MCU_gettemplate(MCStringRef format, uindex_t &x_offset, unichar_t &c
     return true;
 }
 
-void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCDataRef p_data, MCValueRef *r_results, uindex_t p_result_count, integer_t& r_done)
+void OXTFiltersEvalBinaryDecode(OXTExecContext& ctxt, OXTStringRef p_format, OXTDataRef p_data, OXTValueRef *r_results, uindex_t p_result_count, integer_t& r_done)
 {
 	if (p_data == nil)
 	{
@@ -230,11 +230,11 @@ void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCData
 
     uindex_t t_format_length;
     uindex_t t_format_index;
-    t_format_length = MCStringGetLength(p_format);
+    t_format_length = OXTStringGetLength(p_format);
     t_format_index = 0;
 
-	const byte_t *t_data_ptr = MCDataGetBytePtr(p_data);
-	uindex_t length = MCDataGetLength(p_data);
+	const byte_t *t_data_ptr = OXTDataGetBytePtr(p_data);
+	uindex_t length = OXTDataGetLength(p_data);
 
 	uindex_t t_index = 0;
 	uindex_t offset = 0;
@@ -246,9 +246,9 @@ void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCData
 	{
 		unichar_t cmd;
 		uindex_t count;
-        MCStringEncoding t_encoding = kMCStringEncodingNative;
+        OXTStringEncoding t_encoding = kOXTStringEncodingNative;
 
-		if (!MCU_gettemplate(p_format, t_format_index, cmd, count, t_encoding))
+		if (!OXTU_gettemplate(p_format, t_format_index, cmd, count, t_encoding))
         {
             // Invalid format specified
             ctxt . Throw();
@@ -288,7 +288,7 @@ void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCData
 					}
 				}
 
-				t_success = MCStringCreateWithBytes(t_data_ptr + offset, size, kMCStringEncodingNative, false, (MCStringRef&)r_results[t_index]);
+				t_success = OXTStringCreateWithBytes(t_data_ptr + offset, size, kOXTStringEncodingNative, false, (OXTStringRef&)r_results[t_index]);
 
 				done++;
 				offset += count;
@@ -307,7 +307,7 @@ void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCData
 				uint1 *src = (uint1 *)t_data_ptr + offset;
 				uint1 value = 0;
 
-				MCAutoNativeCharArray t_buffer;
+				OXTAutoNativeCharArray t_buffer;
 				t_success = t_buffer.New(count);
 				if (!t_success)
 					break;
@@ -335,7 +335,7 @@ void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCData
 						*dest++ = (value & 0x80) ? '1' : '0';
 					}
 				}
-				t_success = t_buffer.CreateStringAndRelease((MCStringRef&)r_results[t_index]);
+				t_success = t_buffer.CreateStringAndRelease((OXTStringRef&)r_results[t_index]);
 				
 				done++;
 				offset += (count + 7 ) / 8;
@@ -353,7 +353,7 @@ void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCData
 					break;
 				uint1 *src = (uint1 *)t_data_ptr + offset;
 				uint1 value = 0;
-				MCAutoNativeCharArray t_buffer;
+				OXTAutoNativeCharArray t_buffer;
 				t_success = t_buffer.New(count);
 				if (!t_success)
 					break;
@@ -380,7 +380,7 @@ void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCData
 						*dest++ = hexdigit[(value >> 4) & 0xf];
 					}
 				
-				t_success = t_buffer.CreateStringAndRelease((MCStringRef&)r_results[t_index]);
+				t_success = t_buffer.CreateStringAndRelease((OXTStringRef&)r_results[t_index]);
 
 				done++;
 				offset += (count + 1) / 2;
@@ -465,7 +465,7 @@ void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCData
 					{
 						uint2 c;
 						memcpy(&c, t_data_ptr + offset, sizeof(uint2));
-						t_number = MCSwapInt16HostToNetwork(c);
+						t_number = OXTSwapInt16HostToNetwork(c);
 						offset += sizeof(int2);
 					}
 					break;
@@ -474,7 +474,7 @@ void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCData
 					{
 						uint4 c;
 						memcpy(&c, t_data_ptr + offset, sizeof(uint4));
-						t_number = MCSwapInt32HostToNetwork(c);
+						t_number = OXTSwapInt32HostToNetwork(c);
 						offset += sizeof(uint4);
 					}
 					break;
@@ -487,7 +487,7 @@ void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCData
 					{
 						int2 c;
 						memcpy(&c, t_data_ptr + offset, sizeof(int2));
-						t_number = (int2)MCSwapInt16HostToNetwork(c);
+						t_number = (int2)OXTSwapInt16HostToNetwork(c);
 						offset += sizeof(int2);
 					}
 					break;
@@ -496,7 +496,7 @@ void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCData
 					{
 						int4 c;
 						memcpy(&c, t_data_ptr + offset, sizeof(int4));
-						t_number = (int4)MCSwapInt32HostToNetwork(c);
+						t_number = (int4)OXTSwapInt32HostToNetwork(c);
 						offset += sizeof(int4);
 					}
 					break;
@@ -525,7 +525,7 @@ void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCData
 					offset = length;
 					break;
 				}
-				t_success = MCNumberCreateWithReal(t_number, (MCNumberRef&)r_results[t_index]);
+				t_success = OXTNumberCreateWithReal(t_number, (OXTNumberRef&)r_results[t_index]);
 				if (!t_success)
 					break;
 
@@ -554,16 +554,16 @@ void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCData
                 if (cmd == 'U')
                 {
                     // We need to skip all the spaces
-                    MCAutoDataRef t_encoded_space;
+                    OXTAutoDataRef t_encoded_space;
                     const byte_t* t_space_ptr = nil;
                     uindex_t t_space_length = 0;
                     // OXT-Beyond: there is no space to look for in an encoding
                     //   that this platform does not have ("CP1252" is only on
                     //   Windows), and no text below, as with "u".
-                    if (MCStringEncode(MCSTR(" "), t_encoding, false, &t_encoded_space))
+                    if (OXTStringEncode(OXTSTR(" "), t_encoding, false, &t_encoded_space))
                     {
-                        t_space_ptr = MCDataGetBytePtr(*t_encoded_space);
-                        t_space_length = MCDataGetLength(*t_encoded_space);
+                        t_space_ptr = OXTDataGetBytePtr(*t_encoded_space);
+                        t_space_length = OXTDataGetLength(*t_encoded_space);
                     }
                     
                     bool t_space_skipped = t_space_length == 0;
@@ -603,7 +603,7 @@ void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCData
                     }
                 }
                 
-                MCStringCreateWithBytes(t_data_ptr + offset, t_size, t_encoding, false, (MCStringRef&)r_results[t_index]);
+                OXTStringCreateWithBytes(t_data_ptr + offset, t_size, t_encoding, false, (OXTStringRef&)r_results[t_index]);
                                 
                 done++;
                 offset += count;
@@ -639,17 +639,17 @@ void MCFiltersEvalBinaryDecode(MCExecContext& ctxt, MCStringRef p_format, MCData
 	ctxt.Throw();
 }
 
-bool append_to_array(MCAutoByteArray& p_chars, const void* p_bytes, size_t p_byte_count)
+bool append_to_array(OXTAutoByteArray& p_chars, const void* p_bytes, size_t p_byte_count)
 {
 	size_t t_size = p_chars.ByteCount();
 	if (!p_chars.Extend(t_size + p_byte_count))
 		return false;
 
-	MCMemoryCopy(p_chars.Bytes() + t_size, p_bytes, p_byte_count);
+	OXTMemoryCopy(p_chars.Bytes() + t_size, p_bytes, p_byte_count);
 	return true;
 }
 
-bool pad_array(MCAutoByteArray& p_chars, char_t p_pad, size_t p_count)
+bool pad_array(OXTAutoByteArray& p_chars, char_t p_pad, size_t p_count)
 {
 	size_t t_size = p_chars.ByteCount();
 	if (!p_chars.Extend(t_size + p_count))
@@ -661,14 +661,14 @@ bool pad_array(MCAutoByteArray& p_chars, char_t p_pad, size_t p_count)
 	return true;
 }
 
-void MCFiltersEvalBinaryEncode(MCExecContext& ctxt, MCStringRef p_format, MCValueRef *p_params, uindex_t p_param_count, MCDataRef& r_string)
+void OXTFiltersEvalBinaryEncode(OXTExecContext& ctxt, OXTStringRef p_format, OXTValueRef *p_params, uindex_t p_param_count, OXTDataRef& r_string)
 {
-	MCAutoByteArray t_buffer;
+	OXTAutoByteArray t_buffer;
 	uindex_t t_index = 0;
     
     uindex_t t_format_index;
     uindex_t t_format_length;
-    t_format_length = MCStringGetLength(p_format);
+    t_format_length = OXTStringGetLength(p_format);
     t_format_index = 0;
 
 	bool t_success = true;
@@ -677,14 +677,14 @@ void MCFiltersEvalBinaryEncode(MCExecContext& ctxt, MCStringRef p_format, MCValu
 	//   it, else ASCII, as in every build until now. It was never set, so it
 	//   was what was in memory: as Visual Studio 2022 lays out the 64-bit
 	//   engine, and in LiveCode 9.6.3 on Windows, that ended the engine.
-	MCStringEncoding t_encoding = kMCStringEncodingASCII;
+	OXTStringEncoding t_encoding = kOXTStringEncodingASCII;
 
 	while (t_success && t_format_index < t_format_length)
 	{
 		unichar_t cmd;
 		uindex_t count;
         
-		if (!MCU_gettemplate(p_format, t_format_index, cmd, count, t_encoding))
+		if (!OXTU_gettemplate(p_format, t_format_index, cmd, count, t_encoding))
         {
             ctxt . Throw();
             return;
@@ -701,7 +701,7 @@ void MCFiltersEvalBinaryEncode(MCExecContext& ctxt, MCStringRef p_format, MCValu
 			return;
 		}
 
-		MCValueRef t_value = p_params[t_index++];
+		OXTValueRef t_value = p_params[t_index++];
 
 		switch (cmd)
 		{
@@ -713,12 +713,12 @@ void MCFiltersEvalBinaryEncode(MCExecContext& ctxt, MCStringRef p_format, MCValu
 		case 'H':
 		case 'x':
 			{
-				MCAutoStringRef t_string;
+				OXTAutoStringRef t_string;
 				t_success = ctxt.ForceToString(t_value, &t_string);
 				if (!t_success)
 					break;
                                 
-                MCAutoStringRefAsNativeChars t_auto_native;
+                OXTAutoStringRefAsNativeChars t_auto_native;
                 const char_t* t_native;
                 uindex_t t_length;
                 t_success = t_auto_native . Lock(*t_string, t_native, t_length);
@@ -926,25 +926,25 @@ void MCFiltersEvalBinaryEncode(MCExecContext& ctxt, MCStringRef p_format, MCValu
 						}
 					case 'm':
 						{
-							int2 c = MCSwapInt16HostToNetwork((uint2)t_number);
+							int2 c = OXTSwapInt16HostToNetwork((uint2)t_number);
 							t_success = append_to_array(t_buffer, &c, sizeof(int2));
 							break;
 						}
 					case 'M':
 						{
-							uint4 c = MCSwapInt32HostToNetwork((uint4)t_number);
+							uint4 c = OXTSwapInt32HostToNetwork((uint4)t_number);
 							t_success = append_to_array(t_buffer, &c, sizeof(uint4));
 							break;
 						}
 					case 'n':
 						{
-							int2 c = MCSwapInt16HostToNetwork((int2)(int4)t_number);
+							int2 c = OXTSwapInt16HostToNetwork((int2)(int4)t_number);
 							t_success = append_to_array(t_buffer, &c, sizeof(int2));
 							break;
 						}
 					case 'N':
 						{
-							int4 c = MCSwapInt32HostToNetwork((int4)t_number);
+							int4 c = OXTSwapInt32HostToNetwork((int4)t_number);
 							t_success = append_to_array(t_buffer, &c, sizeof(int4));
 							break;
 						}
@@ -976,23 +976,23 @@ void MCFiltersEvalBinaryEncode(MCExecContext& ctxt, MCStringRef p_format, MCValu
         case 'u':
         case 'U':
             {
-                MCAutoStringRef t_param;
+                OXTAutoStringRef t_param;
                 
                 ctxt . ForceToString(t_value, &t_param);
                 
                 if (count == BINARY_ALL)
                 {
                     // Get all the bytes of the encoded string
-                    MCAutoDataRef t_encoded_string;
+                    OXTAutoDataRef t_encoded_string;
                     // OXT-Beyond: not every platform has every encoding, and
                     //   the engine ended when it was not there, here and below.
-                    if (!MCStringEncode(*t_param, t_encoding, false, &t_encoded_string))
+                    if (!OXTStringEncode(*t_param, t_encoding, false, &t_encoded_string))
                     {
                         ctxt.LegacyThrow(EE_BINARYE_BADFORMAT, t_value);
                         return;
                     }
                     
-                    append_to_array(t_buffer, MCDataGetBytePtr(*t_encoded_string), MCDataGetLength(*t_encoded_string));
+                    append_to_array(t_buffer, OXTDataGetBytePtr(*t_encoded_string), OXTDataGetLength(*t_encoded_string));
                 }
                 else
                 {
@@ -1004,27 +1004,27 @@ void MCFiltersEvalBinaryEncode(MCExecContext& ctxt, MCStringRef p_format, MCValu
                     
                     // Loop until we have reached either the output byte-amount specified by the user
                     // or the length of the string given
-                    while (t_byte_pos < count && t_cu_pos < MCStringGetLength(*t_param)
+                    while (t_byte_pos < count && t_cu_pos < OXTStringGetLength(*t_param)
                             && !t_char_offsets)
                     {
-                        MCAutoStringRef t_char_substring;
-                        MCAutoDataRef t_encoded_char;
-                        MCRange t_cu_range;
-                        MCStringMapIndices(*t_param, kMCCharChunkTypeGrapheme, MCRangeMake(t_char_pos, 1), t_cu_range);
+                        OXTAutoStringRef t_char_substring;
+                        OXTAutoDataRef t_encoded_char;
+                        OXTRange t_cu_range;
+                        OXTStringMapIndices(*t_param, kOXTCharChunkTypeGrapheme, OXTRangeMake(t_char_pos, 1), t_cu_range);
                         
-                        MCStringCopySubstring(*t_param, t_cu_range, &t_char_substring);
+                        OXTStringCopySubstring(*t_param, t_cu_range, &t_char_substring);
                         
-                        if (!MCStringEncode(*t_char_substring, t_encoding, false, &t_encoded_char))
+                        if (!OXTStringEncode(*t_char_substring, t_encoding, false, &t_encoded_char))
                         {
                             ctxt.LegacyThrow(EE_BINARYE_BADFORMAT, t_value);
                             return;
                         }
                         
                         // Tests whether the encoded char fits in the amount given
-                        if (t_byte_pos + MCDataGetLength(*t_encoded_char) <= count)
+                        if (t_byte_pos + OXTDataGetLength(*t_encoded_char) <= count)
                         {
-                            append_to_array(t_buffer, MCDataGetBytePtr(*t_encoded_char), MCDataGetLength(*t_encoded_char));
-                            t_byte_pos += MCDataGetLength(*t_encoded_char);
+                            append_to_array(t_buffer, OXTDataGetBytePtr(*t_encoded_char), OXTDataGetLength(*t_encoded_char));
+                            t_byte_pos += OXTDataGetLength(*t_encoded_char);
                             t_cu_pos +=  t_cu_range . length;
                             ++t_char_pos;
                         }
@@ -1039,15 +1039,15 @@ void MCFiltersEvalBinaryEncode(MCExecContext& ctxt, MCStringRef p_format, MCValu
                         if (cmd == 'U')
                         {
                             // We pad with as many spaces as possible
-                            MCAutoDataRef t_encoded_space;
-                            if (!MCStringEncode(MCSTR(" "), t_encoding, false, &t_encoded_space))
+                            OXTAutoDataRef t_encoded_space;
+                            if (!OXTStringEncode(OXTSTR(" "), t_encoding, false, &t_encoded_space))
                             {
                                 ctxt.LegacyThrow(EE_BINARYE_BADFORMAT, t_value);
                                 return;
                             }
                             
-                            const byte_t *t_space_bytes = MCDataGetBytePtr(*t_encoded_space);
-                            uindex_t t_space_length = MCDataGetLength(*t_encoded_space);
+                            const byte_t *t_space_bytes = OXTDataGetBytePtr(*t_encoded_space);
+                            uindex_t t_space_length = OXTDataGetLength(*t_encoded_space);
                             
                             while (t_byte_pos + t_space_length <= count)
                             {
@@ -1080,37 +1080,37 @@ void MCFiltersEvalBinaryEncode(MCExecContext& ctxt, MCStringRef p_format, MCValu
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFiltersEvalUniDecodeToEncoding(MCExecContext& ctxt, MCDataRef p_src, MCNameRef p_lang, MCDataRef& r_dest)
+void OXTFiltersEvalUniDecodeToEncoding(OXTExecContext& ctxt, OXTDataRef p_src, OXTNameRef p_lang, OXTDataRef& r_dest)
 {
-	uinteger_t t_dest_charset = MCU_languagetocharset(MCNameGetString(p_lang));
+	uinteger_t t_dest_charset = OXTU_languagetocharset(OXTNameGetString(p_lang));
 
-	if (MCU_unicodetomultibyte(p_src, t_dest_charset, r_dest))
+	if (OXTU_unicodetomultibyte(p_src, t_dest_charset, r_dest))
 		return;
 
 	ctxt.Throw();
 }
 
-void MCFiltersEvalUniDecodeToNative(MCExecContext& ctxt, MCDataRef p_input, MCStringRef &r_output)
+void OXTFiltersEvalUniDecodeToNative(OXTExecContext& ctxt, OXTDataRef p_input, OXTStringRef &r_output)
 {
-	if (MCStringDecode(p_input, kMCStringEncodingUTF16, false, r_output))
+	if (OXTStringDecode(p_input, kOXTStringEncodingUTF16, false, r_output))
 		return;
 	
 	ctxt.Throw();
 }
 
-void MCFiltersEvalUniEncodeFromEncoding(MCExecContext& ctxt, MCDataRef p_src, MCNameRef p_lang, MCDataRef& r_dest)
+void OXTFiltersEvalUniEncodeFromEncoding(OXTExecContext& ctxt, OXTDataRef p_src, OXTNameRef p_lang, OXTDataRef& r_dest)
 {
-	uinteger_t t_dest_charset = MCU_languagetocharset(MCNameGetString(p_lang));
+	uinteger_t t_dest_charset = OXTU_languagetocharset(OXTNameGetString(p_lang));
 
-	if (MCU_multibytetounicode(p_src, t_dest_charset, r_dest))
+	if (OXTU_multibytetounicode(p_src, t_dest_charset, r_dest))
 		return;
 
 	ctxt.Throw();
 }
 
-void MCFiltersEvalUniEncodeFromNative(MCExecContext& ctxt, MCStringRef p_input, MCDataRef &r_output)
+void OXTFiltersEvalUniEncodeFromNative(OXTExecContext& ctxt, OXTStringRef p_input, OXTDataRef &r_output)
 {
-	if (MCStringEncode(p_input, kMCStringEncodingUTF16, false, r_output))
+	if (OXTStringEncode(p_input, kOXTStringEncodingUTF16, false, r_output))
 		return;
 	
 	ctxt.Throw();

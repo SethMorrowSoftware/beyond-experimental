@@ -25,13 +25,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // One socket that is watched, and what for; or one that was found, and with
 // what
-struct MCWatchedSocket
+struct OXTWatchedSocket
 {
-	// The engine's number for it (MCSocketList::Add). No other socket ever gets
+	// The engine's number for it (OXTSocketList::Add). No other socket ever gets
 	// it, as another one gets its descriptor once this one is closed.
 	uint64_t number;
 	int descriptor;
-	// kMCSocketEventRead and so on
+	// kOXTSocketEventRead and so on
 	uint32_t events;
 };
 
@@ -44,28 +44,28 @@ struct MCWatchedSocket
 // other, and a socket can be closed and deleted while it is being watched.
 //
 // All functions but the thread's own are for one thread, the main one.
-class MCSocketWatcher
+class OXTSocketWatcher
 {
 public:
 	// p_tell is called when something was found, on the watcher's thread. It
 	// sees to it that the main thread calls TakeFound soon.
-	explicit MCSocketWatcher(void (*p_tell)(void));
+	explicit OXTSocketWatcher(void (*p_tell)(void));
 
 	// What to watch from now on. The thread is started if it does not run; false
 	// when it cannot be.
-	bool Watch(const MCWatchedSocket *p_sockets, uindex_t p_count);
+	bool Watch(const OXTWatchedSocket *p_sockets, uindex_t p_count);
 
 	// What was found, if anything. Nothing more is looked for before
 	// LookAgain: what was found would be found again until it is dealt with.
-	void TakeFound(MCAutoArray<MCWatchedSocket>& r_found);
+	void TakeFound(OXTAutoArray<OXTWatchedSocket>& r_found);
 	void LookAgain(void);
 
 	// Ends the thread. Watch starts another one.
 	void Stop(void);
 
 private:
-	MCSocketWatcher(const MCSocketWatcher&);
-	MCSocketWatcher& operator=(const MCSocketWatcher&);
+	OXTSocketWatcher(const OXTSocketWatcher&);
+	OXTSocketWatcher& operator=(const OXTSocketWatcher&);
 
 	bool Start(void);
 	void Wake(void);
@@ -79,13 +79,13 @@ private:
 	pthread_t m_thread;
 
 	// A byte in here wakes the thread
-	MCUnixPipe m_wake;
+	OXTUnixPipe m_wake;
 
 	pthread_mutex_t m_lock;
 	// What both threads use, with the lock:
-	MCAutoArray<MCWatchedSocket> m_sockets;
+	OXTAutoArray<OXTWatchedSocket> m_sockets;
 	bool m_sockets_changed;
-	MCAutoArray<MCWatchedSocket> m_found;
+	OXTAutoArray<OXTWatchedSocket> m_found;
 	// Something was found, and LookAgain was not called yet
 	bool m_holding;
 	// There is a byte in the pipe. There is never more than one, so that a

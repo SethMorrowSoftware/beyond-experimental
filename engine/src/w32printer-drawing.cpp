@@ -40,25 +40,25 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ///////////////////////////////////////////////////////////////////////////////
 
-extern bool MCGImageSplitHBITMAPWithMask(HDC p_dc, MCGImageRef p_image, HBITMAP &r_bitmap, HBITMAP &r_mask);
+extern bool OXTGImageSplitHBITMAPWithMask(HDC p_dc, OXTGImageRef p_image, HBITMAP &r_bitmap, HBITMAP &r_mask);
 extern bool create_temporary_dib(HDC p_dc, uint4 p_width, uint4 p_height, HBITMAP& r_bitmap, void*& r_bits);
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCGDIMetaContext::MCGDIMetaContext(const MCRectangle& p_page)
-	: MCMetaContext(p_page)
+OXTGDIMetaContext::OXTGDIMetaContext(const OXTRectangle& p_page)
+	: OXTMetaContext(p_page)
 {
 }
 
-MCGDIMetaContext::~MCGDIMetaContext(void)
+OXTGDIMetaContext::~OXTGDIMetaContext(void)
 {
 }
 
-void MCGDIMetaContext::render(HDC p_dc, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect)
+void OXTGDIMetaContext::render(HDC p_dc, const OXTPrinterRectangle& p_src_rect, const OXTPrinterRectangle& p_dst_rect)
 {
 	// OXT-Beyond: nothing of a card, or a card made as small as nothing, leaves the page as it
 	//   is. (GDI takes no such scale, and keeps the one of the card before.)
-	if (MCPrinterRectangleIsEmpty(p_src_rect) || MCPrinterRectangleIsEmpty(p_dst_rect))
+	if (OXTPrinterRectangleIsEmpty(p_src_rect) || OXTPrinterRectangleIsEmpty(p_dst_rect))
 		return;
 
 	m_dc = p_dc;
@@ -97,7 +97,7 @@ void MCGDIMetaContext::render(HDC p_dc, const MCPrinterRectangle& p_src_rect, co
 	execute();
 }
 
-static inline DWORD colour_to_pixel(const MCColor& p_colour)
+static inline DWORD colour_to_pixel(const OXTColor& p_colour)
 {
 	return RGB(p_colour . red >> 8, p_colour . green >> 8, p_colour . blue >> 8);
 }
@@ -106,7 +106,7 @@ static inline DWORD colour_to_pixel(const MCColor& p_colour)
 //   number of them goes round twice: after a gap comes a dash.
 #define MAX_DASHES 16
 
-static uint32_t count_dashes(const MCMarkStroke *p_stroke)
+static uint32_t count_dashes(const OXTMarkStroke *p_stroke)
 {
 	uint32_t t_count;
 	t_count = p_stroke -> dash . length;
@@ -115,7 +115,7 @@ static uint32_t count_dashes(const MCMarkStroke *p_stroke)
 
 // OXT-Beyond: adds what a path has to the one that the device has begun, with its ordinates
 //   shifted to the right by p_shift
-static void MCGDIAddPath(HDC p_dc, const uint1 *p_commands, uint32_t p_command_count, const int4 *p_ordinates, int p_shift)
+static void OXTGDIAddPath(HDC p_dc, const uint1 *p_commands, uint32_t p_command_count, const int4 *p_ordinates, int p_shift)
 {
 	POINT t_points[3], t_first, t_last;
 	t_first . x = t_first . y = 0;
@@ -177,7 +177,7 @@ static void MCGDIAddPath(HDC p_dc, const uint1 *p_commands, uint32_t p_command_c
 // OXT-Beyond: where a mark lies that has bounds, and by how much its shape is smaller than
 //   that. (The mark stays as it is, for the picture of something above it that this printer
 //   can't draw.)
-static MCRectangle MCGDIGetBounds(const MCMark *p_mark, uint2& r_inset)
+static OXTRectangle OXTGDIGetBounds(const OXTMark *p_mark, uint2& r_inset)
 {
 	switch(p_mark -> type)
 	{
@@ -192,12 +192,12 @@ static MCRectangle MCGDIGetBounds(const MCMark *p_mark, uint2& r_inset)
 		return p_mark -> arc . bounds;
 	default:
 		r_inset = 0;
-		return MCRectangleMake(0, 0, 0, 0);
+		return OXTRectangleMake(0, 0, 0, 0);
 	}
 }
 
 // OXT-Beyond: the first dot of the printer at or behind an ordinate of a path
-static int4 MCGDIDotOfOrdinate(int4 p_ordinate, int32_t p_window_origin, int32_t p_window_extent, int32_t p_viewport_origin, int32_t p_viewport_extent)
+static int4 OXTGDIDotOfOrdinate(int4 p_ordinate, int32_t p_window_origin, int32_t p_window_extent, int32_t p_viewport_origin, int32_t p_viewport_extent)
 {
 	int64_t t_dots, t_scale;
 	t_dots = ((int64_t)p_ordinate - (int64_t)p_window_origin * PATH_SCALE) * p_viewport_extent;
@@ -212,18 +212,18 @@ static int4 MCGDIDotOfOrdinate(int4 p_ordinate, int32_t p_window_origin, int32_t
 //   the dots from its left and top edges up to those before its right and bottom ones, and
 //   this is what GDI's own function for it tells a printer that draws no dots, as one that
 //   makes a PDF.
-static void MCGDIAddShape(HDC p_dc, const MCMark *p_mark, bool p_on_dots)
+static void OXTGDIAddShape(HDC p_dc, const OXTMark *p_mark, bool p_on_dots)
 {
 	uint2 t_inset;
-	MCRectangle t_bounds;
-	t_bounds = MCGDIGetBounds(p_mark, t_inset);
+	OXTRectangle t_bounds;
+	t_bounds = OXTGDIGetBounds(p_mark, t_inset);
 	// (as the pen has it for a line that is not two units wide)
 	if (p_mark -> stroke != NULL && p_mark -> stroke -> width < 2)
 		t_inset = 1;
 	// (There is something of a shape, however wide its line is. An odd number is the most that
 	// can be taken from its smaller side.)
 	int32_t t_most;
-	t_most = MCMin((int32_t)t_bounds . width, (int32_t)t_bounds . height);
+	t_most = OXTMin((int32_t)t_bounds . width, (int32_t)t_bounds . height);
 	if (t_inset > t_most)
 		t_inset = (uint2)t_most;
 	if (t_inset == t_most && t_inset != 0 && t_inset % 2 == 0)
@@ -233,17 +233,17 @@ static void MCGDIAddShape(HDC p_dc, const MCMark *p_mark, bool p_on_dots)
 	bool t_adjust;
 	t_adjust = t_inset % 2 != 0;
 	t_inset /= 2;
-	t_bounds = MCRectangleMake(t_bounds . x + t_inset, t_bounds . y + t_inset, t_bounds . width - 2 * t_inset, t_bounds . height - 2 * t_inset);
+	t_bounds = OXTRectangleMake(t_bounds . x + t_inset, t_bounds . y + t_inset, t_bounds . width - 2 * t_inset, t_bounds . height - 2 * t_inset);
 
-	MCPath *t_path;
+	OXTPath *t_path;
 	if (p_mark -> type == MARK_TYPE_RECTANGLE)
-		t_path = MCPath::create_rectangle(t_bounds, t_adjust);
+		t_path = OXTPath::create_rectangle(t_bounds, t_adjust);
 	else if (p_mark -> type == MARK_TYPE_ROUND_RECTANGLE)
-		t_path = MCPath::create_rounded_rectangle(t_bounds, p_mark -> round_rectangle . radius / 2, t_adjust);
+		t_path = OXTPath::create_rounded_rectangle(t_bounds, p_mark -> round_rectangle . radius / 2, t_adjust);
 	else if (p_mark -> arc . complete || (p_mark -> stroke == NULL && p_mark -> arc . angle < 360))
-		t_path = MCPath::create_segment(t_bounds, p_mark -> arc . start, p_mark -> arc . angle, t_adjust);
+		t_path = OXTPath::create_segment(t_bounds, p_mark -> arc . start, p_mark -> arc . angle, t_adjust);
 	else
-		t_path = MCPath::create_arc(t_bounds, p_mark -> arc . start, p_mark -> arc . angle, t_adjust);
+		t_path = OXTPath::create_arc(t_bounds, p_mark -> arc . start, p_mark -> arc . angle, t_adjust);
 	if (t_path == nil)
 		return;
 
@@ -258,7 +258,7 @@ static void MCGDIAddShape(HDC p_dc, const MCMark *p_mark, bool p_on_dots)
 	const int4 *t_ordinates;
 	t_ordinates = t_path -> get_ordinates();
 
-	MCAutoArray<int4> t_dots;
+	OXTAutoArray<int4> t_dots;
 	if (p_on_dots && t_extent . cx != 0 && t_extent . cy != 0 && t_dots . New(t_point_count * 2))
 	{
 		POINT t_view_origin;
@@ -267,8 +267,8 @@ static void MCGDIAddShape(HDC p_dc, const MCMark *p_mark, bool p_on_dots)
 		GetViewportExtEx(p_dc, &t_view_extent);
 		for(uint32_t i = 0; i < t_point_count; i++)
 		{
-			t_dots[2 * i] = MCGDIDotOfOrdinate(t_ordinates[2 * i], t_origin . x, t_extent . cx, t_view_origin . x, t_view_extent . cx);
-			t_dots[2 * i + 1] = MCGDIDotOfOrdinate(t_ordinates[2 * i + 1], t_origin . y, t_extent . cy, t_view_origin . y, t_view_extent . cy);
+			t_dots[2 * i] = OXTGDIDotOfOrdinate(t_ordinates[2 * i], t_origin . x, t_extent . cx, t_view_origin . x, t_view_extent . cx);
+			t_dots[2 * i + 1] = OXTGDIDotOfOrdinate(t_ordinates[2 * i + 1], t_origin . y, t_extent . cy, t_view_origin . y, t_view_extent . cy);
 		}
 		t_ordinates = t_dots . Ptr();
 
@@ -282,7 +282,7 @@ static void MCGDIAddShape(HDC p_dc, const MCMark *p_mark, bool p_on_dots)
 		SetWindowExtEx(p_dc, t_extent . cx * PATH_SCALE, t_extent . cy * PATH_SCALE, NULL);
 	}
 
-	MCGDIAddPath(p_dc, t_path -> get_commands(), t_command_count, t_ordinates, 0);
+	OXTGDIAddPath(p_dc, t_path -> get_commands(), t_command_count, t_ordinates, 0);
 
 	SetWindowOrgEx(p_dc, t_origin . x, t_origin . y, NULL);
 	SetWindowExtEx(p_dc, t_extent . cx, t_extent . cy, NULL);
@@ -291,7 +291,7 @@ static void MCGDIAddShape(HDC p_dc, const MCMark *p_mark, bool p_on_dots)
 }
 
 // OXT-Beyond: draws the path that the device has begun
-static void MCGDIDrawPath(HDC p_dc, bool p_is_stroke)
+static void OXTGDIDrawPath(HDC p_dc, bool p_is_stroke)
 {
 	EndPath(p_dc);
 	if (p_is_stroke)
@@ -305,14 +305,14 @@ static void MCGDIDrawPath(HDC p_dc, bool p_is_stroke)
 //   False if it doesn't: of a shape without a line, those functions leave out the last row
 //   and the last column of dots. A piece of an oval gets other ends, and is a curve and two
 //   lines that don't join. And a pen with dashes doesn't stay within the bounds by itself.
-static bool MCGDIDrawShape(HDC p_dc, const MCMark *p_mark)
+static bool OXTGDIDrawShape(HDC p_dc, const OXTMark *p_mark)
 {
 	if (p_mark -> stroke == NULL || p_mark -> stroke -> dash . length != 0)
 		return false;
 
 	uint2 t_inset;
-	MCRectangle t_bounds;
-	t_bounds = MCGDIGetBounds(p_mark, t_inset);
+	OXTRectangle t_bounds;
+	t_bounds = OXTGDIGetBounds(p_mark, t_inset);
 
 	int32_t t_right, t_bottom;
 	t_right = t_bounds . x + t_bounds . width;
@@ -334,7 +334,7 @@ static bool MCGDIDrawShape(HDC p_dc, const MCMark *p_mark)
 	}
 }
 
-bool MCGDIMetaContext::candomark(MCMark *mark)
+bool OXTGDIMetaContext::candomark(OXTMark *mark)
 {
 	// printing transformed images does not seem to work reliably
 	if (mark -> type == MARK_TYPE_IMAGE && mark -> image . descriptor . has_transform)
@@ -342,7 +342,7 @@ bool MCGDIMetaContext::candomark(MCMark *mark)
 		// we can handle scaled images through StretchBlt, only return false here
 		// if the transform includes rotation
 		// OXT-Beyond: by half a turn as well, which came out beside its place
-		MCGAffineTransform t_transform = mark -> image . descriptor . transform;
+		OXTGAffineTransform t_transform = mark -> image . descriptor . transform;
 		if (t_transform.b != 0 || t_transform.c != 0 || t_transform.a < 0 || t_transform.d < 0)
 			return false;
 	}
@@ -367,7 +367,7 @@ bool MCGDIMetaContext::candomark(MCMark *mark)
 // the pieces of a line ran into each other or stood apart. Only a stack whose
 // formatForPrinting is true had it printed at the right size, in whole points,
 // and has it so still (p_scale 1).
-static HFONT MCGDICreateTextFont(MCFontStruct *p_font, int p_scale)
+static HFONT OXTGDICreateTextFont(OXTFontStruct *p_font, int p_scale)
 {
 	LOGFONTW t_logfont;
 	if (GetObjectW((HFONT)p_font -> fid, sizeof(LOGFONTW), &t_logfont) == 0)
@@ -379,17 +379,17 @@ static HFONT MCGDICreateTextFont(MCFontStruct *p_font, int p_scale)
 
 // OXT-Beyond: the font, made from the one selected into p_dc, that draws the
 //   text at the width the layout measured it at, for a face whose width
-//   a LOGFONT cannot hold (MCGFontGetPlatformFaceStretch): GDI knows a
+//   a LOGFONT cannot hold (OXTGFontGetPlatformFaceStretch): GDI knows a
 //   condensed or expanded face only by its family, and draws the family's
 //   normal width. nil for every other font, and whenever the widths cannot be
 //   found or already agree.
-static HFONT MCGDIFontAtMeasuredWidth(HDC p_dc, MCFontRef p_font, int p_scale, MCStringRef p_text, const unichar_t *p_chars, uindex_t p_char_count)
+static HFONT OXTGDIFontAtMeasuredWidth(HDC p_dc, OXTFontRef p_font, int p_scale, OXTStringRef p_text, const unichar_t *p_chars, uindex_t p_char_count)
 {
-	if (MCGFontGetPlatformFaceStretch(MCFontGetFontStruct(p_font) -> fid) == 5)
+	if (OXTGFontGetPlatformFaceStretch(OXTFontGetFontStruct(p_font) -> fid) == 5)
 		return nil;
 
-	MCGFloat t_measured;
-	t_measured = MCFontMeasureTextFloat(p_font, p_text, MCGAffineTransformMakeIdentity()) * p_scale;
+	OXTGFloat t_measured;
+	t_measured = OXTFontMeasureTextFloat(p_font, p_text, OXTGAffineTransformMakeIdentity()) * p_scale;
 
 	SIZE t_extent;
 	TEXTMETRICW t_metrics;
@@ -408,23 +408,23 @@ static HFONT MCGDIFontAtMeasuredWidth(HDC p_dc, MCFontRef p_font, int p_scale, M
 	return CreateFontIndirectW(&t_logfont);
 }
 
-static void MCGDIDrawText(HDC p_dc, MCMark *p_mark)
+static void OXTGDIDrawText(HDC p_dc, OXTMark *p_mark)
 {
-	MCFontStruct *f;
-	f = MCFontGetFontStruct(p_mark -> text . font);
+	OXTFontStruct *f;
+	f = OXTFontGetFontStruct(p_mark -> text . font);
 
-	MCAutoStringRef t_text;
+	OXTAutoStringRef t_text;
 	if (p_mark -> text . unicode_override)
-		/* UNCHECKED */ MCStringCreateWithChars((const unichar_t *)p_mark -> text . data, p_mark -> text . length, &t_text);
+		/* UNCHECKED */ OXTStringCreateWithChars((const unichar_t *)p_mark -> text . data, p_mark -> text . length, &t_text);
 	else
-		/* UNCHECKED */ MCStringCreateWithNativeChars((const char_t *)p_mark -> text . data, p_mark -> text . length, &t_text);
+		/* UNCHECKED */ OXTStringCreateWithNativeChars((const char_t *)p_mark -> text . data, p_mark -> text . length, &t_text);
 
 	int t_scale;
 	t_scale = f -> printer ? 1 : TEXT_SCALE;
 
-	MCAutoStringRefAsWString t_chars;
+	OXTAutoStringRefAsWString t_chars;
 	HFONT t_font;
-	t_font = MCGDICreateTextFont(f, t_scale);
+	t_font = OXTGDICreateTextFont(f, t_scale);
 	if (t_font == nil || *t_text == nil || !t_chars . Lock(*t_text))
 	{
 		if (t_font != nil)
@@ -443,7 +443,7 @@ static void MCGDIDrawText(HDC p_dc, MCMark *p_mark)
 	t_old_font = SelectObject(p_dc, t_font);
 
 	HFONT t_width_font;
-	t_width_font = MCGDIFontAtMeasuredWidth(p_dc, p_mark -> text . font, t_scale, *t_text, *t_chars, t_chars . Size());
+	t_width_font = OXTGDIFontAtMeasuredWidth(p_dc, p_mark -> text . font, t_scale, *t_text, *t_chars, t_chars . Size());
 	if (t_width_font != nil)
 		SelectObject(p_dc, t_width_font);
 
@@ -467,7 +467,7 @@ static void MCGDIDrawText(HDC p_dc, MCMark *p_mark)
 	SetWindowExtEx(p_dc, t_extent . cx, t_extent . cy, NULL);
 }
 
-void MCGDIMetaContext::domark(MCMark *p_mark)
+void OXTGDIMetaContext::domark(OXTMark *p_mark)
 {
 	HDC t_dc;
 	HGDIOBJ t_old_pen = NULL;
@@ -540,7 +540,7 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 
             // MM-2014-04-23: [[ Bug 11884 ]] If we want to inset this mark, use the PS_INSIDEFRAME pen type.
 			uint2 t_inset;
-			MCGDIGetBounds(p_mark, t_inset);
+			OXTGDIGetBounds(p_mark, t_inset);
 			if (t_width < 2 || t_inset > 0)
 				t_style |= PS_INSIDEFRAME;
 		}
@@ -570,7 +570,7 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 		SelectObject(t_dc, GetStockObject(NULL_BRUSH));
 
 		// OXT-Beyond: how long a corner can be is for the graphic to say
-		SetMiterLimit(t_dc, p_mark -> stroke -> width == 0 ? 10.0f : MCMax((FLOAT)p_mark -> stroke -> miter_limit, 1.0f), NULL);
+		SetMiterLimit(t_dc, p_mark -> stroke -> width == 0 ? 10.0f : OXTMax((FLOAT)p_mark -> stroke -> miter_limit, 1.0f), NULL);
 	}
 	else if (p_mark -> fill != NULL)
 	{
@@ -637,9 +637,9 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 			SetPolyFillMode(t_dc, p_mark -> path . evenodd ? ALTERNATE : WINDING);
 			if (!t_is_pattern_fill)
 				BeginPath(t_dc);
-			MCGDIAddPath(t_dc, p_mark -> path . commands, p_mark -> path . command_count, p_mark -> path . ordinates, PATH_SHIFT);
+			OXTGDIAddPath(t_dc, p_mark -> path . commands, p_mark -> path . command_count, p_mark -> path . ordinates, PATH_SHIFT);
 			if (!t_is_pattern_fill)
-				MCGDIDrawPath(t_dc, p_mark -> stroke != NULL);
+				OXTGDIDrawPath(t_dc, p_mark -> stroke != NULL);
 		break;
 
 		case MARK_TYPE_TEXT:
@@ -651,23 +651,23 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 			}
 			else
 				SetBkMode(t_dc, TRANSPARENT);
-			MCGDIDrawText(t_dc, p_mark);
+			OXTGDIDrawText(t_dc, p_mark);
 		break;
 
 		case MARK_TYPE_RECTANGLE:
 		case MARK_TYPE_ROUND_RECTANGLE:
 		case MARK_TYPE_ARC:
-			if (!MCGDIDrawShape(t_dc, p_mark))
+			if (!OXTGDIDrawShape(t_dc, p_mark))
 			{
 				if (!t_is_pattern_fill)
 					BeginPath(t_dc);
-				MCGDIAddShape(t_dc, p_mark, p_mark -> type == MARK_TYPE_RECTANGLE && p_mark -> stroke == NULL && !t_is_pattern_fill);
+				OXTGDIAddShape(t_dc, p_mark, p_mark -> type == MARK_TYPE_RECTANGLE && p_mark -> stroke == NULL && !t_is_pattern_fill);
 				if (!t_is_pattern_fill)
 				{
 					// (None of these crosses itself, so either mode fills all of it. This is the
 					// one that GDI's own functions for these shapes give to the printer.)
 					SetPolyFillMode(t_dc, WINDING);
-					MCGDIDrawPath(t_dc, p_mark -> stroke != NULL);
+					OXTGDIDrawPath(t_dc, p_mark -> stroke != NULL);
 				}
 			}
 		break;
@@ -676,7 +676,7 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 		{
 			// OXT-Beyond: has a DC in no-UI mode too (w32dc.h)
 			HDC t_src_dc;
-			t_src_dc = MCWin32GetScreenSourceDC();
+			t_src_dc = OXTWin32GetScreenSourceDC();
 
 			// Work out source/dst sizes and decompressed bitmap
 			HBITMAP t_src_bitmap = nil;
@@ -689,14 +689,14 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 			DWORD t_err;
 			if (p_mark->image.descriptor.image != nil)
 			{
-				/* UNCHECKED */ MCGImageSplitHBITMAPWithMask(t_src_dc, p_mark->image.descriptor.image, t_src_bitmap, t_src_mask);
-				t_src_width = MCGImageGetWidth(p_mark->image.descriptor.image);
-				t_src_height = MCGImageGetHeight(p_mark->image.descriptor.image);
+				/* UNCHECKED */ OXTGImageSplitHBITMAPWithMask(t_src_dc, p_mark->image.descriptor.image, t_src_bitmap, t_src_mask);
+				t_src_width = OXTGImageGetWidth(p_mark->image.descriptor.image);
+				t_src_height = OXTGImageGetHeight(p_mark->image.descriptor.image);
 			}
 
 			// OXT-Beyond: an image with two pixels to a point was printed twice as large, and
 			//   one that is resized could be a point too small.
-			MCGFloat t_across, t_down;
+			OXTGFloat t_across, t_down;
 			t_across = t_src_width / p_mark -> image . xscale();
 			t_down = t_src_height / p_mark -> image . yscale();
 			if (p_mark->image.descriptor.has_transform)
@@ -711,7 +711,7 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 			// Pass JPEG data straight through to the printer, if it supports such data.
 			bool t_handled;
 			t_handled = false;
-			if (p_mark -> image . descriptor . data_type == kMCImageDataJPEG)
+			if (p_mark -> image . descriptor . data_type == kOXTImageDataJPEG)
 			{
 				DWORD t_test;
 				t_test = CHECKJPEGFORMAT;
@@ -774,18 +774,18 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 		RECT t_clip;
 		GetClipBox(t_dc, &t_clip);
 
-		MCGImageRef t_image;
-		MCGAffineTransform t_transform;
+		OXTGImageRef t_image;
+		OXTGAffineTransform t_transform;
 
 		// IM-2014-05-13: [[ HiResPatterns ]] Update pattern access to use lock function
-		if (MCPatternLockForContextTransform(p_mark->fill->pattern, MCGAffineTransformMakeIdentity(), t_image, t_transform))
+		if (OXTPatternLockForContextTransform(p_mark->fill->pattern, OXTGAffineTransformMakeIdentity(), t_image, t_transform))
 		{
-			MCGRectangle t_src_rect;
-			t_src_rect = MCGRectangleMake(0, 0,
-				MCGImageGetWidth(t_image), MCGImageGetHeight(t_image));
+			OXTGRectangle t_src_rect;
+			t_src_rect = OXTGRectangleMake(0, 0,
+				OXTGImageGetWidth(t_image), OXTGImageGetHeight(t_image));
 
-			MCGRectangle t_dst_rect;
-			t_dst_rect = MCGRectangleApplyAffineTransform(t_src_rect, t_transform);
+			OXTGRectangle t_dst_rect;
+			t_dst_rect = OXTGRectangleApplyAffineTransform(t_src_rect, t_transform);
 
 			// Now create a suitable pattern by tiling out the selected pattern to be
 			// at least 32x32
@@ -805,18 +805,18 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 			HBITMAP t_pattern = nil;
 			void *t_bits = nil;
 			/* UNCHECKED */ create_temporary_dib(t_src_dc, t_width, t_height, t_pattern, t_bits);
-			MCGContextRef t_context = nil;
-			/* UNCHECKED */ MCGContextCreateWithPixels(t_width, t_height, t_width * sizeof(uint32_t), t_bits, true, t_context);
+			OXTGContextRef t_context = nil;
+			/* UNCHECKED */ OXTGContextCreateWithPixels(t_width, t_height, t_width * sizeof(uint32_t), t_bits, true, t_context);
 
 			// IM-2013-08-14: [[ ResIndependence ]] Apply pattern scale factor
 			// MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was nearest).
-			MCGContextSetFillPattern(t_context, t_image, t_transform, kMCGImageFilterNone);
-			MCGContextAddRectangle(t_context, MCGRectangleMake(0, 0, t_width, t_height));
-			MCGContextFill(t_context);
+			OXTGContextSetFillPattern(t_context, t_image, t_transform, kOXTGImageFilterNone);
+			OXTGContextAddRectangle(t_context, OXTGRectangleMake(0, 0, t_width, t_height));
+			OXTGContextFill(t_context);
 
-			MCGContextRelease(t_context);
+			OXTGContextRelease(t_context);
 
-			MCPatternUnlock(p_mark->fill->pattern, t_image);
+			OXTPatternUnlock(p_mark->fill->pattern, t_image);
 
 
 			// Finally adjust the starting position based on origin, and tile the clip.
@@ -858,11 +858,11 @@ void MCGDIMetaContext::domark(MCMark *p_mark)
 
 #define SCALE 4
 
-bool MCGDIMetaContext::begincomposite(const MCRectangle& p_mark_clip, MCGContextRef &r_context)
+bool OXTGDIMetaContext::begincomposite(const OXTRectangle& p_mark_clip, OXTGContextRef &r_context)
 {
 	bool t_success = true;
 
-	MCGContextRef t_context = nil;
+	OXTGContextRef t_context = nil;
 	void *t_bits = nil;
 
 	HBITMAP t_bitmap;
@@ -875,15 +875,15 @@ bool MCGDIMetaContext::begincomposite(const MCRectangle& p_mark_clip, MCGContext
 	t_height = p_mark_clip . height * t_scale;
 
 	// OXT-Beyond: has a DC in no-UI mode too (w32dc.h)
-	t_success = create_temporary_dib(MCWin32GetScreenSourceDC(), t_width, t_height, t_bitmap, t_bits);
+	t_success = create_temporary_dib(OXTWin32GetScreenSourceDC(), t_width, t_height, t_bitmap, t_bits);
 
 	if (t_success)
-		t_success = MCGContextCreateWithPixels(t_width, t_height, t_width * sizeof(uint32_t), t_bits, true, t_context);
+		t_success = OXTGContextCreateWithPixels(t_width, t_height, t_width * sizeof(uint32_t), t_bits, true, t_context);
 	
 	if (t_success)
 	{
-		MCGContextScaleCTM(t_context, t_scale, t_scale);
-		MCGContextTranslateCTM(t_context, -(MCGFloat)p_mark_clip . x, -(MCGFloat)p_mark_clip . y);
+		OXTGContextScaleCTM(t_context, t_scale, t_scale);
+		OXTGContextTranslateCTM(t_context, -(OXTGFloat)p_mark_clip . x, -(OXTGFloat)p_mark_clip . y);
 
 		m_composite_context = t_context;
 		m_composite_bitmap = t_bitmap;
@@ -893,7 +893,7 @@ bool MCGDIMetaContext::begincomposite(const MCRectangle& p_mark_clip, MCGContext
 	}
 	else
 	{
-		MCGContextRelease(t_context);
+		OXTGContextRelease(t_context);
 		
 		if (t_bitmap != nil)
 			DeleteObject(t_bitmap);
@@ -903,12 +903,12 @@ bool MCGDIMetaContext::begincomposite(const MCRectangle& p_mark_clip, MCGContext
 }
 
 // (the picture is copied onto the page, over all that is there)
-bool MCGDIMetaContext::cancompositeclear(void)
+bool OXTGDIMetaContext::cancompositeclear(void)
 {
 	return false;
 }
 
-void MCGDIMetaContext::endcomposite(void)
+void OXTGDIMetaContext::endcomposite(void)
 {
 	POINT t_old_org;
 	SIZE t_old_ext;
@@ -921,7 +921,7 @@ void MCGDIMetaContext::endcomposite(void)
 	SelectClipRgn(m_dc, NULL);
 
 	// OXT-Beyond: has a DC in no-UI mode too (w32dc.h)
-	HDC t_src_dc = MCWin32GetScreenSourceDC();
+	HDC t_src_dc = OXTWin32GetScreenSourceDC();
 	HGDIOBJ t_old_bitmap = SelectObject(t_src_dc, m_composite_bitmap);
 
 	BitBlt(m_dc, m_composite_rect . x * SCALE, m_composite_rect . y * SCALE, m_composite_rect . width * SCALE, m_composite_rect . height * SCALE, t_src_dc, 0, 0, SRCCOPY);
@@ -932,7 +932,7 @@ void MCGDIMetaContext::endcomposite(void)
 	SetWindowOrgEx(m_dc, t_old_org . x, t_old_org . y, NULL);
 	SetWindowExtEx(m_dc, t_old_ext . cx, t_old_ext . cy, NULL);
 
-	MCGContextRelease(m_composite_context);
+	OXTGContextRelease(m_composite_context);
 	m_composite_context = nil;
 
 	DeleteObject(m_composite_bitmap);

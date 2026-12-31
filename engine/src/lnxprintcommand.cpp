@@ -33,35 +33,35 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // The words of a command that prints
 
 // Adds a word to a command for the shell, whatever is in the word
-bool MCLinuxPrintAppendWord(MCStringRef x_command, MCStringRef p_word)
+bool OXTLinuxPrintAppendWord(OXTStringRef x_command, OXTStringRef p_word)
 {
-    MCAutoStringRef t_word;
-    return MCStringMutableCopy(p_word, &t_word) &&
-           MCStringFindAndReplace(*t_word, MCSTR("'"), MCSTR("'\\''"), kMCStringOptionCompareExact) &&
-           MCStringAppendFormat(x_command, " '%@'", *t_word);
+    OXTAutoStringRef t_word;
+    return OXTStringMutableCopy(p_word, &t_word) &&
+           OXTStringFindAndReplace(*t_word, OXTSTR("'"), OXTSTR("'\\''"), kOXTStringOptionCompareExact) &&
+           OXTStringAppendFormat(x_command, " '%@'", *t_word);
 }
 
-bool MCLinuxPrintAppendOption(MCStringRef x_options, const char *p_name, const char *p_value)
+bool OXTLinuxPrintAppendOption(OXTStringRef x_options, const char *p_name, const char *p_value)
 {
-    MCAutoStringRef t_value, t_option;
-    if (!MCStringCreateWithBytes((const byte_t *)p_value, strlen(p_value), kMCStringEncodingUTF8, false, &t_value) ||
-        !MCStringCreateMutable(0, &t_option) ||
-        !MCStringAppendFormat(*t_option, "%s=", p_name))
+    OXTAutoStringRef t_value, t_option;
+    if (!OXTStringCreateWithBytes((const byte_t *)p_value, strlen(p_value), kOXTStringEncodingUTF8, false, &t_value) ||
+        !OXTStringCreateMutable(0, &t_option) ||
+        !OXTStringAppendFormat(*t_option, "%s=", p_name))
         return false;
 
     // lp takes a space for the start of another option, and reads quotes
-    for (uindex_t i = 0; i < MCStringGetLength(*t_value); i++)
+    for (uindex_t i = 0; i < OXTStringGetLength(*t_value); i++)
     {
-        unichar_t t_char = MCStringGetCharAtIndex(*t_value, i);
+        unichar_t t_char = OXTStringGetCharAtIndex(*t_value, i);
         if ((t_char == ' ' || t_char == '\'' || t_char == '"' || t_char == '\\' || t_char == '{') &&
-            !MCStringAppendChar(*t_option, '\\'))
+            !OXTStringAppendChar(*t_option, '\\'))
             return false;
-        if (!MCStringAppendChar(*t_option, t_char))
+        if (!OXTStringAppendChar(*t_option, t_char))
             return false;
     }
 
-    return MCStringAppendFormat(x_options, " -o") &&
-           MCLinuxPrintAppendWord(x_options, *t_option);
+    return OXTStringAppendFormat(x_options, " -o") &&
+           OXTLinuxPrintAppendWord(x_options, *t_option);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <stdio.h>
 
 #include "Scanner.h"
@@ -144,7 +148,7 @@ static bool ParserReport(ParserRef self, Position p_where, ParserError p_error, 
 		}
 		break;
 	case kParserErrorNone:
-		MCUnreachableReturn(false);
+		OXTUnreachableReturn(false);
 		break;
 	}
 	

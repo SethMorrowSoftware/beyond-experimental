@@ -39,10 +39,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsExecFlipSelection(MCExecContext& ctxt, bool p_horizontal)
+void OXTGraphicsExecFlipSelection(OXTExecContext& ctxt, bool p_horizontal)
 {
     // MW-2013-07-01: [[ Bug 10999 ]] Throw an error if the image is not editable.
-    MCImage *t_image = MCImage::getactive();
+    OXTImage *t_image = OXTImage::getactive();
     if (t_image != nil && t_image->getflag(F_HAS_FILENAME))
     {
         ctxt . LegacyThrow(EE_FLIP_NOTIMAGE);
@@ -53,9 +53,9 @@ void MCGraphicsExecFlipSelection(MCExecContext& ctxt, bool p_horizontal)
 		t_image->flipsel(p_horizontal);
 }
 
-void MCGraphicsExecFlipImage(MCExecContext& ctxt, MCImage *p_image, bool p_horizontal)
+void OXTGraphicsExecFlipImage(OXTExecContext& ctxt, OXTImage *p_image, bool p_horizontal)
 {
-	MCToolsRemember();
+	OXTToolsRemember();
 
     // SN-2014-07-23: [[ Bug 12918 ]] Ported bugfix 11300 to 7.0
     // MW-2013-10-25: [[ Bug 11300 ]] If this is a reference image, then flip using
@@ -66,25 +66,25 @@ void MCGraphicsExecFlipImage(MCExecContext& ctxt, MCImage *p_image, bool p_horiz
         return;
     }
 
-	MCImageHandle t_image = p_image->GetHandle();
+	OXTImageHandle t_image = p_image->GetHandle();
 	p_image->selimage();
 
 	// (A handler of undoChanged can delete the image, choose another tool or select another image)
 	if (t_image)
 		t_image->flipsel(p_horizontal);
 
-	if (MCToolsGetCurrent() == T_SELECT)
-		MCToolsGoBack();
+	if (OXTToolsGetCurrent() == T_SELECT)
+		OXTToolsGoBack();
     
     // IM-2013-06-28: [[ Bug 10999 ]] ensure there is an active image when calling endsel() method
-    MCImage *t_active = MCImage::getactive();
+    OXTImage *t_active = OXTImage::getactive();
     if (t_active != nil)
         t_active -> endsel();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsRotateImage(MCImage *image, integer_t angle)
+void OXTGraphicsRotateImage(OXTImage *image, integer_t angle)
 {
 	angle %= 360;
 	if (angle < 0)
@@ -93,12 +93,12 @@ void MCGraphicsRotateImage(MCImage *image, integer_t angle)
 		image->rotatesel(angle);
 }
 
-void MCGraphicsExecRotateSelection(MCExecContext& ctxt, integer_t angle)
+void OXTGraphicsExecRotateSelection(OXTExecContext& ctxt, integer_t angle)
 {
-	MCGraphicsRotateImage(MCImage::getactive(), angle);
+	OXTGraphicsRotateImage(OXTImage::getactive(), angle);
 }
 
-void MCGraphicsExecRotateImage(MCExecContext& ctxt, MCImage *image, integer_t angle)
+void OXTGraphicsExecRotateImage(OXTExecContext& ctxt, OXTImage *image, integer_t angle)
 {
 	if (!image->iseditable())
 	{
@@ -106,12 +106,12 @@ void MCGraphicsExecRotateImage(MCExecContext& ctxt, MCImage *image, integer_t an
 		return;
 	}
 
-	MCGraphicsRotateImage(image, angle);
+	OXTGraphicsRotateImage(image, angle);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsExecCropImage(MCExecContext& ctxt, MCImage *p_image, MCRectangle p_bounds)
+void OXTGraphicsExecCropImage(OXTExecContext& ctxt, OXTImage *p_image, OXTRectangle p_bounds)
 {
 	if (p_image != nil)
 	{
@@ -126,35 +126,35 @@ void MCGraphicsExecCropImage(MCExecContext& ctxt, MCImage *p_image, MCRectangle 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsExecResetPaint(MCExecContext& ctxt) 
+void OXTGraphicsExecResetPaint(OXTExecContext& ctxt) 
 {
-    MCImage::forgetedited();
+    OXTImage::forgetedited();
     
 		// MDW-2016-05-06 [[ bugfix_17553 ]] set brush defaults using validators
-    MCInterfaceSetBrush(ctxt, 8);
-    MCInterfaceSetSpray(ctxt, 34);
-    MCInterfaceSetEraser(ctxt, 2);
-    MCInterfaceResetPaintToolSettings();
-    MCLegacySetMultiple(ctxt, false);
-    MCLegacySetMultiSpace(ctxt, 1);
+    OXTInterfaceSetBrush(ctxt, 8);
+    OXTInterfaceSetSpray(ctxt, 34);
+    OXTInterfaceSetEraser(ctxt, 2);
+    OXTInterfaceResetPaintToolSettings();
+    OXTLegacySetMultiple(ctxt, false);
+    OXTLegacySetMultiSpace(ctxt, 1);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsExecPrepareImage(MCExecContext& ctxt, MCImage *image)
+void OXTGraphicsExecPrepareImage(OXTExecContext& ctxt, OXTImage *image)
 {
 	image -> prepareimage();
 }
 
-void MCGraphicsExecPrepareImageFile(MCExecContext& ctxt, MCStringRef p_filename)
+void OXTGraphicsExecPrepareImageFile(OXTExecContext& ctxt, OXTStringRef p_filename)
 {
-	MCAutoStringRef t_resolved;
-//	MCAutoStringRef t_fixed;
-	/* UNCHECKED */ MCS_resolvepath(p_filename, &t_resolved);
-	//		MCU_fix_path(t_filename);
+	OXTAutoStringRef t_resolved;
+//	OXTAutoStringRef t_fixed;
+	/* UNCHECKED */ OXTS_resolvepath(p_filename, &t_resolved);
+	//		OXTU_fix_path(t_filename);
 	
-	MCImageRep *t_rep;
-	MCImageRepGetReferenced(*t_resolved, t_rep);
+	OXTImageRep *t_rep;
+	OXTImageRepGetReferenced(*t_resolved, t_rep);
 	
 	if (t_rep != nil)
 	{
@@ -167,19 +167,19 @@ void MCGraphicsExecPrepareImageFile(MCExecContext& ctxt, MCStringRef p_filename)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsGetImageCacheLimit(MCExecContext &ctxt, uinteger_t &r_value)
+void OXTGraphicsGetImageCacheLimit(OXTExecContext &ctxt, uinteger_t &r_value)
 {
-	r_value = MCCachedImageRep::GetCacheLimit();
+	r_value = OXTCachedImageRep::GetCacheLimit();
 }
 
-void MCGraphicsSetImageCacheLimit(MCExecContext &ctxt, uinteger_t p_value)
+void OXTGraphicsSetImageCacheLimit(OXTExecContext &ctxt, uinteger_t p_value)
 {
-	MCCachedImageRep::SetCacheLimit(p_value);
+	OXTCachedImageRep::SetCacheLimit(p_value);
 }
 
-void MCGraphicsGetImageCacheUsage(MCExecContext &ctxt, uinteger_t &r_value)
+void OXTGraphicsGetImageCacheUsage(OXTExecContext &ctxt, uinteger_t &r_value)
 {
-	r_value = MCCachedImageRep::GetCacheUsage();
+	r_value = OXTCachedImageRep::GetCacheUsage();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

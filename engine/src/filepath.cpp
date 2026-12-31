@@ -27,76 +27,76 @@
 
 #include "filepath.h"
 
-bool MCPathIsRemoteURL(MCStringRef p_path)
+bool OXTPathIsRemoteURL(OXTStringRef p_path)
 {
-	return MCStringBeginsWithCString(p_path, (char_t*)"http://", kMCStringOptionCompareCaseless) ||
-	MCStringBeginsWithCString(p_path, (char_t*)"https://", kMCStringOptionCompareCaseless) ||
-	MCStringBeginsWithCString(p_path, (char_t*)"ftp://", kMCStringOptionCompareCaseless);
+	return OXTStringBeginsWithCString(p_path, (char_t*)"http://", kOXTStringOptionCompareCaseless) ||
+	OXTStringBeginsWithCString(p_path, (char_t*)"https://", kOXTStringOptionCompareCaseless) ||
+	OXTStringBeginsWithCString(p_path, (char_t*)"ftp://", kOXTStringOptionCompareCaseless);
 }
 
-bool MCPathBeginsWithSeparator(MCStringRef p_path)
+bool OXTPathBeginsWithSeparator(OXTStringRef p_path)
 {
-	return MCStringGetLength(p_path) > 0 && MCStringGetNativeCharAtIndex(p_path, 0) == '/';
+	return OXTStringGetLength(p_path) > 0 && OXTStringGetNativeCharAtIndex(p_path, 0) == '/';
 }
 
-bool MCPathBeginsWithWindowsDriveLetter(MCStringRef p_path)
+bool OXTPathBeginsWithWindowsDriveLetter(OXTStringRef p_path)
 {
-	return MCStringGetLength(p_path) > 1 && MCStringGetNativeCharAtIndex(p_path, 1) == ':';
+	return OXTStringGetLength(p_path) > 1 && OXTStringGetNativeCharAtIndex(p_path, 1) == ':';
 }
 
-bool MCPathIsAbsolute(MCStringRef p_path)
+bool OXTPathIsAbsolute(OXTStringRef p_path)
 {
-	return MCPathBeginsWithSeparator(p_path) || MCPathBeginsWithWindowsDriveLetter(p_path);
+	return OXTPathBeginsWithSeparator(p_path) || OXTPathBeginsWithWindowsDriveLetter(p_path);
 }
 
-bool MCPathEndsWithSeparator(MCStringRef p_path)
+bool OXTPathEndsWithSeparator(OXTStringRef p_path)
 {
 	uindex_t t_length;
-	t_length = MCStringGetLength(p_path);
+	t_length = OXTStringGetLength(p_path);
 	
-	if (MCStringGetNativeCharAtIndex(p_path, t_length - 1) == '/')
+	if (OXTStringGetNativeCharAtIndex(p_path, t_length - 1) == '/')
 		return true;
 	
-	if (t_length == 2 && MCPathBeginsWithWindowsDriveLetter(p_path))
+	if (t_length == 2 && OXTPathBeginsWithWindowsDriveLetter(p_path))
 		return true;
 	
 	return false;
 }
 
-bool MCPathAppend(MCStringRef p_base, MCStringRef p_path, MCStringRef &r_new)
+bool OXTPathAppend(OXTStringRef p_base, OXTStringRef p_path, OXTStringRef &r_new)
 {
-	if (MCStringIsEmpty(p_path))
-		return MCStringCopy(p_base, r_new);
+	if (OXTStringIsEmpty(p_path))
+		return OXTStringCopy(p_base, r_new);
 	
-	if (MCStringIsEmpty(p_base))
-		return MCStringCopy(p_path, r_new);
+	if (OXTStringIsEmpty(p_base))
+		return OXTStringCopy(p_path, r_new);
 	
-	MCAutoStringRef t_new;
-	if (!MCStringMutableCopy(p_base, &t_new))
+	OXTAutoStringRef t_new;
+	if (!OXTStringMutableCopy(p_base, &t_new))
 		return false;
 	
 	uindex_t t_offset;
 	t_offset = 0;
 	
 	// skip over any extraneous path separators in the suffix
-	while (t_offset < MCStringGetLength(p_path) && MCStringGetNativeCharAtIndex(p_path, t_offset) == '/')
+	while (t_offset < OXTStringGetLength(p_path) && OXTStringGetNativeCharAtIndex(p_path, t_offset) == '/')
 		t_offset++;
 	
-	if (!MCPathEndsWithSeparator(*t_new))
+	if (!OXTPathEndsWithSeparator(*t_new))
 	{
 		if (t_offset > 0)
 			// suffix begins with at least one path separator so copy that
 			t_offset--;
 		else
 			// need to add separator between prefix & suffix.
-			if (!MCStringAppendNativeChar(*t_new, '/'))
+			if (!OXTStringAppendNativeChar(*t_new, '/'))
 				return false;
 	}
 	
-	if (!MCStringAppendSubstring(*t_new, p_path, MCRangeMakeMinMax(t_offset, MCStringGetLength(p_path))))
+	if (!OXTStringAppendSubstring(*t_new, p_path, OXTRangeMakeMinMax(t_offset, OXTStringGetLength(p_path))))
 		return false;
 	
-	return MCStringCopy(*t_new, r_new);
+	return OXTStringCopy(*t_new, r_new);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -117,14 +117,14 @@ inline index_t strmove(unichar_t *p_dest, const unichar_t *p_src, bool p_same_st
 }
 
 // MW-2004-11-26: Replace strcpy with strmov - overalapping regions (VG)
-void MCU_fix_path(MCStringRef in, MCStringRef& r_out)
+void OXTU_fix_path(OXTStringRef in, OXTStringRef& r_out)
 {
     unichar_t *t_unicode_str;
     uindex_t t_length;
-    t_length = MCStringGetLength(in);
+    t_length = OXTStringGetLength(in);
     
     t_unicode_str = new (nothrow) unichar_t[t_length + 1];
-    t_length = MCStringGetChars(in, MCRangeMake(0, t_length), t_unicode_str);
+    t_length = OXTStringGetChars(in, OXTRangeMake(0, t_length), t_unicode_str);
     t_unicode_str[t_length] = 0;
 
     unichar_t *fptr = t_unicode_str; //pointer to search forward in curdir
@@ -191,6 +191,6 @@ void MCU_fix_path(MCStringRef in, MCStringRef& r_out)
 					fptr++;
 	}
     
-    /* UNCHECKED */ MCStringCreateWithChars(t_unicode_str, t_length, r_out);
+    /* UNCHECKED */ OXTStringCreateWithChars(t_unicode_str, t_length, r_out);
     delete[] t_unicode_str;
 }

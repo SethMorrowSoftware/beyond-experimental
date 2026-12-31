@@ -27,156 +27,156 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // Creates an indirect mutable array with contents.
-static bool __MCArrayCreateIndirect(__MCArray *contents, __MCArray*& r_array);
+static bool __OXTArrayCreateIndirect(__OXTArray *contents, __OXTArray*& r_array);
 
 // Returns the index of the table size of the array.
-static uindex_t __MCArrayGetTableSizeIndex(__MCArray *self);
+static uindex_t __OXTArrayGetTableSizeIndex(__OXTArray *self);
 
 // Returns true if the array is indirect.
-static bool __MCArrayIsIndirect(__MCArray *self);
+static bool __OXTArrayIsIndirect(__OXTArray *self);
 
 // Replaces all the values in the array with immutable copies.
-static bool __MCArrayMakeContentsImmutable(__MCArray *self);
+static bool __OXTArrayMakeContentsImmutable(__OXTArray *self);
 
 // Creates an immutable array from this one, changing 'self' to indirect.
-static bool __MCArrayMakeIndirect(__MCArray *self);
+static bool __OXTArrayMakeIndirect(__OXTArray *self);
 
 // Ensures the given mutable but indirect array is direct.
-static bool __MCArrayResolveIndirect(__MCArray *self);
+static bool __OXTArrayResolveIndirect(__OXTArray *self);
 
 // Rehash the table adjusting capacity by delta.
-static bool __MCArrayRehash(__MCArray *self, index_t by);
+static bool __OXTArrayRehash(__OXTArray *self, index_t by);
 
 // Returns the number of entries in the key-value table for the array.
-static uindex_t __MCArrayGetTableSize(__MCArray *self);
+static uindex_t __OXTArrayGetTableSize(__OXTArray *self);
 
 // Sets the index of the table's size in the array's flags.
-static void __MCArraySetTableSizeIndex(__MCArray *self, uindex_t p_new_index);
+static void __OXTArraySetTableSizeIndex(__OXTArray *self, uindex_t p_new_index);
 
 // Returns the maximum number of entries for a given array size that minimises rehashing.
-static uindex_t __MCArrayGetTableCapacity(__MCArray *self);
+static uindex_t __OXTArrayGetTableCapacity(__OXTArray *self);
 
 // Looks for a key-value slot in the array with the given key. If the key was
 // found 'true' is returned; otherwise 'false'. On return 'slot' will be the
 // slot in which the key is found, could be placed, or UINDEX_MAX if there is
 // no more room (and the key isn't there).
-static bool __MCArrayFindKeyValueSlot(__MCArray *self, bool case_sensitive, MCNameRef key, uindex_t& r_slot);
+static bool __OXTArrayFindKeyValueSlot(__OXTArray *self, bool case_sensitive, OXTNameRef key, uindex_t& r_slot);
 
 // Remembers how far from its first slot a key had to go that is put into that
 // slot.
-static void __MCArrayNoteKeyAt(__MCArray *self, MCNameRef key, uindex_t slot);
+static void __OXTArrayNoteKeyAt(__OXTArray *self, OXTNameRef key, uindex_t slot);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCArrayCreate(bool p_case_sensitive, const MCNameRef *p_keys, const MCValueRef *p_values, uindex_t p_length, MCArrayRef& r_array)
+OXT_DLLEXPORT_DEF
+bool OXTArrayCreate(bool p_case_sensitive, const OXTNameRef *p_keys, const OXTValueRef *p_values, uindex_t p_length, OXTArrayRef& r_array)
 {
 	if (p_length == 0)
 	{
-		if (nil != kMCEmptyArray)
+		if (nil != kOXTEmptyArray)
 		{
-			r_array = MCValueRetain(kMCEmptyArray);
+			r_array = OXTValueRetain(kOXTEmptyArray);
 			return true;
 		}
 	}
 	else
 	{
-		MCAssert(nil != p_keys);
-		MCAssert(nil != p_values);
+		OXTAssert(nil != p_keys);
+		OXTAssert(nil != p_values);
 	}
 
 	bool t_success;
 	t_success = true;
 
-	MCArrayRef t_array;
+	OXTArrayRef t_array;
 	t_array = nil;
 	if (t_success)
-		t_success = MCArrayCreateMutable(t_array);
+		t_success = OXTArrayCreateMutable(t_array);
 
 	if (t_success)
 		for(uindex_t i = 0; i < p_length && t_success; i++)
-			t_success = MCArrayStoreValue(t_array, p_case_sensitive, p_keys[i], p_values[i]);
+			t_success = OXTArrayStoreValue(t_array, p_case_sensitive, p_keys[i], p_values[i]);
 
 	if (t_success)
-		return MCArrayCopyAndRelease(t_array, r_array);
+		return OXTArrayCopyAndRelease(t_array, r_array);
 
-	MCValueRelease(t_array);
+	OXTValueRelease(t_array);
 	return false;
 }
 
-MC_DLLEXPORT_DEF
-bool MCArrayCreateMutable(MCArrayRef& r_array)
+OXT_DLLEXPORT_DEF
+bool OXTArrayCreateMutable(OXTArrayRef& r_array)
 {
-	if (!__MCValueCreate(kMCValueTypeCodeArray, r_array))
+	if (!__OXTValueCreate(kOXTValueTypeCodeArray, r_array))
 		return false;
 
-	r_array -> flags |= kMCArrayFlagIsMutable;
+	r_array -> flags |= kOXTArrayFlagIsMutable;
 
 	return true;
 }	
 
-MC_DLLEXPORT_DEF
-bool MCArrayCopy(MCArrayRef self, MCArrayRef& r_new_array)
+OXT_DLLEXPORT_DEF
+bool OXTArrayCopy(OXTArrayRef self, OXTArrayRef& r_new_array)
 {
-	__MCAssertIsArray(self);
+	__OXTAssertIsArray(self);
 
 	// If we aren't mutable, then we can just copy directly.
-	if (!MCArrayIsMutable(self))
+	if (!OXTArrayIsMutable(self))
 	{
-		r_new_array = MCValueRetain(self);
+		r_new_array = OXTValueRetain(self);
 		return true;
 	}
 
 	// If we mutable, but still indirect just take the contents array.
-	if (__MCArrayIsIndirect(self))
+	if (__OXTArrayIsIndirect(self))
 	{
-		r_new_array = MCValueRetain(self -> contents);
+		r_new_array = OXTValueRetain(self -> contents);
 		return true;
 	}
 
 	// Make the contents immutable.
-	if (!__MCArrayMakeContentsImmutable(self))
+	if (!__OXTArrayMakeContentsImmutable(self))
 		return false;
 
 	// Make the array indirect.
-	if (!__MCArrayMakeIndirect(self))
+	if (!__OXTArrayMakeIndirect(self))
 		return false;
 
 	// Return a copy of the contents.
-	r_new_array = MCValueRetain(self -> contents);
+	r_new_array = OXTValueRetain(self -> contents);
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCArrayCopyAndRelease(MCArrayRef self, MCArrayRef& r_new_array)
+OXT_DLLEXPORT_DEF
+bool OXTArrayCopyAndRelease(OXTArrayRef self, OXTArrayRef& r_new_array)
 {
-	__MCAssertIsArray(self);
+	__OXTAssertIsArray(self);
 
 	// If we aren't mutable, then new array is just us.
-	if (!MCArrayIsMutable(self))
+	if (!OXTArrayIsMutable(self))
 	{
 		r_new_array = self;
 		return true;
 	}
 
 	// If we are indirect, then new array is the contents, we are released.
-	if (__MCArrayIsIndirect(self))
+	if (__OXTArrayIsIndirect(self))
 	{
-		r_new_array = MCValueRetain(self -> contents);
-		MCValueRelease(self);
+		r_new_array = OXTValueRetain(self -> contents);
+		OXTValueRelease(self);
 		return true;
 	}
 
 	// We need to make an immutable copy, so first change all our contents
 	// to immutable.
-	if (!__MCArrayMakeContentsImmutable(self))
+	if (!__OXTArrayMakeContentsImmutable(self))
 		return false;
 
 	// If we have a reference count of one 'self' becomes the immutable copy.
 	if (self -> references == 1)
 	{
 		// We are no longer immutable.
-		self -> flags &= ~kMCArrayFlagIsMutable;
+		self -> flags &= ~kOXTArrayFlagIsMutable;
 
 		// Return this as the new array.
 		r_new_array = self;
@@ -184,78 +184,78 @@ bool MCArrayCopyAndRelease(MCArrayRef self, MCArrayRef& r_new_array)
 	}
 
 	// Otherwise we must build a new indirect value.
-	if (!__MCArrayMakeIndirect(self))
+	if (!__OXTArrayMakeIndirect(self))
 		return false;
 
 	// Reduce our reference count.
 	self -> references -= 1;
 
 	// Return a copy of the contents.
-	r_new_array = MCValueRetain(self -> contents);
+	r_new_array = OXTValueRetain(self -> contents);
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCArrayMutableCopy(MCArrayRef self, MCArrayRef& r_new_array)
+OXT_DLLEXPORT_DEF
+bool OXTArrayMutableCopy(OXTArrayRef self, OXTArrayRef& r_new_array)
 {
-	__MCAssertIsArray(self);
+	__OXTAssertIsArray(self);
 
 	// If the array is immutable, then the new mutable array will be indirect
 	// referencing it. [ non-mutable arrays cannot be indirect so self does not
 	// need resolving ].
-	if (!MCArrayIsMutable(self))
-		return __MCArrayCreateIndirect(self, r_new_array);
+	if (!OXTArrayIsMutable(self))
+		return __OXTArrayCreateIndirect(self, r_new_array);
 
 	// If the array is already indirect, we just create a new reference to the
 	// same contents.
-	if (__MCArrayIsIndirect(self))
-		return __MCArrayCreateIndirect(self -> contents, r_new_array);
+	if (__OXTArrayIsIndirect(self))
+		return __OXTArrayCreateIndirect(self -> contents, r_new_array);
 
 	// If the array is mutable, we make it immutable and indirect and share
 	// the indirect copy.
-	if (!__MCArrayMakeContentsImmutable(self))
+	if (!__OXTArrayMakeContentsImmutable(self))
 		return false;
 
 	// Make self indirect, and fetch its contents.
-	if (!__MCArrayMakeIndirect(self))
+	if (!__OXTArrayMakeIndirect(self))
 		return false;
 
 	// Finally, create a new indirect array with contents of self.
-	return __MCArrayCreateIndirect(self -> contents, r_new_array);
+	return __OXTArrayCreateIndirect(self -> contents, r_new_array);
 }
 
-MC_DLLEXPORT_DEF
-bool MCArrayMutableCopyAndRelease(MCArrayRef self, MCArrayRef& r_new_array)
+OXT_DLLEXPORT_DEF
+bool OXTArrayMutableCopyAndRelease(OXTArrayRef self, OXTArrayRef& r_new_array)
 {
-	__MCAssertIsArray(self);
+	__OXTAssertIsArray(self);
 
 	// (A unique value is one that others may get at any time, so it can't be the
 	// one that changes.)
-	if (self -> references == 1 && !MCValueIsUnique(self))
+	if (self -> references == 1 && !OXTValueIsUnique(self))
 	{
-		if (!MCArrayIsMutable(self))
-			self -> flags |= kMCArrayFlagIsMutable;
+		if (!OXTArrayIsMutable(self))
+			self -> flags |= kOXTArrayFlagIsMutable;
 
 		r_new_array = self;
 		return true;
 	}
 
-	if (!MCArrayMutableCopy(self, r_new_array))
+	if (!OXTArrayMutableCopy(self, r_new_array))
 		return false;
 
 	self -> references -= 1;
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCArrayApply(MCArrayRef self, MCArrayApplyCallback p_callback, void *p_context)
+OXT_DLLEXPORT_DEF
+bool OXTArrayApply(OXTArrayRef self, OXTArrayApplyCallback p_callback, void *p_context)
 {
-	__MCAssertIsArray(self);
-	MCAssert(nil != p_callback);
+	__OXTAssertIsArray(self);
+	OXTAssert(nil != p_callback);
 
 	// Make sure we are iterating over the correct contents.
-	MCArrayRef t_contents;
-	if (!__MCArrayIsIndirect(self))
+	OXTArrayRef t_contents;
+	if (!__OXTArrayIsIndirect(self))
 		t_contents = self;
 	else
 		t_contents = self -> contents;
@@ -264,13 +264,13 @@ bool MCArrayApply(MCArrayRef self, MCArrayApplyCallback p_callback, void *p_cont
 	t_used = t_contents -> key_value_count;
 
 	uindex_t t_count;
-	t_count = __MCArrayGetTableSize(t_contents);
+	t_count = __OXTArrayGetTableSize(t_contents);
 	for(uindex_t i = 0; t_used > 0 && i < t_count; i++)
 	{
 		if (t_contents -> key_values[i] . value == UINTPTR_MIN || t_contents -> key_values[i] . value == UINTPTR_MAX)
 			continue;
 
-		if (!p_callback(p_context, self, t_contents -> key_values[i] . key, (MCValueRef)t_contents -> key_values[i] . value))
+		if (!p_callback(p_context, self, t_contents -> key_values[i] . key, (OXTValueRef)t_contents -> key_values[i] . value))
 			return false;
 
 		t_used -= 1;
@@ -279,20 +279,20 @@ bool MCArrayApply(MCArrayRef self, MCArrayApplyCallback p_callback, void *p_cont
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCArrayIterate(MCArrayRef self, uintptr_t& x_iterator, MCNameRef& r_key, MCValueRef& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTArrayIterate(OXTArrayRef self, uintptr_t& x_iterator, OXTNameRef& r_key, OXTValueRef& r_value)
 {
-	__MCAssertIsArray(self);
+	__OXTAssertIsArray(self);
 
 	// Make sure we are iterating over the correct contents.
-	MCArrayRef t_contents;
-	if (!__MCArrayIsIndirect(self))
+	OXTArrayRef t_contents;
+	if (!__OXTArrayIsIndirect(self))
 		t_contents = self;
 	else
 		t_contents = self -> contents;
 
 	uindex_t t_count;
-	t_count = __MCArrayGetTableSize(t_contents);
+	t_count = __OXTArrayGetTableSize(t_contents);
 	if (x_iterator == t_count)
 		return false;
 
@@ -302,7 +302,7 @@ bool MCArrayIterate(MCArrayRef self, uintptr_t& x_iterator, MCNameRef& r_key, MC
 		if (t_contents -> key_values[i] . value != UINTPTR_MIN && t_contents -> key_values[i] . value != UINTPTR_MAX)
 		{
 			r_key = t_contents -> key_values[i] . key;
-			r_value = (MCValueRef)t_contents -> key_values[i] . value;
+			r_value = (OXTValueRef)t_contents -> key_values[i] . value;
 			return true;
 		}
 	}
@@ -312,63 +312,63 @@ bool MCArrayIterate(MCArrayRef self, uintptr_t& x_iterator, MCNameRef& r_key, MC
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCArrayIsMutable(MCArrayRef self)
+OXT_DLLEXPORT_DEF
+bool OXTArrayIsMutable(OXTArrayRef self)
 {
-	__MCAssertIsArray(self);
+	__OXTAssertIsArray(self);
 
-	return (self -> flags & kMCArrayFlagIsMutable) != 0;
+	return (self -> flags & kOXTArrayFlagIsMutable) != 0;
 }
 
-MC_DLLEXPORT_DEF
-uindex_t MCArrayGetCount(MCArrayRef self)
+OXT_DLLEXPORT_DEF
+uindex_t OXTArrayGetCount(OXTArrayRef self)
 {
-	__MCAssertIsArray(self);
+	__OXTAssertIsArray(self);
 
-	if (!__MCArrayIsIndirect(self))
+	if (!__OXTArrayIsIndirect(self))
 		return self -> key_value_count;
 	return self -> contents -> key_value_count;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCArrayFetchValue(MCArrayRef self, bool p_case_sensitive, MCNameRef p_key, MCValueRef& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTArrayFetchValue(OXTArrayRef self, bool p_case_sensitive, OXTNameRef p_key, OXTValueRef& r_value)
 {
-	return MCArrayFetchValueOnPath(self, p_case_sensitive, &p_key, 1, r_value);
+	return OXTArrayFetchValueOnPath(self, p_case_sensitive, &p_key, 1, r_value);
 }
 
-// OXT-Beyond: MCArrayFetchValueOnPath(), MCArrayStoreValueOnPath() and
-// MCArrayRemoveValueOnPath() go down a path in a loop. They called themselves
+// OXT-Beyond: OXTArrayFetchValueOnPath(), OXTArrayStoreValueOnPath() and
+// OXTArrayRemoveValueOnPath() go down a path in a loop. They called themselves
 // for each step, so an array as deep as the handlers that share it filled the
 // stack of a web page.
 
-MC_DLLEXPORT_DEF
-bool MCArrayFetchValueOnPath(MCArrayRef self, bool p_case_sensitive, const MCNameRef *p_path, uindex_t p_path_length, MCValueRef& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTArrayFetchValueOnPath(OXTArrayRef self, bool p_case_sensitive, const OXTNameRef *p_path, uindex_t p_path_length, OXTValueRef& r_value)
 {
-	MCAssert(nil != p_path);
-	MCAssert(0 < p_path_length);
+	OXTAssert(nil != p_path);
+	OXTAssert(0 < p_path_length);
 
 	for(;;)
 	{
-		__MCAssertIsArray(self);
-		__MCAssertIsName(p_path[0]);
+		__OXTAssertIsArray(self);
+		__OXTAssertIsName(p_path[0]);
 
 		// If the array is indirect, get the contents.
-		MCArrayRef t_contents;
-		if (!__MCArrayIsIndirect(self))
+		OXTArrayRef t_contents;
+		if (!__OXTArrayIsIndirect(self))
 			t_contents = self;
 		else
 			t_contents = self -> contents;
 
 		// Lookup the slot for the first part of the path.
 		uindex_t t_slot;
-		if (!__MCArrayFindKeyValueSlot(t_contents, p_case_sensitive, p_path[0], t_slot))
+		if (!__OXTArrayFindKeyValueSlot(t_contents, p_case_sensitive, p_path[0], t_slot))
 			return false;
 
 		// We found a slot successfully matching the key so get the value.
-		MCValueRef t_value;
-		t_value = (MCValueRef)t_contents -> key_values[t_slot] . value;
+		OXTValueRef t_value;
+		t_value = (OXTValueRef)t_contents -> key_values[t_slot] . value;
 
 		// If the path length is one, then we are done.
 		if (p_path_length == 1)
@@ -378,59 +378,59 @@ bool MCArrayFetchValueOnPath(MCArrayRef self, bool p_case_sensitive, const MCNam
 		}
 
 		// If the value isn't an array then we can't continue with the lookup.
-		if (MCValueGetTypeCode(t_value) != kMCValueTypeCodeArray)
+		if (OXTValueGetTypeCode(t_value) != kOXTValueTypeCodeArray)
 			return false;
 
 		// Otherwise, look up the next step in the path.
-		self = (MCArrayRef)t_value;
+		self = (OXTArrayRef)t_value;
 		p_path += 1;
 		p_path_length -= 1;
 	}
 }
 
-bool MCArrayFetchValueOnPath(MCArrayRef array,
+bool OXTArrayFetchValueOnPath(OXTArrayRef array,
                              bool case_sensitive,
-                             const MCSpan<MCNameRef> path,
-                             MCValueRef& value)
+                             const OXTSpan<OXTNameRef> path,
+                             OXTValueRef& value)
 {
-    return MCArrayFetchValueOnPath(array, case_sensitive,
+    return OXTArrayFetchValueOnPath(array, case_sensitive,
                                    path.data(), path.size(),
                                    value);
 }
 
 //////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCArrayStoreValue(MCArrayRef self, bool p_case_sensitive, MCNameRef p_key, MCValueRef p_value)
+OXT_DLLEXPORT_DEF
+bool OXTArrayStoreValue(OXTArrayRef self, bool p_case_sensitive, OXTNameRef p_key, OXTValueRef p_value)
 {
-	return MCArrayStoreValueOnPath(self, p_case_sensitive, &p_key, 1, p_value);
+	return OXTArrayStoreValueOnPath(self, p_case_sensitive, &p_key, 1, p_value);
 }
 
 // Make an array that has the value at the end of the path, and only that. The
 // arrays are made from the end of the path to its start.
-static bool __MCArrayCreateWithValueOnPath(bool p_case_sensitive, const MCNameRef *p_path, uindex_t p_path_length, MCValueRef p_value, MCArrayRef& r_array)
+static bool __OXTArrayCreateWithValueOnPath(bool p_case_sensitive, const OXTNameRef *p_path, uindex_t p_path_length, OXTValueRef p_value, OXTArrayRef& r_array)
 {
-	MCArrayRef t_array;
+	OXTArrayRef t_array;
 	t_array = nil;
 	for(uindex_t i = p_path_length; i > 0; i--)
 	{
-		MCArrayRef t_outer_array;
-		if (!MCArrayCreateMutable(t_outer_array))
+		OXTArrayRef t_outer_array;
+		if (!OXTArrayCreateMutable(t_outer_array))
 		{
-			MCValueRelease(t_array);
+			OXTValueRelease(t_array);
 			return false;
 		}
 
 		bool t_success;
-		t_success = MCArrayStoreValue(t_outer_array, p_case_sensitive, p_path[i - 1], t_array == nil ? p_value : t_array);
+		t_success = OXTArrayStoreValue(t_outer_array, p_case_sensitive, p_path[i - 1], t_array == nil ? p_value : t_array);
 
 		// (the array that it is in keeps it)
-		MCValueRelease(t_array);
+		OXTValueRelease(t_array);
 		t_array = t_outer_array;
 
 		if (!t_success)
 		{
-			MCValueRelease(t_array);
+			OXTValueRelease(t_array);
 			return false;
 		}
 	}
@@ -439,57 +439,57 @@ static bool __MCArrayCreateWithValueOnPath(bool p_case_sensitive, const MCNameRe
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCArrayStoreValueOnPath(MCArrayRef self, bool p_case_sensitive, const MCNameRef *p_path, uindex_t p_path_length, MCValueRef p_new_value)
+OXT_DLLEXPORT_DEF
+bool OXTArrayStoreValueOnPath(OXTArrayRef self, bool p_case_sensitive, const OXTNameRef *p_path, uindex_t p_path_length, OXTValueRef p_new_value)
 {
-	MCAssert(nil != p_path);
-	MCAssert(0 < p_path_length);
+	OXTAssert(nil != p_path);
+	OXTAssert(0 < p_path_length);
 
 	for(;;)
 	{
 		// The array must be mutable.
-		MCAssert(MCArrayIsMutable(self));
-		__MCAssertIsName(p_path[0]);
+		OXTAssert(OXTArrayIsMutable(self));
+		__OXTAssertIsName(p_path[0]);
 
 		// Ensure it is not indirect.
-		if (__MCArrayIsIndirect(self))
-			if (!__MCArrayResolveIndirect(self))
+		if (__OXTArrayIsIndirect(self))
+			if (!__OXTArrayResolveIndirect(self))
 				return false;
 
 		// Lookup the slot for the first element in the path.
 		bool t_found;
 		uindex_t t_slot;
-		t_found = __MCArrayFindKeyValueSlot(self, p_case_sensitive, p_path[0], t_slot);
+		t_found = __OXTArrayFindKeyValueSlot(self, p_case_sensitive, p_path[0], t_slot);
 		if (t_found)
 		{
 			// Get the value.
-			MCValueRef t_value;
-			t_value = (MCValueRef)self -> key_values[t_slot] . value;
+			OXTValueRef t_value;
+			t_value = (OXTValueRef)self -> key_values[t_slot] . value;
 
 			// If the path length is 1, then just set the value and return.
 			if (p_path_length == 1)
 			{
 				// (OXT-Beyond: in this order, as the new value can be the old one,
 				// or be in it)
-				self -> key_values[t_slot] . value = (uintptr_t)MCValueRetain(p_new_value);
-				MCValueRelease(t_value);
+				self -> key_values[t_slot] . value = (uintptr_t)OXTValueRetain(p_new_value);
+				OXTValueRelease(t_value);
 				return true;
 			}
 
 			// If the value is an array then go on in it.
-			if (MCValueGetTypeCode(t_value) == kMCValueTypeCodeArray)
+			if (OXTValueGetTypeCode(t_value) == kOXTValueTypeCodeArray)
 			{
 				// If the array isn't mutable, then make a mutable copy replacing the existing
 				// value.
-				MCArrayRef t_mutable_array;
-				if (!MCArrayIsMutable((MCArrayRef)t_value))
+				OXTArrayRef t_mutable_array;
+				if (!OXTArrayIsMutable((OXTArrayRef)t_value))
 				{
-					if (!MCArrayMutableCopyAndRelease((MCArrayRef)t_value, t_mutable_array))
+					if (!OXTArrayMutableCopyAndRelease((OXTArrayRef)t_value, t_mutable_array))
 						return false;
 					self -> key_values[t_slot] . value = (uintptr_t)t_mutable_array;
 				}
 				else
-					t_mutable_array = (MCArrayRef)t_value;
+					t_mutable_array = (OXTArrayRef)t_value;
 
 				self = t_mutable_array;
 				p_path += 1;
@@ -500,36 +500,36 @@ bool MCArrayStoreValueOnPath(MCArrayRef self, bool p_case_sensitive, const MCNam
 		else
 		{
 			// AL-2014-07-15: [[ Bug 12532 ]] Rehash according to hash table capacities rather than sizes
-			if (t_slot == UINDEX_MAX || self -> key_value_count >= __MCArrayGetTableCapacity(self))
+			if (t_slot == UINDEX_MAX || self -> key_value_count >= __OXTArrayGetTableCapacity(self))
 			{
-				if (!__MCArrayRehash(self, 1))
+				if (!__OXTArrayRehash(self, 1))
 					return false;
 
-				__MCArrayFindKeyValueSlot(self, p_case_sensitive, p_path[0], t_slot);
+				__OXTArrayFindKeyValueSlot(self, p_case_sensitive, p_path[0], t_slot);
 			}
 
-			__MCArrayNoteKeyAt(self, p_path[0], t_slot);
+			__OXTArrayNoteKeyAt(self, p_path[0], t_slot);
 
 			if (p_path_length == 1)
 			{
-				self -> key_values[t_slot] . key = MCValueRetain(p_path[0]);
-				self -> key_values[t_slot] . value = (uintptr_t)MCValueRetain(p_new_value);
+				self -> key_values[t_slot] . key = OXTValueRetain(p_path[0]);
+				self -> key_values[t_slot] . value = (uintptr_t)OXTValueRetain(p_new_value);
 				self -> key_value_count += 1;
 				return true;
 			}
 		}
 
 		// If the value isn't an array, then create one, with the rest of the path.
-		MCArrayRef t_array;
-		if (!__MCArrayCreateWithValueOnPath(p_case_sensitive, p_path + 1, p_path_length - 1, p_new_value, t_array))
+		OXTArrayRef t_array;
+		if (!__OXTArrayCreateWithValueOnPath(p_case_sensitive, p_path + 1, p_path_length - 1, p_new_value, t_array))
 			return false;
 
 		// We've successfully built the rest of the path, so replace or add the new key-value.
 		if (t_found)
-			MCValueRelease((MCValueRef)self -> key_values[t_slot] . value);
+			OXTValueRelease((OXTValueRef)self -> key_values[t_slot] . value);
 		else
 		{
-			self -> key_values[t_slot] . key = MCValueRetain(p_path[0]);
+			self -> key_values[t_slot] . key = OXTValueRetain(p_path[0]);
 			self -> key_value_count += 1;
 		}
 
@@ -539,54 +539,54 @@ bool MCArrayStoreValueOnPath(MCArrayRef self, bool p_case_sensitive, const MCNam
 	}
 }
 
-bool MCArrayStoreValueOnPath(MCArrayRef array,
+bool OXTArrayStoreValueOnPath(OXTArrayRef array,
                              bool case_sensitive,
-                             const MCSpan<MCNameRef> path,
-                             MCValueRef value)
+                             const OXTSpan<OXTNameRef> path,
+                             OXTValueRef value)
 {
-    return MCArrayStoreValueOnPath(array, case_sensitive,
+    return OXTArrayStoreValueOnPath(array, case_sensitive,
                                    path.data(), path.size(),
                                    value);
 }
 
 //////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCArrayRemoveValue(MCArrayRef self, bool p_case_sensitive, MCNameRef p_key)
+OXT_DLLEXPORT_DEF
+bool OXTArrayRemoveValue(OXTArrayRef self, bool p_case_sensitive, OXTNameRef p_key)
 {
-	return MCArrayRemoveValueOnPath(self, p_case_sensitive, &p_key, 1);
+	return OXTArrayRemoveValueOnPath(self, p_case_sensitive, &p_key, 1);
 }
 
-MC_DLLEXPORT_DEF
-bool MCArrayRemoveValueOnPath(MCArrayRef self, bool p_case_sensitive, const MCNameRef *p_path, uindex_t p_path_length)
+OXT_DLLEXPORT_DEF
+bool OXTArrayRemoveValueOnPath(OXTArrayRef self, bool p_case_sensitive, const OXTNameRef *p_path, uindex_t p_path_length)
 {
-	MCAssert(nil != p_path);
-	MCAssert(0 < p_path_length);
+	OXTAssert(nil != p_path);
+	OXTAssert(0 < p_path_length);
 
 	for(;;)
 	{
 		// The array must be mutable.
-		MCAssert(MCArrayIsMutable(self));
+		OXTAssert(OXTArrayIsMutable(self));
 
 		// Ensure it is not indirect.
-		if (__MCArrayIsIndirect(self))
-			if (!__MCArrayResolveIndirect(self))
+		if (__OXTArrayIsIndirect(self))
+			if (!__OXTArrayResolveIndirect(self))
 				return false;
 
 		// Look up the first slot in the path. If it isn't there, there is
 		// nothing to do.
 		uindex_t t_slot;
-		if (!__MCArrayFindKeyValueSlot(self, p_case_sensitive, p_path[0], t_slot))
+		if (!__OXTArrayFindKeyValueSlot(self, p_case_sensitive, p_path[0], t_slot))
 			return true;
 
-		MCValueRef t_value;
-		t_value = (MCValueRef)self -> key_values[t_slot] . value;
+		OXTValueRef t_value;
+		t_value = (OXTValueRef)self -> key_values[t_slot] . value;
 
 		// If the path length is one, then just remove the key.
 		if (p_path_length == 1)
 		{
-			MCValueRelease(self -> key_values[t_slot] . key);
-			MCValueRelease(t_value);
+			OXTValueRelease(self -> key_values[t_slot] . key);
+			OXTValueRelease(t_value);
 
 			self -> key_values[t_slot] . key = nil;
 			self -> key_values[t_slot] . value = UINTPTR_MAX;
@@ -596,28 +596,28 @@ bool MCArrayRemoveValueOnPath(MCArrayRef self, bool p_case_sensitive, const MCNa
 			if (self -> key_value_count == 0)
 				self -> furthest_key = 0;
 
-			if (__MCArrayGetTableSizeIndex(self) > 2 &&
-				self -> key_value_count < __kMCValueHashTableCapacities[__MCArrayGetTableSizeIndex(self) - 2])
-				__MCArrayRehash(self, -1);
+			if (__OXTArrayGetTableSizeIndex(self) > 2 &&
+				self -> key_value_count < __kOXTValueHashTableCapacities[__OXTArrayGetTableSizeIndex(self) - 2])
+				__OXTArrayRehash(self, -1);
 
 			return true;
 		}
 
 		// If the value isn't an array then there is nothing to do either.
-		if (MCValueGetTypeCode(t_value) != kMCValueTypeCodeArray)
+		if (OXTValueGetTypeCode(t_value) != kOXTValueTypeCodeArray)
 			return true;
 
 		// Otherwise go on in it. If the array isn't mutable, then make a
 		// mutable copy replacing the existing value.
-		MCArrayRef t_mutable_array;
-		if (!MCArrayIsMutable((MCArrayRef)t_value))
+		OXTArrayRef t_mutable_array;
+		if (!OXTArrayIsMutable((OXTArrayRef)t_value))
 		{
-			if (!MCArrayMutableCopyAndRelease((MCArrayRef)t_value, t_mutable_array))
+			if (!OXTArrayMutableCopyAndRelease((OXTArrayRef)t_value, t_mutable_array))
 				return false;
 			self -> key_values[t_slot] . value = (uintptr_t)t_mutable_array;
 		}
 		else
-			t_mutable_array = (MCArrayRef)t_value;
+			t_mutable_array = (OXTArrayRef)t_value;
 
 		self = t_mutable_array;
 		p_path += 1;
@@ -625,163 +625,163 @@ bool MCArrayRemoveValueOnPath(MCArrayRef self, bool p_case_sensitive, const MCNa
 	}
 }
 
-bool MCArrayRemoveValueOnPath(MCArrayRef array,
+bool OXTArrayRemoveValueOnPath(OXTArrayRef array,
                               bool case_sensitive,
-                              MCSpan<MCNameRef> path)
+                              OXTSpan<OXTNameRef> path)
 {
-    return MCArrayRemoveValueOnPath(array, case_sensitive,
+    return OXTArrayRemoveValueOnPath(array, case_sensitive,
                                     path.data(), path.size());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCArrayFetchValueAtIndex(MCArrayRef self, index_t p_index, MCValueRef& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTArrayFetchValueAtIndex(OXTArrayRef self, index_t p_index, OXTValueRef& r_value)
 {
-    __MCAssertIsArray(self);
+    __OXTAssertIsArray(self);
     
-    MCNameRef t_key =
-            MCNameLookupIndex(p_index);
+    OXTNameRef t_key =
+            OXTNameLookupIndex(p_index);
     
     if (t_key == nil)
     {
         return false;
     }
     
-    return MCArrayFetchValue(self, true, t_key, r_value);
+    return OXTArrayFetchValue(self, true, t_key, r_value);
 }
 
-MC_DLLEXPORT_DEF
-bool MCArrayStoreValueAtIndex(MCArrayRef self, index_t p_index, MCValueRef p_value)
+OXT_DLLEXPORT_DEF
+bool OXTArrayStoreValueAtIndex(OXTArrayRef self, index_t p_index, OXTValueRef p_value)
 {
-    __MCAssertIsArray(self);
+    __OXTAssertIsArray(self);
     
-    MCNewAutoNameRef t_key;
-    if (!MCNameCreateWithIndex(p_index,
+    OXTNewAutoNameRef t_key;
+    if (!OXTNameCreateWithIndex(p_index,
                                &t_key))
     {
         return false;
     }
     
-    return MCArrayStoreValue(self, true, *t_key, p_value);
+    return OXTArrayStoreValue(self, true, *t_key, p_value);
 }
 
 bool
-MCArrayRemoveValueAtIndex(MCArrayRef self, index_t p_index)
+OXTArrayRemoveValueAtIndex(OXTArrayRef self, index_t p_index)
 {
-    __MCAssertIsArray(self);
+    __OXTAssertIsArray(self);
     
-    MCNameRef t_key =
-            MCNameLookupIndex(p_index);
+    OXTNameRef t_key =
+            OXTNameLookupIndex(p_index);
     
     if (t_key == nil)
     {
         return true;
     }
     
-    return MCArrayRemoveValue(self, true, t_key);
+    return OXTArrayRemoveValue(self, true, t_key);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCArrayIsEmpty(MCArrayRef self)
+OXT_DLLEXPORT_DEF
+bool OXTArrayIsEmpty(OXTArrayRef self)
 {
-	return MCArrayGetCount(self) == 0;
+	return OXTArrayGetCount(self) == 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// OXT-Beyond: the kind mark (kMCArrayFlagIsMarkedSequence and
-// kMCArrayFlagIsMarkedDictionary). An indirect array and its contents carry
-// the same mark: __MCArrayCreateIndirect gives the new array its contents'
-// mark, __MCArrayMakeIndirect gives the new contents the array's, and
-// MCArraySetKindMark makes an indirect array direct before it changes the
-// mark. So MCArrayCopy, which returns the contents of an indirect array,
+// OXT-Beyond: the kind mark (kOXTArrayFlagIsMarkedSequence and
+// kOXTArrayFlagIsMarkedDictionary). An indirect array and its contents carry
+// the same mark: __OXTArrayCreateIndirect gives the new array its contents'
+// mark, __OXTArrayMakeIndirect gives the new contents the array's, and
+// OXTArraySetKindMark makes an indirect array direct before it changes the
+// mark. So OXTArrayCopy, which returns the contents of an indirect array,
 // returns an array with the mark of the one it copies.
 
-static MCArrayKindMark __MCArrayKindMarkFromFlags(uint32_t p_flags)
+static OXTArrayKindMark __OXTArrayKindMarkFromFlags(uint32_t p_flags)
 {
-	if ((p_flags & kMCArrayFlagIsMarkedSequence) != 0)
-		return kMCArrayKindMarkSequence;
-	if ((p_flags & kMCArrayFlagIsMarkedDictionary) != 0)
-		return kMCArrayKindMarkDictionary;
-	return kMCArrayKindMarkNone;
+	if ((p_flags & kOXTArrayFlagIsMarkedSequence) != 0)
+		return kOXTArrayKindMarkSequence;
+	if ((p_flags & kOXTArrayFlagIsMarkedDictionary) != 0)
+		return kOXTArrayKindMarkDictionary;
+	return kOXTArrayKindMarkNone;
 }
 
-static uint32_t __MCArrayFlagsFromKindMark(MCArrayKindMark p_mark)
+static uint32_t __OXTArrayFlagsFromKindMark(OXTArrayKindMark p_mark)
 {
 	switch (p_mark)
 	{
-		case kMCArrayKindMarkSequence:
-			return kMCArrayFlagIsMarkedSequence;
-		case kMCArrayKindMarkDictionary:
-			return kMCArrayFlagIsMarkedDictionary;
-		case kMCArrayKindMarkNone:
+		case kOXTArrayKindMarkSequence:
+			return kOXTArrayFlagIsMarkedSequence;
+		case kOXTArrayKindMarkDictionary:
+			return kOXTArrayFlagIsMarkedDictionary;
+		case kOXTArrayKindMarkNone:
 			break;
 	}
 	return 0;
 }
 
-MC_DLLEXPORT_DEF
-MCArrayKindMark MCArrayGetKindMark(MCArrayRef self)
+OXT_DLLEXPORT_DEF
+OXTArrayKindMark OXTArrayGetKindMark(OXTArrayRef self)
 {
-	__MCAssertIsArray(self);
-	return __MCArrayKindMarkFromFlags(self -> flags);
+	__OXTAssertIsArray(self);
+	return __OXTArrayKindMarkFromFlags(self -> flags);
 }
 
-MC_DLLEXPORT_DEF
-bool MCArraySetKindMark(MCArrayRef self, MCArrayKindMark p_mark)
+OXT_DLLEXPORT_DEF
+bool OXTArraySetKindMark(OXTArrayRef self, OXTArrayKindMark p_mark)
 {
-	__MCAssertIsArray(self);
-	MCAssert(MCArrayIsMutable(self));
+	__OXTAssertIsArray(self);
+	OXTAssert(OXTArrayIsMutable(self));
 
-	if (__MCArrayKindMarkFromFlags(self -> flags) == p_mark)
+	if (__OXTArrayKindMarkFromFlags(self -> flags) == p_mark)
 		return true;
 
 	// The contents of an indirect array are shared, and carry the mark the
 	// array has: it takes its own copy of them first. Empty contents have no
-	// table to copy (and may be kMCEmptyArray, which is never changed).
-	if (__MCArrayIsIndirect(self))
+	// table to copy (and may be kOXTEmptyArray, which is never changed).
+	if (__OXTArrayIsIndirect(self))
 	{
 		if (self -> contents -> key_value_count == 0)
 		{
-			MCValueRelease(self -> contents);
+			OXTValueRelease(self -> contents);
 			self -> key_values = nil;
 			self -> key_value_count = 0;
 			self -> furthest_key = 0;
-			__MCArraySetTableSizeIndex(self, 0);
-			self -> flags &= ~kMCArrayFlagIsIndirect;
+			__OXTArraySetTableSizeIndex(self, 0);
+			self -> flags &= ~kOXTArrayFlagIsIndirect;
 		}
-		else if (!__MCArrayResolveIndirect(self))
+		else if (!__OXTArrayResolveIndirect(self))
 			return false;
 	}
 
-	self -> flags = (self -> flags & ~kMCArrayFlagKindMarkMask) |
-					__MCArrayFlagsFromKindMark(p_mark);
+	self -> flags = (self -> flags & ~kOXTArrayFlagKindMarkMask) |
+					__OXTArrayFlagsFromKindMark(p_mark);
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCArrayCopyWithKindMark(MCArrayRef self, MCArrayKindMark p_mark, MCArrayRef& r_new_array)
+OXT_DLLEXPORT_DEF
+bool OXTArrayCopyWithKindMark(OXTArrayRef self, OXTArrayKindMark p_mark, OXTArrayRef& r_new_array)
 {
-	__MCAssertIsArray(self);
+	__OXTAssertIsArray(self);
 
-	if (!MCArrayIsMutable(self) &&
-		__MCArrayKindMarkFromFlags(self -> flags) == p_mark)
+	if (!OXTArrayIsMutable(self) &&
+		__OXTArrayKindMarkFromFlags(self -> flags) == p_mark)
 	{
-		r_new_array = MCValueRetain(self);
+		r_new_array = OXTValueRetain(self);
 		return true;
 	}
 
-	MCArrayRef t_array;
-	if (!MCArrayMutableCopy(self, t_array))
+	OXTArrayRef t_array;
+	if (!OXTArrayMutableCopy(self, t_array))
 		return false;
 
-	if (!MCArraySetKindMark(t_array, p_mark) ||
-		!MCArrayCopyAndRelease(t_array, r_new_array))
+	if (!OXTArraySetKindMark(t_array, p_mark) ||
+		!OXTArrayCopyAndRelease(t_array, r_new_array))
 	{
-		MCValueRelease(t_array);
+		OXTValueRelease(t_array);
 		return false;
 	}
 
@@ -790,25 +790,25 @@ bool MCArrayCopyWithKindMark(MCArrayRef self, MCArrayKindMark p_mark, MCArrayRef
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCArrayConvertToProperList(MCArrayRef p_array, MCProperListRef& r_list)
+OXT_DLLEXPORT_DEF
+bool OXTArrayConvertToProperList(OXTArrayRef p_array, OXTProperListRef& r_list)
 {
-    MCAutoProperListRef t_list;
-    if (!MCProperListCreateMutable(&t_list))
+    OXTAutoProperListRef t_list;
+    if (!OXTProperListCreateMutable(&t_list))
     {
         return false;
     }
     
-    for(uindex_t t_index = 1; t_index <= MCArrayGetCount(p_array); t_index++)
+    for(uindex_t t_index = 1; t_index <= OXTArrayGetCount(p_array); t_index++)
     {
-        MCValueRef t_value;
-        if (!MCArrayFetchValueAtIndex(p_array, t_index, t_value))
+        OXTValueRef t_value;
+        if (!OXTArrayFetchValueAtIndex(p_array, t_index, t_value))
         {
             r_list = nullptr;
             return true;
         }
         
-        if (!MCProperListPushElementOntoBack(*t_list, t_value))
+        if (!OXTProperListPushElementOntoBack(*t_list, t_value))
         {
             return false;
         }
@@ -826,9 +826,9 @@ bool MCArrayConvertToProperList(MCArrayRef p_array, MCProperListRef& r_list)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void __MCArrayDestroy(__MCArray *self, __MCNestedValues& x_nested)
+void __OXTArrayDestroy(__OXTArray *self, __OXTNestedValues& x_nested)
 {
-	if (__MCArrayIsIndirect(self))
+	if (__OXTArrayIsIndirect(self))
 		x_nested . Release(self -> contents);
 	else
 	{
@@ -836,40 +836,40 @@ void __MCArrayDestroy(__MCArray *self, __MCNestedValues& x_nested)
 		t_used = self -> key_value_count;
 
 		uindex_t t_count;
-		t_count = __MCArrayGetTableSize(self);
+		t_count = __OXTArrayGetTableSize(self);
 		for(uindex_t i = 0; t_used > 0 && i < t_count; i++)
 		{
 			if (self -> key_values[i] . value == UINTPTR_MIN || self -> key_values[i] . value == UINTPTR_MAX)
 				continue;
 
-			MCValueRelease(self -> key_values[i] . key);
-			x_nested . Release((MCValueRef)self -> key_values[i] . value);
+			OXTValueRelease(self -> key_values[i] . key);
+			x_nested . Release((OXTValueRef)self -> key_values[i] . value);
 
 			t_used -= 1;
 		}
 
-		MCMemoryDeleteArray(self -> key_values);
+		OXTMemoryDeleteArray(self -> key_values);
 	}
 }
 
-hash_t __MCArrayHash(__MCArray *self)
+hash_t __OXTArrayHash(__OXTArray *self)
 {
 	// (OXT-Beyond: also of one that shares its contents with a copy)
-	return (hash_t)MCArrayGetCount(self);
+	return (hash_t)OXTArrayGetCount(self);
 }
 
-bool __MCArrayIsEqualTo(__MCArray *self, __MCArray *other_self)
+bool __OXTArrayIsEqualTo(__OXTArray *self, __OXTArray *other_self)
 {
 	// If the array is indirect, get the contents.
-	MCArrayRef t_contents;
-	if (!__MCArrayIsIndirect(self))
+	OXTArrayRef t_contents;
+	if (!__OXTArrayIsIndirect(self))
 		t_contents = self;
 	else
 		t_contents = self -> contents;
 
 	// If the other array is indirect, get its contents.
-	MCArrayRef t_other_contents;
-	if (!__MCArrayIsIndirect(other_self))
+	OXTArrayRef t_other_contents;
+	if (!__OXTArrayIsIndirect(other_self))
 		t_other_contents = other_self;
 	else
 		t_other_contents = other_self -> contents;
@@ -881,7 +881,7 @@ bool __MCArrayIsEqualTo(__MCArray *self, __MCArray *other_self)
 	t_used = t_contents -> key_value_count;
 
 	uindex_t t_count;
-	t_count = __MCArrayGetTableSize(t_contents);
+	t_count = __OXTArrayGetTableSize(t_contents);
 
 	for(uindex_t i = 0; t_used > 0 && i < t_count; i++)
 	{
@@ -892,12 +892,12 @@ bool __MCArrayIsEqualTo(__MCArray *self, __MCArray *other_self)
 		// If we don't find a key in the other array matching one in this then
 		// the arrays aren't equal.
 		uindex_t t_slot;
-		if (!__MCArrayFindKeyValueSlot(t_other_contents, true, t_contents -> key_values[i] . key, t_slot))
+		if (!__OXTArrayFindKeyValueSlot(t_other_contents, true, t_contents -> key_values[i] . key, t_slot))
 			return false;
 
 		// Otherwise, they are only equal if the values are the same.
-		if (!MCValueIsEqualTo((MCValueRef)t_contents -> key_values[i] . value,
-                              (MCValueRef)t_other_contents -> key_values[t_slot] . value))
+		if (!OXTValueIsEqualTo((OXTValueRef)t_contents -> key_values[i] . value,
+                              (OXTValueRef)t_other_contents -> key_values[t_slot] . value))
 			return false;
 
 		// We've compared one more key, so used count goes down.
@@ -908,102 +908,102 @@ bool __MCArrayIsEqualTo(__MCArray *self, __MCArray *other_self)
 	return true;
 }
 
-bool __MCArrayCopyDescription(__MCArray *self, MCStringRef& r_string)
+bool __OXTArrayCopyDescription(__OXTArray *self, OXTStringRef& r_string)
 {
 	/* Shortcut for empty arrays */
-	if (MCArrayIsEmpty (self))
-		return MCStringCopy (MCSTR("{}"), r_string);
+	if (OXTArrayIsEmpty (self))
+		return OXTStringCopy (OXTSTR("{}"), r_string);
 
-	MCAutoListRef t_contents_list;
-	if (!MCListCreateMutable (MCSTR(", "), &t_contents_list))
+	OXTAutoListRef t_contents_list;
+	if (!OXTListCreateMutable (OXTSTR(", "), &t_contents_list))
 		return false;
 
 	uintptr_t t_iter = 0;
-	MCNameRef t_key;
-	MCValueRef t_value;
-	while (MCArrayIterate (self, t_iter, t_key, t_value))
+	OXTNameRef t_key;
+	OXTValueRef t_value;
+	while (OXTArrayIterate (self, t_iter, t_key, t_value))
 	{
-        // AL-2015-06-19:[[ Bug 15529 ]] Call MCValueCopyDescription to convert arbitrary array values to string
-        MCAutoStringRef t_value_string;
-        if (!MCValueCopyDescription(t_value, &t_value_string))
+        // AL-2015-06-19:[[ Bug 15529 ]] Call OXTValueCopyDescription to convert arbitrary array values to string
+        OXTAutoStringRef t_value_string;
+        if (!OXTValueCopyDescription(t_value, &t_value_string))
             return false;
-		if (!MCListAppendFormat (*t_contents_list, "%@: %@", t_key, *t_value_string))
+		if (!OXTListAppendFormat (*t_contents_list, "%@: %@", t_key, *t_value_string))
 			return false;
 	}
 
-	MCAutoStringRef t_contents_string;
-	if (!MCListCopyAsString (*t_contents_list, &t_contents_string))
+	OXTAutoStringRef t_contents_string;
+	if (!OXTListCopyAsString (*t_contents_list, &t_contents_string))
 		return false;
 
-	return MCStringFormat(r_string, "{%@}", *t_contents_string);
+	return OXTStringFormat(r_string, "{%@}", *t_contents_string);
 }
 
-bool __MCArrayImmutableCopy(__MCArray *self, bool p_release, __MCArray*& r_immutable_self)
+bool __OXTArrayImmutableCopy(__OXTArray *self, bool p_release, __OXTArray*& r_immutable_self)
 {
 	if (!p_release)
-		return MCArrayCopy(self, r_immutable_self);
+		return OXTArrayCopy(self, r_immutable_self);
 
-	return MCArrayCopyAndRelease(self, r_immutable_self);
+	return OXTArrayCopyAndRelease(self, r_immutable_self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool __MCArrayCreateIndirect(__MCArray *p_contents, __MCArray*& r_array)
+static bool __OXTArrayCreateIndirect(__OXTArray *p_contents, __OXTArray*& r_array)
 {
-	MCArrayRef self;
-	if (!__MCValueCreate(kMCValueTypeCodeArray, self))
+	OXTArrayRef self;
+	if (!__OXTValueCreate(kOXTValueTypeCodeArray, self))
 		return false;
 
-	self -> flags |= kMCArrayFlagIsMutable | kMCArrayFlagIsIndirect;
-	// OXT-Beyond: with the mark of its contents (MCArraySetKindMark)
-	self -> flags |= p_contents -> flags & kMCArrayFlagKindMarkMask;
-	self -> contents = MCValueRetain(p_contents);
+	self -> flags |= kOXTArrayFlagIsMutable | kOXTArrayFlagIsIndirect;
+	// OXT-Beyond: with the mark of its contents (OXTArraySetKindMark)
+	self -> flags |= p_contents -> flags & kOXTArrayFlagKindMarkMask;
+	self -> contents = OXTValueRetain(p_contents);
 
 	r_array = self;
 	return true;
 }
 
-static uindex_t __MCArrayGetTableSizeIndex(__MCArray *self)
+static uindex_t __OXTArrayGetTableSizeIndex(__OXTArray *self)
 {
-	return self -> flags & kMCArrayFlagCapacityIndexMask;
+	return self -> flags & kOXTArrayFlagCapacityIndexMask;
 }
 
-static void __MCArraySetTableSizeIndex(__MCArray *self, uindex_t p_new_index)
+static void __OXTArraySetTableSizeIndex(__OXTArray *self, uindex_t p_new_index)
 {
-	self -> flags = (self -> flags & ~kMCArrayFlagCapacityIndexMask) | p_new_index;
+	self -> flags = (self -> flags & ~kOXTArrayFlagCapacityIndexMask) | p_new_index;
 }
 
-static uindex_t __MCArrayGetTableSize(__MCArray *self)
+static uindex_t __OXTArrayGetTableSize(__OXTArray *self)
 {
-	return __kMCValueHashTableSizes[self -> flags & kMCArrayFlagCapacityIndexMask];
+	return __kOXTValueHashTableSizes[self -> flags & kOXTArrayFlagCapacityIndexMask];
 }
 
-static uindex_t __MCArrayGetTableCapacity(__MCArray *self)
+static uindex_t __OXTArrayGetTableCapacity(__OXTArray *self)
 {
-	return __kMCValueHashTableCapacities[self -> flags & kMCArrayFlagCapacityIndexMask];
+	return __kOXTValueHashTableCapacities[self -> flags & kOXTArrayFlagCapacityIndexMask];
 }
 
-static bool __MCArrayIsIndirect(__MCArray *self)
+static bool __OXTArrayIsIndirect(__OXTArray *self)
 {
-	return (self -> flags & kMCArrayFlagIsIndirect) != 0;
+	return (self -> flags & kOXTArrayFlagIsIndirect) != 0;
 }
 
-static bool __MCArrayMakeContentsImmutable(__MCArray *self)
+static bool __OXTArrayMakeContentsImmutable(__OXTArray *self)
 {
-	__MCMutableValues t_mutable;
-	return __MCArrayMakeContentsImmutable(self, t_mutable) && t_mutable . Finish();
+	__OXTMutableValues t_mutable;
+	return __OXTArrayMakeContentsImmutable(self, t_mutable) && t_mutable . Finish();
 }
 
-bool __MCArrayMakeContentsImmutable(__MCArray *self, __MCMutableValues& x_mutable)
+bool __OXTArrayMakeContentsImmutable(__OXTArray *self, __OXTMutableValues& x_mutable)
 {
 	uindex_t t_used, t_count;
 	t_used = self -> key_value_count;
-	t_count = __MCArrayGetTableSize(self);
+	t_count = __OXTArrayGetTableSize(self);
 	for(uindex_t i = 0; t_used > 0 && i < t_count; i++)
 	{
 		if (self -> key_values[i] . value != UINTPTR_MIN && self -> key_values[i] . value != UINTPTR_MAX)
 		{
-			__MCValue *t_value = (__MCValue *)self -> key_values[i] . value;
+			__OXTValue *t_value = (__OXTValue *)self -> key_values[i] . value;
 			if (!x_mutable . Add(t_value))
 				return false;
 
@@ -1014,44 +1014,44 @@ bool __MCArrayMakeContentsImmutable(__MCArray *self, __MCMutableValues& x_mutabl
 	return true;
 }
 
-static bool __MCArrayMakeIndirect(__MCArray *self)
+static bool __OXTArrayMakeIndirect(__OXTArray *self)
 {
 	// If we are already indirect, there's nothing to do.
-	if (__MCArrayIsIndirect(self))
+	if (__OXTArrayIsIndirect(self))
 		return true;
 
 	// Our key-values are now all immutable, so create a new immutable array
 	// with them.
-	MCArrayRef t_array;
-	if (!__MCValueCreate(kMCValueTypeCodeArray, t_array))
+	OXTArrayRef t_array;
+	if (!__OXTValueCreate(kOXTValueTypeCodeArray, t_array))
 		return false;
 
 	// Fill in our new array.
-	t_array -> flags |= self -> flags & kMCArrayFlagCapacityIndexMask;
-	// OXT-Beyond: and with our mark (MCArraySetKindMark)
-	t_array -> flags |= self -> flags & kMCArrayFlagKindMarkMask;
+	t_array -> flags |= self -> flags & kOXTArrayFlagCapacityIndexMask;
+	// OXT-Beyond: and with our mark (OXTArraySetKindMark)
+	t_array -> flags |= self -> flags & kOXTArrayFlagKindMarkMask;
 	t_array -> key_value_count = self -> key_value_count;
 	t_array -> furthest_key = self -> furthest_key;
 	t_array -> key_values = self -> key_values;
 
 	// 'self' now becomes indirect with a reference to the new array.
-	self -> flags |= kMCArrayFlagIsIndirect;
+	self -> flags |= kOXTArrayFlagIsIndirect;
 	self -> contents = t_array;
 	return true;
 }
 
-static bool __MCArrayResolveIndirect(__MCArray *self)
+static bool __OXTArrayResolveIndirect(__OXTArray *self)
 {
 	// Make sure we are indirect.
-	MCAssert(__MCArrayIsIndirect(self));
+	OXTAssert(__OXTArrayIsIndirect(self));
 
 	// Fetch the contents.
-	MCArrayRef t_contents;
+	OXTArrayRef t_contents;
 	t_contents = self -> contents;
 
 	// If the contents only has a single reference, then re-absorb; otherwise
 	// copy. (A unique value has to stay what it is while it is there.)
-	if (self -> contents -> references == 1 && !MCValueIsUnique(t_contents))
+	if (self -> contents -> references == 1 && !OXTValueIsUnique(t_contents))
 	{
 		self -> key_values = t_contents -> key_values;
 		self -> key_value_count = t_contents -> key_value_count;
@@ -1063,9 +1063,9 @@ static bool __MCArrayResolveIndirect(__MCArray *self)
 	else
 	{
 		uindex_t t_size;
-		t_size = __MCArrayGetTableSize(t_contents);
+		t_size = __OXTArrayGetTableSize(t_contents);
 
-		if (!MCMemoryNewArray(t_size, self -> key_values))
+		if (!OXTMemoryNewArray(t_size, self -> key_values))
 			return false;
 
 		self -> key_value_count = t_contents -> key_value_count;
@@ -1075,8 +1075,8 @@ static bool __MCArrayResolveIndirect(__MCArray *self)
 		{
 			if (t_contents -> key_values[i] . value != UINTPTR_MIN && t_contents -> key_values[i] . value != UINTPTR_MAX)
 			{
-				self -> key_values[i] . value = (uintptr_t)MCValueRetain((MCValueRef)t_contents -> key_values[i] . value);
-				self -> key_values[i] . key = MCValueRetain(t_contents -> key_values[i] . key);
+				self -> key_values[i] . value = (uintptr_t)OXTValueRetain((OXTValueRef)t_contents -> key_values[i] . value);
+				self -> key_values[i] . key = OXTValueRetain(t_contents -> key_values[i] . key);
 			}
             else
             {
@@ -1087,22 +1087,22 @@ static bool __MCArrayResolveIndirect(__MCArray *self)
 	}
 
 	// Make sure we take the index from the flags.
-	__MCArraySetTableSizeIndex(self, __MCArrayGetTableSizeIndex(t_contents));
+	__OXTArraySetTableSizeIndex(self, __OXTArrayGetTableSizeIndex(t_contents));
 
 	// Make sure the array is no longer marked as indirect.
-	self -> flags &= ~kMCArrayFlagIsIndirect;
+	self -> flags &= ~kOXTArrayFlagIsIndirect;
 
 	// Destroy the contents.
-	MCValueRelease(t_contents);
+	OXTValueRelease(t_contents);
 
 	return true;
 }
 
-static bool __MCArrayFindKeyValueSlot(__MCArray *self, bool p_case_sensitive, MCNameRef p_key, uindex_t& r_slot)
+static bool __OXTArrayFindKeyValueSlot(__OXTArray *self, bool p_case_sensitive, OXTNameRef p_key, uindex_t& r_slot)
 {
 	// Get the table size.
 	uindex_t t_size;
-	t_size = __MCArrayGetTableSize(self);
+	t_size = __OXTArrayGetTableSize(self);
 	if (t_size == 0 || self -> key_values == nil)
 	{
 		r_slot = UINDEX_MAX;
@@ -1111,12 +1111,12 @@ static bool __MCArrayFindKeyValueSlot(__MCArray *self, bool p_case_sensitive, MC
 
 	// Get the hash.
 	uindex_t t_hash;
-	t_hash = MCValueHash(p_key);
+	t_hash = OXTValueHash(p_key);
 
 	// Fold the hash code appropriately.
 	uindex_t t_h1;
 #if defined(__ARM__) && 0 // TODO	
-	t_h1 = __MCHashFold(t_hash, __MCArrayGetTableSizeIndex(self));
+	t_h1 = __OXTHashFold(t_hash, __OXTArrayGetTableSizeIndex(self));
 #else
 	t_h1 = t_hash % t_size;
 #endif
@@ -1150,7 +1150,7 @@ static bool __MCArrayFindKeyValueSlot(__MCArray *self, bool p_case_sensitive, MC
 		if (!t_can_be_here && i >= kNearSlots && t_target_slot != UINDEX_MAX)
 			break;
 
-		__MCArrayKeyValue *t_entry;
+		__OXTArrayKeyValue *t_entry;
 		t_entry = &self -> key_values[t_probe];
 
 		if (t_entry -> value == UINTPTR_MIN)
@@ -1168,7 +1168,7 @@ static bool __MCArrayFindKeyValueSlot(__MCArray *self, bool p_case_sensitive, MC
 		}
 		else if (t_can_be_here)
 		{
-            if (MCNameIsEqualTo(t_entry -> key, p_key, !p_case_sensitive ? kMCStringOptionCompareCaseless : kMCStringOptionCompareExact))
+            if (OXTNameIsEqualTo(t_entry -> key, p_key, !p_case_sensitive ? kOXTStringOptionCompareCaseless : kOXTStringOptionCompareExact))
 			{
 				r_slot = t_probe;
 				return true;
@@ -1185,13 +1185,13 @@ static bool __MCArrayFindKeyValueSlot(__MCArray *self, bool p_case_sensitive, MC
 	return false;
 }
 
-static void __MCArrayNoteKeyAt(__MCArray *self, MCNameRef p_key, uindex_t p_slot)
+static void __OXTArrayNoteKeyAt(__OXTArray *self, OXTNameRef p_key, uindex_t p_slot)
 {
 	uindex_t t_size;
-	t_size = __MCArrayGetTableSize(self);
+	t_size = __OXTArrayGetTableSize(self);
 
 	uindex_t t_first;
-	t_first = MCValueHash(p_key) % t_size;
+	t_first = OXTValueHash(p_key) % t_size;
 
 	uindex_t t_way;
 	t_way = p_slot >= t_first ? p_slot - t_first : p_slot + (t_size - t_first);
@@ -1199,10 +1199,10 @@ static void __MCArrayNoteKeyAt(__MCArray *self, MCNameRef p_key, uindex_t p_slot
 		self -> furthest_key = t_way + 1;
 }
 
-static bool __MCArrayRehash(__MCArray *self, index_t p_by)
+static bool __OXTArrayRehash(__OXTArray *self, index_t p_by)
 {
 	uindex_t t_new_capacity_idx;
-	t_new_capacity_idx = __MCArrayGetTableSizeIndex(self);
+	t_new_capacity_idx = __OXTArrayGetTableSizeIndex(self);
 	if (p_by != 0)
 	{
 		if (p_by < 0)
@@ -1211,22 +1211,22 @@ static bool __MCArrayRehash(__MCArray *self, index_t p_by)
 		uindex_t t_new_capacity_req;
 		t_new_capacity_req = self -> key_value_count + p_by;
 		for(t_new_capacity_idx = 0;
-		    t_new_capacity_req > __kMCValueHashTableCapacities[t_new_capacity_idx];
+		    t_new_capacity_req > __kOXTValueHashTableCapacities[t_new_capacity_idx];
 		    ++t_new_capacity_idx);
 	}
 
 	uindex_t t_old_capacity;
-	__MCArrayKeyValue *t_old_key_values;
-	t_old_capacity = __MCArrayGetTableSize(self);
+	__OXTArrayKeyValue *t_old_key_values;
+	t_old_capacity = __OXTArrayGetTableSize(self);
 	t_old_key_values = self -> key_values;
 
 	uindex_t t_new_capacity;
-	__MCArrayKeyValue *t_new_key_values;
-	t_new_capacity = __kMCValueHashTableSizes[t_new_capacity_idx];
-	if (!MCMemoryNewArray(t_new_capacity, t_new_key_values))
+	__OXTArrayKeyValue *t_new_key_values;
+	t_new_capacity = __kOXTValueHashTableSizes[t_new_capacity_idx];
+	if (!OXTMemoryNewArray(t_new_capacity, t_new_key_values))
 		return false;
 
-	__MCArraySetTableSizeIndex(self, t_new_capacity_idx);
+	__OXTArraySetTableSizeIndex(self, t_new_capacity_idx);
 	self -> key_values = t_new_key_values;
 	self -> furthest_key = 0;
 
@@ -1235,126 +1235,126 @@ static bool __MCArrayRehash(__MCArray *self, index_t p_by)
 		if (t_old_key_values[i] . value != UINTPTR_MIN && t_old_key_values[i] . value != UINTPTR_MAX)
 		{
 			uindex_t t_target_slot;
-			__MCArrayFindKeyValueSlot(self, true, t_old_key_values[i] . key, t_target_slot);
+			__OXTArrayFindKeyValueSlot(self, true, t_old_key_values[i] . key, t_target_slot);
 
-			MCAssert(t_target_slot != UINDEX_MAX);
+			OXTAssert(t_target_slot != UINDEX_MAX);
 
-			__MCArrayNoteKeyAt(self, t_old_key_values[i] . key, t_target_slot);
+			__OXTArrayNoteKeyAt(self, t_old_key_values[i] . key, t_target_slot);
 			t_new_key_values[t_target_slot] = t_old_key_values[i];
 		}
 	}
 
-	MCMemoryDeleteArray(t_old_key_values);
+	OXTMemoryDeleteArray(t_old_key_values);
 
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF MCArrayRef kMCEmptyArray;
+OXT_DLLEXPORT_DEF OXTArrayRef kOXTEmptyArray;
 
-bool __MCArrayInitialize(void)
+bool __OXTArrayInitialize(void)
 {
-	if (!MCArrayCreate(false, nil, nil, 0, kMCEmptyArray))
+	if (!OXTArrayCreate(false, nil, nil, 0, kOXTEmptyArray))
 		return false;
 
 	return true;
 }
 
-void __MCArrayFinalize(void)
+void __OXTArrayFinalize(void)
 {
-	MCValueRelease(kMCEmptyArray);
-	// OXT-Beyond: forgotten, so that MCInitialize after MCFinalize (the
+	OXTValueRelease(kOXTEmptyArray);
+	// OXT-Beyond: forgotten, so that OXTInitialize after OXTFinalize (the
 	// engine's C++ tests do it once per test) makes a new one instead of
-	// retaining the freed one (MCArrayCreate gives kMCEmptyArray while it
+	// retaining the freed one (OXTArrayCreate gives kOXTEmptyArray while it
 	// is not nil)
-	kMCEmptyArray = nil;
+	kOXTEmptyArray = nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void __MCArrayDump(MCArrayRef array)
+void __OXTArrayDump(OXTArrayRef array)
 {
 	// If the array is indirect, get the contents.
-	MCArrayRef t_contents;
-	if (!__MCArrayIsIndirect(array))
+	OXTArrayRef t_contents;
+	if (!__OXTArrayIsIndirect(array))
 		t_contents = array;
 	else
 		t_contents = array -> contents;
 
 	uindex_t t_size;
-	t_size = __MCArrayGetTableSize(t_contents);
+	t_size = __OXTArrayGetTableSize(t_contents);
 
 	for(uindex_t i = 0; i < t_size; i++)
 	{
-		__MCArrayKeyValue *t_entry;
+		__OXTArrayKeyValue *t_entry;
 		t_entry = &t_contents -> key_values[i];
 
 		if (t_entry -> value != UINTPTR_MIN && t_entry -> value != UINTPTR_MAX)
 		{
-			MCNameRef t_key;
+			OXTNameRef t_key;
 			t_key = t_entry -> key;
 
-			MCValueRef t_value;
-			t_value = (MCValueRef)t_entry -> value;
+			OXTValueRef t_value;
+			t_value = (OXTValueRef)t_entry -> value;
 			
-			if (MCValueGetTypeCode(t_value) == kMCValueTypeCodeArray)
+			if (OXTValueGetTypeCode(t_value) == kOXTValueTypeCodeArray)
 			{
-                MCLog("[%@]:", t_key);
-				__MCArrayDump((MCArrayRef)t_value);
+                OXTLog("[%@]:", t_key);
+				__OXTArrayDump((OXTArrayRef)t_value);
 			}
 			else
 			{
-				MCAutoStringRef t_desc;
-				MCValueCopyDescription(t_value, &t_desc);
-                MCLog("[%@] = %@", t_key, *t_desc);
+				OXTAutoStringRef t_desc;
+				OXTValueCopyDescription(t_value, &t_desc);
+                OXTLog("[%@] = %@", t_key, *t_desc);
 			}
 		}
 	}
 }
 
 /*
-bool MCArrayFetchValue(MCArrayRef self, bool p_case_sensitive, const MCNameRef *p_path, uindex_t p_path_length, MCValueRef& r_value)
+bool OXTArrayFetchValue(OXTArrayRef self, bool p_case_sensitive, const OXTNameRef *p_path, uindex_t p_path_length, OXTValueRef& r_value)
 {
-	MCArrayRef t_container;
+	OXTArrayRef t_container;
 	if (p_path_length == 1)
 		t_container = self;
 	else
-		t_container = __MCArrayResolvePath(self, p_case_sensitive, p_path, p_path_length - 1);
+		t_container = __OXTArrayResolvePath(self, p_case_sensitive, p_path, p_path_length - 1);
 
 	uindex_t t_slot;
-	if (__MCArrayFindKeyValueSlotForFetch(t_container, p_case_sensitive, p_path[p_path_length - 1], t_slot))
+	if (__OXTArrayFindKeyValueSlotForFetch(t_container, p_case_sensitive, p_path[p_path_length - 1], t_slot))
 	{
-		r_value = (MCValueRef)t_container -> key_values[t_slot] . value;
+		r_value = (OXTValueRef)t_container -> key_values[t_slot] . value;
 		return true;
 	}
 
 	return false;
 }
 
-bool MCArrayStoreValue(MCArrayRef self, bool p_case_sensitive, const MCNameRef *p_path, uindex_t p_path_length, MCValueRef p_value)
+bool OXTArrayStoreValue(OXTArrayRef self, bool p_case_sensitive, const OXTNameRef *p_path, uindex_t p_path_length, OXTValueRef p_value)
 {
-	MCArrayRef t_container;
+	OXTArrayRef t_container;
 	if (p_path_length == 1)
 		t_container = self;
-	else if (!__MCArrayResolveMutablePath(self, p_case_sensitive, p_path, p_path_length - 1, t_container))
+	else if (!__OXTArrayResolveMutablePath(self, p_case_sensitive, p_path, p_path_length - 1, t_container))
 		return false;
 
 	uindex_t t_slot;
-	if (__MCArrayFindKeyValueSlotForStore(t_container, p_case_sensitive, p_path[p_path_length - 1], t_slot))
+	if (__OXTArrayFindKeyValueSlotForStore(t_container, p_case_sensitive, p_path[p_path_length - 1], t_slot))
 	{
 		uintptr_t t_value_ptr;
 		t_value_ptr = t_container -> key_values[t_slot] . value;
 		
-		MCValueRetain(p_value);
+		OXTValueRetain(p_value);
 		if (t_value_ptr != UINTPTR_MIN && t_value_ptr != UINTPTR_MAX)
 		{
-			MCValueRelease((MCValueRef)t_value_ptr);
+			OXTValueRelease((OXTValueRef)t_value_ptr);
 			t_container -> key_values[t_slot] . value = p_value;
 		}
 		else
 		{
-			t_container -> key_values[t_slot] . name = MCValueRetain(p_path[p_path_length - 1]);
+			t_container -> key_values[t_slot] . name = OXTValueRetain(p_path[p_path_length - 1]);
 			t_container -> key_values[t_slot] . value = (uintptr_t)p_value;
 			t_container -> key_value_count += 1;
 		}
@@ -1365,19 +1365,19 @@ bool MCArrayStoreValue(MCArrayRef self, bool p_case_sensitive, const MCNameRef *
 	return true;
 }
 
-bool MCArrayRemoveValue(MCArrayRef self, bool p_case_sensitive, const MCNameRef *p_path, uindex_t p_path_length)
+bool OXTArrayRemoveValue(OXTArrayRef self, bool p_case_sensitive, const OXTNameRef *p_path, uindex_t p_path_length)
 {
-	MCArrayRef t_container;
+	OXTArrayRef t_container;
 	if (p_path_length == 1)
 		t_container = self;
-	else if (!__MCArrayResolveMutablePath(self, p_case_sensitive, p_path, p_path_length - 1, t_container))
+	else if (!__OXTArrayResolveMutablePath(self, p_case_sensitive, p_path, p_path_length - 1, t_container))
 		return false;
 
 	uindex_t t_slot;
-	if (__MCArrayFindKeyValueSlotForRemove(t_container, p_case_sensitive, p_path[p_path_length - 1], t_slot))
+	if (__OXTArrayFindKeyValueSlotForRemove(t_container, p_case_sensitive, p_path[p_path_length - 1], t_slot))
 	{
-		MCValueRelease(t_container -> key_values[t_slot] . key);
-		MCValueRelease((MCValueRef)t_container -> key_values[t_slot] . value);
+		OXTValueRelease(t_container -> key_values[t_slot] . key);
+		OXTValueRelease((OXTValueRef)t_container -> key_values[t_slot] . value);
 	}
 
 	return true;
@@ -1385,20 +1385,20 @@ bool MCArrayRemoveValue(MCArrayRef self, bool p_case_sensitive, const MCNameRef 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCArrayRef __MCArrayResolvePath(MCArrayRef self, bool p_case_sensitive, const MCNameRef *p_path, uindex_t p_path_length)
+static OXTArrayRef __OXTArrayResolvePath(OXTArrayRef self, bool p_case_sensitive, const OXTNameRef *p_path, uindex_t p_path_length)
 {
-	MCArrayRef t_container;
+	OXTArrayRef t_container;
 	t_container = self;
 	for(uindex_t i = 0; i < p_path_length)
 	{
 		uindex_t t_slot;
-		if (__MCArrayFindKeyValueSlotForFetch(t_container, p_case_sensitive, p_path[i], t_slot))
+		if (__OXTArrayFindKeyValueSlotForFetch(t_container, p_case_sensitive, p_path[i], t_slot))
 		{
-			MCValueRef t_value;
-			t_value = (MCValueRef)t_container -> key_values[t_slot] . value;
-			if (MCValueGetTypeCode(t_value) == kMCValueTypeCodeArray)
+			OXTValueRef t_value;
+			t_value = (OXTValueRef)t_container -> key_values[t_slot] . value;
+			if (OXTValueGetTypeCode(t_value) == kOXTValueTypeCodeArray)
 			{
-				t_container = (MCArrayRef)t_value;
+				t_container = (OXTArrayRef)t_value;
 				continue;
 			}
 		}
@@ -1411,17 +1411,17 @@ static MCArrayRef __MCArrayResolvePath(MCArrayRef self, bool p_case_sensitive, c
 	return t_container;
 }
 
-static bool __MCArrayResolveMutablePath(MCArrayRef self, bool p_case_sensitive, const MCNameRef *p_path, uindex_t p_path_length, MCArrayRef& r_array)
+static bool __OXTArrayResolveMutablePath(OXTArrayRef self, bool p_case_sensitive, const OXTNameRef *p_path, uindex_t p_path_length, OXTArrayRef& r_array)
 {
-	MCArrayRef t_container;
+	OXTArrayRef t_container;
 	t_container = self;
 	for(t_path_index = 0; t_path_index < p_path_length; t_path_index++)
 	{
-		MCArrayRef t_next_array;
+		OXTArrayRef t_next_array;
 
 		// Lookup the slot for the given key.
 		uindex_t t_slot;
-		if (__MCArrayFindKeyValueSlotForStore(t_container, p_case_sensitive, p_path[t_path_index], t_slot))
+		if (__OXTArrayFindKeyValueSlotForStore(t_container, p_case_sensitive, p_path[t_path_index], t_slot))
 		{
 			uintptr_t t_value_ptr;
 			t_value_ptr = t_container -> key_values[t_slot] . value;
@@ -1429,26 +1429,26 @@ static bool __MCArrayResolveMutablePath(MCArrayRef self, bool p_case_sensitive, 
 			if (t_value_ptr != UINTPTR_MIN && t_value_ptr != UINTPTR_MAX)
 			{
 				// At this point we have a slot and it has a value within it. So fetch it.
-				MCValueRef t_value;
-				t_value = (MCValueRef)t_container -> key_values[t_slot] . value;
+				OXTValueRef t_value;
+				t_value = (OXTValueRef)t_container -> key_values[t_slot] . value;
 
 				// If the value is already an array then must ensure it is mutable; otherwise
 				// we must change it to an array.
-				if (MCValueGetTypeCode(t_value) == kMCValueTypeCodeArray)
+				if (OXTValueGetTypeCode(t_value) == kOXTValueTypeCodeArray)
 				{
-					if (MCArrayIsMutable((MCArrayRef)t_value))
-						t_next_array = (MCArrayRef)t_value;
+					if (OXTArrayIsMutable((OXTArrayRef)t_value))
+						t_next_array = (OXTArrayRef)t_value;
 					else
 					{
-						if (MCArrayMutableCopyAndRelease((MCArrayRef)t_value, t_next_array))
+						if (OXTArrayMutableCopyAndRelease((OXTArrayRef)t_value, t_next_array))
 							t_container -> key_values[t_slot] . value = (uintptr_t)t_next_array;
 						else
 							return false;
 					}
 				}
-				else if (MCArrayCreateMutable(t_next_array))
+				else if (OXTArrayCreateMutable(t_next_array))
 				{
-					MCValueRelease(t_value);
+					OXTValueRelease(t_value);
 					t_container -> key_values[t_slot] . value = (uintptr_t)t_next_array;
 				}
 				else
@@ -1458,9 +1458,9 @@ static bool __MCArrayResolveMutablePath(MCArrayRef self, bool p_case_sensitive, 
 			{
 				// At this point a new slot has been created but has yet to be
 				// filled. So create a new array and fill it.
-				if (MCArrayCreateMutable(t_next_array))
+				if (OXTArrayCreateMutable(t_next_array))
 				{
-					t_container -> key_values[t_slot] . key = MCValueRetain(p_path[t_path_index]);
+					t_container -> key_values[t_slot] . key = OXTValueRetain(p_path[t_path_index]);
 					t_container -> key_values[t_slot] . value = (uintptr_t)t_next_array;
 					t_container -> key_value_count += 1;
 				}

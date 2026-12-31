@@ -65,7 +65,7 @@ bool addrinfo_lookup(const char *p_name, const char *p_port, int p_socktype, str
 	struct addrinfo *t_addrinfo;
 	struct addrinfo t_hints;
 
-	MCMemoryClear(&t_hints, sizeof(t_hints));
+	OXTMemoryClear(&t_hints, sizeof(t_hints));
 	t_hints.ai_socktype = p_socktype;
 	// specify IPv4 addresses only
 	t_hints.ai_family = AF_INET;
@@ -89,7 +89,7 @@ bool sockaddr_to_string(struct sockaddr *p_addr, int p_addrlen, bool p_lookup_ho
 	bool t_success = true;
 	char *t_buffer = NULL;
 
-	t_success = MCMemoryAllocate(MAXHOSTNAMELEN, t_buffer);
+	t_success = OXTMemoryAllocate(MAXHOSTNAMELEN, t_buffer);
 
 	if (t_success)
 	{
@@ -103,7 +103,7 @@ bool sockaddr_to_string(struct sockaddr *p_addr, int p_addrlen, bool p_lookup_ho
 	if (t_success)
 		r_string = t_buffer;
 	else
-		MCMemoryDeallocate(t_buffer);
+		OXTMemoryDeallocate(t_buffer);
 
 	return t_success;
 }
@@ -127,7 +127,7 @@ unsigned int __stdcall w32_thread(void *p_context)
 
 	t_info->m_function(t_info->m_context);
 
-	MCMemoryDelete(t_info);
+	OXTMemoryDelete(t_info);
 	return 0;
 }
 
@@ -136,7 +136,7 @@ bool platform_launch_thread(_thread_function p_thread, void *p_context)
 	bool t_success = true;
 
 	_thread_info *t_info = NULL;
-	t_success = MCMemoryNew(t_info);
+	t_success = OXTMemoryNew(t_info);
 
 	if (t_success)
 	{
@@ -149,7 +149,7 @@ bool platform_launch_thread(_thread_function p_thread, void *p_context)
 	}
 
 	if (!t_success)
-		MCMemoryDelete(t_info);
+		OXTMemoryDelete(t_info);
 
 	return t_success;
 }
@@ -160,7 +160,7 @@ void * pthread_thread(void *p_context)
 
 	t_info->m_function(t_info->m_context);
 
-	MCMemoryDelete(t_info);
+	OXTMemoryDelete(t_info);
 	return NULL;
 }
 
@@ -169,7 +169,7 @@ bool platform_launch_thread(_thread_function p_thread, void *p_context)
 	bool t_success = true;
 
 	_thread_info *t_info = NULL;
-	t_success = MCMemoryNew(t_info);
+	t_success = OXTMemoryNew(t_info);
 
 	if (t_success)
 	{
@@ -184,7 +184,7 @@ bool platform_launch_thread(_thread_function p_thread, void *p_context)
 	}
 
 	if (!t_success)
-		MCMemoryDelete(t_info);
+		OXTMemoryDelete(t_info);
 
 	return t_success;
 }
@@ -202,7 +202,7 @@ void notify_thread(void *p_context)
 #ifdef TARGET_SUBPLATFORM_ANDROID
     // MM-2015-08-04: [[ Bug 15679 ]] Pushing the callback notification will call BreakWait which accesses the JNI.
     //   Make sure we attach this thread to the JVM so that we have a JNI interface pointer.
-    MCJavaAttachCurrentThread();
+    OXTJavaAttachCurrentThread();
 #endif
     
 	_thread_notify_info *t_info;
@@ -210,13 +210,13 @@ void notify_thread(void *p_context)
 
 	t_info->m_function(t_info->m_context);
 
-	// IM-2011-08-23: call MCNotifyPush() with safe == false, as notification can be dispatched
+	// IM-2011-08-23: call OXTNotifyPush() with safe == false, as notification can be dispatched
 	// during unsafe wait.  fixes broken hostnametoaddress call
-	MCNotifyPush(t_info->m_callback, t_info->m_context, false, false);
-	MCMemoryDelete(t_info);
+	OXTNotifyPush(t_info->m_callback, t_info->m_context, false, false);
+	OXTMemoryDelete(t_info);
     
 #ifdef TARGET_SUBPLATFORM_ANDROID
-    MCJavaDetachCurrentThread();
+    OXTJavaDetachCurrentThread();
 #endif
 }
 
@@ -225,7 +225,7 @@ bool launch_thread_with_notify(_thread_function p_thread, _notify_callback p_cal
 	bool t_success = true;
 	_thread_notify_info *t_info = NULL;
 
-	t_success = MCMemoryNew(t_info);
+	t_success = OXTMemoryNew(t_info);
 
 	if (t_success)
 	{
@@ -237,7 +237,7 @@ bool launch_thread_with_notify(_thread_function p_thread, _notify_callback p_cal
 	}
 
 	if (!t_success)
-		MCMemoryDelete(t_info);
+		OXTMemoryDelete(t_info);
 
 	return t_success;
 }
@@ -253,7 +253,7 @@ struct _addrinfo_lookup_info
 
 	bool m_blocking;
 	bool m_finished;
-	MCHostNameResolveCallback m_callback;
+	OXTHostNameResolveCallback m_callback;
 	void *m_context;
 };
 
@@ -262,10 +262,10 @@ void free_addrinfo_lookup_info(_addrinfo_lookup_info *t_info)
 	if (t_info)
 	{
 		if (t_info->m_name)
-			MCCStringFree(t_info->m_name);
+			OXTCStringFree(t_info->m_name);
 		if (t_info->m_port)
-			MCCStringFree(t_info->m_port);
-		MCMemoryDelete(t_info);
+			OXTCStringFree(t_info->m_port);
+		OXTMemoryDelete(t_info);
 	}
 }
 
@@ -315,13 +315,13 @@ void hostname_resolve_notify_callback(void *p_context)
 		free_addrinfo_lookup_info(t_info);
 }
 
-bool MCSocketHostNameResolve(const char *p_name, const char *p_port, int p_socktype, bool p_blocking,
-							MCHostNameResolveCallback p_callback, void *p_context)
+bool OXTSocketHostNameResolve(const char *p_name, const char *p_port, int p_socktype, bool p_blocking,
+							OXTHostNameResolveCallback p_callback, void *p_context)
 {
 	_addrinfo_lookup_info *t_info = NULL;
 	bool t_success = true;
 
-	t_success = MCMemoryNew(t_info);
+	t_success = OXTMemoryNew(t_info);
 
 	if (t_success)
 	{
@@ -333,8 +333,8 @@ bool MCSocketHostNameResolve(const char *p_name, const char *p_port, int p_sockt
 		t_info->m_callback = p_callback;
 		t_info->m_context = p_context;
 
-		t_success = (MCCStringClone(p_name, t_info->m_name) &&
-			MCCStringClone(p_port, t_info->m_port));
+		t_success = (OXTCStringClone(p_name, t_info->m_name) &&
+			OXTCStringClone(p_port, t_info->m_port));
 	}
     // SN-2014-12-16: [[ Bug 14181 ]] We can't notify on servers as there is no RunLoop.
     //  We do not create a thread to resolve the hostname.
@@ -355,7 +355,7 @@ bool MCSocketHostNameResolve(const char *p_name, const char *p_port, int p_sockt
 			while (!t_info->m_finished)
 			{
 				// MW-2010-09-09: This call shouldn't allow dispatch.
-				MCsockets.GetScriptHost()->Wait(MCNetworkConnectionSettings() . socket_timeout, true);
+				OXTsockets.GetScriptHost()->Wait(OXTNetworkConnectionSettings() . socket_timeout, true);
 			}
 			t_success = t_info->m_success;
 			free_addrinfo_lookup_info(t_info);
@@ -378,69 +378,69 @@ bool hostname_resolve_first_sockaddr_callback(void *p_context, bool p_resolved, 
 }
 
 
-bool MCS_name_to_sockaddr(MCStringRef p_name_in, struct sockaddr_in *r_addr, MCHostNameResolveCallback p_callback, void *p_context)
+bool OXTS_name_to_sockaddr(OXTStringRef p_name_in, struct sockaddr_in *r_addr, OXTHostNameResolveCallback p_callback, void *p_context)
 {
-	if (!MCS_init_sockets())
+	if (!OXTS_init_sockets())
 		return false;
 
-    MCAutoStringRef t_name;
+    OXTAutoStringRef t_name;
     uindex_t t_or;
 
     // support multiple opens to same host:port
-    if (MCStringFirstIndexOfChar(p_name_in, '|', 0, kMCCompareExact, t_or))
+    if (OXTStringFirstIndexOfChar(p_name_in, '|', 0, kOXTCompareExact, t_or))
     {
-        if (!MCStringCopySubstring(p_name_in, MCRangeMake(0, t_or), &t_name))
+        if (!OXTStringCopySubstring(p_name_in, OXTRangeMake(0, t_or), &t_name))
             return false;
     }
     else
         t_name = p_name_in;
 
     // get port & id if set
-    MCAutoStringRef t_host;
-    MCAutoNumberRef t_port;
-    if (!MCS_name_to_host_and_port(*t_name, &t_host, &t_port))
+    OXTAutoStringRef t_host;
+    OXTAutoNumberRef t_port;
+    if (!OXTS_name_to_host_and_port(*t_name, &t_host, &t_port))
         return false;
     
     // default port to http
     if (!t_port.IsSet())
     {
-        if (!MCNumberCreateWithUnsignedInteger(80, &t_port))
+        if (!OXTNumberCreateWithUnsignedInteger(80, &t_port))
             return false;
     }
 
-    return MCS_host_and_port_to_sockaddr(*t_host, *t_port, r_addr, p_callback, p_context);
+    return OXTS_host_and_port_to_sockaddr(*t_host, *t_port, r_addr, p_callback, p_context);
 }
 
-bool MCS_name_to_sockaddr(MCStringRef p_name, struct sockaddr_in &r_addr)
+bool OXTS_name_to_sockaddr(OXTStringRef p_name, struct sockaddr_in &r_addr)
 {
-	return MCS_name_to_sockaddr(p_name, &r_addr, NULL, NULL);
+	return OXTS_name_to_sockaddr(p_name, &r_addr, NULL, NULL);
 }
 
-bool MCS_name_to_host_and_port(MCStringRef p_name, MCStringRef &r_host, MCNumberRef &r_port)
+bool OXTS_name_to_host_and_port(OXTStringRef p_name, OXTStringRef &r_host, OXTNumberRef &r_port)
 {
-    MCAutoStringRef t_host;
-    MCAutoNumberRef t_port;
+    OXTAutoStringRef t_host;
+    OXTAutoNumberRef t_port;
 
     uindex_t t_colon;
-    if (MCStringFirstIndexOfChar(p_name, ':', 0, kMCCompareExact, t_colon))
+    if (OXTStringFirstIndexOfChar(p_name, ':', 0, kOXTCompareExact, t_colon))
     {
-        MCAutoStringRef t_port_string;
-        if (!MCStringDivideAtIndex(p_name, t_colon, &t_host, &t_port_string))
+        OXTAutoStringRef t_port_string;
+        if (!OXTStringDivideAtIndex(p_name, t_colon, &t_host, &t_port_string))
         {
-            MCsockets.GetScriptHost()->SetResult("not a valid host:port string");
+            OXTsockets.GetScriptHost()->SetResult("not a valid host:port string");
             return false;
         }
         
-        if (!MCNumberParse(*t_port_string, &t_port))
+        if (!OXTNumberParse(*t_port_string, &t_port))
         {
             uint2 i;
             for (i = 0 ; i < ELEMENTS(port_table) ; i++)
             {
-                if (MCStringIsEqualToCString(*t_port_string, port_table[i].name, kMCCompareExact))
+                if (OXTStringIsEqualToCString(*t_port_string, port_table[i].name, kOXTCompareExact))
                 {
-                    if (!MCNumberCreateWithUnsignedInteger(port_table[i].port, &t_port))
+                    if (!OXTNumberCreateWithUnsignedInteger(port_table[i].port, &t_port))
                     {
-                        MCsockets.GetScriptHost()->SetResult("can't set port");
+                        OXTsockets.GetScriptHost()->SetResult("can't set port");
                         return false;
                     }
                     break;
@@ -449,74 +449,74 @@ bool MCS_name_to_host_and_port(MCStringRef p_name, MCStringRef &r_host, MCNumber
             
             if (i == ELEMENTS(port_table))
             {
-                MCsockets.GetScriptHost()->SetResult("not a valid port");
+                OXTsockets.GetScriptHost()->SetResult("not a valid port");
                 return false;
             }
         }
 
-        if (!MCNumberIsInteger(*t_port))
+        if (!OXTNumberIsInteger(*t_port))
         {
-            MCsockets.GetScriptHost()->SetResult("not a valid port");
+            OXTsockets.GetScriptHost()->SetResult("not a valid port");
             return false;
         }
 
-        integer_t t_port_int = MCNumberFetchAsInteger(*t_port);
+        integer_t t_port_int = OXTNumberFetchAsInteger(*t_port);
         if (t_port_int < 0 || t_port_int > UINT16_MAX)
         {
-            MCsockets.GetScriptHost()->SetResult("not a valid port");
+            OXTsockets.GetScriptHost()->SetResult("not a valid port");
             return false;
         }
     }
     else
         t_host = p_name;
 
-    if (!MCStringIsEmpty(*t_host))
-        MCValueAssign(r_host, *t_host);
+    if (!OXTStringIsEmpty(*t_host))
+        OXTValueAssign(r_host, *t_host);
     else
         r_host = NULL;
     if (t_port.IsSet())
-        MCValueAssign(r_port, *t_port);
+        OXTValueAssign(r_port, *t_port);
     else
         r_port = NULL;
     return true;
 }
 
-bool MCS_host_and_port_to_sockaddr(MCStringRef p_host, MCNumberRef p_port, struct sockaddr_in *r_addr, MCHostNameResolveCallback p_callback, void *p_context)
+bool OXTS_host_and_port_to_sockaddr(OXTStringRef p_host, OXTNumberRef p_port, struct sockaddr_in *r_addr, OXTHostNameResolveCallback p_callback, void *p_context)
 {
-    // OXT-Beyond: MCS_name_to_host_and_port gives a nil host for a name with
-    // nothing before its colon ("", ":80", "::1"), and MCValueIsEmpty(nil)
+    // OXT-Beyond: OXTS_name_to_host_and_port gives a nil host for a name with
+    // nothing before its colon ("", ":80", "::1"), and OXTValueIsEmpty(nil)
     // crashed the engine: open socket to "" and hostAddressToName("") did,
     // in LiveCode Community 9.6.3 too. No host is no address, and the result
     // says so, as it does for a host name that no server knows.
     if (p_host == nil || p_port == nil)
     {
-        MCsockets.GetScriptHost()->SetResult("can't resolve hostname");
+        OXTsockets.GetScriptHost()->SetResult("can't resolve hostname");
         return false;
     }
 
-    if (MCValueIsEmpty(p_host) || MCValueIsEmpty(p_port))
+    if (OXTValueIsEmpty(p_host) || OXTValueIsEmpty(p_port))
         return false;
     
-    MCAutoMallocPointer<char> t_host;
-    if (!MCStringConvertToCString(p_host, &t_host))
+    OXTAutoMallocPointer<char> t_host;
+    if (!OXTStringConvertToCString(p_host, &t_host))
         return false;
     
-    uinteger_t t_port = MCNumberFetchAsUnsignedInteger(p_port);
-    MCMemoryClear(r_addr, sizeof(struct sockaddr_in));
+    uinteger_t t_port = OXTNumberFetchAsUnsignedInteger(p_port);
+    OXTMemoryClear(r_addr, sizeof(struct sockaddr_in));
     r_addr->sin_family = AF_INET;
-    r_addr->sin_port = MCSwapInt16HostToNetwork((uint16_t) t_port);
+    r_addr->sin_port = OXTSwapInt16HostToNetwork((uint16_t) t_port);
 
     // if callback provided then start name resolve thread with that callback
     // else start name resolve thread with our own callback and wait for thread to finish
     if (p_callback == NULL)
-        return MCSocketHostNameResolve(*t_host, NULL, SOCK_STREAM, true, hostname_resolve_first_sockaddr_callback, r_addr);
+        return OXTSocketHostNameResolve(*t_host, NULL, SOCK_STREAM, true, hostname_resolve_first_sockaddr_callback, r_addr);
     else
-        return MCSocketHostNameResolve(*t_host, NULL, SOCK_STREAM, false, p_callback, p_context);
+        return OXTSocketHostNameResolve(*t_host, NULL, SOCK_STREAM, false, p_callback, p_context);
 }
 
-bool MCS_host_and_port_to_sockaddr(MCStringRef p_host, MCNumberRef p_port, struct sockaddr_in &r_addr)
+bool OXTS_host_and_port_to_sockaddr(OXTStringRef p_host, OXTNumberRef p_port, struct sockaddr_in &r_addr)
 {
-    return MCS_host_and_port_to_sockaddr(p_host, p_port, &r_addr, NULL, NULL);
+    return OXTS_host_and_port_to_sockaddr(p_host, p_port, &r_addr, NULL, NULL);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -531,7 +531,7 @@ struct _sockaddr_to_string_info
 
 	bool m_blocking;
 	bool m_finished;
-	MCSockAddrToStringCallback m_callback;
+	OXTSockAddrToStringCallback m_callback;
 	void *m_context;
 };
 
@@ -540,10 +540,10 @@ void free_sockaddr_to_string_info(_sockaddr_to_string_info *t_info)
 	if (t_info)
 	{
 		if (t_info->m_addr)
-			MCMemoryDeallocate(t_info->m_addr);
+			OXTMemoryDeallocate(t_info->m_addr);
 		if (t_info->m_string)
-			MCCStringFree(t_info->m_string);
-		MCMemoryDelete(t_info);
+			OXTCStringFree(t_info->m_string);
+		OXTMemoryDelete(t_info);
 	}
 }
 
@@ -568,17 +568,17 @@ void sockaddr_to_string_notify_callback(void *p_context)
 		free_sockaddr_to_string_info(t_info);
 }
 
-bool MCSocketAddrToString(struct sockaddr *p_sockaddr, int p_addrlen, bool p_lookup_hostname, bool p_blocking,
-						MCSockAddrToStringCallback p_callback, void *p_context)
+bool OXTSocketAddrToString(struct sockaddr *p_sockaddr, int p_addrlen, bool p_lookup_hostname, bool p_blocking,
+						OXTSockAddrToStringCallback p_callback, void *p_context)
 {
 	_sockaddr_to_string_info *t_info = NULL;
 	bool t_success = true;
 
-	t_success = MCMemoryNew(t_info);
+	t_success = OXTMemoryNew(t_info);
 
 	if (t_success)
 	{
-		t_success = MCMemoryAllocateCopy(p_sockaddr, p_addrlen, t_info->m_addr);
+		t_success = OXTMemoryAllocateCopy(p_sockaddr, p_addrlen, t_info->m_addr);
 		t_info->m_addrlen = p_addrlen;
 
 		t_info->m_finished = false;
@@ -599,7 +599,7 @@ bool MCSocketAddrToString(struct sockaddr *p_sockaddr, int p_addrlen, bool p_loo
 		{
 			while (!t_info->m_finished)
 			{
-				MCsockets.GetScriptHost()->Wait(MCNetworkConnectionSettings() . socket_timeout, true);
+				OXTsockets.GetScriptHost()->Wait(OXTNetworkConnectionSettings() . socket_timeout, true);
 			}
 			t_success = t_info->m_success;
 			free_sockaddr_to_string_info(t_info);
@@ -611,8 +611,8 @@ bool MCSocketAddrToString(struct sockaddr *p_sockaddr, int p_addrlen, bool p_loo
 	return t_success;
 }
 
-bool MCS_sockaddr_to_string(struct sockaddr *p_addr, int p_addrlen, bool p_lookup_hostname, bool p_blocking,
-							MCSockAddrToStringCallback p_callback, void *p_context)
+bool OXTS_sockaddr_to_string(struct sockaddr *p_addr, int p_addrlen, bool p_lookup_hostname, bool p_blocking,
+							OXTSockAddrToStringCallback p_callback, void *p_context)
 {
 	bool t_success = true;
 
@@ -625,11 +625,11 @@ bool MCS_sockaddr_to_string(struct sockaddr *p_addr, int p_addrlen, bool p_looku
         t_string = NULL;
 		t_success = sockaddr_to_string(p_addr, p_addrlen, false, t_string);
 		p_callback(p_context, t_success, t_string);
-		MCCStringFree(t_string);
+		OXTCStringFree(t_string);
 	}
 	else
 	{
-		t_success = MCSocketAddrToString(p_addr, p_addrlen, p_lookup_hostname, p_blocking, p_callback, p_context);
+		t_success = OXTSocketAddrToString(p_addr, p_addrlen, p_lookup_hostname, p_blocking, p_callback, p_context);
 	}
 
 	return t_success;
@@ -645,15 +645,15 @@ void sockaddr_to_string_callback(void *p_context, bool p_resolved, const char *p
 {
 	struct _sockaddr_to_string_context* t_info = (_sockaddr_to_string_context*) p_context;
 
-	t_info->success = p_resolved && MCCStringClone(p_name, t_info->name);
+	t_info->success = p_resolved && OXTCStringClone(p_name, t_info->name);
 }
 
-bool MCS_sockaddr_to_string(struct sockaddr *p_addr, int p_addrlen, bool p_lookup_hostname, char *&r_string)
+bool OXTS_sockaddr_to_string(struct sockaddr *p_addr, int p_addrlen, bool p_lookup_hostname, char *&r_string)
 {
 	struct _sockaddr_to_string_context t_info;
 	t_info.success = true;
 	t_info.name = nil;
-	if (MCS_sockaddr_to_string(p_addr, p_addrlen, p_lookup_hostname, true, sockaddr_to_string_callback, &t_info) &&
+	if (OXTS_sockaddr_to_string(p_addr, p_addrlen, p_lookup_hostname, true, sockaddr_to_string_callback, &t_info) &&
 		t_info.success)
 	{
 		r_string = t_info.name;
@@ -666,21 +666,21 @@ bool MCS_sockaddr_to_string(struct sockaddr *p_addr, int p_addrlen, bool p_looku
 struct _sockaddr_to_stringref_context
 {
 	bool success;
-	MCAutoStringRef name;
+	OXTAutoStringRef name;
 };
 
 void sockaddr_to_stringref_callback(void *p_context, bool p_resolved, const char *p_name)
 {
 	struct _sockaddr_to_stringref_context* t_info = (_sockaddr_to_stringref_context*) p_context;
 
-	t_info->success = p_resolved && MCStringCreateWithNativeChars((const char_t*)p_name, MCCStringLength(p_name), &t_info->name);
+	t_info->success = p_resolved && OXTStringCreateWithNativeChars((const char_t*)p_name, OXTCStringLength(p_name), &t_info->name);
 }
 
-bool MCS_sockaddr_to_string(struct sockaddr *p_addr, int p_addrlen, bool p_lookup_hostname, MCStringRef& r_string)
+bool OXTS_sockaddr_to_string(struct sockaddr *p_addr, int p_addrlen, bool p_lookup_hostname, OXTStringRef& r_string)
 {
 	struct _sockaddr_to_stringref_context t_info;
 	t_info.success = true;
 
-	return MCS_sockaddr_to_string(p_addr, p_addrlen, p_lookup_hostname, true, sockaddr_to_stringref_callback, &t_info) &&
-		t_info.success && MCStringCopy(*t_info.name, r_string);
+	return OXTS_sockaddr_to_string(p_addr, p_addrlen, p_lookup_hostname, true, sockaddr_to_stringref_callback, &t_info) &&
+		t_info.success && OXTStringCopy(*t_info.name, r_string);
 }

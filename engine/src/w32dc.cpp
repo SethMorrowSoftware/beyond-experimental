@@ -48,7 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline POINT MCPointToWin32POINT(const MCPoint &p_point)
+static inline POINT OXTPointToWin32POINT(const OXTPoint &p_point)
 {
 	POINT t_point;
 	t_point.x = p_point.x;
@@ -59,7 +59,7 @@ static inline POINT MCPointToWin32POINT(const MCPoint &p_point)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCScreenDC::MCScreenDC()
+OXTScreenDC::OXTScreenDC()
 {
 	f_src_dc = NULL;
 	f_dst_dc = NULL;
@@ -77,7 +77,7 @@ MCScreenDC::MCScreenDC()
 
 	backdrop_active = false;
 	backdrop_window = NULL;
-	memset(&backdrop_colour, 0, sizeof(MCColor));
+	memset(&backdrop_colour, 0, sizeof(OXTColor));
 	backdrop_pattern = NULL;
 
 	m_printer_dc = NULL;
@@ -88,12 +88,12 @@ MCScreenDC::MCScreenDC()
 	memset(&m_metrics_non_client, 0, sizeof(m_metrics_non_client));
 }
 
-MCUIDC *MCCreateScreenDC(void)
+OXTUIDC *OXTCreateScreenDC(void)
 {
-	return new MCScreenDC;
+	return new OXTScreenDC;
 }
 
-MCScreenDC::~MCScreenDC()
+OXTScreenDC::~OXTScreenDC()
 {
 	showtaskbar();
 	while (opened)
@@ -104,7 +104,7 @@ MCScreenDC::~MCScreenDC()
 		for (i = 0 ; i < ncolors ; i++)
 		{
 			if (colornames[i] != NULL)
-				MCValueRelease(colornames[i]);
+				OXTValueRelease(colornames[i]);
 		}
 		delete colors;
 		delete colornames;
@@ -112,17 +112,17 @@ MCScreenDC::~MCScreenDC()
 	}
 	while (pendingevents != NULL)
 	{
-		MCEventnode *tptr =(MCEventnode *)pendingevents->remove(pendingevents);
+		OXTEventnode *tptr =(OXTEventnode *)pendingevents->remove(pendingevents);
 		delete tptr;
 	}
 }
 
-bool MCScreenDC::hasfeature(MCPlatformFeature p_feature)
+bool OXTScreenDC::hasfeature(OXTPlatformFeature p_feature)
 {
 	switch(p_feature)
 	{
 	case PLATFORM_FEATURE_WINDOW_TRANSPARENCY:
-		return MCOSVersionGetCurrent() >= MCOSVersionMake(5,0,0);
+		return OXTOSVersionGetCurrent() >= OXTOSVersionMake(5,0,0);
 	break;
 
 	case PLATFORM_FEATURE_OS_COLOR_DIALOGS:
@@ -143,7 +143,7 @@ bool MCScreenDC::hasfeature(MCPlatformFeature p_feature)
 	return false;
 }
 // TD-2013-07-01 [[ DynamicFonts ]]
-bool MCScreenDC::loadfont(MCStringRef p_path, bool p_globally, void*& r_loaded_font_handle)
+bool OXTScreenDC::loadfont(OXTStringRef p_path, bool p_globally, void*& r_loaded_font_handle)
 {
 	bool t_success = true;
     DWORD t_private = NULL;
@@ -152,9 +152,9 @@ bool MCScreenDC::loadfont(MCStringRef p_path, bool p_globally, void*& r_loaded_f
         t_private = FR_PRIVATE;
     
 	if (t_success)
-		t_success = (MCS_exists(p_path, true) == True);
+		t_success = (OXTS_exists(p_path, true) == True);
 	
-    MCAutoStringRefAsWString t_wide_path;
+    OXTAutoStringRefAsWString t_wide_path;
     if (t_success)
         t_success = t_wide_path . Lock(p_path);
     
@@ -165,13 +165,13 @@ bool MCScreenDC::loadfont(MCStringRef p_path, bool p_globally, void*& r_loaded_f
 		PostMessage(HWND_BROADCAST, WM_FONTCHANGE, 0, 0);
     
 	if (t_success && !p_globally)
-		t_success = MCGFontAddPlatformFileResource(p_path);
+		t_success = OXTGFontAddPlatformFileResource(p_path);
 
 	return t_success;
 }
 
 
-bool MCScreenDC::unloadfont(MCStringRef p_path, bool p_globally, void *r_loaded_font_handle)
+bool OXTScreenDC::unloadfont(OXTStringRef p_path, bool p_globally, void *r_loaded_font_handle)
 {
     bool t_success = true;
     DWORD t_private = NULL;
@@ -179,7 +179,7 @@ bool MCScreenDC::unloadfont(MCStringRef p_path, bool p_globally, void *r_loaded_
     if (!p_globally)
         t_private = FR_PRIVATE;
     
-    MCAutoStringRefAsWString t_wide_path;
+    OXTAutoStringRefAsWString t_wide_path;
     if (t_success)
         t_success = t_wide_path . Lock(p_path);
     
@@ -190,7 +190,7 @@ bool MCScreenDC::unloadfont(MCStringRef p_path, bool p_globally, void *r_loaded_
 		PostMessage(HWND_BROADCAST, WM_FONTCHANGE, 0, 0);
     
 	if (t_success && !p_globally)
-		t_success = MCGFontRemovePlatformFileResource(p_path);
+		t_success = OXTGFontRemovePlatformFileResource(p_path);
 
 	return t_success;
 }
@@ -199,15 +199,15 @@ bool MCScreenDC::unloadfont(MCStringRef p_path, bool p_globally, void *r_loaded_
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCPrinter *MCScreenDC::createprinter(void)
+OXTPrinter *OXTScreenDC::createprinter(void)
 {
-	return new MCWindowsPrinter;
+	return new OXTWindowsPrinter;
 }
 
-bool MCScreenDC::listprinters(MCStringRef& r_printers)
+bool OXTScreenDC::listprinters(OXTStringRef& r_printers)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
 	DWORD t_flags;
@@ -221,38 +221,38 @@ bool MCScreenDC::listprinters(MCStringRef& r_printers)
 	t_bytes_needed = 0;
 	if (EnumPrintersW(t_flags, NULL, t_level, NULL, 0, &t_bytes_needed, &t_printer_count) != 0 || GetLastError() == ERROR_INSUFFICIENT_BUFFER)
 	{
-		MCAutoMallocPointer<byte_t> t_printers;
-		if (!MCMemoryNewArray(t_bytes_needed, &t_printers))
+		OXTAutoMallocPointer<byte_t> t_printers;
+		if (!OXTMemoryNewArray(t_bytes_needed, &t_printers))
 			return false;
 
 		if (EnumPrintersW(t_flags, NULL, t_level, (LPBYTE)*t_printers, t_bytes_needed, &t_bytes_needed, &t_printer_count) != 0)
 		{
 			for(uint4 i = 0; i < t_printer_count; ++i)
 			{
-				MCAutoStringRef t_printer_name;
-				if (!MCStringCreateWithWString(((PRINTER_INFO_4W *)*t_printers)[i] . pPrinterName, &t_printer_name))
+				OXTAutoStringRef t_printer_name;
+				if (!OXTStringCreateWithWString(((PRINTER_INFO_4W *)*t_printers)[i] . pPrinterName, &t_printer_name))
 					return false;
-				if (!MCListAppend(*t_list, *t_printer_name))
+				if (!OXTListAppend(*t_list, *t_printer_name))
 					return false;
 			}
 		}
 	}
 
-	return MCListCopyAsString(*t_list, r_printers);
+	return OXTListCopyAsString(*t_list, r_printers);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCStack *MCScreenDC::platform_getstackatpoint(int32_t x, int32_t y)
+OXTStack *OXTScreenDC::platform_getstackatpoint(int32_t x, int32_t y)
 {
-	MCPoint t_loc;
-	t_loc = MCPointMake(x, y);
+	OXTPoint t_loc;
+	t_loc = OXTPointMake(x, y);
 
 	// IM-2014-01-28: [[ HiDPI ]] Convert logical to screen coordinates
 	t_loc = logicaltoscreenpoint(t_loc);
 
 	POINT t_location;
-	t_location = MCPointToWin32POINT(t_loc);
+	t_location = OXTPointToWin32POINT(t_loc);
 	
 	HWND t_window;
 	t_window = WindowFromPoint(t_location);
@@ -260,12 +260,12 @@ MCStack *MCScreenDC::platform_getstackatpoint(int32_t x, int32_t y)
 	if (t_window == nil)
 		return nil;
 		
-	return MCdispatcher->findstackwindowid((uint32_t)t_window);
+	return OXTdispatcher->findstackwindowid((uint32_t)t_window);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
-void *MCScreenDC::GetNativeWindowHandle(Window p_win)
+void *OXTScreenDC::GetNativeWindowHandle(Window p_win)
 {
 	return p_win != nil ? p_win->handle.window : nil;
 }
@@ -280,7 +280,7 @@ void *MCScreenDC::GetNativeWindowHandle(Window p_win)
 // in an alpha cursor those with a pixel that is not transparent, else those
 // the AND mask leaves drawn or the XOR mask inverts. The image is in screen
 // pixels, the result in logical ones.
-int32_t MCScreenDC::getcursorextentbelowhotspot(void)
+int32_t OXTScreenDC::getcursorextentbelowhotspot(void)
 {
 	CURSORINFO t_info;
 	t_info . cbSize = sizeof(t_info);
@@ -318,8 +318,8 @@ int32_t MCScreenDC::getcursorextentbelowhotspot(void)
 		t_stride = ((t_width + 31) / 32) * 4;
 
 		if (t_dc != NULL && t_height > 0 &&
-			MCMemoryNewArray(t_height, t_rows) &&
-			MCMemoryNewArray(t_stride * t_mask_rows, t_mask_bits))
+			OXTMemoryNewArray(t_height, t_rows) &&
+			OXTMemoryNewArray(t_stride * t_mask_rows, t_mask_bits))
 		{
 			struct
 			{
@@ -341,7 +341,7 @@ int32_t MCScreenDC::getcursorextentbelowhotspot(void)
 			// may leave the whole square drawn.
 			bool t_have_alpha;
 			t_have_alpha = false;
-			if (!t_monochrome && MCMemoryNewArray(t_width * t_height, t_colour_bits))
+			if (!t_monochrome && OXTMemoryNewArray(t_width * t_height, t_colour_bits))
 			{
 				BITMAPINFO t_colour_info;
 				memset(&t_colour_info, 0, sizeof(t_colour_info));
@@ -378,19 +378,19 @@ int32_t MCScreenDC::getcursorextentbelowhotspot(void)
 				}
 
 				int32_t t_screen_extent;
-				t_screen_extent = MCTooltipCursorExtentFromRows(t_rows, t_height, (int32_t)t_icon . yHotspot);
+				t_screen_extent = OXTTooltipCursorExtentFromRows(t_rows, t_height, (int32_t)t_icon . yHotspot);
 				if (t_screen_extent > 0)
 				{
-					MCRectangle t_rect;
-					MCU_set_rect(t_rect, 0, 0, 1, t_screen_extent);
+					OXTRectangle t_rect;
+					OXTU_set_rect(t_rect, 0, 0, 1, t_screen_extent);
 					t_extent = screentologicalrect(t_rect) . height;
 				}
 			}
 		}
 
-		MCMemoryDeleteArray(t_colour_bits);
-		MCMemoryDeleteArray(t_mask_bits);
-		MCMemoryDeleteArray(t_rows);
+		OXTMemoryDeleteArray(t_colour_bits);
+		OXTMemoryDeleteArray(t_mask_bits);
+		OXTMemoryDeleteArray(t_rows);
 		if (t_dc != NULL)
 			ReleaseDC(NULL, t_dc);
 	}

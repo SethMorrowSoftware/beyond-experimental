@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __COMMANDS_ANSWER_H
 #define __COMMANDS_ANSWER_H
 
@@ -33,41 +37,41 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "statemnt.h"
 #endif
 
-class MCAnswer : public MCStatement
+class OXTAnswer : public OXTStatement
 {
 	Ask_type mode;
-	MCExpression *title;
+	OXTExpression *title;
 	Boolean sheet;
 	
 	union
 	{
 		struct
 		{
-			MCExpression *initial;
+			OXTExpression *initial;
 		} colour;
 		struct
 		{
-			MCExpression *prompt;
-			MCExpression *initial;
-			MCExpression *filter;
-			MCExpression **types;
+			OXTExpression *prompt;
+			OXTExpression *initial;
+			OXTExpression *filter;
+			OXTExpression **types;
 			uint4 type_count;
 		} file;
 		struct
 		{
-			MCExpression *prompt;
-			MCExpression *initial;
+			OXTExpression *prompt;
+			OXTExpression *initial;
 		} folder;
 		struct
 		{
-			MCExpression *prompt;
-			MCExpression **buttons;
+			OXTExpression *prompt;
+			OXTExpression **buttons;
 			uint4 button_count;
 		} notify;
 	};
 
 public:
-	MCAnswer()
+	OXTAnswer()
 	{
 		mode = AT_UNDEFINED;
 		sheet = False;
@@ -76,20 +80,20 @@ public:
 		notify . buttons = NULL;
 		notify . button_count = 0;
 	}
-	virtual ~MCAnswer();
+	virtual ~OXTAnswer();
 	
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 	
 private:
-	Parse_errors parse_pagesetup(MCScriptPoint& sp);
-	Parse_errors parse_printer(MCScriptPoint& sp);
-	Parse_errors parse_effect(MCScriptPoint& sp);
-	Parse_errors parse_record(MCScriptPoint& sp);
-	Parse_errors parse_colour(MCScriptPoint& sp);
-	Parse_errors parse_file(MCScriptPoint& sp);
-	Parse_errors parse_folder(MCScriptPoint& sp);
-	Parse_errors parse_notify(MCScriptPoint& sp);
+	Parse_errors parse_pagesetup(OXTScriptPoint& sp);
+	Parse_errors parse_printer(OXTScriptPoint& sp);
+	Parse_errors parse_effect(OXTScriptPoint& sp);
+	Parse_errors parse_record(OXTScriptPoint& sp);
+	Parse_errors parse_colour(OXTScriptPoint& sp);
+	Parse_errors parse_file(OXTScriptPoint& sp);
+	Parse_errors parse_folder(OXTScriptPoint& sp);
+	Parse_errors parse_notify(OXTScriptPoint& sp);
 };
 
 #endif

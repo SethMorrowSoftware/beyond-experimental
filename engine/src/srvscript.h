@@ -19,40 +19,40 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026), Mark Wieder (2026) and Emily-Elizabeth Howard (2026);
    its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_SERVER_SCRIPT__
-#define __MC_SERVER_SCRIPT__
+#ifndef __OXT_SERVER_SCRIPT__
+#define __OXT_SERVER_SCRIPT__
 
-#ifndef __MC_STACK__
+#ifndef __OXT_STACK__
 #include "stack.h"
 #endif
 
-#ifndef __MC_EXTERNAL__
+#ifndef __OXT_EXTERNAL__
 #include "external.h"
 #endif
 
-class MCStatement;
+class OXTStatement;
 
-class MCServerScript: public MCStack
+class OXTServerScript: public OXTStack
 {
 public:
-	MCServerScript(void);
-	virtual ~MCServerScript(void);
+	OXTServerScript(void);
+	virtual ~OXTServerScript(void);
 	
-	void ListFiles(MCStringRef &r_string);
+	void ListFiles(OXTStringRef &r_string);
 	
 	uint32_t GetIncludeDepth(void);
-	bool Include(MCExecContext& context, MCStringRef p_filename, bool p_require);
+	bool Include(OXTExecContext& context, OXTStringRef p_filename, bool p_require);
 
-	uint4 GetFileIndexForContext(MCExecContext &ctxt);
+	uint4 GetFileIndexForContext(OXTExecContext &ctxt);
 	
-    bool GetFileForContext(MCExecContext &ctxt, MCStringRef &r_file);
+    bool GetFileForContext(OXTExecContext &ctxt, OXTStringRef &r_file);
 	
 	// Lookup the file index for the given filename. If <p_add> is true then
 	// add new entry and return its index.
-	uint4 FindFileIndex(MCStringRef p_filename, bool p_add);
+	uint4 FindFileIndex(OXTStringRef p_filename, bool p_add);
     
     // SN-2014-09-05: [[ Bug 13378 ]] Added forgotten function GetIt
-    MCVarref* GetIt();
+    OXTVarref* GetIt();
 	
 private:
 	// A File record stores information about an included file.
@@ -63,7 +63,7 @@ private:
 		File *next;
 		
 		// The absolute filename of the file it refers to.
-        MCAutoStringRef filename;
+        OXTAutoStringRef filename;
 		
 		// The buffer containing the file's contents. This should be treated
 		// as read-only as it could be mmapped. We need to keep this around
@@ -71,23 +71,23 @@ private:
 		char *script;
 		
 		// An (instance) unique index used to map handlers to files (via
-		// MCHandler::fileindex)
+		// OXTHandler::fileindex)
 		uint4 index;
 		
 		// The underlying system file-handle for the file - this will be nil
 		// if we had to load the entire file, non-nil if mmapped.
-		MCSystemFileHandle *handle;
+		OXTSystemFileHandle *handle;
 	};
 	
 	// Locate the given file in the list of files, adding it if not present and
 	// 'add' is true.
-	File *FindFile(MCStringRef p_filename, bool p_add);
+	File *FindFile(OXTStringRef p_filename, bool p_add);
 
 	// Return the next statement in the script point, processing any definitions
 	// that occur before it.
 	// OXT-Beyond: with the statements that follow it on its line, as a chain
-	// (MCServerScriptParseLine)
-	Parse_stat ParseNextStatement(MCScriptPoint& sp, MCStatement*& r_statement);
+	// (OXTServerScriptParseLine)
+	Parse_stat ParseNextStatement(OXTScriptPoint& sp, OXTStatement*& r_statement);
 
 	// The linked list of files that have been included
 	File *m_files;
@@ -99,10 +99,10 @@ private:
 	uint32_t m_include_depth;
 
 	// The execpoint in which global code is executed.
-	MCExecContext *m_ctxt;
+	OXTExecContext *m_ctxt;
 	
 	// MW-2013-11-08: [[ RefactorIt ]] The 'it' var at global scope.
-	MCVarref *m_it;
+	OXTVarref *m_it;
 };
 
 #endif

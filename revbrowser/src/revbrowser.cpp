@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "core.h"
 
 #include <cstdlib>
@@ -57,7 +61,7 @@ inline char *IntToStr(int p_value)
     char *t_string;
     t_string = nil;
     // AL-2013-11-01 [[ Bug 11289 ]] Use libcore methods to prevent potential buffer overflows in revbrowser
-    MCCStringFormat(t_string, "%d", p_value);
+    OXTCStringFormat(t_string, "%d", p_value);
 	return t_string;
 }
 
@@ -236,9 +240,9 @@ char *BrowserInstances::GetInstanceIds(void)
 	{
         // AL-2013-11-01 [[ Bug 11289 ]] Use libcore methods to prevent potential buffer overflows in revbrowser
         if (t_instance == m_instances)
-            MCCStringFormat(t_buffer, "%d", t_instance -> instance_id);
+            OXTCStringFormat(t_buffer, "%d", t_instance -> instance_id);
         else
-            MCCStringAppendFormat(t_buffer, ",%d", t_instance -> instance_id);
+            OXTCStringAppendFormat(t_buffer, ",%d", t_instance -> instance_id);
 	}
 
 	return t_buffer;
@@ -260,10 +264,10 @@ bool is_escape_char(char p_char)
 
 // IM-2014-03-06: [[ revBrowserCEF ]] Handle double-quote in strings by generating LC expression
 // that evaluates to the original string (using string concatenation with the "quote" constant)
-bool MCCStringQuote(const char *p_string, char *&r_quoted)
+bool OXTCStringQuote(const char *p_string, char *&r_quoted)
 {
 	if (p_string == nil || p_string[0] == '\0')
-		return MCCStringClone("\"\"", r_quoted);
+		return OXTCStringClone("\"\"", r_quoted);
 
 	bool t_success;
 	t_success = true;
@@ -286,11 +290,11 @@ bool MCCStringQuote(const char *p_string, char *&r_quoted)
 
 			t_run_length = p_string - t_run_start;
 
-			t_success = MCCStringAppendFormat(t_quoted, t_quoted == nil ? "\"%*.*s\"" : "&\"%*.*s\"", t_run_length, t_run_length, t_run_start);
+			t_success = OXTCStringAppendFormat(t_quoted, t_quoted == nil ? "\"%*.*s\"" : "&\"%*.*s\"", t_run_length, t_run_length, t_run_start);
 		}
 		else if (*p_string == '"')
 		{
-			t_success = MCCStringAppend(t_quoted, t_quoted == nil ? "quote" : "&quote");
+			t_success = OXTCStringAppend(t_quoted, t_quoted == nil ? "quote" : "&quote");
 			p_string++;
 		}
 	}
@@ -298,12 +302,12 @@ bool MCCStringQuote(const char *p_string, char *&r_quoted)
 	if (t_success)
 		r_quoted = t_quoted;
 	else if (t_quoted != nil)
-		MCCStringFree(t_quoted);
+		OXTCStringFree(t_quoted);
 
 	return t_success;
 }
 
-#define MCSCRIPT_CALLBACK "\
+#define OXTSCRIPT_CALLBACK "\
 local tID=%d;\
 local tWinID=%d\
 %s;%s\
@@ -335,16 +339,16 @@ bool revBrowserCreateCallbackScript(int p_id, int p_window_id, const char *p_mes
 		char *t_quoted_string;
 		t_quoted_string = nil;
 
-		t_success = MCCStringQuote(p_args[i], t_quoted_string);
+		t_success = OXTCStringQuote(p_args[i], t_quoted_string);
 		if (t_success)
 		{
-			t_success = MCCStringAppendFormat(t_locals, ", tArg%d", i);
+			t_success = OXTCStringAppendFormat(t_locals, ", tArg%d", i);
 			if (t_success)
-				t_success = MCCStringAppendFormat(t_assigns, "put %s into tArg%d;", t_quoted_string, i);
+				t_success = OXTCStringAppendFormat(t_assigns, "put %s into tArg%d;", t_quoted_string, i);
 		}
 
 		if (t_quoted_string != nil)
-			MCCStringFree(t_quoted_string);
+			OXTCStringFree(t_quoted_string);
 	}
 
 	char *t_script;
@@ -355,19 +359,19 @@ bool revBrowserCreateCallbackScript(int p_id, int p_window_id, const char *p_mes
 		// IM-2014-03-13: [[ revBrowserCEF ]] fix const ptr compile error
 		const char *t_locals_str = t_locals ? t_locals : "";
 		const char *t_assigns_str = t_assigns ? t_assigns : "";
-		t_success = MCCStringFormat(t_script, MCSCRIPT_CALLBACK, p_id, p_window_id, t_locals_str, t_assigns_str, p_message, t_locals_str);
+		t_success = OXTCStringFormat(t_script, OXTSCRIPT_CALLBACK, p_id, p_window_id, t_locals_str, t_assigns_str, p_message, t_locals_str);
 	}
 	if (t_locals)
-		MCCStringFree(t_locals);
+		OXTCStringFree(t_locals);
 	if (t_assigns)
-		MCCStringFree(t_assigns);
+		OXTCStringFree(t_assigns);
 
 	if (t_success)
 		r_script = t_script;
 	else
 	{
 		if (t_script)
-			MCCStringFree(t_script);
+			OXTCStringFree(t_script);
 	}
 
 	return t_success;
@@ -402,7 +406,7 @@ bool BrowserInstances::Callback(int p_id, const char *p_message, char **p_args, 
 		SendMessage(t_instance, t_script, t_pass);
 
 	if (t_script)
-		MCCStringFree(t_script);
+		OXTCStringFree(t_script);
 
 	if (t_success)
 		r_pass = t_pass;
@@ -496,13 +500,13 @@ send \"browser%s\" && %d, quote & \"%s\" & quote to this card of XBrowservar";
     
     // AL-2013-11-01 [[ Bug 11289 ]] Use libcore methods to prevent potential buffer overflows in revbrowser
 	if (p_argument == NULL)
-		MCCStringFormat(t_message, s_message_template, t_window_id, t_window_id, t_instance -> xbrowser_callbacks ? "XBrowser_" : "browser", p_message, p_id);
+		OXTCStringFormat(t_message, s_message_template, t_window_id, t_window_id, t_instance -> xbrowser_callbacks ? "XBrowser_" : "browser", p_message, p_id);
 	else
 	{
 		if (t_instance -> xbrowser_callbacks)
-			MCCStringFormat(t_message, s_xbrowser_message_template_with_argument, t_window_id, t_window_id, p_message, p_argument, p_id);
+			OXTCStringFormat(t_message, s_xbrowser_message_template_with_argument, t_window_id, t_window_id, p_message, p_argument, p_id);
 		else
-			MCCStringFormat(t_message, s_message_template_with_argument, t_window_id, t_window_id, p_message, p_id, p_argument);
+			OXTCStringFormat(t_message, s_message_template_with_argument, t_window_id, t_window_id, p_message, p_id, p_argument);
 	}
 
 	SetGlobalUTF8(t_instance -> xbrowser_callbacks ? "XBrowserCancel" : "browserCancel", "FALSE", &t_retval);
@@ -511,7 +515,7 @@ send \"browser%s\" && %d, quote & \"%s\" & quote to this card of XBrowservar";
 	SendCardMessageUTF8(t_message, &t_retval);
 	t_instance -> callback_depth -= 1;
 	
-    MCCStringFree (t_message);
+    OXTCStringFree (t_message);
     
 	if (t_instance -> stack_id != NULL)
 		free(t_instance -> stack_id);
@@ -823,7 +827,7 @@ void commonBrowserOpen(bool p_is_xbrowser, bool p_is_cef_browser, char *args[], 
 	{
 		CWebBrowserBase *t_browser;
 		if (p_is_cef_browser)
-			t_browser = MCCefBrowserInstantiate(atoi(args[0]));
+			t_browser = OXTCefBrowserInstantiate(atoi(args[0]));
 		else
 			t_browser = InstantiateBrowser(atoi(args[0]));
 
@@ -1343,7 +1347,7 @@ void revBrowserAddJavaScriptHandler(CWebBrowserBase *p_instance, char *p_args[],
 	{
 		if (p_arg_count != 1)
 		{
-			/* UNCHECKED */ MCCStringClone("incorrect number of arguments", *r_result);
+			/* UNCHECKED */ OXTCStringClone("incorrect number of arguments", *r_result);
 			t_success = false;
 		}
 	}
@@ -1354,7 +1358,7 @@ void revBrowserAddJavaScriptHandler(CWebBrowserBase *p_instance, char *p_args[],
 	*r_error = !t_success;
 	*r_pass = False;
 	if (*r_result == nil)
-		/* UNCHECKED */ MCCStringClone("", *r_result);
+		/* UNCHECKED */ OXTCStringClone("", *r_result);
 }
 
 // IM-2014-03-06: [[ revBrowserCEF ]] Removes the named handler function from the global liveCode JS object
@@ -1368,7 +1372,7 @@ void revBrowserRemoveJavaScriptHandler(CWebBrowserBase *p_instance, char *p_args
 	{
 		if (p_arg_count != 1)
 		{
-			/* UNCHECKED */ MCCStringClone("incorrect number of arguments", *r_result);
+			/* UNCHECKED */ OXTCStringClone("incorrect number of arguments", *r_result);
 			t_success = false;
 		}
 	}
@@ -1379,7 +1383,7 @@ void revBrowserRemoveJavaScriptHandler(CWebBrowserBase *p_instance, char *p_args
 	*r_error = !t_success;
 	*r_pass = False;
 	if (*r_result == nil)
-		/* UNCHECKED */ MCCStringClone("", *r_result);
+		/* UNCHECKED */ OXTCStringClone("", *r_result);
 }
 
 // Function:
@@ -1430,7 +1434,7 @@ void revBrowserGetProp(CWebBrowserBase *p_instance, char *args[], int nargs, cha
 		t_browser -> GetRect(t_left, t_top, t_right, t_bottom);
 
 		// IM-2014-07-09: [[ Bug 12225 ]] Convert browser rect to stack coords
-		MCRectangle32 t_rect;
+		OXTRectangle32 t_rect;
 		t_rect.x = t_left;
 		t_rect.y = t_top;
 		t_rect.width = t_right - t_left;
@@ -1440,7 +1444,7 @@ void revBrowserGetProp(CWebBrowserBase *p_instance, char *args[], int nargs, cha
 		/* UNCHECKED */ WindowToStackRect(t_browser->GetWindowId(), &t_rect, &t_success);
 
         // AL-2013-11-01 [[ Bug 11289 ]] Use libcore methods to prevent potential buffer overflows in revbrowser
-        MCCStringFormat(result,"%d,%d,%d,%d", t_rect.x, t_rect.y, t_rect.x + t_rect.width, t_rect.y + t_rect.height);
+        OXTCStringFormat(result,"%d,%d,%d,%d", t_rect.x, t_rect.y, t_rect.x + t_rect.width, t_rect.y + t_rect.height);
 	}
 	break;
 	
@@ -1450,7 +1454,7 @@ void revBrowserGetProp(CWebBrowserBase *p_instance, char *args[], int nargs, cha
 		t_browser -> GetFormattedRect(t_left, t_top, t_right, t_bottom);
 
 		// IM-2014-07-09: [[ Bug 12225 ]] Convert browser rect to stack coords
-		MCRectangle32 t_rect;
+		OXTRectangle32 t_rect;
 		t_rect.x = t_left;
 		t_rect.y = t_top;
 		t_rect.width = t_right - t_left;
@@ -1460,7 +1464,7 @@ void revBrowserGetProp(CWebBrowserBase *p_instance, char *args[], int nargs, cha
 		/* UNCHECKED */ WindowToStackRect(t_browser->GetWindowId(), &t_rect, &t_success);
 
         // AL-2013-11-01 [[ Bug 11289 ]] Use libcore methods to prevent potential buffer overflows in revbrowser
-        MCCStringFormat(result,"%d,%d,%d,%d", t_rect.x, t_rect.y, t_rect.x + t_rect.width, t_rect.y + t_rect.height);
+        OXTCStringFormat(result,"%d,%d,%d,%d", t_rect.x, t_rect.y, t_rect.x + t_rect.width, t_rect.y + t_rect.height);
 	}
 	break;
 
@@ -1657,7 +1661,7 @@ void revBrowserSetProp(CWebBrowserBase *p_instance, char *args[], int nargs, cha
 			if (sscanf(args[1], "%lf,%lf,%lf,%lf", &t_left, &t_top, &t_right, &t_bottom) == 4)
 			{
 				// IM-2014-07-09: [[ Bug 12225 ]] Convert stack rect to window coords
-				MCRectangle32 t_rect;
+				OXTRectangle32 t_rect;
 				t_rect.x = (int)(t_left + 0.00000001);
 				t_rect.y = (int)(t_top + 0.00000001);
 				t_rect.width = ((int)(t_right + 0.00000001)) - t_rect.x;
@@ -1788,7 +1792,7 @@ void XBrowserSetProp(char *args[], int nargs, char **retstring, Bool *pass, Bool
 	}
 	else
 	{
-        MCAssert(nargs == 2);
+        OXTAssert(nargs == 2);
 		t_browser = s_browsers . GetActiveInstance();
 		if (t_browser == NULL)
 		{
@@ -1823,7 +1827,7 @@ extern "C"
 #endif
 }
 
-void MCCefFinalise(void);
+void OXTCefFinalise(void);
 void shutdownXtable(void)
 {
 	for(;;)
@@ -1835,7 +1839,7 @@ void shutdownXtable(void)
 		s_browsers . Delete(t_browser);
 	}
 
-	MCCefFinalise();
+	OXTCefFinalise();
 }
 
 ///////////////////////////////////////////////////////////////////////////////

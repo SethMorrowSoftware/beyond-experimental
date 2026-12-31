@@ -323,7 +323,7 @@ class Assets(unittest.TestCase):
 
     def test_the_font_has_the_name_the_web_engine_reads(self):
         # The web and Android engines' FreeType loader takes a font's family
-        # from its Macintosh name record 4 (MCFreeTypeGetFontInfoFromData);
+        # from its Macintosh name record 4 (OXTFreeTypeGetFontInfoFromData);
         # Atkinson Hyperlegible came with Windows records alone, and loaded
         # in no browser. make_assets.py adds the Macintosh ones
         pages = os.path.join(REPO, 'tools', 'pages', 'games', 'puzzle-almanac')

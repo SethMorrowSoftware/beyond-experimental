@@ -40,7 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // What kind of stack this is, and what state its window is in: all that its flags say.
 
-Window_mode MCStack::getmode()
+Window_mode OXTStack::getmode()
 {
 	if (!opened)
 		return WM_CLOSED;
@@ -49,54 +49,54 @@ Window_mode MCStack::getmode()
 	return mode;
 }
 
-uint2 MCStack::userlevel()
+uint2 OXTStack::userlevel()
 {
 	return getstyleint(flags);
 }
 
-Boolean MCStack::hcaddress()
+Boolean OXTStack::hcaddress()
 {
 	return (flags & F_HC_ADDRESSING) != 0;
 }
 
-Boolean MCStack::hcstack()
+Boolean OXTStack::hcstack()
 {
 	return (flags & F_HC_STACK) != 0;
 }
 
 /* OXT-Beyond: whether HyperCard's message rules apply to the objects of
  * this stack: a background part's messages reach the card before the
- * background (MCObject::handle), a handler can be called doMenu
- * (MCHandler::parse) and doMenu is sent as a message before it runs
- * (MCLegacyExecDoMenu). The importer's substacks (the HyperCard library,
+ * background (OXTObject::handle), a handler can be called doMenu
+ * (OXTHandler::parse) and doMenu is sent as a message before it runs
+ * (OXTLegacyExecDoMenu). The importer's substacks (the HyperCard library,
  * palettes) follow their mainstack. Off unless a script sets the
  * stack's hyperTalkCompatible, as File > Import Stack does for a stack it
  * imports. */
-bool MCStack::ishypertalkcompatible(void)
+bool OXTStack::ishypertalkcompatible(void)
 {
 	if (m_hypertalk_compatible)
 		return true;
 	if (parent && parent -> gettype() == CT_STACK)
-		return parent.GetAs<MCStack>() -> m_hypertalk_compatible;
+		return parent.GetAs<OXTStack>() -> m_hypertalk_compatible;
 	return false;
 }
 
-Boolean MCStack::islocked()
+Boolean OXTStack::islocked()
 {
 	return (flags & F_CANT_MODIFY) != 0;
 }
 
-Boolean MCStack::isiconic()
+Boolean OXTStack::isiconic()
 {
 	return (state & CS_ICONIC) != 0;
 }
 
-Boolean MCStack::isediting()
+Boolean OXTStack::isediting()
 {
 	return editing != NULL;
 }
 
-Window MCStack::getwindow()
+Window OXTStack::getwindow()
 {
 #if defined(_MACOSX) || defined(_LINUX)
 	if (!opened)
@@ -114,7 +114,7 @@ Window MCStack::getwindow()
 // A stack that has never been opened has no window, and without a user
 // interface (-ui) no stack has one; callers (players, native layers, launch)
 // get nil instead of a crash.
-MCSysWindowHandle MCStack::getrealwindow(void)
+OXTSysWindowHandle OXTStack::getrealwindow(void)
 {
 	if (window == nil)
 		return nil;
@@ -122,14 +122,14 @@ MCSysWindowHandle MCStack::getrealwindow(void)
 }
 #endif
 
-bool MCStack::view_getfullscreen(void) const
+bool OXTStack::view_getfullscreen(void) const
 {
 	// IM-2013-09-30: [[ FullscreenMode ]] return true if windows are always fullscreen on this display
-	return m_view_fullscreen || (MCscreen != nil && MCscreen->fullscreenwindows());
+	return m_view_fullscreen || (OXTscreen != nil && OXTscreen->fullscreenwindows());
 }
 
 // The window that an object is in, which is that of its stack
-Window MCObject::getw()
+Window OXTObject::getw()
 {
 	return getstack()->getwindow();
 }
@@ -138,7 +138,7 @@ Window MCObject::getw()
 
 // The stack whose window this one belongs to
 
-MCStack *MCStack::getparentstack()
+OXTStack *OXTStack::getparentstack()
 {
 	if (!m_parent_stack.IsBound())
 		return nil;
@@ -153,9 +153,9 @@ MCStack *MCStack::getparentstack()
 }
 
 // IM-2014-07-23: [[ Bug 12930 ]] Reimplement to return the window of the parent stack
-Window MCStack::getparentwindow()
+Window OXTStack::getparentwindow()
 {
-	MCStack *t_parent;
+	OXTStack *t_parent;
 	t_parent = getparentstack();
 	
 	if (t_parent == nil)
@@ -164,20 +164,20 @@ Window MCStack::getparentwindow()
 	return t_parent->getwindow();
 }
 
-const Linkatts *MCStack::getlinkatts()
+const Linkatts *OXTStack::getlinkatts()
 {
-	return linkatts != NULL ? linkatts : &MCInterfaceLinkSettings();
+	return linkatts != NULL ? linkatts : &OXTInterfaceLinkSettings();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // (engine-settings.h) What a person presses stops a script, unless the current stack says that it
 // cannot be stopped (cantAbort)
-bool MCEngineInterruptScript(void)
+bool OXTEngineInterruptScript(void)
 {
-	if (MCEngineScriptSettings() . allow_interrupts && MCDefaultStackGet() != nil && !MCDefaultStackGet() -> cantabort())
+	if (OXTEngineScriptSettings() . allow_interrupts && OXTDefaultStackGet() != nil && !OXTDefaultStackGet() -> cantabort())
 		return true;
-	MCEngineSetIsInterrupted(true);
+	OXTEngineSetIsInterrupted(true);
 	return false;
 }
 
@@ -185,45 +185,45 @@ bool MCEngineInterruptScript(void)
 
 // The pointer over a stack is the watch while the engine is busy (util.h)
 
-void MCU_watchcursor(MCStack *sptr, Boolean force)
+void OXTU_watchcursor(OXTStack *sptr, Boolean force)
 {
-	if (!MCCursorsAreLocked())
+	if (!OXTCursorsAreLocked())
 	{
-		MCCursorsSetWatch(true);
+		OXTCursorsSetWatch(true);
 		if (sptr == NULL)
-			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCDefaultStackGet();
+			sptr = OXTInputGetMouseStack() != nil ? OXTInputGetMouseStack() : OXTDefaultStackGet();
 		sptr->resetcursor(force);
 	}
 }
 
-void MCU_unwatchcursor(MCStack *sptr, Boolean force)
+void OXTU_unwatchcursor(OXTStack *sptr, Boolean force)
 {
-	if (!MCCursorsAreLocked())
+	if (!OXTCursorsAreLocked())
 	{
-		MCCursorsSetWatch(false);
+		OXTCursorsSetWatch(false);
 		if (sptr == NULL)
-			sptr = MCInputGetMouseStack() != nil ? MCInputGetMouseStack() : MCDefaultStackGet();
+			sptr = OXTInputGetMouseStack() != nil ? OXTInputGetMouseStack() : OXTDefaultStackGet();
 		sptr -> resetcursor(force);
 	}
 }
 
-void MCStack::raise()
+void OXTStack::raise()
 {
-	MCscreen->raisewindow(window);
+	OXTscreen->raisewindow(window);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Who is told when the stack gets its window and loses it, and when the tool is another one
 
-bool MCStack::attach(void *p_context, MCStackAttachmentCallback p_callback)
+bool OXTStack::attach(void *p_context, OXTStackAttachmentCallback p_callback)
 {
-    MCStackAttachment *t_attachment;
+    OXTStackAttachment *t_attachment;
     for(t_attachment = m_attachments; t_attachment != nil; t_attachment = t_attachment -> next)
         if (t_attachment -> context == p_context && t_attachment -> callback == p_callback)
             return true;
     
-    if (!MCMemoryNew(t_attachment))
+    if (!OXTMemoryNew(t_attachment))
         return false;
     
     t_attachment -> next = m_attachments;
@@ -233,14 +233,14 @@ bool MCStack::attach(void *p_context, MCStackAttachmentCallback p_callback)
     
     // If we are already realized, then notify.
     if (window != nil)
-        p_callback(p_context, this, kMCStackAttachmentEventRealizing);
+        p_callback(p_context, this, kOXTStackAttachmentEventRealizing);
     
     return true;
 }
 
-void MCStack::detach(void *p_context, MCStackAttachmentCallback p_callback)
+void OXTStack::detach(void *p_context, OXTStackAttachmentCallback p_callback)
 {
-    MCStackAttachment *t_attachment, *t_previous;
+    OXTStackAttachment *t_attachment, *t_previous;
     for(t_previous = nil, t_attachment = m_attachments; t_attachment != nil; t_attachment = t_attachment -> next)
     {
         if (t_attachment -> context == p_context && t_attachment -> callback == p_callback)
@@ -256,11 +256,11 @@ void MCStack::detach(void *p_context, MCStackAttachmentCallback p_callback)
     else
         m_attachments = t_attachment -> next;
     
-    MCMemoryDelete(t_attachment);
+    OXTMemoryDelete(t_attachment);
 }
 
-void MCStack::notifyattachments(MCStackAttachmentEvent p_event)
+void OXTStack::notifyattachments(OXTStackAttachmentEvent p_event)
 {
-    for(MCStackAttachment *t_attachment = m_attachments; t_attachment != nil; t_attachment = t_attachment -> next)
+    for(OXTStackAttachment *t_attachment = m_attachments; t_attachment != nil; t_attachment = t_attachment -> next)
         t_attachment -> callback(t_attachment -> context, this, p_event);
 }

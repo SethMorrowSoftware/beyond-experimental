@@ -23,9 +23,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "object.h"
 
-class MCClipSound;
+class OXTClipSound;
 
-// (As aclipexport.h's MCAudioSampleFormat)
+// (As aclipexport.h's OXTAudioSampleFormat)
 enum Audio_format {
     AF_SLINEAR,
     AF_MULAW,
@@ -35,18 +35,18 @@ enum Audio_format {
 // How often the engine looks after the clip that plays, in milliseconds
 #define PLAY_RATE 250
 
-typedef MCObjectProxy<MCAudioClip>::Handle MCAudioClipHandle;
+typedef OXTObjectProxy<OXTAudioClip>::Handle OXTAudioClipHandle;
 
-class MCAudioClip : public MCObject, public MCMixinObjectHandle<MCAudioClip>
+class OXTAudioClip : public OXTObject, public OXTMixinObjectHandle<OXTAudioClip>
 {
 public:
     
     enum { kObjectType = CT_AUDIO_CLIP };
-    using MCMixinObjectHandle<MCAudioClip>::GetHandle;
+    using OXTMixinObjectHandle<OXTAudioClip>::GetHandle;
     
 private:
     
-	friend class MCHcsnd;
+	friend class OXTHcsnd;
 	uint4 size;
 	int1 *samples;
 	uint2 format;
@@ -56,33 +56,33 @@ private:
 	Boolean disposable;
 	uint2 loudness;
 	// What getplaying() and getmessagestack() give
-	static MCAudioClipHandle playingclip;
-	static MCObjectProxy<MCStack>::Handle messagestack;
+	static OXTAudioClipHandle playingclip;
+	static OXTObjectProxy<OXTStack>::Handle messagestack;
 	static Boolean supported;
 	static Boolean looping;
 	// What plays the clip, from play() to stop()
-	static MCClipSound *playingsound;
+	static OXTClipSound *playingsound;
 	
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
 public:
-	MCAudioClip();
-	MCAudioClip(const MCAudioClip &cref);
-	// virtual functions from MCObject
-	virtual ~MCAudioClip();
+	OXTAudioClip();
+	OXTAudioClip(const OXTAudioClip &cref);
+	// virtual functions from OXTObject
+	virtual ~OXTAudioClip();
 	virtual Chunk_term gettype() const;
 	virtual const char *gettypestring();
 
-	virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+	virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
     
-    virtual bool visit_self(MCObjectVisitor *p_visitor);
+    virtual bool visit_self(OXTObjectVisitor *p_visitor);
     
-	virtual void timer(MCNameRef mptr, MCParameter *params);
+	virtual void timer(OXTNameRef mptr, OXTParameter *params);
 
 	virtual Boolean del(bool p_check_flag);
 	virtual void paste(void);
 
-	// MCAudioClip functions
+	// OXTAudioClip functions
 	uint2 getloudness()
 	{
 		return loudness;
@@ -104,76 +104,76 @@ public:
 	bool getmono16(int16_t *&r_samples, uint32_t &r_count, uint32_t &r_rate);
 	void setmono16(const int16_t *p_samples, uint32_t p_count, uint32_t p_rate);
 	// OXT-Beyond: the clip as a sound file of p_container (aclipexport.h's
-	// MCAudioFileContainer), with its header, in r_file (freed with free()):
+	// OXTAudioFileContainer), with its header, in r_file (freed with free()):
 	// `export audioClip "x" to file "x.wav"`. The clip is left as it is.
 	bool exportfile(int p_container, uint8_t *&r_file, size_t &r_file_size);
-	Boolean import(MCStringRef fname, IO_handle stream);
+	Boolean import(OXTStringRef fname, IO_handle stream);
 	Boolean play();
     void stop(Boolean abort);
 	// What there is of the clip that plays, or nil
-	static MCClipSound *getplayingsound(void) { return playingsound; }
+	static OXTClipSound *getplayingsound(void) { return playingsound; }
 	// Its sound says that it has ended: that is looked at soon
 	static void lookagain(void);
 
     IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
-    IO_stat extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
+    IO_stat extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
 	IO_stat load(IO_handle stream, uint32_t version);
-	IO_stat extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length);
+	IO_stat extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length);
 
 	// The clip that plays, or nil: there is one at most. In every message that is sent, a
 	// script can stop it, play another one or delete it.
-	static MCAudioClip *getplaying(void);
-	static void setplaying(MCAudioClip *clip);
+	static OXTAudioClip *getplaying(void);
+	static void setplaying(OXTAudioClip *clip);
 
 	// The stack that hears when it has stopped (playStopped), or nil until it plays: the
 	// default stack of when it began or, once that has been closed, the one of when the
 	// engine next looked after the clip.
-	static MCStack *getmessagestack(void);
-	static void setmessagestack(MCStack *newstack);
+	static OXTStack *getmessagestack(void);
+	static void setmessagestack(OXTStack *newstack);
 
 	// At the start none plays
 	static void initializeplaying(void);
 
-	MCAudioClip *next()
+	OXTAudioClip *next()
 	{
-		return (MCAudioClip *)MCDLlist::next();
+		return (OXTAudioClip *)OXTDLlist::next();
 	}
-	MCAudioClip *prev()
+	OXTAudioClip *prev()
 	{
-		return (MCAudioClip *)MCDLlist::prev();
+		return (OXTAudioClip *)OXTDLlist::prev();
 	}
-	void totop(MCAudioClip *&list)
+	void totop(OXTAudioClip *&list)
 	{
-		MCDLlist::totop((MCDLlist *&)list);
+		OXTDLlist::totop((OXTDLlist *&)list);
 	}
-	void insertto(MCAudioClip *&list)
+	void insertto(OXTAudioClip *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
-	void appendto(MCAudioClip *&list)
+	void appendto(OXTAudioClip *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	void append(MCAudioClip *node)
+	void append(OXTAudioClip *node)
 	{
-		MCDLlist::append((MCDLlist *)node);
+		OXTDLlist::append((OXTDLlist *)node);
 	}
-	void splitat(MCAudioClip *node)
+	void splitat(OXTAudioClip *node)
 	{
-		MCDLlist::splitat((MCDLlist *)node);
+		OXTDLlist::splitat((OXTDLlist *)node);
 	}
-	MCAudioClip *remove(MCAudioClip *&list)
+	OXTAudioClip *remove(OXTAudioClip *&list)
 	{
-		return (MCAudioClip *)MCDLlist::remove((MCDLlist *&)list);
+		return (OXTAudioClip *)OXTDLlist::remove((OXTDLlist *&)list);
 	}
 
 	////////// PROPERTY ACCESSORS
 
-	void GetPlayDestination(MCExecContext& ctxt, intenum_t& r_dest);
-	void SetPlayDestination(MCExecContext& ctxt, intenum_t p_dest);
-	void GetPlayLoudness(MCExecContext& ctxt, integer_t& r_value);
-	void SetPlayLoudness(MCExecContext& ctxt, integer_t p_value);
-	void GetSize(MCExecContext& ctxt, uinteger_t& r_size);
+	void GetPlayDestination(OXTExecContext& ctxt, intenum_t& r_dest);
+	void SetPlayDestination(OXTExecContext& ctxt, intenum_t p_dest);
+	void GetPlayLoudness(OXTExecContext& ctxt, integer_t& r_value);
+	void SetPlayLoudness(OXTExecContext& ctxt, integer_t p_value);
+	void GetSize(OXTExecContext& ctxt, uinteger_t& r_size);
 
 };
 #endif

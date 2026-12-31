@@ -29,13 +29,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF MCNameRef kMCEmptyName;
-MC_DLLEXPORT_DEF MCNameRef kMCTrueName;
-MC_DLLEXPORT_DEF MCNameRef kMCFalseName;
+OXT_DLLEXPORT_DEF OXTNameRef kOXTEmptyName;
+OXT_DLLEXPORT_DEF OXTNameRef kOXTTrueName;
+OXT_DLLEXPORT_DEF OXTNameRef kOXTFalseName;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCNameRef *s_name_table;
+static OXTNameRef *s_name_table;
 static uindex_t s_name_table_occupancy;
 static uindex_t s_name_table_capacity;
 
@@ -45,21 +45,21 @@ static uindex_t s_name_table_capacity;
 // asked for by index, so that asking again is just a matter of retaining it.
 enum
 {
-    kMCNameIndexCacheSize = 4096,
+    kOXTNameIndexCacheSize = 4096,
 };
-static std::atomic<__MCName *> s_name_index_cache[kMCNameIndexCacheSize];
+static std::atomic<__OXTName *> s_name_index_cache[kOXTNameIndexCacheSize];
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void __MCNameGrowTable(void);
-static void __MCNameShrinkTable(void);
+static void __OXTNameGrowTable(void);
+static void __OXTNameShrinkTable(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 /* HASH VALUE STORAGE
  *
  * On 32-bit systems, the hash value is stored in a separate field in the
- * __MCName structure.
+ * __OXTName structure.
  *
  * On 64-bit systems, in order to minimize the size of the name struct, it is
  * stored partially in the flags word (28-bits) and then the remaining 4-bits
@@ -68,43 +68,43 @@ static void __MCNameShrinkTable(void);
  * The following 'accessor' functions hide the bit-twiddling details of this.
  */
 
-static inline hash_t __MCNameReduceHash(hash_t p_hash)
+static inline hash_t __OXTNameReduceHash(hash_t p_hash)
 {
     return p_hash;
 }
 
-static inline hash_t __MCNameGetHash(__MCName* p_name)
+static inline hash_t __OXTNameGetHash(__OXTName* p_name)
 {
 #ifdef __32_BIT__
     return p_name->hash;
 #else
-    return (p_name->flags & kMCValueFlagsNameHashMask) |
-            ((p_name->next & 0x3) << kMCValueFlagsNameHashBits) |
-            ((p_name->key & 0x3) << (kMCValueFlagsNameHashBits + 2));
+    return (p_name->flags & kOXTValueFlagsNameHashMask) |
+            ((p_name->next & 0x3) << kOXTValueFlagsNameHashBits) |
+            ((p_name->key & 0x3) << (kOXTValueFlagsNameHashBits + 2));
 #endif
 }
 
-static inline void __MCNameSetHash(__MCName* p_name, hash_t p_hash)
+static inline void __OXTNameSetHash(__OXTName* p_name, hash_t p_hash)
 {
 #ifdef __32_BIT__
     p_name->hash = p_hash;
 #else
-    p_name->flags = (p_name->flags & kMCValueFlagsTypeCodeMask) | (p_hash & kMCValueFlagsNameHashMask);
-    p_name->next = (p_name->next & ~0x3) | ((p_hash >> kMCValueFlagsNameHashBits) & 0x3);
-    p_name->key = (p_name->key & ~0x3) | ((p_hash >> (kMCValueFlagsNameHashBits + 2)));
+    p_name->flags = (p_name->flags & kOXTValueFlagsTypeCodeMask) | (p_hash & kOXTValueFlagsNameHashMask);
+    p_name->next = (p_name->next & ~0x3) | ((p_hash >> kOXTValueFlagsNameHashBits) & 0x3);
+    p_name->key = (p_name->key & ~0x3) | ((p_hash >> (kOXTValueFlagsNameHashBits + 2)));
 #endif
 }
 
-static inline __MCName *__MCNameGetKey(__MCName* p_name)
+static inline __OXTName *__OXTNameGetKey(__OXTName* p_name)
 {
 #ifdef __32_BIT__
     return p_name->key;
 #else
-    return (__MCName *)(p_name->key & ~0x3);
+    return (__OXTName *)(p_name->key & ~0x3);
 #endif
 }
 
-static inline void __MCNameSetKey(__MCName* p_name, __MCName* p_key)
+static inline void __OXTNameSetKey(__OXTName* p_name, __OXTName* p_key)
 {
 #ifdef __32_BIT__
     p_name->key = p_key;
@@ -113,16 +113,16 @@ static inline void __MCNameSetKey(__MCName* p_name, __MCName* p_key)
 #endif
 }
 
-static inline __MCName *__MCNameGetNext(__MCName* p_name)
+static inline __OXTName *__OXTNameGetNext(__OXTName* p_name)
 {
 #ifdef __32_BIT__
     return p_name->next;
 #else
-    return (__MCName *)(p_name->next & ~0x3);
+    return (__OXTName *)(p_name->next & ~0x3);
 #endif
 }
 
-static inline void __MCNameSetNext(__MCName* p_name, __MCName* p_next)
+static inline void __OXTNameSetNext(__OXTName* p_name, __OXTName* p_next)
 {
 #ifdef __32_BIT__
     p_name->next = p_next;
@@ -133,7 +133,7 @@ static inline void __MCNameSetNext(__MCName* p_name, __MCName* p_next)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void __MCNameIndexToNativeChars(index_t p_value, char_t r_chars[16], uindex_t& r_char_count)
+static void __OXTNameIndexToNativeChars(index_t p_value, char_t r_chars[16], uindex_t& r_char_count)
 {
     static const char kDigits[201] =
         "0001020304050607080910111213141516171819"
@@ -203,9 +203,9 @@ static void __MCNameIndexToNativeChars(index_t p_value, char_t r_chars[16], uind
     }
 }
 
-static hash_t __MCNameIndexHash(const char_t *p_chars, uindex_t p_char_count)
+static hash_t __OXTNameIndexHash(const char_t *p_chars, uindex_t p_char_count)
 {
-    MCHashCharsContext t_hash;
+    OXTHashCharsContext t_hash;
     switch(p_char_count)
     {
     case 11:
@@ -237,38 +237,38 @@ static hash_t __MCNameIndexHash(const char_t *p_chars, uindex_t p_char_count)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-MCNameRef MCNAME(const char *p_string)
+OXT_DLLEXPORT_DEF
+OXTNameRef OXTNAME(const char *p_string)
 {
-	MCStringRef t_string;
-	t_string = MCSTR(p_string);
+	OXTStringRef t_string;
+	t_string = OXTSTR(p_string);
 	
-	MCNameRef t_name;
-	/* UNCHECKED */ MCNameCreate(t_string, t_name);
+	OXTNameRef t_name;
+	/* UNCHECKED */ OXTNameCreate(t_string, t_name);
 
 	return t_name;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCNameCreate(MCStringRef p_string, MCNameRef& r_name)
+OXT_DLLEXPORT_DEF
+bool OXTNameCreate(OXTStringRef p_string, OXTNameRef& r_name)
 {
-	__MCAssertIsString(p_string);
+	__OXTAssertIsString(p_string);
 
-	if (p_string -> char_count == 0 && kMCEmptyName != nil)
+	if (p_string -> char_count == 0 && kOXTEmptyName != nil)
 	{
-		MCValueRetain(kMCEmptyName);
-		r_name = kMCEmptyName;
+		OXTValueRetain(kOXTEmptyName);
+		r_name = kOXTEmptyName;
 		return true;
 	}
 
 	// Compute the has of the characters, up to case.
 	hash_t t_hash;
-	t_hash = MCStringHash(p_string, kMCStringOptionCompareCaseless);
+	t_hash = OXTStringHash(p_string, kOXTStringOptionCompareCaseless);
     
     // Reduce the hash to the size we store
-    t_hash = __MCNameReduceHash(t_hash);
+    t_hash = __OXTNameReduceHash(t_hash);
 
 	// Calculate the index of the chain in the name table where this might be
 	// found. The capacity is always a power-of-two, so its just a mask op.
@@ -277,30 +277,30 @@ bool MCNameCreate(MCStringRef p_string, MCNameRef& r_name)
 
 	// Search for the first representation of the would-be name's equivalence
 	// class.
-	__MCName *t_key_name;
+	__OXTName *t_key_name;
 	t_key_name = s_name_table[t_index];
 	while(t_key_name != nil)
 	{
 		// If the string matches, then we are done - notice we compare the
 		// full hash first.
-		if (t_hash == __MCNameGetHash(t_key_name) &&
-			MCStringIsEqualTo(p_string, t_key_name -> string, kMCStringOptionCompareCaseless))
+		if (t_hash == __OXTNameGetHash(t_key_name) &&
+			OXTStringIsEqualTo(p_string, t_key_name -> string, kOXTStringOptionCompareCaseless))
 			break;
 
 		// Otherwise skip all other members of the same equivalence class.
-		while(__MCNameGetNext(t_key_name) != nil &&
-				__MCNameGetKey(t_key_name) == __MCNameGetKey(__MCNameGetNext(t_key_name)))
-            t_key_name = __MCNameGetNext(t_key_name);
+		while(__OXTNameGetNext(t_key_name) != nil &&
+				__OXTNameGetKey(t_key_name) == __OXTNameGetKey(__OXTNameGetNext(t_key_name)))
+            t_key_name = __OXTNameGetNext(t_key_name);
 
         // Next name must be the next one.
-        t_key_name = __MCNameGetNext(t_key_name);
+        t_key_name = __OXTNameGetNext(t_key_name);
 	}
 
 	// Now search within the equivalence class for one with the same string and
 	// return immediately if we find a match.
-	__MCName *t_name;
-	for(t_name = t_key_name; t_name != nil && __MCNameGetKey(t_name) == t_key_name; t_name = __MCNameGetNext(t_name))
-		if (MCStringIsEqualTo(p_string, t_name -> string, kMCStringOptionCompareExact))
+	__OXTName *t_name;
+	for(t_name = t_key_name; t_name != nil && __OXTNameGetKey(t_name) == t_key_name; t_name = __OXTNameGetNext(t_name))
+		if (OXTStringIsEqualTo(p_string, t_name -> string, kOXTStringOptionCompareExact))
 		{
 			t_name -> references += 1;
 			r_name = t_name;
@@ -313,11 +313,11 @@ bool MCNameCreate(MCStringRef p_string, MCNameRef& r_name)
 
 	// Allocate a name record.
 	if (t_success)
-		t_success = __MCValueCreate(kMCValueTypeCodeName, t_name);
+		t_success = __OXTValueCreate(kOXTValueTypeCodeName, t_name);
 
 	// Copy the string (as immutable).
 	if (t_success)
-		t_success = MCStringCopy(p_string, t_name -> string);
+		t_success = OXTStringCopy(p_string, t_name -> string);
 
 	// Now add the name to the table and fill in the rest of the fields.
 	if (t_success)
@@ -330,22 +330,22 @@ bool MCNameCreate(MCStringRef p_string, MCNameRef& r_name)
 			// table each time occupancy reaches capacity.
 			if (s_name_table_occupancy == s_name_table_capacity)
 			{
-				__MCNameGrowTable();
+				__OXTNameGrowTable();
 				t_index = t_hash & (s_name_table_capacity - 1);
 			}
 
 			// Increase occupancy.
 			s_name_table_occupancy += 1;
 
-            __MCNameSetNext(t_name, s_name_table[t_index]);
-            __MCNameSetKey(t_name, t_name);
+            __OXTNameSetNext(t_name, s_name_table[t_index]);
+            __OXTNameSetKey(t_name, t_name);
 			s_name_table[t_index] = t_name;
 		}
 		else
 		{
-            __MCNameSetNext(t_name, __MCNameGetNext(t_key_name));
-            __MCNameSetKey(t_name, t_key_name);
-            __MCNameSetNext(t_key_name, t_name);
+            __OXTNameSetNext(t_name, __OXTNameGetNext(t_key_name));
+            __OXTNameSetKey(t_name, t_key_name);
+            __OXTNameSetNext(t_key_name, t_name);
 
 			// Increment the reference count of the representative as we need
 			// it to 'hang around' for the entire lifetime of all others in the
@@ -354,61 +354,61 @@ bool MCNameCreate(MCStringRef p_string, MCNameRef& r_name)
 		}
 
 		// Record the hash (speeds up searching and such).
-        __MCNameSetHash(t_name, t_hash);
+        __OXTNameSetHash(t_name, t_hash);
 
 		// Return the new name.
 		r_name = t_name;
 	}
 	else
 	{
-		MCValueRelease(t_name -> string);
-		MCMemoryDelete(t_name);
+		OXTValueRelease(t_name -> string);
+		OXTMemoryDelete(t_name);
 	}
 
 	return t_success;
 }
 
-static bool __MCNameCreateWithIndexUncached(index_t p_index, MCNameRef& r_name);
+static bool __OXTNameCreateWithIndexUncached(index_t p_index, OXTNameRef& r_name);
 
-MC_DLLEXPORT_DEF
-bool MCNameCreateWithIndex(index_t p_index, MCNameRef& r_name)
+OXT_DLLEXPORT_DEF
+bool OXTNameCreateWithIndex(index_t p_index, OXTNameRef& r_name)
 {
-    if (p_index < 0 || p_index >= kMCNameIndexCacheSize)
-        return __MCNameCreateWithIndexUncached(p_index, r_name);
+    if (p_index < 0 || p_index >= kOXTNameIndexCacheSize)
+        return __OXTNameCreateWithIndexUncached(p_index, r_name);
     
-    __MCName *t_name;
+    __OXTName *t_name;
     t_name = s_name_index_cache[p_index] . load(std::memory_order_relaxed);
     if (t_name == nil)
     {
-        if (!__MCNameCreateWithIndexUncached(p_index, t_name))
+        if (!__OXTNameCreateWithIndexUncached(p_index, t_name))
             return false;
         
         // The reference just obtained becomes the cache's, unless another
         // thread has filled the slot in the meantime.
-        __MCName *t_existing = nil;
+        __OXTName *t_existing = nil;
         if (!s_name_index_cache[p_index] . compare_exchange_strong(t_existing, t_name))
         {
-            MCValueRelease(t_name);
+            OXTValueRelease(t_name);
             t_name = t_existing;
         }
     }
     
-    r_name = MCValueRetain(t_name);
+    r_name = OXTValueRetain(t_name);
     return true;
 }
 
-static bool __MCNameCreateWithIndexUncached(index_t p_index, MCNameRef& r_name)
+static bool __OXTNameCreateWithIndexUncached(index_t p_index, OXTNameRef& r_name)
 {
     char_t t_chars[11];
     uindex_t t_char_count;
-    __MCNameIndexToNativeChars(p_index, t_chars, t_char_count);
+    __OXTNameIndexToNativeChars(p_index, t_chars, t_char_count);
     
     // Compute the hash of the characters, up to case.
     hash_t t_hash;
-    t_hash = __MCNameIndexHash(t_chars, t_char_count);
+    t_hash = __OXTNameIndexHash(t_chars, t_char_count);
     
     // Reduce the hash to the size we store
-    t_hash = __MCNameReduceHash(t_hash);
+    t_hash = __OXTNameReduceHash(t_hash);
     
     // Calculate the index of the chain in the name table where this might be
     // found. The capacity is always a power-of-two, so its just a mask op.
@@ -417,15 +417,15 @@ static bool __MCNameCreateWithIndexUncached(index_t p_index, MCNameRef& r_name)
     
     // Search for the first representation of the would-be name's equivalence
     // class.
-    __MCName *t_key_name;
+    __OXTName *t_key_name;
     t_key_name = s_name_table[t_index];
     while(t_key_name != nil)
     {
         // If the string matches, then we are done - notice we compare the
         // full hash first.
-        if (t_hash == __MCNameGetHash(t_key_name) &&
-            __MCNameGetKey(t_key_name) == t_key_name &&
-            MCStringIsEqualToNativeChars(t_key_name -> string, t_chars, t_char_count, kMCStringOptionCompareExact))
+        if (t_hash == __OXTNameGetHash(t_key_name) &&
+            __OXTNameGetKey(t_key_name) == t_key_name &&
+            OXTStringIsEqualToNativeChars(t_key_name -> string, t_chars, t_char_count, kOXTStringOptionCompareExact))
         {
             t_key_name -> references += 1;
             r_name = t_key_name;
@@ -433,7 +433,7 @@ static bool __MCNameCreateWithIndexUncached(index_t p_index, MCNameRef& r_name)
         }
         
         // Next name must be the next one.
-        t_key_name = __MCNameGetNext(t_key_name);
+        t_key_name = __OXTNameGetNext(t_key_name);
     }
     
     // We haven't found an exact match, so we create a new name...
@@ -441,13 +441,13 @@ static bool __MCNameCreateWithIndexUncached(index_t p_index, MCNameRef& r_name)
     t_success = true;
     
     // Allocate a name record.
-    __MCName *t_name;
+    __OXTName *t_name;
     if (t_success)
-        t_success = __MCValueCreate(kMCValueTypeCodeName, t_name);
+        t_success = __OXTValueCreate(kOXTValueTypeCodeName, t_name);
     
     // Copy the string (as immutable).
     if (t_success)
-        t_success = MCStringCreateWithNativeChars(t_chars, t_char_count, t_name -> string);
+        t_success = OXTStringCreateWithNativeChars(t_chars, t_char_count, t_name -> string);
     
     // Now add the name to the table and fill in the rest of the fields.
     if (t_success)
@@ -456,76 +456,76 @@ static bool __MCNameCreateWithIndexUncached(index_t p_index, MCNameRef& r_name)
         // table each time occupancy reaches capacity.
         if (s_name_table_occupancy == s_name_table_capacity)
         {
-            __MCNameGrowTable();
+            __OXTNameGrowTable();
             t_index = t_hash & (s_name_table_capacity - 1);
         }
         
         // Increase occupancy.
         s_name_table_occupancy += 1;
         
-        __MCNameSetNext(t_name, s_name_table[t_index]);
-        __MCNameSetKey(t_name, t_name);
+        __OXTNameSetNext(t_name, s_name_table[t_index]);
+        __OXTNameSetKey(t_name, t_name);
         s_name_table[t_index] = t_name;
 
         // Record the hash (speeds up searching and such).
-        __MCNameSetHash(t_name, t_hash);
+        __OXTNameSetHash(t_name, t_hash);
         
         // Return the new name.
         r_name = t_name;
     }
     else
     {
-        MCValueRelease(t_name -> string);
-        MCMemoryDelete(t_name);
+        OXTValueRelease(t_name -> string);
+        OXTMemoryDelete(t_name);
     }
     
     return t_success;
 }
 
-MC_DLLEXPORT_DEF
-bool MCNameCreateWithNativeChars(const char_t *p_chars, uindex_t p_count, MCNameRef& r_name)
+OXT_DLLEXPORT_DEF
+bool OXTNameCreateWithNativeChars(const char_t *p_chars, uindex_t p_count, OXTNameRef& r_name)
 {
-	MCStringRef t_string;
-	if (!MCStringCreateWithNativeChars(p_chars, p_count, t_string))
+	OXTStringRef t_string;
+	if (!OXTStringCreateWithNativeChars(p_chars, p_count, t_string))
 		return false;
-	if (!MCNameCreateAndRelease(t_string, r_name))
+	if (!OXTNameCreateAndRelease(t_string, r_name))
 	{
-		MCValueRelease(t_string);
+		OXTValueRelease(t_string);
 		return false;
 	}
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCNameCreateWithChars(const unichar_t *p_chars, uindex_t p_count, MCNameRef& r_name)
+OXT_DLLEXPORT_DEF
+bool OXTNameCreateWithChars(const unichar_t *p_chars, uindex_t p_count, OXTNameRef& r_name)
 {
-	MCStringRef t_string;
-	if (!MCStringCreateWithChars(p_chars, p_count, t_string))
+	OXTStringRef t_string;
+	if (!OXTStringCreateWithChars(p_chars, p_count, t_string))
 		return false;
-	return MCNameCreateAndRelease(t_string, r_name);
+	return OXTNameCreateAndRelease(t_string, r_name);
 }
 
-MC_DLLEXPORT_DEF
-bool MCNameCreateAndRelease(MCStringRef p_string, MCNameRef& r_name)
+OXT_DLLEXPORT_DEF
+bool OXTNameCreateAndRelease(OXTStringRef p_string, OXTNameRef& r_name)
 {
-	if (MCNameCreate(p_string, r_name))
+	if (OXTNameCreate(p_string, r_name))
 	{
-		MCValueRelease(p_string);
+		OXTValueRelease(p_string);
 		return true;
 	}
 
 	return false;
 }
 
-MC_DLLEXPORT_DEF
-MCNameRef MCNameLookupCaseless(MCStringRef p_string)
+OXT_DLLEXPORT_DEF
+OXTNameRef OXTNameLookupCaseless(OXTStringRef p_string)
 {
 	// Compute the hash of the characters, up to case.
 	hash_t t_hash;
-	t_hash = MCStringHash(p_string, kMCStringOptionCompareCaseless);
+	t_hash = OXTStringHash(p_string, kOXTStringOptionCompareCaseless);
     
     // Reduce the hash to the size we store
-    t_hash = __MCNameReduceHash(t_hash);
+    t_hash = __OXTNameReduceHash(t_hash);
     
 	// Calculate the index of the chain in the name table where this name might
 	// be found. The capacity is always a power-of-two, so its just a mask op.
@@ -533,40 +533,40 @@ MCNameRef MCNameLookupCaseless(MCStringRef p_string)
 	t_index = t_hash & (s_name_table_capacity - 1);
 
 	// Search for the first representative of the would-be name's equivalence class.
-	__MCName *t_key_name;
+	__OXTName *t_key_name;
 	t_key_name = s_name_table[t_index];
 	while(t_key_name != nil)
 	{
 		// If the string matches, then we are done - notice we compare the full
 		// hash first.
-		if (t_hash == __MCNameGetHash(t_key_name) &&
-			MCStringIsEqualTo(p_string, t_key_name -> string, kMCStringOptionCompareCaseless))
+		if (t_hash == __OXTNameGetHash(t_key_name) &&
+			OXTStringIsEqualTo(p_string, t_key_name -> string, kOXTStringOptionCompareCaseless))
 			break;
 
         // Otherwise skip all other members of the same equivalence class.
-        while(__MCNameGetNext(t_key_name) != nil &&
-              __MCNameGetKey(t_key_name) == __MCNameGetKey(__MCNameGetNext(t_key_name)))
-            t_key_name = __MCNameGetNext(t_key_name);
+        while(__OXTNameGetNext(t_key_name) != nil &&
+              __OXTNameGetKey(t_key_name) == __OXTNameGetKey(__OXTNameGetNext(t_key_name)))
+            t_key_name = __OXTNameGetNext(t_key_name);
 
         // Next name must be the next one
-        t_key_name = __MCNameGetNext(t_key_name);
+        t_key_name = __OXTNameGetNext(t_key_name);
 	}
 
 	return t_key_name;
 }
 
-MCNameRef MCNameLookupIndex(index_t p_index)
+OXTNameRef OXTNameLookupIndex(index_t p_index)
 {
     char_t t_chars[11];
     uindex_t t_char_count;
-    __MCNameIndexToNativeChars(p_index, t_chars, t_char_count);
+    __OXTNameIndexToNativeChars(p_index, t_chars, t_char_count);
     
     // Compute the hash of the characters, up to case.
     hash_t t_hash;
-    t_hash = __MCNameIndexHash(t_chars, t_char_count);
+    t_hash = __OXTNameIndexHash(t_chars, t_char_count);
     
     // Reduce the hash to the size we store
-    t_hash = __MCNameReduceHash(t_hash);
+    t_hash = __OXTNameReduceHash(t_hash);
     
     // Calculate the index of the chain in the name table where this name might
     // be found. The capacity is always a power-of-two, so its just a mask op.
@@ -574,97 +574,97 @@ MCNameRef MCNameLookupIndex(index_t p_index)
     t_index = t_hash & (s_name_table_capacity - 1);
     
     // Search for the first representative of the would-be name's equivalence class.
-    __MCName *t_key_name;
+    __OXTName *t_key_name;
     t_key_name = s_name_table[t_index];
     while(t_key_name != nil)
     {
         // If the string matches, then we are done - notice we compare the full
         // hash first. As an index as a string consists of folded chars, we can
         // use exact comparison.
-        if (t_hash == __MCNameGetHash(t_key_name) &&
-            __MCNameGetKey(t_key_name) == t_key_name &&
-            MCStringIsEqualToNativeChars(t_key_name -> string, t_chars, t_char_count, kMCStringOptionCompareExact))
+        if (t_hash == __OXTNameGetHash(t_key_name) &&
+            __OXTNameGetKey(t_key_name) == t_key_name &&
+            OXTStringIsEqualToNativeChars(t_key_name -> string, t_chars, t_char_count, kOXTStringOptionCompareExact))
             break;
         
         // Next name must be the next one
-        t_key_name = __MCNameGetNext(t_key_name);
+        t_key_name = __OXTNameGetNext(t_key_name);
     }
     
     return t_key_name;
 }
 
-MC_DLLEXPORT_DEF
-uintptr_t MCNameGetCaselessSearchKey(MCNameRef self)
+OXT_DLLEXPORT_DEF
+uintptr_t OXTNameGetCaselessSearchKey(OXTNameRef self)
 {
-	__MCAssertIsName(self);
-	return (uintptr_t)__MCNameGetKey(self);
+	__OXTAssertIsName(self);
+	return (uintptr_t)__OXTNameGetKey(self);
 }
 
-MC_DLLEXPORT_DEF
-MCStringRef MCNameGetString(MCNameRef self)
+OXT_DLLEXPORT_DEF
+OXTStringRef OXTNameGetString(OXTNameRef self)
 {
-	__MCAssertIsName(self);
+	__OXTAssertIsName(self);
 	return self -> string;
 }
 
-MC_DLLEXPORT_DEF
-bool MCNameIsEmpty(MCNameRef self)
+OXT_DLLEXPORT_DEF
+bool OXTNameIsEmpty(OXTNameRef self)
 {
-	return self == kMCEmptyName;
+	return self == kOXTEmptyName;
 }
 
-MC_DLLEXPORT_DEF
-bool MCNameIsEqualToCaseless(MCNameRef self, MCNameRef p_other_name)
+OXT_DLLEXPORT_DEF
+bool OXTNameIsEqualToCaseless(OXTNameRef self, OXTNameRef p_other_name)
 {
-	__MCAssertIsName(self);
-	__MCAssertIsName(p_other_name);
+	__OXTAssertIsName(self);
+	__OXTAssertIsName(p_other_name);
 
 	return self == p_other_name ||
-			__MCNameGetKey(self) == __MCNameGetKey(p_other_name);
+			__OXTNameGetKey(self) == __OXTNameGetKey(p_other_name);
 }
 
-MC_DLLEXPORT_DEF
-bool MCNameIsEqualTo(MCNameRef self, MCNameRef p_other_name, MCStringOptions p_options)
+OXT_DLLEXPORT_DEF
+bool OXTNameIsEqualTo(OXTNameRef self, OXTNameRef p_other_name, OXTStringOptions p_options)
 {
-	__MCAssertIsName(self);
-	__MCAssertIsName(p_other_name);
+	__OXTAssertIsName(self);
+	__OXTAssertIsName(p_other_name);
 
     if (self == p_other_name)
         return true;
 
-    if (p_options == kMCStringOptionCompareExact)
+    if (p_options == kOXTStringOptionCompareExact)
         return false;
     
-    if (p_options == kMCStringOptionCompareCaseless)
-        return __MCNameGetKey(self) == __MCNameGetKey(p_other_name);
+    if (p_options == kOXTStringOptionCompareCaseless)
+        return __OXTNameGetKey(self) == __OXTNameGetKey(p_other_name);
     
-    return MCStringIsEqualTo(self -> string, p_other_name -> string, p_options);
+    return OXTStringIsEqualTo(self -> string, p_other_name -> string, p_options);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void __MCNameDestroy(__MCName *self)
+void __OXTNameDestroy(__OXTName *self)
 {
 	// Compute the index in the table
 	uindex_t t_index;
-	t_index = __MCNameGetHash(self) & (s_name_table_capacity - 1);
+	t_index = __OXTNameGetHash(self) & (s_name_table_capacity - 1);
 
 	// Find the previous link in the chain
-	__MCName *t_previous;
+	__OXTName *t_previous;
 	t_previous = nil;
-	for(__MCName *t_name = s_name_table[t_index]; t_name != self; t_name = __MCNameGetNext(t_name))
+	for(__OXTName *t_name = s_name_table[t_index]; t_name != self; t_name = __OXTNameGetNext(t_name))
 		t_previous = t_name;
 
 	// Update the previous name's next field
 	if (t_previous == nil)
-		s_name_table[t_index] = __MCNameGetNext(self);
+		s_name_table[t_index] = __OXTNameGetNext(self);
 	else
-        __MCNameSetNext(t_previous, __MCNameGetNext(self));
+        __OXTNameSetNext(t_previous, __OXTNameGetNext(self));
 
 	// If this name is not the key then remove our reference to it. Otherwise
 	// adjust occupancy appropriately.
-	if (__MCNameGetKey(self) != self)
-		MCValueRelease(__MCNameGetKey(self));
+	if (__OXTNameGetKey(self) != self)
+		OXTValueRelease(__OXTNameGetKey(self));
 	else
 	{
 		// Reduce occupancy of the table
@@ -673,31 +673,31 @@ void __MCNameDestroy(__MCName *self)
 		// If the table is too sparse, reduce its size (current heuristic has the
 		// threshold at 33%).
 		if (s_name_table_capacity > 1024 && s_name_table_occupancy * 16 / s_name_table_capacity < 5)
-			__MCNameShrinkTable();
+			__OXTNameShrinkTable();
 	}
 
 	// Delete the resources
-	MCValueRelease(self -> string);
+	OXTValueRelease(self -> string);
 }
 
-bool __MCNameCopyDescription(__MCName *self, MCStringRef& r_string)
+bool __OXTNameCopyDescription(__OXTName *self, OXTStringRef& r_string)
 {
-	return MCStringCopy(self -> string, r_string);
+	return OXTStringCopy(self -> string, r_string);
 }
 
-hash_t __MCNameHash(__MCName *self)
+hash_t __OXTNameHash(__OXTName *self)
 {
-	return __MCNameGetHash(self);
+	return __OXTNameGetHash(self);
 }
 
-bool __MCNameIsEqualTo(__MCName *self, __MCName *p_other_self)
+bool __OXTNameIsEqualTo(__OXTName *self, __OXTName *p_other_self)
 {
 	return self == p_other_self;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void __MCNameRelocateTableEntries(uindex_t p_start, uindex_t p_finish, uindex_t p_new_capacity)
+static void __OXTNameRelocateTableEntries(uindex_t p_start, uindex_t p_finish, uindex_t p_new_capacity)
 {
 	// Loop through the entries, moving them as necessary. As the hash-table
 	// grows by powers of two, an entry either stays put or moves to outside
@@ -706,27 +706,27 @@ static void __MCNameRelocateTableEntries(uindex_t p_start, uindex_t p_finish, ui
 	{
 		// The last name in the chain we previously processed which might
 		// get its 'next' field updated.
-		MCNameRef t_previous;
+		OXTNameRef t_previous;
 		t_previous = nil;
 
 		// The first name in the current chain being processed.
-		MCNameRef t_first;
+		OXTNameRef t_first;
 		t_first = s_name_table[t_old_index];
 		while(t_first != nil)
 		{
 			// Compute the new index.
 			uindex_t t_new_index;
-			t_new_index = __MCNameGetHash(t_first) & (p_new_capacity - 1);
+			t_new_index = __OXTNameGetHash(t_first) & (p_new_capacity - 1);
 
 			// Search for the last name to relocate.
-			MCNameRef t_last;
-			for(t_last = t_first; __MCNameGetNext(t_last) != nil; t_last = __MCNameGetNext(t_last))
-				if ((__MCNameGetHash(__MCNameGetNext(t_last)) & (p_new_capacity - 1)) != t_new_index)
+			OXTNameRef t_last;
+			for(t_last = t_first; __OXTNameGetNext(t_last) != nil; t_last = __OXTNameGetNext(t_last))
+				if ((__OXTNameGetHash(__OXTNameGetNext(t_last)) & (p_new_capacity - 1)) != t_new_index)
 					break;
 
 			// Record the next name to process after this chain.
-			MCNameRef t_next;
-			t_next = __MCNameGetNext(t_last);
+			OXTNameRef t_next;
+			t_next = __OXTNameGetNext(t_last);
 
 			// If the new index is different from the old, then we need to move
 			// the names from first->last.
@@ -735,13 +735,13 @@ static void __MCNameRelocateTableEntries(uindex_t p_start, uindex_t p_finish, ui
 				// Remove the link from the previous name, or the table at the
 				// old index.
 				if (t_previous != nil)
-                    __MCNameSetNext(t_previous, __MCNameGetNext(t_last));
+                    __OXTNameSetNext(t_previous, __OXTNameGetNext(t_last));
 				else
-					s_name_table[t_old_index] = __MCNameGetNext(t_last);
+					s_name_table[t_old_index] = __OXTNameGetNext(t_last);
 
 				// Push the chain of names onto the front of the table at the
 				// new index.
-				__MCNameSetNext(t_last, s_name_table[t_new_index]);
+				__OXTNameSetNext(t_last, s_name_table[t_new_index]);
 				s_name_table[t_new_index] = t_first;
 			}
 			else
@@ -753,41 +753,41 @@ static void __MCNameRelocateTableEntries(uindex_t p_start, uindex_t p_finish, ui
 	}
 }
 
-static void __MCNameGrowTable(void)
+static void __OXTNameGrowTable(void)
 {
 	// First attempt to double the table size.
-	if (!MCMemoryResizeArray(s_name_table_capacity * 2, s_name_table, s_name_table_capacity))
+	if (!OXTMemoryResizeArray(s_name_table_capacity * 2, s_name_table, s_name_table_capacity))
 		return;
 
 	// Now relocate any entries from the used half that need to be moved to the
 	// upper half (another bit has become available to determine spread).
-	__MCNameRelocateTableEntries(0, s_name_table_capacity / 2, s_name_table_capacity);
+	__OXTNameRelocateTableEntries(0, s_name_table_capacity / 2, s_name_table_capacity);
 }
 
-static void __MCNameShrinkTable(void)
+static void __OXTNameShrinkTable(void)
 {
 	// First relocate any entries from the upper half of the table to the lower
 	// half (a bit has been removed from that which determines spread).
-	__MCNameRelocateTableEntries(s_name_table_capacity / 2, s_name_table_capacity, s_name_table_capacity / 2);
+	__OXTNameRelocateTableEntries(s_name_table_capacity / 2, s_name_table_capacity, s_name_table_capacity / 2);
 
 	// Now resize the array.
-	MCMemoryResizeArray(s_name_table_capacity / 2, s_name_table, s_name_table_capacity);
+	OXTMemoryResizeArray(s_name_table_capacity / 2, s_name_table, s_name_table_capacity);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool __MCNameInitialize(void)
+bool __OXTNameInitialize(void)
 {
-	if (!MCMemoryNewArray(1024, s_name_table, s_name_table_capacity))
+	if (!OXTMemoryNewArray(1024, s_name_table, s_name_table_capacity))
 		return false;
 
-	if (!MCNameCreate(kMCEmptyString, kMCEmptyName))
+	if (!OXTNameCreate(kOXTEmptyString, kOXTEmptyName))
 		return false;
 
-	if (!MCNameCreate(kMCTrueString, kMCTrueName))
+	if (!OXTNameCreate(kOXTTrueString, kOXTTrueName))
 		return false;
 		
-	if (!MCNameCreate(kMCFalseString, kMCFalseName))
+	if (!OXTNameCreate(kOXTFalseString, kOXTFalseName))
 		return false;
 
 	s_name_table_occupancy = 0;
@@ -795,26 +795,26 @@ bool __MCNameInitialize(void)
 	return true;
 }
 
-void __MCNameFinalize(void)
+void __OXTNameFinalize(void)
 {
-    for(uindex_t i = 0; i < kMCNameIndexCacheSize; i++)
+    for(uindex_t i = 0; i < kOXTNameIndexCacheSize; i++)
     {
-        __MCName *t_name;
+        __OXTName *t_name;
         t_name = s_name_index_cache[i] . exchange(nil);
         if (t_name != nil)
-            MCValueRelease(t_name);
+            OXTValueRelease(t_name);
     }
 
-	MCValueRelease(kMCEmptyName);
-	kMCEmptyName = nil;
+	OXTValueRelease(kOXTEmptyName);
+	kOXTEmptyName = nil;
 
-    MCValueRelease(kMCTrueName);
-    kMCTrueName = nil;
+    OXTValueRelease(kOXTTrueName);
+    kOXTTrueName = nil;
 
-    MCValueRelease(kMCFalseName);
-    kMCFalseName = nil;
+    OXTValueRelease(kOXTFalseName);
+    kOXTFalseName = nil;
 
-	MCMemoryDeleteArray(s_name_table);
+	OXTMemoryDeleteArray(s_name_table);
 	s_name_table = nil;
 	s_name_table_capacity = 0;
 	s_name_table_occupancy = 0;
@@ -823,7 +823,7 @@ void __MCNameFinalize(void)
 ////////////////////////////////////////////////////////////////////////////////
 
 #ifdef __DUMP
-void MCNameDumpTable(void)
+void OXTNameDumpTable(void)
 {
 	FILE *t_output;
 	t_output = fopen("C:\\Users\\Mark\\Desktop\\mcnamedump.txt", "w");
@@ -839,14 +839,14 @@ void MCNameDumpTable(void)
 		if (s_name_table[i] == nil)
 			continue;
 
-		MCNameRef t_name;
+		OXTNameRef t_name;
 		t_name = s_name_table[i];
 		while(t_name != nil)
 		{
 			if (t_name -> references == 1)
 				t_singleton_count++;
 
-			MCNameRef t_other_name;
+			OXTNameRef t_other_name;
 			fprintf(t_output, "'%s' (%u)", t_name -> string -> chars, t_name -> references);
 			for(t_other_name = t_name -> next; t_other_name != nil && t_other_name -> key == t_name; t_other_name = t_other_name -> next)
 			{

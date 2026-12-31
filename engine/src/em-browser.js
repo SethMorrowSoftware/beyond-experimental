@@ -63,7 +63,7 @@ mergeInto(LibraryManager.library, {
 		// The browsers, by the engine's id for them
 		_browsers: {},
 
-		// The events the engine hears of (enum MCEmscriptenBrowserEvent,
+		// The events the engine hears of (enum OXTEmscriptenBrowserEvent,
 		// libbrowser_em.cpp)
 		kNavigateBegin: 1,
 		kNavigateComplete: 2,
@@ -74,7 +74,7 @@ mergeInto(LibraryManager.library, {
 		kUnhandled: 7,
 		kProgress: 8,
 
-		// Its properties (enum MCEmscriptenBrowserProperty)
+		// Its properties (enum OXTEmscriptenBrowserProperty)
 		kVScrollbar: 1,
 		kHScrollbar: 2,
 		kAllowUserInteraction: 3,
@@ -87,7 +87,7 @@ mergeInto(LibraryManager.library, {
 		kCanGoForward: 10,
 
 		// The types of the values in the engine's lists (enum
-		// MCBrowserValueType, libbrowser.h)
+		// OXTBrowserValueType, libbrowser.h)
 		kBoolean: 1,
 		kInteger: 2,
 		kDouble: 3,
@@ -969,7 +969,7 @@ mergeInto(LibraryManager.library, {
 			}
 			var namePtr = stringToNewUTF8(name);
 			try {
-				Module.ccall('MCEmscriptenBrowserHandleJavaScriptCall', null,
+				Module.ccall('OXTEmscriptenBrowserHandleJavaScriptCall', null,
 				             ['number', 'number', 'number'], [browser.id, namePtr, list]);
 			} finally {
 				Module._free(namePtr);
@@ -979,7 +979,7 @@ mergeInto(LibraryManager.library, {
 
 		// The engine's list of <values>, or 0
 		_list: function(values) {
-			var list = Module.ccall('MCEmscriptenBrowserListCreate', 'number', [], []);
+			var list = Module.ccall('OXTEmscriptenBrowserListCreate', 'number', [], []);
 			for (var i = 0; list && i < values.length; i++) {
 				if (!LiveCodeBrowser._put(list, null, values[i])) {
 					LiveCodeBrowser._release(LiveCodeBrowser.kList, list);
@@ -991,7 +991,7 @@ mergeInto(LibraryManager.library, {
 
 		// The engine's dictionary of <entries> ([key, value]), or 0
 		_dictionary: function(entries) {
-			var dict = Module.ccall('MCEmscriptenBrowserDictionaryCreate', 'number', [], []);
+			var dict = Module.ccall('OXTEmscriptenBrowserDictionaryCreate', 'number', [], []);
 			for (var i = 0; dict && i < entries.length; i++) {
 				if (!LiveCodeBrowser._put(dict, entries[i][0], entries[i][1])) {
 					LiveCodeBrowser._release(LiveCodeBrowser.kDictionary, dict);
@@ -1024,11 +1024,11 @@ mergeInto(LibraryManager.library, {
 			var keyPtr = key === null ? 0 : stringToNewUTF8(key);
 			try {
 				if (key === null) {
-					return Module.ccall('MCEmscriptenBrowserListAppend', 'boolean',
+					return Module.ccall('OXTEmscriptenBrowserListAppend', 'boolean',
 					                    ['number', 'number', 'number', 'number', 'number'],
 					                    [container, item.t, number, stringPtr, ref]);
 				}
-				return Module.ccall('MCEmscriptenBrowserDictionarySet', 'boolean',
+				return Module.ccall('OXTEmscriptenBrowserDictionarySet', 'boolean',
 				                    ['number', 'number', 'number', 'number', 'number', 'number'],
 				                    [container, keyPtr, item.t, number, stringPtr, ref]);
 			} finally {
@@ -1045,7 +1045,7 @@ mergeInto(LibraryManager.library, {
 		},
 
 		_release: function(type, ref) {
-			Module.ccall('MCEmscriptenBrowserValueRelease', null, ['number', 'number'], [type, ref]);
+			Module.ccall('OXTEmscriptenBrowserValueRelease', null, ['number', 'number'], [type, ref]);
 		},
 
 		// Tells the engine of an event of the frame, after what the page
@@ -1059,7 +1059,7 @@ mergeInto(LibraryManager.library, {
 					var urlPtr = stringToNewUTF8(url || '');
 					var errorPtr = stringToNewUTF8(error || '');
 					try {
-						Module.ccall('MCEmscriptenBrowserHandleEvent', null,
+						Module.ccall('OXTEmscriptenBrowserHandleEvent', null,
 						             ['number', 'number', 'number', 'number', 'number'],
 						             [browser.id, event, urlPtr, errorPtr, progress || 0]);
 					} finally {
@@ -1219,68 +1219,68 @@ mergeInto(LibraryManager.library, {
 		},
 	},
 
-	MCEmscriptenBrowserCreate__deps: ['$LiveCodeBrowser'],
-	MCEmscriptenBrowserCreate: function(p_id) {
+	OXTEmscriptenBrowserCreate__deps: ['$LiveCodeBrowser'],
+	OXTEmscriptenBrowserCreate: function(p_id) {
 		return LiveCodeBrowser.create(p_id);
 	},
 
-	MCEmscriptenBrowserDestroy__deps: ['$LiveCodeBrowser'],
-	MCEmscriptenBrowserDestroy: function(p_id) {
+	OXTEmscriptenBrowserDestroy__deps: ['$LiveCodeBrowser'],
+	OXTEmscriptenBrowserDestroy: function(p_id) {
 		LiveCodeBrowser.destroy(p_id);
 	},
 
-	MCEmscriptenBrowserGoToURL__deps: ['$LiveCodeBrowser', '$UTF8ToString'],
-	MCEmscriptenBrowserGoToURL: function(p_id, p_url) {
+	OXTEmscriptenBrowserGoToURL__deps: ['$LiveCodeBrowser', '$UTF8ToString'],
+	OXTEmscriptenBrowserGoToURL: function(p_id, p_url) {
 		return LiveCodeBrowser.goToURL(p_id, UTF8ToString(p_url));
 	},
 
-	MCEmscriptenBrowserLoadHTMLText__deps: ['$LiveCodeBrowser', '$UTF8ToString'],
-	MCEmscriptenBrowserLoadHTMLText: function(p_id, p_html) {
+	OXTEmscriptenBrowserLoadHTMLText__deps: ['$LiveCodeBrowser', '$UTF8ToString'],
+	OXTEmscriptenBrowserLoadHTMLText: function(p_id, p_html) {
 		return LiveCodeBrowser.loadHTMLText(p_id, UTF8ToString(p_html));
 	},
 
-	MCEmscriptenBrowserGoBack__deps: ['$LiveCodeBrowser'],
-	MCEmscriptenBrowserGoBack: function(p_id) {
+	OXTEmscriptenBrowserGoBack__deps: ['$LiveCodeBrowser'],
+	OXTEmscriptenBrowserGoBack: function(p_id) {
 		LiveCodeBrowser.go(p_id, -1);
 	},
 
-	MCEmscriptenBrowserGoForward__deps: ['$LiveCodeBrowser'],
-	MCEmscriptenBrowserGoForward: function(p_id) {
+	OXTEmscriptenBrowserGoForward__deps: ['$LiveCodeBrowser'],
+	OXTEmscriptenBrowserGoForward: function(p_id) {
 		LiveCodeBrowser.go(p_id, 1);
 	},
 
-	MCEmscriptenBrowserReload__deps: ['$LiveCodeBrowser'],
-	MCEmscriptenBrowserReload: function(p_id) {
+	OXTEmscriptenBrowserReload__deps: ['$LiveCodeBrowser'],
+	OXTEmscriptenBrowserReload: function(p_id) {
 		LiveCodeBrowser.reload(p_id);
 	},
 
-	MCEmscriptenBrowserStop__deps: ['$LiveCodeBrowser'],
-	MCEmscriptenBrowserStop: function(p_id) {
+	OXTEmscriptenBrowserStop__deps: ['$LiveCodeBrowser'],
+	OXTEmscriptenBrowserStop: function(p_id) {
 		LiveCodeBrowser.stop(p_id);
 	},
 
-	MCEmscriptenBrowserEvaluate__deps: ['$LiveCodeBrowser', '$UTF8ToString'],
-	MCEmscriptenBrowserEvaluate: function(p_id, p_script) {
+	OXTEmscriptenBrowserEvaluate__deps: ['$LiveCodeBrowser', '$UTF8ToString'],
+	OXTEmscriptenBrowserEvaluate: function(p_id, p_script) {
 		return LiveCodeBrowser.evaluate(p_id, UTF8ToString(p_script));
 	},
 
-	MCEmscriptenBrowserGetBoolean__deps: ['$LiveCodeBrowser'],
-	MCEmscriptenBrowserGetBoolean: function(p_id, p_property) {
+	OXTEmscriptenBrowserGetBoolean__deps: ['$LiveCodeBrowser'],
+	OXTEmscriptenBrowserGetBoolean: function(p_id, p_property) {
 		return LiveCodeBrowser.getBoolean(p_id, p_property) ? 1 : 0;
 	},
 
-	MCEmscriptenBrowserSetBoolean__deps: ['$LiveCodeBrowser'],
-	MCEmscriptenBrowserSetBoolean: function(p_id, p_property, p_value) {
+	OXTEmscriptenBrowserSetBoolean__deps: ['$LiveCodeBrowser'],
+	OXTEmscriptenBrowserSetBoolean: function(p_id, p_property, p_value) {
 		LiveCodeBrowser.setBoolean(p_id, p_property, !!p_value);
 	},
 
-	MCEmscriptenBrowserGetString__deps: ['$LiveCodeBrowser'],
-	MCEmscriptenBrowserGetString: function(p_id, p_property) {
+	OXTEmscriptenBrowserGetString__deps: ['$LiveCodeBrowser'],
+	OXTEmscriptenBrowserGetString: function(p_id, p_property) {
 		return LiveCodeBrowser.getString(p_id, p_property);
 	},
 
-	MCEmscriptenBrowserSetString__deps: ['$LiveCodeBrowser', '$UTF8ToString'],
-	MCEmscriptenBrowserSetString: function(p_id, p_property, p_value) {
+	OXTEmscriptenBrowserSetString__deps: ['$LiveCodeBrowser', '$UTF8ToString'],
+	OXTEmscriptenBrowserSetString: function(p_id, p_property, p_value) {
 		LiveCodeBrowser.setString(p_id, p_property, UTF8ToString(p_value));
 	},
 });

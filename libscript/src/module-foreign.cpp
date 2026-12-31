@@ -15,6 +15,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 ////////////////////////////////////////////////////////////////////////////////
 
 #include <foundation.h>
@@ -22,15 +26,15 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTypeInfoRef kMCNativeCStringTypeInfo;
-MCTypeInfoRef kMCWStringTypeInfo;
-MCTypeInfoRef kMCUTF8StringTypeInfo;
+OXTTypeInfoRef kOXTNativeCStringTypeInfo;
+OXTTypeInfoRef kOXTWStringTypeInfo;
+OXTTypeInfoRef kOXTUTF8StringTypeInfo;
 
-extern "C" MC_DLLEXPORT_DEF MCTypeInfoRef MCNativeCStringTypeInfo(void) { return kMCNativeCStringTypeInfo; }
-extern "C" MC_DLLEXPORT_DEF MCTypeInfoRef MCWStringTypeInfo(void) { return kMCWStringTypeInfo; }
-extern "C" MC_DLLEXPORT_DEF MCTypeInfoRef MCUTF8StringTypeInfo(void) { return kMCUTF8StringTypeInfo; }
+extern "C" OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTNativeCStringTypeInfo(void) { return kOXTNativeCStringTypeInfo; }
+extern "C" OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTWStringTypeInfo(void) { return kOXTWStringTypeInfo; }
+extern "C" OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTUTF8StringTypeInfo(void) { return kOXTUTF8StringTypeInfo; }
 
-MCTypeInfoRef kMCForeignZStringNullErrorTypeInfo;
+OXTTypeInfoRef kOXTForeignZStringNullErrorTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -38,16 +42,16 @@ MCTypeInfoRef kMCForeignZStringNullErrorTypeInfo;
  * them to nul-terminated wide character strings without data
  * loss. */
 static bool
-MCForeignEvalStringNonNull (MCStringRef t_string)
+OXTForeignEvalStringNonNull (OXTStringRef t_string)
 {
 	/* Reject strings that contain nul characters; we can't convert
 	 * them to nul-terminated wide character strings without data
 	 * loss. */
 	uindex_t t_ignored;
-	if (MCStringFirstIndexOfChar (t_string, 0, 0,
-	                              kMCStringOptionCompareExact, t_ignored))
+	if (OXTStringFirstIndexOfChar (t_string, 0, 0,
+	                              kOXTStringOptionCompareExact, t_ignored))
 	{
-		MCErrorCreateAndThrow (kMCForeignZStringNullErrorTypeInfo, nil);
+		OXTErrorCreateAndThrow (kOXTForeignZStringNullErrorTypeInfo, nil);
 		return false;
 	}
 	return true;
@@ -71,7 +75,7 @@ static bool __cbuffer_defined(void *contents)
     return *(void **)contents != nil;
 }
 
-static bool __cbuffer_move(const MCForeignTypeDescriptor*, void *from, void *to)
+static bool __cbuffer_move(const OXTForeignTypeDescriptor*, void *from, void *to)
 {
     *(void **)to = *(void **)from;
     return true;
@@ -79,7 +83,7 @@ static bool __cbuffer_move(const MCForeignTypeDescriptor*, void *from, void *to)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool __cstring_copy(const MCForeignTypeDescriptor*, void *from, void *to)
+static bool __cstring_copy(const OXTForeignTypeDescriptor*, void *from, void *to)
 {
     if (*(void **)from == nil)
     {
@@ -93,17 +97,17 @@ static bool __cstring_copy(const MCForeignTypeDescriptor*, void *from, void *to)
     t_length = strlen(t_old_string) + 1;
     
     char *t_new_string;
-    if (!MCMemoryNewArray(t_length, t_new_string))
+    if (!OXTMemoryNewArray(t_length, t_new_string))
         return false;
     
-    MCMemoryCopy(t_new_string, t_old_string, t_length);
+    OXTMemoryCopy(t_new_string, t_old_string, t_length);
     
     *(char **)to = t_new_string;
     
     return true;
 }
 
-static bool __cstring_equal(const MCForeignTypeDescriptor*, void *left, void *right, bool& r_equal)
+static bool __cstring_equal(const OXTForeignTypeDescriptor*, void *left, void *right, bool& r_equal)
 {
     if (*(void **)left == nil || *(void **)right == nil)
 		r_equal = (left == right);
@@ -112,7 +116,7 @@ static bool __cstring_equal(const MCForeignTypeDescriptor*, void *left, void *ri
 	return true;
 }
 
-static bool __cstring_hash(const MCForeignTypeDescriptor*, void *value, hash_t& r_hash)
+static bool __cstring_hash(const OXTForeignTypeDescriptor*, void *value, hash_t& r_hash)
 {
     if (*(void **)value == nil)
     {
@@ -120,30 +124,30 @@ static bool __cstring_hash(const MCForeignTypeDescriptor*, void *value, hash_t& 
         return true;
     }
     
-    r_hash = MCHashBytes(value, strlen(*(char **)value));
+    r_hash = OXTHashBytes(value, strlen(*(char **)value));
     
     return true;
 }
 
-static bool __nativecstring_import(const MCForeignTypeDescriptor*, void *contents, bool release, MCValueRef& r_value)
+static bool __nativecstring_import(const OXTForeignTypeDescriptor*, void *contents, bool release, OXTValueRef& r_value)
 {
     if (release)
-        return MCStringCreateWithCStringAndRelease(*(char **)contents, (MCStringRef&)r_value);
+        return OXTStringCreateWithCStringAndRelease(*(char **)contents, (OXTStringRef&)r_value);
     
-    return MCStringCreateWithCString(*(const char **)contents, (MCStringRef&)r_value);
+    return OXTStringCreateWithCString(*(const char **)contents, (OXTStringRef&)r_value);
 }
 
-static bool __nativecstring_export(const MCForeignTypeDescriptor*, MCValueRef value, bool release, void *contents)
+static bool __nativecstring_export(const OXTForeignTypeDescriptor*, OXTValueRef value, bool release, void *contents)
 {
-	if (!MCForeignEvalStringNonNull ((MCStringRef) value))
+	if (!OXTForeignEvalStringNonNull ((OXTStringRef) value))
 		return false;
 
     char *t_cstring_value;
-    if (!MCStringConvertToCString((MCStringRef)value, t_cstring_value))
+    if (!OXTStringConvertToCString((OXTStringRef)value, t_cstring_value))
         return false;
     
     if (release)
-        MCValueRelease(value);
+        OXTValueRelease(value);
     
     *(char **)contents = t_cstring_value;
     
@@ -162,7 +166,7 @@ __wstring_len (const unichar_t *value)
 }
 
 static bool
-__wstring_copy (const MCForeignTypeDescriptor*,
+__wstring_copy (const OXTForeignTypeDescriptor*,
                 void *from,
                 void *to)
 {
@@ -179,10 +183,10 @@ __wstring_copy (const MCForeignTypeDescriptor*,
 	t_length = sizeof (unichar_t) * (1 + __wstring_len (t_old_string));
 
 	unichar_t *t_new_string;
-	if (!MCMemoryNewArray (t_length, t_new_string))
+	if (!OXTMemoryNewArray (t_length, t_new_string))
 		return false;
 
-	MCMemoryCopy (t_new_string, t_old_string, t_length);
+	OXTMemoryCopy (t_new_string, t_old_string, t_length);
 
 	*(unichar_t **)to = t_new_string;
 
@@ -190,7 +194,7 @@ __wstring_copy (const MCForeignTypeDescriptor*,
 }
 
 static bool
-__wstring_equal (const MCForeignTypeDescriptor*,
+__wstring_equal (const OXTForeignTypeDescriptor*,
                  void *left,
                  void *right,
                  bool & r_equal)
@@ -214,7 +218,7 @@ __wstring_equal (const MCForeignTypeDescriptor*,
 }
 
 static bool
-__wstring_hash (const MCForeignTypeDescriptor*,
+__wstring_hash (const OXTForeignTypeDescriptor*,
                 void *value,
                 hash_t & r_hash)
 {
@@ -225,39 +229,39 @@ __wstring_hash (const MCForeignTypeDescriptor*,
 	}
 
 	const unichar_t *t_value = *(unichar_t **) value;
-	r_hash = MCHashBytes (t_value, __wstring_len (t_value) * sizeof(unichar_t));
+	r_hash = OXTHashBytes (t_value, __wstring_len (t_value) * sizeof(unichar_t));
 	return true;
 }
 
 static bool
-__wstring_import (const MCForeignTypeDescriptor*,
+__wstring_import (const OXTForeignTypeDescriptor*,
                   void *contents,
                   bool release,
-                  MCValueRef & r_value)
+                  OXTValueRef & r_value)
 {
 	if (release)
-		return MCStringCreateWithWStringAndRelease (*(unichar_t **) contents,
-		                                            (MCStringRef &) r_value);
+		return OXTStringCreateWithWStringAndRelease (*(unichar_t **) contents,
+		                                            (OXTStringRef &) r_value);
 	else
-		return MCStringCreateWithWString(*(const unichar_t **) contents,
-		                                 (MCStringRef &) r_value);
+		return OXTStringCreateWithWString(*(const unichar_t **) contents,
+		                                 (OXTStringRef &) r_value);
 }
 
 static bool
-__wstring_export (const MCForeignTypeDescriptor*,
-                  MCValueRef value,
+__wstring_export (const OXTForeignTypeDescriptor*,
+                  OXTValueRef value,
                   bool release,
                   void *contents)
 {
-	if (!MCForeignEvalStringNonNull ((MCStringRef) value))
+	if (!OXTForeignEvalStringNonNull ((OXTStringRef) value))
 		return false;
 
 	unichar_t *t_wstring_value;
-	if (!MCStringConvertToWString ((MCStringRef) value, t_wstring_value))
+	if (!OXTStringConvertToWString ((OXTStringRef) value, t_wstring_value))
 		return false;
 
 	if (release)
-		MCValueRelease (value);
+		OXTValueRelease (value);
 
 	*(unichar_t **)contents = t_wstring_value;
 
@@ -267,35 +271,35 @@ __wstring_export (const MCForeignTypeDescriptor*,
 ////////////////////////////////////////////////////////////////////////////////
 
 static bool
-__utf8string_import (const MCForeignTypeDescriptor*,
+__utf8string_import (const OXTForeignTypeDescriptor*,
                      void *contents,
                      bool release,
-                     MCValueRef & r_value)
+                     OXTValueRef & r_value)
 {
 	char *t_utf8string;
 	t_utf8string = *(char **) contents;
 
 	if (release)
-		return MCStringCreateWithBytesAndRelease((byte_t*)t_utf8string, t_utf8string?strlen(t_utf8string):0, kMCStringEncodingUTF8, false, (MCStringRef&)r_value);
+		return OXTStringCreateWithBytesAndRelease((byte_t*)t_utf8string, t_utf8string?strlen(t_utf8string):0, kOXTStringEncodingUTF8, false, (OXTStringRef&)r_value);
 	else
-		return MCStringCreateWithBytes((byte_t*)t_utf8string, t_utf8string?strlen(t_utf8string):0, kMCStringEncodingUTF8, false, (MCStringRef&)r_value);
+		return OXTStringCreateWithBytes((byte_t*)t_utf8string, t_utf8string?strlen(t_utf8string):0, kOXTStringEncodingUTF8, false, (OXTStringRef&)r_value);
 }
 
 static bool
-__utf8string_export (const MCForeignTypeDescriptor*,
-                     MCValueRef value,
+__utf8string_export (const OXTForeignTypeDescriptor*,
+                     OXTValueRef value,
                      bool release,
                      void *contents)
 {
-	if (!MCForeignEvalStringNonNull ((MCStringRef) value))
+	if (!OXTForeignEvalStringNonNull ((OXTStringRef) value))
 		return false;
 	
 	char *t_utf8string_value;
-	if (!MCStringConvertToUTF8String((MCStringRef)value, t_utf8string_value))
+	if (!OXTStringConvertToUTF8String((OXTStringRef)value, t_utf8string_value))
 		return false;
 	
 	if (release)
-		MCValueRelease (value);
+		OXTValueRelease (value);
 	
 	*(char **)contents = t_utf8string_value;
 	
@@ -304,16 +308,16 @@ __utf8string_export (const MCForeignTypeDescriptor*,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool __build_typeinfo(const char *p_name, MCForeignTypeDescriptor *p_desc, MCTypeInfoRef& r_typeinfo)
+static bool __build_typeinfo(const char *p_name, OXTForeignTypeDescriptor *p_desc, OXTTypeInfoRef& r_typeinfo)
 {
-    MCAutoStringRef t_name_string;
-    if (!MCStringCreateWithCString(p_name, &t_name_string))
+    OXTAutoStringRef t_name_string;
+    if (!OXTStringCreateWithCString(p_name, &t_name_string))
         return false;
-    MCNewAutoNameRef t_name_name;
-    if (!MCNameCreate(*t_name_string, &t_name_name))
+    OXTNewAutoNameRef t_name_name;
+    if (!OXTNameCreate(*t_name_string, &t_name_name))
         return false;
 	
-	if (!MCNamedForeignTypeInfoCreate(*t_name_name, p_desc, r_typeinfo))
+	if (!OXTNamedForeignTypeInfoCreate(*t_name_name, p_desc, r_typeinfo))
 		return false;
     
     return true;
@@ -323,12 +327,12 @@ static bool __build_typeinfo(const char *p_name, MCForeignTypeDescriptor *p_desc
 
 extern "C" bool com_livecode_foreign_Initialize(void)
 {
-    MCForeignPrimitiveType p;
-    MCForeignTypeDescriptor d;
+    OXTForeignPrimitiveType p;
+    OXTForeignTypeDescriptor d;
     d . size = sizeof(char *);
-    d . basetype = kMCNullTypeInfo;
-    d . bridgetype = kMCStringTypeInfo;
-    p = kMCForeignPrimitiveTypePointer;
+    d . basetype = kOXTNullTypeInfo;
+    d . bridgetype = kOXTStringTypeInfo;
+    p = kOXTForeignPrimitiveTypePointer;
     d . layout = &p;
     d . layout_size = 1;
     d . initialize = __cbuffer_initialize;
@@ -341,15 +345,15 @@ extern "C" bool com_livecode_foreign_Initialize(void)
     d . doimport = __nativecstring_import;
     d . doexport = __nativecstring_export;
     d . describe = nullptr;
-    d . promotedtype = kMCNullTypeInfo;
+    d . promotedtype = kOXTNullTypeInfo;
     d . promote = nullptr;
-    if (!__build_typeinfo("com.livecode.foreign.NativeCString", &d, kMCNativeCStringTypeInfo))
+    if (!__build_typeinfo("com.livecode.foreign.NativeCString", &d, kOXTNativeCStringTypeInfo))
         return false;
 
 	d . size = sizeof(unichar_t *);
-	d . basetype = kMCNullTypeInfo;
-	d . bridgetype = kMCStringTypeInfo;
-	p = kMCForeignPrimitiveTypePointer;
+	d . basetype = kOXTNullTypeInfo;
+	d . bridgetype = kOXTStringTypeInfo;
+	p = kOXTForeignPrimitiveTypePointer;
 	d . layout = &p;
 	d . layout_size = 1;
 	d . initialize = __cbuffer_initialize;
@@ -362,15 +366,15 @@ extern "C" bool com_livecode_foreign_Initialize(void)
 	d . doimport = __wstring_import;
 	d . doexport = __wstring_export;
     d . describe = nullptr;
-    d . promotedtype = kMCNullTypeInfo;
+    d . promotedtype = kOXTNullTypeInfo;
     d . promote = nullptr;
-	if (!__build_typeinfo("com.livecode.foreign.WString", &d, kMCWStringTypeInfo))
+	if (!__build_typeinfo("com.livecode.foreign.WString", &d, kOXTWStringTypeInfo))
 		return false;
 
 	d . size = sizeof(char *);
-	d . basetype = kMCNullTypeInfo;
-	d . bridgetype = kMCStringTypeInfo;
-	p = kMCForeignPrimitiveTypePointer;
+	d . basetype = kOXTNullTypeInfo;
+	d . bridgetype = kOXTStringTypeInfo;
+	p = kOXTForeignPrimitiveTypePointer;
 	d . layout = &p;
 	d . layout_size = 1;
 	d . initialize = __cbuffer_initialize;
@@ -383,14 +387,14 @@ extern "C" bool com_livecode_foreign_Initialize(void)
 	d . doimport = __utf8string_import;
 	d . doexport = __utf8string_export;
     d . describe = nullptr;
-    d . promotedtype = kMCNullTypeInfo;
+    d . promotedtype = kOXTNullTypeInfo;
     d . promote = nullptr;
-	if (!__build_typeinfo("com.livecode.foreign.UTF8String", &d, kMCUTF8StringTypeInfo))
+	if (!__build_typeinfo("com.livecode.foreign.UTF8String", &d, kOXTUTF8StringTypeInfo))
 		return false;
 	
 	/* ---------- */
 
-	if (!MCNamedErrorTypeInfoCreate (MCNAME("com.livecode.foreign.NullInZStringError"), MCNAME("foreign"), MCSTR("cannot export char U+0000 in nul-terminated string buffer"), kMCForeignZStringNullErrorTypeInfo))
+	if (!OXTNamedErrorTypeInfoCreate (OXTNAME("com.livecode.foreign.NullInZStringError"), OXTNAME("foreign"), OXTSTR("cannot export char U+0000 in nul-terminated string buffer"), kOXTForeignZStringNullErrorTypeInfo))
 		return false;
 
     return true;
@@ -398,10 +402,10 @@ extern "C" bool com_livecode_foreign_Initialize(void)
 
 extern "C" void com_livecode_foreign_Finalize(void)
 {
-    MCValueRelease(kMCNativeCStringTypeInfo);
-	MCValueRelease(kMCWStringTypeInfo);
+    OXTValueRelease(kOXTNativeCStringTypeInfo);
+	OXTValueRelease(kOXTWStringTypeInfo);
 
-	MCValueRelease(kMCForeignZStringNullErrorTypeInfo);
+	OXTValueRelease(kOXTForeignZStringNullErrorTypeInfo);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

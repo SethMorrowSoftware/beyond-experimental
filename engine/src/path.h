@@ -21,23 +21,23 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __PATH_H
 #define __PATH_H
 
-class MCPath
+class OXTPath
 {
 public:
 	void retain(void);
 	void release(void);
 
 	// (a point has two ordinates)
-	static MCPath *create_path(uint1 *commands, uint32_t command_count, int4 *ordinates, uint32_t point_count);
-	static MCPath *create_line(int2 fx, int2 fy, int2 tx, int2 ty, bool adjust);
-	static MCPath *create_polyline(MCPoint *points, uint2 count, bool adjust);
-	static MCPath *create_rectangle(const MCRectangle& rect, bool adjust);
-	static MCPath *create_rounded_rectangle(const MCRectangle& rect, uint2 radius, bool adjust);
-	static MCPath *create_polygon(MCPoint *points, uint2 count, bool adjust);
-	static MCPath *create_polypolygon(MCPoint *points, uint2 count, bool adjust);
-	static MCPath *create_arc(const MCRectangle& rect, uint2 p_start, uint2 p_end, bool adjust);
-	static MCPath *create_segment(const MCRectangle& rect, uint2 p_start, uint2 p_end, bool adjust);
-	static MCPath *create_empty(void);
+	static OXTPath *create_path(uint1 *commands, uint32_t command_count, int4 *ordinates, uint32_t point_count);
+	static OXTPath *create_line(int2 fx, int2 fy, int2 tx, int2 ty, bool adjust);
+	static OXTPath *create_polyline(OXTPoint *points, uint2 count, bool adjust);
+	static OXTPath *create_rectangle(const OXTRectangle& rect, bool adjust);
+	static OXTPath *create_rounded_rectangle(const OXTRectangle& rect, uint2 radius, bool adjust);
+	static OXTPath *create_polygon(OXTPoint *points, uint2 count, bool adjust);
+	static OXTPath *create_polypolygon(OXTPoint *points, uint2 count, bool adjust);
+	static OXTPath *create_arc(const OXTRectangle& rect, uint2 p_start, uint2 p_end, bool adjust);
+	static OXTPath *create_segment(const OXTRectangle& rect, uint2 p_start, uint2 p_end, bool adjust);
+	static OXTPath *create_empty(void);
 
 	void get_lengths(uint4 &r_commands, uint4 &r_points);
 	uint1 *get_commands(void) {return f_commands;}
@@ -54,8 +54,8 @@ private:
 	uint1 *f_commands;
 	int4 *f_data;
 
-	static MCPath *allocate(uint4 commands, uint4 points);
-	static void cache(MCPath*& pr_cache, uint4 commands, uint4 points);
+	static OXTPath *allocate(uint4 commands, uint4 points);
+	static void cache(OXTPath*& pr_cache, uint4 commands, uint4 points);
 };
 
 #endif

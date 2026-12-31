@@ -114,24 +114,24 @@ enum Transfer_mode {
 };
 
 // Converts a keysym to its lower-case equivalent
-KeySym MCKeySymToLower(KeySym p_key);
+KeySym OXTKeySymToLower(KeySym p_key);
 
-class MCPendingMessage
+class OXTPendingMessage
 {
 public:
     
-    MCObjectHandle      m_object;
-    MCNewAutoNameRef    m_message;
+    OXTObjectHandle      m_object;
+    OXTNewAutoNameRef    m_message;
     real64_t            m_time = 0;
-    MCParameter*        m_params = nullptr;
+    OXTParameter*        m_params = nullptr;
     uint32_t            m_id = 0;
 
-    constexpr MCPendingMessage() = default;
+    constexpr OXTPendingMessage() = default;
 
-    MCPendingMessage(const MCPendingMessage& other) = default;
+    OXTPendingMessage(const OXTPendingMessage& other) = default;
 
-    // [[ C++11 ]] Replace with `MCPendingMessage(MCObject*, MCNameRef, real64_t, MCParameter*, uint32_t) = default;`
-    MCPendingMessage(MCObject* p_object, MCNameRef p_message, real64_t p_time, MCParameter* p_params, uint32_t p_id) :
+    // [[ C++11 ]] Replace with `OXTPendingMessage(OXTObject*, OXTNameRef, real64_t, OXTParameter*, uint32_t) = default;`
+    OXTPendingMessage(OXTObject* p_object, OXTNameRef p_message, real64_t p_time, OXTParameter* p_params, uint32_t p_id) :
       m_object(p_object),
       m_message(p_message),
       m_time(p_time),
@@ -140,7 +140,7 @@ public:
     {
     }
 
-    MCPendingMessage& operator= (const MCPendingMessage& other)
+    OXTPendingMessage& operator= (const OXTPendingMessage& other)
     {
         m_object = other.m_object;
         m_message.Reset(*other.m_message);
@@ -155,11 +155,11 @@ public:
 };
 
 // [[ C++ ]] This should probably be a std::vector
-class MCPendingMessagesList
+class OXTPendingMessagesList
 {
 public:
     
-    MCPendingMessagesList() :
+    OXTPendingMessagesList() :
       m_array(nil),
       m_capacity(0),
       m_first(0),
@@ -167,15 +167,15 @@ public:
     {
     }
     
-    ~MCPendingMessagesList();
+    ~OXTPendingMessagesList();
     
-    const MCPendingMessage& operator[] (size_t offset) const
+    const OXTPendingMessage& operator[] (size_t offset) const
     {
-        MCAssert(offset < m_count);
+        OXTAssert(offset < m_count);
         return m_array[m_first + offset];
     }
     
-    bool InsertMessageAtIndex(size_t index, const MCPendingMessage&);
+    bool InsertMessageAtIndex(size_t index, const OXTPendingMessage&);
     void DeleteMessage(size_t index, bool delete_params);
     void ShiftMessageTo(size_t to, size_t from, real64_t newtime);
     
@@ -196,32 +196,32 @@ private:
     // them, and m_array's other entries are empty.
     void Compact();
     
-    MCPendingMessage*   m_array;
+    OXTPendingMessage*   m_array;
     
     size_t m_capacity;
     size_t m_first;
     size_t m_count;
 };
 
-enum MCColorSpaceType
+enum OXTColorSpaceType
 {
-	kMCColorSpaceNone,
-	kMCColorSpaceCalibratedRGB,
-	kMCColorSpaceStandardRGB,
-	kMCColorSpaceEmbedded
+	kOXTColorSpaceNone,
+	kOXTColorSpaceCalibratedRGB,
+	kOXTColorSpaceStandardRGB,
+	kOXTColorSpaceEmbedded
 };
 
-enum MCColorSpaceIntent
+enum OXTColorSpaceIntent
 {
-	kMCColorSpaceIntentPerceptual,
-	kMCColorSpaceIntentRelativeColorimetric,
-	kMCColorSpaceIntentSaturation,
-	kMCColorSpaceIntentAbsoluteColorimetric
+	kOXTColorSpaceIntentPerceptual,
+	kOXTColorSpaceIntentRelativeColorimetric,
+	kOXTColorSpaceIntentSaturation,
+	kOXTColorSpaceIntentAbsoluteColorimetric
 };
 
-struct MCColorSpaceInfo
+struct OXTColorSpaceInfo
 {
-	MCColorSpaceType type;
+	OXTColorSpaceType type;
 	union
 	{
 		struct
@@ -234,7 +234,7 @@ struct MCColorSpaceInfo
 		} calibrated;
 		struct
 		{
-			MCColorSpaceIntent intent;
+			OXTColorSpaceIntent intent;
 		} standard;
 		struct
 		{
@@ -244,26 +244,26 @@ struct MCColorSpaceInfo
 	};
 };
 
-typedef void *MCColorTransformRef;
+typedef void *OXTColorTransformRef;
 
 // Whether a picture of the screen has all that is there. On some systems it is for the user to
 // decide whether a program sees what is not a window of its own
-enum MCSnapshotOutcome : uint32_t
+enum OXTSnapshotOutcome : uint32_t
 {
-	kMCSnapshotOutcomeComplete,
+	kOXTSnapshotOutcomeComplete,
 
 	// Only windows are in it that the program can see, and the user does not let it see the rest
-	kMCSnapshotOutcomeNotAllowed,
+	kOXTSnapshotOutcomeNotAllowed,
 
 	// The same, and there is no way to get the rest
-	kMCSnapshotOutcomeNotAvailable,
+	kOXTSnapshotOutcomeNotAvailable,
 };
 
-class MCMovingList : public MCDLlist
+class OXTMovingList : public OXTDLlist
 {
 public:
-	MCObjectHandle object;
-	MCPoint *pts;
+	OXTObjectHandle object;
+	OXTPoint *pts;
 	uint2 lastpt;
 	uint2 curpt;
 	int2 donex, doney;
@@ -272,71 +272,71 @@ public:
 	real8 duration;
 	real8 speed;
 	Boolean waiting;
-	MCMovingList()
+	OXTMovingList()
 	{
 		pts = NULL;
 	}
-	~MCMovingList();
-	MCMovingList *next()
+	~OXTMovingList();
+	OXTMovingList *next()
 	{
-		return (MCMovingList *)MCDLlist::next();
+		return (OXTMovingList *)OXTDLlist::next();
 	}
-	MCMovingList *prev()
+	OXTMovingList *prev()
 	{
-		return (MCMovingList *)MCDLlist::prev();
+		return (OXTMovingList *)OXTDLlist::prev();
 	}
-	void appendto(MCMovingList *&list)
+	void appendto(OXTMovingList *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	MCMovingList *remove(MCMovingList *&list)
+	OXTMovingList *remove(OXTMovingList *&list)
 	{
-		return (MCMovingList *)MCDLlist::remove((MCDLlist *&)list);
+		return (OXTMovingList *)OXTDLlist::remove((OXTDLlist *&)list);
 	}
 };
 
-struct MCImageBuffer;
+struct OXTImageBuffer;
 
 //
 
 // IM-2014-03-06: [[ revBrowserCEF ]] Actions to call during the runloop
-typedef void (*MCRunloopActionCallback)(void *context);
+typedef void (*OXTRunloopActionCallback)(void *context);
 
-typedef struct _MCRunloopAction
+typedef struct _OXTRunloopAction
 {
-	MCRunloopActionCallback callback;
+	OXTRunloopActionCallback callback;
 	void *context;
 	
 	uint32_t references;
 
-	_MCRunloopAction *next;
-} MCRunloopAction, *MCRunloopActionRef;
+	_OXTRunloopAction *next;
+} OXTRunloopAction, *OXTRunloopActionRef;
 
 enum
 {
-	kMCAnswerDialogButtonOk,
-	kMCAnswerDialogButtonCancel,
-	kMCAnswerDialogButtonRetry,
-	kMCAnswerDialogButtonYes,
-	kMCAnswerDialogButtonNo,
-	kMCAnswerDialogButtonAbort,
-	kMCAnswerDialogButtonIgnore
+	kOXTAnswerDialogButtonOk,
+	kOXTAnswerDialogButtonCancel,
+	kOXTAnswerDialogButtonRetry,
+	kOXTAnswerDialogButtonYes,
+	kOXTAnswerDialogButtonNo,
+	kOXTAnswerDialogButtonAbort,
+	kOXTAnswerDialogButtonIgnore
 };
 
 enum
 {
-	kMCAnswerDialogTypeInformation,
-	kMCAnswerDialogTypeQuestion,
-	kMCAnswerDialogTypeWarning,
-	kMCAnswerDialogTypeError,
+	kOXTAnswerDialogTypeInformation,
+	kOXTAnswerDialogTypeQuestion,
+	kOXTAnswerDialogTypeWarning,
+	kOXTAnswerDialogTypeError,
 	/* No icon: the web engine's answer without an icon type (mobile's
-	 * gets kMCAnswerDialogTypeInformation) */
-	kMCAnswerDialogTypePlain
+	 * gets kOXTAnswerDialogTypeInformation) */
+	kOXTAnswerDialogTypePlain
 };
 
 //
 
-enum MCPlatformFeature
+enum OXTPlatformFeature
 {
 	PLATFORM_FEATURE_WINDOW_TRANSPARENCY,
 	PLATFORM_FEATURE_OS_FILE_DIALOGS,
@@ -346,13 +346,13 @@ enum MCPlatformFeature
 	PLATFORM_FEATURE_TRANSIENT_SELECTION
 };
 
-enum MCSystemAppearance
+enum OXTSystemAppearance
 {
-	kMCSystemAppearanceLight = 0,
-	kMCSystemAppearanceDark = 1,
+	kOXTSystemAppearanceLight = 0,
+	kOXTSystemAppearanceDark = 1,
 };
 
-class MCUIDC
+class OXTUIDC
 {
 public:
 	// OXT-Beyond: whether this application is the one in front. Only macOS says so, from
@@ -371,24 +371,24 @@ public:
     };
     
 protected:
-	MCPendingMessagesList m_messages;
-	MCMovingList *moving;
+	OXTPendingMessagesList m_messages;
+	OXTMovingList *moving;
 	Boolean lockmoves;
 	real8 locktime;
 	uint4 messageid;
 
 	// OXT-Beyond: the clock that the pending messages, the waits and the
 	// moves go by: the machine's own, unless a test has given another
-	MCSystemClock m_system_clock;
-	MCClock *m_clock;
+	OXTSystemClock m_system_clock;
+	OXTClock *m_clock;
 
 	// OXT-Beyond: how many waits go on, each within the one before (waitDepth)
-	MCSemaphore m_wait_depth;
+	OXTSemaphore m_wait_depth;
 
 	static bool s_application_is_active;
 
-	MCColor *colors;
-	MCStringRef *colornames;
+	OXTColor *colors;
+	OXTStringRef *colornames;
 	int2 *allocs;
 	int2 ncolors;
 	Boolean modalclosed;
@@ -405,35 +405,35 @@ protected:
     
 	// The computer's screens as the system said them last, and whether they were asked for as
 	// "effective" (Android: without what the keyboard covers)
-	MCDisplayList m_displays;
+	OXTDisplayList m_displays;
 	bool m_displays_effective = false;
 
 	// IM-2014-03-06: [[ revBrowserCEF ]] List of actions to run during the runloop
-	MCRunloopAction *m_runloop_actions;
+	OXTRunloopAction *m_runloop_actions;
 	
 public:
-	MCColor white_pixel;
-	MCColor black_pixel;
-	MCColor gray_pixel;
-	MCColor background_pixel;
+	OXTColor white_pixel;
+	OXTColor black_pixel;
+	OXTColor gray_pixel;
+	OXTColor background_pixel;
 	// What is set as the color behind what is drawn, where that color is not to be seen
-	MCColor zero_pixel = {0, 0, 0};
+	OXTColor zero_pixel = {0, 0, 0};
 
-	MCUIDC();
-	virtual ~MCUIDC();
+	OXTUIDC();
+	virtual ~OXTUIDC();
 	
-	virtual bool setbeepsound ( MCStringRef p_beep_sound) ;
-	virtual bool getbeepsound ( MCStringRef& r_beep_sound );
+	virtual bool setbeepsound ( OXTStringRef p_beep_sound) ;
+	virtual bool getbeepsound ( OXTStringRef& r_beep_sound );
 
-	virtual bool hasfeature(MCPlatformFeature p_feature);
+	virtual bool hasfeature(OXTPlatformFeature p_feature);
 
 	virtual Boolean open();
 	virtual Boolean close(Boolean force);
 
-	virtual MCNameRef getdisplayname();
+	virtual OXTNameRef getdisplayname();
 	
 	virtual void resetcursors();
-	virtual void setcursor(Window w, MCCursorRef c);
+	virtual void setcursor(Window w, OXTCursorRef c);
 	
 	virtual void grabpointer(Window w);
 	virtual void ungrabpointer();
@@ -448,21 +448,21 @@ public:
 
 	// IM-2013-09-23: [[ FullscreenMode ]] Part of view abstraction
 	// get/set mouse location in view coordinates, translating to/from stack coordinates
-	void setmouseloc(MCStack *p_target, MCPoint p_loc);
-	void getmouseloc(MCStack *&r_target, MCPoint &r_loc);
+	void setmouseloc(OXTStack *p_target, OXTPoint p_loc);
+	void getmouseloc(OXTStack *&r_target, OXTPoint &r_loc);
 
 	// get/set click location in view coordinates, translating to/from stack coordinates
-	void setclickloc(MCStack *p_target, MCPoint p_loc);
-	void getclickloc(MCStack *&r_target, MCPoint &r_loc);
+	void setclickloc(OXTStack *p_target, OXTPoint p_loc);
+	void getclickloc(OXTStack *&r_target, OXTPoint &r_loc);
 
 ////////////////////////////////////////////////////////////////////////////////
 	
 	// IM-2014-01-28: [[ HiDPI ]] Convenience methods to convert logical to screen coords and back
-	// IM-2014-07-09: [[ Bug 12602 ]] Move screen coord conversion methods into MCUIDC
-	virtual MCPoint logicaltoscreenpoint(const MCPoint &p_point);
-	virtual MCPoint screentologicalpoint(const MCPoint &p_point);
-	virtual MCRectangle logicaltoscreenrect(const MCRectangle &p_rect);
-	virtual MCRectangle screentologicalrect(const MCRectangle &p_rect);
+	// IM-2014-07-09: [[ Bug 12602 ]] Move screen coord conversion methods into OXTUIDC
+	virtual OXTPoint logicaltoscreenpoint(const OXTPoint &p_point);
+	virtual OXTPoint screentologicalpoint(const OXTPoint &p_point);
+	virtual OXTRectangle logicaltoscreenrect(const OXTRectangle &p_rect);
+	virtual OXTRectangle screentologicalrect(const OXTRectangle &p_rect);
 
 	// IM-2013-07-31: [[ ResIndependence ]] refactor logical coordinate based methods
 	uint2 getwidth();
@@ -470,7 +470,7 @@ public:
 	
 	// The computer's screens. Where the system doesn't say when they change
 	// (platform_displayinfocacheable) they are asked for anew each time.
-	const MCDisplayList& getdisplays(bool p_effective = false);
+	const OXTDisplayList& getdisplays(bool p_effective = false);
 	
 	// IM-2014-01-28: [[ HiDPI ]] Update the currently held display info, returning whether or not an changes have occurred
 	void updatedisplayinfo(bool &r_changed);
@@ -484,15 +484,15 @@ public:
 	//   desktop changes and will clear the cache when changes occur.
 	virtual bool platform_displayinfocacheable(void);
 	
-	// The screen that p_rect is on (MCDisplayList::get_nearest)
-	bool getnearestdisplay(const MCRectangle& p_rect, MCDisplay& r_display);
-	Boolean getwindowgeometry(Window w, MCRectangle &drect);
-	void boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
+	// The screen that p_rect is on (OXTDisplayList::get_nearest)
+	bool getnearestdisplay(const OXTRectangle& p_rect, OXTDisplay& r_display);
+	Boolean getwindowgeometry(Window w, OXTRectangle &drect);
+	void boundrect(OXTRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	void querymouse(int2 &x, int2 &y);
 	void setmouse(int2 x, int2 y);
 
 	// MW-2012-10-08: [[ HitTest ]] Get the stack at the given screen location.
-	MCStack *getstackatpoint(int32_t x, int32_t y);
+	OXTStack *getstackatpoint(int32_t x, int32_t y);
 	
 //////////
 	
@@ -501,13 +501,13 @@ public:
 	virtual uint16_t platform_getwidth(void);
 	virtual uint16_t platform_getheight(void);
 	// Adds the screens, the main one first, to an empty list
-	virtual bool platform_getdisplays(bool p_effective, MCDisplayList& x_displays);
-	virtual bool platform_getwindowgeometry(Window w, MCRectangle &drect);
-	virtual void platform_boundrect(MCRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
+	virtual bool platform_getdisplays(bool p_effective, OXTDisplayList& x_displays);
+	virtual bool platform_getwindowgeometry(Window w, OXTRectangle &drect);
+	virtual void platform_boundrect(OXTRectangle &rect, Boolean title, Window_mode m, Boolean resizable);
 	virtual void platform_querymouse(int16_t &r_x, int16_t &r_y);
 	virtual void platform_setmouse(int16_t p_x, int16_t p_y);
 
-	virtual MCStack *platform_getstackatpoint(int32_t x, int32_t y);
+	virtual OXTStack *platform_getstackatpoint(int32_t x, int32_t y);
 	
 	virtual bool platform_get_display_handle(void *&r_display);
 	
@@ -519,7 +519,7 @@ public:
 
 	// IM-2013-09-30: [[ FullscreenMode ]] Return the rect that will be occupied by
 	// fullscreen windows on the given display
-	virtual MCRectangle fullscreenrect(const MCDisplay& p_display);
+	virtual OXTRectangle fullscreenrect(const OXTDisplay& p_display);
 
 	virtual void openwindow(Window w, Boolean override);
 	virtual void closewindow(Window window);
@@ -529,7 +529,7 @@ public:
 	virtual void uniconifywindow(Window window);
 
 	// Set the name of 'window' to the UTF-8 string 'newname'
-	virtual void setname(Window window, MCStringRef newname);
+	virtual void setname(Window window, OXTStringRef newname);
 
 	virtual void sync(Window w);
 
@@ -539,12 +539,12 @@ public:
 
 	virtual void setinputfocus(Window window);
 
-	virtual MCColorTransformRef createcolortransform(const MCColorSpaceInfo& info);
-	virtual void destroycolortransform(MCColorTransformRef transform);
-	virtual bool transformimagecolors(MCColorTransformRef transform, MCImageBitmap *image);
+	virtual OXTColorTransformRef createcolortransform(const OXTColorSpaceInfo& info);
+	virtual void destroycolortransform(OXTColorTransformRef transform);
+	virtual bool transformimagecolors(OXTColorTransformRef transform, OXTImageBitmap *image);
 
-	virtual MCCursorRef createcursor(MCImageBitmap *image, int2 xhot, int2 yhot);
-	virtual void freecursor(MCCursorRef c);
+	virtual OXTCursorRef createcursor(OXTImageBitmap *image, int2 xhot, int2 yhot);
+	virtual void freecursor(OXTCursorRef c);
 
 	virtual uintptr_t dtouint(Drawable d);
 	virtual Boolean uinttowindow(uintptr_t, Window &w);
@@ -553,21 +553,21 @@ public:
 
 	virtual void getbeep(uint4 property, int4& r_value);
 	virtual void setbeep(uint4 property, int4 beep);
-	virtual MCNameRef getvendorname(void);
+	virtual OXTNameRef getvendorname(void);
 	virtual uint2 getpad();
 	virtual Window getroot();
 
-	virtual MCImageBitmap *snapshot(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size);
+	virtual OXTImageBitmap *snapshot(OXTRectangle &r, uint4 window, OXTStringRef displayname, OXTPoint *size);
 
 	// The same, for a script that wants the picture itself and not just a color of it, say:
 	// where the user decides what the program sees, they can be asked for it
-	virtual MCImageBitmap *snapshotforscript(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size, MCSnapshotOutcome& r_outcome);
+	virtual OXTImageBitmap *snapshotforscript(OXTRectangle &r, uint4 window, OXTStringRef displayname, OXTPoint *size, OXTSnapshotOutcome& r_outcome);
 
 	// The backdrop, a colour or a picture behind all stacks: shown, taken away, and what it
 	// is. A stack's window is made one of its own by the last, or of nobody without it
 	virtual void enablebackdrop(void);
 	virtual void disablebackdrop(void);
-	virtual void configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern);
+	virtual void configurebackdrop(const OXTColor& p_colour, OXTPatternRef p_pattern);
 	virtual void assignbackdrop(Window_mode p_mode, Window p_window);
 	// Another program comes to the front, or this one does again (the hideBackdrop); and the
 	// screen has another size
@@ -582,7 +582,7 @@ public:
 	virtual void showmenu();
 	virtual void showtaskbar();
 
-	virtual MCColor *getaccentcolors();
+	virtual OXTColor *getaccentcolors();
 
 	virtual void expose();
 	virtual Boolean abortkey();
@@ -590,8 +590,8 @@ public:
 	virtual uint2 querymods();
 	virtual Boolean getmouse(uint2 button, Boolean& r_abort);
     virtual Boolean getmouseclick(uint2 button, Boolean& r_abort);
-    virtual void addmessage(MCObject *optr, MCNameRef name, real8 time, MCParameter *params);
-    virtual void delaymessage(MCObject *optr, MCNameRef name, MCStringRef p1 = nil, MCStringRef p2 = nil);
+    virtual void addmessage(OXTObject *optr, OXTNameRef name, real8 time, OXTParameter *params);
+    virtual void delaymessage(OXTObject *optr, OXTNameRef name, OXTStringRef p1 = nil, OXTStringRef p2 = nil);
 	
     // When called, all modal loops should be exited and control should return
     // to the main event loop. The intended use of this method is to prevent UI
@@ -618,11 +618,11 @@ public:
 	// then it will cause termination of the wait.
 	virtual void pingwait(void);
 
-	bool FindRunloopAction(MCRunloopActionCallback p_callback, void *p_context, MCRunloopActionRef &r_action);
+	bool FindRunloopAction(OXTRunloopActionCallback p_callback, void *p_context, OXTRunloopActionRef &r_action);
 	// IM-2014-03-06: [[ revBrowserCEF ]] Add action to runloop
-	bool AddRunloopAction(MCRunloopActionCallback p_callback, void *p_context, MCRunloopActionRef &r_action);
+	bool AddRunloopAction(OXTRunloopActionCallback p_callback, void *p_context, OXTRunloopActionRef &r_action);
 	// IM-2014-03-06: [[ revBrowserCEF ]] Remove action from runloop
-	void RemoveRunloopAction(MCRunloopActionRef p_action);
+	void RemoveRunloopAction(OXTRunloopActionRef p_action);
 	// IM-2014-03-06: [[ revBrowserCEF ]] Perform runloop actions
 	void DoRunloopActions(void);
 	
@@ -632,9 +632,9 @@ public:
 	virtual void flushevents(uint2 e);
 	virtual void updatemenubar(Boolean force);
 	virtual Boolean istripleclick();
-	virtual bool getkeysdown(MCListRef& r_list);
+	virtual bool getkeysdown(OXTListRef& r_list);
 	
-	virtual uint1 fontnametocharset(MCStringRef p_fontname);
+	virtual uint1 fontnametocharset(OXTStringRef p_fontname);
 //	virtual char *charsettofontname(uint1 charset, const char *oldfontname);
 	
 	virtual void clearIME(Window w);
@@ -643,14 +643,14 @@ public:
 	virtual void closeIME();
 
 	virtual void seticon(uint4 p_icon);
-	virtual void seticonmenu(MCStringRef p_menu);
-	virtual void configurestatusicon(uint32_t icon_id, MCStringRef menu, MCStringRef tooltip);
+	virtual void seticonmenu(OXTStringRef p_menu);
+	virtual void configurestatusicon(uint32_t icon_id, OXTStringRef menu, OXTStringRef tooltip);
 	virtual void enactraisewindows(void);
 
 	//
 
-	virtual MCPrinter *createprinter(void);
-	virtual bool listprinters(MCStringRef& r_printers);
+	virtual OXTPrinter *createprinter(void);
+	virtual bool listprinters(OXTStringRef& r_printers);
 
 	//
 
@@ -668,29 +668,29 @@ public:
 	// The method returns the actual result of the drag-drop operation - DRAG_ACTION_NONE meaning
 	// that no drop occurred.
 	//
-	virtual MCDragAction dodragdrop(Window w, MCDragActionSet p_allowed_actions, MCImage *p_image, const MCPoint *p_image_offset);
+	virtual OXTDragAction dodragdrop(Window w, OXTDragActionSet p_allowed_actions, OXTImage *p_image, const OXTPoint *p_image_offset);
 	
 	//
 
-	virtual MCScriptEnvironment *createscriptenvironment(MCStringRef p_language);
+	virtual OXTScriptEnvironment *createscriptenvironment(OXTStringRef p_language);
 
 	//
     
     // Show an answer dialog using the native APIs. If 'blocking' is true
     // then messages will not be dispatched until the dialog is closed.
-	virtual int32_t popupanswerdialog(MCStringRef *p_buttons, uint32_t p_button_count, uint32_t p_type, MCStringRef p_title, MCStringRef p_message, bool p_blocking);
-	virtual bool popupaskdialog(uint32_t p_type, MCStringRef p_title, MCStringRef p_message, MCStringRef p_initial, bool p_hint, MCStringRef& r_result);
+	virtual int32_t popupanswerdialog(OXTStringRef *p_buttons, uint32_t p_button_count, uint32_t p_type, OXTStringRef p_title, OXTStringRef p_message, bool p_blocking);
+	virtual bool popupaskdialog(uint32_t p_type, OXTStringRef p_title, OXTStringRef p_message, OXTStringRef p_initial, bool p_hint, OXTStringRef& r_result);
 	
 	//
     
     // TD-2013-05-29: [[ DynamicFonts ]]
-	virtual bool loadfont(MCStringRef p_path, bool p_globally, void*& r_loaded_font_handle);
-    virtual bool unloadfont(MCStringRef p_path, bool p_globally, void *r_loaded_font_handle);
+	virtual bool loadfont(OXTStringRef p_path, bool p_globally, void*& r_loaded_font_handle);
+    virtual bool unloadfont(OXTStringRef p_path, bool p_globally, void *r_loaded_font_handle);
     
     //
 	
-	virtual void controlgainedfocus(MCStack *s, uint32_t id);
-	virtual void controllostfocus(MCStack *s, uint32_t id);
+	virtual void controlgainedfocus(OXTStack *s, uint32_t id);
+	virtual void controllostfocus(OXTStack *s, uint32_t id);
 	
 	//
     
@@ -704,12 +704,12 @@ public:
 	// engine's old 16.
 	virtual int32_t getcursorextentbelowhotspot(void);
 	
-	virtual void getsystemappearance(MCSystemAppearance &r_appearance);
+	virtual void getsystemappearance(OXTSystemAppearance &r_appearance);
 
 	// OXT-Beyond: while p_force is true the appearance is light, whatever
 	// the system's is: getsystemappearance says so, and what is drawn takes
 	// the light colours, those the theme gives and those kept here. For a
-	// page that is printed (MCPrinter::DoPrint). Returns whether it was
+	// page that is printed (OXTPrinter::DoPrint). Returns whether it was
 	// forced before, to put it back. Windows, macOS and the web have it;
 	// elsewhere it does nothing (on Linux a dark desktop's colours are its
 	// GTK theme's, which has no light ones to give).
@@ -721,22 +721,22 @@ public:
 	// by: what a message sent "in" a time is due from (clock.h)
 	real8 clocktime(void) { return m_clock->Now(); }
 	// Go by another clock (nil: the machine's own). It is the caller's.
-	void setclock(MCClock *p_clock) { m_clock = p_clock != nil ? p_clock : &m_system_clock; }
+	void setclock(OXTClock *p_clock) { m_clock = p_clock != nil ? p_clock : &m_system_clock; }
 
-	void addtimer(MCObject *optr, MCNameRef name, uint4 delay);
+	void addtimer(OXTObject *optr, OXTNameRef name, uint4 delay);
 	void cancelmessageindex(size_t i, bool dodelete);
 	void cancelmessageid(uint4 id);
-	void cancelmessageobject(MCObject *optr, MCNameRef name, MCValueRef param = nil);
-    bool listmessages(MCExecContext& ctxt, MCListRef& r_list);
-    void doaddmessage(MCObject *optr, MCNameRef name, real8 time, uint4 id, MCParameter *params = nil);
+	void cancelmessageobject(OXTObject *optr, OXTNameRef name, OXTValueRef param = nil);
+    bool listmessages(OXTExecContext& ctxt, OXTListRef& r_list);
+    void doaddmessage(OXTObject *optr, OXTNameRef name, real8 time, uint4 id, OXTParameter *params = nil);
     size_t doshiftmessage(size_t index, real8 newtime);
     
-    void addsubtimer(MCObject *target, MCValueRef subtarget, MCNameRef name, uint4 delay);
-    void cancelsubtimer(MCObject *target, MCNameRef name, MCValueRef subtarget);
+    void addsubtimer(OXTObject *target, OXTValueRef subtarget, OXTNameRef name, uint4 delay);
+    void cancelsubtimer(OXTObject *target, OXTNameRef name, OXTValueRef subtarget);
 
     // MW-2014-05-28: [[ Bug 12463 ]] This is used by 'send in time' - separating user sent messages from
     //   engine sent messages. The former are subject to a limit to stop pending message queue overflow.
-    bool addusermessage(MCObject *optr, MCNameRef name, real8 time, MCParameter *params);
+    bool addusermessage(OXTObject *optr, OXTNameRef name, real8 time, OXTParameter *params);
     
     // Returns true if there are any pending messages to dispatch right now.
     bool hasmessagestodispatch(void);
@@ -744,33 +744,33 @@ public:
 	Boolean handlepending(real8 &curtime, real8 &eventtime, Boolean dispatch);
 	Boolean getlockmoves() const;
 	void setlockmoves(Boolean b);
-	void addmove(MCObject *optr, MCPoint *pts, uint2 npts,
+	void addmove(OXTObject *optr, OXTPoint *pts, uint2 npts,
 	             real8 &duration, Boolean waiting);
-	bool listmoves(MCExecContext& ctxt, MCListRef& r_list);
-	void stopmove(MCObject *optr, Boolean finish);
+	bool listmoves(OXTExecContext& ctxt, OXTListRef& r_list);
+	void stopmove(OXTObject *optr, Boolean finish);
 	void handlemoves(real8 &curtime, real8 &eventtime);
 	// Sends what a signal asks for: the signal message, for USR1 and USR2, and on
 	// Linux shutDownRequest. True when it has: a script may have sent a message
 	// that is due now
 	bool siguser();
-	void dropper(Window w, int2 mx, int2 my, MCColor *cptr);
+	void dropper(Window w, int2 mx, int2 my, OXTColor *cptr);
 
 	// (These need no screen: colornames.h)
-	Boolean lookupcolor(MCStringRef s, MCColor *color)
+	Boolean lookupcolor(OXTStringRef s, OXTColor *color)
 	{
-		return MCColorLookup(s, color);
+		return OXTColorLookup(s, color);
 	}
-	bool parsecolor(MCStringRef p_string, MCColor& r_color)
+	bool parsecolor(OXTStringRef p_string, OXTColor& r_color)
 	{
-		return True == MCColorParse(p_string, r_color, nil);
+		return True == OXTColorParse(p_string, r_color, nil);
 	}
-	Boolean parsecolor(MCStringRef s, MCColor& r_color, MCStringRef *cname)
+	Boolean parsecolor(OXTStringRef s, OXTColor& r_color, OXTStringRef *cname)
 	{
-		return MCColorParse(s, r_color, cname);
+		return OXTColorParse(s, r_color, cname);
 	}
-	bool getcolornames(MCStringRef& r_string)
+	bool getcolornames(OXTStringRef& r_string)
 	{
-		return MCColorListNames(r_string);
+		return OXTColorListNames(r_string);
 	}
 
     
@@ -786,24 +786,24 @@ public:
 	{
 		lockmods = l;
 	}
-	void dodrop(MCStack *dropstack);
+	void dodrop(OXTStack *dropstack);
 
-	const MCColor& getblack(void) const
+	const OXTColor& getblack(void) const
 	{
 		return black_pixel;
 	}
 
-	const MCColor& getwhite(void) const
+	const OXTColor& getwhite(void) const
 	{
 		return white_pixel;
 	}
 
-	const MCColor& getgray(void) const
+	const OXTColor& getgray(void) const
 	{
 		return gray_pixel;
 	}
     
-    const MCColor& getbg(void) const
+    const OXTColor& getbg(void) const
     {
         return background_pixel;
     }
@@ -812,34 +812,34 @@ public:
 ////////////////////////////////////////////////////////////////////////////////
 
 // The screen: the windows, the pointer, the messages that wait and what else the system
-// gives. It is the MCScreenDC of the platform, or an MCUIDC in an engine without windows.
-// All of the engine reads MCscreen. Only the functions here say which one it is.
-extern MCUIDC *const& MCscreen;
+// gives. It is the OXTScreenDC of the platform, or an OXTUIDC in an engine without windows.
+// All of the engine reads OXTscreen. Only the functions here say which one it is.
+extern OXTUIDC *const& OXTscreen;
 
-void MCScreenInitialize(void);
+void OXTScreenInitialize(void);
 
 // Makes that of the platform and opens it, or one without windows. False if there is none
-bool MCScreenOpen(bool p_has_windows);
+bool OXTScreenOpen(bool p_has_windows);
 
 // This one takes its place, and that is not closed
-void MCScreenReplace(MCUIDC *p_screen);
+void OXTScreenReplace(OXTUIDC *p_screen);
 
 // (The cursors go in between)
-void MCScreenClose(void);
-void MCScreenDelete(void);
+void OXTScreenClose(void);
+void OXTScreenDelete(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// MCColor Utility functions
-static inline uint32_t MCColorGetPixel(const MCColor &p_color, MCGPixelFormat p_format = kMCGPixelFormatNative)
+// OXTColor Utility functions
+static inline uint32_t OXTColorGetPixel(const OXTColor &p_color, OXTGPixelFormat p_format = kOXTGPixelFormatNative)
 {
-	return MCGPixelPack(p_format, p_color.red >> 8, p_color.green >> 8, p_color.blue >> 8, 0xFF);
+	return OXTGPixelPack(p_format, p_color.red >> 8, p_color.green >> 8, p_color.blue >> 8, 0xFF);
 }
 
-static inline void MCColorSetPixel(MCColor &x_color, uint32_t p_pixel, MCGPixelFormat p_format = kMCGPixelFormatNative)
+static inline void OXTColorSetPixel(OXTColor &x_color, uint32_t p_pixel, OXTGPixelFormat p_format = kOXTGPixelFormatNative)
 {
 	uint8_t r, g, b, a;
-	MCGPixelUnpack(p_format, p_pixel, r, g, b, a);
+	OXTGPixelUnpack(p_format, p_pixel, r, g, b, a);
 	x_color.red = (uint16_t)((r << 8) | r);
 	x_color.green = (uint16_t)((g << 8) | g);
 	x_color.blue = (uint16_t)((b << 8) | b);

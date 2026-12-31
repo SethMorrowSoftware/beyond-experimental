@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_TEXT__
-#define __MC_EXEC_TEXT__
+#ifndef __OXT_EXEC_TEXT__
+#define __OXT_EXEC_TEXT__
 
 // Fonts.
 
@@ -29,16 +29,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCTextEvalFontNames(MCExecContext& ctxt, MCStringRef p_type, MCStringRef& r_names);
-void MCTextEvalFontLanguage(MCExecContext& ctxt, MCStringRef p_font, MCNameRef& r_lang);
-void MCTextEvalFontSizes(MCExecContext& ctxt, MCStringRef p_font, MCStringRef& r_sizes);
-void MCTextEvalFontStyles(MCExecContext& ctxt, MCStringRef p_font, integer_t p_size, MCStringRef& r_styles);
-void MCTextEvalFontFaces(MCExecContext& ctxt, MCStringRef p_font, MCStringRef& r_faces);
-void MCTextEvalMeasureText(MCExecContext& ctxt, MCObject *p_obj, MCStringRef p_text, MCStringRef p_mode, bool p_unicode, MCStringRef& r_result);
-void MCTextGetFontfilesInUse(MCExecContext& ctxt, uindex_t& r_count, MCStringRef*& r_list);
-void MCTextExecStartUsingFont(MCExecContext& ctxt, MCStringRef p_path, bool p_is_globally);
-void MCTextExecStopUsingFont(MCExecContext& ctxt, MCStringRef p_path);
+void OXTTextEvalFontNames(OXTExecContext& ctxt, OXTStringRef p_type, OXTStringRef& r_names);
+void OXTTextEvalFontLanguage(OXTExecContext& ctxt, OXTStringRef p_font, OXTNameRef& r_lang);
+void OXTTextEvalFontSizes(OXTExecContext& ctxt, OXTStringRef p_font, OXTStringRef& r_sizes);
+void OXTTextEvalFontStyles(OXTExecContext& ctxt, OXTStringRef p_font, integer_t p_size, OXTStringRef& r_styles);
+void OXTTextEvalFontFaces(OXTExecContext& ctxt, OXTStringRef p_font, OXTStringRef& r_faces);
+void OXTTextEvalMeasureText(OXTExecContext& ctxt, OXTObject *p_obj, OXTStringRef p_text, OXTStringRef p_mode, bool p_unicode, OXTStringRef& r_result);
+void OXTTextGetFontfilesInUse(OXTExecContext& ctxt, uindex_t& r_count, OXTStringRef*& r_list);
+void OXTTextExecStartUsingFont(OXTExecContext& ctxt, OXTStringRef p_path, bool p_is_globally);
+void OXTTextExecStopUsingFont(OXTExecContext& ctxt, OXTStringRef p_path);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_TEXT__
+#endif // __OXT_EXEC_TEXT__

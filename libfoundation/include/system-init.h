@@ -15,7 +15,11 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#if !defined(__MCS_SYSTEM_H_INSIDE__)
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#if !defined(__OXTS_SYSTEM_H_INSIDE__)
 #	error "Only <foundation-system.h> can be included directly"
 #endif
 
@@ -24,8 +28,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * ================================================================ */
 
 /* Library setup. Call before any other functions in this library. */
-MC_DLLEXPORT bool MCSInitialize(void);
+OXT_DLLEXPORT bool OXTSInitialize(void);
 
 /* Call when the library is no longer needed, in order to clear any
  * library state. */
-MC_DLLEXPORT void MCSFinalize(void);
+OXT_DLLEXPORT void OXTSFinalize(void);

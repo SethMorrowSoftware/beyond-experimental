@@ -40,12 +40,12 @@
 
 // Class implementing the DirectWrite renderer interface
 template <class Callback>
-class MCGDWRenderer : 
+class OXTGDWRenderer : 
 	public IDWriteTextRenderer
 {
 public:
 
-	MCGDWRenderer(Callback p_callback) :
+	OXTGDWRenderer(Callback p_callback) :
 		m_callback(p_callback)
 	{
 	}
@@ -75,13 +75,13 @@ private:
 ////////////////////////////////////////////////////////////////////////////////
 
 template <class Callback>
-STDMETHODIMP_(ULONG) MCGDWRenderer<Callback>::AddRef()
+STDMETHODIMP_(ULONG) OXTGDWRenderer<Callback>::AddRef()
 {
 	return ++m_refcount;
 }
 
 template <class Callback>
-STDMETHODIMP_(ULONG) MCGDWRenderer<Callback>::Release()
+STDMETHODIMP_(ULONG) OXTGDWRenderer<Callback>::Release()
 {
 	ULONG t_remaining = --m_refcount;
 	if (t_remaining == 0)
@@ -91,7 +91,7 @@ STDMETHODIMP_(ULONG) MCGDWRenderer<Callback>::Release()
 }
 
 template <class Callback>
-STDMETHODIMP MCGDWRenderer<Callback>::QueryInterface(REFIID riid, void** ppvObject)
+STDMETHODIMP OXTGDWRenderer<Callback>::QueryInterface(REFIID riid, void** ppvObject)
 {
 	if (riid == __uuidof(IUnknown) || riid == __uuidof(IDWritePixelSnapping) || riid == __uuidof(IDWriteTextRenderer))
 	{
@@ -104,13 +104,13 @@ STDMETHODIMP MCGDWRenderer<Callback>::QueryInterface(REFIID riid, void** ppvObje
 }
 
 template <class Callback>
-STDMETHODIMP MCGDWRenderer<Callback>::GetCurrentTransform(void* context, DWRITE_MATRIX* transform)
+STDMETHODIMP OXTGDWRenderer<Callback>::GetCurrentTransform(void* context, DWRITE_MATRIX* transform)
 {
 	// Get the graphics context
-	MCGContextRef t_context = static_cast<MCGContextRef>(context);
+	OXTGContextRef t_context = static_cast<OXTGContextRef>(context);
 
 	// Get the transform used for drawing
-	MCGAffineTransform t_transform = MCGContextGetDeviceTransform(t_context);
+	OXTGAffineTransform t_transform = OXTGContextGetDeviceTransform(t_context);
 
 	// Translate to the DirectWrite matrix format
 	transform->m11 = t_transform.a;
@@ -124,13 +124,13 @@ STDMETHODIMP MCGDWRenderer<Callback>::GetCurrentTransform(void* context, DWRITE_
 }
 
 template <class Callback>
-STDMETHODIMP MCGDWRenderer<Callback>::GetPixelsPerDip(void* context, FLOAT* pixelsPerDip)
+STDMETHODIMP OXTGDWRenderer<Callback>::GetPixelsPerDip(void* context, FLOAT* pixelsPerDip)
 {
 	// Get the graphics context
-	MCGContextRef t_context = static_cast<MCGContextRef>(context);
+	OXTGContextRef t_context = static_cast<OXTGContextRef>(context);
 
 	// Get the transform being used for drawing
-	MCGAffineTransform t_transform = MCGContextGetDeviceTransform(t_context);
+	OXTGAffineTransform t_transform = OXTGContextGetDeviceTransform(t_context);
 	
 	// The scale factor can be derived from the transform
 	*pixelsPerDip = sqrt((t_transform.a*t_transform.a
@@ -142,7 +142,7 @@ STDMETHODIMP MCGDWRenderer<Callback>::GetPixelsPerDip(void* context, FLOAT* pixe
 }
 
 template <class Callback>
-STDMETHODIMP MCGDWRenderer<Callback>::IsPixelSnappingDisabled(void* context, BOOL* isDisabled)
+STDMETHODIMP OXTGDWRenderer<Callback>::IsPixelSnappingDisabled(void* context, BOOL* isDisabled)
 {
 	// DirectWrite recommends this be enabled unless there is a good reason to disable it
 	*isDisabled = TRUE;
@@ -150,7 +150,7 @@ STDMETHODIMP MCGDWRenderer<Callback>::IsPixelSnappingDisabled(void* context, BOO
 }
 
 template <class Callback>
-STDMETHODIMP MCGDWRenderer<Callback>::DrawGlyphRun(void* context, FLOAT baselineOriginX, FLOAT baselineOriginY, DWRITE_MEASURING_MODE measuringMode, const DWRITE_GLYPH_RUN* glyphRun, const DWRITE_GLYPH_RUN_DESCRIPTION* glyphRunDescription, IUnknown* clientDrawingEffect)
+STDMETHODIMP OXTGDWRenderer<Callback>::DrawGlyphRun(void* context, FLOAT baselineOriginX, FLOAT baselineOriginY, DWRITE_MEASURING_MODE measuringMode, const DWRITE_GLYPH_RUN* glyphRun, const DWRITE_GLYPH_RUN_DESCRIPTION* glyphRunDescription, IUnknown* clientDrawingEffect)
 {
 	// Forward to the callback
 	m_callback(baselineOriginX, baselineOriginY, measuringMode, glyphRun, glyphRunDescription);
@@ -158,21 +158,21 @@ STDMETHODIMP MCGDWRenderer<Callback>::DrawGlyphRun(void* context, FLOAT baseline
 }
 
 template <class Callback>
-STDMETHODIMP MCGDWRenderer<Callback>::DrawInlineObject(void* context, FLOAT originX, FLOAT originY, IDWriteInlineObject* inlineObject, BOOL isSideways, BOOL isRightToLeft, IUnknown* clientDrawingEffect)
+STDMETHODIMP OXTGDWRenderer<Callback>::DrawInlineObject(void* context, FLOAT originX, FLOAT originY, IDWriteInlineObject* inlineObject, BOOL isSideways, BOOL isRightToLeft, IUnknown* clientDrawingEffect)
 {
 	// Ignored
 	return S_OK;
 }
 
 template <class Callback>
-STDMETHODIMP MCGDWRenderer<Callback>::DrawStrikethrough(void* context, FLOAT baselineOriginX, FLOAT baselineOriginY, const DWRITE_STRIKETHROUGH* strikethrough, IUnknown* clientDrawingEffect)
+STDMETHODIMP OXTGDWRenderer<Callback>::DrawStrikethrough(void* context, FLOAT baselineOriginX, FLOAT baselineOriginY, const DWRITE_STRIKETHROUGH* strikethrough, IUnknown* clientDrawingEffect)
 {
 	// Ignored
 	return S_OK;
 }
 
 template <class Callback>
-STDMETHODIMP MCGDWRenderer<Callback>::DrawUnderline(void* context, FLOAT baselineOriginX, FLOAT baselineOriginY, const DWRITE_UNDERLINE* underline, IUnknown* clientDrawingRect)
+STDMETHODIMP OXTGDWRenderer<Callback>::DrawUnderline(void* context, FLOAT baselineOriginX, FLOAT baselineOriginY, const DWRITE_UNDERLINE* underline, IUnknown* clientDrawingRect)
 {
 	// Ignored
 	return S_OK;
@@ -193,13 +193,13 @@ STDMETHODIMP MCGDWRenderer<Callback>::DrawUnderline(void* context, FLOAT baselin
 // a bolder face of it (a collection from before the regular face was
 // loaded), or another font altogether (one from before any of its faces
 // were). The serial makes every key new.
-struct MCGDWFontCollectionKey
+struct OXTGDWFontCollectionKey
 {
 	uint64_t serial;
-	MCProperListRef files;
+	OXTProperListRef files;
 };
 
-class MCGDWFontCollectionLoader :
+class OXTGDWFontCollectionLoader :
 	public IDWriteFontCollectionLoader
 {
 public:
@@ -215,12 +215,12 @@ private:
 	std::atomic<ULONG> m_refcount = 1;
 };
 
-class MCGDWFontFileEnumerator :
+class OXTGDWFontFileEnumerator :
 	public IDWriteFontFileEnumerator
 {
 public:
-	MCGDWFontFileEnumerator(IDWriteFactory *factory, MCProperListRef files);
-	~MCGDWFontFileEnumerator();
+	OXTGDWFontFileEnumerator(IDWriteFactory *factory, OXTProperListRef files);
+	~OXTGDWFontFileEnumerator();
 
 	// IUnknown
 	STDMETHOD_(ULONG, AddRef)();
@@ -232,7 +232,7 @@ public:
 	STDMETHOD(GetCurrentFontFile)(IDWriteFontFile** fontFile);
 
 private:
-	MCProperListRef m_files;
+	OXTProperListRef m_files;
 	uindex_t m_file_index;
 
 	IDWriteFontFile *m_current_file;
@@ -243,12 +243,12 @@ private:
 ////////////////////////////////////////////////////////////////////////////////
 
 // IUnknown
-STDMETHODIMP_(ULONG) MCGDWFontCollectionLoader::AddRef()
+STDMETHODIMP_(ULONG) OXTGDWFontCollectionLoader::AddRef()
 {
 	return ++m_refcount;
 }
 
-STDMETHODIMP_(ULONG) MCGDWFontCollectionLoader::Release()
+STDMETHODIMP_(ULONG) OXTGDWFontCollectionLoader::Release()
 {
 	ULONG t_remaining = --m_refcount;
 	if (t_remaining == 0)
@@ -257,7 +257,7 @@ STDMETHODIMP_(ULONG) MCGDWFontCollectionLoader::Release()
 	return t_remaining;
 }
 
-STDMETHODIMP MCGDWFontCollectionLoader::QueryInterface(REFIID riid, void **ppvObject)
+STDMETHODIMP OXTGDWFontCollectionLoader::QueryInterface(REFIID riid, void **ppvObject)
 {
 	if (riid == __uuidof(IUnknown) || riid == __uuidof(IDWriteFontCollectionLoader))
 	{
@@ -269,15 +269,15 @@ STDMETHODIMP MCGDWFontCollectionLoader::QueryInterface(REFIID riid, void **ppvOb
 }
 
 // IDWriteFontCollectionLoader
-STDMETHODIMP MCGDWFontCollectionLoader::CreateEnumeratorFromKey(IDWriteFactory* factory, void const* collectionKey, UINT32 collectionKeySize, IDWriteFontFileEnumerator** fontFileEnumerator)
+STDMETHODIMP OXTGDWFontCollectionLoader::CreateEnumeratorFromKey(IDWriteFactory* factory, void const* collectionKey, UINT32 collectionKeySize, IDWriteFontFileEnumerator** fontFileEnumerator)
 {
-	if (collectionKey == nil || collectionKeySize != sizeof(MCGDWFontCollectionKey))
+	if (collectionKey == nil || collectionKeySize != sizeof(OXTGDWFontCollectionKey))
 		return E_INVALIDARG;
 
-	MCProperListRef t_font_files = static_cast<MCGDWFontCollectionKey const*>(collectionKey)->files;
-	MCAssert(MCValueGetTypeCode(t_font_files) == kMCValueTypeCodeProperList);
+	OXTProperListRef t_font_files = static_cast<OXTGDWFontCollectionKey const*>(collectionKey)->files;
+	OXTAssert(OXTValueGetTypeCode(t_font_files) == kOXTValueTypeCodeProperList);
 
-	MCGDWFontFileEnumerator *t_enum = new(std::nothrow) MCGDWFontFileEnumerator(factory, t_font_files);
+	OXTGDWFontFileEnumerator *t_enum = new(std::nothrow) OXTGDWFontFileEnumerator(factory, t_font_files);
 	if (t_enum == nil)
 		return E_OUTOFMEMORY;
 
@@ -287,33 +287,33 @@ STDMETHODIMP MCGDWFontCollectionLoader::CreateEnumeratorFromKey(IDWriteFactory* 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCGDWFontFileEnumerator::MCGDWFontFileEnumerator(IDWriteFactory *p_factory, MCProperListRef p_files)
+OXTGDWFontFileEnumerator::OXTGDWFontFileEnumerator(IDWriteFactory *p_factory, OXTProperListRef p_files)
 {
 	m_current_file = nil;
 
 	m_factory = p_factory;
 	p_factory->AddRef();
 
-	m_files = MCValueRetain(p_files);
+	m_files = OXTValueRetain(p_files);
 	m_file_index = 0;
 }
 
-MCGDWFontFileEnumerator::~MCGDWFontFileEnumerator()
+OXTGDWFontFileEnumerator::~OXTGDWFontFileEnumerator()
 {
 	m_factory->Release();
-	MCValueRelease(m_files);
+	OXTValueRelease(m_files);
 
 	if (m_current_file != nil)
 		m_current_file->Release();
 }
 
 // IUnknown
-STDMETHODIMP_(ULONG) MCGDWFontFileEnumerator::AddRef()
+STDMETHODIMP_(ULONG) OXTGDWFontFileEnumerator::AddRef()
 {
 	return ++m_refcount;
 }
 
-STDMETHODIMP_(ULONG) MCGDWFontFileEnumerator::Release()
+STDMETHODIMP_(ULONG) OXTGDWFontFileEnumerator::Release()
 {
 	ULONG t_remaining = --m_refcount;
 	if (t_remaining == 0)
@@ -322,7 +322,7 @@ STDMETHODIMP_(ULONG) MCGDWFontFileEnumerator::Release()
 	return t_remaining;
 }
 
-STDMETHODIMP MCGDWFontFileEnumerator::QueryInterface(REFIID riid, void **ppvObject)
+STDMETHODIMP OXTGDWFontFileEnumerator::QueryInterface(REFIID riid, void **ppvObject)
 {
 	if (riid == __uuidof(IUnknown) || riid == __uuidof(IDWriteFontFileEnumerator))
 	{
@@ -334,20 +334,20 @@ STDMETHODIMP MCGDWFontFileEnumerator::QueryInterface(REFIID riid, void **ppvObje
 }
 
 // IDWriteFontFileEnumerator
-STDMETHODIMP MCGDWFontFileEnumerator::MoveNext(BOOL *r_has_current_file)
+STDMETHODIMP OXTGDWFontFileEnumerator::MoveNext(BOOL *r_has_current_file)
 {
-	if (m_file_index >= MCProperListGetLength(m_files))
+	if (m_file_index >= OXTProperListGetLength(m_files))
 	{
 		*r_has_current_file = FALSE;
 		return S_OK;
 	}
 
-	MCStringRef t_fname;
-	t_fname = static_cast<MCStringRef>(MCProperListFetchElementAtIndex(m_files, m_file_index));
+	OXTStringRef t_fname;
+	t_fname = static_cast<OXTStringRef>(OXTProperListFetchElementAtIndex(m_files, m_file_index));
 
-	MCAssert(MCValueGetTypeCode(t_fname) == kMCValueTypeCodeString);
+	OXTAssert(OXTValueGetTypeCode(t_fname) == kOXTValueTypeCodeString);
 
-	MCAutoStringRefAsUTF16String t_utf16_fname;
+	OXTAutoStringRefAsUTF16String t_utf16_fname;
 	if (!t_utf16_fname.Lock(t_fname))
 		return E_OUTOFMEMORY;
 
@@ -370,7 +370,7 @@ STDMETHODIMP MCGDWFontFileEnumerator::MoveNext(BOOL *r_has_current_file)
 	return t_result;
 }
 
-STDMETHODIMP MCGDWFontFileEnumerator::GetCurrentFontFile(IDWriteFontFile **r_current_file)
+STDMETHODIMP OXTGDWFontFileEnumerator::GetCurrentFontFile(IDWriteFontFile **r_current_file)
 {
 	if (m_current_file == nil)
 		return E_FAIL;
@@ -391,7 +391,7 @@ static IDWriteFontCollectionLoader* s_DWFontCollectionLoader = nil;
 // Custom font collection
 static IDWriteFontCollection* s_DWFontCollection = nil;
 // Set of custom fonts used by loader
-static MCProperListRef s_FontFiles = nil;
+static OXTProperListRef s_FontFiles = nil;
 
 // GDI interoperation object
 static IDWriteGdiInterop* s_GdiInterop = nil;
@@ -399,7 +399,7 @@ static IDWriteGdiInterop* s_GdiInterop = nil;
 // DirectWrite text analyser object
 static IDWriteTextAnalyzer* s_DWTextAnalyzer = nil;
 
-void MCGPlatformInitialize(void)
+void OXTGPlatformInitialize(void)
 {
 	bool t_success = true;
 
@@ -416,20 +416,20 @@ void MCGPlatformInitialize(void)
 		t_success = SUCCEEDED(s_DWFactory->CreateTextAnalyzer(&s_DWTextAnalyzer));
 
 	if (t_success)
-		t_success = nil != (s_DWFontCollectionLoader = new(std::nothrow) MCGDWFontCollectionLoader());
+		t_success = nil != (s_DWFontCollectionLoader = new(std::nothrow) OXTGDWFontCollectionLoader());
 
 	if (t_success)
 		t_success = SUCCEEDED(s_DWFactory->RegisterFontCollectionLoader(s_DWFontCollectionLoader));
 
 	if (t_success)
-		s_FontFiles = MCValueRetain(kMCEmptyProperList);
+		s_FontFiles = OXTValueRetain(kOXTEmptyProperList);
 }
 
-void MCGPlatformFinalize(void)
+void OXTGPlatformFinalize(void)
 {
 	// Release the custom font list
 	if (s_FontFiles)
-		MCValueRelease(s_FontFiles);
+		OXTValueRelease(s_FontFiles);
 
 	// Release the custom font collection
 	if (s_DWFontCollection)
@@ -457,15 +457,15 @@ void MCGPlatformFinalize(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCGDWFacesForget(void);
+static void OXTGDWFacesForget(void);
 
-bool MCGDWSetFontFiles(MCProperListRef p_files)
+bool OXTGDWSetFontFiles(OXTProperListRef p_files)
 {
-	// A key never used before (MCGDWFontCollectionKey): cleared first, so
+	// A key never used before (OXTGDWFontCollectionKey): cleared first, so
 	// that the bytes DirectWrite compares hold no padding left from before
 	static uint64_t s_collection_serial = 0;
-	MCGDWFontCollectionKey t_key;
-	MCMemoryClear(&t_key, sizeof(t_key));
+	OXTGDWFontCollectionKey t_key;
+	OXTMemoryClear(&t_key, sizeof(t_key));
 	t_key.serial = ++s_collection_serial;
 	t_key.files = p_files;
 
@@ -473,7 +473,7 @@ bool MCGDWSetFontFiles(MCProperListRef p_files)
 	if (!SUCCEEDED(s_DWFactory->CreateCustomFontCollection(s_DWFontCollectionLoader, &t_key, sizeof(t_key), &t_new_collection)))
 		return false;
 
-	MCValueAssign(s_FontFiles, p_files);
+	OXTValueAssign(s_FontFiles, p_files);
 
 	if (s_DWFontCollection)
 		s_DWFontCollection->Release();
@@ -481,48 +481,48 @@ bool MCGDWSetFontFiles(MCProperListRef p_files)
 	s_DWFontCollection = t_new_collection;
 
 	// The faces by name (below) are of the collections before
-	MCGDWFacesForget();
+	OXTGDWFacesForget();
 
 	return true;
 }
 
-bool MCGFontAddPlatformFileResource(MCStringRef p_file)
+bool OXTGFontAddPlatformFileResource(OXTStringRef p_file)
 {
 	uindex_t t_offset;
-	if (MCProperListFirstIndexOfElement(s_FontFiles, p_file, 0, t_offset))
+	if (OXTProperListFirstIndexOfElement(s_FontFiles, p_file, 0, t_offset))
 		/* Font file already in collection */
 		return true;
 
-	MCAutoProperListRef t_files;
-	if (!MCProperListMutableCopy(s_FontFiles, &t_files))
+	OXTAutoProperListRef t_files;
+	if (!OXTProperListMutableCopy(s_FontFiles, &t_files))
 		return false;
 
-	if (!MCProperListPushElementOntoBack(*t_files, p_file))
+	if (!OXTProperListPushElementOntoBack(*t_files, p_file))
 		return false;
 
-	return MCGDWSetFontFiles(*t_files);
+	return OXTGDWSetFontFiles(*t_files);
 }
 
-bool MCGFontRemovePlatformFileResource(MCStringRef p_file)
+bool OXTGFontRemovePlatformFileResource(OXTStringRef p_file)
 {
 	uindex_t t_offset;
-	if (!MCProperListFirstIndexOfElement(s_FontFiles, p_file, 0, t_offset))
+	if (!OXTProperListFirstIndexOfElement(s_FontFiles, p_file, 0, t_offset))
 		/* Font file not in collection */
 		return true;
 
-	MCAutoProperListRef t_files;
-	if (!MCProperListMutableCopy(s_FontFiles, &t_files))
+	OXTAutoProperListRef t_files;
+	if (!OXTProperListMutableCopy(s_FontFiles, &t_files))
 		return false;
 
-	if (!MCProperListRemoveElement(*t_files, t_offset))
+	if (!OXTProperListRemoveElement(*t_files, t_offset))
 		return false;
 
-	return MCGDWSetFontFiles(*t_files);
+	return OXTGDWSetFontFiles(*t_files);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCGDWGetDefaultLocalizedString(IDWriteLocalizedStrings *p_strings, MCStringRef &r_string)
+static bool OXTGDWGetDefaultLocalizedString(IDWriteLocalizedStrings *p_strings, OXTStringRef &r_string)
 {
 	UINT32 t_index = 0;
 	BOOL t_found = FALSE;
@@ -537,16 +537,16 @@ static bool MCGDWGetDefaultLocalizedString(IDWriteLocalizedStrings *p_strings, M
 	if (!SUCCEEDED(p_strings->GetStringLength(t_index, &t_name_length)))
 		return false;
 
-	MCAutoArray<WCHAR> t_buffer;
+	OXTAutoArray<WCHAR> t_buffer;
 	if (!t_buffer.New(t_name_length + 1))
 		return false;
 	if (!SUCCEEDED(p_strings->GetString(t_index, t_buffer.Ptr(), t_name_length + 1)))
 		return false;
 
-	return MCStringCreateWithWString(t_buffer.Ptr(), r_string);
+	return OXTStringCreateWithWString(t_buffer.Ptr(), r_string);
 }
 
-static bool MCGDWAddCollectionFontsToList(IDWriteFontCollection *p_collection, MCProperListRef p_list)
+static bool OXTGDWAddCollectionFontsToList(IDWriteFontCollection *p_collection, OXTProperListRef p_list)
 {
 	if (p_collection == nil)
 		return true;
@@ -565,12 +565,12 @@ static bool MCGDWAddCollectionFontsToList(IDWriteFontCollection *p_collection, M
 		if (t_success)
 			t_success = SUCCEEDED(t_family->GetFamilyNames(&t_names));
 
-		MCAutoStringRef t_name;
+		OXTAutoStringRef t_name;
 		if (t_success)
-			t_success = MCGDWGetDefaultLocalizedString(t_names, &t_name);
+			t_success = OXTGDWGetDefaultLocalizedString(t_names, &t_name);
 
 		if (t_success)
-			t_success = MCProperListPushElementOntoBack(p_list, *t_name);
+			t_success = OXTProperListPushElementOntoBack(p_list, *t_name);
 
 		if (t_names != nil)
 			t_names->Release();
@@ -581,21 +581,21 @@ static bool MCGDWAddCollectionFontsToList(IDWriteFontCollection *p_collection, M
 	return t_success;
 }
 
-bool MCGFontGetPlatformFontList(MCProperListRef &r_fonts)
+bool OXTGFontGetPlatformFontList(OXTProperListRef &r_fonts)
 {
 	bool t_success = true;
 
-	MCAutoProperListRef t_fonts;
-	t_success = MCProperListCreateMutable(&t_fonts);
+	OXTAutoProperListRef t_fonts;
+	t_success = OXTProperListCreateMutable(&t_fonts);
 
 	IDWriteFontCollection *t_system_collection = nil;
 	if (t_success)
 		t_success = SUCCEEDED(s_DWFactory->GetSystemFontCollection(&t_system_collection));
 	if (t_success)
-		t_success = MCGDWAddCollectionFontsToList(t_system_collection, *t_fonts);
+		t_success = OXTGDWAddCollectionFontsToList(t_system_collection, *t_fonts);
 
 	if (t_success && s_DWFontCollection != nil)
-		t_success = MCGDWAddCollectionFontsToList(s_DWFontCollection, *t_fonts);
+		t_success = OXTGDWAddCollectionFontsToList(s_DWFontCollection, *t_fonts);
 
 	if (t_success)
 		r_fonts = t_fonts.Take();
@@ -617,17 +617,17 @@ bool MCGFontGetPlatformFontList(MCProperListRef &r_fonts)
 //   ("Arial Black"), choosing the face closest to the weight and slant asked
 //   for. A name that is a DirectWrite family is drawn as before.
 
-enum MCGDWFaceNameKind
+enum OXTGDWFaceNameKind
 {
-	kMCGDWFaceNameFull,       // the face's full name, or its family and face names
-	kMCGDWFaceNameGdiFamily,  // the GDI (Win32) family name of the face
+	kOXTGDWFaceNameFull,       // the face's full name, or its family and face names
+	kOXTGDWFaceNameGdiFamily,  // the GDI (Win32) family name of the face
 };
 
-struct MCGDWFaceEntry
+struct OXTGDWFaceEntry
 {
 	std::wstring key;         // the name, in lower case
 	std::wstring name;        // the name, as the font gives it
-	MCGDWFaceNameKind kind;
+	OXTGDWFaceNameKind kind;
 	std::wstring family;      // the DirectWrite family
 	std::wstring gdi_family;  // the GDI family, empty if the font gives none
 	DWRITE_FONT_WEIGHT weight;
@@ -636,7 +636,7 @@ struct MCGDWFaceEntry
 	bool custom;              // in the collection of loaded font files
 };
 
-struct MCGDWResolvedFace
+struct OXTGDWResolvedFace
 {
 	bool found;
 	std::wstring family;
@@ -649,19 +649,19 @@ struct MCGDWResolvedFace
 // DWRITE_INFORMATIONAL_STRING_FULL_NAME, which an older SDK's dwrite.h
 // can leave out; a Windows that does not know it says the string does not
 // exist, and the face is found by its family and face names instead
-static const DWRITE_INFORMATIONAL_STRING_ID kMCGDWInformationalStringFullName = (DWRITE_INFORMATIONAL_STRING_ID)16;
+static const DWRITE_INFORMATIONAL_STRING_ID kOXTGDWInformationalStringFullName = (DWRITE_INFORMATIONAL_STRING_ID)16;
 
-static std::vector<MCGDWFaceEntry> *s_DWFaces = nil;
-static std::map<std::wstring, MCGDWResolvedFace> *s_DWResolvedFaces = nil;
+static std::vector<OXTGDWFaceEntry> *s_DWFaces = nil;
+static std::map<std::wstring, OXTGDWResolvedFace> *s_DWResolvedFaces = nil;
 
 // The width of the face each HFONT the engine made for a face name was made
-// for, where it is not normal (MCGFontSetPlatformFaceStretch). A LOGFONT has
+// for, where it is not normal (OXTGFontSetPlatformFaceStretch). A LOGFONT has
 // no width: a condensed face whose GDI family is its DirectWrite family
 // ("Bahnschrift Condensed" where a font names its GDI family "Bahnschrift")
-// reaches MCGDWTextFormatFromHFONT as the family, and drew at normal width.
+// reaches OXTGDWTextFormatFromHFONT as the family, and drew at normal width.
 static std::map<HFONT, DWRITE_FONT_STRETCH> *s_DWFaceStretches = nil;
 
-void MCGFontSetPlatformFaceStretch(void *p_hfont, int32_t p_stretch)
+void OXTGFontSetPlatformFaceStretch(void *p_hfont, int32_t p_stretch)
 {
 	if (p_hfont == nil)
 		return;
@@ -677,7 +677,7 @@ void MCGFontSetPlatformFaceStretch(void *p_hfont, int32_t p_stretch)
 	(*s_DWFaceStretches)[t_hfont] = static_cast<DWRITE_FONT_STRETCH>(p_stretch);
 }
 
-int32_t MCGFontGetPlatformFaceStretch(void *p_hfont)
+int32_t OXTGFontGetPlatformFaceStretch(void *p_hfont)
 {
 	if (p_hfont == nil || s_DWFaceStretches == nil)
 		return DWRITE_FONT_STRETCH_NORMAL;
@@ -687,7 +687,7 @@ int32_t MCGFontGetPlatformFaceStretch(void *p_hfont)
 	return t_stretch->second;
 }
 
-static void MCGDWFacesForget(void)
+static void OXTGDWFacesForget(void)
 {
 	delete s_DWFaces;
 	s_DWFaces = nil;
@@ -695,7 +695,7 @@ static void MCGDWFacesForget(void)
 	s_DWResolvedFaces = nil;
 }
 
-static std::wstring MCGDWLowerCase(const std::wstring &p_string)
+static std::wstring OXTGDWLowerCase(const std::wstring &p_string)
 {
 	std::wstring t_lower(p_string);
 	for (size_t i = 0; i < t_lower.size(); i++)
@@ -703,7 +703,7 @@ static std::wstring MCGDWLowerCase(const std::wstring &p_string)
 	return t_lower;
 }
 
-static bool MCGDWLocalizedString(IDWriteLocalizedStrings *p_strings, std::wstring &r_string)
+static bool OXTGDWLocalizedString(IDWriteLocalizedStrings *p_strings, std::wstring &r_string)
 {
 	if (p_strings == nil || p_strings->GetCount() == 0)
 		return false;
@@ -725,7 +725,7 @@ static bool MCGDWLocalizedString(IDWriteLocalizedStrings *p_strings, std::wstrin
 	return !r_string.empty();
 }
 
-static bool MCGDWInformationalString(IDWriteFont *p_font, DWRITE_INFORMATIONAL_STRING_ID p_id, std::wstring &r_string)
+static bool OXTGDWInformationalString(IDWriteFont *p_font, DWRITE_INFORMATIONAL_STRING_ID p_id, std::wstring &r_string)
 {
 	IDWriteLocalizedStrings *t_strings = nil;
 	BOOL t_exists = FALSE;
@@ -735,12 +735,12 @@ static bool MCGDWInformationalString(IDWriteFont *p_font, DWRITE_INFORMATIONAL_S
 			t_strings->Release();
 		return false;
 	}
-	bool t_success = MCGDWLocalizedString(t_strings, r_string);
+	bool t_success = OXTGDWLocalizedString(t_strings, r_string);
 	t_strings->Release();
 	return t_success;
 }
 
-static void MCGDWAddFacesOfCollection(IDWriteFontCollection *p_collection, bool p_custom, std::vector<MCGDWFaceEntry> &x_faces)
+static void OXTGDWAddFacesOfCollection(IDWriteFontCollection *p_collection, bool p_custom, std::vector<OXTGDWFaceEntry> &x_faces)
 {
 	if (p_collection == nil)
 		return;
@@ -756,7 +756,7 @@ static void MCGDWAddFacesOfCollection(IDWriteFontCollection *p_collection, bool 
 		IDWriteLocalizedStrings *t_family_names = nil;
 		if (SUCCEEDED(t_family->GetFamilyNames(&t_family_names)))
 		{
-			MCGDWLocalizedString(t_family_names, t_family_name);
+			OXTGDWLocalizedString(t_family_names, t_family_name);
 			t_family_names->Release();
 		}
 
@@ -771,44 +771,44 @@ static void MCGDWAddFacesOfCollection(IDWriteFontCollection *p_collection, bool 
 			// of the font's own
 			if (t_font->GetSimulations() == DWRITE_FONT_SIMULATIONS_NONE)
 			{
-				MCGDWFaceEntry t_entry;
+				OXTGDWFaceEntry t_entry;
 				t_entry.family = t_family_name;
 				t_entry.weight = t_font->GetWeight();
 				t_entry.stretch = t_font->GetStretch();
 				t_entry.style = t_font->GetStyle();
 				t_entry.custom = p_custom;
-				MCGDWInformationalString(t_font, DWRITE_INFORMATIONAL_STRING_WIN32_FAMILY_NAMES, t_entry.gdi_family);
+				OXTGDWInformationalString(t_font, DWRITE_INFORMATIONAL_STRING_WIN32_FAMILY_NAMES, t_entry.gdi_family);
 
 				std::wstring t_face_name;
 				IDWriteLocalizedStrings *t_face_names = nil;
 				if (SUCCEEDED(t_font->GetFaceNames(&t_face_names)))
 				{
-					MCGDWLocalizedString(t_face_names, t_face_name);
+					OXTGDWLocalizedString(t_face_names, t_face_name);
 					t_face_names->Release();
 				}
 
 				std::wstring t_full_name;
-				if (MCGDWInformationalString(t_font, kMCGDWInformationalStringFullName, t_full_name))
+				if (OXTGDWInformationalString(t_font, kOXTGDWInformationalStringFullName, t_full_name))
 				{
-					t_entry.kind = kMCGDWFaceNameFull;
+					t_entry.kind = kOXTGDWFaceNameFull;
 					t_entry.name = t_full_name;
-					t_entry.key = MCGDWLowerCase(t_full_name);
+					t_entry.key = OXTGDWLowerCase(t_full_name);
 					x_faces.push_back(t_entry);
 				}
 
 				if (!t_face_name.empty())
 				{
-					t_entry.kind = kMCGDWFaceNameFull;
+					t_entry.kind = kOXTGDWFaceNameFull;
 					t_entry.name = t_family_name + L" " + t_face_name;
-					t_entry.key = MCGDWLowerCase(t_entry.name);
+					t_entry.key = OXTGDWLowerCase(t_entry.name);
 					x_faces.push_back(t_entry);
 				}
 
 				if (!t_entry.gdi_family.empty())
 				{
-					t_entry.kind = kMCGDWFaceNameGdiFamily;
+					t_entry.kind = kOXTGDWFaceNameGdiFamily;
 					t_entry.name = t_entry.gdi_family;
-					t_entry.key = MCGDWLowerCase(t_entry.gdi_family);
+					t_entry.key = OXTGDWLowerCase(t_entry.gdi_family);
 					x_faces.push_back(t_entry);
 				}
 			}
@@ -820,27 +820,27 @@ static void MCGDWAddFacesOfCollection(IDWriteFontCollection *p_collection, bool 
 	}
 }
 
-static std::vector<MCGDWFaceEntry> &MCGDWFaces(void)
+static std::vector<OXTGDWFaceEntry> &OXTGDWFaces(void)
 {
 	if (s_DWFaces == nil)
 	{
-		s_DWFaces = new std::vector<MCGDWFaceEntry>;
+		s_DWFaces = new std::vector<OXTGDWFaceEntry>;
 
 		// The loaded font files' faces first, as their families are found
-		// first (MCGDWTextFormatFromHFONT)
-		MCGDWAddFacesOfCollection(s_DWFontCollection, true, *s_DWFaces);
+		// first (OXTGDWTextFormatFromHFONT)
+		OXTGDWAddFacesOfCollection(s_DWFontCollection, true, *s_DWFaces);
 
 		IDWriteFontCollection *t_system = nil;
 		if (s_DWFactory != nil && SUCCEEDED(s_DWFactory->GetSystemFontCollection(&t_system)))
 		{
-			MCGDWAddFacesOfCollection(t_system, false, *s_DWFaces);
+			OXTGDWAddFacesOfCollection(t_system, false, *s_DWFaces);
 			t_system->Release();
 		}
 	}
 	return *s_DWFaces;
 }
 
-static bool MCGDWCollectionHasFamily(IDWriteFontCollection *p_collection, const WCHAR *p_name)
+static bool OXTGDWCollectionHasFamily(IDWriteFontCollection *p_collection, const WCHAR *p_name)
 {
 	if (p_collection == nil)
 		return false;
@@ -849,22 +849,22 @@ static bool MCGDWCollectionHasFamily(IDWriteFontCollection *p_collection, const 
 	return SUCCEEDED(p_collection->FindFamilyName(p_name, &t_index, &t_found)) && t_found;
 }
 
-static bool MCGDWIsFamily(const WCHAR *p_name)
+static bool OXTGDWIsFamily(const WCHAR *p_name)
 {
-	if (MCGDWCollectionHasFamily(s_DWFontCollection, p_name))
+	if (OXTGDWCollectionHasFamily(s_DWFontCollection, p_name))
 		return true;
 
 	IDWriteFontCollection *t_system = nil;
 	if (s_DWFactory == nil || !SUCCEEDED(s_DWFactory->GetSystemFontCollection(&t_system)))
 		return false;
-	bool t_found = MCGDWCollectionHasFamily(t_system, p_name);
+	bool t_found = OXTGDWCollectionHasFamily(t_system, p_name);
 	t_system->Release();
 	return t_found;
 }
 
 // The weight and slant asked for: the engine's plain weight is 500, which
-// is the regular face's (MCGDWTextFormatFromHFONT)
-static int MCGDWWeightDistance(DWRITE_FONT_WEIGHT p_weight, int p_wanted)
+// is the regular face's (OXTGDWTextFormatFromHFONT)
+static int OXTGDWWeightDistance(DWRITE_FONT_WEIGHT p_weight, int p_wanted)
 {
 	if (p_wanted == DWRITE_FONT_WEIGHT_MEDIUM || p_wanted == 0)
 		p_wanted = DWRITE_FONT_WEIGHT_NORMAL;
@@ -875,9 +875,9 @@ static int MCGDWWeightDistance(DWRITE_FONT_WEIGHT p_weight, int p_wanted)
 // The face a name that is no DirectWrite family names, for the weight and
 // slant asked for; found is false for a family and for a name no face has.
 // The answers are kept until the loaded font files change.
-static MCGDWResolvedFace MCGDWResolveFace(const WCHAR *p_name, int p_weight, bool p_italic)
+static OXTGDWResolvedFace OXTGDWResolveFace(const WCHAR *p_name, int p_weight, bool p_italic)
 {
-	MCGDWResolvedFace t_none;
+	OXTGDWResolvedFace t_none;
 	t_none.found = false;
 	t_none.weight = DWRITE_FONT_WEIGHT_NORMAL;
 	t_none.stretch = DWRITE_FONT_STRETCH_NORMAL;
@@ -887,26 +887,26 @@ static MCGDWResolvedFace MCGDWResolveFace(const WCHAR *p_name, int p_weight, boo
 	if (p_name == nil || *p_name == 0 || s_DWFactory == nil)
 		return t_none;
 
-	std::wstring t_key = MCGDWLowerCase(p_name);
+	std::wstring t_key = OXTGDWLowerCase(p_name);
 	wchar_t t_request[32];
 	swprintf(t_request, 32, L"\x1f%d\x1f%d", p_weight, p_italic ? 1 : 0);
 	std::wstring t_cache_key = t_key + t_request;
 
 	if (s_DWResolvedFaces == nil)
-		s_DWResolvedFaces = new std::map<std::wstring, MCGDWResolvedFace>;
+		s_DWResolvedFaces = new std::map<std::wstring, OXTGDWResolvedFace>;
 	auto t_cached = s_DWResolvedFaces->find(t_cache_key);
 	if (t_cached != s_DWResolvedFaces->end())
 		return t_cached->second;
 
-	MCGDWResolvedFace t_result = t_none;
-	if (!MCGDWIsFamily(p_name))
+	OXTGDWResolvedFace t_result = t_none;
+	if (!OXTGDWIsFamily(p_name))
 	{
-		std::vector<MCGDWFaceEntry> &t_faces = MCGDWFaces();
-		const MCGDWFaceEntry *t_best = nil;
+		std::vector<OXTGDWFaceEntry> &t_faces = OXTGDWFaces();
+		const OXTGDWFaceEntry *t_best = nil;
 
 		// A face by its own name
 		for (size_t i = 0; t_best == nil && i < t_faces.size(); i++)
-			if (t_faces[i].kind == kMCGDWFaceNameFull && t_faces[i].key == t_key)
+			if (t_faces[i].kind == kOXTGDWFaceNameFull && t_faces[i].key == t_key)
 				t_best = &t_faces[i];
 
 		if (t_best != nil)
@@ -930,10 +930,10 @@ static MCGDWResolvedFace MCGDWResolveFace(const WCHAR *p_name, int p_weight, boo
 			int t_best_score = 0;
 			for (size_t i = 0; i < t_faces.size(); i++)
 			{
-				if (t_faces[i].kind != kMCGDWFaceNameGdiFamily || t_faces[i].key != t_key)
+				if (t_faces[i].kind != kOXTGDWFaceNameGdiFamily || t_faces[i].key != t_key)
 					continue;
 				bool t_italic = t_faces[i].style != DWRITE_FONT_STYLE_NORMAL;
-				int t_score = (t_italic == p_italic ? 0 : 10000) + MCGDWWeightDistance(t_faces[i].weight, p_weight);
+				int t_score = (t_italic == p_italic ? 0 : 10000) + OXTGDWWeightDistance(t_faces[i].weight, p_weight);
 				if (t_best == nil || t_score < t_best_score)
 				{
 					t_best = &t_faces[i];
@@ -958,28 +958,28 @@ static MCGDWResolvedFace MCGDWResolveFace(const WCHAR *p_name, int p_weight, boo
 	return t_result;
 }
 
-bool MCGFontResolvePlatformFaceName(MCStringRef p_name, int32_t p_weight, bool p_italic, MCStringRef &r_gdi_family, int32_t &r_weight, bool &r_italic, int32_t &r_stretch)
+bool OXTGFontResolvePlatformFaceName(OXTStringRef p_name, int32_t p_weight, bool p_italic, OXTStringRef &r_gdi_family, int32_t &r_weight, bool &r_italic, int32_t &r_stretch)
 {
-	MCAutoStringRefAsWString t_name;
+	OXTAutoStringRefAsWString t_name;
 	if (!t_name.Lock(p_name))
 		return false;
 
-	if (s_DWFactory == nil || MCGDWIsFamily(*t_name))
+	if (s_DWFactory == nil || OXTGDWIsFamily(*t_name))
 		return false;
 
-	MCGDWResolvedFace t_face = MCGDWResolveFace(*t_name, p_weight, p_italic);
+	OXTGDWResolvedFace t_face = OXTGDWResolveFace(*t_name, p_weight, p_italic);
 	if (!t_face.found)
 		return false;
 
 	// The GDI family of the face found, for GDI's metrics of it
-	std::wstring t_key = MCGDWLowerCase(*t_name);
-	std::vector<MCGDWFaceEntry> &t_faces = MCGDWFaces();
+	std::wstring t_key = OXTGDWLowerCase(*t_name);
+	std::vector<OXTGDWFaceEntry> &t_faces = OXTGDWFaces();
 	for (size_t i = 0; i < t_faces.size(); i++)
 	{
-		const MCGDWFaceEntry &t_entry = t_faces[i];
+		const OXTGDWFaceEntry &t_entry = t_faces[i];
 		if (t_entry.key != t_key || t_entry.gdi_family.empty())
 			continue;
-		if (!MCStringCreateWithWString(t_entry.gdi_family.c_str(), r_gdi_family))
+		if (!OXTStringCreateWithWString(t_entry.gdi_family.c_str(), r_gdi_family))
 			return false;
 		r_weight = t_face.weight;
 		r_italic = t_face.style != DWRITE_FONT_STYLE_NORMAL;
@@ -989,22 +989,22 @@ bool MCGFontResolvePlatformFaceName(MCStringRef p_name, int32_t p_weight, bool p
 	return false;
 }
 
-bool MCGFontGetPlatformFaceList(MCProperListRef &r_names)
+bool OXTGFontGetPlatformFaceList(OXTProperListRef &r_names)
 {
-	MCAutoProperListRef t_names;
-	if (!MCProperListCreateMutable(&t_names))
+	OXTAutoProperListRef t_names;
+	if (!OXTProperListCreateMutable(&t_names))
 		return false;
 
 	if (s_DWFactory != nil)
 	{
-		std::vector<MCGDWFaceEntry> &t_faces = MCGDWFaces();
+		std::vector<OXTGDWFaceEntry> &t_faces = OXTGDWFaces();
 		for (size_t i = 0; i < t_faces.size(); i++)
 		{
-			MCAutoStringRef t_family, t_name;
-			if (!MCStringCreateWithWString(t_faces[i].family.c_str(), &t_family) ||
-				!MCProperListPushElementOntoBack(*t_names, *t_family) ||
-				!MCStringCreateWithWString(t_faces[i].name.c_str(), &t_name) ||
-				!MCProperListPushElementOntoBack(*t_names, *t_name))
+			OXTAutoStringRef t_family, t_name;
+			if (!OXTStringCreateWithWString(t_faces[i].family.c_str(), &t_family) ||
+				!OXTProperListPushElementOntoBack(*t_names, *t_family) ||
+				!OXTStringCreateWithWString(t_faces[i].name.c_str(), &t_name) ||
+				!OXTProperListPushElementOntoBack(*t_names, *t_name))
 				return false;
 		}
 	}
@@ -1013,13 +1013,13 @@ bool MCGFontGetPlatformFaceList(MCProperListRef &r_names)
 	return true;
 }
 
-bool MCGFontGetPlatformFaceStyles(MCStringRef p_name, MCProperListRef &r_styles)
+bool OXTGFontGetPlatformFaceStyles(OXTStringRef p_name, OXTProperListRef &r_styles)
 {
-	MCAutoProperListRef t_styles;
-	if (!MCProperListCreateMutable(&t_styles))
+	OXTAutoProperListRef t_styles;
+	if (!OXTProperListCreateMutable(&t_styles))
 		return false;
 
-	MCAutoStringRefAsWString t_name;
+	OXTAutoStringRefAsWString t_name;
 	if (!t_name.Lock(p_name))
 		return false;
 
@@ -1027,9 +1027,9 @@ bool MCGFontGetPlatformFaceStyles(MCStringRef p_name, MCProperListRef &r_styles)
 	{
 		// The family the name is, or the family of the face it names
 		std::wstring t_family = *t_name;
-		if (!MCGDWIsFamily(*t_name))
+		if (!OXTGDWIsFamily(*t_name))
 		{
-			MCGDWResolvedFace t_face = MCGDWResolveFace(*t_name, DWRITE_FONT_WEIGHT_MEDIUM, false);
+			OXTGDWResolvedFace t_face = OXTGDWResolveFace(*t_name, DWRITE_FONT_WEIGHT_MEDIUM, false);
 			t_family = t_face.found ? t_face.family : std::wstring();
 		}
 
@@ -1063,7 +1063,7 @@ bool MCGFontGetPlatformFaceStyles(MCStringRef p_name, MCProperListRef &r_styles)
 				if (t_font->GetSimulations() == DWRITE_FONT_SIMULATIONS_NONE &&
 					SUCCEEDED(t_font->GetFaceNames(&t_face_names)))
 				{
-					MCGDWLocalizedString(t_face_names, t_face_name);
+					OXTGDWLocalizedString(t_face_names, t_face_name);
 					t_face_names->Release();
 				}
 				t_font->Release();
@@ -1075,9 +1075,9 @@ bool MCGFontGetPlatformFaceStyles(MCStringRef p_name, MCProperListRef &r_styles)
 					continue;
 				t_seen.push_back(t_face_name);
 
-				MCAutoStringRef t_style;
-				if (!MCStringCreateWithWString(t_face_name.c_str(), &t_style) ||
-					!MCProperListPushElementOntoBack(*t_styles, *t_style))
+				OXTAutoStringRef t_style;
+				if (!OXTStringCreateWithWString(t_face_name.c_str(), &t_style) ||
+					!OXTProperListPushElementOntoBack(*t_styles, *t_style))
 				{
 					t_dw_family->Release();
 					if (t_system != nil)
@@ -1098,7 +1098,7 @@ bool MCGFontGetPlatformFaceStyles(MCStringRef p_name, MCProperListRef &r_styles)
 ////////////////////////////////////////////////////////////////////////////////
 
 // Creates a DirectWrite text format object from an HFONT
-static IDWriteTextFormat* MCGDWTextFormatFromHFONT(HFONT p_hfont, MCGFloat p_size)
+static IDWriteTextFormat* OXTGDWTextFormatFromHFONT(HFONT p_hfont, OXTGFloat p_size)
 {
 	// Get the LOGFONT information for the given HFONT
 	// Note that we don't trust the height from this as it is the cell height, not "normal" height
@@ -1109,7 +1109,7 @@ static IDWriteTextFormat* MCGDWTextFormatFromHFONT(HFONT p_hfont, MCGFloat p_siz
 	// Note: same weight values in GDI and DirectWrite
 	DWRITE_FONT_WEIGHT t_font_weight = static_cast<DWRITE_FONT_WEIGHT>(t_logfont.lfWeight);
 
-	// OXT-Beyond: the engine's plain weight is "medium" (MCFW_MEDIUM, the
+	// OXT-Beyond: the engine's plain weight is "medium" (OXTFW_MEDIUM, the
 	// weight of FA_DEFAULT_STYLE), and engine/src/w32flst.cpp's weighttable
 	// puts it in the LOGFONT as FW_MEDIUM, 500, not FW_NORMAL, 400. GDI
 	// never minded: a GDI family has a regular and a bold face at most, and
@@ -1120,7 +1120,7 @@ static IDWriteTextFormat* MCGDWTextFormatFromHFONT(HFONT p_hfont, MCGFloat p_siz
 	// Medium in the Script Editor once the IDE had loaded all fourteen of
 	// its files, a heavier face than the regular one macOS and Linux draw
 	// (lnxflst.cpp asks Pango for its normal weight for anything up to
-	// MCFW_MEDIUM). Plain text asks DirectWrite for the regular weight.
+	// OXTFW_MEDIUM). Plain text asks DirectWrite for the regular weight.
 	// No textStyle asks for 500 by any other name ("medium" is plain), and
 	// every other weight is asked for as before, so the Light, Semibold
 	// and Black faces stay where "light", "demibold" and "ultrabold" find
@@ -1130,7 +1130,7 @@ static IDWriteTextFormat* MCGDWTextFormatFromHFONT(HFONT p_hfont, MCGFloat p_siz
 
 	DWRITE_FONT_STRETCH t_font_stretch = DWRITE_FONT_STRETCH_NORMAL;
 	// OXT-Beyond: the width of the face the HFONT was made for, which its
-	// LOGFONT cannot say (MCGFontSetPlatformFaceStretch)
+	// LOGFONT cannot say (OXTGFontSetPlatformFaceStretch)
 	if (s_DWFaceStretches != nil)
 	{
 		auto t_stretch = s_DWFaceStretches->find(p_hfont);
@@ -1157,10 +1157,10 @@ static IDWriteTextFormat* MCGDWTextFormatFromHFONT(HFONT p_hfont, MCGFloat p_siz
 			return t_format;
 	}
 
-	// OXT-Beyond: a name that is no family, a face's (MCGDWResolveFace)
-	if (!MCGDWCollectionHasFamily(s_DWFontCollection, t_logfont.lfFaceName))
+	// OXT-Beyond: a name that is no family, a face's (OXTGDWResolveFace)
+	if (!OXTGDWCollectionHasFamily(s_DWFontCollection, t_logfont.lfFaceName))
 	{
-		MCGDWResolvedFace t_face = MCGDWResolveFace(t_logfont.lfFaceName, t_logfont.lfWeight, t_logfont.lfItalic != 0);
+		OXTGDWResolvedFace t_face = OXTGDWResolveFace(t_logfont.lfFaceName, t_logfont.lfWeight, t_logfont.lfItalic != 0);
 		if (t_face.found &&
 			SUCCEEDED(s_DWFactory->CreateTextFormat(t_face.family.c_str(), t_face.custom ? s_DWFontCollection : nil, t_face.weight, t_face.style, t_face.stretch, t_font_size, L"en-us", &t_format)))
 			return t_format;
@@ -1173,7 +1173,7 @@ static IDWriteTextFormat* MCGDWTextFormatFromHFONT(HFONT p_hfont, MCGFloat p_siz
 }
 
 // Creates an SkPaint from a DirectWrite font face
-static inline void MCGSkPaintFromDWFontFace(IDWriteFontFace* p_face, FLOAT p_emsize, const MCGAffineTransform& p_transform, SkPaint& x_paint)
+static inline void OXTGSkPaintFromDWFontFace(IDWriteFontFace* p_face, FLOAT p_emsize, const OXTGAffineTransform& p_transform, SkPaint& x_paint)
 {
 	// Map from font face to font (requires the font collection containing the font)
 	// Search the custom collection for the font
@@ -1211,19 +1211,19 @@ static inline void MCGSkPaintFromDWFontFace(IDWriteFontFace* p_face, FLOAT p_ems
 
 	// Set the transform we're using
 	SkMatrix t_matrix;
-	MCGAffineTransformToSkMatrix(p_transform, t_matrix);
+	OXTGAffineTransformToSkMatrix(p_transform, t_matrix);
 	x_paint.setTextMatrix(&t_matrix);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont &p_font, const MCGAffineTransform &p_transform)
+OXTGFloat __OXTGContextMeasurePlatformText(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, const OXTGFont &p_font, const OXTGAffineTransform &p_transform)
 {
 	// Calculated width
 	FLOAT t_width = 0.0f;
 	
 	// Create a text format object describing the font
-	IDWriteTextFormat* t_format = MCGDWTextFormatFromHFONT(static_cast<HFONT>(p_font.fid), p_font.size);
+	IDWriteTextFormat* t_format = OXTGDWTextFormatFromHFONT(static_cast<HFONT>(p_font.fid), p_font.size);
     if (t_format != nullptr)
     {
 	    // Create a text layout for the string and this font
@@ -1246,10 +1246,10 @@ MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_
 	return t_width;
 }
 
-bool MCGContextMeasurePlatformTextImageBounds(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont &p_font, const MCGAffineTransform &p_transform, MCGRectangle &r_bounds)
+bool OXTGContextMeasurePlatformTextImageBounds(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, const OXTGFont &p_font, const OXTGAffineTransform &p_transform, OXTGRectangle &r_bounds)
 {
 	// Create a text format object describing the font
-	IDWriteTextFormat* t_format = MCGDWTextFormatFromHFONT(static_cast<HFONT>(p_font.fid), p_font.size);
+	IDWriteTextFormat* t_format = OXTGDWTextFormatFromHFONT(static_cast<HFONT>(p_font.fid), p_font.size);
 	if (t_format == nil)
 		return false;
 
@@ -1265,7 +1265,7 @@ bool MCGContextMeasurePlatformTextImageBounds(MCGContextRef self, const unichar_
 		DWRITE_TEXT_METRICS t_metrics;
 		if (SUCCEEDED(t_layout->GetMetrics(&t_metrics)) && SUCCEEDED(t_layout->GetLineMetrics(&t_line_metrics, 1, &t_line_metrics_count)))
 		{
-			r_bounds = MCGRectangleMake(t_metrics.left, -t_line_metrics.baseline, t_metrics.width, t_metrics.height);
+			r_bounds = OXTGRectangleMake(t_metrics.left, -t_line_metrics.baseline, t_metrics.width, t_metrics.height);
 			t_success = true;
 		}
 	}
@@ -1279,16 +1279,16 @@ bool MCGContextMeasurePlatformTextImageBounds(MCGContextRef self, const unichar_
 	return t_success;
 }
 
-void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, MCGPoint p_location, const MCGFont &p_font, bool p_rtl)
+void OXTGContextDrawPlatformText(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, OXTGPoint p_location, const OXTGFont &p_font, bool p_rtl)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 
 	// The transform that drawing will be using
-	MCGAffineTransform t_transform = MCGContextGetDeviceTransform(self);
+	OXTGAffineTransform t_transform = OXTGContextGetDeviceTransform(self);
 
 	// Create a text format object describing the font
-	IDWriteTextFormat* t_format = MCGDWTextFormatFromHFONT(static_cast<HFONT>(p_font.fid), p_font.size);
+	IDWriteTextFormat* t_format = OXTGDWTextFormatFromHFONT(static_cast<HFONT>(p_font.fid), p_font.size);
 	if (t_format == nil)
 		return;
 
@@ -1297,7 +1297,7 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 	IDWriteTextLayout* t_layout = nil;
 	if (SUCCEEDED(s_DWFactory->CreateTextLayout(p_text, p_length / sizeof(unichar_t), t_format, INFINITY, INFINITY, &t_layout)))
 	{
-		MCGFloat t_advance = 0.0f;
+		OXTGFloat t_advance = 0.0f;
 
 		// If the text is RTL, the advance starts from the end and decreases
 		if (p_rtl)
@@ -1318,7 +1318,7 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 		// leaves out the room that DirectWrite gives a tab.)
 		bool t_both_ways = false;
 		UINT32 t_cluster_count = 0;
-		MCAutoArray<DWRITE_CLUSTER_METRICS> t_clusters;
+		OXTAutoArray<DWRITE_CLUSTER_METRICS> t_clusters;
 		t_layout->GetClusterMetrics(nullptr, 0, &t_cluster_count);
 		if (t_clusters.New(t_cluster_count) && SUCCEEDED(t_layout->GetClusterMetrics(t_clusters.Ptr(), t_cluster_count, &t_cluster_count)))
 			for (UINT32 i = 0; i < t_cluster_count && !t_both_ways; i++)
@@ -1326,16 +1326,16 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 
         // Setup the paint
         SkPaint t_paint;
-        if (MCGContextSetupFill(self, t_paint))
+        if (OXTGContextSetupFill(self, t_paint))
         {
             // Drawing callback
             auto t_callback = [=, &t_advance, &t_paint](FLOAT p_x, FLOAT p_y, DWRITE_MEASURING_MODE p_mode, const DWRITE_GLYPH_RUN* p_run, const DWRITE_GLYPH_RUN_DESCRIPTION* p_description)
             {
                 // Apply the font face to the Skia paint object
-                MCGSkPaintFromDWFontFace(p_run->fontFace, p_run->fontEmSize, t_transform, t_paint);
+                OXTGSkPaintFromDWFontFace(p_run->fontFace, p_run->fontEmSize, t_transform, t_paint);
 
                 // disable LCD rendering when backing layer may be transparent
-                if (!MCGContextIsLayerOpaque(self))
+                if (!OXTGContextIsLayerOpaque(self))
                     t_paint.setLCDRenderText(false);
 
                 // Force anti-aliasing on so that we get nicely-rendered text
@@ -1349,7 +1349,7 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
                 // or a Hebrew word in an English text. All runs went in the
                 // text's direction, and such a one was drawn back to front.
                 bool t_run_rtl = (p_run->bidiLevel & 1) != 0;
-                MCGFloat t_run_direction = t_run_rtl ? -1.0f : 1.0f;
+                OXTGFloat t_run_direction = t_run_rtl ? -1.0f : 1.0f;
 
                 // It starts at p_x, the end from which it goes.
                 if (t_both_ways)
@@ -1358,7 +1358,7 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
                 // OXT-Beyond: a glyph that goes to the left has its right end where
                 // the run has come to, by its width in the font. A mark can have
                 // one, though it takes no room in the text.
-                MCAutoArray<DWRITE_GLYPH_METRICS> t_widths;
+                OXTAutoArray<DWRITE_GLYPH_METRICS> t_widths;
                 DWRITE_FONT_METRICS t_font_metrics;
                 if (t_run_rtl)
                 {
@@ -1371,7 +1371,7 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
                 // Loop over the glyphs in the run
                 for (UINT32 i = 0; i < p_run->glyphCount; i++)
                 {
-                    MCGFloat t_beyond_advance = 0.0f;
+                    OXTGFloat t_beyond_advance = 0.0f;
                     if (t_run_rtl)
                     {
                         // Advance the position for the next glyph
@@ -1384,8 +1384,8 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
                     }
                     
                     // Position for this glyph
-                    MCGFloat t_x = p_location.x + t_advance - t_beyond_advance;
-                    MCGFloat t_y = p_location.y;
+                    OXTGFloat t_x = p_location.x + t_advance - t_beyond_advance;
+                    OXTGFloat t_y = p_location.y;
                     if (p_run->glyphOffsets)
                     {
                         // OXT-Beyond: upwards, which is to a smaller y. A mark
@@ -1407,7 +1407,7 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
             };
             
             // Create an object to receive the "Draw" callbacks
-            auto* t_renderer = new MCGDWRenderer<decltype(t_callback)>(t_callback);
+            auto* t_renderer = new OXTGDWRenderer<decltype(t_callback)>(t_callback);
 
             // Perform the drawing
             t_layout->Draw(self, t_renderer, 0.0f, 0.0f);

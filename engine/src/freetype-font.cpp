@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <foundation.h>
 #include <foundation-auto.h>
 
@@ -26,33 +30,33 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "freetype-font.h"
 
-bool MCFreeTypeGetFontInfoFromData(FT_Library p_library, MCDataRef p_data, MCStringRef &r_name, MCStringRef &r_family, MCCustomFontStyle &r_style)
+bool OXTFreeTypeGetFontInfoFromData(FT_Library p_library, OXTDataRef p_data, OXTStringRef &r_name, OXTStringRef &r_family, OXTCustomFontStyle &r_style)
 {
 	bool t_success = true;
 
 	FT_Face t_font_face;
 	t_font_face = nil;
 	if (t_success)
-		t_success = FT_New_Memory_Face(p_library, (FT_Byte *)MCDataGetBytePtr(p_data), MCDataGetLength(p_data), 0, &t_font_face) == 0;
+		t_success = FT_New_Memory_Face(p_library, (FT_Byte *)OXTDataGetBytePtr(p_data), OXTDataGetLength(p_data), 0, &t_font_face) == 0;
 
-	MCAutoStringRef t_family;
+	OXTAutoStringRef t_family;
 	if (t_success)
-		t_success = MCStringCreateWithCString(t_font_face->family_name, &t_family);
+		t_success = OXTStringCreateWithCString(t_font_face->family_name, &t_family);
 	
 	uint32_t t_style = 0;
 	if (t_success)
 	{
-		if (MCCStringEqualCaseless(t_font_face->style_name, "bold"))
-			t_style = kMCCustomFontStyleBold;
-		else if (MCCStringEqualCaseless(t_font_face->style_name, "italic"))
-			t_style = kMCCustomFontStyleItalic;
-		else if (MCCStringEqualCaseless(t_font_face->style_name, "bold italic"))
-			t_style = kMCCustomFontStyleBoldItalic;
+		if (OXTCStringEqualCaseless(t_font_face->style_name, "bold"))
+			t_style = kOXTCustomFontStyleBold;
+		else if (OXTCStringEqualCaseless(t_font_face->style_name, "italic"))
+			t_style = kOXTCustomFontStyleItalic;
+		else if (OXTCStringEqualCaseless(t_font_face->style_name, "bold italic"))
+			t_style = kOXTCustomFontStyleBoldItalic;
 		else
-			t_style = kMCCustomFontStyleRegular;
+			t_style = kOXTCustomFontStyleRegular;
 	}
 	
-	MCAutoStringRef t_name;
+	OXTAutoStringRef t_name;
 	if (t_success)
 	{
 		FT_SfntName t_sft_name;
@@ -63,7 +67,7 @@ bool MCFreeTypeGetFontInfoFromData(FT_Library p_library, MCDataRef p_data, MCStr
 			FT_Get_Sfnt_Name(t_font_face, i, &t_sft_name);
 			if (t_sft_name.name_id == 4 && t_sft_name.platform_id == 1 && t_sft_name.encoding_id == 0 && t_sft_name.language_id == 0 && t_sft_name.string_len != 0)
 			{
-				t_success = MCStringCreateWithNativeChars((char_t *)t_sft_name.string, t_sft_name.string_len, &t_name);
+				t_success = OXTStringCreateWithNativeChars((char_t *)t_sft_name.string, t_sft_name.string_len, &t_name);
 				break;
 			}
 		}

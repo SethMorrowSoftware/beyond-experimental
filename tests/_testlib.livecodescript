@@ -742,7 +742,7 @@ command TestRunStack pOptions, pStackFilePath, pArgs
 		throw "SKIP test runs a stack in another engine, which a browser cannot start"
 	end if
 	-- Nor has an Android app: its engine's shell() always fails
-	-- (MCAndroidSystem::Shell, error 539)
+	-- (OXTAndroidSystem::Shell, error 539)
 	if the platform is "android" then
 		throw "SKIP test runs a stack in another engine, which an Android app cannot start"
 	end if
@@ -843,7 +843,7 @@ private function __MeetsRequirements pRequirement, pOptions
       -- fetches URLs, but has no sockets and no shell()
       case "sockets"
          return the platform is not "HTML5"
-      -- Nor has an Android app a shell() (MCAndroidSystem::Shell always
+      -- Nor has an Android app a shell() (OXTAndroidSystem::Shell always
       -- fails), though it has sockets
       case "shell"
          return the platform is not among the items of "HTML5,android"

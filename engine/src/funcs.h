@@ -21,7 +21,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    changed. */
 
 //
-// MCFunction class declarations
+// OXTFunction class declarations
 //
 #ifndef	FUNCTIONS_H
 #define	FUNCTIONS_H
@@ -36,77 +36,77 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCFunction : public MCExpression
+class OXTFunction : public OXTExpression
 {
 public:
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
 
 	// OXT-Beyond: whether the function reads nothing but its parameters
 	// (and the local properties, which a constant's value is worked out
 	// with at their defaults), so that a constant's value may use it
-	// (MCExpression::findnonstatic). The classes of the functions on that
+	// (OXTExpression::findnonstatic). The classes of the functions on that
 	// list say so; every other function is refused.
 	virtual bool ispure(void) const { return false; }
-	Parse_stat parsetarget(MCScriptPoint &spt, Boolean the,
-	                       Boolean needone, MCChunk *&chunk);
-    bool params_to_doubles(MCExecContext& ctxt, MCParameter *p_params, real64_t*& r_doubles, uindex_t& r_count);
+	Parse_stat parsetarget(OXTScriptPoint &spt, Boolean the,
+	                       Boolean needone, OXTChunk *&chunk);
+    bool params_to_doubles(OXTExecContext& ctxt, OXTParameter *p_params, real64_t*& r_doubles, uindex_t& r_count);
 };
 
 // Helper class that simplifies compiling of functions not taking any arguments.
-class MCConstantFunction: public MCFunction
+class OXTConstantFunction: public OXTFunction
 {
 public:
 };
 
 // Helper class that simplifies compiling of functions taking one arguments.
-class MCUnaryFunction: public MCFunction
+class OXTUnaryFunction: public OXTFunction
 {
 public:
 };
 
-// Helper class that simplifies compiling of functions taking a variable number of of MCParameters.
-class MCParamFunction: public MCFunction
+// Helper class that simplifies compiling of functions taking a variable number of of OXTParameters.
+class OXTParamFunction: public OXTFunction
 {
 public:
-    bool params_to_doubles(MCExecContext &ctxt, real64_t *&r_doubles, uindex_t &r_count);
+    bool params_to_doubles(OXTExecContext &ctxt, real64_t *&r_doubles, uindex_t &r_count);
 
-	// OXT-Beyond: MCExpression::findnonstatic, for a function on the list
+	// OXT-Beyond: OXTExpression::findnonstatic, for a function on the list
 	// (ispure) whose parameters are a constant's value's parts
-	virtual MCExpression *findnonstatic(void);
+	virtual OXTExpression *findnonstatic(void);
 
 protected:
-    MCParameter* params;
+    OXTParameter* params;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Helper class that simplifies evaluation of functions not taking any arguments.
-template<typename ReturnType, void (*EvalFunction)(MCExecContext&, typename MCExecValueTraits<ReturnType>::out_type)>
-class MCConstantFunctionCtxt: public MCConstantFunction
+template<typename ReturnType, void (*EvalFunction)(OXTExecContext&, typename OXTExecValueTraits<ReturnType>::out_type)>
+class OXTConstantFunctionCtxt: public OXTConstantFunction
 {
 public:
-	void eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+	void eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
 	{
 		ReturnType t_result;
 		EvalFunction(ctxt, t_result);
 		if (!ctxt . HasError())
-			MCExecValueTraits<ReturnType>::set(r_value, t_result);
+			OXTExecValueTraits<ReturnType>::set(r_value, t_result);
 	}
 };
 
 template<typename ParamType,
          typename ReturnType,
-         void (*EvalFunction)(MCExecContext&, typename MCExecValueTraits<ParamType>::in_type, typename MCExecValueTraits<ReturnType>::out_type),
+         void (*EvalFunction)(OXTExecContext&, typename OXTExecValueTraits<ParamType>::in_type, typename OXTExecValueTraits<ReturnType>::out_type),
          Exec_errors EvalError,
          Parse_errors ParseError>
-class MCUnaryFunctionCtxt: public MCUnaryFunction
+class OXTUnaryFunctionCtxt: public OXTUnaryFunction
 {
 public:
-    MCUnaryFunctionCtxt() { m_expression = nil; }
+    OXTUnaryFunctionCtxt() { m_expression = nil; }
 
-    virtual ~MCUnaryFunctionCtxt() { delete m_expression; }
+    virtual ~OXTUnaryFunctionCtxt() { delete m_expression; }
 
-    virtual Parse_stat parse(MCScriptPoint &sp, Boolean the)
+    virtual Parse_stat parse(OXTScriptPoint &sp, Boolean the)
     {
         if (sp.is_eol())
         {
@@ -123,25 +123,25 @@ public:
         return PS_NORMAL;
     }
 
-    virtual void eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+    virtual void eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
     {
         ReturnType t_result;
         ParamType t_param;
 
-        if (!MCExecValueTraits<ParamType>::eval(ctxt, m_expression, EvalError, t_param))
+        if (!OXTExecValueTraits<ParamType>::eval(ctxt, m_expression, EvalError, t_param))
             return;
 
         EvalFunction(ctxt, t_param, t_result);
 
-        MCExecValueTraits<ParamType>::release(t_param);
+        OXTExecValueTraits<ParamType>::release(t_param);
 
         if (!ctxt . HasError())
-            MCExecValueTraits<ReturnType>::set(r_value, t_result);
+            OXTExecValueTraits<ReturnType>::set(r_value, t_result);
     }
 
-	// OXT-Beyond: MCExpression::findnonstatic, for a function on the list
+	// OXT-Beyond: OXTExpression::findnonstatic, for a function on the list
 	// (ispure) whose parameter is a constant's value's part
-	virtual MCExpression *findnonstatic(void)
+	virtual OXTExpression *findnonstatic(void)
 	{
 		if (!ispure())
 			return this;
@@ -149,31 +149,31 @@ public:
 	}
 
 protected:
-    MCExpression *m_expression;
+    OXTExpression *m_expression;
 };
 
-template<void (*EvalExprMethod)(MCExecContext &, real64_t*, uindex_t, real64_t&),
+template<void (*EvalExprMethod)(OXTExecContext &, real64_t*, uindex_t, real64_t&),
          Exec_errors EvalError,
          Parse_errors ParseError>
-class MCParamFunctionCtxt: public MCParamFunction
+class OXTParamFunctionCtxt: public OXTParamFunction
 {
 public:
-    MCParamFunctionCtxt()
+    OXTParamFunctionCtxt()
     {
         params = nil;
     }
 
-    virtual ~MCParamFunctionCtxt()
+    virtual ~OXTParamFunctionCtxt()
     {
         while (params != nil)
         {
-            MCParameter *tparams = params;
+            OXTParameter *tparams = params;
             params = params->getnext();
             delete tparams;
         }
     }
 
-    virtual Parse_stat parse(MCScriptPoint &sp, Boolean the)
+    virtual Parse_stat parse(OXTScriptPoint &sp, Boolean the)
     {
         initpoint(sp);
 
@@ -185,9 +185,9 @@ public:
         return PS_NORMAL;
     }
 
-    void eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+    void eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
     {
-        MCAutoArray<real64_t> t_values;
+        OXTAutoArray<real64_t> t_values;
         real64_t t_result;
 
         if (!params_to_doubles(ctxt, t_values.PtrRef(), t_values.SizeRef()))
@@ -201,2245 +201,2245 @@ public:
         if (!ctxt . HasError())
         {
             r_value . double_value = t_result;
-            r_value . type = kMCExecValueTypeDouble;
+            r_value . type = kOXTExecValueTypeDouble;
         }
     }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCArrayDecode: public MCUnaryFunctionCtxt<MCDataRef, MCArrayRef, MCArraysEvalArrayDecode, EE_ARRAYDECODE_BADSOURCE, PE_ARRAYDECODE_BADPARAM>
+class OXTArrayDecode: public OXTUnaryFunctionCtxt<OXTDataRef, OXTArrayRef, OXTArraysEvalArrayDecode, EE_ARRAYDECODE_BADSOURCE, PE_ARRAYDECODE_BADPARAM>
 {
 public:
-    MCArrayDecode(){}
-    virtual ~MCArrayDecode(){}
+    OXTArrayDecode(){}
+    virtual ~OXTArrayDecode(){}
 
     // OXT-Beyond: bytes that arrayEncode did not make can stand for a number,
     // a text or nothing, and a script gets that. What wants an array of it
     // ("the keys of arrayDecode(tBytes)") has to see that it is none: it went
     // through it as if it were one.
-    virtual void eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+    virtual void eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
     {
-        MCUnaryFunctionCtxt::eval_ctxt(ctxt, r_value);
+        OXTUnaryFunctionCtxt::eval_ctxt(ctxt, r_value);
         if (!ctxt . HasError() &&
-            MCValueGetTypeCode(r_value . arrayref_value) != kMCValueTypeCodeArray)
-            r_value . type = kMCExecValueTypeValueRef;
+            OXTValueGetTypeCode(r_value . arrayref_value) != kOXTValueTypeCodeArray)
+            r_value . type = kOXTExecValueTypeValueRef;
     }
 };
 
-class MCArrayEncode: public MCFunction
+class OXTArrayEncode: public OXTFunction
 {
-    MCExpression *source;
-    MCExpression *version;
+    OXTExpression *source;
+    OXTExpression *version;
 public:
-    MCArrayEncode()
+    OXTArrayEncode()
     {
         source = version = NULL;
     }
 
-    virtual ~MCArrayEncode();
-    virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+    virtual ~OXTArrayEncode();
+    virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCBase64Decode : public MCUnaryFunctionCtxt<MCStringRef, MCDataRef, MCFiltersEvalBase64Decode, EE_BASE64DECODE_BADSOURCE, PE_BASE64DECODE_BADPARAM>
+class OXTBase64Decode : public OXTUnaryFunctionCtxt<OXTStringRef, OXTDataRef, OXTFiltersEvalBase64Decode, EE_BASE64DECODE_BADSOURCE, PE_BASE64DECODE_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCBase64Decode() {}
-    virtual ~MCBase64Decode(){}
+    OXTBase64Decode() {}
+    virtual ~OXTBase64Decode(){}
 };
 
-class MCBase64Encode : public MCUnaryFunctionCtxt<MCDataRef, MCStringRef, MCFiltersEvalBase64Encode, EE_BASE64ENCODE_BADSOURCE, PE_BASE64ENCODE_BADPARAM>
+class OXTBase64Encode : public OXTUnaryFunctionCtxt<OXTDataRef, OXTStringRef, OXTFiltersEvalBase64Encode, EE_BASE64ENCODE_BADSOURCE, PE_BASE64ENCODE_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCBase64Encode(){}
-    virtual ~MCBase64Encode(){}
+    OXTBase64Encode(){}
+    virtual ~OXTBase64Encode(){}
 };
 
-class MCBaseConvert : public MCFunction
+class OXTBaseConvert : public OXTFunction
 {
-	MCExpression *source;
-	MCExpression *sourcebase;
-    MCExpression *destbase;
+	OXTExpression *source;
+	OXTExpression *sourcebase;
+    OXTExpression *destbase;
 public:
-	MCBaseConvert()
+	OXTBaseConvert()
 	{
 		source = sourcebase = destbase = NULL;
 	}
-	virtual ~MCBaseConvert();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTBaseConvert();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 	// OXT-Beyond: on the list of functions a constant's value may use
-	// (MCExpression::findnonstatic)
-	virtual MCExpression *findnonstatic(void);
+	// (OXTExpression::findnonstatic)
+	virtual OXTExpression *findnonstatic(void);
 };
 
 // AL-2014-10-17: [[ BiDi ]] Returns the result of applying the bi-directional algorithm to text
-class MCBidiDirection : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCStringsEvalBidiDirection, EE_BIDIDIRECTION_BADSOURCE, PE_BIDIDIRECTION_BADPARAM>
+class OXTBidiDirection : public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTStringsEvalBidiDirection, EE_BIDIDIRECTION_BADSOURCE, PE_BIDIDIRECTION_BADPARAM>
 {
 public:
-    MCBidiDirection(){}
-    virtual ~MCBidiDirection(){}
+    OXTBidiDirection(){}
+    virtual ~OXTBidiDirection(){}
 };
 
-class MCBinaryEncode : public MCFunction
+class OXTBinaryEncode : public OXTFunction
 {
-	MCParameter *params;
+	OXTParameter *params;
 public:
-	MCBinaryEncode()
+	OXTBinaryEncode()
 	{
 		params = NULL;
 	}
-	virtual ~MCBinaryEncode();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTBinaryEncode();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCBinaryDecode : public MCFunction
+class OXTBinaryDecode : public OXTFunction
 {
-	MCParameter *params;
+	OXTParameter *params;
 public:
-	MCBinaryDecode()
+	OXTBinaryDecode()
 	{
 		params = NULL;
 	}
-	virtual ~MCBinaryDecode();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTBinaryDecode();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCBuildNumber : public MCConstantFunctionCtxt<integer_t, MCEngineEvalBuildNumber>
+class OXTBuildNumber : public OXTConstantFunctionCtxt<integer_t, OXTEngineEvalBuildNumber>
 {
 public:
 };
 
-class MCCachedUrls : public MCConstantFunctionCtxt<MCStringRef, MCNetworkEvalCachedUrls>
+class OXTCachedUrls : public OXTConstantFunctionCtxt<OXTStringRef, OXTNetworkEvalCachedUrls>
 {
 public:
 };
 
-class MCCapsLockKey : public MCConstantFunctionCtxt<MCNameRef, MCInterfaceEvalCapsLockKey>
+class OXTCapsLockKey : public OXTConstantFunctionCtxt<OXTNameRef, OXTInterfaceEvalCapsLockKey>
 {
 public:
 };
 
-class MCCharToNum : public MCUnaryFunctionCtxt<MCValueRef, MCValueRef, MCStringsEvalCharToNum, EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM>
-{
-public:
-    virtual bool ispure(void) const { return true; }
-    MCCharToNum(){}
-    virtual ~MCCharToNum(){}
-};
-
-class MCByteToNum : public MCUnaryFunctionCtxt<MCStringRef, integer_t, MCStringsEvalByteToNum, EE_BYTETONUM_BADSOURCE, PE_BYTETONUM_BADPARAM>
+class OXTCharToNum : public OXTUnaryFunctionCtxt<OXTValueRef, OXTValueRef, OXTStringsEvalCharToNum, EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCByteToNum(){}
-    virtual ~MCByteToNum(){}
+    OXTCharToNum(){}
+    virtual ~OXTCharToNum(){}
 };
 
-class MCChunkOffset : public MCFunction
+class OXTByteToNum : public OXTUnaryFunctionCtxt<OXTStringRef, integer_t, OXTStringsEvalByteToNum, EE_BYTETONUM_BADSOURCE, PE_BYTETONUM_BADPARAM>
 {
-	MCExpression *part;
-	MCExpression *whole;
-	MCExpression *offset;
+public:
+    virtual bool ispure(void) const { return true; }
+    OXTByteToNum(){}
+    virtual ~OXTByteToNum(){}
+};
+
+class OXTChunkOffset : public OXTFunction
+{
+	OXTExpression *part;
+	OXTExpression *whole;
+	OXTExpression *offset;
 protected:
 	Chunk_term delimiter;
 public:
-	MCChunkOffset()
+	OXTChunkOffset()
 	{
 		part = whole = offset = NULL;
 	}
-	virtual ~MCChunkOffset();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTChunkOffset();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 	// OXT-Beyond: on the list of functions a constant's value may use
-	// (MCExpression::findnonstatic)
-	virtual MCExpression *findnonstatic(void);
+	// (OXTExpression::findnonstatic)
+	virtual OXTExpression *findnonstatic(void);
 };
 
-class MCClipboardFunc : public MCConstantFunctionCtxt<MCNameRef, MCPasteboardEvalClipboard>
+class OXTClipboardFunc : public OXTConstantFunctionCtxt<OXTNameRef, OXTPasteboardEvalClipboard>
 {
 public:
 };
 
-class MCCompress : public MCUnaryFunctionCtxt<MCDataRef, MCDataRef, MCFiltersEvalCompress, EE_COMPRESS_BADSOURCE, PE_COMPRESS_BADPARAM>
+class OXTCompress : public OXTUnaryFunctionCtxt<OXTDataRef, OXTDataRef, OXTFiltersEvalCompress, EE_COMPRESS_BADSOURCE, PE_COMPRESS_BADPARAM>
 {
 public:
-    MCCompress(){}
-    virtual ~MCCompress(){}
+    OXTCompress(){}
+    virtual ~OXTCompress(){}
 };
 
-class MCConstantNames : public MCConstantFunctionCtxt<MCStringRef, MCEngineEvalConstantNames>
+class OXTConstantNames : public OXTConstantFunctionCtxt<OXTStringRef, OXTEngineEvalConstantNames>
 {
 public:
 
 };
 
-class MCItemOffset : public MCChunkOffset
+class OXTItemOffset : public OXTChunkOffset
 {
 public:
-	MCItemOffset()
+	OXTItemOffset()
 	{
 		delimiter = CT_ITEM;
 	}
 };
 
-class MCLineOffset : public MCChunkOffset
+class OXTLineOffset : public OXTChunkOffset
 {
 public:
-	MCLineOffset()
+	OXTLineOffset()
 	{
 		delimiter = CT_LINE;
 	}
 };
 
-class MCOffset : public MCChunkOffset
+class OXTOffset : public OXTChunkOffset
 {
 public:
-	MCOffset()
+	OXTOffset()
 	{
 		delimiter = CT_CHARACTER;
 	}
 };
 
-class MCWordOffset : public MCChunkOffset
+class OXTWordOffset : public OXTChunkOffset
 {
 public:
-	MCWordOffset()
+	OXTWordOffset()
 	{
 		delimiter = CT_WORD;
 	}
 };
 
-class MCParagraphOffset : public MCChunkOffset
+class OXTParagraphOffset : public OXTChunkOffset
 {
 public:
-	MCParagraphOffset()
+	OXTParagraphOffset()
 	{
 		delimiter = CT_PARAGRAPH;
 	}
 };
 
-class MCSentenceOffset : public MCChunkOffset
+class OXTSentenceOffset : public OXTChunkOffset
 {
 public:
-	MCSentenceOffset()
+	OXTSentenceOffset()
 	{
 		delimiter = CT_SENTENCE;
 	}
 };
 
-class MCTrueWordOffset : public MCChunkOffset
+class OXTTrueWordOffset : public OXTChunkOffset
 {
 public:
-	MCTrueWordOffset()
+	OXTTrueWordOffset()
 	{
 		delimiter = CT_TRUEWORD;
 	}
 };
 
-class MCCodepointOffset : public MCChunkOffset
+class OXTCodepointOffset : public OXTChunkOffset
 {
 public:
-	MCCodepointOffset()
+	OXTCodepointOffset()
 	{
 		delimiter = CT_CODEPOINT;
 	}
 };
 
-class MCCodeunitOffset : public MCChunkOffset
+class OXTCodeunitOffset : public OXTChunkOffset
 {
 public:
-	MCCodeunitOffset()
+	OXTCodeunitOffset()
 	{
 		delimiter = CT_CODEUNIT;
 	}
 };
 
-class MCByteOffset : public MCChunkOffset
+class OXTByteOffset : public OXTChunkOffset
 {
 public:
-	MCByteOffset()
+	OXTByteOffset()
 	{
 		delimiter = CT_BYTE;
 	}
 };
 
-class MCTokenOffset : public MCChunkOffset
+class OXTTokenOffset : public OXTChunkOffset
 {
 public:
-    MCTokenOffset()
+    OXTTokenOffset()
     {
         delimiter = CT_TOKEN;
     }
 };
 
-class MCClickChar : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalClickChar>
+class OXTClickChar : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalClickChar>
 {
 public:
 };
 
-class MCClickCharChunk : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalClickCharChunk>
+class OXTClickCharChunk : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalClickCharChunk>
 {
 public:
 };
 
-class MCClickChunk : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalClickChunk>
+class OXTClickChunk : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalClickChunk>
 {
 public:
 };
 
-class MCClickField : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalClickField>
+class OXTClickField : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalClickField>
 {
 public:
 };
 
-class MCClickH : public MCConstantFunctionCtxt<integer_t, MCInterfaceEvalClickH>
+class OXTClickH : public OXTConstantFunctionCtxt<integer_t, OXTInterfaceEvalClickH>
 {
 public:
 };
 
-class MCClickLine : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalClickLine>
+class OXTClickLine : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalClickLine>
 {
 public:
 };
 
-class MCCommandArguments : public MCFunction
+class OXTCommandArguments : public OXTFunction
 {
-    MCAutoPointer<MCExpression> argument_index;
+    OXTAutoPointer<OXTExpression> argument_index;
 public:
-    MCCommandArguments() :
+    OXTCommandArguments() :
         argument_index(nullptr)
     {
     }
-    virtual Parse_stat parse(MCScriptPoint &sp, Boolean the);
-    virtual void eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value);
+    virtual Parse_stat parse(OXTScriptPoint &sp, Boolean the);
+    virtual void eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value);
 };
 
-class MCCommandName : public MCFunction
+class OXTCommandName : public OXTFunction
 {
 public:
-    virtual void eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value);
+    virtual void eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value);
 };
 
-class MCClickLoc : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalClickLoc>
-{
-public:
-};
-
-class MCClickStack : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalClickStack>
+class OXTClickLoc : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalClickLoc>
 {
 public:
 };
 
-class MCClickText : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalClickText>
+class OXTClickStack : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalClickStack>
 {
 public:
 };
 
-class MCClickV : public MCConstantFunctionCtxt<integer_t, MCInterfaceEvalClickV>
+class OXTClickText : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalClickText>
 {
 public:
 };
 
-class MCColorNames : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalColorNames>
+class OXTClickV : public OXTConstantFunctionCtxt<integer_t, OXTInterfaceEvalClickV>
 {
 public:
-
 };
 
-class MCCommandNames : public MCConstantFunctionCtxt<MCStringRef, MCEngineEvalCommandNames>
+class OXTColorNames : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalColorNames>
 {
 public:
 
 };
 
-class MCCommandKey : public MCConstantFunctionCtxt<MCNameRef, MCInterfaceEvalCommandKey>
+class OXTCommandNames : public OXTConstantFunctionCtxt<OXTStringRef, OXTEngineEvalCommandNames>
+{
+public:
+
+};
+
+class OXTCommandKey : public OXTConstantFunctionCtxt<OXTNameRef, OXTInterfaceEvalCommandKey>
 {
 public:
 };
 
-class MCControlKey : public MCConstantFunctionCtxt<MCNameRef, MCInterfaceEvalControlKey>
+class OXTControlKey : public OXTConstantFunctionCtxt<OXTNameRef, OXTInterfaceEvalControlKey>
 {
 public:
 };
 
-class MCDate : public MCConstantFunctionCtxt<MCStringRef, MCDateTimeEvalDate>
+class OXTDate : public OXTConstantFunctionCtxt<OXTStringRef, OXTDateTimeEvalDate>
 {
 public:
 };
 
-class MCDateFormat : public MCConstantFunctionCtxt<MCStringRef, MCDateTimeEvalDateFormat>
+class OXTDateFormat : public OXTConstantFunctionCtxt<OXTStringRef, OXTDateTimeEvalDateFormat>
 {
 public:
 };
 
-class MCDecompress : public MCUnaryFunctionCtxt<MCDataRef, MCDataRef, MCFiltersEvalDecompress, EE_DECOMPRESS_BADSOURCE, PE_DECOMPRESS_BADPARAM>
+class OXTDecompress : public OXTUnaryFunctionCtxt<OXTDataRef, OXTDataRef, OXTFiltersEvalDecompress, EE_DECOMPRESS_BADSOURCE, PE_DECOMPRESS_BADPARAM>
 {
 public:
-    MCDecompress(){}
-    virtual ~MCDecompress(){}
+    OXTDecompress(){}
+    virtual ~OXTDecompress(){}
 };
 
-class MCDiskSpace : public MCConstantFunctionCtxt<double, MCFilesEvalDiskSpace>
-{
-public:
-};
-
-class MCDNSServers : public MCConstantFunctionCtxt<MCStringRef, MCNetworkEvalDNSServers>
+class OXTDiskSpace : public OXTConstantFunctionCtxt<double, OXTFilesEvalDiskSpace>
 {
 public:
 };
 
-class MCDragDestination: public MCConstantFunctionCtxt<MCStringRef, MCPasteboardEvalDragDestination>
+class OXTDNSServers : public OXTConstantFunctionCtxt<OXTStringRef, OXTNetworkEvalDNSServers>
 {
 public:
 };
 
-class MCDragSource: public MCConstantFunctionCtxt<MCStringRef, MCPasteboardEvalDragSource>
+class OXTDragDestination: public OXTConstantFunctionCtxt<OXTStringRef, OXTPasteboardEvalDragDestination>
 {
 public:
 };
 
-class MCDriverNames : public MCConstantFunctionCtxt<MCStringRef, MCFilesEvalDriverNames>
+class OXTDragSource: public OXTConstantFunctionCtxt<OXTStringRef, OXTPasteboardEvalDragSource>
 {
-	MCExpression *type;
 public:
-	MCDriverNames()
+};
+
+class OXTDriverNames : public OXTConstantFunctionCtxt<OXTStringRef, OXTFilesEvalDriverNames>
+{
+	OXTExpression *type;
+public:
+	OXTDriverNames()
 	{
 		type = NULL;
 	}
-	virtual ~MCDriverNames();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
+	virtual ~OXTDriverNames();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
 };
 
-class MCDrives : public MCConstantFunctionCtxt<MCStringRef, MCFilesEvalDrives>
+class OXTDrives : public OXTConstantFunctionCtxt<OXTStringRef, OXTFilesEvalDrives>
 {
-	MCExpression *type;
+	OXTExpression *type;
 public:
-	MCDrives()
+	OXTDrives()
 	{
 		type = NULL;
 	}
-	virtual ~MCDrives();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
+	virtual ~OXTDrives();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
 };
 
-class MCDropChunk: public MCConstantFunctionCtxt<MCStringRef, MCPasteboardEvalDropChunk>
+class OXTDropChunk: public OXTConstantFunctionCtxt<OXTStringRef, OXTPasteboardEvalDropChunk>
 {
 public:
 };
 
-class MCQTEffects : public MCConstantFunctionCtxt<MCStringRef, MCMultimediaEvalQTEffects>
+class OXTQTEffects : public OXTConstantFunctionCtxt<OXTStringRef, OXTMultimediaEvalQTEffects>
 {
 public:
 };
 
-class MCRecordCompressionTypes: public MCConstantFunctionCtxt<MCStringRef, MCMultimediaEvalRecordCompressionTypes>
+class OXTRecordCompressionTypes: public OXTConstantFunctionCtxt<OXTStringRef, OXTMultimediaEvalRecordCompressionTypes>
 {
 public:
 };
 
-class MCRecordFormats: public MCConstantFunctionCtxt<MCStringRef, MCMultimediaEvalRecordFormats>
+class OXTRecordFormats: public OXTConstantFunctionCtxt<OXTStringRef, OXTMultimediaEvalRecordFormats>
 {
 public:
 };
 
-class MCRecordLoudness : public MCConstantFunctionCtxt<integer_t, MCMultimediaEvalRecordLoudness>
+class OXTRecordLoudness : public OXTConstantFunctionCtxt<integer_t, OXTMultimediaEvalRecordLoudness>
 {
 public:
 };
 
-class MCEnvironment : public MCConstantFunctionCtxt<MCNameRef, MCEngineEvalEnvironment>
+class OXTEnvironment : public OXTConstantFunctionCtxt<OXTNameRef, OXTEngineEvalEnvironment>
 {
 public:
 };
 
-class MCEncrypt : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCSecurityEvalEncrypt, EE_ENCRYPT_BADSOURCE, PE_ENCRYPT_BADPARAM>
+class OXTEncrypt : public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTSecurityEvalEncrypt, EE_ENCRYPT_BADSOURCE, PE_ENCRYPT_BADPARAM>
 {
 public:
-    MCEncrypt(){}
-    virtual ~MCEncrypt(){}
+    OXTEncrypt(){}
+    virtual ~OXTEncrypt(){}
 };
 
-class MCEventCapsLockKey : public MCConstantFunctionCtxt<MCNameRef, MCInterfaceEvalEventCapsLockKey>
-{
-public:
-};
-
-class MCEventCommandKey : public MCConstantFunctionCtxt<MCNameRef, MCInterfaceEvalEventCommandKey>
+class OXTEventCapsLockKey : public OXTConstantFunctionCtxt<OXTNameRef, OXTInterfaceEvalEventCapsLockKey>
 {
 public:
 };
 
-class MCEventControlKey : public MCConstantFunctionCtxt<MCNameRef, MCInterfaceEvalEventControlKey>
+class OXTEventCommandKey : public OXTConstantFunctionCtxt<OXTNameRef, OXTInterfaceEvalEventCommandKey>
 {
 public:
 };
 
-class MCEventOptionKey : public MCConstantFunctionCtxt<MCNameRef, MCInterfaceEvalEventOptionKey>
+class OXTEventControlKey : public OXTConstantFunctionCtxt<OXTNameRef, OXTInterfaceEvalEventControlKey>
 {
 public:
 };
 
-class MCEventShiftKey : public MCConstantFunctionCtxt<MCNameRef, MCInterfaceEvalEventShiftKey>
+class OXTEventOptionKey : public OXTConstantFunctionCtxt<OXTNameRef, OXTInterfaceEvalEventOptionKey>
 {
 public:
 };
 
-class MCExists : public MCFunction
+class OXTEventShiftKey : public OXTConstantFunctionCtxt<OXTNameRef, OXTInterfaceEvalEventShiftKey>
 {
-	MCChunk *object;
 public:
-	MCExists()
+};
+
+class OXTExists : public OXTFunction
+{
+	OXTChunk *object;
+public:
+	OXTExists()
 	{
 		object = NULL;
 	}
-	virtual ~MCExists();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTExists();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCExtents : public MCUnaryFunctionCtxt<MCArrayRef, MCStringRef, MCArraysEvalExtents, EE_EXTENTS_BADSOURCE, PE_EXTENTS_BADPARAM>
+class OXTExtents : public OXTUnaryFunctionCtxt<OXTArrayRef, OXTStringRef, OXTArraysEvalExtents, EE_EXTENTS_BADSOURCE, PE_EXTENTS_BADPARAM>
 {
 public:
-    MCExtents(){}
-    virtual ~MCExtents(){}
+    OXTExtents(){}
+    virtual ~OXTExtents(){}
 };
 
-class MCFileItems : public MCFunction
+class OXTFileItems : public OXTFunction
 {
 public:
-	MCFileItems(bool p_files) : m_folder(nil), m_kind(nullptr), m_files(p_files)  {}
-	virtual ~MCFileItems();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean p_is_the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	OXTFileItems(bool p_files) : m_folder(nil), m_kind(nullptr), m_files(p_files)  {}
+	virtual ~OXTFileItems();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean p_is_the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 private:
-	MCExpression *m_folder;
-    MCExpression *m_kind;
+	OXTExpression *m_folder;
+    OXTExpression *m_kind;
     bool m_files;
 };
 
-class MCFlushEvents : public MCUnaryFunctionCtxt<MCNameRef, MCStringRef, MCInterfaceEvalFlushEvents, EE_FLUSHEVENTS_BADTYPE, PE_FLUSHEVENTS_BADPARAM>
+class OXTFlushEvents : public OXTUnaryFunctionCtxt<OXTNameRef, OXTStringRef, OXTInterfaceEvalFlushEvents, EE_FLUSHEVENTS_BADTYPE, PE_FLUSHEVENTS_BADPARAM>
 {
 public:
-    MCFlushEvents(){}
-    virtual ~MCFlushEvents(){}
+    OXTFlushEvents(){}
+    virtual ~OXTFlushEvents(){}
 };
 
-class MCFocusedObject : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalFocusedObject>
+class OXTFocusedObject : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalFocusedObject>
 {
 public:
 };
 
-class MCFontNames : public MCUnaryFunction
+class OXTFontNames : public OXTUnaryFunction
 {
-	MCExpression *type;
+	OXTExpression *type;
 public:
-	MCFontNames()
+	OXTFontNames()
 	{
 		type = NULL;
 	}
-	virtual ~MCFontNames();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-    virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+	virtual ~OXTFontNames();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+    virtual void eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value);
 };
 
-class MCFontLanguage : public MCUnaryFunctionCtxt<MCStringRef, MCNameRef, MCTextEvalFontLanguage, EE_FONTLANGUAGE_BADFONTNAME, PE_FONTLANGUAGE_BADPARAM>
+class OXTFontLanguage : public OXTUnaryFunctionCtxt<OXTStringRef, OXTNameRef, OXTTextEvalFontLanguage, EE_FONTLANGUAGE_BADFONTNAME, PE_FONTLANGUAGE_BADPARAM>
 {
 public:
-    MCFontLanguage(){}
-    virtual ~MCFontLanguage(){}
+    OXTFontLanguage(){}
+    virtual ~OXTFontLanguage(){}
 };
 
 
-class MCFontSizes : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCTextEvalFontSizes, EE_FONTSIZES_BADFONTNAME, PE_FONTSIZES_BADPARAM>
+class OXTFontSizes : public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTTextEvalFontSizes, EE_FONTSIZES_BADFONTNAME, PE_FONTSIZES_BADPARAM>
 {
 public:
-    MCFontSizes(){}
-    virtual ~MCFontSizes(){}
+    OXTFontSizes(){}
+    virtual ~OXTFontSizes(){}
 };
 
-class MCFontStyles : public MCFunction
+class OXTFontStyles : public OXTFunction
 {
-	MCExpression *fontname;
-	MCExpression *fontsize;
+	OXTExpression *fontname;
+	OXTExpression *fontsize;
 	// OXT-Beyond: the optional third parameter, "faces"
-	MCExpression *kind;
+	OXTExpression *kind;
 public:
-	MCFontStyles()
+	OXTFontStyles()
 	{
 		fontname = fontsize = kind = NULL;
 	}
-	virtual ~MCFontStyles();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTFontStyles();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCFormat : public MCFunction
+class OXTFormat : public OXTFunction
 {
-	MCParameter *params;
+	OXTParameter *params;
 public:
-	MCFormat()
+	OXTFormat()
 	{
 		params = NULL;
 	}
-	virtual ~MCFormat();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTFormat();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 	// OXT-Beyond: on the list of functions a constant's value may use
-	// (MCExpression::findnonstatic)
-	virtual MCExpression *findnonstatic(void);
+	// (OXTExpression::findnonstatic)
+	virtual OXTExpression *findnonstatic(void);
 };
 
-class MCFoundChunk : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalFoundChunk>
+class OXTFoundChunk : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalFoundChunk>
 {
 public:
 };
 
-class MCFoundField : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalFoundField>
+class OXTFoundField : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalFoundField>
 {
 public:
 };
 
-class MCFoundLine : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalFoundLine>
+class OXTFoundLine : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalFoundLine>
 {
 public:
 };
 
-class MCFoundLoc : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalFoundLoc>
+class OXTFoundLoc : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalFoundLoc>
 {
 public:
 };
 
-class MCFoundText : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalFoundText>
+class OXTFoundText : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalFoundText>
 {
 public:
 };
 
-class MCFunctionNames : public MCConstantFunctionCtxt<MCStringRef, MCEngineEvalFunctionNames>
+class OXTFunctionNames : public OXTConstantFunctionCtxt<OXTStringRef, OXTEngineEvalFunctionNames>
 {
 public:
 };
 
-class MCGlobalLoc : public MCUnaryFunctionCtxt<MCPoint, MCPoint, MCInterfaceEvalGlobalLoc, EE_GLOBALLOC_NAP, PE_GLOBALLOC_BADPOINT>
+class OXTGlobalLoc : public OXTUnaryFunctionCtxt<OXTPoint, OXTPoint, OXTInterfaceEvalGlobalLoc, EE_GLOBALLOC_NAP, PE_GLOBALLOC_BADPOINT>
 {
 public:
-    MCGlobalLoc(){}
-    virtual ~MCGlobalLoc(){}
+    OXTGlobalLoc(){}
+    virtual ~OXTGlobalLoc(){}
 };
 
-class MCGlobals : public MCConstantFunctionCtxt<MCStringRef, MCEngineEvalGlobalNames>
-{
-public:
-};
-
-class MCHasMemory : public MCUnaryFunctionCtxt<uinteger_t, bool, MCLegacyEvalHasMemory, EE_HASMEMORY_BADAMOUNT, PE_HASMEMORY_BADPARAM>
-{
-public:
-    MCHasMemory(){}
-    virtual ~MCHasMemory(){}
-};
-
-class MCHeapSpace : public MCConstantFunctionCtxt<integer_t, MCLegacyEvalHeapSpace>
+class OXTGlobals : public OXTConstantFunctionCtxt<OXTStringRef, OXTEngineEvalGlobalNames>
 {
 public:
 };
 
-class MCHostAddress : public MCUnaryFunctionCtxt<MCNameRef, MCStringRef, MCNetworkEvalHostAddress, EE_HOSTADDRESS_BADSOCKET, PE_HOSTADDRESS_BADSOCKET>
+class OXTHasMemory : public OXTUnaryFunctionCtxt<uinteger_t, bool, OXTLegacyEvalHasMemory, EE_HASMEMORY_BADAMOUNT, PE_HASMEMORY_BADPARAM>
 {
 public:
-    MCHostAddress(){}
-    virtual ~MCHostAddress(){}
+    OXTHasMemory(){}
+    virtual ~OXTHasMemory(){}
 };
 
-class MCHostAtoN : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCNetworkEvalHostAddressToName, EE_HOSTATON_BADADDRESS, PE_HOSTATON_BADADDRESS>
-{
-public:
-    MCHostAtoN(){}
-    virtual ~MCHostAtoN(){}
-};
-
-class MCHostName : public MCConstantFunctionCtxt<MCStringRef, MCNetworkEvalHostName>
+class OXTHeapSpace : public OXTConstantFunctionCtxt<integer_t, OXTLegacyEvalHeapSpace>
 {
 public:
 };
 
-class MCHostNtoA : public MCFunction
+class OXTHostAddress : public OXTUnaryFunctionCtxt<OXTNameRef, OXTStringRef, OXTNetworkEvalHostAddress, EE_HOSTADDRESS_BADSOCKET, PE_HOSTADDRESS_BADSOCKET>
 {
-	MCExpression *name;
-	MCExpression *message;
 public:
-	MCHostNtoA()
+    OXTHostAddress(){}
+    virtual ~OXTHostAddress(){}
+};
+
+class OXTHostAtoN : public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTNetworkEvalHostAddressToName, EE_HOSTATON_BADADDRESS, PE_HOSTATON_BADADDRESS>
+{
+public:
+    OXTHostAtoN(){}
+    virtual ~OXTHostAtoN(){}
+};
+
+class OXTHostName : public OXTConstantFunctionCtxt<OXTStringRef, OXTNetworkEvalHostName>
+{
+public:
+};
+
+class OXTHostNtoA : public OXTFunction
+{
+	OXTExpression *name;
+	OXTExpression *message;
+public:
+	OXTHostNtoA()
 	{
 		name = NULL;
 		message = NULL;
 	}
-	virtual ~MCHostNtoA();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTHostNtoA();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCInsertScripts : public MCConstantFunction
+class OXTInsertScripts : public OXTConstantFunction
 {
 protected:
 	Boolean front;
 public:
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCBackScripts : public MCInsertScripts
+class OXTBackScripts : public OXTInsertScripts
 {
 public:
-	MCBackScripts()
+	OXTBackScripts()
 	{
 		front = False;
 	}
 };
 
-class MCFrontScripts : public MCInsertScripts
+class OXTFrontScripts : public OXTInsertScripts
 {
 public:
-	MCFrontScripts()
+	OXTFrontScripts()
 	{
 		front = True;
 	}
 };
 
-class MCInterrupt : public MCConstantFunctionCtxt<bool, MCEngineEvalInterrupt>
+class OXTInterrupt : public OXTConstantFunctionCtxt<bool, OXTEngineEvalInterrupt>
 {
 public:
 };
 
-class MCIntersect : public MCFunction
+class OXTIntersect : public OXTFunction
 {
-	MCChunk *o1;
-	MCChunk *o2;
+	OXTChunk *o1;
+	OXTChunk *o2;
 	// MW-2011-09-23: [[ Collision ]] The threshold value to use for alpha -> sharp conversion.
-	MCExpression *threshold;
+	OXTExpression *threshold;
 public:
-	MCIntersect()
+	OXTIntersect()
 	{
 		o1 = o2 = NULL;
 		threshold = NULL;
 	}
-	virtual ~MCIntersect();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTIntersect();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCIsoToMac : public MCUnaryFunctionCtxt<MCDataRef, MCDataRef, MCFiltersEvalIsoToMac, EE_ISOTOMAC_BADSOURCE, PE_ISOTOMAC_BADPARAM>
+class OXTIsoToMac : public OXTUnaryFunctionCtxt<OXTDataRef, OXTDataRef, OXTFiltersEvalIsoToMac, EE_ISOTOMAC_BADSOURCE, PE_ISOTOMAC_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCIsoToMac(){}
-    virtual ~MCIsoToMac(){}
+    OXTIsoToMac(){}
+    virtual ~OXTIsoToMac(){}
 };
 
-class MCIsNumber : public MCUnaryFunctionCtxt<MCStringRef, bool, MCLegacyEvalIsNumber, EE_ISNUMBER_BADSOURCE, PE_ISNUMBER_BADPARAM>
+class OXTIsNumber : public OXTUnaryFunctionCtxt<OXTStringRef, bool, OXTLegacyEvalIsNumber, EE_ISNUMBER_BADSOURCE, PE_ISNUMBER_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCIsNumber(){}
-    virtual ~MCIsNumber(){}
+    OXTIsNumber(){}
+    virtual ~OXTIsNumber(){}
 };
 
-class MCKeys : public MCFunction
+class OXTKeys : public OXTFunction
 {
-	MCExpression *source;
+	OXTExpression *source;
 	Properties which;
 public:
-	MCKeys()
+	OXTKeys()
 	{
 		source = NULL;
 		which = P_UNDEFINED;
 	}
-	virtual ~MCKeys();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTKeys();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCKeysDown : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalKeysDown>
+class OXTKeysDown : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalKeysDown>
 {
 public:
 };
 
-class MCLength : public MCUnaryFunctionCtxt<MCStringRef, integer_t, MCStringsEvalLength, EE_LENGTH_BADSOURCE, PE_LENGTH_BADPARAM>
+class OXTLength : public OXTUnaryFunctionCtxt<OXTStringRef, integer_t, OXTStringsEvalLength, EE_LENGTH_BADSOURCE, PE_LENGTH_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCLength(){}
-    virtual ~MCLength(){}
+    OXTLength(){}
+    virtual ~OXTLength(){}
 };
 
-class MCLicensed : public MCConstantFunctionCtxt<bool, MCLegacyEvalLicensed>
+class OXTLicensed : public OXTConstantFunctionCtxt<bool, OXTLegacyEvalLicensed>
 {
-	MCExpression *source;
+	OXTExpression *source;
 public:
-	MCLicensed()
+	OXTLicensed()
 	{
 		source = NULL;
 	}
-	virtual ~MCLicensed();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
+	virtual ~OXTLicensed();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
 };
 
-class MCLocalLoc : public MCUnaryFunctionCtxt<MCPoint, MCPoint, MCInterfaceEvalLocalLoc, EE_LOCALLOC_NAP, PE_LOCALLOC_BADPOINT>
+class OXTLocalLoc : public OXTUnaryFunctionCtxt<OXTPoint, OXTPoint, OXTInterfaceEvalLocalLoc, EE_LOCALLOC_NAP, PE_LOCALLOC_BADPOINT>
 {
 public:
-    MCLocalLoc(){}
-    virtual ~MCLocalLoc(){}
+    OXTLocalLoc(){}
+    virtual ~OXTLocalLoc(){}
 };
 
-class MCLocals : public MCConstantFunctionCtxt<MCStringRef, MCEngineEvalLocalNames>
+class OXTLocals : public OXTConstantFunctionCtxt<OXTStringRef, OXTEngineEvalLocalNames>
 {
 public:
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
 };
 
-class MCMachine : public MCConstantFunctionCtxt<MCStringRef, MCEngineEvalMachine>
+class OXTMachine : public OXTConstantFunctionCtxt<OXTStringRef, OXTEngineEvalMachine>
 {
 public:
 };
 
-class MCMacToIso : public MCUnaryFunctionCtxt<MCDataRef, MCDataRef, MCFiltersEvalMacToIso, EE_MACTOISO_BADSOURCE, PE_MACTOISO_BADPARAM>
+class OXTMacToIso : public OXTUnaryFunctionCtxt<OXTDataRef, OXTDataRef, OXTFiltersEvalMacToIso, EE_MACTOISO_BADSOURCE, PE_MACTOISO_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCMacToIso(){}
-    virtual ~MCMacToIso(){}
+    OXTMacToIso(){}
+    virtual ~OXTMacToIso(){}
 };
 
-class MCMainStacks : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalMainStacks>
+class OXTMainStacks : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalMainStacks>
 {
 public:
 };
 
-class MCMatch : public MCFunction
+class OXTMatch : public OXTFunction
 {
-	MCParameter *params;
+	OXTParameter *params;
 protected:
 	Boolean chunk;
 public:
-	MCMatch()
+	OXTMatch()
 	{
 		params = NULL;
 	}
-	virtual ~MCMatch();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTMatch();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCMatchChunk : public MCMatch
+class OXTMatchChunk : public OXTMatch
 {
 public:
-	MCMatchChunk()
+	OXTMatchChunk()
 	{
 		chunk = True;
 	}
 };
 
-class MCMatchText : public MCMatch
+class OXTMatchText : public OXTMatch
 {
 public:
-	MCMatchText()
+	OXTMatchText()
 	{
 		chunk = False;
 	}
 };
 
 
-class MCMe : public MCConstantFunctionCtxt<MCStringRef, MCEngineEvalMe>
+class OXTMe : public OXTConstantFunctionCtxt<OXTStringRef, OXTEngineEvalMe>
 {
 public:
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
 };
 
-class MCMenuObject : public MCConstantFunctionCtxt<MCStringRef, MCLegacyEvalMenuObject>
-{
-public:
-};
-
-class MCMenus : public MCConstantFunctionCtxt<MCStringRef, MCLegacyEvalMenus>
+class OXTMenuObject : public OXTConstantFunctionCtxt<OXTStringRef, OXTLegacyEvalMenuObject>
 {
 public:
 };
 
-class MCMerge : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCStringsEvalMerge, EE_MERGE_BADSOURCE, PE_MERGE_BADPARAM>
+class OXTMenus : public OXTConstantFunctionCtxt<OXTStringRef, OXTLegacyEvalMenus>
 {
 public:
-    MCMerge(){}
-    virtual ~MCMerge(){}
 };
 
-class MCMillisecs : public MCConstantFunctionCtxt<double, MCDateTimeEvalMilliseconds>
+class OXTMerge : public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTStringsEvalMerge, EE_MERGE_BADSOURCE, PE_MERGE_BADPARAM>
+{
+public:
+    OXTMerge(){}
+    virtual ~OXTMerge(){}
+};
+
+class OXTMillisecs : public OXTConstantFunctionCtxt<double, OXTDateTimeEvalMilliseconds>
 {
 public:
 };
 
 // OXT-Beyond: HyperXTalk's "the microseconds", the microseconds since
-// midnight GMT, January 1, 1970 (MCS_microseconds)
-// (Its names are no keywords: MCScriptPoint::token_is_microseconds)
-class MCMicrosecs : public MCConstantFunctionCtxt<double, MCDateTimeEvalMicroseconds>
+// midnight GMT, January 1, 1970 (OXTS_microseconds)
+// (Its names are no keywords: OXTScriptPoint::token_is_microseconds)
+class OXTMicrosecs : public OXTConstantFunctionCtxt<double, OXTDateTimeEvalMicroseconds>
 {
 public:
 };
 
-class MCMonthNames : public MCConstantFunctionCtxt<MCStringRef, MCDateTimeEvalMonthNames>
+class OXTMonthNames : public OXTConstantFunctionCtxt<OXTStringRef, OXTDateTimeEvalMonthNames>
 {
 public:
 };
 
-class MCMouse : public MCFunction
+class OXTMouse : public OXTFunction
 {
-	MCExpression *which;
+	OXTExpression *which;
 public:
-	MCMouse()
+	OXTMouse()
 	{
 		which = NULL;
 	}
-	virtual ~MCMouse();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTMouse();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCMouseChar : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalMouseChar>
+class OXTMouseChar : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalMouseChar>
 {
 public:
 };
 
-class MCMouseCharChunk : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalMouseCharChunk>
+class OXTMouseCharChunk : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalMouseCharChunk>
 {
 public:
 };
 
-class MCMouseChunk : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalMouseChunk>
+class OXTMouseChunk : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalMouseChunk>
 {
 public:
 };
 
-class MCMouseClick : public MCConstantFunctionCtxt<bool, MCInterfaceEvalMouseClick>
+class OXTMouseClick : public OXTConstantFunctionCtxt<bool, OXTInterfaceEvalMouseClick>
 {
 public:
 };
 
-class MCMouseColor : public MCConstantFunctionCtxt<MCColor, MCInterfaceEvalMouseColor>
+class OXTMouseColor : public OXTConstantFunctionCtxt<OXTColor, OXTInterfaceEvalMouseColor>
 {
 public:
 };
 
-class MCMouseControl : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalMouseControl>
+class OXTMouseControl : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalMouseControl>
 {
 public:
 };
 
-class MCMouseH : public MCConstantFunctionCtxt<integer_t, MCInterfaceEvalMouseH>
+class OXTMouseH : public OXTConstantFunctionCtxt<integer_t, OXTInterfaceEvalMouseH>
 {
 public:
 };
 
-class MCMouseLine : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalMouseLine>
+class OXTMouseLine : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalMouseLine>
 {
 public:
 };
 
-class MCMouseLoc : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalMouseLoc>
+class OXTMouseLoc : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalMouseLoc>
 {
 public:
 };
 
-class MCMouseStack : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalMouseStack>
+class OXTMouseStack : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalMouseStack>
 {
 public:
 };
 
-class MCMouseText : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalMouseText>
+class OXTMouseText : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalMouseText>
 {
 public:
 };
 
-class MCMouseV : public MCConstantFunctionCtxt<integer_t, MCInterfaceEvalMouseV>
+class OXTMouseV : public OXTConstantFunctionCtxt<integer_t, OXTInterfaceEvalMouseV>
 {
 public:
 };
 
-class MCMovie : public MCConstantFunctionCtxt<MCStringRef, MCMultimediaEvalMovie>
+class OXTMovie : public OXTConstantFunctionCtxt<OXTStringRef, OXTMultimediaEvalMovie>
 {
 public:
 };
 
-class MCMovingControls : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalMovingControls>
+class OXTMovingControls : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalMovingControls>
 {
 public:
 };
 
-class MCNativeCharToNum : public MCUnaryFunctionCtxt<MCStringRef, uinteger_t, MCStringsEvalNativeCharToNum, EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME
-{
-public:
-    virtual bool ispure(void) const { return true; }
-    MCNativeCharToNum(){}
-    virtual ~MCNativeCharToNum(){}
-};
-
-class MCNumToChar: public MCUnaryFunctionCtxt<uinteger_t, MCValueRef, MCStringsEvalNumToChar, EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM>
+class OXTNativeCharToNum : public OXTUnaryFunctionCtxt<OXTStringRef, uinteger_t, OXTStringsEvalNativeCharToNum, EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCNumToChar(){}
-    virtual ~MCNumToChar(){}
+    OXTNativeCharToNum(){}
+    virtual ~OXTNativeCharToNum(){}
 };
 
-class MCNumToNativeChar : public MCUnaryFunctionCtxt<uinteger_t, MCStringRef, MCStringsEvalNumToNativeChar,
+class OXTNumToChar: public OXTUnaryFunctionCtxt<uinteger_t, OXTValueRef, OXTStringsEvalNumToChar, EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM>
+{
+public:
+    virtual bool ispure(void) const { return true; }
+    OXTNumToChar(){}
+    virtual ~OXTNumToChar(){}
+};
+
+class OXTNumToNativeChar : public OXTUnaryFunctionCtxt<uinteger_t, OXTStringRef, OXTStringsEvalNumToNativeChar,
     EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCNumToNativeChar(){}
-    virtual ~MCNumToNativeChar(){}
+    OXTNumToNativeChar(){}
+    virtual ~OXTNumToNativeChar(){}
 };
 
-class MCNumToUnicodeChar : public MCUnaryFunctionCtxt<uinteger_t, MCStringRef, MCStringsEvalNumToUnicodeChar,
+class OXTNumToUnicodeChar : public OXTUnaryFunctionCtxt<uinteger_t, OXTStringRef, OXTStringsEvalNumToUnicodeChar,
     EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCNumToUnicodeChar(){}
-    virtual ~MCNumToUnicodeChar(){}
+    OXTNumToUnicodeChar(){}
+    virtual ~OXTNumToUnicodeChar(){}
 };
 
 // AL-2014-10-21: [[ Bug 13740 ]] numToByte should return a DataRef
-class MCNumToByte: public MCUnaryFunctionCtxt<integer_t, MCDataRef, MCStringsEvalNumToByte, EE_NUMTOBYTE_BADSOURCE, PE_NUMTOBYTE_BADPARAM>
+class OXTNumToByte: public OXTUnaryFunctionCtxt<integer_t, OXTDataRef, OXTStringsEvalNumToByte, EE_NUMTOBYTE_BADSOURCE, PE_NUMTOBYTE_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCNumToByte(void){}
-    virtual ~MCNumToByte(){}
+    OXTNumToByte(void){}
+    virtual ~OXTNumToByte(){}
 };
 
-class MCOpenFiles : public MCConstantFunctionCtxt<MCStringRef, MCFilesEvalOpenFiles>
+class OXTOpenFiles : public OXTConstantFunctionCtxt<OXTStringRef, OXTFilesEvalOpenFiles>
 {
 public:
 };
 
-class MCOpenProcesses : public MCConstantFunctionCtxt<MCStringRef, MCFilesEvalOpenProcesses>
+class OXTOpenProcesses : public OXTConstantFunctionCtxt<OXTStringRef, OXTFilesEvalOpenProcesses>
 {
 public:
 };
 
-class MCOpenProcessIds : public MCConstantFunctionCtxt<MCStringRef, MCFilesEvalOpenProcessesIds>
+class OXTOpenProcessIds : public OXTConstantFunctionCtxt<OXTStringRef, OXTFilesEvalOpenProcessesIds>
 {
 public:
 };
 
-class MCOpenSockets : public MCConstantFunctionCtxt<MCStringRef, MCNetworkEvalOpenSockets>
+class OXTOpenSockets : public OXTConstantFunctionCtxt<OXTStringRef, OXTNetworkEvalOpenSockets>
 {
 public:
 };
 
-class MCOpenStacks : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalOpenStacks>
+class OXTOpenStacks : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalOpenStacks>
 {
 public:
 };
 
-class MCOptionKey : public MCConstantFunctionCtxt<MCNameRef, MCInterfaceEvalOptionKey>
+class OXTOptionKey : public OXTConstantFunctionCtxt<OXTNameRef, OXTInterfaceEvalOptionKey>
 {
 public:
 };
 
-class MCParam : public MCUnaryFunctionCtxt<integer_t, MCValueRef, MCEngineEvalParam, EE_PARAM_BADINDEX, PE_PARAM_BADPARAM>
+class OXTParam : public OXTUnaryFunctionCtxt<integer_t, OXTValueRef, OXTEngineEvalParam, EE_PARAM_BADINDEX, PE_PARAM_BADPARAM>
 {
 public:
-    MCParam(){}
-    virtual ~MCParam(){}
+    OXTParam(){}
+    virtual ~OXTParam(){}
 };
 
-class MCParamCount : public MCConstantFunctionCtxt<integer_t, MCEngineEvalParamCount>
+class OXTParamCount : public OXTConstantFunctionCtxt<integer_t, OXTEngineEvalParamCount>
 {
 public:
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
 };
 
-class MCParams : public MCConstantFunctionCtxt<MCStringRef, MCEngineEvalParams>
+class OXTParams : public OXTConstantFunctionCtxt<OXTStringRef, OXTEngineEvalParams>
 {
 public:
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
 };
 
-class MCPeerAddress : public MCUnaryFunctionCtxt<MCNameRef, MCStringRef, MCNetworkEvalPeerAddress, EE_HOSTADDRESS_BADSOCKET, PE_PEERADDRESS_BADSOCKET>
+class OXTPeerAddress : public OXTUnaryFunctionCtxt<OXTNameRef, OXTStringRef, OXTNetworkEvalPeerAddress, EE_HOSTADDRESS_BADSOCKET, PE_PEERADDRESS_BADSOCKET>
 {
 public:
-    MCPeerAddress(){}
-    virtual ~MCPeerAddress(){}
+    OXTPeerAddress(){}
+    virtual ~OXTPeerAddress(){}
 };
 
-class MCPendingMessages : public MCConstantFunctionCtxt<MCStringRef, MCEngineEvalPendingMessages>
-{
-public:
-};
-
-class MCPid : public MCConstantFunctionCtxt<integer_t, MCFilesEvalProcessId>
+class OXTPendingMessages : public OXTConstantFunctionCtxt<OXTStringRef, OXTEngineEvalPendingMessages>
 {
 public:
 };
 
-class MCPlatform : public MCConstantFunctionCtxt<MCNameRef, MCEngineEvalPlatform>
+class OXTPid : public OXTConstantFunctionCtxt<integer_t, OXTFilesEvalProcessId>
+{
+public:
+};
+
+class OXTPlatform : public OXTConstantFunctionCtxt<OXTNameRef, OXTEngineEvalPlatform>
 {
 public:
 };
 
 
 // JS-2013-06-19: [[ StatsFunctions ]] Definition of populationStdDev
-class MCPopulationStdDev : public MCParamFunctionCtxt<MCMathEvalPopulationStdDev, EE_POP_STDDEV_BADSOURCE, PE_POP_STDDEV_BADPARAM>
+class OXTPopulationStdDev : public OXTParamFunctionCtxt<OXTMathEvalPopulationStdDev, EE_POP_STDDEV_BADSOURCE, PE_POP_STDDEV_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCPopulationStdDev(){}
-    virtual ~MCPopulationStdDev(){}
+    OXTPopulationStdDev(){}
+    virtual ~OXTPopulationStdDev(){}
 };
 
 // JS-2013-06-19: [[ StatsFunctions ]] Definition of populationVariance
-class MCPopulationVariance : public MCParamFunctionCtxt<MCMathEvalPopulationVariance, EE_POP_VARIANCE_BADSOURCE, PE_POP_VARIANCE_BADPARAM>
+class OXTPopulationVariance : public OXTParamFunctionCtxt<OXTMathEvalPopulationVariance, EE_POP_VARIANCE_BADSOURCE, PE_POP_VARIANCE_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCPopulationVariance(){}
-    virtual ~MCPopulationVariance(){}
+    OXTPopulationVariance(){}
+    virtual ~OXTPopulationVariance(){}
 };
 
-class MCProcessor : public MCConstantFunctionCtxt<MCStringRef, MCEngineEvalProcessor>
+class OXTProcessor : public OXTConstantFunctionCtxt<OXTStringRef, OXTEngineEvalProcessor>
 {
 public:
 };
 
-class MCPropertyNames : public MCConstantFunctionCtxt<MCStringRef, MCEngineEvalPropertyNames>
+class OXTPropertyNames : public OXTConstantFunctionCtxt<OXTStringRef, OXTEngineEvalPropertyNames>
 {
 public:
 };
 
-class MCQTVersion : public MCConstantFunctionCtxt<MCStringRef, MCMultimediaEvalQTVersion>
+class OXTQTVersion : public OXTConstantFunctionCtxt<OXTStringRef, OXTMultimediaEvalQTVersion>
 {
 public:
 };
 
-class MCReplaceText : public MCFunction
+class OXTReplaceText : public OXTFunction
 {
-	MCExpression *source;
-	MCExpression *pattern;
-	MCExpression *replacement;
+	OXTExpression *source;
+	OXTExpression *pattern;
+	OXTExpression *replacement;
 public:
-	MCReplaceText()
+	OXTReplaceText()
 	{
 		source = pattern = replacement = NULL;
 	}
-	virtual ~MCReplaceText();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTReplaceText();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 	// OXT-Beyond: on the list of functions a constant's value may use
-	// (MCExpression::findnonstatic)
-	virtual MCExpression *findnonstatic(void);
+	// (OXTExpression::findnonstatic)
+	virtual OXTExpression *findnonstatic(void);
 };
 
-class MCTheResult : public MCConstantFunctionCtxt<MCValueRef, MCEngineEvalResult>
+class OXTTheResult : public OXTConstantFunctionCtxt<OXTValueRef, OXTEngineEvalResult>
 {
 public:
 };
 
-class MCScreenColors : public MCConstantFunctionCtxt<double, MCInterfaceEvalScreenColors>
+class OXTScreenColors : public OXTConstantFunctionCtxt<double, OXTInterfaceEvalScreenColors>
 {
 public:
 };
 
-class MCScreenDepth : public MCConstantFunctionCtxt<integer_t, MCInterfaceEvalScreenDepth>
+class OXTScreenDepth : public OXTConstantFunctionCtxt<integer_t, OXTInterfaceEvalScreenDepth>
 {
 public:
 };
 
-class MCScreenLoc : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalScreenLoc>
+class OXTScreenLoc : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalScreenLoc>
 {
 public:
 };
 
-class MCScreenName : public MCConstantFunctionCtxt<MCNameRef, MCInterfaceEvalScreenName>
+class OXTScreenName : public OXTConstantFunctionCtxt<OXTNameRef, OXTInterfaceEvalScreenName>
 {
 public:
 };
 
-class MCScreenRect : public MCFunction
+class OXTScreenRect : public OXTFunction
 {
 	bool f_plural;
 public:
-	MCScreenRect(bool p_plural)
+	OXTScreenRect(bool p_plural)
 		: f_plural(p_plural)
 	{
 	}
 
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCScreenType : public MCConstantFunctionCtxt<MCNameRef, MCLegacyEvalScreenType>
+class OXTScreenType : public OXTConstantFunctionCtxt<OXTNameRef, OXTLegacyEvalScreenType>
 {
 public:
 };
 
-class MCScreenVendor : public MCConstantFunctionCtxt<MCNameRef, MCLegacyEvalScreenVendor>
+class OXTScreenVendor : public OXTConstantFunctionCtxt<OXTNameRef, OXTLegacyEvalScreenVendor>
 {
 public:
 };
 
-class MCScriptLimits : public MCConstantFunctionCtxt<MCStringRef, MCEngineEvalScriptLimits>
+class OXTScriptLimits : public OXTConstantFunctionCtxt<OXTStringRef, OXTEngineEvalScriptLimits>
 {
 public:
 };
 
-class MCSeconds : public MCConstantFunctionCtxt<double, MCDateTimeEvalSeconds>
+class OXTSeconds : public OXTConstantFunctionCtxt<double, OXTDateTimeEvalSeconds>
 {
 public:
 };
 
-class MCSelectedButton : public MCFunction
+class OXTSelectedButton : public OXTFunction
 {
-	MCExpression *family;
-	MCChunk *object;
+	OXTExpression *family;
+	OXTChunk *object;
 	Boolean bg;
 public:
-	MCSelectedButton()
+	OXTSelectedButton()
 	{
 		family = NULL;
 		object = NULL;
 		bg = False;
 	}
-	virtual ~MCSelectedButton();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTSelectedButton();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCSelectedChunk : public MCFunction
+class OXTSelectedChunk : public OXTFunction
 {
-	MCChunk *object;
+	OXTChunk *object;
 public:
-	MCSelectedChunk()
+	OXTSelectedChunk()
 	{
 		object = NULL;
 	}
-	virtual ~MCSelectedChunk();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTSelectedChunk();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCSelectedField : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalSelectedField>
+class OXTSelectedField : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalSelectedField>
 {
 public:
 };
 
-class MCSelectedImage : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalSelectedImage>
+class OXTSelectedImage : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalSelectedImage>
 {
 public:
 };
 
-class MCSelectedLine : public MCFunction
+class OXTSelectedLine : public OXTFunction
 {
-	MCChunk *object;
+	OXTChunk *object;
 public:
-	MCSelectedLine()
+	OXTSelectedLine()
 	{
 		object = NULL;
 	}
-	virtual ~MCSelectedLine();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTSelectedLine();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCSelectedLoc : public MCFunction
+class OXTSelectedLoc : public OXTFunction
 {
-	MCChunk *object;
+	OXTChunk *object;
 public:
-	MCSelectedLoc()
+	OXTSelectedLoc()
 	{
 		object = NULL;
 	}
-	virtual ~MCSelectedLoc();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTSelectedLoc();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCSelectedObject : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalSelectedObject>
+class OXTSelectedObject : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalSelectedObject>
 {
 public:
 };
 
-class MCSelectedText : public MCFunction
+class OXTSelectedText : public OXTFunction
 {
-	MCChunk *object;
+	OXTChunk *object;
 public:
-	MCSelectedText()
+	OXTSelectedText()
 	{
 		object = NULL;
 	}
-	virtual ~MCSelectedText();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTSelectedText();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCShell : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCFilesEvalShell, EE_SHELL_BADSOURCE, PE_SHELL_BADPARAM>
+class OXTShell : public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTFilesEvalShell, EE_SHELL_BADSOURCE, PE_SHELL_BADPARAM>
 {
 public:
-    MCShell(){}
-    virtual ~MCShell(){}
+    OXTShell(){}
+    virtual ~OXTShell(){}
 };
 
-class MCShiftKey : public MCConstantFunctionCtxt<MCNameRef, MCInterfaceEvalShiftKey>
-{
-public:
-};
-
-class MCSound : public MCConstantFunctionCtxt<MCStringRef, MCMultimediaEvalSound>
+class OXTShiftKey : public OXTConstantFunctionCtxt<OXTNameRef, OXTInterfaceEvalShiftKey>
 {
 public:
 };
 
-class MCStacks : public MCConstantFunctionCtxt<MCStringRef, MCInterfaceEvalStacks>
+class OXTSound : public OXTConstantFunctionCtxt<OXTStringRef, OXTMultimediaEvalSound>
 {
 public:
 };
 
-class MCStackSpace : public MCConstantFunctionCtxt<integer_t, MCLegacyEvalStackSpace>
+class OXTStacks : public OXTConstantFunctionCtxt<OXTStringRef, OXTInterfaceEvalStacks>
 {
 public:
 };
 
-class MCSysError : public MCConstantFunctionCtxt<uinteger_t, MCEngineEvalSysError>
+class OXTStackSpace : public OXTConstantFunctionCtxt<integer_t, OXTLegacyEvalStackSpace>
 {
 public:
 };
 
-class MCSystemVersion : public MCConstantFunctionCtxt<MCStringRef, MCEngineEvalSystemVersion>
+class OXTSysError : public OXTConstantFunctionCtxt<uinteger_t, OXTEngineEvalSysError>
 {
 public:
 };
 
-class MCTarget : public MCConstantFunction
+class OXTSystemVersion : public OXTConstantFunctionCtxt<OXTStringRef, OXTEngineEvalSystemVersion>
+{
+public:
+};
+
+class OXTTarget : public OXTConstantFunction
 {
 	Boolean contents;
 public:
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
 // MW-2008-11-05: [[ Owner Reference ]] The owner function syntax class.
-class MCOwner : public MCFunction
+class OXTOwner : public OXTFunction
 {
-	MCChunk *object;
+	OXTChunk *object;
 public:
-	MCOwner(void)
+	OXTOwner(void)
 	{
 		object = NULL;
 	}
-	~MCOwner(void);
-	virtual Parse_stat parse(MCScriptPoint&, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	~OXTOwner(void);
+	virtual Parse_stat parse(OXTScriptPoint&, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCTempName : public MCConstantFunctionCtxt<MCStringRef, MCFilesEvalTempName>
+class OXTTempName : public OXTConstantFunctionCtxt<OXTStringRef, OXTFilesEvalTempName>
 {
 public:
 };
 
-class MCTextDecode : public MCFunction
+class OXTTextDecode : public OXTFunction
 {
-    MCExpression *m_data;
-    MCExpression *m_encoding;
+    OXTExpression *m_data;
+    OXTExpression *m_encoding;
 public:
-    MCTextDecode()
+    OXTTextDecode()
     {
         m_data = m_encoding = NULL;
     }
-    virtual ~MCTextDecode();
-    virtual Parse_stat parse(MCScriptPoint&, Boolean the);
-    virtual void eval_ctxt(MCExecContext&, MCExecValue&);
+    virtual ~OXTTextDecode();
+    virtual Parse_stat parse(OXTScriptPoint&, Boolean the);
+    virtual void eval_ctxt(OXTExecContext&, OXTExecValue&);
     // OXT-Beyond: on the list of functions a constant's value may use
-    // (MCExpression::findnonstatic)
-    virtual MCExpression *findnonstatic(void);
+    // (OXTExpression::findnonstatic)
+    virtual OXTExpression *findnonstatic(void);
 };
 
-class MCTextEncode : public MCFunction
+class OXTTextEncode : public OXTFunction
 {
-    MCExpression *m_string;
-    MCExpression *m_encoding;
+    OXTExpression *m_string;
+    OXTExpression *m_encoding;
 public:
-    MCTextEncode()
+    OXTTextEncode()
     {
         m_string = m_encoding = NULL;
     }
-    virtual ~MCTextEncode();
-    virtual Parse_stat parse(MCScriptPoint&, Boolean the);
-    virtual void eval_ctxt(MCExecContext&, MCExecValue&);
+    virtual ~OXTTextEncode();
+    virtual Parse_stat parse(OXTScriptPoint&, Boolean the);
+    virtual void eval_ctxt(OXTExecContext&, OXTExecValue&);
     // OXT-Beyond: on the list of functions a constant's value may use
-    // (MCExpression::findnonstatic)
-    virtual MCExpression *findnonstatic(void);
+    // (OXTExpression::findnonstatic)
+    virtual OXTExpression *findnonstatic(void);
 };
 
-class MCNormalizeText : public MCFunction
+class OXTNormalizeText : public OXTFunction
 {
-    MCExpression *m_text;
-    MCExpression *m_form;
+    OXTExpression *m_text;
+    OXTExpression *m_form;
 public:
-    MCNormalizeText()
+    OXTNormalizeText()
     {
         m_text = m_form = NULL;
     }
-    virtual ~MCNormalizeText();
-    virtual Parse_stat parse(MCScriptPoint&, Boolean the);
-    virtual void eval_ctxt(MCExecContext&, MCExecValue&);
+    virtual ~OXTNormalizeText();
+    virtual Parse_stat parse(OXTScriptPoint&, Boolean the);
+    virtual void eval_ctxt(OXTExecContext&, OXTExecValue&);
 };
 
 
-class MCCodepointProperty : public MCFunction
+class OXTCodepointProperty : public OXTFunction
 {
-    MCExpression *m_codepoint;
-    MCExpression *m_property;
+    OXTExpression *m_codepoint;
+    OXTExpression *m_property;
 public:
-    MCCodepointProperty()
+    OXTCodepointProperty()
     {
         m_codepoint = m_property = NULL;
     }
-    virtual ~MCCodepointProperty();
-    virtual Parse_stat parse(MCScriptPoint&, Boolean the);
-    virtual void eval_ctxt(MCExecContext&, MCExecValue&);
+    virtual ~OXTCodepointProperty();
+    virtual Parse_stat parse(OXTScriptPoint&, Boolean the);
+    virtual void eval_ctxt(OXTExecContext&, OXTExecValue&);
 };
 
-class MCTicks : public MCConstantFunctionCtxt<double, MCDateTimeEvalTicks>
+class OXTTicks : public OXTConstantFunctionCtxt<double, OXTDateTimeEvalTicks>
 {
 public:
 };
 
-class MCTheTime : public MCConstantFunctionCtxt<MCStringRef, MCDateTimeEvalTime>
+class OXTTheTime : public OXTConstantFunctionCtxt<OXTStringRef, OXTDateTimeEvalTime>
 {
 public:
 };
 
-class MCToLower : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCStringsEvalToLower, EE_TOLOWER_BADSOURCE, PE_TOLOWER_BADPARAM>
-{
-public:
-    virtual bool ispure(void) const { return true; }
-    MCToLower(){}
-    virtual ~MCToLower(){}
-};
-
-class MCToUpper : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCStringsEvalToUpper, EE_TOUPPER_BADSOURCE, PE_TOUPPER_BADPARAM>
+class OXTToLower : public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTStringsEvalToLower, EE_TOLOWER_BADSOURCE, PE_TOLOWER_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCToUpper(){}
-    virtual ~MCToUpper(){}
+    OXTToLower(){}
+    virtual ~OXTToLower(){}
 };
 
-class MCTopStack : public MCFunction
+class OXTToUpper : public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTStringsEvalToUpper, EE_TOUPPER_BADSOURCE, PE_TOUPPER_BADPARAM>
 {
-	MCExpression *which;
 public:
-	MCTopStack()
+    virtual bool ispure(void) const { return true; }
+    OXTToUpper(){}
+    virtual ~OXTToUpper(){}
+};
+
+class OXTTopStack : public OXTFunction
+{
+	OXTExpression *which;
+public:
+	OXTTopStack()
 	{
 		which = NULL;
 	}
-	virtual ~MCTopStack();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTTopStack();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCUnicodeCharToNum : public MCUnaryFunctionCtxt<MCStringRef, uinteger_t, MCStringsEvalUnicodeCharToNum,
+class OXTUnicodeCharToNum : public OXTUnaryFunctionCtxt<OXTStringRef, uinteger_t, OXTStringsEvalUnicodeCharToNum,
     EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCUnicodeCharToNum(){}
-    virtual ~MCUnicodeCharToNum(){}
+    OXTUnicodeCharToNum(){}
+    virtual ~OXTUnicodeCharToNum(){}
 };
 
-class MCUniDecode : public MCFunction
+class OXTUniDecode : public OXTFunction
 {
-	MCExpression *source;
-	MCExpression *language;
+	OXTExpression *source;
+	OXTExpression *language;
 public:
-	MCUniDecode()
+	OXTUniDecode()
 	{
 		source = NULL;
 		language = NULL;
 	}
-	virtual ~MCUniDecode();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTUniDecode();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCUniEncode : public MCFunction
+class OXTUniEncode : public OXTFunction
 {
-	MCExpression *source;
-	MCExpression *language;
+	OXTExpression *source;
+	OXTExpression *language;
 public:
-	MCUniEncode()
+	OXTUniEncode()
 	{
 		source = NULL;
 		language = NULL;
 	}
-	virtual ~MCUniEncode();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTUniEncode();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCUrlDecode : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCFiltersEvalUrlDecode, EE_URLDECODE_BADSOURCE, PE_URLDECODE_BADPARAM>
+class OXTUrlDecode : public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTFiltersEvalUrlDecode, EE_URLDECODE_BADSOURCE, PE_URLDECODE_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCUrlDecode(){}
-    virtual ~MCUrlDecode(){}
+    OXTUrlDecode(){}
+    virtual ~OXTUrlDecode(){}
 };
 
-class MCUrlEncode : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCFiltersEvalUrlEncode, EE_URLENCODE_BADSOURCE, PE_URLENCODE_BADPARAM>
+class OXTUrlEncode : public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTFiltersEvalUrlEncode, EE_URLENCODE_BADSOURCE, PE_URLENCODE_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCUrlEncode(){}
-    virtual ~MCUrlEncode(){}
+    OXTUrlEncode(){}
+    virtual ~OXTUrlEncode(){}
 };
 
-class MCUrlStatus : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCNetworkEvalUrlStatus, EE_URLSTATUS_BADSOURCE, PE_URLSTATUS_BADPARAM>
+class OXTUrlStatus : public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTNetworkEvalUrlStatus, EE_URLSTATUS_BADSOURCE, PE_URLSTATUS_BADPARAM>
 {
 public:
-    MCUrlStatus(){}
-    virtual ~MCUrlStatus(){}
+    OXTUrlStatus(){}
+    virtual ~OXTUrlStatus(){}
 };
 
-class MCValue : public MCFunction
+class OXTValue : public OXTFunction
 {
-	MCExpression *source;
-	MCChunk *object;
+	OXTExpression *source;
+	OXTChunk *object;
 public:
-	MCValue()
+	OXTValue()
 	{
 		source = NULL;
 		object = NULL;
 	}
-	virtual ~MCValue();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTValue();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCVariables : public MCConstantFunctionCtxt<MCStringRef, MCEngineEvalVariableNames>
+class OXTVariables : public OXTConstantFunctionCtxt<OXTStringRef, OXTEngineEvalVariableNames>
 {
 public:
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
 };
 
-class MCVersion : public MCConstantFunctionCtxt<MCNameRef, MCEngineEvalVersion>
-{
-public:
-};
-
-class MCWaitDepth : public MCConstantFunctionCtxt<integer_t, MCInterfaceEvalWaitDepth>
+class OXTVersion : public OXTConstantFunctionCtxt<OXTNameRef, OXTEngineEvalVersion>
 {
 public:
 };
 
-class MCWeekDayNames : public MCConstantFunctionCtxt<MCStringRef, MCDateTimeEvalWeekDayNames>
+class OXTWaitDepth : public OXTConstantFunctionCtxt<integer_t, OXTInterfaceEvalWaitDepth>
 {
 public:
 };
 
-class MCWithin : public MCFunction
+class OXTWeekDayNames : public OXTConstantFunctionCtxt<OXTStringRef, OXTDateTimeEvalWeekDayNames>
 {
-	MCChunk *object;
-	MCExpression *point;
 public:
-	MCWithin()
+};
+
+class OXTWithin : public OXTFunction
+{
+	OXTChunk *object;
+	OXTExpression *point;
+public:
+	OXTWithin()
 	{
 		object = NULL;
 		point = NULL;
 	}
-	virtual ~MCWithin();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-    virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+	virtual ~OXTWithin();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+    virtual void eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value);
 };
 
 // platform specific functions in funcs.cpp
 
-class MCMacSetIcon : public MCFunction
+class OXTMacSetIcon : public OXTFunction
 {
-	MCExpression *m_icon_path;
-	MCExpression *m_file_path;
+	OXTExpression *m_icon_path;
+	OXTExpression *m_file_path;
 public:
-	MCMacSetIcon()
+	OXTMacSetIcon()
 	{
 		m_icon_path = m_file_path = NULL;
 	}
-	virtual ~MCMacSetIcon();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTMacSetIcon();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCMCISendString : public MCFunction
+class OXTMCISendString : public OXTFunction
 {
-	MCExpression *string;
+	OXTExpression *string;
 public:
-	MCMCISendString()
+	OXTMCISendString()
 	{
 		string = NULL;
 	}
-	virtual ~MCMCISendString();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-    virtual void eval_ctxt(MCExecContext& ctxt, MCExecValue &r_value);
+	virtual ~OXTMCISendString();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+    virtual void eval_ctxt(OXTExecContext& ctxt, OXTExecValue &r_value);
 };
 
-class MCDeleteRegistry : public MCUnaryFunctionCtxt<MCStringRef, bool, MCFilesEvalDeleteRegistry, EE_SETREGISTRY_BADEXP, PE_SETREGISTRY_BADPARAM>
+class OXTDeleteRegistry : public OXTUnaryFunctionCtxt<OXTStringRef, bool, OXTFilesEvalDeleteRegistry, EE_SETREGISTRY_BADEXP, PE_SETREGISTRY_BADPARAM>
 {
 public:
-    MCDeleteRegistry(){}
-    virtual ~MCDeleteRegistry(){}
+    OXTDeleteRegistry(){}
+    virtual ~OXTDeleteRegistry(){}
 };
 
-class MCListRegistry : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCFilesEvalListRegistry, EE_SETREGISTRY_BADEXP, PE_SETREGISTRY_BADPARAM>
+class OXTListRegistry : public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTFilesEvalListRegistry, EE_SETREGISTRY_BADEXP, PE_SETREGISTRY_BADPARAM>
 {
 public:
-    MCListRegistry(){}
-    virtual ~MCListRegistry(){}
+    OXTListRegistry(){}
+    virtual ~OXTListRegistry(){}
 };
 
-class MCQueryRegistry : public MCFunction
+class OXTQueryRegistry : public OXTFunction
 {
-	MCExpression *key;
-	MCExpression *type;
+	OXTExpression *key;
+	OXTExpression *type;
 public:
-	MCQueryRegistry()
+	OXTQueryRegistry()
 	{
 		key = type = NULL;
 	}
-	virtual ~MCQueryRegistry();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTQueryRegistry();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCSetRegistry : public MCFunction
+class OXTSetRegistry : public OXTFunction
 {
-	MCExpression *key;
-	MCExpression *value;
-	MCExpression *type;
+	OXTExpression *key;
+	OXTExpression *value;
+	OXTExpression *type;
 public:
-	MCSetRegistry()
+	OXTSetRegistry()
 	{
 		key = value = type = NULL;
 	}
-	virtual ~MCSetRegistry();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTSetRegistry();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCCopyResource : public MCFunction
+class OXTCopyResource : public OXTFunction
 {
-	MCExpression *source;
-	MCExpression *dest;
-	MCExpression *type;
-	MCExpression *name;
-	MCExpression *newid;
+	OXTExpression *source;
+	OXTExpression *dest;
+	OXTExpression *type;
+	OXTExpression *name;
+	OXTExpression *newid;
 public:
-	MCCopyResource()
+	OXTCopyResource()
 	{
 		source = dest = type = name = newid = NULL;
 	}
-	virtual ~MCCopyResource();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTCopyResource();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCDeleteResource : public MCFunction
+class OXTDeleteResource : public OXTFunction
 {
-	MCExpression *source;
-	MCExpression *type;
-	MCExpression *name;
+	OXTExpression *source;
+	OXTExpression *type;
+	OXTExpression *name;
 public:
-	MCDeleteResource()
+	OXTDeleteResource()
 	{
 		source = type = name = NULL;
 	}
-	virtual ~MCDeleteResource();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTDeleteResource();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCGetResource : public MCFunction
+class OXTGetResource : public OXTFunction
 {
-	MCExpression *source;
-	MCExpression *type;
-	MCExpression *name;
+	OXTExpression *source;
+	OXTExpression *type;
+	OXTExpression *name;
 public:
-	MCGetResource()
+	OXTGetResource()
 	{
 		source = type = name = NULL;
 	}
-	virtual ~MCGetResource();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTGetResource();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCGetResources : public MCFunction
+class OXTGetResources : public OXTFunction
 {
-	MCExpression *source;
-	MCExpression *type;
+	OXTExpression *source;
+	OXTExpression *type;
 public:
-	MCGetResources()
+	OXTGetResources()
 	{
 		source = type = NULL;
 	}
-	virtual ~MCGetResources();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &e);
+	virtual ~OXTGetResources();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &e);
 };
 
-class MCSetResource : public MCFunction
+class OXTSetResource : public OXTFunction
 {
-	MCExpression *source;
-	MCExpression *type;
-	MCExpression *id;
-	MCExpression *name;
-	MCExpression *flags;
-	MCExpression *value;
+	OXTExpression *source;
+	OXTExpression *type;
+	OXTExpression *id;
+	OXTExpression *name;
+	OXTExpression *flags;
+	OXTExpression *value;
 public:
-	MCSetResource()
+	OXTSetResource()
 	{
 		source = type = id = name = flags = value = NULL;
 	}
-	virtual ~MCSetResource();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTSetResource();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCSpecialFolderPath : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCFilesEvalSpecialFolderPath, EE_SPECIALFOLDERPATH_BADPARAM, PE_SPECIALFOLDERPATH_BADTYPE>
+class OXTSpecialFolderPath : public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTFilesEvalSpecialFolderPath, EE_SPECIALFOLDERPATH_BADPARAM, PE_SPECIALFOLDERPATH_BADTYPE>
 {
 public:
-    MCSpecialFolderPath(){}
-    virtual ~MCSpecialFolderPath(){}
+    OXTSpecialFolderPath(){}
+    virtual ~OXTSpecialFolderPath(){}
 };
 
-class MCShortFilePath : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCFilesEvalShortFilePath, EE_SHORTFILEPATH_BADSOURCE, PE_SHORTFILEPATH_BADPARAM>
+class OXTShortFilePath : public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTFilesEvalShortFilePath, EE_SHORTFILEPATH_BADSOURCE, PE_SHORTFILEPATH_BADPARAM>
 {
 public:
-    MCShortFilePath(){}
-    virtual ~MCShortFilePath(){}
+    OXTShortFilePath(){}
+    virtual ~OXTShortFilePath(){}
 };
 
-class MCLongFilePath : public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCFilesEvalLongFilePath, EE_LONGFILEPATH_BADSOURCE, PE_LONGFILEPATH_BADPARAM>
+class OXTLongFilePath : public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTFilesEvalLongFilePath, EE_LONGFILEPATH_BADSOURCE, PE_LONGFILEPATH_BADPARAM>
 {
 public:
-    MCLongFilePath(){}
-    virtual ~MCLongFilePath(){}
+    OXTLongFilePath(){}
+    virtual ~OXTLongFilePath(){}
 };
 
-class MCAlternateLanguages : public MCConstantFunctionCtxt<MCStringRef, MCScriptingEvalAlternateLanguages>
+class OXTAlternateLanguages : public OXTConstantFunctionCtxt<OXTStringRef, OXTScriptingEvalAlternateLanguages>
 {
 public:
 };
 
-class MCAliasReference: public MCUnaryFunctionCtxt<MCStringRef, MCStringRef, MCFilesEvalAliasReference, EE_ALIASREFERENCE_BADSOURCE, PE_ALIASREFERENCE_BADPARAM>
+class OXTAliasReference: public OXTUnaryFunctionCtxt<OXTStringRef, OXTStringRef, OXTFilesEvalAliasReference, EE_ALIASREFERENCE_BADSOURCE, PE_ALIASREFERENCE_BADPARAM>
 {
 public:
-    MCAliasReference(){}
-    virtual ~MCAliasReference(){}
+    OXTAliasReference(){}
+    virtual ~OXTAliasReference(){}
 };
 
-class MCCipherNames : public MCConstantFunctionCtxt<MCStringRef, MCSecurityEvalCipherNames>
+class OXTCipherNames : public OXTConstantFunctionCtxt<OXTStringRef, OXTSecurityEvalCipherNames>
 {
 public:
 };
 
 // Math functions in funcsm.cpp
 
-class MCAbsFunction : public MCUnaryFunctionCtxt<double, double, MCMathEvalAbs, EE_ABS_BADSOURCE, PE_ABS_BADPARAM>
+class OXTAbsFunction : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalAbs, EE_ABS_BADSOURCE, PE_ABS_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCAbsFunction(){}
-    virtual ~MCAbsFunction(){}
+	OXTAbsFunction(){}
+    virtual ~OXTAbsFunction(){}
 };
 
-class MCAcos : public MCUnaryFunctionCtxt<double, double, MCMathEvalAcos, EE_ACOS_BADSOURCE, PE_ACOS_BADPARAM>
+class OXTAcos : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalAcos, EE_ACOS_BADSOURCE, PE_ACOS_BADPARAM>
 {
 	public:
 	virtual bool ispure(void) const { return true; }
-	MCAcos(){}	
-	virtual ~MCAcos(){}
+	OXTAcos(){}	
+	virtual ~OXTAcos(){}
 };
 
-class MCAnnuity : public MCFunction
+class OXTAnnuity : public OXTFunction
 {
-	MCExpression *rate;
-	MCExpression *periods;
+	OXTExpression *rate;
+	OXTExpression *periods;
 public:
-	MCAnnuity()
+	OXTAnnuity()
 	{
 		rate = periods = NULL;
 	}
-	virtual ~MCAnnuity();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTAnnuity();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
 // JS-2013-06-19: [[ StatsFunctions ]] Definition of arithmeticMean
-class MCArithmeticMean : public MCParamFunctionCtxt<MCMathEvalArithmeticMean, EE_AVERAGE_BADSOURCE, PE_AVERAGE_BADPARAM>
+class OXTArithmeticMean : public OXTParamFunctionCtxt<OXTMathEvalArithmeticMean, EE_AVERAGE_BADSOURCE, PE_AVERAGE_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCArithmeticMean(){}
-    virtual ~MCArithmeticMean(){}
+    OXTArithmeticMean(){}
+    virtual ~OXTArithmeticMean(){}
 };
 
-class MCAsin : public MCUnaryFunctionCtxt<double, double, MCMathEvalAsin, EE_ASIN_BADSOURCE, PE_ASIN_BADPARAM>
+class OXTAsin : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalAsin, EE_ASIN_BADSOURCE, PE_ASIN_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCAsin(){}
-	virtual ~MCAsin(){}
+	OXTAsin(){}
+	virtual ~OXTAsin(){}
 };
 
-class MCAtan : public MCUnaryFunctionCtxt<double, double, MCMathEvalAtan, EE_ATAN_BADSOURCE, PE_ATAN_BADPARAM>
+class OXTAtan : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalAtan, EE_ATAN_BADSOURCE, PE_ATAN_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCAtan(){}
-	virtual ~MCAtan(){}
+	OXTAtan(){}
+	virtual ~OXTAtan(){}
 };
 
-class MCAtan2 : public MCFunction
+class OXTAtan2 : public OXTFunction
 {
-	MCExpression *s1;
-	MCExpression *s2;
+	OXTExpression *s1;
+	OXTExpression *s2;
 public:
-	MCAtan2()
+	OXTAtan2()
 	{
 		s1 = s2 = NULL;
 	}
-	virtual ~MCAtan2();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTAtan2();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 	// OXT-Beyond: on the list of functions a constant's value may use
-	// (MCExpression::findnonstatic)
-	virtual MCExpression *findnonstatic(void);
+	// (OXTExpression::findnonstatic)
+	virtual OXTExpression *findnonstatic(void);
 };
 
 // JS-2013-06-19: [[ StatsFunctions ]] Definition of averageDev (was average)
-class MCAvgDev : public MCParamFunctionCtxt<MCMathEvalAverageDeviation, EE_AVERAGE_BADSOURCE, PE_AVERAGE_BADPARAM>
+class OXTAvgDev : public OXTParamFunctionCtxt<OXTMathEvalAverageDeviation, EE_AVERAGE_BADSOURCE, PE_AVERAGE_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCAvgDev(){}
-    virtual ~MCAvgDev(){}
+    OXTAvgDev(){}
+    virtual ~OXTAvgDev(){}
 };
 
-class MCCompound : public MCFunction
+class OXTCompound : public OXTFunction
 {
-	MCExpression *rate;
-	MCExpression *periods;
+	OXTExpression *rate;
+	OXTExpression *periods;
 public:
-	MCCompound()
+	OXTCompound()
 	{
 		rate = periods = NULL;
 	}
-	virtual ~MCCompound();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTCompound();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCCos : public MCUnaryFunctionCtxt<double, double, MCMathEvalCos, EE_COS_BADSOURCE, PE_COS_BADPARAM>
+class OXTCos : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalCos, EE_COS_BADSOURCE, PE_COS_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCCos(){}
-	virtual ~MCCos(){}
+	OXTCos(){}
+	virtual ~OXTCos(){}
 };
 
-class MCExp : public MCUnaryFunctionCtxt<double, double, MCMathEvalExp, EE_EXP_BADSOURCE, PE_EXP_BADPARAM>
+class OXTExp : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalExp, EE_EXP_BADSOURCE, PE_EXP_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCExp(){}
-	virtual ~MCExp(){}
+	OXTExp(){}
+	virtual ~OXTExp(){}
 };
 
-class MCExp1 : public MCUnaryFunctionCtxt<double, double, MCMathEvalExp1, EE_EXP1_BADSOURCE, PE_EXP1_BADPARAM>
+class OXTExp1 : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalExp1, EE_EXP1_BADSOURCE, PE_EXP1_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCExp1(){}
-	virtual ~MCExp1(){}
+	OXTExp1(){}
+	virtual ~OXTExp1(){}
 };
 
-class MCExp2 : public MCUnaryFunctionCtxt<double, double, MCMathEvalExp2, EE_EXP2_BADSOURCE, PE_EXP2_BADPARAM>
+class OXTExp2 : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalExp2, EE_EXP2_BADSOURCE, PE_EXP2_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCExp2(){}
-	virtual ~MCExp2(){}
+	OXTExp2(){}
+	virtual ~OXTExp2(){}
 };
 
-class MCExp10 : public MCUnaryFunctionCtxt<double, double, MCMathEvalExp10, EE_EXP10_BADSOURCE, PE_EXP10_BADPARAM>
+class OXTExp10 : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalExp10, EE_EXP10_BADSOURCE, PE_EXP10_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCExp10(){}
-	virtual ~MCExp10(){}
+	OXTExp10(){}
+	virtual ~OXTExp10(){}
 };
 
 // JS-2013-06-19: [[ StatsFunctions ]] Definition of geometricMean
-class MCGeometricMean : public MCParamFunctionCtxt<MCMathEvalGeometricMean, EE_GEO_MEAN_BADSOURCE, PE_GEO_MEAN_BADPARAM>
+class OXTGeometricMean : public OXTParamFunctionCtxt<OXTMathEvalGeometricMean, EE_GEO_MEAN_BADSOURCE, PE_GEO_MEAN_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCGeometricMean(){}
-    virtual ~MCGeometricMean(){}
+    OXTGeometricMean(){}
+    virtual ~OXTGeometricMean(){}
 };
 
 // JS-2013-06-19: [[ StatsFunctions ]] Definition of harmonicMean
-class MCHarmonicMean : public MCParamFunctionCtxt<MCMathEvalHarmonicMean, EE_HAR_MEAN_BADSOURCE, PE_HAR_MEAN_BADPARAM>
+class OXTHarmonicMean : public OXTParamFunctionCtxt<OXTMathEvalHarmonicMean, EE_HAR_MEAN_BADSOURCE, PE_HAR_MEAN_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCHarmonicMean(){}
-    virtual ~MCHarmonicMean(){}
+    OXTHarmonicMean(){}
+    virtual ~OXTHarmonicMean(){}
 };
 
-class MCLn : public MCUnaryFunctionCtxt<double, double, MCMathEvalLn, EE_LN_BADSOURCE, PE_LN_BADPARAM>
+class OXTLn : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalLn, EE_LN_BADSOURCE, PE_LN_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCLn(){}
-	virtual ~MCLn(){}
+	OXTLn(){}
+	virtual ~OXTLn(){}
 };
 
-class MCLn1 : public MCUnaryFunctionCtxt<double, double, MCMathEvalLn1, EE_LN1_BADSOURCE, PE_LN1_BADPARAM>
+class OXTLn1 : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalLn1, EE_LN1_BADSOURCE, PE_LN1_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCLn1(){}
-	virtual ~MCLn1(){}
+	OXTLn1(){}
+	virtual ~OXTLn1(){}
 };
 
-class MCLog2 : public MCUnaryFunctionCtxt<double, double, MCMathEvalLog2, EE_LOG2_BADSOURCE, PE_LOG2_BADPARAM>
+class OXTLog2 : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalLog2, EE_LOG2_BADSOURCE, PE_LOG2_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCLog2(){}
-	virtual ~MCLog2(){}
+	OXTLog2(){}
+	virtual ~OXTLog2(){}
 };
 
-class MCLog10 : public MCUnaryFunctionCtxt<double, double, MCMathEvalLog10, EE_LOG10_BADSOURCE, PE_LOG10_BADPARAM>
+class OXTLog10 : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalLog10, EE_LOG10_BADSOURCE, PE_LOG10_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCLog10(){}
-	virtual ~MCLog10(){}
+	OXTLog10(){}
+	virtual ~OXTLog10(){}
 };
 
-class MCMatrixMultiply : public MCFunction
+class OXTMatrixMultiply : public OXTFunction
 {
-	MCExpression *dest;
-	MCExpression *source;
+	OXTExpression *dest;
+	OXTExpression *source;
 public:
-	MCMatrixMultiply()
+	OXTMatrixMultiply()
 	{
 		source = NULL;
 		dest = NULL;
 	}
-	virtual ~MCMatrixMultiply();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTMatrixMultiply();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCVectorDotProduct : public MCFunction
+class OXTVectorDotProduct : public OXTFunction
 {
-	MCExpression *first;
-	MCExpression *second;
+	OXTExpression *first;
+	OXTExpression *second;
 public:
-	MCVectorDotProduct(void)
+	OXTVectorDotProduct(void)
 	{
 		first = NULL;
 		second = NULL;
 	}
-	virtual ~MCVectorDotProduct();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTVectorDotProduct();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCMaxFunction : public MCParamFunctionCtxt<MCMathEvalMax, EE_MAX_BADSOURCE, PE_MAX_BADPARAM>
+class OXTMaxFunction : public OXTParamFunctionCtxt<OXTMathEvalMax, EE_MAX_BADSOURCE, PE_MAX_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCMaxFunction(){}
-    virtual ~MCMaxFunction(){}
+    OXTMaxFunction(){}
+    virtual ~OXTMaxFunction(){}
 };
 
-class MCMedian : public MCParamFunctionCtxt<MCMathEvalMedian, EE_MEDIAN_BADSOURCE, PE_MEDIAN_BADPARAM>
+class OXTMedian : public OXTParamFunctionCtxt<OXTMathEvalMedian, EE_MEDIAN_BADSOURCE, PE_MEDIAN_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCMedian(){}
-    virtual ~MCMedian(){}
+    OXTMedian(){}
+    virtual ~OXTMedian(){}
 };
 
-class MCMD5Digest : public MCUnaryFunctionCtxt<MCDataRef, MCDataRef, MCFiltersEvalMD5Digest, EE_MD5DIGEST_BADSOURCE, PE_MD5DIGEST_BADPARAM>
+class OXTMD5Digest : public OXTUnaryFunctionCtxt<OXTDataRef, OXTDataRef, OXTFiltersEvalMD5Digest, EE_MD5DIGEST_BADSOURCE, PE_MD5DIGEST_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCMD5Digest(){}
-	virtual ~MCMD5Digest(){}
+	OXTMD5Digest(){}
+	virtual ~OXTMD5Digest(){}
 };
 
-class MCSHA1Digest : public MCUnaryFunctionCtxt<MCDataRef, MCDataRef, MCFiltersEvalSHA1Digest, EE_SHA1DIGEST_BADSOURCE, PE_SHA1DIGEST_BADPARAM>
+class OXTSHA1Digest : public OXTUnaryFunctionCtxt<OXTDataRef, OXTDataRef, OXTFiltersEvalSHA1Digest, EE_SHA1DIGEST_BADSOURCE, PE_SHA1DIGEST_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCSHA1Digest(){}
-	virtual ~MCSHA1Digest(){}
+	OXTSHA1Digest(){}
+	virtual ~OXTSHA1Digest(){}
 };
 
-class MCMessageDigestFunc: public MCFunction
+class OXTMessageDigestFunc: public OXTFunction
 {
-	MCAutoPointer<MCExpression> m_data;
-	MCAutoPointer<MCExpression> m_type;
+	OXTAutoPointer<OXTExpression> m_data;
+	OXTAutoPointer<OXTExpression> m_type;
 
 public:
-	virtual ~MCMessageDigestFunc(void) {};
-	virtual Parse_stat parse(MCScriptPoint &sp, Boolean the);
-    virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+	virtual ~OXTMessageDigestFunc(void) {};
+	virtual Parse_stat parse(OXTScriptPoint &sp, Boolean the);
+    virtual void eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value);
 };
 
-class MCMinFunction : public MCParamFunctionCtxt<MCMathEvalMin, EE_MIN_BADSOURCE, PE_MIN_BADPARAM>
+class OXTMinFunction : public OXTParamFunctionCtxt<OXTMathEvalMin, EE_MIN_BADSOURCE, PE_MIN_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCMinFunction(){}
-    virtual ~MCMinFunction(){}
+    OXTMinFunction(){}
+    virtual ~OXTMinFunction(){}
 };
 
-class MCRandom : public MCUnaryFunctionCtxt<double, double, MCMathEvalRandom, EE_RANDOM_BADSOURCE, PE_RANDOM_BADPARAM>
+class OXTRandom : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalRandom, EE_RANDOM_BADSOURCE, PE_RANDOM_BADPARAM>
 {
 public:
-	MCRandom(){}
-	virtual ~MCRandom(){}
+	OXTRandom(){}
+	virtual ~OXTRandom(){}
 };
 
-class MCRound : public MCFunction
+class OXTRound : public OXTFunction
 {
-	MCExpression *source;
-	MCExpression *digit;
+	OXTExpression *source;
+	OXTExpression *digit;
 public:
-	MCRound()
+	OXTRound()
 	{
 		source = digit = NULL;
 	}
-	virtual ~MCRound();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+	virtual ~OXTRound();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value);
 	// OXT-Beyond: on the list of functions a constant's value may use
-	// (MCExpression::findnonstatic)
-	virtual MCExpression *findnonstatic(void);
+	// (OXTExpression::findnonstatic)
+	virtual OXTExpression *findnonstatic(void);
 };
 
-class MCSin : public MCUnaryFunctionCtxt<double, double, MCMathEvalSin, EE_SIN_BADSOURCE, PE_SIN_BADPARAM>
+class OXTSin : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalSin, EE_SIN_BADSOURCE, PE_SIN_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCSin(){}
-	virtual ~MCSin(){}
+	OXTSin(){}
+	virtual ~OXTSin(){}
 };
 
 // JS-2013-06-19: [[ StatsFunctions ]] Definition of sampleStdDev (was stdDev)
-class MCSampleStdDev : public MCParamFunctionCtxt<MCMathEvalSampleStdDev, EE_STDDEV_BADSOURCE, PE_STDDEV_BADPARAM>
+class OXTSampleStdDev : public OXTParamFunctionCtxt<OXTMathEvalSampleStdDev, EE_STDDEV_BADSOURCE, PE_STDDEV_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCSampleStdDev(){}
-    virtual ~MCSampleStdDev(){}
+    OXTSampleStdDev(){}
+    virtual ~OXTSampleStdDev(){}
 };
 
 // JS-2013-06-19: [[ StatsFunctions ]] Definition of sampleVariance
-class MCSampleVariance : public MCParamFunctionCtxt<MCMathEvalSampleVariance, EE_VARIANCE_BADSOURCE, PE_VARIANCE_BADPARAM>
+class OXTSampleVariance : public OXTParamFunctionCtxt<OXTMathEvalSampleVariance, EE_VARIANCE_BADSOURCE, PE_VARIANCE_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCSampleVariance(){}
-    virtual ~MCSampleVariance(){}
+    OXTSampleVariance(){}
+    virtual ~OXTSampleVariance(){}
 };
 
-class MCSqrt : public MCUnaryFunctionCtxt<double, double, MCMathEvalSqrt, EE_SQRT_BADSOURCE, PE_SQRT_BADPARAM>
+class OXTSqrt : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalSqrt, EE_SQRT_BADSOURCE, PE_SQRT_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCSqrt(){}
-	virtual ~MCSqrt(){}
+	OXTSqrt(){}
+	virtual ~OXTSqrt(){}
 };
 
-class MCStatRound : public MCFunction
+class OXTStatRound : public OXTFunction
 {
-	MCExpression *source;
-	MCExpression *digit;
+	OXTExpression *source;
+	OXTExpression *digit;
 public:
-	MCStatRound()
+	OXTStatRound()
 	{
 		source = digit = NULL;
 	}
-	virtual ~MCStatRound();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTStatRound();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 	// OXT-Beyond: on the list of functions a constant's value may use
-	// (MCExpression::findnonstatic)
-	virtual MCExpression *findnonstatic(void);
+	// (OXTExpression::findnonstatic)
+	virtual OXTExpression *findnonstatic(void);
 };
 
-class MCStdDev : public MCParamFunctionCtxt<MCMathEvalSampleStdDev, EE_STDDEV_BADSOURCE, PE_STDDEV_BADPARAM>
+class OXTStdDev : public OXTParamFunctionCtxt<OXTMathEvalSampleStdDev, EE_STDDEV_BADSOURCE, PE_STDDEV_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCStdDev(){}
-    virtual ~MCStdDev(){}
+    OXTStdDev(){}
+    virtual ~OXTStdDev(){}
 };
 
-class MCSum : public MCParamFunctionCtxt<MCMathEvalSum, EE_SUM_BADSOURCE, PE_SUM_BADPARAM>
+class OXTSum : public OXTParamFunctionCtxt<OXTMathEvalSum, EE_SUM_BADSOURCE, PE_SUM_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCSum(){}
-    virtual ~MCSum(){}
+    OXTSum(){}
+    virtual ~OXTSum(){}
 };
 
-class MCTan : public MCUnaryFunctionCtxt<double, double, MCMathEvalTan, EE_TAN_BADSOURCE, PE_TAN_BADPARAM>
+class OXTTan : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalTan, EE_TAN_BADSOURCE, PE_TAN_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCTan(){}
-	virtual ~MCTan(){}
+	OXTTan(){}
+	virtual ~OXTTan(){}
 };
 
-class MCTextHeightSum : public MCFunction
+class OXTTextHeightSum : public OXTFunction
 {
-	MCChunk *object;
+	OXTChunk *object;
 public:
-	MCTextHeightSum()
+	OXTTextHeightSum()
 	{
 		object = NULL;
 	}
-	virtual ~MCTextHeightSum();
-	virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual ~OXTTextHeightSum();
+	virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCTranspose : public MCUnaryFunctionCtxt<MCArrayRef, MCArrayRef, MCArraysEvalTransposeMatrix, EE_TRANSPOSE_BADSOURCE, PE_TRANSPOSE_BADPARAM>
+class OXTTranspose : public OXTUnaryFunctionCtxt<OXTArrayRef, OXTArrayRef, OXTArraysEvalTransposeMatrix, EE_TRANSPOSE_BADSOURCE, PE_TRANSPOSE_BADPARAM>
 {
 public:
-	MCTranspose(){}
-	virtual ~MCTranspose(){}
+	OXTTranspose(){}
+	virtual ~OXTTranspose(){}
 };
 
-class MCTrunc : public MCUnaryFunctionCtxt<double, double, MCMathEvalTrunc, EE_TRUNC_BADSOURCE, PE_TRUNC_BADPARAM>
+class OXTTrunc : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalTrunc, EE_TRUNC_BADSOURCE, PE_TRUNC_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-    MCTrunc(){}
-    virtual ~MCTrunc(){}
+    OXTTrunc(){}
+    virtual ~OXTTrunc(){}
 };
 
 // MDW-2014-08-23 : [[ feature_floor ]]
-class MCFloor : public MCUnaryFunctionCtxt<double, double, MCMathEvalFloor, EE_FLOOR_BADSOURCE, PE_FLOOR_BADPARAM>
+class OXTFloor : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalFloor, EE_FLOOR_BADSOURCE, PE_FLOOR_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCFloor(){}
-	virtual ~MCFloor(){}
+	OXTFloor(){}
+	virtual ~OXTFloor(){}
 };
 
-class MCCeil : public MCUnaryFunctionCtxt<double, double, MCMathEvalCeil, EE_CEIL_BADSOURCE, PE_CEIL_BADPARAM>
+class OXTCeil : public OXTUnaryFunctionCtxt<double, double, OXTMathEvalCeil, EE_CEIL_BADSOURCE, PE_CEIL_BADPARAM>
 {
 public:
     virtual bool ispure(void) const { return true; }
-	MCCeil(){}
-	virtual ~MCCeil(){}
+	OXTCeil(){}
+	virtual ~OXTCeil(){}
 };
 // MDW-2014-08-23 : [[ feature_floor ]]
 
-class MCHTTPProxyForURL: public MCFunction
+class OXTHTTPProxyForURL: public OXTFunction
 {
-	MCExpression *url;
-	MCExpression *host;
-	MCExpression *pac;
+	OXTExpression *url;
+	OXTExpression *host;
+	OXTExpression *pac;
 
 public:
-	MCHTTPProxyForURL(void)
+	OXTHTTPProxyForURL(void)
 	{
 		url = NULL;
 		host = NULL;
 		pac = NULL;
 	}
 
-	virtual ~MCHTTPProxyForURL(void);
+	virtual ~OXTHTTPProxyForURL(void);
 
-	virtual Parse_stat parse(MCScriptPoint& sp, Boolean the);
-	virtual void eval_ctxt(MCExecContext &, MCExecValue &);
+	virtual Parse_stat parse(OXTScriptPoint& sp, Boolean the);
+	virtual void eval_ctxt(OXTExecContext &, OXTExecValue &);
 };
 
-class MCRandomBytes: public MCUnaryFunctionCtxt<uinteger_t, MCDataRef, MCSecurityEvalRandomBytes, EE_RANDOMBYTES_BADCOUNT, PE_RANDOMBYTES_BADPARAM>
+class OXTRandomBytes: public OXTUnaryFunctionCtxt<uinteger_t, OXTDataRef, OXTSecurityEvalRandomBytes, EE_RANDOMBYTES_BADCOUNT, PE_RANDOMBYTES_BADPARAM>
 {
 public:
-    MCRandomBytes(void){}
-    virtual ~MCRandomBytes(void){}
+    OXTRandomBytes(void){}
+    virtual ~OXTRandomBytes(void){}
 };
 
 // MW-2012-10-08: [[ HitTest ]] controlAtLoc and controlAtScreenLoc function.
-class MCControlAtLoc: public MCUnaryFunction
+class OXTControlAtLoc: public OXTUnaryFunction
 {
-    MCExpression *location;
+    OXTExpression *location;
 	bool is_screen : 1;
 	
 public:
-    MCControlAtLoc(bool p_is_screen)
+    OXTControlAtLoc(bool p_is_screen)
     {
         location = NULL;
 		is_screen = p_is_screen;
 	}
 	
-    virtual ~MCControlAtLoc();
-    Parse_stat parse(MCScriptPoint &sp, Boolean the);
-    virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+    virtual ~OXTControlAtLoc();
+    Parse_stat parse(OXTScriptPoint &sp, Boolean the);
+    virtual void eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value);
 };
 
 // MW-20113-05-08: [[ Uuid ]] The uuid generation function.
-class MCUuidFunc: public MCFunction
+class OXTUuidFunc: public OXTFunction
 {
-	MCExpression *type;
-	MCExpression *namespace_id;
-	MCExpression *name;
+	OXTExpression *type;
+	OXTExpression *namespace_id;
+	OXTExpression *name;
 	
 public:
-	MCUuidFunc(void)
+	OXTUuidFunc(void)
 	{
 		type = nil;
 		namespace_id = nil;
 		name = nil;
 	}
 	
-	virtual ~MCUuidFunc(void);
-	virtual Parse_stat parse(MCScriptPoint &sp, Boolean the);
-    virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+	virtual ~OXTUuidFunc(void);
+	virtual Parse_stat parse(OXTScriptPoint &sp, Boolean the);
+    virtual void eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value);
 };
 
 // MERG-2013-08-14: [[ MeasureText ]] Measure text relative to the effective font on an object
-class MCMeasureText: public MCFunction
+class OXTMeasureText: public OXTFunction
 {
-    MCChunk *m_object;
-    MCExpression *m_text;
-    MCExpression *m_mode;
+    OXTChunk *m_object;
+    OXTExpression *m_text;
+    OXTExpression *m_mode;
     bool m_is_unicode;
     
 public:
-    MCMeasureText(bool p_is_unicode)
+    OXTMeasureText(bool p_is_unicode)
     {
         m_object = nil;
         m_text = nil;
@@ -2447,9 +2447,9 @@ public:
         m_is_unicode = p_is_unicode;
     }
     
-    virtual ~MCMeasureText(void);
-	virtual Parse_stat parse(MCScriptPoint &sp, Boolean the);
-    virtual void eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value);
+    virtual ~OXTMeasureText(void);
+	virtual Parse_stat parse(OXTScriptPoint &sp, Boolean the);
+    virtual void eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value);
 };
 
 #endif

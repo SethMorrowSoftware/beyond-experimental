@@ -96,7 +96,7 @@ class EngineGuide(unittest.TestCase):
         is not in the guide's table of the hosts, is one that nobody finds"""
         start = re.search(r'^void X_clear_globals\(void\)\n\{(.*?)^\}', read(os.path.join(SOURCE, 'globals.cpp')),
                           re.S | re.M)
-        connected = set(re.findall(r'\b(MCEngineConnect\w+)\(\)', start.group(1)))
+        connected = set(re.findall(r'\b(OXTEngineConnect\w+)\(\)', start.group(1)))
         self.assertGreater(len(connected), 8)
         table = '\n'.join(line for line in self.page.splitlines() if line.startswith('|'))
         self.assertEqual({name for name in connected if '`%s`' % name not in table}, set())
@@ -116,7 +116,7 @@ class EngineGuide(unittest.TestCase):
 
     def test_it_would_see_what_is_wrong(self):
         page = ('# The Way of a Click, in short\n| 2 | Low | `not.h` | `a.cpp`, `b.mm` |\n'
-                '```cpp\n// `MCgone` (`gone.h`)\n```\n| 10 | High | | `c.cpp` |\n| 24 | fields, `d.cpp` |\n')
+                '```cpp\n// `OXTgone` (`gone.h`)\n```\n| 10 | High | | `c.cpp` |\n| 24 | fields, `d.cpp` |\n')
         self.assertEqual(layers(page), {2: ['a.cpp', 'b.mm'], 10: ['c.cpp']})
         self.assertEqual(anchors(page), {'the-way-of-a-click-in-short'})
         self.assertEqual(names(prose(page)), set())

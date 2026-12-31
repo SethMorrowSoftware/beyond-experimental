@@ -44,15 +44,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * Resolution independence
  * ================================================================ */
 
-static MCGFloat s_emscripten_device_scale = 1.0;
+static OXTGFloat s_emscripten_device_scale = 1.0;
 
 void
-MCResPlatformInitPixelScaling()
+OXTResPlatformInitPixelScaling()
 {
 	/* OXT-Beyond: an engine without a user interface (a web worker's,
 	 * em-dc-mainloop.cpp) has no window to ask, and a worker has no
 	 * devicePixelRatio */
-	if (!MCStartupHasUI())
+	if (!OXTStartupHasUI())
 	{
 		return;
 	}
@@ -61,46 +61,46 @@ MCResPlatformInitPixelScaling()
 }
 
 bool
-MCResPlatformSupportsPixelScaling()
+OXTResPlatformSupportsPixelScaling()
 {
 	return true;
 }
 
 bool
-MCResPlatformCanChangePixelScaling()
+OXTResPlatformCanChangePixelScaling()
 {
 	return false;
 }
 
 bool
-MCResPlatformCanSetPixelScale()
+OXTResPlatformCanSetPixelScale()
 {
 	return false;
 }
 
-MCGFloat
-MCResPlatformGetDefaultPixelScale()
+OXTGFloat
+OXTResPlatformGetDefaultPixelScale()
 {
 	return s_emscripten_device_scale;
 }
 
-MCGFloat
-MCResPlatformGetUIDeviceScale()
+OXTGFloat
+OXTResPlatformGetUIDeviceScale()
 {
 	return s_emscripten_device_scale;
 }
 
 void
-MCResPlatformHandleScaleChange()
+OXTResPlatformHandleScaleChange()
 {
 	// Global use-pixel-scaling value has been updated, so now we just need to reopen any open stack windows
-	MCOpenStacksReopenWindows();
+	OXTOpenStacksReopenWindows();
 }
 
-extern "C" MC_DLLEXPORT_DEF bool
-MCEmscriptenHandleDevicePixelRatioChanged()
+extern "C" OXT_DLLEXPORT_DEF bool
+OXTEmscriptenHandleDevicePixelRatioChanged()
 {
-	MCGFloat t_scale = emscripten_get_device_pixel_ratio();
+	OXTGFloat t_scale = emscripten_get_device_pixel_ratio();
 	if (t_scale != s_emscripten_device_scale)
 	{
 		s_emscripten_device_scale = t_scale;
@@ -108,7 +108,7 @@ MCEmscriptenHandleDevicePixelRatioChanged()
 		/* The engine's pixel scale is the device's, when pixel scaling
 		 * is on: the stacks' windows are reopened at it, and draw with
 		 * the browser's new number of pixels to a point */
-		MCResSetPixelScale(t_scale);
+		OXTResSetPixelScale(t_scale);
 	}
 
 	return true;

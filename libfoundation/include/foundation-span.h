@@ -21,17 +21,17 @@
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_FOUNDATION_SPAN_H__
-#define __MC_FOUNDATION_SPAN_H__
+#ifndef __OXT_FOUNDATION_SPAN_H__
+#define __OXT_FOUNDATION_SPAN_H__
 
-/* An MCSpan<T> represents a "view" onto an array of values of type T.
+/* An OXTSpan<T> represents a "view" onto an array of values of type T.
  * It is intended to be used anywhere where a pointer & length would
  * otherwise be stored on the stack, either in function parameters or
- * in local variables.  Note that an MCSpan<T> does _not_ own the
- * buffer to which it points; you should use an `MCAutoArray` or
+ * in local variables.  Note that an OXTSpan<T> does _not_ own the
+ * buffer to which it points; you should use an `OXTAutoArray` or
  * similar when you require an owned array.
  *
- * MCSpan<T> behaves like a pointer + length in many respects, but the
+ * OXTSpan<T> behaves like a pointer + length in many respects, but the
  * key differences are that:
  *
  * - All accesses are checked
@@ -39,16 +39,16 @@
  * - Its view onto the underlying array can only be narrowed, not
  *   widened
  *
- * MCSpan is heavily inspired by gsl::span from
+ * OXTSpan is heavily inspired by gsl::span from
  * https://github.com/Microsoft/GSL
  */
 
 /* In the C++ standard, operator[] for pointers is defined to take an
  * argument of std::ptrdiff_t.  This is used throughout this class in
  * order to make sure that there is as much commonality as possible
- * between the behaviour of an MCSpan and an array pointer. */
+ * between the behaviour of an OXTSpan and an array pointer. */
 
-/* TODO[C++14] Some of the constexpr methods in MCSpan use assertions,
+/* TODO[C++14] Some of the constexpr methods in OXTSpan use assertions,
  * and have to do ugly chaining using the comma operator in a return
  * statement in order to comply with the C++11 restrictions on
  * constexpr functions.  When LiveCode is built with C++14, these
@@ -59,14 +59,14 @@
 #include <iterator>
 #include <type_traits>
 
-static const std::ptrdiff_t kMCSpanDynamicExtent = -1;
+static const std::ptrdiff_t kOXTSpanDynamicExtent = -1;
 
 namespace MC
 {
 namespace Details
 {
 template <typename Span, bool IsConst>
-class MCSpanIterator
+class OXTSpanIterator
 {
     typedef typename Span::element_type element_type_;
 
@@ -82,15 +82,15 @@ public:
                                       element_type_>::type & reference;
     typedef typename std::add_pointer<reference>::type pointer;
 
-    /* The const version of this MCSpanIterator type should be a
+    /* The const version of this OXTSpanIterator type should be a
      * friend so that its fields are accessible.  N.b. the converse is
      * _not_ true. */
-    friend class MCSpanIterator<Span, true>;
+    friend class OXTSpanIterator<Span, true>;
 
     /* ---------- Constructors */
-    constexpr MCSpanIterator() : m_span(nullptr), m_index(0) {}
+    constexpr OXTSpanIterator() : m_span(nullptr), m_index(0) {}
 
-    constexpr MCSpanIterator(const Span* p_span,
+    constexpr OXTSpanIterator(const Span* p_span,
                              typename Span::index_type p_index)
         : m_span(p_span),
           m_index(p_index)
@@ -98,19 +98,19 @@ public:
         /* TODO[C++14] Some compilers don't allow statements in
          * constexpr constructors yet */
 #if NEEDS_CPP_14
-        MCAssert(p_span == nullptr ||
+        OXTAssert(p_span == nullptr ||
                  (p_index >= 0 && p_index < p_span->length())),
 #endif
     }
 
     /* Allow the creation of an iterator over a const span from an
      * iterator over a non-const span. */
-    constexpr MCSpanIterator(const MCSpanIterator<Span, false>& other)
+    constexpr OXTSpanIterator(const OXTSpanIterator<Span, false>& other)
         : m_span(other.m_span), m_index(other.m_index) {}
 
     /* ---------- Assignment ops */
-    /* TODO[C++11] MCSpanIterator& operator=(const MCSpanIterator& other) = default; */
-    MCSpanIterator& operator=(const MCSpanIterator& other)
+    /* TODO[C++11] OXTSpanIterator& operator=(const OXTSpanIterator& other) = default; */
+    OXTSpanIterator& operator=(const OXTSpanIterator& other)
     {
         m_span = other.m_span;
         m_index = other.m_index;
@@ -120,58 +120,58 @@ public:
     /* ---------- Element access */
     constexpr reference operator*() const
     {
-        return MCAssert(m_span != nullptr), (*m_span)[m_index];
+        return OXTAssert(m_span != nullptr), (*m_span)[m_index];
     }
 
     constexpr pointer operator->() const
     {
-        return MCAssert(m_span != nullptr), &((*m_span)[m_index]);
+        return OXTAssert(m_span != nullptr), &((*m_span)[m_index]);
     }
 
     /* ---------- Traversal ops */
     /* TODO[C++14] Make these operators constexpr */
-    MCSpanIterator& operator++()
+    OXTSpanIterator& operator++()
     {
         return
-            MCAssert(m_span != nullptr &&
+            OXTAssert(m_span != nullptr &&
                      m_index >= 0 && m_index < m_span->length()),
             ++m_index,
             *this;
     }
 
-    MCSpanIterator operator++(int)
+    OXTSpanIterator operator++(int)
     {
         auto t_iter = *this;
         ++(*this);
         return t_iter;
     }
 
-    MCSpanIterator& operator--()
+    OXTSpanIterator& operator--()
     {
         return
-            MCAssert(m_span != nullptr &&
+            OXTAssert(m_span != nullptr &&
                      m_index > 0 && m_index <= m_span->length()),
             --m_index,
             *this;
     }
 
-    MCSpanIterator operator--(int)
+    OXTSpanIterator operator--(int)
     {
         auto t_iter = *this;
         --(*this);
         return t_iter;
     }
 
-    MCSpanIterator operator+(difference_type p_offset) const
+    OXTSpanIterator operator+(difference_type p_offset) const
     {
         auto t_iter = *this;
         return t_iter += p_offset;
     }
 
-    MCSpanIterator& operator+=(difference_type p_offset)
+    OXTSpanIterator& operator+=(difference_type p_offset)
     {
         return
-            MCAssert(m_span != nullptr &&
+            OXTAssert(m_span != nullptr &&
                      (m_index + p_offset) >= 0 &&
                      // OXT-Beyond: the end is a place to be too, as for ++
                      (m_index + p_offset) <= m_span->length()),
@@ -179,13 +179,13 @@ public:
             *this;
     }
 
-    MCSpanIterator operator-(difference_type p_offset) const
+    OXTSpanIterator operator-(difference_type p_offset) const
     {
         auto t_iter = *this;
         return t_iter -= p_offset;
     }
 
-    MCSpanIterator& operator-=(difference_type p_offset)
+    OXTSpanIterator& operator-=(difference_type p_offset)
     {
         return *this += -p_offset;
     }
@@ -194,49 +194,49 @@ public:
 
     /* Measure the distance between two iterators over the same
      * span */
-    constexpr difference_type operator-(const MCSpanIterator& p_rhs) const
+    constexpr difference_type operator-(const OXTSpanIterator& p_rhs) const
     {
-        return MCAssert(m_span == p_rhs.m_span), m_index - p_rhs.m_index;
+        return OXTAssert(m_span == p_rhs.m_span), m_index - p_rhs.m_index;
     }
 
-    constexpr friend bool operator==(const MCSpanIterator& p_lhs,
-                                     const MCSpanIterator& p_rhs)
+    constexpr friend bool operator==(const OXTSpanIterator& p_lhs,
+                                     const OXTSpanIterator& p_rhs)
     {
         return p_lhs.m_span == p_rhs.m_span && p_lhs.m_index == p_rhs.m_index;
     }
 
-    constexpr friend bool operator!=(const MCSpanIterator& p_lhs,
-                                     const MCSpanIterator& p_rhs)
+    constexpr friend bool operator!=(const OXTSpanIterator& p_lhs,
+                                     const OXTSpanIterator& p_rhs)
     {
         return !(p_lhs == p_rhs);
     }
 
-    constexpr friend bool operator<(const MCSpanIterator& p_lhs,
-                                    const MCSpanIterator& p_rhs)
+    constexpr friend bool operator<(const OXTSpanIterator& p_lhs,
+                                    const OXTSpanIterator& p_rhs)
     {
-        return MCAssert(p_lhs.m_span == p_rhs.m_span),
+        return OXTAssert(p_lhs.m_span == p_rhs.m_span),
             p_lhs.m_index < p_rhs.m_index;
     }
 
-    constexpr friend bool operator <=(const MCSpanIterator& p_lhs,
-                                      const MCSpanIterator& p_rhs)
+    constexpr friend bool operator <=(const OXTSpanIterator& p_lhs,
+                                      const OXTSpanIterator& p_rhs)
     {
         return !(p_rhs < p_lhs);
     }
 
-    constexpr friend bool operator >(const MCSpanIterator& p_lhs,
-                                     const MCSpanIterator& p_rhs)
+    constexpr friend bool operator >(const OXTSpanIterator& p_lhs,
+                                     const OXTSpanIterator& p_rhs)
     {
         return p_rhs < p_lhs;
     }
 
-    constexpr friend bool operator >=(const MCSpanIterator& p_lhs,
-                                      const MCSpanIterator& p_rhs)
+    constexpr friend bool operator >=(const OXTSpanIterator& p_lhs,
+                                      const OXTSpanIterator& p_rhs)
     {
         return !(p_rhs > p_lhs);
     }
 
-    void swap(MCSpanIterator& p_other)
+    void swap(OXTSpanIterator& p_other)
     {
         std::swap(m_index, p_other.m_index);
         std::swap(m_span, p_other.m_span);
@@ -248,17 +248,17 @@ protected:
 };
 
 template <typename Span, bool IsConst>
-constexpr MCSpanIterator<Span, IsConst>
-operator+(typename MCSpanIterator<Span, IsConst>::difference_type n,
-          const MCSpanIterator<Span, IsConst>& p_rhs)
+constexpr OXTSpanIterator<Span, IsConst>
+operator+(typename OXTSpanIterator<Span, IsConst>::difference_type n,
+          const OXTSpanIterator<Span, IsConst>& p_rhs)
 {
     return p_rhs + n;
 }
 
 template <typename Span, bool IsConst>
-constexpr MCSpanIterator<Span, IsConst>
-operator-(typename MCSpanIterator<Span, IsConst>::difference_type n,
-          const MCSpanIterator<Span, IsConst>& p_rhs)
+constexpr OXTSpanIterator<Span, IsConst>
+operator-(typename OXTSpanIterator<Span, IsConst>::difference_type n,
+          const OXTSpanIterator<Span, IsConst>& p_rhs)
 {
     return p_rhs - n;
 }
@@ -267,7 +267,7 @@ operator-(typename MCSpanIterator<Span, IsConst>::difference_type n,
 } /* namespace MC */
 
 template <typename ElementType>
-class MCSpan
+class OXTSpan
 {
 public:
     typedef ElementType element_type;
@@ -275,54 +275,54 @@ public:
 	typedef element_type* pointer;
 	typedef element_type& reference;
 
-    typedef MC::Details::MCSpanIterator<MCSpan<element_type>, false> iterator;
-    typedef MC::Details::MCSpanIterator<MCSpan<element_type>, true> const_iterator;
+    typedef MC::Details::OXTSpanIterator<OXTSpan<element_type>, false> iterator;
+    typedef MC::Details::OXTSpanIterator<OXTSpan<element_type>, true> const_iterator;
     typedef std::reverse_iterator<iterator> reverse_iterator;
     typedef std::reverse_iterator<const_iterator> const_reverse_iterator;
 
 	/* ---------- Constructors */
-	constexpr MCSpan() = default;
-	constexpr MCSpan(decltype(nullptr)) {}
-	constexpr MCSpan(pointer p_ptr, index_type p_count)
+	constexpr OXTSpan() = default;
+	constexpr OXTSpan(decltype(nullptr)) {}
+	constexpr OXTSpan(pointer p_ptr, index_type p_count)
 		: m_data(p_ptr), m_length(p_count) {}
 
 	template <size_t N>
-	constexpr MCSpan(ElementType (&arr)[N])
+	constexpr OXTSpan(ElementType (&arr)[N])
 		: m_data(&arr[0]), m_length(N) {}
 
-	constexpr MCSpan(const MCSpan& other) = default;
+	constexpr OXTSpan(const OXTSpan& other) = default;
 
-	constexpr MCSpan(MCSpan&& other) = default;
+	constexpr OXTSpan(OXTSpan&& other) = default;
 
-	~MCSpan() = default;
+	~OXTSpan() = default;
 
 	/* ---------- Assignment ops */
-	MCSpan& operator=(const MCSpan& other) = default;
+	OXTSpan& operator=(const OXTSpan& other) = default;
 
-	MCSpan& operator=(MCSpan&& other) = default;
+	OXTSpan& operator=(OXTSpan&& other) = default;
 
 	/* ---------- Subspans */
-	constexpr MCSpan first(index_type p_count) const
+	constexpr OXTSpan first(index_type p_count) const
 	{
-        return MCAssert(p_count >= 0 && p_count <= size()),
-            MCSpan(data(), p_count);
+        return OXTAssert(p_count >= 0 && p_count <= size()),
+            OXTSpan(data(), p_count);
 	}
 
-	constexpr MCSpan last(index_type p_count) const
+	constexpr OXTSpan last(index_type p_count) const
 	{
-        return MCAssert(p_count >= 0 && p_count <= size()),
-            MCSpan(data() + (size() - p_count), p_count);
+        return OXTAssert(p_count >= 0 && p_count <= size()),
+            OXTSpan(data() + (size() - p_count), p_count);
 	}
 
-	constexpr MCSpan subspan(index_type p_offset,
-	                               index_type p_count = kMCSpanDynamicExtent) const
+	constexpr OXTSpan subspan(index_type p_offset,
+	                               index_type p_count = kOXTSpanDynamicExtent) const
 	{
         return
-            MCAssert(p_offset == 0 || (p_offset > 0 && p_offset <= size())),
-            MCAssert(p_count == kMCSpanDynamicExtent ||
+            OXTAssert(p_offset == 0 || (p_offset > 0 && p_offset <= size())),
+            OXTAssert(p_count == kOXTSpanDynamicExtent ||
                      (p_count >= 0 && p_offset + p_count <= size())),
-            MCSpan(data() + p_offset,
-                   p_count == kMCSpanDynamicExtent ? size() - p_offset : p_count);
+            OXTSpan(data() + p_offset,
+                   p_count == kOXTSpanDynamicExtent ? size() - p_offset : p_count);
 	}
 
 	/* ---------- Observers */
@@ -338,7 +338,7 @@ public:
 	/* ---------- Element access */
 	constexpr reference operator[](index_type p_index) const
 	{
-        return MCAssert(p_index >= 0 && p_index < size()),
+        return OXTAssert(p_index >= 0 && p_index < size()),
             data()[p_index];
 	}
 	constexpr reference operator*() const
@@ -367,9 +367,9 @@ public:
 
 protected:
 
-	MCSpan& advance(index_type p_offset)
+	OXTSpan& advance(index_type p_offset)
 	{
-		MCAssert(p_offset == 0 || (p_offset > 0 && p_offset <= size()));
+		OXTAssert(p_offset == 0 || (p_offset > 0 && p_offset <= size()));
 		m_data += p_offset;
 		m_length -= p_offset;
 		return *this;
@@ -381,27 +381,27 @@ protected:
 
 /* TODO[C++17] Remove when we have class and struct template type inference */
 template<typename ElementType, size_t N>
-constexpr MCSpan<ElementType>
-MCMakeSpan(ElementType (&arr)[N])
+constexpr OXTSpan<ElementType>
+OXTMakeSpan(ElementType (&arr)[N])
 {
-    return MCSpan<ElementType>(arr, N);
+    return OXTSpan<ElementType>(arr, N);
 }
 
 template <typename ElementType>
-constexpr MCSpan<ElementType>
-MCMakeSpan(ElementType *p_ptr,
-           typename MCSpan<ElementType>::index_type p_count)
+constexpr OXTSpan<ElementType>
+OXTMakeSpan(ElementType *p_ptr,
+           typename OXTSpan<ElementType>::index_type p_count)
 {
-	return MCSpan<ElementType>(p_ptr, p_count);
+	return OXTSpan<ElementType>(p_ptr, p_count);
 }
 
 template <typename ElementType = byte_t>
-inline MCSpan<ElementType> MCDataGetSpan(MCDataRef p_data)
+inline OXTSpan<ElementType> OXTDataGetSpan(OXTDataRef p_data)
 {
-	MCAssert(MCDataGetLength(p_data) % sizeof(ElementType) == 0);
-	auto t_ptr = reinterpret_cast<ElementType*>(MCDataGetBytePtr(p_data));
-	size_t t_length = MCDataGetLength(p_data) / sizeof(ElementType);
-	return MCMakeSpan(t_ptr, t_length);
+	OXTAssert(OXTDataGetLength(p_data) % sizeof(ElementType) == 0);
+	auto t_ptr = reinterpret_cast<ElementType*>(OXTDataGetBytePtr(p_data));
+	size_t t_length = OXTDataGetLength(p_data) / sizeof(ElementType);
+	return OXTMakeSpan(t_ptr, t_length);
 }
 
 /* ----------------------------------------------------------------
@@ -409,69 +409,69 @@ inline MCSpan<ElementType> MCDataGetSpan(MCDataRef p_data)
  * ---------------------------------------------------------------- */
 
 template <typename ElementType>
-inline void MCMemoryClearSecure(MCSpan<ElementType> x_span)
+inline void OXTMemoryClearSecure(OXTSpan<ElementType> x_span)
 {
-    MCMemoryClearSecure(reinterpret_cast<byte_t*>(x_span.data()),
+    OXTMemoryClearSecure(reinterpret_cast<byte_t*>(x_span.data()),
                         x_span.sizeBytes());
 }
 
-MC_DLLEXPORT
-bool MCArrayStoreValueOnPath(MCArrayRef array,
+OXT_DLLEXPORT
+bool OXTArrayStoreValueOnPath(OXTArrayRef array,
                              bool case_sensitive,
-                             MCSpan<MCNameRef> path,
-                             MCValueRef value);
+                             OXTSpan<OXTNameRef> path,
+                             OXTValueRef value);
 
-MC_DLLEXPORT
-bool MCArrayFetchValueOnPath(MCArrayRef array,
+OXT_DLLEXPORT
+bool OXTArrayFetchValueOnPath(OXTArrayRef array,
                              bool case_sensitive,
-                             MCSpan<MCNameRef> path,
-                             MCValueRef& r_value);
+                             OXTSpan<OXTNameRef> path,
+                             OXTValueRef& r_value);
 
-MC_DLLEXPORT
-bool MCArrayRemoveValueOnPath(MCArrayRef array,
+OXT_DLLEXPORT
+bool OXTArrayRemoveValueOnPath(OXTArrayRef array,
                               bool case_sensitive,
-                              MCSpan<MCNameRef> path);
+                              OXTSpan<OXTNameRef> path);
 
-MC_DLLEXPORT
-hash_t MCHashBytes(MCSpan<const byte_t> bytes);
+OXT_DLLEXPORT
+hash_t OXTHashBytes(OXTSpan<const byte_t> bytes);
 
-MC_DLLEXPORT
-hash_t MCHashBytesStream(hash_t previous,
-                         MCSpan<const byte_t> bytes);
+OXT_DLLEXPORT
+hash_t OXTHashBytesStream(hash_t previous,
+                         OXTSpan<const byte_t> bytes);
 
-MC_DLLEXPORT
-hash_t MCHashNativeChars(MCSpan<const char_t> chars);
+OXT_DLLEXPORT
+hash_t OXTHashNativeChars(OXTSpan<const char_t> chars);
 
-MC_DLLEXPORT
-hash_t MCHashChars(MCSpan<const unichar_t> chars);
+OXT_DLLEXPORT
+hash_t OXTHashChars(OXTSpan<const unichar_t> chars);
 
 template <typename ElementType>
-inline hash_t MCHashSpan(MCSpan<ElementType> p_span)
+inline hash_t OXTHashSpan(OXTSpan<ElementType> p_span)
 {
     /* TODO[C++11] Enable this assertion once all our C++ compilers support it. */
     /* static_assert(std::is_trivially_copyable<ElementType>::value,
-           "MCHashObjectSpan can only be used with trivially copyable types"); */
-    return MCHashBytes(p_span.data(), p_span.sizeBytes());
+           "OXTHashObjectSpan can only be used with trivially copyable types"); */
+    return OXTHashBytes(p_span.data(), p_span.sizeBytes());
 }
 
 template <typename ElementType>
-inline hash_t MCHashSpanStream(hash_t p_previous,
-                               MCSpan<ElementType> p_span)
+inline hash_t OXTHashSpanStream(hash_t p_previous,
+                               OXTSpan<ElementType> p_span)
 {
     /* TODO[C++11] Enable this assertion once all our C++ compilers support it. */
     /* static_assert(std::is_trivially_copyable<ElementType>::value,
-           "MCHashObjectSpanStream can only be used with trivially copyable types"); */
-    return MCHashBytesStream(p_previous,
+           "OXTHashObjectSpanStream can only be used with trivially copyable types"); */
+    return OXTHashBytesStream(p_previous,
                              p_span.data(), p_span.sizeBytes());
 }
 
 template <typename ElementType>
-inline bool MCProperListCreateWithForeignValues(MCTypeInfoRef p_typeinfo, const MCSpan<ElementType> p_values, MCProperListRef& r_list)
+inline bool OXTProperListCreateWithForeignValues(OXTTypeInfoRef p_typeinfo, const OXTSpan<ElementType> p_values, OXTProperListRef& r_list)
 {
-    return MCProperListCreateWithForeignValues(p_typeinfo,
+    return OXTProperListCreateWithForeignValues(p_typeinfo,
                                                p_values.data(),
                                                p_values.length(),
                                                r_list);
 }
 
-#endif /* !__MC_FOUNDATION_SPAN_H__ */
+#endif /* !__OXT_FOUNDATION_SPAN_H__ */

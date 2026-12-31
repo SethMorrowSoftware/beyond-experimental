@@ -32,23 +32,23 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "packed.h"
 
 #ifdef DEBUG_GL
-#define MCGLDebugCheckError(p_prefix) MCGLCheckError(p_prefix)
+#define OXTGLDebugCheckError(p_prefix) OXTGLCheckError(p_prefix)
 #else
-#define MCGLDebugCheckError(p_prefix) (true)
+#define OXTGLDebugCheckError(p_prefix) (true)
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCGLProgramConfig
+struct OXTGLProgramConfig
 {
-	MCGLProgramType program;
+	OXTGLProgramType program;
 
-	MCGAffineTransform projection_transform;
-	MCGAffineTransform world_transform;
-	MCGAffineTransform texture_transform;
+	OXTGAffineTransform projection_transform;
+	OXTGAffineTransform world_transform;
+	OXTGAffineTransform texture_transform;
 };
 
-struct __MCGLContext
+struct __OXTGLContext
 {
 	// The version of OpenGL in use.
 	GLint opengl_major_version;
@@ -74,14 +74,14 @@ struct __MCGLContext
 	GLuint texture_vao;
 
 	// current context state
-	MCGLProgramConfig config;
+	OXTGLProgramConfig config;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCGLUniformAffineTransform(GLuint p_uniform, const MCGAffineTransform &p_transform)
+static bool OXTGLUniformAffineTransform(GLuint p_uniform, const OXTGAffineTransform &p_transform)
 {
-	MCLog("MCGLUniformAffineTransform(%d, {%f, %f, %f, %f, %f, %f})", p_uniform, p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
+	OXTLog("OXTGLUniformAffineTransform(%d, {%f, %f, %f, %f, %f, %f})", p_uniform, p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
 	GLfloat t_matrix[] = {
 		p_transform.a,
 		p_transform.b,
@@ -91,10 +91,10 @@ static bool MCGLUniformAffineTransform(GLuint p_uniform, const MCGAffineTransfor
 		p_transform.ty,
 	};
 	glUniformMatrix3x2fv(p_uniform, 1, false, t_matrix);
-	return MCGLDebugCheckError("uniform transform: ");
+	return OXTGLDebugCheckError("uniform transform: ");
 }
 
-bool MCGLCheckError(const char *p_prefix)
+bool OXTGLCheckError(const char *p_prefix)
 {
 	if (p_prefix == nil)
 		p_prefix = "";
@@ -107,14 +107,14 @@ bool MCGLCheckError(const char *p_prefix)
 
 	while (t_error != GL_NO_ERROR)
 	{
-		MCLog("%sGL error: %d", p_prefix, t_error);
+		OXTLog("%sGL error: %d", p_prefix, t_error);
 		t_error = glGetError();
 	}
 
 	return true;
 }
 
-static bool MCGLCompileShader(GLuint p_shader_type, const char *p_source, GLuint &r_shader)
+static bool OXTGLCompileShader(GLuint p_shader_type, const char *p_source, GLuint &r_shader)
 {
 	bool t_success;
 	t_success = true;
@@ -141,7 +141,7 @@ static bool MCGLCompileShader(GLuint p_shader_type, const char *p_source, GLuint
 		{
 			char t_buffer[512];
 			glGetShaderInfoLog(t_shader, 512, nil, t_buffer);
-			MCLog("shader compile failed: %s\n%s", t_buffer, p_source);
+			OXTLog("shader compile failed: %s\n%s", t_buffer, p_source);
 		}
 	}
 
@@ -153,13 +153,13 @@ static bool MCGLCompileShader(GLuint p_shader_type, const char *p_source, GLuint
 	return t_success;
 }
 
-struct MCGLShaderSourceInfo
+struct OXTGLShaderSourceInfo
 {
 	GLuint type;
 	const char *source;
 };
 
-static bool MCGLCompileProgram(const MCGLShaderSourceInfo *p_shaders, uindex_t p_shader_count, GLuint &r_program)
+static bool OXTGLCompileProgram(const OXTGLShaderSourceInfo *p_shaders, uindex_t p_shader_count, GLuint &r_program)
 {
 	bool t_success;
 	t_success = true;
@@ -176,7 +176,7 @@ static bool MCGLCompileProgram(const MCGLShaderSourceInfo *p_shaders, uindex_t p
 	for (uindex_t i = 0; t_success && (i < p_shader_count); i++)
 	{
 		GLuint t_shader;
-		t_success = MCGLCompileShader(p_shaders[i].type, p_shaders[i].source, t_shader);
+		t_success = OXTGLCompileShader(p_shaders[i].type, p_shaders[i].source, t_shader);
 		if (t_success)
 		{
 			glAttachShader(t_program, t_shader);
@@ -195,7 +195,7 @@ static bool MCGLCompileProgram(const MCGLShaderSourceInfo *p_shaders, uindex_t p
 		{
 			char t_buffer[512];
 			glGetProgramInfoLog(t_program, 512, nil, t_buffer);
-			MCLog("program link failed: %s", t_buffer);
+			OXTLog("program link failed: %s", t_buffer);
 		}
 	}
 
@@ -238,7 +238,7 @@ void main()
 }
 )glsl";
 
-static MCGLShaderSourceInfo s_color_shaders[] = {
+static OXTGLShaderSourceInfo s_color_shaders[] = {
 	{GL_VERTEX_SHADER, s_color_vertex_shader_source},
 	{GL_FRAGMENT_SHADER, s_color_fragment_shader_source},
 };
@@ -277,43 +277,43 @@ void main()
 }
 )glsl";
 
-static MCGLShaderSourceInfo s_texture_shaders[] = {
+static OXTGLShaderSourceInfo s_texture_shaders[] = {
 	{GL_VERTEX_SHADER, s_texture_vertex_shader_source},
 	{GL_FRAGMENT_SHADER, s_texture_fragment_shader_source},
 };
 
-bool MCGLContextInit(MCGLContextRef self)
+bool OXTGLContextInit(OXTGLContextRef self)
 {
-	MCLog("MCGLContextInit(<%p>)");
+	OXTLog("OXTGLContextInit(<%p>)");
 	if (self == nil)
 		return false;
 
 	if (self->is_initialized)
 		return true;
 
-	/* UNCHECKED */ MCGLCheckError("pre-init: ");
+	/* UNCHECKED */ OXTGLCheckError("pre-init: ");
 	bool t_success;
 	t_success = true;
 
-	MCLog("gl Version String: %s", glGetString(GL_VERSION));
+	OXTLog("gl Version String: %s", glGetString(GL_VERSION));
 	
 	// Get the OpenGL version.
 	glGetIntegerv(GL_MAJOR_VERSION, &self->opengl_major_version);
 	glGetIntegerv(GL_MINOR_VERSION, &self->opengl_minor_version);
-	/* UNCHECKED */ MCGLDebugCheckError("get version: ");
+	/* UNCHECKED */ OXTGLDebugCheckError("get version: ");
 	
 	/* Compile shader programs for drawing solid color & texture */
 	GLuint t_color_program;
 	t_color_program = 0;
 	if (t_success)
-		t_success = MCGLCompileProgram(s_color_shaders, 2, t_color_program);
-	/* UNCHECKED */ MCGLDebugCheckError("compile color shaders: ");
+		t_success = OXTGLCompileProgram(s_color_shaders, 2, t_color_program);
+	/* UNCHECKED */ OXTGLDebugCheckError("compile color shaders: ");
 
 	GLuint t_texture_program;
 	t_texture_program = 0;
 	if (t_success)
-		t_success = MCGLCompileProgram(s_texture_shaders, 2, t_texture_program);
-	/* UNCHECKED */ MCGLDebugCheckError("compile texture shaders: ");
+		t_success = OXTGLCompileProgram(s_texture_shaders, 2, t_texture_program);
+	/* UNCHECKED */ OXTGLDebugCheckError("compile texture shaders: ");
 
 	/* Fetch uniform values */
 	GLuint t_cprog_world_transform;
@@ -327,7 +327,7 @@ bool MCGLContextInit(MCGLContextRef self)
 		t_cprog_world_transform = glGetUniformLocation(t_color_program, "pTransform");
 		t_tprog_world_transform = glGetUniformLocation(t_texture_program, "pTransform");
 		t_tprog_texture_transform = glGetUniformLocation(t_texture_program, "pTextureTransform");
-		/* UNCHECKED */ MCGLDebugCheckError("get uniform locations: ");
+		/* UNCHECKED */ OXTGLDebugCheckError("get uniform locations: ");
 	}
 
 	/* Create input buffers */
@@ -336,7 +336,7 @@ bool MCGLContextInit(MCGLContextRef self)
 	if (t_success)
 	{
 		glGenBuffers(1, &t_buffer);
-		/* UNCHECKED */ MCGLDebugCheckError("create buffers: ");
+		/* UNCHECKED */ OXTGLDebugCheckError("create buffers: ");
 	}
 
 	/* Create vertex arrays to manage attributes */
@@ -348,7 +348,7 @@ bool MCGLContextInit(MCGLContextRef self)
 	{
 		glGenVertexArrays(1, &t_color_vao);
 		glGenVertexArrays(1, &t_texture_vao);
-		/* UNCHECKED */ MCGLDebugCheckError("create VAOs: ");
+		/* UNCHECKED */ OXTGLDebugCheckError("create VAOs: ");
 	}
 
 	/* Set up vertex attributes */
@@ -364,11 +364,11 @@ bool MCGLContextInit(MCGLContextRef self)
 			glBindVertexArray(t_color_vao);
 			glBindBuffer(GL_ARRAY_BUFFER, t_buffer);
 			glEnableVertexAttribArray(t_position);
-			glVertexAttribPointer(t_position, 2, GL_SHORT, GL_FALSE, sizeof(MCGLColorVertex), 0);
+			glVertexAttribPointer(t_position, 2, GL_SHORT, GL_FALSE, sizeof(OXTGLColorVertex), 0);
 			glEnableVertexAttribArray(t_color);
-			glVertexAttribPointer(t_color, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(MCGLColorVertex), (void*)(2 * sizeof(GLshort)));
+			glVertexAttribPointer(t_color, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(OXTGLColorVertex), (void*)(2 * sizeof(GLshort)));
 		}
-		/* UNCHECKED */ MCGLDebugCheckError("set up color VAO: ");
+		/* UNCHECKED */ OXTGLDebugCheckError("set up color VAO: ");
 	}
 
 	if (t_success)
@@ -383,11 +383,11 @@ bool MCGLContextInit(MCGLContextRef self)
 			glBindVertexArray(t_texture_vao);
 			glBindBuffer(GL_ARRAY_BUFFER, t_buffer);
 			glEnableVertexAttribArray(t_position);
-			glVertexAttribPointer(t_position, 2, GL_SHORT, GL_FALSE, sizeof(MCGLTextureVertex), nil);
+			glVertexAttribPointer(t_position, 2, GL_SHORT, GL_FALSE, sizeof(OXTGLTextureVertex), nil);
 			glEnableVertexAttribArray(t_texture_coord);
-			glVertexAttribPointer(t_texture_coord, 2, GL_UNSIGNED_BYTE, GL_FALSE, sizeof(MCGLTextureVertex), (void*)(2 * sizeof(GLshort)));
+			glVertexAttribPointer(t_texture_coord, 2, GL_UNSIGNED_BYTE, GL_FALSE, sizeof(OXTGLTextureVertex), (void*)(2 * sizeof(GLshort)));
 		}
-		/* UNCHECKED */ MCGLDebugCheckError("set up texture VAO: ");
+		/* UNCHECKED */ OXTGLDebugCheckError("set up texture VAO: ");
 	}
 
 	if (t_success)
@@ -399,7 +399,7 @@ bool MCGLContextInit(MCGLContextRef self)
 		self->t_transform = t_tprog_world_transform;
 		self->t_texture_transform = t_tprog_texture_transform;
 
-		MCLog("uniforms: %d, %d, %d",
+		OXTLog("uniforms: %d, %d, %d",
 			self->c_transform,
 			self->t_transform,
 			self->t_texture_transform);
@@ -417,15 +417,15 @@ bool MCGLContextInit(MCGLContextRef self)
 		glDeleteVertexArrays(1, &t_color_vao);
 		glDeleteVertexArrays(1, &t_texture_vao);
 		glDeleteBuffers(1, &t_buffer);
-		/* UNCHECKED */ MCGLDebugCheckError("init cleanup: ");
+		/* UNCHECKED */ OXTGLDebugCheckError("init cleanup: ");
 	}
 
-	return t_success && MCGLCheckError("Init: ");
+	return t_success && OXTGLCheckError("Init: ");
 }
 
-static void MCGLContextFinalize(MCGLContextRef p_context)
+static void OXTGLContextFinalize(OXTGLContextRef p_context)
 {
-	MCGLContextSelectProgram(p_context, kMCGLProgramTypeNone);
+	OXTGLContextSelectProgram(p_context, kOXTGLProgramTypeNone);
 
 	glDeleteProgram(p_context->color_program);
 	glDeleteProgram(p_context->texture_program);
@@ -434,38 +434,38 @@ static void MCGLContextFinalize(MCGLContextRef p_context)
 	glDeleteBuffers(1, &p_context->buffer);
 }
 
-bool MCGLContextCreate(MCGLContextRef &r_context)
+bool OXTGLContextCreate(OXTGLContextRef &r_context)
 {
-	MCGLContextRef t_context;
-	if (!MCMemoryNew(t_context))
+	OXTGLContextRef t_context;
+	if (!OXTMemoryNew(t_context))
 		return false;
 
-	MCLog("created GL context <%p>", t_context);
+	OXTLog("created GL context <%p>", t_context);
 	r_context = t_context;
 	return true;
 }
 
-void MCGLContextDestroy(MCGLContextRef p_context)
+void OXTGLContextDestroy(OXTGLContextRef p_context)
 {
 	if (p_context == nil)
 		return;
 
-	MCLog("destroying GL context <%p>", p_context);
-	MCGLContextReset(p_context);
-	MCMemoryDelete(p_context);
+	OXTLog("destroying GL context <%p>", p_context);
+	OXTGLContextReset(p_context);
+	OXTMemoryDelete(p_context);
 }
 
-void MCGLContextReset(MCGLContextRef p_context)
+void OXTGLContextReset(OXTGLContextRef p_context)
 {
 	if (p_context == nil)
 		return;
 	if (!p_context->is_initialized)
 		return;
-	MCGLContextFinalize(p_context);
-	MCMemoryClear(p_context, sizeof(__MCGLContext));
+	OXTGLContextFinalize(p_context);
+	OXTMemoryClear(p_context, sizeof(__OXTGLContext));
 }
 
-bool MCGLContextSelectProgram(MCGLContextRef p_context, MCGLProgramType p_program)
+bool OXTGLContextSelectProgram(OXTGLContextRef p_context, OXTGLProgramType p_program)
 {
 	if (p_context == nil)
 		return false;
@@ -474,20 +474,20 @@ bool MCGLContextSelectProgram(MCGLContextRef p_context, MCGLProgramType p_progra
 
 	switch (p_program)
 	{
-		case kMCGLProgramTypeNone:
+		case kOXTGLProgramTypeNone:
 			glUseProgram(0);
 			glBindVertexArray(0);
 			glBindBuffer(GL_ARRAY_BUFFER, 0);
 			break;
 
-		case kMCGLProgramTypeColor:
+		case kOXTGLProgramTypeColor:
 			// select color program and related vao and buffer
 			glUseProgram(p_context->color_program);
 			glBindVertexArray(p_context->color_vao);
 			glBindBuffer(GL_ARRAY_BUFFER, p_context->buffer);
 			break;
 
-		case kMCGLProgramTypeTexture:
+		case kOXTGLProgramTypeTexture:
 			// select texture program and related vao and buffer
 			glUseProgram(p_context->texture_program);
 			glBindVertexArray(p_context->texture_vao);
@@ -495,95 +495,95 @@ bool MCGLContextSelectProgram(MCGLContextRef p_context, MCGLProgramType p_progra
 			break;
 	}
 
-	return MCGLDebugCheckError("switch program: ");
+	return OXTGLDebugCheckError("switch program: ");
 }
 
-static inline bool MCGLContextUpdateTransform(MCGLContextRef p_context)
+static inline bool OXTGLContextUpdateTransform(OXTGLContextRef p_context)
 {
-	MCGAffineTransform t_transform;
-	t_transform = MCGAffineTransformConcat(p_context->config.projection_transform, p_context->config.world_transform);
+	OXTGAffineTransform t_transform;
+	t_transform = OXTGAffineTransformConcat(p_context->config.projection_transform, p_context->config.world_transform);
 
 	switch (p_context->config.program)
 	{
-		case kMCGLProgramTypeNone:
+		case kOXTGLProgramTypeNone:
 			return false;
 
-		case kMCGLProgramTypeColor:
-			return MCGLUniformAffineTransform(p_context->c_transform, t_transform);
+		case kOXTGLProgramTypeColor:
+			return OXTGLUniformAffineTransform(p_context->c_transform, t_transform);
 
-		case kMCGLProgramTypeTexture:
-			return MCGLUniformAffineTransform(p_context->t_transform, t_transform);
+		case kOXTGLProgramTypeTexture:
+			return OXTGLUniformAffineTransform(p_context->t_transform, t_transform);
 	}
 }
 
-bool MCGLContextSetProjectionTransform(MCGLContextRef p_context, const MCGAffineTransform &p_transform)
+bool OXTGLContextSetProjectionTransform(OXTGLContextRef p_context, const OXTGAffineTransform &p_transform)
 {
-	MCLog("MCGLContextSetProjectionTransform(<%p>, {%f, %f, %f, %f, %f, %f})", p_context, p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
+	OXTLog("OXTGLContextSetProjectionTransform(<%p>, {%f, %f, %f, %f, %f, %f})", p_context, p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
 	if (p_context == nil)
 		return false;
 
 	p_context->config.projection_transform = p_transform;
 
-	return MCGLContextUpdateTransform(p_context);
+	return OXTGLContextUpdateTransform(p_context);
 }
 
-bool MCGLContextConcatProjectionTransform(MCGLContextRef p_context, const MCGAffineTransform &p_transform)
+bool OXTGLContextConcatProjectionTransform(OXTGLContextRef p_context, const OXTGAffineTransform &p_transform)
 {
-	MCLog("MCGLContextConcatProjectionTransform({%f, %f, %f, %f, %f, %f})", p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
+	OXTLog("OXTGLContextConcatProjectionTransform({%f, %f, %f, %f, %f, %f})", p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
 	if (p_context == nil)
 		return false;
 
-	p_context->config.projection_transform = MCGAffineTransformConcat(p_context->config.projection_transform, p_transform);
+	p_context->config.projection_transform = OXTGAffineTransformConcat(p_context->config.projection_transform, p_transform);
 
-	return MCGLContextUpdateTransform(p_context);
+	return OXTGLContextUpdateTransform(p_context);
 }
 
-bool MCGLContextSetWorldTransform(MCGLContextRef p_context, const MCGAffineTransform &p_transform)
+bool OXTGLContextSetWorldTransform(OXTGLContextRef p_context, const OXTGAffineTransform &p_transform)
 {
-	MCLog("MCGLContextSetWorldTransform({%f, %f, %f, %f, %f, %f})", p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
+	OXTLog("OXTGLContextSetWorldTransform({%f, %f, %f, %f, %f, %f})", p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
 	if (p_context == nil)
 		return false;
 
 	p_context->config.world_transform = p_transform;
 
-	return MCGLContextUpdateTransform(p_context);
+	return OXTGLContextUpdateTransform(p_context);
 }
 
-bool MCGLContextConcatWorldTransform(MCGLContextRef p_context, const MCGAffineTransform &p_transform)
+bool OXTGLContextConcatWorldTransform(OXTGLContextRef p_context, const OXTGAffineTransform &p_transform)
 {
-	MCLog("MCGLContextConcatWorldTransform({%f, %f, %f, %f, %f, %f})", p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
+	OXTLog("OXTGLContextConcatWorldTransform({%f, %f, %f, %f, %f, %f})", p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
 	if (p_context == nil)
 		return false;
 
-	p_context->config.world_transform = MCGAffineTransformConcat(p_context->config.world_transform, p_transform);
+	p_context->config.world_transform = OXTGAffineTransformConcat(p_context->config.world_transform, p_transform);
 	
-	return MCGLContextUpdateTransform(p_context);
+	return OXTGLContextUpdateTransform(p_context);
 }
 
-bool MCGLContextSetTextureTransform(MCGLContextRef p_context, const MCGAffineTransform &p_transform)
+bool OXTGLContextSetTextureTransform(OXTGLContextRef p_context, const OXTGAffineTransform &p_transform)
 {
-	MCLog("MCGLContextSetTextureTransform({%f, %f, %f, %f, %f, %f})", p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
+	OXTLog("OXTGLContextSetTextureTransform({%f, %f, %f, %f, %f, %f})", p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
 	if (p_context == nil)
 		return false;
 
-	if (p_context->config.program != kMCGLProgramTypeTexture)
+	if (p_context->config.program != kOXTGLProgramTypeTexture)
 		return false;
 
 	p_context->config.texture_transform = p_transform;
 
-	return MCGLUniformAffineTransform(p_context->t_texture_transform, p_context->config.texture_transform);
+	return OXTGLUniformAffineTransform(p_context->t_texture_transform, p_context->config.texture_transform);
 }
 
-bool MCGLContextConcatTextureTransform(MCGLContextRef p_context, const MCGAffineTransform &p_transform)
+bool OXTGLContextConcatTextureTransform(OXTGLContextRef p_context, const OXTGAffineTransform &p_transform)
 {
-	MCLog("MCGLContextConcatTextureTransform({%f, %f, %f, %f, %f, %f})", p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
+	OXTLog("OXTGLContextConcatTextureTransform({%f, %f, %f, %f, %f, %f})", p_transform.a, p_transform.b, p_transform.c, p_transform.d, p_transform.tx, p_transform.ty);
 	if (p_context == nil)
 		return false;
 
-	if (p_context->config.program != kMCGLProgramTypeTexture)
+	if (p_context->config.program != kOXTGLProgramTypeTexture)
 		return false;
 
-	p_context->config.texture_transform = MCGAffineTransformConcat(p_context->config.texture_transform, p_transform);
+	p_context->config.texture_transform = OXTGAffineTransformConcat(p_context->config.texture_transform, p_transform);
 
-	return MCGLUniformAffineTransform(p_context->t_texture_transform, p_context->config.texture_transform);
+	return OXTGLUniformAffineTransform(p_context->t_texture_transform, p_context->config.texture_transform);
 }

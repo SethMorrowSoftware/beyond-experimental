@@ -27,21 +27,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "literal.h"
 #include "scriptpt.h"
 
-Parse_stat MCLiteral::parse(MCScriptPoint &sp, Boolean the)
+Parse_stat OXTLiteral::parse(OXTScriptPoint &sp, Boolean the)
 {
 	initpoint(sp);
 	return PS_NORMAL;
 }
 
-void MCLiteral::eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+void OXTLiteral::eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
 {
-	r_value . type = kMCExecValueTypeValueRef;
-	r_value . valueref_value = MCValueRetain(value);
+	r_value . type = kOXTExecValueTypeValueRef;
+	r_value . valueref_value = OXTValueRetain(value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCArrayLiteral::MCArrayLiteral(bool p_keyed)
+OXTArrayLiteral::OXTArrayLiteral(bool p_keyed)
 	: m_keyed(p_keyed),
 	  m_elements(nil),
 	  m_count(0),
@@ -49,18 +49,18 @@ MCArrayLiteral::MCArrayLiteral(bool p_keyed)
 {
 }
 
-MCArrayLiteral::~MCArrayLiteral(void)
+OXTArrayLiteral::~OXTArrayLiteral(void)
 {
 	for (uindex_t i = 0; i < m_count; i++)
 	{
 		delete m_elements[i] . key;
 		delete m_elements[i] . value;
 	}
-	MCMemoryDeleteArray(m_elements);
+	OXTMemoryDeleteArray(m_elements);
 }
 
-// (MCScriptPoint::parseexp has read the "[" or "{")
-Parse_stat MCArrayLiteral::parse(MCScriptPoint &sp, Boolean the)
+// (OXTScriptPoint::parseexp has read the "[" or "{")
+Parse_stat OXTArrayLiteral::parse(OXTScriptPoint &sp, Boolean the)
 {
 	initpoint(sp);
 
@@ -75,7 +75,7 @@ Parse_stat MCArrayLiteral::parse(MCScriptPoint &sp, Boolean the)
 // Whether a comma is next, where an element's key or value should begin:
 // parseexp reads nothing before a comma as empty, as in a list of
 // parameters, but an element is written with its key and its value
-static bool MCArrayLiteralAtComma(MCScriptPoint &sp)
+static bool OXTArrayLiteralAtComma(OXTScriptPoint &sp)
 {
 	Symbol_type t_type;
 	Parse_stat t_stat = sp . next(t_type);
@@ -83,7 +83,7 @@ static bool MCArrayLiteralAtComma(MCScriptPoint &sp)
 	return t_stat == PS_NORMAL && t_type == ST_SEP;
 }
 
-Parse_stat MCArrayLiteral::parseelements(MCScriptPoint &sp)
+Parse_stat OXTArrayLiteral::parseelements(OXTScriptPoint &sp)
 {
 	Symbol_type t_end = m_keyed ? ST_RC : ST_RB;
 	Symbol_type t_type;
@@ -101,7 +101,7 @@ Parse_stat MCArrayLiteral::parseelements(MCScriptPoint &sp)
 			return PS_NORMAL;
 		sp . backup();
 
-		if (!MCMemoryExtendArray(m_count + 1, m_elements, m_count, m_room))
+		if (!OXTMemoryExtendArray(m_count + 1, m_elements, m_count, m_room))
 		{
 			sp.adderror(PE_OUTOFMEMORY);
 			return PS_ERROR;
@@ -113,7 +113,7 @@ Parse_stat MCArrayLiteral::parseelements(MCScriptPoint &sp)
 			// The key ends at the colon after it, which is a token of its
 			// own, so that a value such as +1 is not read as part of it
 			sp . setkeycolon(true);
-			if (MCArrayLiteralAtComma(sp) ||
+			if (OXTArrayLiteralAtComma(sp) ||
 				sp . parseexp(False, False, &t_element . key) != PS_NORMAL)
 			{
 				sp.adderror(PE_ARRAYLITERAL_BADKEY);
@@ -128,7 +128,7 @@ Parse_stat MCArrayLiteral::parseelements(MCScriptPoint &sp)
 			sp . setkeycolon(false);
 		}
 
-		if (MCArrayLiteralAtComma(sp) ||
+		if (OXTArrayLiteralAtComma(sp) ||
 			sp . parseexp(False, False, &t_element . value) != PS_NORMAL)
 		{
 			sp.adderror(PE_ARRAYLITERAL_BADVALUE);
@@ -151,11 +151,11 @@ Parse_stat MCArrayLiteral::parseelements(MCScriptPoint &sp)
 	}
 }
 
-MCExpression *MCArrayLiteral::findnonstatic(void)
+OXTExpression *OXTArrayLiteral::findnonstatic(void)
 {
 	for (uindex_t i = 0; i < m_count; i++)
 	{
-		MCExpression *t_part = nil;
+		OXTExpression *t_part = nil;
 		if (m_elements[i] . key != nil)
 			t_part = m_elements[i] . key -> findnonstatic();
 		if (t_part == nil)
@@ -166,10 +166,10 @@ MCExpression *MCArrayLiteral::findnonstatic(void)
 	return nil;
 }
 
-void MCArrayLiteral::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTArrayLiteral::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
-	MCAutoArrayRef t_array;
-	if (!MCArrayCreateMutable(&t_array))
+	OXTAutoArrayRef t_array;
+	if (!OXTArrayCreateMutable(&t_array))
 	{
 		ctxt . Throw();
 		return;
@@ -177,17 +177,17 @@ void MCArrayLiteral::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 
 	for (uindex_t i = 0; i < m_count; i++)
 	{
-		MCAutoValueRef t_value;
+		OXTAutoValueRef t_value;
 		if (m_keyed)
 		{
 			// The key first, as it is written first. A key is text: an array
 			// with elements in it is none (as text it would be empty, and
 			// its elements lost), and an empty one is empty, as anywhere
-			MCAutoValueRef t_key_value;
-			MCNewAutoNameRef t_key;
+			OXTAutoValueRef t_key_value;
+			OXTNewAutoNameRef t_key;
 			if (!ctxt . EvalExprAsValueRef(m_elements[i] . key, EE_ARRAYLITERAL_BADKEY, &t_key_value))
 				return;
-			if ((MCValueIsArray(*t_key_value) && !MCArrayIsEmpty(static_cast<MCArrayRef>(*t_key_value))) ||
+			if ((OXTValueIsArray(*t_key_value) && !OXTArrayIsEmpty(static_cast<OXTArrayRef>(*t_key_value))) ||
 				!ctxt . ConvertToName(*t_key_value, &t_key))
 			{
 				ctxt . LegacyThrow(EE_ARRAYLITERAL_BADKEY);
@@ -195,7 +195,7 @@ void MCArrayLiteral::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 			}
 			if (!ctxt . EvalExprAsValueRef(m_elements[i] . value, EE_ARRAYLITERAL_BADVALUE, &t_value))
 				return;
-			if (!MCArrayStoreValue(*t_array, ctxt . GetCaseSensitive(), *t_key, *t_value))
+			if (!OXTArrayStoreValue(*t_array, ctxt . GetCaseSensitive(), *t_key, *t_value))
 			{
 				ctxt . Throw();
 				return;
@@ -205,7 +205,7 @@ void MCArrayLiteral::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 		{
 			if (!ctxt . EvalExprAsValueRef(m_elements[i] . value, EE_ARRAYLITERAL_BADVALUE, &t_value))
 				return;
-			if (!MCArrayStoreValueAtIndex(*t_array, i + 1, *t_value))
+			if (!OXTArrayStoreValueAtIndex(*t_array, i + 1, *t_value))
 			{
 				ctxt . Throw();
 				return;
@@ -214,20 +214,20 @@ void MCArrayLiteral::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 	}
 
 	// A sequence or a dictionary, as LiveCode 11 says: "[...]" is marked a
-	// sequence, and "{...}" a dictionary (MCArrayKindMark). The mark changes
+	// sequence, and "{...}" a dictionary (OXTArrayKindMark). The mark changes
 	// nothing the array was before; only what reads it ("is strictly a
-	// sequence" and the like, MCIs) tells the two apart
-	if (!MCArraySetKindMark(*t_array, m_keyed ? kMCArrayKindMarkDictionary : kMCArrayKindMarkSequence))
+	// sequence" and the like, OXTIs) tells the two apart
+	if (!OXTArraySetKindMark(*t_array, m_keyed ? kOXTArrayKindMarkDictionary : kOXTArrayKindMarkSequence))
 	{
 		ctxt . Throw();
 		return;
 	}
 
-	MCArrayRef t_result;
-	if (!MCArrayCopy(*t_array, t_result))
+	OXTArrayRef t_result;
+	if (!OXTArrayCopy(*t_array, t_result))
 	{
 		ctxt . Throw();
 		return;
 	}
-	MCExecValueTraits<MCArrayRef>::set(r_value, t_result);
+	OXTExecValueTraits<OXTArrayRef>::set(r_value, t_result);
 }

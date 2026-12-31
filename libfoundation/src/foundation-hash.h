@@ -19,8 +19,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef MC_FOUNDATION_HASH_H
-#define MC_FOUNDATION_HASH_H
+#ifndef OXT_FOUNDATION_HASH_H
+#define OXT_FOUNDATION_HASH_H
 
 #include <cmath>
 #include <limits>
@@ -33,25 +33,25 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // These hash functions are taken from CoreFoundation - if they are good enough
 // for Apple, they should be good enough for us :)
 
-static const hash_t kMCHashFactor = 2654435761U;
+static const hash_t kOXTHashFactor = 2654435761U;
 
 template<typename ValueType, typename Enable = void>
-struct MCHashIntImpl {
+struct OXTHashIntImpl {
     static_assert(sizeof(ValueType) == 0,
-                  "Missing MCHashImpl specialization"); };
+                  "Missing OXTHashImpl specialization"); };
 
 // Hash an arbitrary sized Int - the hash code generated is
 // independent on the number of bytes representing the integer or the
 // sign of the integer.
 template<typename Integer>
-inline hash_t MCHashInt(Integer i)
+inline hash_t OXTHashInt(Integer i)
 {
-    return MCHashIntImpl<Integer>::hash(i);
+    return OXTHashIntImpl<Integer>::hash(i);
 }
 
 /* Specialization of integer hashing for any size of unsigned integer. */
 template<typename Unsigned>
-struct MCHashIntImpl<
+struct OXTHashIntImpl<
     Unsigned, typename std::enable_if<std::is_unsigned<Unsigned>::value>::type>
 {
     static hash_t hash(Unsigned i)
@@ -60,14 +60,14 @@ struct MCHashIntImpl<
         for (decltype(sizeof(Unsigned)) o = 0;
              o < sizeof(Unsigned);
              o += sizeof(hash_t))
-            h += kMCHashFactor * hash_t(i >> (o << 3));
+            h += kOXTHashFactor * hash_t(i >> (o << 3));
         return h;
     }
 };
 
 /* Specialization of integer hashing for any size of signed integer. */
 template<typename Signed>
-struct MCHashIntImpl<
+struct OXTHashIntImpl<
     Signed, typename std::enable_if<std::is_signed<Signed>::value>::type>
 {
     static hash_t hash(Signed i)
@@ -76,7 +76,7 @@ struct MCHashIntImpl<
         // OXT-Beyond: negated as an unsigned value. -i overflows for the
         // most negative value (undefined behaviour, which UBSan reports);
         // 0 - i in the unsigned type gives the bits the hash always had.
-        return MCHashInt<Unsigned>(i >= 0 ? Unsigned(i) : Unsigned(0) - Unsigned(i));
+        return OXTHashInt<Unsigned>(i >= 0 ? Unsigned(i) : Unsigned(0) - Unsigned(i));
     }
 };
 
@@ -86,20 +86,20 @@ struct MCHashIntImpl<
 
 // Hash a floating point value - the hash code generated is
 // independent of the number of bytes representing the value and if
-// the value is an integer it will be the same as using MCHashInt.
+// the value is an integer it will be the same as using OXTHashInt.
 template <typename FloatingPoint>
-inline hash_t MCHashFloatingPoint(FloatingPoint f)
+inline hash_t OXTHashFloatingPoint(FloatingPoint f)
 {
     // OXT-Beyond: an infinity or a NaN gave the casts below a NaN, which
     // is undefined; both hashed as 0, and do.
     if (!std::isfinite(f))
-        return MCHashInt(hash_t(0));
+        return OXTHashInt(hash_t(0));
 
     if (f < 0)
         f = -f;
 
     double truncated = std::floor(f + 0.5);
-    hash_t t_int_hash = MCHashInt(hash_t(std::fmod(truncated, UINT32_MAX)));
+    hash_t t_int_hash = OXTHashInt(hash_t(std::fmod(truncated, UINT32_MAX)));
     // OXT-Beyond: through a 64-bit integer. Where the fraction is under a
     // half, (truncated - f) is negative, and a negative double made a
     // hash_t is undefined: x86-64 wrapped it (by way of a 64-bit
@@ -114,7 +114,7 @@ inline hash_t MCHashFloatingPoint(FloatingPoint f)
  * ---------------------------------------------------------------- */
 
 /* The ELF hash algorithm used in the ELF object file format. */
-class MCHashBytesContext
+class OXTHashBytesContext
 {
     hash_t m_hash = 0;
 
@@ -131,9 +131,9 @@ class MCHashBytesContext
     }
 
 public:
-    constexpr MCHashBytesContext() = default;
+    constexpr OXTHashBytesContext() = default;
 
-    constexpr MCHashBytesContext(hash_t p_initial_hash)
+    constexpr OXTHashBytesContext(hash_t p_initial_hash)
     : m_hash(p_initial_hash)
     {}
 
@@ -150,30 +150,30 @@ public:
  * Object representation hashing
  * ---------------------------------------------------------------- */
 
-/* These functions are compatible with `MCHashBytes()` and
- * `MCHashBytesStream()`, and are used when it's desirable to hash a
+/* These functions are compatible with `OXTHashBytes()` and
+ * `OXTHashBytesStream()`, and are used when it's desirable to hash a
  * single value's C++ object representation.  They are only enabled
  * for TriviallyCopyable types, i.e. types where the value
  * representation is a subset of the object representation. */
 
 template <typename T>
-inline hash_t MCHashObject(T p_object)
+inline hash_t OXTHashObject(T p_object)
 {
     /* TODO[C++11] Enable this assertion once all our C++ compilers support it. */
     /* static_assert(std::is_trivially_copyable<T>::value,
-           "MCHashObject can only be used with trivially copyable types"); */
-    return MCHashBytes(reinterpret_cast<const void*>(&p_object),
+           "OXTHashObject can only be used with trivially copyable types"); */
+    return OXTHashBytes(reinterpret_cast<const void*>(&p_object),
                        sizeof(p_object));
 }
 
 template <typename T>
-inline hash_t MCHashObjectStream(hash_t p_start,
+inline hash_t OXTHashObjectStream(hash_t p_start,
                                  T p_object)
 {
     /* TODO[C++11] Enable this assertion once all our C++ compilers support it. */
     /* static_assert(std::is_trivially_copyable<T>::value,
-           "MCHashObjectStream can only be used with trivially copyable types"); */
-    return MCHashBytesStream(p_start,
+           "OXTHashObjectStream can only be used with trivially copyable types"); */
+    return OXTHashBytesStream(p_start,
                              reinterpret_cast<const void*>(&p_object),
                              sizeof(p_object));
 }
@@ -181,12 +181,12 @@ inline hash_t MCHashObjectStream(hash_t p_start,
 /* Hash multiple objects of possibly-differing types into a hash
  * stream. */
 template <typename Head, typename... Tail>
-inline hash_t MCHashObjectStream(hash_t p_start,
+inline hash_t OXTHashObjectStream(hash_t p_start,
                                  Head p_object,
                                  Tail ... p_others)
 {
-    return MCHashObjectStream(MCHashObjectStream(p_start, p_object),
+    return OXTHashObjectStream(OXTHashObjectStream(p_start, p_object),
                               p_others ...);
 }
 
-#endif /*!MC_FOUNDATION_HASH_H*/
+#endif /*!OXT_FOUNDATION_HASH_H*/

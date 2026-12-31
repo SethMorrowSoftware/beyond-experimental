@@ -91,8 +91,8 @@ fill_stack(uint32_t p_calls, uint32_t p_most_calls)
 	return t_result;
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCEmscriptenAsyncFillStack(uint32_t p_calls)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTEmscriptenAsyncFillStack(uint32_t p_calls)
 {
 	fill_stack(1, p_calls);
 }
@@ -102,8 +102,8 @@ static uint32_t
 bytes_left(uint32_t p_most_bytes)
 {
 	s_calls = 0;
-	MCEmscriptenAsyncTryStack(p_most_bytes / kBytesForACall + 1);
-	return MCMin(s_calls * kBytesForACall, p_most_bytes);
+	OXTEmscriptenAsyncTryStack(p_most_bytes / kBytesForACall + 1);
+	return OXTMin(s_calls * kBytesForACall, p_most_bytes);
 }
 
 /* ================================================================
@@ -131,7 +131,7 @@ static uint32_t s_most_left = 0;
 static uint32_t
 bytes_needed(void)
 {
-	return MCMax(s_most_left / 8, kLeastNeeded);
+	return OXTMax(s_most_left / 8, kLeastNeeded);
 }
 
 /* What has to be left to go on to one more thing in a thing (an expression in
@@ -147,7 +147,7 @@ bytes_needed_in_a_handler(void)
 /* The most that the engine's functions take of the browser's stack for each
  * byte that they take of the C stack. (Chrome came to 3 to 6 for most scripts,
  * and to 14 with all of the engine optimized. Functions that keep next to
- * nothing on the C stack would come to more: MCCallStackMark.) */
+ * nothing on the C stack would come to more: OXTCallStackMark.) */
 static const uint32_t kMostForAByte = 16;
 
 /* The least that the C stack has held at a handler since it was last tried
@@ -157,7 +157,7 @@ static uint32_t s_least_taken = 0;
 static uint32_t s_can_grow = 0;
 
 bool
-MCEmscriptenIsCallStackFull(uint32_t p_taken, bool p_in_a_handler)
+OXTEmscriptenIsCallStackFull(uint32_t p_taken, bool p_in_a_handler)
 {
 	if (p_taken < s_least_taken)
 		s_least_taken = p_taken;
@@ -165,7 +165,7 @@ MCEmscriptenIsCallStackFull(uint32_t p_taken, bool p_in_a_handler)
 		return false;
 
 	uint32_t t_left = bytes_left(kBytesEnough);
-	s_most_left = MCMax(s_most_left, t_left);
+	s_most_left = OXTMax(s_most_left, t_left);
 	uint32_t t_needed = bytes_needed();
 	s_least_taken = p_taken;
 	s_can_grow = t_left > t_needed ? (t_left - t_needed) / kMostForAByte : 0;
@@ -178,10 +178,10 @@ MCEmscriptenIsCallStackFull(uint32_t p_taken, bool p_in_a_handler)
  * them. So it is tried again at the next handler how much is left, unless there
  * are only the few functions that wait for the next event. */
 void
-MCEmscriptenAsyncYielded(void)
+OXTEmscriptenAsyncYielded(void)
 {
 	static const uint32_t kFewFunctions = 16 * 1024;
 	char t_here;
-	if (MCCallStackGetTaken(&t_here) > kFewFunctions)
+	if (OXTCallStackGetTaken(&t_here) > kFewFunctions)
 		s_can_grow = 0;
 }

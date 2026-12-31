@@ -264,7 +264,7 @@ def intersect(a, b):
 
 
 def dirtied(rect_given, visible, scroll):
-    """What MCStack::dirtyrect dirties, in stack coordinates: the rect it
+    """What OXTStack::dirtyrect dirties, in stack coordinates: the rect it
     is given, in card coordinates, shifted up by the scroll
     (gettransform) and clipped to the visible rect."""
     return intersect(visible, translate(rect_given, -scroll))
@@ -276,16 +276,16 @@ class EngineFix(unittest.TestCase):
     transform), not in stack coordinates."""
 
     def test_dirtyall_dirties_the_visible_rect_in_card_coordinates(self):
-        body = function(read('engine', 'src', 'stackredraw.cpp'), 'void MCStack::dirtyall(void)')
+        body = function(read('engine', 'src', 'stackredraw.cpp'), 'void OXTStack::dirtyall(void)')
         self.assertIn('dirtyrect(getvisiblerect());', body)
         self.assertNotIn('dirtyrect(view_getstackvisiblerect())', body)
 
     def test_getvisiblerect_is_the_visible_rect_in_card_coordinates(self):
-        body = function(read('engine', 'src', 'stackredraw.cpp'), 'MCRectangle MCStack::getvisiblerect(void)')
+        body = function(read('engine', 'src', 'stackredraw.cpp'), 'OXTRectangle OXTStack::getvisiblerect(void)')
         self.assertIn('view_getstackvisiblerect()', body)
-        self.assertIn('MCGAffineTransformInvert(gettransform())', body)
-        body = function(read('engine', 'src', 'stackredraw.cpp'), 'MCGAffineTransform MCStack::gettransform(void) const')
-        self.assertIn('MCGAffineTransformMakeTranslation(0.0, -(MCGFloat)getscroll())', body)
+        self.assertIn('OXTGAffineTransformInvert(gettransform())', body)
+        body = function(read('engine', 'src', 'stackredraw.cpp'), 'OXTGAffineTransform OXTStack::gettransform(void) const')
+        self.assertIn('OXTGAffineTransformMakeTranslation(0.0, -(OXTGFloat)getscroll())', body)
 
     def test_the_arithmetic(self):
         # kRect's window with the Mac's 22 points of menu bar scrolled away

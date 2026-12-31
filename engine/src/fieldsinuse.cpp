@@ -33,21 +33,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // Which field has the selection, which one was clicked last, and which one has the text that find
 // found (field.h). The fields say so themselves.
 
-MCFieldHandle MCField::activefield;
-MCFieldHandle MCField::clickedfield;
-MCFieldHandle MCField::foundfield;
+OXTFieldHandle OXTField::activefield;
+OXTFieldHandle OXTField::clickedfield;
+OXTFieldHandle OXTField::foundfield;
 
-MCField *MCField::getactive(void)
+OXTField *OXTField::getactive(void)
 {
 	return activefield . IsValid() ? activefield . Get() : nil;
 }
 
-MCField *MCField::getclicked(void)
+OXTField *OXTField::getclicked(void)
 {
 	return clickedfield . IsValid() ? clickedfield . Get() : nil;
 }
 
-MCField *MCField::getfound(void)
+OXTField *OXTField::getfound(void)
 {
 	return foundfield . IsValid() ? foundfield . Get() : nil;
 }

@@ -45,13 +45,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #define LEAVE_CHECK_INTERVAL 500
 
-void MCScreenDC::platform_querymouse(int2 &x, int2 &y)
+void OXTScreenDC::platform_querymouse(int2 &x, int2 &y)
 {
 	POINT p;
 	if (GetCursorPos(&p))
 	{
-		MCPoint t_loc;
-		t_loc = MCPointMake(p.x, p.y);
+		OXTPoint t_loc;
+		t_loc = OXTPointMake(p.x, p.y);
 
 		// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
 		t_loc = screentologicalpoint(t_loc);
@@ -61,10 +61,10 @@ void MCScreenDC::platform_querymouse(int2 &x, int2 &y)
 	}
 }
 
-void MCScreenDC::platform_setmouse(int2 x, int2 y)
+void OXTScreenDC::platform_setmouse(int2 x, int2 y)
 {
-	MCPoint t_loc;
-	t_loc = MCPointMake(x, y);
+	OXTPoint t_loc;
+	t_loc = OXTPointMake(x, y);
 
 	// IM-2014-01-28: [[ HiDPI ]] Convert logical to screen coords
 	t_loc = logicaltoscreenpoint(t_loc);
@@ -72,14 +72,14 @@ void MCScreenDC::platform_setmouse(int2 x, int2 y)
 	SetCursorPos(t_loc.x, t_loc.y);
 }
 
-Boolean MCScreenDC::getmouse(uint2 button, Boolean& r_abort)
+Boolean OXTScreenDC::getmouse(uint2 button, Boolean& r_abort)
 {
 	static real8 lasttime;
 	real8 newtime = clocktime();
 	real8 sr = (real8)9.0 / 1000.0;
 	if ((newtime - lasttime) < sr)
 	{
-		r_abort = MCscreen->wait(sr, False, False);
+		r_abort = OXTscreen->wait(sr, False, False);
 		if (r_abort)
 			return False;
 	}
@@ -99,7 +99,7 @@ Boolean MCScreenDC::getmouse(uint2 button, Boolean& r_abort)
 	// It never was: old scripts have a handler of mouseDown that looks until then, and one
 	// of mouseUp for other cases.
 	m_mouse.seenup |= t_buttons;
-	MCInputRemoveButtons(t_buttons & ~m_mouse.down);
+	OXTInputRemoveButtons(t_buttons & ~m_mouse.down);
 	return False;
 }
 
@@ -107,66 +107,66 @@ Boolean MCScreenDC::getmouse(uint2 button, Boolean& r_abort)
 
 void CALLBACK mouseproc(UINT id, UINT msg, DWORD_PTR user, DWORD_PTR dw1, DWORD_PTR dw2)
 {
-	MCScreenDC *pms = (MCScreenDC *)MCscreen;
+	OXTScreenDC *pms = (OXTScreenDC *)OXTscreen;
 	pms->setmousetimer(0);
 	PostMessageA(pms->getinvisiblewindow(), WM_APP, 0, 0);
 }
 
 // Looks again in a while whether the mouse is still in the window (HandleLeaveCheck)
-void MCScreenDC::startleavecheck(void)
+void OXTScreenDC::startleavecheck(void)
 {
 	setmousetimer(timeSetEvent(LEAVE_CHECK_INTERVAL, 100,
 	                           mouseproc, 0, TIME_ONESHOT));
 }
 
 // Where in the window the mouse was at the message
-static MCPoint mouse_loc(const MSG& p_message)
+static OXTPoint mouse_loc(const MSG& p_message)
 {
 	// IM-2014-01-28: [[ HiDPI ]] Convert screen to logical coords
-	return MCscreen->screentologicalpoint(MCPointMake(LOWORD(p_message.lParam), HIWORD(p_message.lParam)));
+	return OXTscreen->screentologicalpoint(OXTPointMake(LOWORD(p_message.lParam), HIWORD(p_message.lParam)));
 }
 
 // It is over a part of a window: which cursor is it to have?
-bool MCScreenDC::HandleSetCursor(const MSG& p_message)
+bool OXTScreenDC::HandleSetCursor(const MSG& p_message)
 {
 	if (m_event.live && !isgrabbed() && LOWORD(p_message.lParam) != HTCLIENT)
 		return false;
 
-	MCStack *omousestack = MCInputGetMouseStack();
-	MCWindowsDrawable t_window(p_message.hwnd);
-	MCInputSetMouseStack(MCdispatcher->findstackd(&t_window));
-	if (MCInputGetMouseStack())
+	OXTStack *omousestack = OXTInputGetMouseStack();
+	OXTWindowsDrawable t_window(p_message.hwnd);
+	OXTInputSetMouseStack(OXTdispatcher->findstackd(&t_window));
+	if (OXTInputGetMouseStack())
 	{
-		MCInputGetMouseStack()->resetcursor(True);
+		OXTInputGetMouseStack()->resetcursor(True);
 		if (getmousetimer() == 0)
 			startleavecheck();
 	}
-	if (MCInputGetMouseStack() != omousestack)
+	if (OXTInputGetMouseStack() != omousestack)
 	{
-		if (omousestack != NULL && omousestack != MCDebugger::GetTraceStack())
+		if (omousestack != NULL && omousestack != OXTDebugger::GetTraceStack())
 			omousestack->munfocus();
-		if (MCInputGetMouseStack() && MCInputGetMouseStack() != MCDebugger::GetTraceStack())
-			MCInputGetMouseStack()->enter();
+		if (OXTInputGetMouseStack() && OXTInputGetMouseStack() != OXTDebugger::GetTraceStack())
+			OXTInputGetMouseStack()->enter();
 	}
 	return true;
 }
 
 // Another window gets what the mouse does from now on
-void MCScreenDC::HandleCaptureChanged(const MSG& p_message)
+void OXTScreenDC::HandleCaptureChanged(const MSG& p_message)
 {
 	if (!m_event.live || !isgrabbed())
 		return;
 
-	MCWindowsDrawable t_window(p_message.hwnd);
-	MCStack *sptr = MCdispatcher->findstackd(&t_window);
+	OXTWindowsDrawable t_window(p_message.hwnd);
+	OXTStack *sptr = OXTdispatcher->findstackd(&t_window);
 	if (sptr != NULL)
 	{
 		if (m_mouse.lastdown != 0)
 			sptr->mup(m_mouse.lastdown, false);
 		{
-			MCMessagesLocked t_locked;
-			sptr->kdown(MCSTR("\x1B"), XK_Escape);
-			sptr->kup(MCSTR("\x1B"), XK_Escape);
+			OXTMessagesLocked t_locked;
+			sptr->kdown(OXTSTR("\x1B"), XK_Escape);
+			sptr->kup(OXTSTR("\x1B"), XK_Escape);
 		}
 		sptr->munfocus();
 		setgrabbed(False);
@@ -176,93 +176,93 @@ void MCScreenDC::HandleCaptureChanged(const MSG& p_message)
 }
 
 // Windows has a menu or a message of its own to show, so an open menu closes
-void MCScreenDC::HandleCancelMode(const MSG& p_message)
+void OXTScreenDC::HandleCancelMode(const MSG& p_message)
 {
 	if (!isgrabbed())
 		return;
 
-	MCWindowsDrawable t_window(p_message.hwnd);
+	OXTWindowsDrawable t_window(p_message.hwnd);
 	{
-		MCMessagesLocked t_locked;
-		MCdispatcher->wkdown(&t_window, MCSTR("\x1B"), XK_Escape);
-		MCdispatcher->wkup(&t_window, MCSTR("\x1B"), XK_Escape);
+		OXTMessagesLocked t_locked;
+		OXTdispatcher->wkdown(&t_window, OXTSTR("\x1B"), XK_Escape);
+		OXTdispatcher->wkup(&t_window, OXTSTR("\x1B"), XK_Escape);
 	}
 	m_event.handled = True;
 	setgrabbed(False);
-	MCInputSetMouseLoc(-1, -1); // prevent button msg from reopening menu
-	MCdispatcher->wmfocus(&t_window, MCInputGetMouseX(), MCInputGetMouseY());
+	OXTInputSetMouseLoc(-1, -1); // prevent button msg from reopening menu
+	OXTdispatcher->wmfocus(&t_window, OXTInputGetMouseX(), OXTInputGetMouseY());
 }
 
-bool MCScreenDC::HandleMouseMove(const MSG& p_message)
+bool OXTScreenDC::HandleMouseMove(const MSG& p_message)
 {
 	bool t_in_title_bar;
 	t_in_title_bar = p_message.message == WM_NCMOUSEMOVE;
 
-	MCPoint t_mouseloc;
+	OXTPoint t_mouseloc;
 	t_mouseloc = mouse_loc(p_message);
 
-	// IM-2013-09-23: [[ FullscreenMode ]] Update mouseloc with MCscreen getters & setters
-	MCStack *t_old_mousestack;
-	MCPoint t_old_mouseloc;
-	MCscreen->getmouseloc(t_old_mousestack, t_old_mouseloc);
+	// IM-2013-09-23: [[ FullscreenMode ]] Update mouseloc with OXTscreen getters & setters
+	OXTStack *t_old_mousestack;
+	OXTPoint t_old_mouseloc;
+	OXTscreen->getmouseloc(t_old_mousestack, t_old_mouseloc);
 	if (t_old_mouseloc.x == t_mouseloc.x && t_old_mouseloc.y == t_mouseloc.y)
 		return !t_in_title_bar;
 
-	MCscreen->setmouseloc(t_old_mousestack, t_mouseloc);
+	OXTscreen->setmouseloc(t_old_mousestack, t_mouseloc);
 	if (!m_event.dispatch)
 	{
 		queueevent(p_message);
 		return !t_in_title_bar;
 	}
 
-	MCWindowsDrawable t_window(p_message.hwnd);
+	OXTWindowsDrawable t_window(p_message.hwnd);
 	if (!t_in_title_bar)
-		MCscreen->setmouseloc(MCdispatcher->findstackd(&t_window), t_mouseloc);
-	if (MCWindowsIsTraceWindow(p_message.hwnd))
+		OXTscreen->setmouseloc(OXTdispatcher->findstackd(&t_window), t_mouseloc);
+	if (OXTWindowsIsTraceWindow(p_message.hwnd))
 		return !t_in_title_bar;
 
-	if (t_old_mousestack != NULL && MCInputGetMouseStack() != t_old_mousestack)
+	if (t_old_mousestack != NULL && OXTInputGetMouseStack() != t_old_mousestack)
 		t_old_mousestack->munfocus();
 	if (!t_in_title_bar)
 	{
-		MCPoint t_clickloc;
-		MCStack *t_stackptr;
-		MCscreen->getclickloc(t_stackptr, t_clickloc);
+		OXTPoint t_clickloc;
+		OXTStack *t_stackptr;
+		OXTscreen->getclickloc(t_stackptr, t_clickloc);
 
 		// (a handler that waits for messages lets later ones go first, and what they
 		// say of the mouse is newer then: a press at another place begins no drag here)
 		uint4 t_told = ++m_mouse.told;
-		MCdispatcher->wmfocus(&t_window, t_mouseloc.x, t_mouseloc.y);
-		if (t_told == m_mouse.told && m_mouse.capturehwnd != NULL && MCInputGetButtons() != 0 && !m_mouse.dragclick && (MCU_abs(t_mouseloc.x - t_clickloc.x) >= MCInterfacePointerSettings() . drag_delta || MCU_abs(t_mouseloc.y - t_clickloc.y) >= MCInterfacePointerSettings() . drag_delta))
+		OXTdispatcher->wmfocus(&t_window, t_mouseloc.x, t_mouseloc.y);
+		if (t_told == m_mouse.told && m_mouse.capturehwnd != NULL && OXTInputGetButtons() != 0 && !m_mouse.dragclick && (OXTU_abs(t_mouseloc.x - t_clickloc.x) >= OXTInterfacePointerSettings() . drag_delta || OXTU_abs(t_mouseloc.y - t_clickloc.y) >= OXTInterfacePointerSettings() . drag_delta))
 		{
 			m_mouse.dragclick = True;
-			MCdispatcher -> wmdrag(&t_window);
+			OXTdispatcher -> wmdrag(&t_window);
 		}
 	}
 	else
-		if (MCInputGetMouseStack())
-			MCInputGetMouseStack()->munfocus();
+		if (OXTInputGetMouseStack())
+			OXTInputGetMouseStack()->munfocus();
 	m_event.handled = True;
 	return !t_in_title_bar;
 }
 
 // Whether the mouse is still in the window that it was in (every half a second)
-void MCScreenDC::HandleLeaveCheck(void)
+void OXTScreenDC::HandleLeaveCheck(void)
 {
-	if (MCInputGetMouseStack() && MCdispatcher->getmenu() == NULL)
+	if (OXTInputGetMouseStack() && OXTdispatcher->getmenu() == NULL)
 	{
 		// IM-2014-04-17: [[ Bug 12227 ]] Convert logical stack rect to screen coords when testing for mouse intersection
 		// IM-2014-08-01: [[ Bug 13058 ]] Use stack view rect to get logical window rect
-		MCRectangle t_rect;
-		t_rect = logicaltoscreenrect(MCInputGetMouseStack()->view_getrect());
+		OXTRectangle t_rect;
+		t_rect = logicaltoscreenrect(OXTInputGetMouseStack()->view_getrect());
 
 		POINT p;
 		if (!GetCursorPos(&p)
-		        || !MCU_point_in_rect(t_rect,
+		        || !OXTU_point_in_rect(t_rect,
 		                              (int2)p.x, (int2)p.y))
 		{
-			if (MCInputGetMouseStack() != MCDebugger::GetTraceStack())
-				MCInputGetMouseStack()->munfocus();
+			if (OXTInputGetMouseStack() != OXTDebugger::GetTraceStack())
+				OXTInputGetMouseStack()->munfocus();
 		}
 		else
 			startleavecheck();
@@ -270,27 +270,27 @@ void MCScreenDC::HandleLeaveCheck(void)
 	m_event.handled = True;
 }
 
-void MCScreenDC::HandleTimer(void)
+void OXTScreenDC::HandleTimer(void)
 {
 	m_event.handled = True;
-	if (MCInputGetMouseStack() && MCdispatcher->getmenu() == NULL)
+	if (OXTInputGetMouseStack() && OXTdispatcher->getmenu() == NULL)
 	{
 		int2 x, y;
 		querymouse(x, y);
-		MCRectangle rect;
-		if (getwindowgeometry(MCInputGetMouseStack()->getw(), rect)
+		OXTRectangle rect;
+		if (getwindowgeometry(OXTInputGetMouseStack()->getw(), rect)
 		        && m_mouse.capturehwnd == NULL && !getgrabbed()
-		        && !MCU_point_in_rect(rect, x, y))
+		        && !OXTU_point_in_rect(rect, x, y))
 		{
-			MCInputGetMouseStack()->munfocus();
-			MCInputSetMouseStack(nil);
+			OXTInputGetMouseStack()->munfocus();
+			OXTInputSetMouseStack(nil);
 		}
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWindowsGetButton(UINT p_message, uint2& r_button, bool& r_down, bool& r_twice)
+bool OXTWindowsGetButton(UINT p_message, uint2& r_button, bool& r_down, bool& r_twice)
 {
 	static const struct
 	{
@@ -335,26 +335,26 @@ static void set_bits(uint2& x_state, uint2 p_bits, bool p_on)
 static void tell_bits(uint2 p_bits, bool p_on)
 {
 	if (p_on)
-		MCInputAddButtons(p_bits);
+		OXTInputAddButtons(p_bits);
 	else
-		MCInputRemoveButtons(p_bits);
+		OXTInputRemoveButtons(p_bits);
 }
 
-void MCScreenDC::tellbutton(UINT p_message)
+void OXTScreenDC::tellbutton(UINT p_message)
 {
 	uint2 t_button;
 	bool t_down, t_twice;
-	if (!MCWindowsGetButton(p_message, t_button, t_down, t_twice))
+	if (!OXTWindowsGetButton(p_message, t_button, t_down, t_twice))
 		return;
 	tell_bits(1 << (t_button - 1), t_down);
 	set_bits(m_mouse.doubledown, 1 << (t_button - 1), t_twice);
 }
 
-void MCScreenDC::HandleButton(const MSG& p_message)
+void OXTScreenDC::HandleButton(const MSG& p_message)
 {
 	uint2 button;
 	bool down, twice;
-	if (!MCWindowsGetButton(p_message.message, button, down, twice))
+	if (!OXTWindowsGetButton(p_message.message, button, down, twice))
 		return;
 	uint2 t_bit = 1 << (button - 1);
 
@@ -390,45 +390,45 @@ void MCScreenDC::HandleButton(const MSG& p_message)
 	bool t_was_twice = (m_mouse.doubledown & t_bit) != 0;
 	tellbutton(p_message.message);
 
-	if (!MCWindowsIsTraceWindow(p_message.hwnd))
+	if (!OXTWindowsIsTraceWindow(p_message.hwnd))
 	{
-		MCWindowsDrawable t_window(p_message.hwnd);
+		OXTWindowsDrawable t_window(p_message.hwnd);
 		if (twice)
-			MCdispatcher->wdoubledown(&t_window, button);
+			OXTdispatcher->wdoubledown(&t_window, button);
 		else if (down)
 		{
-			MCPoint t_mouseloc;
+			OXTPoint t_mouseloc;
 			t_mouseloc = mouse_loc(p_message);
-			MCInputSetTripleClick(m_mouse.doubleclick == button && MCInputGetEventTime() - m_mouse.clicktime < MCInterfacePointerSettings() . double_time
-			        && MCU_abs(MCInputGetClickX() - t_mouseloc.x) < MCInterfacePointerSettings() . double_delta
-			        && MCU_abs(MCInputGetClickY() - t_mouseloc.y) < MCInterfacePointerSettings() . double_delta);
+			OXTInputSetTripleClick(m_mouse.doubleclick == button && OXTInputGetEventTime() - m_mouse.clicktime < OXTInterfacePointerSettings() . double_time
+			        && OXTU_abs(OXTInputGetClickX() - t_mouseloc.x) < OXTInterfacePointerSettings() . double_delta
+			        && OXTU_abs(OXTInputGetClickY() - t_mouseloc.y) < OXTInterfacePointerSettings() . double_delta);
 			m_mouse.doubleclick = 0;
-			// IM-2013-09-23: [[ FullscreenMode ]] Update clickloc with MCscreen getters & setters
-			MCscreen->setclickloc(MCInputGetMouseStack(), t_mouseloc);
+			// IM-2013-09-23: [[ FullscreenMode ]] Update clickloc with OXTscreen getters & setters
+			OXTscreen->setclickloc(OXTInputGetMouseStack(), t_mouseloc);
 			m_mouse.dragclick = False;
-			MCdispatcher->wmfocus(&t_window, t_mouseloc.x, t_mouseloc.y);
-			MCdispatcher->wmdown(&t_window, button);
+			OXTdispatcher->wmfocus(&t_window, t_mouseloc.x, t_mouseloc.y);
+			OXTdispatcher->wmdown(&t_window, button);
 		}
 		else if (t_was_twice)
 		{
 			m_mouse.doubleclick = button;
-			m_mouse.clicktime = MCInputGetEventTime();
-			MCdispatcher->wdoubleup(&t_window, button);
+			m_mouse.clicktime = OXTInputGetEventTime();
+			OXTdispatcher->wdoubleup(&t_window, button);
 		}
 		else
-			MCdispatcher->wmup(&t_window, button);
+			OXTdispatcher->wmup(&t_window, button);
 	}
 	m_event.handled = m_event.reset = True;
 }
 
-void MCScreenDC::HandleWheel(const MSG& p_message)
+void OXTScreenDC::HandleWheel(const MSG& p_message)
 {
-	if (MCInputGetMouseStack() == nil)
+	if (OXTInputGetMouseStack() == nil)
 		return;
 
-	MCObject *mfocused = MCInputGetMouseStack()->getcard()->getmfocused();
+	OXTObject *mfocused = OXTInputGetMouseStack()->getcard()->getmfocused();
 	if (mfocused == NULL)
-		mfocused = MCInputGetMouseStack() -> getcard();
+		mfocused = OXTInputGetMouseStack() -> getcard();
 	if (mfocused == NULL)
 		return;
 
@@ -436,15 +436,15 @@ void MCScreenDC::HandleWheel(const MSG& p_message)
 	if (p_message.message == WM_MOUSEWHEEL)
 	{
 		if (val < 0)
-			mfocused->kdown(kMCEmptyString, XK_WheelUp);
+			mfocused->kdown(kOXTEmptyString, XK_WheelUp);
 		else
-			mfocused->kdown(kMCEmptyString, XK_WheelDown);
+			mfocused->kdown(kOXTEmptyString, XK_WheelDown);
 	}
 	else
 	{
 		if (val < 0)
-			mfocused->kdown(kMCEmptyString, XK_WheelLeft);
+			mfocused->kdown(kOXTEmptyString, XK_WheelLeft);
 		else
-			mfocused->kdown(kMCEmptyString, XK_WheelRight);
+			mfocused->kdown(kOXTEmptyString, XK_WheelRight);
 	}
 }

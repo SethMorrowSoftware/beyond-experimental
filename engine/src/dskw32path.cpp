@@ -35,86 +35,86 @@
 // are supported. It does, however, disable parsing of . and .. as well as
 // converting / to \ so these must be done before calling this
 // OXT-Beyond: p_limit is the length from which Windows needs the other form
-void MCWindowsPathToLongForm(MCStringRef p_legacy, MCStringRef &r_nt, uindex_t p_limit)
+void OXTWindowsPathToLongForm(OXTStringRef p_legacy, OXTStringRef &r_nt, uindex_t p_limit)
 {
     // Don't do anything if it isn't necessary
-    if (MCStringGetLength(p_legacy) < p_limit)
+    if (OXTStringGetLength(p_legacy) < p_limit)
     {
-        r_nt = MCValueRetain(p_legacy);
+        r_nt = OXTValueRetain(p_legacy);
         return;
     }
 
 	// UNC and local paths are treated differently
-	if (MCStringGetCharAtIndex(p_legacy, 0) == '\\' && MCStringGetCharAtIndex(p_legacy, 1) == '\\')
+	if (OXTStringGetCharAtIndex(p_legacy, 0) == '\\' && OXTStringGetCharAtIndex(p_legacy, 1) == '\\')
 	{
 		// Check that an explicit NT path isn't already being specified
-		if (MCStringGetCharAtIndex(p_legacy, 2) == '?'		// Legacy paths namespace
-			|| MCStringGetCharAtIndex(p_legacy, 2) == '.')	// Device paths namespace
+		if (OXTStringGetCharAtIndex(p_legacy, 2) == '?'		// Legacy paths namespace
+			|| OXTStringGetCharAtIndex(p_legacy, 2) == '.')	// Device paths namespace
 		{
-			r_nt = MCValueRetain(p_legacy);
+			r_nt = OXTValueRetain(p_legacy);
 			return;
 		}
 		
 		// UNC path
-		MCStringRef t_temp;
-		/* UNCHECKED */ MCStringCreateMutable(0, t_temp);
-		/* UNCHECKED */ MCStringAppend(t_temp, MCSTR("\\\\?\\UNC\\"));
-		/* UNCHECKED */ MCStringAppendSubstring(t_temp, p_legacy, MCRangeMakeMinMax(2, MCStringGetLength(p_legacy)));
-		/* UNCHECKED */ MCStringCopyAndRelease(t_temp, r_nt);
+		OXTStringRef t_temp;
+		/* UNCHECKED */ OXTStringCreateMutable(0, t_temp);
+		/* UNCHECKED */ OXTStringAppend(t_temp, OXTSTR("\\\\?\\UNC\\"));
+		/* UNCHECKED */ OXTStringAppendSubstring(t_temp, p_legacy, OXTRangeMakeMinMax(2, OXTStringGetLength(p_legacy)));
+		/* UNCHECKED */ OXTStringCopyAndRelease(t_temp, r_nt);
 	}
 	else
 	{
 		// Local path
-		/* UNCHECKED */ MCStringFormat(r_nt, "\\\\?\\%@", p_legacy);
+		/* UNCHECKED */ OXTStringFormat(r_nt, "\\\\?\\%@", p_legacy);
 	}
 }
 
 // This function strips the leading \\?\ or \\?\UNC\ from an NT-style path
-void MCWindowsPathFromLongForm(MCStringRef p_nt, MCStringRef &r_legacy)
+void OXTWindowsPathFromLongForm(OXTStringRef p_nt, OXTStringRef &r_legacy)
 {
 	// Check for the leading NT path characters
-	if (MCStringBeginsWithCString(p_nt, (const char_t*)"\\\\?\\UNC\\", kMCStringOptionCompareCaseless))
+	if (OXTStringBeginsWithCString(p_nt, (const char_t*)"\\\\?\\UNC\\", kOXTStringOptionCompareCaseless))
 	{
-		MCStringRef t_temp;
-		/* UNCHECKED */ MCStringMutableCopySubstring(p_nt, MCRangeMakeMinMax(8, MCStringGetLength(p_nt)), t_temp);
-		/* UNCHECKED */ MCStringPrepend(t_temp, MCSTR("\\\\"));
-		/* UNCHECKED */ MCStringCopyAndRelease(t_temp, r_legacy);
+		OXTStringRef t_temp;
+		/* UNCHECKED */ OXTStringMutableCopySubstring(p_nt, OXTRangeMakeMinMax(8, OXTStringGetLength(p_nt)), t_temp);
+		/* UNCHECKED */ OXTStringPrepend(t_temp, OXTSTR("\\\\"));
+		/* UNCHECKED */ OXTStringCopyAndRelease(t_temp, r_legacy);
 	}
-	else if (MCStringBeginsWithCString(p_nt, (const char_t*)"\\\\?\\", kMCStringOptionCompareCaseless))
+	else if (OXTStringBeginsWithCString(p_nt, (const char_t*)"\\\\?\\", kOXTStringOptionCompareCaseless))
 	{
-		/* UNCHECKED */ MCStringCopySubstring(p_nt, MCRangeMakeMinMax(4, MCStringGetLength(p_nt)), r_legacy);
+		/* UNCHECKED */ OXTStringCopySubstring(p_nt, OXTRangeMakeMinMax(4, OXTStringGetLength(p_nt)), r_legacy);
 	}
 	else
 	{
 		// Not an NT-style path, no changes required.
-		r_legacy = MCValueRetain(p_nt);
+		r_legacy = OXTValueRetain(p_nt);
 	}
 }
 
-bool MCWindowsPathToDevice(MCStringRef p_path, MCStringRef &r_device_path)
+bool OXTWindowsPathToDevice(OXTStringRef p_path, OXTStringRef &r_device_path)
 {
 	// Device paths are opened as "COM<n>:" where <n> is an integer
-	if (MCStringBeginsWithCString(p_path, (const char_t*)"COM", kMCStringOptionCompareCaseless)
-		&& MCStringGetCharAtIndex(p_path, MCStringGetLength(p_path) - 1) == ':')
+	if (OXTStringBeginsWithCString(p_path, (const char_t*)"COM", kOXTStringOptionCompareCaseless)
+		&& OXTStringGetCharAtIndex(p_path, OXTStringGetLength(p_path) - 1) == ':')
 	{
 		// Serial ports live in the NT device namespace (but don't have a ':' suffix)
-		MCStringRef t_temp;
-		return MCStringCreateMutable(0, t_temp)
-                && MCStringAppend(t_temp, MCSTR("\\\\.\\"))
-                && MCStringAppendSubstring(t_temp, p_path, MCRangeMake(0, MCStringGetLength(p_path) - 1))
-                && MCStringCopyAndRelease(t_temp, r_device_path);
+		OXTStringRef t_temp;
+		return OXTStringCreateMutable(0, t_temp)
+                && OXTStringAppend(t_temp, OXTSTR("\\\\.\\"))
+                && OXTStringAppendSubstring(t_temp, p_path, OXTRangeMake(0, OXTStringGetLength(p_path) - 1))
+                && OXTStringCopyAndRelease(t_temp, r_device_path);
 	}
     else
-        return MCStringCopy(p_path, r_device_path);
+        return OXTStringCopy(p_path, r_device_path);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCS_getcurdir_native(MCStringRef& r_path)
+bool OXTS_getcurdir_native(OXTStringRef& r_path)
 {
 	// NOTE:
 	// Get/SetCurrentDirectory are not supported by Windows in multithreaded environments
-	MCAutoArray<unichar_t> t_buffer;
+	OXTAutoArray<unichar_t> t_buffer;
 
 	// Retrieve the length of the current directory
 	DWORD t_path_len = GetCurrentDirectoryW(0, NULL);
@@ -127,12 +127,12 @@ bool MCS_getcurdir_native(MCStringRef& r_path)
 		return false;
 	}
 
-	return MCStringCreateWithChars(t_buffer.Ptr(), t_result, r_path);
+	return OXTStringCreateWithChars(t_buffer.Ptr(), t_result, r_path);
 }
 
-bool MCS_native_path_exists(MCStringRef p_path, bool p_is_file)
+bool OXTS_native_path_exists(OXTStringRef p_path, bool p_is_file)
 {
-	MCAutoStringRefAsWString t_path_wstr;
+	OXTAutoStringRefAsWString t_path_wstr;
 	/* UNCHECKED */ t_path_wstr.Lock(p_path);
 	
 	// MW-2010-10-22: [[ Bug 8259 ]] Use a proper Win32 API function - otherwise network shares don't work.
@@ -145,73 +145,73 @@ bool MCS_native_path_exists(MCStringRef p_path, bool p_is_file)
 	return p_is_file == ((t_attrs & FILE_ATTRIBUTE_DIRECTORY) == 0);
 }
 
-bool MCS_path_exists(MCStringRef p_path, bool p_is_file)
+bool OXTS_path_exists(OXTStringRef p_path, bool p_is_file)
 {
     // MW-2004-04-20: [[ Purify ]] If *newpath == 0 then we should return False
-    if (MCStringGetLength(p_path) == 0)
+    if (OXTStringGetLength(p_path) == 0)
         return False;
     
     // MW-2008-01-15: [[ Bug 4981 ]] - It seems that stat will fail for checking
     //   a folder 'C:' and requires that it be 'C:\'
 	// TODO: still necessary with GetFileAttributes instead of stat?
-    /*if (MCStringGetLength(p_path) == 2 && MCStringGetCharAtIndex(p_path, 1) == ':')
+    /*if (OXTStringGetLength(p_path) == 2 && OXTStringGetCharAtIndex(p_path, 1) == ':')
     {
-        MCAutoStringRef t_drive_string;
-        return MCStringMutableCopy(p_path, &t_drive_string) &&
-        MCStringAppendChar(*t_drive_string, '\\') &&
-        MCS_native_path_exists(*t_drive_string, p_is_file);
+        OXTAutoStringRef t_drive_string;
+        return OXTStringMutableCopy(p_path, &t_drive_string) &&
+        OXTStringAppendChar(*t_drive_string, '\\') &&
+        OXTS_native_path_exists(*t_drive_string, p_is_file);
     }*/
     
     // OK-2007-12-05 : Bug 5555, modified to allow paths with trailing backslashes on Windows.
 	// TODO: still necessary with GetFileAttributes instead of stat?
-    uindex_t t_path_len = MCStringGetLength(p_path);
-    unichar_t t_last_char = MCStringGetCharAtIndex(p_path, t_path_len - 1);
+    uindex_t t_path_len = OXTStringGetLength(p_path);
+    unichar_t t_last_char = OXTStringGetCharAtIndex(p_path, t_path_len - 1);
     if ((t_last_char == '\\' || t_last_char == '/') &&
-        !(t_path_len == 3 && MCStringGetCharAtIndex(p_path, 1) == ':'))
+        !(t_path_len == 3 && OXTStringGetCharAtIndex(p_path, 1) == ':'))
     {
-        MCAutoStringRef t_trimmed_string;
-        return MCStringCopySubstring(p_path, MCRangeMake(0, t_path_len - 1), &t_trimmed_string) &&
-        MCS_native_path_exists(*t_trimmed_string, p_is_file);
+        OXTAutoStringRef t_trimmed_string;
+        return OXTStringCopySubstring(p_path, OXTRangeMake(0, t_path_len - 1), &t_trimmed_string) &&
+        OXTS_native_path_exists(*t_trimmed_string, p_is_file);
     }
     
-    return MCS_native_path_exists(p_path, p_is_file);
+    return OXTS_native_path_exists(p_path, p_is_file);
 }
 
-bool MCS_path_append(MCStringRef p_base, unichar_t p_separator, MCStringRef p_component, MCStringRef& r_path)
+bool OXTS_path_append(OXTStringRef p_base, unichar_t p_separator, OXTStringRef p_component, OXTStringRef& r_path)
 {
-	MCAutoStringRef t_path;
-	if (!MCStringMutableCopy(p_base, &t_path))
+	OXTAutoStringRef t_path;
+	if (!OXTStringMutableCopy(p_base, &t_path))
 		return false;
     
-	if (MCStringGetCharAtIndex(p_base, MCStringGetLength(p_base) - 1) != p_separator &&
-		!MCStringAppendChars(*t_path, &p_separator, 1))
+	if (OXTStringGetCharAtIndex(p_base, OXTStringGetLength(p_base) - 1) != p_separator &&
+		!OXTStringAppendChars(*t_path, &p_separator, 1))
 		return false;
     
-	if (!MCStringAppend(*t_path, p_component))
+	if (!OXTStringAppend(*t_path, p_component))
 		return false;
 	
-	r_path = MCValueRetain(*t_path);
+	r_path = OXTValueRetain(*t_path);
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWindowsPathToNative(MCStringRef p_path, MCStringRef& r_native)
+bool OXTWindowsPathToNative(OXTStringRef p_path, OXTStringRef& r_native)
 {
-	if (MCStringIsEmpty(p_path))
+	if (OXTStringIsEmpty(p_path))
 	{
-		r_native = MCValueRetain(kMCEmptyString);
+		r_native = OXTValueRetain(kOXTEmptyString);
 		return true;
 	}
 
 	// The / and \ characters in the path need to be swapped
-	MCAutoArray<unichar_t> t_swapped;
-	t_swapped.New(MCStringGetLength(p_path));
+	OXTAutoArray<unichar_t> t_swapped;
+	t_swapped.New(OXTStringGetLength(p_path));
 
-	for (uindex_t i = 0; i < MCStringGetLength(p_path); i++)
+	for (uindex_t i = 0; i < OXTStringGetLength(p_path); i++)
 	{
 		unichar_t t_char;
-		t_char = MCStringGetCharAtIndex(p_path, i);
+		t_char = OXTStringGetCharAtIndex(p_path, i);
 		if (t_char == '/')
 			t_swapped[i] = '\\';
 		else if (t_char == '\\')
@@ -221,32 +221,32 @@ bool MCWindowsPathToNative(MCStringRef p_path, MCStringRef& r_native)
 	}
 
 	// Add the NT-style path prefix, if required
-	MCAutoStringRef t_swapped_str;
-	/* UNCHECKED */ MCStringCreateWithChars(t_swapped.Ptr(), t_swapped.Size(), &t_swapped_str);
-	MCWindowsPathToLongForm(*t_swapped_str, r_native);
+	OXTAutoStringRef t_swapped_str;
+	/* UNCHECKED */ OXTStringCreateWithChars(t_swapped.Ptr(), t_swapped.Size(), &t_swapped_str);
+	OXTWindowsPathToLongForm(*t_swapped_str, r_native);
 	return true;
 }
 
-bool MCWindowsPathFromNative(MCStringRef p_native, MCStringRef& r_livecode_path)
+bool OXTWindowsPathFromNative(OXTStringRef p_native, OXTStringRef& r_livecode_path)
 {
-	if (MCStringIsEmpty(p_native))
+	if (OXTStringIsEmpty(p_native))
 	{
-		r_livecode_path = MCValueRetain(kMCEmptyString);
+		r_livecode_path = OXTValueRetain(kOXTEmptyString);
 		return true;
 	}
 
 	// Remove any NT-style path prefix
-	MCAutoStringRef t_legacy_path;
-	MCWindowsPathFromLongForm(p_native, &t_legacy_path);
+	OXTAutoStringRef t_legacy_path;
+	OXTWindowsPathFromLongForm(p_native, &t_legacy_path);
 
 	// The / and \ characters in the path need to be swapped
-	MCAutoArray<unichar_t> t_swapped;
-	t_swapped.New(MCStringGetLength(*t_legacy_path));
+	OXTAutoArray<unichar_t> t_swapped;
+	t_swapped.New(OXTStringGetLength(*t_legacy_path));
 
-	for (uindex_t i = 0; i < MCStringGetLength(*t_legacy_path); i++)
+	for (uindex_t i = 0; i < OXTStringGetLength(*t_legacy_path); i++)
 	{
 		unichar_t t_char;
-		t_char = MCStringGetCharAtIndex(*t_legacy_path, i);
+		t_char = OXTStringGetCharAtIndex(*t_legacy_path, i);
 		if (t_char == '/')
 			t_swapped[i] = '\\';
 		else if (t_char == '\\')
@@ -255,7 +255,7 @@ bool MCWindowsPathFromNative(MCStringRef p_native, MCStringRef& r_livecode_path)
 			t_swapped[i] = t_char;
 	}
 
-	return MCStringCreateWithChars(t_swapped.Ptr(), t_swapped.Size(), r_livecode_path);
+	return OXTStringCreateWithChars(t_swapped.Ptr(), t_swapped.Size(), r_livecode_path);
 }
 
 static inline bool is_legal_drive(char p_char)
@@ -263,12 +263,12 @@ static inline bool is_legal_drive(char p_char)
 	return (p_char >= 'a' && p_char <= 'z') || (p_char >= 'A' && p_char <= 'Z');
 }
 
-bool MCWindowsPathIsSerialPort(MCStringRef p_path)
+bool OXTWindowsPathIsSerialPort(OXTStringRef p_path)
 {
     // All serial port paths end with ":", and are at least 4 chars long
-    uindex_t t_len = MCStringGetLength(p_path);
+    uindex_t t_len = OXTStringGetLength(p_path);
 
-    if (t_len < 4 || MCStringGetCharAtIndex(p_path, t_len-1) != ':')
+    if (t_len < 4 || OXTStringGetCharAtIndex(p_path, t_len-1) != ':')
         return false;
 
     typedef struct
@@ -291,7 +291,7 @@ bool MCWindowsPathIsSerialPort(MCStringRef p_path)
     for (int i=0; i<t_size; i++)
     {
         /* Must always begin with the correct prefix */
-        if (!MCStringBeginsWithCString(p_path, (const char_t*)serialPortNames[i].m_prefix, kMCStringOptionCompareCaseless))
+        if (!OXTStringBeginsWithCString(p_path, (const char_t*)serialPortNames[i].m_prefix, kOXTStringOptionCompareCaseless))
         {
             continue;
         }
@@ -311,7 +311,7 @@ bool MCWindowsPathIsSerialPort(MCStringRef p_path)
 
         for (int t_offset = 3; t_offset < t_len - 1; ++t_offset)
         {
-            if (!isdigit(MCStringGetCharAtIndex(p_path, t_offset)))
+            if (!isdigit(OXTStringGetCharAtIndex(p_path, t_offset)))
             {
                 return false;
             }
@@ -321,16 +321,16 @@ bool MCWindowsPathIsSerialPort(MCStringRef p_path)
     return false;
 }
 
-bool MCWindowsPathResolve(MCStringRef p_path, MCStringRef& r_resolved_path)
+bool OXTWindowsPathResolve(OXTStringRef p_path, OXTStringRef& r_resolved_path)
 {
-	if (MCStringGetLength(p_path) == 0)
-		return MCS_getcurdir_native(r_resolved_path);
+	if (OXTStringGetLength(p_path) == 0)
+		return OXTS_getcurdir_native(r_resolved_path);
 
-	MCAutoStringRef t_canonised_path;
+	OXTAutoStringRef t_canonised_path;
 	bool t_success;
 	t_success = true;
 
-	// Taken from LiveCode 6.7's w32spec.cpp MCS_get_canonical_path
+	// Taken from LiveCode 6.7's w32spec.cpp OXTS_get_canonical_path
 	// The following rules are used to process paths on Windows:
 	// - an absolute UNIX path is mapped to an absolute windows path using the drive of the CWD:
 	// /foo/bar -> CWD-DRIVE:/foo/bar
@@ -341,26 +341,26 @@ bool MCWindowsPathResolve(MCStringRef p_path, MCStringRef& r_resolved_path)
 	// foo/bar -> CWD/foo/bar
 	// Note: / and \ are treated the same, but not changed. 
 	// Note: When adding a path separator \ is used in LiveCode 7.0
-	// since we are suppose to have a native path as input for MCSystem functions
+	// since we are suppose to have a native path as input for OXTSystem functions
 
 	// We store the first chars in this static to make the if
 	// statements more readable
 	char_t t_first_chars[2];
-    t_first_chars[0] = MCStringGetNativeCharAtIndex(p_path, 0);
-	t_first_chars[1] = MCStringGetNativeCharAtIndex(p_path, 1);
+    t_first_chars[0] = OXTStringGetNativeCharAtIndex(p_path, 0);
+	t_first_chars[1] = OXTStringGetNativeCharAtIndex(p_path, 1);
 
 	if ((t_first_chars[0] == '/' && t_first_chars[1] != '/')
 			|| (t_first_chars[0] == '\\' && t_first_chars[1] != '\\'))
 	{
 		// path in root of current drive
-		MCAutoStringRef t_curdir;
+		OXTAutoStringRef t_curdir;
 		if (t_success)
-			t_success = MCS_getcurdir_native(&t_curdir);
+			t_success = OXTS_getcurdir_native(&t_curdir);
 
 		if (t_success)
-		t_success = MCStringFormat(&t_canonised_path, 
+		t_success = OXTStringFormat(&t_canonised_path, 
 						"%c:%@", 
-						MCStringGetNativeCharAtIndex(*t_curdir, 0),
+						OXTStringGetNativeCharAtIndex(*t_curdir, 0),
 						p_path);
 	}
 	else if ((is_legal_drive(t_first_chars[0]) && t_first_chars[1] == ':')
@@ -372,7 +372,7 @@ bool MCWindowsPathResolve(MCStringRef p_path, MCStringRef& r_resolved_path)
 	}
 
 	// PM-2016-03-15: [[ Bug 16300 ]] Detect correctly the case of a serial port path
-	else if (MCWindowsPathIsSerialPort(p_path))
+	else if (OXTWindowsPathIsSerialPort(p_path))
 	{
 		t_canonised_path = p_path;
 	}
@@ -380,18 +380,18 @@ bool MCWindowsPathResolve(MCStringRef p_path, MCStringRef& r_resolved_path)
 	else
 	{
 		// relative to current folder
-		MCAutoStringRef t_curdir;
-		t_success = MCS_getcurdir_native(&t_curdir);
+		OXTAutoStringRef t_curdir;
+		t_success = OXTS_getcurdir_native(&t_curdir);
 
 		if (t_success)
-			t_success = MCStringFormat(&t_canonised_path,
+			t_success = OXTStringFormat(&t_canonised_path,
 					   "%@\\%@",
 					   *t_curdir,
 					   p_path);
 	}
 
 	if (t_success)
-		r_resolved_path = MCValueRetain(*t_canonised_path);
+		r_resolved_path = OXTValueRetain(*t_canonised_path);
 
 	return t_success;
 }

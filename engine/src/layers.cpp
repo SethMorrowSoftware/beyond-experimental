@@ -44,9 +44,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // This method resets the layer-related attribtues to defaults and marks them
 // as needing recomputing.
-void MCControl::layer_resetattrs(void)
+void OXTControl::layer_resetattrs(void)
 {
-	m_layer_mode = kMCLayerModeHintStatic;
+	m_layer_mode = kOXTLayerModeHintStatic;
 	m_layer_is_opaque = false;
 	m_layer_is_unadorned = false;
 	m_layer_is_sprite = false;
@@ -55,14 +55,14 @@ void MCControl::layer_resetattrs(void)
 	m_layer_id = 0;
 }
 
-void MCGroup::layer_resetattrs(void)
+void OXTGroup::layer_resetattrs(void)
 {
-	MCControl::layer_resetattrs();
+	OXTControl::layer_resetattrs();
 
 	if (controls == nil)
 		return;
 
-	MCControl *t_control;
+	OXTControl *t_control;
 	t_control = controls;
 	do
 	{
@@ -75,7 +75,7 @@ void MCGroup::layer_resetattrs(void)
 // This method updates all the layer attributes of the control to make sure they
 // are consistent with the controls current set of flags. If commit is false,
 // then the new layermode is returned without changing anything.
-MCLayerModeHint MCControl::layer_computeattrs(bool p_commit)
+OXTLayerModeHint OXTControl::layer_computeattrs(bool p_commit)
 {
 	// If the attrs have not changed, there is nothing to do.
 	if (!m_layer_attr_changed)
@@ -84,7 +84,7 @@ MCLayerModeHint MCControl::layer_computeattrs(bool p_commit)
 	// If the layer id is 0, then it means we should clear current settings.
 	if (m_layer_id == 0)
 	{
-		m_layer_mode = kMCLayerModeHintStatic;
+		m_layer_mode = kOXTLayerModeHintStatic;
 		m_layer_is_opaque = false;
 		m_layer_is_unadorned = false;
 		m_layer_is_sprite = false;
@@ -98,7 +98,7 @@ MCLayerModeHint MCControl::layer_computeattrs(bool p_commit)
 	// If a control has external bitmap effects (drop shadow, outerglow) then it
 	// cannot be opaque.
 	bool t_is_opaque;
-	t_is_opaque = MCBitmapEffectsIsInteriorOnly(getbitmapeffects()) && layer_computeopaque();
+	t_is_opaque = OXTBitmapEffectsIsInteriorOnly(getbitmapeffects()) && layer_computeopaque();
 
 	// If a control has bitmap effects, it is always adorned as this requires further
 	// processing of the image.
@@ -107,55 +107,55 @@ MCLayerModeHint MCControl::layer_computeattrs(bool p_commit)
 
 	// A container layer must be unadorned, non-opaque and a group. What is not all of that
 	// is a static one. OXT-Beyond: With the rule for the ink of those.
-	MCLayerModeHint t_layer_mode_hint;
+	OXTLayerModeHint t_layer_mode_hint;
 	t_layer_mode_hint = m_layer_mode_hint;
-	if (t_layer_mode_hint == kMCLayerModeHintContainer &&
+	if (t_layer_mode_hint == kOXTLayerModeHintContainer &&
 		(gettype() != CT_GROUP || t_is_opaque || !t_is_unadorned))
-		t_layer_mode_hint = kMCLayerModeHintStatic;
+		t_layer_mode_hint = kOXTLayerModeHintStatic;
 
 	// The actual type of layer we will use depends on opacity, adornedness,
 	// type and ink.
-	MCLayerModeHint t_layer_mode;
-	if (t_layer_mode_hint == kMCLayerModeHintStatic)
+	OXTLayerModeHint t_layer_mode;
+	if (t_layer_mode_hint == kOXTLayerModeHintStatic)
 	{
 		// To be a static layer, we must have an ink that is GXcopy or
 		// GXblendSrcOver.
 		if (ink == GXcopy || ink == GXblendSrcOver)
-			t_layer_mode = kMCLayerModeHintStatic;
+			t_layer_mode = kOXTLayerModeHintStatic;
 		else
-			t_layer_mode = kMCLayerModeHintDynamic;
+			t_layer_mode = kOXTLayerModeHintDynamic;
 	}
-	else if (t_layer_mode_hint == kMCLayerModeHintDynamic)
+	else if (t_layer_mode_hint == kOXTLayerModeHintDynamic)
 	{
 		// There is no restriction on what control props can be to be
 		// a dynamic layer.
-		t_layer_mode = kMCLayerModeHintDynamic;
+		t_layer_mode = kOXTLayerModeHintDynamic;
 	}
-	else if (t_layer_mode_hint == kMCLayerModeHintScrolling)
+	else if (t_layer_mode_hint == kOXTLayerModeHintScrolling)
 	{
 		// A scrolling layer must be unadorned and a group.
 		if (gettype() == CT_GROUP && t_is_unadorned)
-			t_layer_mode = kMCLayerModeHintScrolling;
+			t_layer_mode = kOXTLayerModeHintScrolling;
 		else
-			t_layer_mode = kMCLayerModeHintDynamic;
+			t_layer_mode = kOXTLayerModeHintDynamic;
 	}
-	else if (t_layer_mode_hint == kMCLayerModeHintContainer)
+	else if (t_layer_mode_hint == kOXTLayerModeHintContainer)
 	{
 		// OXT-Beyond: The controls in it are layers of their own, so there is nothing that
 		// could have the opacity and the ink of the group.
 		if (getopacity() != 255 || (ink != GXcopy && ink != GXblendSrcOver))
-			t_layer_mode = kMCLayerModeHintDynamic;
+			t_layer_mode = kOXTLayerModeHintDynamic;
 		else
-			t_layer_mode = kMCLayerModeHintContainer;
+			t_layer_mode = kOXTLayerModeHintContainer;
 	}
     else
     {
-        MCUnreachableReturn(m_layer_mode);
+        OXTUnreachableReturn(m_layer_mode);
     }
 
 	// Now compute the sprite attribute.
 	bool t_is_sprite;
-	if (t_layer_mode == kMCLayerModeHintDynamic || t_layer_mode == kMCLayerModeHintScrolling)
+	if (t_layer_mode == kOXTLayerModeHintDynamic || t_layer_mode == kOXTLayerModeHintScrolling)
 		t_is_sprite = true;
 	else
 		t_is_sprite = false;
@@ -191,58 +191,58 @@ MCLayerModeHint MCControl::layer_computeattrs(bool p_commit)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCRectangle MCControl::layer_getcontentrect(void)
+OXTRectangle OXTControl::layer_getcontentrect(void)
 {
 	// As getcontentrect is only called if 'isscrolling' is true, this unchecked
 	// cast is safe.
-	MCRectangle t_content_rect = static_cast<MCGroup *>(this) -> getminrect();
+	OXTRectangle t_content_rect = static_cast<OXTGroup *>(this) -> getminrect();
 	// IM-2014-04-16: [[ Bug 12044 ]] Include rect when computing the coverage of opaque groups
 	if (flags & F_OPAQUE)
-		t_content_rect = MCU_union_rect(t_content_rect, rect);
+		t_content_rect = OXTU_union_rect(t_content_rect, rect);
 	return t_content_rect;
 }
 
-MCRectangle MCControl::layer_getoriginrect(void)
+OXTRectangle OXTControl::layer_getoriginrect(void)
 {
 	// The controls in a scrolling group move with its minrect. The content rect does not
 	// always: that of an opaque group is that of the group as well.
 	if (layer_isscrolling())
-		return static_cast<MCGroup *>(this) -> getminrect();
+		return static_cast<OXTGroup *>(this) -> getminrect();
 
 	return geteffectiverect();
 }
 
-bool MCControl::layer_iskept(void)
+bool OXTControl::layer_iskept(void)
 {
 	// There can be sprites in it.
 	if (layer_iscontainer())
 		return true;
 
 	// It can be a sprite, or be seen in one.
-	MCControl *t_control;
+	OXTControl *t_control;
 	t_control = this;
 	while(!t_control -> layer_issprite())
 	{
 		if (!t_control -> getflag(F_VISIBLE) || t_control -> parent -> gettype() != CT_GROUP)
 			return false;
 
-		t_control = t_control -> parent.GetAs<MCControl>();
+		t_control = t_control -> parent.GetAs<OXTControl>();
 	}
 
 	return true;
 }
 
-void MCControl::layer_forget(void)
+void OXTControl::layer_forget(void)
 {
-	MCTileCacheRef t_tilecache;
+	OXTTileCacheRef t_tilecache;
 	t_tilecache = getstack() -> view_gettilecache();
 	if (t_tilecache == nil)
 		return;
 
 	if (layer_iscontainer())
 	{
-		MCControl *t_first_control, *t_control;
-		t_first_control = static_cast<MCGroup *>(this) -> getfirstcontrol();
+		OXTControl *t_first_control, *t_control;
+		t_first_control = static_cast<OXTGroup *>(this) -> getfirstcontrol();
 		t_control = t_first_control;
 		while(t_control != nil)
 		{
@@ -251,13 +251,13 @@ void MCControl::layer_forget(void)
 		}
 	}
 	else if (layer_issprite())
-		MCTileCacheForgetSprite(t_tilecache, m_layer_id);
+		OXTTileCacheForgetSprite(t_tilecache, m_layer_id);
 	else
-		MCTileCacheForgetScenery(t_tilecache, m_layer_id);
+		OXTTileCacheForgetScenery(t_tilecache, m_layer_id);
 }
 
 // OXT-Beyond: (used by layer_redrawall, and where the rect is redrawn for another reason)
-void MCControl::layer_dirtyall(bool p_update_card)
+void OXTControl::layer_dirtyall(bool p_update_card)
 {
 	// Scrolling layers are a special case as its the content that must be dirtied
 	// not the effective image. OXT-Beyond: And containers are, too: they have none, but
@@ -271,7 +271,7 @@ void MCControl::layer_dirtyall(bool p_update_card)
 		getcard() -> layer_dirtyrect(geteffectiverect());
 }
 
-void MCControl::layer_redrawall(void)
+void OXTControl::layer_redrawall(void)
 {
 	if (!opened)
 		return;
@@ -293,17 +293,17 @@ void MCControl::layer_redrawall(void)
 		dirtyhandles();
 }
 
-void MCObject::Redraw(void)
+void OXTObject::Redraw(void)
 {
 	if (!opened)
 		return;
 	
 	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 	if (gettype() >= CT_GROUP)
-		static_cast<MCControl *>(this) -> layer_redrawall();
+		static_cast<OXTControl *>(this) -> layer_redrawall();
 }
 
-void MCControl::layer_redrawrect(const MCRectangle& p_dirty_rect)
+void OXTControl::layer_redrawrect(const OXTRectangle& p_dirty_rect)
 {
 	if (!opened)
 		return;
@@ -321,10 +321,10 @@ void MCControl::layer_redrawrect(const MCRectangle& p_dirty_rect)
 	// not the effective image.
 	if (!layer_isscrolling())
 	{
-		MCRectangle t_dirty_rect;
+		OXTRectangle t_dirty_rect;
 		t_dirty_rect = p_dirty_rect;
 		if (m_bitmap_effects != nil)
-			MCBitmapEffectsComputeBounds(m_bitmap_effects, t_dirty_rect, t_dirty_rect);
+			OXTBitmapEffectsComputeBounds(m_bitmap_effects, t_dirty_rect, t_dirty_rect);
 
 		layer_dirtyeffectiverect(t_dirty_rect, t_is_visible);
 	}
@@ -332,7 +332,7 @@ void MCControl::layer_redrawrect(const MCRectangle& p_dirty_rect)
 		layer_dirtycontentrect(p_dirty_rect, t_is_visible);
 }
 
-void MCControl::layer_transientchangedandredrawall(int32_t p_old_transient)
+void OXTControl::layer_transientchangedandredrawall(int32_t p_old_transient)
 {
 	if (!opened)
 		return;
@@ -346,10 +346,10 @@ void MCControl::layer_transientchangedandredrawall(int32_t p_old_transient)
 	if (!t_is_visible && !layer_iskept())
 		return;
 
-	MCRectangle t_old_effectiverect;
-	t_old_effectiverect = MCU_reduce_rect(rect, -p_old_transient);
+	OXTRectangle t_old_effectiverect;
+	t_old_effectiverect = OXTU_reduce_rect(rect, -p_old_transient);
 	if (m_bitmap_effects != nil)
-		MCBitmapEffectsComputeBounds(m_bitmap_effects, t_old_effectiverect, t_old_effectiverect);
+		OXTBitmapEffectsComputeBounds(m_bitmap_effects, t_old_effectiverect, t_old_effectiverect);
 
 	if (layer_iscontainer())
 		layer_forget();
@@ -357,9 +357,9 @@ void MCControl::layer_transientchangedandredrawall(int32_t p_old_transient)
 	layer_changeeffectiverect(t_old_effectiverect, true, t_is_visible);
 }
 
-void MCControl::layer_setrect(const MCRectangle& p_new_rect, bool p_redraw_all)
+void OXTControl::layer_setrect(const OXTRectangle& p_new_rect, bool p_redraw_all)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (!opened)
 	{
@@ -382,7 +382,7 @@ void MCControl::layer_setrect(const MCRectangle& p_new_rect, bool p_redraw_all)
 	// IM-2016-09-26: [[ Bug 17247 ]] dirty old selection rect
 	dirtyhandles();
 	
-	MCRectangle t_old_effectiverect;
+	OXTRectangle t_old_effectiverect;
 	t_old_effectiverect = geteffectiverect();
 
 	// If the rect has changed size and we aren't a scrolling layer, then we
@@ -399,7 +399,7 @@ void MCControl::layer_setrect(const MCRectangle& p_new_rect, bool p_redraw_all)
 	layer_changeeffectiverect(t_old_effectiverect, p_redraw_all, t_is_visible);
 }
 
-void MCControl::layer_rectchanged(const MCRectangle& p_old_rect, bool p_redraw_all)
+void OXTControl::layer_rectchanged(const OXTRectangle& p_old_rect, bool p_redraw_all)
 {
 	if (!opened)
 		return;
@@ -422,12 +422,12 @@ void MCControl::layer_rectchanged(const MCRectangle& p_old_rect, bool p_redraw_a
 		return;
 
 	// Cache the new rectangle.
-	MCRectangle t_new_rect;
+	OXTRectangle t_new_rect;
 	t_new_rect = rect;
 
 	// Temporarily set it back to the old one so we can compute the old effective
 	// rect.
-	MCRectangle t_old_effectiverect;
+	OXTRectangle t_old_effectiverect;
 	rect = p_old_rect;
 	t_old_effectiverect = geteffectiverect();
 
@@ -442,7 +442,7 @@ void MCControl::layer_rectchanged(const MCRectangle& p_old_rect, bool p_redraw_a
 	layer_changeeffectiverect(t_old_effectiverect, p_redraw_all, t_is_visible);
 }
 
-void MCControl::layer_effectiverectchangedandredrawall(const MCRectangle& p_old_effective_rect)
+void OXTControl::layer_effectiverectchangedandredrawall(const OXTRectangle& p_old_effective_rect)
 {
 	if (!opened)
 		return;
@@ -462,14 +462,14 @@ void MCControl::layer_effectiverectchangedandredrawall(const MCRectangle& p_old_
 	layer_changeeffectiverect(p_old_effective_rect, true, t_is_visible);
 }
 
-void MCControl::layer_effectschanged(const MCRectangle& p_old_effective_rect)
+void OXTControl::layer_effectschanged(const OXTRectangle& p_old_effective_rect)
 {
 	layer_effectiverectchangedandredrawall(p_old_effective_rect);
 }
 
 // MW-2011-10-17: [[ Bug 9813 ]] We need the effective rect before visibility is
 //   changed, else focus border might be not included in our calculation.
-void MCControl::layer_visibilitychanged(const MCRectangle& p_old_effective_rect)
+void OXTControl::layer_visibilitychanged(const OXTRectangle& p_old_effective_rect)
 {
 	if (!opened)
 		return;
@@ -477,15 +477,15 @@ void MCControl::layer_visibilitychanged(const MCRectangle& p_old_effective_rect)
 	// OXT-Beyond: In a hidden group, it can still be seen in what is cached of that.
 	bool t_is_visible;
 	t_is_visible = parent -> isvisible() || showinvisible();
-	if (!t_is_visible && (parent -> gettype() != CT_GROUP || !parent.GetAs<MCControl>() -> layer_iskept()))
+	if (!t_is_visible && (parent -> gettype() != CT_GROUP || !parent.GetAs<OXTControl>() -> layer_iskept()))
 		return;
 
 	// If the control is currently visible, then its old rect must have been
 	// empty; otherwise the old rect is its effectiverect.
-	layer_changeeffectiverect(getflag(F_VISIBLE) ? MCU_make_rect(0, 0, 0, 0) : p_old_effective_rect, false, t_is_visible);
+	layer_changeeffectiverect(getflag(F_VISIBLE) ? OXTU_make_rect(0, 0, 0, 0) : p_old_effective_rect, false, t_is_visible);
 }
 
-void MCControl::layer_contentoriginchanged(int32_t p_dx, int32_t p_dy)
+void OXTControl::layer_contentoriginchanged(int32_t p_dx, int32_t p_dy)
 {
 	if (!opened)
 		return;
@@ -498,7 +498,7 @@ void MCControl::layer_contentoriginchanged(int32_t p_dx, int32_t p_dy)
 		return;
 
 	// Fetch the tilecache we are using.
-	MCTileCacheRef t_tilecache;
+	OXTTileCacheRef t_tilecache;
 	t_tilecache = getstack() -> view_gettilecache();
 
 	// Scroll the sprite - note that this method is only called if
@@ -507,16 +507,16 @@ void MCControl::layer_contentoriginchanged(int32_t p_dx, int32_t p_dy)
 	// IM-2013-09-30: [[ FullscreenMode ]] Use stack transform to get device coords
 	// OXT-Beyond: The way from the old origin to the new one, both as they are used to
 	// render: the transform can move the stack and scale it.
-	MCGAffineTransform t_transform;
+	OXTGAffineTransform t_transform;
 	t_transform = getstack() -> getdevicetransform();
 
-	MCRectangle32 t_old_origin, t_new_origin;
-	t_new_origin = MCRectangle32GetTransformedBounds(layer_getoriginrect(), t_transform);
-	t_old_origin = MCRectangle32GetTransformedBounds(MCU_offset_rect(layer_getoriginrect(), p_dx, p_dy), t_transform);
-	MCTileCacheScrollSprite(t_tilecache, m_layer_id, t_old_origin . x - t_new_origin . x, t_old_origin . y - t_new_origin . y);
+	OXTRectangle32 t_old_origin, t_new_origin;
+	t_new_origin = OXTRectangle32GetTransformedBounds(layer_getoriginrect(), t_transform);
+	t_old_origin = OXTRectangle32GetTransformedBounds(OXTU_offset_rect(layer_getoriginrect(), p_dx, p_dy), t_transform);
+	OXTTileCacheScrollSprite(t_tilecache, m_layer_id, t_old_origin . x - t_new_origin . x, t_old_origin . y - t_new_origin . y);
 }
 
-void MCControl::layer_scrolled(void)
+void OXTControl::layer_scrolled(void)
 {
 	if (!opened)
 		return;
@@ -544,12 +544,12 @@ void MCControl::layer_scrolled(void)
 	}
 }
 
-void MCControl::layer_dirtycontentrect(const MCRectangle& p_updated_rect, bool p_update_card)
+void OXTControl::layer_dirtycontentrect(const OXTRectangle& p_updated_rect, bool p_update_card)
 {
-	if (MCU_empty_rect(p_updated_rect))
+	if (OXTU_empty_rect(p_updated_rect))
 		return;
 
-	MCTileCacheRef t_tilecache;
+	OXTTileCacheRef t_tilecache;
 	t_tilecache = getstack() -> view_gettilecache();
 
 	// Note that this method is only called if layer_isscrolling() is true, which is only
@@ -558,35 +558,35 @@ void MCControl::layer_dirtycontentrect(const MCRectangle& p_updated_rect, bool p
 	{
 		// IM-2013-08-21: [[ ResIndependence ]] Use device coords for tilecache operation
 		// IM-2013-09-30: [[ FullscreenMode ]] Use stack transform to get device coords
-		MCGAffineTransform t_transform;
+		OXTGAffineTransform t_transform;
 		t_transform = getstack()->getdevicetransform();
 		
-		MCRectangle32 t_device_updated_rect, t_device_origin_rect;
-		t_device_updated_rect = MCRectangle32GetTransformedBounds(p_updated_rect, t_transform);
-		t_device_origin_rect = MCRectangle32GetTransformedBounds(layer_getoriginrect(), t_transform);
-		MCTileCacheUpdateSprite(t_tilecache, m_layer_id, MCRectangle32Offset(t_device_updated_rect, -t_device_origin_rect . x, -t_device_origin_rect . y));
+		OXTRectangle32 t_device_updated_rect, t_device_origin_rect;
+		t_device_updated_rect = OXTRectangle32GetTransformedBounds(p_updated_rect, t_transform);
+		t_device_origin_rect = OXTRectangle32GetTransformedBounds(layer_getoriginrect(), t_transform);
+		OXTTileCacheUpdateSprite(t_tilecache, m_layer_id, OXTRectangle32Offset(t_device_updated_rect, -t_device_origin_rect . x, -t_device_origin_rect . y));
 	}
 		
 	// Add the rect to the update region - but only if instructed (update_card will be
 	// false if the object was invisible).
 	if (p_update_card)
-		getcard()->layer_dirtyrect(MCU_intersect_rect(p_updated_rect, geteffectiverect()));
+		getcard()->layer_dirtyrect(OXTU_intersect_rect(p_updated_rect, geteffectiverect()));
 }
 
-void MCControl::layer_dirtyeffectiverect(const MCRectangle& p_effective_rect, bool p_update_card)
+void OXTControl::layer_dirtyeffectiverect(const OXTRectangle& p_effective_rect, bool p_update_card)
 {
 	// The dirty rect will be the input effective rect expanded by any effects
 	// applied by the parent groups (if any).
-	MCRectangle t_dirty_rect;
+	OXTRectangle t_dirty_rect;
 	t_dirty_rect = p_effective_rect;
     
     // Fetch the tilecache we are using (if any).
-    MCTileCacheRef t_tilecache;
+    OXTTileCacheRef t_tilecache;
     t_tilecache = getstack() -> view_gettilecache();
 
 	// Expand the effective rect by that of all parent groups or controls up
     // until we hit a layer (if tilecache is present).
-	MCControl *t_control;
+	OXTControl *t_control;
 	t_control = this;
 	while(t_control -> parent -> gettype() != CT_CARD &&
           (t_tilecache == nullptr || t_control->m_layer_id == 0))
@@ -597,8 +597,8 @@ void MCControl::layer_dirtyeffectiverect(const MCRectangle& p_effective_rect, bo
         if (t_control->parent->gettype() == CT_STACK)
             return;
 
-        MCControl *t_parent_control;
-		t_parent_control = t_control->parent.GetAs<MCControl>();
+        OXTControl *t_parent_control;
+		t_parent_control = t_control->parent.GetAs<OXTControl>();
 		
 		// If the parent control is scrolling, we are done - defer to content
 		// dirtying.
@@ -609,22 +609,22 @@ void MCControl::layer_dirtyeffectiverect(const MCRectangle& p_effective_rect, bo
 		}
 		
 		// Otherwise intersect the dirty rect with the parent's rect.
-		t_dirty_rect = MCU_intersect_rect(t_dirty_rect, t_control -> parent -> getrect());
+		t_dirty_rect = OXTU_intersect_rect(t_dirty_rect, t_control -> parent -> getrect());
 
 		// Expand due to bitmap effects (if any).
 		if (t_parent_control -> m_bitmap_effects != nil)
-			MCBitmapEffectsComputeBounds(t_parent_control -> m_bitmap_effects, t_dirty_rect, t_dirty_rect);
+			OXTBitmapEffectsComputeBounds(t_parent_control -> m_bitmap_effects, t_dirty_rect, t_dirty_rect);
 
 		t_control = t_parent_control;
 	}
 
 	// IM-2013-08-21: [[ ResIndependence ]] Use device coords for tilecache operation
 	// IM-2013-09-30: [[ FullscreenMode ]] Use stack transform to get device coords
-	MCGAffineTransform t_transform;
+	OXTGAffineTransform t_transform;
 	t_transform = getstack()->getdevicetransform();
 	
-	MCRectangle32 t_device_rect;
-	t_device_rect = MCRectangle32GetTransformedBounds(t_dirty_rect, t_transform);
+	OXTRectangle32 t_device_rect;
+	t_device_rect = OXTRectangle32GetTransformedBounds(t_dirty_rect, t_transform);
 	
     // Notify any tilecache of the changes
     // If the layer id is zero, there is nothing to do.
@@ -635,16 +635,16 @@ void MCControl::layer_dirtyeffectiverect(const MCRectangle& p_effective_rect, bo
 		{
 			// Non-dynamic layers are scenery in the tilecache, their rect is in
 			// canvas co-ords.
-			MCTileCacheUpdateScenery(t_tilecache, t_control -> m_layer_id, t_device_rect);
+			OXTTileCacheUpdateScenery(t_tilecache, t_control -> m_layer_id, t_device_rect);
 		}
 		else
 		{
 			// Dynamic layers are sprites in the tilecache, their rect is in
 			// sprite co-ords. OXT-Beyond: These do not start at the top-left of
 			// the rect: a glow, a shadow or a focus border lies outside of it.
-			MCRectangle t_origin_rect, t_offset_rect;
+			OXTRectangle t_origin_rect, t_offset_rect;
 			t_origin_rect = t_control -> layer_getoriginrect();
-			t_offset_rect = MCU_offset_rect(t_dirty_rect, -t_origin_rect . x, -t_origin_rect . y);
+			t_offset_rect = OXTU_offset_rect(t_dirty_rect, -t_origin_rect . x, -t_origin_rect . y);
 			
 			// MW-2013-10-29: [[ Bug 11329 ]] Tilecache expects sprite rects to be
 			//   relative to top-left of sprite.
@@ -653,8 +653,8 @@ void MCControl::layer_dirtyeffectiverect(const MCRectangle& p_effective_rect, bo
 			
 			// IM-2013-08-21: [[ ResIndependence ]] Use device coords for tilecache operation
 			// IM-2013-09-30: [[ FullscreenMode ]] Use stack transform to get device coords
-			t_device_rect = MCRectangle32GetTransformedBounds(t_offset_rect, t_transform);
-			MCTileCacheUpdateSprite(t_tilecache, t_control -> m_layer_id, t_device_rect);
+			t_device_rect = OXTRectangle32GetTransformedBounds(t_offset_rect, t_transform);
+			OXTTileCacheUpdateSprite(t_tilecache, t_control -> m_layer_id, t_device_rect);
 		}
 	}
 
@@ -665,17 +665,17 @@ void MCControl::layer_dirtyeffectiverect(const MCRectangle& p_effective_rect, bo
 		t_control->getcard()->layer_dirtyrect(t_dirty_rect);
 }
 
-void MCControl::layer_changeeffectiverect(const MCRectangle& p_old_effective_rect, bool p_force_update, bool p_update_card)
+void OXTControl::layer_changeeffectiverect(const OXTRectangle& p_old_effective_rect, bool p_force_update, bool p_update_card)
 {
 	// Compute the 'new' effectiverect based on visibility.
-	MCRectangle t_new_effective_rect;
+	OXTRectangle t_new_effective_rect;
 	if (getflag(F_VISIBLE) || showinvisible())
 		t_new_effective_rect = geteffectiverect();
 	else
-		MCU_set_rect(t_new_effective_rect, 0, 0, 0, 0);
+		OXTU_set_rect(t_new_effective_rect, 0, 0, 0, 0);
 
 	// If the effective rect has not changed this is at most an update.
-	if (MCU_equal_rect(p_old_effective_rect, t_new_effective_rect))
+	if (OXTU_equal_rect(p_old_effective_rect, t_new_effective_rect))
 	{
 		// If we are forcing an update, use the dirty method.
 		if (p_force_update)
@@ -687,9 +687,9 @@ void MCControl::layer_changeeffectiverect(const MCRectangle& p_old_effective_rec
 
 	// Fetch the tilecache, making it nil if the parent is a non-container group
     // (in the latter case, this is just a dirty op).
-	MCTileCacheRef t_tilecache;
+	OXTTileCacheRef t_tilecache;
 	if (parent->gettype() == CT_CARD ||
-        (parent->gettype() == CT_GROUP && parent.GetAs<MCGroup>()->layer_iscontainer()))
+        (parent->gettype() == CT_GROUP && parent.GetAs<OXTGroup>()->layer_iscontainer()))
 		t_tilecache = getstack() -> view_gettilecache();
 	else
 		t_tilecache = nil;
@@ -708,7 +708,7 @@ void MCControl::layer_changeeffectiverect(const MCRectangle& p_old_effective_rec
 	// false if the object was invisible).
 	if (p_update_card)
 	{
-        MCCard *t_card = getcard();
+        OXTCard *t_card = getcard();
 		t_card->layer_dirtyrect(p_old_effective_rect);
 		t_card->layer_dirtyrect(t_new_effective_rect);
 	}

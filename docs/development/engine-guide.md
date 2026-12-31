@@ -59,8 +59,8 @@ nothing that stands above it.
 | 7 | Groups, buttons, cards | and menus, which are buttons with a stack | `card.cpp`, `group.cpp`, `button.cpp` |
 | 6 | Images, graphics, players, clips | and the paint tools | `image.cpp`, `graphic.cpp` |
 | 5 | Fields | paragraphs, lines and blocks of text, HTML and RTF, the clipboard | `field.cpp`, `paragraf.cpp` |
-| 4 | What all controls share | `MCControl` (`mccontrol.h`): place, layer, dragging, resizing; scrollbars | `control.cpp`, `scrolbar.cpp` |
-| 3 | What all objects derive from | `MCObject` (`object.h`): name, id, script, colors, properties, owner | `object.cpp`, `exec-interface-object.cpp` |
+| 4 | What all controls share | `OXTControl` (`mccontrol.h`): place, layer, dragging, resizing; scrollbars | `control.cpp`, `scrolbar.cpp` |
+| 3 | What all objects derive from | `OXTObject` (`object.h`): name, id, script, colors, properties, owner | `object.cpp`, `exec-interface-object.cpp` |
 | 2 | Services | files, programs, sockets, sound, the clock, the screen, fonts, drawing, the pixels of pictures, messages on their way | `uidc.h`, `system.h`, `graphicscontext.cpp`, `objectmessages.cpp` |
 | 1 | The script language | text into statements and expressions, variables, numbers, dates, errors, and what these stand on | `handler.cpp`, `scriptpt.cpp`, `variable.cpp` |
 
@@ -109,7 +109,7 @@ That is Linux, and the web is nearly the same. The other two are not as far:
 * **On Windows a ring is left at the top.** 52 files of layers 10 to 13 need each other:
   the dispatcher, the chunks, stack files, commands, printing and the start. As far as the
   source shows, it is because of one function: `w32relaunch.cpp` calls
-  `MCWindowsGetCommandLine` (`dskw32main.cpp`), which stands in one file with `WinMain`.
+  `OXTWindowsGetCommandLine` (`dskw32main.cpp`), which stands in one file with `WinMain`.
 
 ### What the picture does not show
 
@@ -117,7 +117,7 @@ The layers are measured: `tools/ci/engine_links.py` reads the object files of a 
 and lists which file uses which function or variable of which other. That is exact, but
 it has limits you should know:
 
-* **A virtual call is not a link.** `MCObject::message` (`objectmessages.cpp`) is a
+* **A virtual call is not a link.** `OXTObject::message` (`objectmessages.cpp`) is a
   service in layer 2, and yet a message runs through cards and stacks, because it calls
   virtual functions that each of them has in a version of its own. The same goes for a
   pointer to a function, and for the hosts
@@ -179,17 +179,17 @@ A few habits of the names help more than any list:
 ### One class, many files
 
 A class with many functions is spread over several files by what the functions do.
-Search for `MCStack::` and not for a file that is named after your function:
+Search for `OXTStack::` and not for a file that is named after your function:
 
-* `MCObject` (`object.h`): `object.cpp`, `objectmessages.cpp` (sending), `objectscript.cpp`
+* `OXTObject` (`object.h`): `object.cpp`, `objectmessages.cpp` (sending), `objectscript.cpp`
   (its script), `objectprops.cpp` and `objectpropsets.cpp` (custom properties), `objectfont.cpp`,
   `objecttheme.cpp`, `objectflags.cpp`, `exec-interface-object.cpp` (what scripts get and set),
   `stackfile-object.cpp` (saving).
-* `MCStack` (`stack.h`): `stack.cpp`, `stack2.cpp` and `stack3.cpp`, which are named for no
+* `OXTStack` (`stack.h`): `stack.cpp`, `stack2.cpp` and `stack3.cpp`, which are named for no
   reason that is left, `stackcards.cpp`, `stackcontents.cpp`, `stackview.cpp` (scaling, full
   screen), `stackredraw.cpp`, `stacke.cpp` (visual effects), `stackmenus.cpp`, and a file for the
   window on each system, such as `lnxstack.cpp` and `w32stack.cpp`.
-* `MCField` (`field.h`): `field.cpp`, `fieldf.cpp` (keys, scrolling, the selection), `fields.cpp` (finds,
+* `OXTField` (`field.h`): `field.cpp`, `fieldf.cpp` (keys, scrolling, the selection), `fields.cpp` (finds,
   gets and sets a part of the text), `fieldh.cpp` (text in other formats, in and out), and those above
   for each format and for the layout.
 
@@ -200,29 +200,29 @@ is why a field can ask its stack to draw it again.
 ## The classes of the objects
 
 ```text
-MCObject
-  MCControl
-    MCButton  MCField  MCGraphic  MCImage  MCGroup  MCScrollbar  MCPlayer  MCWidget
-    MCEPS  MCColors  MCMagnify
-  MCCard
-  MCStack
-  MCAudioClip  MCVideoClip
-  MCStyledText      text with its styles, outside a field
-  MCDispatch        the owner of all main stacks
+OXTObject
+  OXTControl
+    OXTButton  OXTField  OXTGraphic  OXTImage  OXTGroup  OXTScrollbar  OXTPlayer  OXTWidget
+    OXTEPS  OXTColors  OXTMagnify
+  OXTCard
+  OXTStack
+  OXTAudioClip  OXTVideoClip
+  OXTStyledText      text with its styles, outside a field
+  OXTDispatch        the owner of all main stacks
 ```
 
-* `MCButton` (`button.h`), `MCField` (`field.h`), `MCGraphic` (`graphic.h`), `MCImage` (`image.h`),
-  `MCGroup` (`group.h`), `MCScrollbar` (`scrolbar.h`), `MCWidget` (`widget.h`), `MCEPS` (`eps.h`),
-  `MCColors` (`cpalette.h`) and `MCMagnify` (`magnify.h`) are what their names say. There are two
-  `MCPlayer`: one that uses the system's player (`MCPlayer`, `player-platform.h`; macOS and
-  Windows), and one for the others (`MCPlayer`, `player-legacy.h`).
-* `MCCard` (`card.h`) does not own its controls. The stack does, and a card has a list of
-  pointers to them (`MCObjptr`, `objptr.h`), because a group can be on many cards.
-* `MCAudioClip` (`aclip.h`), `MCVideoClip` (`vclip.h`), `MCStyledText` (`styledtext.h`) and
-  `MCDispatch` (`dispatch.h`) have no place on a card. The one dispatcher there is, is
-  `MCdispatcher` (`dispatch.h`).
+* `OXTButton` (`button.h`), `OXTField` (`field.h`), `OXTGraphic` (`graphic.h`), `OXTImage` (`image.h`),
+  `OXTGroup` (`group.h`), `OXTScrollbar` (`scrolbar.h`), `OXTWidget` (`widget.h`), `OXTEPS` (`eps.h`),
+  `OXTColors` (`cpalette.h`) and `OXTMagnify` (`magnify.h`) are what their names say. There are two
+  `OXTPlayer`: one that uses the system's player (`OXTPlayer`, `player-platform.h`; macOS and
+  Windows), and one for the others (`OXTPlayer`, `player-legacy.h`).
+* `OXTCard` (`card.h`) does not own its controls. The stack does, and a card has a list of
+  pointers to them (`OXTObjptr`, `objptr.h`), because a group can be on many cards.
+* `OXTAudioClip` (`aclip.h`), `OXTVideoClip` (`vclip.h`), `OXTStyledText` (`styledtext.h`) and
+  `OXTDispatch` (`dispatch.h`) have no place on a card. The one dispatcher there is, is
+  `OXTdispatcher` (`dispatch.h`).
 
-What each kind has to do in its own way is a virtual function of `MCObject` or `MCControl`.
+What each kind has to do in its own way is a virtual function of `OXTObject` or `OXTControl`.
 When you are about to write `if (gettype() == CT_FIELD)` in a file that all kinds share,
 add or use such a function instead. That is how the shared files stay free of the kinds.
 
@@ -231,16 +231,16 @@ add or use such a function instead. That is how the shared files stay free of th
 A user clicks a button on Linux. In the order of what happens:
 
 1. **The system tells the engine.** GTK gives an event to
-   `MCScreenDC::HandleButtonPress` (`lnx-events.cpp`). That calls `wmfocus` and `wmdown` of the
+   `OXTScreenDC::HandleButtonPress` (`lnx-events.cpp`). That calls `wmfocus` and `wmdown` of the
    dispatcher.
-2. **The dispatcher finds the stack.** `MCDispatch::wmdown` (`dispatch.cpp`) looks up whose
-   window it is, `MCDispatch::findstackd` (`dispatchstacks.cpp`). If a menu is open, the menu
-   gets the click first, `MCDispatch::wmdown_stack` (`dispatch.cpp`).
-3. **The click goes down to the control:** `MCStack::mdown` (`stack.cpp`), `MCCard::mdown`
-   (`card.cpp`), and then `MCButton::mdown` (`button.cpp`), as the pointer is over a button. The
+2. **The dispatcher finds the stack.** `OXTDispatch::wmdown` (`dispatch.cpp`) looks up whose
+   window it is, `OXTDispatch::findstackd` (`dispatchstacks.cpp`). If a menu is open, the menu
+   gets the click first, `OXTDispatch::wmdown_stack` (`dispatch.cpp`).
+3. **The click goes down to the control:** `OXTStack::mdown` (`stack.cpp`), `OXTCard::mdown`
+   (`card.cpp`), and then `OXTButton::mdown` (`button.cpp`), as the pointer is over a button. The
    card knows that already: `mfocus`, which takes the same way each time that the pointer
    moves, has found the control under it. The button now shows itself pressed.
-4. **The button sends `mouseDown`,** and `mouseUp` when the user lets go: `MCObject::message`
+4. **The button sends `mouseDown`,** and `mouseUp` when the user lets go: `OXTObject::message`
    (`objectmessages.cpp`). From here on it is the script language, and
    [the page about that](script-pipeline.md) goes on.
 5. **The handler runs a command,** say `set the label of me to "Done"`. The table of
@@ -253,34 +253,34 @@ On the other systems the click comes in another way. From the stack on it is the
 | System | How a click comes in |
 | --- | --- |
 | Windows | `w32-mouse.cpp`, which calls the dispatcher as Linux does |
-| macOS | `mac-mouse.mm` tells `platform.cpp`, which tells an `MCPlatformHost` (`platform-host.h`). The engine's own, in `platform-host.cpp`, hands the click to `desktop.cpp`, and that calls the stack or the open menu |
-| Web, Android | `em-dc.cpp` and `mbldc.cpp` put it into the engine's own queue, from which `MCEventQueueDispatch` (`eventqueue.h`) gives it to the stack at the next turn of the main loop |
+| macOS | `mac-mouse.mm` tells `platform.cpp`, which tells an `OXTPlatformHost` (`platform-host.h`). The engine's own, in `platform-host.cpp`, hands the click to `desktop.cpp`, and that calls the stack or the open menu |
+| Web, Android | `em-dc.cpp` and `mbldc.cpp` put it into the engine's own queue, from which `OXTEventQueueDispatch` (`eventqueue.h`) gives it to the stack at the next turn of the main loop |
 
 One thing may surprise you in step 1. `lnx-events.cpp` calls the dispatcher, and stands
 below it all the same. It can, because `wmdown` and its like are virtual functions, and they
-are so on purpose: a screen has to know the class `MCDispatch`, and needs none of its code.
+are so on purpose: a screen has to know the class `OXTDispatch`, and needs none of its code.
 
 ## From a change to the screen
 
 Nothing is drawn at the moment when it changes. It is noted, and drawn a little later:
 
-1. A control says that its place has to be drawn again, `MCControl::layer_redrawrect`
+1. A control says that its place has to be drawn again, `OXTControl::layer_redrawrect`
    (`mccontrol.h`), and the stack adds that to what is not up to date:
-   `MCStack::dirtyrect` (`stackredraw.cpp`).
-2. After the statement, `MCActionsRunAfterStatement` (`actions.h`) does what the statement has
+   `OXTStack::dirtyrect` (`stackredraw.cpp`).
+2. After the statement, `OXTActionsRunAfterStatement` (`actions.h`) does what the statement has
    made necessary. Drawing is one such thing. While `lock screen` holds, it waits
    (`screenlock.cpp`), and on macOS it can also be put off for a moment. A wait and the end of a
    handler catch up with it.
-3. `MCRedrawDoUpdateScreen` (`redraw.cpp`) goes through the open stacks,
-   `MCStack::applyupdates` (`stack2.cpp`), and each asks the system to update that part of its
-   window: `MCStack::view_apply_updates` (`stackview.cpp`).
-4. The window has pixels to draw on, an `MCStackSurface` (`stack.h`), and
-   `MCStack::render` (`stack2.cpp`) draws on them: `MCCard::draw` (`card.cpp`), then `draw` of
+3. `OXTRedrawDoUpdateScreen` (`redraw.cpp`) goes through the open stacks,
+   `OXTStack::applyupdates` (`stack2.cpp`), and each asks the system to update that part of its
+   window: `OXTStack::view_apply_updates` (`stackview.cpp`).
+4. The window has pixels to draw on, an `OXTStackSurface` (`stack.h`), and
+   `OXTStack::render` (`stack2.cpp`) draws on them: `OXTCard::draw` (`card.cpp`), then `draw` of
    each control from the bottom to the top.
 
-They all draw on an `MCContext` (`context.h`), which old code calls `MCDC` (`sysdefs.h`). On the
-screen that is an `MCGraphicsContext` (`graphicscontext.h`). It uses the library in `libgraphics`,
-and that uses Skia. For a printer it can be an `MCMetaContext` (`metacontext.h`), which keeps a
+They all draw on an `OXTContext` (`context.h`), which old code calls `OXTDC` (`sysdefs.h`). On the
+screen that is an `OXTGraphicsContext` (`graphicscontext.h`). It uses the library in `libgraphics`,
+and that uses Skia. For a printer it can be an `OXTMetaContext` (`metacontext.h`), which keeps a
 list of what is drawn. When a script has set `the compositorType`, what the layers of a card look
 like is kept as tiles in between (`tilecache.cpp`).
 
@@ -299,7 +299,7 @@ like is kept as tiles in between (`tilecache.cpp`).
 4. `X_close` (`globals.cpp`) takes it all down again.
 
 **Waiting is where everything happens.** The screen's wait, which on Linux is
-`MCScreenDC::wait` (`lnxdce.cpp`), sends the messages that are due, takes the events of the
+`OXTScreenDC::wait` (`lnxdce.cpp`), sends the messages that are due, takes the events of the
 system and draws. A script that says `wait` or `answer` gets there too, *inside* its own
 statement. So other handlers run while a handler waits, and they can delete the very object
 whose script is waiting. That is behind most of the rules in
@@ -307,16 +307,16 @@ whose script is waiting. That is behind most of the rules in
 
 **Scripts and objects belong to one thread.** Another thread, such as the one that looks up
 the address of a server, never touches an object. It leaves a note for the main thread with
-`MCNotifyPush` (`notify.h`), and that wakes it (`MCWakeUp`, `wakeup.h`).
+`OXTNotifyPush` (`notify.h`), and that wakes it (`OXTWakeUp`, `wakeup.h`).
 
 ## Reading and writing a stack
 
-`MCDispatch::loadfile` (`stackfile.cpp`) finds and opens the file, and
-`MCDispatch::doreadfile` (`stackfile.cpp`) finds out what it is: a stack file, a script only
-stack, or a HyperCard stack (`hc.cpp`). The stack then reads itself, `MCStack::load`
+`OXTDispatch::loadfile` (`stackfile.cpp`) finds and opens the file, and
+`OXTDispatch::doreadfile` (`stackfile.cpp`) finds out what it is: a stack file, a script only
+stack, or a HyperCard stack (`hc.cpp`). The stack then reads itself, `OXTStack::load`
 (`stackfile-stack.cpp`), with its cards and controls, and each kind of them has its own `load`.
 
-`MCDispatch::savestack` (`stackfile.cpp`) goes the other way, and each kind has its own `save`. The
+`OXTDispatch::savestack` (`stackfile.cpp`) goes the other way, and each kind has its own `save`. The
 old file is moved aside before the new one is written, and comes back if that fails.
 
 Here it is decided whether an older engine can still read a file, so be careful.
@@ -333,35 +333,35 @@ the rest of the engine:
 
 ```cpp
 // stack-host.h: the question, in the words of stacks
-class MCStackHost
+class OXTStackHost
 {
 public:
 	// The main stack of a stack file [...]
-	virtual bool LoadStack(MCStringRef p_filename, MCStack*& r_stack) = 0;
+	virtual bool LoadStack(OXTStringRef p_filename, OXTStack*& r_stack) = 0;
 	...
 };
 ```
 
 ```cpp
 // stack3.cpp: a stack asks
-if (MCStackGetHost() -> LoadStack(*t_fname, tstk))
+if (OXTStackGetHost() -> LoadStack(*t_fname, tstk))
 ```
 
 ```cpp
 // stack-host.cpp: the engine answers. This file stands at the top, and may use everything
-class EngineStackHost : public MCStackHost
+class EngineStackHost : public OXTStackHost
 {
-	bool LoadStack(MCStringRef p_filename, MCStack*& r_stack) override
+	bool LoadStack(OXTStringRef p_filename, OXTStack*& r_stack) override
 	{
-		return MCdispatcher -> loadfile(p_filename, r_stack) == IO_NORMAL;
+		return OXTdispatcher -> loadfile(p_filename, r_stack) == IO_NORMAL;
 	}
 	...
 };
 
-void MCEngineConnectStacks(void)
+void OXTEngineConnectStacks(void)
 {
 	static EngineStackHost s_stacks;
-	MCStackSetHost(&s_stacks);
+	OXTStackSetHost(&s_stacks);
 }
 ```
 
@@ -373,20 +373,20 @@ These are the hosts:
 
 | Who asks | Host | What it asks for | Connected by |
 | --- | --- | --- | --- |
-| The script language | `MCScriptObjectHost` (`scriptobject.h`), `MCActionsHost` (`actions.h`) and a few more | what it has to know of the object whose script runs, calls of other handlers, what is due after a statement, the debugger | `MCEngineConnectLanguage` (`language-host.h`) |
-| Programs and sockets | `MCCommandHost`, `MCScriptHost` (`command-host.h`) | to wait, to set `the result`, to send a message | `MCEngineGetHost` (`engine-host.h`) |
-| The screen | `MCScreenHost` (`screen-host.h`) | to send what is in the event queue, a printer that does nothing | `MCEngineConnectScreen` (`screen-host.h`) |
-| The windows of macOS (and Windows, when the system turns dark or light) | `MCPlatformHost` (`platform-host.h`) | takes what the system says: of windows, keys, the mouse, menus, input methods | `MCEngineConnectPlatform` (`platform-host.h`) |
-| Objects | `MCObjectHost` (`object-host.h`) | the object, stack or image that a text names, a new object of a kind, a layer for a view of the system | `MCEngineConnectObjects` (`object-host.h`) |
-| Controls | `MCControlHost` (`control-host.h`) | another layer, the pointer, the keyboard, a scrollbar, the tooltip | `MCEngineConnectControls` (`control-host.h`) |
-| Fields | `MCFieldHost` (`field-host.h`) | to paste, an image in the text, the cursor, the input method | `MCEngineConnectFields` (`field-host.h`) |
-| Images | `MCImageHost` (`image-host.h`) | the window that shows the pixels larger | `MCEngineConnectImages` (`image-host.h`) |
-| Players of macOS and Windows | `MCPlayerPopups` (`player-popups.h`) | the windows for volume and speed | `MCEngineConnectPlayerPopups` (`player-popups.h`) |
-| Groups, buttons, cards | `MCCardHost` (`card-host.h`) | to go to a card, to open a stack as a menu, to end the editing of a group | `MCEngineConnectCards` (`card-host.h`) |
-| Stacks | `MCStackHost` (`stack-host.h`) | a stack from a file, the object that an expression names, to forget events | `MCEngineConnectStacks` (`stack-host.h`) |
+| The script language | `OXTScriptObjectHost` (`scriptobject.h`), `OXTActionsHost` (`actions.h`) and a few more | what it has to know of the object whose script runs, calls of other handlers, what is due after a statement, the debugger | `OXTEngineConnectLanguage` (`language-host.h`) |
+| Programs and sockets | `OXTCommandHost`, `OXTScriptHost` (`command-host.h`) | to wait, to set `the result`, to send a message | `OXTEngineGetHost` (`engine-host.h`) |
+| The screen | `OXTScreenHost` (`screen-host.h`) | to send what is in the event queue, a printer that does nothing | `OXTEngineConnectScreen` (`screen-host.h`) |
+| The windows of macOS (and Windows, when the system turns dark or light) | `OXTPlatformHost` (`platform-host.h`) | takes what the system says: of windows, keys, the mouse, menus, input methods | `OXTEngineConnectPlatform` (`platform-host.h`) |
+| Objects | `OXTObjectHost` (`object-host.h`) | the object, stack or image that a text names, a new object of a kind, a layer for a view of the system | `OXTEngineConnectObjects` (`object-host.h`) |
+| Controls | `OXTControlHost` (`control-host.h`) | another layer, the pointer, the keyboard, a scrollbar, the tooltip | `OXTEngineConnectControls` (`control-host.h`) |
+| Fields | `OXTFieldHost` (`field-host.h`) | to paste, an image in the text, the cursor, the input method | `OXTEngineConnectFields` (`field-host.h`) |
+| Images | `OXTImageHost` (`image-host.h`) | the window that shows the pixels larger | `OXTEngineConnectImages` (`image-host.h`) |
+| Players of macOS and Windows | `OXTPlayerPopups` (`player-popups.h`) | the windows for volume and speed | `OXTEngineConnectPlayerPopups` (`player-popups.h`) |
+| Groups, buttons, cards | `OXTCardHost` (`card-host.h`) | to go to a card, to open a stack as a menu, to end the editing of a group | `OXTEngineConnectCards` (`card-host.h`) |
+| Stacks | `OXTStackHost` (`stack-host.h`) | a stack from a file, the object that an expression names, to forget events | `OXTEngineConnectStacks` (`stack-host.h`) |
 
-Two more work the same way. An open menu is an `MCAttachedMenu` (`attachedmenu.h`), which gets the
-mouse and the keys. A player of the system tells what happens to an `MCPlatformPlayerHost`
+Two more work the same way. An open menu is an `OXTAttachedMenu` (`attachedmenu.h`), which gets the
+mouse and the keys. A player of the system tells what happens to an `OXTPlatformPlayerHost`
 (`platform.h`).
 
 **Before you add a question to a host,** see if you need one at all. Of the many links that
@@ -409,16 +409,16 @@ to ask for it and to change it. A few examples:
 
 | State | Owner |
 | --- | --- |
-| which stacks are open | `MCOpenStacksGet` (`stacklst.h`) |
-| `the defaultStack`, `the topStack` | `MCDefaultStackGet`, `MCTopStackGet` (`currentstacks.h`) |
-| where the pointer is, which buttons and keys are down | `MCInputGetMouseStack` (`inputstate.h`), and more there |
-| `lock messages` | `MCMessagesAreLocked` (`lockmessages.h`) |
-| `lock screen` | `MCRedrawIsScreenLocked` (`redraw.h`) |
-| `the result` | `MCScriptResultGet` (`scriptresult.h`) |
-| the handlers that wait for one that they have called | `MCScriptContexts` (`scriptcontexts.h`) |
-| the objects that the pointer tool has selected | `MCSelectedObjectsGetList` (`selectedobjects.h`) |
+| which stacks are open | `OXTOpenStacksGet` (`stacklst.h`) |
+| `the defaultStack`, `the topStack` | `OXTDefaultStackGet`, `OXTTopStackGet` (`currentstacks.h`) |
+| where the pointer is, which buttons and keys are down | `OXTInputGetMouseStack` (`inputstate.h`), and more there |
+| `lock messages` | `OXTMessagesAreLocked` (`lockmessages.h`) |
+| `lock screen` | `OXTRedrawIsScreenLocked` (`redraw.h`) |
+| `the result` | `OXTScriptResultGet` (`scriptresult.h`) |
+| the handlers that wait for one that they have called | `OXTScriptContexts` (`scriptcontexts.h`) |
+| the objects that the pointer tool has selected | `OXTSelectedObjectsGetList` (`selectedobjects.h`) |
 
-The dispatcher (`MCdispatcher`, `dispatch.h`) and the screen (`MCscreen`, `uidc.h`) are still read
+The dispatcher (`OXTdispatcher`, `dispatch.h`) and the screen (`OXTscreen`, `uidc.h`) are still read
 by their old names, because nearly everything needs them. Only their owners can change them.
 
 If you add a state, give it to the file it belongs to. Give that file a function too that sets
@@ -433,15 +433,15 @@ open, the stack whose handler runs. So **after a message was sent, no pointer to
 object is safe,** not even `this`. Many of the crashes that were found in the engine were
 of this kind. There are three tools for it:
 
-* `MCObjectHandle` (`objecthandle.h`) is a pointer that knows when its object is gone. Use it
+* `OXTObjectHandle` (`objecthandle.h`) is a pointer that knows when its object is gone. Use it
   for an object that you remember, or need again after a message. Ask `IsValid` first. Each
-  kind has its own, such as `MCStackHandle` (`stack.h`).
-* `MCObjectKeeper` (`object.h`) keeps an object in memory as long as the keeper is there. Use it
+  kind has its own, such as `OXTStackHandle` (`stack.h`).
+* `OXTObjectKeeper` (`object.h`) keeps an object in memory as long as the keeper is there. Use it
   when a function goes on with an object after it has sent a message. The object may be deleted
-  by then, and `MCObject::isdeleted` (`object.h`) says so. It is on no card and gets no messages,
+  by then, and `OXTObject::isdeleted` (`object.h`) says so. It is on no card and gets no messages,
   but its memory is still there.
-* `MCKeptControl` (`mccontrol.h`) is the same for one call:
-  `MCKeptControl(t_control)->mup(which, false)`.
+* `OXTKeptControl` (`mccontrol.h`) is the same for one call:
+  `OXTKeptControl(t_control)->mup(which, false)`.
 
 A deleted object is freed later, after the statement, and only when nothing uses it any more
 (`deletedobjects.cpp`). Never `delete` an object that a script could have seen.
@@ -449,8 +449,8 @@ A deleted object is freed later, after the statement, and only when nothing uses
 The usual form is this:
 
 ```cpp
-MCObjectKeeper t_keeper(this);
-message(MCM_mouse_down);
+OXTObjectKeeper t_keeper(this);
+message(OXTM_mouse_down);
 if (isdeleted())
 	return True;
 ```
@@ -460,13 +460,13 @@ another one after each turn.
 
 ## Systems and products
 
-**Systems.** What the engine wants from the system goes through two classes. `MCUIDC` (`uidc.h`)
+**Systems.** What the engine wants from the system goes through two classes. `OXTUIDC` (`uidc.h`)
 is the screen: windows, events, fonts, colors, the wait. Each system derives
-its own from it. That is `MCScreenDC` (`lnxdc.h`) on Linux, and it has the same name in `w32dc.h`,
-`desktop-dc.h` (macOS), `mbldc.h` (Android) and `em-dc.h` (the web). `MCscreen` (`uidc.h`) is the
-one that runs. `MCUIDC` itself is a screen that shows nothing, and that is what the server and
-the tests use. `MCSystemInterface` (`system.h`) is files, folders, the clock and the environment.
-`system-start.cpp` chooses the one for the system, and it is in `MCsystem` (`system.h`).
+its own from it. That is `OXTScreenDC` (`lnxdc.h`) on Linux, and it has the same name in `w32dc.h`,
+`desktop-dc.h` (macOS), `mbldc.h` (Android) and `em-dc.h` (the web). `OXTscreen` (`uidc.h`) is the
+one that runs. `OXTUIDC` itself is a screen that shows nothing, and that is what the server and
+the tests use. `OXTSystemInterface` (`system.h`) is files, folders, the clock and the environment.
+`system-start.cpp` chooses the one for the system, and it is in `OXTsystem` (`system.h`).
 
 macOS has one more level. `platform.h` has what the engine needs of windows, menus and dialogs,
 and the `mac-*.mm` files do it with Cocoa. Windows and Linux use only a small part of it.
@@ -525,18 +525,18 @@ language with nothing around it. To test how a part asks for something, give it 
 your own:
 
 ```cpp
-class TestHost : public MCStackHost { /* notes what it is asked, and answers what the test wants */ };
+class TestHost : public OXTStackHost { /* notes what it is asked, and answers what the test wants */ };
 
 class stack_host : public EngineWithObjects
 {
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		MCStackSetHost(&m_host);
+		OXTStackSetHost(&m_host);
 	}
 	void TearDown() override
 	{
-		MCEngineConnectStacks();	// the engine's own again, for the next test
+		OXTEngineConnectStacks();	// the engine's own again, for the next test
 		EngineWithObjects::TearDown();
 	}
 	TestHost m_host;
@@ -567,13 +567,13 @@ it asks the dispatcher for that:
 
 ```cpp
 // in field.cpp: do not do this
-return MCdispatcher -> loadfile(p_file, t_stack) == IO_NORMAL;
+return OXTdispatcher -> loadfile(p_file, t_stack) == IO_NORMAL;
 ```
 
 It compiles, and it works. The check says:
 
 ```text
-NEW src/field.cpp stood on the ground, and uses MCDispatch::loadfile(__MCString*, MCStack*&) of src/stackfile.cpp
+NEW src/field.cpp stood on the ground, and uses OXTDispatch::loadfile(__OXTString*, OXTStack*&) of src/stackfile.cpp
 ```
 
 That one line would undo a good part of the work. Fields would need stack files, which need
@@ -585,7 +585,7 @@ Here `object.cpp` asks a field for its text (on Linux only, and shortened):
 
 ```text
 NEW these files need each other, and did not: src/block.cpp, src/cdata.cpp, src/clipboard.cpp, ...
-    perhaps because src/object.cpp uses MCField::exportastext(unsigned int, int, int, __MCString*&) of src/fieldh.cpp
+    perhaps because src/object.cpp uses OXTField::exportastext(unsigned int, int, int, __OXTString*&) of src/fieldh.cpp
 ```
 
 What to do:
@@ -634,7 +634,7 @@ Several of them compare your engine with a released one, so keep one at hand.
   `bool`. What overrides an old function has to use what that one uses.
 * **A property has one function that sets it,** the one that the table of its class names. `set`,
   an array for `the properties` and an extension all get there, so that is the place for a change.
-* **Let a lock undo itself.** `MCMessagesLocked` (`lockmessages.h`) locks messages until the block
+* **Let a lock undo itself.** `OXTMessagesLocked` (`lockmessages.h`) locks messages until the block
   that it stands in ends, however that ends. There are others like it.
 * **The Mac, Windows and web builds see what yours does not.** A pull request builds all of them,
   so a mistake in an `#if` shows up there and not on your machine.
@@ -645,8 +645,8 @@ Several of them compare your engine with a released one, so keep one at hand.
 | --- | --- |
 | above | nearer to the commands and the start of the engine |
 | below | nearer to the script language and the system |
-| chunk | a part of a text or an object that a script names, and the class `MCChunk` (`chunk.h`) that finds it |
-| dispatcher | `MCDispatch` (`dispatch.h`): owns all main stacks, and passes on what the system tells of windows |
+| chunk | a part of a text or an object that a script names, and the class `OXTChunk` (`chunk.h`) that finds it |
+| dispatcher | `OXTDispatch` (`dispatch.h`): owns all main stacks, and passes on what the system tells of windows |
 | ground | layers 1 to 9: all files that need neither the dispatcher nor the chunks |
 | group (of files) | files that each need all the others of the group |
 | host | the class by which a layer asks those above it, and the object that answers |
@@ -655,5 +655,5 @@ Several of them compare your engine with a released one, so keep one at hand.
 | layer | a set of files that uses only itself and the layers below. (In scripts, `the layer` is the place of a control on its card) |
 | link | one file uses a function or a variable of another |
 | mode | which product it is: IDE, standalone, installer or server |
-| screen | `MCUIDC` (`uidc.h`): windows, events, fonts and colors of the system |
+| screen | `OXTUIDC` (`uidc.h`): windows, events, fonts and colors of the system |
 | seam | a place where a part can be separated from the rest. Mostly it is a host |

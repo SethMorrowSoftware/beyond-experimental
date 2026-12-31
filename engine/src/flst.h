@@ -18,44 +18,44 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_FONT_LIST__
-#define __MC_FONT_LIST__
+#ifndef __OXT_FONT_LIST__
+#define __OXT_FONT_LIST__
 
-class MCSystemFonts;
+class OXTSystemFonts;
 
 // The fonts that were asked for so far. Each is made once
-class MCFontlist
+class OXTFontlist
 {
 public:
 	// p_system goes with the list. nil if the system has no fonts
-	explicit MCFontlist(MCSystemFonts *p_system);
-	~MCFontlist(void);
-	MCFontlist(const MCFontlist&) = delete;
-	MCFontlist& operator = (const MCFontlist&) = delete;
+	explicit OXTFontlist(OXTSystemFonts *p_system);
+	~OXTFontlist(void);
+	OXTFontlist(const OXTFontlist&) = delete;
+	OXTFontlist& operator = (const OXTFontlist&) = delete;
 
 	// nil only if the system has no fonts
-	MCFontStruct *getfont(MCNameRef p_name, uint2 p_size, uint2 p_style, Boolean p_printer);
+	OXTFontStruct *getfont(OXTNameRef p_name, uint2 p_size, uint2 p_style, Boolean p_printer);
 	// The font behind a handle that the system gave, named p_name, or as the font is for nil.
-	// nil where no such handles come (MCSystemFonts::adopt)
-	MCFontStruct *getfontbyhandle(MCSysFontHandle p_handle, MCNameRef p_name);
+	// nil where no such handles come (OXTSystemFonts::adopt)
+	OXTFontStruct *getfontbyhandle(OXTSysFontHandle p_handle, OXTNameRef p_name);
 
 	// What a font was asked for with. False for one that is not in the list. The name is the
 	// list's own
-	bool getfontstructinfo(MCNameRef& r_name, uint2& r_size, uint2& r_style, Boolean& r_printer, const MCFontStruct *p_font) const;
+	bool getfontstructinfo(OXTNameRef& r_name, uint2& r_size, uint2& r_style, Boolean& r_printer, const OXTFontStruct *p_font) const;
 
-	bool getfontnames(MCStringRef p_type, MCListRef& r_names);
-	bool getfontsizes(MCStringRef p_name, MCListRef& r_sizes);
-	bool getfontstyles(MCStringRef p_name, uint2 p_size, MCListRef& r_styles);
-	bool getfontfaces(MCStringRef p_name, MCListRef& r_faces);
+	bool getfontnames(OXTStringRef p_type, OXTListRef& r_names);
+	bool getfontsizes(OXTStringRef p_name, OXTListRef& r_sizes);
+	bool getfontstyles(OXTStringRef p_name, uint2 p_size, OXTListRef& r_styles);
+	bool getfontfaces(OXTStringRef p_name, OXTListRef& r_faces);
 
-	MCSystemFonts *getsystem(void) const { return m_system; }
+	OXTSystemFonts *getsystem(void) const { return m_system; }
 
 private:
 	struct Entry;
 
 	Entry *add(void);
 
-	MCSystemFonts *m_system;
+	OXTSystemFonts *m_system;
 	Entry *m_first;
 	Entry *m_last;
 };

@@ -43,13 +43,13 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void resolve_command_or_function(MCExecContext& ctxt, MCNameRef p_name, bool is_function, MCHandler*& r_handler)
+static void resolve_command_or_function(OXTExecContext& ctxt, OXTNameRef p_name, bool is_function, OXTHandler*& r_handler)
 {
     // MW-2008-01-28: [[ Inherited parentScripts ]]
     // If we are in parentScript context, then the object we search for
     // private handlers in is the parentScript's object, rather than the
     // ep's.
-    MCObject *t_object;
+    OXTObject *t_object;
     if (ctxt . GetParentScript() == NULL)
         t_object = ctxt . GetObject();
     else
@@ -57,7 +57,7 @@ static void resolve_command_or_function(MCExecContext& ctxt, MCNameRef p_name, b
     
     // MW-2008-10-28: [[ ParentScripts ]] Private handlers are resolved
     //   relative to the object containing the handler we are executing.
-    MCHandler *t_resolved_handler;
+    OXTHandler *t_resolved_handler;
     t_resolved_handler = t_object -> findhandler(is_function ? HT_FUNCTION : HT_MESSAGE, p_name);
     if (t_resolved_handler == NULL ||
         !t_resolved_handler -> isprivate())
@@ -75,7 +75,7 @@ static void resolve_command_or_function(MCExecContext& ctxt, MCNameRef p_name, b
 //   btn 3", "openCard" to run the card's openCard again, "send idle to me").
 //   The messages whose end HyperCard acted on (tabKey, returnKey, arrowKey,
 //   doMenu, help...) are not here
-static bool MCKeywordsIsHyperCardMessage(MCNameRef p_name)
+static bool OXTKeywordsIsHyperCardMessage(OXTNameRef p_name)
 {
 	static const char * const s_messages[] =
 	{
@@ -89,27 +89,27 @@ static bool MCKeywordsIsHyperCardMessage(MCNameRef p_name)
 		"sizeWindow", "startUp", "suspend", "suspendStack",
 	};
 	for (uindex_t i = 0; i < sizeof(s_messages) / sizeof(s_messages[0]); i++)
-		if (MCStringIsEqualToCString(MCNameGetString(p_name), s_messages[i], kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(OXTNameGetString(p_name), s_messages[i], kOXTCompareCaseless))
 			return true;
 	return false;
 }
 
-static void exec_command_or_function(MCExecContext& ctxt, MCHandler *handler, MCParameter *params, MCNameRef name, uint2 line, uint2 pos, bool global_handler, bool is_function)
+static void exec_command_or_function(OXTExecContext& ctxt, OXTHandler *handler, OXTParameter *params, OXTNameRef name, uint2 line, uint2 pos, bool global_handler, bool is_function)
 {
-	if (MCScriptsAreStoppedByUser())
+	if (OXTScriptsAreStoppedByUser())
 	{
 		ctxt . LegacyThrow(EE_HANDLER_ABORT);
 		return;
 	}
         
     if (is_function)
-        MCExitToTop::SetAsked(false);
+        OXTExitToTop::SetAsked(false);
 
     Exec_stat stat;
     stat = ES_NOT_HANDLED;
-    MCObject *p = ctxt . GetObject();
-	MCScriptCaller t_caller(ctxt);
-	MCScriptContextsEntry t_entry(ctxt, line, pos);
+    OXTObject *p = ctxt . GetObject();
+	OXTScriptCaller t_caller(ctxt);
+	OXTScriptContextsEntry t_entry(ctxt, line, pos);
     
     if (handler != nil)
 	{
@@ -124,8 +124,8 @@ static void exec_command_or_function(MCExecContext& ctxt, MCHandler *handler, MC
         {
             case ES_ERROR:
             case ES_PASS:
-                MCeerror->add(is_function ? EE_FUNCTION_BADFUNCTION : EE_STATEMENT_BADCOMMAND, line, pos, handler -> getname());
-                MCUncaughtErrorLeaves(p);
+                OXTeerror->add(is_function ? EE_FUNCTION_BADFUNCTION : EE_STATEMENT_BADCOMMAND, line, pos, handler -> getname());
+                OXTUncaughtErrorLeaves(p);
                 stat = ES_ERROR;
                 break;
                 
@@ -139,8 +139,8 @@ static void exec_command_or_function(MCExecContext& ctxt, MCHandler *handler, MC
 	}
 	else
 	{
-		stat = MCMessagePathHandleInFront(is_function ? HT_FUNCTION : HT_MESSAGE, name, params);
-		MCMessagePathStart t_start(true);
+		stat = OXTMessagePathHandleInFront(is_function ? HT_FUNCTION : HT_MESSAGE, name, params);
+		OXTMessagePathStart t_start(true);
 		if (stat == ES_PASS || stat == ES_NOT_HANDLED)
         {
             if (is_function)
@@ -151,7 +151,7 @@ static void exec_command_or_function(MCExecContext& ctxt, MCHandler *handler, MC
                 if (oldstat == ES_PASS && stat == ES_NOT_HANDLED)
                     stat = ES_PASS;
                 
-                /* The following clause was pulled in from MCFuncref::eval_ctxt
+                /* The following clause was pulled in from OXTFuncref::eval_ctxt
                  * it is not quite clear why this code path is different from
                  * commands; however without the clause a test failure occurs
                  * in 'TestExtensionLibraryHandlerCallErrors'. */
@@ -162,7 +162,7 @@ static void exec_command_or_function(MCExecContext& ctxt, MCHandler *handler, MC
                     stat != ES_PASS &&
                     stat != ES_EXIT_HANDLER)
                 {
-                    MCeerror->add(EE_FUNCTION_BADFUNCTION, line, pos, name);
+                    OXTeerror->add(EE_FUNCTION_BADFUNCTION, line, pos, name);
                     stat = ES_ERROR;
                 }
             }
@@ -182,7 +182,7 @@ static void exec_command_or_function(MCExecContext& ctxt, MCHandler *handler, MC
                         //   statement and, through domess, send. An error in
                         //   a handler that took it is still an error
                         if (stat != ES_ERROR && !global_handler &&
-                                MCKeywordsIsHyperCardMessage(name) &&
+                                OXTKeywordsIsHyperCardMessage(name) &&
                                 ctxt . IsHyperTalkCompatible())
                         {
                             stat = ES_NORMAL;
@@ -190,7 +190,7 @@ static void exec_command_or_function(MCExecContext& ctxt, MCHandler *handler, MC
                         }
                         if (!global_handler)
                         {
-                            MCeerror->add(EE_STATEMENT_BADCOMMAND, line, pos, name);
+                            OXTeerror->add(EE_STATEMENT_BADCOMMAND, line, pos, name);
                             stat = ES_ERROR;
                         }
                         break;
@@ -204,7 +204,7 @@ static void exec_command_or_function(MCExecContext& ctxt, MCHandler *handler, MC
             
             if (global_handler && (stat == ES_NOT_FOUND || stat == ES_NOT_HANDLED))
             {
-                if (!MCRunGlobalHandler(name, params, stat))
+                if (!OXTRunGlobalHandler(name, params, stat))
                     stat = ES_NOT_HANDLED;
                 
                 // AL-2014-03-14: Currently no mobile handler's execution is halted when ES_ERROR
@@ -225,9 +225,9 @@ static void exec_command_or_function(MCExecContext& ctxt, MCHandler *handler, MC
 
 ////////////////////////////////////////////////////////////////////////////////
 
-const MCScriptCallHost *MCEngineGetScriptCalls(void)
+const OXTScriptCallHost *OXTEngineGetScriptCalls(void)
 {
-	static const MCScriptCallHost s_calls =
+	static const OXTScriptCallHost s_calls =
 	{
 		resolve_command_or_function,
 		exec_command_or_function,

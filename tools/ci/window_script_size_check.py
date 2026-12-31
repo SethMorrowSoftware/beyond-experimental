@@ -46,8 +46,8 @@ Up to 0.2.10 (and in LiveCode) these things went wrong there:
   - Under mutter a stack that was closed while its window was put into the
     frame, some milliseconds after it was opened, stayed on the screen.
 
-(engine/src/lnx-window.cpp, MCLinuxWindowRequests; engine/src/lnxmisc.cpp,
-MCLinuxWindowOpensAgain and MCLinuxWindowHasCome)
+(engine/src/lnx-window.cpp, OXTLinuxWindowRequests; engine/src/lnxmisc.cpp,
+OXTLinuxWindowOpensAgain and OXTLinuxWindowHasCome)
 
 Needs Xvfb, xdotool, xprop, xwininfo and the window managers. Exit status
 0 when every check passed, 1 otherwise (0 with --report-only, which

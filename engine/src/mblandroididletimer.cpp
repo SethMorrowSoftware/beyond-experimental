@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 
@@ -48,20 +52,20 @@
 #include <jni.h>
 
 
-void MCSystemLockIdleTimer(void)
+void OXTSystemLockIdleTimer(void)
 {
-	MCAndroidEngineCall("doLockIdleTimer", "v", nil);
+	OXTAndroidEngineCall("doLockIdleTimer", "v", nil);
 }
 
-void MCSystemUnlockIdleTimer(void)
+void OXTSystemUnlockIdleTimer(void)
 {
-	MCAndroidEngineCall("doUnlockIdleTimer", "v", nil);
+	OXTAndroidEngineCall("doUnlockIdleTimer", "v", nil);
 }
 
-bool MCSystemIdleTimerLocked(void)
+bool OXTSystemIdleTimerLocked(void)
 {
     bool r_idle_timer_locked = false;
-	MCAndroidEngineCall("getLockIdleTimerLocked", "b", &r_idle_timer_locked);
+	OXTAndroidEngineCall("getLockIdleTimerLocked", "b", &r_idle_timer_locked);
         
 	return r_idle_timer_locked;
 }

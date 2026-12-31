@@ -18,8 +18,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_SELECTED_OBJECTS__
-#define __MC_SELECTED_OBJECTS__
+#ifndef __OXT_SELECTED_OBJECTS__
+#define __OXT_SELECTED_OBJECTS__
 
 #include "object.h"
 
@@ -29,21 +29,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // selectedobjects-move.cpp).
 // What the others ask for is in sellst.h.
 
-typedef std::vector<MCObjectHandle> MCSelectedObjectsList;
+typedef std::vector<OXTObjectHandle> OXTSelectedObjectsList;
 
 // The list itself. There can be some in it that have been deleted since
-MCSelectedObjectsList& MCSelectedObjectsGetList(void);
+OXTSelectedObjectsList& OXTSelectedObjectsGetList(void);
 
 // Takes out those that have been deleted
-void MCSelectedObjectsForgetDeleted(void);
+void OXTSelectedObjectsForgetDeleted(void);
 
 // Puts them in the order of their layers
-void MCSelectedObjectsSortByLayer(void);
+void OXTSelectedObjectsSortByLayer(void);
 
 // Takes the first one out and gives it to the caller. It can have been deleted
-MCObjectHandle MCSelectedObjectsTakeFirst(void);
+OXTObjectHandle OXTSelectedObjectsTakeFirst(void);
 
-// As MCSelectedObjectsAdd, but the object is sent no selectedObjectChanged
-void MCSelectedObjectsAddQuietly(MCObject *p_object);
+// As OXTSelectedObjectsAdd, but the object is sent no selectedObjectChanged
+void OXTSelectedObjectsAddQuietly(OXTObject *p_object);
 
 #endif

@@ -14,23 +14,27 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_UUID__
-#define __MC_UUID__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#define kMCUuidCStringLength 37
-#define kMCUuidStringLength 36
+#ifndef __OXT_UUID__
+#define __OXT_UUID__
 
-enum MCUuidType
+#define kOXTUuidCStringLength 37
+#define kOXTUuidStringLength 36
+
+enum OXTUuidType
 {
-	kMCUuidTypeUnknown,
-	kMCUuidTypeTime,
-	kMCUuidTypeDCE,
-	kMCUuidTypeMD5,
-	kMCUuidTypeRandom,
-	kMCUuidTypeSHA1,
+	kOXTUuidTypeUnknown,
+	kOXTUuidTypeTime,
+	kOXTUuidTypeDCE,
+	kOXTUuidTypeMD5,
+	kOXTUuidTypeRandom,
+	kOXTUuidTypeSHA1,
 };
 
-struct MCUuid
+struct OXTUuid
 {
 	uint32_t time_low;
 	uint16_t time_mid;
@@ -42,28 +46,28 @@ struct MCUuid
 
 // Generate a (random) type v4 UUID.
 // This returns false if generation failed (due to lack of random bytes).
-bool MCUuidGenerateRandom(MCUuid& r_uuid);
+bool OXTUuidGenerateRandom(OXTUuid& r_uuid);
 
 // Generate a (non-random) type v3 UUID using the given name and namespace
 // id.
-void MCUuidGenerateMD5(const MCUuid& namespace_id, MCStringRef name, MCUuid& r_uuid);
+void OXTUuidGenerateMD5(const OXTUuid& namespace_id, OXTStringRef name, OXTUuid& r_uuid);
 
 // Generate a (non-random) type v4 UUID using the given name and namespace
 // id.
-void MCUuidGenerateSHA1(const MCUuid& namespace_id, MCStringRef name, MCUuid& r_uuid);
+void OXTUuidGenerateSHA1(const OXTUuid& namespace_id, OXTStringRef name, OXTUuid& r_uuid);
 
 // Convert a UUID to a string. The output buffer is expected to be at
 // least 37 bytes long.
-void MCUuidToCString(const MCUuid& uuid, char t_uuid_string[kMCUuidCStringLength]);
+void OXTUuidToCString(const OXTUuid& uuid, char t_uuid_string[kOXTUuidCStringLength]);
 
 // Convert a UUID from a string. Returns false if the string is not a valid
 // uuid.
-bool MCUuidFromCString(const char *string, MCUuid& r_uuid);
+bool OXTUuidFromCString(const char *string, OXTUuid& r_uuid);
 
 // Encode a UUID as a endian-invariant sequence of bytes.
-void MCUuidToBytes(const MCUuid& uuid, uint8_t r_bytes[16]);
+void OXTUuidToBytes(const OXTUuid& uuid, uint8_t r_bytes[16]);
 
 // Decode a UUID from an endian-invariant sequence of bytes.
-void MCUuidFromBytes(uint8_t bytes[16], MCUuid& r_uuid);
+void OXTUuidFromBytes(uint8_t bytes[16], OXTUuid& r_uuid);
 
 #endif

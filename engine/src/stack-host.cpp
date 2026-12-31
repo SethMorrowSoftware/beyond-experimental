@@ -35,33 +35,33 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class EngineStackHost : public MCStackHost
+class EngineStackHost : public OXTStackHost
 {
 public:
-	bool GetObject(MCChunk *p_expression, MCExecContext& ctxt, MCObject*& r_object, uint32_t& r_card_id) override
+	bool GetObject(OXTChunk *p_expression, OXTExecContext& ctxt, OXTObject*& r_object, uint32_t& r_card_id) override
 	{
 		return p_expression -> getobj(ctxt, r_object, r_card_id, True);
 	}
 
-	bool LoadStack(MCStringRef p_filename, MCStack*& r_stack) override
+	bool LoadStack(OXTStringRef p_filename, OXTStack*& r_stack) override
 	{
-		return MCdispatcher -> loadfile(p_filename, r_stack) == IO_NORMAL;
+		return OXTdispatcher -> loadfile(p_filename, r_stack) == IO_NORMAL;
 	}
 
-	void ForgetEvents(MCStack *p_stack) override
+	void ForgetEvents(OXTStack *p_stack) override
 	{
 #ifndef _MAC_DESKTOP
-		MCEventQueueFlush(p_stack);
+		OXTEventQueueFlush(p_stack);
 #endif
 	}
 };
 
 } // namespace
 
-void MCEngineConnectStacks(void)
+void OXTEngineConnectStacks(void)
 {
 	static EngineStackHost s_stacks;
-	MCStackSetHost(&s_stacks);
+	OXTStackSetHost(&s_stacks);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

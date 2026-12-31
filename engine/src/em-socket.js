@@ -24,7 +24,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // as its UTF-8 bytes, a binary one as it is), and what a script writes is
 // sent as one message: a text message when its bytes are UTF-8, a binary
 // one otherwise. Each event of the WebSocket wakes the engine, which
-// handles it (MCEmscriptenSocketHandleEvent) and sends the socket's
+// handles it (OXTEmscriptenSocketHandleEvent) and sends the socket's
 // messages as a desktop engine would.
 
 mergeInto(LibraryManager.library, {
@@ -36,7 +36,7 @@ mergeInto(LibraryManager.library, {
 		_sockets: {},
 		_nextId: 1,
 
-		// The events the engine hears of (enum MCEmscriptenSocketEvent,
+		// The events the engine hears of (enum OXTEmscriptenSocketEvent,
 		// em-osspec-network.cpp)
 		kOpen: 1,
 		kData: 2,
@@ -149,25 +149,25 @@ mergeInto(LibraryManager.library, {
 					Module.HEAPU8.set(bytes, ptr);
 				}
 				// The engine frees the bytes
-				Module.ccall('MCEmscriptenSocketHandleEvent', null,
+				Module.ccall('OXTEmscriptenSocketHandleEvent', null,
 				             ['number', 'number', 'number', 'number', 'number'],
 				             [id, event, ptr, length, flag ? 1 : 0]);
 			});
 		},
 	},
 
-	MCEmscriptenSocketOpen__deps: ['$LiveCodeSocket', '$LiveCodeUtil'],
-	MCEmscriptenSocketOpen: function(p_url, p_length) {
+	OXTEmscriptenSocketOpen__deps: ['$LiveCodeSocket', '$LiveCodeUtil'],
+	OXTEmscriptenSocketOpen: function(p_url, p_length) {
 		return LiveCodeSocket.open(LiveCodeUtil.stringFromUTF16(p_url, p_length));
 	},
 
-	MCEmscriptenSocketSend__deps: ['$LiveCodeSocket'],
-	MCEmscriptenSocketSend: function(p_id, p_bytes, p_length) {
+	OXTEmscriptenSocketSend__deps: ['$LiveCodeSocket'],
+	OXTEmscriptenSocketSend: function(p_id, p_bytes, p_length) {
 		return LiveCodeSocket.send(p_id, Module.HEAPU8.slice(p_bytes, p_bytes + p_length));
 	},
 
-	MCEmscriptenSocketClose__deps: ['$LiveCodeSocket'],
-	MCEmscriptenSocketClose: function(p_id) {
+	OXTEmscriptenSocketClose__deps: ['$LiveCodeSocket'],
+	OXTEmscriptenSocketClose: function(p_id) {
 		LiveCodeSocket.close(p_id);
 	},
 });

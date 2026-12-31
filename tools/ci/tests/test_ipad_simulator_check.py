@@ -581,9 +581,9 @@ class Driving(unittest.TestCase):
         isc.PAUSES.update(self.pauses)
         isc.log = self.log
 
-    def drive(self, **kwargs):
+    def drive(self, page=FakeIPad, **kwargs):
         record, commands = isc.Record(), isc.Commands()
-        ipad = FakeIPad(record, commands, **kwargs)
+        ipad = page(record, commands, **kwargs)
         try:
             problems = isc.check(ipad, record, commands, 'http://localhost/' + isc.PAGE)
         finally:
@@ -606,6 +606,43 @@ class Driving(unittest.TestCase):
                       problems)
         self.assertIn('the page asks for full screen, with the engine\'s input without the focus', problems)
         self.assertIn('the engine\'s input never has the focus in full screen', problems)
+
+    def test_what_an_earlier_load_of_the_page_said_does_not_count(self):
+        # iOS 18.5, 31 Dec 2026: Safari loaded the page twice. The first
+        # load had said "not full screen" at every time up to 38 s of its
+        # own, which was read as the second page losing full screen
+        class LoadedTwice(FakeIPad):
+            load = 'second'
+
+            def post(self, kind, **data):
+                super().post(kind, load=self.load, **data)
+
+            def window(self):
+                # the page is loaded anew when it was seen once, as then
+                if self.load == 'second' and not self.clicks:
+                    self.record.add([dict(self.state(), kind='state', full=False, t=t, load='first')
+                                     for t in range(0, 60000, 400)])
+                return super().window()
+
+        problems, ipad, record = self.drive(LoadedTwice)
+        self.assertEqual(problems, [])
+        self.assertIn('first', [e['load'] for e in record.everything()])
+        self.assertNotIn('first', [e['load'] for e in record.since()])
+
+    def test_the_newest_load_of_the_page_counts(self):
+        record = isc.Record()
+        record.add([{'kind': 'loaded', 't': 1778, 'load': 'a'},
+                    {'kind': 'state', 'full': False, 't': 20891, 'load': 'a'}])
+        self.assertEqual([e['t'] for e in record.since()], [1778, 20891])
+        mark = record.mark()
+        record.add([{'kind': 'loaded', 't': 584, 'load': 'b'},
+                    {'kind': 'fullscreenchange', 'full': True, 't': 20378, 'load': 'b'},
+                    {'kind': 'state', 'full': False, 't': 21291, 'load': 'a'},
+                    {'kind': 'state', 'full': True, 't': 26400, 'load': 'b'}])
+        self.assertEqual([e['t'] for e in record.since()], [584, 20378, 26400])
+        self.assertEqual([e['t'] for e in record.since(mark)], [584, 20378, 26400])
+        self.assertEqual(record.until(lambda events: isc.held(events, 20378, 6), 0), (True, None))
+        self.assertEqual(len(record.everything()), 6)
 
     def test_a_simulator_without_the_rule_fails_the_control(self):
         problems, ipad, record = self.drive(rule=False)
@@ -891,7 +928,14 @@ class Reporter(unittest.TestCase):
         touch = [e for e in self.out['touch'] if e['kind'] == 'touchstart'][0]
         self.assertEqual((touch['x'], touch['y'], touch['trusted'], touch['active'], touch['focus']),
                          (100, 201, True, True, 'body'))
-        self.assertIn({'kind': 'focus', 'to': 'engine-input', 't': touch['t']}, self.out['touch'])
+        self.assertIn({'kind': 'focus', 'to': 'engine-input', 't': touch['t'], 'load': touch['load']},
+                      self.out['touch'])
+
+    def test_every_event_says_which_load_of_the_page_it_is_from(self):
+        loads = {e.get('load') for part in ('start', 'touch', 'asked', 'left', 'unfixed', 'quiet')
+                 for e in self.out[part]}
+        self.assertEqual(len(loads), 1, loads)
+        self.assertTrue(loads.pop())
 
     def test_it_says_what_had_the_focus_when_the_browser_got_the_request(self):
         asked = [e for e in self.out['asked'] if e['kind'] == 'asked'][0]

@@ -31,26 +31,26 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 /* Possible exit statuses used by lc-run */
 enum {
-	kMCRunExitStatusSuccess = 0,
-	kMCRunExitStatusStartup = 124,
-	kMCRunExitStatusBadArgs = 125,
-	kMCRunExitStatusUncaughtError = 126,
+	kOXTRunExitStatusSuccess = 0,
+	kOXTRunExitStatusStartup = 124,
+	kOXTRunExitStatusBadArgs = 125,
+	kOXTRunExitStatusUncaughtError = 126,
 };
 
-struct MCRunConfiguration
+struct OXTRunConfiguration
 {
-	MCStringRef m_filename;
-	MCNameRef m_handler;
-	MCProperListRef m_load_filenames;
+	OXTStringRef m_filename;
+	OXTNameRef m_handler;
+	OXTProperListRef m_load_filenames;
 	bool m_list_handlers;
 };
 
-static void MCRunUsage (int p_exit_status) ATTRIBUTE_NORETURN;
-static void MCRunStartupError (MCStringRef p_stage) ATTRIBUTE_NORETURN;
-static void MCRunHandlerError (void) ATTRIBUTE_NORETURN;
-static void MCRunBadOptionError (MCStringRef p_arg) ATTRIBUTE_NORETURN;
-static void MCRunBadOptionArgError (MCStringRef p_option, MCStringRef p_optarg) ATTRIBUTE_NORETURN;
-static void MCRunPrintMessage (FILE *p_stream, MCStringRef p_message);
+static void OXTRunUsage (int p_exit_status) ATTRIBUTE_NORETURN;
+static void OXTRunStartupError (OXTStringRef p_stage) ATTRIBUTE_NORETURN;
+static void OXTRunHandlerError (void) ATTRIBUTE_NORETURN;
+static void OXTRunBadOptionError (OXTStringRef p_arg) ATTRIBUTE_NORETURN;
+static void OXTRunBadOptionArgError (OXTStringRef p_option, OXTStringRef p_optarg) ATTRIBUTE_NORETURN;
+static void OXTRunPrintMessage (FILE *p_stream, OXTStringRef p_message);
 
 
 /* ----------------------------------------------------------------
@@ -59,7 +59,7 @@ static void MCRunPrintMessage (FILE *p_stream, MCStringRef p_message);
 
 /* Print a message if no arguments are provided */
 static void
-MCRunUsage (int p_exit_status)
+OXTRunUsage (int p_exit_status)
 {
 	fprintf (stderr,
 "Usage: lc-run [OPTIONS] [--] LCMFILE [ARGS ...]\n"
@@ -83,101 +83,101 @@ MCRunUsage (int p_exit_status)
 /* Print an error message if an error occurs while starting the
  * LiveCode runtime */
 static void
-MCRunStartupError (MCStringRef p_stage)
+OXTRunStartupError (OXTStringRef p_stage)
 {
-	MCAutoStringRef t_message, t_reason;
-	MCErrorRef t_error;
+	OXTAutoStringRef t_message, t_reason;
+	OXTErrorRef t_error;
 
-	if (MCErrorCatch (t_error))
-		t_reason = MCErrorGetMessage (t_error);
+	if (OXTErrorCatch (t_error))
+		t_reason = OXTErrorGetMessage (t_error);
 	else
-		/* UNCHECKED */ MCStringCopy (MCSTR("Unknown error"), &t_reason);
+		/* UNCHECKED */ OXTStringCopy (OXTSTR("Unknown error"), &t_reason);
 
-	/* UNCHECKED */ MCStringFormat (&t_message, "ERROR[%@]: %@\n",
+	/* UNCHECKED */ OXTStringFormat (&t_message, "ERROR[%@]: %@\n",
 	                                p_stage, *t_reason);
 
-	MCRunPrintMessage (stderr, *t_message);
-	exit (kMCRunExitStatusStartup);
+	OXTRunPrintMessage (stderr, *t_message);
+	exit (kOXTRunExitStatusStartup);
 }
 
 /* Print an error message if an uncaught error occurs in the LiveCode
  * handler */
 static void
-MCRunHandlerError (void)
+OXTRunHandlerError (void)
 {
-	MCAutoStringRef t_message, t_reason;
-	MCErrorRef t_error;
+	OXTAutoStringRef t_message, t_reason;
+	OXTErrorRef t_error;
 
-	if (MCErrorCatch (t_error))
+	if (OXTErrorCatch (t_error))
 	{
-		t_reason = MCErrorGetMessage (t_error);
+		t_reason = OXTErrorGetMessage (t_error);
 
 		/* Print stack trace */
-		uindex_t t_num_frames = MCErrorGetDepth (t_error);
+		uindex_t t_num_frames = OXTErrorGetDepth (t_error);
 		for (uindex_t t_depth = 0; t_depth < t_num_frames; ++t_depth)
 		{
-			MCAutoStringRef t_frame;
-			/* UNCHECKED */ MCStringFormat (&t_frame,
+			OXTAutoStringRef t_frame;
+			/* UNCHECKED */ OXTStringFormat (&t_frame,
 			                                "#%u\tat %@:%u:%u\n",
 			                                t_depth,
-			                                MCErrorGetTargetAtLevel (t_error, t_depth),
-			                                MCErrorGetRowAtLevel (t_error, t_depth),
-			                                MCErrorGetColumnAtLevel (t_error, t_depth));
-			MCRunPrintMessage (stderr, *t_frame);
+			                                OXTErrorGetTargetAtLevel (t_error, t_depth),
+			                                OXTErrorGetRowAtLevel (t_error, t_depth),
+			                                OXTErrorGetColumnAtLevel (t_error, t_depth));
+			OXTRunPrintMessage (stderr, *t_frame);
 		}
 	}
 	else
 	{
-		/* UNCHECKED */ MCStringCopy (MCSTR("Unknown error"), &t_reason);
+		/* UNCHECKED */ OXTStringCopy (OXTSTR("Unknown error"), &t_reason);
 	}
 
-	/* UNCHECKED */ MCStringFormat (&t_message,
+	/* UNCHECKED */ OXTStringFormat (&t_message,
 	                                "ERROR: Uncaught error: %@\n",
 	                                *t_reason);
 
-	MCRunPrintMessage (stderr, *t_message);
-	exit (kMCRunExitStatusUncaughtError);
+	OXTRunPrintMessage (stderr, *t_message);
+	exit (kOXTRunExitStatusUncaughtError);
 }
 
 /* Print an error message due to an unrecognised command-line
  * option */
 static void
-MCRunBadOptionError (MCStringRef p_arg)
+OXTRunBadOptionError (OXTStringRef p_arg)
 {
-	MCAutoStringRef t_message;
-	/* UNCHECKED */ MCStringFormat (&t_message,
+	OXTAutoStringRef t_message;
+	/* UNCHECKED */ OXTStringFormat (&t_message,
 	                                "ERROR: Unknown option '%@'\n\n",
 	                                p_arg);
 
-	MCRunPrintMessage (stderr, *t_message);
-	MCRunUsage (kMCRunExitStatusBadArgs);
+	OXTRunPrintMessage (stderr, *t_message);
+	OXTRunUsage (kOXTRunExitStatusBadArgs);
 }
 
 static void
-MCRunBadOptionArgError (MCStringRef p_option,
-                        MCStringRef p_optarg)
+OXTRunBadOptionArgError (OXTStringRef p_option,
+                        OXTStringRef p_optarg)
 {
-	MCAutoStringRef t_message;
+	OXTAutoStringRef t_message;
 	if (NULL == p_optarg)
-		/* UNCHECKED */ MCStringFormat (&t_message, "ERROR: Missing argument for option '%@'\n\n", p_option);
+		/* UNCHECKED */ OXTStringFormat (&t_message, "ERROR: Missing argument for option '%@'\n\n", p_option);
 	else
-		/* UNCHECKED */ MCStringFormat (&t_message, "ERROR: Bad argument '%@' for option '%@'\n\n", p_optarg, p_option);
+		/* UNCHECKED */ OXTStringFormat (&t_message, "ERROR: Bad argument '%@' for option '%@'\n\n", p_optarg, p_option);
 
-	MCRunPrintMessage (stderr, *t_message);
-	MCRunUsage (kMCRunExitStatusBadArgs);
+	OXTRunPrintMessage (stderr, *t_message);
+	OXTRunUsage (kOXTRunExitStatusBadArgs);
 }
 
 static void
-MCRunPrintMessage (FILE *p_stream,
-                   MCStringRef p_message)
+OXTRunPrintMessage (FILE *p_stream,
+                   OXTStringRef p_message)
 {
-	MCAssert (p_stream);
-	MCAssert (p_message);
+	OXTAssert (p_stream);
+	OXTAssert (p_message);
 
 #if defined(__WINDOWS__)
-	MCAutoStringRefAsCString t_sys;
+	OXTAutoStringRefAsCString t_sys;
 #else
-	MCAutoStringRefAsSysString t_sys;
+	OXTAutoStringRefAsSysString t_sys;
 #endif
 	/* UNCHECKED */ t_sys.Lock (p_message);
 	fprintf (p_stream, "%s", *t_sys);
@@ -187,8 +187,8 @@ MCRunPrintMessage (FILE *p_stream,
  * Command-line argument processing
  * ---------------------------------------------------------------- */
 
-#define MC_RUN_STRING_EQUAL(s,c) \
-	(MCStringIsEqualToCString ((s),(c),kMCStringOptionCompareExact))
+#define OXT_RUN_STRING_EQUAL(s,c) \
+	(OXTStringIsEqualToCString ((s),(c),kOXTStringOptionCompareExact))
 
 /* Some extremely basic command-line argument processing.  This takes
  * a command-line argument and transforms it to a path in the LiveCode
@@ -199,70 +199,70 @@ MCRunPrintMessage (FILE *p_stream,
  * multiple separators, ".." and "."  elements, and generating an
  * error if invalid path characters are found). */
 static bool
-MCRunParseCommandLineFilename (MCStringRef p_arg,
-                               MCStringRef & r_filename)
+OXTRunParseCommandLineFilename (OXTStringRef p_arg,
+                               OXTStringRef & r_filename)
 {
 #if defined (__WINDOWS__)
 	/* On Windows, simply turn all backslashes to slashes and hope that the
 	 * result is sensible. */
-	MCAutoStringRef t_filename;
+	OXTAutoStringRef t_filename;
 	return
-		MCStringMutableCopy (p_arg, &t_filename) &&
-		MCStringFindAndReplaceChar (*t_filename, '\\', '/',
-		                            kMCStringOptionCompareExact) &&
-		MCStringCopy (*t_filename, r_filename);
+		OXTStringMutableCopy (p_arg, &t_filename) &&
+		OXTStringFindAndReplaceChar (*t_filename, '\\', '/',
+		                            kOXTStringOptionCompareExact) &&
+		OXTStringCopy (*t_filename, r_filename);
 #else
-	return MCStringCopy (p_arg, r_filename);
+	return OXTStringCopy (p_arg, r_filename);
 #endif
 }
 
 static bool
-MCRunParseCommandLine (int argc,
+OXTRunParseCommandLine (int argc,
                        const char *argv[],
-                       MCRunConfiguration & x_config)
+                       OXTRunConfiguration & x_config)
 {
 #if defined(__WINDOWS__)
-	if (!MCSCommandLineCaptureWindows())
+	if (!OXTSCommandLineCaptureWindows())
 		return false;
 #else
-	if (!MCSCommandLineCapture (argc, argv))
+	if (!OXTSCommandLineCapture (argc, argv))
 		return false;
 #endif
 
 	bool t_have_filename = false;
 	bool t_accept_options = true;
-	MCAutoStringRef t_filename;
-	MCAutoProperListRef t_raw_args, t_args;
+	OXTAutoStringRef t_filename;
+	OXTAutoProperListRef t_raw_args, t_args;
 
-	if (!MCProperListCreateMutable (&t_args))
+	if (!OXTProperListCreateMutable (&t_args))
 		return false;
 
-	if (!MCSCommandLineGetArguments (&t_raw_args))
+	if (!OXTSCommandLineGetArguments (&t_raw_args))
 		return false;
 
 	/* FIXME Once we have "real" command line arguments, process them
 	 * in this loop. */
-	uindex_t t_num_args = MCProperListGetLength (*t_raw_args);
+	uindex_t t_num_args = OXTProperListGetLength (*t_raw_args);
 	for (uindex_t t_arg_idx = 0; t_arg_idx < t_num_args; ++t_arg_idx)
 	{
-		MCValueRef t_arg_val, t_argopt_val;
-		MCStringRef t_arg, t_argopt;
+		OXTValueRef t_arg_val, t_argopt_val;
+		OXTStringRef t_arg, t_argopt;
 
-		t_arg_val = MCProperListFetchElementAtIndex (*t_raw_args, t_arg_idx);
-		MCAssert (MCTypeInfoConforms (MCValueGetTypeInfo (t_arg_val),
-		                              kMCStringTypeInfo));
-		t_arg = (MCStringRef) t_arg_val;
+		t_arg_val = OXTProperListFetchElementAtIndex (*t_raw_args, t_arg_idx);
+		OXTAssert (OXTTypeInfoConforms (OXTValueGetTypeInfo (t_arg_val),
+		                              kOXTStringTypeInfo));
+		t_arg = (OXTStringRef) t_arg_val;
 
 		/* If there's an argument after the current one, fetch it as a possible
 		 * option value. */
 		uindex_t t_argopt_idx = t_arg_idx + 1;
 		if (t_argopt_idx < t_num_args)
 		{
-			t_argopt_val = MCProperListFetchElementAtIndex (*t_raw_args,
+			t_argopt_val = OXTProperListFetchElementAtIndex (*t_raw_args,
 			                                                t_argopt_idx);
-			MCAssert (MCTypeInfoConforms (MCValueGetTypeInfo (t_argopt_val),
-			                              kMCStringTypeInfo));
-			t_argopt = (MCStringRef) t_argopt_val;
+			OXTAssert (OXTTypeInfoConforms (OXTValueGetTypeInfo (t_argopt_val),
+			                              kOXTStringTypeInfo));
+			t_argopt = (OXTStringRef) t_argopt_val;
 		}
 		else
 		{
@@ -271,68 +271,68 @@ MCRunParseCommandLine (int argc,
 
 		if (t_accept_options)
 		{
-			if (MC_RUN_STRING_EQUAL (t_arg, "--help") ||
-			    MC_RUN_STRING_EQUAL (t_arg, "-h"))
+			if (OXT_RUN_STRING_EQUAL (t_arg, "--help") ||
+			    OXT_RUN_STRING_EQUAL (t_arg, "-h"))
 			{
 				/* Print help message */
-				MCRunUsage (kMCRunExitStatusSuccess);
+				OXTRunUsage (kOXTRunExitStatusSuccess);
 			}
 
-			if (MC_RUN_STRING_EQUAL (t_arg, "--handler") ||
-			    MC_RUN_STRING_EQUAL (t_arg, "-H"))
+			if (OXT_RUN_STRING_EQUAL (t_arg, "--handler") ||
+			    OXT_RUN_STRING_EQUAL (t_arg, "-H"))
 			{
 				if (NULL == t_argopt)
-					MCRunBadOptionArgError (t_arg, t_argopt);
+					OXTRunBadOptionArgError (t_arg, t_argopt);
 
 				++t_arg_idx; /* Consume option argument */
 
 				/* Set top-level handler */
-				MCNewAutoNameRef t_handler_name;
-				if (!MCNameCreate (t_argopt, &t_handler_name))
+				OXTNewAutoNameRef t_handler_name;
+				if (!OXTNameCreate (t_argopt, &t_handler_name))
 					return false;
 
-				MCValueAssign (x_config.m_handler, *t_handler_name);
+				OXTValueAssign (x_config.m_handler, *t_handler_name);
 				continue;
 			}
 
-			if (MC_RUN_STRING_EQUAL (t_arg, "--load") ||
-			    MC_RUN_STRING_EQUAL (t_arg, "-l"))
+			if (OXT_RUN_STRING_EQUAL (t_arg, "--load") ||
+			    OXT_RUN_STRING_EQUAL (t_arg, "-l"))
 			{
 				if (NULL == t_argopt)
-					MCRunBadOptionArgError (t_arg, t_argopt);
+					OXTRunBadOptionArgError (t_arg, t_argopt);
 
 				++t_arg_idx; /* Consume option argument */
 
 				/* Convert argument to filename */
-				MCAutoStringRef t_load_path;
-				if (!MCRunParseCommandLineFilename (t_argopt, &t_load_path))
+				OXTAutoStringRef t_load_path;
+				if (!OXTRunParseCommandLineFilename (t_argopt, &t_load_path))
 					return false;
 
 				/* Add to load list */
-				if (!MCProperListPushElementOntoFront (x_config.m_load_filenames,
+				if (!OXTProperListPushElementOntoFront (x_config.m_load_filenames,
 				                                       *t_load_path))
 					return false;
 				continue;
 			}
 
-			if (MC_RUN_STRING_EQUAL (t_arg, "--list-handlers"))
+			if (OXT_RUN_STRING_EQUAL (t_arg, "--list-handlers"))
 			{
 				x_config.m_list_handlers = true;
 				continue;
 			}
 
-			if (MC_RUN_STRING_EQUAL (t_arg, "--"))
+			if (OXT_RUN_STRING_EQUAL (t_arg, "--"))
 			{
 				/* No more options */
 				t_accept_options = false;
 				continue;
 			}
 
-			if (MCStringBeginsWithCString (t_arg, (const char_t *) "-",
-			                               kMCStringOptionCompareExact))
+			if (OXTStringBeginsWithCString (t_arg, (const char_t *) "-",
+			                               kOXTStringOptionCompareExact))
 			{
 				/* Don't accept any unrecognised options */
-				MCRunBadOptionError (t_arg);
+				OXTRunBadOptionError (t_arg);
 			}
 		}
 
@@ -341,7 +341,7 @@ MCRunParseCommandLine (int argc,
 		 * command arguments". */
 		if (!t_have_filename)
 		{
-			if (!MCRunParseCommandLineFilename (t_arg, &t_filename))
+			if (!OXTRunParseCommandLineFilename (t_arg, &t_filename))
 				return false;
 
 			t_have_filename = true;
@@ -349,7 +349,7 @@ MCRunParseCommandLine (int argc,
 		}
 		else
 		{
-			if (!MCProperListPushElementOntoBack (*t_args, t_arg_val))
+			if (!OXTProperListPushElementOntoBack (*t_args, t_arg_val))
 				return false;
 		}
 	}
@@ -358,17 +358,17 @@ MCRunParseCommandLine (int argc,
 	if (!t_have_filename)
 	{
 		fprintf(stderr, "ERROR: No bytecode filename specified.\n\n");
-		MCRunUsage (kMCRunExitStatusBadArgs);
+		OXTRunUsage (kOXTRunExitStatusBadArgs);
 	}
 
 	/* Set the "real" command name and arguments, accessible from
 	 * LiveCode */
-	if (!MCSCommandLineSetName (*t_filename))
+	if (!OXTSCommandLineSetName (*t_filename))
 		return false;
-	if (!MCSCommandLineSetArguments (*t_args))
+	if (!OXTSCommandLineSetArguments (*t_args))
 		return false;
 
-	MCValueAssign (x_config.m_filename, *t_filename);
+	OXTValueAssign (x_config.m_filename, *t_filename);
 
 	return true;
 }
@@ -387,86 +387,86 @@ MCRunParseCommandLine (int argc,
  * returning true iff all modules loaded successfully and at least one
  * module was loaded. */
 static bool
-MCRunLoadModulesFromFile (MCStringRef p_filename,
-                          MCAutoScriptModuleRefArray & x_modules)
+OXTRunLoadModulesFromFile (OXTStringRef p_filename,
+                          OXTAutoScriptModuleRefArray & x_modules)
 {
-	MCAutoDataRef t_module_data;
-	MCAutoValueRefBase<MCStreamRef> t_stream;
+	OXTAutoDataRef t_module_data;
+	OXTAutoValueRefBase<OXTStreamRef> t_stream;
 
-	if (!MCSFileGetContents (p_filename, &t_module_data))
+	if (!OXTSFileGetContents (p_filename, &t_module_data))
 		return false;
 
-	return MCScriptCreateModulesFromData(*t_module_data, x_modules);
+	return OXTScriptCreateModulesFromData(*t_module_data, x_modules);
 }
 
 static bool
-MCRunLoadModules (MCStringRef p_filename,
-                  MCProperListRef p_load_filenames,
-                  MCScriptModuleRef & r_module)
+OXTRunLoadModules (OXTStringRef p_filename,
+                  OXTProperListRef p_load_filenames,
+                  OXTScriptModuleRef & r_module)
 {
 	/* Load main module file, keeping main module */
-	MCAutoScriptModuleRefArray t_modules;
-	if (!MCRunLoadModulesFromFile (p_filename, t_modules))
+	OXTAutoScriptModuleRefArray t_modules;
+	if (!OXTRunLoadModulesFromFile (p_filename, t_modules))
 		return false;
 
-	MCAutoScriptModuleRef t_module(t_modules[0]);
+	OXTAutoScriptModuleRef t_module(t_modules[0]);
 
 	/* Load other modules */
-	uindex_t t_num_load = MCProperListGetLength (p_load_filenames);
+	uindex_t t_num_load = OXTProperListGetLength (p_load_filenames);
 
 	for (uindex_t i = 0; i < t_num_load; ++i)
 	{
-		MCValueRef t_element;
-		t_element = MCProperListFetchElementAtIndex (p_load_filenames, i);
-		if (!MCRunLoadModulesFromFile (MCStringRef(t_element), t_modules))
+		OXTValueRef t_element;
+		t_element = OXTProperListFetchElementAtIndex (p_load_filenames, i);
+		if (!OXTRunLoadModulesFromFile (OXTStringRef(t_element), t_modules))
 			return false;
 	}
 
 	/* Check main module is usable */
-	if (!MCScriptEnsureModuleIsUsable (*t_module))
+	if (!OXTScriptEnsureModuleIsUsable (*t_module))
 		return false;
 
-	r_module = MCScriptRetainModule (*t_module);
+	r_module = OXTScriptRetainModule (*t_module);
 	return true;
 }
 
 /* List all handlers in p_module that are public and take no
  * arguments. */
 static bool
-MCRunListHandlers (MCScriptModuleRef p_module)
+OXTRunListHandlers (OXTScriptModuleRef p_module)
 {
-	MCAutoProperListRef t_handler_list; /* List of MCNameRef */
-	MCAutoStringRef t_message;
+	OXTAutoProperListRef t_handler_list; /* List of OXTNameRef */
+	OXTAutoStringRef t_message;
 
-	if (!MCScriptListHandlerNamesOfModule (p_module, &t_handler_list))
+	if (!OXTScriptListHandlerNamesOfModule (p_module, &t_handler_list))
 		return false;
 
-	if (!MCStringMutableCopy (kMCEmptyString, &t_message))
+	if (!OXTStringMutableCopy (kOXTEmptyString, &t_message))
 		return false;
 
-	MCValueRef t_handler_val;
+	OXTValueRef t_handler_val;
 	uintptr_t t_handler_iter = 0;
-	while (MCProperListIterate (*t_handler_list, t_handler_iter, t_handler_val))
+	while (OXTProperListIterate (*t_handler_list, t_handler_iter, t_handler_val))
 	{
-		MCNameRef t_handler_name;
-		MCTypeInfoRef t_signature;
-		MCAssert (MCTypeInfoConforms (MCValueGetTypeInfo (t_handler_val),
-		                              kMCNameTypeInfo));
-		t_handler_name = (MCNameRef) t_handler_val;
+		OXTNameRef t_handler_name;
+		OXTTypeInfoRef t_signature;
+		OXTAssert (OXTTypeInfoConforms (OXTValueGetTypeInfo (t_handler_val),
+		                              kOXTNameTypeInfo));
+		t_handler_name = (OXTNameRef) t_handler_val;
 
-		if (!MCScriptQueryHandlerSignatureOfModule (p_module, t_handler_name,
+		if (!OXTScriptQueryHandlerSignatureOfModule (p_module, t_handler_name,
 		                                            t_signature))
 			return false;
 
 		/* Only accept handlers with arity 0 */
-		if (0 != MCHandlerTypeInfoGetParameterCount (t_signature))
+		if (0 != OXTHandlerTypeInfoGetParameterCount (t_signature))
 			continue;
 
-		if (!MCStringAppendFormat (*t_message, "%@\n", t_handler_name))
+		if (!OXTStringAppendFormat (*t_message, "%@\n", t_handler_name))
 			return false;
 	}
 
-	MCRunPrintMessage (stdout, *t_message);
+	OXTRunPrintMessage (stdout, *t_message);
 	return true;
 }
 
@@ -479,18 +479,18 @@ MCRunListHandlers (MCScriptModuleRef p_module)
  * functions that handlers have called. There is 1 MB of it on Windows, and
  * usually 8 MB elsewhere. */
 #if defined(__WINDOWS__)
-static const size_t kMCRunMaxStackSize = 512 * 1024;
+static const size_t kOXTRunMaxStackSize = 512 * 1024;
 #else
-static const size_t kMCRunMaxStackSize = 4 * 1024 * 1024;
+static const size_t kOXTRunMaxStackSize = 4 * 1024 * 1024;
 #endif
 
 static uintptr_t s_stack_begin = 0;
 
 static bool
-MCRunIsCallStackNearlyFull (void *p_here)
+OXTRunIsCallStackNearlyFull (void *p_here)
 {
 	/* (It grows downwards on every platform that there is an lc-run for) */
-	return s_stack_begin - reinterpret_cast<uintptr_t>(p_here) > kMCRunMaxStackSize;
+	return s_stack_begin - reinterpret_cast<uintptr_t>(p_here) > kOXTRunMaxStackSize;
 }
 
 /* ----------------------------------------------------------------
@@ -504,53 +504,53 @@ main (int argc,
 	s_stack_begin = reinterpret_cast<uintptr_t>(&argc);
 
 	/* Initialise the libraries. We need these for any further processing. */
-	MCInitialize();
-	MCSInitialize();
-	MCScriptInitialize();
-	MCScriptSetCallStackCallback(MCRunIsCallStackNearlyFull);
+	OXTInitialize();
+	OXTSInitialize();
+	OXTScriptInitialize();
+	OXTScriptSetCallStackCallback(OXTRunIsCallStackNearlyFull);
 
 	/* Defaults */
-	MCRunConfiguration t_config;
-	t_config.m_filename = MCValueRetain (kMCEmptyString);
-	t_config.m_handler = MCValueRetain (MCNAME("main"));
+	OXTRunConfiguration t_config;
+	t_config.m_filename = OXTValueRetain (kOXTEmptyString);
+	t_config.m_handler = OXTValueRetain (OXTNAME("main"));
 	t_config.m_list_handlers = false;
-	if (!MCProperListCreateMutable (t_config.m_load_filenames))
-		MCRunStartupError(MCSTR("Initialization"));
+	if (!OXTProperListCreateMutable (t_config.m_load_filenames))
+		OXTRunStartupError(OXTSTR("Initialization"));
 
 	/* ---------- Process command-line arguments */
-	if (!MCRunParseCommandLine (argc, argv, t_config))
-		MCRunStartupError(MCSTR("Command Line"));
+	if (!OXTRunParseCommandLine (argc, argv, t_config))
+		OXTRunStartupError(OXTSTR("Command Line"));
 
 	/* ---------- Start VM */
-	MCAutoScriptModuleRef t_module;
-	MCAutoScriptInstanceRef t_instance;
-	MCAutoValueRef t_ignored_retval;
+	OXTAutoScriptModuleRef t_module;
+	OXTAutoScriptInstanceRef t_instance;
+	OXTAutoValueRef t_ignored_retval;
 
-	if (!MCRunLoadModules (t_config.m_filename,
+	if (!OXTRunLoadModules (t_config.m_filename,
 	                       t_config.m_load_filenames,
 	                       &t_module))
-		MCRunStartupError (MCSTR("Load Modules"));
+		OXTRunStartupError (OXTSTR("Load Modules"));
 
 	if (t_config.m_list_handlers)
 	{
-		if (!MCRunListHandlers (*t_module))
-			MCRunHandlerError();
+		if (!OXTRunListHandlers (*t_module))
+			OXTRunHandlerError();
 	}
 	else
 	{
-		if (!MCScriptCreateInstanceOfModule (*t_module, &t_instance))
-			MCRunStartupError(MCSTR("Create Instance"));
+		if (!OXTScriptCreateInstanceOfModule (*t_module, &t_instance))
+			OXTRunStartupError(OXTSTR("Create Instance"));
 
-		if (!MCScriptCallHandlerInInstance(*t_instance,
+		if (!OXTScriptCallHandlerInInstance(*t_instance,
 		                                   t_config.m_handler,
 		                                   NULL, 0,
 		                                   &t_ignored_retval))
-			MCRunHandlerError();
+			OXTRunHandlerError();
 	}
 
-	MCScriptFinalize();
-	MCSFinalize();
-	MCFinalize();
+	OXTScriptFinalize();
+	OXTSFinalize();
+	OXTFinalize();
 
 	exit (0);
 }

@@ -42,7 +42,7 @@ static bool make_tmp_fifo_pair(char*& r_name)
 	bool t_success;
 	t_success = true;
 
-	MCAutoPointer<char[]> t_name = strclone("/tmp/revtalk-XXXXXX");
+	OXTAutoPointer<char[]> t_name = strclone("/tmp/revtalk-XXXXXX");
 
 	if (t_success &&
 		mkdtemp(*t_name) == nil)
@@ -159,7 +159,7 @@ static bool open_tmp_fifo_pair(const char *p_name, pid_t p_slave, int32_t& r_inp
 
 static bool write_uint32_to_fd(int fd, uint32_t value)
 {
-	value = MCSwapInt32HostToNetwork(value);
+	value = OXTSwapInt32HostToNetwork(value);
 	if (write(fd, &value, sizeof(uint32_t)) != sizeof(uint32_t))
 		return false;
 	return true;
@@ -179,7 +179,7 @@ static bool read_int32_from_fd(int fd, int32_t& r_value)
 	uint32_t value;
 	if (read(fd, &value, sizeof(int32_t)) != sizeof(int32_t))
 		return false;
-	r_value = MCSwapInt32NetworkToHost(value);
+	r_value = OXTSwapInt32NetworkToHost(value);
 	return true;
 }
 
@@ -188,18 +188,18 @@ static bool read_int32_from_fd(int fd, int32_t& r_value)
 // This method attempts to launch the given process with the permissions of an
 // administrator. At the moment we require libgksu, but should be able to extend
 // this to any platform with a suitably configured 'sudo' in the future.
-bool MCSystemOpenElevatedProcess(MCStringRef p_command, int32_t& r_pid, int32_t& r_input_fd, int32_t& r_output_fd)
+bool OXTSystemOpenElevatedProcess(OXTStringRef p_command, int32_t& r_pid, int32_t& r_input_fd, int32_t& r_output_fd)
 {
 	bool t_success;
 	t_success = true;
 
 	// Convert the command string into the system encoding so that we can pass
 	// Unicode unscathed (hopefully)
-	MCAutoMallocPointer<char> t_command;
+	OXTAutoMallocPointer<char> t_command;
     size_t t_command_len;
 	// OXT-Beyond: a character that the system's encoding does not have fails
 	// the command. The engine ended.
-	t_success = MCStringConvertToSysString(p_command, &t_command, t_command_len);
+	t_success = OXTStringConvertToSysString(p_command, &t_command, t_command_len);
 	
 	// First split the command args into the argc/argv array we need.
 	char **t_argv;
@@ -207,9 +207,9 @@ bool MCSystemOpenElevatedProcess(MCStringRef p_command, int32_t& r_pid, int32_t&
 	t_argv = nil;
 	t_argc = 0;
 	if (t_success)
-		t_success = MCCStringTokenize(*t_command, t_argv, t_argc);
+		t_success = OXTCStringTokenize(*t_command, t_argv, t_argc);
 
-	MCAutoPointer<char[]> t_fifo_name;
+	OXTAutoPointer<char[]> t_fifo_name;
 	if (t_success)
 		t_success = make_tmp_fifo_pair(&t_fifo_name);
 		
@@ -228,13 +228,13 @@ bool MCSystemOpenElevatedProcess(MCStringRef p_command, int32_t& r_pid, int32_t&
 	if (t_pid == 0)
 	{
 		// We must escape the path of the engine to make gksu plays nice.
-        MCAutoMallocPointer<char> t_unescaped_cmd;
-        MCAutoArray<char> t_escaped_cmd;
+        OXTAutoMallocPointer<char> t_unescaped_cmd;
+        OXTAutoArray<char> t_escaped_cmd;
 		size_t t_unescaped_len;
 		uindex_t t_escaped_len = 0;
 		
 		if (t_success)
-			t_success = MCStringConvertToSysString(MCStartupGetEnginePath(), &t_unescaped_cmd, t_unescaped_len);
+			t_success = OXTStringConvertToSysString(OXTStartupGetEnginePath(), &t_unescaped_cmd, t_unescaped_len);
 		
 		// The escaping can potentially double the length of the command
 		if (t_success)
@@ -254,9 +254,9 @@ bool MCSystemOpenElevatedProcess(MCStringRef p_command, int32_t& r_pid, int32_t&
 		}
 
 		// Construct the command line for the bootstrap.
-		MCAutoMallocPointer<char> t_command_line;
+		OXTAutoMallocPointer<char> t_command_line;
 		if (t_success)
-			t_success = MCCStringFormat(&t_command_line, "%s -elevated-slave \"%s\"", t_escaped_cmd.Ptr(), *t_fifo_name);
+			t_success = OXTCStringFormat(&t_command_line, "%s -elevated-slave \"%s\"", t_escaped_cmd.Ptr(), *t_fifo_name);
 
 		// We exec to gksu with appropriate parameters.
 		// This causes the child to request password from the user and then
@@ -310,7 +310,7 @@ bool MCSystemOpenElevatedProcess(MCStringRef p_command, int32_t& r_pid, int32_t&
 			t_param = t_argv[i];
 			if (*t_param == '"')
 			{
-				t_param[MCCStringLength(t_param) - 1] = '\0';
+				t_param[OXTCStringLength(t_param) - 1] = '\0';
 				t_param += 1;
 			}
 
@@ -339,7 +339,7 @@ bool MCSystemOpenElevatedProcess(MCStringRef p_command, int32_t& r_pid, int32_t&
 	if (*t_fifo_name != nil)
 		unlink_tmp_fifo_pair(*t_fifo_name);
 
-	MCCStringArrayFree(t_argv, t_argc);
+	OXTCStringArrayFree(t_argv, t_argc);
 
 	return t_success;
 }
@@ -351,7 +351,7 @@ static bool read_uint32_from_fd(int fd, uint32_t& r_value)
 	uint32_t t_value;
 	if (read(fd, &t_value, sizeof(uint32_t)) != sizeof(uint32_t))
 		return false;
-	r_value = MCSwapInt32NetworkToHost(t_value);
+	r_value = OXTSwapInt32NetworkToHost(t_value);
 	return true;
 }
 
@@ -374,7 +374,7 @@ static bool read_cstring_from_fd(int fd, char*& r_cstring)
 	return true;
 }
 
-int MCSystemElevatedMain(int argc, char* argv[])
+int OXTSystemElevatedMain(int argc, char* argv[])
 {
 	// NOTE: the real arguments are passed through the temporary FIFOs so there
 	// is no point asking for the StringRef argv array; it would just have to

@@ -39,16 +39,16 @@ SOURCE = os.path.join(REPO, 'engine', 'src', 'coretextlayout.mm')
 PREFIX = '''#pragma once
 #include <stdint.h>
 typedef uint16_t unichar_t;
-struct MCFontStruct { void *fid; };
-template <class T, class U> inline T MCMin(T a, U b) { return a < b ? a : T(b); }
-template <class T, class U> inline T MCMax(T a, U b) { return a > b ? a : T(b); }
+struct OXTFontStruct { void *fid; };
+template <class T, class U> inline T OXTMin(T a, U b) { return a < b ? a : T(b); }
+template <class T, class U> inline T OXTMax(T a, U b) { return a > b ? a : T(b); }
 '''
 
 # The faults that it had: what is right, what was there, and what is said of it
 FAULTS = (
     ('the places go up', 't_layout_glyphs[i] . y = -t_positions[i] . y;', 't_layout_glyphs[i] . y = t_positions[i] . y;',
      'dots are not where CoreText draws them'),
-    ('the last glyph of a character', 't_cluster = (uint16_t)MCMin(i, (CFIndex)t_cluster);', 't_cluster = (uint16_t)i;',
+    ('the last glyph of a character', 't_cluster = (uint16_t)OXTMin(i, (CFIndex)t_cluster);', 't_cluster = (uint16_t)i;',
      'the first glyph is in no cluster'),
     ('glyphs in another order', 'if ((CTRunGetStatus(t_run) & kCTRunStatusRightToLeft) == 0)',
      'if (true) {} else if ((CTRunGetStatus(t_run) & kCTRunStatusRightToLeft) == 0)', 'the clusters go both ways'),

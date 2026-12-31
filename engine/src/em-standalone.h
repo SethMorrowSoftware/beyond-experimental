@@ -16,11 +16,15 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_EMSCRIPTEN_STANDALONE_H__
-#define __MC_EMSCRIPTEN_STANDALONE_H__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#ifndef __OXT_EMSCRIPTEN_STANDALONE_H__
+#define __OXT_EMSCRIPTEN_STANDALONE_H__
 
 /* Unpack the standalone data into the filesystem.  Returns true on
  * success. */
-bool MCEmscriptenStandaloneUnpack(void);
+bool OXTEmscriptenStandaloneUnpack(void);
 
-#endif /* !__MC_EMSCRIPTEN_STANDALONE_H__ */
+#endif /* !__OXT_EMSCRIPTEN_STANDALONE_H__ */

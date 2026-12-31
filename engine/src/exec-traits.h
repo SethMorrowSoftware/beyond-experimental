@@ -20,181 +20,181 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_TRAITS__
-#define __MC_EXEC_TRAITS__
+#ifndef __OXT_EXEC_TRAITS__
+#define __OXT_EXEC_TRAITS__
 
-// How a value of a C++ type becomes an MCExecValue, for the templates of express.h
+// How a value of a C++ type becomes an OXTExecValue, for the templates of express.h
 // and operator.h.
 
 #include "exec-context.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
-template<typename T> struct MCExecValueTraits
+template<typename T> struct OXTExecValueTraits
 {
 };
 
-template<> struct MCExecValueTraits<MCValueRef>
+template<> struct OXTExecValueTraits<OXTValueRef>
 {
-    typedef MCValueRef in_type;
-    typedef MCValueRef& out_type;
+    typedef OXTValueRef in_type;
+    typedef OXTValueRef& out_type;
 	
-	static const MCExecValueType type_enum = kMCExecValueTypeValueRef;
+	static const OXTExecValueType type_enum = kOXTExecValueTypeValueRef;
 
-    inline static void set(MCExecValue& self, MCValueRef p_value)
+    inline static void set(OXTExecValue& self, OXTValueRef p_value)
     {
-        MCExecTypeSetValueRef(self, p_value);
+        OXTExecTypeSetValueRef(self, p_value);
     }
 
-    inline static void release(MCValueRef& self) { MCValueRelease(self); }
-    inline static MCValueRef retain(MCValueRef& self) {	return MCValueRetain(self); }
+    inline static void release(OXTValueRef& self) { OXTValueRelease(self); }
+    inline static OXTValueRef retain(OXTValueRef& self) {	return OXTValueRetain(self); }
 
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, MCValueRef& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, OXTValueRef& r_value)
     {
         return ctxt . EvalExprAsValueRef(p_expr, p_error, r_value);
     }
 };
 
-template<> struct MCExecValueTraits<MCBooleanRef>
+template<> struct OXTExecValueTraits<OXTBooleanRef>
 {
-    typedef MCBooleanRef in_type;
-    typedef MCBooleanRef& out_type;
+    typedef OXTBooleanRef in_type;
+    typedef OXTBooleanRef& out_type;
 	
-	static const MCExecValueType type_enum = kMCExecValueTypeBooleanRef;
+	static const OXTExecValueType type_enum = kOXTExecValueTypeBooleanRef;
 
-    inline static void set(MCExecValue& self, MCBooleanRef p_value)
+    inline static void set(OXTExecValue& self, OXTBooleanRef p_value)
     {
         self . type = type_enum;
         self . booleanref_value = p_value;
     }
 
-    inline static void release(MCBooleanRef& self) { MCValueRelease(self); }
-    inline static MCBooleanRef retain(MCBooleanRef self) { return MCValueRetain(self); }
+    inline static void release(OXTBooleanRef& self) { OXTValueRelease(self); }
+    inline static OXTBooleanRef retain(OXTBooleanRef self) { return OXTValueRetain(self); }
 
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, MCBooleanRef& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, OXTBooleanRef& r_value)
     {
         return ctxt . EvalExprAsBooleanRef(p_expr, p_error, r_value);
     }
 };
 
-template<> struct MCExecValueTraits<MCNameRef>
+template<> struct OXTExecValueTraits<OXTNameRef>
 {
-    typedef MCNameRef in_type;
-    typedef MCNameRef& out_type;
+    typedef OXTNameRef in_type;
+    typedef OXTNameRef& out_type;
 	
-	static const MCExecValueType type_enum = kMCExecValueTypeNameRef;
+	static const OXTExecValueType type_enum = kOXTExecValueTypeNameRef;
 
-    inline static void set(MCExecValue& self, MCNameRef p_value)
+    inline static void set(OXTExecValue& self, OXTNameRef p_value)
     {
         self . type = type_enum;
         self . nameref_value = p_value;
     }
 
-    inline static void release(MCNameRef& self) { MCValueRelease(self); }
-    inline static MCNameRef retain(MCNameRef& self) { return MCValueRetain(self); } 
+    inline static void release(OXTNameRef& self) { OXTValueRelease(self); }
+    inline static OXTNameRef retain(OXTNameRef& self) { return OXTValueRetain(self); } 
 
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, MCNameRef& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, OXTNameRef& r_value)
     {
         return ctxt . EvalExprAsNameRef(p_expr, p_error, r_value);
     }
 };
 
-template<> struct MCExecValueTraits<MCDataRef>
+template<> struct OXTExecValueTraits<OXTDataRef>
 {
-    typedef MCDataRef in_type;
-    typedef MCDataRef& out_type;
+    typedef OXTDataRef in_type;
+    typedef OXTDataRef& out_type;
 	
-	static const MCExecValueType type_enum = kMCExecValueTypeDataRef;
+	static const OXTExecValueType type_enum = kOXTExecValueTypeDataRef;
 
-    inline static void set(MCExecValue& self, MCDataRef p_value)
+    inline static void set(OXTExecValue& self, OXTDataRef p_value)
     {
         self . type = type_enum;
         self . dataref_value = p_value;
     }
 
-    inline static void release(MCDataRef& self) { MCValueRelease(self); }
-    inline static MCDataRef retain(MCDataRef& self) { return MCValueRetain(self); }
+    inline static void release(OXTDataRef& self) { OXTValueRelease(self); }
+    inline static OXTDataRef retain(OXTDataRef& self) { return OXTValueRetain(self); }
 
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, MCDataRef& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, OXTDataRef& r_value)
     {
         return ctxt . EvalExprAsDataRef(p_expr, p_error, r_value);
     }
 };
 
-template<> struct MCExecValueTraits<MCArrayRef>
+template<> struct OXTExecValueTraits<OXTArrayRef>
 {
-    typedef MCArrayRef in_type;
-    typedef MCArrayRef& out_type;
+    typedef OXTArrayRef in_type;
+    typedef OXTArrayRef& out_type;
 
-	static const MCExecValueType type_enum = kMCExecValueTypeArrayRef;
+	static const OXTExecValueType type_enum = kOXTExecValueTypeArrayRef;
 
-    inline static void set(MCExecValue& self, MCArrayRef p_value)
+    inline static void set(OXTExecValue& self, OXTArrayRef p_value)
     {
         self . type = type_enum;
         self . arrayref_value = p_value;
     }
 
-    inline static void release(MCArrayRef& self) { MCValueRelease(self); }
-    inline static MCArrayRef retain(MCArrayRef& self) { return MCValueRetain(self); }
+    inline static void release(OXTArrayRef& self) { OXTValueRelease(self); }
+    inline static OXTArrayRef retain(OXTArrayRef& self) { return OXTValueRetain(self); }
 
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, MCArrayRef& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, OXTArrayRef& r_value)
     {
         return ctxt . EvalExprAsArrayRef(p_expr, p_error, r_value);
     }
 };
 
-template<> struct MCExecValueTraits<MCNumberRef>
+template<> struct OXTExecValueTraits<OXTNumberRef>
 {
-    typedef MCNumberRef in_type;
-    typedef MCNumberRef& out_type;
+    typedef OXTNumberRef in_type;
+    typedef OXTNumberRef& out_type;
 
-	static const MCExecValueType type_enum = kMCExecValueTypeNumberRef;
+	static const OXTExecValueType type_enum = kOXTExecValueTypeNumberRef;
 
-    inline static void set(MCExecValue& self, MCNumberRef p_value)
+    inline static void set(OXTExecValue& self, OXTNumberRef p_value)
     {
         self . type = type_enum;
         self . numberref_value = p_value;
     }
 
-    inline static void release(MCNumberRef& self) { MCValueRelease(self); }
-    inline static MCNumberRef retain(MCNumberRef& self) { return MCValueRetain(self); }
+    inline static void release(OXTNumberRef& self) { OXTValueRelease(self); }
+    inline static OXTNumberRef retain(OXTNumberRef& self) { return OXTValueRetain(self); }
 
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, MCNumberRef& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, OXTNumberRef& r_value)
     {
         return ctxt . EvalExprAsNumberRef(p_expr, p_error, r_value);
     }
 };
 
-template<> struct MCExecValueTraits<MCStringRef>
+template<> struct OXTExecValueTraits<OXTStringRef>
 {
-    typedef MCStringRef in_type;
-    typedef MCStringRef& out_type;
+    typedef OXTStringRef in_type;
+    typedef OXTStringRef& out_type;
 
-	static const MCExecValueType type_enum = kMCExecValueTypeStringRef;
+	static const OXTExecValueType type_enum = kOXTExecValueTypeStringRef;
 
-	inline static void set(MCExecValue& self, MCStringRef p_value)
+	inline static void set(OXTExecValue& self, OXTStringRef p_value)
     {
         self . type = type_enum;
         self . stringref_value = p_value;
     }
 
-    inline static void release(MCStringRef& self) { MCValueRelease(self); }
-    inline static MCStringRef retain(MCStringRef& self) { return MCValueRetain(self); }
+    inline static void release(OXTStringRef& self) { OXTValueRelease(self); }
+    inline static OXTStringRef retain(OXTStringRef& self) { return OXTValueRetain(self); }
 
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, MCStringRef& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, OXTStringRef& r_value)
     {
         return ctxt . EvalExprAsStringRef(p_expr, p_error, r_value);
     }
 };
 
-template<> struct MCExecValueTraits<integer_t>
+template<> struct OXTExecValueTraits<integer_t>
 {
     typedef integer_t in_type;
     typedef integer_t& out_type;
 
-	static const MCExecValueType type_enum = kMCExecValueTypeInt;
+	static const OXTExecValueType type_enum = kOXTExecValueTypeInt;
 	
-    inline static void set(MCExecValue& self, integer_t p_value)
+    inline static void set(OXTExecValue& self, integer_t p_value)
     {
         self . type = type_enum;
         self . int_value = p_value;
@@ -203,20 +203,20 @@ template<> struct MCExecValueTraits<integer_t>
     inline static void release(integer_t& self){}
     inline static integer_t retain(integer_t& self) { return self; }
 
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, integer_t& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, integer_t& r_value)
     {
         return ctxt . EvalExprAsInt(p_expr, p_error, r_value);
     }
 };
 
-template<> struct MCExecValueTraits<uinteger_t>
+template<> struct OXTExecValueTraits<uinteger_t>
 {
     typedef uinteger_t in_type;
     typedef uinteger_t& out_type;
 
-	static const MCExecValueType type_enum = kMCExecValueTypeUInt;
+	static const OXTExecValueType type_enum = kOXTExecValueTypeUInt;
 	
-    inline static void set(MCExecValue& self, uinteger_t p_value)
+    inline static void set(OXTExecValue& self, uinteger_t p_value)
     {
         self . type = type_enum;
         self . uint_value = p_value;
@@ -225,20 +225,20 @@ template<> struct MCExecValueTraits<uinteger_t>
     inline static void release(uinteger_t& self){}
     inline static uinteger_t retain(uinteger_t& self) { return self; }
 
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, uinteger_t& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, uinteger_t& r_value)
     {
         return ctxt . EvalExprAsUInt(p_expr, p_error, r_value);
     }
 };
 
-template<> struct MCExecValueTraits<bool>
+template<> struct OXTExecValueTraits<bool>
 {
     typedef bool in_type;
     typedef bool& out_type;
 
-	static const MCExecValueType type_enum = kMCExecValueTypeBool;
+	static const OXTExecValueType type_enum = kOXTExecValueTypeBool;
 	
-    inline static void set(MCExecValue& self, bool p_value)
+    inline static void set(OXTExecValue& self, bool p_value)
     {
         self . type = type_enum;
         self . bool_value = p_value;
@@ -247,20 +247,20 @@ template<> struct MCExecValueTraits<bool>
     inline static void release(bool& self){}
 	inline static bool retain(bool& self) { return self; }
 
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, bool& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, bool& r_value)
     {
         return ctxt . EvalExprAsBool(p_expr, p_error, r_value);
     }
 };
 
-template<> struct MCExecValueTraits<double>
+template<> struct OXTExecValueTraits<double>
 {
     typedef double in_type;
     typedef double& out_type;
 
-	static const MCExecValueType type_enum = kMCExecValueTypeDouble;
+	static const OXTExecValueType type_enum = kOXTExecValueTypeDouble;
 
-	inline static void set(MCExecValue& self, double p_value)
+	inline static void set(OXTExecValue& self, double p_value)
     {
         self . type = type_enum;
         self . double_value = p_value;
@@ -269,20 +269,20 @@ template<> struct MCExecValueTraits<double>
     inline static void release(double& self){}
     inline static double retain(double& self) { return self; }
     
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, double& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, double& r_value)
     {
         return ctxt . EvalExprAsDouble(p_expr, p_error, r_value);
     }
 };
 
-template<> struct MCExecValueTraits<char_t>
+template<> struct OXTExecValueTraits<char_t>
 {
     typedef char_t in_type;
     typedef char_t& out_type;
 
-	static const MCExecValueType type_enum = kMCExecValueTypeChar;
+	static const OXTExecValueType type_enum = kOXTExecValueTypeChar;
 
-	inline static void set(MCExecValue& self, char_t p_value)
+	inline static void set(OXTExecValue& self, char_t p_value)
     {
         self . type = type_enum;
         self . char_value = p_value;
@@ -291,87 +291,87 @@ template<> struct MCExecValueTraits<char_t>
     inline static void release(char_t& self){}
 	inline static char_t retain(char_t& self) { return self; }
 
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, char_t& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, char_t& r_value)
     {
         return ctxt . EvalExprAsChar(p_expr, p_error, r_value);
     }
 };
 
-template<> struct MCExecValueTraits<MCPoint>
+template<> struct OXTExecValueTraits<OXTPoint>
 {
-    typedef MCPoint in_type;
-    typedef MCPoint& out_type;
+    typedef OXTPoint in_type;
+    typedef OXTPoint& out_type;
 
-	static const MCExecValueType type_enum = kMCExecValueTypePoint;
+	static const OXTExecValueType type_enum = kOXTExecValueTypePoint;
 
-	inline static void set(MCExecValue& self, MCPoint p_value)
+	inline static void set(OXTExecValue& self, OXTPoint p_value)
     {
         self . type = type_enum;
         self . point_value = p_value;
     }
 
-    inline static void release(MCPoint& self){}
-    inline static MCPoint retain(MCPoint& self) { return self; }
+    inline static void release(OXTPoint& self){}
+    inline static OXTPoint retain(OXTPoint& self) { return self; }
 
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, MCPoint& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, OXTPoint& r_value)
     {
         return ctxt . EvalExprAsPoint(p_expr, p_error, r_value);
     }
 };
 
-template<> struct MCExecValueTraits<MCColor>
+template<> struct OXTExecValueTraits<OXTColor>
 {
-    typedef MCColor in_type;
-    typedef MCColor& out_type;
+    typedef OXTColor in_type;
+    typedef OXTColor& out_type;
 
-	static const MCExecValueType type_enum = kMCExecValueTypeColor;
+	static const OXTExecValueType type_enum = kOXTExecValueTypeColor;
 
-	inline static void set(MCExecValue& self, MCColor p_value)
+	inline static void set(OXTExecValue& self, OXTColor p_value)
     {
         self . type = type_enum;
         self . color_value = p_value;
     }
 
-    inline static void release(MCColor& self){}
-	inline static MCColor retain(MCColor& self) { return self; }
+    inline static void release(OXTColor& self){}
+	inline static OXTColor retain(OXTColor& self) { return self; }
 
 
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, MCColor& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, OXTColor& r_value)
     {
         return ctxt . EvalExprAsColor(p_expr, p_error, r_value);
     }
 };
 
-template<> struct MCExecValueTraits<MCRectangle>
+template<> struct OXTExecValueTraits<OXTRectangle>
 {
-    typedef MCRectangle in_type;
-    typedef MCRectangle& out_type;
+    typedef OXTRectangle in_type;
+    typedef OXTRectangle& out_type;
 
-	static const MCExecValueType type_enum = kMCExecValueTypeRectangle;
+	static const OXTExecValueType type_enum = kOXTExecValueTypeRectangle;
 
-	inline static void set(MCExecValue& self, MCRectangle p_value)
+	inline static void set(OXTExecValue& self, OXTRectangle p_value)
     {
         self . type = type_enum;
         self . rectangle_value = p_value;
     }
 
-    inline static void release(MCRectangle& self){}
-	inline static MCRectangle retain(MCRectangle& self) { return self; }
+    inline static void release(OXTRectangle& self){}
+	inline static OXTRectangle retain(OXTRectangle& self) { return self; }
 
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, MCRectangle& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, OXTRectangle& r_value)
     {
         return ctxt . EvalExprAsRectangle(p_expr, p_error, r_value);
     }
 };
 
-template<> struct MCExecValueTraits<float>
+template<> struct OXTExecValueTraits<float>
 {
     typedef float in_type;
     typedef float& out_type;
 
-	static const MCExecValueType type_enum = kMCExecValueTypeFloat;
+	static const OXTExecValueType type_enum = kOXTExecValueTypeFloat;
 
-	inline static void set(MCExecValue& self, float p_value)
+	inline static void set(OXTExecValue& self, float p_value)
     {
         self . type = type_enum;
         self . float_value = p_value;
@@ -381,7 +381,7 @@ template<> struct MCExecValueTraits<float>
     inline static float retain(float& self) { return self; }
 
 
-    inline static bool eval(MCExecContext &ctxt, MCExpression* p_expr, Exec_errors p_error, float& r_value)
+    inline static bool eval(OXTExecContext &ctxt, OXTExpression* p_expr, Exec_errors p_error, float& r_value)
     {
         double t_double;
         if (!ctxt . EvalExprAsDouble(p_expr, p_error, t_double))
@@ -393,4 +393,4 @@ template<> struct MCExecValueTraits<float>
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_TRAITS__
+#endif // __OXT_EXEC_TRAITS__

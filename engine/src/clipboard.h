@@ -29,8 +29,8 @@
 #include "raw-clipboard.h"
 
 
-class MCClipboard :
-  public MCMixinRefcounted<MCClipboard>
+class OXTClipboard :
+  public OXTMixinRefcounted<OXTClipboard>
 {
 public:
     
@@ -63,7 +63,7 @@ public:
     class AutoLock
     {
     public:
-        explicit AutoLock(const MCClipboard* p_clipboard, bool p_skip_pull = false) :
+        explicit AutoLock(const OXTClipboard* p_clipboard, bool p_skip_pull = false) :
           m_clipboard(p_clipboard),
           m_is_current(p_clipboard->Lock(p_skip_pull))
         {
@@ -84,13 +84,13 @@ public:
         // Unlocks it now, and returns what that returns
         bool Unlock()
         {
-            const MCClipboard *t_clipboard = m_clipboard;
+            const OXTClipboard *t_clipboard = m_clipboard;
             m_clipboard = nullptr;
             return t_clipboard->Unlock();
         }
         
     private:
-        const MCClipboard* m_clipboard;
+        const OXTClipboard* m_clipboard;
         bool m_is_current;
     };
     
@@ -121,14 +121,14 @@ public:
     void FlushData();
     
     // Returns the clipboard underlying this one.
-    MCRawClipboard* GetRawClipboard();
-    const MCRawClipboard* GetRawClipboard() const;
+    OXTRawClipboard* GetRawClipboard();
+    const OXTRawClipboard* GetRawClipboard() const;
     
     // On some platforms, the drag board used for an incoming drag-and-drop
     // operation may be different from the main system drag board. This
     // method can be called to get this clipboard to re-bind to the supplied
     // low-level clipboard object.
-    bool Rebind(MCRawClipboard* p_clipboard);
+    bool Rebind(OXTRawClipboard* p_clipboard);
     
     // Indicates whether this clipboard contains any data
     bool IsEmpty() const;
@@ -137,29 +137,29 @@ public:
     // a side-effect, the data will be placed in multiple forms if appropriate.
     // For example, on an OSX system, text will be added in 3 encodings:
     // UTF-16, UTF-8 and MacRoman.
-    bool AddFileList(MCStringRef p_file_names);
+    bool AddFileList(OXTStringRef p_file_names);
     //
     // Text on its own replaces styled text that is there, unless both are said
     // to belong together.
-    bool AddText(MCStringRef p_string, bool p_keep_styles = false);
-    bool AddLiveCodeObjects(MCDataRef p_picked_objects);
-    bool AddLiveCodeStyledText(MCDataRef p_picked_text);
-    bool AddLiveCodeStyledTextArray(MCArrayRef p_styled_text);
-    bool AddRTFText(MCDataRef p_rtf_data);
-    bool AddHTMLText(MCStringRef p_html_string);
-    bool AddRTF(MCDataRef p_rtf_data);
-    bool AddHTML(MCStringRef p_html_string);
-    bool AddPNG(MCDataRef p_png);
-    bool AddGIF(MCDataRef p_gif);
-    bool AddJPEG(MCDataRef p_jpeg);
-	bool AddBMP(MCDataRef p_bmp);
-	bool AddWinMetafile(MCDataRef p_wmf);
-	bool AddWinEnhMetafile(MCDataRef p_emf);
+    bool AddText(OXTStringRef p_string, bool p_keep_styles = false);
+    bool AddLiveCodeObjects(OXTDataRef p_picked_objects);
+    bool AddLiveCodeStyledText(OXTDataRef p_picked_text);
+    bool AddLiveCodeStyledTextArray(OXTArrayRef p_styled_text);
+    bool AddRTFText(OXTDataRef p_rtf_data);
+    bool AddHTMLText(OXTStringRef p_html_string);
+    bool AddRTF(OXTDataRef p_rtf_data);
+    bool AddHTML(OXTStringRef p_html_string);
+    bool AddPNG(OXTDataRef p_png);
+    bool AddGIF(OXTDataRef p_gif);
+    bool AddJPEG(OXTDataRef p_jpeg);
+	bool AddBMP(OXTDataRef p_bmp);
+	bool AddWinMetafile(OXTDataRef p_wmf);
+	bool AddWinEnhMetafile(OXTDataRef p_emf);
     
     // Utility method for adding images - given the binary data for a PNG, GIF
     // or JPEG-encoded image, the image is added to the clipboard tagged with
     // the correct type.
-    bool AddImage(MCDataRef p_image_data);
+    bool AddImage(OXTDataRef p_image_data);
     
     // Indicates whether data of the specified form is available
     bool HasFileList() const;
@@ -183,37 +183,37 @@ public:
     
     // Fetches the data from the clipboard, if it is available in the specified
     // format. If not available, NULL will be returned.
-    bool CopyAsFileList(MCStringRef& r_file_list) const;
-    bool CopyAsText(MCStringRef& r_text) const;
-    bool CopyAsLiveCodeObjects(MCDataRef& r_objects) const;
-    bool CopyAsLiveCodeStyledText(MCDataRef& r_pickled_text) const;
-    bool CopyAsLiveCodeStyledTextArray(MCArrayRef& r_style_array) const;
-    bool CopyAsRTFText(MCDataRef& r_rtf_data) const;        // Round-tripped via a field object
-    bool CopyAsHTMLText(MCStringRef& r_html_string) const;  // Round-tripped via a field object
-    bool CopyAsRTF(MCDataRef& r_rtf_data) const;
-    bool CopyAsHTML(MCStringRef& r_html_string) const;
-    bool CopyAsPNG(MCDataRef& r_png_data) const;
-    bool CopyAsGIF(MCDataRef& r_gif_data) const;
-    bool CopyAsJPEG(MCDataRef& r_jpeg_data) const;
-	bool CopyAsBMP(MCDataRef& r_bmp_data) const;
-	bool CopyAsWinMetafile(MCDataRef& r_wmf_data) const;
-	bool CopyAsWinEnhMetafile(MCDataRef& r_emf_data) const;
+    bool CopyAsFileList(OXTStringRef& r_file_list) const;
+    bool CopyAsText(OXTStringRef& r_text) const;
+    bool CopyAsLiveCodeObjects(OXTDataRef& r_objects) const;
+    bool CopyAsLiveCodeStyledText(OXTDataRef& r_pickled_text) const;
+    bool CopyAsLiveCodeStyledTextArray(OXTArrayRef& r_style_array) const;
+    bool CopyAsRTFText(OXTDataRef& r_rtf_data) const;        // Round-tripped via a field object
+    bool CopyAsHTMLText(OXTStringRef& r_html_string) const;  // Round-tripped via a field object
+    bool CopyAsRTF(OXTDataRef& r_rtf_data) const;
+    bool CopyAsHTML(OXTStringRef& r_html_string) const;
+    bool CopyAsPNG(OXTDataRef& r_png_data) const;
+    bool CopyAsGIF(OXTDataRef& r_gif_data) const;
+    bool CopyAsJPEG(OXTDataRef& r_jpeg_data) const;
+	bool CopyAsBMP(OXTDataRef& r_bmp_data) const;
+	bool CopyAsWinMetafile(OXTDataRef& r_wmf_data) const;
+	bool CopyAsWinEnhMetafile(OXTDataRef& r_emf_data) const;
     
     // Utility method for copying images - it tries to copy as any image format
     // that is supported by LiveCode (PNG, JPEG, GIF or BMP, in that order).
-    bool CopyAsImage(MCDataRef& r_image_data) const;
+    bool CopyAsImage(OXTDataRef& r_image_data) const;
     
     // Utility method for pasting into fields -- converts the clipboard contents
-    // into MCParagraph structures, using the given field to supply the settings
+    // into OXTParagraph structures, using the given field to supply the settings
     // for the conversion (properties, etc).
-    class MCParagraph* CopyAsParagraphs(class MCField* p_via_field) const;
+    class OXTParagraph* CopyAsParagraphs(class OXTField* p_via_field) const;
     
     // The clipboard can also contain private data - this is data that is local
     // to this instance of LiveCode and doesn't get placed on the system
     // clipboard.
-    bool AddPrivateData(MCDataRef p_private);
+    bool AddPrivateData(OXTDataRef p_private);
     bool HasPrivateData() const;
-    bool CopyAsPrivateData(MCDataRef& r_private) const;
+    bool CopyAsPrivateData(OXTDataRef& r_private) const;
 	void ClearPrivateData();
     
     // Utility method for assisting with legacy clipboard support - returns a
@@ -226,9 +226,9 @@ public:
     // it) and for what is dragged. They are there from OpenSystemClipboards()
     // to CloseSystemClipboards(), and NULL before and after. One that the
     // platform does not have is there too, but nothing comes from it.
-    static MCClipboard* GetSystemClipboard();
-    static MCClipboard* GetSystemSelectionClipboard();
-    static MCClipboard* GetSystemDragboard();
+    static OXTClipboard* GetSystemClipboard();
+    static OXTClipboard* GetSystemSelectionClipboard();
+    static OXTClipboard* GetSystemDragboard();
     
     static void InitializeSystemClipboards();
     static void OpenSystemClipboards();
@@ -239,16 +239,16 @@ public:
     
     // Wraps any other clipboard, which it takes over from the
     // caller. What is dragged has rules of its own (IsDragboard)
-    static MCClipboard* Create(MCRawClipboard* p_clipboard, bool p_is_dragboard = false);
+    static OXTClipboard* Create(OXTRawClipboard* p_clipboard, bool p_is_dragboard = false);
     
 	bool IsDragboard() const;
 private:
     
     // (systemclipboards.cpp has them)
-    static void SetSystemClipboards(MCClipboard *p_clipboard, MCClipboard *p_selection, MCClipboard *p_dragboard);
+    static void SetSystemClipboards(OXTClipboard *p_clipboard, OXTClipboard *p_selection, OXTClipboard *p_dragboard);
     
     // The raw clipboard that is being wrapped
-    MCAutoRefcounted<MCRawClipboard> m_clipboard;
+    OXTAutoRefcounted<OXTRawClipboard> m_clipboard;
     
     // Number of times the clipboard has been locked
     mutable uindex_t m_lock_count;
@@ -257,39 +257,39 @@ private:
     bool m_is_dragboard;
     
     // Private data (if any) added to this clipboard
-    MCAutoDataRef m_private_data;
+    OXTAutoDataRef m_private_data;
     
     
     // Constructor and destructor
-    friend class MCMixinRefcounted<MCClipboard>;
-    MCClipboard(MCRawClipboard* t_underlying_clipboard, bool p_is_dragboard);
+    friend class OXTMixinRefcounted<OXTClipboard>;
+    OXTClipboard(OXTRawClipboard* t_underlying_clipboard, bool p_is_dragboard);
     
     
     // Returns the first item on the clipboard, creating a new one if required
-    MCRawClipboardItem* GetItem();
-    const MCRawClipboardItem* GetItem() const;
+    OXTRawClipboardItem* GetItem();
+    const OXTRawClipboardItem* GetItem() const;
     
     
     // Various utility functions for format conversion
-    static MCStringRef ConvertStyledTextToText(MCDataRef p_pickled_text);
-    static MCDataRef ConvertStyledTextToRTF(MCDataRef p_pickled_text);
-    static MCStringRef ConvertStyledTextToHTML(MCDataRef p_pickled_text);
-    static MCArrayRef ConvertStyledTextToStyledTextArray(MCDataRef p_pickled_text);
-    static MCDataRef ConvertRTFToStyledText(MCDataRef p_rtf_data);
-    static MCDataRef ConvertHTMLToStyledText(MCStringRef p_html_string, bool p_is_decoded = false);
-    static MCDataRef ConvertStyledTextArrayToStyledText(MCArrayRef p_styles);
-    static MCDataRef ConvertTextToStyledText(MCStringRef p_text);
+    static OXTStringRef ConvertStyledTextToText(OXTDataRef p_pickled_text);
+    static OXTDataRef ConvertStyledTextToRTF(OXTDataRef p_pickled_text);
+    static OXTStringRef ConvertStyledTextToHTML(OXTDataRef p_pickled_text);
+    static OXTArrayRef ConvertStyledTextToStyledTextArray(OXTDataRef p_pickled_text);
+    static OXTDataRef ConvertRTFToStyledText(OXTDataRef p_rtf_data);
+    static OXTDataRef ConvertHTMLToStyledText(OXTStringRef p_html_string, bool p_is_decoded = false);
+    static OXTDataRef ConvertStyledTextArrayToStyledText(OXTArrayRef p_styles);
+    static OXTDataRef ConvertTextToStyledText(OXTStringRef p_text);
     
     // Utility functions for extracting data from the clipboard
-    bool CopyAsEncodedText(const MCRawClipboardItem* p_item, MCRawClipboardKnownType p_type, MCStringEncoding p_encoding, MCStringRef& r_text) const;
-    bool CopyAsData(MCRawClipboardKnownType, MCDataRef& r_data) const;
+    bool CopyAsEncodedText(const OXTRawClipboardItem* p_item, OXTRawClipboardKnownType p_type, OXTStringEncoding p_encoding, OXTStringRef& r_text) const;
+    bool CopyAsData(OXTRawClipboardKnownType, OXTDataRef& r_data) const;
     
     // Utility function for adding text representations
-    bool AddTextToItem(MCRawClipboardItem* p_item, MCStringRef p_string);
+    bool AddTextToItem(OXTRawClipboardItem* p_item, OXTStringRef p_string);
 	
 	// Utility function that examines an HTML fragment to guess its encoding
 	// Defaults to UTF-8 if it can't be automatically determined
-	static MCStringEncoding GuessHTMLEncoding(MCDataRef p_html_data);
+	static OXTStringEncoding GuessHTMLEncoding(OXTDataRef p_html_data);
 };
 
 

@@ -34,43 +34,43 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCScriptDebugger::s_is_stepping = false;
-uindex_t MCScriptDebugger::s_breakpoint_count = 0;
-uindex_t MCScriptDebugger::s_watch_count = 0;
+bool OXTScriptDebugger::s_is_stepping = false;
+uindex_t OXTScriptDebugger::s_breakpoint_count = 0;
+uindex_t OXTScriptDebugger::s_watch_count = 0;
 
-static MCScriptDebuggerHost *s_debugger_host = nil;
+static OXTScriptDebuggerHost *s_debugger_host = nil;
 
-void MCScriptDebuggerSetHost(MCScriptDebuggerHost *p_host)
+void OXTScriptDebuggerSetHost(OXTScriptDebuggerHost *p_host)
 {
 	s_debugger_host = p_host;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCB_trace(MCExecContext &ctxt, uint2 line, uint2 pos)
+void OXTB_trace(OXTExecContext &ctxt, uint2 line, uint2 pos)
 {
 	if (s_debugger_host != nil)
 		s_debugger_host -> Trace(ctxt, line, pos);
 }
 
-void MCB_break(MCExecContext &ctxt, uint2 line, uint2 pos)
+void OXTB_break(OXTExecContext &ctxt, uint2 line, uint2 pos)
 {
 	if (s_debugger_host != nil)
 		s_debugger_host -> Break(ctxt, line, pos);
 }
 
-void MCB_variablechanged(MCExecContext &ctxt, MCNameRef p_name, bool p_is_global, const MCExecValue& p_value)
+void OXTB_variablechanged(OXTExecContext &ctxt, OXTNameRef p_name, bool p_is_global, const OXTExecValue& p_value)
 {
 	if (s_debugger_host != nil)
 		s_debugger_host -> VariableChanged(ctxt, p_name, p_is_global, p_value);
 }
 
-bool MCB_error(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id)
+bool OXTB_error(OXTExecContext &ctxt, uint2 line, uint2 pos, uint2 id)
 {
 	return s_debugger_host != nil && s_debugger_host -> Error(ctxt, line, pos, id);
 }
 
-void MCB_setmsg(MCExecContext &ctxt, MCStringRef p_string)
+void OXTB_setmsg(OXTExecContext &ctxt, OXTStringRef p_string)
 {
 	if (s_debugger_host != nil)
 		s_debugger_host -> SetMessageBox(ctxt, p_string);
@@ -78,15 +78,15 @@ void MCB_setmsg(MCExecContext &ctxt, MCStringRef p_string)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCB_wantserror(uint2 p_own_try)
+bool OXTB_wantserror(uint2 p_own_try)
 {
-	return MCScriptDebugger::IsFollowing() &&
-		MCOpenTry::Count() == p_own_try && !MCErrorDialogsAreLocked() && !MCExitToTop::IsAsked();
+	return OXTScriptDebugger::IsFollowing() &&
+		OXTOpenTry::Count() == p_own_try && !OXTErrorDialogsAreLocked() && !OXTExitToTop::IsAsked();
 }
 
-bool MCB_retry(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id, uint2 p_own_try)
+bool OXTB_retry(OXTExecContext &ctxt, uint2 line, uint2 pos, uint2 id, uint2 p_own_try)
 {
-	if (!MCB_wantserror(p_own_try))
+	if (!OXTB_wantserror(p_own_try))
 		return false;
 
 	// The debugger looks at the script's variables with debugDo, which runs in
@@ -94,21 +94,21 @@ bool MCB_retry(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id, uint2 p_own
 	ctxt . IgnoreLastError();
 
 	// (Whether it steps on from there is up to the debugger)
-	return MCB_error(ctxt, line, pos, id) && MCScriptDebugger::IsStepping();
+	return OXTB_error(ctxt, line, pos, id) && OXTScriptDebugger::IsStepping();
 }
 
-Exec_stat MCB_retrystatement(MCExecContext &ctxt, MCStatement *p_statement, uint2 id, uint2 p_own_try)
+Exec_stat OXTB_retrystatement(OXTExecContext &ctxt, OXTStatement *p_statement, uint2 id, uint2 p_own_try)
 {
 	Exec_stat t_stat;
 	t_stat = ES_ERROR;
 	while (t_stat == ES_ERROR &&
-		   MCB_retry(ctxt, p_statement -> getline(), p_statement -> getpos(), id, p_own_try))
+		   OXTB_retry(ctxt, p_statement -> getline(), p_statement -> getpos(), id, p_own_try))
 	{
 		p_statement -> exec_ctxt(ctxt);
 		t_stat = ctxt . GetExecStat();
 		ctxt . IgnoreLastError();
 
-		MCActionsRunAfterStatement();
+		OXTActionsRunAfterStatement();
 	}
 
 	return t_stat;

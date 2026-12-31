@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <Carbon/Carbon.h>
 #include <Cocoa/Cocoa.h>
 #include <QTKit/QTKit.h>
@@ -22,11 +26,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@interface QTCaptureInput (MCQTXCaptureAdditions)
+@interface QTCaptureInput (OXTQTXCaptureAdditions)
 - (void)setEnabled: (BOOL)p_enabled forMediaType: (NSString *)p_media_type;
 @end
 
-@implementation QTCaptureInput (MCQTXCaptureAdditions)
+@implementation QTCaptureInput (OXTQTXCaptureAdditions)
 - (void)setEnabled: (BOOL)p_enabled forMediaType: (NSString *)p_media_type
 {
 	// And we just need to enable the 'input media' connection(s)
@@ -44,11 +48,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCQTXCaptureInputDevice: public MCCaptureInputDevice
+class OXTQTXCaptureInputDevice: public OXTCaptureInputDevice
 {
 public:
-	static bool Create(MCQTXCaptureInputDevice *next, QTCaptureDevice *device, MCQTXCaptureInputDevice*& r_device);
-	static void Destroy(MCQTXCaptureInputDevice *device);
+	static bool Create(OXTQTXCaptureInputDevice *next, QTCaptureDevice *device, OXTQTXCaptureInputDevice*& r_device);
+	static void Destroy(OXTQTXCaptureInputDevice *device);
 	
 	/////////
 	
@@ -62,75 +66,75 @@ public:
 	
 	////////
 	
-	MCQTXCaptureInputDevice *GetNext(void);
+	OXTQTXCaptureInputDevice *GetNext(void);
 	QTCaptureDevice *GetCaptureDevice(void);
 	
 private:
-	MCQTXCaptureInputDevice(MCQTXCaptureInputDevice *next, QTCaptureDevice *device);
-	~MCQTXCaptureInputDevice(void);
+	OXTQTXCaptureInputDevice(OXTQTXCaptureInputDevice *next, QTCaptureDevice *device);
+	~OXTQTXCaptureInputDevice(void);
 	
-	MCQTXCaptureInputDevice *m_next;
+	OXTQTXCaptureInputDevice *m_next;
 	QTCaptureDevice *m_device;
 };
 
-struct MCQTXCaptureAudioPreviewDevice: public MCCaptureAudioPreviewDevice
+struct OXTQTXCaptureAudioPreviewDevice: public OXTCaptureAudioPreviewDevice
 {
 public:
-	static bool Create(MCQTXCaptureAudioPreviewDevice *next, MCQTXCaptureAudioPreviewDevice*& r_device);
-	static void Destroy(MCQTXCaptureAudioPreviewDevice *device);
+	static bool Create(OXTQTXCaptureAudioPreviewDevice *next, OXTQTXCaptureAudioPreviewDevice*& r_device);
+	static void Destroy(OXTQTXCaptureAudioPreviewDevice *device);
 	
 	bool IsDefault(void);
 	const char *GetName(void);
 	
-	MCQTXCaptureAudioPreviewDevice *GetNext(void);
+	OXTQTXCaptureAudioPreviewDevice *GetNext(void);
 	
 private:
-	MCQTXCaptureAudioPreviewDevice(MCQTXCaptureAudioPreviewDevice *next);
-	~MCQTXCaptureAudioPreviewDevice(void);
+	OXTQTXCaptureAudioPreviewDevice(OXTQTXCaptureAudioPreviewDevice *next);
+	~OXTQTXCaptureAudioPreviewDevice(void);
 	
-	MCQTXCaptureAudioPreviewDevice *m_next;
+	OXTQTXCaptureAudioPreviewDevice *m_next;
 };
 
-class MCQTXCaptureSession: public MCCaptureSession
+class OXTQTXCaptureSession: public OXTCaptureSession
 {
 public:
-	MCQTXCaptureSession(void);
+	OXTQTXCaptureSession(void);
 	
-	virtual bool Create(MCCaptureSessionDelegate *delegate);
+	virtual bool Create(OXTCaptureSessionDelegate *delegate);
 	virtual void Destroy(void);
 	
-	virtual MCCaptureError Error(void);
+	virtual OXTCaptureError Error(void);
 	virtual const char *ErrorDetail(void);
 	
-	virtual bool ListInputDevices(MCCaptureListInputDevicesCallback callback, void *context);
-	virtual bool GetAudioInputDevice(MCCaptureInputDevice*& r_device);
-	virtual bool SetAudioInputDevice(MCCaptureInputDevice* device);
-	virtual bool GetVideoInputDevice(MCCaptureInputDevice*& r_device);
-	virtual bool SetVideoInputDevice(MCCaptureInputDevice* device);
+	virtual bool ListInputDevices(OXTCaptureListInputDevicesCallback callback, void *context);
+	virtual bool GetAudioInputDevice(OXTCaptureInputDevice*& r_device);
+	virtual bool SetAudioInputDevice(OXTCaptureInputDevice* device);
+	virtual bool GetVideoInputDevice(OXTCaptureInputDevice*& r_device);
+	virtual bool SetVideoInputDevice(OXTCaptureInputDevice* device);
 	
-	virtual bool ListAudioPreviewDevices(MCCaptureListAudioPreviewDevicesCallback callback, void *context);
-	virtual bool GetAudioPreviewDevice(MCCaptureAudioPreviewDevice*& r_device);
-	virtual bool SetAudioPreviewDevice(MCCaptureAudioPreviewDevice *device);
+	virtual bool ListAudioPreviewDevices(OXTCaptureListAudioPreviewDevicesCallback callback, void *context);
+	virtual bool GetAudioPreviewDevice(OXTCaptureAudioPreviewDevice*& r_device);
+	virtual bool SetAudioPreviewDevice(OXTCaptureAudioPreviewDevice *device);
 	virtual bool GetAudioPreviewVolume(double*& r_volume);
 	virtual bool SetAudioPreviewVolume(double volume);
-	virtual bool SetVideoPreviewBuffer(const MCCaptureImageBuffer *buffer);
-	virtual bool GetVideoPreviewBuffer(MCCaptureImageBuffer& r_buffer);
+	virtual bool SetVideoPreviewBuffer(const OXTCaptureImageBuffer *buffer);
+	virtual bool GetVideoPreviewBuffer(OXTCaptureImageBuffer& r_buffer);
 	
-	virtual bool GetPreviewingState(MCCaptureState& r_status);
+	virtual bool GetPreviewingState(OXTCaptureState& r_status);
 	virtual bool StartPreviewing(void);
 	virtual bool StopPreviewing(void);
 	virtual bool PausePreviewing(void);
 	virtual bool ResumePreviewing(void);
 	
 private:
-	bool Throw(MCCaptureError error, NSError *detail);
+	bool Throw(OXTCaptureError error, NSError *detail);
 	
 	//////////
 	
 	bool BuildInputDeviceList(void);
 	void ClearInputDeviceList(void);
-	bool ValidateInputDevice(MCCaptureInputDevice *device);
-	bool FindInputDeviceByObject(QTCaptureDevice *object, MCCaptureInputDevice*& r_input_device);
+	bool ValidateInputDevice(OXTCaptureInputDevice *device);
+	bool FindInputDeviceByObject(QTCaptureDevice *object, OXTCaptureInputDevice*& r_input_device);
 	
 	bool BuildAudioPreviewDeviceList(void);
 	void ClearAudioPreviewDeviceList(void);
@@ -148,13 +152,13 @@ private:
 
 	//////////
 	
-	MCCaptureError m_error;
+	OXTCaptureError m_error;
 	char *m_error_detail;
 	
-	MCCaptureSessionDelegate *m_delegate;
+	OXTCaptureSessionDelegate *m_delegate;
 	
-	MCCaptureState m_preview_state;
-	MCCaptureState m_record_state;
+	OXTCaptureState m_preview_state;
+	OXTCaptureState m_record_state;
 	
 	QTCaptureSession *m_session;
 	QTCaptureDevice *m_audio_device;
@@ -167,21 +171,21 @@ private:
 	CGContextRef m_video_preview_cgcontext;
 	CIContext *m_video_preview_cicontext;
 	
-	MCQTXCaptureInputDevice *m_input_devices;
-	MCQTXCaptureAudioPreviewDevice *m_audio_preview_devices;
+	OXTQTXCaptureInputDevice *m_input_devices;
+	OXTQTXCaptureAudioPreviewDevice *m_audio_preview_devices;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCQTXCaptureSession::MCQTXCaptureSession(void)
+OXTQTXCaptureSession::OXTQTXCaptureSession(void)
 {
-	m_error = kMCCaptureErrorNone;
+	m_error = kOXTCaptureErrorNone;
 	m_error_detail = nil;
 	
 	m_delegate = nil;
 	
-	m_preview_state = kMCCaptureStateStopped;
-	m_record_state = kMCCaptureStateStopped;
+	m_preview_state = kOXTCaptureStateStopped;
+	m_record_state = kOXTCaptureStateStopped;
 	
 	m_session = nil;
 	m_audio_device = nil;
@@ -198,7 +202,7 @@ MCQTXCaptureSession::MCQTXCaptureSession(void)
 	m_audio_preview_devices = nil;
 }
 
-bool MCQTXCaptureSession::Create(MCCaptureSessionDelegate *p_delegate)
+bool OXTQTXCaptureSession::Create(OXTCaptureSessionDelegate *p_delegate)
 {
 	bool t_success;
 	t_success = true;
@@ -208,18 +212,18 @@ bool MCQTXCaptureSession::Create(MCCaptureSessionDelegate *p_delegate)
 	{
 		m_session = [[QTCaptureSession alloc] init];
 		if (m_session == nil)
-			t_success = Throw(kMCCaptureErrorCouldNotSetupSession, nil);
+			t_success = Throw(kOXTCaptureErrorCouldNotSetupSession, nil);
 	}
 
 	// Setup the list of available input devices
 	if (t_success)
 		if (!BuildInputDeviceList())
-			t_success = Throw(kMCCaptureErrorCouldNotSetupSession, nil);
+			t_success = Throw(kOXTCaptureErrorCouldNotSetupSession, nil);
 	
 	// Setup the list of available audio preview devices
 	if (t_success)
 		if (!BuildAudioPreviewDeviceList())
-			t_success = Throw(kMCCaptureErrorCouldNotSetupSession, nil);
+			t_success = Throw(kOXTCaptureErrorCouldNotSetupSession, nil);
 	
 	// Finish setting up other instance vars
 	if (t_success)
@@ -233,9 +237,9 @@ bool MCQTXCaptureSession::Create(MCCaptureSessionDelegate *p_delegate)
 	return t_success;
 }
 
-void MCQTXCaptureSession::Destroy(void)
+void OXTQTXCaptureSession::Destroy(void)
 {
-	if (m_preview_state != kMCCaptureStateStopped)
+	if (m_preview_state != kOXTCaptureStateStopped)
 		StopPreviewing();
 	
 	ClearInputDeviceList();
@@ -257,7 +261,7 @@ void MCQTXCaptureSession::Destroy(void)
 			
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCQTXCaptureSession::BuildInputDeviceList(void)
+bool OXTQTXCaptureSession::BuildInputDeviceList(void)
 {
 	bool t_success;
 	t_success = true;
@@ -271,7 +275,7 @@ bool MCQTXCaptureSession::BuildInputDeviceList(void)
 	// Loop through them building up our singly-linked list of devices as we go.
 	if (t_success)
 		for(uint32_t i = 0; i < [t_devices count] && t_success; i++)
-			t_success = MCQTXCaptureInputDevice::Create(m_input_devices, (QTCaptureDevice *)[t_devices objectAtIndex: i], m_input_devices);
+			t_success = OXTQTXCaptureInputDevice::Create(m_input_devices, (QTCaptureDevice *)[t_devices objectAtIndex: i], m_input_devices);
 				
 	// If something failed (memory allocation, in this case) clear out the list
 	// and fail.
@@ -281,20 +285,20 @@ bool MCQTXCaptureSession::BuildInputDeviceList(void)
 	return t_success;
 }
 
-void MCQTXCaptureSession::ClearInputDeviceList(void)
+void OXTQTXCaptureSession::ClearInputDeviceList(void)
 {
 	while(m_input_devices != nil)
 	{
-		MCQTXCaptureInputDevice *t_current;
+		OXTQTXCaptureInputDevice *t_current;
 		t_current = m_input_devices;
 		m_input_devices = m_input_devices -> GetNext();
-		MCQTXCaptureInputDevice::Destroy(t_current);
+		OXTQTXCaptureInputDevice::Destroy(t_current);
 	}	
 }
 
-bool MCQTXCaptureSession::FindInputDeviceByObject(QTCaptureDevice *p_capture_device, MCCaptureInputDevice*& r_device)
+bool OXTQTXCaptureSession::FindInputDeviceByObject(QTCaptureDevice *p_capture_device, OXTCaptureInputDevice*& r_device)
 {
-	for(MCQTXCaptureInputDevice *t_device = m_input_devices; t_device != nil; t_device = t_device -> GetNext())
+	for(OXTQTXCaptureInputDevice *t_device = m_input_devices; t_device != nil; t_device = t_device -> GetNext())
 		if (t_device -> GetCaptureDevice() == p_capture_device)
 		{
 			r_device = t_device;
@@ -303,35 +307,35 @@ bool MCQTXCaptureSession::FindInputDeviceByObject(QTCaptureDevice *p_capture_dev
 	return false;
 }
 
-bool MCQTXCaptureSession::ValidateInputDevice(MCCaptureInputDevice *p_device)
+bool OXTQTXCaptureSession::ValidateInputDevice(OXTCaptureInputDevice *p_device)
 {
-	for(MCQTXCaptureInputDevice *t_device = m_input_devices; t_device != nil; t_device = t_device -> GetNext())
+	for(OXTQTXCaptureInputDevice *t_device = m_input_devices; t_device != nil; t_device = t_device -> GetNext())
 		if (p_device == t_device)
 			return true;
 	
-	return Throw(kMCCaptuerErrorBadDevice, nil);
+	return Throw(kOXTCaptuerErrorBadDevice, nil);
 }
 
-bool MCQTXCaptureSession::BuildAudioPreviewDeviceList(void)
+bool OXTQTXCaptureSession::BuildAudioPreviewDeviceList(void)
 {
 	// For no we just add a mock 'system' object.
 	// TODO: Query for audio outputs!
 	
-	return MCQTXCaptureAudioPreviewDevice::Create(m_audio_preview_devices, m_audio_preview_devices);
+	return OXTQTXCaptureAudioPreviewDevice::Create(m_audio_preview_devices, m_audio_preview_devices);
 }
 
-void MCQTXCaptureSession::ClearAudioPreviewDeviceList(void)
+void OXTQTXCaptureSession::ClearAudioPreviewDeviceList(void)
 {
 	while(m_audio_preview_devices != nil)
 	{
-		MCQTXCaptureAudioPreviewDevice *t_current;
+		OXTQTXCaptureAudioPreviewDevice *t_current;
 		t_current = m_audio_preview_devices;
 		m_audio_preview_devices = m_audio_preview_devices -> GetNext();
-		MCQTXCaptureAudioPreviewDevice::Destroy(t_current);
+		OXTQTXCaptureAudioPreviewDevice::Destroy(t_current);
 	}
 }
 
-bool MCQTXCaptureSession::Throw(MCCaptureError p_error, NSError *p_error_detail)
+bool OXTQTXCaptureSession::Throw(OXTCaptureError p_error, NSError *p_error_detail)
 {
 	m_error = p_error;
 	return true;
@@ -339,19 +343,19 @@ bool MCQTXCaptureSession::Throw(MCCaptureError p_error, NSError *p_error_detail)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCCaptureError MCQTXCaptureSession::Error(void)
+OXTCaptureError OXTQTXCaptureSession::Error(void)
 {
 	return m_error;
 }
 
-const char *MCQTXCaptureSession::ErrorDetail(void)
+const char *OXTQTXCaptureSession::ErrorDetail(void)
 {
 	return m_error_detail;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCQTXCaptureSession::RemoveDeviceInput(NSString *p_this_media, QTCaptureDevice*& x_this_device, QTCaptureDeviceInput*& x_this_input,
+void OXTQTXCaptureSession::RemoveDeviceInput(NSString *p_this_media, QTCaptureDevice*& x_this_device, QTCaptureDeviceInput*& x_this_input,
 											NSString *p_other_media, QTCaptureDevice *p_other_device, QTCaptureDeviceInput *p_other_input)
 {
 	if (x_this_device == p_other_device)
@@ -368,7 +372,7 @@ void MCQTXCaptureSession::RemoveDeviceInput(NSString *p_this_media, QTCaptureDev
 	x_this_device = nil;
 }
 
-bool MCQTXCaptureSession::AddDeviceInput(QTCaptureDevice *p_new_device,
+bool OXTQTXCaptureSession::AddDeviceInput(QTCaptureDevice *p_new_device,
 										 NSString *p_this_media, QTCaptureDevice*& x_this_device, QTCaptureDeviceInput*& x_this_input,
 										 NSString *p_other_media, QTCaptureDevice *p_other_device, QTCaptureDeviceInput *p_other_input)
 										 
@@ -393,7 +397,7 @@ bool MCQTXCaptureSession::AddDeviceInput(QTCaptureDevice *p_new_device,
 		if ([p_new_device open: &t_error])
 			t_did_open = true;
 		else
-			t_success = Throw(kMCCaptureErrorCouldNotOpenDevice, t_error);
+			t_success = Throw(kOXTCaptureErrorCouldNotOpenDevice, t_error);
 	}
 	
 	QTCaptureDeviceInput *t_new_input;
@@ -402,7 +406,7 @@ bool MCQTXCaptureSession::AddDeviceInput(QTCaptureDevice *p_new_device,
 	{
 		t_new_input = [[QTCaptureDeviceInput alloc] initWithDevice: p_new_device];
 		if (t_new_input == nil)
-			t_success = Throw(kMCCaptureErrorCouldNotWrapDevice, nil);
+			t_success = Throw(kOXTCaptureErrorCouldNotWrapDevice, nil);
 	}
 	
 	if (t_success)
@@ -410,7 +414,7 @@ bool MCQTXCaptureSession::AddDeviceInput(QTCaptureDevice *p_new_device,
 		NSError *t_error;
 		t_error = nil;
 		if (![m_session addInput: t_new_input error: &t_error])
-			t_success = Throw(kMCCaptureErrorCouldNotConnectToDevice, t_error);
+			t_success = Throw(kOXTCaptureErrorCouldNotConnectToDevice, t_error);
 	}
 	
 	if (t_success)
@@ -428,7 +432,7 @@ bool MCQTXCaptureSession::AddDeviceInput(QTCaptureDevice *p_new_device,
 	return t_success;
 }
 
-bool MCQTXCaptureSession::ConfigureDeviceInput(QTCaptureDevice *p_new_device,
+bool OXTQTXCaptureSession::ConfigureDeviceInput(QTCaptureDevice *p_new_device,
 											   NSString *p_this_media, QTCaptureDevice*& x_this_device, QTCaptureDeviceInput*& x_this_input,
 											   NSString *p_other_media, QTCaptureDevice *p_other_device, QTCaptureDeviceInput *p_other_input)
 {	
@@ -445,16 +449,16 @@ bool MCQTXCaptureSession::ConfigureDeviceInput(QTCaptureDevice *p_new_device,
 
 /////////
 
-bool MCQTXCaptureSession::ListInputDevices(MCCaptureListInputDevicesCallback p_callback, void *p_context)
+bool OXTQTXCaptureSession::ListInputDevices(OXTCaptureListInputDevicesCallback p_callback, void *p_context)
 {
-	for(MCQTXCaptureInputDevice *t_device = m_input_devices; t_device != nil; t_device = t_device -> GetNext())
+	for(OXTQTXCaptureInputDevice *t_device = m_input_devices; t_device != nil; t_device = t_device -> GetNext())
 		if (!p_callback(p_context, t_device))
 			break;
 	
 	return true;
 }
 
-bool MCQTXCaptureSession::GetAudioInputDevice(MCCaptureInputDevice*& r_device)
+bool OXTQTXCaptureSession::GetAudioInputDevice(OXTCaptureInputDevice*& r_device)
 {
 	if (m_audio_device == nil)
 	{
@@ -465,7 +469,7 @@ bool MCQTXCaptureSession::GetAudioInputDevice(MCCaptureInputDevice*& r_device)
 	return FindInputDeviceByObject(m_audio_device, r_device);
 }
 
-bool MCQTXCaptureSession::SetAudioInputDevice(MCCaptureInputDevice *p_device)
+bool OXTQTXCaptureSession::SetAudioInputDevice(OXTCaptureInputDevice *p_device)
 {
 	bool t_success;
 	t_success = true;
@@ -477,18 +481,18 @@ bool MCQTXCaptureSession::SetAudioInputDevice(MCCaptureInputDevice *p_device)
 	// Check that the device does audio
 	if (t_success)
 		if (p_device != nil && p_device -> IsAudio())
-			t_success = Throw(kMCCaptureErrorNotAnAudioDevice, nil);
+			t_success = Throw(kOXTCaptureErrorNotAnAudioDevice, nil);
 	
 	// Now configure the input - this is slightly destructive it if fails.
 	if (t_success)
-		t_success = ConfigureDeviceInput(p_device != nil ? static_cast<MCQTXCaptureInputDevice *>(p_device) -> GetCaptureDevice() : nil, 
+		t_success = ConfigureDeviceInput(p_device != nil ? static_cast<OXTQTXCaptureInputDevice *>(p_device) -> GetCaptureDevice() : nil, 
 										 QTMediaTypeSound, m_audio_device, m_audio_input,
 										 QTMediaTypeVideo, m_video_device, m_video_input);
 	
 	return t_success;
 }
 
-bool MCQTXCaptureSession::GetVideoInputDevice(MCCaptureInputDevice*& r_device)
+bool OXTQTXCaptureSession::GetVideoInputDevice(OXTCaptureInputDevice*& r_device)
 {
 	if (m_video_device == nil)
 	{
@@ -499,7 +503,7 @@ bool MCQTXCaptureSession::GetVideoInputDevice(MCCaptureInputDevice*& r_device)
 	return FindInputDeviceByObject(m_video_device, r_device);
 }
 
-bool MCQTXCaptureSession::SetVideoInputDevice(MCCaptureInputDevice *p_device)
+bool OXTQTXCaptureSession::SetVideoInputDevice(OXTCaptureInputDevice *p_device)
 {
 	bool t_success;
 	t_success = true;
@@ -511,11 +515,11 @@ bool MCQTXCaptureSession::SetVideoInputDevice(MCCaptureInputDevice *p_device)
 	// Check that the device does audio
 	if (t_success)
 		if (p_device != nil && p_device -> IsVideo())
-			t_success = Throw(kMCCaptureErrorNotAVideoDevice, nil);
+			t_success = Throw(kOXTCaptureErrorNotAVideoDevice, nil);
 	
 	// Now configure the input - this is slightly destructive it if fails.
 	if (t_success)
-		t_success = ConfigureDeviceInput(p_device != nil ? static_cast<MCQTXCaptureInputDevice *>(p_device) -> GetCaptureDevice() : nil,
+		t_success = ConfigureDeviceInput(p_device != nil ? static_cast<OXTQTXCaptureInputDevice *>(p_device) -> GetCaptureDevice() : nil,
 										 QTMediaTypeVideo, m_video_device, m_video_input, 
 										 QTMediaTypeSound, m_audio_device, m_audio_input);
 	
@@ -524,7 +528,7 @@ bool MCQTXCaptureSession::SetVideoInputDevice(MCCaptureInputDevice *p_device)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-@interface MCQTXCaptureVideoPreviewOutput : QTCaptureVideoPreviewOutput
+@interface OXTQTXCaptureVideoPreviewOutput : QTCaptureVideoPreviewOutput
 {
 	NSLock *m_lock;
 	CIContext *m_context;
@@ -538,7 +542,7 @@ bool MCQTXCaptureSession::SetVideoInputDevice(MCCaptureInputDevice *p_device)
 - (void)outputVideoFrame:(CVImageBufferRef)videoFrame withSampleBuffer:(QTSampleBuffer *)sampleBuffer fromConnection:(QTCaptureConnection *)connection;
 @end
 
-@implementation MCQTXCaptureVideoPreviewOutput
+@implementation OXTQTXCaptureVideoPreviewOutput
 
 - (id)init
 {
@@ -576,32 +580,32 @@ bool MCQTXCaptureSession::SetVideoInputDevice(MCCaptureInputDevice *p_device)
 
 @end
 
-bool MCQTXCaptureSession::ListAudioPreviewDevices(MCCaptureListAudioPreviewDevicesCallback callback, void *context)
+bool OXTQTXCaptureSession::ListAudioPreviewDevices(OXTCaptureListAudioPreviewDevicesCallback callback, void *context)
 {
 	return false;
 }
 
-bool MCQTXCaptureSession::GetAudioPreviewDevice(MCCaptureAudioPreviewDevice*& r_device)
+bool OXTQTXCaptureSession::GetAudioPreviewDevice(OXTCaptureAudioPreviewDevice*& r_device)
 {
 	return false;
 }
 
-bool MCQTXCaptureSession::SetAudioPreviewDevice(MCCaptureAudioPreviewDevice *device)
+bool OXTQTXCaptureSession::SetAudioPreviewDevice(OXTCaptureAudioPreviewDevice *device)
 {
 	return false;
 }
 
-bool MCQTXCaptureSession::GetAudioPreviewVolume(double*& r_volume)
+bool OXTQTXCaptureSession::GetAudioPreviewVolume(double*& r_volume)
 {
 	return false;
 }
 
-bool MCQTXCaptureSession::SetAudioPreviewVolume(double volume)
+bool OXTQTXCaptureSession::SetAudioPreviewVolume(double volume)
 {
 	return false;
 }
 
-bool MCQTXCaptureSession::SetVideoPreviewBuffer(const MCCaptureImageBuffer *p_buffer)
+bool OXTQTXCaptureSession::SetVideoPreviewBuffer(const OXTCaptureImageBuffer *p_buffer)
 {	
 	if (p_buffer == nil)
 	{
@@ -624,13 +628,13 @@ bool MCQTXCaptureSession::SetVideoPreviewBuffer(const MCCaptureImageBuffer *p_bu
 	{
 		NSError *t_error;
 		t_error = nil;
-		m_video_preview_output = [[MCQTXCaptureVideoPreviewOutput alloc] init];
+		m_video_preview_output = [[OXTQTXCaptureVideoPreviewOutput alloc] init];
 		if (m_video_preview_output == nil ||
 			![m_session addOutput: m_video_preview_output error: &t_error])
 		{
 			[m_video_preview_output release];
 			m_video_preview_output = nil;
-			return Throw(kMCCaptureErrorCouldNotSetupVideoPreview, t_error);
+			return Throw(kOXTCaptureErrorCouldNotSetupVideoPreview, t_error);
 		}
 	}
 	
@@ -662,90 +666,90 @@ bool MCQTXCaptureSession::SetVideoPreviewBuffer(const MCCaptureImageBuffer *p_bu
 	return true;
 }
 
-bool MCQTXCaptureSession::GetVideoPreviewBuffer(MCCaptureImageBuffer& r_buffer)
+bool OXTQTXCaptureSession::GetVideoPreviewBuffer(OXTCaptureImageBuffer& r_buffer)
 {
 	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCQTXCaptureSession::GetPreviewingState(MCCaptureState& r_status)
+bool OXTQTXCaptureSession::GetPreviewingState(OXTCaptureState& r_status)
 {
 	return false;
 }
 
-bool MCQTXCaptureSession::StartPreviewing(void)
+bool OXTQTXCaptureSession::StartPreviewing(void)
 {
 	return false;
 }
 
-bool MCQTXCaptureSession::StopPreviewing(void)
+bool OXTQTXCaptureSession::StopPreviewing(void)
 {
 	return false;
 }
 
-bool MCQTXCaptureSession::PausePreviewing(void)
+bool OXTQTXCaptureSession::PausePreviewing(void)
 {
 	return false;
 }
 
-bool MCQTXCaptureSession::ResumePreviewing(void)
+bool OXTQTXCaptureSession::ResumePreviewing(void)
 {
 	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCQTXCaptureInputDevice::MCQTXCaptureInputDevice(MCQTXCaptureInputDevice *p_next, QTCaptureDevice *p_device)
+OXTQTXCaptureInputDevice::OXTQTXCaptureInputDevice(OXTQTXCaptureInputDevice *p_next, QTCaptureDevice *p_device)
 {
 	m_next = p_next;
 	m_device = [p_device retain];
 }
 
-MCQTXCaptureInputDevice::~MCQTXCaptureInputDevice(void)
+OXTQTXCaptureInputDevice::~OXTQTXCaptureInputDevice(void)
 {
 	[m_device release];
 }
 
-bool MCQTXCaptureInputDevice::IsDefaultForAudio(void)
+bool OXTQTXCaptureInputDevice::IsDefaultForAudio(void)
 {
 	return [QTCaptureDevice defaultInputDeviceWithMediaType: QTMediaTypeSound] == m_device;
 }
 
-bool MCQTXCaptureInputDevice::IsDefaultForVideo(void)
+bool OXTQTXCaptureInputDevice::IsDefaultForVideo(void)
 {
 	return [QTCaptureDevice defaultInputDeviceWithMediaType: QTMediaTypeVideo] == m_device;
 }
 
-bool MCQTXCaptureInputDevice::IsAudio(void)
+bool OXTQTXCaptureInputDevice::IsAudio(void)
 {
 	return [m_device hasMediaType: QTMediaTypeSound];
 }
 
-bool MCQTXCaptureInputDevice::IsVideo(void)
+bool OXTQTXCaptureInputDevice::IsVideo(void)
 {
 	return [m_device hasMediaType: QTMediaTypeVideo];
 }
 
-const char *MCQTXCaptureInputDevice::GetName(void)
+const char *OXTQTXCaptureInputDevice::GetName(void)
 {
 	return [[m_device localizedDisplayName] cStringUsingEncoding: NSMacOSRomanStringEncoding];
 }
 
-MCQTXCaptureInputDevice *MCQTXCaptureInputDevice::GetNext(void)
+OXTQTXCaptureInputDevice *OXTQTXCaptureInputDevice::GetNext(void)
 {
 	return m_next;
 }
 
-QTCaptureDevice *MCQTXCaptureInputDevice::GetCaptureDevice(void)
+QTCaptureDevice *OXTQTXCaptureInputDevice::GetCaptureDevice(void)
 {
 	return m_device;
 }
 
-bool MCQTXCaptureInputDevice::Create(MCQTXCaptureInputDevice *p_next, QTCaptureDevice *p_device, MCQTXCaptureInputDevice*& r_device)
+bool OXTQTXCaptureInputDevice::Create(OXTQTXCaptureInputDevice *p_next, QTCaptureDevice *p_device, OXTQTXCaptureInputDevice*& r_device)
 {
-	MCQTXCaptureInputDevice *t_device;
-	t_device = new MCQTXCaptureInputDevice(p_next, p_device);
+	OXTQTXCaptureInputDevice *t_device;
+	t_device = new OXTQTXCaptureInputDevice(p_next, p_device);
 	if (t_device == nil)
 		return false;
 	
@@ -754,41 +758,41 @@ bool MCQTXCaptureInputDevice::Create(MCQTXCaptureInputDevice *p_next, QTCaptureD
 	return true;
 }
 
-void MCQTXCaptureInputDevice::Destroy(MCQTXCaptureInputDevice *p_device)
+void OXTQTXCaptureInputDevice::Destroy(OXTQTXCaptureInputDevice *p_device)
 {
 	delete p_device;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCQTXCaptureAudioPreviewDevice::MCQTXCaptureAudioPreviewDevice(MCQTXCaptureAudioPreviewDevice *p_next)
+OXTQTXCaptureAudioPreviewDevice::OXTQTXCaptureAudioPreviewDevice(OXTQTXCaptureAudioPreviewDevice *p_next)
 {
 	m_next = p_next;
 }
 
-MCQTXCaptureAudioPreviewDevice::~MCQTXCaptureAudioPreviewDevice(void)
+OXTQTXCaptureAudioPreviewDevice::~OXTQTXCaptureAudioPreviewDevice(void)
 {
 }
 
-bool MCQTXCaptureAudioPreviewDevice::IsDefault(void)
+bool OXTQTXCaptureAudioPreviewDevice::IsDefault(void)
 {
 	return true;
 }
 
-const char *MCQTXCaptureAudioPreviewDevice::GetName(void)
+const char *OXTQTXCaptureAudioPreviewDevice::GetName(void)
 {
 	return "System";
 }
 
-MCQTXCaptureAudioPreviewDevice *MCQTXCaptureAudioPreviewDevice::GetNext(void)
+OXTQTXCaptureAudioPreviewDevice *OXTQTXCaptureAudioPreviewDevice::GetNext(void)
 {
 	return m_next;
 }
 
-bool MCQTXCaptureAudioPreviewDevice::Create(MCQTXCaptureAudioPreviewDevice *p_next, MCQTXCaptureAudioPreviewDevice*& r_device)
+bool OXTQTXCaptureAudioPreviewDevice::Create(OXTQTXCaptureAudioPreviewDevice *p_next, OXTQTXCaptureAudioPreviewDevice*& r_device)
 {
-	MCQTXCaptureAudioPreviewDevice *t_device;
-	t_device = new MCQTXCaptureAudioPreviewDevice(p_next);
+	OXTQTXCaptureAudioPreviewDevice *t_device;
+	t_device = new OXTQTXCaptureAudioPreviewDevice(p_next);
 	if (t_device == nil)
 		return false;
 	
@@ -797,15 +801,15 @@ bool MCQTXCaptureAudioPreviewDevice::Create(MCQTXCaptureAudioPreviewDevice *p_ne
 	return true;
 }
 
-void MCQTXCaptureAudioPreviewDevice::Destroy(MCQTXCaptureAudioPreviewDevice *p_device)
+void OXTQTXCaptureAudioPreviewDevice::Destroy(OXTQTXCaptureAudioPreviewDevice *p_device)
 {
 	delete p_device;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCQTXCaptureSessionFactory(MCCaptureSession*& r_session)
+bool OXTQTXCaptureSessionFactory(OXTCaptureSession*& r_session)
 {
-	r_session = new MCQTXCaptureSession;
+	r_session = new OXTQTXCaptureSession;
 	return r_session != nil;
 }

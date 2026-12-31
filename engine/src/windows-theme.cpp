@@ -40,35 +40,35 @@
 #include "w32dc.h"
 #endif
 
-static bool logfont_for_control(MCPlatformControlType p_type, LOGFONTW& r_lf)
+static bool logfont_for_control(OXTPlatformControlType p_type, LOGFONTW& r_lf)
 {
 #ifndef _SERVER
-    // OXT-Beyond: in no-UI mode (-ui) MCscreen is a plain MCUIDC (X_open),
-    // not an MCScreenDC, so there are no non-client metrics to read: the
+    // OXT-Beyond: in no-UI mode (-ui) OXTscreen is a plain OXTUIDC (X_open),
+    // not an OXTScreenDC, so there are no non-client metrics to read: the
     // cast read past the end of the object, and crashed the 32-bit engine
     // when that was the end of the heap's memory. The callers then use the
     // default UI font and size.
-    if (!MCStartupHasUI())
+    if (!OXTStartupHasUI())
         return false;
 
     // Get the font used for the non-client areas of Windows. This font
     // gets used throughout the Windows UI.
-    const NONCLIENTMETRICSW& t_ncm = ((MCScreenDC *)MCscreen)->getnonclientmetrics();
+    const NONCLIENTMETRICSW& t_ncm = ((OXTScreenDC *)OXTscreen)->getnonclientmetrics();
     if (t_ncm.cbSize != 0)
     {
         // Which LOGFONT structure contains the info for this control?
         const LOGFONTW* lf = NULL;
         switch (p_type)
         {
-            case kMCPlatformControlTypeTooltip:
+            case kOXTPlatformControlTypeTooltip:
                 lf = &t_ncm.lfStatusFont;
                 break;
                 
-            case kMCPlatformControlTypeMenu:
-            case kMCPlatformControlTypeMenuItem:
-            case kMCPlatformControlTypeOptionMenu:
-            case kMCPlatformControlTypePulldownMenu:
-            case kMCPlatformControlTypePopupMenu:
+            case kOXTPlatformControlTypeMenu:
+            case kOXTPlatformControlTypeMenuItem:
+            case kOXTPlatformControlTypeOptionMenu:
+            case kOXTPlatformControlTypePulldownMenu:
+            case kOXTPlatformControlTypePopupMenu:
                 lf = &t_ncm.lfMenuFont;
                 break;
                 
@@ -91,7 +91,7 @@ static bool logfont_for_control(MCPlatformControlType p_type, LOGFONTW& r_lf)
 #endif
 }
 
-bool MCPlatformGetControlThemePropBool(MCPlatformControlType, MCPlatformControlPart, MCPlatformControlState, MCPlatformThemeProperty, bool&)
+bool OXTPlatformGetControlThemePropBool(OXTPlatformControlType, OXTPlatformControlPart, OXTPlatformControlState, OXTPlatformThemeProperty, bool&)
 {
     return false;
 }
@@ -99,37 +99,37 @@ bool MCPlatformGetControlThemePropBool(MCPlatformControlType, MCPlatformControlP
 // Density used by default for the Win32 UI
 #define NORMAL_DENSITY  96
 
-bool MCPlatformGetControlThemePropInteger(MCPlatformControlType p_type, MCPlatformControlPart p_part, MCPlatformControlState p_state, MCPlatformThemeProperty p_prop, int& r_int)
+bool OXTPlatformGetControlThemePropInteger(OXTPlatformControlType p_type, OXTPlatformControlPart p_part, OXTPlatformControlState p_state, OXTPlatformThemeProperty p_prop, int& r_int)
 {
     bool t_found;
     t_found = false;
     
     switch (p_prop)
     {
-        case kMCPlatformThemePropertyTextSize:
+        case kOXTPlatformThemePropertyTextSize:
         {
             // Find the LOGFONT structure for the requested control type
             t_found = true;
             LOGFONTW lf;
-            if (!(p_state & kMCPlatformControlStateCompatibility) && logfont_for_control(p_type, lf))
+            if (!(p_state & kOXTPlatformControlStateCompatibility) && logfont_for_control(p_type, lf))
             {
                 // Scale compared to the "normal" windows scale
 				uint32_t t_x_dpi, t_y_dpi;
 
 #ifndef _SERVER
-				t_x_dpi = ((MCScreenDC *)MCscreen)->getscreenxdpi();
-				t_y_dpi = ((MCScreenDC *)MCscreen)->getscreenydpi();
+				t_x_dpi = ((OXTScreenDC *)OXTscreen)->getscreenxdpi();
+				t_y_dpi = ((OXTScreenDC *)OXTscreen)->getscreenydpi();
 #else
 				t_x_dpi = t_y_dpi = NORMAL_DENSITY;
 #endif
 
 				// Get the size from the LOGFONT structure
-                r_int = MCGFloat(-lf.lfHeight) / (MCGFloat(MCMax(t_x_dpi, t_y_dpi)) / NORMAL_DENSITY);
+                r_int = OXTGFloat(-lf.lfHeight) / (OXTGFloat(OXTMax(t_x_dpi, t_y_dpi)) / NORMAL_DENSITY);
             }
             else
             {
                 // The default text size depends on the Windows version
-                r_int = MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0) ? 12 : 11;
+                r_int = OXTOSVersionGetCurrent() >= OXTOSVersionMake(6,0,0) ? 12 : 11;
             }
             break;
         }
@@ -138,7 +138,7 @@ bool MCPlatformGetControlThemePropInteger(MCPlatformControlType p_type, MCPlatfo
     return t_found;
 }
 
-bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatformControlPart p_part, MCPlatformControlState p_state, MCPlatformThemeProperty p_prop, MCColor& r_color)
+bool OXTPlatformGetControlThemePropColor(OXTPlatformControlType p_type, OXTPlatformControlPart p_part, OXTPlatformControlState p_state, OXTPlatformThemeProperty p_prop, OXTColor& r_color)
 {
     bool t_found;
     t_found = false;
@@ -148,21 +148,21 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
     //-- tperry 8th November 2025: Check if we're in dark mode
     bool t_is_dark = false;
 #ifndef _SERVER
-    MCSystemAppearance t_appearance;
-    MCscreen->getsystemappearance(t_appearance);
-    t_is_dark = (t_appearance == kMCSystemAppearanceDark);
+    OXTSystemAppearance t_appearance;
+    OXTscreen->getsystemappearance(t_appearance);
+    t_is_dark = (t_appearance == kOXTSystemAppearanceDark);
 #endif
     
     switch (p_prop)
     {
-        case kMCPlatformThemePropertyTextColor:
+        case kOXTPlatformThemePropertyTextColor:
         {
             t_found = true;
-            if (p_state & kMCPlatformControlStateDisabled)
+            if (p_state & kOXTPlatformControlStateDisabled)
             {
                 t_color = COLOR_GRAYTEXT;
             }
-            else if (p_state & kMCPlatformControlStateSelected)
+            else if (p_state & kOXTPlatformControlStateSelected)
             {
                 t_color = COLOR_HIGHLIGHTTEXT;
             }
@@ -170,12 +170,12 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
             {
                 switch (p_type)
                 {
-                    case kMCPlatformControlTypeMenu:
-                    case kMCPlatformControlTypeMenuItem:
-                    case kMCPlatformControlTypeOptionMenu:
-                    case kMCPlatformControlTypePulldownMenu:
-                    case kMCPlatformControlTypePopupMenu:
-                    case kMCPlatformControlTypeComboBox:
+                    case kOXTPlatformControlTypeMenu:
+                    case kOXTPlatformControlTypeMenuItem:
+                    case kOXTPlatformControlTypeOptionMenu:
+                    case kOXTPlatformControlTypePulldownMenu:
+                    case kOXTPlatformControlTypePopupMenu:
+                    case kOXTPlatformControlTypeComboBox:
                         //-- tperry 8th November 2025: White text for menus in dark mode
                         if (t_is_dark)
                         {
@@ -185,7 +185,7 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
                         t_color = COLOR_MENUTEXT;
                         break;
                         
-                    case kMCPlatformControlTypeButton:
+                    case kOXTPlatformControlTypeButton:
                         //-- tperry 11th November 2025: White text for buttons in dark mode
                         if (t_is_dark)
                         {
@@ -211,18 +211,18 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
             break;
         }
             
-        case kMCPlatformThemePropertyBackgroundColor:
+        case kOXTPlatformThemePropertyBackgroundColor:
         {
             t_found = true;
-            if (p_state & kMCPlatformControlStateSelected)
+            if (p_state & kOXTPlatformControlStateSelected)
             {
                 switch (p_type)
                 {
-                    case kMCPlatformControlTypeMenu:
-                    case kMCPlatformControlTypeMenuItem:
-                    case kMCPlatformControlTypeOptionMenu:
-                    case kMCPlatformControlTypePulldownMenu:
-                    case kMCPlatformControlTypeComboBox:
+                    case kOXTPlatformControlTypeMenu:
+                    case kOXTPlatformControlTypeMenuItem:
+                    case kOXTPlatformControlTypeOptionMenu:
+                    case kOXTPlatformControlTypePulldownMenu:
+                    case kOXTPlatformControlTypeComboBox:
                         t_color = COLOR_MENUHILIGHT;
                         break;
                         
@@ -235,12 +235,12 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
             {
                 switch (p_type)
                 {
-                    case kMCPlatformControlTypeInputField:
-                    case kMCPlatformControlTypeList:
-                    case kMCPlatformControlTypeComboBox:
-                    case kMCPlatformControlTypeOptionMenu:
-                    case kMCPlatformControlTypePulldownMenu:
-                    case kMCPlatformControlTypePopupMenu:
+                    case kOXTPlatformControlTypeInputField:
+                    case kOXTPlatformControlTypeList:
+                    case kOXTPlatformControlTypeComboBox:
+                    case kOXTPlatformControlTypeOptionMenu:
+                    case kOXTPlatformControlTypePulldownMenu:
+                    case kOXTPlatformControlTypePopupMenu:
                         //-- tperry 8th November 2025: Respect dark mode for opaque fields and menus
                         if (t_is_dark)
                         {
@@ -255,11 +255,11 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
                             return true;
                         }
                         
-                    case kMCPlatformControlTypeMenuItem:
+                    case kOXTPlatformControlTypeMenuItem:
                         t_color = COLOR_MENU;
                         break;
                         
-                    case kMCPlatformControlTypeButton:
+                    case kOXTPlatformControlTypeButton:
                         //-- tperry 11th November 2025: Button background for dark mode
                         if (t_is_dark)
                         {
@@ -274,7 +274,7 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
                             return true;
                         }
                         
-                    case kMCPlatformControlTypeWindow:
+                    case kOXTPlatformControlTypeWindow:
                         // Use the control colour instead of the window colour
                         //t_color = COLOR_WINDOW;
                         //break;
@@ -300,23 +300,23 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
             break;
         }
             
-        case kMCPlatformThemePropertyShadowColor:
+        case kOXTPlatformThemePropertyShadowColor:
             break;
             
-        case kMCPlatformThemePropertyBorderColor:
+        case kOXTPlatformThemePropertyBorderColor:
             break;
             
-        case kMCPlatformThemePropertyFocusColor:
+        case kOXTPlatformThemePropertyFocusColor:
             break;
             
-        case kMCPlatformThemePropertyTopEdgeColor:
-        case kMCPlatformThemePropertyLeftEdgeColor:
+        case kOXTPlatformThemePropertyTopEdgeColor:
+        case kOXTPlatformThemePropertyLeftEdgeColor:
             t_found = true;
             t_color = COLOR_3DHILIGHT;
             break;
             
-        case kMCPlatformThemePropertyBottomEdgeColor:
-        case kMCPlatformThemePropertyRightEdgeColor:
+        case kOXTPlatformThemePropertyBottomEdgeColor:
+        case kOXTPlatformThemePropertyRightEdgeColor:
             t_found = true;
             t_color = COLOR_3DSHADOW;
             break;
@@ -335,41 +335,41 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
     return t_found;
 }
 
-bool MCPlatformGetControlThemePropFont(MCPlatformControlType p_type, MCPlatformControlPart p_part, MCPlatformControlState p_state, MCPlatformThemeProperty p_prop, MCFontRef& r_font)
+bool OXTPlatformGetControlThemePropFont(OXTPlatformControlType p_type, OXTPlatformControlPart p_part, OXTPlatformControlState p_state, OXTPlatformThemeProperty p_prop, OXTFontRef& r_font)
 {
     switch (p_prop)
     {
-        case kMCPlatformThemePropertyTextFont:
+        case kOXTPlatformThemePropertyTextFont:
         {
             // Note that we only look up the font outside of compatibility mode
             LOGFONTW lf;
-            if (!(p_state & kMCPlatformControlStateCompatibility) && logfont_for_control(p_type, lf))
+            if (!(p_state & kOXTPlatformControlStateCompatibility) && logfont_for_control(p_type, lf))
             {
                 // Get the size of the font we should be using
 				int t_fontsize;
-				MCPlatformGetControlThemePropInteger(p_type, p_part, p_state, kMCPlatformThemePropertyTextSize, t_fontsize);
+				OXTPlatformGetControlThemePropInteger(p_type, p_part, p_state, kOXTPlatformThemePropertyTextSize, t_fontsize);
 				
 				// Get the font name and size from the LOGFONT structure and
                 // create a font from it.
-                MCAutoStringRef t_font_name_string;
-                MCNewAutoNameRef t_font_name;
-                if (MCStringCreateWithWString(lf.lfFaceName, &t_font_name_string)
-                    && MCNameCreate(*t_font_name_string, &t_font_name))
-                    return MCFontCreate(*t_font_name, 0, t_fontsize, r_font);
+                OXTAutoStringRef t_font_name_string;
+                OXTNewAutoNameRef t_font_name;
+                if (OXTStringCreateWithWString(lf.lfFaceName, &t_font_name_string)
+                    && OXTNameCreate(*t_font_name_string, &t_font_name))
+                    return OXTFontCreate(*t_font_name, 0, t_fontsize, r_font);
             }
             else
             {
                 int t_fontsize;
-                MCPlatformGetControlThemePropInteger(p_type, p_part, p_state, kMCPlatformThemePropertyTextSize, t_fontsize);
-                if (MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0))
+                OXTPlatformGetControlThemePropInteger(p_type, p_part, p_state, kOXTPlatformThemePropertyTextSize, t_fontsize);
+                if (OXTOSVersionGetCurrent() >= OXTOSVersionMake(6,0,0))
                 {
                     // Return the Vista+ UI font
-                    return MCFontCreate(MCNAME("Segoe UI"), 0, t_fontsize, r_font);
+                    return OXTFontCreate(OXTNAME("Segoe UI"), 0, t_fontsize, r_font);
                 }
                 else
                 {
                     // Return the Windows XP UI font
-                    return MCFontCreate(MCNAME("Tahoma"), 0, t_fontsize, r_font);
+                    return OXTFontCreate(OXTNAME("Tahoma"), 0, t_fontsize, r_font);
                 }
                 
             }

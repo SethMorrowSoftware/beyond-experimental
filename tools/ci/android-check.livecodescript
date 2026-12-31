@@ -114,7 +114,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- android_check.py device prints them), and turns kFailColor when any
 -- failed. A Java layer that throws does not stop the app: the engine's
 -- call into Java clears the exception (engine/src/mblandroiddc.cpp; its
--- MCLog line is compiled out of a release engine, so the log says
+-- OXTLog line is compiled out of a release engine, so the log says
 -- nothing) and the call answers no notification. LiveCode 9.6.3's layer
 -- does that on Android 13 (Android builder run 42157367103). Its builds
 -- declare POST_NOTIFICATIONS (the Android card's "Post Notifications"), so
@@ -147,7 +147,7 @@ constant kProbeWait = 20
 -- background the other of two greens (kRunColor and kBusyColor, which the
 -- device check reads as the same) and sets the text of its field, so that
 -- the engine redraws the whole screen, or has drawn it and yielded to
--- Android's thread to show it (MCScreenDC's updatewindow), much of the
+-- Android's thread to show it (OXTScreenDC's updatewindow), much of the
 -- time. Android 16 relaunching an app for a density change in the middle
 -- of that hung LiveCode 9.6.3's engine for good (runs 42558963677 and
 -- 42593463112, the app probe's field redrawing its caret); android_check.py

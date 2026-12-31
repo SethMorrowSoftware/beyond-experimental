@@ -30,7 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * ================================================================ */
 
 
-extern "C" void MCEmscriptenBlitToWindowCanvas(uint32_t p_window_id,
+extern "C" void OXTEmscriptenBlitToWindowCanvas(uint32_t p_window_id,
                                                const uint8_t* p_rgba_buffer,
                                                uint32_t p_dest_x,
                                                uint32_t p_dest_y,
@@ -42,17 +42,17 @@ extern "C" void MCEmscriptenBlitToWindowCanvas(uint32_t p_window_id,
  * HTML canvas surface
  * ================================================================ */
 
-MCHtmlCanvasStackSurface::MCHtmlCanvasStackSurface(uint32_t p_window_id, const MCGIntegerRectangle& p_rect)
+OXTHtmlCanvasStackSurface::OXTHtmlCanvasStackSurface(uint32_t p_window_id, const OXTGIntegerRectangle& p_rect)
 	: m_window_id(p_window_id), m_rect(p_rect), m_surface(nil)
 {
 }
 
-MCHtmlCanvasStackSurface::~MCHtmlCanvasStackSurface()
+OXTHtmlCanvasStackSurface::~OXTHtmlCanvasStackSurface()
 {
 	delete[] m_surface;
 }
 
-bool MCHtmlCanvasStackSurface::Lock()
+bool OXTHtmlCanvasStackSurface::Lock()
 {
 	if (m_surface != nil)
 		return false;
@@ -61,15 +61,15 @@ bool MCHtmlCanvasStackSurface::Lock()
 	if (m_surface == nil)
 		return false;
 
-	SetPixels(m_surface, m_rect.size.width * sizeof(uint32_t), m_rect, kMCGRasterFormat_ARGB);
+	SetPixels(m_surface, m_rect.size.width * sizeof(uint32_t), m_rect, kOXTGRasterFormat_ARGB);
 	return true;
 }
 
-void MCHtmlCanvasStackSurface::Unlock()
+void OXTHtmlCanvasStackSurface::Unlock()
 {
 	if (!HasPixels())
 		return;
 
 	TakePixels();
-	MCEmscriptenBlitToWindowCanvas(m_window_id, m_surface, m_rect.origin.x, m_rect.origin.y, m_rect.size.width, m_rect.size.height);
+	OXTEmscriptenBlitToWindowCanvas(m_window_id, m_surface, m_rect.origin.x, m_rect.origin.y, m_rect.size.width, m_rect.size.height);
 }

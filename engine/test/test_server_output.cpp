@@ -39,49 +39,49 @@ struct ServerOutput : public ::testing::Test
 
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
-		m_headers = MCServerGetHeaderCount();
-		m_cookies = MCServerGetCookieCount();
+		ASSERT_TRUE(OXTInitialize());
+		m_headers = OXTServerGetHeaderCount();
+		m_cookies = OXTServerGetCookieCount();
 	}
 
 	void TearDown() override
 	{
-		MCFinalize();
+		OXTFinalize();
 	}
 };
 
 TEST_F(ServerOutput, HeaderTakesThePlaceOfTheLastOneWithItsName)
 {
-	MCServerPutHeader(MCSTR("X-Test-One: a"), false);
-	MCServerPutHeader(MCSTR("X-Test-Two: b"), false);
-	ASSERT_EQ(m_headers + 2, MCServerGetHeaderCount());
+	OXTServerPutHeader(OXTSTR("X-Test-One: a"), false);
+	OXTServerPutHeader(OXTSTR("X-Test-Two: b"), false);
+	ASSERT_EQ(m_headers + 2, OXTServerGetHeaderCount());
 
-	MCServerPutHeader(MCSTR("x-test-one: c"), false);
-	ASSERT_EQ(m_headers + 2, MCServerGetHeaderCount());
-	EXPECT_STREQ("x-test-one: c", MCServerGetHeader(m_headers));
-	EXPECT_STREQ("X-Test-Two: b", MCServerGetHeader(m_headers + 1));
+	OXTServerPutHeader(OXTSTR("x-test-one: c"), false);
+	ASSERT_EQ(m_headers + 2, OXTServerGetHeaderCount());
+	EXPECT_STREQ("x-test-one: c", OXTServerGetHeader(m_headers));
+	EXPECT_STREQ("X-Test-Two: b", OXTServerGetHeader(m_headers + 1));
 
-	MCServerPutHeader(MCSTR("X-Test-One: d"), true);
-	ASSERT_EQ(m_headers + 3, MCServerGetHeaderCount());
-	EXPECT_STREQ("X-Test-One: d", MCServerGetHeader(m_headers + 2));
+	OXTServerPutHeader(OXTSTR("X-Test-One: d"), true);
+	ASSERT_EQ(m_headers + 3, OXTServerGetHeaderCount());
+	EXPECT_STREQ("X-Test-One: d", OXTServerGetHeader(m_headers + 2));
 
 	// The last one, not the first
-	MCServerPutHeader(MCSTR("X-Test-One: e"), false);
-	ASSERT_EQ(m_headers + 3, MCServerGetHeaderCount());
-	EXPECT_STREQ("x-test-one: c", MCServerGetHeader(m_headers));
-	EXPECT_STREQ("X-Test-One: e", MCServerGetHeader(m_headers + 2));
+	OXTServerPutHeader(OXTSTR("X-Test-One: e"), false);
+	ASSERT_EQ(m_headers + 3, OXTServerGetHeaderCount());
+	EXPECT_STREQ("x-test-one: c", OXTServerGetHeader(m_headers));
+	EXPECT_STREQ("X-Test-One: e", OXTServerGetHeader(m_headers + 2));
 
-	MCServerPutHeader(MCSTR("no colon"), true);
-	EXPECT_EQ(m_headers + 3, MCServerGetHeaderCount());
+	OXTServerPutHeader(OXTSTR("no colon"), true);
+	EXPECT_EQ(m_headers + 3, OXTServerGetHeaderCount());
 }
 
 TEST_F(ServerOutput, CookieKeepsWhatItWasPutWith)
 {
-	ASSERT_TRUE(MCServerSetCookie(MCSTR("test1"), MCSTR("a b"), 77, MCSTR("/p"), MCSTR("example.org"), true, false));
-	ASSERT_TRUE(MCServerSetCookie(MCSTR("test2"), MCSTR("c"), 0, kMCEmptyString, kMCEmptyString, false, true));
-	ASSERT_EQ(m_cookies + 2, MCServerGetCookieCount());
+	ASSERT_TRUE(OXTServerSetCookie(OXTSTR("test1"), OXTSTR("a b"), 77, OXTSTR("/p"), OXTSTR("example.org"), true, false));
+	ASSERT_TRUE(OXTServerSetCookie(OXTSTR("test2"), OXTSTR("c"), 0, kOXTEmptyString, kOXTEmptyString, false, true));
+	ASSERT_EQ(m_cookies + 2, OXTServerGetCookieCount());
 
-	const MCServerCookie& t_one = MCServerGetCookie(m_cookies);
+	const OXTServerCookie& t_one = OXTServerGetCookie(m_cookies);
 	EXPECT_STREQ("test1", t_one . name);
 	EXPECT_STREQ("a+b", t_one . value);
 	EXPECT_STREQ("/p", t_one . path);
@@ -89,9 +89,9 @@ TEST_F(ServerOutput, CookieKeepsWhatItWasPutWith)
 	EXPECT_EQ(77u, t_one . expires);
 	EXPECT_TRUE(t_one . secure);
 	EXPECT_FALSE(t_one . http_only);
-	EXPECT_EQ(intenum_t(kMCServerCookieSameSiteNone), t_one . same_site);
+	EXPECT_EQ(intenum_t(kOXTServerCookieSameSiteNone), t_one . same_site);
 
-	const MCServerCookie& t_two = MCServerGetCookie(m_cookies + 1);
+	const OXTServerCookie& t_two = OXTServerGetCookie(m_cookies + 1);
 	EXPECT_STREQ("test2", t_two . name);
 	EXPECT_STREQ("", t_two . path);
 	EXPECT_FALSE(t_two . secure);
@@ -100,17 +100,17 @@ TEST_F(ServerOutput, CookieKeepsWhatItWasPutWith)
 
 TEST_F(ServerOutput, SessionCookieIsLiveCodesUntilAScriptSaysOtherwise)
 {
-	EXPECT_FALSE(MCServerGetSessionSettings() . cookie_secure);
-	EXPECT_EQ(intenum_t(kMCServerCookieSameSiteNone), MCServerGetSessionSettings() . cookie_same_site);
-	EXPECT_FALSE(MCServerGetSessionSettings() . strict_mode);
+	EXPECT_FALSE(OXTServerGetSessionSettings() . cookie_secure);
+	EXPECT_EQ(intenum_t(kOXTServerCookieSameSiteNone), OXTServerGetSessionSettings() . cookie_same_site);
+	EXPECT_FALSE(OXTServerGetSessionSettings() . strict_mode);
 
-	ASSERT_TRUE(MCServerSetSessionCookie(MCSTR("testsession"), MCSTR("id"), 0));
-	ASSERT_EQ(m_cookies + 1, MCServerGetCookieCount());
-	const MCServerCookie& t_cookie = MCServerGetCookie(m_cookies);
+	ASSERT_TRUE(OXTServerSetSessionCookie(OXTSTR("testsession"), OXTSTR("id"), 0));
+	ASSERT_EQ(m_cookies + 1, OXTServerGetCookieCount());
+	const OXTServerCookie& t_cookie = OXTServerGetCookie(m_cookies);
 	EXPECT_STREQ("testsession", t_cookie . name);
 	EXPECT_FALSE(t_cookie . secure);
 	EXPECT_TRUE(t_cookie . http_only);
-	EXPECT_EQ(intenum_t(kMCServerCookieSameSiteNone), t_cookie . same_site);
+	EXPECT_EQ(intenum_t(kOXTServerCookieSameSiteNone), t_cookie . same_site);
 }
 
 // An engine that no web server started

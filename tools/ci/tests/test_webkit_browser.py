@@ -118,8 +118,8 @@ class Choice(unittest.TestCase):
 
     def test_factories_on_linux(self):
         source = read('libbrowser', 'src', 'libbrowser_lnx_factories.cpp')
-        cef = source.index('{ "CEF", nil, MCCefBrowserFactoryCreate }')
-        webkit = source.index('{ "WebKitGTK", nil, MCWebKitGtkBrowserFactoryCreate }')
+        cef = source.index('{ "CEF", nil, OXTCefBrowserFactoryCreate }')
+        webkit = source.index('{ "WebKitGTK", nil, OXTWebKitGtkBrowserFactoryCreate }')
         self.assertLess(cef, webkit)
         # WebKitGTK on every architecture, CEF on x86-64 only
         self.assertNotIn('#endif', source[webkit:])
@@ -130,11 +130,11 @@ class Choice(unittest.TestCase):
 
     def test_backend_variable(self):
         source = read('libbrowser', 'src', 'libbrowser.cpp')
-        body = source[source.index('bool MCBrowserFactoryGet('):]
+        body = source[source.index('bool OXTBrowserFactoryGet('):]
         self.assertIn('getenv("OXT_BROWSER_BACKEND")', body)
         # matched against the factories' own names, so an unknown value
         # falls through to the default order
-        self.assertIn('MCCStringEqualCaseless(t_backend, s_factory_list[i].factory_id)', body)
+        self.assertIn('OXTCStringEqualCaseless(t_backend, s_factory_list[i].factory_id)', body)
 
     def test_helper_loads_webkitgtk_at_run_time(self):
         helper = read('libbrowser', 'src', 'libbrowser_webkitprocess_lnx.cpp')

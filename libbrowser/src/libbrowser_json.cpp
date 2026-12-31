@@ -18,7 +18,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
  * call, as the WebKitGTK browser's helper hands them on (the page makes the
  * JSON; see libbrowser_webkitprocess_lnx.cpp).
  *
- * The values are those CEF gives for the same call (MCCefV8ArrayToList,
+ * The values are those CEF gives for the same call (OXTCefV8ArrayToList,
  * libbrowser_cefprocess.cpp): true and false are booleans; a number that is
  * whole and fits in 32 bits is an integer, any other a double; text is
  * UTF-8; an array is a list and an object a dictionary. CEF gives any other
@@ -46,12 +46,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class MCBrowserJSONReader
+class OXTBrowserJSONReader
 {
 public:
-	MCBrowserJSONReader(const char *p_text) : m_text(p_text), m_depth(0) {}
+	OXTBrowserJSONReader(const char *p_text) : m_text(p_text), m_depth(0) {}
 
-	bool ReadTopList(MCBrowserListRef &r_list)
+	bool ReadTopList(OXTBrowserListRef &r_list)
 	{
 		SkipSpace();
 		if (*m_text != '[')
@@ -61,7 +61,7 @@ public:
 		SkipSpace();
 		if (*m_text != '\0')
 		{
-			MCBrowserListRelease(r_list);
+			OXTBrowserListRelease(r_list);
 			r_list = nil;
 			return false;
 		}
@@ -85,16 +85,16 @@ private:
 		int32_t integer;
 		double number;
 		std::string string;
-		MCBrowserListRef list;
-		MCBrowserDictionaryRef dictionary;
+		OXTBrowserListRef list;
+		OXTBrowserDictionaryRef dictionary;
 
 		Value() : kind(kNone), boolean(false), integer(0), number(0), list(nil), dictionary(nil) {}
 		~Value()
 		{
 			if (list != nil)
-				MCBrowserListRelease(list);
+				OXTBrowserListRelease(list);
 			if (dictionary != nil)
-				MCBrowserDictionaryRelease(dictionary);
+				OXTBrowserDictionaryRelease(dictionary);
 		}
 	};
 
@@ -317,42 +317,42 @@ private:
 		}
 	}
 
-	bool Append(MCBrowserListRef p_list, const Value &p_value)
+	bool Append(OXTBrowserListRef p_list, const Value &p_value)
 	{
 		switch (p_value.kind)
 		{
-			case kBoolean: return MCBrowserListAppendBoolean(p_list, p_value.boolean);
-			case kInteger: return MCBrowserListAppendInteger(p_list, p_value.integer);
-			case kDouble: return MCBrowserListAppendDouble(p_list, p_value.number);
-			case kString: return MCBrowserListAppendUTF8String(p_list, p_value.string.c_str());
-			case kList: return MCBrowserListAppendList(p_list, p_value.list);
-			case kDictionary: return MCBrowserListAppendDictionary(p_list, p_value.dictionary);
+			case kBoolean: return OXTBrowserListAppendBoolean(p_list, p_value.boolean);
+			case kInteger: return OXTBrowserListAppendInteger(p_list, p_value.integer);
+			case kDouble: return OXTBrowserListAppendDouble(p_list, p_value.number);
+			case kString: return OXTBrowserListAppendUTF8String(p_list, p_value.string.c_str());
+			case kList: return OXTBrowserListAppendList(p_list, p_value.list);
+			case kDictionary: return OXTBrowserListAppendDictionary(p_list, p_value.dictionary);
 			default: return false;
 		}
 	}
 
-	bool Set(MCBrowserDictionaryRef p_dict, const char *p_key, const Value &p_value)
+	bool Set(OXTBrowserDictionaryRef p_dict, const char *p_key, const Value &p_value)
 	{
 		switch (p_value.kind)
 		{
-			case kBoolean: return MCBrowserDictionarySetBoolean(p_dict, p_key, p_value.boolean);
-			case kInteger: return MCBrowserDictionarySetInteger(p_dict, p_key, p_value.integer);
-			case kDouble: return MCBrowserDictionarySetDouble(p_dict, p_key, p_value.number);
-			case kString: return MCBrowserDictionarySetUTF8String(p_dict, p_key, p_value.string.c_str());
-			case kList: return MCBrowserDictionarySetList(p_dict, p_key, p_value.list);
-			case kDictionary: return MCBrowserDictionarySetDictionary(p_dict, p_key, p_value.dictionary);
+			case kBoolean: return OXTBrowserDictionarySetBoolean(p_dict, p_key, p_value.boolean);
+			case kInteger: return OXTBrowserDictionarySetInteger(p_dict, p_key, p_value.integer);
+			case kDouble: return OXTBrowserDictionarySetDouble(p_dict, p_key, p_value.number);
+			case kString: return OXTBrowserDictionarySetUTF8String(p_dict, p_key, p_value.string.c_str());
+			case kList: return OXTBrowserDictionarySetList(p_dict, p_key, p_value.list);
+			case kDictionary: return OXTBrowserDictionarySetDictionary(p_dict, p_key, p_value.dictionary);
 			default: return false;
 		}
 	}
 
-	bool ReadList(MCBrowserListRef &r_list)
+	bool ReadList(OXTBrowserListRef &r_list)
 	{
 		if (*m_text != '[' || ++m_depth > kMaxDepth)
 			return false;
 		m_text++;
 
-		MCBrowserListRef t_list = nil;
-		if (!MCBrowserListCreate(t_list))
+		OXTBrowserListRef t_list = nil;
+		if (!OXTBrowserListCreate(t_list))
 			return false;
 
 		bool t_success = true;
@@ -383,21 +383,21 @@ private:
 		m_depth--;
 		if (!t_success)
 		{
-			MCBrowserListRelease(t_list);
+			OXTBrowserListRelease(t_list);
 			return false;
 		}
 		r_list = t_list;
 		return true;
 	}
 
-	bool ReadDictionary(MCBrowserDictionaryRef &r_dict)
+	bool ReadDictionary(OXTBrowserDictionaryRef &r_dict)
 	{
 		if (*m_text != '{' || ++m_depth > kMaxDepth)
 			return false;
 		m_text++;
 
-		MCBrowserDictionaryRef t_dict = nil;
-		if (!MCBrowserDictionaryCreate(t_dict))
+		OXTBrowserDictionaryRef t_dict = nil;
+		if (!OXTBrowserDictionaryCreate(t_dict))
 			return false;
 
 		bool t_success = true;
@@ -439,7 +439,7 @@ private:
 		m_depth--;
 		if (!t_success)
 		{
-			MCBrowserDictionaryRelease(t_dict);
+			OXTBrowserDictionaryRelease(t_dict);
 			return false;
 		}
 		r_dict = t_dict;
@@ -451,11 +451,11 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCBrowserListCreateFromJSON(const char *p_json, MCBrowserListRef &r_list)
+bool OXTBrowserListCreateFromJSON(const char *p_json, OXTBrowserListRef &r_list)
 {
 	if (p_json == nil)
 		return false;
 
-	MCBrowserJSONReader t_reader(p_json);
+	OXTBrowserJSONReader t_reader(p_json);
 	return t_reader.ReadTopList(r_list);
 }

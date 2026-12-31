@@ -31,32 +31,32 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStatement::MCStatement()
+OXTStatement::OXTStatement()
 {
 	line = pos = 0;
 	next = NULL;
 }
 
-MCStatement::~MCStatement()
+OXTStatement::~OXTStatement()
 {}
 
-Parse_stat MCStatement::parse(MCScriptPoint &sp)
+Parse_stat OXTStatement::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	return PS_NORMAL;
 }
 
-void MCStatement::exec_ctxt(MCExecContext&)
+void OXTStatement::exec_ctxt(OXTExecContext&)
 {
 	fprintf(stderr, "ERROR: exec method for statement not implemented properly\n");
 }
 
-uint4 MCStatement::linecount()
+uint4 OXTStatement::linecount()
 {
 	return 1;
 }
 
-uint4 MCStatement::countlines(MCStatement *stmp)
+uint4 OXTStatement::countlines(OXTStatement *stmp)
 {
 	uint4 count = 0;
 	while (stmp != NULL)
@@ -70,17 +70,17 @@ uint4 MCStatement::countlines(MCStatement *stmp)
 // OXT-Beyond: Statements that are in one which is being deleted (in an "if", a "try") wait
 //   here until it is gone, and are not deleted by it: a script can have more of them in
 //   each other than there is room for on the stack.
-static MCStatement *s_waiting_statements = nil;
+static OXTStatement *s_waiting_statements = nil;
 static bool s_deleting_statements = false;
 
-void MCStatement::deletestatements(MCStatement *start)
+void OXTStatement::deletestatements(OXTStatement *start)
 {
 	if (start == nil)
 		return;
 
 	if (s_deleting_statements)
 	{
-		MCStatement *t_last = start;
+		OXTStatement *t_last = start;
 		while (t_last -> next != nil)
 			t_last = t_last -> next;
 		t_last -> next = s_waiting_statements;
@@ -92,17 +92,17 @@ void MCStatement::deletestatements(MCStatement *start)
 	s_waiting_statements = start;
 	while (s_waiting_statements != nil)
 	{
-		MCStatement *t_statement = s_waiting_statements;
+		OXTStatement *t_statement = s_waiting_statements;
 		s_waiting_statements = t_statement -> next;
 		delete t_statement;
 	}
 	s_deleting_statements = false;
 }
 
-Parse_stat MCStatement::getparams(MCScriptPoint &sp, MCParameter **params)
+Parse_stat OXTStatement::getparams(OXTScriptPoint &sp, OXTParameter **params)
 {
 	Boolean needparam = False;
-	MCParameter *pptr = NULL;
+	OXTParameter *pptr = NULL;
 	while (True)
 	{
 		if (sp.skip_token(SP_COMMAND, TT_ELSE, S_UNDEFINED) == PS_NORMAL)
@@ -130,7 +130,7 @@ Parse_stat MCStatement::getparams(MCScriptPoint &sp, MCParameter **params)
 			sp.backup();
 			return PS_NORMAL;
 		}
-		MCParameter *newptr = new (nothrow) MCParameter;
+		OXTParameter *newptr = new (nothrow) OXTParameter;
 		if (newptr->parse(sp) != PS_NORMAL)
 		{
 			delete newptr;
@@ -170,7 +170,7 @@ Parse_stat MCStatement::getparams(MCScriptPoint &sp, MCParameter **params)
 	return PS_NORMAL;
 }
 
-Parse_stat MCStatement::getmods(MCScriptPoint &sp, uint2 &mstate)
+Parse_stat OXTStatement::getmods(OXTScriptPoint &sp, uint2 &mstate)
 {
 	Symbol_type type;
 	const LT *te;
@@ -230,7 +230,7 @@ Parse_stat MCStatement::getmods(MCScriptPoint &sp, uint2 &mstate)
 	return PS_NORMAL;
 }
 
-Parse_stat MCStatement::gettime(MCScriptPoint &sp, MCExpression **in,
+Parse_stat OXTStatement::gettime(OXTScriptPoint &sp, OXTExpression **in,
                                 Functions &units)
 {
 	if (sp.skip_token(SP_FACTOR, TT_IN) == PS_NORMAL)
@@ -255,7 +255,7 @@ Parse_stat MCStatement::gettime(MCScriptPoint &sp, MCExpression **in,
 	return PS_NORMAL;
 }
 
-void MCStatement::initpoint(MCScriptPoint &sp)
+void OXTStatement::initpoint(OXTScriptPoint &sp)
 {
 	line = sp.getline();
 	pos = sp.getpos();

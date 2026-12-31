@@ -21,6 +21,10 @@ script "oxt_ide_compile_check"
 --                    line) not to check (optional): tools/ci/
 --                    run_livecode_check.py leaves out a file that made the
 --                    engine crash and checks the rest in a second run
+--    OXT_CHECK_LOG   file to write all of the output to as well, line by
+--                    line (optional): Beyond Checkup (tools/checkup) reads
+--                    it, which cannot read the stdout of an engine that it
+--                    starts on Windows
 --
 -- What is compiled:
 --    - every script-only stack (*.livecodescript, *.oxtscript) under
@@ -83,6 +87,16 @@ local sStrict
 local sStrictOn
 local sStrictCount
 
+-- Writes a line of output
+private command say pLine
+   write pLine & return to stdout
+   if $OXT_CHECK_LOG is not empty then
+      open file $OXT_CHECK_LOG for binary append
+      write textEncode(pLine & return, "UTF-8") to file $OXT_CHECK_LOG
+      close file $OXT_CHECK_LOG
+   end if
+end say
+
 on startup
    local tStart, tOut, tScriptOnly, tBinary
    put the milliseconds into tStart
@@ -103,16 +117,16 @@ on startup
    put $OXT_CHECK_OUT into tOut
    replace "\" with "/" in sRoot
    if the last char of sRoot is "/" then delete the last char of sRoot
-   write "INFO version=" & the version & " build=" & the buildNumber & " environment=" & the environment & return to stdout
+   say "INFO version=" & the version & " build=" & the buildNumber & " environment=" & the environment
    if sRoot is empty or there is not a folder sRoot then
-      write "FATAL OXT_CHECK_ROOT is not a folder: " & sRoot & return to stdout
+      say "FATAL OXT_CHECK_ROOT is not a folder: " & sRoot
       quit 2
    end if
    if there is not a folder (sRoot & "/Toolset") then
-      write "FATAL no Toolset folder in " & sRoot & return to stdout
+      say "FATAL no Toolset folder in " & sRoot
       quit 2
    end if
-   write "INFO root=" & sRoot & return to stdout
+   say "INFO root=" & sRoot
 
    try
       create stack "oxt_ide_compile_check_scratch"
@@ -133,7 +147,7 @@ on startup
       if $OXT_CHECK_EXCLUDE_FILE is not empty then
          excludePaths $OXT_CHECK_EXCLUDE_FILE, tScriptOnly, tBinary
       end if
-      write "INFO script-only stacks=" & the number of lines of tScriptOnly & " binary stacks=" & the number of lines of tBinary & return to stdout
+      say "INFO script-only stacks=" & the number of lines of tScriptOnly & " binary stacks=" & the number of lines of tBinary
 
       repeat for each line tRel in tScriptOnly
          checkScriptOnlyStack tRel
@@ -142,25 +156,25 @@ on startup
          checkBinaryStack tRel
       end repeat
    catch tError
-      write "FATAL script error in the checker: " & oneLine(tError) & return to stdout
+      say "FATAL script error in the checker: " & oneLine(tError)
       quit 2
    end try
 
    if tOut is not empty then
       put textEncode(sErrors, "UTF-8") into URL ("binfile:" & tOut)
       if the result is not empty then
-         write "FATAL could not write " & tOut & ": " & the result & return to stdout
+         say "FATAL could not write " & tOut & ": " & the result
          quit 2
       end if
    end if
    if sStrictOn then
       put textEncode(sStrict, "UTF-8") into URL ("binfile:" & $OXT_CHECK_STRICT_OUT)
       if the result is not empty then
-         write "FATAL could not write " & $OXT_CHECK_STRICT_OUT & ": " & the result & return to stdout
+         say "FATAL could not write " & $OXT_CHECK_STRICT_OUT & ": " & the result
          quit 2
       end if
    end if
-   write "SUMMARY files=" & sFileCount & " objects=" & sObjectCount & " scripts=" & sScriptCount & " errors=" & sErrorCount & " strict=" & sStrictCount & " seconds=" & round((the milliseconds - tStart) / 1000, 1) & return to stdout
+   say "SUMMARY files=" & sFileCount & " objects=" & sObjectCount & " scripts=" & sScriptCount & " errors=" & sErrorCount & " strict=" & sStrictCount & " seconds=" & round((the milliseconds - tStart) / 1000, 1)
    quit 0
 end startup
 
@@ -211,7 +225,7 @@ private command excludePaths pFile, @xScriptOnly, @xBinary
       end if
    end repeat
    set the wholeMatches to false
-   write "INFO excluded=" & tCount & return to stdout
+   say "INFO excluded=" & tCount
 end excludePaths
 
 -- Sorts a path list the same way on every run and machine
@@ -249,7 +263,7 @@ private command addError pRel, pObject, pLine, pMessage
    put pRel & " | " & oneLine(pObject) & " | line " & pLine & " | " & oneLine(pMessage) into tRecord
    put tRecord & return after sErrors
    add 1 to sErrorCount
-   write "ERROR " & tRecord & return to stdout
+   say "ERROR " & tRecord
 end addError
 
 -- Loads a stack file into memory without opening it and returns the short
@@ -282,7 +296,7 @@ private command unloadStack pName
          end repeat
          delete stack pName
       catch tError
-         write "WARNING could not remove stack " & quote & pName & quote & " from memory: " & oneLine(tError) & return to stdout
+         say "WARNING could not remove stack " & quote & pName & quote & " from memory: " & oneLine(tError)
       end try
    end try
 end unloadStack
@@ -371,7 +385,7 @@ private command checkStrict pScript, pRel, pObject
    if tStopped then put "+" after tCount
    put pRel & " | " & oneLine(pObject) & " | " & tCount & return after sStrict
    add 1 to sStrictCount
-   write "STRICT " & pRel & " | " & oneLine(pObject) & " | " & tCount & return to stdout
+   say "STRICT " & pRel & " | " & oneLine(pObject) & " | " & tCount
 end checkStrict
 
 private function strictContinued pLine
@@ -476,7 +490,7 @@ end headerLineCount
 private command checkScriptOnlyStack pRel
    local tName, tBody
    add 1 to sFileCount
-   write "FILE " & pRel & return to stdout
+   say "FILE " & pRel
    try
       put loadStack(pRel) into tName
    catch tError
@@ -496,7 +510,7 @@ end checkScriptOnlyStack
 private command checkBinaryStack pRel
    local tName
    add 1 to sFileCount
-   write "FILE " & pRel & return to stdout
+   say "FILE " & pRel
    try
       put loadStack(pRel) into tName
    catch tError

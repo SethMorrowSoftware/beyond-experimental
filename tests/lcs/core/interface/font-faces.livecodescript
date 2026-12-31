@@ -215,7 +215,7 @@ on TestCondensedFacesDrawCondensed
    -- a condensed face draws narrower than its family's plain face. On
    -- Windows a LOGFONT holds no width: where a face's GDI family is its
    -- DirectWrite family the width is carried beside the font
-   -- (MCGFontSetPlatformFaceStretch), or the face drew at normal width
+   -- (OXTGFontSetPlatformFaceStretch), or the face drew at normal width
    local tCount, tWide, tFamily, tFaces
    put 0 into tCount
    put empty into tWide

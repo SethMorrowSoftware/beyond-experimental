@@ -67,7 +67,7 @@ public:
 	fd_set *Get(void) { return m_sets.Ptr(); }
 
 private:
-	MCAutoArray<fd_set> m_sets;
+	OXTAutoArray<fd_set> m_sets;
 };
 
 bool IsClosed(int p_descriptor)
@@ -79,22 +79,22 @@ bool IsClosed(int p_descriptor)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCSocketWatcher::MCSocketWatcher(void (*p_tell)(void))
+OXTSocketWatcher::OXTSocketWatcher(void (*p_tell)(void))
 	: m_tell(p_tell), m_running(false), m_sockets_changed(false), m_holding(false), m_woken(false), m_stopping(false)
 {
 	pthread_mutex_init(&m_lock, nullptr);
 }
 
-bool MCSocketWatcher::Start(void)
+bool OXTSocketWatcher::Start(void)
 {
-	if (!m_wake.Open() || !MCUnixSetNonBlocking(m_wake.GetReadEnd()) || !MCUnixSetNonBlocking(m_wake.GetWriteEnd()))
+	if (!m_wake.Open() || !OXTUnixSetNonBlocking(m_wake.GetReadEnd()) || !OXTUnixSetNonBlocking(m_wake.GetWriteEnd()))
 		return false;
 
-	m_running = MCUnixStartThread(Run, this, m_thread);
+	m_running = OXTUnixStartThread(Run, this, m_thread);
 	return m_running;
 }
 
-void MCSocketWatcher::Stop(void)
+void OXTSocketWatcher::Stop(void)
 {
 	if (!m_running)
 		return;
@@ -112,7 +112,7 @@ void MCSocketWatcher::Stop(void)
 }
 
 // With the lock
-void MCSocketWatcher::Wake(void)
+void OXTSocketWatcher::Wake(void)
 {
 	if (m_woken)
 		return;
@@ -121,7 +121,7 @@ void MCSocketWatcher::Wake(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSocketWatcher::Watch(const MCWatchedSocket *p_sockets, uindex_t p_count)
+bool OXTSocketWatcher::Watch(const OXTWatchedSocket *p_sockets, uindex_t p_count)
 {
 	if (!m_running && !Start())
 		return false;
@@ -151,14 +151,14 @@ bool MCSocketWatcher::Watch(const MCWatchedSocket *p_sockets, uindex_t p_count)
 	return t_success;
 }
 
-void MCSocketWatcher::TakeFound(MCAutoArray<MCWatchedSocket>& r_found)
+void OXTSocketWatcher::TakeFound(OXTAutoArray<OXTWatchedSocket>& r_found)
 {
 	pthread_mutex_lock(&m_lock);
 	m_found.Take(r_found.PtrRef(), r_found.SizeRef());
 	pthread_mutex_unlock(&m_lock);
 }
 
-void MCSocketWatcher::LookAgain(void)
+void OXTSocketWatcher::LookAgain(void)
 {
 	pthread_mutex_lock(&m_lock);
 	if (m_holding)
@@ -171,25 +171,25 @@ void MCSocketWatcher::LookAgain(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void *MCSocketWatcher::Run(void *p_watcher)
+void *OXTSocketWatcher::Run(void *p_watcher)
 {
 #if defined(TARGET_SUBPLATFORM_ANDROID)
-	MCJavaAttachCurrentThread();
+	OXTJavaAttachCurrentThread();
 #endif
 
-	static_cast<MCSocketWatcher *>(p_watcher)->Run();
+	static_cast<OXTSocketWatcher *>(p_watcher)->Run();
 
 #if defined(TARGET_SUBPLATFORM_ANDROID)
-	MCJavaDetachCurrentThread();
+	OXTJavaDetachCurrentThread();
 #endif
 	return nullptr;
 }
 
-void MCSocketWatcher::Run(void)
+void OXTSocketWatcher::Run(void)
 {
 	// The thread's own copy of what it watches. One that turns out to be closed
 	// is watched for nothing any more: the main thread is about to say so.
-	MCAutoArray<MCWatchedSocket> t_sockets;
+	OXTAutoArray<OXTWatchedSocket> t_sockets;
 	DescriptorSet t_read, t_write, t_exception;
 	int t_wake = m_wake.GetReadEnd();
 
@@ -217,11 +217,11 @@ void MCSocketWatcher::Run(void)
 			t_read.Add(t_wake);
 			for (uindex_t i = 0; i < t_count; i++)
 			{
-				if (t_sockets[i].events & kMCSocketEventRead)
+				if (t_sockets[i].events & kOXTSocketEventRead)
 					t_read.Add(t_sockets[i].descriptor);
-				if (t_sockets[i].events & kMCSocketEventWrite)
+				if (t_sockets[i].events & kOXTSocketEventWrite)
 					t_write.Add(t_sockets[i].descriptor);
-				if (t_sockets[i].events & kMCSocketEventException)
+				if (t_sockets[i].events & kOXTSocketEventException)
 					t_exception.Add(t_sockets[i].descriptor);
 			}
 			t_ready = select(t_limit, t_read.Get(), t_write.Get(), t_exception.Get(), nullptr);
@@ -230,10 +230,10 @@ void MCSocketWatcher::Run(void)
 
 		// A closed descriptor makes select() fail, or it is found with whatever was
 		// asked for (Linux since 5.17)
-		MCAutoArray<MCWatchedSocket> t_found;
+		OXTAutoArray<OXTWatchedSocket> t_found;
 		for (uindex_t i = 0; i < t_count && (t_ready > 0 || t_failed); i++)
 		{
-			MCWatchedSocket t_socket = t_sockets[i];
+			OXTWatchedSocket t_socket = t_sockets[i];
 			if (t_socket.events == 0)
 				continue;
 
@@ -241,11 +241,11 @@ void MCSocketWatcher::Run(void)
 			if (t_ready > 0)
 			{
 				if (t_read.Has(t_socket.descriptor))
-					t_events |= kMCSocketEventRead;
+					t_events |= kOXTSocketEventRead;
 				if (t_write.Has(t_socket.descriptor))
-					t_events |= kMCSocketEventWrite;
+					t_events |= kOXTSocketEventWrite;
 				if (t_exception.Has(t_socket.descriptor))
-					t_events |= kMCSocketEventException;
+					t_events |= kOXTSocketEventException;
 				if (t_events == 0)
 					continue;
 			}

@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 #include "parsedef.h"
 #include "uidc.h"
@@ -24,17 +28,17 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 // Stub methods for server platforms
-MCNativeLayer *MCNativeLayer::CreateNativeLayer(MCObject *p_object, void *p_native_view)
+OXTNativeLayer *OXTNativeLayer::CreateNativeLayer(OXTObject *p_object, void *p_native_view)
 {
 	return nil;
 }
 
-bool MCNativeLayer::CreateNativeContainer(MCObject *p_object, void *&r_view)
+bool OXTNativeLayer::CreateNativeContainer(OXTObject *p_object, void *&r_view)
 {
 	return false;
 }
 
-void MCNativeLayer::ReleaseNativeView(void *p_view)
+void OXTNativeLayer::ReleaseNativeView(void *p_view)
 {
 }
 

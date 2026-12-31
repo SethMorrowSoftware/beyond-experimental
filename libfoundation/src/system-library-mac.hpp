@@ -15,6 +15,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "system-private.h"
 
 #include <foundation-auto.h>
@@ -31,10 +35,10 @@
 /* We want a managed pointer for CF pointers which releases them after they're
  * no longer needed.  This can be achieved by specializing std::unique_ptr with
  * a custom deleter.  Main differences between std::unique_ptr and most the
- * MCAuto custom classes:
+ * OXTAuto custom classes:
  *
  * - You can't set a unique_ptr via an raw pointer output parameter (by design);
- *   there's no equivalent to MCAutoPointer::operator&
+ *   there's no equivalent to OXTAutoPointer::operator&
  * - unique_ptr::operator* returns a _reference_; use the get() method to
  *   return a pointer
  * - You can't use "=" to construct a unique_ptr with a pointer (because the
@@ -45,7 +49,7 @@
 template <typename T> struct CFReleaseFunctor {
     void operator()(T p) { CFRelease(p); }
 };
-template <typename T> using MCAutoCF =
+template <typename T> using OXTAutoCF =
     std::unique_ptr<typename std::remove_pointer<T>::type, CFReleaseFunctor<T>>;
 
 
@@ -53,7 +57,7 @@ template <typename T> using MCAutoCF =
  * Mac Handle Class
  * ================================================================ */
 
-/* The __MCSLibraryHandleMac class is a specialization of the POSIX handle
+/* The __OXTSLibraryHandleMac class is a specialization of the POSIX handle
  * implementation. Beyond implemented CopyNativePath appropriately, it also
  * overrides CreateWithNativePath to support resolution of frameworks and
  * bundles from just their top-level folder path. This is done in such a way
@@ -63,11 +67,11 @@ template <typename T> using MCAutoCF =
 
 #include "system-library-posix.hpp"
 
-class __MCSLibraryHandleMac: public __MCSLibraryHandlePosix
+class __OXTSLibraryHandleMac: public __OXTSLibraryHandlePosix
 {
 public:
     bool
-    CreateWithNativePath(MCStringRef p_native_path)
+    CreateWithNativePath(OXTStringRef p_native_path)
     {
         /* We want to use dlopen's default search strategy for dylibs and
          * frameworks. To do this, we:
@@ -77,7 +81,7 @@ public:
          *       to the executable path within the bundle.
          * If either of these things do not occur, we just use the path
          * verbatim in the call to dlopen. */
-        MCAutoStringRef t_exe_path;
+        OXTAutoStringRef t_exe_path;
         if (!ResolveFrameworkExecutable(p_native_path,
                                         &t_exe_path) &&
             !ResolveBundleExecutable(p_native_path,
@@ -86,11 +90,11 @@ public:
             t_exe_path = p_native_path;
         }
         
-        return __MCSLibraryHandlePosix::CreateWithNativePath(*t_exe_path);
+        return __OXTSLibraryHandlePosix::CreateWithNativePath(*t_exe_path);
     }
                          
     bool
-    CopyNativePath(MCStringRef& r_native_path) const
+    CopyNativePath(OXTStringRef& r_native_path) const
     {
         /* Mac does not have dlinfo or any single function which computes the
          * file path of a loaded shared library. Instead, the list of all loaded
@@ -123,12 +127,12 @@ public:
             
             if (t_found)
             {
-                return MCStringCreateWithSysString(t_image_native_path,
+                return OXTStringCreateWithSysString(t_image_native_path,
                                                    r_native_path);
             }
         }
         
-        return __MCSLibraryThrowResolvePathFailed();
+        return __OXTSLibraryThrowResolvePathFailed();
     }
     
 private:
@@ -137,23 +141,23 @@ private:
      *    <folder>/<leaf>.framework/<leaf>
      * So that we can use dlopen's default search behavior. */
     static bool
-    ResolveFrameworkExecutable(MCStringRef p_native_path,
-                               MCStringRef& r_exe)
+    ResolveFrameworkExecutable(OXTStringRef p_native_path,
+                               OXTStringRef& r_exe)
     {
         const char *t_framework_ext = ".framework";
         
-        if (!MCStringEndsWithCString(p_native_path,
+        if (!OXTStringEndsWithCString(p_native_path,
                                      reinterpret_cast<const char_t *>(t_framework_ext),
-                                     kMCStringOptionCompareCaseless))
+                                     kOXTStringOptionCompareCaseless))
         {
             return false;
         }
 
         uindex_t t_last_component_start;
-        if (MCStringLastIndexOfChar(p_native_path,
+        if (OXTStringLastIndexOfChar(p_native_path,
                                     '/',
                                     UINDEX_MAX,
-                                    kMCStringOptionCompareCaseless,
+                                    kOXTStringOptionCompareCaseless,
                                     t_last_component_start))
         {
             t_last_component_start += 1;
@@ -166,14 +170,14 @@ private:
         // The last component length is the length of the string
         // minus the last component start minus the length of the
         // .framework extension
-        uindex_t t_last_component_length = MCStringGetLength(p_native_path)
+        uindex_t t_last_component_length = OXTStringGetLength(p_native_path)
             - t_last_component_start - strlen(t_framework_ext);
         
-        MCRange t_last_component_range =
-                MCRangeMake(t_last_component_start,
+        OXTRange t_last_component_range =
+                OXTRangeMake(t_last_component_start,
                             t_last_component_length);
         
-        return MCStringFormat(r_exe,
+        return OXTStringFormat(r_exe,
                               "%@/%*@",
                               p_native_path,
                               &t_last_component_range,
@@ -184,16 +188,16 @@ private:
      * Note that bundle's will not search any system paths - only the cwd will
      * be used in the case of a relative path. */
     static bool
-    ResolveBundleExecutable(MCStringRef p_native_path,
-                            MCStringRef& r_exe)
+    ResolveBundleExecutable(OXTStringRef p_native_path,
+                            OXTStringRef& r_exe)
     {
-        MCAutoStringRefAsSysString t_sys_path;
+        OXTAutoStringRefAsSysString t_sys_path;
         if (!t_sys_path.Lock(p_native_path))
         {
             return false;
         }
         
-        MCAutoCF<CFURLRef> t_url {
+        OXTAutoCF<CFURLRef> t_url {
         CFURLCreateFromFileSystemRepresentation(nullptr,
                                                 reinterpret_cast<const UInt8 *>(*t_sys_path),
                                                 t_sys_path.Size(),
@@ -203,13 +207,13 @@ private:
             return false;
         }
         
-        MCAutoCF<CFBundleRef> t_bundle {CFBundleCreate(nullptr, t_url.get())};
+        OXTAutoCF<CFBundleRef> t_bundle {CFBundleCreate(nullptr, t_url.get())};
         if (!t_bundle)
         {
             return false;
         }
         
-        MCAutoCF<CFURLRef> t_bundle_exe_url {CFBundleCopyExecutableURL(t_bundle.get())};
+        OXTAutoCF<CFURLRef> t_bundle_exe_url {CFBundleCopyExecutableURL(t_bundle.get())};
         if (!t_bundle_exe_url)
         {
             return false;
@@ -224,11 +228,11 @@ private:
             return false;
         }
         
-        return MCStringCreateWithSysString(t_sys_exe_path,
+        return OXTStringCreateWithSysString(t_sys_exe_path,
                                            r_exe);
     }
 };
 
 #if defined(__MAC__)
-typedef class __MCSLibraryHandleMac __MCSLibraryHandle;
+typedef class __OXTSLibraryHandleMac __OXTSLibraryHandle;
 #endif

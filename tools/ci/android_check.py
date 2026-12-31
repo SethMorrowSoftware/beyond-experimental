@@ -1344,7 +1344,7 @@ def permission_granted(package_dump, permission):
 
 # What the Java layer's probe says it did, one line a step: a put with no
 # container is the engine's own log line on Android (tag LiveCode, at info
-# level: engine/src/mblandroid.cpp, MCAndroidSystem::Debug)
+# level: engine/src/mblandroid.cpp, OXTAndroidSystem::Debug)
 PROBE_SAYS = re.compile(r'^[VDIWEF]/LiveCode\(\s*\d+\): OXT-Beyond probe: (.*?)\s*$')
 
 
@@ -2744,7 +2744,7 @@ def verify(args):
 
 def engine_code(data):
     """An engine library's code: its .text section, which the builder's
-    deploy (MCDeployToELF) writes out as it was, since it changes only what
+    deploy (OXTDeployToELF) writes out as it was, since it changes only what
     comes from the .project section on"""
     import android_engine as ae
     elf = ae.Elf(data)
@@ -3573,7 +3573,7 @@ def starts_again_for_density_in_wait(args, adb, a, pid, names):
     app hung there for good (on Android 16 in run 42416576870, where the
     engine yielded in the middle of drawing). The app must start again in
     a new process, as for --density, and the wait must end as the activity
-    goes (MCScreenDC::wait), not be waited out while Android's thread waits
+    goes (OXTScreenDC::wait), not be waited out while Android's thread waits
     for the engine: the process may hold it for HELD_LIMIT s (destroy_held).
 
     The tap waits FOCUS_WAIT s at most for the probe's window to have the
@@ -3660,7 +3660,7 @@ def starts_again_for_density_in_wait(args, adb, a, pid, names):
 
 def opens_again_after_quit(args, adb, a, pid, names):
     """--relaunch: the back key, which the app probe passes, quits its stack
-    (MCQuit), and the activity finishes; its process must then end
+    (OXTQuit), and the activity finishes; its process must then end
     (LiveCodeActivity.onDestroy), and the app opened again must show its
     green in a new process, without a crash. Opened again in the process
     its engine ran in, the engine's second start was stopped on Android 11

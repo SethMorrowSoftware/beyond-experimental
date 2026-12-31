@@ -55,66 +55,66 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // This static variable is set to the currently executing external during
 // any calls to its exported functions (startup, shutdown etc.). It is used by
 // the license fail API to mark the external's was_licensed member as false.
-static MCExternalV1 *s_current_external = nil;
+static OXTExternalV1 *s_current_external = nil;
 
 // MW-2014-01-22: [[ CompatV1 ]] This global holds the current handlers it-shim.
-static MCExternalVariable *s_external_v1_current_it = nil;
+static OXTExternalVariable *s_external_v1_current_it = nil;
 // MW-2014-01-22: [[ CompatV1 ]] This global holds the result-shim.
-static MCExternalVariable *s_external_v1_result = nil;
-static MCContainer *s_external_v1_result_container = nil;
+static OXTExternalVariable *s_external_v1_result = nil;
+static OXTContainer *s_external_v1_result_container = nil;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // What the script that has called the external has set: its numberFormat, its
 // caseSensitive and so on. If nobody has called it, as in a callback that it runs later on
 // the engine's thread, that is what every handler begins with. (The engine crashed there)
-class MCExternalCallerSettings
+class OXTExternalCallerSettings
 {
 public:
-	const MCExecContext *operator -> (void) const
+	const OXTExecContext *operator -> (void) const
 	{
-		return MCScriptCaller::Get() != nil ? MCScriptCaller::Get() : &m_none;
+		return OXTScriptCaller::Get() != nil ? OXTScriptCaller::Get() : &m_none;
 	}
 
 private:
-	MCExecContext m_none;
+	OXTExecContext m_none;
 };
 
-static bool number_to_string(double p_number, MCExternalValueOptions p_options, MCStringRef &r_buffer)
+static bool number_to_string(double p_number, OXTExternalValueOptions p_options, OXTStringRef &r_buffer)
 {
     bool t_success;
     t_success = false;
-	switch(p_options & kMCExternalValueOptionNumberFormatMask)
+	switch(p_options & kOXTExternalValueOptionNumberFormatMask)
 	{
-		case kMCExternalValueOptionDefaultNumberFormat:
+		case kOXTExternalValueOptionDefaultNumberFormat:
 		{
-			MCExternalCallerSettings t_caller;
-			t_success = MCU_r8tos(p_number, t_caller -> GetNumberFormatWidth(), t_caller -> GetNumberFormatTrailing(), t_caller -> GetNumberFormatForce(), r_buffer);
+			OXTExternalCallerSettings t_caller;
+			t_success = OXTU_r8tos(p_number, t_caller -> GetNumberFormatWidth(), t_caller -> GetNumberFormatTrailing(), t_caller -> GetNumberFormatForce(), r_buffer);
 			break;
 		}
-		case kMCExternalValueOptionDecimalNumberFormat:
-			t_success = MCStringFormat(r_buffer, "%f", p_number);
+		case kOXTExternalValueOptionDecimalNumberFormat:
+			t_success = OXTStringFormat(r_buffer, "%f", p_number);
 			break;
-		case kMCExternalValueOptionScientificNumberFormat:
-			t_success = MCStringFormat(r_buffer, "%e", p_number);
+		case kOXTExternalValueOptionScientificNumberFormat:
+			t_success = OXTStringFormat(r_buffer, "%e", p_number);
 			break;
-		case kMCExternalValueOptionCompactNumberFormat:
-			t_success = MCStringFormat(r_buffer, "%0.16g", p_number);
+		case kOXTExternalValueOptionCompactNumberFormat:
+			t_success = OXTStringFormat(r_buffer, "%0.16g", p_number);
 			break;
 	}
     
     return t_success;
 }
 
-static bool options_get_convert_octals(MCExternalValueOptions p_options)
+static bool options_get_convert_octals(OXTExternalValueOptions p_options)
 {
-	switch(p_options & kMCExternalValueOptionConvertOctalsMask)
+	switch(p_options & kOXTExternalValueOptionConvertOctalsMask)
 	{
-		case kMCExternalValueOptionDefaultConvertOctals:
-			return MCExternalCallerSettings() -> GetConvertOctals();
-		case kMCExternalValueOptionConvertOctals:
+		case kOXTExternalValueOptionDefaultConvertOctals:
+			return OXTExternalCallerSettings() -> GetConvertOctals();
+		case kOXTExternalValueOptionConvertOctals:
 			return true;
-		case kMCExternalValueOptionDoNotConvertOctals:
+		case kOXTExternalValueOptionDoNotConvertOctals:
 			return false;
 		default:
 			break;
@@ -122,31 +122,31 @@ static bool options_get_convert_octals(MCExternalValueOptions p_options)
 	return false;
 }
 
-static MCExternalError string_to_boolean(MCStringRef p_string, MCExternalValueOptions p_options, void *r_value)
+static OXTExternalError string_to_boolean(OXTStringRef p_string, OXTExternalValueOptions p_options, void *r_value)
 {
-	if (MCStringIsEqualTo(p_string, kMCTrueString, kMCStringOptionCompareCaseless))
+	if (OXTStringIsEqualTo(p_string, kOXTTrueString, kOXTStringOptionCompareCaseless))
 		*(bool *)r_value = true;
-	else if (MCStringIsEqualTo(p_string, kMCFalseString, kMCStringOptionCompareCaseless))
+	else if (OXTStringIsEqualTo(p_string, kOXTFalseString, kOXTStringOptionCompareCaseless))
 		*(bool *)r_value = false;
 	else
-		return kMCExternalErrorNotABoolean;
+		return kOXTExternalErrorNotABoolean;
 	
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError string_to_integer(MCStringRef p_string, MCExternalValueOptions p_options, void *r_value)
+static OXTExternalError string_to_integer(OXTStringRef p_string, OXTExternalValueOptions p_options, void *r_value)
 {
 	const char *s;
 	uint32_t l;
-    MCAutoMallocPointer<char> t_chars;
+    OXTAutoMallocPointer<char> t_chars;
     
-	/* UNCHECKED */ MCStringConvertToNative(p_string, (char_t*&)&t_chars, l);
+	/* UNCHECKED */ OXTStringConvertToNative(p_string, (char_t*&)&t_chars, l);
     s = (const char*)*t_chars;
     
 	// Skip any whitespace before the number.
-	MCU_skip_spaces(s, l);
+	OXTU_skip_spaces(s, l);
 	if (l == 0)
-		return kMCExternalErrorNotANumber;
+		return kOXTExternalErrorNotANumber;
 	
 	// Check to see if we have a sign.
 	bool t_negative;
@@ -158,7 +158,7 @@ static MCExternalError string_to_integer(MCStringRef p_string, MCExternalValueOp
 		l--;
 	}
 	if (l == 0)
-		return kMCExternalErrorNotANumber;
+		return kOXTExternalErrorNotANumber;
 	
 	// Check to see what base we are using.
 	uint32_t t_base;
@@ -194,7 +194,7 @@ static MCExternalError string_to_integer(MCStringRef p_string, MCExternalValueOp
 			uint32_t t_new_value;
 			t_new_value = t_value * 10 + (*s - '0');
 			if (t_new_value < t_value)
-				return kMCExternalErrorNumericOverflow;
+				return kOXTExternalErrorNumericOverflow;
 			
 			t_value = t_new_value;
 			
@@ -205,7 +205,7 @@ static MCExternalError string_to_integer(MCStringRef p_string, MCExternalValueOp
 		if (l != 0 && *s == '.')
 		{
 			if (sl <= 1)
-				return kMCExternalErrorNotANumber;
+				return kOXTExternalErrorNotANumber;
 			
 			do
 			{
@@ -228,7 +228,7 @@ static MCExternalError string_to_integer(MCStringRef p_string, MCExternalValueOp
 				t_new_value = t_value * 16 + (((*s) & ~32) - 'A');
 			
 			if (t_new_value < t_value)
-				return kMCExternalErrorNumericOverflow;
+				return kOXTExternalErrorNumericOverflow;
 			
 			t_value = t_new_value;
 			
@@ -243,32 +243,32 @@ static MCExternalError string_to_integer(MCStringRef p_string, MCExternalValueOp
 			uint32_t t_new_value;
 			t_new_value = t_value * 8 + (*s - '0');
 			if (t_new_value < t_value)
-				return kMCExternalErrorNumericOverflow;
+				return kOXTExternalErrorNumericOverflow;
 			
 			t_value = t_new_value;
 		}
 	}
 	
-	MCU_skip_spaces(s, l);
+	OXTU_skip_spaces(s, l);
 	if (l != 0)
-		return kMCExternalErrorNotANumber;
+		return kOXTExternalErrorNotANumber;
 	
 	if (!t_is_integer)
-		return kMCExternalErrorNotAnInteger;
+		return kOXTExternalErrorNotAnInteger;
 	
-	if ((p_options & 0xf) == kMCExternalValueOptionAsInteger)
+	if ((p_options & 0xf) == kOXTExternalValueOptionAsInteger)
 	{
 		int32_t t_as_value;
 		if (t_negative)
 		{
 			if (t_value > 0x80000000U)
-				return kMCExternalErrorNumericOverflow;
+				return kOXTExternalErrorNumericOverflow;
 			t_as_value = -(int32_t)t_value;
 		}
 		else
 		{
 			if (t_value > MAXINT4)
-				return kMCExternalErrorNumericOverflow;
+				return kOXTExternalErrorNumericOverflow;
 			t_as_value = t_value;
 		}
 		*(int32_t *)r_value = t_as_value;
@@ -276,28 +276,28 @@ static MCExternalError string_to_integer(MCStringRef p_string, MCExternalValueOp
 	else
 	{
 		if (t_negative)
-			return kMCExternalErrorNumericOverflow;
+			return kOXTExternalErrorNumericOverflow;
 		*(uint32_t *)r_value = t_value;
 	}
 	
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError string_to_real(MCStringRef p_string, MCExternalValueOptions p_options, void *r_value)
+static OXTExternalError string_to_real(OXTStringRef p_string, OXTExternalValueOptions p_options, void *r_value)
 {
 	const char *s;
-    MCAutoMallocPointer<char> t_chars;
+    OXTAutoMallocPointer<char> t_chars;
 	uint32_t l;
     uint32_t t_length;
     
-	/* UNCHECKED */ MCStringConvertToNative(p_string, (char_t*&)&t_chars, l);
+	/* UNCHECKED */ OXTStringConvertToNative(p_string, (char_t*&)&t_chars, l);
     t_length = l;
     s = (const char*)*t_chars;
 	
 	// Skip space before the number.
-	MCU_skip_spaces(s, l);
+	OXTU_skip_spaces(s, l);
 	if (l == 0)
-		return kMCExternalErrorNotANumber;
+		return kOXTExternalErrorNotANumber;
 	
 	// See if the number is negative.
 	bool t_negative;
@@ -309,30 +309,30 @@ static MCExternalError string_to_real(MCStringRef p_string, MCExternalValueOptio
 		l--;
 	}
 	if (l == 0)
-		return kMCExternalErrorNotANumber;
+		return kOXTExternalErrorNotANumber;
 	
 	// Now see if it has to be interpreted as an integer (0x or 0 prefix).
 	if (*s == '0' &&
 		((l >= 2 && ((s[1] == 'X') || (s[1] == 'x'))) ||
 		options_get_convert_octals(p_options)))
 	{
-		MCExternalError t_error;
-        MCAutoStringRef t_substring;
-        /* UNCHECKED */ MCStringCopySubstring(p_string, MCRangeMake(t_length - l, l), &t_substring);
+		OXTExternalError t_error;
+        OXTAutoStringRef t_substring;
+        /* UNCHECKED */ OXTStringCopySubstring(p_string, OXTRangeMake(t_length - l, l), &t_substring);
 		uint32_t t_value;
-		t_error = string_to_integer(*t_substring, (p_options & ~0xf) | kMCExternalValueOptionAsCardinal, &t_value);
-		if (t_error != kMCExternalErrorNone)
+		t_error = string_to_integer(*t_substring, (p_options & ~0xf) | kOXTExternalValueOptionAsCardinal, &t_value);
+		if (t_error != kOXTExternalErrorNone)
 			return t_error;
 		
 		*(double *)r_value = !t_negative ? (double)t_value : -(double)t_value;
-		return kMCExternalErrorNone;
+		return kOXTExternalErrorNone;
 	}
 	
 	// Otherwise we convert as a double - note that we need a NUL terminated
 	// string here so temporarily copy into a buffer...
 	char t_tmp_s[R8L];
 	uint32_t t_tmp_l;
-	t_tmp_l = MCU_min(R8L - 1U, l);
+	t_tmp_l = OXTU_min(R8L - 1U, l);
 	memcpy(t_tmp_s, s, t_tmp_l);
 	t_tmp_s[t_tmp_l] = '\0';
 	
@@ -342,17 +342,17 @@ static MCExternalError string_to_real(MCStringRef p_string, MCExternalValueOptio
 	
 	s += t_tmp_end - t_tmp_s;
 	l -= t_tmp_end - t_tmp_s;
-	MCU_skip_spaces(s, l);
+	OXTU_skip_spaces(s, l);
 	
 	if (l != 0)
-		return kMCExternalErrorNotANumber;
+		return kOXTExternalErrorNotANumber;
 	
 	*(double *)r_value = !t_negative ? t_value : -t_value;
 	
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError number_to_integer(double p_number, MCExternalValueOptions p_options, void *r_value)
+static OXTExternalError number_to_integer(double p_number, OXTExternalValueOptions p_options, void *r_value)
 {
 	bool t_negative;
 	if (p_number >= 0.0)
@@ -367,26 +367,26 @@ static MCExternalError number_to_integer(double p_number, MCExternalValueOptions
 	t_fraction = modf(p_number, &t_integer);
 	
 	uint32_t t_value;
-	if (t_fraction < MC_EPSILON)
+	if (t_fraction < OXT_EPSILON)
 		t_value = (uint32_t)t_integer;
-	else if ((1.0 - t_fraction) < MC_EPSILON)
+	else if ((1.0 - t_fraction) < OXT_EPSILON)
 		t_value = (uint32_t)t_integer + 1;
 	else
-		return kMCExternalErrorNotAnInteger;
+		return kOXTExternalErrorNotAnInteger;
 	
-	if ((p_options & 0xf) == kMCExternalValueOptionAsInteger)
+	if ((p_options & 0xf) == kOXTExternalValueOptionAsInteger)
 	{
 		int32_t t_as_value;
 		if (t_negative)
 		{
 			if (t_value > 0x80000000U)
-				return kMCExternalErrorNumericOverflow;
+				return kOXTExternalErrorNumericOverflow;
 			t_as_value = -(int32_t)t_value;
 		}
 		else
 		{
 			if (t_value > MAXINT4)
-				return kMCExternalErrorNumericOverflow;
+				return kOXTExternalErrorNumericOverflow;
 			t_as_value = t_value;
 		}
 		*(int32_t *)r_value = t_as_value;
@@ -394,17 +394,17 @@ static MCExternalError number_to_integer(double p_number, MCExternalValueOptions
 	else
 	{
 		if (t_negative)
-			return kMCExternalErrorNumericOverflow;
+			return kOXTExternalErrorNumericOverflow;
 		*(uint32_t *)r_value = t_value;
 	}
 	
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError number_to_real(double p_number, MCExternalValueOptions p_options, void *r_value)
+static OXTExternalError number_to_real(double p_number, OXTExternalValueOptions p_options, void *r_value)
 {
 	*(double *)r_value = p_number;
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
 #ifdef __HAS_CORE_FOUNDATION__
@@ -412,47 +412,47 @@ static MCExternalError number_to_real(double p_number, MCExternalValueOptions p_
 #include <CoreFoundation/CoreFoundation.h>
 
 typedef const void* id;
-extern void MCCFAutorelease(id);
+extern void OXTCFAutorelease(id);
 
 // MW-2013-06-14: [[ ExternalsApiV5 ]] New methods to convert to/from objc-arrays
 //   and dictionaries.
-// SN-2015-01-14: [[ Bug 14057 ]] Update the prototype to use MCArrays directly
-extern "C" MCExternalError MCArrayFromObjcArray(CFArrayRef p_src, MCArrayRef& r_array);
-extern "C" MCExternalError MCArrayToObjcArray(MCArrayRef p_src, CFArrayRef& r_array);
-extern "C" MCExternalError MCArrayFromObjcDictionary(CFDictionaryRef p_src, MCArrayRef &r_array);
-extern "C" MCExternalError MCArrayToObjcDictionary(MCArrayRef p_src, CFDictionaryRef& r_dictionary);
+// SN-2015-01-14: [[ Bug 14057 ]] Update the prototype to use OXTArrays directly
+extern "C" OXTExternalError OXTArrayFromObjcArray(CFArrayRef p_src, OXTArrayRef& r_array);
+extern "C" OXTExternalError OXTArrayToObjcArray(OXTArrayRef p_src, CFArrayRef& r_array);
+extern "C" OXTExternalError OXTArrayFromObjcDictionary(CFDictionaryRef p_src, OXTArrayRef &r_array);
+extern "C" OXTExternalError OXTArrayToObjcDictionary(OXTArrayRef p_src, CFDictionaryRef& r_dictionary);
 
 // SN-2015-01-14: [[ Bug 14057 ]] Added conversion functions
-extern "C" MCExternalError MCValueFromObjcValue(id src, MCValueRef &var);
-extern "C" MCExternalError MCValueToObjcValue(MCValueRef p_input, id& r_dst);
+extern "C" OXTExternalError OXTValueFromObjcValue(id src, OXTValueRef &var);
+extern "C" OXTExternalError OXTValueToObjcValue(OXTValueRef p_input, id& r_dst);
 
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExternalVariable::MCExternalVariable(void)
+OXTExternalVariable::OXTExternalVariable(void)
 {
 	m_references = 1;
 	m_string_conversion = nil;
 }
 
-MCExternalVariable::~MCExternalVariable(void)
+OXTExternalVariable::~OXTExternalVariable(void)
 {
     if (m_string_conversion != nil)
-        MCMemoryDeleteArray(m_string_conversion);
+        OXTMemoryDeleteArray(m_string_conversion);
 }
 
-uint32_t MCExternalVariable::GetReferenceCount(void)
+uint32_t OXTExternalVariable::GetReferenceCount(void)
 {
 	return m_references;
 }
 
-void MCExternalVariable::Retain(void)
+void OXTExternalVariable::Retain(void)
 {
 	m_references += 1;
 }
 
-void MCExternalVariable::Release(void)
+void OXTExternalVariable::Release(void)
 {
 	m_references -= 1;
 	if (m_references > 0)
@@ -461,23 +461,23 @@ void MCExternalVariable::Release(void)
 	delete this;
 }
 
-Value_format MCExternalVariable::GetFormat(void)
+Value_format OXTExternalVariable::GetFormat(void)
 {
-	switch(MCValueGetTypeCode(GetValueRef()))
+	switch(OXTValueGetTypeCode(GetValueRef()))
 	{
-		case kMCValueTypeCodeNull:
+		case kOXTValueTypeCodeNull:
 			return VF_STRING;
-		case kMCValueTypeCodeBoolean:
+		case kOXTValueTypeCodeBoolean:
 			return VF_STRING;
-		case kMCValueTypeCodeNumber:
+		case kOXTValueTypeCodeNumber:
 			return VF_NUMBER;
-		case kMCValueTypeCodeName:
+		case kOXTValueTypeCodeName:
 			return VF_STRING;
-		case kMCValueTypeCodeString:
+		case kOXTValueTypeCodeString:
 			return VF_STRING;
-		case kMCValueTypeCodeData:
+		case kOXTValueTypeCodeData:
 			return VF_STRING;
-		case kMCValueTypeCodeArray:
+		case kOXTValueTypeCodeArray:
 			return VF_ARRAY;
 		default:
 			assert(false);
@@ -486,390 +486,390 @@ Value_format MCExternalVariable::GetFormat(void)
 	return VF_UNDEFINED;
 }
 
-MCExternalError MCExternalVariable::Set(MCExternalVariable *p_other)
+OXTExternalError OXTExternalVariable::Set(OXTExternalVariable *p_other)
 {
 	SetValueRef(p_other -> GetValueRef());
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-MCExternalError MCExternalVariable::SetBoolean(bool p_value)
+OXTExternalError OXTExternalVariable::SetBoolean(bool p_value)
 {
-	SetValueRef(p_value ? kMCTrue : kMCFalse);
-	return kMCExternalErrorNone;
+	SetValueRef(p_value ? kOXTTrue : kOXTFalse);
+	return kOXTExternalErrorNone;
 }
 
-MCExternalError MCExternalVariable::SetInteger(int32_t p_value)
+OXTExternalError OXTExternalVariable::SetInteger(int32_t p_value)
 {
-	MCAutoNumberRef t_number;
-	if (!MCNumberCreateWithInteger(p_value, &t_number))
-		return kMCExternalErrorOutOfMemory;
+	OXTAutoNumberRef t_number;
+	if (!OXTNumberCreateWithInteger(p_value, &t_number))
+		return kOXTExternalErrorOutOfMemory;
 	SetValueRef(*t_number);
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-MCExternalError MCExternalVariable::SetCardinal(uint32_t p_value)
+OXTExternalError OXTExternalVariable::SetCardinal(uint32_t p_value)
 {
-	MCAutoNumberRef t_number;
-	if (!MCNumberCreateWithUnsignedInteger(p_value, &t_number))
-		return kMCExternalErrorOutOfMemory;
+	OXTAutoNumberRef t_number;
+	if (!OXTNumberCreateWithUnsignedInteger(p_value, &t_number))
+		return kOXTExternalErrorOutOfMemory;
 	SetValueRef(*t_number);
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-MCExternalError MCExternalVariable::SetReal(double p_value)
+OXTExternalError OXTExternalVariable::SetReal(double p_value)
 {
-	MCAutoNumberRef t_number;
-	if (!MCNumberCreateWithReal(p_value, &t_number))
-		return kMCExternalErrorOutOfMemory;
+	OXTAutoNumberRef t_number;
+	if (!OXTNumberCreateWithReal(p_value, &t_number))
+		return kOXTExternalErrorOutOfMemory;
 	SetValueRef(*t_number);
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
 // SN-2014-07-01 [[ ExternalsApiV6 ]] Update to use a stringRef
-MCExternalError MCExternalVariable::SetString(MCStringRef p_value)
+OXTExternalError OXTExternalVariable::SetString(OXTStringRef p_value)
 {
 	SetValueRef(p_value);
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-MCExternalError MCExternalVariable::SetCString(const char *p_value)
+OXTExternalError OXTExternalVariable::SetCString(const char *p_value)
 {
-	MCAutoStringRef t_string;
-	if (!MCStringCreateWithCString(p_value, &t_string))
-		return kMCExternalErrorOutOfMemory;
+	OXTAutoStringRef t_string;
+	if (!OXTStringCreateWithCString(p_value, &t_string))
+		return kOXTExternalErrorOutOfMemory;
 	SetValueRef(*t_string);
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-MCExternalError MCExternalVariable::Append(MCExternalValueOptions p_options, MCExternalVariable *p_value)
+OXTExternalError OXTExternalVariable::Append(OXTExternalValueOptions p_options, OXTExternalVariable *p_value)
 {
-	MCExternalError t_error;
-	MCAutoStringRef t_string;
+	OXTExternalError t_error;
+	OXTAutoStringRef t_string;
 	t_error = p_value -> GetString(p_options, &t_string);
-	if (t_error != kMCExternalErrorNone)
+	if (t_error != kOXTExternalErrorNone)
 		return t_error;
 	return AppendString(p_options, *t_string);
 }
 
-MCExternalError MCExternalVariable::AppendBoolean(MCExternalValueOptions p_options, bool p_value)
+OXTExternalError OXTExternalVariable::AppendBoolean(OXTExternalValueOptions p_options, bool p_value)
 {
-	return AppendString(p_options, p_value ? kMCTrueString : kMCFalseString);
+	return AppendString(p_options, p_value ? kOXTTrueString : kOXTFalseString);
 }
 
-MCExternalError MCExternalVariable::AppendInteger(MCExternalValueOptions p_options, int32_t p_value)
+OXTExternalError OXTExternalVariable::AppendInteger(OXTExternalValueOptions p_options, int32_t p_value)
 {
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     
-    if (!MCStringFormat(&t_string, "%d", p_value))
-        return kMCExternalErrorOutOfMemory;
-    
-	return AppendString(p_options, *t_string);
-}
-
-MCExternalError MCExternalVariable::AppendCardinal(MCExternalValueOptions p_options, uint32_t p_value)
-{
-    MCAutoStringRef t_string;
-	if (!MCStringFormat(&t_string, "%u", p_value))
-        return kMCExternalErrorOutOfMemory;
+    if (!OXTStringFormat(&t_string, "%d", p_value))
+        return kOXTExternalErrorOutOfMemory;
     
 	return AppendString(p_options, *t_string);
 }
 
-MCExternalError MCExternalVariable::AppendReal(MCExternalValueOptions p_options, real64_t p_value)
+OXTExternalError OXTExternalVariable::AppendCardinal(OXTExternalValueOptions p_options, uint32_t p_value)
 {
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
+	if (!OXTStringFormat(&t_string, "%u", p_value))
+        return kOXTExternalErrorOutOfMemory;
+    
+	return AppendString(p_options, *t_string);
+}
+
+OXTExternalError OXTExternalVariable::AppendReal(OXTExternalValueOptions p_options, real64_t p_value)
+{
+    OXTAutoStringRef t_string;
 	if (!number_to_string(p_value, p_options, &t_string))
-        return kMCExternalErrorOutOfMemory;
+        return kOXTExternalErrorOutOfMemory;
     
 	return AppendString(p_options, *t_string);
 }
 
-MCExternalError MCExternalVariable::AppendString(MCExternalValueOptions p_options, MCStringRef p_value)
+OXTExternalError OXTExternalVariable::AppendString(OXTExternalValueOptions p_options, OXTStringRef p_value)
 {
-	MCExternalError t_error;
-	MCAutoStringRef t_current_value;
+	OXTExternalError t_error;
+	OXTAutoStringRef t_current_value;
 	t_error = GetString(p_options, &t_current_value);
-	if (t_error != kMCExternalErrorNone)
+	if (t_error != kOXTExternalErrorNone)
 		return t_error;
 	
-	MCAutoStringRef t_new_value;
-    if (!MCStringCreateWithStrings(&t_new_value, *t_current_value, p_value))
-		return kMCExternalErrorOutOfMemory;
+	OXTAutoStringRef t_new_value;
+    if (!OXTStringCreateWithStrings(&t_new_value, *t_current_value, p_value))
+		return kOXTExternalErrorOutOfMemory;
 	
 	SetValueRef(*t_new_value);	
 	return t_error;
 }
 
-MCExternalError MCExternalVariable::AppendCString(MCExternalValueOptions p_options, const char *p_value)
+OXTExternalError OXTExternalVariable::AppendCString(OXTExternalValueOptions p_options, const char *p_value)
 {
-    MCAutoStringRef t_string;
-    if (!MCStringCreateWithCString(p_value, &t_string))
-        return kMCExternalErrorOutOfMemory;
+    OXTAutoStringRef t_string;
+    if (!OXTStringCreateWithCString(p_value, &t_string))
+        return kOXTExternalErrorOutOfMemory;
     
 	return AppendString(p_options, *t_string);
 }
 
-MCExternalError MCExternalVariable::GetBoolean(MCExternalValueOptions p_options, bool& r_value)
+OXTExternalError OXTExternalVariable::GetBoolean(OXTExternalValueOptions p_options, bool& r_value)
 {
-	MCValueRef t_value;
+	OXTValueRef t_value;
 	t_value = GetValueRef();
-	if (MCValueGetTypeCode(t_value) == kMCValueTypeCodeBoolean)
-		r_value = t_value == kMCTrue;
+	if (OXTValueGetTypeCode(t_value) == kOXTValueTypeCodeBoolean)
+		r_value = t_value == kOXTTrue;
 	else
 	{
-		MCExternalError t_error;
-		MCAutoStringRef t_string_value;
+		OXTExternalError t_error;
+		OXTAutoStringRef t_string_value;
 		t_error = GetString(p_options, &t_string_value);
-		if (t_error != kMCExternalErrorNone)
+		if (t_error != kOXTExternalErrorNone)
 			return t_error;
 		
 		return string_to_boolean(*t_string_value, p_options, &r_value);
 	}
 	
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-MCExternalError MCExternalVariable::GetInteger(MCExternalValueOptions p_options, int32_t& r_value)
+OXTExternalError OXTExternalVariable::GetInteger(OXTExternalValueOptions p_options, int32_t& r_value)
 {
-	MCValueRef t_value;
+	OXTValueRef t_value;
 	t_value = GetValueRef();
-	if (MCValueGetTypeCode(t_value) == kMCValueTypeCodeNumber)
-		return number_to_integer(MCNumberFetchAsReal((MCNumberRef)t_value), p_options, &r_value);
+	if (OXTValueGetTypeCode(t_value) == kOXTValueTypeCodeNumber)
+		return number_to_integer(OXTNumberFetchAsReal((OXTNumberRef)t_value), p_options, &r_value);
 	
-	MCExternalError t_error;
-	MCAutoStringRef t_string_value;
+	OXTExternalError t_error;
+	OXTAutoStringRef t_string_value;
 	t_error = GetString(p_options, &t_string_value);
-	if (t_error != kMCExternalErrorNone)
+	if (t_error != kOXTExternalErrorNone)
         return t_error;
 	
 	return string_to_integer(*t_string_value, p_options, &r_value);
 }
 
-MCExternalError MCExternalVariable::GetCardinal(MCExternalValueOptions p_options, uint32_t& r_value)
+OXTExternalError OXTExternalVariable::GetCardinal(OXTExternalValueOptions p_options, uint32_t& r_value)
 {
 	return GetInteger(p_options, (int32_t&)r_value);
 }
 
-MCExternalError MCExternalVariable::GetReal(MCExternalValueOptions p_options, real64_t& r_value)
+OXTExternalError OXTExternalVariable::GetReal(OXTExternalValueOptions p_options, real64_t& r_value)
 {
-	MCValueRef t_value;
+	OXTValueRef t_value;
 	t_value = GetValueRef();
-	if (MCValueGetTypeCode(t_value) == kMCValueTypeCodeNumber)
-		return number_to_real(MCNumberFetchAsReal((MCNumberRef)t_value), p_options, &r_value);
+	if (OXTValueGetTypeCode(t_value) == kOXTValueTypeCodeNumber)
+		return number_to_real(OXTNumberFetchAsReal((OXTNumberRef)t_value), p_options, &r_value);
 	
-	MCExternalError t_error;
-	MCAutoStringRef t_string_value;
+	OXTExternalError t_error;
+	OXTAutoStringRef t_string_value;
 	t_error = GetString(p_options, &t_string_value);
-	if (t_error != kMCExternalErrorNone)
+	if (t_error != kOXTExternalErrorNone)
 		return t_error;
 	
 	return string_to_real(*t_string_value, p_options, &r_value);
 }
 
-MCExternalError MCExternalVariable::GetString(MCExternalValueOptions p_options, MCStringRef& r_value)
+OXTExternalError OXTExternalVariable::GetString(OXTExternalValueOptions p_options, OXTStringRef& r_value)
 {
     return ConvertToString(GetValueRef(), p_options, r_value);
 }
 
-MCExternalError MCExternalVariable::ConvertToString(MCValueRef p_value, MCExternalValueOptions p_options, MCStringRef &r_string)
+OXTExternalError OXTExternalVariable::ConvertToString(OXTValueRef p_value, OXTExternalValueOptions p_options, OXTStringRef &r_string)
 {
-    MCAutoStringRef t_string_value;
+    OXTAutoStringRef t_string_value;
     
     // Avoid null pointer dereferences in externals
-    if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeNull)
-        p_value = kMCEmptyString;
+    if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeNull)
+        p_value = kOXTEmptyString;
     
-    switch(MCValueGetTypeCode(p_value))
+    switch(OXTValueGetTypeCode(p_value))
     {
-        case kMCValueTypeCodeBoolean:
-            t_string_value = (p_value == kMCTrue ? kMCTrueString : kMCFalseString);
+        case kOXTValueTypeCodeBoolean:
+            t_string_value = (p_value == kOXTTrue ? kOXTTrueString : kOXTFalseString);
             break;
-        case kMCValueTypeCodeNumber:
+        case kOXTValueTypeCodeNumber:
         {
             // Use the externalv1 method to convert.
             double t_number;
-            t_number = MCNumberFetchAsReal((MCNumberRef)p_value);
+            t_number = OXTNumberFetchAsReal((OXTNumberRef)p_value);
             
             if (!number_to_string(t_number, p_options, &t_string_value))
-                return kMCExternalErrorOutOfMemory;
+                return kOXTExternalErrorOutOfMemory;
         }
             break;
-        case kMCValueTypeCodeName:
+        case kOXTValueTypeCodeName:
         {
-            t_string_value = MCNameGetString((MCNameRef)p_value);
+            t_string_value = OXTNameGetString((OXTNameRef)p_value);
         }
             break;
-        case kMCValueTypeCodeString:
+        case kOXTValueTypeCodeString:
         {
-            t_string_value = (MCStringRef)p_value;
+            t_string_value = (OXTStringRef)p_value;
         }
             break;
-        case kMCValueTypeCodeData:
+        case kOXTValueTypeCodeData:
         {
-            MCDataRef t_dataref;
-            t_dataref = (MCDataRef)p_value;
-            if (!MCStringCreateWithBytes(MCDataGetBytePtr(t_dataref), MCDataGetLength(t_dataref), kMCStringEncodingNative, false, &t_string_value))
-                return kMCExternalErrorOutOfMemory;
+            OXTDataRef t_dataref;
+            t_dataref = (OXTDataRef)p_value;
+            if (!OXTStringCreateWithBytes(OXTDataGetBytePtr(t_dataref), OXTDataGetLength(t_dataref), kOXTStringEncodingNative, false, &t_string_value))
+                return kOXTExternalErrorOutOfMemory;
         }
             break;
-        case kMCValueTypeCodeArray:
+        case kOXTValueTypeCodeArray:
             // An array is never a string (from the point of view of the externals API).
-            return kMCExternalErrorNotAString;
+            return kOXTExternalErrorNotAString;
         default:
             assert(false);
     }
     
-    r_string = MCValueRetain(*t_string_value);
+    r_string = OXTValueRetain(*t_string_value);
     
-    return kMCExternalErrorNone;
+    return kOXTExternalErrorNone;
 }
 // SN-2014-07-16: [[ ExternalsApiV6 ]] Function to get the CData type - allowing nil bytes in the string
-MCExternalError MCExternalVariable::GetCData(MCExternalValueOptions p_options, void *r_value)
+OXTExternalError OXTExternalVariable::GetCData(OXTExternalValueOptions p_options, void *r_value)
 {
-	MCAutoStringRef t_string_value;
-	MCExternalError t_error;
-    MCString t_string;
+	OXTAutoStringRef t_string_value;
+	OXTExternalError t_error;
+    OXTString t_string;
     uindex_t t_length;
     
 	t_error = GetString(p_options, &t_string_value);
-	if (t_error != kMCExternalErrorNone)
+	if (t_error != kOXTExternalErrorNone)
 		return t_error;
     
     if (m_string_conversion != nil)
-        MCMemoryDeleteArray(m_string_conversion);
+        OXTMemoryDeleteArray(m_string_conversion);
 	
-    if (!MCStringNormalizeAndConvertToNative(*t_string_value, (char_t*&)m_string_conversion, t_length))
-        return kMCExternalErrorOutOfMemory;
+    if (!OXTStringNormalizeAndConvertToNative(*t_string_value, (char_t*&)m_string_conversion, t_length))
+        return kOXTExternalErrorOutOfMemory;
 	
 	t_string . set(m_string_conversion, t_length);
-    *(MCString*)r_value = t_string;
-	return kMCExternalErrorNone;
+    *(OXTString*)r_value = t_string;
+	return kOXTExternalErrorNone;
 }
 
-MCExternalError MCExternalVariable::GetCString(MCExternalValueOptions p_options, const char*& r_value)
+OXTExternalError OXTExternalVariable::GetCString(OXTExternalValueOptions p_options, const char*& r_value)
 {
-	MCAutoStringRef t_string_value;
-	MCExternalError t_error;
+	OXTAutoStringRef t_string_value;
+	OXTExternalError t_error;
     uindex_t t_length;
     
 	t_error = GetString(p_options, &t_string_value);
-	if (t_error != kMCExternalErrorNone)
+	if (t_error != kOXTExternalErrorNone)
 		return t_error;
     
     if (m_string_conversion != nil)
-        MCMemoryDeleteArray(m_string_conversion);
+        OXTMemoryDeleteArray(m_string_conversion);
 	
-    if (!MCStringNormalizeAndConvertToNative(*t_string_value, (char_t*&)m_string_conversion, t_length))
-        return kMCExternalErrorOutOfMemory;
+    if (!OXTStringNormalizeAndConvertToNative(*t_string_value, (char_t*&)m_string_conversion, t_length))
+        return kOXTExternalErrorOutOfMemory;
 	
 	if (memchr(m_string_conversion, '\0', t_length) != nil)
     {
-        MCMemoryDeleteArray(m_string_conversion);
+        OXTMemoryDeleteArray(m_string_conversion);
         m_string_conversion = nil;
-		return kMCExternalErrorNotACString;
+		return kOXTExternalErrorNotACString;
     }
 	
 	r_value = m_string_conversion;
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
 //////////
 
-MCTransientExternalVariable::MCTransientExternalVariable(MCValueRef p_value)
+OXTTransientExternalVariable::OXTTransientExternalVariable(OXTValueRef p_value)
 {
-	m_value = MCValueRetain(p_value);
+	m_value = OXTValueRetain(p_value);
 }
 
-MCTransientExternalVariable::~MCTransientExternalVariable(void)
+OXTTransientExternalVariable::~OXTTransientExternalVariable(void)
 {
-	MCValueRelease(m_value);
+	OXTValueRelease(m_value);
 }
 
-bool MCTransientExternalVariable::IsTemporary(void)
+bool OXTTransientExternalVariable::IsTemporary(void)
 {
 	return false;
 }
 
-bool MCTransientExternalVariable::IsTransient(void)
+bool OXTTransientExternalVariable::IsTransient(void)
 {
 	return true;
 }
 
-MCValueRef MCTransientExternalVariable::GetValueRef(void)
+OXTValueRef OXTTransientExternalVariable::GetValueRef(void)
 {
 	return m_value;
 }
 
-void MCTransientExternalVariable::SetValueRef(MCValueRef p_value)
+void OXTTransientExternalVariable::SetValueRef(OXTValueRef p_value)
 {
-	MCValueRetain(p_value);
-	MCValueRelease(m_value);
+	OXTValueRetain(p_value);
+	OXTValueRelease(m_value);
 	m_value = p_value;
 }
 
 //////////
 
-MCTemporaryExternalVariable::MCTemporaryExternalVariable(MCValueRef p_value)
-	: MCTransientExternalVariable(p_value)
+OXTTemporaryExternalVariable::OXTTemporaryExternalVariable(OXTValueRef p_value)
+	: OXTTransientExternalVariable(p_value)
 {
 }
 
-bool MCTemporaryExternalVariable::IsTemporary(void)
+bool OXTTemporaryExternalVariable::IsTemporary(void)
 {
 	return true;
 }
 
 //////////
 
-MCReferenceExternalVariable::MCReferenceExternalVariable(MCContainer& p_container)
+OXTReferenceExternalVariable::OXTReferenceExternalVariable(OXTContainer& p_container)
     : m_container(p_container)
 {
 }
 
-MCReferenceExternalVariable::~MCReferenceExternalVariable(void)
+OXTReferenceExternalVariable::~OXTReferenceExternalVariable(void)
 {
 }
 
-bool MCReferenceExternalVariable::IsTemporary(void)
-{
-	return false;
-}
-
-bool MCReferenceExternalVariable::IsTransient(void)
+bool OXTReferenceExternalVariable::IsTemporary(void)
 {
 	return false;
 }
 
-MCValueRef MCReferenceExternalVariable::GetValueRef(void)
+bool OXTReferenceExternalVariable::IsTransient(void)
+{
+	return false;
+}
+
+OXTValueRef OXTReferenceExternalVariable::GetValueRef(void)
 {
 	return m_container.get_valueref();
 }
 
-void MCReferenceExternalVariable::SetValueRef(MCValueRef p_value)
+void OXTReferenceExternalVariable::SetValueRef(OXTValueRef p_value)
 {
 	m_container.set_valueref(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExternalV1::MCExternalV1(void)
+OXTExternalV1::OXTExternalV1(void)
 	: m_info(nil),
 	  m_licensed(false),
 	  m_was_licensed(false)
 {
 }
 
-MCExternalV1::~MCExternalV1(void)
+OXTExternalV1::~OXTExternalV1(void)
 {
 }
 
-bool MCExternalV1::Prepare(void)
+bool OXTExternalV1::Prepare(void)
 {
 	// Fetch the description callback - this symbol has to exist since a V1
 	// external is only created if it does!
-	MCExternalDescribeProc t_describe;
-	t_describe = (MCExternalDescribeProc)MCU_library_lookup(*m_module,
-                                                            MCSTR("MCExternalDescribe"));
+	OXTExternalDescribeProc t_describe;
+	t_describe = (OXTExternalDescribeProc)OXTU_library_lookup(*m_module,
+                                                            OXTSTR("MCExternalDescribe"));
 	
 	// Update the current external var.
 	s_current_external = this;
@@ -886,12 +886,12 @@ bool MCExternalV1::Prepare(void)
     return true;
 }
 
-bool MCExternalV1::Initialize(void)
+bool OXTExternalV1::Initialize(void)
 {
 	// Fetch the initialize entry point.
-	MCExternalInitializeProc t_initialize;
-	t_initialize = (MCExternalInitializeProc)MCU_library_lookup(*m_module,
-                                                                MCSTR("MCExternalInitialize"));
+	OXTExternalInitializeProc t_initialize;
+	t_initialize = (OXTExternalInitializeProc)OXTU_library_lookup(*m_module,
+                                                                OXTSTR("MCExternalInitialize"));
 	if (t_initialize == nil)
 		return true;
 	
@@ -919,12 +919,12 @@ bool MCExternalV1::Initialize(void)
 	return true;
 }
 
-void MCExternalV1::Finalize(void)
+void OXTExternalV1::Finalize(void)
 {
 	// Fetch the finalize entry point.
-	MCExternalFinalizeProc t_finalize;
-	t_finalize = (MCExternalFinalizeProc)MCU_library_lookup(*m_module,
-                                                            MCSTR("MCExternalFinalize"));
+	OXTExternalFinalizeProc t_finalize;
+	t_finalize = (OXTExternalFinalizeProc)OXTU_library_lookup(*m_module,
+                                                            OXTSTR("MCExternalFinalize"));
 	if (t_finalize == nil)
 		return;
 	
@@ -937,40 +937,40 @@ void MCExternalV1::Finalize(void)
 	s_current_external = nil;
 }
 
-const char *MCExternalV1::GetName(void) const
+const char *OXTExternalV1::GetName(void) const
 {
 	return m_info -> name;
 }
 
-Handler_type MCExternalV1::GetHandlerType(uint32_t p_index) const
+Handler_type OXTExternalV1::GetHandlerType(uint32_t p_index) const
 {
-	if (m_info -> handlers[p_index] . type == kMCExternalHandlerTypeCommand)
+	if (m_info -> handlers[p_index] . type == kOXTExternalHandlerTypeCommand)
 		return HT_MESSAGE;
 	return HT_FUNCTION;
 		}
 
-bool MCExternalV1::ListHandlers(MCExternalListHandlersCallback p_callback, void *p_state)
+bool OXTExternalV1::ListHandlers(OXTExternalListHandlersCallback p_callback, void *p_state)
 {
-	for(uint32_t i = 0; m_info -> handlers[i] . type != kMCExternalHandlerTypeNone; i++)
-		if (!p_callback(p_state, m_info -> handlers[i] . type == kMCExternalHandlerTypeCommand ? HT_MESSAGE : HT_FUNCTION, m_info -> handlers[i] . name, i))
+	for(uint32_t i = 0; m_info -> handlers[i] . type != kOXTExternalHandlerTypeNone; i++)
+		if (!p_callback(p_state, m_info -> handlers[i] . type == kOXTExternalHandlerTypeCommand ? HT_MESSAGE : HT_FUNCTION, m_info -> handlers[i] . name, i))
 			return false;
 
 	return true;
 }
 
-Exec_stat MCExternalV1::Handle(MCObject *p_context, Handler_type p_type, uint32_t p_index, MCParameter *p_parameters)
+Exec_stat OXTExternalV1::Handle(OXTObject *p_context, Handler_type p_type, uint32_t p_index, OXTParameter *p_parameters)
 {
 	// OXT-Beyond: also for a message that no script has sent, for which the
 	// engine crashed
-	MCMessageCaller t_caller(MCMessagePathGetTarget() ? static_cast<MCObject *>(MCMessagePathGetTarget()) : p_context);
+	OXTMessageCaller t_caller(OXTMessagePathGetTarget() ? static_cast<OXTObject *>(OXTMessagePathGetTarget()) : p_context);
 	
-	MCExternalHandlerType t_type;
+	OXTExternalHandlerType t_type;
 	if (p_type == HT_FUNCTION)
-		t_type = kMCExternalHandlerTypeFunction;
+		t_type = kOXTExternalHandlerTypeFunction;
 		else
-		t_type = kMCExternalHandlerTypeCommand;
+		t_type = kOXTExternalHandlerTypeCommand;
 
-	MCExternalHandler *t_handler;
+	OXTExternalHandler *t_handler;
 	t_handler = &m_info -> handlers[p_index];
 	if (t_handler -> type != t_type)
 		return ES_NOT_HANDLED;
@@ -978,10 +978,10 @@ Exec_stat MCExternalV1::Handle(MCObject *p_context, Handler_type p_type, uint32_
 	// If the external is not licensed (as a whole) then we throw the unlicensed error.
 	if (!m_licensed)
 	{
-		MCAutoStringRef t_name;
-		if (!MCStringCreateWithCString(m_info -> name, &t_name))
+		OXTAutoStringRef t_name;
+		if (!OXTStringCreateWithCString(m_info -> name, &t_name))
 			return ES_ERROR;
-		MCeerror -> add(EE_EXTERNAL_UNLICENSED, 0, 0, *t_name);
+		OXTeerror -> add(EE_EXTERNAL_UNLICENSED, 0, 0, *t_name);
 		return ES_ERROR;
 	}
 	
@@ -991,15 +991,15 @@ Exec_stat MCExternalV1::Handle(MCObject *p_context, Handler_type p_type, uint32_
 	// Count the number of parameters.
 	uint32_t t_parameter_count;
 	t_parameter_count = 0;
-	for(MCParameter *t_param = p_parameters; t_param != nil; t_param = t_param -> getnext())
+	for(OXTParameter *t_param = p_parameters; t_param != nil; t_param = t_param -> getnext())
 		t_parameter_count += 1;
 		
 	// Allocate an array of values.
-	MCExternalVariableRef *t_parameter_vars;
+	OXTExternalVariableRef *t_parameter_vars;
 	t_parameter_vars = NULL;
 	if (t_parameter_count != 0)
 	{
-		t_parameter_vars = new (nothrow) MCExternalVariableRef[t_parameter_count];
+		t_parameter_vars = new (nothrow) OXTExternalVariableRef[t_parameter_count];
 		if (t_parameter_vars == nil)
 			return ES_ERROR;
 	}
@@ -1007,15 +1007,15 @@ Exec_stat MCExternalV1::Handle(MCObject *p_context, Handler_type p_type, uint32_
 	// Now iterate through the parameters, fetching the parameter values as we go.
 	for(uint32_t i = 0; p_parameters != nil && t_stat == ES_NORMAL; i++, p_parameters = p_parameters -> getnext())
     {
-        MCContainer *t_container
+        OXTContainer *t_container
                 = p_parameters -> eval_argument_container();
         if (t_container != nil)
         {
-            t_parameter_vars[i] = new (nothrow) MCReferenceExternalVariable(*t_container);
+            t_parameter_vars[i] = new (nothrow) OXTReferenceExternalVariable(*t_container);
         }
         else
         {
-            t_parameter_vars[i] = new (nothrow) MCTransientExternalVariable(p_parameters->getvalueref_argument());
+            t_parameter_vars[i] = new (nothrow) OXTTransientExternalVariable(p_parameters->getvalueref_argument());
         }
 	}
 
@@ -1024,22 +1024,22 @@ Exec_stat MCExternalV1::Handle(MCObject *p_context, Handler_type p_type, uint32_
 	if (t_stat == ES_NORMAL)
 	{
 		// MW-2014-01-22: [[ CompatV1 ]] Initialize a temporary var to empty.
-		MCTransientExternalVariable t_result(kMCEmptyString);
+		OXTTransientExternalVariable t_result(kOXTEmptyString);
 		
 		// MW-2014-01-22: [[ CompatV1 ]] Make a reference var to hold it (should it be needed).
 		//   We then store the previous global value of the it extvar, and set this one.
 		//   As external calls are recursive, this should be fine :)
 		//   (Where no script is, there is no "it" either, and the external has one of its own)
-        MCTransientExternalVariable t_own_it(kMCEmptyString);
-        MCContainer t_it_container;
-		MCReferenceExternalVariable t_it(t_it_container);
-        MCVarref *t_it_ref = t_caller . GetContext() . GetIt();
+        OXTTransientExternalVariable t_own_it(kOXTEmptyString);
+        OXTContainer t_it_container;
+		OXTReferenceExternalVariable t_it(t_it_container);
+        OXTVarref *t_it_ref = t_caller . GetContext() . GetIt();
         if (t_it_ref != nil)
             t_it_ref -> evalcontainer(t_caller . GetContext(), t_it_container);
         
-		MCExternalVariable *t_old_it;
+		OXTExternalVariable *t_old_it;
 		t_old_it = s_external_v1_current_it;
-		s_external_v1_current_it = t_it_ref != nil ? static_cast<MCExternalVariable *>(&t_it) : &t_own_it;
+		s_external_v1_current_it = t_it_ref != nil ? static_cast<OXTExternalVariable *>(&t_it) : &t_own_it;
 		
 		// CW-2016-06-21: [[ Bug 17891 ]] Make sure the 'was_licensed' instance var is true,
 		//   to avoid detecting a previous license check failure.
@@ -1059,19 +1059,19 @@ Exec_stat MCExternalV1::Handle(MCObject *p_context, Handler_type p_type, uint32_
 		// If a license check failed during the call, then we always throw an error.
 		if (!m_was_licensed)
 		{
-			MCAutoStringRef t_name;
-			if (!MCStringCreateWithCString(m_info -> name, &t_name))
+			OXTAutoStringRef t_name;
+			if (!OXTStringCreateWithCString(m_info -> name, &t_name))
 				return ES_ERROR;
-			MCeerror -> add(EE_EXTERNAL_UNLICENSED, 0, 0, *t_name);
+			OXTeerror -> add(EE_EXTERNAL_UNLICENSED, 0, 0, *t_name);
 			t_stat = ES_ERROR;
 		}
 		else if (t_success)
 		{
-			MCScriptResultSetValue(t_result . GetValueRef());
+			OXTScriptResultSetValue(t_result . GetValueRef());
 		}
 		else
 		{
-			MCeerror -> add(EE_EXTERNAL_EXCEPTION, 0, 0, t_result . GetValueRef());
+			OXTeerror -> add(EE_EXTERNAL_EXCEPTION, 0, 0, t_result . GetValueRef());
 			t_stat = ES_ERROR;
 		}
 		
@@ -1089,500 +1089,500 @@ Exec_stat MCExternalV1::Handle(MCObject *p_context, Handler_type p_type, uint32_
 	return t_stat;
 }
 
-void MCExternalV1::SetWasLicensed(bool p_value)
+void OXTExternalV1::SetWasLicensed(bool p_value)
 {
 	m_was_licensed = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExternal *MCExternalCreateV1(void)
+OXTExternal *OXTExternalCreateV1(void)
 {
-	return new MCExternalV1;
+	return new OXTExternalV1;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 #if defined(TARGET_SUBPLATFORM_ANDROID)
 extern bool android_run_on_main_thread(void *p_callback, void *p_callback_state, int p_options);
-static MCExternalError MCExternalEngineRunOnMainThread(void *p_callback, void *p_callback_state, MCExternalRunOnMainThreadOptions p_options)
+static OXTExternalError OXTExternalEngineRunOnMainThread(void *p_callback, void *p_callback_state, OXTExternalRunOnMainThreadOptions p_options)
 {
 	if (!android_run_on_main_thread(p_callback, p_callback_state, p_options))
-		return kMCExternalErrorNotImplemented;
-	return kMCExternalErrorNone;
+		return kOXTExternalErrorNotImplemented;
+	return kOXTExternalErrorNone;
 }
 #else
-static MCExternalError MCExternalEngineRunOnMainThread(void *p_callback, void *p_callback_state, MCExternalRunOnMainThreadOptions p_options)
+static OXTExternalError OXTExternalEngineRunOnMainThread(void *p_callback, void *p_callback_state, OXTExternalRunOnMainThreadOptions p_options)
 {
     // MW-2014-10-30: [[ Bug 13875 ]] If either 'JumpTo' flag is specified, we just execute the callback direct.
-    if ((p_options & kMCExternalRunOnMainThreadJumpTo) != 0)
+    if ((p_options & kOXTExternalRunOnMainThreadJumpTo) != 0)
     {
         // The 'JumpTo' option cannot have any other flags set.
-        if ((p_options & ~kMCExternalRunOnMainThreadJumpTo) != 0)
-            return kMCExternalErrorNotImplemented;
+        if ((p_options & ~kOXTExternalRunOnMainThreadJumpTo) != 0)
+            return kOXTExternalErrorNotImplemented;
         
-        ((MCExternalThreadOptionalCallback)p_callback)(p_callback_state);
-        return kMCExternalErrorNone;
+        ((OXTExternalThreadOptionalCallback)p_callback)(p_callback_state);
+        return kOXTExternalErrorNone;
     }
     
 	// MW-2013-06-25: [[ DesktopPingWait ]] Pass the correct parameters through
-	//   to MCNotifyPush so that LCObjectPost works.
+	//   to OXTNotifyPush so that LCObjectPost works.
     // MW-2014-10-23: [[ Bug 13721 ]] Correctly compute the notify flags to pass - in particular
     //   compute the 'required' flag and pass that as that determines the signature of the
     //   callback.
     bool t_block, t_safe, t_required;
-    t_block = (p_options & kMCExternalRunOnMainThreadPost) == kMCExternalRunOnMainThreadSend;
-    t_safe = (p_options & kMCExternalRunOnMainThreadUnsafe) == kMCExternalRunOnMainThreadSafe;
-    t_required = (p_options & kMCExternalRunOnMainThreadRequired) == kMCExternalRunOnMainThreadRequired;
+    t_block = (p_options & kOXTExternalRunOnMainThreadPost) == kOXTExternalRunOnMainThreadSend;
+    t_safe = (p_options & kOXTExternalRunOnMainThreadUnsafe) == kOXTExternalRunOnMainThreadSafe;
+    t_required = (p_options & kOXTExternalRunOnMainThreadRequired) == kOXTExternalRunOnMainThreadRequired;
     
     // MW-2014-10-30: [[ Bug 13875 ]] Make sure we return an appropriate error for invalid combinations of flags.
     if (t_block && t_safe)
-        return kMCExternalErrorNotImplemented;
+        return kOXTExternalErrorNotImplemented;
     
-	if (!MCNotifyPush((MCExternalThreadOptionalCallback)p_callback, p_callback_state, t_block, t_safe, t_required))
-		return kMCExternalErrorOutOfMemory;
+	if (!OXTNotifyPush((OXTExternalThreadOptionalCallback)p_callback, p_callback_state, t_block, t_safe, t_required))
+		return kOXTExternalErrorOutOfMemory;
 
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // SN-2015-01-26: [[ Bug 14057 ]] Function added to have a consistent conversion from a string.
-static MCExternalError MCExternalConvertStringToValueType(MCStringRef p_string, MCExternalValueOptions p_option, void *r_result)
+static OXTExternalError OXTExternalConvertStringToValueType(OXTStringRef p_string, OXTExternalValueOptions p_option, void *r_result)
 {
-    MCString t_string;
+    OXTString t_string;
     
-    // Any of the MCStringConvertTo* generate NULL-terminated strings.
+    // Any of the OXTStringConvertTo* generate NULL-terminated strings.
     switch(p_option & 0xff)
     {
-        case kMCExternalValueOptionAsCChar:
-            *(char*)r_result = MCStringGetNativeCharAtIndex(p_string, 0);
+        case kOXTExternalValueOptionAsCChar:
+            *(char*)r_result = OXTStringGetNativeCharAtIndex(p_string, 0);
             break;
             
-        case kMCExternalValueOptionAsCString:
-        case kMCExternalValueOptionAsString:
+        case kOXTExternalValueOptionAsCString:
+        case kOXTExternalValueOptionAsString:
         {
             char *t_cstring;
-            if (!MCStringConvertToCString(p_string, t_cstring))
-                return kMCExternalErrorOutOfMemory;
+            if (!OXTStringConvertToCString(p_string, t_cstring))
+                return kOXTExternalErrorOutOfMemory;
             
-            if ((p_option & 0xff) == kMCExternalValueOptionAsCString)
+            if ((p_option & 0xff) == kOXTExternalValueOptionAsCString)
                 *(char**)r_result = t_cstring;
             else
-                ((MCString*) r_result) -> setstring(t_cstring);
+                ((OXTString*) r_result) -> setstring(t_cstring);
             break;
         }
             
-        case kMCExternalValueOptionAsUTF16CString:
-        case kMCExternalValueOptionAsUTF16String:
+        case kOXTExternalValueOptionAsUTF16CString:
+        case kOXTExternalValueOptionAsUTF16String:
         {
             unichar_t *t_chars;
             uint32_t t_count;
-            if (!MCStringConvertToUnicode(p_string, t_chars, t_count))
-                return kMCExternalErrorOutOfMemory;
+            if (!OXTStringConvertToUnicode(p_string, t_chars, t_count))
+                return kOXTExternalErrorOutOfMemory;
             
-            if ((p_option & 0xff) == kMCExternalValueOptionAsUTF16CString)
+            if ((p_option & 0xff) == kOXTExternalValueOptionAsUTF16CString)
                 *(unichar_t**)r_result = t_chars;
             else
-                ((MCString*)r_result) -> set ((char*)t_chars, t_count);
+                ((OXTString*)r_result) -> set ((char*)t_chars, t_count);
             
             break;
         }
             
-        case kMCExternalValueOptionAsUTF8CString:
-        case kMCExternalValueOptionAsUTF8String:
+        case kOXTExternalValueOptionAsUTF8CString:
+        case kOXTExternalValueOptionAsUTF8String:
         {
             char *t_chars;
             uint32_t t_count;
-            if (!MCStringConvertToUTF8(p_string, t_chars, t_count))
-                return kMCExternalErrorOutOfMemory;
+            if (!OXTStringConvertToUTF8(p_string, t_chars, t_count))
+                return kOXTExternalErrorOutOfMemory;
             
-            if ((p_option & 0xff) == kMCExternalValueOptionAsUTF8CString)
+            if ((p_option & 0xff) == kOXTExternalValueOptionAsUTF8CString)
                 *(char**)r_result = t_chars;
             else
-                ((MCString*)r_result) -> set(t_chars, t_count);
+                ((OXTString*)r_result) -> set(t_chars, t_count);
             
             break;
         }
             
 #ifdef __OBJC__
-        case kMCExternalValueOptionAsNSString:
+        case kOXTExternalValueOptionAsNSString:
         {
             CFStringRef t_string;
-            if (!MCStringConvertToCFStringRef(p_string, t_string))
-                return kMCExternalErrorOutOfMemory;
+            if (!OXTStringConvertToCFStringRef(p_string, t_string))
+                return kOXTExternalErrorOutOfMemory;
             
             *(NSString**)r_result = (NSString*)t_string;
         }
 #endif
         default:
-            return kMCExternalErrorInvalidValueType;
+            return kOXTExternalErrorInvalidValueType;
     }
     
-    return kMCExternalErrorNone;
+    return kOXTExternalErrorNone;
 }
 
 // SN-2015-01-26: [[ Bug 14057 ]] New context query function, to allow the users to choose their type for the delimiters
-static MCExternalError MCExternalContextQuery(MCExternalContextQueryTag op, MCExternalValueOptions p_option, void *result)
+static OXTExternalError OXTExternalContextQuery(OXTExternalContextQueryTag op, OXTExternalValueOptions p_option, void *result)
 {
     switch(op)
     {
-        case kMCExternalContextQueryMe:
+        case kOXTExternalContextQueryMe:
         {
-            MCExecContext *t_caller = MCScriptCaller::Get();
+            OXTExecContext *t_caller = OXTScriptCaller::Get();
             if (t_caller == nil || t_caller -> GetObject() == nil)
-                return kMCExternalErrorNoObject;
+                return kOXTExternalErrorNoObject;
             
-            MCObjectHandle t_handle;
+            OXTObjectHandle t_handle;
             t_handle = t_caller -> GetObject() -> GetHandle();
             if (!t_handle)
-                return kMCExternalErrorOutOfMemory;
+                return kOXTExternalErrorOutOfMemory;
             
-            *(static_cast<MCExternalObjectRef*>(result)) = t_handle.ExternalRetain();
+            *(static_cast<OXTExternalObjectRef*>(result)) = t_handle.ExternalRetain();
         }
             break;
-        case kMCExternalContextQueryTarget:
+        case kOXTExternalContextQueryTarget:
         {
-            if (!MCMessagePathGetTarget())
-                return kMCExternalErrorNoObject;
+            if (!OXTMessagePathGetTarget())
+                return kOXTExternalErrorNoObject;
             
-            MCObjectHandle t_handle = MCMessagePathGetTarget();
-            *(static_cast<MCExternalObjectRef*>(result)) = t_handle.ExternalRetain();
+            OXTObjectHandle t_handle = OXTMessagePathGetTarget();
+            *(static_cast<OXTExternalObjectRef*>(result)) = t_handle.ExternalRetain();
         }
             break;
-        case kMCExternalContextQueryResult:
+        case kOXTExternalContextQueryResult:
             // MW-2014-01-22: [[ CompatV1 ]] If the result shim hasn't been made, make it.
             if (s_external_v1_result == nil)
             {
-                s_external_v1_result_container = new (nothrow) MCContainer(MCScriptResultGetVariable());
-                s_external_v1_result = new (nothrow) MCReferenceExternalVariable(*s_external_v1_result_container);
+                s_external_v1_result_container = new (nothrow) OXTContainer(OXTScriptResultGetVariable());
+                s_external_v1_result = new (nothrow) OXTReferenceExternalVariable(*s_external_v1_result_container);
             }
             // OXT-Beyond: who asks for it releases it, as LCContextResult and
             // LCContextIt do. Without this one that was its end, and the engine's
             s_external_v1_result -> Retain();
-            *(MCExternalVariableRef *)result = s_external_v1_result;
+            *(OXTExternalVariableRef *)result = s_external_v1_result;
             break;
-        case kMCExternalContextQueryIt:
+        case kOXTExternalContextQueryIt:
         {
             // MW-2014-01-22: [[ CompatV1 ]] Use the current it shim (initialized before
             //   a new handler is invoked).
             if (s_external_v1_current_it == nil)
-                return kMCExternalErrorNoVariable;
+                return kOXTExternalErrorNoVariable;
             s_external_v1_current_it -> Retain();
-            *(MCExternalVariableRef *)result = s_external_v1_current_it;
+            *(OXTExternalVariableRef *)result = s_external_v1_current_it;
         }
             break;
-        case kMCExternalContextQueryCaseSensitive:
-            *(bool *)result = MCExternalCallerSettings() -> GetCaseSensitive();
+        case kOXTExternalContextQueryCaseSensitive:
+            *(bool *)result = OXTExternalCallerSettings() -> GetCaseSensitive();
             break;
-        case kMCExternalContextQueryConvertOctals:
-            *(bool *)result = MCExternalCallerSettings() -> GetConvertOctals();
+        case kOXTExternalContextQueryConvertOctals:
+            *(bool *)result = OXTExternalCallerSettings() -> GetConvertOctals();
             break;
             // MW-2013-06-13: [[ ExternalsApiV5 ]] Implementation of 'the wholeMatches' query.
-        case kMCExternalContextQueryWholeMatches:
-            *(bool *)result = MCExternalCallerSettings() -> GetWholeMatches();
+        case kOXTExternalContextQueryWholeMatches:
+            *(bool *)result = OXTExternalCallerSettings() -> GetWholeMatches();
             break;
-        case kMCExternalContextQueryDefaultStack:
+        case kOXTExternalContextQueryDefaultStack:
         {
-            if (MCDefaultStackGet() == nil)
-                return kMCExternalErrorNoDefaultStack;
+            if (OXTDefaultStackGet() == nil)
+                return kOXTExternalErrorNoDefaultStack;
             
-            MCObjectHandle t_handle;
-            t_handle = MCDefaultStackGet() -> GetHandleAs<MCObject>();
+            OXTObjectHandle t_handle;
+            t_handle = OXTDefaultStackGet() -> GetHandleAs<OXTObject>();
             if (!t_handle)
-                return kMCExternalErrorOutOfMemory;
+                return kOXTExternalErrorOutOfMemory;
             
-            *(static_cast<MCExternalObjectRef*>(result)) = t_handle.ExternalRetain();
+            *(static_cast<OXTExternalObjectRef*>(result)) = t_handle.ExternalRetain();
         }
             break;
-        case kMCExternalContextQueryDefaultCard:
+        case kOXTExternalContextQueryDefaultCard:
         {
-            if (MCDefaultStackGet() == nil)
-                return kMCExternalErrorNoDefaultStack;
+            if (OXTDefaultStackGet() == nil)
+                return kOXTExternalErrorNoDefaultStack;
             
-            MCObjectHandle t_handle;
-            t_handle = MCDefaultStackGet() -> getcurcard() -> GetHandleAs<MCObject>();
+            OXTObjectHandle t_handle;
+            t_handle = OXTDefaultStackGet() -> getcurcard() -> GetHandleAs<OXTObject>();
             if (!t_handle)
-                return kMCExternalErrorOutOfMemory;
+                return kOXTExternalErrorOutOfMemory;
             
-            *(static_cast<MCExternalObjectRef*>(result)) = t_handle.ExternalRetain();
+            *(static_cast<OXTExternalObjectRef*>(result)) = t_handle.ExternalRetain();
         }
             break;
             
             // SN-2015-01-26: [[ Bug 14057 ]] Delimiters query can now return more types than a C-char
-        case kMCExternalContextQueryItemDelimiter:
-            return MCExternalConvertStringToValueType(MCExternalCallerSettings() -> GetItemDelimiter(), p_option, result);
-        case kMCExternalContextQueryLineDelimiter:
-            return MCExternalConvertStringToValueType(MCExternalCallerSettings() -> GetLineDelimiter(), p_option, result);
-        case kMCExternalContextQueryColumnDelimiter:
-            return MCExternalConvertStringToValueType(MCExternalCallerSettings() -> GetColumnDelimiter(), p_option, result);
-        case kMCExternalContextQueryRowDelimiter:
-            return MCExternalConvertStringToValueType(MCExternalCallerSettings() -> GetRowDelimiter(), p_option, result);
+        case kOXTExternalContextQueryItemDelimiter:
+            return OXTExternalConvertStringToValueType(OXTExternalCallerSettings() -> GetItemDelimiter(), p_option, result);
+        case kOXTExternalContextQueryLineDelimiter:
+            return OXTExternalConvertStringToValueType(OXTExternalCallerSettings() -> GetLineDelimiter(), p_option, result);
+        case kOXTExternalContextQueryColumnDelimiter:
+            return OXTExternalConvertStringToValueType(OXTExternalCallerSettings() -> GetColumnDelimiter(), p_option, result);
+        case kOXTExternalContextQueryRowDelimiter:
+            return OXTExternalConvertStringToValueType(OXTExternalCallerSettings() -> GetRowDelimiter(), p_option, result);
 			
-		case kMCExternalContextQueryHasLicenseCheck:
+		case kOXTExternalContextQueryHasLicenseCheck:
 			*(bool *)result = true;
 			break;
 			
         default:
-            return kMCExternalErrorInvalidContextQuery;
+            return kOXTExternalErrorInvalidContextQuery;
     }
-    return kMCExternalErrorNone;
+    return kOXTExternalErrorNone;
 }
 
 // SN-2015-01-26: [[ Bug 14057 ]] ContextQueryLegacy does only apply specific, fixed treatment for the delimiters
-static MCExternalError MCExternalContextQueryLegacy(MCExternalContextQueryTag op, void *result)
+static OXTExternalError OXTExternalContextQueryLegacy(OXTExternalContextQueryTag op, void *result)
 {
     switch(op)
     {
-        case kMCExternalContextQueryItemDelimiter:
-            *(char *)result = MCStringGetNativeCharAtIndex(MCExternalCallerSettings() -> GetItemDelimiter(), 0);
+        case kOXTExternalContextQueryItemDelimiter:
+            *(char *)result = OXTStringGetNativeCharAtIndex(OXTExternalCallerSettings() -> GetItemDelimiter(), 0);
             break;
-        case kMCExternalContextQueryLineDelimiter:
-            *(char *)result = MCStringGetNativeCharAtIndex(MCExternalCallerSettings() -> GetLineDelimiter(), 0);
+        case kOXTExternalContextQueryLineDelimiter:
+            *(char *)result = OXTStringGetNativeCharAtIndex(OXTExternalCallerSettings() -> GetLineDelimiter(), 0);
             break;
-        case kMCExternalContextQueryColumnDelimiter:
-            *(char *)result = MCStringGetNativeCharAtIndex(MCExternalCallerSettings() -> GetColumnDelimiter(), 0);
+        case kOXTExternalContextQueryColumnDelimiter:
+            *(char *)result = OXTStringGetNativeCharAtIndex(OXTExternalCallerSettings() -> GetColumnDelimiter(), 0);
             break;
-        case kMCExternalContextQueryRowDelimiter:
-            *(char *)result = MCStringGetNativeCharAtIndex(MCExternalCallerSettings() -> GetRowDelimiter(), 0);
+        case kOXTExternalContextQueryRowDelimiter:
+            *(char *)result = OXTStringGetNativeCharAtIndex(OXTExternalCallerSettings() -> GetRowDelimiter(), 0);
             break;
             // Back up to the legacy context query if we are something which can be a string.
         default:
-            return MCExternalContextQuery(op, 0, result);
+            return OXTExternalContextQuery(op, 0, result);
     }
-    return kMCExternalErrorNone;
+    return kOXTExternalErrorNone;
 }
 
 // MW-2013-06-13: [[ ExternalsApiV5 ]] Implementation of context_evaluate method.
-MCExternalError MCExternalContextEvaluate(const char *p_expression, unsigned int p_options, MCExternalVariableRef *p_binds, unsigned int p_bind_count, MCExternalVariableRef p_result)
+OXTExternalError OXTExternalContextEvaluate(const char *p_expression, unsigned int p_options, OXTExternalVariableRef *p_binds, unsigned int p_bind_count, OXTExternalVariableRef p_result)
 {
-    MCAutoStringRef t_expr;
+    OXTAutoStringRef t_expr;
     // SN-2014-07-01: [[ ExternalsApiV6 ]] p_expression now evaluated as UTF-8
-	if (!MCStringCreateWithBytes((byte_t*)p_expression, strlen(p_expression), kMCStringEncodingUTF8, false, &t_expr))
-		return kMCExternalErrorOutOfMemory;
+	if (!OXTStringCreateWithBytes((byte_t*)p_expression, strlen(p_expression), kOXTStringEncodingUTF8, false, &t_expr))
+		return kOXTExternalErrorOutOfMemory;
 	
-	MCExecContext *t_caller = MCScriptCaller::Get();
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == nil)
-		return kMCExternalErrorFailed;
+		return kOXTExternalErrorFailed;
 	
-	MCAutoValueRef t_value;
-    // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::eval refactored
+	OXTAutoValueRef t_value;
+    // SN-2015-06-03: [[ Bug 11277 ]] OXTHandler::eval refactored
     t_caller -> eval(*t_caller, *t_expr, &t_value);
 	if (t_caller -> HasError())
 	{	
 		if (t_caller -> GetExecStat() == ES_ERROR)
-			return kMCExternalErrorFailed;
+			return kOXTExternalErrorFailed;
 	
 		if (t_caller -> GetExecStat() == ES_EXIT_ALL)
-			return kMCExternalErrorExited;
+			return kOXTExternalErrorExited;
 	}
 	
 	p_result -> SetValueRef(*t_value);
 	
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
 // MW-2013-06-13: [[ ExternalsApiV5 ]] Implementation of context_execute method.
-MCExternalError MCExternalContextExecute(const char *p_commands, unsigned int p_options, MCExternalVariableRef *p_binds, unsigned int p_bind_count)
+OXTExternalError OXTExternalContextExecute(const char *p_commands, unsigned int p_options, OXTExternalVariableRef *p_binds, unsigned int p_bind_count)
 {
-	MCAutoStringRef t_expr;
+	OXTAutoStringRef t_expr;
     // SN-2014-07-01: [[ ExternalsApiV6 ]] p_commands now evaluated as UTF-8
-	if (!MCStringCreateWithBytes((byte_t*)p_commands, strlen(p_commands), kMCStringEncodingUTF8, false, &t_expr))
-		return kMCExternalErrorOutOfMemory;
+	if (!OXTStringCreateWithBytes((byte_t*)p_commands, strlen(p_commands), kOXTStringEncodingUTF8, false, &t_expr))
+		return kOXTExternalErrorOutOfMemory;
 	
-	MCExecContext *t_caller = MCScriptCaller::Get();
+	OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == nil)
-		return kMCExternalErrorFailed;
+		return kOXTExternalErrorFailed;
 	
     t_caller -> doscript(*t_caller, *t_expr, 0, 0);
 	if (t_caller -> HasError())
 	{	
 		if (t_caller -> GetExecStat() == ES_ERROR)
-			return kMCExternalErrorFailed;
+			return kOXTExternalErrorFailed;
 		
 		if (t_caller -> GetExecStat() == ES_EXIT_ALL)
-			return kMCExternalErrorExited;
+			return kOXTExternalErrorExited;
 	}
 	
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExternalError MCExternalVariableCreate(MCExternalVariableRef* r_var)
+static OXTExternalError OXTExternalVariableCreate(OXTExternalVariableRef* r_var)
 {
     // SN-2015-03-25: [[ CID 16536 ]] Check that we have a variable.
     if (r_var == NULL)
-        return kMCExternalErrorNoVariable;
+        return kOXTExternalErrorNoVariable;
 
-	*r_var = new (nothrow) MCTemporaryExternalVariable(kMCEmptyString);
+	*r_var = new (nothrow) OXTTemporaryExternalVariable(kOXTEmptyString);
     // SN-2015-06-02: [[ CID 90609 ]] Check that the pointed value has been allocated
 	if (*r_var == nil)
-		return kMCExternalErrorOutOfMemory;
+		return kOXTExternalErrorOutOfMemory;
 
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError MCExternalVariableRetain(MCExternalVariableRef var)
+static OXTExternalError OXTExternalVariableRetain(OXTExternalVariableRef var)
 {
 	if (var == nil)
-		return kMCExternalErrorNoVariable;
+		return kOXTExternalErrorNoVariable;
 
 	var -> Retain();
 
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError MCExternalVariableRelease(MCExternalVariableRef var)
+static OXTExternalError OXTExternalVariableRelease(OXTExternalVariableRef var)
 {
 	if (var == nil)
-		return kMCExternalErrorNoVariable;
+		return kOXTExternalErrorNoVariable;
 
 	var -> Release();
 	
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError MCExternalVariableQuery(MCExternalVariableRef var, MCExternalVariableQueryTag p_query, void *r_result)
+static OXTExternalError OXTExternalVariableQuery(OXTExternalVariableRef var, OXTExternalVariableQueryTag p_query, void *r_result)
 {
 	if (var == nil)
-		return kMCExternalErrorNoVariable;
+		return kOXTExternalErrorNoVariable;
 	
 	switch(p_query)
 	{
-	case kMCExternalVariableQueryIsTemporary:
+	case kOXTExternalVariableQueryIsTemporary:
 		*(bool *)r_result = var -> IsTemporary();
 		break;
-	case kMCExternalVariableQueryIsTransient:
+	case kOXTExternalVariableQueryIsTransient:
 		*(bool *)r_result = var -> IsTransient();
 		break;
-	case kMCExternalVariableQueryFormat:
+	case kOXTExternalVariableQueryFormat:
 		*(Value_format *)r_result = var -> GetFormat();
 		break;
-	case kMCExternalVariableQueryRetention:
+	case kOXTExternalVariableQueryRetention:
 		if (!var -> IsTemporary())
 			*(uint32_t *)r_result = 0;
 		else
 			*(uint32_t *)r_result = var -> GetReferenceCount();
 		break;
-	case kMCExternalVariableQueryIsAnArray:
-		*(bool *)r_result = MCValueIsArray(var -> GetValueRef()) || MCValueIsEmpty(var -> GetValueRef());
+	case kOXTExternalVariableQueryIsAnArray:
+		*(bool *)r_result = OXTValueIsArray(var -> GetValueRef()) || OXTValueIsEmpty(var -> GetValueRef());
 		break;
 			
 	// MW-2013-06-13: [[ ExternalsApiV5 ]] Implementation of IsEmpty variable query.
-	case kMCExternalVariableQueryIsEmpty:
-		*(bool *)r_result = MCValueIsEmpty(var -> GetValueRef());
+	case kOXTExternalVariableQueryIsEmpty:
+		*(bool *)r_result = OXTValueIsEmpty(var -> GetValueRef());
 		break;
 			
 	// MW-2013-06-13: [[ ExternalsApiV5 ]] Implementation of IsASequence variable query.
-	case kMCExternalVariableQueryIsASequence:
-			*(bool *)r_result = MCValueIsEmpty(var -> GetValueRef()) || (MCValueIsArray(var -> GetValueRef()) && MCArrayIsSequence((MCArrayRef)var -> GetValueRef()));
+	case kOXTExternalVariableQueryIsASequence:
+			*(bool *)r_result = OXTValueIsEmpty(var -> GetValueRef()) || (OXTValueIsArray(var -> GetValueRef()) && OXTArrayIsSequence((OXTArrayRef)var -> GetValueRef()));
 		break;
 
 	default:
-		return kMCExternalErrorInvalidVariableQuery;
+		return kOXTExternalErrorInvalidVariableQuery;
 	}
 
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError MCExternalVariableClear(MCExternalVariableRef var)
+static OXTExternalError OXTExternalVariableClear(OXTExternalVariableRef var)
 {
 	if (var == nil)
-		return kMCExternalErrorNoVariable;
+		return kOXTExternalErrorNoVariable;
 
-	var -> SetValueRef(kMCEmptyString);
+	var -> SetValueRef(kOXTEmptyString);
 
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError MCExternalVariableExchange(MCExternalVariableRef var_a, MCExternalVariableRef var_b)
+static OXTExternalError OXTExternalVariableExchange(OXTExternalVariableRef var_a, OXTExternalVariableRef var_b)
 {
 	if (var_a == nil || var_b == nil)
-		return kMCExternalErrorNoVariable;
+		return kOXTExternalErrorNoVariable;
 
-	MCValueRef t_a_value;
-	t_a_value = MCValueRetain(var_a -> GetValueRef());
+	OXTValueRef t_a_value;
+	t_a_value = OXTValueRetain(var_a -> GetValueRef());
     // SN-2014-11-24: [[ Bug 14057 ]] Actually process the exchange
 	var_a -> SetValueRef(var_b -> GetValueRef());
 	var_b -> SetValueRef(t_a_value);
-	MCValueRelease(t_a_value);
+	OXTValueRelease(t_a_value);
 
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError MCExternalVariableStore(MCExternalVariableRef var, MCExternalValueOptions p_options, void *p_value)
+static OXTExternalError OXTExternalVariableStore(OXTExternalVariableRef var, OXTExternalValueOptions p_options, void *p_value)
 {
 	if (var == nil)
-		return kMCExternalErrorNoVariable;
+		return kOXTExternalErrorNoVariable;
 
 	if (p_value == nil)
-		return kMCExternalErrorNoValue;
+		return kOXTExternalErrorNoValue;
     
 #ifdef __HAS_CORE_FOUNDATION__
-    MCExternalError t_error;
+    OXTExternalError t_error;
 #endif
 
 	switch(p_options & 0xff)
 	{
-	case kMCExternalValueOptionAsVariable:
-		return var -> Set((MCExternalVariableRef)p_value);
-	case kMCExternalValueOptionAsBoolean:
+	case kOXTExternalValueOptionAsVariable:
+		return var -> Set((OXTExternalVariableRef)p_value);
+	case kOXTExternalValueOptionAsBoolean:
 		return var -> SetBoolean(*(bool *)p_value);
-	case kMCExternalValueOptionAsInteger:
+	case kOXTExternalValueOptionAsInteger:
 		return var -> SetInteger(*(int32_t *)p_value);
-	case kMCExternalValueOptionAsCardinal:
+	case kOXTExternalValueOptionAsCardinal:
 		return var -> SetCardinal(*(uint32_t *)p_value);
-	case kMCExternalValueOptionAsReal:
+	case kOXTExternalValueOptionAsReal:
 		return var -> SetReal(*(real64_t *)p_value);
-	case kMCExternalValueOptionAsString:
+	case kOXTExternalValueOptionAsString:
     {
-        MCAutoStringRef t_stringref;
-        MCString* t_string;
-        t_string = (MCString*)p_value;
-        if (!MCStringCreateWithBytes((const byte_t*)t_string->getstring(), t_string->getlength(), kMCStringEncodingNative, false, &t_stringref))
-            return kMCExternalErrorOutOfMemory;
+        OXTAutoStringRef t_stringref;
+        OXTString* t_string;
+        t_string = (OXTString*)p_value;
+        if (!OXTStringCreateWithBytes((const byte_t*)t_string->getstring(), t_string->getlength(), kOXTStringEncodingNative, false, &t_stringref))
+            return kOXTExternalErrorOutOfMemory;
         
         return var -> SetString(*t_stringref);
     }
-    case kMCExternalValueOptionAsCString:
+    case kOXTExternalValueOptionAsCString:
         return var -> SetCString(*(const char **)p_value);
         
     // SN-2014-07-01: [[ ExternalsApiV6 ]] Storing the new types
-    case kMCExternalValueOptionAsUTF8String:
+    case kOXTExternalValueOptionAsUTF8String:
     {
-        MCAutoStringRef t_stringref;
-        MCString* t_string;
-        t_string = (MCString*)p_value;
+        OXTAutoStringRef t_stringref;
+        OXTString* t_string;
+        t_string = (OXTString*)p_value;
 
-        if (!MCStringCreateWithBytes((byte_t*)t_string->getstring(), t_string->getlength(), kMCStringEncodingUTF8, false, &t_stringref))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringCreateWithBytes((byte_t*)t_string->getstring(), t_string->getlength(), kOXTStringEncodingUTF8, false, &t_stringref))
+            return kOXTExternalErrorOutOfMemory;
         
         return var -> SetString(*t_stringref);
     }
-    case kMCExternalValueOptionAsUTF8CString:
+    case kOXTExternalValueOptionAsUTF8CString:
     {
-        MCAutoStringRef t_stringref;
+        OXTAutoStringRef t_stringref;
         
-        if (!MCStringCreateWithBytes(*(byte_t**)p_value, strlen(*(char**)p_value), kMCStringEncodingUTF8, false, &t_stringref))
-            return kMCExternalErrorOutOfMemory;
-        
-        return var -> SetString(*t_stringref);
-    }
-    case kMCExternalValueOptionAsUTF16String:
-    {
-        MCAutoStringRef t_stringref;
-        MCString* t_string;
-        t_string = (MCString*)p_value;
-        if (!MCStringCreateWithBytes((byte_t*)t_string->getstring(), 2 * t_string->getlength(), kMCStringEncodingUTF16, false, &t_stringref))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringCreateWithBytes(*(byte_t**)p_value, strlen(*(char**)p_value), kOXTStringEncodingUTF8, false, &t_stringref))
+            return kOXTExternalErrorOutOfMemory;
         
         return var -> SetString(*t_stringref);
     }
-    case kMCExternalValueOptionAsUTF16CString:
+    case kOXTExternalValueOptionAsUTF16String:
     {
-        MCAutoStringRef t_stringref;
+        OXTAutoStringRef t_stringref;
+        OXTString* t_string;
+        t_string = (OXTString*)p_value;
+        if (!OXTStringCreateWithBytes((byte_t*)t_string->getstring(), 2 * t_string->getlength(), kOXTStringEncodingUTF16, false, &t_stringref))
+            return kOXTExternalErrorOutOfMemory;
+        
+        return var -> SetString(*t_stringref);
+    }
+    case kOXTExternalValueOptionAsUTF16CString:
+    {
+        OXTAutoStringRef t_stringref;
         uint16_t *t_chars;
         uindex_t t_char_count;
         
@@ -1591,407 +1591,407 @@ static MCExternalError MCExternalVariableStore(MCExternalVariableRef var, MCExte
         for (t_char_count = 0 ; *t_chars != 0; ++t_char_count)
             ++t_chars;
         
-        if (!MCStringCreateWithChars(*(const unichar_t**)p_value, t_char_count, &t_stringref))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringCreateWithChars(*(const unichar_t**)p_value, t_char_count, &t_stringref))
+            return kOXTExternalErrorOutOfMemory;
         
         return var -> SetString(*t_stringref);
     }
     // SN-2015-01-19: [[ Bug 14057 ]] Added forgotten C-char value type, used to
     //   get the pre-7.0, non-Unicode, lone-character delimiters
-    case kMCExternalValueOptionAsCChar:
+    case kOXTExternalValueOptionAsCChar:
     {
         char_t t_chars;
-        MCAutoStringRef t_stringref;
+        OXTAutoStringRef t_stringref;
             
         t_chars = *(char_t*)p_value;
             
-        if (!MCStringCreateWithNativeChars(&t_chars, 1, &t_stringref))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringCreateWithNativeChars(&t_chars, 1, &t_stringref))
+            return kOXTExternalErrorOutOfMemory;
             
         return var -> SetString(*t_stringref);
     }
             
 #ifdef __HAS_CORE_FOUNDATION__
-    case kMCExternalValueOptionAsNSNumber:
+    case kOXTExternalValueOptionAsNSNumber:
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         
-        t_error = MCValueFromObjcValue(*(CFNumberRef*)p_value, &t_value);
+        t_error = OXTValueFromObjcValue(*(CFNumberRef*)p_value, &t_value);
         
-        if (t_error != kMCExternalErrorNone)
+        if (t_error != kOXTExternalErrorNone)
             return t_error;
         
-        return var -> SetReal(MCNumberFetchAsReal((MCNumberRef)*t_value));
+        return var -> SetReal(OXTNumberFetchAsReal((OXTNumberRef)*t_value));
     }
-    case kMCExternalValueOptionAsNSString:
+    case kOXTExternalValueOptionAsNSString:
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         
-        t_error = MCValueFromObjcValue(*(CFStringRef*)p_value, &t_value);
+        t_error = OXTValueFromObjcValue(*(CFStringRef*)p_value, &t_value);
         
-        if (t_error != kMCExternalErrorNone)
+        if (t_error != kOXTExternalErrorNone)
             return t_error;
         
-        return var -> SetString((MCStringRef)*t_value);
+        return var -> SetString((OXTStringRef)*t_value);
     }
-    case kMCExternalValueOptionAsNSData:
+    case kOXTExternalValueOptionAsNSData:
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         
-        t_error = MCValueFromObjcValue(*(CFDataRef*)p_value, &t_value);
+        t_error = OXTValueFromObjcValue(*(CFDataRef*)p_value, &t_value);
         
-        if (t_error != kMCExternalErrorNone)
+        if (t_error != kOXTExternalErrorNone)
             return t_error;
         
-        return var -> SetString((MCStringRef)*t_value);
+        return var -> SetString((OXTStringRef)*t_value);
     }
-    case kMCExternalValueOptionAsNSArray:
+    case kOXTExternalValueOptionAsNSArray:
     {
         // For efficiency, we use 'exchange' - this prevents copying a temporary array.
-        MCExternalVariableRef t_tmp_array;
-        MCAutoArrayRef t_tmp_array_ref;
+        OXTExternalVariableRef t_tmp_array;
+        OXTAutoArrayRef t_tmp_array_ref;
         
-        t_error = kMCExternalErrorNone;
+        t_error = kOXTExternalErrorNone;
         t_tmp_array = nil;
-        if (t_error == kMCExternalErrorNone)
-            t_error = MCExternalVariableCreate(&t_tmp_array);
+        if (t_error == kOXTExternalErrorNone)
+            t_error = OXTExternalVariableCreate(&t_tmp_array);
         // SN-2015-01-14: [[ Bug 14057 ]] Use the new engine function
-        if (t_error == kMCExternalErrorNone)
-            t_error = MCArrayFromObjcArray(*(CFArrayRef*)p_value, &t_tmp_array_ref);
-        if (t_error == kMCExternalErrorNone)
+        if (t_error == kOXTExternalErrorNone)
+            t_error = OXTArrayFromObjcArray(*(CFArrayRef*)p_value, &t_tmp_array_ref);
+        if (t_error == kOXTExternalErrorNone)
         {
             t_tmp_array -> SetValueRef(*t_tmp_array_ref);
-            t_error = MCExternalVariableExchange(var, t_tmp_array);
+            t_error = OXTExternalVariableExchange(var, t_tmp_array);
         }
         if (t_tmp_array != nil)
-            MCExternalVariableRelease(t_tmp_array);
+            OXTExternalVariableRelease(t_tmp_array);
         
         return t_error;
     }
-    case kMCExternalValueOptionAsNSDictionary:
+    case kOXTExternalValueOptionAsNSDictionary:
     {
         // For efficiency, we use 'exchange' - this prevents copying a temporary array.
-        MCExternalVariableRef t_tmp_array;
-        MCAutoArrayRef t_tmp_array_ref;
+        OXTExternalVariableRef t_tmp_array;
+        OXTAutoArrayRef t_tmp_array_ref;
         
-        t_error = kMCExternalErrorNone;
+        t_error = kOXTExternalErrorNone;
         t_tmp_array = nil;
-        if (t_error == kMCExternalErrorNone)
-            t_error = MCExternalVariableCreate(&t_tmp_array);
+        if (t_error == kOXTExternalErrorNone)
+            t_error = OXTExternalVariableCreate(&t_tmp_array);
         // SN-2015-01-14: [[ Bug 14057 ]] Use the new engine function
-        if (t_error == kMCExternalErrorNone)
-            t_error = MCArrayFromObjcDictionary(*(CFDictionaryRef*)p_value, &t_tmp_array_ref);
-        if (t_error == kMCExternalErrorNone)
+        if (t_error == kOXTExternalErrorNone)
+            t_error = OXTArrayFromObjcDictionary(*(CFDictionaryRef*)p_value, &t_tmp_array_ref);
+        if (t_error == kOXTExternalErrorNone)
         {
             t_tmp_array -> SetValueRef(*t_tmp_array_ref);
-            t_error = MCExternalVariableExchange(var, t_tmp_array);
+            t_error = OXTExternalVariableExchange(var, t_tmp_array);
         }
         if (t_tmp_array != nil)
-            MCExternalVariableRelease(t_tmp_array);
+            OXTExternalVariableRelease(t_tmp_array);
         return t_error;
     }
 #endif
 	default:
-		return kMCExternalErrorInvalidValueType;
+		return kOXTExternalErrorInvalidValueType;
 	}
 
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError MCExternalVariableFetch(MCExternalVariableRef var, MCExternalValueOptions p_options, void *p_value)
+static OXTExternalError OXTExternalVariableFetch(OXTExternalVariableRef var, OXTExternalValueOptions p_options, void *p_value)
 {
 	if (var == nil)
-		return kMCExternalErrorNoVariable;
+		return kOXTExternalErrorNoVariable;
 
 	if (p_value == nil)
-		return kMCExternalErrorNoValue;
+		return kOXTExternalErrorNoValue;
     
-    MCExternalError t_error;
+    OXTExternalError t_error;
     
 	switch(p_options & 0xff)
 	{
-	case kMCExternalValueOptionAsVariable:
-		return ((MCExternalVariableRef)p_value) -> Set(var);
-	case kMCExternalValueOptionAsBoolean:
+	case kOXTExternalValueOptionAsVariable:
+		return ((OXTExternalVariableRef)p_value) -> Set(var);
+	case kOXTExternalValueOptionAsBoolean:
 		return var -> GetBoolean(p_options, *(bool *)p_value);
-	case kMCExternalValueOptionAsInteger:
+	case kOXTExternalValueOptionAsInteger:
 		return var -> GetInteger(p_options, *(int32_t *)p_value);
-	case kMCExternalValueOptionAsCardinal:
+	case kOXTExternalValueOptionAsCardinal:
 		return var -> GetCardinal(p_options, *(uint32_t *)p_value);
-	case kMCExternalValueOptionAsReal:
+	case kOXTExternalValueOptionAsReal:
         return var -> GetReal(p_options, *(real64_t *)p_value);
-    case kMCExternalValueOptionAsString:
+    case kOXTExternalValueOptionAsString:
         return var -> GetCData(p_options, p_value);
-    case kMCExternalValueOptionAsCString:
+    case kOXTExternalValueOptionAsCString:
         return var -> GetCString(p_options, *(const char **)p_value);
         
     // SN-2014-07-01: [[ ExternalsApiV6 ]] Fetching the new types
-    case kMCExternalValueOptionAsUTF8String:
+    case kOXTExternalValueOptionAsUTF8String:
     {
-        MCAutoStringRef t_stringref;
+        OXTAutoStringRef t_stringref;
         char *t_chars;
         uindex_t t_length;
         
         t_error = var -> GetString(p_options, &t_stringref);
         
-        if (t_error != kMCExternalErrorNone)
+        if (t_error != kOXTExternalErrorNone)
             return t_error;
         
-        if (!MCStringConvertToUTF8(*t_stringref, t_chars, t_length))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringConvertToUTF8(*t_stringref, t_chars, t_length))
+            return kOXTExternalErrorOutOfMemory;
         
-        ((MCString*)p_value) -> set(t_chars, t_length);
+        ((OXTString*)p_value) -> set(t_chars, t_length);
         break;
     }
-    case kMCExternalValueOptionAsUTF8CString:
+    case kOXTExternalValueOptionAsUTF8CString:
     {
-        MCAutoStringRef t_stringref;
+        OXTAutoStringRef t_stringref;
         char *t_chars;
         
         t_error = var -> GetString(p_options, &t_stringref);
         
-        if (t_error != kMCExternalErrorNone)
+        if (t_error != kOXTExternalErrorNone)
             return t_error;
         
-        if (!MCStringConvertToUTF8String(*t_stringref, t_chars))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringConvertToUTF8String(*t_stringref, t_chars))
+            return kOXTExternalErrorOutOfMemory;
         
         (*(char**)p_value) = t_chars;
         break;
     }
-    case kMCExternalValueOptionAsUTF16String:
+    case kOXTExternalValueOptionAsUTF16String:
     {
-        MCAutoStringRef t_stringref;
+        OXTAutoStringRef t_stringref;
         unichar_t *t_chars;
         uindex_t t_char_count;
         
         t_error = var -> GetString(p_options, &t_stringref);
         
-        if (t_error != kMCExternalErrorNone)
+        if (t_error != kOXTExternalErrorNone)
             return t_error;
         
-        if (!MCStringConvertToUnicode(*t_stringref, t_chars, t_char_count))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringConvertToUnicode(*t_stringref, t_chars, t_char_count))
+            return kOXTExternalErrorOutOfMemory;
         
-        ((MCString*)p_value) -> set((char*)t_chars, t_char_count);
+        ((OXTString*)p_value) -> set((char*)t_chars, t_char_count);
         break;
     }
-    case kMCExternalValueOptionAsUTF16CString:
+    case kOXTExternalValueOptionAsUTF16CString:
     {
-        MCAutoStringRef t_stringref;
+        OXTAutoStringRef t_stringref;
         unichar_t *t_chars;
         uindex_t t_char_count;
         
         t_error = var -> GetString(p_options, &t_stringref);
         
-        if (t_error != kMCExternalErrorNone)
+        if (t_error != kOXTExternalErrorNone)
             return t_error;
         
-        if (!MCStringConvertToUnicode(*t_stringref, t_chars, t_char_count))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringConvertToUnicode(*t_stringref, t_chars, t_char_count))
+            return kOXTExternalErrorOutOfMemory;
         
         (*(unichar_t**)p_value) = t_chars;
         break;
     }
     // SN-2015-01-19: [[ Bug 14057 ]] Added forgotten C-char value type
-    case kMCExternalValueOptionAsCChar:
+    case kOXTExternalValueOptionAsCChar:
     {
-        MCAutoStringRef t_stringref;
+        OXTAutoStringRef t_stringref;
             
         t_error = var -> GetString(p_options, &t_stringref);
             
-        if (t_error != kMCExternalErrorNone)
+        if (t_error != kOXTExternalErrorNone)
             return t_error;
             
-        (*(char_t*)p_value) = MCStringGetNativeCharAtIndex(*t_stringref, 0);
+        (*(char_t*)p_value) = OXTStringGetNativeCharAtIndex(*t_stringref, 0);
         break;
     }
 #ifdef __HAS_CORE_FOUNDATION__
-    case kMCExternalValueOptionAsNSNumber:
-    case kMCExternalValueOptionAsCFNumber:
+    case kOXTExternalValueOptionAsNSNumber:
+    case kOXTExternalValueOptionAsCFNumber:
     {
         real64_t t_real;
         
         t_error = var -> GetReal(p_options, t_real);
-        if (t_error != kMCExternalErrorNone)
+        if (t_error != kOXTExternalErrorNone)
             return t_error;
         
         *(CFNumberRef*)p_value = CFNumberCreate(NULL, kCFNumberFloat64Type, &t_real);
         
         // SN-2014-11-24: [[ Bug 14057 ]] NS types are allocated in an autrelease pool
-        if ((p_options & 0xff) == kMCExternalValueOptionAsNSNumber)
-            MCCFAutorelease(*(CFNumberRef*)p_value);
+        if ((p_options & 0xff) == kOXTExternalValueOptionAsNSNumber)
+            OXTCFAutorelease(*(CFNumberRef*)p_value);
         
         break;
     }
-    case kMCExternalValueOptionAsNSString:
-    case kMCExternalValueOptionAsCFString:
+    case kOXTExternalValueOptionAsNSString:
+    case kOXTExternalValueOptionAsCFString:
     {
-        MCAutoStringRef t_stringref;
+        OXTAutoStringRef t_stringref;
         
         t_error = var -> GetString(p_options, &t_stringref);
-        if (t_error != kMCExternalErrorNone)
+        if (t_error != kOXTExternalErrorNone)
             return t_error;
         
-        if (!MCStringConvertToCFStringRef(*t_stringref, *(CFStringRef*)p_value))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringConvertToCFStringRef(*t_stringref, *(CFStringRef*)p_value))
+            return kOXTExternalErrorOutOfMemory;
         
         // SN-2014-11-24: [[ Bug 14057 ]] NS types are allocated in an autrelease pool
-        if ((p_options & 0xff) == kMCExternalValueOptionAsNSString)
-            MCCFAutorelease(*(CFStringRef*)p_value);
+        if ((p_options & 0xff) == kOXTExternalValueOptionAsNSString)
+            OXTCFAutorelease(*(CFStringRef*)p_value);
         break;
     }
-    case kMCExternalValueOptionAsNSData:
-    case kMCExternalValueOptionAsCFData:
+    case kOXTExternalValueOptionAsNSData:
+    case kOXTExternalValueOptionAsCFData:
     {
-        MCAutoStringRef t_stringref;
+        OXTAutoStringRef t_stringref;
         char *t_chars;
         uindex_t t_char_count;
         
         t_error = var -> GetString(p_options, &t_stringref);
-        if (t_error != kMCExternalErrorNone)
+        if (t_error != kOXTExternalErrorNone)
             return t_error;
         
-        if (!MCStringConvertToNative(*t_stringref, (char_t*&)t_chars, t_char_count))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringConvertToNative(*t_stringref, (char_t*&)t_chars, t_char_count))
+            return kOXTExternalErrorOutOfMemory;
         
         *(CFDataRef*)p_value = CFDataCreateWithBytesNoCopy(NULL, (UInt8*)t_chars, t_char_count, NULL);
         
         // SN-2014-11-24: [[ Bug 14057 ]] NS types are allocated in an autrelease pool
-        if ((p_options & 0xff) == kMCExternalValueOptionAsNSData)
-            MCCFAutorelease(*(CFDataRef*)p_value);
+        if ((p_options & 0xff) == kOXTExternalValueOptionAsNSData)
+            OXTCFAutorelease(*(CFDataRef*)p_value);
         break;
     }
-    case kMCExternalValueOptionAsNSArray:
-    case kMCExternalValueOptionAsCFArray:
+    case kOXTExternalValueOptionAsNSArray:
+    case kOXTExternalValueOptionAsCFArray:
     {
         CFArrayRef t_value;
         
-        t_error = kMCExternalErrorNone;
+        t_error = kOXTExternalErrorNone;
         
-        MCValueRef t_valueref;
+        OXTValueRef t_valueref;
         t_valueref = var -> GetValueRef();
-        if (MCValueGetTypeCode(t_valueref) != kMCValueTypeCodeArray)
-            t_error = kMCExternalErrorNotAnArray;
+        if (OXTValueGetTypeCode(t_valueref) != kOXTValueTypeCodeArray)
+            t_error = kOXTExternalErrorNotAnArray;
         
-        if (t_error == kMCExternalErrorNone)
-            t_error = MCArrayToObjcArray((MCArrayRef)var -> GetValueRef(), t_value);
+        if (t_error == kOXTExternalErrorNone)
+            t_error = OXTArrayToObjcArray((OXTArrayRef)var -> GetValueRef(), t_value);
         
-        if (t_error != kMCExternalErrorNone)
+        if (t_error != kOXTExternalErrorNone)
             return t_error;
         
         // SN-2014-11-24: [[ Bug 14057 ]] Sets the return value.
         *(CFArrayRef*)p_value = t_value;
         
         // SN-2014-11-24: [[ Bug 14057 ]] NS types are allocated in an autrelease pool
-        if ((p_options & 0xff) == kMCExternalValueOptionAsNSArray)
-            MCCFAutorelease(*(CFArrayRef*)p_value);
+        if ((p_options & 0xff) == kOXTExternalValueOptionAsNSArray)
+            OXTCFAutorelease(*(CFArrayRef*)p_value);
         return t_error;
     }
-    case kMCExternalValueOptionAsNSDictionary:
-    case kMCExternalValueOptionAsCFDictionary:
+    case kOXTExternalValueOptionAsNSDictionary:
+    case kOXTExternalValueOptionAsCFDictionary:
     {
         CFDictionaryRef t_value;
         
-        t_error = kMCExternalErrorNone;
+        t_error = kOXTExternalErrorNone;
         
-        MCValueRef t_valueref;
+        OXTValueRef t_valueref;
         t_valueref = var -> GetValueRef();
         
-        if (MCValueGetTypeCode(t_valueref) != kMCValueTypeCodeArray)
-            t_error = kMCExternalErrorNotAnArray;
+        if (OXTValueGetTypeCode(t_valueref) != kOXTValueTypeCodeArray)
+            t_error = kOXTExternalErrorNotAnArray;
         
-        if (t_error == kMCExternalErrorNone)
-            t_error = MCArrayToObjcDictionary((MCArrayRef)var -> GetValueRef(), t_value);
+        if (t_error == kOXTExternalErrorNone)
+            t_error = OXTArrayToObjcDictionary((OXTArrayRef)var -> GetValueRef(), t_value);
         
-        if (t_error != kMCExternalErrorNone)
+        if (t_error != kOXTExternalErrorNone)
             return t_error;
         
         // SN-2014-11-24: [[ Bug 14057 ]] Sets the return value.
         *(CFDictionaryRef*)p_value = t_value;
         
         // SN-2014-11-24: [[ Bug 14057 ]] NS types are allocated in an autrelease pool
-        if ((p_options & 0xff) == kMCExternalValueOptionAsNSDictionary)
-            MCCFAutorelease(*(CFDictionaryRef*)p_value);
+        if ((p_options & 0xff) == kOXTExternalValueOptionAsNSDictionary)
+            OXTCFAutorelease(*(CFDictionaryRef*)p_value);
         
         return t_error;
     }
 #endif
 	default:
-		return kMCExternalErrorInvalidValueType;
+		return kOXTExternalErrorInvalidValueType;
 	}
 
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError MCExternalVariableAppend(MCExternalVariableRef var, MCExternalValueOptions p_options, void *p_value)
+static OXTExternalError OXTExternalVariableAppend(OXTExternalVariableRef var, OXTExternalValueOptions p_options, void *p_value)
 {
 	if (var == nil)
-		return kMCExternalErrorNoVariable;
+		return kOXTExternalErrorNoVariable;
 
 	if (p_value == nil)
-		return kMCExternalErrorNoValue;
+		return kOXTExternalErrorNoValue;
 
 	switch(p_options & 0xff)
 	{
-	case kMCExternalValueOptionAsVariable:
-		return var -> Append(p_options, (MCExternalVariableRef)p_value);
-	case kMCExternalValueOptionAsBoolean:
+	case kOXTExternalValueOptionAsVariable:
+		return var -> Append(p_options, (OXTExternalVariableRef)p_value);
+	case kOXTExternalValueOptionAsBoolean:
 		return var -> AppendBoolean(p_options, *(bool *)p_value);
-	case kMCExternalValueOptionAsInteger:
+	case kOXTExternalValueOptionAsInteger:
 		return var -> AppendInteger(p_options, *(int32_t *)p_value);
-	case kMCExternalValueOptionAsCardinal:
+	case kOXTExternalValueOptionAsCardinal:
 		return var -> AppendCardinal(p_options, *(uint32_t *)p_value);
-	case kMCExternalValueOptionAsReal:
+	case kOXTExternalValueOptionAsReal:
 		return var -> AppendReal(p_options, *(real64_t *)p_value);
-	case kMCExternalValueOptionAsString:
+	case kOXTExternalValueOptionAsString:
         {
-            MCAutoStringRef t_stringref;
-            MCString* t_string;
-            t_string = (MCString*)p_value;
-            if (!MCStringCreateWithBytes((byte_t*)t_string->getstring(), t_string->getlength(), kMCStringEncodingNative, false, &t_stringref))
-                return kMCExternalErrorOutOfMemory;
+            OXTAutoStringRef t_stringref;
+            OXTString* t_string;
+            t_string = (OXTString*)p_value;
+            if (!OXTStringCreateWithBytes((byte_t*)t_string->getstring(), t_string->getlength(), kOXTStringEncodingNative, false, &t_stringref))
+                return kOXTExternalErrorOutOfMemory;
             
             return var -> AppendString(p_options, *t_stringref);
         }
-	case kMCExternalValueOptionAsCString:
+	case kOXTExternalValueOptionAsCString:
         return var -> AppendCString(p_options, *(const char **)p_value);
 
-    // SN-2014-07-01: [[ ExternalsApiV6 ]] Appending new types (same conversion as in MCExternalVariableStore)
-    case kMCExternalValueOptionAsUTF8String:
+    // SN-2014-07-01: [[ ExternalsApiV6 ]] Appending new types (same conversion as in OXTExternalVariableStore)
+    case kOXTExternalValueOptionAsUTF8String:
     {
-        MCAutoStringRef t_stringref;
-        MCString* t_string;
-        t_string = (MCString*)p_value;
-        if (!MCStringCreateWithBytes((byte_t*)t_string->getstring(), t_string->getlength(), kMCStringEncodingUTF8, false, &t_stringref))
-            return kMCExternalErrorOutOfMemory;
+        OXTAutoStringRef t_stringref;
+        OXTString* t_string;
+        t_string = (OXTString*)p_value;
+        if (!OXTStringCreateWithBytes((byte_t*)t_string->getstring(), t_string->getlength(), kOXTStringEncodingUTF8, false, &t_stringref))
+            return kOXTExternalErrorOutOfMemory;
         
         return var -> AppendString(p_options, *t_stringref);
     }
-    case kMCExternalValueOptionAsUTF8CString:
+    case kOXTExternalValueOptionAsUTF8CString:
     {
-        MCAutoStringRef t_stringref;
+        OXTAutoStringRef t_stringref;
         
-        if (!MCStringCreateWithBytes(*(byte_t**)p_value, strlen(*(char**)p_value), kMCStringEncodingUTF8, false, &t_stringref))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringCreateWithBytes(*(byte_t**)p_value, strlen(*(char**)p_value), kOXTStringEncodingUTF8, false, &t_stringref))
+            return kOXTExternalErrorOutOfMemory;
         
         return var -> AppendString(p_options, *t_stringref);
     }
-    case kMCExternalValueOptionAsUTF16String:
+    case kOXTExternalValueOptionAsUTF16String:
     {
-        MCAutoStringRef t_stringref;
-        MCString* t_string;
+        OXTAutoStringRef t_stringref;
+        OXTString* t_string;
 
         // SN-2015-03-25: [[ External Fix ]] Actually set t_string to the param
-        t_string = (MCString*)p_value;
-        if (!MCStringCreateWithBytes((byte_t*)t_string->getstring(), 2 * t_string->getlength(), kMCStringEncodingUTF16, false, &t_stringref))
-            return kMCExternalErrorOutOfMemory;
+        t_string = (OXTString*)p_value;
+        if (!OXTStringCreateWithBytes((byte_t*)t_string->getstring(), 2 * t_string->getlength(), kOXTStringEncodingUTF16, false, &t_stringref))
+            return kOXTExternalErrorOutOfMemory;
         
         return var -> AppendString(p_options, *t_stringref);
     }
-    case kMCExternalValueOptionAsUTF16CString:
+    case kOXTExternalValueOptionAsUTF16CString:
     {
-        MCAutoStringRef t_stringref;
+        OXTAutoStringRef t_stringref;
         unichar_t *t_chars;
         uindex_t t_char_count;
         
@@ -1999,26 +1999,26 @@ static MCExternalError MCExternalVariableAppend(MCExternalVariableRef var, MCExt
         for (t_char_count = 0 ; *t_chars; ++t_char_count)
             ++t_chars;
         
-        if (!MCStringCreateWithChars(*(const unichar_t**)p_value, t_char_count, &t_stringref))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringCreateWithChars(*(const unichar_t**)p_value, t_char_count, &t_stringref))
+            return kOXTExternalErrorOutOfMemory;
         
         return var -> AppendString(p_options, *t_stringref);
     }
     // SN-2015-01-19: [[ Bug 14057 ]] Added forgotten C-char value type
-    case kMCExternalValueOptionAsCChar:
+    case kOXTExternalValueOptionAsCChar:
     {
-        MCAutoStringRef t_stringref;
+        OXTAutoStringRef t_stringref;
         char_t t_char;
             
         t_char = *(char_t*) p_value;
             
-        if (!MCStringCreateWithNativeChars(&t_char, 1, &t_stringref))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringCreateWithNativeChars(&t_char, 1, &t_stringref))
+            return kOXTExternalErrorOutOfMemory;
             
         return var -> AppendString(p_options, *t_stringref);
     }
 #ifdef __HAS_CORE_FOUNDATION__
-    case kMCExternalValueOptionAsNSNumber:
+    case kOXTExternalValueOptionAsNSNumber:
     {
         CFNumberRef t_number;
         t_number = *(CFNumberRef*)p_value;
@@ -2027,7 +2027,7 @@ static MCExternalError MCExternalVariableAppend(MCExternalVariableRef var, MCExt
         {
             real64_t t_double;
             if (!CFNumberGetValue(t_number, kCFNumberFloat64Type, &t_double))
-                return kMCExternalErrorNotANumber;
+                return kOXTExternalErrorNotANumber;
             else
                 return var -> AppendReal(p_options, t_double);
         }
@@ -2035,301 +2035,301 @@ static MCExternalError MCExternalVariableAppend(MCExternalVariableRef var, MCExt
         {
             int32_t t_integer;
             if (!CFNumberGetValue(t_number, kCFNumberIntType, &t_integer))
-                return kMCExternalErrorNotANumber;
+                return kOXTExternalErrorNotANumber;
             else
                 return var -> AppendInteger(p_options, t_integer);
         }
     }
-    case kMCExternalValueOptionAsNSString:
+    case kOXTExternalValueOptionAsNSString:
     {
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         
-        if (!MCStringCreateWithCFStringRef(*(CFStringRef*)p_value, &t_string))
-            return kMCExternalErrorNotAString;
+        if (!OXTStringCreateWithCFStringRef(*(CFStringRef*)p_value, &t_string))
+            return kOXTExternalErrorNotAString;
         
         return var -> AppendString(p_options, *t_string);
     }
-    case kMCExternalValueOptionAsNSData:
+    case kOXTExternalValueOptionAsNSData:
     {
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         CFDataRef t_data;
         t_data = *(CFDataRef*)p_value;
         
-        if (!MCStringCreateWithBytes(CFDataGetBytePtr(t_data), CFDataGetLength(t_data), kMCStringEncodingNative, false, &t_string))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringCreateWithBytes(CFDataGetBytePtr(t_data), CFDataGetLength(t_data), kOXTStringEncodingNative, false, &t_string))
+            return kOXTExternalErrorOutOfMemory;
         
         return var -> AppendString(p_options, *t_string);
     }
     // SN-2014-07-01: [[ ExternalsApiV6 ]] CFArray and CFDictionary can't be appended.
-    case kMCExternalValueOptionAsNSArray:
-    case kMCExternalValueOptionAsNSDictionary:
+    case kOXTExternalValueOptionAsNSArray:
+    case kOXTExternalValueOptionAsNSDictionary:
 #endif
 	default:
-		return kMCExternalErrorInvalidValueType;
+		return kOXTExternalErrorInvalidValueType;
 	}
 
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError MCExternalVariablePrepend(MCExternalVariableRef var, MCExternalValueOptions p_options, void *value)
+static OXTExternalError OXTExternalVariablePrepend(OXTExternalVariableRef var, OXTExternalValueOptions p_options, void *value)
 {
-	return kMCExternalErrorNotImplemented;
+	return kOXTExternalErrorNotImplemented;
 }
     
 ////////////////////////////////////////////////////////////////////////////////
 
 
 // This method was never exposed.
-static MCExternalError MCExternalVariableEdit(MCExternalVariableRef var, MCExternalValueOptions p_options, uint32_t p_required_length, void **r_buffer, uint32_t *r_length)
+static OXTExternalError OXTExternalVariableEdit(OXTExternalVariableRef var, OXTExternalValueOptions p_options, uint32_t p_required_length, void **r_buffer, uint32_t *r_length)
 {
-	return kMCExternalErrorNotImplemented;
+	return kOXTExternalErrorNotImplemented;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExternalError MCExternalVariableCountKeys(MCExternalVariableRef var, uint32_t* r_count)
+static OXTExternalError OXTExternalVariableCountKeys(OXTExternalVariableRef var, uint32_t* r_count)
 {
     // SN-2014-11-24: [[ Bug 14057 ]] Implement the function
     if (var == nil)
-        return kMCExternalErrorNoVariable;
+        return kOXTExternalErrorNoVariable;
     
-    MCValueRef t_value;
+    OXTValueRef t_value;
     t_value = var -> GetValueRef();
     
     if (t_value == nil)
-        return kMCExternalErrorNoValue;
+        return kOXTExternalErrorNoValue;
     
-    if (MCValueIsArray(t_value))
-        *r_count = MCArrayGetCount((MCArrayRef)t_value);
-    else if (MCValueIsEmpty(t_value))
+    if (OXTValueIsArray(t_value))
+        *r_count = OXTArrayGetCount((OXTArrayRef)t_value);
+    else if (OXTValueIsEmpty(t_value))
         *r_count = 0;
     else
-        return kMCExternalErrorNotAnArray;
+        return kOXTExternalErrorNotAnArray;
     
-    return kMCExternalErrorNone;
+    return kOXTExternalErrorNone;
 }
 
-static MCExternalError MCExternalVariableIterateKeys(MCExternalVariableRef var, MCExternalVariableIteratorRef *p_iterator, MCExternalValueOptions p_options, void *p_key, MCExternalVariableRef *r_value)
+static OXTExternalError OXTExternalVariableIterateKeys(OXTExternalVariableRef var, OXTExternalVariableIteratorRef *p_iterator, OXTExternalValueOptions p_options, void *p_key, OXTExternalVariableRef *r_value)
 {
     
     // SN-2014-11-24: [[ Bug 14057 ]] Implement the function
     if (var == nil)
-        return kMCExternalErrorNoVariable;
+        return kOXTExternalErrorNoVariable;
     
     if (p_iterator == nil)
-        return kMCExternalErrorNoIterator;
+        return kOXTExternalErrorNoIterator;
     
-    MCValueRef t_value;
-    MCArrayRef t_array;
+    OXTValueRef t_value;
+    OXTArrayRef t_array;
     t_value = var -> GetValueRef();
     
     // If the var is not an array, we set the iterator to nil to indicate
     // there are no elements.
-    if (!MCValueIsArray(t_value))
+    if (!OXTValueIsArray(t_value))
     {
         *p_iterator = nil;
-        return MCValueIsEmpty(t_value) ? kMCExternalErrorNone : kMCExternalErrorNotAnArray;
+        return OXTValueIsEmpty(t_value) ? kOXTExternalErrorNone : kOXTExternalErrorNotAnArray;
     }
     else
-        t_array = (MCArrayRef)t_value;
+        t_array = (OXTArrayRef)t_value;
     
     // If both key and value are nil, then the iteration is being cleaned up.
     if (p_key == nil && r_value == nil)
     {
         // We don't have anything to clean up at the moment...
-        return kMCExternalErrorNone;
+        return kOXTExternalErrorNone;
     }
     
     // SN-2015-02-26: [[ CID 37860 ]] Giving a NULL key should return an error
     if (p_key == nil)
-        return kMCExternalErrorNoVariable;
+        return kOXTExternalErrorNoVariable;
     
-    MCNameRef t_key;
-    MCValueRef t_array_value;
+    OXTNameRef t_key;
+    OXTValueRef t_array_value;
     uintptr_t t_iterator = *(uintptr_t*)p_iterator;
     
     // If we have an entry, then extract the key in the form that was requested
     // and return its value.
-    if (MCArrayIterate(t_array, t_iterator, t_key, t_array_value))
+    if (OXTArrayIterate(t_array, t_iterator, t_key, t_array_value))
     {
-        MCExternalVariableRef t_variable;
-        if (MCExternalVariableCreate(&t_variable) != kMCExternalErrorNone)
-            return kMCExternalErrorOutOfMemory;
+        OXTExternalVariableRef t_variable;
+        if (OXTExternalVariableCreate(&t_variable) != kOXTExternalErrorNone)
+            return kOXTExternalErrorOutOfMemory;
         t_variable -> SetValueRef(t_array_value);
         
         *r_value = t_variable;
         *(uintptr_t*)p_iterator = t_iterator;
         
-        MCStringRef t_key_as_string;
-        t_key_as_string = MCNameGetString(t_key);
+        OXTStringRef t_key_as_string;
+        t_key_as_string = OXTNameGetString(t_key);
         char *t_key_as_cstring;
         
         switch(p_options & 0xff)
         {
-            case kMCExternalValueOptionAsVariable:
-                ((MCExternalVariableRef)p_key) -> SetValueRef(t_key);
-                return kMCExternalErrorNone;
+            case kOXTExternalValueOptionAsVariable:
+                ((OXTExternalVariableRef)p_key) -> SetValueRef(t_key);
+                return kOXTExternalErrorNone;
                 
-            case kMCExternalValueOptionAsBoolean:
+            case kOXTExternalValueOptionAsBoolean:
                 return string_to_boolean(t_key_as_string, p_options, p_key);
                 
-            case kMCExternalValueOptionAsInteger:
-            case kMCExternalValueOptionAsCardinal:
+            case kOXTExternalValueOptionAsInteger:
+            case kOXTExternalValueOptionAsCardinal:
                 return string_to_integer(t_key_as_string, p_options, p_key);
                 
-            case kMCExternalValueOptionAsReal:
+            case kOXTExternalValueOptionAsReal:
                 return string_to_real(t_key_as_string, p_options, p_key);
                 
-            case kMCExternalValueOptionAsString:
-                if (!MCStringConvertToCString(t_key_as_string, t_key_as_cstring))
-                    return kMCExternalErrorOutOfMemory;
-                *(MCString *)p_key = MCString(t_key_as_cstring, strlen(t_key_as_cstring));
-                return kMCExternalErrorNone;
+            case kOXTExternalValueOptionAsString:
+                if (!OXTStringConvertToCString(t_key_as_string, t_key_as_cstring))
+                    return kOXTExternalErrorOutOfMemory;
+                *(OXTString *)p_key = OXTString(t_key_as_cstring, strlen(t_key_as_cstring));
+                return kOXTExternalErrorNone;
                 
-            case kMCExternalValueOptionAsCString:
-                if (!MCStringConvertToCString(t_key_as_string, t_key_as_cstring))
-                    return kMCExternalErrorOutOfMemory;
+            case kOXTExternalValueOptionAsCString:
+                if (!OXTStringConvertToCString(t_key_as_string, t_key_as_cstring))
+                    return kOXTExternalErrorOutOfMemory;
                 *(char **)p_key = t_key_as_cstring;
-                return kMCExternalErrorNone;
+                return kOXTExternalErrorNone;
                 
-            case kMCExternalValueOptionAsUTF8CString:
-                if (!MCStringConvertToUTF8String(t_key_as_string, t_key_as_cstring))
-                    return kMCExternalErrorOutOfMemory;
+            case kOXTExternalValueOptionAsUTF8CString:
+                if (!OXTStringConvertToUTF8String(t_key_as_string, t_key_as_cstring))
+                    return kOXTExternalErrorOutOfMemory;
                 *(char**)p_key = t_key_as_cstring;
-                return kMCExternalErrorNone;
+                return kOXTExternalErrorNone;
                 
             default:
-                return kMCExternalErrorInvalidValueType;
+                return kOXTExternalErrorInvalidValueType;
         }
     }
     
-    return kMCExternalErrorNone;
+    return kOXTExternalErrorNone;
 }
 
-static bool MCExternalIsCaseSensitive(MCExternalValueOptions p_options)
+static bool OXTExternalIsCaseSensitive(OXTExternalValueOptions p_options)
 {
-	switch(intenum_t(p_options) & kMCExternalValueOptionCaseSensitiveMask)
+	switch(intenum_t(p_options) & kOXTExternalValueOptionCaseSensitiveMask)
     {
-        case kMCExternalValueOptionDefaultCaseSensitive:
-            return MCExternalCallerSettings() -> GetCaseSensitive();
-        case kMCExternalValueOptionCaseSensitive:
+        case kOXTExternalValueOptionDefaultCaseSensitive:
+            return OXTExternalCallerSettings() -> GetCaseSensitive();
+        case kOXTExternalValueOptionCaseSensitive:
             return true;
-        case kMCExternalValueOptionNotCaseSensitive:
+        case kOXTExternalValueOptionNotCaseSensitive:
             return false;
         default:
             return false;
     }
 }
 
-static MCExternalError MCExternalVariableRemoveKey(MCExternalVariableRef var, MCExternalValueOptions p_options, void *p_key)
+static OXTExternalError OXTExternalVariableRemoveKey(OXTExternalVariableRef var, OXTExternalValueOptions p_options, void *p_key)
 {
     
     // SN-2014-11-24: [[ Bug 14057 ]] Implement the function
     if (var == nil)
-        return kMCExternalErrorNoVariable;
+        return kOXTExternalErrorNoVariable;
     
-    MCValueRef t_value;
+    OXTValueRef t_value;
     t_value = var -> GetValueRef();
     
     if (t_value == nil)
-        return kMCExternalErrorNoValue;
+        return kOXTExternalErrorNoValue;
     
-    MCArrayRef t_array;
-    if (MCValueIsArray(t_value))
-        t_array = (MCArrayRef)t_value;
+    OXTArrayRef t_array;
+    if (OXTValueIsArray(t_value))
+        t_array = (OXTArrayRef)t_value;
     else
-        return kMCExternalErrorNotAnArray;
+        return kOXTExternalErrorNotAnArray;
     
-    MCNewAutoNameRef t_name;
-    MCStringEncoding t_encoding;
+    OXTNewAutoNameRef t_name;
+    OXTStringEncoding t_encoding;
     // Only accept the CString keys or UTF8CString
-    if ((p_options & 0xff) == kMCExternalValueOptionAsCString)
-        t_encoding = kMCStringEncodingNative;
-    else if ((p_options & 0xff) == kMCExternalValueOptionAsUTF8CString)
-        t_encoding = kMCStringEncodingUTF8;
+    if ((p_options & 0xff) == kOXTExternalValueOptionAsCString)
+        t_encoding = kOXTStringEncodingNative;
+    else if ((p_options & 0xff) == kOXTExternalValueOptionAsUTF8CString)
+        t_encoding = kOXTStringEncodingUTF8;
     else
-        return kMCExternalErrorInvalidValueType;
+        return kOXTExternalErrorInvalidValueType;
     
-    MCAutoStringRef t_key_as_string;
-    if (!MCStringCreateWithBytes(*(byte_t**)p_key, strlen(*(char**)p_key), t_encoding, false, &t_key_as_string)
-            || !MCNameCreate(*t_key_as_string, &t_name))
-        return kMCExternalErrorOutOfMemory;
+    OXTAutoStringRef t_key_as_string;
+    if (!OXTStringCreateWithBytes(*(byte_t**)p_key, strlen(*(char**)p_key), t_encoding, false, &t_key_as_string)
+            || !OXTNameCreate(*t_key_as_string, &t_name))
+        return kOXTExternalErrorOutOfMemory;
     
-    if (MCArrayRemoveValue(t_array, MCExternalIsCaseSensitive(p_options), *t_name))
-        return kMCExternalErrorNone;
+    if (OXTArrayRemoveValue(t_array, OXTExternalIsCaseSensitive(p_options), *t_name))
+        return kOXTExternalErrorNone;
     else
-        return kMCExternalErrorFailed;
+        return kOXTExternalErrorFailed;
 }
 
-static MCExternalError MCExternalVariableLookupKey(MCExternalVariableRef var, MCExternalValueOptions p_options, void *p_key, bool p_ensure, MCExternalVariableRef *r_var)
+static OXTExternalError OXTExternalVariableLookupKey(OXTExternalVariableRef var, OXTExternalValueOptions p_options, void *p_key, bool p_ensure, OXTExternalVariableRef *r_var)
 {
     
     // SN-2014-11-24: [[ Bug 14057 ]] Implement the function
     if (var == nil)
-        return kMCExternalErrorNoVariable;
+        return kOXTExternalErrorNoVariable;
     
-    MCValueRef t_value;
+    OXTValueRef t_value;
     t_value = var -> GetValueRef();
     
     if (t_value == nil)
-        return kMCExternalErrorNoValue;
+        return kOXTExternalErrorNoValue;
     
-    MCArrayRef t_fetched_array;
-    if (!MCValueIsArray(t_value))
+    OXTArrayRef t_fetched_array;
+    if (!OXTValueIsArray(t_value))
     {
-        if (MCValueIsEmpty(t_value))
+        if (OXTValueIsEmpty(t_value))
         {
             if (p_ensure)
             {
                 // Create a new array for this external variable, since empty
-                MCAutoArrayRef t_array;
-                MCArrayCreateMutable(&t_array);
+                OXTAutoArrayRef t_array;
+                OXTArrayCreateMutable(&t_array);
                 var -> SetValueRef(*t_array);
                 
                 // Fetch the array (as it is done from if the value was an array)
-                t_fetched_array = (MCArrayRef)var -> GetValueRef();
+                t_fetched_array = (OXTArrayRef)var -> GetValueRef();
             }
             else
             {
                 *r_var = nil;
-                return kMCExternalErrorNone;
+                return kOXTExternalErrorNone;
             }
         }
         else
-            return kMCExternalErrorNotAnArray;
+            return kOXTExternalErrorNotAnArray;
     }
     else
-        t_fetched_array = (MCArrayRef)t_value;
+        t_fetched_array = (OXTArrayRef)t_value;
     
     
-    MCNewAutoNameRef t_name;
-    MCStringEncoding t_encoding;
+    OXTNewAutoNameRef t_name;
+    OXTStringEncoding t_encoding;
     // Only accept the CString keys or UTF8CString
-    if ((p_options & 0xff) == kMCExternalValueOptionAsCString)
-        t_encoding = kMCStringEncodingNative;
-    else if ((p_options & 0xff) == kMCExternalValueOptionAsUTF8CString)
-        t_encoding = kMCStringEncodingUTF8;
+    if ((p_options & 0xff) == kOXTExternalValueOptionAsCString)
+        t_encoding = kOXTStringEncodingNative;
+    else if ((p_options & 0xff) == kOXTExternalValueOptionAsUTF8CString)
+        t_encoding = kOXTStringEncodingUTF8;
     else
-        return kMCExternalErrorInvalidValueType;
+        return kOXTExternalErrorInvalidValueType;
 
-    MCAutoStringRef t_key_as_string;
-    if (!MCStringCreateWithBytes(*(byte_t**)p_key, strlen(*(char**)p_key), t_encoding, false, &t_key_as_string)
-            || !MCNameCreate(*t_key_as_string, &t_name))
-        return kMCExternalErrorOutOfMemory;
+    OXTAutoStringRef t_key_as_string;
+    if (!OXTStringCreateWithBytes(*(byte_t**)p_key, strlen(*(char**)p_key), t_encoding, false, &t_key_as_string)
+            || !OXTNameCreate(*t_key_as_string, &t_name))
+        return kOXTExternalErrorOutOfMemory;
     
-    MCValueRef t_fetched_value;
-    MCExternalVariableRef t_var_ref;
+    OXTValueRef t_fetched_value;
+    OXTExternalVariableRef t_var_ref;
     
-    if (MCExternalVariableCreate(&t_var_ref) != kMCExternalErrorNone)
-        return kMCExternalErrorOutOfMemory;
+    if (OXTExternalVariableCreate(&t_var_ref) != kOXTExternalErrorNone)
+        return kOXTExternalErrorOutOfMemory;
     
-    if (MCArrayFetchValue(t_fetched_array, MCExternalIsCaseSensitive(p_options), *t_name, t_fetched_value))
+    if (OXTArrayFetchValue(t_fetched_array, OXTExternalIsCaseSensitive(p_options), *t_name, t_fetched_value))
         t_var_ref -> SetValueRef(t_fetched_value);
     else if (p_ensure)
     {
         // p_ensure forces the creation of an empty value for the key, in case the key didn't exist beforehand
-        MCArrayStoreValue(t_fetched_array, MCExternalIsCaseSensitive(p_options), *t_name, kMCEmptyString);
-        t_var_ref -> SetValueRef(kMCEmptyString);
+        OXTArrayStoreValue(t_fetched_array, OXTExternalIsCaseSensitive(p_options), *t_name, kOXTEmptyString);
+        t_var_ref -> SetValueRef(kOXTEmptyString);
     }
     else
     {
@@ -2339,69 +2339,69 @@ static MCExternalError MCExternalVariableLookupKey(MCExternalVariableRef var, MC
     
     *r_var = t_var_ref;
     
-    return kMCExternalErrorNone;
+    return kOXTExternalErrorNone;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExternalError MCExternalObjectResolve(const char *p_long_id, MCExternalObjectRef *r_handle)
+static OXTExternalError OXTExternalObjectResolve(const char *p_long_id, OXTExternalObjectRef *r_handle)
 {
 	// If we haven't been given a long id, its an error.
 	if (p_long_id == nil)
-		return kMCExternalErrorNoObjectId;
+		return kOXTExternalErrorNoObjectId;
 
 	// If we haven't been given a result parameter, do nothing.
 	if (r_handle == nil)
-		return kMCExternalErrorNone;
+		return kOXTExternalErrorNone;
 
-	MCExternalError t_error;
-	t_error = kMCExternalErrorNone;
+	OXTExternalError t_error;
+	t_error = kOXTExternalErrorNone;
 
 	// MW-2014-01-22: [[ CompatV1 ]] Convert the long id to a stringref.
     // SN-2014-07-01: [[ ExternalsApiV6 ]] p_long_id now UTF8-encoded
-	MCAutoStringRef t_long_id_ref;
-	if (!MCStringCreateWithBytes((byte_t*)p_long_id, strlen(p_long_id), kMCStringEncodingUTF8, false, &t_long_id_ref))
-		return kMCExternalErrorOutOfMemory;
+	OXTAutoStringRef t_long_id_ref;
+	if (!OXTStringCreateWithBytes((byte_t*)p_long_id, strlen(p_long_id), kOXTStringEncodingUTF8, false, &t_long_id_ref))
+		return kOXTExternalErrorOutOfMemory;
 	
 	// Create a script point with the value are setting the property to
 	// as source text.
-	MCScriptPoint sp(*t_long_id_ref);
+	OXTScriptPoint sp(*t_long_id_ref);
 
 	// Create a new chunk object to parse the reference into
-	MCChunk *t_chunk;
-	t_chunk = new (nothrow) MCChunk(False);
+	OXTChunk *t_chunk;
+	t_chunk = new (nothrow) OXTChunk(False);
 	if (t_chunk == nil)
-		t_error = kMCExternalErrorOutOfMemory;
+		t_error = kOXTExternalErrorOutOfMemory;
 
 	// Attempt to parse a chunk. We also check that there is no 'junk' at
 	// the end of the string - if there is, its an error. Note the errorlock
-	// here - it stops parse errors being pushed onto MCperror.
-	MCObject *t_object;
+	// here - it stops parse errors being pushed onto OXTperror.
+	OXTObject *t_object;
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		Symbol_type t_next_type;
-		if (t_error == kMCExternalErrorNone)
+		if (t_error == kOXTExternalErrorNone)
 			if (t_chunk -> parse(sp, False) != PS_NORMAL || sp.next(t_next_type) != PS_EOF)
-				t_error = kMCExternalErrorMalformedObjectChunk;
+				t_error = kOXTExternalErrorMalformedObjectChunk;
 
 		// Now attempt to evaluate the object reference - this will only succeed
 		// if the object exists.
-		MCExecContext ep2 = MCScriptCaller::Get() != nil ? MCExecContext(*MCScriptCaller::Get()) : MCExecContext();
+		OXTExecContext ep2 = OXTScriptCaller::Get() != nil ? OXTExecContext(*OXTScriptCaller::Get()) : OXTExecContext();
 		uint32_t t_part_id;
-		if (t_error == kMCExternalErrorNone)
+		if (t_error == kOXTExternalErrorNone)
 			if (t_chunk -> getobj(ep2, t_object, t_part_id, False) != ES_NORMAL)
-				t_error = kMCExternalErrorCouldNotResolveObject;
+				t_error = kOXTExternalErrorCouldNotResolveObject;
 	}
 
 	// If we found the object, attempt to create a handle.
-	if (t_error == kMCExternalErrorNone)
+	if (t_error == kOXTExternalErrorNone)
 	{
-		MCObjectHandle t_handle;
+		OXTObjectHandle t_handle;
 		t_handle = t_object -> GetHandle();
 		if (t_handle)
-			*(MCExternalObjectRef *)r_handle = t_handle.ExternalRetain();
+			*(OXTExternalObjectRef *)r_handle = t_handle.ExternalRetain();
 		else
-			t_error = kMCExternalErrorOutOfMemory;
+			t_error = kOXTExternalErrorOutOfMemory;
 	}
 
 	// Cleanup
@@ -2410,67 +2410,67 @@ static MCExternalError MCExternalObjectResolve(const char *p_long_id, MCExternal
 	return t_error;
 }
 
-static MCExternalError MCExternalObjectExists(MCExternalObjectRef p_handle, bool *r_exists)
+static OXTExternalError OXTExternalObjectExists(OXTExternalObjectRef p_handle, bool *r_exists)
 {
-	MCObjectHandle t_handle = p_handle;
+	OXTObjectHandle t_handle = p_handle;
     
     if (!t_handle.IsBound())
-		return kMCExternalErrorNoObject;
+		return kOXTExternalErrorNoObject;
 
 	*r_exists = t_handle.IsValid();
 
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError MCExternalObjectRetain(MCExternalObjectRef p_handle)
+static OXTExternalError OXTExternalObjectRetain(OXTExternalObjectRef p_handle)
 {
-	MCObjectHandle t_handle = p_handle;
+	OXTObjectHandle t_handle = p_handle;
     
     if (!t_handle.IsBound())
-		return kMCExternalErrorNoObject;
+		return kOXTExternalErrorNoObject;
 
 	t_handle.ExternalRetain();
 
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError MCExternalObjectRelease(MCExternalObjectRef p_handle)
+static OXTExternalError OXTExternalObjectRelease(OXTExternalObjectRef p_handle)
 {
-	MCObjectHandle t_handle = p_handle;
+	OXTObjectHandle t_handle = p_handle;
     
     if (!t_handle.IsBound())
-		return kMCExternalErrorNoObject;
+		return kOXTExternalErrorNoObject;
 
 	t_handle.ExternalRelease();
 
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError MCExternalObjectDispatch(MCExternalObjectRef p_object, MCExternalDispatchType p_type, const char *p_message, MCExternalVariableRef *p_argv, uint32_t p_argc, MCExternalDispatchStatus *r_status)
+static OXTExternalError OXTExternalObjectDispatch(OXTExternalObjectRef p_object, OXTExternalDispatchType p_type, const char *p_message, OXTExternalVariableRef *p_argv, uint32_t p_argc, OXTExternalDispatchStatus *r_status)
 {
-	MCObjectHandle t_object = p_object;
+	OXTObjectHandle t_object = p_object;
     
     if (!t_object.IsBound())
-		return kMCExternalErrorNoObject;
+		return kOXTExternalErrorNoObject;
 
 	if (p_message == nil)
-		return kMCExternalErrorNoObjectMessage;
+		return kOXTExternalErrorNoObjectMessage;
 
 	if (p_argv == nil && p_argc > 0)
-		return kMCExternalErrorNoObjectArguments;
+		return kOXTExternalErrorNoObjectArguments;
 
 	if (!t_object.IsValid())
-		return kMCExternalErrorObjectDoesNotExist;
+		return kOXTExternalErrorObjectDoesNotExist;
 
-	MCExternalError t_error;
-	t_error = kMCExternalErrorNone;
+	OXTExternalError t_error;
+	t_error = kOXTExternalErrorNone;
 
-	MCParameter *t_params, *t_last_param;
+	OXTParameter *t_params, *t_last_param;
 	t_params = t_last_param = nil;
 	for(uint32_t i = 0; i < p_argc; i++)
 	{
-		MCParameter *t_param;
-		t_param = new (nothrow) MCParameter;
+		OXTParameter *t_param;
+		t_param = new (nothrow) OXTParameter;
 		t_param -> setvalueref_argument(p_argv[i] -> GetValueRef());
 
 		if (t_last_param == nil)
@@ -2481,33 +2481,33 @@ static MCExternalError MCExternalObjectDispatch(MCExternalObjectRef p_object, MC
 		t_last_param = t_param;
 	}
 
-	MCNameRef t_message_as_name;
-    MCAutoStringRef t_message_as_string;
+	OXTNameRef t_message_as_name;
+    OXTAutoStringRef t_message_as_string;
 	t_message_as_name = nil;
-	if (t_error == kMCExternalErrorNone)
+	if (t_error == kOXTExternalErrorNone)
         // SN-2014-07-01: [[ ExternalsApiV6 ]] p_message is now UTF8-encoded
-		if (!MCStringCreateWithBytes((byte_t*)p_message, strlen(p_message), kMCStringEncodingUTF8, false, &t_message_as_string)
-                || !MCNameCreate(*t_message_as_string, t_message_as_name))
-			t_error = kMCExternalErrorOutOfMemory;
+		if (!OXTStringCreateWithBytes((byte_t*)p_message, strlen(p_message), kOXTStringEncodingUTF8, false, &t_message_as_string)
+                || !OXTNameCreate(*t_message_as_string, t_message_as_name))
+			t_error = kOXTExternalErrorOutOfMemory;
 
-	if (t_error == kMCExternalErrorNone)
+	if (t_error == kOXTExternalErrorNone)
 	{
 		Exec_stat t_stat;
-		t_stat = t_object -> dispatch(p_type == kMCExternalDispatchCommand ? HT_MESSAGE : HT_FUNCTION, t_message_as_name, t_params);
+		t_stat = t_object -> dispatch(p_type == kOXTExternalDispatchCommand ? HT_MESSAGE : HT_FUNCTION, t_message_as_name, t_params);
 		if (r_status != nil)
 			switch(t_stat)
 			{
 			case ES_NORMAL:
-				*r_status = MCExitToTop::IsAsked() ? kMCExternalDispatchStatusExit : kMCExternalDispatchStatusHandled;
+				*r_status = OXTExitToTop::IsAsked() ? kOXTExternalDispatchStatusExit : kOXTExternalDispatchStatusHandled;
 				break;
 			case ES_NOT_HANDLED:
-				*r_status = kMCExternalDispatchStatusNotHandled;
+				*r_status = kOXTExternalDispatchStatusNotHandled;
 				break;
 			case ES_PASS:
-				*r_status = kMCExternalDispatchStatusPassed;
+				*r_status = kOXTExternalDispatchStatusPassed;
 				break;
 			case ES_ERROR:
-				*r_status = kMCExternalDispatchStatusError;
+				*r_status = kOXTExternalDispatchStatusError;
 				break;
 			case ES_NEXT_REPEAT:
 			case ES_EXIT_REPEAT:
@@ -2517,27 +2517,27 @@ static MCExternalError MCExternalObjectDispatch(MCExternalObjectRef p_object, MC
 			case ES_RETURN_HANDLER:
 			case ES_PASS_ALL:
 			case ES_NOT_FOUND:
-				MCUnreachable();
+				OXTUnreachable();
 				break;
  			}
 	}
 
-	MCValueRelease(t_message_as_name);
+	OXTValueRelease(t_message_as_name);
 
 	while(t_params != nil)
 	{
-		MCParameter *t_param;
+		OXTParameter *t_param;
 		t_param = t_params;
 		t_params = t_params -> getnext();
 		delete t_param;
 	}
 
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static Properties parse_property_name(MCStringRef p_name)
+static Properties parse_property_name(OXTStringRef p_name)
 {
-	MCScriptPoint t_sp(p_name);
+	OXTScriptPoint t_sp(p_name);
 	Symbol_type t_type;
 	const LT *t_literal;
 	if (t_sp . next(t_type) &&
@@ -2550,58 +2550,58 @@ static Properties parse_property_name(MCStringRef p_name)
 }
 
 // SN-2014-07-01: [[ ExternalsApiV6 ]] p_name and p_key can now be UTF8-encoded
-static MCExternalError MCExternalObjectSet(MCExternalObjectRef p_object, unsigned int p_options, const char *p_name, const char *p_key, MCExternalVariableRef p_value)
+static OXTExternalError OXTExternalObjectSet(OXTExternalObjectRef p_object, unsigned int p_options, const char *p_name, const char *p_key, OXTExternalVariableRef p_value)
 {
-	MCObjectHandle t_handle = p_object;
+	OXTObjectHandle t_handle = p_object;
     
     if (!t_handle.IsBound())
-		return kMCExternalErrorNoObject;
+		return kOXTExternalErrorNoObject;
 	
 	if (p_name == nil)
-		return kMCExternalErrorNoObjectProperty;
+		return kOXTExternalErrorNoObjectProperty;
 
 	if (p_value == nil)
-		return kMCExternalErrorNoObjectPropertyValue;
+		return kOXTExternalErrorNoObjectPropertyValue;
 	
 	if (!t_handle.IsValid())
-		return kMCExternalErrorObjectDoesNotExist;
+		return kOXTExternalErrorObjectDoesNotExist;
     
-    MCAutoStringRef t_name;
-    MCAutoStringRef t_key;
-    if (!MCStringCreateWithBytes((byte_t*)p_name, strlen(p_name), kMCStringEncodingUTF8, false, &t_name))
-        return kMCExternalErrorOutOfMemory;
-    if (p_key != nil && MCStringCreateWithBytes((byte_t*)p_key, strlen(p_key), kMCStringEncodingUTF8, false, &t_key))
-        return kMCExternalErrorOutOfMemory;
+    OXTAutoStringRef t_name;
+    OXTAutoStringRef t_key;
+    if (!OXTStringCreateWithBytes((byte_t*)p_name, strlen(p_name), kOXTStringEncodingUTF8, false, &t_name))
+        return kOXTExternalErrorOutOfMemory;
+    if (p_key != nil && OXTStringCreateWithBytes((byte_t*)p_key, strlen(p_key), kOXTStringEncodingUTF8, false, &t_key))
+        return kOXTExternalErrorOutOfMemory;
 	
 	Properties t_prop;
 	t_prop = parse_property_name(*t_name);
 	
-	MCObject *t_object = t_handle;
+	OXTObject *t_object = t_handle;
 	
-	MCExecContext t_ctxt;
+	OXTExecContext t_ctxt;
 	
-	MCExecValue t_value;
-	t_value . type = kMCExecValueTypeValueRef;
+	OXTExecValue t_value;
+	t_value . type = kOXTExecValueTypeValueRef;
 	t_value . valueref_value = p_value -> GetValueRef();
 	
 	Exec_stat t_stat;
     t_stat = ES_NORMAL;
 	if (t_prop == P_CUSTOM)
 	{
-		MCNewAutoNameRef t_propset_name, t_propset_key;
+		OXTNewAutoNameRef t_propset_name, t_propset_key;
 		if (*t_key == nil)
 		{
 			t_propset_name = t_object -> getdefaultpropsetname();
-			/* UNCHECKED */ MCNameCreate(*t_name, &t_propset_key);
+			/* UNCHECKED */ OXTNameCreate(*t_name, &t_propset_key);
 		}
 		else
 		{
-			/* UNCHECKED */ MCNameCreate(*t_name, &t_propset_name);
-			/* UNCHECKED */ MCNameCreate(*t_key, &t_propset_key);
+			/* UNCHECKED */ OXTNameCreate(*t_name, &t_propset_name);
+			/* UNCHECKED */ OXTNameCreate(*t_key, &t_propset_key);
 		}
 		// OXT-Beyond: the names first, here and below, as in
-		// MCChunk::getsetcustomprop: a setProp handler may run from here
-		MCNameRef t_set_name, t_set_key;
+		// OXTChunk::getsetcustomprop: a setProp handler may run from here
+		OXTNameRef t_set_name, t_set_key;
 		t_set_name = *t_propset_name;
 		t_set_key = *t_propset_key;
 		if (!t_object -> setcustomprop(t_ctxt, t_set_name, t_set_key, nil, t_value))
@@ -2609,84 +2609,84 @@ static MCExternalError MCExternalObjectSet(MCExternalObjectRef p_object, unsigne
 	}
 	else
 	{
-		MCNewAutoNameRef t_index;
+		OXTNewAutoNameRef t_index;
 		if (*t_key != nil)
 		{
-			if (!MCNameCreate(*t_key, &t_index))
-				return kMCExternalErrorOutOfMemory;
+			if (!OXTNameCreate(*t_key, &t_index))
+				return kOXTExternalErrorOutOfMemory;
 		}
 		
-		MCNameRef t_index_name;
+		OXTNameRef t_index_name;
 		t_index_name = *t_index;
 		if (!t_object -> setprop(t_ctxt, 0, t_prop, t_index_name, False, t_value))
 			t_stat = t_ctxt . GetExecStat();
 	}
 	
 	if (t_stat == ES_ERROR)
-		return kMCExternalErrorFailed;
+		return kOXTExternalErrorFailed;
 	else if (t_stat == ES_EXIT_ALL)
-		return kMCExternalErrorExited;
+		return kOXTExternalErrorExited;
 	
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
 // SN-2014-07-01: [[ ExternalsApiV6 ]] p_name and p_key can now be UTF8-encoded
-static MCExternalError MCExternalObjectGet(MCExternalObjectRef p_object, unsigned int p_options, const char *p_name, const char *p_key, MCExternalVariableRef p_value)
+static OXTExternalError OXTExternalObjectGet(OXTExternalObjectRef p_object, unsigned int p_options, const char *p_name, const char *p_key, OXTExternalVariableRef p_value)
 {
-	MCObjectHandle t_handle = p_object;
+	OXTObjectHandle t_handle = p_object;
     
     if (!t_handle.IsBound())
-		return kMCExternalErrorNoObject;
+		return kOXTExternalErrorNoObject;
 	
 	if (p_name == nil)
-		return kMCExternalErrorNoObjectProperty;
+		return kOXTExternalErrorNoObjectProperty;
 	
 	if (p_value == nil)
-		return kMCExternalErrorNoObjectPropertyValue;
+		return kOXTExternalErrorNoObjectPropertyValue;
 	
 	if (!t_handle.IsValid())
-		return kMCExternalErrorObjectDoesNotExist;
+		return kOXTExternalErrorObjectDoesNotExist;
     
-    MCAutoStringRef t_name;
-    MCAutoStringRef t_key;
-    if (!MCStringCreateWithBytes((byte_t*)p_name, strlen(p_name), kMCStringEncodingUTF8, false, &t_name))
-        return kMCExternalErrorOutOfMemory;
-    if (p_key != nil && MCStringCreateWithBytes((byte_t*)p_key, strlen(p_key), kMCStringEncodingUTF8, false, &t_key))
-        return kMCExternalErrorOutOfMemory;
+    OXTAutoStringRef t_name;
+    OXTAutoStringRef t_key;
+    if (!OXTStringCreateWithBytes((byte_t*)p_name, strlen(p_name), kOXTStringEncodingUTF8, false, &t_name))
+        return kOXTExternalErrorOutOfMemory;
+    if (p_key != nil && OXTStringCreateWithBytes((byte_t*)p_key, strlen(p_key), kOXTStringEncodingUTF8, false, &t_key))
+        return kOXTExternalErrorOutOfMemory;
 	
 	Properties t_prop;
 	t_prop = parse_property_name(*t_name);
 	
-	MCObject *t_object = t_handle;
+	OXTObject *t_object = t_handle;
 	
-	MCExecContext t_ctxt;
-	MCExecValue t_value;
+	OXTExecContext t_ctxt;
+	OXTExecValue t_value;
 	
 	Exec_stat t_stat;
     t_stat = ES_NORMAL;
 	if (t_prop == P_CUSTOM)
 	{
-		MCNewAutoNameRef t_propset_name, t_propset_key;
+		OXTNewAutoNameRef t_propset_name, t_propset_key;
 		if (*t_key == nil)
 		{
             t_propset_name = t_object -> getdefaultpropsetname();
-			/* UNCHECKED */ MCNameCreate(*t_name, &t_propset_key);
+			/* UNCHECKED */ OXTNameCreate(*t_name, &t_propset_key);
 		}
 		else
 		{
-			/* UNCHECKED */ MCNameCreate(*t_name, &t_propset_name);
-			/* UNCHECKED */ MCNameCreate(*t_key, &t_propset_key);
+			/* UNCHECKED */ OXTNameCreate(*t_name, &t_propset_name);
+			/* UNCHECKED */ OXTNameCreate(*t_key, &t_propset_key);
 		}
 		if (!t_object -> getcustomprop(t_ctxt, *t_propset_name, *t_propset_key, nil, t_value))
 			t_stat = t_ctxt . GetExecStat();
 	}
 	else
 	{
-		MCNewAutoNameRef t_index;
+		OXTNewAutoNameRef t_index;
 		if (*t_key != nil)
 		{
-			if (!MCNameCreate(*t_key, &t_index))
-				return kMCExternalErrorOutOfMemory;
+			if (!OXTNameCreate(*t_key, &t_index))
+				return kOXTExternalErrorOutOfMemory;
 		}
 		
 		if (!t_object -> getprop(t_ctxt, 0, t_prop, *t_index, False, t_value))
@@ -2694,260 +2694,260 @@ static MCExternalError MCExternalObjectGet(MCExternalObjectRef p_object, unsigne
 	}
 	
 	if (t_stat == ES_ERROR)
-		return kMCExternalErrorFailed;
+		return kOXTExternalErrorFailed;
 	else if (t_stat == ES_EXIT_ALL)
-		return kMCExternalErrorExited;
+		return kOXTExternalErrorExited;
 	
-	MCAutoValueRef t_value_ref;
+	OXTAutoValueRef t_value_ref;
     // SN-2014-11-14: [[ Bug 14026 ]] We need to get the address of the pointer, not the pointer itself
-	MCExecTypeConvertAndReleaseAlways(t_ctxt, t_value . type, &t_value, kMCExecValueTypeValueRef, &(&t_value_ref));
+	OXTExecTypeConvertAndReleaseAlways(t_ctxt, t_value . type, &t_value, kOXTExecValueTypeValueRef, &(&t_value_ref));
 	if (t_ctxt . HasError())
-		return kMCExternalErrorOutOfMemory;
+		return kOXTExternalErrorOutOfMemory;
 	
 	p_value -> SetValueRef(*t_value_ref);
 	
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError MCExternalObjectUpdate(MCExternalObjectRef p_object, unsigned int p_options, void *p_region)
+static OXTExternalError OXTExternalObjectUpdate(OXTExternalObjectRef p_object, unsigned int p_options, void *p_region)
 {
-	MCObjectHandle t_handle = p_object;
+	OXTObjectHandle t_handle = p_object;
     
     if (!t_handle.IsBound())
-		return kMCExternalErrorNoObject;
+		return kOXTExternalErrorNoObject;
 	
 	if (!t_handle.IsValid())
-		return kMCExternalErrorObjectDoesNotExist;
+		return kOXTExternalErrorObjectDoesNotExist;
 	
-	MCObject *t_object = t_handle;
+	OXTObject *t_object = t_handle;
 
 	// MW-2011-08-19: [[ Layers ]] Nothing to do if object not a control.
 	if (t_object -> gettype() < CT_GROUP)
-		return kMCExternalErrorNone;
+		return kOXTExternalErrorNone;
 
-	if ((p_options & kMCExternalObjectUpdateOptionRect) == 0)
+	if ((p_options & kOXTExternalObjectUpdateOptionRect) == 0)
 	{
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
-		static_cast<MCControl *>(t_object) -> layer_redrawall();
+		static_cast<OXTControl *>(t_object) -> layer_redrawall();
 	}
 	else
 	{
-		MCRectangle t_obj_rect;
+		OXTRectangle t_obj_rect;
 		t_obj_rect = t_object -> getrect();
 		
-		MCRectangle t_dirty_rect;
+		OXTRectangle t_dirty_rect;
 		t_dirty_rect . x = t_obj_rect . x + ((int *)p_region)[0];
 		t_dirty_rect . y = t_obj_rect . y + ((int *)p_region)[1];
 		t_dirty_rect . width = ((int *)p_region)[2] - ((int *)p_region)[0];
 		t_dirty_rect . height = ((int *)p_region)[3] - ((int *)p_region)[1];
 
 		// MW-2011-08-18: [[ Layers ]] Invalidate part of the object.
-		static_cast<MCControl *>(t_object) -> layer_redrawrect(t_dirty_rect);
+		static_cast<OXTControl *>(t_object) -> layer_redrawrect(t_dirty_rect);
 	}
 	
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExternalError MCExternalWaitRun(void *unused, unsigned int p_options)
+static OXTExternalError OXTExternalWaitRun(void *unused, unsigned int p_options)
 {
-	MCscreen -> wait(60.0, (p_options & kMCExternalWaitOptionDispatching) != 0 ? True : False, True);
-	return kMCExternalErrorNone;
+	OXTscreen -> wait(60.0, (p_options & kOXTExternalWaitOptionDispatching) != 0 ? True : False, True);
+	return kOXTExternalErrorNone;
 }
 
-static MCExternalError MCExternalWaitBreak(void *unused, unsigned int p_options)
+static OXTExternalError OXTExternalWaitBreak(void *unused, unsigned int p_options)
 {
 	// MW-2013-06-25: [[ DesktopPingWait ]] Do a 'pingwait()' on all platforms so
 	//   that wait's and such work on all platforms.
-	MCscreen -> pingwait();
-	return kMCExternalErrorNone;
+	OXTscreen -> pingwait();
+	return kOXTExternalErrorNone;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCGFloat MCResGetPixelScale(void);
-extern MCGFloat MCResGetUIScale(void);
+extern OXTGFloat OXTResGetPixelScale(void);
+extern OXTGFloat OXTResGetUIScale(void);
 
-extern void *MCAndroidGetActivity(void);
-extern void *MCAndroidGetContainer(void);
+extern void *OXTAndroidGetActivity(void);
+extern void *OXTAndroidGetContainer(void);
 
 // MW-2013-06-13: [[ ExternalsApiV5 ]] Methods to get the JavaEnv's.
-extern void *MCAndroidGetScriptJavaEnv(void);
-extern void *MCAndroidGetSystemJavaEnv(void);
+extern void *OXTAndroidGetScriptJavaEnv(void);
+extern void *OXTAndroidGetSystemJavaEnv(void);
 
 // MW-2013-07-25: [[ ExternalsApiV5 ]] Method to get the Engine object.
-extern void *MCAndroidGetEngine(void);
+extern void *OXTAndroidGetEngine(void);
 
-static MCExternalError MCExternalInterfaceQuery(MCExternalInterfaceQueryTag op, void *r_value)
+static OXTExternalError OXTExternalInterfaceQuery(OXTExternalInterfaceQueryTag op, void *r_value)
 {
     
 	switch(op)
 	{
-		case kMCExternalInterfaceQueryViewScale:
+		case kOXTExternalInterfaceQueryViewScale:
 			// IM-2014-03-14: [[ HiDPI ]] Return the inverse of the logical -> ui coords scale
-			*(double *)r_value = 1.0 / MCResGetUIScale();
+			*(double *)r_value = 1.0 / OXTResGetUIScale();
 			break;
 			
 			
 #if defined(TARGET_SUBPLATFORM_ANDROID)
-		case kMCExternalInterfaceQueryActivity:
-			*(void **)r_value = MCAndroidGetActivity();
+		case kOXTExternalInterfaceQueryActivity:
+			*(void **)r_value = OXTAndroidGetActivity();
 			break;
-		case kMCExternalInterfaceQueryContainer:
-			*(void **)r_value = MCAndroidGetContainer();
+		case kOXTExternalInterfaceQueryContainer:
+			*(void **)r_value = OXTAndroidGetContainer();
 			break;
 			
 		// MW-2013-06-13: [[ ExternalsApiV5 ]] Implementation of the script JavaEnv accessor.
-		case kMCExternalInterfaceQueryScriptJavaEnv:
-			*(void **)r_value = MCAndroidGetScriptJavaEnv();
+		case kOXTExternalInterfaceQueryScriptJavaEnv:
+			*(void **)r_value = OXTAndroidGetScriptJavaEnv();
 			break;
 			
 		// MW-2013-06-13: [[ ExternalsApiV5 ]] Implementation of the systen JavaEnv accessor.
-		case kMCExternalInterfaceQuerySystemJavaEnv:
-			*(void **)r_value = MCAndroidGetSystemJavaEnv();
+		case kOXTExternalInterfaceQuerySystemJavaEnv:
+			*(void **)r_value = OXTAndroidGetSystemJavaEnv();
 			break;
 
 		// MW-2013-07-25: [[ ExternalsApiV5 ]] Implementation of the Engine accessor.
-		case kMCExternalInterfaceQueryEngine:
-			*(void **)r_value = MCAndroidGetEngine();
+		case kOXTExternalInterfaceQueryEngine:
+			*(void **)r_value = OXTAndroidGetEngine();
 			break;
 #endif
 
 		default:
-			return kMCExternalErrorInvalidInterfaceQuery;
+			return kOXTExternalErrorInvalidInterfaceQuery;
 	}
 	
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExternalError MCExternalLicenseCheckEdition(unsigned int p_options, unsigned int p_min_edition)
+OXTExternalError OXTExternalLicenseCheckEdition(unsigned int p_options, unsigned int p_min_edition)
 {
-    MCAutoStringRef t_key;
+    OXTAutoStringRef t_key;
     
     uint32_t t_index;
-    if (MCCStringFirstIndexOf(s_current_external->GetName(), '.', t_index))
+    if (OXTCStringFirstIndexOf(s_current_external->GetName(), '.', t_index))
     {
-        if (!MCStringCreateWithCString(s_current_external->GetName(), &t_key))
+        if (!OXTStringCreateWithCString(s_current_external->GetName(), &t_key))
         {
-            return kMCExternalErrorFailed;
+            return kOXTExternalErrorFailed;
         }
     }
     else
     {
-        if (!MCStringFormat(&t_key, "com.livecode.external.%s", s_current_external->GetName()))
+        if (!OXTStringFormat(&t_key, "com.livecode.external.%s", s_current_external->GetName()))
         {
-            return kMCExternalErrorFailed;
+            return kOXTExternalErrorFailed;
         }
     }
     
-    MCNewAutoNameRef t_key_as_nameref;
-    if (!MCNameCreate(*t_key, &t_key_as_nameref))
+    OXTNewAutoNameRef t_key_as_nameref;
+    if (!OXTNameCreate(*t_key, &t_key_as_nameref))
     {
-        return kMCExternalErrorFailed;
+        return kOXTExternalErrorFailed;
     }
     
-    MCValueRef t_value;
-    if (MClicenseparameters . addons != nil &&
-        MCArrayFetchValue(MClicenseparameters . addons, false, *t_key_as_nameref, t_value))
+    OXTValueRef t_value;
+    if (OXTlicenseparameters . addons != nil &&
+        OXTArrayFetchValue(OXTlicenseparameters . addons, false, *t_key_as_nameref, t_value))
     {
-        return kMCExternalErrorNone;
+        return kOXTExternalErrorNone;
     }
     
 	unsigned int t_current_edition;
-	switch(MClicenseparameters . license_class)
+	switch(OXTlicenseparameters . license_class)
 	{
-		case kMCLicenseClassNone:
-			t_current_edition = kMCExternalLicenseTypeNone;
+		case kOXTLicenseClassNone:
+			t_current_edition = kOXTExternalLicenseTypeNone;
 			break;
 			
-		case kMCLicenseClassCommunity:
-			t_current_edition = kMCExternalLicenseTypeCommunity;
+		case kOXTLicenseClassCommunity:
+			t_current_edition = kOXTExternalLicenseTypeCommunity;
 			break;
 		
-        case kMCLicenseClassCommunityPlus:
-            t_current_edition = kMCExternalLicenseTypeCommunityPlus;
+        case kOXTLicenseClassCommunityPlus:
+            t_current_edition = kOXTExternalLicenseTypeCommunityPlus;
             break;
             
-        case kMCLicenseClassEvaluation:
-		case kMCLicenseClassCommercial:
-			t_current_edition = kMCExternalLicenseTypeIndy;
+        case kOXTLicenseClassEvaluation:
+		case kOXTLicenseClassCommercial:
+			t_current_edition = kOXTExternalLicenseTypeIndy;
 			break;
 			
-		case kMCLicenseClassProfessionalEvaluation:
-		case kMCLicenseClassProfessional:
-			t_current_edition = kMCExternalLicenseTypeBusiness;
+		case kOXTLicenseClassProfessionalEvaluation:
+		case kOXTLicenseClassProfessional:
+			t_current_edition = kOXTExternalLicenseTypeBusiness;
 			break;
 			
 		default:
-			MCUnreachableReturn(kMCExternalErrorUnlicensed);
+			OXTUnreachableReturn(kOXTExternalErrorUnlicensed);
 	}
 	
-	if (kMCExternalLicenseTypeNone == p_min_edition ||
+	if (kOXTExternalLicenseTypeNone == p_min_edition ||
         t_current_edition < p_min_edition)
 	{
 		s_current_external -> SetWasLicensed(false);
-		return kMCExternalErrorUnlicensed;
+		return kOXTExternalErrorUnlicensed;
 	}
 	
-	return kMCExternalErrorNone;
+	return kOXTExternalErrorNone;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExternalInterface g_external_interface =
+OXTExternalInterface g_external_interface =
 {
-	kMCExternalInterfaceVersion,
+	kOXTExternalInterfaceVersion,
 
-	MCExternalEngineRunOnMainThread,
+	OXTExternalEngineRunOnMainThread,
 
     // SN-2015-01-26: [[ Bug 14057 ]] Former ContextQuery now set as legacy.
-	MCExternalContextQueryLegacy,
+	OXTExternalContextQueryLegacy,
 
-	MCExternalVariableCreate,
-	MCExternalVariableRetain,
-	MCExternalVariableRelease,
-	MCExternalVariableQuery,
-	MCExternalVariableClear,
-	MCExternalVariableExchange,
-	MCExternalVariableStore,
-	MCExternalVariableFetch,
-	MCExternalVariableAppend,
-	MCExternalVariablePrepend,
-	MCExternalVariableEdit,
-	MCExternalVariableCountKeys,
-	MCExternalVariableIterateKeys,
-	MCExternalVariableRemoveKey,
-	MCExternalVariableLookupKey,
+	OXTExternalVariableCreate,
+	OXTExternalVariableRetain,
+	OXTExternalVariableRelease,
+	OXTExternalVariableQuery,
+	OXTExternalVariableClear,
+	OXTExternalVariableExchange,
+	OXTExternalVariableStore,
+	OXTExternalVariableFetch,
+	OXTExternalVariableAppend,
+	OXTExternalVariablePrepend,
+	OXTExternalVariableEdit,
+	OXTExternalVariableCountKeys,
+	OXTExternalVariableIterateKeys,
+	OXTExternalVariableRemoveKey,
+	OXTExternalVariableLookupKey,
 
-	MCExternalObjectResolve,
-	MCExternalObjectExists,
-	MCExternalObjectRetain,
-	MCExternalObjectRelease,
-	MCExternalObjectDispatch,
+	OXTExternalObjectResolve,
+	OXTExternalObjectExists,
+	OXTExternalObjectRetain,
+	OXTExternalObjectRelease,
+	OXTExternalObjectDispatch,
 	
-	MCExternalWaitRun,
-	MCExternalWaitBreak,
+	OXTExternalWaitRun,
+	OXTExternalWaitBreak,
 	
-	MCExternalObjectGet,
-	MCExternalObjectSet,
+	OXTExternalObjectGet,
+	OXTExternalObjectSet,
 	
-	MCExternalInterfaceQuery,
+	OXTExternalInterfaceQuery,
 	
-	MCExternalObjectUpdate,
+	OXTExternalObjectUpdate,
 	
 	// MW-2013-06-13: [[ ExternalsApiV5 ]] Declare the evaluate and execute methods
 	//   for the outside world.
-	MCExternalContextEvaluate,
-	MCExternalContextExecute,
+	OXTExternalContextEvaluate,
+	OXTExternalContextExecute,
 	
-    MCExternalContextQuery,
+    OXTExternalContextQuery,
 
 	// MW-2016-02-17: [[ LicenseCheck ]] Declare the check call.
-	MCExternalLicenseCheckEdition,
+	OXTExternalLicenseCheckEdition,
 };
 
 ////////////////////////////////////////////////////////////////////////////////

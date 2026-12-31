@@ -636,7 +636,7 @@ jobs:
       # again after its stack quit (the back key). Android makes the
       # activity again in the process whose engine ran; that layer starts
       # the engine a second time, whose start opens fd 0 again
-      # (MCAndroidSystem::Initialize, fdopen), and fdsan stops it on
+      # (OXTAndroidSystem::Initialize, fdopen), and fdsan stops it on
       # Android 11 and newer for an app that targets API 30 or newer. The
       # summary keeps what each said
       - name: The release's Java layer across a density change and opened again, on Android 13

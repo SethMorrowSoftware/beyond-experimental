@@ -47,9 +47,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // MDW-2014-07-06: [[ oval_points ]]
 #define QA_NPOINTS 90
 
-static MCPoint qa_points[QA_NPOINTS + 1];
+static OXTPoint qa_points[QA_NPOINTS + 1];
 
-void MCU_init()
+void OXTU_init()
 {
 	int2 i;
 	real8 increment = (M_PI / 2.0) / (real8)QA_NPOINTS;
@@ -66,63 +66,63 @@ void MCU_init()
     /* Attempt to seed the random number generator using the system entropy
      * source. If that fails, fall back to constructing using some of the
      * entropy available from the properties of the current process. */
-    MCAutoDataRef t_seed_data;
+    OXTAutoDataRef t_seed_data;
     int4 t_seed;
-    if (MCSRandomData(sizeof(t_seed), &t_seed_data))
+    if (OXTSRandomData(sizeof(t_seed), &t_seed_data))
     {
-        MCMemoryCopy(&t_seed, MCDataGetBytePtr(*t_seed_data),
+        OXTMemoryCopy(&t_seed, OXTDataGetBytePtr(*t_seed_data),
                      sizeof(t_seed));
     }
     else
     {
-        MCLog("Warning: Failed to seed random number generator");
-        t_seed = (int4)(intptr_t)&qa_points + MCS_getpid() + (int4)time(NULL);
+        OXTLog("Warning: Failed to seed random number generator");
+        t_seed = (int4)(intptr_t)&qa_points + OXTS_getpid() + (int4)time(NULL);
     }
-    MCrandomnumbers.SetSeed(t_seed);
+    OXTrandomnumbers.SetSeed(t_seed);
 }
 
-int4 MCU_any(int4 max)
+int4 OXTU_any(int4 max)
 {
-	return MCrandomnumbers.NextBelow(max);
+	return OXTrandomnumbers.NextBelow(max);
 }
 
-bool MCU_getnumberformat(uint2 fw, uint2 trail, uint2 force, MCStringRef& r_string)
+bool OXTU_getnumberformat(uint2 fw, uint2 trail, uint2 force, OXTStringRef& r_string)
 {
 	bool t_success;
 	t_success = true;
 
-	MCAutoStringRef t_buffer;
+	OXTAutoStringRef t_buffer;
 	if (t_success)
-		t_success = MCStringCreateMutable(0, &t_buffer);
+		t_success = OXTStringCreateMutable(0, &t_buffer);
 
 	{
-		uint2 i = MCU_max(fw - trail - 1, 0);
+		uint2 i = OXTU_max(fw - trail - 1, 0);
 		while (t_success && i--)
-			t_success = MCStringAppendNativeChar(*t_buffer, '0');	
+			t_success = OXTStringAppendNativeChar(*t_buffer, '0');	
 		if (t_success && trail != 0)
 		{
-			t_success = MCStringAppendNativeChar(*t_buffer, '.');
+			t_success = OXTStringAppendNativeChar(*t_buffer, '.');
 			i = force;
 			while (t_success && i--)
-				t_success = MCStringAppendNativeChar(*t_buffer, '0');
+				t_success = OXTStringAppendNativeChar(*t_buffer, '0');
 			i = trail - force;
 			while (t_success && i--)
-				t_success = MCStringAppendNativeChar(*t_buffer, '#');
+				t_success = OXTStringAppendNativeChar(*t_buffer, '#');
 		}
 	}
 
 	if (t_success)
-		return MCStringCopy(*t_buffer, r_string);
+		return OXTStringCopy(*t_buffer, r_string);
 
 	return false;
 }
 
-void MCU_setnumberformat(MCStringRef d, uint2 &fw,
+void OXTU_setnumberformat(OXTStringRef d, uint2 &fw,
                          uint2 &trailing, uint2 &force)
 {
-	fw = MCStringGetLength(d);
-    MCAutoMallocPointer<char> temp_d;
-    /* UNCHECKED */ MCStringConvertToCString(d, &temp_d);
+	fw = OXTStringGetLength(d);
+    OXTAutoMallocPointer<char> temp_d;
+    /* UNCHECKED */ OXTStringConvertToCString(d, &temp_d);
 	const char *sptr = *temp_d;
 	const char *eptr = sptr;
 	while (eptr - sptr < fw && *eptr != '.')
@@ -149,17 +149,17 @@ void MCU_setnumberformat(MCStringRef d, uint2 &fw,
 	}
 }
 
-real8 MCU_i4tor8(int4 in)
+real8 OXTU_i4tor8(int4 in)
 {
 	return (real8)in / 65535.0;
 }
 
 // OXT-Beyond: What a real8 is rounded by is put back before the rest is cut off.
-// A number that came from a file (MCU_i4tor8) is a whole one again here, but a
+// A number that came from a file (OXTU_i4tor8) is a whole one again here, but a
 // processor that calculates with more digits than a real8 has, as the 32-bit
 // Linux engine's does, can make it a little less. An EPS object's scale was then
 // one part lower in the file each time that its stack was opened and saved.
-int4 MCU_r8toi4(real8 in)
+int4 OXTU_r8toi4(real8 in)
 {
 	real8 t_parts = in * 65535.0;
 	return (int4)(t_parts + t_parts * (4 * DBL_EPSILON));
@@ -167,13 +167,13 @@ int4 MCU_r8toi4(real8 in)
 
 // custom strtok that only skips single delimiters
 static char *olds = NULL;
-char *MCU_strtok(char *s, const char *delim)
+char *OXTU_strtok(char *s, const char *delim)
 {
 	if (s == NULL)
 	{
 		if (olds == NULL)
 		{
-			MCS_seterrno(EINVAL);
+			OXTS_seterrno(EINVAL);
 			return NULL;
 		}
 		else
@@ -196,23 +196,23 @@ char *MCU_strtok(char *s, const char *delim)
 	return token;
 }
 
-/* WRAPPER */ bool MCU_strtol(MCStringRef p_string, int4& r_l)
+/* WRAPPER */ bool OXTU_strtol(OXTStringRef p_string, int4& r_l)
 {
 	Boolean t_converted;
-	uint4 l = MCStringGetLength(p_string);
-	MCAutoStringRefAsCString t_string;
+	uint4 l = OXTStringGetLength(p_string);
+	OXTAutoStringRefAsCString t_string;
 	if (!t_string.Lock(p_string))
 		return false;
     const char *sptr = *t_string;
-	r_l = MCU_strtol(sptr, l, '\0', t_converted);
+	r_l = OXTU_strtol(sptr, l, '\0', t_converted);
 	return True == t_converted;
 }
 
-int4 MCU_strtol(const char *&sptr, uint4 &l, int1 p_delim, Boolean &done,
+int4 OXTU_strtol(const char *&sptr, uint4 &l, int1 p_delim, Boolean &done,
                 Boolean reals, Boolean octals)
 {
 	done = False;
-	MCU_skip_spaces(sptr, l);
+	OXTU_skip_spaces(sptr, l);
 	if (!l)
 		return 0;
 	Boolean negative = False;
@@ -229,7 +229,7 @@ int4 MCU_strtol(const char *&sptr, uint4 &l, int1 p_delim, Boolean &done,
 	uint2 base = 10;
 	if (l && *sptr == '0')
     {
-		if (l > 2 && MCS_tolower(*(sptr + 1)) == 'x')
+		if (l > 2 && OXTS_tolower(*(sptr + 1)) == 'x')
 		{
 			base = 16;
 			sptr += 2;
@@ -255,7 +255,7 @@ int4 MCU_strtol(const char *&sptr, uint4 &l, int1 p_delim, Boolean &done,
 		else
 			if (isspace((uint1)*sptr))
 			{
-				MCU_skip_spaces(sptr, l);
+				OXTU_skip_spaces(sptr, l);
 				if (l && *sptr == p_delim)
 				{
 					sptr++;
@@ -310,7 +310,7 @@ int4 MCU_strtol(const char *&sptr, uint4 &l, int1 p_delim, Boolean &done,
 					}
 					else
 					{
-						char t_char = MCS_tolower(*sptr);
+						char t_char = OXTS_tolower(*sptr);
 						if (base == 16 && t_char >= 'a' && t_char <= 'f')
 						{
 							value *= base;
@@ -324,7 +324,7 @@ int4 MCU_strtol(const char *&sptr, uint4 &l, int1 p_delim, Boolean &done,
 	}
 	if (negative)
 		value = -value;
-	MCU_skip_spaces(sptr, l);
+	OXTU_skip_spaces(sptr, l);
 	done = True;
 	return value;
 }
@@ -336,7 +336,7 @@ Let x >= 0 and y > 0.
 	x wrap -y := x wrap y
 	-x wrap y := -(x wrap y)
 */
-real8 MCU_fwrap(real8 p_x, real8 p_y)
+real8 OXTU_fwrap(real8 p_x, real8 p_y)
 {
 	real8 t_y;
 	t_y = p_y > 0 ? p_y : -p_y;
@@ -348,31 +348,31 @@ real8 MCU_fwrap(real8 p_x, real8 p_y)
 }
 
 /* WRAPPER */
-bool MCU_stor8(MCStringRef p_string, real8 &r_d, bool p_convert_octals)
+bool OXTU_stor8(OXTStringRef p_string, real8 &r_d, bool p_convert_octals)
 {
-    MCAutoStringRefAsCString t_cstring;
+    OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == MCU_stor8(MCString(*t_cstring, strlen(*t_cstring)), r_d, p_convert_octals);
+	return True == OXTU_stor8(OXTString(*t_cstring, strlen(*t_cstring)), r_d, p_convert_octals);
 }
 
-Boolean MCU_stor8(const MCString &s, real8 &d, Boolean convertoctals)
+Boolean OXTU_stor8(const OXTString &s, real8 &d, Boolean convertoctals)
 {
 	const char *sptr = s.getstring();
 	uint4 l = s.getlength();
 	Boolean done;
-	int4 i = MCU_strtol(sptr, l, '\0', done, False, convertoctals);
+	int4 i = OXTU_strtol(sptr, l, '\0', done, False, convertoctals);
 	if (done)
 	{
 		d = i;
 		return l == 0;
 	}
 	sptr = s.getstring();
-	l = MCU_min(R8L - 1U, s.getlength());
-	MCU_skip_spaces(sptr, l);
+	l = OXTU_min(R8L - 1U, s.getlength());
+	OXTU_skip_spaces(sptr, l);
 	// bugs in MSL means we need to check these things
 	// MW-2006-04-21: [[ Purify ]] This was incorrect - we need to ensure l > 1 before running most
 	//   of these tests.
-	if (l == 0 || (l > 1 && (((MCS_tolower((uint1)sptr[1]) == 'x' && (l == 2 || !isxdigit((uint1)sptr[2])))
+	if (l == 0 || (l > 1 && (((OXTS_tolower((uint1)sptr[1]) == 'x' && (l == 2 || !isxdigit((uint1)sptr[2])))
 	        || (sptr[1] == '+' || sptr[1] == '-')))))
 		return False;
 	char buff[R8L];
@@ -383,19 +383,19 @@ Boolean MCU_stor8(const MCString &s, real8 &d, Boolean convertoctals)
 	if (newptr == buff)
 		return False;
 	l = buff + l - newptr;
-	MCU_skip_spaces(newptr, l);
+	OXTU_skip_spaces(newptr, l);
 	if (l != 0)
 		return False;
 	return True;
 }
 
-real8 MCU_strtor8(const char *&r_str, uint4 &r_len, int1 p_delim, Boolean &r_done, Boolean convertoctals)
+real8 OXTU_strtor8(const char *&r_str, uint4 &r_len, int1 p_delim, Boolean &r_done, Boolean convertoctals)
 {
 	const char *sptr = r_str;
 	uint4 l = r_len;
 	Boolean done;
 	real8 d;
-	int4 i = MCU_strtol(sptr, l, p_delim, done, False, convertoctals);
+	int4 i = OXTU_strtol(sptr, l, p_delim, done, False, convertoctals);
 	if (done)
 	{
 		r_done = True;
@@ -403,18 +403,18 @@ real8 MCU_strtor8(const char *&r_str, uint4 &r_len, int1 p_delim, Boolean &r_don
 		r_len = l;
 		return i;
 	}
-	MCU_skip_spaces(r_str, r_len);
+	OXTU_skip_spaces(r_str, r_len);
 	// bugs in MSL means we need to check these things
 	// MW-2006-04-21: [[ Purify ]] This was incorrect - we need to ensure l > 1 before running most
 	//   of these tests.
-	if (r_len == 0 || (r_len > 1 && (((MCS_tolower((uint1)r_str[1]) == 'x' && (r_len == 2 || !isxdigit((uint1)r_str[2])))
+	if (r_len == 0 || (r_len > 1 && (((OXTS_tolower((uint1)r_str[1]) == 'x' && (r_len == 2 || !isxdigit((uint1)r_str[2])))
 	        || (r_str[1] == '+' || r_str[1] == '-')))))
 	{
 		r_done = False;
 		return i;
 	}
 	char buff[R8L];
-	uint4 buff_len = MCU_min(R8L - 1U, r_len);
+	uint4 buff_len = OXTU_min(R8L - 1U, r_len);
 	memcpy(buff, r_str, buff_len);
 	buff[buff_len] = '\0';
 	const char *newptr;
@@ -427,7 +427,7 @@ real8 MCU_strtor8(const char *&r_str, uint4 &r_len, int1 p_delim, Boolean &r_don
 	uint4 t_diff = newptr - buff;
 	r_len = r_len - t_diff;
 	r_str += t_diff;
-	MCU_skip_spaces(r_str, r_len);
+	OXTU_skip_spaces(r_str, r_len);
 	if (r_len && *r_str == p_delim)
 	{
 			r_str++;
@@ -438,67 +438,67 @@ real8 MCU_strtor8(const char *&r_str, uint4 &r_len, int1 p_delim, Boolean &r_don
 	return d;
 }
 
-/* WRAPPER */ bool MCU_stoi2(MCStringRef p_string, int2 &r_d)
+/* WRAPPER */ bool OXTU_stoi2(OXTStringRef p_string, int2 &r_d)
 {
-    MCAutoStringRefAsCString t_cstring;
+    OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == MCU_stoi2(MCString(*t_cstring, strlen(*t_cstring)), r_d);
+	return True == OXTU_stoi2(OXTString(*t_cstring, strlen(*t_cstring)), r_d);
 }
 
-Boolean MCU_stoi2(const MCString &s, int2 &d)
+Boolean OXTU_stoi2(const OXTString &s, int2 &d)
 {
 	const char *sptr = s.getstring();
 	uint4 l = s.getlength();
 	Boolean done;
-	d = MCU_strtol(sptr, l, '\0', done, True, False);
+	d = OXTU_strtol(sptr, l, '\0', done, True, False);
 	if (!done || l != 0)
 		return False;
 	return True;
 }
 
-/* WRAPPER */ bool MCU_stoui2(MCStringRef p_string, uint2 &r_d)
+/* WRAPPER */ bool OXTU_stoui2(OXTStringRef p_string, uint2 &r_d)
 {
-    MCAutoStringRefAsCString t_cstring;
+    OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == MCU_stoui2(MCString(*t_cstring, strlen(*t_cstring)), r_d);
+	return True == OXTU_stoui2(OXTString(*t_cstring, strlen(*t_cstring)), r_d);
 }
 
-Boolean MCU_stoui2(const MCString &s, uint2 &d)
+Boolean OXTU_stoui2(const OXTString &s, uint2 &d)
 {
 	const char *sptr = s.getstring();
 	uint4 l = s.getlength();
 	Boolean done;
-	d = MCU_strtol(sptr, l, '\0', done, True, False);
+	d = OXTU_strtol(sptr, l, '\0', done, True, False);
 	if (!done || l != 0)
 		return False;
 	return True;
 }
 
-Boolean MCU_stoi2x2(const MCString &s, int2 &d1, int2 &d2)
+Boolean OXTU_stoi2x2(const OXTString &s, int2 &d1, int2 &d2)
 {
 	const char *sptr = s.getstring();
 	uint4 l = s.getlength();
 	Boolean done;
-	d1 = MCU_strtol(sptr, l, ',', done, True, False);
+	d1 = OXTU_strtol(sptr, l, ',', done, True, False);
 	if (!done || l == 0)
 		return False;
-	d2 = MCU_strtol(sptr, l, '\0', done, True, False);
+	d2 = OXTU_strtol(sptr, l, '\0', done, True, False);
 	if (!done || l != 0)
 		return False;
 	return True;
 }
 
-/* WRAPPER */ bool MCU_stoi2x2(MCStringRef p_string, int16_t& r_d1, int16_t& r_d2)
+/* WRAPPER */ bool OXTU_stoi2x2(OXTStringRef p_string, int16_t& r_d1, int16_t& r_d2)
 {
-    MCAutoStringRefAsCString t_cstring;
+    OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == MCU_stoi2x2(MCString(*t_cstring, strlen(*t_cstring)), r_d1, r_d2);
+	return True == OXTU_stoi2x2(OXTString(*t_cstring, strlen(*t_cstring)), r_d1, r_d2);
 }
 
-Boolean MCU_stoi2x4(const MCString &s, int2 &d1, int2 &d2, int2 &d3, int2 &d4)
+Boolean OXTU_stoi2x4(const OXTString &s, int2 &d1, int2 &d2, int2 &d3, int2 &d4)
 {
 	int32_t t_d1, t_d2, t_d3, t_d4;
-	if (!MCU_stoi4x4(s, t_d1, t_d2, t_d3, t_d4))
+	if (!OXTU_stoi4x4(s, t_d1, t_d2, t_d3, t_d4))
 		return False;
 	
 	d1 = t_d1;
@@ -509,114 +509,114 @@ Boolean MCU_stoi2x4(const MCString &s, int2 &d1, int2 &d2, int2 &d3, int2 &d4)
 	return True;
 }
 
-/* WRAPPER */ bool MCU_stoi2x4(MCStringRef p_string, int16_t& r_d1, int16_t& r_d2, int16_t& r_d3, int16_t& r_d4)
+/* WRAPPER */ bool OXTU_stoi2x4(OXTStringRef p_string, int16_t& r_d1, int16_t& r_d2, int16_t& r_d3, int16_t& r_d4)
 {
-    MCAutoStringRefAsCString t_cstring;
+    OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == MCU_stoi2x4(MCString(*t_cstring, strlen(*t_cstring)), r_d1, r_d2, r_d3, r_d4);
+	return True == OXTU_stoi2x4(OXTString(*t_cstring, strlen(*t_cstring)), r_d1, r_d2, r_d3, r_d4);
 }
 
-/* WRAPPER */ bool MCU_stoi4x4(MCStringRef p_string, int32_t& r_d1, int32_t& r_d2, int32_t& r_d3, int32_t& r_d4)
+/* WRAPPER */ bool OXTU_stoi4x4(OXTStringRef p_string, int32_t& r_d1, int32_t& r_d2, int32_t& r_d3, int32_t& r_d4)
 {
-    MCAutoStringRefAsCString t_cstring;
+    OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == MCU_stoi4x4(MCString(*t_cstring, strlen(*t_cstring)), r_d1, r_d2, r_d3, r_d4);
+	return True == OXTU_stoi4x4(OXTString(*t_cstring, strlen(*t_cstring)), r_d1, r_d2, r_d3, r_d4);
 }
 
-Boolean MCU_stoi4x4(const MCString &s, int32_t &d1, int32_t &d2, int32_t &d3, int32_t &d4)
+Boolean OXTU_stoi4x4(const OXTString &s, int32_t &d1, int32_t &d2, int32_t &d3, int32_t &d4)
 {
 	const char *sptr = s.getstring();
 	uint4 l = s.getlength();
 	Boolean done;
-	d1 = MCU_strtol(sptr, l, ',', done, True, False);
+	d1 = OXTU_strtol(sptr, l, ',', done, True, False);
 	if (!done || l == 0)
 		return False;
-	d2 = MCU_strtol(sptr, l, ',', done, True, False);
+	d2 = OXTU_strtol(sptr, l, ',', done, True, False);
 	if (!done || l == 0)
 		return False;
-	d3 = MCU_strtol(sptr, l, ',', done, True, False);
+	d3 = OXTU_strtol(sptr, l, ',', done, True, False);
 	if (!done || l == 0)
 		return False;
-	d4 = MCU_strtol(sptr, l, '\0', done, True, False);
+	d4 = OXTU_strtol(sptr, l, '\0', done, True, False);
 	if (!done || l != 0)
 		return False;
 	return True;
 }
 
-Boolean MCU_stoi4x2(const MCString &s, int32_t &d1, int32_t &d2)
+Boolean OXTU_stoi4x2(const OXTString &s, int32_t &d1, int32_t &d2)
 {
 	const char *sptr = s.getstring();
 	uint4 l = s.getlength();
 	Boolean done;
-	d1 = MCU_strtol(sptr, l, ',', done, True, False);
+	d1 = OXTU_strtol(sptr, l, ',', done, True, False);
 	if (!done || l == 0)
 		return False;
-	d2 = MCU_strtol(sptr, l, ',', done, True, False);
+	d2 = OXTU_strtol(sptr, l, ',', done, True, False);
 	if (!done || l == 0)
 		return False;
 	return True;
 }
 
-/* WRAPPER */ bool MCU_stoi4(MCStringRef p_string, int4& r_d)
+/* WRAPPER */ bool OXTU_stoi4(OXTStringRef p_string, int4& r_d)
 {
-    MCAutoStringRefAsCString t_cstring;
+    OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == MCU_stoi4(MCString(*t_cstring, strlen(*t_cstring)), r_d);
+	return True == OXTU_stoi4(OXTString(*t_cstring, strlen(*t_cstring)), r_d);
 }
 
-Boolean MCU_stoi4(const MCString &s, int4 &d)
+Boolean OXTU_stoi4(const OXTString &s, int4 &d)
 {
 	const char *sptr = s.getstring();
 	uint4 l = s.getlength();
 	Boolean done;
-	d = MCU_strtol(sptr, l, '\0', done);
+	d = OXTU_strtol(sptr, l, '\0', done);
 	if (!done || l != 0)
 		return False;
 	return True;
 }
-/* WRAPPER */ bool MCU_stoui4(MCStringRef p_string, uint4 &r_d)
+/* WRAPPER */ bool OXTU_stoui4(OXTStringRef p_string, uint4 &r_d)
 {
-    MCAutoStringRefAsCString t_cstring;
+    OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	return True == MCU_stoui4(MCString(*t_cstring, strlen(*t_cstring)), r_d);
+	return True == OXTU_stoui4(OXTString(*t_cstring, strlen(*t_cstring)), r_d);
 }
 
-Boolean MCU_stoui4(const MCString &s, uint4 &d)
+Boolean OXTU_stoui4(const OXTString &s, uint4 &d)
 {
 	const char *sptr = s.getstring();
 	uint4 l = s.getlength();
 	Boolean done;
-	d = MCU_strtol(sptr, l, '\0', done);
+	d = OXTU_strtol(sptr, l, '\0', done);
 	if (!done || l != 0)
 		return False;
 	return True;
 }
 
-bool MCU_stoui4x2(MCStringRef p_string, uint4 &r_d1, uint4 &r_d2)
+bool OXTU_stoui4x2(OXTStringRef p_string, uint4 &r_d1, uint4 &r_d2)
 {
-    MCAutoStringRefAsCString t_string;
+    OXTAutoStringRefAsCString t_string;
     if (!t_string.Lock(p_string))
         return false;
     const char *sptr = *t_string;
     uint4 l = t_string.Size();
 	Boolean done;
-	r_d1 = MCU_strtol(sptr, l, ',', done, True, False);
+	r_d1 = OXTU_strtol(sptr, l, ',', done, True, False);
 	if (!done || l == 0)
 		return false;
-	r_d2 = MCU_strtol(sptr, l, '\0', done, True, False);
+	r_d2 = OXTU_strtol(sptr, l, '\0', done, True, False);
 	if (!done || l != 0)
 		return false;
 	return true;
 }
 
-/* WRAPPER */ bool MCU_stob(MCStringRef p_string, bool& r_condition)
+/* WRAPPER */ bool OXTU_stob(OXTStringRef p_string, bool& r_condition)
 {
 	Boolean t_condition;
 	bool t_success;
     
-    MCAutoStringRefAsCString t_cstring;
+    OXTAutoStringRefAsCString t_cstring;
     t_cstring . Lock(p_string);
-	t_success = True == MCU_stob(MCString(*t_cstring, strlen(*t_cstring)), t_condition);
+	t_success = True == OXTU_stob(OXTString(*t_cstring, strlen(*t_cstring)), t_condition);
     
 	if (t_success)
 	{
@@ -627,18 +627,18 @@ bool MCU_stoui4x2(MCStringRef p_string, uint4 &r_d1, uint4 &r_d2)
 	return false;
 }
 
-Boolean MCU_stob(const MCString &s, Boolean &condition)
+Boolean OXTU_stob(const OXTString &s, Boolean &condition)
 {
-	if (s.getlength() == 4 && (s.getstring() == MCtruestring
-	                           || !MCU_strncasecmp(s.getstring(),
-	                                               MCtruestring, 4)))
+	if (s.getlength() == 4 && (s.getstring() == OXTtruestring
+	                           || !OXTU_strncasecmp(s.getstring(),
+	                                               OXTtruestring, 4)))
 	{
 		condition = True;
 		return True;
 	}
-	if (s.getlength() == 5 && (s.getstring() == MCfalsestring
-	                           || !MCU_strncasecmp(s.getstring(),
-	                                               MCfalsestring, 5)))
+	if (s.getlength() == 5 && (s.getstring() == OXTfalsestring
+	                           || !OXTU_strncasecmp(s.getstring(),
+	                                               OXTfalsestring, 5)))
 	{
 		condition = False;
 		return True;
@@ -646,16 +646,16 @@ Boolean MCU_stob(const MCString &s, Boolean &condition)
 	return False;
 }
 
-void MCU_lower(char *dptr, const MCString &s)
+void OXTU_lower(char *dptr, const OXTString &s)
 {
 	uint4 length = s.getlength();
 	const uint1 *sptr = (uint1 *)s.getstring();
 	uint4 i;
 	for (i = 0 ; i < length ; i++)
-		*dptr++ = MCS_tolower(*sptr++);
+		*dptr++ = OXTS_tolower(*sptr++);
 }
 
-Boolean MCU_offset(const MCString &part, const MCString &whole,
+Boolean OXTU_offset(const OXTString &part, const OXTString &whole,
                    uint4 &offset, Boolean casesensitive)
 {
 	uint4 tl = part.getlength();
@@ -698,13 +698,13 @@ Boolean MCU_offset(const MCString &part, const MCString &whole,
 			t_p = *pptr;
 			t_w = *(wptr + i);
 
-			t_p = MCS_tolower(t_p);
-			t_w = MCS_tolower(t_w);
+			t_p = OXTS_tolower(t_p);
+			t_w = OXTS_tolower(t_w);
 
 			if (t_p != t_w)
 				continue;
 			else
-				diff = MCU_strncasecmp((char *)pptr, (char *)wptr + i, tl);
+				diff = OXTU_strncasecmp((char *)pptr, (char *)wptr + i, tl);
 
 			if (diff == 0)
 			{
@@ -715,7 +715,7 @@ Boolean MCU_offset(const MCString &part, const MCString &whole,
 	return False;
 }
 
-void MCU_additem(char *&dptr, const char *sptr, Boolean first)
+void OXTU_additem(char *&dptr, const char *sptr, Boolean first)
 {
 	uint4 dlength = strlen(dptr);
 	uint4 slength;
@@ -723,7 +723,7 @@ void MCU_additem(char *&dptr, const char *sptr, Boolean first)
 		slength = 0;
 	else
 		slength = strlen(sptr);
-	MCU_realloc((char **)&dptr, dlength, dlength + slength + 2, sizeof(char));
+	OXTU_realloc((char **)&dptr, dlength, dlength + slength + 2, sizeof(char));
 	if (!first)
 		dptr[dlength++] = ',';
 	if (sptr == NULL)
@@ -732,7 +732,7 @@ void MCU_additem(char *&dptr, const char *sptr, Boolean first)
 		strcpy(&dptr[dlength], sptr);
 }
 
-void MCU_addline(char *&dptr, const char *sptr, Boolean first)
+void OXTU_addline(char *&dptr, const char *sptr, Boolean first)
 {
 	uint4 dlength = strlen(dptr);
 	uint4 slength;
@@ -740,7 +740,7 @@ void MCU_addline(char *&dptr, const char *sptr, Boolean first)
 		slength = 0;
 	else
 		slength = strlen(sptr);
-	MCU_realloc((char **)&dptr, dlength, dlength + slength + 2, sizeof(char));
+	OXTU_realloc((char **)&dptr, dlength, dlength + slength + 2, sizeof(char));
 	if (!first)
 		dptr[dlength++] = '\n';
 	if (sptr == NULL)
@@ -749,7 +749,7 @@ void MCU_addline(char *&dptr, const char *sptr, Boolean first)
 		strcpy(&dptr[dlength], sptr);
 }
 
-// MM-2014-08-01: [[ Bug ]] Pulled name table initialisation out of MCU_matchname to prevent crah on Linux.
+// MM-2014-08-01: [[ Bug ]] Pulled name table initialisation out of OXTU_matchname to prevent crah on Linux.
 // IM-2014-08-20: [[ Bug ]] Cannot guarantee that the globals have been initialized before nametable,
 // so use pointers to the globals rather than their value and dereference later.
 
@@ -757,64 +757,64 @@ void MCU_addline(char *&dptr, const char *sptr, Boolean first)
 // and CT_LAST_CONTROL in the Chunk_term enum
 static const char * const * const nametable[] =
 {
-	&MCstackstring,			/* CT_STACK */
-	&MCnullstring,			/* CT_TOOLTIP */
-	&MCaudiostring,			/* CT_AUDIO_CLIP */
-	&MCvideostring,			/* CT_VIDEO_CLIP */
-	&MCbackgroundstring,	/* CT_BACKGROUND */
-	&MCcardstring,			/* CT_CARD */
-	&MCnullstring,			/* CT_MARKED */
-	&MCgroupstring,			/* CT_GROUP */
-	&MCnullstring,			/* CT_LAYER */
-	&MCbuttonstring,		/* CT_BUTTON */
-	&MCnullstring,			/* CT_MENU */
-	&MCnullstring,			/* CT_SCROLLBAR: any word does */
-	&MCplayerstring,		/* CT_PLAYER */
-	&MCimagestring,			/* CT_IMAGE */
-	&MCgraphicstring,		/* CT_GRAPHIC */
-	&MCepsstring,			/* CT_EPS */
-	&MCmagnifierstring,		/* CT_MAGNIFY */
-	&MCcolorstring,			/* CT_COLOR_PALETTE */
-	&MCwidgetstring,		/* CT_WIDGET */
-	&MCfieldstring			/* CT_FIELD */
+	&OXTstackstring,			/* CT_STACK */
+	&OXTnullstring,			/* CT_TOOLTIP */
+	&OXTaudiostring,			/* CT_AUDIO_CLIP */
+	&OXTvideostring,			/* CT_VIDEO_CLIP */
+	&OXTbackgroundstring,	/* CT_BACKGROUND */
+	&OXTcardstring,			/* CT_CARD */
+	&OXTnullstring,			/* CT_MARKED */
+	&OXTgroupstring,			/* CT_GROUP */
+	&OXTnullstring,			/* CT_LAYER */
+	&OXTbuttonstring,		/* CT_BUTTON */
+	&OXTnullstring,			/* CT_MENU */
+	&OXTnullstring,			/* CT_SCROLLBAR: any word does */
+	&OXTplayerstring,		/* CT_PLAYER */
+	&OXTimagestring,			/* CT_IMAGE */
+	&OXTgraphicstring,		/* CT_GRAPHIC */
+	&OXTepsstring,			/* CT_EPS */
+	&OXTmagnifierstring,		/* CT_MAGNIFY */
+	&OXTcolorstring,			/* CT_COLOR_PALETTE */
+	&OXTwidgetstring,		/* CT_WIDGET */
+	&OXTfieldstring			/* CT_FIELD */
 };
 static_assert(sizeof(nametable) / sizeof(nametable[0]) == CT_LAST_CONTROL - CT_STACK + 1,
               "a word for each kind of object");
 
 // Whether p_text begins with p_word and has its first quote, at p_quote, after it
-static bool begins_with_word(MCStringRef p_text, uindex_t p_quote, const char *p_word)
+static bool begins_with_word(OXTStringRef p_text, uindex_t p_quote, const char *p_word)
 {
 	size_t t_length;
 	t_length = strlen(p_word);
 	return p_quote >= t_length
-	        && MCStringSubstringIsEqualTo(p_text, MCRangeMake(0, t_length), MCSTR(p_word), kMCCompareCaseless);
+	        && OXTStringSubstringIsEqualTo(p_text, OXTRangeMake(0, t_length), OXTSTR(p_word), kOXTCompareCaseless);
 }
 
-bool MCU_matchname(MCNameRef test, Chunk_term type, MCNameRef name)
+bool OXTU_matchname(OXTNameRef test, Chunk_term type, OXTNameRef name)
 {
-	if (name == nil || MCNameIsEmpty(name) || MCNameIsEmpty(test))
+	if (name == nil || OXTNameIsEmpty(name) || OXTNameIsEmpty(test))
 		return false;
     
-	if (MCNameIsEqualToCaseless(name, test))
+	if (OXTNameIsEqualToCaseless(name, test))
 		return true;
 
-	MCAssert(type - CT_STACK < (sizeof(nametable) / sizeof(nametable[0])));
+	OXTAssert(type - CT_STACK < (sizeof(nametable) / sizeof(nametable[0])));
 	
     bool match = false;
 
-    MCStringRef t_name, t_test;
-    t_name = MCNameGetString(name);
-    t_test = MCNameGetString(test);
+    OXTStringRef t_name, t_test;
+    t_name = OXTNameGetString(name);
+    t_test = OXTNameGetString(test);
     uindex_t t_offset, t_name_length;
-    t_name_length = MCStringGetLength(t_name);
+    t_name_length = OXTStringGetLength(t_name);
     
-	if (MCStringFirstIndexOfChar(t_test, '"', 0, kMCCompareExact, t_offset) &&
-        MCStringGetLength(t_test) - t_offset > t_name_length + 1 &&
-        MCStringGetNativeCharAtIndex(t_test, t_offset + t_name_length + 1) == '"' &&
-        MCStringSubstringIsEqualTo(t_test, MCRangeMake(t_offset + 1, t_name_length), t_name, kMCCompareCaseless) &&
+	if (OXTStringFirstIndexOfChar(t_test, '"', 0, kOXTCompareExact, t_offset) &&
+        OXTStringGetLength(t_test) - t_offset > t_name_length + 1 &&
+        OXTStringGetNativeCharAtIndex(t_test, t_offset + t_name_length + 1) == '"' &&
+        OXTStringSubstringIsEqualTo(t_test, OXTRangeMake(t_offset + 1, t_name_length), t_name, kOXTCompareCaseless) &&
         (begins_with_word(t_test, t_offset, *nametable[type - CT_STACK]) ||
          // What the table had for players until now, by mistake
-         (type == CT_PLAYER && begins_with_word(t_test, t_offset, MCscrollbarstring))))
+         (type == CT_PLAYER && begins_with_word(t_test, t_offset, OXTscrollbarstring))))
             match = True;
 
 	return match;
@@ -822,18 +822,18 @@ bool MCU_matchname(MCNameRef test, Chunk_term type, MCNameRef name)
 
 // MDW-2014-07-09: [[ oval_points ]] need to factor in startAngle and arcAngle
 // this is now used for both roundrects and ovals
-bool MCU_roundrect(MCPoint *&r_points, uindex_t &r_point_count,
-                   const MCRectangle &rect, uint2 radius, uint2 startAngle, uint2 arcAngle, uint2 flags)
+bool OXTU_roundrect(OXTPoint *&r_points, uindex_t &r_point_count,
+                   const OXTRectangle &rect, uint2 radius, uint2 startAngle, uint2 arcAngle, uint2 flags)
 {
 	uint2 i, j, k, count;
 	uint2 t_x, t_y;
 	bool ignore = false;
 
-	MCAutoArray<MCPoint> t_points;
+	OXTAutoArray<OXTPoint> t_points;
 	if (!t_points.New(4 * QA_NPOINTS + 1))
 		return false;
 	
-	MCRectangle tr = rect;
+	OXTRectangle tr = rect;
 	tr . width--;
 	tr . height--;
 
@@ -928,23 +928,23 @@ bool MCU_roundrect(MCPoint *&r_points, uindex_t &r_point_count,
 	return true;
 }
 
-Boolean MCU_parsepoints(MCPoint *&points, uindex_t &noldpoints, MCStringRef data)
+Boolean OXTU_parsepoints(OXTPoint *&points, uindex_t &noldpoints, OXTStringRef data)
 {
     // This method will parse as much as it can from the string, so we need to
     // nativize first.
     
 	Boolean allvalid = True;
 	uindex_t npoints = 0;
-	uint4 l = MCStringGetLength(data);
-    MCAutoMallocPointer<char> t_data;
-    /* UNCHECKED */ MCStringConvertToCString(data, &t_data);
+	uint4 l = OXTStringGetLength(data);
+    OXTAutoMallocPointer<char> t_data;
+    /* UNCHECKED */ OXTStringConvertToCString(data, &t_data);
 	const char *sptr = *t_data;
 	while (l)
 	{
 		Boolean done1, done2;
 		// MDW-2013-06-09: [[ Bug 11041 ]] Round non-integer values to nearest.
-		int2 i1= (int2)MCU_strtol(sptr, l, ',', done1, True);
-		int2 i2 = (int2)MCU_strtol(sptr, l, ',', done2, True);
+		int2 i1= (int2)OXTU_strtol(sptr, l, ',', done1, True);
+		int2 i2 = (int2)OXTU_strtol(sptr, l, ',', done2, True);
 		while (l && !isdigit((uint1)*sptr) && *sptr != '-' && *sptr != '+')
 		{
 			l--;
@@ -955,11 +955,11 @@ Boolean MCU_parsepoints(MCPoint *&points, uindex_t &noldpoints, MCStringRef data
 			i1 = i2 = MININT2;
 			allvalid = False;
 		}
-		// OXT-Beyond: the points are freed by MCMemoryDeleteArray (by the
-		//   caller, or by its MCAutoArray), so they are made by
-		//   MCMemoryExtendArray, not by MCU_realloc (new[]). (A point that
+		// OXT-Beyond: the points are freed by OXTMemoryDeleteArray (by the
+		//   caller, or by its OXTAutoArray), so they are made by
+		//   OXTMemoryExtendArray, not by OXTU_realloc (new[]). (A point that
 		//   cannot be added ends the list there.)
-		if (!MCMemoryExtendArray(npoints + 1, points, npoints, noldpoints))
+		if (!OXTMemoryExtendArray(npoints + 1, points, npoints, noldpoints))
 			break;
 		points[npoints - 1].x = i1;
 		points[npoints - 1].y = i2;
@@ -969,7 +969,7 @@ Boolean MCU_parsepoints(MCPoint *&points, uindex_t &noldpoints, MCStringRef data
         // a trailing 'non-point'.
 		if (sptr - *t_data >= 2 && *(sptr - 1) == '\n' && *(sptr - 2) == '\n')
 		{
-			if (!MCMemoryExtendArray(npoints + 1, points, npoints, noldpoints))
+			if (!OXTMemoryExtendArray(npoints + 1, points, npoints, noldpoints))
 				break;
 			points[npoints - 1].x = MININT2;
 			points[npoints - 1].y = MININT2;
@@ -980,22 +980,22 @@ Boolean MCU_parsepoints(MCPoint *&points, uindex_t &noldpoints, MCStringRef data
 	return allvalid;
 }
 
-Boolean MCU_parsepoint(MCPoint &point, MCStringRef data)
+Boolean OXTU_parsepoint(OXTPoint &point, OXTStringRef data)
 {
     // This method returns False if it can't parse the point - which will happen
     // if the string isn't native.
-    if (!MCStringCanBeNative(data))
+    if (!OXTStringCanBeNative(data))
         return false;
     
-    MCAutoMallocPointer<char> t_data;
-    /* UNCHECKED */ MCStringConvertToCString(data, &t_data);
+    OXTAutoMallocPointer<char> t_data;
+    /* UNCHECKED */ OXTStringConvertToCString(data, &t_data);
     const char *sptr = *t_data;
-    uint4 l = MCStringGetLength(data);
+    uint4 l = OXTStringGetLength(data);
 
 	Boolean done1, done2;
 	// MDW-2013-06-09: [[ Bug 11041 ]] Round non-integer values to nearest.
-	int2 i1= (int2)(MCU_strtol(sptr, l, ',', done1, True));
-	int2 i2 = (int2)(MCU_strtol(sptr, l, ',', done2, True));
+	int2 i1= (int2)(OXTU_strtol(sptr, l, ',', done1, True));
+	int2 i2 = (int2)(OXTU_strtol(sptr, l, ',', done2, True));
 	if (!done1 || !done2)
 	{
 		i1 = i2 = MININT2;
@@ -1006,7 +1006,7 @@ Boolean MCU_parsepoint(MCPoint &point, MCStringRef data)
 	return True;
 }
 
-void MCU_set_rect(MCRectangle &rect, int2 p_x, int2 p_y, uint2 p_w, uint2 p_h)
+void OXTU_set_rect(OXTRectangle &rect, int2 p_x, int2 p_y, uint2 p_w, uint2 p_h)
 {
 	rect.x = p_x;
 	rect.y = p_y;
@@ -1014,7 +1014,7 @@ void MCU_set_rect(MCRectangle &rect, int2 p_x, int2 p_y, uint2 p_w, uint2 p_h)
 	rect.height = p_h;
 }
 
-void MCU_set_rect(MCRectangle32 &rect, int32_t p_x, int32_t p_y, int32_t p_w, int32_t p_h)
+void OXTU_set_rect(OXTRectangle32 &rect, int32_t p_x, int32_t p_y, int32_t p_w, int32_t p_h)
 {
 	rect.x = p_x;
 	rect.y = p_y;
@@ -1022,7 +1022,7 @@ void MCU_set_rect(MCRectangle32 &rect, int32_t p_x, int32_t p_y, int32_t p_w, in
 	rect.height = p_h;
 }
 
-Boolean MCU_point_in_rect(const MCRectangle &srect, int2 p_x, int2 p_y)
+Boolean OXTU_point_in_rect(const OXTRectangle &srect, int2 p_x, int2 p_y)
 {
 	if (p_x >= srect.x && p_x < srect.x + srect.width
 	        && p_y >= srect.y && p_y < srect.y + srect.height)
@@ -1030,7 +1030,7 @@ Boolean MCU_point_in_rect(const MCRectangle &srect, int2 p_x, int2 p_y)
 	return False;
 }
 
-Boolean MCU_rect_in_rect(const MCRectangle &p, const MCRectangle &w)
+Boolean OXTU_rect_in_rect(const OXTRectangle &p, const OXTRectangle &w)
 {
 	if (p.x >= w.x && p.x + p.width <= w.x + w.width
 	        && p.y >= w.y && p.y + p.height <= w.y + w.height)
@@ -1040,14 +1040,14 @@ Boolean MCU_rect_in_rect(const MCRectangle &p, const MCRectangle &w)
 
 // AL-2015-10-07:: [[ External Handles ]] Check if possible zero-width line
 // 'intersects' with rect.
-bool MCU_line_intersect_rect(const MCRectangle& srect, const MCRectangle& line)
+bool OXTU_line_intersect_rect(const OXTRectangle& srect, const OXTRectangle& line)
 {
-    MCRectangle t_test_rect;
+    OXTRectangle t_test_rect;
     t_test_rect = line;
     
     
     // If the line is zero-width or zero-height, adjust the test rect
-    //  so that we can just use MCU_intersect_rect.
+    //  so that we can just use OXTU_intersect_rect.
     if (t_test_rect . width == 0)
     {
         t_test_rect . width++;
@@ -1062,8 +1062,8 @@ bool MCU_line_intersect_rect(const MCRectangle& srect, const MCRectangle& line)
             t_test_rect . y--;
     }
 
-    MCRectangle t_intersect;
-    t_intersect = MCU_intersect_rect(srect, t_test_rect);
+    OXTRectangle t_intersect;
+    t_intersect = OXTU_intersect_rect(srect, t_test_rect);
 
     return t_intersect . width != 0 && t_intersect . height != 0;
 }
@@ -1079,7 +1079,7 @@ static inline double distance_to_point(int4 p_x, int4 p_y, int4 p_px, int4 p_py)
 	return dx * dx + dy * dy;
 }
 
-double MCU_squared_distance_from_line(int4 p_sx, int4 p_sy, int4 p_ex, int4 p_ey, int4 p_x, int4 p_y)
+double OXTU_squared_distance_from_line(int4 p_sx, int4 p_sy, int4 p_ex, int4 p_ey, int4 p_x, int4 p_y)
 {
 	double dx, dy;
 	double d;
@@ -1111,7 +1111,7 @@ double MCU_squared_distance_from_line(int4 p_sx, int4 p_sy, int4 p_ex, int4 p_ey
 }
 
 
-Boolean MCU_point_on_line(MCPoint *p_points, uint2 p_npoints,
+Boolean OXTU_point_on_line(OXTPoint *p_points, uint2 p_npoints,
                           int2 p_x, int2 p_y, uint2 p_linesize)
 {
 	// OK-2008-12-04: [[Bug 7292]] - Old code replaced with stuff copied from pathprocess.cpp
@@ -1123,22 +1123,22 @@ Boolean MCU_point_on_line(MCPoint *p_points, uint2 p_npoints,
 		p_linesize *= p_linesize;
 
 		double t_distance;
-		t_distance = MCU_squared_distance_from_line(p_points[i]. x, p_points[i] . y, p_points[i + 1] . x, p_points[i + 1] . y, p_x, p_y);
+		t_distance = OXTU_squared_distance_from_line(p_points[i]. x, p_points[i] . y, p_points[i + 1] . x, p_points[i + 1] . y, p_x, p_y);
 		if (t_distance < p_linesize + (4 * 4))
 			return True;
 	}
 	return False;
 }
 
-Boolean MCU_point_in_polygon(MCPoint *p_points, uint2 p_npoints, int2 p_x, int2 p_y)
+Boolean OXTU_point_in_polygon(OXTPoint *p_points, uint2 p_npoints, int2 p_x, int2 p_y)
 {
 	// SMR 1958 don't do check if no points
 	if (p_npoints <= 1)
 		return False;
-	MCU_offset_points(p_points, p_npoints, -p_x, -p_y);
+	OXTU_offset_points(p_points, p_npoints, -p_x, -p_y);
 
-	MCPoint *endLp = &p_points[p_npoints];
-	MCPoint *lp = p_points;
+	OXTPoint *endLp = &p_points[p_npoints];
+	OXTPoint *lp = p_points;
 
 	uint2 ncross = 0;
 	int2 sign = lp->y < 0 ? -1 : 1;
@@ -1166,13 +1166,13 @@ Boolean MCU_point_in_polygon(MCPoint *p_points, uint2 p_npoints, int2 p_x, int2 
 				ncross++;
 		}
 	}
-	MCU_offset_points(p_points, p_npoints, p_x, p_y);
+	OXTU_offset_points(p_points, p_npoints, p_x, p_y);
 	if (ncross & 1)
 		return True;
 	return False;
 }
 
-void MCU_offset_points(MCPoint *points, uint2 npoints, int2 xoff, int2 yoff)
+void OXTU_offset_points(OXTPoint *points, uint2 npoints, int2 xoff, int2 yoff)
 {
 	uint2 i;
 	for (i = 0 ; i < npoints ; i++)
@@ -1185,9 +1185,9 @@ void MCU_offset_points(MCPoint *points, uint2 npoints, int2 xoff, int2 yoff)
 	}
 }
 
-MCRectangle MCU_compute_rect(int2 x1, int2 y1, int2 x2, int2 y2)
+OXTRectangle OXTU_compute_rect(int2 x1, int2 y1, int2 x2, int2 y2)
 {
-	MCRectangle drect;
+	OXTRectangle drect;
 
 	if (x1 < x2)
 	{
@@ -1212,9 +1212,9 @@ MCRectangle MCU_compute_rect(int2 x1, int2 y1, int2 x2, int2 y2)
 	return drect;
 }
 
-MCRectangle MCU_center_rect(const MCRectangle &one, const MCRectangle &two)
+OXTRectangle OXTU_center_rect(const OXTRectangle &one, const OXTRectangle &two)
 {
-	MCRectangle drect;
+	OXTRectangle drect;
 	drect.x = one.x + ((one.width - two.width) >> 1);
 	drect.y = one.y + ((one.height - two.height) >> 1);
 	drect.width = two.width;
@@ -1222,10 +1222,10 @@ MCRectangle MCU_center_rect(const MCRectangle &one, const MCRectangle &two)
 	return drect;
 }
 
-MCRectangle MCU_bound_rect(const MCRectangle &p_srect,
+OXTRectangle OXTU_bound_rect(const OXTRectangle &p_srect,
                            int2 p_x, int2 p_y, uint2 p_width, uint2 p_height)
 {
-	MCRectangle drect = p_srect;
+	OXTRectangle drect = p_srect;
 	if (drect.x + drect.width > p_x + p_width)
 		drect.x = p_x + p_width - drect.width;
 	if (drect.x < p_x)
@@ -1237,10 +1237,10 @@ MCRectangle MCU_bound_rect(const MCRectangle &p_srect,
 	return drect;
 }
 
-MCRectangle MCU_clip_rect(const MCRectangle &p_srect,
+OXTRectangle OXTU_clip_rect(const OXTRectangle &p_srect,
                           int2 p_x, int2 p_y, uint2 p_width, uint2 p_height)
 {
-	MCRectangle drect = p_srect;
+	OXTRectangle drect = p_srect;
 	if (p_srect.x < p_x)
 	{
 		drect.x = p_x;
@@ -1274,9 +1274,9 @@ MCRectangle MCU_clip_rect(const MCRectangle &p_srect,
 	return drect;
 }
 
-MCRectangle MCU_intersect_rect(const MCRectangle &one, const MCRectangle &two)
+OXTRectangle OXTU_intersect_rect(const OXTRectangle &one, const OXTRectangle &two)
 {
-	MCRectangle drect;
+	OXTRectangle drect;
 
 	if (one . width == 0 || one . height == 0)
 		return one;
@@ -1315,9 +1315,9 @@ MCRectangle MCU_intersect_rect(const MCRectangle &one, const MCRectangle &two)
 	return drect;
 }
 
-MCRectangle MCU_union_rect(const MCRectangle &one, const MCRectangle &two)
+OXTRectangle OXTU_union_rect(const OXTRectangle &one, const OXTRectangle &two)
 {
-	MCRectangle drect;
+	OXTRectangle drect;
 	int2 lrx, lry;
 
 	if (one . width == 0 || one . height == 0)
@@ -1346,9 +1346,9 @@ MCRectangle MCU_union_rect(const MCRectangle &one, const MCRectangle &two)
 	return drect;
 }
 
-MCRectangle MCU_subtract_rect(const MCRectangle &one, const MCRectangle &two)
+OXTRectangle OXTU_subtract_rect(const OXTRectangle &one, const OXTRectangle &two)
 {
-	MCRectangle drect = one;
+	OXTRectangle drect = one;
 	if (one.x == two.x && one.width == two.width)
 		if (one.y > two.y)
 		{
@@ -1373,9 +1373,9 @@ MCRectangle MCU_subtract_rect(const MCRectangle &one, const MCRectangle &two)
 	return drect;
 }
 
-MCRectangle MCU_reduce_rect(const MCRectangle &srect, int2 amount)
+OXTRectangle OXTU_reduce_rect(const OXTRectangle &srect, int2 amount)
 {
-	MCRectangle drect;
+	OXTRectangle drect;
 	drect.x = srect.x + amount;
 	drect.y = srect.y + amount;
 	if (amount << 1 > srect.width)
@@ -1389,9 +1389,9 @@ MCRectangle MCU_reduce_rect(const MCRectangle &srect, int2 amount)
 	return drect;
 }
 
-MCRectangle MCU_scale_rect(const MCRectangle &srect, int2 factor)
+OXTRectangle OXTU_scale_rect(const OXTRectangle &srect, int2 factor)
 {
-	MCRectangle drect;
+	OXTRectangle drect;
 	if (factor < 0)
 	{
 		factor = -factor;
@@ -1410,9 +1410,9 @@ MCRectangle MCU_scale_rect(const MCRectangle &srect, int2 factor)
 	return drect;
 }
 
-MCRectangle MCU_offset_rect(const MCRectangle& r, int2 ox, int2 oy)
+OXTRectangle OXTU_offset_rect(const OXTRectangle& r, int2 ox, int2 oy)
 {
-	MCRectangle nr;
+	OXTRectangle nr;
 	nr . x = r . x + ox;
 	nr . y = r . y + oy;
 	nr . width = r . width;
@@ -1420,7 +1420,7 @@ MCRectangle MCU_offset_rect(const MCRectangle& r, int2 ox, int2 oy)
 	return nr;
 }
 
-void MCU_getshift(uint4 mask, uint2 &shift, uint2 &outmask)
+void OXTU_getshift(uint4 mask, uint2 &shift, uint2 &outmask)
 {
 	shift = 0;
 	while (shift < 32 && !(mask & 1))
@@ -1440,17 +1440,17 @@ void MCU_getshift(uint4 mask, uint2 &shift, uint2 &outmask)
 }
 
 //
-//bool MCU_path2std(MCStringRef p_path, MCStringRef& r_stdpath)
+//bool OXTU_path2std(OXTStringRef p_path, OXTStringRef& r_stdpath)
 //{
-//	uindex_t t_length = MCStringGetLength(p_path);
+//	uindex_t t_length = OXTStringGetLength(p_path);
 //	if (t_length == 0)
-//		return MCStringCopy(p_path, r_stdpath);
+//		return OXTStringCopy(p_path, r_stdpath);
 //
-//	MCAutoNativeCharArray t_path;
+//	OXTAutoNativeCharArray t_path;
 //	if (!t_path.New(t_length))
 //		return false;
 //
-//	const char_t *t_src = MCStringGetNativeCharPtr(p_path);
+//	const char_t *t_src = OXTStringGetNativeCharPtr(p_path);
 //	char_t *t_dst = t_path.Chars();
 //
 //	for (uindex_t i = 0; i < t_length; i++)
@@ -1475,7 +1475,7 @@ void MCU_getshift(uint4 mask, uint2 &shift, uint2 &outmask)
 //	return t_path.CreateStringAndRelease(r_stdpath);
 //}
 //
-//void MCU_path2std(char *dptr)
+//void OXTU_path2std(char *dptr)
 //{
 //	if (dptr == NULL || !*dptr)
 //		return;
@@ -1496,16 +1496,16 @@ void MCU_getshift(uint4 mask, uint2 &shift, uint2 &outmask)
 //	while (*++dptr);
 //}
 
-bool MCU_path2native(MCStringRef p_path, MCStringRef& r_native_path)
+bool OXTU_path2native(OXTStringRef p_path, OXTStringRef& r_native_path)
 {
 #ifdef _WIN32
-	if (MCStringIsEmpty(p_path))
-		return MCStringCopy(p_path, r_native_path);
+	if (OXTStringIsEmpty(p_path))
+		return OXTStringCopy(p_path, r_native_path);
 
 	unichar_t *t_dst;
 	uindex_t t_length;
     t_dst = new (nothrow) unichar_t[t_length + 1];
-	t_length = MCStringGetChars(p_path, MCRangeMake(0, t_length), t_dst);
+	t_length = OXTStringGetChars(p_path, OXTRangeMake(0, t_length), t_dst);
 
 	for (uindex_t i = 0; i < t_length; i++)
 	{
@@ -1515,13 +1515,13 @@ bool MCU_path2native(MCStringRef p_path, MCStringRef& r_native_path)
 			t_dst[i] = '/';
 	}
 
-    return MCStringCreateWithCharsAndRelease(t_dst, t_length, r_native_path);
+    return OXTStringCreateWithCharsAndRelease(t_dst, t_length, r_native_path);
 #else
-	return MCStringCopy(p_path, r_native_path);
+	return OXTStringCopy(p_path, r_native_path);
 #endif
 }
 
-void MCU_path2native(char *dptr)
+void OXTU_path2native(char *dptr)
 {
 	if (dptr == NULL || !*dptr)
 		return;
@@ -1537,38 +1537,38 @@ void MCU_path2native(char *dptr)
 #endif
 }
 
-bool MCFiltersBase64Encode(MCDataRef p_src, MCStringRef& r_dst);
+bool OXTFiltersBase64Encode(OXTDataRef p_src, OXTStringRef& r_dst);
 
-void MCU_base64encode(MCDataRef in, MCStringRef &out)
+void OXTU_base64encode(OXTDataRef in, OXTStringRef &out)
 {
-	/* UNCHECKED */ MCFiltersBase64Encode(in, out);
+	/* UNCHECKED */ OXTFiltersBase64Encode(in, out);
 }
 
-bool MCFiltersBase64Decode(MCStringRef p_src, MCDataRef& r_dst);
+bool OXTFiltersBase64Decode(OXTStringRef p_src, OXTDataRef& r_dst);
 
-void MCU_base64decode(MCStringRef in, MCDataRef &out)
+void OXTU_base64decode(OXTStringRef in, OXTDataRef &out)
 {
-	/* UNCHECKED */ MCFiltersBase64Decode(in, out);
+	/* UNCHECKED */ OXTFiltersBase64Decode(in, out);
 }
 
 // SN-2014-12-02": [[ Bug 14015 ]] The fix should only affect the URLs explicitely encoded as UTF-8
-bool MCU_urlencode(MCStringRef p_url, bool p_use_utf8, MCStringRef &r_encoded)
+bool OXTU_urlencode(OXTStringRef p_url, bool p_use_utf8, OXTStringRef &r_encoded)
 {
-	return MCFiltersUrlEncode(p_url, p_use_utf8, r_encoded);
+	return OXTFiltersUrlEncode(p_url, p_use_utf8, r_encoded);
 }
 
-void MCU_urldecode(MCStringRef p_source, bool p_use_utf8, MCStringRef& r_result)
+void OXTU_urldecode(OXTStringRef p_source, bool p_use_utf8, OXTStringRef& r_result)
 {
-	/* UNCHECKED */ MCFiltersUrlDecode(p_source, p_use_utf8, r_result);
+	/* UNCHECKED */ OXTFiltersUrlDecode(p_source, p_use_utf8, r_result);
 }
 
 // MW-2013-06-25: [[ Bug 10983 ]] This function returns true if the given string
 //   could be a url. It checks for strings of the form:
 //     <letter> (<letter> | <digit> | '+' | '.' | '-')+ ':' <char>+
-// MW-2013-07-01: [[ Bug 10975 ]] Update to a MCU_* utility function.
-bool MCU_couldbeurl(MCStringRef p_potential_url)
+// MW-2013-07-01: [[ Bug 10975 ]] Update to a OXTU_* utility function.
+bool OXTU_couldbeurl(OXTStringRef p_potential_url)
 {
-    MCAutoStringRefAsCString t_potential_url;
+    OXTAutoStringRefAsCString t_potential_url;
     if (!t_potential_url.Lock(p_potential_url))
         return false;
     const auto&& t_url = t_potential_url.Span();
@@ -1603,58 +1603,58 @@ bool MCU_couldbeurl(MCStringRef p_potential_url)
 
 struct Language2Charset
 {
-	MCNameRef* langname;
+	OXTNameRef* langname;
 	Lang_charset charset;
 };
 
 static Language2Charset langtocharsets[] = {
-	{ &MCN_ansi, LCH_ENGLISH},
-	{ &MCN_arabic, LCH_ARABIC },
-	{ &MCN_bulgarian, LCH_BULGARIAN },
-	{ &MCN_chinese, LCH_CHINESE},
-	{ &MCN_english, LCH_ENGLISH},
-	{ &MCN_greek, LCH_GREEK },
-	{ &MCN_hebrew, LCH_HEBREW},
-	{ &MCN_japanese, LCH_JAPANESE },
-	{ &MCN_korean, LCH_KOREAN},
-	{ &MCN_lithuanian, LCH_LITHUANIAN },
-	{ &MCN_polish, LCH_POLISH},
-	{ &MCN_roman, LCH_ROMAN },
-	{ &MCN_russian, LCH_RUSSIAN },
-	{ &MCN_simple_chinese, LCH_SIMPLE_CHINESE},
-	{ &MCN_thai, LCH_THAI},
-	{ &MCN_turkish, LCH_TURKISH },
-	{ &MCN_ukrainian, LCH_UKRAINIAN},
-	{ &MCN_unicode, LCH_UNICODE},
-	{ &MCN_utf8, LCH_UTF8},
-	{ &MCN_vietnamese, LCH_VIETNAMESE },
-	{ &MCN_w_char, LCH_UNICODE},
-	{ &MCN_asterisk_char, LCH_ENGLISH }
+	{ &OXTN_ansi, LCH_ENGLISH},
+	{ &OXTN_arabic, LCH_ARABIC },
+	{ &OXTN_bulgarian, LCH_BULGARIAN },
+	{ &OXTN_chinese, LCH_CHINESE},
+	{ &OXTN_english, LCH_ENGLISH},
+	{ &OXTN_greek, LCH_GREEK },
+	{ &OXTN_hebrew, LCH_HEBREW},
+	{ &OXTN_japanese, LCH_JAPANESE },
+	{ &OXTN_korean, LCH_KOREAN},
+	{ &OXTN_lithuanian, LCH_LITHUANIAN },
+	{ &OXTN_polish, LCH_POLISH},
+	{ &OXTN_roman, LCH_ROMAN },
+	{ &OXTN_russian, LCH_RUSSIAN },
+	{ &OXTN_simple_chinese, LCH_SIMPLE_CHINESE},
+	{ &OXTN_thai, LCH_THAI},
+	{ &OXTN_turkish, LCH_TURKISH },
+	{ &OXTN_ukrainian, LCH_UKRAINIAN},
+	{ &OXTN_unicode, LCH_UNICODE},
+	{ &OXTN_utf8, LCH_UTF8},
+	{ &OXTN_vietnamese, LCH_VIETNAMESE },
+	{ &OXTN_w_char, LCH_UNICODE},
+	{ &OXTN_asterisk_char, LCH_ENGLISH }
 };
 
-MCNameRef MCU_charsettolanguage(uint1 charset)
+OXTNameRef OXTU_charsettolanguage(uint1 charset)
 {
 	uint2 i;
 	for (i = 0; i < ELEMENTS(langtocharsets); i++)
 		if (langtocharsets[i].charset == charset)
 			return *langtocharsets[i].langname;
-	return kMCEmptyName;
+	return kOXTEmptyName;
 }
 
-uint1 MCU_languagetocharset(MCNameRef p_language)
+uint1 OXTU_languagetocharset(OXTNameRef p_language)
 {
 	for (uinteger_t i = 0; i < ELEMENTS(langtocharsets); i++)
-		if (MCNameIsEqualToCaseless(p_language, *langtocharsets[i].langname))
+		if (OXTNameIsEqualToCaseless(p_language, *langtocharsets[i].langname))
 			return langtocharsets[i].charset;
 
 	return 0;
 }
 
-/* LEGACY */ uint1 MCU_languagetocharset(MCStringRef langname)
+/* LEGACY */ uint1 OXTU_languagetocharset(OXTStringRef langname)
 {
-	MCNewAutoNameRef t_langname;
-	/* UNCHECKED */  MCNameCreate(langname, &t_langname);
-	return MCU_languagetocharset(*t_langname);
+	OXTNewAutoNameRef t_langname;
+	/* UNCHECKED */  OXTNameCreate(langname, &t_langname);
+	return OXTU_languagetocharset(*t_langname);
 }
 
 //////////
@@ -1683,7 +1683,7 @@ static CharSet2WinCharset charset2wincharsets[] = {
         };
 
 
-uint1 MCU_wincharsettocharset(uint2 wincharset)
+uint1 OXTU_wincharsettocharset(uint2 wincharset)
 {
 	uint2 i;
 	for (i = 0; i < ELEMENTS(charset2wincharsets); i++)
@@ -1692,7 +1692,7 @@ uint1 MCU_wincharsettocharset(uint2 wincharset)
 	return 0;
 }
 
-uint1 MCU_charsettowincharset(uint1 charset)
+uint1 OXTU_charsettowincharset(uint1 charset)
 {
 	uint2 i;
 	for (i = 0; i < ELEMENTS(charset2wincharsets); i++)
@@ -1701,7 +1701,7 @@ uint1 MCU_charsettowincharset(uint1 charset)
 	return 0;
 }
 
-uint1 MCU_unicodetocharset(uint2 uchar)
+uint1 OXTU_unicodetocharset(uint2 uchar)
 {
 	if (uchar <= MAXUINT1)
 		return LCH_ENGLISH;
@@ -1726,67 +1726,67 @@ uint1 MCU_unicodetocharset(uint2 uchar)
 
 // MW-2005-02-08: New implementation of multibytetounicode
 // MW-2006-04-13: Bad me - sign extending p_mbstring in an inappropriate manner caused a little problem!
-void MCU_multibytetounicode(const char *p_mbstring, uint4 p_mblength,
+void OXTU_multibytetounicode(const char *p_mbstring, uint4 p_mblength,
                             char *p_buffer, uint4 p_capacity, uint4& r_used, uint1 p_mbcharset)
 {
 	if (p_mbcharset == LCH_UTF8)
 		r_used = UTF8ToUnicode(p_mbstring, p_mblength, (uint2 *)p_buffer, p_capacity);
 	else
-        r_used = MCsystem ->TextConvert((const void*)p_mbstring, p_mblength, (void*)p_buffer, p_capacity, p_mbcharset, LCH_UNICODE);
+        r_used = OXTsystem ->TextConvert((const void*)p_mbstring, p_mblength, (void*)p_buffer, p_capacity, p_mbcharset, LCH_UNICODE);
 }
 
 // MW-2005-02-08: New implementation of unicodetomultibyte
-void MCU_unicodetomultibyte(const char *p_ucstring, uint4 p_uclength,
+void OXTU_unicodetomultibyte(const char *p_ucstring, uint4 p_uclength,
                             char *p_buffer, uint4 p_capacity, uint4& r_used, uint1 p_mbcharset)
 {
 	if (p_mbcharset == LCH_UTF8)
 		r_used = UnicodeToUTF8((uint2 *)p_ucstring, p_uclength, p_buffer, p_capacity);
 	else
-        r_used = MCsystem ->TextConvert((const void*)p_ucstring, p_uclength, (void*)p_buffer, p_capacity, LCH_UNICODE, p_mbcharset);
+        r_used = OXTsystem ->TextConvert((const void*)p_ucstring, p_uclength, (void*)p_buffer, p_capacity, LCH_UNICODE, p_mbcharset);
 }
 
 //////////
 
-bool MCU_multibytetounicode(MCDataRef p_input, uinteger_t p_charset, MCDataRef &r_output)
+bool OXTU_multibytetounicode(OXTDataRef p_input, uinteger_t p_charset, OXTDataRef &r_output)
 {
-	MCAutoArray<byte_t> t_buffer;
+	OXTAutoArray<byte_t> t_buffer;
 	uint4 t_mb_length, t_uc_length;
-	const char *t_mb = (const char*)MCDataGetBytePtr(p_input);
-	t_mb_length = MCDataGetLength(p_input);
+	const char *t_mb = (const char*)OXTDataGetBytePtr(p_input);
+	t_mb_length = OXTDataGetLength(p_input);
 	
 	// How much storage is required for this conversion?
-	MCU_multibytetounicode(t_mb, t_mb_length, NULL, 0, t_uc_length, p_charset);
+	OXTU_multibytetounicode(t_mb, t_mb_length, NULL, 0, t_uc_length, p_charset);
 	t_buffer.Resize(t_uc_length);
 	
 	// Convert the data
-	MCU_multibytetounicode(t_mb, t_mb_length, (char*)t_buffer.Ptr(), t_uc_length, t_uc_length, p_charset);
+	OXTU_multibytetounicode(t_mb, t_mb_length, (char*)t_buffer.Ptr(), t_uc_length, t_uc_length, p_charset);
 	
-	return MCDataCreateWithBytes(t_buffer.Ptr(), t_uc_length, r_output);
+	return OXTDataCreateWithBytes(t_buffer.Ptr(), t_uc_length, r_output);
 }
 
-bool MCU_unicodetomultibyte(MCDataRef p_input, uinteger_t p_charset, MCDataRef &r_output)
+bool OXTU_unicodetomultibyte(OXTDataRef p_input, uinteger_t p_charset, OXTDataRef &r_output)
 {
-	MCAutoArray<byte_t> t_buffer;
+	OXTAutoArray<byte_t> t_buffer;
 	uint4 t_mb_length, t_uc_length;
-	const char *t_uc = (const char*)MCDataGetBytePtr(p_input);
-	t_uc_length = MCDataGetLength(p_input);
+	const char *t_uc = (const char*)OXTDataGetBytePtr(p_input);
+	t_uc_length = OXTDataGetLength(p_input);
 	
 	// How much storage is required for this conversion?
-	MCU_unicodetomultibyte(t_uc, t_uc_length, NULL, 0, t_mb_length, p_charset);
+	OXTU_unicodetomultibyte(t_uc, t_uc_length, NULL, 0, t_mb_length, p_charset);
 	t_buffer.Resize(t_mb_length);
 	
 	// Convert the data
-	MCU_unicodetomultibyte(t_uc, t_uc_length, (char*)t_buffer.Ptr(), t_mb_length, t_mb_length, p_charset);
+	OXTU_unicodetomultibyte(t_uc, t_uc_length, (char*)t_buffer.Ptr(), t_mb_length, t_mb_length, p_charset);
 	
-	return MCDataCreateWithBytes(t_buffer.Ptr(), t_mb_length, r_output);
+	return OXTDataCreateWithBytes(t_buffer.Ptr(), t_mb_length, r_output);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
-bool MCU_disjointrangeinclude(MCInterval*& x_ranges, int& x_count, int p_from, int p_to)
+bool OXTU_disjointrangeinclude(OXTInterval*& x_ranges, int& x_count, int p_from, int p_to)
 {
-	MCInterval *t_new_ranges;
-	t_new_ranges = (MCInterval *)malloc(sizeof(MCInterval) * (x_count + 1));
+	OXTInterval *t_new_ranges;
+	t_new_ranges = (OXTInterval *)malloc(sizeof(OXTInterval) * (x_count + 1));
 	if (t_new_ranges == NULL)
 		return false;
 	
@@ -1801,7 +1801,7 @@ bool MCU_disjointrangeinclude(MCInterval*& x_ranges, int& x_count, int p_from, i
 		t_new_ranges[t_new_count++] = x_ranges[t_range++];
 
 	int t_new_from;
-	t_new_from = t_range < x_count ? MCU_min(x_ranges[t_range] . from, p_from) : p_from;
+	t_new_from = t_range < x_count ? OXTU_min(x_ranges[t_range] . from, p_from) : p_from;
 
 	// MW-2010-10-18: [[ Bug 9102 ]] Make sure the range after the new one is included if they touch.
 	// Iterate though the input while it overlaps the new range
@@ -1809,7 +1809,7 @@ bool MCU_disjointrangeinclude(MCInterval*& x_ranges, int& x_count, int p_from, i
 		t_range++;
 
 	int t_new_to;
-	t_new_to = t_range > 0 ? MCU_max(x_ranges[t_range - 1] . to, p_to) : p_to;
+	t_new_to = t_range > 0 ? OXTU_max(x_ranges[t_range - 1] . to, p_to) : p_to;
 
 	t_new_ranges[t_new_count] . from = t_new_from;
 	t_new_ranges[t_new_count] . to = t_new_to;
@@ -1827,7 +1827,7 @@ bool MCU_disjointrangeinclude(MCInterval*& x_ranges, int& x_count, int p_from, i
 	return true;
 }
 
-bool MCU_disjointrangecontains(MCInterval* p_ranges, int p_count, int p_element)
+bool OXTU_disjointrangecontains(OXTInterval* p_ranges, int p_count, int p_element)
 {
 	if (p_count == 0)
 		return false;
@@ -1858,7 +1858,7 @@ bool MCU_disjointrangecontains(MCInterval* p_ranges, int p_count, int p_element)
 
 // MW-2013-05-02: [[ x64 ]] The 'x_length' parameter is always IO_header::len
 //   which is now size_t, so match it.
-IO_stat MCU_dofakewrite(char*& x_buffer, size_t& x_length, const void *p_data, uint4 p_size, uint4 p_count)
+IO_stat OXTU_dofakewrite(char*& x_buffer, size_t& x_length, const void *p_data, uint4 p_size, uint4 p_count)
 {
 	uint4 t_capacity;
 	if (x_length > 65536)
@@ -1891,7 +1891,7 @@ IO_stat MCU_dofakewrite(char*& x_buffer, size_t& x_length, const void *p_data, u
 
 ///////////////////////////////////////////////////////////////////////////////
 
-bool MCString::split(char p_char, MCString& r_head, MCString& r_tail)
+bool OXTString::split(char p_char, OXTString& r_head, OXTString& r_tail)
 {
 	const char *t_string;
 	uint4 t_length;
@@ -1899,7 +1899,7 @@ bool MCString::split(char p_char, MCString& r_head, MCString& r_tail)
 	t_string = sptr;
 	t_length = length;
 
-	if (!MCU_strchr(t_string, t_length, p_char, False))
+	if (!OXTU_strchr(t_string, t_length, p_char, False))
 	{		
 		r_head = *this;
 		r_tail . set(NULL, 0);
@@ -1913,12 +1913,12 @@ bool MCString::split(char p_char, MCString& r_head, MCString& r_tail)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCDictionary::MCDictionary(void)
+OXTDictionary::OXTDictionary(void)
 {
 	m_nodes = NULL;
 }
 
-MCDictionary::~MCDictionary(void)
+OXTDictionary::~OXTDictionary(void)
 {
 	while(m_nodes != NULL)
 	{
@@ -1930,7 +1930,7 @@ MCDictionary::~MCDictionary(void)
 	}
 }
 
-void MCDictionary::Set(uint4 p_id, MCString p_value)
+void OXTDictionary::Set(uint4 p_id, OXTString p_value)
 {
 	Node *t_node;
 	t_node = Find(p_id);
@@ -1948,7 +1948,7 @@ void MCDictionary::Set(uint4 p_id, MCString p_value)
 	t_node -> length = p_value . getlength();
 }
 
-bool MCDictionary::Get(uint4 p_id, MCString& r_value)
+bool OXTDictionary::Get(uint4 p_id, OXTString& r_value)
 {
 	Node *t_node;
 	t_node = Find(p_id);
@@ -1959,7 +1959,7 @@ bool MCDictionary::Get(uint4 p_id, MCString& r_value)
 	return true;
 }
 
-void MCDictionary::Pickle(void*& r_buffer, uint4& r_length)
+void OXTDictionary::Pickle(void*& r_buffer, uint4& r_length)
 {
 	uint4 t_size;
 	t_size = 4 + 4 + 4;
@@ -1967,33 +1967,33 @@ void MCDictionary::Pickle(void*& r_buffer, uint4& r_length)
 		t_size += ((t_node -> length + 3) & ~3) + 8;
 
 	// OXT-Beyond: made with calloc, since free is what takes it away
-	//   (MCDataCreateWithBytesAndRelease), and so that the bytes that fill an entry
+	//   (OXTDataCreateWithBytesAndRelease), and so that the bytes that fill an entry
 	//   up are the same each time.
 	char *t_buffer;
 	t_buffer = (char *)calloc(1, t_size);
 	
 	char *t_buffer_ptr;
 	t_buffer_ptr = t_buffer;
-	((uint4 *)t_buffer_ptr)[0] = MCSwapInt32HostToNetwork('QDCT');
-	((uint4 *)t_buffer_ptr)[1] = MCSwapInt32HostToNetwork(t_size);
+	((uint4 *)t_buffer_ptr)[0] = OXTSwapInt32HostToNetwork('QDCT');
+	((uint4 *)t_buffer_ptr)[1] = OXTSwapInt32HostToNetwork(t_size);
 	((uint4 *)t_buffer_ptr)[2] = 0;
 	t_buffer_ptr += 12;
 
 	for(Node *t_node = m_nodes; t_node != NULL; t_node = t_node -> next)
 	{
-		((uint4 *)t_buffer_ptr)[0] = MCSwapInt32HostToNetwork(t_node -> key);
-		((uint4 *)t_buffer_ptr)[1] = MCSwapInt32HostToNetwork(t_node -> length);
+		((uint4 *)t_buffer_ptr)[0] = OXTSwapInt32HostToNetwork(t_node -> key);
+		((uint4 *)t_buffer_ptr)[1] = OXTSwapInt32HostToNetwork(t_node -> length);
 		memcpy(t_buffer_ptr + 8, t_node -> buffer, t_node -> length);
 		t_buffer_ptr += 8 + (t_node -> length + 3) & ~3;
 	}
 
-	((uint4 *)t_buffer)[2] = MCSwapInt32HostToNetwork(Checksum(t_buffer + 12, t_size - 12));
+	((uint4 *)t_buffer)[2] = OXTSwapInt32HostToNetwork(Checksum(t_buffer + 12, t_size - 12));
 
 	r_buffer = t_buffer;
 	r_length = t_size;
 }
 
-bool MCDictionary::Unpickle(const void* p_buffer, uint4 p_length)
+bool OXTDictionary::Unpickle(const void* p_buffer, uint4 p_length)
 {
 	if (p_length < 12)
 		return false;
@@ -2002,13 +2002,13 @@ bool MCDictionary::Unpickle(const void* p_buffer, uint4 p_length)
 	t_buffer = (const char *)p_buffer;
 
 	uint4 t_header;
-	t_header = MCSwapInt32NetworkToHost(((uint4 *)t_buffer)[0]);
+	t_header = OXTSwapInt32NetworkToHost(((uint4 *)t_buffer)[0]);
 
 	uint4 t_size;
-	t_size = MCSwapInt32NetworkToHost(((uint4 *)t_buffer)[1]);
+	t_size = OXTSwapInt32NetworkToHost(((uint4 *)t_buffer)[1]);
 
 	uint4 t_checksum;
-	t_checksum = MCSwapInt32NetworkToHost(((uint4 *)t_buffer)[2]);
+	t_checksum = OXTSwapInt32NetworkToHost(((uint4 *)t_buffer)[2]);
 
 	if (t_header != 'QDCT')
 		return false;
@@ -2029,10 +2029,10 @@ bool MCDictionary::Unpickle(const void* p_buffer, uint4 p_length)
 			return false;
 
 		uint4 t_node_key;
-		t_node_key = MCSwapInt32NetworkToHost(((uint4 *)t_buffer)[0]);
+		t_node_key = OXTSwapInt32NetworkToHost(((uint4 *)t_buffer)[0]);
 
 		uint4 t_node_size;
-		t_node_size = MCSwapInt32NetworkToHost(((uint4 *)t_buffer)[1]);
+		t_node_size = OXTSwapInt32NetworkToHost(((uint4 *)t_buffer)[1]);
 
 		t_buffer += 8;
 		t_size -= 8;
@@ -2040,7 +2040,7 @@ bool MCDictionary::Unpickle(const void* p_buffer, uint4 p_length)
 		if (t_size < t_node_size || t_size < ((t_node_size + 3) & ~3))
 			return false;
 		
-		Set(t_node_key, MCString(t_buffer, t_node_size));
+		Set(t_node_key, OXTString(t_buffer, t_node_size));
 
 		t_buffer += (t_node_size + 3) & ~3;
 		t_size -= (t_node_size + 3) & ~3;
@@ -2049,7 +2049,7 @@ bool MCDictionary::Unpickle(const void* p_buffer, uint4 p_length)
 	return true;
 }
 
-MCDictionary::Node *MCDictionary::Find(uint4 p_id)
+OXTDictionary::Node *OXTDictionary::Find(uint4 p_id)
 {
 	for(Node *t_node = m_nodes; t_node != NULL; t_node = t_node -> next)
 		if (t_node -> key == p_id)
@@ -2057,7 +2057,7 @@ MCDictionary::Node *MCDictionary::Find(uint4 p_id)
 	return NULL;
 }
 
-uint32_t MCDictionary::Checksum(const void *p_data, uint32_t p_length)
+uint32_t OXTDictionary::Checksum(const void *p_data, uint32_t p_length)
 {
 	uint32_t t_a, t_b;
 	t_a = 1;
@@ -2084,29 +2084,29 @@ uint32_t MCDictionary::Checksum(const void *p_data, uint32_t p_length)
 ///////////////////////////////////////////////////////////////////////////////
 
 static bool
-MCU_path_is_absolute(MCStringRef p_path)
+OXTU_path_is_absolute(OXTStringRef p_path)
 {
 #ifdef __WINDOWS__
-    if ((MCStringGetLength(p_path) > 1 && MCStringGetCharAtIndex(p_path, 1) == ':') ||
-        (MCStringGetLength(p_path) > 2 && MCStringGetCharAtIndex(p_path, 0) == '/' && MCStringGetCharAtIndex(p_path, 1) == '/'))
+    if ((OXTStringGetLength(p_path) > 1 && OXTStringGetCharAtIndex(p_path, 1) == ':') ||
+        (OXTStringGetLength(p_path) > 2 && OXTStringGetCharAtIndex(p_path, 0) == '/' && OXTStringGetCharAtIndex(p_path, 1) == '/'))
     {
         return true;
     }
 #endif
     
-    return MCStringGetCharAtIndex(p_path,
+    return OXTStringGetCharAtIndex(p_path,
                                   0) == '/';
 }
 
 static void
-MCU_path_compute_split_unix(MCStringRef p_path,
+OXTU_path_compute_split_unix(OXTStringRef p_path,
                             uindex_t p_split_at,
                             uindex_t& x_dir_end,
                             uindex_t& x_base_start)
 
 {
-    if (MCStringGetLength(p_path) > 0 &&
-        MCStringGetCharAtIndex(p_path, 0) == '/')
+    if (OXTStringGetLength(p_path) > 0 &&
+        OXTStringGetCharAtIndex(p_path, 0) == '/')
     {
         if (p_split_at == 0)
         {
@@ -2125,36 +2125,36 @@ MCU_path_compute_split_unix(MCStringRef p_path,
 
     /* Trim any trailing slashes, down to one in the first position */
     while(x_dir_end > 1 &&
-          MCStringGetCharAtIndex(p_path, x_dir_end - 1) == '/')
+          OXTStringGetCharAtIndex(p_path, x_dir_end - 1) == '/')
     {
         x_dir_end -= 1;
     }
 }
 
 static void
-MCU_path_compute_split_win32(MCStringRef p_path,
+OXTU_path_compute_split_win32(OXTStringRef p_path,
                              uindex_t p_split_at,
                              uindex_t& x_dir_end,
                              uindex_t& x_base_start)
 {
-   if (MCStringBeginsWithCString(p_path,
+   if (OXTStringBeginsWithCString(p_path,
                                  (const char_t *)"//",
-                                 kMCStringOptionCompareExact))
+                                 kOXTStringOptionCompareExact))
     {
         /* UNC */
         
         uindex_t t_end_of_share = 0;
         uindex_t t_end_of_folder = 0;
-        if (MCStringFirstIndexOfChar(p_path,
+        if (OXTStringFirstIndexOfChar(p_path,
                                      '/',
                                      2,
-                                     kMCStringOptionCompareExact,
+                                     kOXTStringOptionCompareExact,
                                      t_end_of_share))
         {
-            if (!MCStringFirstIndexOfChar(p_path,
+            if (!OXTStringFirstIndexOfChar(p_path,
                                           '/',
                                           t_end_of_share + 1,
-                                          kMCStringOptionCompareExact,
+                                          kOXTStringOptionCompareExact,
                                           t_end_of_folder))
             {
                 t_end_of_folder = UINDEX_MAX;
@@ -2180,18 +2180,18 @@ MCU_path_compute_split_win32(MCStringRef p_path,
         
         /* Trim any slashes down to the end of the UNC folder component */
         while(x_dir_end > t_end_of_folder &&
-              MCStringGetCharAtIndex(p_path, x_dir_end - 1) == '/')
+              OXTStringGetCharAtIndex(p_path, x_dir_end - 1) == '/')
         {
             x_dir_end -= 1;
         }
     }
-    else if (MCStringGetLength(p_path) > 1 &&
-             MCStringGetCharAtIndex(p_path, 1) == ':')
+    else if (OXTStringGetLength(p_path) > 1 &&
+             OXTStringGetCharAtIndex(p_path, 1) == ':')
     {
         /* DRIVE */
     
-        if (MCStringGetLength(p_path) > 2 &&
-            MCStringGetCharAtIndex(p_path, 2) == '/')
+        if (OXTStringGetLength(p_path) > 2 &&
+            OXTStringGetCharAtIndex(p_path, 2) == '/')
         {
             /* DRIVE:/ (absolute) */
         
@@ -2215,14 +2215,14 @@ MCU_path_compute_split_win32(MCStringRef p_path,
         
         /* Trim any trailing slashes, down to one in the third position */
         while(x_dir_end > 3 &&
-              MCStringGetCharAtIndex(p_path, x_dir_end - 1) == '/')
+              OXTStringGetCharAtIndex(p_path, x_dir_end - 1) == '/')
         {
             x_dir_end -= 1;
         }
     }
     else
     {
-        MCU_path_compute_split_unix(p_path,
+        OXTU_path_compute_split_unix(p_path,
                                     p_split_at,
                                     x_dir_end,
                                     x_base_start);
@@ -2230,16 +2230,16 @@ MCU_path_compute_split_win32(MCStringRef p_path,
 }
 
 static bool
-MCU_path_split(MCStringRef p_path,
-               MCStringRef* r_dir,
-               MCStringRef* r_base,
+OXTU_path_split(OXTStringRef p_path,
+               OXTStringRef* r_dir,
+               OXTStringRef* r_base,
                bool p_win32)
 {
     uindex_t t_split_at = 0;
-    if (!MCStringLastIndexOfChar(p_path,
+    if (!OXTStringLastIndexOfChar(p_path,
                                  '/',
                                  UINDEX_MAX,
-                                 kMCStringOptionCompareExact,
+                                 kOXTStringOptionCompareExact,
                                  t_split_at))
     {
         t_split_at = 0;
@@ -2250,14 +2250,14 @@ MCU_path_split(MCStringRef p_path,
 
     if (p_win32)
     {
-        MCU_path_compute_split_win32(p_path,
+        OXTU_path_compute_split_win32(p_path,
                                      t_split_at,
                                      t_dir_end,
                                      t_base_start);
     }
     else
     {
-        MCU_path_compute_split_unix(p_path,
+        OXTU_path_compute_split_unix(p_path,
                                     t_split_at,
                                     t_dir_end,
                                     t_base_start);
@@ -2265,8 +2265,8 @@ MCU_path_split(MCStringRef p_path,
 
     if (r_dir != nullptr)
     {
-        if (!MCStringCopySubstring(p_path,
-                                   MCRangeMakeMinMax(0, t_dir_end),
+        if (!OXTStringCopySubstring(p_path,
+                                   OXTRangeMakeMinMax(0, t_dir_end),
                                    *r_dir))
         {
             return false;
@@ -2275,8 +2275,8 @@ MCU_path_split(MCStringRef p_path,
     
     if (r_base != nullptr)
     {
-        if (!MCStringCopySubstring(p_path,
-                                   MCRangeMakeMinMax(t_base_start, UINDEX_MAX),
+        if (!OXTStringCopySubstring(p_path,
+                                   OXTRangeMakeMinMax(t_base_start, UINDEX_MAX),
                                    *r_base))
         {
             return false;
@@ -2286,39 +2286,39 @@ MCU_path_split(MCStringRef p_path,
     return true;
 }
 
-bool MCU_path_split(MCStringRef p_path,
-                    MCStringRef* r_dir,
-                    MCStringRef* r_base)
+bool OXTU_path_split(OXTStringRef p_path,
+                    OXTStringRef* r_dir,
+                    OXTStringRef* r_base)
 {
 #ifdef __WINDOWS__
-    return MCU_path_split(p_path, r_dir, r_base, true);
+    return OXTU_path_split(p_path, r_dir, r_base, true);
 #else
-    return MCU_path_split(p_path, r_dir, r_base, false);
+    return OXTU_path_split(p_path, r_dir, r_base, false);
 #endif
 }
 
-bool MCU_path_split_unix(MCStringRef p_path,
-                         MCStringRef* r_dir,
-                         MCStringRef* r_base)
+bool OXTU_path_split_unix(OXTStringRef p_path,
+                         OXTStringRef* r_dir,
+                         OXTStringRef* r_base)
 {
-    return MCU_path_split(p_path, r_dir, r_base, false);
+    return OXTU_path_split(p_path, r_dir, r_base, false);
 }
 
-bool MCU_path_split_win32(MCStringRef p_path,
-                          MCStringRef* r_dir,
-                          MCStringRef* r_base)
+bool OXTU_path_split_win32(OXTStringRef p_path,
+                          OXTStringRef* r_dir,
+                          OXTStringRef* r_base)
 {
-    return MCU_path_split(p_path, r_dir, r_base, true);
+    return OXTU_path_split(p_path, r_dir, r_base, true);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
 bool
-MCU_is_token(MCStringRef p_string)
+OXTU_is_token(OXTStringRef p_string)
 {
-	MCScriptPoint sp(p_string);
+	OXTScriptPoint sp(p_string);
 
-	MCErrorsLocked t_locked;
+	OXTErrorsLocked t_locked;
 	Parse_stat ps = sp.nexttoken();
 
 	if (ps == PS_ERROR || ps == PS_EOF)
@@ -2333,7 +2333,7 @@ MCU_is_token(MCStringRef p_string)
 	}
 
 	/* Check that token spans full length of query string */
-	if (MCStringGetLength(p_string) != MCStringGetLength(sp.gettoken_stringref()))
+	if (OXTStringGetLength(p_string) != OXTStringGetLength(sp.gettoken_stringref()))
 	{
 		return false;
 	}
@@ -2345,7 +2345,7 @@ MCU_is_token(MCStringRef p_string)
 
 // Color conversion utilities
 
-bool MCU_format_color(const MCColor p_color, MCStringRef& r_string)
+bool OXTU_format_color(const OXTColor p_color, OXTStringRef& r_string)
 {
-    return MCStringFormat(r_string, "%d,%d,%d", p_color.red >> 8, p_color.green >> 8, p_color.blue >> 8);
+    return OXTStringFormat(r_string, "%d,%d,%d", p_color.red >> 8, p_color.green >> 8, p_color.blue >> 8);
 }

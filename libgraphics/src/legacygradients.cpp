@@ -84,7 +84,7 @@ inline int32 fast_floor(double val) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCGradientFillStop
+struct OXTGradientFillStop
 {
 	uint32_t offset;
 	uint32_t color;
@@ -168,28 +168,28 @@ PACKED_INLINE uint32_t packed_avg(uint32_t x, uint32_t y)
 // the machines the engine runs on; these say so, so that a transform of
 // any size is defined, and the one division a processor refuses (the
 // least int32 by -1) gives the least int32, as wrapping would.
-static inline int32_t MCGGradientWrapMul(int32_t a, int32_t b)
+static inline int32_t OXTGGradientWrapMul(int32_t a, int32_t b)
 {
     return (int32_t)((uint32_t)a * (uint32_t)b);
 }
 
-static inline int32_t MCGGradientWrapNeg(int32_t a)
+static inline int32_t OXTGGradientWrapNeg(int32_t a)
 {
     return (int32_t)(0u - (uint32_t)a);
 }
 
-static inline int32_t MCGGradientWrapAdd(int32_t a, int32_t b)
+static inline int32_t OXTGGradientWrapAdd(int32_t a, int32_t b)
 {
     return (int32_t)((uint32_t)a + (uint32_t)b);
 }
 
-static inline int32_t MCGGradientWrapSub(int32_t a, int32_t b)
+static inline int32_t OXTGGradientWrapSub(int32_t a, int32_t b)
 {
     return (int32_t)((uint32_t)a - (uint32_t)b);
 }
 
 // The same for the two 64-bit sums of the gradient's origin.
-static inline int64_t MCGGradientScaleDiv64(int64_t a, int32_t b)
+static inline int64_t OXTGGradientScaleDiv64(int64_t a, int32_t b)
 {
     int64_t t_scaled = (int64_t)((uint64_t)STOP_INT_MAX * (uint64_t)a);
     if (b == -1)
@@ -197,47 +197,47 @@ static inline int64_t MCGGradientScaleDiv64(int64_t a, int32_t b)
     return t_scaled / b;
 }
 
-static inline int32_t MCGGradientDiv(int32_t a, int32_t b)
+static inline int32_t OXTGGradientDiv(int32_t a, int32_t b)
 {
     if (b == -1)
-        return MCGGradientWrapNeg(a);
+        return OXTGGradientWrapNeg(a);
     return a / b;
 }
 
-class MCGGeneralizedGradientShader : public SkShader
+class OXTGGeneralizedGradientShader : public SkShader
 {
 public:
-    MCGGeneralizedGradientShader(MCGGeneralizedGradientRef p_gradient)
+    OXTGGeneralizedGradientShader(OXTGGeneralizedGradientRef p_gradient)
     {
-        m_gradient = MCGRetain(p_gradient);
+        m_gradient = OXTGRetain(p_gradient);
     }
     
-    ~MCGGeneralizedGradientShader()
+    ~OXTGGeneralizedGradientShader()
     {
-        MCGRelease(m_gradient);
+        OXTGRelease(m_gradient);
     }
     
     class Context : public SkShader::Context
     {
     public:
-        Context(const MCGGeneralizedGradientShader& p_shader, const ContextRec& p_rec)
+        Context(const OXTGGeneralizedGradientShader& p_shader, const ContextRec& p_rec)
             : INHERITED(p_shader, p_rec)
         {
             /* Matrix is context transform * gradient transform */
-            MCGAffineTransform t_rec_transform;
-            MCGAffineTransformFromSkMatrix(*p_rec.fMatrix, t_rec_transform);
+            OXTGAffineTransform t_rec_transform;
+            OXTGAffineTransformFromSkMatrix(*p_rec.fMatrix, t_rec_transform);
             
-            MCGAffineTransform t_transform =
-                    MCGAffineTransformConcat(t_rec_transform, p_shader.m_gradient->m_transform);
+            OXTGAffineTransform t_transform =
+                    OXTGAffineTransformConcat(t_rec_transform, p_shader.m_gradient->m_transform);
             
             int32_t vx = (int32_t) t_transform . a;
             int32_t vy = (int32_t) t_transform . b;
             int32_t wx = (int32_t) t_transform . c;
             int32_t wy = (int32_t) t_transform . d;
             
-            int32_t d = MCGGradientWrapSub(MCGGradientWrapMul(vy, wx), MCGGradientWrapMul(vx, wy));
+            int32_t d = OXTGGradientWrapSub(OXTGGradientWrapMul(vy, wx), OXTGGradientWrapMul(vx, wy));
             
-            MCGRampRef t_ramp = p_shader.m_gradient->m_ramp;
+            OXTGRampRef t_ramp = p_shader.m_gradient->m_ramp;
             // A ramp with no stops has one clear stop here: the lines below
             // and the fills read the last stop, and with none they wrote
             // and read before the start of the array.
@@ -247,7 +247,7 @@ public:
             // there is one more stop here than the ramp has, the same as
             // its last, so that pixel is the last stop's colour.
             size_t t_stop_count = t_ramp->GetLength();
-            if (!MCMemoryNewArray((t_stop_count != 0 ? t_stop_count : 1) + 1, m_ramp))
+            if (!OXTMemoryNewArray((t_stop_count != 0 ? t_stop_count : 1) + 1, m_ramp))
             {
                 return;
             }
@@ -273,14 +273,14 @@ public:
                     }
                 }
                 // AL-2014-07-21: [[ Bug 12867 ]] Ensure RBGA values are always packed in native format
-                m_ramp[i].hw_color = MCGPixelToNative(kMCGPixelFormatBGRA, m_ramp[i] . color);
+                m_ramp[i].hw_color = OXTGPixelToNative(kOXTGPixelFormatBGRA, m_ramp[i] . color);
             }
             
             // MW-2013-10-26: [[ Bug 11315 ]] Index shuold be i - 1 (otherwise memory overrun occurs!).
             m_ramp[m_ramp_length - 1].difference = (uint32_t) (STOP_DIFF_MULT / STOP_INT_MAX);
             m_ramp[m_ramp_length] = m_ramp[m_ramp_length - 1];
             
-            m_bilinear = p_shader.m_gradient->m_filter != kMCGImageFilterNone;
+            m_bilinear = p_shader.m_gradient->m_filter != kOXTGImageFilterNone;
             m_origin_x = t_transform.tx;
             m_origin_y = t_transform.ty;
             m_mirror = p_shader.m_gradient->m_mirror;
@@ -289,12 +289,12 @@ public:
             
             if (d != 0)
             {
-                m_x_coef_a = MCGGradientDiv(MCGGradientWrapMul(STOP_INT_MAX, MCGGradientWrapNeg(wy)), d);
-                m_x_coef_b = MCGGradientDiv(MCGGradientWrapMul(STOP_INT_MAX, wx), d);
-                m_x_inc = (uint32_t) MCGGradientScaleDiv64((int64_t)MCGGradientWrapSub(MCGGradientWrapMul(m_origin_x, wy), MCGGradientWrapMul(m_origin_y, wx)), d);
-                m_y_coef_a = MCGGradientDiv(MCGGradientWrapMul(STOP_INT_MAX, vy), d);
-                m_y_coef_b = MCGGradientDiv(MCGGradientWrapMul(STOP_INT_MAX, MCGGradientWrapNeg(vx)), d);
-                m_y_inc = (uint32_t) MCGGradientScaleDiv64((int64_t)(0u - (uint64_t)(int64_t)MCGGradientWrapSub(MCGGradientWrapMul(m_origin_x, vy), MCGGradientWrapMul(m_origin_y, vx))), d);
+                m_x_coef_a = OXTGGradientDiv(OXTGGradientWrapMul(STOP_INT_MAX, OXTGGradientWrapNeg(wy)), d);
+                m_x_coef_b = OXTGGradientDiv(OXTGGradientWrapMul(STOP_INT_MAX, wx), d);
+                m_x_inc = (uint32_t) OXTGGradientScaleDiv64((int64_t)OXTGGradientWrapSub(OXTGGradientWrapMul(m_origin_x, wy), OXTGGradientWrapMul(m_origin_y, wx)), d);
+                m_y_coef_a = OXTGGradientDiv(OXTGGradientWrapMul(STOP_INT_MAX, vy), d);
+                m_y_coef_b = OXTGGradientDiv(OXTGGradientWrapMul(STOP_INT_MAX, OXTGGradientWrapNeg(vx)), d);
+                m_y_inc = (uint32_t) OXTGGradientScaleDiv64((int64_t)(0u - (uint64_t)(int64_t)OXTGGradientWrapSub(OXTGGradientWrapMul(m_origin_x, vy), OXTGGradientWrapMul(m_origin_y, vx))), d);
             }
             else
             {
@@ -308,59 +308,59 @@ public:
             
             if (!m_bilinear)
             {
-                m_x_inc = MCGGradientWrapAdd(m_x_inc, MCGGradientWrapAdd(m_x_coef_a, m_x_coef_b) >> 1);
-                m_y_inc = MCGGradientWrapAdd(m_y_inc, MCGGradientWrapAdd(m_y_coef_a, m_y_coef_b) >> 1);
+                m_x_inc = OXTGGradientWrapAdd(m_x_inc, OXTGGradientWrapAdd(m_x_coef_a, m_x_coef_b) >> 1);
+                m_y_inc = OXTGGradientWrapAdd(m_y_inc, OXTGGradientWrapAdd(m_y_coef_a, m_y_coef_b) >> 1);
                 switch(p_shader.m_gradient->m_function)
                 {
-                    case kMCGGradientFunctionLinear:
-                        m_combine = fill_combine<kMCGGradientFunctionLinear>;
+                    case kOXTGGradientFunctionLinear:
+                        m_combine = fill_combine<kOXTGGradientFunctionLinear>;
                         break;
-                    case kMCGGradientFunctionRadial:
-                        m_combine = fill_combine<kMCGGradientFunctionRadial>;
+                    case kOXTGGradientFunctionRadial:
+                        m_combine = fill_combine<kOXTGGradientFunctionRadial>;
                         break;
-                    case kMCGGradientFunctionSweep:
-                        m_combine = fill_combine<kMCGGradientFunctionSweep>;
+                    case kOXTGGradientFunctionSweep:
+                        m_combine = fill_combine<kOXTGGradientFunctionSweep>;
                         break;
-                    case kMCGLegacyGradientDiamond:
-                        m_combine = fill_combine<kMCGLegacyGradientDiamond>;
+                    case kOXTGLegacyGradientDiamond:
+                        m_combine = fill_combine<kOXTGLegacyGradientDiamond>;
                         break;
-                    case kMCGLegacyGradientSpiral:
-                        m_combine = fill_combine<kMCGLegacyGradientSpiral>;
+                    case kOXTGLegacyGradientSpiral:
+                        m_combine = fill_combine<kOXTGLegacyGradientSpiral>;
                         break;
-                    case kMCGLegacyGradientXY:
-                        m_combine = fill_combine<kMCGLegacyGradientXY>;
+                    case kOXTGLegacyGradientXY:
+                        m_combine = fill_combine<kOXTGLegacyGradientXY>;
                         break;
-                    case kMCGLegacyGradientSqrtXY:
-                        m_combine = fill_combine<kMCGLegacyGradientSqrtXY>;
+                    case kOXTGLegacyGradientSqrtXY:
+                        m_combine = fill_combine<kOXTGLegacyGradientSqrtXY>;
                         break;
                 }
             }
             else
             {
-                m_x_inc = MCGGradientWrapAdd(m_x_inc, MCGGradientWrapAdd(m_x_coef_a, m_x_coef_b) >> 2);
-                m_y_inc = MCGGradientWrapAdd(m_y_inc, MCGGradientWrapAdd(m_y_coef_a, m_y_coef_b) >> 2);
+                m_x_inc = OXTGGradientWrapAdd(m_x_inc, OXTGGradientWrapAdd(m_x_coef_a, m_x_coef_b) >> 2);
+                m_y_inc = OXTGGradientWrapAdd(m_y_inc, OXTGGradientWrapAdd(m_y_coef_a, m_y_coef_b) >> 2);
                 switch(p_shader.m_gradient->m_function)
                 {
-                    case kMCGGradientFunctionLinear:
-                        m_combine = bilinear_fill_combine<kMCGGradientFunctionLinear>;
+                    case kOXTGGradientFunctionLinear:
+                        m_combine = bilinear_fill_combine<kOXTGGradientFunctionLinear>;
                         break;
-                    case kMCGGradientFunctionRadial:
-                        m_combine = bilinear_fill_combine<kMCGGradientFunctionRadial>;
+                    case kOXTGGradientFunctionRadial:
+                        m_combine = bilinear_fill_combine<kOXTGGradientFunctionRadial>;
                         break;
-                    case kMCGGradientFunctionSweep:
-                        m_combine = bilinear_fill_combine<kMCGGradientFunctionSweep>;
+                    case kOXTGGradientFunctionSweep:
+                        m_combine = bilinear_fill_combine<kOXTGGradientFunctionSweep>;
                         break;
-                    case kMCGLegacyGradientDiamond:
-                        m_combine = bilinear_fill_combine<kMCGLegacyGradientDiamond>;
+                    case kOXTGLegacyGradientDiamond:
+                        m_combine = bilinear_fill_combine<kOXTGLegacyGradientDiamond>;
                         break;
-                    case kMCGLegacyGradientSpiral:
-                        m_combine = bilinear_fill_combine<kMCGLegacyGradientSpiral>;
+                    case kOXTGLegacyGradientSpiral:
+                        m_combine = bilinear_fill_combine<kOXTGLegacyGradientSpiral>;
                         break;
-                    case kMCGLegacyGradientXY:
-                        m_combine = bilinear_fill_combine<kMCGLegacyGradientXY>;
+                    case kOXTGLegacyGradientXY:
+                        m_combine = bilinear_fill_combine<kOXTGLegacyGradientXY>;
                         break;
-                    case kMCGLegacyGradientSqrtXY:
-                        m_combine = bilinear_fill_combine<kMCGLegacyGradientSqrtXY>;
+                    case kOXTGLegacyGradientSqrtXY:
+                        m_combine = bilinear_fill_combine<kOXTGLegacyGradientSqrtXY>;
                         break;
                 }
             }
@@ -372,8 +372,8 @@ public:
 
 		~Context()
 		{
-			MCMemoryDeleteArray(m_buffer);
-			MCMemoryDeleteArray(m_ramp);
+			OXTMemoryDeleteArray(m_buffer);
+			OXTMemoryDeleteArray(m_ramp);
 		}
 
         virtual void shadeSpan(int x, int y, SkPMColor dstC[], int count) override
@@ -383,9 +383,9 @@ public:
                 return;
             }
             
-            int32_t t_dy = MCGGradientWrapSub(y, m_y);
-            m_x_inc = MCGGradientWrapAdd(m_x_inc, MCGGradientWrapMul(m_x_coef_b, t_dy));
-            m_y_inc = MCGGradientWrapAdd(m_y_inc, MCGGradientWrapMul(m_y_coef_b, t_dy));
+            int32_t t_dy = OXTGGradientWrapSub(y, m_y);
+            m_x_inc = OXTGGradientWrapAdd(m_x_inc, OXTGGradientWrapMul(m_x_coef_b, t_dy));
+            m_y_inc = OXTGGradientWrapAdd(m_y_inc, OXTGGradientWrapMul(m_y_coef_b, t_dy));
             m_y = y;
             memset(dstC, 0x00, count * sizeof(SkPMColor));
             m_bits = dstC - x;
@@ -395,7 +395,7 @@ public:
                 if ((int)m_buffer_width < count * GRADIENT_AA_SCALE)
                 {
                     uindex_t t_size = m_buffer_width * GRADIENT_AA_SCALE;
-                    if (!MCMemoryResizeArray(count * GRADIENT_AA_SCALE * GRADIENT_AA_SCALE, m_buffer, t_size))
+                    if (!OXTMemoryResizeArray(count * GRADIENT_AA_SCALE * GRADIENT_AA_SCALE, m_buffer, t_size))
                     {
                         return;
                     }
@@ -406,16 +406,16 @@ public:
             m_combine(this, x, x + count);
         }
         
-        template<MCGGradientFunction x_type>
+        template<OXTGGradientFunction x_type>
         static inline int32_t compute_index(int32_t p_x, int32_t p_y, bool p_mirror, uint32_t p_repeat, bool p_wrap)
         {
             int32_t t_index;
             switch(x_type)
             {
-                case kMCGGradientFunctionLinear:
+                case kOXTGGradientFunctionLinear:
                     t_index = p_x;
                     break;
-                case kMCGGradientFunctionSweep:
+                case kOXTGGradientFunctionSweep:
                 {
                     int32_t t_angle = fast_rint((atan2((double)p_y, p_x) * (1<<8)));
                     if (t_angle < 0)
@@ -423,16 +423,16 @@ public:
                     t_index = (t_angle * FP_INV_2PI) >> 8;
                 }
                     break;
-                case kMCGGradientFunctionRadial:
+                case kOXTGGradientFunctionRadial:
                 {
                     double t_dist = ((double)(p_x)*p_x + (double)(p_y)*p_y);
                     t_index = !p_wrap && t_dist > ((double)STOP_INT_MAX * STOP_INT_MAX) ? STOP_INT_MAX + 1 : fast_rint(sqrt(t_dist));
                 }
                     break;
-                case kMCGLegacyGradientDiamond:
-                    t_index = MCMax(MCAbs(p_x), MCAbs(p_y));
+                case kOXTGLegacyGradientDiamond:
+                    t_index = OXTMax(OXTAbs(p_x), OXTAbs(p_y));
                     break;
-                case kMCGLegacyGradientSpiral:
+                case kOXTGLegacyGradientSpiral:
                 {
                     int32_t t_angle = fast_rint((atan2((double)p_y, p_x) * (1<<8)));
                     double t_dist = sqrt((double)(p_x)*p_x + (double)(p_y)*p_y);
@@ -443,15 +443,15 @@ public:
                     t_index %= STOP_INT_MAX;
                 }
                     break;
-                case kMCGLegacyGradientXY:
+                case kOXTGLegacyGradientXY:
                 {
-                    uint32_t t_x = MCAbs(p_x);  uint32_t t_y = MCAbs(p_y);
+                    uint32_t t_x = OXTAbs(p_x);  uint32_t t_y = OXTAbs(p_y);
                     t_index = (int32_t) ((int64_t)t_x * t_y / STOP_INT_MAX);
                 }
                     break;
-                case kMCGLegacyGradientSqrtXY:
+                case kOXTGLegacyGradientSqrtXY:
                 {
-                    double t_x = MCAbs(p_x);  double t_y = MCAbs(p_y);
+                    double t_x = OXTAbs(p_x);  double t_y = OXTAbs(p_y);
                     t_index = fast_rint(sqrt(t_x * t_y));
                 }
                     break;
@@ -500,7 +500,7 @@ public:
             return t_index;
         }
 
-        template<MCGGradientFunction x_type>
+        template<OXTGGradientFunction x_type>
         static void fill_combine(Context *self, int32_t fx, int32_t tx)
         {
             uint32_t *d;
@@ -509,8 +509,8 @@ public:
             d = self->m_bits;
             
             int32_t t_index;
-            int32_t t_x = MCGGradientWrapAdd(self->m_x_inc, MCGGradientWrapMul(self->m_x_coef_a, (int32_t)fx));
-            int32_t t_y = MCGGradientWrapAdd(self->m_y_inc, MCGGradientWrapMul(self->m_y_coef_a, (int32_t)fx));
+            int32_t t_x = OXTGGradientWrapAdd(self->m_x_inc, OXTGGradientWrapMul(self->m_x_coef_a, (int32_t)fx));
+            int32_t t_y = OXTGGradientWrapAdd(self->m_y_inc, OXTGGradientWrapMul(self->m_y_coef_a, (int32_t)fx));
             
             int32_t t_min = (int32_t)self->m_ramp[0].offset;
             int32_t t_max = (int32_t)self->m_ramp[self->m_ramp_length - 1].offset;
@@ -536,8 +536,8 @@ public:
                         fx += 1;
                         if (fx == tx)
                             return;
-                        t_x = MCGGradientWrapAdd(t_x, self->m_x_coef_a);
-                        t_y = MCGGradientWrapAdd(t_y, self->m_y_coef_a);
+                        t_x = OXTGGradientWrapAdd(t_x, self->m_x_coef_a);
+                        t_y = OXTGGradientWrapAdd(t_y, self->m_y_coef_a);
                         t_index = compute_index<x_type>(t_x, t_y, t_mirror, t_repeat, t_wrap);
                     }
                 }
@@ -552,19 +552,19 @@ public:
                         fx += 1;
                         if (fx == tx)
                             return;
-                        t_x = MCGGradientWrapAdd(t_x, self->m_x_coef_a);
-                        t_y = MCGGradientWrapAdd(t_y, self->m_y_coef_a);
+                        t_x = OXTGGradientWrapAdd(t_x, self->m_x_coef_a);
+                        t_y = OXTGGradientWrapAdd(t_y, self->m_y_coef_a);
                         t_index = compute_index<x_type>(t_x, t_y, t_mirror, t_repeat, t_wrap);
                     }
                 }
                 
                 while (t_index >= t_min && t_index <= t_max)
                 {
-                    MCGradientFillStop *t_current_stop = &self->m_ramp[t_stop_pos];
+                    OXTGradientFillStop *t_current_stop = &self->m_ramp[t_stop_pos];
                     int32_t t_current_offset = t_current_stop->offset;
                     int32_t t_current_difference = t_current_stop->difference;
                     uint32_t t_current_color = t_current_stop->hw_color;
-                    MCGradientFillStop *t_next_stop = &self->m_ramp[t_stop_pos+1];
+                    OXTGradientFillStop *t_next_stop = &self->m_ramp[t_stop_pos+1];
                     int32_t t_next_offset = t_next_stop->offset;
                     uint32_t t_next_color = t_next_stop->hw_color;
                     
@@ -584,8 +584,8 @@ public:
                         fx += 1;
                         if (fx == tx)
                             return;
-                        t_x = MCGGradientWrapAdd(t_x, self->m_x_coef_a);
-                        t_y = MCGGradientWrapAdd(t_y, self->m_y_coef_a);
+                        t_x = OXTGGradientWrapAdd(t_x, self->m_x_coef_a);
+                        t_y = OXTGGradientWrapAdd(t_y, self->m_y_coef_a);
                         t_index = compute_index<x_type>(t_x, t_y, t_mirror, t_repeat, t_wrap);
                     }
                     if (t_current_offset > t_index && t_stop_pos > 0)
@@ -596,14 +596,14 @@ public:
             }
         }
         
-        template<MCGGradientFunction x_type>
+        template<OXTGGradientFunction x_type>
         static void blend_row(Context *self, int32_t fx, int32_t tx, uint32_t *p_buff)
         {
             uint32_t s;
             
             int32_t t_index;
-            int32_t t_x = MCGGradientWrapAdd(self->m_x_inc, MCGGradientWrapMul(self->m_x_coef_a, (int32_t)fx));
-            int32_t t_y = MCGGradientWrapAdd(self->m_y_inc, MCGGradientWrapMul(self->m_y_coef_a, (int32_t)fx));
+            int32_t t_x = OXTGGradientWrapAdd(self->m_x_inc, OXTGGradientWrapMul(self->m_x_coef_a, (int32_t)fx));
+            int32_t t_y = OXTGGradientWrapAdd(self->m_y_inc, OXTGGradientWrapMul(self->m_y_coef_a, (int32_t)fx));
             
             int32_t t_min = (int32_t)self->m_ramp[0].offset;
             int32_t t_max = (int32_t)self->m_ramp[self->m_ramp_length - 1].offset;
@@ -627,8 +627,8 @@ public:
                         if (fx == tx)
                             return;
                         p_buff++;
-                        t_x = MCGGradientWrapAdd(t_x, self->m_x_coef_a);
-                        t_y = MCGGradientWrapAdd(t_y, self->m_y_coef_a);
+                        t_x = OXTGGradientWrapAdd(t_x, self->m_x_coef_a);
+                        t_y = OXTGGradientWrapAdd(t_y, self->m_y_coef_a);
                         t_index = compute_index<x_type>(t_x, t_y, t_mirror, t_repeat, t_wrap);
                     }
                 }
@@ -643,19 +643,19 @@ public:
                         if (fx == tx)
                             return;
                         p_buff++;
-                        t_x = MCGGradientWrapAdd(t_x, self->m_x_coef_a);
-                        t_y = MCGGradientWrapAdd(t_y, self->m_y_coef_a);
+                        t_x = OXTGGradientWrapAdd(t_x, self->m_x_coef_a);
+                        t_y = OXTGGradientWrapAdd(t_y, self->m_y_coef_a);
                         t_index = compute_index<x_type>(t_x, t_y, t_mirror, t_repeat, t_wrap);
                     }
                 }
                 
                 while (t_index >= t_min && t_index <= t_max)
                 {
-                    MCGradientFillStop *t_current_stop = &self->m_ramp[t_stop_pos];
+                    OXTGradientFillStop *t_current_stop = &self->m_ramp[t_stop_pos];
                     int32_t t_current_offset = t_current_stop->offset;
                     int32_t t_current_difference = t_current_stop->difference;
                     uint32_t t_current_color = t_current_stop->hw_color;
-                    MCGradientFillStop *t_next_stop = &self->m_ramp[t_stop_pos+1];
+                    OXTGradientFillStop *t_next_stop = &self->m_ramp[t_stop_pos+1];
                     int32_t t_next_offset = t_next_stop->offset;
                     uint32_t t_next_color = t_next_stop->hw_color;
                     
@@ -675,8 +675,8 @@ public:
                         if (fx == tx)
                             return;
                         p_buff++;
-                        t_x = MCGGradientWrapAdd(t_x, self->m_x_coef_a);
-                        t_y = MCGGradientWrapAdd(t_y, self->m_y_coef_a);
+                        t_x = OXTGGradientWrapAdd(t_x, self->m_x_coef_a);
+                        t_y = OXTGGradientWrapAdd(t_y, self->m_y_coef_a);
                         t_index = compute_index<x_type>(t_x, t_y, t_mirror, t_repeat, t_wrap);
                     }
                     if (t_current_offset > t_index && t_stop_pos > 0)
@@ -687,7 +687,7 @@ public:
             }
         }
         
-        template<MCGGradientFunction x_type>
+        template<OXTGGradientFunction x_type>
         static void bilinear_fill_combine(Context *self, int32_t fx, int32_t tx)
         {
             uint32_t *d;
@@ -713,8 +713,8 @@ public:
             {
                 blend_row<x_type>(self, t_fx, t_fx + dx, t_buffer);
                 t_buffer += t_bufflen;
-                self->m_x_inc = MCGGradientWrapAdd(self->m_x_inc, self->m_x_coef_b);
-                self->m_y_inc = MCGGradientWrapAdd(self->m_y_inc, self->m_y_coef_b);
+                self->m_x_inc = OXTGGradientWrapAdd(self->m_x_inc, self->m_x_coef_b);
+                self->m_y_inc = OXTGGradientWrapAdd(self->m_y_inc, self->m_y_coef_b);
             }
             
             self->m_x_coef_a = x_a; self->m_x_coef_b = x_b; self->m_x_inc = x_inc;
@@ -739,7 +739,7 @@ public:
         }
         
     private:
-        MCGradientFillStop *m_ramp = nullptr;
+        OXTGradientFillStop *m_ramp = nullptr;
         uint32_t *m_bits;
         void (*m_combine)(Context* self, int32_t fx, int32_t tx) = nullptr;
         size_t m_ramp_length = 0;
@@ -758,12 +758,12 @@ public:
     };
     
     SK_TO_STRING_OVERRIDE()
-    SK_DECLARE_PUBLIC_FLATTENABLE_DESERIALIZATION_PROCS(MCGGeneralizedGradientShader)
+    SK_DECLARE_PUBLIC_FLATTENABLE_DESERIALIZATION_PROCS(OXTGGeneralizedGradientShader)
     
 protected:
     size_t onContextSize(const ContextRec& p_rec) const override
     {
-        return sizeof(MCGGeneralizedGradientShader::Context);
+        return sizeof(OXTGGeneralizedGradientShader::Context);
     }
     
     Context* onCreateContext(const ContextRec& p_rec, void* p_storage) const override
@@ -772,26 +772,26 @@ protected:
     }
     
 private:
-    MCGGeneralizedGradientRef m_gradient;
+    OXTGGeneralizedGradientRef m_gradient;
     
     typedef SkShader::Context INHERITED;
 };
 
 #ifndef SK_IGNORE_TO_STRING
-void MCGGeneralizedGradientShader::toString(SkString* p_str) const
+void OXTGGeneralizedGradientShader::toString(SkString* p_str) const
 {
-    p_str->append("MCGGeneralizedGradientShader: ()");
+    p_str->append("OXTGGeneralizedGradientShader: ()");
 }
 #endif
 
-sk_sp<SkFlattenable> MCGGeneralizedGradientShader::CreateProc(SkReadBuffer& buffer)
+sk_sp<SkFlattenable> OXTGGeneralizedGradientShader::CreateProc(SkReadBuffer& buffer)
 {
     return NULL;
 }
 
-bool MCGGeneralizedGradientShaderApply(MCGGeneralizedGradientRef p_gradient, SkPaint& r_paint)
+bool OXTGGeneralizedGradientShaderApply(OXTGGeneralizedGradientRef p_gradient, SkPaint& r_paint)
 {
-    sk_sp<SkShader> t_shader(new MCGGeneralizedGradientShader(p_gradient));
+    sk_sp<SkShader> t_shader(new OXTGGeneralizedGradientShader(p_gradient));
     if (t_shader == nullptr)
     {
         return false;

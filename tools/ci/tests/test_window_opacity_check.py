@@ -285,7 +285,7 @@ class EngineFix(unittest.TestCase):
 
     def test_a_set_does_not_move_it_on_the_desktop_or_the_web(self):
         body = function(read('engine', 'src', 'exec-interface-stack.cpp'),
-                        'void MCStack::SetBlendLevel(MCExecContext& ctxt, uinteger_t p_level)')
+                        'void OXTStack::SetBlendLevel(OXTExecContext& ctxt, uinteger_t p_level)')
         # moved on only where nothing gives the window its opacity after
         m = re.search(r'#if !\(defined\(_DESKTOP\) \|\| defined\(__EMSCRIPTEN__\)\)\s*'
                       r'old_blendlevel = blendlevel;\s*#endif', body)
@@ -293,24 +293,24 @@ class EngineFix(unittest.TestCase):
         self.assertEqual(body.count('old_blendlevel'), 1, body)
 
     def test_applyupdates_gives_the_window_the_blendlevel(self):
-        body = function(read('engine', 'src', 'stack2.cpp'), 'void MCStack::applyupdates(void)')
+        body = function(read('engine', 'src', 'stack2.cpp'), 'void OXTStack::applyupdates(void)')
         self.assertIn('if (window != nil && old_blendlevel != blendlevel)', body)
 
     def test_each_window_records_the_opacity_it_is_made_with(self):
-        mac = function(read('engine', 'src', 'desktop-stack.cpp'), 'void MCStack::realize(void)')
+        mac = function(read('engine', 'src', 'desktop-stack.cpp'), 'void OXTStack::realize(void)')
         given = mac.index('setopacity(blendlevel * 255 / 100);')
         self.assertLess(given, mac.index('old_blendlevel = blendlevel;'))
 
-        web = function(read('engine', 'src', 'em-stack.cpp'), 'MCStack::realize()')
+        web = function(read('engine', 'src', 'em-stack.cpp'), 'OXTStack::realize()')
         self.assertLess(web.index('setopacity(blendlevel * 255 / 100);'), web.index('old_blendlevel = blendlevel;'))
 
-        win = function(read('engine', 'src', 'w32-window.cpp'), 'void MCStack::realize()')
+        win = function(read('engine', 'src', 'w32-window.cpp'), 'void OXTStack::realize()')
         self.assertLess(win.index('setopacity(blendlevel * 255 / 100);'),
                         win.index('if (m_window_shape == NULL || m_window_shape -> is_sharp)\n\t\told_blendlevel = blendlevel;'))
 
         # Linux gives a new window no opacity: it is opaque until
         # applyupdates gives it the blendLevel
-        lnx = function(read('engine', 'src', 'lnx-window.cpp'), 'void MCStack::realize()')
+        lnx = function(read('engine', 'src', 'lnx-window.cpp'), 'void OXTStack::realize()')
         self.assertLess(lnx.index('window = gdk_window_new('), lnx.index('old_blendlevel = 100;'))
         self.assertNotIn('setopacity', lnx)
 

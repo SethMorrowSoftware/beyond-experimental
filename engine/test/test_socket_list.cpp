@@ -46,16 +46,16 @@ class socket_list : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 		// What Windows' sockets reach of a running engine when they start
-		// (MCS_init_sockets): the system, which sets the error number, and the
+		// (OXTS_init_sockets): the system, which sets the error number, and the
 		// result
-		if (MCsystem == nil)
-			MCS_preinit();
+		if (OXTsystem == nil)
+			OXTS_preinit();
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-		MCWindowsUseErrnoOfThisThread();
+		OXTWindowsUseErrnoOfThisThread();
 #endif
-		ASSERT_TRUE(MCScriptResultInitialize());
+		ASSERT_TRUE(OXTScriptResultInitialize());
 		m_a = Name("localhost:80");
 		m_b = Name("localhost:8080");
 		m_c = Name("LocalHost:80");
@@ -64,42 +64,42 @@ protected:
 	void TearDown() override
 	{
 		// (what a socket does when it is deleted can look at the engine's list)
-		MCsockets.Clear();
-		MCValueRelease(m_a);
-		MCValueRelease(m_b);
-		MCValueRelease(m_c);
-		MCScriptResultFinalize();
-		MCFinalize();
+		OXTsockets.Clear();
+		OXTValueRelease(m_a);
+		OXTValueRelease(m_b);
+		OXTValueRelease(m_c);
+		OXTScriptResultFinalize();
+		OXTFinalize();
 	}
 
-	static MCNameRef Name(const char *p_name)
+	static OXTNameRef Name(const char *p_name)
 	{
-		MCNameRef t_name = nullptr;
-		EXPECT_TRUE(MCNameCreateWithNativeChars((const char_t *)p_name, strlen(p_name), t_name));
+		OXTNameRef t_name = nullptr;
+		EXPECT_TRUE(OXTNameCreateWithNativeChars((const char_t *)p_name, strlen(p_name), t_name));
 		return t_name;
 	}
 
 	// A socket that has no descriptor, and no object to send messages to
-	static MCSocket *Socket(MCNameRef p_name)
+	static OXTSocket *Socket(OXTNameRef p_name)
 	{
-		return new MCSocket(p_name, nullptr, nullptr, nullptr, False, 0, False, False, False);
+		return new OXTSocket(p_name, nullptr, nullptr, nullptr, False, 0, False, False, False);
 	}
 
-	static std::string Contents(const MCSocketList& p_list)
+	static std::string Contents(const OXTSocketList& p_list)
 	{
 		std::string t_contents;
 		for (uindex_t i = 0; i < p_list.GetCount(); i++)
 		{
 			if (i > 0)
 				t_contents += ' ';
-			t_contents += MCStringGetCString(MCNameGetString(p_list[i]->name));
+			t_contents += OXTStringGetCString(OXTNameGetString(p_list[i]->name));
 		}
 		return t_contents;
 	}
 
-	MCNameRef m_a = nullptr;
-	MCNameRef m_b = nullptr;
-	MCNameRef m_c = nullptr;
+	OXTNameRef m_a = nullptr;
+	OXTNameRef m_b = nullptr;
+	OXTNameRef m_c = nullptr;
 };
 
 } // namespace
@@ -108,7 +108,7 @@ protected:
 
 TEST_F(socket_list, a_new_one_has_nothing)
 {
-	MCSocketList t_list;
+	OXTSocketList t_list;
 	EXPECT_EQ(t_list.GetCount(), 0u);
 	uindex_t t_index = 10;
 	EXPECT_FALSE(t_list.Find(m_a, t_index));
@@ -119,8 +119,8 @@ TEST_F(socket_list, a_new_one_has_nothing)
 
 TEST_F(socket_list, add)
 {
-	MCSocketList t_list;
-	MCSocket *t_first = Socket(m_b), *t_second = Socket(m_a);
+	OXTSocketList t_list;
+	OXTSocket *t_first = Socket(m_b), *t_second = Socket(m_a);
 	ASSERT_TRUE(t_list.Add(t_first));
 	ASSERT_TRUE(t_list.Add(t_second));
 	EXPECT_EQ(t_list.GetCount(), 2u);
@@ -133,7 +133,7 @@ TEST_F(socket_list, add)
 // the first one is found.
 TEST_F(socket_list, find)
 {
-	MCSocketList t_list;
+	OXTSocketList t_list;
 	ASSERT_TRUE(t_list.Add(Socket(m_b)));
 	ASSERT_TRUE(t_list.Add(Socket(m_a)));
 	ASSERT_TRUE(t_list.Add(Socket(m_c)));
@@ -144,8 +144,8 @@ TEST_F(socket_list, find)
 	EXPECT_TRUE(t_list.Find(m_b, t_index));
 	EXPECT_EQ(t_index, 0u);
 
-	MCNewAutoNameRef t_other;
-	ASSERT_TRUE(MCNameCreateWithNativeChars((const char_t *)"localhost", 9, &t_other));
+	OXTNewAutoNameRef t_other;
+	ASSERT_TRUE(OXTNameCreateWithNativeChars((const char_t *)"localhost", 9, &t_other));
 	EXPECT_FALSE(t_list.Find(*t_other, t_index));
 	EXPECT_EQ(t_index, 0u);
 	t_list.Clear();
@@ -154,21 +154,21 @@ TEST_F(socket_list, find)
 // One that is taken out is deleted, and with it its name
 TEST_F(socket_list, remove)
 {
-	uindex_t t_names = MCValueGetRetainCount(m_a);
+	uindex_t t_names = OXTValueGetRetainCount(m_a);
 
-	MCSocketList t_list;
+	OXTSocketList t_list;
 	ASSERT_TRUE(t_list.Add(Socket(m_a)));
 	ASSERT_TRUE(t_list.Add(Socket(m_b)));
 	ASSERT_TRUE(t_list.Add(Socket(m_a)));
 	ASSERT_TRUE(t_list.Add(Socket(m_c)));
-	EXPECT_EQ(MCValueGetRetainCount(m_a), t_names + 2);
+	EXPECT_EQ(OXTValueGetRetainCount(m_a), t_names + 2);
 
 	t_list.Remove(2);
 	EXPECT_EQ(Contents(t_list), "localhost:80 localhost:8080 LocalHost:80");
-	EXPECT_EQ(MCValueGetRetainCount(m_a), t_names + 1);
+	EXPECT_EQ(OXTValueGetRetainCount(m_a), t_names + 1);
 	t_list.Remove(0);
 	EXPECT_EQ(Contents(t_list), "localhost:8080 LocalHost:80");
-	EXPECT_EQ(MCValueGetRetainCount(m_a), t_names);
+	EXPECT_EQ(OXTValueGetRetainCount(m_a), t_names);
 	t_list.Remove(1);
 	EXPECT_EQ(Contents(t_list), "localhost:8080");
 
@@ -180,15 +180,15 @@ TEST_F(socket_list, remove)
 
 TEST_F(socket_list, clear)
 {
-	uindex_t t_names = MCValueGetRetainCount(m_a);
+	uindex_t t_names = OXTValueGetRetainCount(m_a);
 
-	MCSocketList t_list;
+	OXTSocketList t_list;
 	for (int i = 0; i < 100; i++)
 		ASSERT_TRUE(t_list.Add(Socket(m_a)));
-	EXPECT_EQ(MCValueGetRetainCount(m_a), t_names + 100);
+	EXPECT_EQ(OXTValueGetRetainCount(m_a), t_names + 100);
 	t_list.Clear();
 	EXPECT_EQ(t_list.GetCount(), 0u);
-	EXPECT_EQ(MCValueGetRetainCount(m_a), t_names);
+	EXPECT_EQ(OXTValueGetRetainCount(m_a), t_names);
 
 	ASSERT_TRUE(t_list.Add(Socket(m_b)));
 	EXPECT_EQ(Contents(t_list), "localhost:8080");
@@ -201,33 +201,33 @@ TEST_F(socket_list, numbers)
 	uint64_t t_numbers[4];
 	for (int i = 0; i < 4; i++)
 	{
-		MCSocket *t_socket = Socket(m_a);
+		OXTSocket *t_socket = Socket(m_a);
 		t_numbers[i] = t_socket->number;
 		if (i > 0)
 			EXPECT_GT(t_numbers[i], t_numbers[i - 1]);
-		ASSERT_TRUE(MCsockets.Add(t_socket));
+		ASSERT_TRUE(OXTsockets.Add(t_socket));
 		EXPECT_EQ(t_socket->number, t_numbers[i]);
 	}
 
 	uindex_t t_index = 10;
 	for (uindex_t i = 0; i < 4; i++)
 	{
-		EXPECT_TRUE(MCsockets.FindNumber(t_numbers[i], t_index));
+		EXPECT_TRUE(OXTsockets.FindNumber(t_numbers[i], t_index));
 		EXPECT_EQ(t_index, i);
 	}
 
-	MCsockets.Remove(1);
-	EXPECT_FALSE(MCsockets.FindNumber(t_numbers[1], t_index));
+	OXTsockets.Remove(1);
+	EXPECT_FALSE(OXTsockets.FindNumber(t_numbers[1], t_index));
 	EXPECT_EQ(t_index, 3u);
-	EXPECT_TRUE(MCsockets.FindNumber(t_numbers[2], t_index));
+	EXPECT_TRUE(OXTsockets.FindNumber(t_numbers[2], t_index));
 	EXPECT_EQ(t_index, 1u);
 
-	MCsockets.Remove(2);
-	ASSERT_TRUE(MCsockets.Add(Socket(m_a)));
-	EXPECT_FALSE(MCsockets.FindNumber(t_numbers[3], t_index));
-	EXPECT_GT(MCsockets[2]->number, t_numbers[3]);
-	EXPECT_FALSE(MCsockets.FindNumber(0, t_index));
-	EXPECT_FALSE(MCsockets.FindNumber(t_numbers[3] + 100, t_index));
+	OXTsockets.Remove(2);
+	ASSERT_TRUE(OXTsockets.Add(Socket(m_a)));
+	EXPECT_FALSE(OXTsockets.FindNumber(t_numbers[3], t_index));
+	EXPECT_GT(OXTsockets[2]->number, t_numbers[3]);
+	EXPECT_FALSE(OXTsockets.FindNumber(0, t_index));
+	EXPECT_FALSE(OXTsockets.FindNumber(t_numbers[3] + 100, t_index));
 }
 
 #if defined(_WINDOWS_DESKTOP)
@@ -238,7 +238,7 @@ TEST_F(socket_list, windows_messages)
 	UINT t_last = 0;
 	for (int i = 0; i < 100; i++)
 	{
-		MCSocket *t_socket = Socket(m_a);
+		OXTSocket *t_socket = Socket(m_a);
 		UINT t_message = t_socket->windowmessage();
 		// (WM_USER + 1 and so on have a meaning for any window of the engine)
 		EXPECT_GE(t_message, UINT(WM_USER + 0x100));
@@ -250,30 +250,30 @@ TEST_F(socket_list, windows_messages)
 	}
 
 	// (another window's message with that number is not about a socket)
-	EXPECT_FALSE(MCSocketsHandleWindowMessage((HWND)1, t_last, 0, 0));
+	EXPECT_FALSE(OXTSocketsHandleWindowMessage((HWND)1, t_last, 0, 0));
 }
 #endif
 
 // The engine's own list: when a listener for datagrams goes, those that write
-// through its descriptor are told (MCSocket::orphansharers looks for them in
+// through its descriptor are told (OXTSocket::orphansharers looks for them in
 // the list)
 TEST_F(socket_list, removed_listener_and_its_senders)
 {
-	ASSERT_TRUE(MCS_init_sockets());
-	MCSocketHandle t_listener = socket(AF_INET, SOCK_DGRAM, 0);
-	ASSERT_TRUE(MCS_valid_socket(t_listener));
-	MCSocketHandle t_other = socket(AF_INET, SOCK_DGRAM, 0);
-	ASSERT_TRUE(MCS_valid_socket(t_other));
+	ASSERT_TRUE(OXTS_init_sockets());
+	OXTSocketHandle t_listener = socket(AF_INET, SOCK_DGRAM, 0);
+	ASSERT_TRUE(OXTS_valid_socket(t_listener));
+	OXTSocketHandle t_other = socket(AF_INET, SOCK_DGRAM, 0);
+	ASSERT_TRUE(OXTS_valid_socket(t_other));
 
-	ASSERT_TRUE(MCsockets.Add(new MCSocket(m_a, nullptr, nullptr, nullptr, True, t_other, True, False, False)));
-	ASSERT_TRUE(MCsockets.Add(new MCSocket(m_b, nullptr, nullptr, nullptr, True, t_listener, True, False, False)));
+	ASSERT_TRUE(OXTsockets.Add(new OXTSocket(m_a, nullptr, nullptr, nullptr, True, t_other, True, False, False)));
+	ASSERT_TRUE(OXTsockets.Add(new OXTSocket(m_b, nullptr, nullptr, nullptr, True, t_listener, True, False, False)));
 	// (a sender that the listener has heard, and one of the other)
-	ASSERT_TRUE(MCsockets.Add(new MCSocket(m_c, nullptr, nullptr, nullptr, True, t_listener, False, True, False)));
-	ASSERT_TRUE(MCsockets.Add(new MCSocket(m_c, nullptr, nullptr, nullptr, True, t_other, False, True, False)));
+	ASSERT_TRUE(OXTsockets.Add(new OXTSocket(m_c, nullptr, nullptr, nullptr, True, t_listener, False, True, False)));
+	ASSERT_TRUE(OXTsockets.Add(new OXTSocket(m_c, nullptr, nullptr, nullptr, True, t_other, False, True, False)));
 
-	MCsockets.Remove(1);
-	ASSERT_EQ(MCsockets.GetCount(), 3u);
-	EXPECT_FALSE(MCsockets[0]->orphaned);
-	EXPECT_TRUE(MCsockets[1]->orphaned);
-	EXPECT_FALSE(MCsockets[2]->orphaned);
+	OXTsockets.Remove(1);
+	ASSERT_EQ(OXTsockets.GetCount(), 3u);
+	EXPECT_FALSE(OXTsockets[0]->orphaned);
+	EXPECT_TRUE(OXTsockets[1]->orphaned);
+	EXPECT_FALSE(OXTsockets[2]->orphaned);
 }

@@ -46,72 +46,72 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCParseParameters(MCParameter*& p_parameters, const char *p_format, ...);
+bool OXTParseParameters(OXTParameter*& p_parameters, const char *p_format, ...);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCAndroidBrowserControl: public MCAndroidControl
+class OXTAndroidBrowserControl: public OXTAndroidControl
 {
 protected:
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
-    static MCNativeControlActionInfo kActions[];
-	static MCNativeControlActionTable kActionTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
+    static OXTNativeControlActionInfo kActions[];
+	static OXTNativeControlActionTable kActionTable;
 
 public:
-    MCAndroidBrowserControl(void);
+    OXTAndroidBrowserControl(void);
     
-	virtual MCNativeControlType GetType(void);
-    virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
-    virtual const MCNativeControlActionTable *getactiontable(void) const { return &kActionTable; }
+	virtual OXTNativeControlType GetType(void);
+    virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+    virtual const OXTNativeControlActionTable *getactiontable(void) const { return &kActionTable; }
     
-    void SetUrl(MCExecContext& ctxt, MCStringRef p_url);
-    void SetCanBounce(MCExecContext& ctxt, bool p_value);
-    void SetScrollingEnabled(MCExecContext& ctxt, bool p_value);
+    void SetUrl(OXTExecContext& ctxt, OXTStringRef p_url);
+    void SetCanBounce(OXTExecContext& ctxt, bool p_value);
+    void SetScrollingEnabled(OXTExecContext& ctxt, bool p_value);
     
-    void GetUrl(MCExecContext& ctxt, MCStringRef& r_url);
-    void GetCanBounce(MCExecContext& ctxt, bool& r_value);
-    void GetScrollingEnabled(MCExecContext& ctxt, bool& r_value);
-    void GetCanAdvance(MCExecContext& ctxt, bool& r_value);
-    void GetCanRetreat(MCExecContext& ctxt, bool& r_value);
+    void GetUrl(OXTExecContext& ctxt, OXTStringRef& r_url);
+    void GetCanBounce(OXTExecContext& ctxt, bool& r_value);
+    void GetScrollingEnabled(OXTExecContext& ctxt, bool& r_value);
+    void GetCanAdvance(OXTExecContext& ctxt, bool& r_value);
+    void GetCanRetreat(OXTExecContext& ctxt, bool& r_value);
     
 	// Browser-specific actions
-	void ExecAdvance(MCExecContext& ctxt, integer_t *p_steps);
-	void ExecRetreat(MCExecContext& ctxt, integer_t *p_steps);
-	void ExecReload(MCExecContext& ctxt);
-    void ExecStop(MCExecContext& ctxt);
-	void ExecExecute(MCExecContext& ctxt, MCStringRef p_script);
-	void ExecLoad(MCExecContext& ctxt, MCStringRef p_url, MCStringRef p_html);
+	void ExecAdvance(OXTExecContext& ctxt, integer_t *p_steps);
+	void ExecRetreat(OXTExecContext& ctxt, integer_t *p_steps);
+	void ExecReload(OXTExecContext& ctxt);
+    void ExecStop(OXTExecContext& ctxt);
+	void ExecExecute(OXTExecContext& ctxt, OXTStringRef p_script);
+	void ExecLoad(OXTExecContext& ctxt, OXTStringRef p_url, OXTStringRef p_html);
     
     void HandleStartEvent(const char *p_url);
 	void HandleFinishEvent(const char *p_url);
     void HandleLoadFailed(const char *p_url, const char *p_error);
 
-    static MCStringRef s_js_tag;
-    static MCStringRef s_js_result;
+    static OXTStringRef s_js_tag;
+    static OXTStringRef s_js_result;
 
 protected:
-    virtual ~MCAndroidBrowserControl(void);
+    virtual ~OXTAndroidBrowserControl(void);
     virtual jobject CreateView(void);
     virtual void DeleteView(jobject view);
     
-    bool ExecuteJavaScript(MCStringRef p_javascript, MCStringRef& r_result);
+    bool ExecuteJavaScript(OXTStringRef p_javascript, OXTStringRef& r_result);
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCAndroidBrowserControl::kProperties[] =
+OXTPropertyInfo OXTAndroidBrowserControl::kProperties[] =
 {
-    DEFINE_RW_CTRL_PROPERTY(P_URL, String, MCAndroidBrowserControl, Url)
-    DEFINE_RW_CTRL_PROPERTY(P_CAN_BOUNCE, Bool, MCAndroidBrowserControl, CanBounce)
-    DEFINE_RW_CTRL_PROPERTY(P_SCROLLING_ENABLED, Bool, MCAndroidBrowserControl, ScrollingEnabled)
-    DEFINE_RO_CTRL_PROPERTY(P_CAN_ADVANCE, Bool, MCAndroidBrowserControl, CanAdvance)
-    DEFINE_RO_CTRL_PROPERTY(P_CAN_RETREAT, Bool, MCAndroidBrowserControl, CanRetreat)
+    DEFINE_RW_CTRL_PROPERTY(P_URL, String, OXTAndroidBrowserControl, Url)
+    DEFINE_RW_CTRL_PROPERTY(P_CAN_BOUNCE, Bool, OXTAndroidBrowserControl, CanBounce)
+    DEFINE_RW_CTRL_PROPERTY(P_SCROLLING_ENABLED, Bool, OXTAndroidBrowserControl, ScrollingEnabled)
+    DEFINE_RO_CTRL_PROPERTY(P_CAN_ADVANCE, Bool, OXTAndroidBrowserControl, CanAdvance)
+    DEFINE_RO_CTRL_PROPERTY(P_CAN_RETREAT, Bool, OXTAndroidBrowserControl, CanRetreat)
 };
 
-MCObjectPropertyTable MCAndroidBrowserControl::kPropertyTable =
+OXTObjectPropertyTable OXTAndroidBrowserControl::kPropertyTable =
 {
-	&MCAndroidControl::kPropertyTable,
+	&OXTAndroidControl::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 	nil,
@@ -119,55 +119,55 @@ MCObjectPropertyTable MCAndroidBrowserControl::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCNativeControlActionInfo MCAndroidBrowserControl::kActions[] =
+OXTNativeControlActionInfo OXTAndroidBrowserControl::kActions[] =
 {
-    DEFINE_CTRL_EXEC_UNARY_METHOD(Advance, OptInteger, MCAndroidBrowserControl, OptionalInt32, Advance)
-    DEFINE_CTRL_EXEC_UNARY_METHOD(Retreat, OptInteger, MCAndroidBrowserControl, OptionalInt32, Retreat)
-    DEFINE_CTRL_EXEC_METHOD(Reload, Void, MCAndroidBrowserControl, Reload)
-    DEFINE_CTRL_EXEC_METHOD(Stop, Void, MCAndroidBrowserControl, Stop)
-    DEFINE_CTRL_EXEC_BINARY_METHOD(Load, String_String, MCAndroidBrowserControl, String, String, Load)
-    DEFINE_CTRL_EXEC_UNARY_METHOD(Execute, String, MCAndroidBrowserControl, String, Execute)
+    DEFINE_CTRL_EXEC_UNARY_METHOD(Advance, OptInteger, OXTAndroidBrowserControl, OptionalInt32, Advance)
+    DEFINE_CTRL_EXEC_UNARY_METHOD(Retreat, OptInteger, OXTAndroidBrowserControl, OptionalInt32, Retreat)
+    DEFINE_CTRL_EXEC_METHOD(Reload, Void, OXTAndroidBrowserControl, Reload)
+    DEFINE_CTRL_EXEC_METHOD(Stop, Void, OXTAndroidBrowserControl, Stop)
+    DEFINE_CTRL_EXEC_BINARY_METHOD(Load, String_String, OXTAndroidBrowserControl, String, String, Load)
+    DEFINE_CTRL_EXEC_UNARY_METHOD(Execute, String, OXTAndroidBrowserControl, String, Execute)
 };
 
-MCNativeControlActionTable MCAndroidBrowserControl::kActionTable =
+OXTNativeControlActionTable OXTAndroidBrowserControl::kActionTable =
 {
-    &MCAndroidControl::kActionTable,
+    &OXTAndroidControl::kActionTable,
     sizeof(kActions) / sizeof(kActions[0]),
     &kActions[0],
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStringRef MCAndroidBrowserControl::s_js_tag = nil;
-MCStringRef MCAndroidBrowserControl::s_js_result = nil;
+OXTStringRef OXTAndroidBrowserControl::s_js_tag = nil;
+OXTStringRef OXTAndroidBrowserControl::s_js_result = nil;
 
-MCAndroidBrowserControl::MCAndroidBrowserControl(void)
+OXTAndroidBrowserControl::OXTAndroidBrowserControl(void)
 {
-    s_js_tag = MCValueRetain(kMCEmptyString);
-    s_js_result = MCValueRetain(kMCEmptyString);
+    s_js_tag = OXTValueRetain(kOXTEmptyString);
+    s_js_result = OXTValueRetain(kOXTEmptyString);
 }
 
-MCAndroidBrowserControl::~MCAndroidBrowserControl(void)
+OXTAndroidBrowserControl::~OXTAndroidBrowserControl(void)
 {
-    MCValueRelease(s_js_tag);
-    MCValueRelease(s_js_result);
+    OXTValueRelease(s_js_tag);
+    OXTValueRelease(s_js_result);
 }
 
-MCNativeControlType MCAndroidBrowserControl::GetType(void)
+OXTNativeControlType OXTAndroidBrowserControl::GetType(void)
 {
-    return kMCNativeControlTypeBrowser;
+    return kOXTNativeControlTypeBrowser;
 }
 
-void MCAndroidBrowserControl::SetUrl(MCExecContext& ctxt, MCStringRef p_url)
+void OXTAndroidBrowserControl::SetUrl(OXTExecContext& ctxt, OXTStringRef p_url)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "setUrl", "vx", nil, p_url);
+        OXTAndroidObjectRemoteCall(t_view, "setUrl", "vx", nil, p_url);
 }
 
-void MCAndroidBrowserControl::SetCanBounce(MCExecContext& ctxt, bool p_value)
+void OXTAndroidBrowserControl::SetCanBounce(OXTExecContext& ctxt, bool p_value)
 {
     // MW-2012-09-20: [[ Bug 10304 ]] Give access to bounce and scroll enablement of
     //   the WebView.
@@ -175,82 +175,82 @@ void MCAndroidBrowserControl::SetCanBounce(MCExecContext& ctxt, bool p_value)
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "setCanBounce", "vb", nil, p_value);
+        OXTAndroidObjectRemoteCall(t_view, "setCanBounce", "vb", nil, p_value);
 }
 
-void MCAndroidBrowserControl::SetScrollingEnabled(MCExecContext& ctxt, bool p_value)
+void OXTAndroidBrowserControl::SetScrollingEnabled(OXTExecContext& ctxt, bool p_value)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "setScrollingEnabled", "vb", nil, p_value);
+        OXTAndroidObjectRemoteCall(t_view, "setScrollingEnabled", "vb", nil, p_value);
 }
 
-void MCAndroidBrowserControl::GetUrl(MCExecContext& ctxt, MCStringRef& r_url)
+void OXTAndroidBrowserControl::GetUrl(OXTExecContext& ctxt, OXTStringRef& r_url)
 {
     jobject t_view;
     t_view = GetView();
     
-    MCAutoStringRef t_url;
+    OXTAutoStringRef t_url;
     if (t_view != nil)
     {
         // PM-2015-06-12: [[ Bug 15494 ]] return type is stringref
-        MCAndroidObjectRemoteCall(t_view, "getUrl", "x", &(&t_url));
-        r_url = MCValueRetain(*t_url);
+        OXTAndroidObjectRemoteCall(t_view, "getUrl", "x", &(&t_url));
+        r_url = OXTValueRetain(*t_url);
     }
 }
 
-void MCAndroidBrowserControl::GetCanAdvance(MCExecContext& ctxt, bool& r_value)
+void OXTAndroidBrowserControl::GetCanAdvance(OXTExecContext& ctxt, bool& r_value)
 {
     jobject t_view;
     t_view = GetView();
     
     bool t_can_retreat = false;
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "canGoForward", "b", &t_can_retreat);
+        OXTAndroidObjectRemoteCall(t_view, "canGoForward", "b", &t_can_retreat);
     
     r_value = t_can_retreat;
 }
 
-void MCAndroidBrowserControl::GetCanRetreat(MCExecContext& ctxt, bool& r_value)
+void OXTAndroidBrowserControl::GetCanRetreat(OXTExecContext& ctxt, bool& r_value)
 {
     jobject t_view;
     t_view = GetView();
     
     bool t_can_retreat = false;
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "canGoBack", "b", &t_can_retreat);
+        OXTAndroidObjectRemoteCall(t_view, "canGoBack", "b", &t_can_retreat);
     
     r_value = t_can_retreat;
 }
 
-void MCAndroidBrowserControl::GetCanBounce(MCExecContext& ctxt, bool& r_value)
+void OXTAndroidBrowserControl::GetCanBounce(OXTExecContext& ctxt, bool& r_value)
 {
     jobject t_view;
     t_view = GetView();
     
     bool t_can_bounce = false;
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getCanBounce", "b", &t_can_bounce);
+        OXTAndroidObjectRemoteCall(t_view, "getCanBounce", "b", &t_can_bounce);
     
     r_value = t_can_bounce;
 }
 
-void MCAndroidBrowserControl::GetScrollingEnabled(MCExecContext& ctxt, bool& r_value)
+void OXTAndroidBrowserControl::GetScrollingEnabled(OXTExecContext& ctxt, bool& r_value)
 {
     jobject t_view;
     t_view = GetView();
     
     bool t_scroll_enabled = false;
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "getScrollingEnabled", "b", &t_scroll_enabled);
+        OXTAndroidObjectRemoteCall(t_view, "getScrollingEnabled", "b", &t_scroll_enabled);
     
     r_value = t_scroll_enabled;
 }
 
 // Browser-specific actions
-void MCAndroidBrowserControl::ExecAdvance(MCExecContext& ctxt, integer_t *p_steps)
+void OXTAndroidBrowserControl::ExecAdvance(OXTExecContext& ctxt, integer_t *p_steps)
 {
     jobject t_view;
     t_view = GetView();
@@ -258,10 +258,10 @@ void MCAndroidBrowserControl::ExecAdvance(MCExecContext& ctxt, integer_t *p_step
     if (t_view == nil)
         return;
 
-    MCAndroidObjectRemoteCall(t_view, "goForward", "vi", nil, p_steps != nil ? *p_steps : 1);
+    OXTAndroidObjectRemoteCall(t_view, "goForward", "vi", nil, p_steps != nil ? *p_steps : 1);
 }
 
-void MCAndroidBrowserControl::ExecRetreat(MCExecContext& ctxt, integer_t *p_steps)
+void OXTAndroidBrowserControl::ExecRetreat(OXTExecContext& ctxt, integer_t *p_steps)
 {
     jobject t_view;
     t_view = GetView();
@@ -269,10 +269,10 @@ void MCAndroidBrowserControl::ExecRetreat(MCExecContext& ctxt, integer_t *p_step
     if (t_view == nil)
         return;
     
-    MCAndroidObjectRemoteCall(t_view, "goBack", "vi", nil, p_steps != nil ? *p_steps : 1);
+    OXTAndroidObjectRemoteCall(t_view, "goBack", "vi", nil, p_steps != nil ? *p_steps : 1);
 }
 
-void MCAndroidBrowserControl::ExecReload(MCExecContext& ctxt)
+void OXTAndroidBrowserControl::ExecReload(OXTExecContext& ctxt)
 {
     jobject t_view;
     t_view = GetView();
@@ -280,10 +280,10 @@ void MCAndroidBrowserControl::ExecReload(MCExecContext& ctxt)
     if (t_view == nil)
         return;
     
-    MCAndroidObjectRemoteCall(t_view, "reload", "v", nil);
+    OXTAndroidObjectRemoteCall(t_view, "reload", "v", nil);
 }
 
-void MCAndroidBrowserControl::ExecLoad(MCExecContext& ctxt, MCStringRef p_url, MCStringRef p_html)
+void OXTAndroidBrowserControl::ExecLoad(OXTExecContext& ctxt, OXTStringRef p_url, OXTStringRef p_html)
 {    
     jobject t_view;
     t_view = GetView();
@@ -291,19 +291,19 @@ void MCAndroidBrowserControl::ExecLoad(MCExecContext& ctxt, MCStringRef p_url, M
     if (t_view == nil)
         return;
     
-    MCAndroidObjectRemoteCall(t_view, "loadData", "vxx", nil, p_url, p_html);
+    OXTAndroidObjectRemoteCall(t_view, "loadData", "vxx", nil, p_url, p_html);
 }
 
-void MCAndroidBrowserControl::ExecStop(MCExecContext& ctxt)
+void OXTAndroidBrowserControl::ExecStop(OXTExecContext& ctxt)
 {
     jobject t_view;
     t_view = GetView();
     
     if (t_view != nil)
-        MCAndroidObjectRemoteCall(t_view, "stop", "v", nil);
+        OXTAndroidObjectRemoteCall(t_view, "stop", "v", nil);
 }
 
-void MCAndroidBrowserControl::ExecExecute(MCExecContext& ctxt, MCStringRef p_script)
+void OXTAndroidBrowserControl::ExecExecute(OXTExecContext& ctxt, OXTStringRef p_script)
 {
     jobject t_view;
     t_view = GetView();
@@ -311,7 +311,7 @@ void MCAndroidBrowserControl::ExecExecute(MCExecContext& ctxt, MCStringRef p_scr
     if (t_view == nil)
         return;
     
-    MCAutoStringRef t_result;
+    OXTAutoStringRef t_result;
     
     if (!ExecuteJavaScript(p_script, &t_result))
     {
@@ -324,34 +324,34 @@ void MCAndroidBrowserControl::ExecExecute(MCExecContext& ctxt, MCStringRef p_scr
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCAndroidBrowserControl::ExecuteJavaScript(MCStringRef p_script, MCStringRef& r_result)
+bool OXTAndroidBrowserControl::ExecuteJavaScript(OXTStringRef p_script, OXTStringRef& r_result)
 {
     char *t_result = nil;
-    if (!MCStringIsEmpty(s_js_tag))
+    if (!OXTStringIsEmpty(s_js_tag))
         return false;
     
-    MCAndroidObjectRemoteCall(GetView(), "executeJavaScript", "xx", &s_js_tag, p_script);
+    OXTAndroidObjectRemoteCall(GetView(), "executeJavaScript", "xx", &s_js_tag, p_script);
     
     // wait for result, timeout after 30 seconds    
-    real8 t_current_time = MCS_time();
+    real8 t_current_time = OXTS_time();
     real8 t_timeout = t_current_time + 30.0;
     
-    while (!MCStringIsEmpty(s_js_tag) && t_current_time < t_timeout)
+    while (!OXTStringIsEmpty(s_js_tag) && t_current_time < t_timeout)
     {
-        MCscreen->wait(t_timeout - t_current_time, False, True);
-        t_current_time = MCS_time();
+        OXTscreen->wait(t_timeout - t_current_time, False, True);
+        t_current_time = OXTS_time();
     }
     
-    if (!MCStringIsEmpty(s_js_tag))
+    if (!OXTStringIsEmpty(s_js_tag))
     {
         // timeout
-        MCValueRelease(s_js_tag);
-        s_js_tag = MCValueRetain(kMCEmptyString);
+        OXTValueRelease(s_js_tag);
+        s_js_tag = OXTValueRetain(kOXTEmptyString);
         return false;
     }
     
-    r_result = MCValueRetain(s_js_result);
-    MCValueRelease(s_js_result);
+    r_result = OXTValueRetain(s_js_result);
+    OXTValueRelease(s_js_result);
 	s_js_result = nil;
     
     return true;
@@ -363,29 +363,29 @@ JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_BrowserControl_doJS
 {
     bool t_match = true;
     char *t_tag = nil;
-    MCJavaStringToNative(MCJavaGetThreadEnv(), tag, t_tag);
+    OXTJavaStringToNative(OXTJavaGetThreadEnv(), tag, t_tag);
 	
-    if (t_tag == nil || MCStringIsEmpty(MCAndroidBrowserControl::s_js_tag) || !MCStringIsEqualToCString(MCAndroidBrowserControl::s_js_tag, t_tag, kMCCompareExact))
+    if (t_tag == nil || OXTStringIsEmpty(OXTAndroidBrowserControl::s_js_tag) || !OXTStringIsEqualToCString(OXTAndroidBrowserControl::s_js_tag, t_tag, kOXTCompareExact))
         t_match = false;
     
     if (t_match)
     {
-        MCJavaStringToStringRef(MCJavaGetThreadEnv(), result, MCAndroidBrowserControl::s_js_result);
-        MCValueRelease(MCAndroidBrowserControl::s_js_tag);
-        MCAndroidBrowserControl::s_js_tag = MCValueRetain(kMCEmptyString);
+        OXTJavaStringToStringRef(OXTJavaGetThreadEnv(), result, OXTAndroidBrowserControl::s_js_result);
+        OXTValueRelease(OXTAndroidBrowserControl::s_js_tag);
+        OXTAndroidBrowserControl::s_js_tag = OXTValueRetain(kOXTEmptyString);
     }
     
-    MCCStringFree(t_tag);
+    OXTCStringFree(t_tag);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCAndroidBrowserStartFinishEvent: public MCCustomEvent
+class OXTAndroidBrowserStartFinishEvent: public OXTCustomEvent
 {
 public:
-	MCAndroidBrowserStartFinishEvent(MCAndroidBrowserControl *p_target, const char *p_url, bool p_finish)
+	OXTAndroidBrowserStartFinishEvent(OXTAndroidBrowserControl *p_target, const char *p_url, bool p_finish)
 	{
-        MCCStringClone(p_url, m_url);
+        OXTCStringClone(p_url, m_url);
 		m_target = p_target;
 		m_target -> Retain();
 		m_finish = p_finish;
@@ -394,7 +394,7 @@ public:
 	void Destroy(void)
 	{
 		m_target -> Release();
-        MCCStringFree(m_url);
+        OXTCStringFree(m_url);
 		delete this;
 	}
 	
@@ -407,18 +407,18 @@ public:
 	}
 	
 private:
-	MCAndroidBrowserControl *m_target;
+	OXTAndroidBrowserControl *m_target;
     char *m_url;
 	bool m_finish;
 };
 
-class MCAndroidBrowserLoadFailedEvent: public MCCustomEvent
+class OXTAndroidBrowserLoadFailedEvent: public OXTCustomEvent
 {
 public:
-	MCAndroidBrowserLoadFailedEvent(MCAndroidBrowserControl *p_target, const char *p_url, const char *p_error)
+	OXTAndroidBrowserLoadFailedEvent(OXTAndroidBrowserControl *p_target, const char *p_url, const char *p_error)
 	{
-        MCCStringClone(p_url, m_url);
-        MCCStringClone(p_error, m_error);
+        OXTCStringClone(p_url, m_url);
+        OXTCStringClone(p_error, m_error);
 		m_target = p_target;
 		m_target -> Retain();
 	}
@@ -426,8 +426,8 @@ public:
 	void Destroy(void)
 	{
 		m_target -> Release();
-        MCCStringFree(m_url);
-        MCCStringFree(m_error);
+        OXTCStringFree(m_url);
+        OXTCStringFree(m_error);
 		delete this;
 	}
 	
@@ -437,53 +437,53 @@ public:
 	}
 	
 private:
-	MCAndroidBrowserControl *m_target;
+	OXTAndroidBrowserControl *m_target;
     char *m_url;
     char *m_error;
 };
 
-void MCAndroidBrowserControl::HandleStartEvent(const char *p_url)
+void OXTAndroidBrowserControl::HandleStartEvent(const char *p_url)
 {
-    MCObject *t_target;
+    OXTObject *t_target;
     t_target = GetOwner();
     if (t_target != nil)
     {
-        MCAutoStringRef t_url;
-        /* UNCHECKED */ MCStringCreateWithCString(p_url, &t_url);
-        MCNativeControl *t_old_target;
+        OXTAutoStringRef t_url;
+        /* UNCHECKED */ OXTStringCreateWithCString(p_url, &t_url);
+        OXTNativeControl *t_old_target;
         t_old_target = ChangeTarget(this);
-        t_target -> message_with_valueref_args(MCM_browser_started_loading, *t_url);
+        t_target -> message_with_valueref_args(OXTM_browser_started_loading, *t_url);
         ChangeTarget(t_old_target);
     }
 }
 
-void MCAndroidBrowserControl::HandleFinishEvent(const char *p_url)
+void OXTAndroidBrowserControl::HandleFinishEvent(const char *p_url)
 {
-    MCObject *t_target;
+    OXTObject *t_target;
     t_target = GetOwner();
     if (t_target != nil)
     {
-        MCAutoStringRef t_url;
-        /* UNCHECKED */ MCStringCreateWithCString(p_url, &t_url);
-        MCNativeControl *t_old_target;
+        OXTAutoStringRef t_url;
+        /* UNCHECKED */ OXTStringCreateWithCString(p_url, &t_url);
+        OXTNativeControl *t_old_target;
         t_old_target = ChangeTarget(this);
-        t_target -> message_with_valueref_args(MCM_browser_finished_loading, *t_url);
+        t_target -> message_with_valueref_args(OXTM_browser_finished_loading, *t_url);
         ChangeTarget(t_old_target);
     }
 }
 
-void MCAndroidBrowserControl::HandleLoadFailed(const char *p_url, const char *p_error)
+void OXTAndroidBrowserControl::HandleLoadFailed(const char *p_url, const char *p_error)
 {
-	MCObject *t_target;
+	OXTObject *t_target;
 	t_target = GetOwner();
 	if (t_target != nil)
 	{
-		MCAutoStringRef t_url, t_error;
-        /* UNCHECKED */ MCStringCreateWithCString(p_url, &t_url);
-        /* UNCHECKED */ MCStringCreateWithCString(p_error, &t_error);
-        MCNativeControl *t_old_target;
+		OXTAutoStringRef t_url, t_error;
+        /* UNCHECKED */ OXTStringCreateWithCString(p_url, &t_url);
+        /* UNCHECKED */ OXTStringCreateWithCString(p_error, &t_error);
+        OXTNativeControl *t_old_target;
 		t_old_target = ChangeTarget(this);
-		t_target -> message_with_valueref_args(MCM_browser_load_failed, *t_url, *t_error);
+		t_target -> message_with_valueref_args(OXTM_browser_load_failed, *t_url, *t_error);
 		ChangeTarget(t_old_target);
 	}
 }
@@ -491,77 +491,77 @@ void MCAndroidBrowserControl::HandleLoadFailed(const char *p_url, const char *p_
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_BrowserControl_doStartedLoading(JNIEnv *env, jobject object, jstring url) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_BrowserControl_doStartedLoading(JNIEnv *env, jobject object, jstring url)
 {
-    MCCustomEvent *t_event;
-    MCAndroidControl *t_control = nil;
+    OXTCustomEvent *t_event;
+    OXTAndroidControl *t_control = nil;
     char *t_url = nil;
     
-    if (MCAndroidControl::FindByView(object, t_control) && MCJavaStringToNative(env, url, t_url))
+    if (OXTAndroidControl::FindByView(object, t_control) && OXTJavaStringToNative(env, url, t_url))
     {
-        t_event = new (nothrow) MCAndroidBrowserStartFinishEvent((MCAndroidBrowserControl*)t_control, t_url, false);
-        MCEventQueuePostCustom(t_event);
+        t_event = new (nothrow) OXTAndroidBrowserStartFinishEvent((OXTAndroidBrowserControl*)t_control, t_url, false);
+        OXTEventQueuePostCustom(t_event);
     }
     
-    MCCStringFree(t_url);
+    OXTCStringFree(t_url);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_BrowserControl_doFinishedLoading(JNIEnv *env, jobject object, jstring url) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_BrowserControl_doFinishedLoading(JNIEnv *env, jobject object, jstring url)
 {
-    MCCustomEvent *t_event;
-    MCAndroidControl *t_control = nil;
+    OXTCustomEvent *t_event;
+    OXTAndroidControl *t_control = nil;
     char *t_url = nil;
     
-    if (MCAndroidControl::FindByView(object, t_control) && MCJavaStringToNative(env, url, t_url))
+    if (OXTAndroidControl::FindByView(object, t_control) && OXTJavaStringToNative(env, url, t_url))
     {
-        t_event = new (nothrow) MCAndroidBrowserStartFinishEvent((MCAndroidBrowserControl*)t_control, t_url, true);
-        MCEventQueuePostCustom(t_event);
+        t_event = new (nothrow) OXTAndroidBrowserStartFinishEvent((OXTAndroidBrowserControl*)t_control, t_url, true);
+        OXTEventQueuePostCustom(t_event);
     }
     
-    MCCStringFree(t_url);
+    OXTCStringFree(t_url);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_BrowserControl_doLoadingError(JNIEnv *env, jobject object, jstring url, jstring error) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_BrowserControl_doLoadingError(JNIEnv *env, jobject object, jstring url, jstring error)
 {
-    MCCustomEvent *t_event;
-    MCAndroidControl *t_control = nil;
+    OXTCustomEvent *t_event;
+    OXTAndroidControl *t_control = nil;
     char *t_url = nil;
     char *t_error = nil;
     
-    if (MCAndroidControl::FindByView(object, t_control) &&
-        MCJavaStringToNative(env, url, t_url) &&
-        MCJavaStringToNative(env, error, t_error))
+    if (OXTAndroidControl::FindByView(object, t_control) &&
+        OXTJavaStringToNative(env, url, t_url) &&
+        OXTJavaStringToNative(env, error, t_error))
     {
-        t_event = new (nothrow) MCAndroidBrowserLoadFailedEvent((MCAndroidBrowserControl*)t_control, t_url, t_error);
-        MCEventQueuePostCustom(t_event);
+        t_event = new (nothrow) OXTAndroidBrowserLoadFailedEvent((OXTAndroidBrowserControl*)t_control, t_url, t_error);
+        OXTEventQueuePostCustom(t_event);
     }
     
-    MCCStringFree(t_url);
-    MCCStringFree(t_error);
+    OXTCStringFree(t_url);
+    OXTCStringFree(t_error);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-jobject MCAndroidBrowserControl::CreateView(void)
+jobject OXTAndroidBrowserControl::CreateView(void)
 {
     jobject t_view;
-    MCAndroidEngineRemoteCall("createBrowserControl", "o", &t_view);
+    OXTAndroidEngineRemoteCall("createBrowserControl", "o", &t_view);
     return t_view;
 }
 
-void MCAndroidBrowserControl::DeleteView(jobject p_view)
+void OXTAndroidBrowserControl::DeleteView(jobject p_view)
 {
     JNIEnv *env;
-    env = MCJavaGetThreadEnv();
+    env = OXTJavaGetThreadEnv();
     
     env->DeleteGlobalRef(p_view);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCNativeBrowserControlCreate(MCNativeControl *&r_control)
+bool OXTNativeBrowserControlCreate(OXTNativeControl *&r_control)
 {
-    r_control = new (nothrow) MCAndroidBrowserControl();
+    r_control = new (nothrow) OXTAndroidBrowserControl();
     return true;
 }
 

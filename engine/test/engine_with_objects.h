@@ -43,57 +43,57 @@ class EngineWithObjects : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
-		if (MCsystem == nil)
-			MCS_preinit();
+		ASSERT_TRUE(OXTInitialize());
+		if (OXTsystem == nil)
+			OXTS_preinit();
 		X_clear_globals();
-		MCUndoInitialize();
-		MCeerror = new MCError;
-		MCperror = new MCError;
-		MCScreenReplace(new MCUIDC);
-		MCDeletedObjectsSetup();
-		MCDispatcherOpen();
-		MCTemplatesOpen();
+		OXTUndoInitialize();
+		OXTeerror = new OXTError;
+		OXTperror = new OXTError;
+		OXTScreenReplace(new OXTUIDC);
+		OXTDeletedObjectsSetup();
+		OXTDispatcherOpen();
+		OXTTemplatesOpen();
 	}
 
 	void TearDown() override
 	{
 		// (a message starts the engine's timer, whose signal ends a program that
 		// does not wait for it)
-		MCS_alarm(0.0);
-		MCTemplatesClose();
-		delete MCdispatcher;
-		MCDispatcherInitialize();
-		MCDeletedObjectsTeardown();
-		MCRecentCardsFinalize();
-		delete MCscreen;
-		MCScreenReplace(nil);
-		delete MCperror;
-		MCperror = nil;
-		delete MCeerror;
-		MCeerror = nil;
-		MCUndoFinalize();
-		MCFinalize();
+		OXTS_alarm(0.0);
+		OXTTemplatesClose();
+		delete OXTdispatcher;
+		OXTDispatcherInitialize();
+		OXTDeletedObjectsTeardown();
+		OXTRecentCardsFinalize();
+		delete OXTscreen;
+		OXTScreenReplace(nil);
+		delete OXTperror;
+		OXTperror = nil;
+		delete OXTeerror;
+		OXTeerror = nil;
+		OXTUndoFinalize();
+		OXTFinalize();
 	}
 
-	static MCStack *make_stack(void)
+	static OXTStack *make_stack(void)
 	{
-		return new MCStack;
+		return new OXTStack;
 	}
 
 	// With a name of one letter
-	static MCCard *make_card(MCStack *p_stack, const char *p_name)
+	static OXTCard *make_card(OXTStack *p_stack, const char *p_name)
 	{
-		MCCard *t_card = new MCCard;
+		OXTCard *t_card = new OXTCard;
 		t_card -> setparent(p_stack);
-		MCNewAutoNameRef t_name;
-		/* UNCHECKED */ MCNameCreateWithNativeChars((const char_t *)p_name, 1, &t_name);
+		OXTNewAutoNameRef t_name;
+		/* UNCHECKED */ OXTNameCreateWithNativeChars((const char_t *)p_name, 1, &t_name);
 		t_card -> setname(*t_name);
 		return t_card;
 	}
 
 	// As the delete command does
-	static void remove(MCObject *p_object)
+	static void remove(OXTObject *p_object)
 	{
 		p_object -> removereferences();
 		p_object -> scheduledelete(false);

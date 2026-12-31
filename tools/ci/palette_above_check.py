@@ -24,7 +24,7 @@ it is transient for it, so the Property Inspector went behind the stack
 that was clicked (LittleNemo on the forum, 2026-12-23, p27887). There the
 engine makes each palette transient for the stack in use, and asks for the
 palette to be raised with it and the keyboard given back to the stack
-(engine/src/lnxmisc.cpp, MCLinuxSetPalettesOwner).
+(engine/src/lnxmisc.cpp, OXTLinuxSetPalettesOwner).
 
 KDE's window manager (KWin) hides a palette that is not transient for the
 window in use. The palettes were the newest stack's: they went away as an

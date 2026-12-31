@@ -23,9 +23,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool bspatchmain(MCBsDiffInputStream *patch_stream, MCBsDiffInputStream *input_stream, MCBsDiffOutputStream *output_stream);
+static bool bspatchmain(OXTBsDiffInputStream *patch_stream, OXTBsDiffInputStream *input_stream, OXTBsDiffOutputStream *output_stream);
 
-bool MCBsDiffApply(MCBsDiffInputStream *p_patch_stream, MCBsDiffInputStream *p_input_stream, MCBsDiffOutputStream *p_output_stream)
+bool OXTBsDiffApply(OXTBsDiffInputStream *p_patch_stream, OXTBsDiffInputStream *p_input_stream, OXTBsDiffOutputStream *p_output_stream)
 {
 	return bspatchmain(p_patch_stream, p_input_stream, p_output_stream);
 }
@@ -59,7 +59,7 @@ bool MCBsDiffApply(MCBsDiffInputStream *p_patch_stream, MCBsDiffInputStream *p_i
  */
 
 
-static bool bspatchmain(MCBsDiffInputStream *p_patch_stream, MCBsDiffInputStream *p_input_stream, MCBsDiffOutputStream *p_output_stream)
+static bool bspatchmain(OXTBsDiffInputStream *p_patch_stream, OXTBsDiffInputStream *p_input_stream, OXTBsDiffOutputStream *p_output_stream)
 {
 	bool t_success;
 	t_success = true;
@@ -92,11 +92,11 @@ static bool bspatchmain(MCBsDiffInputStream *p_patch_stream, MCBsDiffInputStream
 	t_control_data = nil;
 	if (t_success)
 		t_success =
-			MCMemoryNewArray(t_old_size, t_old_data) &&
-			MCMemoryNewArray(t_new_size, t_new_data) &&
-			MCMemoryNewArray(t_control_byte_size / 4, t_control_data) &&
-			MCMemoryNewArray(t_diff_size, t_diff_data) &&
-			MCMemoryNewArray(t_extra_size, t_extra_data);
+			OXTMemoryNewArray(t_old_size, t_old_data) &&
+			OXTMemoryNewArray(t_new_size, t_new_data) &&
+			OXTMemoryNewArray(t_control_byte_size / 4, t_control_data) &&
+			OXTMemoryNewArray(t_diff_size, t_diff_data) &&
+			OXTMemoryNewArray(t_extra_size, t_extra_data);
 
 	// Read in the data
 
@@ -138,7 +138,7 @@ static bool bspatchmain(MCBsDiffInputStream *p_patch_stream, MCBsDiffInputStream
 			t_new_pos + t_ctrl_diff <= t_new_size &&
 			t_diff_pos + t_ctrl_diff <= t_diff_size)
 		{
-			MCMemoryCopy(t_new_data + t_new_pos, t_diff_data + t_diff_pos, t_ctrl_diff);
+			OXTMemoryCopy(t_new_data + t_new_pos, t_diff_data + t_diff_pos, t_ctrl_diff);
 			for(int32_t i = 0; i < t_ctrl_diff; i++)
 				if (t_old_pos + i >= 0 && t_old_pos + i < (signed)t_old_size)
 					t_new_data[t_new_pos + i] += t_old_data[t_old_pos + i];
@@ -155,7 +155,7 @@ static bool bspatchmain(MCBsDiffInputStream *p_patch_stream, MCBsDiffInputStream
 			t_new_pos + t_ctrl_extra <= t_new_size &&
 			t_extra_pos + t_ctrl_extra <= t_extra_size)
 		{
-			MCMemoryCopy(t_new_data + t_new_pos, t_extra_data + t_extra_pos, t_ctrl_extra);
+			OXTMemoryCopy(t_new_data + t_new_pos, t_extra_data + t_extra_pos, t_ctrl_extra);
 
 			t_new_pos += t_ctrl_extra;
 			t_extra_pos += t_ctrl_extra;
@@ -167,11 +167,11 @@ static bool bspatchmain(MCBsDiffInputStream *p_patch_stream, MCBsDiffInputStream
 	if (t_success)
 		t_success = p_output_stream -> WriteBytes(t_new_data, t_new_size);
 
-	MCMemoryDeleteArray(t_extra_data);
-	MCMemoryDeleteArray(t_diff_data);
-	MCMemoryDeleteArray(t_control_data);
-	MCMemoryDeleteArray(t_new_data);
-	MCMemoryDeleteArray(t_old_data);
+	OXTMemoryDeleteArray(t_extra_data);
+	OXTMemoryDeleteArray(t_diff_data);
+	OXTMemoryDeleteArray(t_control_data);
+	OXTMemoryDeleteArray(t_new_data);
+	OXTMemoryDeleteArray(t_old_data);
 
 	return t_success;
 }

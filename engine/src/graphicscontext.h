@@ -24,29 +24,29 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "context.h"
 #include "graphics.h"
 
-class MCGraphicsContext : public MCContext
+class OXTGraphicsContext : public OXTContext
 {
 public:
-	MCGraphicsContext(MCGContextRef p_context);
-	MCGraphicsContext(uint32_t p_width, uint32_t p_height, bool p_alpha);
-	MCGraphicsContext(uint32_t p_width, uint32_t p_height, uint32_t p_stride, void *p_pixels, bool p_alpha);
-	~MCGraphicsContext();
+	OXTGraphicsContext(OXTGContextRef p_context);
+	OXTGraphicsContext(uint32_t p_width, uint32_t p_height, bool p_alpha);
+	OXTGraphicsContext(uint32_t p_width, uint32_t p_height, uint32_t p_stride, void *p_pixels, bool p_alpha);
+	~OXTGraphicsContext();
 	
 	void begin(bool p_group);
-	bool begin_with_effects(MCBitmapEffectsRef effects, const MCRectangle &shape);
+	bool begin_with_effects(OXTBitmapEffectsRef effects, const OXTRectangle &shape);
 	void end(void);
 	
-	MCContextType gettype(void) const;
+	OXTContextType gettype(void) const;
 	
 	bool changeopaque(bool p_value);
 	
 	void save();
 	void restore();
 	
-	void cliprect(const MCRectangle &p_rect);
+	void cliprect(const OXTRectangle &p_rect);
 	
-	void setclip(const MCRectangle& rect);
-	MCRectangle getclip(void) const;
+	void setclip(const OXTRectangle& rect);
+	OXTRectangle getclip(void) const;
 	void clearclip(void);
 	
 	void setorigin(int2 x, int2 y);
@@ -57,75 +57,75 @@ public:
 	uint1 getfunction(void);
 	void setopacity(uint1 opacity);
 	uint1 getopacity(void);
-	void setforeground(const MCColor& c);
-	void setbackground(const MCColor& c);
+	void setforeground(const OXTColor& c);
+	void setbackground(const OXTColor& c);
 	void setdashes(uint2 offset, const uint1 *dashes, uint2 ndashes);
-	void setfillstyle(uint2 style, MCPatternRef p, int2 x, int2 y);
-	void getfillstyle(uint2& style, MCPatternRef& p, int2& x, int2& y);
+	void setfillstyle(uint2 style, OXTPatternRef p, int2 x, int2 y);
+	void getfillstyle(uint2& style, OXTPatternRef& p, int2& x, int2& y);
 	void setlineatts(uint2 linesize, uint2 linestyle, uint2 capstyle, uint2 joinstyle);
 	void getlineatts(uint2 &r_linesize, uint2 &r_linestyle, uint2 &r_capstyle, uint2 &r_joinstyle);
 	void setmiterlimit(real8 p_limit);
 	void getmiterlimit(real8 &r_limit);
-	void setgradient(MCGradientFill *p_gradient);
+	void setgradient(OXTGradientFill *p_gradient);
 	
 	void drawline(int2 x1, int2 y1, int2 x2, int2 y2);
-	void drawlines(MCPoint *points, uint2 npoints, bool p_closed = false);
-	void drawsegments(MCLineSegment *segments, uint2 nsegs);
-	void drawtext(coord_t x, int2 y, MCStringRef p_string, MCFontRef p_font, Boolean image, MCDrawTextBreaking = kMCDrawTextBreak, MCDrawTextDirection = kMCDrawTextDirectionLTR);
-    void drawtext_substring(coord_t x, int2 y, MCStringRef p_string, MCRange p_range, MCFontRef p_font, Boolean image, MCDrawTextBreaking = kMCDrawTextBreak, MCDrawTextDirection = kMCDrawTextDirectionLTR);
-	void drawrect(const MCRectangle& rect, bool inside);
-	void fillrect(const MCRectangle& rect, bool inside);
-	void fillrects(MCRectangle *rects, uint2 nrects);
-	void fillpolygon(MCPoint *points, uint2 npoints);
-	void drawroundrect(const MCRectangle& rect, uint2 radius, bool inside);
-	void fillroundrect(const MCRectangle& rect, uint2 radius, bool inside);
-	void drawarc(const MCRectangle& rect, uint2 start, uint2 angle, bool inside);
-	void drawsegment(const MCRectangle& rect, uint2 start, uint2 angle, bool inside);
-	void fillarc(const MCRectangle& rect, uint2 start, uint2 angle, bool inside);
+	void drawlines(OXTPoint *points, uint2 npoints, bool p_closed = false);
+	void drawsegments(OXTLineSegment *segments, uint2 nsegs);
+	void drawtext(coord_t x, int2 y, OXTStringRef p_string, OXTFontRef p_font, Boolean image, OXTDrawTextBreaking = kOXTDrawTextBreak, OXTDrawTextDirection = kOXTDrawTextDirectionLTR);
+    void drawtext_substring(coord_t x, int2 y, OXTStringRef p_string, OXTRange p_range, OXTFontRef p_font, Boolean image, OXTDrawTextBreaking = kOXTDrawTextBreak, OXTDrawTextDirection = kOXTDrawTextDirectionLTR);
+	void drawrect(const OXTRectangle& rect, bool inside);
+	void fillrect(const OXTRectangle& rect, bool inside);
+	void fillrects(OXTRectangle *rects, uint2 nrects);
+	void fillpolygon(OXTPoint *points, uint2 npoints);
+	void drawroundrect(const OXTRectangle& rect, uint2 radius, bool inside);
+	void fillroundrect(const OXTRectangle& rect, uint2 radius, bool inside);
+	void drawarc(const OXTRectangle& rect, uint2 start, uint2 angle, bool inside);
+	void drawsegment(const OXTRectangle& rect, uint2 start, uint2 angle, bool inside);
+	void fillarc(const OXTRectangle& rect, uint2 start, uint2 angle, bool inside);
 	
-	void drawpath(MCPath *path);
-	void fillpath(MCPath *path, bool p_evenodd = true);
+	void drawpath(OXTPath *path);
+	void fillpath(OXTPath *path, bool p_evenodd = true);
 	
 	void draweps(real8 sx, real8 sy, int2 angle, real8 xscale, real8 yscale, int2 tx, int2 ty,
 				 const char *prolog, const char *psprolog, uint4 psprologlength, const char *ps, uint4 length,
-				 const char *fontname, uint2 fontsize, uint2 fontstyle, MCFontStruct *font, const MCRectangle& trect);
-	void drawimage(const MCImageDescriptor& p_image, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, int2 dy);
+				 const char *fontname, uint2 fontsize, uint2 fontstyle, OXTFontStruct *font, const OXTRectangle& trect);
+	void drawimage(const OXTImageDescriptor& p_image, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, int2 dy);
 
-	void drawlink(MCStringRef link, const MCRectangle& region);
-	//int4 textwidth(MCFontStruct *f, const char *s, uint2 l, bool p_unicode_override = false);
+	void drawlink(OXTStringRef link, const OXTRectangle& region);
+	//int4 textwidth(OXTFontStruct *f, const char *s, uint2 l, bool p_unicode_override = false);
 	
-	void applywindowshape(MCWindowShape *p_mask, uint4 p_u_width, uint4 p_u_height);
+	void applywindowshape(OXTWindowShape *p_mask, uint4 p_u_width, uint4 p_u_height);
 	
-	void drawtheme(MCThemeDrawType p_type, MCThemeDrawInfo* p_parameters);
+	void drawtheme(OXTThemeDrawType p_type, OXTThemeDrawInfo* p_parameters);
 	
 		
 	uint2 getdepth(void) const;
 	
-	const MCColor& getblack(void) const;
-	const MCColor& getwhite(void) const;
-	const MCColor& getgray(void) const;
-	const MCColor& getbg(void) const;
+	const OXTColor& getblack(void) const;
+	const OXTColor& getwhite(void) const;
+	const OXTColor& getgray(void) const;
+	const OXTColor& getbg(void) const;
 	
 	void setprintmode(void);
 		
-	// IM-2014-01-31: [[ HiDPI ]] Return the underlying MCGContextRef
-	MCGContextRef getgcontextref(void) const;
+	// IM-2014-01-31: [[ HiDPI ]] Return the underlying OXTGContextRef
+	OXTGContextRef getgcontextref(void) const;
 	
-	bool lockgcontext(MCGContextRef& r_gcontext);
-	void unlockgcontext(MCGContextRef gcontext);
+	bool lockgcontext(OXTGContextRef& r_gcontext);
+	void unlockgcontext(OXTGContextRef gcontext);
 	
-	MCGAffineTransform getdevicetransform(void);
+	OXTGAffineTransform getdevicetransform(void);
 	
 private:
-	void init(MCGContextRef p_context);
+	void init(OXTGContextRef p_context);
 
-	MCGContextRef m_gcontext;
-	MCColor m_background;
+	OXTGContextRef m_gcontext;
+	OXTColor m_background;
 	uint8_t m_function;
 	uint8_t m_opacity;
 	int32_t m_pattern_x;
 	int32_t m_pattern_y;
-	MCPatternRef m_pattern;
+	OXTPatternRef m_pattern;
 	uint2 m_fill_style;
 
 	uint16_t m_line_width;
@@ -135,8 +135,8 @@ private:
 
 	real64_t m_miter_limit;
 
-	MCGFloat m_dash_phase;
-	MCGFloat *m_dash_lengths;
+	OXTGFloat m_dash_phase;
+	OXTGFloat *m_dash_lengths;
 	uint32_t m_dash_count;
 
 	// IM-2014-06-19: [[ Bug 12557 ]] Override for the antialias setting
@@ -146,12 +146,12 @@ private:
 // MW-2014-01-07: [[ Bug 11632 ]] The player object distinguishes between 'screen' and 'offscreen' - in the
 //   latter case it caches the bitmap and blits it rather than relying on the OS to overlay it. This derived
 //   class handles this case by changing the 'type' appropriately.
-class MCOffscreenGraphicsContext: public MCGraphicsContext
+class OXTOffscreenGraphicsContext: public OXTGraphicsContext
 {
 public:
-	MCOffscreenGraphicsContext(MCGContextRef ctxt): MCGraphicsContext(ctxt) {}
+	OXTOffscreenGraphicsContext(OXTGContextRef ctxt): OXTGraphicsContext(ctxt) {}
 
-	virtual MCContextType gettype(void) const { return CONTEXT_TYPE_OFFSCREEN; }
+	virtual OXTContextType gettype(void) const { return CONTEXT_TYPE_OFFSCREEN; }
 };
 
 #endif

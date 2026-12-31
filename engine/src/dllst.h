@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 //
 // Base double linked list class
 //
@@ -23,47 +27,47 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "foundation-legacy.h"
 
 // Forward declarations
-class MCObject;
+class OXTObject;
 
-class MCDLlist
+class OXTDLlist
 {
 protected:
-	MCDLlist *nptr;
-	MCDLlist *pptr;
+	OXTDLlist *nptr;
+	OXTDLlist *pptr;
 public:
-	MCDLlist()
+	OXTDLlist()
 	{
 		pptr = nptr = this;
 	}
-	MCDLlist(const MCDLlist &dref)
+	OXTDLlist(const OXTDLlist &dref)
 	{
 		nptr = pptr = this;
 	}
-	virtual ~MCDLlist();
+	virtual ~OXTDLlist();
 	// shared by buttons and text blocks
-	virtual void removelink(class MCObject *optr);
-	MCDLlist *next()
+	virtual void removelink(class OXTObject *optr);
+	OXTDLlist *next()
 	{
 		return nptr;
 	}
-	MCDLlist *prev()
+	OXTDLlist *prev()
 	{
 		return pptr;
 	}
-	const MCDLlist *next() const
+	const OXTDLlist *next() const
 	{
 		return nptr;
 	}
-	const MCDLlist *prev() const
+	const OXTDLlist *prev() const
 	{
 		return pptr;
 	}
-	void totop(MCDLlist *&list);
-	void insertto(MCDLlist *&list);
-	void appendto(MCDLlist *&list);
-	void append(MCDLlist *node);
-	void splitat(MCDLlist *node);
-	MCDLlist *remove(MCDLlist *&list);
+	void totop(OXTDLlist *&list);
+	void insertto(OXTDLlist *&list);
+	void appendto(OXTDLlist *&list);
+	void append(OXTDLlist *node);
+	void splitat(OXTDLlist *node);
+	OXTDLlist *remove(OXTDLlist *&list);
     
     // This function is called on all 'IO_stat' return in load methods. It
     // provides an easy hook for a breakpoint to work out why a particular file
@@ -82,18 +86,18 @@ public:
 #endif
 };
 
-// Define to unify some boilerplate for MCDLlist-derived classes
-//      MCDLlistAdaptorFunctions(ClassName);
-#define MCDLlistAdaptorFunctions(T) \
-    T* next()                           { return static_cast<T*>(this->MCDLlist::next()); } \
-    T* prev()                           { return static_cast<T*>(this->MCDLlist::prev()); } \
-    const T* next() const               { return static_cast<const T*>(this->MCDLlist::next()); } \
-    const T* prev() const               { return static_cast<const T*>(this->MCDLlist::prev()); } \
-    void totop(T*& list)                { MCDLlist* l = list; this->MCDLlist::totop(l); list = static_cast<T*>(l); } \
-    void insertto(T*& list)             { MCDLlist* l = list; this->MCDLlist::insertto(l); list = static_cast<T*>(l); } \
-    void appendto(T*& list)             { MCDLlist* l = list; this->MCDLlist::appendto(l); list = static_cast<T*>(l); } \
-    void append(T* node)                { this->MCDLlist::append(node); } \
-    void splitat(T* node)               { this->MCDLlist::splitat(node); } \
-    T* remove(T*& list)                 { MCDLlist *l = list, *r; r = this->MCDLlist::remove(l); list = static_cast<T*>(l); return static_cast<T*>(r); } \
+// Define to unify some boilerplate for OXTDLlist-derived classes
+//      OXTDLlistAdaptorFunctions(ClassName);
+#define OXTDLlistAdaptorFunctions(T) \
+    T* next()                           { return static_cast<T*>(this->OXTDLlist::next()); } \
+    T* prev()                           { return static_cast<T*>(this->OXTDLlist::prev()); } \
+    const T* next() const               { return static_cast<const T*>(this->OXTDLlist::next()); } \
+    const T* prev() const               { return static_cast<const T*>(this->OXTDLlist::prev()); } \
+    void totop(T*& list)                { OXTDLlist* l = list; this->OXTDLlist::totop(l); list = static_cast<T*>(l); } \
+    void insertto(T*& list)             { OXTDLlist* l = list; this->OXTDLlist::insertto(l); list = static_cast<T*>(l); } \
+    void appendto(T*& list)             { OXTDLlist* l = list; this->OXTDLlist::appendto(l); list = static_cast<T*>(l); } \
+    void append(T* node)                { this->OXTDLlist::append(node); } \
+    void splitat(T* node)               { this->OXTDLlist::splitat(node); } \
+    T* remove(T*& list)                 { OXTDLlist *l = list, *r; r = this->OXTDLlist::remove(l); list = static_cast<T*>(l); return static_cast<T*>(r); } \
 
 #endif

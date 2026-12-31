@@ -1,4 +1,8 @@
 ﻿script "CoreEngineNames"
+-- Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+-- (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+-- Seth Morrow (2026); its Git history and CHANGELOG.md say what changed.
+
 /*
 Copyright (C) 2016 LiveCode Ltd.
 
@@ -28,7 +32,7 @@ private command _TestObjectIsObjectName pType
 	end switch
 	put it into tObj
 	
-	-- force obj resolution to use MCU_matchname
+	-- force obj resolution to use OXTU_matchname
 	local tName, tResult
 	put the name of tObj into tName
 	do "get there is a" && pType && "tName"

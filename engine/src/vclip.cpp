@@ -42,7 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCVideoClip::MCVideoClip()
+OXTVideoClip::OXTVideoClip()
 {
 	scale = 1.0;
 	framerate = 0;
@@ -50,7 +50,7 @@ MCVideoClip::MCVideoClip()
 	frames = NULL;
 }
 
-MCVideoClip::MCVideoClip(const MCVideoClip &mref) : MCObject(mref)
+OXTVideoClip::OXTVideoClip(const OXTVideoClip &mref) : OXTObject(mref)
 {
 	framerate = mref.framerate;
 	scale = mref.scale;
@@ -64,119 +64,119 @@ MCVideoClip::MCVideoClip(const MCVideoClip &mref) : MCObject(mref)
 		frames = NULL;
 }
 
-MCVideoClip::~MCVideoClip()
+OXTVideoClip::~OXTVideoClip()
 {
 	// OXT-Beyond: frames is made with new[] (the copy, import and load)
 	delete[] frames;
 }
 
-Chunk_term MCVideoClip::gettype() const
+Chunk_term OXTVideoClip::gettype() const
 {
 	return CT_VIDEO_CLIP;
 }
 
-const char *MCVideoClip::gettypestring()
+const char *OXTVideoClip::gettypestring()
 {
-	return MCvideostring;
+	return OXTvideostring;
 }
 
-bool MCVideoClip::visit_self(MCObjectVisitor* p_visitor)
+bool OXTVideoClip::visit_self(OXTObjectVisitor* p_visitor)
 {
     return p_visitor -> OnVideoClip(this);
 }
 
-Boolean MCVideoClip::del(bool p_check_flag)
+Boolean OXTVideoClip::del(bool p_check_flag)
 {
     if (!isdeletable(p_check_flag))
         return False;
     
     // OXT-Beyond: a handler of the message about it may delete it, or its stack
-    MCObjectKeeper t_keeper(this);
-    MCObjectDeletion t_deletion(this);
+    OXTObjectKeeper t_keeper(this);
+    OXTObjectDeletion t_deletion(this);
     
     getstack()->removevclip(this);
     if (isdeleted())
         return False;
     
-    // OXT-Beyond: nothing may lead to it any more (MCAudioClip::del)
+    // OXT-Beyond: nothing may lead to it any more (OXTAudioClip::del)
     removereferences();
     
-    // MCObject now does things on del(), so we must make sure we finish by
+    // OXTObject now does things on del(), so we must make sure we finish by
     // calling its implementation.
-    return MCObject::del(p_check_flag);
+    return OXTObject::del(p_check_flag);
 }
 
-void MCVideoClip::paste(void)
+void OXTVideoClip::paste(void)
 {
-	MCDefaultStackGet() -> appendvclip(this);
+	OXTDefaultStackGet() -> appendvclip(this);
 }
 
 // A clip belongs to a stack, not to a card
 
-void MCStack::appendvclip(MCVideoClip *vptr)
+void OXTStack::appendvclip(OXTVideoClip *vptr)
 {
 	vptr->appendto(vclips);
 	vptr->setid(newid());
 	vptr->setparent(this);
     
     // AL-2014-11-27: [[ NewIdeMEssages ]] Send newVideoclip message
-    vptr->message(MCM_new_videoclip);
+    vptr->message(OXTM_new_videoclip);
 }
 
-void MCStack::removevclip(MCVideoClip *vptr)
+void OXTStack::removevclip(OXTVideoClip *vptr)
 {
     // AL-2014-11-27: [[ NewIdeMEssages ]] Send deleteVideoclip message
-    if (MCObjectDeletion::sends(vptr, MCM_delete_videoclip))
-        vptr->message(MCM_delete_videoclip);
+    if (OXTObjectDeletion::sends(vptr, OXTM_delete_videoclip))
+        vptr->message(OXTM_delete_videoclip);
     // OXT-Beyond: (a handler of it may have deleted the clip)
     if (!vptr->isdeleted())
         vptr->remove(vclips);
 }
 
-MCVideoClip *MCVideoClip::clone()
+OXTVideoClip *OXTVideoClip::clone()
 {
-	return new MCVideoClip(*this);
+	return new OXTVideoClip(*this);
 }
 
-bool MCVideoClip::getfile(MCStringRef& r_file)
+bool OXTVideoClip::getfile(OXTStringRef& r_file)
 {
 	if (frames != NULL)
 	{
-        MCAutoStringRef t_tmpfile;
-        MCS_tmpnam(&t_tmpfile);
-		//char *tmpfile = strclone(MCS_tmpnam());
+        OXTAutoStringRef t_tmpfile;
+        OXTS_tmpnam(&t_tmpfile);
+		//char *tmpfile = strclone(OXTS_tmpnam());
 		
 		IO_handle tstream;
-		if ((tstream = MCS_open(*t_tmpfile, kMCOpenFileModeWrite, False, False, 0)) == NULL)
+		if ((tstream = OXTS_open(*t_tmpfile, kOXTOpenFileModeWrite, False, False, 0)) == NULL)
 			return false;
 		IO_stat stat = IO_write(frames, sizeof(int1), size, tstream);
-		MCS_close(tstream);
+		OXTS_close(tstream);
 		if (stat != IO_NORMAL)
 		{
-			MCS_unlink(*t_tmpfile);
+			OXTS_unlink(*t_tmpfile);
 			return false;
 		}
-		r_file = MCValueRetain(*t_tmpfile);
+		r_file = OXTValueRetain(*t_tmpfile);
 		return true;
 	}
 	return false;
 }
 
-Boolean MCVideoClip::import(MCStringRef fname, IO_handle fstream)
+Boolean OXTVideoClip::import(OXTStringRef fname, IO_handle fstream)
 {
     uindex_t t_last_slash;
-    MCStringRef t_path;
-    if (MCStringLastIndexOfChar(fname, PATH_SEPARATOR, UINDEX_MAX, kMCCompareExact, t_last_slash))
-        /* UNCHECKED */ MCStringCopySubstring(fname, MCRangeMakeMinMax(t_last_slash + 1, MCStringGetLength(fname)), t_path);
+    OXTStringRef t_path;
+    if (OXTStringLastIndexOfChar(fname, PATH_SEPARATOR, UINDEX_MAX, kOXTCompareExact, t_last_slash))
+        /* UNCHECKED */ OXTStringCopySubstring(fname, OXTRangeMakeMinMax(t_last_slash + 1, OXTStringGetLength(fname)), t_path);
     else
-        t_path = MCValueRetain(fname);
+        t_path = OXTValueRetain(fname);
     
-	MCNewAutoNameRef t_path_name;
-    /* UNCHECKED */ MCNameCreateAndRelease(t_path, &t_path_name);
+	OXTNewAutoNameRef t_path_name;
+    /* UNCHECKED */ OXTNameCreateAndRelease(t_path, &t_path_name);
 	setname(*t_path_name);
-	size = (uint4)MCS_fsize(fstream);
+	size = (uint4)OXTS_fsize(fstream);
 	frames = new (nothrow) uint1[size];
-	if (MCS_readfixed(frames, size, fstream) != IO_NORMAL)
+	if (OXTS_readfixed(frames, size, fstream) != IO_NORMAL)
 		return False;
 	return True;
 }

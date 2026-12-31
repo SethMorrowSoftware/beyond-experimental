@@ -43,34 +43,34 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // Planes of more than 4 GB are refused now, as bitmaps are, and a picture
 // whose planes or colours cannot be made is not compressed.
 
-bool rle_split_planes(MCImageIndexedBitmap *p_src, uindex_t t_first_plane, uindex_t p_plane_count,
+bool rle_split_planes(OXTImageIndexedBitmap *p_src, uindex_t t_first_plane, uindex_t p_plane_count,
                       uint8_t *&r_planes, uindex_t &r_plane_stride);
 
-static MCColor s_palette[16] = {{0xffff, 0, 0}, {0, 0xffff, 0}, {0, 0, 0xffff}};
+static OXTColor s_palette[16] = {{0xffff, 0, 0}, {0, 0xffff, 0}, {0, 0, 0xffff}};
 
 // libFoundation started and stopped around each test, as the number tests
 // do: without it, memory that cannot be had ends the process (its error
-// for that is made when it starts, MCErrorThrowOutOfMemory)
+// for that is made when it starts, OXTErrorThrowOutOfMemory)
 class irle : public ::testing::Test
 {
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 	}
 
 	void TearDown() override
 	{
-		MCFinalize();
+		OXTFinalize();
 	}
 };
 
 // An indexed picture with these pixels (nil: none, for a picture whose
 // pixels must never be read), and colours from s_palette
-static MCImageIndexedBitmap picture(uint32_t p_width, uint32_t p_height, uint32_t p_colours,
+static OXTImageIndexedBitmap picture(uint32_t p_width, uint32_t p_height, uint32_t p_colours,
                                     uint32_t p_transparent, uint8_t *p_pixels)
 {
-	MCImageIndexedBitmap t_picture;
+	OXTImageIndexedBitmap t_picture;
 	t_picture.width = p_width;
 	t_picture.height = p_height;
 	t_picture.stride = p_width;
@@ -85,15 +85,15 @@ TEST_F(irle, a_picture_with_a_transparent_colour_comes_back_the_same)
 {
 	// Colour 0 and colour 1, with colour 2 transparent
 	uint8_t t_pixels[] = {0, 2, 1, 1, 0, 2};
-	MCImageIndexedBitmap t_picture = picture(3, 2, 3, 2, t_pixels);
+	OXTImageIndexedBitmap t_picture = picture(3, 2, 3, 2, t_pixels);
 
-	MCImageCompressedBitmap *t_compressed = nil;
-	ASSERT_TRUE(MCImageCompressRLE(&t_picture, t_compressed));
+	OXTImageCompressedBitmap *t_compressed = nil;
+	ASSERT_TRUE(OXTImageCompressRLE(&t_picture, t_compressed));
 	EXPECT_EQ(t_compressed->color_count, 2U);
 	EXPECT_NE(t_compressed->mask, nullptr);
 
-	MCImageBitmap *t_bitmap = nil;
-	ASSERT_TRUE(MCImageDecompressRLE(t_compressed, t_bitmap));
+	OXTImageBitmap *t_bitmap = nil;
+	ASSERT_TRUE(OXTImageDecompressRLE(t_compressed, t_bitmap));
 	ASSERT_EQ(t_bitmap->width, 3U);
 	ASSERT_EQ(t_bitmap->height, 2U);
 	for (uint32_t y = 0; y < 2; y++)
@@ -101,7 +101,7 @@ TEST_F(irle, a_picture_with_a_transparent_colour_comes_back_the_same)
 		{
 			uint32_t t_pixel = t_bitmap->data[y * t_bitmap->stride / 4 + x];
 			uint8_t t_red, t_green, t_blue, t_alpha;
-			MCGPixelUnpackNative(t_pixel, t_red, t_green, t_blue, t_alpha);
+			OXTGPixelUnpackNative(t_pixel, t_red, t_green, t_blue, t_alpha);
 			uint8_t t_index = t_pixels[y * 3 + x];
 			if (t_index == 2)
 				EXPECT_EQ(t_alpha, 0) << x << "," << y;
@@ -113,8 +113,8 @@ TEST_F(irle, a_picture_with_a_transparent_colour_comes_back_the_same)
 			}
 		}
 
-	MCImageFreeBitmap(t_bitmap);
-	MCImageFreeCompressedBitmap(t_compressed);
+	OXTImageFreeBitmap(t_bitmap);
+	OXTImageFreeCompressedBitmap(t_compressed);
 }
 
 // A picture of p_width by p_height, of which one is 0, compressed and
@@ -127,11 +127,11 @@ static void check_picture_with_no_pixels(uint32_t p_width, uint32_t p_height)
 {
 	SCOPED_TRACE(::testing::Message() << p_width << "x" << p_height);
 
-	MCImageBitmap *t_picture = nil;
-	ASSERT_TRUE(MCImageBitmapCreate(p_width, p_height, t_picture));
+	OXTImageBitmap *t_picture = nil;
+	ASSERT_TRUE(OXTImageBitmapCreate(p_width, p_height, t_picture));
 
-	MCImageCompressedBitmap *t_compressed = nil;
-	ASSERT_TRUE(MCImageCompressRLE(t_picture, t_compressed));
+	OXTImageCompressedBitmap *t_compressed = nil;
+	ASSERT_TRUE(OXTImageCompressRLE(t_picture, t_compressed));
 	EXPECT_EQ(t_compressed->compression, uint32_t(F_RLE));
 	EXPECT_EQ(t_compressed->width, p_width);
 	EXPECT_EQ(t_compressed->height, p_height);
@@ -142,17 +142,17 @@ static void check_picture_with_no_pixels(uint32_t p_width, uint32_t p_height)
 	EXPECT_EQ(t_compressed->plane_sizes[0], 0U);
 	EXPECT_EQ(t_compressed->mask, nullptr);
 
-	MCImageBitmap *t_bitmap = nil;
-	EXPECT_TRUE(MCImageDecompressRLE(t_compressed, t_bitmap));
+	OXTImageBitmap *t_bitmap = nil;
+	EXPECT_TRUE(OXTImageDecompressRLE(t_compressed, t_bitmap));
 	if (t_bitmap != nil)
 	{
 		EXPECT_EQ(t_bitmap->width, p_width);
 		EXPECT_EQ(t_bitmap->height, p_height);
 	}
 
-	MCImageFreeBitmap(t_bitmap);
-	MCImageFreeCompressedBitmap(t_compressed);
-	MCImageFreeBitmap(t_picture);
+	OXTImageFreeBitmap(t_bitmap);
+	OXTImageFreeCompressedBitmap(t_compressed);
+	OXTImageFreeBitmap(t_picture);
 }
 
 TEST_F(irle, a_picture_with_no_pixels_has_a_colour_and_no_data)
@@ -170,17 +170,17 @@ TEST_F(irle, planes_of_more_than_4_gb_are_refused)
 	// A plane's rows are 4 bytes for a picture up to 32 pixels wide: two
 	// planes of 2^29 rows are 4 GB, which wrapped round to a buffer of 1
 	// byte. Refused before a pixel is read (this picture has none).
-	MCImageIndexedBitmap t_tall = picture(1, 0x20000000, 2, 256, nil);
+	OXTImageIndexedBitmap t_tall = picture(1, 0x20000000, 2, 256, nil);
 	EXPECT_FALSE(rle_split_planes(&t_tall, 0, 2, t_planes, t_stride));
 	EXPECT_EQ(t_planes, nullptr);
 
 	// One plane of 2^30 rows is 4 GB too
-	MCImageIndexedBitmap t_taller = picture(1, 0x40000000, 1, 256, nil);
+	OXTImageIndexedBitmap t_taller = picture(1, 0x40000000, 1, 256, nil);
 	EXPECT_FALSE(rle_split_planes(&t_taller, 0, 1, t_planes, t_stride));
 	EXPECT_EQ(t_planes, nullptr);
 
 	// The 600 million rows of the BMP, with its two colours
-	MCImageIndexedBitmap t_bmp = picture(1, 600000000, 2, 1, nil);
+	OXTImageIndexedBitmap t_bmp = picture(1, 600000000, 2, 1, nil);
 	EXPECT_FALSE(rle_split_planes(&t_bmp, 0, 2, t_planes, t_stride));
 	EXPECT_EQ(t_planes, nullptr);
 }
@@ -188,14 +188,14 @@ TEST_F(irle, planes_of_more_than_4_gb_are_refused)
 TEST_F(irle, a_picture_whose_planes_are_refused_is_not_compressed)
 {
 	// A transparent colour, whose plane was read through nil
-	MCImageIndexedBitmap t_bmp = picture(1, 600000000, 2, 1, nil);
-	MCImageCompressedBitmap *t_compressed = nil;
-	EXPECT_FALSE(MCImageCompressRLE(&t_bmp, t_compressed));
+	OXTImageIndexedBitmap t_bmp = picture(1, 600000000, 2, 1, nil);
+	OXTImageCompressedBitmap *t_compressed = nil;
+	EXPECT_FALSE(OXTImageCompressRLE(&t_bmp, t_compressed));
 	EXPECT_EQ(t_compressed, nullptr);
 
 	// and none
-	MCImageIndexedBitmap t_opaque = picture(1, 600000000, 2, 256, nil);
-	EXPECT_FALSE(MCImageCompressRLE(&t_opaque, t_compressed));
+	OXTImageIndexedBitmap t_opaque = picture(1, 600000000, 2, 256, nil);
+	EXPECT_FALSE(OXTImageCompressRLE(&t_opaque, t_compressed));
 	EXPECT_EQ(t_compressed, nullptr);
 }
 
@@ -216,7 +216,7 @@ TEST_F(irle, a_picture_whose_planes_are_refused_is_not_compressed)
 // compressor cannot have the memory the picture needs: it must fail, not end
 // the engine. Exit status 0 when it failed, 1 when it compressed the picture
 // (with _exit: the child must not write out what the parent has buffered).
-static void compress_without_memory(MCImageIndexedBitmap p_picture)
+static void compress_without_memory(OXTImageIndexedBitmap p_picture)
 {
 	unsigned long t_pages = 0;
 	FILE *t_statm = fopen("/proc/self/statm", "r");
@@ -227,8 +227,8 @@ static void compress_without_memory(MCImageIndexedBitmap p_picture)
 	t_limit.rlim_cur = t_limit.rlim_max = t_pages * (unsigned long)sysconf(_SC_PAGESIZE) + (64UL << 20);
 	if (setrlimit(RLIMIT_AS, &t_limit) != 0)
 		_exit(2);
-	MCImageCompressedBitmap *t_compressed = nil;
-	_exit(MCImageCompressRLE(&p_picture, t_compressed) ? 1 : 0);
+	OXTImageCompressedBitmap *t_compressed = nil;
+	_exit(OXTImageCompressRLE(&p_picture, t_compressed) ? 1 : 0);
 }
 
 class irle_death : public irle

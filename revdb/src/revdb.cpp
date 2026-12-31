@@ -51,7 +51,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define istrdup strdup
 
 static unsigned int idcounter = 0;
-char *MCS_resolvepath(const char *path);
+char *OXTS_resolvepath(const char *path);
 static char *revdbdriverpaths = NULL;
 static Bool REVDBinited = True;
 unsigned int *DBObject::idcounter = NULL;
@@ -2277,7 +2277,7 @@ extern "C"
 #endif
 }
 
-void MCCefFinalise(void);
+void OXTCefFinalise(void);
 void shutdownXtable(void)
 {
     REVDB_QUIT();

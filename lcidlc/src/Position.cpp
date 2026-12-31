@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <stdio.h>
 
 #include "Position.h"
@@ -22,7 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 Position PositionMake(uint32_t p_row, uint32_t p_column)
 {
-	return MCMin(1023U, p_column) | (p_row << 10);
+	return OXTMin(1023U, p_column) | (p_row << 10);
 }
 
 const char *PositionDescribe(Position p_position)

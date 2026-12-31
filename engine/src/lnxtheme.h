@@ -18,10 +18,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_LINUX_THEME__
-#define __MC_LINUX_THEME__
+#ifndef __OXT_LINUX_THEME__
+#define __OXT_LINUX_THEME__
 
-#ifndef __MC_THEME__
+#ifndef __OXT_THEME__
 #include "mctheme.h"
 #endif
 
@@ -29,17 +29,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "theme-geometry.h"
 
 // What the theme draws, and where. (A page that is printed keeps this, and draws it later)
-struct MCThemeDrawInfo
+struct OXTThemeDrawInfo
 {
-	MCThemePictureKey picture;
+	OXTThemePictureKey picture;
 	// It is as large as the picture, except for a tab, which leaves out its last line
-	MCRectangle rect;
+	OXTRectangle rect;
 };
 
 // To be called when the theme is another one: the pictures that are kept are of the one before
-void MCThemeGtkForgetPictures(void);
+void OXTThemeGtkForgetPictures(void);
 
-class MCNativeTheme: public MCTheme
+class OXTNativeTheme: public OXTTheme
 {
 public:
 	Boolean load();
@@ -47,26 +47,26 @@ public:
 	uint2 getthemefamilyid();
 	Boolean iswidgetsupported(Widget_Type wtype);
 	virtual int4 getmetric(Widget_Metric wmetric);
-	virtual void getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetric, const MCRectangle &srect,
-	                           MCRectangle &drect);
+	virtual void getwidgetrect(const OXTWidgetInfo &winfo, Widget_Metric wmetric, const OXTRectangle &srect,
+	                           OXTRectangle &drect);
 	Boolean getthemepropbool(Widget_ThemeProps themeprop);
-	Boolean drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &d);
-	Widget_Part hittest(const MCWidgetInfo &winfo, int2 mx, int2 my, const MCRectangle &drect);
+	Boolean drawwidget(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &d);
+	Widget_Part hittest(const OXTWidgetInfo &winfo, int2 mx, int2 my, const OXTRectangle &drect);
 	void unload();
 
-	// MW-2011-09-14: [[ Bug 9719 ]] Override to return the actual sizeof(MCThemeDrawInfo).
+	// MW-2011-09-14: [[ Bug 9719 ]] Override to return the actual sizeof(OXTThemeDrawInfo).
 	virtual uint32_t getthemedrawinfosize(void);
 
 private:
-	void drawScrollbar(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &drect);
-	void drawSlider(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &drect);
-	void drawprogressbar(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &drect);
-	void drawpart(MCDC *dc, const MCWidgetInfo& winfo, Widget_Part p_part, Widget_Type p_type, const MCRectangle& p_rect);
-	void drawfieldframe(MCDC *dc, const MCWidgetInfo& winfo, const MCRectangle& drect);
+	void drawScrollbar(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &drect);
+	void drawSlider(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &drect);
+	void drawprogressbar(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &drect);
+	void drawpart(OXTDC *dc, const OXTWidgetInfo& winfo, Widget_Part p_part, Widget_Type p_type, const OXTRectangle& p_rect);
+	void drawfieldframe(OXTDC *dc, const OXTWidgetInfo& winfo, const OXTRectangle& drect);
 #ifdef _LINUX_GTK3
-	void drawfieldfill(MCDC *dc, const MCRectangle& drect);
+	void drawfieldfill(OXTDC *dc, const OXTRectangle& drect);
 #endif
-	MCThemeScrollbarParts getscrollbarparts(const MCWidgetInfo& winfo, const MCRectangle& srect);
+	OXTThemeScrollbarParts getscrollbarparts(const OXTWidgetInfo& winfo, const OXTRectangle& srect);
 };
 
 #endif

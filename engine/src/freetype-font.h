@@ -14,9 +14,13 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_FREETYPE_FONT_H__
-#define __MC_FREETYPE_FONT_H__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-bool MCFreeTypeGetFontInfoFromData(FT_Library p_library, MCDataRef p_data, MCStringRef &r_name, MCStringRef &r_family, MCCustomFontStyle &r_style);
+#ifndef __OXT_FREETYPE_FONT_H__
+#define __OXT_FREETYPE_FONT_H__
 
-#endif //__MC_FREETYPE_FONT_H__
+bool OXTFreeTypeGetFontInfoFromData(FT_Library p_library, OXTDataRef p_data, OXTStringRef &r_name, OXTStringRef &r_family, OXTCustomFontStyle &r_style);
+
+#endif //__OXT_FREETYPE_FONT_H__

@@ -39,17 +39,17 @@
 // Identity function used by templates for cases where no case folding is
 // required.
 inline
-char_t __MCNativeChar_NoFold(char_t p_char)
+char_t __OXTNativeChar_NoFold(char_t p_char)
 {
     return p_char;
 }
 
 // Return the folded version of 'char'.
 inline
-char_t __MCNativeChar_Fold(char_t p_char)
+char_t __OXTNativeChar_Fold(char_t p_char)
 {
 #if defined(__WINDOWS_1252__) || defined(__ISO_8859_1__)
-	static const char_t kMCStringFoldWindows1252_Mapping[256] =
+	static const char_t kOXTStringFoldWindows1252_Mapping[256] =
 	{
 		0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
 		0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f,
@@ -68,9 +68,9 @@ char_t __MCNativeChar_Fold(char_t p_char)
 		0xe0, 0xe1, 0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xeb, 0xec, 0xed, 0xee, 0xef,
 		0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8, 0xf9, 0xfa, 0xfb, 0xfc, 0xfd, 0xfe, 0xff,
 	};
-	return kMCStringFoldWindows1252_Mapping[p_char];
+	return kOXTStringFoldWindows1252_Mapping[p_char];
 #elif defined(__MACROMAN__)
-	static const char_t kMCStringFoldMacRoman_Mapping[256] =
+	static const char_t kOXTStringFoldMacRoman_Mapping[256] =
 	{
 		0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
 		0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f,
@@ -89,7 +89,7 @@ char_t __MCNativeChar_Fold(char_t p_char)
 		0xe0, 0xe1, 0xe2, 0xe3, 0xe4, 0x89, 0x90, 0x87, 0x91, 0x8f, 0x92, 0x94, 0x95, 0x93, 0x97, 0x99,
 		0xf0, 0x98, 0x9c, 0x9e, 0x9d, 0xf5, 0xf6, 0xf7, 0xf8, 0xf9, 0xfa, 0xfb, 0xfc, 0xfd, 0xfe, 0xff,
 	};
-	return kMCStringFoldMacRoman_Mapping[p_char];
+	return kOXTStringFoldMacRoman_Mapping[p_char];
 #else
 #error Unknown native encoding
 #endif
@@ -98,11 +98,11 @@ char_t __MCNativeChar_Fold(char_t p_char)
 // Return the folded version of 'char' into 'folded_char', and return true if
 // the char is cased (i.e. there exists c' != c s.t. fold(c') == c).
 static inline bool
-__MCNativeChar_CheckedFold(char_t p_char,
+__OXTNativeChar_CheckedFold(char_t p_char,
                            char_t& r_folded_char)
 {
 	/* These bit-tables can be automatically generated from the tables
-	 in __MCNativeChar__Fold() and __MCNativeChar_Uppercase() using a
+	 in __OXTNativeChar__Fold() and __OXTNativeChar_Uppercase() using a
 	 script like:
 
 	 function MakeCheckMap pLowerMap, pUpperMap
@@ -131,7 +131,7 @@ __MCNativeChar_CheckedFold(char_t p_char,
 	uint8_t t_hi = p_char >> 5;
 	uint8_t t_lo = p_char & 0x1F;
 #if defined(__WINDOWS_1252__) || defined(__ISO_8859_1__)
-	static const uint32_t kMCStringCheckFoldWindows1252_Mapping[8] =
+	static const uint32_t kOXTStringCheckFoldWindows1252_Mapping[8] =
 		{
 			0x00000000U,
 			0x00000000U,
@@ -142,13 +142,13 @@ __MCNativeChar_CheckedFold(char_t p_char,
 			0x7F7FFFFFU,
 			0xFF7FFFFFU,
 		};
-	if (!(kMCStringCheckFoldWindows1252_Mapping[t_hi] & (1 << t_lo)))
+	if (!(kOXTStringCheckFoldWindows1252_Mapping[t_hi] & (1 << t_lo)))
 	{
 		r_folded_char = p_char;
 		return false;
 	}
 #elif defined(__MACROMAN__)
-	static const uint32_t kMCStringCheckFoldMacRoman_Mapping[8] =
+	static const uint32_t kOXTStringCheckFoldMacRoman_Mapping[8] =
 		{
 			0x00000000U,
 			0x00000000U,
@@ -159,7 +159,7 @@ __MCNativeChar_CheckedFold(char_t p_char,
 			0x0300F800U,
 			0x003EFFE0U,
 		};
-	if (!(kMCStringCheckFoldMacRoman_Mapping[t_hi] & (1 << t_lo)))
+	if (!(kOXTStringCheckFoldMacRoman_Mapping[t_hi] & (1 << t_lo)))
 	{
 		r_folded_char = p_char;
 		return false;
@@ -167,24 +167,24 @@ __MCNativeChar_CheckedFold(char_t p_char,
 #else
 	#error Unknown native encoding
 #endif
-    r_folded_char = __MCNativeChar_Fold(p_char);
+    r_folded_char = __OXTNativeChar_Fold(p_char);
     return true;
 }
 
 // Fold 'length' characters in 'chars', placing them into 'out_chars'.
 static inline void
-__MCNativeStr_Fold(const char_t *p_chars,
+__OXTNativeStr_Fold(const char_t *p_chars,
                    size_t p_length,
                    char_t *r_out_chars)
 {
     for(; p_length > 0; p_length -= 1)
-        *r_out_chars++ = __MCNativeChar_Fold(*p_chars++);
+        *r_out_chars++ = __OXTNativeChar_Fold(*p_chars++);
 }
 
 // Fold 'length' characters in 'chars', placing them into 'out_chars'.
 // The function returns true if at least one of the chars is cased.
 static inline bool
-__MCNativeStr_CheckedFold(const char_t *p_chars,
+__OXTNativeStr_CheckedFold(const char_t *p_chars,
                           size_t p_length,
                           char_t *r_out_char)
 {
@@ -193,7 +193,7 @@ __MCNativeStr_CheckedFold(const char_t *p_chars,
     
     for(; p_length > 0; p_length -= 1)
     {
-        if (__MCNativeChar_CheckedFold(*p_chars++, *r_out_char++))
+        if (__OXTNativeChar_CheckedFold(*p_chars++, *r_out_char++))
         {
             t_needs_fold = true;
             break;
@@ -201,7 +201,7 @@ __MCNativeStr_CheckedFold(const char_t *p_chars,
     }
     
     for(; p_length > 0; p_length -= 1)
-        *r_out_char++ = __MCNativeChar_Fold(*p_chars++);
+        *r_out_char++ = __OXTNativeChar_Fold(*p_chars++);
 
     return t_needs_fold;
 }
@@ -210,17 +210,17 @@ __MCNativeStr_CheckedFold(const char_t *p_chars,
 
 // Return the lower-case version of 'char'.
 static inline
-char_t __MCNativeChar_Lowercase(char_t p_char)
+char_t __OXTNativeChar_Lowercase(char_t p_char)
 {
-    return __MCNativeChar_Fold(p_char);
+    return __OXTNativeChar_Fold(p_char);
 }
 
 // Return the upper-case version of 'char'.
 static inline
-char_t __MCNativeChar_Uppercase(char_t p_char)
+char_t __OXTNativeChar_Uppercase(char_t p_char)
 {
 #if defined(__WINDOWS_1252__) || defined(__ISO_8859_1__)
-	static char_t kMCStringUppercaseWindows1252_Mapping[256] =
+	static char_t kOXTStringUppercaseWindows1252_Mapping[256] =
 	{
 		0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
 		0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f,
@@ -239,9 +239,9 @@ char_t __MCNativeChar_Uppercase(char_t p_char)
 		0xc0, 0xc1, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xcb, 0xcc, 0xcd, 0xce, 0xcf,
 		0xd0, 0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xf7, 0xd8, 0xd9, 0xda, 0xdb, 0xdc, 0xdd, 0xde, 0x9f,
 	};
-	return kMCStringUppercaseWindows1252_Mapping[p_char];
+	return kOXTStringUppercaseWindows1252_Mapping[p_char];
 #elif defined(__MACROMAN__)
-	static char_t kMCStringUppercaseMacRoman_Mapping[256] =
+	static char_t kOXTStringUppercaseMacRoman_Mapping[256] =
 	{
 		0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
 		0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f,
@@ -260,7 +260,7 @@ char_t __MCNativeChar_Uppercase(char_t p_char)
 		0xe0, 0xe1, 0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xeb, 0xec, 0xed, 0xee, 0xef,
 		0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0x49, 0xf6, 0xf7, 0xf8, 0xf9, 0xfa, 0xfb, 0xfc, 0xfd, 0xfe, 0xff,
 	};
-	return kMCStringUppercaseMacRoman_Mapping[p_char];
+	return kOXTStringUppercaseMacRoman_Mapping[p_char];
 #else
 #error Unknown native encoding
 #endif
@@ -270,7 +270,7 @@ char_t __MCNativeChar_Uppercase(char_t p_char)
 
 // Compare two uncased or prefolded chars for caseless equality.
 inline bool
-__MCNativeChar_Equal_Unfolded(char_t p_left,
+__OXTNativeChar_Equal_Unfolded(char_t p_left,
                               char_t p_right)
 {
     return p_left == p_right;
@@ -279,11 +279,11 @@ __MCNativeChar_Equal_Unfolded(char_t p_left,
 // Compare an unfolded char with an uncased or prefolded char for caseless
 // equality.
 inline bool
-__MCNativeChar_Equal_Prefolded(char_t p_left,
+__OXTNativeChar_Equal_Prefolded(char_t p_left,
                                char_t p_folded_right)
 {
     if (p_left != p_folded_right)
-        return __MCNativeChar_Fold(p_left) ==
+        return __OXTNativeChar_Fold(p_left) ==
                 p_folded_right;
     
     return true;
@@ -291,67 +291,67 @@ __MCNativeChar_Equal_Prefolded(char_t p_left,
 
 // Compare two unfolded chars for caseless equality.
 inline bool
-__MCNativeChar_Equal_Folded(char_t p_left,
+__OXTNativeChar_Equal_Folded(char_t p_left,
                             char_t p_right)
 {
     if (p_left != p_right)
-        return __MCNativeChar_Fold(p_left) ==
-                __MCNativeChar_Fold(p_right);
+        return __OXTNativeChar_Fold(p_left) ==
+                __OXTNativeChar_Fold(p_right);
     
     return true;
 }
 
 // The place of a native char in the order of strings: the Unicode codepoint
-// it maps to. MCUnicodeCompare orders strings by codepoint, so this keeps a
+// it maps to. OXTUnicodeCompare orders strings by codepoint, so this keeps a
 // string's order the same whether it is held as native chars or as UTF-16;
 // comparing the native char codes themselves sorted Windows-1252's 0x80-0x9F
 // (the euro sign, curly quotes, dashes...) and most of Mac Roman's upper half
 // differently in the two forms, so sort and < depended on how a string had
 // been made. (Equality does not change: the mapping is one-to-one.)
 static inline ssize_t
-__MCNativeChar_Ordinal(char_t p_char)
+__OXTNativeChar_Ordinal(char_t p_char)
 {
 #if defined(__ISO_8859_1__)
     return p_char;
 #else
     if (p_char < 0x80)
         return p_char;
-    return MCUnicodeCharMapFromNative(p_char);
+    return OXTUnicodeCharMapFromNative(p_char);
 #endif
 }
 
 // Compare two uncased or prefolded chars.
 inline ssize_t
-__MCNativeChar_Compare_Unfolded(char_t p_left,
+__OXTNativeChar_Compare_Unfolded(char_t p_left,
                                 char_t p_right)
 {
     if (p_left != p_right)
-        return __MCNativeChar_Ordinal(p_left) -
-                __MCNativeChar_Ordinal(p_right);
+        return __OXTNativeChar_Ordinal(p_left) -
+                __OXTNativeChar_Ordinal(p_right);
 
     return 0;
 }
 
 // Compare an unfolded char with an uncased or prefolded char.
 inline ssize_t
-__MCNativeChar_Compare_Prefolded(char_t p_left,
+__OXTNativeChar_Compare_Prefolded(char_t p_left,
                                  char_t p_folded_right)
 {
     if (p_left != p_folded_right)
-        return __MCNativeChar_Ordinal(__MCNativeChar_Fold(p_left)) -
-                __MCNativeChar_Ordinal(p_folded_right);
+        return __OXTNativeChar_Ordinal(__OXTNativeChar_Fold(p_left)) -
+                __OXTNativeChar_Ordinal(p_folded_right);
 
     return 0;
 }
 
 // Compare two unfolded chars.
 inline ssize_t
-__MCNativeChar_Compare_Folded(char_t p_left,
+__OXTNativeChar_Compare_Folded(char_t p_left,
                               char_t p_right)
 {
     if (p_left != p_right)
-        return __MCNativeChar_Ordinal(__MCNativeChar_Fold(p_left)) -
-                __MCNativeChar_Ordinal(__MCNativeChar_Fold(p_right));
+        return __OXTNativeChar_Ordinal(__OXTNativeChar_Fold(p_left)) -
+                __OXTNativeChar_Ordinal(__OXTNativeChar_Fold(p_right));
 
     return 0;
 }
@@ -361,7 +361,7 @@ __MCNativeChar_Compare_Folded(char_t p_left,
 // Check the two strings for equality, using the given char comparison method.
 template<bool (*CharEqual)(char_t left, char_t right)>
 static inline bool
-__MCNativeStr_Equal(const char_t *p_left_chars,
+__OXTNativeStr_Equal(const char_t *p_left_chars,
                     size_t p_left_length,
                     const char_t *p_right_chars,
                     size_t p_right_length)
@@ -386,7 +386,7 @@ __MCNativeStr_Equal(const char_t *p_left_chars,
 // Compare two strings, using the given char comparison method.
 template<ssize_t (*CharCompare)(char_t left, char_t right)>
 static inline ssize_t
-__MCNativeStr_Compare(const char_t *p_left_chars,
+__OXTNativeStr_Compare(const char_t *p_left_chars,
                       size_t p_left_length,
                       const char_t *p_right_chars,
                       size_t p_right_length)
@@ -412,7 +412,7 @@ __MCNativeStr_Compare(const char_t *p_left_chars,
 // comparison method. The length of the shared prefix is returned.
 template<bool (*CharEqual)(char_t left, char_t right)>
 static inline size_t
-__MCNativeStr_Prefix(const char_t *p_left_chars,
+__OXTNativeStr_Prefix(const char_t *p_left_chars,
                      size_t p_left_length,
                      const char_t *p_right_chars,
                      size_t p_right_length)
@@ -442,7 +442,7 @@ __MCNativeStr_Prefix(const char_t *p_left_chars,
 // comparison method. The length of the shared suffix is returned.
 template<bool (*CharEqual)(char_t left, char_t right)>
 static inline size_t
-__MCNativeStr_Suffix(const char_t *p_left_chars,
+__OXTNativeStr_Suffix(const char_t *p_left_chars,
                      size_t p_left_length,
                      const char_t *p_right_chars,
                      size_t p_right_length)
@@ -474,12 +474,12 @@ __MCNativeStr_Suffix(const char_t *p_left_chars,
 // Return the hash of the given string, using the given char folding method.
 template<char_t (*CharFold)(char_t chr)>
 static inline hash_t
-__MCNativeStr_Hash(const char_t *p_chars,
+__OXTNativeStr_Hash(const char_t *p_chars,
                    size_t p_char_count)
 {
-    MCHashCharsContext t_context;
+    OXTHashCharsContext t_context;
     while (p_char_count--)
-        t_context.consume(MCUnicodeCharMapFromNative(CharFold(*p_chars++)));
+        t_context.consume(OXTUnicodeCharMapFromNative(CharFold(*p_chars++)));
     return t_context;
 }
 
@@ -500,7 +500,7 @@ __MCNativeStr_Hash(const char_t *p_chars,
 // found occurrence is also returned.
 
 template<bool (*CharEqual)(char_t left, char_t right)>
-struct __MCNativeStr_Forward
+struct __OXTNativeStr_Forward
 {
     static inline size_t CharScan(const char_t *p_haystack_chars,
                                   size_t p_haystack_length,
@@ -557,7 +557,7 @@ struct __MCNativeStr_Forward
         size_t t_offset = 0;
         while(t_char_offset <= p_haystack_length)
         {
-            if (__MCNativeStr_Equal<CharEqual>(p_haystack_chars + t_char_offset,
+            if (__OXTNativeStr_Equal<CharEqual>(p_haystack_chars + t_char_offset,
                                                p_needle_length,
                                                p_needle_chars,
                                                p_needle_length))
@@ -583,7 +583,7 @@ struct __MCNativeStr_Forward
 };
 
 template<bool (*CharEqual)(char_t left, char_t right)>
-struct __MCNativeStr_Reverse
+struct __OXTNativeStr_Reverse
 {
     static inline size_t CharScan(const char_t *p_haystack_chars,
                                   size_t p_haystack_length,
@@ -640,7 +640,7 @@ struct __MCNativeStr_Reverse
         size_t t_offset = 0;
         while(t_char_offset > 0)
         {
-            if (__MCNativeStr_Equal<CharEqual>(p_haystack_chars + t_char_offset - 1,
+            if (__OXTNativeStr_Equal<CharEqual>(p_haystack_chars + t_char_offset - 1,
                                                p_needle_length,
                                                p_needle_chars,
                                                p_needle_length))
@@ -675,96 +675,96 @@ struct __MCNativeStr_Reverse
 #define __NATIVEOP_PREFOLD_LIMIT 64
 
 // Returns true if the given string options require folded comparison.
-static inline bool __MCNativeOp_IsFolded(MCStringOptions p_options)
+static inline bool __OXTNativeOp_IsFolded(OXTStringOptions p_options)
 {
-    return p_options >= kMCStringOptionCompareFolded;
+    return p_options >= kOXTStringOptionCompareFolded;
 }
 
 // Compare the two strings for equality, taking into account the given options.
-static bool __MCNativeOp_IsEqualTo(const char_t *p_left_chars,
+static bool __OXTNativeOp_IsEqualTo(const char_t *p_left_chars,
                                    size_t p_left_length,
                                    const char_t *p_right_chars,
                                    size_t p_right_length,
-                                   MCStringOptions p_options)
+                                   OXTStringOptions p_options)
 {
-    if (__MCNativeOp_IsFolded(p_options))
-        return __MCNativeStr_Equal<__MCNativeChar_Equal_Folded>(p_left_chars,
+    if (__OXTNativeOp_IsFolded(p_options))
+        return __OXTNativeStr_Equal<__OXTNativeChar_Equal_Folded>(p_left_chars,
                                                                 p_left_length,
                                                                 p_right_chars,
                                                                 p_right_length);
     
-    return __MCNativeStr_Equal<__MCNativeChar_Equal_Unfolded>(p_left_chars,
+    return __OXTNativeStr_Equal<__OXTNativeChar_Equal_Unfolded>(p_left_chars,
                                                               p_left_length,
                                                               p_right_chars,
                                                               p_right_length);
 }
 
 // Compare the two strings, taking into account the given options.
-static ssize_t __MCNativeOp_CompareTo(const char_t *p_left_chars,
+static ssize_t __OXTNativeOp_CompareTo(const char_t *p_left_chars,
                                       size_t p_left_length,
                                       const char_t *p_right_chars,
                                       size_t p_right_length,
-                                      MCStringOptions p_options)
+                                      OXTStringOptions p_options)
 {
-    if (__MCNativeOp_IsFolded(p_options))
-        return __MCNativeStr_Compare<__MCNativeChar_Compare_Folded>(p_left_chars,
+    if (__OXTNativeOp_IsFolded(p_options))
+        return __OXTNativeStr_Compare<__OXTNativeChar_Compare_Folded>(p_left_chars,
                                                                     p_left_length,
                                                                     p_right_chars,
                                                                     p_right_length);
     
-    return __MCNativeStr_Compare<__MCNativeChar_Compare_Unfolded>(p_left_chars,
+    return __OXTNativeStr_Compare<__OXTNativeChar_Compare_Unfolded>(p_left_chars,
                                                                   p_left_length,
                                                                   p_right_chars,
                                                                   p_right_length);
 }
 
 // Hash the given string, taking into account the given options.
-static hash_t __MCNativeOp_Hash(const char_t *p_chars,
+static hash_t __OXTNativeOp_Hash(const char_t *p_chars,
                                 size_t p_char_count,
-                                MCStringOptions p_options)
+                                OXTStringOptions p_options)
 {
-    if (__MCNativeOp_IsFolded(p_options))
-        return __MCNativeStr_Hash<__MCNativeChar_Fold>(p_chars,
+    if (__OXTNativeOp_IsFolded(p_options))
+        return __OXTNativeStr_Hash<__OXTNativeChar_Fold>(p_chars,
                                                        p_char_count);
 
-    return __MCNativeStr_Hash<__MCNativeChar_NoFold>(p_chars,
+    return __OXTNativeStr_Hash<__OXTNativeChar_NoFold>(p_chars,
                                                      p_char_count);
 }
 
 // OXT-Beyond: Hash the given string of native chars that is held as UTF-16, so
 // that it has the hash that the same string has when it is held as native chars.
-static hash_t __MCNativeOp_HashWide(const unichar_t *p_chars,
+static hash_t __OXTNativeOp_HashWide(const unichar_t *p_chars,
                                     size_t p_char_count,
-                                    MCStringOptions p_options)
+                                    OXTStringOptions p_options)
 {
-    MCHashCharsContext t_context;
+    OXTHashCharsContext t_context;
     while (p_char_count--)
     {
         char_t t_char;
-        if (!MCUnicodeCharMapToNative(*p_chars++, t_char))
+        if (!OXTUnicodeCharMapToNative(*p_chars++, t_char))
             t_char = '?';
-        if (__MCNativeOp_IsFolded(p_options))
-            t_char = __MCNativeChar_Fold(t_char);
-        t_context.consume(MCUnicodeCharMapFromNative(t_char));
+        if (__OXTNativeOp_IsFolded(p_options))
+            t_char = __OXTNativeChar_Fold(t_char);
+        t_context.consume(OXTUnicodeCharMapFromNative(t_char));
     }
     return t_context;
 }
 
 // Return the length of maximum shared prefix of the two strings, taking into
 // account the given options.
-static size_t __MCNativeOp_SharedPrefix(const char_t *p_left_chars,
+static size_t __OXTNativeOp_SharedPrefix(const char_t *p_left_chars,
                                         size_t p_left_length,
                                         const char_t *p_right_chars,
                                         size_t p_right_length,
-                                        MCStringOptions p_options)
+                                        OXTStringOptions p_options)
 {
-    if (__MCNativeOp_IsFolded(p_options))
-        return __MCNativeStr_Prefix<__MCNativeChar_Equal_Folded>(p_left_chars,
+    if (__OXTNativeOp_IsFolded(p_options))
+        return __OXTNativeStr_Prefix<__OXTNativeChar_Equal_Folded>(p_left_chars,
                                                                  p_left_length,
                                                                  p_right_chars,
                                                                  p_right_length);
     
-    return __MCNativeStr_Prefix<__MCNativeChar_Equal_Unfolded>(p_left_chars,
+    return __OXTNativeStr_Prefix<__OXTNativeChar_Equal_Unfolded>(p_left_chars,
                                                                p_left_length,
                                                                p_right_chars,
                                                                p_right_length);
@@ -772,19 +772,19 @@ static size_t __MCNativeOp_SharedPrefix(const char_t *p_left_chars,
 
 // Return the length of maximum shared suffix of the two strings, taking into
 // account the given options.
-static size_t __MCNativeOp_SharedSuffix(const char_t *p_left_chars,
+static size_t __OXTNativeOp_SharedSuffix(const char_t *p_left_chars,
                                         size_t p_left_length,
                                         const char_t *p_right_chars,
                                         size_t p_right_length,
-                                        MCStringOptions p_options)
+                                        OXTStringOptions p_options)
 {
-    if (__MCNativeOp_IsFolded(p_options))
-        return __MCNativeStr_Suffix<__MCNativeChar_Equal_Folded>(p_left_chars,
+    if (__OXTNativeOp_IsFolded(p_options))
+        return __OXTNativeStr_Suffix<__OXTNativeChar_Equal_Folded>(p_left_chars,
                                                                  p_left_length,
                                                                  p_right_chars,
                                                                  p_right_length);
     
-    return __MCNativeStr_Suffix<__MCNativeChar_Equal_Unfolded>(p_left_chars,
+    return __OXTNativeStr_Suffix<__OXTNativeChar_Equal_Unfolded>(p_left_chars,
                                                                p_left_length,
                                                                p_right_chars,
                                                                p_right_length);
@@ -793,12 +793,12 @@ static size_t __MCNativeOp_SharedSuffix(const char_t *p_left_chars,
 // Perform the appropriate direction 'scan' operation with the given parameters.
 // The direction is determined by the classed used for 'Actions'.
 template<template<bool (*CharEqual)(char_t left, char_t right)> class Actions>
-static size_t __MCNativeOp_Scan(const char_t *p_haystack_chars,
+static size_t __OXTNativeOp_Scan(const char_t *p_haystack_chars,
                                 size_t p_haystack_length,
                                 const char_t *p_needle_chars,
                                 size_t p_needle_length,
                                 size_t p_max_count,
-                                MCStringOptions p_options,
+                                OXTStringOptions p_options,
                                 size_t *r_offset)
 {
 	char_t t_folded_needle_char;
@@ -807,7 +807,7 @@ static size_t __MCNativeOp_Scan(const char_t *p_haystack_chars,
 	if (p_needle_length > p_haystack_length)
 		return 0;
 
-	if (!__MCNativeOp_IsFolded(p_options))
+	if (!__OXTNativeOp_IsFolded(p_options))
 	{
 		if (p_needle_length == 1)
 		{
@@ -822,14 +822,14 @@ static size_t __MCNativeOp_Scan(const char_t *p_haystack_chars,
 	{
 		if (p_needle_length == 1)
 		{
-			if (__MCNativeChar_CheckedFold(p_needle_chars[0], t_folded_needle_char))
+			if (__OXTNativeChar_CheckedFold(p_needle_chars[0], t_folded_needle_char))
 				goto prefolded_char;
 			else
 				goto unfolded_char;
 		}
 		else if (p_needle_length < __NATIVEOP_PREFOLD_LIMIT)
 		{
-			if (__MCNativeStr_CheckedFold(p_needle_chars, p_needle_length, t_folded_needle))
+			if (__OXTNativeStr_CheckedFold(p_needle_chars, p_needle_length, t_folded_needle))
 				goto prefolded;
 			else
 				goto unfolded;
@@ -841,14 +841,14 @@ static size_t __MCNativeOp_Scan(const char_t *p_haystack_chars,
 	}
 
  unfolded_char:
-	return Actions<__MCNativeChar_Equal_Unfolded>::CharScan
+	return Actions<__OXTNativeChar_Equal_Unfolded>::CharScan
 		(p_haystack_chars,
 		 p_haystack_length,
 		 p_needle_chars[0],
 		 p_max_count,
 		 r_offset);
  unfolded:
-	return Actions<__MCNativeChar_Equal_Unfolded>::Scan
+	return Actions<__OXTNativeChar_Equal_Unfolded>::Scan
 		(p_haystack_chars,
 		 p_haystack_length,
 		 p_needle_chars,
@@ -856,14 +856,14 @@ static size_t __MCNativeOp_Scan(const char_t *p_haystack_chars,
 		 p_max_count,
 		 r_offset);
  prefolded_char:
-	return Actions<__MCNativeChar_Equal_Prefolded>::CharScan
+	return Actions<__OXTNativeChar_Equal_Prefolded>::CharScan
 		(p_haystack_chars,
 		 p_haystack_length,
 		 t_folded_needle_char,
 		 p_max_count,
 		 r_offset);
  prefolded:
-	return Actions<__MCNativeChar_Equal_Prefolded>::Scan
+	return Actions<__OXTNativeChar_Equal_Prefolded>::Scan
 		(p_haystack_chars,
 		 p_haystack_length,
 		 t_folded_needle,
@@ -871,7 +871,7 @@ static size_t __MCNativeOp_Scan(const char_t *p_haystack_chars,
 		 p_max_count,
 		 r_offset);
  folded:
-	return Actions<__MCNativeChar_Equal_Folded>::Scan
+	return Actions<__OXTNativeChar_Equal_Folded>::Scan
 		(p_haystack_chars,
 		 p_haystack_length,
 		 p_needle_chars,
@@ -880,19 +880,19 @@ static size_t __MCNativeOp_Scan(const char_t *p_haystack_chars,
 		 r_offset);
 }
 
-#define __MCNativeOp_ForwardScan __MCNativeOp_Scan<__MCNativeStr_Forward>
-#define __MCNativeOp_ReverseScan __MCNativeOp_Scan<__MCNativeStr_Reverse>
+#define __OXTNativeOp_ForwardScan __OXTNativeOp_Scan<__OXTNativeStr_Forward>
+#define __OXTNativeOp_ReverseScan __OXTNativeOp_Scan<__OXTNativeStr_Reverse>
 
 // Search forward for needle in haystack, using the given options.
 // If needle is found, then its offset is returned and the result is true.
-static bool __MCNativeOp_FirstIndexOf(const char_t *p_haystack_chars,
+static bool __OXTNativeOp_FirstIndexOf(const char_t *p_haystack_chars,
                                       size_t p_haystack_length,
                                       const char_t *p_needle_chars,
                                       size_t p_needle_length,
-                                      MCStringOptions p_options,
+                                      OXTStringOptions p_options,
                                       size_t& r_offset)
 {
-    return __MCNativeOp_ForwardScan(p_haystack_chars,
+    return __OXTNativeOp_ForwardScan(p_haystack_chars,
                                     p_haystack_length,
                                     p_needle_chars,
                                     p_needle_length,
@@ -903,14 +903,14 @@ static bool __MCNativeOp_FirstIndexOf(const char_t *p_haystack_chars,
 
 // Search backward for needle in haystack, using the given options.
 // If needle is found, then its offset is returned and the result is true.
-static bool __MCNativeOp_LastIndexOf(const char_t *p_haystack_chars,
+static bool __OXTNativeOp_LastIndexOf(const char_t *p_haystack_chars,
                                      size_t p_haystack_length,
                                      const char_t *p_needle_chars,
                                      size_t p_needle_length,
-                                     MCStringOptions p_options,
+                                     OXTStringOptions p_options,
                                      size_t& r_offset)
 {
-    return __MCNativeOp_ReverseScan(p_haystack_chars,
+    return __OXTNativeOp_ReverseScan(p_haystack_chars,
                                     p_haystack_length,
                                     p_needle_chars,
                                     p_needle_length,
@@ -922,15 +922,15 @@ static bool __MCNativeOp_LastIndexOf(const char_t *p_haystack_chars,
 // Skips count occurrences of needle in haystack, using the given options.
 // If the specified number of occurrences are found then true is returned and
 // the offset of the last one is passed back.
-static bool __MCNativeOp_Skip(const char_t *p_haystack_chars,
+static bool __OXTNativeOp_Skip(const char_t *p_haystack_chars,
                               size_t p_haystack_length,
                               const char_t *p_needle_chars,
                               size_t p_needle_length,
                               size_t p_count,
-                              MCStringOptions p_options,
+                              OXTStringOptions p_options,
                               size_t *r_last_offset)
 {
-    return __MCNativeOp_ForwardScan(p_haystack_chars,
+    return __OXTNativeOp_ForwardScan(p_haystack_chars,
                                     p_haystack_length,
                                     p_needle_chars,
                                     p_needle_length,
@@ -941,14 +941,14 @@ static bool __MCNativeOp_Skip(const char_t *p_haystack_chars,
 
 // Return the number of occurrences of needle in haystack, using the given
 // options. The offset of the last found occurrence is returned, if any.
-static size_t __MCNativeOp_Count(const char_t *p_haystack_chars,
+static size_t __OXTNativeOp_Count(const char_t *p_haystack_chars,
                                  size_t p_haystack_length,
                                  const char_t *p_needle_chars,
                                  size_t p_needle_length,
-                                 MCStringOptions p_options,
+                                 OXTStringOptions p_options,
                                  size_t *r_last_offset)
 {
-    return __MCNativeOp_ForwardScan(p_haystack_chars,
+    return __OXTNativeOp_ForwardScan(p_haystack_chars,
                                     p_haystack_length,
                                     p_needle_chars,
                                     p_needle_length,
@@ -958,13 +958,13 @@ static size_t __MCNativeOp_Count(const char_t *p_haystack_chars,
 }
 
 // Return true if haystack contains needle, using the given options.
-static bool __MCNativeOp_Contains(const char_t *p_haystack_chars,
+static bool __OXTNativeOp_Contains(const char_t *p_haystack_chars,
                                   size_t p_haystack_length,
                                   const char_t *p_needle_chars,
                                   size_t p_needle_length,
-                                  MCStringOptions p_options)
+                                  OXTStringOptions p_options)
 {
-    return __MCNativeOp_ForwardScan(p_haystack_chars,
+    return __OXTNativeOp_ForwardScan(p_haystack_chars,
                                     p_haystack_length,
                                     p_needle_chars,
                                     p_needle_length,
@@ -974,16 +974,16 @@ static bool __MCNativeOp_Contains(const char_t *p_haystack_chars,
 }
 
 // Return true if haystack begins with needle, using the given options.
-static bool __MCNativeOp_BeginsWith(const char_t *p_haystack_chars,
+static bool __OXTNativeOp_BeginsWith(const char_t *p_haystack_chars,
                                     size_t p_haystack_length,
                                     const char_t *p_needle_chars,
                                     size_t p_needle_length,
-                                    MCStringOptions p_options)
+                                    OXTStringOptions p_options)
 {
     if (p_needle_length > p_haystack_length)
         return false;
     
-    return __MCNativeOp_IsEqualTo(p_haystack_chars,
+    return __OXTNativeOp_IsEqualTo(p_haystack_chars,
                                   p_needle_length,
                                   p_needle_chars,
                                   p_needle_length,
@@ -991,16 +991,16 @@ static bool __MCNativeOp_BeginsWith(const char_t *p_haystack_chars,
 }
 
 // Return true if haystack ends with needle, using the given options.
-static bool __MCNativeOp_EndsWith(const char_t *p_haystack_chars,
+static bool __OXTNativeOp_EndsWith(const char_t *p_haystack_chars,
                                   size_t p_haystack_length,
                                   const char_t *p_needle_chars,
                                   size_t p_needle_length,
-                                  MCStringOptions p_options)
+                                  OXTStringOptions p_options)
 {
     if (p_needle_length > p_haystack_length)
         return false;
     
-    return __MCNativeOp_IsEqualTo(p_haystack_chars + p_haystack_length - p_needle_length,
+    return __OXTNativeOp_IsEqualTo(p_haystack_chars + p_haystack_length - p_needle_length,
                                   p_needle_length,
                                   p_needle_chars,
                                   p_needle_length,
@@ -1012,13 +1012,13 @@ static bool __MCNativeOp_EndsWith(const char_t *p_haystack_chars,
 // The Core template (parameterized by char equality comparator) for the
 // optimized DelimiterOffset function when delimiter is a single char.
 template<bool (*DelimiterCharEqual)(char_t left, char_t right)>
-static bool __MCNativeOp_ForwardCharDelimitedOffset_Core(const char_t *p_haystack_chars,
+static bool __OXTNativeOp_ForwardCharDelimitedOffset_Core(const char_t *p_haystack_chars,
                                                          size_t p_haystack_length,
                                                          const char_t *p_needle_chars,
                                                          size_t p_needle_length,
                                                          char_t p_delimiter_char,
                                                          size_t p_skip,
-                                                         MCStringOptions p_options,
+                                                         OXTStringOptions p_options,
                                                          size_t& r_index,
                                                          size_t *r_found_offset,
                                                          size_t *r_before_offset,
@@ -1046,7 +1046,7 @@ static bool __MCNativeOp_ForwardCharDelimitedOffset_Core(const char_t *p_haystac
     }
     
     size_t t_start_found;
-    if (!__MCNativeOp_FirstIndexOf(p_haystack_chars + t_offset,
+    if (!__OXTNativeOp_FirstIndexOf(p_haystack_chars + t_offset,
                                    p_haystack_length - t_offset,
                                    p_needle_chars,
                                    p_needle_length,
@@ -1094,22 +1094,22 @@ static bool __MCNativeOp_ForwardCharDelimitedOffset_Core(const char_t *p_haystac
 // haystack, before_offset the offset of the char after the previous found
 // delimiter and after_offset the offset of the delimiter after the found
 // string.
-static bool __MCNativeOp_ForwardCharDelimitedOffset(const char_t *p_haystack_chars,
+static bool __OXTNativeOp_ForwardCharDelimitedOffset(const char_t *p_haystack_chars,
                                                     size_t p_haystack_length,
                                                     const char_t *p_needle_chars,
                                                     size_t p_needle_length,
                                                     char_t p_delimiter_char,
                                                     size_t p_skip,
-                                                    MCStringOptions p_options,
+                                                    OXTStringOptions p_options,
                                                     size_t& r_index,
                                                     size_t *r_found_offset,
                                                     size_t *r_before_offset,
                                                     size_t *r_after_offset)
 {
-    if (__MCNativeOp_IsFolded(p_options))
+    if (__OXTNativeOp_IsFolded(p_options))
     {
-        if (__MCNativeChar_CheckedFold(p_delimiter_char, p_delimiter_char))
-            return __MCNativeOp_ForwardCharDelimitedOffset_Core<__MCNativeChar_Equal_Prefolded>
+        if (__OXTNativeChar_CheckedFold(p_delimiter_char, p_delimiter_char))
+            return __OXTNativeOp_ForwardCharDelimitedOffset_Core<__OXTNativeChar_Equal_Prefolded>
                         (p_haystack_chars,
                          p_haystack_length,
                          p_needle_chars,
@@ -1123,7 +1123,7 @@ static bool __MCNativeOp_ForwardCharDelimitedOffset(const char_t *p_haystack_cha
                          r_after_offset);
     }
     
-    return __MCNativeOp_ForwardCharDelimitedOffset_Core<__MCNativeChar_Equal_Unfolded>
+    return __OXTNativeOp_ForwardCharDelimitedOffset_Core<__OXTNativeChar_Equal_Unfolded>
                 (p_haystack_chars,
                  p_haystack_length,
                  p_needle_chars,
@@ -1139,29 +1139,29 @@ static bool __MCNativeOp_ForwardCharDelimitedOffset(const char_t *p_haystack_cha
 
 ////////////////////////////////////////////////////////////////////////////////
 
-char_t MCNativeCharFold(char_t p_char)
+char_t OXTNativeCharFold(char_t p_char)
 {
-    return __MCNativeChar_Fold(p_char);
+    return __OXTNativeChar_Fold(p_char);
 }
 
-char_t MCNativeCharUppercase(char_t p_char)
+char_t OXTNativeCharUppercase(char_t p_char)
 {
-    return __MCNativeChar_Uppercase(p_char);
+    return __OXTNativeChar_Uppercase(p_char);
 }
 
-void MCNativeCharsLowercase(char_t *x_chars, uindex_t p_char_count)
-{
-	for(uindex_t i = 0; i < p_char_count; i++)
-		x_chars[i] = __MCNativeChar_Lowercase(x_chars[i]);
-}
-
-void MCNativeCharsUppercase(char_t *x_chars, uindex_t p_char_count)
+void OXTNativeCharsLowercase(char_t *x_chars, uindex_t p_char_count)
 {
 	for(uindex_t i = 0; i < p_char_count; i++)
-		x_chars[i] = __MCNativeChar_Uppercase(x_chars[i]);
+		x_chars[i] = __OXTNativeChar_Lowercase(x_chars[i]);
 }
 
-bool MCNativeCharsFormatV(char_t*& r_string, uindex_t& r_size, const char *p_format, va_list p_args)
+void OXTNativeCharsUppercase(char_t *x_chars, uindex_t p_char_count)
+{
+	for(uindex_t i = 0; i < p_char_count; i++)
+		x_chars[i] = __OXTNativeChar_Uppercase(x_chars[i]);
+}
+
+bool OXTNativeCharsFormatV(char_t*& r_string, uindex_t& r_size, const char *p_format, va_list p_args)
 {
     int t_count;
 #if defined(_WINDOWS) || defined(_WINDOWS_SERVER)
@@ -1172,7 +1172,7 @@ bool MCNativeCharsFormatV(char_t*& r_string, uindex_t& r_size, const char *p_for
 	t_count = vsnprintf(nil, 0, p_format, t_args);
     va_end(t_args);
 #else
-#error "Implement MCCStringFormat"
+#error "Implement OXTCStringFormat"
 #endif
     
 	// OXT-Beyond: with a width that makes the text longer than an int can say, the C
@@ -1181,7 +1181,7 @@ bool MCNativeCharsFormatV(char_t*& r_string, uindex_t& r_size, const char *p_for
 		return false;
     
 	char_t *t_new_string;
-	if (!MCMemoryAllocate((size_t)(t_count + 1), t_new_string))
+	if (!OXTMemoryAllocate((size_t)(t_count + 1), t_new_string))
 		return false;
     
 	vsprintf((char *)t_new_string, p_format, p_args);

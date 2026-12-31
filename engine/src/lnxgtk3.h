@@ -20,8 +20,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // Only what GDK 3 does in the same way under another name is here; where the
 // two differ, the engine's own code says so with an #ifdef.
 
-#ifndef __MC_LNXGTK3__
-#define __MC_LNXGTK3__
+#ifndef __OXT_LNXGTK3__
+#define __OXT_LNXGTK3__
 
 #ifdef _LINUX_GTK3
 

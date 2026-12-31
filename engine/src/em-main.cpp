@@ -47,54 +47,54 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * ================================================================ */
 
 static void
-MCEmscriptenBootError(const char *p_message)
+OXTEmscriptenBootError(const char *p_message)
 {
-	MCLog("Startup error: %s", p_message);
+	OXTLog("Startup error: %s", p_message);
 	exit(99);
 }
 
-MC_DLLEXPORT_DEF int
+OXT_DLLEXPORT_DEF int
 platform_main(int argc, char *argv[], char *envp[])
 {
 	/* ---------- Core initialisation */
 	/* Record the address of the bottom of the stack */
 	{
 		char magic_stack_base = 0;
-		MCCallStackBegin(&magic_stack_base);
+		OXTCallStackBegin(&magic_stack_base);
 	}
 
-	if (!MCInitialize())
+	if (!OXTInitialize())
 	{
-		MCEmscriptenBootError("Core initialisation");
+		OXTEmscriptenBootError("Core initialisation");
 	}
-    if (!MCSInitialize())
+    if (!OXTSInitialize())
     {
-		MCEmscriptenBootError("Core System initialisation");
+		OXTEmscriptenBootError("Core System initialisation");
     }
 	/* OXT-Beyond: the externals linked into the engine, which a standalone
 	 * loads by name */
-	MCEmscriptenRegisterExternals();
-	if (!MCScriptInitialize())
+	OXTEmscriptenRegisterExternals();
+	if (!OXTScriptInitialize())
 	{
-		MCEmscriptenBootError("LCB VM initialisation");
+		OXTEmscriptenBootError("LCB VM initialisation");
 	}
 
 	/* ---------- Process command-line arguments.
 	 * Emscripten usually passes fairly meaningless values here. */
 
-	MCStringRef *t_argv;
-	if (!MCMemoryNewArray(argc, t_argv))
+	OXTStringRef *t_argv;
+	if (!OXTMemoryNewArray(argc, t_argv))
 	{
-		MCEmscriptenBootError("arguments");
+		OXTEmscriptenBootError("arguments");
 	}
 	for (int i = 0; i < argc; ++i)
 	{
-		MCLog("args: %i: %s", i, argv[i]);
+		OXTLog("args: %i: %s", i, argv[i]);
 
 		/* FIXME should probably be UTF-8 */
-		if (!MCStringCreateWithSysString(argv[i], t_argv[i]))
+		if (!OXTStringCreateWithSysString(argv[i], t_argv[i]))
 		{
-			MCEmscriptenBootError("argument import");
+			OXTEmscriptenBootError("argument import");
 		}
 	}
 
@@ -104,20 +104,20 @@ platform_main(int argc, char *argv[], char *envp[])
 	for (t_envc = 0; envp != nil && envp[t_envc] != nil; ++t_envc);
 
 	/* Import. Note that the envp array is null-terminated */
-	MCStringRef *t_envp;
-	if (!MCMemoryNewArray(t_envc + 1, t_envp))
+	OXTStringRef *t_envp;
+	if (!OXTMemoryNewArray(t_envc + 1, t_envp))
 	{
-		MCEmscriptenBootError("environment");
+		OXTEmscriptenBootError("environment");
 	}
 
 	for (int i = 0; i < t_envc; ++i)
 	{
-		MCLog("env: %s", envp[i]);
+		OXTLog("env: %s", envp[i]);
 
 		/* FIXME should probably be UTF-8 */
-		if (!MCStringCreateWithSysString(envp[i], t_envp[i]))
+		if (!OXTStringCreateWithSysString(envp[i], t_envp[i]))
 		{
-			MCEmscriptenBootError("environment import");
+			OXTEmscriptenBootError("environment import");
 		}
 	}
 
@@ -132,44 +132,44 @@ platform_main(int argc, char *argv[], char *envp[])
     
 	if (!X_init(t_options))
 	{
-		MCStringRef t_string = nil;
-		MCExecContext ctxt(nil, nil, nil);
-		MCAutoValueRef t_result;
-		if (MCScriptResultCopy(&t_result))
+		OXTStringRef t_string = nil;
+		OXTExecContext ctxt(nil, nil, nil);
+		OXTAutoValueRef t_result;
+		if (OXTScriptResultCopy(&t_result))
 			ctxt.ConvertToString(*t_result, t_string);
 
-		MCAutoStringRefAsSysString t_message;
+		OXTAutoStringRefAsSysString t_message;
 		if (nil != t_string &&
 		    t_message.Lock(t_string))
 		{
-			MCEmscriptenBootError(*t_message);
+			OXTEmscriptenBootError(*t_message);
 		}
 		else
 		{
-			MCEmscriptenBootError("unknown boot failure");
+			OXTEmscriptenBootError("unknown boot failure");
 		}
 	}
 
 	/* ---------- Scan list of custom fonts */
-	MCEmscriptenCustomFontsLoad();
+	OXTEmscriptenCustomFontsLoad();
 
 	/* ---------- Clean up arguments & environment */
 	for (int i = 0; i < argc; ++i)
 	{
-		MCValueRelease(t_argv[i]);
+		OXTValueRelease(t_argv[i]);
 	}
-	MCMemoryDeleteArray(t_argv);
+	OXTMemoryDeleteArray(t_argv);
 
 	for (int i = 0; i < t_envc; ++i)
 	{
-		MCValueRelease(t_envp[i]);
+		OXTValueRelease(t_envp[i]);
 	}
-	MCMemoryDeleteArray(t_envp);
+	OXTMemoryDeleteArray(t_envp);
 
 	/* ---------- Prepare to enter main loop */
-	if (!MCEngineIsQuitting())
+	if (!OXTEngineIsQuitting())
 	{
-		MCdispatcher->gethome()->open();
+		OXTdispatcher->gethome()->open();
 	}
 
 	/* ---------- Main loop */
@@ -178,7 +178,7 @@ platform_main(int argc, char *argv[], char *envp[])
 	/* ---------- Shutdown */
 	int t_exit_code = X_close();
 
-	MCFinalize();
+	OXTFinalize();
 
 	exit(t_exit_code);
 }
@@ -192,11 +192,11 @@ platform_main(int argc, char *argv[], char *envp[])
  * these, so they have to be in a file that is in every web engine: the linker
  * takes the others for what the engine uses of them. */
 
-MCStack* _emscripten_get_stack(void *p_stack_ptr)
+OXTStack* _emscripten_get_stack(void *p_stack_ptr)
 {
-	MCStack *t_stacks = MCdispatcher->getstacks();
+	OXTStack *t_stacks = OXTdispatcher->getstacks();
 	
-	MCStack *t_stack = t_stacks;
+	OXTStack *t_stack = t_stacks;
 	do
 	{
 		if (t_stack == p_stack_ptr)
@@ -209,54 +209,54 @@ MCStack* _emscripten_get_stack(void *p_stack_ptr)
 	return nil;
 }
 
-extern "C" MC_DLLEXPORT_DEF
-MCProperListRef MCEmscriptenSystemGetJavascriptHandlersOfStack(void *p_stack)
+extern "C" OXT_DLLEXPORT_DEF
+OXTProperListRef OXTEmscriptenSystemGetJavascriptHandlersOfStack(void *p_stack)
 {
-	MCStackHandle t_stack(_emscripten_get_stack(p_stack));
+	OXTStackHandle t_stack(_emscripten_get_stack(p_stack));
 
 	// Ensure stack pointer is valid
 	if (!t_stack.IsValid())
-		return MCValueRetain(kMCEmptyProperList);
+		return OXTValueRetain(kOXTEmptyProperList);
 	
 	bool t_success = true;
 	
 	// get javascripthandlers property
-	MCExecValue t_value;
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecValue t_value;
+	OXTExecContext ctxt(nil, nil, nil);
 	{
-		MCMessagesLocked t_locked;
-		t_success = t_stack->getcustomprop(ctxt, t_stack->getdefaultpropsetname(), MCNAME("cjavascripthandlers"), nil, t_value);
+		OXTMessagesLocked t_locked;
+		t_success = t_stack->getcustomprop(ctxt, t_stack->getdefaultpropsetname(), OXTNAME("cjavascripthandlers"), nil, t_value);
 	}
 	
-	MCAutoStringRef t_prop_string;
+	OXTAutoStringRef t_prop_string;
 	if (t_success)
 	{
-		MCExecTypeConvertAndReleaseAlways(ctxt, t_value.type, &t_value, kMCExecValueTypeStringRef, &(&t_prop_string));
+		OXTExecTypeConvertAndReleaseAlways(ctxt, t_value.type, &t_value, kOXTExecValueTypeStringRef, &(&t_prop_string));
 		t_success = *t_prop_string != nil;
 	}
 
-	MCAutoProperListRef t_list;
+	OXTAutoProperListRef t_list;
 	if (t_success)
-		t_success = MCStringSplitByDelimiter(*t_prop_string, kMCLineEndString, kMCStringOptionCompareExact, &t_list);
+		t_success = OXTStringSplitByDelimiter(*t_prop_string, kOXTLineEndString, kOXTStringOptionCompareExact, &t_list);
 	
 	if (!t_success)
-		return MCValueRetain(kMCEmptyProperList);
+		return OXTValueRetain(kOXTEmptyProperList);
 	
 	return t_list.Take();
 }
 
-extern void MCEngineFreeScriptParameters(MCParameter* p_params);
-extern bool MCEngineConvertToScriptParameters(MCExecContext& ctxt, MCProperListRef p_arguments, MCParameter*& r_script_params);
+extern void OXTEngineFreeScriptParameters(OXTParameter* p_params);
+extern bool OXTEngineConvertToScriptParameters(OXTExecContext& ctxt, OXTProperListRef p_arguments, OXTParameter*& r_script_params);
 
-extern Exec_stat _MCEngineExecDoDispatch(MCExecContext &ctxt, int p_handler_type, MCNameRef p_message, MCObjectPtr *p_target, MCParameter *p_parameters);
+extern Exec_stat _OXTEngineExecDoDispatch(OXTExecContext &ctxt, int p_handler_type, OXTNameRef p_message, OXTObjectPtr *p_target, OXTParameter *p_parameters);
 
-extern "C" MC_DLLEXPORT_DEF
-MCValueRef MCEmscriptenSystemCallStackHandler(void *p_stack, MCStringRef p_handler, MCProperListRef p_params)
+extern "C" OXT_DLLEXPORT_DEF
+OXTValueRef OXTEmscriptenSystemCallStackHandler(void *p_stack, OXTStringRef p_handler, OXTProperListRef p_params)
 {
 	bool t_success = true;
 	
 	// Ensure stack pointer is valid
-	MCStackHandle t_stack;
+	OXTStackHandle t_stack;
 	
 	if (t_success)
 	{
@@ -267,49 +267,49 @@ MCValueRef MCEmscriptenSystemCallStackHandler(void *p_stack, MCStringRef p_handl
 	// Ensure handler is allowed to be called from JavaScript
 	if (t_success)
 	{
-		MCAutoProperListRef t_handler_list;
-		t_handler_list.Give(MCEmscriptenSystemGetJavascriptHandlersOfStack(p_stack));
+		OXTAutoProperListRef t_handler_list;
+		t_handler_list.Give(OXTEmscriptenSystemGetJavascriptHandlersOfStack(p_stack));
 		bool t_found = false;
-		for (uint32_t i = 0; !t_found && i < MCProperListGetLength(*t_handler_list); i++)
+		for (uint32_t i = 0; !t_found && i < OXTProperListGetLength(*t_handler_list); i++)
 		{
-			MCStringRef t_handler = static_cast<MCStringRef>(MCProperListFetchElementAtIndex(*t_handler_list, i));
-			t_found = MCStringIsEqualTo(t_handler, p_handler, kMCStringOptionCompareCaseless);
+			OXTStringRef t_handler = static_cast<OXTStringRef>(OXTProperListFetchElementAtIndex(*t_handler_list, i));
+			t_found = OXTStringIsEqualTo(t_handler, p_handler, kOXTStringOptionCompareCaseless);
 		}
 		
 		t_success = t_found;
 	}
 	
-	MCNewAutoNameRef t_handler_name;
+	OXTNewAutoNameRef t_handler_name;
 	if (t_success)
-		t_success = MCNameCreate(p_handler, &t_handler_name);
+		t_success = OXTNameCreate(p_handler, &t_handler_name);
 	
-	MCExecContext ctxt;
-	MCAutoCustomPointer<MCParameter, MCEngineFreeScriptParameters> t_params;
+	OXTExecContext ctxt;
+	OXTAutoCustomPointer<OXTParameter, OXTEngineFreeScriptParameters> t_params;
 	if (t_success)
-		t_success = MCEngineConvertToScriptParameters(ctxt, p_params, &t_params);
+		t_success = OXTEngineConvertToScriptParameters(ctxt, p_params, &t_params);
 
 	if (t_success)
 	{
-		MCObjectPtr t_stack_obj(t_stack, 0);
-		MCScriptResultClear();
+		OXTObjectPtr t_stack_obj(t_stack, 0);
+		OXTScriptResultClear();
 		
 		Exec_stat t_stat;
 		// try to dispatch handler as message
-		t_stat = _MCEngineExecDoDispatch(ctxt, HT_MESSAGE, *t_handler_name, &t_stack_obj, *t_params);
+		t_stat = _OXTEngineExecDoDispatch(ctxt, HT_MESSAGE, *t_handler_name, &t_stack_obj, *t_params);
 		t_success = t_stat != ES_ERROR;
 		
 		if (t_success && t_stat != ES_NORMAL)
 		{
 			// not handled as message, try as function
-			t_stat = _MCEngineExecDoDispatch(ctxt, HT_FUNCTION, *t_handler_name, &t_stack_obj, *t_params);
+			t_stat = _OXTEngineExecDoDispatch(ctxt, HT_FUNCTION, *t_handler_name, &t_stack_obj, *t_params);
 			t_success = t_stat != ES_ERROR;
 		}
 	}
 	
 	// fetch result (as string)
-	MCAutoValueRef t_result;
+	OXTAutoValueRef t_result;
 	if (t_success)
-		t_success = MCScriptResultCopy(&t_result);
+		t_success = OXTScriptResultCopy(&t_result);
 	
 	if (!t_success)
 		return nil;
@@ -318,12 +318,12 @@ MCValueRef MCEmscriptenSystemCallStackHandler(void *p_stack, MCStringRef p_handl
 }
 
 // Return the named stack, or NULL if not found
-extern "C" MC_DLLEXPORT_DEF
-MCStack *MCEmscriptenResolveStack(MCStringRef p_name)
+extern "C" OXT_DLLEXPORT_DEF
+OXTStack *OXTEmscriptenResolveStack(OXTStringRef p_name)
 {
-	MCNewAutoNameRef t_name;
-	if (!MCNameCreate(p_name, &t_name))
+	OXTNewAutoNameRef t_name;
+	if (!OXTNameCreate(p_name, &t_name))
 		return nil;
 	
-	return MCdispatcher->findstackname(*t_name);
+	return OXTdispatcher->findstackname(*t_name);
 }

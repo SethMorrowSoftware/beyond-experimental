@@ -45,7 +45,7 @@ def read(*path):
 
 
 def engine_home():
-    m = re.search(r'#define kMCEmscriptenStandardFolderHome "([^"]+)"',
+    m = re.search(r'#define kOXTEmscriptenStandardFolderHome "([^"]+)"',
                   read('engine', 'src', 'em-system.cpp'))
     return m.group(1)
 

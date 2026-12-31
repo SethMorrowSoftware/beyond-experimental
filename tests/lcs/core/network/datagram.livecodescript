@@ -20,7 +20,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 A datagram listener ("accept datagram connections on port N with message
 M") lists a socket named "host:port" for each sender it hears, sharing the
 listener's descriptor, so that a script can answer a sender from the
-listener's port with "write ... to socket "host:port"" (MCSocket::readsome,
+listener's port with "write ... to socket "host:port"" (OXTSocket::readsome,
 engine/src/socket_io.cpp).
 
 When the listener closed, LiveCode (and OXT-Beyond up to 0.2.8-dp.2.1)

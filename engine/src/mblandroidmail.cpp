@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -29,102 +33,102 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mblandroidutil.h"
 
-bool MCParseParameters(MCParameter*& p_parameters, const char *p_format, ...);
+bool OXTParseParameters(OXTParameter*& p_parameters, const char *p_format, ...);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCCanSendMail()
+bool OXTCanSendMail()
 {
 	bool t_can_send = false;
-	MCAndroidEngineCall("canSendMail", "b", &t_can_send);
+	OXTAndroidEngineCall("canSendMail", "b", &t_can_send);
 	return t_can_send;
 }
 
-void MCAndroidSendEmail(MCStringRef p_address, MCStringRef p_cc_address, MCStringRef p_subject, MCStringRef p_message_body)
+void OXTAndroidSendEmail(OXTStringRef p_address, OXTStringRef p_cc_address, OXTStringRef p_subject, OXTStringRef p_message_body)
 {
-	MCAndroidEngineCall("sendEmail", "vxxxx", nil, p_address, p_cc_address, p_subject, p_message_body);
+	OXTAndroidEngineCall("sendEmail", "vxxxx", nil, p_address, p_cc_address, p_subject, p_message_body);
 }
 
 typedef enum
 {
-	kMCAndroidMailWaiting,
-	kMCAndroidMailSent,
-	kMCAndroidMailCanceled,
-	kMCAndroidMailUnknown,
-} MCAndroidMailStatus;
+	kOXTAndroidMailWaiting,
+	kOXTAndroidMailSent,
+	kOXTAndroidMailCanceled,
+	kOXTAndroidMailUnknown,
+} OXTAndroidMailStatus;
 
-static MCAndroidMailStatus s_mail_status = kMCAndroidMailWaiting;
+static OXTAndroidMailStatus s_mail_status = kOXTAndroidMailWaiting;
 
 
-void MCAndroidMailDone()
+void OXTAndroidMailDone()
 {
-	s_mail_status = kMCAndroidMailSent;
+	s_mail_status = kOXTAndroidMailSent;
 }
 
-void MCAndroidMailCanceled()
+void OXTAndroidMailCanceled()
 {
-//	s_mail_status = kMCAndroidMailCanceled;
+//	s_mail_status = kOXTAndroidMailCanceled;
 	// IM-2012-10-22 - [[ BZ 10486 ]] - android mail activity always returns canceled
 	// regardless of what the user does so for now we just return unknown
-	s_mail_status = kMCAndroidMailUnknown;
+	s_mail_status = kOXTAndroidMailUnknown;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCAndroidMailResult(MCStringRef& r_result)
+void OXTAndroidMailResult(OXTStringRef& r_result)
 {
-	while (s_mail_status == kMCAndroidMailWaiting)
-		MCscreen->wait(60.0, False, True);
+	while (s_mail_status == kOXTAndroidMailWaiting)
+		OXTscreen->wait(60.0, False, True);
 
 	switch (s_mail_status)
 	{
-		case kMCAndroidMailSent:
-			/* UNCHECKED */ MCStringCreateWithCString("sent", r_result);
+		case kOXTAndroidMailSent:
+			/* UNCHECKED */ OXTStringCreateWithCString("sent", r_result);
 			return;
 	
-		case kMCAndroidMailCanceled:
-			/* UNCHECKED */ MCStringCreateWithCString("cancel", r_result);
+		case kOXTAndroidMailCanceled:
+			/* UNCHECKED */ OXTStringCreateWithCString("cancel", r_result);
 			return;
 			
-		case kMCAndroidMailUnknown:
+		case kOXTAndroidMailUnknown:
 		default:
-			/* UNCHECKED */ MCStringCreateWithCString("unknown", r_result);
+			/* UNCHECKED */ OXTStringCreateWithCString("unknown", r_result);
 			return;
 	}
 }
 
-void MCSystemSendMail(MCStringRef p_address, MCStringRef p_cc_address, MCStringRef p_subject, MCStringRef p_message_body, MCStringRef& r_result)
+void OXTSystemSendMail(OXTStringRef p_address, OXTStringRef p_cc_address, OXTStringRef p_subject, OXTStringRef p_message_body, OXTStringRef& r_result)
 {
-	s_mail_status = kMCAndroidMailWaiting;
-	MCAndroidSendEmail(p_address, p_cc_address, p_subject, p_message_body);
-	MCAndroidMailResult(r_result);
+	s_mail_status = kOXTAndroidMailWaiting;
+	OXTAndroidSendEmail(p_address, p_cc_address, p_subject, p_message_body);
+	OXTAndroidMailResult(r_result);
 }
 
-void MCSystemSendMailWithAttachments(MCStringRef p_to, MCStringRef p_cc, MCStringRef p_bcc, MCStringRef p_subject, MCStringRef p_body, MCMailType p_type, MCAttachmentData *p_attachments, uindex_t p_attachment_count, MCStringRef& r_result)
+void OXTSystemSendMailWithAttachments(OXTStringRef p_to, OXTStringRef p_cc, OXTStringRef p_bcc, OXTStringRef p_subject, OXTStringRef p_body, OXTMailType p_type, OXTAttachmentData *p_attachments, uindex_t p_attachment_count, OXTStringRef& r_result)
 {
 	const char *t_prep_sig;
 	t_prep_sig = "vxxxxxb";
 
-	MCAndroidEngineCall("prepareEmail", t_prep_sig, nil, p_to, p_cc, p_bcc, p_subject, p_body, p_type == kMCMailTypeHtml);
+	OXTAndroidEngineCall("prepareEmail", t_prep_sig, nil, p_to, p_cc, p_bcc, p_subject, p_body, p_type == kOXTMailTypeHtml);
 
 	for (uindex_t i = 0; i < p_attachment_count; i++)
 	{
-		if (p_attachments[i] . file != nil && MCStringGetLength(p_attachments[i] . file) > 0)
-			MCAndroidEngineCall("addAttachment", "vxxx", nil, p_attachments[i] . file, p_attachments[i] . type, p_attachments[i] . name);
+		if (p_attachments[i] . file != nil && OXTStringGetLength(p_attachments[i] . file) > 0)
+			OXTAndroidEngineCall("addAttachment", "vxxx", nil, p_attachments[i] . file, p_attachments[i] . type, p_attachments[i] . name);
 		else
-			MCAndroidEngineCall("addAttachment", "vdxx", nil, p_attachments[i] . data, p_attachments[i] . type, p_attachments[i] . name);
+			OXTAndroidEngineCall("addAttachment", "vdxx", nil, p_attachments[i] . data, p_attachments[i] . type, p_attachments[i] . name);
 	}
 
     // MW-2014-02-12: [[ Bug 11789 ]] Make sure we reset the state to 'waiting'
     //   so we don't fall through the wait loop.
-    s_mail_status = kMCAndroidMailWaiting;
+    s_mail_status = kOXTAndroidMailWaiting;
     
-	MCAndroidEngineCall("sendEmail", "v", nil);
+	OXTAndroidEngineCall("sendEmail", "v", nil);
 	
-	MCAndroidMailResult(r_result);
+	OXTAndroidMailResult(r_result);
 }
 
-void MCSystemGetCanSendMail(bool& r_result)
+void OXTSystemGetCanSendMail(bool& r_result)
 {
-	r_result = MCCanSendMail();
+	r_result = OXTCanSendMail();
 }

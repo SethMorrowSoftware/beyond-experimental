@@ -30,7 +30,7 @@
 #include "mac-internal.h"
 
 // Whether the system is set to Dark, read afresh (mac-system.mm)
-bool MCMacPlatformSystemStyleIsDark(void);
+bool OXTMacPlatformSystemStyleIsDark(void);
 
 #include "graphics_util.h"
 #include "pointer-settings.h"
@@ -43,7 +43,7 @@ bool MCMacPlatformSystemStyleIsDark(void);
 
 // MW-2014-08-14: [[ Bug 13016 ]] This holds the window that is currently being
 //   moved by the windowserver.
-static MCPlatformWindowRef s_moving_window = nil;
+static OXTPlatformWindowRef s_moving_window = nil;
 
 static NSWindow *s_pseudo_modal_for = nil;
 
@@ -53,7 +53,7 @@ static NSWindow *s_pseudo_modal_for = nil;
 
 - (void)sendEvent:(NSEvent *)p_event
 {
-	if (!MCMacPlatformApplicationSendEvent(p_event))
+	if (!OXTMacPlatformApplicationSendEvent(p_event))
 	{
         [super sendEvent: p_event];
     }
@@ -61,27 +61,27 @@ static NSWindow *s_pseudo_modal_for = nil;
 
 @end
 
-bool MCMacPlatformApplicationSendEvent(NSEvent *p_event)
+bool OXTMacPlatformApplicationSendEvent(NSEvent *p_event)
 {
     if ([p_event type] == NSApplicationDefined &&
-        [p_event subtype] == kMCMacPlatformMouseSyncEvent)
+        [p_event subtype] == kOXTMacPlatformMouseSyncEvent)
 	{
-        MCMacPlatformHandleMouseSync();
+        OXTMacPlatformHandleMouseSync();
 		return true;
 	}
 
     // [[ Bug 525 ]] Non-destructive re-entry check posted after native modals.
     if ([p_event type] == NSApplicationDefined &&
-        [p_event subtype] == kMCMacPlatformMouseResyncEvent)
+        [p_event subtype] == kOXTMacPlatformMouseResyncEvent)
 	{
-        MCMacPlatformHandleMouseResync();
+        OXTMacPlatformHandleMouseResync();
 		return true;
 	}
 
     if ([p_event type] == NSApplicationDefined &&
-        [p_event subtype] == kMCMacPlatformDrawSyncEvent)
+        [p_event subtype] == kOXTMacPlatformDrawSyncEvent)
 	{
-		MCMacPlatformHandleDrawSync([p_event window]);
+		OXTMacPlatformHandleDrawSync([p_event window]);
 		return true;
 	}
 
@@ -90,12 +90,12 @@ bool MCMacPlatformApplicationSendEvent(NSEvent *p_event)
 	NSWindow *t_window;
 	t_window = [p_event window];
 	if (s_moving_window != nil &&
-		t_window == ((MCMacPlatformWindow *)s_moving_window) -> GetHandle())
+		t_window == ((OXTMacPlatformWindow *)s_moving_window) -> GetHandle())
 	{
 		if ([p_event type] == NSLeftMouseDragged)
-			MCMacPlatformWindowWindowMoved(t_window, s_moving_window);
+			OXTMacPlatformWindowWindowMoved(t_window, s_moving_window);
 		else if ([p_event type] == NSLeftMouseUp)
-			MCMacPlatformApplicationWindowStoppedMoving(s_moving_window);
+			OXTMacPlatformApplicationWindowStoppedMoving(s_moving_window);
 	}
 	
 	// No window hears from AppKit that a key has been let go while Command is down: a
@@ -114,41 +114,41 @@ bool MCMacPlatformApplicationSendEvent(NSEvent *p_event)
 	return false;
 }
 
-bool MCMacPlatformApplicationWindowIsMoving(MCPlatformWindowRef p_window)
+bool OXTMacPlatformApplicationWindowIsMoving(OXTPlatformWindowRef p_window)
 {
     return p_window == s_moving_window;
 }
 
-void MCMacPlatformApplicationWindowStartedMoving(MCPlatformWindowRef p_window)
+void OXTMacPlatformApplicationWindowStartedMoving(OXTPlatformWindowRef p_window)
 {
     if (s_moving_window != nil)
-        MCMacPlatformApplicationWindowStoppedMoving(s_moving_window);
+        OXTMacPlatformApplicationWindowStoppedMoving(s_moving_window);
     
-    MCPlatformRetainWindow(p_window);
+    OXTPlatformRetainWindow(p_window);
     s_moving_window = p_window;
 }
 
-void MCMacPlatformApplicationWindowStoppedMoving(MCPlatformWindowRef p_window)
+void OXTMacPlatformApplicationWindowStoppedMoving(OXTPlatformWindowRef p_window)
 {
     if (s_moving_window == nil)
         return;
     
 	// IM-2014-10-29: [[ Bug 13814 ]] Call windowMoveFinished to signal end of dragging,
 	//   which is not reported to the delegate when the window doesn't actually move.
-	[[((MCMacPlatformWindow*)s_moving_window)->GetHandle() delegate] windowMoveFinished];
+	[[((OXTMacPlatformWindow*)s_moving_window)->GetHandle() delegate] windowMoveFinished];
 
-    MCPlatformReleaseWindow(s_moving_window);
+    OXTPlatformReleaseWindow(s_moving_window);
     s_moving_window = nil;
 }
 
-void MCMacPlatformApplicationBecomePseudoModalFor(NSWindow *p_window)
+void OXTMacPlatformApplicationBecomePseudoModalFor(NSWindow *p_window)
 {
     // MERG-2016-03-04: ensure pseudo modals open above any calling modals
     [p_window setLevel: kCGPopUpMenuWindowLevel];
     s_pseudo_modal_for = p_window;
 }
 
-NSWindow *MCMacPlatformApplicationPseudoModalFor(void)
+NSWindow *OXTMacPlatformApplicationPseudoModalFor(void)
 {
     // MERG-2016-03-04: ensure pseudo modals remain above any calling modals
     // If we need to check whether we're pseudo-modal, it means we're in a
@@ -200,7 +200,7 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void)
 
 //////////
 
-- (id)initWithArgc:(int)argc argv:(MCStringRef *)argv envp:(MCStringRef*)envp
+- (id)initWithArgc:(int)argc argv:(OXTStringRef *)argv envp:(OXTStringRef*)envp
 {
 	self = [super init];
 	if (self == nil)
@@ -223,16 +223,16 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void)
 
 - (void)initializeModules
 {
-	MCPlatformInitializeColorTransform();
-	MCPlatformInitializeAbortKey();
-    MCPlatformInitializeMenu();
+	OXTPlatformInitializeColorTransform();
+	OXTPlatformInitializeAbortKey();
+    OXTPlatformInitializeMenu();
 }
 
 - (void)finalizeModules
 {
-    MCPlatformFinalizeMenu();
-	MCPlatformFinalizeAbortKey();
-	MCPlatformFinalizeColorTransform();
+    OXTPlatformFinalizeMenu();
+	OXTPlatformFinalizeAbortKey();
+	OXTPlatformFinalizeColorTransform();
 }
 
 //////////
@@ -253,19 +253,19 @@ NSWindow *MCMacPlatformApplicationPseudoModalFor(void)
 
 static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_reply, SRefCon p_context)
 {
-    return [(MCApplicationDelegate*)[NSApp delegate] preDispatchAppleEvent: p_event withReply: p_reply];
+    return [(OXTApplicationDelegate*)[NSApp delegate] preDispatchAppleEvent: p_event withReply: p_reply];
 }
 
 - (OSErr)preDispatchAppleEvent: (const AppleEvent *)p_event withReply: (AppleEvent *)p_reply
 {
-    extern OSErr MCAppleEventHandlerDoAEAnswer(const AppleEvent *event, AppleEvent *reply, long refcon);
-    extern OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *event, AppleEvent *reply, long refcon);
-    extern OSErr MCAppleEventHandlerDoOpenDoc(const AppleEvent *event, AppleEvent *reply, void (*p_open)(MCStringRef p_path));
+    extern OSErr OXTAppleEventHandlerDoAEAnswer(const AppleEvent *event, AppleEvent *reply, long refcon);
+    extern OSErr OXTAppleEventHandlerDoSpecial(const AppleEvent *event, AppleEvent *reply, long refcon);
+    extern OSErr OXTAppleEventHandlerDoOpenDoc(const AppleEvent *event, AppleEvent *reply, void (*p_open)(OXTStringRef p_path));
     
     if (!m_running)
     {
-        MCPendingAppleEvent *t_event;
-        t_event = [[MCPendingAppleEvent alloc] initWithEvent: p_event andReply: p_reply];
+        OXTPendingAppleEvent *t_event;
+        t_event = [[OXTPendingAppleEvent alloc] initWithEvent: p_event andReply: p_reply];
         [m_pending_apple_events addObject: t_event];
         AESuspendTheCurrentEvent(p_event);
         return noErr;
@@ -289,19 +289,19 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
     }
     
     if (aeclass == kCoreEventClass && aeid == kAEAnswer)
-        return MCAppleEventHandlerDoAEAnswer(p_event, p_reply, 0);
+        return OXTAppleEventHandlerDoAEAnswer(p_event, p_reply, 0);
     
     // SN-2014-10-13: [[ Bug 13644 ]] Break the wait loop after we handled the Apple Event
     OSErr t_err;
-    t_err = MCAppleEventHandlerDoSpecial(p_event, p_reply, 0);
+    t_err = OXTAppleEventHandlerDoSpecial(p_event, p_reply, 0);
     if (t_err == errAEEventNotHandled)
     {
         if (aeclass == kCoreEventClass && aeid == kAEOpenDocuments)
-            t_err = MCAppleEventHandlerDoOpenDoc(p_event, p_reply, MCPlatformCallbackSendApplicationOpenDocument);
+            t_err = OXTAppleEventHandlerDoOpenDoc(p_event, p_reply, OXTPlatformCallbackSendApplicationOpenDocument);
     }
     
     if (t_err != errAEEventNotHandled)
-        MCPlatformBreakWait();
+        OXTPlatformBreakWait();
     
     return t_err;
 }
@@ -328,8 +328,8 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
     
 	// Dispatch the startup callback.
 	int t_error_code;
-	MCAutoStringRef t_error_message;
-	MCPlatformCallbackSendApplicationStartup(m_argc, m_argv, m_envp, t_error_code, &t_error_message);
+	OXTAutoStringRef t_error_message;
+	OXTPlatformCallbackSendApplicationStartup(m_argc, m_argv, m_envp, t_error_code, &t_error_message);
 	
 	[t_pool release];
 	
@@ -339,7 +339,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 		// If the error message is non-nil, report it in a suitable way.
 		if (*t_error_message != nil)
         {
-            MCAutoStringRefAsUTF8String t_utf8_message;
+            OXTAutoStringRefAsUTF8String t_utf8_message;
             t_utf8_message . Lock(*t_error_message);
 			fprintf(stderr, "Startup error - %s\n", *t_utf8_message);
         }
@@ -356,7 +356,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
     // Dispatch pending apple events
     while([m_pending_apple_events count] > 0)
     {
-        MCPendingAppleEvent *t_event;
+        OXTPendingAppleEvent *t_event;
         t_event = [m_pending_apple_events objectAtIndex: 0];
         [m_pending_apple_events removeObjectAtIndex: 0];
         
@@ -381,7 +381,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 		
 		// Set initial application appearance for system dialogs
 		NSAppearanceName t_appearance_name;
-		if (MCMacPlatformSystemStyleIsDark())
+		if (OXTMacPlatformSystemStyleIsDark())
 			t_appearance_name = NSAppearanceNameDarkAqua;
 		else
 			t_appearance_name = NSAppearanceNameAqua;
@@ -395,7 +395,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 	
 	// A window the backdrop covers changes its occlusion state, which is
 	// when it is put back behind our windows (see
-	// MCMacPlatformSyncBackdropIfRaised).
+	// OXTMacPlatformSyncBackdropIfRaised).
 	[[NSNotificationCenter defaultCenter] addObserver: self
 											 selector: @selector(windowOcclusionChanged:)
 												 name: NSWindowDidChangeOcclusionStateNotification
@@ -408,22 +408,22 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 
 - (void)windowOcclusionChanged:(NSNotification *)notification
 {
-	MCMacPlatformSyncBackdropIfRaised();
+	OXTMacPlatformSyncBackdropIfRaised();
 }
 
 - (void)syncBackdropIfRaised
 {
-	MCMacPlatformSyncBackdropIfRaised();
+	OXTMacPlatformSyncBackdropIfRaised();
 }
 
 - (void)interfaceThemeChangedNotification:(NSNotification *)notification
 {
 	//-- tperry 11th October 2025
 	// Update all window appearances when system theme changes
-	extern void MCMacPlatformUpdateAllWindowAppearances(void);
-	MCMacPlatformUpdateAllWindowAppearances();
+	extern void OXTMacPlatformUpdateAllWindowAppearances(void);
+	OXTMacPlatformUpdateAllWindowAppearances();
 	
-	MCPlatformCallbackSendSystemAppearanceChanged();
+	OXTPlatformCallbackSendSystemAppearanceChanged();
 }
 
 - (void)runMainLoop
@@ -435,7 +435,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
         NSAutoreleasePool *t_pool;
         t_pool = [[NSAutoreleasePool alloc] init];
     
-        MCPlatformCallbackSendApplicationRun(t_continue);
+        OXTPlatformCallbackSendApplicationRun(t_continue);
         
         [t_pool release];
         
@@ -466,7 +466,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
     if (m_explicit_quit)
         return NSTerminateNow;
     
-    if (MCMacPlatformApplicationPseudoModalFor() != nil)
+    if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return NSTerminateCancel;
     
     // There is an NSApplicationTerminateReplyLater result code which will place
@@ -474,7 +474,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 	// option for now of just sending the callback and seeing what AppKit does
 	// with the (eventual) event loop that will result...
 	bool t_terminate;
-	MCPlatformCallbackSendApplicationShutdownRequest(t_terminate);
+	OXTPlatformCallbackSendApplicationShutdownRequest(t_terminate);
 	
 	if (t_terminate)
 		return NSTerminateNow;
@@ -486,7 +486,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 {
 	// Dispatch the shutdown callback.
 	int t_exit_code;
-	MCPlatformCallbackSendApplicationShutdown(t_exit_code);
+	OXTPlatformCallbackSendApplicationShutdown(t_exit_code);
 	
 	// Finalize everything
 	[self finalizeModules];
@@ -498,7 +498,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 // Dock menu handling.
 - (NSMenu *)applicationDockMenu:(NSApplication *)sender
 {
-	return MCMacPlatformGetIconMenu();
+	return OXTMacPlatformGetIconMenu();
 }
 
 //////////
@@ -523,7 +523,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 
 - (void)applicationWillBecomeActive:(NSNotification *)notification
 {
-    // MW-2014-04-23: [[ Bug 12080 ]] Loop through all our windows and any MCPanels
+    // MW-2014-04-23: [[ Bug 12080 ]] Loop through all our windows and any OXTPanels
     //   get set to not be floating. This is so that they sit behind the windows
     //   of other applications (like we did before).
     for(NSNumber *t_window_id in [[NSWindow windowNumbersWithOptions: 0] reverseObjectEnumerator])
@@ -542,16 +542,16 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 - (void)applicationDidBecomeActive:(NSNotification *)notification
 {
 	// With the backdrop showing, the app comes forward as a whole, as the
-	// Dock and Command-Tab bring it (see MCPlatformRaiseWindowsWithBackdrop).
-	MCPlatformRaiseWindowsWithBackdrop();
+	// Dock and Command-Tab bring it (see OXTPlatformRaiseWindowsWithBackdrop).
+	OXTPlatformRaiseWindowsWithBackdrop();
 
-	MCPlatformCallbackSendApplicationResume();
+	OXTPlatformCallbackSendApplicationResume();
 }
 
 - (void)applicationWillResignActive:(NSNotification *)notification
 {
     // MW-2014-04-23: [[ Bug 12080 ]] Loop through all our windows and move any
-    //   MCPanels to be above the top-most non-panel.
+    //   OXTPanels to be above the top-most non-panel.
     NSInteger t_above_window_id;
     for(NSNumber *t_window_id in [[NSWindow windowNumbersWithOptions: 0] reverseObjectEnumerator])
     {
@@ -571,7 +571,7 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 
 - (void)applicationDidResignActive:(NSNotification *)notification
 {
-	MCPlatformCallbackSendApplicationSuspend();
+	OXTPlatformCallbackSendApplicationSuspend();
 }
 
 //////////
@@ -588,10 +588,10 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 
 - (void)applicationDidChangeScreenParameters:(NSNotification *)notification
 {
-	MCMacPlatformHandleScreensChanged();
+	OXTMacPlatformHandleScreensChanged();
 	
 	// Dispatch the notification.
-	MCPlatformCallbackSendScreenParametersChanged();
+	OXTPlatformCallbackSendScreenParametersChanged();
 }
 
 //////////
@@ -642,57 +642,57 @@ static OSErr preDispatchAppleEvent(const AppleEvent *p_event, AppleEvent *p_repl
 static CFRunLoopObserverRef s_observer = nil;
 static bool s_in_blocking_wait = false;
 
-struct MCModalSession
+struct OXTModalSession
 {
 	NSModalSession session;
-	MCMacPlatformWindow *window;
+	OXTMacPlatformWindow *window;
 	bool is_done;
 };
 
-static MCAutoArray<MCModalSession> s_modal_sessions;
-static MCAutoArray<NSModalSession> s_running_modal_sessions;
+static OXTAutoArray<OXTModalSession> s_modal_sessions;
+static OXTAutoArray<NSModalSession> s_running_modal_sessions;
 
-static MCPlatformPreWaitForEventCallback s_pre_waitforevent_callback = nullptr;
-static MCPlatformPostWaitForEventCallback s_post_waitforevent_callback = nullptr;
+static OXTPlatformPreWaitForEventCallback s_pre_waitforevent_callback = nullptr;
+static OXTPlatformPostWaitForEventCallback s_post_waitforevent_callback = nullptr;
 
-void MCPlatformSetWaitForEventCallbacks(MCPlatformPreWaitForEventCallback p_pre, MCPlatformPostWaitForEventCallback p_post)
+void OXTPlatformSetWaitForEventCallbacks(OXTPlatformPreWaitForEventCallback p_pre, OXTPlatformPostWaitForEventCallback p_post)
 {
     s_pre_waitforevent_callback = p_pre;
     s_post_waitforevent_callback = p_post;
 }
 
-void MCPlatformBringProgramToFront(void)
+void OXTPlatformBringProgramToFront(void)
 {
 	ProcessSerialNumber t_psn = { 0, kCurrentProcess };
 	SetFrontProcess(&t_psn);
 }
 
-void MCMacPlatformWaitEventObserverCallback(CFRunLoopObserverRef observer, CFRunLoopActivity activity, void *info)
+void OXTMacPlatformWaitEventObserverCallback(CFRunLoopObserverRef observer, CFRunLoopActivity activity, void *info)
 {
  	if (s_in_blocking_wait)
-		MCPlatformBreakWait();
+		OXTPlatformBreakWait();
 }
 
 static uindex_t s_event_checking_disabled = 0;
 
-void MCMacPlatformEnableEventChecking(void)
+void OXTMacPlatformEnableEventChecking(void)
 {
 	s_event_checking_disabled -= 1;
 }
 
-void MCMacPlatformDisableEventChecking(void)
+void OXTMacPlatformDisableEventChecking(void)
 {
 	s_event_checking_disabled += 1;
 }
 
-bool MCMacPlatformIsEventCheckingEnabled(void)
+bool OXTMacPlatformIsEventCheckingEnabled(void)
 {
 	return s_event_checking_disabled == 0;
 }
 
-bool MCPlatformWaitForEvent(double p_duration, bool p_blocking)
+bool OXTPlatformWaitForEvent(double p_duration, bool p_blocking)
 {
-	if (!MCMacPlatformIsEventCheckingEnabled())
+	if (!OXTMacPlatformIsEventCheckingEnabled())
 		return false;
 	
     if (s_pre_waitforevent_callback != nullptr)
@@ -709,13 +709,13 @@ bool MCPlatformWaitForEvent(double p_duration, bool p_blocking)
         // to the queue.
         if (s_observer == nil)
         {
-            s_observer = CFRunLoopObserverCreate(kCFAllocatorDefault, kCFRunLoopAfterWaiting, true, 0, MCMacPlatformWaitEventObserverCallback, NULL);
+            s_observer = CFRunLoopObserverCreate(kCFAllocatorDefault, kCFRunLoopAfterWaiting, true, 0, OXTMacPlatformWaitEventObserverCallback, NULL);
             CFRunLoopAddObserver([[NSRunLoop currentRunLoop] getCFRunLoop], s_observer, (CFStringRef)NSEventTrackingRunLoopMode);
         }
     }
     
 	// Handle all the pending callbacks.
-	MCMacPlatformRunScheduledCallbacks();
+	OXTMacPlatformRunScheduledCallbacks();
 	
 	s_in_blocking_wait = true;
 	
@@ -728,7 +728,7 @@ bool MCPlatformWaitForEvent(double p_duration, bool p_blocking)
 	if (s_modal_sessions.Size() > 0)
 	{
 		t_run_modal = true;
-		MCModalSession t_session = s_modal_sessions[s_modal_sessions.Size() - 1];
+		OXTModalSession t_session = s_modal_sessions[s_modal_sessions.Size() - 1];
 		// Test if the session is currently running. If it is then don't run it again
 		for (uindex_t t_index = 0; t_index < s_running_modal_sessions.Size(); t_index++)
 		{
@@ -755,7 +755,7 @@ bool MCPlatformWaitForEvent(double p_duration, bool p_blocking)
 									   dequeue: NO];
 		
 		// Fetch the most deeply-nested modal session to run
-		MCModalSession t_session = s_modal_sessions[s_modal_sessions.Size() - 1];
+		OXTModalSession t_session = s_modal_sessions[s_modal_sessions.Size() - 1];
 
 		// Run the modal session, if it has been created yet (it might not if this
 		// wait was triggered by reacting to an event caused as part of creating
@@ -797,10 +797,10 @@ bool MCPlatformWaitForEvent(double p_duration, bool p_blocking)
 	s_in_blocking_wait = false;
 
 	// OXT-Beyond: what comes from now on breaks the next wait. Until that one
-	// began MCPlatformBreakWait did nothing, as this one was broken already: a
+	// began OXTPlatformBreakWait did nothing, as this one was broken already: a
 	// notification of another thread that came meanwhile, while the engine drew
 	// the screen, say, did not wake it then.
-	MCMacPlatformWaitHasEnded();
+	OXTMacPlatformWaitHasEnded();
 
 	if (t_event != nil)
 		[NSApp sendEvent: t_event];
@@ -815,15 +815,15 @@ bool MCPlatformWaitForEvent(double p_duration, bool p_blocking)
 	return t_modal_closed || t_event != nil;
 }
 
-void MCMacPlatformBeginModalSession(MCMacPlatformWindow *p_window)
+void OXTMacPlatformBeginModalSession(OXTMacPlatformWindow *p_window)
 {
     // MW-2014-07-24: [[ Bug 12898 ]] The context of the click is changing, so make sure we sync
     //   mouse state - i.e. send a mouse release if in mouseDown and send a mouseLeave for the
     //   current mouse window.
-	MCMacPlatformSyncMouseBeforeDragging();
+	OXTMacPlatformSyncMouseBeforeDragging();
     
-	MCModalSession t_session;
-	MCMemoryClear(t_session);
+	OXTModalSession t_session;
+	OXTMemoryClear(t_session);
 	
 	t_session.is_done = false;
 	t_session.window = p_window;
@@ -836,7 +836,7 @@ void MCMacPlatformBeginModalSession(MCMacPlatformWindow *p_window)
 	p_window->SetFrameLocked(false);
 }
 
-void MCMacPlatformEndModalSession(MCMacPlatformWindow *p_window)
+void OXTMacPlatformEndModalSession(OXTMacPlatformWindow *p_window)
 {
 	uindex_t t_index;
 	for(t_index = 0; t_index < s_modal_sessions.Size(); t_index++)
@@ -855,7 +855,7 @@ void MCMacPlatformEndModalSession(MCMacPlatformWindow *p_window)
 		if (!s_modal_sessions[s_modal_sessions.Size() - 1].is_done)
 			return;
 		
-		MCModalSession t_session;
+		OXTModalSession t_session;
 		/* UNCHECKED */ s_modal_sessions.Pop(t_session);
 		
 		[NSApp endModalSession: t_session.session];
@@ -864,22 +864,22 @@ void MCMacPlatformEndModalSession(MCMacPlatformWindow *p_window)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef void (*MCPlatformDeathGripFreeCallback)(void *);
+typedef void (*OXTPlatformDeathGripFreeCallback)(void *);
 
 @interface com_runrev_livecode_MCPlatformDeathGrip: NSObject
 {
 	void *m_pointer;
-	MCPlatformDeathGripFreeCallback m_free;
+	OXTPlatformDeathGripFreeCallback m_free;
 }
 
-- (id)initWithPointer: (void *)pointer freeWith: (MCPlatformDeathGripFreeCallback)free;
+- (id)initWithPointer: (void *)pointer freeWith: (OXTPlatformDeathGripFreeCallback)free;
 - (void)dealloc;
 
 @end
 
 @implementation com_runrev_livecode_MCPlatformDeathGrip
 
-- (id)initWithPointer: (void *)pointer freeWith: (MCPlatformDeathGripFreeCallback)free
+- (id)initWithPointer: (void *)pointer freeWith: (OXTPlatformDeathGripFreeCallback)free
 {
 	self = [super init];
 	if (self == nil)
@@ -904,20 +904,20 @@ typedef void (*MCPlatformDeathGripFreeCallback)(void *);
 // handling chain. A deathgrip lasts for the scope of the current autorelease
 // pool - so means such objects won't get completely destroyed until after event
 // handling has completed.
-void MCPlatformWindowDeathGrip(MCPlatformWindowRef p_window)
+void OXTPlatformWindowDeathGrip(OXTPlatformWindowRef p_window)
 {
 	// Retain the window.
-	MCPlatformRetainWindow(p_window);
+	OXTPlatformRetainWindow(p_window);
 	
 	// Now push an autorelease object onto the stack that will release the object
 	// after event dispatch.
-	[[[com_runrev_livecode_MCPlatformDeathGrip alloc] initWithPointer: p_window freeWith: (MCPlatformDeathGripFreeCallback)MCPlatformReleaseWindow] autorelease];
+	[[[com_runrev_livecode_MCPlatformDeathGrip alloc] initWithPointer: p_window freeWith: (OXTPlatformDeathGripFreeCallback)OXTPlatformReleaseWindow] autorelease];
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // MW-2014-07-15: [[ Bug 12800 ]] Map a window number to a platform window - if there is one.
-bool MCPlatformGetWindowWithId(uint32_t p_id, MCPlatformWindowRef& r_window)
+bool OXTPlatformGetWindowWithId(uint32_t p_id, OXTPlatformWindowRef& r_window)
 {
     NSWindow *t_ns_window;
     t_ns_window = [NSApp windowWithWindowNumber: p_id];
@@ -929,30 +929,30 @@ bool MCPlatformGetWindowWithId(uint32_t p_id, MCPlatformWindowRef& r_window)
     if (t_delegate == nil)
         return false;
     
-    if (![t_delegate isKindOfClass: [MCWindowDelegate class]])
+    if (![t_delegate isKindOfClass: [OXTWindowDelegate class]])
         return false;
     
-    r_window = [(MCWindowDelegate *)t_delegate platformWindow];
+    r_window = [(OXTWindowDelegate *)t_delegate platformWindow];
     
     return true;
 }
 
-uint32_t MCPlatformGetEventTime(void)
+uint32_t OXTPlatformGetEventTime(void)
 {
 	return [[NSApp currentEvent] timestamp] * 1000.0;
 }
 
-void MCPlatformFlushEvents(MCPlatformEventMask p_mask)
+void OXTPlatformFlushEvents(OXTPlatformEventMask p_mask)
 {
 	NSUInteger t_ns_mask;
 	t_ns_mask = 0;
-	if ((p_mask & kMCPlatformEventMouseDown) != 0)
+	if ((p_mask & kOXTPlatformEventMouseDown) != 0)
 		t_ns_mask |= NSLeftMouseDownMask | NSRightMouseDownMask | NSOtherMouseDownMask;
-	if ((p_mask & kMCPlatformEventMouseUp) != 0)
+	if ((p_mask & kOXTPlatformEventMouseUp) != 0)
 		t_ns_mask |= NSLeftMouseUpMask | NSRightMouseUpMask | NSOtherMouseUpMask;
-	if ((p_mask & kMCPlatformEventKeyDown) != 0)
+	if ((p_mask & kOXTPlatformEventKeyDown) != 0)
 		t_ns_mask |= NSKeyDownMask;
-	if ((p_mask & kMCPlatformEventKeyUp) != 0)
+	if ((p_mask & kOXTPlatformEventKeyUp) != 0)
 		t_ns_mask |= NSKeyUpMask;
 	
 	NSDate *t_distant_past = [NSDate distantPast];
@@ -968,7 +968,7 @@ void MCPlatformFlushEvents(MCPlatformEventMask p_mask)
 	}
 }
 
-void MCPlatformBeep(void)
+void OXTPlatformBeep(void)
 {
     NSBeep();
 }
@@ -978,7 +978,7 @@ void MCPlatformBeep(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMacPlatformSyncUpdateAfterDraw(NSInteger windowNumber)
+void OXTMacPlatformSyncUpdateAfterDraw(NSInteger windowNumber)
 {
 	NSEvent *t_event;
 	t_event = [NSEvent otherEventWithType:NSApplicationDefined
@@ -987,15 +987,15 @@ void MCMacPlatformSyncUpdateAfterDraw(NSInteger windowNumber)
 								timestamp:0
 							 windowNumber:windowNumber
 								  context:NULL
-								  subtype:kMCMacPlatformDrawSyncEvent
+								  subtype:kOXTMacPlatformDrawSyncEvent
 									data1:0
 									data2:0];
 	[NSApp postEvent:t_event atStart:YES];
 }
 
-bool MCMacPlatformIsDrawSyncEvent(NSEvent *event)
+bool OXTMacPlatformIsDrawSyncEvent(NSEvent *event)
 {
-	return [event type] == NSApplicationDefined && [event subtype] == kMCMacPlatformDrawSyncEvent;
+	return [event type] == NSApplicationDefined && [event subtype] == kOXTMacPlatformDrawSyncEvent;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

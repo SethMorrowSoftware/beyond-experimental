@@ -63,28 +63,28 @@ struct System
 	}
 };
 
-std::string text_of(MCStringRef p_string)
+std::string text_of(OXTStringRef p_string)
 {
-	MCAutoStringRefAsUTF8String t_utf8;
+	OXTAutoStringRefAsUTF8String t_utf8;
 	EXPECT_TRUE(t_utf8.Lock(p_string));
 	return std::string(*t_utf8, t_utf8.Size());
 }
 
-std::string text_of(MCDataRef p_data)
+std::string text_of(OXTDataRef p_data)
 {
-	return std::string((const char *)MCDataGetBytePtr(p_data), MCDataGetLength(p_data));
+	return std::string((const char *)OXTDataGetBytePtr(p_data), OXTDataGetLength(p_data));
 }
 
-MCDataRef data_of(const std::string& p_text)
+OXTDataRef data_of(const std::string& p_text)
 {
-	MCDataRef t_data = nil;
-	EXPECT_TRUE(MCDataCreateWithBytes((const byte_t *)p_text.data(), p_text.size(), t_data));
+	OXTDataRef t_data = nil;
+	EXPECT_TRUE(OXTDataCreateWithBytes((const byte_t *)p_text.data(), p_text.size(), t_data));
 	return t_data;
 }
 
 class TestRawClipboard;
 
-class TestRep : public MCRawClipboardItemRep
+class TestRep : public OXTRawClipboardItemRep
 {
 public:
 	TestRep(const std::string& p_type, const std::string& p_data)
@@ -92,14 +92,14 @@ public:
 	{
 	}
 
-	MCStringRef CopyTypeString() const override
+	OXTStringRef CopyTypeString() const override
 	{
-		MCStringRef t_type = nil;
-		EXPECT_TRUE(MCStringCreateWithCString(type.c_str(), t_type));
+		OXTStringRef t_type = nil;
+		EXPECT_TRUE(OXTStringCreateWithCString(type.c_str(), t_type));
 		return t_type;
 	}
 
-	MCDataRef CopyData() const override
+	OXTDataRef CopyData() const override
 	{
 		return data_of(data);
 	}
@@ -108,7 +108,7 @@ public:
 	std::string data;
 };
 
-class TestItem : public MCRawClipboardItem
+class TestItem : public OXTRawClipboardItem
 {
 public:
 	TestItem(TestRawClipboard *p_clipboard)
@@ -134,9 +134,9 @@ public:
 		return p_index < reps.size() ? reps[p_index] : nullptr;
 	}
 
-	bool AddRepresentation(MCStringRef p_type, MCDataRef p_bytes) override;
+	bool AddRepresentation(OXTStringRef p_type, OXTDataRef p_bytes) override;
 
-	bool AddRepresentation(MCStringRef, render_callback_t, void *) override
+	bool AddRepresentation(OXTStringRef, render_callback_t, void *) override
 	{
 		return false;
 	}
@@ -150,7 +150,7 @@ public:
 int TestItem::alive = 0;
 
 // A system's clipboard has one item in all forms, or can have several
-class TestRawClipboard : public MCRawClipboard
+class TestRawClipboard : public OXTRawClipboard
 {
 public:
 	TestRawClipboard(System& p_system, bool p_has_several_items = false)
@@ -205,7 +205,7 @@ public:
 		return new TestItem(this);
 	}
 
-	bool AddItem(MCRawClipboardItem *p_item) override
+	bool AddItem(OXTRawClipboardItem *p_item) override
 	{
 		p_item->Retain();
 		items.push_back(static_cast<TestItem *>(p_item));
@@ -266,58 +266,58 @@ public:
 		return has_several_items ? UINDEX_MAX : 1;
 	}
 
-	MCStringRef GetKnownTypeString(MCRawClipboardKnownType p_type) const override
+	OXTStringRef GetKnownTypeString(OXTRawClipboardKnownType p_type) const override
 	{
 		switch (p_type)
 		{
-			case kMCRawClipboardKnownTypeUTF8:
-				return MCSTR("text");
-			case kMCRawClipboardKnownTypeHTML:
-				return MCSTR("html");
-			case kMCRawClipboardKnownTypeRTF:
-				return MCSTR("rtf");
-			case kMCRawClipboardKnownTypePNG:
-				return MCSTR("png");
-			case kMCRawClipboardKnownTypeWinDIBv5:
-				return MCSTR("bitmap");
-			case kMCRawClipboardKnownTypeLiveCodeObjects:
-				return MCSTR("objects");
-			case kMCRawClipboardKnownTypeFileURL:
-				return has_several_items ? MCSTR("file") : nil;
-			case kMCRawClipboardKnownTypeFileURLList:
-				return has_several_items ? nil : MCSTR("files");
+			case kOXTRawClipboardKnownTypeUTF8:
+				return OXTSTR("text");
+			case kOXTRawClipboardKnownTypeHTML:
+				return OXTSTR("html");
+			case kOXTRawClipboardKnownTypeRTF:
+				return OXTSTR("rtf");
+			case kOXTRawClipboardKnownTypePNG:
+				return OXTSTR("png");
+			case kOXTRawClipboardKnownTypeWinDIBv5:
+				return OXTSTR("bitmap");
+			case kOXTRawClipboardKnownTypeLiveCodeObjects:
+				return OXTSTR("objects");
+			case kOXTRawClipboardKnownTypeFileURL:
+				return has_several_items ? OXTSTR("file") : nil;
+			case kOXTRawClipboardKnownTypeFileURLList:
+				return has_several_items ? nil : OXTSTR("files");
 			default:
 				return nil;
 		}
 	}
 
-	MCDataRef EncodeFileListForTransfer(MCStringRef p_paths) const override
+	OXTDataRef EncodeFileListForTransfer(OXTStringRef p_paths) const override
 	{
 		return data_of(text_of(p_paths));
 	}
 
-	MCStringRef DecodeTransferredFileList(MCDataRef p_data) const override
+	OXTStringRef DecodeTransferredFileList(OXTDataRef p_data) const override
 	{
-		MCStringRef t_paths = nil;
-		EXPECT_TRUE(MCStringDecode(p_data, kMCStringEncodingUTF8, false, t_paths));
+		OXTStringRef t_paths = nil;
+		EXPECT_TRUE(OXTStringDecode(p_data, kOXTStringEncodingUTF8, false, t_paths));
 		return t_paths;
 	}
 
-	MCDataRef EncodeHTMLFragmentForTransfer(MCDataRef p_html) const override
+	OXTDataRef EncodeHTMLFragmentForTransfer(OXTDataRef p_html) const override
 	{
-		return MCValueRetain(p_html);
+		return OXTValueRetain(p_html);
 	}
 
-	MCDataRef DecodeTransferredHTML(MCDataRef p_html) const override
+	OXTDataRef DecodeTransferredHTML(OXTDataRef p_html) const override
 	{
-		return MCValueRetain(p_html);
+		return OXTValueRetain(p_html);
 	}
 
-	MCDataRef EncodeBMPForTransfer(MCDataRef p_bmp) const override
+	OXTDataRef EncodeBMPForTransfer(OXTDataRef p_bmp) const override
 	{
 		if (!takes_bitmaps)
 			return nil;
-		return MCRawClipboard::EncodeBMPForTransfer(p_bmp);
+		return OXTRawClipboard::EncodeBMPForTransfer(p_bmp);
 	}
 
 	System& system;
@@ -340,7 +340,7 @@ private:
 
 int TestRawClipboard::alive = 0;
 
-bool TestItem::AddRepresentation(MCStringRef p_type, MCDataRef p_bytes)
+bool TestItem::AddRepresentation(OXTStringRef p_type, OXTDataRef p_bytes)
 {
 	if (clipboard->IsExternalData())
 		return false;
@@ -363,9 +363,9 @@ class clipboard : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 		m_raw = new TestRawClipboard(m_system);
-		m_clipboard = MCClipboard::Create(m_raw);
+		m_clipboard = OXTClipboard::Create(m_raw);
 	}
 
 	void TearDown() override
@@ -373,7 +373,7 @@ protected:
 		m_clipboard->Release();
 		EXPECT_EQ(0, TestItem::alive);
 		EXPECT_EQ(0, TestRawClipboard::alive);
-		MCFinalize();
+		OXTFinalize();
 	}
 
 	// Another one in place of the clipboard
@@ -381,7 +381,7 @@ protected:
 	{
 		m_clipboard->Release();
 		m_raw = p_raw;
-		m_clipboard = MCClipboard::Create(m_raw, p_is_dragboard);
+		m_clipboard = OXTClipboard::Create(m_raw, p_is_dragboard);
 	}
 
 	void other_program_copies(const std::string& p_text)
@@ -391,28 +391,28 @@ protected:
 
 	bool add_text(const std::string& p_text, bool p_keep_styles = false)
 	{
-		MCAutoStringRef t_text;
-		EXPECT_TRUE(MCStringCreateWithCString(p_text.c_str(), &t_text));
+		OXTAutoStringRef t_text;
+		EXPECT_TRUE(OXTStringCreateWithCString(p_text.c_str(), &t_text));
 		return m_clipboard->AddText(*t_text, p_keep_styles);
 	}
 
 	bool add_html(const std::string& p_html)
 	{
-		MCAutoStringRef t_html;
-		EXPECT_TRUE(MCStringCreateWithCString(p_html.c_str(), &t_html));
+		OXTAutoStringRef t_html;
+		EXPECT_TRUE(OXTStringCreateWithCString(p_html.c_str(), &t_html));
 		return m_clipboard->AddHTML(*t_html);
 	}
 
 	// What a script finds: "-" if there is no text
 	std::string text()
 	{
-		MCAutoStringRef t_text;
+		OXTAutoStringRef t_text;
 		return m_clipboard->CopyAsText(&t_text) ? text_of(*t_text) : "-";
 	}
 
 	std::string files()
 	{
-		MCAutoStringRef t_files;
+		OXTAutoStringRef t_files;
 		return m_clipboard->CopyAsFileList(&t_files) ? text_of(*t_files) : "-";
 	}
 
@@ -424,7 +424,7 @@ protected:
 
 	System m_system;
 	TestRawClipboard *m_raw;
-	MCClipboard *m_clipboard;
+	OXTClipboard *m_clipboard;
 };
 
 TEST_F(clipboard, what_another_program_has_copied_is_there)
@@ -440,7 +440,7 @@ TEST_F(clipboard, while_it_is_locked_it_stays_as_it_was)
 {
 	other_program_copies("one");
 	{
-		MCClipboard::AutoLock t_lock(m_clipboard);
+		OXTClipboard::AutoLock t_lock(m_clipboard);
 		EXPECT_TRUE(t_lock.IsCurrent());
 		other_program_copies("two");
 		EXPECT_EQ("one", text());
@@ -457,7 +457,7 @@ TEST_F(clipboard, one_that_another_program_keeps_comes_back)
 	EXPECT_EQ("one", text());
 	m_system.is_kept = true;
 	{
-		MCClipboard::AutoLock t_lock(m_clipboard);
+		OXTClipboard::AutoLock t_lock(m_clipboard);
 		EXPECT_FALSE(t_lock.IsCurrent());
 		EXPECT_EQ("-", text());
 	}
@@ -474,7 +474,7 @@ TEST_F(clipboard, what_does_not_get_there_is_known_and_does_not_come_later)
 	other_program_copies("one");
 	m_system.is_kept = true;
 	{
-		MCClipboard::AutoLock t_lock(m_clipboard, true);
+		OXTClipboard::AutoLock t_lock(m_clipboard, true);
 		m_clipboard->Clear();
 		EXPECT_TRUE(add_text("two"));
 		EXPECT_FALSE(t_lock.Unlock());
@@ -490,7 +490,7 @@ TEST_F(clipboard, all_changes_while_it_is_locked_are_one)
 {
 	other_program_copies("one");
 	{
-		MCClipboard::AutoLock t_lock(m_clipboard, true);
+		OXTClipboard::AutoLock t_lock(m_clipboard, true);
 		m_clipboard->Clear();
 		EXPECT_TRUE(add_text("two"));
 		EXPECT_EQ(0, m_system.pushes);
@@ -524,11 +524,11 @@ TEST_F(clipboard, a_form_that_is_added_to_what_is_there_gets_to_other_programs)
 {
 	EXPECT_TRUE(add_text("one"));
 	{
-		MCClipboard::AutoLock t_lock(m_clipboard);
-		MCAutoDataRef t_data;
+		OXTClipboard::AutoLock t_lock(m_clipboard);
+		OXTAutoDataRef t_data;
 		t_data.Give(data_of("{one}"));
-		MCAutoRefcounted<MCRawClipboardItem> t_item = m_clipboard->GetRawClipboard()->GetItemAtIndex(0);
-		EXPECT_TRUE(t_item->AddRepresentation(MCSTR("own"), *t_data));
+		OXTAutoRefcounted<OXTRawClipboardItem> t_item = m_clipboard->GetRawClipboard()->GetItemAtIndex(0);
+		EXPECT_TRUE(t_item->AddRepresentation(OXTSTR("own"), *t_data));
 	}
 	EXPECT_EQ(2, m_system.pushes);
 	EXPECT_EQ(Forms({ { "text", "one" }, { "own", "{one}" } }), given());
@@ -557,14 +557,14 @@ TEST_F(clipboard, text_can_be_added_to_what_has_styles)
 
 TEST_F(clipboard, private_data_stays_until_another_program_copies)
 {
-	MCAutoDataRef t_data;
+	OXTAutoDataRef t_data;
 	t_data.Give(data_of("mine"));
 	{
-		MCClipboard::AutoLock t_lock(m_clipboard);
+		OXTClipboard::AutoLock t_lock(m_clipboard);
 		EXPECT_TRUE(m_clipboard->AddPrivateData(*t_data));
 	}
 	{
-		MCClipboard::AutoLock t_lock(m_clipboard);
+		OXTClipboard::AutoLock t_lock(m_clipboard);
 		EXPECT_TRUE(m_clipboard->HasPrivateData());
 	}
 	// (other programs find nothing in it)
@@ -572,7 +572,7 @@ TEST_F(clipboard, private_data_stays_until_another_program_copies)
 
 	other_program_copies("one");
 	{
-		MCClipboard::AutoLock t_lock(m_clipboard);
+		OXTClipboard::AutoLock t_lock(m_clipboard);
 		EXPECT_FALSE(m_clipboard->HasPrivateData());
 	}
 }
@@ -611,7 +611,7 @@ TEST_F(clipboard, files_are_a_list_in_one_item)
 TEST_F(clipboard, or_an_item_each)
 {
 	use(new TestRawClipboard(m_system, true));
-	EXPECT_TRUE(m_clipboard->AddFileList(MCSTR("/a\n/b")));
+	EXPECT_TRUE(m_clipboard->AddFileList(OXTSTR("/a\n/b")));
 	ASSERT_EQ(2u, m_system.items.size());
 	EXPECT_EQ(Forms({ { "file", "/a" }, { "text", "/a\n/b" } }), m_system.items[0]);
 	EXPECT_EQ(Forms({ { "file", "/b" } }), m_system.items[1]);
@@ -632,7 +632,7 @@ TEST_F(clipboard, an_item_that_is_no_file_is_left_out_of_them)
 
 TEST_F(clipboard, a_bitmap_that_the_system_does_not_take_is_not_added)
 {
-	MCAutoDataRef t_data;
+	OXTAutoDataRef t_data;
 	t_data.Give(data_of("BM"));
 	EXPECT_TRUE(m_clipboard->AddBMP(*t_data));
 	EXPECT_EQ(Forms({ { "bitmap", "BM" } }), given());
@@ -641,7 +641,7 @@ TEST_F(clipboard, a_bitmap_that_the_system_does_not_take_is_not_added)
 	m_raw->takes_bitmaps = false;
 	EXPECT_FALSE(m_clipboard->AddBMP(*t_data));
 	EXPECT_EQ(Forms(), given());
-	EXPECT_EQ(1u, MCValueGetRetainCount(*t_data));
+	EXPECT_EQ(1u, OXTValueGetRetainCount(*t_data));
 }
 
 // A drag comes with a board of its own on a Mac
@@ -653,7 +653,7 @@ TEST_F(clipboard, another_one_of_the_system_can_take_its_place)
 	System t_other;
 	t_other.other_program_copies({ { { "text", "two" } } });
 	{
-		MCAutoRefcounted<MCRawClipboard> t_raw = new TestRawClipboard(t_other);
+		OXTAutoRefcounted<OXTRawClipboard> t_raw = new TestRawClipboard(t_other);
 		m_clipboard->Rebind(t_raw);
 	}
 	EXPECT_EQ(1, TestRawClipboard::alive);

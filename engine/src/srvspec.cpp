@@ -56,7 +56,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef const char *(*MCUrlExecuteCallback)(void *state, CURL *curl_handle);
+typedef const char *(*OXTUrlExecuteCallback)(void *state, CURL *curl_handle);
 
 extern char *strndup(const char *, size_t);
 
@@ -115,34 +115,34 @@ static bool url_build_header_list(const char *p_list, curl_slist*& r_headers)
 
 static size_t url_write_callback(void *p_buffer, size_t p_size, size_t p_count, void *p_context)
 {
-	MCAutoStringRef t_string;
-	/* UNCHECKED */ MCStringCreateWithNativeChars((const char_t *)p_buffer, p_size * p_count, &t_string);
-	MCUrlResultAppend(*t_string);
+	OXTAutoStringRef t_string;
+	/* UNCHECKED */ OXTStringCreateWithNativeChars((const char_t *)p_buffer, p_size * p_count, &t_string);
+	OXTUrlResultAppend(*t_string);
 	return p_count;
 }
 
 // IM-2014-07-28: [[ Bug 12822 ]] Setup CURL ssl certificates using shared loading function.
 static CURLcode _set_ssl_certificates_callback(CURL *p_curl, void *p_ssl_ctx, void *p_context)
 {
-	/* UNCHECKED */ MCSSLContextLoadCertificates((SSL_CTX*)p_ssl_ctx, nil);
+	/* UNCHECKED */ OXTSSLContextLoadCertificates((SSL_CTX*)p_ssl_ctx, nil);
 	
 	return CURLE_OK;
 }
 
-static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void *p_state, MCStringRef& r_error)
+static void url_execute(OXTStringRef p_url, OXTUrlExecuteCallback p_callback, void *p_state, OXTStringRef& r_error)
 {
 	const char *t_error;
 	t_error = NULL;
 	
 	bool t_is_http, t_is_https;
-	t_is_http = MCStringBeginsWithCString(p_url, (const char_t*)"http", kMCCompareExact);
-	t_is_https = MCStringBeginsWithCString(p_url, (const char_t*)"https", kMCCompareExact);
+	t_is_http = OXTStringBeginsWithCString(p_url, (const char_t*)"http", kOXTCompareExact);
+	t_is_https = OXTStringBeginsWithCString(p_url, (const char_t*)"https", kOXTCompareExact);
 	
 	curl_slist *t_headers;
 	t_headers = NULL;
-	if (t_error == NULL && !MCStringIsEmpty(MCNetworkConnectionSettings() . http_headers) && t_is_http)
+	if (t_error == NULL && !OXTStringIsEmpty(OXTNetworkConnectionSettings() . http_headers) && t_is_http)
 	{
-		if (!url_build_header_list(MCStringGetCString(MCNetworkConnectionSettings() . http_headers), t_headers))
+		if (!url_build_header_list(OXTStringGetCString(OXTNetworkConnectionSettings() . http_headers), t_headers))
 			t_error = "couldn't build header list";
 	}
 	
@@ -157,7 +157,7 @@ static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void
 	
 	if (t_error == NULL)
 	{
-		if (curl_easy_setopt(t_url_handle, CURLOPT_URL, MCStringGetCString(p_url)) != CURLE_OK)
+		if (curl_easy_setopt(t_url_handle, CURLOPT_URL, OXTStringGetCString(p_url)) != CURLE_OK)
 			t_error = "couldn't set url";
 	}
 	
@@ -207,8 +207,8 @@ static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void
 	// MM-2011-07-07: Added support for specifying which network interface to use.
 	if (t_error == NULL)
 	{
-		if (MCNetworkConnectionSettings() . default_interface != NULL)
-			if (curl_easy_setopt(t_url_handle, CURLOPT_INTERFACE, MCNetworkConnectionSettings() . default_interface) != CURLE_OK)
+		if (OXTNetworkConnectionSettings() . default_interface != NULL)
+			if (curl_easy_setopt(t_url_handle, CURLOPT_INTERFACE, OXTNetworkConnectionSettings() . default_interface) != CURLE_OK)
 				t_error = "couldn't set network interface";
 	}
 	
@@ -220,8 +220,8 @@ static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void
 		char t_error_buffer[CURL_ERROR_SIZE];
 		curl_easy_setopt(t_url_handle, CURLOPT_ERRORBUFFER, t_error_buffer);
 
-		MCUrlResultClear();
-		MCScriptResultClear();
+		OXTUrlResultClear();
+		OXTScriptResultClear();
 		if (curl_easy_perform(t_url_handle) == CURLE_OK)
 		{
 			if (t_is_http)
@@ -233,7 +233,7 @@ static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void
 					{
 						static char t_error_str[64];
 						sprintf(t_error_str, "error %ld", t_code);
-						MCScriptResultSet(t_error_str);
+						OXTScriptResultSet(t_error_str);
 					}
 				}
 				else
@@ -244,7 +244,7 @@ static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void
 		{
 			static char t_error_str[CURL_ERROR_SIZE + 64];
 			sprintf(t_error_str, "error %s", t_error_buffer);
-			MCScriptResultSet(t_error_str);
+			OXTScriptResultSet(t_error_str);
 		}
 	}
 	
@@ -258,37 +258,37 @@ static void url_execute(MCStringRef p_url, MCUrlExecuteCallback p_callback, void
 	if (t_headers != NULL)
 		curl_slist_free_all(t_headers);
 	
-	/* UNCHECKED */ MCStringCreateWithCString(t_error, r_error);
+	/* UNCHECKED */ OXTStringCreateWithCString(t_error, r_error);
 	
 }
 
-void MCS_geturl(MCObject *p_target, MCStringRef p_url)
+void OXTS_geturl(OXTObject *p_target, OXTStringRef p_url)
 {
 
-	MCAutoStringRef t_error;
+	OXTAutoStringRef t_error;
 	
-	if (MCStringIsEmpty(*t_error))
+	if (OXTStringIsEmpty(*t_error))
 	{
-		if (!MCStringBeginsWithCString(p_url, (const char_t*)"https:", kMCCompareExact) && !MCStringBeginsWithCString(p_url, (const char_t*)"http:", kMCCompareExact) && !MCStringBeginsWithCString(p_url, (const char_t*)"ftp:", kMCCompareExact))
-			/* UNCHECKED */ MCStringCreateWithCString("unsupported protocol", &t_error);
+		if (!OXTStringBeginsWithCString(p_url, (const char_t*)"https:", kOXTCompareExact) && !OXTStringBeginsWithCString(p_url, (const char_t*)"http:", kOXTCompareExact) && !OXTStringBeginsWithCString(p_url, (const char_t*)"ftp:", kOXTCompareExact))
+			/* UNCHECKED */ OXTStringCreateWithCString("unsupported protocol", &t_error);
 	}
 	
-	if (MCStringIsEmpty(*t_error))
+	if (OXTStringIsEmpty(*t_error))
 	{
 		url_execute(p_url, NULL, NULL, &t_error);
 	}
 	
-	if (!MCStringIsEmpty(*t_error))
+	if (!OXTStringIsEmpty(*t_error))
 	{
-		MCUrlResultClear();
-        MCScriptResultSetValue(*t_error);
+		OXTUrlResultClear();
+        OXTScriptResultSetValue(*t_error);
 	}
 }
 
 static const char *url_execute_post(void *p_state, CURL *p_curl)
 {
-	MCDataRef state;
-	state = static_cast<MCDataRef>(p_state);
+	OXTDataRef state;
+	state = static_cast<OXTDataRef>(p_state);
 	
 	const char *t_error;
 	t_error = NULL;
@@ -301,45 +301,45 @@ static const char *url_execute_post(void *p_state, CURL *p_curl)
 	
 	if (t_error == NULL)
 	{
-		if (curl_easy_setopt(p_curl, CURLOPT_POSTFIELDS, MCDataGetBytePtr(state)) != CURLE_OK)
+		if (curl_easy_setopt(p_curl, CURLOPT_POSTFIELDS, OXTDataGetBytePtr(state)) != CURLE_OK)
 			t_error = "couldn't set post data";
 	}
 	
 	if (t_error == NULL)
 	{
-		if (curl_easy_setopt(p_curl, CURLOPT_POSTFIELDSIZE, MCDataGetLength(state)) != CURLE_OK)
+		if (curl_easy_setopt(p_curl, CURLOPT_POSTFIELDSIZE, OXTDataGetLength(state)) != CURLE_OK)
 			t_error = "couldn't set post size";
 	}
 	
 	return t_error;
 }
 
-void MCS_posttourl(MCObject *p_target, MCDataRef p_data, MCStringRef p_url)
+void OXTS_posttourl(OXTObject *p_target, OXTDataRef p_data, OXTStringRef p_url)
 {
-	MCAutoStringRef t_error;
+	OXTAutoStringRef t_error;
 
-	if (MCStringIsEmpty(*t_error))
+	if (OXTStringIsEmpty(*t_error))
 	{
-		if (!MCStringBeginsWithCString(p_url, (const char_t*)"https:", kMCCompareExact) && !MCStringBeginsWithCString(p_url, (const char_t*)"http:", kMCCompareExact))
-			/* UNCHECKED */ MCStringCreateWithCString("unsupported protocol", &t_error);
+		if (!OXTStringBeginsWithCString(p_url, (const char_t*)"https:", kOXTCompareExact) && !OXTStringBeginsWithCString(p_url, (const char_t*)"http:", kOXTCompareExact))
+			/* UNCHECKED */ OXTStringCreateWithCString("unsupported protocol", &t_error);
 	}
 	
-	if (MCStringIsEmpty(*t_error))
+	if (OXTStringIsEmpty(*t_error))
 	{
 		url_execute(p_url, url_execute_post, (void *)p_data, &t_error);
 	}
 
-	if (!MCStringIsEmpty(*t_error))
+	if (!OXTStringIsEmpty(*t_error))
 	{
-		MCUrlResultClear();
-        MCScriptResultSetValue(*t_error);
+		OXTUrlResultClear();
+        OXTScriptResultSetValue(*t_error);
 	}
 }
 
 static const char *url_execute_upload(void *p_state, CURL *p_curl)
 {
-  MCDataRef state;
-	state = static_cast<MCDataRef>(p_state);
+  OXTDataRef state;
+	state = static_cast<OXTDataRef>(p_state);
 	
 	const char *t_error;
 	t_error = NULL;
@@ -353,38 +353,38 @@ static const char *url_execute_upload(void *p_state, CURL *p_curl)
 	
 	if (t_error == NULL)
 	{
-		if (curl_easy_setopt(p_curl, CURLOPT_POSTFIELDS, MCDataGetBytePtr(state)) != CURLE_OK)
+		if (curl_easy_setopt(p_curl, CURLOPT_POSTFIELDS, OXTDataGetBytePtr(state)) != CURLE_OK)
 			t_error = "couldn't set upload data";
 	}
 	
 	if (t_error == NULL)
 	{
-		if (curl_easy_setopt(p_curl, CURLOPT_POSTFIELDSIZE, MCDataGetLength(state)) != CURLE_OK)
+		if (curl_easy_setopt(p_curl, CURLOPT_POSTFIELDSIZE, OXTDataGetLength(state)) != CURLE_OK)
 			t_error = "couldn't set upload size";
 	}
 	
 	return t_error;
 }
 
-void MCS_putintourl(MCObject *p_target, MCDataRef p_data, MCStringRef p_url)
+void OXTS_putintourl(OXTObject *p_target, OXTDataRef p_data, OXTStringRef p_url)
 {
-	MCAutoStringRef t_error;
+	OXTAutoStringRef t_error;
 		
-	if (MCStringIsEmpty(*t_error))
+	if (OXTStringIsEmpty(*t_error))
 	{
-		if (!MCStringBeginsWithCString(p_url, (const char_t*)"https:", kMCCompareExact) && !MCStringBeginsWithCString(p_url, (const char_t*)"http:", kMCCompareExact) && !MCStringBeginsWithCString(p_url, (const char_t*)"ftp:", kMCCompareExact))
-			/* UNCHECKED */ MCStringCreateWithCString("unsupported protocol", &t_error);
+		if (!OXTStringBeginsWithCString(p_url, (const char_t*)"https:", kOXTCompareExact) && !OXTStringBeginsWithCString(p_url, (const char_t*)"http:", kOXTCompareExact) && !OXTStringBeginsWithCString(p_url, (const char_t*)"ftp:", kOXTCompareExact))
+			/* UNCHECKED */ OXTStringCreateWithCString("unsupported protocol", &t_error);
 	}
 	
-	if (MCStringIsEmpty(*t_error))
+	if (OXTStringIsEmpty(*t_error))
     {
       url_execute(p_url, url_execute_upload, (void *)p_data, &t_error);
 	}
 	
-	if (!MCStringIsEmpty(*t_error))
+	if (!OXTStringIsEmpty(*t_error))
 	{
-		MCUrlResultClear();
-        MCScriptResultSetValue(*t_error);
+		OXTUrlResultClear();
+        OXTScriptResultSetValue(*t_error);
 	}
 }
 
@@ -433,59 +433,59 @@ static const char *url_execute_ftp_delete(void *p_state, CURL *p_curl)
 	return NULL;
 }
 
-void MCS_deleteurl(MCObject *p_target, MCStringRef p_url)
+void OXTS_deleteurl(OXTObject *p_target, OXTStringRef p_url)
 {
-	MCAutoStringRef t_error;
+	OXTAutoStringRef t_error;
 	
-	if (MCStringBeginsWithCString(p_url, (const char_t*)"http://", kMCCompareExact) || MCStringBeginsWithCString(p_url, (const char_t*)"https://", kMCCompareExact))
+	if (OXTStringBeginsWithCString(p_url, (const char_t*)"http://", kOXTCompareExact) || OXTStringBeginsWithCString(p_url, (const char_t*)"https://", kOXTCompareExact))
 		url_execute(p_url, url_execute_http_delete, NULL, &t_error);
-	else if (MCStringBeginsWithCString(p_url, (const char_t*)"ftp://", kMCCompareExact))
-		url_execute(p_url, url_execute_ftp_delete, (void *) MCStringGetCString(p_url), &t_error);
+	else if (OXTStringBeginsWithCString(p_url, (const char_t*)"ftp://", kOXTCompareExact))
+		url_execute(p_url, url_execute_ftp_delete, (void *) OXTStringGetCString(p_url), &t_error);
 	else
-		/* UNCHECKED */ MCStringCreateWithCString("unsupported protocol", &t_error);
+		/* UNCHECKED */ OXTStringCreateWithCString("unsupported protocol", &t_error);
 
-	if (!MCStringIsEmpty(*t_error))
+	if (!OXTStringIsEmpty(*t_error))
 	{
-		MCUrlResultClear();
-        MCScriptResultSetValue(*t_error);
+		OXTUrlResultClear();
+        OXTScriptResultSetValue(*t_error);
 	}
 }
 
-void MCS_unloadurl(MCObject *p_object, MCStringRef p_url)
+void OXTS_unloadurl(OXTObject *p_object, OXTStringRef p_url)
 {
 }
 
-void MCS_loadurl(MCObject *p_object, MCStringRef p_url, MCNameRef p_message)
+void OXTS_loadurl(OXTObject *p_object, OXTStringRef p_url, OXTNameRef p_message)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCS_put(MCExecContext &ctxt, MCSPutKind p_kind, MCStringRef p_data_ref)
+bool OXTS_put(OXTExecContext &ctxt, OXTSPutKind p_kind, OXTStringRef p_data_ref)
 {
     switch(p_kind)
 	{
-	case kMCSPutOutput:
-	case kMCSPutBeforeMessage:
-	case kMCSPutIntoMessage:
-	case kMCSPutAfterMessage:
-		MCServerPutOutput(p_data_ref);
+	case kOXTSPutOutput:
+	case kOXTSPutBeforeMessage:
+	case kOXTSPutIntoMessage:
+	case kOXTSPutAfterMessage:
+		OXTServerPutOutput(p_data_ref);
 		break;
 			
-	case kMCSPutHeader:
-		MCServerPutHeader(p_data_ref, false);
+	case kOXTSPutHeader:
+		OXTServerPutHeader(p_data_ref, false);
 		break;
 
-	case kMCSPutNewHeader:
-		MCServerPutHeader(p_data_ref, true);
+	case kOXTSPutNewHeader:
+		OXTServerPutHeader(p_data_ref, true);
 		break;
 
-	case kMCSPutContent:
-		MCServerPutContent(p_data_ref);
+	case kOXTSPutContent:
+		OXTServerPutContent(p_data_ref);
 		break;
 
-	case kMCSPutMarkup:
-		MCServerPutMarkup(p_data_ref);
+	case kOXTSPutMarkup:
+		OXTServerPutMarkup(p_data_ref);
 		break;
 			
 	default:
@@ -496,13 +496,13 @@ bool MCS_put(MCExecContext &ctxt, MCSPutKind p_kind, MCStringRef p_data_ref)
 }
 
 
-bool MCS_put_binary(MCExecContext& ctxt, MCSPutKind p_kind, MCDataRef p_data)
+bool OXTS_put_binary(OXTExecContext& ctxt, OXTSPutKind p_kind, OXTDataRef p_data)
 {
 	
 	switch(p_kind)
 	{		
-	case kMCSPutBinaryOutput:
-		MCServerPutBinaryOutput(p_data);
+	case kOXTSPutBinaryOutput:
+		OXTServerPutBinaryOutput(p_data);
 		break;
 
 	default:
@@ -514,14 +514,14 @@ bool MCS_put_binary(MCExecContext& ctxt, MCSPutKind p_kind, MCDataRef p_data)
 ////////////////////////////////////////////////////////////////////////////////
 
 // The errorMode: where the errors of a page go.
-static MCSErrorMode s_error_mode = kMCSErrorModeStderr;
+static OXTSErrorMode s_error_mode = kOXTSErrorModeStderr;
 
-void MCS_set_errormode(MCSErrorMode p_mode)
+void OXTS_set_errormode(OXTSErrorMode p_mode)
 {
 	s_error_mode = p_mode;
 }
 
-MCSErrorMode MCS_get_errormode(void)
+OXTSErrorMode OXTS_get_errormode(void)
 {
 	return s_error_mode;
 }
@@ -529,66 +529,66 @@ MCSErrorMode MCS_get_errormode(void)
 ////////////////////////////////////////////////////////////////////////////////
 
 
-bool MCSystemLaunchUrl(MCStringRef p_url)
+bool OXTSystemLaunchUrl(OXTStringRef p_url)
 {
 	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCTextLayoutInitialize(void)
+bool OXTTextLayoutInitialize(void)
 {
 	return false;
 }
 
-void MCTextLayoutFinalize(void)
+void OXTTextLayoutFinalize(void)
 {
 }
 
-bool MCTextLayout(const unichar_t *p_chars, uint32_t p_char_count, MCFontStruct *p_font, bool p_right_to_left, MCTextLayoutCallback p_callback, void *p_context)
+bool OXTTextLayout(const unichar_t *p_chars, uint32_t p_char_count, OXTFontStruct *p_font, bool p_right_to_left, OXTTextLayoutCallback p_callback, void *p_context)
 {	
 	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-int MCA_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_file(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_filter, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
 	return 0;
 }
 
-int MCA_ask_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_ask_file(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_filter, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
 	return 0;
 }
 
-int MCA_file_with_types(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_file_with_types(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef *p_types, uint4 p_type_count, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
 	return 0;
 }
 
-int MCA_ask_file_with_types(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_ask_file_with_types(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef *p_types, uint4 p_type_count, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
 	return 0;
 }
 
-int MCA_folder(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_folder(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
 	return 0;
 }
 
-bool MCA_color(MCStringRef title, MCColor initial_color, bool as_sheet, bool& r_chosen, MCColor& r_chosen_color)
+bool OXTA_color(OXTStringRef title, OXTColor initial_color, bool as_sheet, bool& r_chosen, OXTColor& r_chosen_color)
 {
 	return true;
 }
 
 // MERG-2013-08-18: Stubs for colorDialogColors.
-void MCA_setcolordialogcolors(MCColor* p_list, uindex_t p_count)
+void OXTA_setcolordialogcolors(OXTColor* p_list, uindex_t p_count)
 {
     
 }
 
-void MCA_getcolordialogcolors(MCColor*& r_colors, uindex_t& r_count)
+void OXTA_getcolordialogcolors(OXTColor*& r_colors, uindex_t& r_count)
 {
     r_count = 0;
 }

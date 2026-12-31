@@ -40,7 +40,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::enablebackdrop(void)
+void OXTScreenDC::enablebackdrop(void)
 {
 	if (backdrop_active)
 		return;
@@ -69,7 +69,7 @@ void MCScreenDC::enablebackdrop(void)
 	ShowWindow(backdrop_window, SW_SHOWNA);
 }
 
-void MCScreenDC::disablebackdrop(void)
+void OXTScreenDC::disablebackdrop(void)
 {
 	if (!backdrop_active)
 		return;
@@ -78,8 +78,8 @@ void MCScreenDC::disablebackdrop(void)
 	ShowWindow(backdrop_window, SW_HIDE);
 }
 
-// MM-2014-04-08: [[ Bug 12058 ]] Update prototype to take a MCPatternRef.
-void MCScreenDC::configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern)
+// MM-2014-04-08: [[ Bug 12058 ]] Update prototype to take a OXTPatternRef.
+void OXTScreenDC::configurebackdrop(const OXTColor& p_colour, OXTPatternRef p_pattern)
 {
 	if (backdrop_pattern != p_pattern || backdrop_colour . red != p_colour . red || backdrop_colour . green != p_colour . green || backdrop_colour . blue != p_colour . blue)
 	{
@@ -91,16 +91,16 @@ void MCScreenDC::configurebackdrop(const MCColor& p_colour, MCPatternRef p_patte
 	}
 }
 
-void MCScreenDC::assignbackdrop(Window_mode p_mode, Window p_window)
+void OXTScreenDC::assignbackdrop(Window_mode p_mode, Window p_window)
 {
 }
 
-MCRectangle MCWindowsGetRectOfBackdrop(const MCDisplay& p_main, bool p_over_taskbar)
+OXTRectangle OXTWindowsGetRectOfBackdrop(const OXTDisplay& p_main, bool p_over_taskbar)
 {
 	if (p_over_taskbar)
 		return p_main . viewport;
 
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect = p_main . workarea;
 
 	// (a taskbar that hides itself comes back when the mouse is at the edge that stays free)
@@ -109,7 +109,7 @@ MCRectangle MCWindowsGetRectOfBackdrop(const MCDisplay& p_main, bool p_over_task
 	return t_rect;
 }
 
-void MCScreenDC::initialisebackdrop(void)
+void OXTScreenDC::initialisebackdrop(void)
 {
 	// MW-2012-10-08: [[ Bug 10286 ]] If the taskbar is hidden then show it and then
 	//   present the backdrop as fullscreen.
@@ -120,25 +120,25 @@ void MCScreenDC::initialisebackdrop(void)
 		taskbarhidden = false;
 	}
 
-	backdrop_window = CreateWindowExA(0, MC_BACKDROP_WIN_CLASS_NAME, "", WS_POPUP, 0, 0, 0, 0, invisiblehwnd, NULL, MChInst, NULL);
+	backdrop_window = CreateWindowExA(0, OXT_BACKDROP_WIN_CLASS_NAME, "", WS_POPUP, 0, 0, 0, 0, invisiblehwnd, NULL, OXThInst, NULL);
 	placebackdrop();
 }
 
-void MCScreenDC::placebackdrop(void)
+void OXTScreenDC::placebackdrop(void)
 {
 	// IM-2014-04-17: [[ Bug 12223 ]] Record the backdrop rect and scale
-	MCDisplay t_main = getdisplays() . get_main();
-	m_backdrop_rect = MCWindowsGetRectOfBackdrop(t_main, m_backdrop_over_taskbar);
+	OXTDisplay t_main = getdisplays() . get_main();
+	m_backdrop_rect = OXTWindowsGetRectOfBackdrop(t_main, m_backdrop_over_taskbar);
 	m_backdrop_scale = t_main . pixel_scale;
 
 	// IM-2014-04-17: [[ Bug 12223 ]] Convert window rect to screen coords
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect = logicaltoscreenrect(m_backdrop_rect);
 	SetWindowPos(backdrop_window, NULL, t_rect . x, t_rect . y, t_rect . width, t_rect . height, SWP_NOACTIVATE | SWP_NOZORDER);
 	InvalidateRect(backdrop_window, NULL, TRUE);
 }
 
-void MCScreenDC::finalisebackdrop(void)
+void OXTScreenDC::finalisebackdrop(void)
 {
 	if (backdrop_window != NULL)
 	{
@@ -147,19 +147,19 @@ void MCScreenDC::finalisebackdrop(void)
 	}
 }
 
-void MCScreenDC::redrawbackdrop(void)
+void OXTScreenDC::redrawbackdrop(void)
 {
 	bool t_success = true;
 
 	RECT t_winrect;
 	HBITMAP t_bitmap = nil;
 	void *t_bits;
-	MCGContextRef t_context = nil;
+	OXTGContextRef t_context = nil;
 	uint32_t t_width, t_height;
 
 	// IM-2014-04-17: [[ Bug 12223 ]] Account for pixelScale when drawing backdrop
-	MCGAffineTransform t_transform;
-	t_transform = MCGAffineTransformMakeScale(m_backdrop_scale, m_backdrop_scale);
+	OXTGAffineTransform t_transform;
+	t_transform = OXTGAffineTransformMakeScale(m_backdrop_scale, m_backdrop_scale);
 
 	GetClientRect(backdrop_window, &t_winrect);
 	t_width = t_winrect.right - t_winrect.left;
@@ -167,32 +167,32 @@ void MCScreenDC::redrawbackdrop(void)
 
 	t_success = create_temporary_dib(getdsthdc(), t_width, t_height, t_bitmap, t_bits);
 	if (t_success)
-		t_success = MCGContextCreateWithPixels(t_width, t_height, t_width * sizeof(uint32_t), t_bits, true, t_context);
+		t_success = OXTGContextCreateWithPixels(t_width, t_height, t_width * sizeof(uint32_t), t_bits, true, t_context);
 
 	if (t_success)
 	{
-		MCGContextConcatCTM(t_context, t_transform);
+		OXTGContextConcatCTM(t_context, t_transform);
 
 		// MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was nearest).
-		// MM-2014-04-08: [[ Bug 12058 ]] Update back_pattern to be a MCPatternRef.
+		// MM-2014-04-08: [[ Bug 12058 ]] Update back_pattern to be a OXTPatternRef.
 		if (backdrop_pattern != nil)
 		{
-			MCGImageRef t_image;
-			MCGAffineTransform t_pattern_transform;
+			OXTGImageRef t_image;
+			OXTGAffineTransform t_pattern_transform;
 			// IM-2014-05-13: [[ HiResPatterns ]] Update pattern access to use lock function
-			if (MCPatternLockForContextTransform(backdrop_pattern, t_transform, t_image, t_pattern_transform))
+			if (OXTPatternLockForContextTransform(backdrop_pattern, t_transform, t_image, t_pattern_transform))
 			{
-				MCGContextSetFillPattern(t_context, t_image, t_pattern_transform, kMCGImageFilterNone);
-				MCPatternUnlock(backdrop_pattern, t_image);
+				OXTGContextSetFillPattern(t_context, t_image, t_pattern_transform, kOXTGImageFilterNone);
+				OXTPatternUnlock(backdrop_pattern, t_image);
 			}
 		}
 		else
-			MCGContextSetFillRGBAColor(t_context, backdrop_colour.red / 65535.0, backdrop_colour.green / 65535.0, backdrop_colour.blue / 65535.0, 1.0);
-		MCGContextAddRectangle(t_context, MCGRectangleMake(0, 0, m_backdrop_rect . width, m_backdrop_rect . height));
-		MCGContextFill(t_context);
+			OXTGContextSetFillRGBAColor(t_context, backdrop_colour.red / 65535.0, backdrop_colour.green / 65535.0, backdrop_colour.blue / 65535.0, 1.0);
+		OXTGContextAddRectangle(t_context, OXTGRectangleMake(0, 0, m_backdrop_rect . width, m_backdrop_rect . height));
+		OXTGContextFill(t_context);
 	}
 
-	MCGContextRelease(t_context);
+	OXTGContextRelease(t_context);
 
 	// draw to backdrop window
 	HDC t_dc = nil;
@@ -217,9 +217,9 @@ void MCScreenDC::redrawbackdrop(void)
 		DeleteObject(t_bitmap);
 }
 
-void MCScreenDC::hidebackdrop(bool p_hide)
+void OXTScreenDC::hidebackdrop(bool p_hide)
 {
-	if (!MCInterfaceWindowSettings() . hide_backdrop)
+	if (!OXTInterfaceWindowSettings() . hide_backdrop)
 		return;
 
 	if (!backdrop_active)
@@ -236,7 +236,7 @@ void MCScreenDC::hidebackdrop(bool p_hide)
 
 // A click on the backdrop gives the keyboard to the topStack, or else to the frontmost stack on the
 // screen. Those that a dialog has disabled come last: the dialog keeps it
-static void MCWindowsActivateStackOverBackdrop(void)
+static void OXTWindowsActivateStackOverBackdrop(void)
 {
 	HWND t_disabled = NULL;
 	auto t_activate = [&t_disabled](Window p_window) -> bool
@@ -255,52 +255,52 @@ static void MCWindowsActivateStackOverBackdrop(void)
 		return true;
 	};
 
-	if (MCTopStackGet() != nil && t_activate(MCTopStackGet() -> getwindow()))
+	if (OXTTopStackGet() != nil && t_activate(OXTTopStackGet() -> getwindow()))
 		return;
 
-	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
-		if (t_activate(MCOpenStacksGet(i) -> getwindow()))
+	for (uindex_t i = 0; i < OXTOpenStacksGetCount(); i++)
+		if (t_activate(OXTOpenStacksGet(i) -> getwindow()))
 			return;
 
 	if (t_disabled != NULL)
 		SetActiveWindow(t_disabled);
 }
 
-LRESULT CALLBACK MCBackdropWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+LRESULT CALLBACK OXTBackdropWindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	switch(msg)
 	{
 		case WM_ERASEBKGND:
 		{
-			((MCScreenDC *)MCscreen) -> redrawbackdrop();
+			((OXTScreenDC *)OXTscreen) -> redrawbackdrop();
 		}
 		return 1;
 
 		case WM_WINDOWPOSCHANGING:
 		{
-			((MCScreenDC *)MCscreen) -> restackwindows(hwnd, msg, wParam, lParam);
+			((OXTScreenDC *)OXTscreen) -> restackwindows(hwnd, msg, wParam, lParam);
 			return DefWindowProcA(hwnd, msg, wParam, lParam);
 		}
 
 		case WM_LBUTTONDOWN:
 		case WM_MBUTTONDOWN:
 		case WM_RBUTTONDOWN:
-			MCWindowsActivateStackOverBackdrop();
-			MCDefaultStackGet()->getcard()->message_with_args(MCM_mouse_down_in_backdrop,
+			OXTWindowsActivateStackOverBackdrop();
+			OXTDefaultStackGet()->getcard()->message_with_args(OXTM_mouse_down_in_backdrop,
 				msg == WM_LBUTTONDOWN ? Button1 : msg == WM_MBUTTONDOWN ? Button2 : Button3);
 		return 0;
 	
 		case WM_LBUTTONUP:
 		case WM_MBUTTONUP:
 		case WM_RBUTTONUP:
-			MCDefaultStackGet()->getcard()->message_with_args(MCM_mouse_up_in_backdrop,
+			OXTDefaultStackGet()->getcard()->message_with_args(OXTM_mouse_up_in_backdrop,
 				msg == WM_LBUTTONUP ? Button1 : msg == WM_MBUTTONUP ? Button2 : Button3);
 		return 0;
 
 		case WM_SETCURSOR:
 		{
 			// MW-2008-01-11: [[ Bug 4336 ]] Resize cursor sticks over backdrop on Windows
-			MCscreen -> setcursor(NULL, MCCursorsChoose(MCCursorsGetDefault()));
+			OXTscreen -> setcursor(NULL, OXTCursorsChoose(OXTCursorsGetDefault()));
 		}
 		return 0;
 	}

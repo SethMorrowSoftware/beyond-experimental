@@ -14,19 +14,23 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <core.h>
 
 #include "libbrowser_internal.h"
 
-extern bool MCCefBrowserFactoryCreate(MCBrowserFactoryRef &r_factory);
+extern bool OXTCefBrowserFactoryCreate(OXTBrowserFactoryRef &r_factory);
 
 
 // Overcome the tautological error if s_factory_list is a static pointer
-MCBrowserFactoryMap kMCBrowserFactoryMap[] =
+OXTBrowserFactoryMap kOXTBrowserFactoryMap[] =
 {
-    { "CEF", nil, MCCefBrowserFactoryCreate },
+    { "CEF", nil, OXTCefBrowserFactoryCreate },
     { nil, nil, nil },
 };
 
-MCBrowserFactoryMap* s_factory_list = kMCBrowserFactoryMap;
+OXTBrowserFactoryMap* s_factory_list = kOXTBrowserFactoryMap;
 

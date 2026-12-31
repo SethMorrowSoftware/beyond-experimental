@@ -33,12 +33,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "flst.h"
 #include "lnxflst.h"
 
-bool MCTextLayoutInitialize(void)
+bool OXTTextLayoutInitialize(void)
 {
 	return true;
 }
 
-void MCTextLayoutFinalize(void)
+void OXTTextLayoutFinalize(void)
 {
 }
 
@@ -51,7 +51,7 @@ void MCTextLayoutFinalize(void)
 // one, and shows U+FFFD for each, so that is what each is here. They were left out of
 // the characters, but the clusters counted them, and were written past the end of
 // their array.
-static uint32_t MCLinuxMapCharactersOfRun(const uint8_t *p_bytes, uint32_t p_byte_count, unichar_t *r_chars, uint32_t *r_char_map)
+static uint32_t OXTLinuxMapCharactersOfRun(const uint8_t *p_bytes, uint32_t p_byte_count, unichar_t *r_chars, uint32_t *r_char_map)
 {
 	uint32_t t_char_count;
 	t_char_count = 0;
@@ -88,14 +88,14 @@ static uint32_t MCLinuxMapCharactersOfRun(const uint8_t *p_bytes, uint32_t p_byt
 	return t_char_count;
 }
 
-bool MCLinuxFonts::layouttext(const unichar_t *p_chars, uint32_t p_char_count, const MCFontStruct& p_font, MCTextLayoutCallback p_callback, void *p_context)
+bool OXTLinuxFonts::layouttext(const unichar_t *p_chars, uint32_t p_char_count, const OXTFontStruct& p_font, OXTTextLayoutCallback p_callback, void *p_context)
 {
 	char *t_utf8;
-	if (!MCCStringFromUnicodeSubstring(p_chars, p_char_count, t_utf8))
+	if (!OXTCStringFromUnicodeSubstring(p_chars, p_char_count, t_utf8))
 		return false;
 	
 	pango_layout_set_text(m_layout, t_utf8, -1);
-	MCCStringFree(t_utf8);
+	OXTCStringFree(t_utf8);
 
 	pango_layout_set_font_description(m_layout, (PangoFontDescription *)p_font . fid);
 
@@ -113,8 +113,8 @@ bool MCLinuxFonts::layouttext(const unichar_t *p_chars, uint32_t p_char_count, c
 		if (t_run == nil)
 			break;
 
-		MCTextLayoutGlyph *t_glyphs = nullptr;
-		if (!MCMemoryNewArray(t_run -> glyphs -> num_glyphs, t_glyphs))
+		OXTTextLayoutGlyph *t_glyphs = nullptr;
+		if (!OXTMemoryNewArray(t_run -> glyphs -> num_glyphs, t_glyphs))
 			t_success = false;
         
 		PangoFcFont *t_font;
@@ -140,14 +140,14 @@ bool MCLinuxFonts::layouttext(const unichar_t *p_chars, uint32_t p_char_count, c
 		t_chars = nil;
 		if (t_success)
 			t_success =
-				MCMemoryNewArray(t_run -> item -> length, t_char_map) &&
-				MCMemoryNewArray(t_run -> item -> length, t_clusters) &&
-				MCMemoryNewArray(t_run -> item -> length, t_chars);
+				OXTMemoryNewArray(t_run -> item -> length, t_char_map) &&
+				OXTMemoryNewArray(t_run -> item -> length, t_clusters) &&
+				OXTMemoryNewArray(t_run -> item -> length, t_chars);
 		
 		if (t_success)
 		{
 			uint32_t t_char_count;
-			t_char_count = MCLinuxMapCharactersOfRun((const uint8_t *)pango_layout_get_text(m_layout) + t_run -> item -> offset,
+			t_char_count = OXTLinuxMapCharactersOfRun((const uint8_t *)pango_layout_get_text(m_layout) + t_run -> item -> offset,
 													 t_run -> item -> length, t_chars, t_char_map);
 			
 			// Now we have the byte -> char mapping we can compute the clusters.
@@ -157,14 +157,14 @@ bool MCLinuxFonts::layouttext(const unichar_t *p_chars, uint32_t p_char_count, c
 			{
 				uint32_t t_byte_offset;
 				t_byte_offset = t_run -> glyphs -> log_clusters[i];
-				t_clusters[t_char_map[t_byte_offset]] = MCMin(t_clusters[t_char_map[t_byte_offset]], i);
+				t_clusters[t_char_map[t_byte_offset]] = OXTMin(t_clusters[t_char_map[t_byte_offset]], i);
 			}
 			for(uint32_t i = 1; i < t_char_count; i++)
 				if (t_clusters[i] == 65535)
 					t_clusters[i] = t_clusters[i - 1];
 
 			// Now emit the span
-			MCTextLayoutSpan t_span;
+			OXTTextLayoutSpan t_span;
 			t_span . chars = t_chars;
 			t_span . clusters = t_clusters;
 			t_span . char_count = t_char_count;
@@ -174,10 +174,10 @@ bool MCLinuxFonts::layouttext(const unichar_t *p_chars, uint32_t p_char_count, c
 			p_callback(p_context, &t_span);
 		}
 
-		MCMemoryDeleteArray(t_char_map);
-		MCMemoryDeleteArray(t_clusters);
-		MCMemoryDeleteArray(t_chars);
-		MCMemoryDeleteArray(t_glyphs);
+		OXTMemoryDeleteArray(t_char_map);
+		OXTMemoryDeleteArray(t_clusters);
+		OXTMemoryDeleteArray(t_chars);
+		OXTMemoryDeleteArray(t_glyphs);
 
         if (t_success)
         {
@@ -191,10 +191,10 @@ bool MCLinuxFonts::layouttext(const unichar_t *p_chars, uint32_t p_char_count, c
 	return t_success;
 }
 
-bool MCTextLayout(const unichar_t *p_chars, uint32_t p_char_count, MCFontStruct *p_font, bool p_right_to_left, MCTextLayoutCallback p_callback, void *p_context)
+bool OXTTextLayout(const unichar_t *p_chars, uint32_t p_char_count, OXTFontStruct *p_font, bool p_right_to_left, OXTTextLayoutCallback p_callback, void *p_context)
 {
-	MCSystemFonts *t_fonts;
-	t_fonts = MCdispatcher -> getfontlist() -> getsystem();
+	OXTSystemFonts *t_fonts;
+	t_fonts = OXTdispatcher -> getfontlist() -> getsystem();
 	return t_fonts != nil &&
-		static_cast<MCLinuxFonts *>(t_fonts) -> layouttext(p_chars, p_char_count, *p_font, p_callback, p_context);
+		static_cast<OXTLinuxFonts *>(t_fonts) -> layouttext(p_chars, p_char_count, *p_font, p_callback, p_context);
 }

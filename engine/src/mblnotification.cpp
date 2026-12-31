@@ -43,43 +43,43 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void FreeNotification(MCNotification &p_notification)
+void FreeNotification(OXTNotification &p_notification)
 {
-    MCValueRelease(p_notification.body);
-    MCValueRelease(p_notification.action);
-    MCValueRelease(p_notification.user_info);
+    OXTValueRelease(p_notification.body);
+    OXTValueRelease(p_notification.action);
+    OXTValueRelease(p_notification.user_info);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCParameterDeleteList(MCParameter *p_params)
+static void OXTParameterDeleteList(OXTParameter *p_params)
 {
 	while (p_params != nil)
 	{
-		MCParameter *t_param;
+		OXTParameter *t_param;
 		t_param = p_params;
 		p_params = p_params->getnext();
 		delete t_param;
 	}
 }
 
-class MCNotificationEvent: public MCCustomEvent
+class OXTNotificationEvent: public OXTCustomEvent
 {
 private:
-    MCNameRef m_message;
-	MCParameter *m_params;
+    OXTNameRef m_message;
+	OXTParameter *m_params;
 	
 public:
-	MCNotificationEvent (MCNameRef p_message, MCParameter *p_params)
+	OXTNotificationEvent (OXTNameRef p_message, OXTParameter *p_params)
 	{
-        m_message = MCValueRetain(p_message);
+        m_message = OXTValueRetain(p_message);
 		m_params = p_params;
 	}
 	
-	~MCNotificationEvent()
+	~OXTNotificationEvent()
 	{
-		MCValueRelease(m_message);
-		MCParameterDeleteList(m_params);
+		OXTValueRelease(m_message);
+		OXTParameterDeleteList(m_params);
 	}
 	
 	void Destroy(void)
@@ -89,19 +89,19 @@ public:
 	
 	void Dispatch(void)
 	{
-		MCDefaultStackGet() -> getcurcard() -> message(m_message, m_params);
+		OXTDefaultStackGet() -> getcurcard() -> message(m_message, m_params);
 	}
 };
 
-bool MCNotificationPostCustom(MCNameRef p_name, uint32_t p_param_count, ...)
+bool OXTNotificationPostCustom(OXTNameRef p_name, uint32_t p_param_count, ...)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCParameter *t_param_list;
+	OXTParameter *t_param_list;
 	t_param_list = nil;
 	
-	MCParameter *t_param;
+	OXTParameter *t_param;
 	t_param = nil;
 	
 	va_list t_args;
@@ -109,11 +109,11 @@ bool MCNotificationPostCustom(MCNameRef p_name, uint32_t p_param_count, ...)
 	
 	for (uint32_t i = 0; t_success && i < p_param_count; i++)
 	{
-		MCValueRef t_value;
-		t_value = va_arg(t_args, MCValueRef);
+		OXTValueRef t_value;
+		t_value = va_arg(t_args, OXTValueRef);
 		
-		MCParameter *t_new_param;
-		t_new_param = new (nothrow) MCParameter();
+		OXTParameter *t_new_param;
+		t_new_param = new (nothrow) OXTParameter();
 		t_success = t_new_param != nil;
 		
 		if (t_success)
@@ -130,24 +130,24 @@ bool MCNotificationPostCustom(MCNameRef p_name, uint32_t p_param_count, ...)
 	
 	va_end(t_args);
 	
-	MCNotificationEvent *t_event;
+	OXTNotificationEvent *t_event;
 	t_event = nil;
 	
 	if (t_success)
 	{
-		t_event = new (nothrow) MCNotificationEvent(p_name, t_param_list);
+		t_event = new (nothrow) OXTNotificationEvent(p_name, t_param_list);
 		t_success = t_event != nil;
 	}
 	
 	if (t_success)
-		t_success = MCEventQueuePostCustom(t_event);
+		t_success = OXTEventQueuePostCustom(t_event);
 
 	if (!t_success)
 	{
 		if (t_event != nil)
 			delete t_event;
 		else
-			MCParameterDeleteList(t_param_list);
+			OXTParameterDeleteList(t_param_list);
 	}
 	
 	return t_success;
@@ -155,39 +155,39 @@ bool MCNotificationPostCustom(MCNameRef p_name, uint32_t p_param_count, ...)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNotificationPostLocalNotificationEvent(MCStringRef p_payload)
+void OXTNotificationPostLocalNotificationEvent(OXTStringRef p_payload)
 {
-	/* UNCHECKED */ MCNotificationPostCustom(MCM_local_notification_received, 1, p_payload);
+	/* UNCHECKED */ OXTNotificationPostCustom(OXTM_local_notification_received, 1, p_payload);
 }
 
-void MCNotificationPostPushNotificationEvent(MCStringRef p_payload)
+void OXTNotificationPostPushNotificationEvent(OXTStringRef p_payload)
 {
-	/* UNCHECKED */ MCNotificationPostCustom(MCM_push_notification_received, 1, p_payload);
+	/* UNCHECKED */ OXTNotificationPostCustom(OXTM_push_notification_received, 1, p_payload);
 }
 
-void MCNotificationPostPushRegistered (MCStringRef p_registration_text)
+void OXTNotificationPostPushRegistered (OXTStringRef p_registration_text)
 {
-	/* UNCHECKED */ MCNotificationPostCustom(MCM_push_notification_registered, 1, p_registration_text);
+	/* UNCHECKED */ OXTNotificationPostCustom(OXTM_push_notification_registered, 1, p_registration_text);
 }
 
-void MCNotificationPostPushRegistrationError (MCStringRef p_error_text)
+void OXTNotificationPostPushRegistrationError (OXTStringRef p_error_text)
 {
-	/* UNCHECKED */ MCNotificationPostCustom(MCM_push_notification_registration_error, 1, p_error_text);
+	/* UNCHECKED */ OXTNotificationPostCustom(OXTM_push_notification_registration_error, 1, p_error_text);
 }
 
-void MCNotificationPostUrlWakeUp (MCStringRef p_url_wake_up_text)
+void OXTNotificationPostUrlWakeUp (OXTStringRef p_url_wake_up_text)
 {
-	/* UNCHECKED */ MCNotificationPostCustom(MCM_url_wake_up, 1, p_url_wake_up_text);
+	/* UNCHECKED */ OXTNotificationPostCustom(OXTM_url_wake_up, 1, p_url_wake_up_text);
 }
 
-void MCNotificationPostLaunchDataChanged()
+void OXTNotificationPostLaunchDataChanged()
 {
-	/* UNCHECKED */ MCNotificationPostCustom(MCM_launch_data_changed, 0);
+	/* UNCHECKED */ OXTNotificationPostCustom(OXTM_launch_data_changed, 0);
 }
 
-void MCNotificationPostSystemAppearanceChanged()
+void OXTNotificationPostSystemAppearanceChanged()
 {
-	/* UNCHECKED */ MCNotificationPostCustom(MCM_system_appearance_changed, 0);
+	/* UNCHECKED */ OXTNotificationPostCustom(OXTM_system_appearance_changed, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

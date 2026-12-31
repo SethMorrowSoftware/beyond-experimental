@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "filedefs.h"
@@ -28,7 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCResampledImageRep::MCResampledImageRep(uint32_t p_width, uint32_t p_height, bool p_flip_horizontal, bool p_flip_vertical, MCImageRep *p_source)
+OXTResampledImageRep::OXTResampledImageRep(uint32_t p_width, uint32_t p_height, bool p_flip_horizontal, bool p_flip_vertical, OXTImageRep *p_source)
 {
 	// IM-2013-11-07: [[ RefactorGraphics ]] If the size values are negative we need to flip the resulting resampled image
 	m_target_width = p_width;
@@ -38,14 +42,14 @@ MCResampledImageRep::MCResampledImageRep(uint32_t p_width, uint32_t p_height, bo
 	m_source = p_source->Retain();
 }
 
-MCResampledImageRep::~MCResampledImageRep()
+OXTResampledImageRep::~OXTResampledImageRep()
 {
 	m_source->Release();
 }
 
 //////////
 
-bool MCResampledImageRep::LoadHeader(uindex_t &r_width, uindex_t &r_height, uint32_t &r_frame_count)
+bool OXTResampledImageRep::LoadHeader(uindex_t &r_width, uindex_t &r_height, uint32_t &r_frame_count)
 {
 	uint32_t t_frame_count;
 	
@@ -59,7 +63,7 @@ bool MCResampledImageRep::LoadHeader(uindex_t &r_width, uindex_t &r_height, uint
 	return true;
 }
 
-bool MCResampledImageRep::LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied)
+bool OXTResampledImageRep::LoadImageFrames(OXTBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied)
 {
 	uindex_t t_src_width, t_src_height;
 	if (!m_source->GetGeometry(t_src_width, t_src_height))
@@ -67,7 +71,7 @@ bool MCResampledImageRep::LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_
 	
 	bool t_success = true;
 	
-	MCBitmapFrame *t_frames = nil;
+	OXTBitmapFrame *t_frames = nil;
 	uindex_t t_frame_count = 0;
 	
 	t_frame_count = m_source->GetFrameCount();
@@ -76,14 +80,14 @@ bool MCResampledImageRep::LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_
 	t_success = t_frame_count != 0;
 
 	if (t_success)
-		t_success = MCMemoryNewArray(t_frame_count, t_frames);
+		t_success = OXTMemoryNewArray(t_frame_count, t_frames);
 	
-	MCGFloat t_scale;
-	t_scale = MCMax(m_target_width / (float)t_src_width, m_target_height / (float)t_src_height);
+	OXTGFloat t_scale;
+	t_scale = OXTMax(m_target_width / (float)t_src_width, m_target_height / (float)t_src_height);
 	
 	for (uindex_t i = 0; t_success && i < t_frame_count; i++)
 	{
-		MCImageBitmap *t_src_bitmap;
+		OXTImageBitmap *t_src_bitmap;
 		t_src_bitmap = nil;
 		
 		t_success = m_source->GetFrameDuration(i, t_frames[i].duration);
@@ -93,9 +97,9 @@ bool MCResampledImageRep::LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_
 		
 		if (t_success)
 		{
-			t_success = MCImageScaleBitmap(t_src_bitmap, m_target_width, m_target_height, INTERPOLATION_BICUBIC, t_frames[i].image);
+			t_success = OXTImageScaleBitmap(t_src_bitmap, m_target_width, m_target_height, INTERPOLATION_BICUBIC, t_frames[i].image);
 			if (t_success)
-				MCImageFlipBitmapInPlace(t_frames[i].image, m_h_flip, m_v_flip);
+				OXTImageFlipBitmapInPlace(t_frames[i].image, m_h_flip, m_v_flip);
 			
 			m_source->UnlockBitmap(i, t_src_bitmap);
 		}
@@ -108,14 +112,14 @@ bool MCResampledImageRep::LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_
 		r_frames_premultiplied = false;
 	}
 	else
-		MCImageFreeFrames(t_frames, t_frame_count);
+		OXTImageFreeFrames(t_frames, t_frame_count);
 	
 	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCResampledImageRep::Matches(uint32_t p_width, uint32_t p_height, bool p_flip_horizontal, bool p_flip_vertical, const MCImageRep *p_source)
+bool OXTResampledImageRep::Matches(uint32_t p_width, uint32_t p_height, bool p_flip_horizontal, bool p_flip_vertical, const OXTImageRep *p_source)
 {
 	return m_source == p_source && m_target_width == p_width && m_target_height == p_height && m_h_flip == p_flip_horizontal && m_v_flip == p_flip_vertical;
 }

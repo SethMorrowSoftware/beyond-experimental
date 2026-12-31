@@ -856,7 +856,7 @@ All of it may be used. What it adds that this code has the most use for:
 #### `if` and `switch` with a declaration of their own: PERMITTED
 
 ````
-if (MCObject *t_target = GetTarget(); t_target != nullptr)
+if (OXTObject *t_target = GetTarget(); t_target != nullptr)
     t_target->redrawall();
 ````
 `t_target` ends with the `if` (and its `else`).
@@ -904,7 +904,7 @@ bool All(Args... args)
     return (args && ...);
 }
 
-MCSpan t_span(t_bytes, t_length);     // an MCSpan<byte_t>
+OXTSpan t_span(t_bytes, t_length);     // an OXTSpan<byte_t>
 ````
 
 #### Attributes: PERMITTED

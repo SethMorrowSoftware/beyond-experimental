@@ -14,16 +14,20 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_RAW_ARRAY__
-#define __MC_RAW_ARRAY__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#ifndef __OXT_RAW_ARRAY__
+#define __OXT_RAW_ARRAY__
 
 ////////////////////////////////////////////////////////////////////////////////
 
-template<class T> class MCRawArray
+template<class T> class OXTRawArray
 {
 public:
-	MCRawArray(void);
-	~MCRawArray(void);
+	OXTRawArray(void);
+	~OXTRawArray(void);
 
 	uindex_t Count(void) const;
 	void Compact(void);
@@ -48,52 +52,52 @@ private:
 	uindex_t m_count;
 };
 
-template<class T> inline MCRawArray<T>::MCRawArray(void)
+template<class T> inline OXTRawArray<T>::OXTRawArray(void)
 {
 	m_elements = nil;
 	m_count = 0;
 }
 
-template<class T> inline MCRawArray<T>::~MCRawArray(void)
+template<class T> inline OXTRawArray<T>::~OXTRawArray(void)
 {
-	MCMemoryDeleteArray(m_elements);
+	OXTMemoryDeleteArray(m_elements);
 }
 
-template<class T> inline uindex_t MCRawArray<T>::Count(void) const
+template<class T> inline uindex_t OXTRawArray<T>::Count(void) const
 {
 	return m_count;
 }
 
-template<class T> inline T MCRawArray<T>::operator [] (uindex_t p_index) const
+template<class T> inline T OXTRawArray<T>::operator [] (uindex_t p_index) const
 {
 	return m_elements[p_index];
 }
 
-template<class T> inline T& MCRawArray<T>::operator [] (uindex_t p_index)
+template<class T> inline T& OXTRawArray<T>::operator [] (uindex_t p_index)
 {
 	return m_elements[p_index];
 }
 
-template<class T> inline bool MCRawArray<T>::Append(T p_value)
+template<class T> inline bool OXTRawArray<T>::Append(T p_value)
 {
-	if (!MCMemoryResizeArray(m_count + 1, m_elements, m_count))
+	if (!OXTMemoryResizeArray(m_count + 1, m_elements, m_count))
 		return false;
 	m_elements[m_count - 1] = p_value;
 	return true;
 }
 
-template<class T> inline bool MCRawArray<T>::Insert(uindex_t p_at, T p_value)
+template<class T> inline bool OXTRawArray<T>::Insert(uindex_t p_at, T p_value)
 {
-	if (!MCMemoryResizeArray(m_count + 1, m_elements, m_count))
+	if (!OXTMemoryResizeArray(m_count + 1, m_elements, m_count))
 		return false;
-	MCMemoryMove(m_elements + p_at + 1, m_elements + p_at, sizeof(T) * (m_count - p_at - 1));
+	OXTMemoryMove(m_elements + p_at + 1, m_elements + p_at, sizeof(T) * (m_count - p_at - 1));
 	m_elements[p_at] = p_value;
 	return true;
 }
 
-template<class T> inline void MCRawArray<T>::Remove(uindex_t p_at)
+template<class T> inline void OXTRawArray<T>::Remove(uindex_t p_at)
 {
-	MCMemoryMove(m_elements + p_at, m_elements + p_at + 1, sizeof(T) * (m_count - p_at - 1));
+	OXTMemoryMove(m_elements + p_at, m_elements + p_at + 1, sizeof(T) * (m_count - p_at - 1));
 	m_count -= 1;
 }
 

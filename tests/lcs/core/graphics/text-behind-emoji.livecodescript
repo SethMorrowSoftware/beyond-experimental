@@ -21,7 +21,7 @@ Emoji are shown, and what comes behind them is there. On Android a text ended
 at its first emoji, up to OXT-Beyond 0.2.10: nothing more of it was drawn, and
 none of it counted for its width. The font of the emoji there is pictures of
 one size, and that it takes no other was taken for the end of the text
-(MCHarfbuzzCompatSetSize, libgraphics/src/harfbuzz-compat.h). The pictures are
+(OXTHarfbuzzCompatSetSize, libgraphics/src/harfbuzz-compat.h). The pictures are
 PNG, which the engine's own FreeType could not read (libfreetype.gyp).
 */
 

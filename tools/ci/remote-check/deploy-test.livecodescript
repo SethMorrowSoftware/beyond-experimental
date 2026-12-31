@@ -172,7 +172,7 @@ command wholeRowsCheck
    -- the bottom; with every row the same height that also means it ends on
    -- a row at rest. One formula on every platform: in the Mac's own look
    -- the engine scrolls a field with the default border one point further
-   -- (MCField::vscroll, engine/src/field.cpp), and the window gives the
+   -- (OXTField::vscroll, engine/src/field.cpp), and the window gives the
    -- list that point of height there (brdMacPoint), so the scroll's end is
    -- a whole number of rows past the space above the text there too.
    check "deploy window: the list of handlers is whole rows tall, and ends whole when scrolled", \

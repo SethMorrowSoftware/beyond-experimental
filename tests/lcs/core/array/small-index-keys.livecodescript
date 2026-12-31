@@ -18,7 +18,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /*
 The names of the whole numbers 0 to 4095, which tArray[i] needs as keys,
-are now kept once made (MCNameCreateWithIndex in
+are now kept once made (OXTNameCreateWithIndex in
 libfoundation/src/foundation-name.cpp, from HyperXTalk pull request #628).
 These tests hold keys made from numbers to what they were: the same key
 from a number and from its text, negative and large indices, the edges of

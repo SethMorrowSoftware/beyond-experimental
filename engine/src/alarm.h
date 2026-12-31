@@ -19,16 +19,16 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// While scripts run, the alarm goes off a few times in each second (MCS_alarm). It
+// While scripts run, the alarm goes off a few times in each second (OXTS_alarm). It
 // says that it is time to look whether Control-period was pressed: looking for
 // events takes longer than most statements do.
 
 // Called where the platform's timer says so: in the handler of a signal, or on a
 // thread of its own.
-void MCAlarmGoesOff(void);
+void OXTAlarmGoesOff(void);
 
 // Whether it has gone off since this was asked last.
-bool MCAlarmHasGoneOff(void);
+bool OXTAlarmHasGoneOff(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

@@ -14,7 +14,7 @@
 # You should have received a copy of the GNU General Public License
 # along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
 
-"""shell() on the Linux server engine (MCLinuxProcesses::Shell in
+"""shell() on the Linux server engine (OXTLinuxProcesses::Shell in
 engine/src/dsklnxprocess.cpp, its _SERVER branch), from HyperXTalk pull request
 #650 (Stam Kapetanakis).
 
@@ -54,7 +54,7 @@ ENGINE = os.environ.get('OXT_SERVER_ENGINE', '')
 def server_shell_branch():
     with open(SOURCE, encoding='utf-8') as f:
         text = f.read()
-    start = text.index('bool MCLinuxProcesses::Shell(')
+    start = text.index('bool OXTLinuxProcesses::Shell(')
     start = text.index('#ifdef _SERVER', start)
     end = text.index('#else', start)
     return text[start:end]
@@ -65,16 +65,16 @@ class TheSource(unittest.TestCase):
 
     def test_no_wait_or_kill_for_a_slot_already_reaped(self):
         branch = server_shell_branch()
-        self.assertIn('pid_t t_pid = MCprocesses[index].pid;', branch)
+        self.assertIn('pid_t t_pid = OXTprocesses[index].pid;', branch)
         self.assertIn('if (t_pid != 0)', branch)
         # every waitpid and kill uses the pid read once, after the check
-        self.assertNotIn('waitpid(MCprocesses[index].pid', branch)
-        self.assertNotIn('Kill(MCprocesses[index].pid', branch)
+        self.assertNotIn('waitpid(OXTprocesses[index].pid', branch)
+        self.assertNotIn('Kill(OXTprocesses[index].pid', branch)
 
     def test_the_exit_code_is_stored_only_when_this_wait_reaped_it(self):
         branch = server_shell_branch()
         self.assertIn('if (t_wait_result == t_pid)\n'
-                      '            MCprocesses[index].retcode = WEXITSTATUS(t_wait_stat);',
+                      '            OXTprocesses[index].retcode = WEXITSTATUS(t_wait_stat);',
                       branch)
 
 

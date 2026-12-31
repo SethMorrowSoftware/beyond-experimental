@@ -44,7 +44,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 
-struct MCGIRectangle
+struct OXTGIRectangle
 {
 	int32_t left;
 	int32_t top;
@@ -52,9 +52,9 @@ struct MCGIRectangle
 	int32_t bottom;
 };
 
-MCGIRectangle MCGIRectangleMake(int32_t left, int32_t top, int32_t right, int32_t bottom)
+OXTGIRectangle OXTGIRectangleMake(int32_t left, int32_t top, int32_t right, int32_t bottom)
 {
-	MCGIRectangle r;
+	OXTGIRectangle r;
 	r . left = left;
 	r . top = top;
 	r . right = right;
@@ -62,90 +62,90 @@ MCGIRectangle MCGIRectangleMake(int32_t left, int32_t top, int32_t right, int32_
 	return r;
 }
 
-MCGIRectangle MCGRectangleComputeHull(const MCGRectangle& self)
+OXTGIRectangle OXTGRectangleComputeHull(const OXTGRectangle& self)
 {
-	return MCGIRectangleMake((int)floor(self . origin . x), (int)floor(self . origin . y), (int)ceil(self . origin . x + self . size . width), (int)ceil(self . origin . y + self . size . height));
+	return OXTGIRectangleMake((int)floor(self . origin . x), (int)floor(self . origin . y), (int)ceil(self . origin . x + self . size . width), (int)ceil(self . origin . y + self . size . height));
 }
 
-MCGIRectangle MCGIRectangleUnion(const MCGIRectangle& left, const MCGIRectangle& right)
+OXTGIRectangle OXTGIRectangleUnion(const OXTGIRectangle& left, const OXTGIRectangle& right)
 {
-	return MCGIRectangleMake(SkMin32(left . left, right . left), SkMin32(left . top, right . top), SkMax32(left . right, right . right), SkMax32(left . bottom, right . bottom));
+	return OXTGIRectangleMake(SkMin32(left . left, right . left), SkMin32(left . top, right . top), SkMax32(left . right, right . right), SkMax32(left . bottom, right . bottom));
 }
 
-MCGIRectangle MCGIRectangleIntersect(const MCGIRectangle& left, const MCGIRectangle& right)
+OXTGIRectangle OXTGIRectangleIntersect(const OXTGIRectangle& left, const OXTGIRectangle& right)
 {
-	return MCGIRectangleMake(SkMax32(left . left, right . left), SkMax32(left . top, right . top), SkMin32(left . right, right . right), SkMin32(left . bottom, right . bottom));
+	return OXTGIRectangleMake(SkMax32(left . left, right . left), SkMax32(left . top, right . top), SkMin32(left . right, right . right), SkMin32(left . bottom, right . bottom));
 }
 
 // Sums and differences of coordinates that wrap round, as these always have
 // on the machines the engine runs on, but said so that a compiler may not
 // assume they never do (a shape or an effect can be given any size).
-static inline int32_t MCGIWrapAdd(int32_t a, int32_t b)
+static inline int32_t OXTGIWrapAdd(int32_t a, int32_t b)
 {
 	return (int32_t)((uint32_t)a + (uint32_t)b);
 }
 
-static inline int32_t MCGIWrapSub(int32_t a, int32_t b)
+static inline int32_t OXTGIWrapSub(int32_t a, int32_t b)
 {
 	return (int32_t)((uint32_t)a - (uint32_t)b);
 }
 
-MCGIRectangle MCGIRectangleOffset(const MCGIRectangle& self, int32_t dx, int32_t dy)
+OXTGIRectangle OXTGIRectangleOffset(const OXTGIRectangle& self, int32_t dx, int32_t dy)
 {
-	return MCGIRectangleMake(MCGIWrapAdd(self . left, dx), MCGIWrapAdd(self . top, dy), MCGIWrapAdd(self . right, dx), MCGIWrapAdd(self . bottom, dy));
+	return OXTGIRectangleMake(OXTGIWrapAdd(self . left, dx), OXTGIWrapAdd(self . top, dy), OXTGIWrapAdd(self . right, dx), OXTGIWrapAdd(self . bottom, dy));
 }
 
-MCGIRectangle MCGIRectangleExpand(const MCGIRectangle& self, int32_t dx, int32_t dy)
+OXTGIRectangle OXTGIRectangleExpand(const OXTGIRectangle& self, int32_t dx, int32_t dy)
 {
-	return MCGIRectangleMake(MCGIWrapSub(self . left, dx), MCGIWrapSub(self . top, dy), MCGIWrapAdd(self . right, dx), MCGIWrapAdd(self . bottom, dy));
+	return OXTGIRectangleMake(OXTGIWrapSub(self . left, dx), OXTGIWrapSub(self . top, dy), OXTGIWrapAdd(self . right, dx), OXTGIWrapAdd(self . bottom, dy));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCGContextStateDestroy(MCGContextStateRef self)
+static void OXTGContextStateDestroy(OXTGContextStateRef self)
 {
 	if (self != NULL)
 	{
-        MCGRelease(self->fill_paint);
-        MCGRelease(self->stroke_paint);
-		MCGDashesRelease(self -> stroke_attr . dashes);
+        OXTGRelease(self->fill_paint);
+        OXTGRelease(self->stroke_paint);
+		OXTGDashesRelease(self -> stroke_attr . dashes);
 	}
-	MCMemoryDelete(self);		
+	OXTMemoryDelete(self);		
 }
 
-static bool MCGContextStateCreate(MCGContextStateRef& r_state)
+static bool OXTGContextStateCreate(OXTGContextStateRef& r_state)
 {
 	bool t_success;
 	t_success = true;
 	
-	__MCGContextState *t_state;
+	__OXTGContextState *t_state;
 	t_state = NULL;
 	if (t_success)
-		t_success = MCMemoryNew(t_state);
+		t_success = OXTMemoryNew(t_state);
 	
 	if (t_success)
 	{
-        t_state -> base_transform = MCGAffineTransformMakeIdentity();
-        t_state -> transform = MCGAffineTransformMakeIdentity();
+        t_state -> base_transform = OXTGAffineTransformMakeIdentity();
+        t_state -> transform = OXTGAffineTransformMakeIdentity();
         
 		t_state -> opacity = 1.0f;
-		t_state -> blend_mode = kMCGBlendModeSourceOver;		
+		t_state -> blend_mode = kOXTGBlendModeSourceOver;		
 		t_state -> flatness = 0.0f;
 		t_state -> should_antialias = false;
 		
-		t_state -> fill_paint = MCGRetain(kMCGBlackSolidColor);
+		t_state -> fill_paint = OXTGRetain(kOXTGBlackSolidColor);
 		t_state -> fill_opacity = 1.0f;
-		t_state -> fill_rule = kMCGFillRuleNonZero;
-		t_state -> fill_style = kMCGPaintStyleOpaque;
+		t_state -> fill_rule = kOXTGFillRuleNonZero;
+		t_state -> fill_style = kOXTGPaintStyleOpaque;
 		
         t_state -> stroke_paint = nullptr;
 		t_state -> stroke_opacity = 1.0f;
 		t_state -> stroke_attr . width = 0.0f;
-		t_state -> stroke_attr . join_style = kMCGJoinStyleBevel;
-		t_state -> stroke_attr . cap_style = kMCGCapStyleButt;
+		t_state -> stroke_attr . join_style = kOXTGJoinStyleBevel;
+		t_state -> stroke_attr . cap_style = kOXTGCapStyleButt;
 		t_state -> stroke_attr . miter_limit = 0.0f;
 		t_state -> stroke_attr . dashes = NULL;
-		t_state -> stroke_style = kMCGPaintStyleOpaque;
+		t_state -> stroke_style = kOXTGPaintStyleOpaque;
 		
 		t_state -> is_layer_begin_pt = false;
 		t_state -> parent = NULL;		
@@ -154,43 +154,43 @@ static bool MCGContextStateCreate(MCGContextStateRef& r_state)
 	if (t_success)
 		r_state = t_state;
 	else
-		MCGContextStateDestroy(t_state);
+		OXTGContextStateDestroy(t_state);
 	
 	return t_success;
 }
 
-static bool MCGContextStateCopy(MCGContextStateRef p_state, MCGContextStateRef& r_new_state)
+static bool OXTGContextStateCopy(OXTGContextStateRef p_state, OXTGContextStateRef& r_new_state)
 {
 	bool t_success;
 	t_success = true;
 	
-	__MCGContextState *t_state;
+	__OXTGContextState *t_state;
 	t_state = NULL;
 	if (t_success)
-		t_success = MCMemoryNew(t_state);
+		t_success = OXTMemoryNew(t_state);
 	
 	if (t_success)
 	{
-        t_state->base_transform = MCGAffineTransformMakeIdentity();
-        t_state->transform = MCGAffineTransformMakeIdentity();
+        t_state->base_transform = OXTGAffineTransformMakeIdentity();
+        t_state->transform = OXTGAffineTransformMakeIdentity();
     
 		t_state -> opacity = p_state -> opacity;
 		t_state -> blend_mode = p_state -> blend_mode;		
 		t_state -> flatness = p_state -> flatness;
 		t_state -> should_antialias = p_state -> should_antialias;
 		
-		t_state -> fill_paint = MCGRetain(p_state->fill_paint);
+		t_state -> fill_paint = OXTGRetain(p_state->fill_paint);
 		t_state -> fill_opacity = p_state -> fill_opacity;
 		t_state -> fill_rule = p_state -> fill_rule;
 		t_state -> fill_style = p_state -> fill_style;
 		
-		t_state -> stroke_paint = MCGRetain(p_state->stroke_paint);
+		t_state -> stroke_paint = OXTGRetain(p_state->stroke_paint);
 		t_state -> stroke_opacity = p_state -> stroke_opacity;
 		t_state -> stroke_attr . width = p_state -> stroke_attr . width;
 		t_state -> stroke_attr . join_style = p_state -> stroke_attr . join_style;
 		t_state -> stroke_attr . cap_style = p_state -> stroke_attr . cap_style;
 		t_state -> stroke_attr . miter_limit = p_state -> stroke_attr . miter_limit;
-		t_state -> stroke_attr . dashes = MCGDashesRetain(p_state -> stroke_attr . dashes);
+		t_state -> stroke_attr . dashes = OXTGDashesRetain(p_state -> stroke_attr . dashes);
 		t_state -> stroke_style = p_state -> stroke_style;
 		
 		t_state -> is_layer_begin_pt = false;
@@ -200,13 +200,13 @@ static bool MCGContextStateCopy(MCGContextStateRef p_state, MCGContextStateRef& 
 	if (t_success)
 		r_new_state = t_state;
 	else
-		MCGContextStateDestroy(t_state);
+		OXTGContextStateDestroy(t_state);
 	
 	return t_success;
 }
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCGContextLayerDestroy(MCGContextLayerRef self)
+static void OXTGContextLayerDestroy(OXTGContextLayerRef self)
 {
 	if (self == nil)
 		return;
@@ -217,18 +217,18 @@ static void MCGContextLayerDestroy(MCGContextLayerRef self)
 
 	self->m_surface.reset();
 	
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 }
 
-static bool MCGContextLayerCreateUnbound(MCGContextLayerRef& r_layer)
+static bool OXTGContextLayerCreateUnbound(OXTGContextLayerRef& r_layer)
 {
 	bool t_success;
 	t_success = true;
 
-	__MCGContextLayer *t_layer;
+	__OXTGContextLayer *t_layer;
 	t_layer = NULL;
 	if (t_success)
-		t_success = MCMemoryNew(t_layer);
+		t_success = OXTMemoryNew(t_layer);
 
 	if (t_success)
 	{
@@ -239,14 +239,14 @@ static bool MCGContextLayerCreateUnbound(MCGContextLayerRef& r_layer)
 	if (t_success)
 		r_layer = t_layer;
 	else
-		MCGContextLayerDestroy(t_layer);
+		OXTGContextLayerDestroy(t_layer);
 
 	return t_success;
 }
 
-static bool MCGContextLayerCreateWithCanvas(SkCanvas *p_canvas, MCGContextLayerRef& r_layer)
+static bool OXTGContextLayerCreateWithCanvas(SkCanvas *p_canvas, OXTGContextLayerRef& r_layer)
 {
-	if (!MCGContextLayerCreateUnbound(r_layer))
+	if (!OXTGContextLayerCreateUnbound(r_layer))
 		return false;
 
 	r_layer->canvas = p_canvas;
@@ -255,9 +255,9 @@ static bool MCGContextLayerCreateWithCanvas(SkCanvas *p_canvas, MCGContextLayerR
 	return true;
 }
 
-static bool MCGContextLayerCreateWithSurface(sk_sp<SkSurface> p_surface, MCGContextLayerRef& r_layer)
+static bool OXTGContextLayerCreateWithSurface(sk_sp<SkSurface> p_surface, OXTGContextLayerRef& r_layer)
 {
-	if (!MCGContextLayerCreateUnbound(r_layer))
+	if (!OXTGContextLayerCreateUnbound(r_layer))
 		return false;
 
 	// Lifetime of the canvas is controlled by the surface
@@ -267,7 +267,7 @@ static bool MCGContextLayerCreateWithSurface(sk_sp<SkSurface> p_surface, MCGCont
 	return true;
 }
 
-static bool MCGContextLayerCreateSoftware(uint32_t p_width, uint32_t p_height, bool p_alpha, MCGContextLayerRef& r_layer)
+static bool OXTGContextLayerCreateSoftware(uint32_t p_width, uint32_t p_height, bool p_alpha, OXTGContextLayerRef& r_layer)
 {
 	// Create the image information for native-endian RGB with or without alpha
 	SkImageInfo t_info = SkImageInfo::MakeN32(p_width, p_height, p_alpha ? kPremul_SkAlphaType : kOpaque_SkAlphaType);
@@ -281,21 +281,21 @@ static bool MCGContextLayerCreateSoftware(uint32_t p_width, uint32_t p_height, b
 	{
 		t_bitmap.eraseARGB(0, 0, 0, 0);
 		sk_sp<SkCanvas> t_canvas(new (nothrow) SkCanvas(t_bitmap));
-		return MCGContextLayerCreateWithCanvas(t_canvas.get(), r_layer);
+		return OXTGContextLayerCreateWithCanvas(t_canvas.get(), r_layer);
 	}
 	else
 		return false;
 }
 
-static bool MCGContextLayerCreate(uint32_t p_width, uint32_t p_height, bool p_alpha, MCGContextLayerRef& r_layer)
+static bool OXTGContextLayerCreate(uint32_t p_width, uint32_t p_height, bool p_alpha, OXTGContextLayerRef& r_layer)
 {
 	// This function contains hooks for adding OpenGL-accelerated drawing support
     
-    //if (!MCGPrepareOpenGL())
-		return MCGContextLayerCreateSoftware(p_width, p_height, p_alpha, r_layer);
+    //if (!OXTGPrepareOpenGL())
+		return OXTGContextLayerCreateSoftware(p_width, p_height, p_alpha, r_layer);
 
 	// Get the GPU context
-	//GrContext* t_context = MCGGetGrContext();
+	//GrContext* t_context = OXTGGetGrContext();
 
 	// Create a GPU-backed surface as the render target
 	//SkImageInfo t_info = SkImageInfo::MakeN32(p_width, p_height, p_alpha ? kPremul_SkAlphaType : kOpaque_SkAlphaType);
@@ -304,40 +304,40 @@ static bool MCGContextLayerCreate(uint32_t p_width, uint32_t p_height, bool p_al
 	//	return false;
 
 	// Create a context from the surface
-	//return MCGContextLayerCreateWithSurface(t_surface, r_layer);
+	//return OXTGContextLayerCreateWithSurface(t_surface, r_layer);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCGContextPushState(MCGContextRef self)
+static bool OXTGContextPushState(OXTGContextRef self)
 {
 	bool t_success;
 	t_success = true;	
 	
-	MCGContextStateRef t_state;
+	OXTGContextStateRef t_state;
 	if (t_success)		
-		t_success = MCGContextStateCopy(self -> state, t_state);
+		t_success = OXTGContextStateCopy(self -> state, t_state);
 	
 	if (t_success)
 	{		
 		t_state -> parent = self -> state;
-        t_state->base_transform = MCGContextGetDeviceTransform(self);
+        t_state->base_transform = OXTGContextGetDeviceTransform(self);
 		self -> state = t_state;
 	}
 	
 	return t_success;
 }
 
-static bool MCGContextPopState(MCGContextRef self)
+static bool OXTGContextPopState(OXTGContextRef self)
 {
 	bool t_success;
 	t_success = true;
 	
 	if (t_success)
 	{
-		MCGContextStateRef t_parent_state;
+		OXTGContextStateRef t_parent_state;
 		t_parent_state = self -> state -> parent;
-		MCGContextStateDestroy(self -> state);
+		OXTGContextStateDestroy(self -> state);
 		self -> state = t_parent_state;
 	}
 	
@@ -346,45 +346,45 @@ static bool MCGContextPopState(MCGContextRef self)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCGContextDestroy(MCGContextRef self)
+static void OXTGContextDestroy(OXTGContextRef self)
 {
 	if (self != NULL)
 	{
 		while (self -> state != NULL)
 		{
-			MCGContextStateRef t_tmp_state;
+			OXTGContextStateRef t_tmp_state;
 			t_tmp_state = self -> state -> parent;
-			MCGContextStateDestroy(self -> state);
+			OXTGContextStateDestroy(self -> state);
 			self -> state = t_tmp_state;
 		}
 		
 		while(self -> layer != NULL)
 		{
-			MCGContextLayerRef t_tmp_layer;
+			OXTGContextLayerRef t_tmp_layer;
 			t_tmp_layer = self -> layer -> parent;
-			MCGContextLayerDestroy(self -> layer);
+			OXTGContextLayerDestroy(self -> layer);
 			self -> layer = t_tmp_layer;
 		}
 
 		if (self -> path != NULL)
-			MCGPathRelease(self -> path);
+			OXTGPathRelease(self -> path);
 	}
 	
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 }
 
-static bool MCGContextCreateUnbound(MCGContextRef& r_context)
+static bool OXTGContextCreateUnbound(OXTGContextRef& r_context)
 {
 	bool t_success;
 	t_success = true;
 
-	__MCGContext *t_context;
+	__OXTGContext *t_context;
 	t_context = NULL;
 	if (t_success)
-		t_success = MCMemoryNew(t_context);
+		t_success = OXTMemoryNew(t_context);
 
 	if (t_success)
-		t_success = MCGContextStateCreate(t_context->state);
+		t_success = OXTGContextStateCreate(t_context->state);
 
 	if (t_success)
 	{
@@ -398,17 +398,17 @@ static bool MCGContextCreateUnbound(MCGContextRef& r_context)
 		r_context = t_context;
 	}
 	else
-		MCGContextDestroy(t_context);
+		OXTGContextDestroy(t_context);
 
 	return t_success;
 }
 
-static bool MCGContextCreateWithBitmap(SkBitmap& p_bitmap, MCGContextRef& r_context)
+static bool OXTGContextCreateWithBitmap(SkBitmap& p_bitmap, OXTGContextRef& r_context)
 {
 	bool t_success = true;
 
-	MCGContextRef t_context = nullptr;
-	t_success = MCGContextCreateUnbound(t_context);
+	OXTGContextRef t_context = nullptr;
+	t_success = OXTGContextCreateUnbound(t_context);
 
 	SkCanvas *t_canvas = nil;
 
@@ -419,12 +419,12 @@ static bool MCGContextCreateWithBitmap(SkBitmap& p_bitmap, MCGContextRef& r_cont
 	}
 	
 	if (t_success)
-		t_success = MCGContextLayerCreateWithCanvas(t_canvas, t_context->layer);
+		t_success = OXTGContextLayerCreateWithCanvas(t_canvas, t_context->layer);
 
 	if (t_success)
 		r_context = t_context;
 	else
-		MCGContextDestroy(t_context);
+		OXTGContextDestroy(t_context);
 	
 	if (t_canvas != nil)
 		t_canvas -> unref();
@@ -432,25 +432,25 @@ static bool MCGContextCreateWithBitmap(SkBitmap& p_bitmap, MCGContextRef& r_cont
 	return t_success;
 }
 
-static bool MCGContextCreateWithSurface(sk_sp<SkSurface> p_surface, MCGContextRef& r_context)
+static bool OXTGContextCreateWithSurface(sk_sp<SkSurface> p_surface, OXTGContextRef& r_context)
 {
 	bool t_success = true;
 
-	MCGContextRef t_context;
-	t_success = MCGContextCreateUnbound(t_context);
+	OXTGContextRef t_context;
+	t_success = OXTGContextCreateUnbound(t_context);
 
 	if (t_success)
-		t_success = MCGContextLayerCreateWithSurface(p_surface, t_context->layer);
+		t_success = OXTGContextLayerCreateWithSurface(p_surface, t_context->layer);
 
 	if (t_success)
 		r_context = t_context;
 	else
-		MCGContextDestroy(t_context);
+		OXTGContextDestroy(t_context);
 
 	return t_success;
 }
 
-static bool MCGContextCreateSoftware(uint32_t p_width, uint32_t p_height, bool p_alpha, MCGContextRef& r_context)
+static bool OXTGContextCreateSoftware(uint32_t p_width, uint32_t p_height, bool p_alpha, OXTGContextRef& r_context)
 {
 	// Create the image information for native-endian RGB with or without alpha
 	SkImageInfo t_info = SkImageInfo::MakeN32(p_width, p_height, p_alpha ? kPremul_SkAlphaType : kOpaque_SkAlphaType);
@@ -463,21 +463,21 @@ static bool MCGContextCreateSoftware(uint32_t p_width, uint32_t p_height, bool p
 	if (t_bitmap.tryAllocPixels())
 	{
 		t_bitmap.eraseARGB(0, 0, 0, 0);
-		return MCGContextCreateWithBitmap(t_bitmap, r_context);
+		return OXTGContextCreateWithBitmap(t_bitmap, r_context);
 	}
 	else
 		return false;
 }
 
-bool MCGContextCreate(uint32_t p_width, uint32_t p_height, bool p_alpha, MCGContextRef& r_context)
+bool OXTGContextCreate(uint32_t p_width, uint32_t p_height, bool p_alpha, OXTGContextRef& r_context)
 {
 	// This function contains hooks for adding OpenGL-accelerated drawing support
     
-    //if (!MCGPrepareOpenGL())
-		return MCGContextCreateSoftware(p_width, p_height, p_alpha, r_context);
+    //if (!OXTGPrepareOpenGL())
+		return OXTGContextCreateSoftware(p_width, p_height, p_alpha, r_context);
 
 	// Get the GPU context
-	//GrContext* t_context = MCGGetGrContext();
+	//GrContext* t_context = OXTGGetGrContext();
 
 	// Create a GPU-backed surface as the render target
 	//SkImageInfo t_info = SkImageInfo::MakeN32(p_width, p_height, p_alpha ? kPremul_SkAlphaType : kOpaque_SkAlphaType);
@@ -486,19 +486,19 @@ bool MCGContextCreate(uint32_t p_width, uint32_t p_height, bool p_alpha, MCGCont
 	//	return false;
 
 	// Create a context from the surface
-	//return MCGContextCreateWithSurface(t_surface, r_context);
+	//return OXTGContextCreateWithSurface(t_surface, r_context);
 }
 
-bool MCGContextCreateWithRaster(const MCGRaster& p_raster, MCGContextRef& r_context)
+bool OXTGContextCreateWithRaster(const OXTGRaster& p_raster, OXTGContextRef& r_context)
 {
 	SkBitmap t_bitmap;
-	if (MCGRasterToSkBitmap(p_raster, kMCGPixelOwnershipTypeBorrow, t_bitmap))
-		return MCGContextCreateWithBitmap(t_bitmap, r_context);
+	if (OXTGRasterToSkBitmap(p_raster, kOXTGPixelOwnershipTypeBorrow, t_bitmap))
+		return OXTGContextCreateWithBitmap(t_bitmap, r_context);
 	else
 		return false;
 }
 
-bool MCGContextCreateWithPixels(uint32_t p_width, uint32_t p_height, uint32_t p_stride, void *p_pixels, bool p_alpha, MCGContextRef& r_context)
+bool OXTGContextCreateWithPixels(uint32_t p_width, uint32_t p_height, uint32_t p_stride, void *p_pixels, bool p_alpha, OXTGContextRef& r_context)
 {	
 	// Create the image information for native-endian RGB with or without alpha
 	SkImageInfo t_info = SkImageInfo::MakeN32(p_width, p_height, p_alpha ? kPremul_SkAlphaType : kOpaque_SkAlphaType);
@@ -510,12 +510,12 @@ bool MCGContextCreateWithPixels(uint32_t p_width, uint32_t p_height, uint32_t p_
 	// Tell the bitmap to use the given pixels
 	t_bitmap.installPixels(t_info, p_pixels, p_stride);
 	
-	return MCGContextCreateWithBitmap(t_bitmap, r_context);	
+	return OXTGContextCreateWithBitmap(t_bitmap, r_context);	
 }
 
-void *MCGContextGetPixelPtr(MCGContextRef context)
+void *OXTGContextGetPixelPtr(OXTGContextRef context)
 {
-    MCGContextLayerRef t_layer;
+    OXTGContextLayerRef t_layer;
     t_layer = context -> layer;
     while(t_layer -> parent != nil)
         t_layer = t_layer -> parent;
@@ -525,9 +525,9 @@ void *MCGContextGetPixelPtr(MCGContextRef context)
     return t_bitmap . getPixels();
 }
 
-uint32_t MCGContextGetWidth(MCGContextRef context)
+uint32_t OXTGContextGetWidth(OXTGContextRef context)
 {
-    MCGContextLayerRef t_layer;
+    OXTGContextLayerRef t_layer;
     t_layer = context -> layer;
     while(t_layer -> parent != nil)
         t_layer = t_layer -> parent;
@@ -537,9 +537,9 @@ uint32_t MCGContextGetWidth(MCGContextRef context)
     return t_bitmap . width();
 }
 
-uint32_t MCGContextGetHeight(MCGContextRef context)
+uint32_t OXTGContextGetHeight(OXTGContextRef context)
 {
-    MCGContextLayerRef t_layer;
+    OXTGContextLayerRef t_layer;
     t_layer = context -> layer;
     while(t_layer -> parent != nil)
         t_layer = t_layer -> parent;
@@ -549,20 +549,20 @@ uint32_t MCGContextGetHeight(MCGContextRef context)
     return t_bitmap . height();
 }
 
-MCGContextRef MCGContextRetain(MCGContextRef self)
+OXTGContextRef OXTGContextRetain(OXTGContextRef self)
 {
 	if (self != NULL)
 		self -> references++;
 	return self;
 }
 
-void MCGContextRelease(MCGContextRef self)
+void OXTGContextRelease(OXTGContextRef self)
 {
 	if (self != NULL)
 	{
 		self -> references--;
 		if (self -> references <= 0)
-			MCGContextDestroy(self);
+			OXTGContextDestroy(self);
 	}
 }
 
@@ -571,12 +571,12 @@ void MCGContextRelease(MCGContextRef self)
 // Returns whether the current context context is valid. If an error
 // occurs when calling any method on a context context, it will become
 // invalid and all further operations will be no-ops.
-bool MCGContextIsValid(MCGContextRef self)
+bool OXTGContextIsValid(OXTGContextRef self)
 {
 	return self != NULL && self -> is_valid;
 }
 
-bool MCGContextIsLayerOpaque(MCGContextRef self)
+bool OXTGContextIsLayerOpaque(OXTGContextRef self)
 {
 	return SkAlphaTypeIsOpaque(self->layer->canvas->imageInfo().alphaType());
 }
@@ -584,9 +584,9 @@ bool MCGContextIsLayerOpaque(MCGContextRef self)
 ////////////////////////////////////////////////////////////////////////////////
 // Graphics state operations
 
-void MCGContextSave(MCGContextRef self)
+void OXTGContextSave(OXTGContextRef self)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -596,15 +596,15 @@ void MCGContextSave(MCGContextRef self)
 	{
 		// we use skia to manage the clip and matrix between states, everything else is held in the state directly 		
 		self -> layer -> canvas -> save();
-		t_success = MCGContextPushState(self);
+		t_success = OXTGContextPushState(self);
 	}
 	
 	self -> is_valid = t_success;
 }
 
-void MCGContextRestore(MCGContextRef self)
+void OXTGContextRestore(OXTGContextRef self)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -616,7 +616,7 @@ void MCGContextRestore(MCGContextRef self)
 	// make sure we don't restore to a state before the current layer was begun
 	if (t_success)
 		if (!self -> state -> parent -> is_layer_begin_pt)
-			t_success = MCGContextPopState(self);
+			t_success = OXTGContextPopState(self);
 	
 	// we use skia to maintain a state's clip and transform, so calling restore ensures that the parent state's clip and CTM are restored properly 
 	if (t_success)
@@ -628,17 +628,17 @@ void MCGContextRestore(MCGContextRef self)
 ////////////////////////////////////////////////////////////////////////////////
 // General attributes
 
-void MCGContextSetFlatness(MCGContextRef self, MCGFloat p_flatness)
+void OXTGContextSetFlatness(OXTGContextRef self, OXTGFloat p_flatness)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	self -> state -> flatness = p_flatness;
 }
 
-void MCGContextSetShouldAntialias(MCGContextRef self, bool p_should_antialias)
+void OXTGContextSetShouldAntialias(OXTGContextRef self, bool p_should_antialias)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	self -> state -> should_antialias = p_should_antialias;
@@ -676,15 +676,15 @@ private:
 	SkCanvas *m_target_canvas;
 };
 	
-void MCGContextBegin(MCGContextRef self, bool p_need_layer)
+void OXTGContextBegin(OXTGContextRef self, bool p_need_layer)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	// If we are blending sourceOver
-	if (!p_need_layer && self -> state -> blend_mode == kMCGBlendModeSourceOver && self -> state -> opacity == 1.0)
+	if (!p_need_layer && self -> state -> blend_mode == kOXTGBlendModeSourceOver && self -> state -> opacity == 1.0)
 	{
-		//MCGContextSave(self);
+		//OXTGContextSave(self);
 		self -> layer -> nesting += 1;
 		return;
 	}
@@ -694,7 +694,7 @@ void MCGContextBegin(MCGContextRef self, bool p_need_layer)
 	SkIRect t_device_clip;
 	if (!self -> layer -> canvas -> getClipDeviceBounds(&t_device_clip))
 	{
-		//MCGContextSave(self);
+		//OXTGContextSave(self);
 		self -> layer -> nesting += 1;
 		return;
 	}
@@ -704,10 +704,10 @@ void MCGContextBegin(MCGContextRef self, bool p_need_layer)
 	t_device_matrix = self -> layer -> canvas -> getTotalMatrix();
 	
 	// Create a new layer the same size as the device clip
-	MCGContextLayerRef t_new_layer;
+	OXTGContextLayerRef t_new_layer;
 	SkIRect t_clip_rect;
 	self->layer->canvas->getClipDeviceBounds(&t_clip_rect);
-	if (!MCGContextLayerCreate(MCGIWrapSub(t_clip_rect.fRight, t_clip_rect.fLeft), MCGIWrapSub(t_clip_rect.fBottom, t_clip_rect.fTop), true, t_new_layer))
+	if (!OXTGContextLayerCreate(OXTGIWrapSub(t_clip_rect.fRight, t_clip_rect.fLeft), OXTGIWrapSub(t_clip_rect.fBottom, t_clip_rect.fTop), true, t_new_layer))
 	{
 		self->is_valid = false;
 		return;
@@ -717,7 +717,7 @@ void MCGContextBegin(MCGContextRef self, bool p_need_layer)
 	SkCanvas* t_new_canvas = t_new_layer->canvas;
 
 	// Next translate the canvas by the translation factor of the matrix.
-	t_new_canvas -> translate(MCGIWrapSub(0, t_device_clip . x()), MCGIWrapSub(0, t_device_clip . y()));
+	t_new_canvas -> translate(OXTGIWrapSub(0, t_device_clip . x()), OXTGIWrapSub(0, t_device_clip . y()));
 	
 	// Replay the clip.
 	CanvasClipVisitor t_clip_visitor(t_new_canvas);
@@ -733,9 +733,9 @@ void MCGContextBegin(MCGContextRef self, bool p_need_layer)
 	self -> state -> is_layer_begin_pt = true;
 	
 	// Push the current state onto the attribute stack.
-	MCGContextPushState(self);
+	OXTGContextPushState(self);
 	self -> state -> opacity = 1.0;
-	self -> state -> blend_mode = kMCGBlendModeSourceOver;
+	self -> state -> blend_mode = kOXTGBlendModeSourceOver;
 	
 	t_new_layer -> parent = self -> layer;
 	t_new_layer -> origin_x = t_device_clip . x();
@@ -751,24 +751,24 @@ void MCGContextBegin(MCGContextRef self, bool p_need_layer)
 // is to be rendered into must be big enough to ensure that any pixels rendered as a result
 // of the bitmap effects have source pixels to operate on.
 //
-void MCGContextBeginWithEffects(MCGContextRef self, MCGRectangle p_shape, const MCGBitmapEffects& p_effects)
+void OXTGContextBeginWithEffects(OXTGContextRef self, OXTGRectangle p_shape, const OXTGBitmapEffects& p_effects)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
-	MCGAffineTransform t_device_transform;
-	t_device_transform = MCGContextGetDeviceTransform(self);
+	OXTGAffineTransform t_device_transform;
+	t_device_transform = OXTGContextGetDeviceTransform(self);
 	
-	MCGIRectangle t_device_clip;
-	t_device_clip = MCGRectangleComputeHull(MCGContextGetDeviceClipBounds(self));
+	OXTGIRectangle t_device_clip;
+	t_device_clip = OXTGRectangleComputeHull(OXTGContextGetDeviceClipBounds(self));
 
 	// First transform the shape rect by the total transform to get it's rectangle in device space.
-	MCGIRectangle t_device_shape;
-	t_device_shape = MCGRectangleComputeHull(MCGRectangleApplyAffineTransform(p_shape, t_device_transform));
+	OXTGIRectangle t_device_shape;
+	t_device_shape = OXTGRectangleComputeHull(OXTGRectangleApplyAffineTransform(p_shape, t_device_transform));
 	
 	// This is the rectangle of pixels not related to bitmap effects which are needed.
-	MCGIRectangle t_layer_clip;
-	t_layer_clip = MCGIRectangleIntersect(t_device_clip, t_device_shape);
+	OXTGIRectangle t_layer_clip;
+	t_layer_clip = OXTGIRectangleIntersect(t_device_clip, t_device_shape);
 	
 	// This calculates the rect of pixels needed from the layer to draw the drop shadow.
 	// We offset the shape by the drop shadow x/y and intersect with the clip.
@@ -777,27 +777,27 @@ void MCGContextBeginWithEffects(MCGContextRef self, MCGRectangle p_shape, const 
 	// Finally add this rectangle to the layer clip (union).
 	if (p_effects . has_drop_shadow)
 	{
-		MCGSize t_radii, t_offset;
-		t_radii = MCGSizeApplyAffineTransform(MCGSizeMake(p_effects . drop_shadow . size, p_effects . drop_shadow . size), t_device_transform);
-		t_offset = MCGSizeApplyAffineTransform(MCGSizeMake(p_effects . drop_shadow . x_offset, p_effects . drop_shadow . y_offset), t_device_transform);
+		OXTGSize t_radii, t_offset;
+		t_radii = OXTGSizeApplyAffineTransform(OXTGSizeMake(p_effects . drop_shadow . size, p_effects . drop_shadow . size), t_device_transform);
+		t_offset = OXTGSizeApplyAffineTransform(OXTGSizeMake(p_effects . drop_shadow . x_offset, p_effects . drop_shadow . y_offset), t_device_transform);
 		
-		t_layer_clip = MCGIRectangleUnion(
+		t_layer_clip = OXTGIRectangleUnion(
 							t_layer_clip,
-							MCGIRectangleIntersect(
+							OXTGIRectangleIntersect(
 								t_device_shape,
-								MCGIRectangleExpand(
-									MCGIRectangleUnion(
-										MCGIRectangleOffset(
-											MCGIRectangleIntersect(
+								OXTGIRectangleExpand(
+									OXTGIRectangleUnion(
+										OXTGIRectangleOffset(
+											OXTGIRectangleIntersect(
 												t_device_clip,
-												MCGIRectangleOffset(
+												OXTGIRectangleOffset(
 													t_device_shape,
 													floor(t_offset . width), floor(t_offset . height))),
 											-floor(t_offset . width), -floor(t_offset . height)),
-										MCGIRectangleOffset(
-											MCGIRectangleIntersect(
+										OXTGIRectangleOffset(
+											OXTGIRectangleIntersect(
 												t_device_clip,
-												MCGIRectangleOffset(
+												OXTGIRectangleOffset(
 													t_device_shape,
 													ceil(t_offset . width), ceil(t_offset . height))),
 											-ceil(t_offset . width), -ceil(t_offset . height))),
@@ -813,22 +813,22 @@ void MCGContextBeginWithEffects(MCGContextRef self, MCGRectangle p_shape, const 
 	// Finally add this rectangle to the layer clip (union).
 	if (p_effects . has_inner_shadow)
 	{
-		MCGSize t_radii, t_offset;
-		t_radii = MCGSizeApplyAffineTransform(MCGSizeMake(p_effects . inner_shadow . size, p_effects . inner_shadow . size), t_device_transform);
-		t_offset = MCGSizeApplyAffineTransform(MCGSizeMake(p_effects . inner_shadow . x_offset, p_effects . inner_shadow . y_offset), t_device_transform);
+		OXTGSize t_radii, t_offset;
+		t_radii = OXTGSizeApplyAffineTransform(OXTGSizeMake(p_effects . inner_shadow . size, p_effects . inner_shadow . size), t_device_transform);
+		t_offset = OXTGSizeApplyAffineTransform(OXTGSizeMake(p_effects . inner_shadow . x_offset, p_effects . inner_shadow . y_offset), t_device_transform);
 		
 		// MW-2013-10-31: [[ Bug 11359 ]] Offset by -t_offset, not t_offset.
-		t_layer_clip = MCGIRectangleUnion(
+		t_layer_clip = OXTGIRectangleUnion(
 							t_layer_clip,
-							MCGIRectangleIntersect(
+							OXTGIRectangleIntersect(
 								t_device_shape,
-								MCGIRectangleExpand(
-									MCGIRectangleUnion(
-										MCGIRectangleOffset(
-											MCGIRectangleIntersect(t_device_shape, t_device_clip),
+								OXTGIRectangleExpand(
+									OXTGIRectangleUnion(
+										OXTGIRectangleOffset(
+											OXTGIRectangleIntersect(t_device_shape, t_device_clip),
 											-floor(t_offset . width), -floor(t_offset . height)),
-										MCGIRectangleOffset(
-											MCGIRectangleIntersect(t_device_shape, t_device_clip),
+										OXTGIRectangleOffset(
+											OXTGIRectangleIntersect(t_device_shape, t_device_clip),
 											-ceil(t_offset . width), -ceil(t_offset . height))),
 									ceil(t_radii . width), ceil(t_radii . height))));
 	}
@@ -840,15 +840,15 @@ void MCGContextBeginWithEffects(MCGContextRef self, MCGRectangle p_shape, const 
 	// Finally we add this rectangle to the layer clip (union).
 	if (p_effects . has_outer_glow)
 	{
-		MCGSize t_radii;
-		t_radii = MCGSizeApplyAffineTransform(MCGSizeMake(p_effects . outer_glow . size, p_effects . outer_glow . size), t_device_transform);
+		OXTGSize t_radii;
+		t_radii = OXTGSizeApplyAffineTransform(OXTGSizeMake(p_effects . outer_glow . size, p_effects . outer_glow . size), t_device_transform);
 		
-		t_layer_clip = MCGIRectangleUnion(
+		t_layer_clip = OXTGIRectangleUnion(
 							t_layer_clip,
-							MCGIRectangleIntersect(
+							OXTGIRectangleIntersect(
 									t_device_shape,
-									MCGIRectangleExpand(
-										MCGIRectangleIntersect(t_device_shape, t_device_clip),
+									OXTGIRectangleExpand(
+										OXTGIRectangleIntersect(t_device_shape, t_device_clip),
 										ceil(t_radii . width), ceil(t_radii . height))));
 	}
 	
@@ -860,19 +860,19 @@ void MCGContextBeginWithEffects(MCGContextRef self, MCGRectangle p_shape, const 
 	if (p_effects . has_inner_glow)
 	{
 		// MW-2013-10-31: [[ Bug 11359 ]] Make sure we use the inner_glow size size field, not the outer_glow one.
-		MCGSize t_radii;
-		t_radii = MCGSizeApplyAffineTransform(MCGSizeMake(p_effects . inner_glow . size, p_effects . inner_glow . size), t_device_transform);
+		OXTGSize t_radii;
+		t_radii = OXTGSizeApplyAffineTransform(OXTGSizeMake(p_effects . inner_glow . size, p_effects . inner_glow . size), t_device_transform);
 		
-		t_layer_clip = MCGIRectangleUnion(
+		t_layer_clip = OXTGIRectangleUnion(
 							t_layer_clip,
-							MCGIRectangleIntersect(
+							OXTGIRectangleIntersect(
 									t_device_shape,
-									MCGIRectangleExpand(
-											MCGIRectangleIntersect(t_device_clip, t_device_shape),
+									OXTGIRectangleExpand(
+											OXTGIRectangleIntersect(t_device_clip, t_device_shape),
 											ceil(t_radii . width), ceil(t_radii . height))));
 	}
 
-	t_layer_clip = MCGIRectangleIntersect(t_layer_clip, t_device_shape);
+	t_layer_clip = OXTGIRectangleIntersect(t_layer_clip, t_device_shape);
 
 	// IM-2014-06-24: [[ GraphicsPerformance ]] If the clip is empty then don't try to create a new layer
 	if ((t_layer_clip.left >= t_layer_clip.right) || (t_layer_clip.top >= t_layer_clip.bottom))
@@ -882,8 +882,8 @@ void MCGContextBeginWithEffects(MCGContextRef self, MCGRectangle p_shape, const 
 	}
 	
 	// Allocate a new layer the same size as the device clip
-	MCGContextLayerRef t_new_layer;
-	if (!MCGContextLayerCreate(MCGIWrapSub(t_layer_clip.right, t_layer_clip.left), MCGIWrapSub(t_layer_clip.bottom, t_layer_clip.top), true, t_new_layer))
+	OXTGContextLayerRef t_new_layer;
+	if (!OXTGContextLayerCreate(OXTGIWrapSub(t_layer_clip.right, t_layer_clip.left), OXTGIWrapSub(t_layer_clip.bottom, t_layer_clip.top), true, t_new_layer))
 	{
 		self->is_valid = false;
 		return;
@@ -893,7 +893,7 @@ void MCGContextBeginWithEffects(MCGContextRef self, MCGRectangle p_shape, const 
 	SkCanvas* t_new_canvas = t_new_layer->canvas;
 	
 	// Next translate the canvas by the translation factor of the matrix.
-	t_new_canvas -> translate(MCGIWrapSub(0, t_layer_clip . left), MCGIWrapSub(0, t_layer_clip . top));
+	t_new_canvas -> translate(OXTGIWrapSub(0, t_layer_clip . left), OXTGIWrapSub(0, t_layer_clip . top));
 	
 	// Set the matrix.
 	t_new_canvas -> concat(self -> layer -> canvas -> getTotalMatrix());
@@ -905,9 +905,9 @@ void MCGContextBeginWithEffects(MCGContextRef self, MCGRectangle p_shape, const 
 	self -> state -> is_layer_begin_pt = true;
 	
 	// Push the current state onto the attribute stack.
-	MCGContextPushState(self);
+	OXTGContextPushState(self);
 	self -> state -> opacity = 1.0;
-	self -> state -> blend_mode = kMCGBlendModeSourceOver;
+	self -> state -> blend_mode = kOXTGBlendModeSourceOver;
 	
 	t_new_layer -> parent = self -> layer;
 	t_new_layer -> origin_x = t_layer_clip . left;
@@ -918,7 +918,7 @@ void MCGContextBeginWithEffects(MCGContextRef self, MCGRectangle p_shape, const 
 }
 
 // Utility methods for drawing against a raster mask
-static void MCGMaskedDeviceFill(SkCanvas& p_canvas, const SkMask& p_mask, const SkPaint& p_paint)
+static void OXTGMaskedDeviceFill(SkCanvas& p_canvas, const SkMask& p_mask, const SkPaint& p_paint)
 {
 	SkRect t_bounds = SkRect::Make(p_mask.fBounds);
 	SkImageInfo t_info = SkImageInfo::MakeA8(p_mask.fBounds.width(), p_mask.fBounds.height());
@@ -932,20 +932,20 @@ static void MCGMaskedDeviceFill(SkCanvas& p_canvas, const SkMask& p_mask, const 
 	p_canvas.restore();
 }
 
-static void MCGContextRenderEffect(MCGContextRef self, const SkMask& p_mask, MCGSize p_radii, MCGSize p_offset, MCGFloat p_spread, MCGBlurType p_attenuation, MCGColor p_color, MCGBlendMode p_blend)
+static void OXTGContextRenderEffect(OXTGContextRef self, const SkMask& p_mask, OXTGSize p_radii, OXTGSize p_offset, OXTGFloat p_spread, OXTGBlurType p_attenuation, OXTGColor p_color, OXTGBlendMode p_blend)
 {
 	// Get the device transform.
-	MCGAffineTransform t_transform;
-	t_transform = MCGContextGetDeviceTransform(self);
+	OXTGAffineTransform t_transform;
+	t_transform = OXTGContextGetDeviceTransform(self);
 	
 	// Compute the transforms of the radii and offset.
-	MCGSize t_transformed_radii, t_transformed_offset;
-	t_transformed_radii = MCGSizeApplyAffineTransform(p_radii, t_transform);
-	t_transformed_offset = MCGSizeApplyAffineTransform(p_offset, t_transform);
+	OXTGSize t_transformed_radii, t_transformed_offset;
+	t_transformed_radii = OXTGSizeApplyAffineTransform(p_radii, t_transform);
+	t_transformed_offset = OXTGSizeApplyAffineTransform(p_offset, t_transform);
 	
 	// Now blur the mask.
 	SkMask t_blurred_mask;
-	if (!MCGBlurBox(p_mask, t_transformed_radii . width, t_transformed_radii . height, p_spread, p_spread, t_blurred_mask))
+	if (!OXTGBlurBox(p_mask, t_transformed_radii . width, t_transformed_radii . height, p_spread, p_spread, t_blurred_mask))
 		return;
 	
 	// Offset the blur mask appropriately.
@@ -979,15 +979,15 @@ static void MCGContextRenderEffect(MCGContextRef self, const SkMask& p_mask, MCG
 	
 	// MW-2013-10-31: [[ Bug 11325 ]] An outer blur with no intersection is just a normal
 	//   blur.
-	if (!t_overlap && (p_attenuation == kMCGBlurTypeOuter))
-		p_attenuation = kMCGBlurTypeNormal;
+	if (!t_overlap && (p_attenuation == kOXTGBlurTypeOuter))
+		p_attenuation = kOXTGBlurTypeNormal;
 	
 	// Now process the mask according to the attenuation.
 	uint8_t *t_old_blurred_mask_fImage;
 	t_old_blurred_mask_fImage = t_blurred_mask . fImage;
 	switch(p_attenuation)
 	{
-		case kMCGBlurTypeNormal:
+		case kOXTGBlurTypeNormal:
 		{
 			uint8_t *t_blur_ptr;
 			t_blur_ptr = t_blurred_mask . fImage;
@@ -1004,7 +1004,7 @@ static void MCGContextRenderEffect(MCGContextRef self, const SkMask& p_mask, MCG
 		}
 		break;
 			
-		case kMCGBlurTypeInner:
+		case kOXTGBlurTypeInner:
 		{
 			// We process the generated mask so that the mask consists only of pixels
 			// in the intersection of blur-mask and mask.
@@ -1034,7 +1034,7 @@ static void MCGContextRenderEffect(MCGContextRef self, const SkMask& p_mask, MCG
 		}
 		break;
 			
-		case kMCGBlurTypeInvertedInner:
+		case kOXTGBlurTypeInvertedInner:
 		{
 			// We process the generated mask so that the mask consists only of pixels
 			// in the intersection of not(blur-mask) and mask.
@@ -1110,7 +1110,7 @@ static void MCGContextRenderEffect(MCGContextRef self, const SkMask& p_mask, MCG
 		}
 		break;
 			
-		case kMCGBlurTypeOuter:
+		case kOXTGBlurTypeOuter:
 		{
 			// We process the generated mask so that the mask consists only of pixels
 			// in the intersection of blur-mask and not(mask).
@@ -1163,19 +1163,19 @@ static void MCGContextRenderEffect(MCGContextRef self, const SkMask& p_mask, MCG
 	// Configure the paint.
 	SkPaint t_paint;
 	t_paint . setStyle(SkPaint::kFill_Style);
-	t_paint . setColor(MCGColorToSkColor(p_color));
+	t_paint . setColor(OXTGColorToSkColor(p_color));
 	//t_paint . setShader(&t_shader);
 	
-	t_paint.setBlendMode(MCGBlendModeToSkBlendMode(p_blend));
+	t_paint.setBlendMode(OXTGBlendModeToSkBlendMode(p_blend));
 
 	// Now paint.
-	MCGMaskedDeviceFill(*self->layer->canvas, t_blurred_mask, t_paint);
+	OXTGMaskedDeviceFill(*self->layer->canvas, t_blurred_mask, t_paint);
 	
 	// Free the blurred mask.
 	SkMask::FreeImage(t_old_blurred_mask_fImage);
 }
 
-static void MCGContextRenderEffects(MCGContextRef self, MCGContextLayerRef p_child, const MCGBitmapEffects& p_effects)
+static void OXTGContextRenderEffects(OXTGContextRef self, OXTGContextLayerRef p_child, const OXTGBitmapEffects& p_effects)
 {
 	const SkBitmap& t_child_bitmap = p_child -> canvas -> getTopDevice() -> accessBitmap(false);
 	
@@ -1189,22 +1189,22 @@ static void MCGContextRenderEffects(MCGContextRef self, MCGContextLayerRef p_chi
 			t_child_mask . fImage[y * t_child_mask . fRowBytes + x] = *(((uint32_t *)t_child_bitmap . getPixels()) + y * t_child_bitmap . rowBytes() / 4 + x) >> 24;
 	
 	if (p_effects . has_drop_shadow)
-		MCGContextRenderEffect(self,
+		OXTGContextRenderEffect(self,
 							   t_child_mask,
-							   MCGSizeMake(p_effects . drop_shadow . size, p_effects . drop_shadow . size),
-							   MCGSizeMake(p_effects . drop_shadow . x_offset, p_effects . drop_shadow . y_offset),
+							   OXTGSizeMake(p_effects . drop_shadow . size, p_effects . drop_shadow . size),
+							   OXTGSizeMake(p_effects . drop_shadow . x_offset, p_effects . drop_shadow . y_offset),
 							   p_effects . drop_shadow . spread,
-							   p_effects . drop_shadow . knockout ? kMCGBlurTypeOuter : kMCGBlurTypeNormal,
+							   p_effects . drop_shadow . knockout ? kOXTGBlurTypeOuter : kOXTGBlurTypeNormal,
 							   p_effects . drop_shadow . color,
 							   p_effects . drop_shadow . blend_mode);
 	
 	if (p_effects . has_outer_glow)
-		MCGContextRenderEffect(self,
+		OXTGContextRenderEffect(self,
 							   t_child_mask,
-							   MCGSizeMake(p_effects . outer_glow . size, p_effects . outer_glow . size),
-							   MCGSizeMake(0.0, 0.0),
+							   OXTGSizeMake(p_effects . outer_glow . size, p_effects . outer_glow . size),
+							   OXTGSizeMake(0.0, 0.0),
 							   p_effects . outer_glow . spread,
-							   kMCGBlurTypeNormal,
+							   kOXTGBlurTypeNormal,
 							   p_effects . outer_glow . color,
 							   p_effects . outer_glow . blend_mode);
 							   
@@ -1218,28 +1218,28 @@ static void MCGContextRenderEffects(MCGContextRef self, MCGContextLayerRef p_chi
 	}
 	
 	if (p_effects . has_inner_shadow)
-		MCGContextRenderEffect(self,
+		OXTGContextRenderEffect(self,
 							   t_child_mask,
-							   MCGSizeMake(p_effects . inner_shadow . size, p_effects . inner_shadow . size),
-							   MCGSizeMake(p_effects . inner_shadow . x_offset, p_effects . inner_shadow . y_offset),
+							   OXTGSizeMake(p_effects . inner_shadow . size, p_effects . inner_shadow . size),
+							   OXTGSizeMake(p_effects . inner_shadow . x_offset, p_effects . inner_shadow . y_offset),
 							   p_effects . inner_shadow . spread,
-							   kMCGBlurTypeInvertedInner,
+							   kOXTGBlurTypeInvertedInner,
 							   p_effects . inner_shadow . color,
 							   p_effects . inner_shadow . blend_mode);
 	
 	if (p_effects . has_inner_glow)
-		MCGContextRenderEffect(self,
+		OXTGContextRenderEffect(self,
 							   t_child_mask,
-							   MCGSizeMake(p_effects . inner_glow . size, p_effects . inner_glow . size),
-							   MCGSizeMake(0.0, 0.0),
+							   OXTGSizeMake(p_effects . inner_glow . size, p_effects . inner_glow . size),
+							   OXTGSizeMake(0.0, 0.0),
 							   p_effects . inner_glow . spread,
-							   p_effects . inner_glow . inverted ? kMCGBlurTypeInvertedInner : kMCGBlurTypeInner,
+							   p_effects . inner_glow . inverted ? kOXTGBlurTypeInvertedInner : kOXTGBlurTypeInner,
 							   p_effects . inner_glow . color,
 							   p_effects . inner_glow . blend_mode);
 	
 	if (p_effects . has_color_overlay)
 	{
-		MCGColor t_color;
+		OXTGColor t_color;
 		t_color = p_effects . color_overlay . color;
 		
 		// MW-2013-10-31: [[ Bug 11325 ]] Apply the opacity to the mask.
@@ -1257,24 +1257,24 @@ static void MCGContextRenderEffects(MCGContextRef self, MCGContextLayerRef p_chi
 		
 		SkPaint t_paint;
 		t_paint . setStyle(SkPaint::kFill_Style);
-		t_paint . setColor(MCGColorToSkColor(t_color));
+		t_paint . setColor(OXTGColorToSkColor(t_color));
 		
-		t_paint.setBlendMode(MCGBlendModeToSkBlendMode(p_effects.color_overlay.blend_mode));
+		t_paint.setBlendMode(OXTGBlendModeToSkBlendMode(p_effects.color_overlay.blend_mode));
 
-		MCGMaskedDeviceFill(*self->layer->canvas, t_child_mask, t_paint);
+		OXTGMaskedDeviceFill(*self->layer->canvas, t_child_mask, t_paint);
 	}
 	
 	SkMask::FreeImage(t_child_mask . fImage);
 }
 
-void MCGContextEnd(MCGContextRef self)
+void OXTGContextEnd(OXTGContextRef self)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 		
 	if (self -> layer -> nesting > 0)
 	{
-		//MCGContextRestore(self);
+		//OXTGContextRestore(self);
 		self -> layer -> nesting -= 1;
 		return;
 	}
@@ -1284,28 +1284,28 @@ void MCGContextEnd(MCGContextRef self)
 		
 	// Pop pack the attribute stack to the top state for the previous layer.
 	while(!self -> state -> is_layer_begin_pt)
-		MCGContextPopState(self);
+		OXTGContextPopState(self);
 	self -> state -> is_layer_begin_pt = false;
 	
-	MCGContextLayerRef t_child_layer;
+	OXTGContextLayerRef t_child_layer;
 	t_child_layer = self -> layer;
 	self -> layer = self -> layer -> parent;
 	
 	SkPaint t_paint;
 	t_paint . setAlpha((U8CPU)(self -> state -> opacity * 255));
 	
-	t_paint.setBlendMode(MCGBlendModeToSkBlendMode(self->state->blend_mode));
+	t_paint.setBlendMode(OXTGBlendModeToSkBlendMode(self->state->blend_mode));
 	
 	if (t_child_layer -> has_effects)
 	{
 		bool t_in_layer;
 		t_in_layer = false;	
-		if (self -> state -> opacity != 1.0f || self -> state -> blend_mode != kMCGBlendModeSourceOver)
+		if (self -> state -> opacity != 1.0f || self -> state -> blend_mode != kOXTGBlendModeSourceOver)
 		{
 			self -> layer -> canvas -> saveLayer(NULL, &t_paint);
 			t_in_layer = true;
 		}
-		MCGContextRenderEffects(self, t_child_layer, t_child_layer -> effects);
+		OXTGContextRenderEffects(self, t_child_layer, t_child_layer -> effects);
 		if (t_in_layer)
 			self -> layer -> canvas -> restore();
 	}
@@ -1327,92 +1327,92 @@ void MCGContextEnd(MCGContextRef self)
 		self->layer->canvas->restore();
 	}
 	
-	MCGContextLayerDestroy(t_child_layer);
+	OXTGContextLayerDestroy(t_child_layer);
 }
 
-void MCGContextSetOpacity(MCGContextRef self, MCGFloat p_opacity)
+void OXTGContextSetOpacity(OXTGContextRef self, OXTGFloat p_opacity)
 {	
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
-	self -> state -> opacity = MCClamp(p_opacity, 0.0f, 1.0f);
+	self -> state -> opacity = OXTClamp(p_opacity, 0.0f, 1.0f);
 }
 
-void MCGContextSetBlendMode(MCGContextRef self, MCGBlendMode p_mode)
+void OXTGContextSetBlendMode(OXTGContextRef self, OXTGBlendMode p_mode)
 {	
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 
 	self -> state -> blend_mode = p_mode;	
 }
 
 // IM-2013-09-03: [[ RefactorGraphics ]] add new function to replace the context clip rect
-void MCGContextSetClipToRect(MCGContextRef self, MCGRectangle p_rect)
+void OXTGContextSetClipToRect(OXTGContextRef self, OXTGRectangle p_rect)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
-	self -> layer ->canvas -> clipRect(MCGRectangleToSkRect(p_rect), SkRegion::kReplace_Op, self -> state -> should_antialias);
+	self -> layer ->canvas -> clipRect(OXTGRectangleToSkRect(p_rect), SkRegion::kReplace_Op, self -> state -> should_antialias);
 }
 
-void MCGContextClipToRect(MCGContextRef self, MCGRectangle p_rect)
+void OXTGContextClipToRect(OXTGContextRef self, OXTGRectangle p_rect)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	// IM-2013-09-03: [[ RefactorGraphics ]] revert clipping region op to intersect
 	
 	// we use skia to manage the clip entirely rather than storing in state
 	// this means any transforms to the clip are handled by skia allowing for more complex clips (rather than just a rect)
-	self -> layer -> canvas -> clipRect(MCGRectangleToSkRect(p_rect), SkRegion::kIntersect_Op, self -> state -> should_antialias);
+	self -> layer -> canvas -> clipRect(OXTGRectangleToSkRect(p_rect), SkRegion::kIntersect_Op, self -> state -> should_antialias);
 }
 
-void MCGContextClipToPath(MCGContextRef self, MCGPathRef p_path)
+void OXTGContextClipToPath(OXTGContextRef self, OXTGPathRef p_path)
 {
-    if (!MCGContextIsValid(self) || !MCGPathIsValid(p_path))
+    if (!OXTGContextIsValid(self) || !OXTGPathIsValid(p_path))
         return;
     
     self -> layer -> canvas -> clipPath(*p_path -> path, SkRegion::kIntersect_Op, self -> state -> should_antialias);
 }
 
-void MCGContextSetClipToDeviceRegion(MCGContextRef self, MCGRegionRef p_region)
+void OXTGContextSetClipToDeviceRegion(OXTGContextRef self, OXTGRegionRef p_region)
 {
-	if (!MCGContextIsValid(self) || p_region == nil)
+	if (!OXTGContextIsValid(self) || p_region == nil)
 		return;
 	
 	self->layer->canvas->clipRegion(p_region->region, SkRegion::kReplace_Op);
 }
 
-void MCGContextClipToDeviceRegion(MCGContextRef self, MCGRegionRef p_region)
+void OXTGContextClipToDeviceRegion(OXTGContextRef self, OXTGRegionRef p_region)
 {
-	if (!MCGContextIsValid(self) || p_region == nil)
+	if (!OXTGContextIsValid(self) || p_region == nil)
 		return;
 	
 	self -> layer -> canvas -> clipRegion(p_region->region, SkRegion::kIntersect_Op);
 }
 
-void MCGContextClipToRegion(MCGContextRef self, MCGRegionRef p_region)
+void OXTGContextClipToRegion(OXTGContextRef self, OXTGRegionRef p_region)
 {
-	MCGAffineTransform t_transform;
-	t_transform = MCGContextGetDeviceTransform(self);
+	OXTGAffineTransform t_transform;
+	t_transform = OXTGContextGetDeviceTransform(self);
 	
-	MCGRegionRef t_transformed;
+	OXTGRegionRef t_transformed;
 	t_transformed = nil;
 	
-	if (MCGAffineTransformIsIdentity(t_transform))
+	if (OXTGAffineTransformIsIdentity(t_transform))
 	{
-		MCGContextClipToDeviceRegion(self, p_region);
+		OXTGContextClipToDeviceRegion(self, p_region);
 		return;
 	}
 	
-	/* UNCHECKED */ MCGRegionCopyWithTransform(p_region, MCGContextGetDeviceTransform(self), t_transformed);
+	/* UNCHECKED */ OXTGRegionCopyWithTransform(p_region, OXTGContextGetDeviceTransform(self), t_transformed);
 	
-	MCGContextClipToDeviceRegion(self, t_transformed);
+	OXTGContextClipToDeviceRegion(self, t_transformed);
 	
-	MCGRegionDestroy(t_transformed);
+	OXTGRegionDestroy(t_transformed);
 }
 
-MCGRectangle MCGContextGetClipBounds(MCGContextRef self)
+OXTGRectangle OXTGContextGetClipBounds(OXTGContextRef self)
 {	
 	// MM-2013-11-25: [[ Bug 11496 ]] When using getClipBounds, Skia outsets the clip by 1 pixel to take account of antialiasing.
 	//  This is worked out by get the device clip, outsetting and revesing the transform on the canvas, meanining if there is a scale factor, the outset is scaled.
@@ -1430,123 +1430,123 @@ MCGRectangle MCGContextGetClipBounds(MCGContextRef self)
 		t_inverse_transform . mapRect(&t_clip, t_dev_clip);
 		// (a rectangle of fractions: its width and height cannot overflow,
 		// and are not whole numbers under a scale)
-		return MCGRectangleMake(t_clip . x(), t_clip . y(), t_clip . width(), t_clip . height());
+		return OXTGRectangleMake(t_clip . x(), t_clip . y(), t_clip . width(), t_clip . height());
 	}
 	else
-		return MCGRectangleMake(0.0f, 0.0f, 0.0f, 0.0f);
+		return OXTGRectangleMake(0.0f, 0.0f, 0.0f, 0.0f);
 }
 
-MCGRectangle MCGContextGetDeviceClipBounds(MCGContextRef self)
+OXTGRectangle OXTGContextGetDeviceClipBounds(OXTGContextRef self)
 {
 	SkIRect t_clip;
 	self -> layer -> canvas -> getClipDeviceBounds(&t_clip);
-	return MCGRectangleMake(t_clip . x(), t_clip . y(), MCGIWrapSub(t_clip . fRight, t_clip . fLeft), MCGIWrapSub(t_clip . fBottom, t_clip . fTop));
+	return OXTGRectangleMake(t_clip . x(), t_clip . y(), OXTGIWrapSub(t_clip . fRight, t_clip . fLeft), OXTGIWrapSub(t_clip . fBottom, t_clip . fTop));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 static inline void
-MCGContextSetPaintAndRelease(MCGContextRef self, MCGPaintRef p_paint, MCGPaintRef& x_target)
+OXTGContextSetPaintAndRelease(OXTGContextRef self, OXTGPaintRef p_paint, OXTGPaintRef& x_target)
 {
     if (!self->is_valid)
     {
-        MCGRelease(p_paint);
+        OXTGRelease(p_paint);
         return;
     }
     
-    MCGAssignAndRelease(x_target, p_paint);
+    OXTGAssignAndRelease(x_target, p_paint);
 }
 
 static inline void
-MCGContextSetNonePaint(MCGContextRef self, MCGPaintRef& x_target)
+OXTGContextSetNonePaint(OXTGContextRef self, OXTGPaintRef& x_target)
 {
-    MCGContextSetPaintAndRelease(self, nullptr, x_target);
+    OXTGContextSetPaintAndRelease(self, nullptr, x_target);
 }
 
 static inline void
-MCGContextSetRGBAColorPaint(MCGContextRef self, MCGFloat p_red, MCGFloat p_green, MCGFloat p_blue, MCGFloat p_alpha, MCGPaintRef& x_target)
+OXTGContextSetRGBAColorPaint(OXTGContextRef self, OXTGFloat p_red, OXTGFloat p_green, OXTGFloat p_blue, OXTGFloat p_alpha, OXTGPaintRef& x_target)
 {
-    MCGPaintRef t_solid_color = nullptr;
-    if (!MCGPaintCreateWithSolidColor(p_red, p_green, p_blue, p_alpha, t_solid_color))
+    OXTGPaintRef t_solid_color = nullptr;
+    if (!OXTGPaintCreateWithSolidColor(p_red, p_green, p_blue, p_alpha, t_solid_color))
     {
         self->is_valid = false;
         return;
     }
-    MCGContextSetPaintAndRelease(self, t_solid_color, x_target);
+    OXTGContextSetPaintAndRelease(self, t_solid_color, x_target);
 }
 
 static inline void
-MCGContextSetPatternPaint(MCGContextRef self, MCGImageRef p_image, MCGAffineTransform p_transform, MCGImageFilter p_filter, MCGPaintRef& x_target)
+OXTGContextSetPatternPaint(OXTGContextRef self, OXTGImageRef p_image, OXTGAffineTransform p_transform, OXTGImageFilter p_filter, OXTGPaintRef& x_target)
 {
-    MCGPaintRef t_pattern = nullptr;
-    if (!MCGPaintCreateWithPattern(p_image, p_transform, p_filter, t_pattern))
+    OXTGPaintRef t_pattern = nullptr;
+    if (!OXTGPaintCreateWithPattern(p_image, p_transform, p_filter, t_pattern))
     {
         self->is_valid = false;
         return;
     }
-    MCGContextSetPaintAndRelease(self, t_pattern, x_target);
+    OXTGContextSetPaintAndRelease(self, t_pattern, x_target);
 }
 
 static inline void
-MCGContextSetGradientPaint(MCGContextRef self, MCGGradientFunction p_function, const MCGFloat* p_stops, const MCGColor* p_colors, uindex_t p_ramp_length, bool p_mirror, bool p_wrap, uint32_t p_repeats, MCGAffineTransform p_transform, MCGImageFilter p_filter, MCGPaintRef& x_target)
+OXTGContextSetGradientPaint(OXTGContextRef self, OXTGGradientFunction p_function, const OXTGFloat* p_stops, const OXTGColor* p_colors, uindex_t p_ramp_length, bool p_mirror, bool p_wrap, uint32_t p_repeats, OXTGAffineTransform p_transform, OXTGImageFilter p_filter, OXTGPaintRef& x_target)
 {
-    MCGPaintRef t_gradient = nullptr;
-    if (!MCGPaintCreateWithGradient(p_function, p_stops, p_colors, p_ramp_length, p_mirror, p_wrap, p_repeats, p_transform, p_filter, t_gradient))
+    OXTGPaintRef t_gradient = nullptr;
+    if (!OXTGPaintCreateWithGradient(p_function, p_stops, p_colors, p_ramp_length, p_mirror, p_wrap, p_repeats, p_transform, p_filter, t_gradient))
     {
         self->is_valid = false;
         return;
     }
-    MCGContextSetPaintAndRelease(self, t_gradient, x_target);
+    OXTGContextSetPaintAndRelease(self, t_gradient, x_target);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Fill attributes
 
-void MCGContextSetFillRule(MCGContextRef self, MCGFillRule p_rule)
+void OXTGContextSetFillRule(OXTGContextRef self, OXTGFillRule p_rule)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	self -> state -> fill_rule = p_rule;	
 }
 
-void MCGContextSetFillOpacity(MCGContextRef self, MCGFloat p_opacity)
+void OXTGContextSetFillOpacity(OXTGContextRef self, OXTGFloat p_opacity)
 {	
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
-	self -> state -> fill_opacity = MCClamp(p_opacity, 0.0f, 1.0f);
+	self -> state -> fill_opacity = OXTClamp(p_opacity, 0.0f, 1.0f);
 }
 
-void MCGContextSetFillPaint(MCGContextRef self, MCGPaintRef p_paint)
+void OXTGContextSetFillPaint(OXTGContextRef self, OXTGPaintRef p_paint)
 {
-    MCGRetain(p_paint);
-    MCGContextSetPaintAndRelease(self, p_paint, self->state->fill_paint);
+    OXTGRetain(p_paint);
+    OXTGContextSetPaintAndRelease(self, p_paint, self->state->fill_paint);
 }
 
-void MCGContextSetFillNone(MCGContextRef self)
+void OXTGContextSetFillNone(OXTGContextRef self)
 {
-    MCGContextSetNonePaint(self, self->state->fill_paint);
+    OXTGContextSetNonePaint(self, self->state->fill_paint);
 }
 
-void MCGContextSetFillRGBAColor(MCGContextRef self, MCGFloat p_red, MCGFloat p_green, MCGFloat p_blue, MCGFloat p_alpha)
+void OXTGContextSetFillRGBAColor(OXTGContextRef self, OXTGFloat p_red, OXTGFloat p_green, OXTGFloat p_blue, OXTGFloat p_alpha)
 {
-    MCGContextSetRGBAColorPaint(self, p_red, p_green, p_blue, p_alpha, self->state->fill_paint);
+    OXTGContextSetRGBAColorPaint(self, p_red, p_green, p_blue, p_alpha, self->state->fill_paint);
 }
 
-void MCGContextSetFillPattern(MCGContextRef self, MCGImageRef p_image, MCGAffineTransform p_transform, MCGImageFilter p_filter)
+void OXTGContextSetFillPattern(OXTGContextRef self, OXTGImageRef p_image, OXTGAffineTransform p_transform, OXTGImageFilter p_filter)
 {
-    MCGContextSetPatternPaint(self, p_image, p_transform, p_filter, self->state->fill_paint);
+    OXTGContextSetPatternPaint(self, p_image, p_transform, p_filter, self->state->fill_paint);
 }
 
-void MCGContextSetFillGradient(MCGContextRef self, MCGGradientFunction p_function, const MCGFloat* p_stops, const MCGColor* p_colors, uindex_t p_ramp_length, bool p_mirror, bool p_wrap, uint32_t p_repeats, MCGAffineTransform p_transform, MCGImageFilter p_filter)
+void OXTGContextSetFillGradient(OXTGContextRef self, OXTGGradientFunction p_function, const OXTGFloat* p_stops, const OXTGColor* p_colors, uindex_t p_ramp_length, bool p_mirror, bool p_wrap, uint32_t p_repeats, OXTGAffineTransform p_transform, OXTGImageFilter p_filter)
 {
-    MCGContextSetGradientPaint(self, p_function, p_stops, p_colors, p_ramp_length, p_mirror, p_wrap, p_repeats, p_transform, p_filter, self->state->fill_paint);
+    OXTGContextSetGradientPaint(self, p_function, p_stops, p_colors, p_ramp_length, p_mirror, p_wrap, p_repeats, p_transform, p_filter, self->state->fill_paint);
 }
 
-void MCGContextSetFillPaintStyle(MCGContextRef self, MCGPaintStyle p_paint_style)
+void OXTGContextSetFillPaintStyle(OXTGContextRef self, OXTGPaintStyle p_paint_style)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	self -> state -> fill_style = p_paint_style;
@@ -1555,117 +1555,117 @@ void MCGContextSetFillPaintStyle(MCGContextRef self, MCGPaintStyle p_paint_style
 ////////////////////////////////////////////////////////////////////////////////
 // Stroke attributes
 
-void MCGContextSetStrokeOpacity(MCGContextRef self, MCGFloat p_opacity)
+void OXTGContextSetStrokeOpacity(OXTGContextRef self, OXTGFloat p_opacity)
 {	
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
-	self -> state -> stroke_opacity = MCClamp(p_opacity, 0.0f, 1.0f);
+	self -> state -> stroke_opacity = OXTClamp(p_opacity, 0.0f, 1.0f);
 }
 
-void MCGContextSetStrokePaint(MCGContextRef self, MCGPaintRef p_paint)
+void OXTGContextSetStrokePaint(OXTGContextRef self, OXTGPaintRef p_paint)
 {
-    MCGRetain(p_paint);
-    MCGContextSetPaintAndRelease(self, p_paint, self->state->stroke_paint);
+    OXTGRetain(p_paint);
+    OXTGContextSetPaintAndRelease(self, p_paint, self->state->stroke_paint);
 }
 
-void MCGContextSetStrokeNone(MCGContextRef self)
+void OXTGContextSetStrokeNone(OXTGContextRef self)
 {
-    MCGContextSetNonePaint(self, self->state->stroke_paint);
+    OXTGContextSetNonePaint(self, self->state->stroke_paint);
 }
 
-void MCGContextSetStrokeRGBAColor(MCGContextRef self, MCGFloat p_red, MCGFloat p_green, MCGFloat p_blue, MCGFloat p_alpha)
+void OXTGContextSetStrokeRGBAColor(OXTGContextRef self, OXTGFloat p_red, OXTGFloat p_green, OXTGFloat p_blue, OXTGFloat p_alpha)
 {	
-    MCGContextSetRGBAColorPaint(self, p_red, p_green, p_blue, p_alpha, self->state->stroke_paint);
+    OXTGContextSetRGBAColorPaint(self, p_red, p_green, p_blue, p_alpha, self->state->stroke_paint);
 }
 
-void MCGContextSetStrokePattern(MCGContextRef self, MCGImageRef p_image, MCGAffineTransform p_transform, MCGImageFilter p_filter)
+void OXTGContextSetStrokePattern(OXTGContextRef self, OXTGImageRef p_image, OXTGAffineTransform p_transform, OXTGImageFilter p_filter)
 {
-    MCGContextSetPatternPaint(self, p_image, p_transform, p_filter, self->state->stroke_paint);
+    OXTGContextSetPatternPaint(self, p_image, p_transform, p_filter, self->state->stroke_paint);
 }
 
-void MCGContextSetStrokeGradient(MCGContextRef self, MCGGradientFunction p_function, const MCGFloat* p_stops, const MCGColor* p_colors, uindex_t p_ramp_length, bool p_mirror, bool p_wrap, uint32_t p_repeats, MCGAffineTransform p_transform, MCGImageFilter p_filter)
+void OXTGContextSetStrokeGradient(OXTGContextRef self, OXTGGradientFunction p_function, const OXTGFloat* p_stops, const OXTGColor* p_colors, uindex_t p_ramp_length, bool p_mirror, bool p_wrap, uint32_t p_repeats, OXTGAffineTransform p_transform, OXTGImageFilter p_filter)
 {
-    MCGContextSetGradientPaint(self, p_function, p_stops, p_colors, p_ramp_length, p_mirror, p_wrap, p_repeats, p_transform, p_filter, self->state->stroke_paint);
+    OXTGContextSetGradientPaint(self, p_function, p_stops, p_colors, p_ramp_length, p_mirror, p_wrap, p_repeats, p_transform, p_filter, self->state->stroke_paint);
 }
 
-void MCGContextSetStrokeWidth(MCGContextRef self, MCGFloat p_width)
+void OXTGContextSetStrokeWidth(OXTGContextRef self, OXTGFloat p_width)
 {	
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	self -> state -> stroke_attr . width = p_width;
 }
 
-void MCGContextSetStrokeMiterLimit(MCGContextRef self, MCGFloat p_limit)
+void OXTGContextSetStrokeMiterLimit(OXTGContextRef self, OXTGFloat p_limit)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	self -> state -> stroke_attr . miter_limit = p_limit;
 }
 
-void MCGContextSetStrokeJoinStyle(MCGContextRef self, MCGJoinStyle p_style)
+void OXTGContextSetStrokeJoinStyle(OXTGContextRef self, OXTGJoinStyle p_style)
 {	
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	self -> state -> stroke_attr . join_style = p_style;
 }
 
-void MCGContextSetStrokeCapStyle(MCGContextRef self, MCGCapStyle p_style)
+void OXTGContextSetStrokeCapStyle(OXTGContextRef self, OXTGCapStyle p_style)
 {	
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	self -> state -> stroke_attr . cap_style = p_style;
 }
 
-void MCGContextSetStrokeDashOffset(MCGContextRef self, MCGFloat p_offset)
+void OXTGContextSetStrokeDashOffset(OXTGContextRef self, OXTGFloat p_offset)
 {
 	if (self->state->stroke_attr.dashes != nullptr)
 	{
-		MCGContextSetStrokeDashes(self,
+		OXTGContextSetStrokeDashes(self,
 								  p_offset,
 								  self->state->stroke_attr.dashes->lengths,
 								  self->state->stroke_attr.dashes->count);
 	}
 	else
 	{
-		MCGContextSetStrokeDashes(self, p_offset, nullptr, 0);
+		OXTGContextSetStrokeDashes(self, p_offset, nullptr, 0);
 	}
 }
 
-void MCGContextSetStrokeDashArray(MCGContextRef self, const MCGFloat *p_lengths, uindex_t p_arity)
+void OXTGContextSetStrokeDashArray(OXTGContextRef self, const OXTGFloat *p_lengths, uindex_t p_arity)
 {
-    MCGContextSetStrokeDashes(self, self->state->stroke_attr.dashes != nullptr ? self->state->stroke_attr.dashes->phase : 0, p_lengths, p_arity);
+    OXTGContextSetStrokeDashes(self, self->state->stroke_attr.dashes != nullptr ? self->state->stroke_attr.dashes->phase : 0, p_lengths, p_arity);
 }
 
-void MCGContextSetStrokeDashes(MCGContextRef self, MCGFloat p_phase, const MCGFloat *p_lengths, uindex_t p_arity)
+void OXTGContextSetStrokeDashes(OXTGContextRef self, OXTGFloat p_phase, const OXTGFloat *p_lengths, uindex_t p_arity)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 
 	bool t_success = true;
 
-	MCGDashesRef t_dashes = nullptr;
+	OXTGDashesRef t_dashes = nullptr;
 	if (t_success)
 	{
-		t_success = MCGDashesCreate(p_phase, p_lengths, p_arity, t_dashes);
+		t_success = OXTGDashesCreate(p_phase, p_lengths, p_arity, t_dashes);
 	}
 
 	if (t_success)
     {
-		MCGDashesRelease(self -> state -> stroke_attr . dashes);
+		OXTGDashesRelease(self -> state -> stroke_attr . dashes);
 		self -> state -> stroke_attr . dashes = t_dashes;
     }
 
 	self -> is_valid = t_success;
 }
 
-void MCGContextSetStrokePaintStyle(MCGContextRef self, MCGPaintStyle p_paint_style)
+void OXTGContextSetStrokePaintStyle(OXTGContextRef self, OXTGPaintStyle p_paint_style)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 
 	self -> state -> stroke_style = p_paint_style;
@@ -1674,85 +1674,85 @@ void MCGContextSetStrokePaintStyle(MCGContextRef self, MCGPaintStyle p_paint_sty
 ////////////////////////////////////////////////////////////////////////////////
 // Transforms - concatenated with the current CTM.
 
-inline static bool MCGContextSetCTM(MCGContextRef self, MCGAffineTransform p_transform)
+inline static bool OXTGContextSetCTM(OXTGContextRef self, OXTGAffineTransform p_transform)
 {
     self->state->transform = p_transform;
 	
 	SkMatrix t_matrix;
-	MCGAffineTransformToSkMatrix(MCGAffineTransformConcat(self->state->base_transform, p_transform), t_matrix);
+	OXTGAffineTransformToSkMatrix(OXTGAffineTransformConcat(self->state->base_transform, p_transform), t_matrix);
 	self -> layer -> canvas -> setMatrix(t_matrix);
     
 	// no need to transform the clip at this point as this is handled internally by skia
 	return true;
 }
 
-void MCGContextSetTransform(MCGContextRef self, MCGAffineTransform p_transform)
+void OXTGContextSetTransform(OXTGContextRef self, OXTGAffineTransform p_transform)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
     
-    MCGContextSetCTM(self, p_transform);
+    OXTGContextSetCTM(self, p_transform);
 }
 
-void MCGContextConcatCTM(MCGContextRef self, MCGAffineTransform p_transform)
+void OXTGContextConcatCTM(OXTGContextRef self, OXTGAffineTransform p_transform)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
-    MCGContextSetCTM(self, MCGAffineTransformConcat(self->state->transform, p_transform));
+    OXTGContextSetCTM(self, OXTGAffineTransformConcat(self->state->transform, p_transform));
 }
 
-void MCGContextRotateCTM(MCGContextRef self, MCGFloat p_angle)
+void OXTGContextRotateCTM(OXTGContextRef self, OXTGFloat p_angle)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
-	MCGContextConcatCTM(self, MCGAffineTransformMakeRotation(p_angle));
+	OXTGContextConcatCTM(self, OXTGAffineTransformMakeRotation(p_angle));
 }
 
-void MCGContextTranslateCTM(MCGContextRef self, MCGFloat p_xoffset, MCGFloat p_yoffset)
+void OXTGContextTranslateCTM(OXTGContextRef self, OXTGFloat p_xoffset, OXTGFloat p_yoffset)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
-	MCGContextConcatCTM(self, MCGAffineTransformMakeTranslation(p_xoffset, p_yoffset));
+	OXTGContextConcatCTM(self, OXTGAffineTransformMakeTranslation(p_xoffset, p_yoffset));
 }
 
-void MCGContextScaleCTM(MCGContextRef self, MCGFloat p_xscale, MCGFloat p_yscale)
+void OXTGContextScaleCTM(OXTGContextRef self, OXTGFloat p_xscale, OXTGFloat p_yscale)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
-	MCGContextConcatCTM(self, MCGAffineTransformMakeScale(p_xscale, p_yscale));
+	OXTGContextConcatCTM(self, OXTGAffineTransformMakeScale(p_xscale, p_yscale));
 }
 
-void MCGContextResetCTM(MCGContextRef self)
+void OXTGContextResetCTM(OXTGContextRef self)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
-	self -> is_valid = MCGContextSetCTM(self, MCGAffineTransformMakeIdentity());	
+	self -> is_valid = OXTGContextSetCTM(self, OXTGAffineTransformMakeIdentity());	
 }
 
-MCGAffineTransform MCGContextGetDeviceTransform(MCGContextRef self)
+OXTGAffineTransform OXTGContextGetDeviceTransform(OXTGContextRef self)
 {
-	MCGAffineTransform t_transform;
-	MCGAffineTransformFromSkMatrix(self -> layer -> canvas -> getTotalMatrix(), t_transform);
+	OXTGAffineTransform t_transform;
+	OXTGAffineTransformFromSkMatrix(self -> layer -> canvas -> getTotalMatrix(), t_transform);
 	return t_transform;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Path primitives
 
-static void MCGContextEnsurePath(MCGContextRef self)
+static void OXTGContextEnsurePath(OXTGContextRef self)
 {
 	if (self -> path == NULL)
-		MCGContextBeginPath(self);
+		OXTGContextBeginPath(self);
 }
 
-void MCGContextBeginPath(MCGContextRef self)
+void OXTGContextBeginPath(OXTGContextRef self)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1762,14 +1762,14 @@ void MCGContextBeginPath(MCGContextRef self)
 		t_success = self -> path == NULL;
 	
 	if (t_success)
-		t_success = MCGPathCreateMutable(self -> path);
+		t_success = OXTGPathCreateMutable(self -> path);
 	
 	self -> is_valid = t_success;	
 }
 
-void MCGContextMoveTo(MCGContextRef self, MCGPoint p_end_point)
+void OXTGContextMoveTo(OXTGContextRef self, OXTGPoint p_end_point)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1777,17 +1777,17 @@ void MCGContextMoveTo(MCGContextRef self, MCGPoint p_end_point)
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathMoveTo(self -> path, p_end_point);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathMoveTo(self -> path, p_end_point);
+		t_success = OXTGPathIsValid(self -> path);
 	}	
 	
 	self -> is_valid = t_success;	
 }
 
-void MCGContextLineTo(MCGContextRef self, MCGPoint p_end_point)
+void OXTGContextLineTo(OXTGContextRef self, OXTGPoint p_end_point)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1795,17 +1795,17 @@ void MCGContextLineTo(MCGContextRef self, MCGPoint p_end_point)
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathLineTo(self -> path, p_end_point);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathLineTo(self -> path, p_end_point);
+		t_success = OXTGPathIsValid(self -> path);
 	}	
 	
 	self -> is_valid = t_success;	
 }
 
-void MCGContextQuadraticTo(MCGContextRef self, MCGPoint p_control_point, MCGPoint p_end_point)
+void OXTGContextQuadraticTo(OXTGContextRef self, OXTGPoint p_control_point, OXTGPoint p_end_point)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1813,17 +1813,17 @@ void MCGContextQuadraticTo(MCGContextRef self, MCGPoint p_control_point, MCGPoin
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathQuadraticTo(self -> path, p_control_point, p_end_point);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathQuadraticTo(self -> path, p_control_point, p_end_point);
+		t_success = OXTGPathIsValid(self -> path);
 	}	
 	
 	self -> is_valid = t_success;	
 }
 
-void MCGContextCubicTo(MCGContextRef self, MCGPoint p_first_control_point, MCGPoint p_second_control_point, MCGPoint p_end_point)
+void OXTGContextCubicTo(OXTGContextRef self, OXTGPoint p_first_control_point, OXTGPoint p_second_control_point, OXTGPoint p_end_point)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1831,17 +1831,17 @@ void MCGContextCubicTo(MCGContextRef self, MCGPoint p_first_control_point, MCGPo
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathCubicTo(self -> path, p_first_control_point, p_second_control_point, p_end_point);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathCubicTo(self -> path, p_first_control_point, p_second_control_point, p_end_point);
+		t_success = OXTGPathIsValid(self -> path);
 	}
 	
 	self -> is_valid = t_success;	
 }
 
-void MCGContextArcTo(MCGContextRef self, MCGSize p_radii, MCGFloat p_rotation, bool p_large_arc, bool p_sweep, MCGPoint end_point)
+void OXTGContextArcTo(OXTGContextRef self, OXTGSize p_radii, OXTGFloat p_rotation, bool p_large_arc, bool p_sweep, OXTGPoint end_point)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1849,17 +1849,17 @@ void MCGContextArcTo(MCGContextRef self, MCGSize p_radii, MCGFloat p_rotation, b
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathArcTo(self -> path, p_radii, p_rotation, p_large_arc, p_sweep, end_point);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathArcTo(self -> path, p_radii, p_rotation, p_large_arc, p_sweep, end_point);
+		t_success = OXTGPathIsValid(self -> path);
 	}	
 	
 	self -> is_valid = t_success;	
 }
 
-void MCGContextCloseSubpath(MCGContextRef self)
+void OXTGContextCloseSubpath(OXTGContextRef self)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1867,9 +1867,9 @@ void MCGContextCloseSubpath(MCGContextRef self)
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathCloseSubpath(self -> path);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathCloseSubpath(self -> path);
+		t_success = OXTGPathIsValid(self -> path);
 	}	
 	
 	self -> is_valid = t_success;	
@@ -1878,9 +1878,9 @@ void MCGContextCloseSubpath(MCGContextRef self)
 ////////////////////////////////////////////////////////////////////////////////
 // Shape primitives - these add to the current path.
 
-void MCGContextAddRectangle(MCGContextRef self, MCGRectangle p_bounds)
+void OXTGContextAddRectangle(OXTGContextRef self, OXTGRectangle p_bounds)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1888,17 +1888,17 @@ void MCGContextAddRectangle(MCGContextRef self, MCGRectangle p_bounds)
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathAddRectangle(self -> path, p_bounds);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathAddRectangle(self -> path, p_bounds);
+		t_success = OXTGPathIsValid(self -> path);
 	}
 	
 	self -> is_valid = t_success;	
 }
 
-void MCGContextAddRoundedRectangle(MCGContextRef self, MCGRectangle p_bounds, MCGSize p_corner_radii)
+void OXTGContextAddRoundedRectangle(OXTGContextRef self, OXTGRectangle p_bounds, OXTGSize p_corner_radii)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1906,17 +1906,17 @@ void MCGContextAddRoundedRectangle(MCGContextRef self, MCGRectangle p_bounds, MC
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathAddRoundedRectangle(self -> path, p_bounds, p_corner_radii);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathAddRoundedRectangle(self -> path, p_bounds, p_corner_radii);
+		t_success = OXTGPathIsValid(self -> path);
 	}
 	
 	self -> is_valid = t_success;
 }
 
-void MCGContextAddEllipse(MCGContextRef self, MCGPoint p_center, MCGSize p_radii, MCGFloat p_rotation)
+void OXTGContextAddEllipse(OXTGContextRef self, OXTGPoint p_center, OXTGSize p_radii, OXTGFloat p_rotation)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1924,17 +1924,17 @@ void MCGContextAddEllipse(MCGContextRef self, MCGPoint p_center, MCGSize p_radii
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathAddEllipse(self -> path, p_center, p_radii, p_rotation);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathAddEllipse(self -> path, p_center, p_radii, p_rotation);
+		t_success = OXTGPathIsValid(self -> path);
 	}
 	
 	self -> is_valid = t_success;
 }
 
-void MCGContextAddArc(MCGContextRef self, MCGPoint p_center, MCGSize p_radii, MCGFloat p_rotation, MCGFloat p_start_angle, MCGFloat p_finish_angle)
+void OXTGContextAddArc(OXTGContextRef self, OXTGPoint p_center, OXTGSize p_radii, OXTGFloat p_rotation, OXTGFloat p_start_angle, OXTGFloat p_finish_angle)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1942,17 +1942,17 @@ void MCGContextAddArc(MCGContextRef self, MCGPoint p_center, MCGSize p_radii, MC
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathAddArc(self -> path, p_center, p_radii, p_rotation, p_start_angle, p_finish_angle);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathAddArc(self -> path, p_center, p_radii, p_rotation, p_start_angle, p_finish_angle);
+		t_success = OXTGPathIsValid(self -> path);
 	}
 	
 	self -> is_valid = t_success;
 }
 
-void MCGContextAddSector(MCGContextRef self, MCGPoint p_center, MCGSize p_radii, MCGFloat p_rotation, MCGFloat p_start_angle, MCGFloat p_finish_angle)
+void OXTGContextAddSector(OXTGContextRef self, OXTGPoint p_center, OXTGSize p_radii, OXTGFloat p_rotation, OXTGFloat p_start_angle, OXTGFloat p_finish_angle)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1960,17 +1960,17 @@ void MCGContextAddSector(MCGContextRef self, MCGPoint p_center, MCGSize p_radii,
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathAddSector(self -> path, p_center, p_radii, p_rotation, p_start_angle, p_finish_angle);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathAddSector(self -> path, p_center, p_radii, p_rotation, p_start_angle, p_finish_angle);
+		t_success = OXTGPathIsValid(self -> path);
 	}
 	
 	self -> is_valid = t_success;	
 }
 
-void MCGContextAddSegment(MCGContextRef self, MCGPoint p_center, MCGSize p_radii, MCGFloat p_rotation, MCGFloat p_start_angle, MCGFloat p_finish_angle)
+void OXTGContextAddSegment(OXTGContextRef self, OXTGPoint p_center, OXTGSize p_radii, OXTGFloat p_rotation, OXTGFloat p_start_angle, OXTGFloat p_finish_angle)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1978,17 +1978,17 @@ void MCGContextAddSegment(MCGContextRef self, MCGPoint p_center, MCGSize p_radii
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathAddSegment(self -> path, p_center, p_radii, p_rotation, p_start_angle, p_finish_angle);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathAddSegment(self -> path, p_center, p_radii, p_rotation, p_start_angle, p_finish_angle);
+		t_success = OXTGPathIsValid(self -> path);
 	}
 	
 	self -> is_valid = t_success;	
 }
 
-void MCGContextAddLine(MCGContextRef self, MCGPoint p_start, MCGPoint p_finish)
+void OXTGContextAddLine(OXTGContextRef self, OXTGPoint p_start, OXTGPoint p_finish)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1996,17 +1996,17 @@ void MCGContextAddLine(MCGContextRef self, MCGPoint p_start, MCGPoint p_finish)
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathAddLine(self -> path, p_start, p_finish);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathAddLine(self -> path, p_start, p_finish);
+		t_success = OXTGPathIsValid(self -> path);
 	}	
 	
 	self -> is_valid = t_success;
 }
 
-void MCGContextAddPolygon(MCGContextRef self, const MCGPoint *p_points, uindex_t p_arity)
+void OXTGContextAddPolygon(OXTGContextRef self, const OXTGPoint *p_points, uindex_t p_arity)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -2014,17 +2014,17 @@ void MCGContextAddPolygon(MCGContextRef self, const MCGPoint *p_points, uindex_t
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathAddPolygon(self -> path, p_points, p_arity);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathAddPolygon(self -> path, p_points, p_arity);
+		t_success = OXTGPathIsValid(self -> path);
 	}	
 	
 	self -> is_valid = t_success;
 }
 
-void MCGContextAddPolyline(MCGContextRef self, const MCGPoint *p_points, uindex_t p_arity)
+void OXTGContextAddPolyline(OXTGContextRef self, const OXTGPoint *p_points, uindex_t p_arity)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -2032,17 +2032,17 @@ void MCGContextAddPolyline(MCGContextRef self, const MCGPoint *p_points, uindex_
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathAddPolyline(self -> path, p_points, p_arity);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathAddPolyline(self -> path, p_points, p_arity);
+		t_success = OXTGPathIsValid(self -> path);
 	}	
 	
 	self -> is_valid = t_success;	
 }
 
-void MCGContextAddDot(MCGContextRef self, MCGPoint p_location)
+void OXTGContextAddDot(OXTGContextRef self, OXTGPoint p_location)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -2051,17 +2051,17 @@ void MCGContextAddDot(MCGContextRef self, MCGPoint p_location)
 	if (t_success)
 	{		
 		// MM-2013-11-25: [[ Bug 11395 ]] Updated dot drawing to be half pixel rectangle.
-		MCGContextEnsurePath(self);
-		MCGPathAddRectangle(self -> path, MCGRectangleMake(p_location . x, p_location. y, 0.25f, 0.25f));
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathAddRectangle(self -> path, OXTGRectangleMake(p_location . x, p_location. y, 0.25f, 0.25f));
+		t_success = OXTGPathIsValid(self -> path);
 	}	
 	
 	self -> is_valid = t_success;	
 }
 
-void MCGContextAddPath(MCGContextRef self, MCGPathRef p_path)
+void OXTGContextAddPath(OXTGContextRef self, OXTGPathRef p_path)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -2069,9 +2069,9 @@ void MCGContextAddPath(MCGContextRef self, MCGPathRef p_path)
 	
 	if (t_success)
 	{
-		MCGContextEnsurePath(self);
-		MCGPathAddPath(self -> path, p_path);
-		t_success = MCGPathIsValid(self -> path);
+		OXTGContextEnsurePath(self);
+		OXTGPathAddPath(self -> path, p_path);
+		t_success = OXTGPathIsValid(self -> path);
 	}	
 	
 	self -> is_valid = t_success;	
@@ -2081,7 +2081,7 @@ void MCGContextAddPath(MCGContextRef self, MCGPathRef p_path)
 // Paint setup
 
 static bool
-MCGContextSetupCommon(MCGContextRef self, MCGFloat p_opacity, MCGPaintRef p_paint, MCGPaintStyle p_paint_style, bool p_is_path, SkPaint &r_paint)
+OXTGContextSetupCommon(OXTGContextRef self, OXTGFloat p_opacity, OXTGPaintRef p_paint, OXTGPaintStyle p_paint_style, bool p_is_path, SkPaint &r_paint)
 {
     if (!p_paint->Apply(r_paint))
     {
@@ -2090,9 +2090,9 @@ MCGContextSetupCommon(MCGContextRef self, MCGFloat p_opacity, MCGPaintRef p_pain
     
     switch(p_paint_style)
     {
-    case kMCGPaintStyleOpaque:
+    case kOXTGPaintStyleOpaque:
         break;
-    case kMCGPaintStyleStippled:
+    case kOXTGPaintStyleStippled:
         sk_sp<SkMaskFilter> t_stipple(new (nothrow) SkStippleMaskFilter(p_is_path));
         if (t_stipple == nullptr)
         {
@@ -2104,15 +2104,15 @@ MCGContextSetupCommon(MCGContextRef self, MCGFloat p_opacity, MCGPaintRef p_pain
     
     r_paint.setAlpha((U8CPU)(r_paint.getAlpha() * p_opacity));
     r_paint.setAntiAlias(self -> state -> should_antialias);
-    r_paint.setBlendMode(MCGBlendModeToSkBlendMode(self->state->blend_mode));
+    r_paint.setBlendMode(OXTGBlendModeToSkBlendMode(self->state->blend_mode));
     
     return true;
 }
     
 
-bool MCGContextSetupFill(MCGContextRef self, SkPaint &r_paint, bool p_is_path)
+bool OXTGContextSetupFill(OXTGContextRef self, SkPaint &r_paint, bool p_is_path)
 {
-    if (!MCGContextSetupCommon(self, self->state->fill_opacity, self->state->fill_paint, self->state->fill_style, p_is_path, r_paint))
+    if (!OXTGContextSetupCommon(self, self->state->fill_opacity, self->state->fill_paint, self->state->fill_style, p_is_path, r_paint))
     {
         return false;
     }
@@ -2122,9 +2122,9 @@ bool MCGContextSetupFill(MCGContextRef self, SkPaint &r_paint, bool p_is_path)
     return true;
 }
 
-bool MCGContextSetupStroke(MCGContextRef self, SkPaint &r_paint)
+bool OXTGContextSetupStroke(OXTGContextRef self, SkPaint &r_paint)
 {
-    if (!MCGContextSetupCommon(self, self->state->stroke_opacity, self->state->stroke_paint, self->state->stroke_style, true, r_paint))
+    if (!OXTGContextSetupCommon(self, self->state->stroke_opacity, self->state->stroke_paint, self->state->stroke_style, true, r_paint))
     {
         return false;
     }
@@ -2132,17 +2132,17 @@ bool MCGContextSetupStroke(MCGContextRef self, SkPaint &r_paint)
     if (self -> state -> stroke_attr . dashes != NULL)
     {
         sk_sp<SkPathEffect> t_dash_effect;
-        if (!MCGDashesToSkDashPathEffect(self -> state -> stroke_attr . dashes, t_dash_effect))
+        if (!OXTGDashesToSkDashPathEffect(self -> state -> stroke_attr . dashes, t_dash_effect))
         {
             return false;
         }
         r_paint.setPathEffect(t_dash_effect);
     }
         
-    r_paint . setStrokeWidth(MCGFloatToSkScalar(self -> state -> stroke_attr . width));
-    r_paint . setStrokeMiter(MCGFloatToSkScalar(self -> state -> stroke_attr . miter_limit));
-    r_paint . setStrokeJoin(MCGJoinStyleToSkJoinStyle(self -> state -> stroke_attr . join_style));
-    r_paint . setStrokeCap(MCGCapStyleToSkCapStyle(self -> state -> stroke_attr . cap_style));
+    r_paint . setStrokeWidth(OXTGFloatToSkScalar(self -> state -> stroke_attr . width));
+    r_paint . setStrokeMiter(OXTGFloatToSkScalar(self -> state -> stroke_attr . miter_limit));
+    r_paint . setStrokeJoin(OXTGJoinStyleToSkJoinStyle(self -> state -> stroke_attr . join_style));
+    r_paint . setStrokeCap(OXTGCapStyleToSkCapStyle(self -> state -> stroke_attr . cap_style));
     
     r_paint . setStyle(SkPaint::kStroke_Style);
 	
@@ -2152,7 +2152,7 @@ bool MCGContextSetupStroke(MCGContextRef self, SkPaint &r_paint)
 ////////////////////////////////////////////////////////////////////////////////
 // Operations
 
-static bool MCGContextFillPath(MCGContextRef self, MCGPathRef p_path)
+static bool OXTGContextFillPath(OXTGContextRef self, OXTGPathRef p_path)
 {
     if (self->state->fill_paint == nullptr)
     {
@@ -2160,19 +2160,19 @@ static bool MCGContextFillPath(MCGContextRef self, MCGPathRef p_path)
     }
     
 	SkPaint t_paint;
-	if (!MCGContextSetupFill(self, t_paint, true))
+	if (!OXTGContextSetupFill(self, t_paint, true))
     {
         return false;
     }
 
     // should probably be careful of setting the fill type and path mutability here
-    p_path -> path -> setFillType(MCGFillRuleToSkFillType(self -> state -> fill_rule));
+    p_path -> path -> setFillType(OXTGFillRuleToSkFillType(self -> state -> fill_rule));
     self -> layer -> canvas -> drawPath(*p_path -> path, t_paint);
 
     return true;
 }
 
-static bool MCGContextStrokePath(MCGContextRef self, MCGPathRef p_path)
+static bool OXTGContextStrokePath(OXTGContextRef self, OXTGPathRef p_path)
 {	
     if (self->state->stroke_paint == nullptr)
     {
@@ -2180,7 +2180,7 @@ static bool MCGContextStrokePath(MCGContextRef self, MCGPathRef p_path)
     }
 		
 	SkPaint t_paint;
-	if (!MCGContextSetupStroke(self, t_paint))
+	if (!OXTGContextSetupStroke(self, t_paint))
     {
         return false;
     }
@@ -2194,9 +2194,9 @@ static bool MCGContextStrokePath(MCGContextRef self, MCGPathRef p_path)
 // the path could not be copied the (empty) error path is returned. Note that failure
 // to copy the path does *not* cause the context to become invalid, rather the returned
 // path is.
-void MCGContextCopyPath(MCGContextRef self, MCGPathRef& r_path)
+void OXTGContextCopyPath(OXTGContextRef self, OXTGPathRef& r_path)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -2204,17 +2204,17 @@ void MCGContextCopyPath(MCGContextRef self, MCGPathRef& r_path)
 	
 	if (t_success)
 	{
-		MCGPathCopy(self -> path, r_path);
-		t_success = MCGPathIsValid(r_path);
+		OXTGPathCopy(self -> path, r_path);
+		t_success = OXTGPathIsValid(r_path);
 	}
 	
 	self -> is_valid = t_success;
 }
 
 // Fill the current path using the current paint and fill rule. This discards the path.
-void MCGContextFill(MCGContextRef self)
+void OXTGContextFill(OXTGContextRef self)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
     if (self -> path == nil)
@@ -2224,11 +2224,11 @@ void MCGContextFill(MCGContextRef self)
 	t_success = true;
 	
 	if (t_success)
-		t_success = MCGContextFillPath(self, self -> path);
+		t_success = OXTGContextFillPath(self, self -> path);
 	
 	if (t_success)
 	{
-		MCGPathRelease(self -> path);
+		OXTGPathRelease(self -> path);
 		self -> path = NULL;
 	}
 	
@@ -2237,9 +2237,9 @@ void MCGContextFill(MCGContextRef self)
 
 // Thicken the current path using the current stroke attributes and fill the resulting
 // path using the non-zero rule. This discards the path.
-void MCGContextStroke(MCGContextRef self)
+void OXTGContextStroke(OXTGContextRef self)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
     if (self -> path == nil)
@@ -2249,11 +2249,11 @@ void MCGContextStroke(MCGContextRef self)
 	t_success = true;
     
 	if (t_success)
-		t_success = MCGContextStrokePath(self, self -> path);
+		t_success = OXTGContextStrokePath(self, self -> path);
 	
 	if (t_success)
 	{
-		MCGPathRelease(self -> path);
+		OXTGPathRelease(self -> path);
 		self -> path = NULL;
 	}	
 	
@@ -2263,9 +2263,9 @@ void MCGContextStroke(MCGContextRef self)
 // Fills the current path using the current paint and fill rule. Then thicken the current
 // path using the current stroke attributes and fill the resulting path using the non-zero
 // rule. This discards the path.
-void MCGContextFillAndStroke(MCGContextRef self)
+void OXTGContextFillAndStroke(OXTGContextRef self)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
     if (self -> path == nil)
@@ -2275,14 +2275,14 @@ void MCGContextFillAndStroke(MCGContextRef self)
 	t_success = true;
 	
 	if (t_success)
-		t_success = MCGContextFillPath(self, self -> path);
+		t_success = OXTGContextFillPath(self, self -> path);
 	
 	if (t_success)
-		t_success = MCGContextStrokePath(self, self -> path);
+		t_success = OXTGContextStrokePath(self, self -> path);
 	
 	if (t_success)
 	{
-		MCGPathRelease(self -> path);
+		OXTGPathRelease(self -> path);
 		self -> path = NULL;
 	}
 	
@@ -2291,20 +2291,20 @@ void MCGContextFillAndStroke(MCGContextRef self)
 
 // Intersects the current clipping path with the current path; the inside of the current
 // path is determined with the current fill rule. This discards the path.
-void MCGContextClip(MCGContextRef self)
+void OXTGContextClip(OXTGContextRef self)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
-	self -> path -> path -> setFillType(MCGFillRuleToSkFillType(self -> state -> fill_rule));
+	self -> path -> path -> setFillType(OXTGFillRuleToSkFillType(self -> state -> fill_rule));
 	self -> layer -> canvas -> clipPath(*self -> path -> path, SkRegion::kIntersect_Op, self -> state -> should_antialias);
-	MCGPathRelease(self -> path);
+	OXTGPathRelease(self -> path);
 	self -> path = NULL;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCGContextDrawSkBitmap(MCGContextRef self, const SkBitmap &p_bitmap, const MCGRectangle *p_center, const MCGRectangle *p_src, const MCGRectangle &p_dst, MCGImageFilter p_filter)
+static bool OXTGContextDrawSkBitmap(OXTGContextRef self, const SkBitmap &p_bitmap, const OXTGRectangle *p_center, const OXTGRectangle *p_src, const OXTGRectangle &p_dst, OXTGImageFilter p_filter)
 {
 	bool t_success;
 	t_success = true;
@@ -2313,11 +2313,11 @@ static bool MCGContextDrawSkBitmap(MCGContextRef self, const SkBitmap &p_bitmap,
 	if (t_success)
 	{
 		if (p_bitmap . colorType() == SkColorType::kAlpha_8_SkColorType)
-			t_success = MCGContextSetupFill(self, t_paint);
+			t_success = OXTGContextSetupFill(self, t_paint);
 		else
 		{			
 			t_paint . setAlpha((U8CPU) (self -> state -> opacity * 255));
-			t_paint . setBlendMode(MCGBlendModeToSkBlendMode(self->state->blend_mode));
+			t_paint . setBlendMode(OXTGBlendModeToSkBlendMode(self->state->blend_mode));
 		}
 	}
 
@@ -2331,15 +2331,15 @@ static bool MCGContextDrawSkBitmap(MCGContextRef self, const SkBitmap &p_bitmap,
 		SkMatrix t_matrix;
 		t_matrix = self->layer->canvas->getTotalMatrix();
 
-		MCGRectangle t_tmp_src;
+		OXTGRectangle t_tmp_src;
 		if (p_src != nil)
 			t_tmp_src = *p_src;
 		else
-			t_tmp_src = MCGRectangleMake(0, 0, p_bitmap.width(), p_bitmap.height());
+			t_tmp_src = OXTGRectangleMake(0, 0, p_bitmap.width(), p_bitmap.height());
 
 		// preconcat the current transform with the transformation from source -> dest rect to obtain the total transformation.
 		SkMatrix t_rect_to_rect;
-		t_rect_to_rect.setRectToRect(MCGRectangleToSkRect(t_tmp_src), MCGRectangleToSkRect(p_dst), SkMatrix::kFill_ScaleToFit);
+		t_rect_to_rect.setRectToRect(OXTGRectangleToSkRect(t_tmp_src), OXTGRectangleToSkRect(p_dst), SkMatrix::kFill_ScaleToFit);
 
 		t_matrix.preConcat(t_rect_to_rect);
 
@@ -2360,7 +2360,7 @@ static bool MCGContextDrawSkBitmap(MCGContextRef self, const SkBitmap &p_bitmap,
 
 			SkIRect idst;
 			dst.round(&idst);
-			t_no_filter = MCGIWrapSub(idst.fRight, idst.fLeft) == t_tmp_src.size.width && MCGIWrapSub(idst.fBottom, idst.fTop) == t_tmp_src.size.height;
+			t_no_filter = OXTGIWrapSub(idst.fRight, idst.fLeft) == t_tmp_src.size.width && OXTGIWrapSub(idst.fBottom, idst.fTop) == t_tmp_src.size.height;
 		}
 
 		if (t_no_filter)
@@ -2373,19 +2373,19 @@ static bool MCGContextDrawSkBitmap(MCGContextRef self, const SkBitmap &p_bitmap,
 			// MM-2014-01-09: [[ ImageFilterUpdate ]] Updated filters to use Skia's new filter levels.
 			switch (p_filter)
 			{
-				case kMCGImageFilterNone:
+				case kOXTGImageFilterNone:
 					t_paint . setAntiAlias(false);
 					t_paint . setFilterQuality(SkFilterQuality::kNone_SkFilterQuality);
 					break;
-				case kMCGImageFilterLow:
+				case kOXTGImageFilterLow:
 					t_paint . setAntiAlias(false);
 					t_paint . setFilterQuality(SkFilterQuality::kLow_SkFilterQuality);
 					break;
-				case kMCGImageFilterMedium:
+				case kOXTGImageFilterMedium:
 					t_paint . setAntiAlias(true);
 					t_paint . setFilterQuality(SkFilterQuality::kMedium_SkFilterQuality);
 					break;
-				case kMCGImageFilterHigh:
+				case kOXTGImageFilterHigh:
 					t_paint . setAntiAlias(true);
 					t_paint  .setFilterQuality(SkFilterQuality::kHigh_SkFilterQuality);
 					break;
@@ -2395,11 +2395,11 @@ static bool MCGContextDrawSkBitmap(MCGContextRef self, const SkBitmap &p_bitmap,
 		SkRect t_src_rect = SkRect::Make(p_bitmap.bounds());
 		if (p_src != nil)
 		{
-			t_src_rect = MCGRectangleToSkRect(*p_src);
+			t_src_rect = OXTGRectangleToSkRect(*p_src);
 		}
 
         if (p_src != nil || p_center == nil)
-            self -> layer -> canvas -> drawBitmapRect(p_bitmap, t_src_rect, MCGRectangleToSkRect(p_dst), &t_paint);
+            self -> layer -> canvas -> drawBitmapRect(p_bitmap, t_src_rect, OXTGRectangleToSkRect(p_dst), &t_paint);
         else
         {
             SkIRect t_center;
@@ -2407,39 +2407,39 @@ static bool MCGContextDrawSkBitmap(MCGContextRef self, const SkBitmap &p_bitmap,
             t_center . fTop = ceilf(p_center -> origin . y);
             t_center . fRight = floorf(p_center -> origin . x + p_center -> size . width);
             t_center . fBottom = floorf(p_center -> origin . y + p_center -> size . height);
-            self -> layer -> canvas -> drawBitmapNine(p_bitmap, t_center, MCGRectangleToSkRect(p_dst), &t_paint);
+            self -> layer -> canvas -> drawBitmapNine(p_bitmap, t_center, OXTGRectangleToSkRect(p_dst), &t_paint);
         }
 	}
 	
 	return t_success;
 }
 
-void MCGContextDrawImage(MCGContextRef self, MCGImageRef p_image, MCGRectangle p_dst, MCGImageFilter p_filter)
+void OXTGContextDrawImage(OXTGContextRef self, OXTGImageRef p_image, OXTGRectangle p_dst, OXTGImageFilter p_filter)
 {
-	if (!MCGImageIsValid(p_image))
+	if (!OXTGImageIsValid(p_image))
 		return;
 
-	self -> is_valid = MCGContextDrawSkBitmap(self, *p_image->bitmap, nil, nil, p_dst, p_filter);
+	self -> is_valid = OXTGContextDrawSkBitmap(self, *p_image->bitmap, nil, nil, p_dst, p_filter);
 }
 
-void MCGContextDrawImageWithCenter(MCGContextRef self, MCGImageRef p_image, MCGRectangle p_center, MCGRectangle p_dst, MCGImageFilter p_filter)
+void OXTGContextDrawImageWithCenter(OXTGContextRef self, OXTGImageRef p_image, OXTGRectangle p_center, OXTGRectangle p_dst, OXTGImageFilter p_filter)
 {
-	if (!MCGImageIsValid(p_image))
+	if (!OXTGImageIsValid(p_image))
 		return;
     
-	self -> is_valid = MCGContextDrawSkBitmap(self, *p_image->bitmap, &p_center, nil, p_dst, p_filter);
+	self -> is_valid = OXTGContextDrawSkBitmap(self, *p_image->bitmap, &p_center, nil, p_dst, p_filter);
 }
-void MCGContextDrawRectOfImage(MCGContextRef self, MCGImageRef p_image, MCGRectangle p_src, MCGRectangle p_dst, MCGImageFilter p_filter)
+void OXTGContextDrawRectOfImage(OXTGContextRef self, OXTGImageRef p_image, OXTGRectangle p_src, OXTGRectangle p_dst, OXTGImageFilter p_filter)
 {
-	if (!MCGImageIsValid(p_image))
+	if (!OXTGImageIsValid(p_image))
 		return;
 
-	self -> is_valid = MCGContextDrawSkBitmap(self, *p_image->bitmap, nil, &p_src, p_dst, p_filter);
+	self -> is_valid = OXTGContextDrawSkBitmap(self, *p_image->bitmap, nil, &p_src, p_dst, p_filter);
 }
 
-void MCGContextDrawPixels(MCGContextRef self, const MCGRaster& p_raster, MCGRectangle p_dst, MCGImageFilter p_filter)
+void OXTGContextDrawPixels(OXTGContextRef self, const OXTGRaster& p_raster, OXTGRectangle p_dst, OXTGImageFilter p_filter)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;
 	
 	bool t_success;
@@ -2447,47 +2447,47 @@ void MCGContextDrawPixels(MCGContextRef self, const MCGRaster& p_raster, MCGRect
 	
 	SkBitmap t_bitmap;
 	if (t_success)
-		t_success = MCGRasterToSkBitmap(p_raster, kMCGPixelOwnershipTypeBorrow, t_bitmap);
+		t_success = OXTGRasterToSkBitmap(p_raster, kOXTGPixelOwnershipTypeBorrow, t_bitmap);
 
 	if (t_success)
-		t_success = MCGContextDrawSkBitmap(self, t_bitmap, nil, nil, p_dst, p_filter);
+		t_success = OXTGContextDrawSkBitmap(self, t_bitmap, nil, nil, p_dst, p_filter);
 	
 	self -> is_valid = t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCGCacheTableRef s_measure_cache = NULL;
+static OXTGCacheTableRef s_measure_cache = NULL;
 
-void MCGTextMeasureCacheInitialize(void)
+void OXTGTextMeasureCacheInitialize(void)
 {
     // MM-2014-01-09: [[ Bug 11623 ]] Make sure we initialise globals otherwise old values will be present on Android after restart.
     s_measure_cache = NULL;
 	srand(time(NULL));
-	/* UNCHECKED */ MCGCacheTableCreate(kMCGTextMeasureCacheTableSize, kMCGTextMeasureCacheMaxOccupancy, kMCGTextMeasureCacheByteSize, s_measure_cache);
+	/* UNCHECKED */ OXTGCacheTableCreate(kOXTGTextMeasureCacheTableSize, kOXTGTextMeasureCacheMaxOccupancy, kOXTGTextMeasureCacheByteSize, s_measure_cache);
 }
 
-void MCGTextMeasureCacheFinalize(void)
+void OXTGTextMeasureCacheFinalize(void)
 {
-	MCGCacheTableDestroy(s_measure_cache);
+	OXTGCacheTableDestroy(s_measure_cache);
     s_measure_cache = NULL;
 }
 
-void MCGTextMeasureCacheCompact(void)
+void OXTGTextMeasureCacheCompact(void)
 {
-	MCGCacheTableCompact(s_measure_cache);
+	OXTGCacheTableCompact(s_measure_cache);
 }
 
 // MM-2014-04-16: [[ Bug 11964 ]] Updated prototype to take transform parameter.
 //  The transform is used when we are measuring text with the intention of drawing it scaled. The width is still returned in logical units.
 //  (i.e. we measure the text as if scaled, the transform back to logical units - needed where text doesn't scale linearly).
-MCGFloat MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont &p_font, const MCGAffineTransform &p_transform)
+OXTGFloat OXTGContextMeasurePlatformText(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, const OXTGFont &p_font, const OXTGAffineTransform &p_transform)
 {
 	if (p_length == 0 || p_text == NULL)
 		return 0.0;
 	
-	if (p_length >= kMCGTextMeasureCacheMaxStringLength)
-		return __MCGContextMeasurePlatformText(self, p_text, p_length, p_font, p_transform);
+	if (p_length >= kOXTGTextMeasureCacheMaxStringLength)
+		return __OXTGContextMeasurePlatformText(self, p_text, p_length, p_font, p_transform);
 	
 	bool t_success;
 	t_success = true;
@@ -2502,7 +2502,7 @@ MCGFloat MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_te
 	{
         // MM-2014-06-02: [[ CoreText ]] We no no longer need to store the style - was only needed by Mac/ATSUI.
 		t_key_length = p_length + sizeof(p_length) + sizeof(p_font . fid) + sizeof(p_font . size) + sizeof(p_transform . a) * 4;
-		t_success = MCMemoryNew(t_key_length, t_key);
+		t_success = OXTMemoryNew(t_key_length, t_key);
 	}
 	
 	if (t_success)
@@ -2510,13 +2510,13 @@ MCGFloat MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_te
 		uint8_t *t_key_ptr;
 		t_key_ptr = (uint8_t *)t_key;
 		
-		MCMemoryCopy(t_key_ptr, p_text, p_length);
+		OXTMemoryCopy(t_key_ptr, p_text, p_length);
 		t_key_ptr += p_length;
 
-		MCMemoryCopy(t_key_ptr, &p_length, sizeof(p_length));
+		OXTMemoryCopy(t_key_ptr, &p_length, sizeof(p_length));
 		t_key_ptr += sizeof(p_length);
 
-		MCMemoryCopy(t_key_ptr, &p_font . fid, sizeof(p_font . fid));
+		OXTMemoryCopy(t_key_ptr, &p_font . fid, sizeof(p_font . fid));
 		t_key_ptr += sizeof(p_font . fid);
 
 		// MW-2013-11-07: [[ Bug 11393 ]] Make sure we take into account the 'ideal' flag
@@ -2531,50 +2531,50 @@ MCGFloat MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_te
 		//   (fixed advance never varies for a given font at the moment, so this is safe).
 		if (p_font . fixed_advance != 0)
 			t_size |= 1 << 14;
-		MCMemoryCopy(t_key_ptr, &t_size, sizeof(p_font . size));
+		OXTMemoryCopy(t_key_ptr, &t_size, sizeof(p_font . size));
 		t_key_ptr += sizeof(p_font . size);
 
 		// MM-2014-04-16: [[ Bug 11964 ]] Store the scale of the transform in the key.
 		// Don't store translation component of transform as it has no effect on bounds
-		MCMemoryCopy(t_key_ptr, &p_transform . a, sizeof(p_transform . a));
+		OXTMemoryCopy(t_key_ptr, &p_transform . a, sizeof(p_transform . a));
 		t_key_ptr += sizeof(p_transform . a);
-		MCMemoryCopy(t_key_ptr, &p_transform . b, sizeof(p_transform . b));
+		OXTMemoryCopy(t_key_ptr, &p_transform . b, sizeof(p_transform . b));
 		t_key_ptr += sizeof(p_transform . b);
-		MCMemoryCopy(t_key_ptr, &p_transform . c, sizeof(p_transform . c));
+		OXTMemoryCopy(t_key_ptr, &p_transform . c, sizeof(p_transform . c));
 		t_key_ptr += sizeof(p_transform . c);
-		MCMemoryCopy(t_key_ptr, &p_transform . d, sizeof(p_transform . d));
+		OXTMemoryCopy(t_key_ptr, &p_transform . d, sizeof(p_transform . d));
 		t_key_ptr += sizeof(p_transform . d);
 		
-		MCGFloat *t_width_ptr;
-		t_width_ptr = (MCGFloat *) MCGCacheTableGet(s_measure_cache, t_key, t_key_length);		
+		OXTGFloat *t_width_ptr;
+		t_width_ptr = (OXTGFloat *) OXTGCacheTableGet(s_measure_cache, t_key, t_key_length);		
 		if (t_width_ptr != NULL)
 		{
-			MCMemoryDelete(t_key);
+			OXTMemoryDelete(t_key);
 			return *t_width_ptr;
 		}		
 	
-		MCGFloat t_width;
-		t_width = __MCGContextMeasurePlatformText(self, p_text, p_length, p_font, p_transform);
+		OXTGFloat t_width;
+		t_width = __OXTGContextMeasurePlatformText(self, p_text, p_length, p_font, p_transform);
         
         // MM-2014-08-05: [[ Bug 13101 ]] Make sure only 1 thread mutates the measure cache at the time.
-		MCGCacheTableSet(s_measure_cache, t_key, t_key_length, &t_width, sizeof(MCGFloat));
+		OXTGCacheTableSet(s_measure_cache, t_key, t_key_length, &t_width, sizeof(OXTGFloat));
         
         return t_width;
 	}
 	
 	if (!t_success)
-		MCMemoryDelete(t_key);
+		OXTMemoryDelete(t_key);
 	return 0.0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCGContextCopyImage(MCGContextRef self, MCGImageRef &r_image)
+bool OXTGContextCopyImage(OXTGContextRef self, OXTGImageRef &r_image)
 {
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return false;
 	
-	return MCGImageCreateWithSkBitmap(self->layer->canvas->getDevice()->accessBitmap(false), r_image);
+	return OXTGImageCreateWithSkBitmap(self->layer->canvas->getDevice()->accessBitmap(false), r_image);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

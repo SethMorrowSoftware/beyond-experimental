@@ -15,8 +15,12 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_SCRIPT_AUTO__
-#define __MC_SCRIPT_AUTO__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#ifndef __OXT_SCRIPT_AUTO__
+#define __OXT_SCRIPT_AUTO__
 
 #include "script.h"
 #include "foundation-span.h"
@@ -24,35 +28,35 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 /* ================================================================ */
 
 template <typename T, T (*REF)(T), void (*UNREF)(T)>
-class MCAutoScriptObjectRefBase
+class OXTAutoScriptObjectRefBase
 {
 public:
-	MCAutoScriptObjectRefBase (void)
+	OXTAutoScriptObjectRefBase (void)
 		: m_value(nil)
 	{}
 
-	explicit MCAutoScriptObjectRefBase (T p_value)
+	explicit OXTAutoScriptObjectRefBase (T p_value)
 		: m_value(nil)
 	{
 		if (nil != p_value)
 			m_value = REF (p_value);
 	}
 
-	~MCAutoScriptObjectRefBase (void)
+	~OXTAutoScriptObjectRefBase (void)
 	{
 		UNREF (m_value);
 	}
 
-	MCAutoScriptObjectRefBase operator = (T value)
+	OXTAutoScriptObjectRefBase operator = (T value)
 	{
-		MCAssert (nil == m_value);
+		OXTAssert (nil == m_value);
 		m_value = REF (value);
 		return value;
 	}
 
 	T & operator & (void)
 	{
-		MCAssert (nil == m_value);
+		OXTAssert (nil == m_value);
 		return m_value;
 	}
 
@@ -70,38 +74,38 @@ public:
 
 private:
 	T m_value;
-	MCAutoScriptObjectRefBase<T,REF,UNREF> & operator = (MCAutoScriptObjectRefBase<T,REF,UNREF> & x);
+	OXTAutoScriptObjectRefBase<T,REF,UNREF> & operator = (OXTAutoScriptObjectRefBase<T,REF,UNREF> & x);
 };
 
-typedef MCAutoScriptObjectRefBase<MCScriptModuleRef, MCScriptRetainModule, MCScriptReleaseModule> MCAutoScriptModuleRef;
-typedef MCAutoScriptObjectRefBase<MCScriptInstanceRef, MCScriptRetainInstance, MCScriptReleaseInstance> MCAutoScriptInstanceRef;
+typedef OXTAutoScriptObjectRefBase<OXTScriptModuleRef, OXTScriptRetainModule, OXTScriptReleaseModule> OXTAutoScriptModuleRef;
+typedef OXTAutoScriptObjectRefBase<OXTScriptInstanceRef, OXTScriptRetainInstance, OXTScriptReleaseInstance> OXTAutoScriptInstanceRef;
 
 /* ================================================================ */
 
 template <typename T, T (*REF)(T), void (*UNREF)(T)>
-class MCAutoScriptObjectRefArrayBase
+class OXTAutoScriptObjectRefArrayBase
 {
 public:
-	MCAutoScriptObjectRefArrayBase (void)
+	OXTAutoScriptObjectRefArrayBase (void)
 		: m_values(nil), m_count(0)
 	{}
 
-	~MCAutoScriptObjectRefArrayBase (void)
+	~OXTAutoScriptObjectRefArrayBase (void)
 	{
 		if (nil == m_values) return;
 		for (size_t i = 0; i < m_count; ++i)
 		{
 			UNREF(m_values[i]);
 		}
-		MCMemoryDeleteArray (m_values);
+		OXTMemoryDeleteArray (m_values);
 		m_values = 0;
 		m_count = 0;
 	}
 
 	bool New (uindex_t p_size)
 	{
-		MCAssert (nil == m_values);
-		return MCMemoryNewArray (p_size, m_values, m_count);
+		OXTAssert (nil == m_values);
+		return OXTMemoryNewArray (p_size, m_values, m_count);
 	}
 
 	T* Ptr ()
@@ -116,12 +120,12 @@ public:
 
 	bool Resize(uindex_t p_new_count)
 	{
-		return MCMemoryResizeArray (p_new_count, m_values, m_count);
+		return OXTMemoryResizeArray (p_new_count, m_values, m_count);
 	}
 
 	bool Extend(uindex_t p_new_count)
 	{
-		MCAssert(p_new_count >= m_count);
+		OXTAssert(p_new_count >= m_count);
 		return Resize(p_new_count);
 	}
 
@@ -133,21 +137,21 @@ public:
 		return true;
 	}
 
-	MCSpan<T> Span()
+	OXTSpan<T> Span()
 	{
-		return MCMakeSpan(Ptr(), Size());
+		return OXTMakeSpan(Ptr(), Size());
 	}
 
 	T & operator [] (const int p_index)
 	{
-		MCAssert (nil != m_values);
-		MCAssert (p_index >= 0);
+		OXTAssert (nil != m_values);
+		OXTAssert (p_index >= 0);
 		return m_values[p_index];
 	}
 
-    MCSpan<T> Release(void)
+    OXTSpan<T> Release(void)
     {
-        MCSpan<T> t_value = Span();
+        OXTSpan<T> t_value = Span();
         m_values = nullptr;
         m_count = 0;
         return t_value;
@@ -158,8 +162,8 @@ private:
 	uindex_t m_count;
 };
 
-typedef MCAutoScriptObjectRefArrayBase<MCScriptModuleRef, MCScriptRetainModule, MCScriptReleaseModule> MCAutoScriptModuleRefArray;
-typedef MCAutoScriptObjectRefArrayBase<MCScriptInstanceRef, MCScriptRetainInstance, MCScriptReleaseInstance> MCAutoScriptInstanceRefArray;
+typedef OXTAutoScriptObjectRefArrayBase<OXTScriptModuleRef, OXTScriptRetainModule, OXTScriptReleaseModule> OXTAutoScriptModuleRefArray;
+typedef OXTAutoScriptObjectRefArrayBase<OXTScriptInstanceRef, OXTScriptRetainInstance, OXTScriptReleaseInstance> OXTAutoScriptInstanceRefArray;
 
 /* ================================================================
  * libscript functions relying on managed-lifetime types
@@ -174,9 +178,9 @@ typedef MCAutoScriptObjectRefArrayBase<MCScriptInstanceRef, MCScriptRetainInstan
 /* ----------------------------------------------------------------
  * Module-related functions
  * ---------------------------------------------------------------- */
-MC_DLLEXPORT bool MCScriptCreateModulesFromStream(MCStreamRef p_stream,
-                                                  MCAutoScriptModuleRefArray& x_modules);
-MC_DLLEXPORT bool MCScriptCreateModulesFromData(MCDataRef p_data,
-                                                MCAutoScriptModuleRefArray& x_modules);
+OXT_DLLEXPORT bool OXTScriptCreateModulesFromStream(OXTStreamRef p_stream,
+                                                  OXTAutoScriptModuleRefArray& x_modules);
+OXT_DLLEXPORT bool OXTScriptCreateModulesFromData(OXTDataRef p_data,
+                                                OXTAutoScriptModuleRefArray& x_modules);
 
-#endif /* !__MC_SCRIPT_AUTO__ */
+#endif /* !__OXT_SCRIPT_AUTO__ */

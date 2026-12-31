@@ -36,30 +36,30 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint32_t MCWidget::getminimumstackfileversion(void)
+uint32_t OXTWidget::getminimumstackfileversion(void)
 {
-	return kMCStackFileFormatVersion_8_0;
+	return kOXTStackFileFormatVersion_8_0;
 }
 
-IO_stat MCWidget::load(IO_handle p_stream, uint32_t p_version)
+IO_stat OXTWidget::load(IO_handle p_stream, uint32_t p_version)
 {
 	IO_stat t_stat;
     
-	if ((t_stat = MCObject::load(p_stream, p_version)) != IO_NORMAL)
+	if ((t_stat = OXTObject::load(p_stream, p_version)) != IO_NORMAL)
 		return checkloadstat(t_stat);
     
-    MCNewAutoNameRef t_kind;
+    OXTNewAutoNameRef t_kind;
     if ((t_stat = IO_read_nameref_new(&t_kind, p_stream, true)) != IO_NORMAL)
         return checkloadstat(t_stat);
     
-    MCAutoValueRef t_rep;
+    OXTAutoValueRef t_rep;
     if ((t_stat = IO_read_valueref_new(&t_rep, p_stream)) != IO_NORMAL)
         return checkloadstat(t_stat);
     
     if (t_stat == IO_NORMAL)
     {
-        MCValueRef t_actual_rep;
-        if (*t_rep != kMCNull)
+        OXTValueRef t_actual_rep;
+        if (*t_rep != kOXTNull)
             t_actual_rep = *t_rep;
         else
             t_actual_rep = nil;
@@ -73,22 +73,22 @@ IO_stat MCWidget::load(IO_handle p_stream, uint32_t p_version)
     return checkloadstat(t_stat);
 }
 
-IO_stat MCWidget::save(IO_handle p_stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTWidget::save(IO_handle p_stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	/* If the file format doesn't support widgets, skip the widget */
-	if (p_version < kMCStackFileFormatVersion_8_0)
+	if (p_version < kOXTStackFileFormatVersion_8_0)
 	{
 		return IO_NORMAL;
 	}
 
     // Make the widget generate a rep.
-	MCAutoValueRef t_rep;
+	OXTAutoValueRef t_rep;
 	if (m_widget != nil)
     {
-		MCWidgetOnSave(m_widget, &t_rep);
+		OXTWidgetOnSave(m_widget, &t_rep);
         // A widget might not have an OnSave handler (e.g. colorswatch widget)
         if (*t_rep == nil)
-            t_rep = kMCNull;
+            t_rep = kOXTNull;
     }
 	else if (m_rep != nil)
 		t_rep = m_rep;
@@ -96,7 +96,7 @@ IO_stat MCWidget::save(IO_handle p_stream, uint4 p_part, bool p_force_ext, uint3
 	{
 		// If the rep is nil, then an error must have been thrown, so we still
 		// save, but without any state for this widget.
-		t_rep = kMCNull;
+		t_rep = kOXTNull;
 	}
 	
     // The state of the IO.
@@ -107,7 +107,7 @@ IO_stat MCWidget::save(IO_handle p_stream, uint4 p_part, bool p_force_ext, uint3
         return t_stat;
     
     // Save the object state.
-    if ((t_stat = MCObject::save(p_stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
+    if ((t_stat = OXTObject::save(p_stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
 		return t_stat;
     
     // Now the widget kind.

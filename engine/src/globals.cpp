@@ -136,19 +136,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCArrayRef MCenvironmentvariables;
+static OXTArrayRef OXTenvironmentvariables;
 
 // The main window callback to compute the window to parent root modal dialogs to (if any)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern void MCU_finalize_names();
+extern void OXTU_finalize_names();
 
 
 #ifdef _ANDROID_MOBILE
-void MCAndroidCustomFontsInitialize();
-void MCAndroidCustomFontsFinalize();
-void MCAndroidFinalizeBuildInfo();
+void OXTAndroidCustomFontsInitialize();
+void OXTAndroidCustomFontsFinalize();
+void OXTAndroidFinalizeBuildInfo();
 #endif
 	
 // Reset all global variables to their on-load defaults. This is required on
@@ -156,120 +156,120 @@ void MCAndroidFinalizeBuildInfo();
 // every app start.
 void X_clear_globals(void)
 {
-	MCEngineConnectLanguage();
-	MCEngineConnectObjects();
-	MCEngineConnectControls();
-	MCEngineConnectCards();
-	MCEngineConnectStacks();
-	MCEngineConnectFields();
-	MCEngineConnectImages();
+	OXTEngineConnectLanguage();
+	OXTEngineConnectObjects();
+	OXTEngineConnectControls();
+	OXTEngineConnectCards();
+	OXTEngineConnectStacks();
+	OXTEngineConnectFields();
+	OXTEngineConnectImages();
 #ifdef FEATURE_PLATFORM_PLAYER
-	MCEngineConnectPlayerPopups();
+	OXTEngineConnectPlayerPopups();
 #endif
-	MCEngineConnectScreen();
+	OXTEngineConnectScreen();
 #if defined(_MAC_DESKTOP) || defined(_WINDOWS_DESKTOP)
-	MCEngineConnectPlatform();
+	OXTEngineConnectPlatform();
 #endif
-	MCReferencedImageRep::SetFetcher(MCU_fetchurl);
-	MCExternal::SetKinds(MCExternalCreateV0, MCExternalCreateV1);
-	MCStartupInitialize();
-	MCSecureModeInitialize();
-	MCPatternsClear();
+	OXTReferencedImageRep::SetFetcher(OXTU_fetchurl);
+	OXTExternal::SetKinds(OXTExternalCreateV0, OXTExternalCreateV1);
+	OXTStartupInitialize();
+	OXTSecureModeInitialize();
+	OXTPatternsClear();
 	IO_set_charset(CHARSET);
-	MCprocesses.Clear();
-	MCsockets.Clear();
-	MCStartupSetClosing(false);
-	MCCallStackInitialize();
-	MCUndoInitialize();
-	MCSelectedObjectsInitialize();
-	MCSelectedObjectsInitializeMove();
-	MCOpenStacksInitialize();
-	MCClosedStacksInitialize();
-	MCMenuKeysInitialize();
-	MCDispatcherInitialize();
-	MCCurrentStacksForgetAll();
-	MCErrorDialogsSetReceiver(nil);
-	MCTemplatesInitialize();
-	MCScreenInitialize();
+	OXTprocesses.Clear();
+	OXTsockets.Clear();
+	OXTStartupSetClosing(false);
+	OXTCallStackInitialize();
+	OXTUndoInitialize();
+	OXTSelectedObjectsInitialize();
+	OXTSelectedObjectsInitializeMove();
+	OXTOpenStacksInitialize();
+	OXTClosedStacksInitialize();
+	OXTMenuKeysInitialize();
+	OXTDispatcherInitialize();
+	OXTCurrentStacksForgetAll();
+	OXTErrorDialogsSetReceiver(nil);
+	OXTTemplatesInitialize();
+	OXTScreenInitialize();
 	
-	MCExitToTop::SetAsked(false);
-	MCErrorDialogsSetLocked(false);
-	MCFastPathsInitialize();
-	MCFrameInitialize();
-	MCMessagesSetLocked(false);
-	MCThemeClear();
+	OXTExitToTop::SetAsked(false);
+	OXTErrorDialogsSetLocked(false);
+	OXTFastPathsInitialize();
+	OXTFrameInitialize();
+	OXTMessagesSetLocked(false);
+	OXTThemeClear();
 
 	// MW-2013-03-11: [[ Bug 10713 ]] Make sure we reset the regex cache globals to nil.
 	// JS-2013-07-01: [[ EnhancedFilter ]] Refactored regex caching mechanism.
-	MCR_clearcache();
+	OXTR_clearcache();
 
-    MCActionsInitialize();
+    OXTActionsInitialize();
     
-    MCHooksInitialize();
+    OXTHooksInitialize();
 
-    memset(&MClicenseparameters, 0, sizeof(MCLicenseParameters));
+    memset(&OXTlicenseparameters, 0, sizeof(OXTLicenseParameters));
     
-    MCenvironmentvariables = nil;
+    OXTenvironmentvariables = nil;
 
 #ifdef _MOBILE
-    MCSensorInitialize();
-    MCSystemSoundInitialize();
+    OXTSensorInitialize();
+    OXTSystemSoundInitialize();
 #endif
     
 #ifdef _ANDROID_MOBILE
-    extern void MCAndroidMediaPickInitialize();
+    extern void OXTAndroidMediaPickInitialize();
     // MM-2012-02-22: Initialize up any static variables as Android static vars are preserved between sessions
-    MCAdInitialize();
-    MCNativeControlInitialize();
-    MCAndroidCustomFontsInitialize();
-	MCAndroidMediaPickInitialize();
+    OXTAdInitialize();
+    OXTNativeControlInitialize();
+    OXTAndroidCustomFontsInitialize();
+	OXTAndroidMediaPickInitialize();
 #endif
 	
 	
-	MCDateTimeInitialize();
-	MCDateTimeInitializeSettings();
-	MCDebugger::Initialize();
-	MCDebuggingInitialize();
+	OXTDateTimeInitialize();
+	OXTDateTimeInitializeSettings();
+	OXTDebugger::Initialize();
+	OXTDebuggingInitialize();
 	
-	MCAudioClip::initializeplaying();
-	MCClipboard::InitializeSystemClipboards();
-	MCCompiledExpressionsInitialize();
-	MCField::initializeinuse();
-	MCCursorsInitialize();
-	MCDragDropInitialize();
-	MCEffectsInitialize();
-	MCEngineInitializeSettings();
-	MCFilesInitialize();
-	MCGlobalVariablesInitialize();
-	MCGroup::initializeungrouped();
-	MCHyperCardInitialize();
-	MCImage::initializeinuse();
-	MCInputInitialize();
-	MCInterfaceInitializeSettings();
-	MCLegacyInitialize();
-	MCMenusInitialize();
-	MCMessagePathInitialize();
-	MCMultimediaInitialize();
-	MCNetworkInitialize();
-	MCPasteboardInitialize();
-	MCPlayer::initializeplayers();
-	MCRecentCardsInitialize();
-	MCRedrawInitialize();
-	MCSecurityInitialize();
-	MCToolsInitialize();
+	OXTAudioClip::initializeplaying();
+	OXTClipboard::InitializeSystemClipboards();
+	OXTCompiledExpressionsInitialize();
+	OXTField::initializeinuse();
+	OXTCursorsInitialize();
+	OXTDragDropInitialize();
+	OXTEffectsInitialize();
+	OXTEngineInitializeSettings();
+	OXTFilesInitialize();
+	OXTGlobalVariablesInitialize();
+	OXTGroup::initializeungrouped();
+	OXTHyperCardInitialize();
+	OXTImage::initializeinuse();
+	OXTInputInitialize();
+	OXTInterfaceInitializeSettings();
+	OXTLegacyInitialize();
+	OXTMenusInitialize();
+	OXTMessagePathInitialize();
+	OXTMultimediaInitialize();
+	OXTNetworkInitialize();
+	OXTPasteboardInitialize();
+	OXTPlayer::initializeplayers();
+	OXTRecentCardsInitialize();
+	OXTRedrawInitialize();
+	OXTSecurityInitialize();
+	OXTToolsInitialize();
 }
 
 /* ---------------------------------------------------------------- */
 
 /* Helper function for X_open_environment_variables() */
 static bool
-X_open_environment_variables_store(MCArrayRef x_array,
-                                   MCStringRef p_name_str,
-                                   MCStringRef p_value,
+X_open_environment_variables_store(OXTArrayRef x_array,
+                                   OXTStringRef p_name_str,
+                                   OXTStringRef p_value,
                                    bool p_make_global)
 {
-	MCNewAutoNameRef t_name;
-	if (!MCNameCreate(p_name_str, &t_name))
+	OXTNewAutoNameRef t_name;
+	if (!OXTNameCreate(p_name_str, &t_name))
 	{
 		return false;
 	}
@@ -283,13 +283,13 @@ X_open_environment_variables_store(MCArrayRef x_array,
 	 * The global array of environment variables is *case
 	 * sensitive*, because "path" and "PATH" are distinct.
 	 */
-	MCValueRef t_current_value;
-	if (MCArrayFetchValue(x_array, true, *t_name, t_current_value))
+	OXTValueRef t_current_value;
+	if (OXTArrayFetchValue(x_array, true, *t_name, t_current_value))
 	{
 		return true; /* We already have a value for this variable */
 	}
 
-	if (!MCArrayStoreValue(x_array, true, *t_name, p_value))
+	if (!OXTArrayStoreValue(x_array, true, *t_name, p_value))
 	{
 		return false;
 	}
@@ -300,27 +300,27 @@ X_open_environment_variables_store(MCArrayRef x_array,
 #ifndef _SERVER
 	/* Create a global variable for the environment variable, but only
 	 * if the variable name is a valid token that doesn't start with
-	 * "#" or "0".  These rules are to match the way MCVariable
+	 * "#" or "0".  These rules are to match the way OXTVariable
 	 * detects whether a variable proxies an environment variable. */
-	unichar_t t_first = MCStringGetCharAtIndex(p_name_str, 0);
+	unichar_t t_first = OXTStringGetCharAtIndex(p_name_str, 0);
 	if (p_make_global &&
 	    '#' != t_first &&
 	    !isdigit(t_first) &&
-	    MCU_is_token(p_name_str))
+	    OXTU_is_token(p_name_str))
 	{
-		MCAutoStringRef t_global_str;
-		MCNewAutoNameRef t_global;
-		if (!MCStringFormat(&t_global_str, "$%@", p_name_str))
+		OXTAutoStringRef t_global_str;
+		OXTNewAutoNameRef t_global;
+		if (!OXTStringFormat(&t_global_str, "$%@", p_name_str))
 		{
 			return false;
 		}
-		if (!MCNameCreate(*t_global_str, &t_global))
+		if (!OXTNameCreate(*t_global_str, &t_global))
 		{
 			return false;
 		}
 
-		MCVariable *t_var;
-		MCVariable::ensureglobal(*t_global, t_var);
+		OXTVariable *t_var;
+		OXTVariable::ensureglobal(*t_global, t_var);
 		t_var->setvalueref(p_value);
 	}
 #endif
@@ -328,22 +328,22 @@ X_open_environment_variables_store(MCArrayRef x_array,
 }
 
 /* Parse environment variables.  All environment variables are placed
- * into the MCenvironmentvariables global array.  Some environment
+ * into the OXTenvironmentvariables global array.  Some environment
  * variables are turned into special "$<name>" global LiveCode
  * variables, but only if they are well-formed (i.e. in the
  * format "name=value"). */
 static bool
-X_open_environment_variables(MCStringRef envp[])
+X_open_environment_variables(OXTStringRef envp[])
 {
-	if (nil == envp || !MCModeHasEnvironmentVariables())
+	if (nil == envp || !OXTModeHasEnvironmentVariables())
 	{
-		MCenvironmentvariables = nil;
+		OXTenvironmentvariables = nil;
 		return true;
 	}
 
 	/* Create the array of raw environment variables */
-	MCAutoArrayRef t_env_array;
-	if (!MCArrayCreateMutable(&t_env_array))
+	OXTAutoArrayRef t_env_array;
+	if (!OXTArrayCreateMutable(&t_env_array))
 	{
 		return false;
 	}
@@ -351,35 +351,35 @@ X_open_environment_variables(MCStringRef envp[])
 	/* Create an list for degenerate environment variables (ones which
 	 * are not in the "name=value" format.  These are considered after
 	 * all other variables have been processed. */
-	/* FIXME use MCProperListRef */
-	MCAutoArrayRef t_degenerate;
-	if (!MCArrayCreateMutable(&t_degenerate))
+	/* FIXME use OXTProperListRef */
+	OXTAutoArrayRef t_degenerate;
+	if (!OXTArrayCreateMutable(&t_degenerate))
 	{
 		return false;
 	}
 
 	for (uint32_t i = 0 ; envp[i] != nil ; i++)
 	{
-		MCStringRef t_env_var = envp[i];
-		MCAutoStringRef t_env_namestr;
-		MCNewAutoNameRef t_env_name;
-		MCAutoStringRef t_env_value;
+		OXTStringRef t_env_var = envp[i];
+		OXTAutoStringRef t_env_namestr;
+		OXTNewAutoNameRef t_env_name;
+		OXTAutoStringRef t_env_value;
 		uindex_t t_equal;
 
 		/* Split the environment variable into name and value.  If the
 		 * environment string doesn't contain an '=' character, treat
 		 * the whole string as a name, and delay processing. */
-		if (MCStringFirstIndexOfChar(t_env_var, '=', 0,
-		                             kMCStringOptionCompareExact, t_equal))
+		if (OXTStringFirstIndexOfChar(t_env_var, '=', 0,
+		                             kOXTStringOptionCompareExact, t_equal))
 		{
-			if (!MCStringCopySubstring(t_env_var, MCRangeMake(0, t_equal),
+			if (!OXTStringCopySubstring(t_env_var, OXTRangeMake(0, t_equal),
 			                           &t_env_namestr))
 			{
 				return false;
 			}
 
-			if (!MCStringCopySubstring(t_env_var,
-			                           MCRangeMake(t_equal + 1, UINDEX_MAX),
+			if (!OXTStringCopySubstring(t_env_var,
+			                           OXTRangeMake(t_equal + 1, UINDEX_MAX),
 			                           &t_env_value))
 			{
 				return false;
@@ -396,8 +396,8 @@ X_open_environment_variables(MCStringRef envp[])
 		else
 		{
 			/* Delay for processing later. */
-			if (!MCArrayStoreValueAtIndex(*t_degenerate,
-			                              MCArrayGetCount(*t_degenerate) + 1,
+			if (!OXTArrayStoreValueAtIndex(*t_degenerate,
+			                              OXTArrayGetCount(*t_degenerate) + 1,
 			                              t_env_var))
 			{
 				return false;
@@ -406,41 +406,41 @@ X_open_environment_variables(MCStringRef envp[])
 	}
 
 	/* Process degenerate environment variables */
-	for (uindex_t i = 1; i <= MCArrayGetCount(*t_degenerate); ++i)
+	for (uindex_t i = 1; i <= OXTArrayGetCount(*t_degenerate); ++i)
 	{
-		MCValueRef t_env_var;
-		if (!MCArrayFetchValueAtIndex(*t_degenerate, i, t_env_var))
+		OXTValueRef t_env_var;
+		if (!OXTArrayFetchValueAtIndex(*t_degenerate, i, t_env_var))
 		{
 			return false;
 		}
 
 		if (!X_open_environment_variables_store(*t_env_array,
-		                                        static_cast<MCStringRef>(t_env_var),
-		                                        kMCEmptyString, false))
+		                                        static_cast<OXTStringRef>(t_env_var),
+		                                        kOXTEmptyString, false))
 		{
 			return false;
 		}
 	}
 
-	return MCArrayCopy(*t_env_array, MCenvironmentvariables);
+	return OXTArrayCopy(*t_env_array, OXTenvironmentvariables);
 }
 
 /* ---------------------------------------------------------------- */
 
-bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
+bool X_open(int argc, OXTStringRef argv[], OXTStringRef envp[])
 {
-	/* UNCHECKED */ MCErrorsInitialize();
-	/* UNCHECKED */ MCScriptResultInitialize();
+	/* UNCHECKED */ OXTErrorsInitialize();
+	/* UNCHECKED */ OXTScriptResultInitialize();
 
-	MCUrlResultInitialize();
+	OXTUrlResultInitialize();
 	
 	////
 
-	MCU_init();
+	OXTU_init();
 
 	// OXT-Beyond: a Background Workers worker ends with the stack's process,
 	// however that ends, from its first moment (async.cpp)
-	MCAsyncEndWithParentIfWorker();
+	OXTAsyncEndWithParentIfWorker();
 	
 	////
     
@@ -448,18 +448,18 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
     //   that might use them.
     
 	// MM-2013-09-03: [[ RefactorGraphics ]] Initialize graphics library.
-	MCGraphicsInitialize();
+	OXTGraphicsInitialize();
 	
 	// MM-2014-02-14: [[ LibOpenSSL 1.0.1e ]] Initialise the openlSSL module.
-#ifdef MCSSL
+#ifdef OXTSSL
 	InitialiseSSL();
 #endif
     
     ////
     
-	MCPatternsInitialize();
+	OXTPatternsInitialize();
 
-	/* UNCHECKED */ MCGlobalVariablesOpen();
+	/* UNCHECKED */ OXTGlobalVariablesOpen();
 
 	/* Environment variables */
 	if (!X_open_environment_variables(envp))
@@ -468,65 +468,65 @@ bool X_open(int argc, MCStringRef argv[], MCStringRef envp[])
 	}
 
 	/* Handle special "MCNOFILES" environment variable */
-	if (nil != MCenvironmentvariables)
+	if (nil != OXTenvironmentvariables)
 	{
-		MCValueRef t_env_value;
-		if (MCArrayFetchValue(MCenvironmentvariables, true, MCNAME("MCNOFILES"), t_env_value) &&
-		    MCStringGetCharAtIndex(static_cast<MCStringRef>(t_env_value), 0) != '0')
+		OXTValueRef t_env_value;
+		if (OXTArrayFetchValue(OXTenvironmentvariables, true, OXTNAME("MCNOFILES"), t_env_value) &&
+		    OXTStringGetCharAtIndex(static_cast<OXTStringRef>(t_env_value), 0) != '0')
 		{
-			MCSecureModeRemoveAll();
+			OXTSecureModeRemoveAll();
 		}
 	}
 
     // SN-2015-07-17: [[ CommandArguments ]] Initialise the commandName and
     //  commandArguments properties.
-    if (!MCEngineOpenCommandLine(argc, argv))
+    if (!OXTEngineOpenCommandLine(argc, argv))
         return false;
     
-    MCDeletedObjectsSetup();
+    OXTDeletedObjectsSetup();
 
-	MCTemplatesOpen();
+	OXTTemplatesOpen();
 	
-    MCClipboard::OpenSystemClipboards();
+    OXTClipboard::OpenSystemClipboards();
 	
 
-	MCDispatcherOpen();
-	MCTooltipInitialize();
+	OXTDispatcherOpen();
+	OXTTooltipInitialize();
 
 	// IM-2014-08-14: [[ Bug 12372 ]] Pixel scale setup needs to happen before the
-	// creation of MCscreen to ensure screen rects are scaled/unscaled as appropriate.
+	// creation of OXTscreen to ensure screen rects are scaled/unscaled as appropriate.
 	// IM-2014-01-27: [[ HiDPI ]] Initialize pixel scale settings
-	MCResInitPixelScaling();
+	OXTResInitPixelScaling();
 	
-	if (!MCScreenOpen(MCStartupHasUI()))
+	if (!OXTScreenOpen(OXTStartupHasUI()))
 		return false;
 
-    MCExecContext ctxt(nil, nil, nil);
-	MCInterfaceInitialize(ctxt);
+    OXTExecContext ctxt(nil, nil, nil);
+	OXTInterfaceInitialize(ctxt);
 
 	// IM-2014-01-27: [[ HiDPI ]] Initialize pixel scale settings
-	MCResInitPixelScaling();
+	OXTResInitPixelScaling();
     
     // Set up fonts
-	MCdispatcher -> open();
+	OXTdispatcher -> open();
 
-	MCTemplatesOpenWithScreen();
+	OXTTemplatesOpenWithScreen();
 
-	MCThemeOpen(MCThemeCreateNative);
+	OXTThemeOpen(OXTThemeCreateNative);
 
-    MCWidgetEventsInitialize();
+    OXTWidgetEventsInitialize();
     
     /* Now that the script engine state has been initialized, we can load all
      * builtin extensions. */
-    if (!MCExtensionInitialize())
+    if (!OXTExtensionInitialize())
     {
         return false;
     }
     
 	// MW-2009-07-02: Clear the result as a startup failure will be indicated
 	//   there.
-	MCScriptResultClear();
-	if (MCdispatcher->startup() != IO_NORMAL)
+	OXTScriptResultClear();
+	if (OXTdispatcher->startup() != IO_NORMAL)
 		return false;
 
 	return true;
@@ -536,188 +536,188 @@ int X_close(void)
 {
 	// OXT-Beyond: from here on the stacks are being taken apart; a signal
 	// that comes now must not send them a message (see globals.h)
-	MCStartupSetClosing(true);
+	OXTStartupSetClosing(true);
 
     // MW-2012-02-23: [[ FontRefs ]] Finalize the font module.
-    MCFontFinalize();
+    OXTFontFinalize();
     
 	// MW-2008-01-18: [[ Bug 5711 ]] Make sure we disable the backdrop here otherwise we
 	//   get crashiness on Windows due to hiding the backdrop calling WindowProc which
 	//   attempts to access stacks that have been deleted...
-	if (MCStartupHasUI())
-		MCscreen -> disablebackdrop();
+	if (OXTStartupHasUI())
+		OXTscreen -> disablebackdrop();
 
-	MCOpenStacksCloseAll();
+	OXTOpenStacksCloseAll();
     
-    MCscreen->DoRunloopActions();
+    OXTscreen->DoRunloopActions();
     
     /* Finalize all builtin extensions */
-    MCExtensionFinalize();
+    OXTExtensionFinalize();
 
-	MCSelectedObjectsClear(false);
-    MCUndoForget();
+	OXTSelectedObjectsClear(false);
+    OXTUndoForget();
     
-	MCU_play_stop();
-	MCMessagesSetLocked(true);
+	OXTU_play_stop();
+	OXTMessagesSetLocked(true);
 
 	// OXT-Beyond: the background jobs (async.cpp) stop here: before the
 	// engine's own processes are killed, which ignores the ends of all
 	// children from then on, and before the notifications that the jobs'
 	// threads post are finalized with the screen. The files that scripts
 	// handed over to be written are finished first.
-	MCAsyncFinalize();
+	OXTAsyncFinalize();
 
-	MCS_killall();
+	OXTS_killall();
 
     // Flush all engine clipboards to the system clipboards
-    MCClipboard::FlushSystemClipboards();
+    OXTClipboard::FlushSystemClipboards();
 
-	MCTooltipFinalize();
+	OXTTooltipFinalize();
 
 	// OXT-Beyond: after the stacks have closed, whose closeStack handlers may
 	// use the iconMenu and the rest of what this frees
-	MCExecContext ctxt(nil, nil, nil);
-	MCInterfaceFinalize(ctxt);
+	OXTExecContext ctxt(nil, nil, nil);
+	OXTInterfaceFinalize(ctxt);
 
-	MCFilesCloseAll();
-	MCprocesses.Clear();
-	MCSocketsDeleteAll();
+	OXTFilesCloseAll();
+	OXTprocesses.Clear();
+	OXTSocketsDeleteAll();
 
-	MCGroup::deleteungrouped();
+	OXTGroup::deleteungrouped();
 
-	MCDispatcherClose();
+	OXTDispatcherClose();
 
-	MCTemplatesClose();
+	OXTTemplatesClose();
 
-	MCImage::shutdown();
+	OXTImage::shutdown();
 
 #ifndef _LINUX_DESKTOP
-	MCScreenClose();
+	OXTScreenClose();
 #endif
 
-	MCClosedStacksFinalize();
+	OXTClosedStacksFinalize();
     
-    MCModeFinalize();
+    OXTModeFinalize();
     
     // OXT-Beyond: the menus of the buttons that were deleted take themselves out of the
     // dispatcher's list, so it goes after them, and before the pool that it counts in
-    MCDeletedObjectsDrainAll();
-    MCDispatcherDelete();
-    MCDeletedObjectsTeardown();
+    OXTDeletedObjectsDrainAll();
+    OXTDispatcherDelete();
+    OXTDeletedObjectsTeardown();
     
     // This must be done *after* draining the deleted objects pool, as it is
     // used in stack destructors
-    MCRecentCardsFinalize();
+    OXTRecentCardsFinalize();
     // So must these: what was selected takes itself out of the one, and the items
     // of a menu their shortcuts out of the other
-    MCSelectedObjectsFinalize();
-    MCOpenStacksFinalize();
-	MCMenuKeysFinalize();
+    OXTSelectedObjectsFinalize();
+    OXTOpenStacksFinalize();
+	OXTMenuKeysFinalize();
     
 	// Temporary workaround for a crash
-    //MCS_close(IO_stdin);
-	//MCS_close(IO_stdout);
-	//MCS_close(IO_stderr);
+    //OXTS_close(IO_stdin);
+	//OXTS_close(IO_stdout);
+	//OXTS_close(IO_stderr);
 
-	MCScriptResultFinalize();
-	MCPatternsFinalize();
-	MCUrlResultFinalize();
-	MCHyperCardFinalize();
+	OXTScriptResultFinalize();
+	OXTPatternsFinalize();
+	OXTUrlResultFinalize();
+	OXTHyperCardFinalize();
 
-	MCMessagePathFinalize();
-	MCDebugger::Finalize();
-	MCGlobalVariablesFinalize();
+	OXTMessagePathFinalize();
+	OXTDebugger::Finalize();
+	OXTGlobalVariablesFinalize();
 
 	// JS-2013-06-21: [[ EnhancedFilter ]] refactored regex caching mechanism
-    MCR_clearcache();
+    OXTR_clearcache();
 
-	MCErrorsFinalize();
+	OXTErrorsFinalize();
 
-    MCClipboard::CloseSystemClipboards();
+    OXTClipboard::CloseSystemClipboards();
 
-	MCFilesFinalize();
-	MCLegacyFinalize();
-	MCNetworkFinalize();
-	MCSecurityFinalize();
+	OXTFilesFinalize();
+	OXTLegacyFinalize();
+	OXTNetworkFinalize();
+	OXTSecurityFinalize();
 	
-	MCPrintingFinalize();
+	OXTPrintingFinalize();
 	
-    MCWidgetEventsFinalize();
+    OXTWidgetEventsFinalize();
     
-#if defined(MCSSL) && !defined(_MOBILE)
+#if defined(OXTSSL) && !defined(_MOBILE)
 	ShutdownSSL();
 #endif
 
 #if defined(_MOBILE)
     // SN-2015-02-24: [[ Merge 6.7.4-rc-1 ]] Need to clean-up the completed
     //  purchase list
-    extern void MCPurchaseClearPurchaseList();
+    extern void OXTPurchaseClearPurchaseList();
     
-    MCPurchaseClearPurchaseList();
+    OXTPurchaseClearPurchaseList();
 #endif
 
-	MCS_shutdown();
-	MCUndoFinalize();
-	MCEffectsFinalize();
+	OXTS_shutdown();
+	OXTUndoFinalize();
+	OXTEffectsFinalize();
 
-	MCThemeClose();
+	OXTThemeClose();
 
-	MCValueRelease(MCenvironmentvariables);
-	MCenvironmentvariables = nil;
+	OXTValueRelease(OXTenvironmentvariables);
+	OXTenvironmentvariables = nil;
 
     // SN-2015-07-17: [[ CommandArguments ]] Clean up the memory
-    MCEngineCloseCommandLine();
+    OXTEngineCloseCommandLine();
 
 	// Cleanup the cursors - *before* we close the screen!!
-	MCCursorsFinalize();
+	OXTCursorsFinalize();
 
 #ifdef _LINUX_DESKTOP
 	// VALGRIND: Still causing a single invalid memory
-	MCScreenClose();
+	OXTScreenClose();
 #endif
 
-	MCScreenDelete();
+	OXTScreenDelete();
 
-	MCExternal::Cleanup();
+	OXTExternal::Cleanup();
 
-	// Cleanup the MClicenseparameters block
-    MCValueRelease(MClicenseparameters . license_token);
-    MCValueRelease(MClicenseparameters . license_name);
-    MCValueRelease(MClicenseparameters . license_organization);
-	MCValueRelease(MClicenseparameters . addons);
+	// Cleanup the OXTlicenseparameters block
+    OXTValueRelease(OXTlicenseparameters . license_token);
+    OXTValueRelease(OXTlicenseparameters . license_name);
+    OXTValueRelease(OXTlicenseparameters . license_organization);
+	OXTValueRelease(OXTlicenseparameters . addons);
 
 	// Cleanup the parentscript stuff
-	MCParentScript::Cleanup();
+	OXTParentScript::Cleanup();
 	
 	// Finalize the event queue
-	MCEventQueueFinalize();
+	OXTEventQueueFinalize();
 	
 	// MW-2012-02-23: [[ LogFonts ]] Finalize the font table module.
-	MCLogicalFontTableFinalize();
+	OXTLogicalFontTableFinalize();
 	
 	// MM-2013-09-03: [[ RefactorGraphics ]] Initialize graphics library.
-	MCGraphicsFinalize();
+	OXTGraphicsFinalize();
 
 #ifdef _ANDROID_MOBILE
     // MM-2012-02-22: Clean up any static variables as Android static vars are preserved between sessions
-    MCAdFinalize();
-    MCNativeControlFinalize();
-    MCSensorFinalize();
-    MCAndroidFinalizeBuildInfo();
-    MCAndroidCustomFontsFinalize();
-	MCSystemSoundFinalize();
+    OXTAdFinalize();
+    OXTNativeControlFinalize();
+    OXTSensorFinalize();
+    OXTAndroidFinalizeBuildInfo();
+    OXTAndroidCustomFontsFinalize();
+	OXTSystemSoundFinalize();
 #endif
 	
 	
-	MCDateTimeFinalize();
+	OXTDateTimeFinalize();
 	
-	MCU_finalize_names();
+	OXTU_finalize_names();
 	
-    MCStringsFinalize();
+    OXTStringsFinalize();
     
-    MCStartupFinalize();
+    OXTStartupFinalize();
     
-    MCDebuggingFinalize();
+    OXTDebuggingFinalize();
     
-	return MCEngineGetExitStatus();
+	return OXTEngineGetExitStatus();
 }

@@ -38,16 +38,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // The shape of a window that is that of an image (windowShape)
 
 void surface_extract_alpha(void *p_pixels, uint4 p_pixel_stride, void *p_alpha, uint4 p_alpha_stride, uint4 p_width, uint4 p_height);
-MCWindowShape *MCImage::makewindowshape(const MCGIntegerSize &p_size)
+OXTWindowShape *OXTImage::makewindowshape(const OXTGIntegerSize &p_size)
 {
 	bool t_success;
 	t_success = true;
 
-	MCWindowShape *t_mask;
-	if (!MCMemoryNew(t_mask))
+	OXTWindowShape *t_mask;
+	if (!OXTMemoryNew(t_mask))
 		return nil;
 	
-	MCImageBitmap *t_bitmap = nil;
+	OXTImageBitmap *t_bitmap = nil;
 	bool t_has_mask = false, t_has_alpha = false;
 
 	t_success = lockbitmap(true, true, &p_size, t_bitmap);
@@ -58,7 +58,7 @@ MCWindowShape *MCImage::makewindowshape(const MCGIntegerSize &p_size)
 		t_mask -> width = t_bitmap->width;
 		t_mask -> height = t_bitmap->height;
 		
-		t_has_mask = MCImageBitmapHasTransparency(t_bitmap, t_has_alpha);
+		t_has_mask = OXTImageBitmapHasTransparency(t_bitmap, t_has_alpha);
 #ifdef LIBGRAPHICS_BROKEN
 		if (t_has_alpha)
 #else
@@ -89,8 +89,8 @@ MCWindowShape *MCImage::makewindowshape(const MCGIntegerSize &p_size)
 
 			// Handle is region.
 			Pixmap t_drawdata = nil, t_drawmask = nil;
-			MCBitmap *t_maskimagealpha = nil;
-			t_success = MCImageSplitPixmaps(t_bitmap, t_drawdata, t_drawmask, t_maskimagealpha);
+			OXTBitmap *t_maskimagealpha = nil;
+			t_success = OXTImageSplitPixmaps(t_bitmap, t_drawdata, t_drawmask, t_maskimagealpha);
 
 			if (t_success)
 			{
@@ -98,10 +98,10 @@ MCWindowShape *MCImage::makewindowshape(const MCGIntegerSize &p_size)
 				t_drawmask = nil;
 			}
 
-			MCscreen->freepixmap(t_drawdata);
-			MCscreen->freepixmap(t_drawmask);
+			OXTscreen->freepixmap(t_drawdata);
+			OXTscreen->freepixmap(t_drawmask);
 			if (t_maskimagealpha != nil)
-				MCscreen->destroyimage(t_maskimagealpha);
+				OXTscreen->destroyimage(t_maskimagealpha);
 		}
 #endif
 		else
@@ -112,7 +112,7 @@ MCWindowShape *MCImage::makewindowshape(const MCGIntegerSize &p_size)
 	if (t_success)
 		return t_mask;
 
-	MCMemoryDelete(t_mask);
+	OXTMemoryDelete(t_mask);
 
 	return nil;
 }

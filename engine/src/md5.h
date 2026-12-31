@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 ////////////////////////////////////////////////////////////////////////////////
 //
 //  Private Header File:
@@ -29,8 +33,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //
 ////////////////////////////////////////////////////////////////////////////////
 
-#ifndef __MC_MD5__
-#define __MC_MD5__
+#ifndef __OXT_MD5__
+#define __OXT_MD5__
 
 typedef unsigned char md5_byte_t; /* 8-bit byte */
 typedef unsigned int md5_word_t; /* 32-bit word */

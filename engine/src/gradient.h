@@ -14,28 +14,32 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_GRADIENT__
-#define __MC_GRADIENT__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-enum MCGradientFillKind
+#ifndef __OXT_GRADIENT__
+#define __OXT_GRADIENT__
+
+enum OXTGradientFillKind
 {
-	kMCGradientKindNone,
-	kMCGradientKindLinear = 3,
-	kMCGradientKindRadial,
-	kMCGradientKindConical,
-	kMCGradientKindDiamond,
-	kMCGradientKindSpiral,
-	kMCGradientKindXY,
-	kMCGradientKindSqrtXY
+	kOXTGradientKindNone,
+	kOXTGradientKindLinear = 3,
+	kOXTGradientKindRadial,
+	kOXTGradientKindConical,
+	kOXTGradientKindDiamond,
+	kOXTGradientKindSpiral,
+	kOXTGradientKindXY,
+	kOXTGradientKindSqrtXY
 };
 
-enum MCGradientFillQuality
+enum OXTGradientFillQuality
 {
-	kMCGradientQualityNormal,
-	kMCGradientQualityGood
+	kOXTGradientQualityNormal,
+	kOXTGradientQualityGood
 };
 
-enum MCGradientFillProperty
+enum OXTGradientFillProperty
 {
 	P_GRADIENT_FILL_TYPE,
 	P_GRADIENT_FILL_RAMP,
@@ -48,7 +52,7 @@ enum MCGradientFillProperty
 	P_GRADIENT_FILL_WRAP,
 };
 
-struct MCGradientFillStop
+struct OXTGradientFillStop
 {
 	uint4 offset;
 	uint4 color;
@@ -56,7 +60,7 @@ struct MCGradientFillStop
 	uint4 difference;
 };
 
-struct MCGradientFill
+struct OXTGradientFill
 {
 	unsigned kind : 4;
 	unsigned quality : 2;
@@ -64,17 +68,17 @@ struct MCGradientFill
 	unsigned wrap : 1;
 	uint1 repeat;
 	uint1 ramp_length;
-	MCPoint origin;
-	MCPoint primary;
-	MCPoint secondary;
-	MCPoint old_origin;
-	MCPoint old_primary;
-	MCPoint old_secondary;
-	MCRectangle old_rect;
-	MCGradientFillStop *ramp;
+	OXTPoint origin;
+	OXTPoint primary;
+	OXTPoint secondary;
+	OXTPoint old_origin;
+	OXTPoint old_primary;
+	OXTPoint old_secondary;
+	OXTRectangle old_rect;
+	OXTGradientFillStop *ramp;
 };
 
-#define GRADIENT_HEADER_SIZE (1 + 1 + 1 + 3 * sizeof(MCPoint))
+#define GRADIENT_HEADER_SIZE (1 + 1 + 1 + 3 * sizeof(OXTPoint))
 
 // MM-2013-03-04: Moved from gradient.cpp into header.
 #define STOP_DIFF_PRECISION 24
@@ -86,26 +90,26 @@ struct MCGradientFill
 
 #define GRADIENT_AA_SCALE (2)
 
-class MCString;
-struct MCGradientCombiner;
+class OXTString;
+struct OXTGradientCombiner;
 
-void MCGradientFillInit(MCGradientFill *&r_gradient, MCRectangle p_rect);
-void MCGradientFillFree(MCGradientFill *gradient);
-MCGradientFill *MCGradientFillCopy(const MCGradientFill *p_gradient);
+void OXTGradientFillInit(OXTGradientFill *&r_gradient, OXTRectangle p_rect);
+void OXTGradientFillFree(OXTGradientFill *gradient);
+OXTGradientFill *OXTGradientFillCopy(const OXTGradientFill *p_gradient);
 
-bool MCGradientFillGetProperties(MCExecContext& ctxt, MCGradientFill* p_gradient, MCExecValue& r_array);
-bool MCGradientFillSetProperties(MCExecContext& ctxt, MCGradientFill* &x_gradient, MCRectangle rect, MCExecValue p_array, bool& r_dirty);
-bool MCGradientFillGetElement(MCExecContext& ctxt, MCGradientFill* p_gradient, MCNameRef p_prop, MCExecValue& r_value);
-bool MCGradientFillSetElement(MCExecContext& ctxt, MCGradientFill* &x_gradient, MCNameRef p_prop, MCRectangle rect, MCExecValue p_value, bool& r_dirty);
+bool OXTGradientFillGetProperties(OXTExecContext& ctxt, OXTGradientFill* p_gradient, OXTExecValue& r_array);
+bool OXTGradientFillSetProperties(OXTExecContext& ctxt, OXTGradientFill* &x_gradient, OXTRectangle rect, OXTExecValue p_array, bool& r_dirty);
+bool OXTGradientFillGetElement(OXTExecContext& ctxt, OXTGradientFill* p_gradient, OXTNameRef p_prop, OXTExecValue& r_value);
+bool OXTGradientFillSetElement(OXTExecContext& ctxt, OXTGradientFill* &x_gradient, OXTNameRef p_prop, OXTRectangle rect, OXTExecValue p_value, bool& r_dirty);
 
-Boolean MCGradientFillRampParse(MCGradientFillStop* &r_stops, uint1 &r_stop_count, MCStringRef p_data);
-bool MCGradientFillRampUnparse(MCGradientFillStop* p_stops, uint1 p_stop_count, MCStringRef &r_data);
+Boolean OXTGradientFillRampParse(OXTGradientFillStop* &r_stops, uint1 &r_stop_count, OXTStringRef p_data);
+bool OXTGradientFillRampUnparse(OXTGradientFillStop* p_stops, uint1 p_stop_count, OXTStringRef &r_data);
 
-MCGradientCombiner *MCGradientFillCreateCombiner(MCGradientFill *p_gradient, MCRectangle &p_clip);
-void MCGradientFillUnserialize(MCGradientFill *p_gradient, uint1 *p_data, uint4 &r_length);
+OXTGradientCombiner *OXTGradientFillCreateCombiner(OXTGradientFill *p_gradient, OXTRectangle &p_clip);
+void OXTGradientFillUnserialize(OXTGradientFill *p_gradient, uint1 *p_data, uint4 &r_length);
 
-IO_stat MCGradientFillSerialize(MCGradientFill *p_gradient, MCObjectOutputStream& p_stream);
-IO_stat MCGradientFillUnserialize(MCGradientFill *p_gradient, MCObjectInputStream& p_stream);
-uint4 MCGradientFillMeasure(MCGradientFill *p_gradient);
+IO_stat OXTGradientFillSerialize(OXTGradientFill *p_gradient, OXTObjectOutputStream& p_stream);
+IO_stat OXTGradientFillUnserialize(OXTGradientFill *p_gradient, OXTObjectInputStream& p_stream);
+uint4 OXTGradientFillMeasure(OXTGradientFill *p_gradient);
 
 #endif

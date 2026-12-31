@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "stack.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "line.h"
 #include "field.h"
 #include "paragraf.h"
@@ -43,26 +43,26 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCParagraph::hasattrs(void)
+bool OXTParagraph::hasattrs(void)
 {
 	return attrs != nil;
 }
 
-void MCParagraph::cleanattrs(void)
+void OXTParagraph::cleanattrs(void)
 {
 	if (attrs != nil && attrs -> flags == 0)
         clearattrs();
 }
 
-void MCParagraph::fetchattrs(MCArrayRef src)
+void OXTParagraph::fetchattrs(OXTArrayRef src)
 {
     intenum_t t_intenum_value;
     uinteger_t t_uint_value;
     integer_t t_integer_value;
-    MCStringRef t_stringref_value;
-    MCBooleanRef t_boolean_value;
-    MCInterfaceNamedColor t_color;
-    MCExecContext ctxt(nil, nil, nil);
+    OXTStringRef t_stringref_value;
+    OXTBooleanRef t_boolean_value;
+    OXTInterfaceNamedColor t_color;
+    OXTExecContext ctxt(nil, nil, nil);
     
     // OXT-Beyond: a style whose value is none of its kind is taken as an empty
     //   one is: no color, left, and no list (0 is both). Nothing sets these
@@ -70,133 +70,133 @@ void MCParagraph::fetchattrs(MCArrayRef src)
     //   in the 32-bit versions for Windows, LiveCode's too, and other styles
     //   in others, up to a list style that there is not, which ended the
     //   engine.
-    t_color . name = kMCEmptyString;
+    t_color . name = kOXTEmptyString;
     t_intenum_value = F_ALIGN_LEFT;
 
     // AL-2014-09-30: [[ Bug 13559 ]] Don't explicitly set any paragraph styles that aren't in the array (even to empty)
 	// PM-2015-10-14: [[ Bug 16210 ]] Make sure textAlign is respected when setting the styledText
-	if (ctxt.CopyElementAsEnum(src, MCNAME("textAlign"), false, kMCInterfaceTextAlignTypeInfo, t_intenum_value))
+	if (ctxt.CopyElementAsEnum(src, OXTNAME("textAlign"), false, kOXTInterfaceTextAlignTypeInfo, t_intenum_value))
 		SetTextAlign(ctxt, &t_intenum_value);
     
 	// PM-2015-10-14: [[ Bug 16210 ]] Make sure listStyle is respected when setting the styledText
-	if (ctxt.CopyElementAsEnum(src, MCNAME("listStyle"), false, kMCInterfaceListStyleTypeInfo, t_intenum_value))
+	if (ctxt.CopyElementAsEnum(src, OXTNAME("listStyle"), false, kOXTInterfaceListStyleTypeInfo, t_intenum_value))
 		SetListStyle(ctxt, t_intenum_value);
 	
-    if (ctxt . CopyElementAsUnsignedInteger(src, MCNAME("listDepth"), false, t_uint_value))
+    if (ctxt . CopyElementAsUnsignedInteger(src, OXTNAME("listDepth"), false, t_uint_value))
         SetListDepth(ctxt, &t_uint_value);
 
-    if (ctxt . CopyElementAsInteger(src, MCNAME("listIndent"), false, t_integer_value))
+    if (ctxt . CopyElementAsInteger(src, OXTNAME("listIndent"), false, t_integer_value))
         SetListIndent(ctxt, &t_integer_value);
 
-    if (ctxt . CopyElementAsInteger(src, MCNAME("firstIndent"), false, t_integer_value))
+    if (ctxt . CopyElementAsInteger(src, OXTNAME("firstIndent"), false, t_integer_value))
         SetFirstIndent(ctxt, &t_integer_value);
 
-    if (ctxt . CopyElementAsInteger(src, MCNAME("leftIndent"), false, t_integer_value))
+    if (ctxt . CopyElementAsInteger(src, OXTNAME("leftIndent"), false, t_integer_value))
         SetLeftIndent(ctxt, &t_integer_value);
 
-    if (ctxt . CopyElementAsInteger(src, MCNAME("rightIndent"), false, t_integer_value))
+    if (ctxt . CopyElementAsInteger(src, OXTNAME("rightIndent"), false, t_integer_value))
         SetRightIndent(ctxt, &t_integer_value);
 
-    if (ctxt . CopyElementAsUnsignedInteger(src, MCNAME("spaceAbove"), false, t_uint_value))
+    if (ctxt . CopyElementAsUnsignedInteger(src, OXTNAME("spaceAbove"), false, t_uint_value))
         SetSpaceAbove(ctxt, &t_uint_value);
 
-    if (ctxt . CopyElementAsUnsignedInteger(src, MCNAME("spaceBelow"), false, t_uint_value))
+    if (ctxt . CopyElementAsUnsignedInteger(src, OXTNAME("spaceBelow"), false, t_uint_value))
         SetSpaceBelow(ctxt, &t_uint_value);
 
-    if (ctxt . CopyElementAsString(src, MCNAME("tabStops"), false, t_stringref_value))
+    if (ctxt . CopyElementAsString(src, OXTNAME("tabStops"), false, t_stringref_value))
     {
         uint16_t t_count;
         vector_t<uinteger_t> t_tabstops;
         uint16_t *t_uint16_tabs;
 
-        if (MCField::parsetabstops(P_TAB_STOPS, t_stringref_value, t_uint16_tabs, t_count))
+        if (OXTField::parsetabstops(P_TAB_STOPS, t_stringref_value, t_uint16_tabs, t_count))
         {
-            /* UNCHECKED */ MCMemoryAllocate(sizeof(uinteger_t) * t_count, t_tabstops . elements);
+            /* UNCHECKED */ OXTMemoryAllocate(sizeof(uinteger_t) * t_count, t_tabstops . elements);
             for (uint16_t i = 0; i < t_count; ++i)
                 t_tabstops . elements[i] = t_uint16_tabs[i];
 
 			t_tabstops . count = t_count;
             SetTabStops(ctxt, t_tabstops);
-            MCMemoryDeallocate(t_tabstops . elements);
-            MCMemoryDeallocate(t_uint16_tabs);
+            OXTMemoryDeallocate(t_tabstops . elements);
+            OXTMemoryDeallocate(t_uint16_tabs);
         }
 
-        MCValueRelease(t_stringref_value);
+        OXTValueRelease(t_stringref_value);
     }
 
-    if (ctxt . CopyElementAsString(src, MCNAME("tabAlign"), false, t_stringref_value))
+    if (ctxt . CopyElementAsString(src, OXTNAME("tabAlign"), false, t_stringref_value))
     {
-		MCInterfaceFieldTabAlignments t_alignments;
-		MCMemoryClear(t_alignments);
+		OXTInterfaceFieldTabAlignments t_alignments;
+		OXTMemoryClear(t_alignments);
 
-		if (MCField::parsetabalignments(t_stringref_value, t_alignments.m_alignments, t_alignments.m_count))
+		if (OXTField::parsetabalignments(t_stringref_value, t_alignments.m_alignments, t_alignments.m_count))
         {
 			SetTabAlignments(ctxt, t_alignments);
-			MCMemoryDeallocate(t_alignments.m_alignments);
+			OXTMemoryDeallocate(t_alignments.m_alignments);
         }
 
-        MCValueRelease(t_stringref_value);
+        OXTValueRelease(t_stringref_value);
     }
 
-    if (ctxt . CopyElementAsString(src, MCNAME("backgroundColor"), false, t_stringref_value))
+    if (ctxt . CopyElementAsString(src, OXTNAME("backgroundColor"), false, t_stringref_value))
     {
-        MCInterfaceNamedColorParse(ctxt, t_stringref_value, t_color);
+        OXTInterfaceNamedColorParse(ctxt, t_stringref_value, t_color);
         SetBackColor(ctxt, t_color);
         
-        MCValueRelease(t_stringref_value);
+        OXTValueRelease(t_stringref_value);
     }
 
-    if (ctxt . CopyElementAsUnsignedInteger(src, MCNAME("borderWidth"), false, t_uint_value))
+    if (ctxt . CopyElementAsUnsignedInteger(src, OXTNAME("borderWidth"), false, t_uint_value))
         SetBorderWidth(ctxt, &t_uint_value);
 
-    if (ctxt . CopyElementAsString(src, MCNAME("borderColor"), false, t_stringref_value))
+    if (ctxt . CopyElementAsString(src, OXTNAME("borderColor"), false, t_stringref_value))
     {
-        MCInterfaceNamedColorParse(ctxt, t_stringref_value, t_color);
+        OXTInterfaceNamedColorParse(ctxt, t_stringref_value, t_color);
         SetBorderColor(ctxt, t_color);
         
-        MCValueRelease(t_stringref_value);
+        OXTValueRelease(t_stringref_value);
     }
 
-    if (ctxt . CopyElementAsBoolean(src, MCNAME("hGrid"), false, t_boolean_value))
+    if (ctxt . CopyElementAsBoolean(src, OXTNAME("hGrid"), false, t_boolean_value))
     {
         bool t_bool;
-        t_bool = t_boolean_value == kMCTrue;
+        t_bool = t_boolean_value == kOXTTrue;
         SetHGrid(ctxt, &t_bool);
-        MCValueRelease(t_boolean_value);
+        OXTValueRelease(t_boolean_value);
     }
 
-    if (ctxt . CopyElementAsBoolean(src, MCNAME("vGrid"), false, t_boolean_value))
+    if (ctxt . CopyElementAsBoolean(src, OXTNAME("vGrid"), false, t_boolean_value))
     {
         bool t_bool;
-        t_bool = t_boolean_value == kMCTrue;
+        t_bool = t_boolean_value == kOXTTrue;
         SetVGrid(ctxt, &t_bool);
-        MCValueRelease(t_boolean_value);
+        OXTValueRelease(t_boolean_value);
     }
 
-    if (ctxt . CopyElementAsBoolean(src, MCNAME("dontWrap"), false, t_boolean_value))
+    if (ctxt . CopyElementAsBoolean(src, OXTNAME("dontWrap"), false, t_boolean_value))
     {
         bool t_bool;
-        t_bool = t_boolean_value == kMCTrue;
+        t_bool = t_boolean_value == kOXTTrue;
         SetDontWrap(ctxt, &t_bool);
     }
 
-    if (ctxt . CopyElementAsUnsignedInteger(src, MCNAME("padding"), false, t_uint_value))
+    if (ctxt . CopyElementAsUnsignedInteger(src, OXTNAME("padding"), false, t_uint_value))
         SetPadding(ctxt, &t_uint_value);
 
 	// PM-2016-02-26: [[ Bug 17019 ]] Make sure listIndex is set correctly
-    if (ctxt . CopyElementAsUnsignedInteger(src, MCNAME("listIndex"), false, t_uint_value))
+    if (ctxt . CopyElementAsUnsignedInteger(src, OXTNAME("listIndex"), false, t_uint_value))
         SetListIndex(ctxt, &t_uint_value);
     
-    if (ctxt . CopyElementAsBoolean(src, MCNAME("hidden"), false, t_boolean_value))
+    if (ctxt . CopyElementAsBoolean(src, OXTNAME("hidden"), false, t_boolean_value))
     {
         bool t_bool;
-        t_bool = t_boolean_value == kMCTrue;
+        t_bool = t_boolean_value == kOXTTrue;
         SetInvisible(ctxt, t_bool);
-        MCValueRelease(t_boolean_value);
+        OXTValueRelease(t_boolean_value);
     }
 }
 
-bool MCParagraph::hasextraflag(void)
+bool OXTParagraph::hasextraflag(void)
 {
     if (attrs == NULL)
         return false;
@@ -204,7 +204,7 @@ bool MCParagraph::hasextraflag(void)
     return (attrs -> flags > UINT16_MAX);
 }
 
-void MCParagraph::copysingleattr(Properties which, MCParagraph *other)
+void OXTParagraph::copysingleattr(Properties which, OXTParagraph *other)
 {
 	if (attrs == nil)
 		return;
@@ -213,7 +213,7 @@ void MCParagraph::copysingleattr(Properties which, MCParagraph *other)
 		clearattrs();
 }
 
-void MCParagraph::copyattrs(const MCParagraph& other)
+void OXTParagraph::copyattrs(const OXTParagraph& other)
 {
 	// Get rid of any attrs we have.
 	clearattrs();
@@ -223,36 +223,36 @@ void MCParagraph::copyattrs(const MCParagraph& other)
 		return;
 
 	// Make a new attrs structure.
-	attrs = new (nothrow) MCParagraphAttrs;
+	attrs = new (nothrow) OXTParagraphAttrs;
 	
 	// Copy across all the fields byte-wise.
-	memcpy(attrs, other . attrs, sizeof(MCParagraphAttrs));
+	memcpy(attrs, other . attrs, sizeof(OXTParagraphAttrs));
 
 	// If the struct has tabs, then copy them properly.
 	// OXT-Beyond: a paragraph's tab stops are C heap memory, as setting the
-	//   tabStops of a line makes them (MCAutoArray), so the copy, the load and
+	//   tabStops of a line makes them (OXTAutoArray), so the copy, the load and
 	//   importattrs make them the same way and clearattrs frees them with
-	//   MCMemoryDeleteArray. (They were made with new[] here and freed with
+	//   OXTMemoryDeleteArray. (They were made with new[] here and freed with
 	//   delete.)
 	if ((other . attrs -> flags & PA_HAS_TABS) != 0)
 	{
 		attrs -> tabs = nil;
-		if (!MCMemoryAllocateCopy(other . attrs -> tabs, sizeof(uint16_t) * other . attrs -> tab_count, attrs -> tabs))
+		if (!OXTMemoryAllocateCopy(other . attrs -> tabs, sizeof(uint16_t) * other . attrs -> tab_count, attrs -> tabs))
 			attrs -> tab_count = 0;
 	}
 
 	// If the struct has tabalignments then copy them properly
 	if ((other . attrs -> flags & PA_HAS_TAB_ALIGNMENTS) != 0)
 	{
-		/* UNCHECKED */ MCMemoryAllocateCopy(other . attrs -> alignments, sizeof(intenum_t) * other . attrs -> alignments_count, attrs -> alignments);
+		/* UNCHECKED */ OXTMemoryAllocateCopy(other . attrs -> alignments, sizeof(intenum_t) * other . attrs -> alignments_count, attrs -> alignments);
 	}
 
 	// MW-2012-12-04: [[ Bug 10577 ]] If the struct has metadata, then copy it properly.
 	if ((other . attrs -> flags & PA_HAS_METADATA) != 0)
-        /* UNCHECKED */ MCStringCopy(other . attrs -> metadata, attrs -> metadata);
+        /* UNCHECKED */ OXTStringCopy(other . attrs -> metadata, attrs -> metadata);
 }
 
-void MCParagraph::clearattrs(void)
+void OXTParagraph::clearattrs(void)
 {
 	// If we have no attrs, we are done.
 	if (attrs == nil)
@@ -261,15 +261,15 @@ void MCParagraph::clearattrs(void)
 	// If we have tabs, then delete them.
 	// OXT-Beyond: C heap memory, as copyattrs says.
 	if ((attrs -> flags & PA_HAS_TABS) != 0)
-		MCMemoryDeleteArray(attrs -> tabs);
+		OXTMemoryDeleteArray(attrs -> tabs);
 
 	// If we have tab alignments then delete them.
 	if ((attrs -> flags & PA_HAS_TAB_ALIGNMENTS) != 0)
-		MCMemoryDeallocate(attrs -> alignments);
+		OXTMemoryDeallocate(attrs -> alignments);
 
 	// MW-2012-11-13: [[ ParaMetadata ]] If we have metadata, delete it.
 	if ((attrs -> flags & PA_HAS_METADATA) != 0)
-        MCValueRelease(attrs -> metadata);
+        OXTValueRelease(attrs -> metadata);
 
 	// Delete the structure.
 	delete attrs;
@@ -280,7 +280,7 @@ void MCParagraph::clearattrs(void)
 
 // MW-2012-02-21: [[ FieldExport ]] Extract the current paragraph styles of this
 //   object into the given struct.
-void MCParagraph::exportattrs(MCFieldParagraphStyle& x_style)
+void OXTParagraph::exportattrs(OXTFieldParagraphStyle& x_style)
 {
 	if (attrs == nil)
 		return;
@@ -346,7 +346,7 @@ void MCParagraph::exportattrs(MCFieldParagraphStyle& x_style)
 	if ((attrs -> flags & PA_HAS_LIST_INDENT) != 0)
 	{
 		x_style . has_list_indent = true;
-		x_style . list_indent = MCAbs(attrs -> first_indent);
+		x_style . list_indent = OXTAbs(attrs -> first_indent);
 	}
 	if ((attrs -> flags & PA_HAS_HGRID) != 0)
 	{
@@ -394,11 +394,11 @@ void MCParagraph::exportattrs(MCFieldParagraphStyle& x_style)
 
 // MW-2012-03-04: [[ FieldImport ]] Set the attributes of the paragraph to those
 //   described by the style.
-void MCParagraph::importattrs(const MCFieldParagraphStyle& p_style)
+void OXTParagraph::importattrs(const OXTFieldParagraphStyle& p_style)
 {
 	clearattrs();
 	
-	attrs = new (nothrow) MCParagraphAttrs;
+	attrs = new (nothrow) OXTParagraphAttrs;
 	if (p_style . has_text_align)
 	{
 		attrs -> flags |= PA_HAS_TEXT_ALIGN;
@@ -440,14 +440,14 @@ void MCParagraph::importattrs(const MCFieldParagraphStyle& p_style)
 		// OXT-Beyond: C heap memory, as copyattrs says.
 		attrs -> flags |= PA_HAS_TABS;
 		attrs -> tab_count = p_style . tab_count;
-		if (!MCMemoryAllocateCopy(p_style . tabs, sizeof(uint16_t) * p_style . tab_count, attrs -> tabs))
+		if (!OXTMemoryAllocateCopy(p_style . tabs, sizeof(uint16_t) * p_style . tab_count, attrs -> tabs))
 			attrs -> tab_count = 0;
 	}
 	if (p_style . has_tab_alignments)
 	{
 		attrs -> flags |= PA_HAS_TAB_ALIGNMENTS;
 		attrs -> alignments_count = p_style . tab_alignment_count;
-		/* UNCHECKED */ MCMemoryAllocateCopy(p_style . tab_alignments, sizeof(intenum_t) * p_style . tab_alignment_count, attrs -> alignments);
+		/* UNCHECKED */ OXTMemoryAllocateCopy(p_style . tab_alignments, sizeof(intenum_t) * p_style . tab_alignment_count, attrs -> alignments);
 	}
 	if (p_style . has_background_color)
 	{
@@ -498,7 +498,7 @@ void MCParagraph::importattrs(const MCFieldParagraphStyle& p_style)
 	if (p_style . has_metadata)
 	{
 		attrs -> flags |= PA_HAS_METADATA;
-        /* UNCHECKED */ MCStringCopy(p_style . metadata, attrs -> metadata);
+        /* UNCHECKED */ OXTStringCopy(p_style . metadata, attrs -> metadata);
 	}
 	// MW-2012-11-13: [[ ParaListIndex ]] Import the listIndex setting.
 	if (p_style . has_list_index)
@@ -514,21 +514,21 @@ void MCParagraph::importattrs(const MCFieldParagraphStyle& p_style)
 	}
 }
 
-void MCParagraph::setliststyle(uint32_t p_new_list_style)
+void OXTParagraph::setliststyle(uint32_t p_new_list_style)
 {
-	if (p_new_list_style == kMCParagraphListStyleNone)
+	if (p_new_list_style == kOXTParagraphListStyleNone)
 	{
 		if (attrs == nil)
 			return;
 
 		attrs -> flags &= ~PA_HAS_LIST_STYLE;
-		attrs -> list_style = kMCParagraphListStyleNone;
+		attrs -> list_style = kOXTParagraphListStyleNone;
 		attrs -> list_depth = 0;
 	}
 	else
 	{
 		if (attrs == nil)
-			attrs = new (nothrow) MCParagraphAttrs;
+			attrs = new (nothrow) OXTParagraphAttrs;
 		if ((attrs -> flags & PA_HAS_LIST_STYLE) == 0)
 		{
 			attrs -> flags |= PA_HAS_LIST_STYLE;
@@ -538,25 +538,25 @@ void MCParagraph::setliststyle(uint32_t p_new_list_style)
 	}
 }
 
-void MCParagraph::setmetadata(MCStringRef p_metadata)
+void OXTParagraph::setmetadata(OXTStringRef p_metadata)
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_METADATA) != 0)
 	{
 		attrs -> flags &= ~PA_HAS_METADATA;
-        MCValueRelease(attrs -> metadata);
+        OXTValueRelease(attrs -> metadata);
 		attrs -> metadata = nil;
 	}
 
-    if (p_metadata == nil || MCStringIsEmpty(p_metadata))
+    if (p_metadata == nil || OXTStringIsEmpty(p_metadata))
 		return;
 
 	if (attrs == nil)
-		attrs = new (nothrow) MCParagraphAttrs;
+		attrs = new (nothrow) OXTParagraphAttrs;
     attrs -> flags |= PA_HAS_METADATA;
-    /* UNCHECKED */ MCValueInter(p_metadata, attrs -> metadata);
+    /* UNCHECKED */ OXTValueInter(p_metadata, attrs -> metadata);
 }
 
-void MCParagraph::setlistindex(uint32_t p_new_list_index)
+void OXTParagraph::setlistindex(uint32_t p_new_list_index)
 {
 	if (p_new_list_index == 0)
 	{
@@ -569,7 +569,7 @@ void MCParagraph::setlistindex(uint32_t p_new_list_index)
 	else
 	{
 		if (attrs == nil)
-			attrs = new (nothrow) MCParagraphAttrs;
+			attrs = new (nothrow) OXTParagraphAttrs;
 
 		attrs -> flags |= PA_HAS_LIST_INDEX;
 		attrs -> list_index = p_new_list_index;
@@ -578,63 +578,63 @@ void MCParagraph::setlistindex(uint32_t p_new_list_index)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint32_t MCParagraph::gettextalign(void) const
+uint32_t OXTParagraph::gettextalign(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_TEXT_ALIGN) != 0)
 		return attrs -> text_align;
 	if (parent != nil)
 		return (parent -> getflags() & F_ALIGNMENT) >> F_ALIGNMENT_SHIFT;
-	return kMCParagraphTextAlignLeft;
+	return kOXTParagraphTextAlignLeft;
 }
 
-uint32_t MCParagraph::getliststyle(void) const
+uint32_t OXTParagraph::getliststyle(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_LIST_STYLE) != 0)
 		return attrs -> list_style;
-	return kMCParagraphListStyleNone;
+	return kOXTParagraphListStyleNone;
 }
 
-bool MCParagraph::haslistindex(void) const
+bool OXTParagraph::haslistindex(void) const
 {
 	return attrs != nil && (attrs -> flags & PA_HAS_LIST_INDEX) != 0;
 }
 
-uint32_t MCParagraph::getlistindex(void) const
+uint32_t OXTParagraph::getlistindex(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_LIST_INDEX) != 0)
 		return attrs -> list_index;
 	return 0;
 }
 
-uint32_t MCParagraph::getlistdepth(void) const
+uint32_t OXTParagraph::getlistdepth(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_LIST_STYLE) != 0)
 		return attrs -> list_depth;
 	return 0;
 }
 
-int32_t MCParagraph::getspaceabove(void) const
+int32_t OXTParagraph::getspaceabove(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_SPACE_ABOVE) != 0)
 		return attrs -> space_above;
 	return 0;
 }
 
-int32_t MCParagraph::getspacebelow(void) const
+int32_t OXTParagraph::getspacebelow(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_SPACE_BELOW) != 0)
 		return attrs -> space_below;
 	return 0;
 }
 
-int32_t MCParagraph::getborderwidth(void) const
+int32_t OXTParagraph::getborderwidth(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_BORDER_WIDTH) != 0)
 		return attrs -> border_width;
 	return 0;
 }
 
-int32_t MCParagraph::getpadding(void) const
+int32_t OXTParagraph::getpadding(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_PADDING) != 0)
 		return attrs -> padding;
@@ -644,24 +644,24 @@ int32_t MCParagraph::getpadding(void) const
 // MW-2012-03-19: [[ Bug 10069 ]] The horizontal padding is a function of the leftMargin
 //   of the field if the padding and vgrid props are not set on the paragraph but vgrid
 //   is set on the field.
-int32_t MCParagraph::gethpadding(void) const
+int32_t OXTParagraph::gethpadding(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_PADDING) != 0)
 		return attrs -> padding;
 	if ((attrs == nil || (attrs -> flags & PA_HAS_VGRID) == 0) && parent -> getflag(F_VGRID))
-		return MCU_max(0, parent -> getleftmargin() - 3);
+		return OXTU_max(0, parent -> getleftmargin() - 3);
 	return 0;
 }
 
 // MW-2012-03-19: [[ Bug 10069 ]] The vertical padding always defaults to zero.
-int32_t MCParagraph::getvpadding(void) const
+int32_t OXTParagraph::getvpadding(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_PADDING) != 0)
 		return attrs -> padding;
 	return 0;
 }
 
-int32_t MCParagraph::getfirstindent(void) const
+int32_t OXTParagraph::getfirstindent(void) const
 {
 	if (getvgrid())
 		return 0;
@@ -670,21 +670,21 @@ int32_t MCParagraph::getfirstindent(void) const
 	return parent -> getfirstindent();
 }
 
-int32_t MCParagraph::getleftindent(void) const
+int32_t OXTParagraph::getleftindent(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_LEFT_INDENT) != 0)
 		return attrs -> left_indent;
 	return 0;
 }
 
-int32_t MCParagraph::getrightindent(void) const
+int32_t OXTParagraph::getrightindent(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_RIGHT_INDENT) != 0)
 		return attrs -> right_indent;
 	return 0;
 }
 
-void MCParagraph::gettabs(uint16_t*& r_tabs, uint16_t& r_tab_count, Boolean& r_fixed) const
+void OXTParagraph::gettabs(uint16_t*& r_tabs, uint16_t& r_tab_count, Boolean& r_fixed) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_TABS) != 0)
 	{
@@ -697,7 +697,7 @@ void MCParagraph::gettabs(uint16_t*& r_tabs, uint16_t& r_tab_count, Boolean& r_f
 	r_fixed = getvgrid();
 }
 
-void MCParagraph::gettabaligns(intenum_t*& r_tab_aligns, uint16_t& r_tab_count) const
+void OXTParagraph::gettabaligns(intenum_t*& r_tab_aligns, uint16_t& r_tab_count) const
 {
     if (attrs != nil && (attrs -> flags & PA_HAS_TAB_ALIGNMENTS) != 0)
     {
@@ -708,7 +708,7 @@ void MCParagraph::gettabaligns(intenum_t*& r_tab_aligns, uint16_t& r_tab_count) 
         parent -> gettabaligns(r_tab_aligns, r_tab_count);
 }
 
-bool MCParagraph::getvgrid(void) const
+bool OXTParagraph::getvgrid(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_LIST_STYLE) != 0)
 		return false;
@@ -717,14 +717,14 @@ bool MCParagraph::getvgrid(void) const
 	return (parent -> getflags() & F_VGRID) != 0;
 }
 
-bool MCParagraph::gethgrid(void) const
+bool OXTParagraph::gethgrid(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_HGRID) != 0)
 		return attrs -> hgrid;
 	return (parent -> getflags() & F_HGRID) != 0;
 }
 
-bool MCParagraph::getdontwrap(void) const
+bool OXTParagraph::getdontwrap(void) const
 {
 	if (getvgrid())
 		return true;
@@ -738,7 +738,7 @@ bool MCParagraph::getdontwrap(void) const
 // MW-2012-03-05: [[ HiddenText ]] Compute whether the paragraph is hidden or not.
 //   If there are no attributes, its not hidden; otherwise take the value in the
 //   attrs struct.
-bool MCParagraph::gethidden(void) const
+bool OXTParagraph::gethidden(void) const
 {
 	if (attrs == nil)
 		return false;
@@ -746,7 +746,7 @@ bool MCParagraph::gethidden(void) const
 }
 
 // MW-2012-02-10: [[ FixedTable ]] Compute the fixed table width (if there is one).
-int32_t MCParagraph::gettablewidth(void) const
+int32_t OXTParagraph::gettablewidth(void) const
 {
 	if (getvgrid())
 	{
@@ -761,9 +761,9 @@ int32_t MCParagraph::gettablewidth(void) const
 	return 0;
 }
 
-MCStringRef MCParagraph::getmetadata(void) const
+OXTStringRef OXTParagraph::getmetadata(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_METADATA) && attrs -> metadata != nil)
 		return attrs -> metadata;
-    return kMCEmptyString;
+    return kOXTEmptyString;
 }

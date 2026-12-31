@@ -32,23 +32,23 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 /* The window of a stack is an element of the page (em-dc.js) */
 
-MCRectangle MCEmscriptenGetWindowRect(uint32_t p_window_id)
+OXTRectangle OXTEmscriptenGetWindowRect(uint32_t p_window_id)
 {
 	uint32_t t_left, t_top, t_right, t_bottom;
-	MCEmscriptenGetWindowRect(p_window_id, &t_left, &t_top, &t_right, &t_bottom);
+	OXTEmscriptenGetWindowRect(p_window_id, &t_left, &t_top, &t_right, &t_bottom);
 	
-	return MCRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
+	return OXTRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
 }
 
-void MCEmscriptenSetWindowRect(uint32_t p_window_id, const MCRectangle &p_rect)
+void OXTEmscriptenSetWindowRect(uint32_t p_window_id, const OXTRectangle &p_rect)
 {
-	MCEmscriptenSetWindowRect(p_window_id, p_rect.x, p_rect.y, p_rect.x + p_rect.width, p_rect.y + p_rect.height);
+	OXTEmscriptenSetWindowRect(p_window_id, p_rect.x, p_rect.y, p_rect.x + p_rect.width, p_rect.y + p_rect.height);
 }
 
-MCRectangle MCEmscriptenGetWindowFrameRect(uint32_t p_window_id)
+OXTRectangle OXTEmscriptenGetWindowFrameRect(uint32_t p_window_id)
 {
 	int32_t t_left, t_top, t_right, t_bottom;
-	MCEmscriptenGetWindowFrameRect(p_window_id, &t_left, &t_top, &t_right, &t_bottom);
+	OXTEmscriptenGetWindowFrameRect(p_window_id, &t_left, &t_top, &t_right, &t_bottom);
 
-	return MCRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
+	return OXTRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
 }

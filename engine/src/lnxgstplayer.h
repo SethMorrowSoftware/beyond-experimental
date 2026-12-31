@@ -31,7 +31,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <stdint.h>
 
-class MCGstPlayer
+class OXTGstPlayer
 {
 public:
 	// Whether GStreamer and its video library load, and gst_init_check
@@ -46,14 +46,14 @@ public:
 	// plain X (ximagesink), filling the window, as mplayer's "-vo x11
 	// -nokeepaspect" does. nil when the movie does not open: GStreamer is
 	// missing, the file is not there, or no installed plugin reads it.
-	static MCGstPlayer *Create(const char *p_location, unsigned long p_xid, bool p_xvideo);
+	static OXTGstPlayer *Create(const char *p_location, unsigned long p_xid, bool p_xvideo);
 
 	// Whether some player has reached the end of its movie (or failed)
 	// since the last call: the event loop asks, then asks each player
 	// (TakeEnded). Set from GLib's main loop, which the engine runs.
 	static bool TakeAnyEnded(void);
 
-	~MCGstPlayer(void);
+	~OXTGstPlayer(void);
 
 	void Play(void);
 	void Pause(void);
@@ -90,7 +90,7 @@ public:
 	bool HandleBusMessage(uint32_t p_type);
 
 private:
-	MCGstPlayer(void);
+	OXTGstPlayer(void);
 
 	bool Open(const char *p_uri, unsigned long p_xid, bool p_xvideo, bool p_silent);
 	void Close(void);

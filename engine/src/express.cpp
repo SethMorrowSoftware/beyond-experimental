@@ -32,7 +32,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExpression::MCExpression()
+OXTExpression::OXTExpression()
 {
 	rank = FR_VALUE;
 	line = pos = 0;
@@ -41,14 +41,14 @@ MCExpression::MCExpression()
 	right = NULL;
 }
 
-MCExpression::~MCExpression()
+OXTExpression::~OXTExpression()
 {
 	// OXT-Beyond: The parts are deleted one after the other, not each by the one that it
 	//   is in: a script can make an expression with more of them in each other than there
 	//   is room for on the stack. (Those still to be deleted are linked by their root, which
 	//   says where they are while the expression is parsed.)
-	MCExpression *t_parts = nil;
-	MCExpression *t_part = this;
+	OXTExpression *t_parts = nil;
+	OXTExpression *t_part = this;
 	while (t_part != nil)
 	{
 		if (t_part -> left != nil)
@@ -72,26 +72,26 @@ MCExpression::~MCExpression()
 	}
 }
 
-MCVarref *MCExpression::getrootvarref(void)
+OXTVarref *OXTExpression::getrootvarref(void)
 {
 	return NULL;
 }
 
-MCExpression **MCExpression::getfirst(void)
+OXTExpression **OXTExpression::getfirst(void)
 {
 	return left != nil ? &left : &right;
 }
 
-MCExpression *MCExpression::findnonstatic(void)
+OXTExpression *OXTExpression::findnonstatic(void)
 {
 	return this;
 }
 
-MCExpression *MCExpression::findnonstaticoperands(void)
+OXTExpression *OXTExpression::findnonstaticoperands(void)
 {
 	// OXT-Beyond: no room for as many as there are in each other
-	MCExpression *t_part = nil;
-	if (MCCallStackIsNearlyFull(&t_part))
+	OXTExpression *t_part = nil;
+	if (OXTCallStackIsNearlyFull(&t_part))
 		return this;
 
 	if (left != nil)
@@ -101,12 +101,12 @@ MCExpression *MCExpression::findnonstaticoperands(void)
 	return t_part;
 }
 
-bool MCExpression::evalcontainer(MCExecContext& ctxt, MCContainer& r_container)
+bool OXTExpression::evalcontainer(OXTExecContext& ctxt, OXTContainer& r_container)
 {
     return false;
 }
 
-Parse_stat MCExpression::getexps(MCScriptPoint &sp, MCExpression *earray[],
+Parse_stat OXTExpression::getexps(OXTScriptPoint &sp, OXTExpression *earray[],
                                  uint2 &ecount)
 {
 	initpoint(sp);
@@ -119,7 +119,7 @@ Parse_stat MCExpression::getexps(MCScriptPoint &sp, MCExpression *earray[],
 	{
 		while (True)
 		{
-			MCExpression *newexp = NULL;
+			OXTExpression *newexp = NULL;
 			if (sp.parseexp(False, False, &newexp) != PS_NORMAL)
 			{
 				delete newexp;
@@ -145,15 +145,15 @@ Parse_stat MCExpression::getexps(MCScriptPoint &sp, MCExpression *earray[],
 	return PS_NORMAL;
 }
 
-void MCExpression::freeexps(MCExpression *earray[], uint2 ecount)
+void OXTExpression::freeexps(OXTExpression *earray[], uint2 ecount)
 {
 	while (ecount--)
 		delete earray[ecount];
 }
 
-Parse_stat MCExpression::get0params(MCScriptPoint &sp)
+Parse_stat OXTExpression::get0params(OXTScriptPoint &sp)
 {
-	MCExpression *earray[MAX_EXP];
+	OXTExpression *earray[MAX_EXP];
 	uint2 ecount = 0;
 	if (getexps(sp, earray, ecount) != PS_NORMAL || ecount != 0)
 	{
@@ -163,7 +163,7 @@ Parse_stat MCExpression::get0params(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-Parse_stat MCExpression::gettheparam(MCScriptPoint& sp, Boolean single, MCExpression** exp)
+Parse_stat OXTExpression::gettheparam(OXTScriptPoint& sp, Boolean single, OXTExpression** exp)
 {
     initpoint(sp);
     if (sp.skip_token(SP_FACTOR, TT_OF) != PS_NORMAL)
@@ -184,7 +184,7 @@ Parse_stat MCExpression::gettheparam(MCScriptPoint& sp, Boolean single, MCExpres
 	return PS_NORMAL;
 }
 
-Parse_stat MCExpression::get0or1param(MCScriptPoint &sp, MCExpression **exp,
+Parse_stat OXTExpression::get0or1param(OXTScriptPoint &sp, OXTExpression **exp,
                                       Boolean the)
 {
 	if (the)
@@ -192,7 +192,7 @@ Parse_stat MCExpression::get0or1param(MCScriptPoint &sp, MCExpression **exp,
         return gettheparam(sp, False, exp);
 	}
 
-    MCExpression *earray[MAX_EXP];
+    OXTExpression *earray[MAX_EXP];
     uint2 ecount = 0;
     if (getexps(sp, earray, ecount) != PS_NORMAL || ecount > 1)
     {
@@ -208,7 +208,7 @@ Parse_stat MCExpression::get0or1param(MCScriptPoint &sp, MCExpression **exp,
 	return PS_NORMAL;
 }
 
-Parse_stat MCExpression::get1param(MCScriptPoint &sp, MCExpression **exp,
+Parse_stat OXTExpression::get1param(OXTScriptPoint &sp, OXTExpression **exp,
                                    Boolean the)
 {
 	if (the)
@@ -216,7 +216,7 @@ Parse_stat MCExpression::get1param(MCScriptPoint &sp, MCExpression **exp,
         return gettheparam(sp, True, exp);
 	}
     
-    MCExpression *earray[MAX_EXP];
+    OXTExpression *earray[MAX_EXP];
     uint2 ecount = 0;
     if (getexps(sp, earray, ecount) != PS_NORMAL || ecount != 1)
     {
@@ -229,15 +229,15 @@ Parse_stat MCExpression::get1param(MCScriptPoint &sp, MCExpression **exp,
     return PS_NORMAL;
 }
 
-Parse_stat MCExpression::get0or1or2params(MCScriptPoint &sp, MCExpression **exp1,
-                                            MCExpression **exp2, Boolean the)
+Parse_stat OXTExpression::get0or1or2params(OXTScriptPoint &sp, OXTExpression **exp1,
+                                            OXTExpression **exp2, Boolean the)
 {
 	if (the)
 	{
         return gettheparam(sp, False, exp1);
 	}
     
-    MCExpression *earray[MAX_EXP];
+    OXTExpression *earray[MAX_EXP];
     uint2 ecount = 0;
     if (getexps(sp, earray, ecount) != PS_NORMAL || ecount > 2)
     {
@@ -257,15 +257,15 @@ Parse_stat MCExpression::get0or1or2params(MCScriptPoint &sp, MCExpression **exp1
 	return PS_NORMAL;
 }
 
-Parse_stat MCExpression::get1or2params(MCScriptPoint &sp, MCExpression **exp1,
-                                       MCExpression **exp2, Boolean the)
+Parse_stat OXTExpression::get1or2params(OXTScriptPoint &sp, OXTExpression **exp1,
+                                       OXTExpression **exp2, Boolean the)
 {
 	if (the)
 	{
         return gettheparam(sp, True, exp1);
 	}
     
-    MCExpression *earray[MAX_EXP];
+    OXTExpression *earray[MAX_EXP];
     uint2 ecount = 0;
     if (getexps(sp, earray, ecount) != PS_NORMAL || ecount < 1 || ecount > 2)
     {
@@ -283,10 +283,10 @@ Parse_stat MCExpression::get1or2params(MCScriptPoint &sp, MCExpression **exp1,
 	return PS_NORMAL;
 }
 
-Parse_stat MCExpression::get2params(MCScriptPoint &sp, MCExpression **exp1,
-                                    MCExpression **exp2)
+Parse_stat OXTExpression::get2params(OXTScriptPoint &sp, OXTExpression **exp1,
+                                    OXTExpression **exp2)
 {
-	MCExpression *earray[MAX_EXP];
+	OXTExpression *earray[MAX_EXP];
 	uint2 ecount = 0;
 	if (getexps(sp, earray, ecount) != PS_NORMAL || ecount != 2)
 	{
@@ -298,10 +298,10 @@ Parse_stat MCExpression::get2params(MCScriptPoint &sp, MCExpression **exp1,
 	return PS_NORMAL;
 }
 
-Parse_stat MCExpression::get2or3params(MCScriptPoint &sp, MCExpression **exp1,
-                                       MCExpression **exp2, MCExpression **exp3)
+Parse_stat OXTExpression::get2or3params(OXTScriptPoint &sp, OXTExpression **exp1,
+                                       OXTExpression **exp2, OXTExpression **exp3)
 {
-	MCExpression *earray[MAX_EXP];
+	OXTExpression *earray[MAX_EXP];
 	uint2 ecount = 0;
 	if (getexps(sp, earray, ecount) != PS_NORMAL || ecount < 2 || ecount > 3)
 	{
@@ -315,10 +315,10 @@ Parse_stat MCExpression::get2or3params(MCScriptPoint &sp, MCExpression **exp1,
 	return PS_NORMAL;
 }
 
-Parse_stat MCExpression::get3params(MCScriptPoint &sp, MCExpression **exp1,
-                                    MCExpression **exp2, MCExpression **exp3)
+Parse_stat OXTExpression::get3params(OXTScriptPoint &sp, OXTExpression **exp1,
+                                    OXTExpression **exp2, OXTExpression **exp3)
 {
-	MCExpression *earray[MAX_EXP];
+	OXTExpression *earray[MAX_EXP];
 	uint2 ecount = 0;
 	if (getexps(sp, earray, ecount) != PS_NORMAL || ecount != 3)
 	{
@@ -331,11 +331,11 @@ Parse_stat MCExpression::get3params(MCScriptPoint &sp, MCExpression **exp1,
 	return PS_NORMAL;
 }
 
-Parse_stat MCExpression::get4or5params(MCScriptPoint &sp, MCExpression **exp1,
-                                       MCExpression **exp2, MCExpression **exp3,
-                                       MCExpression **exp4, MCExpression **exp5)
+Parse_stat OXTExpression::get4or5params(OXTScriptPoint &sp, OXTExpression **exp1,
+                                       OXTExpression **exp2, OXTExpression **exp3,
+                                       OXTExpression **exp4, OXTExpression **exp5)
 {
-	MCExpression *earray[MAX_EXP];
+	OXTExpression *earray[MAX_EXP];
 	uint2 ecount = 0;
 	if (getexps(sp, earray, ecount) != PS_NORMAL || ecount < 4 || ecount > 5)
 	{
@@ -351,12 +351,12 @@ Parse_stat MCExpression::get4or5params(MCScriptPoint &sp, MCExpression **exp1,
 	return PS_NORMAL;
 }
 
-Parse_stat MCExpression::get6params(MCScriptPoint &sp, MCExpression **exp1,
-                                    MCExpression **exp2, MCExpression **exp3,
-                                    MCExpression **exp4, MCExpression **exp5,
-                                    MCExpression **exp6)
+Parse_stat OXTExpression::get6params(OXTScriptPoint &sp, OXTExpression **exp1,
+                                    OXTExpression **exp2, OXTExpression **exp3,
+                                    OXTExpression **exp4, OXTExpression **exp5,
+                                    OXTExpression **exp6)
 {
-	MCExpression *earray[MAX_EXP];
+	OXTExpression *earray[MAX_EXP];
 	uint2 ecount = 0;
 	if (getexps(sp, earray, ecount) != PS_NORMAL || ecount != 6)
 	{
@@ -372,11 +372,11 @@ Parse_stat MCExpression::get6params(MCScriptPoint &sp, MCExpression **exp1,
 	return PS_NORMAL;
 }
 
-Parse_stat MCExpression::getvariableparams(MCScriptPoint &sp, uint32_t p_min_params, uint32_t p_param_count, ...)
+Parse_stat OXTExpression::getvariableparams(OXTScriptPoint &sp, uint32_t p_min_params, uint32_t p_param_count, ...)
 {
 	Parse_stat t_stat = PS_NORMAL;
 	
-	MCExpression *earray[MAX_EXP];
+	OXTExpression *earray[MAX_EXP];
 	uint16_t ecount = 0;
 	
 	va_list t_params;
@@ -390,7 +390,7 @@ Parse_stat MCExpression::getvariableparams(MCScriptPoint &sp, uint32_t p_min_par
 	else
 	{
 		for (uint32_t i = 0; i < p_param_count; i++)
-			*(va_arg(t_params, MCExpression **)) = (i < ecount) ? earray[i] : NULL;
+			*(va_arg(t_params, OXTExpression **)) = (i < ecount) ? earray[i] : NULL;
 	}
 
 	va_end(t_params);
@@ -398,7 +398,7 @@ Parse_stat MCExpression::getvariableparams(MCScriptPoint &sp, uint32_t p_min_par
 	return t_stat;
 }
 
-Parse_stat MCExpression::getparams(MCScriptPoint &sp, MCParameter **params)
+Parse_stat OXTExpression::getparams(OXTScriptPoint &sp, OXTParameter **params)
 {
 	initpoint(sp);
 	if (sp.skip_token(SP_FACTOR, TT_LPAREN) != PS_NORMAL)
@@ -408,14 +408,14 @@ Parse_stat MCExpression::getparams(MCScriptPoint &sp, MCParameter **params)
 	}
 	if (sp.skip_token(SP_FACTOR, TT_RPAREN) == PS_NORMAL)
 		return PS_NORMAL;
-	MCParameter *pptr = NULL;
+	OXTParameter *pptr = NULL;
 	while (True)
 	{
 		if (pptr == NULL)
-			*params = pptr = new (nothrow) MCParameter;
+			*params = pptr = new (nothrow) OXTParameter;
 		else
 		{
-			pptr->setnext(new MCParameter);
+			pptr->setnext(new OXTParameter);
 			pptr = pptr->getnext();
 		}
 		if (pptr->parse(sp) != PS_NORMAL)
@@ -438,35 +438,35 @@ Parse_stat MCExpression::getparams(MCScriptPoint &sp, MCParameter **params)
 		}
 		if (sp.skip_token(SP_FACTOR, TT_RPAREN) == PS_NORMAL)
 		{
-			pptr->setnext(new MCParameter);
+			pptr->setnext(new OXTParameter);
 			break;
 		}
 	}
 	return PS_NORMAL;
 }
 
-Parse_stat MCExpression::parse(MCScriptPoint &sp, Boolean the)
+Parse_stat OXTExpression::parse(OXTScriptPoint &sp, Boolean the)
 {
 	initpoint(sp);
 	return PS_NORMAL;
 }
 
-void MCExpression::eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+void OXTExpression::eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
 {
     fprintf(stderr, "ERROR: eval method for expression not implemented properly\n");
     abort();
 }
 
-void MCExpression::eval_typed(MCExecContext& ctxt, MCExecValueType p_type, void *r_value)
+void OXTExpression::eval_typed(OXTExecContext& ctxt, OXTExecValueType p_type, void *r_value)
 {
-	MCExecValue t_value;
+	OXTExecValue t_value;
 	eval_ctxt(ctxt, t_value);
 	if (!ctxt . HasError())
-		MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , p_type, r_value);
+		OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value , p_type, r_value);
 }
 
 
-void MCExpression::initpoint(MCScriptPoint &sp)
+void OXTExpression::initpoint(OXTScriptPoint &sp)
 {
 	line = sp.getline();
 	pos = sp.getpos();

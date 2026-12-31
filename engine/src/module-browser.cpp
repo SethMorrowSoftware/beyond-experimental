@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 #include "uidc.h"
 
@@ -21,15 +25,15 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF bool MCEngineRunloopWait();
-extern "C" MC_DLLEXPORT_DEF void MCEngineRunloopBreakWait();
-extern "C" MC_DLLEXPORT_DEF bool MCEngineAddRunloopAction(MCRunloopActionCallback p_callback, void *p_context, MCRunloopActionRef &r_action);
-extern "C" MC_DLLEXPORT_DEF void MCEngineRemoveRunloopAction(MCRunloopActionRef p_action);
+extern "C" OXT_DLLEXPORT_DEF bool OXTEngineRunloopWait();
+extern "C" OXT_DLLEXPORT_DEF void OXTEngineRunloopBreakWait();
+extern "C" OXT_DLLEXPORT_DEF bool OXTEngineAddRunloopAction(OXTRunloopActionCallback p_callback, void *p_context, OXTRunloopActionRef &r_action);
+extern "C" OXT_DLLEXPORT_DEF void OXTEngineRemoveRunloopAction(OXTRunloopActionRef p_action);
 
 static uinteger_t s_runloop_initialized = 0;
-static MCRunloopActionRef s_runloop_action = nil;
+static OXTRunloopActionRef s_runloop_action = nil;
 
-extern "C" bool MCEngineBrowserLibrarySetupRunloop()
+extern "C" bool OXTEngineBrowserLibrarySetupRunloop()
 {
 	bool t_success = true;
 	
@@ -37,18 +41,18 @@ extern "C" bool MCEngineBrowserLibrarySetupRunloop()
 	{
 		if (t_success)
 		{
-			MCBrowserLibrarySetWaitFunction(MCEngineRunloopWait);
-			MCBrowserLibrarySetBreakWaitFunction(MCEngineRunloopBreakWait);
+			OXTBrowserLibrarySetWaitFunction(OXTEngineRunloopWait);
+			OXTBrowserLibrarySetBreakWaitFunction(OXTEngineRunloopBreakWait);
 		}
 		
-		MCBrowserRunloopCallback t_callback;
+		OXTBrowserRunloopCallback t_callback;
 		void *t_context;
 		if (t_success)
-			t_success = MCBrowserLibraryGetRunloopCallback(t_callback, t_context);
+			t_success = OXTBrowserLibraryGetRunloopCallback(t_callback, t_context);
 		
-		MCRunloopActionRef t_action = nil;
+		OXTRunloopActionRef t_action = nil;
 		if (t_success)
-			t_success = MCEngineAddRunloopAction(t_callback, t_context, t_action);
+			t_success = OXTEngineAddRunloopAction(t_callback, t_context, t_action);
 		
 		if (t_success)
 			s_runloop_action = t_action;
@@ -60,7 +64,7 @@ extern "C" bool MCEngineBrowserLibrarySetupRunloop()
 	return t_success;
 }
 
-extern "C" void MCEngineBrowserLibraryTeardownRunloop()
+extern "C" void OXTEngineBrowserLibraryTeardownRunloop()
 {
 	if (s_runloop_initialized > 1)
 	{
@@ -68,7 +72,7 @@ extern "C" void MCEngineBrowserLibraryTeardownRunloop()
 		return;
 	}
 
-	MCEngineRemoveRunloopAction(s_runloop_action);
+	OXTEngineRemoveRunloopAction(s_runloop_action);
 	s_runloop_action = nil;
 	s_runloop_initialized = 0;
 }
@@ -77,12 +81,12 @@ extern "C" void MCEngineBrowserLibraryTeardownRunloop()
 
 extern "C" bool com_livecode_extensions_libbrowser_Initialize()
 {
-	return MCBrowserLibraryInitialize();
+	return OXTBrowserLibraryInitialize();
 }
 
 extern "C" void com_livecode_extensions_libbrowser_Finalize(void)
 {
-	MCBrowserLibraryFinalize();
+	OXTBrowserLibraryFinalize();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -38,7 +38,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // "!" it has to be as the form is, and with "^" what separates the parts has to be. It
 // is no part of what is written.
 
-struct MCDateTime
+struct OXTDateTime
 {
 	int4 year;
 	int4 month;
@@ -62,20 +62,20 @@ struct MCDateTime
 
 // The names that a language has for days and months, and its forms of dates and times. A
 // text that was not set is empty
-struct MCDateTimeLocale
+struct OXTDateTimeLocale
 {
 	// (from Sunday)
-	MCAutoStringRef weekday_names[7];
-	MCAutoStringRef abbrev_weekday_names[7];
-	MCAutoStringRef month_names[12];
-	MCAutoStringRef abbrev_month_names[12];
+	OXTAutoStringRef weekday_names[7];
+	OXTAutoStringRef abbrev_weekday_names[7];
+	OXTAutoStringRef month_names[12];
+	OXTAutoStringRef abbrev_month_names[12];
 	// Short, abbreviated and long
-	MCAutoStringRef date_formats[3];
+	OXTAutoStringRef date_formats[3];
 	// Short and long, with the words for before and after noon, and without them
-	MCAutoStringRef time_formats[2];
-	MCAutoStringRef time24_formats[2];
-	MCAutoStringRef time_morning_suffix;
-	MCAutoStringRef time_evening_suffix;
+	OXTAutoStringRef time_formats[2];
+	OXTAutoStringRef time24_formats[2];
+	OXTAutoStringRef time_morning_suffix;
+	OXTAutoStringRef time_evening_suffix;
 };
 
 // Reads a date or a time that is written in the given form, from x_offset in the text on.
@@ -85,21 +85,21 @@ struct MCDateTimeLocale
 // With p_loose a weekday and a year may be missing, a name may be abbreviated or not, and
 // what separates the parts may be missing. A year in two digits before p_century_cutoff is
 // one of the 21st century.
-bool MCDateTimeRead(const MCDateTimeLocale& p_locale, MCStringRef p_format, int4 p_century_cutoff, bool p_loose,
-					MCStringRef p_text, uindex_t& x_offset, MCDateTime& x_datetime, int& x_items);
+bool OXTDateTimeRead(const OXTDateTimeLocale& p_locale, OXTStringRef p_format, int4 p_century_cutoff, bool p_loose,
+					OXTStringRef p_text, uindex_t& x_offset, OXTDateTime& x_datetime, int& x_items);
 
 // Writes a date and time in the given form
-bool MCDateTimeWrite(const MCDateTimeLocale& p_locale, MCStringRef p_format, const MCDateTime& p_datetime, MCStringRef& r_text);
+bool OXTDateTimeWrite(const OXTDateTimeLocale& p_locale, OXTStringRef p_format, const OXTDateTime& p_datetime, OXTStringRef& r_text);
 
 // Makes 31 April 1 May, and 24:00 the next day
-void MCDateTimeNormalize(MCDateTime& x_datetime);
+void OXTDateTimeNormalize(OXTDateTime& x_datetime);
 
 // Whether each part is one that a date and a time can have
-bool MCDateTimeIsValid(const MCDateTime& p_datetime);
+bool OXTDateTimeIsValid(const OXTDateTime& p_datetime);
 
 // The systems say how a language writes dates and times with a letter for each part, as
 // many as it has digits: "dd.MM.yyyy". These give the form that says the same.
-enum class MCDateTimePattern
+enum class OXTDateTimePattern
 {
 	kWindowsDate,
 	kWindowsTime,
@@ -108,6 +108,6 @@ enum class MCDateTimePattern
 };
 
 // p_exact is put in front: "!", "^", or nothing. False if there is no form for it
-bool MCDateTimeFormatFromPattern(MCDateTimePattern p_kind, MCStringRef p_pattern, const char *p_exact, MCStringRef& r_format);
+bool OXTDateTimeFormatFromPattern(OXTDateTimePattern p_kind, OXTStringRef p_pattern, const char *p_exact, OXTStringRef& r_format);
 
 #endif

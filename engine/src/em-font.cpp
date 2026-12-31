@@ -37,49 +37,49 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "em-font.h"
 #include "textlayout.h"
 
-#define MCEMSCRIPTEN_FONT_FOLDER "/boot/standalone"
+#define OXTEMSCRIPTEN_FONT_FOLDER "/boot/standalone"
 
-bool MCEmscriptenCustomFontsInitialize()
+bool OXTEmscriptenCustomFontsInitialize()
 {
-	return MCCustomFontListInitialize();
+	return OXTCustomFontListInitialize();
 }
 
-void MCEmscriptenCustomFontsFinalize()
+void OXTEmscriptenCustomFontsFinalize()
 {
-	MCCustomFontListFinalize();
+	OXTCustomFontListFinalize();
 }
 
-static bool MCEmscriptenCreateCustomFontFromPath(MCStringRef p_path, FT_Library p_library, MCCustomFont *&r_custom_font)
+static bool OXTEmscriptenCreateCustomFontFromPath(OXTStringRef p_path, FT_Library p_library, OXTCustomFont *&r_custom_font)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_font_path;
+	OXTAutoStringRef t_font_path;
 	
-	MCAutoDataRef t_buffer;
+	OXTAutoDataRef t_buffer;
 	if (t_success)
-		t_success = MCS_loadbinaryfile(p_path, &t_buffer);
+		t_success = OXTS_loadbinaryfile(p_path, &t_buffer);
 	
-	MCCustomFont *t_font;
+	OXTCustomFont *t_font;
 	t_font = nil;
 	if (t_success)
-		t_success = MCMemoryNew(t_font);
+		t_success = OXTMemoryNew(t_font);
 	
 	if (t_success)
-		t_success = MCFreeTypeGetFontInfoFromData(p_library, *t_buffer, t_font->name, t_font->family, t_font->style);
+		t_success = OXTFreeTypeGetFontInfoFromData(p_library, *t_buffer, t_font->name, t_font->family, t_font->style);
 
 	if (t_success)
 	{
-		MCValueAssign(t_font->path, p_path);
+		OXTValueAssign(t_font->path, p_path);
 		r_custom_font = t_font;
 	}
 	else
-		MCCustomFontDelete(t_font);
+		OXTCustomFontDelete(t_font);
 	
 	return t_success;
 }
 
-static bool MCEmscriptenCustomFontLoadCallback(void *p_context, const MCSystemFolderEntry *p_entry)
+static bool OXTEmscriptenCustomFontLoadCallback(void *p_context, const OXTSystemFolderEntry *p_entry)
 {
 	FT_Library t_ft_library = reinterpret_cast<FT_Library>(p_context);
 
@@ -92,11 +92,11 @@ static bool MCEmscriptenCustomFontLoadCallback(void *p_context, const MCSystemFo
 		 * that Skia finds by the family's name (so "Arimo" drew in Arimo,
 		 * but "Arimo Bold" and a desktop name in Droid Sans). It keeps the
 		 * whole path. */
-		MCAutoStringRef t_path;
-		MCCustomFont *t_font;
-		if (MCStringFormat(&t_path, "%s/%@", MCEMSCRIPTEN_FONT_FOLDER, p_entry->name) &&
-			MCEmscriptenCreateCustomFontFromPath(*t_path, t_ft_library, t_font))
-			MCCustomFontListAddFont(t_font);
+		OXTAutoStringRef t_path;
+		OXTCustomFont *t_font;
+		if (OXTStringFormat(&t_path, "%s/%@", OXTEMSCRIPTEN_FONT_FOLDER, p_entry->name) &&
+			OXTEmscriptenCreateCustomFontFromPath(*t_path, t_ft_library, t_font))
+			OXTCustomFontListAddFont(t_font);
 	}
 
 	return true;
@@ -105,7 +105,7 @@ static bool MCEmscriptenCustomFontLoadCallback(void *p_context, const MCSystemFo
 // Parse the fonts folder (as set up by the standalone builder), locating any font files.
 // For each font file found, attempt to parse using freetype and if successful, add to the custom font list.
 // If particularly intensive, the parsing step could be moved to the IDE, which would just generate the required meta-data.
-bool MCEmscriptenCustomFontsLoad()
+bool OXTEmscriptenCustomFontsLoad()
 {
 	bool t_success;
 	t_success = true;
@@ -116,7 +116,7 @@ bool MCEmscriptenCustomFontsLoad()
 		t_success = FT_Init_FreeType(&t_ft_library) == 0;
 	
 	if (t_success)
-		t_success = MCsystem->ListFolderEntries(MCSTR(MCEMSCRIPTEN_FONT_FOLDER), MCEmscriptenCustomFontLoadCallback, t_ft_library);
+		t_success = OXTsystem->ListFolderEntries(OXTSTR(OXTEMSCRIPTEN_FONT_FOLDER), OXTEmscriptenCustomFontLoadCallback, t_ft_library);
 	
 	if (t_ft_library != nil)
 		FT_Done_FreeType(t_ft_library);
@@ -124,40 +124,40 @@ bool MCEmscriptenCustomFontsLoad()
 	return t_success;
 }
 
-/* OXT-Beyond: "start using font file" (MCScreenDC::loadfont(), em-dc.cpp).
+/* OXT-Beyond: "start using font file" (OXTScreenDC::loadfont(), em-dc.cpp).
  * The file's font joins those of the standalone's folder, as on the
  * desktop, where the engine reads the file again whenever it makes a font
  * from it. Its handle is the font in the list. */
-bool MCEmscriptenCustomFontLoadFile(MCStringRef p_path, void *&r_handle)
+bool OXTEmscriptenCustomFontLoadFile(OXTStringRef p_path, void *&r_handle)
 {
 	FT_Library t_ft_library;
 	t_ft_library = nil;
 	if (FT_Init_FreeType(&t_ft_library) != 0)
 		return false;
 
-	MCCustomFont *t_font;
+	OXTCustomFont *t_font;
 	t_font = nil;
 	bool t_success;
-	t_success = MCEmscriptenCreateCustomFontFromPath(p_path, t_ft_library, t_font);
+	t_success = OXTEmscriptenCreateCustomFontFromPath(p_path, t_ft_library, t_font);
 	FT_Done_FreeType(t_ft_library);
 	if (!t_success)
 		return false;
 
-	MCCustomFontListAddFont(t_font);
+	OXTCustomFontListAddFont(t_font);
 	r_handle = t_font;
 	return true;
 }
 
-/* OXT-Beyond: "stop using font file" (MCScreenDC::unloadfont()): the
+/* OXT-Beyond: "stop using font file" (OXTScreenDC::unloadfont()): the
  * font that "start using font file" loaded (its handle) leaves the list */
-bool MCEmscriptenCustomFontUnloadFile(void *p_handle)
+bool OXTEmscriptenCustomFontUnloadFile(void *p_handle)
 {
-	MCCustomFont *t_font;
-	t_font = static_cast<MCCustomFont *>(p_handle);
-	if (t_font == nil || !MCCustomFontListRemoveFont(t_font))
+	OXTCustomFont *t_font;
+	t_font = static_cast<OXTCustomFont *>(p_handle);
+	if (t_font == nil || !OXTCustomFontListRemoveFont(t_font))
 		return false;
 
-	MCCustomFontDelete(t_font);
+	OXTCustomFontDelete(t_font);
 	return true;
 }
 
@@ -183,7 +183,7 @@ bool MCEmscriptenCustomFontUnloadFile(void *p_handle)
  * that a stack imported on the desktop draws on the web as one imported
  * there. Those last are not as wide as their stand-ins: they draw in the
  * nearer face, not at the desktop's widths. */
-static const char * const kMCEmscriptenFontStandIns[][2] =
+static const char * const kOXTEmscriptenFontStandIns[][2] =
 {
 	{"Arial", "Arimo"},
 	{"Helvetica", "Arimo"},
@@ -206,18 +206,18 @@ static const char * const kMCEmscriptenFontStandIns[][2] =
 };
 
 /* The family that stands in for p_name, if that family is loaded */
-static bool MCEmscriptenFontStandIn(MCStringRef p_name, MCStringRef &r_family)
+static bool OXTEmscriptenFontStandIn(OXTStringRef p_name, OXTStringRef &r_family)
 {
-	for (size_t i = 0; i < sizeof(kMCEmscriptenFontStandIns) / sizeof(kMCEmscriptenFontStandIns[0]); i++)
+	for (size_t i = 0; i < sizeof(kOXTEmscriptenFontStandIns) / sizeof(kOXTEmscriptenFontStandIns[0]); i++)
 	{
-		if (!MCStringIsEqualToCString(p_name, kMCEmscriptenFontStandIns[i][0], kMCStringOptionCompareCaseless))
+		if (!OXTStringIsEqualToCString(p_name, kOXTEmscriptenFontStandIns[i][0], kOXTStringOptionCompareCaseless))
 			continue;
-		MCAutoStringRef t_family;
-		if (!MCStringCreateWithCString(kMCEmscriptenFontStandIns[i][1], &t_family))
+		OXTAutoStringRef t_family;
+		if (!OXTStringCreateWithCString(kOXTEmscriptenFontStandIns[i][1], &t_family))
 			return false;
-		if (MCCustomFontListGetStylesForName(*t_family) == 0)
+		if (OXTCustomFontListGetStylesForName(*t_family) == 0)
 			return false;
-		r_family = MCValueRetain(*t_family);
+		r_family = OXTValueRetain(*t_family);
 		return true;
 	}
 	return false;
@@ -227,106 +227,106 @@ static bool MCEmscriptenFontStandIn(MCStringRef p_name, MCStringRef &r_family)
  * that no loaded font has itself, so that a stack that checks for its
  * fonts (as HyperCard stacks did: "These fonts are missing from your
  * system: Helvetica 9...") finds them */
-static bool MCEmscriptenFontStandInNames(MCListRef p_list)
+static bool OXTEmscriptenFontStandInNames(OXTListRef p_list)
 {
-	for (size_t i = 0; i < sizeof(kMCEmscriptenFontStandIns) / sizeof(kMCEmscriptenFontStandIns[0]); i++)
+	for (size_t i = 0; i < sizeof(kOXTEmscriptenFontStandIns) / sizeof(kOXTEmscriptenFontStandIns[0]); i++)
 	{
-		MCAutoStringRef t_name;
-		if (!MCStringCreateWithCString(kMCEmscriptenFontStandIns[i][0], &t_name))
+		OXTAutoStringRef t_name;
+		if (!OXTStringCreateWithCString(kOXTEmscriptenFontStandIns[i][0], &t_name))
 			return false;
-		if (MCCustomFontListGetStylesForName(*t_name) != 0)
+		if (OXTCustomFontListGetStylesForName(*t_name) != 0)
 			continue;
-		MCAutoStringRef t_family;
-		if (!MCEmscriptenFontStandIn(*t_name, &t_family))
+		OXTAutoStringRef t_family;
+		if (!OXTEmscriptenFontStandIn(*t_name, &t_family))
 			continue;
-		if (!MCListAppend(p_list, *t_name))
+		if (!OXTListAppend(p_list, *t_name))
 			return false;
 	}
 	return true;
 }
 
-bool MCEmscriptenListFontFamilies(MCListRef& r_names)
+bool OXTEmscriptenListFontFamilies(OXTListRef& r_names)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 	
-	MCAutoStringRef t_custom_font_names;
-	if (!MCCustomFontListGetNames(&t_custom_font_names) ||
-			!MCListAppend(*t_list, *t_custom_font_names))
+	OXTAutoStringRef t_custom_font_names;
+	if (!OXTCustomFontListGetNames(&t_custom_font_names) ||
+			!OXTListAppend(*t_list, *t_custom_font_names))
 		return false;
 
 	/* OXT-Beyond: the desktop names that a loaded family stands in for */
-	if (!MCEmscriptenFontStandInNames(*t_list))
+	if (!OXTEmscriptenFontStandInNames(*t_list))
 		return false;
 	
-	return MCListCopy(*t_list, r_names);
+	return OXTListCopy(*t_list, r_names);
 }
 
-bool MCEmscriptenListFontsForFamily(MCStringRef p_family, uint32_t p_fsize, MCListRef& r_styles)
+bool OXTEmscriptenListFontsForFamily(OXTStringRef p_family, uint32_t p_fsize, OXTListRef& r_styles)
 {
 	uint32_t t_styles;
 	t_styles = 0;
 	
 	if (t_styles == 0)
-		t_styles = MCCustomFontListGetStylesForName(p_family);
+		t_styles = OXTCustomFontListGetStylesForName(p_family);
 
 	/* OXT-Beyond: a desktop name has the styles of its stand-in */
 	if (t_styles == 0)
 	{
-		MCAutoStringRef t_stand_in;
-		if (MCEmscriptenFontStandIn(p_family, &t_stand_in))
-			t_styles = MCCustomFontListGetStylesForName(*t_stand_in);
+		OXTAutoStringRef t_stand_in;
+		if (OXTEmscriptenFontStandIn(p_family, &t_stand_in))
+			t_styles = OXTCustomFontListGetStylesForName(*t_stand_in);
 	}
 	
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
-	if (t_styles & kMCCustomFontStyleRegular)
-		if (!MCListAppendCString(*t_list, "plain"))
+	if (t_styles & kOXTCustomFontStyleRegular)
+		if (!OXTListAppendCString(*t_list, "plain"))
 			return false;
-	if (t_styles & kMCCustomFontStyleBold)
-		if (!MCListAppendCString(*t_list, "bold"))
+	if (t_styles & kOXTCustomFontStyleBold)
+		if (!OXTListAppendCString(*t_list, "bold"))
 			return false;
-	if (t_styles & kMCCustomFontStyleItalic)
-		if (!MCListAppendCString(*t_list, "italic"))
+	if (t_styles & kOXTCustomFontStyleItalic)
+		if (!OXTListAppendCString(*t_list, "italic"))
 			return false;
-	if (t_styles & kMCCustomFontStyleBoldItalic)
-		if (!MCListAppendCString(*t_list, "bold-italic"))
+	if (t_styles & kOXTCustomFontStyleBoldItalic)
+		if (!OXTListAppendCString(*t_list, "bold-italic"))
 			return false;
 
-	return MCListCopy(*t_list, r_styles);
+	return OXTListCopy(*t_list, r_styles);
 }
 
 
-static bool MCEmscriptenCustomFontsCreateTypefaceFromNameAndStyle(MCStringRef p_name, bool p_bold, bool p_italic, MCSkiaTypefaceRef &r_typeface)
+static bool OXTEmscriptenCustomFontsCreateTypefaceFromNameAndStyle(OXTStringRef p_name, bool p_bold, bool p_italic, OXTSkiaTypefaceRef &r_typeface)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCCustomFont *t_font;
+	OXTCustomFont *t_font;
 	t_font = nil;
 	if (t_success)
 	{
-		t_success = MCCustomFontListLookupFont(p_name, p_bold, p_italic, t_font);
+		t_success = OXTCustomFontListLookupFont(p_name, p_bold, p_italic, t_font);
 		/* OXT-Beyond: a desktop name, in the family that stands in for it */
 		if (!t_success)
 		{
-			MCAutoStringRef t_family;
-			if (MCEmscriptenFontStandIn(p_name, &t_family))
-				t_success = MCCustomFontListLookupFont(*t_family, p_bold, p_italic, t_font);
+			OXTAutoStringRef t_family;
+			if (OXTEmscriptenFontStandIn(p_name, &t_family))
+				t_success = OXTCustomFontListLookupFont(*t_family, p_bold, p_italic, t_font);
 		}
 	}
 	
-	MCAutoDataRef t_buffer;
+	OXTAutoDataRef t_buffer;
 	if (t_success)
-		t_success = MCS_loadbinaryfile(t_font->path, &t_buffer);
+		t_success = OXTS_loadbinaryfile(t_font->path, &t_buffer);
 	
-	MCSkiaTypefaceRef t_typeface;
+	OXTSkiaTypefaceRef t_typeface;
 	t_typeface = nil;
 	if (t_success)
-		t_success = MCSkiaTypefaceCreateWithData(*t_buffer, t_typeface);
+		t_success = OXTSkiaTypefaceCreateWithData(*t_buffer, t_typeface);
 	
 	if (t_success)
 		r_typeface = t_typeface;
@@ -334,29 +334,29 @@ static bool MCEmscriptenCustomFontsCreateTypefaceFromNameAndStyle(MCStringRef p_
 	return t_success;
 }
 
-void* MCEmscriptenFontCreate(MCStringRef p_name, uint32_t p_size, bool p_bold, bool p_italic)
+void* OXTEmscriptenFontCreate(OXTStringRef p_name, uint32_t p_size, bool p_bold, bool p_italic)
 {
-	MCSkiaFont *t_font = nil;
+	OXTSkiaFont *t_font = nil;
 	
-	if (MCMemoryNew(t_font))
+	if (OXTMemoryNew(t_font))
 	{
 		t_font -> typeface = nil;
 		// MM-2012-03-06: Check to see if we have a custom font of the given style and name available
-		if (!MCEmscriptenCustomFontsCreateTypefaceFromNameAndStyle(p_name, p_bold, p_italic, t_font->typeface))
+		if (!OXTEmscriptenCustomFontsCreateTypefaceFromNameAndStyle(p_name, p_bold, p_italic, t_font->typeface))
 		{
 			/* OXT-Beyond: a desktop name, by its stand-in's family name,
 			 * as the family's own name is found below */
-			MCAutoStringRef t_stand_in;
+			OXTAutoStringRef t_stand_in;
 			bool t_made;
-			t_made = MCEmscriptenFontStandIn(p_name, &t_stand_in) &&
-				MCSkiaTypefaceCreateWithName(*t_stand_in, p_bold, p_italic, t_font->typeface);
+			t_made = OXTEmscriptenFontStandIn(p_name, &t_stand_in) &&
+				OXTSkiaTypefaceCreateWithName(*t_stand_in, p_bold, p_italic, t_font->typeface);
 			// AL-2014-09-10: [[ Bug 13335 ]] If the font does not exist, fall back to the default family
 			//  but retain the styling.
-			if (!t_made && !MCSkiaTypefaceCreateWithName(p_name, p_bold, p_italic, t_font->typeface))
-				MCSkiaTypefaceCreateWithName(nil, p_bold, p_italic, t_font->typeface);
+			if (!t_made && !OXTSkiaTypefaceCreateWithName(p_name, p_bold, p_italic, t_font->typeface))
+				OXTSkiaTypefaceCreateWithName(nil, p_bold, p_italic, t_font->typeface);
 		}
 		
-		MCAssert(t_font->typeface != NULL);
+		OXTAssert(t_font->typeface != NULL);
 		t_font->size = p_size;
 		
 		/* OXT-Beyond: an italic asked of a family with no italic face
@@ -367,44 +367,44 @@ void* MCEmscriptenFontCreate(MCStringRef p_name, uint32_t p_size, bool p_bold, b
 		 * then, as the desktop's font systems do: the drawing only, so
 		 * the text keeps the upright face's widths and wraps where it
 		 * did. */
-		t_font->synthetic_italic = p_italic && !MCSkiaTypefaceIsItalic(t_font->typeface);
+		t_font->synthetic_italic = p_italic && !OXTSkiaTypefaceIsItalic(t_font->typeface);
 	}
 	
 	return t_font;
 }
 
-void MCEmscriptenFontDestroy(void *font)
+void OXTEmscriptenFontDestroy(void *font)
 {
-	MCSkiaFont *t_font = (MCSkiaFont*)font;
+	OXTSkiaFont *t_font = (OXTSkiaFont*)font;
 	if (t_font != nil && t_font->typeface != nil)
-		MCSkiaTypefaceRelease(t_font->typeface);
-	MCMemoryDelete(font);
+		OXTSkiaTypefaceRelease(t_font->typeface);
+	OXTMemoryDelete(font);
 }
 
-void MCEmscriptenFontGetMetrics(void *p_font, float &r_ascent, float &r_descent, float &r_leading, float &r_xheight)
+void OXTEmscriptenFontGetMetrics(void *p_font, float &r_ascent, float &r_descent, float &r_leading, float &r_xheight)
 {
-	MCSkiaFont *t_font = (MCSkiaFont*)p_font;
+	OXTSkiaFont *t_font = (OXTSkiaFont*)p_font;
 	
-	/* UNCHECKED */ MCSkiaTypefaceGetMetrics(t_font->typeface, t_font->size, r_ascent, r_descent, r_leading, r_xheight);
+	/* UNCHECKED */ OXTSkiaTypefaceGetMetrics(t_font->typeface, t_font->size, r_ascent, r_descent, r_leading, r_xheight);
 }
 
-float MCEmscriptenFontMeasureText(void *p_font, const char *p_text, uint32_t p_text_length, bool p_is_unicode)
+float OXTEmscriptenFontMeasureText(void *p_font, const char *p_text, uint32_t p_text_length, bool p_is_unicode)
 {
-	MCSkiaFont *t_font = (MCSkiaFont*)p_font;
+	OXTSkiaFont *t_font = (OXTSkiaFont*)p_font;
 	
 	float t_length;
 	if (p_is_unicode)
 	{
-		/* UNCHECKED */ MCSkiaTypefaceMeasureText(t_font->typeface, t_font->size, p_text, p_text_length, true, t_length);
+		/* UNCHECKED */ OXTSkiaTypefaceMeasureText(t_font->typeface, t_font->size, p_text, p_text_length, true, t_length);
 	}
 	else
 	{
-		MCAutoStringRef t_string;
-		MCStringCreateWithCString(p_text, &t_string);
-		MCAutoStringRefAsUTF8String t_utf8_string;
+		OXTAutoStringRef t_string;
+		OXTStringCreateWithCString(p_text, &t_string);
+		OXTAutoStringRefAsUTF8String t_utf8_string;
 		/* UNCHECKED */ t_utf8_string . Lock(*t_string);
 		
-		/* UNCHECKED */ MCSkiaTypefaceMeasureText(t_font->typeface, t_font->size, *t_utf8_string, t_utf8_string.Size(), false, t_length);
+		/* UNCHECKED */ OXTSkiaTypefaceMeasureText(t_font->typeface, t_font->size, *t_utf8_string, t_utf8_string.Size(), false, t_length);
 	}
 	
 	return t_length;
@@ -419,22 +419,22 @@ float MCEmscriptenFontMeasureText(void *p_font, const char *p_text, uint32_t p_t
  * ================================================================ */
 
 bool
-MCTextLayoutInitialize()
+OXTTextLayoutInitialize()
 {
 	return false;
 }
 
 void
-MCTextLayoutFinalize()
+OXTTextLayoutFinalize()
 {
 }
 
 bool
-MCTextLayout(const unichar_t *p_chars,
+OXTTextLayout(const unichar_t *p_chars,
              uint32_t p_char_count,
-             MCFontStruct *p_font,
+             OXTFontStruct *p_font,
              bool p_right_to_left,
-             MCTextLayoutCallback p_callback,
+             OXTTextLayoutCallback p_callback,
              void *p_context)
 {
 	return false;

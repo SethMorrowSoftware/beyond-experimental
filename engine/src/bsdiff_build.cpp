@@ -25,9 +25,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool bsdiffmain(MCBsDiffInputStream *old_stream, MCBsDiffInputStream *new_stream, MCBsDiffOutputStream *patch_stream);
+static bool bsdiffmain(OXTBsDiffInputStream *old_stream, OXTBsDiffInputStream *new_stream, OXTBsDiffOutputStream *patch_stream);
 
-bool MCBsDiffBuild(MCBsDiffInputStream *p_old_stream, MCBsDiffInputStream *p_new_stream, MCBsDiffOutputStream *p_patch_stream)
+bool OXTBsDiffBuild(OXTBsDiffInputStream *p_old_stream, OXTBsDiffInputStream *p_new_stream, OXTBsDiffOutputStream *p_patch_stream)
 {
 	return bsdiffmain(p_old_stream, p_new_stream, p_patch_stream);
 }
@@ -192,7 +192,7 @@ static off_t search(off_t *I,u_char *old,off_t oldsize,
 	};
 
 	x=st+(en-st)/2;
-	if(MCMemoryCompare(old+I[x],newp,MIN(oldsize-I[x],newsize))<0) {
+	if(OXTMemoryCompare(old+I[x],newp,MIN(oldsize-I[x],newsize))<0) {
 		return search(I,old,oldsize,newp,newsize,x,en,pos);
 	} else {
 		return search(I,old,oldsize,newp,newsize,st,x,pos);
@@ -217,7 +217,7 @@ static void offtout(off_t x,u_char *buf)
 	if(x<0) buf[7]|=0x80;
 }
 
-static bool bsdiffmain(MCBsDiffInputStream *p_old_file, MCBsDiffInputStream *p_new_file, MCBsDiffOutputStream *p_patch_file)
+static bool bsdiffmain(OXTBsDiffInputStream *p_old_file, OXTBsDiffInputStream *p_new_file, OXTBsDiffOutputStream *p_patch_file)
 {
 	u_char *old,*newp;
 	off_t oldsize,newsize;
@@ -259,22 +259,22 @@ static bool bsdiffmain(MCBsDiffInputStream *p_old_file, MCBsDiffInputStream *p_n
 		oldsize = (signed)t_size;
 	}
 	if (t_success)
-		t_success = MCMemoryNewArray(oldsize + 1, old);
+		t_success = OXTMemoryNewArray(oldsize + 1, old);
 	if (t_success)
 		t_success = p_old_file -> ReadBytes(old, oldsize);
 	
 	/*if(((I=malloc((oldsize+1)*sizeof(off_t)))==NULL) ||
 		((V=malloc((oldsize+1)*sizeof(off_t)))==NULL)) err(1,NULL);*/
 	if (t_success)
-		t_success = MCMemoryNewArray(oldsize + 1, I);
+		t_success = OXTMemoryNewArray(oldsize + 1, I);
 	if (t_success)
-		t_success = MCMemoryNewArray(oldsize + 1, V);
+		t_success = OXTMemoryNewArray(oldsize + 1, V);
 
     if (t_success)
         qsufsort(I,V,old,oldsize);
 
 	/*free(V);*/
-    MCMemoryDeleteArray(V);
+    OXTMemoryDeleteArray(V);
 
 	/* Allocate newsize+1 bytes instead of newsize bytes to ensure
 		that we never try to malloc(0) and get a NULL pointer */
@@ -291,16 +291,16 @@ static bool bsdiffmain(MCBsDiffInputStream *p_old_file, MCBsDiffInputStream *p_n
 		newsize = (signed)t_size;
 	}
 	if (t_success)
-		t_success = MCMemoryNewArray(newsize + 1, newp);
+		t_success = OXTMemoryNewArray(newsize + 1, newp);
 	if (t_success)
 		t_success = p_new_file -> ReadBytes(newp, newsize);
 
 	/*if(((db=malloc(newsize+1))==NULL) ||
 		((eb=malloc(newsize+1))==NULL)) err(1,NULL);*/
 	if (t_success)
-		t_success = MCMemoryNewArray(newsize + 1, db);
+		t_success = OXTMemoryNewArray(newsize + 1, db);
 	if (t_success)
-		t_success = MCMemoryNewArray(newsize + 1, eb);
+		t_success = OXTMemoryNewArray(newsize + 1, eb);
 
 	dblen=0;
 	eblen=0;
@@ -493,11 +493,11 @@ static bool bsdiffmain(MCBsDiffInputStream *p_old_file, MCBsDiffInputStream *p_n
 	free(I);
 	free(old);
 	free(new);*/
-	MCMemoryDeleteArray(db);
-	MCMemoryDeleteArray(eb);
-	MCMemoryDeleteArray(I);
-	MCMemoryDeleteArray(old);
-	MCMemoryDeleteArray(newp);
+	OXTMemoryDeleteArray(db);
+	OXTMemoryDeleteArray(eb);
+	OXTMemoryDeleteArray(I);
+	OXTMemoryDeleteArray(old);
+	OXTMemoryDeleteArray(newp);
 
 	return t_success;
 }

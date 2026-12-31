@@ -14,7 +14,11 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#include "MCTapListener.h"
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#include "OXTTapListener.h"
 
 #include <iostream>
 
@@ -25,7 +29,7 @@ using ::testing::TestResult;
 using ::testing::TestPartResult;
 
 
-MCTapListener::MCTapListener(const char* log_file)
+OXTTapListener::OXTTapListener(const char* log_file)
 	: m_log(log_file, std::ofstream::out),
 	  m_test_part_result(TestPartResult::kSuccess, "", 0, "")
 {
@@ -39,13 +43,13 @@ MCTapListener::MCTapListener(const char* log_file)
 }
 
 
-MCTapListener::~MCTapListener()
+OXTTapListener::~OXTTapListener()
 {
 }
 
 
 // Fired before any test activity starts.
-void MCTapListener::OnTestProgramStart(const UnitTest& unit_test)
+void OXTTapListener::OnTestProgramStart(const UnitTest& unit_test)
 {
 }
 
@@ -53,7 +57,7 @@ void MCTapListener::OnTestProgramStart(const UnitTest& unit_test)
 // Fired before each iteration of tests starts.  There may be more
 // than one iteration if GTEST_FLAG(repeat) is set. iteration is the
 // iteration index, starting from 0.
-void MCTapListener::OnTestIterationStart(
+void OXTTapListener::OnTestIterationStart(
 	const UnitTest& unit_test,
 	int iteration
 )
@@ -66,20 +70,20 @@ void MCTapListener::OnTestIterationStart(
 
 
 // Fired before environment set-up for each iteration of tests starts.
-void MCTapListener::OnEnvironmentsSetUpStart(const UnitTest& unit_test)
+void OXTTapListener::OnEnvironmentsSetUpStart(const UnitTest& unit_test)
 {
 }
 
 
 // Fired after environment set-up for each iteration of tests ends.
-void MCTapListener::OnEnvironmentsSetUpEnd(const UnitTest& unit_test)
+void OXTTapListener::OnEnvironmentsSetUpEnd(const UnitTest& unit_test)
 {
 
 }
 
 
 // Fired before the test case starts.
-void MCTapListener::OnTestCaseStart(const TestCase& test_case)
+void OXTTapListener::OnTestCaseStart(const TestCase& test_case)
 {
 	if (m_log.good()) {
 		m_log << "\n### " << test_case.name() << "\n" << std::endl;
@@ -88,21 +92,21 @@ void MCTapListener::OnTestCaseStart(const TestCase& test_case)
 
 
 // Fired before the test starts.
-void MCTapListener::OnTestStart(const TestInfo& test_info)
+void OXTTapListener::OnTestStart(const TestInfo& test_info)
 {
 
 }
 
 
 // Fired after a failed assertion or a SUCCEED() invocation.
-void MCTapListener::OnTestPartResult(const TestPartResult& test_part_result)
+void OXTTapListener::OnTestPartResult(const TestPartResult& test_part_result)
 {
 	m_test_part_result = test_part_result;
 }
 
 
 // Fired after the test ends.
-void MCTapListener::OnTestEnd(const TestInfo& test_info)
+void OXTTapListener::OnTestEnd(const TestInfo& test_info)
 {
 	if (m_log.good()) {
 
@@ -148,7 +152,7 @@ void MCTapListener::OnTestEnd(const TestInfo& test_info)
 
 
 // Fired after the test case ends.
-void MCTapListener::OnTestCaseEnd(const TestCase& test_case)
+void OXTTapListener::OnTestCaseEnd(const TestCase& test_case)
 {
 	if (m_log.good()) {
 		m_log
@@ -162,19 +166,19 @@ void MCTapListener::OnTestCaseEnd(const TestCase& test_case)
 
 // Fired before environment tear-down for each iteration of tests
 // starts.
-void MCTapListener::OnEnvironmentsTearDownStart(const UnitTest& unit_test)
+void OXTTapListener::OnEnvironmentsTearDownStart(const UnitTest& unit_test)
 {
 }
 
 
 // Fired after environment tear-down for each iteration of tests ends.
-void MCTapListener::OnEnvironmentsTearDownEnd(const UnitTest& unit_test)
+void OXTTapListener::OnEnvironmentsTearDownEnd(const UnitTest& unit_test)
 {
 }
 
 
 // Fired after each iteration of tests finishes.
-void MCTapListener::OnTestIterationEnd(
+void OXTTapListener::OnTestIterationEnd(
 	const UnitTest& unit_test,
 	int iteration
 )
@@ -183,6 +187,6 @@ void MCTapListener::OnTestIterationEnd(
 
 
 // Fired after all test activities have ended.
-void MCTapListener::OnTestProgramEnd(const UnitTest& unit_test)
+void OXTTapListener::OnTestProgramEnd(const UnitTest& unit_test)
 {
 }

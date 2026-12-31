@@ -30,16 +30,16 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCImageBitmapToCGImage(MCImageBitmap *p_bitmap, bool p_copy, bool p_invert, CGImageRef &r_image);
+extern bool OXTImageBitmapToCGImage(OXTImageBitmap *p_bitmap, bool p_copy, bool p_invert, CGImageRef &r_image);
 
-void MCPlatformDoDragDrop(MCPlatformWindowRef p_window, MCPlatformAllowedDragOperations p_allowed_operations, MCImageBitmap *p_image, const MCPoint *p_image_loc, MCPlatformDragOperation& r_operation)
+void OXTPlatformDoDragDrop(OXTPlatformWindowRef p_window, OXTPlatformAllowedDragOperations p_allowed_operations, OXTImageBitmap *p_image, const OXTPoint *p_image_loc, OXTPlatformDragOperation& r_operation)
 {
 	CGImageRef t_cg_image;
 	t_cg_image = nil;
 	if (p_image != nil &&
-		!MCImageBitmapToCGImage(p_image, true, false, t_cg_image))
+		!OXTImageBitmapToCGImage(p_image, true, false, t_cg_image))
 	{
-		r_operation = kMCPlatformDragOperationNone;
+		r_operation = kOXTPlatformDragOperationNone;
 		return;
 	}
 	
@@ -48,15 +48,15 @@ void MCPlatformDoDragDrop(MCPlatformWindowRef p_window, MCPlatformAllowedDragOpe
 		uint32_t t_pixel;
 		t_pixel = 0;
 		
-		MCImageBitmap t_bitmap;
+		OXTImageBitmap t_bitmap;
 		t_bitmap . width = 1;
 		t_bitmap . height = 1;
 		t_bitmap . stride = 4;
 		t_bitmap . data = &t_pixel;
 		
-		if (!MCImageBitmapToCGImage(&t_bitmap, true, false, t_cg_image))
+		if (!OXTImageBitmapToCGImage(&t_bitmap, true, false, t_cg_image))
 		{
-			r_operation = kMCPlatformDragOperationNone;
+			r_operation = kOXTPlatformDragOperationNone;
 			return;
 		}
 	}
@@ -76,14 +76,14 @@ void MCPlatformDoDragDrop(MCPlatformWindowRef p_window, MCPlatformAllowedDragOpe
 		
 	NSDragOperation t_allowed_operations;
 	t_allowed_operations = 0;
-	if ((p_allowed_operations & kMCPlatformDragOperationCopy) != 0)
+	if ((p_allowed_operations & kOXTPlatformDragOperationCopy) != 0)
 		t_allowed_operations |= NSDragOperationCopy;
-	if ((p_allowed_operations & kMCPlatformDragOperationMove) != 0)
+	if ((p_allowed_operations & kOXTPlatformDragOperationMove) != 0)
 		t_allowed_operations |= NSDragOperationMove;
-	if ((p_allowed_operations & kMCPlatformDragOperationLink) != 0)
+	if ((p_allowed_operations & kOXTPlatformDragOperationLink) != 0)
 		t_allowed_operations |= NSDragOperationLink;
 	
-	MCMacPlatformSyncMouseBeforeDragging();
+	OXTMacPlatformSyncMouseBeforeDragging();
 	
 	// We create a private pasteboard here if the main one contains no items.
     // This is required as the OSX drag-and-drop loop requires a pasteboard to
@@ -101,28 +101,28 @@ void MCPlatformDoDragDrop(MCPlatformWindowRef p_window, MCPlatformAllowedDragOpe
     }
     
 	NSDragOperation t_op;
-	t_op = [((MCMacPlatformWindow *)p_window) -> GetView() dragImage: t_image offset: t_image_loc allowing: t_allowed_operations pasteboard: t_pboard];
+	t_op = [((OXTMacPlatformWindow *)p_window) -> GetView() dragImage: t_image offset: t_image_loc allowing: t_allowed_operations pasteboard: t_pboard];
     
 	[t_image release];
 	
-	//MCMacPlatformSyncMouseAfterTracking();
+	//OXTMacPlatformSyncMouseAfterTracking();
 	
-	r_operation = MCMacPlatformMapNSDragOperationToDragOperation(t_op);
+	r_operation = OXTMacPlatformMapNSDragOperationToDragOperation(t_op);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-NSDragOperation MCMacPlatformMapDragOperationToNSDragOperation(MCPlatformDragOperation p_operation)
+NSDragOperation OXTMacPlatformMapDragOperationToNSDragOperation(OXTPlatformDragOperation p_operation)
 {
 	switch(p_operation)
 	{
-		case kMCPlatformDragOperationNone:
+		case kOXTPlatformDragOperationNone:
 			return NSDragOperationNone;
-		case kMCPlatformDragOperationCopy:
+		case kOXTPlatformDragOperationCopy:
 			return NSDragOperationCopy;
-		case kMCPlatformDragOperationMove:
+		case kOXTPlatformDragOperationMove:
 			return NSDragOperationMove;
-		case kMCPlatformDragOperationLink:
+		case kOXTPlatformDragOperationLink:
 			return NSDragOperationLink;
 		default:
 			assert(false);
@@ -132,10 +132,10 @@ NSDragOperation MCMacPlatformMapDragOperationToNSDragOperation(MCPlatformDragOpe
 	return NSDragOperationNone;
 }
 
-NSDragOperation MCMacPlatformDragOperationForSource(MCPlatformDragOperation p_operation, NSDragOperation p_allowed)
+NSDragOperation OXTMacPlatformDragOperationForSource(OXTPlatformDragOperation p_operation, NSDragOperation p_allowed)
 {
 	NSDragOperation t_operation;
-	t_operation = MCMacPlatformMapDragOperationToNSDragOperation(p_operation);
+	t_operation = OXTMacPlatformMapDragOperationToNSDragOperation(p_operation);
 	
 	// What it only lets be copied is copied, whatever the script calls it: told
 	// that it was moved, it could delete what it has
@@ -145,20 +145,20 @@ NSDragOperation MCMacPlatformDragOperationForSource(MCPlatformDragOperation p_op
 	return t_operation;
 }
 
-MCPlatformDragOperation MCMacPlatformMapNSDragOperationToDragOperation(NSDragOperation p_operation)
+OXTPlatformDragOperation OXTMacPlatformMapNSDragOperationToDragOperation(NSDragOperation p_operation)
 {
 	// The program that something was dropped on can say anything here, more than
 	// one of them too. What it says about its own ways is taken for a copy.
 	if ((p_operation & NSDragOperationCopy) != 0)
-		return kMCPlatformDragOperationCopy;
+		return kOXTPlatformDragOperationCopy;
 	if ((p_operation & NSDragOperationMove) != 0)
-		return kMCPlatformDragOperationMove;
+		return kOXTPlatformDragOperationMove;
 	if ((p_operation & NSDragOperationLink) != 0)
-		return kMCPlatformDragOperationLink;
+		return kOXTPlatformDragOperationLink;
 	if ((p_operation & (NSDragOperationGeneric | NSDragOperationPrivate)) != 0)
-		return kMCPlatformDragOperationCopy;
+		return kOXTPlatformDragOperationCopy;
 	
-	return kMCPlatformDragOperationNone;
+	return kOXTPlatformDragOperationNone;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

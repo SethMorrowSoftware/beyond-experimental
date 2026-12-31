@@ -14,13 +14,17 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <include/cef_app.h>
 
 #include <Windows.h>
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCCefCreateApp(CefRefPtr<CefApp> &r_app);
+extern bool OXTCefCreateApp(CefRefPtr<CefApp> &r_app);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -29,7 +33,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	CefMainArgs t_args(hInstance);
 	
 	CefRefPtr<CefApp> t_app;
-	if (!MCCefCreateApp(t_app))
+	if (!OXTCefCreateApp(t_app))
 		return -1;
 	
 	return CefExecuteProcess(t_args, t_app, NULL);

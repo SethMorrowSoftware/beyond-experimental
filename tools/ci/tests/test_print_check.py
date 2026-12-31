@@ -186,20 +186,20 @@ class SavedSettingsTest(unittest.TestCase):
             self.skipTest('no C++ compiler')
         with open(os.path.join(ROOT, 'engine', 'src', 'util.cpp'), encoding='utf-8') as f:
             util = f.read()
-        function = re.search(r'^uint32_t MCDictionary::Checksum\(.*?^}$', util, re.MULTILINE | re.DOTALL).group(0)
+        function = re.search(r'^uint32_t OXTDictionary::Checksum\(.*?^}$', util, re.MULTILINE | re.DOTALL).group(0)
         sizes = (0, 1, 5000, 10000, 100000)
         with tempfile.TemporaryDirectory() as tmp:
             source, program = (os.path.join(tmp, x) for x in ('checksum.cpp', 'checksum.exe'))
             with open(source, 'w', encoding='utf-8') as f:
                 f.write('#include <cstdint>\n#include <cstdio>\n#include <initializer_list>\n'
                         'static uint8_t data[1 << 17];\n'
-                        'struct MCDictionary { static uint32_t Checksum(const void *, uint32_t); };\n' + function + '''
+                        'struct OXTDictionary { static uint32_t Checksum(const void *, uint32_t); };\n' + function + '''
 int main(void)
 {
 	for (uint32_t i = 0; i < sizeof(data); i++)
 		data[i] = (uint8_t)(i * 7 + i / 251);
 	for (uint32_t size : {%s})
-		printf("%%u\\n", (unsigned)MCDictionary::Checksum(data, size));
+		printf("%%u\\n", (unsigned)OXTDictionary::Checksum(data, size));
 	return 0;
 }
 ''' % ', '.join('%du' % x for x in sizes))

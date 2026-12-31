@@ -28,8 +28,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- undo list, crashed. Here the stack goes as that command removes it
 -- (delete stack), then a field of another stack gets the keystroke. On
 -- 0.2.7-rc.6.5 for Linux each test crashes the engine there (signal 11;
--- valgrind shows the read of the freed field in ~MCUndonode, from
--- MCField::finsertnew, the frames of his crash report).
+-- valgrind shows the read of the freed field in ~OXTUndonode, from
+-- OXTField::finsertnew, the frames of his crash report).
 
 local sFields, sTyping
 

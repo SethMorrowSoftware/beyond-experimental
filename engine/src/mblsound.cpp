@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -35,47 +39,47 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCParseParameters(MCParameter*& p_parameters, const char *p_format, ...);
+bool OXTParseParameters(OXTParameter*& p_parameters, const char *p_format, ...);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCSoundFinishedOnChannelEvent: public MCCustomEvent
+class OXTSoundFinishedOnChannelEvent: public OXTCustomEvent
 {
 public:
-	MCSoundFinishedOnChannelEvent(MCObjectHandle p_object, MCStringRef p_channel, MCStringRef p_sound)
+	OXTSoundFinishedOnChannelEvent(OXTObjectHandle p_object, OXTStringRef p_channel, OXTStringRef p_sound)
 	{
 		m_object = nil;
-		m_channel = MCValueRetain(p_channel);
-		m_sound = MCValueRetain(p_sound);
+		m_channel = OXTValueRetain(p_channel);
+		m_sound = OXTValueRetain(p_sound);
 		
 		m_object = p_object;
 	}
 	
 	void Destroy(void)
 	{
-		MCValueRelease(m_channel);
-		MCValueRelease(m_sound);
+		OXTValueRelease(m_channel);
+		OXTValueRelease(m_sound);
 		delete this;
 	}
 	
 	void Dispatch(void)
 	{
 		if (m_object.IsValid())
-			m_object->message_with_valueref_args(MCM_sound_finished_on_channel, m_channel, m_sound);
+			m_object->message_with_valueref_args(OXTM_sound_finished_on_channel, m_channel, m_sound);
 	}
 	
 private:
-	MCObjectHandle m_object;
-	MCStringRef m_channel;
-	MCStringRef m_sound;
+	OXTObjectHandle m_object;
+	OXTStringRef m_channel;
+	OXTStringRef m_sound;
 };
 
-void MCSoundPostSoundFinishedOnChannelMessage(MCStringRef p_channel, MCStringRef p_sound, MCObjectHandle p_object)
+void OXTSoundPostSoundFinishedOnChannelMessage(OXTStringRef p_channel, OXTStringRef p_sound, OXTObjectHandle p_object)
 {
-    MCCustomEvent *t_event = nil;
-    t_event = new (nothrow) MCSoundFinishedOnChannelEvent(p_object, p_channel, p_sound);
+    OXTCustomEvent *t_event = nil;
+    t_event = new (nothrow) OXTSoundFinishedOnChannelEvent(p_object, p_channel, p_sound);
     if (t_event != nil)
-        MCEventQueuePostCustom(t_event);
+        OXTEventQueuePostCustom(t_event);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -46,10 +46,10 @@ class system_files : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
-		ASSERT_TRUE(MCScriptResultInitialize());
-		MCStartupInitialize();
-		MCSecureModeInitialize();
+		ASSERT_TRUE(OXTInitialize());
+		ASSERT_TRUE(OXTScriptResultInitialize());
+		OXTStartupInitialize();
+		OXTSecureModeInitialize();
 		m_system = new SystemInMemory;
 	}
 
@@ -57,25 +57,25 @@ protected:
 	{
 		EXPECT_EQ(0, m_system->open_count) << "a file was left open";
 		delete m_system;
-		MCEngineEndAbort();
-		MCSecureModeInitialize();
-		MCStartupFinalize();
-		MCScriptResultFinalize();
-		MCFinalize();
+		OXTEngineEndAbort();
+		OXTSecureModeInitialize();
+		OXTStartupFinalize();
+		OXTScriptResultFinalize();
+		OXTFinalize();
 	}
 
 	static std::string Result(void)
 	{
-		if (MCScriptResultIsClear())
+		if (OXTScriptResultIsClear())
 			return kClear;
-		if (MCValueGetTypeCode(MCScriptResultGet()) == kMCValueTypeCodeNumber)
-			return std::to_string(MCNumberFetchAsInteger((MCNumberRef)MCScriptResultGet()));
-		MCAutoStringRef t_text;
-		EXPECT_TRUE(MCStringFormat(&t_text, "%@", MCScriptResultGet()));
+		if (OXTValueGetTypeCode(OXTScriptResultGet()) == kOXTValueTypeCodeNumber)
+			return std::to_string(OXTNumberFetchAsInteger((OXTNumberRef)OXTScriptResultGet()));
+		OXTAutoStringRef t_text;
+		EXPECT_TRUE(OXTStringFormat(&t_text, "%@", OXTScriptResultGet()));
 		return SystemInMemory::Text(*t_text);
 	}
 
-	static void Give(const char *p_text, MCAutoStringRef& r_string)
+	static void Give(const char *p_text, OXTAutoStringRef& r_string)
 	{
 		ASSERT_TRUE(SystemInMemory::Give(p_text, &r_string));
 	}
@@ -89,46 +89,46 @@ protected:
 	// The same after what was read
 	std::string LoadText(const char *p_path)
 	{
-		MCAutoStringRef t_path, t_text;
+		OXTAutoStringRef t_path, t_text;
 		Give(p_path, t_path);
-		bool t_done = MCS_loadtextfile(*t_path, &t_text);
+		bool t_done = OXTS_loadtextfile(*t_path, &t_text);
 		return (*t_text == nil ? "" : SystemInMemory::Text(*t_text)) + Answer(t_done);
 	}
 
 	std::string LoadBinary(const char *p_path)
 	{
-		MCAutoStringRef t_path;
-		MCAutoDataRef t_data;
+		OXTAutoStringRef t_path;
+		OXTAutoDataRef t_data;
 		Give(p_path, t_path);
-		bool t_done = MCS_loadbinaryfile(*t_path, &t_data);
+		bool t_done = OXTS_loadbinaryfile(*t_path, &t_data);
 		std::string t_bytes;
 		if (*t_data != nil)
-			t_bytes.assign((const char *)MCDataGetBytePtr(*t_data), MCDataGetLength(*t_data));
+			t_bytes.assign((const char *)OXTDataGetBytePtr(*t_data), OXTDataGetLength(*t_data));
 		return t_bytes + Answer(t_done);
 	}
 
 	// What a script gets of a write is the result alone
 	std::string SaveText(const char *p_path, const char *p_text)
 	{
-		MCAutoStringRef t_path, t_text;
+		OXTAutoStringRef t_path, t_text;
 		Give(p_path, t_path);
 		Give(p_text, t_text);
-		MCS_savetextfile(*t_path, *t_text);
+		OXTS_savetextfile(*t_path, *t_text);
 		return Result();
 	}
 
 	std::string SaveBinary(const char *p_path, const std::string& p_bytes)
 	{
-		MCAutoStringRef t_path;
-		MCAutoDataRef t_data;
+		OXTAutoStringRef t_path;
+		OXTAutoDataRef t_data;
 		Give(p_path, t_path);
-		EXPECT_TRUE(MCDataCreateWithBytes((const byte_t *)p_bytes.data(), p_bytes.size(), &t_data));
-		return Answer(MCS_savebinaryfile(*t_path, *t_data));
+		EXPECT_TRUE(OXTDataCreateWithBytes((const byte_t *)p_bytes.data(), p_bytes.size(), &t_data));
+		return Answer(OXTS_savebinaryfile(*t_path, *t_data));
 	}
 
-	static MCSystemFolderEntry Entry(MCStringRef p_name, int64_t p_size, bool p_is_folder)
+	static OXTSystemFolderEntry Entry(OXTStringRef p_name, int64_t p_size, bool p_is_folder)
 	{
-		MCSystemFolderEntry t_entry;
+		OXTSystemFolderEntry t_entry;
 		memset(&t_entry, 0, sizeof(t_entry));
 		t_entry.name = p_name;
 		t_entry.data_size = p_size;
@@ -149,9 +149,9 @@ protected:
 
 	static std::string Entries(bool p_files, bool p_detailed, bool p_utf8)
 	{
-		MCAutoListRef t_list;
-		MCAutoStringRef t_text;
-		if (!MCS_getentries(nil, p_files, p_detailed, p_utf8, &t_list) || !MCListCopyAsString(*t_list, &t_text))
+		OXTAutoListRef t_list;
+		OXTAutoStringRef t_text;
+		if (!OXTS_getentries(nil, p_files, p_detailed, p_utf8, &t_list) || !OXTListCopyAsString(*t_list, &t_text))
 			return "(no list)";
 		return SystemInMemory::Text(*t_text);
 	}
@@ -159,9 +159,9 @@ protected:
 	// shell(): what it gives
 	static std::string Run(const char *p_command)
 	{
-		MCAutoStringRef t_command, t_output;
+		OXTAutoStringRef t_command, t_output;
 		Give(p_command, t_command);
-		if (MCS_runcmd(*t_command, &t_output) != IO_NORMAL)
+		if (OXTS_runcmd(*t_command, &t_output) != IO_NORMAL)
 			return "(not run) " + Result();
 		return SystemInMemory::Text(*t_output) + "(run) " + Result();
 	}
@@ -179,12 +179,12 @@ TEST_F(system_files, a_file_is_read)
 	m_system->files["C:\\folder\\a.txt"] = std::string("one\r\ntwo\rthree\nfour\0five", 23);
 
 	// (the result of an earlier command goes)
-	MCScriptResultSet("earlier");
+	OXTScriptResultSet("earlier");
 	EXPECT_EQ(std::string("one\r\ntwo\rthree\nfour\0five", 23) + "(yes) (clear)", LoadBinary("C:/folder/a.txt"));
 
 	// The lines of a text end in the engine's way
 	m_system->files["C:\\folder\\a.txt"] = "one\r\ntwo\rthree\nfour";
-	MCScriptResultSet("earlier");
+	OXTScriptResultSet("earlier");
 	EXPECT_EQ("one\ntwo\nthree\nfour(yes) (clear)", LoadText("C:/folder/a.txt"));
 
 	m_system->files["C:\\here\\empty"] = "";
@@ -254,7 +254,7 @@ TEST_F(system_files, a_file_is_written)
 	EXPECT_EQ(t_bytes, m_system->files["C:\\a.txt"]);
 
 	// What an earlier command left is still there: put and export clear it first
-	MCScriptResultSet("earlier");
+	OXTScriptResultSet("earlier");
 	EXPECT_EQ("earlier", SaveText("b.txt", ""));
 	EXPECT_EQ("(yes) earlier", SaveBinary("b.txt", ""));
 	EXPECT_EQ("write C:\\here\\b.txt", m_system->opened.back());
@@ -269,10 +269,10 @@ TEST_F(system_files, a_disk_that_is_full)
 	// Most systems tell it only when the rest is written that they held back
 #if !defined(_WINDOWS_DESKTOP) && !defined(_WINDOWS_SERVER)
 	m_system->room_shows_late = true;
-	MCScriptResultClear();
+	OXTScriptResultClear();
 	EXPECT_EQ("error writing file", SaveText("C:/a.txt", "more"));
 	m_system->room = 3;
-	MCScriptResultClear();
+	OXTScriptResultClear();
 	EXPECT_EQ("(no) error writing file", SaveBinary("C:/b.txt", "more"));
 	EXPECT_EQ("mor", m_system->files["C:\\b.txt"]);
 #endif
@@ -282,7 +282,7 @@ TEST_F(system_files, a_disk_that_is_full)
 TEST_F(system_files, without_the_right_to_the_disk)
 {
 	m_system->files["C:\\a.txt"] = "old";
-	MCSecureModeRemove(MC_SECUREMODE_DISK);
+	OXTSecureModeRemove(OXT_SECUREMODE_DISK);
 	EXPECT_EQ("(no) can't open file", LoadText("C:/a.txt"));
 	EXPECT_EQ("(no) can't open file", LoadBinary("C:/a.txt"));
 	EXPECT_EQ("can't open file", SaveText("C:/a.txt", "new"));
@@ -296,21 +296,21 @@ TEST_F(system_files, lines_that_end_as_a_script_has_set)
 	static const char *s_written[] = { nullptr, "one\ntwo", "one\rtwo", "one\r\ntwo" };
 	for (intenum_t i = 1; i < 4; i++)
 	{
-		MCFilesChangeTextLineEndings(i);
+		OXTFilesChangeTextLineEndings(i);
 		EXPECT_EQ(kClear, SaveText("C:/a.txt", "one\ntwo"));
 		EXPECT_EQ(s_written[i], m_system->files["C:\\a.txt"]);
 	}
 	// (not those of a "binfile:")
 	EXPECT_EQ("(yes) (clear)", SaveBinary("C:/a.txt", "one\ntwo"));
 	EXPECT_EQ("one\ntwo", m_system->files["C:\\a.txt"]);
-	MCFilesChangeTextLineEndings(0);
+	OXTFilesChangeTextLineEndings(0);
 }
 
 // Nobody says why, and the result stays as it was
 TEST_F(system_files, a_path_that_cannot_be_made_whole)
 {
 	m_system->no_paths = true;
-	MCScriptResultSet("earlier");
+	OXTScriptResultSet("earlier");
 	EXPECT_EQ("(no) earlier", LoadText("a.txt"));
 	EXPECT_EQ("(no) earlier", LoadBinary("a.txt"));
 	EXPECT_EQ("earlier", SaveText("a.txt", "new"));
@@ -321,13 +321,13 @@ TEST_F(system_files, a_path_that_cannot_be_made_whole)
 TEST_F(system_files, scripts_that_are_stopped_read_nothing)
 {
 	m_system->files["C:\\a.txt"] = "text";
-	MCEngineAbortScripts();
+	OXTEngineAbortScripts();
 	EXPECT_EQ("(no) error reading file", LoadText("C:/a.txt"));
 	EXPECT_EQ("(no) error reading file", LoadBinary("C:/a.txt"));
 	// (they write all the same)
-	MCScriptResultClear();
+	OXTScriptResultClear();
 	EXPECT_EQ("(yes) (clear)", SaveBinary("C:/a.txt", "new"));
-	MCEngineEndAbort();
+	OXTEngineEndAbort();
 	EXPECT_EQ("new(yes) (clear)", LoadText("C:/a.txt"));
 }
 
@@ -336,7 +336,7 @@ TEST_F(system_files, scripts_that_are_stopped_read_nothing)
 
 TEST_F(system_files, a_list_of_files)
 {
-	MCAutoStringRef t_plain, t_odd, t_folder, t_up, t_here;
+	OXTAutoStringRef t_plain, t_odd, t_folder, t_up, t_here;
 	Give("a.txt", t_plain);
 	// (its u with two dots is written as two characters, as a Mac's disk does)
 	Give("b, c%u\xcc\x88\xe2\x82\xac", t_odd);
@@ -384,9 +384,9 @@ TEST_F(system_files, a_list_of_files)
 TEST_F(system_files, a_path_is_made_whole_and_short)
 {
 	auto t_whole = [](const char *p_path) {
-		MCAutoStringRef t_path, t_whole_path;
+		OXTAutoStringRef t_path, t_whole_path;
 		Give(p_path, t_path);
-		return MCS_resolvepath(*t_path, &t_whole_path) ? SystemInMemory::Text(*t_whole_path) : "(none)";
+		return OXTS_resolvepath(*t_path, &t_whole_path) ? SystemInMemory::Text(*t_whole_path) : "(none)";
 	};
 	EXPECT_EQ("C:/here", t_whole(""));
 	EXPECT_EQ("C:/here/a.txt", t_whole("a.txt"));
@@ -405,7 +405,7 @@ TEST_F(system_files, a_path_is_made_whole_and_short)
 TEST_F(system_files, a_shell_command)
 {
 	m_system->output = "one\ntwo\n";
-	MCScriptResultSet("earlier");
+	OXTScriptResultSet("earlier");
 	EXPECT_EQ("one\ntwo\n(run) (clear)", Run("dir"));
 	EXPECT_EQ("shell dir", m_system->opened.back());
 
@@ -427,21 +427,21 @@ TEST_F(system_files, a_shell_command)
 namespace
 {
 
-const char *Name(MCSWholeFileOutcome p_outcome)
+const char *Name(OXTSWholeFileOutcome p_outcome)
 {
 	switch (p_outcome)
 	{
-		case kMCSWholeFileDone:
+		case kOXTSWholeFileDone:
 			return "done";
-		case kMCSWholeFilePartRead:
+		case kOXTSWholeFilePartRead:
 			return "part read";
-		case kMCSWholeFileNoPath:
+		case kOXTSWholeFileNoPath:
 			return "no path";
-		case kMCSWholeFileNotOpened:
+		case kOXTSWholeFileNotOpened:
 			return "not opened";
-		case kMCSWholeFileNotRead:
+		case kOXTSWholeFileNotRead:
 			return "not read";
-		case kMCSWholeFileNotWritten:
+		case kOXTSWholeFileNotWritten:
 			return "not written";
 	}
 	return "?";
@@ -453,23 +453,23 @@ TEST_F(system_files, how_it_went_without_a_result)
 {
 	// (as text, and as it is)
 	auto t_read = [](const char *p_path) {
-		MCAutoStringRef t_path, t_text;
-		MCAutoDataRef t_data;
+		OXTAutoStringRef t_path, t_text;
+		OXTAutoDataRef t_data;
 		Give(p_path, t_path);
-		std::string t_as_text = Name(MCS_readtextfile(*t_path, &t_text));
-		return t_as_text + ", " + Name(MCS_readbinaryfile(*t_path, &t_data));
+		std::string t_as_text = Name(OXTS_readtextfile(*t_path, &t_text));
+		return t_as_text + ", " + Name(OXTS_readbinaryfile(*t_path, &t_data));
 	};
 	auto t_write = [](const char *p_path) {
-		MCAutoStringRef t_path, t_text;
-		MCAutoDataRef t_data;
+		OXTAutoStringRef t_path, t_text;
+		OXTAutoDataRef t_data;
 		Give(p_path, t_path);
 		Give("more", t_text);
-		EXPECT_TRUE(MCDataCreateWithBytes((const byte_t *)"more", 4, &t_data));
-		std::string t_as_text = Name(MCS_writetextfile(*t_path, *t_text, kMCStringLineEndingStyleLF));
-		return t_as_text + ", " + Name(MCS_writebinaryfile(*t_path, *t_data));
+		EXPECT_TRUE(OXTDataCreateWithBytes((const byte_t *)"more", 4, &t_data));
+		std::string t_as_text = Name(OXTS_writetextfile(*t_path, *t_text, kOXTStringLineEndingStyleLF));
+		return t_as_text + ", " + Name(OXTS_writebinaryfile(*t_path, *t_data));
 	};
 
-	MCScriptResultSet("earlier");
+	OXTScriptResultSet("earlier");
 	m_system->files["C:\\a.txt"] = "text";
 	EXPECT_EQ("done, done", t_read("C:/a.txt"));
 	EXPECT_EQ("done, done", t_write("C:/b.txt"));
@@ -495,7 +495,7 @@ TEST_F(system_files, how_it_went_without_a_result)
 	m_system->no_paths = false;
 
 	// (the right to the disk is theirs to ask for)
-	MCSecureModeRemove(MC_SECUREMODE_DISK);
+	OXTSecureModeRemove(OXT_SECUREMODE_DISK);
 	m_system->opened.clear();
 	EXPECT_EQ("not opened, not opened", t_read("C:/a.txt"));
 	EXPECT_EQ("not opened, not opened", t_write("C:/b.txt"));
@@ -506,37 +506,37 @@ TEST_F(system_files, how_it_went_without_a_result)
 
 TEST_F(system_files, the_line_ending_that_was_asked_for)
 {
-	MCAutoStringRef t_path, t_text;
+	OXTAutoStringRef t_path, t_text;
 	Give("C:/a.txt", t_path);
 	Give("one\ntwo\n", t_text);
-	EXPECT_EQ(kMCSWholeFileDone, MCS_writetextfile(*t_path, *t_text, kMCStringLineEndingStyleLF));
+	EXPECT_EQ(kOXTSWholeFileDone, OXTS_writetextfile(*t_path, *t_text, kOXTStringLineEndingStyleLF));
 	EXPECT_EQ("one\ntwo\n", m_system->files["C:\\a.txt"]);
-	EXPECT_EQ(kMCSWholeFileDone, MCS_writetextfile(*t_path, *t_text, kMCStringLineEndingStyleCR));
+	EXPECT_EQ(kOXTSWholeFileDone, OXTS_writetextfile(*t_path, *t_text, kOXTStringLineEndingStyleCR));
 	EXPECT_EQ("one\rtwo\r", m_system->files["C:\\a.txt"]);
-	EXPECT_EQ(kMCSWholeFileDone, MCS_writetextfile(*t_path, *t_text, kMCStringLineEndingStyleCRLF));
+	EXPECT_EQ(kOXTSWholeFileDone, OXTS_writetextfile(*t_path, *t_text, kOXTStringLineEndingStyleCRLF));
 	EXPECT_EQ("one\r\ntwo\r\n", m_system->files["C:\\a.txt"]);
 }
 
 TEST_F(system_files, a_shell_command_without_a_result)
 {
-	MCAutoStringRef t_command, t_output;
+	OXTAutoStringRef t_command, t_output;
 	int t_exit_code = 7;
 	Give("dir", t_command);
-	MCScriptResultSet("earlier");
+	OXTScriptResultSet("earlier");
 
 	m_system->output = "one\ntwo\n";
-	EXPECT_TRUE(MCS_shell(*t_command, &t_output, t_exit_code));
+	EXPECT_TRUE(OXTS_shell(*t_command, &t_output, t_exit_code));
 	EXPECT_EQ("one\ntwo\n", SystemInMemory::Text(*t_output));
 	EXPECT_EQ(0, t_exit_code);
 
 	m_system->exit_code = 3;
 	t_output.Reset();
-	EXPECT_TRUE(MCS_shell(*t_command, &t_output, t_exit_code));
+	EXPECT_TRUE(OXTS_shell(*t_command, &t_output, t_exit_code));
 	EXPECT_EQ(3, t_exit_code);
 
 	m_system->no_commands = true;
 	t_output.Reset();
-	EXPECT_FALSE(MCS_shell(*t_command, &t_output, t_exit_code));
+	EXPECT_FALSE(OXTS_shell(*t_command, &t_output, t_exit_code));
 	EXPECT_EQ("earlier", Result());
 }
 
@@ -547,27 +547,27 @@ namespace
 {
 
 // (It writes down what it is asked for)
-class MacInMemory : public MCMacSystemServiceInterface
+class MacInMemory : public OXTMacSystemServiceInterface
 {
 public:
 	std::string asked;
 
-	bool SetResource(MCStringRef, MCStringRef, MCStringRef, MCStringRef, MCStringRef, MCStringRef, MCStringRef&) override { return Not(); }
-	bool GetResource(MCStringRef, MCStringRef, MCStringRef, MCStringRef&, MCStringRef&) override { return Not(); }
-	bool GetResources(MCStringRef, MCStringRef, MCListRef&, MCStringRef&) override { return Not(); }
-	bool CopyResource(MCStringRef, MCStringRef, MCStringRef, MCStringRef, MCStringRef, MCStringRef&) override { return Not(); }
-	bool DeleteResource(MCStringRef, MCStringRef, MCStringRef, MCStringRef&) override { return Not(); }
-	void CopyResourceFork(MCStringRef, MCStringRef) override { Not(); }
+	bool SetResource(OXTStringRef, OXTStringRef, OXTStringRef, OXTStringRef, OXTStringRef, OXTStringRef, OXTStringRef&) override { return Not(); }
+	bool GetResource(OXTStringRef, OXTStringRef, OXTStringRef, OXTStringRef&, OXTStringRef&) override { return Not(); }
+	bool GetResources(OXTStringRef, OXTStringRef, OXTListRef&, OXTStringRef&) override { return Not(); }
+	bool CopyResource(OXTStringRef, OXTStringRef, OXTStringRef, OXTStringRef, OXTStringRef, OXTStringRef&) override { return Not(); }
+	bool DeleteResource(OXTStringRef, OXTStringRef, OXTStringRef, OXTStringRef&) override { return Not(); }
+	void CopyResourceFork(OXTStringRef, OXTStringRef) override { Not(); }
 
-	void LoadResFile(MCStringRef p_path, MCStringRef& r_data) override
+	void LoadResFile(OXTStringRef p_path, OXTStringRef& r_data) override
 	{
 		asked = "load " + SystemInMemory::Text(p_path);
-		r_data = MCValueRetain(MCSTR("the fork"));
+		r_data = OXTValueRetain(OXTSTR("the fork"));
 	}
 
-	void SaveResFile(MCStringRef p_path, MCDataRef p_data) override
+	void SaveResFile(OXTStringRef p_path, OXTDataRef p_data) override
 	{
-		asked = "save " + SystemInMemory::Text(p_path) + " " + std::to_string(MCDataGetLength(p_data));
+		asked = "save " + SystemInMemory::Text(p_path) + " " + std::to_string(OXTDataGetLength(p_data));
 	}
 
 	bool ProcessTypeIsForeground(void) override { asked = "type"; return false; }
@@ -578,28 +578,28 @@ public:
 		return false;
 	}
 
-	void Send(MCStringRef p_message, MCStringRef p_program, MCStringRef p_event, Boolean p_reply) override
+	void Send(OXTStringRef p_message, OXTStringRef p_program, OXTStringRef p_event, Boolean p_reply) override
 	{
 		asked = "send " + SystemInMemory::Text(p_message) + " to " + SystemInMemory::Text(p_program) + " with " +
 				SystemInMemory::Text(p_event) + (p_reply ? " and wait" : "");
-		MCScriptResultSet("sent");
+		OXTScriptResultSet("sent");
 	}
 
-	void Reply(MCStringRef p_message, MCStringRef p_keyword, Boolean p_error) override
+	void Reply(OXTStringRef p_message, OXTStringRef p_keyword, Boolean p_error) override
 	{
 		asked = "reply " + SystemInMemory::Text(p_message) + " " + SystemInMemory::Text(p_keyword) + (p_error ? " error" : "");
 	}
 
-	void RequestAE(MCStringRef p_message, uint2 p_kind, MCStringRef& r_value) override
+	void RequestAE(OXTStringRef p_message, uint2 p_kind, OXTStringRef& r_value) override
 	{
 		asked = "request " + SystemInMemory::Text(p_message) + " " + std::to_string(p_kind);
-		r_value = MCValueRetain(MCSTR("event"));
+		r_value = OXTValueRetain(OXTSTR("event"));
 	}
 
-	bool RequestProgram(MCStringRef p_message, MCStringRef p_program, MCStringRef& r_result) override
+	bool RequestProgram(OXTStringRef p_message, OXTStringRef p_program, OXTStringRef& r_result) override
 	{
 		asked = "request " + SystemInMemory::Text(p_message) + " from " + SystemInMemory::Text(p_program);
-		r_result = MCValueRetain(MCSTR("answer"));
+		r_result = OXTValueRetain(OXTSTR("answer"));
 		return false;
 	}
 
@@ -616,37 +616,37 @@ private:
 // A system that has none of it says so in the result, and nothing is put into "it"
 TEST_F(system_files, what_only_a_mac_does_elsewhere)
 {
-	MCAutoStringRef t_a, t_b, t_data, t_value, t_answer;
+	OXTAutoStringRef t_a, t_b, t_data, t_value, t_answer;
 	Give("a", t_a);
 	Give("b", t_b);
 
-	MCS_send(*t_a, *t_b, nil, False);
+	OXTS_send(*t_a, *t_b, nil, False);
 	EXPECT_EQ("not supported", Result());
-	MCScriptResultClear();
-	MCS_reply(*t_a, nil, False);
+	OXTScriptResultClear();
+	OXTS_reply(*t_a, nil, False);
 	EXPECT_EQ("not supported", Result());
-	MCScriptResultClear();
-	MCS_request_ae(*t_a, 1, &t_value);
+	OXTScriptResultClear();
+	OXTS_request_ae(*t_a, 1, &t_value);
 	EXPECT_EQ("not supported", Result());
-	EXPECT_TRUE(MCStringIsEmpty(*t_value));
-	MCScriptResultClear();
-	EXPECT_TRUE(MCS_request_program(*t_a, *t_b, &t_answer));
+	EXPECT_TRUE(OXTStringIsEmpty(*t_value));
+	OXTScriptResultClear();
+	EXPECT_TRUE(OXTS_request_program(*t_a, *t_b, &t_answer));
 	EXPECT_EQ("not supported", Result());
-	EXPECT_TRUE(MCStringIsEmpty(*t_answer));
+	EXPECT_TRUE(OXTStringIsEmpty(*t_answer));
 
-	MCScriptResultClear();
-	EXPECT_TRUE(MCS_processtypeisforeground());
+	OXTScriptResultClear();
+	EXPECT_TRUE(OXTS_processtypeisforeground());
 	EXPECT_EQ("not supported", Result());
-	MCScriptResultClear();
-	EXPECT_TRUE(MCS_changeprocesstype(true));
+	OXTScriptResultClear();
+	EXPECT_TRUE(OXTS_changeprocesstype(true));
 	EXPECT_EQ("not supported", Result());
 
-	MCScriptResultClear();
-	MCS_loadresfile(*t_a, &t_data);
+	OXTScriptResultClear();
+	OXTS_loadresfile(*t_a, &t_data);
 	EXPECT_EQ("not supported", Result());
 	EXPECT_EQ(nullptr, *t_data);
-	MCScriptResultClear();
-	MCS_saveresfile(*t_a, kMCEmptyData);
+	OXTScriptResultClear();
+	OXTS_saveresfile(*t_a, kOXTEmptyData);
 	EXPECT_EQ("not supported", Result());
 }
 
@@ -655,44 +655,44 @@ TEST_F(system_files, what_a_mac_does)
 {
 	MacInMemory t_mac;
 	m_system->mac = &t_mac;
-	MCAutoStringRef t_a, t_b, t_path, t_data, t_value, t_answer;
+	OXTAutoStringRef t_a, t_b, t_path, t_data, t_value, t_answer;
 	Give("a", t_a);
 	Give("b", t_b);
 	Give("C:/folder/fork", t_path);
-	MCScriptResultSet("earlier");
+	OXTScriptResultSet("earlier");
 
-	MCS_reply(*t_a, *t_b, True);
+	OXTS_reply(*t_a, *t_b, True);
 	EXPECT_EQ("reply a b error", t_mac.asked);
-	MCS_request_ae(*t_a, 2, &t_value);
+	OXTS_request_ae(*t_a, 2, &t_value);
 	EXPECT_EQ("request a 2", t_mac.asked);
 	EXPECT_EQ("event", SystemInMemory::Text(*t_value));
-	EXPECT_FALSE(MCS_request_program(*t_a, *t_b, &t_answer));
+	EXPECT_FALSE(OXTS_request_program(*t_a, *t_b, &t_answer));
 	EXPECT_EQ("request a from b", t_mac.asked);
 	EXPECT_EQ("answer", SystemInMemory::Text(*t_answer));
-	EXPECT_FALSE(MCS_processtypeisforeground());
+	EXPECT_FALSE(OXTS_processtypeisforeground());
 	EXPECT_EQ("type", t_mac.asked);
-	EXPECT_FALSE(MCS_changeprocesstype(true));
+	EXPECT_FALSE(OXTS_changeprocesstype(true));
 	EXPECT_EQ("to the front", t_mac.asked);
-	EXPECT_FALSE(MCS_changeprocesstype(false));
+	EXPECT_FALSE(OXTS_changeprocesstype(false));
 	EXPECT_EQ("to the back", t_mac.asked);
-	MCS_loadresfile(*t_path, &t_data);
+	OXTS_loadresfile(*t_path, &t_data);
 	EXPECT_EQ("load C:\\folder\\fork", t_mac.asked);
 	EXPECT_EQ("the fork", SystemInMemory::Text(*t_data));
-	MCS_saveresfile(*t_path, kMCEmptyData);
+	OXTS_saveresfile(*t_path, kOXTEmptyData);
 	EXPECT_EQ("save C:\\folder\\fork 0", t_mac.asked);
 	EXPECT_EQ("earlier", Result());
 
-	MCS_send(*t_a, *t_b, nil, True);
+	OXTS_send(*t_a, *t_b, nil, True);
 	EXPECT_EQ("send a to b with (none) and wait", t_mac.asked);
 	EXPECT_EQ("sent", Result());
 
 	// (a path that cannot be made whole is not even asked for)
 	t_mac.asked = "";
 	m_system->no_paths = true;
-	MCAutoStringRef t_no_data;
-	MCS_loadresfile(*t_path, &t_no_data);
+	OXTAutoStringRef t_no_data;
+	OXTS_loadresfile(*t_path, &t_no_data);
 	EXPECT_EQ(nullptr, *t_no_data);
-	MCS_saveresfile(*t_path, kMCEmptyData);
+	OXTS_saveresfile(*t_path, kOXTEmptyData);
 	EXPECT_EQ("", t_mac.asked);
 	EXPECT_EQ("sent", Result());
 }
@@ -703,63 +703,63 @@ TEST_F(system_files, what_a_mac_does)
 TEST_F(system_files, a_file_is_opened_at_a_place)
 {
 	m_system->files["C:\\here\\a"] = "0123456789";
-	MCAutoStringRef t_path;
+	OXTAutoStringRef t_path;
 	Give("a", t_path);
 
-	IO_handle t_file = MCS_open(*t_path, kMCOpenFileModeRead, True, False, 4);
+	IO_handle t_file = OXTS_open(*t_path, kOXTOpenFileModeRead, True, False, 4);
 	ASSERT_NE(nullptr, t_file);
-	EXPECT_EQ(4, MCS_tell(t_file));
+	EXPECT_EQ(4, OXTS_tell(t_file));
 	char t_bytes[4];
-	EXPECT_EQ(IO_NORMAL, MCS_readfixed(t_bytes, 2, t_file));
+	EXPECT_EQ(IO_NORMAL, OXTS_readfixed(t_bytes, 2, t_file));
 	EXPECT_EQ("45", std::string(t_bytes, 2));
 	uint32_t t_read = 0;
-	EXPECT_EQ(IO_NORMAL, MCS_readall(t_bytes, 4, t_file, t_read));
+	EXPECT_EQ(IO_NORMAL, OXTS_readall(t_bytes, 4, t_file, t_read));
 	EXPECT_EQ("6789", std::string(t_bytes, t_read));
-	EXPECT_TRUE(MCS_eof(t_file));
-	EXPECT_EQ(IO_EOF, MCS_readall(t_bytes, 4, t_file, t_read));
+	EXPECT_TRUE(OXTS_eof(t_file));
+	EXPECT_EQ(IO_EOF, OXTS_readall(t_bytes, 4, t_file, t_read));
 	EXPECT_EQ(0u, t_read);
-	EXPECT_EQ(IO_ERROR, MCS_readfixed(t_bytes, 1, t_file));
+	EXPECT_EQ(IO_ERROR, OXTS_readfixed(t_bytes, 1, t_file));
 
 	// Scripts that are stopped read nothing more
-	EXPECT_EQ(IO_NORMAL, MCS_seek_set(t_file, 0));
-	MCEngineAbortScripts();
-	EXPECT_EQ(IO_ERROR, MCS_readfixed(t_bytes, 1, t_file));
-	EXPECT_EQ(IO_ERROR, MCS_readall(t_bytes, 1, t_file, t_read));
-	MCEngineEndAbort();
-	EXPECT_EQ(IO_NORMAL, MCS_readfixed(t_bytes, 1, t_file));
+	EXPECT_EQ(IO_NORMAL, OXTS_seek_set(t_file, 0));
+	OXTEngineAbortScripts();
+	EXPECT_EQ(IO_ERROR, OXTS_readfixed(t_bytes, 1, t_file));
+	EXPECT_EQ(IO_ERROR, OXTS_readall(t_bytes, 1, t_file, t_read));
+	OXTEngineEndAbort();
+	EXPECT_EQ(IO_NORMAL, OXTS_readfixed(t_bytes, 1, t_file));
 	EXPECT_EQ('0', t_bytes[0]);
-	MCS_close(t_file);
+	OXTS_close(t_file);
 
 	// One that is opened to append to is at its end, whatever place it is told
-	t_file = MCS_open(*t_path, kMCOpenFileModeAppend, False, False, 4);
+	t_file = OXTS_open(*t_path, kOXTOpenFileModeAppend, False, False, 4);
 	ASSERT_NE(nullptr, t_file);
-	EXPECT_EQ(10, MCS_tell(t_file));
-	EXPECT_EQ(IO_NORMAL, MCS_write("ab", 1, 2, t_file));
-	MCS_close(t_file);
+	EXPECT_EQ(10, OXTS_tell(t_file));
+	EXPECT_EQ(IO_NORMAL, OXTS_write("ab", 1, 2, t_file));
+	OXTS_close(t_file);
 	EXPECT_EQ("0123456789ab", m_system->files["C:\\here\\a"]);
 
 	m_system->no_paths = true;
-	EXPECT_EQ(nullptr, MCS_open(*t_path, kMCOpenFileModeRead, True, False, 0));
+	EXPECT_EQ(nullptr, OXTS_open(*t_path, kOXTOpenFileModeRead, True, False, 0));
 }
 
 TEST_F(system_files, what_is_written_into_a_file)
 {
-	MCAutoStringRef t_path;
+	OXTAutoStringRef t_path;
 	Give("a", t_path);
-	IO_handle t_file = MCS_open(*t_path, kMCOpenFileModeWrite, False, False, 0);
+	IO_handle t_file = OXTS_open(*t_path, kOXTOpenFileModeWrite, False, False, 0);
 	ASSERT_NE(nullptr, t_file);
-	EXPECT_EQ(IO_NORMAL, MCS_write("0123456789", 2, 5, t_file));
-	EXPECT_EQ(IO_NORMAL, MCS_writeat("ab", 2, 3, t_file));
-	EXPECT_EQ(10, MCS_tell(t_file));
-	EXPECT_EQ(IO_NORMAL, MCS_seek_cur(t_file, -2));
-	EXPECT_EQ(IO_NORMAL, MCS_trunc(t_file));
-	EXPECT_EQ(8, MCS_fsize(t_file));
-	EXPECT_EQ(IO_ERROR, MCS_seek_cur(t_file, -20));
-	EXPECT_EQ(IO_NORMAL, MCS_seek_end(t_file, -1));
-	EXPECT_EQ(7, MCS_tell(t_file));
+	EXPECT_EQ(IO_NORMAL, OXTS_write("0123456789", 2, 5, t_file));
+	EXPECT_EQ(IO_NORMAL, OXTS_writeat("ab", 2, 3, t_file));
+	EXPECT_EQ(10, OXTS_tell(t_file));
+	EXPECT_EQ(IO_NORMAL, OXTS_seek_cur(t_file, -2));
+	EXPECT_EQ(IO_NORMAL, OXTS_trunc(t_file));
+	EXPECT_EQ(8, OXTS_fsize(t_file));
+	EXPECT_EQ(IO_ERROR, OXTS_seek_cur(t_file, -20));
+	EXPECT_EQ(IO_NORMAL, OXTS_seek_end(t_file, -1));
+	EXPECT_EQ(7, OXTS_tell(t_file));
 	m_system->room = 0;
-	EXPECT_EQ(IO_ERROR, MCS_write("x", 1, 1, t_file));
-	MCS_close(t_file);
+	EXPECT_EQ(IO_ERROR, OXTS_write("x", 1, 1, t_file));
+	OXTS_close(t_file);
 	EXPECT_EQ("012ab567", m_system->files["C:\\here\\a"]);
 }
 
@@ -769,9 +769,9 @@ TEST_F(system_files, what_is_written_into_a_file)
 TEST_F(system_files, the_time_that_was_given_last)
 {
 	m_system->now = 5;
-	EXPECT_EQ(5, MCS_time());
+	EXPECT_EQ(5, OXTS_time());
 	m_system->now = 7.5;
-	EXPECT_EQ(5, MCS_lasttime());
-	EXPECT_EQ(7.5, MCS_time());
-	EXPECT_EQ(7.5, MCS_lasttime());
+	EXPECT_EQ(5, OXTS_lasttime());
+	EXPECT_EQ(7.5, OXTS_time());
+	EXPECT_EQ(7.5, OXTS_lasttime());
 }

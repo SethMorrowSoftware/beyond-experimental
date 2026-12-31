@@ -32,8 +32,8 @@ namespace
 class closedstacks : public EngineWithObjects
 {
 protected:
-	MCStack *m_one = nil;
-	MCStack *m_two = nil;
+	OXTStack *m_one = nil;
+	OXTStack *m_two = nil;
 
 	void SetUp() override
 	{
@@ -46,22 +46,22 @@ protected:
 
 	void TearDown() override
 	{
-		MCClosedStacksFinalize();
+		OXTClosedStacksFinalize();
 		EngineWithObjects::TearDown();
 	}
 
 	// (A main stack is on the home stack)
-	static MCStack *make_main_stack(void)
+	static OXTStack *make_main_stack(void)
 	{
-		MCStack *t_stack = make_stack();
-		t_stack -> setparent(MCdispatcher -> gethome());
-		MCdispatcher -> appendstack(t_stack);
+		OXTStack *t_stack = make_stack();
+		t_stack -> setparent(OXTdispatcher -> gethome());
+		OXTdispatcher -> appendstack(t_stack);
 		return t_stack;
 	}
 
-	static bool is_there(const MCStackHandle& p_stack)
+	static bool is_there(const OXTStackHandle& p_stack)
 	{
-		return p_stack . IsValid() && MCdispatcher -> ismainstack(p_stack);
+		return p_stack . IsValid() && OXTdispatcher -> ismainstack(p_stack);
 	}
 };
 
@@ -69,38 +69,38 @@ protected:
 
 TEST_F(closedstacks, begins_with_none)
 {
-	EXPECT_FALSE(MCClosedStacksIsWaiting());
-	MCClosedStacksDestroy();
-	EXPECT_FALSE(MCClosedStacksIsWaiting());
+	EXPECT_FALSE(OXTClosedStacksIsWaiting());
+	OXTClosedStacksDestroy();
+	EXPECT_FALSE(OXTClosedStacksIsWaiting());
 	EXPECT_TRUE(is_there(m_one -> GetHandle()));
 }
 
 TEST_F(closedstacks, only_those_that_wait_go)
 {
-	MCStackHandle t_one = m_one -> GetHandle();
-	MCStackHandle t_two = m_two -> GetHandle();
-	MCClosedStacksAdd(m_two);
-	EXPECT_TRUE(MCClosedStacksIsWaiting());
+	OXTStackHandle t_one = m_one -> GetHandle();
+	OXTStackHandle t_two = m_two -> GetHandle();
+	OXTClosedStacksAdd(m_two);
+	EXPECT_TRUE(OXTClosedStacksIsWaiting());
 	EXPECT_TRUE(is_there(t_two));
 
-	MCClosedStacksDestroy();
-	EXPECT_FALSE(MCClosedStacksIsWaiting());
+	OXTClosedStacksDestroy();
+	EXPECT_FALSE(OXTClosedStacksIsWaiting());
 	EXPECT_TRUE(is_there(t_one));
 	EXPECT_FALSE(is_there(t_two));
 }
 
 TEST_F(closedstacks, one_that_opens_again_stays)
 {
-	MCStackHandle t_one = m_one -> GetHandle();
-	MCStackHandle t_two = m_two -> GetHandle();
-	MCClosedStacksAdd(m_one);
-	MCClosedStacksAdd(m_two);
-	MCClosedStacksAdd(m_one);
-	MCClosedStacksRemove(m_one);
-	EXPECT_TRUE(MCClosedStacksIsWaiting());
-	MCClosedStacksRemove(m_one);
+	OXTStackHandle t_one = m_one -> GetHandle();
+	OXTStackHandle t_two = m_two -> GetHandle();
+	OXTClosedStacksAdd(m_one);
+	OXTClosedStacksAdd(m_two);
+	OXTClosedStacksAdd(m_one);
+	OXTClosedStacksRemove(m_one);
+	EXPECT_TRUE(OXTClosedStacksIsWaiting());
+	OXTClosedStacksRemove(m_one);
 
-	MCClosedStacksDestroy();
+	OXTClosedStacksDestroy();
 	EXPECT_TRUE(is_there(t_one));
 	EXPECT_FALSE(is_there(t_two));
 }
@@ -108,16 +108,16 @@ TEST_F(closedstacks, one_that_opens_again_stays)
 // A stack that a script deletes or reverts while it waits
 TEST_F(closedstacks, one_that_is_deleted_waits_no_more)
 {
-	MCStackHandle t_one = m_one -> GetHandle();
-	MCStackHandle t_two = m_two -> GetHandle();
-	MCClosedStacksAdd(m_one);
+	OXTStackHandle t_one = m_one -> GetHandle();
+	OXTStackHandle t_two = m_two -> GetHandle();
+	OXTClosedStacksAdd(m_one);
 	ASSERT_TRUE(m_one -> del(true));
 	m_one -> scheduledelete();
-	EXPECT_FALSE(MCClosedStacksIsWaiting());
+	EXPECT_FALSE(OXTClosedStacksIsWaiting());
 
-	MCClosedStacksAdd(m_two);
+	OXTClosedStacksAdd(m_two);
 	ASSERT_TRUE(m_two -> del(true));
-	MCClosedStacksDestroy();
+	OXTClosedStacksDestroy();
 	EXPECT_FALSE(is_there(t_one));
 	EXPECT_FALSE(is_there(t_two));
 	m_two -> scheduledelete();
@@ -126,22 +126,22 @@ TEST_F(closedstacks, one_that_is_deleted_waits_no_more)
 // As when a handler of it still runs
 TEST_F(closedstacks, one_that_cannot_be_deleted_stays)
 {
-	MCStackHandle t_one = m_one -> GetHandle();
+	OXTStackHandle t_one = m_one -> GetHandle();
 	m_one -> lockforexecution();
-	MCClosedStacksAdd(m_one);
-	MCClosedStacksDestroy();
+	OXTClosedStacksAdd(m_one);
+	OXTClosedStacksDestroy();
 	m_one -> unlockforexecution();
 	EXPECT_TRUE(is_there(t_one));
-	EXPECT_FALSE(MCClosedStacksIsWaiting());
+	EXPECT_FALSE(OXTClosedStacksIsWaiting());
 }
 
 TEST_F(closedstacks, messages_are_as_they_were)
 {
 	for (Boolean t_locked : { True, False })
 	{
-		MCMessagesSetLocked(t_locked);
-		MCClosedStacksAdd(make_main_stack());
-		MCClosedStacksDestroy();
-		EXPECT_EQ(MCMessagesAreLocked(), t_locked);
+		OXTMessagesSetLocked(t_locked);
+		OXTClosedStacksAdd(make_main_stack());
+		OXTClosedStacksDestroy();
+		EXPECT_EQ(OXTMessagesAreLocked(), t_locked);
 	}
 }

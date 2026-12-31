@@ -14,20 +14,24 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_NATIVE_LAYER_ANDROID__
-#define __MC_NATIVE_LAYER_ANDROID__
+
+#ifndef __OXT_NATIVE_LAYER_ANDROID__
+#define __OXT_NATIVE_LAYER_ANDROID__
 
 #include "native-layer.h"
 
-class MCNativeLayerAndroid : public MCNativeLayer
+class OXTNativeLayerAndroid : public OXTNativeLayer
 {
 public:
     
 	virtual bool GetCanRenderToContext();
 
-    MCNativeLayerAndroid(MCObject *p_object, jobject p_view);
-    ~MCNativeLayerAndroid();
+    OXTNativeLayerAndroid(OXTObject *p_object, jobject p_view);
+    ~OXTNativeLayerAndroid();
     
 	virtual bool GetNativeView(void *&r_view);
 
@@ -42,9 +46,9 @@ private:
     virtual void doAttach();
     virtual void doDetach();
     
-	virtual bool doPaint(MCGContextRef p_context);
-	virtual void doSetGeometry(const MCRectangle &p_rect);
-	virtual void doSetViewportGeometry(const MCRectangle &p_rect);
+	virtual bool doPaint(OXTGContextRef p_context);
+	virtual void doSetGeometry(const OXTRectangle &p_rect);
+	virtual void doSetViewportGeometry(const OXTRectangle &p_rect);
 	virtual void doSetVisible(bool p_visible);
 	
     // Performs a relayering operation
@@ -53,4 +57,4 @@ private:
 	bool getParentView(jobject &r_view);
 };
 
-#endif // ifndef __MC_NATIVE_LAYER_ANDROID__
+#endif // ifndef __OXT_NATIVE_LAYER_ANDROID__

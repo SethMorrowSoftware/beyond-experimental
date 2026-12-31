@@ -34,7 +34,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 struct PickledPart
 {
-	MCNameRef name;
+	OXTNameRef name;
 	uindex_t *numbers;
 	uindex_t number_count;
 };
@@ -54,7 +54,7 @@ struct PickledShape
 
 struct PickledText: public PickledShape
 {
-	MCStringRef text;
+	OXTStringRef text;
 };
 
 struct PickledParts: public PickledShape
@@ -67,19 +67,19 @@ struct PickledRecord
 {
 	uindex_t index;
 	PickledShapeKind kind;
-	MCValueRef value;
-	MCStringRef string;
-	MCNameRef name;
-	MCTypeInfoRef type;
+	OXTValueRef value;
+	OXTStringRef string;
+	OXTNameRef name;
+	OXTTypeInfoRef type;
 	uint8_t *bytes;
 	uindex_t byte_count;
 	uindex_t *numbers;
 	uindex_t number_count;
-	MCValueRef *values;
+	OXTValueRef *values;
 	uindex_t value_count;
-	MCNameRef *names;
+	OXTNameRef *names;
 	uindex_t name_count;
-	MCTypeInfoRef *types;
+	OXTTypeInfoRef *types;
 	uindex_t type_count;
 	PickledPart *parts;
 	uindex_t part_count;
@@ -87,84 +87,84 @@ struct PickledRecord
 	uindex_t shape_count;
 };
 
-MC_PICKLE_BEGIN_RECORD(PickledPart)
-	MC_PICKLE_NAMEREF(name)
-	MC_PICKLE_ARRAY_OF_UINDEX(numbers, number_count)
-MC_PICKLE_END_RECORD()
+OXT_PICKLE_BEGIN_RECORD(PickledPart)
+	OXT_PICKLE_NAMEREF(name)
+	OXT_PICKLE_ARRAY_OF_UINDEX(numbers, number_count)
+OXT_PICKLE_END_RECORD()
 
-MC_PICKLE_BEGIN_RECORD(PickledText)
-	MC_PICKLE_STRINGREF(text)
-MC_PICKLE_END_RECORD()
+OXT_PICKLE_BEGIN_RECORD(PickledText)
+	OXT_PICKLE_STRINGREF(text)
+OXT_PICKLE_END_RECORD()
 
-MC_PICKLE_BEGIN_RECORD(PickledParts)
-	MC_PICKLE_ARRAY_OF_RECORD(PickledPart, parts, part_count)
-MC_PICKLE_END_RECORD()
+OXT_PICKLE_BEGIN_RECORD(PickledParts)
+	OXT_PICKLE_ARRAY_OF_RECORD(PickledPart, parts, part_count)
+OXT_PICKLE_END_RECORD()
 
-MC_PICKLE_BEGIN_VARIANT(PickledShape, kind)
-	MC_PICKLE_VARIANT_CASE(kPickledShapeKindText, PickledText)
-	MC_PICKLE_VARIANT_CASE(kPickledShapeKindParts, PickledParts)
-MC_PICKLE_END_VARIANT()
+OXT_PICKLE_BEGIN_VARIANT(PickledShape, kind)
+	OXT_PICKLE_VARIANT_CASE(kPickledShapeKindText, PickledText)
+	OXT_PICKLE_VARIANT_CASE(kPickledShapeKindParts, PickledParts)
+OXT_PICKLE_END_VARIANT()
 
-MC_PICKLE_BEGIN_RECORD(PickledRecord)
-	MC_PICKLE_UINDEX(index)
-	MC_PICKLE_INTENUM(PickledShapeKind, kind)
-	MC_PICKLE_VALUEREF(value)
-	MC_PICKLE_STRINGREF(string)
-	MC_PICKLE_NAMEREF(name)
-	MC_PICKLE_TYPEINFOREF(type)
-	MC_PICKLE_ARRAY_OF_BYTE(bytes, byte_count)
-	MC_PICKLE_ARRAY_OF_UINDEX(numbers, number_count)
-	MC_PICKLE_ARRAY_OF_VALUEREF(values, value_count)
-	MC_PICKLE_ARRAY_OF_NAMEREF(names, name_count)
-	MC_PICKLE_ARRAY_OF_TYPEINFOREF(types, type_count)
-	MC_PICKLE_ARRAY_OF_RECORD(PickledPart, parts, part_count)
-	MC_PICKLE_ARRAY_OF_VARIANT(PickledShape, shapes, shape_count)
-MC_PICKLE_END_RECORD()
+OXT_PICKLE_BEGIN_RECORD(PickledRecord)
+	OXT_PICKLE_UINDEX(index)
+	OXT_PICKLE_INTENUM(PickledShapeKind, kind)
+	OXT_PICKLE_VALUEREF(value)
+	OXT_PICKLE_STRINGREF(string)
+	OXT_PICKLE_NAMEREF(name)
+	OXT_PICKLE_TYPEINFOREF(type)
+	OXT_PICKLE_ARRAY_OF_BYTE(bytes, byte_count)
+	OXT_PICKLE_ARRAY_OF_UINDEX(numbers, number_count)
+	OXT_PICKLE_ARRAY_OF_VALUEREF(values, value_count)
+	OXT_PICKLE_ARRAY_OF_NAMEREF(names, name_count)
+	OXT_PICKLE_ARRAY_OF_TYPEINFOREF(types, type_count)
+	OXT_PICKLE_ARRAY_OF_RECORD(PickledPart, parts, part_count)
+	OXT_PICKLE_ARRAY_OF_VARIANT(PickledShape, shapes, shape_count)
+OXT_PICKLE_END_RECORD()
 
 struct PickledValue
 {
-	MCValueRef value;
+	OXTValueRef value;
 };
 
-MC_PICKLE_BEGIN_RECORD(PickledValue)
-	MC_PICKLE_VALUEREF(value)
-MC_PICKLE_END_RECORD()
+OXT_PICKLE_BEGIN_RECORD(PickledValue)
+	OXT_PICKLE_VALUEREF(value)
+OXT_PICKLE_END_RECORD()
 
 struct PickledType
 {
-	MCTypeInfoRef type;
+	OXTTypeInfoRef type;
 };
 
-MC_PICKLE_BEGIN_RECORD(PickledType)
-	MC_PICKLE_TYPEINFOREF(type)
-MC_PICKLE_END_RECORD()
+OXT_PICKLE_BEGIN_RECORD(PickledType)
+	OXT_PICKLE_TYPEINFOREF(type)
+OXT_PICKLE_END_RECORD()
 
 ////////////////////////////////////////////////////////////////////////////////
 
 typedef std::vector<uint8_t> Bytes;
 
-static bool Write(MCPickleRecordInfo *p_info, void *p_record, Bytes& r_bytes)
+static bool Write(OXTPickleRecordInfo *p_info, void *p_record, Bytes& r_bytes)
 {
-	MCAutoValueRefBase<MCStreamRef> t_stream;
+	OXTAutoValueRefBase<OXTStreamRef> t_stream;
 	void *t_buffer = nullptr;
 	size_t t_size = 0;
-	EXPECT_TRUE(MCMemoryOutputStreamCreate(&t_stream));
-	bool t_written = MCPickleWrite(*t_stream, p_info, p_record);
-	EXPECT_TRUE(MCMemoryOutputStreamFinish(*t_stream, t_buffer, t_size));
+	EXPECT_TRUE(OXTMemoryOutputStreamCreate(&t_stream));
+	bool t_written = OXTPickleWrite(*t_stream, p_info, p_record);
+	EXPECT_TRUE(OXTMemoryOutputStreamFinish(*t_stream, t_buffer, t_size));
 	r_bytes.assign(static_cast<uint8_t *>(t_buffer), static_cast<uint8_t *>(t_buffer) + t_size);
-	MCMemoryDeallocate(t_buffer);
+	OXTMemoryDeallocate(t_buffer);
 	return t_written;
 }
 
 // Whether the whole of the bytes makes such a record
-static bool Read(MCPickleRecordInfo *p_info, const Bytes& p_bytes, void *r_record)
+static bool Read(OXTPickleRecordInfo *p_info, const Bytes& p_bytes, void *r_record)
 {
-	MCAutoValueRefBase<MCStreamRef> t_stream;
-	EXPECT_TRUE(MCMemoryInputStreamCreate(p_bytes.data(), p_bytes.size(), &t_stream));
-	return MCPickleRead(*t_stream, p_info, r_record);
+	OXTAutoValueRefBase<OXTStreamRef> t_stream;
+	EXPECT_TRUE(OXTMemoryInputStreamCreate(p_bytes.data(), p_bytes.size(), &t_stream));
+	return OXTPickleRead(*t_stream, p_info, r_record);
 }
 
-static Bytes WrittenValue(MCValueRef p_value)
+static Bytes WrittenValue(OXTValueRef p_value)
 {
 	PickledValue t_record = { p_value };
 	Bytes t_bytes;
@@ -173,26 +173,26 @@ static Bytes WrittenValue(MCValueRef p_value)
 }
 
 // What the bytes are read as, or nil
-static MCValueRef ReadValue(const Bytes& p_bytes)
+static OXTValueRef ReadValue(const Bytes& p_bytes)
 {
 	PickledValue t_record = { nullptr };
 	if (!Read(kPickledValuePickleInfo, p_bytes, &t_record))
 	{
 		EXPECT_EQ(t_record.value, nullptr);
-		MCErrorReset();
+		OXTErrorReset();
 		return nullptr;
 	}
 	EXPECT_NE(t_record.value, nullptr);
 	return t_record.value;
 }
 
-static bool ComesBack(MCValueRef p_value)
+static bool ComesBack(OXTValueRef p_value)
 {
-	MCAutoValueRef t_read;
+	OXTAutoValueRef t_read;
 	&t_read = ReadValue(WrittenValue(p_value));
 	return *t_read != nullptr &&
-			MCValueGetTypeCode(*t_read) == MCValueGetTypeCode(p_value) &&
-			MCValueIsEqualTo(*t_read, p_value);
+			OXTValueGetTypeCode(*t_read) == OXTValueGetTypeCode(p_value) &&
+			OXTValueIsEqualTo(*t_read, p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -201,9 +201,9 @@ static bool ComesBack(MCValueRef p_value)
 // too: these are the bytes, not what comes back
 TEST(pickle, the_bytes_of_a_value)
 {
-	EXPECT_EQ(WrittenValue(kMCNull), Bytes({ 0 }));
-	EXPECT_EQ(WrittenValue(kMCTrue), Bytes({ 1 }));
-	EXPECT_EQ(WrittenValue(kMCFalse), Bytes({ 2 }));
+	EXPECT_EQ(WrittenValue(kOXTNull), Bytes({ 0 }));
+	EXPECT_EQ(WrittenValue(kOXTTrue), Bytes({ 1 }));
+	EXPECT_EQ(WrittenValue(kOXTFalse), Bytes({ 2 }));
 
 	static const struct { integer_t number; Bytes bytes; } kNumbers[] =
 	{
@@ -220,8 +220,8 @@ TEST(pickle, the_bytes_of_a_value)
 	};
 	for (const auto& t_case : kNumbers)
 	{
-		MCAutoNumberRef t_number;
-		ASSERT_TRUE(MCNumberCreateWithInteger(t_case.number, &t_number));
+		OXTAutoNumberRef t_number;
+		ASSERT_TRUE(OXTNumberCreateWithInteger(t_case.number, &t_number));
 		EXPECT_EQ(WrittenValue(*t_number), t_case.bytes) << t_case.number;
 		EXPECT_TRUE(ComesBack(*t_number)) << t_case.number;
 	}
@@ -235,48 +235,48 @@ TEST(pickle, the_bytes_of_a_value)
 	};
 	for (const auto& t_case : kReals)
 	{
-		MCAutoNumberRef t_number;
-		ASSERT_TRUE(MCNumberCreateWithReal(t_case.number, &t_number));
+		OXTAutoNumberRef t_number;
+		ASSERT_TRUE(OXTNumberCreateWithReal(t_case.number, &t_number));
 		EXPECT_EQ(WrittenValue(*t_number), t_case.bytes) << t_case.number;
 		EXPECT_TRUE(ComesBack(*t_number)) << t_case.number;
 	}
 
-	EXPECT_EQ(WrittenValue(MCNAME("ab")), Bytes({ 12, 2, 'a', 'b' }));
-	EXPECT_EQ(WrittenValue(MCSTR("ab")), Bytes({ 13, 2, 'a', 'b' }));
-	EXPECT_EQ(WrittenValue(kMCEmptyString), Bytes({ 13, 0 }));
+	EXPECT_EQ(WrittenValue(OXTNAME("ab")), Bytes({ 12, 2, 'a', 'b' }));
+	EXPECT_EQ(WrittenValue(OXTSTR("ab")), Bytes({ 13, 2, 'a', 'b' }));
+	EXPECT_EQ(WrittenValue(kOXTEmptyString), Bytes({ 13, 0 }));
 
 	// (texts are UTF-8: this one is an e with an accent)
 	unichar_t t_accent = 0xe9;
-	MCAutoStringRef t_text;
-	ASSERT_TRUE(MCStringCreateWithChars(&t_accent, 1, &t_text));
+	OXTAutoStringRef t_text;
+	ASSERT_TRUE(OXTStringCreateWithChars(&t_accent, 1, &t_text));
 	EXPECT_EQ(WrittenValue(*t_text), Bytes({ 13, 2, 0xc3, 0xa9 }));
 	EXPECT_TRUE(ComesBack(*t_text));
 
-	MCAutoDataRef t_data;
-	ASSERT_TRUE(MCDataCreateWithBytes(reinterpret_cast<const byte_t *>("\x00\xff"), 2, &t_data));
+	OXTAutoDataRef t_data;
+	ASSERT_TRUE(OXTDataCreateWithBytes(reinterpret_cast<const byte_t *>("\x00\xff"), 2, &t_data));
 	EXPECT_EQ(WrittenValue(*t_data), Bytes({ 14, 2, 0, 0xff }));
 	EXPECT_TRUE(ComesBack(*t_data));
-	EXPECT_TRUE(ComesBack(kMCEmptyData));
+	EXPECT_TRUE(ComesBack(kOXTEmptyData));
 
-	MCAutoArrayRef t_array;
-	ASSERT_TRUE(MCArrayCreateMutable(&t_array));
-	ASSERT_TRUE(MCArrayStoreValue(*t_array, false, MCNAME("k"), kMCTrue));
+	OXTAutoArrayRef t_array;
+	ASSERT_TRUE(OXTArrayCreateMutable(&t_array));
+	ASSERT_TRUE(OXTArrayStoreValue(*t_array, false, OXTNAME("k"), kOXTTrue));
 	EXPECT_EQ(WrittenValue(*t_array), Bytes({ 15, 1, 1, 'k', 1 }));
 	EXPECT_TRUE(ComesBack(*t_array));
-	EXPECT_TRUE(ComesBack(kMCEmptyArray));
+	EXPECT_TRUE(ComesBack(kOXTEmptyArray));
 
-	MCAutoProperListRef t_list;
-	ASSERT_TRUE(MCProperListCreateMutable(&t_list));
-	ASSERT_TRUE(MCProperListPushElementOntoBack(*t_list, kMCNull));
-	ASSERT_TRUE(MCProperListPushElementOntoBack(*t_list, kMCFalse));
+	OXTAutoProperListRef t_list;
+	ASSERT_TRUE(OXTProperListCreateMutable(&t_list));
+	ASSERT_TRUE(OXTProperListPushElementOntoBack(*t_list, kOXTNull));
+	ASSERT_TRUE(OXTProperListPushElementOntoBack(*t_list, kOXTFalse));
 	EXPECT_EQ(WrittenValue(*t_list), Bytes({ 16, 2, 0, 2 }));
 	EXPECT_TRUE(ComesBack(*t_list));
-	EXPECT_TRUE(ComesBack(kMCEmptyProperList));
+	EXPECT_TRUE(ComesBack(kOXTEmptyProperList));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool TypeComesBack(MCTypeInfoRef p_type)
+static bool TypeComesBack(OXTTypeInfoRef p_type)
 {
 	PickledType t_written = { p_type };
 	PickledType t_read = { nullptr };
@@ -286,7 +286,7 @@ static bool TypeComesBack(MCTypeInfoRef p_type)
 		t_read.type == nullptr)
 		return false;
 	bool t_same = t_read.type == p_type;
-	MCPickleRelease(kPickledTypePickleInfo, &t_read);
+	OXTPickleRelease(kPickledTypePickleInfo, &t_read);
 	EXPECT_EQ(t_read.type, nullptr);
 	// and the same as a value
 	return t_same && ComesBack(p_type);
@@ -294,24 +294,24 @@ static bool TypeComesBack(MCTypeInfoRef p_type)
 
 TEST(pickle, types_come_back)
 {
-	MCTypeInfoRef t_simple[] =
+	OXTTypeInfoRef t_simple[] =
 	{
-		kMCAnyTypeInfo, kMCNullTypeInfo, kMCBooleanTypeInfo, kMCNumberTypeInfo, kMCNameTypeInfo,
-		kMCStringTypeInfo, kMCDataTypeInfo, kMCArrayTypeInfo, kMCProperListTypeInfo
+		kOXTAnyTypeInfo, kOXTNullTypeInfo, kOXTBooleanTypeInfo, kOXTNumberTypeInfo, kOXTNameTypeInfo,
+		kOXTStringTypeInfo, kOXTDataTypeInfo, kOXTArrayTypeInfo, kOXTProperListTypeInfo
 	};
 	for (size_t i = 0; i < sizeof(t_simple) / sizeof(t_simple[0]); i++)
 		EXPECT_TRUE(TypeComesBack(t_simple[i])) << i;
 
-	MCAutoTypeInfoRef t_named, t_optional, t_alias, t_handler;
-	ASSERT_TRUE(MCNamedTypeInfoCreate(MCNAME("org.example.test.pickled"), &t_named));
-	ASSERT_TRUE(MCOptionalTypeInfoCreate(*t_named, &t_optional));
-	ASSERT_TRUE(MCAliasTypeInfoCreate(MCNAME("other"), kMCDataTypeInfo, &t_alias));
-	MCHandlerTypeFieldInfo t_parameters[] =
+	OXTAutoTypeInfoRef t_named, t_optional, t_alias, t_handler;
+	ASSERT_TRUE(OXTNamedTypeInfoCreate(OXTNAME("org.example.test.pickled"), &t_named));
+	ASSERT_TRUE(OXTOptionalTypeInfoCreate(*t_named, &t_optional));
+	ASSERT_TRUE(OXTAliasTypeInfoCreate(OXTNAME("other"), kOXTDataTypeInfo, &t_alias));
+	OXTHandlerTypeFieldInfo t_parameters[] =
 	{
-		{ kMCStringTypeInfo, kMCHandlerTypeFieldModeIn },
-		{ *t_optional, kMCHandlerTypeFieldModeInOut },
+		{ kOXTStringTypeInfo, kOXTHandlerTypeFieldModeIn },
+		{ *t_optional, kOXTHandlerTypeFieldModeInOut },
 	};
-	ASSERT_TRUE(MCHandlerTypeInfoCreate(t_parameters, 2, kMCNullTypeInfo, &t_handler));
+	ASSERT_TRUE(OXTHandlerTypeInfoCreate(t_parameters, 2, kOXTNullTypeInfo, &t_handler));
 	EXPECT_TRUE(TypeComesBack(*t_named));
 	EXPECT_TRUE(TypeComesBack(*t_optional));
 	EXPECT_TRUE(TypeComesBack(*t_alias));
@@ -322,14 +322,14 @@ TEST(pickle, types_come_back)
 // alone, and what was read then had no type at all.
 TEST(pickle, types_that_have_no_bytes_are_refused)
 {
-	MCRecordTypeFieldInfo t_field = { MCNAME("one"), kMCStringTypeInfo };
-	MCAutoTypeInfoRef t_record, t_optional, t_error, t_custom;
-	ASSERT_TRUE(MCRecordTypeInfoCreate(&t_field, 1, &t_record));
-	ASSERT_TRUE(MCOptionalTypeInfoCreate(*t_record, &t_optional));
-	ASSERT_TRUE(MCErrorTypeInfoCreate(MCNAME("test"), MCSTR("text"), &t_error));
-	MCValueCustomCallbacks t_callbacks = {};
-	ASSERT_TRUE(MCCustomTypeInfoCreate(kMCNullTypeInfo, &t_callbacks, &t_custom));
-	for (MCTypeInfoRef t_type : { *t_record, *t_optional, *t_error, *t_custom })
+	OXTRecordTypeFieldInfo t_field = { OXTNAME("one"), kOXTStringTypeInfo };
+	OXTAutoTypeInfoRef t_record, t_optional, t_error, t_custom;
+	ASSERT_TRUE(OXTRecordTypeInfoCreate(&t_field, 1, &t_record));
+	ASSERT_TRUE(OXTOptionalTypeInfoCreate(*t_record, &t_optional));
+	ASSERT_TRUE(OXTErrorTypeInfoCreate(OXTNAME("test"), OXTSTR("text"), &t_error));
+	OXTValueCustomCallbacks t_callbacks = {};
+	ASSERT_TRUE(OXTCustomTypeInfoCreate(kOXTNullTypeInfo, &t_callbacks, &t_custom));
+	for (OXTTypeInfoRef t_type : { *t_record, *t_optional, *t_error, *t_custom })
 	{
 		PickledType t_written = { t_type };
 		PickledValue t_value = { t_type };
@@ -337,7 +337,7 @@ TEST(pickle, types_that_have_no_bytes_are_refused)
 		EXPECT_FALSE(Write(kPickledTypePickleInfo, &t_written, t_bytes));
 		EXPECT_FALSE(Write(kPickledValuePickleInfo, &t_value, t_bytes));
 	}
-	MCErrorReset();
+	OXTErrorReset();
 
 	// a record's, an error's, what may be nothing or a record's; and no kind
 	for (const Bytes& t_bytes : { Bytes({ 29 }), Bytes({ 31 }), Bytes({ 19, 29 }), Bytes({ 32 }), Bytes({ 255 }) })
@@ -347,7 +347,7 @@ TEST(pickle, types_that_have_no_bytes_are_refused)
 		EXPECT_EQ(t_read.type, nullptr);
 		EXPECT_EQ(ReadValue(t_bytes), nullptr) << unsigned(t_bytes[0]);
 	}
-	MCErrorReset();
+	OXTErrorReset();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -358,37 +358,37 @@ class Maker: public Numbers
 public:
 	explicit Maker(uint64_t p_seed) : Numbers(p_seed) {}
 
-	void text(MCStringRef& r_text)
+	void text(OXTStringRef& r_text)
 	{
 		unichar_t t_chars[6];
 		uindex_t t_count = below(7);
 		for (uindex_t i = 0; i < t_count; i++)
 			t_chars[i] = below(4) == 0 ? 0x3b1 + below(20) : 'a' + below(26);
-		ASSERT_TRUE(MCStringCreateWithChars(t_chars, t_count, r_text));
+		ASSERT_TRUE(OXTStringCreateWithChars(t_chars, t_count, r_text));
 	}
 
-	void name(MCNameRef& r_name)
+	void name(OXTNameRef& r_name)
 	{
-		MCAutoStringRef t_text;
+		OXTAutoStringRef t_text;
 		text(&t_text);
-		ASSERT_TRUE(MCNameCreate(*t_text, r_name));
+		ASSERT_TRUE(OXTNameCreate(*t_text, r_name));
 	}
 
-	void type(MCTypeInfoRef& r_type)
+	void type(OXTTypeInfoRef& r_type)
 	{
-		MCAutoTypeInfoRef t_base;
-		MCNewAutoNameRef t_name;
+		OXTAutoTypeInfoRef t_base;
+		OXTNewAutoNameRef t_name;
 		switch (below(4))
 		{
 		case 0:
-			r_type = MCValueRetain(kMCStringTypeInfo);
+			r_type = OXTValueRetain(kOXTStringTypeInfo);
 			break;
 		case 1:
-			r_type = MCValueRetain(kMCAnyTypeInfo);
+			r_type = OXTValueRetain(kOXTAnyTypeInfo);
 			break;
 		case 2:
 			type(&t_base);
-			ASSERT_TRUE(MCOptionalTypeInfoCreate(*t_base, r_type));
+			ASSERT_TRUE(OXTOptionalTypeInfoCreate(*t_base, r_type));
 			break;
 		default:
 			// (one without a name is the same as no other)
@@ -398,30 +398,30 @@ public:
 				t_name.Reset();
 				name(&t_name);
 			}
-			while (MCNameIsEmpty(*t_name));
-			ASSERT_TRUE(MCAliasTypeInfoCreate(*t_name, *t_base, r_type));
+			while (OXTNameIsEmpty(*t_name));
+			ASSERT_TRUE(OXTAliasTypeInfoCreate(*t_name, *t_base, r_type));
 			break;
 		}
 	}
 
-	void value(MCValueRef& r_value, int p_depth = 3)
+	void value(OXTValueRef& r_value, int p_depth = 3)
 	{
 		switch (below(p_depth == 0 ? 7 : 9))
 		{
 		case 0:
-			r_value = MCValueRetain(below(2) == 0 ? static_cast<MCValueRef>(kMCNull) : kMCTrue);
+			r_value = OXTValueRetain(below(2) == 0 ? static_cast<OXTValueRef>(kOXTNull) : kOXTTrue);
 			break;
 		case 1:
-			ASSERT_TRUE(MCNumberCreateWithInteger(integer_t(below(UINT32_MAX) >> below(32)), reinterpret_cast<MCNumberRef&>(r_value)));
+			ASSERT_TRUE(OXTNumberCreateWithInteger(integer_t(below(UINT32_MAX) >> below(32)), reinterpret_cast<OXTNumberRef&>(r_value)));
 			break;
 		case 2:
-			ASSERT_TRUE(MCNumberCreateWithReal(integer_t(below(UINT32_MAX)) / 1024.0, reinterpret_cast<MCNumberRef&>(r_value)));
+			ASSERT_TRUE(OXTNumberCreateWithReal(integer_t(below(UINT32_MAX)) / 1024.0, reinterpret_cast<OXTNumberRef&>(r_value)));
 			break;
 		case 3:
-			text(reinterpret_cast<MCStringRef&>(r_value));
+			text(reinterpret_cast<OXTStringRef&>(r_value));
 			break;
 		case 4:
-			name(reinterpret_cast<MCNameRef&>(r_value));
+			name(reinterpret_cast<OXTNameRef&>(r_value));
 			break;
 		case 5:
 			{
@@ -429,36 +429,36 @@ public:
 				uindex_t t_count = below(6);
 				for (uindex_t i = 0; i < t_count; i++)
 					t_bytes[i] = below(256);
-				ASSERT_TRUE(MCDataCreateWithBytes(t_bytes, t_count, reinterpret_cast<MCDataRef&>(r_value)));
+				ASSERT_TRUE(OXTDataCreateWithBytes(t_bytes, t_count, reinterpret_cast<OXTDataRef&>(r_value)));
 			}
 			break;
 		case 6:
-			type(reinterpret_cast<MCTypeInfoRef&>(r_value));
+			type(reinterpret_cast<OXTTypeInfoRef&>(r_value));
 			break;
 		case 7:
 			{
-				MCAutoArrayRef t_array;
-				ASSERT_TRUE(MCArrayCreateMutable(&t_array));
+				OXTAutoArrayRef t_array;
+				ASSERT_TRUE(OXTArrayCreateMutable(&t_array));
 				for (uindex_t i = below(5); i > 0; i--)
 				{
-					MCNewAutoNameRef t_key;
-					MCAutoValueRef t_element;
+					OXTNewAutoNameRef t_key;
+					OXTAutoValueRef t_element;
 					name(&t_key);
 					value(&t_element, p_depth - 1);
-					ASSERT_TRUE(MCArrayStoreValue(*t_array, true, *t_key, *t_element));
+					ASSERT_TRUE(OXTArrayStoreValue(*t_array, true, *t_key, *t_element));
 				}
 				r_value = t_array.Take();
 			}
 			break;
 		default:
 			{
-				MCAutoProperListRef t_list;
-				ASSERT_TRUE(MCProperListCreateMutable(&t_list));
+				OXTAutoProperListRef t_list;
+				ASSERT_TRUE(OXTProperListCreateMutable(&t_list));
 				for (uindex_t i = below(5); i > 0; i--)
 				{
-					MCAutoValueRef t_element;
+					OXTAutoValueRef t_element;
 					value(&t_element, p_depth - 1);
-					ASSERT_TRUE(MCProperListPushElementOntoBack(*t_list, *t_element));
+					ASSERT_TRUE(OXTProperListPushElementOntoBack(*t_list, *t_element));
 				}
 				r_value = t_list.Take();
 			}
@@ -470,7 +470,7 @@ public:
 	void many(T*& r_things, uindex_t& r_count, void (Maker::*p_make)(T&))
 	{
 		uindex_t t_count = below(4);
-		ASSERT_TRUE(MCMemoryNewArray(t_count, r_things, r_count));
+		ASSERT_TRUE(OXTMemoryNewArray(t_count, r_things, r_count));
 		for (uindex_t i = 0; i < t_count; i++)
 			(this->*p_make)(r_things[i]);
 	}
@@ -485,7 +485,7 @@ public:
 		r_byte = below(256);
 	}
 
-	void any(MCValueRef& r_value)
+	void any(OXTValueRef& r_value)
 	{
 		value(r_value, 2);
 	}
@@ -501,7 +501,7 @@ public:
 		if (below(2) == 0)
 		{
 			PickledText *t_text;
-			ASSERT_TRUE(MCMemoryNew(t_text));
+			ASSERT_TRUE(OXTMemoryNew(t_text));
 			t_text->kind = kPickledShapeKindText;
 			text(t_text->text);
 			r_shape = t_text;
@@ -509,7 +509,7 @@ public:
 		else
 		{
 			PickledParts *t_parts;
-			ASSERT_TRUE(MCMemoryNew(t_parts));
+			ASSERT_TRUE(OXTMemoryNew(t_parts));
 			t_parts->kind = kPickledShapeKindParts;
 			many(t_parts->parts, t_parts->part_count, &Maker::part);
 			r_shape = t_parts;
@@ -518,7 +518,7 @@ public:
 
 	void record(PickledRecord& r_record)
 	{
-		MCMemoryClear(r_record);
+		OXTMemoryClear(r_record);
 		number(r_record.index);
 		r_record.kind = below(2) == 0 ? kPickledShapeKindText : kPickledShapeKindParts;
 		value(r_record.value);
@@ -540,7 +540,7 @@ static bool SameParts(PickledPart *p_left, uindex_t p_left_count, PickledPart *p
 	if (p_left_count != p_right_count)
 		return false;
 	for (uindex_t i = 0; i < p_left_count; i++)
-		if (!MCValueIsEqualTo(p_left[i].name, p_right[i].name) ||
+		if (!OXTValueIsEqualTo(p_left[i].name, p_right[i].name) ||
 			p_left[i].number_count != p_right[i].number_count ||
 			memcmp(p_left[i].numbers, p_right[i].numbers, p_left[i].number_count * sizeof(uindex_t)) != 0)
 			return false;
@@ -553,7 +553,7 @@ static bool SameValues(T *p_left, uindex_t p_left_count, T *p_right, uindex_t p_
 	if (p_left_count != p_right_count)
 		return false;
 	for (uindex_t i = 0; i < p_left_count; i++)
-		if (!MCValueIsEqualTo(p_left[i], p_right[i]))
+		if (!OXTValueIsEqualTo(p_left[i], p_right[i]))
 			return false;
 	return true;
 }
@@ -563,7 +563,7 @@ static bool SameShape(PickledShape *p_left, PickledShape *p_right)
 	if (p_left->kind != p_right->kind)
 		return false;
 	if (p_left->kind == kPickledShapeKindText)
-		return MCValueIsEqualTo(static_cast<PickledText *>(p_left)->text, static_cast<PickledText *>(p_right)->text);
+		return OXTValueIsEqualTo(static_cast<PickledText *>(p_left)->text, static_cast<PickledText *>(p_right)->text);
 	PickledParts *t_left = static_cast<PickledParts *>(p_left), *t_right = static_cast<PickledParts *>(p_right);
 	return SameParts(t_left->parts, t_left->part_count, t_right->parts, t_right->part_count);
 }
@@ -572,10 +572,10 @@ static void ExpectSame(const PickledRecord& p_left, const PickledRecord& p_right
 {
 	EXPECT_EQ(p_left.index, p_right.index);
 	EXPECT_EQ(p_left.kind, p_right.kind);
-	EXPECT_TRUE(MCValueIsEqualTo(p_left.value, p_right.value));
-	EXPECT_TRUE(MCValueIsEqualTo(p_left.string, p_right.string));
-	EXPECT_TRUE(MCValueIsEqualTo(p_left.name, p_right.name));
-	EXPECT_TRUE(MCValueIsEqualTo(p_left.type, p_right.type));
+	EXPECT_TRUE(OXTValueIsEqualTo(p_left.value, p_right.value));
+	EXPECT_TRUE(OXTValueIsEqualTo(p_left.string, p_right.string));
+	EXPECT_TRUE(OXTValueIsEqualTo(p_left.name, p_right.name));
+	EXPECT_TRUE(OXTValueIsEqualTo(p_left.type, p_right.type));
 	ASSERT_EQ(p_left.byte_count, p_right.byte_count);
 	EXPECT_EQ(memcmp(p_left.bytes, p_right.bytes, p_left.byte_count), 0);
 	ASSERT_EQ(p_left.number_count, p_right.number_count);
@@ -621,15 +621,15 @@ TEST(pickle, made_up_records)
 			return;
 		Bytes t_bytes, t_again;
 		ASSERT_TRUE(Write(kPickledRecordPickleInfo, &t_made, t_bytes));
-		MCMemoryClear(t_read);
+		OXTMemoryClear(t_read);
 		ASSERT_TRUE(Read(kPickledRecordPickleInfo, t_bytes, &t_read));
 		ExpectSame(t_made, t_read);
-		MCPickleRelease(kPickledRecordPickleInfo, &t_read);
+		OXTPickleRelease(kPickledRecordPickleInfo, &t_read);
 		ExpectReleased(t_read);
 
 		for (size_t t_length = 0; t_length < t_bytes.size(); t_length++)
 		{
-			MCMemoryClear(t_read);
+			OXTMemoryClear(t_read);
 			EXPECT_FALSE(Read(kPickledRecordPickleInfo, Bytes(t_bytes.begin(), t_bytes.begin() + t_length), &t_read)) << t_length;
 			ExpectReleased(t_read);
 		}
@@ -639,17 +639,17 @@ TEST(pickle, made_up_records)
 			Bytes t_damaged(t_bytes);
 			for (int j = t_maker.below(3); j >= 0; j--)
 				t_damaged[t_maker.below(uindex_t(t_damaged.size()))] = t_maker.below(3) == 0 ? 0xff : t_maker.below(256);
-			MCMemoryClear(t_read);
+			OXTMemoryClear(t_read);
 			if (Read(kPickledRecordPickleInfo, t_damaged, &t_read))
 			{
 				// (all of it is there, so it can be written)
 				EXPECT_TRUE(Write(kPickledRecordPickleInfo, &t_read, t_again)) << i;
-				MCPickleRelease(kPickledRecordPickleInfo, &t_read);
+				OXTPickleRelease(kPickledRecordPickleInfo, &t_read);
 			}
 			ExpectReleased(t_read);
 		}
-		MCErrorReset();
-		MCPickleRelease(kPickledRecordPickleInfo, &t_made);
+		OXTErrorReset();
+		OXTPickleRelease(kPickledRecordPickleInfo, &t_made);
 	}
 }
 
@@ -667,12 +667,12 @@ TEST(pickle, more_than_there_is)
 	EXPECT_FALSE(Read(kPickledPartPickleInfo, { 0, 0xff, 0xff, 0xff, 0xff, 0x0f, 0 }, &t_part));
 	EXPECT_EQ(t_part.numbers, nullptr);
 	PickledParts t_parts;
-	MCMemoryClear(t_parts);
+	OXTMemoryClear(t_parts);
 	EXPECT_FALSE(Read(kPickledPartsPickleInfo, { 0xff, 0xff, 0xff, 0xff, 0x0f, 0, 0, 0 }, &t_parts));
 	EXPECT_EQ(t_parts.parts, nullptr);
 	// (that is no question of memory)
-	EXPECT_FALSE(MCErrorIsPending());
-	MCErrorReset();
+	EXPECT_FALSE(OXTErrorIsPending());
+	OXTErrorReset();
 }
 
 // A number has five bytes at most
@@ -704,7 +704,7 @@ TEST(pickle, lists_within_lists)
 	};
 	for (uint8_t t_kind : { 15, 16 })
 	{
-		MCAutoValueRef t_value;
+		OXTAutoValueRef t_value;
 		&t_value = ReadValue(Nested(t_kind, 500));
 		ASSERT_NE(*t_value, nullptr);
 		EXPECT_EQ(WrittenValue(*t_value), Nested(t_kind, 500));

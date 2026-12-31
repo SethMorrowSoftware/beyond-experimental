@@ -59,23 +59,23 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCS_get_temporary_folder(MCStringRef &r_temp_folder)
+bool OXTS_get_temporary_folder(OXTStringRef &r_temp_folder)
 {
-	// MCS_get_temporay_folder is supposed to return an existing folder
-	// which is not the case with MCsystem -> GetTemporaryFilename
-//	  return MCsystem -> GetTemporaryFilename(r_temp_folder);
+	// OXTS_get_temporay_folder is supposed to return an existing folder
+	// which is not the case with OXTsystem -> GetTemporaryFilename
+//	  return OXTsystem -> GetTemporaryFilename(r_temp_folder);
 	WCHAR t_tmpdir[MAX_PATH];
 	int32_t t_tmpdir_len = 0;
 	t_tmpdir_len = GetTempPathW(MAX_PATH, t_tmpdir);
 
-	MCAutoStringRef t_native_tmp, t_short_tmp;
+	OXTAutoStringRef t_native_tmp, t_short_tmp;
 
-	return (MCStringCreateWithWString(t_tmpdir, &t_native_tmp)
-			&& MCsystem->PathFromNative(*t_native_tmp, &t_short_tmp)
-			&& MCS_longfilepath(*t_short_tmp, r_temp_folder));
+	return (OXTStringCreateWithWString(t_tmpdir, &t_native_tmp)
+			&& OXTsystem->PathFromNative(*t_native_tmp, &t_short_tmp)
+			&& OXTS_longfilepath(*t_short_tmp, r_temp_folder));
 }
 
-bool MCS_create_temporary_file(MCStringRef p_path_string, MCStringRef p_prefix_string, IO_handle &r_file, MCStringRef &r_name_string)
+bool OXTS_create_temporary_file(OXTStringRef p_path_string, OXTStringRef p_prefix_string, IO_handle &r_file, OXTStringRef &r_name_string)
 {
 	bool t_success = true;
 	
@@ -84,7 +84,7 @@ bool MCS_create_temporary_file(MCStringRef p_path_string, MCStringRef p_prefix_s
 	
 	IO_handle t_temp_handle = NULL;
 	
-	MCAutoStringRef t_temp_file;
+	OXTAutoStringRef t_temp_file;
 	while (t_success && t_temp_handle == NULL)
 	{
 		CoCreateGuid(&t_guid);
@@ -103,12 +103,12 @@ bool MCS_create_temporary_file(MCStringRef p_path_string, MCStringRef p_prefix_s
 			for (i = 0; t_guid_utf16[i] != '\0'; i++)
 				t_guid_string[i] = t_guid_utf16[i] & 0xFF;
 			t_guid_string[i] = '\0';
-			t_success = MCStringFormat(&t_temp_file, "%@/%@%s", p_path_string, p_prefix_string, t_guid_string);
+			t_success = OXTStringFormat(&t_temp_file, "%@/%@%s", p_path_string, p_prefix_string, t_guid_string);
 		}
 		
 		if (t_success)
 		{
-			t_temp_handle = MCsystem->OpenFile(*t_temp_file, (intenum_t)kMCOpenFileModeCreate, false);
+			t_temp_handle = OXTsystem->OpenFile(*t_temp_file, (intenum_t)kOXTOpenFileModeCreate, false);
 			if (t_temp_handle == NULL)
 				t_success = GetLastError() == ERROR_FILE_EXISTS;
 		}
@@ -124,7 +124,7 @@ bool MCS_create_temporary_file(MCStringRef p_path_string, MCStringRef p_prefix_s
 	return t_success;
 }
 
-bool MCSystemLockFile(MCSystemFileHandle *p_file, bool p_shared, bool p_wait)
+bool OXTSystemLockFile(OXTSystemFileHandle *p_file, bool p_shared, bool p_wait)
 {
 	HANDLE t_fhandle;
 	t_fhandle = p_file->GetFilePointer();
@@ -150,14 +150,14 @@ bool MCSystemLockFile(MCSystemFileHandle *p_file, bool p_shared, bool p_wait)
 
 // OXT-Beyond: a file that is open is not deleted on Windows (the session
 // clean-up's DeleteFile fails while a request has the file open), so it
-// always has its name (MCSessionOpenSession).
-bool MCSystemFileIsLinked(MCSystemFileHandle *p_file)
+// always has its name (OXTSessionOpenSession).
+bool OXTSystemFileIsLinked(OXTSystemFileHandle *p_file)
 {
 	return true;
 }
 
 // OXT-Beyond: Windows has no file modes; a file takes the access list of the
 // folder it is made in (the sessionSavePath).
-void MCSystemMakeFilePrivate(MCSystemFileHandle *p_file)
+void OXTSystemMakeFilePrivate(OXTSystemFileHandle *p_file)
 {
 }

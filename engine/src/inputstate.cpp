@@ -26,13 +26,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCInputState
+struct OXTInputState
 {
-	MCStackHandle mouse_stack;
+	OXTStackHandle mouse_stack;
 	int2 mouse_x = 0;
 	int2 mouse_y = 0;
 
-	MCStackHandle click_stack;
+	OXTStackHandle click_stack;
 	int2 click_x = 0;
 	int2 click_y = 0;
 	bool triple_click = false;
@@ -44,127 +44,127 @@ struct MCInputState
 	uint4 event_time = 0;
 };
 
-static MCInputState s_input;
+static OXTInputState s_input;
 
-void MCInputInitialize(void)
+void OXTInputInitialize(void)
 {
-	s_input = MCInputState();
+	s_input = OXTInputState();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStack *MCInputGetMouseStack(void)
+OXTStack *OXTInputGetMouseStack(void)
 {
 	return s_input . mouse_stack . IsValid() ? s_input . mouse_stack . Get() : nil;
 }
 
-void MCInputSetMouseStack(MCStack *p_stack)
+void OXTInputSetMouseStack(OXTStack *p_stack)
 {
 	s_input . mouse_stack = p_stack;
 }
 
-int2 MCInputGetMouseX(void)
+int2 OXTInputGetMouseX(void)
 {
 	return s_input . mouse_x;
 }
 
-int2 MCInputGetMouseY(void)
+int2 OXTInputGetMouseY(void)
 {
 	return s_input . mouse_y;
 }
 
-void MCInputSetMouseLoc(int2 p_x, int2 p_y)
+void OXTInputSetMouseLoc(int2 p_x, int2 p_y)
 {
 	s_input . mouse_x = p_x;
 	s_input . mouse_y = p_y;
 }
 
-MCStack *MCInputGetClickStack(void)
+OXTStack *OXTInputGetClickStack(void)
 {
 	return s_input . click_stack . IsValid() ? s_input . click_stack . Get() : nil;
 }
 
-void MCInputSetClickStack(MCStack *p_stack)
+void OXTInputSetClickStack(OXTStack *p_stack)
 {
 	s_input . click_stack = p_stack;
 }
 
-int2 MCInputGetClickX(void)
+int2 OXTInputGetClickX(void)
 {
 	return s_input . click_x;
 }
 
-int2 MCInputGetClickY(void)
+int2 OXTInputGetClickY(void)
 {
 	return s_input . click_y;
 }
 
-void MCInputSetClickLoc(int2 p_x, int2 p_y)
+void OXTInputSetClickLoc(int2 p_x, int2 p_y)
 {
 	s_input . click_x = p_x;
 	s_input . click_y = p_y;
 }
 
-bool MCInputIsTripleClick(void)
+bool OXTInputIsTripleClick(void)
 {
 	return s_input . triple_click;
 }
 
-void MCInputSetTripleClick(bool p_triple)
+void OXTInputSetTripleClick(bool p_triple)
 {
 	s_input . triple_click = p_triple;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint2 MCInputGetButtons(void)
+uint2 OXTInputGetButtons(void)
 {
 	return s_input . buttons;
 }
 
-void MCInputSetButtons(uint2 p_buttons)
+void OXTInputSetButtons(uint2 p_buttons)
 {
 	s_input . buttons = p_buttons;
 }
 
-void MCInputAddButtons(uint2 p_buttons)
+void OXTInputAddButtons(uint2 p_buttons)
 {
 	s_input . buttons |= p_buttons;
 }
 
-void MCInputRemoveButtons(uint2 p_buttons)
+void OXTInputRemoveButtons(uint2 p_buttons)
 {
 	s_input . buttons &= ~p_buttons;
 }
 
-uint2 MCInputGetModifiers(void)
+uint2 OXTInputGetModifiers(void)
 {
 	return s_input . modifiers;
 }
 
-void MCInputSetModifiers(uint2 p_modifiers)
+void OXTInputSetModifiers(uint2 p_modifiers)
 {
 	s_input . modifiers = p_modifiers;
 }
 
-bool MCInputIsDragging(void)
+bool OXTInputIsDragging(void)
 {
 	return s_input . dragging;
 }
 
-void MCInputSetDragging(bool p_dragging)
+void OXTInputSetDragging(bool p_dragging)
 {
 	s_input . dragging = p_dragging;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint4 MCInputGetEventTime(void)
+uint4 OXTInputGetEventTime(void)
 {
 	return s_input . event_time;
 }
 
-void MCInputSetEventTime(uint4 p_time)
+void OXTInputSetEventTime(uint4 p_time)
 {
 	s_input . event_time = p_time;
 }

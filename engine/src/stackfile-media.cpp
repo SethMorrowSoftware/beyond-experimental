@@ -45,18 +45,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define IMAGE_EXTRA_CONTROLCOLORS (1 << 2)
 #define IMAGE_EXTRA_CENTERRECT (1 << 3)
 
-uint2 MCImage::cmasks[MAX_CMASK + 1] = {0x00, 0x01, 0x03, 0x07,
+uint2 OXTImage::cmasks[MAX_CMASK + 1] = {0x00, 0x01, 0x03, 0x07,
                                         0x0F, 0x1F, 0x3F, 0x7F};
 
-bool MCImage::s_have_control_colors;
-uint16_t MCImage::s_control_color_count;
-MCColor *MCImage::s_control_colors;
-MCStringRef *MCImage::s_control_color_names;
-uint16_t MCImage::s_control_pixmap_count;
-MCPatternInfo *MCImage::s_control_pixmapids;
-uint16_t MCImage::s_control_color_flags;
+bool OXTImage::s_have_control_colors;
+uint16_t OXTImage::s_control_color_count;
+OXTColor *OXTImage::s_control_colors;
+OXTStringRef *OXTImage::s_control_color_names;
+uint16_t OXTImage::s_control_pixmap_count;
+OXTPatternInfo *OXTImage::s_control_pixmapids;
+uint16_t OXTImage::s_control_color_flags;
 
-IO_stat MCImage::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTImage::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	// Extended data area for an image consists of:
 	//   uint1 resize_quality;
@@ -68,7 +68,7 @@ IO_stat MCImage::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint
 	//     color[ncolors] colors
 	//     char *[ncolors] colornames
 	//
-	//   MCObject::extensions
+	//   OXTObject::extensions
 	IO_stat t_stat;
 	t_stat = p_stream . WriteU8(resizequality);
 
@@ -94,11 +94,11 @@ IO_stat MCImage::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint
                 // FG-2014-10-17: [[ Bugfix 13706 ]]
                 // Calculate the correct size for 7.0+ style strings
                 // SN-2014-10-27: [[ Bug 13554 ]] String length calculation refactored
-                t_length += p_stream . MeasureStringRefNew(s_control_color_names[i], p_version >= kMCStackFileFormatVersion_7_0);
+                t_length += p_stream . MeasureStringRefNew(s_control_color_names[i], p_version >= kOXTStackFileFormatVersion_7_0);
             }
 			else
                 // AL-2014-11-07: [[ Bug 13851 ]] Measure empty string if the color name is nil
-                t_length += p_stream . MeasureStringRefNew(kMCEmptyString, p_version >= kMCStackFileFormatVersion_7_0);
+                t_length += p_stream . MeasureStringRefNew(kOXTEmptyString, p_version >= kOXTStackFileFormatVersion_7_0);
 	
 		t_length += sizeof(uint16_t);
 		t_length += s_control_pixmap_count * sizeof(uint4);
@@ -107,7 +107,7 @@ IO_stat MCImage::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint
     if (m_center_rect . x != INT16_MIN)
     {
         t_flags |= IMAGE_EXTRA_CENTERRECT;
-        t_length += sizeof(MCRectangle);
+        t_length += sizeof(OXTRectangle);
     }
 
 	if (t_stat == IO_NORMAL)
@@ -123,7 +123,7 @@ IO_stat MCImage::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint
 			t_stat = p_stream . WriteColor(s_control_colors[i]);
 		// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 		for (uint16_t i = 0; t_stat == IO_NORMAL && i < s_control_color_count; i++)
-			t_stat = p_stream . WriteStringRefNew(s_control_color_names[i] != nil ? s_control_color_names[i] : kMCEmptyString, p_version >= kMCStackFileFormatVersion_7_0);
+			t_stat = p_stream . WriteStringRefNew(s_control_color_names[i] != nil ? s_control_color_names[i] : kOXTEmptyString, p_version >= kOXTStackFileFormatVersion_7_0);
 		
 		if (t_stat == IO_NORMAL)
 			t_stat = p_stream . WriteU16(s_control_pixmap_count);
@@ -145,12 +145,12 @@ IO_stat MCImage::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint
     }
     
 	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedsave(p_stream, p_part, p_version);
+		t_stat = OXTObject::extendedsave(p_stream, p_part, p_version);
 
 	return t_stat;
 }
 
-IO_stat MCImage::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
+IO_stat OXTImage::extendedload(OXTObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
 {
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
@@ -181,8 +181,8 @@ IO_stat MCImage::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
 
             if (t_stat == IO_NORMAL)
 			{
-				s_control_colors = new (nothrow) MCColor[s_control_color_count];
-				s_control_color_names = new (nothrow) MCStringRef[s_control_color_count];
+				s_control_colors = new (nothrow) OXTColor[s_control_color_count];
+				s_control_color_names = new (nothrow) OXTStringRef[s_control_color_count];
 				if (nil == s_control_colors || nil == s_control_color_names)
 					t_stat = checkloadstat(IO_ERROR);
 			}
@@ -192,10 +192,10 @@ IO_stat MCImage::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
 			for (uint32_t i = 0; t_stat == IO_NORMAL && i < s_control_color_count; i++)
 			{
 				// MW-2013-12-05: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-				t_stat = checkloadstat(p_stream . ReadStringRefNew(s_control_color_names[i], p_version >= kMCStackFileFormatVersion_7_0));
-				if (t_stat == IO_NORMAL && MCStringIsEmpty(s_control_color_names[i]))
+				t_stat = checkloadstat(p_stream . ReadStringRefNew(s_control_color_names[i], p_version >= kOXTStackFileFormatVersion_7_0));
+				if (t_stat == IO_NORMAL && OXTStringIsEmpty(s_control_color_names[i]))
 				{
-					MCValueRelease(s_control_color_names[i]);
+					OXTValueRelease(s_control_color_names[i]);
 					s_control_color_names[i] = nil;
 				}
 			}
@@ -203,7 +203,7 @@ IO_stat MCImage::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
 				t_stat = checkloadstat(p_stream . ReadU16(s_control_pixmap_count));
 			
 			if (t_stat == IO_NORMAL && 
-				!MCMemoryNewArray(s_control_pixmap_count, s_control_pixmapids))
+				!OXTMemoryNewArray(s_control_pixmap_count, s_control_pixmapids))
 				t_stat = checkloadstat(IO_ERROR);
 			for(uint32_t i = 0; t_stat == IO_NORMAL && i < s_control_pixmap_count; i++)
 				t_stat = checkloadstat(p_stream . ReadU32(s_control_pixmapids[i] . id));
@@ -228,7 +228,7 @@ IO_stat MCImage::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
 	}
 
 	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedload(p_stream, p_version, p_remaining);
+		t_stat = OXTObject::extendedload(p_stream, p_version, p_remaining);
 
 	if (t_stat != IO_NORMAL)
 	{
@@ -243,7 +243,7 @@ IO_stat MCImage::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
 	return t_stat;
 }
 
-IO_stat MCImage::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTImage::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 
@@ -262,7 +262,7 @@ IO_stat MCImage::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 	//   control colors.
 	s_have_control_colors = false;
 	if (ncolors != 0 || npatterns != 0 ||
-		(m_rep != nil && m_rep -> GetType() == kMCImageRepCompressed))
+		(m_rep != nil && m_rep -> GetType() == kOXTImageRepCompressed))
 	{
 		s_have_control_colors = true;
 		s_control_color_count = ncolors;
@@ -272,15 +272,15 @@ IO_stat MCImage::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 		s_control_pixmap_count = npatterns;
 		s_control_pixmapids = patterns;
 
-		if (m_rep != nil && m_rep -> GetType() == kMCImageRepCompressed)
+		if (m_rep != nil && m_rep -> GetType() == kOXTImageRepCompressed)
 		{
-			MCImageCompressedBitmap *t_compressed;
-			t_compressed = static_cast<MCCompressedImageRep*>(m_rep)->GetCompressed();
+			OXTImageCompressedBitmap *t_compressed;
+			t_compressed = static_cast<OXTCompressedImageRep*>(m_rep)->GetCompressed();
 			
 			ncolors = t_compressed->color_count;
 			colors = t_compressed->colors;
-			dflags = MCImage::cmasks[MCMin(ncolors, MAX_CMASK)];
-			if (!MCMemoryNewArray(ncolors, colornames))
+			dflags = OXTImage::cmasks[OXTMin(ncolors, MAX_CMASK)];
+			if (!OXTMemoryNewArray(ncolors, colornames))
 				return IO_ERROR;
 		}
 		else
@@ -299,7 +299,7 @@ IO_stat MCImage::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 	t_pixwidth = t_pixheight = 0;
 	
 	// IM-2013-12-05: [[ Bug 11551 ]] We only need to get the geometry of an image rep if it's an rle-compressed image
-	if (m_rep != nil && m_rep->GetType() == kMCImageRepCompressed)
+	if (m_rep != nil && m_rep->GetType() == kOXTImageRepCompressed)
 	{
 		m_rep->GetGeometry(t_pixwidth, t_pixheight);
 		if (rect.width != t_pixwidth || rect.height != t_pixheight)
@@ -309,7 +309,7 @@ IO_stat MCImage::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 	uint1 t_old_ink = ink;
 
 //--- pre-2.7 Conversion
-	if (p_version < kMCStackFileFormatVersion_2_7)
+	if (p_version < kOXTStackFileFormatVersion_2_7)
 	{
 		if (ink == GXblendSrcOver)
 		{
@@ -332,7 +332,7 @@ IO_stat MCImage::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 	uint4 oldflags = flags;
 	if (flags & F_HAS_FILENAME)
 		flags &= ~(F_TRUE_COLOR | F_COMPRESSION | F_NEED_FIXING);
-	stat = MCControl::save(stream, p_part, t_has_extension || p_force_ext, p_version);
+	stat = OXTControl::save(stream, p_part, t_has_extension || p_force_ext, p_version);
 
 	flags = oldflags;
 
@@ -342,7 +342,7 @@ IO_stat MCImage::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 	//   object colors, reset the in-memory references to the control colors.
 	if (s_have_control_colors)
 	{
-		MCMemoryDeleteArray(colornames);
+		OXTMemoryDeleteArray(colornames);
 
 		ncolors = s_control_color_count;
 		colors = s_control_colors;
@@ -367,27 +367,27 @@ IO_stat MCImage::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 	if (flags & F_HAS_FILENAME)
     {
 		// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-        if ((stat = IO_write_stringref_new(filename, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+        if ((stat = IO_write_stringref_new(filename, stream, p_version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 			return stat;
 	}
 	else
 	{
 		if (m_rep != nil)
 		{
-			MCImageRepType t_type = m_rep->GetType();
+			OXTImageRepType t_type = m_rep->GetType();
 			void *t_data = nil;
 			uindex_t t_size = 0;
 			void *t_mask_data = nil;
 			uindex_t t_mask_size = 0;
-			MCImageCompressedBitmap *t_compressed = nil;
+			OXTImageCompressedBitmap *t_compressed = nil;
 
-			if (t_type == kMCImageRepResident)
-				static_cast<MCResidentImageRep*>(m_rep)->GetData(t_data, t_size);
-			else if (t_type == kMCImageRepVector)
-				static_cast<MCVectorImageRep*>(m_rep)->GetData(t_data, t_size);
-			else if (t_type == kMCImageRepCompressed)
+			if (t_type == kOXTImageRepResident)
+				static_cast<OXTResidentImageRep*>(m_rep)->GetData(t_data, t_size);
+			else if (t_type == kOXTImageRepVector)
+				static_cast<OXTVectorImageRep*>(m_rep)->GetData(t_data, t_size);
+			else if (t_type == kOXTImageRepCompressed)
 			{
-				t_compressed = static_cast<MCCompressedImageRep*>(m_rep)->GetCompressed();
+				t_compressed = static_cast<OXTCompressedImageRep*>(m_rep)->GetCompressed();
 				if (t_compressed->size > 0)
 				{
 					t_data = t_compressed->data;
@@ -448,7 +448,7 @@ IO_stat MCImage::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 	return savepropsets(stream, p_version);
 }
 
-IO_stat MCImage::load(IO_handle stream, uint32_t version)
+IO_stat OXTImage::load(IO_handle stream, uint32_t version)
 {
 	IO_stat stat = IO_NORMAL;
 
@@ -462,16 +462,16 @@ IO_stat MCImage::load(IO_handle stream, uint32_t version)
 	s_control_color_names = nil;
 	s_control_color_count = 0;
 	s_control_pixmap_count = 0;
-	MCMemoryDeleteArray(s_control_pixmapids);
+	OXTMemoryDeleteArray(s_control_pixmapids);
 	s_control_pixmapids = nil;
 	s_control_color_flags = 0;
 	s_have_control_colors = false;
 	
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
+	if ((stat = OXTObject::load(stream, version)) != IO_NORMAL)
 		return stat;
 
 //---- Conversion from pre-2.7 behaviour to new behaviour
-	if ((ink & 0x80) != 0 && version < kMCStackFileFormatVersion_2_7)
+	if ((ink & 0x80) != 0 && version < kOXTStackFileFormatVersion_2_7)
 	{
 		blendlevel = 100 - (ink & 0x7F);
 		ink = GXblendSrcOver;
@@ -480,8 +480,8 @@ IO_stat MCImage::load(IO_handle stream, uint32_t version)
 	if (flags & F_HAS_FILENAME)
 	{
 		// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		MCAutoStringRef t_filename;
-		if ((stat = IO_read_stringref_new(&t_filename, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+		OXTAutoStringRef t_filename;
+		if ((stat = IO_read_stringref_new(&t_filename, stream, version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 			return stat;
 
 		/* UNCHECKED */ setfilename(*t_filename);
@@ -489,8 +489,8 @@ IO_stat MCImage::load(IO_handle stream, uint32_t version)
 	else
 		if (ncolors || flags & F_COMPRESSION || flags & F_TRUE_COLOR)
 		{
-			MCImageCompressedBitmap *t_compressed = nil;
-			if (!MCImageCreateCompressedBitmap(flags & F_COMPRESSION, t_compressed))
+			OXTImageCompressedBitmap *t_compressed = nil;
+			if (!OXTImageCreateCompressedBitmap(flags & F_COMPRESSION, t_compressed))
 				return IO_ERROR;
 			
 			if (ncolors > MAX_PLANES || flags & F_COMPRESSION
@@ -509,7 +509,7 @@ IO_stat MCImage::load(IO_handle stream, uint32_t version)
 					 
 				if (IO_NORMAL == stat)
 				{
-					 if (!MCMemoryAllocate(t_compressed->size, t_compressed->data))
+					 if (!OXTMemoryAllocate(t_compressed->size, t_compressed->data))
 						stat = IO_ERROR;
 				}
 				
@@ -518,18 +518,18 @@ IO_stat MCImage::load(IO_handle stream, uint32_t version)
 				
 				if (IO_NORMAL == stat)
 				{
-					if (version == kMCStackFileFormatVersion_1_4)
+					if (version == kOXTStackFileFormatVersion_1_4)
 					{
 						if ((ncolors == 16 || ncolors == 256) && noblack())
 							flags |= F_NEED_FIXING;
-						// OXT-Beyond: (with new[], as MCObject::load made the colours and as
+						// OXT-Beyond: (with new[], as OXTObject::load made the colours and as
 						//   they are freed below; this was a realloc of them)
-						MCColor *t_colors = new (nothrow) MCColor[ncolors + 1];
+						OXTColor *t_colors = new (nothrow) OXTColor[ncolors + 1];
 						if (t_colors != nil)
 						{
 							if (ncolors != 0)
-								MCMemoryCopy(t_colors, colors, sizeof(MCColor) * ncolors);
-							MCColorSetPixel(t_colors[ncolors], 0);
+								OXTMemoryCopy(t_colors, colors, sizeof(OXTColor) * ncolors);
+							OXTColorSetPixel(t_colors[ncolors], 0);
 							delete[] colors;
 							colors = t_colors;
 						}
@@ -541,8 +541,8 @@ IO_stat MCImage::load(IO_handle stream, uint32_t version)
 				if (IO_NORMAL == stat)
 				{
 					t_compressed->color_count = ncolors;
-					if (!MCMemoryNewArray(ncolors, t_compressed->planes) ||
-						!MCMemoryNewArray(ncolors, t_compressed->plane_sizes))
+					if (!OXTMemoryNewArray(ncolors, t_compressed->planes) ||
+						!OXTMemoryNewArray(ncolors, t_compressed->plane_sizes))
 						stat = IO_ERROR;
 				}
 
@@ -557,7 +557,7 @@ IO_stat MCImage::load(IO_handle stream, uint32_t version)
 						
 						if (IO_NORMAL == stat && t_compressed->plane_sizes[i] != 0)
 						{
-							if (!MCMemoryAllocate(t_compressed->plane_sizes[i], t_compressed->planes[i]))
+							if (!OXTMemoryAllocate(t_compressed->plane_sizes[i], t_compressed->planes[i]))
 								stat = IO_ERROR;
 							
 							if (IO_NORMAL == stat)
@@ -572,7 +572,7 @@ IO_stat MCImage::load(IO_handle stream, uint32_t version)
 			if (IO_NORMAL == stat && t_compressed->compression == F_RLE && ncolors != 0 && (flags & F_TRUE_COLOR) == 0)
 			{
 				t_compressed->color_count = ncolors;
-				if (!MCMemoryAllocateCopy(colors, sizeof(MCColor) * ncolors, t_compressed->colors))
+				if (!OXTMemoryAllocateCopy(colors, sizeof(OXTColor) * ncolors, t_compressed->colors))
 					stat = IO_ERROR;
 			}
 
@@ -581,7 +581,7 @@ IO_stat MCImage::load(IO_handle stream, uint32_t version)
 			
 			if (IO_NORMAL == stat && t_compressed->mask_size != 0)
 			{
-				if (!MCMemoryAllocate(t_compressed->mask_size, t_compressed->mask))
+				if (!OXTMemoryAllocate(t_compressed->mask_size, t_compressed->mask))
 					stat = IO_ERROR;
 					
 				if (IO_NORMAL == stat)
@@ -612,7 +612,7 @@ IO_stat MCImage::load(IO_handle stream, uint32_t version)
 			if (IO_NORMAL == stat && !setcompressedbitmap(t_compressed))
 				stat = IO_ERROR;
 			
-			MCImageFreeCompressedBitmap(t_compressed);
+			OXTImageFreeCompressedBitmap(t_compressed);
 			
 			if (IO_NORMAL != stat)
 				return stat;
@@ -630,9 +630,9 @@ IO_stat MCImage::load(IO_handle stream, uint32_t version)
 	//   (an RLE compressed rep will already have extracted the info it needs).
 	delete[] colors; /* Allocated with new[] */
 	for (uint32_t i = 0; i < ncolors; i++)
-		MCValueRelease(colornames[i]);
+		OXTValueRelease(colornames[i]);
 	delete[] colornames; /* Allocated with new[] */
-	MCMemoryDeleteArray(patterns);
+	OXTMemoryDeleteArray(patterns);
 	ncolors = 0;
 	npatterns = 0;
 	dflags = 0;
@@ -669,24 +669,24 @@ IO_stat MCImage::load(IO_handle stream, uint32_t version)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat MCPlayer::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTPlayer::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	return defaultextendedsave(p_stream, p_part, p_version);
 }
 
-IO_stat MCPlayer::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
+IO_stat OXTPlayer::extendedload(OXTObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
 {
 	return defaultextendedload(p_stream, p_version, p_remaining);
 }
 
-IO_stat MCPlayer::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTPlayer::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 	if (!disposable)
 	{
 		if ((stat = IO_write_uint1(OT_PLAYER, stream)) != IO_NORMAL)
 			return stat;
-		if ((stat = MCControl::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
+		if ((stat = OXTControl::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
 			return stat;
 		
 		// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
@@ -707,11 +707,11 @@ IO_stat MCPlayer::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 	return savepropsets(stream, p_version);
 }
 
-IO_stat MCPlayer::load(IO_handle stream, uint32_t version)
+IO_stat OXTPlayer::load(IO_handle stream, uint32_t version)
 {
 	IO_stat stat;
     
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
+	if ((stat = OXTObject::load(stream, version)) != IO_NORMAL)
 		return stat;
 	
 	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
@@ -737,23 +737,23 @@ IO_stat MCPlayer::load(IO_handle stream, uint32_t version)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat MCAudioClip::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTAudioClip::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	return defaultextendedsave(p_stream, p_part, p_version);
 }
 
-IO_stat MCAudioClip::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
+IO_stat OXTAudioClip::extendedload(OXTObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
 {
 	return defaultextendedload(p_stream, p_version, p_length);
 }
 
-IO_stat MCAudioClip::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTAudioClip::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 
 	if ((stat = IO_write_uint1(OT_AUDIO_CLIP, stream)) != IO_NORMAL)
 		return stat;
-	if ((stat = MCObject::save(stream, p_part, false, p_version)) != IO_NORMAL)
+	if ((stat = OXTObject::save(stream, p_part, false, p_version)) != IO_NORMAL)
 		return stat;
 	if ((stat = IO_write_uint4(size, stream)) != IO_NORMAL)
 		return stat;
@@ -773,11 +773,11 @@ IO_stat MCAudioClip::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint
 	return savepropsets(stream, p_version);
 }
 
-IO_stat MCAudioClip::load(IO_handle stream, uint32_t version)
+IO_stat OXTAudioClip::load(IO_handle stream, uint32_t version)
 {
 	IO_stat stat;
 
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
+	if ((stat = OXTObject::load(stream, version)) != IO_NORMAL)
 		return checkloadstat(stat);
 	if ((stat = IO_read_uint4(&size, stream)) != IO_NORMAL)
 		return checkloadstat(stat);
@@ -806,23 +806,23 @@ IO_stat MCAudioClip::load(IO_handle stream, uint32_t version)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat MCVideoClip::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTVideoClip::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	return defaultextendedsave(p_stream, p_part, p_version);
 }
 
-IO_stat MCVideoClip::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
+IO_stat OXTVideoClip::extendedload(OXTObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
 {
 	return defaultextendedload(p_stream, p_version, p_length);
 }
 
-IO_stat MCVideoClip::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTVideoClip::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 
 	if ((stat = IO_write_uint1(OT_VIDEO_CLIP, stream)) != IO_NORMAL)
 		return stat;
-	if ((stat = MCObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
+	if ((stat = OXTObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
 		return stat;
 	if ((stat = IO_write_uint4(size, stream)) != IO_NORMAL)
 		return stat;
@@ -832,16 +832,16 @@ IO_stat MCVideoClip::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint
 		if ((stat = IO_write_uint2(framerate, stream)) != IO_NORMAL)
 			return stat;
 	if (flags & F_SCALE_FACTOR)
-		if ((stat = IO_write_int4(MCU_r8toi4(scale), stream)) != IO_NORMAL)
+		if ((stat = IO_write_int4(OXTU_r8toi4(scale), stream)) != IO_NORMAL)
 			return stat;
 	return savepropsets(stream, p_version);
 }
 
-IO_stat MCVideoClip::load(IO_handle stream, uint32_t version)
+IO_stat OXTVideoClip::load(IO_handle stream, uint32_t version)
 {
 	IO_stat stat;
 
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
+	if ((stat = OXTObject::load(stream, version)) != IO_NORMAL)
 		return checkloadstat(stat);
 	if ((stat = IO_read_uint4(&size, stream)) != IO_NORMAL)
 		return checkloadstat(stat);
@@ -859,7 +859,7 @@ IO_stat MCVideoClip::load(IO_handle stream, uint32_t version)
 		int4 i;
 		if ((stat = IO_read_int4(&i, stream)) != IO_NORMAL)
 			return checkloadstat(stat);
-		scale = MCU_i4tor8(i);
+		scale = OXTU_i4tor8(i);
 	}
 	return loadpropsets(stream, version);
 }

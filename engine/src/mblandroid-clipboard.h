@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 
 #ifndef ANDROID_CLIPBOARD_H
 #define ANDROID_CLIPBOARD_H
@@ -23,29 +27,29 @@
 #include "foundation-auto.h"
 
 
-class MCAndroidRawClipboard :
-  public MCRawClipboard
+class OXTAndroidRawClipboard :
+  public OXTRawClipboard
 {
 public:
     
-    // Inherited from MCRawClipboard
+    // Inherited from OXTRawClipboard
     virtual uindex_t GetItemCount() const;
-    virtual const MCRawClipboardItem* GetItemAtIndex(uindex_t p_index) const;
-    virtual MCRawClipboardItem* GetItemAtIndex(uindex_t p_index);
+    virtual const OXTRawClipboardItem* GetItemAtIndex(uindex_t p_index) const;
+    virtual OXTRawClipboardItem* GetItemAtIndex(uindex_t p_index);
     virtual void Clear();
     virtual bool IsOwned() const;
     virtual bool IsExternalData() const;
-    virtual MCRawClipboardItem* CreateNewItem();
-    virtual bool AddItem(MCRawClipboardItem* p_item);
+    virtual OXTRawClipboardItem* CreateNewItem();
+    virtual bool AddItem(OXTRawClipboardItem* p_item);
     virtual bool PushUpdates();
     virtual bool PullUpdates();
     virtual bool FlushData();
     virtual uindex_t GetMaximumItemCount() const;
-    virtual MCStringRef GetKnownTypeString(MCRawClipboardKnownType p_type) const;
-    virtual MCDataRef EncodeFileListForTransfer(MCStringRef p_file_list) const;
-    virtual MCStringRef DecodeTransferredFileList(MCDataRef p_data) const;
-	virtual MCDataRef EncodeHTMLFragmentForTransfer(MCDataRef p_html) const;
-	virtual MCDataRef DecodeTransferredHTML(MCDataRef p_html) const;
+    virtual OXTStringRef GetKnownTypeString(OXTRawClipboardKnownType p_type) const;
+    virtual OXTDataRef EncodeFileListForTransfer(OXTStringRef p_file_list) const;
+    virtual OXTStringRef DecodeTransferredFileList(OXTDataRef p_data) const;
+	virtual OXTDataRef EncodeHTMLFragmentForTransfer(OXTDataRef p_html) const;
+	virtual OXTDataRef DecodeTransferredHTML(OXTDataRef p_html) const;
 };
 
 

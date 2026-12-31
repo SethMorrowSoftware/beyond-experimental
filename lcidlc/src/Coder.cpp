@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 /*
  *  Coder.cpp
  *  lcidlc
@@ -47,7 +51,7 @@ bool CoderStart(const char *p_filename, CoderRef& r_coder)
 	CoderRef self;
 	self = nil;
 	if (t_success)
-		t_success = MCMemoryNew(self);
+		t_success = OXTMemoryNew(self);
 		
 	if (t_success)
 	{
@@ -62,7 +66,7 @@ bool CoderStart(const char *p_filename, CoderRef& r_coder)
 		r_coder = self;
 	}
 	else
-		MCMemoryDelete(self);
+		OXTMemoryDelete(self);
 		
 	return t_success;
 }
@@ -70,7 +74,7 @@ bool CoderStart(const char *p_filename, CoderRef& r_coder)
 bool CoderFinish(CoderRef self)
 {
 	fclose(self -> stream);
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 	return true;
 }
 

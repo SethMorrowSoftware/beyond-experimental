@@ -14,15 +14,19 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef __STACK_TILE__
 #define __STACK_TILE__
 
 #include "graphics.h"
 
-bool MCStackTileInitialize();
-void MCStackTileFinalize();
+bool OXTStackTileInitialize();
+void OXTStackTileFinalize();
 
-class MCStackTile
+class OXTStackTile
 {
 public:
     virtual bool Lock(void) = 0;
@@ -30,7 +34,7 @@ public:
     virtual void Render(void) = 0;
 };
 
-void MCStackTilePush(MCStackTile *tile);
-void MCStackTileCollectAll(void);
+void OXTStackTilePush(OXTStackTile *tile);
+void OXTStackTileCollectAll(void);
 
 #endif

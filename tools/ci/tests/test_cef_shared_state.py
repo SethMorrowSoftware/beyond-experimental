@@ -19,7 +19,7 @@
 browser has a lock.
 
 On Windows CEF runs its own threads (libbrowser_cef.cpp,
-MC_CEF_USE_MULTITHREADED_MESSAGELOOP). Up to 0.2.9-experimental.1 little
+OXT_CEF_USE_MULTITHREADED_MESSAGELOOP). Up to 0.2.9-experimental.1 little
 kept them apart from the engine's:
 
 - A browser that a script closed was deleted while a page's callback still
@@ -54,7 +54,7 @@ SHARED = {
 # What can wait for the engine's thread: a page that is loaded takes the
 # focus from the engine's window. (A login no longer waits for the user:
 # test_browser_login_box.py)
-WAITS = ('LoadURL(', 'GoToURL(', 'CloseBrowser(', 'MCBrowserRunloopWait(')
+WAITS = ('LoadURL(', 'GoToURL(', 'CloseBrowser(', 'OXTBrowserRunloopWait(')
 
 
 def code(text):
@@ -117,7 +117,7 @@ class SharedState(unittest.TestCase):
 
     def test_each_use_holds_the_lock(self):
         # no other thread knows a browser that is being made
-        maker = self.source.index('MCCefBrowserBase::MCCefBrowserBase()')
+        maker = self.source.index('OXTCefBrowserBase::OXTCefBrowserBase()')
         made = self.source.index('\n}\n', maker)
         for name, mutex in SHARED.items():
             uses = [use.start() for use in re.finditer(r'\b%s\b' % name, self.source) if not maker < use.start() < made]
@@ -137,14 +137,14 @@ class SharedState(unittest.TestCase):
     def test_a_list_is_copied_from_one_that_was_kept(self):
         # what was read under the lock is held by a reference of its own, so
         # a script that sets another list cannot free the one that is copied
-        self.assertIn('CefRefPtr<CefListValue> MCCefBrowserBase::GetJavaScriptHandlerList()', self.source)
+        self.assertIn('CefRefPtr<CefListValue> OXTCefBrowserBase::GetJavaScriptHandlerList()', self.source)
         self.assertEqual(len(re.findall(r'GetJavaScriptHandlerList\(\)->Copy\(\)', self.source)), 2)
 
 
 class ClosedBrowser(unittest.TestCase):
     def setUp(self):
         self.source = libbrowser('libbrowser_cef.cpp')
-        start = self.source.index('class MCCefBrowserClient :')
+        start = self.source.index('class OXTCefBrowserClient :')
         self.client = self.source[start:self.source.index('\n};\n', start)]
         # (never compiled)
         self.client, cut = re.subn(r'\n#if CEF_ON_DOWNLOAD_CALLBACK\n.*?\n#endif\n', '\n', self.client, flags=re.S)
@@ -165,14 +165,14 @@ class ClosedBrowser(unittest.TestCase):
         self.assertIsNotNone(lock(self.client, cleared[0], 'm_owner_mutex'))
         self.assertEqual(self.client.rindex('void OnOwnerClosed(void)', 0, cleared[0]), self.client.index('void OnOwnerClosed(void)'))
         # and the browser gives up what they use after that
-        start = self.source.index('void MCCefBrowserBase::Finalize()')
+        start = self.source.index('void OXTCefBrowserBase::Finalize()')
         ending = self.source[start:self.source.index('\n}\n', start)]
         told = ending.index('m_client->OnOwnerClosed();')
-        for given_up in ('MCCStringFree(m_javascript_handlers);', 'm_browser = nil;', 'm_client = nil;'):
+        for given_up in ('OXTCStringFree(m_javascript_handlers);', 'm_browser = nil;', 'm_client = nil;'):
             self.assertLess(told, ending.index(given_up))
-        start = self.source.index('void MCCefBrowserBase::Destroy()')
+        start = self.source.index('void OXTCefBrowserBase::Destroy()')
         ending = self.source[start:self.source.index('\n}\n', start)]
-        self.assertLess(ending.index('Finalize();'), ending.index('MCBrowserRefCounted::Destroy();'))
+        self.assertLess(ending.index('Finalize();'), ending.index('OXTBrowserRefCounted::Destroy();'))
 
     def test_nothing_that_waits_for_the_engine_holds_the_lock(self):
         # the engine's thread waits for the lock in OnOwnerClosed: neither

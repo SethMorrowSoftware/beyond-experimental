@@ -87,7 +87,7 @@ class InPlace(unittest.TestCase):
 
     def test_the_engine_counts_from_the_piece_it_draws(self):
         # (engine/test/test_stack_surface.cpp looks at the pixels, also beside the shape)
-        self.assertIn('MCGRasterApplyAlpha(m_raster, t_mask, MCGIntegerPointMake(-m_area . origin . x, -m_area . origin . y));',
+        self.assertIn('OXTGRasterApplyAlpha(m_raster, t_mask, OXTGIntegerPointMake(-m_area . origin . x, -m_area . origin . y));',
                       read('engine', 'src', 'stack-surface.cpp'))
 
 

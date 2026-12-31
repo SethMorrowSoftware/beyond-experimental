@@ -18,16 +18,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_OBJECT_STREAM__
-#define __MC_OBJECT_STREAM__
+#ifndef __OXT_OBJECT_STREAM__
+#define __OXT_OBJECT_STREAM__
 
 ///////////////////////////////////////////////////////////////////////////////
 
-class MCObjectInputStream
+class OXTObjectInputStream
 {
 public:
-	MCObjectInputStream(IO_handle p_stream, uint32_t p_remaining, bool p_new_format);
-	virtual ~MCObjectInputStream(void);
+	OXTObjectInputStream(IO_handle p_stream, uint32_t p_remaining, bool p_new_format);
+	virtual ~OXTObjectInputStream(void);
 
 	IO_stat ReadTag(uint32_t& r_flags, uint32_t& r_length, uint32_t& r_header_length);
 
@@ -40,10 +40,10 @@ public:
 	IO_stat ReadS32(int32_t& r_value);
 	IO_stat ReadFloat32(float& r_value);
 	IO_stat ReadFloat64(double& r_value);
-	IO_stat ReadNameRefNew(MCNameRef& r_value, bool p_supports_unicode);
-	IO_stat ReadStringRefNew(MCStringRef& r_value, bool p_supports_unicode);
-    IO_stat ReadTranslatedStringRef(MCStringRef& r_value);
-	IO_stat ReadColor(MCColor &r_color);
+	IO_stat ReadNameRefNew(OXTNameRef& r_value, bool p_supports_unicode);
+	IO_stat ReadStringRefNew(OXTStringRef& r_value, bool p_supports_unicode);
+    IO_stat ReadTranslatedStringRef(OXTStringRef& r_value);
+	IO_stat ReadColor(OXTColor &r_color);
 
 	IO_stat Read(void *p_buffer, uint32_t p_amount);
 
@@ -91,11 +91,11 @@ protected:
 
 ///////////////////////////////////////////////////////////////////////////////
 
-class MCObjectOutputStream
+class OXTObjectOutputStream
 {
 public:
-	MCObjectOutputStream(IO_handle p_stream);
-	virtual ~MCObjectOutputStream(void);
+	OXTObjectOutputStream(IO_handle p_stream);
+	virtual ~OXTObjectOutputStream(void);
 
 	IO_stat WriteTag(uint32_t p_flags, uint32_t p_length);
 
@@ -105,9 +105,9 @@ public:
 	IO_stat WriteU16(uint16_t p_value);
 	IO_stat WriteU32(uint32_t p_value);
 	IO_stat WriteU64(uint64_t p_value);
-	IO_stat WriteStringRefNew(MCStringRef p_value, bool p_supports_unicode);
-	IO_stat WriteNameRefNew(MCNameRef p_value, bool p_supports_unicode);
-	IO_stat WriteColor(const MCColor &p_value);
+	IO_stat WriteStringRefNew(OXTStringRef p_value, bool p_supports_unicode);
+	IO_stat WriteNameRefNew(OXTNameRef p_value, bool p_supports_unicode);
+	IO_stat WriteColor(const OXTColor &p_value);
 
 	IO_stat WriteS8(int8_t p_value)
 	{
@@ -119,7 +119,7 @@ public:
 		return WriteU16(p_value);
 	}
 
-    IO_stat WritePoint(MCPoint p_point)
+    IO_stat WritePoint(OXTPoint p_point)
     {
         IO_stat t_stat = IO_NORMAL;
         if (t_stat == IO_NORMAL)
@@ -139,7 +139,7 @@ public:
 	virtual IO_stat Flush(bool p_end);
     
     // SN-2014-10-27: [[ Bug 13554 ]] The string length is different according to the support of Unicode
-    uint32_t MeasureStringRefNew(MCStringRef p_string, bool p_supports_unicode);
+    uint32_t MeasureStringRefNew(OXTStringRef p_string, bool p_supports_unicode);
 
 protected:
 	IO_handle m_stream;

@@ -52,7 +52,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <iconv.h>
 #include "text.h"
 
-struct MCDateTime
+struct OXTDateTime
 {
 	int4 year;
 	int4 month;
@@ -65,31 +65,31 @@ struct MCDateTime
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCS_get_temporary_folder(MCStringRef &r_temp_folder)
+bool OXTS_get_temporary_folder(OXTStringRef &r_temp_folder)
 {
 	bool t_success = true;
 
-	MCAutoStringRef t_tmpdir_string;
-    if (!MCS_getenv(MCSTR("TMPDIR"), &t_tmpdir_string))
-        t_tmpdir_string = MCSTR("/tmp");
+	OXTAutoStringRef t_tmpdir_string;
+    if (!OXTS_getenv(OXTSTR("TMPDIR"), &t_tmpdir_string))
+        t_tmpdir_string = OXTSTR("/tmp");
 
-    if (!MCStringIsEmpty(*t_tmpdir_string))
+    if (!OXTStringIsEmpty(*t_tmpdir_string))
     {
-        if (MCStringGetNativeCharAtIndex(*t_tmpdir_string, MCStringGetLength(*t_tmpdir_string) - 1) == '/')
-            t_success = MCStringCopySubstring(*t_tmpdir_string, MCRangeMake(0, MCStringGetLength(*t_tmpdir_string) - 1), r_temp_folder);
+        if (OXTStringGetNativeCharAtIndex(*t_tmpdir_string, OXTStringGetLength(*t_tmpdir_string) - 1) == '/')
+            t_success = OXTStringCopySubstring(*t_tmpdir_string, OXTRangeMake(0, OXTStringGetLength(*t_tmpdir_string) - 1), r_temp_folder);
 		else
-            t_success = MCStringCopy(*t_tmpdir_string, r_temp_folder);
+            t_success = OXTStringCopy(*t_tmpdir_string, r_temp_folder);
 	}
 
 	return t_success;
 }
 
-class MCStdioFileHandle;
+class OXTStdioFileHandle;
 
-bool MCS_create_temporary_file(MCStringRef p_path, MCStringRef p_prefix, IO_handle &r_file, MCStringRef &r_name)
+bool OXTS_create_temporary_file(OXTStringRef p_path, OXTStringRef p_prefix, IO_handle &r_file, OXTStringRef &r_name)
 {
-    MCAutoCustomPointer<char,MCCStringFree> t_temp_file;
-    if (!MCCStringFormat(&t_temp_file, "%s/%sXXXXXXXX", MCStringGetCString(p_path), MCStringGetCString(p_prefix)))
+    OXTAutoCustomPointer<char,OXTCStringFree> t_temp_file;
+    if (!OXTCStringFormat(&t_temp_file, "%s/%sXXXXXXXX", OXTStringGetCString(p_path), OXTStringGetCString(p_prefix)))
 		return false;
 	
 	int t_fd;
@@ -97,16 +97,16 @@ bool MCS_create_temporary_file(MCStringRef p_path, MCStringRef p_prefix, IO_hand
     if (t_fd == -1)
         return false;
 	
-    if (!MCStringCreateWithCString(*t_temp_file, r_name))
+    if (!OXTStringCreateWithCString(*t_temp_file, r_name))
         return false;
 
-    r_file = MCsystem->OpenFd(t_fd, kMCOpenFileModeWrite);
+    r_file = OXTsystem->OpenFd(t_fd, kOXTOpenFileModeWrite);
 	return true;
 }
 
-bool MCSystemLockFile(IO_handle p_file, bool p_shared, bool p_wait)
+bool OXTSystemLockFile(IO_handle p_file, bool p_shared, bool p_wait)
 {
-    // FRAGILE? In case p_file is a MCMemoryMappedFile, getFilePointer returns a char*...
+    // FRAGILE? In case p_file is a OXTMemoryMappedFile, getFilePointer returns a char*...
 	int t_fd = fileno((FILE*)p_file->GetFilePointer());
 	int32_t t_op = 0;
 	
@@ -122,9 +122,9 @@ bool MCSystemLockFile(IO_handle p_file, bool p_shared, bool p_wait)
 }
 
 // OXT-Beyond: whether a file that is open still has a name in its folder:
-// false once it has been deleted (MCSessionOpenSession). A file whose state
+// false once it has been deleted (OXTSessionOpenSession). A file whose state
 // cannot be read is taken to have one, as before.
-bool MCSystemFileIsLinked(IO_handle p_file)
+bool OXTSystemFileIsLinked(IO_handle p_file)
 {
 	int t_fd = fileno((FILE*)p_file->GetFilePointer());
 	struct stat t_stat;
@@ -135,7 +135,7 @@ bool MCSystemFileIsLinked(IO_handle p_file)
 
 // OXT-Beyond: a session file or the session index: its owner alone reads
 // and writes it. A file another user owns stays as it is.
-void MCSystemMakeFilePrivate(IO_handle p_file)
+void OXTSystemMakeFilePrivate(IO_handle p_file)
 {
 	int t_fd = fileno((FILE*)p_file->GetFilePointer());
 	if (t_fd >= 0)

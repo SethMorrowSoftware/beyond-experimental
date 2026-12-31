@@ -20,7 +20,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    CHANGELOG.md say what changed. */
 
 //
-// MCField class declarations
+// OXTField class declarations
 //
 #ifndef	FIELD_H
 #define	FIELD_H
@@ -41,7 +41,7 @@ typedef int32_t findex_t;
 
 // MW-2012-02-20: [[ FieldExport ]] Structure representing a (flattened) para-
 //   graph style used by the export visitor.
-struct MCFieldParagraphStyle
+struct OXTFieldParagraphStyle
 {
 	bool has_text_align : 1;
 	bool has_list_style : 1;
@@ -86,13 +86,13 @@ struct MCFieldParagraphStyle
 	intenum_t *tab_alignments;
 	uint32_t background_color;
 	uint32_t border_color;
-    MCStringRef metadata;
+    OXTStringRef metadata;
 	uint16_t list_index;
 };
 
 // MW-2012-02-20: [[ FieldExport ]] Structure representing a (flattened) char-
 //   acter style used by the export visitor.
-struct MCFieldCharacterStyle
+struct OXTFieldCharacterStyle
 {
 	bool has_text_color : 1;
 	bool has_background_color : 1;
@@ -106,10 +106,10 @@ struct MCFieldCharacterStyle
 	
 	uint32_t text_color;
 	uint32_t background_color;
-	MCStringRef link_text;
-	MCStringRef image_source;
-	MCStringRef metadata;
-	MCNameRef text_font;
+	OXTStringRef link_text;
+	OXTStringRef image_source;
+	OXTStringRef metadata;
+	OXTNameRef text_font;
 	uint2 text_style;
 	uint2 text_size;
 	int2 text_shift;
@@ -117,58 +117,58 @@ struct MCFieldCharacterStyle
 
 // MW-2012-02-20: [[ FieldExport ]] Flags describing what kind of export to
 //   do.
-typedef uint32_t MCFieldExportFlags;
+typedef uint32_t OXTFieldExportFlags;
 enum
 {
 	// If set, the callback will be invoked for paragraphs
-	kMCFieldExportParagraphs = 1 << 0,
+	kOXTFieldExportParagraphs = 1 << 0,
 	// If set, the callback will be invoked lines (only possible if the
 	// field is open).
-	kMCFieldExportLines = 1 << 1,
+	kOXTFieldExportLines = 1 << 1,
 	// If set, the callback will be invoked for runs
-	kMCFieldExportRuns = 1 << 2,
+	kOXTFieldExportRuns = 1 << 2,
 	// If set, the callback will be invoked with paragraph numbering information.
-	kMCFieldExportNumbering = 1 << 3,
+	kOXTFieldExportNumbering = 1 << 3,
 	// If set, the callback will be invoked with the style information for
 	// paragraphs.
-	kMCFieldExportParagraphStyles = 1 << 4,
+	kOXTFieldExportParagraphStyles = 1 << 4,
 	// If set, the callback will be invoked with the style information for
 	// characters.
-	kMCFieldExportCharacterStyles = 1 << 5,
+	kOXTFieldExportCharacterStyles = 1 << 5,
 	// If set, the callback will be invoked with the flattened style infor-
 	// mation taking into account inheritence.
-	kMCFieldExportFlattenStyles = 1 << 6,
+	kOXTFieldExportFlattenStyles = 1 << 6,
 };
 
-enum MCInterfaceFieldCursorMovement
+enum OXTInterfaceFieldCursorMovement
 {
-    kMCFieldCursorMovementDefault,
-    kMCFieldCursorMovementVisual,
-    kMCFieldCursorMovementLogical,
+    kOXTFieldCursorMovementDefault,
+    kOXTFieldCursorMovementVisual,
+    kOXTFieldCursorMovementLogical,
 };
 
 // MW-2012-02-20: [[ FieldExport ]] The event that occurred to cause the callback.
-enum MCFieldExportEventType
+enum OXTFieldExportEventType
 {
-	kMCFieldExportEventBeginParagraph,
-	kMCFieldExportEventEndParagraph,
-	kMCFieldExportEventLineBreak,
-	kMCFieldExportEventNativeRun,
-	kMCFieldExportEventUnicodeRun
+	kOXTFieldExportEventBeginParagraph,
+	kOXTFieldExportEventEndParagraph,
+	kOXTFieldExportEventLineBreak,
+	kOXTFieldExportEventNativeRun,
+	kOXTFieldExportEventUnicodeRun
 };
 
 // MW-2012-02-20: [[ FieldExport ]] The event data.
-struct MCFieldExportEventData
+struct OXTFieldExportEventData
 {
 	// The current paragraph style (if requested).
 	bool has_paragraph_style;
-	MCFieldParagraphStyle paragraph_style;
+	OXTFieldParagraphStyle paragraph_style;
 	// The current character style (if requested).
 	bool has_character_style;
-	MCFieldCharacterStyle character_style;
+	OXTFieldCharacterStyle character_style;
 	// The bytes comprising the current run (if a run event).
-	MCStringRef m_text;
-	MCRange m_range;
+	OXTStringRef m_text;
+	OXTRange m_range;
 	// Whether this event is occuring on the first or last paragraph (or both).
 	bool is_first_paragraph, is_last_paragraph;
 	// The number of the paragraph (if requested).
@@ -178,47 +178,47 @@ struct MCFieldExportEventData
 // MW-2012-02-20: [[ FieldExport ]] Callback invoked for each paragraph and run
 //   in a field. A paragraph is indicated by 'bytes' being nil; otherwise it is
 //   a run. The callback should return 'false' if it wants to terminate.
-typedef bool (*MCFieldExportCallback)(void *context, MCFieldExportEventType event_type, const MCFieldExportEventData& event_data);
+typedef bool (*OXTFieldExportCallback)(void *context, OXTFieldExportEventType event_type, const OXTFieldExportEventData& event_data);
 
-struct MCInterfaceFieldRanges;
-struct MCInterfaceFieldRange;
-// SN-2014-11-04: [[ Bug 13934 ]] Add forward declaration for the friends function of MCField
-struct MCFieldLayoutSettings;
+struct OXTInterfaceFieldRanges;
+struct OXTInterfaceFieldRange;
+// SN-2014-11-04: [[ Bug 13934 ]] Add forward declaration for the friends function of OXTField
+struct OXTFieldLayoutSettings;
 
 // Specifies how styling should be applied to replaced text.
-enum MCFieldStylingMode
+enum OXTFieldStylingMode
 {
 	// The new text will have no style.
-	kMCFieldStylingNone,
+	kOXTFieldStylingNone,
 	
 	// The new text will take the style from the character before the start
 	// of the insertion range.
-	kMCFieldStylingFromBefore,
+	kOXTFieldStylingFromBefore,
 	
 	// The new text will take the style from the character after the start
 	// of the insertion range.
-	kMCFieldStylingFromAfter,
+	kOXTFieldStylingFromAfter,
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef MCObjectProxy<MCField>::Handle MCFieldHandle;
+typedef OXTObjectProxy<OXTField>::Handle OXTFieldHandle;
 
-class MCField : public MCControl, public MCMixinObjectHandle<MCField>
+class OXTField : public OXTControl, public OXTMixinObjectHandle<OXTField>
 {
 public:
     
     enum { kObjectType = CT_FIELD };
-    using MCMixinObjectHandle<MCField>::GetHandle;
+    using OXTMixinObjectHandle<OXTField>::GetHandle;
     
 private:
     
-	friend class MCHcfield;
-	MCCdata *fdata;
-	MCCdata *oldfdata;
-	MCCdata *scrolls;
-	MCParagraph *paragraphs;
-	MCParagraph *oldparagraphs;
+	friend class OXTHcfield;
+	OXTCdata *fdata;
+	OXTCdata *oldfdata;
+	OXTCdata *scrolls;
+	OXTParagraph *paragraphs;
+	OXTParagraph *oldparagraphs;
 	int4 textx;
 	int4 texty;
 	uint4 textheight;
@@ -233,28 +233,28 @@ private:
 	uint2 *tabs;
     uint2 nalignments;
     intenum_t *alignments;
-	MCParagraph *curparagraph;
+	OXTParagraph *curparagraph;
 	int4 cury;
-	MCParagraph *focusedparagraph;
+	OXTParagraph *focusedparagraph;
 	int4 focusedy;
-	MCParagraph *firstparagraph;
+	OXTParagraph *firstparagraph;
 	int4 firsty;
-	MCParagraph *lastparagraph;
+	OXTParagraph *lastparagraph;
 	findex_t foundoffset;
-	MCScrollbar *vscrollbar;
-	MCScrollbar *hscrollbar;
-	MCStringRef label;
-    MCTextDirection text_direction;
-    MCInterfaceFieldCursorMovement cursor_movement;
-    MCInterfaceKeyboardType keyboard_type : 4;
-    MCInterfaceReturnKeyType return_key_type : 4;
+	OXTScrollbar *vscrollbar;
+	OXTScrollbar *hscrollbar;
+	OXTStringRef label;
+    OXTTextDirection text_direction;
+    OXTInterfaceFieldCursorMovement cursor_movement;
+    OXTInterfaceKeyboardType keyboard_type : 4;
+    OXTInterfaceReturnKeyType return_key_type : 4;
 
     // MM-2014-08-11: [[ Bug 13149 ]] Used to flag if a recompute is required during the next draw.
     bool m_recompute : 1;
 
 	// OXT-Beyond: the colour of a paragraph's or a text run's own that the
 	// words being drawn or read are on (getwordsback), else nil
-	const MCColor *m_words_back;
+	const OXTColor *m_words_back;
 
 	// OXT-Beyond: how high the lines have been, above and below their
 	// baseline, since the whole text was laid out, and how much higher the
@@ -267,10 +267,10 @@ private:
 	static int2 clicky;
 	static int2 goalx;
 
-	static MCRectangle cursorrectp;
-    static MCRectangle cursorrects;
+	static OXTRectangle cursorrectp;
+    static OXTRectangle cursorrects;
 	static Boolean cursoron;
-	static MCField *cursorfield;
+	static OXTField *cursorfield;
 
 	static Boolean extend;
 	static Boolean extendwords;
@@ -285,11 +285,11 @@ private:
 	// whether it is marked, which it is while the mouse is over it. A handler may
 	// change the text before the button goes up: when the first or the last block
 	// of the link is gone, both are nullptr.
-	static MCFieldHandle linkfield;
+	static OXTFieldHandle linkfield;
 	static bool linkmarked;
-	static MCRectangle linkrect;
-	static MCBlock *linkstart;
-	static MCBlock *linkend;
+	static OXTRectangle linkrect;
+	static OXTBlock *linkstart;
+	static OXTBlock *linkend;
 	static findex_t linksi;
 	static findex_t linkei;
 
@@ -301,31 +301,31 @@ private:
 	static findex_t composeconvertingei;
 
 	// The fields that getactive(), getclicked() and getfound() give
-	static MCFieldHandle activefield;
-	static MCFieldHandle clickedfield;
-	static MCFieldHandle foundfield;
+	static OXTFieldHandle activefield;
+	static OXTFieldHandle clickedfield;
+	static OXTFieldHandle foundfield;
 
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
 public:
     
     // SN-2014-11-04: [[ Bug 13934 ]] Refactor the laying out the field when setting properties
-    friend MCParagraph* PrepareLayoutSettings(bool all, MCField *p_field, uint32_t p_part_id, findex_t &si, findex_t &ei, MCFieldLayoutSettings &r_layout_settings);
+    friend OXTParagraph* PrepareLayoutSettings(bool all, OXTField *p_field, uint32_t p_part_id, findex_t &si, findex_t &ei, OXTFieldLayoutSettings &r_layout_settings);
     // SN-2014-12-18: [[ Bug 14161 ]] Add a parameter to force the re-layout of a paragraph
-    friend void LayoutParagraph(MCParagraph* p_paragraph, MCFieldLayoutSettings &x_layout_settings, bool p_force);
-    friend void FinishLayout(MCFieldLayoutSettings &x_settings);
+    friend void LayoutParagraph(OXTParagraph* p_paragraph, OXTFieldLayoutSettings &x_layout_settings, bool p_force);
+    friend void FinishLayout(OXTFieldLayoutSettings &x_settings);
 
-	MCField();
-	MCField(const MCField &fref);
+	OXTField();
+	OXTField(const OXTField &fref);
 
 	// The field that has the selection or the insertion point (the selectedField), the one
 	// that was clicked last (the clickField) and the one with the text that find found (the
 	// foundField). There may be none (nil). Only fields say which one it is, and one that is
 	// closed is none of them any more. In every message that is sent, a script can delete
 	// it, or make it another one.
-	static MCField *getactive(void);
-	static MCField *getclicked(void);
-	static MCField *getfound(void);
+	static OXTField *getactive(void);
+	static OXTField *getclicked(void);
+	static OXTField *getfound(void);
 
 	// At the start there is none
 	static void initializeinuse(void);
@@ -338,39 +338,39 @@ public:
 
 	// To go to another card ends what was found, but find goes to the card that it is on:
 	// find takes the field away for that time, and gives it back then
-	static MCFieldHandle takefound(void);
-	static void givebackfound(MCField *p_field);
+	static OXTFieldHandle takefound(void);
+	static void givebackfound(OXTField *p_field);
 
 	// OXT-Beyond: the colour of a paragraph's or a text run's own that the
-	// words being drawn or read are on: MCParagraph::draw and MCBlock::draw
-	// set it for the time they draw them, MCBlock::GetEffectiveForeColor
+	// words being drawn or read are on: OXTParagraph::draw and OXTBlock::draw
+	// set it for the time they draw them, OXTBlock::GetEffectiveForeColor
 	// for the time it reads them; nil otherwise. getlegacywords judges the
 	// words on it. setwordsback returns the colour it replaces
-	const MCColor *getwordsback(void) const
+	const OXTColor *getwordsback(void) const
 	{
 		return m_words_back;
 	}
-	const MCColor *setwordsback(const MCColor *p_back)
+	const OXTColor *setwordsback(const OXTColor *p_back)
 	{
-		const MCColor *t_old = m_words_back;
+		const OXTColor *t_old = m_words_back;
 		m_words_back = p_back;
 		return t_old;
 	}
-	// virtual functions from MCObject
-	virtual ~MCField();
+	// virtual functions from OXTObject
+	virtual ~OXTField();
 	virtual Chunk_term gettype() const;
 	virtual const char *gettypestring();
 
-	virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+	virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
 
-	virtual bool visit_self(MCObjectVisitor *p_visitor);
-	virtual bool visit_children(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor* p_visitor);
+	virtual bool visit_self(OXTObjectVisitor *p_visitor);
+	virtual bool visit_children(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor);
 
 	virtual void open();
 	virtual void close();
 	virtual void kfocus();
 	virtual void kunfocus();
-	virtual Boolean kdown(MCStringRef p_string, KeySym key);
+	virtual Boolean kdown(OXTStringRef p_string, KeySym key);
 	virtual Boolean mfocus(int2 x, int2 y);
 	virtual void munfocus();
 	virtual void mdrag(void);
@@ -378,73 +378,73 @@ public:
 	virtual Boolean mup(uint2 which, bool p_release);
 	virtual Boolean doubledown(uint2 which);
 	virtual Boolean doubleup(uint2 which);
-	virtual void timer(MCNameRef mptr, MCParameter *params);
+	virtual void timer(OXTNameRef mptr, OXTParameter *params);
 	virtual void select();
 	virtual uint2 gettransient() const;
-	virtual void applyrect(const MCRectangle &nrect);
+	virtual void applyrect(const OXTRectangle &nrect);
 
 	virtual void undo(Ustruct *us);
 	virtual void recompute();
 
 	// MW-2012-02-14: [[ FontRefs ]] Method called to recompute concrete fonts in the
 	//   field.
-	virtual bool recomputefonts(MCFontRef parent_font, bool force);
+	virtual bool recomputefonts(OXTFontRef parent_font, bool force);
 
-	// virtual functions from MCControl
+	// virtual functions from OXTControl
 	virtual IO_stat load(IO_handle stream, uint32_t version);
-	virtual IO_stat extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length);
+	virtual IO_stat extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length);
 	virtual IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
-	virtual IO_stat extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
+	virtual IO_stat extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
 
-	virtual MCControl *clone(Boolean attach, Object_pos p, bool invisible);
+	virtual OXTControl *clone(Boolean attach, Object_pos p, bool invisible);
 
 	virtual void dragentered(void);
-	virtual void dragleft(MCStack *p_stack);
+	virtual void dragleft(OXTStack *p_stack);
 
 	virtual bool layer_computeopaque(void);
 	virtual bool layer_computeunadorned(void);
 
 	// MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-	virtual void draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite);
+	virtual void draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated, bool p_sprite);
 	
-	virtual MCCdata *getdata(uint4 cardid, Boolean clone);
-	virtual void replacedata(MCCdata *&data, uint4 newid);
+	virtual OXTCdata *getdata(uint4 cardid, Boolean clone);
+	virtual void replacedata(OXTCdata *&data, uint4 newid);
 	virtual void compactdata();
-	virtual void resetfontindex(MCStack *oldstack);
+	virtual void resetfontindex(OXTStack *oldstack);
 	virtual Exec_stat hscroll(int4 offset, Boolean doredraw);
 	virtual Exec_stat vscroll(int4 offset, Boolean doredraw);
 	virtual void readscrollbars();
 	virtual void setsbrects();
 	virtual void resetscrollbars(Boolean move);
-	virtual void getwidgetthemeinfo(MCWidgetInfo &widgetinfo);
-	virtual void unlink(MCControl *p_control);
+	virtual void getwidgetthemeinfo(OXTWidgetInfo &widgetinfo);
+	virtual void unlink(OXTControl *p_control);
 
-	// MCField functions in fieldf.cc
+	// OXTField functions in fieldf.cc
 	static Field_translations trans_lookup(const Keytranslations table[], KeySym key, uint2 modifiers);
 	static Field_translations lookup_mac_keybinding(KeySym key, uint32_t modifiers);
 	
     void do_recompute(bool p_force_layout);
     
-	void redrawcheck(MCRectangle &drect);
+	void redrawcheck(OXTRectangle &drect);
 	void resetparagraphs();
 
-	MCCdata *getcarddata(MCCdata *&list, uint4 parid, Boolean create);
-	MCCdata* getcarddata(uint4 parid) {return getcarddata(fdata, parid, False);}
+	OXTCdata *getcarddata(OXTCdata *&list, uint4 parid, Boolean create);
+	OXTCdata* getcarddata(uint4 parid) {return getcarddata(fdata, parid, False);}
 	
 	void openparagraphs();
 	void reopenedparagraphs();
-	void closeparagraphs(MCParagraph *pgptr);
-	MCParagraph *getparagraphs(void) {return paragraphs;}
+	void closeparagraphs(OXTParagraph *pgptr);
+	OXTParagraph *getparagraphs(void) {return paragraphs;}
 	void gettabs(uint2 *&t, uint2 &n, Boolean &fixed);
     void gettabaligns(intenum_t *&t, uint16_t &n);
 	void getlisttabs(int32_t& r_first, int32_t& r_second);
 
 	uint2 getfwidth() const;
 	uint2 getfheight() const;
-	MCRectangle getfrect() const;
+	OXTRectangle getfrect() const;
 	// OXT-Beyond: the part of the field in which its text can be seen: getfrect,
 	// and when no border is shown also the two pixels around it.
-	MCRectangle getshownrect() const;
+	OXTRectangle getshownrect() const;
 
 	int32_t getlayoutwidth(void) const;
 	int32_t getcontentx(void) const;
@@ -453,19 +453,19 @@ public:
 	int32_t getfirstindent(void) const;
 	int32_t getfixedheight(void) const { return fixedheight; }
     
-    MCTextDirection gettextdirection() const { return text_direction; }
+    OXTTextDirection gettextdirection() const { return text_direction; }
 
 	bool getshowlines(void) const;
 
 	void removecursor();
-	void drawcursor(MCContext *context, const MCRectangle &drect);
-	void positioncursor(Boolean force, Boolean goal, MCRectangle &drect, int4 y, bool primary);
+	void drawcursor(OXTContext *context, const OXTRectangle &drect);
+	void positioncursor(Boolean force, Boolean goal, OXTRectangle &drect, int4 y, bool primary);
 	void replacecursor(Boolean force, Boolean goal);
-	void autotabcursorrects(MCRectangle &x_primary, MCRectangle &x_secondary);
+	void autotabcursorrects(OXTRectangle &x_primary, OXTRectangle &x_secondary);
 	void dragtext();
 	void computedrag();
-	void drawrect(MCDC *dc, const MCRectangle &dirty);
-	void draw3dhilite(MCDC *dc, const MCRectangle &trect);
+	void drawrect(OXTDC *dc, const OXTRectangle &dirty);
+	void draw3dhilite(OXTDC *dc, const OXTRectangle &trect);
 	void setfocus(int2 x, int2 y);
 	uint4 clearhilites();
 	void reverse();
@@ -486,75 +486,75 @@ public:
 	void clearfound();
 	void updateparagraph(Boolean flow, Boolean redrawall, Boolean dodraw = True);
 	void joinparagraphs();
-	void fnop(Field_translations function, MCStringRef p_string, KeySym key);
+	void fnop(Field_translations function, OXTStringRef p_string, KeySym key);
 	// (virtual, as the ones for a composition are: an input method of the system types so)
-	virtual void finsertnew(Field_translations function, MCStringRef p_string, KeySym key);
+	virtual void finsertnew(Field_translations function, OXTStringRef p_string, KeySym key);
 	// OXT-Beyond: the undo record of typed text (finsertnew and freturn)
 	void recordtyping(findex_t p_index, findex_t p_length);
-	void fdel(Field_translations function, MCStringRef p_string, KeySym key);
-	void fhelp(Field_translations function, MCStringRef p_string, KeySym key);
-	void fundo(Field_translations function, MCStringRef p_string, KeySym key);
-	void fcut(Field_translations function, MCStringRef p_string, KeySym key);
-	void fcutline(Field_translations function, MCStringRef p_string, KeySym key);
-	void fcopy(Field_translations function, MCStringRef p_string, KeySym key);
-	void fpaste(Field_translations function, MCStringRef p_string, KeySym key);
-	void ftab(Field_translations function, MCStringRef p_string, KeySym key);
-	void ffocus(Field_translations function, MCStringRef p_string, KeySym key);
-	void freturn(Field_translations function, MCStringRef p_string, KeySym key);
-	void fcenter(Field_translations function, MCStringRef p_string, KeySym key);
-	void fmove(Field_translations function, MCStringRef p_string, KeySym key);
-	void fscroll(Field_translations function, MCStringRef p_string, KeySym key);
-	void setupmenu(MCStringRef p_string, uint2 fheight, Boolean scrolling);
-	void setupentry(MCButton *bptr, MCStringRef p_string);
-	void typetext(MCStringRef newtext);
+	void fdel(Field_translations function, OXTStringRef p_string, KeySym key);
+	void fhelp(Field_translations function, OXTStringRef p_string, KeySym key);
+	void fundo(Field_translations function, OXTStringRef p_string, KeySym key);
+	void fcut(Field_translations function, OXTStringRef p_string, KeySym key);
+	void fcutline(Field_translations function, OXTStringRef p_string, KeySym key);
+	void fcopy(Field_translations function, OXTStringRef p_string, KeySym key);
+	void fpaste(Field_translations function, OXTStringRef p_string, KeySym key);
+	void ftab(Field_translations function, OXTStringRef p_string, KeySym key);
+	void ffocus(Field_translations function, OXTStringRef p_string, KeySym key);
+	void freturn(Field_translations function, OXTStringRef p_string, KeySym key);
+	void fcenter(Field_translations function, OXTStringRef p_string, KeySym key);
+	void fmove(Field_translations function, OXTStringRef p_string, KeySym key);
+	void fscroll(Field_translations function, OXTStringRef p_string, KeySym key);
+	void setupmenu(OXTStringRef p_string, uint2 fheight, Boolean scrolling);
+	void setupentry(OXTButton *bptr, OXTStringRef p_string);
+	void typetext(OXTStringRef newtext);
 	virtual void startcomposition();
 	virtual void stopcomposition(Boolean del, Boolean force);
 	virtual void setcompositioncursoroffset(findex_t coffset);
 	void setcompositionconvertingrange(findex_t si, findex_t ei);
     bool getcompositionrange(findex_t& si, findex_t& ei);
 	void deletecomposition();
-	Boolean getcompositionrect(MCRectangle &r, findex_t offset);
+	Boolean getcompositionrect(OXTRectangle &r, findex_t offset);
 	void syncfonttokeyboard();
-	void verifyindex(MCParagraph *top, findex_t &si, bool p_is_end);
+	void verifyindex(OXTParagraph *top, findex_t &si, bool p_is_end);
 	
-	MCParagraph *verifyindices(MCParagraph *top, findex_t& si, findex_t& ei);
+	OXTParagraph *verifyindices(OXTParagraph *top, findex_t& si, findex_t& ei);
 	
 	// Put text in where the caret is, for what is selected. Returns where in the field that
 	// is, or -1 when the field was closed.
-	findex_t insertparagraph(MCParagraph *newtext);
+	findex_t insertparagraph(OXTParagraph *newtext);
 	// Whether the field is still open after a message, so that its text can be edited
 	bool stillopen(void) const { return opened && focusedparagraph != NULL; }
 	// Put the caret there with nothing selected, whether the field has the focus or not
 	void setcaret(findex_t p_index);
 	// Undo a change of the text
 	void undotext(Ustruct *us);
-	// MCField selection functions in fields.cc
-	Boolean find(MCExecContext &ctxt, uint4 cardid,
-	             Find_mode mode, MCStringRef, Boolean first);
-	Exec_stat sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
-	               Sort_type dir, Sort_type form, MCExpression *by);
+	// OXTField selection functions in fields.cc
+	Boolean find(OXTExecContext &ctxt, uint4 cardid,
+	             Find_mode mode, OXTStringRef, Boolean first);
+	Exec_stat sort(OXTExecContext &ctxt, uint4 parid, Chunk_term type,
+	               Sort_type dir, Sort_type form, OXTExpression *by);
 	// MW-2012-02-08: [[ Field Indices ]] The 'index' parameter, if non-nil, will contain
 	//   the 1-based index of the returned paragraph (i.e. the one si resides in).
-	MCParagraph *indextoparagraph(MCParagraph *top, findex_t &si, findex_t &ei, findex_t* index = nil);
+	OXTParagraph *indextoparagraph(OXTParagraph *top, findex_t &si, findex_t &ei, findex_t* index = nil);
 	//void indextocharacter(int4 &findex_t);
 	findex_t ytooffset(int4 y);
-	int4 paragraphtoy(MCParagraph *target);
-	findex_t getpgsize(MCParagraph *pgptr);
+	int4 paragraphtoy(OXTParagraph *target);
+	findex_t getpgsize(OXTParagraph *pgptr);
 
 	// MW-2011-02-03: This method returns the 'correct' set of paragraphs for the field given
 	//   the specified 'parid'.
-	MCParagraph *resolveparagraphs(uint4 parid);
+	OXTParagraph *resolveparagraphs(uint4 parid);
 
-    void setparagraphs(MCParagraph *newpgptr, uint4 parid, bool p_preserv_zero_length_styles = false);
-    void setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start, findex_t p_end, bool p_preserv_zero_length_styles = false);
+    void setparagraphs(OXTParagraph *newpgptr, uint4 parid, bool p_preserv_zero_length_styles = false);
+    void setparagraphs(OXTParagraph *newpgptr, uint4 parid, findex_t p_start, findex_t p_end, bool p_preserv_zero_length_styles = false);
     // SN-2014-01-17: [[ Unicodification ]] Suppressed old string version of settext and settextindex
-    Exec_stat settext(uint4 parid, MCStringRef p_text, Boolean p_formatted);
+    Exec_stat settext(uint4 parid, OXTStringRef p_text, Boolean p_formatted);
 	
 	// If 'preserve_first_style' is true, then the style of s will be the same as the style
 	// immediately following si.
-	Exec_stat settextindex(uint4 parid, findex_t si, findex_t ei, MCStringRef s, Boolean undoing, MCFieldStylingMode styling_mode = kMCFieldStylingFromBefore);
+	Exec_stat settextindex(uint4 parid, findex_t si, findex_t ei, OXTStringRef s, Boolean undoing, OXTFieldStylingMode styling_mode = kOXTFieldStylingFromBefore);
 	
-	void getlinkdata(MCRectangle &r, MCBlock *&sb, MCBlock *&eb);
+	void getlinkdata(OXTRectangle &r, OXTBlock *&sb, OXTBlock *&eb);
 
 	// The link that the mouse button went down on, which is in this field, gets its
 	// mark or loses it
@@ -563,162 +563,162 @@ public:
 	// The button goes up in the field: the link is not down any more. If the mouse is
 	// over it, it is clicked: it has been visited then, and r_clicked is its linkText,
 	// or else the text that is at its place. False if not.
-	bool clicklink(MCStringRef& r_clicked);
+	bool clicklink(OXTStringRef& r_clicked);
 
 	// There is no link that the button is down on
 	static void forgetlink(void);
 
 	// A block of a field goes, which may be one of the link
-	static void forgetlinkblock(MCBlock *p_block);
+	static void forgetlinkblock(OXTBlock *p_block);
     
     
 	Exec_stat seltext(findex_t si, findex_t ei, Boolean focus, Boolean update = False);
 	uint2 hilitedline();
-    void hilitedlines(MCAutoArray<uint32_t>& r_lines);
+    void hilitedlines(OXTAutoArray<uint32_t>& r_lines);
 	Exec_stat sethilitedlines(const uint32_t *p_lines, uint32_t p_line_count, Boolean forcescroll = True);
 	void hiliteline(int2 x, int2 y);
 
-	bool locchar(Boolean click, MCStringRef& r_string);
-	bool loccharchunk(Boolean click, MCStringRef& r_string);
-	bool locchunk(Boolean click, MCStringRef& r_string);
-	bool locline(Boolean click, MCStringRef& r_string);
-	bool loctext(Boolean click, MCStringRef& r_string);
+	bool locchar(Boolean click, OXTStringRef& r_string);
+	bool loccharchunk(Boolean click, OXTStringRef& r_string);
+	bool locchunk(Boolean click, OXTStringRef& r_string);
+	bool locline(Boolean click, OXTStringRef& r_string);
+	bool loctext(Boolean click, OXTStringRef& r_string);
 	Boolean locmark(Boolean wholeline, Boolean wholeword,
 	                Boolean click, Boolean chunk, Boolean inc_cr, findex_t &si, findex_t &ei);
-    Boolean locmarkpoint(MCPoint p_location, Boolean wholeline, Boolean wholeword, Boolean chunk, Boolean inc_cr, findex_t &si, findex_t &ei);
+    Boolean locmarkpoint(OXTPoint p_location, Boolean wholeline, Boolean wholeword, Boolean chunk, Boolean inc_cr, findex_t &si, findex_t &ei);
 
-	bool foundchunk(MCStringRef& r_string);
-	bool foundline(MCStringRef& r_string);
-	bool foundloc(MCStringRef& r_string);
-	bool foundtext(MCStringRef& r_string);
+	bool foundchunk(OXTStringRef& r_string);
+	bool foundline(OXTStringRef& r_string);
+	bool foundloc(OXTStringRef& r_string);
+	bool foundtext(OXTStringRef& r_string);
 	Boolean foundmark(Boolean wholeline, Boolean inc_cr, findex_t &si, findex_t &ei);
 
-	bool selectedchunk(MCStringRef& r_string);
-	bool selectedline(MCStringRef& r_string);
-	bool selectedloc(MCStringRef& r_string);
-	bool selectedtext(MCStringRef& r_string);
+	bool selectedchunk(OXTStringRef& r_string);
+	bool selectedline(OXTStringRef& r_string);
+	bool selectedloc(OXTStringRef& r_string);
+	bool selectedtext(OXTStringRef& r_string);
 	Boolean selectedmark(Boolean wholeline, findex_t &si, findex_t &ei,
 	                     Boolean force, bool p_char_indices = false);
 
-	bool returnchunk(findex_t si, findex_t ei, MCStringRef& r_string, bool p_char_indices = false);
-	bool returnline(findex_t si, findex_t ei, MCStringRef& r_string);
-	bool returnloc(findex_t si, MCStringRef& r_string);
-	bool returntext(findex_t si, findex_t ei, MCStringRef& r_string);
+	bool returnchunk(findex_t si, findex_t ei, OXTStringRef& r_string, bool p_char_indices = false);
+	bool returnline(findex_t si, findex_t ei, OXTStringRef& r_string);
+	bool returnloc(findex_t si, OXTStringRef& r_string);
+	bool returntext(findex_t si, findex_t ei, OXTStringRef& r_string);
 
-	void charstoparagraphs(findex_t si, findex_t ei, MCParagraph*& sp, MCParagraph*& ep, uint4& sl, uint4& el);
-	void linestoparagraphs(findex_t si, findex_t ei, MCParagraph*& sp, MCParagraph*& ep);
+	void charstoparagraphs(findex_t si, findex_t ei, OXTParagraph*& sp, OXTParagraph*& ep, uint4& sl, uint4& el);
+	void linestoparagraphs(findex_t si, findex_t ei, OXTParagraph*& sp, OXTParagraph*& ep);
 
-	MCParagraph *cloneselection();
-	bool pickleselection(MCDataRef& r_string);
+	OXTParagraph *cloneselection();
+	bool pickleselection(OXTDataRef& r_string);
 
 	void cuttext();
 	// False if the system's clipboard did not take what is selected
 	bool copytext();
 	void cuttextindex(uint4 parid, findex_t si, findex_t ei);
 	void copytextindex(uint4 parid, findex_t si, findex_t ei);
-	void pastetext(MCParagraph *newtext, Boolean dodel);
-	void movetext(MCParagraph *p_new_text, findex_t p_index);
+	void pastetext(OXTParagraph *newtext, Boolean dodel);
+	void movetext(OXTParagraph *p_new_text, findex_t p_index);
 	void deletetext(findex_t si, findex_t ei);
-	MCParagraph *clonetext(findex_t si, findex_t ei);
+	OXTParagraph *clonetext(findex_t si, findex_t ei);
 
 	Boolean isautoarm()
 	{
 		return (flags & F_F_AUTO_ARM) != 0;
 	}
 
-	// MCField HTML functions in fieldh.cc
-	Exec_stat sethtml(uint4 parid, MCValueRef data);
-	Exec_stat setrtf(uint4 parid, MCStringRef data);
+	// OXTField HTML functions in fieldh.cc
+	Exec_stat sethtml(uint4 parid, OXTValueRef data);
+	Exec_stat setrtf(uint4 parid, OXTStringRef data);
 	// OXT-Beyond: the markdownText (from HyperXTalk, fieldmarkdown.cpp)
-	Exec_stat setmarkdown(uint4 parid, MCStringRef data);
-	void setstyledtext(uint32_t part_id, MCArrayRef p_text);
-	Exec_stat setpartialtext(uint4 parid, MCStringRef p_text);
+	Exec_stat setmarkdown(uint4 parid, OXTStringRef data);
+	void setstyledtext(uint32_t part_id, OXTArrayRef p_text);
+	Exec_stat setpartialtext(uint4 parid, OXTStringRef p_text);
 #ifdef _MACOSX
-	Exec_stat getparagraphmacunicodestyles(MCParagraph *p_start, MCParagraph *p_finish, MCDataRef& r_data);
-	MCParagraph *macstyletexttoparagraphs(const MCString &textdata, const MCString &styledata, Boolean isunicode);
-	MCParagraph *macunicodestyletexttoparagraphs(MCDataRef p_text, MCDataRef p_styles);
+	Exec_stat getparagraphmacunicodestyles(OXTParagraph *p_start, OXTParagraph *p_finish, OXTDataRef& r_data);
+	OXTParagraph *macstyletexttoparagraphs(const OXTString &textdata, const OXTString &styledata, Boolean isunicode);
+	OXTParagraph *macunicodestyletexttoparagraphs(OXTDataRef p_text, OXTDataRef p_styles);
 	static bool macmatchfontname(const char *p_font_name, char p_derived_font_name[]);
 #endif
 
-    MCParagraph *rtftoparagraphs(MCStringRef p_data);
-	MCParagraph *styledtexttoparagraphs(MCArrayRef p_array);
-	MCParagraph *texttoparagraphs(MCStringRef p_text);
+    OXTParagraph *rtftoparagraphs(OXTStringRef p_data);
+	OXTParagraph *styledtexttoparagraphs(OXTArrayRef p_array);
+	OXTParagraph *texttoparagraphs(OXTStringRef p_text);
 	
-    MCParagraph *parsestyledtextappendparagraph(MCArrayRef p_style, MCStringRef metadata, bool p_split, MCParagraph*& x_paragraphs);
-	void parsestyledtextappendblock(MCParagraph *p_paragraph, MCArrayRef p_style, MCStringRef p_string, MCStringRef p_metadata);
-	void parsestyledtextblockarray(MCArrayRef p_block_value, MCParagraph*& x_paragraphs);
-	void parsestyledtextblock(MCArrayRef p_block_value, MCParagraph*& x_paragraphs);
-	void parsestyledtextarray(MCArrayRef p_styled_text, bool p_paragraph_break, MCParagraph*& x_paragraphs);
+    OXTParagraph *parsestyledtextappendparagraph(OXTArrayRef p_style, OXTStringRef metadata, bool p_split, OXTParagraph*& x_paragraphs);
+	void parsestyledtextappendblock(OXTParagraph *p_paragraph, OXTArrayRef p_style, OXTStringRef p_string, OXTStringRef p_metadata);
+	void parsestyledtextblockarray(OXTArrayRef p_block_value, OXTParagraph*& x_paragraphs);
+	void parsestyledtextblock(OXTArrayRef p_block_value, OXTParagraph*& x_paragraphs);
+	void parsestyledtextarray(OXTArrayRef p_styled_text, bool p_paragraph_break, OXTParagraph*& x_paragraphs);
 	
-	MCCdata *getcdata(void) {return fdata;}
+	OXTCdata *getcdata(void) {return fdata;}
 	
 	// MW-2012-01-27: [[ UnicodeChunks ]] Return the contents of the field in a native
 	//   compatible way.
-	//bool nativizetext(uint4 parid, MCExecPoint& ep, bool p_ascii_only);
+	//bool nativizetext(uint4 parid, OXTExecPoint& ep, bool p_ascii_only);
 	
 	// MW-2012-02-08: [[ TextChanged ]] This causes a 'textChanged' message to be sent.
 	void textchanged(void);
 	
 	// MW-2012-02-20: [[ FieldExport ]] Iterates over paragraphs and runs in the field between the
 	//   start and end indices, invoking the callback based on the provided flags.
-	bool doexport(MCFieldExportFlags flags, uint32_t p_part_id, int32_t start_index, int32_t end_index, MCFieldExportCallback callback, void *context);
-	bool doexport(MCFieldExportFlags flags, MCParagraph *p_paragraphs, int32_t start_index, int32_t end_index, MCFieldExportCallback callback, void *context);
+	bool doexport(OXTFieldExportFlags flags, uint32_t p_part_id, int32_t start_index, int32_t end_index, OXTFieldExportCallback callback, void *context);
+	bool doexport(OXTFieldExportFlags flags, OXTParagraph *p_paragraphs, int32_t start_index, int32_t end_index, OXTFieldExportCallback callback, void *context);
 	// MW-2012-02-20: [[ FieldExport ]] Convert the content of the field to text, either as unicode
 	//   or native encoding.
-	bool exportastext(uint32_t p_part_id, int32_t start_index, int32_t finish_index, MCStringRef& r_string);
+	bool exportastext(uint32_t p_part_id, int32_t start_index, int32_t finish_index, OXTStringRef& r_string);
 
 	// MW-2012-02-20: [[ FieldExport ]] Convert the content of the field to text, including any list
 	//   indices. The output is encoded in either unicode or native.
-	bool exportasplaintext(MCParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, MCStringRef& r_string);
-	bool exportasplaintext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, MCStringRef& r_string);
+	bool exportasplaintext(OXTParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, OXTStringRef& r_string);
+	bool exportasplaintext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, OXTStringRef& r_string);
 
 	// MW-2012-02-20: [[ FieldExport ]] Convert the content of the field to text, including any list
 	//   indices and line breaks.
-	bool exportasformattedtext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, MCStringRef& r_string);
+	bool exportasformattedtext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, OXTStringRef& r_string);
 
 	// MW-2012-02-20: [[ FieldExport ]] Convert the content of the field to rtf.
-	bool exportasrtftext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, MCStringRef& r_string);
-	bool exportasrtftext(MCParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, MCStringRef& r_string);
+	bool exportasrtftext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, OXTStringRef& r_string);
+	bool exportasrtftext(OXTParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, OXTStringRef& r_string);
 
 	// MW-2012-02-20: [[ FieldExport ]] Convert the content of the field to (livecode) html.
-	bool exportashtmltext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, bool p_effective, MCDataRef& r_text);
-	bool exportashtmltext(MCParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, bool p_effective, MCDataRef& r_text);
+	bool exportashtmltext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, bool p_effective, OXTDataRef& r_text);
+	bool exportashtmltext(OXTParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, bool p_effective, OXTDataRef& r_text);
 
 	// MW-2012-02-20: [[ FieldExport ]] Convert the content of the field to styled text arrays.
-	bool exportasstyledtext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, bool p_formatted, bool p_effective, MCArrayRef &r_array);
-    bool exportasstyledtext(MCParagraph* p_paragraphs, int32_t p_start_index, int32_t p_finish_index, bool p_formatted, bool p_effective, MCArrayRef &r_array);\
+	bool exportasstyledtext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, bool p_formatted, bool p_effective, OXTArrayRef &r_array);
+    bool exportasstyledtext(OXTParagraph* p_paragraphs, int32_t p_start_index, int32_t p_finish_index, bool p_formatted, bool p_effective, OXTArrayRef &r_array);\
 
 	// MW-2012-03-07: [[ FieldImport ]] Conver the htmlText string to a list of paragraphs.
     // A page that has been decoded is no longer in the encoding that it names
     // (<meta charset="utf-8">).
-    MCParagraph *importhtmltext(MCValueRef p_data, bool p_is_decoded = false);
+    OXTParagraph *importhtmltext(OXTValueRef p_data, bool p_is_decoded = false);
 
 	// OXT-Beyond: Markdown import / export (from HyperXTalk, fieldmarkdown.cpp).
 	//   No property of the property tables: a field's markdownText is reached
-	//   as a custom property is (MCChunk::getsetmarkdowntext in chunk.cpp).
-	MCParagraph *importmarkdowntext(MCStringRef p_text);
-	bool exportasmarkdowntext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, MCStringRef& r_text);
-	bool exportasmarkdowntext(MCParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, MCStringRef& r_text);
+	//   as a custom property is (OXTChunk::getsetmarkdowntext in chunk.cpp).
+	OXTParagraph *importmarkdowntext(OXTStringRef p_text);
+	bool exportasmarkdowntext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, OXTStringRef& r_text);
+	bool exportasmarkdowntext(OXTParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, OXTStringRef& r_text);
 
 	// MW-2012-03-05: [[ FieldImport ]] Add a paragraph with the given styling to the end of the supplied
 	//   paragraphs list.
-	bool importparagraph(MCParagraph*& x_paragraphs, const MCFieldParagraphStyle *style);
+	bool importparagraph(OXTParagraph*& x_paragraphs, const OXTFieldParagraphStyle *style);
 	// MW-2012-03-05: [[ FieldImport ]] Add a block with the given text and styling to the end of the given
 	//   paragraph.
-	bool importblock(MCParagraph *p_paragraph, const MCFieldCharacterStyle& style, const void *bytes, uint32_t byte_count, bool is_unicode);
+	bool importblock(OXTParagraph *p_paragraph, const OXTFieldCharacterStyle& style, const void *bytes, uint32_t byte_count, bool is_unicode);
 
 	// MW-2012-03-14: [[ RtfParaStyles ]] Modified to take a paragraph style and block style. If block is nil
 	//   then it marks a new paragraph (in which case paragraph can be nil to indicate no style).
-	static bool converttoparagraphs(void *p_context, const MCTextParagraph *p_paragraph, const MCTextBlock *p_block);
+	static bool converttoparagraphs(void *p_context, const OXTTextParagraph *p_paragraph, const OXTTextBlock *p_block);
 
 	// MW-2012-02-11: [[ TabWidths ]] The 'which' parameter allows the parsing/formatting
 	//   routine to do both stops and widths.
-	static bool parsetabstops(Properties which, MCStringRef data, uint16_t*& r_tabs, uint16_t& r_tab_count);
-	static void formattabstops(Properties which, uint16_t *tabs, uint16_t tab_count, MCStringRef& r_result);
+	static bool parsetabstops(Properties which, OXTStringRef data, uint16_t*& r_tabs, uint16_t& r_tab_count);
+	static void formattabstops(Properties which, uint16_t *tabs, uint16_t tab_count, OXTStringRef& r_result);
 
 	// IM-2016-09-22: [[ Bug 14645 ]] Convert tab alignments array to / from string
-	static bool parsetabalignments(MCStringRef p_data, intenum_t *&r_alignments, uindex_t &r_alignment_count);
-	static bool formattabalignments(const intenum_t *p_alignments, uindex_t p_alignment_count, MCStringRef &r_result);
+	static bool parsetabalignments(OXTStringRef p_data, intenum_t *&r_alignments, uindex_t &r_alignment_count);
+	static bool formattabalignments(const intenum_t *p_alignments, uindex_t p_alignment_count, OXTStringRef &r_result);
 	
 	// MW-2012-02-22: [[ FieldChars ]] Count the number of characters (not bytes) between
 	//   start and end in the given field.
@@ -733,21 +733,21 @@ public:
 	//   scroll with the text.
 	// MW-2012-11-22: [[ Bug 9759 ]] 'dy' added to allow adjustment for hilite patterns in list
 	//   behavior fields.
-	void adjustpixmapoffset(MCDC *dc, uint2 index, int4 dy = 0);
+	void adjustpixmapoffset(OXTDC *dc, uint2 index, int4 dy = 0);
 
 	// OXT-Beyond: draw in the colour or the pattern that the field is filled with
-	void setfillforeground(MCDC *dc);
+	void setfillforeground(OXTDC *dc);
 
-	bool imagechanged(MCImage *p_image, bool p_deleting);
+	bool imagechanged(OXTImage *p_image, bool p_deleting);
     
-    MCRectangle firstRectForCharacterRange(int32_t& si, int32_t& ei);
+    OXTRectangle firstRectForCharacterRange(int32_t& si, int32_t& ei);
     
-    MCInterfaceKeyboardType getkeyboardtype() { return keyboard_type; }
-    MCInterfaceReturnKeyType getreturnkeytype() { return return_key_type; }
+    OXTInterfaceKeyboardType getkeyboardtype() { return keyboard_type; }
+    OXTInterfaceReturnKeyType getreturnkeytype() { return return_key_type; }
 
     ////////// BIDIRECTIONAL SUPPORT
     
-    MCTextDirection getbasetextdirection() { return text_direction; }
+    OXTTextDirection getbasetextdirection() { return text_direction; }
     bool IsCursorMovementVisual();
 
     ////////// PROPERTY SUPPORT METHODS
@@ -759,280 +759,280 @@ public:
 	void Rewrap(void);
     void UpdateScrollbars(void);
     
-    void DoSetInputControl(MCExecContext& ctxt, Properties which, bool setting);
-    void DoSetTabStops(MCExecContext& ctxt, bool is_relative, uindex_t p_count, uinteger_t *p_tabs);
+    void DoSetInputControl(OXTExecContext& ctxt, Properties which, bool setting);
+    void DoSetTabStops(OXTExecContext& ctxt, bool is_relative, uindex_t p_count, uinteger_t *p_tabs);
     
 	////////// PROPERTY ACCESSORS
 
-	void GetAutoTab(MCExecContext& ctxt, bool& r_flag);
-	void SetAutoTab(MCExecContext& ctxt, bool flag);
-	void GetDontSearch(MCExecContext& ctxt, bool& r_flag);
-	void SetDontSearch(MCExecContext& ctxt, bool flag);
-	void GetDontWrap(MCExecContext& ctxt, bool& r_flag);
-	void SetDontWrap(MCExecContext& ctxt, bool flag);
-	void GetFixedHeight(MCExecContext& ctxt, bool& r_flag);
-	void SetFixedHeight(MCExecContext& ctxt, bool flag);
-	void GetLockText(MCExecContext& ctxt, bool& r_flag);
-	void SetLockText(MCExecContext& ctxt, bool flag);
-    virtual void SetTraversalOn(MCExecContext& ctxt, bool setting);
-	void GetSharedText(MCExecContext& ctxt, bool& r_flag);
-	void SetSharedText(MCExecContext& ctxt, bool flag);
-	void GetShowLines(MCExecContext& ctxt, bool& r_flag);
-	void SetShowLines(MCExecContext& ctxt, bool flag);
-	void GetHGrid(MCExecContext& ctxt, bool& r_flag);
-	void SetHGrid(MCExecContext& ctxt, bool flag);
-	void GetVGrid(MCExecContext& ctxt, bool& r_flag);
-	void SetVGrid(MCExecContext& ctxt, bool flag);
-	void GetStyle(MCExecContext& ctxt, intenum_t& r_style);
-	void SetStyle(MCExecContext& ctxt, intenum_t p_style);
-	void GetAutoHilite(MCExecContext& ctxt, bool& r_setting);
-	void SetAutoHilite(MCExecContext& ctxt, bool setting);
-	void GetAutoArm(MCExecContext& ctxt, bool& r_setting);
-	void SetAutoArm(MCExecContext& ctxt, bool setting);
-	void GetFirstIndent(MCExecContext& ctxt, integer_t& r_indent);
-	void SetFirstIndent(MCExecContext& ctxt, integer_t indent);
-	void GetWideMargins(MCExecContext& ctxt, bool& r_setting);
-	void SetWideMargins(MCExecContext& ctxt, bool setting);
-	void GetHScroll(MCExecContext& ctxt, integer_t& r_scroll);
-	void SetHScroll(MCExecContext& ctxt, integer_t scroll);
-	void GetVScroll(MCExecContext& ctxt, integer_t& r_scroll);
-	void SetVScroll(MCExecContext& ctxt, integer_t scroll);
-	void GetHScrollbar(MCExecContext& ctxt, bool& r_setting);
-	void SetHScrollbar(MCExecContext& ctxt, bool setting);
-	void GetVScrollbar(MCExecContext& ctxt, bool& r_setting);
-	void SetVScrollbar(MCExecContext& ctxt, bool setting);
-	void GetScrollbarWidth(MCExecContext& ctxt, uinteger_t& r_width);
-	void SetScrollbarWidth(MCExecContext& ctxt, uinteger_t p_width);
-	void GetFormattedWidth(MCExecContext& ctxt, integer_t& r_width);
-	void GetFormattedHeight(MCExecContext& ctxt, integer_t& r_height);
-	void GetListBehavior(MCExecContext& ctxt, bool& r_setting);
-	void SetListBehavior(MCExecContext& ctxt, bool setting);
-	void GetMultipleHilites(MCExecContext& ctxt, bool& r_setting);
-	void SetMultipleHilites(MCExecContext& ctxt, bool setting);
-	void GetNoncontiguousHilites(MCExecContext& ctxt, bool& r_setting);
-	void SetNoncontiguousHilites(MCExecContext& ctxt, bool setting);
-	void GetText(MCExecContext& ctxt, uint32_t part, MCStringRef& r_text);
-	void SetText(MCExecContext& ctxt, uint32_t part, MCStringRef p_text);
-	void GetUnicodeText(MCExecContext& ctxt, uint32_t part, MCDataRef& r_text);
-	void SetUnicodeText(MCExecContext& ctxt, uint32_t part, MCDataRef p_text);
-	void GetHtmlText(MCExecContext& ctxt, uint32_t part, MCValueRef& r_text);
-	void SetHtmlText(MCExecContext& ctxt, uint32_t part, MCValueRef p_text);
-	void GetEffectiveHtmlText(MCExecContext& ctxt, uint32_t part, MCValueRef& r_text);
-	void GetRtfText(MCExecContext& ctxt, uint32_t part, MCStringRef& r_text);
-	void SetRtfText(MCExecContext& ctxt, uint32_t part, MCStringRef p_text);
-	void GetMarkdownText(MCExecContext& ctxt, uint32_t part, MCStringRef& r_text);
-	void SetMarkdownText(MCExecContext& ctxt, uint32_t part, MCStringRef p_text);
-	void GetStyledText(MCExecContext& ctxt, uint32_t part, MCArrayRef& r_array);
-	void SetStyledText(MCExecContext& ctxt, uint32_t part, MCArrayRef p_array);
-	void GetEffectiveStyledText(MCExecContext& ctxt, uint32_t part, MCArrayRef& r_array);
-	void GetFormattedStyledText(MCExecContext& ctxt, uint32_t part, MCArrayRef& r_array);
-	void GetEffectiveFormattedStyledText(MCExecContext& ctxt, uint32_t part, MCArrayRef& r_array);
-	void GetPlainText(MCExecContext& ctxt, uint32_t part, MCStringRef& r_string);
-	void GetUnicodePlainText(MCExecContext& ctxt, uint32_t part, MCDataRef& r_string);
-	void GetFormattedText(MCExecContext& ctxt, uint32_t part, MCStringRef& r_string);
-	void SetFormattedText(MCExecContext& ctxt, uint32_t part, MCStringRef p_string);
-	void GetUnicodeFormattedText(MCExecContext& ctxt, uint32_t part, MCDataRef& r_string);
-	void SetUnicodeFormattedText(MCExecContext& ctxt, uint32_t part, MCDataRef p_string);
-	void GetLabel(MCExecContext& ctxt, MCStringRef& r_string);
-	void SetLabel(MCExecContext& ctxt, MCStringRef p_string);
-	void GetToggleHilite(MCExecContext& ctxt, bool& r_setting);
-	void SetToggleHilite(MCExecContext& ctxt, bool setting);
-	void GetThreeDHilite(MCExecContext& ctxt, bool& r_setting);
-	void SetThreeDHilite(MCExecContext& ctxt, bool setting);
-	void GetEncoding(MCExecContext& ctxt, uint32_t part, intenum_t& r_encoding);
-    void SetCursorMovement(MCExecContext&, intenum_t);
-    void GetCursorMovement(MCExecContext&, intenum_t&);
-    void SetTextDirection(MCExecContext&, intenum_t);
-    void GetTextDirection(MCExecContext&, intenum_t&);
+	void GetAutoTab(OXTExecContext& ctxt, bool& r_flag);
+	void SetAutoTab(OXTExecContext& ctxt, bool flag);
+	void GetDontSearch(OXTExecContext& ctxt, bool& r_flag);
+	void SetDontSearch(OXTExecContext& ctxt, bool flag);
+	void GetDontWrap(OXTExecContext& ctxt, bool& r_flag);
+	void SetDontWrap(OXTExecContext& ctxt, bool flag);
+	void GetFixedHeight(OXTExecContext& ctxt, bool& r_flag);
+	void SetFixedHeight(OXTExecContext& ctxt, bool flag);
+	void GetLockText(OXTExecContext& ctxt, bool& r_flag);
+	void SetLockText(OXTExecContext& ctxt, bool flag);
+    virtual void SetTraversalOn(OXTExecContext& ctxt, bool setting);
+	void GetSharedText(OXTExecContext& ctxt, bool& r_flag);
+	void SetSharedText(OXTExecContext& ctxt, bool flag);
+	void GetShowLines(OXTExecContext& ctxt, bool& r_flag);
+	void SetShowLines(OXTExecContext& ctxt, bool flag);
+	void GetHGrid(OXTExecContext& ctxt, bool& r_flag);
+	void SetHGrid(OXTExecContext& ctxt, bool flag);
+	void GetVGrid(OXTExecContext& ctxt, bool& r_flag);
+	void SetVGrid(OXTExecContext& ctxt, bool flag);
+	void GetStyle(OXTExecContext& ctxt, intenum_t& r_style);
+	void SetStyle(OXTExecContext& ctxt, intenum_t p_style);
+	void GetAutoHilite(OXTExecContext& ctxt, bool& r_setting);
+	void SetAutoHilite(OXTExecContext& ctxt, bool setting);
+	void GetAutoArm(OXTExecContext& ctxt, bool& r_setting);
+	void SetAutoArm(OXTExecContext& ctxt, bool setting);
+	void GetFirstIndent(OXTExecContext& ctxt, integer_t& r_indent);
+	void SetFirstIndent(OXTExecContext& ctxt, integer_t indent);
+	void GetWideMargins(OXTExecContext& ctxt, bool& r_setting);
+	void SetWideMargins(OXTExecContext& ctxt, bool setting);
+	void GetHScroll(OXTExecContext& ctxt, integer_t& r_scroll);
+	void SetHScroll(OXTExecContext& ctxt, integer_t scroll);
+	void GetVScroll(OXTExecContext& ctxt, integer_t& r_scroll);
+	void SetVScroll(OXTExecContext& ctxt, integer_t scroll);
+	void GetHScrollbar(OXTExecContext& ctxt, bool& r_setting);
+	void SetHScrollbar(OXTExecContext& ctxt, bool setting);
+	void GetVScrollbar(OXTExecContext& ctxt, bool& r_setting);
+	void SetVScrollbar(OXTExecContext& ctxt, bool setting);
+	void GetScrollbarWidth(OXTExecContext& ctxt, uinteger_t& r_width);
+	void SetScrollbarWidth(OXTExecContext& ctxt, uinteger_t p_width);
+	void GetFormattedWidth(OXTExecContext& ctxt, integer_t& r_width);
+	void GetFormattedHeight(OXTExecContext& ctxt, integer_t& r_height);
+	void GetListBehavior(OXTExecContext& ctxt, bool& r_setting);
+	void SetListBehavior(OXTExecContext& ctxt, bool setting);
+	void GetMultipleHilites(OXTExecContext& ctxt, bool& r_setting);
+	void SetMultipleHilites(OXTExecContext& ctxt, bool setting);
+	void GetNoncontiguousHilites(OXTExecContext& ctxt, bool& r_setting);
+	void SetNoncontiguousHilites(OXTExecContext& ctxt, bool setting);
+	void GetText(OXTExecContext& ctxt, uint32_t part, OXTStringRef& r_text);
+	void SetText(OXTExecContext& ctxt, uint32_t part, OXTStringRef p_text);
+	void GetUnicodeText(OXTExecContext& ctxt, uint32_t part, OXTDataRef& r_text);
+	void SetUnicodeText(OXTExecContext& ctxt, uint32_t part, OXTDataRef p_text);
+	void GetHtmlText(OXTExecContext& ctxt, uint32_t part, OXTValueRef& r_text);
+	void SetHtmlText(OXTExecContext& ctxt, uint32_t part, OXTValueRef p_text);
+	void GetEffectiveHtmlText(OXTExecContext& ctxt, uint32_t part, OXTValueRef& r_text);
+	void GetRtfText(OXTExecContext& ctxt, uint32_t part, OXTStringRef& r_text);
+	void SetRtfText(OXTExecContext& ctxt, uint32_t part, OXTStringRef p_text);
+	void GetMarkdownText(OXTExecContext& ctxt, uint32_t part, OXTStringRef& r_text);
+	void SetMarkdownText(OXTExecContext& ctxt, uint32_t part, OXTStringRef p_text);
+	void GetStyledText(OXTExecContext& ctxt, uint32_t part, OXTArrayRef& r_array);
+	void SetStyledText(OXTExecContext& ctxt, uint32_t part, OXTArrayRef p_array);
+	void GetEffectiveStyledText(OXTExecContext& ctxt, uint32_t part, OXTArrayRef& r_array);
+	void GetFormattedStyledText(OXTExecContext& ctxt, uint32_t part, OXTArrayRef& r_array);
+	void GetEffectiveFormattedStyledText(OXTExecContext& ctxt, uint32_t part, OXTArrayRef& r_array);
+	void GetPlainText(OXTExecContext& ctxt, uint32_t part, OXTStringRef& r_string);
+	void GetUnicodePlainText(OXTExecContext& ctxt, uint32_t part, OXTDataRef& r_string);
+	void GetFormattedText(OXTExecContext& ctxt, uint32_t part, OXTStringRef& r_string);
+	void SetFormattedText(OXTExecContext& ctxt, uint32_t part, OXTStringRef p_string);
+	void GetUnicodeFormattedText(OXTExecContext& ctxt, uint32_t part, OXTDataRef& r_string);
+	void SetUnicodeFormattedText(OXTExecContext& ctxt, uint32_t part, OXTDataRef p_string);
+	void GetLabel(OXTExecContext& ctxt, OXTStringRef& r_string);
+	void SetLabel(OXTExecContext& ctxt, OXTStringRef p_string);
+	void GetToggleHilite(OXTExecContext& ctxt, bool& r_setting);
+	void SetToggleHilite(OXTExecContext& ctxt, bool setting);
+	void GetThreeDHilite(OXTExecContext& ctxt, bool& r_setting);
+	void SetThreeDHilite(OXTExecContext& ctxt, bool setting);
+	void GetEncoding(OXTExecContext& ctxt, uint32_t part, intenum_t& r_encoding);
+    void SetCursorMovement(OXTExecContext&, intenum_t);
+    void GetCursorMovement(OXTExecContext&, intenum_t&);
+    void SetTextDirection(OXTExecContext&, intenum_t);
+    void GetTextDirection(OXTExecContext&, intenum_t&);
     
-    void SetTextAlign(MCExecContext&, intenum_t*);
-    void GetTextAlign(MCExecContext&, intenum_t*&);
-    void GetEffectiveTextAlign(MCExecContext& ctxt, intenum_t& r_align);
+    void SetTextAlign(OXTExecContext&, intenum_t*);
+    void GetTextAlign(OXTExecContext&, intenum_t*&);
+    void GetEffectiveTextAlign(OXTExecContext& ctxt, intenum_t& r_align);
     
-    void GetHilitedLines(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_lines);
-    void SetHilitedLines(MCExecContext& ctxt, uindex_t p_count, uinteger_t* p_lines);
-    void GetFlaggedRanges(MCExecContext& ctxt, uint32_t p_part, MCInterfaceFieldRanges& r_ranges);
-    void SetFlaggedRanges(MCExecContext& ctxt, uint32_t p_part, const MCInterfaceFieldRanges& p_ranges); 
-    void SetTabStops(MCExecContext& ctxt, uindex_t p_count, uinteger_t *p_tabs);
-    void GetTabStops(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_tabs);
-    void SetTabWidths(MCExecContext& ctxt, uindex_t p_count, uinteger_t *p_tabs);
-    void GetTabWidths(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_tabs);
-    void SetTabAlignments(MCExecContext& ctxt, const MCInterfaceFieldTabAlignments &t_alignments);
-    void GetTabAlignments(MCExecContext& ctxt, MCInterfaceFieldTabAlignments &r_alignments);
-    void GetPageHeights(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_heights);
-    void GetPageRanges(MCExecContext& ctxt, MCInterfaceFieldRanges& r_ranges);
+    void GetHilitedLines(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_lines);
+    void SetHilitedLines(OXTExecContext& ctxt, uindex_t p_count, uinteger_t* p_lines);
+    void GetFlaggedRanges(OXTExecContext& ctxt, uint32_t p_part, OXTInterfaceFieldRanges& r_ranges);
+    void SetFlaggedRanges(OXTExecContext& ctxt, uint32_t p_part, const OXTInterfaceFieldRanges& p_ranges); 
+    void SetTabStops(OXTExecContext& ctxt, uindex_t p_count, uinteger_t *p_tabs);
+    void GetTabStops(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_tabs);
+    void SetTabWidths(OXTExecContext& ctxt, uindex_t p_count, uinteger_t *p_tabs);
+    void GetTabWidths(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_tabs);
+    void SetTabAlignments(OXTExecContext& ctxt, const OXTInterfaceFieldTabAlignments &t_alignments);
+    void GetTabAlignments(OXTExecContext& ctxt, OXTInterfaceFieldTabAlignments &r_alignments);
+    void GetPageHeights(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_heights);
+    void GetPageRanges(OXTExecContext& ctxt, OXTInterfaceFieldRanges& r_ranges);
     
-    void GetKeyboardType(MCExecContext& ctxt, intenum_t& r_type);
-    void SetKeyboardType(MCExecContext& ctxt, intenum_t p_type);
-    void GetReturnKeyType(MCExecContext& ctxt, intenum_t& r_type);
-    void SetReturnKeyType(MCExecContext& ctxt, intenum_t p_type);
+    void GetKeyboardType(OXTExecContext& ctxt, intenum_t& r_type);
+    void SetKeyboardType(OXTExecContext& ctxt, intenum_t p_type);
+    void GetReturnKeyType(OXTExecContext& ctxt, intenum_t& r_type);
+    void SetReturnKeyType(OXTExecContext& ctxt, intenum_t p_type);
     
-    virtual void SetShadow(MCExecContext& ctxt, const MCInterfaceShadow& p_shadow);
-    virtual void SetShadowOffset(MCExecContext& ctxt, integer_t p_offset);
-    virtual void SetShowBorder(MCExecContext& ctxt, bool setting);
-    virtual void SetTextHeight(MCExecContext& ctxt, uinteger_t* height);
-    virtual void SetTextFont(MCExecContext& ctxt, MCStringRef font);
-    virtual void SetTextSize(MCExecContext& ctxt, uinteger_t* size);
-    virtual void SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_style);
-    virtual void SetBorderWidth(MCExecContext& ctxt, uinteger_t width);
-    virtual void Set3D(MCExecContext& ctxt, bool setting);
-    virtual void SetOpaque(MCExecContext& ctxt, bool setting);
-    virtual void SetEnabled(MCExecContext& ctxt, uint32_t part, bool setting);
-	virtual void SetDisabled(MCExecContext& ctxt, uint32_t part, bool setting);
+    virtual void SetShadow(OXTExecContext& ctxt, const OXTInterfaceShadow& p_shadow);
+    virtual void SetShadowOffset(OXTExecContext& ctxt, integer_t p_offset);
+    virtual void SetShowBorder(OXTExecContext& ctxt, bool setting);
+    virtual void SetTextHeight(OXTExecContext& ctxt, uinteger_t* height);
+    virtual void SetTextFont(OXTExecContext& ctxt, OXTStringRef font);
+    virtual void SetTextSize(OXTExecContext& ctxt, uinteger_t* size);
+    virtual void SetTextStyle(OXTExecContext& ctxt, const OXTInterfaceTextStyle& p_style);
+    virtual void SetBorderWidth(OXTExecContext& ctxt, uinteger_t width);
+    virtual void Set3D(OXTExecContext& ctxt, bool setting);
+    virtual void SetOpaque(OXTExecContext& ctxt, bool setting);
+    virtual void SetEnabled(OXTExecContext& ctxt, uint32_t part, bool setting);
+	virtual void SetDisabled(OXTExecContext& ctxt, uint32_t part, bool setting);
     
-	virtual void SetLeftMargin(MCExecContext& ctxt, integer_t p_margin);
-	virtual void SetRightMargin(MCExecContext& ctxt, integer_t p_margin);
-	virtual void SetTopMargin(MCExecContext& ctxt, integer_t p_margin);
-	virtual void SetBottomMargin(MCExecContext& ctxt, integer_t p_margin);
-    virtual void SetMargins(MCExecContext& ctxt, const MCInterfaceMargins& p_margins);
-	virtual void SetWidth(MCExecContext& ctxt, uinteger_t value);
-	virtual void SetHeight(MCExecContext& ctxt, uinteger_t value);
-    virtual void SetEffectiveWidth(MCExecContext& ctxt, uinteger_t value);
-	virtual void SetEffectiveHeight(MCExecContext& ctxt, uinteger_t value);
-    virtual void SetRectangle(MCExecContext& ctxt, MCRectangle p_rect);
-    virtual void SetEffectiveRectangle(MCExecContext& ctxt, MCRectangle p_rect);
+	virtual void SetLeftMargin(OXTExecContext& ctxt, integer_t p_margin);
+	virtual void SetRightMargin(OXTExecContext& ctxt, integer_t p_margin);
+	virtual void SetTopMargin(OXTExecContext& ctxt, integer_t p_margin);
+	virtual void SetBottomMargin(OXTExecContext& ctxt, integer_t p_margin);
+    virtual void SetMargins(OXTExecContext& ctxt, const OXTInterfaceMargins& p_margins);
+	virtual void SetWidth(OXTExecContext& ctxt, uinteger_t value);
+	virtual void SetHeight(OXTExecContext& ctxt, uinteger_t value);
+    virtual void SetEffectiveWidth(OXTExecContext& ctxt, uinteger_t value);
+	virtual void SetEffectiveHeight(OXTExecContext& ctxt, uinteger_t value);
+    virtual void SetRectangle(OXTExecContext& ctxt, OXTRectangle p_rect);
+    virtual void SetEffectiveRectangle(OXTExecContext& ctxt, OXTRectangle p_rect);
 
     //////////
 	
-    void GetTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef& r_value);
-    void SetTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef value);
-    void GetUnicodeTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCDataRef& r_value);
-    void SetUnicodeTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCDataRef r_value);
-    void GetPlainTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef& r_value);
-    void GetUnicodePlainTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCDataRef& r_value);
-    void GetFormattedTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef& r_value);
-    void GetUnicodeFormattedTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCDataRef& r_value);
-    void GetRtfTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef& r_value);
-    void SetRtfTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef value);
-    void GetMarkdownTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef& r_value);
-    void SetMarkdownTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCStringRef p_value);
-    void GetHtmlTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCValueRef& r_value);
-    void GetEffectiveHtmlTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCValueRef& r_value);
-    void SetHtmlTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCValueRef value);
-    void GetStyledTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCArrayRef& r_value);
-    void GetEffectiveStyledTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCArrayRef& r_value);
-    void SetStyledTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCArrayRef value);
-    void GetFormattedStyledTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCArrayRef& r_value);
-    void GetEffectiveFormattedStyledTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, MCArrayRef& r_value);
+    void GetTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef& r_value);
+    void SetTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef value);
+    void GetUnicodeTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTDataRef& r_value);
+    void SetUnicodeTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTDataRef r_value);
+    void GetPlainTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef& r_value);
+    void GetUnicodePlainTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTDataRef& r_value);
+    void GetFormattedTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef& r_value);
+    void GetUnicodeFormattedTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTDataRef& r_value);
+    void GetRtfTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef& r_value);
+    void SetRtfTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef value);
+    void GetMarkdownTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef& r_value);
+    void SetMarkdownTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTStringRef p_value);
+    void GetHtmlTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTValueRef& r_value);
+    void GetEffectiveHtmlTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTValueRef& r_value);
+    void SetHtmlTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTValueRef value);
+    void GetStyledTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTArrayRef& r_value);
+    void GetEffectiveStyledTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTArrayRef& r_value);
+    void SetStyledTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTArrayRef value);
+    void GetFormattedStyledTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTArrayRef& r_value);
+    void GetEffectiveFormattedStyledTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t p_start, int32_t p_finish, OXTArrayRef& r_value);
 	
-    void GetCharIndexOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t& r_value);
-    void GetLineIndexOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t& r_value);
-    void GetFormattedTopOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value);
-    // OXT-Beyond: "the formattedBaseline", read through MCChunk (no keyword)
-    void GetFormattedBaselineOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value);
-    void GetFormattedLeftOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value);
-    void GetFormattedWidthOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value);
-    void GetFormattedHeightOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value);
-    void GetFormattedRectOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCRectangle32& r_value);
+    void GetCharIndexOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t& r_value);
+    void GetLineIndexOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t& r_value);
+    void GetFormattedTopOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value);
+    // OXT-Beyond: "the formattedBaseline", read through OXTChunk (no keyword)
+    void GetFormattedBaselineOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value);
+    void GetFormattedLeftOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value);
+    void GetFormattedWidthOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value);
+    void GetFormattedHeightOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t& r_value);
+    void GetFormattedRectOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTRectangle32& r_value);
 	
-    void GetLinkTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef& r_value);
-	void SetLinkTextOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef value);
-    void GetMetadataOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef& r_value);
-	void SetMetadataOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef value);
-    void GetMetadataOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef& r_value);
-	void SetMetadataOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef value);
-    void GetImageSourceOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef& r_value);
-	void SetImageSourceOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef value);
-    void GetVisitedOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_value);
-	void SetVisitedOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool p_value);
-	void GetEncodingOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, intenum_t& r_encoding);
-    void GetFlaggedOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value);
-    void SetFlaggedOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool value);
-    void GetFlaggedRangesOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCInterfaceFieldRanges& r_value);
-    void SetFlaggedRangesOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const MCInterfaceFieldRanges& value);
-	void GetListStyleOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, intenum_t& r_value);
-    void SetListStyleOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, intenum_t value);
-	void GetListDepthOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value);
-	void SetListDepthOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *value);
-	void GetListIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value);
-	void SetListIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *value);
-	void GetListIndexOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value);
-	void GetEffectiveListIndexOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value);
-	void SetListIndexOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *value);
+    void GetLinkTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef& r_value);
+	void SetLinkTextOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef value);
+    void GetMetadataOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef& r_value);
+	void SetMetadataOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef value);
+    void GetMetadataOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef& r_value);
+	void SetMetadataOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef value);
+    void GetImageSourceOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef& r_value);
+	void SetImageSourceOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef value);
+    void GetVisitedOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_value);
+	void SetVisitedOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool p_value);
+	void GetEncodingOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, intenum_t& r_encoding);
+    void GetFlaggedOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value);
+    void SetFlaggedOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool value);
+    void GetFlaggedRangesOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTInterfaceFieldRanges& r_value);
+    void SetFlaggedRangesOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const OXTInterfaceFieldRanges& value);
+	void GetListStyleOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, intenum_t& r_value);
+    void SetListStyleOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, intenum_t value);
+	void GetListDepthOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value);
+	void SetListDepthOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *value);
+	void GetListIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value);
+	void SetListIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *value);
+	void GetListIndexOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value);
+	void GetEffectiveListIndexOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value);
+	void SetListIndexOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *value);
 	
-	void GetFirstIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value);
-	void GetEffectiveFirstIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value);
-    void SetFirstIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *p_indent);
-	void GetLeftIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value);
-	void GetEffectiveLeftIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value);
-    void SetLeftIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *p_indent);
-	void GetRightIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value);
-	void GetEffectiveRightIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value);
-    void SetRightIndentOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *p_indent);
-    void GetTextAlignOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, intenum_t*& r_value);
-    void GetEffectiveTextAlignOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, intenum_t& r_value);
-    void SetTextAlignOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, intenum_t* value);
-	void GetSpaceAboveOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value);
-	void GetEffectiveSpaceAboveOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value);
-    void SetSpaceAboveOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_space);
-	void GetSpaceBelowOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value);
-	void GetEffectiveSpaceBelowOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value);
-    void SetSpaceBelowOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_space);
+	void GetFirstIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value);
+	void GetEffectiveFirstIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value);
+    void SetFirstIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *p_indent);
+	void GetLeftIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value);
+	void GetEffectiveLeftIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value);
+    void SetLeftIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *p_indent);
+	void GetRightIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value);
+	void GetEffectiveRightIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value);
+    void SetRightIndentOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t *p_indent);
+    void GetTextAlignOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, intenum_t*& r_value);
+    void GetEffectiveTextAlignOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, intenum_t& r_value);
+    void SetTextAlignOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, intenum_t* value);
+	void GetSpaceAboveOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value);
+	void GetEffectiveSpaceAboveOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value);
+    void SetSpaceAboveOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_space);
+	void GetSpaceBelowOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value);
+	void GetEffectiveSpaceBelowOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value);
+    void SetSpaceBelowOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_space);
     
-	void GetTabStopsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values);
-	void SetTabStopsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uindex_t count, uinteger_t *values);
-	void GetEffectiveTabStopsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values);
-	void GetTabWidthsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values);
-	void SetTabWidthsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uindex_t count, uinteger_t *values);
-	void GetEffectiveTabWidthsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values);
-    void GetTabAlignmentsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceFieldTabAlignments& r_values);
-    void SetTabAlignmentsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const MCInterfaceFieldTabAlignments& r_values);
-    void GetEffectiveTabAlignmentsOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceFieldTabAlignments& r_values);
+	void GetTabStopsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values);
+	void SetTabStopsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uindex_t count, uinteger_t *values);
+	void GetEffectiveTabStopsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values);
+	void GetTabWidthsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values);
+	void SetTabWidthsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uindex_t count, uinteger_t *values);
+	void GetEffectiveTabWidthsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uindex_t& r_count, uinteger_t*& r_values);
+    void GetTabAlignmentsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceFieldTabAlignments& r_values);
+    void SetTabAlignmentsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const OXTInterfaceFieldTabAlignments& r_values);
+    void GetEffectiveTabAlignmentsOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceFieldTabAlignments& r_values);
 	
-	void GetBorderWidthOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value);
-    void SetBorderWidthOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_width);
-	void GetEffectiveBorderWidthOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value);
+	void GetBorderWidthOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value);
+    void SetBorderWidthOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_width);
+	void GetEffectiveBorderWidthOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value);
 	
-	void GetBackColorOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color);
-    void SetBackColorOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const MCInterfaceNamedColor& p_color);
-	void GetEffectiveBackColorOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color);
-	void GetBorderColorOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color);
-	void SetBorderColorOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const MCInterfaceNamedColor& color);
-	void GetEffectiveBorderColorOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color);
+	void GetBackColorOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color);
+    void SetBackColorOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const OXTInterfaceNamedColor& p_color);
+	void GetEffectiveBackColorOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color);
+	void GetBorderColorOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color);
+	void SetBorderColorOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const OXTInterfaceNamedColor& color);
+	void GetEffectiveBorderColorOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color);
 	
-	void GetHGridOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value);
-    void SetHGridOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_has_hgrid);
-    void GetEffectiveHGridOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value);
-	void GetVGridOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value);
-    void SetVGridOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_has_vgrid);
-	void GetEffectiveVGridOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& value);
-	void GetDontWrapOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value);
-    void SetDontWrapOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_has_dont_wrap);
-	void GetEffectiveDontWrapOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& value);
+	void GetHGridOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value);
+    void SetHGridOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_has_hgrid);
+    void GetEffectiveHGridOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value);
+	void GetVGridOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value);
+    void SetVGridOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_has_vgrid);
+	void GetEffectiveVGridOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& value);
+	void GetDontWrapOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value);
+    void SetDontWrapOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_has_dont_wrap);
+	void GetEffectiveDontWrapOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& value);
 	
-	void GetPaddingOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value);
-    void SetPaddingOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_padding);
-	void GetEffectivePaddingOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value);
+	void GetPaddingOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value);
+    void SetPaddingOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t *p_padding);
+	void GetEffectivePaddingOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value);
 
-	void GetInvisibleOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value);
-    void SetInvisibleOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool p_invisible);
+	void GetInvisibleOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value);
+    void SetInvisibleOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool p_invisible);
     
-    void GetVisibleOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value);
-    void SetVisibleOfLineChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool p_invisible);
+    void GetVisibleOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value);
+    void SetVisibleOfLineChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool p_invisible);
 	
-	void GetForeColorOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color);
-	void SetForeColorOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const MCInterfaceNamedColor& color);
-	void GetEffectiveForeColorOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color);
-	void GetBackColorOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color);
-	void SetBackColorOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const MCInterfaceNamedColor& color);
-	void GetEffectiveBackColorOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceNamedColor& r_color);
+	void GetForeColorOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color);
+	void SetForeColorOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const OXTInterfaceNamedColor& color);
+	void GetEffectiveForeColorOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color);
+	void GetBackColorOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color);
+	void SetBackColorOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const OXTInterfaceNamedColor& color);
+	void GetEffectiveBackColorOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceNamedColor& r_color);
 	
-	void GetTextFontOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCStringRef& r_value);
-    void SetTextFontOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, MCStringRef p_value);
-    void GetEffectiveTextFontOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCStringRef& r_value);
-	void GetTextStyleOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceTextStyle& r_value);
-    void SetTextStyleOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const MCInterfaceTextStyle& p_value);
-    void GetEffectiveTextStyleOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, MCInterfaceTextStyle& r_value);
-	void GetTextSizeOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value);
-    void SetTextSizeOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t* p_value);
-    void GetEffectiveTextSizeOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value);
-	void GetTextShiftOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value);
-    void SetTextShiftOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t* p_value);
-    void GetEffectiveTextShiftOfCharChunk(MCExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value);
+	void GetTextFontOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTStringRef& r_value);
+    void SetTextFontOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, OXTStringRef p_value);
+    void GetEffectiveTextFontOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTStringRef& r_value);
+	void GetTextStyleOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceTextStyle& r_value);
+    void SetTextStyleOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, const OXTInterfaceTextStyle& p_value);
+    void GetEffectiveTextStyleOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, OXTInterfaceTextStyle& r_value);
+	void GetTextSizeOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t*& r_value);
+    void SetTextSizeOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, uinteger_t* p_value);
+    void GetEffectiveTextSizeOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, uinteger_t& r_value);
+	void GetTextShiftOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t*& r_value);
+    void SetTextShiftOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, integer_t* p_value);
+    void GetEffectiveTextShiftOfCharChunk(OXTExecContext& ctxt, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, integer_t& r_value);
     
-    void GetTextStyleElementOfCharChunk(MCExecContext& ctxt, MCNameRef p_index, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value);
-    void GetEffectiveTextStyleElementOfCharChunk(MCExecContext& ctxt, MCNameRef p_index, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value);
-    void SetTextStyleElementOfCharChunk(MCExecContext& ctxt, MCNameRef p_index, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_value);
+    void GetTextStyleElementOfCharChunk(OXTExecContext& ctxt, OXTNameRef p_index, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool*& r_value);
+    void GetEffectiveTextStyleElementOfCharChunk(OXTExecContext& ctxt, OXTNameRef p_index, uint32_t p_part_id, int32_t si, int32_t ei, bool& r_mixed, bool& r_value);
+    void SetTextStyleElementOfCharChunk(OXTExecContext& ctxt, OXTNameRef p_index, uint32_t p_part_id, int32_t si, int32_t ei, bool *p_value);
 
     // Invalidates the given rect of this field *unless* this field is the entry
     // box in a combo-box. Because the text is vertically-centred in those
@@ -1041,7 +1041,7 @@ public:
     //
     // This override is non-virtual as the method is never called in a dynamic
     // context.
-    void layer_redrawrect(const MCRectangle& m_dirty_rect);
+    void layer_redrawrect(const OXTRectangle& m_dirty_rect);
 
 	// OXT-Beyond: draws anew what the lines from this y on (in card coords),
 	// this high together, show
@@ -1062,12 +1062,12 @@ public:
 protected:
     
     // FG-2014-11-11: [[ Better theming ]] Fetch the control type/state for theming purposes
-    virtual MCPlatformControlType getcontroltype();
-    virtual MCPlatformControlPart getcontrolsubpart();
-    virtual MCPlatformControlState getcontrolstate();
+    virtual OXTPlatformControlType getcontroltype();
+    virtual OXTPlatformControlPart getcontrolsubpart();
+    virtual OXTPlatformControlState getcontrolstate();
 };
 
 // Delete all the paragraphs of a list that is in no field, and set it to NULL
-void MCFieldFreeParagraphs(MCParagraph *&x_paragraphs);
+void OXTFieldFreeParagraphs(OXTParagraph *&x_paragraphs);
 
 #endif

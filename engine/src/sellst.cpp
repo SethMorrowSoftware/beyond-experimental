@@ -49,36 +49,36 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef MCSelectedObjectsList Objects;
+typedef OXTSelectedObjectsList Objects;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Exec_stat MCSelectedObjectsGroup(uint2 p_line, uint2 p_pos, MCGroup*& r_group)
+Exec_stat OXTSelectedObjectsGroup(uint2 p_line, uint2 p_pos, OXTGroup*& r_group)
 {
-	Objects& t_selected = MCSelectedObjectsGetList();
-	MCSelectedObjectsForgetDeleted();
+	Objects& t_selected = OXTSelectedObjectsGetList();
+	OXTSelectedObjectsForgetDeleted();
 
 	r_group = nil;
-	MCScriptResultClear();
+	OXTScriptResultClear();
 	if (t_selected . empty() ||
 		t_selected . front() -> gettype() > CT_LAST_CONTROL ||
 		t_selected . front() -> gettype() < CT_GROUP)
 		return ES_NORMAL;
 
-	MCObject *t_parent = t_selected . front() -> getparent();
+	OXTObject *t_parent = t_selected . front() -> getparent();
 	// (a template object: select the templateButton)
 	if (t_parent == nil)
 	{
-		MCeerror -> add(EE_GROUP_NOTGROUPABLE, p_line, p_pos);
+		OXTeerror -> add(EE_GROUP_NOTGROUPABLE, p_line, p_pos);
 		return ES_ERROR;
 	}
 	for (size_t i = 0; i < t_selected . size(); i++)
 	{
 		// MERG-2013-05-07: [[ Bug 10863 ]] If grouping a shared group, throw
 		//   an error.
-		if (t_selected[i] -> gettype() == CT_GROUP && t_selected[i] . GetAs<MCGroup>() -> isshared())
+		if (t_selected[i] -> gettype() == CT_GROUP && t_selected[i] . GetAs<OXTGroup>() -> isshared())
 		{
-			MCeerror -> add(EE_GROUP_NOBG, p_line, p_pos);
+			OXTeerror -> add(EE_GROUP_NOBG, p_line, p_pos);
 			return ES_ERROR;
 		}
 
@@ -86,42 +86,42 @@ Exec_stat MCSelectedObjectsGroup(uint2 p_line, uint2 p_pos, MCGroup*& r_group)
 		//   isn't the same, throw an error.
 		if (t_selected[i] -> getparent() != t_parent)
 		{
-			MCeerror -> add(EE_GROUP_DIFFERENTPARENT, p_line, p_pos);
+			OXTeerror -> add(EE_GROUP_DIFFERENTPARENT, p_line, p_pos);
 			return ES_ERROR;
 		}
 	}
 
-	MCSelectedObjectsSortByLayer();
-	MCControl *t_controls = NULL;
+	OXTSelectedObjectsSortByLayer();
+	OXTControl *t_controls = NULL;
 	while (!t_selected . empty())
 	{
-		MCControl *t_control = MCSelectedObjectsTakeFirst() . GetAs<MCControl>();
+		OXTControl *t_control = OXTSelectedObjectsTakeFirst() . GetAs<OXTControl>();
 		t_control -> deselect();
 		// (One that was selected twice is there already)
 		if (t_control -> getparent() != t_parent)
 			continue;
 		if (t_parent -> gettype() == CT_CARD)
 		{
-			MCCard *t_card = static_cast<MCCard *>(t_parent);
+			OXTCard *t_card = static_cast<OXTCard *>(t_parent);
 			if (!t_card -> removecontrol(t_control, False, True))
 				continue;
 			t_card -> getstack() -> removecontrol(t_control);
 		}
 		else
-			static_cast<MCGroup *>(t_parent) -> removecontrol(t_control, True);
+			static_cast<OXTGroup *>(t_parent) -> removecontrol(t_control, True);
 		t_control -> appendto(t_controls);
 	}
-	MCGroup *t_group = MCGroup::takeungroupedornew();
+	OXTGroup *t_group = OXTGroup::takeungroupedornew();
 	t_group -> makegroup(t_controls, t_parent);
 
 	if (!t_group -> isdeleted())
 	{
 		// (A handler of newGroup may have selected something)
-		MCSelectedObjectsClear(false);
+		OXTSelectedObjectsClear(false);
 		t_group -> select();
-		t_selected . push_back(MCObjectHandle(t_group));
+		t_selected . push_back(OXTObjectHandle(t_group));
 	}
-	t_group -> message(MCM_selected_object_changed);
+	t_group -> message(OXTM_selected_object_changed);
 
 	r_group = t_group;
 	return ES_NORMAL;
@@ -133,8 +133,8 @@ Exec_stat MCSelectedObjectsGroup(uint2 p_line, uint2 p_pos, MCGroup*& r_group)
 // selected or can be copied
 static bool toclipboard(bool p_cut)
 {
-	Objects& t_selected = MCSelectedObjectsGetList();
-	MCSelectedObjectsForgetDeleted();
+	Objects& t_selected = OXTSelectedObjectsGetList();
+	OXTSelectedObjectsForgetDeleted();
 	if (t_selected . empty())
 		return false;
 
@@ -142,25 +142,25 @@ static bool toclipboard(bool p_cut)
 	//
 	// AL-2014-02-14: [[ UnicodeFileFormat ]] When pickling for the clipboard, make sure it
 	//   includes 2.7, 5.5 and 7.0 stackfile formats.
-	MCPickleContext *t_context = MCObject::startpickling(true);
+	OXTPickleContext *t_context = OXTObject::startpickling(true);
 
 	// OK-2008-08-06: [[Bug 6794]] - If no objects were copied because the stack was password protected,
-	// then don't write anything to the clipboard. Otherwise the MCClipboard function returns "objects",
+	// then don't write anything to the clipboard. Otherwise the OXTClipboard function returns "objects",
 	// yet the clipboardData["objects"] will be empty.
 	bool t_objects_were_copied = false;
 	for (size_t i = 0; i < t_selected . size(); i++)
 	{
 		if (!t_selected[i] -> getstack() -> iskeyed())
-			MCScriptResultSet("can't cut object (stack is password protected)");
+			OXTScriptResultSet("can't cut object (stack is password protected)");
 		else
 		{
-			MCObject::continuepickling(t_context, t_selected[i], t_selected[i] -> getcard() -> getid());
+			OXTObject::continuepickling(t_context, t_selected[i], t_selected[i] -> getcard() -> getid());
 			t_objects_were_copied = true;
 		}
 	}
 
-	MCAutoDataRef t_pickle;
-	MCObject::stoppickling(t_context, &t_pickle);
+	OXTAutoDataRef t_pickle;
+	OXTObject::stoppickling(t_context, &t_pickle);
 	bool t_success = *t_pickle != nil;
 
 	// OK-2008-08-06: [[Bug 6794]] - Return here before writing to the clipboard to preserve the message in the result.
@@ -169,12 +169,12 @@ static bool toclipboard(bool p_cut)
 
 	// Now attempt to write it to the clipboard, whose current contents it
 	// replaces
-	MCClipboard::AutoLock t_lock(MCClipboard::GetSystemClipboard(), true);
-	MCClipboard::GetSystemClipboard() -> Clear();
+	OXTClipboard::AutoLock t_lock(OXTClipboard::GetSystemClipboard(), true);
+	OXTClipboard::GetSystemClipboard() -> Clear();
 
 	// Add the serialised objects to the clipboard
 	if (t_success)
-		t_success = MCClipboard::GetSystemClipboard() -> AddLiveCodeObjects(*t_pickle);
+		t_success = OXTClipboard::GetSystemClipboard() -> AddLiveCodeObjects(*t_pickle);
 
 	// If we are pasting just one object and it is an image, add it to the
 	// clipboard as an image, too, so that other applications can paste it.
@@ -182,10 +182,10 @@ static bool toclipboard(bool p_cut)
 	{
 		// Failure to add the image to the clipboard is ignored as
 		// (while sub-optimal), the paste was mostly successful.
-		MCAutoDataRef t_data;
-		t_selected . front() . GetAs<MCImage>() -> getclipboardtext(&t_data);
+		OXTAutoDataRef t_data;
+		t_selected . front() . GetAs<OXTImage>() -> getclipboardtext(&t_data);
 		if (*t_data != nil)
-			MCClipboard::GetSystemClipboard() -> AddImage(*t_data);
+			OXTClipboard::GetSystemClipboard() -> AddImage(*t_data);
 	}
 
 	// Ensure out changes to the clipboard get pushed out to the OS
@@ -196,7 +196,7 @@ static bool toclipboard(bool p_cut)
 
 	if (!t_success)
 	{
-		MCScriptResultSet("can't write to clipboard");
+		OXTScriptResultSet("can't write to clipboard");
 		return true;
 	}
 
@@ -204,60 +204,60 @@ static bool toclipboard(bool p_cut)
 	if (!p_cut || t_selected . empty())
 		return true;
 
-	MCStackHandle t_stack = t_selected . front() -> getstack() -> GetHandle();
+	OXTStackHandle t_stack = t_selected . front() -> getstack() -> GetHandle();
 	while (!t_selected . empty())
 	{
 		// MW-2008-06-12: [[ Bug 6466 ]] Make sure we don't still delete an
 		//   object if the stack is protected.
 		// (A handler of the message of another may have deleted it)
-		MCObjectHandle t_handle = MCSelectedObjectsTakeFirst();
+		OXTObjectHandle t_handle = OXTSelectedObjectsTakeFirst();
 		if (!t_handle . IsValid())
 			continue;
-		MCObject *t_object = t_handle . Get();
+		OXTObject *t_object = t_handle . Get();
 		if (t_object -> getstack() -> iskeyed() && t_object -> del(true))
 			t_object -> scheduledelete();
 		if (t_handle . IsValid())
 			t_handle -> deselect();
 	}
 	if (t_stack . IsValid())
-		t_stack -> message(MCM_selected_object_changed);
+		t_stack -> message(OXTM_selected_object_changed);
 	return true;
 }
 
-bool MCSelectedObjectsCopy(void)
+bool OXTSelectedObjectsCopy(void)
 {
 	return toclipboard(false);
 }
 
-bool MCSelectedObjectsCut(void)
+bool OXTSelectedObjectsCut(void)
 {
 	return toclipboard(true);
 }
 
-// Whether all of them can be deleted. (If not, why is in MCeerror)
+// Whether all of them can be deleted. (If not, why is in OXTeerror)
 static bool aredeletable(void)
 {
-	Objects& t_selected = MCSelectedObjectsGetList();
+	Objects& t_selected = OXTSelectedObjectsGetList();
 	for (size_t i = 0; i < t_selected . size(); i++)
 		if (!t_selected[i] -> isdeletable(true))
 			return false;
 	return true;
 }
 
-bool MCSelectedObjectsDelete(void)
+bool OXTSelectedObjectsDelete(void)
 {
-	Objects& t_selected = MCSelectedObjectsGetList();
-	MCSelectedObjectsForgetDeleted();
+	Objects& t_selected = OXTSelectedObjectsGetList();
+	OXTSelectedObjectsForgetDeleted();
 	if (t_selected . empty() || !aredeletable())
 		return false;
 
-	MCUndoForget();
+	OXTUndoForget();
 
-	MCStackHandle t_stack = t_selected . front() -> getstack() -> GetHandle();
+	OXTStackHandle t_stack = t_selected . front() -> getstack() -> GetHandle();
 	while (!t_selected . empty())
 	{
 		// (A handler of the message of another may have deleted it)
-		MCObjectHandle t_object = MCSelectedObjectsTakeFirst();
+		OXTObjectHandle t_object = OXTSelectedObjectsTakeFirst();
 		if (!t_object . IsValid())
 			continue;
 		if (t_object -> gettype() < CT_GROUP)
@@ -266,7 +266,7 @@ bool MCSelectedObjectsDelete(void)
 			continue;
 		}
 
-		MCControl *t_control = t_object . GetAs<MCControl>();
+		OXTControl *t_control = t_object . GetAs<OXTControl>();
 		uint2 t_layer;
 		uint4 t_group;
 		t_control -> getplace(t_layer, t_group);
@@ -277,32 +277,32 @@ bool MCSelectedObjectsDelete(void)
 			Ustruct *t_state = new (nothrow) Ustruct(UT_DELETE);
 			t_state -> ud . place . layer = t_layer;
 			t_state -> ud . place . group = t_group;
-			MCUndoSave(t_control, t_state);
+			OXTUndoSave(t_control, t_state);
 		}
 		else if (t_object . IsValid())
 			t_object -> deselect();
 	}
 	if (t_stack . IsValid())
-		t_stack -> message(MCM_selected_object_changed);
+		t_stack -> message(OXTM_selected_object_changed);
 	return true;
 }
 
-bool MCSelectedObjectsCopyByKey(void)
+bool OXTSelectedObjectsCopyByKey(void)
 {
-	MCErrorsLocked t_locked;
-	return MCSelectedObjectsCopy();
+	OXTErrorsLocked t_locked;
+	return OXTSelectedObjectsCopy();
 }
 
-bool MCSelectedObjectsCutByKey(void)
+bool OXTSelectedObjectsCutByKey(void)
 {
-	MCErrorsLocked t_locked;
-	return MCSelectedObjectsCut();
+	OXTErrorsLocked t_locked;
+	return OXTSelectedObjectsCut();
 }
 
-bool MCSelectedObjectsDeleteByKey(void)
+bool OXTSelectedObjectsDeleteByKey(void)
 {
-	MCErrorsLocked t_locked;
-	return MCSelectedObjectsDelete();
+	OXTErrorsLocked t_locked;
+	return OXTSelectedObjectsDelete();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

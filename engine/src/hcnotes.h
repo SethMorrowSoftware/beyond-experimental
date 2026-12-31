@@ -26,7 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <stddef.h>
 #include <stdint.h>
 
-// The instruments, in the order MCHcInstrumentName gives them
+// The instruments, in the order OXTHcInstrumentName gives them
 enum
 {
 	kHCInstrumentBoing,
@@ -36,25 +36,25 @@ enum
 };
 
 // The name of instrument p_index ("boing", "harpsichord" or "flute")
-const char *MCHcInstrumentName(int p_index);
+const char *OXTHcInstrumentName(int p_index);
 
 // The instrument p_word names (p_length bytes, any case), or -1
-int MCHcInstrumentIndex(const char *p_word, size_t p_length);
+int OXTHcInstrumentIndex(const char *p_word, size_t p_length);
 
 // The instruments a script names, a bit (1 << index) for each: the words
 // of p_script, compared caselessly, so "boing" in a comment counts too
-uint32_t MCHcInstrumentsNamedIn(const char *p_script);
+uint32_t OXTHcInstrumentsNamedIn(const char *p_script);
 
 // Synthesise instrument p_index at middle C: r_count mono samples at
 // r_rate, freed with delete[]. Always the same samples for an instrument.
-bool MCHcSynthInstrument(int p_index, int16_t *&r_samples, uint32_t &r_count, uint32_t &r_rate);
+bool OXTHcSynthInstrument(int p_index, int16_t *&r_samples, uint32_t &r_count, uint32_t &r_rate);
 
 // Play p_notes (HyperCard's notation: "c4q d e g#5h. r 60e", see
 // hcnotes.cpp) with the sound p_source (p_count mono samples at p_rate,
 // taken to sound middle C) at p_tempo quarter notes a minute (HyperCard's
 // 100 when p_tempo is not above 0). r_samples (freed with delete[]) holds
 // r_count samples at p_rate. False if p_notes holds no note.
-bool MCHcRenderNotes(const int16_t *p_source, uint32_t p_count, uint32_t p_rate,
+bool OXTHcRenderNotes(const int16_t *p_source, uint32_t p_count, uint32_t p_rate,
                      const char *p_notes, double p_tempo,
                      int16_t *&r_samples, uint32_t &r_count);
 

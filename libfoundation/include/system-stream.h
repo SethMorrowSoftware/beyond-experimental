@@ -15,7 +15,11 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#if !defined(__MCS_SYSTEM_H_INSIDE__)
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#if !defined(__OXTS_SYSTEM_H_INSIDE__)
 #	error "Only <foundation-system.h> can be included directly"
 #endif
 
@@ -26,13 +30,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <stdio.h>
 
 // Standard streams
-MC_DLLEXPORT bool MCSStreamGetStandardOutput(MCStreamRef & r_stdout);
-MC_DLLEXPORT bool MCSStreamGetStandardInput(MCStreamRef & r_stdin);
-MC_DLLEXPORT bool MCSStreamGetStandardError(MCStreamRef & r_stderr);
+OXT_DLLEXPORT bool OXTSStreamGetStandardOutput(OXTStreamRef & r_stdout);
+OXT_DLLEXPORT bool OXTSStreamGetStandardInput(OXTStreamRef & r_stdin);
+OXT_DLLEXPORT bool OXTSStreamGetStandardError(OXTStreamRef & r_stderr);
 
-#ifdef __MCS_INTERNAL_API__
+#ifdef __OXTS_INTERNAL_API__
 
-bool __MCSStreamCreateWithStdio (FILE *, MCStreamRef & r_stream);
+bool __OXTSStreamCreateWithStdio (FILE *, OXTStreamRef & r_stream);
 
 #endif
 
@@ -40,9 +44,9 @@ bool __MCSStreamCreateWithStdio (FILE *, MCStreamRef & r_stream);
  * Initialization
  * ================================================================ */
 
-#ifdef __MCS_INTERNAL_API__
+#ifdef __OXTS_INTERNAL_API__
 
-bool __MCSStreamInitialize (void);
-void __MCSStreamFinalize (void);
+bool __OXTSStreamInitialize (void);
+void __OXTSStreamFinalize (void);
 
 #endif

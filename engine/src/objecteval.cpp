@@ -41,31 +41,31 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // Script that an object runs and that is not its own: statements, as "do" and "send" have them,
 // and an expression
 
-Exec_stat MCObject::domess(MCStringRef sptr, MCParameter* p_args, bool p_ignore_errors, MCStringRef *r_parse_errors)
+Exec_stat OXTObject::domess(OXTStringRef sptr, OXTParameter* p_args, bool p_ignore_errors, OXTStringRef *r_parse_errors)
 {
 	// What runs may delete the object
-	MCObjectKeeper t_keeper(this, MCObjectKeeper::kIsFreed);
+	OXTObjectKeeper t_keeper(this, OXTObjectKeeper::kIsFreed);
 
-	MCAutoStringRef t_temp_script;
-	/* UNCHECKED */ MCStringFormat(&t_temp_script, "on message\n%@\nend message\n", sptr);
+	OXTAutoStringRef t_temp_script;
+	/* UNCHECKED */ OXTStringFormat(&t_temp_script, "on message\n%@\nend message\n", sptr);
 	
-	MCHandlerlist *handlist = new (nothrow) MCHandlerlist;
+	OXTHandlerlist *handlist = new (nothrow) OXTHandlerlist;
 	// SMR 1947, suppress parsing errors, unless the caller wants them; then
 	// they are collected on their own and the parse error list is restored.
 	Parse_stat t_parse_stat;
 	if (r_parse_errors != nil)
 	{
-		MCAutoStringRef t_old_parse_errors;
-		/* UNCHECKED */ MCperror->copyasstringref(&t_old_parse_errors);
-		MCperror->clear();
+		OXTAutoStringRef t_old_parse_errors;
+		/* UNCHECKED */ OXTperror->copyasstringref(&t_old_parse_errors);
+		OXTperror->clear();
 		t_parse_stat = handlist->parse(this, *t_temp_script);
 		if (t_parse_stat != PS_NORMAL)
-			/* UNCHECKED */ MCperror->copyasstringref(*r_parse_errors);
-		MCperror->copystringref(*t_old_parse_errors, False);
+			/* UNCHECKED */ OXTperror->copyasstringref(*r_parse_errors);
+		OXTperror->copystringref(*t_old_parse_errors, False);
 	}
 	else
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		t_parse_stat = handlist->parse(this, *t_temp_script);
 	}
 	if (t_parse_stat != PS_NORMAL)
@@ -73,14 +73,14 @@ Exec_stat MCObject::domess(MCStringRef sptr, MCParameter* p_args, bool p_ignore_
 		delete handlist;
 		return ES_ERROR;
 	}
-	MCMessageTarget t_target(this);
-	MCHandler *hptr;
-    handlist->findhandler(HT_MESSAGE, MCM_message, hptr);
+	OXTMessageTarget t_target(this);
+	OXTHandler *hptr;
+    handlist->findhandler(HT_MESSAGE, OXTM_message, hptr);
 
-    MCExecContext ctxt(this, handlist, hptr);
+    OXTExecContext ctxt(this, handlist, hptr);
 	Exec_stat stat;
 	{
-		MCErrorDialogsLocked t_locked;
+		OXTErrorDialogsLocked t_locked;
 		stat = hptr->exec(ctxt, p_args);
 	}
 	delete handlist;
@@ -89,43 +89,43 @@ Exec_stat MCObject::domess(MCStringRef sptr, MCParameter* p_args, bool p_ignore_
     else
     {
         if (p_ignore_errors)
-            MCeerror->clear(); // clear out bogus error messages
+            OXTeerror->clear(); // clear out bogus error messages
         return ES_ERROR;
     }
 }
 
-void MCObject::eval(MCExecContext &ctxt, MCStringRef p_script, MCValueRef &r_value)
+void OXTObject::eval(OXTExecContext &ctxt, OXTStringRef p_script, OXTValueRef &r_value)
 {
-	MCAutoStringRef t_temp_script;
-	/* UNCHECKED */ MCStringFormat(&t_temp_script, "on eval\nreturn %@\nend eval\n", p_script);
+	OXTAutoStringRef t_temp_script;
+	/* UNCHECKED */ OXTStringFormat(&t_temp_script, "on eval\nreturn %@\nend eval\n", p_script);
 	
-	MCHandlerlist *handlist = new (nothrow) MCHandlerlist;
+	OXTHandlerlist *handlist = new (nothrow) OXTHandlerlist;
 	if (handlist->parse(this, *t_temp_script) != PS_NORMAL)
 	{
-		r_value = MCSTR("Error parsing expression\n");
+		r_value = OXTSTR("Error parsing expression\n");
 		delete handlist;
 		ctxt.Throw();
 		return;
 	}
-	MCMessageTarget t_target(this);
-	MCHandler *hptr;
-	MCHandler *oldhandler = ctxt.GetHandler();
-	MCHandlerlist *oldhlist = ctxt.GetHandlerList();
-	handlist->findhandler(HT_MESSAGE, MCM_eval, hptr);
+	OXTMessageTarget t_target(this);
+	OXTHandler *hptr;
+	OXTHandler *oldhandler = ctxt.GetHandler();
+	OXTHandlerlist *oldhlist = ctxt.GetHandlerList();
+	handlist->findhandler(HT_MESSAGE, OXTM_eval, hptr);
 	ctxt.SetHandlerList(handlist);
 	ctxt.SetHandler(hptr);
 	
-    MCObjectExecutionLock t_self_lock(this);
+    OXTObjectExecutionLock t_self_lock(this);
 	{
-		MCErrorDialogsLocked t_locked;
+		OXTErrorDialogsLocked t_locked;
 		if (hptr->exec(ctxt, NULL) != ES_NORMAL)
 		{
-			r_value = MCSTR("Error parsing expression\n");
+			r_value = OXTSTR("Error parsing expression\n");
 			ctxt.Throw();
 		}
 		else
 		{
-			MCScriptResultCopy(r_value);
+			OXTScriptResultCopy(r_value);
 		}
 	}
 	ctxt.SetHandlerList(oldhlist);

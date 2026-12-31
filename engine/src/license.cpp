@@ -31,72 +31,72 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 
 // (X_clear_globals sets all of it to nothing)
-MCLicenseParameters MClicenseparameters =
+OXTLicenseParameters OXTlicenseparameters =
 {
-	NULL, NULL, NULL, kMCLicenseClassNone, 0,
+	NULL, NULL, NULL, kOXTLicenseClassNone, 0,
 	0,
 	NULL,
 };
 
 static bool s_environment_active = false;
 
-bool MCLicenseIsEnvironmentActive(void)
+bool OXTLicenseIsEnvironmentActive(void)
 {
 	return s_environment_active;
 }
 
-void MCLicenseSetEnvironmentActive(bool p_active)
+void OXTLicenseSetEnvironmentActive(bool p_active)
 {
 	s_environment_active = p_active;
 }
 
-void MCLicenseSetRevLicenseLimits(MCExecContext& ctxt, MCArrayRef p_settings)
+void OXTLicenseSetRevLicenseLimits(OXTExecContext& ctxt, OXTArrayRef p_settings)
 {
     if (!s_environment_active)
         return;
     
     bool t_case_sensitive = ctxt . GetCaseSensitive();
-    MCValueRef t_value;
-    MCStringRef t_string;
-    if (MCArrayFetchValue(p_settings, t_case_sensitive, MCNAME("token"), t_value)
+    OXTValueRef t_value;
+    OXTStringRef t_string;
+    if (OXTArrayFetchValue(p_settings, t_case_sensitive, OXTNAME("token"), t_value)
             && ctxt . ConvertToString(t_value, t_string))
     {
-        MCValueRelease(MClicenseparameters . license_token);
-        MClicenseparameters . license_token = t_string;
+        OXTValueRelease(OXTlicenseparameters . license_token);
+        OXTlicenseparameters . license_token = t_string;
     }
     
-    if (MCArrayFetchValue(p_settings, t_case_sensitive, MCNAME("name"), t_value)
+    if (OXTArrayFetchValue(p_settings, t_case_sensitive, OXTNAME("name"), t_value)
             && ctxt . ConvertToString(t_value, t_string))
     {
-        MCValueRelease(MClicenseparameters . license_name);
-        MClicenseparameters . license_name = t_string;
+        OXTValueRelease(OXTlicenseparameters . license_name);
+        OXTlicenseparameters . license_name = t_string;
     }
     
-    if (MCArrayFetchValue(p_settings, t_case_sensitive, MCNAME("organization"), t_value)
+    if (OXTArrayFetchValue(p_settings, t_case_sensitive, OXTNAME("organization"), t_value)
             && ctxt . ConvertToString(t_value, t_string))
     {
-        MCValueRelease( MClicenseparameters . license_organization);
-         MClicenseparameters . license_organization = t_string;
+        OXTValueRelease( OXTlicenseparameters . license_organization);
+         OXTlicenseparameters . license_organization = t_string;
     }
     
-    if (MCArrayFetchValue(p_settings, t_case_sensitive, MCNAME("class"), t_value))
+    if (OXTArrayFetchValue(p_settings, t_case_sensitive, OXTNAME("class"), t_value))
     {
-        MCAutoStringRef t_class;
-        MCLicenseClass t_license_class;
-        if (ctxt . ConvertToString(t_value, &t_class) && MCStringToLicenseClass(*t_class, t_license_class))
+        OXTAutoStringRef t_class;
+        OXTLicenseClass t_license_class;
+        if (ctxt . ConvertToString(t_value, &t_class) && OXTStringToLicenseClass(*t_class, t_license_class))
         {
-            MClicenseparameters . license_class = t_license_class;
+            OXTlicenseparameters . license_class = t_license_class;
         }
         else
-            MClicenseparameters . license_class = kMCLicenseClassNone;
+            OXTlicenseparameters . license_class = kOXTLicenseClassNone;
     }
     
-    if (MCArrayFetchValue(p_settings, t_case_sensitive, MCNAME("multiplicity"), t_value))
+    if (OXTArrayFetchValue(p_settings, t_case_sensitive, OXTNAME("multiplicity"), t_value))
     {
-	    MCAutoNumberRef t_number;
+	    OXTAutoNumberRef t_number;
 	    if (ctxt.ConvertToNumber(t_value, &t_number))
 	    {
-		    MClicenseparameters . license_multiplicity = MCNumberFetchAsUnsignedInteger(*t_number);
+		    OXTlicenseparameters . license_multiplicity = OXTNumberFetchAsUnsignedInteger(*t_number);
 	    }
     }
     
@@ -104,42 +104,42 @@ void MCLicenseSetRevLicenseLimits(MCExecContext& ctxt, MCArrayRef p_settings)
     // set LiveCode's limits on dynamic scripting, which are gone (see
     // license.h); they are not read
     
-    if (MCArrayFetchValue(p_settings, t_case_sensitive, MCNAME("deploy"), t_value))
+    if (OXTArrayFetchValue(p_settings, t_case_sensitive, OXTNAME("deploy"), t_value))
     {
         static struct { const char *tag; uint32_t value; } s_deploy_map[] =
         {
-            { "windows", kMCLicenseDeployToWindows },
-            { "macosx", kMCLicenseDeployToMacOSX },
-            { "linux", kMCLicenseDeployToLinux },
-            { "ios", kMCLicenseDeployToIOS },
-            { "android", kMCLicenseDeployToAndroid },
-            { "winmobile", kMCLicenseDeployToWinMobile },
-            { "meego", kMCLicenseDeployToLinuxMobile },
-            { "server", kMCLicenseDeployToServer },
-            { "ios-embedded", kMCLicenseDeployToIOSEmbedded },
-            { "android-embedded", kMCLicenseDeployToIOSEmbedded },
-            { "html5", kMCLicenseDeployToHTML5 },
-            { "filemaker", kMCLicenseDeployToFileMaker },
+            { "windows", kOXTLicenseDeployToWindows },
+            { "macosx", kOXTLicenseDeployToMacOSX },
+            { "linux", kOXTLicenseDeployToLinux },
+            { "ios", kOXTLicenseDeployToIOS },
+            { "android", kOXTLicenseDeployToAndroid },
+            { "winmobile", kOXTLicenseDeployToWinMobile },
+            { "meego", kOXTLicenseDeployToLinuxMobile },
+            { "server", kOXTLicenseDeployToServer },
+            { "ios-embedded", kOXTLicenseDeployToIOSEmbedded },
+            { "android-embedded", kOXTLicenseDeployToIOSEmbedded },
+            { "html5", kOXTLicenseDeployToHTML5 },
+            { "filemaker", kOXTLicenseDeployToFileMaker },
         };
         
-        MClicenseparameters . deploy_targets = 0;
+        OXTlicenseparameters . deploy_targets = 0;
         
-        MCAutoStringRef t_params;
+        OXTAutoStringRef t_params;
         if (ctxt . ConvertToString(t_value, &t_params))
         {
-            MCAutoArrayRef t_split_strings;
-            MCValueRef t_fetched_string;
-            if (MCStringSplit(*t_params, MCSTR(","), nil, kMCCompareExact, &t_split_strings))
+            OXTAutoArrayRef t_split_strings;
+            OXTValueRef t_fetched_string;
+            if (OXTStringSplit(*t_params, OXTSTR(","), nil, kOXTCompareExact, &t_split_strings))
             {
-                for(uint32_t i = 0; i < MCArrayGetCount(*t_split_strings); i++)
+                for(uint32_t i = 0; i < OXTArrayGetCount(*t_split_strings); i++)
                 {
-                    // Fetch the string value created with MCStringSplit
-                    MCArrayFetchValueAtIndex(*t_split_strings, i+1, t_fetched_string);
+                    // Fetch the string value created with OXTStringSplit
+                    OXTArrayFetchValueAtIndex(*t_split_strings, i+1, t_fetched_string);
                     
                     for(uint32_t j = 0; j < sizeof(s_deploy_map) / sizeof(s_deploy_map[0]); j++)
-                        if (MCStringIsEqualToCString((MCStringRef)t_fetched_string, s_deploy_map[j] . tag, kMCStringOptionCompareCaseless))
+                        if (OXTStringIsEqualToCString((OXTStringRef)t_fetched_string, s_deploy_map[j] . tag, kOXTStringOptionCompareCaseless))
                         {
-                            MClicenseparameters . deploy_targets |= s_deploy_map[j] . value;
+                            OXTlicenseparameters . deploy_targets |= s_deploy_map[j] . value;
                             break;
                         }
                 }
@@ -147,19 +147,19 @@ void MCLicenseSetRevLicenseLimits(MCExecContext& ctxt, MCArrayRef p_settings)
         }
     }
     
-    if (MCArrayFetchValue(p_settings, t_case_sensitive, MCNAME("addons"), t_value) && MCValueIsArray(t_value))
+    if (OXTArrayFetchValue(p_settings, t_case_sensitive, OXTNAME("addons"), t_value) && OXTValueIsArray(t_value))
     {
-        MCValueRelease(MClicenseparameters . addons);
-        MCArrayCopy((MCArrayRef)t_value, MClicenseparameters . addons);
+        OXTValueRelease(OXTlicenseparameters . addons);
+        OXTArrayCopy((OXTArrayRef)t_value, OXTlicenseparameters . addons);
     }
 }
 
-void MCLicenseGetRevLicenseLimits(MCExecContext& ctxt, MCArrayRef& r_limits)
+void OXTLicenseGetRevLicenseLimits(OXTExecContext& ctxt, OXTArrayRef& r_limits)
 {
-    r_limits = MCValueRetain(kMCEmptyArray);
+    r_limits = OXTValueRetain(kOXTEmptyArray);
 }
 
-void MCLicenseGetRevLicenseInfo(MCExecContext& ctxt, MCStringRef& r_info)
+void OXTLicenseGetRevLicenseInfo(OXTExecContext& ctxt, OXTStringRef& r_info)
 {
     static const char *s_deploy_targets[] =
     {
@@ -179,38 +179,38 @@ void MCLicenseGetRevLicenseInfo(MCExecContext& ctxt, MCStringRef& r_info)
     
     bool t_success;
     
-    MCAutoStringRef t_info;
-    t_success = MCStringCreateMutable(0, &t_info);
+    OXTAutoStringRef t_info;
+    t_success = OXTStringCreateMutable(0, &t_info);
     
-    MCStringRef t_license_name;
-    t_license_name = MClicenseparameters . license_name;
+    OXTStringRef t_license_name;
+    t_license_name = OXTlicenseparameters . license_name;
     if (t_license_name == nil)
-        t_license_name = kMCEmptyString;
+        t_license_name = kOXTEmptyString;
 
-    MCStringRef t_license_org;
-    t_license_org = MClicenseparameters . license_organization;
+    OXTStringRef t_license_org;
+    t_license_org = OXTlicenseparameters . license_organization;
     if (t_license_org == nil)
-        t_license_org = kMCEmptyString;
+        t_license_org = kOXTEmptyString;
 
-    MCAutoStringRef t_class;
+    OXTAutoStringRef t_class;
     if (t_success)
-        t_success = MCStringFromLicenseClass(MClicenseparameters . license_class, false, &t_class);
+        t_success = OXTStringFromLicenseClass(OXTlicenseparameters . license_class, false, &t_class);
     
     if (t_success)
-        t_success = MCStringAppendFormat(*t_info, "%@\n%@\n%@\n%u\n",
+        t_success = OXTStringAppendFormat(*t_info, "%@\n%@\n%@\n%u\n",
                                          t_license_name, t_license_org,
                                          *t_class,
-                                         MClicenseparameters . license_multiplicity);
+                                         OXTlicenseparameters . license_multiplicity);
     
-    if (MClicenseparameters . deploy_targets != 0)
+    if (OXTlicenseparameters . deploy_targets != 0)
     {
         bool t_first;
         t_first = true;
         for(uint32_t i = 0; t_success && i < sizeof(s_deploy_targets) / sizeof(s_deploy_targets[0]); i++)
         {
-            if ((MClicenseparameters . deploy_targets & (1 << i)) != 0)
+            if ((OXTlicenseparameters . deploy_targets & (1 << i)) != 0)
             {
-                t_success = MCStringAppendFormat(*t_info, t_first ? "%s" : ",%s", s_deploy_targets[i]);
+                t_success = OXTStringAppendFormat(*t_info, t_first ? "%s" : ",%s", s_deploy_targets[i]);
                 t_first = false;
             }
         }
@@ -218,29 +218,29 @@ void MCLicenseGetRevLicenseInfo(MCExecContext& ctxt, MCStringRef& r_info)
     
     // AL-2014-11-04: [[ Bug 13865 ]] Don't add an extra line between deploy targets and addons
 
-    if (t_success && MClicenseparameters . addons != nil)
+    if (t_success && OXTlicenseparameters . addons != nil)
     {
-        MCAutoStringRef t_keys;
-        t_success = (MCArrayListKeys(MClicenseparameters . addons, ',', &t_keys) &&
-                    MCStringAppendFormat(*t_info, "\n%@", *t_keys));
+        OXTAutoStringRef t_keys;
+        t_success = (OXTArrayListKeys(OXTlicenseparameters . addons, ',', &t_keys) &&
+                    OXTStringAppendFormat(*t_info, "\n%@", *t_keys));
     }
     
     if (t_success)
-        if (MCStringAppendFormat(*t_info, "\n%s", MCStringIsEmpty(MClicenseparameters . license_token) ? "Global" : "Local") &&
-                MCStringCopy(*t_info, r_info))
+        if (OXTStringAppendFormat(*t_info, "\n%s", OXTStringIsEmpty(OXTlicenseparameters . license_token) ? "Global" : "Local") &&
+                OXTStringCopy(*t_info, r_info))
             return;
     
     ctxt . Throw();
 }
 
 // MW-2015-03-09: [[ Bug 14139 ]] Fixed licensing issue with thirdparties
-void MCLicenseGetRevLicenseInfoByKey(MCExecContext& ctxt, MCNameRef p_key, MCArrayRef& r_info)
+void OXTLicenseGetRevLicenseInfoByKey(OXTExecContext& ctxt, OXTNameRef p_key, OXTArrayRef& r_info)
 {
-    MCValueRef t_value;
-    if (MClicenseparameters . addons == nil ||
-        !MCArrayFetchValue(MClicenseparameters . addons, ctxt . GetCaseSensitive(), p_key, t_value))
+    OXTValueRef t_value;
+    if (OXTlicenseparameters . addons == nil ||
+        !OXTArrayFetchValue(OXTlicenseparameters . addons, ctxt . GetCaseSensitive(), p_key, t_value))
         {
-            r_info = MCValueRetain(kMCEmptyArray);
+            r_info = OXTValueRetain(kOXTEmptyArray);
             return;
         }
     

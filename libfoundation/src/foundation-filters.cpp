@@ -40,12 +40,12 @@ inline uint8_t val(uint8_t x)
 	          (x == '+' ? 62 : (x == '/' ? 63 : 0)))));
 }
 
-bool MCFiltersBase64Decode(MCStringRef p_src, MCDataRef& r_dst)
+bool OXTFiltersBase64Decode(OXTStringRef p_src, OXTDataRef& r_dst)
 {
-	MCAutoByteArray buffer;
+	OXTAutoByteArray buffer;
     
     uint32_t l;
-    MCAutoStringRefAsNativeChars t_native;
+    OXTAutoStringRefAsNativeChars t_native;
     const char_t *s = nil;
     byte_t *p = nil;
     
@@ -118,22 +118,22 @@ inline uint8_t lav(uint8_t x)
 	                              (x == 62 ? '+' : (x == 63 ? '/' : '?')))));
 }
 
-bool MCFiltersBase64Encode(MCDataRef p_src, MCStringRef& r_dst)
+bool OXTFiltersBase64Encode(OXTDataRef p_src, OXTStringRef& r_dst)
 {
-	MCAutoNativeCharArray buffer;
+	OXTAutoNativeCharArray buffer;
 	uint32_t size;
     
 	const char_t *s = nil;
 	char_t *p = nil;
     
-	size = MCDataGetLength(p_src);
-	s = (char_t *)MCDataGetBytePtr(p_src);
+	size = OXTDataGetLength(p_src);
+	s = (char_t *)OXTDataGetBytePtr(p_src);
     
 	// OXT-Beyond: this was worked out in 32 bits, and was too little for a
 	//   gigabyte or more, which was then written behind the memory taken.
 	uint64_t newsize = uint64_t(size) * 4 / 3 + size / 54 + 5;
 	if (newsize > UINDEX_MAX)
-		return MCErrorThrowOutOfMemory();
+		return OXTErrorThrowOutOfMemory();
 	if (!buffer.New(uindex_t(newsize)))
 		return false;
     
@@ -212,10 +212,10 @@ bool MCFiltersBase64Encode(MCDataRef p_src, MCStringRef& r_dst)
 // line is longer than 76 characters, a soft line break's "=" included, as
 // the RFC asks. (HyperXTalk's lines could be 77 characters, and its buffer
 // was too small for data that is mostly bytes to encode.)
-bool MCFiltersQuotedPrintableEncode(MCDataRef p_src, MCStringRef& r_dst)
+bool OXTFiltersQuotedPrintableEncode(OXTDataRef p_src, OXTStringRef& r_dst)
 {
-	const uint8_t *s = MCDataGetBytePtr(p_src);
-	uindex_t size = MCDataGetLength(p_src);
+	const uint8_t *s = OXTDataGetBytePtr(p_src);
+	uindex_t size = OXTDataGetLength(p_src);
 
 	// A byte is at most 3 characters, and at least 73 come before each soft
 	// line break (3 more)
@@ -223,7 +223,7 @@ bool MCFiltersQuotedPrintableEncode(MCDataRef p_src, MCStringRef& r_dst)
 	if (t_capacity > UINDEX_MAX)
 		return false;
 
-	MCAutoNativeCharArray buffer;
+	OXTAutoNativeCharArray buffer;
 	if (!buffer.New(uindex_t(t_capacity)))
 		return false;
 
@@ -273,7 +273,7 @@ bool MCFiltersQuotedPrintableEncode(MCDataRef p_src, MCStringRef& r_dst)
 	return buffer.CreateStringAndRelease(r_dst);
 }
 
-static int __MCFiltersQuotedPrintableHexValue(char_t p_char)
+static int __OXTFiltersQuotedPrintableHexValue(char_t p_char)
 {
 	if (p_char >= '0' && p_char <= '9')
 		return p_char - '0';
@@ -288,15 +288,15 @@ static int __MCFiltersQuotedPrintableHexValue(char_t p_char)
 // ("=" and CR LF, or "=" and LF) is left out, and everything else stays as
 // it is, an "=" that starts neither included. The string is read as native
 // text (as its bytes, when it holds data).
-bool MCFiltersQuotedPrintableDecode(MCStringRef p_src, MCDataRef& r_dst)
+bool OXTFiltersQuotedPrintableDecode(OXTStringRef p_src, OXTDataRef& r_dst)
 {
-	MCAutoStringRefAsNativeChars t_native;
+	OXTAutoStringRefAsNativeChars t_native;
 	const char_t *s = nil;
 	uindex_t l = 0;
 	if (!t_native.Lock(p_src, s, l))
 		return false;
 
-	MCAutoByteArray buffer;
+	OXTAutoByteArray buffer;
 	if (!buffer.New(l))
 		return false;
 
@@ -318,8 +318,8 @@ bool MCFiltersQuotedPrintableDecode(MCStringRef p_src, MCDataRef& r_dst)
 			}
 			if (i + 2 < l)
 			{
-				int hi = __MCFiltersQuotedPrintableHexValue(s[i + 1]);
-				int lo = __MCFiltersQuotedPrintableHexValue(s[i + 2]);
+				int hi = __OXTFiltersQuotedPrintableHexValue(s[i + 1]);
+				int lo = __OXTFiltersQuotedPrintableHexValue(s[i + 2]);
 				if (hi >= 0 && lo >= 0)
 				{
 					*p++ = byte_t((hi << 4) | lo);
@@ -348,10 +348,10 @@ bool MCFiltersQuotedPrintableDecode(MCStringRef p_src, MCDataRef& r_dst)
 static char_t gzip_header[GZIP_HEADER_SIZE] = { (char_t)0x1f, (char_t)0x8b,
     Z_DEFLATED, 0, 0, 0, 0, 0, 0, 3 };
 
-bool MCFiltersCompress(MCDataRef p_source, MCDataRef& r_result)
+bool OXTFiltersCompress(OXTDataRef p_source, OXTDataRef& r_result)
 {
-	const byte_t *t_src_ptr = MCDataGetBytePtr(p_source);
-	uindex_t t_src_len = MCDataGetLength(p_source);
+	const byte_t *t_src_ptr = OXTDataGetBytePtr(p_source);
+	uindex_t t_src_len = OXTDataGetLength(p_source);
 
 	z_stream zstrm;
 	memset((char *)&zstrm, 0, sizeof(z_stream));
@@ -361,7 +361,7 @@ bool MCFiltersCompress(MCDataRef p_source, MCDataRef& r_result)
 	// The compressed bytes have a header in front of them, and behind them four
 	// bytes for a checksum and four for the number of bytes that there were
 	uint64_t size = uint64_t(deflateBound(&zstrm, t_src_len)) + GZIP_HEADER_SIZE + 8;
-	MCAutoByteArray t_buffer;
+	OXTAutoByteArray t_buffer;
 	if (size > UINDEX_MAX || !t_buffer.New(uindex_t(size)))
 	{
 		deflateEnd(&zstrm);
@@ -381,17 +381,17 @@ bool MCFiltersCompress(MCDataRef p_source, MCDataRef& r_result)
 
 	uint32_t check = crc32(0L, Z_NULL, 0);
 	check = crc32(check, (unsigned char *)t_src_ptr, t_src_len);
-    check = MCSwapInt32HostToLittle(check);
+    check = OXTSwapInt32HostToLittle(check);
 	memcpy(t_buffer.Bytes() + osize, &check, 4);
 	check = t_src_len;
-    check = MCSwapInt32HostToLittle(check);
+    check = OXTSwapInt32HostToLittle(check);
 	memcpy(t_buffer.Bytes() + osize + 4, &check, 4);
     
 	t_buffer.Shrink(osize + 8);
 	return t_buffer.CreateDataAndRelease(r_result);
 }
 
-static bool __MCFiltersIsGzipHeader(const byte_t *p_bytes, size_t p_length)
+static bool __OXTFiltersIsGzipHeader(const byte_t *p_bytes, size_t p_length)
 {
 	return p_length >= GZIP_HEADER_SIZE &&
 			p_bytes[0] == gzip_header[0] &&
@@ -400,14 +400,14 @@ static bool __MCFiltersIsGzipHeader(const byte_t *p_bytes, size_t p_length)
 			(p_bytes[3] & GZIP_RESERVED) == 0;
 }
 
-bool MCFiltersIsCompressed(MCDataRef p_source)
+bool OXTFiltersIsCompressed(OXTDataRef p_source)
 {
-	return __MCFiltersIsGzipHeader(MCDataGetBytePtr(p_source), MCDataGetLength(p_source));
+	return __OXTFiltersIsGzipHeader(OXTDataGetBytePtr(p_source), OXTDataGetLength(p_source));
 }
 
 // Moves the position from the start of a gzip header to the compressed bytes that
 // come behind it. The header has parts that can be there or not (RFC 1952).
-static bool __MCFiltersSkipGzipHeader(const byte_t *p_bytes, size_t p_length, size_t& x_position)
+static bool __OXTFiltersSkipGzipHeader(const byte_t *p_bytes, size_t p_length, size_t& x_position)
 {
 	size_t t_at = x_position;
 	if (p_length - t_at < GZIP_HEADER_SIZE)
@@ -451,24 +451,24 @@ static bool __MCFiltersSkipGzipHeader(const byte_t *p_bytes, size_t p_length, si
 //
 //   What was accepted still is: a file that was cut off gives what is there, and
 //   the checksum is not looked at.
-bool MCFiltersDecompress(MCDataRef p_source, MCDataRef& r_result)
+bool OXTFiltersDecompress(OXTDataRef p_source, OXTDataRef& r_result)
 {
-	const byte_t *t_bytes = MCDataGetBytePtr(p_source);
-	size_t t_length = MCDataGetLength(p_source);
+	const byte_t *t_bytes = OXTDataGetBytePtr(p_source);
+	size_t t_length = OXTDataGetLength(p_source);
 
 	size_t t_position = 0;
-	if (!__MCFiltersSkipGzipHeader(t_bytes, t_length, t_position))
+	if (!__OXTFiltersSkipGzipHeader(t_bytes, t_length, t_position))
 		return false;
 
 	uint32_t t_claimed;
 	memcpy(&t_claimed, t_bytes + t_length - 4, 4);
-	t_claimed = MCSwapInt32LittleToHost(t_claimed);
+	t_claimed = OXTSwapInt32LittleToHost(t_claimed);
 
 	if (t_length < t_position + 8)
 	{
 		if (t_claimed != 0)
 			return false;
-		r_result = MCValueRetain(kMCEmptyData);
+		r_result = OXTValueRetain(kOXTEmptyData);
 		return true;
 	}
 
@@ -478,13 +478,13 @@ bool MCFiltersDecompress(MCDataRef p_source, MCDataRef& r_result)
 		return false;
 
 	// (Two bits can be 258 bytes, at the most)
-	uint64_t t_most = MCMin(uint64_t(t_length) * 1032 + 1, uint64_t(UINDEX_MAX));
-	uint64_t t_capacity = t_claimed != 0 && t_claimed <= t_most ? t_claimed : MCMin(uint64_t(t_length) * 4, t_most);
+	uint64_t t_most = OXTMin(uint64_t(t_length) * 1032 + 1, uint64_t(UINDEX_MAX));
+	uint64_t t_capacity = t_claimed != 0 && t_claimed <= t_most ? t_claimed : OXTMin(uint64_t(t_length) * 4, t_most);
 
 	// How much is there from all parts, and from those that are complete
 	uindex_t t_count = 0, t_complete = 0;
 	byte_t *t_buffer = nil;
-	bool t_success = MCMemoryAllocate(size_t(t_capacity), t_buffer);
+	bool t_success = OXTMemoryAllocate(size_t(t_capacity), t_buffer);
 	bool t_is_first = true;
 	while(t_success)
 	{
@@ -506,8 +506,8 @@ bool MCFiltersDecompress(MCDataRef p_source, MCDataRef& r_result)
 			// another part
 			t_position += 8;
 			if (t_position >= t_length ||
-				!__MCFiltersIsGzipHeader(t_bytes + t_position, t_length - t_position) ||
-				!__MCFiltersSkipGzipHeader(t_bytes, t_length, t_position))
+				!__OXTFiltersIsGzipHeader(t_bytes + t_position, t_length - t_position) ||
+				!__OXTFiltersSkipGzipHeader(t_bytes, t_length, t_position))
 				break;
 			t_success = inflateReset(&zstrm) == Z_OK;
 		}
@@ -524,8 +524,8 @@ bool MCFiltersDecompress(MCDataRef p_source, MCDataRef& r_result)
 			t_success = t_capacity < UINDEX_MAX;
 			if (t_success)
 			{
-				t_capacity = MCMin(t_capacity * 2 + 1024, uint64_t(UINDEX_MAX));
-				t_success = MCMemoryReallocate(t_buffer, size_t(t_capacity), t_buffer);
+				t_capacity = OXTMin(t_capacity * 2 + 1024, uint64_t(UINDEX_MAX));
+				t_success = OXTMemoryReallocate(t_buffer, size_t(t_capacity), t_buffer);
 			}
 		}
 		else
@@ -536,17 +536,17 @@ bool MCFiltersDecompress(MCDataRef p_source, MCDataRef& r_result)
 
 	if (t_success && t_count == 0)
 	{
-		MCMemoryDeallocate(t_buffer);
-		r_result = MCValueRetain(kMCEmptyData);
+		OXTMemoryDeallocate(t_buffer);
+		r_result = OXTValueRetain(kOXTEmptyData);
 		return true;
 	}
 
 	if (t_success && t_count < t_capacity)
-		t_success = MCMemoryReallocate(t_buffer, t_count, t_buffer);
+		t_success = OXTMemoryReallocate(t_buffer, t_count, t_buffer);
 	if (t_success)
-		t_success = MCDataCreateWithBytesAndRelease(t_buffer, t_count, r_result);
+		t_success = OXTDataCreateWithBytesAndRelease(t_buffer, t_count, r_result);
 	if (!t_success)
-		MCMemoryDeallocate(t_buffer);
+		OXTMemoryDeallocate(t_buffer);
 	return t_success;
 }
 
@@ -580,9 +580,9 @@ static const char * const url_table[256] =
     "%F7", "%F8", "%F9", "%FA", "%FB", "%FC", "%FD", "%FE", "%FF"
 };
 
-bool MCFiltersUrlEncode(MCStringRef p_source, MCStringRef& r_result)
+bool OXTFiltersUrlEncode(OXTStringRef p_source, OXTStringRef& r_result)
 {
-	MCAutoStringRefAsUTF8String t_utf8_string;
+	OXTAutoStringRefAsUTF8String t_utf8_string;
 	const char *s;
 	uindex_t l;
 	uindex_t size;
@@ -597,7 +597,7 @@ bool MCFiltersUrlEncode(MCStringRef p_source, MCStringRef& r_result)
 	size = l + 1;
 	size += size / 4;
     
-    MCAutoNativeCharArray buffer;
+    OXTAutoNativeCharArray buffer;
     if (!buffer . New(size))
         return false;
     
@@ -626,20 +626,20 @@ bool MCFiltersUrlEncode(MCStringRef p_source, MCStringRef& r_result)
     return buffer . CreateStringAndRelease(r_result);
 }
 
-bool MCFiltersUrlDecode(MCStringRef p_source, MCStringRef& r_result)
+bool OXTFiltersUrlDecode(OXTStringRef p_source, OXTStringRef& r_result)
 {
     // SN-2014-11-13: [[ Bug 14015 ]] We don't want to use a nativised string, but
     // bytes, as we can get UTF-8 characters (now usable in 7.0)
-    MCAutoByteArray t_buffer;
+    OXTAutoByteArray t_buffer;
     char_t *t_srcptr;
     uindex_t t_srclen;
     
-    if (!MCStringConvertToNative(p_source, t_srcptr, t_srclen))
+    if (!OXTStringConvertToNative(p_source, t_srcptr, t_srclen))
         return false;
     
     if (!t_buffer . New(t_srclen))
 	{
-		MCMemoryDeleteArray (t_srcptr);
+		OXTMemoryDeleteArray (t_srcptr);
         return false;
 	}
     
@@ -652,7 +652,7 @@ bool MCFiltersUrlDecode(MCStringRef p_source, MCStringRef& r_result)
         {
             // OXT-Beyond: a digit missing at the end ("5%", "5%4") reads as 0,
             //   as in the engine's urlDecode. What came behind the end was read.
-            uint8_t source = sptr + 1 < eptr ? MCNativeCharUppercase(sptr[1]) : 0;
+            uint8_t source = sptr + 1 < eptr ? OXTNativeCharUppercase(sptr[1]) : 0;
             sptr++;
             uint8_t value = 0;
             if (isdigit(source))
@@ -660,7 +660,7 @@ bool MCFiltersUrlDecode(MCStringRef p_source, MCStringRef& r_result)
             else
                 if (source >= 'A' && source <= 'F')
                     value = (source - 'A' + 10) << 4;
-            source = sptr + 1 < eptr ? MCNativeCharUppercase(sptr[1]) : 0;
+            source = sptr + 1 < eptr ? OXTNativeCharUppercase(sptr[1]) : 0;
             sptr++;
             if (isdigit(source))
                 value += source - '0';
@@ -686,10 +686,10 @@ bool MCFiltersUrlDecode(MCStringRef p_source, MCStringRef& r_result)
     }
     t_buffer.Shrink(dptr - t_buffer.Bytes());
     
-    MCMemoryDeleteArray(t_srcptr);
+    OXTMemoryDeleteArray(t_srcptr);
     
     // SN-2014-11-13: [[ Bug 14015 ]] The string is UTF-8 encoded, not native.
-    return MCStringCreateWithBytes(t_buffer . Bytes(), t_buffer.ByteCount(), kMCStringEncodingUTF8, false, r_result);
+    return OXTStringCreateWithBytes(t_buffer . Bytes(), t_buffer.ByteCount(), kOXTStringEncodingUTF8, false, r_result);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

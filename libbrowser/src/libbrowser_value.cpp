@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <core.h>
 
 #include "libbrowser.h"
@@ -21,54 +25,54 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCBrowserValueClear(MCBrowserValue &p_value)
+void OXTBrowserValueClear(OXTBrowserValue &p_value)
 {
 	switch (p_value.type)
 	{
-		case kMCBrowserValueTypeUTF8String:
-			MCCStringFree(p_value.utf8_string);
+		case kOXTBrowserValueTypeUTF8String:
+			OXTCStringFree(p_value.utf8_string);
 			break;
 		
-		case kMCBrowserValueTypeList:
-			MCBrowserListRelease(p_value.array);
+		case kOXTBrowserValueTypeList:
+			OXTBrowserListRelease(p_value.array);
 			break;
 		
-		case kMCBrowserValueTypeDictionary:
-			MCBrowserDictionaryRelease(p_value.dictionary);
+		case kOXTBrowserValueTypeDictionary:
+			OXTBrowserDictionaryRelease(p_value.dictionary);
 			break;
 		
 		default:
 			break;
 	}
 	
-	p_value.type = kMCBrowserValueTypeNone;
+	p_value.type = kOXTBrowserValueTypeNone;
 }
 
-bool MCBrowserValueCopy(const MCBrowserValue &p_src, MCBrowserValue &r_dst)
+bool OXTBrowserValueCopy(const OXTBrowserValue &p_src, OXTBrowserValue &r_dst)
 {
 	switch (p_src.type)
 	{
-		case kMCBrowserValueTypeBoolean:
-			return MCBrowserValueSetBoolean(r_dst, p_src.boolean);
+		case kOXTBrowserValueTypeBoolean:
+			return OXTBrowserValueSetBoolean(r_dst, p_src.boolean);
 		
-		case kMCBrowserValueTypeInteger:
-			return MCBrowserValueSetInteger(r_dst, p_src.integer);
+		case kOXTBrowserValueTypeInteger:
+			return OXTBrowserValueSetInteger(r_dst, p_src.integer);
 		
-		case kMCBrowserValueTypeDouble:
-			return MCBrowserValueSetDouble(r_dst, p_src.double_val);
+		case kOXTBrowserValueTypeDouble:
+			return OXTBrowserValueSetDouble(r_dst, p_src.double_val);
 		
-		case kMCBrowserValueTypeNone:
-			MCBrowserValueClear(r_dst);
+		case kOXTBrowserValueTypeNone:
+			OXTBrowserValueClear(r_dst);
 			return true;
 		
-		case kMCBrowserValueTypeUTF8String:
-			return MCBrowserValueSetUTF8String(r_dst, p_src.utf8_string);
+		case kOXTBrowserValueTypeUTF8String:
+			return OXTBrowserValueSetUTF8String(r_dst, p_src.utf8_string);
 		
-		case kMCBrowserValueTypeList:
-			return MCBrowserValueSetList(r_dst, p_src.array);
+		case kOXTBrowserValueTypeList:
+			return OXTBrowserValueSetList(r_dst, p_src.array);
 		
-		case kMCBrowserValueTypeDictionary:
-			return MCBrowserValueSetDictionary(r_dst, p_src.dictionary);
+		case kOXTBrowserValueTypeDictionary:
+			return OXTBrowserValueSetDictionary(r_dst, p_src.dictionary);
 		
 		default:
 			// unknown type
@@ -78,117 +82,117 @@ bool MCBrowserValueCopy(const MCBrowserValue &p_src, MCBrowserValue &r_dst)
 	return false;
 }
 
-bool MCBrowserValueSetBoolean(MCBrowserValue &self, bool p_value)
+bool OXTBrowserValueSetBoolean(OXTBrowserValue &self, bool p_value)
 {
-	MCBrowserValueClear(self);
-	self.type = kMCBrowserValueTypeBoolean;
+	OXTBrowserValueClear(self);
+	self.type = kOXTBrowserValueTypeBoolean;
 	self.boolean = p_value;
 	
 	return true;
 }
 
-bool MCBrowserValueGetBoolean(MCBrowserValue &self, bool &r_value)
+bool OXTBrowserValueGetBoolean(OXTBrowserValue &self, bool &r_value)
 {
-	if (self.type != kMCBrowserValueTypeBoolean)
+	if (self.type != kOXTBrowserValueTypeBoolean)
 		return false;
 	
 	r_value = self.boolean;
 	return true;
 }
 
-bool MCBrowserValueSetInteger(MCBrowserValue &self, int32_t p_value)
+bool OXTBrowserValueSetInteger(OXTBrowserValue &self, int32_t p_value)
 {
-	MCBrowserValueClear(self);
-	self.type = kMCBrowserValueTypeInteger;
+	OXTBrowserValueClear(self);
+	self.type = kOXTBrowserValueTypeInteger;
 	self.integer = p_value;
 	
 	return true;
 }
 
-bool MCBrowserValueGetInteger(MCBrowserValue &self, int32_t &r_value)
+bool OXTBrowserValueGetInteger(OXTBrowserValue &self, int32_t &r_value)
 {
-	if (self.type != kMCBrowserValueTypeInteger)
+	if (self.type != kOXTBrowserValueTypeInteger)
 		return false;
 	
 	r_value = self.integer;
 	return true;
 }
 
-bool MCBrowserValueSetDouble(MCBrowserValue &self, double p_value)
+bool OXTBrowserValueSetDouble(OXTBrowserValue &self, double p_value)
 {
-	MCBrowserValueClear(self);
-	self.type = kMCBrowserValueTypeDouble;
+	OXTBrowserValueClear(self);
+	self.type = kOXTBrowserValueTypeDouble;
 	self.double_val = p_value;
 	
 	return true;
 }
 
-bool MCBrowserValueGetDouble(MCBrowserValue &self, double &r_value)
+bool OXTBrowserValueGetDouble(OXTBrowserValue &self, double &r_value)
 {
-	if (self.type != kMCBrowserValueTypeDouble)
+	if (self.type != kOXTBrowserValueTypeDouble)
 		return false;
 	
 	r_value = self.double_val;
 	return true;
 }
 
-bool MCBrowserValueSetUTF8String(MCBrowserValue &self, const char *p_value)
+bool OXTBrowserValueSetUTF8String(OXTBrowserValue &self, const char *p_value)
 {
 	char *t_string;
 	t_string = nil;
 	
-	if (!MCCStringClone(p_value, t_string))
+	if (!OXTCStringClone(p_value, t_string))
 		return false;
 	
-	MCBrowserValueClear(self);
-	self.type = kMCBrowserValueTypeUTF8String;
+	OXTBrowserValueClear(self);
+	self.type = kOXTBrowserValueTypeUTF8String;
 	self.utf8_string = t_string;
 	
 	return true;
 }
 
-bool MCBrowserValueGetUTF8String(MCBrowserValue &self, char *&r_value)
+bool OXTBrowserValueGetUTF8String(OXTBrowserValue &self, char *&r_value)
 {
-	if (self.type != kMCBrowserValueTypeUTF8String)
+	if (self.type != kOXTBrowserValueTypeUTF8String)
 		return false;
 	
-	return MCCStringClone(self.utf8_string, r_value);
+	return OXTCStringClone(self.utf8_string, r_value);
 }
 
-bool MCBrowserValueSetList(MCBrowserValue &self, MCBrowserListRef p_value)
+bool OXTBrowserValueSetList(OXTBrowserValue &self, OXTBrowserListRef p_value)
 {
-	MCBrowserListRef t_array;
-	t_array = MCBrowserListRetain(p_value);
-	MCBrowserValueClear(self);
-	self.type = kMCBrowserValueTypeList;
+	OXTBrowserListRef t_array;
+	t_array = OXTBrowserListRetain(p_value);
+	OXTBrowserValueClear(self);
+	self.type = kOXTBrowserValueTypeList;
 	self.array = t_array;
 
 	return true;
 }
 
-bool MCBrowserValueGetList(MCBrowserValue &self, MCBrowserListRef &r_value)
+bool OXTBrowserValueGetList(OXTBrowserValue &self, OXTBrowserListRef &r_value)
 {
-	if (self.type != kMCBrowserValueTypeList)
+	if (self.type != kOXTBrowserValueTypeList)
 		return false;
 	
 	r_value = self.array;
 	return true;
 }
 
-bool MCBrowserValueSetDictionary(MCBrowserValue &self, MCBrowserDictionaryRef p_value)
+bool OXTBrowserValueSetDictionary(OXTBrowserValue &self, OXTBrowserDictionaryRef p_value)
 {
-	MCBrowserDictionaryRef t_dict;
-	t_dict = MCBrowserDictionaryRetain(p_value);
-	MCBrowserValueClear(self);
-	self.type = kMCBrowserValueTypeDictionary;
+	OXTBrowserDictionaryRef t_dict;
+	t_dict = OXTBrowserDictionaryRetain(p_value);
+	OXTBrowserValueClear(self);
+	self.type = kOXTBrowserValueTypeDictionary;
 	self.dictionary = t_dict;
 	
 	return true;
 }
 
-bool MCBrowserValueGetDictionary(MCBrowserValue &self, MCBrowserDictionaryRef &r_value)
+bool OXTBrowserValueGetDictionary(OXTBrowserValue &self, OXTBrowserDictionaryRef &r_value)
 {
-	if (self.type != kMCBrowserValueTypeDictionary)
+	if (self.type != kOXTBrowserValueTypeDictionary)
 		return false;
 	
 	r_value = self.dictionary;
@@ -197,20 +201,20 @@ bool MCBrowserValueGetDictionary(MCBrowserValue &self, MCBrowserDictionaryRef &r
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCBrowserList : public MCBrowserRefCounted
+class OXTBrowserList : public OXTBrowserRefCounted
 {
 public:
-	MCBrowserList()
+	OXTBrowserList()
 	{
 		m_elements = nil;
 		m_size = 0;
 	}
 	
-	virtual ~MCBrowserList()
+	virtual ~OXTBrowserList()
 	{
 		for (uint32_t i = 0; i < m_size; i++)
-			MCBrowserValueClear(m_elements[i]);
-		MCBrowserMemoryDeleteArray(m_elements);
+			OXTBrowserValueClear(m_elements[i]);
+		OXTBrowserMemoryDeleteArray(m_elements);
 	}
 	
 	uint32_t GetSize()
@@ -223,10 +227,10 @@ public:
 		if (p_size <= m_size)
 			return true;
 		
-		return MCBrowserMemoryResizeArray(p_size, m_elements, m_size);
+		return OXTBrowserMemoryResizeArray(p_size, m_elements, m_size);
 	}
 	
-	bool GetType(uint32_t p_index, MCBrowserValueType &r_type)
+	bool GetType(uint32_t p_index, OXTBrowserValueType &r_type)
 	{
 		if (p_index >= m_size)
 			return false;
@@ -235,20 +239,20 @@ public:
 		return true;
 	}
 	
-	bool SetValue(uint32_t p_index, const MCBrowserValue &p_value)
+	bool SetValue(uint32_t p_index, const OXTBrowserValue &p_value)
 	{
 		if (p_index >= m_size)
 			return false;
 		
-		return MCBrowserValueCopy(p_value, m_elements[p_index]);
+		return OXTBrowserValueCopy(p_value, m_elements[p_index]);
 	}
 	
-	bool GetValue(uint32_t p_index, MCBrowserValue &r_value)
+	bool GetValue(uint32_t p_index, OXTBrowserValue &r_value)
 	{
 		if (p_index >= m_size)
 			return false;
 		
-		return MCBrowserValueCopy(m_elements[p_index], r_value);
+		return OXTBrowserValueCopy(m_elements[p_index], r_value);
 	}
 	
 	bool SetBoolean(uint32_t p_index, bool p_value)
@@ -256,7 +260,7 @@ public:
 		if (p_index >= m_size)
 			return false;
 		
-		return MCBrowserValueSetBoolean(m_elements[p_index], p_value);
+		return OXTBrowserValueSetBoolean(m_elements[p_index], p_value);
 	}
 	
 	bool GetBoolean(uint32_t p_index, bool &r_value)
@@ -264,7 +268,7 @@ public:
 		if (p_index >= m_size)
 			return false;
 		
-		return MCBrowserValueGetBoolean(m_elements[p_index], r_value);
+		return OXTBrowserValueGetBoolean(m_elements[p_index], r_value);
 	}
 	
 	bool SetInteger(uint32_t p_index, int32_t p_value)
@@ -272,7 +276,7 @@ public:
 		if (p_index >= m_size)
 			return false;
 		
-		return MCBrowserValueSetInteger(m_elements[p_index], p_value);
+		return OXTBrowserValueSetInteger(m_elements[p_index], p_value);
 	}
 	
 	bool GetInteger(uint32_t p_index, int32_t &r_value)
@@ -280,7 +284,7 @@ public:
 		if (p_index >= m_size)
 			return false;
 		
-		return MCBrowserValueGetInteger(m_elements[p_index], r_value);
+		return OXTBrowserValueGetInteger(m_elements[p_index], r_value);
 	}
 	
 	bool SetDouble(uint32_t p_index, double p_value)
@@ -288,7 +292,7 @@ public:
 		if (p_index >= m_size)
 			return false;
 		
-		return MCBrowserValueSetDouble(m_elements[p_index], p_value);
+		return OXTBrowserValueSetDouble(m_elements[p_index], p_value);
 	}
 
 	bool GetDouble(uint32_t p_index, double &r_value)
@@ -296,7 +300,7 @@ public:
 		if (p_index >= m_size)
 			return false;
 		
-		return MCBrowserValueGetDouble(m_elements[p_index], r_value);
+		return OXTBrowserValueGetDouble(m_elements[p_index], r_value);
 	}
 	
 	bool SetUTF8String(uint32_t p_index, const char *p_value)
@@ -304,7 +308,7 @@ public:
 		if (p_index >= m_size)
 			return false;
 		
-		return MCBrowserValueSetUTF8String(m_elements[p_index], p_value);
+		return OXTBrowserValueSetUTF8String(m_elements[p_index], p_value);
 	}
 	
 	bool GetUTF8String(uint32_t p_index, char *&r_value)
@@ -312,42 +316,42 @@ public:
 		if (p_index >= m_size)
 			return false;
 		
-		return MCBrowserValueGetUTF8String(m_elements[p_index], r_value);
+		return OXTBrowserValueGetUTF8String(m_elements[p_index], r_value);
 	}
 	
-	bool SetList(uint32_t p_index, MCBrowserListRef p_value)
+	bool SetList(uint32_t p_index, OXTBrowserListRef p_value)
 	{
 		if (p_index >= m_size)
 			return false;
 		
-		return MCBrowserValueSetList(m_elements[p_index], p_value);
+		return OXTBrowserValueSetList(m_elements[p_index], p_value);
 	}
 	
-	bool GetList(uint32_t p_index, MCBrowserListRef &r_value)
+	bool GetList(uint32_t p_index, OXTBrowserListRef &r_value)
 	{
 		if (p_index >= m_size)
 			return false;
 		
-		return MCBrowserValueGetList(m_elements[p_index], r_value);
+		return OXTBrowserValueGetList(m_elements[p_index], r_value);
 	}
 	
-	bool SetDictionary(uint32_t p_index, MCBrowserDictionaryRef p_value)
+	bool SetDictionary(uint32_t p_index, OXTBrowserDictionaryRef p_value)
 	{
 		if (p_index >= m_size)
 			return false;
 		
-		return MCBrowserValueSetDictionary(m_elements[p_index], p_value);
+		return OXTBrowserValueSetDictionary(m_elements[p_index], p_value);
 	}
 	
-	bool GetDictionary(uint32_t p_index, MCBrowserDictionaryRef &r_value)
+	bool GetDictionary(uint32_t p_index, OXTBrowserDictionaryRef &r_value)
 	{
 		if (p_index >= m_size)
 			return false;
 		
-		return MCBrowserValueGetDictionary(m_elements[p_index], r_value);
+		return OXTBrowserValueGetDictionary(m_elements[p_index], r_value);
 	}
 	
-	bool AppendValue(const MCBrowserValue &p_value)
+	bool AppendValue(const OXTBrowserValue &p_value)
 	{
 		uint32_t t_index;
 		t_index = m_size;
@@ -387,7 +391,7 @@ public:
 		return Expand(m_size + 1) && SetUTF8String(t_index, p_value);
 	}
 	
-	bool AppendList(MCBrowserListRef p_value)
+	bool AppendList(OXTBrowserListRef p_value)
 	{
 		uint32_t t_index;
 		t_index = m_size;
@@ -395,7 +399,7 @@ public:
 		return Expand(m_size + 1) && SetList(t_index, p_value);
 	}
 	
-	bool AppendDictionary(MCBrowserDictionaryRef p_value)
+	bool AppendDictionary(OXTBrowserDictionaryRef p_value)
 	{
 		uint32_t t_index;
 		t_index = m_size;
@@ -404,17 +408,17 @@ public:
 	}
 
 private:
-	MCBrowserValue *m_elements;
+	OXTBrowserValue *m_elements;
 	uint32_t m_size;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListCreate(MCBrowserListRef &r_browser, uint32_t p_size)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListCreate(OXTBrowserListRef &r_browser, uint32_t p_size)
 {
-	MCBrowserList *t_browser;
-	t_browser = new (nothrow) MCBrowserList();
+	OXTBrowserList *t_browser;
+	t_browser = new (nothrow) OXTBrowserList();
 	if (t_browser == nil)
 		return false;
 	
@@ -428,8 +432,8 @@ bool MCBrowserListCreate(MCBrowserListRef &r_browser, uint32_t p_size)
 	return true;
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-MCBrowserListRef MCBrowserListRetain(MCBrowserListRef p_list)
+OXT_BROWSER_DLLEXPORT_DEF
+OXTBrowserListRef OXTBrowserListRetain(OXTBrowserListRef p_list)
 {
 	if (p_list != nil)
 		p_list->Retain();
@@ -437,15 +441,15 @@ MCBrowserListRef MCBrowserListRetain(MCBrowserListRef p_list)
 	return p_list;
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-void MCBrowserListRelease(MCBrowserListRef p_list)
+OXT_BROWSER_DLLEXPORT_DEF
+void OXTBrowserListRelease(OXTBrowserListRef p_list)
 {
 	if (p_list != nil)
 		p_list->Release();
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListGetSize(MCBrowserListRef p_list, uint32_t &r_size)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListGetSize(OXTBrowserListRef p_list, uint32_t &r_size)
 {
 	if (p_list == nil)
 		return false;
@@ -454,8 +458,8 @@ bool MCBrowserListGetSize(MCBrowserListRef p_list, uint32_t &r_size)
 	return true;
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListGetType(MCBrowserListRef p_list, uint32_t p_index, MCBrowserValueType &r_type)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListGetType(OXTBrowserListRef p_list, uint32_t p_index, OXTBrowserValueType &r_type)
 {
 	if (p_list == nil)
 		return false;
@@ -463,7 +467,7 @@ bool MCBrowserListGetType(MCBrowserListRef p_list, uint32_t p_index, MCBrowserVa
 	return p_list->GetType(p_index, r_type);
 }
 
-bool MCBrowserListSetValue(MCBrowserListRef p_list, uint32_t p_index, const MCBrowserValue &p_value)
+bool OXTBrowserListSetValue(OXTBrowserListRef p_list, uint32_t p_index, const OXTBrowserValue &p_value)
 {
 	if (p_list == nil)
 		return false;
@@ -471,8 +475,8 @@ bool MCBrowserListSetValue(MCBrowserListRef p_list, uint32_t p_index, const MCBr
 	return p_list->SetValue(p_index, p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListSetBoolean(MCBrowserListRef p_list, uint32_t p_index, bool p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListSetBoolean(OXTBrowserListRef p_list, uint32_t p_index, bool p_value)
 {
 	if (p_list == nil)
 		return false;
@@ -480,8 +484,8 @@ bool MCBrowserListSetBoolean(MCBrowserListRef p_list, uint32_t p_index, bool p_v
 	return p_list->SetBoolean(p_index, p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListSetInteger(MCBrowserListRef p_list, uint32_t p_index, int32_t p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListSetInteger(OXTBrowserListRef p_list, uint32_t p_index, int32_t p_value)
 {
 	if (p_list == nil)
 		return false;
@@ -489,8 +493,8 @@ bool MCBrowserListSetInteger(MCBrowserListRef p_list, uint32_t p_index, int32_t 
 	return p_list->SetInteger(p_index, p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListSetDouble(MCBrowserListRef p_list, uint32_t p_index, double p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListSetDouble(OXTBrowserListRef p_list, uint32_t p_index, double p_value)
 {
 	if (p_list == nil)
 		return false;
@@ -498,8 +502,8 @@ bool MCBrowserListSetDouble(MCBrowserListRef p_list, uint32_t p_index, double p_
 	return p_list->SetDouble(p_index, p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListSetUTF8String(MCBrowserListRef p_list, uint32_t p_index, const char *p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListSetUTF8String(OXTBrowserListRef p_list, uint32_t p_index, const char *p_value)
 {
 	if (p_list == nil)
 		return false;
@@ -507,8 +511,8 @@ bool MCBrowserListSetUTF8String(MCBrowserListRef p_list, uint32_t p_index, const
 	return p_list->SetUTF8String(p_index, p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListSetList(MCBrowserListRef p_list, uint32_t p_index, MCBrowserListRef p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListSetList(OXTBrowserListRef p_list, uint32_t p_index, OXTBrowserListRef p_value)
 {
 	if (p_list == nil)
 		return false;
@@ -516,8 +520,8 @@ bool MCBrowserListSetList(MCBrowserListRef p_list, uint32_t p_index, MCBrowserLi
 	return p_list->SetList(p_index, p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListSetDictionary(MCBrowserListRef p_list, uint32_t p_index, MCBrowserDictionaryRef p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListSetDictionary(OXTBrowserListRef p_list, uint32_t p_index, OXTBrowserDictionaryRef p_value)
 {
 	if (p_list == nil)
 		return false;
@@ -525,7 +529,7 @@ bool MCBrowserListSetDictionary(MCBrowserListRef p_list, uint32_t p_index, MCBro
 	return p_list->SetDictionary(p_index, p_value);
 }
 
-bool MCBrowserListAppendValue(MCBrowserListRef p_list, const MCBrowserValue &p_value)
+bool OXTBrowserListAppendValue(OXTBrowserListRef p_list, const OXTBrowserValue &p_value)
 {
 	if (p_list == nil)
 		return false;
@@ -533,8 +537,8 @@ bool MCBrowserListAppendValue(MCBrowserListRef p_list, const MCBrowserValue &p_v
 	return p_list->AppendValue(p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListAppendBoolean(MCBrowserListRef p_list, bool p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListAppendBoolean(OXTBrowserListRef p_list, bool p_value)
 {
 	if (p_list == nil)
 		return false;
@@ -542,8 +546,8 @@ bool MCBrowserListAppendBoolean(MCBrowserListRef p_list, bool p_value)
 	return p_list->AppendBoolean(p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListAppendInteger(MCBrowserListRef p_list, int32_t p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListAppendInteger(OXTBrowserListRef p_list, int32_t p_value)
 {
 	if (p_list == nil)
 		return false;
@@ -551,8 +555,8 @@ bool MCBrowserListAppendInteger(MCBrowserListRef p_list, int32_t p_value)
 	return p_list->AppendInteger(p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListAppendDouble(MCBrowserListRef p_list, double p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListAppendDouble(OXTBrowserListRef p_list, double p_value)
 {
 	if (p_list == nil)
 		return false;
@@ -560,8 +564,8 @@ bool MCBrowserListAppendDouble(MCBrowserListRef p_list, double p_value)
 	return p_list->AppendDouble(p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListAppendUTF8String(MCBrowserListRef p_list, const char *p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListAppendUTF8String(OXTBrowserListRef p_list, const char *p_value)
 {
 	if (p_list == nil)
 		return false;
@@ -569,8 +573,8 @@ bool MCBrowserListAppendUTF8String(MCBrowserListRef p_list, const char *p_value)
 	return p_list->AppendUTF8String(p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListAppendList(MCBrowserListRef p_list, MCBrowserListRef p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListAppendList(OXTBrowserListRef p_list, OXTBrowserListRef p_value)
 {
 	if (p_list == nil)
 		return false;
@@ -578,8 +582,8 @@ bool MCBrowserListAppendList(MCBrowserListRef p_list, MCBrowserListRef p_value)
 	return p_list->AppendList(p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListAppendDictionary(MCBrowserListRef p_list, MCBrowserDictionaryRef p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListAppendDictionary(OXTBrowserListRef p_list, OXTBrowserDictionaryRef p_value)
 {
 	if (p_list == nil)
 		return false;
@@ -587,7 +591,7 @@ bool MCBrowserListAppendDictionary(MCBrowserListRef p_list, MCBrowserDictionaryR
 	return p_list->AppendDictionary(p_value);
 }
 
-bool MCBrowserListGetValue(MCBrowserListRef p_list, uint32_t p_index, MCBrowserValue &r_value)
+bool OXTBrowserListGetValue(OXTBrowserListRef p_list, uint32_t p_index, OXTBrowserValue &r_value)
 {
 	if (p_list == nil)
 		return false;
@@ -595,8 +599,8 @@ bool MCBrowserListGetValue(MCBrowserListRef p_list, uint32_t p_index, MCBrowserV
 	return p_list->GetValue(p_index, r_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListGetBoolean(MCBrowserListRef p_list, uint32_t p_index, bool &r_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListGetBoolean(OXTBrowserListRef p_list, uint32_t p_index, bool &r_value)
 {
 	if (p_list == nil)
 		return false;
@@ -604,8 +608,8 @@ bool MCBrowserListGetBoolean(MCBrowserListRef p_list, uint32_t p_index, bool &r_
 	return p_list->GetBoolean(p_index, r_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListGetInteger(MCBrowserListRef p_list, uint32_t p_index, int32_t &r_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListGetInteger(OXTBrowserListRef p_list, uint32_t p_index, int32_t &r_value)
 {
 	if (p_list == nil)
 		return false;
@@ -613,8 +617,8 @@ bool MCBrowserListGetInteger(MCBrowserListRef p_list, uint32_t p_index, int32_t 
 	return p_list->GetInteger(p_index, r_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListGetDouble(MCBrowserListRef p_list, uint32_t p_index, double &r_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListGetDouble(OXTBrowserListRef p_list, uint32_t p_index, double &r_value)
 {
 	if (p_list == nil)
 		return false;
@@ -622,8 +626,8 @@ bool MCBrowserListGetDouble(MCBrowserListRef p_list, uint32_t p_index, double &r
 	return p_list->GetDouble(p_index, r_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListGetUTF8String(MCBrowserListRef p_list, uint32_t p_index, char *&r_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListGetUTF8String(OXTBrowserListRef p_list, uint32_t p_index, char *&r_value)
 {
 	if (p_list == nil)
 		return false;
@@ -631,8 +635,8 @@ bool MCBrowserListGetUTF8String(MCBrowserListRef p_list, uint32_t p_index, char 
 	return p_list->GetUTF8String(p_index, r_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListGetList(MCBrowserListRef p_list, uint32_t p_index, MCBrowserListRef &r_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListGetList(OXTBrowserListRef p_list, uint32_t p_index, OXTBrowserListRef &r_value)
 {
 	if (p_list == nil)
 		return false;
@@ -640,8 +644,8 @@ bool MCBrowserListGetList(MCBrowserListRef p_list, uint32_t p_index, MCBrowserLi
 	return p_list->GetList(p_index, r_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserListGetDictionary(MCBrowserListRef p_list, uint32_t p_index, MCBrowserDictionaryRef &r_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserListGetDictionary(OXTBrowserListRef p_list, uint32_t p_index, OXTBrowserDictionaryRef &r_value)
 {
 	if (p_list == nil)
 		return false;
@@ -651,10 +655,10 @@ bool MCBrowserListGetDictionary(MCBrowserListRef p_list, uint32_t p_index, MCBro
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCBrowserDictionary : public MCBrowserRefCounted
+class OXTBrowserDictionary : public OXTBrowserRefCounted
 {
 public:
-	MCBrowserDictionary()
+	OXTBrowserDictionary()
 	{
 		m_elements = nil;
 		m_keys = nil;
@@ -662,15 +666,15 @@ public:
 		m_size = 0;
 	}
 	
-	virtual ~MCBrowserDictionary()
+	virtual ~OXTBrowserDictionary()
 	{
 		for (uint32_t i = 0; i < m_size; i++)
-			MCBrowserValueClear(m_elements[i]);
+			OXTBrowserValueClear(m_elements[i]);
 		for (uint32_t i = 0; i < m_size; i++)
-			MCCStringFree(m_keys[i]);
+			OXTCStringFree(m_keys[i]);
 			
-		MCBrowserMemoryDeleteArray(m_elements);
-		MCBrowserMemoryDeleteArray(m_keys);
+		OXTBrowserMemoryDeleteArray(m_elements);
+		OXTBrowserMemoryDeleteArray(m_keys);
 	}
 	
 	bool GetKeys(char **&r_keys, uint32_t &r_count)
@@ -687,9 +691,9 @@ public:
 			return true;
 		
 		uindex_t t_element_capacity, t_key_capacity;
-		// Need to pass original capacity to BOTH calls to MCBrowserMemoryResizeArray, to ensure memory is appropriately cleared.
+		// Need to pass original capacity to BOTH calls to OXTBrowserMemoryResizeArray, to ensure memory is appropriately cleared.
 		t_element_capacity = t_key_capacity = m_capacity;
-		if (MCBrowserMemoryResizeArray(p_size, m_elements, t_element_capacity) && MCBrowserMemoryResizeArray(p_size, m_keys, t_key_capacity))
+		if (OXTBrowserMemoryResizeArray(p_size, m_elements, t_element_capacity) && OXTBrowserMemoryResizeArray(p_size, m_keys, t_key_capacity))
 		{
 			m_capacity = t_element_capacity;
 			return true;
@@ -702,7 +706,7 @@ public:
 	{
 		for (uint32_t i = 0; i < m_size; i++)
 		{
-			if (MCCStringEqualCaseless(m_keys[i], p_key))
+			if (OXTCStringEqualCaseless(m_keys[i], p_key))
 			{
 				r_index = i;
 				return true;
@@ -720,7 +724,7 @@ public:
 		if (!Expand(m_size + 1))
 			return false;
 		
-		if (!MCCStringClone(p_key, m_keys[m_size]))
+		if (!OXTCStringClone(p_key, m_keys[m_size]))
 			return false;
 		
 		r_index = m_size;
@@ -729,7 +733,7 @@ public:
 		return true;
 	}
 	
-	bool GetType(const char *p_key, MCBrowserValueType &r_type)
+	bool GetType(const char *p_key, OXTBrowserValueType &r_type)
 	{
 		uint32_t t_index;
 		if (!FindElement(p_key, t_index))
@@ -739,22 +743,22 @@ public:
 		return true;
 	}
 	
-	bool SetValue(const char *p_key, const MCBrowserValue &p_value)
+	bool SetValue(const char *p_key, const OXTBrowserValue &p_value)
 	{
 		uint32_t t_index;
 		if (!EnsureElement(p_key, t_index))
 			return false;
 		
-		return MCBrowserValueCopy(p_value, m_elements[t_index]);
+		return OXTBrowserValueCopy(p_value, m_elements[t_index]);
 	}
 	
-	bool GetValue(const char *p_key, MCBrowserValue &r_value)
+	bool GetValue(const char *p_key, OXTBrowserValue &r_value)
 	{
 		uint32_t t_index;
 		if (!FindElement(p_key, t_index))
 			return false;
 		
-		return MCBrowserValueCopy(m_elements[t_index], r_value);
+		return OXTBrowserValueCopy(m_elements[t_index], r_value);
 	}
 	
 	bool SetBoolean(const char *p_key, bool p_value)
@@ -763,7 +767,7 @@ public:
 		if (!EnsureElement(p_key, t_index))
 			return false;
 		
-		return MCBrowserValueSetBoolean(m_elements[t_index], p_value);
+		return OXTBrowserValueSetBoolean(m_elements[t_index], p_value);
 	}
 	
 	bool GetBoolean(const char *p_key, bool &r_value)
@@ -772,7 +776,7 @@ public:
 		if (!FindElement(p_key, t_index))
 			return false;
 		
-		return MCBrowserValueGetBoolean(m_elements[t_index], r_value);
+		return OXTBrowserValueGetBoolean(m_elements[t_index], r_value);
 	}
 	
 	bool SetInteger(const char *p_key, int32_t p_value)
@@ -781,7 +785,7 @@ public:
 		if (!EnsureElement(p_key, t_index))
 			return false;
 		
-		return MCBrowserValueSetInteger(m_elements[t_index], p_value);
+		return OXTBrowserValueSetInteger(m_elements[t_index], p_value);
 	}
 	
 	bool GetInteger(const char *p_key, int32_t &r_value)
@@ -790,7 +794,7 @@ public:
 		if (!FindElement(p_key, t_index))
 			return false;
 		
-		return MCBrowserValueGetInteger(m_elements[t_index], r_value);
+		return OXTBrowserValueGetInteger(m_elements[t_index], r_value);
 	}
 	
 	bool SetDouble(const char *p_key, double p_value)
@@ -799,7 +803,7 @@ public:
 		if (!EnsureElement(p_key, t_index))
 			return false;
 		
-		return MCBrowserValueSetDouble(m_elements[t_index], p_value);
+		return OXTBrowserValueSetDouble(m_elements[t_index], p_value);
 	}
 
 	bool GetDouble(const char *p_key, double &r_value)
@@ -808,7 +812,7 @@ public:
 		if (!FindElement(p_key, t_index))
 			return false;
 		
-		return MCBrowserValueGetDouble(m_elements[t_index], r_value);
+		return OXTBrowserValueGetDouble(m_elements[t_index], r_value);
 	}
 	
 	bool SetUTF8String(const char *p_key, const char *p_value)
@@ -817,7 +821,7 @@ public:
 		if (!EnsureElement(p_key, t_index))
 			return false;
 		
-		return MCBrowserValueSetUTF8String(m_elements[t_index], p_value);
+		return OXTBrowserValueSetUTF8String(m_elements[t_index], p_value);
 	}
 	
 	bool GetUTF8String(const char *p_key, char *&r_value)
@@ -826,47 +830,47 @@ public:
 		if (!FindElement(p_key, t_index))
 			return false;
 		
-		return MCBrowserValueGetUTF8String(m_elements[t_index], r_value);
+		return OXTBrowserValueGetUTF8String(m_elements[t_index], r_value);
 	}
 	
-	bool SetList(const char *p_key, MCBrowserListRef p_value)
+	bool SetList(const char *p_key, OXTBrowserListRef p_value)
 	{
 		uint32_t t_index;
 		if (!EnsureElement(p_key, t_index))
 			return false;
 		
-		return MCBrowserValueSetList(m_elements[t_index], p_value);
+		return OXTBrowserValueSetList(m_elements[t_index], p_value);
 	}
 	
-	bool GetList(const char *p_key, MCBrowserListRef &r_value)
+	bool GetList(const char *p_key, OXTBrowserListRef &r_value)
 	{
 		uint32_t t_index;
 		if (!FindElement(p_key, t_index))
 			return false;
 		
-		return MCBrowserValueGetList(m_elements[t_index], r_value);
+		return OXTBrowserValueGetList(m_elements[t_index], r_value);
 	}
 	
-	bool SetDictionary(const char *p_key, MCBrowserDictionaryRef p_value)
+	bool SetDictionary(const char *p_key, OXTBrowserDictionaryRef p_value)
 	{
 		uint32_t t_index;
 		if (!EnsureElement(p_key, t_index))
 			return false;
 		
-		return MCBrowserValueSetDictionary(m_elements[t_index], p_value);
+		return OXTBrowserValueSetDictionary(m_elements[t_index], p_value);
 	}
 	
-	bool GetDictionary(const char *p_key, MCBrowserDictionaryRef &r_value)
+	bool GetDictionary(const char *p_key, OXTBrowserDictionaryRef &r_value)
 	{
 		uint32_t t_index;
 		if (!FindElement(p_key, t_index))
 			return false;
 		
-		return MCBrowserValueGetDictionary(m_elements[t_index], r_value);
+		return OXTBrowserValueGetDictionary(m_elements[t_index], r_value);
 	}
 	
 private:
-	MCBrowserValue *m_elements;
+	OXTBrowserValue *m_elements;
 	char **m_keys;
 	uint32_t m_capacity;
 	uint32_t m_size;
@@ -874,11 +878,11 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionaryCreate(MCBrowserDictionaryRef &r_dict, uint32_t p_size)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionaryCreate(OXTBrowserDictionaryRef &r_dict, uint32_t p_size)
 {
-	MCBrowserDictionary *t_dict;
-	t_dict = new (nothrow) MCBrowserDictionary();
+	OXTBrowserDictionary *t_dict;
+	t_dict = new (nothrow) OXTBrowserDictionary();
 	if (t_dict == nil)
 		return false;
 	
@@ -892,8 +896,8 @@ bool MCBrowserDictionaryCreate(MCBrowserDictionaryRef &r_dict, uint32_t p_size)
 	return true;
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-MCBrowserDictionaryRef MCBrowserDictionaryRetain(MCBrowserDictionaryRef p_dictionary)
+OXT_BROWSER_DLLEXPORT_DEF
+OXTBrowserDictionaryRef OXTBrowserDictionaryRetain(OXTBrowserDictionaryRef p_dictionary)
 {
 	if (p_dictionary != nil)
 		p_dictionary->Retain();
@@ -901,15 +905,15 @@ MCBrowserDictionaryRef MCBrowserDictionaryRetain(MCBrowserDictionaryRef p_dictio
 	return p_dictionary;
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-void MCBrowserDictionaryRelease(MCBrowserDictionaryRef p_dictionary)
+OXT_BROWSER_DLLEXPORT_DEF
+void OXTBrowserDictionaryRelease(OXTBrowserDictionaryRef p_dictionary)
 {
 	if (p_dictionary != nil)
 		p_dictionary->Release();
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionaryGetKeys(MCBrowserDictionaryRef p_dictionary, char **&r_keys, uint32_t &r_count)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionaryGetKeys(OXTBrowserDictionaryRef p_dictionary, char **&r_keys, uint32_t &r_count)
 {
 	if (p_dictionary == nil)
 		return false;
@@ -918,31 +922,31 @@ bool MCBrowserDictionaryGetKeys(MCBrowserDictionaryRef p_dictionary, char **&r_k
 }
 
 /* WORKAROUND - Lack of Pointer dereferencing or C Array abstraction in LCB */
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionaryGetKeyCount(MCBrowserDictionaryRef p_dictionary, uint32_t &r_count)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionaryGetKeyCount(OXTBrowserDictionaryRef p_dictionary, uint32_t &r_count)
 {
 	char **t_keys;
-	return MCBrowserDictionaryGetKeys(p_dictionary, t_keys, r_count);
+	return OXTBrowserDictionaryGetKeys(p_dictionary, t_keys, r_count);
 }
 
 /* WORKAROUND - Lack of Pointer dereferencing or C Array abstraction in LCB */
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionaryGetKey(MCBrowserDictionaryRef p_dictionary, uint32_t p_index, char *&r_key)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionaryGetKey(OXTBrowserDictionaryRef p_dictionary, uint32_t p_index, char *&r_key)
 {
 	char **t_keys;
 	uint32_t t_count;
 	
-	if (!MCBrowserDictionaryGetKeys(p_dictionary, t_keys, t_count))
+	if (!OXTBrowserDictionaryGetKeys(p_dictionary, t_keys, t_count))
 		return false;
 	
 	if (p_index >= t_count)
 		return false;
 	
-	return MCCStringClone(t_keys[p_index], r_key);
+	return OXTCStringClone(t_keys[p_index], r_key);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionaryGetType(MCBrowserDictionaryRef p_dictionary, const char *p_key, MCBrowserValueType &r_type)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionaryGetType(OXTBrowserDictionaryRef p_dictionary, const char *p_key, OXTBrowserValueType &r_type)
 {
 	if (p_dictionary == nil)
 		return false;
@@ -950,7 +954,7 @@ bool MCBrowserDictionaryGetType(MCBrowserDictionaryRef p_dictionary, const char 
 	return p_dictionary->GetType(p_key, r_type);
 }
 
-bool MCBrowserDictionarySetValue(MCBrowserDictionaryRef p_dictionary, const char *p_key, const MCBrowserValue &p_value)
+bool OXTBrowserDictionarySetValue(OXTBrowserDictionaryRef p_dictionary, const char *p_key, const OXTBrowserValue &p_value)
 {
 	if (p_dictionary == nil)
 		return false;
@@ -958,7 +962,7 @@ bool MCBrowserDictionarySetValue(MCBrowserDictionaryRef p_dictionary, const char
 	return p_dictionary->SetValue(p_key, p_value);
 }
 
-bool MCBrowserDictionaryGetValue(MCBrowserDictionaryRef p_dictionary, const char *p_key, MCBrowserValue &r_value)
+bool OXTBrowserDictionaryGetValue(OXTBrowserDictionaryRef p_dictionary, const char *p_key, OXTBrowserValue &r_value)
 {
 	if (p_dictionary == nil)
 		return false;
@@ -966,8 +970,8 @@ bool MCBrowserDictionaryGetValue(MCBrowserDictionaryRef p_dictionary, const char
 	return p_dictionary->GetValue(p_key, r_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionarySetBoolean(MCBrowserDictionaryRef p_dictionary, const char *p_key, bool p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionarySetBoolean(OXTBrowserDictionaryRef p_dictionary, const char *p_key, bool p_value)
 {
 	if (p_dictionary == nil)
 		return false;
@@ -975,8 +979,8 @@ bool MCBrowserDictionarySetBoolean(MCBrowserDictionaryRef p_dictionary, const ch
 	return p_dictionary->SetBoolean(p_key, p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionarySetInteger(MCBrowserDictionaryRef p_dictionary, const char *p_key, int32_t p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionarySetInteger(OXTBrowserDictionaryRef p_dictionary, const char *p_key, int32_t p_value)
 {
 	if (p_dictionary == nil)
 		return false;
@@ -984,8 +988,8 @@ bool MCBrowserDictionarySetInteger(MCBrowserDictionaryRef p_dictionary, const ch
 	return p_dictionary->SetInteger(p_key, p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionarySetDouble(MCBrowserDictionaryRef p_dictionary, const char *p_key, double p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionarySetDouble(OXTBrowserDictionaryRef p_dictionary, const char *p_key, double p_value)
 {
 	if (p_dictionary == nil)
 		return false;
@@ -993,8 +997,8 @@ bool MCBrowserDictionarySetDouble(MCBrowserDictionaryRef p_dictionary, const cha
 	return p_dictionary->SetDouble(p_key, p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionarySetUTF8String(MCBrowserDictionaryRef p_dictionary, const char *p_key, const char *p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionarySetUTF8String(OXTBrowserDictionaryRef p_dictionary, const char *p_key, const char *p_value)
 {
 	if (p_dictionary == nil)
 		return false;
@@ -1002,8 +1006,8 @@ bool MCBrowserDictionarySetUTF8String(MCBrowserDictionaryRef p_dictionary, const
 	return p_dictionary->SetUTF8String(p_key, p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionarySetList(MCBrowserDictionaryRef p_dictionary, const char *p_key, MCBrowserListRef p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionarySetList(OXTBrowserDictionaryRef p_dictionary, const char *p_key, OXTBrowserListRef p_value)
 {
 	if (p_dictionary == nil)
 		return false;
@@ -1011,8 +1015,8 @@ bool MCBrowserDictionarySetList(MCBrowserDictionaryRef p_dictionary, const char 
 	return p_dictionary->SetList(p_key, p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionarySetDictionary(MCBrowserDictionaryRef p_dictionary, const char *p_key, MCBrowserDictionaryRef p_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionarySetDictionary(OXTBrowserDictionaryRef p_dictionary, const char *p_key, OXTBrowserDictionaryRef p_value)
 {
 	if (p_dictionary == nil)
 		return false;
@@ -1020,8 +1024,8 @@ bool MCBrowserDictionarySetDictionary(MCBrowserDictionaryRef p_dictionary, const
 	return p_dictionary->SetDictionary(p_key, p_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionaryGetBoolean(MCBrowserDictionaryRef p_dictionary, const char *p_key, bool &r_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionaryGetBoolean(OXTBrowserDictionaryRef p_dictionary, const char *p_key, bool &r_value)
 {
 	if (p_dictionary == nil)
 		return false;
@@ -1029,8 +1033,8 @@ bool MCBrowserDictionaryGetBoolean(MCBrowserDictionaryRef p_dictionary, const ch
 	return p_dictionary->GetBoolean(p_key, r_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionaryGetInteger(MCBrowserDictionaryRef p_dictionary, const char *p_key, int32_t &r_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionaryGetInteger(OXTBrowserDictionaryRef p_dictionary, const char *p_key, int32_t &r_value)
 {
 	if (p_dictionary == nil)
 		return false;
@@ -1038,8 +1042,8 @@ bool MCBrowserDictionaryGetInteger(MCBrowserDictionaryRef p_dictionary, const ch
 	return p_dictionary->GetInteger(p_key, r_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionaryGetDouble(MCBrowserDictionaryRef p_dictionary, const char *p_key, double &r_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionaryGetDouble(OXTBrowserDictionaryRef p_dictionary, const char *p_key, double &r_value)
 {
 	if (p_dictionary == nil)
 		return false;
@@ -1047,8 +1051,8 @@ bool MCBrowserDictionaryGetDouble(MCBrowserDictionaryRef p_dictionary, const cha
 	return p_dictionary->GetDouble(p_key, r_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionaryGetUTF8String(MCBrowserDictionaryRef p_dictionary, const char *p_key, char *&r_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionaryGetUTF8String(OXTBrowserDictionaryRef p_dictionary, const char *p_key, char *&r_value)
 {
 	if (p_dictionary == nil)
 		return false;
@@ -1056,8 +1060,8 @@ bool MCBrowserDictionaryGetUTF8String(MCBrowserDictionaryRef p_dictionary, const
 	return p_dictionary->GetUTF8String(p_key, r_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionaryGetList(MCBrowserDictionaryRef p_dictionary, const char *p_key, MCBrowserListRef &r_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionaryGetList(OXTBrowserDictionaryRef p_dictionary, const char *p_key, OXTBrowserListRef &r_value)
 {
 	if (p_dictionary == nil)
 		return false;
@@ -1065,8 +1069,8 @@ bool MCBrowserDictionaryGetList(MCBrowserDictionaryRef p_dictionary, const char 
 	return p_dictionary->GetList(p_key, r_value);
 }
 
-MC_BROWSER_DLLEXPORT_DEF
-bool MCBrowserDictionaryGetDictionary(MCBrowserDictionaryRef p_dictionary, const char *p_key, MCBrowserDictionaryRef &r_value)
+OXT_BROWSER_DLLEXPORT_DEF
+bool OXTBrowserDictionaryGetDictionary(OXTBrowserDictionaryRef p_dictionary, const char *p_key, OXTBrowserDictionaryRef &r_value)
 {
 	if (p_dictionary == nil)
 		return false;

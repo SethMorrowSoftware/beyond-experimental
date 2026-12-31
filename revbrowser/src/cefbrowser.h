@@ -18,32 +18,32 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MCCEF_BROWSER_H__
-#define __MCCEF_BROWSER_H__
+#ifndef __OXTCEF_BROWSER_H__
+#define __OXTCEF_BROWSER_H__
 
 #include "revbrowser.h"
 
 #include <include/cef_browser.h>
 #include <include/cef_client.h>
 
-class MCCefBrowserClient;
-class MCCefMessageResult;
+class OXTCefBrowserClient;
+class OXTCefMessageResult;
 
-enum MCCefAuthScheme
+enum OXTCefAuthScheme
 {
-	kMCCefAuthBasic = 0,
-	kMCCefAuthDigest,
-	kMCCefAuthNTLM,
-	kMCCefAuthNegotiate,
-	kMCCefAuthSPDYProxy,
+	kOXTCefAuthBasic = 0,
+	kOXTCefAuthDigest,
+	kOXTCefAuthNTLM,
+	kOXTCefAuthNegotiate,
+	kOXTCefAuthSPDYProxy,
 };
 
-class MCCefBrowserBase : public CWebBrowserBase
+class OXTCefBrowserBase : public CWebBrowserBase
 {
 private:
 	CefRefPtr<CefBrowser> m_browser;
 
-	CefRefPtr<MCCefBrowserClient> m_client;
+	CefRefPtr<OXTCefBrowserClient> m_client;
 
 	CefString m_user_agent;
 
@@ -55,8 +55,8 @@ private:
 	bool SetJavaScriptHandlerEnabled(const CefString &p_handler, bool p_enabled);
 
 	void WaitOnResult(void);
-	bool GetMessageResult(CefProcessId p_target, CefRefPtr<CefProcessMessage> p_message, const MCCefMessageResult *&r_result);
-	bool EvalJavaScript(const CefString &p_script, const MCCefMessageResult *&r_result);
+	bool GetMessageResult(CefProcessId p_target, CefRefPtr<CefProcessMessage> p_message, const OXTCefMessageResult *&r_result);
+	bool EvalJavaScript(const CefString &p_script, const OXTCefMessageResult *&r_result);
 
 	bool EvalJavaScript(const CefString &p_script, CefString &r_value);
 	bool EvalJavaScript(const CefString &p_script, int &r_value);
@@ -71,8 +71,8 @@ public:
 
 // CWebBrowserBase Interface
 public:
-	MCCefBrowserBase();
-	virtual ~MCCefBrowserBase(void);
+	OXTCefBrowserBase();
+	virtual ~OXTCefBrowserBase(void);
 
 	bool Initialize();
 
@@ -172,7 +172,7 @@ public:
 
 	virtual bool PlatformGetWindowID(uintptr_t &r_id) = 0;
 	
-	virtual bool PlatformGetAuthCredentials(bool p_is_proxy, const CefString &p_url, const CefString &p_realm, MCCefAuthScheme p_auth_scheme, CefString &r_user, CefString &r_password) = 0;
+	virtual bool PlatformGetAuthCredentials(bool p_is_proxy, const CefString &p_url, const CefString &p_realm, OXTCefAuthScheme p_auth_scheme, CefString &r_user, CefString &r_password) = 0;
 
 	// Access methods
 
@@ -183,21 +183,21 @@ public:
 	virtual void OnCefBrowserClosed(CefRefPtr<CefBrowser> p_browser);
 };
 
-bool MCCefPlatformCreateBrowser(int p_window_id, MCCefBrowserBase *&r_browser);
-void MCCefPlatformCloseBrowserWindow(CefRefPtr<CefBrowser> p_browser);
+bool OXTCefPlatformCreateBrowser(int p_window_id, OXTCefBrowserBase *&r_browser);
+void OXTCefPlatformCloseBrowserWindow(CefRefPtr<CefBrowser> p_browser);
 
 // OXT-Beyond: Chromium's folder (cefbrowser.cpp, kCefFolderPrefix), which has
 // to go although Chromium is still there as the program quits (the CEF library
-// is not shut down, see MCCefBrowserFinalise). Linux takes away a folder whose
+// is not shut down, see OXTCefBrowserFinalise). Linux takes away a folder whose
 // files are open, at once. Windows does not: a program takes away what those
 // before it left.
-void MCCefPlatformRemoveFolder(const char *p_folder);
-void MCCefPlatformRemoveOldFolders(const CefString &p_parent, const char *p_prefix);
+void OXTCefPlatformRemoveFolder(const char *p_folder);
+void OXTCefPlatformRemoveOldFolders(const CefString &p_parent, const char *p_prefix);
 
-bool MCCefStringToUtf8String(const CefString &p_cef_string, char *&r_u8_string);
-bool MCCefStringFromUtf8String(const char *p_u8_string, CefString &r_cef_string);
-bool MCCefStringToUInt(const CefString &p_string, uint32_t &r_int);
+bool OXTCefStringToUtf8String(const CefString &p_cef_string, char *&r_u8_string);
+bool OXTCefStringFromUtf8String(const char *p_u8_string, CefString &r_cef_string);
+bool OXTCefStringToUInt(const CefString &p_string, uint32_t &r_int);
 
-bool MCCefAuthSchemeFromCefString(const CefString &p_string, MCCefAuthScheme &r_scheme);
+bool OXTCefAuthSchemeFromCefString(const CefString &p_string, OXTCefAuthScheme &r_scheme);
 
 #endif /* __CEF_BROWSER_H__ */

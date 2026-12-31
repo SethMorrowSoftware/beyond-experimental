@@ -26,7 +26,7 @@ Linux.
 
 A Mac did not take the fill until December 2026, so those words could be
 read there. They still can: where the two were not chosen together and the
-words could not be read, they are black or white (MCObject::
+words could not be read, they are black or white (OXTObject::
 getreadablewords). These tests say on each platform which words are drawn
 how, and that a stack whose colours are all its own is drawn as it was. The
 faces that a Mac draws itself, such as a push button's, need its theme,

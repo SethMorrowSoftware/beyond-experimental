@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "filedefs.h"
@@ -24,7 +28,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCDeploySecuritySecureStandalone(void *p_file, uint32_t p_start_offset, uint32_t p_amount, uint32_t& x_offset, uint8_t *p_digest)
+bool OXTDeploySecuritySecureStandalone(void *p_file, uint32_t p_start_offset, uint32_t p_amount, uint32_t& x_offset, uint8_t *p_digest)
 {
 	bool t_success;
 	t_success = true;
@@ -34,7 +38,7 @@ bool MCDeploySecuritySecureStandalone(void *p_file, uint32_t p_start_offset, uin
 		uint32_t t_zero;
 		t_zero = 0;
 		x_offset = (x_offset + 3) & ~3;
-		t_success = MCDeployFileWriteAt((MCDeployFileRef)p_file, &t_zero, sizeof(uint32_t), x_offset);
+		t_success = OXTDeployFileWriteAt((OXTDeployFileRef)p_file, &t_zero, sizeof(uint32_t), x_offset);
 	}
 	
 	if (t_success)

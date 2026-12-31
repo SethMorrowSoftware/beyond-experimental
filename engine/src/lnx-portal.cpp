@@ -113,7 +113,7 @@ extern "C"
 ////////////////////////////////////////////////////////////////////////////////
 
 // (As G_VARIANT_TYPE, which also has GLib check the text)
-static const GVariantType *MCLinuxVariantType(const char *p_type)
+static const GVariantType *OXTLinuxVariantType(const char *p_type)
 {
     return reinterpret_cast<const GVariantType *>(p_type);
 }
@@ -124,7 +124,7 @@ static const char kPortalRequestInterface[] = "org.freedesktop.portal.Request";
 
 // Something that the portal is asked for. It replies at once, with the path of an object that
 // stands for the question, and answers later with a signal of that object
-struct MCLinuxPortalRequest
+struct OXTLinuxPortalRequest
 {
     // The function that waits for the answer, and GLib for as long as the call has no reply
     uint32_t references;
@@ -136,7 +136,7 @@ struct MCLinuxPortalRequest
     bool is_over;
     bool is_given_up;
 
-    MCLinuxPortalAnswer answer;
+    OXTLinuxPortalAnswer answer;
 
     // What came with a yes
     GVariant *results;
@@ -145,7 +145,7 @@ struct MCLinuxPortalRequest
     GVariant *path;
 };
 
-static void MCLinuxPortalRequestRelease(MCLinuxPortalRequest *p_request)
+static void OXTLinuxPortalRequestRelease(OXTLinuxPortalRequest *p_request)
 {
     p_request->references -= 1;
     if (p_request->references != 0)
@@ -158,20 +158,20 @@ static void MCLinuxPortalRequestRelease(MCLinuxPortalRequest *p_request)
     g_dbus_connection_flush_sync(p_request->connection, NULL, NULL);
     g_dbus_connection_close_sync(p_request->connection, NULL, NULL);
     g_object_unref(p_request->connection);
-    MCMemoryDelete(p_request);
+    OXTMemoryDelete(p_request);
 }
 
 // A question that nobody waits for any more is not to stay on the screen
-static void MCLinuxPortalTakeQuestionBack(MCLinuxPortalRequest *p_request)
+static void OXTLinuxPortalTakeQuestionBack(OXTLinuxPortalRequest *p_request)
 {
     g_dbus_connection_call(p_request->connection, kPortalName, g_variant_get_string(p_request->path, NULL), kPortalRequestInterface,
                            "Close", NULL, NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL, NULL, NULL);
 }
 
-static void MCLinuxPortalHasReplied(GObject *p_connection, GAsyncResult *p_result, gpointer p_context)
+static void OXTLinuxPortalHasReplied(GObject *p_connection, GAsyncResult *p_result, gpointer p_context)
 {
-    MCLinuxPortalRequest *t_request;
-    t_request = static_cast<MCLinuxPortalRequest *>(p_context);
+    OXTLinuxPortalRequest *t_request;
+    t_request = static_cast<OXTLinuxPortalRequest *>(p_context);
 
     GVariant *t_reply;
     t_reply = g_dbus_connection_call_finish(t_request->connection, p_result, NULL);
@@ -180,7 +180,7 @@ static void MCLinuxPortalHasReplied(GObject *p_connection, GAsyncResult *p_resul
         t_request->path = g_variant_get_child_value(t_reply, 0);
         g_variant_unref(t_reply);
         if (t_request->is_given_up)
-            MCLinuxPortalTakeQuestionBack(t_request);
+            OXTLinuxPortalTakeQuestionBack(t_request);
     }
     else
     {
@@ -188,29 +188,29 @@ static void MCLinuxPortalHasReplied(GObject *p_connection, GAsyncResult *p_resul
         t_request->is_over = true;
     }
 
-    MCLinuxPortalRequestRelease(t_request);
+    OXTLinuxPortalRequestRelease(t_request);
 }
 
-static void MCLinuxPortalHasAnswered(GDBusConnection *p_connection, const gchar *p_sender, const gchar *p_path, const gchar *p_interface,
+static void OXTLinuxPortalHasAnswered(GDBusConnection *p_connection, const gchar *p_sender, const gchar *p_path, const gchar *p_interface,
                                      const gchar *p_signal, GVariant *p_parameters, gpointer p_context)
 {
-    MCLinuxPortalRequest *t_request;
-    t_request = static_cast<MCLinuxPortalRequest *>(p_context);
-    if (t_request->is_over || !g_variant_is_of_type(p_parameters, MCLinuxVariantType("(ua{sv})")))
+    OXTLinuxPortalRequest *t_request;
+    t_request = static_cast<OXTLinuxPortalRequest *>(p_context);
+    if (t_request->is_over || !g_variant_is_of_type(p_parameters, OXTLinuxVariantType("(ua{sv})")))
         return;
 
     GVariant *t_response;
     t_response = g_variant_get_child_value(p_parameters, 0);
     if (g_variant_get_uint32(t_response) == 0)
     {
-        t_request->answer = kMCLinuxPortalAnswerYes;
+        t_request->answer = kOXTLinuxPortalAnswerYes;
         t_request->results = g_variant_get_child_value(p_parameters, 1);
     }
     else
     {
         // (1 when the user has said no just now. When they did so before, or the desktop has
         // not even asked, it is 2)
-        t_request->answer = kMCLinuxPortalAnswerNo;
+        t_request->answer = kOXTLinuxPortalAnswerNo;
     }
     g_variant_unref(t_response);
 
@@ -218,34 +218,34 @@ static void MCLinuxPortalHasAnswered(GDBusConnection *p_connection, const gchar 
 }
 
 // The bus tells who has the portal's name now: nobody when it has ended
-static void MCLinuxPortalHasNewOwner(GDBusConnection *p_connection, const gchar *p_sender, const gchar *p_path, const gchar *p_interface,
+static void OXTLinuxPortalHasNewOwner(GDBusConnection *p_connection, const gchar *p_sender, const gchar *p_path, const gchar *p_interface,
                                      const gchar *p_signal, GVariant *p_parameters, gpointer p_context)
 {
-    if (!g_variant_is_of_type(p_parameters, MCLinuxVariantType("(sss)")))
+    if (!g_variant_is_of_type(p_parameters, OXTLinuxVariantType("(sss)")))
         return;
 
     GVariant *t_owner;
     t_owner = g_variant_get_child_value(p_parameters, 2);
     if (*g_variant_get_string(t_owner, NULL) == '\0')
-        static_cast<MCLinuxPortalRequest *>(p_context)->is_over = true;
+        static_cast<OXTLinuxPortalRequest *>(p_context)->is_over = true;
     g_variant_unref(t_owner);
 }
 
-static bool MCLinuxPortalIsEscape(GdkEvent *p_event, void *p_context)
+static bool OXTLinuxPortalIsEscape(GdkEvent *p_event, void *p_context)
 {
     return p_event->type == GDK_KEY_PRESS && p_event->key.keyval == GDK_KEY_Escape;
 }
 
-static void MCLinuxPortalWaitForAnswer(MCLinuxPortalRequest *p_request)
+static void OXTLinuxPortalWaitForAnswer(OXTLinuxPortalRequest *p_request)
 {
-    MCScreenDC *t_screen;
-    t_screen = static_cast<MCScreenDC *>(MCscreen);
+    OXTScreenDC *t_screen;
+    t_screen = static_cast<OXTScreenDC *>(OXTscreen);
 
     while (true)
     {
         // (This takes in all that has come, the portal's answer too, so that what is waited for
         // below has not been there before)
-        MCS_answerendsignal();
+        OXTS_answerendsignal();
         t_screen->expose();
 
         if (p_request->is_over || g_dbus_connection_is_closed(p_request->connection))
@@ -253,11 +253,11 @@ static void MCLinuxPortalWaitForAnswer(MCLinuxPortalRequest *p_request)
 
         GdkEvent *t_key;
         t_key = NULL;
-        if (MCEngineIsQuitting() || t_screen->takeabortkey() || t_screen->TakeFilteredEvent(MCLinuxPortalIsEscape, t_key, NULL))
+        if (OXTEngineIsQuitting() || t_screen->takeabortkey() || t_screen->TakeFilteredEvent(OXTLinuxPortalIsEscape, t_key, NULL))
         {
             if (t_key != NULL)
                 gdk_event_free(t_key);
-            p_request->answer = kMCLinuxPortalAnswerNo;
+            p_request->answer = kOXTLinuxPortalAnswerNo;
             p_request->is_given_up = true;
             break;
         }
@@ -268,7 +268,7 @@ static void MCLinuxPortalWaitForAnswer(MCLinuxPortalRequest *p_request)
 
 // Whether the user's session has a bus. (GIO starts one where there is none, and that would
 // have no portal)
-static bool MCLinuxHasSessionBus(void)
+static bool OXTLinuxHasSessionBus(void)
 {
     if (getenv("DBUS_SESSION_BUS_ADDRESS") != NULL)
         return true;
@@ -285,10 +285,10 @@ static bool MCLinuxHasSessionBus(void)
 
 // A connection of its own to the bus: the one that GIO shares in a program ends the program
 // when the bus goes away. NULL when there is none
-static GDBusConnection *MCLinuxConnectToSessionBus(void)
+static GDBusConnection *OXTLinuxConnectToSessionBus(void)
 {
     static bool s_has_gio = initialise_weak_link_gio() != 0;
-    if (!s_has_gio || !MCLinuxHasSessionBus())
+    if (!s_has_gio || !OXTLinuxHasSessionBus())
         return NULL;
 
     gchar *t_address;
@@ -308,63 +308,63 @@ static GDBusConnection *MCLinuxConnectToSessionBus(void)
 // Asks for something that is a method of one of the portal's interfaces, with a window of this
 // program in front of which the user can be asked. A yes can come with results, which are the
 // caller's to release
-static MCLinuxPortalAnswer MCLinuxPortalAsk(const char *p_interface, const char *p_method, GVariant*& r_results)
+static OXTLinuxPortalAnswer OXTLinuxPortalAsk(const char *p_interface, const char *p_method, GVariant*& r_results)
 {
     GDBusConnection *t_connection;
-    t_connection = MCLinuxConnectToSessionBus();
+    t_connection = OXTLinuxConnectToSessionBus();
     if (t_connection == NULL)
-        return kMCLinuxPortalAnswerNone;
+        return kOXTLinuxPortalAnswerNone;
 
-    MCLinuxPortalRequest *t_request;
-    if (!MCMemoryNew(t_request))
+    OXTLinuxPortalRequest *t_request;
+    if (!OXTMemoryNew(t_request))
     {
         g_object_unref(t_connection);
-        return kMCLinuxPortalAnswerNone;
+        return kOXTLinuxPortalAnswerNone;
     }
     t_request->references = 1;
     t_request->connection = t_connection;
-    t_request->answer = kMCLinuxPortalAnswerNone;
+    t_request->answer = kOXTLinuxPortalAnswerNone;
 
     // The portal sends its answers only to the connection that has asked, and this one asks
     // for nothing else. So an answer is known without the path, which comes too late for it
     // when the portal is quick
     guint t_answers, t_owners;
     t_answers = g_dbus_connection_signal_subscribe(t_connection, kPortalName, kPortalRequestInterface, "Response", NULL, NULL,
-                                                   G_DBUS_SIGNAL_FLAGS_NONE, MCLinuxPortalHasAnswered, t_request, NULL);
+                                                   G_DBUS_SIGNAL_FLAGS_NONE, OXTLinuxPortalHasAnswered, t_request, NULL);
     t_owners = g_dbus_connection_signal_subscribe(t_connection, "org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged",
                                                   "/org/freedesktop/DBus", kPortalName, G_DBUS_SIGNAL_FLAGS_NONE,
-                                                  MCLinuxPortalHasNewOwner, t_request, NULL);
+                                                  OXTLinuxPortalHasNewOwner, t_request, NULL);
 
     char t_window[32];
     t_window[0] = '\0';
-    if (MCModeGetParentWindow() != DNULL)
-        snprintf(t_window, sizeof(t_window), "x11:%lx", (unsigned long)x11::gdk_x11_drawable_get_xid(MCModeGetParentWindow()));
+    if (OXTModeGetParentWindow() != DNULL)
+        snprintf(t_window, sizeof(t_window), "x11:%lx", (unsigned long)x11::gdk_x11_drawable_get_xid(OXTModeGetParentWindow()));
 
     char t_text[64];
     snprintf(t_text, sizeof(t_text), "('%s', {})", t_window);
 
     GVariant *t_parameters;
-    t_parameters = g_variant_parse(MCLinuxVariantType("(sa{sv})"), t_text, NULL, NULL, NULL);
+    t_parameters = g_variant_parse(OXTLinuxVariantType("(sa{sv})"), t_text, NULL, NULL, NULL);
     t_request->references += 1;
-    g_dbus_connection_call(t_connection, kPortalName, kPortalPath, p_interface, p_method, t_parameters, MCLinuxVariantType("(o)"),
-                           G_DBUS_CALL_FLAGS_NONE, -1, NULL, MCLinuxPortalHasReplied, t_request);
+    g_dbus_connection_call(t_connection, kPortalName, kPortalPath, p_interface, p_method, t_parameters, OXTLinuxVariantType("(o)"),
+                           G_DBUS_CALL_FLAGS_NONE, -1, NULL, OXTLinuxPortalHasReplied, t_request);
     g_variant_unref(t_parameters);
 
-    MCLinuxPortalWaitForAnswer(t_request);
+    OXTLinuxPortalWaitForAnswer(t_request);
 
     // (Before the portal has replied there is no path to do it with yet: it is done when that
     // comes)
     if (t_request->is_given_up && t_request->path != NULL)
-        MCLinuxPortalTakeQuestionBack(t_request);
+        OXTLinuxPortalTakeQuestionBack(t_request);
 
     g_dbus_connection_signal_unsubscribe(t_connection, t_answers);
     g_dbus_connection_signal_unsubscribe(t_connection, t_owners);
 
-    MCLinuxPortalAnswer t_answer;
+    OXTLinuxPortalAnswer t_answer;
     t_answer = t_request->answer;
     r_results = t_request->results;
     t_request->results = NULL;
-    MCLinuxPortalRequestRelease(t_request);
+    OXTLinuxPortalRequestRelease(t_request);
     return t_answer;
 }
 
@@ -372,69 +372,69 @@ static MCLinuxPortalAnswer MCLinuxPortalAsk(const char *p_interface, const char 
 
 // Reads the picture in the file at a URI, which the portal has made for this program only:
 // nobody else takes it away. Nil when it can't be read
-static MCImageBitmap *MCLinuxTakePictureFile(const char *p_uri)
+static OXTImageBitmap *OXTLinuxTakePictureFile(const char *p_uri)
 {
     gchar *t_filename;
     t_filename = g_filename_from_uri(p_uri, NULL, NULL);
     if (t_filename == NULL)
         return nil;
 
-    MCAutoStringRef t_path;
+    OXTAutoStringRef t_path;
     bool t_success;
-    t_success = MCStringCreateWithSysString(t_filename, &t_path);
+    t_success = OXTStringCreateWithSysString(t_filename, &t_path);
     g_free(t_filename);
     if (!t_success)
         return nil;
 
     IO_handle t_stream;
-    t_stream = MCS_open(*t_path, kMCOpenFileModeRead, False, False, 0);
+    t_stream = OXTS_open(*t_path, kOXTOpenFileModeRead, False, False, 0);
     if (t_stream == nil)
         return nil;
 
-    MCBitmapFrame *t_frames;
+    OXTBitmapFrame *t_frames;
     uindex_t t_frame_count;
     t_frames = nil;
     t_frame_count = 0;
-    /* UNCHECKED */ MCImageDecode(t_stream, t_frames, t_frame_count);
-    MCS_close(t_stream);
-    MCS_unlink(*t_path);
+    /* UNCHECKED */ OXTImageDecode(t_stream, t_frames, t_frame_count);
+    OXTS_close(t_stream);
+    OXTS_unlink(*t_path);
 
-    MCImageBitmap *t_picture;
+    OXTImageBitmap *t_picture;
     t_picture = nil;
     if (t_frame_count != 0)
     {
         t_picture = t_frames[0].image;
         t_frames[0].image = nil;
     }
-    MCImageFreeFrames(t_frames, t_frame_count);
+    OXTImageFreeFrames(t_frames, t_frame_count);
     return t_picture;
 }
 
-MCLinuxPortalAnswer MCLinuxPortalTakePictureOfScreen(MCImageBitmap*& r_picture)
+OXTLinuxPortalAnswer OXTLinuxPortalTakePictureOfScreen(OXTImageBitmap*& r_picture)
 {
     // (A script can want one while this waits for another: shutDownRequest)
     static bool s_is_asking = false;
     if (s_is_asking)
-        return kMCLinuxPortalAnswerNone;
+        return kOXTLinuxPortalAnswerNone;
 
     GVariant *t_results;
     s_is_asking = true;
-    MCLinuxPortalAnswer t_answer;
-    t_answer = MCLinuxPortalAsk("org.freedesktop.portal.Screenshot", "Screenshot", t_results);
+    OXTLinuxPortalAnswer t_answer;
+    t_answer = OXTLinuxPortalAsk("org.freedesktop.portal.Screenshot", "Screenshot", t_results);
     s_is_asking = false;
 
-    if (t_answer != kMCLinuxPortalAnswerYes)
+    if (t_answer != kOXTLinuxPortalAnswerYes)
         return t_answer;
 
     r_picture = nil;
     GVariant *t_uri;
-    t_uri = g_variant_lookup_value(t_results, "uri", MCLinuxVariantType("s"));
+    t_uri = g_variant_lookup_value(t_results, "uri", OXTLinuxVariantType("s"));
     if (t_uri != NULL)
     {
-        r_picture = MCLinuxTakePictureFile(g_variant_get_string(t_uri, NULL));
+        r_picture = OXTLinuxTakePictureFile(g_variant_get_string(t_uri, NULL));
         g_variant_unref(t_uri);
     }
     g_variant_unref(t_results);
 
-    return r_picture != nil ? kMCLinuxPortalAnswerYes : kMCLinuxPortalAnswerNone;
+    return r_picture != nil ? kOXTLinuxPortalAnswerYes : kOXTLinuxPortalAnswerNone;
 }

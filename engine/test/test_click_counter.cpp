@@ -36,11 +36,11 @@ class ClickCounter : public ::testing::Test
 protected:
 	uint32_t press(uint32_t p_button, uint32_t p_time, int16_t p_x = 100, int16_t p_y = 100)
 	{
-		MCPoint t_place = {p_x, p_y};
+		OXTPoint t_place = {p_x, p_y};
 		return m_counter.Press(p_button, t_place, p_time, kInterval, kDistance);
 	}
 
-	MCClickCounter m_counter;
+	OXTClickCounter m_counter;
 };
 
 } // namespace

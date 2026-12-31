@@ -33,7 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcerror.h"
 
 #include "util.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "line.h"
 #include "scriptresult.h"
 #include "text.h"
@@ -56,14 +56,14 @@ struct paragraph_numbering_t
 // This method updates the numbering context for a paragraph with the given style
 // and depth, returning its number or 0 if it has none.
 // OXT-Beyond: the numbers are those that the field shows, which counts them its own
-//   way (MCParagraph::computelistindex). A list went on here where the field begins a
+//   way (OXTParagraph::computelistindex). A list went on here where the field begins a
 //   new one: after a bullet, and after a paragraph with no list, if one deeper or
 //   without numbers came before that (inherited from LiveCode).
 static uint32_t compute_paragraph_number(paragraph_numbering_t& ctxt, uint32_t p_list_style, uint32_t p_list_depth, uint32_t p_list_index)
 {
 	// If the paragraph doesn't have a listStyle, then it terminates any current
 	// lists.
-	if (p_list_style == kMCParagraphListStyleNone)
+	if (p_list_style == kOXTParagraphListStyleNone)
 	{
 		memset(ctxt . list_styles, 0, sizeof(ctxt . list_styles));
 		return 0;
@@ -71,17 +71,17 @@ static uint32_t compute_paragraph_number(paragraph_numbering_t& ctxt, uint32_t p
 
 	// Terminate any lists whose depth is greater than the current paragraph.
 	for (uint32_t i = p_list_depth + 1; i < sizeof(ctxt . list_styles); i++)
-		ctxt . list_styles[i] = kMCParagraphListStyleNone;
+		ctxt . list_styles[i] = kOXTParagraphListStyleNone;
 
 	// If the list is of 'skip' style, then it has no label, and the list at its depth
 	// goes on after it.
-	if (p_list_style == kMCParagraphListStyleSkip)
+	if (p_list_style == kOXTParagraphListStyleSkip)
 		return 0;
 
 	// If the list is non numbered, then it has no number (0), and ends one that is.
-	if (p_list_style < kMCParagraphListStyleNumeric)
+	if (p_list_style < kOXTParagraphListStyleNumeric)
 	{
-		ctxt . list_styles[p_list_depth] = kMCParagraphListStyleNone;
+		ctxt . list_styles[p_list_depth] = kOXTParagraphListStyleNone;
 		return 0;
 	}
 
@@ -101,7 +101,7 @@ static uint32_t compute_paragraph_number(paragraph_numbering_t& ctxt, uint32_t p
 }
 
 // This method checks to see if two flattened character styles are the same.
-static bool flattened_character_style_is_equal(MCFieldCharacterStyle& left, MCFieldCharacterStyle& right)
+static bool flattened_character_style_is_equal(OXTFieldCharacterStyle& left, OXTFieldCharacterStyle& right)
 {
 	if (left . text_color != right . text_color)
 		return false;
@@ -126,25 +126,25 @@ static bool flattened_character_style_is_equal(MCFieldCharacterStyle& left, MCFi
 
 // This method is a wrapper around the main doexport function which resolves the appropriate field
 // paragraphs first.
-bool MCField::doexport(MCFieldExportFlags p_flags, uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, MCFieldExportCallback p_callback, void *p_context)
+bool OXTField::doexport(OXTFieldExportFlags p_flags, uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, OXTFieldExportCallback p_callback, void *p_context)
 {
 	return doexport(p_flags, resolveparagraphs(p_part_id), p_start_index, p_finish_index, p_callback, p_context);
 }
 
 // This method is the main work-horse of export. It iterates over the given paragraphs between start
 // and finish, invoking the callback for each and every requested event.
-bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, MCFieldExportCallback p_callback, void *p_context)
+bool OXTField::doexport(OXTFieldExportFlags p_flags, OXTParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, OXTFieldExportCallback p_callback, void *p_context)
 {
 	// If the null range is requested, only export if there are attributes.
     bool t_empty_range;
     t_empty_range = p_start_index == p_finish_index;
 
 	// Fetch the paragraphs
-	MCParagraph *t_paragraphs;
+	OXTParagraph *t_paragraphs;
 	t_paragraphs = p_paragraphs;
 
 	// The first and last boundaries of the export.
-	MCParagraph *t_first_paragraph;
+	OXTParagraph *t_first_paragraph;
 	findex_t t_first_offset, t_last_offset;
 	t_first_offset = p_start_index;
 	t_last_offset = p_finish_index;
@@ -160,11 +160,11 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 
 	// If we are collecting paragraph styles and flattening then fetch the inherited
 	// styles.
-	MCFieldParagraphStyle t_inherited_paragraph_style;
-	if ((p_flags & kMCFieldExportParagraphStyles) != 0 &&
-		(p_flags & kMCFieldExportFlattenStyles) != 0)
+	OXTFieldParagraphStyle t_inherited_paragraph_style;
+	if ((p_flags & kOXTFieldExportParagraphStyles) != 0 &&
+		(p_flags & kOXTFieldExportFlattenStyles) != 0)
 	{
-		memset(&t_inherited_paragraph_style, 0, sizeof(MCFieldParagraphStyle));
+		memset(&t_inherited_paragraph_style, 0, sizeof(OXTFieldParagraphStyle));
 		t_inherited_paragraph_style . text_align = (getflags() & F_ALIGNMENT) >> F_ALIGNMENT_SHIFT;
 		t_inherited_paragraph_style . vgrid = getflag(F_VGRID);
 		t_inherited_paragraph_style . hgrid = getflag(F_HGRID);
@@ -179,22 +179,22 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 
 	// If we are collecting character styles and flattening then fetch the inherited
 	// styles.
-	MCFieldCharacterStyle t_inherited_character_style;
-	if ((p_flags & kMCFieldExportCharacterStyles) != 0 &&
-		(p_flags & kMCFieldExportFlattenStyles) != 0)
+	OXTFieldCharacterStyle t_inherited_character_style;
+	if ((p_flags & kOXTFieldExportCharacterStyles) != 0 &&
+		(p_flags & kOXTFieldExportFlattenStyles) != 0)
 	{
-		memset(&t_inherited_character_style, 0, sizeof(MCFieldCharacterStyle));
+		memset(&t_inherited_character_style, 0, sizeof(OXTFieldCharacterStyle));
 		t_inherited_character_style . text_color = getcoloraspixel(DI_FORE);
-		t_inherited_character_style . link_text = kMCEmptyString;
-		t_inherited_character_style . image_source = kMCEmptyString;
-		t_inherited_character_style . metadata = kMCEmptyString;
+		t_inherited_character_style . link_text = kOXTEmptyString;
+		t_inherited_character_style . image_source = kOXTEmptyString;
+		t_inherited_character_style . metadata = kOXTEmptyString;
 		getfontattsnew(t_inherited_character_style . text_font, t_inherited_character_style . text_size, t_inherited_character_style . text_style);
 	}
 
 	// Initialize the event data.
-	MCFieldExportEventData t_data;
+	OXTFieldExportEventData t_data;
 	t_data . m_text = nil;
-	t_data . m_range = MCRangeMake(0, 0);
+	t_data . m_range = OXTRangeMake(0, 0);
 	t_data . paragraph_number = 0;
 	t_data . is_first_paragraph = true;
 	t_data . is_last_paragraph = false;
@@ -204,14 +204,14 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 	// since we don't include paragraph styles with paragraphs starting away from
 	// their beginning).
 	paragraph_numbering_t t_numbering;
-	if ((p_flags & kMCFieldExportNumbering) != 0)
+	if ((p_flags & kOXTFieldExportNumbering) != 0)
 	{
 		memset(&t_numbering, 0, sizeof(paragraph_numbering_t));
 
 		// OXT-Beyond: the paragraph before the first one was left out, so the
 		//   second line of a list on its own had the number 1.
 		if (t_first_offset == 0)
-			for(MCParagraph *t_paragraph = t_paragraphs; t_paragraph != t_first_paragraph; t_paragraph = t_paragraph -> next())
+			for(OXTParagraph *t_paragraph = t_paragraphs; t_paragraph != t_first_paragraph; t_paragraph = t_paragraph -> next())
 				compute_paragraph_number(t_numbering, t_paragraph -> getliststyle(), t_paragraph -> getlistdepth(), t_paragraph -> getlistindex());
 	}
 
@@ -221,32 +221,32 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
     
 	// Now loop through the paragraphs, starting at the one that has been
 	// identified as the first.
-	MCParagraph *t_paragraph;
+	OXTParagraph *t_paragraph;
 	t_paragraph = t_first_paragraph;
 	for(;;)
 	{
 		t_data . is_last_paragraph = t_last_offset <= t_paragraph -> gettextlength() || t_paragraph -> next() == t_paragraphs;
 
 		// Compute the numbering (if required).
-		if ((p_flags & kMCFieldExportNumbering) != 0 && t_first_offset == 0)
+		if ((p_flags & kOXTFieldExportNumbering) != 0 && t_first_offset == 0)
 			t_data . paragraph_number = compute_paragraph_number(t_numbering, t_paragraph -> getliststyle(), t_paragraph -> getlistdepth(), t_paragraph -> getlistindex());
 
 		// If we want to notify about paragraphs, do so.
-		if ((p_flags & kMCFieldExportParagraphs) != 0)
+		if ((p_flags & kOXTFieldExportParagraphs) != 0)
 		{
-			if ((p_flags & kMCFieldExportParagraphStyles) != 0)
+			if ((p_flags & kOXTFieldExportParagraphStyles) != 0)
 			{
 				t_data . has_paragraph_style = false;
 
 				// If we are flattening styles, then copy the inherited ones.
-				if ((p_flags & kMCFieldExportFlattenStyles) != 0)
+				if ((p_flags & kOXTFieldExportFlattenStyles) != 0)
 					t_data . paragraph_style = t_inherited_paragraph_style;
 				else
-					memset(&t_data . paragraph_style, 0, sizeof(MCFieldParagraphStyle));
+					memset(&t_data . paragraph_style, 0, sizeof(OXTFieldParagraphStyle));
 
 				// MW-2013-02-21: [[ Bug 10685 ]] Originally the paragraph properties were only
 				//   applied if the first offset is 0. This seems unreasonable so have adjusted.
-				if ((p_flags & kMCFieldExportParagraphStyles) != 0 && t_paragraph -> hasattrs())
+				if ((p_flags & kOXTFieldExportParagraphStyles) != 0 && t_paragraph -> hasattrs())
 				{
 					t_data . has_paragraph_style = true;
 					t_paragraph -> exportattrs(t_data . paragraph_style);
@@ -255,28 +255,28 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 			
 			// Reset the character styles to defaults so we know the inherited
 			// char attrs at the begin paragraph event.
-			if ((p_flags & kMCFieldExportCharacterStyles) != 0)
+			if ((p_flags & kOXTFieldExportCharacterStyles) != 0)
 			{
 				t_data . has_character_style = false;
 				
-				if ((p_flags & kMCFieldExportFlattenStyles) != 0)
+				if ((p_flags & kOXTFieldExportFlattenStyles) != 0)
 					t_data . character_style = t_inherited_character_style;
 				else
-					memset(&t_data . character_style, 0, sizeof(MCFieldCharacterStyle));
+					memset(&t_data . character_style, 0, sizeof(OXTFieldCharacterStyle));
 			}
 
 			// Generate a paragraph begin event.
-			if (!p_callback(p_context, kMCFieldExportEventBeginParagraph, t_data))
+			if (!p_callback(p_context, kOXTFieldExportEventBeginParagraph, t_data))
 				return false;
 		}
 		
 		// Setup line processing (if possible).
-		MCLine *t_line;
+		OXTLine *t_line;
 		t_line = nil;
-		if ((p_flags & kMCFieldExportLines) != 0)
+		if ((p_flags & kOXTFieldExportLines) != 0)
 		{
 			// Fetch the paragraph's lines.
-			MCLine *t_lines;
+			OXTLine *t_lines;
 			t_lines = t_paragraph -> getlines();
 			if (t_lines != nil)
 			{
@@ -288,7 +288,7 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 				if (t_first_offset != 0)
 					for(;;)
 					{
-						MCBlock *t_first, *t_last;
+						OXTBlock *t_first, *t_last;
 						t_line -> getblocks(t_first, t_last);
 
 						// If the last index in the block is after first offset, then this
@@ -310,11 +310,11 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 
 		// If the paragraph has text, then we must process its blocks.
 		bool t_last_block;
-		if ((p_flags & kMCFieldExportRuns) && !t_paragraph -> IsEmpty())
+		if ((p_flags & kOXTFieldExportRuns) && !t_paragraph -> IsEmpty())
 		{
 			// Fetch the paragraph's blocks - if there are none, make sure we initialize
 			// the paragraph using inittext().
-			MCBlock *t_blocks;
+			OXTBlock *t_blocks;
 			t_blocks = t_paragraph -> getblocks();
 			if (t_blocks == nil)
 			{
@@ -323,7 +323,7 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 			}
 			
 			// Find the block containing the first index.
-			MCBlock *t_block;
+			OXTBlock *t_block;
 			t_block = t_blocks;
 			while(t_first_offset > t_block -> GetOffset() + t_block -> GetLength())
 				t_block = t_block -> next();
@@ -341,11 +341,11 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 				// Work out how far the 'virtual' block (a sequence of blocks with the
 				// same attrs - depending on export type).
 				int32_t t_start, t_count;
-				t_start = MCMax(t_first_offset, t_block -> GetOffset());
+				t_start = OXTMax(t_first_offset, t_block -> GetOffset());
 				t_count = t_block -> GetOffset() + t_block -> GetLength() - t_start;
 	
 				// If we want run styles, then update the array.
-				if (t_block -> GetLength() != 0 && (p_flags & kMCFieldExportCharacterStyles) != 0)
+				if (t_block -> GetLength() != 0 && (p_flags & kOXTFieldExportCharacterStyles) != 0)
 				{
 					t_data . has_character_style = false;
 
@@ -354,10 +354,10 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 					if (t_start != 0)
 					{
 						// If we are flattening styles, then copy the inherited ones.
-						if ((p_flags & kMCFieldExportFlattenStyles) != 0)
+						if ((p_flags & kOXTFieldExportFlattenStyles) != 0)
 							t_data . character_style = t_inherited_character_style;
 						else
-							memset(&t_data . character_style, 0, sizeof(MCFieldCharacterStyle));
+							memset(&t_data . character_style, 0, sizeof(OXTFieldCharacterStyle));
 					}
 					
 					// If the block has attrs to apply, do so.
@@ -373,7 +373,7 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 				for(;;)
 				{
 					// Compute the next (non empty) block.
-					MCBlock *t_next_block;
+					OXTBlock *t_next_block;
 					t_next_block = t_block -> next();
 					while(t_next_block != t_blocks && t_next_block -> GetLength() == 0)
 						t_next_block = t_next_block -> next();
@@ -391,7 +391,7 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 					// are done.
 					if (t_line != nil)
 					{
-						MCBlock *t_first, *t_last;
+						OXTBlock *t_first, *t_last;
 						t_line -> getblocks(t_first, t_last);
 
 						// If this block is the last on the line, then set the flag
@@ -414,13 +414,13 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 					{
 						// If we are processing with styles, then we need to compare all
 						// the attrs; otherwise we just need check the unicode flag.
-						if ((p_flags & kMCFieldExportCharacterStyles) != 0)
+						if ((p_flags & kOXTFieldExportCharacterStyles) != 0)
 						{
 							// If the styles are being flattened, flatten the next block
 							// and compare those.
-							if ((p_flags & kMCFieldExportFlattenStyles) != 0)
+							if ((p_flags & kOXTFieldExportFlattenStyles) != 0)
 							{
-								MCFieldCharacterStyle t_next_block_style;
+								OXTFieldCharacterStyle t_next_block_style;
 								t_next_block_style = t_inherited_character_style;
 								t_next_block -> exportattrs(t_next_block_style);
 
@@ -440,11 +440,11 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 				}
 			
 				// Make sure we don't emit more than last offset allows.
-				t_count = MCMin(t_last_offset - t_start, t_count);
+				t_count = OXTMin(t_last_offset - t_start, t_count);
 			
 				// Emit the block.
 				t_data . m_text = t_paragraph->GetInternalStringRef();
-				t_data . m_range = MCRangeMake(t_start, t_count);
+				t_data . m_range = OXTRangeMake(t_start, t_count);
 				
 				// If we are the last block on the line, trim any VTAB
 				bool t_explicit_line_break;
@@ -457,11 +457,11 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 						t_explicit_line_break = true, t_data . m_range . length -= 1;
 				}
 				
-                MCFieldExportEventType t_export_type;
-                if (MCStringIsNative(t_data . m_text))
-                    t_export_type = kMCFieldExportEventNativeRun;
+                OXTFieldExportEventType t_export_type;
+                if (OXTStringIsNative(t_data . m_text))
+                    t_export_type = kOXTFieldExportEventNativeRun;
                 else
-                    t_export_type = kMCFieldExportEventUnicodeRun;
+                    t_export_type = kOXTFieldExportEventUnicodeRun;
                 
 				if (!p_callback(p_context, t_export_type, t_data))
 					return false;
@@ -471,7 +471,7 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 				// it was explicit.
 				if (t_last_block_on_line && (!t_last_block || t_explicit_line_break))
 				{
-					if (!p_callback(p_context, kMCFieldExportEventLineBreak, t_data))
+					if (!p_callback(p_context, kOXTFieldExportEventLineBreak, t_data))
 						return false;
 					
 					// We are no longer the last block on the line.
@@ -490,8 +490,8 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 			t_last_block = false;
 		
 		// Generate a paragraph end event.
-		if ((p_flags & kMCFieldExportParagraphs) != 0)
-			if (!p_callback(p_context, kMCFieldExportEventEndParagraph, t_data))
+		if ((p_flags & kOXTFieldExportParagraphs) != 0)
+			if (!p_callback(p_context, kOXTFieldExportEventEndParagraph, t_data))
 				return false;
 
 		if (t_data . is_last_paragraph)
@@ -515,65 +515,65 @@ bool MCField::doexport(MCFieldExportFlags p_flags, MCParagraph *p_paragraphs, in
 
 // This method calculates the size of the text content of the field when encoded
 // as native.
-static bool estimate_char_count(void *p_context, MCFieldExportEventType p_event_type, const MCFieldExportEventData& p_event_data)
+static bool estimate_char_count(void *p_context, OXTFieldExportEventType p_event_type, const OXTFieldExportEventData& p_event_data)
 {
 	uint32_t& t_count = *(uint32_t *)p_context;
 	
-	// TODO: the kMCFieldExportEvent{Unicode,Native}Run constants should be merged
-	if (p_event_type == kMCFieldExportEventUnicodeRun || p_event_type == kMCFieldExportEventNativeRun)
+	// TODO: the kOXTFieldExportEvent{Unicode,Native}Run constants should be merged
+	if (p_event_type == kOXTFieldExportEventUnicodeRun || p_event_type == kOXTFieldExportEventNativeRun)
 		t_count += p_event_data . m_range . length;
-	else if (p_event_type == kMCFieldExportEventEndParagraph && !p_event_data . is_last_paragraph)
+	else if (p_event_type == kOXTFieldExportEventEndParagraph && !p_event_data . is_last_paragraph)
 		t_count += 1;
 		
 	return true;
 }
 
 // This method extracts the text content of the field.
-static bool export_text(void *p_context, MCFieldExportEventType p_event_type, const MCFieldExportEventData& p_event_data)
+static bool export_text(void *p_context, OXTFieldExportEventType p_event_type, const OXTFieldExportEventData& p_event_data)
 {
-	MCStringRef t_buffer = (MCStringRef)p_context;
+	OXTStringRef t_buffer = (OXTStringRef)p_context;
 	
-	if (p_event_type == kMCFieldExportEventUnicodeRun || p_event_type == kMCFieldExportEventNativeRun)
-		/* UNCHECKED */ MCStringAppendSubstring(t_buffer, p_event_data.m_text, p_event_data.m_range);
-	else if (p_event_type == kMCFieldExportEventEndParagraph && !p_event_data . is_last_paragraph)
-		/* UNCHECKED */ MCStringAppendChar(t_buffer, '\n');
+	if (p_event_type == kOXTFieldExportEventUnicodeRun || p_event_type == kOXTFieldExportEventNativeRun)
+		/* UNCHECKED */ OXTStringAppendSubstring(t_buffer, p_event_data.m_text, p_event_data.m_range);
+	else if (p_event_type == kOXTFieldExportEventEndParagraph && !p_event_data . is_last_paragraph)
+		/* UNCHECKED */ OXTStringAppendChar(t_buffer, '\n');
 
 	return true;
 }
 
 // This method appends a list label to the buffer.
-static void append_list_label(MCStringRef p_buffer, uint32_t p_list_depth, uint32_t p_list_style, uint32_t p_paragraph_number)
+static void append_list_label(OXTStringRef p_buffer, uint32_t p_list_depth, uint32_t p_list_style, uint32_t p_paragraph_number)
 {
 	static const char s_tabs[16] = "\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t";
 
-	/* UNCHECKED */ MCStringAppendFormat(p_buffer, "%.*s", p_list_depth, s_tabs);
+	/* UNCHECKED */ OXTStringAppendFormat(p_buffer, "%.*s", p_list_depth, s_tabs);
 
 	switch(p_list_style)
 	{
-	case kMCParagraphListStyleDisc:
-	case kMCParagraphListStyleCircle:
-	case kMCParagraphListStyleSquare:
+	case kOXTParagraphListStyleDisc:
+	case kOXTParagraphListStyleCircle:
+	case kOXTParagraphListStyleSquare:
 		{
 			uint16_t t_bullet;
-			t_bullet = MCParagraph::getliststylebullet(p_list_style, true);
-			/* UNCHECKED */ MCStringAppendChar(p_buffer, t_bullet);
+			t_bullet = OXTParagraph::getliststylebullet(p_list_style, true);
+			/* UNCHECKED */ OXTStringAppendChar(p_buffer, t_bullet);
 		}
 		break;
 
-	case kMCParagraphListStyleNumeric:
-	case kMCParagraphListStyleUpperRoman:
-	case kMCParagraphListStyleLowerRoman:
-	case kMCParagraphListStyleUpperCase:
-	case kMCParagraphListStyleLowerCase:
+	case kOXTParagraphListStyleNumeric:
+	case kOXTParagraphListStyleUpperRoman:
+	case kOXTParagraphListStyleLowerRoman:
+	case kOXTParagraphListStyleUpperCase:
+	case kOXTParagraphListStyleLowerCase:
 	{
 		char t_label_buffer[PG_MAX_INDEX_SIZE];
 		const char *t_label_string;
 		uint32_t t_label_length;
-		MCParagraph::formatliststyleindex(p_list_style, p_paragraph_number, t_label_buffer, t_label_string, t_label_length);
+		OXTParagraph::formatliststyleindex(p_list_style, p_paragraph_number, t_label_buffer, t_label_string, t_label_length);
 		// OXT-Beyond: the label is not at the start of the buffer when it has
 		//   letters. What was there was taken, which nothing had set: mostly the
 		//   label of the list before (inherited from LiveCode).
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, "%.*s", t_label_length, t_label_string);
+		/* UNCHECKED */ OXTStringAppendFormat(p_buffer, "%.*s", t_label_length, t_label_string);
 	}
 	break;
 
@@ -581,41 +581,41 @@ static void append_list_label(MCStringRef p_buffer, uint32_t p_list_depth, uint3
 		break;
 	}
 
-	/* UNCHECKED */ MCStringAppendChar(p_buffer, '\t');
+	/* UNCHECKED */ OXTStringAppendChar(p_buffer, '\t');
 }
 
 // This method extracts the text content of the field including lists.
-static bool export_plain_text(void *p_context, MCFieldExportEventType p_event_type, const MCFieldExportEventData& p_event_data)
+static bool export_plain_text(void *p_context, OXTFieldExportEventType p_event_type, const OXTFieldExportEventData& p_event_data)
 {
-	MCStringRef t_buffer = (MCStringRef)p_context;
+	OXTStringRef t_buffer = (OXTStringRef)p_context;
 
-	if (p_event_type == kMCFieldExportEventBeginParagraph && p_event_data . paragraph_style . list_style != kMCParagraphListStyleNone)
+	if (p_event_type == kOXTFieldExportEventBeginParagraph && p_event_data . paragraph_style . list_style != kOXTParagraphListStyleNone)
 		append_list_label(t_buffer, p_event_data . paragraph_style . list_depth, p_event_data . paragraph_style . list_style, p_event_data . paragraph_number);
-	else if (p_event_type == kMCFieldExportEventUnicodeRun || p_event_type == kMCFieldExportEventNativeRun)
-		/* UNCHECKED */ MCStringAppendSubstring(t_buffer, p_event_data.m_text, p_event_data.m_range);
-	else if (p_event_type == kMCFieldExportEventEndParagraph && !p_event_data . is_last_paragraph)
-		/* UNCHECKED */ MCStringAppendChar(t_buffer, '\n');
+	else if (p_event_type == kOXTFieldExportEventUnicodeRun || p_event_type == kOXTFieldExportEventNativeRun)
+		/* UNCHECKED */ OXTStringAppendSubstring(t_buffer, p_event_data.m_text, p_event_data.m_range);
+	else if (p_event_type == kOXTFieldExportEventEndParagraph && !p_event_data . is_last_paragraph)
+		/* UNCHECKED */ OXTStringAppendChar(t_buffer, '\n');
 
 	return true;
 }
 
-static bool export_formatted_text(void *p_context, MCFieldExportEventType p_event_type, const MCFieldExportEventData& p_event_data)
+static bool export_formatted_text(void *p_context, OXTFieldExportEventType p_event_type, const OXTFieldExportEventData& p_event_data)
 {
-	MCStringRef t_buffer = (MCStringRef)p_context;
+	OXTStringRef t_buffer = (OXTStringRef)p_context;
 
-	if (p_event_type == kMCFieldExportEventBeginParagraph && p_event_data . paragraph_style . list_style != kMCParagraphListStyleNone)
+	if (p_event_type == kOXTFieldExportEventBeginParagraph && p_event_data . paragraph_style . list_style != kOXTParagraphListStyleNone)
 		append_list_label(t_buffer, p_event_data . paragraph_style . list_depth, p_event_data . paragraph_style . list_style, p_event_data . paragraph_number);
-	else if (p_event_type == kMCFieldExportEventUnicodeRun || p_event_type == kMCFieldExportEventNativeRun)
-		/* UNCHECKED */ MCStringAppendSubstring(t_buffer, p_event_data.m_text, p_event_data.m_range);
-	else if (p_event_type == kMCFieldExportEventLineBreak)
+	else if (p_event_type == kOXTFieldExportEventUnicodeRun || p_event_type == kOXTFieldExportEventNativeRun)
+		/* UNCHECKED */ OXTStringAppendSubstring(t_buffer, p_event_data.m_text, p_event_data.m_range);
+	else if (p_event_type == kOXTFieldExportEventLineBreak)
 	{
 		static const char s_tabs[17] = "\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t";
-		/* UNCHECKED */ MCStringAppendChar(t_buffer, '\n');
-		if (p_event_data . paragraph_style . list_style != kMCParagraphListStyleNone)
-			/* UNCHECKED */ MCStringAppendFormat(t_buffer, "%.*s", p_event_data.paragraph_style.list_depth+1, s_tabs);
+		/* UNCHECKED */ OXTStringAppendChar(t_buffer, '\n');
+		if (p_event_data . paragraph_style . list_style != kOXTParagraphListStyleNone)
+			/* UNCHECKED */ OXTStringAppendFormat(t_buffer, "%.*s", p_event_data.paragraph_style.list_depth+1, s_tabs);
 	}
-	else if (p_event_type == kMCFieldExportEventEndParagraph && !p_event_data . is_last_paragraph)
-		/* UNCHECKED */ MCStringAppendChar(t_buffer, '\n');
+	else if (p_event_type == kOXTFieldExportEventEndParagraph && !p_event_data . is_last_paragraph)
+		/* UNCHECKED */ OXTStringAppendChar(t_buffer, '\n');
 
 	return true;
 }
@@ -624,40 +624,40 @@ static bool export_formatted_text(void *p_context, MCFieldExportEventType p_even
 // MW-2012-02-20: [[ FieldExport ]] This method exports the content of the
 //   field as either native or unicode.
 
-/* UNSAFE */ bool MCField::exportastext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, MCStringRef& r_string)
+/* UNSAFE */ bool OXTField::exportastext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, OXTStringRef& r_string)
 {
 	uint32_t t_char_count;
 	t_char_count = 0;
-	doexport(kMCFieldExportParagraphs | kMCFieldExportRuns, p_part_id, p_start_index, p_finish_index, estimate_char_count, &t_char_count);
+	doexport(kOXTFieldExportParagraphs | kOXTFieldExportRuns, p_part_id, p_start_index, p_finish_index, estimate_char_count, &t_char_count);
 
-	MCStringRef t_buffer;
-	/* UNCHECKED */ MCStringCreateMutable(0, t_buffer);
+	OXTStringRef t_buffer;
+	/* UNCHECKED */ OXTStringCreateMutable(0, t_buffer);
 
-	doexport(kMCFieldExportParagraphs | kMCFieldExportRuns, p_part_id, p_start_index, p_finish_index, export_text, t_buffer);
+	doexport(kOXTFieldExportParagraphs | kOXTFieldExportRuns, p_part_id, p_start_index, p_finish_index, export_text, t_buffer);
 	
-	/* UNCHECKED */ MCStringCopyAndRelease(t_buffer, r_string);
+	/* UNCHECKED */ OXTStringCopyAndRelease(t_buffer, r_string);
 	return true;
 }
 
 // MW-2012-02-20: [[ FieldExport ]] This method exports the content of the
 //   field as either native or unicode including any list indices.
 
-bool MCField::exportasplaintext(MCParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, MCStringRef& r_string)
+bool OXTField::exportasplaintext(OXTParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, OXTStringRef& r_string)
 {
 	uint32_t t_char_count;
 	t_char_count = 0;
-	doexport(kMCFieldExportParagraphs | kMCFieldExportRuns, p_paragraphs, p_start_index, p_finish_index, estimate_char_count, &t_char_count);
+	doexport(kOXTFieldExportParagraphs | kOXTFieldExportRuns, p_paragraphs, p_start_index, p_finish_index, estimate_char_count, &t_char_count);
 
-	MCStringRef t_buffer;
-	/* UNCHECKED */ MCStringCreateMutable(0, t_buffer);
+	OXTStringRef t_buffer;
+	/* UNCHECKED */ OXTStringCreateMutable(0, t_buffer);
 
-	doexport(kMCFieldExportParagraphs | kMCFieldExportRuns | kMCFieldExportParagraphStyles | kMCFieldExportNumbering, p_paragraphs, p_start_index, p_finish_index, export_plain_text, t_buffer);
+	doexport(kOXTFieldExportParagraphs | kOXTFieldExportRuns | kOXTFieldExportParagraphStyles | kOXTFieldExportNumbering, p_paragraphs, p_start_index, p_finish_index, export_plain_text, t_buffer);
 
-	/* UNCHECKED */ MCStringCopyAndRelease(t_buffer, r_string);
+	/* UNCHECKED */ OXTStringCopyAndRelease(t_buffer, r_string);
 	return true;
 }
 
-bool MCField::exportasplaintext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, MCStringRef& r_string)
+bool OXTField::exportasplaintext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, OXTStringRef& r_string)
 {
 	return exportasplaintext(resolveparagraphs(p_part_id), p_start_index, p_finish_index, r_string);
 }
@@ -665,18 +665,18 @@ bool MCField::exportasplaintext(uint32_t p_part_id, int32_t p_start_index, int32
 // MW-2012-02-21: [[ FieldExport ]] This method exports the content of the
 //   field as either native or unicode, including any list indices and implicit
 //   line breaks.
-bool MCField::exportasformattedtext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, MCStringRef& r_string)
+bool OXTField::exportasformattedtext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, OXTStringRef& r_string)
 {
 	uint32_t t_char_count;
 	t_char_count = 0;
-	doexport(kMCFieldExportParagraphs | kMCFieldExportRuns, p_part_id, p_start_index, p_finish_index, estimate_char_count, &t_char_count);
+	doexport(kOXTFieldExportParagraphs | kOXTFieldExportRuns, p_part_id, p_start_index, p_finish_index, estimate_char_count, &t_char_count);
 
-	MCStringRef t_buffer;
-	/* UNCHECKED */ MCStringCreateMutable(0, t_buffer);
+	OXTStringRef t_buffer;
+	/* UNCHECKED */ OXTStringCreateMutable(0, t_buffer);
 
-	doexport(kMCFieldExportParagraphs | kMCFieldExportLines | kMCFieldExportRuns | kMCFieldExportParagraphStyles | kMCFieldExportNumbering, p_part_id, p_start_index, p_finish_index, export_formatted_text, t_buffer);
+	doexport(kOXTFieldExportParagraphs | kOXTFieldExportLines | kOXTFieldExportRuns | kOXTFieldExportParagraphStyles | kOXTFieldExportNumbering, p_part_id, p_start_index, p_finish_index, export_formatted_text, t_buffer);
 
-	/* UNCHECKED */ MCStringCopyAndRelease(t_buffer, r_string);
+	/* UNCHECKED */ OXTStringCopyAndRelease(t_buffer, r_string);
 	return true;
 }
 
@@ -684,10 +684,10 @@ bool MCField::exportasformattedtext(uint32_t p_part_id, int32_t p_start_index, i
 
 // MW-2012-03-05: [[ FieldImport ]] Creates a new paragraph at the end of the list
 //   and gives it the given styling.
-bool MCField::importparagraph(MCParagraph*& x_paragraphs, const MCFieldParagraphStyle *p_style)
+bool OXTField::importparagraph(OXTParagraph*& x_paragraphs, const OXTFieldParagraphStyle *p_style)
 {
-	MCParagraph *t_new_paragraph;
-	t_new_paragraph = new (nothrow) MCParagraph;
+	OXTParagraph *t_new_paragraph;
+	t_new_paragraph = new (nothrow) OXTParagraph;
     
     // SN-2014-04-25 [[ Bug 12177 ]] Importing HTML was creating parent-less paragraphs,
     // thus sometimes causing crashing when the parent was accessed - mainly when getfontattrs() was needed
@@ -710,16 +710,16 @@ bool MCField::importparagraph(MCParagraph*& x_paragraphs, const MCFieldParagraph
 
 // MW-2012-03-05: [[ FieldImport ]] Appends the given text to the end of the paragraph,
 //   applying the specified style to it.
-bool MCField::importblock(MCParagraph *p_paragraph, const MCFieldCharacterStyle& p_style, const void *p_bytes, uint32_t p_byte_count, bool p_is_unicode)
+bool OXTField::importblock(OXTParagraph *p_paragraph, const OXTFieldCharacterStyle& p_style, const void *p_bytes, uint32_t p_byte_count, bool p_is_unicode)
 {
 	// Do nothing if there is nothing to import
 	if (p_byte_count == 0)
 		return true;
 	
 	// Give the text to the paragraph to create a new block
-	MCAutoStringRef t_text;
-	/* UNCHECKED */ MCStringCreateWithBytes((const char_t*)p_bytes, p_byte_count, p_is_unicode?kMCStringEncodingUTF16:kMCStringEncodingNative, false, &t_text);
-	MCBlock *t_block = p_paragraph->AppendText(*t_text);
+	OXTAutoStringRef t_text;
+	/* UNCHECKED */ OXTStringCreateWithBytes((const char_t*)p_bytes, p_byte_count, p_is_unicode?kOXTStringEncodingUTF16:kOXTStringEncodingNative, false, &t_text);
+	OXTBlock *t_block = p_paragraph->AppendText(*t_text);
 	
 	// Import the block attributes.
 	t_block -> importattrs(p_style);
@@ -729,77 +729,77 @@ bool MCField::importblock(MCParagraph *p_paragraph, const MCFieldCharacterStyle&
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Exec_stat MCField::sethtml(uint4 parid, MCValueRef data)
+Exec_stat OXTField::sethtml(uint4 parid, OXTValueRef data)
 {
 	if (state & CS_NO_FILE)
 	{
-		MCScriptResultSet("can't set HTMLtext while images are loading");
+		OXTScriptResultSet("can't set HTMLtext while images are loading");
 		return ES_ERROR;
 	}
 	state |= CS_NO_FILE; // prevent interactions while downloading images
 	// MW-2012-03-08: [[ FieldImport ]] Use the new htmlText importer.
-	MCParagraph *htmlpgptr = importhtmltext(data);
+	OXTParagraph *htmlpgptr = importhtmltext(data);
 	setparagraphs(htmlpgptr, parid, false);
 	state &= ~CS_NO_FILE;
 	return ES_NORMAL;
 }
 
-Exec_stat MCField::setrtf(uint4 parid, MCStringRef data)
+Exec_stat OXTField::setrtf(uint4 parid, OXTStringRef data)
 {
 	state |= CS_NO_FILE; // prevent interactions while downloading images
-	MCParagraph *htmlpgptr = rtftoparagraphs(data);
+	OXTParagraph *htmlpgptr = rtftoparagraphs(data);
 	setparagraphs(htmlpgptr, parid);
 	state &= ~CS_NO_FILE;
 	return ES_NORMAL;
 }
 
 // OXT-Beyond: from HyperXTalk (Emily-Elizabeth Howard, commit 6d114085)
-Exec_stat MCField::setmarkdown(uint4 parid, MCStringRef data)
+Exec_stat OXTField::setmarkdown(uint4 parid, OXTStringRef data)
 {
 	state |= CS_NO_FILE;
-	MCParagraph *t_paragraphs = importmarkdowntext(data);
+	OXTParagraph *t_paragraphs = importmarkdowntext(data);
 	setparagraphs(t_paragraphs, parid);
 	state &= ~CS_NO_FILE;
 	return ES_NORMAL;
 }
 
-void MCField::setstyledtext(uint32_t part_id, MCArrayRef p_text)
+void OXTField::setstyledtext(uint32_t part_id, OXTArrayRef p_text)
 {
 	state |= CS_NO_FILE; // prevent interactions while downloading images
-	MCParagraph *stpgptr = styledtexttoparagraphs(p_text);
+	OXTParagraph *stpgptr = styledtexttoparagraphs(p_text);
 	if (stpgptr == nil)
-		setpartialtext(part_id, kMCEmptyString);
+		setpartialtext(part_id, kOXTEmptyString);
 	else
 		setparagraphs(stpgptr, part_id);
 	state &= ~CS_NO_FILE;
 }
 
-Exec_stat MCField::setpartialtext(uint4 parid, MCStringRef p_text)
+Exec_stat OXTField::setpartialtext(uint4 parid, OXTStringRef p_text)
 {
 	state |= CS_NO_FILE; // prevent interactions while downloading images
-	MCParagraph *htmlpgptr = texttoparagraphs(p_text);
+	OXTParagraph *htmlpgptr = texttoparagraphs(p_text);
     // SN-2014-06-23: [[ Bug 12303 ]] Parameter added to preserve the 0-length styles
 	setparagraphs(htmlpgptr, parid, true);
 	state &= ~CS_NO_FILE;
 	return ES_NORMAL;
 }
 
-MCParagraph *MCField::texttoparagraphs(MCStringRef p_text)
+OXTParagraph *OXTField::texttoparagraphs(OXTStringRef p_text)
 {
     // Create a new list of paragraphs
-    MCParagraph *t_paragraphs;
-	t_paragraphs = new (nothrow) MCParagraph;
+    OXTParagraph *t_paragraphs;
+	t_paragraphs = new (nothrow) OXTParagraph;
 	t_paragraphs -> setparent(this);
 	t_paragraphs -> inittext();
 
 	const unichar_t* t_unicode_text;
-    t_unicode_text = MCStringGetCharPtr(p_text);
+    t_unicode_text = OXTStringGetCharPtr(p_text);
 
     uindex_t t_text_length;
-    t_text_length = MCStringGetLength(p_text);
+    t_text_length = OXTStringGetLength(p_text);
 	
-	MCTextBlock t_block;
-	memset(&t_block, 0, sizeof(MCTextBlock));
+	OXTTextBlock t_block;
+	memset(&t_block, 0, sizeof(OXTTextBlock));
     t_block . string_native = false;
 	t_block . foreground_color = 0xffffffff;
 	t_block . background_color = 0xffffffff;
@@ -841,12 +841,12 @@ MCParagraph *MCField::texttoparagraphs(MCStringRef p_text)
 	return t_paragraphs;
 }
 
-bool MCField::converttoparagraphs(void *p_context, const MCTextParagraph *p_paragraph, const MCTextBlock *p_block)
+bool OXTField::converttoparagraphs(void *p_context, const OXTTextParagraph *p_paragraph, const OXTTextBlock *p_block)
 {
-	MCParagraph *t_paragraphs;
-	t_paragraphs = (MCParagraph *)p_context;
+	OXTParagraph *t_paragraphs;
+	t_paragraphs = (OXTParagraph *)p_context;
 
-	MCParagraph *t_paragraph;
+	OXTParagraph *t_paragraph;
 	t_paragraph = t_paragraphs -> prev();
 
 	if (p_block == NULL)
@@ -854,8 +854,8 @@ bool MCField::converttoparagraphs(void *p_context, const MCTextParagraph *p_para
 		// Start a new paragraph
 		t_paragraph -> defrag();
 
-		MCParagraph *t_new_paragraph;
-		t_new_paragraph = new (nothrow) MCParagraph;
+		OXTParagraph *t_new_paragraph;
+		t_new_paragraph = new (nothrow) OXTParagraph;
 		t_new_paragraph -> setparent(t_paragraph -> getparent());
 		t_new_paragraph -> inittext();
 
@@ -866,9 +866,9 @@ bool MCField::converttoparagraphs(void *p_context, const MCTextParagraph *p_para
 			uint32_t t_count;
 			t_count = 0;
 
-			MCFieldParagraphStyle t_style;
-			memset(&t_style, 0, sizeof(MCFieldParagraphStyle));
-			if (p_paragraph -> text_align != kMCTextTextAlignLeft)
+			OXTFieldParagraphStyle t_style;
+			memset(&t_style, 0, sizeof(OXTFieldParagraphStyle));
+			if (p_paragraph -> text_align != kOXTTextTextAlignLeft)
 				t_style . text_align = p_paragraph -> text_align, t_style . has_text_align = true, t_count += 1;
 			if (p_paragraph -> border_width != 0)
 				t_style . border_width = p_paragraph -> border_width, t_style . has_border_width = true, t_count += 1;
@@ -888,13 +888,13 @@ bool MCField::converttoparagraphs(void *p_context, const MCTextParagraph *p_para
 				t_style . background_color = p_paragraph -> background_color, t_style . has_background_color = true, t_count += 1;
 			if (p_paragraph -> border_color != 0xffffffff)
 				t_style . border_color = p_paragraph -> border_color, t_style . has_border_color = true, t_count += 1;
-            if (p_paragraph -> metadata != nil && !MCStringIsEmpty(p_paragraph -> metadata))
+            if (p_paragraph -> metadata != nil && !OXTStringIsEmpty(p_paragraph -> metadata))
 				t_style . metadata = p_paragraph -> metadata, t_style . has_metadata = true, t_count += 1;
             else
-                t_style . metadata = kMCEmptyString;
+                t_style . metadata = kOXTEmptyString;
 
 			// MW-2012-03-14: [[ RtfParaStyles ]] Apply the listStyle attrs, if applicable.
-			if (p_paragraph -> list_style != kMCTextListStyleNone)
+			if (p_paragraph -> list_style != kOXTTextListStyleNone)
 			{
 				t_style . list_style = p_paragraph -> list_style;
 				t_style . list_depth = p_paragraph -> list_depth - 1;
@@ -911,19 +911,19 @@ bool MCField::converttoparagraphs(void *p_context, const MCTextParagraph *p_para
 	else if (t_paragraph -> gettextlength() < PARAGRAPH_MAX_LEN && p_block -> string_length > 0)
 	{
 		// Append the block to the current paragraph
-		MCAutoStringRef t_text;
+		OXTAutoStringRef t_text;
         
         if (p_block -> string_native)
-            /* UNCHECKED */ MCStringCreateWithNativeChars((const char_t*)p_block->string_buffer, p_block->string_length, &t_text);
+            /* UNCHECKED */ OXTStringCreateWithNativeChars((const char_t*)p_block->string_buffer, p_block->string_length, &t_text);
         else
-            /* UNCHECKED */ MCStringCreateWithChars((const unichar_t*)p_block->string_buffer, p_block->string_length, &t_text);
+            /* UNCHECKED */ OXTStringCreateWithChars((const unichar_t*)p_block->string_buffer, p_block->string_length, &t_text);
         
-		MCBlock *t_block = t_paragraph->AppendText(*t_text);
+		OXTBlock *t_block = t_paragraph->AppendText(*t_text);
 
 		// MW-2008-06-12: [[ Bug 6397 ]] Pasting styled text munges the color.
 		if (p_block -> foreground_color != 0xffffffff)
 		{
-			MCColor t_color;
+			OXTColor t_color;
 			t_color . red = ((p_block -> foreground_color & 0xff) << 8) | (p_block -> foreground_color & 0xff);
 			t_color . green = (p_block -> foreground_color & 0xff00) | ((p_block -> foreground_color & 0xff00) >> 8);
 			t_color . blue = ((p_block -> foreground_color & 0xff0000) >> 8) | ((p_block -> foreground_color & 0xff0000) >> 16);
@@ -932,20 +932,20 @@ bool MCField::converttoparagraphs(void *p_context, const MCTextParagraph *p_para
 
 		if (p_block -> background_color != 0xffffffff)
 		{
-			MCColor t_color;
+			OXTColor t_color;
 			t_color . red = ((p_block -> background_color & 0xff) << 8) | (p_block -> background_color & 0xff);
 			t_color . green = (p_block -> background_color & 0xff00) | ((p_block -> background_color & 0xff00) >> 8);
 			t_color . blue = ((p_block -> background_color & 0xff0000) >> 8) | ((p_block -> background_color & 0xff0000) >> 16);
 			t_block -> setbackcolor(&t_color);
 		}
 
-        MCExecContext ctxt(nil, nil, nil);
+        OXTExecContext ctxt(nil, nil, nil);
 
 		if (p_block -> text_shift != 0)
 			t_block -> setshift(p_block -> text_shift);
 
         if (p_block -> text_link != nil)
-            t_block -> SetLinktext(ctxt, MCNameGetString(p_block -> text_link));
+            t_block -> SetLinktext(ctxt, OXTNameGetString(p_block -> text_link));
 
         if (p_block -> text_metadata != nil)
             t_block -> SetMetadata(ctxt, p_block -> text_metadata);
@@ -966,8 +966,8 @@ bool MCField::converttoparagraphs(void *p_context, const MCTextParagraph *p_para
         
 #endif
         
-        MCAutoStringRef t_font_name_ref;
-        MCStringCreateWithCString(t_font_name, &t_font_name_ref);
+        OXTAutoStringRef t_font_name_ref;
+        OXTStringCreateWithCString(t_font_name, &t_font_name_ref);
         t_block -> SetTextFont(ctxt, *t_font_name_ref);
 		
 		if (p_block -> font_size != 0)
@@ -979,7 +979,7 @@ bool MCField::converttoparagraphs(void *p_context, const MCTextParagraph *p_para
 		
 		if (p_block -> font_style != 0)
         {
-            MCInterfaceTextStyle t_style;
+            OXTInterfaceTextStyle t_style;
             t_style . style = p_block -> font_style;
             t_block -> SetTextStyle(ctxt, t_style);
         }
@@ -988,26 +988,26 @@ bool MCField::converttoparagraphs(void *p_context, const MCTextParagraph *p_para
 	return true;
 }
 
-extern bool RTFRead(const char *p_rtf, uint4 p_length, MCTextConvertCallback p_writer, void *p_writer_context);
+extern bool RTFRead(const char *p_rtf, uint4 p_length, OXTTextConvertCallback p_writer, void *p_writer_context);
 
 
-MCParagraph *MCField::rtftoparagraphs(MCStringRef p_data)
+OXTParagraph *OXTField::rtftoparagraphs(OXTStringRef p_data)
 {
-	MCParagraph *t_paragraphs;
-	t_paragraphs = new (nothrow) MCParagraph;
+	OXTParagraph *t_paragraphs;
+	t_paragraphs = new (nothrow) OXTParagraph;
 	t_paragraphs -> setparent(this);
 	t_paragraphs -> inittext();
 
-    MCAutoMallocPointer<char> t_data;
-    /* UNCHECKED */ MCStringConvertToCString(p_data, &t_data);
-	RTFRead(*t_data, MCStringGetLength(p_data), converttoparagraphs, t_paragraphs);
+    OXTAutoMallocPointer<char> t_data;
+    /* UNCHECKED */ OXTStringConvertToCString(p_data, &t_data);
+	RTFRead(*t_data, OXTStringGetLength(p_data), converttoparagraphs, t_paragraphs);
 	
 	// MW-2012-03-13: [[ RtfParaStyles ]] Delete the first paragraph which is only
 	//   needed as an initial starting point.
 	// MW-2012-03-29: [[ Bug 10134 ]] But only if it isn't the only paragraph!
 	if (t_paragraphs -> next() != t_paragraphs)
 	{
-		MCParagraph *t_head;
+		OXTParagraph *t_head;
 		t_head = t_paragraphs -> remove(t_paragraphs);
 		delete t_head;
 	}

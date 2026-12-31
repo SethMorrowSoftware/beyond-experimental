@@ -33,42 +33,42 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // Which file is meant by a path that starts at the folder of a stack's file, or at the current folder
 
-bool MCStack::resolve_relative_path(MCStringRef p_path, MCStringRef& r_resolved)
+bool OXTStack::resolve_relative_path(OXTStringRef p_path, OXTStringRef& r_resolved)
 {
-    if (MCStringIsEmpty(p_path))
+    if (OXTStringIsEmpty(p_path))
     {
         // PM-2015-01-26: [[ Bug 14437 ]] If we clear the player filename in the property inspector or by script, make sure we resolve empty, to prevent a crash
-        r_resolved = MCValueRetain(kMCEmptyString);
+        r_resolved = OXTValueRetain(kOXTEmptyString);
 		return false;
     }
 
-	MCStringRef t_stack_filename;
+	OXTStringRef t_stack_filename;
 	t_stack_filename = getfilename();
-	if (MCStringIsEmpty(t_stack_filename))
+	if (OXTStringIsEmpty(t_stack_filename))
 	{
-		MCStack *t_parent_stack;
-		t_parent_stack = static_cast<MCStack *>(getparent());
+		OXTStack *t_parent_stack;
+		t_parent_stack = static_cast<OXTStack *>(getparent());
 		if (t_parent_stack != NULL)
 			t_stack_filename = t_parent_stack -> getfilename();
 	}
 
-	if (!MCStringIsEmpty(t_stack_filename))
+	if (!OXTStringIsEmpty(t_stack_filename))
 	{
 		uindex_t t_slash;
-        if (MCStringLastIndexOfChar(t_stack_filename, '/', UINDEX_MAX, kMCCompareExact, t_slash))
+        if (OXTStringLastIndexOfChar(t_stack_filename, '/', UINDEX_MAX, kOXTCompareExact, t_slash))
         {
-            MCAutoStringRef t_new_filename;
-            MCStringCreateMutable(0, &t_new_filename);
-            /* UNCHECKED */ MCStringAppendSubstring(*t_new_filename, t_stack_filename, MCRangeMake(0, t_slash + 1));
+            OXTAutoStringRef t_new_filename;
+            OXTStringCreateMutable(0, &t_new_filename);
+            /* UNCHECKED */ OXTStringAppendSubstring(*t_new_filename, t_stack_filename, OXTRangeMake(0, t_slash + 1));
                 
             // If the relative path begins with "./" or ".\", we must remove this, otherwise
 			// certain system calls will get confused by the path.
-			if (MCStringBeginsWith(p_path, MCSTR("./"), kMCCompareExact) || MCStringBeginsWith(p_path, MCSTR(".\\"), kMCCompareExact))
-				/* UNCHECKED */ MCStringAppendSubstring(*t_new_filename, p_path, MCRangeMakeMinMax(2, MCStringGetLength(p_path)));
+			if (OXTStringBeginsWith(p_path, OXTSTR("./"), kOXTCompareExact) || OXTStringBeginsWith(p_path, OXTSTR(".\\"), kOXTCompareExact))
+				/* UNCHECKED */ OXTStringAppendSubstring(*t_new_filename, p_path, OXTRangeMakeMinMax(2, OXTStringGetLength(p_path)));
 			else
-				/* UNCHECKED */ MCStringAppend(*t_new_filename, p_path);
+				/* UNCHECKED */ OXTStringAppend(*t_new_filename, p_path);
             
-			r_resolved = MCValueRetain(*t_new_filename);
+			r_resolved = OXTValueRetain(*t_new_filename);
 			return true;
 		}
 	}
@@ -77,46 +77,46 @@ bool MCStack::resolve_relative_path(MCStringRef p_path, MCStringRef& r_resolved)
 }
 
 // PM-2015-01-26: [[ Bug 14435 ]] Make possible to set the filename using a relative path to the default folder
-bool MCStack::resolve_relative_path_to_default_folder(MCStringRef p_path, MCStringRef &r_resolved)
+bool OXTStack::resolve_relative_path_to_default_folder(OXTStringRef p_path, OXTStringRef &r_resolved)
 {
-    if (MCStringIsEmpty(p_path))
+    if (OXTStringIsEmpty(p_path))
 		return false;
 	
 	// If the relative path begins with "./" or ".\", we must remove this, otherwise
     // certain system calls will get confused by the path.
     uindex_t t_start_index;
-    MCAutoStringRef t_cur_dir;
+    OXTAutoStringRef t_cur_dir;
 
-    if (MCStringBeginsWith(p_path, MCSTR("./"), kMCCompareExact)
-            || MCStringBeginsWith(p_path, MCSTR(".\\"), kMCCompareExact))
+    if (OXTStringBeginsWith(p_path, OXTSTR("./"), kOXTCompareExact)
+            || OXTStringBeginsWith(p_path, OXTSTR(".\\"), kOXTCompareExact))
         t_start_index = 2;
     else
         t_start_index = 0;
 	
-    MCS_getcurdir(&t_cur_dir);
+    OXTS_getcurdir(&t_cur_dir);
 
-    MCRange t_range;
-    t_range = MCRangeMakeMinMax(t_start_index, MCStringGetLength(p_path));
-    return MCStringFormat(r_resolved, "%@/%*@", *t_cur_dir, &t_range, p_path);
+    OXTRange t_range;
+    t_range = OXTRangeMakeMinMax(t_start_index, OXTStringGetLength(p_path));
+    return OXTStringFormat(r_resolved, "%@/%*@", *t_cur_dir, &t_range, p_path);
 }
 
 // OK-2009-01-09: [[Bug 1161]]
 // This function will attempt to resolve the specified filename relative to the stack
 // and will either return an absolute path if the filename was found relative to the stack,
 // or a copy of the original buffer. The returned buffer should be freed by the caller.
-bool MCStack::resolve_filename(MCStringRef p_filename, MCStringRef& r_resolved)
+bool OXTStack::resolve_filename(OXTStringRef p_filename, OXTStringRef& r_resolved)
 {
-    MCAutoStringRef t_filename;
+    OXTAutoStringRef t_filename;
     if (resolve_relative_path(p_filename, &t_filename))
     {
-        if (MCS_exists(*t_filename, True))
+        if (OXTS_exists(*t_filename, True))
         {
-            r_resolved = MCValueRetain(*t_filename);
+            r_resolved = OXTValueRetain(*t_filename);
             return true;
         }
     }
     
-	r_resolved = MCValueRetain(p_filename);
+	r_resolved = OXTValueRetain(p_filename);
 	return true;
 }
 

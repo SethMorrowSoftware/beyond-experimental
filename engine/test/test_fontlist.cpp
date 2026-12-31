@@ -47,7 +47,7 @@ struct Counts
 	int gone = 0;
 };
 
-class CountingFonts: public MCSystemFonts
+class CountingFonts: public OXTSystemFonts
 {
 public:
 	CountingFonts(Counts& x_counts, NoSize p_nosize, bool p_printer_fonts)
@@ -60,17 +60,17 @@ public:
 		m_counts . gone++;
 	}
 
-	void make(MCNameRef p_name, uint2 p_size, uint2 p_style, bool p_printer, MCFontStruct& r_font) override
+	void make(OXTNameRef p_name, uint2 p_size, uint2 p_style, bool p_printer, OXTFontStruct& r_font) override
 	{
-		MCAutoStringRefAsUTF8String t_name;
-		ASSERT_TRUE(t_name . Lock(MCNameGetString(p_name)));
+		OXTAutoStringRefAsUTF8String t_name;
+		ASSERT_TRUE(t_name . Lock(OXTNameGetString(p_name)));
 		m_counts . made . push_back(std::string(*t_name) + " " + std::to_string(p_size) + " " + std::to_string(p_style) + (p_printer ? " printer" : ""));
-		r_font . fid = (MCSysFontHandle)(uintptr_t)m_counts . made . size();
+		r_font . fid = (OXTSysFontHandle)(uintptr_t)m_counts . made . size();
 		r_font . typeface = r_font . fid;
 		r_font . m_ascent = p_size;
 	}
 
-	void unmake(MCFontStruct& p_font) override
+	void unmake(OXTFontStruct& p_font) override
 	{
 		EXPECT_LT((uintptr_t)p_font . fid, 1000u) << "the system's own";
 		m_counts . unmade++;
@@ -80,11 +80,11 @@ public:
 	NoSize nosize(void) const override { return m_nosize; }
 
 	// (handles of 1000 and more are the system's)
-	bool adopt(MCSysFontHandle p_handle, MCNameRef p_name, MCNewAutoNameRef& r_name, uint2& r_size, uint2& r_style, MCFontStruct& r_font) override
+	bool adopt(OXTSysFontHandle p_handle, OXTNameRef p_name, OXTNewAutoNameRef& r_name, uint2& r_size, uint2& r_style, OXTFontStruct& r_font) override
 	{
 		if ((uintptr_t)p_handle < 1000)
 			return false;
-		r_name = p_name != nil ? p_name : MCNAME("Its own name");
+		r_name = p_name != nil ? p_name : OXTNAME("Its own name");
 		r_size = 13;
 		r_style = 7;
 		r_font . fid = p_handle;
@@ -92,10 +92,10 @@ public:
 		return true;
 	}
 
-	bool listnames(MCStringRef p_type, MCListRef& r_names) override { return false; }
-	bool listsizes(MCStringRef p_name, MCListRef& r_sizes) override { return MCFontListAnySize(r_sizes); }
-	bool liststyles(MCStringRef p_name, uint2 p_size, MCListRef& r_styles) override { return false; }
-	bool listfaces(MCStringRef p_name, MCListRef& r_faces) override { return false; }
+	bool listnames(OXTStringRef p_type, OXTListRef& r_names) override { return false; }
+	bool listsizes(OXTStringRef p_name, OXTListRef& r_sizes) override { return OXTFontListAnySize(r_sizes); }
+	bool liststyles(OXTStringRef p_name, uint2 p_size, OXTListRef& r_styles) override { return false; }
+	bool listfaces(OXTStringRef p_name, OXTListRef& r_faces) override { return false; }
 
 private:
 	Counts& m_counts;
@@ -103,15 +103,15 @@ private:
 	bool m_printer_fonts;
 };
 
-std::string text(MCStringRef p_string)
+std::string text(OXTStringRef p_string)
 {
-	MCAutoStringRefAsUTF8String t_text;
+	OXTAutoStringRefAsUTF8String t_text;
 	return t_text . Lock(p_string) ? *t_text : "?";
 }
 
-std::string text(MCNameRef p_name)
+std::string text(OXTNameRef p_name)
 {
-	return text(MCNameGetString(p_name));
+	return text(OXTNameGetString(p_name));
 }
 
 } // namespace
@@ -121,12 +121,12 @@ class fontlist: public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 	}
 
 	void TearDown() override
 	{
-		MCFinalize();
+		OXTFinalize();
 	}
 
 	Counts m_counts;
@@ -135,18 +135,18 @@ protected:
 TEST_F(fontlist, each_font_is_made_once)
 {
 	{
-		MCFontlist t_list(new CountingFonts(m_counts, MCSystemFonts::kNoSizeIsASize, false));
+		OXTFontlist t_list(new CountingFonts(m_counts, OXTSystemFonts::kNoSizeIsASize, false));
 
-		MCFontStruct *t_arial = t_list . getfont(MCNAME("Arial"), 12, 0, False);
+		OXTFontStruct *t_arial = t_list . getfont(OXTNAME("Arial"), 12, 0, False);
 		ASSERT_TRUE(t_arial != nullptr);
 		EXPECT_EQ(t_arial -> size, 12);
 		EXPECT_EQ(t_arial -> m_ascent, 12);
-		EXPECT_EQ(t_list . getfont(MCNAME("Arial"), 12, 0, False), t_arial);
-		EXPECT_EQ(t_list . getfont(MCNAME("ARIAL"), 12, 0, False), t_arial);
+		EXPECT_EQ(t_list . getfont(OXTNAME("Arial"), 12, 0, False), t_arial);
+		EXPECT_EQ(t_list . getfont(OXTNAME("ARIAL"), 12, 0, False), t_arial);
 
-		EXPECT_NE(t_list . getfont(MCNAME("Arial"), 13, 0, False), t_arial);
-		EXPECT_NE(t_list . getfont(MCNAME("Arial"), 12, 1, False), t_arial);
-		EXPECT_NE(t_list . getfont(MCNAME("Arial,Unicode"), 12, 0, False), t_arial);
+		EXPECT_NE(t_list . getfont(OXTNAME("Arial"), 13, 0, False), t_arial);
+		EXPECT_NE(t_list . getfont(OXTNAME("Arial"), 12, 1, False), t_arial);
+		EXPECT_NE(t_list . getfont(OXTNAME("Arial,Unicode"), 12, 0, False), t_arial);
 		EXPECT_EQ(m_counts . made, (std::vector<std::string>{"Arial 12 0", "Arial 13 0", "Arial 12 1", "Arial,Unicode 12 0"}));
 		EXPECT_EQ(m_counts . unmade, 0);
 	}
@@ -158,75 +158,75 @@ TEST_F(fontlist, each_font_is_made_once)
 TEST_F(fontlist, fonts_for_paper_are_others_where_there_are_any)
 {
 	{
-		MCFontlist t_list(new CountingFonts(m_counts, MCSystemFonts::kNoSizeIsASize, true));
-		MCFontStruct *t_screen = t_list . getfont(MCNAME("Arial"), 12, 0, False);
-		MCFontStruct *t_paper = t_list . getfont(MCNAME("Arial"), 12, 0, True);
+		OXTFontlist t_list(new CountingFonts(m_counts, OXTSystemFonts::kNoSizeIsASize, true));
+		OXTFontStruct *t_screen = t_list . getfont(OXTNAME("Arial"), 12, 0, False);
+		OXTFontStruct *t_paper = t_list . getfont(OXTNAME("Arial"), 12, 0, True);
 		EXPECT_NE(t_screen, t_paper);
 		EXPECT_FALSE(t_screen -> printer);
 		EXPECT_TRUE(t_paper -> printer);
-		EXPECT_FALSE(MCFontStructToMCGFont(t_screen) . ideal);
-		EXPECT_TRUE(MCFontStructToMCGFont(t_paper) . ideal);
-		EXPECT_EQ(t_list . getfont(MCNAME("Arial"), 12, 0, True), t_paper);
+		EXPECT_FALSE(OXTFontStructToOXTGFont(t_screen) . ideal);
+		EXPECT_TRUE(OXTFontStructToOXTGFont(t_paper) . ideal);
+		EXPECT_EQ(t_list . getfont(OXTNAME("Arial"), 12, 0, True), t_paper);
 	}
 	EXPECT_EQ(m_counts . made, (std::vector<std::string>{"Arial 12 0", "Arial 12 0 printer"}));
 
 	m_counts . made . clear();
-	MCFontlist t_list(new CountingFonts(m_counts, MCSystemFonts::kNoSizeIsASize, false));
-	MCFontStruct *t_screen = t_list . getfont(MCNAME("Arial"), 12, 0, False);
-	EXPECT_EQ(t_list . getfont(MCNAME("Arial"), 12, 0, True), t_screen);
+	OXTFontlist t_list(new CountingFonts(m_counts, OXTSystemFonts::kNoSizeIsASize, false));
+	OXTFontStruct *t_screen = t_list . getfont(OXTNAME("Arial"), 12, 0, False);
+	EXPECT_EQ(t_list . getfont(OXTNAME("Arial"), 12, 0, True), t_screen);
 	EXPECT_FALSE(t_screen -> printer);
 	EXPECT_EQ(m_counts . made . size(), 1u);
 }
 
 TEST_F(fontlist, a_font_of_no_size)
 {
-	struct { MCSystemFonts::NoSize nosize; int same_style, other_style; } k_cases[] =
+	struct { OXTSystemFonts::NoSize nosize; int same_style, other_style; } k_cases[] =
 	{
 		// Which of the three below it is, or 3 for one more
-		{ MCSystemFonts::kNoSizeIsAnyOfTheName, 0, 0 },
-		{ MCSystemFonts::kNoSizeIsAnyOfTheStyle, 1, 3 },
-		{ MCSystemFonts::kNoSizeIsASize, 3, 3 },
+		{ OXTSystemFonts::kNoSizeIsAnyOfTheName, 0, 0 },
+		{ OXTSystemFonts::kNoSizeIsAnyOfTheStyle, 1, 3 },
+		{ OXTSystemFonts::kNoSizeIsASize, 3, 3 },
 	};
 	for (const auto& t_case : k_cases)
 	{
 		SCOPED_TRACE(t_case . nosize);
-		MCFontlist t_list(new CountingFonts(m_counts, t_case . nosize, false));
-		std::vector<MCFontStruct *> t_fonts;
-		t_fonts . push_back(t_list . getfont(MCNAME("Arial"), 12, 1, False));
-		t_fonts . push_back(t_list . getfont(MCNAME("Arial"), 14, 2, False));
-		t_fonts . push_back(t_list . getfont(MCNAME("Times"), 14, 3, False));
+		OXTFontlist t_list(new CountingFonts(m_counts, t_case . nosize, false));
+		std::vector<OXTFontStruct *> t_fonts;
+		t_fonts . push_back(t_list . getfont(OXTNAME("Arial"), 12, 1, False));
+		t_fonts . push_back(t_list . getfont(OXTNAME("Arial"), 14, 2, False));
+		t_fonts . push_back(t_list . getfont(OXTNAME("Times"), 14, 3, False));
 
-		auto t_which = [&](MCFontStruct *p_font) {
+		auto t_which = [&](OXTFontStruct *p_font) {
 			size_t i = 0;
 			while (i < t_fonts . size() && t_fonts[i] != p_font)
 				i++;
 			return (int)i;
 		};
-		EXPECT_EQ(t_which(t_list . getfont(MCNAME("Arial"), 0, 2, False)), t_case . same_style);
-		EXPECT_EQ(t_which(t_list . getfont(MCNAME("Arial"), 0, 4, False)), t_case . other_style);
+		EXPECT_EQ(t_which(t_list . getfont(OXTNAME("Arial"), 0, 2, False)), t_case . same_style);
+		EXPECT_EQ(t_which(t_list . getfont(OXTNAME("Arial"), 0, 4, False)), t_case . other_style);
 		// None has that name yet, so it is made, and then it is there
-		MCFontStruct *t_courier = t_list . getfont(MCNAME("Courier"), 0, 0, False);
+		OXTFontStruct *t_courier = t_list . getfont(OXTNAME("Courier"), 0, 0, False);
 		EXPECT_EQ(t_which(t_courier), 3);
-		EXPECT_EQ(t_list . getfont(MCNAME("Courier"), 0, 0, False), t_courier);
+		EXPECT_EQ(t_list . getfont(OXTNAME("Courier"), 0, 0, False), t_courier);
 	}
 }
 
 TEST_F(fontlist, a_font_says_what_it_was_asked_for_with)
 {
-	MCFontlist t_list(new CountingFonts(m_counts, MCSystemFonts::kNoSizeIsASize, true));
-	MCNameRef t_name = nil;
+	OXTFontlist t_list(new CountingFonts(m_counts, OXTSystemFonts::kNoSizeIsASize, true));
+	OXTNameRef t_name = nil;
 	uint2 t_size = 0, t_style = 0;
 	Boolean t_printer = False;
 
 	// Of an empty list, and of one that has others (it was asked for ever on Windows, and
 	// crashed the others)
-	MCFontStruct t_stranger;
+	OXTFontStruct t_stranger;
 	EXPECT_FALSE(t_list . getfontstructinfo(t_name, t_size, t_style, t_printer, &t_stranger));
-	t_list . getfont(MCNAME("Arial"), 12, 0, False);
+	t_list . getfont(OXTNAME("Arial"), 12, 0, False);
 	EXPECT_FALSE(t_list . getfontstructinfo(t_name, t_size, t_style, t_printer, &t_stranger));
 	EXPECT_FALSE(t_list . getfontstructinfo(t_name, t_size, t_style, t_printer, nil));
 
-	MCFontStruct *t_font = t_list . getfont(MCNAME("Times"), 14, 3, True);
+	OXTFontStruct *t_font = t_list . getfont(OXTNAME("Times"), 14, 3, True);
 	ASSERT_TRUE(t_list . getfontstructinfo(t_name, t_size, t_style, t_printer, t_font));
 	EXPECT_EQ(text(t_name), "Times");
 	EXPECT_EQ(t_size, 14);
@@ -238,12 +238,12 @@ TEST_F(fontlist, a_font_says_what_it_was_asked_for_with)
 TEST_F(fontlist, a_font_of_the_systems_own)
 {
 	{
-		MCFontlist t_list(new CountingFonts(m_counts, MCSystemFonts::kNoSizeIsAnyOfTheName, false));
-		MCFontStruct *t_font = t_list . getfontbyhandle((MCSysFontHandle)2000, nil);
+		OXTFontlist t_list(new CountingFonts(m_counts, OXTSystemFonts::kNoSizeIsAnyOfTheName, false));
+		OXTFontStruct *t_font = t_list . getfontbyhandle((OXTSysFontHandle)2000, nil);
 		ASSERT_TRUE(t_font != nullptr);
-		EXPECT_EQ(t_list . getfontbyhandle((MCSysFontHandle)2000, MCNAME("Another name")), t_font);
+		EXPECT_EQ(t_list . getfontbyhandle((OXTSysFontHandle)2000, OXTNAME("Another name")), t_font);
 
-		MCNameRef t_name = nil;
+		OXTNameRef t_name = nil;
 		uint2 t_size = 0, t_style = 0;
 		Boolean t_printer = True;
 		ASSERT_TRUE(t_list . getfontstructinfo(t_name, t_size, t_style, t_printer, t_font));
@@ -253,34 +253,34 @@ TEST_F(fontlist, a_font_of_the_systems_own)
 		EXPECT_FALSE(t_printer);
 
 		// Its name does not find it, with its size and style neither
-		EXPECT_NE(t_list . getfont(MCNAME("Its own name"), 13, 7, False), t_font);
-		EXPECT_NE(t_list . getfont(MCNAME("Its own name"), 0, 7, False), t_font);
+		EXPECT_NE(t_list . getfont(OXTNAME("Its own name"), 13, 7, False), t_font);
+		EXPECT_NE(t_list . getfont(OXTNAME("Its own name"), 0, 7, False), t_font);
 
-		MCFontStruct *t_named = t_list . getfontbyhandle((MCSysFontHandle)2001, MCNAME("(Menu)"));
+		OXTFontStruct *t_named = t_list . getfontbyhandle((OXTSysFontHandle)2001, OXTNAME("(Menu)"));
 		ASSERT_TRUE(t_list . getfontstructinfo(t_name, t_size, t_style, t_printer, t_named));
 		EXPECT_EQ(text(t_name), "(Menu)");
 
 		// A handle of a font that was made is that font, and any other is none
-		EXPECT_EQ(t_list . getfontbyhandle((MCSysFontHandle)1, nil), t_list . getfont(MCNAME("Its own name"), 13, 7, False));
-		EXPECT_EQ(t_list . getfontbyhandle((MCSysFontHandle)500, nil), nullptr);
+		EXPECT_EQ(t_list . getfontbyhandle((OXTSysFontHandle)1, nil), t_list . getfont(OXTNAME("Its own name"), 13, 7, False));
+		EXPECT_EQ(t_list . getfontbyhandle((OXTSysFontHandle)500, nil), nullptr);
 	}
 	EXPECT_EQ(m_counts . unmade, 1);
 }
 
 TEST_F(fontlist, a_system_without_fonts)
 {
-	MCFontlist t_list(nullptr);
-	EXPECT_EQ(t_list . getfont(MCNAME("Arial"), 12, 0, False), nullptr);
-	EXPECT_EQ(t_list . getfontbyhandle((MCSysFontHandle)2000, nil), nullptr);
+	OXTFontlist t_list(nullptr);
+	EXPECT_EQ(t_list . getfont(OXTNAME("Arial"), 12, 0, False), nullptr);
+	EXPECT_EQ(t_list . getfontbyhandle((OXTSysFontHandle)2000, nil), nullptr);
 
-	MCAutoListRef t_names;
-	EXPECT_FALSE(t_list . getfontnames(kMCEmptyString, &t_names));
-	EXPECT_FALSE(t_list . getfontsizes(kMCEmptyString, &t_names));
-	EXPECT_FALSE(t_list . getfontstyles(kMCEmptyString, 12, &t_names));
-	EXPECT_FALSE(t_list . getfontfaces(kMCEmptyString, &t_names));
+	OXTAutoListRef t_names;
+	EXPECT_FALSE(t_list . getfontnames(kOXTEmptyString, &t_names));
+	EXPECT_FALSE(t_list . getfontsizes(kOXTEmptyString, &t_names));
+	EXPECT_FALSE(t_list . getfontstyles(kOXTEmptyString, 12, &t_names));
+	EXPECT_FALSE(t_list . getfontfaces(kOXTEmptyString, &t_names));
 
-	EXPECT_EQ(MCFontStructToMCGFont(nil) . fid, nullptr);
-	EXPECT_EQ(MCFontStructToMCGFont(nil) . size, 0);
+	EXPECT_EQ(OXTFontStructToOXTGFont(nil) . fid, nullptr);
+	EXPECT_EQ(OXTFontStructToOXTGFont(nil) . size, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -301,10 +301,10 @@ TEST_F(fontlist, the_name_ends_before_a_comma)
 	};
 	for (const auto& t_case : k_names)
 	{
-		MCNewAutoNameRef t_asked;
-		ASSERT_TRUE(MCNameCreateWithNativeChars((const char_t *)t_case . asked, strlen(t_case . asked), &t_asked));
-		MCAutoStringRef t_name;
-		ASSERT_TRUE(MCFontNameWithoutEncoding(*t_asked, &t_name));
+		OXTNewAutoNameRef t_asked;
+		ASSERT_TRUE(OXTNameCreateWithNativeChars((const char_t *)t_case . asked, strlen(t_case . asked), &t_asked));
+		OXTAutoStringRef t_name;
+		ASSERT_TRUE(OXTFontNameWithoutEncoding(*t_asked, &t_name));
 		EXPECT_EQ(text(*t_name), t_case . name) << t_case . asked;
 	}
 }
@@ -312,9 +312,9 @@ TEST_F(fontlist, the_name_ends_before_a_comma)
 // In a web page the fontSizes were an error
 TEST_F(fontlist, any_size_is_a_zero)
 {
-	MCAutoListRef t_sizes;
-	ASSERT_TRUE(MCFontListAnySize(&t_sizes));
-	MCAutoStringRef t_text;
-	ASSERT_TRUE(MCListCopyAsString(*t_sizes, &t_text));
+	OXTAutoListRef t_sizes;
+	ASSERT_TRUE(OXTFontListAnySize(&t_sizes));
+	OXTAutoStringRef t_text;
+	ASSERT_TRUE(OXTListCopyAsString(*t_sizes, &t_text));
 	EXPECT_EQ(text(*t_text), "0");
 }

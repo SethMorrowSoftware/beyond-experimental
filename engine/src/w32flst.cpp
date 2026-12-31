@@ -148,31 +148,31 @@ static Language2FontCharset s_fontcharsetmap[] =
 };
 
 // OXT-Beyond: see w32dc.h. Defined here because the server engine compiles
-// this file (and not w32dc.cpp); its MCscreen is always a plain MCUIDC
+// this file (and not w32dc.cpp); its OXTscreen is always a plain OXTUIDC
 // (srvmain.cpp), whether or not there are windows. The DCs made here are made
-// as MCScreenDC::open makes its own.
-static bool MCWin32ScreenHasDCs(void)
+// as OXTScreenDC::open makes its own.
+static bool OXTWin32ScreenHasDCs(void)
 {
 #ifdef _SERVER
 	return false;
 #else
-	return MCStartupHasUI();
+	return OXTStartupHasUI();
 #endif
 }
 
-HDC MCWin32GetScreenSourceDC(void)
+HDC OXTWin32GetScreenSourceDC(void)
 {
-	if (MCWin32ScreenHasDCs())
-		return static_cast<MCScreenDC *>(MCscreen)->getsrchdc();
+	if (OXTWin32ScreenHasDCs())
+		return static_cast<OXTScreenDC *>(OXTscreen)->getsrchdc();
 
 	static HDC s_src_dc = CreateCompatibleDC(NULL);
 	return s_src_dc;
 }
 
-HDC MCWin32GetScreenDestinationDC(void)
+HDC OXTWin32GetScreenDestinationDC(void)
 {
-	if (MCWin32ScreenHasDCs())
-		return static_cast<MCScreenDC *>(MCscreen)->getdsthdc();
+	if (OXTWin32ScreenHasDCs())
+		return static_cast<OXTScreenDC *>(OXTscreen)->getdsthdc();
 
 	static HDC s_dst_dc = CreateCompatibleDC(NULL);
 	return s_dst_dc;
@@ -227,26 +227,26 @@ static void set_facename_for_message_font(LOGFONTW& x_logfont)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCWindowsFonts: public MCSystemFonts
+class OXTWindowsFonts: public OXTSystemFonts
 {
 public:
-	void make(MCNameRef p_name, uint2 p_size, uint2 p_style, bool p_printer, MCFontStruct& r_font) override;
-	void unmake(MCFontStruct& p_font) override;
+	void make(OXTNameRef p_name, uint2 p_size, uint2 p_style, bool p_printer, OXTFontStruct& r_font) override;
+	void unmake(OXTFontStruct& p_font) override;
 
 	bool hasprinterfonts(void) const override { return true; }
 
-	bool listnames(MCStringRef p_type, MCListRef& r_names) override;
-	bool listsizes(MCStringRef p_name, MCListRef& r_sizes) override;
-	bool liststyles(MCStringRef p_name, uint2 p_size, MCListRef& r_styles) override;
-	bool listfaces(MCStringRef p_name, MCListRef& r_faces) override;
+	bool listnames(OXTStringRef p_type, OXTListRef& r_names) override;
+	bool listsizes(OXTStringRef p_name, OXTListRef& r_sizes) override;
+	bool liststyles(OXTStringRef p_name, uint2 p_size, OXTListRef& r_styles) override;
+	bool listfaces(OXTStringRef p_name, OXTListRef& r_faces) override;
 };
 
-MCSystemFonts *MCSystemFonts::open(void)
+OXTSystemFonts *OXTSystemFonts::open(void)
 {
-	return new (nothrow) MCWindowsFonts;
+	return new (nothrow) OXTWindowsFonts;
 }
 
-void MCWindowsFonts::make(MCNameRef fname, uint2 size, uint2 style, bool printer, MCFontStruct& r_font)
+void OXTWindowsFonts::make(OXTNameRef fname, uint2 size, uint2 style, bool printer, OXTFontStruct& r_font)
 {
 	LOGFONTW logfont;
 	memset(&logfont, 0, sizeof(LOGFONTW));
@@ -259,28 +259,28 @@ void MCWindowsFonts::make(MCNameRef fname, uint2 size, uint2 style, bool printer
 	int32_t t_long_face_stretch = 5;
 	// the width of the face the font is made for (DWRITE_FONT_STRETCH; 5
 	// is normal), which the LOGFONT cannot hold, for DirectWrite
-	// (MCGFontSetPlatformFaceStretch)
+	// (OXTGFontSetPlatformFaceStretch)
 	int32_t t_face_stretch = 5;
 
     // Is the font name one of the special UI font names?
-    if (MCNameIsEqualToCaseless(fname, MCN_font_usertext))
+    if (OXTNameIsEqualToCaseless(fname, OXTN_font_usertext))
         set_facename_for_message_font(logfont);
-    else if (MCNameIsEqualToCaseless(fname, MCN_font_menutext))
+    else if (OXTNameIsEqualToCaseless(fname, OXTN_font_menutext))
         set_facename_for_menu_font(logfont);
-    else if (MCNameIsEqualToCaseless(fname, MCN_font_content))
+    else if (OXTNameIsEqualToCaseless(fname, OXTN_font_content))
         set_facename_for_message_font(logfont);
-    else if (MCNameIsEqualToCaseless(fname, MCN_font_message))
+    else if (OXTNameIsEqualToCaseless(fname, OXTN_font_message))
         set_facename_for_message_font(logfont);
-    else if (MCNameIsEqualToCaseless(fname, MCN_font_tooltip))
+    else if (OXTNameIsEqualToCaseless(fname, OXTN_font_tooltip))
         set_facename_for_status_font(logfont);
-    else if (MCNameIsEqualToCaseless(fname, MCN_font_system))
+    else if (OXTNameIsEqualToCaseless(fname, OXTN_font_system))
         set_facename_for_message_font(logfont);
     else
     {
         //parse font and encoding
-        MCAutoStringRef t_name;
-        MCAutoStringRefAsWString t_fname_wstr;
-        if (!MCFontNameWithoutEncoding(fname, &t_name) ||
+        OXTAutoStringRef t_name;
+        OXTAutoStringRefAsWString t_fname_wstr;
+        if (!OXTFontNameWithoutEncoding(fname, &t_name) ||
             !t_fname_wstr.Lock(*t_name))
             return;
 
@@ -290,12 +290,12 @@ void MCWindowsFonts::make(MCNameRef fname, uint2 size, uint2 style, bool printer
             // OXT-Beyond: a name of LF_FACESIZE characters or more, such as
             //   the face "Source Code Pro ExtraLight Italic" that
             //   fontNames("faces") lists, is that face's GDI family, weight
-            //   and slant (MCGFontResolvePlatformFaceName). Before, the font
+            //   and slant (OXTGFontResolvePlatformFaceName). Before, the font
             //   was left with no handle and no metrics; a long name that is
             //   no face now takes the default font, as an unknown name does.
-            MCAutoStringRef t_gdi_family;
-            MCAutoStringRefAsWString t_gdi_family_wstr;
-            if (MCGFontResolvePlatformFaceName(*t_name, weighttable[MCF_getweightint(style)], (style & FA_ITALIC) != 0,
+            OXTAutoStringRef t_gdi_family;
+            OXTAutoStringRefAsWString t_gdi_family_wstr;
+            if (OXTGFontResolvePlatformFaceName(*t_name, weighttable[OXTF_getweightint(style)], (style & FA_ITALIC) != 0,
                                                &t_gdi_family, t_long_face_weight, t_long_face_italic, t_long_face_stretch) &&
                 t_gdi_family_wstr.Lock(*t_gdi_family) &&
                 StringCchCopyW(logfont.lfFaceName, LF_FACESIZE, *t_gdi_family_wstr) == S_OK)
@@ -313,13 +313,13 @@ void MCWindowsFonts::make(MCNameRef fname, uint2 size, uint2 style, bool printer
 
 	// MW-2013-11-07: [[ Bug 11393 ]] 'printer' in the fontstruct now means use ideal
 	//   metrics for rendering and measuring.
-	// OXT-Beyond: MCWin32GetScreenSourceDC, which has a DC in no-UI mode
+	// OXT-Beyond: OXTWin32GetScreenSourceDC, which has a DC in no-UI mode
 	// too (w32dc.h); a garbage DC left the metrics below uninitialised.
-	hdc = MCWin32GetScreenSourceDC();
+	hdc = OXTWin32GetScreenSourceDC();
 	logfont.lfHeight = MulDiv(MulDiv(size, 7, 8),
 	                          SCREEN_WIDTH_FOR_FONT_USE, 72);
 
-	logfont.lfWeight = weighttable[MCF_getweightint(style)];
+	logfont.lfWeight = weighttable[OXTF_getweightint(style)];
 	if (style & FA_ITALIC)
 		logfont.lfItalic = TRUE;
 	if (t_long_face)
@@ -350,16 +350,16 @@ void MCWindowsFonts::make(MCNameRef fname, uint2 size, uint2 style, bool printer
 		//   knows as a face ("Segoe UI Semibold Italic", "Bahnschrift Light
 		//   Condensed") is that face's GDI family, weight and slant, so that
 		//   GDI's metrics, which lay the lines out, are the face's
-		//   (MCGFontResolvePlatformFaceName, libgraphics/src/directwrite-skia.cpp)
-		MCAutoStringRef t_gdi_family;
+		//   (OXTGFontResolvePlatformFaceName, libgraphics/src/directwrite-skia.cpp)
+		OXTAutoStringRef t_gdi_family;
 		int32_t t_face_weight = 0;
 		bool t_face_italic = false;
 		int32_t t_face_width = 5;
-		MCAutoStringRef t_requested;
-		if (MCStringCreateWithWString(logfont.lfFaceName, &t_requested) &&
-			MCGFontResolvePlatformFaceName(*t_requested, logfont.lfWeight, logfont.lfItalic != 0, &t_gdi_family, t_face_weight, t_face_italic, t_face_width))
+		OXTAutoStringRef t_requested;
+		if (OXTStringCreateWithWString(logfont.lfFaceName, &t_requested) &&
+			OXTGFontResolvePlatformFaceName(*t_requested, logfont.lfWeight, logfont.lfItalic != 0, &t_gdi_family, t_face_weight, t_face_italic, t_face_width))
 		{
-			MCAutoStringRefAsWString t_gdi_family_wstr;
+			OXTAutoStringRefAsWString t_gdi_family_wstr;
 			LOGFONTW t_face_logfont = logfont;
 			if (t_gdi_family_wstr.Lock(*t_gdi_family) &&
 				StringCchCopyW(t_face_logfont.lfFaceName, LF_FACESIZE, *t_gdi_family_wstr) == S_OK)
@@ -409,9 +409,9 @@ void MCWindowsFonts::make(MCNameRef fname, uint2 size, uint2 style, bool printer
 
 	TEXTMETRICW tm;
 	GetTextMetricsW(hdc, &tm);
-	r_font.fid = (MCSysFontHandle)newfont;
+	r_font.fid = (OXTSysFontHandle)newfont;
 	r_font.typeface = newfont;
-	MCGFontSetPlatformFaceStretch(newfont, t_face_stretch);
+	OXTGFontSetPlatformFaceStretch(newfont, t_face_stretch);
     
     // We divide the internal leading evenly over ascent and descent. This is
     // done because we need to account for it but the text layout code doesn't
@@ -422,35 +422,35 @@ void MCWindowsFonts::make(MCNameRef fname, uint2 size, uint2 style, bool printer
     r_font.m_xheight = tm.tmAveCharWidth;
 }
 
-void MCWindowsFonts::unmake(MCFontStruct& p_font)
+void OXTWindowsFonts::unmake(OXTFontStruct& p_font)
 {
-	if (!MCStartupHasUI())
+	if (!OXTStartupHasUI())
 		return;
 	// before the handle can be made again for another font
-	MCGFontSetPlatformFaceStretch(p_font.fid, 5);
+	OXTGFontSetPlatformFaceStretch(p_font.fid, 5);
 	DeleteObject((HFONT)p_font.fid);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static compare_t _MCFontListCompareNames(const MCValueRef *p_left, const MCValueRef *p_right)
+static compare_t _OXTFontListCompareNames(const OXTValueRef *p_left, const OXTValueRef *p_right)
 {
-	MCAssert(MCValueGetTypeCode(*p_left) == kMCValueTypeCodeString);
-	MCAssert(MCValueGetTypeCode(*p_right) == kMCValueTypeCodeString);
+	OXTAssert(OXTValueGetTypeCode(*p_left) == kOXTValueTypeCodeString);
+	OXTAssert(OXTValueGetTypeCode(*p_right) == kOXTValueTypeCodeString);
 
-	return MCStringCompareTo(MCStringRef(*p_left), MCStringRef(*p_right), kMCStringOptionCompareExact);
+	return OXTStringCompareTo(OXTStringRef(*p_left), OXTStringRef(*p_right), kOXTStringOptionCompareExact);
 }
 
-static compare_t _MCFontListCompareNamesCaseless(const MCValueRef *p_left, const MCValueRef *p_right)
+static compare_t _OXTFontListCompareNamesCaseless(const OXTValueRef *p_left, const OXTValueRef *p_right)
 {
-	return MCStringCompareTo(MCStringRef(*p_left), MCStringRef(*p_right), kMCStringOptionCompareCaseless);
+	return OXTStringCompareTo(OXTStringRef(*p_left), OXTStringRef(*p_right), kOXTStringOptionCompareCaseless);
 }
 
-bool MCWindowsFonts::listnames(MCStringRef p_type, MCListRef& r_names)
+bool OXTWindowsFonts::listnames(OXTStringRef p_type, OXTListRef& r_names)
 {
-	if (!MCStartupHasUI())
+	if (!OXTStartupHasUI())
 	{
-		r_names = MCValueRetain(kMCEmptyList);
+		r_names = OXTValueRetain(kOXTEmptyList);
 		return true;
 	}
 
@@ -458,31 +458,31 @@ bool MCWindowsFonts::listnames(MCStringRef p_type, MCListRef& r_names)
 	//   names a textFont finds it by (its full name, its family and face
 	//   names, its GDI family), sorted, with no name twice. Any other type is
 	//   as it was (LiveCode bug 21804: the families alone)
-	bool t_faces = MCStringIsEqualToCString(p_type, "faces", kMCCompareCaseless);
+	bool t_faces = OXTStringIsEqualToCString(p_type, "faces", kOXTCompareCaseless);
 
-	MCAutoProperListRef t_names;
-	if (t_faces ? !MCGFontGetPlatformFaceList(&t_names) : !MCGFontGetPlatformFontList(&t_names))
+	OXTAutoProperListRef t_names;
+	if (t_faces ? !OXTGFontGetPlatformFaceList(&t_names) : !OXTGFontGetPlatformFontList(&t_names))
 		return false;
 
-	MCAssert(MCProperListIsListOfType(*t_names, kMCValueTypeCodeString));
+	OXTAssert(OXTProperListIsListOfType(*t_names, kOXTValueTypeCodeString));
 	// sort list (of strings) alphabetically
-	if (!MCProperListSort(*t_names, false, t_faces ? _MCFontListCompareNamesCaseless : _MCFontListCompareNames))
+	if (!OXTProperListSort(*t_names, false, t_faces ? _OXTFontListCompareNamesCaseless : _OXTFontListCompareNames))
 		return false;
 
-	MCAutoListRef t_name_list;
-	if (!MCListCreateMutable('\n', &t_name_list))
+	OXTAutoListRef t_name_list;
+	if (!OXTListCreateMutable('\n', &t_name_list))
 		return false;
 
-	MCStringRef t_last = nil;
+	OXTStringRef t_last = nil;
 	uintptr_t t_index = 0;
-	MCValueRef t_element = nil;
-	while (MCProperListIterate(*t_names, t_index, t_element))
+	OXTValueRef t_element = nil;
+	while (OXTProperListIterate(*t_names, t_index, t_element))
 	{
-		if (t_faces && t_last != nil && MCStringIsEqualTo(t_last, MCStringRef(t_element), kMCStringOptionCompareCaseless))
+		if (t_faces && t_last != nil && OXTStringIsEqualTo(t_last, OXTStringRef(t_element), kOXTStringOptionCompareCaseless))
 			continue;
-		if (!MCListAppend(*t_name_list, t_element))
+		if (!OXTListAppend(*t_name_list, t_element))
 			return false;
-		t_last = MCStringRef(t_element);
+		t_last = OXTStringRef(t_element);
 	}
 
 	r_names = t_name_list.Take();
@@ -491,61 +491,61 @@ bool MCWindowsFonts::listnames(MCStringRef p_type, MCListRef& r_names)
 
 // OXT-Beyond: fontStyles(name, size, "faces"): the face names of the family
 //   (or of the face's family) as DirectWrite names them
-bool MCWindowsFonts::listfaces(MCStringRef p_name, MCListRef& r_faces)
+bool OXTWindowsFonts::listfaces(OXTStringRef p_name, OXTListRef& r_faces)
 {
-	if (!MCStartupHasUI())
+	if (!OXTStartupHasUI())
 	{
-		r_faces = MCValueRetain(kMCEmptyList);
+		r_faces = OXTValueRetain(kOXTEmptyList);
 		return true;
 	}
 
-	MCAutoProperListRef t_styles;
-	if (!MCGFontGetPlatformFaceStyles(p_name, &t_styles))
+	OXTAutoProperListRef t_styles;
+	if (!OXTGFontGetPlatformFaceStyles(p_name, &t_styles))
 		return false;
 
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
 	uintptr_t t_index = 0;
-	MCValueRef t_element = nil;
-	while (MCProperListIterate(*t_styles, t_index, t_element))
-		if (!MCListAppend(*t_list, t_element))
+	OXTValueRef t_element = nil;
+	while (OXTProperListIterate(*t_styles, t_index, t_element))
+		if (!OXTListAppend(*t_list, t_element))
 			return false;
 
 	r_faces = t_list.Take();
 	return true;
 }
 
-bool MCWindowsFonts::listsizes(MCStringRef p_name, MCListRef& r_sizes)
+bool OXTWindowsFonts::listsizes(OXTStringRef p_name, OXTListRef& r_sizes)
 {
-	if (!MCStartupHasUI())
+	if (!OXTStartupHasUI())
 	{
-		r_sizes = MCValueRetain(kMCEmptyList);
+		r_sizes = OXTValueRetain(kOXTEmptyList);
 		return true;
 	}
 
 	// All DirectWrite fonts are scalable, so size is always 0.
-	return MCFontListAnySize(r_sizes);
+	return OXTFontListAnySize(r_sizes);
 }
 
-bool MCWindowsFonts::liststyles(MCStringRef p_name, uint2 p_size, MCListRef& r_styles)
+bool OXTWindowsFonts::liststyles(OXTStringRef p_name, uint2 p_size, OXTListRef& r_styles)
 {
-	if (!MCStartupHasUI())
+	if (!OXTStartupHasUI())
 	{
-		r_styles = MCValueRetain(kMCEmptyList);
+		r_styles = OXTValueRetain(kOXTEmptyList);
 		return true;
 	}
 
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
 	bool t_success = true;
-	t_success = MCListAppend(*t_list, MCN_plain) &&
-		MCListAppend(*t_list, MCN_bold) &&
-		MCListAppend(*t_list, MCN_italic) &&
-		MCListAppend(*t_list, MCN_bold_italic);
+	t_success = OXTListAppend(*t_list, OXTN_plain) &&
+		OXTListAppend(*t_list, OXTN_bold) &&
+		OXTListAppend(*t_list, OXTN_italic) &&
+		OXTListAppend(*t_list, OXTN_bold_italic);
 
-	return t_success && MCListCopy(*t_list, r_styles);
+	return t_success && OXTListCopy(*t_list, r_styles);
 }

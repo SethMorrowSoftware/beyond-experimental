@@ -48,12 +48,12 @@ namespace x11
 ////////////////////////////////////////////////////////////////////////////////
 
 // Another program comes to the front, or this one does again
-void MCScreenDC::hidebackdrop(bool p_hide)
+void OXTScreenDC::hidebackdrop(bool p_hide)
 {
 	if (!backdrop_active || p_hide == m_backdrop_away)
 		return;
 
-	if (p_hide && !MCInterfaceWindowSettings() . hide_backdrop)
+	if (p_hide && !OXTInterfaceWindowSettings() . hide_backdrop)
 		return;
 
 	m_backdrop_away = p_hide;
@@ -61,11 +61,11 @@ void MCScreenDC::hidebackdrop(bool p_hide)
 		gdk_window_hide(backdrop);
 	else
 		showbackdrop();
-	MCOpenStacksPutOnBackdrop();
+	OXTOpenStacksPutOnBackdrop();
 }
 
 
-void MCScreenDC::createbackdrop_window(void)
+void OXTScreenDC::createbackdrop_window(void)
 {
 	GdkWindowAttr gdkwa;
     gdkwa.event_mask = GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK | GDK_FOCUS_CHANGE_MASK
@@ -80,11 +80,11 @@ void MCScreenDC::createbackdrop_window(void)
     gdkwa.window_type = GDK_WINDOW_TOPLEVEL;
     
     backdrop = gdk_window_new(getroot(), &gdkwa, GDK_WA_VISUAL);
-    gdk_display_sync(MCLinuxGetDisplay());
+    gdk_display_sync(OXTLinuxGetDisplay());
 }
 
 
-void MCScreenDC::enablebackdrop(void)
+void OXTScreenDC::enablebackdrop(void)
 {
 	if (backdrop_active)
 		return;
@@ -96,12 +96,12 @@ void MCScreenDC::enablebackdrop(void)
 		showbackdrop();
 	}
     // MDW [17323] - refresh *after* the gdk calls
-    MCOpenStacksPutOnBackdrop();
+    OXTOpenStacksPutOnBackdrop();
 	raisestacks(DNULL);
 }
 
 // Its window has no frame, covers all screens and comes below the stacks
-void MCScreenDC::showbackdrop(void)
+void OXTScreenDC::showbackdrop(void)
 {
 	gdk_window_set_functions(backdrop, GdkWMFunction(0));
 	gdk_window_set_decorations(backdrop, GdkWMDecoration(0));
@@ -115,7 +115,7 @@ void MCScreenDC::showbackdrop(void)
 // OXT-Beyond: is the stack's window one the keyboard can be given to: open,
 // shown, not iconified and mapped on the screen, in a mode a window takes the
 // keys in (not a menu, a popup or a tooltip).
-static bool backdrop_focus_candidate(MCStack *p_stack, bool p_modal)
+static bool backdrop_focus_candidate(OXTStack *p_stack, bool p_modal)
 {
     if (p_stack == nil || !p_stack->getopened() || p_stack->isiconic() || !p_stack->isvisible(false))
         return false;
@@ -132,14 +132,14 @@ static bool backdrop_focus_candidate(MCStack *p_stack, bool p_modal)
 // it. But Openbox looks for the latter only when it raises a window, so the backdrop is in front
 // of the stacks where a panel keeps an edge of the screen free (without one it takes a window as
 // large as the screen for one that is full screen). p_active is the one that comes last, if any
-void MCScreenDC::raisestacks(Window p_active)
+void OXTScreenDC::raisestacks(Window p_active)
 {
-	if (!isbackdropshown() || !m_application_has_focus || MCOpenStacksGetCount() == 0)
+	if (!isbackdropshown() || !m_application_has_focus || OXTOpenStacksGetCount() == 0)
 		return;
 
-	for (uindex_t i = MCOpenStacksGetCount(); i > 0; i--)
+	for (uindex_t i = OXTOpenStacksGetCount(); i > 0; i--)
 	{
-		MCStack *t_stack = MCOpenStacksGet(i - 1);
+		OXTStack *t_stack = OXTOpenStacksGet(i - 1);
 		if (backdrop_focus_candidate(t_stack, false))
 			raisewindow(t_stack -> getwindow());
 	}
@@ -148,13 +148,13 @@ void MCScreenDC::raisestacks(Window p_active)
 		raisewindow(p_active);
 }
 
-void MCScreenDC::placebackdrop(void)
+void OXTScreenDC::placebackdrop(void)
 {
 	if (backdrop != DNULL)
 		gdk_window_move_resize(backdrop, 0, 0, device_getwidth(), device_getheight());
 }
 
-void MCScreenDC::disablebackdrop(void)
+void OXTScreenDC::disablebackdrop(void)
 {
 	if (!backdrop_active)
 		return;
@@ -163,13 +163,13 @@ void MCScreenDC::disablebackdrop(void)
 
 	if (backdrop != DNULL)
 		gdk_window_hide(backdrop);
-	MCOpenStacksPutOnBackdrop();
+	OXTOpenStacksPutOnBackdrop();
 }
 
 #ifdef _LINUX_GTK3
 // The pixel of an opaque colour on a TrueColor visual. On one with alpha, the
 // bits that no colour uses are the alpha's, and are set, as GDK 2 set them
-static unsigned long MCLinuxGetPixel(GdkVisual *p_visual, const MCColor& p_colour)
+static unsigned long OXTLinuxGetPixel(GdkVisual *p_visual, const OXTColor& p_colour)
 {
     guint32 t_mask;
     gint t_shift, t_bits;
@@ -189,15 +189,15 @@ static unsigned long MCLinuxGetPixel(GdkVisual *p_visual, const MCColor& p_colou
 }
 #endif
 
-bool MCPatternToX11Pixmap(MCPatternRef p_pattern, Pixmap &r_pixmap);
-void MCScreenDC::configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern)
+bool OXTPatternToX11Pixmap(OXTPatternRef p_pattern, Pixmap &r_pixmap);
+void OXTScreenDC::configurebackdrop(const OXTColor& p_colour, OXTPatternRef p_pattern)
 {
 	// IM-2014-04-15: [[ Bug 11603 ]] Convert pattern to Pixmap for use with XSetWindowAttributes structure
 	freepixmap(m_backdrop_pixmap);
     m_backdrop_pixmap = NULL;
 	
 	if (p_pattern != nil)
-		/* UNCHECKED */ MCPatternToX11Pixmap(p_pattern, m_backdrop_pixmap);
+		/* UNCHECKED */ OXTPatternToX11Pixmap(p_pattern, m_backdrop_pixmap);
 		
 	if ( backdrop == DNULL ) 
 		createbackdrop_window();
@@ -207,7 +207,7 @@ void MCScreenDC::configurebackdrop(const MCColor& p_colour, MCPatternRef p_patte
         backdropcolor = p_colour;
     }
 	else
-		MCColorSetPixel(backdropcolor, 0);
+		OXTColorSetPixel(backdropcolor, 0);
 	
     if (backdrop == DNULL)
         return;
@@ -225,7 +225,7 @@ void MCScreenDC::configurebackdrop(const MCColor& p_colour, MCPatternRef p_patte
 		x11::XSetWindowBackgroundPixmap(t_xdisplay, t_xwindow, x11::cairo_xlib_surface_get_drawable(m_backdrop_pixmap));
 	}
 	else
-		x11::XSetWindowBackground(t_xdisplay, t_xwindow, MCLinuxGetPixel(gdk_window_get_visual(backdrop), p_colour));
+		x11::XSetWindowBackground(t_xdisplay, t_xwindow, OXTLinuxGetPixel(gdk_window_get_visual(backdrop), p_colour));
 	x11::XClearWindow(t_xdisplay, t_xwindow);
 #else
 	if (m_backdrop_pixmap != DNULL)
@@ -245,14 +245,14 @@ void MCScreenDC::configurebackdrop(const MCColor& p_colour, MCPatternRef p_patte
     gdk_window_clear(backdrop);
 #endif
 
-	MCOpenStacksPutOnBackdrop();
+	OXTOpenStacksPutOnBackdrop();
 }
 
 
-void MCScreenDC::assignbackdrop(Window_mode p_mode, Window p_window)
+void OXTScreenDC::assignbackdrop(Window_mode p_mode, Window p_window)
 {
-	extern bool MCLinuxPaletteStaysWithOwner(Window p_window);
-	if (p_mode == WM_PALETTE && MCLinuxPaletteStaysWithOwner(p_window))
+	extern bool OXTLinuxPaletteStaysWithOwner(Window p_window);
+	if (p_mode == WM_PALETTE && OXTLinuxPaletteStaysWithOwner(p_window))
 		return;
 
 	if (p_mode <= WM_PALETTE && backdrop != DNULL)
@@ -265,7 +265,7 @@ void MCScreenDC::assignbackdrop(Window_mode p_mode, Window p_window)
 }
 
 
-void MCScreenDC::destroybackdrop()
+void OXTScreenDC::destroybackdrop()
 {
 	if (backdrop != DNULL)
 	{
@@ -290,19 +290,19 @@ void MCScreenDC::destroybackdrop()
 // A modal dialog first, then the topStack, then the frontmost other stack on
 // the screen, one that is not a palette before a palette; nil when no stack
 // is on the screen (the keys then stay in the backdrop, as before).
-Window MCLinuxGetFocusOfBackdrop(void)
+Window OXTLinuxGetFocusOfBackdrop(void)
 {
-    for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
-        if (backdrop_focus_candidate(MCOpenStacksGet(i), true))
-            return MCOpenStacksGet(i)->getwindow();
+    for (uindex_t i = 0; i < OXTOpenStacksGetCount(); i++)
+        if (backdrop_focus_candidate(OXTOpenStacksGet(i), true))
+            return OXTOpenStacksGet(i)->getwindow();
 
-    if (MCTopStackGet() != nil && backdrop_focus_candidate(MCTopStackGet(), false))
-        return MCTopStackGet()->getwindow();
+    if (OXTTopStackGet() != nil && backdrop_focus_candidate(OXTTopStackGet(), false))
+        return OXTTopStackGet()->getwindow();
 
     Window t_palette = nil;
-    for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
+    for (uindex_t i = 0; i < OXTOpenStacksGetCount(); i++)
     {
-        MCStack *t_stack = MCOpenStacksGet(i);
+        OXTStack *t_stack = OXTOpenStacksGet(i);
         if (backdrop_focus_candidate(t_stack, false))
         {
             if (t_stack->getmode() != WM_PALETTE)

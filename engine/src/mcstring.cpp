@@ -25,7 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcstring.h"
 #include "revbuild.h"
 
-const uint1 MCisotranslations[256] =
+const uint1 OXTisotranslations[256] =
     {
 		  0,   1,   2,   3,   4,   5,   6,   7,   8,   9,  10,  11,  12,  13, 173, 176,
 		178, 179, 182, 183, 184, 185, 186, 189, 195, 197,  26, 198, 215, 218, 222, 223,
@@ -45,7 +45,7 @@ const uint1 MCisotranslations[256] =
 		 19, 150, 152, 151, 153, 155, 154, 214, 191, 157, 156, 158, 159,  20,  21, 216
     };
 
-const uint1 MCmactranslations[256] =
+const uint1 OXTmactranslations[256] =
     {
           0, 138, 154, 166, 173, 178, 179, 185,   8,   9,  10, 188, 189,  13, 190, 208,
 		215, 221, 222, 240, 253, 254,  22,  23,  24,  25,  26,  27,  28,  29,  30,  31,
@@ -66,7 +66,7 @@ const uint1 MCmactranslations[256] =
     };
 
 
-const char * const MCtoolnames[] =
+const char * const OXTtoolnames[] =
     {
         "undefined", "browse", "brush", "bucket",
         "button", "curve", "dropper", "eraser",
@@ -77,993 +77,993 @@ const char * const MCtoolnames[] =
         "select", "spray", "text"
     };
 
-const uint4 MCbuildnumber = MC_BUILD_REVISION;
+const uint4 OXTbuildnumber = OXT_BUILD_REVISION;
 
-const char * const MCcopystring = "Copy of ";
-const char * const MCstandardstring = "standard";
-const char * const MCdialogstring = "dialog";
-const char * const MCmovablestring = "movable";
-const char * const MCpalettestring = "palette";
-const char * const MCmodalstring = "modal";
-const char * const MCsheetstring = "sheet";
-const char * const MCdrawerstring = "drawer";
-const char * const MCmodelessstring = "modeless";
-const char * const MCtoplevelstring = "toplevel";
-const char * const MCtransparentstring = "transparent";
-const char * const MCopaquestring = "opaque";
-const char * const MCrectanglestring = "rectangle";
-const char * const MCshadowstring = "shadow";
-const char * const MCscrollingstring = "scrolling";
-const char * const MCroundrectstring = "roundrect";
-const char * const MCcheckboxstring = "checkbox";
-const char * const MCradiobuttonstring = "radiobutton";
-const char * const MClinestring = "line";
-const char * const MCpolygonstring = "polygon";
-const char * const MCarcstring = "arc";
-const char * const MCovalstring = "oval";
-const char * const MCregularstring = "regular";
-const char * const MCcurvestring = "curve";
-const char * const MCtextstring = "text";
-const char * const MCleftstring = "left";
-const char * const MCcenterstring = "center";
-const char * const MCrightstring = "right";
-const char * const MCjustifystring = "justify";
-const char * const MCplainstring = "plain";
-const char * const MCmixedstring = "mixed";
-const char * const MCboxstring = "box";
-const char * const MCthreedboxstring = "threedbox";
-const char * const MCunderlinestring = "underline";
-const char * const MCstrikeoutstring = "strikeout";
-const char * const MCgroupstring = "group";
-const char * const MClinkstring = "link";
-const char * const MCtruestring = "true";
-const char * const MCfalsestring = "false";
-const char * const MCdownstring = "down";
-const char * const MCupstring = "up";
-const char * const MCshiftstring = "shift";
-const char * const MCcommandstring = "command";
-const char * const MCcontrolstring = "control";
-const char * const MCmod1string = "alt";
-const char * const MCpulldownstring = "pulldown";
-const char * const MCpopupstring = "popup";
-const char * const MCoptionstring = "option";
-const char * const MCcascadestring = "cascade";
-const char * const MCcombostring = "combobox";
-const char * const MCtabstring = "tabbed";
-const char * const MCstackstring = "stack";
-const char * const MCaudiostring = "audioclip";
-const char * const MCvideostring = "videoclip";
-const char * const MCdefaultstring = "default";
-const char * const MCtitlestring = "title";
-const char * const MCmenustring = "menu";
-const char * const MCminimizestring = "minimize";
-const char * const MCmaximizestring = "maximize";
-const char * const MCclosestring = "close";
-const char * const MCmetalstring = "metal";
-const char * const MCutilitystring = "system";
-const char * const MCnoshadowstring = "noshadow";
-const char * const MCbackgroundstring = "background";
-const char * const MCforcetaskbarstring = "forcetaskbar";
-const char * const MCunicodestring = "unicode";
-const char * const MCnativestring = "native";
+const char * const OXTcopystring = "Copy of ";
+const char * const OXTstandardstring = "standard";
+const char * const OXTdialogstring = "dialog";
+const char * const OXTmovablestring = "movable";
+const char * const OXTpalettestring = "palette";
+const char * const OXTmodalstring = "modal";
+const char * const OXTsheetstring = "sheet";
+const char * const OXTdrawerstring = "drawer";
+const char * const OXTmodelessstring = "modeless";
+const char * const OXTtoplevelstring = "toplevel";
+const char * const OXTtransparentstring = "transparent";
+const char * const OXTopaquestring = "opaque";
+const char * const OXTrectanglestring = "rectangle";
+const char * const OXTshadowstring = "shadow";
+const char * const OXTscrollingstring = "scrolling";
+const char * const OXTroundrectstring = "roundrect";
+const char * const OXTcheckboxstring = "checkbox";
+const char * const OXTradiobuttonstring = "radiobutton";
+const char * const OXTlinestring = "line";
+const char * const OXTpolygonstring = "polygon";
+const char * const OXTarcstring = "arc";
+const char * const OXTovalstring = "oval";
+const char * const OXTregularstring = "regular";
+const char * const OXTcurvestring = "curve";
+const char * const OXTtextstring = "text";
+const char * const OXTleftstring = "left";
+const char * const OXTcenterstring = "center";
+const char * const OXTrightstring = "right";
+const char * const OXTjustifystring = "justify";
+const char * const OXTplainstring = "plain";
+const char * const OXTmixedstring = "mixed";
+const char * const OXTboxstring = "box";
+const char * const OXTthreedboxstring = "threedbox";
+const char * const OXTunderlinestring = "underline";
+const char * const OXTstrikeoutstring = "strikeout";
+const char * const OXTgroupstring = "group";
+const char * const OXTlinkstring = "link";
+const char * const OXTtruestring = "true";
+const char * const OXTfalsestring = "false";
+const char * const OXTdownstring = "down";
+const char * const OXTupstring = "up";
+const char * const OXTshiftstring = "shift";
+const char * const OXTcommandstring = "command";
+const char * const OXTcontrolstring = "control";
+const char * const OXTmod1string = "alt";
+const char * const OXTpulldownstring = "pulldown";
+const char * const OXTpopupstring = "popup";
+const char * const OXToptionstring = "option";
+const char * const OXTcascadestring = "cascade";
+const char * const OXTcombostring = "combobox";
+const char * const OXTtabstring = "tabbed";
+const char * const OXTstackstring = "stack";
+const char * const OXTaudiostring = "audioclip";
+const char * const OXTvideostring = "videoclip";
+const char * const OXTdefaultstring = "default";
+const char * const OXTtitlestring = "title";
+const char * const OXTmenustring = "menu";
+const char * const OXTminimizestring = "minimize";
+const char * const OXTmaximizestring = "maximize";
+const char * const OXTclosestring = "close";
+const char * const OXTmetalstring = "metal";
+const char * const OXTutilitystring = "system";
+const char * const OXTnoshadowstring = "noshadow";
+const char * const OXTbackgroundstring = "background";
+const char * const OXTforcetaskbarstring = "forcetaskbar";
+const char * const OXTunicodestring = "unicode";
+const char * const OXTnativestring = "native";
 
-const char * const MCcardstring = "card";
-const char * const MCbuttonstring = "button";
-const char * const MCgraphicstring = "graphic";
-const char * const MCepsstring = "EPS";
-const char * const MCscrollbarstring = "scrollbar";
-const char * const MCplayerstring = "player";
-const char * const MCscalestring = "scale";
-const char * const MCprogressstring = "progress";
-const char * const MCimagestring = "image";
-const char * const MCfieldstring = "field";
-const char * const MCcolorstring = "colorPalette";
-const char * const MCmagnifierstring = "magnifier";
-const char * const MCwidgetstring = "widget";
+const char * const OXTcardstring = "card";
+const char * const OXTbuttonstring = "button";
+const char * const OXTgraphicstring = "graphic";
+const char * const OXTepsstring = "EPS";
+const char * const OXTscrollbarstring = "scrollbar";
+const char * const OXTplayerstring = "player";
+const char * const OXTscalestring = "scale";
+const char * const OXTprogressstring = "progress";
+const char * const OXTimagestring = "image";
+const char * const OXTfieldstring = "field";
+const char * const OXTcolorstring = "colorPalette";
+const char * const OXTmagnifierstring = "magnifier";
+const char * const OXTwidgetstring = "widget";
 
-const char * const MCnotfoundstring = "not found";
-const char * const MCplatformstring = PLATFORM_STRING;
-const char * const MClnfamstring = "Appearance Manager";
-const char * const MClnfmacstring = "Macintosh";
-const char * const MClnfmotifstring = "Motif";
-const char * const MClnfwinstring = "Windows 95";
-const char * const MCuntitledstring = "Untitled";
+const char * const OXTnotfoundstring = "not found";
+const char * const OXTplatformstring = PLATFORM_STRING;
+const char * const OXTlnfamstring = "Appearance Manager";
+const char * const OXTlnfmacstring = "Macintosh";
+const char * const OXTlnfmotifstring = "Motif";
+const char * const OXTlnfwinstring = "Windows 95";
+const char * const OXTuntitledstring = "Untitled";
 // MW-2012-08-29: [[ Bug 10309 ]] Update 'applicationstring' to be 'LiveCode'.
-const char * const MCapplicationstring = "livecode";
-const char * const MCanswernamestring = "Answer Dialog";
-const char * const MCasknamestring = "Ask Dialog";
-const char * const MCfsnamestring = "File Selector";
-const char * const MCcsnamestring = "Color Chooser";
-const char * const MChelpnamestring = "Help";
-const char * const MChomenamestring = "Home";
-const char * const MChcstatnamestring = "HyperCard Import Status";
-const char * const MCmessagenamestring = "Message Box";
-const char * const MCdonestring = "done";
-const char * const MCnullstring = "";
-const char * const MCintersectstring = "intersect";
-const char * const MCsurroundstring = "surround";
-const char * const MCtopstring = "top";
-const char * const MCbottomstring = "bottom";
-const char * const MCcancelstring = "Cancel";
+const char * const OXTapplicationstring = "livecode";
+const char * const OXTanswernamestring = "Answer Dialog";
+const char * const OXTasknamestring = "Ask Dialog";
+const char * const OXTfsnamestring = "File Selector";
+const char * const OXTcsnamestring = "Color Chooser";
+const char * const OXThelpnamestring = "Help";
+const char * const OXThomenamestring = "Home";
+const char * const OXThcstatnamestring = "HyperCard Import Status";
+const char * const OXTmessagenamestring = "Message Box";
+const char * const OXTdonestring = "done";
+const char * const OXTnullstring = "";
+const char * const OXTintersectstring = "intersect";
+const char * const OXTsurroundstring = "surround";
+const char * const OXTtopstring = "top";
+const char * const OXTbottomstring = "bottom";
+const char * const OXTcancelstring = "Cancel";
 
-const char * const MCtextalignstrings[] = { MCleftstring, MCcenterstring, MCrightstring, MCjustifystring };
+const char * const OXTtextalignstrings[] = { OXTleftstring, OXTcenterstring, OXTrightstring, OXTjustifystring };
 
-MCNameRef MCN_msg;
-MCNameRef MCN_each;
-MCNameRef MCN_it;
+OXTNameRef OXTN_msg;
+OXTNameRef OXTN_each;
+OXTNameRef OXTN_it;
 
-MCNameRef MCN_cancel;
+OXTNameRef OXTN_cancel;
 
-MCNameRef MCN_default_text_font;
-MCNameRef MCN_platform_string;
-MCNameRef MCN_version_string;
+OXTNameRef OXTN_default_text_font;
+OXTNameRef OXTN_platform_string;
+OXTNameRef OXTN_version_string;
 
-MCNameRef MCN_metadata;
-MCNameRef MCN_runs;
-MCNameRef MCN_style;
+OXTNameRef OXTN_metadata;
+OXTNameRef OXTN_runs;
+OXTNameRef OXTN_style;
 
-MCNameRef MCN_down;
-MCNameRef MCN_up;
+OXTNameRef OXTN_down;
+OXTNameRef OXTN_up;
 
-MCNameRef MCN_empty;
-MCNameRef MCN_files;
-MCNameRef MCN_image;
-MCNameRef MCN_objects;
-MCNameRef MCN_private;
-MCNameRef MCN_text;
-MCNameRef MCN_styles;
-MCNameRef MCN_styledtext;
-MCNameRef MCN_rtftext;
-MCNameRef MCN_htmltext;
-MCNameRef MCN_png;
-MCNameRef MCN_gif;
-MCNameRef MCN_jpeg;
-MCNameRef MCN_rtf;
-MCNameRef MCN_html;
-MCNameRef MCN_win_bitmap;
-MCNameRef MCN_win_metafile;
-MCNameRef MCN_win_enh_metafile;
+OXTNameRef OXTN_empty;
+OXTNameRef OXTN_files;
+OXTNameRef OXTN_image;
+OXTNameRef OXTN_objects;
+OXTNameRef OXTN_private;
+OXTNameRef OXTN_text;
+OXTNameRef OXTN_styles;
+OXTNameRef OXTN_styledtext;
+OXTNameRef OXTN_rtftext;
+OXTNameRef OXTN_htmltext;
+OXTNameRef OXTN_png;
+OXTNameRef OXTN_gif;
+OXTNameRef OXTN_jpeg;
+OXTNameRef OXTN_rtf;
+OXTNameRef OXTN_html;
+OXTNameRef OXTN_win_bitmap;
+OXTNameRef OXTN_win_metafile;
+OXTNameRef OXTN_win_enh_metafile;
 
-MCNameRef MCN_browser;
-MCNameRef MCN_command_line;
-MCNameRef MCN_development;
-MCNameRef MCN_development_cmdline;
-MCNameRef MCN_helper_application;
-MCNameRef MCN_installer;
-MCNameRef MCN_installer_cmdline;
-MCNameRef MCN_mobile;
-MCNameRef MCN_player;
-MCNameRef MCN_server;
-MCNameRef MCN_standalone_application;
+OXTNameRef OXTN_browser;
+OXTNameRef OXTN_command_line;
+OXTNameRef OXTN_development;
+OXTNameRef OXTN_development_cmdline;
+OXTNameRef OXTN_helper_application;
+OXTNameRef OXTN_installer;
+OXTNameRef OXTN_installer_cmdline;
+OXTNameRef OXTN_mobile;
+OXTNameRef OXTN_player;
+OXTNameRef OXTN_server;
+OXTNameRef OXTN_standalone_application;
 
-MCNameRef MCN_all;
-MCNameRef MCN_auto_key;
-MCNameRef MCN_disk;
-MCNameRef MCN_activate;
-MCNameRef MCN_high_level;
-MCNameRef MCN_system;
+OXTNameRef OXTN_all;
+OXTNameRef OXTN_auto_key;
+OXTNameRef OXTN_disk;
+OXTNameRef OXTN_activate;
+OXTNameRef OXTN_high_level;
+OXTNameRef OXTN_system;
 
-MCNameRef MCN_ansi;
-MCNameRef MCN_arabic;
-MCNameRef MCN_bulgarian;
-MCNameRef MCN_chinese;
-MCNameRef MCN_english;
-MCNameRef MCN_greek;
-MCNameRef MCN_hebrew;
-MCNameRef MCN_japanese;
-MCNameRef MCN_korean;
-MCNameRef MCN_lithuanian;
-MCNameRef MCN_polish;
-MCNameRef MCN_roman;
-MCNameRef MCN_russian;
-MCNameRef MCN_simple_chinese;
-MCNameRef MCN_thai;
-MCNameRef MCN_turkish;
-MCNameRef MCN_ukrainian;
-MCNameRef MCN_unicode;
-MCNameRef MCN_utf8;
-MCNameRef MCN_vietnamese;
-MCNameRef MCN_w_char;
-MCNameRef MCN_asterisk_char;
+OXTNameRef OXTN_ansi;
+OXTNameRef OXTN_arabic;
+OXTNameRef OXTN_bulgarian;
+OXTNameRef OXTN_chinese;
+OXTNameRef OXTN_english;
+OXTNameRef OXTN_greek;
+OXTNameRef OXTN_hebrew;
+OXTNameRef OXTN_japanese;
+OXTNameRef OXTN_korean;
+OXTNameRef OXTN_lithuanian;
+OXTNameRef OXTN_polish;
+OXTNameRef OXTN_roman;
+OXTNameRef OXTN_russian;
+OXTNameRef OXTN_simple_chinese;
+OXTNameRef OXTN_thai;
+OXTNameRef OXTN_turkish;
+OXTNameRef OXTN_ukrainian;
+OXTNameRef OXTN_unicode;
+OXTNameRef OXTN_utf8;
+OXTNameRef OXTN_vietnamese;
+OXTNameRef OXTN_w_char;
+OXTNameRef OXTN_asterisk_char;
 
-MCNameRef MCN_plain;
-MCNameRef MCN_bold;
-MCNameRef MCN_italic;
-MCNameRef MCN_bold_italic;
+OXTNameRef OXTN_plain;
+OXTNameRef OXTN_bold;
+OXTNameRef OXTN_italic;
+OXTNameRef OXTN_bold_italic;
 
-MCNameRef MCN_unknown;
-MCNameRef MCN_x86;
-MCNameRef MCN_x86_64;
-MCNameRef MCN_motorola_powerpc;
-MCNameRef MCN_i386;
-MCNameRef MCN_arm;
-MCNameRef MCN_arm64;
+OXTNameRef OXTN_unknown;
+OXTNameRef OXTN_x86;
+OXTNameRef OXTN_x86_64;
+OXTNameRef OXTN_motorola_powerpc;
+OXTNameRef OXTN_i386;
+OXTNameRef OXTN_arm;
+OXTNameRef OXTN_arm64;
 
-MCNameRef MCN_local_mac;
-MCNameRef MCN_local_win32;
-MCNameRef MCN_android;
-MCNameRef MCN_iphone;
-MCNameRef MCN_wince;
+OXTNameRef OXTN_local_mac;
+OXTNameRef OXTN_local_win32;
+OXTNameRef OXTN_android;
+OXTNameRef OXTN_iphone;
+OXTNameRef OXTN_wince;
 
-MCNameRef MCN_mac_os;
-MCNameRef MCN_win32;
+OXTNameRef OXTN_mac_os;
+OXTNameRef OXTN_win32;
 
-MCNameRef MCN_done;
+OXTNameRef OXTN_done;
 
-MCNameRef MCN_staticgray;
-MCNameRef MCN_grayscale;
-MCNameRef MCN_staticcolor;
-MCNameRef MCN_pseudocolor;
-MCNameRef MCN_truecolor;
-MCNameRef MCN_directcolor;
+OXTNameRef OXTN_staticgray;
+OXTNameRef OXTN_grayscale;
+OXTNameRef OXTN_staticcolor;
+OXTNameRef OXTN_pseudocolor;
+OXTNameRef OXTN_truecolor;
+OXTNameRef OXTN_directcolor;
 
-MCNameRef MCN_bounds;
-MCNameRef MCN_pixels;
-MCNameRef MCN_opaque_pixels;
+OXTNameRef OXTN_bounds;
+OXTNameRef OXTN_pixels;
+OXTNameRef OXTN_opaque_pixels;
 
-MCNameRef MCN_desktop;
-MCNameRef MCN_documents;
-MCNameRef MCN_engine;
-MCNameRef MCN_fonts;
-MCNameRef MCN_resources;
-MCNameRef MCN_home;
-MCNameRef MCN_start;
-MCNameRef MCN_temporary;
-MCNameRef MCN_support;
+OXTNameRef OXTN_desktop;
+OXTNameRef OXTN_documents;
+OXTNameRef OXTN_engine;
+OXTNameRef OXTN_fonts;
+OXTNameRef OXTN_resources;
+OXTNameRef OXTN_home;
+OXTNameRef OXTN_start;
+OXTNameRef OXTN_temporary;
+OXTNameRef OXTN_support;
 
-MCNameRef MCN_apple;
-MCNameRef MCN_control;
-MCNameRef MCN_extension;
-MCNameRef MCN_preferences;
+OXTNameRef OXTN_apple;
+OXTNameRef OXTN_control;
+OXTNameRef OXTN_extension;
+OXTNameRef OXTN_preferences;
 
-MCNameRef MCN_unhandled;
-MCNameRef MCN_handled;
-MCNameRef MCN_passed;
+OXTNameRef OXTN_unhandled;
+OXTNameRef OXTN_handled;
+OXTNameRef OXTN_passed;
 
-MCNameRef MCN_page_setup_dialog;
-MCNameRef MCN_pagesetup;
-MCNameRef MCN_print_dialog;
-MCNameRef MCN_printer;
-MCNameRef MCN_color_chooser;
-MCNameRef MCN_color;
-MCNameRef MCN_file_selector;
-MCNameRef MCN_file;
-MCNameRef MCN_folder;
-MCNameRef MCN_folders;
-MCNameRef MCN_answer_dialog;
-MCNameRef MCN_ask_dialog;
+OXTNameRef OXTN_page_setup_dialog;
+OXTNameRef OXTN_pagesetup;
+OXTNameRef OXTN_print_dialog;
+OXTNameRef OXTN_printer;
+OXTNameRef OXTN_color_chooser;
+OXTNameRef OXTN_color;
+OXTNameRef OXTN_file_selector;
+OXTNameRef OXTN_file;
+OXTNameRef OXTN_folder;
+OXTNameRef OXTN_folders;
+OXTNameRef OXTN_answer_dialog;
+OXTNameRef OXTN_ask_dialog;
 
-MCNameRef MCN_clear;
-MCNameRef MCN_effect;
-MCNameRef MCN_error;
-MCNameRef MCN_information;
-MCNameRef MCN_password;
-MCNameRef MCN_program;
-MCNameRef MCN_question;
-MCNameRef MCN_record;
-MCNameRef MCN_titled;
-MCNameRef MCN_warning;
+OXTNameRef OXTN_clear;
+OXTNameRef OXTN_effect;
+OXTNameRef OXTN_error;
+OXTNameRef OXTN_information;
+OXTNameRef OXTN_password;
+OXTNameRef OXTN_program;
+OXTNameRef OXTN_question;
+OXTNameRef OXTN_record;
+OXTNameRef OXTN_titled;
+OXTNameRef OXTN_warning;
 
-MCNameRef MCN_messagename;
-MCNameRef MCM_msgchanged;
-MCNameRef MCN_hcstat;
-MCNameRef MCM_apple_event;
-MCNameRef MCM_arrow_key;
-MCNameRef MCM_assert_error;
-MCNameRef MCM_backspace_key;
-MCNameRef MCM_close_background;
-MCNameRef MCM_close_card;
-MCNameRef MCM_close_control;
-MCNameRef MCM_close_field;
-MCNameRef MCM_close_stack;
-MCNameRef MCM_close_stack_request;
-MCNameRef MCM_color_changed;
-MCNameRef MCM_command_key_down;
-MCNameRef MCM_control_key_down;
-MCNameRef MCM_copy_key;
-MCNameRef MCM_current_time_changed;
-MCNameRef MCM_cut_key;
-MCNameRef MCM_debug_str;
+OXTNameRef OXTN_messagename;
+OXTNameRef OXTM_msgchanged;
+OXTNameRef OXTN_hcstat;
+OXTNameRef OXTM_apple_event;
+OXTNameRef OXTM_arrow_key;
+OXTNameRef OXTM_assert_error;
+OXTNameRef OXTM_backspace_key;
+OXTNameRef OXTM_close_background;
+OXTNameRef OXTM_close_card;
+OXTNameRef OXTM_close_control;
+OXTNameRef OXTM_close_field;
+OXTNameRef OXTM_close_stack;
+OXTNameRef OXTM_close_stack_request;
+OXTNameRef OXTM_color_changed;
+OXTNameRef OXTM_command_key_down;
+OXTNameRef OXTM_control_key_down;
+OXTNameRef OXTM_copy_key;
+OXTNameRef OXTM_current_time_changed;
+OXTNameRef OXTM_cut_key;
+OXTNameRef OXTM_debug_str;
 
-MCNameRef MCM_delete_audioclip;
-MCNameRef MCM_delete_background;
-MCNameRef MCM_delete_button;
-MCNameRef MCM_delete_card;
-MCNameRef MCM_delete_eps;
-MCNameRef MCM_delete_field;
-MCNameRef MCM_delete_graphic;
-MCNameRef MCM_delete_group;
-MCNameRef MCM_delete_image;
-MCNameRef MCM_delete_key;
-MCNameRef MCM_delete_scrollbar;
-MCNameRef MCM_delete_player;
-MCNameRef MCM_delete_stack;
-MCNameRef MCM_delete_videoclip;
-MCNameRef MCM_delete_widget;
-MCNameRef MCM_delete_url;
-MCNameRef MCM_desktop_changed;
-MCNameRef MCM_drag_drop;
-MCNameRef MCM_drag_end;
-MCNameRef MCM_drag_enter;
-MCNameRef MCM_drag_leave;
-MCNameRef MCM_drag_move;
-MCNameRef MCM_drag_start;
-MCNameRef MCM_edit_script;
-MCNameRef MCM_enter_in_field;
-MCNameRef MCM_enter_key;
-MCNameRef MCM_error_dialog;
-MCNameRef MCM_escape_key;
-MCNameRef MCM_eval;
-MCNameRef MCM_exit_field;
-MCNameRef MCM_focus_in;
-MCNameRef MCM_focus_out;
-MCNameRef MCM_function_key;
-MCNameRef MCM_get_cached_urls;
-MCNameRef MCM_get_url;
-MCNameRef MCM_get_url_status;
-MCNameRef MCM_gradient_edit_ended;
-MCNameRef MCM_gradient_edit_started;
-MCNameRef MCM_help;
-MCNameRef MCM_hot_spot_clicked;
-MCNameRef MCM_icon_menu_pick;
-MCNameRef MCM_icon_menu_opening;
-MCNameRef MCM_status_icon_menu_pick;
-MCNameRef MCM_status_icon_menu_opening;
-MCNameRef MCM_status_icon_click;
-MCNameRef MCM_status_icon_double_click;
-MCNameRef MCM_iconify_stack;
-MCNameRef MCM_id_changed;
-MCNameRef MCM_idle;
-MCNameRef MCM_internal;
-MCNameRef MCM_internal2;
-MCNameRef MCM_internal3;
-MCNameRef MCM_key_down;
-MCNameRef MCM_key_up;
-MCNameRef MCM_keyboard_activated;
-MCNameRef MCM_keyboard_deactivated;
-MCNameRef MCM_library_stack;
-MCNameRef MCM_link_clicked;
-MCNameRef MCM_load_url;
-MCNameRef MCM_main_stack_changed;
-MCNameRef MCM_main_stacks_changed;
+OXTNameRef OXTM_delete_audioclip;
+OXTNameRef OXTM_delete_background;
+OXTNameRef OXTM_delete_button;
+OXTNameRef OXTM_delete_card;
+OXTNameRef OXTM_delete_eps;
+OXTNameRef OXTM_delete_field;
+OXTNameRef OXTM_delete_graphic;
+OXTNameRef OXTM_delete_group;
+OXTNameRef OXTM_delete_image;
+OXTNameRef OXTM_delete_key;
+OXTNameRef OXTM_delete_scrollbar;
+OXTNameRef OXTM_delete_player;
+OXTNameRef OXTM_delete_stack;
+OXTNameRef OXTM_delete_videoclip;
+OXTNameRef OXTM_delete_widget;
+OXTNameRef OXTM_delete_url;
+OXTNameRef OXTM_desktop_changed;
+OXTNameRef OXTM_drag_drop;
+OXTNameRef OXTM_drag_end;
+OXTNameRef OXTM_drag_enter;
+OXTNameRef OXTM_drag_leave;
+OXTNameRef OXTM_drag_move;
+OXTNameRef OXTM_drag_start;
+OXTNameRef OXTM_edit_script;
+OXTNameRef OXTM_enter_in_field;
+OXTNameRef OXTM_enter_key;
+OXTNameRef OXTM_error_dialog;
+OXTNameRef OXTM_escape_key;
+OXTNameRef OXTM_eval;
+OXTNameRef OXTM_exit_field;
+OXTNameRef OXTM_focus_in;
+OXTNameRef OXTM_focus_out;
+OXTNameRef OXTM_function_key;
+OXTNameRef OXTM_get_cached_urls;
+OXTNameRef OXTM_get_url;
+OXTNameRef OXTM_get_url_status;
+OXTNameRef OXTM_gradient_edit_ended;
+OXTNameRef OXTM_gradient_edit_started;
+OXTNameRef OXTM_help;
+OXTNameRef OXTM_hot_spot_clicked;
+OXTNameRef OXTM_icon_menu_pick;
+OXTNameRef OXTM_icon_menu_opening;
+OXTNameRef OXTM_status_icon_menu_pick;
+OXTNameRef OXTM_status_icon_menu_opening;
+OXTNameRef OXTM_status_icon_click;
+OXTNameRef OXTM_status_icon_double_click;
+OXTNameRef OXTM_iconify_stack;
+OXTNameRef OXTM_id_changed;
+OXTNameRef OXTM_idle;
+OXTNameRef OXTM_internal;
+OXTNameRef OXTM_internal2;
+OXTNameRef OXTM_internal3;
+OXTNameRef OXTM_key_down;
+OXTNameRef OXTM_key_up;
+OXTNameRef OXTM_keyboard_activated;
+OXTNameRef OXTM_keyboard_deactivated;
+OXTNameRef OXTM_library_stack;
+OXTNameRef OXTM_link_clicked;
+OXTNameRef OXTM_load_url;
+OXTNameRef OXTM_main_stack_changed;
+OXTNameRef OXTM_main_stacks_changed;
 
-MCNameRef MCM_menu_pick;
-MCNameRef MCM_message;
-MCNameRef MCM_message_handled;
-MCNameRef MCM_message_not_handled;
-MCNameRef MCM_mouse_double_down;
-MCNameRef MCM_mouse_double_up;
-MCNameRef MCM_mouse_down;
-MCNameRef MCM_mouse_down_in_backdrop;
-MCNameRef MCM_mouse_enter;
-MCNameRef MCM_mouse_leave;
-MCNameRef MCM_mouse_move;
-MCNameRef MCM_mouse_release;
-MCNameRef MCM_mouse_still_down;
-MCNameRef MCM_mouse_up;
-MCNameRef MCM_mouse_up_in_backdrop;
-MCNameRef MCM_mouse_within;
-MCNameRef MCM_move_control;
-MCNameRef MCM_move_stack;
-MCNameRef MCM_move_stopped;
-MCNameRef MCM_movie_touched;
-MCNameRef MCM_name_changed;
-MCNameRef MCM_new_audioclip;
-MCNameRef MCM_new_background;
-MCNameRef MCM_new_card;
-MCNameRef MCM_new_stack;
-MCNameRef MCM_new_tool;
-MCNameRef MCM_new_videoclip;
-MCNameRef MCM_node_changed;
-MCNameRef MCM_object_selection_ended;
-MCNameRef MCM_object_selection_started;
-MCNameRef MCM_open_background;
-MCNameRef MCM_open_card;
-MCNameRef MCM_open_control;
-MCNameRef MCM_open_field;
-MCNameRef MCM_open_stack;
-MCNameRef MCM_option_key_down;
-MCNameRef MCM_paste_key;
-MCNameRef MCM_play_paused;
-MCNameRef MCM_play_rate_changed;
-MCNameRef MCM_play_started;
-MCNameRef MCM_play_stopped;
-MCNameRef MCM_post_url;
-MCNameRef MCM_preopen_background;
-MCNameRef MCM_preopen_card;
-MCNameRef MCM_preopen_control;
-MCNameRef MCM_preopen_stack;
-MCNameRef MCM_property_changed;
-MCNameRef MCM_put_url;
-MCNameRef MCM_qtdebugstr;
-MCNameRef MCM_raw_key_down;
-MCNameRef MCM_raw_key_up;
-MCNameRef MCM_relaunch;
-MCNameRef MCM_release_stack;
-MCNameRef MCM_reload_stack;
-MCNameRef MCM_resize_control;
-MCNameRef MCM_resize_control_ended;
-MCNameRef MCM_resize_control_started;
-MCNameRef MCM_resize_stack;
-MCNameRef MCM_resolution_error;
-MCNameRef MCM_resume;
-MCNameRef MCM_resume_stack;
-MCNameRef MCM_return_in_field;
-MCNameRef MCM_return_key;
-MCNameRef MCM_save_stack_request;
-MCNameRef MCM_script_error;
-MCNameRef MCM_script_execution_error;
-MCNameRef MCM_scrollbar_beginning;
-MCNameRef MCM_scrollbar_drag;
-MCNameRef MCM_scrollbar_end;
-MCNameRef MCM_scrollbar_line_dec;
-MCNameRef MCM_scrollbar_line_inc;
-MCNameRef MCM_scrollbar_page_dec;
-MCNameRef MCM_scrollbar_page_inc;
-MCNameRef MCM_selected_object_changed;
-MCNameRef MCM_selection_changed;
-MCNameRef MCM_signal;
-MCNameRef MCM_shell;
-MCNameRef MCM_shut_down;
-MCNameRef MCM_shut_down_request;
-MCNameRef MCM_socket_error;
-MCNameRef MCM_socket_closed;
-MCNameRef MCM_socket_timeout;
-MCNameRef MCM_start_up;
-MCNameRef MCM_suspend;
-MCNameRef MCM_suspend_stack;
-MCNameRef MCM_tab_key;
-MCNameRef MCM_text_changed;
-MCNameRef MCM_trace;
-MCNameRef MCM_trace_break;
-MCNameRef MCM_trace_done;
-MCNameRef MCM_trace_error;
-MCNameRef MCM_undo_changed;
-MCNameRef MCM_undo_key;
-MCNameRef MCM_uniconify_stack;
-MCNameRef MCM_unload_url;
-MCNameRef MCM_update_screen;
-MCNameRef MCM_update_var;
+OXTNameRef OXTM_menu_pick;
+OXTNameRef OXTM_message;
+OXTNameRef OXTM_message_handled;
+OXTNameRef OXTM_message_not_handled;
+OXTNameRef OXTM_mouse_double_down;
+OXTNameRef OXTM_mouse_double_up;
+OXTNameRef OXTM_mouse_down;
+OXTNameRef OXTM_mouse_down_in_backdrop;
+OXTNameRef OXTM_mouse_enter;
+OXTNameRef OXTM_mouse_leave;
+OXTNameRef OXTM_mouse_move;
+OXTNameRef OXTM_mouse_release;
+OXTNameRef OXTM_mouse_still_down;
+OXTNameRef OXTM_mouse_up;
+OXTNameRef OXTM_mouse_up_in_backdrop;
+OXTNameRef OXTM_mouse_within;
+OXTNameRef OXTM_move_control;
+OXTNameRef OXTM_move_stack;
+OXTNameRef OXTM_move_stopped;
+OXTNameRef OXTM_movie_touched;
+OXTNameRef OXTM_name_changed;
+OXTNameRef OXTM_new_audioclip;
+OXTNameRef OXTM_new_background;
+OXTNameRef OXTM_new_card;
+OXTNameRef OXTM_new_stack;
+OXTNameRef OXTM_new_tool;
+OXTNameRef OXTM_new_videoclip;
+OXTNameRef OXTM_node_changed;
+OXTNameRef OXTM_object_selection_ended;
+OXTNameRef OXTM_object_selection_started;
+OXTNameRef OXTM_open_background;
+OXTNameRef OXTM_open_card;
+OXTNameRef OXTM_open_control;
+OXTNameRef OXTM_open_field;
+OXTNameRef OXTM_open_stack;
+OXTNameRef OXTM_option_key_down;
+OXTNameRef OXTM_paste_key;
+OXTNameRef OXTM_play_paused;
+OXTNameRef OXTM_play_rate_changed;
+OXTNameRef OXTM_play_started;
+OXTNameRef OXTM_play_stopped;
+OXTNameRef OXTM_post_url;
+OXTNameRef OXTM_preopen_background;
+OXTNameRef OXTM_preopen_card;
+OXTNameRef OXTM_preopen_control;
+OXTNameRef OXTM_preopen_stack;
+OXTNameRef OXTM_property_changed;
+OXTNameRef OXTM_put_url;
+OXTNameRef OXTM_qtdebugstr;
+OXTNameRef OXTM_raw_key_down;
+OXTNameRef OXTM_raw_key_up;
+OXTNameRef OXTM_relaunch;
+OXTNameRef OXTM_release_stack;
+OXTNameRef OXTM_reload_stack;
+OXTNameRef OXTM_resize_control;
+OXTNameRef OXTM_resize_control_ended;
+OXTNameRef OXTM_resize_control_started;
+OXTNameRef OXTM_resize_stack;
+OXTNameRef OXTM_resolution_error;
+OXTNameRef OXTM_resume;
+OXTNameRef OXTM_resume_stack;
+OXTNameRef OXTM_return_in_field;
+OXTNameRef OXTM_return_key;
+OXTNameRef OXTM_save_stack_request;
+OXTNameRef OXTM_script_error;
+OXTNameRef OXTM_script_execution_error;
+OXTNameRef OXTM_scrollbar_beginning;
+OXTNameRef OXTM_scrollbar_drag;
+OXTNameRef OXTM_scrollbar_end;
+OXTNameRef OXTM_scrollbar_line_dec;
+OXTNameRef OXTM_scrollbar_line_inc;
+OXTNameRef OXTM_scrollbar_page_dec;
+OXTNameRef OXTM_scrollbar_page_inc;
+OXTNameRef OXTM_selected_object_changed;
+OXTNameRef OXTM_selection_changed;
+OXTNameRef OXTM_signal;
+OXTNameRef OXTM_shell;
+OXTNameRef OXTM_shut_down;
+OXTNameRef OXTM_shut_down_request;
+OXTNameRef OXTM_socket_error;
+OXTNameRef OXTM_socket_closed;
+OXTNameRef OXTM_socket_timeout;
+OXTNameRef OXTM_start_up;
+OXTNameRef OXTM_suspend;
+OXTNameRef OXTM_suspend_stack;
+OXTNameRef OXTM_tab_key;
+OXTNameRef OXTM_text_changed;
+OXTNameRef OXTM_trace;
+OXTNameRef OXTM_trace_break;
+OXTNameRef OXTM_trace_done;
+OXTNameRef OXTM_trace_error;
+OXTNameRef OXTM_undo_changed;
+OXTNameRef OXTM_undo_key;
+OXTNameRef OXTM_uniconify_stack;
+OXTNameRef OXTM_unload_url;
+OXTNameRef OXTM_update_screen;
+OXTNameRef OXTM_update_var;
 
 #ifdef FEATURE_PLATFORM_URL
-MCNameRef MCM_url_progress;
+OXTNameRef OXTM_url_progress;
 #endif
 
 #ifdef _MOBILE
-MCNameRef MCN_firstname;
-MCNameRef MCN_lastname;
-MCNameRef MCN_middlename;
-MCNameRef MCN_prefix;
-MCNameRef MCN_suffix;
-MCNameRef MCN_nickname;
-MCNameRef MCN_firstnamephonetic;
-MCNameRef MCN_lastnamephonetic;
-MCNameRef MCN_middlenamephonetic;
-MCNameRef MCN_organization;
-MCNameRef MCN_jobtitle;
-MCNameRef MCN_department;
-MCNameRef MCN_note;
-MCNameRef MCN_email;
-MCNameRef MCN_phone;
-MCNameRef MCN_address;
+OXTNameRef OXTN_firstname;
+OXTNameRef OXTN_lastname;
+OXTNameRef OXTN_middlename;
+OXTNameRef OXTN_prefix;
+OXTNameRef OXTN_suffix;
+OXTNameRef OXTN_nickname;
+OXTNameRef OXTN_firstnamephonetic;
+OXTNameRef OXTN_lastnamephonetic;
+OXTNameRef OXTN_middlenamephonetic;
+OXTNameRef OXTN_organization;
+OXTNameRef OXTN_jobtitle;
+OXTNameRef OXTN_department;
+OXTNameRef OXTN_note;
+OXTNameRef OXTN_email;
+OXTNameRef OXTN_phone;
+OXTNameRef OXTN_address;
 
-MCNameRef MCN_work;
-MCNameRef MCN_other;
-MCNameRef MCN_main;
-MCNameRef MCN_homefax;
-MCNameRef MCN_workfax;
-MCNameRef MCN_otherfax;
-MCNameRef MCN_pager;
+OXTNameRef OXTN_work;
+OXTNameRef OXTN_other;
+OXTNameRef OXTN_main;
+OXTNameRef OXTN_homefax;
+OXTNameRef OXTN_workfax;
+OXTNameRef OXTN_otherfax;
+OXTNameRef OXTN_pager;
 
-MCNameRef MCN_street;
-MCNameRef MCN_city;
-MCNameRef MCN_state;
-MCNameRef MCN_zip;
-MCNameRef MCN_country;
-MCNameRef MCN_countrycode;
+OXTNameRef OXTN_street;
+OXTNameRef OXTN_city;
+OXTNameRef OXTN_state;
+OXTNameRef OXTN_zip;
+OXTNameRef OXTN_country;
+OXTNameRef OXTN_countrycode;
 
-MCNameRef MCM_touch_start;
-MCNameRef MCM_touch_move;
-MCNameRef MCM_touch_end;
-MCNameRef MCM_touch_release;
-MCNameRef MCM_motion_start;
-MCNameRef MCM_motion_end;
-MCNameRef MCM_motion_release;
-MCNameRef MCM_acceleration_changed;
-MCNameRef MCM_orientation_changed;
-MCNameRef MCM_location_changed;
-MCNameRef MCM_location_error;
-MCNameRef MCM_heading_changed;
-MCNameRef MCM_heading_error;
-MCNameRef MCM_purchase_updated;
-MCNameRef MCM_rotation_rate_changed;
-MCNameRef MCM_tracking_error;
-MCNameRef MCM_local_notification_received;
-MCNameRef MCM_push_notification_received;
-MCNameRef MCM_push_notification_registered;
-MCNameRef MCM_push_notification_registration_error;
-MCNameRef MCM_url_wake_up;
-MCNameRef MCM_launch_data_changed;
-MCNameRef MCM_browser_started_loading;
-MCNameRef MCM_browser_finished_loading;
-MCNameRef MCM_browser_load_failed;
-MCNameRef MCM_sound_finished_on_channel;
-MCNameRef MCM_ad_loaded;
-MCNameRef MCM_ad_clicked;
-MCNameRef MCM_ad_load_failed;
-MCNameRef MCM_ad_resize_start;
-MCNameRef MCM_ad_resize_end;
-MCNameRef MCM_ad_expand_start;
-MCNameRef MCM_ad_expand_end;
-MCNameRef MCM_scroller_did_scroll;
-MCNameRef MCM_scroller_begin_drag;
-MCNameRef MCM_scroller_end_drag;
-MCNameRef MCM_player_finished;
-MCNameRef MCM_player_error;
-MCNameRef MCM_player_property_available;
-MCNameRef MCM_input_begin_editing;
-MCNameRef MCM_input_end_editing;
-MCNameRef MCM_input_return_key;
-MCNameRef MCM_input_text_changed;
-MCNameRef MCM_product_details_received;
-MCNameRef MCM_product_request_error;
-MCNameRef MCM_nfc_tag_received;
+OXTNameRef OXTM_touch_start;
+OXTNameRef OXTM_touch_move;
+OXTNameRef OXTM_touch_end;
+OXTNameRef OXTM_touch_release;
+OXTNameRef OXTM_motion_start;
+OXTNameRef OXTM_motion_end;
+OXTNameRef OXTM_motion_release;
+OXTNameRef OXTM_acceleration_changed;
+OXTNameRef OXTM_orientation_changed;
+OXTNameRef OXTM_location_changed;
+OXTNameRef OXTM_location_error;
+OXTNameRef OXTM_heading_changed;
+OXTNameRef OXTM_heading_error;
+OXTNameRef OXTM_purchase_updated;
+OXTNameRef OXTM_rotation_rate_changed;
+OXTNameRef OXTM_tracking_error;
+OXTNameRef OXTM_local_notification_received;
+OXTNameRef OXTM_push_notification_received;
+OXTNameRef OXTM_push_notification_registered;
+OXTNameRef OXTM_push_notification_registration_error;
+OXTNameRef OXTM_url_wake_up;
+OXTNameRef OXTM_launch_data_changed;
+OXTNameRef OXTM_browser_started_loading;
+OXTNameRef OXTM_browser_finished_loading;
+OXTNameRef OXTM_browser_load_failed;
+OXTNameRef OXTM_sound_finished_on_channel;
+OXTNameRef OXTM_ad_loaded;
+OXTNameRef OXTM_ad_clicked;
+OXTNameRef OXTM_ad_load_failed;
+OXTNameRef OXTM_ad_resize_start;
+OXTNameRef OXTM_ad_resize_end;
+OXTNameRef OXTM_ad_expand_start;
+OXTNameRef OXTM_ad_expand_end;
+OXTNameRef OXTM_scroller_did_scroll;
+OXTNameRef OXTM_scroller_begin_drag;
+OXTNameRef OXTM_scroller_end_drag;
+OXTNameRef OXTM_player_finished;
+OXTNameRef OXTM_player_error;
+OXTNameRef OXTM_player_property_available;
+OXTNameRef OXTM_input_begin_editing;
+OXTNameRef OXTM_input_end_editing;
+OXTNameRef OXTM_input_return_key;
+OXTNameRef OXTM_input_text_changed;
+OXTNameRef OXTM_product_details_received;
+OXTNameRef OXTM_product_request_error;
+OXTNameRef OXTM_nfc_tag_received;
 #endif
 
 
-MCNameRef MCN_font_default;
-MCNameRef MCN_font_usertext;
-MCNameRef MCN_font_menutext;
-MCNameRef MCN_font_content;
-MCNameRef MCN_font_message;
-MCNameRef MCN_font_tooltip;
-MCNameRef MCN_font_system;
+OXTNameRef OXTN_font_default;
+OXTNameRef OXTN_font_usertext;
+OXTNameRef OXTN_font_menutext;
+OXTNameRef OXTN_font_content;
+OXTNameRef OXTN_font_message;
+OXTNameRef OXTN_font_tooltip;
+OXTNameRef OXTN_font_system;
 
-MCNameRef MCM_system_appearance_changed;
+OXTNameRef OXTM_system_appearance_changed;
 
-const struct { const char *cstring; MCNameRef *name_var; } kInitialNames[] =
+const struct { const char *cstring; OXTNameRef *name_var; } kInitialNames[] =
 {
-	{ "msg", &MCN_msg },
-	{ "each", &MCN_each },
-	{ "it", &MCN_it },
+	{ "msg", &OXTN_msg },
+	{ "each", &OXTN_each },
+	{ "it", &OXTN_it },
 	
-	{ "Cancel", &MCN_cancel },
+	{ "Cancel", &OXTN_cancel },
 
-	{ DEFAULT_TEXT_FONT, &MCN_default_text_font },
-	{ PLATFORM_STRING, &MCN_platform_string },
-	{ MC_BUILD_ENGINE_SHORT_VERSION, &MCN_version_string },
+	{ DEFAULT_TEXT_FONT, &OXTN_default_text_font },
+	{ PLATFORM_STRING, &OXTN_platform_string },
+	{ OXT_BUILD_ENGINE_SHORT_VERSION, &OXTN_version_string },
 
-	{ "metadata", &MCN_metadata },
-	{ "runs", &MCN_runs },
-	{ "style", &MCN_style },
+	{ "metadata", &OXTN_metadata },
+	{ "runs", &OXTN_runs },
+	{ "style", &OXTN_style },
 
-	{ "down", &MCN_down },
-	{ "up", &MCN_up },
+	{ "down", &OXTN_down },
+	{ "up", &OXTN_up },
 
-	{ "empty", &MCN_empty },
-	{ "files", &MCN_files },
-	{ "image", &MCN_image },
-	{ "objects", &MCN_objects },
-	{ "private", &MCN_private },
-	{ "text", &MCN_text },
-	{ "styles", &MCN_styles },
-    { "styledtext", &MCN_styledtext },
-    { "rtftext", &MCN_rtftext },
-    { "htmltext", &MCN_htmltext },
-    { "png", &MCN_png },
-    { "gif", &MCN_gif },
-    { "jpeg", &MCN_jpeg },
-	{ "windows bitmap", &MCN_win_bitmap },
-	{ "windows metafile", &MCN_win_metafile },
-	{ "windows enhanced metafile", &MCN_win_enh_metafile },
-	{ "rtf", &MCN_rtf },
-	{ "html", &MCN_html },
+	{ "empty", &OXTN_empty },
+	{ "files", &OXTN_files },
+	{ "image", &OXTN_image },
+	{ "objects", &OXTN_objects },
+	{ "private", &OXTN_private },
+	{ "text", &OXTN_text },
+	{ "styles", &OXTN_styles },
+    { "styledtext", &OXTN_styledtext },
+    { "rtftext", &OXTN_rtftext },
+    { "htmltext", &OXTN_htmltext },
+    { "png", &OXTN_png },
+    { "gif", &OXTN_gif },
+    { "jpeg", &OXTN_jpeg },
+	{ "windows bitmap", &OXTN_win_bitmap },
+	{ "windows metafile", &OXTN_win_metafile },
+	{ "windows enhanced metafile", &OXTN_win_enh_metafile },
+	{ "rtf", &OXTN_rtf },
+	{ "html", &OXTN_html },
 
-	{ "browser", &MCN_browser },
-	{ "command line", &MCN_command_line },
-	{ "development", &MCN_development },
-    { "development command line", &MCN_development_cmdline },
-	{ "helper application", &MCN_helper_application },
-	{ "installer", &MCN_installer },
-    { "installer command line", &MCN_installer_cmdline },
-	{ "mobile", &MCN_mobile },
-	{ "player", &MCN_player },
-	{ "server", &MCN_server },
-	{ "standalone application", &MCN_standalone_application },
+	{ "browser", &OXTN_browser },
+	{ "command line", &OXTN_command_line },
+	{ "development", &OXTN_development },
+    { "development command line", &OXTN_development_cmdline },
+	{ "helper application", &OXTN_helper_application },
+	{ "installer", &OXTN_installer },
+    { "installer command line", &OXTN_installer_cmdline },
+	{ "mobile", &OXTN_mobile },
+	{ "player", &OXTN_player },
+	{ "server", &OXTN_server },
+	{ "standalone application", &OXTN_standalone_application },
 
-	{ "all", &MCN_all },
-	{ "autokey", &MCN_auto_key },
-	{ "disk", &MCN_disk },
-	{ "activate", &MCN_activate },
-	{ "highlevel", &MCN_high_level },
-	{ "system", &MCN_system },
+	{ "all", &OXTN_all },
+	{ "autokey", &OXTN_auto_key },
+	{ "disk", &OXTN_disk },
+	{ "activate", &OXTN_activate },
+	{ "highlevel", &OXTN_high_level },
+	{ "system", &OXTN_system },
 
-	{ "ansi", &MCN_ansi },
-	{ "arabic", &MCN_arabic },
-	{ "bulgarian", &MCN_bulgarian },
-	{ "chinese", &MCN_chinese },
-	{ "english", &MCN_english },
-	{ "greek", &MCN_greek },
-	{ "hebrew", &MCN_hebrew },
-	{ "japanese", &MCN_japanese },
-	{ "korean", &MCN_korean },
-	{ "lithuanian", &MCN_lithuanian },
-	{ "polish", &MCN_polish },
-	{ "roman", &MCN_roman },
-	{ "russian", &MCN_russian },
-	{ "simpleChinese", &MCN_simple_chinese },
-	{ "thai", &MCN_thai },
-	{ "turkish", &MCN_turkish },
-	{ "ukrainian", &MCN_ukrainian },
-	{ "unicode", &MCN_unicode },
-	{ "utf8", &MCN_utf8 },
-	{ "vietnamese", &MCN_vietnamese },
-	{ "w", &MCN_w_char },
-	{ "*", &MCN_asterisk_char },
+	{ "ansi", &OXTN_ansi },
+	{ "arabic", &OXTN_arabic },
+	{ "bulgarian", &OXTN_bulgarian },
+	{ "chinese", &OXTN_chinese },
+	{ "english", &OXTN_english },
+	{ "greek", &OXTN_greek },
+	{ "hebrew", &OXTN_hebrew },
+	{ "japanese", &OXTN_japanese },
+	{ "korean", &OXTN_korean },
+	{ "lithuanian", &OXTN_lithuanian },
+	{ "polish", &OXTN_polish },
+	{ "roman", &OXTN_roman },
+	{ "russian", &OXTN_russian },
+	{ "simpleChinese", &OXTN_simple_chinese },
+	{ "thai", &OXTN_thai },
+	{ "turkish", &OXTN_turkish },
+	{ "ukrainian", &OXTN_ukrainian },
+	{ "unicode", &OXTN_unicode },
+	{ "utf8", &OXTN_utf8 },
+	{ "vietnamese", &OXTN_vietnamese },
+	{ "w", &OXTN_w_char },
+	{ "*", &OXTN_asterisk_char },
 
-	{ "plain", &MCN_plain },
-	{ "bold", &MCN_bold },
-	{ "italic", &MCN_italic },
-	{ "bold-italic", &MCN_bold_italic },
+	{ "plain", &OXTN_plain },
+	{ "bold", &OXTN_bold },
+	{ "italic", &OXTN_italic },
+	{ "bold-italic", &OXTN_bold_italic },
 
-	{ "unknown", &MCN_unknown },
+	{ "unknown", &OXTN_unknown },
 
-	{ "local Mac", &MCN_local_mac },
-	{ "local Win32", &MCN_local_win32 },
-	{ "android", &MCN_android },
-	{ "iphone", &MCN_iphone },
-	{ "wince", &MCN_wince },
+	{ "local Mac", &OXTN_local_mac },
+	{ "local Win32", &OXTN_local_win32 },
+	{ "android", &OXTN_android },
+	{ "iphone", &OXTN_iphone },
+	{ "wince", &OXTN_wince },
 
-	{ "Mac OS", &MCN_mac_os },
-	{ "Win32", &MCN_win32 },
+	{ "Mac OS", &OXTN_mac_os },
+	{ "Win32", &OXTN_win32 },
 
-	{ "done", &MCN_done },
+	{ "done", &OXTN_done },
 
-	{ "StaticGray", &MCN_staticgray },
-	{ "GrayScale", &MCN_grayscale },
-	{ "StaticColor", &MCN_staticcolor },
-	{ "PseudoColor", &MCN_pseudocolor },
-	{ "TrueColor", &MCN_truecolor },
-	{ "DirectColor", &MCN_directcolor },
+	{ "StaticGray", &OXTN_staticgray },
+	{ "GrayScale", &OXTN_grayscale },
+	{ "StaticColor", &OXTN_staticcolor },
+	{ "PseudoColor", &OXTN_pseudocolor },
+	{ "TrueColor", &OXTN_truecolor },
+	{ "DirectColor", &OXTN_directcolor },
 
-	{ "bounds", &MCN_bounds },
-	{ "pixels", &MCN_pixels },
-	{ "opaque pixels", &MCN_opaque_pixels },
+	{ "bounds", &OXTN_bounds },
+	{ "pixels", &OXTN_pixels },
+	{ "opaque pixels", &OXTN_opaque_pixels },
 
-	{ "desktop", &MCN_desktop },
-	{ "documents", &MCN_documents },
-	{ "engine", &MCN_engine },
-    { "resources", &MCN_resources },
-	{ "fonts", &MCN_fonts },
-	{ "home", &MCN_home },
-	{ "start", &MCN_start },
-	{ "temporary", &MCN_temporary },
-	{ "support", &MCN_support },
+	{ "desktop", &OXTN_desktop },
+	{ "documents", &OXTN_documents },
+	{ "engine", &OXTN_engine },
+    { "resources", &OXTN_resources },
+	{ "fonts", &OXTN_fonts },
+	{ "home", &OXTN_home },
+	{ "start", &OXTN_start },
+	{ "temporary", &OXTN_temporary },
+	{ "support", &OXTN_support },
 
-	{ "Apple", &MCN_apple },
-	{ "Control", &MCN_control },
-	{ "Extension", &MCN_extension },
-	{ "Preferences", &MCN_preferences },
+	{ "Apple", &OXTN_apple },
+	{ "Control", &OXTN_control },
+	{ "Extension", &OXTN_extension },
+	{ "Preferences", &OXTN_preferences },
 	
-	{ "unhandled", &MCN_unhandled },
-	{ "handled", &MCN_handled },
-	{ "passed", &MCN_passed },
+	{ "unhandled", &OXTN_unhandled },
+	{ "handled", &OXTN_handled },
+	{ "passed", &OXTN_passed },
 
-	{ "Page Setup Dialog", &MCN_page_setup_dialog },
-	{ "pagesetup", &MCN_pagesetup },
-	{ "Print Dialog", &MCN_print_dialog },
-	{ "printer", &MCN_printer },
-	{ "Color Chooser", &MCN_color_chooser },
-	{ "color", &MCN_color },
-	{ "File Selector", &MCN_file_selector },
-	{ "file", &MCN_file },
-	{ "folder", &MCN_folder },
-	{ "folders", &MCN_folders },
-	{ "Answer Dialog", &MCN_answer_dialog },
-	{ "Ask Dialog", &MCN_ask_dialog },
+	{ "Page Setup Dialog", &OXTN_page_setup_dialog },
+	{ "pagesetup", &OXTN_pagesetup },
+	{ "Print Dialog", &OXTN_print_dialog },
+	{ "printer", &OXTN_printer },
+	{ "Color Chooser", &OXTN_color_chooser },
+	{ "color", &OXTN_color },
+	{ "File Selector", &OXTN_file_selector },
+	{ "file", &OXTN_file },
+	{ "folder", &OXTN_folder },
+	{ "folders", &OXTN_folders },
+	{ "Answer Dialog", &OXTN_answer_dialog },
+	{ "Ask Dialog", &OXTN_ask_dialog },
 
-	{ "clear", &MCN_clear },
-	{ "effect", &MCN_effect },
-	{ "error", &MCN_error },
-	{ "information", &MCN_information },
-	{ "password", &MCN_password },
-	{ "program", &MCN_program },
-	{ "question", &MCN_question },
-	{ "record", &MCN_record },
-	{ "titled", &MCN_titled },
-	{ "warning", &MCN_warning },
+	{ "clear", &OXTN_clear },
+	{ "effect", &OXTN_effect },
+	{ "error", &OXTN_error },
+	{ "information", &OXTN_information },
+	{ "password", &OXTN_password },
+	{ "program", &OXTN_program },
+	{ "question", &OXTN_question },
+	{ "record", &OXTN_record },
+	{ "titled", &OXTN_titled },
+	{ "warning", &OXTN_warning },
 
-	{ "Message Box", &MCN_messagename },
-	{ "msgchanged", &MCM_msgchanged },
-	{ "HyperCard Import Status", &MCN_hcstat },
-	{ "appleEvent", &MCM_apple_event },
-	{ "arrowKey", &MCM_arrow_key },
-	{ "assertError", &MCM_assert_error },
-	{ "backspaceKey", &MCM_backspace_key },
-	{ "closeBackground", &MCM_close_background },
-	{ "closeCard", &MCM_close_card },
-	{ "closeControl", &MCM_close_control },
-	{ "closeField", &MCM_close_field },
-	{ "closeStack", &MCM_close_stack },
-	{ "closeStackRequest", &MCM_close_stack_request },
-	{ "colorChanged", &MCM_color_changed },
-	{ "commandKeyDown", &MCM_command_key_down },
-	{ "controlKeyDown", &MCM_control_key_down },
-	{ "copyKey", &MCM_copy_key },
-	{ "currentTimeChanged", &MCM_current_time_changed },
-	{ "cutKey", &MCM_cut_key },
-	{ "debugStr", &MCM_debug_str },
-	{ "deleteBackground", &MCM_delete_background },
-	{ "deleteButton", &MCM_delete_button },
-	{ "deleteCard", &MCM_delete_card },
-	{ "deleteEPS", &MCM_delete_eps },
-	{ "deleteField", &MCM_delete_field },
-	{ "deleteGraphic", &MCM_delete_graphic },
-	{ "deleteGroup", &MCM_delete_group },
-	{ "deleteImage", &MCM_delete_image },
-	{ "deleteKey", &MCM_delete_key },
-	{ "deleteScrollbar", &MCM_delete_scrollbar },
-	{ "deletePlayer", &MCM_delete_player },
-	{ "deleteStack", &MCM_delete_stack },
-	{ "deleteWidget", &MCM_delete_widget },
-	{ "deleteURL", &MCM_delete_url },
-	{ "desktopChanged", &MCM_desktop_changed },
-	{ "dragDrop", &MCM_drag_drop },
-	{ "dragEnd", &MCM_drag_end },
-	{ "dragEnter", &MCM_drag_enter },
-	{ "dragLeave", &MCM_drag_leave },
-	{ "dragMove", &MCM_drag_move },
-	{ "dragStart", &MCM_drag_start },
-	{ "editScript", &MCM_edit_script },
-	{ "enterInField", &MCM_enter_in_field },
-	{ "enterKey", &MCM_enter_key },
-	{ "errorDialog", &MCM_error_dialog },
-	{ "escapeKey", &MCM_escape_key },
-	{ "eval", &MCM_eval },
-	{ "exitField", &MCM_exit_field },
-	{ "focusIn", &MCM_focus_in },
-	{ "focusOut", &MCM_focus_out },
-	{ "functionKey", &MCM_function_key },
-	{ "getCachedURLs", &MCM_get_cached_urls },
-	{ "getURL", &MCM_get_url },
-	{ "getURLStatus", &MCM_get_url_status },
-	{ "gradientEditEnded", &MCM_gradient_edit_ended },
-	{ "gradientEditStarted", &MCM_gradient_edit_started },
-	{ "help", &MCM_help },
-	{ "hotSpotClicked", &MCM_hot_spot_clicked },
-	{ "iconMenuPick", &MCM_icon_menu_pick },
-	{ "iconMenuOpening", &MCM_icon_menu_opening },
-	{ "statusIconMenuPick", &MCM_status_icon_menu_pick },
-	{ "statusIconMenuOpening", &MCM_status_icon_menu_opening },
-	{ "statusIconClick", &MCM_status_icon_click },
-	{ "statusIconDoubleClick", &MCM_status_icon_double_click },
-	{ "iconifyStack", &MCM_iconify_stack },
-	{ "idChanged", &MCM_id_changed },
-	{ "idle", &MCM_idle },
-	{ "internal", &MCM_internal },
-	{ "internal2", &MCM_internal2 },
-	{ "internal3", &MCM_internal3 },
-	{ "keyDown", &MCM_key_down },
-	{ "keyUp", &MCM_key_up },
-	{ "keyboardActivated", &MCM_keyboard_activated },
-	{ "keyboardDeactivated", &MCM_keyboard_deactivated },
-	{ "libraryStack", &MCM_library_stack },
-	{ "linkClicked", &MCM_link_clicked },
-	{ "loadURL", &MCM_load_url },
-	{ "mainStackChanged", &MCM_main_stack_changed },
-	{ "_mainStacksChanged", &MCM_main_stacks_changed },
-	{ "menuPick", &MCM_menu_pick },
-	{ "message", &MCM_message },
-	{ "messageHandled", &MCM_message_handled },
-	{ "messageNotHandled", &MCM_message_not_handled },
-	{ "mouseDoubleDown", &MCM_mouse_double_down },
-	{ "mouseDoubleUp", &MCM_mouse_double_up },
-	{ "mouseDown", &MCM_mouse_down },
-	{ "mouseDownInBackdrop", &MCM_mouse_down_in_backdrop },
-	{ "mouseEnter", &MCM_mouse_enter },
-	{ "mouseLeave", &MCM_mouse_leave },
-	{ "mouseMove", &MCM_mouse_move },
-	{ "mouseRelease", &MCM_mouse_release },
-	{ "mouseStillDown", &MCM_mouse_still_down },
-	{ "mouseUp", &MCM_mouse_up },
-	{ "mouseUpInBackdrop", &MCM_mouse_up_in_backdrop },
-	{ "mouseWithin", &MCM_mouse_within },
-	{ "moveControl", &MCM_move_control },
-	{ "moveStack", &MCM_move_stack },
-	{ "moveStopped", &MCM_move_stopped },
-	{ "movieTouched", &MCM_movie_touched },
-	{ "nameChanged", &MCM_name_changed },
-	{ "newBackground", &MCM_new_background },
-	{ "newCard", &MCM_new_card },
-	{ "newStack", &MCM_new_stack },
-	{ "newTool", &MCM_new_tool },
-	{ "nodeChanged", &MCM_node_changed },
-	{ "objectSelectionEnded", &MCM_object_selection_ended },
-	{ "objectSelectionStarted", &MCM_object_selection_started },
-	{ "openBackground", &MCM_open_background },
-	{ "openCard", &MCM_open_card },
-	{ "openControl", &MCM_open_control },
-	{ "openField", &MCM_open_field },
-	{ "openStack", &MCM_open_stack },
-	{ "optionKeyDown", &MCM_option_key_down },
-	{ "pasteKey", &MCM_paste_key },
-	{ "playPaused", &MCM_play_paused },
-    { "playRateChanged", &MCM_play_rate_changed },
-	{ "playStarted", &MCM_play_started },
-	{ "playStopped", &MCM_play_stopped },
-	{ "postURL", &MCM_post_url },
-	{ "preOpenBackground", &MCM_preopen_background },
-	{ "preOpenCard", &MCM_preopen_card },
-	{ "preOpenControl", &MCM_preopen_control },
-	{ "preOpenStack", &MCM_preopen_stack },
-	{ "propertyChanged", &MCM_property_changed },
-	{ "putURL", &MCM_put_url },
-	{ "QTDebugStr", &MCM_qtdebugstr },
-	{ "rawKeyDown", &MCM_raw_key_down },
-	{ "rawKeyUp", &MCM_raw_key_up },
-	{ "relaunch", &MCM_relaunch },
-	{ "releaseStack", &MCM_release_stack },
-	{ "reloadStack", &MCM_reload_stack },
-	{ "resizeControl", &MCM_resize_control },
-	{ "resizeControlEnded", &MCM_resize_control_ended },
-	{ "resizeControlStarted", &MCM_resize_control_started },
-	{ "resizeStack", &MCM_resize_stack },
-	{ "resolutionError", &MCM_resolution_error },
-	{ "resume", &MCM_resume },
-	{ "resumeStack", &MCM_resume_stack },
-	{ "returnInField", &MCM_return_in_field },
-	{ "returnKey", &MCM_return_key },
-	{ "saveStackRequest", &MCM_save_stack_request },
-	{ "scriptParsingError", &MCM_script_error },
-	{ "scriptExecutionError", &MCM_script_execution_error },
-	{ "scrollbarBeginning", &MCM_scrollbar_beginning },
-	{ "scrollbarDrag", &MCM_scrollbar_drag },
-	{ "scrollbarEnd", &MCM_scrollbar_end },
-	{ "scrollbarLineDec", &MCM_scrollbar_line_dec },
-	{ "scrollbarLineInc", &MCM_scrollbar_line_inc },
-	{ "scrollbarPageDec", &MCM_scrollbar_page_dec },
-	{ "scrollbarPageInc", &MCM_scrollbar_page_inc },
-	{ "selectedObjectChanged", &MCM_selected_object_changed },
-	{ "selectionChanged", &MCM_selection_changed },
-	{ "shell", &MCM_shell },
-	{ "signal", &MCM_signal },
-	{ "shutDown", &MCM_shut_down },
-	{ "shutDownRequest", &MCM_shut_down_request },
-	{ "socketError", &MCM_socket_error },
-	{ "socketClosed", &MCM_socket_closed },
-	{ "socketTimeout", &MCM_socket_timeout },
-	{ "startUp", &MCM_start_up },
-	{ "suspend", &MCM_suspend },
-	{ "suspendStack", &MCM_suspend_stack },
-	{ "tabKey", &MCM_tab_key },
-	{ "textChanged", &MCM_text_changed },
-	{ "trace", &MCM_trace },
-	{ "traceBreak", &MCM_trace_break },
-	{ "traceDone", &MCM_trace_done },
-	{ "traceError", &MCM_trace_error },
-	{ "undoChanged", &MCM_undo_changed },
-	{ "undoKey", &MCM_undo_key },
-	{ "uniconifyStack", &MCM_uniconify_stack },
-	{ "unloadURL", &MCM_unload_url },
-	{ "updateScreen", &MCM_update_screen },
-	{ "updateVariable", &MCM_update_var },
-	{ "systemAppearanceChanged", &MCM_system_appearance_changed },
+	{ "Message Box", &OXTN_messagename },
+	{ "msgchanged", &OXTM_msgchanged },
+	{ "HyperCard Import Status", &OXTN_hcstat },
+	{ "appleEvent", &OXTM_apple_event },
+	{ "arrowKey", &OXTM_arrow_key },
+	{ "assertError", &OXTM_assert_error },
+	{ "backspaceKey", &OXTM_backspace_key },
+	{ "closeBackground", &OXTM_close_background },
+	{ "closeCard", &OXTM_close_card },
+	{ "closeControl", &OXTM_close_control },
+	{ "closeField", &OXTM_close_field },
+	{ "closeStack", &OXTM_close_stack },
+	{ "closeStackRequest", &OXTM_close_stack_request },
+	{ "colorChanged", &OXTM_color_changed },
+	{ "commandKeyDown", &OXTM_command_key_down },
+	{ "controlKeyDown", &OXTM_control_key_down },
+	{ "copyKey", &OXTM_copy_key },
+	{ "currentTimeChanged", &OXTM_current_time_changed },
+	{ "cutKey", &OXTM_cut_key },
+	{ "debugStr", &OXTM_debug_str },
+	{ "deleteBackground", &OXTM_delete_background },
+	{ "deleteButton", &OXTM_delete_button },
+	{ "deleteCard", &OXTM_delete_card },
+	{ "deleteEPS", &OXTM_delete_eps },
+	{ "deleteField", &OXTM_delete_field },
+	{ "deleteGraphic", &OXTM_delete_graphic },
+	{ "deleteGroup", &OXTM_delete_group },
+	{ "deleteImage", &OXTM_delete_image },
+	{ "deleteKey", &OXTM_delete_key },
+	{ "deleteScrollbar", &OXTM_delete_scrollbar },
+	{ "deletePlayer", &OXTM_delete_player },
+	{ "deleteStack", &OXTM_delete_stack },
+	{ "deleteWidget", &OXTM_delete_widget },
+	{ "deleteURL", &OXTM_delete_url },
+	{ "desktopChanged", &OXTM_desktop_changed },
+	{ "dragDrop", &OXTM_drag_drop },
+	{ "dragEnd", &OXTM_drag_end },
+	{ "dragEnter", &OXTM_drag_enter },
+	{ "dragLeave", &OXTM_drag_leave },
+	{ "dragMove", &OXTM_drag_move },
+	{ "dragStart", &OXTM_drag_start },
+	{ "editScript", &OXTM_edit_script },
+	{ "enterInField", &OXTM_enter_in_field },
+	{ "enterKey", &OXTM_enter_key },
+	{ "errorDialog", &OXTM_error_dialog },
+	{ "escapeKey", &OXTM_escape_key },
+	{ "eval", &OXTM_eval },
+	{ "exitField", &OXTM_exit_field },
+	{ "focusIn", &OXTM_focus_in },
+	{ "focusOut", &OXTM_focus_out },
+	{ "functionKey", &OXTM_function_key },
+	{ "getCachedURLs", &OXTM_get_cached_urls },
+	{ "getURL", &OXTM_get_url },
+	{ "getURLStatus", &OXTM_get_url_status },
+	{ "gradientEditEnded", &OXTM_gradient_edit_ended },
+	{ "gradientEditStarted", &OXTM_gradient_edit_started },
+	{ "help", &OXTM_help },
+	{ "hotSpotClicked", &OXTM_hot_spot_clicked },
+	{ "iconMenuPick", &OXTM_icon_menu_pick },
+	{ "iconMenuOpening", &OXTM_icon_menu_opening },
+	{ "statusIconMenuPick", &OXTM_status_icon_menu_pick },
+	{ "statusIconMenuOpening", &OXTM_status_icon_menu_opening },
+	{ "statusIconClick", &OXTM_status_icon_click },
+	{ "statusIconDoubleClick", &OXTM_status_icon_double_click },
+	{ "iconifyStack", &OXTM_iconify_stack },
+	{ "idChanged", &OXTM_id_changed },
+	{ "idle", &OXTM_idle },
+	{ "internal", &OXTM_internal },
+	{ "internal2", &OXTM_internal2 },
+	{ "internal3", &OXTM_internal3 },
+	{ "keyDown", &OXTM_key_down },
+	{ "keyUp", &OXTM_key_up },
+	{ "keyboardActivated", &OXTM_keyboard_activated },
+	{ "keyboardDeactivated", &OXTM_keyboard_deactivated },
+	{ "libraryStack", &OXTM_library_stack },
+	{ "linkClicked", &OXTM_link_clicked },
+	{ "loadURL", &OXTM_load_url },
+	{ "mainStackChanged", &OXTM_main_stack_changed },
+	{ "_mainStacksChanged", &OXTM_main_stacks_changed },
+	{ "menuPick", &OXTM_menu_pick },
+	{ "message", &OXTM_message },
+	{ "messageHandled", &OXTM_message_handled },
+	{ "messageNotHandled", &OXTM_message_not_handled },
+	{ "mouseDoubleDown", &OXTM_mouse_double_down },
+	{ "mouseDoubleUp", &OXTM_mouse_double_up },
+	{ "mouseDown", &OXTM_mouse_down },
+	{ "mouseDownInBackdrop", &OXTM_mouse_down_in_backdrop },
+	{ "mouseEnter", &OXTM_mouse_enter },
+	{ "mouseLeave", &OXTM_mouse_leave },
+	{ "mouseMove", &OXTM_mouse_move },
+	{ "mouseRelease", &OXTM_mouse_release },
+	{ "mouseStillDown", &OXTM_mouse_still_down },
+	{ "mouseUp", &OXTM_mouse_up },
+	{ "mouseUpInBackdrop", &OXTM_mouse_up_in_backdrop },
+	{ "mouseWithin", &OXTM_mouse_within },
+	{ "moveControl", &OXTM_move_control },
+	{ "moveStack", &OXTM_move_stack },
+	{ "moveStopped", &OXTM_move_stopped },
+	{ "movieTouched", &OXTM_movie_touched },
+	{ "nameChanged", &OXTM_name_changed },
+	{ "newBackground", &OXTM_new_background },
+	{ "newCard", &OXTM_new_card },
+	{ "newStack", &OXTM_new_stack },
+	{ "newTool", &OXTM_new_tool },
+	{ "nodeChanged", &OXTM_node_changed },
+	{ "objectSelectionEnded", &OXTM_object_selection_ended },
+	{ "objectSelectionStarted", &OXTM_object_selection_started },
+	{ "openBackground", &OXTM_open_background },
+	{ "openCard", &OXTM_open_card },
+	{ "openControl", &OXTM_open_control },
+	{ "openField", &OXTM_open_field },
+	{ "openStack", &OXTM_open_stack },
+	{ "optionKeyDown", &OXTM_option_key_down },
+	{ "pasteKey", &OXTM_paste_key },
+	{ "playPaused", &OXTM_play_paused },
+    { "playRateChanged", &OXTM_play_rate_changed },
+	{ "playStarted", &OXTM_play_started },
+	{ "playStopped", &OXTM_play_stopped },
+	{ "postURL", &OXTM_post_url },
+	{ "preOpenBackground", &OXTM_preopen_background },
+	{ "preOpenCard", &OXTM_preopen_card },
+	{ "preOpenControl", &OXTM_preopen_control },
+	{ "preOpenStack", &OXTM_preopen_stack },
+	{ "propertyChanged", &OXTM_property_changed },
+	{ "putURL", &OXTM_put_url },
+	{ "QTDebugStr", &OXTM_qtdebugstr },
+	{ "rawKeyDown", &OXTM_raw_key_down },
+	{ "rawKeyUp", &OXTM_raw_key_up },
+	{ "relaunch", &OXTM_relaunch },
+	{ "releaseStack", &OXTM_release_stack },
+	{ "reloadStack", &OXTM_reload_stack },
+	{ "resizeControl", &OXTM_resize_control },
+	{ "resizeControlEnded", &OXTM_resize_control_ended },
+	{ "resizeControlStarted", &OXTM_resize_control_started },
+	{ "resizeStack", &OXTM_resize_stack },
+	{ "resolutionError", &OXTM_resolution_error },
+	{ "resume", &OXTM_resume },
+	{ "resumeStack", &OXTM_resume_stack },
+	{ "returnInField", &OXTM_return_in_field },
+	{ "returnKey", &OXTM_return_key },
+	{ "saveStackRequest", &OXTM_save_stack_request },
+	{ "scriptParsingError", &OXTM_script_error },
+	{ "scriptExecutionError", &OXTM_script_execution_error },
+	{ "scrollbarBeginning", &OXTM_scrollbar_beginning },
+	{ "scrollbarDrag", &OXTM_scrollbar_drag },
+	{ "scrollbarEnd", &OXTM_scrollbar_end },
+	{ "scrollbarLineDec", &OXTM_scrollbar_line_dec },
+	{ "scrollbarLineInc", &OXTM_scrollbar_line_inc },
+	{ "scrollbarPageDec", &OXTM_scrollbar_page_dec },
+	{ "scrollbarPageInc", &OXTM_scrollbar_page_inc },
+	{ "selectedObjectChanged", &OXTM_selected_object_changed },
+	{ "selectionChanged", &OXTM_selection_changed },
+	{ "shell", &OXTM_shell },
+	{ "signal", &OXTM_signal },
+	{ "shutDown", &OXTM_shut_down },
+	{ "shutDownRequest", &OXTM_shut_down_request },
+	{ "socketError", &OXTM_socket_error },
+	{ "socketClosed", &OXTM_socket_closed },
+	{ "socketTimeout", &OXTM_socket_timeout },
+	{ "startUp", &OXTM_start_up },
+	{ "suspend", &OXTM_suspend },
+	{ "suspendStack", &OXTM_suspend_stack },
+	{ "tabKey", &OXTM_tab_key },
+	{ "textChanged", &OXTM_text_changed },
+	{ "trace", &OXTM_trace },
+	{ "traceBreak", &OXTM_trace_break },
+	{ "traceDone", &OXTM_trace_done },
+	{ "traceError", &OXTM_trace_error },
+	{ "undoChanged", &OXTM_undo_changed },
+	{ "undoKey", &OXTM_undo_key },
+	{ "uniconifyStack", &OXTM_uniconify_stack },
+	{ "unloadURL", &OXTM_unload_url },
+	{ "updateScreen", &OXTM_update_screen },
+	{ "updateVariable", &OXTM_update_var },
+	{ "systemAppearanceChanged", &OXTM_system_appearance_changed },
 
 #ifdef FEATURE_PLATFORM_URL
-	{ "urlProgress", &MCM_url_progress },
+	{ "urlProgress", &OXTM_url_progress },
 #endif
     
-    { "deleteAudioclip", &MCM_delete_audioclip },
-    { "deleteVideoclip", &MCM_delete_videoclip },
-    { "newAudioclip", &MCM_new_audioclip },
-    { "newVideoclip", &MCM_new_videoclip },
+    { "deleteAudioclip", &OXTM_delete_audioclip },
+    { "deleteVideoclip", &OXTM_delete_videoclip },
+    { "newAudioclip", &OXTM_new_audioclip },
+    { "newVideoclip", &OXTM_new_videoclip },
     
 #ifdef _MOBILE
-	{ "firstname", &MCN_firstname },
-	{ "lastname", &MCN_lastname },
-	{ "middlename", &MCN_middlename },
-	{ "prefix", &MCN_prefix },
-	{ "suffix", &MCN_suffix },
-	{ "nickname", &MCN_nickname },
-	{ "firstnamephonetic", &MCN_firstnamephonetic },
-	{ "lastnamephonetic", &MCN_lastnamephonetic },
-	{ "middlenamephonetic", &MCN_middlenamephonetic },
-	{ "organization", &MCN_organization },
-	{ "jobtitle", &MCN_jobtitle },
-	{ "department", &MCN_department },
-	{ "note", &MCN_note },
+	{ "firstname", &OXTN_firstname },
+	{ "lastname", &OXTN_lastname },
+	{ "middlename", &OXTN_middlename },
+	{ "prefix", &OXTN_prefix },
+	{ "suffix", &OXTN_suffix },
+	{ "nickname", &OXTN_nickname },
+	{ "firstnamephonetic", &OXTN_firstnamephonetic },
+	{ "lastnamephonetic", &OXTN_lastnamephonetic },
+	{ "middlenamephonetic", &OXTN_middlenamephonetic },
+	{ "organization", &OXTN_organization },
+	{ "jobtitle", &OXTN_jobtitle },
+	{ "department", &OXTN_department },
+	{ "note", &OXTN_note },
 
-	{ "email", &MCN_email },
-	{ "phone", &MCN_phone },
-	{ "address", &MCN_address },
+	{ "email", &OXTN_email },
+	{ "phone", &OXTN_phone },
+	{ "address", &OXTN_address },
 
-	{ "work", &MCN_work },
-	{ "other", &MCN_other },
+	{ "work", &OXTN_work },
+	{ "other", &OXTN_other },
 
-	{ "main", &MCN_main },
-	{ "homefax", &MCN_homefax },
-	{ "workfax", &MCN_workfax },
-	{ "otherfax", &MCN_otherfax },
-	{ "pager", &MCN_pager },
+	{ "main", &OXTN_main },
+	{ "homefax", &OXTN_homefax },
+	{ "workfax", &OXTN_workfax },
+	{ "otherfax", &OXTN_otherfax },
+	{ "pager", &OXTN_pager },
 	
-	{ "street", &MCN_street },
-	{ "city", &MCN_city },
-	{ "state", &MCN_state },
-	{ "zip", &MCN_zip },
-	{ "country", &MCN_country },
-	{ "countrycode", &MCN_countrycode },
+	{ "street", &OXTN_street },
+	{ "city", &OXTN_city },
+	{ "state", &OXTN_state },
+	{ "zip", &OXTN_zip },
+	{ "country", &OXTN_country },
+	{ "countrycode", &OXTN_countrycode },
 	
 	
-	{ "touchStart", &MCM_touch_start },
-	{ "touchMove", &MCM_touch_move },
-	{ "touchEnd", &MCM_touch_end },
-	{ "touchRelease", &MCM_touch_release },
-	{ "motionStart", &MCM_motion_start },
-	{ "motionEnd", &MCM_motion_end },
-	{ "motionRelease", &MCM_motion_release },
-	{ "accelerationChanged", &MCM_acceleration_changed },
-	{ "orientationChanged", &MCM_orientation_changed },
-	{ "locationChanged", &MCM_location_changed },
-	{ "locationError", &MCM_location_error },
-	{ "headingChanged", &MCM_heading_changed },
-	{ "headingError", &MCM_heading_error },
-	{ "purchaseStateUpdate", &MCM_purchase_updated },
-    { "rotationRateChanged", &MCM_rotation_rate_changed },
-	{ "trackingError", &MCM_tracking_error },
-    { "localNotificationReceived", &MCM_local_notification_received },
-    { "pushNotificationReceived", &MCM_push_notification_received },
-    { "pushNotificationRegistered", &MCM_push_notification_registered },
-    { "pushNotificationRegistrationError", &MCM_push_notification_registration_error },
-    { "urlWakeUp", &MCM_url_wake_up },
-	{ "launchDataChanged", &MCM_launch_data_changed },
-	{ "browserStartedLoading", &MCM_browser_started_loading },
-	{ "browserFinishedLoading", &MCM_browser_finished_loading },
-	{ "browserLoadFailed", &MCM_browser_load_failed },
-    { "soundFinishedOnChannel", &MCM_sound_finished_on_channel },
-    { "adLoaded", &MCM_ad_loaded },
-	{ "adClicked", &MCM_ad_clicked },
-    { "adLoadFailed", &MCM_ad_load_failed },
-    { "adResizeStart", &MCM_ad_resize_start },
-    { "adResizeEnd", &MCM_ad_resize_end },
-    { "adExpandStart", &MCM_ad_expand_start },
-    { "adExpandEnd", &MCM_ad_expand_end },
-	{ "scrollerDidScroll", &MCM_scroller_did_scroll },
-	{ "scrollerBeginDrag", &MCM_scroller_begin_drag },
-	{ "scrollerEndDrag", &MCM_scroller_end_drag },
-	{ "playerFinished", &MCM_player_finished },
-	{ "playerError", &MCM_player_error },
-	{ "playerPropertyAvailable", &MCM_player_property_available },
-	{ "inputBeginEditing", &MCM_input_begin_editing },
-	{ "inputEndEditing", &MCM_input_end_editing },
-	{ "inputReturnKey", &MCM_input_return_key },
-	{ "inputTextChanged", &MCM_input_text_changed },
-    { "productDetailsReceived", &MCM_product_details_received },
-    { "productRequestError", &MCM_product_request_error },
-	{ "nfcTagReceived", &MCM_nfc_tag_received },
+	{ "touchStart", &OXTM_touch_start },
+	{ "touchMove", &OXTM_touch_move },
+	{ "touchEnd", &OXTM_touch_end },
+	{ "touchRelease", &OXTM_touch_release },
+	{ "motionStart", &OXTM_motion_start },
+	{ "motionEnd", &OXTM_motion_end },
+	{ "motionRelease", &OXTM_motion_release },
+	{ "accelerationChanged", &OXTM_acceleration_changed },
+	{ "orientationChanged", &OXTM_orientation_changed },
+	{ "locationChanged", &OXTM_location_changed },
+	{ "locationError", &OXTM_location_error },
+	{ "headingChanged", &OXTM_heading_changed },
+	{ "headingError", &OXTM_heading_error },
+	{ "purchaseStateUpdate", &OXTM_purchase_updated },
+    { "rotationRateChanged", &OXTM_rotation_rate_changed },
+	{ "trackingError", &OXTM_tracking_error },
+    { "localNotificationReceived", &OXTM_local_notification_received },
+    { "pushNotificationReceived", &OXTM_push_notification_received },
+    { "pushNotificationRegistered", &OXTM_push_notification_registered },
+    { "pushNotificationRegistrationError", &OXTM_push_notification_registration_error },
+    { "urlWakeUp", &OXTM_url_wake_up },
+	{ "launchDataChanged", &OXTM_launch_data_changed },
+	{ "browserStartedLoading", &OXTM_browser_started_loading },
+	{ "browserFinishedLoading", &OXTM_browser_finished_loading },
+	{ "browserLoadFailed", &OXTM_browser_load_failed },
+    { "soundFinishedOnChannel", &OXTM_sound_finished_on_channel },
+    { "adLoaded", &OXTM_ad_loaded },
+	{ "adClicked", &OXTM_ad_clicked },
+    { "adLoadFailed", &OXTM_ad_load_failed },
+    { "adResizeStart", &OXTM_ad_resize_start },
+    { "adResizeEnd", &OXTM_ad_resize_end },
+    { "adExpandStart", &OXTM_ad_expand_start },
+    { "adExpandEnd", &OXTM_ad_expand_end },
+	{ "scrollerDidScroll", &OXTM_scroller_did_scroll },
+	{ "scrollerBeginDrag", &OXTM_scroller_begin_drag },
+	{ "scrollerEndDrag", &OXTM_scroller_end_drag },
+	{ "playerFinished", &OXTM_player_finished },
+	{ "playerError", &OXTM_player_error },
+	{ "playerPropertyAvailable", &OXTM_player_property_available },
+	{ "inputBeginEditing", &OXTM_input_begin_editing },
+	{ "inputEndEditing", &OXTM_input_end_editing },
+	{ "inputReturnKey", &OXTM_input_return_key },
+	{ "inputTextChanged", &OXTM_input_text_changed },
+    { "productDetailsReceived", &OXTM_product_details_received },
+    { "productRequestError", &OXTM_product_request_error },
+	{ "nfcTagReceived", &OXTM_nfc_tag_received },
 #endif
 	
     
-    { "(Default)", &MCN_font_default },
-    { "(Styled Text)", &MCN_font_usertext },
-    { "(Menu)", &MCN_font_menutext },
-    { "(Text)", &MCN_font_content },
-    { "(Message)", &MCN_font_message },
-    { "(Tooltip)", &MCN_font_tooltip },
-    { "(System)", &MCN_font_system },
+    { "(Default)", &OXTN_font_default },
+    { "(Styled Text)", &OXTN_font_usertext },
+    { "(Menu)", &OXTN_font_menutext },
+    { "(Text)", &OXTN_font_content },
+    { "(Message)", &OXTN_font_message },
+    { "(Tooltip)", &OXTN_font_tooltip },
+    { "(System)", &OXTN_font_system },
 };
 
 void X_initialize_names(void)
 {
     for(size_t i = 0; i < sizeof(kInitialNames) / sizeof(kInitialNames[0]); i++)
     {
-        MCNameCreateWithNativeChars((const char_t*)kInitialNames[i].cstring, strlen(kInitialNames[i].cstring), *kInitialNames[i].name_var);
+        OXTNameCreateWithNativeChars((const char_t*)kInitialNames[i].cstring, strlen(kInitialNames[i].cstring), *kInitialNames[i].name_var);
     }
 }
 
-void MCU_finalize_names(void)
+void OXTU_finalize_names(void)
 {
     for(size_t i = 0; i < sizeof(kInitialNames) / sizeof(kInitialNames[0]); i++)
     {
-        MCValueRelease(*kInitialNames[i].name_var);
+        OXTValueRelease(*kInitialNames[i].name_var);
     }
 }

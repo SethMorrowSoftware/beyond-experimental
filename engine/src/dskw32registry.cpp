@@ -87,43 +87,43 @@ static reg_datatype RegDatatypes[] = {  //WIN registry value types struct
 										 {"qwordlittleendian", REG_QWORD_LITTLE_ENDIAN}
                                      };
 
-bool MCS_registry_split_key(MCStringRef p_path, MCStringRef& r_root, MCStringRef& r_key)
+bool OXTS_registry_split_key(OXTStringRef p_path, OXTStringRef& r_root, OXTStringRef& r_key)
 {
-	uindex_t t_length = MCStringGetLength(p_path);
+	uindex_t t_length = OXTStringGetLength(p_path);
 	uindex_t t_offset = t_length;
-	if (!MCStringFirstIndexOfChar(p_path, '\\', 0, kMCStringOptionCompareExact, t_offset))
+	if (!OXTStringFirstIndexOfChar(p_path, '\\', 0, kOXTStringOptionCompareExact, t_offset))
 	{
 		t_offset = t_length;
 	}
-	return MCStringCopySubstring(p_path, MCRangeMake(0, t_offset), r_root) &&
-		MCStringCopySubstring(p_path, MCRangeMake(t_offset + 1, t_length), r_key);
+	return OXTStringCopySubstring(p_path, OXTRangeMake(0, t_offset), r_root) &&
+		OXTStringCopySubstring(p_path, OXTRangeMake(t_offset + 1, t_length), r_key);
 }
 
-bool MCS_registry_split_key(MCStringRef p_path, MCStringRef& r_root, MCStringRef& r_key, MCStringRef& r_value)
+bool OXTS_registry_split_key(OXTStringRef p_path, OXTStringRef& r_root, OXTStringRef& r_key, OXTStringRef& r_value)
 {
 	// only copy components out if they are present - <ROOT>\<KEY>\<VALUE>, <ROOT>\<VALUE>, <ROOT>
 	// (components may be empty)
 	bool t_success = true;
-	uindex_t t_length = MCStringGetLength(p_path);
+	uindex_t t_length = OXTStringGetLength(p_path);
 	uindex_t t_path_offset = t_length;
 	uindex_t t_value_offset = t_length;
-	if (MCStringLastIndexOfChar(p_path, '\\', t_length, kMCStringOptionCompareExact, t_value_offset))
+	if (OXTStringLastIndexOfChar(p_path, '\\', t_length, kOXTStringOptionCompareExact, t_value_offset))
 	{
-		if (MCStringFirstIndexOfChar(p_path, '\\', 0, kMCStringOptionCompareExact, t_path_offset))
+		if (OXTStringFirstIndexOfChar(p_path, '\\', 0, kOXTStringOptionCompareExact, t_path_offset))
 		{
 			if (t_value_offset > t_path_offset)
-				t_success = t_success && MCStringCopySubstring(p_path, MCRangeMakeMinMax(t_path_offset + 1, t_value_offset), r_key);
+				t_success = t_success && OXTStringCopySubstring(p_path, OXTRangeMakeMinMax(t_path_offset + 1, t_value_offset), r_key);
 		}
-		t_success = t_success && MCStringCopySubstring(p_path, MCRangeMakeMinMax(t_value_offset + 1, t_length), r_value);
+		t_success = t_success && OXTStringCopySubstring(p_path, OXTRangeMakeMinMax(t_value_offset + 1, t_length), r_value);
 	}
-	return t_success && MCStringCopySubstring(p_path, MCRangeMake(0, t_path_offset), r_root);
+	return t_success && OXTStringCopySubstring(p_path, OXTRangeMake(0, t_path_offset), r_root);
 }
 
-bool MCS_registry_root_to_hkey(MCStringRef p_root, HKEY& r_hkey)
+bool OXTS_registry_root_to_hkey(OXTStringRef p_root, HKEY& r_hkey)
 {
 	for (uindex_t i = 0 ; i < ELEMENTS(Regkeys) ; i++)
 	{
-		if (MCStringIsEqualToCString(p_root, Regkeys[i].token, kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(p_root, Regkeys[i].token, kOXTCompareCaseless))
 		{
 			r_hkey = Regkeys[i].key;
 			return true;
@@ -132,14 +132,14 @@ bool MCS_registry_root_to_hkey(MCStringRef p_root, HKEY& r_hkey)
 	return false;
 }
 
-bool MCS_registry_root_to_hkey(MCStringRef p_root, HKEY& r_hkey, uint32_t& x_access_mode)
+bool OXTS_registry_root_to_hkey(OXTStringRef p_root, HKEY& r_hkey, uint32_t& x_access_mode)
 {
 	for (uindex_t i = 0 ; i < ELEMENTS(Regkeys) ; i++)
 	{
-		if (MCStringIsEqualToCString(p_root, Regkeys[i].token, kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(p_root, Regkeys[i].token, kOXTCompareCaseless))
 		{
 			r_hkey = Regkeys[i].key;
-			if (MCOSVersionGetCurrent() >= MCOSVersionMake(5,1,0))
+			if (OXTOSVersionGetCurrent() >= OXTOSVersionMake(5,1,0))
 				x_access_mode |= Regkeys[i].mode;
 			return true;
 		}
@@ -147,45 +147,45 @@ bool MCS_registry_root_to_hkey(MCStringRef p_root, HKEY& r_hkey, uint32_t& x_acc
 	return false;
 }
 
-bool MCS_registry_type_to_string(uint32_t p_type, MCStringRef& r_string)
+bool OXTS_registry_type_to_string(uint32_t p_type, OXTStringRef& r_string)
 {
 	for (uindex_t i = 0 ; i < ELEMENTS(RegDatatypes) ; i++)
 	{
 		if (p_type == RegDatatypes[i].type)
 		{
-			r_string = MCSTR(RegDatatypes[i].token);
+			r_string = OXTSTR(RegDatatypes[i].token);
 			return true;
 		}
 	}
 
     // SN-2014-11-18: [[ Bug 14052 ]] Avoid to return a nil string (the result is not checked anyway).
-    r_string = MCValueRetain(kMCEmptyString);
+    r_string = OXTValueRetain(kOXTEmptyString);
 	return false;
 }
 
-MCSRegistryValueType MCS_registry_type_from_string(MCStringRef p_string)
+OXTSRegistryValueType OXTS_registry_type_from_string(OXTStringRef p_string)
 {
 	if (p_string != nil)
 	{
 		for (uindex_t i = 0; i < ELEMENTS(RegDatatypes); i++)
 		{
-			if (MCStringIsEqualToCString(p_string, RegDatatypes[i].token, kMCCompareCaseless))
-				return (MCSRegistryValueType)RegDatatypes[i].type;
+			if (OXTStringIsEqualToCString(p_string, RegDatatypes[i].token, kOXTCompareCaseless))
+				return (OXTSRegistryValueType)RegDatatypes[i].type;
 		}
 	}
 
-	return kMCSRegistryValueTypeSz;
+	return kOXTSRegistryValueTypeSz;
 }
 
-class MCAutoRegistryKey
+class OXTAutoRegistryKey
 {
 public:
-	MCAutoRegistryKey(void)
+	OXTAutoRegistryKey(void)
 	{
 		m_key = NULL;
 	}
 
-	~MCAutoRegistryKey(void)
+	~OXTAutoRegistryKey(void)
 	{
 		if (m_key != NULL)
 			RegCloseKey(m_key);
@@ -193,14 +193,14 @@ public:
 
 	HKEY operator = (HKEY value)
 	{
-		MCAssert(m_key == NULL);
+		OXTAssert(m_key == NULL);
 		m_key = value;
 		return m_key;
 	}
 
 	HKEY* operator & (void)
 	{
-		MCAssert(m_key == NULL);
+		OXTAssert(m_key == NULL);
 		return &m_key;
 	}
 
@@ -215,49 +215,49 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWindowsRegistry::QueryRegistry(MCStringRef p_key, MCValueRef& r_value, MCStringRef& r_type, MCStringRef& r_error)
+bool OXTWindowsRegistry::QueryRegistry(OXTStringRef p_key, OXTValueRef& r_value, OXTStringRef& r_type, OXTStringRef& r_error)
 {
-    MCAutoStringRef t_root, t_key, t_value;
+    OXTAutoStringRef t_root, t_key, t_value;
     
     r_value = r_error = nil;
     
     //key = full path info such as: HKEY_LOCAL_MACHINE\\Software\\..\\valuename
-	if (!MCS_registry_split_key(p_key, &t_root, &t_key, &t_value))
+	if (!OXTS_registry_split_key(p_key, &t_root, &t_key, &t_value))
         return false;
     
     if (*t_value == nil)
     {
-        /* RESULT */ //MCScriptResultSet("no key");
-		r_error = MCSTR("no key");
-		r_value = MCValueRetain(kMCEmptyString);
+        /* RESULT */ //OXTScriptResultSet("no key");
+		r_error = OXTSTR("no key");
+		r_value = OXTValueRetain(kOXTEmptyString);
 		return true;
     }
     
     if (*t_key == nil)
-        t_key = kMCEmptyString;
+        t_key = kOXTEmptyString;
     
     HKEY t_hkey;
-    MCAutoRegistryKey t_regkey;
+    OXTAutoRegistryKey t_regkey;
     
     uint32_t t_access_mode = KEY_READ;
     
-	MCAutoStringRefAsWString t_key_wstr;
+	OXTAutoStringRefAsWString t_key_wstr;
 	/* UNCHECKED */ t_key_wstr.Lock(*t_key);
 	
-	if (!MCS_registry_root_to_hkey(*t_root, t_hkey, t_access_mode) ||
+	if (!OXTS_registry_root_to_hkey(*t_root, t_hkey, t_access_mode) ||
         (RegOpenKeyExW(t_hkey, *t_key_wstr, 0, t_access_mode, &t_regkey) != ERROR_SUCCESS))
     {
-        /* RESULT */ //MCScriptResultSet("bad key");
-		r_error = MCSTR("bad key");
+        /* RESULT */ //OXTScriptResultSet("bad key");
+		r_error = OXTSTR("bad key");
 		return true;
     }
     
     LONG err = 0;
-	MCAutoArray<BYTE> t_buffer;
+	OXTAutoArray<BYTE> t_buffer;
     DWORD t_buffer_len = 0;
     DWORD t_type;
     
-	MCAutoStringRefAsWString t_value_wstr;
+	OXTAutoStringRefAsWString t_value_wstr;
 	/* UNCHECKED */ t_value_wstr.Lock(*t_value);
 
     //determine the size of value buffer needed
@@ -272,19 +272,19 @@ bool MCWindowsRegistry::QueryRegistry(MCStringRef p_key, MCValueRef& r_value, MC
 			// OXT-Beyond: a value of any type may have no data, as those have that
 			// say which programs open a kind of file. (There was no value then, which
 			// ended the engine.)
-			r_value = MCValueRetain(kMCEmptyString);
-			MCS_registry_type_to_string(t_type, r_type);
+			r_value = OXTValueRetain(kOXTEmptyString);
+			OXTS_registry_type_to_string(t_type, r_type);
 		}
 		else if (err == ERROR_SUCCESS)
         {
 			// Sets the type
-			MCS_registry_type_to_string(t_type, r_type);
+			OXTS_registry_type_to_string(t_type, r_type);
 
 			// Convert the value from the registry to the appropriate value type
 			switch (t_type)
 			{
 			case REG_LINK:
-				if (!MCStringCreateWithChars((const unichar_t*)t_buffer.Ptr(), t_buffer_len/2, (MCStringRef&)r_value))
+				if (!OXTStringCreateWithChars((const unichar_t*)t_buffer.Ptr(), t_buffer_len/2, (OXTStringRef&)r_value))
 					return false;
 				break;
 
@@ -303,13 +303,13 @@ bool MCWindowsRegistry::QueryRegistry(MCStringRef p_key, MCValueRef& r_value, MC
 					if (t_type == REG_MULTI_SZ && t_unicode_len < t_buffer_len / 2)
 						t_unicode_len += 1;
      
-					return MCStringCreateWithChars((unichar_t*)t_buffer.Ptr(), t_unicode_len, (MCStringRef&)r_value);
+					return OXTStringCreateWithChars((unichar_t*)t_buffer.Ptr(), t_unicode_len, (OXTStringRef&)r_value);
 				}
 
 			case REG_NONE:
 				{
 					// No data. Return an empty string ref as the nearest equivalent
-					r_value = MCValueRetain(kMCEmptyString);
+					r_value = OXTValueRetain(kOXTEmptyString);
 					break;
 				}
 				
@@ -320,11 +320,11 @@ bool MCWindowsRegistry::QueryRegistry(MCStringRef p_key, MCValueRef& r_value, MC
 				{
 					// Binary or unsupported type. Return as a binary blob
 					// (For compatibility with existing scripts, DWORD and QWORD are binary)
-					MCAutoDataRef t_data;
-					if (!MCDataCreateWithBytes((const byte_t*)t_buffer.Ptr(), t_buffer_len, (MCDataRef&)t_data))
+					OXTAutoDataRef t_data;
+					if (!OXTDataCreateWithBytes((const byte_t*)t_buffer.Ptr(), t_buffer_len, (OXTDataRef&)t_data))
 						return false;
 
-					r_value = MCValueRetain(*t_data);
+					r_value = OXTValueRetain(*t_data);
 					break;
 				}
 			}
@@ -335,80 +335,80 @@ bool MCWindowsRegistry::QueryRegistry(MCStringRef p_key, MCValueRef& r_value, MC
         // The query may have been for a value that is really a key, either
         // with or without a default/un-named value attached to it. Try
         // opening the path to the value as a key.
-        MCAutoStringRef t_alt_key;
-        MCAutoStringRefAsWString t_alt_key_wstr;
-        if (MCStringIsEmpty(*t_key))
+        OXTAutoStringRef t_alt_key;
+        OXTAutoStringRefAsWString t_alt_key_wstr;
+        if (OXTStringIsEmpty(*t_key))
             t_alt_key = *t_value;
         else
-            /* UNCHECKED */ MCStringFormat(&t_alt_key, "%@\\%@", *t_key, *t_value);
+            /* UNCHECKED */ OXTStringFormat(&t_alt_key, "%@\\%@", *t_key, *t_value);
         /* UNCHECKED */ t_alt_key_wstr.Lock(*t_alt_key);
         
-        MCAutoRegistryKey t_alt_regkey;
+        OXTAutoRegistryKey t_alt_regkey;
         err = RegOpenKeyExW(t_hkey, *t_alt_key_wstr, 0, t_access_mode, &t_alt_regkey);
         if (err == ERROR_SUCCESS)
         {
             // Key exists
-            r_value = MCValueRetain(kMCEmptyString);
-            MCS_registry_type_to_string(REG_NONE, r_type);
+            r_value = OXTValueRetain(kOXTEmptyString);
+            OXTS_registry_type_to_string(REG_NONE, r_type);
         }
     }
     
     if (err != ERROR_SUCCESS)
     {
         errno = err;
-        r_error = MCSTR("can't find key");
+        r_error = OXTSTR("can't find key");
         return true;
     }
     
     return true;
 }
 
-bool MCWindowsRegistry::SetRegistry(MCStringRef p_key, MCValueRef p_value, MCSRegistryValueType p_type, MCStringRef& r_error)
+bool OXTWindowsRegistry::SetRegistry(OXTStringRef p_key, OXTValueRef p_value, OXTSRegistryValueType p_type, OXTStringRef& r_error)
 {
-    MCAutoStringRef t_root, t_key, t_value;
+    OXTAutoStringRef t_root, t_key, t_value;
     HKEY t_root_hkey;
     
-	if (!MCS_registry_split_key(p_key, &t_root, &t_key, &t_value))
+	if (!OXTS_registry_split_key(p_key, &t_root, &t_key, &t_value))
         return false;
     
-    if (!MCS_registry_root_to_hkey(*t_root, t_root_hkey))
+    if (!OXTS_registry_root_to_hkey(*t_root, t_root_hkey))
     {
-        /* RESULT */ //MCScriptResultSet("bad key");
-		r_error = MCSTR("bad key");
+        /* RESULT */ //OXTScriptResultSet("bad key");
+		r_error = OXTSTR("bad key");
 		return true;
     }
     if (*t_key == nil)
     {
-        /* RESULT */ //MCScriptResultSet("bad key specified");
-		r_error = MCSTR("bad key specified");
+        /* RESULT */ //OXTScriptResultSet("bad key specified");
+		r_error = OXTSTR("bad key specified");
 		return true;
     }
     
-    MCAutoRegistryKey t_regkey;
+    OXTAutoRegistryKey t_regkey;
     DWORD t_keystate;
     
-	MCAutoStringRefAsWString t_key_wstr;
+	OXTAutoStringRefAsWString t_key_wstr;
 	/* UNCHECKED */ t_key_wstr.Lock(*t_key);
 
     if (RegCreateKeyExW(t_root_hkey, *t_key_wstr, 0, NULL, REG_OPTION_NON_VOLATILE,
                         KEY_ALL_ACCESS, NULL, &t_regkey, &t_keystate) != ERROR_SUCCESS)
     {
-        MCS_seterrno(GetLastError());
-        /* RESULT */ //MCScriptResultSet("can't create key");
-		r_error = MCSTR("can't create key");
+        OXTS_seterrno(GetLastError());
+        /* RESULT */ //OXTScriptResultSet("can't create key");
+		r_error = OXTSTR("can't create key");
 		return true;
     }
     
-	MCAutoStringRefAsWString t_value_wstr;
+	OXTAutoStringRefAsWString t_value_wstr;
 	/* UNCHECKED */ t_value_wstr.Lock(*t_value);
 
-    if (MCValueIsEmpty(p_value))
+    if (OXTValueIsEmpty(p_value))
     {//delete this value
         if ((errno = RegDeleteValueW(*t_regkey, *t_value_wstr)) != ERROR_SUCCESS)
         {
-            MCS_seterrno(GetLastError());
-            /* RESULT */ //MCScriptResultSet("can't delete value");
-			r_error = MCSTR("can't delete value");
+            OXTS_seterrno(GetLastError());
+            /* RESULT */ //OXTScriptResultSet("can't delete value");
+			r_error = OXTSTR("can't delete value");
         }
         return true;
     }
@@ -426,15 +426,15 @@ bool MCWindowsRegistry::SetRegistry(MCStringRef p_key, MCValueRef p_value, MCSRe
 		case REG_LINK:
 			{
 				// Expecting a StringRef type
-				if (MCValueGetTypeCode(p_value) != kMCValueTypeCodeString)
+				if (OXTValueGetTypeCode(p_value) != kOXTValueTypeCodeString)
 					return false;
 
-				MCAutoStringRefAsWString t_wstring;
-				/* UNCHECKED */ t_wstring.Lock((MCStringRef)p_value);
+				OXTAutoStringRefAsWString t_wstring;
+				/* UNCHECKED */ t_wstring.Lock((OXTStringRef)p_value);
 
 				// NOTE: for string types, the length *must* include the terminating NULL
 				if (RegSetValueExW(*t_regkey, *t_value_wstr, 0, t_type, 
-					(const BYTE*)*t_wstring, (MCStringGetLength((MCStringRef)p_value) + 1) * sizeof(unichar_t)) == ERROR_SUCCESS)
+					(const BYTE*)*t_wstring, (OXTStringGetLength((OXTStringRef)p_value) + 1) * sizeof(unichar_t)) == ERROR_SUCCESS)
 				{
 					r_error = nil;
 					return true;
@@ -460,11 +460,11 @@ bool MCWindowsRegistry::SetRegistry(MCStringRef p_key, MCValueRef p_value, MCSRe
 		default:
 			{
 				// Expecting a DataRef type
-				if (MCValueGetTypeCode(p_value) != kMCValueTypeCodeData)
+				if (OXTValueGetTypeCode(p_value) != kOXTValueTypeCodeData)
 					return false;
 
 				if (RegSetValueExW(*t_regkey, *t_value_wstr, 0, t_type,
-					MCDataGetBytePtr((MCDataRef)p_value), MCDataGetLength((MCDataRef)p_value)) == ERROR_SUCCESS)
+					OXTDataGetBytePtr((OXTDataRef)p_value), OXTDataGetLength((OXTDataRef)p_value)) == ERROR_SUCCESS)
 				{
 					r_error = nil;
 					return true;
@@ -474,40 +474,40 @@ bool MCWindowsRegistry::SetRegistry(MCStringRef p_key, MCValueRef p_value, MCSRe
 		}
         
 		// If we get to this point, something failed
-		MCS_seterrno(GetLastError());
-		r_error = MCSTR("can't set value");
+		OXTS_seterrno(GetLastError());
+		r_error = OXTSTR("can't set value");
 		return true;
     }
     
 	// Shouldn't get here
-	MCAssert(false);
+	OXTAssert(false);
 	return false;
 }
 
-bool MCWindowsRegistry::DeleteRegistry(MCStringRef p_key, MCStringRef& r_error)
+bool OXTWindowsRegistry::DeleteRegistry(OXTStringRef p_key, OXTStringRef& r_error)
 {
-    MCAutoStringRef t_root, t_key;
+    OXTAutoStringRef t_root, t_key;
     
-    if (!MCS_registry_split_key(p_key, &t_root, &t_key))
+    if (!OXTS_registry_split_key(p_key, &t_root, &t_key))
         return false;
     
     HKEY hkey = NULL;
     
-    if (MCStringIsEmpty(*t_key))
+    if (OXTStringIsEmpty(*t_key))
     {
-        /* RESULT */ //MCScriptResultSet("no key");
-		r_error = MCSTR("no key");
+        /* RESULT */ //OXTScriptResultSet("no key");
+		r_error = OXTSTR("no key");
         return true;
     }
     
-	if (!MCS_registry_root_to_hkey(*t_root, hkey))
+	if (!OXTS_registry_root_to_hkey(*t_root, hkey))
     {
-        /* RESULT */ //MCScriptResultSet("bad key");
-		r_error = MCSTR("bad key");
+        /* RESULT */ //OXTScriptResultSet("bad key");
+		r_error = OXTSTR("bad key");
 		return true;
     }
 
-	MCAutoStringRefAsWString t_key_wstr;
+	OXTAutoStringRefAsWString t_key_wstr;
 	/* UNCHECKED */ t_key_wstr.Lock(*t_key);
 
     LSTATUS t_error;
@@ -515,39 +515,39 @@ bool MCWindowsRegistry::DeleteRegistry(MCStringRef p_key, MCStringRef& r_error)
 
     if (t_error != ERROR_SUCCESS)
     {
-        /* RESULT */ //MCScriptResultSet("could not delete key");
-		r_error = MCSTR("could not delete key");
+        /* RESULT */ //OXTScriptResultSet("could not delete key");
+		r_error = OXTSTR("could not delete key");
 		return true;
     }
     else
     {
-        /* RESULT */ MCScriptResultClear();
+        /* RESULT */ OXTScriptResultClear();
         r_error = nil;
         return true;
     }
 }
 
-bool MCWindowsRegistry::ListRegistry(MCStringRef p_path, MCListRef& r_list, MCStringRef& r_error)
+bool OXTWindowsRegistry::ListRegistry(OXTStringRef p_path, OXTListRef& r_list, OXTStringRef& r_error)
 {
-    MCAutoStringRef t_root, t_key;
+    OXTAutoStringRef t_root, t_key;
     HKEY t_hkey;
-    MCAutoRegistryKey t_regkey;
+    OXTAutoRegistryKey t_regkey;
     
-    if (!MCS_registry_split_key(p_path, &t_root, &t_key))
+    if (!OXTS_registry_split_key(p_path, &t_root, &t_key))
         return false;
 
-	MCAutoStringRefAsWString t_key_wstr;
+	OXTAutoStringRefAsWString t_key_wstr;
 	/* UNCHECKED */ t_key_wstr.Lock(*t_key);
 
-    if (!MCS_registry_root_to_hkey(*t_root, t_hkey) ||
+    if (!OXTS_registry_root_to_hkey(*t_root, t_hkey) ||
         RegOpenKeyExW(t_hkey, *t_key_wstr, 0, KEY_READ, &t_regkey) != ERROR_SUCCESS)
     {
-        r_error = MCSTR("bad key");
+        r_error = OXTSTR("bad key");
 		return true;
     }
     
-    MCAutoListRef t_list;
-    if (!MCListCreateMutable('\n', &t_list))
+    OXTAutoListRef t_list;
+    if (!OXTListCreateMutable('\n', &t_list))
         return false;
     
     // OXT-Beyond: (The names came in the computer's own code page, with a "?" for
@@ -557,7 +557,7 @@ bool MCWindowsRegistry::ListRegistry(MCStringRef p_path, MCListRef& r_list, MCSt
         return false;
     
     DWORD t_index = 0;
-    MCAutoArray<unichar_t> t_buffer;
+    OXTAutoArray<unichar_t> t_buffer;
     
     t_max_key_length++;
     if (!t_buffer.New(t_max_key_length))
@@ -570,9 +570,9 @@ bool MCWindowsRegistry::ListRegistry(MCStringRef p_path, MCListRef& r_list, MCSt
         t_result = RegEnumKeyExW(*t_regkey, t_index, (LPWSTR)t_buffer.Ptr(), &t_name_length, NULL, NULL, NULL, NULL);
         if (t_result == ERROR_SUCCESS)
         {
-            MCAutoStringRef t_name;
-            if (!MCStringCreateWithChars(t_buffer.Ptr(), t_name_length, &t_name) ||
-                !MCListAppend(*t_list, *t_name))
+            OXTAutoStringRef t_name;
+            if (!OXTStringCreateWithChars(t_buffer.Ptr(), t_name_length, &t_name) ||
+                !OXTListAppend(*t_list, *t_name))
                 return false;
         }
         
@@ -583,5 +583,5 @@ bool MCWindowsRegistry::ListRegistry(MCStringRef p_path, MCListRef& r_list, MCSt
         return false;
     
     r_error = nil;
-    return MCListCopy(*t_list, r_list);
+    return OXTListCopy(*t_list, r_list);
 }

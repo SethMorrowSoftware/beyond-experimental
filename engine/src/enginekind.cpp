@@ -43,239 +43,239 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #if defined(MODE_DEVELOPMENT)
 
 // For development mode, the environment depends on the license edition
-MCNameRef MCModeGetEnvironment(void)
+OXTNameRef OXTModeGetEnvironment(void)
 {
-	if (!MCStartupHasUI())
-        return MCN_development_cmdline;
+	if (!OXTStartupHasUI())
+        return OXTN_development_cmdline;
     else
-        return MCN_development;
+        return OXTN_development;
 }
 
-uint32_t MCModeGetEnvironmentType(void)
+uint32_t OXTModeGetEnvironmentType(void)
 {
-	return kMCModeEnvironmentTypeEditor;
+	return kOXTModeEnvironmentTypeEditor;
 }
 
 // In development mode, we are always licensed.
-bool MCModeGetLicensed(void)
+bool OXTModeGetLicensed(void)
 {
 	return true;
 }
 
 // In development mode, we don't want the executable added as an argument.
-bool MCModeIsExecutableFirstArgument(void)
+bool OXTModeIsExecutableFirstArgument(void)
 {
 	return false;
 }
 
 // In development mode, we don't have command line arguments / name
-bool MCModeHasCommandLineArguments(void)
+bool OXTModeHasCommandLineArguments(void)
 {
     return false;
 }
 
 // In development mode, we process environment variables
 bool
-MCModeHasEnvironmentVariables()
+OXTModeHasEnvironmentVariables()
 {
 	return true;
 }
 
 // In development mode, we always automatically open stacks.
-bool MCModeShouldLoadStacksOnStartup(void)
+bool OXTModeShouldLoadStacksOnStartup(void)
 {
 	return true;
 }
 
 // In development mode, we can set any object's script.
-bool MCModeCanSetObjectScript(uint4 obj_id)
+bool OXTModeCanSetObjectScript(uint4 obj_id)
 {
 	return true;
 }
 
-bool MCModeCanLoadHome(void)
+bool OXTModeCanLoadHome(void)
 {
 	return true;
 }
 
 // The IDE engine has its home stack sit in the message path for all stacks so
 // we return true here.
-bool MCModeHasHomeStack(void)
+bool OXTModeHasHomeStack(void)
 {
 	return true;
 }
 
-bool MCModeCollectEntropy(void)
+bool OXTModeCollectEntropy(void)
 {
 	return true;
 }
 
 // SN-2015-01-16: [[ Bug 14295 ]] Development-mode is not standalone
-void MCModeGetResourcesFolder(MCStringRef &r_resources_folder)
+void OXTModeGetResourcesFolder(OXTStringRef &r_resources_folder)
 {
-    MCS_getresourcesfolder(false, r_resources_folder);
+    OXTS_getresourcesfolder(false, r_resources_folder);
 }
 
 #elif defined(MODE_INSTALLER)
 
 // In installer mode, the environment depends on the command line args
-MCNameRef MCModeGetEnvironment(void)
+OXTNameRef OXTModeGetEnvironment(void)
 {
-    if (!MCStartupHasUI())
-        return MCN_installer_cmdline;
+    if (!OXTStartupHasUI())
+        return OXTN_installer_cmdline;
     
-	return MCN_installer;
+	return OXTN_installer;
 }
 
-uint32_t MCModeGetEnvironmentType(void)
+uint32_t OXTModeGetEnvironmentType(void)
 {
-	return kMCModeEnvironmentTypeInstaller;
+	return kOXTModeEnvironmentTypeInstaller;
 }
 
 // In standalone mode, we are never licensed.
-bool MCModeGetLicensed(void)
+bool OXTModeGetLicensed(void)
 {
 	return false;
 }
 
 // In standalone mode, the executable is $0 if there is an embedded stack.
-bool MCModeIsExecutableFirstArgument(void)
+bool OXTModeIsExecutableFirstArgument(void)
 {
 	return true;
 }
 
 // In installer mode, we have command line name / arguments
-bool MCModeHasCommandLineArguments(void)
+bool OXTModeHasCommandLineArguments(void)
 {
     return true;
 }
 
 // In installer mode, we have environment variables
 bool
-MCModeHasEnvironmentVariables()
+OXTModeHasEnvironmentVariables()
 {
 	return true;
 }
 
 // In standalone mode, we only automatically open stacks if there isn't an
 // embedded stack.
-bool MCModeShouldLoadStacksOnStartup(void)
+bool OXTModeShouldLoadStacksOnStartup(void)
 {
 	return false;
 }
 
 // In standalone mode, we can only set an object's script if has non-zero id.
-bool MCModeCanSetObjectScript(uint4 obj_id)
+bool OXTModeCanSetObjectScript(uint4 obj_id)
 {
 	return obj_id != 0;
 }
 
-bool MCModeCanLoadHome(void)
+bool OXTModeCanLoadHome(void)
 {
 	return false;
 }
 
 // We return false here as at present, in installers, the first stack does not
 // sit in the message path of all stacks.
-bool MCModeHasHomeStack(void)
+bool OXTModeHasHomeStack(void)
 {
 	return false;
 }
 
-bool MCModeCollectEntropy(void)
+bool OXTModeCollectEntropy(void)
 {
 	return false;
 }
 
 // SN-2015-01-16: [[ Bug 14295 ]] Installer-mode is standalone
-void MCModeGetResourcesFolder(MCStringRef &r_resources_folder)
+void OXTModeGetResourcesFolder(OXTStringRef &r_resources_folder)
 {
-    MCS_getresourcesfolder(true, r_resources_folder);
+    OXTS_getresourcesfolder(true, r_resources_folder);
 }
 
 // There are no texts for the errors of scripts in an installer, only their numbers
-const char *MCparsingerrors = "";
-const char *MCexecutionerrors = "";
+const char *OXTparsingerrors = "";
+const char *OXTexecutionerrors = "";
 
 #elif defined(MODE_SERVER)
 
 // In standalone mode, the environment depends on various command-line/runtime
 // globals.
-MCNameRef MCModeGetEnvironment(void)
+OXTNameRef OXTModeGetEnvironment(void)
 {
-	return MCN_server;
+	return OXTN_server;
 }
 
-uint32_t MCModeGetEnvironmentType(void)
+uint32_t OXTModeGetEnvironmentType(void)
 {
-	return kMCModeEnvironmentTypeServer;
+	return kOXTModeEnvironmentTypeServer;
 }
 
 // In standalone mode, we are never licensed.
-bool MCModeGetLicensed(void)
+bool OXTModeGetLicensed(void)
 {
 	return false;
 }
 
 // In standalone mode, the executable is $0 if there is an embedded stack.
-bool MCModeIsExecutableFirstArgument(void)
+bool OXTModeIsExecutableFirstArgument(void)
 {
 	return true;
 }
 
 // In server mode, we have command line name / arguments
-bool MCModeHasCommandLineArguments(void)
+bool OXTModeHasCommandLineArguments(void)
 {
     return true;
 }
 
 // In server mode, we have environment variables
 bool
-MCModeHasEnvironmentVariables()
+OXTModeHasEnvironmentVariables()
 {
 	return true;
 }
 
 // In standalone mode, we only automatically open stacks if there isn't an
 // embedded stack.
-bool MCModeShouldLoadStacksOnStartup(void)
+bool OXTModeShouldLoadStacksOnStartup(void)
 {
 	return false;
 }
 
 // In standalone mode, we can only set an object's script if has non-zero id.
-bool MCModeCanSetObjectScript(uint4 obj_id)
+bool OXTModeCanSetObjectScript(uint4 obj_id)
 {
 	return obj_id != 0;
 }
 
-bool MCModeCanLoadHome(void)
+bool OXTModeCanLoadHome(void)
 {
 	return false;
 }
 
 // The server engine has its home stack sit in the message path for all stacks so
 // we return true here.
-bool MCModeHasHomeStack(void)
+bool OXTModeHasHomeStack(void)
 {
 	return true;
 }
 
-bool MCModeCollectEntropy(void)
+bool OXTModeCollectEntropy(void)
 {
 	return true;
 }
 
 // SN-2015-01-16: [[ Bug 14295 ]] Not implemented for server
-void MCModeGetResourcesFolder(MCStringRef &r_resources_folder)
+void OXTModeGetResourcesFolder(OXTStringRef &r_resources_folder)
 {
     // Not implemented on server
-    r_resources_folder = MCValueRetain(kMCEmptyString);
+    r_resources_folder = OXTValueRetain(kOXTEmptyString);
 }
 
 // The internal verb table used by the '_internal' command: none but those that every kind has
 // (internal.cpp)
-MCInternalVerbInfo MCinternalverbs[] =
+OXTInternalVerbInfo OXTinternalverbs[] =
 {
 	{ nil, nil, nil }
 };
@@ -284,43 +284,43 @@ MCInternalVerbInfo MCinternalverbs[] =
 
 // In standalone mode, the environment depends on various command-line/runtime
 // globals.
-MCNameRef MCModeGetEnvironment(void)
+OXTNameRef OXTModeGetEnvironment(void)
 {
 #ifdef _MOBILE
-	return MCN_mobile;
+	return OXTN_mobile;
 #else
 	// MW-2011-09-19: [[ Bug 9734 ]] If in '-ui' mode, return 'command line'.
-	if (!MCStartupHasUI())
-		return MCN_command_line;
+	if (!OXTStartupHasUI())
+		return OXTN_command_line;
 
-	if (MCSecureModeIsHelper())
-		return MCN_helper_application;
+	if (OXTSecureModeIsHelper())
+		return OXTN_helper_application;
 
-	return MCN_standalone_application;
+	return OXTN_standalone_application;
 #endif
 }
 
-uint32_t MCModeGetEnvironmentType(void)
+uint32_t OXTModeGetEnvironmentType(void)
 {
-	if (MCSecureModeIsHelper())
-		return kMCModeEnvironmentTypeHelper;
-	return kMCModeEnvironmentTypeDesktop;
+	if (OXTSecureModeIsHelper())
+		return kOXTModeEnvironmentTypeHelper;
+	return kOXTModeEnvironmentTypeDesktop;
 }
 
 // In standalone mode, we are never licensed.
-bool MCModeGetLicensed(void)
+bool OXTModeGetLicensed(void)
 {
 	return false;
 }
 
 // In standalone mode, the executable is $0 if there is an embedded stack.
-bool MCModeIsExecutableFirstArgument(void)
+bool OXTModeIsExecutableFirstArgument(void)
 {
 	return true;
 }
 
 // Desktop standalone have command line arguments - not mobile platforms
-bool MCModeHasCommandLineArguments(void)
+bool OXTModeHasCommandLineArguments(void)
 {
 #ifdef _MOBILE
     return false;
@@ -331,57 +331,57 @@ bool MCModeHasCommandLineArguments(void)
 
 // Standalones have environment variables
 bool
-MCModeHasEnvironmentVariables()
+OXTModeHasEnvironmentVariables()
 {
 	return true;
 }
 
 // In standalone mode, we only automatically open stacks if there isn't an
 // embedded stack.
-bool MCModeShouldLoadStacksOnStartup(void)
+bool OXTModeShouldLoadStacksOnStartup(void)
 {
 	return false;
 }
 
 // In standalone mode, we can only set an object's script if has non-zero id.
-bool MCModeCanSetObjectScript(uint4 obj_id)
+bool OXTModeCanSetObjectScript(uint4 obj_id)
 {
 	return obj_id != 0;
 }
 
-bool MCModeCanLoadHome(void)
+bool OXTModeCanLoadHome(void)
 {
 	return false;
 }
 
 // We return false here as at present, in standalones, the first stack does not
 // sit in the message path of all stacks.
-bool MCModeHasHomeStack(void)
+bool OXTModeHasHomeStack(void)
 {
 	return false;
 }
 
-bool MCModeCollectEntropy(void)
+bool OXTModeCollectEntropy(void)
 {
 	return true;
 }
 
 // SN-2015-01-16: [[ Bug 14295 ]] Get the standalone, redirected resources folder.
-void MCModeGetResourcesFolder(MCStringRef &r_resources_folder)
+void OXTModeGetResourcesFolder(OXTStringRef &r_resources_folder)
 {
-    MCS_getresourcesfolder(true, r_resources_folder);
+    OXTS_getresourcesfolder(true, r_resources_folder);
 }
 
 // The internal verb table used by the '_internal' command: none but those that every kind has
 // (internal.cpp)
-MCInternalVerbInfo MCinternalverbs[] =
+OXTInternalVerbInfo OXTinternalverbs[] =
 {
 	{ nil, nil, nil }
 };
 
 // There are no texts for the errors of scripts in a standalone, only their numbers
-const char *MCparsingerrors = "";
-const char *MCexecutionerrors = "";
+const char *OXTparsingerrors = "";
+const char *OXTexecutionerrors = "";
 
 #else
 #error "Which kind of the engine is this?"

@@ -314,7 +314,7 @@ class TheIndex(unittest.TestCase):
         offset = int(re.search(r'^#define TEXT_Y_OFFSET (\d+)$', read(os.path.join(ENGINE, 'objdefs.h')), re.M).group(1))
         self.assertGreaterEqual(top + bottom, 2 * offset)
         field = read(os.path.join(ENGINE, 'field.cpp'))
-        scroll = field[field.index('Exec_stat MCField::vscroll(int4 offset, Boolean doredraw)'):]
+        scroll = field[field.index('Exec_stat OXTField::vscroll(int4 offset, Boolean doredraw)'):]
         scroll = scroll[:scroll.index('\n}\n')]
         self.assertIn('uint4 theight = textheight + topmargin + bottommargin - TEXT_Y_OFFSET * 2;', scroll)
         self.assertIn('if ((uint4)texty > theight - drect.height)\n\t\t\ttexty = theight - drect.height;', scroll)
@@ -338,11 +338,11 @@ class TheIndex(unittest.TestCase):
         # descent of the field's text; text shifted up by its descent or
         # more has none, and is drawn its shift above the baseline
         layout = read(os.path.join(ENGINE, 'fieldtext-layout.cpp'))
-        recompute = layout[layout.index('void MCField::do_recompute(bool p_force_layout)'):]
+        recompute = layout[layout.index('void OXTField::do_recompute(bool p_force_layout)'):]
         recompute = recompute[:recompute.index('\n}\n')]
         self.assertIn('if (descent > fixedd)\n\t\t\tfixedd = descent;', recompute)
         self.assertIn('fixedheight = fheight;\n\t\tfixeda = fixedheight - fixedd;', recompute)
-        self.assertIn('return MCU_max(0.0f, MCFontGetDescent(m_font) + shift);', layout)
+        self.assertIn('return OXTU_max(0.0f, OXTFontGetDescent(m_font) + shift);', layout)
         self.assertIn('\t\ty += atts->shift;', read(os.path.join(ENGINE, 'fieldtext-painting.cpp')))
 
     def test_the_tour_measures_both_in_the_ide(self):
@@ -386,7 +386,7 @@ class ThePage(unittest.TestCase):
 
     def test_the_kits_page_end_leaves_room_for_the_last_line(self):
         # The engine stops a field's scroll at its text and two margins
-        # less twice TEXT_Y_OFFSET (MCField::vscroll); the margins must add
+        # less twice TEXT_Y_OFFSET (OXTField::vscroll); the margins must add
         # up to that and 2 points more, for 2 points under the last line
         end = code(handler(self.kit, 'lkPageEnd'))
         m = re.search(r'set the bottomMargin of pObj to max\(the bottomMargin of pObj, (\d+) - the topMargin of pObj\)', end)
@@ -396,7 +396,7 @@ class ThePage(unittest.TestCase):
         # it only ever adds room: a bottom margin a window set is kept
         self.assertNotIn('set the margins', end)
         field = read(os.path.join(ENGINE, 'field.cpp'))
-        scroll = field[field.index('Exec_stat MCField::vscroll(int4 offset, Boolean doredraw)'):]
+        scroll = field[field.index('Exec_stat OXTField::vscroll(int4 offset, Boolean doredraw)'):]
         scroll = scroll[:scroll.index('\n}\n')]
         self.assertIn('uint4 theight = textheight + topmargin + bottommargin - TEXT_Y_OFFSET * 2;', scroll)
         # and a kit label has no bottom margin of its own: without

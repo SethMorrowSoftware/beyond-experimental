@@ -46,9 +46,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // (the name of the program is left out)
-static MCStringRef s_command_line;
+static OXTStringRef s_command_line;
 
-MCStringRef MCWindowsGetCommandLine(void)
+OXTStringRef OXTWindowsGetCommandLine(void)
 {
 	return s_command_line;
 }
@@ -63,14 +63,14 @@ void X_main_loop(void)
 {
 	for (;;)
 	{
-		while (!MCEngineIsQuitting() || MCMainLoopIsInRespring())
+		while (!OXTEngineIsQuitting() || OXTMainLoopIsInRespring())
 		{
-			if (MCMainLoopRunRespring())
+			if (OXTMainLoopRunRespring())
 				continue;
-			if (MCEngineIsQuitting())
+			if (OXTEngineIsQuitting())
 				break;
 			X_main_loop_iteration();
-			if (MCCallStackGetNextSize() != MCCallStackGetSize())
+			if (OXTCallStackGetNextSize() != OXTCallStackGetSize())
 				break;
 		}
 		break;
@@ -88,33 +88,33 @@ static void *s_main_fiber = nil;
 struct InitializeFiberContext
 {
 	int argc;
-	MCStringRef *argv;
-	MCStringRef *envp;
+	OXTStringRef *argv;
+	OXTStringRef *envp;
 	bool success;
 };
 
 static void DisplayStartupErrorAndExit(void)
 {
 	bool t_is_told;
-	MCAutoStringRef t_reason;
+	OXTAutoStringRef t_reason;
 	X_get_startup_error(&t_reason, t_is_told);
 
-	MCAutoStringRef mcap;
-	MCAutoStringRef mtext;
-	MCModeGetStartupErrorMessage(*t_reason, &mcap, &mtext);
-	if (MCStartupHasUI())
+	OXTAutoStringRef mcap;
+	OXTAutoStringRef mtext;
+	OXTModeGetStartupErrorMessage(*t_reason, &mcap, &mtext);
+	if (OXTStartupHasUI())
 	{
 		// (Whoever starts an app with a double click sees no terminal)
-		if (!MCStringIsEmpty(*t_reason))
+		if (!OXTStringIsEmpty(*t_reason))
 		{
-			MCAutoStringRefAsWString t_cap_wstr, t_text_wstr;
+			OXTAutoStringRefAsWString t_cap_wstr, t_text_wstr;
 			/* UNCHECKED */ t_cap_wstr.Lock(*mcap);
 			/* UNCHECKED */ t_text_wstr.Lock(*mtext);
 			MessageBoxW(HWND_DESKTOP, *t_text_wstr, *t_cap_wstr, MB_APPLMODAL | MB_OK);
 		}
 	}
 	else if (!t_is_told)
-		MCDiagnosticsWriteLine("ERROR: %@: %@", *mcap, *mtext);
+		OXTDiagnosticsWriteLine("ERROR: %@: %@", *mcap, *mtext);
 	exit(-1);
 }
 
@@ -124,7 +124,7 @@ static void CALLBACK InitializeFiberRoutine(void *p_context)
 	InitializeFiberContext *context;
 	context = (InitializeFiberContext *)p_context;
 
-	MCWindowsUseErrnoOfThisThread();
+	OXTWindowsUseErrnoOfThisThread();
 
 #ifdef _DEBUG
 	_CrtSetDbgFlag(_CRTDBG_CHECK_ALWAYS_DF|_CRTDBG_DELAY_FREE_MEM_DF|_CRTDBG_CHECK_CRT_DF);
@@ -144,9 +144,9 @@ static void CALLBACK InitializeFiberRoutine(void *p_context)
 static void CALLBACK LoopFiberRoutine(void *p_parameter)
 {
 	void *t_bottom;
-	MCCallStackBegin(&t_bottom);
+	OXTCallStackBegin(&t_bottom);
 
-	MCWindowsUseErrnoOfThisThread();
+	OXTWindowsUseErrnoOfThisThread();
 	
 	X_main_loop();
 
@@ -193,16 +193,16 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 {
 	// MW-2010-05-09: Elevated process handling - if the cmd line begins with '-elevated-slave'
 	//   then we are running in the elevation bootstrap mode.
-	extern int MCS_windows_elevation_bootstrap_main(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow);
+	extern int OXTS_windows_elevation_bootstrap_main(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow);
 	if (strncmp(lpCmdLine, "-elevated-slave", 15) == 0 && strlen(lpCmdLine) == 23)
-		return MCS_windows_elevation_bootstrap_main(hInstance, hPrevInstance, lpCmdLine, nCmdShow);
+		return OXTS_windows_elevation_bootstrap_main(hInstance, hPrevInstance, lpCmdLine, nCmdShow);
 
 	attach_to_console();
 
 	int argc = 0;
 	int envc = 0;
-	MCAutoArray<MCStringRef> argv;
-	MCAutoArray<MCStringRef> envp;
+	OXTAutoArray<OXTStringRef> argv;
+	OXTAutoArray<OXTStringRef> envp;
 
 	// MW-2004-11-25: Under Win9x it would appear that not all exceptions are masked...
 	// MW-2004-11-28: Actually, this doesn't solve the problem, it seems the OS is
@@ -221,10 +221,10 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	//       http://msdn.microsoft.com/en-us/library/ms680621(VS.85).aspx
 	SetErrorMode(SEM_FAILCRITICALERRORS);
 
-	MCModeSetupCrashReporting();
+	OXTModeSetupCrashReporting();
 
-	// SN-2014-08-06: [[ Bug 13027 ]] This line had been removed, thus MChInst was always NULL
-	MChInst = hInstance;
+	// SN-2014-08-06: [[ Bug 13027 ]] This line had been removed, thus OXThInst was always NULL
+	OXThInst = hInstance;
 
 	// Get the command line and convert it into the expected argc/argv form
 	LPWSTR lpWCmdLine = wcsdup(GetCommandLineW());
@@ -274,21 +274,21 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 			++csptr;
 	}
 
-    if (!MCInitialize() ||
-        !MCSInitialize() ||
-        !MCScriptInitialize())
+    if (!OXTInitialize() ||
+        !OXTSInitialize() ||
+        !OXTScriptInitialize())
 		exit(-1);
 	
     // Ensure the command line variable gets set
 	// SN-2014-11-19: [[ Bug 14058 ]] We use the updated command line (a nil pointer is fine)
-    /* UNCHECKED */ MCStringCreateWithWString(csptr, s_command_line);
+    /* UNCHECKED */ OXTStringCreateWithWString(csptr, s_command_line);
     
 	// Convert the WStrings (UTF-16) into StringRefs
     LPWSTR *lpWargv = CommandLineToArgvW(lpWCmdLine, &argc);
 	argv.New(argc);
-    /* UNCHECKED */ MCStringCreateWithWString(wcFileNameBuf, argv[0]);
+    /* UNCHECKED */ OXTStringCreateWithWString(wcFileNameBuf, argv[0]);
 	for (int i = 1; i < argc; i++)
-		/* UNCHECKED */ MCStringCreateWithWString(lpWargv[i], argv[i]);
+		/* UNCHECKED */ OXTStringCreateWithWString(lpWargv[i], argv[i]);
 	
 	LocalFree(lpWargv);
     delete wcFileNameBuf;
@@ -303,7 +303,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	{
 		uindex_t t_index = envc++;
 		/* UNCHECKED */ envp.Extend(envc + 1);
-		/* UNCHECKED */ MCStringCreateWithWString(sptr, envp[envc - 1]);
+		/* UNCHECKED */ OXTStringCreateWithWString(sptr, envp[envc - 1]);
 		sptr += t_len + 1;
 	}
 	
@@ -331,7 +331,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	t_init . success = False;
 
 	void *t_init_fiber;
-	t_init_fiber = CreateFiberEx(64 * 1024, MCCallStackGetSize(), 0, InitializeFiberRoutine, &t_init);
+	t_init_fiber = CreateFiberEx(64 * 1024, OXTCallStackGetSize(), 0, InitializeFiberRoutine, &t_init);
 	if (t_init_fiber == nil)
 		exit(-1);
 
@@ -343,13 +343,13 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 
 	// Now we loop continually until quit. If 'X_main_loop' returns without quitting
 	// it means a stack size change request has occurred.
-	while(!MCEngineIsQuitting())
+	while(!OXTEngineIsQuitting())
 	{
 		// Create ourselves a new fiber with appropriate stack size
 		void *t_loop_fiber;
 
 		uint32_t t_size;
-		t_size = MCCallStackGetNextSize();
+		t_size = OXTCallStackGetNextSize();
 		if (t_size < 65536)
 			t_size = 65536;
 
@@ -369,7 +369,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 			exit(-1);
 
 		// (no handler can go deeper than the new stack allows)
-		MCCallStackSetSize(t_size);
+		OXTCallStackSetSize(t_size);
 
 		SwitchToFiber(t_loop_fiber);
 		DeleteFiber(t_loop_fiber);
@@ -378,15 +378,15 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	// MW-2011-08-19: [[ Bug ]] Make sure we reset the 'bottom' of the stack and
 	//   errno pointer (we're executing script on a different fiber than before).
 	void *t_bottom;
-	MCCallStackBegin(&t_bottom);
+	OXTCallStackBegin(&t_bottom);
 	
-	MCWindowsUseErrnoOfThisThread();
+	OXTWindowsUseErrnoOfThisThread();
 	int r = X_close();
     
-    MCValueRelease(s_command_line);
+    OXTValueRelease(s_command_line);
     
-    MCScriptFinalize();
-	MCFinalize();
+    OXTScriptFinalize();
+	OXTFinalize();
 
 	if (t_tsf_mgr != nil)
 		t_tsf_mgr -> Release();

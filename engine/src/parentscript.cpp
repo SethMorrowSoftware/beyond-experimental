@@ -69,13 +69,13 @@ static uint32_t mchash(uint32_t p_current, const void *p_data, uint32_t p_length
 
 ////////
 
-uint32_t MCParentScript::s_table_capacity = 0;
-uint32_t MCParentScript::s_table_occupancy = 0;
-MCParentScript **MCParentScript::s_table = NULL;
+uint32_t OXTParentScript::s_table_capacity = 0;
+uint32_t OXTParentScript::s_table_occupancy = 0;
+OXTParentScript **OXTParentScript::s_table = NULL;
 
 ////////
 
-MCParentScriptUse::MCParentScriptUse(MCParentScript *p_parent, MCObject *p_referrer)
+OXTParentScriptUse::OXTParentScriptUse(OXTParentScript *p_parent, OXTObject *p_referrer)
 {
 	// When created the use will be unlinked.
 	m_next_use = NULL;
@@ -100,7 +100,7 @@ MCParentScriptUse::MCParentScriptUse(MCParentScript *p_parent, MCObject *p_refer
 	m_is_released = false;
 }
 
-MCParentScriptUse::~MCParentScriptUse(void)
+OXTParentScriptUse::~OXTParentScriptUse(void)
 {
 	// Destroy the use's variable list
 	ClearVars();
@@ -111,36 +111,36 @@ MCParentScriptUse::~MCParentScriptUse(void)
 }
 
 // Make the variables that the object's script has now
-void MCParentScriptUse::Locals::Create(MCObject *p_object)
+void OXTParentScriptUse::Locals::Create(OXTObject *p_object)
 {
 	// Fetch the handler list of our parentScript
-	MCHandlerlist *t_handlers;
+	OXTHandlerlist *t_handlers;
 	t_handlers = p_object -> gethandlers();
 
 	// Fetch the initializers for our parentScript
-	MCValueRef *t_vinits;
+	OXTValueRef *t_vinits;
 	t_vinits = t_handlers -> getvinits();
 
 	// Fetch the linked list of variables from the handler-list
-	MCVariable *t_vars;
+	OXTVariable *t_vars;
 	t_vars = t_handlers -> getvars();
 
 	// Allocate the array of variables needed
 	object = p_object;
 	count = t_handlers -> getnvars();
-	variables = new (nothrow) MCVariable *[count];
+	variables = new (nothrow) OXTVariable *[count];
 
 	// Loop through initializing the variables as appropriate
 	for(uint32_t j = 0; j < count; ++j, t_vars = t_vars -> getnext())
 	{
 		// AL-2013-02-04: [[ Bug 9981 ]] Make sure the variable is created with its name so
 		//   it can be watched.
-		/* UNCHECKED */ MCVariable::createwithname(t_vars -> getname(), variables[j]);
-		variables[j] -> setvalueref(t_vinits[j] != nil ? t_vinits[j] : kMCNull);
+		/* UNCHECKED */ OXTVariable::createwithname(t_vars -> getname(), variables[j]);
+		variables[j] -> setvalueref(t_vinits[j] != nil ? t_vinits[j] : kOXTNull);
 	}
 }
 
-void MCParentScriptUse::Locals::Clear(void)
+void OXTParentScriptUse::Locals::Clear(void)
 {
 	// Now delete all the associated locals
 	for(uint32_t i = 0; i < count; ++i)
@@ -154,7 +154,7 @@ void MCParentScriptUse::Locals::Clear(void)
 	count = 0;
 }
 
-MCVariable **MCParentScriptUse::EnsureVariables(MCObject *p_object)
+OXTVariable **OXTParentScriptUse::EnsureVariables(OXTObject *p_object)
 {
 	if (m_parent != NULL && m_parent -> GetObject() == p_object)
 	{
@@ -177,7 +177,7 @@ MCVariable **MCParentScriptUse::EnsureVariables(MCObject *p_object)
 
 ////
 
-void MCParentScriptUse::Release(void)
+void OXTParentScriptUse::Release(void)
 {
 	// First release us from the parent.
 	m_parent -> Detach(this);
@@ -190,7 +190,7 @@ void MCParentScriptUse::Release(void)
 		delete this;
 }
 
-void MCParentScriptUse::LetGo(void)
+void OXTParentScriptUse::LetGo(void)
 {
 	while(m_left_locals != NULL)
 	{
@@ -205,12 +205,12 @@ void MCParentScriptUse::LetGo(void)
 		delete this;
 }
 
-void MCParentScriptUse::ClearVars(void)
+void OXTParentScriptUse::ClearVars(void)
 {
 	m_locals . Clear();
 }
 
-void MCParentScriptUse::LeaveVars(void)
+void OXTParentScriptUse::LeaveVars(void)
 {
 	if (m_lock_count == 0 || m_locals . object == NULL)
 	{
@@ -228,7 +228,7 @@ void MCParentScriptUse::LeaveVars(void)
 	m_locals . count = 0;
 }
 
-void MCParentScriptUse::PreserveVars(uint32_t *p_map, MCVariable *p_new_vars, MCValueRef *p_new_var_inits, uint32_t p_new_var_count)
+void OXTParentScriptUse::PreserveVars(uint32_t *p_map, OXTVariable *p_new_vars, OXTValueRef *p_new_var_inits, uint32_t p_new_var_count)
 {
 	// If we don't have any vars then do nothing, since they will be initialized
 	// correctly on first use.
@@ -236,11 +236,11 @@ void MCParentScriptUse::PreserveVars(uint32_t *p_map, MCVariable *p_new_vars, MC
 		return;
 
 	// We have some vars so we need to do some remapping. First allocate a new array
-	MCVariable **t_new_locals;
-	t_new_locals = new (nothrow) MCVariable *[p_new_var_count];
+	OXTVariable **t_new_locals;
+	t_new_locals = new (nothrow) OXTVariable *[p_new_var_count];
 	
 	// Initialize it to NULL
-	memset(t_new_locals, 0, sizeof(MCVariable *) * p_new_var_count);
+	memset(t_new_locals, 0, sizeof(OXTVariable *) * p_new_var_count);
 
 	// Now use the map to move across the old variables
 	for(uint32_t i = 0; i < m_locals . count; ++i)
@@ -259,7 +259,7 @@ void MCParentScriptUse::PreserveVars(uint32_t *p_map, MCVariable *p_new_vars, MC
 	delete[] m_locals . variables;
 
 	// Now copy across any new/initialized vars from p_new_vars.
-	MCVariable *t_new_var = p_new_vars;
+	OXTVariable *t_new_var = p_new_vars;
 	for(uint32_t i = 0; i < p_new_var_count; ++i, t_new_var = t_new_var -> getnext())
 	{
 		// If the local is not NULL then it means its already there.
@@ -268,28 +268,28 @@ void MCParentScriptUse::PreserveVars(uint32_t *p_map, MCVariable *p_new_vars, MC
 
 		// Create a new var. OXT-Beyond: with its name, as GetVariable does. (With none the
 		// engine crashed when the debugger watched a variable and this one was set)
-		/* UNCHECKED */ MCVariable::createwithname(t_new_var -> getname(), t_new_locals[i]);
+		/* UNCHECKED */ OXTVariable::createwithname(t_new_var -> getname(), t_new_locals[i]);
 
 		// Initialize the variable
-		t_new_locals[i] -> setvalueref(p_new_var_inits[i] != nil ? p_new_var_inits[i] : kMCNull);
+		t_new_locals[i] -> setvalueref(p_new_var_inits[i] != nil ? p_new_var_inits[i] : kOXTNull);
 	}
 
 	m_locals . variables = t_new_locals;
 	m_locals . count = p_new_var_count;
 }
 
-MCParentScriptUse *MCParentScriptUse::Clone(MCObject *p_new_referrer)
+OXTParentScriptUse *OXTParentScriptUse::Clone(OXTObject *p_new_referrer)
 {
 	// First allocate a new instance
-	MCParentScriptUse *t_new_use;
-	t_new_use = new (nothrow) MCParentScriptUse(m_parent, p_new_referrer);
+	OXTParentScriptUse *t_new_use;
+	t_new_use = new (nothrow) OXTParentScriptUse(m_parent, p_new_referrer);
 	if (t_new_use == NULL)
 		return NULL;
 
 	// MW-2013-05-30: [[ InheritedPscripts ]] Clone the super-use chain, if any.
 	if (m_super_use != NULL)
 	{
-		MCParentScriptUse *t_new_super_use;
+		OXTParentScriptUse *t_new_super_use;
 		t_new_super_use = m_super_use -> Clone(p_new_referrer);
 		if (t_new_super_use == NULL)
 		{
@@ -312,7 +312,7 @@ MCParentScriptUse *MCParentScriptUse::Clone(MCObject *p_new_referrer)
 
 // MW-2013-05-30: [[ InheritedPscripts ]] This method creates the super-use
 //   chain for the object.
-bool MCParentScriptUse::Inherit(void)
+bool OXTParentScriptUse::Inherit(void)
 {
 	// If this use already has a super_use then release it. This method
 	// is called both when first creating the super-use chain, as well
@@ -324,7 +324,7 @@ bool MCParentScriptUse::Inherit(void)
 	}
 
 	// Get the parentScript's object
-	MCObject *t_super_object;
+	OXTObject *t_super_object;
 	t_super_object = m_parent -> GetObject();
 
 	// If the parentScript is unresolved (i.e. the object is NULL) then there is
@@ -333,7 +333,7 @@ bool MCParentScriptUse::Inherit(void)
 		return true;
 
 	// Check to see if the parentScript object has a parentScript
-	MCParentScript *t_super_parentscript;
+	OXTParentScript *t_super_parentscript;
 	t_super_parentscript = t_super_object -> getparentscript();
 
 	// If the super-object has no parent-script itself, then do nothing.
@@ -341,8 +341,8 @@ bool MCParentScriptUse::Inherit(void)
 		return true;
 
 	// Create a new use of the super-object's parentScript
-	MCParentScriptUse *t_super_use;
-	t_super_use = new (nothrow) MCParentScriptUse(t_super_parentscript, m_referrer);
+	OXTParentScriptUse *t_super_use;
+	t_super_use = new (nothrow) OXTParentScriptUse(t_super_parentscript, m_referrer);
 	if (t_super_use == NULL)
 		return false;
 
@@ -364,14 +364,14 @@ bool MCParentScriptUse::Inherit(void)
 	return true;
 }
 
-MCObject *MCParentScriptUse::GetReferrer(void) const
+OXTObject *OXTParentScriptUse::GetReferrer(void) const
 {
 	return m_referrer;
 }
 
 ////////
 
-MCParentScript::MCParentScript(void)
+OXTParentScript::OXTParentScript(void)
 {
 	m_chain = NULL;
 
@@ -385,38 +385,38 @@ MCParentScript::MCParentScript(void)
 	m_blocked = false;
 }
 
-MCParentScript::~MCParentScript(void)
+OXTParentScript::~OXTParentScript(void)
 {
-	MCValueRelease(m_object_stack);
+	OXTValueRelease(m_object_stack);
 }
 
 ////
 
-uint32_t MCParentScript::GetObjectId(void) const
+uint32_t OXTParentScript::GetObjectId(void) const
 {
 	return m_object_id;
 }
 
-MCNameRef MCParentScript::GetObjectStack(void) const
+OXTNameRef OXTParentScript::GetObjectStack(void) const
 {
 	return m_object_stack;
 }
 
-bool MCParentScript::IsBlocked(void) const
+bool OXTParentScript::IsBlocked(void) const
 {
 	return m_blocked;
 }
 
-bool MCParentScript::Resolve(MCObject *p_object)
+bool OXTParentScript::Resolve(OXTObject *p_object)
 {
 	// MW-2009-01-28: [[ Inherited parentScripts ]]
 	// If we've already resolved it to the given object, then don't do anything
 	if (m_object == p_object)
 		return true;
 
-	for(MCObject *t_object = p_object; t_object != NULL; )
+	for(OXTObject *t_object = p_object; t_object != NULL; )
 	{
-		MCParentScript *t_behavior;
+		OXTParentScript *t_behavior;
 		t_behavior = t_object -> getparentscript();
 		if (t_behavior == this)
 			return false;
@@ -437,40 +437,40 @@ bool MCParentScript::Resolve(MCObject *p_object)
 	m_object -> setisparentscript(true);
 
 	// Mark the object's stack as having an object which is a parent script.
-	MCStack *t_stack;
+	OXTStack *t_stack;
 	t_stack = m_object -> getstack();
 	if (!t_stack -> getextendedstate(ECS_HAS_PARENTSCRIPTS))
 	{
 		t_stack -> setextendedstate(true, ECS_HAS_PARENTSCRIPTS);
 
 		// Finally, mark the object's parent stack as having parent scripts.
-		if (!MCdispatcher -> ismainstack(t_stack))
-			static_cast<MCStack *>(t_stack -> getparent()) -> setextendedstate(true, ECS_HAS_PARENTSCRIPTS);
+		if (!OXTdispatcher -> ismainstack(t_stack))
+			static_cast<OXTStack *>(t_stack -> getparent()) -> setextendedstate(true, ECS_HAS_PARENTSCRIPTS);
 	}
 
 	return true;
 }
 
-void MCParentScript::Block(void)
+void OXTParentScript::Block(void)
 {
 	m_blocked = true;
 }
 
-void MCParentScript::Flush(void)
+void OXTParentScript::Flush(void)
 {
 	// Clear the reference
 	m_object = NULL;
 
 	// Iterate through all the uses, clearing out variables
-	for(MCParentScriptUse *t_use = m_first_use; t_use != NULL; t_use = t_use -> m_next_use)
+	for(OXTParentScriptUse *t_use = m_first_use; t_use != NULL; t_use = t_use -> m_next_use)
 		t_use -> LeaveVars();
 }
 
-template<typename T> bool MCParentScript::ForEach(MCObject *p_object, T p_call)
+template<typename T> bool OXTParentScript::ForEach(OXTObject *p_object, T p_call)
 {
 	for(uint32_t t_index = 0; t_index < s_table_capacity; ++t_index)
 	{
-		for(MCParentScript *t_script = s_table[t_index]; t_script != NULL; t_script = t_script -> m_chain)
+		for(OXTParentScript *t_script = s_table[t_index]; t_script != NULL; t_script = t_script -> m_chain)
 			if (t_script -> m_object == p_object && !p_call(t_script))
 				return false;
 	}
@@ -478,20 +478,20 @@ template<typename T> bool MCParentScript::ForEach(MCObject *p_object, T p_call)
 	return true;
 }
 
-bool MCParentScript::CopyUses(MCObject *p_object, MCArrayRef& r_use)
+bool OXTParentScript::CopyUses(OXTObject *p_object, OXTArrayRef& r_use)
 {
-    MCAutoArrayRef t_use_list;
-    if (!MCArrayCreateMutable(&t_use_list))
+    OXTAutoArrayRef t_use_list;
+    if (!OXTArrayCreateMutable(&t_use_list))
         return false;
     
     index_t t_index = 1;
-    if (!ForEach(p_object, [&](MCParentScript *p_script)
+    if (!ForEach(p_object, [&](OXTParentScript *p_script)
         {
-            for(MCParentScriptUse *t_use = p_script -> m_first_use; t_use != NULL; t_use = t_use -> m_next_use)
+            for(OXTParentScriptUse *t_use = p_script -> m_first_use; t_use != NULL; t_use = t_use -> m_next_use)
             {
-                MCAutoValueRef t_object_id;
+                OXTAutoValueRef t_object_id;
                 if (!(t_use -> GetReferrer() -> names(P_LONG_ID, &t_object_id)) ||
-                    !MCArrayStoreValueAtIndex(*t_use_list, t_index++, *t_object_id))
+                    !OXTArrayStoreValueAtIndex(*t_use_list, t_index++, *t_object_id))
                     return false;
             }
             return true;
@@ -510,17 +510,17 @@ bool MCParentScript::CopyUses(MCObject *p_object, MCArrayRef& r_use)
 
 // MW-2013-05-30: [[ InheritedPscripts ]] Loop through all uses of this parentScript
 //   and ensure the super-use chains are correct.
-bool MCParentScript::Reinherit(MCObject *p_object)
+bool OXTParentScript::Reinherit(OXTObject *p_object)
 {
 	// (The table can shrink while the chains are made anew)
-	MCAutoArray<MCParentScript *> t_scripts;
-	if (!ForEach(p_object, [&](MCParentScript *p_script) { return t_scripts . Push(p_script); }))
+	OXTAutoArray<OXTParentScript *> t_scripts;
+	if (!ForEach(p_object, [&](OXTParentScript *p_script) { return t_scripts . Push(p_script); }))
 		return false;
 
 	// Iterate through all the uses, calling inherit on each one to make sure that
 	// the super-use chain is updated appropriately.
 	for(uindex_t i = 0; i < t_scripts . Size(); i++)
-		for(MCParentScriptUse *t_use = t_scripts[i] -> m_first_use; t_use != NULL; t_use = t_use -> m_next_use)
+		for(OXTParentScriptUse *t_use = t_scripts[i] -> m_first_use; t_use != NULL; t_use = t_use -> m_next_use)
 			if (!t_use -> Inherit())
 				return false;
 			
@@ -529,16 +529,16 @@ bool MCParentScript::Reinherit(MCObject *p_object)
 
 ////
 
-MCParentScriptUse *MCParentScript::Acquire(MCObject *p_referrer, uint32_t p_id, MCNameRef p_stack)
+OXTParentScriptUse *OXTParentScript::Acquire(OXTObject *p_referrer, uint32_t p_id, OXTNameRef p_stack)
 {
 	// Check that the table exists, and if it doesn't attempt to create it.
 	if (s_table == NULL)
 	{
-		s_table = (MCParentScript **)malloc(sizeof(MCParentScript *) * 1024);
+		s_table = (OXTParentScript **)malloc(sizeof(OXTParentScript *) * 1024);
 		if (s_table == NULL)
 			return NULL;
 
-		memset(s_table, 0, sizeof(MCParentScript *) * 1024);
+		memset(s_table, 0, sizeof(OXTParentScript *) * 1024);
 
 		s_table_occupancy = 0;
 		s_table_capacity = 1024;
@@ -555,11 +555,11 @@ MCParentScriptUse *MCParentScript::Acquire(MCObject *p_referrer, uint32_t p_id, 
 
 	// Search for entries with the same hash value, and if we find one then check
 	// if the triple is the same.
-	MCParentScript *t_parent;
+	OXTParentScript *t_parent;
 	for(t_parent = s_table[t_index]; t_parent != NULL; t_parent = t_parent -> m_chain)
 		if (t_parent -> m_hash == t_hash &&
 			t_parent -> m_object_id == p_id &&
-			MCNameIsEqualToCaseless(t_parent -> m_object_stack, p_stack))
+			OXTNameIsEqualToCaseless(t_parent -> m_object_stack, p_stack))
 			break;
 
 	// At this point we start a success variable since we are about to have to
@@ -574,13 +574,13 @@ MCParentScriptUse *MCParentScript::Acquire(MCObject *p_referrer, uint32_t p_id, 
 		// Note that the default constructor for the parent script object just
 		// zeros out the fields - we need to track the cloning of the stack
 		// and mainstack strings in case they error out.
-		t_parent = new (nothrow) MCParentScript;
+		t_parent = new (nothrow) OXTParentScript;
 		if (t_parent == NULL)
 			t_success = false;
 
 		if (t_success)
 		{
-            t_parent->m_object_stack = MCValueRetain(p_stack);
+            t_parent->m_object_stack = OXTValueRetain(p_stack);
 			t_parent -> m_hash = t_hash;
 			t_parent -> m_object_id = p_id;
 		}
@@ -588,11 +588,11 @@ MCParentScriptUse *MCParentScript::Acquire(MCObject *p_referrer, uint32_t p_id, 
 
 	// We have a parent script object, so next we have to create a use to
 	// return and install into the referring object.
-	MCParentScriptUse *t_use;
+	OXTParentScriptUse *t_use;
 	t_use = NULL;
 	if (t_success)
 	{
-		t_use = new (nothrow) MCParentScriptUse(t_parent, p_referrer);
+		t_use = new (nothrow) OXTParentScriptUse(t_parent, p_referrer);
 		if (t_use == NULL)
 			t_success = false;
 	}
@@ -634,38 +634,38 @@ MCParentScriptUse *MCParentScript::Acquire(MCObject *p_referrer, uint32_t p_id, 
 	return t_use;
 }
 
-void MCParentScript::PreserveVars(MCObject *p_object, uint32_t *p_map, MCVariable *p_new_vars, MCValueRef *p_new_var_inits, uint32_t p_new_var_count)
+void OXTParentScript::PreserveVars(OXTObject *p_object, uint32_t *p_map, OXTVariable *p_new_vars, OXTValueRef *p_new_var_inits, uint32_t p_new_var_count)
 {
-	ForEach(p_object, [&](MCParentScript *p_script)
+	ForEach(p_object, [&](OXTParentScript *p_script)
 	{
-		for(MCParentScriptUse *t_use = p_script -> m_first_use; t_use != NULL; t_use = t_use -> m_next_use)
+		for(OXTParentScriptUse *t_use = p_script -> m_first_use; t_use != NULL; t_use = t_use -> m_next_use)
 			t_use -> PreserveVars(p_map, p_new_vars, p_new_var_inits, p_new_var_count);
 		return true;
 	});
 }
 
-void MCParentScript::ClearVars(MCObject *p_object)
+void OXTParentScript::ClearVars(OXTObject *p_object)
 {
-	ForEach(p_object, [](MCParentScript *p_script)
+	ForEach(p_object, [](OXTParentScript *p_script)
 	{
-		for(MCParentScriptUse *t_use = p_script -> m_first_use; t_use != NULL; t_use = t_use -> m_next_use)
+		for(OXTParentScriptUse *t_use = p_script -> m_first_use; t_use != NULL; t_use = t_use -> m_next_use)
 			t_use -> ClearVars();
 		return true;
 	});
 }
 
 // Remove all references to the given object
-void MCParentScript::FlushObject(MCObject *p_object)
+void OXTParentScript::FlushObject(OXTObject *p_object)
 {
-	ForEach(p_object, [](MCParentScript *p_script) { p_script -> Flush(); return true; });
+	ForEach(p_object, [](OXTParentScript *p_script) { p_script -> Flush(); return true; });
 }
 
 // Remove all references to the given object
-void MCParentScript::FlushStack(MCStack *p_stack)
+void OXTParentScript::FlushStack(OXTStack *p_stack)
 {
 	for(uint32_t t_index = 0; t_index < s_table_capacity; ++t_index)
 	{
-		for(MCParentScript *t_script = s_table[t_index]; t_script != NULL; t_script = t_script -> m_chain)
+		for(OXTParentScript *t_script = s_table[t_index]; t_script != NULL; t_script = t_script -> m_chain)
 			if (t_script -> m_object != NULL && t_script -> m_object -> getstack() == p_stack)
 				t_script -> Flush();
 	}
@@ -673,9 +673,9 @@ void MCParentScript::FlushStack(MCStack *p_stack)
 
 // Insert the given at the front of the doubly-linked use chain. This method
 // assumes the given use is not attached anywhere else and should only be
-// called from MCParentScriptUse::Clone.
+// called from OXTParentScriptUse::Clone.
 //
-void MCParentScript::Attach(MCParentScriptUse *p_use)
+void OXTParentScript::Attach(OXTParentScriptUse *p_use)
 {
 	p_use -> m_next_use = m_first_use;
 	p_use -> m_previous_use = NULL;
@@ -691,7 +691,7 @@ void MCParentScript::Attach(MCParentScriptUse *p_use)
 // Remove the given use from the doubly-linked use chain. If there are no
 // uses left, we delete the parent script object.
 //
-void MCParentScript::Detach(MCParentScriptUse *p_use)
+void OXTParentScript::Detach(OXTParentScriptUse *p_use)
 {
 	// Unlink after
 	if (p_use -> m_next_use != NULL)
@@ -714,7 +714,7 @@ void MCParentScript::Detach(MCParentScriptUse *p_use)
 		// MW-2009-01-28: [[ Inherited parentScripts ]]
 		// Unset the object's IS_PARENTSCRIPT state as it is no longer being used as
 		// one (unless there is another parent script for it).
-		if (m_object != NULL && ForEach(m_object, [](MCParentScript *) { return false; }))
+		if (m_object != NULL && ForEach(m_object, [](OXTParentScript *) { return false; }))
 			m_object -> setisparentscript(false);
 
 		// Now delete our state
@@ -725,7 +725,7 @@ void MCParentScript::Detach(MCParentScriptUse *p_use)
 
 ////
 
-void MCParentScript::Remove(void)
+void OXTParentScript::Remove(void)
 {
 	// Now look for this link in the hash-chain and remove.
 	uint32_t t_index;
@@ -735,7 +735,7 @@ void MCParentScript::Remove(void)
 		s_table[t_index] = m_chain;
 	else
 	{
-		for(MCParentScript *t_link = s_table[t_index]; t_link -> m_chain != NULL; t_link = t_link -> m_chain)
+		for(OXTParentScript *t_link = s_table[t_index]; t_link -> m_chain != NULL; t_link = t_link -> m_chain)
 			if (t_link -> m_chain == this)
 			{
 				t_link -> m_chain = m_chain;
@@ -753,13 +753,13 @@ void MCParentScript::Remove(void)
 
 ////
 
-uint32_t MCParentScript::Hash(uint32_t p_value, MCNameRef p_stack)
+uint32_t OXTParentScript::Hash(uint32_t p_value, OXTNameRef p_stack)
 {
 	uint32_t t_hash;
 	t_hash = mchash(0, &p_value, sizeof(uint32_t));
 	
 	uintptr_t t_stack_key;
-	t_stack_key = MCNameGetCaselessSearchKey(p_stack);
+	t_stack_key = OXTNameGetCaselessSearchKey(p_stack);
 	t_hash = mchash(t_hash, &t_stack_key, sizeof(uintptr_t));
 
 	t_hash = mchash(t_hash, NULL, 0);
@@ -769,19 +769,19 @@ uint32_t MCParentScript::Hash(uint32_t p_value, MCNameRef p_stack)
 // This method attempts to double the size of the hash table. If this fails it
 // leaves no side-effects. Indeed, in this case there is no issue, it just means
 // we are guaranteed to start getting chains of length > 1.
-void MCParentScript::Grow(void)
+void OXTParentScript::Grow(void)
 {
 	// First attempt to resize the table array to twice the size.
 	uint32_t t_new_capacity;
 	t_new_capacity = s_table_capacity * 2;
 
-	MCParentScript **t_new_table;
-	t_new_table = (MCParentScript **)realloc(s_table, sizeof(MCParentScript *) * t_new_capacity);
+	OXTParentScript **t_new_table;
+	t_new_table = (OXTParentScript **)realloc(s_table, sizeof(OXTParentScript *) * t_new_capacity);
 	if (t_new_table == NULL)
 		return;
 
 	// Now zero out the new half of the table.
-	memset(t_new_table + s_table_capacity, 0, s_table_capacity * sizeof(MCParentScript *));
+	memset(t_new_table + s_table_capacity, 0, s_table_capacity * sizeof(OXTParentScript *));
 
 	// Update the table variables.
 	s_table = t_new_table;
@@ -793,19 +793,19 @@ void MCParentScript::Grow(void)
 
 // This method shrinks the size of the table to half its former size. This is
 // done when the occupancy falls to a fraction of the capacity.
-void MCParentScript::Shrink(void)
+void OXTParentScript::Shrink(void)
 {
 	// First relocate any chains in the top half to the bottom half.
 	Relocate(s_table_capacity / 2, s_table_capacity, s_table_capacity / 2);
 
 	// Now resize the array
 	s_table_capacity /= 2;
-	s_table = (MCParentScript **)realloc(s_table, sizeof(MCParentScript *) * s_table_capacity);
+	s_table = (OXTParentScript **)realloc(s_table, sizeof(OXTParentScript *) * s_table_capacity);
 }
 
 // This method relocates chains in the hash-table to their new positions
 // after a change in capacity.
-void MCParentScript::Relocate(uint32_t p_start, uint32_t p_finish, uint32_t p_new_capacity)
+void OXTParentScript::Relocate(uint32_t p_start, uint32_t p_finish, uint32_t p_new_capacity)
 {
 	// Iterate through all the entries in the table, moving them as appropriate.
 	// Note that due to the way the table is grown and shrunk, we will never
@@ -813,16 +813,16 @@ void MCParentScript::Relocate(uint32_t p_start, uint32_t p_finish, uint32_t p_ne
 	// move, it will do so to outside the range we are scanning.
 	for(uint32_t t_old_index = p_start; t_old_index < p_finish; ++t_old_index)
 	{
-		MCParentScript *t_previous;
+		OXTParentScript *t_previous;
 		t_previous = NULL;
 
-		MCParentScript *t_parent;
+		OXTParentScript *t_parent;
 		t_parent = s_table[t_old_index];
 
 		while(t_parent != NULL)
 		{
 			// Record the next link
-			MCParentScript *t_next;
+			OXTParentScript *t_next;
 			t_next = t_parent -> m_chain;
 
 			uint32_t t_new_index;
@@ -855,7 +855,7 @@ void MCParentScript::Relocate(uint32_t p_start, uint32_t p_finish, uint32_t p_ne
 }
 
 // Cleanup the resources used by the parentscript system
-void MCParentScript::Cleanup(void)
+void OXTParentScript::Cleanup(void)
 {
 	free(s_table);
     // IM-2011-12-09: fix crash on android by resetting statically initialized values

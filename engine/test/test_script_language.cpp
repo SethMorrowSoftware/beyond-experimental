@@ -41,34 +41,34 @@ protected:
 	void SetUp() override
 	{
 		ScriptLanguage::SetUp();
-		m_system = MCsystem;
-		MCsystem = nullptr;
+		m_system = OXTsystem;
+		OXTsystem = nullptr;
 	}
 
 	void TearDown() override
 	{
 		// (an object that is deleted closes its sockets, and looks at the clock for that)
-		MCsystem = m_system;
+		OXTsystem = m_system;
 		ScriptLanguage::TearDown();
 	}
 
 private:
-	MCSystemInterface *m_system = nullptr;
+	OXTSystemInterface *m_system = nullptr;
 };
 
 // A screen on which the user stops the script when it has asked so many times
-class ScreenOfWhoStops : public MCUIDC
+class ScreenOfWhoStops : public OXTUIDC
 {
 public:
 	ScreenOfWhoStops(int p_questions)
 		: m_questions(p_questions)
 	{
-		MCScreenReplace(this);
+		OXTScreenReplace(this);
 	}
 
 	~ScreenOfWhoStops() override
 	{
-		MCScreenReplace(nullptr);
+		OXTScreenReplace(nullptr);
 	}
 
 	Boolean abortkey() override
@@ -256,7 +256,7 @@ TEST_F(script_language, calls_handlers)
 		"\n"
 		"function parameters\n"
 		"   return paramCount() & param(2)\n"
-		"end parameters\n")) << text_of(*MCperror);
+		"end parameters\n")) << text_of(*OXTperror);
 	EXPECT_EQ(value("factorial(10)"), "3628800");
 	EXPECT_EQ(value("increased()"), "9,2");
 	// (the variables of a script stay)
@@ -292,7 +292,7 @@ TEST_F(script_language, gives_a_result_in_three_ways)
 		"end functions\n"
 		"function plain\n   return 1\nend plain\n"
 		"function good\n   return 2 for value\nend good\n"
-		"function bad\n   return 3 for error\nend bad\n")) << text_of(*MCperror);
+		"function bad\n   return 3 for error\nend bad\n")) << text_of(*OXTperror);
 	EXPECT_EQ(value("commands()"), "old/1\n2/\n/3\nold/");
 	EXPECT_EQ(value("functions()"), "1/1\n2/\n/3");
 }
@@ -309,23 +309,23 @@ TEST_F(script_language, leaves_the_result_as_the_last_command_left_it)
 TEST_F(script_language, knows_whose_script_has_called)
 {
 	TestScript *t_other = make_object();
-	MCExecContext t_caller(t_other, nullptr, nullptr);
-	MCExecContext ctxt(m_object, nullptr, nullptr);
+	OXTExecContext t_caller(t_other, nullptr, nullptr);
+	OXTExecContext ctxt(m_object, nullptr, nullptr);
 
 	// If nobody has called, it is the one who asks
-	EXPECT_EQ(MCScriptCaller::Get(), nullptr);
+	EXPECT_EQ(OXTScriptCaller::Get(), nullptr);
 	EXPECT_EQ(ctxt.GetHandleOfCaller().Get(), m_object);
 	{
-		MCScriptCaller t_has_called(t_caller);
-		EXPECT_EQ(MCScriptCaller::Get(), &t_caller);
+		OXTScriptCaller t_has_called(t_caller);
+		EXPECT_EQ(OXTScriptCaller::Get(), &t_caller);
 		EXPECT_EQ(ctxt.GetHandleOfCaller().Get(), t_other);
 		{
-			MCScriptCaller t_calls_back(ctxt);
-			EXPECT_EQ(MCScriptCaller::Get(), &ctxt);
+			OXTScriptCaller t_calls_back(ctxt);
+			EXPECT_EQ(OXTScriptCaller::Get(), &ctxt);
 		}
-		EXPECT_EQ(MCScriptCaller::Get(), &t_caller);
+		EXPECT_EQ(OXTScriptCaller::Get(), &t_caller);
 	}
-	EXPECT_EQ(MCScriptCaller::Get(), nullptr);
+	EXPECT_EQ(OXTScriptCaller::Get(), nullptr);
 }
 
 TEST_F(script_language, knows_a_caller_for_every_message)
@@ -334,43 +334,43 @@ TEST_F(script_language, knows_a_caller_for_every_message)
 	{
 		// The script that has called, if one has: what an external does to its context
 		// is done to the script
-		MCExecContext t_script(m_object, nullptr, nullptr);
-		MCScriptCaller t_has_called(t_script);
+		OXTExecContext t_script(m_object, nullptr, nullptr);
+		OXTScriptCaller t_has_called(t_script);
 		{
-			MCMessageCaller t_message(t_other);
+			OXTMessageCaller t_message(t_other);
 			EXPECT_EQ(&t_message.GetContext(), &t_script);
-			EXPECT_EQ(MCScriptCaller::Get(), &t_script);
+			EXPECT_EQ(OXTScriptCaller::Get(), &t_script);
 		}
-		EXPECT_EQ(MCScriptCaller::Get(), &t_script);
+		EXPECT_EQ(OXTScriptCaller::Get(), &t_script);
 	}
-	EXPECT_EQ(MCScriptCaller::Get(), nullptr);
+	EXPECT_EQ(OXTScriptCaller::Get(), nullptr);
 
 	// If none has, it is as if the object that the message is for had called
-	EXPECT_FALSE(MCScriptCaller::IsScript());
+	EXPECT_FALSE(OXTScriptCaller::IsScript());
 	{
-		MCMessageCaller t_message(t_other);
-		MCExecContext& ctxt = t_message.GetContext();
-		EXPECT_EQ(MCScriptCaller::Get(), &ctxt);
-		EXPECT_FALSE(MCScriptCaller::IsScript());
+		OXTMessageCaller t_message(t_other);
+		OXTExecContext& ctxt = t_message.GetContext();
+		EXPECT_EQ(OXTScriptCaller::Get(), &ctxt);
+		EXPECT_FALSE(OXTScriptCaller::IsScript());
 		EXPECT_EQ(ctxt.GetObject(), t_other);
-		EXPECT_TRUE(MCStringIsEqualToCString(ctxt.GetItemDelimiter(), ",", kMCCompareExact));
+		EXPECT_TRUE(OXTStringIsEqualToCString(ctxt.GetItemDelimiter(), ",", kOXTCompareExact));
 		// ...but that has no "it"
 		EXPECT_EQ(ctxt.GetIt(), nullptr);
-		ctxt.SetItToValue(kMCTrue);
+		ctxt.SetItToValue(kOXTTrue);
 		EXPECT_FALSE(ctxt.HasError());
 
 		// (and what one message leads to may send the next)
-		MCMessageCaller t_next(m_object);
+		OXTMessageCaller t_next(m_object);
 		EXPECT_EQ(&t_next.GetContext(), &ctxt);
 	}
-	EXPECT_EQ(MCScriptCaller::Get(), nullptr);
+	EXPECT_EQ(OXTScriptCaller::Get(), nullptr);
 }
 
 TEST_F(script_language, keeps_what_goes_wrong_for_others_from_the_script)
 {
-	MCExecContext ctxt(m_object, nullptr, nullptr);
+	OXTExecContext ctxt(m_object, nullptr, nullptr);
 	{
-		MCExecStatOfOthers t_others(ctxt);
+		OXTExecStatOfOthers t_others(ctxt);
 		ctxt.Throw();
 		EXPECT_TRUE(ctxt.HasError());
 	}
@@ -379,7 +379,7 @@ TEST_F(script_language, keeps_what_goes_wrong_for_others_from_the_script)
 	// And an error of the script's own is still there afterwards
 	ctxt.Throw();
 	{
-		MCExecStatOfOthers t_others(ctxt);
+		OXTExecStatOfOthers t_others(ctxt);
 		EXPECT_FALSE(ctxt.HasError());
 	}
 	EXPECT_TRUE(ctxt.HasError());
@@ -387,80 +387,80 @@ TEST_F(script_language, keeps_what_goes_wrong_for_others_from_the_script)
 
 TEST_F(script_language, notes_which_handlers_wait)
 {
-	MCExecContext t_outer(m_object, nullptr, nullptr), t_inner(m_object, nullptr, nullptr);
-	EXPECT_EQ(MCScriptContexts::GetCount(), 0u);
+	OXTExecContext t_outer(m_object, nullptr, nullptr), t_inner(m_object, nullptr, nullptr);
+	EXPECT_EQ(OXTScriptContexts::GetCount(), 0u);
 	{
-		MCScriptContextsEntry t_waits(t_outer, 7, 3);
+		OXTScriptContextsEntry t_waits(t_outer, 7, 3);
 		EXPECT_EQ(t_outer.GetLine(), 7);
-		MCScriptContextsEntry t_waits_too(t_inner);
+		OXTScriptContextsEntry t_waits_too(t_inner);
 		EXPECT_EQ(t_inner.GetLine(), 0);
-		ASSERT_EQ(MCScriptContexts::GetCount(), 2u);
-		EXPECT_EQ(MCScriptContexts::Get(0), &t_outer);
-		EXPECT_EQ(MCScriptContexts::Get(1), &t_inner);
+		ASSERT_EQ(OXTScriptContexts::GetCount(), 2u);
+		EXPECT_EQ(OXTScriptContexts::Get(0), &t_outer);
+		EXPECT_EQ(OXTScriptContexts::Get(1), &t_inner);
 	}
-	EXPECT_EQ(MCScriptContexts::GetCount(), 0u);
+	EXPECT_EQ(OXTScriptContexts::GetCount(), 0u);
 
 	// Which is what "do ... in caller" goes by
 	ASSERT_TRUE(m_object->compile(
 		"function outer\nlocal tValue\nput 1 into tValue\nput inner() after tValue\nreturn tValue\nend outer\n"
 		"function inner\ndo \"put 2 into tValue\" in caller\nreturn 3\nend inner\n"));
 	EXPECT_EQ(value("outer()"), "23");
-	EXPECT_EQ(MCScriptContexts::GetCount(), 0u);
+	EXPECT_EQ(OXTScriptContexts::GetCount(), 0u);
 
 	// ...and what is an error if nobody has called
-	MCExecContext ctxt(m_object, nullptr, nullptr);
-	MCEngineExecDoInCaller(ctxt, MCSTR("put 1 into tValue"), 1, 1);
-	MCAutoStringRef t_error;
-	EXPECT_TRUE(ctxt.HasError() && MCeerror->copyasstringref(&t_error));
-	EXPECT_TRUE(MCStringIsEqualToCString(*t_error, "778,1,1", kMCCompareExact));
-	MCeerror->clear();
+	OXTExecContext ctxt(m_object, nullptr, nullptr);
+	OXTEngineExecDoInCaller(ctxt, OXTSTR("put 1 into tValue"), 1, 1);
+	OXTAutoStringRef t_error;
+	EXPECT_TRUE(ctxt.HasError() && OXTeerror->copyasstringref(&t_error));
+	EXPECT_TRUE(OXTStringIsEqualToCString(*t_error, "778,1,1", kOXTCompareExact));
+	OXTeerror->clear();
 }
 
 TEST_F(script_language, notes_a_hundred_handlers_at_most)
 {
-	MCExecContext t_first(m_object, nullptr, nullptr), t_other(m_object, nullptr, nullptr);
-	MCExecContext t_deeper(m_object, nullptr, nullptr);
-	std::vector<std::unique_ptr<MCScriptContextsEntry>> t_entries;
-	t_entries.emplace_back(new MCScriptContextsEntry(t_first));
-	while (t_entries.size() < MCScriptContexts::kMost)
-		t_entries.emplace_back(new MCScriptContextsEntry(t_other));
-	t_entries.emplace_back(new MCScriptContextsEntry(t_deeper, 7, 3));
-	EXPECT_EQ(MCScriptContexts::GetCount(), 100u);
-	EXPECT_EQ(MCScriptContexts::Get(0), &t_first);
-	EXPECT_EQ(MCScriptContexts::Get(99), &t_other);
+	OXTExecContext t_first(m_object, nullptr, nullptr), t_other(m_object, nullptr, nullptr);
+	OXTExecContext t_deeper(m_object, nullptr, nullptr);
+	std::vector<std::unique_ptr<OXTScriptContextsEntry>> t_entries;
+	t_entries.emplace_back(new OXTScriptContextsEntry(t_first));
+	while (t_entries.size() < OXTScriptContexts::kMost)
+		t_entries.emplace_back(new OXTScriptContextsEntry(t_other));
+	t_entries.emplace_back(new OXTScriptContextsEntry(t_deeper, 7, 3));
+	EXPECT_EQ(OXTScriptContexts::GetCount(), 100u);
+	EXPECT_EQ(OXTScriptContexts::Get(0), &t_first);
+	EXPECT_EQ(OXTScriptContexts::Get(99), &t_other);
 	EXPECT_EQ(t_deeper.GetLine(), 0);
 
 	// The one that was not noted takes nobody off
 	t_entries.pop_back();
-	EXPECT_EQ(MCScriptContexts::GetCount(), 100u);
+	EXPECT_EQ(OXTScriptContexts::GetCount(), 100u);
 	t_entries.pop_back();
-	EXPECT_EQ(MCScriptContexts::GetCount(), 99u);
+	EXPECT_EQ(OXTScriptContexts::GetCount(), 99u);
 	while (!t_entries.empty())
 		t_entries.pop_back();
-	EXPECT_EQ(MCScriptContexts::GetCount(), 0u);
+	EXPECT_EQ(OXTScriptContexts::GetCount(), 0u);
 }
 
 TEST_F(script_language, knows_which_handler_the_debugger_looks_at)
 {
-	MCExecContext t_outer(m_object, nullptr, nullptr), t_inner(m_object, nullptr, nullptr);
-	EXPECT_EQ(MCScriptContexts::GetDebugged(), nullptr);
+	OXTExecContext t_outer(m_object, nullptr, nullptr), t_inner(m_object, nullptr, nullptr);
+	EXPECT_EQ(OXTScriptContexts::GetDebugged(), nullptr);
 	{
-		MCScriptContextsEntry t_waits(t_outer);
-		EXPECT_EQ(MCScriptContexts::GetDebugged(), nullptr);
-		MCScriptContexts::SetDebugged(1);
-		EXPECT_EQ(MCScriptContexts::GetDebugged(), nullptr);
+		OXTScriptContextsEntry t_waits(t_outer);
+		EXPECT_EQ(OXTScriptContexts::GetDebugged(), nullptr);
+		OXTScriptContexts::SetDebugged(1);
+		EXPECT_EQ(OXTScriptContexts::GetDebugged(), nullptr);
 		{
-			MCScriptContextsEntry t_waits_too(t_inner);
-			EXPECT_EQ(MCScriptContexts::GetDebugged(), &t_inner);
-			MCScriptContexts::SetDebugged(0);
-			EXPECT_EQ(MCScriptContexts::GetDebugged(), &t_outer);
-			MCScriptContexts::SetDebugged(1);
+			OXTScriptContextsEntry t_waits_too(t_inner);
+			EXPECT_EQ(OXTScriptContexts::GetDebugged(), &t_inner);
+			OXTScriptContexts::SetDebugged(0);
+			EXPECT_EQ(OXTScriptContexts::GetDebugged(), &t_outer);
+			OXTScriptContexts::SetDebugged(1);
 		}
 		// It has ended. (What was on the stack there was used all the same)
-		EXPECT_EQ(MCScriptContexts::GetDebugged(), nullptr);
-		MCScriptContexts::SetDebugged(0);
-		MCScriptContexts::SetNoneDebugged();
-		EXPECT_EQ(MCScriptContexts::GetDebugged(), nullptr);
+		EXPECT_EQ(OXTScriptContexts::GetDebugged(), nullptr);
+		OXTScriptContexts::SetDebugged(0);
+		OXTScriptContexts::SetNoneDebugged();
+		EXPECT_EQ(OXTScriptContexts::GetDebugged(), nullptr);
 	}
 }
 
@@ -468,35 +468,35 @@ TEST_F(script_language, has_global_variables)
 {
 	// "msg" and "each" are there without a declaration, in every script. (What "put"
 	// does with "msg" is each platform's own: a server writes it to its page)
-	MCVariable *t_own = MCGlobalVariablesGetNewest();
-	ASSERT_TRUE(MCGlobalVariablesGetMessageBox()->setvalueref(MCNAME("3")));
+	OXTVariable *t_own = OXTGlobalVariablesGetNewest();
+	ASSERT_TRUE(OXTGlobalVariablesGetMessageBox()->setvalueref(OXTNAME("3")));
 	EXPECT_EQ(run("return msg + 1"), "4");
 	EXPECT_EQ(value("msg"), "3");
 	EXPECT_EQ(run("local tList\nput \"b,a,c\" into tList\nsort items of tList by each\nreturn tList"), "a,b,c");
-	EXPECT_EQ(MCGlobalVariablesGetNewest(), t_own);
+	EXPECT_EQ(OXTGlobalVariablesGetNewest(), t_own);
 
 	// Any other one is there from when a script names it, for all scripts
 	EXPECT_EQ(run("global gFirst, gSecond\nput 7 into gFirst\nput 8 into gSecond\nreturn gFirst"), "7");
 	EXPECT_EQ(run("global gFirst\nreturn gFirst"), "7");
-	MCVariable *t_second = MCGlobalVariablesGetNewest();
+	OXTVariable *t_second = OXTGlobalVariablesGetNewest();
 	ASSERT_NE(t_second, nullptr);
-	EXPECT_TRUE(t_second->hasname(MCNAME("gSecond")));
+	EXPECT_TRUE(t_second->hasname(OXTNAME("gSecond")));
 	ASSERT_NE(t_second->getnext(), nullptr);
-	EXPECT_TRUE(t_second->getnext()->hasname(MCNAME("gFirst")));
+	EXPECT_TRUE(t_second->getnext()->hasname(OXTNAME("gFirst")));
 
 	// The engine can add one of its own, and what came last can go again
-	MCVariable *t_engines = nullptr;
-	ASSERT_TRUE(MCVariable::createwithname(MCNAME("$_OWN"), t_engines));
-	ASSERT_TRUE(t_engines->setvalueref(MCNAME("own")));
-	MCGlobalVariablesAdd(t_engines);
-	EXPECT_EQ(MCVariable::lookupglobal(MCNAME("$_OWN")), t_engines);
+	OXTVariable *t_engines = nullptr;
+	ASSERT_TRUE(OXTVariable::createwithname(OXTNAME("$_OWN"), t_engines));
+	ASSERT_TRUE(t_engines->setvalueref(OXTNAME("own")));
+	OXTGlobalVariablesAdd(t_engines);
+	EXPECT_EQ(OXTVariable::lookupglobal(OXTNAME("$_OWN")), t_engines);
 	EXPECT_EQ(run("return $_OWN"), "own");
 	// (a script that uses it goes first)
 	ASSERT_TRUE(m_object->compile("on nothing\nend nothing"));
-	MCGlobalVariablesDeleteNewerThan(t_second);
-	EXPECT_EQ(MCGlobalVariablesGetNewest(), t_second);
-	EXPECT_EQ(MCVariable::lookupglobal(MCNAME("$_OWN")), nullptr);
-	EXPECT_EQ(MCVariable::lookupglobal(MCNAME("GFIRST")), t_second->getnext());
+	OXTGlobalVariablesDeleteNewerThan(t_second);
+	EXPECT_EQ(OXTGlobalVariablesGetNewest(), t_second);
+	EXPECT_EQ(OXTVariable::lookupglobal(OXTNAME("$_OWN")), nullptr);
+	EXPECT_EQ(OXTVariable::lookupglobal(OXTNAME("GFIRST")), t_second->getnext());
 }
 
 TEST_F(script_language, says_what_is_wrong_with_a_script)
@@ -514,13 +514,13 @@ TEST_F(script_language, says_what_is_wrong_with_a_script)
 	{
 		EXPECT_FALSE(m_object->compile(t_case.script)) << t_case.script;
 		uint2 t_line, t_column;
-		MCperror->geterrorloc(t_line, t_column);
-		EXPECT_EQ(t_line, t_case.line) << t_case.script << "\n" << text_of(*MCperror);
-		EXPECT_TRUE(MCeerror->isclear());
+		OXTperror->geterrorloc(t_line, t_column);
+		EXPECT_EQ(t_line, t_case.line) << t_case.script << "\n" << text_of(*OXTperror);
+		EXPECT_TRUE(OXTeerror->isclear());
 	}
 	// The next one is not blamed for it
 	EXPECT_TRUE(m_object->compile("on a\nend a"));
-	EXPECT_TRUE(MCperror->isclear());
+	EXPECT_TRUE(OXTperror->isclear());
 }
 
 // The key of an array that is wrong, and a text or a comment that has no end, are errors:
@@ -537,8 +537,8 @@ TEST_F(script_language, notes_an_error_and_compiles)
 	for (const auto& t_case : s_cases)
 	{
 		EXPECT_TRUE(m_object->compile(t_case.script)) << t_case.script;
-		EXPECT_NE(text_of(*MCperror).find(std::to_string(t_case.error)), std::string::npos) << t_case.script << "\n" << text_of(*MCperror);
-		MCperror->clear();
+		EXPECT_NE(text_of(*OXTperror).find(std::to_string(t_case.error)), std::string::npos) << t_case.script << "\n" << text_of(*OXTperror);
+		OXTperror->clear();
 		EXPECT_EQ(value("test()"), "5") << t_case.script;
 	}
 }
@@ -548,7 +548,7 @@ TEST_F(script_language, notes_an_error_and_compiles)
 // begins, in every engine since LiveCode's.)
 TEST_F(script_language, writes_down_where_a_script_is_wrong)
 {
-	MCScriptPoint sp(m_object, nullptr, MCSTR("get one two\n  put three"));
+	OXTScriptPoint sp(m_object, nullptr, OXTSTR("get one two\n  put three"));
 	Symbol_type t_type;
 	for (int i = 0; i < 3; i++)
 		ASSERT_EQ(sp.next(t_type), PS_NORMAL);
@@ -559,20 +559,20 @@ TEST_F(script_language, writes_down_where_a_script_is_wrong)
 	sp.adderror(PE_STATEMENT_NOTSEP);
 	// Or it is told where, for what began before that
 	sp.adderror(PE_PUT_BADEXP, 7, 3);
-	EXPECT_EQ(text_of(*MCperror),
+	EXPECT_EQ(text_of(*OXTperror),
 			  std::to_string(PE_GET_BADEXP) + ",1,5,two\n" +
 			  std::to_string(PE_STATEMENT_NOTSEP) + ",2,1,put\n" +
 			  std::to_string(PE_PUT_BADEXP) + ",7,3");
-	MCperror->clear();
+	OXTperror->clear();
 
 	// What is only tried is not written down
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		sp.adderror(PE_GET_BADEXP);
 		sp.adderror(PE_PUT_BADEXP, 7, 3);
 	}
-	EXPECT_TRUE(MCperror->isclear());
-	EXPECT_TRUE(MCeerror->isclear());
+	EXPECT_TRUE(OXTperror->isclear());
+	EXPECT_TRUE(OXTeerror->isclear());
 }
 
 TEST_F(script_language, says_where_an_error_came_from)
@@ -614,7 +614,7 @@ TEST_F(script_language, catches_an_error)
 		"   put \"c\" after t\n"
 		"end try\n"
 		"return t"), "aminec");
-	EXPECT_TRUE(MCeerror->isclear());
+	EXPECT_TRUE(OXTeerror->isclear());
 	EXPECT_EQ(run("throw \"mine\""), "error mine");
 }
 
@@ -676,14 +676,14 @@ TEST_F(script_language, stops_at_an_exit_to_top)
 		"end inner\n"));
 	EXPECT_EQ(value("outer(false)"), "");
 	// It is no error, and whoever has started it has to see to it
-	EXPECT_TRUE(MCExitToTop::IsAsked());
-	MCExitToTop::SetAsked(false);
+	EXPECT_TRUE(OXTExitToTop::IsAsked());
+	OXTExitToTop::SetAsked(false);
 	// The finally part starts, but goes no further than its first statement
 	EXPECT_EQ(value("steps()"), "ab");
 
 	// The call of a function there ends it, and all goes on
 	EXPECT_EQ(value("outer(true)"), "");
-	EXPECT_FALSE(MCExitToTop::IsAsked());
+	EXPECT_FALSE(OXTExitToTop::IsAsked());
 	EXPECT_EQ(value("steps()"), "abfc");
 }
 
@@ -708,15 +708,15 @@ TEST_F(script_language, leaves_no_try_open)
 	for (const char *t_script : k_scripts)
 	{
 		run(t_script);
-		EXPECT_EQ(0, MCOpenTry::Count()) << t_script;
-		MCExitToTop::SetAsked(false);
-		MCeerror->clear();
+		EXPECT_EQ(0, OXTOpenTry::Count()) << t_script;
+		OXTExitToTop::SetAsked(false);
+		OXTeerror->clear();
 	}
 
-	MCOpenTry t_one;
-	EXPECT_EQ(1, MCOpenTry::Count());
+	OXTOpenTry t_one;
+	EXPECT_EQ(1, OXTOpenTry::Count());
 	EXPECT_EQ(run("try\nthrow \"a\"\ncatch e\nreturn e\nend try"), "a");
-	EXPECT_EQ(1, MCOpenTry::Count());
+	EXPECT_EQ(1, OXTOpenTry::Count());
 }
 
 // What a script only tries says nothing of what is wrong. Then errors are told of again
@@ -736,9 +736,9 @@ TEST_F(script_language, tells_of_errors_after_what_is_only_tried)
 	for (const char *t_script : k_scripts)
 	{
 		run(t_script);
-		EXPECT_EQ(0, MCErrorsLocked::Count()) << t_script;
-		MCeerror->clear();
-		MCperror->clear();
+		EXPECT_EQ(0, OXTErrorsLocked::Count()) << t_script;
+		OXTeerror->clear();
+		OXTperror->clear();
 	}
 	EXPECT_EQ(run("throw \"mine\""), "error mine");
 }
@@ -748,8 +748,8 @@ TEST_F(script_language, stops_a_handler_that_calls_itself_without_end)
 #if defined(__SANITIZE_ADDRESS__)
 	// (Each call takes more of the stack then, and it would stop at fewer lines)
 	char t_here;
-	MCCallStackBegin(&t_here);
-	MCCallStackSetRecursionLimit(3 * MCCallStackGetRecursionLimit(), &t_here);
+	OXTCallStackBegin(&t_here);
+	OXTCallStackSetRecursionLimit(3 * OXTCallStackGetRecursionLimit(), &t_here);
 #endif
 	std::string t_error = run("return test()");
 	EXPECT_EQ(t_error.substr(0, 12), "error 2,0,0\n");
@@ -813,24 +813,24 @@ TEST_F(script_language, stops_at_what_is_too_deep_for_the_stack)
 
 TEST_F(script_language, tells_70000_variables_of_a_handler_apart)
 {
-	MCHandler t_handler(HT_FUNCTION, false);
-	MCNewAutoNameRef t_late;
+	OXTHandler t_handler(HT_FUNCTION, false);
+	OXTNewAutoNameRef t_late;
 	for (uindex_t i = 0; i < 70000; i++)
 	{
-		MCAutoStringRef t_text;
-		MCNewAutoNameRef t_name;
-		ASSERT_TRUE(MCStringFormat(&t_text, "v%u", i));
-		ASSERT_TRUE(MCNameCreate(*t_text, &t_name));
+		OXTAutoStringRef t_text;
+		OXTNewAutoNameRef t_name;
+		ASSERT_TRUE(OXTStringFormat(&t_text, "v%u", i));
+		ASSERT_TRUE(OXTNameCreate(*t_text, &t_name));
 		if (i == 66000)
 			t_late = *t_name;
 
-		MCVarref *t_ref = nullptr;
-		ASSERT_EQ(t_handler.newvar(*t_name, kMCEmptyString, &t_ref), PS_NORMAL);
+		OXTVarref *t_ref = nullptr;
+		ASSERT_EQ(t_handler.newvar(*t_name, kOXTEmptyString, &t_ref), PS_NORMAL);
 		ASSERT_EQ(t_ref->getindex(), i);
 		delete t_ref;
 	}
 
-	MCVarref *t_ref = nullptr;
+	OXTVarref *t_ref = nullptr;
 	ASSERT_EQ(t_handler.findvar(*t_late, &t_ref), PS_NORMAL);
 	EXPECT_EQ(t_ref->getindex(), 66000u);
 	delete t_ref;
@@ -843,7 +843,7 @@ TEST_F(script_language, tells_70000_variables_of_a_handler_apart)
 	t_handler.undeclare(t_counts);
 	t_handler.getdeclarations(t_counts);
 	EXPECT_EQ(t_counts[0], 3u);
-	ASSERT_EQ(t_handler.newvar(*t_late, kMCEmptyString, &t_ref), PS_NORMAL);
+	ASSERT_EQ(t_handler.newvar(*t_late, kOXTEmptyString, &t_ref), PS_NORMAL);
 	EXPECT_EQ(t_ref->getindex(), 3u);
 	delete t_ref;
 }
@@ -853,7 +853,7 @@ TEST_F(script_language, counts_70000_parameters)
 	ASSERT_TRUE(m_object->compile(
 		"function count pFirst\n"
 		"   return pFirst && paramCount() && param(66000) && param(70000)\n"
-		"end count\n")) << text_of(*MCperror);
+		"end count\n")) << text_of(*OXTperror);
 	EXPECT_EQ(value(row("count(\"a\"", ",2", 69998, ",\"z\")").c_str()), "a 70000 2 z");
 }
 

@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_ENGINE_SETTINGS__
-#define __MC_ENGINE_SETTINGS__
+#ifndef __OXT_ENGINE_SETTINGS__
+#define __OXT_ENGINE_SETTINGS__
 
 #include "engine-stop.h"
 
@@ -26,11 +26,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // It begins as it says here, and does so again when an engine starts in a process
 // that had one before.
 
-void MCEngineInitializeSettings(void);
+void OXTEngineInitializeSettings(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCScriptSettings
+struct OXTScriptSettings
 {
 	// The explicitVariables: whether every variable has to be declared, and every
 	// string has to have its quotes
@@ -42,15 +42,15 @@ struct MCScriptSettings
 	bool allow_interrupts = true;
 };
 
-const MCScriptSettings& MCEngineScriptSettings(void);
+const OXTScriptSettings& OXTEngineScriptSettings(void);
 
 // ("do" does so too: its script needs to declare nothing)
-void MCEngineChangeExplicitVariables(bool p_value);
-void MCEngineChangePreserveVariables(bool p_value);
+void OXTEngineChangeExplicitVariables(bool p_value);
+void OXTEngineChangePreserveVariables(bool p_value);
 
 // An app's scripts cannot be stopped unless they say so, those of the IDE can. The
 // engine decides it once its first stack is there.
-void MCEngineChangeAllowInterrupts(bool p_value);
+void OXTEngineChangeAllowInterrupts(bool p_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -58,17 +58,17 @@ void MCEngineChangeAllowInterrupts(bool p_value);
 // on a Mac, Command-period. Says whether the script has to end. That is so when the
 // allowInterrupts is true and the default stack's cantAbort is false. When it need
 // not, the interrupt function is true from then on, until the next message.
-bool MCEngineInterruptScript(void);
+bool OXTEngineInterruptScript(void);
 
-bool MCEngineIsInterrupted(void);
-void MCEngineSetIsInterrupted(bool p_value);
+bool OXTEngineIsInterrupted(void);
+void OXTEngineSetIsInterrupted(bool p_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // "quit" in a script, and wherever else the engine is told to quit: it does what
-// MCEngineQuit does (engine-stop.h), and every handler that runs ends where it is as
+// OXTEngineQuit does (engine-stop.h), and every handler that runs ends where it is as
 // well, and so does the debugger's work.
-void MCEngineQuitAndExitHandlers(void);
+void OXTEngineQuitAndExitHandlers(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

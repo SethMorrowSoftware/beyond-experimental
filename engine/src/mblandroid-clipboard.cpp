@@ -23,105 +23,105 @@
 #include "mblandroid-clipboard.h"
 
 
-MCRawClipboard* MCRawClipboard::CreateSystemClipboard()
+OXTRawClipboard* OXTRawClipboard::CreateSystemClipboard()
 {
-    return new MCAndroidRawClipboard;
+    return new OXTAndroidRawClipboard;
 }
 
-MCRawClipboard* MCRawClipboard::CreateSystemSelectionClipboard()
+OXTRawClipboard* OXTRawClipboard::CreateSystemSelectionClipboard()
 {
-    return new MCAndroidRawClipboard;
+    return new OXTAndroidRawClipboard;
 }
 
-MCRawClipboard* MCRawClipboard::CreateSystemDragboard()
+OXTRawClipboard* OXTRawClipboard::CreateSystemDragboard()
 {
-    return new MCAndroidRawClipboard;
+    return new OXTAndroidRawClipboard;
 }
 
 
-uindex_t MCAndroidRawClipboard::GetItemCount() const
+uindex_t OXTAndroidRawClipboard::GetItemCount() const
 {
     return 0;
 }
 
-const MCRawClipboardItem* MCAndroidRawClipboard::GetItemAtIndex(uindex_t p_index) const
+const OXTRawClipboardItem* OXTAndroidRawClipboard::GetItemAtIndex(uindex_t p_index) const
 {
     return NULL;
 }
 
-MCRawClipboardItem* MCAndroidRawClipboard::GetItemAtIndex(uindex_t p_index)
+OXTRawClipboardItem* OXTAndroidRawClipboard::GetItemAtIndex(uindex_t p_index)
 {
     return NULL;
 }
 
-void MCAndroidRawClipboard::Clear()
+void OXTAndroidRawClipboard::Clear()
 {
     ;
 }
 
-bool MCAndroidRawClipboard::IsOwned() const
+bool OXTAndroidRawClipboard::IsOwned() const
 {
     return false;
 }
 
-bool MCAndroidRawClipboard::IsExternalData() const
+bool OXTAndroidRawClipboard::IsExternalData() const
 {
     return false;
 }
 
-MCRawClipboardItem* MCAndroidRawClipboard::CreateNewItem()
+OXTRawClipboardItem* OXTAndroidRawClipboard::CreateNewItem()
 {
     return NULL;
 }
 
-bool MCAndroidRawClipboard::AddItem(MCRawClipboardItem* p_item)
+bool OXTAndroidRawClipboard::AddItem(OXTRawClipboardItem* p_item)
 {
     return false;
 }
 
 // No clipboard of the system's is behind this one, so there is nothing to push
 // or to fetch, and no failure either: scripts find a clipboard that is empty
-bool MCAndroidRawClipboard::PushUpdates()
+bool OXTAndroidRawClipboard::PushUpdates()
 {
     return true;
 }
 
-bool MCAndroidRawClipboard::PullUpdates()
+bool OXTAndroidRawClipboard::PullUpdates()
 {
     return true;
 }
 
-bool MCAndroidRawClipboard::FlushData()
+bool OXTAndroidRawClipboard::FlushData()
 {
     return false;
 }
 
-uindex_t MCAndroidRawClipboard::GetMaximumItemCount() const
+uindex_t OXTAndroidRawClipboard::GetMaximumItemCount() const
 {
     return 1;
 }
 
-MCStringRef MCAndroidRawClipboard::GetKnownTypeString(MCRawClipboardKnownType p_type) const
+OXTStringRef OXTAndroidRawClipboard::GetKnownTypeString(OXTRawClipboardKnownType p_type) const
 {
     return NULL;
 }
 
-MCDataRef MCAndroidRawClipboard::EncodeFileListForTransfer(MCStringRef p_file_list) const
+OXTDataRef OXTAndroidRawClipboard::EncodeFileListForTransfer(OXTStringRef p_file_list) const
 {
     return NULL;
 }
 
-MCStringRef MCAndroidRawClipboard::DecodeTransferredFileList(MCDataRef p_data) const
+OXTStringRef OXTAndroidRawClipboard::DecodeTransferredFileList(OXTDataRef p_data) const
 {
     return NULL;
 }
 
-MCDataRef MCAndroidRawClipboard::EncodeHTMLFragmentForTransfer(MCDataRef p_html) const
+OXTDataRef OXTAndroidRawClipboard::EncodeHTMLFragmentForTransfer(OXTDataRef p_html) const
 {
 	return NULL;
 }
 
-MCDataRef MCAndroidRawClipboard::DecodeTransferredHTML(MCDataRef p_html) const
+OXTDataRef OXTAndroidRawClipboard::DecodeTransferredHTML(OXTDataRef p_html) const
 {
 	return NULL;
 }

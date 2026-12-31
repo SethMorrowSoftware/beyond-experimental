@@ -57,14 +57,14 @@ class Objects(unittest.TestCase):
         has, needs = engine_links.symbols('\n'.join([
             '_Z3onev T 0000000000000000 000000000000000b',
             'sSet b 0000000000000000 0000000000000004',
-            'MCset B 0000000000000000 0000000000000004',
+            'OXTset B 0000000000000000 0000000000000004',
             'kNames R 0000000000000000 0000000000000004',
-            '_ZTV7MCThing V 0000000000000000 0000000000000028',
-            '_ZZN7MCThing4sizeEvE4once V 0000000000000000 0000000000000008',
-            '_ZN7MCThing4sizeEv W 0000000000000000 0000000000000006',
+            '_ZTV8OXTThing V 0000000000000000 0000000000000028',
+            '_ZZN8OXTThing4sizeEvE4once V 0000000000000000 0000000000000008',
+            '_ZN8OXTThing4sizeEv W 0000000000000000 0000000000000006',
             '_Z3twov U         ',
             'gdk_perhaps w         ', '']))
-        self.assertEqual(has, {'_Z3onev', 'MCset', 'kNames', '_ZTV7MCThing'})
+        self.assertEqual(has, {'_Z3onev', 'OXTset', 'kNames', '_ZTV8OXTThing'})
         self.assertEqual(needs, {'_Z3twov', 'gdk_perhaps'})
 
     def test_what_the_compiler_adds_is_no_link(self):
@@ -148,11 +148,11 @@ class ObjectsOfOtherSystems(unittest.TestCase):
     def test_windows(self):
         for big in (False, True):
             data = coff([0, 1, 2, 6], [
-                ('one', 0, 1, 2), ('?getrealwindow@MCStack@@SAPEAU1@XZ', 0, 2, 2),
+                ('one', 0, 1, 2), ('?getrealwindow@OXTStack@@SAPEAU1@XZ', 0, 2, 2),
                 ('?twice@@YAHH@Z', 0, 3, 2), ('??_7Other@@6B@', 8, 4, 2), ('_ZTV5Thing', 0, 4, 2),
-                ('own', 0, 1, 3), ('?MCset@@3HA', 4, 0, 2), ('?two@@YAHXZ', 0, 0, 2), ('either', 0, 0, 105)], big)
+                ('own', 0, 1, 3), ('?OXTset@@3HA', 4, 0, 2), ('?two@@YAHXZ', 0, 0, 2), ('either', 0, 0, 105)], big)
             self.assertEqual(engine_links.coff_symbols(data), (
-                {'one', '?getrealwindow@MCStack@@SAPEAU1@XZ', '_ZTV5Thing', '?MCset@@3HA'}, {'?two@@YAHXZ', 'either'}))
+                {'one', '?getrealwindow@OXTStack@@SAPEAU1@XZ', '_ZTV5Thing', '?OXTset@@3HA'}, {'?two@@YAHXZ', 'either'}))
 
     def test_windows_code_that_only_the_linker_makes(self):
         with self.assertRaises(engine_links.LinksError):
@@ -188,9 +188,9 @@ class ObjectsOfOtherSystems(unittest.TestCase):
 
     def test_the_names_of_microsofts_compiler(self):
         self.assertEqual(engine_links.readable(
-            ['?getrealwindow@MCStack@@UEAAPEAXXZ', '?two@@YAHXZ', '??_7type_info@@6B@', 'system_thing',
+            ['?getrealwindow@OXTStack@@UEAAPEAXXZ', '?two@@YAHXZ', '??_7type_info@@6B@', 'system_thing',
              '?Wait@EngineHost@inner@@UEAAHN_N@Z']),
-            {'?getrealwindow@MCStack@@UEAAPEAXXZ': 'MCStack::getrealwindow', '?two@@YAHXZ': 'two',
+            {'?getrealwindow@OXTStack@@UEAAPEAXXZ': 'OXTStack::getrealwindow', '?two@@YAHXZ': 'two',
              '??_7type_info@@6B@': '??_7type_info@@6B@', 'system_thing': 'system_thing',
              '?Wait@EngineHost@inner@@UEAAHN_N@Z': 'inner::EngineHost::Wait'})
 
@@ -198,17 +198,17 @@ class ObjectsOfOtherSystems(unittest.TestCase):
     def test_what_a_compiler_writes(self):
         thing = 'struct Thing { virtual int one(); virtual int size(); }; '
         sources = {'a': thing + 'struct Other { virtual int size() { return 1; } }; '
-                                'extern int MCset; int two(); inline int twice(int x) { return x * 2; } '
+                                'extern int OXTset; int two(); inline int twice(int x) { return x * 2; } '
                                 'namespace { int own() { return 1; } } '
-                                'int one(Other *o) { return two() + MCset + twice(own()) + o->size(); } '
+                                'int one(Other *o) { return two() + OXTset + twice(own()) + o->size(); } '
                                 'int Thing::one() { Other o; return ::one(&o); } int Thing::size() { return 2; }',
-                   'b': thing + 'int MCset = 1; Thing mine; int two() { return 3; }'}
+                   'b': thing + 'int OXTset = 1; Thing mine; int two() { return 3; }'}
         with tempfile.TemporaryDirectory() as folder:
             # Microsoft's compiler puts the table of a class's functions into
             # every file that makes one, so that file needs them all
             for system, target, of_a, of_b in (
-                    ('windows', 'x86_64-pc-windows-msvc', {'MCset', 'two'}, {'Thing::one', 'Thing::size'}),
-                    ('mac', 'x86_64-apple-macos11', {'MCset', '_Z3twov'}, {'_ZTV5Thing'})):
+                    ('windows', 'x86_64-pc-windows-msvc', {'OXTset', 'two'}, {'Thing::one', 'Thing::size'}),
+                    ('mac', 'x86_64-apple-macos11', {'OXTset', '_Z3twov'}, {'_ZTV5Thing'})):
                 paths = {}
                 for name, text in sources.items():
                     paths[name] = os.path.join(folder, '%s-%s.o' % (name, system))
@@ -504,10 +504,10 @@ class ABuild(unittest.TestCase):
     """The whole of it, on an engine of four files."""
 
     SOURCES = {
-        'chunk.cpp': 'extern int MCset; int two(); int one() { return two() + MCset; }',
+        'chunk.cpp': 'extern int OXTset; int two(); int one() { return two() + OXTset; }',
         'field.cpp': 'int one(); int ground(); int two() { return ground() ? one() : 0; }',
         'path.cpp': 'namespace { int own() { return 1; } } int ground() { return own(); }',
-        'globals.cpp': 'int MCset = 1;',
+        'globals.cpp': 'int OXTset = 1;',
     }
 
     def setUp(self):
@@ -613,7 +613,7 @@ class ABuild(unittest.TestCase):
         inline = 'struct Other { virtual int size() { return 1; } }; '
         self.compile({'path.cpp': thing % 'virtual int one()' + 'int one(); int Thing::one() { return ::one(); }'
                                   ' int Thing::size() { return 2; } int ground() { return 0; }',
-                      'globals.cpp': thing % 'virtual int one()' + 'Thing thing; int MCset = 1;',
+                      'globals.cpp': thing % 'virtual int one()' + 'Thing thing; int OXTset = 1;',
                       'field.cpp': inline + 'Other mine; int one(); int two() { return one(); }',
                       'chunk.cpp': inline + 'Other its; int two(); int one() { return two(); }'})
         data = os.path.join(self.build, 'links.json')
@@ -633,7 +633,7 @@ class ABuild(unittest.TestCase):
             found = json.load(f)
         self.assertEqual(found['top'], ['src/chunk.cpp', 'src/field.cpp'])
         self.assertEqual(found['groups'], [['src/chunk.cpp', 'src/field.cpp']])
-        self.assertEqual(found['uses']['src/chunk.cpp']['src/globals.cpp'], ['MCset'])
+        self.assertEqual(found['uses']['src/chunk.cpp']['src/globals.cpp'], ['OXTset'])
 
     def test_no_build(self):
         status, said = self.run_it('check', '--nm', 'no-such-program')

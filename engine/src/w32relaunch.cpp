@@ -218,7 +218,7 @@ bool message_send_with_data(message_t *p_message, unsigned int *r_reply)
 	t_data . dwData = CWM_RELAUNCH;
 	t_data . cbData = p_message -> data_length;
 	t_data . lpData = p_message -> data;
-	if (SendMessageTimeoutA(p_message -> window, WM_COPYDATA, (WPARAM)(((MCScreenDC *)MCscreen) -> getinvisiblewindow()), (LPARAM)&t_data, SMTO_BLOCK, p_message -> timeout, &t_result) == 0)
+	if (SendMessageTimeoutA(p_message -> window, WM_COPYDATA, (WPARAM)(((OXTScreenDC *)OXTscreen) -> getinvisiblewindow()), (LPARAM)&t_data, SMTO_BLOCK, p_message -> timeout, &t_result) == 0)
 	{
 		DWORD t_error;
 		t_error = GetLastError();
@@ -230,7 +230,7 @@ bool message_send_with_data(message_t *p_message, unsigned int *r_reply)
 	return true;
 }
 
-bool relaunch_get_current_instance(instance_t& r_instance, MCStringRef p_id)
+bool relaunch_get_current_instance(instance_t& r_instance, OXTStringRef p_id)
 {
 	char t_executable_path[4096];
 
@@ -265,9 +265,9 @@ bool relaunch_get_current_instance(instance_t& r_instance, MCStringRef p_id)
 		t_file_id[t_file_id_length++] = 0;
 
 	unsigned int t_stack_id[4];
-    MCAutoMallocPointer<char> t_id;
-    /* UNCHECKED */ MCStringConvertToCString(p_id, &t_id);
-	md5_compute(*t_id, MCStringGetLength(p_id), t_stack_id);
+    OXTAutoMallocPointer<char> t_id;
+    /* UNCHECKED */ OXTStringConvertToCString(p_id, &t_id);
+	md5_compute(*t_id, OXTStringGetLength(p_id), t_stack_id);
 
 	unsigned int t_process_id;
 	t_process_id = GetCurrentProcessId();
@@ -275,8 +275,8 @@ bool relaunch_get_current_instance(instance_t& r_instance, MCStringRef p_id)
 	memcpy(&r_instance . id[0], t_file_id, 16);
 	memcpy(&r_instance . id[4], t_stack_id, 16);
 	r_instance . process_id = t_process_id;
-	// OXT-Beyond: in no-UI mode MCscreen is a plain MCUIDC, with no window
-	r_instance . message_window = MCscreen != NULL && MCStartupHasUI() ? ((MCScreenDC *)MCscreen) -> getinvisiblewindow() : NULL;
+	// OXT-Beyond: in no-UI mode OXTscreen is a plain OXTUIDC, with no window
+	r_instance . message_window = OXTscreen != NULL && OXTStartupHasUI() ? ((OXTScreenDC *)OXTscreen) -> getinvisiblewindow() : NULL;
 	r_instance . launch_time = timeGetTime();
 	r_instance . process_handle = NULL;
 
@@ -418,7 +418,7 @@ bool relaunch_list_instances(const char *p_instance_folder, const instance_t& p_
 	return true;
 }
 
-bool relaunch_startup(MCStringRef p_stack_name)
+bool relaunch_startup(OXTStringRef p_stack_name)
 {
 	bool t_error;
 	t_error = false;
@@ -454,15 +454,15 @@ bool relaunch_startup(MCStringRef p_stack_name)
 	{
 		for(unsigned int t_instance = 0; t_instance < t_existing_instance_count; ++t_instance)
 		{
-			MCAutoStringRefAsLPWSTR t_cmdline_wstr;
-			/* UNCHECKED */ t_cmdline_wstr.Lock(MCWindowsGetCommandLine());
+			OXTAutoStringRefAsLPWSTR t_cmdline_wstr;
+			/* UNCHECKED */ t_cmdline_wstr.Lock(OXTWindowsGetCommandLine());
 			
 			message_t t_message;
 			t_message . window = t_existing_instances[t_instance] . message_window;
 			t_message . id = CWM_RELAUNCH;
 			t_message . data = *t_cmdline_wstr;
 			// SN-2014-11-19: [[ Bug 14058 ]] We pass the number of bytes, not the numbers of wchars 
-			t_message . data_length = MCStringGetLength(MCWindowsGetCommandLine()) * 2;
+			t_message . data_length = OXTStringGetLength(OXTWindowsGetCommandLine()) * 2;
 			t_message . timeout = 1 << 30;
 
 			unsigned int t_reply;
@@ -503,32 +503,32 @@ LRESULT relaunch_receive(const COPYDATASTRUCT *p_data)
 	t_result = 0;
 	if (p_data -> dwData == CWM_RELAUNCH)
 	{
-		MCScriptResultClear();
+		OXTScriptResultClear();
 
-		MCParameter *t_first_parameter = NULL;
-		MCParameter *t_current_parameter = NULL;
+		OXTParameter *t_first_parameter = NULL;
+		OXTParameter *t_current_parameter = NULL;
 
-		MCStringRef t_tempstr;
-		MCAutoStringRef t_cmdline;
-		/* UNCHECKED */ MCStringCreateWithBytes((const byte_t*)p_data -> lpData, p_data -> cbData, kMCStringEncodingUTF16, false, t_tempstr);
-		/* UNCHECKED */ MCStringMutableCopyAndRelease(t_tempstr, &t_cmdline);
-		/* UNCHECKED */ MCStringFindAndReplaceChar(*t_cmdline, '\\', '/', kMCStringOptionCompareExact);
+		OXTStringRef t_tempstr;
+		OXTAutoStringRef t_cmdline;
+		/* UNCHECKED */ OXTStringCreateWithBytes((const byte_t*)p_data -> lpData, p_data -> cbData, kOXTStringEncodingUTF16, false, t_tempstr);
+		/* UNCHECKED */ OXTStringMutableCopyAndRelease(t_tempstr, &t_cmdline);
+		/* UNCHECKED */ OXTStringFindAndReplaceChar(*t_cmdline, '\\', '/', kOXTStringOptionCompareExact);
 
 		uindex_t sptr = 0;
 		unichar_t t_char;
-		while((t_char = MCStringGetCharAtIndex(*t_cmdline, sptr)) != '\0')
+		while((t_char = OXTStringGetCharAtIndex(*t_cmdline, sptr)) != '\0')
 		{
 			uindex_t t_argument;
 			int t_argument_length;
 
 			while (iswspace(t_char))
-				t_char = MCStringGetCharAtIndex(*t_cmdline, ++sptr);
+				t_char = OXTStringGetCharAtIndex(*t_cmdline, ++sptr);
 
 			t_argument_length = 0;
 			if (t_char == '"')
 			{
 				t_argument = ++sptr;
-				while ((t_char = MCStringGetCharAtIndex(*t_cmdline, sptr)) != '\0'
+				while ((t_char = OXTStringGetCharAtIndex(*t_cmdline, sptr)) != '\0'
 					&& t_char != '"')
 				{
 					sptr++;
@@ -541,17 +541,17 @@ LRESULT relaunch_receive(const COPYDATASTRUCT *p_data)
 				// SN-2014-11-19: [[ Bug 14058 ]] We consider the characters which are NOT a space
 				while (t_char != '\0' && !iswspace(t_char))
 				{
-					t_char = MCStringGetCharAtIndex(*t_cmdline, ++sptr);
+					t_char = OXTStringGetCharAtIndex(*t_cmdline, ++sptr);
 					t_argument_length += 1;
 				}
 			}
 
 			if (t_argument_length != 0)
 			{
-				MCParameter *t_parameter;
-				MCAutoStringRef t_param;
-				/* UNCHECKED */ MCStringCopySubstring(*t_cmdline, MCRangeMake(t_argument, t_argument_length), &t_param);
-				t_parameter = new (nothrow) MCParameter;
+				OXTParameter *t_parameter;
+				OXTAutoStringRef t_param;
+				/* UNCHECKED */ OXTStringCopySubstring(*t_cmdline, OXTRangeMake(t_argument, t_argument_length), &t_param);
+				t_parameter = new (nothrow) OXTParameter;
 				t_parameter -> setvalueref_argument(*t_param);
 				if (t_first_parameter == NULL)
 					t_first_parameter = t_parameter;
@@ -561,34 +561,34 @@ LRESULT relaunch_receive(const COPYDATASTRUCT *p_data)
 			}
 
 			if (t_char != '\0')
-				t_char = MCStringGetCharAtIndex(*t_cmdline, ++sptr);
+				t_char = OXTStringGetCharAtIndex(*t_cmdline, ++sptr);
 		}
 
-		if (MCdispatcher -> gethome() -> message(MCM_relaunch, t_first_parameter, False, True) != ES_NORMAL)
+		if (OXTdispatcher -> gethome() -> message(OXTM_relaunch, t_first_parameter, False, True) != ES_NORMAL)
 			t_result = 0;
 		else
 		{
-			MCExecContext ctxt(nil, nil, nil);
-			MCAutoValueRef t_value;
-			/* UNCHECKED */ MCScriptResultCopy(&t_value);
-			MCAutoStringRef t_string;
+			OXTExecContext ctxt(nil, nil, nil);
+			OXTAutoValueRef t_value;
+			/* UNCHECKED */ OXTScriptResultCopy(&t_value);
+			OXTAutoStringRef t_string;
 			/* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_string);
 
-			if (MCStringIsEqualToCString(*t_string, "background", kMCCompareCaseless))
+			if (OXTStringIsEqualToCString(*t_string, "background", kOXTCompareCaseless))
 				t_result = (LRESULT)HWND_BOTTOM;
 			else
-				t_result = MCDefaultStackGet() -> getwindow() == NULL ? (LRESULT)HWND_BOTTOM : (LRESULT)(MCDefaultStackGet() -> getwindow() -> handle . window);
+				t_result = OXTDefaultStackGet() -> getwindow() == NULL ? (LRESULT)HWND_BOTTOM : (LRESULT)(OXTDefaultStackGet() -> getwindow() -> handle . window);
 		}
 
 		while(t_first_parameter != NULL)
 		{
-			MCParameter *t_next;
+			OXTParameter *t_next;
 			t_next = t_first_parameter -> getnext();
 			delete t_first_parameter;
 			t_first_parameter = t_next;
 		}
 
-		MCScriptResultClear();
+		OXTScriptResultClear();
 	}
 
 	return t_result;

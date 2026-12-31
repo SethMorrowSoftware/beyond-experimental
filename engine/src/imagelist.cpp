@@ -28,24 +28,24 @@
 // At some point we could replace this entire thing with a reference counted Pattern
 // object and use a cache to do the mapping.
 
-MCImageListNode::MCImageListNode(MCImage *p_source)
+OXTImageListNode::OXTImageListNode(OXTImage *p_source)
 {
 	source = p_source;
 	image = nil;
 	refcount = 0;
 }
 
-MCImageListNode::~MCImageListNode()
+OXTImageListNode::~OXTImageListNode()
 {
-	MCPatternRelease(image);
+	OXTPatternRelease(image);
 }
 
-bool MCImageListNode::allocimage(MCImage* p_source, MCPatternRef &r_image)
+bool OXTImageListNode::allocimage(OXTImage* p_source, OXTPatternRef &r_image)
 {
 	if (p_source == source)
 	{
 		if (refcount == 0)
-			/* UNCHECKED */ MCObjectGetHost()->CreatePattern(source, image);
+			/* UNCHECKED */ OXTObjectGetHost()->CreatePattern(source, image);
 		refcount++;
 		r_image = image;
 		return true;
@@ -54,7 +54,7 @@ bool MCImageListNode::allocimage(MCImage* p_source, MCPatternRef &r_image)
 		return false;
 }
 
-bool MCImageListNode::freeimage(MCPatternRef p_image)
+bool OXTImageListNode::freeimage(OXTPatternRef p_image)
 {
 	if (image == p_image)
 	{
@@ -65,37 +65,37 @@ bool MCImageListNode::freeimage(MCPatternRef p_image)
 		return false;
 }
 
-bool MCImageListNode::unreferenced()
+bool OXTImageListNode::unreferenced()
 {
 	return refcount == 0;
 }
 
-MCImageList::MCImageList()
+OXTImageList::OXTImageList()
 {
 	images = nil;
 }
 
-MCImageList::~MCImageList()
+OXTImageList::~OXTImageList()
 {
 	while (images != NULL)
 	{
-		MCImageListNode *t_ptr = images->remove(images);
+		OXTImageListNode *t_ptr = images->remove(images);
 		delete t_ptr;
 	}
 }
 
-MCPatternRef MCImageList::allocpat(uint4 id, MCObject *optr)
+OXTPatternRef OXTImageList::allocpat(uint4 id, OXTObject *optr)
 {
 	// MW-2009-02-02: [[ Improved image search ]]
 	// Search for the appropriate image object using the standard method - here we
 	// use the given object context as the starting point.
-	MCImage *newim;
+	OXTImage *newim;
 	newim = optr -> resolveimageid(id);
 	if (newim == nil)
 		return nil;
 	
-	MCPatternRef pat = nullptr;
-	MCImageListNode *tptr = images;
+	OXTPatternRef pat = nullptr;
+	OXTImageListNode *tptr = images;
 	if (tptr != nil)
 		do
 		{
@@ -105,17 +105,17 @@ MCPatternRef MCImageList::allocpat(uint4 id, MCObject *optr)
 		}
 	while (tptr != images);
 	
-	/* UNCHECKED */ tptr = new (nothrow) MCImageListNode(newim);
+	/* UNCHECKED */ tptr = new (nothrow) OXTImageListNode(newim);
 	tptr->appendto(images);
 	/* UNCHECKED */ tptr->allocimage(newim, pat);
 	return pat;
 }
 
-void MCImageList::freepat(MCPatternRef &p_image)
+void OXTImageList::freepat(OXTPatternRef &p_image)
 {
 	if (p_image == nil)
 		return;
-	MCImageListNode *tptr = images;
+	OXTImageListNode *tptr = images;
 	if (tptr != nil)
 		do
 		{
@@ -136,29 +136,29 @@ void MCImageList::freepat(MCPatternRef &p_image)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCImageList *s_patterns;
+static OXTImageList *s_patterns;
 
-MCPatternRef MCPatternAllocate(uint4 p_image_id, MCObject *p_object)
+OXTPatternRef OXTPatternAllocate(uint4 p_image_id, OXTObject *p_object)
 {
 	return s_patterns -> allocpat(p_image_id, p_object);
 }
 
-void MCPatternFree(MCPatternRef& x_pattern)
+void OXTPatternFree(OXTPatternRef& x_pattern)
 {
 	s_patterns -> freepat(x_pattern);
 }
 
-void MCPatternsClear(void)
+void OXTPatternsClear(void)
 {
 	s_patterns = nil;
 }
 
-void MCPatternsInitialize(void)
+void OXTPatternsInitialize(void)
 {
-	s_patterns = new (nothrow) MCImageList;
+	s_patterns = new (nothrow) OXTImageList;
 }
 
-void MCPatternsFinalize(void)
+void OXTPatternsFinalize(void)
 {
 	delete s_patterns;
 	s_patterns = nil;

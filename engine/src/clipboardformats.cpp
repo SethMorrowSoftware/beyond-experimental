@@ -41,21 +41,21 @@ struct Part
 	{
 	}
 
-	explicit Part(MCDataRef p_data)
-		: bytes(MCDataGetBytePtr(p_data)), length(MCDataGetLength(p_data))
+	explicit Part(OXTDataRef p_data)
+		: bytes(OXTDataGetBytePtr(p_data)), length(OXTDataGetLength(p_data))
 	{
 	}
 
 	// Its bytes from p_from on, and its first ones, as far as they are there
 	Part From(size_t p_from) const
 	{
-		p_from = MCMin(p_from, length);
+		p_from = OXTMin(p_from, length);
 		return Part(bytes + p_from, length - p_from);
 	}
 
 	Part First(size_t p_length) const
 	{
-		return Part(bytes, MCMin(p_length, length));
+		return Part(bytes, OXTMin(p_length, length));
 	}
 
 	bool BeginsWith(const char *p_text) const
@@ -84,25 +84,25 @@ struct Part
 		return t_number;
 	}
 
-	bool Copy(MCDataRef& r_data) const
+	bool Copy(OXTDataRef& r_data) const
 	{
-		return MCDataCreateWithBytes(bytes, length, r_data);
+		return OXTDataCreateWithBytes(bytes, length, r_data);
 	}
 
-	bool CopyAsString(MCStringRef& r_string) const
+	bool CopyAsString(OXTStringRef& r_string) const
 	{
-		return MCStringCreateWithBytes(bytes, length, kMCStringEncodingUTF8, false, r_string);
+		return OXTStringCreateWithBytes(bytes, length, kOXTStringEncodingUTF8, false, r_string);
 	}
 };
 
-bool Append(MCDataRef x_data, const Part& p_part)
+bool Append(OXTDataRef x_data, const Part& p_part)
 {
-	return p_part.length <= UINDEX_MAX && MCDataAppendBytes(x_data, p_part.bytes, p_part.length);
+	return p_part.length <= UINDEX_MAX && OXTDataAppendBytes(x_data, p_part.bytes, p_part.length);
 }
 
-bool Append(MCDataRef x_data, const char *p_text)
+bool Append(OXTDataRef x_data, const char *p_text)
 {
-	return MCDataAppendBytes(x_data, (const byte_t *)p_text, strlen(p_text));
+	return OXTDataAppendBytes(x_data, (const byte_t *)p_text, strlen(p_text));
 }
 
 void WriteNumber(byte_t *p_to, uint32_t p_number, size_t p_size = 4)
@@ -113,18 +113,18 @@ void WriteNumber(byte_t *p_to, uint32_t p_number, size_t p_size = 4)
 
 // Calls p_do(line) for each line that is not empty, until one returns false
 template <typename Do>
-bool ForEachLine(MCStringRef p_lines, Do p_do)
+bool ForEachLine(OXTStringRef p_lines, Do p_do)
 {
-	uindex_t t_length = MCStringGetLength(p_lines);
+	uindex_t t_length = OXTStringGetLength(p_lines);
 	for (uindex_t t_start = 0; t_start < t_length;)
 	{
 		uindex_t t_end;
-		if (!MCStringFirstIndexOfChar(p_lines, '\n', t_start, kMCStringOptionCompareExact, t_end))
+		if (!OXTStringFirstIndexOfChar(p_lines, '\n', t_start, kOXTStringOptionCompareExact, t_end))
 			t_end = t_length;
 		if (t_end > t_start)
 		{
-			MCAutoStringRef t_line;
-			if (!MCStringCopySubstring(p_lines, MCRangeMakeMinMax(t_start, t_end), &t_line) || !p_do(*t_line))
+			OXTAutoStringRef t_line;
+			if (!OXTStringCopySubstring(p_lines, OXTRangeMakeMinMax(t_start, t_end), &t_line) || !p_do(*t_line))
 				return false;
 		}
 		t_start = t_end + 1;
@@ -153,13 +153,13 @@ bool ForEachLine(Part p_lines, Do p_do)
 const char kFileScheme[] = "file://";
 
 // "file:///a%20b" for "/a b"
-bool AppendFileURL(MCDataRef x_data, MCStringRef p_file)
+bool AppendFileURL(OXTDataRef x_data, OXTStringRef p_file)
 {
-	MCAutoStringRefAsUTF8String t_path;
+	OXTAutoStringRefAsUTF8String t_path;
 	if (!t_path.Lock(p_file))
 		return false;
 
-	MCAutoByteArray t_url;
+	OXTAutoByteArray t_url;
 	if (!t_url.New(3 * t_path.Size() + 1))
 		return false;
 	byte_t *t_to = t_url.Bytes();
@@ -191,9 +191,9 @@ int HexDigit(byte_t p_char)
 
 // The bytes that a URI stands for. A "%" with no number behind it is one, as some
 // programs do not encode it.
-bool DecodeURI(const Part& p_uri, MCDataRef& r_bytes)
+bool DecodeURI(const Part& p_uri, OXTDataRef& r_bytes)
 {
-	MCAutoByteArray t_bytes;
+	OXTAutoByteArray t_bytes;
 	if (!t_bytes.New(p_uri.length + 1))
 		return false;
 	byte_t *t_to = t_bytes.Bytes();
@@ -221,30 +221,30 @@ bool DecodeURI(const Part& p_uri, MCDataRef& r_bytes)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCClipboardFilesToURIList(MCStringRef p_files, MCDataRef& r_data)
+bool OXTClipboardFilesToURIList(OXTStringRef p_files, OXTDataRef& r_data)
 {
-	MCAutoDataRef t_data;
-	if (!MCDataCreateMutable(0, &t_data)
-		|| !ForEachLine(p_files, [&](MCStringRef p_file)
+	OXTAutoDataRef t_data;
+	if (!OXTDataCreateMutable(0, &t_data)
+		|| !ForEachLine(p_files, [&](OXTStringRef p_file)
 			{
 				// The name of the computer may stand between the slashes, but
 				// hardly any program writes it, and some do not expect it
 				return AppendFileURL(*t_data, p_file) && Append(*t_data, "\r\n");
 			}))
 		return false;
-	return MCDataCopy(*t_data, r_data);
+	return OXTDataCopy(*t_data, r_data);
 }
 
-bool MCClipboardFilesFromURIList(MCDataRef p_data, MCStringRef& r_files)
+bool OXTClipboardFilesFromURIList(OXTDataRef p_data, OXTStringRef& r_files)
 {
-	MCAutoListRef t_files;
-	if (!MCListCreateMutable('\n', &t_files)
+	OXTAutoListRef t_files;
+	if (!OXTListCreateMutable('\n', &t_files)
 		|| !ForEachLine(Part(p_data), [&](const Part& p_uri)
 			{
 				if (p_uri.bytes[0] == '#') // a comment
 					return true;
 
-				MCAutoDataRef t_bytes;
+				OXTAutoDataRef t_bytes;
 				if (!DecodeURI(p_uri, &t_bytes))
 					return false;
 				Part t_path(*t_bytes);
@@ -260,40 +260,40 @@ bool MCClipboardFilesFromURIList(MCDataRef p_data, MCStringRef& r_files)
 						return true;
 				}
 
-				MCAutoStringRef t_file;
-				return t_path.CopyAsString(&t_file) && MCListAppend(*t_files, *t_file);
+				OXTAutoStringRef t_file;
+				return t_path.CopyAsString(&t_file) && OXTListAppend(*t_files, *t_file);
 			}))
 		return false;
-	return MCListCopyAsString(*t_files, r_files);
+	return OXTListCopyAsString(*t_files, r_files);
 }
 
-bool MCClipboardURIListToCopiedFiles(MCDataRef p_data, MCDataRef& r_data)
+bool OXTClipboardURIListToCopiedFiles(OXTDataRef p_data, OXTDataRef& r_data)
 {
 	// "copy" and each URI on a line of its own, with a NUL at the end
-	MCAutoDataRef t_data;
-	if (!MCDataCreateMutable(0, &t_data) || !Append(*t_data, "copy")
+	OXTAutoDataRef t_data;
+	if (!OXTDataCreateMutable(0, &t_data) || !Append(*t_data, "copy")
 		|| !ForEachLine(Part(p_data), [&](const Part& p_uri)
 			{
 				return Append(*t_data, "\n") && Append(*t_data, p_uri);
 			})
-		|| !MCDataAppendByte(*t_data, 0))
+		|| !OXTDataAppendByte(*t_data, 0))
 		return false;
-	return MCDataCopy(*t_data, r_data);
+	return OXTDataCopy(*t_data, r_data);
 }
 
-bool MCClipboardFileToURL(MCStringRef p_file, MCDataRef& r_data)
+bool OXTClipboardFileToURL(OXTStringRef p_file, OXTDataRef& r_data)
 {
-	MCAutoDataRef t_data;
-	return MCDataCreateMutable(0, &t_data) && AppendFileURL(*t_data, p_file) && MCDataCopy(*t_data, r_data);
+	OXTAutoDataRef t_data;
+	return OXTDataCreateMutable(0, &t_data) && AppendFileURL(*t_data, p_file) && OXTDataCopy(*t_data, r_data);
 }
 
-bool MCClipboardFileFromURL(MCDataRef p_data, MCStringRef& r_file)
+bool OXTClipboardFileFromURL(OXTDataRef p_data, OXTStringRef& r_file)
 {
 	Part t_url(p_data);
 	if (!t_url.BeginsWith(kFileScheme))
 		return t_url.CopyAsString(r_file);
 
-	MCAutoDataRef t_path;
+	OXTAutoDataRef t_path;
 	return DecodeURI(t_url.From(strlen(kFileScheme)), &t_path) && Part(*t_path).CopyAsString(r_file);
 }
 
@@ -305,39 +305,39 @@ bool MCClipboardFileFromURL(MCDataRef p_data, MCStringRef& r_file)
 static const size_t kDropFilesSize = 20;
 static const size_t kDropFilesIsUTF16 = 16;
 
-bool MCClipboardFilesToDropFiles(MCStringRef p_files, MCDataRef& r_data)
+bool OXTClipboardFilesToDropFiles(OXTStringRef p_files, OXTDataRef& r_data)
 {
-	MCAutoStringRef t_paths;
-	if (!MCStringCreateMutable(0, &t_paths)
-		|| !ForEachLine(p_files, [&](MCStringRef p_file)
+	OXTAutoStringRef t_paths;
+	if (!OXTStringCreateMutable(0, &t_paths)
+		|| !ForEachLine(p_files, [&](OXTStringRef p_file)
 			{
 				// (Only its slashes are changed: as a native path, a long one
 				// would get the prefix "\\?\", which other programs do not
 				// expect, and one that is native already would be turned round)
-				MCAutoStringRef t_path;
-				return MCStringMutableCopy(p_file, &t_path)
-					&& MCStringFindAndReplaceChar(*t_path, '/', '\\', kMCStringOptionCompareExact)
-					&& MCStringAppend(*t_paths, *t_path) && MCStringAppendChar(*t_paths, 0);
+				OXTAutoStringRef t_path;
+				return OXTStringMutableCopy(p_file, &t_path)
+					&& OXTStringFindAndReplaceChar(*t_path, '/', '\\', kOXTStringOptionCompareExact)
+					&& OXTStringAppend(*t_paths, *t_path) && OXTStringAppendChar(*t_paths, 0);
 			}))
 		return false;
 
 	// (A list without a path has both of the NULs, too)
-	if ((MCStringIsEmpty(*t_paths) && !MCStringAppendChar(*t_paths, 0)) || !MCStringAppendChar(*t_paths, 0))
+	if ((OXTStringIsEmpty(*t_paths) && !OXTStringAppendChar(*t_paths, 0)) || !OXTStringAppendChar(*t_paths, 0))
 		return false;
 
 	byte_t t_header[kDropFilesSize] = { 0 };
 	WriteNumber(t_header, kDropFilesSize);
 	WriteNumber(t_header + kDropFilesIsUTF16, 1);
 
-	MCAutoDataRef t_encoded, t_data;
-	return MCStringEncode(*t_paths, kMCStringEncodingUTF16LE, false, &t_encoded)
-		&& MCDataCreateMutable(0, &t_data)
+	OXTAutoDataRef t_encoded, t_data;
+	return OXTStringEncode(*t_paths, kOXTStringEncodingUTF16LE, false, &t_encoded)
+		&& OXTDataCreateMutable(0, &t_data)
 		&& Append(*t_data, Part(t_header, sizeof(t_header)))
-		&& MCDataAppend(*t_data, *t_encoded)
-		&& MCDataCopy(*t_data, r_data);
+		&& OXTDataAppend(*t_data, *t_encoded)
+		&& OXTDataCopy(*t_data, r_data);
 }
 
-bool MCClipboardFilesFromDropFiles(MCDataRef p_data, MCStringRef& r_files)
+bool OXTClipboardFilesFromDropFiles(OXTDataRef p_data, OXTStringRef& r_files)
 {
 	Part t_data(p_data);
 	bool t_is_utf16 = t_data.Number(kDropFilesIsUTF16) != 0;
@@ -346,8 +346,8 @@ bool MCClipboardFilesFromDropFiles(MCDataRef p_data, MCStringRef& r_files)
 	// (Without a whole structure there is no list)
 	Part t_paths = t_data.From(t_data.length < kDropFilesSize ? t_data.length : t_data.Number(0));
 
-	MCAutoListRef t_files;
-	if (!MCListCreateMutable('\n', &t_files))
+	OXTAutoListRef t_files;
+	if (!OXTListCreateMutable('\n', &t_files))
 		return false;
 	for (;;)
 	{
@@ -357,18 +357,18 @@ bool MCClipboardFilesFromDropFiles(MCDataRef p_data, MCStringRef& r_files)
 		if (t_length == 0)
 			break;
 
-		MCAutoStringRef t_file;
-		if (!MCStringCreateWithBytes(t_paths.bytes, t_length, t_is_utf16 ? kMCStringEncodingUTF16LE : kMCStringEncodingNative, false, &t_file)
-			|| !MCListAppend(*t_files, *t_file))
+		OXTAutoStringRef t_file;
+		if (!OXTStringCreateWithBytes(t_paths.bytes, t_length, t_is_utf16 ? kOXTStringEncodingUTF16LE : kOXTStringEncodingNative, false, &t_file)
+			|| !OXTListAppend(*t_files, *t_file))
 			return false;
 		t_paths = t_paths.From(t_length + t_unit);
 	}
-	return MCListCopyAsString(*t_files, r_files);
+	return OXTListCopyAsString(*t_files, r_files);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCClipboardHTMLToWindows(MCDataRef p_html, MCDataRef& r_data)
+bool OXTClipboardHTMLToWindows(OXTDataRef p_html, OXTDataRef& r_data)
 {
 	// Each number is where something starts or ends, in bytes from the start of
 	// the whole, with ten digits
@@ -378,17 +378,17 @@ bool MCClipboardHTMLToWindows(MCDataRef p_html, MCDataRef& r_data)
 
 	uint32_t t_start = strlen(kHeader) + 4 * (10 - strlen("%010u"));
 	uint32_t t_start_fragment = t_start + strlen(kBefore);
-	uint32_t t_end_fragment = t_start_fragment + MCDataGetLength(p_html);
+	uint32_t t_end_fragment = t_start_fragment + OXTDataGetLength(p_html);
 	uint32_t t_end = t_end_fragment + strlen(kAfter);
 
 	char t_header[sizeof(kHeader) + 4 * 10];
 	snprintf(t_header, sizeof(t_header), kHeader, t_start, t_end, t_start_fragment, t_end_fragment);
 
-	MCAutoDataRef t_data;
-	return MCDataCreateMutable(0, &t_data)
+	OXTAutoDataRef t_data;
+	return OXTDataCreateMutable(0, &t_data)
 		&& Append(*t_data, t_header) && Append(*t_data, kBefore)
-		&& MCDataAppend(*t_data, p_html) && Append(*t_data, kAfter)
-		&& MCDataCopy(*t_data, r_data);
+		&& OXTDataAppend(*t_data, p_html) && Append(*t_data, kAfter)
+		&& OXTDataCopy(*t_data, r_data);
 }
 
 // The number in p_text. False if there is none, or a negative one, which stands
@@ -401,12 +401,12 @@ static bool ReadOffset(Part p_text, size_t& r_offset)
 	uint64_t t_offset = 0;
 	size_t i = 0;
 	for (; i < p_text.length && p_text.bytes[i] >= '0' && p_text.bytes[i] <= '9'; i++)
-		t_offset = MCMin(t_offset * 10 + (p_text.bytes[i] - '0'), uint64_t(UINDEX_MAX));
+		t_offset = OXTMin(t_offset * 10 + (p_text.bytes[i] - '0'), uint64_t(UINDEX_MAX));
 	r_offset = t_offset;
 	return i > 0;
 }
 
-bool MCClipboardHTMLFromWindows(MCDataRef p_data, MCDataRef& r_html)
+bool OXTClipboardHTMLFromWindows(OXTDataRef p_data, OXTDataRef& r_html)
 {
 	// The page first, and what was copied of it if there is no page around it
 	static const struct { const char *start, *end; } kParts[] =
@@ -443,7 +443,7 @@ bool MCClipboardHTMLFromWindows(MCDataRef p_data, MCDataRef& r_html)
 	}
 
 	for (int i = 0; i < 2; i++)
-		if (t_has_start[i] && t_has_end[i] && t_starts[i] < MCMin(t_ends[i], t_data.length))
+		if (t_has_start[i] && t_has_end[i] && t_starts[i] < OXTMin(t_ends[i], t_data.length))
 			return t_data.First(t_ends[i]).From(t_starts[i]).Copy(r_html);
 
 	// A header that says nothing of use is followed by the page all the same
@@ -452,7 +452,7 @@ bool MCClipboardHTMLFromWindows(MCDataRef p_data, MCDataRef& r_html)
 	return t_rest.Copy(r_html);
 }
 
-bool MCClipboardHTMLToUTF8(MCDataRef p_html, MCDataRef& r_html)
+bool OXTClipboardHTMLToUTF8(OXTDataRef p_html, OXTDataRef& r_html)
 {
 	// UTF-16 starts with a byte order mark, or is known by the zero byte of its
 	// first character, which UTF-8 never has. (Chromium drags it so, and Firefox
@@ -460,21 +460,21 @@ bool MCClipboardHTMLToUTF8(MCDataRef p_html, MCDataRef& r_html)
 	Part t_html(p_html);
 	uint32_t t_first = t_html.Number(0, 2);
 	bool t_is_marked = t_first == 0xFEFF || t_first == 0xFFFE;
-	MCStringEncoding t_encoding;
+	OXTStringEncoding t_encoding;
 	if (t_html.length < 2)
-		return MCDataCopy(p_html, r_html);
+		return OXTDataCopy(p_html, r_html);
 	else if (t_first == 0xFEFF || (t_first != 0 && t_first < 0x100))
-		t_encoding = kMCStringEncodingUTF16LE;
+		t_encoding = kOXTStringEncodingUTF16LE;
 	else if (t_first == 0xFFFE || (t_first != 0 && (t_first & 0xFF) == 0))
-		t_encoding = kMCStringEncodingUTF16BE;
+		t_encoding = kOXTStringEncodingUTF16BE;
 	else
-		return MCDataCopy(p_html, r_html);
+		return OXTDataCopy(p_html, r_html);
 
 	if (t_is_marked)
 		t_html = t_html.From(2);
-	MCAutoStringRef t_string;
-	return MCStringCreateWithBytes(t_html.bytes, t_html.length & ~size_t(1), t_encoding, false, &t_string)
-		&& MCStringEncode(*t_string, kMCStringEncodingUTF8, false, r_html);
+	OXTAutoStringRef t_string;
+	return OXTStringCreateWithBytes(t_html.bytes, t_html.length & ~size_t(1), t_encoding, false, &t_string)
+		&& OXTStringEncode(*t_string, kOXTStringEncodingUTF8, false, r_html);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -537,7 +537,7 @@ static bool ReadBitmapHeader(const Part& p_bitmap, size_t& r_header_size, size_t
 	return r_header_size <= p_bitmap.length && t_table_size <= p_bitmap.length - r_header_size;
 }
 
-bool MCClipboardBitmapFromBMP(MCDataRef p_bmp, MCDataRef& r_data)
+bool OXTClipboardBitmapFromBMP(OXTDataRef p_bmp, OXTDataRef& r_data)
 {
 	Part t_bmp(p_bmp);
 	if (!t_bmp.BeginsWith("BM") || t_bmp.length < kFileHeaderSize)
@@ -545,7 +545,7 @@ bool MCClipboardBitmapFromBMP(MCDataRef p_bmp, MCDataRef& r_data)
 	return t_bmp.From(kFileHeaderSize).Copy(r_data);
 }
 
-bool MCClipboardBitmapToBMP(MCDataRef p_data, MCDataRef& r_bmp)
+bool OXTClipboardBitmapToBMP(OXTDataRef p_data, OXTDataRef& r_bmp)
 {
 	Part t_bitmap(p_data);
 	size_t t_header_size, t_table_size;
@@ -563,17 +563,17 @@ bool MCClipboardBitmapToBMP(MCDataRef p_data, MCDataRef& r_bmp)
 	WriteNumber(t_header + 2, kFileHeaderSize + t_header_size + t_pixels.length);
 	WriteNumber(t_header + kFileHeaderPixels, kFileHeaderSize + t_header_size + t_table_size);
 
-	MCAutoDataRef t_bmp;
-	return MCDataCreateMutable(0, &t_bmp)
+	OXTAutoDataRef t_bmp;
+	return OXTDataCreateMutable(0, &t_bmp)
 		&& Append(*t_bmp, Part(t_header, sizeof(t_header)))
 		&& Append(*t_bmp, t_bitmap.First(t_header_size)) && Append(*t_bmp, t_pixels)
-		&& MCDataCopy(*t_bmp, r_bmp);
+		&& OXTDataCopy(*t_bmp, r_bmp);
 }
 
-bool MCClipboardBitmapFromImage(const MCImageBitmap *p_image, MCDataRef& r_data)
+bool OXTClipboardBitmapFromImage(const OXTImageBitmap *p_image, OXTDataRef& r_data)
 {
 	uint64_t t_size = kV5HeaderSize + uint64_t(p_image->width) * p_image->height * 4;
-	MCAutoByteArray t_bitmap;
+	OXTAutoByteArray t_bitmap;
 	if (t_size > UINDEX_MAX || !t_bitmap.New(t_size))
 		return false;
 

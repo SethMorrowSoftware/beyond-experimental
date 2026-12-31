@@ -761,14 +761,14 @@ class PageContractTests(unittest.TestCase):
         engine = self.read('engine', 'src', 'em-system.js')
         sync = self.read('tools', 'web-host', 'sync.js')
         start = engine.index('$LiveCodeStorage: {')
-        storage = engine[start:engine.index('MCEmscriptenStorageChanged__deps')]
+        storage = engine[start:engine.index('OXTEmscriptenStorageChanged__deps')]
         for name in re.findall(r'storage\.(_?[A-Za-z]+)', sync):
             if name == '_oxtHostHooked':
                 continue
             self.assertRegex(storage, r'\n\t\t%s: ' % re.escape(name),
                              'sync.js uses LiveCodeStorage.%s, which em-system.js no longer has' % name)
         # The engine calls changed() by name after a save, so a wrapper sees it
-        self.assertIn("LiveCodeStorage.changed();", engine[engine.index('MCEmscriptenStorageChanged:'):])
+        self.assertIn("LiveCodeStorage.changed();", engine[engine.index('OXTEmscriptenStorageChanged:'):])
         self.assertIn("preRun.push(LiveCodeStorage._load)", storage)
         self.assertIn("_folder: '/openxtalk'", storage)
 

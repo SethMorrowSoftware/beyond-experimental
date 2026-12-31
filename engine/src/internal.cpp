@@ -57,15 +57,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCInternalVerbInfo MCinternalverbs[];
-extern MCInternalVerbInfo MCinternalverbs_base[];
+extern OXTInternalVerbInfo OXTinternalverbs[];
+extern OXTInternalVerbInfo OXTinternalverbs_base[];
 
-MCInternal::~MCInternal(void)
+OXTInternal::~OXTInternal(void)
 {
 	delete f_statement;
 }
 
-Parse_stat MCInternal::parse(MCScriptPoint& sp)
+Parse_stat OXTInternal::parse(OXTScriptPoint& sp)
 {
 	Symbol_type t_type;
 	
@@ -78,15 +78,15 @@ Parse_stat MCInternal::parse(MCScriptPoint& sp)
 	}
 
 	// Get the first token
-    MCAutoStringRef t_first_token;
+    OXTAutoStringRef t_first_token;
     t_first_token = sp . gettoken_stringref();
 
 	// Look for a match on the first token.
-	for(uint32_t i = 0; MCinternalverbs[i] . first_token != nil; i++)
-        if (MCStringIsEqualToCString(*t_first_token, MCinternalverbs[i] . first_token, kMCCompareExact))
+	for(uint32_t i = 0; OXTinternalverbs[i] . first_token != nil; i++)
+        if (OXTStringIsEqualToCString(*t_first_token, OXTinternalverbs[i] . first_token, kOXTCompareExact))
 		{
 			// If the second token is non-nil then check for a match
-			if (MCinternalverbs[i] . second_token != nil)
+			if (OXTinternalverbs[i] . second_token != nil)
 			{
 				// No next token means try the next entry
 				if (sp . next(t_type) != PS_NORMAL)
@@ -95,7 +95,7 @@ Parse_stat MCInternal::parse(MCScriptPoint& sp)
 				// If the next token isn't an id, or doesn't match try
 				// the next entry
 				if (t_type != ST_ID ||
-                    !MCStringIsEqualToCString(sp . gettoken_stringref(), MCinternalverbs[i] . second_token, kMCCompareExact))
+                    !OXTStringIsEqualToCString(sp . gettoken_stringref(), OXTinternalverbs[i] . second_token, kOXTCompareExact))
 				{
 					sp . backup();
 					continue;
@@ -103,17 +103,17 @@ Parse_stat MCInternal::parse(MCScriptPoint& sp)
 			}
 
 			// We've found a match, so construct the statement.
-			f_statement = MCinternalverbs[i] . factory();
+			f_statement = OXTinternalverbs[i] . factory();
 		}
 
     if (f_statement == nullptr)
     {
         // Look for a match on the first token.
-        for(uint32_t i = 0; MCinternalverbs_base[i] . first_token != nil; i++)
-            if (MCStringIsEqualToCString(*t_first_token, MCinternalverbs_base[i] . first_token, kMCCompareExact))
+        for(uint32_t i = 0; OXTinternalverbs_base[i] . first_token != nil; i++)
+            if (OXTStringIsEqualToCString(*t_first_token, OXTinternalverbs_base[i] . first_token, kOXTCompareExact))
             {
                 // If the second token is non-nil then check for a match
-                if (MCinternalverbs_base[i] . second_token != nil)
+                if (OXTinternalverbs_base[i] . second_token != nil)
                 {
                     // No next token means try the next entry
                     if (sp . next(t_type) != PS_NORMAL)
@@ -122,7 +122,7 @@ Parse_stat MCInternal::parse(MCScriptPoint& sp)
                     // If the next token isn't an id, or doesn't match try
                     // the next entry
                     if (t_type != ST_ID ||
-                        !MCStringIsEqualToCString(sp . gettoken_stringref(), MCinternalverbs_base[i] . second_token, kMCCompareExact))
+                        !OXTStringIsEqualToCString(sp . gettoken_stringref(), OXTinternalverbs_base[i] . second_token, kOXTCompareExact))
                     {
                         sp . backup();
                         continue;
@@ -130,7 +130,7 @@ Parse_stat MCInternal::parse(MCScriptPoint& sp)
                 }
 
                 // We've found a match, so construct the statement.
-                f_statement = MCinternalverbs_base[i] . factory();
+                f_statement = OXTinternalverbs_base[i] . factory();
             }
     }
     
@@ -154,7 +154,7 @@ Parse_stat MCInternal::parse(MCScriptPoint& sp)
 	return PS_NORMAL;
 }
 
-void MCInternal::exec_ctxt(MCExecContext &ctxt)
+void OXTInternal::exec_ctxt(OXTExecContext &ctxt)
 {
     f_statement -> exec_ctxt(ctxt);
     if (ctxt . GetExecStat() != ES_NORMAL)
@@ -166,20 +166,20 @@ void MCInternal::exec_ctxt(MCExecContext &ctxt)
 #include "module-canvas.h"
 #include "module-canvas-internal.h"
 
-class MCInternalVectorPathGetBBox: public MCStatement
+class OXTInternalVectorPathGetBBox: public OXTStatement
 {
 public:
-	MCInternalVectorPathGetBBox(void)
+	OXTInternalVectorPathGetBBox(void)
 	{
 		m_path_string = nil;
 	}
 
-	~MCInternalVectorPathGetBBox(void)
+	~OXTInternalVectorPathGetBBox(void)
 	{
 		delete m_path_string;
 	}
 
-	Parse_stat parse(MCScriptPoint& sp)
+	Parse_stat parse(OXTScriptPoint& sp)
 	{
 		if (sp . parseexp(False, True, &m_path_string) != PS_NORMAL)
 		{
@@ -190,33 +190,33 @@ public:
 		return PS_NORMAL;
 	}
 
-    void exec_ctxt(MCExecContext &ctxt)
+    void exec_ctxt(OXTExecContext &ctxt)
     {
-        MCAutoStringRef t_path_string;
+        OXTAutoStringRef t_path_string;
         if (!ctxt.EvalExprAsStringRef(m_path_string, EE_PROPERTY_NAS, &t_path_string))
             return;
         
-        MCCanvasPathRef t_canvas_path = nullptr;
-        MCCanvasPathMakeWithInstructionsAsString(*t_path_string, t_canvas_path);
-        if (MCErrorIsPending())
+        OXTCanvasPathRef t_canvas_path = nullptr;
+        OXTCanvasPathMakeWithInstructionsAsString(*t_path_string, t_canvas_path);
+        if (OXTErrorIsPending())
         {
             ctxt.Throw();
             return;
         }
         
-        MCGPathRef t_path = MCCanvasPathGetMCGPath(t_canvas_path);
-        MCGRectangle t_bbox;
-        if (!MCGPathGetBoundingBox(t_path, t_bbox))
+        OXTGPathRef t_path = OXTCanvasPathGetOXTGPath(t_canvas_path);
+        OXTGRectangle t_bbox;
+        if (!OXTGPathGetBoundingBox(t_path, t_bbox))
         {
             ctxt.Throw();
-            MCValueRelease(t_canvas_path);
+            OXTValueRelease(t_canvas_path);
             return;
         }
         
-        MCValueRelease(t_canvas_path);
+        OXTValueRelease(t_canvas_path);
         
-        MCAutoStringRef t_bbox_string;
-        if (!MCStringFormat(&t_bbox_string, "%.10lf,%.10lf,%.10lf,%.10lf", t_bbox.origin.x, t_bbox.origin.y, t_bbox.origin.x+t_bbox.size.width, t_bbox.origin.y + t_bbox.size.height))
+        OXTAutoStringRef t_bbox_string;
+        if (!OXTStringFormat(&t_bbox_string, "%.10lf,%.10lf,%.10lf,%.10lf", t_bbox.origin.x, t_bbox.origin.y, t_bbox.origin.x+t_bbox.size.width, t_bbox.origin.y + t_bbox.size.height))
         {
             ctxt.Throw();
             return;
@@ -226,19 +226,19 @@ public:
     }
     
 private:
-    MCExpression *m_path_string;
+    OXTExpression *m_path_string;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-template<class T> inline MCStatement *class_factory(void)
+template<class T> inline OXTStatement *class_factory(void)
 {
 	return new T;
 }
 
-MCInternalVerbInfo MCinternalverbs_base[] =
+OXTInternalVerbInfo OXTinternalverbs_base[] =
 {
-	{ "vectorpath", "getbbox", class_factory<MCInternalVectorPathGetBBox> },
+	{ "vectorpath", "getbbox", class_factory<OXTInternalVectorPathGetBBox> },
     { nullptr, nullptr, nullptr},
 };
 

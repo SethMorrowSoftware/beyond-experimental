@@ -220,7 +220,7 @@ class FindTypingReachesTheEntry(unittest.TestCase):
     """se-find-replace types into the Find dialog's combo boxes. On the Intel
     Mac (main fde49edf) every key was lost with the focus on the combo box
     itself: the engine gives a typed key to a combo box's entry field only
-    while that field is its active field (MCField::kdown), and the focus
+    while that field is its active field (OXTField::kdown), and the focus
     (the card's focused control) does not say which field that is. So the
     click is waited for until the entry is the active field, and a miss
     records what would name the cause."""
@@ -504,20 +504,20 @@ class ReleaseHandledBeforeTheTaskGoesOn(unittest.TestCase):
         # the three things the wait rests on; a change to one of them is
         # a reason to read edDragDone's comment again
         source = read(os.path.join(ROOT, 'engine', 'src', 'desktop.cpp'))
-        for name in ('MCPlatformHandleMouseUp', 'MCPlatformHandleMouseRelease'):
+        for name in ('OXTPlatformHandleMouseUp', 'OXTPlatformHandleMouseRelease'):
             m = re.search(r'^void %s\(.*?^}' % name, source, re.M | re.S)
             self.assertTrue(m, 'no %s in desktop.cpp' % name)
-            self.assertIn('if (MCInputGetMouseStack() == t_stack || t_menu != nil)', m.group(0), name)
+            self.assertIn('if (OXTInputGetMouseStack() == t_stack || t_menu != nil)', m.group(0), name)
         source = read(os.path.join(ROOT, 'engine', 'src', 'mac-mouse.mm'))
-        m = re.search(r'^bool MCPlatformGetMouseButtonState\(.*?^}', source, re.M | re.S)
-        self.assertTrue(m, 'no MCPlatformGetMouseButtonState in mac-mouse.mm')
+        m = re.search(r'^bool OXTPlatformGetMouseButtonState\(.*?^}', source, re.M | re.S)
+        self.assertTrue(m, 'no OXTPlatformGetMouseButtonState in mac-mouse.mm')
         self.assertIn('[NSEvent pressedMouseButtons]', m.group(0))
         source = read(os.path.join(ROOT, 'engine', 'src', 'exec-interface.cpp'))
-        m = re.search(r'^void MCInterfaceExecClickCmd\(.*?^}', source, re.M | re.S)
-        self.assertTrue(m, 'no MCInterfaceExecClickCmd in exec-interface.cpp')
+        m = re.search(r'^void OXTInterfaceExecClickCmd\(.*?^}', source, re.M | re.S)
+        self.assertTrue(m, 'no OXTInterfaceExecClickCmd in exec-interface.cpp')
         click = m.group(0)
-        self.assertLess(click.index('MCscreen->setmouseloc(MCDefaultStackGet(), t_view_clickloc);'),
-                        click.index('MCscreen->wait(CLICK_INTERVAL, False, False);'))
+        self.assertLess(click.index('OXTscreen->setmouseloc(OXTDefaultStackGet(), t_view_clickloc);'),
+                        click.index('OXTscreen->wait(CLICK_INTERVAL, False, False);'))
 
     def test_a_drags_record_says_what_the_mouse_was_over(self):
         self.assertIn('edWaitFor("edDragOver() and there is a file pAx', self.done)
@@ -617,27 +617,27 @@ class TheTaskGoesOnWhenTheEngineHasLetGo(unittest.TestCase):
         # what the wait rests on; a change to one of them is a reason to
         # read edDragDone's and edDragHeld's comments again
         source = read(os.path.join(ROOT, 'engine', 'src', 'desktop-dc.cpp'))
-        m = re.search(r'^Boolean MCScreenDC::wait\(.*?^}', source, re.M | re.S)
-        self.assertTrue(m, 'no MCScreenDC::wait in desktop-dc.cpp')
+        m = re.search(r'^Boolean OXTScreenDC::wait\(.*?^}', source, re.M | re.S)
+        self.assertTrue(m, 'no OXTScreenDC::wait in desktop-dc.cpp')
         wait = m.group(0)
         self.assertIn('collect at most one event', wait)
         self.assertLess(wait.index('handlepending(curtime, eventtime, dispatch)'),
-                        wait.index('MCPlatformWaitForEvent(t_sleep, dispatch == False)'))
+                        wait.index('OXTPlatformWaitForEvent(t_sleep, dispatch == False)'))
         source = read(os.path.join(ROOT, 'engine', 'src', 'stack.cpp'))
-        m = re.search(r'^Boolean MCStack::mup\(.*?^}', source, re.M | re.S)
-        self.assertTrue(m, 'no MCStack::mup in stack.cpp')
+        m = re.search(r'^Boolean OXTStack::mup\(.*?^}', source, re.M | re.S)
+        self.assertTrue(m, 'no OXTStack::mup in stack.cpp')
         mup = m.group(0)
-        self.assertLess(mup.index('curcard->mup(which, p_release)'), mup.index('curcard->mfocus(MCInputGetMouseX(), MCInputGetMouseY())'))
+        self.assertLess(mup.index('curcard->mup(which, p_release)'), mup.index('curcard->mfocus(OXTInputGetMouseX(), OXTInputGetMouseY())'))
         source = read(os.path.join(ROOT, 'engine', 'src', 'card.cpp'))
-        m = re.search(r'^Boolean MCCard::mfocus\(.*?^}', source, re.M | re.S)
-        self.assertTrue(m, 'no MCCard::mfocus in card.cpp')
-        self.assertIn('!(mgrabbed && MCKeptControl(mfocused->getref())->mfocus(x, y))', m.group(0))
+        m = re.search(r'^Boolean OXTCard::mfocus\(.*?^}', source, re.M | re.S)
+        self.assertTrue(m, 'no OXTCard::mfocus in card.cpp')
+        self.assertIn('!(mgrabbed && OXTKeptControl(mfocused->getref())->mfocus(x, y))', m.group(0))
         source = read(os.path.join(ROOT, 'engine', 'src', 'mac-mouse.mm'))
-        m = re.search(r'^void MCMacPlatformHandleMouseMove\(.*?^}', source, re.M | re.S)
-        self.assertTrue(m, 'no MCMacPlatformHandleMouseMove in mac-mouse.mm')
+        m = re.search(r'^void OXTMacPlatformHandleMouseMove\(.*?^}', source, re.M | re.S)
+        self.assertTrue(m, 'no OXTMacPlatformHandleMouseMove in mac-mouse.mm')
         self.assertIn('If the mouse is grabbed, the mouse window does not change', m.group(0))
-        m = re.search(r'^void MCPlatformGetMousePosition\(.*?^}', source, re.M | re.S)
-        self.assertTrue(m, 'no MCPlatformGetMousePosition in mac-mouse.mm')
+        m = re.search(r'^void OXTPlatformGetMousePosition\(.*?^}', source, re.M | re.S)
+        self.assertTrue(m, 'no OXTPlatformGetMousePosition in mac-mouse.mm')
         self.assertIn('[NSEvent mouseLocation]', m.group(0))
 
 

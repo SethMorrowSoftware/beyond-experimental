@@ -76,7 +76,7 @@ static bool run(double p_seconds)
 	{
 		while (s_iterate(nullptr, 0))
 			;
-		if (MCGstPlayer::TakeAnyEnded())
+		if (OXTGstPlayer::TakeAnyEnded())
 			t_ended = true;
 		struct timespec t_nap = {0, 10 * 1000 * 1000};
 		nanosleep(&t_nap, nullptr);
@@ -93,7 +93,7 @@ static unsigned long s_xid = 0;
 
 static void check_file(const char *p_file)
 {
-	MCGstPlayer *t_player = MCGstPlayer::Create(p_file, s_xid, false);
+	OXTGstPlayer *t_player = OXTGstPlayer::Create(p_file, s_xid, false);
 	check(t_player != nullptr, p_file, "opens", 0);
 	if (t_player == nullptr)
 		return;
@@ -186,7 +186,7 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 
-	if (!MCGstPlayer::IsAvailable())
+	if (!OXTGstPlayer::IsAvailable())
 	{
 		printf("FAIL GStreamer does not load (libgstreamer-1.0.so.0, libgstvideo-1.0.so.0)\n");
 		return 1;
@@ -221,7 +221,7 @@ int main(int argc, char *argv[])
 	for (int i = t_first; i < argc; i++)
 		check_file(argv[i]);
 
-	MCGstPlayer *t_missing = MCGstPlayer::Create("/nonexistent/oxt-check.mp4", 0, false);
+	OXTGstPlayer *t_missing = OXTGstPlayer::Create("/nonexistent/oxt-check.mp4", 0, false);
 	check(t_missing == nullptr, "/nonexistent/oxt-check.mp4", "a file that is not there does not open", 0);
 	delete t_missing;
 

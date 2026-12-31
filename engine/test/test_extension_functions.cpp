@@ -27,12 +27,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <limits>
 #include <vector>
 
-extern "C" void MCArithmeticExecMultiplyIntegerByInteger(integer_t& x_target, integer_t p_number);
-extern "C" void MCArithmeticExecDivideIntegerByInteger(integer_t& x_target, integer_t p_number);
-extern "C" void MCListFetchElementRangeOf(index_t p_start, index_t p_finish, MCProperListRef p_target, MCProperListRef& r_output);
-extern "C" void MCListStoreElementRangeOf(MCValueRef p_value, index_t p_start, index_t p_finish, MCProperListRef& x_target);
-extern "C" void MCListSpliceIntoElementRangeOf(MCProperListRef p_list, index_t p_start, index_t p_finish, MCProperListRef& x_target);
-extern "C" void MCListExecDeleteElementRangeOf(index_t p_start, index_t p_finish, MCProperListRef& x_target);
+extern "C" void OXTArithmeticExecMultiplyIntegerByInteger(integer_t& x_target, integer_t p_number);
+extern "C" void OXTArithmeticExecDivideIntegerByInteger(integer_t& x_target, integer_t p_number);
+extern "C" void OXTListFetchElementRangeOf(index_t p_start, index_t p_finish, OXTProperListRef p_target, OXTProperListRef& r_output);
+extern "C" void OXTListStoreElementRangeOf(OXTValueRef p_value, index_t p_start, index_t p_finish, OXTProperListRef& x_target);
+extern "C" void OXTListSpliceIntoElementRangeOf(OXTProperListRef p_list, index_t p_start, index_t p_finish, OXTProperListRef& x_target);
+extern "C" void OXTListExecDeleteElementRangeOf(index_t p_start, index_t p_finish, OXTProperListRef& x_target);
 
 static const integer_t kLeast = std::numeric_limits<integer_t>::min();
 static const integer_t kMost = std::numeric_limits<integer_t>::max();
@@ -42,20 +42,20 @@ class extension_functions : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 	}
 
 	void TearDown() override
 	{
-		MCFinalize();
+		OXTFinalize();
 	}
 
 	// Whether the last function has thrown an error, which is forgotten
 	static bool failed(void)
 	{
-		if (!MCErrorIsPending())
+		if (!OXTErrorIsPending())
 			return false;
-		MCErrorReset();
+		OXTErrorReset();
 		return true;
 	}
 };
@@ -73,7 +73,7 @@ TEST_F(extension_functions, multiply_integers)
 			int64_t t_product = int64_t(t_left) * t_right;
 			bool t_fits = t_product >= kLeast && t_product <= kMost;
 			integer_t t_number = t_left;
-			MCArithmeticExecMultiplyIntegerByInteger(t_number, t_right);
+			OXTArithmeticExecMultiplyIntegerByInteger(t_number, t_right);
 			EXPECT_EQ(t_fits ? t_product : t_left, t_number) << t_left << " times " << t_right;
 			EXPECT_FALSE(failed());
 		}
@@ -88,7 +88,7 @@ TEST_F(extension_functions, divide_integers)
 		for (integer_t t_right : kNumbers)
 		{
 			integer_t t_number = t_left;
-			MCArithmeticExecDivideIntegerByInteger(t_number, t_right);
+			OXTArithmeticExecDivideIntegerByInteger(t_number, t_right);
 			EXPECT_EQ(t_right == 0, failed()) << t_left << " divided by " << t_right;
 			bool t_fits = t_right != 0 && !(t_left == kLeast && t_right == -1);
 			EXPECT_EQ(t_fits ? t_left / t_right : t_left, t_number) << t_left << " divided by " << t_right;
@@ -100,26 +100,26 @@ TEST_F(extension_functions, divide_integers)
 
 typedef std::vector<integer_t> Elements;
 
-static MCProperListRef make_list(const Elements& p_elements)
+static OXTProperListRef make_list(const Elements& p_elements)
 {
-	MCAutoProperListRef t_list;
-	/* UNCHECKED */ MCProperListCreateMutable(&t_list);
+	OXTAutoProperListRef t_list;
+	/* UNCHECKED */ OXTProperListCreateMutable(&t_list);
 	for (integer_t t_element : p_elements)
 	{
-		MCAutoNumberRef t_number;
-		/* UNCHECKED */ MCNumberCreateWithInteger(t_element, &t_number);
-		/* UNCHECKED */ MCProperListPushElementOntoBack(*t_list, *t_number);
+		OXTAutoNumberRef t_number;
+		/* UNCHECKED */ OXTNumberCreateWithInteger(t_element, &t_number);
+		/* UNCHECKED */ OXTProperListPushElementOntoBack(*t_list, *t_number);
 	}
-	MCProperListRef t_result;
-	/* UNCHECKED */ MCProperListCopy(*t_list, t_result);
+	OXTProperListRef t_result;
+	/* UNCHECKED */ OXTProperListCopy(*t_list, t_result);
 	return t_result;
 }
 
-static Elements elements_of(MCProperListRef p_list)
+static Elements elements_of(OXTProperListRef p_list)
 {
 	Elements t_elements;
-	for (uindex_t i = 0; i < MCProperListGetLength(p_list); i++)
-		t_elements.push_back(MCNumberFetchAsInteger((MCNumberRef)MCProperListFetchElementAtIndex(p_list, i)));
+	for (uindex_t i = 0; i < OXTProperListGetLength(p_list); i++)
+		t_elements.push_back(OXTNumberFetchAsInteger((OXTNumberRef)OXTProperListFetchElementAtIndex(p_list, i)));
 	return t_elements;
 }
 
@@ -162,10 +162,10 @@ TEST_F(extension_functions, ranges_of_a_list)
 				SCOPED_TRACE(::testing::Message() << "element " << t_start << " to " << t_finish << " of " << t_count);
 				Range t_range(t_elements.size(), t_start, t_finish);
 
-				MCAutoProperListRef t_list;
+				OXTAutoProperListRef t_list;
 				t_list.Give(make_list(t_elements));
-				MCAutoProperListRef t_part;
-				MCListFetchElementRangeOf(t_start, t_finish, *t_list, &t_part);
+				OXTAutoProperListRef t_part;
+				OXTListFetchElementRangeOf(t_start, t_finish, *t_list, &t_part);
 				EXPECT_EQ(!t_range.valid, failed());
 				if (t_range.valid)
 				{
@@ -183,33 +183,33 @@ TEST_F(extension_functions, ranges_of_a_list)
 				if (t_can_put)
 					t_deleted.erase(t_deleted.begin() + t_first, t_deleted.begin() + size_t(t_range.end));
 
-				MCProperListRef t_target = make_list(t_elements);
-				MCListExecDeleteElementRangeOf(t_start, t_finish, t_target);
+				OXTProperListRef t_target = make_list(t_elements);
+				OXTListExecDeleteElementRangeOf(t_start, t_finish, t_target);
 				EXPECT_EQ(!t_can_put, failed());
 				EXPECT_EQ(t_deleted, elements_of(t_target));
-				MCValueRelease(t_target);
+				OXTValueRelease(t_target);
 
 				Elements t_stored = t_deleted;
 				if (t_can_put)
 					t_stored.insert(t_stored.begin() + t_first, 99);
-				MCAutoNumberRef t_number;
-				ASSERT_TRUE(MCNumberCreateWithInteger(99, &t_number));
+				OXTAutoNumberRef t_number;
+				ASSERT_TRUE(OXTNumberCreateWithInteger(99, &t_number));
 				t_target = make_list(t_elements);
-				MCListStoreElementRangeOf(*t_number, t_start, t_finish, t_target);
+				OXTListStoreElementRangeOf(*t_number, t_start, t_finish, t_target);
 				EXPECT_EQ(!t_can_put, failed());
 				EXPECT_EQ(t_stored, elements_of(t_target));
-				MCValueRelease(t_target);
+				OXTValueRelease(t_target);
 
 				Elements t_spliced = t_deleted;
 				if (t_can_put)
 					t_spliced.insert(t_spliced.begin() + t_first, { 98, 99 });
-				MCAutoProperListRef t_two;
+				OXTAutoProperListRef t_two;
 				t_two.Give(make_list({ 98, 99 }));
 				t_target = make_list(t_elements);
-				MCListSpliceIntoElementRangeOf(*t_two, t_start, t_finish, t_target);
+				OXTListSpliceIntoElementRangeOf(*t_two, t_start, t_finish, t_target);
 				EXPECT_EQ(!t_can_put, failed());
 				EXPECT_EQ(t_spliced, elements_of(t_target));
-				MCValueRelease(t_target);
+				OXTValueRelease(t_target);
 			}
 		}
 	}

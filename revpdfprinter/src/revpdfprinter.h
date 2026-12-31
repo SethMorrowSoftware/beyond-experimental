@@ -25,11 +25,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <cairo.h>
 #endif
 
-#ifndef __MC_CORE__
+#ifndef __OXT_CORE__
 #include "core.h"
 #endif
 
-#ifndef __MC_CUSTOM_PRINTER__
+#ifndef __OXT_CUSTOM_PRINTER__
 #include "customprinter.h"
 #endif
 
@@ -37,47 +37,47 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCPDFPrintingDevice: public MCCustomPrintingDevice
+class OXTPDFPrintingDevice: public OXTCustomPrintingDevice
 {
 public:
-	MCPDFPrintingDevice();
-	virtual ~MCPDFPrintingDevice() {};
+	OXTPDFPrintingDevice();
+	virtual ~OXTPDFPrintingDevice() {};
 
 	void Destroy(void);
 
 	const char *GetError(void);
 
-	bool CanRenderPaint(const MCCustomPrinterPaint& paint);
-	bool CanRenderImage(const MCCustomPrinterImage& image);
-	bool CanRenderGroup(const MCCustomPrinterGroup& group);
+	bool CanRenderPaint(const OXTCustomPrinterPaint& paint);
+	bool CanRenderImage(const OXTCustomPrinterImage& image);
+	bool CanRenderGroup(const OXTCustomPrinterGroup& group);
 
-	bool BeginDocument(const MCCustomPrinterDocument& document);
+	bool BeginDocument(const OXTCustomPrinterDocument& document);
 	void AbortDocument(void);
 	bool EndDocument(void);
 
-	bool BeginPage(const MCCustomPrinterPage& page);
+	bool BeginPage(const OXTCustomPrinterPage& page);
 	bool EndPage(void);
 
-	bool BeginGroup(const MCCustomPrinterGroup& group);
+	bool BeginGroup(const OXTCustomPrinterGroup& group);
 	bool EndGroup(void);
 
-	bool FillPath(const MCCustomPrinterPath& path, MCCustomPrinterFillRule rule, const MCCustomPrinterPaint& paint, const MCCustomPrinterTransform& transform, const MCCustomPrinterRectangle& clip);
-	bool StrokePath(const MCCustomPrinterPath& path, const MCCustomPrinterStroke& stroke, const MCCustomPrinterPaint& paint, const MCCustomPrinterTransform& transform, const MCCustomPrinterRectangle& clip);
-	bool DrawImage(const MCCustomPrinterImage& image, const MCCustomPrinterTransform& transform, const MCCustomPrinterRectangle& clip);
-	bool DrawText(const MCCustomPrinterGlyph *glyphs, uint32_t glyph_count, const char *text_bytes, uint32_t text_byte_count, const uint32_t *clusters, const MCCustomPrinterFont& font, const MCCustomPrinterPaint& paint, const MCCustomPrinterTransform& transform, const MCCustomPrinterRectangle& clip);
+	bool FillPath(const OXTCustomPrinterPath& path, OXTCustomPrinterFillRule rule, const OXTCustomPrinterPaint& paint, const OXTCustomPrinterTransform& transform, const OXTCustomPrinterRectangle& clip);
+	bool StrokePath(const OXTCustomPrinterPath& path, const OXTCustomPrinterStroke& stroke, const OXTCustomPrinterPaint& paint, const OXTCustomPrinterTransform& transform, const OXTCustomPrinterRectangle& clip);
+	bool DrawImage(const OXTCustomPrinterImage& image, const OXTCustomPrinterTransform& transform, const OXTCustomPrinterRectangle& clip);
+	bool DrawText(const OXTCustomPrinterGlyph *glyphs, uint32_t glyph_count, const char *text_bytes, uint32_t text_byte_count, const uint32_t *clusters, const OXTCustomPrinterFont& font, const OXTCustomPrinterPaint& paint, const OXTCustomPrinterTransform& transform, const OXTCustomPrinterRectangle& clip);
 
-	bool MakeAnchor(const MCCustomPrinterPoint& position, const char *name);
-	bool MakeLink(const MCCustomPrinterRectangle& area, const char *link, MCCustomPrinterLinkType type);
-	bool MakeBookmark(const MCCustomPrinterPoint& position, const char *title, uint32_t depth, bool closed);
+	bool MakeAnchor(const OXTCustomPrinterPoint& position, const char *name);
+	bool MakeLink(const OXTCustomPrinterRectangle& area, const char *link, OXTCustomPrinterLinkType type);
+	bool MakeBookmark(const OXTCustomPrinterPoint& position, const char *title, uint32_t depth, bool closed);
 
 private:
-	bool apply_paint(const MCCustomPrinterPaint &p_paint);
-	bool apply_stroke(const MCCustomPrinterStroke &p_stroke);
-	bool draw_path(const MCCustomPrinterPath &p_path);
-	void clip_to(const MCCustomPrinterRectangle &p_clip);
-	bool create_surface_from_image(const MCCustomPrinterImage &p_image, cairo_surface_t* &r_surface);
-	bool create_cairo_font_from_custom_printer_font(const MCCustomPrinterFont &p_cp_font, cairo_font_face_t* &r_cairo_font);
-	bool add_tag(const char *p_tag, const class MCPDFTagAttributes &p_attributes);
+	bool apply_paint(const OXTCustomPrinterPaint &p_paint);
+	bool apply_stroke(const OXTCustomPrinterStroke &p_stroke);
+	bool draw_path(const OXTCustomPrinterPath &p_path);
+	void clip_to(const OXTCustomPrinterRectangle &p_clip);
+	bool create_surface_from_image(const OXTCustomPrinterImage &p_image, cairo_surface_t* &r_surface);
+	bool create_cairo_font_from_custom_printer_font(const OXTCustomPrinterFont &p_cp_font, cairo_font_face_t* &r_cairo_font);
+	bool add_tag(const char *p_tag, const class OXTPDFTagAttributes &p_attributes);
 	bool set_document_info(const char *p_key, const char *p_value);
 
 private:
@@ -94,7 +94,7 @@ private:
 		GroupState *next;
 		cairo_operator_t operation;
 		double opacity;
-		MCCustomPrinterRectangle region;
+		OXTCustomPrinterRectangle region;
 	};
 
 	// The names of the anchors that the document has or links to
@@ -131,6 +131,6 @@ private:
 };
 
 // Deletes the file at a path in UTF-8. (Each platform's file has its own.)
-void MCPDFPrinterDeleteFile(const char *p_utf8_path);
+void OXTPDFPrinterDeleteFile(const char *p_utf8_path);
 
 #endif

@@ -55,7 +55,7 @@ it is over. So the script then plays rounds of quick effects, a Core Image
 one and one of the engine's own, and writes the engine's memory after each
 round: when most rounds add half the size of one picture per effect or
 more, the effect keeps them. Until 2026-12-25 each Core Image effect kept
-the picture it started from (engine/src/stacke.cpp, MCStack::effectrect).
+the picture it started from (engine/src/stacke.cpp, OXTStack::effectrect).
 
 Each effect's pictures are printed in a line (F, B, T and the seconds
 since its start) and one from its middle into the log as

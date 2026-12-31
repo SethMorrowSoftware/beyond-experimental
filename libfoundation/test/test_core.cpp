@@ -21,65 +21,65 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // libFoundation finalized and initialized again in one process, as the
 // engine's C++ tests do around each of their tests (engine/test: path,
-// numbertext). MCFinalize released the empty array, set, data and proper
-// list and the pending error but kept pointing at them, and MCArrayCreate,
-// MCSetCreateWithIndices and MCDataCreateWithBytes hand out the kept empty
-// value while it is not nil: the second MCInitialize retained a freed
-// array (AddressSanitizer: heap-use-after-free in __MCArrayInitialize,
+// numbertext). OXTFinalize released the empty array, set, data and proper
+// list and the pending error but kept pointing at them, and OXTArrayCreate,
+// OXTSetCreateWithIndices and OXTDataCreateWithBytes hand out the kept empty
+// value while it is not nil: the second OXTInitialize retained a freed
+// array (AddressSanitizer: heap-use-after-free in __OXTArrayInitialize,
 // 2026-12-05). The tests after this one run on the library as it is made
 // again here, which tests the rest of it the same way.
 TEST(core, initialize_again)
 {
-    MCSFinalize();
-    MCFinalize();
-    ASSERT_TRUE(MCInitialize());
-    ASSERT_TRUE(MCSInitialize());
+    OXTSFinalize();
+    OXTFinalize();
+    ASSERT_TRUE(OXTInitialize());
+    ASSERT_TRUE(OXTSInitialize());
 
-    EXPECT_FALSE(MCErrorIsPending());
+    EXPECT_FALSE(OXTErrorIsPending());
 
-    MCArrayRef t_array = nil;
-    ASSERT_TRUE(MCArrayCreate(false, nil, nil, 0, t_array));
-    EXPECT_TRUE(MCArrayIsEmpty(t_array));
-    EXPECT_EQ(t_array, kMCEmptyArray);
-    MCValueRelease(t_array);
+    OXTArrayRef t_array = nil;
+    ASSERT_TRUE(OXTArrayCreate(false, nil, nil, 0, t_array));
+    EXPECT_TRUE(OXTArrayIsEmpty(t_array));
+    EXPECT_EQ(t_array, kOXTEmptyArray);
+    OXTValueRelease(t_array);
 
-    MCSetRef t_set = nil;
-    ASSERT_TRUE(MCSetCreateWithIndices(nil, 0, t_set));
-    EXPECT_TRUE(MCSetIsEmpty(t_set));
-    EXPECT_EQ(t_set, kMCEmptySet);
-    MCValueRelease(t_set);
+    OXTSetRef t_set = nil;
+    ASSERT_TRUE(OXTSetCreateWithIndices(nil, 0, t_set));
+    EXPECT_TRUE(OXTSetIsEmpty(t_set));
+    EXPECT_EQ(t_set, kOXTEmptySet);
+    OXTValueRelease(t_set);
 
-    MCDataRef t_data = nil;
-    ASSERT_TRUE(MCDataCreateWithBytes(nil, 0, t_data));
-    EXPECT_EQ(MCDataGetLength(t_data), 0u);
-    EXPECT_EQ(t_data, kMCEmptyData);
-    MCValueRelease(t_data);
+    OXTDataRef t_data = nil;
+    ASSERT_TRUE(OXTDataCreateWithBytes(nil, 0, t_data));
+    EXPECT_EQ(OXTDataGetLength(t_data), 0u);
+    EXPECT_EQ(t_data, kOXTEmptyData);
+    OXTValueRelease(t_data);
 
     const byte_t t_byte = 'x';
-    ASSERT_TRUE(MCDataCreateWithBytes(&t_byte, 1, t_data));
-    ASSERT_EQ(MCDataGetLength(t_data), 1u);
-    EXPECT_EQ(MCDataGetByteAtIndex(t_data, 0), t_byte);
-    MCValueRelease(t_data);
+    ASSERT_TRUE(OXTDataCreateWithBytes(&t_byte, 1, t_data));
+    ASSERT_EQ(OXTDataGetLength(t_data), 1u);
+    EXPECT_EQ(OXTDataGetByteAtIndex(t_data, 0), t_byte);
+    OXTValueRelease(t_data);
 
-    MCProperListRef t_list = nil;
-    ASSERT_TRUE(MCProperListCreate(nil, 0, t_list));
-    EXPECT_TRUE(MCProperListIsEmpty(t_list));
-    MCValueRelease(t_list);
+    OXTProperListRef t_list = nil;
+    ASSERT_TRUE(OXTProperListCreate(nil, 0, t_list));
+    EXPECT_TRUE(OXTProperListIsEmpty(t_list));
+    OXTValueRelease(t_list);
 
-    MCStringRef t_string = nil;
-    ASSERT_TRUE(MCStringCreateWithCString("again", t_string));
-    EXPECT_TRUE(MCStringIsEqualToCString(t_string, "again", kMCStringOptionCompareExact));
-    MCValueRelease(t_string);
+    OXTStringRef t_string = nil;
+    ASSERT_TRUE(OXTStringCreateWithCString("again", t_string));
+    EXPECT_TRUE(OXTStringIsEqualToCString(t_string, "again", kOXTStringOptionCompareExact));
+    OXTValueRelease(t_string);
 }
 
 // The lowest number has no positive one in its own type
 TEST(core, absolute_values)
 {
-    EXPECT_EQ(MCAbs(int32_t(5)), 5u);
-    EXPECT_EQ(MCAbs(int32_t(-5)), 5u);
-    EXPECT_EQ(MCAbs(int32_t(0)), 0u);
-    EXPECT_EQ(MCAbs(INT32_MAX), 2147483647u);
-    EXPECT_EQ(MCAbs(INT32_MIN), 2147483648u);
-    EXPECT_EQ(MCAbs(int64_t(-5)), 5u);
-    EXPECT_EQ(MCAbs(INT64_MIN), 9223372036854775808u);
+    EXPECT_EQ(OXTAbs(int32_t(5)), 5u);
+    EXPECT_EQ(OXTAbs(int32_t(-5)), 5u);
+    EXPECT_EQ(OXTAbs(int32_t(0)), 0u);
+    EXPECT_EQ(OXTAbs(INT32_MAX), 2147483647u);
+    EXPECT_EQ(OXTAbs(INT32_MIN), 2147483648u);
+    EXPECT_EQ(OXTAbs(int64_t(-5)), 5u);
+    EXPECT_EQ(OXTAbs(INT64_MIN), 9223372036854775808u);
 }

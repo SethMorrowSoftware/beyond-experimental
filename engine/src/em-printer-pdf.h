@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_EMSCRIPTEN_PRINTER_PDF_H__
-#define __MC_EMSCRIPTEN_PRINTER_PDF_H__
+#ifndef __OXT_EMSCRIPTEN_PRINTER_PDF_H__
+#define __OXT_EMSCRIPTEN_PRINTER_PDF_H__
 
 #include <string>
 #include <vector>
@@ -26,10 +26,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
  * left. The writer keeps the file in memory until Close() writes it, so
  * printing that is cancelled or fails leaves no file (and sends no
  * download). */
-class MCEmscriptenPDFWriter
+class OXTEmscriptenPDFWriter
 {
 public:
-	MCEmscriptenPDFWriter(void);
+	OXTEmscriptenPDFWriter(void);
 
 	/* The number of pages added */
 	uint32_t GetPageCount(void) const;
@@ -48,7 +48,7 @@ public:
 
 	/* Writes the file to <p_path>, with the entries of <p_info> (an array,
 	 * or nil) in its document information */
-	bool Close(MCStringRef p_path, MCArrayRef p_info);
+	bool Close(OXTStringRef p_path, OXTArrayRef p_info);
 
 private:
 	struct Destination
@@ -92,7 +92,7 @@ private:
 	void AppendNumber(double p_number);
 	void AppendHex(const void *p_bytes, size_t p_length);
 	void AppendTextString(const char *p_utf8);
-	void AppendTextString(MCStringRef p_string);
+	void AppendTextString(OXTStringRef p_string);
 	void AppendName(const char *p_name);
 	void AppendDestination(const Destination &p_destination);
 
@@ -103,7 +103,7 @@ private:
 	std::string DestinationName(const char *p_name);
 	int32_t CountBookmarks(int32_t p_first);
 
-	static bool AppendInfo(void *p_context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value);
+	static bool AppendInfo(void *p_context, OXTArrayRef p_array, OXTNameRef p_key, OXTValueRef p_value);
 
 	std::string m_data;
 	std::vector<size_t> m_offsets;
@@ -119,4 +119,4 @@ private:
 	bool m_has_creation_date;
 };
 
-#endif /* ! __MC_EMSCRIPTEN_PRINTER_PDF_H__ */
+#endif /* ! __OXT_EMSCRIPTEN_PRINTER_PDF_H__ */

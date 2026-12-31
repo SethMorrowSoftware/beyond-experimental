@@ -32,7 +32,7 @@
 #include "templateobjects.h"
 
 
-MCClipboard::MCClipboard(MCRawClipboard* p_clipboard, bool p_is_dragboard) :
+OXTClipboard::OXTClipboard(OXTRawClipboard* p_clipboard, bool p_is_dragboard) :
   m_clipboard(p_clipboard),
   m_lock_count(0),
   m_is_dragboard(p_is_dragboard)
@@ -40,12 +40,12 @@ MCClipboard::MCClipboard(MCRawClipboard* p_clipboard, bool p_is_dragboard) :
     ;
 }
 
-bool MCClipboard::IsOwned() const
+bool OXTClipboard::IsOwned() const
 {
     return m_clipboard->IsOwned();
 }
 
-void MCClipboard::Clear()
+void OXTClipboard::Clear()
 {
     // Clear the private data
 	ClearPrivateData();
@@ -55,32 +55,32 @@ void MCClipboard::Clear()
     m_clipboard->Clear();
 }
 
-void MCClipboard::ReleaseData()
+void OXTClipboard::ReleaseData()
 {
     // Clear any external data on the clipboard
     if (m_clipboard->IsExternalData())
         m_clipboard->Clear();
 }
 
-void MCClipboard::FlushData()
+void OXTClipboard::FlushData()
 {
     // Pass on the request
     m_clipboard->FlushData();
 }
 
-bool MCClipboard::Rebind(MCRawClipboard* p_clipboard)
+bool OXTClipboard::Rebind(OXTRawClipboard* p_clipboard)
 {
     // Change the underlying clipboard
     m_clipboard = p_clipboard->Retain();
     return true;
 }
 
-bool MCClipboard::IsEmpty() const
+bool OXTClipboard::IsEmpty() const
 {
     return m_clipboard->GetItemCount() == 0 && !HasPrivateData();
 }
 
-bool MCClipboard::AddFileList(MCStringRef p_file_names)
+bool OXTClipboard::AddFileList(OXTStringRef p_file_names)
 {
     AutoLock t_lock(this);
     
@@ -92,15 +92,15 @@ bool MCClipboard::AddFileList(MCStringRef p_file_names)
     if (m_clipboard->SupportsMultipleItems())
     {
         // Split the file name list into individual paths
-        MCAutoArrayRef t_paths;
-        if (!MCStringSplit(p_file_names, MCSTR("\n"), NULL, kMCStringOptionCompareExact, &t_paths))
+        OXTAutoArrayRef t_paths;
+        if (!OXTStringSplit(p_file_names, OXTSTR("\n"), NULL, kOXTStringOptionCompareExact, &t_paths))
             return false;
         
         // For each path, add a new item to the clipboard
-        for (uindex_t i = 0; i < MCArrayGetCount(*t_paths); i++)
+        for (uindex_t i = 0; i < OXTArrayGetCount(*t_paths); i++)
         {
             // Get the existing item for this index or create a new one
-            MCAutoRefcounted<MCRawClipboardItem> t_item;
+            OXTAutoRefcounted<OXTRawClipboardItem> t_item;
             if ((t_item = m_clipboard->GetItemAtIndex(i)) == NULL)
             {
                 // No item yet; create a new one and add it to the clipboard
@@ -112,22 +112,22 @@ bool MCClipboard::AddFileList(MCStringRef p_file_names)
             }
             
             // Get this path
-            MCValueRef t_path;
-            if (!MCArrayFetchValueAtIndex(*t_paths, index_t(i+1), t_path))
+            OXTValueRef t_path;
+            if (!OXTArrayFetchValueAtIndex(*t_paths, index_t(i+1), t_path))
                 return false;
             
             // Sanity check - should always be a string!
-            if (MCValueGetTypeCode(t_path) != kMCValueTypeCodeString)
+            if (OXTValueGetTypeCode(t_path) != kOXTValueTypeCodeString)
                 return false;
             
             // Encode it appropriately for this clipboard
-            MCAutoDataRef t_encoded_path;
-            t_encoded_path.Give(m_clipboard->EncodeFileListForTransfer((MCStringRef)t_path));
+            OXTAutoDataRef t_encoded_path;
+            t_encoded_path.Give(m_clipboard->EncodeFileListForTransfer((OXTStringRef)t_path));
 			if (*t_encoded_path == NULL)
 				return false;
             
             // Add a representation to this item containing the path
-            if (!t_item->AddRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeFileURL), *t_encoded_path))
+            if (!t_item->AddRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeFileURL), *t_encoded_path))
                 return false;
             
             // The first item on the list also receives a text representation
@@ -141,18 +141,18 @@ bool MCClipboard::AddFileList(MCStringRef p_file_names)
     else
     {
         // Convert the file list into the correct format
-        MCAutoDataRef t_encoded_list;
+        OXTAutoDataRef t_encoded_list;
         t_encoded_list.Give(m_clipboard->EncodeFileListForTransfer(p_file_names));
 		if (*t_encoded_list == NULL)
 			return false;
         
         // Get the first item on the clipboard
-        MCAutoRefcounted<MCRawClipboardItem> t_item = GetItem();
+        OXTAutoRefcounted<OXTRawClipboardItem> t_item = GetItem();
         if (t_item == NULL)
             return false;
         
         // And add the representation to it
-        if (!t_item->AddRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeFileURLList), *t_encoded_list))
+        if (!t_item->AddRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeFileURLList), *t_encoded_list))
             return false;
         
         // Add the original list as a text representation as well (unless one
@@ -165,7 +165,7 @@ bool MCClipboard::AddFileList(MCStringRef p_file_names)
     return true;
 }
 
-bool MCClipboard::AddText(MCStringRef p_string, bool p_keep_styles)
+bool OXTClipboard::AddText(OXTStringRef p_string, bool p_keep_styles)
 {
     // [Bug 19206] Converting text to styled text was causing 
     // presentation issues when attempting to paste into other
@@ -187,57 +187,57 @@ bool MCClipboard::AddText(MCStringRef p_string, bool p_keep_styles)
     }
     
     // Get the first item on the clipboard
-    MCAutoRefcounted<MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
 
     return AddTextToItem(t_item, p_string);
 }
 
-bool MCClipboard::AddTextToItem(MCRawClipboardItem* p_item, MCStringRef p_string)
+bool OXTClipboard::AddTextToItem(OXTRawClipboardItem* p_item, OXTStringRef p_string)
 {
     // For each text encoding that the underlying clipboard supports, encode the
     // text and add it.
     bool t_success = true;
-    MCStringRef t_type_string;
+    OXTStringRef t_type_string;
     
-    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeUTF8)) != NULL)
+    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeUTF8)) != NULL)
     {
         // UTF-8
-        MCAutoDataRef t_utf8;
-        t_success = MCStringEncode(p_string, kMCStringEncodingUTF8, false, &t_utf8);
+        OXTAutoDataRef t_utf8;
+        t_success = OXTStringEncode(p_string, kOXTStringEncodingUTF8, false, &t_utf8);
         if (t_success)
             t_success = p_item->AddRepresentation(t_type_string, *t_utf8);
     }
-    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeUTF16)) != NULL)
+    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeUTF16)) != NULL)
     {
         // UTF-16
-        MCAutoDataRef t_utf16;
-        t_success = MCStringEncode(p_string, kMCStringEncodingUTF16, false, &t_utf16);
+        OXTAutoDataRef t_utf16;
+        t_success = OXTStringEncode(p_string, kOXTStringEncodingUTF16, false, &t_utf16);
         if (t_success)
             t_success = p_item->AddRepresentation(t_type_string, *t_utf16);
     }
-    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeISO8859_1)) != NULL)
+    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeISO8859_1)) != NULL)
     {
         // ISO-8859-1 (aka Latin1)
-        MCAutoDataRef t_latin1;
-        t_success = MCStringEncode(p_string, kMCStringEncodingISO8859_1, false, &t_latin1);
+        OXTAutoDataRef t_latin1;
+        t_success = OXTStringEncode(p_string, kOXTStringEncodingISO8859_1, false, &t_latin1);
         if (t_success)
             t_success = p_item->AddRepresentation(t_type_string, *t_latin1);
     }
-    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeMacRoman)) != NULL)
+    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeMacRoman)) != NULL)
     {
         // MacRoman
-        MCAutoDataRef t_macroman;
-        t_success = MCStringEncode(p_string, kMCStringEncodingMacRoman, false, &t_macroman);
+        OXTAutoDataRef t_macroman;
+        t_success = OXTStringEncode(p_string, kOXTStringEncodingMacRoman, false, &t_macroman);
         if (t_success)
             t_success = p_item->AddRepresentation(t_type_string, *t_macroman);
     }
-    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeCP1252)) != NULL)
+    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeCP1252)) != NULL)
     {
         // Windows codepage 1252 (Western Europe)
-        MCAutoDataRef t_1252;
-        t_success = MCStringEncode(p_string, kMCStringEncodingWindows1252, false, &t_1252);
+        OXTAutoDataRef t_1252;
+        t_success = OXTStringEncode(p_string, kOXTStringEncodingWindows1252, false, &t_1252);
         if (t_success)
             t_success = p_item->AddRepresentation(t_type_string, *t_1252);
     }
@@ -245,7 +245,7 @@ bool MCClipboard::AddTextToItem(MCRawClipboardItem* p_item, MCStringRef p_string
     return t_success;
 }
 
-bool MCClipboard::AddLiveCodeObjects(MCDataRef p_pickled_objects)
+bool OXTClipboard::AddLiveCodeObjects(OXTDataRef p_pickled_objects)
 {
     AutoLock t_lock(this);
     
@@ -254,19 +254,19 @@ bool MCClipboard::AddLiveCodeObjects(MCDataRef p_pickled_objects)
         Clear();
     
     // Get the first item on the clipboard
-    MCAutoRefcounted<MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
     // Add the objects to the clipboard under the correct type
-    MCStringRef t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeLiveCodeObjects);
+    OXTStringRef t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeLiveCodeObjects);
     if (t_type_string == NULL)
         return false;
     
     return t_item->AddRepresentation(t_type_string, p_pickled_objects);
 }
 
-bool MCClipboard::AddLiveCodeStyledText(MCDataRef p_pickled_text)
+bool OXTClipboard::AddLiveCodeStyledText(OXTDataRef p_pickled_text)
 {
     AutoLock t_lock(this);
     
@@ -275,40 +275,40 @@ bool MCClipboard::AddLiveCodeStyledText(MCDataRef p_pickled_text)
         Clear();
     
     // Get the first item on the clipboard
-    MCAutoRefcounted<MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
     // Styled text can be presented in various forms; try each of these.
     bool t_success = true;
-    MCStringRef t_type_string;
+    OXTStringRef t_type_string;
     
-    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeLiveCodeStyledText)) != NULL)
+    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeLiveCodeStyledText)) != NULL)
     {
         t_success = t_item->AddRepresentation(t_type_string, p_pickled_text);
     }
-    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeRTF)) != NULL)
+    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeRTF)) != NULL)
     {
         // This type is optional as it may not be a faithful representation
-        MCAutoDataRef t_rtf;
+        OXTAutoDataRef t_rtf;
         t_rtf.Give(ConvertStyledTextToRTF(p_pickled_text));
         if (*t_rtf != NULL)
             t_success = t_item->AddRepresentation(t_type_string, *t_rtf);
     }
-    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeHTML)) != NULL)
+    if (t_success && (t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeHTML)) != NULL)
     {
         // This type is optional as it may not be a faithful representation
-        MCAutoStringRef t_html;
+        OXTAutoStringRef t_html;
         t_html.Give(ConvertStyledTextToHTML(p_pickled_text));
         if (*t_html != NULL)
 		{
 			// All platforms accept UTF-8 as an encoding for HTML on the clipboard
-			MCAutoDataRef t_html_utf8;
-			t_success = MCStringEncode(*t_html, kMCStringEncodingUTF8, false, &t_html_utf8);
+			OXTAutoDataRef t_html_utf8;
+			t_success = OXTStringEncode(*t_html, kOXTStringEncodingUTF8, false, &t_html_utf8);
 			
 			if (t_success)
 			{
-				MCAutoDataRef t_encoded;
+				OXTAutoDataRef t_encoded;
 				t_encoded.Give(m_clipboard->EncodeHTMLFragmentForTransfer(*t_html_utf8));
 				t_success = *t_encoded != nil;
 				if (t_success)
@@ -321,7 +321,7 @@ bool MCClipboard::AddLiveCodeStyledText(MCDataRef p_pickled_text)
     if (t_success)
     {
         // This type is optional as it may not be a faithful representation
-        MCAutoStringRef t_text;
+        OXTAutoStringRef t_text;
         t_text.Give(ConvertStyledTextToText(p_pickled_text));
         if (*t_text != NULL)
             t_success = AddTextToItem(t_item, *t_text);
@@ -330,10 +330,10 @@ bool MCClipboard::AddLiveCodeStyledText(MCDataRef p_pickled_text)
     return t_success;
 }
 
-bool MCClipboard::AddLiveCodeStyledTextArray(MCArrayRef p_styled_text)
+bool OXTClipboard::AddLiveCodeStyledTextArray(OXTArrayRef p_styled_text)
 {
     // Convert the styled text array to serialised styled text and add that way.
-    MCAutoDataRef t_pickled_text;
+    OXTAutoDataRef t_pickled_text;
     t_pickled_text.Give(ConvertStyledTextArrayToStyledText(p_styled_text));
     if (*t_pickled_text == NULL)
         return false;
@@ -341,14 +341,14 @@ bool MCClipboard::AddLiveCodeStyledTextArray(MCArrayRef p_styled_text)
     return AddLiveCodeStyledText(*t_pickled_text);
 }
 
-bool MCClipboard::AddHTMLText(MCStringRef p_html_string)
+bool OXTClipboard::AddHTMLText(OXTStringRef p_html_string)
 {
     // Adding HTML to the clipboard is done by converting the HTML to LiveCode's
     // internal styled-text format and then adding it to the clipboard in that
     // format.
     //
     // This is a lossy process but preserves legacy behaviour.
-    MCAutoDataRef t_pickled_text;
+    OXTAutoDataRef t_pickled_text;
     t_pickled_text.Give(ConvertHTMLToStyledText(p_html_string));
     if (*t_pickled_text == NULL)
         return false;
@@ -356,14 +356,14 @@ bool MCClipboard::AddHTMLText(MCStringRef p_html_string)
     return AddLiveCodeStyledText(*t_pickled_text);
 }
 
-bool MCClipboard::AddRTFText(MCDataRef p_rtf_data)
+bool OXTClipboard::AddRTFText(OXTDataRef p_rtf_data)
 {
     // Adding RTF to the clipboard is done by converting the RTF to LiveCode's
     // internal styled-text format and then adding it to the clipboard in that
     // format.
     //
     // This is a lossy process but preserves legacy behaviour.
-    MCAutoDataRef t_pickled_text;
+    OXTAutoDataRef t_pickled_text;
     t_pickled_text.Give(ConvertRTFToStyledText(p_rtf_data));
     if (*t_pickled_text == NULL)
         return false;
@@ -371,7 +371,7 @@ bool MCClipboard::AddRTFText(MCDataRef p_rtf_data)
     return AddLiveCodeStyledText(*t_pickled_text);
 }
 
-bool MCClipboard::AddRTF(MCDataRef p_rtf)
+bool OXTClipboard::AddRTF(OXTDataRef p_rtf)
 {
     AutoLock t_lock(this);
     
@@ -380,25 +380,25 @@ bool MCClipboard::AddRTF(MCDataRef p_rtf)
         Clear();
     
     // Get the first item on the clipboard
-    MCAutoRefcounted<MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
     // Add the data to the clipboard with the correct type
-    MCStringRef t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeRTF);
+    OXTStringRef t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeRTF);
     if (t_type_string == NULL)
         return false;
     
     return t_item->AddRepresentation(t_type_string, p_rtf);
 }
 
-bool MCClipboard::AddHTML(MCStringRef p_html)
+bool OXTClipboard::AddHTML(OXTStringRef p_html)
 {
     AutoLock t_lock(this);
     
 	// All platforms support UTF-8 as a text encoding for HTML on the clipboard
-	MCAutoDataRef t_html_utf8;
-	if (!MCStringEncode(p_html, kMCStringEncodingUTF8, false, &t_html_utf8))
+	OXTAutoDataRef t_html_utf8;
+	if (!OXTStringEncode(p_html, kOXTStringEncodingUTF8, false, &t_html_utf8))
 		return false;
 
     // Clear the contents if the clipboard contains external data
@@ -406,25 +406,25 @@ bool MCClipboard::AddHTML(MCStringRef p_html)
         Clear();
     
     // Get the first item on the clipboard
-    MCAutoRefcounted<MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
 
 	// Encode the HTML in the required format for the clipboard
-	MCAutoDataRef t_encoded;
+	OXTAutoDataRef t_encoded;
 	t_encoded.Give(m_clipboard->EncodeHTMLFragmentForTransfer(*t_html_utf8));
 	if (*t_encoded == nil)
 		return false;
 
     // Add the data to the clipboard with the correct type
-    MCStringRef t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeHTML);
+    OXTStringRef t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeHTML);
     if (t_type_string == NULL)
         return false;
     
     return t_item->AddRepresentation(t_type_string, *t_encoded);
 }
 
-bool MCClipboard::AddPNG(MCDataRef p_png)
+bool OXTClipboard::AddPNG(OXTDataRef p_png)
 {
     AutoLock t_lock(this);
     
@@ -433,19 +433,19 @@ bool MCClipboard::AddPNG(MCDataRef p_png)
         Clear();
     
     // Get the first item on the clipboard
-    MCAutoRefcounted<MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
     // Add the objects to the clipboard under the correct type
-    MCStringRef t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypePNG);
+    OXTStringRef t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypePNG);
     if (t_type_string == NULL)
         return false;
     
     return t_item->AddRepresentation(t_type_string, p_png);
 }
 
-bool MCClipboard::AddGIF(MCDataRef p_gif)
+bool OXTClipboard::AddGIF(OXTDataRef p_gif)
 {
     AutoLock t_lock(this);
     
@@ -454,19 +454,19 @@ bool MCClipboard::AddGIF(MCDataRef p_gif)
         Clear();
     
     // Get the first item on the clipboard
-    MCAutoRefcounted<MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
     // Add the objects to the clipboard under the correct type
-    MCStringRef t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeGIF);
+    OXTStringRef t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeGIF);
     if (t_type_string == NULL)
         return false;
     
     return t_item->AddRepresentation(t_type_string, p_gif);
 }
 
-bool MCClipboard::AddJPEG(MCDataRef p_jpeg)
+bool OXTClipboard::AddJPEG(OXTDataRef p_jpeg)
 {
     AutoLock t_lock(this);
     
@@ -475,19 +475,19 @@ bool MCClipboard::AddJPEG(MCDataRef p_jpeg)
         Clear();
     
     // Get the first item on the clipboard
-    MCAutoRefcounted<MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
     // Add the objects to the clipboard under the correct type
-    MCStringRef t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeJPEG);
+    OXTStringRef t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeJPEG);
     if (t_type_string == NULL)
         return false;
     
     return t_item->AddRepresentation(t_type_string, p_jpeg);
 }
 
-bool MCClipboard::AddBMP(MCDataRef p_bmp)
+bool OXTClipboard::AddBMP(OXTDataRef p_bmp)
 {
 	AutoLock t_lock(this);
 
@@ -496,17 +496,17 @@ bool MCClipboard::AddBMP(MCDataRef p_bmp)
 		Clear();
 
 	// Get the first item on the clipboard
-	MCAutoRefcounted<MCRawClipboardItem> t_item = GetItem();
+	OXTAutoRefcounted<OXTRawClipboardItem> t_item = GetItem();
 	if (t_item == NULL)
 		return false;
 
 	// Add the objects to the clipboard under the correct type
-	MCStringRef t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeWinDIBv5);
+	OXTStringRef t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeWinDIBv5);
 	if (t_type_string == NULL)
 		return false;
 
 	// Encode the BMP for transfer
-	MCAutoDataRef t_bmp;
+	OXTAutoDataRef t_bmp;
 	t_bmp.Give(m_clipboard->EncodeBMPForTransfer(p_bmp));
 	if (*t_bmp == NULL)
 		return false;
@@ -514,7 +514,7 @@ bool MCClipboard::AddBMP(MCDataRef p_bmp)
 	return t_item->AddRepresentation(t_type_string, *t_bmp);
 }
 
-bool MCClipboard::AddWinMetafile(MCDataRef p_wmf)
+bool OXTClipboard::AddWinMetafile(OXTDataRef p_wmf)
 {
 	AutoLock t_lock(this);
 
@@ -523,19 +523,19 @@ bool MCClipboard::AddWinMetafile(MCDataRef p_wmf)
 		Clear();
 
 	// Get the first item on the clipboard
-	MCAutoRefcounted<MCRawClipboardItem> t_item = GetItem();
+	OXTAutoRefcounted<OXTRawClipboardItem> t_item = GetItem();
 	if (t_item == NULL)
 		return false;
 
 	// Add the objects to the clipboard under the correct type
-	MCStringRef t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeWinMF);
+	OXTStringRef t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeWinMF);
 	if (t_type_string == NULL)
 		return false;
 
 	return t_item->AddRepresentation(t_type_string, p_wmf);
 }
 
-bool MCClipboard::AddWinEnhMetafile(MCDataRef p_emf)
+bool OXTClipboard::AddWinEnhMetafile(OXTDataRef p_emf)
 {
 	AutoLock t_lock(this);
 
@@ -544,34 +544,34 @@ bool MCClipboard::AddWinEnhMetafile(MCDataRef p_emf)
 		Clear();
 
 	// Get the first item on the clipboard
-	MCAutoRefcounted<MCRawClipboardItem> t_item = GetItem();
+	OXTAutoRefcounted<OXTRawClipboardItem> t_item = GetItem();
 	if (t_item == NULL)
 		return false;
 
 	// Add the objects to the clipboard under the correct type
-	MCStringRef t_type_string = m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeWinEMF);
+	OXTStringRef t_type_string = m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeWinEMF);
 	if (t_type_string == NULL)
 		return false;
 
 	return t_item->AddRepresentation(t_type_string, p_emf);
 }
 
-bool MCClipboard::AddImage(MCDataRef p_image_data)
+bool OXTClipboard::AddImage(OXTDataRef p_image_data)
 {
     // Examine the data to see if it matches any of the formats that we handle
-    if (MCImageDataIsPNG(p_image_data))
+    if (OXTImageDataIsPNG(p_image_data))
         return AddPNG(p_image_data);
-    if (MCImageDataIsGIF(p_image_data))
+    if (OXTImageDataIsGIF(p_image_data))
         return AddGIF(p_image_data);
-    if (MCImageDataIsJPEG(p_image_data))
+    if (OXTImageDataIsJPEG(p_image_data))
         return AddJPEG(p_image_data);
-	if (MCImageDataIsBMP(p_image_data))
+	if (OXTImageDataIsBMP(p_image_data))
 		return AddBMP(p_image_data);
     
     return false;
 }
 
-bool MCClipboard::AddPrivateData(MCDataRef p_private_data)
+bool OXTClipboard::AddPrivateData(OXTDataRef p_private_data)
 {
     // Clear contents if the clipboard contains external data
     if (m_clipboard->IsExternalData())
@@ -583,108 +583,108 @@ bool MCClipboard::AddPrivateData(MCDataRef p_private_data)
     // Ensure that an item is always on the clipboard, even if it is empty
     if (m_clipboard->GetItemCount() == 0)
     {
-        MCAutoRefcounted<MCRawClipboardItem> t_item = m_clipboard->CreateNewItem();
+        OXTAutoRefcounted<OXTRawClipboardItem> t_item = m_clipboard->CreateNewItem();
         m_clipboard->AddItem(t_item);
     }
     
     return true;
 }
 
-bool MCClipboard::HasFileList() const
+bool OXTClipboard::HasFileList() const
 {
     AutoLock t_lock(this);
     
     // A list of files can be returned as either multiple file URL items or a
     // single file URL list item.
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
-    if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeFileURL)))
+    if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeFileURL)))
         return true;
-    if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeFileURLList)))
+    if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeFileURLList)))
         return true;
     
     return false;
 }
 
-bool MCClipboard::HasText() const
+bool OXTClipboard::HasText() const
 {
     AutoLock t_lock(this);
     
     // The clipboard has text if any of the known formats are present
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
-    if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeUTF8)))
+    if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeUTF8)))
         return true;
-    if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeUTF16)))
+    if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeUTF16)))
         return true;
-    if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeISO8859_1)))
+    if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeISO8859_1)))
         return true;
-    if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeMacRoman)))
+    if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeMacRoman)))
         return true;
-    if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeCP1252)))
+    if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeCP1252)))
         return true;
     
     return false;
 }
 
-bool MCClipboard::HasLiveCodeObjects() const
+bool OXTClipboard::HasLiveCodeObjects() const
 {
     AutoLock t_lock(this);
     
     // Check for the corresponding type
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
-    return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeLiveCodeObjects));
+    return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeLiveCodeObjects));
 }
 
-bool MCClipboard::HasLiveCodeStyledText() const
+bool OXTClipboard::HasLiveCodeStyledText() const
 {
     AutoLock t_lock(this);
     
     // Check for the corresponding type
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
-    return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeLiveCodeStyledText));
+    return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeLiveCodeStyledText));
 }
 
-bool MCClipboard::HasRTF() const
+bool OXTClipboard::HasRTF() const
 {
     AutoLock t_lock(this);
     
     // Check for the corresponding type
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
-    return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeRTF));
+    return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeRTF));
 }
 
-bool MCClipboard::HasHTML() const
+bool OXTClipboard::HasHTML() const
 {
     AutoLock t_lock(this);
     
     // Check for the corresponding type
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
-    return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeHTML));
+    return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeHTML));
 }
 
-bool MCClipboard::HasPNG() const
+bool OXTClipboard::HasPNG() const
 {
     AutoLock t_lock(this);
     
     // Check for the corresponding type
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
 	
@@ -692,82 +692,82 @@ bool MCClipboard::HasPNG() const
 	// Many Mac apps (like Preview) present things as TIFF on the clipboard. Since
 	// the engine doesn't currently understand TIFF generally we make TIFF data
 	// masquerade as PNG.
-	if (t_item -> HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeTIFF)))
+	if (t_item -> HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeTIFF)))
 		return true;
 #endif
 	
-    return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypePNG));
+    return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypePNG));
 }
 
-bool MCClipboard::HasGIF() const
+bool OXTClipboard::HasGIF() const
 {
     AutoLock t_lock(this);
     
     // Check for the corresponding type
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
-    return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeGIF));
+    return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeGIF));
 }
 
-bool MCClipboard::HasJPEG() const
+bool OXTClipboard::HasJPEG() const
 {
     AutoLock t_lock(this);
     
     // Check for the corresponding type
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
-    return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeJPEG));
+    return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeJPEG));
 }
 
-bool MCClipboard::HasBMP() const
+bool OXTClipboard::HasBMP() const
 {
 	AutoLock t_lock(this);
 
 	// Check for the corresponding type
-	MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+	OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
 	if (t_item == NULL)
 		return false;
 
-	return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeWinDIB))
-		|| t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeWinDIBv5));
+	return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeWinDIB))
+		|| t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeWinDIBv5));
 }
 
-bool MCClipboard::HasWinMetafile() const
+bool OXTClipboard::HasWinMetafile() const
 {
 	AutoLock t_lock(this);
 
 	// Check for the corresponding type
-	MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+	OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
 	if (t_item == NULL)
 		return false;
 
-	return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeWinMF));
+	return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeWinMF));
 }
 
-bool MCClipboard::HasWinEnhMetafile() const
+bool OXTClipboard::HasWinEnhMetafile() const
 {
 	AutoLock t_lock(this);
 
 	// Check for the corresponding type
-	MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+	OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
 	if (t_item == NULL)
 		return false;
 
-	return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeWinEMF));
+	return t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeWinEMF));
 }
 
-bool MCClipboard::HasImage() const
+bool OXTClipboard::HasImage() const
 {
     // Images are any of PNG, GIF or JPEG
     AutoLock t_lock(this);
 	return HasPNG() || HasGIF() || HasJPEG() || HasBMP();
 }
 
-bool MCClipboard::HasTextOrCompatible() const
+bool OXTClipboard::HasTextOrCompatible() const
 {
     // Styled text is compatible with plain text. A list of file paths can also
     // be auto-converted into text.
@@ -775,32 +775,32 @@ bool MCClipboard::HasTextOrCompatible() const
     return HasText() || HasLiveCodeStyledTextOrCompatible() || HasFileList();
 }
 
-bool MCClipboard::HasLiveCodeStyledTextOrCompatible() const
+bool OXTClipboard::HasLiveCodeStyledTextOrCompatible() const
 {
     // Note that plain text is *not* up-converted to styled text
     AutoLock t_lock(this);
     return HasLiveCodeStyledText() || HasRTF() || HasHTML();
 }
 
-bool MCClipboard::HasPrivateData() const
+bool OXTClipboard::HasPrivateData() const
 {
     return m_private_data.IsSet();
 }
 
-bool MCClipboard::CopyAsFileList(MCStringRef& r_file_list) const
+bool OXTClipboard::CopyAsFileList(OXTStringRef& r_file_list) const
 {
     AutoLock t_lock(this);
     
     // String containing a newline-separated list of file paths
-    MCStringRef t_output = NULL;
+    OXTStringRef t_output = NULL;
     
     // If the clipboard supports multiple items, look for multiple "file URL"
     // representations.
     if (m_clipboard->SupportsMultipleItems())
     {
         // Accumulate the items into a list, separated by newlines
-        MCAutoListRef t_list;
-        if (!MCListCreateMutable('\n', &t_list))
+        OXTAutoListRef t_list;
+        if (!OXTListCreateMutable('\n', &t_list))
             return false;
         
         uindex_t t_count = m_clipboard->GetItemCount();
@@ -808,21 +808,21 @@ bool MCClipboard::CopyAsFileList(MCStringRef& r_file_list) const
         for (uindex_t i = 0; i < t_count; i++)
         {
             // Get this item and extract the file URL representation from it
-            const MCRawClipboardItemRep* t_rep = NULL;
-            MCAutoRefcounted<const MCRawClipboardItem> t_item = m_clipboard->GetItemAtIndex(i);
+            const OXTRawClipboardItemRep* t_rep = NULL;
+            OXTAutoRefcounted<const OXTRawClipboardItem> t_item = m_clipboard->GetItemAtIndex(i);
             if (t_item == NULL)
                 return false;
             
             // OXT-Beyond: one that is no file is left out. It made the whole list
             // unavailable.
-            t_rep = t_item->FetchRepresentationByType(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeFileURL));
+            t_rep = t_item->FetchRepresentationByType(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeFileURL));
             if (t_rep == NULL)
                 continue;
             t_has_files = true;
             
             // Get the data for this representation and decode it
-            MCAutoStringRef t_url;
-            MCAutoDataRef t_encoded_url;
+            OXTAutoStringRef t_url;
+            OXTAutoDataRef t_encoded_url;
             t_encoded_url.Give(t_rep->CopyData());
 			if (*t_encoded_url == NULL)
 				return false;
@@ -831,28 +831,28 @@ bool MCClipboard::CopyAsFileList(MCStringRef& r_file_list) const
 				return false;
             
             // Append it to the list
-            if (!MCListAppend(*t_list, *t_url))
+            if (!OXTListAppend(*t_list, *t_url))
                 return false;
         }
         
         // Convert the list to a string
-        if (!t_has_files || !MCListCopyAsString(*t_list, t_output))
+        if (!t_has_files || !OXTListCopyAsString(*t_list, t_output))
             return false;
     }
     else
     {
         // Clipboard only supports a single item. Grab the contents of the file
         // URL list representation and massage slightly.
-        MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+        OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
         if (t_item == NULL)
             return false;
         
-        const MCRawClipboardItemRep* t_rep = t_item->FetchRepresentationByType(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeFileURLList));
+        const OXTRawClipboardItemRep* t_rep = t_item->FetchRepresentationByType(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeFileURLList));
         if (t_rep == NULL)
             return false;
         
 		// Decode the list of files
-        MCAutoDataRef t_data;
+        OXTAutoDataRef t_data;
         t_data.Give(t_rep->CopyData());
 		if (*t_data == NULL)
 			return false;
@@ -866,27 +866,27 @@ bool MCClipboard::CopyAsFileList(MCStringRef& r_file_list) const
     return t_output != NULL;
 }
 
-bool MCClipboard::CopyAsText(MCStringRef& r_text) const
+bool OXTClipboard::CopyAsText(OXTStringRef& r_text) const
 {
     AutoLock t_lock(this);
     
     // Try to fetch the data using any of the supported text types
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
 	// IM-2016-11-21: [[ Bug 18652 ]] If we should be able to fetch using a text encoding then return
 	//    false if conversion fails instead of falling through to other encodings.
-	if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeUTF8)))
-		return CopyAsEncodedText(t_item, kMCRawClipboardKnownTypeUTF8, kMCStringEncodingUTF8, r_text);
-	if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeUTF16)))
-		return CopyAsEncodedText(t_item, kMCRawClipboardKnownTypeUTF16, kMCStringEncodingUTF16, r_text);
-	if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeISO8859_1)))
-		return CopyAsEncodedText(t_item, kMCRawClipboardKnownTypeISO8859_1, kMCStringEncodingISO8859_1, r_text);
-	if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeMacRoman)))
-		return CopyAsEncodedText(t_item, kMCRawClipboardKnownTypeMacRoman, kMCStringEncodingMacRoman, r_text);
-	if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeCP1252)))
-		return CopyAsEncodedText(t_item, kMCRawClipboardKnownTypeCP1252, kMCStringEncodingWindows1252, r_text);
+	if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeUTF8)))
+		return CopyAsEncodedText(t_item, kOXTRawClipboardKnownTypeUTF8, kOXTStringEncodingUTF8, r_text);
+	if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeUTF16)))
+		return CopyAsEncodedText(t_item, kOXTRawClipboardKnownTypeUTF16, kOXTStringEncodingUTF16, r_text);
+	if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeISO8859_1)))
+		return CopyAsEncodedText(t_item, kOXTRawClipboardKnownTypeISO8859_1, kOXTStringEncodingISO8859_1, r_text);
+	if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeMacRoman)))
+		return CopyAsEncodedText(t_item, kOXTRawClipboardKnownTypeMacRoman, kOXTStringEncodingMacRoman, r_text);
+	if (t_item->HasRepresentation(m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeCP1252)))
+		return CopyAsEncodedText(t_item, kOXTRawClipboardKnownTypeCP1252, kOXTStringEncodingWindows1252, r_text);
     
     // As a fallback, try to convert a list of file paths into text
     if (CopyAsFileList(r_text))
@@ -896,25 +896,25 @@ bool MCClipboard::CopyAsText(MCStringRef& r_text) const
     return false;
 }
 
-bool MCClipboard::CopyAsLiveCodeObjects(MCDataRef& r_objects) const
+bool OXTClipboard::CopyAsLiveCodeObjects(OXTDataRef& r_objects) const
 {
-    return CopyAsData(kMCRawClipboardKnownTypeLiveCodeObjects, r_objects);
+    return CopyAsData(kOXTRawClipboardKnownTypeLiveCodeObjects, r_objects);
 }
 
-bool MCClipboard::CopyAsLiveCodeStyledText(MCDataRef& r_pickled_text) const
+bool OXTClipboard::CopyAsLiveCodeStyledText(OXTDataRef& r_pickled_text) const
 {
     AutoLock t_lock(this);
     
     // First, try to get the data directly as styled text
-    if (CopyAsData(kMCRawClipboardKnownTypeLiveCodeStyledText, r_pickled_text))
+    if (CopyAsData(kOXTRawClipboardKnownTypeLiveCodeStyledText, r_pickled_text))
         return true;
     
     // No LiveCode styled text on the clipboard; try RTF
-    MCAutoDataRef t_rtf;
-    if (CopyAsData(kMCRawClipboardKnownTypeRTF, &t_rtf))
+    OXTAutoDataRef t_rtf;
+    if (CopyAsData(kOXTRawClipboardKnownTypeRTF, &t_rtf))
     {
         // Convert to LiveCode styled text
-        MCDataRef t_pickled_text = ConvertRTFToStyledText(*t_rtf);
+        OXTDataRef t_pickled_text = ConvertRTFToStyledText(*t_rtf);
         if (t_pickled_text != NULL)
         {
             r_pickled_text = t_pickled_text;
@@ -923,13 +923,13 @@ bool MCClipboard::CopyAsLiveCodeStyledText(MCDataRef& r_pickled_text) const
     }
     
     // Could not grab as either styled text or RTF. Try with HTML.
-    MCAutoStringRef t_html;
+    OXTAutoStringRef t_html;
     if (CopyAsHTML(&t_html))
     {
 		// Convert to LiveCode styled text. The browsers put a <meta> tag with their
 		// charset in front of what they copy. (In LiveCode a page with one was
 		// decoded twice, and so lost its accents.)
-		MCDataRef t_pickled_text = ConvertHTMLToStyledText(*t_html, true);
+		OXTDataRef t_pickled_text = ConvertHTMLToStyledText(*t_html, true);
 		if (t_pickled_text != NULL)
 		{
 			r_pickled_text = t_pickled_text;
@@ -938,11 +938,11 @@ bool MCClipboard::CopyAsLiveCodeStyledText(MCDataRef& r_pickled_text) const
     }
     
     // Finally, try plain text.
-    MCAutoStringRef t_plain_text;
+    OXTAutoStringRef t_plain_text;
     if (CopyAsText(&t_plain_text))
     {
         // Convert to LiveCode styled text
-        MCDataRef t_pickled_text = ConvertTextToStyledText(*t_plain_text);
+        OXTDataRef t_pickled_text = ConvertTextToStyledText(*t_plain_text);
         if (t_pickled_text != NULL)
         {
             r_pickled_text = t_pickled_text;
@@ -955,15 +955,15 @@ bool MCClipboard::CopyAsLiveCodeStyledText(MCDataRef& r_pickled_text) const
     return false;
 }
 
-bool MCClipboard::CopyAsLiveCodeStyledTextArray(MCArrayRef& r_styles) const
+bool OXTClipboard::CopyAsLiveCodeStyledTextArray(OXTArrayRef& r_styles) const
 {
     // Get the clipboard contents as serialised LiveCode styled text
-    MCAutoDataRef t_serialised;
+    OXTAutoDataRef t_serialised;
     if (!CopyAsLiveCodeStyledText(&t_serialised))
         return false;
     
     // Convert the serialised form to array form
-    MCArrayRef t_styles = ConvertStyledTextToStyledTextArray(*t_serialised);
+    OXTArrayRef t_styles = ConvertStyledTextToStyledTextArray(*t_serialised);
     if (t_styles == NULL)
         return false;
     
@@ -971,17 +971,17 @@ bool MCClipboard::CopyAsLiveCodeStyledTextArray(MCArrayRef& r_styles) const
     return true;
 }
 
-bool MCClipboard::CopyAsRTFText(MCDataRef& r_rtf) const
+bool OXTClipboard::CopyAsRTFText(OXTDataRef& r_rtf) const
 {
     AutoLock t_lock(this);
     
     // Grab the data as LiveCode styled text then convert to RTF. This ensures
     // that the returned RTF is usable by the LiveCode field object.
-    MCAutoDataRef t_pickled_text;
+    OXTAutoDataRef t_pickled_text;
     if (!CopyAsLiveCodeStyledText(&t_pickled_text))
         return false;
     
-    MCDataRef t_rtf = ConvertStyledTextToRTF(*t_pickled_text);
+    OXTDataRef t_rtf = ConvertStyledTextToRTF(*t_pickled_text);
     if (t_rtf == NULL)
         return false;
     
@@ -989,17 +989,17 @@ bool MCClipboard::CopyAsRTFText(MCDataRef& r_rtf) const
     return true;
 }
 
-bool MCClipboard::CopyAsHTMLText(MCStringRef& r_html) const
+bool OXTClipboard::CopyAsHTMLText(OXTStringRef& r_html) const
 {
     AutoLock t_lock(this);
     
     // Grab the data as LiveCode styled text then convert to HTML. This ensures
     // that the returned HTML is usable by the LiveCode field object.
-    MCAutoDataRef t_pickled_text;
+    OXTAutoDataRef t_pickled_text;
     if (!CopyAsLiveCodeStyledText(&t_pickled_text))
         return false;
     
-	MCStringRef t_html = ConvertStyledTextToHTML(*t_pickled_text);
+	OXTStringRef t_html = ConvertStyledTextToHTML(*t_pickled_text);
     if (t_html == nil)
         return false;
     
@@ -1007,44 +1007,44 @@ bool MCClipboard::CopyAsHTMLText(MCStringRef& r_html) const
     return true;
 }
 
-bool MCClipboard::CopyAsRTF(MCDataRef& r_rtf_data) const
+bool OXTClipboard::CopyAsRTF(OXTDataRef& r_rtf_data) const
 {
-    return CopyAsData(kMCRawClipboardKnownTypeRTF, r_rtf_data);
+    return CopyAsData(kOXTRawClipboardKnownTypeRTF, r_rtf_data);
 }
 
-bool MCClipboard::CopyAsHTML(MCStringRef& r_html) const
+bool OXTClipboard::CopyAsHTML(OXTStringRef& r_html) const
 {
-	MCAutoDataRef t_data;
-	if (!CopyAsData(kMCRawClipboardKnownTypeHTML, &t_data))
+	OXTAutoDataRef t_data;
+	if (!CopyAsData(kOXTRawClipboardKnownTypeHTML, &t_data))
 		return false;
 
-	MCAutoDataRef t_decoded;
+	OXTAutoDataRef t_decoded;
 	t_decoded.Give(m_clipboard->DecodeTransferredHTML(*t_data));
 	if (*t_decoded == nil)
 		return false;
 
 	// Convert the decoded HTML data into a string
-	MCStringEncoding t_encoding = GuessHTMLEncoding(*t_decoded);
-	MCAutoStringRef t_html_string;
-	if (!MCStringDecode(*t_decoded, t_encoding, false, &t_html_string))
+	OXTStringEncoding t_encoding = GuessHTMLEncoding(*t_decoded);
+	OXTAutoStringRef t_html_string;
+	if (!OXTStringDecode(*t_decoded, t_encoding, false, &t_html_string))
 		return false;
 
 	r_html = t_html_string.Take();
 	return true;
 }
 
-bool MCClipboard::CopyAsPNG(MCDataRef& r_png) const
+bool OXTClipboard::CopyAsPNG(OXTDataRef& r_png) const
 {
-    if (CopyAsData(kMCRawClipboardKnownTypePNG, r_png))
+    if (CopyAsData(kOXTRawClipboardKnownTypePNG, r_png))
 		return true;
 	
 #if defined(__MAC__) && !defined(MODE_SERVER)
-	MCAutoDataRef t_tiff_data;
-	if (!CopyAsData(kMCRawClipboardKnownTypeTIFF, &t_tiff_data))
+	OXTAutoDataRef t_tiff_data;
+	if (!CopyAsData(kOXTRawClipboardKnownTypeTIFF, &t_tiff_data))
 		return false;
 	
-	extern bool MCMacPasteboardConvertTIFFToPNG(MCDataRef p_in_data, MCDataRef& r_out_data);
-	if (!MCMacPasteboardConvertTIFFToPNG(*t_tiff_data, r_png))
+	extern bool OXTMacPasteboardConvertTIFFToPNG(OXTDataRef p_in_data, OXTDataRef& r_out_data);
+	if (!OXTMacPasteboardConvertTIFFToPNG(*t_tiff_data, r_png))
 		return false;
 	
 	return true;
@@ -1053,29 +1053,29 @@ bool MCClipboard::CopyAsPNG(MCDataRef& r_png) const
 #endif
 }
 
-bool MCClipboard::CopyAsGIF(MCDataRef& r_gif) const
+bool OXTClipboard::CopyAsGIF(OXTDataRef& r_gif) const
 {
-    return CopyAsData(kMCRawClipboardKnownTypeGIF, r_gif);
+    return CopyAsData(kOXTRawClipboardKnownTypeGIF, r_gif);
 }
 
-bool MCClipboard::CopyAsJPEG(MCDataRef& r_jpeg) const
+bool OXTClipboard::CopyAsJPEG(OXTDataRef& r_jpeg) const
 {
-    return CopyAsData(kMCRawClipboardKnownTypeJPEG, r_jpeg);
+    return CopyAsData(kOXTRawClipboardKnownTypeJPEG, r_jpeg);
 }
 
-bool MCClipboard::CopyAsBMP(MCDataRef& r_bmp) const
+bool OXTClipboard::CopyAsBMP(OXTDataRef& r_bmp) const
 {
 	// Copy and decode the BMP file
-	MCAutoDataRef t_bmp;
-	if (!CopyAsData(kMCRawClipboardKnownTypeWinDIBv5, &t_bmp))
+	OXTAutoDataRef t_bmp;
+	if (!CopyAsData(kOXTRawClipboardKnownTypeWinDIBv5, &t_bmp))
     {
-        if (!CopyAsData(kMCRawClipboardKnownTypeWinDIB, &t_bmp))
+        if (!CopyAsData(kOXTRawClipboardKnownTypeWinDIB, &t_bmp))
         {
 		    return false;
 	    }
     }
 
-	MCDataRef t_decoded = m_clipboard->DecodeTransferredBMP(*t_bmp);
+	OXTDataRef t_decoded = m_clipboard->DecodeTransferredBMP(*t_bmp);
 	if (t_decoded == nil)
 		return false;
 
@@ -1083,47 +1083,47 @@ bool MCClipboard::CopyAsBMP(MCDataRef& r_bmp) const
 	return true;
 }
 
-bool MCClipboard::CopyAsWinMetafile(MCDataRef& r_wmf) const
+bool OXTClipboard::CopyAsWinMetafile(OXTDataRef& r_wmf) const
 {
-	return CopyAsData(kMCRawClipboardKnownTypeWinMF, r_wmf);
+	return CopyAsData(kOXTRawClipboardKnownTypeWinMF, r_wmf);
 }
 
-bool MCClipboard::CopyAsWinEnhMetafile(MCDataRef& r_emf) const
+bool OXTClipboard::CopyAsWinEnhMetafile(OXTDataRef& r_emf) const
 {
-	return CopyAsData(kMCRawClipboardKnownTypeWinEMF, r_emf);
+	return CopyAsData(kOXTRawClipboardKnownTypeWinEMF, r_emf);
 }
 
-bool MCClipboard::CopyAsImage(MCDataRef& r_image) const
+bool OXTClipboard::CopyAsImage(OXTDataRef& r_image) const
 {
     // The order here is fairly arbitrary
     AutoLock t_lock(this);
     return CopyAsPNG(r_image) || CopyAsJPEG(r_image) || CopyAsGIF(r_image) || CopyAsBMP(r_image);
 }
 
-bool MCClipboard::CopyAsPrivateData(MCDataRef& r_data) const
+bool OXTClipboard::CopyAsPrivateData(OXTDataRef& r_data) const
 {
     if (!m_private_data.IsSet())
         return false;
     
-    r_data = MCValueRetain(*m_private_data);
+    r_data = OXTValueRetain(*m_private_data);
     return true;
 }
 
-// Wrapper for MCStringIsEqualTo that handles NULL parameters
-static bool MCTypeMatches(MCStringRef p_one, MCStringRef p_two)
+// Wrapper for OXTStringIsEqualTo that handles NULL parameters
+static bool OXTTypeMatches(OXTStringRef p_one, OXTStringRef p_two)
 {
     if (p_one == NULL || p_two == NULL)
         return false;
-    return MCStringIsEqualTo(p_one, p_two, kMCStringOptionCompareExact);
+    return OXTStringIsEqualTo(p_one, p_two, kOXTStringOptionCompareExact);
 }
 
-int MCClipboard::GetLegacyOrdering() const
+int OXTClipboard::GetLegacyOrdering() const
 {
     AutoLock t_lock(this);
     
     // Grab the first item on the clipboard - for backwards compatibility, only
     // this first item is examined. No item means neither type is present.
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return 0;
     
@@ -1131,26 +1131,26 @@ int MCClipboard::GetLegacyOrdering() const
     for (uindex_t i = 0; i < t_item->GetRepresentationCount(); i++)
     {
         // Get the representation
-        const MCRawClipboardItemRep* t_rep = t_item->FetchRepresentationAtIndex(i);
+        const OXTRawClipboardItemRep* t_rep = t_item->FetchRepresentationAtIndex(i);
         
         // Is this an image representation?
-        MCAutoStringRef t_type;
+        OXTAutoStringRef t_type;
         t_type.Give(t_rep->CopyTypeString());
-        if (MCTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypePNG))
-            || MCTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeGIF))
-            || MCTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeJPEG)))
+        if (OXTTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypePNG))
+            || OXTTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeGIF))
+            || OXTTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeJPEG)))
             return 1;
         
         // Is this a text (or text-like) representation?
-        if (MCTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeUTF8))
-            || MCTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeUTF16))
-            || MCTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeISO8859_1))
-            || MCTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeMacRoman))
-            || MCTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeISO8859_1))
-            || MCTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeCP1252))
-            || MCTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeHTML))
-            || MCTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeRTF))
-            || MCTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kMCRawClipboardKnownTypeLiveCodeStyledText)))
+        if (OXTTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeUTF8))
+            || OXTTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeUTF16))
+            || OXTTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeISO8859_1))
+            || OXTTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeMacRoman))
+            || OXTTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeISO8859_1))
+            || OXTTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeCP1252))
+            || OXTTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeHTML))
+            || OXTTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeRTF))
+            || OXTTypeMatches(*t_type, m_clipboard->GetKnownTypeString(kOXTRawClipboardKnownTypeLiveCodeStyledText)))
             return -1;
     }
     
@@ -1158,28 +1158,28 @@ int MCClipboard::GetLegacyOrdering() const
     return 0;
 }
 
-MCParagraph* MCClipboard::CopyAsParagraphs(MCField* p_via_field) const
+OXTParagraph* OXTClipboard::CopyAsParagraphs(OXTField* p_via_field) const
 {
     AutoLock t_lock(this);
     
     // Copy the data as styled text, first
-    MCAutoDataRef t_pickled_text;
+    OXTAutoDataRef t_pickled_text;
     if (CopyAsLiveCodeStyledText(&t_pickled_text))
     {
         // Turn the pickled text into a StyledText object
-	    MCAutoPointer<MCObject> t_object = MCObject::unpickle(*t_pickled_text, p_via_field -> getstack());
+	    OXTAutoPointer<OXTObject> t_object = OXTObject::unpickle(*t_pickled_text, p_via_field -> getstack());
         if (!t_object)
             return NULL;
         
         // And from that, get the paragraph structures that the field can deal with
-        MCParagraph *t_paragraphs;
-        t_paragraphs = (static_cast<MCStyledText*>(t_object.Get()))->grabparagraphs(p_via_field);
+        OXTParagraph *t_paragraphs;
+        t_paragraphs = (static_cast<OXTStyledText*>(t_object.Get()))->grabparagraphs(p_via_field);
 
         return t_paragraphs;
     }
     
     // There was no styled text - use plain text instead
-    MCAutoStringRef t_text;
+    OXTAutoStringRef t_text;
     if (CopyAsText(&t_text))
     {
         return p_via_field->texttoparagraphs(*t_text);
@@ -1189,14 +1189,14 @@ MCParagraph* MCClipboard::CopyAsParagraphs(MCField* p_via_field) const
     return NULL;
 }
 
-MCRawClipboardItem* MCClipboard::GetItem()
+OXTRawClipboardItem* OXTClipboard::GetItem()
 {
     // Can't do anything without an underlying clipboard
     if (m_clipboard == NULL)
         return NULL;
     
     // Attempt to get a pre-existing item from the clipboard
-    MCAutoRefcounted<MCRawClipboardItem> t_item = m_clipboard->GetItemAtIndex(0);
+    OXTAutoRefcounted<OXTRawClipboardItem> t_item = m_clipboard->GetItemAtIndex(0);
     
     // If there is not already an item, create it now
     if (t_item == NULL)
@@ -1209,160 +1209,160 @@ MCRawClipboardItem* MCClipboard::GetItem()
     return t_item->Retain();
 }
 
-const MCRawClipboardItem* MCClipboard::GetItem() const
+const OXTRawClipboardItem* OXTClipboard::GetItem() const
 {
     // Can't do anything without an underlying clipboard
     if (m_clipboard == NULL)
         return NULL;
     
     // Only pre-existing clipboard items will be returned
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = m_clipboard->GetItemAtIndex(0);
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = m_clipboard->GetItemAtIndex(0);
     if (t_item == NULL)
         return NULL;
     
     return t_item->Retain();
 }
 
-MCStringRef MCClipboard::ConvertStyledTextToText(MCDataRef p_pickled_text)
+OXTStringRef OXTClipboard::ConvertStyledTextToText(OXTDataRef p_pickled_text)
 {
     // Turn the pickled text into a StyledText object
-	MCAutoPointer<MCObject> t_object = MCObject::unpickle(p_pickled_text, MCTemplatesGetField() -> getstack());
+	OXTAutoPointer<OXTObject> t_object = OXTObject::unpickle(p_pickled_text, OXTTemplatesGetField() -> getstack());
     if (!t_object)
         return NULL;
     
     // And from that, get the paragraph structures that the field can deal with
-    MCParagraph *t_paragraphs;
-    t_paragraphs = (static_cast<MCStyledText*>(t_object.Get()))->getparagraphs();
+    OXTParagraph *t_paragraphs;
+    t_paragraphs = (static_cast<OXTStyledText*>(t_object.Get()))->getparagraphs();
     if (t_paragraphs == NULL)
         return NULL;
     
     // Export the field contents as plain text
-    MCAutoStringRef t_text;
-    if (!MCTemplatesGetField()->exportasplaintext(t_paragraphs, 0, INT32_MAX,
+    OXTAutoStringRef t_text;
+    if (!OXTTemplatesGetField()->exportasplaintext(t_paragraphs, 0, INT32_MAX,
                                             &t_text))
         return NULL;
 
     return t_text.Take();
 }
 
-MCStringRef MCClipboard::ConvertStyledTextToHTML(MCDataRef p_pickled_text)
+OXTStringRef OXTClipboard::ConvertStyledTextToHTML(OXTDataRef p_pickled_text)
 {
     // Turn the pickled text into a StyledText object
-    MCAutoPointer<MCObject> t_object =
-        MCObject::unpickle(p_pickled_text, MCTemplatesGetField() -> getstack());
+    OXTAutoPointer<OXTObject> t_object =
+        OXTObject::unpickle(p_pickled_text, OXTTemplatesGetField() -> getstack());
     if (!t_object)
         return NULL;
     
     // And from that, get the paragraph structures that the field can deal with
-    MCParagraph *t_paragraphs;
-    t_paragraphs = (static_cast<MCStyledText*>(t_object.Get()))->getparagraphs();
+    OXTParagraph *t_paragraphs;
+    t_paragraphs = (static_cast<OXTStyledText*>(t_object.Get()))->getparagraphs();
     if (t_paragraphs == NULL)
         return NULL;
     
     // Export the field contents as HTML
-    MCAutoDataRef t_html;
-    if (!MCTemplatesGetField()->exportashtmltext(t_paragraphs, 0, INT32_MAX,
+    OXTAutoDataRef t_html;
+    if (!OXTTemplatesGetField()->exportashtmltext(t_paragraphs, 0, INT32_MAX,
                                            false, &t_html))
         return NULL;
 
 	// Convert the HTML into a string
 	// exportashtmltext always returns native-encoded data (where non-ASCII chars are entity-encoded)
-	MCAutoStringRef t_html_string;
-	if (!MCStringDecode(*t_html, kMCStringEncodingNative, false, &t_html_string))
+	OXTAutoStringRef t_html_string;
+	if (!OXTStringDecode(*t_html, kOXTStringEncodingNative, false, &t_html_string))
 		return nil;
 
 	return t_html_string.Take();
 }
 
-MCDataRef MCClipboard::ConvertStyledTextToRTF(MCDataRef p_pickled_text)
+OXTDataRef OXTClipboard::ConvertStyledTextToRTF(OXTDataRef p_pickled_text)
 {
     // Turn the pickled text into a StyledText object
-    MCAutoPointer<MCObject> t_object =
-        MCObject::unpickle(p_pickled_text, MCTemplatesGetField() -> getstack());
+    OXTAutoPointer<OXTObject> t_object =
+        OXTObject::unpickle(p_pickled_text, OXTTemplatesGetField() -> getstack());
     if (!t_object)
         return NULL;
     
     // And from that, get the paragraph structures that the field can deal with
-    MCParagraph *t_paragraphs;
-    t_paragraphs = (static_cast<MCStyledText*>(t_object.Get()))->getparagraphs();
+    OXTParagraph *t_paragraphs;
+    t_paragraphs = (static_cast<OXTStyledText*>(t_object.Get()))->getparagraphs();
     if (t_paragraphs == NULL)
         return NULL;
     
     // Export the field contents as RTF
-    MCAutoStringRef t_text;
-    if (!MCTemplatesGetField()->exportasrtftext(t_paragraphs, 0, INT32_MAX, &t_text))
+    OXTAutoStringRef t_text;
+    if (!OXTTemplatesGetField()->exportasrtftext(t_paragraphs, 0, INT32_MAX, &t_text))
         return NULL;
     
     // The RTF format description specifies that only 7-bit ASCII characters are
     // valid. However, it can contain bytes with the high bit set if it contains
     // binary data inline. Therefore, the platform's native encoding needs to
     // be used here, to preserve those bytes.
-    MCAutoDataRef t_rtf;
-    if (!MCStringEncode(*t_text, kMCStringEncodingNative, false, &t_rtf))
+    OXTAutoDataRef t_rtf;
+    if (!OXTStringEncode(*t_text, kOXTStringEncodingNative, false, &t_rtf))
         return NULL;
     
     return t_rtf.Take();
 }
 
-MCDataRef MCClipboard::ConvertRTFToStyledText(MCDataRef p_rtf_data)
+OXTDataRef OXTClipboard::ConvertRTFToStyledText(OXTDataRef p_rtf_data)
 {
     // Treat the RTF as a string in the native encoding (it really should be
     // 7-bit ASCII but it may include inline binary data with the high bit set).
-    MCAutoStringRef t_rtf_string;
-    if (!MCStringDecode(p_rtf_data, kMCStringEncodingNative, false, &t_rtf_string))
+    OXTAutoStringRef t_rtf_string;
+    if (!OXTStringDecode(p_rtf_data, kOXTStringEncodingNative, false, &t_rtf_string))
         return NULL;
     
     // Turn the RTF into paragraphs
-    MCParagraph *t_paragraphs = MCTemplatesGetField()->rtftoparagraphs(*t_rtf_string);
+    OXTParagraph *t_paragraphs = OXTTemplatesGetField()->rtftoparagraphs(*t_rtf_string);
     if (t_paragraphs == NULL)
         return NULL;
     
     // Then, turn these paragraphs into a styled text object
-    MCStyledText t_styled_text;
-    t_styled_text.setparent(MCTemplatesGetField() -> getparent());
+    OXTStyledText t_styled_text;
+    t_styled_text.setparent(OXTTemplatesGetField() -> getparent());
     t_styled_text.setparagraphs(t_paragraphs);
     
     // Finally, serialise the styled text
-    MCDataRef t_pickled_text = NULL;
-    MCObject::pickle(&t_styled_text, 0, t_pickled_text);
+    OXTDataRef t_pickled_text = NULL;
+    OXTObject::pickle(&t_styled_text, 0, t_pickled_text);
     
     return t_pickled_text;
 }
 
-MCDataRef MCClipboard::ConvertHTMLToStyledText(MCStringRef p_html_string, bool p_is_decoded)
+OXTDataRef OXTClipboard::ConvertHTMLToStyledText(OXTStringRef p_html_string, bool p_is_decoded)
 {
     // Turn the HTML into paragraphs
-    MCParagraph *t_paragraphs = MCTemplatesGetField()->importhtmltext(p_html_string, p_is_decoded);
+    OXTParagraph *t_paragraphs = OXTTemplatesGetField()->importhtmltext(p_html_string, p_is_decoded);
     if (t_paragraphs == NULL)
         return NULL;
     
     // Then, turn these paragraphs into a styled text object
-    MCStyledText t_styled_text;
-    t_styled_text.setparent(MCTemplatesGetField() -> getparent());
+    OXTStyledText t_styled_text;
+    t_styled_text.setparent(OXTTemplatesGetField() -> getparent());
     t_styled_text.setparagraphs(t_paragraphs);
     
     // Finally, serialise the styled text
-    MCDataRef t_pickled_text = NULL;
-    MCObject::pickle(&t_styled_text, 0, t_pickled_text);
+    OXTDataRef t_pickled_text = NULL;
+    OXTObject::pickle(&t_styled_text, 0, t_pickled_text);
     
     return t_pickled_text;
 }
 
-MCArrayRef MCClipboard::ConvertStyledTextToStyledTextArray(MCDataRef p_pickled_text)
+OXTArrayRef OXTClipboard::ConvertStyledTextToStyledTextArray(OXTDataRef p_pickled_text)
 {
     // Turn the pickled text into a StyledText object
-    MCAutoPointer<MCObject> t_object =
-        MCObject::unpickle(p_pickled_text, MCTemplatesGetField() -> getstack());
+    OXTAutoPointer<OXTObject> t_object =
+        OXTObject::unpickle(p_pickled_text, OXTTemplatesGetField() -> getstack());
     if (!t_object)
         return NULL;
     
     // Grab the paragraphs from the object and turn them into a text styles
     // array.
-    MCParagraph* t_paragraphs;
-    MCAutoArrayRef t_style_array;
-    t_paragraphs = (static_cast<MCStyledText*>(t_object.Get()))->getparagraphs();
+    OXTParagraph* t_paragraphs;
+    OXTAutoArrayRef t_style_array;
+    t_paragraphs = (static_cast<OXTStyledText*>(t_object.Get()))->getparagraphs();
     if (t_paragraphs != NULL)
-        MCTemplatesGetField()->exportasstyledtext(t_paragraphs, 0, INT32_MAX, false, false, &t_style_array);
+        OXTTemplatesGetField()->exportasstyledtext(t_paragraphs, 0, INT32_MAX, false, false, &t_style_array);
     
     // If generating the array failed, return NULL
     if (*t_style_array == NULL)
@@ -1372,88 +1372,88 @@ MCArrayRef MCClipboard::ConvertStyledTextToStyledTextArray(MCDataRef p_pickled_t
     return t_style_array.Take();
 }
 
-MCDataRef MCClipboard::ConvertStyledTextArrayToStyledText(MCArrayRef p_styles)
+OXTDataRef OXTClipboard::ConvertStyledTextArrayToStyledText(OXTArrayRef p_styles)
 {
     // Convert the styles array to paragraphs
-    MCParagraph *t_paragraphs;
-    t_paragraphs = MCTemplatesGetField() -> styledtexttoparagraphs(p_styles);
+    OXTParagraph *t_paragraphs;
+    t_paragraphs = OXTTemplatesGetField() -> styledtexttoparagraphs(p_styles);
     if (t_paragraphs == NULL)
         return NULL;
     
     // Create a new styled text object and give it these paragraphs
-    MCStyledText t_styled_text;
-    t_styled_text . setparent(MCDefaultStackGet());
+    OXTStyledText t_styled_text;
+    t_styled_text . setparent(OXTDefaultStackGet());
     t_styled_text . setparagraphs(t_paragraphs);
     
     // Serialise the styled text
-    MCDataRef t_pickled_text = NULL;
-    MCObject::pickle(&t_styled_text, 0, t_pickled_text);
+    OXTDataRef t_pickled_text = NULL;
+    OXTObject::pickle(&t_styled_text, 0, t_pickled_text);
  
     return t_pickled_text;
 }
 
-MCDataRef MCClipboard::ConvertTextToStyledText(MCStringRef p_text)
+OXTDataRef OXTClipboard::ConvertTextToStyledText(OXTStringRef p_text)
 {
     // Convert the plain text to a series of paragraph structures
-    MCParagraph *t_paragraphs;
-    t_paragraphs = MCTemplatesGetField() -> texttoparagraphs(p_text);
+    OXTParagraph *t_paragraphs;
+    t_paragraphs = OXTTemplatesGetField() -> texttoparagraphs(p_text);
     
     // Create a StyledText object and give it the paragraphs
-    MCStyledText t_styled_text;
+    OXTStyledText t_styled_text;
     t_styled_text . setparagraphs(t_paragraphs);
     
     // Serialise the styled text
-    MCDataRef t_serialised = NULL;
-    MCObject::pickle(&t_styled_text, 0, t_serialised);
+    OXTDataRef t_serialised = NULL;
+    OXTObject::pickle(&t_styled_text, 0, t_serialised);
     
     return t_serialised;
 }
 
-bool MCClipboard::CopyAsEncodedText(const MCRawClipboardItem* p_item, MCRawClipboardKnownType p_type, MCStringEncoding p_encoding, MCStringRef& r_text) const
+bool OXTClipboard::CopyAsEncodedText(const OXTRawClipboardItem* p_item, OXTRawClipboardKnownType p_type, OXTStringEncoding p_encoding, OXTStringRef& r_text) const
 {
     AutoLock t_lock(this);
     
     // Find the representation for this type
-    const MCRawClipboardItemRep* t_rep = p_item->FetchRepresentationByType(m_clipboard->GetKnownTypeString(p_type));
+    const OXTRawClipboardItemRep* t_rep = p_item->FetchRepresentationByType(m_clipboard->GetKnownTypeString(p_type));
     if (t_rep == NULL)
         return false;
     
     // Get the data for this representation and decode it
-    MCAutoDataRef t_encoded;
+    OXTAutoDataRef t_encoded;
     t_encoded.Give(t_rep->CopyData());
 
 	// IM-2016-11-21: [[ Bug 18652 ]] Check for null return from CopyData()
 	if (!t_encoded.IsSet())
 		return false;
     
-    MCAutoStringRef t_string;
-    if (!MCStringDecode(*t_encoded, p_encoding, false, &t_string))
+    OXTAutoStringRef t_string;
+    if (!OXTStringDecode(*t_encoded, p_encoding, false, &t_string))
         return false;
     
-    return MCStringNormalizeLineEndings(*t_string, 
-                                        kMCStringLineEndingStyleLF, 
-                                        kMCStringLineEndingOptionNormalizePSToLineEnding |
-                                        kMCStringLineEndingOptionNormalizeLSToVT, 
+    return OXTStringNormalizeLineEndings(*t_string, 
+                                        kOXTStringLineEndingStyleLF, 
+                                        kOXTStringLineEndingOptionNormalizePSToLineEnding |
+                                        kOXTStringLineEndingOptionNormalizeLSToVT, 
                                         r_text, 
                                         nullptr);
 }
 
-bool MCClipboard::CopyAsData(MCRawClipboardKnownType p_type, MCDataRef& r_data) const
+bool OXTClipboard::CopyAsData(OXTRawClipboardKnownType p_type, OXTDataRef& r_data) const
 {
     AutoLock t_lock(this);
     
     // Find the representation for this type
-    MCAutoRefcounted<const MCRawClipboardItem> t_item = GetItem();
+    OXTAutoRefcounted<const OXTRawClipboardItem> t_item = GetItem();
     if (t_item == NULL)
         return false;
     
     // Find the representation for this type
-    const MCRawClipboardItemRep* t_rep = t_item->FetchRepresentationByType(m_clipboard->GetKnownTypeString(p_type));
+    const OXTRawClipboardItemRep* t_rep = t_item->FetchRepresentationByType(m_clipboard->GetKnownTypeString(p_type));
     if (t_rep == NULL)
         return false;
     
     // Finally, get the data for this representation
-    MCDataRef t_data = t_rep->CopyData();
+    OXTDataRef t_data = t_rep->CopyData();
     if (t_data == NULL)
         return false;
     
@@ -1461,16 +1461,16 @@ bool MCClipboard::CopyAsData(MCRawClipboardKnownType p_type, MCDataRef& r_data) 
     return true;
 }
 
-MCClipboard* MCClipboard::Create(MCRawClipboard* p_clipboard, bool p_is_dragboard)
+OXTClipboard* OXTClipboard::Create(OXTRawClipboard* p_clipboard, bool p_is_dragboard)
 {
-    return new (nothrow) MCClipboard(p_clipboard, p_is_dragboard);
+    return new (nothrow) OXTClipboard(p_clipboard, p_is_dragboard);
 }
 
-void MCClipboard::OpenSystemClipboards()
+void OXTClipboard::OpenSystemClipboards()
 {
-    MCClipboard *t_clipboard = Create(MCRawClipboard::CreateSystemClipboard());
-    MCClipboard *t_selection = Create(MCRawClipboard::CreateSystemSelectionClipboard());
-    MCClipboard *t_dragboard = Create(MCRawClipboard::CreateSystemDragboard(), true);
+    OXTClipboard *t_clipboard = Create(OXTRawClipboard::CreateSystemClipboard());
+    OXTClipboard *t_selection = Create(OXTRawClipboard::CreateSystemSelectionClipboard());
+    OXTClipboard *t_dragboard = Create(OXTRawClipboard::CreateSystemDragboard(), true);
     SetSystemClipboards(t_clipboard, t_selection, t_dragboard);
     
     // Drag boards are created in a locked state
@@ -1478,14 +1478,14 @@ void MCClipboard::OpenSystemClipboards()
     t_dragboard->Clear();
 }
 
-void MCClipboard::FlushSystemClipboards()
+void OXTClipboard::FlushSystemClipboards()
 {
     GetSystemClipboard()->FlushData();
     GetSystemSelectionClipboard()->FlushData();
     GetSystemDragboard()->FlushData();
 }
 
-void MCClipboard::CloseSystemClipboards()
+void OXTClipboard::CloseSystemClipboards()
 {
     GetSystemClipboard()->Release();
     GetSystemSelectionClipboard()->Release();
@@ -1493,7 +1493,7 @@ void MCClipboard::CloseSystemClipboards()
     InitializeSystemClipboards();
 }
 
-MCStringEncoding MCClipboard::GuessHTMLEncoding(MCDataRef p_html_data)
+OXTStringEncoding OXTClipboard::GuessHTMLEncoding(OXTDataRef p_html_data)
 {
 	// All of our platforms (seem to) use UTF-8 as the text encoding for HTML
 	// data transferred via the clipboard. Windows guarantees this; for Mac and
@@ -1503,6 +1503,6 @@ MCStringEncoding MCClipboard::GuessHTMLEncoding(MCDataRef p_html_data)
 	// If it turns out that non-UTF-8 HTML gets passed via the clipboard, this
 	// function should be updated to detect it if possible.
 
-	return kMCStringEncodingUTF8;
+	return kOXTStringEncodingUTF8;
 }
 

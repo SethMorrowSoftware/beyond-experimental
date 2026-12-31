@@ -55,10 +55,10 @@ TEST(mac_modifier_keys, a_key_down_is_its_bit_set)
 	for (const Case& c : kCases)
 	{
 		uint32_t t_code = 0;
-		MCMacModifierKeyAction t_action = kMCMacModifierKeyNone;
-		EXPECT_TRUE(MCMacModifierKeyFromFlagsChanged(c.mac_key, c.device_bit | kShiftFlag | 0x100, t_code, t_action));
+		OXTMacModifierKeyAction t_action = kOXTMacModifierKeyNone;
+		EXPECT_TRUE(OXTMacModifierKeyFromFlagsChanged(c.mac_key, c.device_bit | kShiftFlag | 0x100, t_code, t_action));
 		EXPECT_EQ(c.key_code, t_code);
-		EXPECT_EQ(kMCMacModifierKeyDown, t_action);
+		EXPECT_EQ(kOXTMacModifierKeyDown, t_action);
 	}
 }
 
@@ -67,10 +67,10 @@ TEST(mac_modifier_keys, a_key_up_is_its_bit_clear)
 	for (const Case& c : kCases)
 	{
 		uint32_t t_code = 0;
-		MCMacModifierKeyAction t_action = kMCMacModifierKeyNone;
-		EXPECT_TRUE(MCMacModifierKeyFromFlagsChanged(c.mac_key, 0x100, t_code, t_action));
+		OXTMacModifierKeyAction t_action = kOXTMacModifierKeyNone;
+		EXPECT_TRUE(OXTMacModifierKeyFromFlagsChanged(c.mac_key, 0x100, t_code, t_action));
 		EXPECT_EQ(c.key_code, t_code);
-		EXPECT_EQ(kMCMacModifierKeyUp, t_action);
+		EXPECT_EQ(kOXTMacModifierKeyUp, t_action);
 	}
 }
 
@@ -78,21 +78,21 @@ TEST(mac_modifier_keys, the_other_side_held_does_not_count)
 {
 	// left Shift let go of while right Shift is held: up, not down
 	uint32_t t_code = 0;
-	MCMacModifierKeyAction t_action = kMCMacModifierKeyNone;
-	EXPECT_TRUE(MCMacModifierKeyFromFlagsChanged(0x38, 0x00000004 | kShiftFlag, t_code, t_action));
+	OXTMacModifierKeyAction t_action = kOXTMacModifierKeyNone;
+	EXPECT_TRUE(OXTMacModifierKeyFromFlagsChanged(0x38, 0x00000004 | kShiftFlag, t_code, t_action));
 	EXPECT_EQ(65505u, t_code);
-	EXPECT_EQ(kMCMacModifierKeyUp, t_action);
+	EXPECT_EQ(kOXTMacModifierKeyUp, t_action);
 }
 
 TEST(mac_modifier_keys, caps_lock_is_a_press_and_a_release)
 {
 	uint32_t t_code = 0;
-	MCMacModifierKeyAction t_action = kMCMacModifierKeyNone;
-	EXPECT_TRUE(MCMacModifierKeyFromFlagsChanged(0x39, 1 << 16, t_code, t_action));
+	OXTMacModifierKeyAction t_action = kOXTMacModifierKeyNone;
+	EXPECT_TRUE(OXTMacModifierKeyFromFlagsChanged(0x39, 1 << 16, t_code, t_action));
 	EXPECT_EQ(65509u, t_code);
-	EXPECT_EQ(kMCMacModifierKeyDownUp, t_action);
-	EXPECT_TRUE(MCMacModifierKeyFromFlagsChanged(0x39, 0, t_code, t_action));
-	EXPECT_EQ(kMCMacModifierKeyDownUp, t_action);
+	EXPECT_EQ(kOXTMacModifierKeyDownUp, t_action);
+	EXPECT_TRUE(OXTMacModifierKeyFromFlagsChanged(0x39, 0, t_code, t_action));
+	EXPECT_EQ(kOXTMacModifierKeyDownUp, t_action);
 }
 
 TEST(mac_modifier_keys, other_keys_are_not_modifiers)
@@ -102,9 +102,9 @@ TEST(mac_modifier_keys, other_keys_are_not_modifiers)
 	for (uint16_t k : t_others)
 	{
 		uint32_t t_code = 12345;
-		MCMacModifierKeyAction t_action = kMCMacModifierKeyDown;
-		EXPECT_FALSE(MCMacModifierKeyFromFlagsChanged(k, 0x00800000, t_code, t_action));
-		EXPECT_EQ(kMCMacModifierKeyNone, t_action);
+		OXTMacModifierKeyAction t_action = kOXTMacModifierKeyDown;
+		EXPECT_FALSE(OXTMacModifierKeyFromFlagsChanged(k, 0x00800000, t_code, t_action));
+		EXPECT_EQ(kOXTMacModifierKeyNone, t_action);
 		EXPECT_EQ(12345u, t_code);
 	}
 }

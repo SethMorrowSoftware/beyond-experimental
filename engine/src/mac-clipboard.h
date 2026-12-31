@@ -31,14 +31,14 @@
 #include "foundation-auto.h"
 
 
-class MCMacRawClipboardItemRep :
-public MCRawClipboardItemRep
+class OXTMacRawClipboardItemRep :
+public OXTRawClipboardItemRep
 {
 public:
     
-    // Methods inherited from MCRawClipboardItem
-    virtual MCStringRef CopyTypeString() const;
-    virtual MCDataRef CopyData() const;
+    // Methods inherited from OXTRawClipboardItem
+    virtual OXTStringRef CopyTypeString() const;
+    virtual OXTDataRef CopyData() const;
     
 private:
     
@@ -49,88 +49,88 @@ private:
     // Cache of the StringRef identifying the data type and the DataRef holding
     // the data itself for this representation. These are only initialised when
     // the information is requested.
-    mutable MCAutoStringRef m_type;
-    mutable MCAutoDataRef m_data;
+    mutable OXTAutoStringRef m_type;
+    mutable OXTAutoDataRef m_data;
     
     
-    // Lifetime is managed by the parent MCMacRawClipboardItem
-    friend class MCMacRawClipboardItem;
-    MCMacRawClipboardItemRep(id p_item, NSUInteger p_index);
-    MCMacRawClipboardItemRep(id p_item, NSUInteger p_index, MCStringRef p_type, MCDataRef p_data);
-    virtual ~MCMacRawClipboardItemRep();
+    // Lifetime is managed by the parent OXTMacRawClipboardItem
+    friend class OXTMacRawClipboardItem;
+    OXTMacRawClipboardItemRep(id p_item, NSUInteger p_index);
+    OXTMacRawClipboardItemRep(id p_item, NSUInteger p_index, OXTStringRef p_type, OXTDataRef p_data);
+    virtual ~OXTMacRawClipboardItemRep();
 };
 
 
-class MCMacRawClipboard;
+class OXTMacRawClipboard;
 
-class MCMacRawClipboardItem :
-  public MCRawClipboardItem
+class OXTMacRawClipboardItem :
+  public OXTRawClipboardItem
 {
 public:
     
-    // Methods inherited from MCRawClipboardItem
+    // Methods inherited from OXTRawClipboardItem
     virtual uindex_t GetRepresentationCount() const;
-    virtual const MCMacRawClipboardItemRep* FetchRepresentationAtIndex(uindex_t p_index) const;
-    virtual bool AddRepresentation(MCStringRef p_type, MCDataRef p_bytes);
-    virtual bool AddRepresentation(MCStringRef p_type, render_callback_t, void* p_context);
+    virtual const OXTMacRawClipboardItemRep* FetchRepresentationAtIndex(uindex_t p_index) const;
+    virtual bool AddRepresentation(OXTStringRef p_type, OXTDataRef p_bytes);
+    virtual bool AddRepresentation(OXTStringRef p_type, render_callback_t, void* p_context);
     
     
 private:
     
-    friend class MCMacRawClipboard;
+    friend class OXTMacRawClipboard;
     
     // Parent clipboard
-    MCMacRawClipboard* m_clipboard;
+    OXTMacRawClipboard* m_clipboard;
     
     // The object being wrapped
     id m_item;
     
     // Cache of the representation objects. Marked as mutable as the various
     // representation objects are only allocated when they are requested.
-    mutable MCAutoArray<MCMacRawClipboardItemRep*> m_rep_cache;
+    mutable OXTAutoArray<OXTMacRawClipboardItemRep*> m_rep_cache;
     
     // Constructors. If no item is supplied, a new NSPasteboardItem will be
     // automatically created.
-    MCMacRawClipboardItem(MCMacRawClipboard* p_clipboard);
-    MCMacRawClipboardItem(MCMacRawClipboard* p_clipboard, id p_item);
+    OXTMacRawClipboardItem(OXTMacRawClipboard* p_clipboard);
+    OXTMacRawClipboardItem(OXTMacRawClipboard* p_clipboard, id p_item);
     
     // Destructor
-    virtual ~MCMacRawClipboardItem();
+    virtual ~OXTMacRawClipboardItem();
 };
 
 
-class MCMacRawClipboard :
-  public MCRawClipboard
+class OXTMacRawClipboard :
+  public OXTRawClipboard
 {
 public:
     
-    // Methods inherited from MCRawClipboard
+    // Methods inherited from OXTRawClipboard
     virtual uindex_t GetItemCount() const;
-    virtual const MCMacRawClipboardItem* GetItemAtIndex(uindex_t p_index) const;
-    virtual MCMacRawClipboardItem* GetItemAtIndex(uindex_t p_index);
+    virtual const OXTMacRawClipboardItem* GetItemAtIndex(uindex_t p_index) const;
+    virtual OXTMacRawClipboardItem* GetItemAtIndex(uindex_t p_index);
     virtual void Clear();
     virtual bool IsOwned() const;
     virtual bool IsExternalData() const;
-    virtual MCMacRawClipboardItem* CreateNewItem();
-    virtual bool AddItem(MCRawClipboardItem* p_item);
+    virtual OXTMacRawClipboardItem* CreateNewItem();
+    virtual bool AddItem(OXTRawClipboardItem* p_item);
     virtual bool PushUpdates();
     virtual bool PullUpdates();
     virtual bool FlushData();
     virtual uindex_t GetMaximumItemCount() const;
-    virtual MCStringRef GetKnownTypeString(MCRawClipboardKnownType p_type) const;
-    virtual MCDataRef EncodeFileListForTransfer(MCStringRef p_file_path) const;
-    virtual MCStringRef DecodeTransferredFileList(MCDataRef p_encoded_path) const;
-	virtual MCDataRef EncodeHTMLFragmentForTransfer(MCDataRef p_html) const;
-	virtual MCDataRef DecodeTransferredHTML(MCDataRef p_html) const;
+    virtual OXTStringRef GetKnownTypeString(OXTRawClipboardKnownType p_type) const;
+    virtual OXTDataRef EncodeFileListForTransfer(OXTStringRef p_file_path) const;
+    virtual OXTStringRef DecodeTransferredFileList(OXTDataRef p_encoded_path) const;
+	virtual OXTDataRef EncodeHTMLFragmentForTransfer(OXTDataRef p_html) const;
+	virtual OXTDataRef DecodeTransferredHTML(OXTDataRef p_html) const;
     
     // Constructor. The NSPasteboard being wrapped is required.
-    MCMacRawClipboard(NSPasteboard* p_pasteboard, bool p_release_globally = false);
+    OXTMacRawClipboard(NSPasteboard* p_pasteboard, bool p_release_globally = false);
     
     // Sets the clipboard as being dirty
     void SetDirty();
     
     // Converts a LiveCode-style RawClipboardData key into an OSX UTI
-    static MCStringRef CopyAsUTI(MCStringRef p_key);
+    static OXTStringRef CopyAsUTI(OXTStringRef p_key);
     
 private:
     
@@ -154,12 +154,12 @@ private:
     bool m_external_data;
     
     
-    // Table used to map from MCRawClipboardKnownType constants to Apple's UTIs
+    // Table used to map from OXTRawClipboardKnownType constants to Apple's UTIs
     static const char* const s_clipboard_types[];
     
     
     // Destrutor
-    virtual ~MCMacRawClipboard();
+    virtual ~OXTMacRawClipboard();
 };
 
 

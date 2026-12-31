@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globdefs.h"
@@ -48,25 +52,25 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // MM-2013-02-04: [[ Bug 10642 ]] Added new optional opacity parameter to busy indicator.
 //   Not implemented on Android.
-bool MCSystemBusyIndicatorStart (intenum_t p_indicator, MCStringRef p_label, int32_t p_opacity)
+bool OXTSystemBusyIndicatorStart (intenum_t p_indicator, OXTStringRef p_label, int32_t p_opacity)
 {
-    MCAndroidEngineRemoteCall("showBusyIndicator", "vx", nil, p_label);
+    OXTAndroidEngineRemoteCall("showBusyIndicator", "vx", nil, p_label);
     return true;
 }
 
-bool MCSystemBusyIndicatorStop ()
+bool OXTSystemBusyIndicatorStop ()
 {
-    MCAndroidEngineRemoteCall("hideBusyIndicator", "v", nil);
+    OXTAndroidEngineRemoteCall("hideBusyIndicator", "v", nil);
     return true;
 }
 
-bool MCSystemActivityIndicatorStart (intenum_t p_indicator, integer_t p_location_x, integer_t p_location_y)
+bool OXTSystemActivityIndicatorStart (intenum_t p_indicator, integer_t p_location_x, integer_t p_location_y)
 {
     // UNIMPLEMENTED
     return false;
 }
 
-bool MCSystemActivityIndicatorStop ()
+bool OXTSystemActivityIndicatorStop ()
 {
     // UNIMPLEMENTED
     return false;

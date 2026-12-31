@@ -21,56 +21,56 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // (desktop.cpp, desktop-keyboard.cpp, desktop-menu.cpp and desktop-screens.cpp)
-void MCPlatformHandleSystemAppearanceChanged(void);
+void OXTPlatformHandleSystemAppearanceChanged(void);
 
 #if defined(FEATURE_PLATFORM_APPLICATION)
-void MCPlatformHandleApplicationStartup(int p_argc, MCStringRef *p_argv, MCStringRef *p_envp, int& r_error_code, MCStringRef& r_error_message);
-void MCPlatformHandleApplicationShutdown(int& r_exit_code);
-void MCPlatformHandleApplicationShutdownRequest(bool& r_terminate);
-void MCPlatformHandleApplicationSuspend(void);
-void MCPlatformHandleApplicationResume(void);
-void MCPlatformHandleApplicationOpenDocument(MCStringRef path);
-void MCPlatformHandleApplicationRun(bool& r_continue);
-void MCPlatformHandleScreenParametersChanged(void);
+void OXTPlatformHandleApplicationStartup(int p_argc, OXTStringRef *p_argv, OXTStringRef *p_envp, int& r_error_code, OXTStringRef& r_error_message);
+void OXTPlatformHandleApplicationShutdown(int& r_exit_code);
+void OXTPlatformHandleApplicationShutdownRequest(bool& r_terminate);
+void OXTPlatformHandleApplicationSuspend(void);
+void OXTPlatformHandleApplicationResume(void);
+void OXTPlatformHandleApplicationOpenDocument(OXTStringRef path);
+void OXTPlatformHandleApplicationRun(bool& r_continue);
+void OXTPlatformHandleScreenParametersChanged(void);
 #endif
 
 #if defined(FEATURE_PLATFORM_WINDOW)
-void MCPlatformHandleWindowCloseRequest(MCPlatformWindowRef window);
-void MCPlatformHandleWindowClose(MCPlatformWindowRef window);
-void MCPlatformHandleWindowCancel(MCPlatformWindowRef window);
-void MCPlatformHandleWindowIconify(MCPlatformWindowRef window);
-void MCPlatformHandleWindowUniconify(MCPlatformWindowRef window);
-void MCPlatformHandleWindowReshape(MCPlatformWindowRef window);
-void MCPlatformHandleWindowFocus(MCPlatformWindowRef window);
-void MCPlatformHandleWindowUnfocus(MCPlatformWindowRef window);
-void MCPlatformHandleWindowRedraw(MCPlatformWindowRef window, MCPlatformSurfaceRef surface, MCGRegionRef dirty_rgn);
-void MCPlatformHandleWindowConstrain(MCPlatformWindowRef window, MCPoint proposed_size, MCPoint& r_wanted_size);
-void MCPlatformHandleModifiersChanged(MCPlatformModifiers modifiers);
-void MCPlatformHandleRawKeyDown(MCPlatformWindowRef window, MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint);
-void MCPlatformHandleKeyDown(MCPlatformWindowRef window, MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint);
-void MCPlatformHandleKeyUp(MCPlatformWindowRef window, MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint);
-void MCPlatformHandleModifierKey(MCPlatformWindowRef window, MCPlatformKeyCode key_code, bool is_down);
-void MCPlatformHandleTextInputQueryTextRanges(MCPlatformWindowRef window, MCRange& r_marked_range, MCRange& r_selected_range);
-void MCPlatformHandleTextInputQueryTextIndex(MCPlatformWindowRef window, MCPoint location, uindex_t& r_index);
-void MCPlatformHandleTextInputQueryTextRect(MCPlatformWindowRef window, MCRange range, MCRectangle& first_line_rect, MCRange& r_actual_range);
-void MCPlatformHandleTextInputQueryText(MCPlatformWindowRef window, MCRange range, unichar_t*& r_chars, uindex_t& r_char_count, MCRange& r_actual_range);
-void MCPlatformHandleTextInputInsertText(MCPlatformWindowRef window, unichar_t *chars, uindex_t char_count, MCRange replace_range, MCRange selection_range, bool mark);
-void MCPlatformHandleTextInputAction(MCPlatformWindowRef window, MCPlatformTextInputAction action);
-void MCPlatformHandleMouseEnter(MCPlatformWindowRef window);
-void MCPlatformHandleMouseLeave(MCPlatformWindowRef window);
-void MCPlatformHandleMouseDown(MCPlatformWindowRef window, uint32_t button, uint32_t count);
-void MCPlatformHandleMouseUp(MCPlatformWindowRef window, uint32_t button, uint32_t count);
-void MCPlatformHandleMouseDrag(MCPlatformWindowRef window, uint32_t button);
-void MCPlatformHandleMouseRelease(MCPlatformWindowRef window, uint32_t button, bool was_menu);
-void MCPlatformHandleMouseMove(MCPlatformWindowRef window, MCPoint location);
-void MCPlatformHandleMouseScroll(MCPlatformWindowRef window, int dx, int dy);
-void MCPlatformHandleDragEnter(MCPlatformWindowRef window, class MCRawClipboard* p_clipboard, MCPlatformDragOperation& r_operation);
-void MCPlatformHandleDragMove(MCPlatformWindowRef window, MCPoint location, MCPlatformDragOperation& r_operation);
-void MCPlatformHandleDragLeave(MCPlatformWindowRef window);
-void MCPlatformHandleDragDrop(MCPlatformWindowRef window, bool& r_accepted);
-void MCPlatformHandleMenuUpdate(MCPlatformMenuRef menu);
-void MCPlatformHandleMenuSelect(MCPlatformMenuRef menu, uindex_t index);
-void MCPlatformHandleViewFocusSwitched(MCPlatformWindowRef window, uint32_t id);
+void OXTPlatformHandleWindowCloseRequest(OXTPlatformWindowRef window);
+void OXTPlatformHandleWindowClose(OXTPlatformWindowRef window);
+void OXTPlatformHandleWindowCancel(OXTPlatformWindowRef window);
+void OXTPlatformHandleWindowIconify(OXTPlatformWindowRef window);
+void OXTPlatformHandleWindowUniconify(OXTPlatformWindowRef window);
+void OXTPlatformHandleWindowReshape(OXTPlatformWindowRef window);
+void OXTPlatformHandleWindowFocus(OXTPlatformWindowRef window);
+void OXTPlatformHandleWindowUnfocus(OXTPlatformWindowRef window);
+void OXTPlatformHandleWindowRedraw(OXTPlatformWindowRef window, OXTPlatformSurfaceRef surface, OXTGRegionRef dirty_rgn);
+void OXTPlatformHandleWindowConstrain(OXTPlatformWindowRef window, OXTPoint proposed_size, OXTPoint& r_wanted_size);
+void OXTPlatformHandleModifiersChanged(OXTPlatformModifiers modifiers);
+void OXTPlatformHandleRawKeyDown(OXTPlatformWindowRef window, OXTPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint);
+void OXTPlatformHandleKeyDown(OXTPlatformWindowRef window, OXTPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint);
+void OXTPlatformHandleKeyUp(OXTPlatformWindowRef window, OXTPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint);
+void OXTPlatformHandleModifierKey(OXTPlatformWindowRef window, OXTPlatformKeyCode key_code, bool is_down);
+void OXTPlatformHandleTextInputQueryTextRanges(OXTPlatformWindowRef window, OXTRange& r_marked_range, OXTRange& r_selected_range);
+void OXTPlatformHandleTextInputQueryTextIndex(OXTPlatformWindowRef window, OXTPoint location, uindex_t& r_index);
+void OXTPlatformHandleTextInputQueryTextRect(OXTPlatformWindowRef window, OXTRange range, OXTRectangle& first_line_rect, OXTRange& r_actual_range);
+void OXTPlatformHandleTextInputQueryText(OXTPlatformWindowRef window, OXTRange range, unichar_t*& r_chars, uindex_t& r_char_count, OXTRange& r_actual_range);
+void OXTPlatformHandleTextInputInsertText(OXTPlatformWindowRef window, unichar_t *chars, uindex_t char_count, OXTRange replace_range, OXTRange selection_range, bool mark);
+void OXTPlatformHandleTextInputAction(OXTPlatformWindowRef window, OXTPlatformTextInputAction action);
+void OXTPlatformHandleMouseEnter(OXTPlatformWindowRef window);
+void OXTPlatformHandleMouseLeave(OXTPlatformWindowRef window);
+void OXTPlatformHandleMouseDown(OXTPlatformWindowRef window, uint32_t button, uint32_t count);
+void OXTPlatformHandleMouseUp(OXTPlatformWindowRef window, uint32_t button, uint32_t count);
+void OXTPlatformHandleMouseDrag(OXTPlatformWindowRef window, uint32_t button);
+void OXTPlatformHandleMouseRelease(OXTPlatformWindowRef window, uint32_t button, bool was_menu);
+void OXTPlatformHandleMouseMove(OXTPlatformWindowRef window, OXTPoint location);
+void OXTPlatformHandleMouseScroll(OXTPlatformWindowRef window, int dx, int dy);
+void OXTPlatformHandleDragEnter(OXTPlatformWindowRef window, class OXTRawClipboard* p_clipboard, OXTPlatformDragOperation& r_operation);
+void OXTPlatformHandleDragMove(OXTPlatformWindowRef window, OXTPoint location, OXTPlatformDragOperation& r_operation);
+void OXTPlatformHandleDragLeave(OXTPlatformWindowRef window);
+void OXTPlatformHandleDragDrop(OXTPlatformWindowRef window, bool& r_accepted);
+void OXTPlatformHandleMenuUpdate(OXTPlatformMenuRef menu);
+void OXTPlatformHandleMenuSelect(OXTPlatformMenuRef menu, uindex_t index);
+void OXTPlatformHandleViewFocusSwitched(OXTPlatformWindowRef window, uint32_t id);
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -80,245 +80,245 @@ void MCPlatformHandleViewFocusSwitched(MCPlatformWindowRef window, uint32_t id);
 namespace
 {
 
-class EnginePlatformHost : public MCPlatformHost
+class EnginePlatformHost : public OXTPlatformHost
 {
 public:
 	void SystemAppearanceChanged(void) override
 	{
-		MCPlatformHandleSystemAppearanceChanged();
+		OXTPlatformHandleSystemAppearanceChanged();
 	}
 
 #if defined(FEATURE_PLATFORM_APPLICATION)
-	void ApplicationStartup(int p_argc, MCStringRef *p_argv, MCStringRef *p_envp, int& r_error_code, MCStringRef& r_error_message) override
+	void ApplicationStartup(int p_argc, OXTStringRef *p_argv, OXTStringRef *p_envp, int& r_error_code, OXTStringRef& r_error_message) override
 	{
-		MCPlatformHandleApplicationStartup(p_argc, p_argv, p_envp, r_error_code, r_error_message);
+		OXTPlatformHandleApplicationStartup(p_argc, p_argv, p_envp, r_error_code, r_error_message);
 	}
 
 	void ApplicationShutdown(int& r_exit_code) override
 	{
-		MCPlatformHandleApplicationShutdown(r_exit_code);
+		OXTPlatformHandleApplicationShutdown(r_exit_code);
 	}
 
 	void ApplicationShutdownRequest(bool& r_terminate) override
 	{
-		MCPlatformHandleApplicationShutdownRequest(r_terminate);
+		OXTPlatformHandleApplicationShutdownRequest(r_terminate);
 	}
 
 	void ApplicationSuspend(void) override
 	{
-		MCPlatformHandleApplicationSuspend();
+		OXTPlatformHandleApplicationSuspend();
 	}
 
 	void ApplicationResume(void) override
 	{
-		MCPlatformHandleApplicationResume();
+		OXTPlatformHandleApplicationResume();
 	}
 
-	void ApplicationOpenDocument(MCStringRef path) override
+	void ApplicationOpenDocument(OXTStringRef path) override
 	{
-		MCPlatformHandleApplicationOpenDocument(path);
+		OXTPlatformHandleApplicationOpenDocument(path);
 	}
 
 	void ApplicationRun(bool& r_continue) override
 	{
-		MCPlatformHandleApplicationRun(r_continue);
+		OXTPlatformHandleApplicationRun(r_continue);
 	}
 
 	void ScreenParametersChanged(void) override
 	{
-		MCPlatformHandleScreenParametersChanged();
+		OXTPlatformHandleScreenParametersChanged();
 	}
 #endif // FEATURE_PLATFORM_APPLICATION
 
 #if defined(FEATURE_PLATFORM_WINDOW)
-	void WindowCloseRequest(MCPlatformWindowRef window) override
+	void WindowCloseRequest(OXTPlatformWindowRef window) override
 	{
-		MCPlatformHandleWindowCloseRequest(window);
+		OXTPlatformHandleWindowCloseRequest(window);
 	}
 
-	void WindowClose(MCPlatformWindowRef window) override
+	void WindowClose(OXTPlatformWindowRef window) override
 	{
-		MCPlatformHandleWindowClose(window);
+		OXTPlatformHandleWindowClose(window);
 	}
 
-	void WindowCancel(MCPlatformWindowRef window) override
+	void WindowCancel(OXTPlatformWindowRef window) override
 	{
-		MCPlatformHandleWindowCancel(window);
+		OXTPlatformHandleWindowCancel(window);
 	}
 
-	void WindowIconify(MCPlatformWindowRef window) override
+	void WindowIconify(OXTPlatformWindowRef window) override
 	{
-		MCPlatformHandleWindowIconify(window);
+		OXTPlatformHandleWindowIconify(window);
 	}
 
-	void WindowUniconify(MCPlatformWindowRef window) override
+	void WindowUniconify(OXTPlatformWindowRef window) override
 	{
-		MCPlatformHandleWindowUniconify(window);
+		OXTPlatformHandleWindowUniconify(window);
 	}
 
-	void WindowReshape(MCPlatformWindowRef window) override
+	void WindowReshape(OXTPlatformWindowRef window) override
 	{
-		MCPlatformHandleWindowReshape(window);
+		OXTPlatformHandleWindowReshape(window);
 	}
 
-	void WindowFocus(MCPlatformWindowRef window) override
+	void WindowFocus(OXTPlatformWindowRef window) override
 	{
-		MCPlatformHandleWindowFocus(window);
+		OXTPlatformHandleWindowFocus(window);
 	}
 
-	void WindowUnfocus(MCPlatformWindowRef window) override
+	void WindowUnfocus(OXTPlatformWindowRef window) override
 	{
-		MCPlatformHandleWindowUnfocus(window);
+		OXTPlatformHandleWindowUnfocus(window);
 	}
 
-	void WindowRedraw(MCPlatformWindowRef window, MCPlatformSurfaceRef surface, MCGRegionRef dirty_rgn) override
+	void WindowRedraw(OXTPlatformWindowRef window, OXTPlatformSurfaceRef surface, OXTGRegionRef dirty_rgn) override
 	{
-		MCPlatformHandleWindowRedraw(window, surface, dirty_rgn);
+		OXTPlatformHandleWindowRedraw(window, surface, dirty_rgn);
 	}
 
-	void WindowConstrain(MCPlatformWindowRef window, MCPoint proposed_size, MCPoint& r_wanted_size) override
+	void WindowConstrain(OXTPlatformWindowRef window, OXTPoint proposed_size, OXTPoint& r_wanted_size) override
 	{
-		MCPlatformHandleWindowConstrain(window, proposed_size, r_wanted_size);
+		OXTPlatformHandleWindowConstrain(window, proposed_size, r_wanted_size);
 	}
 
-	void ModifiersChanged(MCPlatformModifiers modifiers) override
+	void ModifiersChanged(OXTPlatformModifiers modifiers) override
 	{
-		MCPlatformHandleModifiersChanged(modifiers);
+		OXTPlatformHandleModifiersChanged(modifiers);
 	}
 
-	void RawKeyDown(MCPlatformWindowRef window, MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint) override
+	void RawKeyDown(OXTPlatformWindowRef window, OXTPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint) override
 	{
-		MCPlatformHandleRawKeyDown(window, key_code, mapped_codepoint, unmapped_codepoint);
+		OXTPlatformHandleRawKeyDown(window, key_code, mapped_codepoint, unmapped_codepoint);
 	}
 
-	void KeyDown(MCPlatformWindowRef window, MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint) override
+	void KeyDown(OXTPlatformWindowRef window, OXTPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint) override
 	{
-		MCPlatformHandleKeyDown(window, key_code, mapped_codepoint, unmapped_codepoint);
+		OXTPlatformHandleKeyDown(window, key_code, mapped_codepoint, unmapped_codepoint);
 	}
 
-	void KeyUp(MCPlatformWindowRef window, MCPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint) override
+	void KeyUp(OXTPlatformWindowRef window, OXTPlatformKeyCode key_code, codepoint_t mapped_codepoint, codepoint_t unmapped_codepoint) override
 	{
-		MCPlatformHandleKeyUp(window, key_code, mapped_codepoint, unmapped_codepoint);
+		OXTPlatformHandleKeyUp(window, key_code, mapped_codepoint, unmapped_codepoint);
 	}
 
-	void ModifierKey(MCPlatformWindowRef window, MCPlatformKeyCode key_code, bool is_down) override
+	void ModifierKey(OXTPlatformWindowRef window, OXTPlatformKeyCode key_code, bool is_down) override
 	{
-		MCPlatformHandleModifierKey(window, key_code, is_down);
+		OXTPlatformHandleModifierKey(window, key_code, is_down);
 	}
 
-	void TextInputQueryTextRanges(MCPlatformWindowRef window, MCRange& r_marked_range, MCRange& r_selected_range) override
+	void TextInputQueryTextRanges(OXTPlatformWindowRef window, OXTRange& r_marked_range, OXTRange& r_selected_range) override
 	{
-		MCPlatformHandleTextInputQueryTextRanges(window, r_marked_range, r_selected_range);
+		OXTPlatformHandleTextInputQueryTextRanges(window, r_marked_range, r_selected_range);
 	}
 
-	void TextInputQueryTextIndex(MCPlatformWindowRef window, MCPoint location, uindex_t& r_index) override
+	void TextInputQueryTextIndex(OXTPlatformWindowRef window, OXTPoint location, uindex_t& r_index) override
 	{
-		MCPlatformHandleTextInputQueryTextIndex(window, location, r_index);
+		OXTPlatformHandleTextInputQueryTextIndex(window, location, r_index);
 	}
 
-	void TextInputQueryTextRect(MCPlatformWindowRef window, MCRange range, MCRectangle& first_line_rect, MCRange& r_actual_range) override
+	void TextInputQueryTextRect(OXTPlatformWindowRef window, OXTRange range, OXTRectangle& first_line_rect, OXTRange& r_actual_range) override
 	{
-		MCPlatformHandleTextInputQueryTextRect(window, range, first_line_rect, r_actual_range);
+		OXTPlatformHandleTextInputQueryTextRect(window, range, first_line_rect, r_actual_range);
 	}
 
-	void TextInputQueryText(MCPlatformWindowRef window, MCRange range, unichar_t*& r_chars, uindex_t& r_char_count, MCRange& r_actual_range) override
+	void TextInputQueryText(OXTPlatformWindowRef window, OXTRange range, unichar_t*& r_chars, uindex_t& r_char_count, OXTRange& r_actual_range) override
 	{
-		MCPlatformHandleTextInputQueryText(window, range, r_chars, r_char_count, r_actual_range);
+		OXTPlatformHandleTextInputQueryText(window, range, r_chars, r_char_count, r_actual_range);
 	}
 
-	void TextInputInsertText(MCPlatformWindowRef window, unichar_t *chars, uindex_t char_count, MCRange replace_range, MCRange selection_range, bool mark) override
+	void TextInputInsertText(OXTPlatformWindowRef window, unichar_t *chars, uindex_t char_count, OXTRange replace_range, OXTRange selection_range, bool mark) override
 	{
-		MCPlatformHandleTextInputInsertText(window, chars, char_count, replace_range, selection_range, mark);
+		OXTPlatformHandleTextInputInsertText(window, chars, char_count, replace_range, selection_range, mark);
 	}
 
-	void TextInputAction(MCPlatformWindowRef window, MCPlatformTextInputAction action) override
+	void TextInputAction(OXTPlatformWindowRef window, OXTPlatformTextInputAction action) override
 	{
-		MCPlatformHandleTextInputAction(window, action);
+		OXTPlatformHandleTextInputAction(window, action);
 	}
 
-	void MouseEnter(MCPlatformWindowRef window) override
+	void MouseEnter(OXTPlatformWindowRef window) override
 	{
-		MCPlatformHandleMouseEnter(window);
+		OXTPlatformHandleMouseEnter(window);
 	}
 
-	void MouseLeave(MCPlatformWindowRef window) override
+	void MouseLeave(OXTPlatformWindowRef window) override
 	{
-		MCPlatformHandleMouseLeave(window);
+		OXTPlatformHandleMouseLeave(window);
 	}
 
-	void MouseDown(MCPlatformWindowRef window, uint32_t button, uint32_t count) override
+	void MouseDown(OXTPlatformWindowRef window, uint32_t button, uint32_t count) override
 	{
-		MCPlatformHandleMouseDown(window, button, count);
+		OXTPlatformHandleMouseDown(window, button, count);
 	}
 
-	void MouseUp(MCPlatformWindowRef window, uint32_t button, uint32_t count) override
+	void MouseUp(OXTPlatformWindowRef window, uint32_t button, uint32_t count) override
 	{
-		MCPlatformHandleMouseUp(window, button, count);
+		OXTPlatformHandleMouseUp(window, button, count);
 	}
 
-	void MouseDrag(MCPlatformWindowRef window, uint32_t button) override
+	void MouseDrag(OXTPlatformWindowRef window, uint32_t button) override
 	{
-		MCPlatformHandleMouseDrag(window, button);
+		OXTPlatformHandleMouseDrag(window, button);
 	}
 
-	void MouseRelease(MCPlatformWindowRef window, uint32_t button, bool was_menu) override
+	void MouseRelease(OXTPlatformWindowRef window, uint32_t button, bool was_menu) override
 	{
-		MCPlatformHandleMouseRelease(window, button, was_menu);
+		OXTPlatformHandleMouseRelease(window, button, was_menu);
 	}
 
-	void MouseMove(MCPlatformWindowRef window, MCPoint location) override
+	void MouseMove(OXTPlatformWindowRef window, OXTPoint location) override
 	{
-		MCPlatformHandleMouseMove(window, location);
+		OXTPlatformHandleMouseMove(window, location);
 	}
 
-	void MouseScroll(MCPlatformWindowRef window, int dx, int dy) override
+	void MouseScroll(OXTPlatformWindowRef window, int dx, int dy) override
 	{
-		MCPlatformHandleMouseScroll(window, dx, dy);
+		OXTPlatformHandleMouseScroll(window, dx, dy);
 	}
 
-	void DragEnter(MCPlatformWindowRef window, class MCRawClipboard* p_clipboard, MCPlatformDragOperation& r_operation) override
+	void DragEnter(OXTPlatformWindowRef window, class OXTRawClipboard* p_clipboard, OXTPlatformDragOperation& r_operation) override
 	{
-		MCPlatformHandleDragEnter(window, p_clipboard, r_operation);
+		OXTPlatformHandleDragEnter(window, p_clipboard, r_operation);
 	}
 
-	void DragMove(MCPlatformWindowRef window, MCPoint location, MCPlatformDragOperation& r_operation) override
+	void DragMove(OXTPlatformWindowRef window, OXTPoint location, OXTPlatformDragOperation& r_operation) override
 	{
-		MCPlatformHandleDragMove(window, location, r_operation);
+		OXTPlatformHandleDragMove(window, location, r_operation);
 	}
 
-	void DragLeave(MCPlatformWindowRef window) override
+	void DragLeave(OXTPlatformWindowRef window) override
 	{
-		MCPlatformHandleDragLeave(window);
+		OXTPlatformHandleDragLeave(window);
 	}
 
-	void DragDrop(MCPlatformWindowRef window, bool& r_accepted) override
+	void DragDrop(OXTPlatformWindowRef window, bool& r_accepted) override
 	{
-		MCPlatformHandleDragDrop(window, r_accepted);
+		OXTPlatformHandleDragDrop(window, r_accepted);
 	}
 
-	void MenuUpdate(MCPlatformMenuRef menu) override
+	void MenuUpdate(OXTPlatformMenuRef menu) override
 	{
-		MCPlatformHandleMenuUpdate(menu);
+		OXTPlatformHandleMenuUpdate(menu);
 	}
 
-	void MenuSelect(MCPlatformMenuRef menu, uindex_t index) override
+	void MenuSelect(OXTPlatformMenuRef menu, uindex_t index) override
 	{
-		MCPlatformHandleMenuSelect(menu, index);
+		OXTPlatformHandleMenuSelect(menu, index);
 	}
 
-	void ViewFocusSwitched(MCPlatformWindowRef window, uint32_t id) override
+	void ViewFocusSwitched(OXTPlatformWindowRef window, uint32_t id) override
 	{
-		MCPlatformHandleViewFocusSwitched(window, id);
+		OXTPlatformHandleViewFocusSwitched(window, id);
 	}
 #endif // FEATURE_PLATFORM_WINDOW
 };
 
 } // namespace
 
-void MCEngineConnectPlatform(void)
+void OXTEngineConnectPlatform(void)
 {
 	static EnginePlatformHost s_platform;
-	MCPlatformSetHost(&s_platform);
+	OXTPlatformSetHost(&s_platform);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

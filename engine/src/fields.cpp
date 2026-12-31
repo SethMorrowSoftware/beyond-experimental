@@ -33,7 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "card.h"
 #include "cdata.h"
 #include "field.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "paragraf.h"
 #include "scrolbar.h"
 #include "control-host.h"
@@ -55,7 +55,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <algorithm>
 #include <vector>
 
-const char * const MCliststylestrings[] =
+const char * const OXTliststylestrings[] =
 {
 	"",
 	"disc",
@@ -70,10 +70,10 @@ const char * const MCliststylestrings[] =
 	nil
 };
 
-Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
-                        Sort_type dir, Sort_type form, MCExpression *by)
+Exec_stat OXTField::sort(OXTExecContext &ctxt, uint4 parid, Chunk_term type,
+                        Sort_type dir, Sort_type form, OXTExpression *by)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (flags & F_SHARED_TEXT)
         parid = 0;
@@ -87,14 +87,14 @@ Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
     // SN-2014-09-17: [[ Bug 13461 ]] CT_LINE and CT_PARAGRAPH are equivalent in
     // the way they don't modify the content of the paragraphs
 	// OXT-Beyond: (a function that says what to sort by can delete the field)
-	MCObjectHandle t_there(this);
+	OXTObjectHandle t_there(this);
 	
 	if (type != CT_PARAGRAPH && type != CT_LINE)
 	{
 		// MW-2012-02-21: [[ FieldExport ]] Use the new text export method.
-        MCAutoStringRef t_text_string, t_sorted;
+        OXTAutoStringRef t_text_string, t_sorted;
 		exportastext(parid, 0, INT32_MAX, &t_text_string);
-        if (!MCStringsExecSortContainer(ctxt, *t_text_string, type, dir, form, by, &t_sorted) ||
+        if (!OXTStringsExecSortContainer(ctxt, *t_text_string, type, dir, form, by, &t_sorted) ||
             !t_there.IsValid())
             return ES_ERROR;
         
@@ -102,15 +102,15 @@ Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
         return ES_NORMAL;
 	}
 
-    MCAutoArrayZeroedNonPod<MCSortnode> items;
+    OXTAutoArrayZeroedNonPod<OXTSortnode> items;
 	uint4 nitems = 0;
-    auto t_get_lines = [this, parid](void) -> MCParagraph * {
+    auto t_get_lines = [this, parid](void) -> OXTParagraph * {
         if (opened && parid == 0)
             return paragraphs;
         return getcarddata(fdata, parid, True)->getparagraphs();
     };
-	MCParagraph *pgptr = t_get_lines();
-	std::vector<MCParagraph *> t_lines;
+	OXTParagraph *pgptr = t_get_lines();
+	std::vector<OXTParagraph *> t_lines;
     
     // MW-2008-02-29: [[ Bug 5763 ]] The crash report seems to suggest a problem with
     //   a NULL-pointer access on a paragraph - this is the only place I can see this
@@ -119,30 +119,30 @@ Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
     {
         // OXT-Beyond: all of the lines before the first is asked about, as a
         //   function that says what to sort by can change the text of the field
-        MCParagraph *tpgptr = pgptr;
+        OXTParagraph *tpgptr = pgptr;
         do
         {
             t_lines.push_back(tpgptr);
             tpgptr = tpgptr->next();
         }
         while (tpgptr != pgptr);
-        MCAutoStringRefArray t_strings;
+        OXTAutoStringRefArray t_strings;
         /* UNCHECKED */ t_strings.New(t_lines.size());
         for (size_t i = 0; i < t_lines.size(); i++)
-            /* UNCHECKED */ MCStringCopy(t_lines[i]->GetInternalStringRef(), t_strings[i]);
+            /* UNCHECKED */ OXTStringCopy(t_lines[i]->GetInternalStringRef(), t_strings[i]);
         items.Extend(t_lines.size());
         
-        extern void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems, int form, MCValueRef p_input, MCExpression *by, MCErrorKeyCapture *p_capture);
+        extern void OXTStringsSortAddItem(OXTExecContext &ctxt, OXTSortnode *items, uint4 &nitems, int form, OXTValueRef p_input, OXTExpression *by, OXTErrorKeyCapture *p_capture);
         
         // QC 24321: when the sort ends in an error, the first failing
         // key's lines are added to it (mcerror.h)
-        MCErrorKeyCapture t_capture;
+        OXTErrorKeyCapture t_capture;
         for (size_t i = 0; i < t_lines.size(); i++)
         {
             // (an empty line at the end stays there)
-            if (i + 1 == t_lines.size() && MCStringIsEmpty(t_strings[i]))
+            if (i + 1 == t_lines.size() && OXTStringIsEmpty(t_strings[i]))
                 break;
-            MCStringsSortAddItem(ctxt, items.Ptr(), nitems, form, t_strings[i], by, by != nil ? &t_capture : nil);
+            OXTStringsSortAddItem(ctxt, items.Ptr(), nitems, form, t_strings[i], by, by != nil ? &t_capture : nil);
             items[nitems - 1].data = (void *)t_lines[i];
         }
         t_capture . Finish(ctxt);
@@ -154,9 +154,9 @@ Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
         return ES_ERROR;
     if (by != NULL && pgptr != NULL)
     {
-        std::vector<MCParagraph *> t_lines_now;
+        std::vector<OXTParagraph *> t_lines_now;
         pgptr = t_get_lines();
-        MCParagraph *tpgptr = pgptr;
+        OXTParagraph *tpgptr = pgptr;
         if (tpgptr != NULL)
             do
             {
@@ -168,22 +168,22 @@ Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
         {
             std::sort(t_lines_now.begin(), t_lines_now.end());
             for (uint4 i = 0; i < nitems; i++)
-                if (!std::binary_search(t_lines_now.begin(), t_lines_now.end(), (MCParagraph *)items[i].data))
+                if (!std::binary_search(t_lines_now.begin(), t_lines_now.end(), (OXTParagraph *)items[i].data))
                     items[i].data = NULL;
         }
     }
     
-    extern void MCStringsSort(MCSortnode *p_items, uint4 nitems, Sort_type p_dir, Sort_type p_form, MCStringOptions p_options);
+    extern void OXTStringsSort(OXTSortnode *p_items, uint4 nitems, Sort_type p_dir, Sort_type p_form, OXTStringOptions p_options);
 
-    MCStringsSort(items.Ptr(), nitems, dir, form, ctxt . GetStringComparisonType());
+    OXTStringsSort(items.Ptr(), nitems, dir, form, ctxt . GetStringComparisonType());
     
     if (nitems > 0)
 	{
-		MCParagraph *newparagraphs = NULL;
+		OXTParagraph *newparagraphs = NULL;
 		uint4 i;
 		for (i = 0 ; i < nitems ; i++)
 		{
-			MCParagraph *tpgptr = (MCParagraph *)items[i].data;
+			OXTParagraph *tpgptr = (OXTParagraph *)items[i].data;
 			if (tpgptr == NULL)
 				continue;
 			tpgptr->remove(pgptr);
@@ -207,8 +207,8 @@ Exec_stat MCField::sort(MCExecContext &ctxt, uint4 parid, Chunk_term type,
 	return ES_NORMAL;
 }
 
-Boolean MCField::find(MCExecContext &ctxt, uint4 cardid, Find_mode mode,
-                      MCStringRef tofind, Boolean first)
+Boolean OXTField::find(OXTExecContext &ctxt, uint4 cardid, Find_mode mode,
+                      OXTStringRef tofind, Boolean first)
 {
 	if (fdata == NULL || flags & F_F_DONT_SEARCH)
 		return False;
@@ -220,14 +220,14 @@ Boolean MCField::find(MCExecContext &ctxt, uint4 cardid, Find_mode mode,
 	else if (cardid == 0)
         cardid = getcard()->getid();
     
-	MCCdata *tptr = fdata;
+	OXTCdata *tptr = fdata;
 	do
 	{
 		if (tptr->getid() == cardid)
 		{
-			MCParagraph *paragraphptr = tptr->getparagraphs();
-			MCParagraph *tpgptr = paragraphptr;
-			findex_t flength = MCStringGetLength(tofind);
+			OXTParagraph *paragraphptr = tptr->getparagraphs();
+			OXTParagraph *tpgptr = paragraphptr;
+			findex_t flength = OXTStringGetLength(tofind);
 			findex_t toffset, oldoffset;
 			if (first && foundlength != 0)
 			{
@@ -239,10 +239,10 @@ Boolean MCField::find(MCExecContext &ctxt, uint4 cardid, Find_mode mode,
 				toffset = oldoffset = 0;
 			do
 			{
-				uindex_t t_length = MCStringGetLength(tpgptr->GetInternalStringRef());
-				MCRange t_range, t_where;
-				t_range = MCRangeMakeMinMax(oldoffset, t_length);
-				while (MCStringFind(tpgptr->GetInternalStringRef(), t_range, tofind, 
+				uindex_t t_length = OXTStringGetLength(tpgptr->GetInternalStringRef());
+				OXTRange t_range, t_where;
+				t_range = OXTRangeMakeMinMax(oldoffset, t_length);
+				while (OXTStringFind(tpgptr->GetInternalStringRef(), t_range, tofind, 
 									ctxt.GetStringComparisonType(),
 									&t_where))
 				{
@@ -287,7 +287,7 @@ Boolean MCField::find(MCExecContext &ctxt, uint4 cardid, Find_mode mode,
 								if (foundfield && foundfield != this)
 									foundfield->clearfound();
 								foundoffset = toffset + t_where.offset;
-								foundlength = MCStringGetLength(tofind);
+								foundlength = OXTStringGetLength(tofind);
 								foundfield = this;
 							}
 							return True;
@@ -301,7 +301,7 @@ Boolean MCField::find(MCExecContext &ctxt, uint4 cardid, Find_mode mode,
 							if (foundfield && foundfield != this)
 								foundfield->clearfound();
 							foundoffset = toffset + t_where.offset;
-							foundlength = MCStringGetLength(tofind);
+							foundlength = OXTStringGetLength(tofind);
 							foundfield = this;
 						}
 						// Fall through...
@@ -325,7 +325,7 @@ Boolean MCField::find(MCExecContext &ctxt, uint4 cardid, Find_mode mode,
 	return False;
 }
 
-void MCField::verifyindex(MCParagraph *top, findex_t &si, bool p_is_end)
+void OXTField::verifyindex(OXTParagraph *top, findex_t &si, bool p_is_end)
 {
 	// Does nothing at the moment
 	// TODO: this will become useful again for surrogate pairs
@@ -333,11 +333,11 @@ void MCField::verifyindex(MCParagraph *top, findex_t &si, bool p_is_end)
 
 // MW-2012-02-08: [[ Field Indices ]] If 'index' is non-nil then we return the
 //   1-based index of the paragraph that si resides in.
-MCParagraph *MCField::indextoparagraph(MCParagraph *top, findex_t &si, findex_t &ei, findex_t* index)
+OXTParagraph *OXTField::indextoparagraph(OXTParagraph *top, findex_t &si, findex_t &ei, findex_t* index)
 {
 	int4 t_index;
 	findex_t l = top->gettextlengthcr();
-	MCParagraph *pgptr = top;
+	OXTParagraph *pgptr = top;
 	t_index = 1;
 	while (si >= l)
 	{
@@ -359,10 +359,10 @@ MCParagraph *MCField::indextoparagraph(MCParagraph *top, findex_t &si, findex_t 
 }
 
 #if TO_REMOVE
-int32_t MCField::mapnativeindex(uint4 parid, int32_t p_native_index, bool p_is_end)
+int32_t OXTField::mapnativeindex(uint4 parid, int32_t p_native_index, bool p_is_end)
 {
 	// Resolve the correct collection of paragraphs.
-	MCParagraph *t_paragraphs;
+	OXTParagraph *t_paragraphs;
 	t_paragraphs = resolveparagraphs(parid);
 	if (t_paragraphs == nil)
 		return p_native_index;
@@ -370,7 +370,7 @@ int32_t MCField::mapnativeindex(uint4 parid, int32_t p_native_index, bool p_is_e
 	int32_t t_index;
 	t_index = 0;
 	
-	MCParagraph *t_paragraph;
+	OXTParagraph *t_paragraph;
 	t_paragraph = t_paragraphs;
 	do
 	{
@@ -393,14 +393,14 @@ int32_t MCField::mapnativeindex(uint4 parid, int32_t p_native_index, bool p_is_e
 }
 #endif
 
-findex_t MCField::getpgsize(MCParagraph *pgptr)
+findex_t OXTField::getpgsize(OXTParagraph *pgptr)
 {
 	if (pgptr == NULL)
 		pgptr = paragraphs;
 	// The templateField has none
 	if (pgptr == NULL)
 		return 0;
-	MCParagraph *tpgptr = pgptr;
+	OXTParagraph *tpgptr = pgptr;
 	findex_t length = 0;
 	do
 	{
@@ -412,15 +412,15 @@ findex_t MCField::getpgsize(MCParagraph *pgptr)
 }
 
 // SN-2014-06-23: [[ Bug 12303 ]] Refactoring of the bugfix: new param added
-void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, bool p_preserve_zero_length_styles)
+void OXTField::setparagraphs(OXTParagraph *newpgptr, uint4 parid, bool p_preserve_zero_length_styles)
 {
     setparagraphs(newpgptr, parid, INTEGER_MIN, INTEGER_MIN, p_preserve_zero_length_styles);
 }
 
 // SN-2014-06-23: [[ Bug 12303 ]] Refactoring of the bugfix: new param added
-void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start, findex_t p_end, bool p_preserve_zero_length_styles)
+void OXTField::setparagraphs(OXTParagraph *newpgptr, uint4 parid, findex_t p_start, findex_t p_end, bool p_preserve_zero_length_styles)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (flags & F_SHARED_TEXT)
 		parid = 0;
@@ -439,7 +439,7 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start
 	// text as it was. The handlers of the messages about that ran when its
 	// paragraphs were closed: when one asked how high a line is, the engine
 	// crashed.
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	if (!t_whole && (state & CS_KFOCUSED) != 0)
 	{
 		kunfocus();
@@ -458,8 +458,8 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start
 	// is open, until the field was closed again.
 	uint4 oc = 0;
 	bool t_was_dragdest, t_was_dragsource;
-	t_was_dragdest = MCDragDropGetDestination() . IsBoundTo(this);
-	t_was_dragsource = MCDragDropGetSource() . IsBoundTo(this);
+	t_was_dragdest = OXTDragDropGetDestination() . IsBoundTo(this);
+	t_was_dragsource = OXTDragDropGetSource() . IsBoundTo(this);
 	if (!t_whole)
 	{
 		while (opened)
@@ -469,9 +469,9 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start
 		}
 	}
     
-	MCCdata *fptr = getcarddata(fdata, parid, True);
-	MCParagraph *pgptr = fptr->getparagraphs();
-    MCParagraph *t_old_pgptr;
+	OXTCdata *fptr = getcarddata(fdata, parid, True);
+	OXTParagraph *pgptr = fptr->getparagraphs();
+    OXTParagraph *t_old_pgptr;
 
 	if (opened && fptr == fdata)
 		closeparagraphs(pgptr);
@@ -488,7 +488,7 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start
     {
         while (paragraphs != NULL)
         {
-            MCParagraph *tpgptr = paragraphs->remove(paragraphs);
+            OXTParagraph *tpgptr = paragraphs->remove(paragraphs);
             delete tpgptr;
         }
         paragraphs = newpgptr;
@@ -498,10 +498,10 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start
     else
     {
         // delete the text to be replaced
-        settextindex(parid, p_start, p_end, kMCEmptyString, False);
+        settextindex(parid, p_start, p_end, kOXTEmptyString, False);
         
-        MCParagraph *t_lastpgptr;
-        MCParagraph *t_insert_paragraph;
+        OXTParagraph *t_lastpgptr;
+        OXTParagraph *t_insert_paragraph;
         // Fetch the paragraph in which to insert the new paragraphs (and update the position)
         t_insert_paragraph = indextoparagraph(paragraphs, p_start, p_end);
 
@@ -541,9 +541,9 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start
         // MW-2012-09-07: [[ 10374 ]] Make sure we preseve the drag* vars since
         //   closing and opening the field will clear them.
         if (t_was_dragsource)
-            MCDragDropSetSource(this);
+            OXTDragDropSetSource(this);
         if (t_was_dragdest)
-            MCDragDropSetDestination(this);
+            OXTDragDropSetDestination(this);
 
         if (oldstate & CS_KFOCUSED)
             kfocus();
@@ -556,7 +556,7 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start
 
 
 	// MW-2008-03-13: [[ Bug 5383 ]] Crash when saving after initiating a URL download
-	//   Here it is important to 'setparagraphs' on the MCCdata object *before* opening. This
+	//   Here it is important to 'setparagraphs' on the OXTCdata object *before* opening. This
 	//   is because it is possible for URL downloads to be initiated in openparagraphs, which 
 	//   allow messages to be processed which allows a save to occur and its important that
 	//   the field be in a consistent state.
@@ -582,7 +582,7 @@ void MCField::setparagraphs(MCParagraph *newpgptr, uint4 parid, findex_t p_start
 // is selected, that is what scripts are told: with autoTab, kfocus has selected
 // all of the text, and a handler of openField can have selected anything. The
 // other lines went on being shown as selected, for good, as nothing knew of it.
-void MCField::reopenedparagraphs()
+void OXTField::reopenedparagraphs()
 {
 	findex_t si = 0;
 	findex_t ei = 0;
@@ -591,7 +591,7 @@ void MCField::reopenedparagraphs()
 	{
 		t_selected = paragraphs->isselection();
 		paragraphs->getselectionindex(si, ei);
-		MCParagraph *pgptr = paragraphs;
+		OXTParagraph *pgptr = paragraphs;
 		do
 		{
 			pgptr->setselectionindex(PARAGRAPH_MAX_LEN, PARAGRAPH_MAX_LEN, False, False);
@@ -611,25 +611,25 @@ void MCField::reopenedparagraphs()
 	}
 }
 
-Exec_stat MCField::settext(uint4 parid, MCStringRef p_text, Boolean formatted)
+Exec_stat OXTField::settext(uint4 parid, OXTStringRef p_text, Boolean formatted)
 {
 	state &= ~CS_CHANGED;
 	if (opened)
 	{
-		if (MCUndoGetState(this) != nil)
-			MCUndoForget();
+		if (OXTUndoGetState(this) != nil)
+			OXTUndoForget();
 		clearfound();
 		fdata->setparagraphs(paragraphs);
 		unselect(False, True);
     }
 
-	MCParagraph *pgptr = NULL;
-    if (MCStringGetLength(p_text))
+	OXTParagraph *pgptr = NULL;
+    if (OXTStringGetLength(p_text))
     {
         uindex_t t_text_length;
         uindex_t t_start;
 
-        t_text_length = MCStringGetLength(p_text);
+        t_text_length = OXTStringGetLength(p_text);
         t_start = 0;
 
 		while (True)
@@ -640,9 +640,9 @@ Exec_stat MCField::settext(uint4 parid, MCStringRef p_text, Boolean formatted)
 			if (formatted)
                 while (t_pos < t_text_length)
 				{
-                    if (MCStringFirstIndexOfChar(p_text, '\n', t_pos, kMCStringOptionCompareExact, t_pos))
+                    if (OXTStringFirstIndexOfChar(p_text, '\n', t_pos, kOXTStringOptionCompareExact, t_pos))
                     {
-                        if (MCStringGetCharAtIndex(p_text, t_pos + 1) == '\n')
+                        if (OXTStringGetCharAtIndex(p_text, t_pos + 1) == '\n')
                             break;
                         else
                             ++t_pos;
@@ -652,26 +652,26 @@ Exec_stat MCField::settext(uint4 parid, MCStringRef p_text, Boolean formatted)
 				}
 			else
             {
-                if (!MCStringFirstIndexOfChar(p_text, '\n', t_start, kMCStringOptionCompareExact, t_pos))
+                if (!OXTStringFirstIndexOfChar(p_text, '\n', t_start, kOXTStringOptionCompareExact, t_pos))
                     t_pos = t_text_length;
             }
 
             if (t_pos > PARAGRAPH_MAX_LEN - 2)
                 t_pos = PARAGRAPH_MAX_LEN - 2;
 
-            MCStringRef t_paragraph_text;
+            OXTStringRef t_paragraph_text;
             if (t_pos != t_start)
-                MCStringCopySubstring(p_text, MCRangeMakeMinMax(t_start, t_pos), t_paragraph_text);
+                OXTStringCopySubstring(p_text, OXTRangeMakeMinMax(t_start, t_pos), t_paragraph_text);
             else
-                t_paragraph_text = MCValueRetain(kMCEmptyString);
+                t_paragraph_text = OXTValueRetain(kOXTEmptyString);
 
             if (formatted)
             {
-                /* UNCHECKED */ MCStringMutableCopyAndRelease(t_paragraph_text, t_paragraph_text);
-                MCStringFindAndReplaceChar(t_paragraph_text, '\n', ' ', kMCStringOptionCompareExact);
+                /* UNCHECKED */ OXTStringMutableCopyAndRelease(t_paragraph_text, t_paragraph_text);
+                OXTStringFindAndReplaceChar(t_paragraph_text, '\n', ' ', kOXTStringOptionCompareExact);
 			}
 
-			MCParagraph *tpgptr = new (nothrow) MCParagraph;
+			OXTParagraph *tpgptr = new (nothrow) OXTParagraph;
 			tpgptr->setparent(this);
 			tpgptr->appendto(pgptr);
 
@@ -680,7 +680,7 @@ Exec_stat MCField::settext(uint4 parid, MCStringRef p_text, Boolean formatted)
             // SN-2014-01-17: [[ Unicodification ]] Now input is directly handled as a unicode input
             tpgptr->settext(t_paragraph_text);
 
-            MCValueRelease(t_paragraph_text);
+            OXTValueRelease(t_paragraph_text);
 
             if (t_pos < t_text_length)
 			{
@@ -695,7 +695,7 @@ Exec_stat MCField::settext(uint4 parid, MCStringRef p_text, Boolean formatted)
 	}
 	else
 	{
-		pgptr = new (nothrow) MCParagraph;
+		pgptr = new (nothrow) OXTParagraph;
 		pgptr->setparent(this);
 	}
 	setparagraphs(pgptr, parid);
@@ -709,28 +709,28 @@ Exec_stat MCField::settext(uint4 parid, MCStringRef p_text, Boolean formatted)
 // On output we return the paragraph in which si is placed, and (si, ei) is
 // relative to it.
 // We also verify that (si, ei) fall on character boundaries.
-MCParagraph *MCField::verifyindices(MCParagraph *p_top, findex_t& si, findex_t& ei)
+OXTParagraph *OXTField::verifyindices(OXTParagraph *p_top, findex_t& si, findex_t& ei)
 {
-	MCParagraph *t_start_pg;
+	OXTParagraph *t_start_pg;
 	t_start_pg = indextoparagraph(p_top, si, ei);
 
 	return t_start_pg;
 }
 
-Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringRef p_text, Boolean undoing, MCFieldStylingMode p_styling_mode)
+Exec_stat OXTField::settextindex(uint4 parid, findex_t si, findex_t ei, OXTStringRef p_text, Boolean undoing, OXTFieldStylingMode p_styling_mode)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	state &= ~CS_CHANGED;
 	if (!undoing)
-		MCUndoForget();
+		OXTUndoForget();
     
 	if (flags & F_SHARED_TEXT)
 		parid = 0;
 	else if (parid == 0)
         parid = getcard()->getid();
     
-	MCCdata *fptr = getcarddata(fdata, parid, True);
+	OXTCdata *fptr = getcarddata(fdata, parid, True);
 	if (opened && fptr == fdata && focusedparagraph != NULL)
 	{
 		clearfound();
@@ -749,12 +749,12 @@ Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringR
 	}
     findex_t oldsi;
 
-    MCParagraph *toppgptr = fptr->getparagraphs();
+    OXTParagraph *toppgptr = fptr->getparagraphs();
 
     // 'put after' puts at PARAGRAPH_MAX_LEN...
     if (si == PARAGRAPH_MAX_LEN)
     {
-        MCParagraph* t_paragraph;
+        OXTParagraph* t_paragraph;
         t_paragraph = fptr -> getparagraphs();
         oldsi = 0;
         // Loop up to the penultimate paragraph
@@ -769,7 +769,7 @@ Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringR
     else
         oldsi = si;
 
-	MCParagraph *pgptr;
+	OXTParagraph *pgptr;
 	pgptr = verifyindices(toppgptr, si, ei);
 
 	// The end can be beyond the end of the text: in "delete line 1 of field 1 and
@@ -779,12 +779,12 @@ Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringR
 		// In a text of one paragraph, what is beyond its end has always been taken from
 		// its start: with the text "one two", "delete word 1 of field 1 and word 2 of
 		// field 1" leaves nothing. There is no more to take than what is left of it.
-		ei = MCU_min(ei, si + pgptr->gettextlengthcr());
+		ei = OXTU_min(ei, si + pgptr->gettextlengthcr());
 	}
 	else
 	{
 		// In a longer one it is the end of the text, as in a variable
-		MCParagraph *t_end_pgptr = pgptr;
+		OXTParagraph *t_end_pgptr = pgptr;
 		findex_t t_end_offset = 0;
 		while (ei > t_end_offset + t_end_pgptr->gettextlength())
 		{
@@ -803,7 +803,7 @@ Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringR
 	bool t_affect_many;
 	t_affect_many = false;
 	
-	MCParagraph *t_initial_pgptr;
+	OXTParagraph *t_initial_pgptr;
 	t_initial_pgptr = pgptr;
 	
 	int32_t t_initial_height = 0;
@@ -813,16 +813,16 @@ Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringR
     if (si < ei)
 	{
         // MW-2014-05-28: [[ Bug 11928 ]] Reworked code here so that it is the same as
-        //   MCField::deleteselection (makes sure paragraph styles work the same way
+        //   OXTField::deleteselection (makes sure paragraph styles work the same way
         //   when deleting a paragraph break).
-		MCParagraph *saveparagraph = pgptr;
+		OXTParagraph *saveparagraph = pgptr;
 		int4 savey = 0;
 		if (opened && pgptr == paragraphs)
 			savey = paragraphtoy(saveparagraph);
         
         // First delete the portion of the first paragraph in the range.
         int4 tei;
-        tei = MCMin(ei, pgptr -> gettextlength());
+        tei = OXTMin(ei, pgptr -> gettextlength());
 		
 		// Pass through the first style preservation flag. This will leave us with
 		// a zero length block at si (which finsertnew will extend).
@@ -841,7 +841,7 @@ Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringR
 			while (ei >= pgptr->gettextlengthcr())
 			{
 				ei -= pgptr->gettextlengthcr();
-				MCParagraph *tpgptr = pgptr->remove
+				OXTParagraph *tpgptr = pgptr->remove
 				                      (pgptr);
 				if (tpgptr == curparagraph)
 				{
@@ -891,7 +891,7 @@ Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringR
 	
 	// MW-2012-02-13: [[ Block Unicode ]] Use the new finsert method in native mode.
 	// MW-2012-02-23: [[ PutUnicode ]] Pass through the encoding to finsertnew.
-	if (!MCStringIsEmpty(p_text))
+	if (!OXTStringIsEmpty(p_text))
 	{
 		// MW-2013-10-24: [[ FasterField ]] If finsertnew() returns true then multiple
 		//   paragraphs were created, so we've affected many.
@@ -901,7 +901,7 @@ Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringR
 
 	if (opened && fptr == fdata)
     {
-        oldsi += MCStringGetLength(p_text);
+        oldsi += OXTStringGetLength(p_text);
         ei = oldsi;
         focusedparagraph = indextoparagraph(paragraphs, oldsi, ei);
 		if (state & CS_KFOCUSED)
@@ -952,16 +952,16 @@ Exec_stat MCField::settextindex(uint4 parid, findex_t si, findex_t ei, MCStringR
 
 // MW-2011-03-13: [[ Bug 9447 ]] Make sure we update linksi/linkei with the appropriate
 //   indices after stretching out the region.
-void MCField::getlinkdata(MCRectangle &lrect, MCBlock *&sb, MCBlock *&eb)
+void OXTField::getlinkdata(OXTRectangle &lrect, OXTBlock *&sb, OXTBlock *&eb)
 {
 	findex_t si, ei;
 	si = linksi;
 	ei = linkei;
 	int2 maxx;
-	MCParagraph *sptr = indextoparagraph(paragraphs, si, ei);
+	OXTParagraph *sptr = indextoparagraph(paragraphs, si, ei);
 	linksi -= si;
 	linkei -= si;
-	ei = MCU_min(ei, sptr->gettextlengthcr());
+	ei = OXTU_min(ei, sptr->gettextlengthcr());
 	sb = sptr->indextoblock(si, False);
 	if (!sb->islink())
 	{
@@ -1004,7 +1004,7 @@ void MCField::getlinkdata(MCRectangle &lrect, MCBlock *&sb, MCBlock *&eb)
 	lrect.x += getcontentx();
 }
 
-void MCField::marklink(bool p_marked)
+void OXTField::marklink(bool p_marked)
 {
 	linkmarked = p_marked;
 
@@ -1014,7 +1014,7 @@ void MCField::marklink(bool p_marked)
 
 	if (linkstart != nullptr)
 	{
-		MCBlock *bptr = linkstart;
+		OXTBlock *bptr = linkstart;
 		do
 		{
 			bptr->sethilite(p_marked);
@@ -1032,10 +1032,10 @@ void MCField::marklink(bool p_marked)
 	        && (linkstart == nullptr
 	            || linkend->GetOffset() + linkend->GetLength() - linkstart->GetOffset() != linkei - linksi))
 	{
-		MCParagraph *pgptr = paragraphs;
+		OXTParagraph *pgptr = paragraphs;
 		do
 		{
-			MCBlock *bptr = pgptr->getblocks();
+			OXTBlock *bptr = pgptr->getblocks();
 			do
 			{
 				bptr->sethilite(False);
@@ -1049,7 +1049,7 @@ void MCField::marklink(bool p_marked)
 	}
 }
 
-bool MCField::clicklink(MCStringRef& r_clicked)
+bool OXTField::clicklink(OXTStringRef& r_clicked)
 {
 	if (!linkfield.IsBoundTo(this))
 		return false;
@@ -1058,10 +1058,10 @@ bool MCField::clicklink(MCStringRef& r_clicked)
 	if (t_clicked)
 	{
 		marklink(false);
-		MCStringRef t_link_text = nullptr;
+		OXTStringRef t_link_text = nullptr;
 		if (linkstart != nullptr)
 		{
-			MCBlock *bptr = linkstart;
+			OXTBlock *bptr = linkstart;
 			do
 			{
 				bptr->setvisited();
@@ -1071,15 +1071,15 @@ bool MCField::clicklink(MCStringRef& r_clicked)
 			t_link_text = linkstart->getlinktext();
 		}
 		if (t_link_text != nullptr)
-			r_clicked = MCValueRetain(t_link_text);
+			r_clicked = OXTValueRetain(t_link_text);
 		else if (!returntext(linksi, linkei, r_clicked))
-			r_clicked = MCValueRetain(kMCEmptyString);
+			r_clicked = OXTValueRetain(kOXTEmptyString);
 	}
 	forgetlink();
 	return t_clicked;
 }
 
-void MCField::forgetlink(void)
+void OXTField::forgetlink(void)
 {
 	if (linkmarked && linkfield.IsValid())
 		linkfield->marklink(false);
@@ -1088,24 +1088,24 @@ void MCField::forgetlink(void)
 	linkstart = linkend = nullptr;
 }
 
-void MCField::forgetlinkblock(MCBlock *p_block)
+void OXTField::forgetlinkblock(OXTBlock *p_block)
 {
 	if (p_block == linkstart || p_block == linkend)
 		linkstart = linkend = nullptr;
 }
 
 // MW-2008-01-30: [[ Bug 5754 ]] If update is true the new selection will be
-//   updated - this is used by MCDispatch::dodrop to ensure dropped text is
+//   updated - this is used by OXTDispatch::dodrop to ensure dropped text is
 //   rendered selected.
-Exec_stat MCField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean update)
+Exec_stat OXTField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean update)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (!opened || !(flags & F_TRAVERSAL_ON))
 		return ES_NORMAL;
 
 	// A handler of the messages about the focus may delete the field
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	if (activefield)
 	{
 		if (activefield != this && focus && !(state & CS_KFOCUSED))
@@ -1119,7 +1119,7 @@ Exec_stat MCField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean upda
 	}
 	if (focus && !(state & CS_KFOCUSED))
 	{
-		MCControlGetHost() -> SetKeyFocus(getstack(), this);
+		OXTControlGetHost() -> SetKeyFocus(getstack(), this);
 		if (!(state & CS_KFOCUSED) || isdeleted())
 			return ES_NORMAL;
 
@@ -1128,7 +1128,7 @@ Exec_stat MCField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean upda
 		// for good: nothing knew of it any more.
 		if (firstparagraph != NULL && !(flags & F_LIST_BEHAVIOR))
 		{
-			MCParagraph *t_selected;
+			OXTParagraph *t_selected;
 			t_selected = firstparagraph;
 			for(;;)
 			{
@@ -1146,7 +1146,7 @@ Exec_stat MCField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean upda
 		activefield = this;
 	removecursor();
 	
-	MCParagraph *pgptr;
+	OXTParagraph *pgptr;
 	pgptr = verifyindices(paragraphs, si, ei);
 	
 	firstparagraph = pgptr;
@@ -1157,7 +1157,7 @@ Exec_stat MCField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean upda
 	do
 	{
 		l = pgptr->gettextlengthcr();
-		pgptr->setselectionindex(si, MCU_min(ei, l-1),
+		pgptr->setselectionindex(si, OXTU_min(ei, l-1),
 		                         pgptr != firstparagraph, ei > l);
 		if (flags & F_LIST_BEHAVIOR)
 			pgptr->sethilite(True);
@@ -1184,10 +1184,10 @@ Exec_stat MCField::seltext(findex_t si, findex_t ei, Boolean focus, Boolean upda
 	return ES_NORMAL;
 }
 
-uint2 MCField::hilitedline()
+uint2 OXTField::hilitedline()
 {
 	uint2 line = 0;
-	MCParagraph *pgptr = paragraphs;
+	OXTParagraph *pgptr = paragraphs;
 	do
 	{
 		line++;
@@ -1199,14 +1199,14 @@ uint2 MCField::hilitedline()
 	return line;
 }
 
-void MCField::hilitedlines(MCAutoArray<uint32_t>& r_lines)
+void OXTField::hilitedlines(OXTAutoArray<uint32_t>& r_lines)
 {
 	if (!opened || !(flags & F_LIST_BEHAVIOR))
 		return;
     
 	uinteger_t line = 0;
 
-	MCParagraph *pgptr = paragraphs;
+	OXTParagraph *pgptr = paragraphs;
 	do
 	{
 		line++;
@@ -1219,14 +1219,14 @@ void MCField::hilitedlines(MCAutoArray<uint32_t>& r_lines)
 	while (pgptr != paragraphs);
 }
 
-Exec_stat MCField::sethilitedlines(const uint32_t *p_lines, uint32_t p_line_count, Boolean forcescroll)
+Exec_stat OXTField::sethilitedlines(const uint32_t *p_lines, uint32_t p_line_count, Boolean forcescroll)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (flags & F_LIST_BEHAVIOR)
 	{
 		uint4 line = 0;
-		MCParagraph *pgptr = paragraphs;
+		OXTParagraph *pgptr = paragraphs;
 		Boolean done = False;
 		do
 		{
@@ -1267,14 +1267,14 @@ Exec_stat MCField::sethilitedlines(const uint32_t *p_lines, uint32_t p_line_coun
 	return ES_NORMAL;
 }
 
-void MCField::hiliteline(int2 x, int2 y)
+void OXTField::hiliteline(int2 x, int2 y)
 {
-	MCRectangle frect = getfrect();
+	OXTRectangle frect = getfrect();
 	if (x < frect.x || x > frect.x + frect.width
 	        || y < frect.y || y > frect.y + frect.height)
 		return;
 	uint2 cy = y - rect.y;
-	MCParagraph *pgptr = paragraphs;
+	OXTParagraph *pgptr = paragraphs;
 	while (pgptr != curparagraph)
 	{
 		pgptr->sethilite(False);
@@ -1314,52 +1314,52 @@ void MCField::hiliteline(int2 x, int2 y)
 	}
 }
 
-bool MCField::locchar(Boolean click, MCStringRef& r_string)
+bool OXTField::locchar(Boolean click, OXTStringRef& r_string)
 {
 	findex_t si, ei;
 	if (locmark(False, False, click, True, True, si, ei))
 		return returntext(si, ei, r_string);
-	r_string = MCValueRetain(kMCEmptyString);
+	r_string = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-bool MCField::loccharchunk(Boolean click, MCStringRef& r_string)
+bool OXTField::loccharchunk(Boolean click, OXTStringRef& r_string)
 {
 	findex_t si, ei;
 	if (locmark(False, False, click, True, True, si, ei))
 		return returnchunk(si, ei, r_string);
-	r_string = MCValueRetain(kMCEmptyString);
+	r_string = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-bool MCField::locchunk(Boolean click, MCStringRef& r_string)
+bool OXTField::locchunk(Boolean click, OXTStringRef& r_string)
 {
 	findex_t si, ei;
 	if (locmark(False, True, click, True, True, si, ei))
 		return returnchunk(si, ei, r_string);
-	r_string = MCValueRetain(kMCEmptyString);
+	r_string = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-bool MCField::locline(Boolean click, MCStringRef& r_string)
+bool OXTField::locline(Boolean click, OXTStringRef& r_string)
 {
 	findex_t si, ei;
 	if (locmark(True, True, click, True, True, si, ei))
 		return returnline(si, ei, r_string);
-	r_string = MCValueRetain(kMCEmptyString);
+	r_string = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-bool MCField::loctext(Boolean click, MCStringRef& r_string)
+bool OXTField::loctext(Boolean click, OXTStringRef& r_string)
 {
 	findex_t si, ei;
 	if (locmark(False, True, click, True, True, si, ei))
 		return returntext(si, ei, r_string);
-	r_string = MCValueRetain(kMCEmptyString);
+	r_string = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 				 
-Boolean MCField::locmark(Boolean wholeline, Boolean wholeword,
+Boolean OXTField::locmark(Boolean wholeline, Boolean wholeword,
                          Boolean click, Boolean chunk, Boolean inc_cr, findex_t &si, findex_t &ei)
 {
 	int4 cx, cy;
@@ -1372,54 +1372,54 @@ Boolean MCField::locmark(Boolean wholeline, Boolean wholeword,
 	}
 	else
 	{
-		cx = MCInputGetMouseX();
-		cy = MCInputGetMouseY();
+		cx = OXTInputGetMouseX();
+		cy = OXTInputGetMouseY();
 	}
 
-	MCPoint p;
+	OXTPoint p;
 	p . x = cx;
 	p . y = cy;
 	
 	return locmarkpoint(p, wholeline, wholeword, chunk, inc_cr, si, ei);
 }
 
-bool MCField::foundchunk(MCStringRef& r_string)
+bool OXTField::foundchunk(OXTStringRef& r_string)
 {
 	findex_t si, ei;
 	if (foundmark(False, True, si, ei))
 		return returnchunk(si, ei, r_string);
-	r_string = MCValueRetain(kMCEmptyString);
+	r_string = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-bool MCField::foundline(MCStringRef& r_string)
+bool OXTField::foundline(OXTStringRef& r_string)
 {
 	findex_t si, ei;
 	if (foundmark(False, True, si, ei))
 		return returnline(si, ei, r_string);
-	r_string = MCValueRetain(kMCEmptyString);
+	r_string = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-bool MCField::foundloc(MCStringRef& r_string)
+bool OXTField::foundloc(OXTStringRef& r_string)
 {
 	findex_t si, ei;
 	if (foundmark(False, True, si, ei))
 		return returnloc(si, r_string);
-	r_string = MCValueRetain(kMCEmptyString);
+	r_string = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-bool MCField::foundtext(MCStringRef& r_string)
+bool OXTField::foundtext(OXTStringRef& r_string)
 {
 	findex_t si, ei;
 	if (foundmark(False, True, si, ei))
 		return returntext(si, ei, r_string);
-	r_string = MCValueRetain(kMCEmptyString);
+	r_string = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-Boolean MCField::foundmark(Boolean wholeline, Boolean inc_cr, findex_t &si, findex_t &ei)
+Boolean OXTField::foundmark(Boolean wholeline, Boolean inc_cr, findex_t &si, findex_t &ei)
 {
 	if (foundlength == 0)
 		return False;
@@ -1427,10 +1427,10 @@ Boolean MCField::foundmark(Boolean wholeline, Boolean inc_cr, findex_t &si, find
 	{
 		// OXT-Beyond: the paragraphs on the field's card, open or not (see
 		//   returnline)
-		MCParagraph *t_paragraphs = resolveparagraphs(0);
+		OXTParagraph *t_paragraphs = resolveparagraphs(0);
 		if (t_paragraphs == nil)
 			return False;
-		MCParagraph *pgptr = t_paragraphs;
+		OXTParagraph *pgptr = t_paragraphs;
 		si = 0;
 		while (si + pgptr->gettextlengthcr() <= foundoffset)
 		{
@@ -1449,61 +1449,61 @@ Boolean MCField::foundmark(Boolean wholeline, Boolean inc_cr, findex_t &si, find
 	return True;
 }
 
-bool MCField::selectedchunk(MCStringRef& r_string)
+bool OXTField::selectedchunk(OXTStringRef& r_string)
 {
 	findex_t si, ei;
 	if (selectedmark(False, si, ei, False, true))
 		return returnchunk(si, ei, r_string, true);
-	r_string = MCValueRetain(kMCEmptyString);
+	r_string = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-bool MCField::selectedline(MCStringRef& r_string)
+bool OXTField::selectedline(OXTStringRef& r_string)
 {
 	findex_t si, ei;
 	if (selectedmark(False, si, ei, False))
 		return returnline(si, ei, r_string);
-	r_string = MCValueRetain(kMCEmptyString);
+	r_string = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-bool MCField::selectedloc(MCStringRef& r_string)
+bool OXTField::selectedloc(OXTStringRef& r_string)
 {
 	findex_t si, ei;
 	if (selectedmark(False, si, ei, False))
 		return returnloc(si, r_string);
-	r_string = MCValueRetain(kMCEmptyString);
+	r_string = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-bool MCField::selectedtext(MCStringRef& r_string)
+bool OXTField::selectedtext(OXTStringRef& r_string)
 {
 	if (paragraphs == NULL) // never been opened
 	{
-		r_string = MCValueRetain(kMCEmptyString);
+		r_string = OXTValueRetain(kOXTEmptyString);
 		return true;
 	}
 	if (flags & F_LIST_BEHAVIOR)
 	{
-		MCParagraph *pgptr = paragraphs;
-		MCAutoListRef t_list;
-		if (!MCListCreateMutable('\n', &t_list))
+		OXTParagraph *pgptr = paragraphs;
+		OXTAutoListRef t_list;
+		if (!OXTListCreateMutable('\n', &t_list))
 			return false;
 		do
 		{
 			if (pgptr->gethilite())
 			{
-				MCAutoStringRef t_string;
+				OXTAutoStringRef t_string;
 				if (!pgptr -> copytextasstringref(&t_string))
 					return false;
-				if (!MCListAppend(*t_list, *t_string))
+				if (!OXTListAppend(*t_list, *t_string))
 					return false;
 			}
 			pgptr = pgptr->next();
 		}
 		while (pgptr != paragraphs);
 
-		if (!MCListCopyAsString(*t_list, r_string))
+		if (!OXTListCopyAsString(*t_list, r_string))
 			return false;
 
 		return true;
@@ -1513,7 +1513,7 @@ bool MCField::selectedtext(MCStringRef& r_string)
 		findex_t si, ei;
 		if (selectedmark(False, si, ei, False))
 			return returntext(si, ei, r_string);
-		r_string = MCValueRetain(kMCEmptyString);
+		r_string = OXTValueRetain(kOXTEmptyString);
 		return true;
 	}
 }
@@ -1522,13 +1522,13 @@ bool MCField::selectedtext(MCStringRef& r_string)
 // indices as a return value.
 // MW-2014-05-28: [[ Bug 11928 ]] The 'inc_cr' parameter is not necessary - this is determined
 //   by 'whole' - i.e. if 'whole' is true then select the whole paragraph inc CR.
-Boolean MCField::selectedmark(Boolean whole, int4 &si, int4 &ei, Boolean force, bool p_char_indices)
+Boolean OXTField::selectedmark(Boolean whole, int4 &si, int4 &ei, Boolean force, bool p_char_indices)
 {
     // SN-2014-04-03 selectedchunk return codepoint range instead of char range
-    MCRange t_cu_range;
-    MCRange t_char_range;
+    OXTRange t_cu_range;
+    OXTRange t_char_range;
     
-	MCParagraph *pgptr = paragraphs;
+	OXTParagraph *pgptr = paragraphs;
 	si = ei = 0;
 	if (flags & F_LIST_BEHAVIOR)
 	{
@@ -1583,7 +1583,7 @@ Boolean MCField::selectedmark(Boolean whole, int4 &si, int4 &ei, Boolean force, 
                 {
                     t_cu_range . offset = 0;
                     t_cu_range . length = s;
-                    MCStringUnmapIndices(focusedparagraph -> GetInternalStringRef(), kMCCharChunkTypeGrapheme, t_cu_range, t_char_range);
+                    OXTStringUnmapIndices(focusedparagraph -> GetInternalStringRef(), kOXTCharChunkTypeGrapheme, t_cu_range, t_char_range);
                     ei = si += t_char_range . length;
                 }
                 else
@@ -1605,7 +1605,7 @@ Boolean MCField::selectedmark(Boolean whole, int4 &si, int4 &ei, Boolean force, 
                 {
                     t_cu_range . offset = 0;
                     t_cu_range . length = s;
-                    MCStringUnmapIndices(pgptr -> GetInternalStringRef(), kMCCharChunkTypeGrapheme, t_cu_range, t_char_range);
+                    OXTStringUnmapIndices(pgptr -> GetInternalStringRef(), kOXTCharChunkTypeGrapheme, t_cu_range, t_char_range);
                     si += t_char_range . length;
                 }
                 else
@@ -1630,7 +1630,7 @@ Boolean MCField::selectedmark(Boolean whole, int4 &si, int4 &ei, Boolean force, 
                 {
                     t_cu_range . offset = 0;
                     t_cu_range . length = e;
-                    MCStringUnmapIndices(pgptr -> GetInternalStringRef(), kMCCharChunkTypeGrapheme, t_cu_range, t_char_range);
+                    OXTStringUnmapIndices(pgptr -> GetInternalStringRef(), kOXTCharChunkTypeGrapheme, t_cu_range, t_char_range);
                     ei += t_char_range . length;
                 }
                 else
@@ -1645,9 +1645,9 @@ Boolean MCField::selectedmark(Boolean whole, int4 &si, int4 &ei, Boolean force, 
 	return True;
 }
 
-bool MCField::returnchunk(findex_t p_si, findex_t p_ei, MCStringRef& r_chunk, bool p_char_indices)
+bool OXTField::returnchunk(findex_t p_si, findex_t p_ei, OXTStringRef& r_chunk, bool p_char_indices)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	uinteger_t t_number;
 	GetNumber(ctxt, 0, t_number);
 
@@ -1660,12 +1660,12 @@ bool MCField::returnchunk(findex_t p_si, findex_t p_ei, MCStringRef& r_chunk, bo
 	
 	const char *sptr = parent->gettype() == CT_CARD && getstack()->hcaddress()
 										 ? "char %d to %d of card field %d" : "char %d to %d of field %d";
-	return MCStringFormat(r_chunk, sptr, p_si + 1, p_ei, t_number);
+	return OXTStringFormat(r_chunk, sptr, p_si + 1, p_ei, t_number);
 }
 
-bool MCField::returnline(findex_t si, findex_t ei, MCStringRef& r_string)
+bool OXTField::returnline(findex_t si, findex_t ei, OXTStringRef& r_string)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	uinteger_t t_number;
 	GetNumber(ctxt, 0, t_number);
 
@@ -1676,10 +1676,10 @@ bool MCField::returnline(findex_t si, findex_t ei, MCStringRef& r_string)
 	//   with -ui or in a stack loaded but not shown) has only in its card
 	//   data: "paragraphs" is nil then, and "the foundLine" crashed. For an
 	//   open field resolveparagraphs(0) is "paragraphs", as before.
-	MCParagraph *pgptr = resolveparagraphs(0);
+	OXTParagraph *pgptr = resolveparagraphs(0);
 	if (pgptr == nil)
 	{
-		r_string = MCValueRetain(kMCEmptyString);
+		r_string = OXTValueRetain(kOXTEmptyString);
 		return true;
 	}
 	do
@@ -1693,7 +1693,7 @@ bool MCField::returnline(findex_t si, findex_t ei, MCStringRef& r_string)
 	{
 		const char *sptr = parent->gettype() == CT_CARD && getstack()->hcaddress()
 											 ? "line %d of card field %d" : "line %d of field %d";
-		return MCStringFormat(r_string, sptr, line, t_number);
+		return OXTStringFormat(r_string, sptr, line, t_number);
 	}
 	else
 	{
@@ -1707,41 +1707,41 @@ bool MCField::returnline(findex_t si, findex_t ei, MCStringRef& r_string)
 		while (offset < ei);
 		const char *sptr = parent->gettype() == CT_CARD && getstack()->hcaddress()
 											 ? "line %d to %d of card field %d" : "line %d to %d of field %d";
-		return MCStringFormat(r_string, sptr, line, endline, t_number);
+		return OXTStringFormat(r_string, sptr, line, endline, t_number);
 	}
 }
 
 //unicode fine
-bool MCField::returnloc(findex_t si, MCStringRef& r_string)
+bool OXTField::returnloc(findex_t si, OXTStringRef& r_string)
 {
 	// MW-2006-04-26: If the field is not opened we cannot call indextoloc so must return empty.
 	if (!opened)
 	{
-		r_string = MCValueRetain(kMCEmptyString);
+		r_string = OXTValueRetain(kOXTEmptyString);
 		return true;
 	}
 
 	findex_t ei = si;
-	MCParagraph *pgptr = indextoparagraph(paragraphs, si, ei);
+	OXTParagraph *pgptr = indextoparagraph(paragraphs, si, ei);
 	coord_t x, y;
 	pgptr->indextoloc(si, fixedheight, x, y);
 
 	// MW-2012-01-25: [[ FieldMetrics ]] The x, y are in paragraph coords, so
 	//   translate to field, then card.
-	return MCStringFormat(r_string, "%d,%d", int32_t(x + getcontentx()), int32_t(y + paragraphtoy(pgptr) + getcontenty()));
+	return OXTStringFormat(r_string, "%d,%d", int32_t(x + getcontentx()), int32_t(y + paragraphtoy(pgptr) + getcontenty()));
 }
 
-bool MCField::returntext(findex_t p_si, findex_t p_ei, MCStringRef& r_string)
+bool OXTField::returntext(findex_t p_si, findex_t p_ei, OXTStringRef& r_string)
 {
 	return exportastext(0, p_si, p_ei, r_string);
 }
 
-void MCField::charstoparagraphs(findex_t si, findex_t ei, MCParagraph*& rsp, MCParagraph*& rep, uint4& rsl, uint4& rel)
+void OXTField::charstoparagraphs(findex_t si, findex_t ei, OXTParagraph*& rsp, OXTParagraph*& rep, uint4& rsl, uint4& rel)
 {
-	MCParagraph *sp, *ep;
+	OXTParagraph *sp, *ep;
 	uint4 sl, el;
 
-	MCParagraph *pgptr = paragraphs;
+	OXTParagraph *pgptr = paragraphs;
 	int4 offset = 0;
 
 	si -= 1;
@@ -1777,11 +1777,11 @@ void MCField::charstoparagraphs(findex_t si, findex_t ei, MCParagraph*& rsp, MCP
 	rel = el;
 }
 
-void MCField::linestoparagraphs(findex_t si, findex_t ei, MCParagraph*& rsp, MCParagraph*& rep)
+void OXTField::linestoparagraphs(findex_t si, findex_t ei, OXTParagraph*& rsp, OXTParagraph*& rep)
 {
-	MCParagraph *sp, *ep;
+	OXTParagraph *sp, *ep;
 
-	MCParagraph *pgptr = paragraphs;
+	OXTParagraph *pgptr = paragraphs;
 	int4 offset = 0;
 
 	do
@@ -1808,17 +1808,17 @@ void MCField::linestoparagraphs(findex_t si, findex_t ei, MCParagraph*& rsp, MCP
 	rep = ep;
 }
 
-MCParagraph *MCField::cloneselection()
+OXTParagraph *OXTField::cloneselection()
 {
-	MCParagraph *cutptr = NULL;
+	OXTParagraph *cutptr = NULL;
 	if (flags & F_LIST_BEHAVIOR)
 	{
-		MCParagraph *pgptr = paragraphs;
+		OXTParagraph *pgptr = paragraphs;
 		do
 		{
 			if (pgptr->gethilite())
 			{
-				MCParagraph *tpgptr = new (nothrow) MCParagraph(*pgptr);
+				OXTParagraph *tpgptr = new (nothrow) OXTParagraph(*pgptr);
 				tpgptr->appendto(cutptr);
 			}
 			pgptr = pgptr->next();
@@ -1830,7 +1830,7 @@ MCParagraph *MCField::cloneselection()
 		if ((focusedparagraph == NULL || !focusedparagraph->isselection())
 						&& firstparagraph == lastparagraph)
 			return NULL;
-		MCParagraph *pgptr = firstparagraph;
+		OXTParagraph *pgptr = firstparagraph;
 		if (pgptr == NULL)
 			return NULL;
 		cutptr = pgptr->copyselection();
@@ -1852,37 +1852,37 @@ MCParagraph *MCField::cloneselection()
 }
 
 
-bool MCField::pickleselection(MCDataRef& r_string)
+bool OXTField::pickleselection(OXTDataRef& r_string)
 {
 	// MW-2012-02-17: [[ SplitTextAttrs ]] When pickling in the field, make the
 	//   styledtext's parent the field so that font attr inheritence works.
-	MCStyledText t_styled_text;
+	OXTStyledText t_styled_text;
 	t_styled_text . setparent(this);
 	t_styled_text . setparagraphs(cloneselection());
 	
-	/* UNCHECKED */ MCObject::pickle(&t_styled_text, 0, r_string);
+	/* UNCHECKED */ OXTObject::pickle(&t_styled_text, 0, r_string);
 	return true;
 }
 
 // Will reflow
-void MCField::cuttext()
+void OXTField::cuttext()
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	// OXT-Beyond: what is cut has to be on the clipboard before it goes. It was
 	// lost if another program kept the clipboard to itself.
 	if (!copytext())
 	{
-		MCScriptResultSet("can't write to clipboard");
+		OXTScriptResultSet("can't write to clipboard");
 		return;
 	}
 	
 	// (A handler of undoChanged may delete the field)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 
 	// MW-2012-02-16: [[ Bug ]] Bracket any actions that result in
 	//   textChanged message by a lock screen pair.
-	MCRedrawLockScreen();
+	OXTRedrawLockScreen();
 	removecursor();
 	deleteselection(True);
 	
@@ -1895,14 +1895,14 @@ void MCField::cuttext()
 	state |= CS_CHANGED;
 
 	// MW-2012-09-21: [[ Bug 10401 ]] Make sure we unlock the screen!.
-	MCRedrawUnlockScreen();
+	OXTRedrawUnlockScreen();
 	
 	// MW-2012-02-08: [[ TextChanged ]] Invoke textChanged as this method
 	//   was called as a result of a user action (cut key, cut command). 
 	textchanged();
 }
 
-bool MCField::copytext()
+bool OXTField::copytext()
 {
     // Do nothing if there is nothing to copy
     if (!focusedparagraph->isselection() && firstparagraph == lastparagraph)
@@ -1921,20 +1921,20 @@ bool MCField::copytext()
 
     // Serialise the text. Failures are ignored here as there isn't really a
     // good way to alert the user that a copy-to-clipboard operation failed.
-	MCAutoDataRef t_data;
+	OXTAutoDataRef t_data;
 	pickleselection(&t_data);
 	if (*t_data == nil)
 		return true;
 	
     // Clear the clipboard and copy the selection to it, as one change: other
     // programs can put something else on a clipboard that is empty.
-    MCClipboard::AutoLock t_lock(MCClipboard::GetSystemClipboard(), true);
-    MCClipboard::GetSystemClipboard()->Clear();
-    MCClipboard::GetSystemClipboard()->AddLiveCodeStyledText(*t_data);
+    OXTClipboard::AutoLock t_lock(OXTClipboard::GetSystemClipboard(), true);
+    OXTClipboard::GetSystemClipboard()->Clear();
+    OXTClipboard::GetSystemClipboard()->AddLiveCodeStyledText(*t_data);
     return t_lock.Unlock();
 }
 
-void MCField::cuttextindex(uint4 parid, findex_t si, findex_t ei)
+void OXTField::cuttextindex(uint4 parid, findex_t si, findex_t ei)
 {
 	if (!opened || getcard()->getid() != parid)
 		return;
@@ -1942,7 +1942,7 @@ void MCField::cuttextindex(uint4 parid, findex_t si, findex_t ei)
 	cuttext();
 }
 
-void MCField::copytextindex(uint4 parid, findex_t si, findex_t ei)
+void OXTField::copytextindex(uint4 parid, findex_t si, findex_t ei)
 {
 	if (!opened || getcard()->getid() != parid)
 		return;
@@ -1952,15 +1952,15 @@ void MCField::copytextindex(uint4 parid, findex_t si, findex_t ei)
 
 // MW-2006-04-26: Only paste text into open fields. Also, we should honor dodel
 //   regardless.
-void MCField::pastetext(MCParagraph *newtext, Boolean dodel)
+void OXTField::pastetext(OXTParagraph *newtext, Boolean dodel)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	// A handler of undoChanged may delete the field, or close it
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	if ((flags & F_LOCK_TEXT) == 0 && !getstack()->islocked() && newtext != NULL && opened)
 	{
-		MCUndoForget();
+		OXTUndoForget();
 		deleteselection(False);
 
 		// The text goes with the selection that it replaces, or has a record of its own
@@ -1968,18 +1968,18 @@ void MCField::pastetext(MCParagraph *newtext, Boolean dodel)
 		{
 			findex_t si, ei;
 			selectedmark(False, si, ei, True);
-			Ustruct *us = MCUndoGetState(this);
+			Ustruct *us = OXTUndoGetState(this);
 			if (us == nil || us->type != UT_DELETE_TEXT || us->ud.text.data == NULL || us->ud.text.index != (uint4)si)
 			{
-				MCUndoForget();
+				OXTUndoForget();
 				us = new (nothrow) Ustruct(UT_TYPE_TEXT);
 				us->ud.text.index = si;
-				MCUndoSave(this, us);
+				OXTUndoSave(this, us);
 			}
 		}
 
 		findex_t t_index = insertparagraph(newtext);
-		Ustruct *us = MCUndoGetState(this);
+		Ustruct *us = OXTUndoGetState(this);
 		if (t_index >= 0 && us != nil && us->ud.text.index == (uint4)t_index
 			&& ((us->type == UT_DELETE_TEXT && us->ud.text.data != NULL)
 				|| (us->type == UT_TYPE_TEXT && us->ud.text.newchars == 0)))
@@ -1995,18 +1995,18 @@ void MCField::pastetext(MCParagraph *newtext, Boolean dodel)
 	if (dodel)
 		while (newtext != NULL)
 		{
-			MCParagraph *tpgptr;
+			OXTParagraph *tpgptr;
 			tpgptr = newtext->remove(newtext);
 			delete tpgptr;
 		}
 }
 
-void MCField::movetext(MCParagraph *newtext, findex_t p_to_index)
+void OXTField::movetext(OXTParagraph *newtext, findex_t p_to_index)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	// A handler of undoChanged may delete the field, or close it
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	if ((flags & F_LOCK_TEXT) == 0 && !getstack()->islocked() && opened)
 	{
 		findex_t si, ei;
@@ -2014,11 +2014,11 @@ void MCField::movetext(MCParagraph *newtext, findex_t p_to_index)
 		if (si < p_to_index)
 			p_to_index -= ei - si;
 
-		MCUndoForget();
+		OXTUndoForget();
 		deleteselection(False);
 
 		// (Or it has done something else that can be undone)
-		Ustruct *us = MCUndoGetState(this);
+		Ustruct *us = OXTUndoGetState(this);
 		if (us != nil && us->type == UT_DELETE_TEXT && us->ud.text.index == (uint4)si)
 		{
 			us->type = UT_MOVE_TEXT;
@@ -2032,38 +2032,38 @@ void MCField::movetext(MCParagraph *newtext, findex_t p_to_index)
 
 	while (newtext != NULL)
 	{
-		MCParagraph *tpgptr;
+		OXTParagraph *tpgptr;
 		tpgptr = newtext->remove(newtext);
 		delete tpgptr;
 	}
 }
 
-void MCField::deletetext(findex_t si, findex_t ei)
+void OXTField::deletetext(findex_t si, findex_t ei)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
-	MCParagraph *t_deleted_text;
+	OXTParagraph *t_deleted_text;
 	t_deleted_text = clonetext(si, ei);
 	if (t_deleted_text == NULL)
 		return;
 
 	// (A handler of undoChanged may delete the field)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	Ustruct *us;
 	us = new (nothrow) Ustruct(UT_DELETE_TEXT);
 	us->ud.text.index=si;
 	us->ud.text.data = t_deleted_text;
-	MCUndoSave(this, us);
+	OXTUndoSave(this, us);
 	if (!isdeleted())
-		settextindex(0, si, ei, kMCEmptyString, True);
+		settextindex(0, si, ei, kOXTEmptyString, True);
 }
 
-MCParagraph *MCField::clonetext(findex_t si, findex_t ei)
+OXTParagraph *OXTField::clonetext(findex_t si, findex_t ei)
 {
-	MCParagraph *t_paragraph;
+	OXTParagraph *t_paragraph;
 	t_paragraph = verifyindices(paragraphs, si, ei);
 
-	MCParagraph *t_new_paragraphs;
+	OXTParagraph *t_new_paragraphs;
 	t_new_paragraphs = NULL;
 
 	findex_t l;
@@ -2071,8 +2071,8 @@ MCParagraph *MCField::clonetext(findex_t si, findex_t ei)
 	{
 		l = t_paragraph -> gettextlengthcr();
 		
-		MCParagraph *t_new_paragraph;
-		t_new_paragraph = t_paragraph -> copystring(si, MCU_min(l - 1, ei));
+		OXTParagraph *t_new_paragraph;
+		t_new_paragraph = t_paragraph -> copystring(si, OXTU_min(l - 1, ei));
 		if (t_new_paragraphs == NULL)
 			t_new_paragraphs = t_new_paragraph;
 		else
@@ -2087,9 +2087,9 @@ MCParagraph *MCField::clonetext(findex_t si, findex_t ei)
 	return t_new_paragraphs;
 }
 
-findex_t MCField::insertparagraph(MCParagraph *newtext)
+findex_t OXTField::insertparagraph(OXTParagraph *newtext)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (!stillopen())
 		return -1;
@@ -2113,12 +2113,12 @@ findex_t MCField::insertparagraph(MCParagraph *newtext)
     focusedparagraph -> deleteselection();
 	textheight -= focusedparagraph->getheight(fixedheight);
 	focusedparagraph->split();
-	MCParagraph *oldend = focusedparagraph->next();
-	MCParagraph *pgptr = newtext;
-	MCParagraph *tfptr = focusedparagraph;
+	OXTParagraph *oldend = focusedparagraph->next();
+	OXTParagraph *pgptr = newtext;
+	OXTParagraph *tfptr = focusedparagraph;
 	do
 	{
-		MCParagraph *newptr = new (nothrow) MCParagraph(*pgptr);
+		OXTParagraph *newptr = new (nothrow) OXTParagraph(*pgptr);
 		newptr->setparent(this);
 		newptr->open(m_font);
 		tfptr->append(newptr);

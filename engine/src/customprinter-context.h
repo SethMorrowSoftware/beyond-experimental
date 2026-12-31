@@ -29,34 +29,34 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "printer.h"
 #include "customprinter.h"
 
-class MCCustomMetaContext: public MCMetaContext
+class OXTCustomMetaContext: public OXTMetaContext
 {
 public:
-	MCCustomMetaContext(const MCRectangle& page);
-	~MCCustomMetaContext(void);
+	OXTCustomMetaContext(const OXTRectangle& page);
+	~OXTCustomMetaContext(void);
 
-	bool render(MCCustomPrintingDevice *p_device, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, const MCPrinterRectangle& p_page_rect);
+	bool render(OXTCustomPrintingDevice *p_device, const OXTPrinterRectangle& p_src_rect, const OXTPrinterRectangle& p_dst_rect, const OXTPrinterRectangle& p_page_rect);
 
 protected:
-	bool candomark(MCMark *mark);
-	void domark(MCMark *mark);
-	bool begincomposite(const MCRectangle &region, MCGContextRef &r_context);
+	bool candomark(OXTMark *mark);
+	void domark(OXTMark *mark);
+	bool begincomposite(const OXTRectangle &region, OXTGContextRef &r_context);
 	void endcomposite(void);
 	bool cancompositeclear(void);
 
-	void dopathmark(MCMark *mark, MCPath *path);
-	void dorawpathmark(MCMark *mark, uint1 *commands, uint32_t command_count, int4 *ordinates, uint32_t point_count, bool p_evenodd);
-	void dotextmark(MCMark *mark);
-	void doimagemark(MCMark *mark);
-	void dolinkmark(MCMark *mark);
+	void dopathmark(OXTMark *mark, OXTPath *path);
+	void dorawpathmark(OXTMark *mark, uint1 *commands, uint32_t command_count, int4 *ordinates, uint32_t point_count, bool p_evenodd);
+	void dotextmark(OXTMark *mark);
+	void doimagemark(OXTMark *mark);
+	void dolinkmark(OXTMark *mark);
 
 private:
-	void transform_rect(const MCRectangle& in_rect, MCCustomPrinterRectangle& r_out_rect);
+	void transform_rect(const OXTRectangle& in_rect, OXTCustomPrinterRectangle& r_out_rect);
 
-	void compute_clip(const MCRectangle& clip_rect, MCCustomPrinterRectangle& r_out_rect);
+	void compute_clip(const OXTRectangle& clip_rect, OXTCustomPrinterRectangle& r_out_rect);
 
 	// The device we are targetting (only valid during the 'render' method).
-	MCCustomPrintingDevice *m_device;
+	OXTCustomPrintingDevice *m_device;
 
 	// These are the transform factors to map the src to dst rect
 	double m_scale_x, m_scale_y;
@@ -64,17 +64,17 @@ private:
 
 	// This is the rectangle that defines the maximum area in device space that
 	// can be used.
-	MCPrinterRectangle m_page_rect;
+	OXTPrinterRectangle m_page_rect;
 
 	// If this is true, an error has occurred during execute
 	bool m_execute_error;
 
 	// The untransformed rect and scale of current composite region
-	MCRectangle m_composite_rect;
+	OXTRectangle m_composite_rect;
 	uint32_t m_composite_scale;
 
 	// The compositing graphics context used to render into
-	MCGContextRef m_composite_context;
+	OXTGContextRef m_composite_context;
 };
 
 #endif

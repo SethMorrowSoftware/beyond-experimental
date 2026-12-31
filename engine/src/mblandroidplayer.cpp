@@ -46,49 +46,49 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool path_to_apk_path(MCStringRef p_path, MCStringRef &r_apk_path);
+bool path_to_apk_path(OXTStringRef p_path, OXTStringRef &r_apk_path);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCAndroidPlayerControl: public MCAndroidControl
+class OXTAndroidPlayerControl: public OXTAndroidControl
 {
 protected:
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
-    static MCNativeControlActionInfo kActions[];
-	static MCNativeControlActionTable kActionTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
+    static OXTNativeControlActionInfo kActions[];
+	static OXTNativeControlActionTable kActionTable;
     
 public:
-    MCAndroidPlayerControl(void);
+    OXTAndroidPlayerControl(void);
     
-    virtual MCNativeControlType GetType(void);
+    virtual OXTNativeControlType GetType(void);
     
-    virtual const MCNativeControlActionTable *getactiontable(void) const { return &kActionTable; }
-    virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+    virtual const OXTNativeControlActionTable *getactiontable(void) const { return &kActionTable; }
+    virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
 
-    void SetContent(MCExecContext& ctxt, MCStringRef p_content);
-    void GetContent(MCExecContext& ctxt, MCStringRef& r_content);
-    void SetShowController(MCExecContext& ctxt, bool p_value);
-    void GetShowController(MCExecContext& ctxt, bool& r_value);
-    void SetCurrentTime(MCExecContext& ctxt, integer_t p_time);
-    void GetCurrentTime(MCExecContext& ctxt, integer_t& r_time);
-    void SetLooping(MCExecContext& ctxt, bool p_value);
-    void GetLooping(MCExecContext& ctxt, bool& r_value);
+    void SetContent(OXTExecContext& ctxt, OXTStringRef p_content);
+    void GetContent(OXTExecContext& ctxt, OXTStringRef& r_content);
+    void SetShowController(OXTExecContext& ctxt, bool p_value);
+    void GetShowController(OXTExecContext& ctxt, bool& r_value);
+    void SetCurrentTime(OXTExecContext& ctxt, integer_t p_time);
+    void GetCurrentTime(OXTExecContext& ctxt, integer_t& r_time);
+    void SetLooping(OXTExecContext& ctxt, bool p_value);
+    void GetLooping(OXTExecContext& ctxt, bool& r_value);
     
-    void GetDuration(MCExecContext& ctxt, integer_t& r_duration);
-    void GetNaturalSize(MCExecContext& ctxt, integer_t r_size[2]);
+    void GetDuration(OXTExecContext& ctxt, integer_t& r_duration);
+    void GetNaturalSize(OXTExecContext& ctxt, integer_t r_size[2]);
     // // PM-2015-09-15: [[ Bug 15925 ]] Add "playableDuration" prop to Android native player
-    void GetPlayableDuration(MCExecContext& ctxt, integer_t& r_duration);
+    void GetPlayableDuration(OXTExecContext& ctxt, integer_t& r_duration);
     
 	// Player-specific actions
-	void ExecPlay(MCExecContext& ctxt);
-	void ExecPause(MCExecContext& ctxt);
-    void ExecStop(MCExecContext& ctxt);
+	void ExecPlay(OXTExecContext& ctxt);
+	void ExecPause(OXTExecContext& ctxt);
+    void ExecStop(OXTExecContext& ctxt);
     
     void HandlePropertyAvailableEvent(const char *property);
     
 protected:
-    virtual ~MCAndroidPlayerControl(void);
+    virtual ~OXTAndroidPlayerControl(void);
     virtual jobject CreateView(void);
     virtual void DeleteView(jobject view);
     
@@ -98,20 +98,20 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCAndroidPlayerControl::kProperties[] =
+OXTPropertyInfo OXTAndroidPlayerControl::kProperties[] =
 {
-    DEFINE_RW_CTRL_PROPERTY(P_CONTENT, String, MCAndroidPlayerControl, Content)
-    DEFINE_RW_CTRL_PROPERTY(P_SHOW_CONTROLLER, Bool, MCAndroidPlayerControl, ShowController)
-    DEFINE_RW_CTRL_PROPERTY(P_CURRENT_TIME, Int32, MCAndroidPlayerControl, CurrentTime)
-    DEFINE_RW_CTRL_PROPERTY(P_LOOPING, Bool, MCAndroidPlayerControl, Looping)
-    DEFINE_RO_CTRL_PROPERTY(P_DURATION, Int32, MCAndroidPlayerControl, Duration)
-    DEFINE_RO_CTRL_PROPERTY(P_PLAYABLE_DURATION, Int32, MCAndroidPlayerControl, PlayableDuration)
-    DEFINE_RO_CTRL_PROPERTY(P_NATURAL_SIZE, Int32X2, MCAndroidPlayerControl, NaturalSize)
+    DEFINE_RW_CTRL_PROPERTY(P_CONTENT, String, OXTAndroidPlayerControl, Content)
+    DEFINE_RW_CTRL_PROPERTY(P_SHOW_CONTROLLER, Bool, OXTAndroidPlayerControl, ShowController)
+    DEFINE_RW_CTRL_PROPERTY(P_CURRENT_TIME, Int32, OXTAndroidPlayerControl, CurrentTime)
+    DEFINE_RW_CTRL_PROPERTY(P_LOOPING, Bool, OXTAndroidPlayerControl, Looping)
+    DEFINE_RO_CTRL_PROPERTY(P_DURATION, Int32, OXTAndroidPlayerControl, Duration)
+    DEFINE_RO_CTRL_PROPERTY(P_PLAYABLE_DURATION, Int32, OXTAndroidPlayerControl, PlayableDuration)
+    DEFINE_RO_CTRL_PROPERTY(P_NATURAL_SIZE, Int32X2, OXTAndroidPlayerControl, NaturalSize)
 };
 
-MCObjectPropertyTable MCAndroidPlayerControl::kPropertyTable =
+OXTObjectPropertyTable OXTAndroidPlayerControl::kPropertyTable =
 {
-	&MCAndroidControl::kPropertyTable,
+	&OXTAndroidControl::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 	nil,
@@ -119,156 +119,156 @@ MCObjectPropertyTable MCAndroidPlayerControl::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCNativeControlActionInfo MCAndroidPlayerControl::kActions[] =
+OXTNativeControlActionInfo OXTAndroidPlayerControl::kActions[] =
 {
-    DEFINE_CTRL_EXEC_METHOD(Play, Void, MCAndroidPlayerControl, Play)
-    DEFINE_CTRL_EXEC_METHOD(Pause, Void, MCAndroidPlayerControl, Pause)
-    DEFINE_CTRL_EXEC_METHOD(Stop, Void, MCAndroidPlayerControl, Stop)
+    DEFINE_CTRL_EXEC_METHOD(Play, Void, OXTAndroidPlayerControl, Play)
+    DEFINE_CTRL_EXEC_METHOD(Pause, Void, OXTAndroidPlayerControl, Pause)
+    DEFINE_CTRL_EXEC_METHOD(Stop, Void, OXTAndroidPlayerControl, Stop)
 };
 
-MCNativeControlActionTable MCAndroidPlayerControl::kActionTable =
+OXTNativeControlActionTable OXTAndroidPlayerControl::kActionTable =
 {
-    &MCAndroidControl::kActionTable,
+    &OXTAndroidControl::kActionTable,
     sizeof(kActions) / sizeof(kActions[0]),
     &kActions[0],
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCAndroidPlayerControl::MCAndroidPlayerControl(void)
+OXTAndroidPlayerControl::OXTAndroidPlayerControl(void)
 {
     m_path = nil;
 }
 
-MCAndroidPlayerControl::~MCAndroidPlayerControl(void)
+OXTAndroidPlayerControl::~OXTAndroidPlayerControl(void)
 {
     if (m_path != nil)
-        MCCStringFree(m_path);
+        OXTCStringFree(m_path);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCNativeControlType MCAndroidPlayerControl::GetType(void)
+OXTNativeControlType OXTAndroidPlayerControl::GetType(void)
 {
-    return kMCNativeControlTypePlayer;
+    return kOXTNativeControlTypePlayer;
 }
 
 
-void MCAndroidPlayerControl::SetContent(MCExecContext& ctxt, MCStringRef p_content)
+void OXTAndroidPlayerControl::SetContent(OXTExecContext& ctxt, OXTStringRef p_content)
 {
     jobject t_view;
     t_view = GetView();
     
     bool t_success = true;
-    MCCStringFree(m_path);
-    t_success = MCStringConvertToCString(p_content, m_path);
-    if (MCCStringBeginsWith(m_path, "http://") || MCCStringBeginsWith(m_path, "https://"))
+    OXTCStringFree(m_path);
+    t_success = OXTStringConvertToCString(p_content, m_path);
+    if (OXTCStringBeginsWith(m_path, "http://") || OXTCStringBeginsWith(m_path, "https://"))
     {
-        MCAndroidObjectRemoteCall(t_view, "setUrl", "bs", &t_success, m_path);
+        OXTAndroidObjectRemoteCall(t_view, "setUrl", "bs", &t_success, m_path);
     }
     else
     {
-        MCAutoStringRef t_resolved_path;
-        MCAutoStringRef t_path;
+        OXTAutoStringRef t_resolved_path;
+        OXTAutoStringRef t_path;
         bool t_is_asset = false;
-        MCAutoStringRef t_asset_path;
+        OXTAutoStringRef t_asset_path;
         
-        /* UNCHECKED */ MCStringCreateWithCString(m_path, &t_path);
+        /* UNCHECKED */ OXTStringCreateWithCString(m_path, &t_path);
         
-        /* UNCHECKED */ MCS_resolvepath(*t_path, &t_resolved_path);
+        /* UNCHECKED */ OXTS_resolvepath(*t_path, &t_resolved_path);
         t_is_asset = path_to_apk_path(*t_resolved_path, &t_asset_path);
         
-        MCAndroidObjectRemoteCall(t_view, "setFile", "bxb", &t_success, t_is_asset ? *t_asset_path : *t_resolved_path, t_is_asset);
+        OXTAndroidObjectRemoteCall(t_view, "setFile", "bxb", &t_success, t_is_asset ? *t_asset_path : *t_resolved_path, t_is_asset);
     }
 }
 
-void MCAndroidPlayerControl::GetContent(MCExecContext& ctxt, MCStringRef& r_content)
+void OXTAndroidPlayerControl::GetContent(OXTExecContext& ctxt, OXTStringRef& r_content)
 {
-    if (MCStringCreateWithCString(m_path, r_content))
+    if (OXTStringCreateWithCString(m_path, r_content))
         return;
     
     ctxt . Throw();
 }
 
-void MCAndroidPlayerControl::SetShowController(MCExecContext& ctxt, bool p_value)
+void OXTAndroidPlayerControl::SetShowController(OXTExecContext& ctxt, bool p_value)
 {
     jobject t_view;
     t_view = GetView();
     
-    MCAndroidObjectRemoteCall(t_view, "setShowController", "vb", nil, p_value);
+    OXTAndroidObjectRemoteCall(t_view, "setShowController", "vb", nil, p_value);
 }
 
-void MCAndroidPlayerControl::GetShowController(MCExecContext& ctxt, bool& r_value)
+void OXTAndroidPlayerControl::GetShowController(OXTExecContext& ctxt, bool& r_value)
 {
     jobject t_view;
     t_view = GetView();
     
-    MCAndroidObjectRemoteCall(t_view, "getShowController", "b", &r_value);
+    OXTAndroidObjectRemoteCall(t_view, "getShowController", "b", &r_value);
 }
 
-void MCAndroidPlayerControl::SetCurrentTime(MCExecContext& ctxt, integer_t p_time)
+void OXTAndroidPlayerControl::SetCurrentTime(OXTExecContext& ctxt, integer_t p_time)
 {
     jobject t_view;
     t_view = GetView();
     
-    MCAndroidObjectRemoteCall(t_view, "setCurrentTime", "vi", nil, p_time);
+    OXTAndroidObjectRemoteCall(t_view, "setCurrentTime", "vi", nil, p_time);
 }
 
-void MCAndroidPlayerControl::GetCurrentTime(MCExecContext& ctxt, integer_t& r_time)
+void OXTAndroidPlayerControl::GetCurrentTime(OXTExecContext& ctxt, integer_t& r_time)
 {
     jobject t_view;
     t_view = GetView();
     
-    MCAndroidObjectRemoteCall(t_view, "getCurrentTime", "i", &r_time);
+    OXTAndroidObjectRemoteCall(t_view, "getCurrentTime", "i", &r_time);
 }
 
-void MCAndroidPlayerControl::SetLooping(MCExecContext& ctxt, bool p_value)
+void OXTAndroidPlayerControl::SetLooping(OXTExecContext& ctxt, bool p_value)
 {
     jobject t_view;
     t_view = GetView();
     
-    MCAndroidObjectRemoteCall(t_view, "setLooping", "vb", nil, p_value);
+    OXTAndroidObjectRemoteCall(t_view, "setLooping", "vb", nil, p_value);
 }
 
-void MCAndroidPlayerControl::GetLooping(MCExecContext& ctxt, bool& r_value)
+void OXTAndroidPlayerControl::GetLooping(OXTExecContext& ctxt, bool& r_value)
 {
     jobject t_view;
     t_view = GetView();
     
-    MCAndroidObjectRemoteCall(t_view, "getLooping", "b", &r_value);
+    OXTAndroidObjectRemoteCall(t_view, "getLooping", "b", &r_value);
 }
 
-void MCAndroidPlayerControl::GetDuration(MCExecContext& ctxt, integer_t& r_duration)
+void OXTAndroidPlayerControl::GetDuration(OXTExecContext& ctxt, integer_t& r_duration)
 {
     jobject t_view;
     t_view = GetView();
     
-    MCAndroidObjectRemoteCall(t_view, "getDuration", "i", &r_duration);
+    OXTAndroidObjectRemoteCall(t_view, "getDuration", "i", &r_duration);
 }
 
 // PM-2015-09-15: [[ Bug 15925 ]] Allow mobileControlGet(myPlayer, "playableDuration" on Android
-void MCAndroidPlayerControl::GetPlayableDuration(MCExecContext& ctxt, integer_t& r_duration)
+void OXTAndroidPlayerControl::GetPlayableDuration(OXTExecContext& ctxt, integer_t& r_duration)
 {
     jobject t_view;
     t_view = GetView();
 
-    MCAndroidObjectRemoteCall(t_view, "getPlayableDuration", "i", &r_duration);
+    OXTAndroidObjectRemoteCall(t_view, "getPlayableDuration", "i", &r_duration);
 }
 
-void MCAndroidPlayerControl::GetNaturalSize(MCExecContext& ctxt, integer_t r_size[2])
+void OXTAndroidPlayerControl::GetNaturalSize(OXTExecContext& ctxt, integer_t r_size[2])
 {
     jobject t_view;
     t_view = GetView();
     
     int32_t t_width = 0, t_height = 0;
-    MCAndroidObjectRemoteCall(t_view, "getVideoWidth", "i", &t_width);
-    MCAndroidObjectRemoteCall(t_view, "getVideoHeight", "i", &t_height);
+    OXTAndroidObjectRemoteCall(t_view, "getVideoWidth", "i", &t_width);
+    OXTAndroidObjectRemoteCall(t_view, "getVideoHeight", "i", &t_height);
     r_size[0] = t_width;
     r_size[1] = t_height;
 }
 
 // Player-specific actions
-void MCAndroidPlayerControl::ExecPlay(MCExecContext& ctxt)
+void OXTAndroidPlayerControl::ExecPlay(OXTExecContext& ctxt)
 {
     jobject t_view;
     t_view = GetView();
@@ -276,10 +276,10 @@ void MCAndroidPlayerControl::ExecPlay(MCExecContext& ctxt)
     if (t_view == nil)
         return;
     
-    MCAndroidObjectRemoteCall(t_view, "start", "v", nil);
+    OXTAndroidObjectRemoteCall(t_view, "start", "v", nil);
 }
 
-void MCAndroidPlayerControl::ExecPause(MCExecContext& ctxt)
+void OXTAndroidPlayerControl::ExecPause(OXTExecContext& ctxt)
 {
     jobject t_view;
     t_view = GetView();
@@ -287,10 +287,10 @@ void MCAndroidPlayerControl::ExecPause(MCExecContext& ctxt)
     if (t_view == nil)
         return;
     
-    MCAndroidObjectRemoteCall(t_view, "pause", "v", nil);
+    OXTAndroidObjectRemoteCall(t_view, "pause", "v", nil);
 }
 
-void MCAndroidPlayerControl::ExecStop(MCExecContext& ctxt)
+void OXTAndroidPlayerControl::ExecStop(OXTExecContext& ctxt)
 {
     jobject t_view;
     t_view = GetView();
@@ -298,42 +298,42 @@ void MCAndroidPlayerControl::ExecStop(MCExecContext& ctxt)
     if (t_view == nil)
         return;
     
-    MCAndroidObjectRemoteCall(t_view, "stop", "v", nil);
+    OXTAndroidObjectRemoteCall(t_view, "stop", "v", nil);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-jobject MCAndroidPlayerControl::CreateView(void)
+jobject OXTAndroidPlayerControl::CreateView(void)
 {
     jobject t_view;
-    MCAndroidEngineRemoteCall("createPlayerControl", "o", &t_view);
+    OXTAndroidEngineRemoteCall("createPlayerControl", "o", &t_view);
     return t_view;
 }
 
-void MCAndroidPlayerControl::DeleteView(jobject p_view)
+void OXTAndroidPlayerControl::DeleteView(jobject p_view)
 {
     JNIEnv *env;
-    env = MCJavaGetThreadEnv();
+    env = OXTJavaGetThreadEnv();
     
     env->DeleteGlobalRef(p_view);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCNativePlayerControlCreate(MCNativeControl *&r_control)
+bool OXTNativePlayerControlCreate(OXTNativeControl *&r_control)
 {
-    r_control = new (nothrow) MCAndroidPlayerControl();
+    r_control = new (nothrow) OXTAndroidPlayerControl();
     return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCNativePlayerPropertyAvailableEvent: public MCCustomEvent
+class OXTNativePlayerPropertyAvailableEvent: public OXTCustomEvent
 {
 public:
 	// Note that we require p_property to be a C-string constant as we don't
 	// copy it.
-	MCNativePlayerPropertyAvailableEvent(MCAndroidPlayerControl *p_target, const char *p_property)
+	OXTNativePlayerPropertyAvailableEvent(OXTAndroidPlayerControl *p_target, const char *p_property)
 	{
 		m_target = p_target;
 		m_target -> Retain();
@@ -352,22 +352,22 @@ public:
 	}
 	
 private:
-	MCAndroidPlayerControl *m_target;
+	OXTAndroidPlayerControl *m_target;
 	const char *m_property;
 };
 
 
-void MCAndroidPlayerControl::HandlePropertyAvailableEvent(const char *p_property)
+void OXTAndroidPlayerControl::HandlePropertyAvailableEvent(const char *p_property)
 {
-	MCObject *t_target;
+	OXTObject *t_target;
 	t_target = GetOwner();
 	if (t_target != nil)
 	{
-		MCAutoStringRef t_property;
-        /* UNCHECKED */ MCStringCreateWithCString(p_property, &t_property);
-        MCNativeControl *t_old_target;
+		OXTAutoStringRef t_property;
+        /* UNCHECKED */ OXTStringCreateWithCString(p_property, &t_property);
+        OXTNativeControl *t_old_target;
 		t_old_target = ChangeTarget(this);
-		t_target -> message_with_valueref_args(MCM_player_property_available, *t_property);
+		t_target -> message_with_valueref_args(OXTM_player_property_available, *t_property);
 		ChangeTarget(t_old_target);
 	}
 }
@@ -375,51 +375,51 @@ void MCAndroidPlayerControl::HandlePropertyAvailableEvent(const char *p_property
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_VideoControl_doPlayerFinished(JNIEnv *env, jobject object) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_VideoControl_doPlayerFinished(JNIEnv *env, jobject object)
 {
-    MCLog("doPlayerFinished");
-    MCAndroidControl *t_control = nil;
+    OXTLog("doPlayerFinished");
+    OXTAndroidControl *t_control = nil;
     
-    if (MCAndroidControl::FindByView(object, t_control))
-        t_control->PostNotifyEvent(MCM_player_finished);
+    if (OXTAndroidControl::FindByView(object, t_control))
+        t_control->PostNotifyEvent(OXTM_player_finished);
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_VideoControl_doPlayerError(JNIEnv *env, jobject object) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_VideoControl_doPlayerError(JNIEnv *env, jobject object)
 {
-    MCLog("doPlayerError");
-    MCAndroidControl *t_control = nil;
+    OXTLog("doPlayerError");
+    OXTAndroidControl *t_control = nil;
     
-    if (MCAndroidControl::FindByView(object, t_control))
-        t_control->PostNotifyEvent(MCM_player_error);
+    if (OXTAndroidControl::FindByView(object, t_control))
+        t_control->PostNotifyEvent(OXTM_player_error);
 }
 
 typedef enum
 {
-    kMCPlayerAvailablePropertyDuration = 1,
-    kMCPlayerAvailablePropertyNaturalSize = 2,
+    kOXTPlayerAvailablePropertyDuration = 1,
+    kOXTPlayerAvailablePropertyNaturalSize = 2,
 } player_available_property;
 
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_VideoControl_doPropertyAvailable(JNIEnv *env, jobject object, jint availableProperty) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_VideoControl_doPropertyAvailable(JNIEnv *env, jobject object, jint availableProperty)
 {
-    MCLog("doPropertyAvailable");
-    MCAndroidControl *t_control = nil;
+    OXTLog("doPropertyAvailable");
+    OXTAndroidControl *t_control = nil;
     
-    if (MCAndroidControl::FindByView(object, t_control))
+    if (OXTAndroidControl::FindByView(object, t_control))
     {
         const char *t_prop_name = nil;
         switch (availableProperty)
         {
-            case kMCPlayerAvailablePropertyDuration:
+            case kOXTPlayerAvailablePropertyDuration:
                 t_prop_name = "duration";
                 break;
-            case kMCPlayerAvailablePropertyNaturalSize:
+            case kOXTPlayerAvailablePropertyNaturalSize:
                 t_prop_name = "naturalSize";
                 break;
         }
-        MCAndroidPlayerControl *t_player = (MCAndroidPlayerControl*)t_control;
-        MCCustomEvent *t_event;
-        t_event = new (nothrow) MCNativePlayerPropertyAvailableEvent(t_player, t_prop_name);
-        MCEventQueuePostCustom(t_event);
+        OXTAndroidPlayerControl *t_player = (OXTAndroidPlayerControl*)t_control;
+        OXTCustomEvent *t_event;
+        t_event = new (nothrow) OXTNativePlayerPropertyAvailableEvent(t_player, t_prop_name);
+        OXTEventQueuePostCustom(t_event);
     }
 }
 
@@ -427,10 +427,10 @@ JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_VideoControl_doProp
 extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_VideoControl_doMovieTouched(JNIEnv *env, jobject object) __attribute__((visibility("default")));
 JNIEXPORT void JNICALL Java_com_runrev_android_nativecontrol_VideoControl_doMovieTouched(JNIEnv *env, jobject object)
 {
-    MCLog("doMovieTouched");
-    MCAndroidControl *t_control = nil;
+    OXTLog("doMovieTouched");
+    OXTAndroidControl *t_control = nil;
     
-    if (MCAndroidControl::FindByView(object, t_control))
-        t_control->PostNotifyEvent(MCM_movie_touched);
+    if (OXTAndroidControl::FindByView(object, t_control))
+        t_control->PostNotifyEvent(OXTM_movie_touched);
     
 }

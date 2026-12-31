@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 package com.runrev.android;
 
 import android.content.*;
@@ -115,19 +119,19 @@ class InneractiveAdWrapper implements InneractiveAdListener
     private int m_left, m_top, m_width, m_height;
     private boolean m_visible;
         
-    private static final int kMCAdEventTypeReceive = 0;
-	private static final int kMCAdEventTypeReceiveDefault = 1;
-	private static final int kMCAdEventTypeReceiveFailed = 2;
-	private static final int kMCAdEventTypeClick = 3;
-    private static final int kMCAdEventTypeResizeStart = 4;
-	private static final int kMCAdEventTypeResizeEnd = 5;
-	private static final int kMCAdEventTypeExpandStart = 6;
-	private static final int kMCAdEventTypeExpandEnd = 7;
+    private static final int kOXTAdEventTypeReceive = 0;
+	private static final int kOXTAdEventTypeReceiveDefault = 1;
+	private static final int kOXTAdEventTypeReceiveFailed = 2;
+	private static final int kOXTAdEventTypeClick = 3;
+    private static final int kOXTAdEventTypeResizeStart = 4;
+	private static final int kOXTAdEventTypeResizeEnd = 5;
+	private static final int kOXTAdEventTypeExpandStart = 6;
+	private static final int kOXTAdEventTypeExpandEnd = 7;
     
     private static final int kAdTypeUnknown = 0;
-    private static final int kMCAdTypeBanner = 1;
-	private static final int kMCAdTypeText = 2;
-	private static final int kMCAdTypeFullscreen = 3;   
+    private static final int kOXTAdTypeBanner = 1;
+	private static final int kOXTAdTypeText = 2;
+	private static final int kOXTAdTypeFullscreen = 3;   
         
     public InneractiveAdWrapper(AdModule p_module, String p_key, int p_type, int p_left, int p_top, int p_timeout, Map p_meta_data)
     {                
@@ -143,7 +147,7 @@ class InneractiveAdWrapper implements InneractiveAdListener
         DisplayMetrics t_metrics = new DisplayMetrics();
         t_window_manager.getDefaultDisplay().getMetrics(t_metrics);        
         int t_width = Math.min(t_metrics.widthPixels, t_metrics.heightPixels);
-        if (m_type != kMCAdTypeFullscreen)
+        if (m_type != kOXTAdTypeFullscreen)
         {
             m_left = p_left;
             m_top = p_top;        
@@ -192,7 +196,7 @@ class InneractiveAdWrapper implements InneractiveAdListener
         m_ad_module.getLayout().addView(t_ad);
         m_ad_view = t_ad;
                  
-        if (m_type != kMCAdTypeFullscreen)
+        if (m_type != kOXTAdTypeFullscreen)
             m_ad_module.setViewRect(m_ad_view, m_left, m_top, m_width, m_height);        
     }
         
@@ -218,7 +222,7 @@ class InneractiveAdWrapper implements InneractiveAdListener
     
     public void setTopLeft(int p_left, int p_top)
     {
-        if (m_type != kMCAdTypeFullscreen)
+        if (m_type != kOXTAdTypeFullscreen)
         {
             m_top = p_top;
             m_left = p_left;
@@ -242,54 +246,54 @@ class InneractiveAdWrapper implements InneractiveAdListener
     {
         switch (m_type)
         {
-            case kMCAdTypeText:
+            case kOXTAdTypeText:
                 return InneractiveAd.IaAdType.Text;
-            case kMCAdTypeFullscreen:
+            case kOXTAdTypeFullscreen:
                 return InneractiveAd.IaAdType.Interstitial;
             case kAdTypeUnknown:
-            case kMCAdTypeBanner:
+            case kOXTAdTypeBanner:
             default:
                 return InneractiveAd.IaAdType.Banner;
         }
     }
     
     public void onIaAdReceived() {
-        doAdUpdate(kMCAdEventTypeReceive);
+        doAdUpdate(kOXTAdEventTypeReceive);
         m_ad_module.getEngine().wakeEngineThread();
     }
     
     public void onIaDefaultAdReceived() {
-        doAdUpdate(kMCAdEventTypeReceiveDefault);
+        doAdUpdate(kOXTAdEventTypeReceiveDefault);
         m_ad_module.getEngine().wakeEngineThread();
     }
     
     public void onIaAdClicked() {
-        doAdUpdate(kMCAdEventTypeClick);
+        doAdUpdate(kOXTAdEventTypeClick);
         m_ad_module.getEngine().wakeEngineThread();
     }
 
     public void onIaAdFailed() {
-        doAdUpdate(kMCAdEventTypeReceiveFailed);
+        doAdUpdate(kOXTAdEventTypeReceiveFailed);
         m_ad_module.getEngine().wakeEngineThread();
     }
     
     public void onIaAdResize() {
-        doAdUpdate(kMCAdEventTypeResizeStart);
+        doAdUpdate(kOXTAdEventTypeResizeStart);
         m_ad_module.getEngine().wakeEngineThread();
     }
 
     public void onIaAdResizeClosed() {
-        doAdUpdate(kMCAdEventTypeResizeEnd);
+        doAdUpdate(kOXTAdEventTypeResizeEnd);
         m_ad_module.getEngine().wakeEngineThread();
     }
 
     public void onIaAdExpand() {
-        doAdUpdate(kMCAdEventTypeExpandStart);
+        doAdUpdate(kOXTAdEventTypeExpandStart);
         m_ad_module.getEngine().wakeEngineThread();
     }
 
     public void onIaAdExpandClosed() {
-        doAdUpdate(kMCAdEventTypeExpandEnd);
+        doAdUpdate(kOXTAdEventTypeExpandEnd);
         m_ad_module.getEngine().wakeEngineThread();
     }
     

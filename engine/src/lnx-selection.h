@@ -25,28 +25,28 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <list>
 #include <memory>
 
-struct MCLinuxWindowUnref
+struct OXTLinuxWindowUnref
 {
     void operator()(GdkWindow *p_window) const { g_object_unref(p_window); }
 };
-typedef std::unique_ptr<GdkWindow, MCLinuxWindowUnref> MCLinuxWindowRef;
+typedef std::unique_ptr<GdkWindow, OXTLinuxWindowUnref> OXTLinuxWindowRef;
 
 // What other programs are given in pieces. X takes no more than a certain size
 // at once (16 MB, as a rule). Something larger is announced, and each piece of
 // it goes out when the one before has been taken, with an empty one as the last
 // (INCR, ICCCM 2.7.2).
-class MCLinuxSelectionTransfers
+class OXTLinuxSelectionTransfers
 {
 public:
-    MCLinuxSelectionTransfers() = default;
-    ~MCLinuxSelectionTransfers();
+    OXTLinuxSelectionTransfers() = default;
+    ~OXTLinuxSelectionTransfers();
     
     // The most that can be put into a property of a window at once, in bytes
     static uindex_t GetMaximumSize(GdkDisplay *p_display);
     
     // Announces p_data, which has the type p_type, in p_property of the window
     // that wants it. False if that window is gone.
-    bool Begin(GdkWindow *p_requestor, GdkAtom p_property, GdkAtom p_type, MCDataRef p_data);
+    bool Begin(GdkWindow *p_requestor, GdkAtom p_property, GdkAtom p_type, OXTDataRef p_data);
     
     // Whether an event says how one of them goes on: the other program has taken
     // the property's contents, or its window is gone
@@ -61,10 +61,10 @@ public:
 private:
     struct Transfer
     {
-        MCLinuxWindowRef requestor;
+        OXTLinuxWindowRef requestor;
         GdkAtom property;
         GdkAtom type;
-        MCAutoDataRef data;
+        OXTAutoDataRef data;
         // How much has been sent
         uindex_t sent;
         // Whether something has been taken since it was last looked at

@@ -26,87 +26,87 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCStackHandle s_default_stack;
-static MCStackHandle s_default_stack_for_good;
-static MCStackHandle s_top_stack;
-static MCStackHandle s_focused_stack;
+static OXTStackHandle s_default_stack;
+static OXTStackHandle s_default_stack_for_good;
+static OXTStackHandle s_top_stack;
+static OXTStackHandle s_focused_stack;
 
 // (The handle of a stack that has been deleted has nil)
-static MCStack *get(const MCStackHandle& p_stack)
+static OXTStack *get(const OXTStackHandle& p_stack)
 {
-	return static_cast<MCStack *>(static_cast<MCObject *>(p_stack . UnsafeGet()));
+	return static_cast<OXTStack *>(static_cast<OXTObject *>(p_stack . UnsafeGet()));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStack *MCDefaultStackGet(void)
+OXTStack *OXTDefaultStackGet(void)
 {
 	return get(s_default_stack);
 }
 
-void MCDefaultStackSet(MCStack *p_stack)
+void OXTDefaultStackSet(OXTStack *p_stack)
 {
 	s_default_stack = p_stack;
 }
 
-void MCDefaultStackSetForGood(MCStack *p_stack)
+void OXTDefaultStackSetForGood(OXTStack *p_stack)
 {
 	s_default_stack = p_stack;
 	s_default_stack_for_good = p_stack;
 }
 
-void MCDefaultStackSetForLater(MCStack *p_stack)
+void OXTDefaultStackSetForLater(OXTStack *p_stack)
 {
 	s_default_stack_for_good = p_stack;
 }
 
-void MCDefaultStackReset(void)
+void OXTDefaultStackReset(void)
 {
 	s_default_stack = s_default_stack_for_good;
 }
 
-MCDefaultStackBefore::MCDefaultStackBefore(void)
+OXTDefaultStackBefore::OXTDefaultStackBefore(void)
 	: m_stack(s_default_stack)
 {
 }
 
-void MCDefaultStackBefore::giveback(void)
+void OXTDefaultStackBefore::giveback(void)
 {
 	if (m_stack . IsValid())
 		s_default_stack = m_stack;
 }
 
-void MCDefaultStackBefore::givebackfrom(MCStack *p_stack)
+void OXTDefaultStackBefore::givebackfrom(OXTStack *p_stack)
 {
-	if (MCDefaultStackGet() == p_stack)
+	if (OXTDefaultStackGet() == p_stack)
 		giveback();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStack *MCTopStackGet(void)
+OXTStack *OXTTopStackGet(void)
 {
 	return get(s_top_stack);
 }
 
-void MCTopStackSet(MCStack *p_stack)
+void OXTTopStackSet(OXTStack *p_stack)
 {
 	s_top_stack = p_stack;
 }
 
-MCStack *MCFocusedStackGet(void)
+OXTStack *OXTFocusedStackGet(void)
 {
 	return get(s_focused_stack);
 }
 
-void MCFocusedStackSet(MCStack *p_stack)
+void OXTFocusedStackSet(OXTStack *p_stack)
 {
 	s_focused_stack = p_stack;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCTopStackForget(MCStack *p_stack)
+bool OXTTopStackForget(OXTStack *p_stack)
 {
 	if (!s_top_stack . IsBoundTo(p_stack))
 		return false;
@@ -114,7 +114,7 @@ bool MCTopStackForget(MCStack *p_stack)
 	return true;
 }
 
-void MCDefaultStackForget(MCStack *p_stack, MCStack *(*p_get_next)(MCStack *p_deleted))
+void OXTDefaultStackForget(OXTStack *p_stack, OXTStack *(*p_get_next)(OXTStack *p_deleted))
 {
 	if (s_default_stack_for_good . IsBoundTo(p_stack))
 		s_default_stack_for_good = p_get_next(p_stack);
@@ -122,7 +122,7 @@ void MCDefaultStackForget(MCStack *p_stack, MCStack *(*p_get_next)(MCStack *p_de
 		s_default_stack = s_default_stack_for_good;
 }
 
-void MCCurrentStacksForgetAll(void)
+void OXTCurrentStacksForgetAll(void)
 {
 	s_default_stack = nil;
 	s_default_stack_for_good = nil;

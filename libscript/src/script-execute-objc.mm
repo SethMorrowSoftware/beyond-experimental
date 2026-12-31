@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "libscript/script.h"
 #include "script-private.h"
 
@@ -25,7 +29,7 @@
 
 #include "script-execute.hpp"
 
-bool MCScriptCallObjCCatchingErrors(ffi_cif *p_cif, void (*p_function)(), void *p_result_ptr, void **p_arg_ptrs)
+bool OXTScriptCallObjCCatchingErrors(ffi_cif *p_cif, void (*p_function)(), void *p_result_ptr, void **p_arg_ptrs)
 {
     @try
     {
@@ -34,13 +38,13 @@ bool MCScriptCallObjCCatchingErrors(ffi_cif *p_cif, void (*p_function)(), void *
     }
     @catch (NSException *exception)
     {
-        MCAutoStringRef t_reason;
-        if (!MCStringCreateWithCFStringRef((CFStringRef)[exception reason], &t_reason))
+        OXTAutoStringRef t_reason;
+        if (!OXTStringCreateWithCFStringRef((CFStringRef)[exception reason], &t_reason))
         {
             return false;
         }
         
-        return MCScriptThrowForeignExceptionError(*t_reason);
+        return OXTScriptThrowForeignExceptionError(*t_reason);
     }
     
     return false;

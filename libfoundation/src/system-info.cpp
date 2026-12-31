@@ -15,10 +15,14 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "system-private.h"
 
-MC_DLLEXPORT_DEF bool
-MCSInfoGetArchitecture(MCStringRef & r_string)
+OXT_DLLEXPORT_DEF bool
+OXTSInfoGetArchitecture(OXTStringRef & r_string)
 {
     const char t_arch[] =
 #if defined(__X86__) || defined(__i386__)
@@ -36,5 +40,5 @@ MCSInfoGetArchitecture(MCStringRef & r_string)
 #endif
     ;
     
-    return MCStringCreateWithCString (t_arch, r_string);
+    return OXTStringCreateWithCString (t_arch, r_string);
 }

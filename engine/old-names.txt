@@ -1,0 +1,1629 @@
+# The functions, types and constants of the engine that xTalk Builder
+# extensions can find by name, as they were called until 0.2.10. In the source
+# they begin with "OXT" now (docs/development/engine-names.md); each engine
+# still offers them by these names too, and so does lc-run, because compiled
+# extensions have them written in them. util/old_names.py makes what each
+# system's linker takes of this list, and engine/old-names.gyp has it do so.
+#
+# After a name: "engine" if lc-run does not have it, and the systems that have
+# it if not all four do. No name is added here: what is new has one name only.
+# One goes when its function does, and then tools/ci/removed-exports.txt says
+# why.
+
+MCAggregateTypeInfo
+MCAliasTypeInfoCreate
+MCAliasTypeInfoGetName
+MCAliasTypeInfoGetTarget
+MCAndroidCheckPermissionExists                   engine android
+MCAndroidCheckRuntimePermission                  engine android
+MCAndroidHasPermission                           engine android
+MCAnyTypeInfo
+MCArithmeticEvalEqualToInteger
+MCArithmeticEvalEqualToNumber
+MCArithmeticEvalEqualToReal
+MCArithmeticEvalIntegerIsGreaterThanInteger
+MCArithmeticEvalIntegerIsGreaterThanOrEqualToInteger
+MCArithmeticEvalIntegerIsLessThanInteger
+MCArithmeticEvalIntegerIsLessThanOrEqualToInteger
+MCArithmeticEvalIntegerMinusInteger
+MCArithmeticEvalIntegerModInteger
+MCArithmeticEvalIntegerOverInteger
+MCArithmeticEvalIntegerPlusInteger
+MCArithmeticEvalIntegerTimesInteger
+MCArithmeticEvalIntegerWrapInteger
+MCArithmeticEvalListOfStringParsedAsListOfNumber
+MCArithmeticEvalMinusInteger
+MCArithmeticEvalMinusNumber
+MCArithmeticEvalMinusReal
+MCArithmeticEvalNotEqualToInteger
+MCArithmeticEvalNotEqualToNumber
+MCArithmeticEvalNotEqualToReal
+MCArithmeticEvalNumberFormattedAsString
+MCArithmeticEvalNumberIsGreaterThanNumber
+MCArithmeticEvalNumberIsGreaterThanOrEqualToNumber
+MCArithmeticEvalNumberIsLessThanNumber
+MCArithmeticEvalNumberIsLessThanOrEqualToNumber
+MCArithmeticEvalNumberMinusNumber
+MCArithmeticEvalNumberModNumber
+MCArithmeticEvalNumberOverNumber
+MCArithmeticEvalNumberPlusNumber
+MCArithmeticEvalNumberTimesNumber
+MCArithmeticEvalNumberWrapNumber
+MCArithmeticEvalPlusInteger
+MCArithmeticEvalPlusNumber
+MCArithmeticEvalPlusReal
+MCArithmeticEvalRealIsGreaterThanOrEqualToReal
+MCArithmeticEvalRealIsGreaterThanReal
+MCArithmeticEvalRealIsLessThanOrEqualToReal
+MCArithmeticEvalRealIsLessThanReal
+MCArithmeticEvalRealMinusReal
+MCArithmeticEvalRealModReal
+MCArithmeticEvalRealOverReal
+MCArithmeticEvalRealPlusReal
+MCArithmeticEvalRealTimesReal
+MCArithmeticEvalRealWrapReal
+MCArithmeticEvalStringParsedAsNumber
+MCArithmeticExecAddIntegerToInteger
+MCArithmeticExecAddNumberToNumber
+MCArithmeticExecAddRealToReal
+MCArithmeticExecDivideIntegerByInteger
+MCArithmeticExecDivideNumberByNumber
+MCArithmeticExecDivideRealByReal
+MCArithmeticExecFormatNumberAsString
+MCArithmeticExecMultiplyIntegerByInteger
+MCArithmeticExecMultiplyNumberByNumber
+MCArithmeticExecMultiplyRealByReal
+MCArithmeticExecParseListOfStringAsListOfNumber
+MCArithmeticExecParseStringAsNumber
+MCArithmeticExecSubtractIntegerFromInteger
+MCArithmeticExecSubtractNumberFromNumber
+MCArithmeticExecSubtractRealFromReal
+MCArrayApply
+MCArrayConvertToCFArrayRef                       mac
+MCArrayConvertToCFDictionaryRef                  mac
+MCArrayConvertToProperList
+MCArrayCopy
+MCArrayCopyAndRelease
+MCArrayCopyWithKindMark
+MCArrayCreate
+MCArrayCreateMutable
+MCArrayCreateWithCFArrayRef                      mac
+MCArrayCreateWithCFDictionaryRef                 mac
+MCArrayDeleteElementOfCaseless
+MCArrayEvalElementsOf
+MCArrayEvalEmpty
+MCArrayEvalIsAmongTheElementsOf
+MCArrayEvalIsAmongTheKeysOfCaseless
+MCArrayEvalKeysOf
+MCArrayEvalNumberOfElementsIn
+MCArrayFetchElementOfCaseless
+MCArrayFetchValue
+MCArrayFetchValueAtIndex
+MCArrayFetchValueOnPath
+MCArrayGetCount
+MCArrayGetKindMark
+MCArrayIsEmpty
+MCArrayIsMutable
+MCArrayIterate
+MCArrayMutableCopy
+MCArrayMutableCopyAndRelease
+MCArrayRemoveValue
+MCArrayRemoveValueAtIndex                        win
+MCArrayRemoveValueOnPath
+MCArrayRepeatForEachElement
+MCArrayRepeatForEachKey
+MCArraySetKindMark
+MCArrayStoreElementOfCaseless
+MCArrayStoreValue
+MCArrayStoreValueAtIndex
+MCArrayStoreValueOnPath
+MCArrayTypeInfo
+MCAsyncJobsCancel                                engine
+MCAsyncJobsCopyFile                              engine
+MCAsyncJobsEndWithParent                         engine
+MCAsyncJobsList                                  engine
+MCAsyncJobsListFolder                            engine
+MCAsyncJobsProcessCloseInput                     engine
+MCAsyncJobsProcessOpen                           engine
+MCAsyncJobsProcessWrite                          engine
+MCAsyncJobsProgress                              engine
+MCAsyncJobsReadFile                              engine
+MCAsyncJobsShell                                 engine
+MCAsyncJobsStatus                                engine
+MCAsyncJobsWriteFile                             engine
+MCAsyncNativeCall                                engine
+MCAsyncNativeWakeContext                         engine
+MCAsyncNativeWakeCreate                          engine
+MCAsyncNativeWakeDelete                          engine
+MCAsyncNativeWakeFunction                        engine
+MCAsyncNativeWakeSignal                          engine
+MCBinaryEvalConcatenateBytes
+MCBinaryEvalIsEqualTo
+MCBinaryEvalIsGreaterThan
+MCBinaryEvalIsLessThan
+MCBinaryEvalIsNotEqualTo
+MCBinaryExecPutBytesAfter
+MCBinaryExecPutBytesBefore
+MCBitwiseEvalBitwiseAnd
+MCBitwiseEvalBitwiseNot
+MCBitwiseEvalBitwiseOr
+MCBitwiseEvalBitwiseShiftLeft
+MCBitwiseEvalBitwiseShiftRight
+MCBitwiseEvalBitwiseXor
+MCBooleanConvertToCFBooleanRef                   mac
+MCBooleanCreateWithBool
+MCBooleanCreateWithCFBooleanRef                  mac
+MCBooleanTypeInfo
+MCBrowserDictionaryCreate                        engine
+MCBrowserDictionaryGetBoolean                    engine
+MCBrowserDictionaryGetDictionary                 engine
+MCBrowserDictionaryGetDouble                     engine
+MCBrowserDictionaryGetInteger                    engine
+MCBrowserDictionaryGetKey                        engine
+MCBrowserDictionaryGetKeyCount                   engine
+MCBrowserDictionaryGetKeys                       engine
+MCBrowserDictionaryGetList                       engine
+MCBrowserDictionaryGetType                       engine
+MCBrowserDictionaryGetUTF8String                 engine
+MCBrowserDictionaryRelease                       engine
+MCBrowserDictionaryRetain                        engine
+MCBrowserDictionarySetBoolean                    engine
+MCBrowserDictionarySetDictionary                 engine
+MCBrowserDictionarySetDouble                     engine
+MCBrowserDictionarySetInteger                    engine
+MCBrowserDictionarySetList                       engine
+MCBrowserDictionarySetUTF8String                 engine
+MCBrowserEvaluateJavaScript                      engine
+MCBrowserFactoryCreateBrowser                    engine
+MCBrowserFactoryGet                              engine
+MCBrowserGetBoolProperty                         engine
+MCBrowserGetIntegerProperty                      engine
+MCBrowserGetNativeLayer                          engine
+MCBrowserGetStringProperty                       engine
+MCBrowserGoBack                                  engine
+MCBrowserGoForward                               engine
+MCBrowserGoToURL                                 engine
+MCBrowserLibraryFinalize                         engine
+MCBrowserLibraryGetRunloopCallback               engine
+MCBrowserLibraryInitialize                       engine
+MCBrowserLibrarySetAllocator                     engine
+MCBrowserLibrarySetBreakWaitFunction             engine
+MCBrowserLibrarySetDeallocator                   engine
+MCBrowserLibrarySetReallocator                   engine
+MCBrowserLibrarySetWaitFunction                  engine
+MCBrowserListAppendBoolean                       engine
+MCBrowserListAppendDictionary                    engine
+MCBrowserListAppendDouble                        engine
+MCBrowserListAppendInteger                       engine
+MCBrowserListAppendList                          engine
+MCBrowserListAppendUTF8String                    engine
+MCBrowserListCreate                              engine
+MCBrowserListGetBoolean                          engine
+MCBrowserListGetDictionary                       engine
+MCBrowserListGetDouble                           engine
+MCBrowserListGetInteger                          engine
+MCBrowserListGetList                             engine
+MCBrowserListGetSize                             engine
+MCBrowserListGetType                             engine
+MCBrowserListGetUTF8String                       engine
+MCBrowserListRelease                             engine
+MCBrowserListRetain                              engine
+MCBrowserListSetBoolean                          engine
+MCBrowserListSetDictionary                       engine
+MCBrowserListSetDouble                           engine
+MCBrowserListSetInteger                          engine
+MCBrowserListSetList                             engine
+MCBrowserListSetUTF8String                       engine
+MCBrowserLoadHTMLText                            engine
+MCBrowserNavigationRequestCancel                 engine
+MCBrowserNavigationRequestContinue               engine
+MCBrowserNavigationRequestGetNavigationType      engine
+MCBrowserNavigationRequestGetURL                 engine
+MCBrowserNavigationRequestIsFrame                engine
+MCBrowserNavigationRequestRelease                engine
+MCBrowserNavigationRequestRetain                 engine
+MCBrowserRelease                                 engine
+MCBrowserReload                                  engine
+MCBrowserRetain                                  engine
+MCBrowserSetBoolProperty                         engine
+MCBrowserSetIntegerProperty                      engine
+MCBrowserSetJavaScriptHandler                    engine
+MCBrowserSetNavigationHandler                    engine
+MCBrowserSetNavigationRequestHandler             engine
+MCBrowserSetProgressHandler                      engine
+MCBrowserSetStringProperty                       engine
+MCBrowserStopLoading                             engine
+MCBuiltinTypeInfoCreate
+MCByteEvalBeginsWithBytes
+MCByteEvalByteWithCode
+MCByteEvalCodeOfByte
+MCByteEvalContainsBytes
+MCByteEvalEndsWithBytes
+MCByteEvalIsAmongTheBytesOf
+MCByteEvalNumberOfBytesIn
+MCByteEvalOffsetOfBytes
+MCByteEvalOffsetOfBytesAfter
+MCByteEvalOffsetOfBytesBefore
+MCByteEvalOffsetOfBytesInRange
+MCByteExecDeleteByteOf
+MCByteExecDeleteByteRangeOf
+MCByteExecDeleteFirstByteOf
+MCByteExecDeleteLastByteOf
+MCByteFetchByteOf
+MCByteFetchByteRangeOf
+MCByteFetchFirstByteOf
+MCByteFetchLastByteOf
+MCByteRepeatForEachByte
+MCByteStoreByteOf
+MCByteStoreByteRangeOf
+MCByteStoreFirstByteOf
+MCByteStoreLastByteOf
+MCCanvasAddPath                                  engine
+MCCanvasAlignmentEvaluate                        engine
+MCCanvasBeginEffectOnlyLayerWithEffect           engine
+MCCanvasBeginLayer                               engine
+MCCanvasBeginLayerWithEffect                     engine
+MCCanvasClipToPath                               engine
+MCCanvasClipToRect                               engine
+MCCanvasClosePath                                engine
+MCCanvasColorGetAlpha                            engine
+MCCanvasColorGetBlue                             engine
+MCCanvasColorGetGreen                            engine
+MCCanvasColorGetRed                              engine
+MCCanvasColorMakeRGBA                            engine
+MCCanvasColorMakeWithList                        engine
+MCCanvasColorSetAlpha                            engine
+MCCanvasColorSetBlue                             engine
+MCCanvasColorSetGreen                            engine
+MCCanvasColorSetRed                              engine
+MCCanvasColorTypeInfo                            engine
+MCCanvasCreate                                   engine
+MCCanvasCurveThroughPoint                        engine
+MCCanvasCurveThroughPoints                       engine
+MCCanvasDrawImage                                engine
+MCCanvasDrawRectOfImage                          engine
+MCCanvasEffectEvaluateType                       engine
+MCCanvasEffectGetAngle                           engine
+MCCanvasEffectGetBlendModeAsString               engine
+MCCanvasEffectGetColor                           engine
+MCCanvasEffectGetDistance                        engine
+MCCanvasEffectGetKnockOut                        engine
+MCCanvasEffectGetSize                            engine
+MCCanvasEffectGetSourceAsString                  engine
+MCCanvasEffectGetSpread                          engine
+MCCanvasEffectGetTypeAsString                    engine
+MCCanvasEffectMake                               engine
+MCCanvasEffectMakeWithPropertyArray              engine
+MCCanvasEffectSetAngle                           engine
+MCCanvasEffectSetBlendModeAsString               engine
+MCCanvasEffectSetColor                           engine
+MCCanvasEffectSetDistance                        engine
+MCCanvasEffectSetKnockOut                        engine
+MCCanvasEffectSetSize                            engine
+MCCanvasEffectSetSourceAsString                  engine
+MCCanvasEffectSetSpread                          engine
+MCCanvasEffectTypeInfo                           engine
+MCCanvasEndLayer                                 engine
+MCCanvasFill                                     engine
+MCCanvasFillPath                                 engine
+MCCanvasFillText                                 engine
+MCCanvasFillTextAligned                          engine
+MCCanvasFontGetBold                              engine
+MCCanvasFontGetHandle                            engine
+MCCanvasFontGetItalic                            engine
+MCCanvasFontGetName                              engine
+MCCanvasFontGetSize                              engine
+MCCanvasFontMake                                 engine
+MCCanvasFontMakeWithSize                         engine
+MCCanvasFontMakeWithStyle                        engine
+MCCanvasFontMeasureTextImageBounds               engine
+MCCanvasFontMeasureTextImageBoundsOnCanvas       engine
+MCCanvasFontMeasureTextTypographicBounds         engine
+MCCanvasFontMeasureTextTypographicBoundsOnCanvas  engine
+MCCanvasFontSetBold                              engine
+MCCanvasFontSetItalic                            engine
+MCCanvasFontSetName                              engine
+MCCanvasFontSetSize                              engine
+MCCanvasFontTypeInfo                             engine
+MCCanvasGetAntialias                             engine
+MCCanvasGetBlendModeAsString                     engine
+MCCanvasGetCapStyleAsString                      engine
+MCCanvasGetClipBounds                            engine
+MCCanvasGetDashPhase                             engine
+MCCanvasGetDashes                                engine
+MCCanvasGetFillRuleAsString                      engine
+MCCanvasGetFont                                  engine
+MCCanvasGetImageResizeQualityAsString            engine
+MCCanvasGetJoinStyleAsString                     engine
+MCCanvasGetMiterLimit                            engine
+MCCanvasGetOpacity                               engine
+MCCanvasGetPaint                                 engine
+MCCanvasGetPixelDataOfCanvas                     engine
+MCCanvasGetPixelHeightOfCanvas                   engine
+MCCanvasGetPixelWidthOfCanvas                    engine
+MCCanvasGetStippled                              engine
+MCCanvasGetStrokeWidth                           engine
+MCCanvasGradientAddStop                          engine
+MCCanvasGradientEvaluateType                     engine
+MCCanvasGradientGetFrom                          engine
+MCCanvasGradientGetMirror                        engine
+MCCanvasGradientGetRamp                          engine
+MCCanvasGradientGetRepeat                        engine
+MCCanvasGradientGetTo                            engine
+MCCanvasGradientGetTransform                     engine
+MCCanvasGradientGetTypeAsString                  engine
+MCCanvasGradientGetVia                           engine
+MCCanvasGradientGetWrap                          engine
+MCCanvasGradientMakeWithRamp                     engine
+MCCanvasGradientRotate                           engine
+MCCanvasGradientScale                            engine
+MCCanvasGradientScaleWithList                    engine
+MCCanvasGradientSetFrom                          engine
+MCCanvasGradientSetMirror                        engine
+MCCanvasGradientSetRamp                          engine
+MCCanvasGradientSetRepeat                        engine
+MCCanvasGradientSetTo                            engine
+MCCanvasGradientSetTransform                     engine
+MCCanvasGradientSetTypeAsString                  engine
+MCCanvasGradientSetVia                           engine
+MCCanvasGradientSetWrap                          engine
+MCCanvasGradientStopGetColor                     engine
+MCCanvasGradientStopGetOffset                    engine
+MCCanvasGradientStopMake                         engine
+MCCanvasGradientStopSetColor                     engine
+MCCanvasGradientStopSetOffset                    engine
+MCCanvasGradientStopTypeInfo                     engine
+MCCanvasGradientTransform                        engine
+MCCanvasGradientTranslate                        engine
+MCCanvasGradientTranslateWithList                engine
+MCCanvasGradientTypeInfo                         engine
+MCCanvasImageGetDensity                          engine
+MCCanvasImageGetHeight                           engine
+MCCanvasImageGetMetadata                         engine
+MCCanvasImageGetPixels                           engine
+MCCanvasImageGetWidth                            engine
+MCCanvasImageMakeWithData                        engine
+MCCanvasImageMakeWithPath                        engine
+MCCanvasImageMakeWithPixels                      engine
+MCCanvasImageMakeWithPixelsInFormat              engine
+MCCanvasImageMakeWithPixelsWithSizeAsList        engine
+MCCanvasImageMakeWithResourceFile                engine
+MCCanvasImageTypeInfo                            engine
+MCCanvasLineTo                                   engine
+MCCanvasMeasureText                              engine
+MCCanvasMoveTo                                   engine
+MCCanvasNewCanvasWithSize                        engine
+MCCanvasPaintTypeInfo                            engine
+MCCanvasPathAddPath                              engine
+MCCanvasPathArcTo                                engine
+MCCanvasPathClosePath                            engine
+MCCanvasPathCurveThroughPoint                    engine
+MCCanvasPathCurveThroughPoints                   engine
+MCCanvasPathEllipticArcToWithFlagsWithRadiiAsList  engine
+MCCanvasPathEllipticArcToWithRadiiAsList         engine
+MCCanvasPathGetBoundingBox                       engine
+MCCanvasPathGetInstructionsAsString              engine
+MCCanvasPathGetSubpath                           engine
+MCCanvasPathGetSubpaths                          engine
+MCCanvasPathLineTo                               engine
+MCCanvasPathMakeEmpty                            engine
+MCCanvasPathMakeWithArcWithRadiiAsList           engine
+MCCanvasPathMakeWithArcWithRadius                engine
+MCCanvasPathMakeWithCircle                       engine
+MCCanvasPathMakeWithEllipse                      engine
+MCCanvasPathMakeWithEllipseWithRadiiAsList       engine
+MCCanvasPathMakeWithInstructionsAsString         engine
+MCCanvasPathMakeWithLine                         engine
+MCCanvasPathMakeWithPoints                       engine
+MCCanvasPathMakeWithRectangle                    engine
+MCCanvasPathMakeWithRoundedRectangle             engine
+MCCanvasPathMakeWithRoundedRectangleWithRadii    engine
+MCCanvasPathMakeWithRoundedRectangleWithRadiiAsList  engine
+MCCanvasPathMakeWithSectorWithRadiiAsList        engine
+MCCanvasPathMakeWithSectorWithRadius             engine
+MCCanvasPathMakeWithSegmentWithRadiiAsList       engine
+MCCanvasPathMakeWithSegmentWithRadius            engine
+MCCanvasPathMoveTo                               engine
+MCCanvasPathRotate                               engine
+MCCanvasPathScale                                engine
+MCCanvasPathScaleWithList                        engine
+MCCanvasPathTransform                            engine
+MCCanvasPathTranslate                            engine
+MCCanvasPathTranslateWithList                    engine
+MCCanvasPathTypeInfo                             engine
+MCCanvasPatternGetImage                          engine
+MCCanvasPatternGetTransform                      engine
+MCCanvasPatternMakeWithImage                     engine
+MCCanvasPatternMakeWithImageScaledWithList       engine
+MCCanvasPatternMakeWithImageTranslatedWithList   engine
+MCCanvasPatternMakeWithRotatedImage              engine
+MCCanvasPatternMakeWithScaledImage               engine
+MCCanvasPatternMakeWithTransformedImage          engine win
+MCCanvasPatternMakeWithTranslatedImage           engine
+MCCanvasPatternRotate                            engine
+MCCanvasPatternScale                             engine
+MCCanvasPatternScaleWithList                     engine
+MCCanvasPatternSetImage                          engine
+MCCanvasPatternSetTransform                      engine
+MCCanvasPatternTransform                         engine
+MCCanvasPatternTranslate                         engine
+MCCanvasPatternTranslateWithList                 engine
+MCCanvasPatternTypeInfo                          engine
+MCCanvasPointGetX                                engine
+MCCanvasPointGetY                                engine
+MCCanvasPointMake                                engine
+MCCanvasPointMakeWithList                        engine
+MCCanvasPointSetX                                engine
+MCCanvasPointSetY                                engine
+MCCanvasPointTypeInfo                            engine
+MCCanvasPretendToAssignToThisCanvas              engine
+MCCanvasRectangleGetBottom                       engine
+MCCanvasRectangleGetHeight                       engine
+MCCanvasRectangleGetLeft                         engine
+MCCanvasRectangleGetRight                        engine
+MCCanvasRectangleGetTop                          engine
+MCCanvasRectangleGetWidth                        engine
+MCCanvasRectangleMakeWithLTRB                    engine
+MCCanvasRectangleMakeWithList                    engine
+MCCanvasRectangleSetBottom                       engine
+MCCanvasRectangleSetHeight                       engine
+MCCanvasRectangleSetLeft                         engine
+MCCanvasRectangleSetRight                        engine
+MCCanvasRectangleSetTop                          engine
+MCCanvasRectangleSetWidth                        engine
+MCCanvasRectangleTypeInfo                        engine
+MCCanvasRestoreState                             engine
+MCCanvasRotate                                   engine
+MCCanvasSaveState                                engine
+MCCanvasScale                                    engine
+MCCanvasScaleWithList                            engine
+MCCanvasSetAntialias                             engine
+MCCanvasSetBlendModeAsString                     engine
+MCCanvasSetCapStyleAsString                      engine
+MCCanvasSetDashPhase                             engine
+MCCanvasSetDashes                                engine
+MCCanvasSetFillRuleAsString                      engine
+MCCanvasSetFont                                  engine
+MCCanvasSetImageResizeQualityAsString            engine
+MCCanvasSetJoinStyleAsString                     engine
+MCCanvasSetMiterLimit                            engine
+MCCanvasSetOpacity                               engine
+MCCanvasSetPaint                                 engine
+MCCanvasSetStippled                              engine
+MCCanvasSetStrokeWidth                           engine
+MCCanvasSolidPaintGetColor                       engine
+MCCanvasSolidPaintMakeWithColor                  engine
+MCCanvasSolidPaintSetColor                       engine
+MCCanvasSolidPaintTypeInfo                       engine
+MCCanvasStroke                                   engine
+MCCanvasStrokePath                               engine
+MCCanvasThisCanvas                               engine
+MCCanvasTransform                                engine
+MCCanvasTransformConcat                          engine
+MCCanvasTransformGetInverse                      engine
+MCCanvasTransformGetMatrixAsList                 engine
+MCCanvasTransformGetRotation                     engine
+MCCanvasTransformGetScaleAsList                  engine
+MCCanvasTransformGetSkewAsList                   engine
+MCCanvasTransformGetTranslationAsList            engine
+MCCanvasTransformMakeIdentity                    engine
+MCCanvasTransformMakeRotation                    engine
+MCCanvasTransformMakeScale                       engine
+MCCanvasTransformMakeScaleWithList               engine
+MCCanvasTransformMakeSkew                        engine
+MCCanvasTransformMakeSkewWithList                engine
+MCCanvasTransformMakeTranslation                 engine
+MCCanvasTransformMakeTranslationWithList         engine
+MCCanvasTransformMakeWithMatrixAsList            engine
+MCCanvasTransformMakeWithMatrixValues            engine
+MCCanvasTransformMultiply                        engine
+MCCanvasTransformRotate                          engine
+MCCanvasTransformScale                           engine
+MCCanvasTransformScaleWithList                   engine
+MCCanvasTransformSetMatrixAsList                 engine
+MCCanvasTransformSetRotation                     engine
+MCCanvasTransformSetScaleAsList                  engine
+MCCanvasTransformSetSkewAsList                   engine
+MCCanvasTransformSetTranslationAsList            engine
+MCCanvasTransformSkew                            engine
+MCCanvasTransformSkewWithList                    engine
+MCCanvasTransformTranslate                       engine
+MCCanvasTransformTranslateWithList               engine
+MCCanvasTransformTypeInfo                        engine
+MCCanvasTranslate                                engine
+MCCanvasTranslateWithList                        engine
+MCCanvasTypeInfo                                 engine
+MCCharEvalBeginsWith
+MCCharEvalContains
+MCCharEvalEndsWith
+MCCharEvalIsAmongTheCharsOf
+MCCharEvalNewlineCharacter
+MCCharEvalNumberOfCharsIn
+MCCharEvalOffsetOfChars
+MCCharEvalOffsetOfCharsAfter
+MCCharEvalOffsetOfCharsBefore
+MCCharEvalOffsetOfCharsInRange
+MCCharExecDeleteCharOf
+MCCharExecDeleteCharRangeOf
+MCCharExecDeleteFirstCharOf
+MCCharExecDeleteLastCharOf
+MCCharFetchCharOf
+MCCharFetchCharRangeOf
+MCCharFetchFirstCharOf
+MCCharFetchLastCharOf
+MCCharRepeatForEachChar
+MCCharStoreCharOf
+MCCharStoreCharRangeOf
+MCCharStoreFirstCharOf
+MCCharStoreLastCharOf
+MCCodeunitEvalBeginsWith
+MCCodeunitEvalContains
+MCCodeunitEvalEndsWith
+MCCodeunitEvalNumberOfCodeunitsIn
+MCCodeunitEvalOffsetOfCodeunits
+MCCodeunitEvalOffsetOfCodeunitsAfter
+MCCodeunitEvalOffsetOfCodeunitsBefore
+MCCodeunitEvalOffsetOfCodeunitsInRange
+MCCodeunitExecDeleteCodeunitOf
+MCCodeunitExecDeleteCodeunitRangeOf
+MCCodeunitExecDeleteFirstCodeunitOf
+MCCodeunitExecDeleteLastCodeunitOf
+MCCodeunitFetchCodeunitOf
+MCCodeunitFetchCodeunitRangeOf
+MCCodeunitFetchFirstCodeunitOf
+MCCodeunitFetchLastCodeunitOf
+MCCodeunitRepeatForEachCodeunit
+MCCodeunitStoreCodeunitOf
+MCCodeunitStoreCodeunitRangeOf
+MCCodeunitStoreFirstCodeunitOf
+MCCodeunitStoreLastCodeunitOf
+MCCustomTypeInfoCreate
+MCCustomTypeInfoGetCallbacks
+MCDataAppend
+MCDataAppendByte
+MCDataAppendBytes
+MCDataBeginsWith
+MCDataCompareTo
+MCDataContains
+MCDataConvertStringToData
+MCDataConvertToCFDataRef                         mac
+MCDataCopy
+MCDataCopyAndRelease
+MCDataCopyRange
+MCDataCopyRangeAndRelease
+MCDataCreateMutable
+MCDataCreateWithBytes
+MCDataCreateWithBytesAndRelease
+MCDataCreateWithCFDataRef                        mac
+MCDataCreateWithData
+MCDataEndsWith
+MCDataEvalEmpty
+MCDataExecRandomBytes
+MCDataExecReverseBytesOf
+MCDataFirstIndexOf
+MCDataGetByteAtIndex
+MCDataGetBytePtr
+MCDataGetLength
+MCDataInsert
+MCDataInsertBytes
+MCDataIsEmpty
+MCDataIsEqualTo
+MCDataIsMutable
+MCDataLastIndexOf
+MCDataMutableCopy
+MCDataMutableCopyAndRelease
+MCDataPad
+MCDataPrepend
+MCDataPrependByte
+MCDataPrependBytes
+MCDataRemove
+MCDataReplace
+MCDataReplaceBytes
+MCDataReverse
+MCDataTypeInfo
+MCDateExecGetLocalDate
+MCDateExecGetUniversalDate
+MCDateExecGetUniversalTime
+MCEmscriptenEvaluateJavaScriptWithArguments      engine
+MCEmscriptenPointerFromJSObject                  engine
+MCEmscriptenPointerToJSObject                    engine
+MCEmscriptenWrapJSEventHandler                   engine
+MCEngineAddRunloopAction                         engine
+MCEngineEvalCaller                               engine
+MCEngineEvalChildrenOfScriptObject               engine
+MCEngineEvalKeyIsDown                            engine
+MCEngineEvalMessageWasHandled                    engine
+MCEngineEvalMessageWasNotHandled                 engine
+MCEngineEvalMyResourcesFolder                    engine
+MCEngineEvalOwnerOfScriptObject                  engine
+MCEngineEvalScriptObjectDoesNotExist             engine
+MCEngineEvalScriptObjectExists                   engine
+MCEngineEvalTheColumnDelimiter                   engine
+MCEngineEvalTheItemDelimiter                     engine
+MCEngineEvalTheLineDelimiter                     engine
+MCEngineEvalTheRowDelimiter                      engine
+MCEngineExecDescribeScriptOfScriptObject         engine
+MCEngineExecExecuteScript                        engine
+MCEngineExecExecuteScriptInScriptObject          engine
+MCEngineExecExecuteScriptInScriptObjectWithArguments  engine
+MCEngineExecExecuteScriptWithArguments           engine
+MCEngineExecGetPropertyOfScriptObject            engine
+MCEngineExecLog                                  engine
+MCEngineExecLogWithValues                        engine
+MCEngineExecPost                                 engine
+MCEngineExecPostToScriptObject                   engine
+MCEngineExecPostToScriptObjectWithArguments      engine
+MCEngineExecPostWithArguments                    engine
+MCEngineExecResolveFilePath                      engine
+MCEngineExecResolveFilePathRelativeToObject      engine
+MCEngineExecResolveScriptObject                  engine
+MCEngineExecSend                                 engine
+MCEngineExecSendToScriptObject                   engine
+MCEngineExecSendToScriptObjectWithArguments      engine
+MCEngineExecSendWithArguments                    engine
+MCEngineExecSetPropertyOfScriptObject            engine
+MCEngineRemoveRunloopAction                      engine
+MCEngineRunloopBreakWait                         engine
+MCEngineRunloopWait                              engine
+MCEngineScriptObjectTypeInfo                     engine
+MCErrorCatch
+MCErrorCreate
+MCErrorCreateAndThrow
+MCErrorCreateAndThrowWithMessage
+MCErrorCreateS
+MCErrorCreateV
+MCErrorCreateWithMessage
+MCErrorCreateWithMessageS
+MCErrorCreateWithMessageV
+MCErrorGetColumnAtLevel
+MCErrorGetDepth
+MCErrorGetDomain
+MCErrorGetInfo
+MCErrorGetMessage
+MCErrorGetRowAtLevel
+MCErrorGetTargetAtLevel
+MCErrorIsPending
+MCErrorPeek
+MCErrorReset
+MCErrorThrow
+MCErrorThrowGeneric
+MCErrorThrowGenericWithMessage
+MCErrorThrowOutOfMemory
+MCErrorThrowUnboundType
+MCErrorThrowUnimplemented
+MCErrorTypeInfoCreate
+MCErrorTypeInfoGetDomain
+MCErrorTypeInfoGetMessage
+MCErrorUnwind
+MCEventQueuePostImeCompose                       engine
+MCEventQueuePostKeyFocus                         engine
+MCEventQueuePostKeyPress                         engine
+MCEventQueuePostMouseFocus                       engine
+MCEventQueuePostMousePosition                    engine
+MCEventQueuePostMousePress                       engine
+MCEventQueuePostWindowReshape                    engine
+MCFileExecCreateDirectory
+MCFileExecDeleteDirectory
+MCFileExecDeleteFile
+MCFileExecGetContents
+MCFileExecGetDirectoryEntries
+MCFileExecSetContents
+MCForeignBoolTypeInfo
+MCForeignCBoolTypeInfo
+MCForeignCCharTypeInfo
+MCForeignCSCharTypeInfo
+MCForeignCSIntTypeInfo
+MCForeignCSLongLongTypeInfo
+MCForeignCSLongTypeInfo
+MCForeignCSShortTypeInfo
+MCForeignCUCharTypeInfo
+MCForeignCUIntTypeInfo
+MCForeignCULongLongTypeInfo
+MCForeignCULongTypeInfo
+MCForeignCUShortTypeInfo
+MCForeignDoubleTypeInfo
+MCForeignFloatTypeInfo
+MCForeignHandlerTypeInfoCreate
+MCForeignNaturalFloatTypeInfo
+MCForeignNaturalSIntTypeInfo
+MCForeignNaturalUIntTypeInfo
+MCForeignPointerTypeInfo
+MCForeignSInt16TypeInfo
+MCForeignSInt32TypeInfo
+MCForeignSInt64TypeInfo
+MCForeignSInt8TypeInfo
+MCForeignSIntPtrTypeInfo
+MCForeignSIntSizeTypeInfo
+MCForeignSIntTypeInfo
+MCForeignTypeInfoCreate
+MCForeignTypeInfoGetDescriptor
+MCForeignTypeInfoGetLayoutType
+MCForeignUInt16TypeInfo
+MCForeignUInt32TypeInfo
+MCForeignUInt64TypeInfo
+MCForeignUInt8TypeInfo
+MCForeignUIntPtrTypeInfo
+MCForeignUIntSizeTypeInfo
+MCForeignUIntTypeInfo
+MCForeignValueCreate
+MCForeignValueCreateAndRelease
+MCForeignValueExport
+MCForeignValueGetContentsPtr
+MCHandlerCreate
+MCHandlerExternalInvoke
+MCHandlerGetCallbacks
+MCHandlerGetContext
+MCHandlerGetFunctionPtr
+MCHandlerGetFunctionPtrWithAbi
+MCHandlerInvoke
+MCHandlerTryToExternalInvokeWithList
+MCHandlerTryToInvokeWithList
+MCHandlerTypeInfoCreate
+MCHandlerTypeInfoGetLayoutType                   win
+MCHandlerTypeInfoGetParameterCount
+MCHandlerTypeInfoGetParameterMode
+MCHandlerTypeInfoGetParameterType
+MCHandlerTypeInfoGetReturnType
+MCHandlerTypeInfoIsForeign
+MCHandlerTypeInfoIsVariadic
+MCHashBool
+MCHashBytes
+MCHashBytesStream
+MCHashChars                                      win
+MCHashDouble
+MCHashInt64
+MCHashInteger
+MCHashNativeChars
+MCHashPointer
+MCHashSize
+MCHashUInt64                                     win
+MCHashUInteger
+MCHashUSize
+MCHyperXTalkMicroseconds                         engine
+MCHyperXTalkQuotedPrintableDecode                engine
+MCHyperXTalkQuotedPrintableEncode                engine
+MCJSObjectCreate                                 engine
+MCJSObjectGetID                                  engine
+MCJSObjectTypeInfo                               engine
+MCJavaCallJNIMethod
+MCJavaCheckSignature
+MCJavaConvertDataRefToJByteArray
+MCJavaConvertJByteArrayToDataRef
+MCJavaConvertJStringToStringRef
+MCJavaConvertStringRefToJString
+MCJavaCreateJavaObjectTypeInfo                   win
+MCJavaDataFromJByteArray
+MCJavaDataToJByteArray
+MCJavaGetClassName
+MCJavaGetJObjectClassName                        win
+MCJavaGetMethodId
+MCJavaGetObjectTypeInfo
+MCJavaObjectCreate
+MCJavaObjectGetObject
+MCJavaObjectTypeInfo
+MCJavaStringFromJString
+MCJavaStringToJString
+MCJavaUnwrapJObject
+MCJavaVMFinalize
+MCJavaVMInitialize
+MCJavaWrapJObject
+MCListAppend
+MCListAppendFormat
+MCListAppendNativeChars
+MCListAppendSubstring
+MCListCopy
+MCListCopyAndRelease
+MCListCopyAsString
+MCListCopyAsStringAndRelease
+MCListEvalBeginsWith
+MCListEvalConcatenate
+MCListEvalContainsElements
+MCListEvalEmpty
+MCListEvalEndsWith
+MCListEvalHeadOf
+MCListEvalIndexOfElement
+MCListEvalIndexOfElementAfter
+MCListEvalIndexOfElementBefore
+MCListEvalIsAmongTheElementsOf
+MCListEvalIsEqualTo
+MCListEvalIsNotEqualTo
+MCListEvalNumberOfElementsIn
+MCListEvalOffsetOfList
+MCListEvalOffsetOfListAfter
+MCListEvalOffsetOfListBefore
+MCListEvalTailOf
+MCListExecDeleteElementOf
+MCListExecDeleteElementRangeOf
+MCListExecDeleteFirstElementOf
+MCListExecDeleteLastElementOf
+MCListExecPopElement
+MCListExecPushSingleElementOnto
+MCListExecReverseElementsOf
+MCListFetchElementOf
+MCListFetchElementRangeOf
+MCListFetchFirstElementOf
+MCListFetchIndexOf
+MCListFetchLastElementOf
+MCListIsEmpty
+MCListRepeatForEachElement
+MCListSpliceAfter
+MCListSpliceAfterElementOf
+MCListSpliceBefore
+MCListSpliceBeforeElementOf
+MCListSpliceIntoElementOf
+MCListSpliceIntoElementRangeOf
+MCListSpliceIntoFirstElementOf
+MCListSpliceIntoLastElementOf
+MCListStoreAfterElementOf
+MCListStoreBeforeElementOf
+MCListStoreElementOf
+MCListStoreElementRangeOf
+MCListStoreFirstElementOf
+MCListStoreIndexOf
+MCListStoreLastElementOf
+MCListTypeInfo
+MCLogicEvalBoolFormattedAsString
+MCLogicEvalIsEqualTo
+MCLogicEvalIsNotEqualTo
+MCLogicEvalNot
+MCLogicEvalStringParsedAsBool
+MCLogicExecFormatBoolAsString
+MCLogicExecParseStringAsBool
+MCMathEvalAbsInteger
+MCMathEvalAbsNumber
+MCMathEvalAbsReal
+MCMathEvalAcosNumber
+MCMathEvalAcosReal
+MCMathEvalAsinNumber
+MCMathEvalAsinReal
+MCMathEvalAtan2Number
+MCMathEvalAtan2Real
+MCMathEvalAtanNumber
+MCMathEvalAtanReal
+MCMathEvalBase10LogNumber
+MCMathEvalBase10LogReal
+MCMathEvalConvertBase
+MCMathEvalConvertFromBase10
+MCMathEvalConvertToBase10
+MCMathEvalCosNumber
+MCMathEvalCosReal
+MCMathEvalExpNumber
+MCMathEvalExpReal
+MCMathEvalMaxInteger
+MCMathEvalMaxList
+MCMathEvalMaxNumber
+MCMathEvalMaxReal
+MCMathEvalMinInteger
+MCMathEvalMinList
+MCMathEvalMinNumber
+MCMathEvalMinReal
+MCMathEvalNaturalLogNumber
+MCMathEvalNaturalLogReal
+MCMathEvalNumberToPowerOfNumber
+MCMathEvalRandomReal
+MCMathEvalRealToPowerOfReal
+MCMathEvalSinNumber
+MCMathEvalSinReal
+MCMathEvalSqrtNumber
+MCMathEvalSqrtReal
+MCMathEvalTanNumber
+MCMathEvalTanReal
+MCMathEvalTruncInteger
+MCMathEvalTruncNumber
+MCMathEvalTruncReal
+MCMathFoundationEvalCeilingNumber
+MCMathFoundationEvalCeilingReal
+MCMathFoundationEvalFloorNumber
+MCMathFoundationEvalFloorReal
+MCMathFoundationEvalPi
+MCMathFoundationEvalRoundedNumberToNearest
+MCMathFoundationEvalRoundedRealToNearest
+MCMathFoundationExecRoundNumberToNearest
+MCMathFoundationExecRoundRealToNearest
+MCMemoryAllocate
+MCMemoryAllocateCopy
+MCMemoryClearSecure                              win
+MCMemoryDeallocate
+MCMemoryDelete
+MCMemoryInputStreamCreate
+MCMemoryNew
+MCMemoryOutputStreamCreate
+MCMemoryOutputStreamFinish
+MCMemoryReallocate
+MCNAME
+MCNameCreate
+MCNameCreateAndRelease
+MCNameCreateWithChars
+MCNameCreateWithIndex
+MCNameCreateWithNativeChars
+MCNameGetCaselessSearchKey
+MCNameGetString
+MCNameIsEmpty
+MCNameIsEqualTo
+MCNameIsEqualToCaseless
+MCNameLookupCaseless
+MCNameLookupIndex                                win
+MCNameTypeInfo
+MCNamedCustomTypeInfoCreate
+MCNamedErrorTypeInfoCreate
+MCNamedForeignTypeInfoCreate
+MCNamedTypeInfoBind
+MCNamedTypeInfoCreate
+MCNamedTypeInfoGetBoundTypeInfo
+MCNamedTypeInfoGetName
+MCNamedTypeInfoIsBound
+MCNamedTypeInfoResolve
+MCNamedTypeInfoUnbind
+MCNativeCStringTypeInfo
+MCNothingEvalIsEqualToNothing
+MCNothingEvalIsNotEqualToNothing
+MCNothingEvalIsNothingEqualTo
+MCNothingEvalIsNothingEqualToNothing
+MCNothingEvalIsNothingNotEqualTo
+MCNothingEvalIsNothingNotEqualToNothing
+MCNullTypeInfo
+MCNumberCompareTo                                win
+MCNumberConvertToCFNumberRef                     mac
+MCNumberCreateWithCFNumberRef                    mac
+MCNumberCreateWithInteger
+MCNumberCreateWithReal
+MCNumberCreateWithUnsignedInteger
+MCNumberFetchAsInteger
+MCNumberFetchAsReal
+MCNumberFetchAsUnsignedInteger
+MCNumberIsInteger
+MCNumberIsReal
+MCNumberParse
+MCNumberParseInteger
+MCNumberParseOffset
+MCNumberParseOffsetPartial
+MCNumberParseUnicodeChars
+MCNumberStrictFetchAsIndex
+MCNumberTypeInfo
+MCObjcAutoreleasedIdTypeInfo
+MCObjcCreateDelegate
+MCObjcCreateDelegateWithContext
+MCObjcCreateInformalDelegate
+MCObjcCreateInformalDelegateWithContext
+MCObjcIdTypeInfo
+MCObjcObjectCreateActionProxy
+MCObjcObjectCreateWithAutoreleasedId
+MCObjcObjectCreateWithId
+MCObjcObjectCreateWithRetainedId
+MCObjcObjectGetActionProxySelector
+MCObjcObjectGetAutoreleasedId
+MCObjcObjectGetId
+MCObjcObjectGetRetainedId
+MCObjcObjectTypeInfo
+MCObjcRetainedIdTypeInfo
+MCOptionalTypeInfoCreate
+MCOptionalTypeInfoGetBaseTypeInfo
+MCPickleRead
+MCPickleRelease
+MCPickleWrite
+MCProperListAppendList
+MCProperListApply
+MCProperListBeginsWithList
+MCProperListConvertToArray
+MCProperListConvertToCFArrayRef                  mac
+MCProperListConvertToForeignValues
+MCProperListCopy
+MCProperListCopyAndRelease
+MCProperListCopySublist
+MCProperListCreate
+MCProperListCreateMutable
+MCProperListCreateWithCFArrayRef                 mac
+MCProperListCreateWithForeignValues
+MCProperListEndsWithList
+MCProperListFetchElementAtIndex
+MCProperListFetchHead
+MCProperListFetchTail
+MCProperListFirstIndexOfElement
+MCProperListFirstIndexOfElementInRange
+MCProperListFirstOffsetOfList
+MCProperListFirstOffsetOfListInRange
+MCProperListGetLength
+MCProperListInsertElement
+MCProperListInsertElements
+MCProperListInsertList
+MCProperListIsEmpty
+MCProperListIsEqualTo
+MCProperListIsHomogeneous
+MCProperListIsListOfType
+MCProperListIsMutable
+MCProperListIterate
+MCProperListLastIndexOfElementInRange
+MCProperListLastOffsetOfListInRange
+MCProperListMap
+MCProperListMutableCopy
+MCProperListMutableCopyAndRelease
+MCProperListPopBack
+MCProperListPopFront
+MCProperListPushElementOntoBack
+MCProperListPushElementOntoFront
+MCProperListPushElementsOntoBack
+MCProperListPushElementsOntoFront
+MCProperListRemoveElement
+MCProperListRemoveElements
+MCProperListReverse
+MCProperListSort
+MCProperListStableSort
+MCProperListTypeInfo
+MCRecordCopy
+MCRecordCopyAndRelease
+MCRecordCreate
+MCRecordCreateMutable
+MCRecordDecodeFromArray
+MCRecordEncodeAsArray
+MCRecordFetchValue
+MCRecordIsMutable
+MCRecordIterate
+MCRecordMutableCopy
+MCRecordMutableCopyAndRelease
+MCRecordStoreValue
+MCRecordTypeInfoCreate
+MCRecordTypeInfoGetFieldCount
+MCRecordTypeInfoGetFieldName
+MCRecordTypeInfoGetFieldType
+MCResolvedTypeInfoConforms
+MCSCommandLineCapture
+MCSCommandLineCaptureWindows                     win
+MCSCommandLineGetArguments
+MCSCommandLineGetFilename
+MCSCommandLineGetName
+MCSCommandLineSetArguments
+MCSCommandLineSetFilename
+MCSCommandLineSetName
+MCSErrorGetCode
+MCSErrorGetDescription
+MCSErrorReset
+MCSFileCreateDirectory
+MCSFileCreateStream
+MCSFileDelete
+MCSFileDeleteDirectory
+MCSFileGetContents
+MCSFileGetCurrentDirectory
+MCSFileGetDirectoryEntries
+MCSFileGetType
+MCSFilePathIsAbsolute
+MCSFileSetContents
+MCSFinalize
+MCSInfoGetArchitecture
+MCSInitialize
+MCSLibraryAndroidSetNativeLibPath                engine android
+MCSLibraryCopyNativePath
+MCSLibraryCopyPath
+MCSLibraryCreateWithAddress
+MCSLibraryCreateWithPath
+MCSLibraryLookupSymbol
+MCSRandomData
+MCSRandomReal
+MCSStreamGetStandardError
+MCSStreamGetStandardInput
+MCSStreamGetStandardOutput
+MCSTR
+MCScriptBuiltinRepeatCounted
+MCScriptBuiltinRepeatDownToCondition
+MCScriptBuiltinRepeatDownToIterate
+MCScriptBuiltinRepeatUpToCondition
+MCScriptBuiltinRepeatUpToIterate
+MCScriptBuiltinThrow
+MCScriptRegisterBuiltinModule
+MCSetContains
+MCSetContainsIndex
+MCSetCopy
+MCSetCopyAndRelease
+MCSetCreateMutable
+MCSetCreateSingleton
+MCSetCreateWithIndices
+MCSetCreateWithLimbsAndRelease
+MCSetDifference
+MCSetExcludeIndex
+MCSetIncludeIndex
+MCSetIntersect
+MCSetIntersects
+MCSetIsEmpty
+MCSetIsEqualTo
+MCSetIsMutable
+MCSetIterate
+MCSetMutableCopy
+MCSetMutableCopyAndRelease
+MCSetTypeInfo
+MCSetUnion
+MCSortExecSortList
+MCSortExecSortListAscending
+MCSortExecSortListAscendingBinary
+MCSortExecSortListAscendingDateTime
+MCSortExecSortListAscendingNumeric
+MCSortExecSortListAscendingText
+MCSortExecSortListBinary
+MCSortExecSortListDescending
+MCSortExecSortListDescendingBinary
+MCSortExecSortListDescendingDateTime
+MCSortExecSortListDescendingNumeric
+MCSortExecSortListDescendingText
+MCSortExecSortListNumeric
+MCSortExecSortListText
+MCSortExecSortListUsingHandler
+MCStreamCreate
+MCStreamExecGetStandardError
+MCStreamExecGetStandardOutput
+MCStreamExecWriteToStream
+MCStreamGetAvailableForRead
+MCStreamGetAvailableForWrite
+MCStreamGetCallbacks
+MCStreamGetExtraBytesPtr                         win
+MCStreamIsMarkable
+MCStreamIsReadable
+MCStreamIsSeekable
+MCStreamIsWritable
+MCStreamMark
+MCStreamRead
+MCStreamReadArray
+MCStreamReadBoolean
+MCStreamReadDouble
+MCStreamReadInt16
+MCStreamReadInt32
+MCStreamReadInt64
+MCStreamReadInt8
+MCStreamReadName
+MCStreamReadNumber
+MCStreamReadSet
+MCStreamReadString
+MCStreamReadUInt16
+MCStreamReadUInt32
+MCStreamReadUInt64
+MCStreamReadUInt8
+MCStreamReadValue
+MCStreamReset
+MCStreamSeek
+MCStreamSkip
+MCStreamTell
+MCStreamTypeInfo
+MCStreamWrite
+MCStreamWriteDouble
+MCStreamWriteInt16
+MCStreamWriteInt32
+MCStreamWriteInt64
+MCStreamWriteInt8
+MCStreamWriteUInt16
+MCStreamWriteUInt32
+MCStreamWriteUInt64
+MCStreamWriteUInt8
+MCStringAppend
+MCStringAppendChar
+MCStringAppendChars
+MCStringAppendCodepoint
+MCStringAppendFormat
+MCStringAppendFormatV
+MCStringAppendNativeChar
+MCStringAppendNativeChars
+MCStringAppendSubstring
+MCStringBeginsWith
+MCStringBeginsWithCString
+MCStringBreakIntoChunks
+MCStringCanBeNative
+MCStringCantBeEqualToNative
+MCStringCodepointIsWordPart
+MCStringCodepointToSurrogates
+MCStringCompareTo
+MCStringContains
+MCStringConvertToAscii
+MCStringConvertToBSTR                            win
+MCStringConvertToBytes
+MCStringConvertToCFStringRef                     mac
+MCStringConvertToCString
+MCStringConvertToNative
+MCStringConvertToSysString                       linux win
+MCStringConvertToUTF32
+MCStringConvertToUTF8
+MCStringConvertToUTF8String
+MCStringConvertToUnicode
+MCStringConvertToWString
+MCStringCopy
+MCStringCopyAndRelease
+MCStringCopyReversed
+MCStringCopySubstring
+MCStringCopySubstringAndRelease
+MCStringCount
+MCStringCountChar
+MCStringCountChars
+MCStringCreateMutable
+MCStringCreateUnicodeWithChars
+MCStringCreateWithBSTR                           win
+MCStringCreateWithBytes
+MCStringCreateWithBytesAndRelease
+MCStringCreateWithCFStringRef                    mac
+MCStringCreateWithCString
+MCStringCreateWithCStringAndRelease
+MCStringCreateWithChars
+MCStringCreateWithCharsAndRelease
+MCStringCreateWithNativeCharBufferAndRelease
+MCStringCreateWithNativeChars
+MCStringCreateWithNativeCharsAndRelease
+MCStringCreateWithPascalString                   win
+MCStringCreateWithStrings
+MCStringCreateWithStringsAndSeparator
+MCStringCreateWithSysString                      linux
+MCStringCreateWithSysStringLossy                 linux
+MCStringCreateWithWString
+MCStringCreateWithWStringAndRelease
+MCStringDecode
+MCStringDecodeAndRelease
+MCStringDelimitedOffset
+MCStringDivideAtChar
+MCStringDivideAtIndex
+MCStringEncode
+MCStringEncodeAndRelease
+MCStringEndsWith
+MCStringEndsWithCString
+MCStringEvalCharWithCode
+MCStringEvalCodeOfChar
+MCStringEvalConcatenate
+MCStringEvalConcatenateWithSpace
+MCStringEvalEmpty
+MCStringEvalIsEqualTo
+MCStringEvalIsGreaterThan
+MCStringEvalIsLessThan
+MCStringEvalIsNotEqualTo
+MCStringEvalLowercaseOf
+MCStringEvalUppercaseOf
+MCStringExecPutStringAfter
+MCStringExecPutStringBefore
+MCStringExecReplace
+MCStringExecReverseCharsOf
+MCStringFind
+MCStringFindAndReplace
+MCStringFindAndReplaceChar
+MCStringFirstIndexOf
+MCStringFirstIndexOfChar
+MCStringFirstIndexOfCharInRange
+MCStringFirstIndexOfStringInRange
+MCStringFold
+MCStringFormat
+MCStringFormatV
+MCStringForwardDelimitedRegion
+MCStringGetCString
+MCStringGetCharAtIndex
+MCStringGetCharPtr
+MCStringGetChars
+MCStringGetCodepointAtIndex
+MCStringGetLength
+MCStringGetNativeCharAtIndex
+MCStringGetNativeCharPtr
+MCStringGetNativeCharPtrAndLength
+MCStringGetNativeChars
+MCStringGetNumericValue
+MCStringHash
+MCStringInsert
+MCStringInsertChar
+MCStringInsertChars
+MCStringInsertCodepoint
+MCStringInsertNativeChar
+MCStringInsertNativeChars
+MCStringInsertSubstring
+MCStringIsBasic
+MCStringIsEmpty
+MCStringIsEqualTo
+MCStringIsEqualToCString
+MCStringIsEqualToNativeChars
+MCStringIsGraphemeClusterBoundary
+MCStringIsInteger
+MCStringIsMutable
+MCStringIsNative
+MCStringIsNotNumeric
+MCStringIsTrivial
+MCStringIsValidSurrogatePair
+MCStringLastIndexOf
+MCStringLastIndexOfChar
+MCStringLastIndexOfStringInRange
+MCStringLowercase
+MCStringMapCodepointIndices
+MCStringMapGraphemeIndices
+MCStringMapIndices
+MCStringMapSentenceIndices
+MCStringMapTrueWordIndices
+MCStringMutableCopy
+MCStringMutableCopyAndRelease
+MCStringMutableCopySubstring
+MCStringMutableCopySubstringAndRelease
+MCStringNativeCopy
+MCStringNativize
+MCStringNormalizeAndConvertToCString
+MCStringNormalizeAndConvertToNative
+MCStringNormalizeLineEndings                     win
+MCStringNormalizedCopyNFC
+MCStringNormalizedCopyNFD
+MCStringNormalizedCopyNFKC
+MCStringNormalizedCopyNFKD
+MCStringPad
+MCStringPrepend
+MCStringPrependChar
+MCStringPrependChars
+MCStringPrependCodepoint
+MCStringPrependNativeChar
+MCStringPrependNativeChars
+MCStringPrependSubstring
+MCStringRemove
+MCStringReplace
+MCStringResolvesLeftToRight
+MCStringSetIsNotNumeric
+MCStringSetNumericValue
+MCStringSharedPrefix
+MCStringSharedSuffix
+MCStringSplit
+MCStringSplitByDelimiter
+MCStringSubstring
+MCStringSubstringContains
+MCStringSubstringIsEqualTo
+MCStringSubstringIsEqualToCString
+MCStringSubstringIsEqualToNativeChars
+MCStringSubstringIsEqualToSubstring
+MCStringSurrogatesToCodepoint
+MCStringTypeInfo
+MCStringUnicodeCopy
+MCStringUnmapCodepointIndices
+MCStringUnmapGraphemeIndices
+MCStringUnmapIndices
+MCStringUnmapSentenceIndices
+MCStringUnmapTrueWordIndices
+MCStringUppercase
+MCStringWildcardMatch
+MCSystemEvalErrorCode
+MCSystemEvalErrorDescription
+MCSystemExecGetArchitecture
+MCSystemExecGetCommandArguments
+MCSystemExecGetCommandName
+MCSystemExecGetOperatingSystem
+MCTypeConvertDataToReal
+MCTypeConvertExecCombineListWithDelimiter
+MCTypeConvertExecSplitStringByDelimiter
+MCTypeConvertStringToBool
+MCTypeConvertStringToLongInteger
+MCTypeConvertStringToReal
+MCTypeEvalIsABoolean
+MCTypeEvalIsAData
+MCTypeEvalIsAList
+MCTypeEvalIsANumber
+MCTypeEvalIsAString
+MCTypeEvalIsAnArray
+MCTypeEvalIsDefined
+MCTypeEvalIsEmpty
+MCTypeEvalIsNotDefined
+MCTypeEvalIsNotEmpty
+MCTypeInfoConforms
+MCTypeInfoGetDefault
+MCTypeInfoIsAlias
+MCTypeInfoIsCustom
+MCTypeInfoIsError
+MCTypeInfoIsForeign
+MCTypeInfoIsHandler
+MCTypeInfoIsNamed
+MCTypeInfoIsOptional
+MCTypeInfoIsRecord
+MCTypeInfoResolve
+MCUTF8StringTypeInfo
+MCValueConvertToCFTypeRef                        mac
+MCValueCopy
+MCValueCopyAndRelease
+MCValueCopyDescription
+MCValueCreateCustom
+MCValueCreateWithCFTypeRef                       mac
+MCValueGetRetainCount
+MCValueGetTypeCode
+MCValueGetTypeInfo
+MCValueHash
+MCValueInter
+MCValueInterAndRelease
+MCValueIsArray                                   engine win
+MCValueIsEmpty                                   engine win
+MCValueIsEqualTo
+MCValueIsMutable
+MCValueIsUnique
+MCValueMutableCopy
+MCValueMutableCopyAndRelease
+MCValueRelease
+MCValueRetain
+MCWStringTypeInfo
+MCWidgetEvalANewWidget                           engine
+MCWidgetEvalInEditMode                           engine
+MCWidgetEvalIsPointNotWithinRect                 engine
+MCWidgetEvalIsPointWithinRect                    engine
+MCWidgetEvalIsPopup                              engine
+MCWidgetEvalMyChildren                           engine
+MCWidgetEvalTheTarget                            engine
+MCWidgetEvalThisWidget                           engine
+MCWidgetExecCancelTimer                          engine
+MCWidgetExecClosePopup                           engine
+MCWidgetExecClosePopupWithResult                 engine
+MCWidgetExecPlaceWidget                          engine
+MCWidgetExecPlaceWidgetAt                        engine
+MCWidgetExecPlaceWidgetRelative                  engine
+MCWidgetExecPopupAtLocation                      engine
+MCWidgetExecPopupAtLocationWithProperties        engine
+MCWidgetExecPopupMenuAtLocation                  engine
+MCWidgetExecRedrawAll                            engine
+MCWidgetExecScheduleTimerIn                      engine
+MCWidgetExecTriggerAll                           engine
+MCWidgetExecTriggerAllInWidget                   engine
+MCWidgetExecUnplaceWidget                        engine
+MCWidgetGetAnnotationOfWidget                    engine
+MCWidgetGetClickButton                           engine
+MCWidgetGetClickCount                            engine
+MCWidgetGetClickPosition                         engine
+MCWidgetGetDisabledOfWidget                      engine
+MCWidgetGetEnabledOfWidget                       engine
+MCWidgetGetHeightOfWidget                        engine
+MCWidgetGetLocationOfWidget                      engine
+MCWidgetGetMouseButtonState                      engine
+MCWidgetGetMousePosition                         engine
+MCWidgetGetMyAppearanceIsDark                    engine
+MCWidgetGetMyBounds                              engine
+MCWidgetGetMyDisabled                            engine
+MCWidgetGetMyEnabled                             engine
+MCWidgetGetMyFont                                engine
+MCWidgetGetMyHeight                              engine
+MCWidgetGetMyName                                engine
+MCWidgetGetMyNativeLayer                         engine
+MCWidgetGetMyNativeLayerCanRenderToContext       engine
+MCWidgetGetMyPaint                               engine
+MCWidgetGetMyPaintForAppearance                  engine
+MCWidgetGetMyPixelScale                          engine
+MCWidgetGetMyRectangle                           engine
+MCWidgetGetMyScriptObject                        engine
+MCWidgetGetMyStackNativeDisplay                  engine
+MCWidgetGetMyStackNativeView                     engine
+MCWidgetGetMyWidth                               engine
+MCWidgetGetNativeLayerCanRenderToContext         engine
+MCWidgetGetNativeLayerOfWidget                   engine
+MCWidgetGetNumberOfTouches                       engine
+MCWidgetGetPositionOfTouch                       engine
+MCWidgetGetPropertyOfWidget                      engine
+MCWidgetGetRectangleOfWidget                     engine
+MCWidgetGetStackNativeDisplayOfWidget            engine
+MCWidgetGetStackNativeViewOfWidget               engine
+MCWidgetGetTouchIDs                              engine
+MCWidgetGetTouchId                               engine
+MCWidgetGetTouchPosition                         engine
+MCWidgetGetWidthOfWidget                         engine
+MCWidgetSetAnnotationOfWidget                    engine
+MCWidgetSetDisabledOfWidget                      engine
+MCWidgetSetEnabledOfWidget                       engine
+MCWidgetSetHeightOfWidget                        engine
+MCWidgetSetLocationOfWidget                      engine
+MCWidgetSetMyNativeLayer                         engine
+MCWidgetSetMyNativeLayerCanRenderToContext       engine
+MCWidgetSetNativeLayerCanRenderToContext         engine
+MCWidgetSetNativeLayerOfWidget                   engine
+MCWidgetSetPropertyOfWidget                      engine
+MCWidgetSetRectangleOfWidget                     engine
+MCWidgetSetWidthOfWidget                         engine
+MCWidgetTypeInfo                                 engine
+kMCAnyTypeInfo
+kMCArrayTypeInfo
+kMCBoolTypeInfo
+kMCBooleanTypeInfo
+kMCCBoolTypeInfo
+kMCCCharTypeInfo
+kMCCSCharTypeInfo
+kMCCSIntTypeInfo
+kMCCSLongLongTypeInfo
+kMCCSLongTypeInfo
+kMCCSShortTypeInfo
+kMCCUCharTypeInfo
+kMCCUIntTypeInfo
+kMCCULongLongTypeInfo
+kMCCULongTypeInfo
+kMCCUShortTypeInfo
+kMCCanvasColorListFormatErrorTypeInfo            engine
+kMCCanvasColorTypeInfo                           engine
+kMCCanvasEffectInvalidPropertyErrorTypeInfo      engine
+kMCCanvasEffectPropertyInvalidValueErrorTypeInfo  engine
+kMCCanvasEffectPropertyNotAvailableErrorTypeInfo  engine
+kMCCanvasEffectTypeInfo                          engine
+kMCCanvasFontTypeInfo                            engine
+kMCCanvasGradientInvalidRampErrorTypeInfo        engine android linux mac
+kMCCanvasGradientStopOrderErrorTypeInfo          engine
+kMCCanvasGradientStopRangeErrorTypeInfo          engine
+kMCCanvasGradientStopTypeInfo                    engine
+kMCCanvasGradientTypeErrorTypeInfo               engine
+kMCCanvasGradientTypeInfo                        engine
+kMCCanvasImageRepDataErrorTypeInfo               engine
+kMCCanvasImageRepGetDensityErrorTypeInfo         engine
+kMCCanvasImageRepGetGeometryErrorTypeInfo        engine
+kMCCanvasImageRepGetMetadataErrorTypeInfo        engine
+kMCCanvasImageRepLockErrorTypeInfo               engine
+kMCCanvasImageRepPixelsErrorTypeInfo             engine
+kMCCanvasImageRepReferencedErrorTypeInfo         engine
+kMCCanvasImageSizeListFormatErrorTypeInfo        engine
+kMCCanvasImageTypeInfo                           engine
+kMCCanvasPaintTypeInfo                           engine
+kMCCanvasPathPointListFormatErrorTypeInfo        engine
+kMCCanvasPathTypeInfo                            engine
+kMCCanvasPatternTypeInfo                         engine
+kMCCanvasPointListFormatErrorTypeInfo            engine
+kMCCanvasPointTypeInfo                           engine
+kMCCanvasRadiiListFormatErrorTypeInfo            engine
+kMCCanvasRectangleListFormatErrorTypeInfo        engine
+kMCCanvasRectangleTypeInfo                       engine
+kMCCanvasSVGPathParseErrorTypeInfo               engine
+kMCCanvasScaleListFormatErrorTypeInfo            engine
+kMCCanvasSkewListFormatErrorTypeInfo             engine
+kMCCanvasSolidPaintTypeInfo                      engine
+kMCCanvasTransformDecomposeErrorTypeInfo         engine
+kMCCanvasTransformMatrixListFormatErrorTypeInfo  engine
+kMCCanvasTransformTypeInfo                       engine
+kMCCanvasTranslationListFormatErrorTypeInfo      engine
+kMCCanvasTypeInfo                                engine
+kMCCommaString
+kMCDataTypeInfo
+kMCDoubleTypeInfo
+kMCEmptyArray
+kMCEmptyData
+kMCEmptyList
+kMCEmptyName
+kMCEmptyProperList
+kMCEmptyString
+kMCEngineScriptObjectDoesNotExistErrorTypeInfo   engine
+kMCEngineScriptObjectNoContextErrorTypeInfo      engine
+kMCEngineScriptObjectTypeInfo                    engine
+kMCFalse
+kMCFalseName
+kMCFalseString
+kMCFloatTypeInfo
+kMCForeignAggregateExportErrorTypeInfo           android linux mac
+kMCForeignExportErrorTypeInfo
+kMCForeignImportErrorTypeInfo
+kMCGenericErrorTypeInfo
+kMCJSObjectTypeInfo                              engine
+kMCJavaObjectTypeInfo                            android linux mac
+kMCLineEndString
+kMCListTypeInfo
+kMCMinusOne
+kMCMixedString
+kMCNameTypeInfo
+kMCNaturalFloatTypeInfo
+kMCNaturalSIntTypeInfo
+kMCNaturalUIntTypeInfo
+kMCNulString
+kMCNull
+kMCNullTypeInfo
+kMCNumberTypeInfo
+kMCObjcAutoreleasedIdTypeInfo
+kMCObjcIdTypeInfo
+kMCObjcObjectTypeInfo
+kMCObjcRetainedIdTypeInfo
+kMCOne
+kMCOutOfMemoryErrorTypeInfo
+kMCPointerTypeInfo
+kMCProperListTypeInfo
+kMCSFileEndOfFileErrorTypeInfo
+kMCSFileIOErrorTypeInfo
+kMCSFileInvalidPathErrorTypeInfo
+kMCSInt16TypeInfo
+kMCSInt32TypeInfo
+kMCSInt64TypeInfo
+kMCSInt8TypeInfo
+kMCSIntPtrTypeInfo
+kMCSIntSizeTypeInfo
+kMCSIntTypeInfo
+kMCSetTypeInfo
+kMCStreamTypeInfo                                android linux mac
+kMCStringTypeInfo
+kMCTabString
+kMCTrue
+kMCTrueName
+kMCTrueString
+kMCUInt16TypeInfo
+kMCUInt32TypeInfo
+kMCUInt64TypeInfo
+kMCUInt8TypeInfo
+kMCUIntPtrTypeInfo
+kMCUIntSizeTypeInfo
+kMCUIntTypeInfo
+kMCUnboundTypeErrorTypeInfo
+kMCUnimplementedErrorTypeInfo
+kMCWidgetNoCurrentWidgetErrorTypeInfo            engine
+kMCWidgetSizeFormatErrorTypeInfo                 engine
+kMCWidgetTypeInfo                                engine
+kMCZero

@@ -20,7 +20,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 "repeat for each key" and "repeat for each element" go through an array
 whose keys are whole numbers with no gaps (a numeric sequence) in the
 order of its keys (bug 15457, anomaly 16449). They now list the array once
-in that order (MCArrayListNumericSequence) instead of looking each key up
+in that order (OXTArrayListNumericSequence) instead of looking each key up
 by its number, and a key in native characters is read from its characters
 (get_name_as_index in foundation-legacy.cpp). These tests hold the loops
 to what they gave before: where a sequence starts, the order it was

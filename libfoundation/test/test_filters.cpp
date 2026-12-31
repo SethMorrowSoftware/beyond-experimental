@@ -32,37 +32,37 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 typedef std::string Bytes;
 
-static void MakeData(const Bytes& p_bytes, MCDataRef& r_data)
+static void MakeData(const Bytes& p_bytes, OXTDataRef& r_data)
 {
-	ASSERT_TRUE(MCDataCreateWithBytes(reinterpret_cast<const byte_t *>(p_bytes.data()), uindex_t(p_bytes.size()), r_data));
+	ASSERT_TRUE(OXTDataCreateWithBytes(reinterpret_cast<const byte_t *>(p_bytes.data()), uindex_t(p_bytes.size()), r_data));
 }
 
-static void MakeText(const Bytes& p_chars, MCStringRef& r_text)
+static void MakeText(const Bytes& p_chars, OXTStringRef& r_text)
 {
-	ASSERT_TRUE(MCStringCreateWithNativeChars(reinterpret_cast<const char_t *>(p_chars.data()), uindex_t(p_chars.size()), r_text));
+	ASSERT_TRUE(OXTStringCreateWithNativeChars(reinterpret_cast<const char_t *>(p_chars.data()), uindex_t(p_chars.size()), r_text));
 }
 
-static Bytes BytesOf(MCDataRef p_data)
+static Bytes BytesOf(OXTDataRef p_data)
 {
-	return Bytes(reinterpret_cast<const char *>(MCDataGetBytePtr(p_data)), MCDataGetLength(p_data));
+	return Bytes(reinterpret_cast<const char *>(OXTDataGetBytePtr(p_data)), OXTDataGetLength(p_data));
 }
 
-static Bytes CharsOf(MCStringRef p_text)
+static Bytes CharsOf(OXTStringRef p_text)
 {
-	MCAutoStringRefAsNativeChars t_native;
+	OXTAutoStringRefAsNativeChars t_native;
 	const char_t *t_chars;
 	uindex_t t_count;
 	EXPECT_TRUE(t_native.Lock(p_text, t_chars, t_count));
 	return Bytes(reinterpret_cast<const char *>(t_chars), t_count);
 }
 
-typedef bool (*FromDataToText)(MCDataRef, MCStringRef&);
-typedef bool (*FromTextToData)(MCStringRef, MCDataRef&);
+typedef bool (*FromDataToText)(OXTDataRef, OXTStringRef&);
+typedef bool (*FromTextToData)(OXTStringRef, OXTDataRef&);
 
 static Bytes Encoded(FromDataToText p_encode, const Bytes& p_bytes)
 {
-	MCAutoDataRef t_data;
-	MCAutoStringRef t_text;
+	OXTAutoDataRef t_data;
+	OXTAutoStringRef t_text;
 	MakeData(p_bytes, &t_data);
 	EXPECT_TRUE(p_encode(*t_data, &t_text));
 	return CharsOf(*t_text);
@@ -70,8 +70,8 @@ static Bytes Encoded(FromDataToText p_encode, const Bytes& p_bytes)
 
 static Bytes Decoded(FromTextToData p_decode, const Bytes& p_chars)
 {
-	MCAutoStringRef t_text;
-	MCAutoDataRef t_data;
+	OXTAutoStringRef t_text;
+	OXTAutoDataRef t_data;
 	MakeText(p_chars, &t_text);
 	EXPECT_TRUE(p_decode(*t_text, &t_data));
 	return BytesOf(*t_data);
@@ -117,53 +117,53 @@ TEST(filters, base64)
 	};
 	for (const auto& t_case : kExamples)
 	{
-		EXPECT_EQ(Encoded(MCFiltersBase64Encode, t_case.first), t_case.second);
-		EXPECT_EQ(Decoded(MCFiltersBase64Decode, t_case.second), t_case.first);
+		EXPECT_EQ(Encoded(OXTFiltersBase64Encode, t_case.first), t_case.second);
+		EXPECT_EQ(Decoded(OXTFiltersBase64Decode, t_case.second), t_case.first);
 	}
 
 	Numbers t_numbers(64);
 	for (uindex_t t_length = 0; t_length < 400; t_length++)
 	{
 		Bytes t_bytes = MadeUpBytes(t_numbers, t_length, 256);
-		Bytes t_chars = Encoded(MCFiltersBase64Encode, t_bytes);
+		Bytes t_chars = Encoded(OXTFiltersBase64Encode, t_bytes);
 		ASSERT_EQ(t_chars, Plain64(t_bytes)) << t_length;
-		ASSERT_EQ(Decoded(MCFiltersBase64Decode, t_chars), t_bytes) << t_length;
+		ASSERT_EQ(Decoded(OXTFiltersBase64Decode, t_chars), t_bytes) << t_length;
 
 		// what is no base64 is passed over, wherever it is
 		for (int i = 0; i < 5; i++)
 			t_chars.insert(t_numbers.below(uindex_t(t_chars.size()) + 1), 1, " \r\n\t-_.\xe9"[t_numbers.below(8)]);
-		ASSERT_EQ(Decoded(MCFiltersBase64Decode, t_chars), t_bytes) << t_length;
+		ASSERT_EQ(Decoded(OXTFiltersBase64Decode, t_chars), t_bytes) << t_length;
 
 		// and it can end without the signs that fill it up
 		while (!t_chars.empty() && strchr(k64, t_chars.back()) == nullptr)
 			t_chars.pop_back();
-		ASSERT_EQ(Decoded(MCFiltersBase64Decode, t_chars), t_bytes) << t_length;
+		ASSERT_EQ(Decoded(OXTFiltersBase64Decode, t_chars), t_bytes) << t_length;
 	}
 }
 
 // What is not right has always given this
 TEST(filters, base64_that_is_not_right)
 {
-	EXPECT_EQ(Decoded(MCFiltersBase64Decode, "Z"), "");
-	EXPECT_EQ(Decoded(MCFiltersBase64Decode, "="), "");
-	EXPECT_EQ(Decoded(MCFiltersBase64Decode, "===="), "");
-	EXPECT_EQ(Decoded(MCFiltersBase64Decode, "Zm9vY"), "foo");
-	EXPECT_EQ(Decoded(MCFiltersBase64Decode, "Zg==Zg=="), "f");
-	EXPECT_EQ(Decoded(MCFiltersBase64Decode, "Zm=v"), "f");
-	EXPECT_EQ(Decoded(MCFiltersBase64Decode, Bytes("Zm9v\0Zm9v", 9)), "foo");
-	EXPECT_EQ(Decoded(MCFiltersBase64Decode, "....."), "");
+	EXPECT_EQ(Decoded(OXTFiltersBase64Decode, "Z"), "");
+	EXPECT_EQ(Decoded(OXTFiltersBase64Decode, "="), "");
+	EXPECT_EQ(Decoded(OXTFiltersBase64Decode, "===="), "");
+	EXPECT_EQ(Decoded(OXTFiltersBase64Decode, "Zm9vY"), "foo");
+	EXPECT_EQ(Decoded(OXTFiltersBase64Decode, "Zg==Zg=="), "f");
+	EXPECT_EQ(Decoded(OXTFiltersBase64Decode, "Zm=v"), "f");
+	EXPECT_EQ(Decoded(OXTFiltersBase64Decode, Bytes("Zm9v\0Zm9v", 9)), "foo");
+	EXPECT_EQ(Decoded(OXTFiltersBase64Decode, "....."), "");
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 TEST(filters, quoted_printable)
 {
-	EXPECT_EQ(Encoded(MCFiltersQuotedPrintableEncode, "a=b\xe9 \r\nc\t"), "a=3Db=E9=20\r\nc=09");
-	EXPECT_EQ(Decoded(MCFiltersQuotedPrintableDecode, "a=3Db=e9=20\r\nc=09"), "a=b\xe9 \r\nc\t");
+	EXPECT_EQ(Encoded(OXTFiltersQuotedPrintableEncode, "a=b\xe9 \r\nc\t"), "a=3Db=E9=20\r\nc=09");
+	EXPECT_EQ(Decoded(OXTFiltersQuotedPrintableDecode, "a=3Db=e9=20\r\nc=09"), "a=b\xe9 \r\nc\t");
 	// soft line breaks go, and what is no code stays
-	EXPECT_EQ(Decoded(MCFiltersQuotedPrintableDecode, "ab=\r\ncd=\nef=xy=4=="), "abcdef=xy=4==");
-	EXPECT_EQ(Decoded(MCFiltersQuotedPrintableDecode, "=4"), "=4");
-	EXPECT_EQ(Decoded(MCFiltersQuotedPrintableDecode, "="), "=");
+	EXPECT_EQ(Decoded(OXTFiltersQuotedPrintableDecode, "ab=\r\ncd=\nef=xy=4=="), "abcdef=xy=4==");
+	EXPECT_EQ(Decoded(OXTFiltersQuotedPrintableDecode, "=4"), "=4");
+	EXPECT_EQ(Decoded(OXTFiltersQuotedPrintableDecode, "="), "=");
 
 	Numbers t_numbers(76);
 	for (uindex_t t_case = 0; t_case < 600; t_case++)
@@ -174,8 +174,8 @@ TEST(filters, quoted_printable)
 			for (char& t_byte : t_bytes)
 				if (t_numbers.below(20) != 0)
 					t_byte = 'a' + t_numbers.below(26);
-		Bytes t_chars = Encoded(MCFiltersQuotedPrintableEncode, t_bytes);
-		ASSERT_EQ(Decoded(MCFiltersQuotedPrintableDecode, t_chars), t_bytes) << t_case;
+		Bytes t_chars = Encoded(OXTFiltersQuotedPrintableEncode, t_bytes);
+		ASSERT_EQ(Decoded(OXTFiltersQuotedPrintableDecode, t_chars), t_bytes) << t_case;
 		size_t t_start = 0;
 		while (t_start < t_chars.size())
 		{
@@ -192,21 +192,21 @@ TEST(filters, quoted_printable)
 
 static Bytes Compressed(const Bytes& p_bytes)
 {
-	MCAutoDataRef t_data, t_compressed;
+	OXTAutoDataRef t_data, t_compressed;
 	MakeData(p_bytes, &t_data);
-	EXPECT_TRUE(MCFiltersCompress(*t_data, &t_compressed));
-	EXPECT_TRUE(MCFiltersIsCompressed(*t_compressed));
+	EXPECT_TRUE(OXTFiltersCompress(*t_data, &t_compressed));
+	EXPECT_TRUE(OXTFiltersIsCompressed(*t_compressed));
 	return BytesOf(*t_compressed);
 }
 
 // What is in it, or "refused"
 static Bytes Decompressed(const Bytes& p_bytes)
 {
-	MCAutoDataRef t_data, t_decompressed;
+	OXTAutoDataRef t_data, t_decompressed;
 	MakeData(p_bytes, &t_data);
-	if (!MCFiltersDecompress(*t_data, &t_decompressed))
+	if (!OXTFiltersDecompress(*t_data, &t_decompressed))
 	{
-		MCErrorReset();
+		OXTErrorReset();
 		return "refused";
 	}
 	return BytesOf(*t_decompressed);
@@ -214,9 +214,9 @@ static Bytes Decompressed(const Bytes& p_bytes)
 
 static bool IsCompressed(const Bytes& p_bytes)
 {
-	MCAutoDataRef t_data;
+	OXTAutoDataRef t_data;
 	MakeData(p_bytes, &t_data);
-	return MCFiltersIsCompressed(*t_data);
+	return OXTFiltersIsCompressed(*t_data);
 }
 
 static Bytes LittleEndian(uint32_t p_number)
@@ -369,17 +369,17 @@ TEST(filters, gzip_that_is_damaged)
 
 static Bytes UrlDecoded(const Bytes& p_chars)
 {
-	MCAutoStringRef t_text, t_decoded;
+	OXTAutoStringRef t_text, t_decoded;
 	MakeText(p_chars, &t_text);
-	EXPECT_TRUE(MCFiltersUrlDecode(*t_text, &t_decoded));
+	EXPECT_TRUE(OXTFiltersUrlDecode(*t_text, &t_decoded));
 	return CharsOf(*t_decoded);
 }
 
 static Bytes UrlEncoded(const Bytes& p_chars)
 {
-	MCAutoStringRef t_text, t_encoded;
+	OXTAutoStringRef t_text, t_encoded;
 	MakeText(p_chars, &t_text);
-	EXPECT_TRUE(MCFiltersUrlEncode(*t_text, &t_encoded));
+	EXPECT_TRUE(OXTFiltersUrlEncode(*t_text, &t_encoded));
 	return CharsOf(*t_encoded);
 }
 
@@ -401,12 +401,12 @@ TEST(filters, urls)
 
 	// letters are written as UTF-8
 	unichar_t t_accent = 0xe9;
-	MCAutoStringRef t_text, t_encoded, t_decoded;
-	ASSERT_TRUE(MCStringCreateWithChars(&t_accent, 1, &t_text));
-	ASSERT_TRUE(MCFiltersUrlEncode(*t_text, &t_encoded));
+	OXTAutoStringRef t_text, t_encoded, t_decoded;
+	ASSERT_TRUE(OXTStringCreateWithChars(&t_accent, 1, &t_text));
+	ASSERT_TRUE(OXTFiltersUrlEncode(*t_text, &t_encoded));
 	EXPECT_EQ(CharsOf(*t_encoded), "%C3%A9");
-	ASSERT_TRUE(MCFiltersUrlDecode(*t_encoded, &t_decoded));
-	EXPECT_TRUE(MCStringIsEqualTo(*t_decoded, *t_text, kMCStringOptionCompareExact));
+	ASSERT_TRUE(OXTFiltersUrlDecode(*t_encoded, &t_decoded));
+	EXPECT_TRUE(OXTStringIsEqualTo(*t_decoded, *t_text, kOXTStringOptionCompareExact));
 }
 
 // A digit that is missing at the end is a 0. What is behind the end was read.

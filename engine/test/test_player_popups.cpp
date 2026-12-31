@@ -35,15 +35,15 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class TestPopups : public MCPlayerPopups
+class TestPopups : public OXTPlayerPopups
 {
 public:
 	int volumes = 0;
 	int closed = 0;
 	int rates = 0;
-	MCPlayer *player = nil;
+	OXTPlayer *player = nil;
 
-	void OpenVolume(MCPlayer *p_player) override
+	void OpenVolume(OXTPlayer *p_player) override
 	{
 		volumes += 1;
 		player = p_player;
@@ -54,7 +54,7 @@ public:
 		closed += 1;
 	}
 
-	void OpenRate(MCPlayer *p_player) override
+	void OpenRate(OXTPlayer *p_player) override
 	{
 		rates += 1;
 		player = p_player;
@@ -68,17 +68,17 @@ protected:
 	{
 		EngineWithObjects::SetUp();
 		// (no script is told of what is made here)
-		MCMessagesLocked t_locked;
+		OXTMessagesLocked t_locked;
 		m_stack = make_stack();
-		m_stack -> setparent(MCdispatcher);
+		m_stack -> setparent(OXTdispatcher);
 		m_stack -> setname_cstring("Host");
 		m_stack -> appendcard(make_card(m_stack, "a"));
-		MCdispatcher -> appendstack(m_stack);
-		m_player = new MCPlayer;
+		OXTdispatcher -> appendstack(m_stack);
+		m_player = new OXTPlayer;
 		m_player -> setparent(m_stack -> getcards());
 		m_player -> setid(1001);
-		MCRectangle t_rect;
-		MCU_set_rect(t_rect, 0, 0, 300, 126);
+		OXTRectangle t_rect;
+		OXTU_set_rect(t_rect, 0, 0, 300, 126);
 		m_player -> setrect(t_rect);
 		m_player -> setflag(True, F_SHOW_CONTROLLER);
 		m_player -> setflag(False, F_SHOW_BORDER);
@@ -86,30 +86,30 @@ protected:
 		m_player -> setflag(False, F_TRAVERSAL_ON);
 		m_stack -> appendcontrol(m_player);
 		m_stack -> getcards() -> newcontrol(m_player, False);
-		MCPlayerSetPopups(&m_popups);
+		OXTPlayerSetPopups(&m_popups);
 	}
 
 	void TearDown() override
 	{
-		MCInputSetModifiers(0);
+		OXTInputSetModifiers(0);
 		EngineWithObjects::TearDown();
-		MCEngineConnectPlayerPopups();
+		OXTEngineConnectPlayerPopups();
 	}
 
 	// The controller is the lowest 26 pixels, with a square button at the left for how loud it
 	// plays, and two at the right to go back and on
 	void press(int2 p_x, uint2 p_modifiers)
 	{
-		MCMessagesLocked t_locked;
-		MCInputSetModifiers(p_modifiers);
+		OXTMessagesLocked t_locked;
+		OXTInputSetModifiers(p_modifiers);
 		m_player -> mfocus(p_x, 113);
 		m_player -> mdown(Button1);
 		m_player -> mup(Button1, false);
 	}
 
 	TestPopups m_popups;
-	MCStack *m_stack = nil;
-	MCPlayer *m_player = nil;
+	OXTStack *m_stack = nil;
+	OXTPlayer *m_player = nil;
 };
 
 const int2 kVolume = 13;
@@ -158,7 +158,7 @@ TEST_F(player_popups, there_is_nothing_to_press_without_a_controller)
 
 TEST_F(player_popups, a_player_that_closes_closes_the_window_for_how_loud_it_plays)
 {
-	MCMessagesLocked t_locked;
+	OXTMessagesLocked t_locked;
 	m_player -> close();
 	EXPECT_EQ(1, m_popups . closed);
 }

@@ -32,23 +32,23 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ///////////////////////////////////////////////////////////////////////////////
 
-void WindowsGetDefaultPrinter(MCStringRef &r_printer)
+void WindowsGetDefaultPrinter(OXTStringRef &r_printer)
 {
 	DWORD t_size;
 	t_size = 0;
 	GetDefaultPrinterW(NULL, &t_size);
 
-	MCAutoArray<unichar_t> t_buffer;
+	OXTAutoArray<unichar_t> t_buffer;
 	/* UNCHECKED */ t_buffer.New(t_size);
 
 	if (GetDefaultPrinterW(t_buffer.Ptr(), &t_size) == 0)
-		r_printer = MCValueRetain(kMCEmptyString);
+		r_printer = OXTValueRetain(kOXTEmptyString);
 	else
 		// (the size counts the null character at its end)
-		/* UNCHECKED */ MCStringCreateWithChars(t_buffer.Ptr(), t_size - 1, r_printer);
+		/* UNCHECKED */ OXTStringCreateWithChars(t_buffer.Ptr(), t_size - 1, r_printer);
 }
 
-static HANDLE Win32OpenPrinter(MCStringRef p_name)
+static HANDLE Win32OpenPrinter(OXTStringRef p_name)
 {
 	HANDLE t_printer;
 	PRINTER_DEFAULTSW t_defaults;
@@ -56,7 +56,7 @@ static HANDLE Win32OpenPrinter(MCStringRef p_name)
 	t_defaults . pDevMode = NULL;
 	t_defaults . DesiredAccess = PRINTER_ACCESS_USE;
 
-	MCAutoStringRefAsLPWSTR t_name_wstr;
+	OXTAutoStringRefAsLPWSTR t_name_wstr;
 	/* UNCHECKED */ t_name_wstr.Lock(p_name);
 
 	if (OpenPrinterW(*t_name_wstr, &t_printer, &t_defaults) == 0)
@@ -65,7 +65,7 @@ static HANDLE Win32OpenPrinter(MCStringRef p_name)
 	return t_printer;
 }
 
-DEVMODEW *WindowsGetPrinterInfo(MCStringRef p_printer_name, DEVMODEW *p_indevmode)
+DEVMODEW *WindowsGetPrinterInfo(OXTStringRef p_printer_name, DEVMODEW *p_indevmode)
 {
 	bool t_success;
 	t_success = true;
@@ -89,7 +89,7 @@ DEVMODEW *WindowsGetPrinterInfo(MCStringRef p_printer_name, DEVMODEW *p_indevmod
 
 	// SN-2015-03-05: [[ Bug 14160 ]] Ensure that the value returned
 	//  has been initialised (otherwise, we are at the risk a non-nil
-	//  value is returned, and MCWindowsPrinter::DoInitialise will not
+	//  value is returned, and OXTWindowsPrinter::DoInitialise will not
 	//  return false.
 	DEVMODEW *t_devmode;
 	t_devmode = NULL;
@@ -122,9 +122,9 @@ DEVMODEW *WindowsGetPrinterInfo(MCStringRef p_printer_name, DEVMODEW *p_indevmod
 
 // OXT-Beyond: DeviceCapabilities answers -1 for what a driver doesn't know. That was
 // taken for a large count: four billion paper sizes, and every feature there is.
-bool WindowsGetPrinterPaperSize(MCStringRef p_name, DEVMODEW *p_devmode, POINT& r_point)
+bool WindowsGetPrinterPaperSize(OXTStringRef p_name, DEVMODEW *p_devmode, POINT& r_point)
 {
-	MCAutoStringRefAsWString t_name_wstr;
+	OXTAutoStringRefAsWString t_name_wstr;
 	/* UNCHECKED */ t_name_wstr.Lock(p_name);
 	
 	int t_papers_size;
@@ -167,9 +167,9 @@ bool WindowsGetPrinterPaperSize(MCStringRef p_name, DEVMODEW *p_devmode, POINT& 
 	return t_success;
 }
 
-bool WindowsGetPrinterPaperIndex(MCStringRef p_name, DEVMODEW *p_devmode, uint32_t p_width_pts, uint32_t p_height_pts, uint32_t& r_index)
+bool WindowsGetPrinterPaperIndex(OXTStringRef p_name, DEVMODEW *p_devmode, uint32_t p_width_pts, uint32_t p_height_pts, uint32_t& r_index)
 {
-	MCAutoStringRefAsWString t_name_wstr;
+	OXTAutoStringRefAsWString t_name_wstr;
 	/* UNCHECKED */ t_name_wstr.Lock(p_name);
 	
 	int t_papers_size;
@@ -212,12 +212,12 @@ bool WindowsGetPrinterPaperIndex(MCStringRef p_name, DEVMODEW *p_devmode, uint32
 	return t_success;
 }
 
-MCPrinterFeatureSet WindowsGetPrinterFeatures(MCStringRef p_name, DEVMODEW *p_devmode)
+OXTPrinterFeatureSet WindowsGetPrinterFeatures(OXTStringRef p_name, DEVMODEW *p_devmode)
 {
-	MCAutoStringRefAsWString t_name_wstr;
+	OXTAutoStringRefAsWString t_name_wstr;
 	/* UNCHECKED */ t_name_wstr.Lock(p_name);
 	
-	MCPrinterFeatureSet t_features;
+	OXTPrinterFeatureSet t_features;
 	t_features = 0;
 
 	int t_copies;
@@ -243,12 +243,12 @@ MCPrinterFeatureSet WindowsGetPrinterFeatures(MCStringRef p_name, DEVMODEW *p_de
 	return t_features;
 }
 
-MCRectangle WindowsGetPrinterRectangle(MCStringRef p_name, DEVMODEW *p_devmode)
+OXTRectangle WindowsGetPrinterRectangle(OXTStringRef p_name, DEVMODEW *p_devmode)
 {
-	MCAutoStringRefAsWString t_name_wstr;
+	OXTAutoStringRefAsWString t_name_wstr;
 	/* UNCHECKED */ t_name_wstr.Lock(p_name);
 	
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 
 	// MW-2008-03-26: [[ Bug 5936 ]] Make sure the IC is actually created and
 	//   that we don't attempt to divide by 0 if the resolution is returned as
@@ -285,12 +285,12 @@ MCRectangle WindowsGetPrinterRectangle(MCStringRef p_name, DEVMODEW *p_devmode)
 		DeleteDC(t_dc);
 
 		if (t_dpi_x != 0 && t_dpi_y != 0)
-			MCU_set_rect(t_rect, t_offset_x * 72 * 100 / t_dpi_x, t_offset_y * 72 * 100 / t_dpi_y, t_width * 72 * 100 / t_dpi_x, t_height * 72 * 100 / t_dpi_y);
+			OXTU_set_rect(t_rect, t_offset_x * 72 * 100 / t_dpi_x, t_offset_y * 72 * 100 / t_dpi_y, t_width * 72 * 100 / t_dpi_x, t_height * 72 * 100 / t_dpi_y);
 		else
-			MCU_set_rect(t_rect, 0, 0, 0, 0);
+			OXTU_set_rect(t_rect, 0, 0, 0, 0);
 	}
 	else
-		MCU_set_rect(t_rect, 0, 0, 0, 0);
+		OXTU_set_rect(t_rect, 0, 0, 0, 0);
 
 	return t_rect;
 }

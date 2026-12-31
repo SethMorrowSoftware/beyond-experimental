@@ -35,21 +35,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCThemeObjectUnref
+struct OXTThemeObjectUnref
 {
 	template<typename T> void operator()(T *p_object) const
 	{
 		g_object_unref(p_object);
 	}
 };
-template<typename T> using MCThemeObjectRef = std::unique_ptr<T, MCThemeObjectUnref>;
+template<typename T> using OXTThemeObjectRef = std::unique_ptr<T, OXTThemeObjectUnref>;
 
 // The pictures of what the theme has drawn, for when the same is wanted again.
 // They last until the theme is unloaded
-typedef MCThemePictures<GdkPixbuf, MCThemeObjectUnref> MCThemePixbufs;
-static MCThemePixbufs *s_pictures;
+typedef OXTThemePictures<GdkPixbuf, OXTThemeObjectUnref> OXTThemePixbufs;
+static OXTThemePixbufs *s_pictures;
 
-void MCThemeGtkForgetPictures(void)
+void OXTThemeGtkForgetPictures(void)
 {
 	delete s_pictures;
 	s_pictures = nil;
@@ -58,7 +58,7 @@ void MCThemeGtkForgetPictures(void)
 ////////////////////////////////////////////////////////////////////////////////
 
 // The theme draws the widget as large as it is, and no more of it than there is place for
-static void MCThemeGtkPaint(const MCThemeDrawInfo& p_info, MCThemeDrawable *p_drawable)
+static void OXTThemeGtkPaint(const OXTThemeDrawInfo& p_info, OXTThemeDrawable *p_drawable)
 {
 	// (These are not const for GTK)
 	GtkWidgetState t_state;
@@ -70,18 +70,18 @@ static void MCThemeGtkPaint(const MCThemeDrawInfo& p_info, MCThemeDrawable *p_dr
 
 #ifdef _LINUX_GTK3
 // GTK 3 draws with an alpha channel of its own, so once is enough
-static MCThemePixbufs::PictureRef MCThemeGtkMakePicture(const MCThemeDrawInfo& p_info)
+static OXTThemePixbufs::PictureRef OXTThemeGtkMakePicture(const OXTThemeDrawInfo& p_info)
 {
 	int t_w = p_info . picture . width;
 	int t_h = p_info . picture . height;
 
 	cairo_surface_t *t_surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, t_w, t_h);
 	cairo_t *t_cr = cairo_create(t_surface);
-	MCThemeGtkPaint(p_info, t_cr);
+	OXTThemeGtkPaint(p_info, t_cr);
 	cairo_destroy(t_cr);
 	cairo_surface_flush(t_surface);
 
-	MCThemePixbufs::PictureRef t_pixbuf;
+	OXTThemePixbufs::PictureRef t_pixbuf;
 	const uint8_t *t_src = cairo_image_surface_get_data(t_surface);
 	if (t_src != NULL)
 		t_pixbuf . reset(gdk_pixbuf_new(GDK_COLORSPACE_RGB, TRUE, 8, t_w, t_h));
@@ -111,7 +111,7 @@ static MCThemePixbufs::PictureRef MCThemeGtkMakePicture(const MCThemeDrawInfo& p
 #else
 static void fill_gdk_drawable(GdkDrawable *p_drawable, GdkColormap *p_colormap, guint16 p_grey, int p_width, int p_height)
 {
-	MCThemeObjectRef<GdkGC> t_gc(gdk_gc_new(p_drawable));
+	OXTThemeObjectRef<GdkGC> t_gc(gdk_gc_new(p_drawable));
 	gdk_gc_set_colormap(t_gc . get(), p_colormap);
 
 	GdkColor t_color;
@@ -149,14 +149,14 @@ static void set_alpha_from_pixbufs(GdkPixbuf *x_black, GdkPixbuf *p_white)
 	}
 }
 
-static MCThemePixbufs::PictureRef MCThemeGtkMakePicture(const MCThemeDrawInfo& p_info)
+static OXTThemePixbufs::PictureRef OXTThemeGtkMakePicture(const OXTThemeDrawInfo& p_info)
 {
 	int t_w = p_info . picture . width;
 	int t_h = p_info . picture . height;
 
 	// MM-2013-11-06: [[ Bug 11360 ]] Make sure we take into account the screen depth when creating pixmaps.
 	uint4 t_screen_depth;
-	t_screen_depth = ((MCScreenDC*) MCscreen) -> getdepth();
+	t_screen_depth = ((OXTScreenDC*) OXTscreen) -> getdepth();
 
 	// We need to attach a colourmap to the Drawables in GDK
 	// OXT-Beyond: of a TrueColor visual. The best visual of a depth is
@@ -173,22 +173,22 @@ static MCThemePixbufs::PictureRef MCThemeGtkMakePicture(const MCThemeDrawInfo& p
 		t_visual = gdk_visual_get_best_with_depth(t_screen_depth);
 	if (t_visual == NULL)
 		return nil;
-	MCThemeObjectRef<GdkColormap> t_colormap(gdk_colormap_new(t_visual, FALSE));
+	OXTThemeObjectRef<GdkColormap> t_colormap(gdk_colormap_new(t_visual, FALSE));
 
 	const guint16 kGreys[] = { 65535, 0 };
-	MCThemeObjectRef<GdkPixmap> t_pixmaps[2];
+	OXTThemeObjectRef<GdkPixmap> t_pixmaps[2];
 	for (int i = 0; i < 2; i++)
 	{
 		t_pixmaps[i] . reset(gdk_pixmap_new(NULL, t_w, t_h, t_screen_depth));
 		gdk_drawable_set_colormap(t_pixmaps[i] . get(), t_colormap . get());
 		fill_gdk_drawable(t_pixmaps[i] . get(), t_colormap . get(), kGreys[i], t_w, t_h);
-		MCThemeGtkPaint(p_info, t_pixmaps[i] . get());
+		OXTThemeGtkPaint(p_info, t_pixmaps[i] . get());
 	}
 	gdk_flush();
 
 	// Convert the server-side pixmaps into client-side pixbufs. The black
 	// pixbuf will need to have an alpha channel so that we can fill it in.
-	MCThemePixbufs::PictureRef t_pixbufs[2];
+	OXTThemePixbufs::PictureRef t_pixbufs[2];
 	for (int i = 0; i < 2; i++)
 	{
 		t_pixbufs[i] . reset(gdk_pixbuf_new(GDK_COLORSPACE_RGB, TRUE, 8, t_w, t_h));
@@ -204,10 +204,10 @@ static MCThemePixbufs::PictureRef MCThemeGtkMakePicture(const MCThemeDrawInfo& p
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInfo *p_info)
+bool OXTThemeDraw(OXTGContextRef p_context, OXTThemeDrawType p_type, OXTThemeDrawInfo *p_info)
 {
 	if (s_pictures == nil)
-		s_pictures = new (nothrow) MCThemePixbufs;
+		s_pictures = new (nothrow) OXTThemePixbufs;
 
 	// (Check boxes and radio buttons are drawn anew each time)
 	bool t_keep;
@@ -217,10 +217,10 @@ bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInf
 	t_picture = t_keep ? s_pictures -> Find(p_info -> picture) : nil;
 
 	// (One that is not kept is there until it is drawn)
-	MCThemePixbufs::PictureRef t_new_picture;
+	OXTThemePixbufs::PictureRef t_new_picture;
 	if (t_picture == nil)
 	{
-		t_new_picture = MCThemeGtkMakePicture(*p_info);
+		t_new_picture = OXTThemeGtkMakePicture(*p_info);
 		if (t_new_picture == nil)
 			return false;
 
@@ -229,14 +229,14 @@ bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInf
 			s_pictures -> Keep(p_info -> picture, t_new_picture);
 	}
 
-	MCGRaster t_raster;
+	OXTGRaster t_raster;
 	t_raster.width = gdk_pixbuf_get_width(t_picture);
 	t_raster.height = gdk_pixbuf_get_height(t_picture);
 	t_raster.stride = gdk_pixbuf_get_rowstride(t_picture);
 	t_raster.pixels = gdk_pixbuf_get_pixels(t_picture);
-	t_raster.format = kMCGRasterFormat_ARGB;
+	t_raster.format = kOXTGRasterFormat_ARGB;
 
-	MCGRectangle t_dest;
+	OXTGRectangle t_dest;
 	t_dest.origin.x = p_info->rect.x;
 	t_dest.origin.y = p_info->rect.y;
 	t_dest.size.width = p_info->rect.width;
@@ -244,7 +244,7 @@ bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInf
 
 	// MM-2013-12-16: [[ Bug 11567 ]] Use bilinear filter when drawing theme elements.
     // MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was bilinear).
-	MCGContextDrawPixels(p_context, t_raster, t_dest, kMCGImageFilterMedium);
+	OXTGContextDrawPixels(p_context, t_raster, t_dest, kOXTGImageFilterMedium);
 
 	return true;
 }

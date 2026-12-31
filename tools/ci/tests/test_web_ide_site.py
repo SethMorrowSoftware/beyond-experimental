@@ -286,7 +286,7 @@ class TheZipsCompression(unittest.TestCase):
 
     def test_the_workflow_builds_on_a_change_to_the_unpacking(self):
         # The engine unpacks ide.zip with engine/src/minizip.cpp
-        # (MCEmscriptenStandaloneUnpack), so a change to it builds and tours
+        # (OXTEmscriptenStandaloneUnpack), so a change to it builds and tours
         # the web IDE, as a change to engine/src/em-* does
         with open(os.path.join(REPO, '.github', 'workflows', 'web-ide.yml'), encoding='utf-8') as f:
             workflow = f.read()
@@ -296,7 +296,7 @@ class TheZipsCompression(unittest.TestCase):
         self.assertEqual(len(lists), 1)
         self.assertIn('      - engine/src/em-*\n      - engine/src/minizip.cpp\n', lists[0])
         with open(os.path.join(REPO, 'engine', 'src', 'em-standalone.cpp'), encoding='utf-8') as f:
-            self.assertIn('MCMiniZipExtractItem(t_zip, p_name,', f.read())
+            self.assertIn('OXTMiniZipExtractItem(t_zip, p_name,', f.read())
 
     def test_the_workflow_builds_on_a_change_to_the_shared_engine(self):
         # The web engine is compiled from the sources every platform shares,

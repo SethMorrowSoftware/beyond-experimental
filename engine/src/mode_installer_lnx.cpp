@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "foundation-legacy.h"
@@ -33,15 +37,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef bool (*MCSystemListProcessesCallback)(void *context, uint32_t id, MCStringRef path, MCStringRef description);
-typedef bool (*MCSystemListProcessModulesCallback)(void *context, MCStringRef path);
+typedef bool (*OXTSystemListProcessesCallback)(void *context, uint32_t id, OXTStringRef path, OXTStringRef description);
+typedef bool (*OXTSystemListProcessModulesCallback)(void *context, OXTStringRef path);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // This call is primarily designed to be used by the plugin installer. As this
 // is generally installed 'per-user', we simply scan '/proc' for processes owned
 // by the calling user.
-bool MCSystemListProcesses(MCSystemListProcessesCallback p_callback, void* p_context)
+bool OXTSystemListProcesses(OXTSystemListProcessesCallback p_callback, void* p_context)
 {
 	bool t_success;
 	t_success = true;
@@ -67,9 +71,9 @@ bool MCSystemListProcesses(MCSystemListProcessesCallback p_callback, void* p_con
 
 			// Work out if the entry is a process id
 			int32_t t_pid;
-            MCAutoStringRef t_dname;
-            /* UNCHECKED */ MCStringCreateWithCString(t_entry -> d_name, &t_dname);
-			if (!MCU_strtol(*t_dname, t_pid))
+            OXTAutoStringRef t_dname;
+            /* UNCHECKED */ OXTStringCreateWithCString(t_entry -> d_name, &t_dname);
+			if (!OXTU_strtol(*t_dname, t_pid))
 				continue;
 
 			// Work out the full path ("/proc/<int>") and stat so we can
@@ -82,9 +86,9 @@ bool MCSystemListProcesses(MCSystemListProcessesCallback p_callback, void* p_con
 				continue;
 
 			// We have a viable process to report. First fetch its path
-            MCAutoStringRef t_exe_link, t_exe_path;
-            /* UNCHECKED */ MCStringFormat(&t_exe_link, "/proc/%u/exe", t_pid);
-			if (!MCS_resolvepath(*t_exe_link, &t_exe_path))
+            OXTAutoStringRef t_exe_link, t_exe_path;
+            /* UNCHECKED */ OXTStringFormat(&t_exe_link, "/proc/%u/exe", t_pid);
+			if (!OXTS_resolvepath(*t_exe_link, &t_exe_path))
 			{
 				t_success = false;
 				break;
@@ -104,7 +108,7 @@ bool MCSystemListProcesses(MCSystemListProcessesCallback p_callback, void* p_con
 					char *t_tab;
 					t_tab = strchr(t_status, '\t');
 					if (t_tab != nil)
-						MCMemoryMove(t_status, t_tab + 1, MCCStringLength(t_tab + 1));
+						OXTMemoryMove(t_status, t_tab + 1, OXTCStringLength(t_tab + 1));
 				}
 				else
 					t_status[0] = '\0';
@@ -113,8 +117,8 @@ bool MCSystemListProcesses(MCSystemListProcessesCallback p_callback, void* p_con
 			else
 				t_status[0] = '\0';
 
-            MCAutoStringRef t_status_str;
-            /* UNCHECKED */ MCStringCreateWithSysString(t_status, &t_status_str);
+            OXTAutoStringRef t_status_str;
+            /* UNCHECKED */ OXTStringCreateWithSysString(t_status, &t_status_str);
 			t_success = p_callback(p_context, t_pid, *t_exe_path, *t_status_str);
 		}
 	}
@@ -130,7 +134,7 @@ bool MCSystemListProcesses(MCSystemListProcessesCallback p_callback, void* p_con
 // We extract the list of open modules for a process by parsing out the
 //   /proc/<pid>/maps
 // File. This lists all the files mapped into the processes memory space.
-bool MCSystemListProcessModules(uint32_t p_process_id, MCSystemListProcessModulesCallback p_callback, void *p_context)
+bool OXTSystemListProcessModules(uint32_t p_process_id, OXTSystemListProcessModulesCallback p_callback, void *p_context)
 {
 	char t_maps_file[6 + I4L + 5 + 1];
 	sprintf(t_maps_file, "/proc/%u/maps", p_process_id);
@@ -162,13 +166,13 @@ bool MCSystemListProcessModules(uint32_t p_process_id, MCSystemListProcessModule
 			continue;
 
 		// See if it is a shared library (terminated by .so, or containing .so.)
-		if (!MCCStringEndsWith(t_path, ".so") ||
-			!MCCStringContains(t_path, ".so.") ||
-			MCCStringEqual(t_path, t_last_module))
+		if (!OXTCStringEndsWith(t_path, ".so") ||
+			!OXTCStringContains(t_path, ".so.") ||
+			OXTCStringEqual(t_path, t_last_module))
 			continue;
 
-		MCAutoStringRef t_path_str;
-        /* UNCHECKED */ MCStringCreateWithSysString(t_path, &t_path_str);
+		OXTAutoStringRef t_path_str;
+        /* UNCHECKED */ OXTStringCreateWithSysString(t_path, &t_path_str);
 
 		t_success = p_callback(p_context, *t_path_str);
 	}
@@ -181,7 +185,7 @@ bool MCSystemListProcessModules(uint32_t p_process_id, MCSystemListProcessModule
 ////////////////////////////////////////////////////////////////////////////////
 
 // There is no registry on linux, so this is irrelevant.
-bool MCSystemCanDeleteKey(MCStringRef p_key)
+bool OXTSystemCanDeleteKey(OXTStringRef p_key)
 {
 	return false;
 }
@@ -190,23 +194,23 @@ bool MCSystemCanDeleteKey(MCStringRef p_key)
 // This call simply checks to see if this user has 'write' privilege on the
 // folder containing the file as this is what determines whether a file can
 // be deleted.
-bool MCSystemCanDeleteFile(MCStringRef p_file)
+bool OXTSystemCanDeleteFile(OXTStringRef p_file)
 {
-    MCAutoStringRef t_resolved_file_str;
+    OXTAutoStringRef t_resolved_file_str;
 
-    if (!MCS_resolvepath(p_file, &t_resolved_file_str))
+    if (!OXTS_resolvepath(p_file, &t_resolved_file_str))
         return false;
 
     uindex_t t_last_delimiter;
 
-    if (!MCStringLastIndexOfChar(*t_resolved_file_str, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_delimiter))
+    if (!OXTStringLastIndexOfChar(*t_resolved_file_str, '/', UINDEX_MAX, kOXTStringOptionCompareExact, t_last_delimiter))
         return false;
 
     // Now get the folder.
-    MCAutoStringRef t_folder_path;
-    MCAutoStringRefAsSysString t_folder_sys_str;
+    OXTAutoStringRef t_folder_path;
+    OXTAutoStringRefAsSysString t_folder_sys_str;
 
-    if (!MCStringCopySubstring(*t_resolved_file_str, MCRangeMake(0, t_last_delimiter), &t_folder_path)
+    if (!OXTStringCopySubstring(*t_resolved_file_str, OXTRangeMake(0, t_last_delimiter), &t_folder_path)
             || !t_folder_sys_str . Lock(*t_folder_path))
         return false;
 	
@@ -232,16 +236,16 @@ bool MCSystemCanDeleteFile(MCStringRef p_file)
 ////////////////////////////////////////////////////////////////////////////////
 
 // MM-2011-03-16: Added prototype but not yet implemented.
-void MCSystemRequestUserAttention(void)
+void OXTSystemRequestUserAttention(void)
 {
 }
 
-void MCSystemCancelRequestUserAttention(void)
+void OXTSystemCancelRequestUserAttention(void)
 {
 }
 
 // MM-2011-03-25: Added prototype.
-void MCSystemBalloonNotification(MCStringRef p_title, MCStringRef p_message)
+void OXTSystemBalloonNotification(OXTStringRef p_title, OXTStringRef p_message)
 {
 }
 

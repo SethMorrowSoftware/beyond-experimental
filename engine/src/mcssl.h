@@ -18,8 +18,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef	MCSSL_H
-#define	MCSSL_H
+#ifndef	OXTSSL_H
+#define	OXTSSL_H
 
 Boolean InitSSLCrypt();
 void ShutdownSSL();
@@ -27,32 +27,32 @@ void ShutdownSSL();
 // MM-2014-02-14: [[ LibOpenSSL 1.0.1e ]] Added initialise.
 void InitialiseSSL(void);
 
-bool SSL_ciphernames(MCListRef& r_list, MCStringRef& r_error);
-unsigned long SSLError(MCStringRef& errbuf);
+bool SSL_ciphernames(OXTListRef& r_list, OXTStringRef& r_error);
+unsigned long SSLError(OXTStringRef& errbuf);
 char *SSL_encode(Boolean isdecrypt, const char *ciphername,
                  const char *data, uint4 inlen,uint4 &outlen, //data to decrypt, length of that data, and pointer to descypted data length
                  const char *keystr, int4 keystrlen, Boolean ispassword, uint2 keylen,
                  const char *saltstr,  uint2 saltlen, const char *ivstr, uint2 ivlen);
 
-bool SSL_encode(bool p_is_decrypt, MCNameRef p_cipher, MCStringRef p_data, MCStringRef p_key, bool p_is_password,
-				MCStringRef p_salt, MCStringRef p_iv, uint2 p_bit_rate, MCStringRef &r_output, MCStringRef &r_result, uint32_t &r_error);
+bool SSL_encode(bool p_is_decrypt, OXTNameRef p_cipher, OXTStringRef p_data, OXTStringRef p_key, bool p_is_password,
+				OXTStringRef p_salt, OXTStringRef p_iv, uint2 p_bit_rate, OXTStringRef &r_output, OXTStringRef &r_result, uint32_t &r_error);
 
-bool MCCrypt_rsa_op(bool p_encrypt, RSA_KEYTYPE p_key_type, const char *p_message_in, uint32_t p_message_in_length,
+bool OXTCrypt_rsa_op(bool p_encrypt, RSA_KEYTYPE p_key_type, const char *p_message_in, uint32_t p_message_in_length,
 					const char *p_key, uint32_t p_key_length, const char *p_passphrase,
 					char *&r_message_out, uint32_t &r_message_out_length, char *&r_result, uint32_t &r_error);
 
 bool SSL_random_bytes(const void *p_buffer, uindex_t p_count);
 
 
-bool MCCrypt_rsa_op(bool p_encrypt, bool p_is_public, MCStringRef p_message_in, MCStringRef p_key, 
-					MCStringRef p_passphrase, MCStringRef &r_message_out, MCStringRef &r_result, uint32_t &r_error);
+bool OXTCrypt_rsa_op(bool p_encrypt, bool p_is_public, OXTStringRef p_message_in, OXTStringRef p_key, 
+					OXTStringRef p_passphrase, OXTStringRef &r_message_out, OXTStringRef &r_result, uint32_t &r_error);
 
 // IM-2014-07-28: [[ Bug 12822 ]] Shared certificate loading function for SSL contexts.
-bool MCSSLContextLoadCertificates(SSL_CTX *p_context, MCStringRef *r_error);
+bool OXTSSLContextLoadCertificates(SSL_CTX *p_context, OXTStringRef *r_error);
 
 #if defined(TARGET_SUBPLATFORM_ANDROID)
 // MM-2015-06-04: [[ MobileSockets ]] Return true if we should trust the certificates in the given SSL connection.
-bool MCSSLVerifyCertificate(SSL *ssl, MCStringRef p_host_name, MCStringRef &r_error);
+bool OXTSSLVerifyCertificate(SSL *ssl, OXTStringRef p_host_name, OXTStringRef &r_error);
 #endif
 
 #endif

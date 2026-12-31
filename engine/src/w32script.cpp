@@ -91,7 +91,7 @@ char *ConvertBSTRToUTF8(BSTR p_string)
 struct ActiveScriptMethod
 {
 	LPOLESTR name;
-	MCScriptEnvironmentCallback callback;
+	OXTScriptEnvironmentCallback callback;
 };
 
 class ActiveScriptDispatch: public IDispatch
@@ -109,7 +109,7 @@ public:
 	STDMETHODIMP GetIDsOfNames(REFIID p_interface, LPOLESTR* r_names, UINT p_name_count, LCID p_locale, DISPID* r_disp_ids);
 	STDMETHODIMP Invoke(DISPID p_member, REFIID p_interface, LCID p_locale, WORD p_flags, DISPPARAMS* p_parameters, VARIANT* r_result, EXCEPINFO* r_execption, unsigned int* r_error);
 
-	bool Define(const char *p_function, MCScriptEnvironmentCallback p_callback);
+	bool Define(const char *p_function, OXTScriptEnvironmentCallback p_callback);
 
 private:
 	ULONG m_references;
@@ -280,7 +280,7 @@ HRESULT ActiveScriptDispatch::Invoke(DISPID p_member, REFIID p_interface, LCID p
 	return t_result;
 }
 
-bool ActiveScriptDispatch::Define(const char *p_function, MCScriptEnvironmentCallback p_callback)
+bool ActiveScriptDispatch::Define(const char *p_function, OXTScriptEnvironmentCallback p_callback)
 {
 	ActiveScriptMethod *t_new_methods;
 	t_new_methods = (ActiveScriptMethod*)realloc(m_methods, sizeof(ActiveScriptMethod) * (m_method_count + 1));
@@ -447,7 +447,7 @@ HRESULT ActiveScriptSite::GetWindow(HWND *r_window)
 {
 	// The same as for the dialogs of the engine. (A default stack that is closed has none)
 	Window t_window;
-	t_window = MCModeGetParentWindow();
+	t_window = OXTModeGetParentWindow();
 	*r_window = t_window != NULL ? (HWND)t_window -> handle . window : NULL;
 
 	return S_OK;
@@ -460,10 +460,10 @@ HRESULT ActiveScriptSite::EnableModeless(BOOL p_enable)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-class MCWindowsActiveScriptEnvironment: public MCScriptEnvironment
+class OXTWindowsActiveScriptEnvironment: public OXTScriptEnvironment
 {
 public:
-	MCWindowsActiveScriptEnvironment(void);
+	OXTWindowsActiveScriptEnvironment(void);
 
 	void Retain(void);
 	void Release(void);
@@ -471,9 +471,9 @@ public:
 	bool Initialize(OLECHAR *p_engine);
 	void Finalize(void);
 
-	bool Define(const char* p_function, MCScriptEnvironmentCallback p_callback);
+	bool Define(const char* p_function, OXTScriptEnvironmentCallback p_callback);
 
-	void Run(MCStringRef p_script, MCStringRef& r_out);
+	void Run(OXTStringRef p_script, OXTStringRef& r_out);
 	char *Call(const char* p_method, const char** p_arguments, unsigned int p_argument_count);
 
 private:
@@ -484,7 +484,7 @@ private:
 	ActiveScriptDispatch *m_dispatch;
 };
 
-MCWindowsActiveScriptEnvironment::MCWindowsActiveScriptEnvironment(void)
+OXTWindowsActiveScriptEnvironment::OXTWindowsActiveScriptEnvironment(void)
 {
 	m_environment = NULL;
 	m_parser = NULL;
@@ -492,12 +492,12 @@ MCWindowsActiveScriptEnvironment::MCWindowsActiveScriptEnvironment(void)
 	m_references = 0;
 }
 
-void MCWindowsActiveScriptEnvironment::Retain(void)
+void OXTWindowsActiveScriptEnvironment::Retain(void)
 {
 	m_references += 1;
 }
 
-void MCWindowsActiveScriptEnvironment::Release(void)
+void OXTWindowsActiveScriptEnvironment::Release(void)
 {
 	if (--m_references == 0)
 	{
@@ -506,7 +506,7 @@ void MCWindowsActiveScriptEnvironment::Release(void)
 	}
 }
 
-bool MCWindowsActiveScriptEnvironment::Initialize(OLECHAR *p_language)
+bool OXTWindowsActiveScriptEnvironment::Initialize(OLECHAR *p_language)
 {
 	HRESULT t_result;
 	t_result = S_OK;
@@ -583,7 +583,7 @@ bool MCWindowsActiveScriptEnvironment::Initialize(OLECHAR *p_language)
 	return t_result == S_OK;
 }
 
-void MCWindowsActiveScriptEnvironment::Finalize(void)
+void OXTWindowsActiveScriptEnvironment::Finalize(void)
 {
 	m_parser -> Release();
 	m_parser = NULL;
@@ -596,9 +596,9 @@ void MCWindowsActiveScriptEnvironment::Finalize(void)
 	m_dispatch = NULL;
 }
 
-void MCWindowsActiveScriptEnvironment::Run(MCStringRef p_script, MCStringRef& r_out)
+void OXTWindowsActiveScriptEnvironment::Run(OXTStringRef p_script, OXTStringRef& r_out)
 {
-    MCAutoStringRefAsWString t_script;
+    OXTAutoStringRefAsWString t_script;
     if (!t_script.Lock(p_script))
         return;
 
@@ -615,7 +615,7 @@ void MCWindowsActiveScriptEnvironment::Run(MCStringRef p_script, MCStringRef& r_
 	if (t_result == S_OK)
 		t_result = m_environment -> GetScriptDispatch(NULL, &t_lang_dispatch);
 
-    MCAutoStringRef t_return_value;
+    OXTAutoStringRef t_return_value;
 	if (t_result == S_OK)
 	{
 		HRESULT t_var_result;
@@ -643,7 +643,7 @@ void MCWindowsActiveScriptEnvironment::Run(MCStringRef p_script, MCStringRef& r_
 				t_result = VariantChangeType(&t_function_result, &t_function_result, VARIANT_ALPHABOOL, VT_BSTR);
 				if (t_result == S_OK)
 				{
-                    if (!MCStringCreateWithBSTR(t_function_result . bstrVal,
+                    if (!OXTStringCreateWithBSTR(t_function_result . bstrVal,
                                                 &t_return_value))
                         t_result = E_OUTOFMEMORY;
 				}
@@ -651,13 +651,13 @@ void MCWindowsActiveScriptEnvironment::Run(MCStringRef p_script, MCStringRef& r_
 			}
 		}
 		else
-			t_return_value = kMCEmptyString;
+			t_return_value = kOXTEmptyString;
 	}
 
 
 	if (t_result != S_OK)
 	{
-        t_return_value = kMCEmptyString;
+        t_return_value = kOXTEmptyString;
 	}
 
 	if (t_lang_dispatch != NULL)
@@ -667,12 +667,12 @@ void MCWindowsActiveScriptEnvironment::Run(MCStringRef p_script, MCStringRef& r_
 	return;
 }
 
-bool MCWindowsActiveScriptEnvironment::Define(const char* p_function, MCScriptEnvironmentCallback p_callback)
+bool OXTWindowsActiveScriptEnvironment::Define(const char* p_function, OXTScriptEnvironmentCallback p_callback)
 {
 	return m_dispatch -> Define(p_function, p_callback);
 }
 
-char *MCWindowsActiveScriptEnvironment::Call(const char *p_method, const char **p_arguments, unsigned int p_argument_count)
+char *OXTWindowsActiveScriptEnvironment::Call(const char *p_method, const char **p_arguments, unsigned int p_argument_count)
 {
 	HRESULT t_result;
 	t_result = S_OK;
@@ -762,15 +762,15 @@ char *MCWindowsActiveScriptEnvironment::Call(const char *p_method, const char **
 	return t_return_value;
 }
 
-MCScriptEnvironment *MCScreenDC::createscriptenvironment(MCStringRef p_language)
+OXTScriptEnvironment *OXTScreenDC::createscriptenvironment(OXTStringRef p_language)
 {
-    MCAutoStringRefAsUTF8String t_language;
+    OXTAutoStringRefAsUTF8String t_language;
     /* UNCHECKED */ t_language . Lock(p_language);
 	LPOLESTR t_ole_language;
 	t_ole_language = ConvertUTF8ToOLESTR(*t_language);
 
-	MCWindowsActiveScriptEnvironment *t_environment;
-	t_environment = new (nothrow) MCWindowsActiveScriptEnvironment;
+	OXTWindowsActiveScriptEnvironment *t_environment;
+	t_environment = new (nothrow) OXTWindowsActiveScriptEnvironment;
 
 	if (t_environment -> Initialize(t_ole_language))
 		t_environment -> Retain();

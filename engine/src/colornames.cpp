@@ -97,16 +97,16 @@ static const SCCLUT sccolors[] =
 
 #include "rgb.cpp"
 
-Boolean MCColorLookup(MCStringRef s, MCColor *color)
+Boolean OXTColorLookup(OXTStringRef s, OXTColor *color)
 {
-	MCAutoStringRefAsCString t_cstring;
+	OXTAutoStringRefAsCString t_cstring;
 	if (!t_cstring.Lock(s))
 		return false;
 
     uint4 slength = strlen(*t_cstring);
-    /* UNCHECKED */ MCAutoPointer<char[]> startptr = new (nothrow) char[slength + 1];
+    /* UNCHECKED */ OXTAutoPointer<char[]> startptr = new (nothrow) char[slength + 1];
 
-    MCU_lower(*startptr, *t_cstring);
+    OXTU_lower(*startptr, *t_cstring);
 
     (*startptr)[slength] = '\0';
 
@@ -175,8 +175,8 @@ Boolean MCColorLookup(MCStringRef s, MCColor *color)
 	while (low < high)
 	{
 		uint2 mid = low + ((high - low) >> 1);
-		uint4 length = MCU_min(slength, strlen(color_table[mid].token)) + 1;
-		if ((cond = MCU_strncasecmp(sptr, color_table[mid].token, length)) < 0)
+		uint4 length = OXTU_min(slength, strlen(color_table[mid].token)) + 1;
+		if ((cond = OXTU_strncasecmp(sptr, color_table[mid].token, length)) < 0)
 			high = mid;
 		else
 			if (cond > 0)
@@ -192,37 +192,37 @@ Boolean MCColorLookup(MCStringRef s, MCColor *color)
 	return False;
 }
 
-Boolean MCColorParse(MCStringRef s, MCColor& color, MCStringRef *cname)
+Boolean OXTColorParse(OXTStringRef s, OXTColor& color, OXTStringRef *cname)
 {
 	if (cname != nil)
 	{
-		MCValueRelease(*cname);
+		OXTValueRelease(*cname);
 		*cname = nil;
 	}
 	
 	int2 i1, i2, i3;
     Boolean done;
-	MCAutoStringRefAsCString t_cstring;
+	OXTAutoStringRefAsCString t_cstring;
 	if (!t_cstring.Lock(s))
 		return false;
 	const char *sptr = *t_cstring;
     uint4 l = strlen(sptr);
 	
 	// check for numeric first argument
-	i1 = MCU_strtol(sptr, l, ',', done);
+	i1 = OXTU_strtol(sptr, l, ',', done);
 	if (!done)
 	{
         // not numeric, check against the colornames	
-		if (MCColorLookup(s, &color))
+		if (OXTColorLookup(s, &color))
         {
 			if (cname)
-				*cname = MCValueRetain(s);
+				*cname = OXTValueRetain(s);
 			return True;
 		}
 		return False;
 	}
 	// check for a numeric second argument (Green value)
-	i2 = MCU_strtol(sptr, l, ',', done);
+	i2 = OXTU_strtol(sptr, l, ',', done);
 	if (!done)
 	{
 		// MDW-2013-06-12: [[ Bug 10950 ]] non-numeric second argument present
@@ -230,7 +230,7 @@ Boolean MCColorParse(MCStringRef s, MCColor& color, MCStringRef *cname)
 			return False;
 		// only a single integer as the color specification,
 		// restrict it to 0-255 and get values from sccolors array
-		i1 = MCU_max(1, MCU_min(i1, 256)) - 1;
+		i1 = OXTU_max(1, OXTU_min(i1, 256)) - 1;
 		i3 = sccolors[i1].blue;
 		i2 = sccolors[i1].green;
 		i1 = sccolors[i1].red;
@@ -238,7 +238,7 @@ Boolean MCColorParse(MCStringRef s, MCColor& color, MCStringRef *cname)
 	else
 	{
 		// check for a numeric third argument (Blue value)
-		i3 = MCU_strtol(sptr, l, ',', done);
+		i3 = OXTU_strtol(sptr, l, ',', done);
 		// MDW-2013-06-12: [[ Bug 10950 ]] third argument not present or not numeric
 		// or fourth argument present
 		if (!done || (l != 0))
@@ -252,19 +252,19 @@ Boolean MCColorParse(MCStringRef s, MCColor& color, MCStringRef *cname)
 }
 
 
-bool MCColorListNames(MCStringRef& r_string)
+bool OXTColorListNames(OXTStringRef& r_string)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
 	uint2 end = ELEMENTS(color_table);
 	uint2 i;
 	for (i = 0 ; i < end ; i++)
 	{
-		if (!MCListAppendCString(*t_list, color_table[i].token))
+		if (!OXTListAppendCString(*t_list, color_table[i].token))
 			return false;
 	}
 
-	return MCListCopyAsString(*t_list, r_string);
+	return OXTListCopyAsString(*t_list, r_string);
 }

@@ -51,7 +51,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 - (void)sound: (NSSound *)sound didFinishPlaying: (BOOL)finished
 {
     m_has_ended = true;
-    MCAudioClip::lookagain();
+    OXTAudioClip::lookagain();
 }
 
 @end
@@ -59,7 +59,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class MacClipSound: public MCClipSound
+class MacClipSound: public OXTClipSound
 {
 public:
     MacClipSound(void)
@@ -75,13 +75,13 @@ public:
         [m_delegate release];
     }
 
-    bool start(const MCClipSamples& p_samples, uint2 p_loudness, bool p_looping);
+    bool start(const OXTClipSamples& p_samples, uint2 p_loudness, bool p_looping);
 
     virtual bool isplaying(void)
     {
         if ([m_delegate hasEnded] || ![m_sound isPlaying])
             return false;
-        return m_deadline == 0.0 || MCS_time() < m_deadline;
+        return m_deadline == 0.0 || OXTS_time() < m_deadline;
     }
 
 private:
@@ -93,10 +93,10 @@ private:
     real8 m_deadline;
 };
 
-bool MacClipSound::start(const MCClipSamples& p_samples, uint2 p_loudness, bool p_looping)
+bool MacClipSound::start(const OXTClipSamples& p_samples, uint2 p_loudness, bool p_looping)
 {
-    MCClipFile t_file;
-    if (!t_file . make(kMCAudioFileAu, p_samples))
+    OXTClipFile t_file;
+    if (!t_file . make(kOXTAudioFileAu, p_samples))
         return false;
 
     m_sound = [[NSSound alloc] initWithData: [NSData dataWithBytes: t_file . data() length: t_file . size()]];
@@ -108,14 +108,14 @@ bool MacClipSound::start(const MCClipSamples& p_samples, uint2 p_loudness, bool 
     [m_sound setLoops: p_looping];
     [m_sound play];
 
-    if (!MCStartupHasUI() && !p_looping)
-        m_deadline = MCS_time() + p_samples . seconds() + 1.0;
+    if (!OXTStartupHasUI() && !p_looping)
+        m_deadline = OXTS_time() + p_samples . seconds() + 1.0;
     return true;
 }
 
 }
 
-MCClipSound *MCClipSound::play(const MCClipSamples& p_samples, uint2 p_loudness, bool p_looping)
+OXTClipSound *OXTClipSound::play(const OXTClipSamples& p_samples, uint2 p_loudness, bool p_looping)
 {
     MacClipSound *t_sound = new (nothrow) MacClipSound;
     if (t_sound != nil && !t_sound -> start(p_samples, p_loudness, p_looping))
@@ -128,15 +128,15 @@ MCClipSound *MCClipSound::play(const MCClipSamples& p_samples, uint2 p_loudness,
 
 // It is the computer's own
 
-uint2 MCClipSound::getplayloudness(MCClipSound *p_playing)
+uint2 OXTClipSound::getplayloudness(OXTClipSound *p_playing)
 {
     double t_volume;
-    MCPlatformGetSystemProperty(kMCPlatformSystemPropertyVolume, kMCPlatformPropertyTypeDouble, &t_volume);
+    OXTPlatformGetSystemProperty(kOXTPlatformSystemPropertyVolume, kOXTPlatformPropertyTypeDouble, &t_volume);
     return (uint2)(100.0 * t_volume + 0.5);
 }
 
-void MCClipSound::setplayloudness(MCClipSound *p_playing, uint2 p_loudness)
+void OXTClipSound::setplayloudness(OXTClipSound *p_playing, uint2 p_loudness)
 {
     double t_volume = p_loudness / 100.0;
-    MCPlatformSetSystemProperty(kMCPlatformSystemPropertyVolume, kMCPlatformPropertyTypeDouble, &t_volume);
+    OXTPlatformSetSystemProperty(kOXTPlatformSystemPropertyVolume, kOXTPlatformPropertyTypeDouble, &t_volume);
 }

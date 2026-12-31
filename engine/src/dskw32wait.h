@@ -21,14 +21,14 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // How an engine without windows sleeps on Windows when there is nothing for it to
 // do. (One with windows waits for their messages, which is how it hears of its
-// sockets too: MCScreenDC::handle, w32dcw32.cpp.)
+// sockets too: OXTScreenDC::handle, w32dcw32.cpp.)
 
 // Sleeps for p_seconds at most. What another thread has for the engine ends that
-// (MCWakeUp, wakeup.h), and so does a socket, which is dealt with. Whether one was.
-bool MCWindowsWait(double p_seconds);
+// (OXTWakeUp, wakeup.h), and so does a socket, which is dealt with. Whether one was.
+bool OXTWindowsWait(double p_seconds);
 
 // What is set to wake the main thread. A wait for it resets it.
-HANDLE MCWindowsGetWakeUpEvent(void);
+HANDLE OXTWindowsGetWakeUpEvent(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_LOCK_MESSAGES__
-#define __MC_LOCK_MESSAGES__
+#ifndef __OXT_LOCK_MESSAGES__
+#define __OXT_LOCK_MESSAGES__
 
 // Whether objects are told what happens to them: "lock messages" and the lockMessages of a
 // script. While messages are locked none is sent to an object, and a custom property is set
@@ -26,61 +26,61 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //
 // The lock is a yes or a no, it is not counted: one "unlock messages" ends it. What a script
 // that waits is told of comes with the lock off, and it ends when no script runs any more
-// (MCU_saveprops, MCU_resetprops).
+// (OXTU_saveprops, OXTU_resetprops).
 //
 // All of it is on the thread that scripts run on.
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCMessagesAreLocked(void);
+bool OXTMessagesAreLocked(void);
 
 // From now on, as when a script says it
-void MCMessagesSetLocked(bool p_locked);
+void OXTMessagesSetLocked(bool p_locked);
 
 // While there is one of these, messages are locked. Then the lock is what it was before, also
 // when a handler has set it meanwhile.
 //
 // (These two are on the stack while handlers call each other. All of it is written here so
 // that they take no more room there than the bool.)
-class MCMessagesLocked
+class OXTMessagesLocked
 {
 public:
-	MCMessagesLocked(void)
-		: m_before(MCMessagesAreLocked())
+	OXTMessagesLocked(void)
+		: m_before(OXTMessagesAreLocked())
 	{
-		MCMessagesSetLocked(true);
+		OXTMessagesSetLocked(true);
 	}
 
-	~MCMessagesLocked(void)
+	~OXTMessagesLocked(void)
 	{
-		MCMessagesSetLocked(m_before);
+		OXTMessagesSetLocked(m_before);
 	}
 
 private:
-	MCMessagesLocked(const MCMessagesLocked&);
-	MCMessagesLocked& operator=(const MCMessagesLocked&);
+	OXTMessagesLocked(const OXTMessagesLocked&);
+	OXTMessagesLocked& operator=(const OXTMessagesLocked&);
 
 	bool m_before;
 };
 
 // And while there is one of these, they are sent
-class MCMessagesUnlocked
+class OXTMessagesUnlocked
 {
 public:
-	MCMessagesUnlocked(void)
-		: m_before(MCMessagesAreLocked())
+	OXTMessagesUnlocked(void)
+		: m_before(OXTMessagesAreLocked())
 	{
-		MCMessagesSetLocked(false);
+		OXTMessagesSetLocked(false);
 	}
 
-	~MCMessagesUnlocked(void)
+	~OXTMessagesUnlocked(void)
 	{
-		MCMessagesSetLocked(m_before);
+		OXTMessagesSetLocked(m_before);
 	}
 
 private:
-	MCMessagesUnlocked(const MCMessagesUnlocked&);
-	MCMessagesUnlocked& operator=(const MCMessagesUnlocked&);
+	OXTMessagesUnlocked(const OXTMessagesUnlocked&);
+	OXTMessagesUnlocked& operator=(const OXTMessagesUnlocked&);
 
 	bool m_before;
 };

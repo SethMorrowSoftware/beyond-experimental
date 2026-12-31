@@ -150,7 +150,7 @@ class Gcov(unittest.TestCase):
 
     def test_counts_that_were_damaged(self):
         with self.assertRaises(engine_coverage.CoverageError) as caught:
-            self.answer(0, b'{}', b"field.gcda:profile mismatch for 'MCField::open()'\n")
+            self.answer(0, b'{}', b"field.gcda:profile mismatch for 'OXTField::open()'\n")
         self.assertIn('damaged', str(caught.exception))
 
     def test_documents_one_after_the_other(self):
@@ -162,19 +162,19 @@ class TheReport(unittest.TestCase):
 
     def test_names(self):
         for signature, name in (
-                ('MCField::open()', 'MCField::open'),
-                ('MCFilesExecDelete(MCExecContext&, __MCString*)', 'MCFilesExecDelete'),
+                ('OXTField::open()', 'OXTField::open'),
+                ('OXTFilesExecDelete(OXTExecContext&, __OXTString*)', 'OXTFilesExecDelete'),
                 ('void (anonymous namespace)::go(int (*)(int))', 'void (anonymous namespace)::go'),
                 ('no_parentheses', 'no_parentheses')):
             self.assertEqual(engine_coverage.short(signature), name)
 
     def test_what_scripts_reach(self):
         for signature, reached in (
-                ('MCFilesExecDelete(MCExecContext&, __MCString*)', True),
-                ('MCDelete::exec_ctxt(MCExecContext&)', True),
-                ('MCField::GetText(MCExecContext &, unsigned int) const', True),
-                ('MCOperator<&(MCMathEvalDiv(MCExecContext&, double))>::canbeunary() const', False),
-                ('helper(int, MCExecContext&)', False),
+                ('OXTFilesExecDelete(OXTExecContext&, __OXTString*)', True),
+                ('OXTDelete::exec_ctxt(OXTExecContext&)', True),
+                ('OXTField::GetText(OXTExecContext &, unsigned int) const', True),
+                ('OXTOperator<&(OXTMathEvalDiv(OXTExecContext&, double))>::canbeunary() const', False),
+                ('helper(int, OXTExecContext&)', False),
                 ('no_parentheses', False)):
             self.assertEqual(engine_coverage.from_scripts(signature), reached, signature)
 
@@ -183,8 +183,8 @@ class TheReport(unittest.TestCase):
         root = os.path.join(os.sep, 'checkout')
         for counts, run in ((total, 1), (scripts, 0)):
             counts.add(document(root, 'engine/src/exec-files.cpp', {1: 1, 2: 0, 3: 0, 9: run}, [
-                (1, 1, 'MCFilesExecDelete(MCExecContext&, __MCString*)', 1),
-                (2, 2, 'MCFilesExecRename(MCExecContext&, __MCString*)', 0),
+                (1, 1, 'OXTFilesExecDelete(OXTExecContext&, __OXTString*)', 1),
+                (2, 2, 'OXTFilesExecRename(OXTExecContext&, __OXTString*)', 0),
                 (3, 3, 'helper(int)', 0)]), root)
         listed = {'engine/src/exec-files.cpp': 'Exec', 'engine/src/w32dc.cpp': 'Desktop - Windows',
                   'engine/src/w32dc.h': 'Desktop - Windows'}
@@ -202,7 +202,7 @@ class TheReport(unittest.TestCase):
     def test_the_text(self):
         text = engine_coverage.markdown(self.report())
         self.assertIn('| Exec | 4 | 50% | 25% | 50% | 3 | 2 | 2 | 1 |', text)
-        self.assertIn('- `src/exec-files.cpp` (1 of 2): `MCFilesExecRename`', text)
+        self.assertIn('- `src/exec-files.cpp` (1 of 2): `OXTFilesExecRename`', text)
         self.assertNotIn('helper', text)
         # (a header that nothing counted is no file that this build leaves out)
         self.assertIn('- Desktop - Windows (1): `src/w32dc.cpp`', text)

@@ -25,7 +25,7 @@ Xvfb screen of its own, once for each menuMode (popup, option, pulldown).
 This script presses the mouse on the menu button with the system's mouse
 (xdotool), moves it, lets go, clicks beside the menu and presses Escape.
 LiveCode Community 9.6.3 and OXT-Beyond up to 0.2.8-dp.2 crash at the
-release (signal 11 in MCGroup::mup). Each run passes when the group got
+release (signal 11 in OXTGroup::mup). Each run passes when the group got
 its mouseDown and the engine is still running, and writing its lines,
 three seconds after. A last run drags a plain button that grabs itself,
 which must follow the mouse as it always did.

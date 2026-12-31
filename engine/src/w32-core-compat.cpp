@@ -14,24 +14,28 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "globals.h"
 #include "uidc.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// MCPlatform* compatability functions
-//   Implementation of MCPlatform* functions required for MCPlatformPlayer implementation.
+// OXTPlatform* compatability functions
+//   Implementation of OXTPlatform* functions required for OXTPlatformPlayer implementation.
 
-void MCPlatformBreakWait(void)
+void OXTPlatformBreakWait(void)
 {
-	MCscreen->pingwait();
+	OXTscreen->pingwait();
 }
 
-bool MCPlatformWaitForEvent(double duration, bool blocking)
+bool OXTPlatformWaitForEvent(double duration, bool blocking)
 {
 	bool t_dispatch = !blocking;
-	return MCscreen->wait(duration, t_dispatch, false);
+	return OXTscreen->wait(duration, t_dispatch, false);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

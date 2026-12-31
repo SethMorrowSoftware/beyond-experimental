@@ -36,7 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMathEvalBaseConvert(MCExecContext& ctxt, MCStringRef p_source, integer_t p_source_base, integer_t p_dest_base, MCStringRef& r_result)
+void OXTMathEvalBaseConvert(OXTExecContext& ctxt, OXTStringRef p_source, integer_t p_source_base, integer_t p_dest_base, OXTStringRef& r_result)
 {
 	if (p_source_base < 2 || p_source_base > 36)
 	{
@@ -53,7 +53,7 @@ void MCMathEvalBaseConvert(MCExecContext& ctxt, MCStringRef p_source, integer_t 
     bool t_negative;
     uinteger_t t_digits;
     bool t_error;
-    if (!MCMathConvertToBase10(p_source, p_source_base, t_negative, t_digits, t_error))
+    if (!OXTMathConvertToBase10(p_source, p_source_base, t_negative, t_digits, t_error))
     {
         if (t_error)
             ctxt . LegacyThrow(EE_BASECONVERT_CANTCONVERT, p_source);
@@ -63,7 +63,7 @@ void MCMathEvalBaseConvert(MCExecContext& ctxt, MCStringRef p_source, integer_t 
 		return;
 	}
 
-    if (!MCMathConvertFromBase10(t_digits, t_negative, p_dest_base, r_result))
+    if (!OXTMathConvertFromBase10(t_digits, t_negative, p_dest_base, r_result))
     {
 		ctxt . Throw();
 		return;
@@ -72,12 +72,12 @@ void MCMathEvalBaseConvert(MCExecContext& ctxt, MCStringRef p_source, integer_t 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMathEvalAbs(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalAbs(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
 	r_result = fabs(p_in);
 }
 
-void MCMathEvalRoundToPrecision(MCExecContext& ctxt, real64_t p_number, real64_t p_precision, real64_t& r_result)
+void OXTMathEvalRoundToPrecision(OXTExecContext& ctxt, real64_t p_number, real64_t p_precision, real64_t& r_result)
 {
 	real64_t t_factor;
 	// eliminate precision error by using more than exact power of 10,
@@ -93,7 +93,7 @@ void MCMathEvalRoundToPrecision(MCExecContext& ctxt, real64_t p_number, real64_t
 	r_result /= t_factor;
 }
 
-void MCMathEvalRound(MCExecContext& ctxt, real64_t p_number, real64_t& r_result)
+void OXTMathEvalRound(OXTExecContext& ctxt, real64_t p_number, real64_t& r_result)
 {
 	// OXT-Beyond: in a stack whose hyperTalkCompatible is true, a number
 	//   halfway between two integers rounds to the even one, as statRound
@@ -101,16 +101,16 @@ void MCMathEvalRound(MCExecContext& ctxt, real64_t p_number, real64_t& r_result)
 	//   0.5 round up; even integers (or 0) plus exactly 0.5 round down", and
 	//   a negative number as its absolute value): round(2.5) is 2 there and
 	//   3 elsewhere. round with a precision, which HyperCard did not have,
-	//   is the same in every stack (MCMathEvalRoundToPrecision).
+	//   is the same in every stack (OXTMathEvalRoundToPrecision).
 	if (ctxt . IsHyperTalkCompatible())
 	{
-		MCMathEvalStatRound(ctxt, p_number, r_result);
+		OXTMathEvalStatRound(ctxt, p_number, r_result);
 		return;
 	}
-	MCMathEvalRoundToPrecision(ctxt, p_number, 0.0, r_result);
+	OXTMathEvalRoundToPrecision(ctxt, p_number, 0.0, r_result);
 }
 
-void MCMathEvalStatRoundToPrecision(MCExecContext& ctxt, real64_t p_number, real64_t p_precision, real64_t& r_result)
+void OXTMathEvalStatRoundToPrecision(OXTExecContext& ctxt, real64_t p_number, real64_t p_precision, real64_t& r_result)
 {
 	real64_t t_factor;
 	// eliminate precision error by using more than exact power of 10,
@@ -138,12 +138,12 @@ void MCMathEvalStatRoundToPrecision(MCExecContext& ctxt, real64_t p_number, real
 	r_result /= t_factor;
 }
 
-void MCMathEvalStatRound(MCExecContext& ctxt, real64_t p_number, real64_t& r_result)
+void OXTMathEvalStatRound(OXTExecContext& ctxt, real64_t p_number, real64_t& r_result)
 {
-	MCMathEvalStatRoundToPrecision(ctxt, p_number, 0.0, r_result);
+	OXTMathEvalStatRoundToPrecision(ctxt, p_number, 0.0, r_result);
 }
 
-void MCMathEvalTrunc(MCExecContext& ctxt, real64_t p_number, real64_t& r_result)
+void OXTMathEvalTrunc(OXTExecContext& ctxt, real64_t p_number, real64_t& r_result)
 {
 	if (p_number < 0.0)
 		r_result = ceil(p_number);
@@ -151,29 +151,29 @@ void MCMathEvalTrunc(MCExecContext& ctxt, real64_t p_number, real64_t& r_result)
 		r_result = floor(p_number);
 }
 
-void MCMathEvalFloor(MCExecContext& ctxt, real64_t p_number, real64_t& r_result)
+void OXTMathEvalFloor(OXTExecContext& ctxt, real64_t p_number, real64_t& r_result)
 {
 	r_result = floor(p_number);
 }
 
-void MCMathEvalCeil(MCExecContext& ctxt, real64_t p_number, real64_t& r_result)
+void OXTMathEvalCeil(OXTExecContext& ctxt, real64_t p_number, real64_t& r_result)
 {
 	r_result = ceil(p_number);
 }
 
 //////////
 
-static bool MCMathCheckBinaryResult(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t p_result)
+static bool OXTMathCheckBinaryResult(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t p_result)
 {
     // If the result is finite, we're fine
-    if (MCS_isfinite(p_result))
+    if (OXTS_isfinite(p_result))
     {
         return true;
     }
     
     // Otherwise, if any of the inputs were not finite, we just allow
     // whatever result was obtained to flow through
-    if (!MCS_isfinite(p_left) || !MCS_isfinite(p_right))
+    if (!OXTS_isfinite(p_left) || !OXTS_isfinite(p_right))
     {
         return true;
     }
@@ -181,17 +181,17 @@ static bool MCMathCheckBinaryResult(MCExecContext& ctxt, real64_t p_left, real64
     return false;
 }
 
-static bool MCMathCheckUnaryResult(MCExecContext& ctxt, real64_t p_operand, real64_t p_result)
+static bool OXTMathCheckUnaryResult(OXTExecContext& ctxt, real64_t p_operand, real64_t p_result)
 {
     // If the result is finite, we're fine
-    if (MCS_isfinite(p_result))
+    if (OXTS_isfinite(p_result))
     {
         return true;
     }
     
     // Otherwise, if the input not finite, we just allow whatever result was
     // obtained to flow through
-    if (!MCS_isfinite(p_operand))
+    if (!OXTS_isfinite(p_operand))
     {
         return true;
     }
@@ -199,10 +199,10 @@ static bool MCMathCheckUnaryResult(MCExecContext& ctxt, real64_t p_operand, real
     return false;
 }
 
-static bool MCMathCheckNaryResult(MCExecContext& ctxt, real64_t* p_values, uindex_t p_count, real64_t p_result)
+static bool OXTMathCheckNaryResult(OXTExecContext& ctxt, real64_t* p_values, uindex_t p_count, real64_t p_result)
 {
     // If the result is finite, we're fine
-    if (MCS_isfinite(p_result))
+    if (OXTS_isfinite(p_result))
     {
         return true;
     }
@@ -211,7 +211,7 @@ static bool MCMathCheckNaryResult(MCExecContext& ctxt, real64_t* p_values, uinde
     // obtained to flow through
     for (uindex_t i = 0; i < p_count; i++)
     {
-        if (!MCS_isfinite(p_values[i]))
+        if (!OXTS_isfinite(p_values[i]))
         {
             return true;
         }
@@ -221,41 +221,41 @@ static bool MCMathCheckNaryResult(MCExecContext& ctxt, real64_t* p_values, uinde
 }
 
 // OXT-Beyond: HyperCard's arithmetic, in a stack whose hyperTalkCompatible
-//   is true (MCExecContext::IsHyperTalkCompatible). HyperCard's numbers
+//   is true (OXTExecContext::IsHyperTalkCompatible). HyperCard's numbers
 //   were SANE's, which had infinities and NANs: where this engine stops a
 //   script because a division by zero, or a number out of a function's
 //   domain or range, gave no number (1/0, ln(0), sqrt(-1), 10^400),
 //   HyperCard went on with IEEE's result, INF, -INF or a NAN. A NAN made
 //   so keeps the code SANE gave it for what made it, which HyperCard
 //   showed after it (sqrt(-1) was -NAN(001), ln(-1) NAN(036)):
-//   MCExecContext::ConvertToString shows it so. div and mod by zero
+//   OXTExecContext::ConvertToString shows it so. div and mod by zero
 //   stopped a script in HyperCard too ("can't div by zero"), so they
-//   still do (kMCMathHyperTalkRefusesZero).
+//   still do (kOXTMathHyperTalkRefusesZero).
 enum
 {
-	kMCMathHyperTalkNoCode = 0,
-	kMCMathHyperTalkSqrt = 1,
-	kMCMathHyperTalkDivide = 4,
-	kMCMathHyperTalkInverseTrig = 34,
-	kMCMathHyperTalkLog = 36,
-	kMCMathHyperTalkPower = 37,
-	kMCMathHyperTalkFinancial = 38,
+	kOXTMathHyperTalkNoCode = 0,
+	kOXTMathHyperTalkSqrt = 1,
+	kOXTMathHyperTalkDivide = 4,
+	kOXTMathHyperTalkInverseTrig = 34,
+	kOXTMathHyperTalkLog = 36,
+	kOXTMathHyperTalkPower = 37,
+	kOXTMathHyperTalkFinancial = 38,
 	// not a code: a zero divisor stops the script, as in HyperCard
-	kMCMathHyperTalkRefusesZero = 256,
+	kOXTMathHyperTalkRefusesZero = 256,
 };
 
 // Whether p_result, which this engine refuses, is the result in this
 //   stack, as it was in HyperCard; if so r_result is the number, with
 //   p_code in its payload if it is a NAN (negative for a square root, as
 //   SANE's was)
-static bool MCMathHyperTalkResult(MCExecContext& ctxt, real64_t p_result, int p_code, real64_t& r_result)
+static bool OXTMathHyperTalkResult(OXTExecContext& ctxt, real64_t p_result, int p_code, real64_t& r_result)
 {
 	if (!ctxt . IsHyperTalkCompatible())
 		return false;
-	if (MCS_isnan(p_result) && p_code > kMCMathHyperTalkNoCode && p_code < 256)
+	if (OXTS_isnan(p_result) && p_code > kOXTMathHyperTalkNoCode && p_code < 256)
 	{
 		uint64_t t_bits = 0x7FF8000000000000ULL | (uint64_t)p_code;
-		if (p_code == kMCMathHyperTalkSqrt)
+		if (p_code == kOXTMathHyperTalkSqrt)
 			t_bits |= 0x8000000000000000ULL;
 		memcpy(&p_result, &t_bits, sizeof(p_result));
 	}
@@ -263,9 +263,9 @@ static bool MCMathHyperTalkResult(MCExecContext& ctxt, real64_t p_result, int p_
 	return true;
 }
 
-static void MCMathThrowFloatingPointException(MCExecContext& ctxt, real64_t p_result)
+static void OXTMathThrowFloatingPointException(OXTExecContext& ctxt, real64_t p_result)
 {
-    if (MCS_isnan(p_result))
+    if (OXTS_isnan(p_result))
     {
         ctxt.LegacyThrow(EE_MATH_DOMAIN);
     }
@@ -276,28 +276,28 @@ static void MCMathThrowFloatingPointException(MCExecContext& ctxt, real64_t p_re
 }
 
 template <real64_t (*Func)(real64_t)>
-void MCMathEvalCheckedUnaryFunction(MCExecContext& ctxt, real64_t p_in, real64_t& r_result, int p_hypertalk_code = kMCMathHyperTalkNoCode)
+void OXTMathEvalCheckedUnaryFunction(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result, int p_hypertalk_code = kOXTMathHyperTalkNoCode)
 {
     real64_t t_result = Func(p_in);
-    if (!MCMathCheckUnaryResult(ctxt, p_in, t_result))
+    if (!OXTMathCheckUnaryResult(ctxt, p_in, t_result))
     {
-        // OXT-Beyond: HyperCard's result (MCMathHyperTalkResult)
-        if (MCMathHyperTalkResult(ctxt, t_result, p_hypertalk_code, r_result))
+        // OXT-Beyond: HyperCard's result (OXTMathHyperTalkResult)
+        if (OXTMathHyperTalkResult(ctxt, t_result, p_hypertalk_code, r_result))
             return;
-        MCMathThrowFloatingPointException(ctxt, t_result);
+        OXTMathThrowFloatingPointException(ctxt, t_result);
         return;
     }
     r_result = t_result;
 }
 
 template <real64_t (*Func)(real64_t), bool (*CheckDivideByZero)(real64_t)>
-void MCMathEvalCheckedUnaryFunction(MCExecContext& ctxt, real64_t p_in, real64_t& r_result, int p_hypertalk_code = kMCMathHyperTalkNoCode)
+void OXTMathEvalCheckedUnaryFunction(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result, int p_hypertalk_code = kOXTMathHyperTalkNoCode)
 {
     real64_t t_result = Func(p_in);
-    if (!MCMathCheckUnaryResult(ctxt, p_in, t_result))
+    if (!OXTMathCheckUnaryResult(ctxt, p_in, t_result))
     {
-        // OXT-Beyond: HyperCard's result (MCMathHyperTalkResult)
-        if (MCMathHyperTalkResult(ctxt, t_result, p_hypertalk_code, r_result))
+        // OXT-Beyond: HyperCard's result (OXTMathHyperTalkResult)
+        if (OXTMathHyperTalkResult(ctxt, t_result, p_hypertalk_code, r_result))
             return;
         if (CheckDivideByZero(p_in))
         {
@@ -305,38 +305,38 @@ void MCMathEvalCheckedUnaryFunction(MCExecContext& ctxt, real64_t p_in, real64_t
         }
         else
         {
-            MCMathThrowFloatingPointException(ctxt, t_result);
+            OXTMathThrowFloatingPointException(ctxt, t_result);
         }
     }
     r_result = t_result;
 }
 
 template <real64_t (*Func)(real64_t, real64_t)>
-void MCMathEvalCheckedBinaryFunction(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result, int p_hypertalk_code = kMCMathHyperTalkNoCode)
+void OXTMathEvalCheckedBinaryFunction(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result, int p_hypertalk_code = kOXTMathHyperTalkNoCode)
 {
     real64_t t_result = Func(p_left, p_right);
-    if (!MCMathCheckBinaryResult(ctxt, p_left, p_right, t_result))
+    if (!OXTMathCheckBinaryResult(ctxt, p_left, p_right, t_result))
     {
-        // OXT-Beyond: HyperCard's result (MCMathHyperTalkResult)
-        if (MCMathHyperTalkResult(ctxt, t_result, p_hypertalk_code, r_result))
+        // OXT-Beyond: HyperCard's result (OXTMathHyperTalkResult)
+        if (OXTMathHyperTalkResult(ctxt, t_result, p_hypertalk_code, r_result))
             return;
-        MCMathThrowFloatingPointException(ctxt, t_result);
+        OXTMathThrowFloatingPointException(ctxt, t_result);
         return;
     }
     r_result = t_result;
 }
 
 template <real64_t (*Func)(real64_t, real64_t), bool (*CheckDivideByZero)(real64_t, real64_t)>
-void MCMathEvalCheckedBinaryFunction(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result, int p_hypertalk_code = kMCMathHyperTalkNoCode)
+void OXTMathEvalCheckedBinaryFunction(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result, int p_hypertalk_code = kOXTMathHyperTalkNoCode)
 {
     real64_t t_result = Func(p_left, p_right);
-    if (!MCMathCheckBinaryResult(ctxt, p_left, p_right, t_result))
+    if (!OXTMathCheckBinaryResult(ctxt, p_left, p_right, t_result))
     {
-        // OXT-Beyond: HyperCard's result (MCMathHyperTalkResult), but for
+        // OXT-Beyond: HyperCard's result (OXTMathHyperTalkResult), but for
         //   div and mod by zero
         bool t_zero = CheckDivideByZero(p_left, p_right);
-        if (!(t_zero && p_hypertalk_code == kMCMathHyperTalkRefusesZero)
-                && MCMathHyperTalkResult(ctxt, t_result, p_hypertalk_code, r_result))
+        if (!(t_zero && p_hypertalk_code == kOXTMathHyperTalkRefusesZero)
+                && OXTMathHyperTalkResult(ctxt, t_result, p_hypertalk_code, r_result))
             return;
         if (t_zero)
         {
@@ -344,7 +344,7 @@ void MCMathEvalCheckedBinaryFunction(MCExecContext& ctxt, real64_t p_left, real6
         }
         else
         {
-            MCMathThrowFloatingPointException(ctxt, t_result);
+            OXTMathThrowFloatingPointException(ctxt, t_result);
         }
         return;
     }
@@ -352,7 +352,7 @@ void MCMathEvalCheckedBinaryFunction(MCExecContext& ctxt, real64_t p_left, real6
 }
 
 template <real64_t (*Func)(real64_t*, uindex_t)>
-void MCMathEvalCheckedNaryFunction(MCExecContext& ctxt, real64_t* p_values, uindex_t p_count, real64_t& r_result)
+void OXTMathEvalCheckedNaryFunction(OXTExecContext& ctxt, real64_t* p_values, uindex_t p_count, real64_t& r_result)
 {
     if (p_count == 0)
     {
@@ -361,72 +361,72 @@ void MCMathEvalCheckedNaryFunction(MCExecContext& ctxt, real64_t* p_values, uind
     }
     
     real64_t t_result = Func(p_values, p_count);
-    if (!MCMathCheckNaryResult(ctxt, p_values, p_count, t_result))
+    if (!OXTMathCheckNaryResult(ctxt, p_values, p_count, t_result))
     {
-        // OXT-Beyond: HyperCard's result (MCMathHyperTalkResult)
-        if (MCMathHyperTalkResult(ctxt, t_result, kMCMathHyperTalkNoCode, r_result))
+        // OXT-Beyond: HyperCard's result (OXTMathHyperTalkResult)
+        if (OXTMathHyperTalkResult(ctxt, t_result, kOXTMathHyperTalkNoCode, r_result))
             return;
-        MCMathThrowFloatingPointException(ctxt, t_result);
+        OXTMathThrowFloatingPointException(ctxt, t_result);
         return;
     }
     r_result = t_result;
 }
 
-void MCMathEvalAcos(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalAcos(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
-    MCMathEvalCheckedUnaryFunction<acos>(ctxt, p_in, r_result, kMCMathHyperTalkInverseTrig);
+    OXTMathEvalCheckedUnaryFunction<acos>(ctxt, p_in, r_result, kOXTMathHyperTalkInverseTrig);
 }
 
-void MCMathEvalAsin(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalAsin(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
-    MCMathEvalCheckedUnaryFunction<asin>(ctxt, p_in, r_result, kMCMathHyperTalkInverseTrig);
+    OXTMathEvalCheckedUnaryFunction<asin>(ctxt, p_in, r_result, kOXTMathHyperTalkInverseTrig);
 }
 
-void MCMathEvalAtan(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalAtan(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
-	MCMathEvalCheckedUnaryFunction<atan>(ctxt, p_in, r_result);
+	OXTMathEvalCheckedUnaryFunction<atan>(ctxt, p_in, r_result);
 }
 
-void MCMathEvalAtan2(MCExecContext& ctxt, real64_t p_y, real64_t p_x, real64_t& r_result)
+void OXTMathEvalAtan2(OXTExecContext& ctxt, real64_t p_y, real64_t p_x, real64_t& r_result)
 {
-	MCMathEvalCheckedBinaryFunction<atan2>(ctxt, p_y, p_x, r_result);
+	OXTMathEvalCheckedBinaryFunction<atan2>(ctxt, p_y, p_x, r_result);
 }
 
-void MCMathEvalCos(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalCos(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
-	MCMathEvalCheckedUnaryFunction<cos>(ctxt, p_in, r_result);
+	OXTMathEvalCheckedUnaryFunction<cos>(ctxt, p_in, r_result);
 }
 
-void MCMathEvalSin(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalSin(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
-	MCMathEvalCheckedUnaryFunction<sin>(ctxt, p_in, r_result);
+	OXTMathEvalCheckedUnaryFunction<sin>(ctxt, p_in, r_result);
 }
 
-void MCMathEvalTan(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalTan(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
-	MCMathEvalCheckedUnaryFunction<tan>(ctxt, p_in, r_result);
+	OXTMathEvalCheckedUnaryFunction<tan>(ctxt, p_in, r_result);
 }
 
 //////////
 
-void MCMathEvalExp(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalExp(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
-    MCMathEvalCheckedUnaryFunction<exp>(ctxt, p_in, r_result);
+    OXTMathEvalCheckedUnaryFunction<exp>(ctxt, p_in, r_result);
 }
 
-void MCMathEvalExp1(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalExp1(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
-    MCMathEvalCheckedUnaryFunction<expm1>(ctxt, p_in, r_result);
+    OXTMathEvalCheckedUnaryFunction<expm1>(ctxt, p_in, r_result);
 }
 
-void MCMathEvalExp2(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalExp2(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
-    MCMathEvalCheckedUnaryFunction<exp2>(ctxt, p_in, r_result);
+    OXTMathEvalCheckedUnaryFunction<exp2>(ctxt, p_in, r_result);
 }
 
-void MCMathEvalExp10(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalExp10(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
-    MCMathEvalCheckedBinaryFunction<pow>(ctxt, 10.0, p_in, r_result);
+    OXTMathEvalCheckedBinaryFunction<pow>(ctxt, 10.0, p_in, r_result);
 }
 
 //////////
@@ -451,31 +451,31 @@ static real64_t mc_log2(real64_t p_in)
 }
 
 
-void MCMathEvalLn(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalLn(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
-    MCMathEvalCheckedUnaryFunction<log,mc_log_check_divide_by_zero>(ctxt, p_in, r_result, kMCMathHyperTalkLog);
+    OXTMathEvalCheckedUnaryFunction<log,mc_log_check_divide_by_zero>(ctxt, p_in, r_result, kOXTMathHyperTalkLog);
 }
 
-void MCMathEvalLn1(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalLn1(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
-    MCMathEvalCheckedUnaryFunction<log1p,mc_log1_check_divide_by_zero>(ctxt, p_in, r_result, kMCMathHyperTalkLog);
+    OXTMathEvalCheckedUnaryFunction<log1p,mc_log1_check_divide_by_zero>(ctxt, p_in, r_result, kOXTMathHyperTalkLog);
 }
 
-void MCMathEvalLog2(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalLog2(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
-    MCMathEvalCheckedUnaryFunction<mc_log2,mc_log_check_divide_by_zero>(ctxt, p_in, r_result, kMCMathHyperTalkLog);
+    OXTMathEvalCheckedUnaryFunction<mc_log2,mc_log_check_divide_by_zero>(ctxt, p_in, r_result, kOXTMathHyperTalkLog);
 }
 
-void MCMathEvalLog10(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalLog10(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
-    MCMathEvalCheckedUnaryFunction<log10,mc_log_check_divide_by_zero>(ctxt, p_in, r_result, kMCMathHyperTalkLog);
+    OXTMathEvalCheckedUnaryFunction<log10,mc_log_check_divide_by_zero>(ctxt, p_in, r_result, kOXTMathHyperTalkLog);
 }
 
 //////////
 
-void MCMathEvalSqrt(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalSqrt(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
-    MCMathEvalCheckedUnaryFunction<sqrt>(ctxt, p_in, r_result, kMCMathHyperTalkSqrt);
+    OXTMathEvalCheckedUnaryFunction<sqrt>(ctxt, p_in, r_result, kOXTMathHyperTalkSqrt);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -502,14 +502,14 @@ static bool mc_compound_check_divide_by_zero(real64_t p_rate, real64_t p_periods
     return (p_rate == -1 && p_periods < 0);
 }
 
-void MCMathEvalAnnuity(MCExecContext& ctxt, real64_t p_rate, real64_t p_periods, real64_t& r_result)
+void OXTMathEvalAnnuity(OXTExecContext& ctxt, real64_t p_rate, real64_t p_periods, real64_t& r_result)
 {
-	MCMathEvalCheckedBinaryFunction<mc_annuity,mc_annuity_check_divide_by_zero>(ctxt, p_rate, p_periods, r_result, kMCMathHyperTalkFinancial);
+	OXTMathEvalCheckedBinaryFunction<mc_annuity,mc_annuity_check_divide_by_zero>(ctxt, p_rate, p_periods, r_result, kOXTMathHyperTalkFinancial);
 }
 
-void MCMathEvalCompound(MCExecContext& ctxt, real64_t p_rate, real64_t p_periods, real64_t& r_result)
+void OXTMathEvalCompound(OXTExecContext& ctxt, real64_t p_rate, real64_t p_periods, real64_t& r_result)
 {
-	MCMathEvalCheckedBinaryFunction<mc_compound,mc_compound_check_divide_by_zero>(ctxt, p_rate, p_periods, r_result, kMCMathHyperTalkFinancial);
+	OXTMathEvalCheckedBinaryFunction<mc_compound,mc_compound_check_divide_by_zero>(ctxt, p_rate, p_periods, r_result, kOXTMathHyperTalkFinancial);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -595,44 +595,44 @@ static real64_t mc_sum(real64_t *p_values, uindex_t p_count)
     return t_total;
 }
 
-void MCMathEvalArithmeticMean(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
+void OXTMathEvalArithmeticMean(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
 {
-    MCMathEvalCheckedNaryFunction<mc_arithmetic_mean>(ctxt, p_values, p_count, r_result);
+    OXTMathEvalCheckedNaryFunction<mc_arithmetic_mean>(ctxt, p_values, p_count, r_result);
 }
 
-void MCMathEvalGeometricMean(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
+void OXTMathEvalGeometricMean(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
 {
-    MCMathEvalCheckedNaryFunction<mc_geometric_mean>(ctxt, p_values, p_count, r_result);
+    OXTMathEvalCheckedNaryFunction<mc_geometric_mean>(ctxt, p_values, p_count, r_result);
 }
 
-void MCMathEvalHarmonicMean(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
+void OXTMathEvalHarmonicMean(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
 {
-    MCMathEvalCheckedNaryFunction<mc_harmonic_mean>(ctxt, p_values, p_count, r_result);
+    OXTMathEvalCheckedNaryFunction<mc_harmonic_mean>(ctxt, p_values, p_count, r_result);
 }
 
-void MCMathEvalMedian(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
+void OXTMathEvalMedian(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
 {
-    MCMathEvalCheckedNaryFunction<mc_median>(ctxt, p_values, p_count, r_result);
+    OXTMathEvalCheckedNaryFunction<mc_median>(ctxt, p_values, p_count, r_result);
 }
 
-void MCMathEvalMin(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
+void OXTMathEvalMin(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
 {
-    MCMathEvalCheckedNaryFunction<mc_min>(ctxt, p_values, p_count, r_result);
+    OXTMathEvalCheckedNaryFunction<mc_min>(ctxt, p_values, p_count, r_result);
 }
 
-void MCMathEvalMax(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
+void OXTMathEvalMax(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
 {
-    MCMathEvalCheckedNaryFunction<mc_max>(ctxt, p_values, p_count, r_result);
+    OXTMathEvalCheckedNaryFunction<mc_max>(ctxt, p_values, p_count, r_result);
 }
 
-void MCMathEvalSum(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
+void OXTMathEvalSum(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
 {
-    MCMathEvalCheckedNaryFunction<mc_sum>(ctxt, p_values, p_count, r_result);
+    OXTMathEvalCheckedNaryFunction<mc_sum>(ctxt, p_values, p_count, r_result);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMathEvalRandom(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
+void OXTMathEvalRandom(OXTExecContext& ctxt, real64_t p_in, real64_t& r_result)
 {
 	p_in = floor(p_in + 0.5);
 	// MW-2007-07-03: [[ Bug 4506 ]] - Large integers result in negative numbers
@@ -643,27 +643,27 @@ void MCMathEvalRandom(MCExecContext& ctxt, real64_t p_in, real64_t& r_result)
 		return;
 	}
 
-	r_result = floor(p_in * MCrandomnumbers.Next()) + 1;
+	r_result = floor(p_in * OXTrandomnumbers.Next()) + 1;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMathEvalBitwiseAnd(MCExecContext& ctxt, uinteger_t p_left, uinteger_t p_right, uinteger_t& r_result)
+void OXTMathEvalBitwiseAnd(OXTExecContext& ctxt, uinteger_t p_left, uinteger_t p_right, uinteger_t& r_result)
 {
 	r_result = p_left & p_right;
 }
 
-void MCMathEvalBitwiseNot(MCExecContext& ctxt, uinteger_t p_right, uinteger_t& r_result)
+void OXTMathEvalBitwiseNot(OXTExecContext& ctxt, uinteger_t p_right, uinteger_t& r_result)
 {
 	r_result = ~p_right;
 }
 
-void MCMathEvalBitwiseOr(MCExecContext& ctxt, uinteger_t p_left, uinteger_t p_right, uinteger_t& r_result)
+void OXTMathEvalBitwiseOr(OXTExecContext& ctxt, uinteger_t p_left, uinteger_t p_right, uinteger_t& r_result)
 {
 	r_result = p_left | p_right;
 }
 
-void MCMathEvalBitwiseXor(MCExecContext& ctxt, uinteger_t p_left, uinteger_t p_right, uinteger_t& r_result)
+void OXTMathEvalBitwiseXor(OXTExecContext& ctxt, uinteger_t p_left, uinteger_t p_right, uinteger_t& r_result)
 {
 	r_result = p_left ^ p_right;
 }
@@ -715,19 +715,19 @@ static bool mc_over_check_divide_by_zero(real64_t p_left, real64_t p_right)
     return (p_right == 0);
 }
 
-void MCMathEvalDiv(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
+void OXTMathEvalDiv(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
 {
-    MCMathEvalCheckedBinaryFunction<mc_div,mc_over_check_divide_by_zero>(ctxt, p_left, p_right, r_result, kMCMathHyperTalkRefusesZero);
+    OXTMathEvalCheckedBinaryFunction<mc_div,mc_over_check_divide_by_zero>(ctxt, p_left, p_right, r_result, kOXTMathHyperTalkRefusesZero);
 }
 
-void MCMathEvalMod(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
+void OXTMathEvalMod(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
 {
-    MCMathEvalCheckedBinaryFunction<mc_mod,mc_mod_check_divide_by_zero>(ctxt, p_left, p_right, r_result, kMCMathHyperTalkRefusesZero);
+    OXTMathEvalCheckedBinaryFunction<mc_mod,mc_mod_check_divide_by_zero>(ctxt, p_left, p_right, r_result, kOXTMathHyperTalkRefusesZero);
 }
 
-void MCMathEvalWrap(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
+void OXTMathEvalWrap(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
 {
-    MCMathEvalCheckedBinaryFunction<MCU_fwrap,mc_mod_check_divide_by_zero>(ctxt, p_left, p_right, r_result, kMCMathHyperTalkRefusesZero);
+    OXTMathEvalCheckedBinaryFunction<OXTU_fwrap,mc_mod_check_divide_by_zero>(ctxt, p_left, p_right, r_result, kOXTMathHyperTalkRefusesZero);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -757,92 +757,92 @@ static bool mc_pow_check_divide_by_zero(real64_t p_left, real64_t p_right)
     return (p_left == 0 && p_right < 0);
 }
 
-void MCMathEvalSubtract(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
+void OXTMathEvalSubtract(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
 {
-    MCMathEvalCheckedBinaryFunction<mc_minus>(ctxt, p_left, p_right, r_result);
+    OXTMathEvalCheckedBinaryFunction<mc_minus>(ctxt, p_left, p_right, r_result);
 }
 
-void MCMathEvalOver(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
+void OXTMathEvalOver(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
 {
-    MCMathEvalCheckedBinaryFunction<mc_over,mc_over_check_divide_by_zero>(ctxt, p_left, p_right, r_result, kMCMathHyperTalkDivide);
+    OXTMathEvalCheckedBinaryFunction<mc_over,mc_over_check_divide_by_zero>(ctxt, p_left, p_right, r_result, kOXTMathHyperTalkDivide);
 }
 
-void MCMathEvalAdd(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
+void OXTMathEvalAdd(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
 {
-    MCMathEvalCheckedBinaryFunction<mc_plus>(ctxt, p_left, p_right, r_result);
+    OXTMathEvalCheckedBinaryFunction<mc_plus>(ctxt, p_left, p_right, r_result);
 }
 
-void MCMathEvalMultiply(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
+void OXTMathEvalMultiply(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
 {
-    MCMathEvalCheckedBinaryFunction<mc_multiply>(ctxt, p_left, p_right, r_result);
+    OXTMathEvalCheckedBinaryFunction<mc_multiply>(ctxt, p_left, p_right, r_result);
 }
 
-void MCMathEvalPower(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
+void OXTMathEvalPower(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
 {
-    MCMathEvalCheckedBinaryFunction<pow, mc_pow_check_divide_by_zero>(ctxt, p_left, p_right, r_result, kMCMathHyperTalkPower);
+    OXTMathEvalCheckedBinaryFunction<pow, mc_pow_check_divide_by_zero>(ctxt, p_left, p_right, r_result, kOXTMathHyperTalkPower);
 }
 
 //////////
 
-// OXT-Beyond: the compiled tier's arithmetic (exec.h, MCMathComputeFunctionFor).
-//   Both forms of MCMathEvalCheckedBinaryFunction give Func's result when
-//   MCMathCheckBinaryResult passes it, and throw an error or give
+// OXT-Beyond: the compiled tier's arithmetic (exec.h, OXTMathComputeFunctionFor).
+//   Both forms of OXTMathEvalCheckedBinaryFunction give Func's result when
+//   OXTMathCheckBinaryResult passes it, and throw an error or give
 //   HyperCard's answer when it does not. This gives the result in the first
 //   case, by the same function and the same check, and returns false in the
 //   second, for its caller to go the way that does the rest.
 template <real64_t (*Func)(real64_t, real64_t)>
-static bool MCMathComputeChecked(MCExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
+static bool OXTMathComputeChecked(OXTExecContext& ctxt, real64_t p_left, real64_t p_right, real64_t& r_result)
 {
     real64_t t_result = Func(p_left, p_right);
-    if (!MCMathCheckBinaryResult(ctxt, p_left, p_right, t_result))
+    if (!OXTMathCheckBinaryResult(ctxt, p_left, p_right, t_result))
         return false;
     r_result = t_result;
     return true;
 }
 
-// Each MCMathEval function's Func, as it is above
-MCMathComputeFunction MCMathComputeFunctionFor(void (*p_eval)(MCExecContext&, real64_t, real64_t, real64_t&))
+// Each OXTMathEval function's Func, as it is above
+OXTMathComputeFunction OXTMathComputeFunctionFor(void (*p_eval)(OXTExecContext&, real64_t, real64_t, real64_t&))
 {
-    if (p_eval == MCMathEvalAdd)
-        return MCMathComputeChecked<mc_plus>;
-    if (p_eval == MCMathEvalSubtract)
-        return MCMathComputeChecked<mc_minus>;
-    if (p_eval == MCMathEvalMultiply)
-        return MCMathComputeChecked<mc_multiply>;
-    if (p_eval == MCMathEvalOver)
-        return MCMathComputeChecked<mc_over>;
-    if (p_eval == MCMathEvalDiv)
-        return MCMathComputeChecked<mc_div>;
-    if (p_eval == MCMathEvalMod)
-        return MCMathComputeChecked<mc_mod>;
-    if (p_eval == MCMathEvalWrap)
-        return MCMathComputeChecked<MCU_fwrap>;
+    if (p_eval == OXTMathEvalAdd)
+        return OXTMathComputeChecked<mc_plus>;
+    if (p_eval == OXTMathEvalSubtract)
+        return OXTMathComputeChecked<mc_minus>;
+    if (p_eval == OXTMathEvalMultiply)
+        return OXTMathComputeChecked<mc_multiply>;
+    if (p_eval == OXTMathEvalOver)
+        return OXTMathComputeChecked<mc_over>;
+    if (p_eval == OXTMathEvalDiv)
+        return OXTMathComputeChecked<mc_div>;
+    if (p_eval == OXTMathEvalMod)
+        return OXTMathComputeChecked<mc_mod>;
+    if (p_eval == OXTMathEvalWrap)
+        return OXTMathComputeChecked<OXTU_fwrap>;
     return nil;
 }
 
 //////////
 
-void MCMathArrayApplyOperationWithNumber(MCExecContext& ctxt, MCArrayRef p_array, Operators p_op, real64_t p_number, MCArrayRef& r_result)
+void OXTMathArrayApplyOperationWithNumber(OXTExecContext& ctxt, OXTArrayRef p_array, Operators p_op, real64_t p_number, OXTArrayRef& r_result)
 {
-	MCAutoArrayRef t_array;
-	if (MCArrayGetCount(p_array) == 0)
+	OXTAutoArrayRef t_array;
+	if (OXTArrayGetCount(p_array) == 0)
 	{
-		r_result = MCValueRetain(kMCEmptyArray);
+		r_result = OXTValueRetain(kOXTEmptyArray);
 		return;
 	}
 
-	if (!MCArrayCreateMutable(&t_array))
+	if (!OXTArrayCreateMutable(&t_array))
 	{
 		ctxt.Throw();
 		return;
 	}
 
-	MCNameRef t_key;
-	MCValueRef t_value;
+	OXTNameRef t_key;
+	OXTValueRef t_value;
 	uintptr_t t_index = 0;
 
-	MCS_seterrno(0);
-	while (MCArrayIterate(p_array, t_index, t_key, t_value))
+	OXTS_seterrno(0);
+	while (OXTArrayIterate(p_array, t_index, t_key, t_value))
 	{
 		real64_t t_number;
 		if (!ctxt.ConvertToReal(t_value, t_number))
@@ -854,76 +854,76 @@ void MCMathArrayApplyOperationWithNumber(MCExecContext& ctxt, MCArrayRef p_array
 		switch (p_op)
 		{
 		case O_PLUS:
-			MCMathEvalAdd(ctxt, t_number, p_number, t_number);
+			OXTMathEvalAdd(ctxt, t_number, p_number, t_number);
 			break;
 		case O_MINUS:
-			MCMathEvalSubtract(ctxt, t_number, p_number, t_number);
+			OXTMathEvalSubtract(ctxt, t_number, p_number, t_number);
 			break;
 		case O_TIMES:
-			MCMathEvalMultiply(ctxt, t_number, p_number, t_number);
+			OXTMathEvalMultiply(ctxt, t_number, p_number, t_number);
 			break;
 		case O_DIV:
-			MCMathEvalDiv(ctxt, t_number, p_number, t_number);
+			OXTMathEvalDiv(ctxt, t_number, p_number, t_number);
 			break;
 		case O_MOD:
-			MCMathEvalMod(ctxt, t_number, p_number, t_number);
+			OXTMathEvalMod(ctxt, t_number, p_number, t_number);
 			break;
 		case O_WRAP:
-			MCMathEvalWrap(ctxt, t_number, p_number, t_number);
+			OXTMathEvalWrap(ctxt, t_number, p_number, t_number);
 			break;
 		case O_OVER:
-			MCMathEvalOver(ctxt, t_number, p_number, t_number);
+			OXTMathEvalOver(ctxt, t_number, p_number, t_number);
 			break;
 		default:
-			MCUnreachable();
+			OXTUnreachable();
 			break;
 		}
 		if (ctxt.HasError())
 			return;
 
-		MCAutoNumberRef t_numberref;
-		if (!MCNumberCreateWithReal(t_number, &t_numberref) ||
-			!MCArrayStoreValue(*t_array, ctxt.GetCaseSensitive(), t_key, *t_numberref))
+		OXTAutoNumberRef t_numberref;
+		if (!OXTNumberCreateWithReal(t_number, &t_numberref) ||
+			!OXTArrayStoreValue(*t_array, ctxt.GetCaseSensitive(), t_key, *t_numberref))
 		{
 			ctxt.Throw();
 			return;
 		}
 	}
 
-	if (!MCArrayCopy(*t_array, r_result))
+	if (!OXTArrayCopy(*t_array, r_result))
 		ctxt.Throw();
 }
 
 
-void MCMathArrayApplyOperationWithArray(MCExecContext& ctxt,
-										MCArrayRef p_left,
+void OXTMathArrayApplyOperationWithArray(OXTExecContext& ctxt,
+										OXTArrayRef p_left,
 										Operators p_op,
-										MCArrayRef p_right,
+										OXTArrayRef p_right,
 										Exec_errors p_error,
-										MCArrayRef& r_result)
+										OXTArrayRef& r_result)
 {
-	MCAutoArrayRef t_array;
-	if (MCArrayGetCount(p_left) == 0)
+	OXTAutoArrayRef t_array;
+	if (OXTArrayGetCount(p_left) == 0)
 	{
-		r_result = MCValueRetain(kMCEmptyArray);
+		r_result = OXTValueRetain(kOXTEmptyArray);
 		return;
 	}
 
-	if (!MCArrayMutableCopy(p_left, &t_array))
+	if (!OXTArrayMutableCopy(p_left, &t_array))
 	{
 		ctxt.LegacyThrow(p_error);
 		return;
 	}
 
-	MCNameRef t_key;
-	MCValueRef t_value_left, t_value_right;
+	OXTNameRef t_key;
+	OXTValueRef t_value_left, t_value_right;
 	uintptr_t t_index = 0;
 
-	MCS_seterrno(0);
-	while (MCArrayIterate(p_right, t_index, t_key, t_value_right))
+	OXTS_seterrno(0);
+	while (OXTArrayIterate(p_right, t_index, t_key, t_value_right))
 	{
 		real64_t t_double_left, t_double_right;
-		if (!MCArrayFetchValue(p_left, ctxt.GetCaseSensitive(), t_key, t_value_left) ||
+		if (!OXTArrayFetchValue(p_left, ctxt.GetCaseSensitive(), t_key, t_value_left) ||
 			!ctxt.ConvertToReal(t_value_left, t_double_left) ||
 			!ctxt.ConvertToReal(t_value_right, t_double_right))
 		{
@@ -934,143 +934,143 @@ void MCMathArrayApplyOperationWithArray(MCExecContext& ctxt,
 		switch (p_op)
 		{
 		case O_PLUS:
-			MCMathEvalAdd(ctxt, t_double_left, t_double_right, t_double_left);
+			OXTMathEvalAdd(ctxt, t_double_left, t_double_right, t_double_left);
 			break;
 		case O_MINUS:
-			MCMathEvalSubtract(ctxt, t_double_left, t_double_right, t_double_left);
+			OXTMathEvalSubtract(ctxt, t_double_left, t_double_right, t_double_left);
 			break;
 		case O_TIMES:
-			MCMathEvalMultiply(ctxt, t_double_left, t_double_right, t_double_left);
+			OXTMathEvalMultiply(ctxt, t_double_left, t_double_right, t_double_left);
 			break;
 		case O_DIV:
-			MCMathEvalDiv(ctxt, t_double_left, t_double_right, t_double_left);
+			OXTMathEvalDiv(ctxt, t_double_left, t_double_right, t_double_left);
 			break;
 		case O_MOD:
-			MCMathEvalMod(ctxt, t_double_left, t_double_right, t_double_left);
+			OXTMathEvalMod(ctxt, t_double_left, t_double_right, t_double_left);
 			break;
 		case O_WRAP:
-			MCMathEvalWrap(ctxt, t_double_left, t_double_right, t_double_left);
+			OXTMathEvalWrap(ctxt, t_double_left, t_double_right, t_double_left);
 			break;
 		case O_OVER:
-			MCMathEvalOver(ctxt, t_double_left, t_double_right, t_double_left);
+			OXTMathEvalOver(ctxt, t_double_left, t_double_right, t_double_left);
 			break;
 		default:
-			MCUnreachable();
+			OXTUnreachable();
 			break;
 		}
 		if (ctxt.HasError())
 			return;
 
-		MCAutoNumberRef t_number;
-		if (!MCNumberCreateWithReal(t_double_left, &t_number) ||
-			!MCArrayStoreValue(*t_array, ctxt.GetCaseSensitive(), t_key, *t_number))
+		OXTAutoNumberRef t_number;
+		if (!OXTNumberCreateWithReal(t_double_left, &t_number) ||
+			!OXTArrayStoreValue(*t_array, ctxt.GetCaseSensitive(), t_key, *t_number))
 		{
 			ctxt.LegacyThrow(p_error);
 			return;
 		}
 	}
 
-	if (!MCArrayCopy(*t_array, r_result))
+	if (!OXTArrayCopy(*t_array, r_result))
 		ctxt.LegacyThrow(p_error);
 }
 
 //////////
 
-void MCMathEvalDivArrayByNumber(MCExecContext& ctxt, MCArrayRef p_array, real64_t p_number, MCArrayRef& r_result)
+void OXTMathEvalDivArrayByNumber(OXTExecContext& ctxt, OXTArrayRef p_array, real64_t p_number, OXTArrayRef& r_result)
 {
-	MCMathArrayApplyOperationWithNumber(ctxt, p_array, O_DIV, p_number, r_result);
+	OXTMathArrayApplyOperationWithNumber(ctxt, p_array, O_DIV, p_number, r_result);
 }
 
-void MCMathEvalDivArrayByArray(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, MCArrayRef& r_result)
+void OXTMathEvalDivArrayByArray(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, OXTArrayRef& r_result)
 {
-	MCMathArrayApplyOperationWithArray(ctxt, p_left, O_DIV, p_right, EE_DIVIDE_BADARRAY, r_result);
-}
-
-//////////
-
-void MCMathEvalSubtractNumberFromArray(MCExecContext& ctxt, MCArrayRef p_array, real64_t p_number, MCArrayRef& r_result)
-{
-	MCMathArrayApplyOperationWithNumber(ctxt, p_array, O_MINUS, p_number, r_result);
-}
-
-void MCMathEvalSubtractArrayFromArray(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, MCArrayRef& r_result)
-{
-	MCMathArrayApplyOperationWithArray(ctxt, p_left, O_MINUS, p_right, EE_MINUS_BADARRAY, r_result);
+	OXTMathArrayApplyOperationWithArray(ctxt, p_left, O_DIV, p_right, EE_DIVIDE_BADARRAY, r_result);
 }
 
 //////////
 
-void MCMathEvalModArrayByNumber(MCExecContext& ctxt, MCArrayRef p_array, real64_t p_number, MCArrayRef& r_result)
+void OXTMathEvalSubtractNumberFromArray(OXTExecContext& ctxt, OXTArrayRef p_array, real64_t p_number, OXTArrayRef& r_result)
 {
-	MCMathArrayApplyOperationWithNumber(ctxt, p_array, O_MOD, p_number, r_result);
+	OXTMathArrayApplyOperationWithNumber(ctxt, p_array, O_MINUS, p_number, r_result);
 }
 
-void MCMathEvalModArrayByArray(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, MCArrayRef& r_result)
+void OXTMathEvalSubtractArrayFromArray(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, OXTArrayRef& r_result)
 {
-	MCMathArrayApplyOperationWithArray(ctxt, p_left, O_MOD, p_right, EE_TIMES_BADARRAY, r_result);
-}
-
-//////////
-
-void MCMathEvalWrapArrayByNumber(MCExecContext& ctxt, MCArrayRef p_array, real64_t p_number, MCArrayRef& r_result)
-{
-	MCMathArrayApplyOperationWithNumber(ctxt, p_array, O_WRAP, p_number, r_result);
-}
-
-void MCMathEvalWrapArrayByArray(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, MCArrayRef& r_result)
-{
-	MCMathArrayApplyOperationWithArray(ctxt, p_left, O_WRAP, p_right, EE_WRAP_BADARRAY, r_result);
+	OXTMathArrayApplyOperationWithArray(ctxt, p_left, O_MINUS, p_right, EE_MINUS_BADARRAY, r_result);
 }
 
 //////////
 
-void MCMathEvalOverArrayByNumber(MCExecContext& ctxt, MCArrayRef p_array, real64_t p_number, MCArrayRef& r_result)
+void OXTMathEvalModArrayByNumber(OXTExecContext& ctxt, OXTArrayRef p_array, real64_t p_number, OXTArrayRef& r_result)
 {
-	MCMathArrayApplyOperationWithNumber(ctxt, p_array, O_OVER, p_number, r_result);
+	OXTMathArrayApplyOperationWithNumber(ctxt, p_array, O_MOD, p_number, r_result);
 }
 
-void MCMathEvalOverArrayByArray(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, MCArrayRef& r_result)
+void OXTMathEvalModArrayByArray(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, OXTArrayRef& r_result)
 {
-	MCMathArrayApplyOperationWithArray(ctxt, p_left, O_OVER, p_right, EE_OVER_BADARRAY, r_result);
-}
-
-//////////
-
-void MCMathEvalAddNumberToArray(MCExecContext& ctxt, MCArrayRef p_array, real64_t p_number, MCArrayRef& r_result)
-{
-	MCMathArrayApplyOperationWithNumber(ctxt, p_array, O_PLUS, p_number, r_result);
-}
-
-void MCMathEvalAddArrayToArray(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, MCArrayRef& r_result)
-{
-	MCMathArrayApplyOperationWithArray(ctxt, p_left, O_PLUS, p_right, EE_ADD_BADARRAY, r_result);
+	OXTMathArrayApplyOperationWithArray(ctxt, p_left, O_MOD, p_right, EE_TIMES_BADARRAY, r_result);
 }
 
 //////////
 
-void MCMathEvalMultiplyArrayByNumber(MCExecContext& ctxt, MCArrayRef p_array, real64_t p_number, MCArrayRef& r_result)
+void OXTMathEvalWrapArrayByNumber(OXTExecContext& ctxt, OXTArrayRef p_array, real64_t p_number, OXTArrayRef& r_result)
 {
-	MCMathArrayApplyOperationWithNumber(ctxt, p_array, O_TIMES, p_number, r_result);
+	OXTMathArrayApplyOperationWithNumber(ctxt, p_array, O_WRAP, p_number, r_result);
 }
 
-void MCMathEvalMultiplyArrayByArray(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, MCArrayRef& r_result)
+void OXTMathEvalWrapArrayByArray(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, OXTArrayRef& r_result)
 {
-	MCMathArrayApplyOperationWithArray(ctxt, p_left, O_TIMES, p_right, EE_MULTIPLY_BADARRAY, r_result);
+	OXTMathArrayApplyOperationWithArray(ctxt, p_left, O_WRAP, p_right, EE_WRAP_BADARRAY, r_result);
+}
+
+//////////
+
+void OXTMathEvalOverArrayByNumber(OXTExecContext& ctxt, OXTArrayRef p_array, real64_t p_number, OXTArrayRef& r_result)
+{
+	OXTMathArrayApplyOperationWithNumber(ctxt, p_array, O_OVER, p_number, r_result);
+}
+
+void OXTMathEvalOverArrayByArray(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, OXTArrayRef& r_result)
+{
+	OXTMathArrayApplyOperationWithArray(ctxt, p_left, O_OVER, p_right, EE_OVER_BADARRAY, r_result);
+}
+
+//////////
+
+void OXTMathEvalAddNumberToArray(OXTExecContext& ctxt, OXTArrayRef p_array, real64_t p_number, OXTArrayRef& r_result)
+{
+	OXTMathArrayApplyOperationWithNumber(ctxt, p_array, O_PLUS, p_number, r_result);
+}
+
+void OXTMathEvalAddArrayToArray(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, OXTArrayRef& r_result)
+{
+	OXTMathArrayApplyOperationWithArray(ctxt, p_left, O_PLUS, p_right, EE_ADD_BADARRAY, r_result);
+}
+
+//////////
+
+void OXTMathEvalMultiplyArrayByNumber(OXTExecContext& ctxt, OXTArrayRef p_array, real64_t p_number, OXTArrayRef& r_result)
+{
+	OXTMathArrayApplyOperationWithNumber(ctxt, p_array, O_TIMES, p_number, r_result);
+}
+
+void OXTMathEvalMultiplyArrayByArray(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, OXTArrayRef& r_result)
+{
+	OXTMathArrayApplyOperationWithArray(ctxt, p_left, O_TIMES, p_right, EE_MULTIPLY_BADARRAY, r_result);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMathEvalIsAnInteger(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+void OXTMathEvalIsAnInteger(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result)
 {
-	MCAutoNumberRef t_number;
-	if (!MCValueIsEmpty(p_value) && ctxt.ConvertToNumber(p_value, &t_number))
+	OXTAutoNumberRef t_number;
+	if (!OXTValueIsEmpty(p_value) && ctxt.ConvertToNumber(p_value, &t_number))
 	{
-		if (MCNumberIsInteger(*t_number))
+		if (OXTNumberIsInteger(*t_number))
 			r_result = true;
 		else
 		{
 			real64_t t_double;
-			t_double = MCNumberFetchAsReal(*t_number);
+			t_double = OXTNumberFetchAsReal(*t_number);
 			r_result = t_double == floor(t_double);
 		}
 	}
@@ -1078,39 +1078,39 @@ void MCMathEvalIsAnInteger(MCExecContext& ctxt, MCValueRef p_value, bool& r_resu
 		r_result = false;
 }
 
-void MCMathEvalIsNotAnInteger(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+void OXTMathEvalIsNotAnInteger(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result)
 {
-	MCMathEvalIsAnInteger(ctxt, p_value, r_result);
+	OXTMathEvalIsAnInteger(ctxt, p_value, r_result);
 	r_result = !r_result;
 }
 
-void MCMathEvalIsANumber(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+void OXTMathEvalIsANumber(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result)
 {
-	MCAutoNumberRef t_number;
-	r_result = !MCValueIsEmpty(p_value) && ctxt.ConvertToNumber(p_value, &t_number);
+	OXTAutoNumberRef t_number;
+	r_result = !OXTValueIsEmpty(p_value) && ctxt.ConvertToNumber(p_value, &t_number);
 }
 
-void MCMathEvalIsNotANumber(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+void OXTMathEvalIsNotANumber(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result)
 {
-	MCMathEvalIsANumber(ctxt, p_value, r_result);
+	OXTMathEvalIsANumber(ctxt, p_value, r_result);
 	r_result = !r_result;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMathGetRandomSeed(MCExecContext& ctxt, integer_t& r_value)
+void OXTMathGetRandomSeed(OXTExecContext& ctxt, integer_t& r_value)
 {
-	r_value = MCrandomnumbers.GetSeed();
+	r_value = OXTrandomnumbers.GetSeed();
 }
 
-void MCMathSetRandomSeed(MCExecContext& ctxt, integer_t p_value)
+void OXTMathSetRandomSeed(OXTExecContext& ctxt, integer_t p_value)
 {
-	MCrandomnumbers.SetSeed(p_value);
+	OXTrandomnumbers.SetSeed(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static real64_t MCMathEvaluateStatsFunction(Functions p_func, real64_t *p_values, uindex_t p_count)
+static real64_t OXTMathEvaluateStatsFunction(Functions p_func, real64_t *p_values, uindex_t p_count)
 {
     if ((p_func == F_SMP_STD_DEV || p_func == F_SMP_VARIANCE)
         && p_count == 1)
@@ -1139,7 +1139,7 @@ static real64_t MCMathEvaluateStatsFunction(Functions p_func, real64_t *p_values
                 t_result += t_value * t_value;
                 break;
             default:
-                MCUnreachableReturn(0.0);
+                OXTUnreachableReturn(0.0);
                 break;
         }
     }
@@ -1167,14 +1167,14 @@ static real64_t MCMathEvaluateStatsFunction(Functions p_func, real64_t *p_values
             t_result /= p_count - 1;
             break;
         default:
-            MCUnreachableReturn(0.0);
+            OXTUnreachableReturn(0.0);
             break;
     }
     return t_result;
 }
 
 template <Functions Function>
-void MCMathEvalCheckedStatsFunction(MCExecContext& ctxt, real64_t* p_values, uindex_t p_count, real64_t& r_result)
+void OXTMathEvalCheckedStatsFunction(OXTExecContext& ctxt, real64_t* p_values, uindex_t p_count, real64_t& r_result)
 {
     if (p_count == 0)
     {
@@ -1182,13 +1182,13 @@ void MCMathEvalCheckedStatsFunction(MCExecContext& ctxt, real64_t* p_values, uin
         return;
     }
     
-    real64_t t_result = MCMathEvaluateStatsFunction(Function, p_values, p_count);
-    if (!MCMathCheckNaryResult(ctxt, p_values, p_count, t_result))
+    real64_t t_result = OXTMathEvaluateStatsFunction(Function, p_values, p_count);
+    if (!OXTMathCheckNaryResult(ctxt, p_values, p_count, t_result))
     {
-        // OXT-Beyond: HyperCard's result (MCMathHyperTalkResult)
-        if (MCMathHyperTalkResult(ctxt, t_result, kMCMathHyperTalkNoCode, r_result))
+        // OXT-Beyond: HyperCard's result (OXTMathHyperTalkResult)
+        if (OXTMathHyperTalkResult(ctxt, t_result, kOXTMathHyperTalkNoCode, r_result))
             return;
-        MCMathThrowFloatingPointException(ctxt, t_result);
+        OXTMathThrowFloatingPointException(ctxt, t_result);
         return;
     }
     r_result = t_result;
@@ -1196,27 +1196,27 @@ void MCMathEvalCheckedStatsFunction(MCExecContext& ctxt, real64_t* p_values, uin
 
 // IM-2012-08-16: Note: this computes the sample standard deviation rather than
 // the population standard deviation, hence the division by n - 1 rather than n.
-void MCMathEvalSampleStdDev(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
+void OXTMathEvalSampleStdDev(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
 {
-    MCMathEvalCheckedStatsFunction<F_SMP_STD_DEV>(ctxt, p_values, p_count, r_result);
+    OXTMathEvalCheckedStatsFunction<F_SMP_STD_DEV>(ctxt, p_values, p_count, r_result);
 }
 
-void MCMathEvalAverageDeviation(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
+void OXTMathEvalAverageDeviation(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
 {
-    MCMathEvalCheckedStatsFunction<F_AVG_DEV>(ctxt, p_values, p_count, r_result);
+    OXTMathEvalCheckedStatsFunction<F_AVG_DEV>(ctxt, p_values, p_count, r_result);
 }
 
-void MCMathEvalPopulationStdDev(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
+void OXTMathEvalPopulationStdDev(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
 {
-    MCMathEvalCheckedStatsFunction<F_POP_STD_DEV>(ctxt, p_values, p_count, r_result);
+    OXTMathEvalCheckedStatsFunction<F_POP_STD_DEV>(ctxt, p_values, p_count, r_result);
 }
 
-void MCMathEvalPopulationVariance(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
+void OXTMathEvalPopulationVariance(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
 {
-    MCMathEvalCheckedStatsFunction<F_POP_VARIANCE>(ctxt, p_values, p_count, r_result);
+    OXTMathEvalCheckedStatsFunction<F_POP_VARIANCE>(ctxt, p_values, p_count, r_result);
 }
 
-void MCMathEvalSampleVariance(MCExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
+void OXTMathEvalSampleVariance(OXTExecContext& ctxt, real64_t *p_values, uindex_t p_count, real64_t& r_result)
 {
-    MCMathEvalCheckedStatsFunction<F_SMP_VARIANCE>(ctxt, p_values, p_count, r_result);
+    OXTMathEvalCheckedStatsFunction<F_SMP_VARIANCE>(ctxt, p_values, p_count, r_result);
 }

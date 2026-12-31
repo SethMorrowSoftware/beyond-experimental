@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 /*
  * Interface to JavaScript:
  *     Evaluating JS scripts.
@@ -26,42 +30,42 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 // Implemented in JavaScript
-extern "C" bool MCEmscriptenSystemEvaluateJavaScriptWithArguments(MCStringRef p_script, MCProperListRef p_args, MCValueRef *r_result);
-extern "C" void MCEmscriptenUtilReleaseObject(uintptr_t pObjectID);
-extern "C" MCJSObjectRef MCEmscriptenSystemWrapHandler(MCHandlerRef pHandler);
+extern "C" bool OXTEmscriptenSystemEvaluateJavaScriptWithArguments(OXTStringRef p_script, OXTProperListRef p_args, OXTValueRef *r_result);
+extern "C" void OXTEmscriptenUtilReleaseObject(uintptr_t pObjectID);
+extern "C" OXTJSObjectRef OXTEmscriptenSystemWrapHandler(OXTHandlerRef pHandler);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCEmscriptenJSEvaluateScriptWithArguments(MCStringRef p_script, MCProperListRef p_args, MCValueRef &r_result)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTEmscriptenJSEvaluateScriptWithArguments(OXTStringRef p_script, OXTProperListRef p_args, OXTValueRef &r_result)
 {
 	bool t_success = true;
-	MCAutoValueRef t_result;
-	t_success = MCEmscriptenSystemEvaluateJavaScriptWithArguments(p_script, p_args, &(&t_result));
+	OXTAutoValueRef t_result;
+	t_success = OXTEmscriptenSystemEvaluateJavaScriptWithArguments(p_script, p_args, &(&t_result));
 	
 	if (!t_success)
-		return MCErrorThrowGeneric((MCStringRef)*t_result);
+		return OXTErrorThrowGeneric((OXTStringRef)*t_result);
 	
 	r_result = t_result.Take();
 	return true;
 }
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCEmscriptenJSEvaluateScript(MCStringRef p_script, MCValueRef &r_result)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTEmscriptenJSEvaluateScript(OXTStringRef p_script, OXTValueRef &r_result)
 {
-	return MCEmscriptenJSEvaluateScriptWithArguments(p_script, kMCEmptyProperList, r_result);
+	return OXTEmscriptenJSEvaluateScriptWithArguments(p_script, kOXTEmptyProperList, r_result);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCEmscriptenJSWrapHandler(MCHandlerRef p_handler, MCJSObjectRef &r_wrapper)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTEmscriptenJSWrapHandler(OXTHandlerRef p_handler, OXTJSObjectRef &r_wrapper)
 {
 	bool t_success = true;
-	MCJSObjectRef t_wrapper;
-	t_wrapper = MCEmscriptenSystemWrapHandler(p_handler);
+	OXTJSObjectRef t_wrapper;
+	t_wrapper = OXTEmscriptenSystemWrapHandler(p_handler);
 	if (t_wrapper == nil)
-		return MCErrorThrowGeneric(MCSTR("Failed to wrap handler"));
+		return OXTErrorThrowGeneric(OXTSTR("Failed to wrap handler"));
 	
 	r_wrapper = t_wrapper;
 	return true;
@@ -70,36 +74,36 @@ bool MCEmscriptenJSWrapHandler(MCHandlerRef p_handler, MCJSObjectRef &r_wrapper)
 ////////////////////////////////////////////////////////////////////////////////
 
 // Callable from JavaScript
-extern "C" MC_DLLEXPORT_DEF
-MCJSObjectRef MCEmscriptenJSObjectFromID(MCJSObjectID p_id)
+extern "C" OXT_DLLEXPORT_DEF
+OXTJSObjectRef OXTEmscriptenJSObjectFromID(OXTJSObjectID p_id)
 {
-	MCJSObjectRef t_obj;
-	if (!MCJSObjectCreate(p_id, MCEmscriptenUtilReleaseObject, t_obj))
+	OXTJSObjectRef t_obj;
+	if (!OXTJSObjectCreate(p_id, OXTEmscriptenUtilReleaseObject, t_obj))
 		return nil;
 	
 	return t_obj;
 }
 
-extern "C" MC_DLLEXPORT_DEF
-MCJSObjectID MCEmscriptenJSObjectGetID(MCJSObjectRef p_obj)
+extern "C" OXT_DLLEXPORT_DEF
+OXTJSObjectID OXTEmscriptenJSObjectGetID(OXTJSObjectRef p_obj)
 {
-	return MCJSObjectGetID(p_obj);
+	return OXTJSObjectGetID(p_obj);
 }
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCEmscriptenIsJSObject(MCValueRef p_value)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTEmscriptenIsJSObject(OXTValueRef p_value)
 {
-	return MCValueGetTypeInfo(p_value) == kMCJSObjectTypeInfo;
+	return OXTValueGetTypeInfo(p_value) == kOXTJSObjectTypeInfo;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCEmscriptenJSInitialize(void)
+bool OXTEmscriptenJSInitialize(void)
 {
     return true;
 }
 
-void MCEmscriptenJSFinalize(void)
+void OXTEmscriptenJSFinalize(void)
 {
 }
 

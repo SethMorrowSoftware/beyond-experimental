@@ -35,21 +35,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCCursorKind
+enum OXTCursorKind
 {
 	// The hidden cursor
-	kMCCursorNone,
+	kOXTCursorNone,
 
 	// A standard 'theme' cursor
-	kMCCursorStandard,
+	kOXTCursorStandard,
 
 	// A custom cursor made from an image
-	kMCCursorCustom
+	kOXTCursorCustom
 };
 
-struct MCCursor
+struct OXTCursor
 {
-	MCCursorKind kind;
+	OXTCursorKind kind;
 	union
 	{
 		LPCSTR standard;
@@ -105,7 +105,7 @@ Drag-Text-Add	25
 #define IDC_NOA              MAKEINTRESOURCEA(32648)
 #define IDC_HELPA            MAKEINTRESOURCEA(32651)
 
-static LPCSTR kMCStandardWindowsCursors[] =
+static LPCSTR kOXTStandardWindowsCursors[] =
 {
 	nil, /* PI_NONE */ 
 	IDC_ARROWA, /* PI_ARROW */ 
@@ -140,38 +140,38 @@ static LPCSTR kMCStandardWindowsCursors[] =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCCursorRef create_standard_cursor(LPCSTR p_cursor)
+static OXTCursorRef create_standard_cursor(LPCSTR p_cursor)
 {
-	MCCursorRef t_cursor;
-	t_cursor = new (nothrow) MCCursor;
+	OXTCursorRef t_cursor;
+	t_cursor = new (nothrow) OXTCursor;
 	// IM-2013-07-17: [[ bug 9836 ]] set up the nil string as the empty 'none' cursor
 	if (p_cursor == nil)
-		t_cursor -> kind = kMCCursorNone;
+		t_cursor -> kind = kOXTCursorNone;
 	else
-		t_cursor -> kind = kMCCursorStandard;
+		t_cursor -> kind = kOXTCursorStandard;
 	t_cursor -> standard = p_cursor;
 	return t_cursor;
 }
 
-static MCCursorRef create_custom_cursor(HCURSOR p_cursor)
+static OXTCursorRef create_custom_cursor(HCURSOR p_cursor)
 {
-	MCCursorRef t_cursor;
-	t_cursor = new (nothrow) MCCursor;
-	t_cursor -> kind = kMCCursorCustom;
+	OXTCursorRef t_cursor;
+	t_cursor = new (nothrow) OXTCursor;
+	t_cursor -> kind = kOXTCursorCustom;
 	t_cursor -> custom = p_cursor;
 	return t_cursor;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::resetcursors(void)
+void OXTScreenDC::resetcursors(void)
 {
 	// MW-2010-09-10: Make sure no stacks reference one of the standard cursors
-	MCdispatcher -> clearcursors();
+	OXTdispatcher -> clearcursors();
 
 	// XP and above allow alpha-blended cursors
-	MCCursorSupport t_support;
-	if (MCOSVersionGetCurrent() >= MCOSVersionMake(5,1,0))
+	OXTCursorSupport t_support;
+	if (OXTOSVersionGetCurrent() >= OXTOSVersionMake(5,1,0))
 	{
 		t_support . largest = 128;
 
@@ -186,55 +186,55 @@ void MCScreenDC::resetcursors(void)
 	}
 
 	// Need to check: Windows 2000 for color cursors?
-	if (MCOSVersionGetCurrent() >= MCOSVersionMake(5,0,0))
+	if (OXTOSVersionGetCurrent() >= OXTOSVersionMake(5,0,0))
 		t_support . color = true;
 	else
 		t_support . black_and_white = true;
-	MCCursorsSetSupport(t_support);
+	OXTCursorsSetSupport(t_support);
 
 	// IM-2013-07-17: [[ bug 9836 ]] ensure we create an empty cursor at index 0
 	for(uint32_t i = 0; i < PI_NCURSORS; i++)
 	{
-		MCCursorsSetStandard(i, nil);
+		OXTCursorsSetStandard(i, nil);
 
-		MCImage *t_image;
-		t_image = (MCImage *)MCdispatcher -> getobjid(CT_IMAGE, i);
+		OXTImage *t_image;
+		t_image = (OXTImage *)OXTdispatcher -> getobjid(CT_IMAGE, i);
 		if (t_image != nil)
-			MCCursorsSetStandard(i, t_image -> createcursor());
+			OXTCursorsSetStandard(i, t_image -> createcursor());
 		else
-			MCCursorsSetStandard(i, create_standard_cursor(kMCStandardWindowsCursors[i]));
+			OXTCursorsSetStandard(i, create_standard_cursor(kOXTStandardWindowsCursors[i]));
 	}
 }
 
-void MCScreenDC::setcursor(Window p_window, MCCursorRef p_cursor)
+void OXTScreenDC::setcursor(Window p_window, OXTCursorRef p_cursor)
 {
-	if (p_cursor == nil || p_cursor -> kind == kMCCursorNone)
+	if (p_cursor == nil || p_cursor -> kind == kOXTCursorNone)
 		SetCursor(NULL);
-	else if (p_cursor -> kind == kMCCursorStandard)
+	else if (p_cursor -> kind == kOXTCursorStandard)
 		SetCursor(LoadCursorA(nil, p_cursor -> standard));
 	else
 		SetCursor(p_cursor -> custom);
 }
 
-bool MCImageCreateIcon(MCImageBitmap *p_bitmap, uint32_t p_width, uint32_t p_height, bool p_cursor, uint32_t p_xhot, uint32_t p_yhot, HICON &r_icon);
-MCCursorRef MCScreenDC::createcursor(MCImageBitmap *p_image, int2 p_xhot, int2 p_yhot)
+bool OXTImageCreateIcon(OXTImageBitmap *p_bitmap, uint32_t p_width, uint32_t p_height, bool p_cursor, uint32_t p_xhot, uint32_t p_yhot, HICON &r_icon);
+OXTCursorRef OXTScreenDC::createcursor(OXTImageBitmap *p_image, int2 p_xhot, int2 p_yhot)
 {
 	// PM-2016-03-21: [[ Bug 17042 ]] Make sure the image actually exists
 	if (p_image == nil)
         return nil;
 		
 	HCURSOR t_alpha_cursor = nil;
-	/* UNCHECKED */ MCImageCreateIcon(p_image, p_image->width, p_image->height, true, p_xhot, p_yhot, t_alpha_cursor);
+	/* UNCHECKED */ OXTImageCreateIcon(p_image, p_image->width, p_image->height, true, p_xhot, p_yhot, t_alpha_cursor);
 
 	return create_custom_cursor(t_alpha_cursor);
 }
 
-void MCScreenDC::freecursor(MCCursorRef p_cursor)
+void OXTScreenDC::freecursor(OXTCursorRef p_cursor)
 {
 	if (p_cursor == nil)
 		return;
 
-	if (p_cursor -> kind == kMCCursorCustom)
+	if (p_cursor -> kind == kOXTCursorCustom)
 		DestroyIcon((HICON)p_cursor -> custom);
 
 	delete p_cursor;

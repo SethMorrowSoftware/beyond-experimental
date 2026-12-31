@@ -35,10 +35,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class Counts : public MCGraphic
+class Counts : public OXTGraphic
 {
 public:
-	Exec_stat handle(Handler_type, MCNameRef, MCParameter *, MCObject *) override
+	Exec_stat handle(Handler_type, OXTNameRef, OXTParameter *, OXTObject *) override
 	{
 		m_count++;
 		if (m_then)
@@ -55,16 +55,16 @@ public:
 class lockmessages : public EngineWithObjects
 {
 protected:
-	MCStack *m_stack = nil;
+	OXTStack *m_stack = nil;
 	Counts *m_control = nil;
 
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
 		{
-			MCMessagesLocked t_locked;
+			OXTMessagesLocked t_locked;
 			m_stack = make_stack();
-			MCCard *t_card = make_card(m_stack, "a");
+			OXTCard *t_card = make_card(m_stack, "a");
 			m_stack -> appendcard(t_card);
 			m_control = new Counts;
 			m_control -> setparent(t_card);
@@ -72,16 +72,16 @@ protected:
 		}
 
 		// (What sends a message empties it)
-		ASSERT_TRUE(MCScriptResultInitialize());
+		ASSERT_TRUE(OXTScriptResultInitialize());
 	}
 
 	void TearDown() override
 	{
 		{
-			MCMessagesLocked t_locked;
+			OXTMessagesLocked t_locked;
 			delete m_stack;
 		}
-		MCScriptResultFinalize();
+		OXTScriptResultFinalize();
 		EngineWithObjects::TearDown();
 	}
 
@@ -89,7 +89,7 @@ protected:
 	bool comes(void)
 	{
 		m_control -> m_count = 0;
-		m_control -> message(MCM_idle);
+		m_control -> message(OXTM_idle);
 		return m_control -> m_count == 1;
 	}
 };
@@ -98,14 +98,14 @@ protected:
 
 TEST_F(lockmessages, is_what_was_said_last)
 {
-	EXPECT_FALSE(MCMessagesAreLocked());
+	EXPECT_FALSE(OXTMessagesAreLocked());
 	EXPECT_TRUE(comes());
-	MCMessagesSetLocked(true);
-	MCMessagesSetLocked(true);
-	EXPECT_TRUE(MCMessagesAreLocked());
+	OXTMessagesSetLocked(true);
+	OXTMessagesSetLocked(true);
+	EXPECT_TRUE(OXTMessagesAreLocked());
 	EXPECT_FALSE(comes());
-	MCMessagesSetLocked(false);
-	EXPECT_FALSE(MCMessagesAreLocked());
+	OXTMessagesSetLocked(false);
+	EXPECT_FALSE(OXTMessagesAreLocked());
 	EXPECT_TRUE(comes());
 }
 
@@ -113,27 +113,27 @@ TEST_F(lockmessages, is_as_before_after_each_of_them)
 {
 	for (bool t_first : { false, true })
 	{
-		MCMessagesSetLocked(t_first);
+		OXTMessagesSetLocked(t_first);
 		{
-			MCMessagesLocked t_locked;
+			OXTMessagesLocked t_locked;
 			EXPECT_FALSE(comes());
 			{
-				MCMessagesUnlocked t_unlocked;
+				OXTMessagesUnlocked t_unlocked;
 				EXPECT_TRUE(comes());
 				{
-					MCMessagesLocked t_again;
+					OXTMessagesLocked t_again;
 					EXPECT_FALSE(comes());
 				}
 				EXPECT_TRUE(comes());
 			}
 			EXPECT_FALSE(comes());
 		}
-		EXPECT_EQ(MCMessagesAreLocked(), t_first);
+		EXPECT_EQ(OXTMessagesAreLocked(), t_first);
 		{
-			MCMessagesUnlocked t_unlocked;
+			OXTMessagesUnlocked t_unlocked;
 			EXPECT_TRUE(comes());
 		}
-		EXPECT_EQ(MCMessagesAreLocked(), t_first);
+		EXPECT_EQ(OXTMessagesAreLocked(), t_first);
 	}
 }
 
@@ -142,27 +142,27 @@ TEST_F(lockmessages, is_as_before_whatever_a_handler_says)
 	for (bool t_first : { false, true })
 		for (bool t_said : { false, true })
 		{
-			MCMessagesSetLocked(t_first);
-			m_control -> m_then = [=]() { MCMessagesSetLocked(t_said); };
+			OXTMessagesSetLocked(t_first);
+			m_control -> m_then = [=]() { OXTMessagesSetLocked(t_said); };
 			{
-				MCMessagesUnlocked t_unlocked;
+				OXTMessagesUnlocked t_unlocked;
 				EXPECT_TRUE(comes());
-				EXPECT_EQ(MCMessagesAreLocked(), t_said);
+				EXPECT_EQ(OXTMessagesAreLocked(), t_said);
 			}
-			EXPECT_EQ(MCMessagesAreLocked(), t_first);
+			EXPECT_EQ(OXTMessagesAreLocked(), t_first);
 		}
 }
 
 // What the engine does before it runs what has come while a script waits, and after that
 TEST_F(lockmessages, is_off_for_what_comes_meanwhile)
 {
-	MCMessagesSetLocked(true);
-	MCSaveprops t_props;
-	MCU_saveprops(t_props);
-	MCU_resetprops(False);
-	EXPECT_FALSE(MCMessagesAreLocked());
+	OXTMessagesSetLocked(true);
+	OXTSaveprops t_props;
+	OXTU_saveprops(t_props);
+	OXTU_resetprops(False);
+	EXPECT_FALSE(OXTMessagesAreLocked());
 	EXPECT_TRUE(comes());
-	MCU_restoreprops(t_props);
-	EXPECT_TRUE(MCMessagesAreLocked());
+	OXTU_restoreprops(t_props);
+	EXPECT_TRUE(OXTMessagesAreLocked());
 	EXPECT_FALSE(comes());
 }

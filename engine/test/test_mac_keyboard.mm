@@ -53,7 +53,7 @@ const unsigned short kKeyOfNothing = 0x6c;
 
 struct Key
 {
-	MCPlatformKeyCode code;
+	OXTPlatformKeyCode code;
 	codepoint_t mapped;
 	codepoint_t unmapped;
 };
@@ -63,7 +63,7 @@ Key KeyOf(unsigned short p_key, NSString *p_characters, NSString *p_without_modi
 {
 	// (something that no key gives, for what is not set)
 	Key t_key = {0x12345678, 0x12345678, 0x12345678};
-	MCMacPlatformMapKeyEvent([NSEvent keyEventWithType:NSKeyDown
+	OXTMacPlatformMapKeyEvent([NSEvent keyEventWithType:NSKeyDown
 											   location:NSZeroPoint
 										  modifierFlags:p_modifiers
 											  timestamp:0
@@ -87,18 +87,18 @@ TEST(mac_keyboard, a_string_as_one_character)
 	@autoreleasepool
 	{
 		codepoint_t t_codepoint = 0;
-		EXPECT_TRUE(MCMacMapNSStringToCodepoint(@"a", t_codepoint));
+		EXPECT_TRUE(OXTMacMapNSStringToCodepoint(@"a", t_codepoint));
 		EXPECT_EQ((codepoint_t)'a', t_codepoint);
-		EXPECT_TRUE(MCMacMapNSStringToCodepoint(@"\u20ac", t_codepoint));
+		EXPECT_TRUE(OXTMacMapNSStringToCodepoint(@"\u20ac", t_codepoint));
 		EXPECT_EQ(0x20acU, t_codepoint);
-		EXPECT_TRUE(MCMacMapNSStringToCodepoint(@"\U0001f600", t_codepoint));
+		EXPECT_TRUE(OXTMacMapNSStringToCodepoint(@"\U0001f600", t_codepoint));
 		EXPECT_EQ(0x1f600U, t_codepoint);
-		EXPECT_TRUE(MCMacMapNSStringToCodepoint(@"\U0010ffff", t_codepoint));
+		EXPECT_TRUE(OXTMacMapNSStringToCodepoint(@"\U0010ffff", t_codepoint));
 		EXPECT_EQ(0x10ffffU, t_codepoint);
 
-		EXPECT_FALSE(MCMacMapNSStringToCodepoint(@"", t_codepoint));
-		EXPECT_FALSE(MCMacMapNSStringToCodepoint(@"\u00b47", t_codepoint));
-		EXPECT_FALSE(MCMacMapNSStringToCodepoint(@"abc", t_codepoint));
+		EXPECT_FALSE(OXTMacMapNSStringToCodepoint(@"", t_codepoint));
+		EXPECT_FALSE(OXTMacMapNSStringToCodepoint(@"\u00b47", t_codepoint));
+		EXPECT_FALSE(OXTMacMapNSStringToCodepoint(@"abc", t_codepoint));
 	}
 }
 
@@ -112,11 +112,11 @@ TEST(mac_keyboard, a_character_as_a_string)
 			SCOPED_TRACE(t_codepoint);
 
 			NSString *t_string = nil;
-			ASSERT_TRUE(MCMacMapCodepointToNSString(t_codepoint, t_string));
+			ASSERT_TRUE(OXTMacMapCodepointToNSString(t_codepoint, t_string));
 			EXPECT_EQ(t_codepoint < 0x10000 ? 1U : 2U, [t_string length]);
 
 			codepoint_t t_again = 0;
-			EXPECT_TRUE(MCMacMapNSStringToCodepoint(t_string, t_again));
+			EXPECT_TRUE(OXTMacMapNSStringToCodepoint(t_string, t_again));
 			EXPECT_EQ(t_codepoint, t_again);
 			[t_string release];
 		}
@@ -162,7 +162,7 @@ TEST(mac_keyboard, a_key_of_the_keypad)
 	@autoreleasepool
 	{
 		Key t_key = KeyOf(kKeyOfKeypad7, @"7", @"7", NSNumericPadKeyMask);
-		MCPlatformKeyCode t_code = t_key.code;
+		OXTPlatformKeyCode t_code = t_key.code;
 		EXPECT_EQ((codepoint_t)'7', t_key.mapped);
 		EXPECT_EQ((codepoint_t)'7', t_key.unmapped);
 
@@ -186,7 +186,7 @@ TEST(mac_keyboard, a_key_without_a_character)
 	@autoreleasepool
 	{
 		Key t_key = KeyOf(kKeyOfF1, @"\uf704", @"\uf704", NSFunctionKeyMask);
-		EXPECT_EQ((MCPlatformKeyCode)kMCPlatformKeyCodeF1, t_key.code);
+		EXPECT_EQ((OXTPlatformKeyCode)kOXTPlatformKeyCodeF1, t_key.code);
 		EXPECT_EQ(kNoCharacter, t_key.mapped);
 		EXPECT_EQ(kNoCharacter, t_key.unmapped);
 	}
@@ -201,7 +201,7 @@ TEST(mac_keyboard, the_key_for_a_menu)
 	@autoreleasepool
 	{
 		Key t_key = KeyOf(kKeyOfTheMenu, @"\x10", @"\x10");
-		EXPECT_EQ((MCPlatformKeyCode)kMCPlatformKeyCodeMenu, t_key.code);
+		EXPECT_EQ((OXTPlatformKeyCode)kOXTPlatformKeyCodeMenu, t_key.code);
 		EXPECT_EQ(kNoCharacter, t_key.mapped);
 		EXPECT_EQ(kNoCharacter, t_key.unmapped);
 	}
@@ -216,7 +216,7 @@ TEST(mac_keyboard, a_key_that_the_engine_does_not_know)
 			SCOPED_TRACE(t_number);
 
 			Key t_key = KeyOf(t_number, @"\uf735", @"\uf735", NSFunctionKeyMask);
-			EXPECT_EQ((MCPlatformKeyCode)kMCPlatformKeyCodeUndefined, t_key.code);
+			EXPECT_EQ((OXTPlatformKeyCode)kOXTPlatformKeyCodeUndefined, t_key.code);
 			EXPECT_EQ(kNoCharacter, t_key.mapped);
 			EXPECT_EQ(kNoCharacter, t_key.unmapped);
 		}

@@ -70,7 +70,7 @@ namespace
 typedef std::vector<std::string> Log;
 
 // A command waits here for what the test makes happen
-class Screen : public MCUIDC
+class Screen : public OXTUIDC
 {
 public:
 	std::function<void(void)> during;
@@ -90,7 +90,7 @@ public:
 	void sendmessages(void)
 	{
 		for (int i = 0; i < 20; i++)
-			MCUIDC::wait(0, True, False);
+			OXTUIDC::wait(0, True, False);
 	}
 
 private:
@@ -98,34 +98,34 @@ private:
 };
 
 // The object whose script has the socket. It writes down what it is sent.
-class Owner : public MCObject
+class Owner : public OXTObject
 {
 public:
 	Log log;
 
-	bool visit_self(MCObjectVisitor *) override
+	bool visit_self(OXTObjectVisitor *) override
 	{
 		return true;
 	}
 
-	void timer(MCNameRef p_message, MCParameter *p_parameters) override
+	void timer(OXTNameRef p_message, OXTParameter *p_parameters) override
 	{
-		std::string t_line = MCStringGetCString(MCNameGetString(p_message));
-		for (MCParameter *t_parameter = p_parameters; t_parameter != nullptr; t_parameter = t_parameter->getnext())
+		std::string t_line = OXTStringGetCString(OXTNameGetString(p_message));
+		for (OXTParameter *t_parameter = p_parameters; t_parameter != nullptr; t_parameter = t_parameter->getnext())
 			t_line += " " + Text(t_parameter->getvalueref_argument());
 		log.push_back(t_line);
 	}
 
-	static std::string Text(MCValueRef p_value)
+	static std::string Text(OXTValueRef p_value)
 	{
-		switch (MCValueGetTypeCode(p_value))
+		switch (OXTValueGetTypeCode(p_value))
 		{
-		case kMCValueTypeCodeName:
-			return MCStringGetCString(MCNameGetString((MCNameRef)p_value));
-		case kMCValueTypeCodeString:
-			return MCStringGetCString((MCStringRef)p_value);
-		case kMCValueTypeCodeData:
-			return "[" + std::string((const char *)MCDataGetBytePtr((MCDataRef)p_value), MCDataGetLength((MCDataRef)p_value)) + "]";
+		case kOXTValueTypeCodeName:
+			return OXTStringGetCString(OXTNameGetString((OXTNameRef)p_value));
+		case kOXTValueTypeCodeString:
+			return OXTStringGetCString((OXTStringRef)p_value);
+		case kOXTValueTypeCodeData:
+			return "[" + std::string((const char *)OXTDataGetBytePtr((OXTDataRef)p_value), OXTDataGetLength((OXTDataRef)p_value)) + "]";
 		default:
 			return "?";
 		}
@@ -137,55 +137,55 @@ class socket_io : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 
 		// The parts of a running engine that an object, its messages and a socket
 		// reach
-		if (MCsystem == nil)
-			MCS_preinit();
+		if (OXTsystem == nil)
+			OXTS_preinit();
 		m_old_sigpipe = signal(SIGPIPE, SIG_IGN);
-		m_old_screen = MCscreen;
-		m_old_idle = MCM_idle;
-		m_old_closed = MCM_socket_closed;
-		m_old_error = MCM_socket_error;
-		MCUndoInitialize();
-		ASSERT_TRUE(MCScriptResultInitialize());
-		MCM_idle = MCNAME("idle");
-		MCM_socket_closed = MCNAME("socketClosed");
-		MCM_socket_error = MCNAME("socketError");
-		MCDeletedObjectsSetup();
+		m_old_screen = OXTscreen;
+		m_old_idle = OXTM_idle;
+		m_old_closed = OXTM_socket_closed;
+		m_old_error = OXTM_socket_error;
+		OXTUndoInitialize();
+		ASSERT_TRUE(OXTScriptResultInitialize());
+		OXTM_idle = OXTNAME("idle");
+		OXTM_socket_closed = OXTNAME("socketClosed");
+		OXTM_socket_error = OXTNAME("socketError");
+		OXTDeletedObjectsSetup();
 		m_screen = new Screen;
-		MCScreenReplace(m_screen);
-		m_old_host = MCsockets.GetScriptHost();
-		MCsockets.SetScriptHost(MCEngineGetHost());
+		OXTScreenReplace(m_screen);
+		m_old_host = OXTsockets.GetScriptHost();
+		OXTsockets.SetScriptHost(OXTEngineGetHost());
 		m_owner = new Owner;
 
 		int t_ends[2];
 		ASSERT_EQ(socketpair(AF_UNIX, SOCK_STREAM, 0, t_ends), 0);
-		ASSERT_TRUE(MCUnixSetNonBlocking(t_ends[0]) && MCUnixSetNonBlocking(t_ends[1]));
+		ASSERT_TRUE(OXTUnixSetNonBlocking(t_ends[0]) && OXTUnixSetNonBlocking(t_ends[1]));
 		m_other_end = t_ends[1];
-		m_socket = new MCSocket(MCNAME("a"), nullptr, m_owner, nullptr, False, t_ends[0], False, False, False);
+		m_socket = new OXTSocket(OXTNAME("a"), nullptr, m_owner, nullptr, False, t_ends[0], False, False, False);
 		m_socket->connected = True;
 	}
 
 	void TearDown() override
 	{
 		delete m_socket;
-		MCSocketsDeleteAll();
+		OXTSocketsDeleteAll();
 		if (m_other_end != -1)
 			close(m_other_end);
 		delete m_owner;
-		MCDeletedObjectsTeardown();
+		OXTDeletedObjectsTeardown();
 		delete m_screen;
-		MCScriptResultFinalize();
-		MCUndoFinalize();
-		MCScreenReplace(m_old_screen);
-		MCsockets.SetScriptHost(m_old_host);
-		MCM_idle = m_old_idle;
-		MCM_socket_closed = m_old_closed;
-		MCM_socket_error = m_old_error;
+		OXTScriptResultFinalize();
+		OXTUndoFinalize();
+		OXTScreenReplace(m_old_screen);
+		OXTsockets.SetScriptHost(m_old_host);
+		OXTM_idle = m_old_idle;
+		OXTM_socket_closed = m_old_closed;
+		OXTM_socket_error = m_old_error;
 		signal(SIGPIPE, m_old_sigpipe);
-		MCFinalize();
+		OXTFinalize();
 	}
 
 	// Deals with what there is to hear of the socket, as the engine does when its
@@ -202,9 +202,9 @@ protected:
 			fd_set t_read, t_write;
 			FD_ZERO(&t_read);
 			FD_ZERO(&t_write);
-			if (t_wanted & kMCSocketEventRead)
+			if (t_wanted & kOXTSocketEventRead)
 				FD_SET(m_socket->fd, &t_read);
-			if (t_wanted & kMCSocketEventWrite)
+			if (t_wanted & kOXTSocketEventWrite)
 				FD_SET(m_socket->fd, &t_write);
 			struct timeval t_no_time = {0, 0};
 			if (select(m_socket->fd + 1, &t_read, &t_write, nullptr, &t_no_time) <= 0)
@@ -212,9 +212,9 @@ protected:
 
 			uint32_t t_found = 0;
 			if (FD_ISSET(m_socket->fd, &t_read))
-				t_found |= kMCSocketEventRead;
+				t_found |= kOXTSocketEventRead;
 			if (FD_ISSET(m_socket->fd, &t_write))
-				t_found |= kMCSocketEventWrite;
+				t_found |= kOXTSocketEventWrite;
 			m_socket->handleevents(t_found);
 		}
 	}
@@ -247,19 +247,19 @@ protected:
 	}
 
 	// "read from socket until p_until with message p_message"
-	void Read(const char *p_until, MCNameRef p_message)
+	void Read(const char *p_until, OXTNameRef p_message)
 	{
-		MCExecContext t_context(m_owner, nil, nil);
-		MCS_read_socket(m_socket, t_context, 0, p_until, p_message);
+		OXTExecContext t_context(m_owner, nil, nil);
+		OXTS_read_socket(m_socket, t_context, 0, p_until, p_message);
 	}
 
 	// "read from socket until p_until": what it gets
 	std::string Read(const char *p_until)
 	{
-		MCExecContext t_context(m_owner, nil, nil);
-		MCScriptResultClear();
-		MCAutoDataRef t_data;
-		t_data.Give(MCS_read_socket(m_socket, t_context, 0, p_until, nullptr));
+		OXTExecContext t_context(m_owner, nil, nil);
+		OXTScriptResultClear();
+		OXTAutoDataRef t_data;
+		t_data.Give(OXTS_read_socket(m_socket, t_context, 0, p_until, nullptr));
 		return *t_data == nil ? "nothing" : Owner::Text(*t_data);
 	}
 
@@ -267,16 +267,16 @@ protected:
 	std::string Write(size_t p_count)
 	{
 		std::vector<char_t> t_bytes(p_count, 'x');
-		MCAutoStringRef t_text;
-		EXPECT_TRUE(MCStringCreateWithNativeChars(t_bytes.data(), p_count, &t_text));
-		MCScriptResultClear();
-		MCS_write_socket(*t_text, m_socket, m_owner, nullptr);
+		OXTAutoStringRef t_text;
+		EXPECT_TRUE(OXTStringCreateWithNativeChars(t_bytes.data(), p_count, &t_text));
+		OXTScriptResultClear();
+		OXTS_write_socket(*t_text, m_socket, m_owner, nullptr);
 		return Result();
 	}
 
 	static std::string Result(void)
 	{
-		return MCScriptResultIsClear() ? "" : Owner::Text(MCScriptResultGet());
+		return OXTScriptResultIsClear() ? "" : Owner::Text(OXTScriptResultGet());
 	}
 
 	// The messages that have come since the last time
@@ -293,14 +293,14 @@ protected:
 
 	Screen *m_screen = nullptr;
 	Owner *m_owner = nullptr;
-	MCSocket *m_socket = nullptr;
+	OXTSocket *m_socket = nullptr;
 	int m_other_end = -1;
 
 private:
 	void (*m_old_sigpipe)(int);
-	MCUIDC *m_old_screen;
-	MCScriptHost *m_old_host;
-	MCNameRef m_old_idle, m_old_closed, m_old_error;
+	OXTUIDC *m_old_screen;
+	OXTScriptHost *m_old_host;
+	OXTNameRef m_old_idle, m_old_closed, m_old_error;
 };
 
 } // namespace
@@ -319,9 +319,9 @@ TEST_F(socket_io, a_write_that_has_to_wait)
 // The reads with a message are answered in the meantime
 TEST_F(socket_io, reads_while_a_write_waits)
 {
-	Read("\n", MCNAME("first"));
-	Read("\n", MCNAME("second"));
-	Read("\n", MCNAME("third"));
+	Read("\n", OXTNAME("first"));
+	Read("\n", OXTNAME("second"));
+	Read("\n", OXTNAME("third"));
 	m_screen->during = [&] {
 		OtherEndWrites("one\ntw");
 		HandleAll();
@@ -340,7 +340,7 @@ TEST_F(socket_io, reads_while_a_write_waits)
 // then, and closed the connection, comes after it.
 TEST_F(socket_io, all_is_written_before_the_end)
 {
-	Read("\n", MCNAME("answered"));
+	Read("\n", OXTNAME("answered"));
 	m_screen->during = [&] {
 		OtherEndReads(kMuch);
 		OtherEndWrites("answer\n");
@@ -355,9 +355,9 @@ TEST_F(socket_io, all_is_written_before_the_end)
 // (The other end takes no more, but it could still read)
 TEST_F(socket_io, the_end_while_a_write_waits)
 {
-	Read("\n", MCNAME("first"));
-	Read("\n", MCNAME("second"));
-	Read("\n", MCNAME("third"));
+	Read("\n", OXTNAME("first"));
+	Read("\n", OXTNAME("second"));
+	Read("\n", OXTNAME("third"));
 	m_screen->during = [&] {
 		OtherEndWrites("one\ntw");
 		ASSERT_EQ(shutdown(m_other_end, SHUT_WR), 0);
@@ -369,8 +369,8 @@ TEST_F(socket_io, the_end_while_a_write_waits)
 
 TEST_F(socket_io, an_error_while_a_write_waits)
 {
-	Read("\n", MCNAME("first"));
-	Read("\n", MCNAME("second"));
+	Read("\n", OXTNAME("first"));
+	Read("\n", OXTNAME("second"));
 	m_screen->during = [&] {
 		OtherEndWrites("one\n");
 		OtherEndCloses();
@@ -384,8 +384,8 @@ TEST_F(socket_io, an_error_while_a_write_waits)
 // A read without a message gets what the ones before it leave
 TEST_F(socket_io, reads_while_a_read_waits)
 {
-	Read("\n", MCNAME("first"));
-	Read("\n", MCNAME("second"));
+	Read("\n", OXTNAME("first"));
+	Read("\n", OXTNAME("second"));
 	m_screen->during = [&] {
 		OtherEndWrites("one\ntwo\nthree\nfour\n");
 		HandleAll();
@@ -398,9 +398,9 @@ TEST_F(socket_io, reads_while_a_read_waits)
 
 TEST_F(socket_io, the_end_while_a_read_waits)
 {
-	Read("\n", MCNAME("first"));
-	Read("\n", MCNAME("second"));
-	Read("\n", MCNAME("third"));
+	Read("\n", OXTNAME("first"));
+	Read("\n", OXTNAME("second"));
+	Read("\n", OXTNAME("third"));
 	m_screen->during = [&] {
 		OtherEndWrites("one\ntw");
 		OtherEndCloses();

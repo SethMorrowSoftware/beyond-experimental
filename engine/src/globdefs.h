@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#ifndef __MCUTILITY_H
+#ifndef __OXTUTILITY_H
 #include "mcutility.h"
 #endif
 

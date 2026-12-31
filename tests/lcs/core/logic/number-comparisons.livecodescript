@@ -19,10 +19,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 /*
 Two changes from HyperXTalk pull request #628 meet here. A string that has
 failed to convert to a number is marked, so that comparing it again does
-not parse it again (MCStringSetIsNotNumeric); and = <> < > <= >= compare
+not parse it again (OXTStringSetIsNotNumeric); and = <> < > <= >= compare
 two sides that are already numbers, or text whose number is known, directly
-(MCComparisonOperatorCtxt in engine/src/operator.h). These tests hold every
-comparison to the results it gave before: numbers within MC_EPSILON,
+(OXTComparisonOperatorCtxt in engine/src/operator.h). These tests hold every
+comparison to the results it gave before: numbers within OXT_EPSILON,
 numbers as text, empty and zero, text that is no number, arrays, the same
 variable on both sides, convertOctals, errors on either side, and a NAN in
 a stack whose hyperTalkCompatible is true or false.
@@ -173,7 +173,7 @@ on TestEvaluationOrder
 end TestEvaluationOrder
 
 -- A NAN in a stack whose hyperTalkCompatible is true is compared as text
--- (MCLogicIsEqualTo); a NAN that is already a number on both sides still
+-- (OXTLogicIsEqualTo); a NAN that is already a number on both sides still
 -- goes that way, not the direct route
 -- The stack's script makes NANs two ways: "nan" + 0 with hyperTalkCompatible
 -- off, and 0/0 with it on (off, 0/0 is an error).

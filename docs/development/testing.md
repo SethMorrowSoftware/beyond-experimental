@@ -43,6 +43,10 @@ To run the xTalk Script tests:
 The tests are run automatically as the web page loads, and the TAP log
 output is shown in the browser.
 
+### Running tests on people's computers
+
+Beyond Checkup is a stack that anybody can run in their own copy of OXT-Beyond: it runs about a third of the xTalk Script tests in engines without windows, does some checks and benchmarks of its own, and ends in a report that they can post on the forum. Only the files that [tools/checkup/tests.txt](../../tools/checkup/tests.txt) lists run there, and the list says what a test may not do to be on it. See [tools/checkup](../../tools/checkup/README.md).
+
 ## Writing Tests
 
 If at all possible, please add tests whenever make a change to OXT-Beyond -- whether it's a feature added, a bug fixed, or a behaviour tweaked.
@@ -312,7 +316,7 @@ A test fails when memcheck reports anything at all, even when the test itself pa
 
 What is known not to be a fault is written down with its reason: the mistakes of valgrind and of the system's libraries in `tools/ci/memcheck.supp`, the tests that cannot run under memcheck in `NOT_UNDER_MEMCHECK` of `memcheck_tests.py`, and in its `BY_TIME` those that only pass in an engine that is not twenty times slower. A test of that last list still fails when there is a report. `--without` leaves out a slow file of a folder.
 
-While the engine runs under memcheck, or is built with ASan, it does not keep freed values and handler frames for the next ones (`MCMemoryIsWatched` in `libfoundation/include/foundation.h`). Otherwise it does, and a use of one that was freed would not be seen.
+While the engine runs under memcheck, or is built with ASan, it does not keep freed values and handler frames for the next ones (`OXTMemoryIsWatched` in `libfoundation/include/foundation.h`). Otherwise it does, and a use of one that was freed would not be seen.
 
 ### AddressSanitizer
 

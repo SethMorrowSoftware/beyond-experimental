@@ -44,99 +44,99 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// What visits objects (MCObject::visit) and says nothing of a kind of them: it goes on, and a
+// What visits objects (OXTObject::visit) and says nothing of a kind of them: it goes on, and a
 // control of that kind is a control to it, and every one an object
 
-MCObjectVisitor::~MCObjectVisitor(void)
+OXTObjectVisitor::~OXTObjectVisitor(void)
 {
 }
 
-bool MCObjectVisitor::OnObject(MCObject *p_object)
+bool OXTObjectVisitor::OnObject(OXTObject *p_object)
 {
 	return true;
 }
 
-bool MCObjectVisitor::OnControl(MCControl *p_control)
+bool OXTObjectVisitor::OnControl(OXTControl *p_control)
 {
 	return OnObject(p_control);
 }
 
-bool MCObjectVisitor::OnStack(MCStack *p_stack)
+bool OXTObjectVisitor::OnStack(OXTStack *p_stack)
 {
 	return OnObject(p_stack);
 }
 
-bool MCObjectVisitor::OnAudioClip(MCAudioClip *p_audio_clip)
+bool OXTObjectVisitor::OnAudioClip(OXTAudioClip *p_audio_clip)
 {
 	return OnObject(p_audio_clip);
 }
 
-bool MCObjectVisitor::OnVideoClip(MCVideoClip *p_video_clip)
+bool OXTObjectVisitor::OnVideoClip(OXTVideoClip *p_video_clip)
 {
 	return OnObject(p_video_clip);
 }
 
-bool MCObjectVisitor::OnCard(MCCard *p_card)
+bool OXTObjectVisitor::OnCard(OXTCard *p_card)
 {
 	return OnObject(p_card);
 }
 
-bool MCObjectVisitor::OnGroup(MCGroup *p_group)
+bool OXTObjectVisitor::OnGroup(OXTGroup *p_group)
 {
 	return OnControl(p_group);
 }
 
-bool MCObjectVisitor::OnField(MCField *p_field)
+bool OXTObjectVisitor::OnField(OXTField *p_field)
 {
 	return OnControl(p_field);
 }
 
-bool MCObjectVisitor::OnButton(MCButton *p_button)
+bool OXTObjectVisitor::OnButton(OXTButton *p_button)
 {
 	return OnControl(p_button);
 }
 
-bool MCObjectVisitor::OnImage(MCImage *p_image)
+bool OXTObjectVisitor::OnImage(OXTImage *p_image)
 {
 	return OnControl(p_image);
 }
 
-bool MCObjectVisitor::OnScrollbar(MCScrollbar *p_scrollbar)
+bool OXTObjectVisitor::OnScrollbar(OXTScrollbar *p_scrollbar)
 {
 	return OnControl(p_scrollbar);
 }
 
-bool MCObjectVisitor::OnPlayer(MCPlayer *p_player)
+bool OXTObjectVisitor::OnPlayer(OXTPlayer *p_player)
 {
 	return OnControl(p_player);
 }
 
-bool MCObjectVisitor::OnEps(MCEPS *p_eps)
+bool OXTObjectVisitor::OnEps(OXTEPS *p_eps)
 {
     return OnControl(p_eps);
 }
 
-bool MCObjectVisitor::OnGraphic(MCGraphic *p_graphic)
+bool OXTObjectVisitor::OnGraphic(OXTGraphic *p_graphic)
 {
     return OnControl(p_graphic);
 }
 
-bool MCObjectVisitor::OnStyledText(MCStyledText *p_styled_text)
+bool OXTObjectVisitor::OnStyledText(OXTStyledText *p_styled_text)
 {
 	return OnObject(p_styled_text);
 }
 
-bool MCObjectVisitor::OnWidget(MCWidget *p_widget)
+bool OXTObjectVisitor::OnWidget(OXTWidget *p_widget)
 {
 	return OnControl(p_widget);
 }
 
-bool MCObjectVisitor::OnParagraph(MCParagraph *p_paragraph)
+bool OXTObjectVisitor::OnParagraph(OXTParagraph *p_paragraph)
 {
 	return true;
 }
 
-bool MCObjectVisitor::OnBlock(MCBlock *p_block)
+bool OXTObjectVisitor::OnBlock(OXTBlock *p_block)
 {
 	return true;
 }

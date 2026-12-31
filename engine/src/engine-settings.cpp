@@ -22,48 +22,48 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCScriptSettings s_scripts;
+static OXTScriptSettings s_scripts;
 
 // Whether a person has asked to stop a script that need not end
 static bool s_interrupted = false;
 
-void MCEngineInitializeSettings(void)
+void OXTEngineInitializeSettings(void)
 {
-	s_scripts = MCScriptSettings();
+	s_scripts = OXTScriptSettings();
 	s_interrupted = false;
-	MCEngineInitializeStop();
+	OXTEngineInitializeStop();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-const MCScriptSettings& MCEngineScriptSettings(void)
+const OXTScriptSettings& OXTEngineScriptSettings(void)
 {
 	return s_scripts;
 }
 
-void MCEngineChangeExplicitVariables(bool p_value)
+void OXTEngineChangeExplicitVariables(bool p_value)
 {
 	s_scripts . explicit_variables = p_value;
 }
 
-void MCEngineChangePreserveVariables(bool p_value)
+void OXTEngineChangePreserveVariables(bool p_value)
 {
 	s_scripts . preserve_variables = p_value;
 }
 
-void MCEngineChangeAllowInterrupts(bool p_value)
+void OXTEngineChangeAllowInterrupts(bool p_value)
 {
 	s_scripts . allow_interrupts = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCEngineIsInterrupted(void)
+bool OXTEngineIsInterrupted(void)
 {
 	return s_interrupted;
 }
 
-void MCEngineSetIsInterrupted(bool p_value)
+void OXTEngineSetIsInterrupted(bool p_value)
 {
 	s_interrupted = p_value;
 }

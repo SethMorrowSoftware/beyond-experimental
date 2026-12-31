@@ -7,85 +7,85 @@
 
 bool initialise_jvm();
 // OXT-Beyond: what the last failed initialise_jvm() tried, or nil/empty
-MCStringRef MCJavaPrivateInitialiseFailure();
+OXTStringRef OXTJavaPrivateInitialiseFailure();
 void finalise_jvm();
 
-enum MCJavaCallType {
-    MCJavaCallTypeInstance,
-    MCJavaCallTypeStatic,
-    MCJavaCallTypeNonVirtual,
-    MCJavaCallTypeConstructor,
-    MCJavaCallTypeInterfaceProxy,
-    MCJavaCallTypeGetter,
-    MCJavaCallTypeSetter,
-    MCJavaCallTypeStaticGetter,
-    MCJavaCallTypeStaticSetter
+enum OXTJavaCallType {
+    OXTJavaCallTypeInstance,
+    OXTJavaCallTypeStatic,
+    OXTJavaCallTypeNonVirtual,
+    OXTJavaCallTypeConstructor,
+    OXTJavaCallTypeInterfaceProxy,
+    OXTJavaCallTypeGetter,
+    OXTJavaCallTypeSetter,
+    OXTJavaCallTypeStaticGetter,
+    OXTJavaCallTypeStaticSetter
 };
 
-enum MCJavaType {
-    kMCJavaTypeUnknown,
-    kMCJavaTypeVoid,
-    kMCJavaTypeBoolean,
-    kMCJavaTypeByte,
-    kMCJavaTypeChar,
-    kMCJavaTypeShort,
-    kMCJavaTypeInt,
-    kMCJavaTypeLong,
-    kMCJavaTypeFloat,
-    kMCJavaTypeDouble,
-    kMCJavaTypeArray,
-    kMCJavaTypeObject,
+enum OXTJavaType {
+    kOXTJavaTypeUnknown,
+    kOXTJavaTypeVoid,
+    kOXTJavaTypeBoolean,
+    kOXTJavaTypeByte,
+    kOXTJavaTypeChar,
+    kOXTJavaTypeShort,
+    kOXTJavaTypeInt,
+    kOXTJavaTypeLong,
+    kOXTJavaTypeFloat,
+    kOXTJavaTypeDouble,
+    kOXTJavaTypeArray,
+    kOXTJavaTypeObject,
 };
 
 typedef struct
 {
     const char *name;
-    MCJavaType type;
+    OXTJavaType type;
 }
 java_type_map;
 
 static const java_type_map type_map[] =
 {
-    {"V", kMCJavaTypeVoid},
-    {"Z", kMCJavaTypeBoolean},
-    {"B", kMCJavaTypeByte},
-    {"C", kMCJavaTypeChar},
-    {"S", kMCJavaTypeShort},
-    {"I", kMCJavaTypeInt},
-    {"J", kMCJavaTypeLong},
-    {"F", kMCJavaTypeFloat},
-    {"D", kMCJavaTypeDouble},
-    {"[", kMCJavaTypeArray},
-    {"L", kMCJavaTypeObject}
+    {"V", kOXTJavaTypeVoid},
+    {"Z", kOXTJavaTypeBoolean},
+    {"B", kOXTJavaTypeByte},
+    {"C", kOXTJavaTypeChar},
+    {"S", kOXTJavaTypeShort},
+    {"I", kOXTJavaTypeInt},
+    {"J", kOXTJavaTypeLong},
+    {"F", kOXTJavaTypeFloat},
+    {"D", kOXTJavaTypeDouble},
+    {"[", kOXTJavaTypeArray},
+    {"L", kOXTJavaTypeObject}
 };
 
-typedef struct __MCJavaObject *MCJavaObjectRef;
+typedef struct __OXTJavaObject *OXTJavaObjectRef;
 
 
-bool MCJavaPrivateCallJNIMethod(MCNameRef p_class_name, void *p_method_id, int p_call_type, MCTypeInfoRef p_signature, void *r_return, void **p_args, uindex_t p_arg_count);
-bool MCJavaPrivateCallJNIMethodOnEnv(void *p_env, MCNameRef p_class_name, void *p_method_id, int p_call_type, MCTypeInfoRef p_signature, void *r_return, void **p_args, uindex_t p_arg_count);
-bool MCJavaPrivateObjectDescribe(MCValueRef p_value, MCStringRef &r_desc);
-bool MCJavaPrivateConvertJStringToStringRef(MCJavaObjectRef p_object, MCStringRef &r_string);
-bool MCJavaPrivateConvertStringRefToJString(MCStringRef p_string, MCJavaObjectRef &r_object);
-bool MCJavaPrivateConvertDataRefToJByteArray(MCDataRef p_string, MCJavaObjectRef &r_object);
-bool MCJavaPrivateConvertJByteArrayToDataRef(MCJavaObjectRef p_object, MCDataRef &r_string);
+bool OXTJavaPrivateCallJNIMethod(OXTNameRef p_class_name, void *p_method_id, int p_call_type, OXTTypeInfoRef p_signature, void *r_return, void **p_args, uindex_t p_arg_count);
+bool OXTJavaPrivateCallJNIMethodOnEnv(void *p_env, OXTNameRef p_class_name, void *p_method_id, int p_call_type, OXTTypeInfoRef p_signature, void *r_return, void **p_args, uindex_t p_arg_count);
+bool OXTJavaPrivateObjectDescribe(OXTValueRef p_value, OXTStringRef &r_desc);
+bool OXTJavaPrivateConvertJStringToStringRef(OXTJavaObjectRef p_object, OXTStringRef &r_string);
+bool OXTJavaPrivateConvertStringRefToJString(OXTStringRef p_string, OXTJavaObjectRef &r_object);
+bool OXTJavaPrivateConvertDataRefToJByteArray(OXTDataRef p_string, OXTJavaObjectRef &r_object);
+bool OXTJavaPrivateConvertJByteArrayToDataRef(OXTJavaObjectRef p_object, OXTDataRef &r_string);
 
-void* MCJavaPrivateGetMethodId(MCNameRef p_class_name, MCStringRef p_method_name, MCStringRef p_arguments, MCStringRef p_return, int p_call_type);
-void MCJavaPrivateDestroyObject(MCJavaObjectRef p_object);
-bool MCJavaPrivateCheckSignature(MCTypeInfoRef p_signature, MCStringRef p_args, MCStringRef p_return, int p_call_type);
-bool MCJavaPrivateGetJObjectClassName(MCJavaObjectRef p_object, MCStringRef &r_name);
+void* OXTJavaPrivateGetMethodId(OXTNameRef p_class_name, OXTStringRef p_method_name, OXTStringRef p_arguments, OXTStringRef p_return, int p_call_type);
+void OXTJavaPrivateDestroyObject(OXTJavaObjectRef p_object);
+bool OXTJavaPrivateCheckSignature(OXTTypeInfoRef p_signature, OXTStringRef p_args, OXTStringRef p_return, int p_call_type);
+bool OXTJavaPrivateGetJObjectClassName(OXTJavaObjectRef p_object, OXTStringRef &r_name);
 
-void* MCJavaPrivateGlobalRef(void *p_object);
+void* OXTJavaPrivateGlobalRef(void *p_object);
 
-bool MCJavaPrivateErrorThrow(MCTypeInfoRef p_error);
-bool MCJavaPrivateErrorsInitialize();
-void MCJavaPrivateErrorsFinalize();
+bool OXTJavaPrivateErrorThrow(OXTTypeInfoRef p_error);
+bool OXTJavaPrivateErrorsInitialize();
+void OXTJavaPrivateErrorsFinalize();
 
-extern MCTypeInfoRef kMCJavaNativeMethodIdErrorTypeInfo;
-extern MCTypeInfoRef kMCJavaNativeMethodCallErrorTypeInfo;
-extern MCTypeInfoRef kMCJavaBindingStringSignatureErrorTypeInfo;
-extern MCTypeInfoRef kMCJavaCouldNotInitialiseJREErrorTypeInfo;
-extern MCTypeInfoRef kMCJavaJRENotSupportedErrorTypeInfo;
-extern MCTypeInfoRef kMCJavaInterfaceCallbackSignatureErrorTypeInfo;
+extern OXTTypeInfoRef kOXTJavaNativeMethodIdErrorTypeInfo;
+extern OXTTypeInfoRef kOXTJavaNativeMethodCallErrorTypeInfo;
+extern OXTTypeInfoRef kOXTJavaBindingStringSignatureErrorTypeInfo;
+extern OXTTypeInfoRef kOXTJavaCouldNotInitialiseJREErrorTypeInfo;
+extern OXTTypeInfoRef kOXTJavaJRENotSupportedErrorTypeInfo;
+extern OXTTypeInfoRef kOXTJavaInterfaceCallbackSignatureErrorTypeInfo;
 
 #endif

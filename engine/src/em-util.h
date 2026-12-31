@@ -16,8 +16,12 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_EMSCRIPTEN_UTIL_H__
-#define __MC_EMSCRIPTEN_UTIL_H__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#ifndef __OXT_EMSCRIPTEN_UTIL_H__
+#define __OXT_EMSCRIPTEN_UTIL_H__
 
 #include <foundation.h>
 
@@ -26,15 +30,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * ---------------------------------------------------------------- */
 
 inline void
-__MCEmscriptenNotImplemented(const char *p_file,
+__OXTEmscriptenNotImplemented(const char *p_file,
                              uint32_t p_line,
                              const char *p_function)
 {
 #if defined(_DEBUG)
-	__MCLog(p_file, p_line, "not implemented: %s", p_function);
+	__OXTLog(p_file, p_line, "not implemented: %s", p_function);
 #endif /* _DEBUG */
 }
 
-#define MCEmscriptenNotImplemented() __MCEmscriptenNotImplemented(__FILE__, __LINE__, __PRETTY_FUNCTION__)
+#define OXTEmscriptenNotImplemented() __OXTEmscriptenNotImplemented(__FILE__, __LINE__, __PRETTY_FUNCTION__)
 
-#endif /* ! __MC_EMSCRIPTEN_UTIL_H__ */
+#endif /* ! __OXT_EMSCRIPTEN_UTIL_H__ */

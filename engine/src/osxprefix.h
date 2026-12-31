@@ -14,9 +14,13 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "globdefs.h"
 
 #include <Carbon/Carbon.h>
 
-extern bool MCS_mac_openresourcefile_with_path(MCStringRef p_path, SInt8 p_permission, bool p_create, ResFileRefNum& r_fork_ref, MCStringRef& r_error);
-extern void MCS_mac_closeresourcefile(ResFileRefNum p_fork_ref);
+extern bool OXTS_mac_openresourcefile_with_path(OXTStringRef p_path, SInt8 p_permission, bool p_create, ResFileRefNum& r_fork_ref, OXTStringRef& r_error);
+extern void OXTS_mac_closeresourcefile(ResFileRefNum p_fork_ref);

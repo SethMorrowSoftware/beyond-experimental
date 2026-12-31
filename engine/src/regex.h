@@ -22,8 +22,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // regex code for match functions
 //
 
-#ifndef	MCREGEX_H
-#define	MCREGEX_H
+#ifndef	OXTREGEX_H
+#define	OXTREGEX_H
 
 #define REG_OKAY 0
 
@@ -36,7 +36,7 @@ typedef struct
 	void *re_code;
 	// JS-2013-07-01: [[ EnhancedFilter ]] The pattern associated with the compiled
 	//   regexp (used by the cache).
-	MCStringRef re_pattern;
+	OXTStringRef re_pattern;
 	// JS-2013-07-01: [[ EnhancedFilter ]] The flags used to compile the pattern
 	//   (used to implement caseSensitive option).
 	int re_flags;
@@ -65,12 +65,12 @@ regexp;
 
 // JS-2013-07-01: [[ EnhancedFilter ]] Updated to manage case and allow case-insensitive matching.
 // MW-2013-07-01: [[ EnhancedFilter ]] Removed 'usecache' parameter as there's no reason not to use the cache.
-regexp *MCR_compile(MCStringRef exp, bool casesensitive);
-int MCR_exec(regexp *prog, MCStringRef string, MCRange p_range);
-void MCR_copyerror(MCStringRef &r_error);
-void MCR_free(regex_t *prog);
+regexp *OXTR_compile(OXTStringRef exp, bool casesensitive);
+int OXTR_exec(regexp *prog, OXTStringRef string, OXTRange p_range);
+void OXTR_copyerror(OXTStringRef &r_error);
+void OXTR_free(regex_t *prog);
 
 // JS-2013-07-01: [[ EnhancedFilter ]] Clear out the cache.
-void MCR_clearcache();
+void OXTR_clearcache();
 
 #endif

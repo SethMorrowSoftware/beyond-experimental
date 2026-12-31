@@ -51,7 +51,7 @@ extern gtk_widget_style_getPTR gtk_widget_style_get_ptr;
 ////////////////////////////////////////////////////////////////////////////////
 
 // What is beside a node in the one that it is in, which themes ask for
-enum MCGtk3Place
+enum OXTGtk3Place
 {
 	// Not said: to GTK it is then not an only child, nor a first or a last one
 	kPlaceUnknown,
@@ -65,17 +65,17 @@ enum MCGtk3Place
 };
 
 // The CSS nodes that a style context is made from, outermost first
-struct MCGtk3Node
+struct OXTGtk3Node
 {
 	// The node's name, and its classes separated by spaces
 	const char *name;
 	const char *classes;
-	MCGtk3Place place;
+	OXTGtk3Place place;
 };
 
 #define MAX_NODES 5
 
-enum MCGtk3Style
+enum OXTGtk3Style
 {
 	kStyleWindow,
 	kStyleButton,
@@ -126,7 +126,7 @@ enum MCGtk3Style
 	kStyleCount
 };
 
-static const MCGtk3Node s_nodes[kStyleCount][MAX_NODES] =
+static const OXTGtk3Node s_nodes[kStyleCount][MAX_NODES] =
 {
 	/* kStyleWindow */ {{"window", "background"}},
 	/* kStyleButton */ {{"window", "background"}, {"button", "text-button"}},
@@ -177,7 +177,7 @@ static const MCGtk3Node s_nodes[kStyleCount][MAX_NODES] =
 
 static GtkStyleContext *s_styles[kStyleCount];
 
-static void append_node(GtkWidgetPath *x_path, const MCGtk3Node& p_node)
+static void append_node(GtkWidgetPath *x_path, const OXTGtk3Node& p_node)
 {
 	gtk_widget_path_append_type(x_path, G_TYPE_NONE);
 	gtk_widget_path_iter_set_object_name(x_path, -1, p_node.name);
@@ -191,7 +191,7 @@ static void append_node(GtkWidgetPath *x_path, const MCGtk3Node& p_node)
 
 // (A context made so must not be given to gtk_style_context_save, which
 // forgets the classes: the code below sets the state each time instead)
-static GtkStyleContext *create_style(GtkStyleContext *p_parent, const MCGtk3Node& p_node)
+static GtkStyleContext *create_style(GtkStyleContext *p_parent, const OXTGtk3Node& p_node)
 {
 	GtkWidgetPath *t_path;
 	t_path = p_parent != NULL ? gtk_widget_path_copy(gtk_style_context_get_path(p_parent)) : gtk_widget_path_new();
@@ -199,7 +199,7 @@ static GtkStyleContext *create_style(GtkStyleContext *p_parent, const MCGtk3Node
 		append_node(t_path, p_node);
 	else
 	{
-		static const MCGtk3Node s_header = { "header", "top" }, s_entry = { "entry", "combo" };
+		static const OXTGtk3Node s_header = { "header", "top" }, s_entry = { "entry", "combo" };
 		GtkWidgetPath *t_siblings = gtk_widget_path_new();
 		if (p_node.place != kPlaceAlone)
 			append_node(t_siblings, p_node.place == kPlaceAfterHeader ? s_header : s_entry);
@@ -225,7 +225,7 @@ static void add_rule(GtkStyleContext *p_style, const char *p_css)
 	g_object_unref(t_provider);
 }
 
-static GtkStyleContext *get_style(MCGtk3Style p_style)
+static GtkStyleContext *get_style(OXTGtk3Style p_style)
 {
 	if (s_styles[p_style] == NULL)
 	{
@@ -257,7 +257,7 @@ static GtkStyleContext *get_style(MCGtk3Style p_style)
 // The sizes of the theme's parts with GTK 2 (see the top of this file). GTK 3
 // themes either have arrows on their scrollbars, as GTK 2's own drawing does
 // (its default theme, "Raleigh"), or have none, as Adwaita, in both GTKs.
-struct MCGtk3Metrics
+struct OXTGtk3Metrics
 {
 	gint slider_width, trough_border, stepper_size;
 	gint scale_slider_width;
@@ -266,14 +266,14 @@ struct MCGtk3Metrics
 	gint progress_border;
 };
 
-static const MCGtk3Metrics s_metrics_with_steppers =
+static const OXTGtk3Metrics s_metrics_with_steppers =
 	{ 14, 1, 14,  14,  13, 2,  2, 2,  2 };
-static const MCGtk3Metrics s_metrics_without_steppers =
+static const OXTGtk3Metrics s_metrics_without_steppers =
 	{ 13, 0, 0,  26,  13, 3,  4, 4,  1 };
 
-static const MCGtk3Metrics *s_metrics = NULL;
+static const OXTGtk3Metrics *s_metrics = NULL;
 
-static const MCGtk3Metrics& get_metrics(void)
+static const OXTGtk3Metrics& get_metrics(void)
 {
 	if (s_metrics == NULL)
 	{
@@ -312,7 +312,7 @@ static GtkStateFlags get_state_flags(const GtkWidgetState *p_state)
 // A node to draw with, in a state. All of a disabled widget is disabled, but
 // for the window that it is in, and a node can have its look from those around
 // it: an arrow is in the colour of the button that it is on
-static GtkStyleContext *get_style_in_state(MCGtk3Style p_style, int p_flags)
+static GtkStyleContext *get_style_in_state(OXTGtk3Style p_style, int p_flags)
 {
 	GtkStyleContext *t_style = get_style(p_style);
 	gtk_style_context_set_state(t_style, GtkStateFlags(p_flags));
@@ -328,7 +328,7 @@ static GtkStyleContext *get_style_in_state(MCGtk3Style p_style, int p_flags)
 }
 
 // Draw a node's background and frame, less its margin
-static void paint_box(cairo_t *p_cr, MCGtk3Style p_style, int p_flags, const GdkRectangle& p_rect, bool p_with_margin = false)
+static void paint_box(cairo_t *p_cr, OXTGtk3Style p_style, int p_flags, const GdkRectangle& p_rect, bool p_with_margin = false)
 {
 	GtkStyleContext *t_style = get_style_in_state(p_style, p_flags);
 	GdkRectangle t_rect = p_rect;
@@ -348,14 +348,14 @@ static void paint_box(cairo_t *p_cr, MCGtk3Style p_style, int p_flags, const Gdk
 	}
 }
 
-static void paint_focus(cairo_t *p_cr, MCGtk3Style p_style, int p_flags, const GdkRectangle& p_rect)
+static void paint_focus(cairo_t *p_cr, OXTGtk3Style p_style, int p_flags, const GdkRectangle& p_rect)
 {
 	GtkStyleContext *t_style = get_style_in_state(p_style, p_flags);
 	gtk_render_focus(t_style, p_cr, p_rect.x, p_rect.y, p_rect.width, p_rect.height);
 }
 
 // Draw an arrow in the middle of a rectangle
-static void paint_arrow(cairo_t *p_cr, MCGtk3Style p_style, int p_flags, GtkArrowType p_type, const GdkRectangle& p_rect, int p_size)
+static void paint_arrow(cairo_t *p_cr, OXTGtk3Style p_style, int p_flags, GtkArrowType p_type, const GdkRectangle& p_rect, int p_size)
 {
 	double t_angle;
 	switch (p_type)
@@ -376,7 +376,7 @@ static void paint_arrow(cairo_t *p_cr, MCGtk3Style p_style, int p_flags, GtkArro
 
 // The pixel in the middle of what a node draws, on the window's background or
 // on nothing
-static uint32_t sample_box(MCGtk3Style p_style, GtkStateFlags p_flags, bool p_on_window)
+static uint32_t sample_box(OXTGtk3Style p_style, GtkStateFlags p_flags, bool p_on_window)
 {
 	const int t_size = 32;
 	GdkRectangle t_rect = { 0, 0, t_size, t_size };
@@ -400,7 +400,7 @@ static uint32_t sample_box(MCGtk3Style p_style, GtkStateFlags p_flags, bool p_on
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static gint paint_button(cairo_t *p_cr, const GdkRectangle& p_rect, GtkWidgetState *p_state, MCGtk3Style p_style)
+static gint paint_button(cairo_t *p_cr, const GdkRectangle& p_rect, GtkWidgetState *p_state, OXTGtk3Style p_style)
 {
 	int t_flags = get_state_flags(p_state);
 	if (p_style == kStyleButton && p_state->isDefault)
@@ -424,8 +424,8 @@ static gint paint_button(cairo_t *p_cr, const GdkRectangle& p_rect, GtkWidgetSta
 
 static gint paint_toggle(cairo_t *p_cr, const GdkRectangle& p_rect, GtkWidgetState *p_state, bool p_selected, bool p_radio)
 {
-	const MCGtk3Metrics& t_metrics = get_metrics();
-	MCGtk3Style t_which = p_radio ? kStyleRadio : kStyleCheck;
+	const OXTGtk3Metrics& t_metrics = get_metrics();
+	OXTGtk3Style t_which = p_radio ? kStyleRadio : kStyleCheck;
 	int t_flags = get_state_flags(p_state);
 	if (p_selected)
 		t_flags |= GTK_STATE_FLAG_CHECKED;
@@ -460,7 +460,7 @@ static gint paint_scrollbar_button(cairo_t *p_cr, const GdkRectangle& p_rect, Gt
 {
 	bool t_vertical = p_type == GTK_ARROW_UP || p_type == GTK_ARROW_DOWN;
 	bool t_backward = p_type == GTK_ARROW_UP || p_type == GTK_ARROW_LEFT;
-	MCGtk3Style t_which;
+	OXTGtk3Style t_which;
 	if (t_vertical)
 		t_which = t_backward ? kStyleVScrollbarButtonUp : kStyleVScrollbarButtonDown;
 	else
@@ -485,7 +485,7 @@ static gint paint_scrollbar_track(cairo_t *p_cr, const GdkRectangle& p_rect, Gtk
 // theme can have the thumb reach out over its track by more than there is (in
 // Breeze it is as thick as the theme says, whatever the track is): then it was
 // cut off on both sides
-static gint get_thumb_outside(MCGtk3Style p_style, int p_flags, gint p_thickness, bool p_vertical)
+static gint get_thumb_outside(OXTGtk3Style p_style, int p_flags, gint p_thickness, bool p_vertical)
 {
 	GtkStyleContext *t_style = get_style_in_state(p_style, p_flags);
 	GtkBorder t_margin, t_border, t_padding;
@@ -513,7 +513,7 @@ static gint paint_scrollbar_thumb(cairo_t *p_cr, const GdkRectangle& p_rect, Gtk
 		t_rect.y += 1, t_rect.height -= 2;
 	else
 		t_rect.x += 1, t_rect.width -= 2;
-	MCGtk3Style t_which = p_vertical ? kStyleVScrollbarSlider : kStyleHScrollbarSlider;
+	OXTGtk3Style t_which = p_vertical ? kStyleVScrollbarSlider : kStyleHScrollbarSlider;
 	int t_flags = get_state_flags(p_state) & ~GTK_STATE_FLAG_FOCUSED;
 	bool t_faint = p_state->disabled && p_can_move && (sample_box(t_which, GtkStateFlags(t_flags), false) >> 24) < 0x10;
 	if (t_faint)
@@ -536,7 +536,7 @@ static gint paint_scrollbar_thumb(cairo_t *p_cr, const GdkRectangle& p_rect, Gtk
 }
 
 // Fill a rectangle with one of the theme's colours
-static void fill_rect(cairo_t *p_cr, const GdkRectangle& p_rect, const MCGtk3Color& p_color)
+static void fill_rect(cairo_t *p_cr, const GdkRectangle& p_rect, const OXTGtk3Color& p_color)
 {
 	cairo_set_source_rgba(p_cr, p_color.red / 65535.0, p_color.green / 65535.0, p_color.blue / 65535.0, 1.0);
 	cairo_rectangle(p_cr, p_rect.x, p_rect.y, p_rect.width, p_rect.height);
@@ -545,7 +545,7 @@ static void fill_rect(cairo_t *p_cr, const GdkRectangle& p_rect, const MCGtk3Col
 
 static gint paint_entry(cairo_t *p_cr, const GdkRectangle& p_rect, GtkWidgetState *p_state)
 {
-	MCGtk3Color t_color;
+	OXTGtk3Color t_color;
 	moz_gtk3_get_color(MOZ_GTK3_COLOR_BASE, p_state->disabled ? GTK_STATE_INSENSITIVE : GTK_STATE_NORMAL, t_color);
 	fill_rect(p_cr, p_rect, t_color);
 	return MOZ_GTK_SUCCESS;
@@ -553,7 +553,7 @@ static gint paint_entry(cairo_t *p_cr, const GdkRectangle& p_rect, GtkWidgetStat
 
 // What a field looks like in the theme: the lines around it, and the shape of
 // what they are around
-struct MCGtk3EntryShape
+struct OXTGtk3EntryShape
 {
 	bool known;
 	// Whether anything is seen of the lines
@@ -566,11 +566,11 @@ struct MCGtk3EntryShape
 	bool below_frame;
 };
 
-static MCGtk3EntryShape s_entry_shape;
+static OXTGtk3EntryShape s_entry_shape;
 
-enum MCGtk3StepperArrows { kStepperArrowsUnknown, kStepperArrowsNone, kStepperArrowsSeen };
+enum OXTGtk3StepperArrows { kStepperArrowsUnknown, kStepperArrowsNone, kStepperArrowsSeen };
 
-static MCGtk3StepperArrows s_stepper_arrows = kStepperArrowsUnknown;
+static OXTGtk3StepperArrows s_stepper_arrows = kStepperArrowsUnknown;
 
 // How many pixels, from the side of a square in towards its middle, are less
 // opaque than p_alpha (0 to 255), of the first p_count
@@ -613,9 +613,9 @@ static void measure_entry(bool p_frame, int p_alpha, int p_count, GtkBorder& r_c
 // How thick the engine's frame of a field is (B_WIDTH in lnxgtktheme.cpp)
 #define ENTRY_FRAME_WIDTH 3
 
-static const MCGtk3EntryShape& get_entry_shape(void)
+static const OXTGtk3EntryShape& get_entry_shape(void)
 {
-	MCGtk3EntryShape& t_shape = s_entry_shape;
+	OXTGtk3EntryShape& t_shape = s_entry_shape;
 	if (!t_shape.known)
 	{
 		GtkBorder t_clear, t_border;
@@ -642,7 +642,7 @@ static const MCGtk3EntryShape& get_entry_shape(void)
 
 void moz_gtk3_get_entry_inside(GtkBorder *r_inset, gint *r_radius, gboolean *r_below_frame)
 {
-	const MCGtk3EntryShape& t_shape = get_entry_shape();
+	const OXTGtk3EntryShape& t_shape = get_entry_shape();
 	*r_inset = t_shape.inset;
 	*r_radius = t_shape.radius;
 	*r_below_frame = t_shape.below_frame;
@@ -689,7 +689,7 @@ static gint paint_tab(cairo_t *p_cr, const GdkRectangle& p_rect, gint p_flags)
 		t_rect.width += 2;
 	}
 
-	MCGtk3Style t_header, t_which;
+	OXTGtk3Style t_header, t_which;
 	if (p_flags & MOZ_GTK_TAB_POS_BOTTOM)
 		t_header = kStyleHeaderBottom, t_which = kStyleTabBottom;
 	else if (p_flags & MOZ_GTK_TAB_POS_LEFT)
@@ -778,7 +778,7 @@ static gint paint_spin_button(cairo_t *p_cr, const GdkRectangle& p_rect, GtkWidg
 	for (int i = 0; i < 2; i++)
 	{
 		GtkArrowType t_type = i == 0 ? GTK_ARROW_UP : GTK_ARROW_DOWN;
-		MCGtk3Style t_which = i == 0 ? kStyleSpinButtonUp : kStyleSpinButtonDown;
+		OXTGtk3Style t_which = i == 0 ? kStyleSpinButtonUp : kStyleSpinButtonDown;
 		int t_flags = GTK_STATE_FLAG_NORMAL;
 		if (p_state->disabled || p_flags == (i == 0 ? GTK_POS_TOP : GTK_POS_BOTTOM))
 			t_flags = get_state_flags(p_state);
@@ -812,7 +812,7 @@ static gint paint_menu_item_highlight(cairo_t *p_cr, const GdkRectangle& p_rect)
 // The track of a slider: as thick as the theme has it, in the middle
 static gint paint_scale_track(cairo_t *p_cr, const GdkRectangle& p_rect, bool p_vertical)
 {
-	MCGtk3Style t_which = p_vertical ? kStyleVScaleTrough : kStyleHScaleTrough;
+	OXTGtk3Style t_which = p_vertical ? kStyleVScaleTrough : kStyleHScaleTrough;
 	GtkStyleContext *t_style = get_style(t_which);
 	gint t_thickness = 0;
 	GtkBorder t_border;
@@ -842,7 +842,7 @@ static gint paint_scale_track(cairo_t *p_cr, const GdkRectangle& p_rect, bool p_
 // disabled scrollbar out, as there is nothing to scroll.)
 static gint paint_scale_thumb(cairo_t *p_cr, const GdkRectangle& p_rect, GtkWidgetState *p_state, bool p_vertical)
 {
-	MCGtk3Style t_which = p_vertical ? kStyleVScaleSlider : kStyleHScaleSlider;
+	OXTGtk3Style t_which = p_vertical ? kStyleVScaleSlider : kStyleHScaleSlider;
 	int t_flags = get_state_flags(p_state) & ~GTK_STATE_FLAG_FOCUSED;
 	GtkStyleContext *t_style = get_style_in_state(t_which, t_flags);
 	gint t_width = 0, t_height = 0;
@@ -969,7 +969,7 @@ static bool lookup_color(const char *p_name, GdkRGBA& r_color)
 }
 
 // The colour in the middle of what a node draws on the window's background
-static void sample_background(MCGtk3Style p_style, GtkStateFlags p_flags, GdkRGBA& r_color)
+static void sample_background(OXTGtk3Style p_style, GtkStateFlags p_flags, GdkRGBA& r_color)
 {
 	uint32_t t_pixel = sample_box(p_style, p_flags, true);
 	r_color.red = ((t_pixel >> 16) & 0xff) / 255.0;
@@ -978,7 +978,7 @@ static void sample_background(MCGtk3Style p_style, GtkStateFlags p_flags, GdkRGB
 	r_color.alpha = 1.0;
 }
 
-static void text_color(MCGtk3Style p_style, GtkStateFlags p_flags, GdkRGBA& r_color)
+static void text_color(OXTGtk3Style p_style, GtkStateFlags p_flags, GdkRGBA& r_color)
 {
 	GtkStyleContext *t_style = get_style(p_style);
 	gtk_style_context_set_state(t_style, p_flags);
@@ -1133,7 +1133,7 @@ static GdkRGBA get_window_color(void)
 	return t_color;
 }
 
-static void work_out_color(MCGtk3ColorKind p_kind, GtkStateType p_state, MCGtk3Color& r_color)
+static void work_out_color(OXTGtk3ColorKind p_kind, GtkStateType p_state, OXTGtk3Color& r_color)
 {
 	GdkRGBA t_color = { 0, 0, 0, 1 };
 	switch (p_kind)
@@ -1184,14 +1184,14 @@ static void work_out_color(MCGtk3ColorKind p_kind, GtkStateType p_state, MCGtk3C
 // which took longer than all of the drawing. Only the desktop's settings change
 // them (its theme, whether that is dark, its font), and the engine's program is
 // told of each change of those: then they are asked for anew.
-struct MCGtk3Looks
+struct OXTGtk3Looks
 {
 	bool has_color[MOZ_GTK3_COLOR_COUNT][GTK_STATE_INSENSITIVE + 1];
-	MCGtk3Color colors[MOZ_GTK3_COLOR_COUNT][GTK_STATE_INSENSITIVE + 1];
+	OXTGtk3Color colors[MOZ_GTK3_COLOR_COUNT][GTK_STATE_INSENSITIVE + 1];
 	PangoFontDescription *font;
 };
 
-static MCGtk3Looks s_looks;
+static OXTGtk3Looks s_looks;
 
 static void forget_looks(void)
 {
@@ -1218,7 +1218,7 @@ static bool can_keep_looks(void)
 	return s_watching;
 }
 
-void moz_gtk3_get_color(MCGtk3ColorKind p_kind, GtkStateType p_state, MCGtk3Color& r_color)
+void moz_gtk3_get_color(OXTGtk3ColorKind p_kind, GtkStateType p_state, OXTGtk3Color& r_color)
 {
 	if (p_state > GTK_STATE_INSENSITIVE || !can_keep_looks())
 	{
@@ -1251,7 +1251,7 @@ PangoFontDescription *moz_gtk3_copy_font(void)
 
 void moz_gtk_get_widget_color(GtkStateType p_state, uint2 &red, uint2 &green, uint2 &blue)
 {
-	MCGtk3Color t_color;
+	OXTGtk3Color t_color;
 	moz_gtk3_get_color(MOZ_GTK3_COLOR_BG, p_state, t_color);
 	red = t_color.red;
 	green = t_color.green;
@@ -1298,7 +1298,7 @@ gint moz_gtk_get_widget_border(GtkThemeWidgetType p_widget, gint *r_xthickness, 
 
 gint moz_gtk_get_scrollbar_metrics(gint *r_slider_width, gint *r_trough_border, gint *r_stepper_size)
 {
-	const MCGtk3Metrics& t_metrics = get_metrics();
+	const OXTGtk3Metrics& t_metrics = get_metrics();
 	*r_slider_width = t_metrics.slider_width;
 	*r_trough_border = t_metrics.trough_border;
 	*r_stepper_size = t_metrics.stepper_size;

@@ -46,9 +46,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * ================================================================ */
 
 void
-MCStack::realize()
+OXTStack::realize()
 {
-	view_setbackingscale(MCResGetPixelScale());
+	view_setbackingscale(OXTResGetPixelScale());
 
 	start_externals();
 
@@ -56,18 +56,18 @@ MCStack::realize()
 	 * em-dc-mainloop.cpp) makes no window for a stack, as the desktop's
 	 * makes none (desktop-stack.cpp): a worker has no page to put one
 	 * in, and the stack opens without one */
-	if (!MCStartupHasUI())
+	if (!OXTStartupHasUI())
 	{
 		return;
 	}
 
-	uint32_t t_window = MCEmscriptenCreateWindow();
+	uint32_t t_window = OXTEmscriptenCreateWindow();
 	window = reinterpret_cast<Window>(t_window);
 
 	/* OXT-Beyond: the window's opacity, and whether it lets the mouse
 	 * through, as the desktop's (desktop-stack.cpp) */
 	setopacity(blendlevel * 255 / 100);
-	/* and the opacity it has (MCStack::SetBlendLevel) */
+	/* and the opacity it has (OXTStack::SetBlendLevel) */
 	old_blendlevel = blendlevel;
 	updateignoremouseevents();
 
@@ -76,13 +76,13 @@ MCStack::realize()
 }
 
 void
-MCStack::start_externals()
+OXTStack::start_externals()
 {
 	loadexternals();
 }
 
 void
-MCStack::stop_externals()
+OXTStack::stop_externals()
 {
 	unloadexternals();
 }
@@ -92,23 +92,23 @@ MCStack::stop_externals()
  * ================================================================ */
 
 void
-MCStack::platform_openwindow(Boolean override)
+OXTStack::platform_openwindow(Boolean override)
 {
-	MCAssert(window != nil);
+	OXTAssert(window != nil);
 
 	/* Make sure to reset the geometry on the window before mapping it. */
 	setgeom();
 
-	MCscreen->openwindow(window, override);
+	OXTscreen->openwindow(window, override);
 }
 
 void
-MCStack::setgeom()
+OXTStack::setgeom()
 {
 	if (!opened)
 		return;
 
-	MCRectangle t_old_rect;
+	OXTRectangle t_old_rect;
 	t_old_rect = rect;
 
 	rect = view_setstackviewport(rect);
@@ -126,7 +126,7 @@ MCStack::setgeom()
 }
 
 void
-MCStack::release_window_buffer()
+OXTStack::release_window_buffer()
 {
 }
 
@@ -134,31 +134,31 @@ MCStack::release_window_buffer()
  * View management
  * ================================================================ */
 
-bool MCStack::view_platform_dirtyviewonresize() const
+bool OXTStack::view_platform_dirtyviewonresize() const
 {
 	return true;
 }
 
-void MCStack::view_platform_updatewindowwithcallback(MCRegionRef p_region, MCStackUpdateCallback p_callback, void *p_context)
+void OXTStack::view_platform_updatewindowwithcallback(OXTRegionRef p_region, OXTStackUpdateCallback p_callback, void *p_context)
 {
-	MCStackPaintedBy t_painter(this, p_callback, p_context);
+	OXTStackPaintedBy t_painter(this, p_callback, p_context);
 	view_platform_updatewindow(p_region);
 }
 
-void MCStack::view_platform_updatewindow(MCRegionRef p_dirty_region)
+void OXTStack::view_platform_updatewindow(OXTRegionRef p_dirty_region)
 {
-	MCRegionRef t_scaled_region;
+	OXTRegionRef t_scaled_region;
 	t_scaled_region = nil;
 	
-	MCRegionRef t_screen_region;
+	OXTRegionRef t_screen_region;
 	t_screen_region = nil;
 	
-	MCGFloat t_scale;
-	t_scale = MCResGetPixelScale();
+	OXTGFloat t_scale;
+	t_scale = OXTResGetPixelScale();
 	
 	if (t_scale != 1.0)
 	{
-		/* UNCHECKED */ MCRegionTransform(p_dirty_region, MCGAffineTransformMakeScale(t_scale, t_scale), t_scaled_region);
+		/* UNCHECKED */ OXTRegionTransform(p_dirty_region, OXTGAffineTransformMakeScale(t_scale, t_scale), t_scaled_region);
 		t_screen_region = t_scaled_region;
 	}
 	else
@@ -167,10 +167,10 @@ void MCStack::view_platform_updatewindow(MCRegionRef p_dirty_region)
 	view_device_updatewindow(t_screen_region);
 	
 	if (t_scaled_region != nil)
-		MCRegionDestroy(t_scaled_region);
+		OXTRegionDestroy(t_scaled_region);
 }
 
-void MCStack::view_device_updatewindow(MCRegionRef p_region)
+void OXTStack::view_device_updatewindow(OXTRegionRef p_region)
 {
 	/* dirtyrect() calls that occur prior to configure() being called
 	 * for the first time will result in an update region being too
@@ -178,21 +178,21 @@ void MCStack::view_device_updatewindow(MCRegionRef p_region)
 
 	uint32_t t_window = reinterpret_cast<uint32_t>(window);
 	
-	MCRectangle t_window_rect = MCEmscriptenGetWindowRect(t_window);
-	MCRectangle t_canvas_rect = MCRectangleGetScaledCeilingRect(t_window_rect, MCResGetPixelScale());
+	OXTRectangle t_window_rect = OXTEmscriptenGetWindowRect(t_window);
+	OXTRectangle t_canvas_rect = OXTRectangleGetScaledCeilingRect(t_window_rect, OXTResGetPixelScale());
 	t_canvas_rect.x = t_canvas_rect.y = 0;
 
-	MCGRegionRef t_region = MCGRegionRef(p_region);
+	OXTGRegionRef t_region = OXTGRegionRef(p_region);
 
-	MCGRegionIntersectRect(t_region, MCRectangleToMCGIntegerRectangle(t_canvas_rect));
+	OXTGRegionIntersectRect(t_region, OXTRectangleToOXTGIntegerRectangle(t_canvas_rect));
 
-	MCGIntegerRectangle t_rect = MCGRegionGetBounds(t_region);
-	MCEmscriptenSyncCanvasSize(t_window, t_canvas_rect.width, t_canvas_rect.height);
+	OXTGIntegerRectangle t_rect = OXTGRegionGetBounds(t_region);
+	OXTEmscriptenSyncCanvasSize(t_window, t_canvas_rect.width, t_canvas_rect.height);
 
 	// IM-2014-01-30: [[ HiDPI ]] Ensure stack backing scale is set
-	view_setbackingscale(MCResGetPixelScale());
+	view_setbackingscale(OXTResGetPixelScale());
 
-	MCHtmlCanvasStackSurface t_surface(t_window, MCGRegionGetBounds(t_region));
+	OXTHtmlCanvasStackSurface t_surface(t_window, OXTGRegionGetBounds(t_region));
 	if (t_surface.Lock())
 	{
 		view_surface_paint(&t_surface, t_region);
@@ -201,14 +201,14 @@ void MCStack::view_device_updatewindow(MCRegionRef p_region)
 }
 
 void
-MCStack::view_platform_setgeom(const MCRectangle &p_rect)
+OXTStack::view_platform_setgeom(const OXTRectangle &p_rect)
 {
 	uint32_t t_window = reinterpret_cast<uint32_t>(window);
 
-	MCEmscriptenSetWindowRect(t_window, p_rect);
+	OXTEmscriptenSetWindowRect(t_window, p_rect);
 }
 
-MCRectangle MCStack::view_platform_getwindowrect(MCGAffineTransform&) const
+OXTRectangle OXTStack::view_platform_getwindowrect(OXTGAffineTransform&) const
 {
 	/* OXT-Beyond: the window's rect with its frame (its title bar and
 	 * border, em-dc.js), as on the desktop. While the screen is locked, a
@@ -219,11 +219,11 @@ MCRectangle MCStack::view_platform_getwindowrect(MCGAffineTransform&) const
 	 * window had been until the screen was unlocked. */
 	uint32_t t_window = reinterpret_cast<uint32_t>(window);
 
-	MCRectangle t_frame_rect = MCEmscriptenGetWindowFrameRect(t_window);
-	if (MCRedrawIsScreenLocked())
+	OXTRectangle t_frame_rect = OXTEmscriptenGetWindowFrameRect(t_window);
+	if (OXTRedrawIsScreenLocked())
 	{
-		MCRectangle t_content_rect = MCEmscriptenGetWindowRect(t_window);
-		MCRectangle t_rect = MCRectangleGetTransformedBounds(rect, view_getviewtransform());
+		OXTRectangle t_content_rect = OXTEmscriptenGetWindowRect(t_window);
+		OXTRectangle t_rect = OXTRectangleGetTransformedBounds(rect, view_getviewtransform());
 		t_rect.x -= t_content_rect.x - t_frame_rect.x;
 		t_rect.y -= t_content_rect.y - t_frame_rect.y;
 		t_rect.width += t_frame_rect.width - t_content_rect.width;
@@ -249,59 +249,59 @@ MCRectangle MCStack::view_platform_getwindowrect(MCGAffineTransform&) const
  * (em-dc.js). The main stack's window, which is the page's canvas, has no
  * frame. */
 void
-MCStack::sethints()
+OXTStack::sethints()
 {
-	if (!opened || !MCStartupHasUI() || window == nil)
+	if (!opened || !OXTStartupHasUI() || window == nil)
 		return;
 
-	int32_t t_frame = kMCEmscriptenWindowFrameNone;
-	int32_t t_layer = kMCEmscriptenWindowLayerNormal;
+	int32_t t_frame = kOXTEmscriptenWindowFrameNone;
+	int32_t t_layer = kOXTEmscriptenWindowLayerNormal;
 	bool t_close = true;
 	switch (mode)
 	{
 	case WM_TOP_LEVEL:
 	case WM_TOP_LEVEL_LOCKED:
 	case WM_MODELESS:
-		t_frame = kMCEmscriptenWindowFrameTitle;
+		t_frame = kOXTEmscriptenWindowFrameTitle;
 		break;
 	case WM_PALETTE:
-		t_frame = kMCEmscriptenWindowFrameUtility;
-		if (MCInterfaceWindowSettings() . raise_palettes)
-			t_layer = kMCEmscriptenWindowLayerPalette;
+		t_frame = kOXTEmscriptenWindowFrameUtility;
+		if (OXTInterfaceWindowSettings() . raise_palettes)
+			t_layer = kOXTEmscriptenWindowLayerPalette;
 		break;
 	case WM_MODAL:
 	case WM_SHEET:
-		t_frame = kMCEmscriptenWindowFrameTitle;
-		t_layer = kMCEmscriptenWindowLayerModal;
+		t_frame = kOXTEmscriptenWindowFrameTitle;
+		t_layer = kOXTEmscriptenWindowLayerModal;
 		break;
 	case WM_DRAWER:
 		break;
 	case WM_LICENSE:
-		t_layer = kMCEmscriptenWindowLayerModal;
+		t_layer = kOXTEmscriptenWindowLayerModal;
 		break;
 	default:
-		t_layer = kMCEmscriptenWindowLayerPopup;
+		t_layer = kOXTEmscriptenWindowLayerPopup;
 		break;
 	}
 
-	if (t_frame != kMCEmscriptenWindowFrameNone && (flags & F_DECORATIONS))
+	if (t_frame != kOXTEmscriptenWindowFrameNone && (flags & F_DECORATIONS))
 	{
 		if ((decorations & WD_TITLE) == 0 || (decorations & WD_SHAPE) != 0)
-			t_frame = kMCEmscriptenWindowFrameNone;
+			t_frame = kOXTEmscriptenWindowFrameNone;
 		t_close = (decorations & WD_CLOSE) != 0;
 	}
 
 	/* A fullscreen stack's window covers the screen, with no frame */
 	if (view_getfullscreen())
-		t_frame = kMCEmscriptenWindowFrameNone;
+		t_frame = kOXTEmscriptenWindowFrameNone;
 
 	/* A system window floats above the other stacks */
 	if ((flags & F_DECORATIONS) && (decorations & WD_UTILITY) &&
-	    t_layer < kMCEmscriptenWindowLayerPalette)
-		t_layer = kMCEmscriptenWindowLayerPalette;
+	    t_layer < kOXTEmscriptenWindowLayerPalette)
+		t_layer = kOXTEmscriptenWindowLayerPalette;
 
-	MCEmscriptenSetWindowFrame(reinterpret_cast<uint32_t>(window), t_frame,
-	                           t_frame != kMCEmscriptenWindowFrameNone && t_close,
+	OXTEmscriptenSetWindowFrame(reinterpret_cast<uint32_t>(window), t_frame,
+	                           t_frame != kOXTEmscriptenWindowFrameNone && t_close,
 	                           getflag(F_RESIZABLE), t_layer);
 	setsizehints();
 }
@@ -310,18 +310,18 @@ MCStack::sethints()
  * by the edges of its frame, as the Linux engine gives the window manager
  * (lnx-window.cpp) */
 void
-MCStack::setsizehints()
+OXTStack::setsizehints()
 {
-	if (!opened || !MCStartupHasUI() || window == nil)
+	if (!opened || !OXTStartupHasUI() || window == nil)
 		return;
 
 	if (getflag(F_RESIZABLE))
-		MCEmscriptenSetWindowSizeLimits(reinterpret_cast<uint32_t>(window),
+		OXTEmscriptenSetWindowSizeLimits(reinterpret_cast<uint32_t>(window),
 		                                minwidth, minheight, maxwidth, maxheight);
 	else
 	{
-		MCRectangle t_rect = view_getrect();
-		MCEmscriptenSetWindowSizeLimits(reinterpret_cast<uint32_t>(window),
+		OXTRectangle t_rect = view_getrect();
+		OXTEmscriptenSetWindowSizeLimits(reinterpret_cast<uint32_t>(window),
 		                                t_rect.width, t_rect.height, t_rect.width, t_rect.height);
 	}
 }
@@ -331,12 +331,12 @@ MCStack::setsizehints()
  * ================================================================ */
 
 void
-MCStack::applyscroll()
+OXTStack::applyscroll()
 {
 }
 
 void
-MCStack::clearscroll()
+OXTStack::clearscroll()
 {
 }
 
@@ -344,50 +344,50 @@ MCStack::clearscroll()
  * through its window to what is under it in the page, as on the desktop
  * (em-dc.js) */
 void
-MCStack::updateignoremouseevents()
+OXTStack::updateignoremouseevents()
 {
 	if (window != nil)
-		MCEmscriptenSetWindowIgnoresMouse(reinterpret_cast<uint32_t>(window),
+		OXTEmscriptenSetWindowIgnoresMouse(reinterpret_cast<uint32_t>(window),
 		                                  getextendedstate(ECS_IGNORE_MOUSE_EVENTS));
 }
 
 void
-MCStack::destroywindowshape()
+OXTStack::destroywindowshape()
 {
 }
 
 /* OXT-Beyond: the stack's blendLevel makes its window see-through, as on
  * the desktop (em-dc.js) */
 void
-MCStack::setopacity(unsigned char p_level)
+OXTStack::setopacity(unsigned char p_level)
 {
 	if (window != nil)
-		MCEmscriptenSetWindowOpacity(reinterpret_cast<uint32_t>(window), p_level);
+		OXTEmscriptenSetWindowOpacity(reinterpret_cast<uint32_t>(window), p_level);
 }
 
 void
-MCStack::updatemodifiedmark()
+OXTStack::updatemodifiedmark()
 {
 }
 
 void
-MCStack::redrawicon()
+OXTStack::redrawicon()
 {
 }
 
 void
-MCStack::updatedocumentfilename()
+OXTStack::updatedocumentfilename()
 {
 }
 
 /* OXT-Beyond: a modal dialog disables the stacks under it
- * (MCOpenStacksEnableForModal()), and a disabled stack then gets none of
- * the page's mouse or key events (MCEmscriptenStackIsEnabled(), em-dc.cpp),
+ * (OXTOpenStacksEnableForModal()), and a disabled stack then gets none of
+ * the page's mouse or key events (OXTEmscriptenStackIsEnabled(), em-dc.cpp),
  * as a disabled window gets none on the desktop. Its canvas stays as it
  * is, and the user cannot move, resize or close its window (em-dc.js). */
 void
-MCStack::enablewindow(bool p_enable)
+OXTStack::enablewindow(bool p_enable)
 {
 	if (window != nil)
-		MCEmscriptenSetWindowEnabled(reinterpret_cast<uint32_t>(window), p_enable);
+		OXTEmscriptenSetWindowEnabled(reinterpret_cast<uint32_t>(window), p_enable);
 }

@@ -48,11 +48,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //  Logical operators
 //
 
-void MCAnd::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTAnd::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
     // OXT-Beyond: the compiled tier (operator.h)
-    if (MCCompiledExpressionMayRun(m_compiled) &&
-        MCCompiledExpressionEval(ctxt, this, true, m_compiled, r_value))
+    if (OXTCompiledExpressionMayRun(m_compiled) &&
+        OXTCompiledExpressionEval(ctxt, this, true, m_compiled, r_value))
         return;
     
     bool t_result;
@@ -67,21 +67,21 @@ void MCAnd::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
         if (!ctxt . EvalExprAsNonStrictBool(right, EE_AND_BADRIGHT, t_right))
             return;
 
-        MCLogicEvalAnd(ctxt, t_left, t_right, t_result);
+        OXTLogicEvalAnd(ctxt, t_left, t_right, t_result);
     }
     else
         t_result = false;
 
     if (!ctxt . HasError())
-        MCExecValueTraits<bool>::set(r_value, t_result);
+        OXTExecValueTraits<bool>::set(r_value, t_result);
 }
 
 
-void MCOr::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTOr::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
     // OXT-Beyond: the compiled tier (operator.h)
-    if (MCCompiledExpressionMayRun(m_compiled) &&
-        MCCompiledExpressionEval(ctxt, this, true, m_compiled, r_value))
+    if (OXTCompiledExpressionMayRun(m_compiled) &&
+        OXTCompiledExpressionEval(ctxt, this, true, m_compiled, r_value))
         return;
     
     bool t_result;
@@ -95,20 +95,20 @@ void MCOr::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
         if (!ctxt . EvalExprAsNonStrictBool(right, EE_OR_BADRIGHT, t_right))
             return;
 
-        MCLogicEvalOr(ctxt, t_left, t_right, t_result);
+        OXTLogicEvalOr(ctxt, t_left, t_right, t_result);
     }
     else
         t_result = true;
 
     if (!ctxt.HasError())
-        MCExecValueTraits<bool>::set(r_value, t_result);
+        OXTExecValueTraits<bool>::set(r_value, t_result);
 }
 
-void MCNot::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTNot::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
     // OXT-Beyond: the compiled tier (operator.h)
-    if (MCCompiledExpressionMayRun(m_compiled) &&
-        MCCompiledExpressionEval(ctxt, this, true, m_compiled, r_value))
+    if (OXTCompiledExpressionMayRun(m_compiled) &&
+        OXTCompiledExpressionEval(ctxt, this, true, m_compiled, r_value))
         return;
     
     bool t_right;
@@ -117,10 +117,10 @@ void MCNot::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
     if (!ctxt . EvalExprAsNonStrictBool(right, EE_NOT_BADRIGHT, t_right))
         return;
 
-    MCLogicEvalNot(ctxt, t_right, t_result);
+    OXTLogicEvalNot(ctxt, t_right, t_result);
 
     if (!ctxt . HasError())
-        MCExecValueTraits<bool>::set(r_value, t_result);
+        OXTExecValueTraits<bool>::set(r_value, t_result);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -131,10 +131,10 @@ void MCNot::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 //  String operators
 //
 
-void MCConcat::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTConcat::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
     
-    MCAutoValueRef t_left, t_right;
+    OXTAutoValueRef t_left, t_right;
     if (!ctxt . EvalExprAsValueRef(left, EE_CONCAT_BADLEFT, &t_left))
         return;
     
@@ -142,32 +142,32 @@ void MCConcat::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
         return;
     
     // AL-2014-09-11: [[ Bug 12195 ]] Data ought to be concatenated without conversion to text
-    if (MCValueGetTypeCode(*t_left) == kMCValueTypeCodeData &&
-        MCValueGetTypeCode(*t_right) == kMCValueTypeCodeData)
+    if (OXTValueGetTypeCode(*t_left) == kOXTValueTypeCodeData &&
+        OXTValueGetTypeCode(*t_right) == kOXTValueTypeCodeData)
     {
-        MCAutoDataRef t_result;
-        MCStringsEvalConcatenate(ctxt, (MCDataRef)*t_left, (MCDataRef)*t_right, &t_result);
+        OXTAutoDataRef t_result;
+        OXTStringsEvalConcatenate(ctxt, (OXTDataRef)*t_left, (OXTDataRef)*t_right, &t_result);
         
         if (!ctxt . HasError())
-            MCExecValueTraits<MCDataRef>::set(r_value, MCValueRetain(*t_result));
+            OXTExecValueTraits<OXTDataRef>::set(r_value, OXTValueRetain(*t_result));
         return;
     }
     
-    MCAutoStringRef t_left_string, t_right_string;
+    OXTAutoStringRef t_left_string, t_right_string;
     if (!ctxt . ConvertToString(*t_left, &t_left_string))
         return;
     
     if (!ctxt . ConvertToString(*t_right, &t_right_string))
         return;
     
-    MCAutoStringRef t_result;
-    MCStringsEvalConcatenate(ctxt, *t_left_string, *t_right_string, &t_result);
+    OXTAutoStringRef t_result;
+    OXTStringsEvalConcatenate(ctxt, *t_left_string, *t_right_string, &t_result);
     
     if (!ctxt . HasError())
-        MCExecValueTraits<MCStringRef>::set(r_value, MCValueRetain(*t_result));
+        OXTExecValueTraits<OXTStringRef>::set(r_value, OXTValueRetain(*t_result));
 }
 
-Parse_stat MCBeginsEndsWith::parse(MCScriptPoint& sp, Boolean the)
+Parse_stat OXTBeginsEndsWith::parse(OXTScriptPoint& sp, Boolean the)
 {
     initpoint(sp);
 
@@ -180,46 +180,46 @@ Parse_stat MCBeginsEndsWith::parse(MCScriptPoint& sp, Boolean the)
     return PS_NORMAL;
 }
 
-void MCBeginsWith::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTBeginsWith::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
-    MCAutoStringRef t_left, t_right;
+    OXTAutoStringRef t_left, t_right;
     bool t_result;
 
     if (!ctxt . EvalExprAsStringRef(left, EE_BEGINSENDS_BADLEFT, &t_left)
             || !ctxt . EvalExprAsStringRef(right, EE_BEGINSENDS_BADRIGHT, &t_right))
         return;
 
-    MCStringsEvalBeginsWith(ctxt, *t_left, *t_right, t_result);
+    OXTStringsEvalBeginsWith(ctxt, *t_left, *t_right, t_result);
 
-    MCExecValueTraits<bool>::set(r_value, t_result);
+    OXTExecValueTraits<bool>::set(r_value, t_result);
 }
 
-void MCEndsWith::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTEndsWith::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
-    MCAutoStringRef t_left, t_right;
+    OXTAutoStringRef t_left, t_right;
     bool t_result;
 
     if (!ctxt . EvalExprAsStringRef(left, EE_BEGINSENDS_BADLEFT, &t_left)
             || !ctxt . EvalExprAsStringRef(right, EE_BEGINSENDS_BADRIGHT, &t_right))
         return;
 
-    MCStringsEvalEndsWith(ctxt, *t_left, *t_right, t_result);
+    OXTStringsEvalEndsWith(ctxt, *t_left, *t_right, t_result);
 
-    MCExecValueTraits<bool>::set(r_value, t_result);
+    OXTExecValueTraits<bool>::set(r_value, t_result);
 }
 
-bool MCMatches::isahead(MCScriptPoint& sp)
+bool OXTMatches::isahead(OXTScriptPoint& sp)
 {
     if (!sp . token_is_cstring("matches"))
         return false;
 
     // (A copy, so that sp is as it was whatever comes next)
-    MCScriptPoint t_sp(sp);
+    OXTScriptPoint t_sp(sp);
     return t_sp . skip_token(SP_SUGAR, TT_UNDEFINED, SG_WILDCARD) == PS_NORMAL
         || t_sp . skip_token(SP_SUGAR, TT_UNDEFINED, SG_REGEX) == PS_NORMAL;
 }
 
-Parse_stat MCMatches::parse(MCScriptPoint& sp, Boolean the)
+Parse_stat OXTMatches::parse(OXTScriptPoint& sp, Boolean the)
 {
     initpoint(sp);
 
@@ -229,7 +229,7 @@ Parse_stat MCMatches::parse(MCScriptPoint& sp, Boolean the)
         m_mode = MA_REGEX;
     else
     {
-        // (MCScriptPoint::parseexp has seen one: MCMatches::isahead)
+        // (OXTScriptPoint::parseexp has seen one: OXTMatches::isahead)
         sp.adderror(PE_EXPRESSION_NOTFACT);
         return PS_ERROR;
     }
@@ -240,9 +240,9 @@ Parse_stat MCMatches::parse(MCScriptPoint& sp, Boolean the)
     return PS_NORMAL;
 }
 
-void MCMatches::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTMatches::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
-    MCAutoStringRef t_left, t_right;
+    OXTAutoStringRef t_left, t_right;
     bool t_result;
 
     if (!ctxt . EvalExprAsStringRef(left, EE_MATCHES_BADLEFT, &t_left)
@@ -252,20 +252,20 @@ void MCMatches::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
     if (m_mode == MA_REGEX)
     {
         // A bad pattern throws, as in matchText
-        MCStringsEvalMatchText(ctxt, *t_left, *t_right, nil, 0, t_result);
+        OXTStringsEvalMatchText(ctxt, *t_left, *t_right, nil, 0, t_result);
         if (ctxt . HasError())
             return;
     }
     else
-        t_result = MCStringWildcardMatch(*t_left, MCRangeMake(0, MCStringGetLength(*t_left)),
+        t_result = OXTStringWildcardMatch(*t_left, OXTRangeMake(0, OXTStringGetLength(*t_left)),
                                          *t_right, ctxt . GetStringComparisonType());
 
-    MCExecValueTraits<bool>::set(r_value, t_result);
+    OXTExecValueTraits<bool>::set(r_value, t_result);
 }
 
-// OXT-Beyond: "as a <kind>" (MCAsType). Reads "a" or "an" and a kind from
+// OXT-Beyond: "as a <kind>" (OXTAsType). Reads "a" or "an" and a kind from
 // sp; whether they were there
-static bool MCAsTypeReadKind(MCScriptPoint &sp, MCAsType::Kind &r_kind)
+static bool OXTAsTypeReadKind(OXTScriptPoint &sp, OXTAsType::Kind &r_kind)
 {
     Symbol_type t_type;
     if (sp . next(t_type) != PS_NORMAL || t_type != ST_ID ||
@@ -276,27 +276,27 @@ static bool MCAsTypeReadKind(MCScriptPoint &sp, MCAsType::Kind &r_kind)
         return false;
 
     if (sp . token_is_cstring("array"))
-        r_kind = MCAsType::kKindArray;
+        r_kind = OXTAsType::kKindArray;
     else if (sp . token_is_cstring("sequence"))
-        r_kind = MCAsType::kKindSequence;
+        r_kind = OXTAsType::kKindSequence;
     else if (sp . token_is_cstring("dictionary"))
-        r_kind = MCAsType::kKindDictionary;
+        r_kind = OXTAsType::kKindDictionary;
     else if (sp . token_is_cstring("name"))
-        r_kind = MCAsType::kKindName;
+        r_kind = OXTAsType::kKindName;
     else if (sp . token_is_cstring("string"))
-        r_kind = MCAsType::kKindString;
+        r_kind = OXTAsType::kKindString;
     else if (sp . token_is_cstring("number"))
-        r_kind = MCAsType::kKindNumber;
+        r_kind = OXTAsType::kKindNumber;
     else if (sp . token_is_cstring("integer"))
-        r_kind = MCAsType::kKindInteger;
+        r_kind = OXTAsType::kKindInteger;
     else if (sp . token_is_cstring("boolean"))
-        r_kind = MCAsType::kKindBoolean;
+        r_kind = OXTAsType::kKindBoolean;
     else if (sp . token_is_cstring("binary"))
     {
         if (sp . next(t_type) != PS_NORMAL || t_type != ST_ID ||
                 !sp . token_is_cstring("string"))
             return false;
-        r_kind = MCAsType::kKindBinaryString;
+        r_kind = OXTAsType::kKindBinaryString;
     }
     else
         return false;
@@ -304,24 +304,24 @@ static bool MCAsTypeReadKind(MCScriptPoint &sp, MCAsType::Kind &r_kind)
     return true;
 }
 
-bool MCAsType::isahead(MCScriptPoint& sp)
+bool OXTAsType::isahead(OXTScriptPoint& sp)
 {
     if (!sp . token_is_cstring("as"))
         return false;
 
     // (A copy, so that sp is as it was whatever comes next)
-    MCScriptPoint t_sp(sp);
+    OXTScriptPoint t_sp(sp);
     Kind t_kind;
-    return MCAsTypeReadKind(t_sp, t_kind);
+    return OXTAsTypeReadKind(t_sp, t_kind);
 }
 
-Parse_stat MCAsType::parse(MCScriptPoint& sp, Boolean the)
+Parse_stat OXTAsType::parse(OXTScriptPoint& sp, Boolean the)
 {
     initpoint(sp);
 
-    if (!MCAsTypeReadKind(sp, m_kind))
+    if (!OXTAsTypeReadKind(sp, m_kind))
     {
-        // (MCScriptPoint::parseexp has seen one: MCAsType::isahead)
+        // (OXTScriptPoint::parseexp has seen one: OXTAsType::isahead)
         sp.adderror(PE_EXPRESSION_NOTFACT);
         return PS_ERROR;
     }
@@ -331,13 +331,13 @@ Parse_stat MCAsType::parse(MCScriptPoint& sp, Boolean the)
 
 // An array with the given mark: a copy of an array, or, of an empty value,
 // an empty array; false (and nothing thrown) where the value is neither
-static bool MCAsTypeMarkArray(MCValueRef p_value, MCArrayKindMark p_mark, MCArrayRef &r_array, bool &r_is_array)
+static bool OXTAsTypeMarkArray(OXTValueRef p_value, OXTArrayKindMark p_mark, OXTArrayRef &r_array, bool &r_is_array)
 {
-    MCArrayRef t_array;
-    if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeArray)
-        t_array = static_cast<MCArrayRef>(p_value);
-    else if (MCValueIsEmpty(p_value))
-        t_array = kMCEmptyArray;
+    OXTArrayRef t_array;
+    if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeArray)
+        t_array = static_cast<OXTArrayRef>(p_value);
+    else if (OXTValueIsEmpty(p_value))
+        t_array = kOXTEmptyArray;
     else
     {
         r_is_array = false;
@@ -345,25 +345,25 @@ static bool MCAsTypeMarkArray(MCValueRef p_value, MCArrayKindMark p_mark, MCArra
     }
 
     r_is_array = true;
-    return MCArrayCopyWithKindMark(t_array, p_mark, r_array);
+    return OXTArrayCopyWithKindMark(t_array, p_mark, r_array);
 }
 
-void MCAsType::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTAsType::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
-    MCAutoValueRef t_value;
+    OXTAutoValueRef t_value;
     if (!ctxt . EvalExprAsValueRef(right, EE_AS_BADVALUE, &t_value))
         return;
 
     // Text from an array with elements would be empty, its elements lost
     bool t_text = m_kind == kKindName || m_kind == kKindString || m_kind == kKindBinaryString;
-    if (t_text && MCValueGetTypeCode(*t_value) == kMCValueTypeCodeArray &&
-            !MCArrayIsEmpty(static_cast<MCArrayRef>(*t_value)))
+    if (t_text && OXTValueGetTypeCode(*t_value) == kOXTValueTypeCodeArray &&
+            !OXTArrayIsEmpty(static_cast<OXTArrayRef>(*t_value)))
     {
         ctxt . LegacyThrow(EE_AS_NOTTEXT);
         return;
     }
 
-    MCAutoValueRef t_result;
+    OXTAutoValueRef t_result;
     bool t_success = true;
     switch (m_kind)
     {
@@ -373,23 +373,23 @@ void MCAsType::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
         {
             // A sequence's keys are 1 to N; an empty array is any kind
             if (m_kind == kKindSequence &&
-                    MCValueGetTypeCode(*t_value) == kMCValueTypeCodeArray &&
-                    !MCArrayIsEmpty(static_cast<MCArrayRef>(*t_value)) &&
-                    !MCArrayIsSequence(static_cast<MCArrayRef>(*t_value)))
+                    OXTValueGetTypeCode(*t_value) == kOXTValueTypeCodeArray &&
+                    !OXTArrayIsEmpty(static_cast<OXTArrayRef>(*t_value)) &&
+                    !OXTArrayIsSequence(static_cast<OXTArrayRef>(*t_value)))
             {
                 ctxt . LegacyThrow(EE_AS_NOTSEQUENCE);
                 return;
             }
 
-            MCArrayKindMark t_mark = kMCArrayKindMarkNone;
+            OXTArrayKindMark t_mark = kOXTArrayKindMarkNone;
             if (m_kind == kKindSequence)
-                t_mark = kMCArrayKindMarkSequence;
+                t_mark = kOXTArrayKindMarkSequence;
             else if (m_kind == kKindDictionary)
-                t_mark = kMCArrayKindMarkDictionary;
+                t_mark = kOXTArrayKindMarkDictionary;
 
-            MCArrayRef t_array = nil;
+            OXTArrayRef t_array = nil;
             bool t_is_array = false;
-            t_success = MCAsTypeMarkArray(*t_value, t_mark, t_array, t_is_array);
+            t_success = OXTAsTypeMarkArray(*t_value, t_mark, t_array, t_is_array);
             if (t_success && !t_is_array)
             {
                 ctxt . LegacyThrow(m_kind == kKindSequence ? EE_AS_NOTSEQUENCE : EE_AS_NOTARRAY);
@@ -402,7 +402,7 @@ void MCAsType::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 
         case kKindName:
         {
-            MCNameRef t_name;
+            OXTNameRef t_name;
             t_success = ctxt . ConvertToName(*t_value, t_name);
             if (t_success)
                 t_result . Give(t_name);
@@ -411,7 +411,7 @@ void MCAsType::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 
         case kKindString:
         {
-            MCStringRef t_string;
+            OXTStringRef t_string;
             t_success = ctxt . ConvertToString(*t_value, t_string);
             if (t_success)
                 t_result . Give(t_string);
@@ -420,7 +420,7 @@ void MCAsType::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 
         case kKindBinaryString:
         {
-            MCDataRef t_data;
+            OXTDataRef t_data;
             t_success = ctxt . ConvertToData(*t_value, t_data);
             if (t_success)
                 t_result . Give(t_data);
@@ -430,7 +430,7 @@ void MCAsType::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
         case kKindNumber:
         case kKindInteger:
         {
-            MCNumberRef t_number;
+            OXTNumberRef t_number;
             if (!ctxt . ConvertToNumber(*t_value, t_number))
             {
                 ctxt . LegacyThrow(m_kind == kKindNumber ? EE_AS_NOTNUMBER : EE_AS_NOTINTEGER);
@@ -443,15 +443,15 @@ void MCAsType::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
             }
 
             // A whole number that fits an integer, as "is an integer" asks
-            real64_t t_real = MCNumberFetchAsReal(t_number);
-            MCValueRelease(t_number);
+            real64_t t_real = OXTNumberFetchAsReal(t_number);
+            OXTValueRelease(t_number);
             if (!(t_real == floor(t_real)) ||
                     t_real < INTEGER_MIN || t_real > INTEGER_MAX)
             {
                 ctxt . LegacyThrow(EE_AS_NOTINTEGER);
                 return;
             }
-            t_success = MCNumberCreateWithInteger(static_cast<integer_t>(t_real), t_number);
+            t_success = OXTNumberCreateWithInteger(static_cast<integer_t>(t_real), t_number);
             if (t_success)
                 t_result . Give(t_number);
         }
@@ -459,7 +459,7 @@ void MCAsType::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 
         case kKindBoolean:
         {
-            MCBooleanRef t_boolean;
+            OXTBooleanRef t_boolean;
             if (!ctxt . ConvertToBoolean(*t_value, t_boolean))
             {
                 ctxt . LegacyThrow(EE_AS_NOTBOOLEAN);
@@ -476,7 +476,7 @@ void MCAsType::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
         return;
     }
 
-    MCExecValueTraits<MCValueRef>::set(r_value, t_result . Take());
+    OXTExecValueTraits<OXTValueRef>::set(r_value, t_result . Take());
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -487,18 +487,18 @@ void MCAsType::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 // MW-2007-07-03: [[ Bug 5123 ]] - Strict array checking modification
 // MW-2007-07-03: [[ Bug 5123 ]] - Strict array checking modification
 //   Here the left or right can be an array or number so we use 'tona'.
-void MCMinus::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTMinus::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
     // OXT-Beyond: the compiled tier (operator.h)
-    if (MCCompiledExpressionMayRun(m_compiled) &&
-        MCCompiledExpressionEval(ctxt, this, false, m_compiled, r_value))
+    if (OXTCompiledExpressionMayRun(m_compiled) &&
+        OXTCompiledExpressionEval(ctxt, this, false, m_compiled, r_value))
         return;
     
-    MCExecValue t_left, t_right;
+    OXTExecValue t_left, t_right;
 
     if (left == nil)
     {
-        MCExecValueTraits<double>::set(t_left, 0.0);
+        OXTExecValueTraits<double>::set(t_left, 0.0);
     }
     else if (left -> eval_ctxt(ctxt, t_left), ctxt . HasError()
              || !ctxt . ConvertToNumberOrArray(t_left))
@@ -511,40 +511,40 @@ void MCMinus::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
             || !ctxt . ConvertToNumberOrArray(t_right))
     {
         ctxt . LegacyThrow(EE_MINUS_BADRIGHT);
-        MCExecTypeRelease(t_left);
+        OXTExecTypeRelease(t_left);
         return;
     }
 
     r_value . valueref_value = nil;
-    if (t_left. type == kMCExecValueTypeArrayRef)
+    if (t_left. type == kOXTExecValueTypeArrayRef)
     {
-        if (t_right . type == kMCExecValueTypeArrayRef)
-            MCMathEvalSubtractArrayFromArray(ctxt, t_left . arrayref_value, t_right . arrayref_value, r_value . arrayref_value);
+        if (t_right . type == kOXTExecValueTypeArrayRef)
+            OXTMathEvalSubtractArrayFromArray(ctxt, t_left . arrayref_value, t_right . arrayref_value, r_value . arrayref_value);
         else
-            MCMathEvalSubtractNumberFromArray(ctxt, t_left . arrayref_value, t_right . double_value, r_value . arrayref_value);
+            OXTMathEvalSubtractNumberFromArray(ctxt, t_left . arrayref_value, t_right . double_value, r_value . arrayref_value);
     }
     else
     {
-        if (t_right . type == kMCExecValueTypeArrayRef)
+        if (t_right . type == kOXTExecValueTypeArrayRef)
             ctxt . LegacyThrow(EE_MINUS_MISMATCH);
         else
-            MCMathEvalSubtract(ctxt, t_left . double_value, t_right . double_value, r_value . double_value);
+            OXTMathEvalSubtract(ctxt, t_left . double_value, t_right . double_value, r_value . double_value);
     }
 
     if (!ctxt . HasError())
         r_value . type = t_left . type;
     
-    MCExecTypeRelease(t_left);
-    MCExecTypeRelease(t_right);
+    OXTExecTypeRelease(t_left);
+    OXTExecTypeRelease(t_right);
 }
 
-void MCPow::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTPow::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
     // OXT-Beyond: 2^2^2^... is 2^(2^(2^...
-    if (MCExecIsTooDeep(ctxt))
+    if (OXTExecIsTooDeep(ctxt))
         return;
     
-    MCBinaryOperatorCtxt::eval_ctxt(ctxt, r_value);
+    OXTBinaryOperatorCtxt::eval_ctxt(ctxt, r_value);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -552,10 +552,10 @@ void MCPow::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 //  Miscellaneous operators
 //
 
-void MCGrouping::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTGrouping::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
     // OXT-Beyond: 1+(1+(1+...
-    if (MCExecIsTooDeep(ctxt))
+    if (OXTExecIsTooDeep(ctxt))
         return;
     
     if (right != NULL)
@@ -571,12 +571,12 @@ void MCGrouping::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 // "sequence" and "dictionary", and "numeric sequence" (not strictly). None
 // is a word of the validation table, so that "x is sequence" with a
 // variable of that name means what it did; each was an error here, and is
-// read only where what holds it did not compile without it (MCNewSyntax).
+// read only where what holds it did not compile without it (OXTNewSyntax).
 // Whether sp's next words are one; if so, sp is past them
-static bool MCIsReadArrayKind(MCScriptPoint &sp, bool p_strictly, Is_validation &r_valid)
+static bool OXTIsReadArrayKind(OXTScriptPoint &sp, bool p_strictly, Is_validation &r_valid)
 {
 	// (A copy, so that sp is as it was if they are not)
-	MCScriptPoint t_sp(sp);
+	OXTScriptPoint t_sp(sp);
 	Symbol_type t_type;
 	if (t_sp.next(t_type) != PS_NORMAL || t_type != ST_ID)
 		return false;
@@ -597,7 +597,7 @@ static bool MCIsReadArrayKind(MCScriptPoint &sp, bool p_strictly, Is_validation 
 	else
 		return false;
 
-	if (!MCNewSyntax::Read())
+	if (!OXTNewSyntax::Read())
 		return false;
 
 	while (t_words-- > 0)
@@ -606,7 +606,7 @@ static bool MCIsReadArrayKind(MCScriptPoint &sp, bool p_strictly, Is_validation 
 	return true;
 }
 
-Parse_stat MCIs::parse(MCScriptPoint &sp, Boolean the)
+Parse_stat OXTIs::parse(OXTScriptPoint &sp, Boolean the)
 {
 	Symbol_type type;
 	const LT *te;
@@ -627,7 +627,7 @@ Parse_stat MCIs::parse(MCScriptPoint &sp, Boolean the)
             }
             
             Is_validation t_kind;
-            if (MCIsReadArrayKind(sp, true, t_kind))
+            if (OXTIsReadArrayKind(sp, true, t_kind))
                 valid = t_kind;
             else if (sp.skip_token(SP_SORT, TT_UNDEFINED, ST_BINARY) == PS_NORMAL)
             {
@@ -680,7 +680,7 @@ Parse_stat MCIs::parse(MCScriptPoint &sp, Boolean the)
 		if (te->which == IV_UNDEFINED)
 		{
 			Is_validation t_kind;
-			if (MCIsReadArrayKind(sp, false, t_kind))
+			if (OXTIsReadArrayKind(sp, false, t_kind))
 			{
 				valid = t_kind;
 				return PS_BREAK;
@@ -734,7 +734,7 @@ Parse_stat MCIs::parse(MCScriptPoint &sp, Boolean the)
 				else if (te -> type == TT_CLASS)
 					delimiter = (Chunk_term)te -> which;
 				else
-                    MCUnreachableReturn(PS_ERROR);
+                    OXTUnreachableReturn(PS_ERROR);
 
 				if (delimiter == CT_CHARACTER)
 					if (form == IT_NOT)
@@ -845,14 +845,14 @@ Parse_stat MCIs::parse(MCScriptPoint &sp, Boolean the)
 	return PS_NORMAL;
 }
 
-void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
+void OXTIs::eval_ctxt(OXTExecContext &ctxt, OXTExecValue &r_value)
 {
     bool t_result = false;
     
     // Implementation of 'is [ not ] strictly'
     if (form == IT_STRICTLY || form == IT_NOT_STRICTLY)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
         
         if (!ctxt . EvalExprAsValueRef(right, EE_IS_BADLEFT, &t_value))
             return;
@@ -861,63 +861,63 @@ void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
         {
             case IV_UNDEFINED:
                 if (form == IT_STRICTLY)
-                    MCEngineEvalIsStrictlyNothing(ctxt, *t_value, t_result);
+                    OXTEngineEvalIsStrictlyNothing(ctxt, *t_value, t_result);
                 else
-                    MCEngineEvalIsNotStrictlyNothing(ctxt, *t_value, t_result);
+                    OXTEngineEvalIsNotStrictlyNothing(ctxt, *t_value, t_result);
                 break;
             case IV_LOGICAL:
                 if (form == IT_STRICTLY)
-                    MCEngineEvalIsStrictlyABoolean(ctxt, *t_value, t_result);
+                    OXTEngineEvalIsStrictlyABoolean(ctxt, *t_value, t_result);
                 else
-                    MCEngineEvalIsNotStrictlyABoolean(ctxt, *t_value, t_result);
+                    OXTEngineEvalIsNotStrictlyABoolean(ctxt, *t_value, t_result);
                 break;
             case IV_INTEGER:
                 if (form == IT_STRICTLY)
-                    MCEngineEvalIsStrictlyAnInteger(ctxt, *t_value, t_result);
+                    OXTEngineEvalIsStrictlyAnInteger(ctxt, *t_value, t_result);
                 else
-                    MCEngineEvalIsNotStrictlyAnInteger(ctxt, *t_value, t_result);
+                    OXTEngineEvalIsNotStrictlyAnInteger(ctxt, *t_value, t_result);
                 break;
             case IV_REAL:
                 if (form == IT_STRICTLY)
-                    MCEngineEvalIsStrictlyAReal(ctxt, *t_value, t_result);
+                    OXTEngineEvalIsStrictlyAReal(ctxt, *t_value, t_result);
                 else
-                    MCEngineEvalIsNotStrictlyAReal(ctxt, *t_value, t_result);
+                    OXTEngineEvalIsNotStrictlyAReal(ctxt, *t_value, t_result);
                 break;
             case IV_STRING:
                 if (form == IT_STRICTLY)
-                    MCEngineEvalIsStrictlyAString(ctxt, *t_value, t_result);
+                    OXTEngineEvalIsStrictlyAString(ctxt, *t_value, t_result);
                 else
-                    MCEngineEvalIsNotStrictlyAString(ctxt, *t_value, t_result);
+                    OXTEngineEvalIsNotStrictlyAString(ctxt, *t_value, t_result);
                 break;
             case IV_BINARY_STRING:
                 if (form == IT_STRICTLY)
-                    MCEngineEvalIsStrictlyABinaryString(ctxt, *t_value, t_result);
+                    OXTEngineEvalIsStrictlyABinaryString(ctxt, *t_value, t_result);
                 else
-                    MCEngineEvalIsNotStrictlyABinaryString(ctxt, *t_value, t_result);
+                    OXTEngineEvalIsNotStrictlyABinaryString(ctxt, *t_value, t_result);
                 break;
             case IV_ARRAY:
                 if (form == IT_STRICTLY)
-                    MCEngineEvalIsStrictlyAnArray(ctxt, *t_value, t_result);
+                    OXTEngineEvalIsStrictlyAnArray(ctxt, *t_value, t_result);
                 else
-                    MCEngineEvalIsNotStrictlyAnArray(ctxt, *t_value, t_result);
+                    OXTEngineEvalIsNotStrictlyAnArray(ctxt, *t_value, t_result);
                 break;
-            // OXT-Beyond: LiveCode 11's kinds of array (MCIsReadArrayKind)
+            // OXT-Beyond: LiveCode 11's kinds of array (OXTIsReadArrayKind)
             case IV_SEQUENCE:
-                MCArraysEvalIsStrictlyASequence(ctxt, *t_value, t_result);
+                OXTArraysEvalIsStrictlyASequence(ctxt, *t_value, t_result);
                 if (form == IT_NOT_STRICTLY)
                     t_result = !t_result;
                 break;
             case IV_DICTIONARY:
-                MCArraysEvalIsStrictlyADictionary(ctxt, *t_value, t_result);
+                OXTArraysEvalIsStrictlyADictionary(ctxt, *t_value, t_result);
                 if (form == IT_NOT_STRICTLY)
                     t_result = !t_result;
                 break;
 			default:
-				MCUnreachable();
+				OXTUnreachable();
 		}
         
         if (!ctxt . HasError())
-            MCExecValueTraits<bool>::set(r_value, t_result);
+            OXTExecValueTraits<bool>::set(r_value, t_result);
         
 		return;
     }
@@ -935,7 +935,7 @@ void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
     // Implementation of 'is a <type>'
     if (valid != IV_UNDEFINED)
     {
-        MCAutoValueRef t_value;
+        OXTAutoValueRef t_value;
 
         if (!ctxt . EvalExprAsValueRef(right, EE_IS_BADLEFT, &t_value))
             return;
@@ -944,84 +944,84 @@ void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
         {
         case IV_ARRAY:
             if (form == IT_NORMAL)
-                MCArraysEvalIsAnArray(ctxt, *t_value, t_result);
+                OXTArraysEvalIsAnArray(ctxt, *t_value, t_result);
             else
-                MCArraysEvalIsNotAnArray(ctxt, *t_value, t_result);
+                OXTArraysEvalIsNotAnArray(ctxt, *t_value, t_result);
             break;
         case IV_COLOR:
             if (form == IT_NORMAL)
-                MCGraphicsEvalIsAColor(ctxt, *t_value, t_result);
+                OXTGraphicsEvalIsAColor(ctxt, *t_value, t_result);
             else
-                MCGraphicsEvalIsNotAColor(ctxt, *t_value, t_result);
+                OXTGraphicsEvalIsNotAColor(ctxt, *t_value, t_result);
             break;
         case IV_DATE:
             if (form == IT_NORMAL)
-                MCDateTimeEvalIsADate(ctxt, *t_value, t_result);
+                OXTDateTimeEvalIsADate(ctxt, *t_value, t_result);
             else
-                MCDateTimeEvalIsNotADate(ctxt, *t_value, t_result);
+                OXTDateTimeEvalIsNotADate(ctxt, *t_value, t_result);
             break;
         case IV_INTEGER:
             if (form == IT_NORMAL)
-                MCMathEvalIsAnInteger(ctxt, *t_value, t_result);
+                OXTMathEvalIsAnInteger(ctxt, *t_value, t_result);
             else
-                MCMathEvalIsNotAnInteger(ctxt, *t_value, t_result);
+                OXTMathEvalIsNotAnInteger(ctxt, *t_value, t_result);
             break;
         case IV_NUMBER:
             if (form == IT_NORMAL)
-                MCMathEvalIsANumber(ctxt, *t_value, t_result);
+                OXTMathEvalIsANumber(ctxt, *t_value, t_result);
             else
-                MCMathEvalIsNotANumber(ctxt, *t_value, t_result);
+                OXTMathEvalIsNotANumber(ctxt, *t_value, t_result);
             break;
         case IV_LOGICAL:
             if (form == IT_NORMAL)
-                MCLogicEvalIsABoolean(ctxt, *t_value, t_result);
+                OXTLogicEvalIsABoolean(ctxt, *t_value, t_result);
             else
-                MCLogicEvalIsNotABoolean(ctxt, *t_value, t_result);
+                OXTLogicEvalIsNotABoolean(ctxt, *t_value, t_result);
             break;
         case IV_POINT:
             if (form == IT_NORMAL)
-                MCGraphicsEvalIsAPoint(ctxt, *t_value, t_result);
+                OXTGraphicsEvalIsAPoint(ctxt, *t_value, t_result);
             else
-                MCGraphicsEvalIsNotAPoint(ctxt, *t_value, t_result);
+                OXTGraphicsEvalIsNotAPoint(ctxt, *t_value, t_result);
             break;
         case IV_RECT:
             if (form == IT_NORMAL)
-                MCGraphicsEvalIsARectangle(ctxt, *t_value, t_result);
+                OXTGraphicsEvalIsARectangle(ctxt, *t_value, t_result);
             else
-                MCGraphicsEvalIsNotARectangle(ctxt, *t_value, t_result);
+                OXTGraphicsEvalIsNotARectangle(ctxt, *t_value, t_result);
             break;
         // MERG-2013-06-24: [[ IsAnAsciiString ]] Implementation for ascii string
         //   check.
         case IV_ASCII:
             if (form == IT_NORMAL)
-                MCStringsEvalIsAscii(ctxt, *t_value, t_result);
+                OXTStringsEvalIsAscii(ctxt, *t_value, t_result);
             else
-                MCStringsEvalIsNotAscii(ctxt, *t_value, t_result);
+                OXTStringsEvalIsNotAscii(ctxt, *t_value, t_result);
             break;
-        // OXT-Beyond: LiveCode 11's kinds of array (MCIsReadArrayKind)
+        // OXT-Beyond: LiveCode 11's kinds of array (OXTIsReadArrayKind)
         case IV_SEQUENCE:
-            MCArraysEvalIsASequence(ctxt, *t_value, t_result);
+            OXTArraysEvalIsASequence(ctxt, *t_value, t_result);
             if (form != IT_NORMAL)
                 t_result = !t_result;
             break;
         case IV_DICTIONARY:
-            MCArraysEvalIsADictionary(ctxt, *t_value, t_result);
+            OXTArraysEvalIsADictionary(ctxt, *t_value, t_result);
             if (form != IT_NORMAL)
                 t_result = !t_result;
             break;
         case IV_NUMERIC_SEQUENCE:
-            MCArraysEvalIsANumericSequence(ctxt, *t_value, t_result);
+            OXTArraysEvalIsANumericSequence(ctxt, *t_value, t_result);
             if (form != IT_NORMAL)
                 t_result = !t_result;
             break;
 
 		default:
-			MCUnreachable();
+			OXTUnreachable();
 			break;
         }
 
         if (!ctxt . HasError())
-            MCExecValueTraits<bool>::set(r_value, t_result);
+            OXTExecValueTraits<bool>::set(r_value, t_result);
 
         return;
     }
@@ -1029,16 +1029,16 @@ void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
     // Implementation of 'is'
     if (form == IT_NORMAL || form == IT_NOT)
     {
-        MCAutoValueRef t_left, t_right;
+        OXTAutoValueRef t_left, t_right;
 
         if (!ctxt . EvalExprAsValueRef(left, EE_FACTOR_BADLEFT, &t_left)
                 || !ctxt . EvalExprAsValueRef(right, EE_FACTOR_BADRIGHT, &t_right))
             return;
 
         if (form == IT_NORMAL)
-            MCLogicEvalIsEqualTo(ctxt, *t_left, *t_right, t_result);
+            OXTLogicEvalIsEqualTo(ctxt, *t_left, *t_right, t_result);
         else
-            MCLogicEvalIsNotEqualTo(ctxt, *t_left, *t_right, t_result);
+            OXTLogicEvalIsNotEqualTo(ctxt, *t_left, *t_right, t_result);
     }
 
 
@@ -1049,8 +1049,8 @@ void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
     case IT_NOT_AMONG:
         if (delimiter == CT_KEY)
         {
-            MCAutoArrayRef t_array;
-            MCNewAutoNameRef t_name;
+            OXTAutoArrayRef t_array;
+            OXTNewAutoNameRef t_name;
 
             if (!ctxt . EvalExprAsNameRef(left, EE_IS_BADLEFT, &t_name))
                 return;
@@ -1058,13 +1058,13 @@ void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
             ctxt . TryToEvalExprAsArrayRef(right, EE_IS_BADRIGHT, &t_array);
 
             if (form == IT_AMONG)
-                MCArraysEvalIsAmongTheKeysOf(ctxt, *t_name, *t_array, t_result);
+                OXTArraysEvalIsAmongTheKeysOf(ctxt, *t_name, *t_array, t_result);
             else
-                MCArraysEvalIsNotAmongTheKeysOf(ctxt, *t_name, *t_array, t_result);
+                OXTArraysEvalIsNotAmongTheKeysOf(ctxt, *t_name, *t_array, t_result);
         }
         else if (delimiter == CT_BYTE)
         {
-            MCAutoDataRef t_left, t_right;
+            OXTAutoDataRef t_left, t_right;
             
             if (!ctxt . EvalExprAsDataRef(left, EE_IS_BADLEFT, &t_left))
                 return;
@@ -1073,14 +1073,14 @@ void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
                 return;
             
             if (form == IT_AMONG)
-                MCStringsEvalIsAmongTheBytesOf(ctxt, *t_left, *t_right, t_result);
+                OXTStringsEvalIsAmongTheBytesOf(ctxt, *t_left, *t_right, t_result);
             else
-                MCStringsEvalIsNotAmongTheBytesOf(ctxt, *t_left, *t_right, t_result);
+                OXTStringsEvalIsNotAmongTheBytesOf(ctxt, *t_left, *t_right, t_result);
             break;
         }
         else
         {
-            MCAutoStringRef t_left, t_right;
+            OXTAutoStringRef t_left, t_right;
 
             if (!ctxt . EvalExprAsStringRef(left, EE_IS_BADLEFT, &t_left))
                 return;
@@ -1092,61 +1092,61 @@ void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
             {
             case CT_TOKEN:
                 if (form == IT_AMONG)
-                    MCStringsEvalIsAmongTheTokensOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsAmongTheTokensOf(ctxt, *t_left, *t_right, t_result);
                 else
-                    MCStringsEvalIsNotAmongTheTokensOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsNotAmongTheTokensOf(ctxt, *t_left, *t_right, t_result);
                 break;
             case CT_WORD:
                 if (form == IT_AMONG)
-                    MCStringsEvalIsAmongTheWordsOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsAmongTheWordsOf(ctxt, *t_left, *t_right, t_result);
                 else
-                    MCStringsEvalIsNotAmongTheWordsOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsNotAmongTheWordsOf(ctxt, *t_left, *t_right, t_result);
                 break;
             case CT_LINE:
                 if (form == IT_AMONG)
-                    MCStringsEvalIsAmongTheLinesOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsAmongTheLinesOf(ctxt, *t_left, *t_right, t_result);
                 else
-                    MCStringsEvalIsNotAmongTheLinesOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsNotAmongTheLinesOf(ctxt, *t_left, *t_right, t_result);
                 break;
             case CT_ITEM:
                 if (form == IT_AMONG)
-                    MCStringsEvalIsAmongTheItemsOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsAmongTheItemsOf(ctxt, *t_left, *t_right, t_result);
                 else
-                    MCStringsEvalIsNotAmongTheItemsOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsNotAmongTheItemsOf(ctxt, *t_left, *t_right, t_result);
                 break;
             case CT_PARAGRAPH:
                 if (form == IT_AMONG)
-                    MCStringsEvalIsAmongTheParagraphsOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsAmongTheParagraphsOf(ctxt, *t_left, *t_right, t_result);
                 else
-                    MCStringsEvalIsNotAmongTheParagraphsOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsNotAmongTheParagraphsOf(ctxt, *t_left, *t_right, t_result);
                 break;
             case CT_SENTENCE:
                 if (form == IT_AMONG)
-                    MCStringsEvalIsAmongTheSentencesOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsAmongTheSentencesOf(ctxt, *t_left, *t_right, t_result);
                 else
-                    MCStringsEvalIsNotAmongTheSentencesOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsNotAmongTheSentencesOf(ctxt, *t_left, *t_right, t_result);
                 break;
             case CT_TRUEWORD:
                 if (form == IT_AMONG)
-                    MCStringsEvalIsAmongTheTrueWordsOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsAmongTheTrueWordsOf(ctxt, *t_left, *t_right, t_result);
                 else
-                    MCStringsEvalIsNotAmongTheTrueWordsOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsNotAmongTheTrueWordsOf(ctxt, *t_left, *t_right, t_result);
                 break;
             case CT_CODEPOINT:
                 if (form == IT_AMONG)
-                    MCStringsEvalIsAmongTheCodepointsOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsAmongTheCodepointsOf(ctxt, *t_left, *t_right, t_result);
                 else
-                    MCStringsEvalIsNotAmongTheCodepointsOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsNotAmongTheCodepointsOf(ctxt, *t_left, *t_right, t_result);
                 break;
             case CT_CODEUNIT:
                 if (form == IT_AMONG)
-                    MCStringsEvalIsAmongTheCodeunitsOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsAmongTheCodeunitsOf(ctxt, *t_left, *t_right, t_result);
                 else
-                    MCStringsEvalIsNotAmongTheCodeunitsOf(ctxt, *t_left, *t_right, t_result);
+                    OXTStringsEvalIsNotAmongTheCodeunitsOf(ctxt, *t_left, *t_right, t_result);
                 break;
 
 			default:
-				MCUnreachable();
+				OXTUnreachable();
 				break;
             }
         }
@@ -1164,43 +1164,43 @@ void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
     case IT_AMONG_THE_FULL_DRAGBOARD_DATA:
     case IT_NOT_AMONG_THE_FULL_DRAGBOARD_DATA:
         {
-            MCNewAutoNameRef t_right;
+            OXTNewAutoNameRef t_right;
 
             if (!ctxt . EvalExprAsNameRef(right, EE_IS_BADLEFT, &t_right))
                 return;
 
             if (form == IT_AMONG_THE_CLIPBOARD_DATA)
-                MCPasteboardEvalIsAmongTheKeysOfTheClipboardData(ctxt, *t_right, t_result);
+                OXTPasteboardEvalIsAmongTheKeysOfTheClipboardData(ctxt, *t_right, t_result);
             else if (form == IT_NOT_AMONG_THE_CLIPBOARD_DATA)
-                MCPasteboardEvalIsNotAmongTheKeysOfTheClipboardData(ctxt, *t_right, t_result);
+                OXTPasteboardEvalIsNotAmongTheKeysOfTheClipboardData(ctxt, *t_right, t_result);
             else if (form == IT_AMONG_THE_DRAG_DATA)
-                MCPasteboardEvalIsAmongTheKeysOfTheDragData(ctxt, *t_right, t_result);
+                OXTPasteboardEvalIsAmongTheKeysOfTheDragData(ctxt, *t_right, t_result);
             else if (form == IT_NOT_AMONG_THE_DRAG_DATA)
-                MCPasteboardEvalIsNotAmongTheKeysOfTheDragData(ctxt, *t_right, t_result);
+                OXTPasteboardEvalIsNotAmongTheKeysOfTheDragData(ctxt, *t_right, t_result);
             else if (form == IT_AMONG_THE_RAW_CLIPBOARD_DATA)
-                MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardData(ctxt, *t_right, t_result);
+                OXTPasteboardEvalIsAmongTheKeysOfTheRawClipboardData(ctxt, *t_right, t_result);
             else if (form == IT_NOT_AMONG_THE_RAW_CLIPBOARD_DATA)
-                MCPasteboardEvalIsNotAmongTheKeysOfTheRawClipboardData(ctxt, *t_right, t_result);
+                OXTPasteboardEvalIsNotAmongTheKeysOfTheRawClipboardData(ctxt, *t_right, t_result);
             else if (form == IT_AMONG_THE_RAW_DRAGBOARD_DATA)
-                MCPasteboardEvalIsAmongTheKeysOfTheRawDragData(ctxt, *t_right, t_result);
+                OXTPasteboardEvalIsAmongTheKeysOfTheRawDragData(ctxt, *t_right, t_result);
             else if (form == IT_NOT_AMONG_THE_RAW_DRAGBOARD_DATA)
-                MCPasteboardEvalIsNotAmongTheKeysOfTheRawDragData(ctxt, *t_right, t_result);
+                OXTPasteboardEvalIsNotAmongTheKeysOfTheRawDragData(ctxt, *t_right, t_result);
             else if (form == IT_AMONG_THE_FULL_CLIPBOARD_DATA)
-                MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardData(ctxt, *t_right, t_result);
+                OXTPasteboardEvalIsAmongTheKeysOfTheFullClipboardData(ctxt, *t_right, t_result);
             else if (form == IT_NOT_AMONG_THE_FULL_CLIPBOARD_DATA)
-                MCPasteboardEvalIsNotAmongTheKeysOfTheFullClipboardData(ctxt, *t_right, t_result);
+                OXTPasteboardEvalIsNotAmongTheKeysOfTheFullClipboardData(ctxt, *t_right, t_result);
             else if (form == IT_AMONG_THE_FULL_DRAGBOARD_DATA)
-                MCPasteboardEvalIsAmongTheKeysOfTheFullDragData(ctxt, *t_right, t_result);
+                OXTPasteboardEvalIsAmongTheKeysOfTheFullDragData(ctxt, *t_right, t_result);
             else if (form == IT_NOT_AMONG_THE_FULL_DRAGBOARD_DATA)
-                MCPasteboardEvalIsNotAmongTheKeysOfTheFullDragData(ctxt, *t_right, t_result);
+                OXTPasteboardEvalIsNotAmongTheKeysOfTheFullDragData(ctxt, *t_right, t_result);
             else
-                MCUnreachable();
+                OXTUnreachable();
         }
         break;
     case IT_IN:
     case IT_NOT_IN:
         {
-            MCAutoStringRef t_left, t_right;
+            OXTAutoStringRef t_left, t_right;
 
             if (!ctxt . EvalExprAsStringRef(left, EE_IS_BADLEFT, &t_left))
                 return;
@@ -1209,16 +1209,16 @@ void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
                 return;
 
             if (form == IT_IN)
-                MCStringsEvalContains(ctxt, *t_right, *t_left, t_result);
+                OXTStringsEvalContains(ctxt, *t_right, *t_left, t_result);
             else
-                MCStringsEvalDoesNotContain(ctxt, *t_right, *t_left,t_result);
+                OXTStringsEvalDoesNotContain(ctxt, *t_right, *t_left,t_result);
         }
         break;
     case IT_WITHIN:
     case IT_NOT_WITHIN:
         {
-            MCPoint t_point;
-            MCRectangle t_rectangle;
+            OXTPoint t_point;
+            OXTRectangle t_rectangle;
 
             if (!ctxt . EvalExprAsPoint(left, EE_IS_BADLEFT, t_point))
                 return;
@@ -1227,9 +1227,9 @@ void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
                 return;
 
             if (form == IT_WITHIN)
-                MCGraphicsEvalIsWithin(ctxt, t_point, t_rectangle, t_result);
+                OXTGraphicsEvalIsWithin(ctxt, t_point, t_rectangle, t_result);
             else
-                MCGraphicsEvalIsNotWithin(ctxt, t_point, t_rectangle, t_result);
+                OXTGraphicsEvalIsNotWithin(ctxt, t_point, t_rectangle, t_result);
         }
         break;
     default:
@@ -1237,7 +1237,7 @@ void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
     }
 
     if (!ctxt . HasError())
-        MCExecValueTraits<bool>::set(r_value, t_result);
+        OXTExecValueTraits<bool>::set(r_value, t_result);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1251,7 +1251,7 @@ void MCIs::eval_ctxt(MCExecContext &ctxt, MCExecValue &r_value)
 // from handler -> getvar or handler -> getcontainer (fetchvar,
 // fetchcontainer); never a global, a script local (which a parent script
 // can hold), a deferred variable or an array's element
-bool MCVarref::compile(MCExpressionCompiler& p_compiler, bool p_truth)
+bool OXTVarref::compile(OXTExpressionCompiler& p_compiler, bool p_truth)
 {
     if (handler == nullptr || ref != nullptr || dimensions != 0 || isscriptlocal)
         return false;
@@ -1259,30 +1259,30 @@ bool MCVarref::compile(MCExpressionCompiler& p_compiler, bool p_truth)
     return p_compiler . variable(handler, index, isparam, p_truth);
 }
 
-bool MCLiteral::compile(MCExpressionCompiler& p_compiler, bool p_truth)
+bool OXTLiteral::compile(OXTExpressionCompiler& p_compiler, bool p_truth)
 {
     return p_compiler . literal(value, p_truth);
 }
 
 // The expression it holds, as it is (EvaluateExpression)
-bool MCGrouping::compile(MCExpressionCompiler& p_compiler, bool p_truth)
+bool OXTGrouping::compile(OXTExpressionCompiler& p_compiler, bool p_truth)
 {
     return right != nil && right -> compile(p_compiler, p_truth);
 }
 
 // A number: the left-hand side's less the right-hand side's, a missing
-// left-hand side being 0 (a unary "-"), by MCMathEvalSubtract's arithmetic
-bool MCMinus::compile(MCExpressionCompiler& p_compiler, bool p_truth)
+// left-hand side being 0 (a unary "-"), by OXTMathEvalSubtract's arithmetic
+bool OXTMinus::compile(OXTExpressionCompiler& p_compiler, bool p_truth)
 {
     return !p_truth && right != nil &&
             (left != nil ? left -> compile(p_compiler, false) : p_compiler . number(0.0)) &&
             right -> compile(p_compiler, false) &&
-            p_compiler . compute(MCMathEvalSubtract);
+            p_compiler . compute(OXTMathEvalSubtract);
 }
 
 // True or false: the left-hand side's, and only if it is true the
 // right-hand side's, as true or false (EvalExprAsNonStrictBool)
-bool MCAnd::compile(MCExpressionCompiler& p_compiler, bool p_truth)
+bool OXTAnd::compile(OXTExpressionCompiler& p_compiler, bool p_truth)
 {
     uindex_t t_branch;
     if (!p_truth || left == nil || right == nil ||
@@ -1296,7 +1296,7 @@ bool MCAnd::compile(MCExpressionCompiler& p_compiler, bool p_truth)
 }
 
 // The same, but for the left-hand side's being false
-bool MCOr::compile(MCExpressionCompiler& p_compiler, bool p_truth)
+bool OXTOr::compile(OXTExpressionCompiler& p_compiler, bool p_truth)
 {
     uindex_t t_branch;
     if (!p_truth || left == nil || right == nil ||
@@ -1310,7 +1310,7 @@ bool MCOr::compile(MCExpressionCompiler& p_compiler, bool p_truth)
 }
 
 // The opposite of the right-hand side's true or false
-bool MCNot::compile(MCExpressionCompiler& p_compiler, bool p_truth)
+bool OXTNot::compile(OXTExpressionCompiler& p_compiler, bool p_truth)
 {
     return p_truth && right != nil &&
             right -> compile(p_compiler, true) &&
@@ -1319,25 +1319,25 @@ bool MCNot::compile(MCExpressionCompiler& p_compiler, bool p_truth)
 
 //////////
 
-struct MCCompiledExpression
+struct OXTCompiledExpression
 {
     // Whether the program gives true or false, rather than a number
     bool truth;
-    // The runs given up one after the other (MCCompiledExpressionEval)
+    // The runs given up one after the other (OXTCompiledExpressionEval)
     uint8_t misses;
     // How many instructions there are
     uint16_t count;
     // The instructions, count of them
-    MCCompiledInstruction code[1];
+    OXTCompiledInstruction code[1];
 };
 
-MCExpressionCompiler::MCExpressionCompiler(void)
+OXTExpressionCompiler::OXTExpressionCompiler(void)
     : m_count(0),
       m_depth(0)
 {
 }
 
-bool MCExpressionCompiler::add(MCCompiledOperation p_operation, uindex_t p_needs, int p_change, MCCompiledInstruction*& r_instruction)
+bool OXTExpressionCompiler::add(OXTCompiledOperation p_operation, uindex_t p_needs, int p_change, OXTCompiledInstruction*& r_instruction)
 {
     // (p_needs is at least as many as p_change takes away)
     if (m_count == kMaxInstructions ||
@@ -1345,8 +1345,8 @@ bool MCExpressionCompiler::add(MCCompiledOperation p_operation, uindex_t p_needs
         (p_change > 0 && m_depth + uindex_t(p_change) > uindex_t(kMaxDepth)))
         return false;
     
-    MCCompiledInstruction& t_instruction = m_code[m_count++];
-    MCMemoryClear(&t_instruction, sizeof(t_instruction));
+    OXTCompiledInstruction& t_instruction = m_code[m_count++];
+    OXTMemoryClear(&t_instruction, sizeof(t_instruction));
     t_instruction . operation = p_operation;
     if (p_change > 0)
         m_depth += uindex_t(p_change);
@@ -1357,15 +1357,15 @@ bool MCExpressionCompiler::add(MCCompiledOperation p_operation, uindex_t p_needs
     return true;
 }
 
-bool MCExpressionCompiler::variable(MCHandler *p_handler, uindex_t p_index, bool p_parameter, bool p_truth)
+bool OXTExpressionCompiler::variable(OXTHandler *p_handler, uindex_t p_index, bool p_parameter, bool p_truth)
 {
-    MCCompiledOperation t_operation;
+    OXTCompiledOperation t_operation;
     if (p_parameter)
-        t_operation = p_truth ? kMCCompiledParameterTruth : kMCCompiledParameter;
+        t_operation = p_truth ? kOXTCompiledParameterTruth : kOXTCompiledParameter;
     else
-        t_operation = p_truth ? kMCCompiledLocalTruth : kMCCompiledLocal;
+        t_operation = p_truth ? kOXTCompiledLocalTruth : kOXTCompiledLocal;
     
-    MCCompiledInstruction *t_instruction;
+    OXTCompiledInstruction *t_instruction;
     if (!add(t_operation, 0, 1, t_instruction))
         return false;
     
@@ -1374,54 +1374,54 @@ bool MCExpressionCompiler::variable(MCHandler *p_handler, uindex_t p_index, bool
     return true;
 }
 
-bool MCExpressionCompiler::literal(MCValueRef p_value, bool p_truth)
+bool OXTExpressionCompiler::literal(OXTValueRef p_value, bool p_truth)
 {
-    MCCompiledInstruction *t_instruction;
+    OXTCompiledInstruction *t_instruction;
     
     // Where true or false is wanted, only the literals true and false
-    // (MCScriptPoint::lookupconstant), each its own answer
+    // (OXTScriptPoint::lookupconstant), each its own answer
     if (p_truth)
     {
-        if (p_value != kMCTrue && p_value != kMCFalse)
+        if (p_value != kOXTTrue && p_value != kOXTFalse)
             return false;
         
-        if (!add(kMCCompiledTruth, 0, 1, t_instruction))
+        if (!add(kOXTCompiledTruth, 0, 1, t_instruction))
             return false;
         
-        t_instruction -> number = p_value == kMCTrue ? 1.0 : 0.0;
+        t_instruction -> number = p_value == kOXTTrue ? 1.0 : 0.0;
         return true;
     }
     
     // A number (pi, infinity), whose number is known now and for good; or
     // text (a number written in the script, a constant's value, a string),
-    // whose known number a run reads, as MCExecTypeFetchKnownNumber does,
+    // whose known number a run reads, as OXTExecTypeFetchKnownNumber does,
     // as a text's known number can be learnt, and set again, after this
-    // (MCStringSetNumericValue)
-    MCCompiledOperation t_operation;
-    switch (MCValueGetTypeCode(p_value))
+    // (OXTStringSetNumericValue)
+    OXTCompiledOperation t_operation;
+    switch (OXTValueGetTypeCode(p_value))
     {
-        case kMCValueTypeCodeNumber:
-            t_operation = kMCCompiledLiteralNumber;
+        case kOXTValueTypeCodeNumber:
+            t_operation = kOXTCompiledLiteralNumber;
             break;
-        case kMCValueTypeCodeName:
-        case kMCValueTypeCodeString:
-            t_operation = kMCCompiledLiteralText;
+        case kOXTValueTypeCodeName:
+        case kOXTValueTypeCodeString:
+            t_operation = kOXTCompiledLiteralText;
             break;
         default:
             return false;
     }
     
     // A literal's text never changes, and empty text is no known number
-    // (MCExecTypeFetchKnownNumber), so empty text is never compiled and a
+    // (OXTExecTypeFetchKnownNumber), so empty text is never compiled and a
     // run need not ask its length
-    MCStringRef t_text = nil;
-    if (t_operation == kMCCompiledLiteralText)
+    OXTStringRef t_text = nil;
+    if (t_operation == kOXTCompiledLiteralText)
     {
-        if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeName)
-            t_text = MCNameGetString(static_cast<MCNameRef>(p_value));
+        if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeName)
+            t_text = OXTNameGetString(static_cast<OXTNameRef>(p_value));
         else
-            t_text = static_cast<MCStringRef>(p_value);
-        if (MCStringGetLength(t_text) == 0)
+            t_text = static_cast<OXTStringRef>(p_value);
+        if (OXTStringGetLength(t_text) == 0)
             return false;
     }
     
@@ -1429,126 +1429,126 @@ bool MCExpressionCompiler::literal(MCValueRef p_value, bool p_truth)
         return false;
     
     t_instruction -> literal = p_value;
-    if (t_operation == kMCCompiledLiteralNumber)
-        t_instruction -> number = MCNumberFetchAsReal(static_cast<MCNumberRef>(p_value));
+    if (t_operation == kOXTCompiledLiteralNumber)
+        t_instruction -> number = OXTNumberFetchAsReal(static_cast<OXTNumberRef>(p_value));
     else
         t_instruction -> text = t_text;
     return true;
 }
 
-bool MCExpressionCompiler::number(real64_t p_number)
+bool OXTExpressionCompiler::number(real64_t p_number)
 {
-    MCCompiledInstruction *t_instruction;
-    if (!add(kMCCompiledNumber, 0, 1, t_instruction))
+    OXTCompiledInstruction *t_instruction;
+    if (!add(kOXTCompiledNumber, 0, 1, t_instruction))
         return false;
     
     t_instruction -> number = p_number;
     return true;
 }
 
-bool MCExpressionCompiler::compute(void (*p_eval)(MCExecContext&, real64_t, real64_t, real64_t&))
+bool OXTExpressionCompiler::compute(void (*p_eval)(OXTExecContext&, real64_t, real64_t, real64_t&))
 {
-    MCMathComputeFunction t_compute;
-    t_compute = MCMathComputeFunctionFor(p_eval);
+    OXTMathComputeFunction t_compute;
+    t_compute = OXTMathComputeFunctionFor(p_eval);
     if (t_compute == nil)
         return false;
     
-    MCCompiledInstruction *t_instruction;
-    if (!add(kMCCompiledCompute, 2, -1, t_instruction))
+    OXTCompiledInstruction *t_instruction;
+    if (!add(kOXTCompiledCompute, 2, -1, t_instruction))
         return false;
     
     t_instruction -> compute = t_compute;
     return true;
 }
 
-bool MCExpressionCompiler::compare(bool (*p_compare)(real64_t, real64_t))
+bool OXTExpressionCompiler::compare(bool (*p_compare)(real64_t, real64_t))
 {
-    MCCompiledInstruction *t_instruction;
-    if (!add(kMCCompiledCompare, 2, -1, t_instruction))
+    OXTCompiledInstruction *t_instruction;
+    if (!add(kOXTCompiledCompare, 2, -1, t_instruction))
         return false;
     
     t_instruction -> compare = p_compare;
     return true;
 }
 
-bool MCExpressionCompiler::negate(void)
+bool OXTExpressionCompiler::negate(void)
 {
-    MCCompiledInstruction *t_instruction;
-    return add(kMCCompiledNot, 1, 0, t_instruction);
+    OXTCompiledInstruction *t_instruction;
+    return add(kOXTCompiledNot, 1, 0, t_instruction);
 }
 
 // The left-hand side's truth is the answer if the branch is taken, so it
 // stays; if not, it goes, and the right-hand side's takes its place
-bool MCExpressionCompiler::branch(bool p_or, uindex_t& r_branch)
+bool OXTExpressionCompiler::branch(bool p_or, uindex_t& r_branch)
 {
-    MCCompiledInstruction *t_instruction;
-    if (!add(p_or ? kMCCompiledOr : kMCCompiledAnd, 1, -1, t_instruction))
+    OXTCompiledInstruction *t_instruction;
+    if (!add(p_or ? kOXTCompiledOr : kOXTCompiledAnd, 1, -1, t_instruction))
         return false;
     
     r_branch = m_count - 1;
     return true;
 }
 
-void MCExpressionCompiler::land(uindex_t p_branch)
+void OXTExpressionCompiler::land(uindex_t p_branch)
 {
     m_code[p_branch] . index = m_count;
 }
 
-MCCompiledExpression *MCExpressionCompiler::finish(bool p_truth)
+OXTCompiledExpression *OXTExpressionCompiler::finish(bool p_truth)
 {
     if (m_count == 0 || m_depth != 1)
         return nil;
     
-    MCCompiledExpression *t_program;
-    if (!MCMemoryAllocate(sizeof(MCCompiledExpression) + (m_count - 1) * sizeof(MCCompiledInstruction), t_program))
+    OXTCompiledExpression *t_program;
+    if (!OXTMemoryAllocate(sizeof(OXTCompiledExpression) + (m_count - 1) * sizeof(OXTCompiledInstruction), t_program))
         return nil;
     
     t_program -> truth = p_truth;
     t_program -> misses = 0;
     t_program -> count = m_count;
-    MCMemoryCopy(t_program -> code, m_code, m_count * sizeof(MCCompiledInstruction));
+    OXTMemoryCopy(t_program -> code, m_code, m_count * sizeof(OXTCompiledInstruction));
     return t_program;
 }
 
 //////////
 
 // The number in p_value, a variable's or a literal's, if the tree would
-// read it as that same number: what MCExecTypeFetchKnownNumber knows a
+// read it as that same number: what OXTExecTypeFetchKnownNumber knows a
 // number to be, ConvertToNumberOrArray makes that number of (ConvertToReal
 // reads a number, and text's known number, as it is), and a comparison
 // takes it as a number. r_ref is the value it is in, if the value is a
 // valueref, for the comparisons (which leave one value on both sides to
 // EvalMethod).
-static inline bool MCCompiledTakeNumber(const MCExecValue& p_value, real64_t& r_number, const void*& r_ref)
+static inline bool OXTCompiledTakeNumber(const OXTExecValue& p_value, real64_t& r_number, const void*& r_ref)
 {
-    if (p_value . type == kMCExecValueTypeDouble)
+    if (p_value . type == kOXTExecValueTypeDouble)
     {
         r_number = p_value . double_value;
         r_ref = nil;
         return true;
     }
     
-    if (!MCExecTypeFetchKnownNumber(p_value, r_number))
+    if (!OXTExecTypeFetchKnownNumber(p_value, r_number))
         return false;
     
-    r_ref = MCExecTypeIsValueRef(p_value . type) ? p_value . valueref_value : nil;
+    r_ref = OXTExecTypeIsValueRef(p_value . type) ? p_value . valueref_value : nil;
     return true;
 }
 
 // Whether p_value is true or false itself, which is its own answer where
 // true or false is wanted (EvalExprAsNonStrictBool); r_truth 1 or 0
-static inline bool MCCompiledTakeTruth(const MCExecValue& p_value, real64_t& r_truth)
+static inline bool OXTCompiledTakeTruth(const OXTExecValue& p_value, real64_t& r_truth)
 {
-    if (p_value . type == kMCExecValueTypeBool)
+    if (p_value . type == kOXTExecValueTypeBool)
     {
         r_truth = p_value . bool_value ? 1.0 : 0.0;
         return true;
     }
     
-    if (MCExecTypeIsValueRef(p_value . type) &&
-        (p_value . valueref_value == kMCTrue || p_value . valueref_value == kMCFalse))
+    if (OXTExecTypeIsValueRef(p_value . type) &&
+        (p_value . valueref_value == kOXTTrue || p_value . valueref_value == kOXTFalse))
     {
-        r_truth = p_value . valueref_value == kMCTrue ? 1.0 : 0.0;
+        r_truth = p_value . valueref_value == kOXTTrue ? 1.0 : 0.0;
         return true;
     }
     
@@ -1556,18 +1556,18 @@ static inline bool MCCompiledTakeTruth(const MCExecValue& p_value, real64_t& r_t
 }
 
 // The variable a parameter is, if eval_ctxt would read the whole of it
-// (MCContainer::eval_ctxt) and reading it is all there is to it: not an
+// (OXTContainer::eval_ctxt) and reading it is all there is to it: not an
 // array's element passed by reference, and not a variable that is
 // computed or kept in step with something else (the message box, the
 // environment), as one passed by reference can be
-static inline MCVariable *MCCompiledParameterVariable(const MCCompiledInstruction& p_instruction)
+static inline OXTVariable *OXTCompiledParameterVariable(const OXTCompiledInstruction& p_instruction)
 {
-    MCContainer *t_container;
+    OXTContainer *t_container;
     t_container = p_instruction . handler -> getcontainer(p_instruction . index, True);
     if (t_container == nil || !t_container -> iswhole())
         return nil;
     
-    MCVariable *t_variable;
+    OXTVariable *t_variable;
     t_variable = t_container -> getvar();
     if (t_variable == nil || !t_variable -> isplain() || t_variable -> isdeferred())
         return nil;
@@ -1577,79 +1577,79 @@ static inline MCVariable *MCCompiledParameterVariable(const MCCompiledInstructio
 
 // Run p_program, giving its value in r_value, or give the run up, leaving
 // r_value as it was
-static inline bool MCCompiledExpressionRun(MCExecContext& ctxt, const MCCompiledExpression *p_program, MCExecValue& r_value)
+static inline bool OXTCompiledExpressionRun(OXTExecContext& ctxt, const OXTCompiledExpression *p_program, OXTExecValue& r_value)
 {
-    real64_t t_values[MCExpressionCompiler::kMaxDepth];
-    const void *t_refs[MCExpressionCompiler::kMaxDepth];
+    real64_t t_values[OXTExpressionCompiler::kMaxDepth];
+    const void *t_refs[OXTExpressionCompiler::kMaxDepth];
     uindex_t t_depth = 0;
     
-    const MCCompiledInstruction *t_code = p_program -> code;
+    const OXTCompiledInstruction *t_code = p_program -> code;
     uindex_t t_count = p_program -> count;
     uindex_t t_at = 0;
     while (t_at < t_count)
     {
-        const MCCompiledInstruction& t_instruction = t_code[t_at++];
+        const OXTCompiledInstruction& t_instruction = t_code[t_at++];
         switch (t_instruction . operation)
         {
-            case kMCCompiledLocal:
-                if (!MCCompiledTakeNumber(t_instruction . handler -> getvar(t_instruction . index, False) -> peekexecvalue(),
+            case kOXTCompiledLocal:
+                if (!OXTCompiledTakeNumber(t_instruction . handler -> getvar(t_instruction . index, False) -> peekexecvalue(),
                                           t_values[t_depth], t_refs[t_depth]))
                     return false;
                 t_depth++;
                 break;
                 
-            case kMCCompiledParameter:
+            case kOXTCompiledParameter:
             {
-                MCVariable *t_variable;
-                t_variable = MCCompiledParameterVariable(t_instruction);
+                OXTVariable *t_variable;
+                t_variable = OXTCompiledParameterVariable(t_instruction);
                 if (t_variable == nil ||
-                    !MCCompiledTakeNumber(t_variable -> peekexecvalue(), t_values[t_depth], t_refs[t_depth]))
+                    !OXTCompiledTakeNumber(t_variable -> peekexecvalue(), t_values[t_depth], t_refs[t_depth]))
                     return false;
                 t_depth++;
             }
             break;
                 
-            case kMCCompiledLocalTruth:
-                if (!MCCompiledTakeTruth(t_instruction . handler -> getvar(t_instruction . index, False) -> peekexecvalue(),
+            case kOXTCompiledLocalTruth:
+                if (!OXTCompiledTakeTruth(t_instruction . handler -> getvar(t_instruction . index, False) -> peekexecvalue(),
                                          t_values[t_depth]))
                     return false;
                 t_refs[t_depth++] = nil;
                 break;
                 
-            case kMCCompiledParameterTruth:
+            case kOXTCompiledParameterTruth:
             {
-                MCVariable *t_variable;
-                t_variable = MCCompiledParameterVariable(t_instruction);
+                OXTVariable *t_variable;
+                t_variable = OXTCompiledParameterVariable(t_instruction);
                 if (t_variable == nil ||
-                    !MCCompiledTakeTruth(t_variable -> peekexecvalue(), t_values[t_depth]))
+                    !OXTCompiledTakeTruth(t_variable -> peekexecvalue(), t_values[t_depth]))
                     return false;
                 t_refs[t_depth++] = nil;
             }
             break;
                 
-            case kMCCompiledLiteralNumber:
-                // As MCLiteral::eval_ctxt gives it, a valueref
+            case kOXTCompiledLiteralNumber:
+                // As OXTLiteral::eval_ctxt gives it, a valueref
                 t_values[t_depth] = t_instruction . number;
                 t_refs[t_depth++] = t_instruction . literal;
                 break;
                 
-            case kMCCompiledLiteralText:
-                // What MCExecTypeFetchKnownNumber reads of a name or a string
-                // (never empty: MCExpressionCompiler::literal)
-                if (!MCStringGetNumericValue(t_instruction . text, t_values[t_depth]))
+            case kOXTCompiledLiteralText:
+                // What OXTExecTypeFetchKnownNumber reads of a name or a string
+                // (never empty: OXTExpressionCompiler::literal)
+                if (!OXTStringGetNumericValue(t_instruction . text, t_values[t_depth]))
                     return false;
                 t_refs[t_depth++] = t_instruction . literal;
                 break;
                 
-            case kMCCompiledNumber:
-            case kMCCompiledTruth:
+            case kOXTCompiledNumber:
+            case kOXTCompiledTruth:
                 t_values[t_depth] = t_instruction . number;
                 t_refs[t_depth++] = nil;
                 break;
                 
-            case kMCCompiledCompute:
+            case kOXTCompiledCompute:
             {
-                // The result is a number the tree makes (MCExecValueTraits<double>)
+                // The result is a number the tree makes (OXTExecValueTraits<double>)
                 t_depth--;
                 real64_t& t_left = t_values[t_depth - 1];
                 if (!t_instruction . compute(ctxt, t_left, t_values[t_depth], t_left))
@@ -1658,9 +1658,9 @@ static inline bool MCCompiledExpressionRun(MCExecContext& ctxt, const MCCompiled
             }
             break;
                 
-            case kMCCompiledCompare:
+            case kOXTCompiledCompare:
             {
-                // MCComparisonOperatorCtxt::eval_ctxt compares two numbers
+                // OXTComparisonOperatorCtxt::eval_ctxt compares two numbers
                 // with EvalNumbersMethod but for one value on both sides
                 // and a NAN on either, which it leaves to EvalMethod
                 t_depth--;
@@ -1674,18 +1674,18 @@ static inline bool MCCompiledExpressionRun(MCExecContext& ctxt, const MCCompiled
             }
             break;
                 
-            case kMCCompiledNot:
+            case kOXTCompiledNot:
                 t_values[t_depth - 1] = t_values[t_depth - 1] != 0.0 ? 0.0 : 1.0;
                 break;
                 
-            case kMCCompiledAnd:
+            case kOXTCompiledAnd:
                 if (t_values[t_depth - 1] == 0.0)
                     t_at = t_instruction . index;
                 else
                     t_depth--;
                 break;
                 
-            case kMCCompiledOr:
+            case kOXTCompiledOr:
                 if (t_values[t_depth - 1] != 0.0)
                     t_at = t_instruction . index;
                 else
@@ -1695,67 +1695,67 @@ static inline bool MCCompiledExpressionRun(MCExecContext& ctxt, const MCCompiled
     }
     
     if (p_program -> truth)
-        MCExecValueTraits<bool>::set(r_value, t_values[0] != 0.0);
+        OXTExecValueTraits<bool>::set(r_value, t_values[0] != 0.0);
     else
-        MCExecValueTraits<double>::set(r_value, t_values[0]);
+        OXTExecValueTraits<double>::set(r_value, t_values[0]);
     return true;
 }
 
 //////////
 
-bool MCcompiledexpressions = false;
+bool OXTcompiledexpressions = false;
 
 // The environment is read once, as the engine starts, so that every script of
 // a run is compiled alike, as the fast paths are (variable.cpp)
-void MCCompiledExpressionsInitialize(void)
+void OXTCompiledExpressionsInitialize(void)
 {
     const char *t_compile = getenv("OXT_COMPILE");
-    MCcompiledexpressions = MCfastpaths && t_compile != nullptr &&
+    OXTcompiledexpressions = OXTfastpaths && t_compile != nullptr &&
             *t_compile != '\0' && strcmp(t_compile, "0") != 0;
 }
 
 // Marks an operator the tier does not compile, or no longer runs
-// (MCCompiledExpressionMayRun, operator.h)
-MCCompiledExpression MCcompiledexpressionnever;
+// (OXTCompiledExpressionMayRun, operator.h)
+OXTCompiledExpression OXTcompiledexpressionnever;
 
 // The runs a program gives up one after the other before the tier gives it
 // up: a run given up costs a few reads, and the tree runs anyway
-enum { kMCCompiledGiveUp = 255 };
+enum { kOXTCompiledGiveUp = 255 };
 
-bool MCCompiledExpressionEval(MCExecContext& ctxt, MCExpression *p_root, bool p_truth, MCCompiledExpression*& x_program, MCExecValue& r_value)
+bool OXTCompiledExpressionEval(OXTExecContext& ctxt, OXTExpression *p_root, bool p_truth, OXTCompiledExpression*& x_program, OXTExecValue& r_value)
 {
-    MCCompiledExpression *t_program;
+    OXTCompiledExpression *t_program;
     t_program = x_program;
     if (t_program == nil)
     {
-        MCExpressionCompiler t_compiler;
+        OXTExpressionCompiler t_compiler;
         if (p_root -> compile(t_compiler, p_truth))
             t_program = t_compiler . finish(p_truth);
         if (t_program == nil)
-            t_program = &MCcompiledexpressionnever;
+            t_program = &OXTcompiledexpressionnever;
         x_program = t_program;
     }
     
-    if (t_program == &MCcompiledexpressionnever)
+    if (t_program == &OXTcompiledexpressionnever)
         return false;
     
-    if (MCCompiledExpressionRun(ctxt, t_program, r_value))
+    if (OXTCompiledExpressionRun(ctxt, t_program, r_value))
     {
         if (t_program -> misses != 0)
             t_program -> misses = 0;
         return true;
     }
     
-    if (++t_program -> misses == kMCCompiledGiveUp)
+    if (++t_program -> misses == kOXTCompiledGiveUp)
     {
-        MCMemoryDeallocate(t_program);
-        x_program = &MCcompiledexpressionnever;
+        OXTMemoryDeallocate(t_program);
+        x_program = &OXTcompiledexpressionnever;
     }
     return false;
 }
 
-void MCCompiledExpressionRelease(MCCompiledExpression *p_program)
+void OXTCompiledExpressionRelease(OXTCompiledExpression *p_program)
 {
-    if (p_program != nil && p_program != &MCcompiledexpressionnever)
-        MCMemoryDeallocate(p_program);
+    if (p_program != nil && p_program != &OXTcompiledexpressionnever)
+        OXTMemoryDeallocate(p_program);
 }

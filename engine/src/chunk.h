@@ -22,133 +22,133 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	CHUNK_H
 #define	CHUNK_H
 
-#ifndef __MC_FOUNDATION_CHUNK__
+#ifndef __OXT_FOUNDATION_CHUNK__
 #include "foundation-chunk.h"
 #endif
 
 #include "express.h"
 
-class MCCRef
+class OXTCRef
 {
 public:
 	Chunk_term etype;
 	Chunk_term otype;
 	Chunk_term ptype;
-	MCExpression *startpos;
-	MCExpression *endpos;
-	MCCRef *next;
-	MCCRef();
-	~MCCRef();
+	OXTExpression *startpos;
+	OXTExpression *endpos;
+	OXTCRef *next;
+	OXTCRef();
+	~OXTCRef();
 };
 
-class MCChunk : public MCExpression
+class OXTChunk : public OXTExpression
 {
-	MCCRef *url;
-	MCCRef *stack;
-	MCCRef *background;
-	MCCRef *card;
-	MCCRef *group;
-	MCCRef *object;
+	OXTCRef *url;
+	OXTCRef *stack;
+	OXTCRef *background;
+	OXTCRef *card;
+	OXTCRef *group;
+	OXTCRef *object;
     
     // [[ Element Chunk ]] Add element chunk
-    MCCRef *element;
+    OXTCRef *element;
     
-	MCCRef *cline;
-	MCCRef *token;
-	MCCRef *item;
-	MCCRef *word;
-	MCCRef *character;
+	OXTCRef *cline;
+	OXTCRef *token;
+	OXTCRef *item;
+	OXTCRef *word;
+	OXTCRef *character;
     // AL-2014-01-08 [[ CharChunks ]] Add 'codepoint, codeunit and byte' to chunk types
-    MCCRef *codepoint;
-    MCCRef *codeunit;
-    MCCRef *byte;
+    OXTCRef *codepoint;
+    OXTCRef *codeunit;
+    OXTCRef *byte;
 	
     // AL-2014-03-11 [[ LanguageChunks ]] Add 'paragraph, sentence and trueword' to chunk types
-    MCCRef *paragraph;
-    MCCRef *sentence;
-    MCCRef *trueword;
+    OXTCRef *paragraph;
+    OXTCRef *sentence;
+    OXTCRef *trueword;
     
 	// MW-2008-03-05: [[ Owner Reference ]] If desttype == DT_OWNER, then this pointer will
-	//   be an MCChunk, otherwise it will be an MCExpression.
-	MCExpression *source;
+	//   be an OXTChunk, otherwise it will be an OXTExpression.
+	OXTExpression *source;
 
-	MCVarref *destvar;
-	MCObject *destobj;
+	OXTVarref *destvar;
+	OXTObject *destobj;
 	Dest_type desttype;
 	Functions function;
 	bool marked : 1;
     
     // MW-2014-05-28: [[ Bug 11928 ]] This is set to true after 'destvar' has been evaluated
-    //   as a chunk. This stops stale chunk information being used in MCChunk::del.
+    //   as a chunk. This stops stale chunk information being used in OXTChunk::del.
     bool m_transient_text_chunk : 1;
 
-    void evalfirstnumber(MCExecContext& ctxt);
+    void evalfirstnumber(OXTExecContext& ctxt);
 public:
-	MCChunk *next;
-	MCChunk(Boolean isdest);
-	~MCChunk();
+	OXTChunk *next;
+	OXTChunk(Boolean isdest);
+	~OXTChunk();
 
-	Parse_stat parse(MCScriptPoint &spt, Boolean the);
-    //Exec_stat eval(MCExecPoint &);
-    void eval_ctxt(MCExecContext &ctxt, MCExecValue& r_value);
+	Parse_stat parse(OXTScriptPoint &spt, Boolean the);
+    //Exec_stat eval(OXTExecPoint &);
+    void eval_ctxt(OXTExecContext &ctxt, OXTExecValue& r_value);
 
-	MCVarref *getrootvarref(void);
+	OXTVarref *getrootvarref(void);
 
 	// OXT-Beyond: a chunk of text, "item 2 of "a,b,c"", is a part a
 	// constant's value may use, when the text and the chunk's numbers are
-	// (MCExpression::findnonstatic). A chunk of an object, a variable, a
+	// (OXTExpression::findnonstatic). A chunk of an object, a variable, a
 	// URL or a function ("the selectedChunk") is not, and nor is "any".
-	virtual MCExpression *findnonstatic(void);
+	virtual OXTExpression *findnonstatic(void);
 
 	Chunk_term getlastchunktype(void);
 
-    bool evalobjectchunk(MCExecContext& ctxt, bool p_whole_chunk, bool p_force, MCObjectChunkPtr& r_chunk);
-    bool evalvarchunk(MCExecContext& ctxt, bool whole_chunk, bool force, MCVariableChunkPtr& r_chunk);
-    bool evalurlchunk(MCExecContext& ctxt, bool p_whole_chunk, bool p_force, int p_preposition, MCUrlChunkPtr& r_chunk);
-	bool evalelementchunk(MCExecContext& ctxt, MCObject *p_object, MCProperListRef& r_elements);
+    bool evalobjectchunk(OXTExecContext& ctxt, bool p_whole_chunk, bool p_force, OXTObjectChunkPtr& r_chunk);
+    bool evalvarchunk(OXTExecContext& ctxt, bool whole_chunk, bool force, OXTVariableChunkPtr& r_chunk);
+    bool evalurlchunk(OXTExecContext& ctxt, bool p_whole_chunk, bool p_force, int p_preposition, OXTUrlChunkPtr& r_chunk);
+	bool evalelementchunk(OXTExecContext& ctxt, OXTObject *p_object, OXTProperListRef& r_elements);
     
-	void take_components(MCChunk *tchunk);
+	void take_components(OXTChunk *tchunk);
 
     // getobj calls getoptionalobj and throws in case nothing is returned.
-    bool getobj(MCExecContext &ctxt, MCObject *& objptr, uint4 &parid, Boolean recurse);
+    bool getobj(OXTExecContext &ctxt, OXTObject *& objptr, uint4 &parid, Boolean recurse);
 
-    bool getobj(MCExecContext &ctxt,MCObjectPtr&, Boolean recurse);
+    bool getobj(OXTExecContext &ctxt,OXTObjectPtr&, Boolean recurse);
 
-    // Added for MCChunk::count:
+    // Added for OXTChunk::count:
     //  in some cases there is no object to return but no error either
     //  and caller might want to default to something else
-    void getoptionalobj(MCExecContext& ctxt, MCObject *&r_object, uint4& r_parid, Boolean p_recurse);
-    void getoptionalobj(MCExecContext &ctxt, MCObjectPtr &r_object, Boolean p_recurse);
+    void getoptionalobj(OXTExecContext& ctxt, OXTObject *&r_object, uint4& r_parid, Boolean p_recurse);
+    void getoptionalobj(OXTExecContext &ctxt, OXTObjectPtr &r_object, Boolean p_recurse);
 
     
-    void mark(MCExecContext &ctxt, bool set, bool wholechunk, MCMarkedText& x_mark, bool includechars = true);
-    void mark_for_eval(MCExecContext& ctxt, MCMarkedText& x_mark);
-    bool set(MCExecContext& ctxt, Preposition_type p_type, MCValueRef p_value, bool p_unicode = false);
-    bool set(MCExecContext& ctxt, Preposition_type p_type, MCExecValue p_value, bool p_unicode = false);
+    void mark(OXTExecContext &ctxt, bool set, bool wholechunk, OXTMarkedText& x_mark, bool includechars = true);
+    void mark_for_eval(OXTExecContext& ctxt, OXTMarkedText& x_mark);
+    bool set(OXTExecContext& ctxt, Preposition_type p_type, OXTValueRef p_value, bool p_unicode = false);
+    bool set(OXTExecContext& ctxt, Preposition_type p_type, OXTExecValue p_value, bool p_unicode = false);
 
     
-    void count(MCExecContext &ctxt, Chunk_term tocount, Chunk_term ptype, uinteger_t &r_count);
+    void count(OXTExecContext &ctxt, Chunk_term tocount, Chunk_term ptype, uinteger_t &r_count);
     // SN-2015-02-13: [[ Bug 14467 ]] [[ Bug 14053 ]] Refactored object properties
-    //  lookup, to ensure it is done the same way in MCChunk::getprop / setprop
-    bool getsetprop(MCExecContext& ctxt, Properties which, MCNameRef index, Boolean effective, bool p_is_get_operation, MCExecValue& r_value);
+    //  lookup, to ensure it is done the same way in OXTChunk::getprop / setprop
+    bool getsetprop(OXTExecContext& ctxt, Properties which, OXTNameRef index, Boolean effective, bool p_is_get_operation, OXTExecValue& r_value);
     
-    bool getprop(MCExecContext& ctxt, Properties which, MCNameRef index, Boolean effective, MCExecValue& r_value);
-    bool setprop(MCExecContext& ctxt, Properties which, MCNameRef index, Boolean effective, MCExecValue p_value);
+    bool getprop(OXTExecContext& ctxt, Properties which, OXTNameRef index, Boolean effective, OXTExecValue& r_value);
+    bool setprop(OXTExecContext& ctxt, Properties which, OXTNameRef index, Boolean effective, OXTExecValue p_value);
     
-    bool getsetcustomprop(MCExecContext& ctxt, MCNameRef p_prop_name, MCNameRef p_index_name, bool p_is_get_operation, MCExecValue& r_value);
+    bool getsetcustomprop(OXTExecContext& ctxt, OXTNameRef p_prop_name, OXTNameRef p_index_name, bool p_is_get_operation, OXTExecValue& r_value);
     // OXT-Beyond: the markdownText of a field (from HyperXTalk), reached as
     //   a custom property is (see chunk.cpp)
-    bool getsetmarkdowntext(MCExecContext& ctxt, MCNameRef p_prop_name, bool p_is_get_operation, MCExecValue& x_value);
-    bool getformattedbaseline(MCExecContext& ctxt, MCNameRef p_prop_name, MCExecValue& r_value);
+    bool getsetmarkdowntext(OXTExecContext& ctxt, OXTNameRef p_prop_name, bool p_is_get_operation, OXTExecValue& x_value);
+    bool getformattedbaseline(OXTExecContext& ctxt, OXTNameRef p_prop_name, OXTExecValue& r_value);
     // OXT-Beyond: evalobjectchunk for an object already found, so that the
     //   object's reference is evaluated once
-    bool evalobjectchunkof(MCExecContext& ctxt, MCObjectPtr p_object, bool p_whole_chunk, bool p_force, MCObjectChunkPtr& r_chunk);
+    bool evalobjectchunkof(OXTExecContext& ctxt, OXTObjectPtr p_object, bool p_whole_chunk, bool p_force, OXTObjectChunkPtr& r_chunk);
     
-    bool getcustomprop(MCExecContext& ctxt, MCNameRef p_prop_name, MCNameRef p_index_name, MCExecValue& r_value);
-    bool setcustomprop(MCExecContext& ctxt, MCNameRef p_prop_name, MCNameRef p_index_name, MCExecValue p_value);
+    bool getcustomprop(OXTExecContext& ctxt, OXTNameRef p_prop_name, OXTNameRef p_index_name, OXTExecValue& r_value);
+    bool setcustomprop(OXTExecContext& ctxt, OXTNameRef p_prop_name, OXTNameRef p_index_name, OXTExecValue p_value);
     
-    bool getobjforprop(MCExecContext& ctxt, MCObject*& r_object, uint4& r_parid);
-	// REMOVE: Exec_stat select(MCExecPoint &, Preposition_type where, Boolean text, Boolean first);
+    bool getobjforprop(OXTExecContext& ctxt, OXTObject*& r_object, uint4& r_parid);
+	// REMOVE: Exec_stat select(OXTExecPoint &, Preposition_type where, Boolean text, Boolean first);
 	// Returns true if this chunk is of text type
 	bool istextchunk(void) const;
 
@@ -181,11 +181,11 @@ public:
     {
         return (element != nil);
     }
-	MCObject *getdestobj()
+	OXTObject *getdestobj()
 	{
 		return destobj;
 	}
-	void setdestobj(MCObject *d)
+	void setdestobj(OXTObject *d)
 	{
 		destobj = d;
 	}
@@ -203,7 +203,7 @@ public:
     }
 };
 
-inline bool MCChunkTermIsControl(Chunk_term p_chunk_term)
+inline bool OXTChunkTermIsControl(Chunk_term p_chunk_term)
 {
 	return p_chunk_term >= CT_FIRST_CONTROL && p_chunk_term <= CT_LAST_CONTROL;
 }

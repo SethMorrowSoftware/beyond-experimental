@@ -19,7 +19,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <stdlib.h>
 #include <string.h>
 
-int16_t MCAudioMulawToLinear(uint8_t p_byte)
+int16_t OXTAudioMulawToLinear(uint8_t p_byte)
 {
 	// (G.711)
 	uint8_t t_byte = ~p_byte;
@@ -44,26 +44,26 @@ static bool ends_with_caseless(const char *p_name, size_t p_length, const char *
 	return true;
 }
 
-MCAudioFileContainer MCAudioFileContainerForName(const char *p_name)
+OXTAudioFileContainer OXTAudioFileContainerForName(const char *p_name)
 {
 	if (p_name == NULL)
-		return kMCAudioFileWave;
+		return kOXTAudioFileWave;
 	size_t t_length = strlen(p_name);
 	if (ends_with_caseless(p_name, t_length, ".aif") ||
 		ends_with_caseless(p_name, t_length, ".aiff") ||
 		ends_with_caseless(p_name, t_length, ".aifc"))
-		return kMCAudioFileAiff;
+		return kOXTAudioFileAiff;
 	if (ends_with_caseless(p_name, t_length, ".au") ||
 		ends_with_caseless(p_name, t_length, ".snd"))
-		return kMCAudioFileAu;
-	return kMCAudioFileWave;
+		return kOXTAudioFileAu;
+	return kOXTAudioFileWave;
 }
 
 // One stored sample, of p_width bytes at p_at, as a signed value of
 // p_width * 8 bits
 static int32_t read_sample(const uint8_t *p_at, int p_format, uint32_t p_width)
 {
-	if (p_format == kMCAudioSampleUnsignedLinear)
+	if (p_format == kOXTAudioSampleUnsignedLinear)
 	{
 		// A WAV file's: 8-bit unsigned, wider signed little-endian
 		if (p_width == 1)
@@ -127,7 +127,7 @@ static void put_extended(uint8_t *p_at, uint32_t p_value)
 	put_be32(p_at + 2, t_mantissa);
 }
 
-bool MCAudioEncodeFile(MCAudioFileContainer p_container,
+bool OXTAudioEncodeFile(OXTAudioFileContainer p_container,
                        const uint8_t *p_samples, uint32_t p_size,
                        int p_format, uint32_t p_channels, uint32_t p_width,
                        uint32_t p_rate,
@@ -135,12 +135,12 @@ bool MCAudioEncodeFile(MCAudioFileContainer p_container,
 {
 	if (p_channels == 0 || p_channels > 0xFFFF || p_rate == 0)
 		return false;
-	if (p_format != kMCAudioSampleSignedLinear &&
-		p_format != kMCAudioSampleMulaw &&
-		p_format != kMCAudioSampleUnsignedLinear)
+	if (p_format != kOXTAudioSampleSignedLinear &&
+		p_format != kOXTAudioSampleMulaw &&
+		p_format != kOXTAudioSampleUnsignedLinear)
 		return false;
 	// A mu-law sample is one byte, whatever width the clip says
-	uint32_t t_in_width = p_format == kMCAudioSampleMulaw ? 1 : p_width;
+	uint32_t t_in_width = p_format == kOXTAudioSampleMulaw ? 1 : p_width;
 	if (t_in_width < 1 || t_in_width > 3)
 		return false;
 	if (p_samples == NULL)
@@ -150,23 +150,23 @@ bool MCAudioEncodeFile(MCAudioFileContainer p_container,
 	uint32_t t_count = t_frames * p_channels;
 
 	// Mu-law stays mu-law only in AU; elsewhere it becomes 16-bit
-	bool t_keep_mulaw = p_format == kMCAudioSampleMulaw && p_container == kMCAudioFileAu;
-	uint32_t t_out_width = p_format == kMCAudioSampleMulaw ? (t_keep_mulaw ? 1 : 2) : t_in_width;
+	bool t_keep_mulaw = p_format == kOXTAudioSampleMulaw && p_container == kOXTAudioFileAu;
+	uint32_t t_out_width = p_format == kOXTAudioSampleMulaw ? (t_keep_mulaw ? 1 : 2) : t_in_width;
 
 	uint64_t t_data_size = (uint64_t)t_count * t_out_width;
 	size_t t_header_size;
 	size_t t_pad = 0;
 	switch (p_container)
 	{
-	case kMCAudioFileWave:
+	case kOXTAudioFileWave:
 		t_header_size = 44;
 		t_pad = t_data_size & 1;
 		break;
-	case kMCAudioFileAiff:
+	case kOXTAudioFileAiff:
 		t_header_size = 54;
 		t_pad = t_data_size & 1;
 		break;
-	case kMCAudioFileAu:
+	case kOXTAudioFileAu:
 		t_header_size = 24;
 		break;
 	default:
@@ -186,7 +186,7 @@ bool MCAudioEncodeFile(MCAudioFileContainer p_container,
 	uint8_t *t_header = t_file;
 	switch (p_container)
 	{
-	case kMCAudioFileWave:
+	case kOXTAudioFileWave:
 		memcpy(t_header, "RIFF", 4);
 		put_le32(t_header + 4, (uint32_t)(t_file_size - 8));
 		memcpy(t_header + 8, "WAVEfmt ", 8);
@@ -200,7 +200,7 @@ bool MCAudioEncodeFile(MCAudioFileContainer p_container,
 		memcpy(t_header + 36, "data", 4);
 		put_le32(t_header + 40, (uint32_t)t_data_size);
 		break;
-	case kMCAudioFileAiff:
+	case kOXTAudioFileAiff:
 		memcpy(t_header, "FORM", 4);
 		put_be32(t_header + 4, (uint32_t)(t_file_size - 8));
 		memcpy(t_header + 8, "AIFFCOMM", 8);
@@ -214,7 +214,7 @@ bool MCAudioEncodeFile(MCAudioFileContainer p_container,
 		put_be32(t_header + 46, 0); // offset
 		put_be32(t_header + 50, 0); // block size
 		break;
-	case kMCAudioFileAu:
+	case kOXTAudioFileAu:
 		memcpy(t_header, ".snd", 4);
 		put_be32(t_header + 4, 24);
 		put_be32(t_header + 8, (uint32_t)t_data_size);
@@ -235,12 +235,12 @@ bool MCAudioEncodeFile(MCAudioFileContainer p_container,
 			continue;
 		}
 		int32_t t_value;
-		if (p_format == kMCAudioSampleMulaw)
-			t_value = MCAudioMulawToLinear(t_in[0]);
+		if (p_format == kOXTAudioSampleMulaw)
+			t_value = OXTAudioMulawToLinear(t_in[0]);
 		else
 			t_value = read_sample(t_in, p_format, t_in_width);
 
-		if (p_container == kMCAudioFileWave)
+		if (p_container == kOXTAudioFileWave)
 		{
 			// WAV: 8-bit unsigned, wider signed little-endian
 			if (t_out_width == 1)

@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-// The lists that the engine fills bit by bit (MCAutoArray and
-// MCAutoValueRefArrayBase, both with MCMemoryExtendArray): they get room for
+// The lists that the engine fills bit by bit (OXTAutoArray and
+// OXTAutoValueRefArrayBase, both with OXTMemoryExtendArray): they get room for
 // more elements than were asked for, and nobody can tell.
 
 #include "gtest/gtest.h"
@@ -31,7 +31,7 @@ static uindex_t CountOfMoves(uindex_t p_count)
     for (uindex_t i = 0; i < p_count; i++)
     {
         uindex_t t_old_room = t_room;
-        EXPECT_TRUE(MCMemoryExtendArray(i + 1, t_array, t_count, t_room));
+        EXPECT_TRUE(OXTMemoryExtendArray(i + 1, t_array, t_count, t_room));
         EXPECT_EQ(t_count, i + 1);
         EXPECT_GE(t_room, t_count);
         if (t_room != t_old_room)
@@ -40,7 +40,7 @@ static uindex_t CountOfMoves(uindex_t p_count)
     }
     for (uindex_t i = 0; i < p_count; i++)
         EXPECT_EQ(t_array[i], int(i));
-    MCMemoryDeleteArray(t_array);
+    OXTMemoryDeleteArray(t_array);
     return t_moves;
 }
 
@@ -59,32 +59,32 @@ TEST(auto_array, extend_takes_what_is_asked_for_at_once)
     uindex_t t_count = 0, t_room = 0;
 
     // The first time, and when it is a lot, there is no room to spare.
-    ASSERT_TRUE(MCMemoryExtendArray(100, t_array, t_count, t_room));
+    ASSERT_TRUE(OXTMemoryExtendArray(100, t_array, t_count, t_room));
     EXPECT_EQ(t_count, 100u);
     EXPECT_EQ(t_room, 100u);
-    ASSERT_TRUE(MCMemoryExtendArray(1000, t_array, t_count, t_room));
+    ASSERT_TRUE(OXTMemoryExtendArray(1000, t_array, t_count, t_room));
     EXPECT_EQ(t_count, 1000u);
     EXPECT_EQ(t_room, 1000u);
-    ASSERT_TRUE(MCMemoryExtendArray(1001, t_array, t_count, t_room));
+    ASSERT_TRUE(OXTMemoryExtendArray(1001, t_array, t_count, t_room));
     EXPECT_EQ(t_count, 1001u);
     EXPECT_EQ(t_room, 1500u);
 
     // As many as there are already, and no elements at all
-    ASSERT_TRUE(MCMemoryExtendArray(1001, t_array, t_count, t_room));
+    ASSERT_TRUE(OXTMemoryExtendArray(1001, t_array, t_count, t_room));
     EXPECT_EQ(t_count, 1001u);
-    MCMemoryDeleteArray(t_array);
+    OXTMemoryDeleteArray(t_array);
 
     t_array = nil;
     t_count = t_room = 0;
-    ASSERT_TRUE(MCMemoryExtendArray(0, t_array, t_count, t_room));
+    ASSERT_TRUE(OXTMemoryExtendArray(0, t_array, t_count, t_room));
     EXPECT_TRUE(t_array != nil);
     EXPECT_EQ(t_count, 0u);
-    MCMemoryDeleteArray(t_array);
+    OXTMemoryDeleteArray(t_array);
 }
 
 TEST(auto_array, new_elements_are_zero)
 {
-    MCAutoArray<int> t_array;
+    OXTAutoArray<int> t_array;
     uindex_t t_size = 0;
     for (uindex_t t_step = 1; t_size < 5000; t_step = t_step % 7 + 1)
     {
@@ -117,7 +117,7 @@ TEST(auto_array, new_elements_are_zero)
 
 TEST(auto_array, push_and_pop)
 {
-    MCAutoArray<int> t_array;
+    OXTAutoArray<int> t_array;
     int t_value = -1;
     EXPECT_FALSE(t_array.Pop(t_value));
     EXPECT_EQ(t_value, -1);
@@ -148,7 +148,7 @@ TEST(auto_array, push_and_pop)
 
 TEST(auto_array, take_and_fill_again)
 {
-    MCAutoArray<int> t_array;
+    OXTAutoArray<int> t_array;
     for (int i = 0; i < 100; i++)
         ASSERT_TRUE(t_array.Push(i));
 
@@ -157,7 +157,7 @@ TEST(auto_array, take_and_fill_again)
     t_array.Take(t_taken, t_count);
     EXPECT_EQ(t_count, 100u);
     EXPECT_EQ(t_taken[99], 99);
-    MCMemoryDeleteArray(t_taken);
+    OXTMemoryDeleteArray(t_taken);
 
     EXPECT_TRUE(t_array.Ptr() == nil);
     EXPECT_EQ(t_array.Size(), 0u);
@@ -176,7 +176,7 @@ TEST(auto_array, take_and_fill_again)
 
     // One that is filled from outside
     t_array.Delete();
-    ASSERT_TRUE(MCMemoryNewArray(2, t_array.PtrRef(), t_array.SizeRef()));
+    ASSERT_TRUE(OXTMemoryNewArray(2, t_array.PtrRef(), t_array.SizeRef()));
     ASSERT_TRUE(t_array.Push(9));
     EXPECT_EQ(t_array.Size(), 3u);
     EXPECT_EQ(t_array[1], 0);
@@ -185,60 +185,60 @@ TEST(auto_array, take_and_fill_again)
 
 TEST(auto_array, values_are_kept_and_released)
 {
-    MCAutoStringRef t_string;
-    ASSERT_TRUE(MCStringFormat(&t_string, "a text of %d numbers", 5));
-    uindex_t t_before = MCValueGetRetainCount(*t_string);
+    OXTAutoStringRef t_string;
+    ASSERT_TRUE(OXTStringFormat(&t_string, "a text of %d numbers", 5));
+    uindex_t t_before = OXTValueGetRetainCount(*t_string);
 
     {
-        MCAutoStringRefArray t_array;
+        OXTAutoStringRefArray t_array;
         for (uindex_t i = 0; i < 1000; i++)
             ASSERT_TRUE(t_array.Push(*t_string));
         EXPECT_EQ(t_array.Count(), 1000u);
-        EXPECT_EQ(MCValueGetRetainCount(*t_string), t_before + 1000);
+        EXPECT_EQ(OXTValueGetRetainCount(*t_string), t_before + 1000);
 
-        MCAutoStringRefArray t_other;
+        OXTAutoStringRefArray t_other;
         for (uindex_t i = 0; i < 10; i++)
             ASSERT_TRUE(t_other.Append(t_array));
         EXPECT_EQ(t_other.Count(), 10000u);
-        EXPECT_EQ(MCValueGetRetainCount(*t_string), t_before + 11000);
+        EXPECT_EQ(OXTValueGetRetainCount(*t_string), t_before + 11000);
         EXPECT_EQ(t_other[9999], *t_string);
 
         // Emptied, it can be filled again.
         t_array.Reset();
         EXPECT_EQ(t_array.Count(), 0u);
-        EXPECT_EQ(MCValueGetRetainCount(*t_string), t_before + 10000);
+        EXPECT_EQ(OXTValueGetRetainCount(*t_string), t_before + 10000);
         ASSERT_TRUE(t_array.Push(*t_string));
         EXPECT_EQ(t_array.Count(), 1u);
         t_array.Reset();
         t_array.Reset();
-        EXPECT_EQ(MCValueGetRetainCount(*t_string), t_before + 10000);
+        EXPECT_EQ(OXTValueGetRetainCount(*t_string), t_before + 10000);
 
         // What was not filled is released as nothing.
         ASSERT_TRUE(t_array.Extend(3));
-        t_array[1] = MCValueRetain(*t_string);
+        t_array[1] = OXTValueRetain(*t_string);
         EXPECT_TRUE(t_array[0] == nil && t_array[2] == nil);
     }
-    EXPECT_EQ(MCValueGetRetainCount(*t_string), t_before);
+    EXPECT_EQ(OXTValueGetRetainCount(*t_string), t_before);
 }
 
 TEST(auto_array, values_taken_as_list)
 {
-    MCAutoValueRefArray t_array;
+    OXTAutoValueRefArray t_array;
     for (int i = 1; i <= 100; i++)
     {
-        MCAutoNumberRef t_number;
-        ASSERT_TRUE(MCNumberCreateWithInteger(i, &t_number));
+        OXTAutoNumberRef t_number;
+        ASSERT_TRUE(OXTNumberCreateWithInteger(i, &t_number));
         ASSERT_TRUE(t_array.Push(*t_number));
     }
 
-    MCAutoProperListRef t_list;
+    OXTAutoProperListRef t_list;
     ASSERT_TRUE(t_array.TakeAsProperList(&t_list));
-    EXPECT_EQ(MCProperListGetLength(*t_list), 100u);
+    EXPECT_EQ(OXTProperListGetLength(*t_list), 100u);
     for (int i = 1; i <= 100; i++)
-        EXPECT_EQ(MCNumberFetchAsInteger((MCNumberRef)MCProperListFetchElementAtIndex(*t_list, i - 1)), i);
+        EXPECT_EQ(OXTNumberFetchAsInteger((OXTNumberRef)OXTProperListFetchElementAtIndex(*t_list, i - 1)), i);
 
     EXPECT_EQ(t_array.Count(), 0u);
-    ASSERT_TRUE(t_array.Push(kMCTrue));
+    ASSERT_TRUE(t_array.Push(kOXTTrue));
     EXPECT_EQ(t_array.Count(), 1u);
-    EXPECT_EQ(t_array[0], (MCValueRef)kMCTrue);
+    EXPECT_EQ(t_array[0], (OXTValueRef)kOXTTrue);
 }

@@ -28,56 +28,56 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uinteger_t MCChunkCountByteChunkCallback(void *context, MCRange *p_range)
+uinteger_t OXTChunkCountByteChunkCallback(void *context, OXTRange *p_range)
 {
     uinteger_t t_length;
-    t_length = MCDataGetLength(*(MCDataRef *)context);
+    t_length = OXTDataGetLength(*(OXTDataRef *)context);
     
     if (p_range == nil)
         return t_length;
 
-    MCRange t_range;
+    OXTRange t_range;
     t_range = *p_range;
     
     return t_range . offset + t_range . length > t_length ? t_length - t_range . offset : t_range . length;
 }
 
-uinteger_t MCChunkCountCodeunitChunkCallback(void *context, MCRange *p_range)
+uinteger_t OXTChunkCountCodeunitChunkCallback(void *context, OXTRange *p_range)
 {
     uinteger_t t_length;
-    t_length = MCStringGetLength(*(MCStringRef *)context);
+    t_length = OXTStringGetLength(*(OXTStringRef *)context);
     
     if (p_range == nil)
         return t_length;
     
-    MCRange t_range;
+    OXTRange t_range;
     t_range = *p_range;
     
     return t_range . offset + t_range . length > t_length ? t_length - t_range . offset : t_range . length;
 }
 
-uinteger_t MCChunkCountGraphemeChunkCallback(void *context, MCRange *p_range)
+uinteger_t OXTChunkCountGraphemeChunkCallback(void *context, OXTRange *p_range)
 {
-    MCRange t_range;
+    OXTRange t_range;
     if (p_range == nil)
-        t_range = MCRangeMake(0, MCStringGetLength(*(MCStringRef *)context));
+        t_range = OXTRangeMake(0, OXTStringGetLength(*(OXTStringRef *)context));
     else
         t_range = *p_range;
     
-    MCRange t_grapheme_range;
-    MCStringUnmapGraphemeIndices(*(MCStringRef *)context, t_range, t_grapheme_range);
+    OXTRange t_grapheme_range;
+    OXTStringUnmapGraphemeIndices(*(OXTStringRef *)context, t_range, t_grapheme_range);
     return t_grapheme_range . length;
 }
 
-uinteger_t MCChunkCountElementChunkCallback(void *context, MCRange *p_range)
+uinteger_t OXTChunkCountElementChunkCallback(void *context, OXTRange *p_range)
 {
     uinteger_t t_length;
-    t_length = MCProperListGetLength(*(MCProperListRef *)context);
+    t_length = OXTProperListGetLength(*(OXTProperListRef *)context);
     
     if (p_range == nil)
         return t_length;
     
-    MCRange t_range;
+    OXTRange t_range;
     t_range = *p_range;
     
     return t_range . offset + t_range . length > t_length ? t_length - t_range . offset : t_range . length;
@@ -89,9 +89,9 @@ uinteger_t MCChunkCountElementChunkCallback(void *context, MCRange *p_range)
 // given range, to prevent substring copying in text chunk resolution.
 
 // Note the returned r_first and r_chunk count *are* allowed to overrun
-// the given range - MCStringsMarkTextChunkInRange does the work of
+// the given range - OXTStringsMarkTextChunkInRange does the work of
 // ensuring the absolute indices are restricted accordingly.
-bool MCChunkGetExtentsByRangeInRange(bool p_strict, bool p_boundary_start, bool p_boundary_end, integer_t p_first_index, integer_t p_last_index, MCChunkCountCallback p_callback, void *p_context, MCRange *p_range, uindex_t& r_first, uindex_t& r_chunk_count)
+bool OXTChunkGetExtentsByRangeInRange(bool p_strict, bool p_boundary_start, bool p_boundary_end, integer_t p_first_index, integer_t p_last_index, OXTChunkCountCallback p_callback, void *p_context, OXTRange *p_range, uindex_t& r_first, uindex_t& r_chunk_count)
 {
     // (OXT-Beyond: in 64 bits, as the difference of two indices needs 33)
     int64_t p_first = p_first_index;
@@ -105,7 +105,7 @@ bool MCChunkGetExtentsByRangeInRange(bool p_strict, bool p_boundary_start, bool 
     auto t_get_count = [&] {
         if (!t_counted)
         {
-            t_count = MCMin<uinteger_t>(INT32_MAX, p_callback(p_context, p_range));
+            t_count = OXTMin<uinteger_t>(INT32_MAX, p_callback(p_context, p_range));
             t_counted = true;
         }
         return t_count;
@@ -163,7 +163,7 @@ bool MCChunkGetExtentsByRangeInRange(bool p_strict, bool p_boundary_start, bool 
 
 // AL-2015-03-03: Add booleans to allow chunk ranges to be out of range by 1 in strict mode.
 //  This is so that executing things like 'the offset of x after 0 in x' doesn't throw an error.
-bool MCChunkGetExtentsByExpressionInRange(bool p_strict, bool p_boundary_start, bool p_boundary_end, integer_t p_first, MCChunkCountCallback p_callback, void *p_context, MCRange *p_range, uindex_t& r_first, uindex_t& r_chunk_count)
+bool OXTChunkGetExtentsByExpressionInRange(bool p_strict, bool p_boundary_start, bool p_boundary_end, integer_t p_first, OXTChunkCountCallback p_callback, void *p_context, OXTRange *p_range, uindex_t& r_first, uindex_t& r_chunk_count)
 {
     int32_t t_chunk_count;
     t_chunk_count = 1;
@@ -212,44 +212,44 @@ bool MCChunkGetExtentsByExpressionInRange(bool p_strict, bool p_boundary_start, 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCChunkGetExtentsOfByteChunkByRangeInRange(MCDataRef p_data, MCRange *p_range, integer_t p_first, integer_t p_last, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
+bool OXTChunkGetExtentsOfByteChunkByRangeInRange(OXTDataRef p_data, OXTRange *p_range, integer_t p_first, integer_t p_last, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
 {
-    return MCChunkGetExtentsByRangeInRange(p_strict, p_boundary_start, p_boundary_end, p_first, p_last, MCChunkCountByteChunkCallback, &p_data, p_range, r_first, r_chunk_count);
+    return OXTChunkGetExtentsByRangeInRange(p_strict, p_boundary_start, p_boundary_end, p_first, p_last, OXTChunkCountByteChunkCallback, &p_data, p_range, r_first, r_chunk_count);
 }
 
-bool MCChunkGetExtentsOfByteChunkByExpressionInRange(MCDataRef p_data, MCRange *p_range, integer_t p_first, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
+bool OXTChunkGetExtentsOfByteChunkByExpressionInRange(OXTDataRef p_data, OXTRange *p_range, integer_t p_first, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
 {
-    return MCChunkGetExtentsByExpressionInRange(p_strict, p_boundary_start, p_boundary_end, p_first, MCChunkCountByteChunkCallback, &p_data, p_range, r_first, r_chunk_count);
+    return OXTChunkGetExtentsByExpressionInRange(p_strict, p_boundary_start, p_boundary_end, p_first, OXTChunkCountByteChunkCallback, &p_data, p_range, r_first, r_chunk_count);
 }
 
-bool MCChunkGetExtentsOfCodeunitChunkByRangeInRange(MCStringRef p_string, MCRange *p_range, integer_t p_first, integer_t p_last, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
+bool OXTChunkGetExtentsOfCodeunitChunkByRangeInRange(OXTStringRef p_string, OXTRange *p_range, integer_t p_first, integer_t p_last, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
 {
-    return MCChunkGetExtentsByRangeInRange(p_strict, p_boundary_start, p_boundary_end, p_first, p_last, MCChunkCountCodeunitChunkCallback, &p_string, p_range, r_first, r_chunk_count);
+    return OXTChunkGetExtentsByRangeInRange(p_strict, p_boundary_start, p_boundary_end, p_first, p_last, OXTChunkCountCodeunitChunkCallback, &p_string, p_range, r_first, r_chunk_count);
 }
 
-bool MCChunkGetExtentsOfCodeunitChunkByExpressionInRange(MCStringRef p_string, MCRange *p_range, integer_t p_first, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
+bool OXTChunkGetExtentsOfCodeunitChunkByExpressionInRange(OXTStringRef p_string, OXTRange *p_range, integer_t p_first, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
 {
-    return MCChunkGetExtentsByExpressionInRange(p_strict, p_boundary_start, p_boundary_end, p_first, MCChunkCountCodeunitChunkCallback, &p_string, p_range, r_first, r_chunk_count);
+    return OXTChunkGetExtentsByExpressionInRange(p_strict, p_boundary_start, p_boundary_end, p_first, OXTChunkCountCodeunitChunkCallback, &p_string, p_range, r_first, r_chunk_count);
 }
 
-bool MCChunkGetExtentsOfGraphemeChunkByRangeInRange(MCStringRef p_string, MCRange *p_range, integer_t p_first, integer_t p_last, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
+bool OXTChunkGetExtentsOfGraphemeChunkByRangeInRange(OXTStringRef p_string, OXTRange *p_range, integer_t p_first, integer_t p_last, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
 {
-    return MCChunkGetExtentsByRangeInRange(p_strict, p_boundary_start, p_boundary_end, p_first, p_last, MCChunkCountGraphemeChunkCallback, &p_string, p_range, r_first, r_chunk_count);
+    return OXTChunkGetExtentsByRangeInRange(p_strict, p_boundary_start, p_boundary_end, p_first, p_last, OXTChunkCountGraphemeChunkCallback, &p_string, p_range, r_first, r_chunk_count);
 }
 
-bool MCChunkGetExtentsOfGraphemeChunkByExpressionInRange(MCStringRef p_string, MCRange *p_range, integer_t p_first, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
+bool OXTChunkGetExtentsOfGraphemeChunkByExpressionInRange(OXTStringRef p_string, OXTRange *p_range, integer_t p_first, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
 {
-    return MCChunkGetExtentsByExpressionInRange(p_strict, p_boundary_start, p_boundary_end, p_first, MCChunkCountGraphemeChunkCallback, &p_string, p_range, r_first, r_chunk_count);
+    return OXTChunkGetExtentsByExpressionInRange(p_strict, p_boundary_start, p_boundary_end, p_first, OXTChunkCountGraphemeChunkCallback, &p_string, p_range, r_first, r_chunk_count);
 }
 
-bool MCChunkGetExtentsOfElementChunkByRangeInRange(MCProperListRef p_list, MCRange *p_range, integer_t p_first, integer_t p_last, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
+bool OXTChunkGetExtentsOfElementChunkByRangeInRange(OXTProperListRef p_list, OXTRange *p_range, integer_t p_first, integer_t p_last, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
 {
-    return MCChunkGetExtentsByRangeInRange(p_strict, p_boundary_start, p_boundary_end, p_first, p_last, MCChunkCountElementChunkCallback, &p_list, p_range, r_first, r_chunk_count);
+    return OXTChunkGetExtentsByRangeInRange(p_strict, p_boundary_start, p_boundary_end, p_first, p_last, OXTChunkCountElementChunkCallback, &p_list, p_range, r_first, r_chunk_count);
 }
 
-bool MCChunkGetExtentsOfElementChunkByExpressionInRange(MCProperListRef p_list, MCRange *p_range, integer_t p_first, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
+bool OXTChunkGetExtentsOfElementChunkByExpressionInRange(OXTProperListRef p_list, OXTRange *p_range, integer_t p_first, bool p_strict, bool p_boundary_start, bool p_boundary_end, uindex_t& r_first, uindex_t& r_chunk_count)
 {
-    return MCChunkGetExtentsByExpressionInRange(p_strict, p_boundary_start, p_boundary_end, p_first, MCChunkCountElementChunkCallback, &p_list, p_range, r_first, r_chunk_count);
+    return OXTChunkGetExtentsByExpressionInRange(p_strict, p_boundary_start, p_boundary_end, p_first, OXTChunkCountElementChunkCallback, &p_list, p_range, r_first, r_chunk_count);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -260,28 +260,28 @@ bool MCChunkGetExtentsOfElementChunkByExpressionInRange(MCProperListRef p_list, 
 // OXT-Beyond: each place where there was none was one call deeper, so a long text
 // with many of them ended the engine: "b" is among the items of 400,000 times
 // "abc,".
-static bool __MCChunkFindBetweenDelimiters(MCStringRef p_string, MCStringRef p_chunk, MCStringRef p_delimiter, MCStringOptions p_options, MCRange p_range, uindex_t p_gap, MCRange& r_range)
+static bool __OXTChunkFindBetweenDelimiters(OXTStringRef p_string, OXTStringRef p_chunk, OXTStringRef p_delimiter, OXTStringOptions p_options, OXTRange p_range, uindex_t p_gap, OXTRange& r_range)
 {
     uindex_t t_length;
-    t_length = MCStringGetLength(p_string);
+    t_length = OXTStringGetLength(p_string);
     
     uindex_t t_from, t_to;
-    t_from = MCMin(p_range . offset, t_length);
-    t_to = t_from + MCMin(p_range . length, t_length - t_from);
+    t_from = OXTMin(p_range . offset, t_length);
+    t_to = t_from + OXTMin(p_range . length, t_length - t_from);
     
-    MCRange t_range;
-    while (MCStringFind(p_string, MCRangeMakeMinMax(t_from, t_to), p_chunk, p_options, &t_range))
+    OXTRange t_range;
+    while (OXTStringFind(p_string, OXTRangeMakeMinMax(t_from, t_to), p_chunk, p_options, &t_range))
     {
         uindex_t t_end, t_shared;
         t_end = t_range . offset + t_range . length;
         
         // if there is no delimiter to the left then continue searching the string.
         if (t_range . offset != 0 &&
-            !MCStringSharedSuffix(p_string, MCRangeMake(0, t_range . offset), p_delimiter, p_options, t_shared))
+            !OXTStringSharedSuffix(p_string, OXTRangeMake(0, t_range . offset), p_delimiter, p_options, t_shared))
             t_from = t_end;
         // if there is no delimiter to the right then continue searching the string.
         else if (t_end != t_length &&
-                 !MCStringSharedPrefix(p_string, MCRangeMake(t_end, UINDEX_MAX), p_delimiter, p_options, t_shared))
+                 !OXTStringSharedPrefix(p_string, OXTRangeMake(t_end, UINDEX_MAX), p_delimiter, p_options, t_shared))
             t_from = t_end + p_gap;
         else
         {
@@ -296,19 +296,19 @@ static bool __MCChunkFindBetweenDelimiters(MCStringRef p_string, MCStringRef p_c
     return false;
 }
 
-bool MCChunkIsAmongTheChunksOfRange(MCStringRef p_chunk, MCStringRef p_string, MCStringRef p_delimiter, MCStringOptions p_options, MCRange p_range)
+bool OXTChunkIsAmongTheChunksOfRange(OXTStringRef p_chunk, OXTStringRef p_string, OXTStringRef p_delimiter, OXTStringOptions p_options, OXTRange p_range)
 {
-    MCRange t_range;
-    return __MCChunkFindBetweenDelimiters(p_string, p_chunk, p_delimiter, p_options, p_range, 0, t_range);
+    OXTRange t_range;
+    return __OXTChunkFindBetweenDelimiters(p_string, p_chunk, p_delimiter, p_options, p_range, 0, t_range);
 }
 
-bool MCChunkOffsetOfChunkInRange(MCStringRef p_string, MCStringRef p_needle, MCStringRef p_delimiter, bool p_whole_matches, MCStringOptions p_options, MCRange p_range, uindex_t& r_offset)
+bool OXTChunkOffsetOfChunkInRange(OXTStringRef p_string, OXTStringRef p_needle, OXTStringRef p_delimiter, bool p_whole_matches, OXTStringOptions p_options, OXTRange p_range, uindex_t& r_offset)
 {
-    MCRange t_range;
+    OXTRange t_range;
     // If we are in wholeMatches mode, ensure the delimiter is either side.
     if (p_whole_matches ?
-            !__MCChunkFindBetweenDelimiters(p_string, p_needle, p_delimiter, p_options, p_range, 1, t_range) :
-            !MCStringFind(p_string, p_range, p_needle, p_options, &t_range))
+            !__OXTChunkFindBetweenDelimiters(p_string, p_needle, p_delimiter, p_options, p_range, 1, t_range) :
+            !OXTStringFind(p_string, p_range, p_needle, p_options, &t_range))
         return false;
     
     r_offset = t_range . offset;
@@ -318,119 +318,119 @@ bool MCChunkOffsetOfChunkInRange(MCStringRef p_string, MCStringRef p_needle, MCS
 // Whether a char of the native encoding is whitespace. The ASCII range is the
 // same in every native encoding, so it is answered directly; the few other
 // chars are mapped to Unicode and tested as the chars of any string are.
-static inline bool __MCChunkNativeCharIsWhitespace(char_t p_char)
+static inline bool __OXTChunkNativeCharIsWhitespace(char_t p_char)
 {
     if (p_char < 0x80)
         return (p_char >= 0x09 && p_char <= 0x0D) || p_char == 0x20;
     
-    return MCUnicodeIsWhitespace(MCUnicodeCharMapFromNative(p_char));
+    return OXTUnicodeIsWhitespace(OXTUnicodeCharMapFromNative(p_char));
 }
 
 // Move x_offset on from where it is to the first char which is whitespace
 // (if p_to_whitespace is true) or is not whitespace (if it is false), or to
 // p_length if there is no such char.
-static void __MCChunkSkipToWhitespaceChange(MCStringRef p_string, uindex_t p_length, bool p_to_whitespace, uindex_t& x_offset)
+static void __OXTChunkSkipToWhitespaceChange(OXTStringRef p_string, uindex_t p_length, bool p_to_whitespace, uindex_t& x_offset)
 {
     // The chars of an immutable native string can be looked at directly.
-    if (MCStringIsNative(p_string) && !MCStringIsMutable(p_string))
+    if (OXTStringIsNative(p_string) && !OXTStringIsMutable(p_string))
     {
         const char_t *t_chars;
-        t_chars = MCStringGetNativeCharPtr(p_string);
+        t_chars = OXTStringGetNativeCharPtr(p_string);
         if (t_chars != nil)
         {
             while (x_offset < p_length &&
-                   __MCChunkNativeCharIsWhitespace(t_chars[x_offset]) != p_to_whitespace)
+                   __OXTChunkNativeCharIsWhitespace(t_chars[x_offset]) != p_to_whitespace)
                 x_offset++;
             return;
         }
     }
     
     while (x_offset < p_length &&
-           MCUnicodeIsWhitespace(MCStringGetCharAtIndex(p_string, x_offset)) != p_to_whitespace)
+           OXTUnicodeIsWhitespace(OXTStringGetCharAtIndex(p_string, x_offset)) != p_to_whitespace)
         x_offset++;
 }
 
-void MCChunkSkipWord(MCStringRef p_string, MCStringRef p_line_delimiter, MCStringOptions p_options, bool p_skip_spaces, uindex_t& x_offset)
+void OXTChunkSkipWord(OXTStringRef p_string, OXTStringRef p_line_delimiter, OXTStringOptions p_options, bool p_skip_spaces, uindex_t& x_offset)
 {
-    uindex_t t_length = MCStringGetLength(p_string);
+    uindex_t t_length = OXTStringGetLength(p_string);
     uindex_t t_end_quote_offset = t_length;
     uindex_t t_end_line_offset = t_length;
     
-    if (MCStringGetCharAtIndex(p_string, x_offset) == '"')
+    if (OXTStringGetCharAtIndex(p_string, x_offset) == '"')
     {
         // then bump the offset up to the next quotation mark + 1, or the beginning of the next line
         // if neither of these are present then set offset to string length.
-        if (!MCStringFirstIndexOfChar(p_string, '"', x_offset + 1, kMCStringOptionCompareExact, t_end_quote_offset))
+        if (!OXTStringFirstIndexOfChar(p_string, '"', x_offset + 1, kOXTStringOptionCompareExact, t_end_quote_offset))
             t_end_quote_offset = t_length;
-        if (!MCStringFirstIndexOf(p_string, p_line_delimiter, x_offset + 1, p_options, t_end_line_offset))
+        if (!OXTStringFirstIndexOf(p_string, p_line_delimiter, x_offset + 1, p_options, t_end_line_offset))
             t_end_line_offset = t_length;
         
         if (t_end_quote_offset < t_end_line_offset)
             x_offset = t_end_quote_offset + 1;
         else if (t_end_line_offset < t_end_quote_offset)
-            x_offset = t_end_line_offset + MCStringGetLength(p_line_delimiter);
+            x_offset = t_end_line_offset + OXTStringGetLength(p_line_delimiter);
         else
             x_offset = t_length;
     }
     else
     {
-        __MCChunkSkipToWhitespaceChange(p_string, t_length, true, x_offset);
+        __OXTChunkSkipToWhitespaceChange(p_string, t_length, true, x_offset);
     }
     
     if (p_skip_spaces)
     {
-        __MCChunkSkipToWhitespaceChange(p_string, t_length, false, x_offset);
+        __OXTChunkSkipToWhitespaceChange(p_string, t_length, false, x_offset);
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTextChunkIterator::MCTextChunkIterator(MCStringRef p_text, MCChunkType p_chunk_type)
+OXTTextChunkIterator::OXTTextChunkIterator(OXTStringRef p_text, OXTChunkType p_chunk_type)
 {
-    m_text = MCValueRetain(p_text);
-    m_length = MCStringGetLength(p_text);
+    m_text = OXTValueRetain(p_text);
+    m_length = OXTStringGetLength(p_text);
     m_chunk_type = p_chunk_type;
-    m_range = MCRangeMake(0, 0);
+    m_range = OXTRangeMake(0, 0);
     // AL-2014-10-24: [[ Bug 13783 ]] Set exhausted to true if the string is immediately exhausted
-    m_exhausted = MCStringIsEmpty(p_text);
-    m_options = kMCStringOptionCompareCaseless;
+    m_exhausted = OXTStringIsEmpty(p_text);
+    m_options = kOXTStringOptionCompareCaseless;
 }
 
 // AL-2015-02-10: [[ Bug 14532 ]] Add text chunk iterator constructor for restricted range chunk operations.
-MCTextChunkIterator::MCTextChunkIterator(MCStringRef p_text, MCChunkType p_chunk_type, MCRange p_restriction)
+OXTTextChunkIterator::OXTTextChunkIterator(OXTStringRef p_text, OXTChunkType p_chunk_type, OXTRange p_restriction)
 {
-    m_text = MCValueRetain(p_text);
-    m_length = p_restriction . length == UINDEX_MAX ? MCStringGetLength(m_text) : p_restriction . offset + p_restriction . length;
+    m_text = OXTValueRetain(p_text);
+    m_length = p_restriction . length == UINDEX_MAX ? OXTStringGetLength(m_text) : p_restriction . offset + p_restriction . length;
     m_chunk_type = p_chunk_type;
-    m_range = MCRangeMake(p_restriction . offset, 0);
+    m_range = OXTRangeMake(p_restriction . offset, 0);
     // AL-2014-10-24: [[ Bug 13783 ]] Set exhausted to true if the string is immediately exhausted
-    m_exhausted = (p_restriction . length == 0 || p_restriction . offset>= MCStringGetLength(m_text));
-    m_options = kMCStringOptionCompareCaseless;
+    m_exhausted = (p_restriction . length == 0 || p_restriction . offset>= OXTStringGetLength(m_text));
+    m_options = kOXTStringOptionCompareCaseless;
 }
 
-MCTextChunkIterator::~MCTextChunkIterator()
+OXTTextChunkIterator::~OXTTextChunkIterator()
 {
-    MCValueRelease(m_text);
+    OXTValueRelease(m_text);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTextChunkIterator_Grapheme::MCTextChunkIterator_Grapheme(MCStringRef p_text, MCChunkType p_chunk_type) : MCTextChunkIterator(p_text, p_chunk_type)
+OXTTextChunkIterator_Grapheme::OXTTextChunkIterator_Grapheme(OXTStringRef p_text, OXTChunkType p_chunk_type) : OXTTextChunkIterator(p_text, p_chunk_type)
 {
     ;
 }
 
-MCTextChunkIterator_Grapheme::MCTextChunkIterator_Grapheme(MCStringRef p_text, MCChunkType p_chunk_type, MCRange p_restriction) : MCTextChunkIterator(p_text, p_chunk_type, p_restriction)
+OXTTextChunkIterator_Grapheme::OXTTextChunkIterator_Grapheme(OXTStringRef p_text, OXTChunkType p_chunk_type, OXTRange p_restriction) : OXTTextChunkIterator(p_text, p_chunk_type, p_restriction)
 {
     ;
 }
 
-MCTextChunkIterator_Grapheme::~MCTextChunkIterator_Grapheme()
+OXTTextChunkIterator_Grapheme::~OXTTextChunkIterator_Grapheme()
 {
     ;
 }
 
-bool MCTextChunkIterator_Grapheme::Next()
+bool OXTTextChunkIterator_Grapheme::Next()
 {
     m_range . offset = m_range . offset + m_range . length;
     
@@ -438,9 +438,9 @@ bool MCTextChunkIterator_Grapheme::Next()
         return false;
     
     uindex_t t_next;
-    t_next = MCStringGraphemeBreakIteratorAdvance(m_text, m_range . offset);
+    t_next = OXTStringGraphemeBreakIteratorAdvance(m_text, m_range . offset);
     
-    if (t_next == kMCLocaleBreakIteratorDone)
+    if (t_next == kOXTLocaleBreakIteratorDone)
     {
         m_exhausted = true;
         t_next = m_length;
@@ -450,13 +450,13 @@ bool MCTextChunkIterator_Grapheme::Next()
     return true;
 }
 
-bool MCTextChunkIterator_Grapheme::IsAmong(MCStringRef p_needle)
+bool OXTTextChunkIterator_Grapheme::IsAmong(OXTStringRef p_needle)
 {
-    if (MCStringIsEmpty(p_needle))
+    if (OXTStringIsEmpty(p_needle))
         return false;
     
     while (Next())
-        if (MCStringSubstringIsEqualTo(m_text, m_range, p_needle, m_options))
+        if (OXTStringSubstringIsEqualTo(m_text, m_range, p_needle, m_options))
             return true;
     
     return false;
@@ -464,29 +464,29 @@ bool MCTextChunkIterator_Grapheme::IsAmong(MCStringRef p_needle)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTextChunkIterator_Codepoint::MCTextChunkIterator_Codepoint(MCStringRef p_text, MCChunkType p_chunk_type) : MCTextChunkIterator(p_text, p_chunk_type)
+OXTTextChunkIterator_Codepoint::OXTTextChunkIterator_Codepoint(OXTStringRef p_text, OXTChunkType p_chunk_type) : OXTTextChunkIterator(p_text, p_chunk_type)
 {
     ;
 }
 
-MCTextChunkIterator_Codepoint::MCTextChunkIterator_Codepoint(MCStringRef p_text, MCChunkType p_chunk_type, MCRange p_restriction) : MCTextChunkIterator(p_text, p_chunk_type, p_restriction)
+OXTTextChunkIterator_Codepoint::OXTTextChunkIterator_Codepoint(OXTStringRef p_text, OXTChunkType p_chunk_type, OXTRange p_restriction) : OXTTextChunkIterator(p_text, p_chunk_type, p_restriction)
 {
     ;
 }
 
-MCTextChunkIterator_Codepoint::~MCTextChunkIterator_Codepoint()
+OXTTextChunkIterator_Codepoint::~OXTTextChunkIterator_Codepoint()
 {
     ;
 }
 
-bool MCTextChunkIterator_Codepoint::Next()
+bool OXTTextChunkIterator_Codepoint::Next()
 {
     m_range . offset = m_range . offset + m_range . length;
     
     if (m_range . offset >= m_length)
         return false;
     
-    if (MCStringIsValidSurrogatePair(m_text, m_range . offset))
+    if (OXTStringIsValidSurrogatePair(m_text, m_range . offset))
         m_range . length = 2;
     else
         m_range . length = 1;
@@ -497,13 +497,13 @@ bool MCTextChunkIterator_Codepoint::Next()
     return true;
 }
 
-bool MCTextChunkIterator_Codepoint::IsAmong(MCStringRef p_needle)
+bool OXTTextChunkIterator_Codepoint::IsAmong(OXTStringRef p_needle)
 {
-    if (MCStringIsEmpty(p_needle))
+    if (OXTStringIsEmpty(p_needle))
         return false;
     
     while (Next())
-        if (MCStringSubstringIsEqualTo(m_text, m_range, p_needle, m_options))
+        if (OXTStringSubstringIsEqualTo(m_text, m_range, p_needle, m_options))
             return true;
     
     return false;
@@ -511,22 +511,22 @@ bool MCTextChunkIterator_Codepoint::IsAmong(MCStringRef p_needle)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTextChunkIterator_Codeunit::MCTextChunkIterator_Codeunit(MCStringRef p_text, MCChunkType p_chunk_type) : MCTextChunkIterator(p_text, p_chunk_type)
+OXTTextChunkIterator_Codeunit::OXTTextChunkIterator_Codeunit(OXTStringRef p_text, OXTChunkType p_chunk_type) : OXTTextChunkIterator(p_text, p_chunk_type)
 {
     ;
 }
 
-MCTextChunkIterator_Codeunit::MCTextChunkIterator_Codeunit(MCStringRef p_text, MCChunkType p_chunk_type, MCRange p_restriction) : MCTextChunkIterator(p_text, p_chunk_type, p_restriction)
+OXTTextChunkIterator_Codeunit::OXTTextChunkIterator_Codeunit(OXTStringRef p_text, OXTChunkType p_chunk_type, OXTRange p_restriction) : OXTTextChunkIterator(p_text, p_chunk_type, p_restriction)
 {
     ;
 }
 
-MCTextChunkIterator_Codeunit::~MCTextChunkIterator_Codeunit()
+OXTTextChunkIterator_Codeunit::~OXTTextChunkIterator_Codeunit()
 {
     ;
 }
 
-bool MCTextChunkIterator_Codeunit::Next()
+bool OXTTextChunkIterator_Codeunit::Next()
 {
     m_range . offset = m_range . offset + m_range . length;
     if (m_range . offset == m_length - 1)
@@ -538,22 +538,22 @@ bool MCTextChunkIterator_Codeunit::Next()
     return true;
 }
 
-bool MCTextChunkIterator_Codeunit::IsAmong(MCStringRef p_needle)
+bool OXTTextChunkIterator_Codeunit::IsAmong(OXTStringRef p_needle)
 {
-    if (MCStringIsEmpty(p_needle))
+    if (OXTStringIsEmpty(p_needle))
         return false;
     
-    return MCStringFind(m_text, MCRangeMake(0, m_length), p_needle, m_options, nil);
+    return OXTStringFind(m_text, OXTRangeMake(0, m_length), p_needle, m_options, nil);
 }
 
-uindex_t MCTextChunkIterator_Codeunit::ChunkOffset(MCStringRef p_needle, uindex_t p_start_offset, uindex_t *p_end_offset, bool p_whole_matches)
+uindex_t OXTTextChunkIterator_Codeunit::ChunkOffset(OXTStringRef p_needle, uindex_t p_start_offset, uindex_t *p_end_offset, bool p_whole_matches)
 {
     // AL-2015-07-20: [[ Bug 15618 ]] Search for the codeunit within the specified range
-    MCRange t_in_range;
-    t_in_range = MCRangeMake(p_start_offset, p_end_offset != nil ? *p_end_offset : m_length);
+    OXTRange t_in_range;
+    t_in_range = OXTRangeMake(p_start_offset, p_end_offset != nil ? *p_end_offset : m_length);
     
-    MCRange t_range;
-    if (MCStringFind(m_text, t_in_range, p_needle, m_options, &t_range))
+    OXTRange t_range;
+    if (OXTStringFind(m_text, t_in_range, p_needle, m_options, &t_range))
     {
         if (!p_whole_matches || t_range . length == 1)
             return t_range . offset + 1;
@@ -562,33 +562,33 @@ uindex_t MCTextChunkIterator_Codeunit::ChunkOffset(MCStringRef p_needle, uindex_
     return 0;
 }
 
-uindex_t MCTextChunkIterator_Codeunit::CountChunks()
+uindex_t OXTTextChunkIterator_Codeunit::CountChunks()
 {
     return m_length;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTextChunkIterator_Delimited::MCTextChunkIterator_Delimited(MCStringRef p_text, MCChunkType p_chunk_type, MCStringRef p_delimiter) : MCTextChunkIterator(p_text, p_chunk_type)
+OXTTextChunkIterator_Delimited::OXTTextChunkIterator_Delimited(OXTStringRef p_text, OXTChunkType p_chunk_type, OXTStringRef p_delimiter) : OXTTextChunkIterator(p_text, p_chunk_type)
 {
-    m_delimiter = MCValueRetain(p_delimiter);
-    m_delimiter_length = MCStringGetLength(p_delimiter);
+    m_delimiter = OXTValueRetain(p_delimiter);
+    m_delimiter_length = OXTStringGetLength(p_delimiter);
     m_first_chunk = true;
 }
 
-MCTextChunkIterator_Delimited::MCTextChunkIterator_Delimited(MCStringRef p_text, MCChunkType p_chunk_type, MCStringRef p_delimiter, MCRange p_restriction) : MCTextChunkIterator(p_text, p_chunk_type, p_restriction)
+OXTTextChunkIterator_Delimited::OXTTextChunkIterator_Delimited(OXTStringRef p_text, OXTChunkType p_chunk_type, OXTStringRef p_delimiter, OXTRange p_restriction) : OXTTextChunkIterator(p_text, p_chunk_type, p_restriction)
 {
-    m_delimiter = MCValueRetain(p_delimiter);
-    m_delimiter_length = MCStringGetLength(p_delimiter);
+    m_delimiter = OXTValueRetain(p_delimiter);
+    m_delimiter_length = OXTStringGetLength(p_delimiter);
     m_first_chunk = true;
 }
 
-MCTextChunkIterator_Delimited::~MCTextChunkIterator_Delimited()
+OXTTextChunkIterator_Delimited::~OXTTextChunkIterator_Delimited()
 {
-    MCValueRelease(m_delimiter);
+    OXTValueRelease(m_delimiter);
 }
 
-bool MCTextChunkIterator_Delimited::Next()
+bool OXTTextChunkIterator_Delimited::Next()
 {
     uindex_t t_offset = m_range . offset + m_range . length;
     
@@ -601,10 +601,10 @@ bool MCTextChunkIterator_Delimited::Next()
     m_range . offset = t_offset;
     m_first_chunk = false;
             
-    MCRange t_found_range;
+    OXTRange t_found_range;
     // calculate the length of the line / item
     // AL-2015-02-10: [[ Bug 14532 ]] Use restricted range for delimiter search
-    if (!MCStringFind(m_text, MCRangeMakeMinMax(t_offset, m_length), m_delimiter, m_options, &t_found_range))
+    if (!OXTStringFind(m_text, OXTRangeMakeMinMax(t_offset, m_length), m_delimiter, m_options, &t_found_range))
     {
         m_range . length = m_length - m_range . offset;
         m_exhausted = true;
@@ -622,31 +622,31 @@ bool MCTextChunkIterator_Delimited::Next()
     return true;
 }
 
-bool MCTextChunkIterator_Delimited::IsAmong(MCStringRef p_needle)
+bool OXTTextChunkIterator_Delimited::IsAmong(OXTStringRef p_needle)
 {
     // if the pattern is empty, we use the default behavior -
     // i.e. go through chunk by chunk to find an empty one.
-    if (!MCStringIsEmpty(p_needle))
+    if (!OXTStringIsEmpty(p_needle))
     {
         // Otherwise we need to find p_needle and check to see if there is a delimiter either side.
         // This is because of the case where the delimiter is within p_needle - e.g.
         // "a,b" is among the items of "a,b,c,d" should return true.
-        return MCChunkIsAmongTheChunksOfRange(p_needle, m_text, m_delimiter, m_options, MCRangeMakeMinMax(m_range . offset, m_length));
+        return OXTChunkIsAmongTheChunksOfRange(p_needle, m_text, m_delimiter, m_options, OXTRangeMakeMinMax(m_range . offset, m_length));
     }
     
     while (Next())
-        if (MCStringSubstringIsEqualTo(m_text, m_range, p_needle, m_options))
+        if (OXTStringSubstringIsEqualTo(m_text, m_range, p_needle, m_options))
             return true;
     
     // AL-2014-09-10: [[ Bug 13356 ]] If we were not 'exhausted', then there was a trailing delimiter
     //  which means empty is considered to be among the chunks.
-    if (MCStringIsEmpty(p_needle) && !m_exhausted)
+    if (OXTStringIsEmpty(p_needle) && !m_exhausted)
         return true;
     
     return false;
 }
 
-uindex_t MCTextChunkIterator_Delimited::ChunkOffset(MCStringRef p_needle, uindex_t p_start_offset, uindex_t *p_end_offset, bool p_whole_matches)
+uindex_t OXTTextChunkIterator_Delimited::ChunkOffset(OXTStringRef p_needle, uindex_t p_start_offset, uindex_t *p_end_offset, bool p_whole_matches)
 {
     // Ensure that when no item is skipped, the offset starts from the first item - without skipping it
     uindex_t t_chunk_offset;
@@ -673,15 +673,15 @@ uindex_t MCTextChunkIterator_Delimited::ChunkOffset(MCStringRef p_needle, uindex
     //     itemOffset("b,c", "a,b,c") => 2
     
     // If we're looking for empty, then we have to iterate through the chunks.
-    if (!MCStringIsEmpty(p_needle))
+    if (!OXTStringIsEmpty(p_needle))
     {
         uindex_t t_found_offset;
-        if (!MCChunkOffsetOfChunkInRange(m_text, p_needle, m_delimiter, p_whole_matches, m_options, MCRangeMakeMinMax(m_range . offset, m_length), t_found_offset))
+        if (!OXTChunkOffsetOfChunkInRange(m_text, p_needle, m_delimiter, p_whole_matches, m_options, OXTRangeMakeMinMax(m_range . offset, m_length), t_found_offset))
             return 0;
         
         // Count the number of delimiters between the start of the first chunk
         // and the start of the found string.
-        t_chunk_offset += MCStringCount(m_text, MCRangeMakeMinMax(m_range . offset, t_found_offset), m_delimiter, m_options);
+        t_chunk_offset += OXTStringCount(m_text, OXTRangeMakeMinMax(m_range . offset, t_found_offset), m_delimiter, m_options);
         
         // AL-2015-07-20: [[ Bug 15618 ]] If the chunk found is outside the specified range, return 0 (not found)
         if (p_end_offset != nil && t_chunk_offset > *p_end_offset)
@@ -699,12 +699,12 @@ uindex_t MCTextChunkIterator_Delimited::ChunkOffset(MCStringRef p_needle, uindex
         
         if (p_whole_matches)
         {
-            if (MCStringSubstringIsEqualTo(m_text, MCRangeMakeMinMax(m_range . offset, m_length), p_needle, m_options))
+            if (OXTStringSubstringIsEqualTo(m_text, OXTRangeMakeMinMax(m_range . offset, m_length), p_needle, m_options))
                 return t_chunk_offset;
         }
         else
         {
-            if (MCStringSubstringContains(m_text, MCRangeMakeMinMax(m_range . offset, m_length), p_needle, m_options))
+            if (OXTStringSubstringContains(m_text, OXTRangeMakeMinMax(m_range . offset, m_length), p_needle, m_options))
                 return t_chunk_offset;
         }
         t_chunk_offset++;
@@ -718,24 +718,24 @@ uindex_t MCTextChunkIterator_Delimited::ChunkOffset(MCStringRef p_needle, uindex
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTextChunkIterator_ICU::MCTextChunkIterator_ICU(MCStringRef p_text, MCChunkType p_chunk_type) : MCTextChunkIterator(p_text, p_chunk_type)
+OXTTextChunkIterator_ICU::OXTTextChunkIterator_ICU(OXTStringRef p_text, OXTChunkType p_chunk_type) : OXTTextChunkIterator(p_text, p_chunk_type)
 {
     m_break_position = 0;
-    MCBreakIteratorRef break_iterator;
+    OXTBreakIteratorRef break_iterator;
     break_iterator = nil;
     
     switch (p_chunk_type)
     {
-        case kMCChunkTypeSentence:
+        case kOXTChunkTypeSentence:
         {
-            MCRange t_range;
+            OXTRange t_range;
             uindex_t t_end;
-            /* UNCHECKED */ MCLocaleBreakIteratorCreate(kMCLocaleBasic, kMCBreakIteratorTypeSentence, break_iterator);
-            /* UNCHECKED */ MCLocaleBreakIteratorSetText(break_iterator, m_text);
+            /* UNCHECKED */ OXTLocaleBreakIteratorCreate(kOXTLocaleBasic, kOXTBreakIteratorTypeSentence, break_iterator);
+            /* UNCHECKED */ OXTLocaleBreakIteratorSetText(break_iterator, m_text);
             t_range . length = 0;
             t_range . offset = 0;
             
-            while ((t_end = MCLocaleBreakIteratorAdvance(break_iterator)) != kMCLocaleBreakIteratorDone)
+            while ((t_end = OXTLocaleBreakIteratorAdvance(break_iterator)) != kOXTLocaleBreakIteratorDone)
             {
                 t_range . offset += t_range . length;
                 t_range . length = t_end - t_range . offset;
@@ -743,91 +743,91 @@ MCTextChunkIterator_ICU::MCTextChunkIterator_ICU(MCStringRef p_text, MCChunkType
             }
         }
             break;
-        case kMCChunkTypeTrueWord:
+        case kOXTChunkTypeTrueWord:
         {
-            MCAutoArray<uindex_t> t_breaks;
-            /* UNCHECKED */ MCLocaleBreakIteratorCreate(kMCLocaleBasic, kMCBreakIteratorTypeWord, break_iterator);
-            /* UNCHECKED */ MCLocaleBreakIteratorSetText(break_iterator, m_text);
-            MCRange t_range = MCRangeMake(0, 0);
+            OXTAutoArray<uindex_t> t_breaks;
+            /* UNCHECKED */ OXTLocaleBreakIteratorCreate(kOXTLocaleBasic, kOXTBreakIteratorTypeWord, break_iterator);
+            /* UNCHECKED */ OXTLocaleBreakIteratorSetText(break_iterator, m_text);
+            OXTRange t_range = OXTRangeMake(0, 0);
             
-            while (MCLocaleWordBreakIteratorAdvance(m_text, break_iterator, t_range)
-                   && t_range . offset + t_range . length != kMCLocaleBreakIteratorDone)
+            while (OXTLocaleWordBreakIteratorAdvance(m_text, break_iterator, t_range)
+                   && t_range . offset + t_range . length != kOXTLocaleBreakIteratorDone)
             {
                 m_breaks . Push(t_range);
             }
         }
             break;
         default:
-            MCUnreachable();
+            OXTUnreachable();
     }
     
     if (break_iterator != nil)
-        MCLocaleBreakIteratorRelease(break_iterator);
+        OXTLocaleBreakIteratorRelease(break_iterator);
 }
 
-MCTextChunkIterator_ICU::MCTextChunkIterator_ICU(MCStringRef p_text, MCChunkType p_chunk_type, MCRange p_restriction) : MCTextChunkIterator(p_text, p_chunk_type, p_restriction)
+OXTTextChunkIterator_ICU::OXTTextChunkIterator_ICU(OXTStringRef p_text, OXTChunkType p_chunk_type, OXTRange p_restriction) : OXTTextChunkIterator(p_text, p_chunk_type, p_restriction)
 {
     m_break_position = 0;
-    MCBreakIteratorRef break_iterator;
+    OXTBreakIteratorRef break_iterator;
     break_iterator = nil;
     
     switch (p_chunk_type)
     {
-        case kMCChunkTypeSentence:
+        case kOXTChunkTypeSentence:
         {
-            MCAutoStringRef t_substring;
-            MCStringCopySubstring(m_text, p_restriction, &t_substring);
-            MCRange t_range;
+            OXTAutoStringRef t_substring;
+            OXTStringCopySubstring(m_text, p_restriction, &t_substring);
+            OXTRange t_range;
             uindex_t t_end;
-            /* UNCHECKED */ MCLocaleBreakIteratorCreate(kMCLocaleBasic, kMCBreakIteratorTypeSentence, break_iterator);
-            /* UNCHECKED */ MCLocaleBreakIteratorSetText(break_iterator, *t_substring);
+            /* UNCHECKED */ OXTLocaleBreakIteratorCreate(kOXTLocaleBasic, kOXTBreakIteratorTypeSentence, break_iterator);
+            /* UNCHECKED */ OXTLocaleBreakIteratorSetText(break_iterator, *t_substring);
             // PM-2015-05-26: [[ Bug 15422 ]] Start with zero length to make sure the first trueWord is counted
             t_range . length = 0;
             t_range . offset = 0;
             
             // (OXT-Beyond: where a sentence ends counts from the start of the
             // substring, too)
-            while ((t_end = MCLocaleBreakIteratorAdvance(break_iterator)) != kMCLocaleBreakIteratorDone)
+            while ((t_end = OXTLocaleBreakIteratorAdvance(break_iterator)) != kOXTLocaleBreakIteratorDone)
             {
                 t_range . offset += t_range . length;
                 t_range . length = t_end - t_range . offset;
-                m_breaks . Push(MCRangeMake(t_range . offset + p_restriction . offset,
+                m_breaks . Push(OXTRangeMake(t_range . offset + p_restriction . offset,
                                             t_range . length));
             }
         }
             break;
-        case kMCChunkTypeTrueWord:
+        case kOXTChunkTypeTrueWord:
         {
-            MCAutoStringRef t_substring;
-            MCStringCopySubstring(m_text, p_restriction, &t_substring);
-            MCAutoArray<uindex_t> t_breaks;
-            /* UNCHECKED */ MCLocaleBreakIteratorCreate(kMCLocaleBasic, kMCBreakIteratorTypeWord, break_iterator);
-            /* UNCHECKED */ MCLocaleBreakIteratorSetText(break_iterator, *t_substring);
-            MCRange t_rel_range;
-            t_rel_range = MCRangeMake(0, 0);
+            OXTAutoStringRef t_substring;
+            OXTStringCopySubstring(m_text, p_restriction, &t_substring);
+            OXTAutoArray<uindex_t> t_breaks;
+            /* UNCHECKED */ OXTLocaleBreakIteratorCreate(kOXTLocaleBasic, kOXTBreakIteratorTypeWord, break_iterator);
+            /* UNCHECKED */ OXTLocaleBreakIteratorSetText(break_iterator, *t_substring);
+            OXTRange t_rel_range;
+            t_rel_range = OXTRangeMake(0, 0);
 
-            while (MCLocaleWordBreakIteratorAdvance(*t_substring, break_iterator, t_rel_range)
-                   && t_rel_range . offset + t_rel_range . length != kMCLocaleBreakIteratorDone)
+            while (OXTLocaleWordBreakIteratorAdvance(*t_substring, break_iterator, t_rel_range)
+                   && t_rel_range . offset + t_rel_range . length != kOXTLocaleBreakIteratorDone)
             {
-                m_breaks . Push(MCRangeMake(t_rel_range . offset + p_restriction . offset,
+                m_breaks . Push(OXTRangeMake(t_rel_range . offset + p_restriction . offset,
                                             t_rel_range . length));
             }
         }
         break;
         default:
-            MCUnreachable();
+            OXTUnreachable();
     }
     
     if (break_iterator != nil)
-        MCLocaleBreakIteratorRelease(break_iterator);
+        OXTLocaleBreakIteratorRelease(break_iterator);
     
 }
-MCTextChunkIterator_ICU::~MCTextChunkIterator_ICU()
+OXTTextChunkIterator_ICU::~OXTTextChunkIterator_ICU()
 {
 
 }
 
-bool MCTextChunkIterator_ICU::Next()
+bool OXTTextChunkIterator_ICU::Next()
 {
     // We have a word, sentence or character delimiter, we just have to get the range stored from the constructor
     if (m_break_position < m_breaks . Size())
@@ -845,22 +845,22 @@ bool MCTextChunkIterator_ICU::Next()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTextChunkIterator_Word::MCTextChunkIterator_Word(MCStringRef p_text, MCChunkType p_chunk_type, MCStringRef p_line_delimiter) : MCTextChunkIterator(p_text, p_chunk_type)
+OXTTextChunkIterator_Word::OXTTextChunkIterator_Word(OXTStringRef p_text, OXTChunkType p_chunk_type, OXTStringRef p_line_delimiter) : OXTTextChunkIterator(p_text, p_chunk_type)
 {
-    m_line_delimiter = MCValueRetain(p_line_delimiter);
+    m_line_delimiter = OXTValueRetain(p_line_delimiter);
 }
 
-MCTextChunkIterator_Word::MCTextChunkIterator_Word(MCStringRef p_text, MCChunkType p_chunk_type, MCStringRef p_line_delimiter, MCRange p_range) : MCTextChunkIterator(p_text, p_chunk_type, p_range)
+OXTTextChunkIterator_Word::OXTTextChunkIterator_Word(OXTStringRef p_text, OXTChunkType p_chunk_type, OXTStringRef p_line_delimiter, OXTRange p_range) : OXTTextChunkIterator(p_text, p_chunk_type, p_range)
 {
-    m_line_delimiter = MCValueRetain(p_line_delimiter);
+    m_line_delimiter = OXTValueRetain(p_line_delimiter);
 }
 
-MCTextChunkIterator_Word::~MCTextChunkIterator_Word()
+OXTTextChunkIterator_Word::~OXTTextChunkIterator_Word()
 {
-    MCValueRelease(m_line_delimiter);
+    OXTValueRelease(m_line_delimiter);
 }
 
-bool MCTextChunkIterator_Word::Next()
+bool OXTTextChunkIterator_Word::Next()
 {
     uindex_t t_offset = m_range . offset + m_range . length;
     
@@ -870,14 +870,14 @@ bool MCTextChunkIterator_Word::Next()
     m_range . offset = t_offset;
     
     // if there are consecutive spaces at the beginning, skip them
-    __MCChunkSkipToWhitespaceChange(m_text, m_length, false, t_offset);
+    __OXTChunkSkipToWhitespaceChange(m_text, m_length, false, t_offset);
     
     if (t_offset >= m_length)
         return false;
     
     m_range . offset = t_offset;
     
-    MCChunkSkipWord(m_text, m_line_delimiter, m_options, false, t_offset);
+    OXTChunkSkipWord(m_text, m_line_delimiter, m_options, false, t_offset);
     
     // AL-2015-02-10: [[ Bug 14532 ]] Use restricted range for exhaustion check
     // (OXT-Beyond: and a word goes no further than the range)
@@ -894,70 +894,70 @@ bool MCTextChunkIterator_Word::Next()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTextChunkIterator *MCChunkCreateTextChunkIterator(MCStringRef p_text, MCRange *p_range, MCChunkType p_chunk_type, MCStringRef p_line_delimiter, MCStringRef p_item_delimiter, MCStringOptions p_options)
+OXTTextChunkIterator *OXTChunkCreateTextChunkIterator(OXTStringRef p_text, OXTRange *p_range, OXTChunkType p_chunk_type, OXTStringRef p_line_delimiter, OXTStringRef p_item_delimiter, OXTStringOptions p_options)
 {
-    p_chunk_type = MCChunkTypeSimplify(p_text, p_chunk_type);
+    p_chunk_type = OXTChunkTypeSimplify(p_text, p_chunk_type);
     
-    MCTextChunkIterator *t_iterator = nil;
+    OXTTextChunkIterator *t_iterator = nil;
     
     switch (p_chunk_type)
     {
-        case kMCChunkTypeSentence:
-        case kMCChunkTypeTrueWord:
+        case kOXTChunkTypeSentence:
+        case kOXTChunkTypeTrueWord:
             if (p_range != nil)
-                t_iterator = new (nothrow) MCTextChunkIterator_ICU(p_text, p_chunk_type, *p_range);
+                t_iterator = new (nothrow) OXTTextChunkIterator_ICU(p_text, p_chunk_type, *p_range);
             else
-                t_iterator = new (nothrow) MCTextChunkIterator_ICU(p_text, p_chunk_type);
+                t_iterator = new (nothrow) OXTTextChunkIterator_ICU(p_text, p_chunk_type);
             break;
-        case kMCChunkTypeLine:
-        case kMCChunkTypeItem:
-            MCStringRef t_delimiter;
-            if (p_chunk_type == kMCChunkTypeLine)
+        case kOXTChunkTypeLine:
+        case kOXTChunkTypeItem:
+            OXTStringRef t_delimiter;
+            if (p_chunk_type == kOXTChunkTypeLine)
                 t_delimiter = p_line_delimiter;
             else
                 t_delimiter = p_item_delimiter;
  
             if (p_range != nil)
-                t_iterator = new (nothrow) MCTextChunkIterator_Delimited(p_text, p_chunk_type, t_delimiter, *p_range);
+                t_iterator = new (nothrow) OXTTextChunkIterator_Delimited(p_text, p_chunk_type, t_delimiter, *p_range);
             else
-                t_iterator = new (nothrow) MCTextChunkIterator_Delimited(p_text, p_chunk_type, t_delimiter);
+                t_iterator = new (nothrow) OXTTextChunkIterator_Delimited(p_text, p_chunk_type, t_delimiter);
             break;
             
-        case kMCChunkTypeParagraph:
+        case kOXTChunkTypeParagraph:
             if (p_range != nil)
-                t_iterator = new (nothrow) MCTextChunkIterator_Delimited(p_text, p_chunk_type, MCSTR("\n"), *p_range);
+                t_iterator = new (nothrow) OXTTextChunkIterator_Delimited(p_text, p_chunk_type, OXTSTR("\n"), *p_range);
             else
-                t_iterator = new (nothrow) MCTextChunkIterator_Delimited(p_text, p_chunk_type, MCSTR("\n"));
+                t_iterator = new (nothrow) OXTTextChunkIterator_Delimited(p_text, p_chunk_type, OXTSTR("\n"));
             break;
             
-        case kMCChunkTypeWord:
+        case kOXTChunkTypeWord:
             // AL-2015-10-08: [[ Bug 16161 ]] Word chunk needs to be passed line delimiter
             //  as words are also delimited by line breaks.
             if (p_range != nil)
-                t_iterator = new (nothrow) MCTextChunkIterator_Word(p_text, p_chunk_type, p_line_delimiter, *p_range);
+                t_iterator = new (nothrow) OXTTextChunkIterator_Word(p_text, p_chunk_type, p_line_delimiter, *p_range);
             else
-                t_iterator = new (nothrow) MCTextChunkIterator_Word(p_text, p_chunk_type, p_line_delimiter);
+                t_iterator = new (nothrow) OXTTextChunkIterator_Word(p_text, p_chunk_type, p_line_delimiter);
             break;
-        case kMCChunkTypeCharacter:
+        case kOXTChunkTypeCharacter:
             if (p_range != nil)
-                t_iterator = new (nothrow) MCTextChunkIterator_Grapheme(p_text, p_chunk_type, *p_range);
+                t_iterator = new (nothrow) OXTTextChunkIterator_Grapheme(p_text, p_chunk_type, *p_range);
             else
-                t_iterator = new (nothrow) MCTextChunkIterator_Grapheme(p_text, p_chunk_type);
+                t_iterator = new (nothrow) OXTTextChunkIterator_Grapheme(p_text, p_chunk_type);
             break;
-        case kMCChunkTypeCodepoint:
+        case kOXTChunkTypeCodepoint:
             if (p_range != nil)
-                t_iterator = new (nothrow) MCTextChunkIterator_Codepoint(p_text, p_chunk_type, *p_range);
+                t_iterator = new (nothrow) OXTTextChunkIterator_Codepoint(p_text, p_chunk_type, *p_range);
             else
-                t_iterator = new (nothrow) MCTextChunkIterator_Codepoint(p_text, p_chunk_type);
+                t_iterator = new (nothrow) OXTTextChunkIterator_Codepoint(p_text, p_chunk_type);
             break;
-        case kMCChunkTypeCodeunit:
+        case kOXTChunkTypeCodeunit:
             if (p_range != nil)
-                t_iterator = new (nothrow) MCTextChunkIterator_Codeunit(p_text, p_chunk_type, *p_range);
+                t_iterator = new (nothrow) OXTTextChunkIterator_Codeunit(p_text, p_chunk_type, *p_range);
             else
-                t_iterator = new (nothrow) MCTextChunkIterator_Codeunit(p_text, p_chunk_type);
+                t_iterator = new (nothrow) OXTTextChunkIterator_Codeunit(p_text, p_chunk_type);
             break;
         default:
-            MCAssert(false);
+            OXTAssert(false);
     }
     
     t_iterator -> SetOptions(p_options);
@@ -967,18 +967,18 @@ MCTextChunkIterator *MCChunkCreateTextChunkIterator(MCStringRef p_text, MCRange 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCChunkType MCChunkTypeSimplify(MCStringRef p_string, MCChunkType p_type)
+OXTChunkType OXTChunkTypeSimplify(OXTStringRef p_string, OXTChunkType p_type)
 {
     switch (p_type)
     {
-        case kMCChunkTypeCharacter:
-        case kMCChunkTypeCodepoint:
+        case kOXTChunkTypeCharacter:
+        case kOXTChunkTypeCodepoint:
             // OXT-Beyond: this has always been true of the strings with native
             // characters only, and has to stay so. The iterators give other answers
             // for a needle of more than one char: "bc" is among the codepoints of
             // "abc", and in Greek letters the same is false.
-            if (MCStringCanBeNative(p_string))
-                return kMCChunkTypeCodeunit;
+            if (OXTStringCanBeNative(p_string))
+                return kOXTChunkTypeCodeunit;
             break;
         default:
             break;
@@ -987,17 +987,17 @@ MCChunkType MCChunkTypeSimplify(MCStringRef p_string, MCChunkType p_type)
     return p_type;
 }
 
-MCChunkType MCChunkTypeFromCharChunkType(MCCharChunkType p_char_type)
+OXTChunkType OXTChunkTypeFromCharChunkType(OXTCharChunkType p_char_type)
 {
     switch (p_char_type)
     {
-        case kMCCharChunkTypeCodeunit:
-            return kMCChunkTypeCodeunit;
-        case kMCCharChunkTypeCodepoint:
-            return kMCChunkTypeCodepoint;
-        case kMCCharChunkTypeGrapheme:
-            return kMCChunkTypeCharacter;
+        case kOXTCharChunkTypeCodeunit:
+            return kOXTChunkTypeCodeunit;
+        case kOXTCharChunkTypeCodepoint:
+            return kOXTChunkTypeCodepoint;
+        case kOXTCharChunkTypeGrapheme:
+            return kOXTChunkTypeCharacter;
         default:
-            MCUnreachableReturn(kMCChunkTypeCharacter);
+            OXTUnreachableReturn(kOXTChunkTypeCharacter);
     }
 }

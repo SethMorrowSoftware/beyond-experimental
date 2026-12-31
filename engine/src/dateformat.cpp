@@ -69,9 +69,9 @@ char_t ascii_lowercase(char_t p_char)
 class Scanner
 {
 public:
-	Scanner(MCStringRef p_text, uindex_t p_offset)
-		: m_text(p_text != nil ? p_text : kMCEmptyString), m_native(MCStringGetNativeCharPtr(m_text)),
-		  m_length(MCStringGetLength(m_text)), offset(p_offset)
+	Scanner(OXTStringRef p_text, uindex_t p_offset)
+		: m_text(p_text != nil ? p_text : kOXTEmptyString), m_native(OXTStringGetNativeCharPtr(m_text)),
+		  m_length(OXTStringGetLength(m_text)), offset(p_offset)
 	{
 	}
 
@@ -93,7 +93,7 @@ public:
 			return '\0';
 		if (m_native != nil && m_native[p_offset] < 0x80)
 			return m_native[p_offset];
-		return MCStringGetCharAtIndex(m_text, p_offset);
+		return OXTStringGetCharAtIndex(m_text, p_offset);
 	}
 
 	unichar_t Char() const
@@ -119,13 +119,13 @@ public:
 	}
 
 	// Whether the word is next, in capital or small letters. If it is, it is passed
-	bool SkipWord(MCStringRef p_word)
+	bool SkipWord(OXTStringRef p_word)
 	{
-		if (MCStringIsEmpty(p_word))
+		if (OXTStringIsEmpty(p_word))
 			return false;
 
-		uindex_t t_length = MCStringGetLength(p_word);
-		const char_t *t_word = m_native != nil ? MCStringGetNativeCharPtr(p_word) : nil;
+		uindex_t t_length = OXTStringGetLength(p_word);
+		const char_t *t_word = m_native != nil ? OXTStringGetNativeCharPtr(p_word) : nil;
 		if (t_word != nil && offset < m_length)
 		{
 			// Most words are not it from the first letter on
@@ -134,13 +134,13 @@ public:
 				return false;
 		}
 
-		if (!MCStringSubstringContains(m_text, MCRangeMake(offset, t_length), p_word, kMCStringOptionCompareCaseless))
+		if (!OXTStringSubstringContains(m_text, OXTRangeMake(offset, t_length), p_word, kOXTStringOptionCompareCaseless))
 			return false;
 		offset += t_length;
 		return true;
 	}
 
-	bool SkipOneOf(const MCAutoStringRef *p_words, int4 p_count, int4& r_number)
+	bool SkipOneOf(const OXTAutoStringRef *p_words, int4 p_count, int4& r_number)
 	{
 		for (int4 i = 0; i < p_count; i++)
 			if (SkipWord(*p_words[i]))
@@ -174,7 +174,7 @@ public:
 	}
 
 private:
-	MCStringRef m_text;
+	OXTStringRef m_text;
 	// The characters of a text that has none but the system's
 	const char_t *m_native;
 	uindex_t m_length;
@@ -187,7 +187,7 @@ public:
 class Reader
 {
 public:
-	Reader(const MCDateTimeLocale& p_locale, MCStringRef p_format, int4 p_century_cutoff, bool p_loose, MCStringRef p_text, uindex_t p_offset)
+	Reader(const OXTDateTimeLocale& p_locale, OXTStringRef p_format, int4 p_century_cutoff, bool p_loose, OXTStringRef p_text, uindex_t p_offset)
 		: m_locale(p_locale), m_format(p_format, 0), m_text(p_text, p_offset), m_century_cutoff(p_century_cutoff),
 		  m_loose_parts(p_loose), m_loose_separators(p_loose)
 	{
@@ -222,7 +222,7 @@ public:
 	}
 
 	// What was read. Everything else stays as it is
-	void Give(uindex_t& r_offset, MCDateTime& x_datetime, int& x_items) const
+	void Give(uindex_t& r_offset, OXTDateTime& x_datetime, int& x_items) const
 	{
 		x_datetime . bias = m_datetime . bias;
 		if (Has(DATETIME_ITEM_YEAR))
@@ -276,13 +276,13 @@ private:
 
 	// MW-2007-09-11: [[ Bug 5293 ]] Fix the problem where you can't mix abbrev/long forms
 	//   of month names and weekday names.
-	bool SkipName(const MCAutoStringRef *p_names, const MCAutoStringRef *p_others, int4 p_count, int4& r_number)
+	bool SkipName(const OXTAutoStringRef *p_names, const OXTAutoStringRef *p_others, int4 p_count, int4& r_number)
 	{
 		return m_text . SkipOneOf(p_names, p_count, r_number) ||
 			   (m_loose_parts && m_text . SkipOneOf(p_others, p_count, r_number));
 	}
 
-	Part ReadWeekday(const MCAutoStringRef *p_names, const MCAutoStringRef *p_others)
+	Part ReadWeekday(const OXTAutoStringRef *p_names, const OXTAutoStringRef *p_others)
 	{
 		int4 t_weekday;
 		if (SkipName(p_names, p_others, 7, t_weekday))
@@ -290,7 +290,7 @@ private:
 		return m_loose_parts ? Part::kMissing : Part::kWrong;
 	}
 
-	Part ReadMonth(const MCAutoStringRef *p_names, const MCAutoStringRef *p_others)
+	Part ReadMonth(const OXTAutoStringRef *p_names, const OXTAutoStringRef *p_others)
 	{
 		if (!SkipName(p_names, p_others, 12, m_datetime . month))
 			return Part::kWrong;
@@ -313,7 +313,7 @@ private:
 	{
 		if (m_text . SkipWord(*m_locale . time_evening_suffix))
 			m_is_afternoon = true;
-		else if (!MCStringIsEmpty(*m_locale . time_morning_suffix) && !m_text . SkipWord(*m_locale . time_morning_suffix))
+		else if (!OXTStringIsEmpty(*m_locale . time_morning_suffix) && !m_text . SkipWord(*m_locale . time_morning_suffix))
 			return Part::kWrong;
 		return Part::kRead;
 	}
@@ -407,7 +407,7 @@ private:
 		return t_rest == 0 || t_rest == 2 || t_rest == 3 ? Part::kMissing : Part::kWrong;
 	}
 
-	const MCDateTimeLocale& m_locale;
+	const OXTDateTimeLocale& m_locale;
 	Scanner m_format;
 	Scanner m_text;
 	int4 m_century_cutoff;
@@ -416,7 +416,7 @@ private:
 	bool m_loose_parts;
 	bool m_loose_separators;
 
-	MCDateTime m_datetime = {};
+	OXTDateTime m_datetime = {};
 	int m_items = 0;
 	bool m_is_afternoon = false;
 };
@@ -430,7 +430,7 @@ public:
 		if (p_char >= 0x80)
 		{
 			Flush();
-			m_success = m_success && MCStringAppendChar(*m_text, p_char);
+			m_success = m_success && OXTStringAppendChar(*m_text, p_char);
 			return;
 		}
 		if (m_count == kSize)
@@ -438,21 +438,21 @@ public:
 		m_chars[m_count++] = (char_t)p_char;
 	}
 
-	void Text(MCStringRef p_text)
+	void Text(OXTStringRef p_text)
 	{
-		if (MCStringIsEmpty(p_text))
+		if (OXTStringIsEmpty(p_text))
 			return;
 
-		uindex_t t_length = MCStringGetLength(p_text);
-		const char_t *t_chars = MCStringGetNativeCharPtr(p_text);
+		uindex_t t_length = OXTStringGetLength(p_text);
+		const char_t *t_chars = OXTStringGetNativeCharPtr(p_text);
 		if (t_chars == nil || t_length > kSize - m_count)
 			Flush();
 		if (t_chars == nil || t_length > kSize)
 		{
-			m_success = m_success && MCStringAppend(*m_text, p_text);
+			m_success = m_success && OXTStringAppend(*m_text, p_text);
 			return;
 		}
-		MCMemoryCopy(m_chars + m_count, t_chars, t_length);
+		OXTMemoryCopy(m_chars + m_count, t_chars, t_length);
 		m_count += t_length;
 	}
 
@@ -481,43 +481,43 @@ public:
 			Char(t_digits[--t_count]);
 	}
 
-	bool Take(MCStringRef& r_text)
+	bool Take(OXTStringRef& r_text)
 	{
 		// (most texts are not longer than the array, and are made at once)
 		if (!m_text.IsSet() && m_success)
-			return MCStringCreateWithNativeChars(m_chars, m_count, r_text);
+			return OXTStringCreateWithNativeChars(m_chars, m_count, r_text);
 		Flush();
-		return m_success && MCStringCopy(*m_text, r_text);
+		return m_success && OXTStringCopy(*m_text, r_text);
 	}
 
 private:
 	void Flush()
 	{
 		if (!m_text.IsSet())
-			m_success = m_success && MCStringCreateMutable(0, &m_text);
-		m_success = m_success && MCStringAppendNativeChars(*m_text, m_chars, m_count);
+			m_success = m_success && OXTStringCreateMutable(0, &m_text);
+		m_success = m_success && OXTStringAppendNativeChars(*m_text, m_chars, m_count);
 		m_count = 0;
 	}
 
 	static const uindex_t kSize = 64;
 	char_t m_chars[kSize];
 	uindex_t m_count = 0;
-	MCAutoStringRef m_text;
+	OXTAutoStringRef m_text;
 	bool m_success = true;
 };
 
 // The number of the weekday, 1 for Sunday
-int4 weekday_of(const MCDateTime& p_datetime)
+int4 weekday_of(const OXTDateTime& p_datetime)
 {
-	return 1 + MCCalendar::WeekdayFromDays(MCCalendar::DaysFromCivil(p_datetime . year, p_datetime . month, p_datetime . day));
+	return 1 + OXTCalendar::WeekdayFromDays(OXTCalendar::DaysFromCivil(p_datetime . year, p_datetime . month, p_datetime . day));
 }
 
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCDateTimeRead(const MCDateTimeLocale& p_locale, MCStringRef p_format, int4 p_century_cutoff, bool p_loose,
-					MCStringRef p_text, uindex_t& x_offset, MCDateTime& x_datetime, int& x_items)
+bool OXTDateTimeRead(const OXTDateTimeLocale& p_locale, OXTStringRef p_format, int4 p_century_cutoff, bool p_loose,
+					OXTStringRef p_text, uindex_t& x_offset, OXTDateTime& x_datetime, int& x_items)
 {
 	Reader t_reader(p_locale, p_format, p_century_cutoff, p_loose, p_text, x_offset);
 	if (!t_reader . Read())
@@ -526,7 +526,7 @@ bool MCDateTimeRead(const MCDateTimeLocale& p_locale, MCStringRef p_format, int4
 	return true;
 }
 
-bool MCDateTimeWrite(const MCDateTimeLocale& p_locale, MCStringRef p_format, const MCDateTime& p_datetime, MCStringRef& r_text)
+bool OXTDateTimeWrite(const OXTDateTimeLocale& p_locale, OXTStringRef p_format, const OXTDateTime& p_datetime, OXTStringRef& r_text)
 {
 	Scanner t_format(p_format, 0);
 	if (t_format . Char() == '!' || t_format . Char() == '^')
@@ -579,12 +579,12 @@ bool MCDateTimeWrite(const MCDateTimeLocale& p_locale, MCStringRef p_format, con
 // Makes x_value one from 0 to p_range - 1, and gives the rest to the next larger unit
 static void carry_over(int4& x_value, int4 p_range, int4& x_next)
 {
-	int64_t t_carry = MCCalendar::FloorDiv(x_value, p_range);
+	int64_t t_carry = OXTCalendar::FloorDiv(x_value, p_range);
 	x_value = (int4)(x_value - t_carry * p_range);
 	x_next = (int4)(x_next + t_carry);
 }
 
-void MCDateTimeNormalize(MCDateTime& x_datetime)
+void OXTDateTimeNormalize(OXTDateTime& x_datetime)
 {
 	carry_over(x_datetime . second, 60, x_datetime . minute);
 	carry_over(x_datetime . minute, 60, x_datetime . hour);
@@ -595,17 +595,17 @@ void MCDateTimeNormalize(MCDateTime& x_datetime)
 
 	int64_t t_year;
 	int t_civil_month, t_civil_day;
-	MCCalendar::CivilFromDays(MCCalendar::DaysFromCivil(x_datetime . year, t_month + 1, x_datetime . day),
+	OXTCalendar::CivilFromDays(OXTCalendar::DaysFromCivil(x_datetime . year, t_month + 1, x_datetime . day),
 							  t_year, t_civil_month, t_civil_day);
 	x_datetime . year = (int4)t_year;
 	x_datetime . month = t_civil_month;
 	x_datetime . day = t_civil_day;
 }
 
-bool MCDateTimeIsValid(const MCDateTime& p_datetime)
+bool OXTDateTimeIsValid(const OXTDateTime& p_datetime)
 {
 	return p_datetime . month >= 1 && p_datetime . month <= 12 &&
-			p_datetime . day >= 1 && p_datetime . day <= MCCalendar::DaysInMonth(p_datetime . year, p_datetime . month) &&
+			p_datetime . day >= 1 && p_datetime . day <= OXTCalendar::DaysInMonth(p_datetime . year, p_datetime . month) &&
 			p_datetime . hour >= 0 && p_datetime . hour <= 23 &&
 			p_datetime . minute >= 0 && p_datetime . minute <= 59 &&
 			p_datetime . second >= 0 && p_datetime . second <= 59;
@@ -615,15 +615,15 @@ bool MCDateTimeIsValid(const MCDateTime& p_datetime)
 
 // The code for so many of a letter: "" if there is none, and nil if the letter stands for
 // itself
-static const char *code_for_letters(MCDateTimePattern p_kind, unichar_t p_letter, uindex_t p_count)
+static const char *code_for_letters(OXTDateTimePattern p_kind, unichar_t p_letter, uindex_t p_count)
 {
 	// Windows has no more than two digits of an hour, and leaves out what it does not know;
 	// macOS has no letter that it does not know
-	const bool t_is_unicode = p_kind == MCDateTimePattern::kUnicode;
+	const bool t_is_unicode = p_kind == OXTDateTimePattern::kUnicode;
 	const bool t_one = p_count == 1;
 	const bool t_two = p_count == 2 || (t_is_unicode && p_count > 2);
 
-	if (p_kind != MCDateTimePattern::kWindowsTime)
+	if (p_kind != OXTDateTimePattern::kWindowsTime)
 	{
 		switch (p_letter)
 		{
@@ -644,7 +644,7 @@ static const char *code_for_letters(MCDateTimePattern p_kind, unichar_t p_letter
 		}
 	}
 
-	if (p_kind != MCDateTimePattern::kWindowsDate)
+	if (p_kind != OXTDateTimePattern::kWindowsDate)
 	{
 		switch (p_letter)
 		{
@@ -657,7 +657,7 @@ static const char *code_for_letters(MCDateTimePattern p_kind, unichar_t p_letter
 		}
 	}
 
-	if (p_kind == MCDateTimePattern::kWindowsTime && p_letter == 't')
+	if (p_kind == OXTDateTimePattern::kWindowsTime && p_letter == 't')
 		return "%p";
 
 	if (t_is_unicode)
@@ -682,7 +682,7 @@ static const char *code_for_letters(MCDateTimePattern p_kind, unichar_t p_letter
 	return nil;
 }
 
-bool MCDateTimeFormatFromPattern(MCDateTimePattern p_kind, MCStringRef p_pattern, const char *p_exact, MCStringRef& r_format)
+bool OXTDateTimeFormatFromPattern(OXTDateTimePattern p_kind, OXTStringRef p_pattern, const char *p_exact, OXTStringRef& r_format)
 {
 	Writer t_format;
 	for (; *p_exact != '\0'; p_exact++)
@@ -718,11 +718,11 @@ bool MCDateTimeFormatFromPattern(MCDateTimePattern p_kind, MCStringRef p_pattern
 
 		// The narrow space that macOS 13 and later have before AM and PM is the plain one that
 		// scripts look for, and that was there before
-		if (p_kind == MCDateTimePattern::kUnicode && t_char == 0x202F)
+		if (p_kind == OXTDateTimePattern::kUnicode && t_char == 0x202F)
 			t_char = ' ';
 
 		// A part that dates and times do not have here, such as the week
-		if (p_kind == MCDateTimePattern::kUnicode && is_pattern_letter(t_char))
+		if (p_kind == OXTDateTimePattern::kUnicode && is_pattern_letter(t_char))
 			return false;
 
 		for (; t_count > 0; t_count--)

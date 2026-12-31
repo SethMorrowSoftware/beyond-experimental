@@ -15,7 +15,11 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#if !defined(__MCS_SYSTEM_H_INSIDE__)
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#if !defined(__OXTS_SYSTEM_H_INSIDE__)
 #	error "Only <foundation-system.h> can be included directly"
 #endif
 
@@ -23,17 +27,17 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * System error handling
  * ================================================================ */
 
-/* The MCSError library provides an API for accessing and resetting
+/* The OXTSError library provides an API for accessing and resetting
  * the system error status.  This is to support standardized use of
  * the POSIX and Win32 APIs.
  */
 
 /* Reset or clear the current system error state. */
-MC_DLLEXPORT void MCSErrorReset (void);
+OXT_DLLEXPORT void OXTSErrorReset (void);
 
 /* Get the platform-dependent numeric code corresponding to the
  * current system error. */
-MC_DLLEXPORT uint32_t MCSErrorGetCode (void);
+OXT_DLLEXPORT uint32_t OXTSErrorGetCode (void);
 
 /* Get a platform-dependent string describing a system error code. */
-MC_DLLEXPORT bool MCSErrorGetDescription (uint32_t p_code, MCStringRef& r_description);
+OXT_DLLEXPORT bool OXTSErrorGetDescription (uint32_t p_code, OXTStringRef& r_description);

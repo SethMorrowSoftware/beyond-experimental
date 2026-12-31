@@ -107,27 +107,27 @@ static const uint2 mc_icons[HC_NICONS] =
 
 // What the import of the last HyperCard stack met, a line for each thing: the
 // hcImportStat. It is nil until there is something to tell.
-static MCStringRef s_import_status;
+static OXTStringRef s_import_status;
 
-void MCHyperCardInitialize(void)
+void OXTHyperCardInitialize(void)
 {
 	s_import_status = nil;
 }
 
-void MCHyperCardFinalize(void)
+void OXTHyperCardFinalize(void)
 {
-	MCValueRelease(s_import_status);
+	OXTValueRelease(s_import_status);
 	s_import_status = nil;
 }
 
-MCStringRef MCHyperCardGetImportStatus(void)
+OXTStringRef OXTHyperCardGetImportStatus(void)
 {
-	return s_import_status != nil ? s_import_status : kMCEmptyString;
+	return s_import_status != nil ? s_import_status : kOXTEmptyString;
 }
 
-void MCHyperCardSetImportStatus(MCStringRef p_status)
+void OXTHyperCardSetImportStatus(OXTStringRef p_status)
 {
-	MCValueAssign(s_import_status, p_status);
+	OXTValueAssign(s_import_status, p_status);
 }
 
 void hcstat_append(const char *msg, ...)
@@ -135,26 +135,26 @@ void hcstat_append(const char *msg, ...)
 	// Build the new message string (msg is printf format string)
 	va_list t_args;
 	va_start(t_args, msg);
-	MCAutoStringRef t_new_line;
-	/* UNCHECKED */ MCStringFormatV(&t_new_line, msg, t_args);
+	OXTAutoStringRef t_new_line;
+	/* UNCHECKED */ OXTStringFormatV(&t_new_line, msg, t_args);
 	va_end(t_args);
 	
 	// Turn the current status stringref into a mutable stringref
-	MCAutoStringRef t_mutable_hcstat;
-	/* UNCHECKED */ MCStringMutableCopyAndRelease(s_import_status, &t_mutable_hcstat);
+	OXTAutoStringRef t_mutable_hcstat;
+	/* UNCHECKED */ OXTStringMutableCopyAndRelease(s_import_status, &t_mutable_hcstat);
 
 	// If the string isn't empty, it needs a return char
-	if (!MCStringIsEmpty(*t_mutable_hcstat))
-		/* UNCHECKED */ MCStringAppendChar(*t_mutable_hcstat, '\n');
+	if (!OXTStringIsEmpty(*t_mutable_hcstat))
+		/* UNCHECKED */ OXTStringAppendChar(*t_mutable_hcstat, '\n');
 
 	// Append the new line
-	/* UNCHECKED */ MCStringAppend(*t_mutable_hcstat, *t_new_line);
+	/* UNCHECKED */ OXTStringAppend(*t_mutable_hcstat, *t_new_line);
 
 	// We've released the previous status above so just copy as immutable into it.
-	/* UNCHECKED */ MCStringCopy(*t_mutable_hcstat, s_import_status);
+	/* UNCHECKED */ OXTStringCopy(*t_mutable_hcstat, s_import_status);
 }
 
-static uint32_t MCHCBitmapStride(uint32_t p_width)
+static uint32_t OXTHCBitmapStride(uint32_t p_width)
 {
 	// rows are padded to a multiple of 4 bytes
 	return ((p_width + 31) & ~0x1F ) / 8;
@@ -212,9 +212,9 @@ static bool convert_hcbitmap_data(const uint1 *sptr, uint4 p_length, uint2 width
 	uint8_t *t_data;
 	uint32_t t_stride;
 
-	t_stride = MCHCBitmapStride(width);
+	t_stride = OXTHCBitmapStride(width);
 
-	if (!MCMemoryNewArray(t_stride * height + 1, t_data))
+	if (!OXTMemoryNewArray(t_stride * height + 1, t_data))
 		return false;
 
 	r_bitmapdata = t_data;
@@ -377,7 +377,7 @@ static uint2 convert_style(uint2 istyle)
 	if (istyle != 0xFFFF)
 	{
 		if (istyle & HC_TSTYLE_BOLD)
-			ostyle = (FE_NORMAL << 4) + MCFW_BOLD;
+			ostyle = (FE_NORMAL << 4) + OXTFW_BOLD;
 		if (istyle & HC_TSTYLE_ITALIC)
 			ostyle |= FA_ITALIC;
 		if (istyle & HC_TSTYLE_UNDERLINE)
@@ -392,12 +392,12 @@ static uint2 convert_style(uint2 istyle)
 // convert_script keep them MacRoman (with line ends and HyperTalk's
 // operators changed), and hc_string and hc_name decode them, so each comes
 // in as the character HyperCard showed on every platform. (Off the Mac the
-// importer used to translate the bytes with MCisotranslations, which goes
+// importer used to translate the bytes with OXTisotranslations, which goes
 // from native to MacRoman, the wrong way, so a curly quote came in as "n"
 // with a tilde; Windows-1252 and ISO 8859-1, the native encodings there,
 // have no place for some MacRoman characters at all.) One MacRoman byte
 // is one character, so the offsets of style runs stay right.
-// (libfoundation decodes kMCStringEncodingMacRoman only on the Mac, so the
+// (libfoundation decodes kOXTStringEncodingMacRoman only on the Mac, so the
 // importer has its own table: the upper half of MacRoman, as Apple's
 // ROMAN.TXT maps it and libfoundation's MacRoman table does.)
 #ifndef _MACOSX
@@ -417,13 +417,13 @@ static const unichar_t kHcMacRomanUpper[128] =
 };
 #endif
 
-static bool hc_string(const char *p_macroman, uindex_t p_length, MCStringRef &r_string)
+static bool hc_string(const char *p_macroman, uindex_t p_length, OXTStringRef &r_string)
 {
 #ifdef _MACOSX
 	// MacRoman is native: as before
-	return MCStringCreateWithNativeChars((const char_t *)p_macroman, p_length, r_string);
+	return OXTStringCreateWithNativeChars((const char_t *)p_macroman, p_length, r_string);
 #else
-	MCAutoArray<unichar_t> t_chars;
+	OXTAutoArray<unichar_t> t_chars;
 	if (!t_chars.New(p_length))
 		return false;
 	for (uindex_t i = 0; i < p_length; i++)
@@ -431,20 +431,20 @@ static bool hc_string(const char *p_macroman, uindex_t p_length, MCStringRef &r_
 		uint1 t_byte = (uint1)p_macroman[i];
 		t_chars[i] = t_byte < 0x80 ? (unichar_t)t_byte : kHcMacRomanUpper[t_byte - 0x80];
 	}
-	return MCStringCreateWithChars(t_chars.Ptr(), p_length, r_string);
+	return OXTStringCreateWithChars(t_chars.Ptr(), p_length, r_string);
 #endif
 }
 
-static bool hc_string(const char *p_macroman, MCStringRef &r_string)
+static bool hc_string(const char *p_macroman, OXTStringRef &r_string)
 {
 	return hc_string(p_macroman, strlen(p_macroman), r_string);
 }
 
-static void hc_setname(MCObject *p_object, const char *p_macroman)
+static void hc_setname(OXTObject *p_object, const char *p_macroman)
 {
-	MCAutoStringRef t_string;
-	MCNewAutoNameRef t_name;
-	if (hc_string(p_macroman, &t_string) && MCNameCreate(*t_string, &t_name))
+	OXTAutoStringRef t_string;
+	OXTNewAutoNameRef t_name;
+	if (hc_string(p_macroman, &t_string) && OXTNameCreate(*t_string, &t_name))
 		p_object->setname(*t_name);
 }
 
@@ -471,7 +471,7 @@ static char *convert_script(const char *string)
 {
 	if (!*string)
 		return NULL;
-	s_hc_instruments |= MCHcInstrumentsNamedIn(string);
+	s_hc_instruments |= OXTHcInstrumentsNamedIn(string);
 
 	const uint1 *sptr = (const uint1 *)string;
 	uint2 conversions = 0;
@@ -562,55 +562,55 @@ static void hc_read_name_and_script(const char *sptr, uint4 p_avail, uint4 p_gap
 }
 
 // Read a part's rectangle (top, left, bottom, right at offset 6).
-static MCRectangle hc_read_part_rect(const char *sptr)
+static OXTRectangle hc_read_part_rect(const char *sptr)
 {
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	int4 t_top = hc_get_int2(&sptr[6]);
 	int4 t_left = hc_get_int2(&sptr[8]);
 	int4 t_bottom = hc_get_int2(&sptr[10]);
 	int4 t_right = hc_get_int2(&sptr[12]);
 	t_rect.x = t_left;
 	t_rect.y = t_top;
-	t_rect.width = MCU_max(t_right - t_left + 1, 0);
-	t_rect.height = MCU_max(t_bottom - t_top + 1, 0);
+	t_rect.width = OXTU_max(t_right - t_left + 1, 0);
+	t_rect.height = OXTU_max(t_bottom - t_top + 1, 0);
 	return t_rect;
 }
 
-static MCHcfield *findfield(MCHcfield *flist, uint2 fid)
+static OXTHcfield *findfield(OXTHcfield *flist, uint2 fid)
 {
 	if (flist != NULL)
 	{
-		MCHcfield *fptr = flist;
+		OXTHcfield *fptr = flist;
 		do
 		{
 			if (fptr->id == fid)
 				return fptr;
-			fptr = (MCHcfield *)fptr->next();
+			fptr = (OXTHcfield *)fptr->next();
 		}
 		while (fptr != flist);
 	}
 	return NULL;
 }
 
-static MCHcbutton *findbutton(MCHcbutton *blist, uint2 bid)
+static OXTHcbutton *findbutton(OXTHcbutton *blist, uint2 bid)
 {
 	if (blist != NULL)
 	{
-		MCHcbutton *bptr = blist;
+		OXTHcbutton *bptr = blist;
 		do
 		{
 			if (bptr->id == bid)
 				return bptr;
-			bptr = (MCHcbutton *)bptr->next();
+			bptr = (OXTHcbutton *)bptr->next();
 		}
 		while (bptr != blist);
 	}
 	return NULL;
 }
 
-MCHcsnd::MCHcsnd()
+OXTHcsnd::OXTHcsnd()
 {
-    m_name = MCValueRetain(kMCEmptyName);
+    m_name = OXTValueRetain(kOXTEmptyName);
 	data = NULL;
 	size = 0;
 	rate = 0;
@@ -619,9 +619,9 @@ MCHcsnd::MCHcsnd()
 	refusal = NULL;
 }
 
-MCHcsnd::~MCHcsnd()
+OXTHcsnd::~OXTHcsnd()
 {
-    MCValueRelease(m_name);
+    OXTValueRelease(m_name);
 	if (data != NULL)
 		delete[] data;
 }
@@ -669,8 +669,8 @@ static void hc_decode_ima4(const uint1 *p_src, uint4 p_packets, uint2 p_channels
 				if (t_code & 1)
 					t_diff += t_step >> 2;
 				t_predictor += (t_code & 8) ? -t_diff : t_diff;
-				t_predictor = MCU_max((int32_t)-32768, MCU_min(t_predictor, (int32_t)32767));
-				t_index = MCU_max((int32_t)0, MCU_min(t_index + kHcImaIndexes[t_code & 7], (int32_t)88));
+				t_predictor = OXTU_max((int32_t)-32768, OXTU_min(t_predictor, (int32_t)32767));
+				t_index = OXTU_max((int32_t)0, OXTU_min(t_index + kHcImaIndexes[t_code & 7], (int32_t)88));
 				uint1 *t_out = r_dst + ((p * 64 + n) * p_channels + c) * 2;
 				t_out[0] = (uint1)((t_predictor >> 8) & 0xFF);
 				t_out[1] = (uint1)(t_predictor & 0xFF);
@@ -685,11 +685,11 @@ static void hc_decode_ima4(const uint1 *p_src, uint4 p_packets, uint2 p_channels
 // mono, the only one imported before), the extended header (encode 0xFF:
 // 8 or 16 bits, one or two channels) and the compressed header (encode
 // 0xFE: IMA 4:1 is imported; MACE 3:1 and 6:1 are not yet, and are logged).
-Boolean MCHcsnd::import(uint4 inid, MCNameRef inname, char *sptr, uint4 p_length)
+Boolean OXTHcsnd::import(uint4 inid, OXTNameRef inname, char *sptr, uint4 p_length)
 {
 	id = inid;
-	maxid = MCU_max((uint4)id, maxid);
-    MCValueAssign(m_name, inname);
+	maxid = OXTU_max((uint4)id, maxid);
+    OXTValueAssign(m_name, inname);
 	if (p_length < 4)
 		return False;
 	uint2 type = hc_get_uint2(sptr);
@@ -749,7 +749,7 @@ Boolean MCHcsnd::import(uint4 inid, MCNameRef inname, char *sptr, uint4 p_length
 }
 
 // The extended and compressed headers: 64 bytes, then the samples.
-Boolean MCHcsnd::importextended(const char *sptr, uint4 p_length, uint4 hsize, uint1 p_encode)
+Boolean OXTHcsnd::importextended(const char *sptr, uint4 p_length, uint4 hsize, uint1 p_encode)
 {
 	if (p_length - hsize < 64)
 	{
@@ -824,9 +824,9 @@ Boolean MCHcsnd::importextended(const char *sptr, uint4 p_length, uint4 hsize, u
 	return False;
 }
 
-MCAudioClip *MCHcsnd::build()
+OXTAudioClip *OXTHcsnd::build()
 {
-	MCAudioClip *aptr = new (nothrow) MCAudioClip;
+	OXTAudioClip *aptr = new (nothrow) OXTAudioClip;
 	aptr->size = size;
     aptr->setname(m_name);
 	aptr->samples = (int1 *)data;
@@ -838,7 +838,7 @@ MCAudioClip *MCHcsnd::build()
 	return aptr;
 }
 
-MCHctext::MCHctext()
+OXTHctext::OXTHctext()
 {
 	card = False;
 	atts = NULL;
@@ -846,7 +846,7 @@ MCHctext::MCHctext()
 	string = NULL;
 }
 
-MCHctext::~MCHctext()
+OXTHctext::~OXTHctext()
 {
 	delete[] atts;
 	delete[] string;
@@ -854,7 +854,7 @@ MCHctext::~MCHctext()
 
 // Parse one content record of a card or background block, given the bytes
 // left in the block, and return the record's length in r_length.
-IO_stat MCHctext::parse(char *sptr, uint4 p_avail, uint4 &r_length)
+IO_stat OXTHctext::parse(char *sptr, uint4 p_avail, uint4 &r_length)
 {
 	if (p_avail < 2)
 		return IO_ERROR;
@@ -869,14 +869,14 @@ IO_stat MCHctext::parse(char *sptr, uint4 p_avail, uint4 &r_length)
 	if (version == 1)
 	{
 		string = convert_string(&sptr[2]);
-		r_length = MCU_min((uint4)strlen(&sptr[2]) + 3, p_avail);
+		r_length = OXTU_min((uint4)strlen(&sptr[2]) + 3, p_avail);
 	}
 	else
 	{
 		if (p_avail < 4)
 			return IO_ERROR;
 		uint4 tsize = hc_get_uint2(&sptr[2]);
-		r_length = MCU_min(((tsize + 1) & ~0x01) + 4, p_avail);
+		r_length = OXTU_min(((tsize + 1) & ~0x01) + 4, p_avail);
 		if (tsize > p_avail - 4)
 			tsize = p_avail - 4;
 		uint4 offset;
@@ -924,21 +924,21 @@ IO_stat MCHctext::parse(char *sptr, uint4 p_avail, uint4 &r_length)
 	return IO_NORMAL;
 }
 
-MCCdata *MCHctext::buildf(MCHcstak *hcsptr, MCField *parent)
+OXTCdata *OXTHctext::buildf(OXTHcstak *hcsptr, OXTField *parent)
 {
-	MCCdata *fptr = new (nothrow) MCCdata(cid);
+	OXTCdata *fptr = new (nothrow) OXTCdata(cid);
 	if (string == NULL)
-		string = MCU_empty();
+		string = OXTU_empty();
 	// The style runs: pairs of (offset in the text, style id), the last
 	// followed by the length of the text. A run covers its offset up to the
 	// next run's, across line ends, so each line takes the part of each run
 	// that falls inside it. (The old walk never left the first run of the
 	// last line, so a one-line field kept only its first style.)
 	char *eptr = string;
-	MCParagraph *paragraphs = NULL;
+	OXTParagraph *paragraphs = NULL;
 	uint4 t_line_start = 0;
 
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	do
 	{
 		char *sptr = eptr;
@@ -946,16 +946,16 @@ MCCdata *MCHctext::buildf(MCHcstak *hcsptr, MCField *parent)
 		if (eptr != NULL)
 			*eptr++ = '\0';
 		uint2 length = strlen(sptr);
-		MCParagraph *pgptr = new (nothrow) MCParagraph;
+		OXTParagraph *pgptr = new (nothrow) OXTParagraph;
 		pgptr->setparent(parent);
-		MCAutoStringRef t_string;
+		OXTAutoStringRef t_string;
 		/* UNCHECKED */ hc_string(sptr, length, &t_string);
 		pgptr->settext(*t_string);
 		pgptr->appendto(paragraphs);
 		for (uint2 r = 0 ; r < nruns ; r++)
 		{
-			uint4 t_from = MCU_max((uint4)atts[r * 2], t_line_start);
-			uint4 t_to = MCU_min((uint4)atts[r * 2 + 2], t_line_start + length);
+			uint4 t_from = OXTU_max((uint4)atts[r * 2], t_line_start);
+			uint4 t_to = OXTU_min((uint4)atts[r * 2 + 2], t_line_start + length);
 			if (t_from >= t_to)
 				continue;
 			integer_t t_first = (integer_t)(t_from - t_line_start);
@@ -966,8 +966,8 @@ MCCdata *MCHctext::buildf(MCHcstak *hcsptr, MCField *parent)
 			hcsptr->getatts(atts[r * 2 + 1], tname, tsize, tstyle);
 			if (tname != NULL)
 			{
-				MCAutoStringRef t_fontname;
-				MCStringCreateWithCString(tname, &t_fontname);
+				OXTAutoStringRef t_fontname;
+				OXTStringCreateWithCString(tname, &t_fontname);
 				pgptr -> SetTextFontOfCharChunk(ctxt, t_first, t_last, *t_fontname);
 			}
 			if (tsize != 0xFFFF)
@@ -978,7 +978,7 @@ MCCdata *MCHctext::buildf(MCHcstak *hcsptr, MCField *parent)
 			}
 			if (tstyle != FA_DEFAULT_STYLE)
 			{
-				MCInterfaceTextStyle t_style;
+				OXTInterfaceTextStyle t_style;
 				t_style . style = tstyle;
 				pgptr -> SetTextStyleOfCharChunk(ctxt, t_first, t_last, t_style);
 			}
@@ -991,42 +991,42 @@ MCCdata *MCHctext::buildf(MCHcstak *hcsptr, MCField *parent)
 	return fptr;
 }
 
-MCCdata *MCHctext::buildb()
+OXTCdata *OXTHctext::buildb()
 {
-	MCCdata *bptr = new (nothrow) MCCdata(cid);
+	OXTCdata *bptr = new (nothrow) OXTCdata(cid);
 	// A record too short to hold any text (a damaged block's) has none,
 	// as buildf and buildm already allow for: it is not highlighted.
 	bptr->setset(string != NULL && string[0] == '1');
 	return bptr;
 }
 
-char *MCHctext::buildm()
+char *OXTHctext::buildm()
 {
 	char *tstring = string;
 	string = NULL;
 	return tstring;
 }
 
-MCHcfield::MCHcfield()
+OXTHcfield::OXTHcfield()
 {
 	name = NULL;
 	script = NULL;
 	text = NULL;
 }
 
-MCHcfield::~MCHcfield()
+OXTHcfield::~OXTHcfield()
 {
 	delete[] name;
 	delete[] script;
 	while (text != NULL)
 	{
-		MCHctext *tptr = text->remove
+		OXTHctext *tptr = text->remove
 		                 (text);
 		delete tptr;
 	}
 }
 
-IO_stat MCHcfield::parse(char *sptr, uint4 p_size)
+IO_stat OXTHcfield::parse(char *sptr, uint4 p_size)
 {
 	if (p_size < 30)
 		return IO_ERROR;
@@ -1044,9 +1044,9 @@ IO_stat MCHcfield::parse(char *sptr, uint4 p_size)
 	return IO_NORMAL;
 }
 
-MCControl *MCHcfield::build(MCHcstak *hcsptr, MCStack *sptr)
+OXTControl *OXTHcfield::build(OXTHcstak *hcsptr, OXTStack *sptr)
 {
-	MCField *fptr = (MCField *)MCTemplatesGetField()->clone(False, OP_NONE, false);
+	OXTField *fptr = (OXTField *)OXTTemplatesGetField()->clone(False, OP_NONE, false);
 	fptr->parent = sptr;
 	if (name != NULL)
 		hc_setname(fptr, name);
@@ -1055,7 +1055,7 @@ MCControl *MCHcfield::build(MCHcstak *hcsptr, MCStack *sptr)
 	fptr->obj_id = ++maxid;
 	if (script != NULL)
 	{
-		MCAutoStringRef t_script;
+		OXTAutoStringRef t_script;
 		if (hc_string(script, &t_script))
 			fptr->setscript(*t_script);
 		delete[] script;
@@ -1071,8 +1071,8 @@ MCControl *MCHcfield::build(MCHcstak *hcsptr, MCStack *sptr)
 			fontname = HC_DEFAULT_TEXT_FONT;
 
 		// MW-2012-02-17: [[ LogFonts ]] Set the font attributes of the object.
-        MCAutoStringRef t_fontname;
-        /* UNCHECKED */ MCStringCreateWithCString(fontname, &t_fontname);
+        OXTAutoStringRef t_fontname;
+        /* UNCHECKED */ OXTStringCreateWithCString(fontname, &t_fontname);
 		fptr -> setfontattrs(*t_fontname, tsize, tstyle);
 	}
 	fptr->flags &= ~(F_STYLE | F_DISPLAY_STYLE | F_SHOW_LINES | F_LOCK_TEXT
@@ -1090,7 +1090,7 @@ MCControl *MCHcfield::build(MCHcstak *hcsptr, MCStack *sptr)
 	}
 
 	if (!(fptr->flags & F_LOCK_TEXT))
-		rect = MCU_reduce_rect(rect, -MCfocuswidth);
+		rect = OXTU_reduce_rect(rect, -OXTfocuswidth);
 	else
 		fptr->flags &= ~F_TRAVERSAL_ON;
 
@@ -1151,7 +1151,7 @@ MCControl *MCHcfield::build(MCHcstak *hcsptr, MCStack *sptr)
 		if (!(fptr->flags & F_VSCROLLBAR))
 		{
 			fptr->flags |= F_VSCROLLBAR;
-			fptr->vscrollbar = new (nothrow) MCScrollbar(*MCTemplatesGetScrollbar());
+			fptr->vscrollbar = new (nothrow) OXTScrollbar(*OXTTemplatesGetScrollbar());
 			fptr->vscrollbar->setparent(fptr);
 			fptr->vscrollbar->allowmessages(False);
 			fptr->vscrollbar->setflag(False, F_TRAVERSAL_ON);
@@ -1162,45 +1162,45 @@ MCControl *MCHcfield::build(MCHcstak *hcsptr, MCStack *sptr)
 	if (hctstyle & HC_TSTYLE_OUTLINE)
 	{
 		fptr->ncolors = 1;
-		// OXT-Beyond: an array of one, which MCObject frees with delete[]
-		fptr->colors = new (nothrow) MCColor[1];
+		// OXT-Beyond: an array of one, which OXTObject frees with delete[]
+		fptr->colors = new (nothrow) OXTColor[1];
 		fptr->colors[0].red = fptr->colors[0].green
 		                      = fptr->colors[0].blue = MAXUINT2;
-		fptr->colornames = new (nothrow) MCStringRef[1];
+		fptr->colornames = new (nothrow) OXTStringRef[1];
 		fptr->colornames[0] = nil;
 		fptr->dflags |= DF_FORE_COLOR;
 	}
 	while (text != NULL)
 	{
-		MCHctext *tptr = text->remove
+		OXTHctext *tptr = text->remove
 		                 (text);
-		MCCdata *newfdata = tptr->buildf(hcsptr, fptr);
+		OXTCdata *newfdata = tptr->buildf(hcsptr, fptr);
 		newfdata->appendto(fptr->fdata);
 		delete tptr;
 	}
 	return fptr;
 }
 
-MCHcbutton::MCHcbutton()
+OXTHcbutton::OXTHcbutton()
 {
 	name = NULL;
 	script = NULL;
 	text = NULL;
 }
 
-MCHcbutton::~MCHcbutton()
+OXTHcbutton::~OXTHcbutton()
 {
 	delete[] name;
 	delete[] script;
 	while (text != NULL)
 	{
-		MCHctext *tptr = text->remove
+		OXTHctext *tptr = text->remove
 		                 (text);
 		delete tptr;
 	}
 }
 
-IO_stat MCHcbutton::parse(char *sptr, uint4 p_size)
+IO_stat OXTHcbutton::parse(char *sptr, uint4 p_size)
 {
 	if (p_size < 30)
 		return IO_ERROR;
@@ -1219,9 +1219,9 @@ IO_stat MCHcbutton::parse(char *sptr, uint4 p_size)
 	return IO_NORMAL;
 }
 
-MCControl *MCHcbutton::build(MCHcstak *hcsptr, MCStack *sptr)
+OXTControl *OXTHcbutton::build(OXTHcstak *hcsptr, OXTStack *sptr)
 {
-	MCButton *bptr = (MCButton *)MCTemplatesGetButton()->clone(False, OP_NONE, false);
+	OXTButton *bptr = (OXTButton *)OXTTemplatesGetButton()->clone(False, OP_NONE, false);
 	bptr->parent = sptr;
 	if (name != NULL)
 		hc_setname(bptr, name);
@@ -1231,7 +1231,7 @@ MCControl *MCHcbutton::build(MCHcstak *hcsptr, MCStack *sptr)
 	bptr->rect = rect;
 	if (script != NULL)
 	{
-		MCAutoStringRef t_script;
+		OXTAutoStringRef t_script;
 		if (hc_string(script, &t_script))
 			bptr->setscript(*t_script);
 		delete[] script;
@@ -1253,27 +1253,27 @@ MCControl *MCHcbutton::build(MCHcstak *hcsptr, MCStack *sptr)
 		bptr->flags |= F_DISABLED;
 	while (text != NULL)
 	{
-		MCHctext *tptr = text->remove
+		OXTHctext *tptr = text->remove
 		                 (text);
 		if (!(bptr->flags & F_SHARED_HILITE) && tptr->cid != 0)
 		{
-			MCCdata *newbdata = tptr->buildb();
+			OXTCdata *newbdata = tptr->buildb();
 			newbdata->appendto(bptr->bdata);
 		}
 		else
 		{
-			MCStringRef t_menustring = nil;
+			OXTStringRef t_menustring = nil;
 			char *t_menu = tptr->buildm();
 			/* UNCHECKED */ hc_string(t_menu != NULL ? t_menu : "", t_menustring);
 			delete[] t_menu;
-			MCValueAssign(bptr->menustring, t_menustring);
-			// OXT-Beyond: with the flag, as MCButton::SetText has it: save
+			OXTValueAssign(bptr->menustring, t_menustring);
+			// OXT-Beyond: with the flag, as OXTButton::SetText has it: save
 			// writes the text, and the choice of a pop-up menu, only then
-			if (!MCStringIsEmpty(t_menustring))
+			if (!OXTStringIsEmpty(t_menustring))
 				bptr->flags |= F_MENU_STRING;
 			else
 				bptr->flags &= ~F_MENU_STRING;
-			MCValueRelease(t_menustring);
+			OXTValueRelease(t_menustring);
 		}
 		delete tptr;
 	}
@@ -1350,7 +1350,7 @@ MCControl *MCHcbutton::build(MCHcstak *hcsptr, MCStack *sptr)
 		bptr->flags |= F_SHOW_ICON;
 
 		// MW-2012-02-17: [[ LogFonts ]] Set the font attributes of the object.
-		bptr -> setfontattrs(MCSTR("textfont"), 9, FA_DEFAULT_STYLE);
+		bptr -> setfontattrs(OXTSTR("textfont"), 9, FA_DEFAULT_STYLE);
 		bptr -> fontheight = 12;
 	}
 	else
@@ -1364,57 +1364,57 @@ MCControl *MCHcbutton::build(MCHcstak *hcsptr, MCStack *sptr)
 				fontname = HC_DEFAULT_TEXT_FONT;
 
 			// MW-2012-02-17: [[ LogFonts ]] Set the font attributes of the object.
-            MCAutoStringRef t_fontname;
-            /* UNCHECKED */ MCStringCreateWithCString(fontname, &t_fontname);
+            OXTAutoStringRef t_fontname;
+            /* UNCHECKED */ OXTStringCreateWithCString(fontname, &t_fontname);
 			bptr -> setfontattrs(*t_fontname, tsize, tstyle);
 		}
 	}
 	if (hctstyle & HC_TSTYLE_OUTLINE)
 	{
 		bptr->ncolors = 1;
-		// OXT-Beyond: an array of one, which MCObject frees with delete[]
-		bptr->colors = new (nothrow) MCColor[1];
+		// OXT-Beyond: an array of one, which OXTObject frees with delete[]
+		bptr->colors = new (nothrow) OXTColor[1];
 		bptr->colors[0].red = bptr->colors[0].green = bptr->colors[0].blue = MAXUINT2;
-		bptr->colornames = new (nothrow) MCStringRef[1];
+		bptr->colornames = new (nothrow) OXTStringRef[1];
 		bptr->colornames[0] = nil;
 		bptr->dflags |= DF_FORE_COLOR;
 	}
 	if (bptr->flags & F_SHARED_HILITE)
 	{
-		MCCdata *newbdata = new (nothrow) MCCdata(0);
+		OXTCdata *newbdata = new (nothrow) OXTCdata(0);
 		newbdata->setset(atts & HC_B_HILITED);
 		newbdata->appendto(bptr->bdata);
 	}
 	return bptr;
 }
 
-MCHcbmap::MCHcbmap()
+OXTHcbmap::OXTHcbmap()
 {
-    m_name = MCValueRetain(kMCEmptyName);
+    m_name = OXTValueRetain(kOXTEmptyName);
 	mask = nil;
 	data = nil;
 	visible = True;
 	xhot = yhot = 1;
 }
 
-MCHcbmap::~MCHcbmap()
+OXTHcbmap::~OXTHcbmap()
 {
-    MCValueRelease(m_name);
+    OXTValueRelease(m_name);
 	if (data != nil)
-		MCMemoryDeleteArray(data);
+		OXTMemoryDeleteArray(data);
 	if (mask != nil)
-		MCMemoryDeleteArray(mask);
+		OXTMemoryDeleteArray(mask);
 }
 
-void MCHcbmap::setvisible(Boolean newvis)
+void OXTHcbmap::setvisible(Boolean newvis)
 {
 	visible = newvis;
 }
 
-void MCHcbmap::icon(uint4 inid, MCNameRef inname, char *sptr, uint4 p_length)
+void OXTHcbmap::icon(uint4 inid, OXTNameRef inname, char *sptr, uint4 p_length)
 {
 	id = inid;
-    MCValueAssign(m_name, inname);
+    OXTValueAssign(m_name, inname);
 	rect.x = iconx;
 	rect.y = icony;
 	iconx += 32;
@@ -1425,15 +1425,15 @@ void MCHcbmap::icon(uint4 inid, MCNameRef inname, char *sptr, uint4 p_length)
 	}
 	rect.width = rect.height = 32;
 	// IM-2014-04-08: [[ Bug 12101 ]] Copy raw bitmap to data
-	/* UNCHECKED */ MCMemoryNewArray(128, data);
+	/* UNCHECKED */ OXTMemoryNewArray(128, data);
 	if (data != nil)
-		MCMemoryCopy(data, sptr, MCU_min(p_length, (uint4)128));
+		OXTMemoryCopy(data, sptr, OXTU_min(p_length, (uint4)128));
 }
 
-void MCHcbmap::cursor(uint4 inid, MCNameRef inname, char *sptr, uint4 p_length)
+void OXTHcbmap::cursor(uint4 inid, OXTNameRef inname, char *sptr, uint4 p_length)
 {
 	id = inid;
-    MCValueAssign(m_name, inname);
+    OXTValueAssign(m_name, inname);
 	rect.x = cursorx;
 	rect.y = cursory;
 	cursorx += 16;
@@ -1447,12 +1447,12 @@ void MCHcbmap::cursor(uint4 inid, MCNameRef inname, char *sptr, uint4 p_length)
 	// A CURS resource is 68 bytes: the image, the mask, then the hot spot.
 	char t_curs[68];
 	memset(t_curs, 0, sizeof(t_curs));
-	memcpy(t_curs, sptr, MCU_min(p_length, (uint4)sizeof(t_curs)));
+	memcpy(t_curs, sptr, OXTU_min(p_length, (uint4)sizeof(t_curs)));
 	// IM-2014-04-08: [[ Bug 12101 ]] Copy raw bitmaps to data and mask
 	// The cursor's rows are 2 bytes; the bitmaps here pad rows to 4.
-	uint32_t t_stride = MCHCBitmapStride(16);
-	/* UNCHECKED */ MCMemoryNewArray(t_stride * 16, data);
-	/* UNCHECKED */ MCMemoryNewArray(t_stride * 16, mask);
+	uint32_t t_stride = OXTHCBitmapStride(16);
+	/* UNCHECKED */ OXTMemoryNewArray(t_stride * 16, data);
+	/* UNCHECKED */ OXTMemoryNewArray(t_stride * 16, mask);
 	for (uint32_t y = 0 ; data != nil && mask != nil && y < 16 ; y++)
 	{
 		memcpy(&data[y * t_stride], &t_curs[y * 2], 2);
@@ -1464,7 +1464,7 @@ void MCHcbmap::cursor(uint4 inid, MCNameRef inname, char *sptr, uint4 p_length)
 
 // Read a BMAP rectangle (top, left, bottom, right) as the 32-pixel aligned
 // rectangle its bitmap is stored in.
-static MCRectangle hc_read_bmap_rect(const char *sptr, MCRectangle &r_exact)
+static OXTRectangle hc_read_bmap_rect(const char *sptr, OXTRectangle &r_exact)
 {
 	int4 t_top = hc_get_int2(&sptr[0]);
 	int4 t_left = hc_get_int2(&sptr[2]);
@@ -1472,12 +1472,12 @@ static MCRectangle hc_read_bmap_rect(const char *sptr, MCRectangle &r_exact)
 	int4 t_right = hc_get_int2(&sptr[6]);
 	r_exact.x = t_left;
 	r_exact.y = t_top;
-	r_exact.width = MCU_max(t_right - t_left, 0);
-	r_exact.height = MCU_max(t_bottom - t_top, 0);
-	MCRectangle t_rect;
+	r_exact.width = OXTU_max(t_right - t_left, 0);
+	r_exact.height = OXTU_max(t_bottom - t_top, 0);
+	OXTRectangle t_rect;
 	t_rect.x = t_left & 0xFFE0;
 	t_rect.y = t_top;
-	t_rect.width = MCU_max((t_right - t_rect.x + 31) & 0xFFE0, 0);
+	t_rect.width = OXTU_max((t_right - t_rect.x + 31) & 0xFFE0, 0);
 	t_rect.height = r_exact.height;
 	return t_rect;
 }
@@ -1485,7 +1485,7 @@ static MCRectangle hc_read_bmap_rect(const char *sptr, MCRectangle &r_exact)
 // Whether a BMAP's aligned rectangle (hc_read_bmap_rect) holds its exact
 // one, as it always does unless the edges wrapped around the 16-bit
 // coordinates. An empty exact rectangle holds nothing to check.
-static bool hc_bmap_rect_holds(const MCRectangle &p_rect, const MCRectangle &p_exact)
+static bool hc_bmap_rect_holds(const OXTRectangle &p_rect, const OXTRectangle &p_exact)
 {
 	if (p_exact.width == 0 || p_exact.height == 0)
 		return true;
@@ -1493,7 +1493,7 @@ static bool hc_bmap_rect_holds(const MCRectangle &p_rect, const MCRectangle &p_e
 	       int32_t(p_exact.x) + int32_t(p_exact.width) <= int32_t(p_rect.x) + int32_t(p_rect.width);
 }
 
-IO_stat MCHcbmap::parse(char *sptr, uint4 p_size)
+IO_stat OXTHcbmap::parse(char *sptr, uint4 p_size)
 {
 	// version 1 blocks have no filler after the id, so every field is 4
 	// bytes earlier
@@ -1501,8 +1501,8 @@ IO_stat MCHcbmap::parse(char *sptr, uint4 p_size)
 	if (p_size < 64 - t_shift)
 		return IO_ERROR;
 	id = hc_get_uint4(&sptr[8]);
-	maxid = MCU_max(id, maxid);
-	MCRectangle t_exact_mask, t_exact_rect;
+	maxid = OXTU_max(id, maxid);
+	OXTRectangle t_exact_mask, t_exact_rect;
 	mrect = hc_read_bmap_rect(&sptr[32 - t_shift], t_exact_mask);
 	rect = hc_read_bmap_rect(&sptr[40 - t_shift], t_exact_rect);
 	// A rectangle on a card is far inside the 16-bit coordinates. One whose
@@ -1526,8 +1526,8 @@ IO_stat MCHcbmap::parse(char *sptr, uint4 p_size)
 	{
 		// A mask rectangle with no mask data is an opaque rectangle: the
 		// white of the picture inside it hides what is behind it.
-		uint32_t t_stride = MCHCBitmapStride(mrect.width);
-		if (MCMemoryNewArray(t_stride * mrect.height, mask))
+		uint32_t t_stride = OXTHCBitmapStride(mrect.width);
+		if (OXTMemoryNewArray(t_stride * mrect.height, mask))
 		{
 			uint32_t t_from = t_exact_mask.x - mrect.x;
 			uint32_t t_to = t_from + t_exact_mask.width;
@@ -1546,14 +1546,14 @@ IO_stat MCHcbmap::parse(char *sptr, uint4 p_size)
 	{
 		// a picture that is only white: no black pixels, in the mask's area
 		rect = mrect;
-		/* UNCHECKED */ MCMemoryNewArray(MCHCBitmapStride(rect.width) * rect.height, data);
+		/* UNCHECKED */ OXTMemoryNewArray(OXTHCBitmapStride(rect.width) * rect.height, data);
 	}
 	return IO_NORMAL;
 }
 
-void MCImageBitmapApplyPlane(MCImageBitmap *p_dst, uint8_t *p_src, uindex_t p_src_stride, uint32_t p_value);
+void OXTImageBitmapApplyPlane(OXTImageBitmap *p_dst, uint8_t *p_src, uindex_t p_src_stride, uint32_t p_value);
 void surface_merge_with_mask(void *p_pixels, uint4 p_pixel_stride, void *p_mask, uint4 p_mask_stride, uint4 p_offset, uint4 p_width, uint4 p_height);
-MCControl *MCHcbmap::build()
+OXTControl *OXTHcbmap::build()
 {
 	if (data == nil)
 		return nil;
@@ -1564,33 +1564,33 @@ MCControl *MCHcbmap::build()
 	if (mask == nil)
 	{
 		// IM-2014-04-08: [[ Bug 12101 ]] Use data bitmap as mask if not given
-		/* UNCHECKED */ MCMemoryAllocateCopy(data, rect.height * MCHCBitmapStride(rect.width), mask);
+		/* UNCHECKED */ OXTMemoryAllocateCopy(data, rect.height * OXTHCBitmapStride(rect.width), mask);
         mrect = rect;
 	}
 	else
 	{
 		// The union of the two planes' rectangles, worked out in 32 bits:
-		// MCU_union_rect's 16-bit sums wrapped for a damaged block's
+		// OXTU_union_rect's 16-bit sums wrapped for a damaged block's
 		// rectangles far apart, and the planes were copied into a union
 		// too small for them. Rectangles on a card give the same union
 		// either way.
-		MCRectangle trect;
+		OXTRectangle trect;
 		if (mrect.width == 0 || mrect.height == 0)
 			trect = rect;
 		else if (rect.width == 0 || rect.height == 0)
 			trect = mrect;
 		else
 		{
-			int32_t t_left = MCU_min(int32_t(mrect.x), int32_t(rect.x));
-			int32_t t_top = MCU_min(int32_t(mrect.y), int32_t(rect.y));
-			int32_t t_right = MCU_max(int32_t(mrect.x) + int32_t(mrect.width), int32_t(rect.x) + int32_t(rect.width));
-			int32_t t_bottom = MCU_max(int32_t(mrect.y) + int32_t(mrect.height), int32_t(rect.y) + int32_t(rect.height));
+			int32_t t_left = OXTU_min(int32_t(mrect.x), int32_t(rect.x));
+			int32_t t_top = OXTU_min(int32_t(mrect.y), int32_t(rect.y));
+			int32_t t_right = OXTU_max(int32_t(mrect.x) + int32_t(mrect.width), int32_t(rect.x) + int32_t(rect.width));
+			int32_t t_bottom = OXTU_max(int32_t(mrect.y) + int32_t(mrect.height), int32_t(rect.y) + int32_t(rect.height));
 			if (t_right - t_left > UINT16_MAX || t_bottom - t_top > UINT16_MAX)
 			{
 				hcstat_append("Error: BMAP id %d has a damaged rectangle", (int)id);
 				return nil;
 			}
-			trect = MCU_make_rect(t_left, t_top, t_right - t_left, t_bottom - t_top);
+			trect = OXTU_make_rect(t_left, t_top, t_right - t_left, t_bottom - t_top);
 		}
 		// A picture bigger than an image can be (4 GiB of pixels; no card
 		// comes near it) is left out before its planes are copied into one.
@@ -1601,47 +1601,47 @@ MCControl *MCHcbmap::build()
 		}
 
 		uint32_t t_stride;
-		t_stride = MCHCBitmapStride(trect.width);
+		t_stride = OXTHCBitmapStride(trect.width);
 
 		uint32_t t_bytes;
 		t_bytes = t_stride * trect.height;
 
-		if (!MCU_equal_rect(trect, mrect))
+		if (!OXTU_equal_rect(trect, mrect))
 		{
 			// IM-2014-04-08: [[ Bug 12101 ]] Resize mask bitmap to new size
 			uint8_t *t_newmask;
 			t_newmask = nil;
 
 			// (the copies below were made into a failed allocation)
-			if (!MCMemoryNewArray(t_bytes, t_newmask))
+			if (!OXTMemoryNewArray(t_bytes, t_newmask))
 				return nil;
 
 			uint32_t t_mask_stride;
-			t_mask_stride = MCHCBitmapStride(mrect.width);
+			t_mask_stride = OXTHCBitmapStride(mrect.width);
 
 			uint4 sbpl = t_mask_stride;
 			uint4 offset = (mrect.y - trect.y) * t_stride + (mrect.x - trect.x) / 8;
 			for (uint32_t i = 0 ; i < mrect.height ; i++)
-				MCMemoryCopy(&t_newmask[i * t_stride + offset], &mask[i * sbpl], sbpl);
-			MCMemoryDeleteArray(mask);
+				OXTMemoryCopy(&t_newmask[i * t_stride + offset], &mask[i * sbpl], sbpl);
+			OXTMemoryDeleteArray(mask);
 			mask = t_newmask;
 			mrect = trect;
 		}
 
-		if (!MCU_equal_rect(trect, rect))
+		if (!OXTU_equal_rect(trect, rect))
 		{
 			// IM-2014-04-08: [[ Bug 12101 ]] Resize data bitmap to new size
 			uint8_t* t_newdata;
 			t_newdata = nil;
 
-			if (!MCMemoryNewArray(t_bytes, t_newdata))
+			if (!OXTMemoryNewArray(t_bytes, t_newdata))
 				return nil;
 
-			uint4 sbpl = MCHCBitmapStride(rect.width);
+			uint4 sbpl = OXTHCBitmapStride(rect.width);
 			uint4 offset = (rect.y - trect.y) * t_stride + (rect.x - trect.x) / 8;
 			for (uint32_t i = 0 ; i < rect.height ; i++)
-				MCMemoryCopy(&t_newdata[i * t_stride + offset], &data[i * sbpl], sbpl);
-			MCMemoryDeleteArray(data);
+				OXTMemoryCopy(&t_newdata[i * t_stride + offset], &data[i * sbpl], sbpl);
+			OXTMemoryDeleteArray(data);
 			data = t_newdata;
 			rect = trect;
 		}
@@ -1654,7 +1654,7 @@ MCControl *MCHcbmap::build()
 			*dptr++ |= *sptr++;
 
 		// IM-2014-04-08: [[ Bug 12101 ]] Extract bits set in mask but not in data - these will be opaque white in final image
-		if (!MCMemoryAllocateCopy(mask, t_bytes, data2))
+		if (!OXTMemoryAllocateCopy(mask, t_bytes, data2))
 			return nil;
 		bytes = t_bytes;
 		sptr = data;
@@ -1666,29 +1666,29 @@ MCControl *MCHcbmap::build()
 	// A picture too big to make (a damaged block's: no card is that big)
 	// is left out. The planes used to be drawn into the bitmap that could
 	// not be made, which crashed the import.
-	MCImageBitmap *t_bitmap = nil;
-	if (!MCImageBitmapCreate(rect.width, rect.height, t_bitmap))
+	OXTImageBitmap *t_bitmap = nil;
+	if (!OXTImageBitmapCreate(rect.width, rect.height, t_bitmap))
 	{
 		hcstat_append("Error: BMAP id %d is too big to convert", (int)id);
 		if (data2 != nil)
-			MCMemoryDeleteArray(data2);
+			OXTMemoryDeleteArray(data2);
 		return nil;
 	}
 
 	uint32_t t_bytes, t_stride;
-	t_stride = MCHCBitmapStride(rect.width);
+	t_stride = OXTHCBitmapStride(rect.width);
 	t_bytes = t_stride * rect.height;
 
-	MCImageCompressedBitmap *t_compressed = nil;
+	OXTImageCompressedBitmap *t_compressed = nil;
 	// set first plane to opaque black
-	MCImageBitmapApplyPlane(t_bitmap, data, t_stride, 0xFF000000);
+	OXTImageBitmapApplyPlane(t_bitmap, data, t_stride, 0xFF000000);
 	// set second plane to opaque white
 	if (data2 != nil)
-		MCImageBitmapApplyPlane(t_bitmap, data2, t_stride, 0xFFFFFFFF);
+		OXTImageBitmapApplyPlane(t_bitmap, data2, t_stride, 0xFFFFFFFF);
 	if (mask != nil)
 	{
 		surface_merge_with_mask(t_bitmap->data, t_bitmap->stride, mask, t_stride, 0, rect.width, rect.height);
-		MCImageBitmapCheckTransparency(t_bitmap);
+		OXTImageBitmapCheckTransparency(t_bitmap);
 	}
 
 	// OXT-Beyond: compressing the bitmap can fail too, when memory runs out
@@ -1697,35 +1697,35 @@ MCControl *MCHcbmap::build()
 	// that was never made, which crashed the import. Such a picture is left
 	// out, as one too big to make is above. (The image is made only now, so
 	// that nothing is left of it.)
-	bool t_compressed_ok = MCImageCompress(t_bitmap, false, t_compressed);
-	MCImageFreeBitmap(t_bitmap);
+	bool t_compressed_ok = OXTImageCompress(t_bitmap, false, t_compressed);
+	OXTImageFreeBitmap(t_bitmap);
 	if (!t_compressed_ok)
 	{
 		hcstat_append("Error: BMAP id %d is too big to convert", (int)id);
-		MCImageFreeCompressedBitmap(t_compressed);
+		OXTImageFreeCompressedBitmap(t_compressed);
 		if (data2 != nil)
-			MCMemoryDeleteArray(data2);
+			OXTMemoryDeleteArray(data2);
 		return nil;
 	}
 
-	MCImage *iptr = (MCImage *)MCTemplatesGetImage()->clone(False, OP_NONE, false);
+	OXTImage *iptr = (OXTImage *)OXTTemplatesGetImage()->clone(False, OP_NONE, false);
 
 	iptr->obj_id = id;
 	iptr->rect = rect;
 	if (!visible)
 		iptr->flags &= ~F_VISIBLE;
-	iptr->flags |= MCscreen->getpad() >> 3;
+	iptr->flags |= OXTscreen->getpad() >> 3;
 	iptr->flags |= F_RLE;
 
 	iptr->setcompressedbitmap(t_compressed);
-	MCImageFreeCompressedBitmap(t_compressed);
+	OXTImageFreeCompressedBitmap(t_compressed);
 
 	if (mask != nil)
-		MCMemoryDeleteArray(mask);
+		OXTMemoryDeleteArray(mask);
 	if (data != nil)
-		MCMemoryDeleteArray(data);
+		OXTMemoryDeleteArray(data);
 	if (data2 != nil)
-		MCMemoryDeleteArray(data2);
+		OXTMemoryDeleteArray(data2);
 
 	mask = data = data2 = nil;
 
@@ -1735,29 +1735,29 @@ MCControl *MCHcbmap::build()
 	return iptr;
 }
 
-MCHcpict::MCHcpict()
+OXTHcpict::OXTHcpict()
 {
-	m_name = MCValueRetain(kMCEmptyName);
+	m_name = OXTValueRetain(kOXTEmptyName);
 	id = 0;
 	pixels = NULL;
 	width = height = 0;
 }
 
-MCHcpict::~MCHcpict()
+OXTHcpict::~OXTHcpict()
 {
-	MCValueRelease(m_name);
+	OXTValueRelease(m_name);
 	delete[] pixels;
 }
 
 // An image of the picture, named after the resource ("PICT <id>" if it has
 // no name), hidden like the icons: HyperCard showed a PICT only when a
 // script or an external asked for it.
-MCControl *MCHcpict::build(uint4 p_id, bool p_keep, int p_ink)
+OXTControl *OXTHcpict::build(uint4 p_id, bool p_keep, int p_ink)
 {
 	if (pixels == NULL)
 		return NULL;
-	MCImageBitmap *t_bitmap = nil;
-	if (!MCImageBitmapCreate(width, height, t_bitmap))
+	OXTImageBitmap *t_bitmap = nil;
+	if (!OXTImageBitmapCreate(width, height, t_bitmap))
 		return NULL;
 	for (uint32_t y = 0 ; y < height ; y++)
 	{
@@ -1765,33 +1765,33 @@ MCControl *MCHcpict::build(uint4 p_id, bool p_keep, int p_ink)
 		for (uint32_t x = 0 ; x < width ; x++)
 		{
 			uint32_t v = pixels[y * width + x];
-			t_row[x] = MCGPixelPackNative((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF, (v >> 24) & 0xFF);
+			t_row[x] = OXTGPixelPackNative((v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF, (v >> 24) & 0xFF);
 		}
 	}
 	// (decoded pictures are opaque; AddColor's layers are not)
-	MCImageBitmapCheckTransparency(t_bitmap);
-	MCImageCompressedBitmap *t_compressed = nil;
-	bool t_compressed_ok = MCImageCompress(t_bitmap, false, t_compressed);
-	MCImageFreeBitmap(t_bitmap);
+	OXTImageBitmapCheckTransparency(t_bitmap);
+	OXTImageCompressedBitmap *t_compressed = nil;
+	bool t_compressed_ok = OXTImageCompress(t_bitmap, false, t_compressed);
+	OXTImageFreeBitmap(t_bitmap);
 	if (!t_compressed_ok)
 		return NULL;
-	MCImage *iptr = (MCImage *)MCTemplatesGetImage()->clone(False, OP_NONE, false);
+	OXTImage *iptr = (OXTImage *)OXTTemplatesGetImage()->clone(False, OP_NONE, false);
 	iptr->obj_id = p_id;
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect.x = 0;
 	t_rect.y = 0;
 	t_rect.width = (uint2)width;
 	t_rect.height = (uint2)height;
 	iptr->rect = t_rect;
 	iptr->setcompressedbitmap(t_compressed);
-	MCImageFreeCompressedBitmap(t_compressed);
+	OXTImageFreeCompressedBitmap(t_compressed);
 	if (p_ink >= 0)
 		iptr->ink = (uint1)p_ink;
-	if (MCNameIsEmpty(m_name))
+	if (OXTNameIsEmpty(m_name))
 	{
-		MCAutoStringRef t_name;
-		MCNewAutoNameRef t_named;
-		if (MCStringFormat(&t_name, "PICT %u", id) && MCNameCreate(*t_name, &t_named))
+		OXTAutoStringRef t_name;
+		OXTNewAutoNameRef t_named;
+		if (OXTStringFormat(&t_name, "PICT %u", id) && OXTNameCreate(*t_name, &t_named))
 			iptr->setname(*t_named);
 	}
 	else
@@ -1804,17 +1804,17 @@ MCControl *MCHcpict::build(uint4 p_id, bool p_keep, int p_ink)
 	return iptr;
 }
 
-MCHcplte::MCHcplte()
+OXTHcplte::OXTHcplte()
 {
-	m_name = MCValueRetain(kMCEmptyName);
+	m_name = OXTValueRetain(kOXTEmptyName);
 	id = 0;
 	data = NULL;
 	size = 0;
 }
 
-MCHcplte::~MCHcplte()
+OXTHcplte::~OXTHcplte()
 {
-	MCValueRelease(m_name);
+	OXTValueRelease(m_name);
 	delete[] data;
 }
 
@@ -1855,17 +1855,17 @@ static const char *kHcPaletteScript =
 // rectangle, two bytes of flags and the message as a Pascal string padded
 // to an even length. (Read from HyperCard 2.x's palettes: there is no
 // published description of the resource.)
-MCStack *MCHcplte::build(MCHcstak *hcsptr, MCStack *p_main)
+OXTStack *OXTHcplte::build(OXTHcstak *hcsptr, OXTStack *p_main)
 {
 	const char *t_data = (const char *)data;
 	uint2 t_pict_id = hc_get_uint2(&t_data[8]);
 	int2 t_origin_v = hc_get_int2(&t_data[10]);
 	int2 t_origin_h = hc_get_int2(&t_data[12]);
 	uint2 t_count = hc_get_uint2(&t_data[22]);
-	MCHcpict *t_pict = NULL;
+	OXTHcpict *t_pict = NULL;
 	if (hcsptr->pictures != NULL)
 	{
-		MCHcpict *t_each = hcsptr->pictures;
+		OXTHcpict *t_each = hcsptr->pictures;
 		do
 		{
 			if (t_each->id == t_pict_id)
@@ -1876,28 +1876,28 @@ MCStack *MCHcplte::build(MCHcstak *hcsptr, MCStack *p_main)
 	}
 	if (t_pict == NULL || t_pict->pixels == NULL)
 	{
-		MCAutoStringRefAsCString t_name_str;
-		/* UNCHECKED */ t_name_str.Lock(MCNameGetString(m_name));
+		OXTAutoStringRefAsCString t_name_str;
+		/* UNCHECKED */ t_name_str.Lock(OXTNameGetString(m_name));
 		hcstat_append("Not converting PLTE id %5d \"%s\": no PICT %d", id, *t_name_str, t_pict_id);
 		return NULL;
 	}
 
 	// a substack of the imported stack, as "set the mainStack" makes one
-	MCStack *t_pal = MCTemplatesGetStack()->clone();
-	MCdispatcher->removestack(t_pal);
+	OXTStack *t_pal = OXTTemplatesGetStack()->clone();
+	OXTdispatcher->removestack(t_pal);
 	if (p_main->substacks == NULL)
 		p_main->extraopen(true);
 	t_pal->appendto(p_main->substacks);
 	t_pal->setparent(p_main);
 	t_pal->setname(m_name);
-	MCCard *t_made_cards = t_pal->cards;
+	OXTCard *t_made_cards = t_pal->cards;
 	t_pal->cards = NULL;
 	t_pal->curcard = NULL;
-	// (a card a newStack handler made, as in MCHcstak::build)
+	// (a card a newStack handler made, as in OXTHcstak::build)
 	while (t_made_cards != NULL)
 	{
-		MCCard *t_card = t_made_cards->remove(t_made_cards);
-		MCRecentCardsForgetCard(t_card);
+		OXTCard *t_card = t_made_cards->remove(t_made_cards);
+		OXTRecentCardsForgetCard(t_card);
 		t_pal->uncacheobjectbyid(t_card);
 		t_card->removereferences();
 		t_card->scheduledelete(false);
@@ -1906,18 +1906,18 @@ MCStack *MCHcplte::build(MCHcstak *hcsptr, MCStack *p_main)
 	t_pal->rect.height = (uint2)t_pict->height;
 
 	uint4 t_next_id = 1000;
-	MCCard *t_card = MCTemplatesGetCard()->clone(False, False);
+	OXTCard *t_card = OXTTemplatesGetCard()->clone(False, False);
 	t_card->obj_id = t_next_id++;
 	t_card->setparent(t_pal);
 	t_card->appendto(t_pal->cards);
 	t_pal->curcard = t_card;
 
-	MCControl *t_image = t_pict->build(t_next_id++, true);
+	OXTControl *t_image = t_pict->build(t_next_id++, true);
 	if (t_image != NULL)
 	{
 		t_image->setparent(t_pal);
 		t_image->appendto(t_pal->controls);
-		MCObjptr *t_optr = new (nothrow) MCObjptr;
+		OXTObjptr *t_optr = new (nothrow) OXTObjptr;
 		t_optr->setparent(t_card);
 		t_optr->setid(t_image->getid());
 		t_optr->appendto(t_card->objptrs);
@@ -1931,7 +1931,7 @@ MCStack *MCHcplte::build(MCHcstak *hcsptr, MCStack *p_main)
 	{
 		if (t_at + 11 > size)
 			break;
-		MCRectangle t_rect;
+		OXTRectangle t_rect;
 		int2 t_top = hc_get_int2(&t_data[t_at]);
 		int2 t_left = hc_get_int2(&t_data[t_at + 2]);
 		int2 t_bottom = hc_get_int2(&t_data[t_at + 4]);
@@ -1951,7 +1951,7 @@ MCStack *MCHcplte::build(MCHcstak *hcsptr, MCStack *p_main)
 		t_rect.width = t_right > t_left ? (uint2)(t_right - t_left) : 0;
 		t_rect.height = t_bottom > t_top ? (uint2)(t_bottom - t_top) : 0;
 
-		MCButton *t_button = (MCButton *)MCTemplatesGetButton()->clone(False, OP_NONE, false);
+		OXTButton *t_button = (OXTButton *)OXTTemplatesGetButton()->clone(False, OP_NONE, false);
 		t_button->obj_id = t_next_id++;
 		t_button->rect = t_rect;
 		t_button->flags &= ~(F_STYLE | F_SHOW_NAME | F_SHOW_BORDER | F_OPAQUE | F_3D | F_AUTO_HILITE | F_SHOW_ICON);
@@ -1964,34 +1964,34 @@ MCStack *MCHcplte::build(MCHcstak *hcsptr, MCStack *p_main)
 		char *t_end = t_start + strlen(t_start);
 		while (t_end > t_start && (t_end[-1] == ' ' || t_end[-1] == '\t' || t_end[-1] == '\r'))
 			*--t_end = '\0';
-		MCAutoStringRef t_message;
+		OXTAutoStringRef t_message;
 		char *t_converted = convert_string(t_start);
 		delete[] t_raw;
-		MCAutoArrayRef t_props;
-		if (hc_string(t_converted, &t_message) && MCArrayCreateMutable(&t_props)
-		    && MCArrayStoreValue(*t_props, false, MCNAME("uHCMessage"), *t_message))
+		OXTAutoArrayRef t_props;
+		if (hc_string(t_converted, &t_message) && OXTArrayCreateMutable(&t_props)
+		    && OXTArrayStoreValue(*t_props, false, OXTNAME("uHCMessage"), *t_message))
 		{
-			MCExecContext ctxt(t_button, nil, nil);
+			OXTExecContext ctxt(t_button, nil, nil);
 			t_button->SetCustomProperties(ctxt, *t_props);
 		}
 		delete[] t_converted;
 		t_button->setparent(t_pal);
-		((MCControl *)t_button)->appendto(t_pal->controls);
-		MCObjptr *t_optr = new (nothrow) MCObjptr;
+		((OXTControl *)t_button)->appendto(t_pal->controls);
+		OXTObjptr *t_optr = new (nothrow) OXTObjptr;
 		t_optr->setparent(t_card);
 		t_optr->setid(t_button->getid());
 		t_optr->appendto(t_card->objptrs);
 	}
 
 	// the script, with enabledButton_1 to _<n>
-	MCAutoStringRef t_script;
-	/* UNCHECKED */ MCStringMutableCopy(MCSTR(kHcPaletteScript), &t_script);
+	OXTAutoStringRef t_script;
+	/* UNCHECKED */ OXTStringMutableCopy(OXTSTR(kHcPaletteScript), &t_script);
 	// OXT-Beyond: for the buttons there are. A damaged resource that says
 	// it has 65535 never ended here (i <= t_count held for every uint2),
 	// and one that says thousands it has no room for made a script of as
 	// many handlers; a whole resource's script is as before
 	for (uint4 i = 1 ; i <= t_made ; i++)
-		/* UNCHECKED */ MCStringAppendFormat(*t_script,
+		/* UNCHECKED */ OXTStringAppendFormat(*t_script,
 		    "getProp enabledButton_%d\n   return the enabled of button %d of me\nend enabledButton_%d\n"
 		    "setProp enabledButton_%d pValue\n   set the enabled of button %d of me to pValue\nend enabledButton_%d\n",
 		    i, i, i, i, i, i);
@@ -2000,7 +2000,7 @@ MCStack *MCHcplte::build(MCHcstak *hcsptr, MCStack *p_main)
 	return t_pal;
 }
 
-MCHcaddcolor::MCHcaddcolor()
+OXTHcaddcolor::OXTHcaddcolor()
 {
 	id = 0;
 	card = false;
@@ -2013,7 +2013,7 @@ MCHcaddcolor::MCHcaddcolor()
 	gafter = NULL;
 }
 
-MCHcaddcolor::~MCHcaddcolor()
+OXTHcaddcolor::~OXTHcaddcolor()
 {
 	delete[] data;
 	delete layer;
@@ -2032,15 +2032,15 @@ static void hc_addcolor_fill(uint32_t *p_pixels, uint32_t p_width, uint32_t p_he
 	uint32_t t_dark = 0xFF000000 | ((r / 2) << 16) | ((g / 2) << 8) | (b / 2);
 	if (p_bevel < 0 || p_bevel > 64)
 		p_bevel = 0;
-	for (int32_t y = MCU_max(p_top, 0) ; y < MCU_min(p_bottom, (int32_t)p_height) ; y++)
-		for (int32_t x = MCU_max(p_left, 0) ; x < MCU_min(p_right, (int32_t)p_width) ; x++)
+	for (int32_t y = OXTU_max(p_top, 0) ; y < OXTU_min(p_bottom, (int32_t)p_height) ; y++)
+		for (int32_t x = OXTU_max(p_left, 0) ; x < OXTU_min(p_right, (int32_t)p_width) ; x++)
 		{
 			uint32_t t_pixel = t_colour;
 			int32_t t_from_top = y - p_top, t_from_left = x - p_left;
 			int32_t t_from_bottom = p_bottom - 1 - y, t_from_right = p_right - 1 - x;
-			if (MCU_min(t_from_bottom, t_from_right) < p_bevel)
+			if (OXTU_min(t_from_bottom, t_from_right) < p_bevel)
 				t_pixel = t_dark;
-			if (MCU_min(t_from_top, t_from_left) < p_bevel && MCU_min(t_from_top, t_from_left) <= MCU_min(t_from_bottom, t_from_right))
+			if (OXTU_min(t_from_top, t_from_left) < p_bevel && OXTU_min(t_from_top, t_from_left) <= OXTU_min(t_from_bottom, t_from_right))
 				t_pixel = t_light;
 			p_pixels[y * p_width + x] = t_pixel;
 		}
@@ -2052,7 +2052,7 @@ static void hc_addcolor_fill(uint32_t *p_pixels, uint32_t p_width, uint32_t p_he
 // for a rectangle (3) the rectangle, the bevel and the colour; for a
 // picture from a PICT resource (4) or a file (5) the rectangle, a
 // transparent flag (white is not drawn) and the name as a Pascal string.
-bool MCHcaddcolor::draw(MCHcstak *hcsptr, MCHcbutton *p_buttons, MCHcfield *p_fields)
+bool OXTHcaddcolor::draw(OXTHcstak *hcsptr, OXTHcbutton *p_buttons, OXTHcfield *p_fields)
 {
 	uint32_t t_width = hcsptr->rect.width, t_height = hcsptr->rect.height;
 	if (data == NULL || t_width == 0 || t_height == 0 || layer != NULL)
@@ -2079,11 +2079,11 @@ bool MCHcaddcolor::draw(MCHcstak *hcsptr, MCHcbutton *p_buttons, MCHcfield *p_fi
 			t_pos += 10;
 			if (t_hidden)
 				continue;
-			MCRectangle t_rect;
+			OXTRectangle t_rect;
 			bool t_found = false;
 			if (t_type == 1 && p_buttons != NULL)
 			{
-				MCHcbutton *t_each = p_buttons;
+				OXTHcbutton *t_each = p_buttons;
 				do
 				{
 					if (t_each->id == t_part)
@@ -2097,7 +2097,7 @@ bool MCHcaddcolor::draw(MCHcstak *hcsptr, MCHcbutton *p_buttons, MCHcfield *p_fi
 			}
 			if (t_type == 2 && p_fields != NULL)
 			{
-				MCHcfield *t_each = p_fields;
+				OXTHcfield *t_each = p_fields;
 				do
 				{
 					if (t_each->id == t_part)
@@ -2143,18 +2143,18 @@ bool MCHcaddcolor::draw(MCHcstak *hcsptr, MCHcbutton *p_buttons, MCHcfield *p_fi
 			t_pos += 10 + t_name_length;
 			if (t_hidden)
 				continue;
-			MCHcpict *t_pict = NULL;
+			OXTHcpict *t_pict = NULL;
 			if (t_type == 4 && hcsptr->pictures != NULL)
 			{
-				MCAutoStringRef t_mac_name;
-				MCNewAutoNameRef t_wanted;
-				if (MCStringCreateWithNativeChars((const char_t *)t_name, t_name_length, &t_mac_name)
-				    && MCNameCreate(*t_mac_name, &t_wanted))
+				OXTAutoStringRef t_mac_name;
+				OXTNewAutoNameRef t_wanted;
+				if (OXTStringCreateWithNativeChars((const char_t *)t_name, t_name_length, &t_mac_name)
+				    && OXTNameCreate(*t_mac_name, &t_wanted))
 				{
-					MCHcpict *t_each = hcsptr->pictures;
+					OXTHcpict *t_each = hcsptr->pictures;
 					do
 					{
-						if (t_each->pixels != NULL && MCNameIsEqualToCaseless(t_each->m_name, *t_wanted))
+						if (t_each->pixels != NULL && OXTNameIsEqualToCaseless(t_each->m_name, *t_wanted))
 							t_pict = t_each;
 						t_each = t_each->next();
 					}
@@ -2167,8 +2167,8 @@ bool MCHcaddcolor::draw(MCHcstak *hcsptr, MCHcbutton *p_buttons, MCHcfield *p_fi
 				              t_name, t_where, (int)id, t_type == 4 ? "no such PICT" : "a file outside the stack");
 				continue;
 			}
-			for (int32_t y = MCU_max(t_top, 0) ; y < MCU_min(MCU_min(t_bottom, t_top + (int32_t)t_pict->height), (int32_t)t_height) ; y++)
-				for (int32_t x = MCU_max(t_left, 0) ; x < MCU_min(MCU_min(t_right, t_left + (int32_t)t_pict->width), (int32_t)t_width) ; x++)
+			for (int32_t y = OXTU_max(t_top, 0) ; y < OXTU_min(OXTU_min(t_bottom, t_top + (int32_t)t_pict->height), (int32_t)t_height) ; y++)
+				for (int32_t x = OXTU_max(t_left, 0) ; x < OXTU_min(OXTU_min(t_right, t_left + (int32_t)t_pict->width), (int32_t)t_width) ; x++)
 				{
 					uint32_t t_pixel = t_pict->pixels[(y - t_top) * t_pict->width + (x - t_left)];
 					if (t_transparent && (t_pixel & 0xFFFFFF) == 0xFFFFFF)
@@ -2188,7 +2188,7 @@ bool MCHcaddcolor::draw(MCHcstak *hcsptr, MCHcbutton *p_buttons, MCHcfield *p_fi
 		delete[] t_pixels;
 		return false;
 	}
-	layer = new (nothrow) MCHcpict;
+	layer = new (nothrow) OXTHcpict;
 	if (layer == NULL)
 	{
 		delete[] t_pixels;
@@ -2197,11 +2197,11 @@ bool MCHcaddcolor::draw(MCHcstak *hcsptr, MCHcbutton *p_buttons, MCHcfield *p_fi
 	layer->pixels = t_pixels;
 	layer->width = t_width;
 	layer->height = t_height;
-	MCValueAssign(layer->m_name, MCNAME("HC AddColor"));
+	OXTValueAssign(layer->m_name, OXTNAME("HC AddColor"));
 	return true;
 }
 
-MCHccard::MCHccard()
+OXTHccard::OXTHccard()
 {
 	name = NULL;
 	script = NULL;
@@ -2211,26 +2211,26 @@ MCHccard::MCHccard()
 	hctexts = NULL;
 }
 
-MCHccard::~MCHccard()
+OXTHccard::~OXTHccard()
 {
 	delete[] name;
 	delete[] script;
 	delete[] objects;
 	while (hcbuttons != NULL)
 	{
-		MCHcbutton *bptr = hcbuttons->remove
+		OXTHcbutton *bptr = hcbuttons->remove
 		                   (hcbuttons);
 		delete bptr;
 	}
 	while (hcfields != NULL)
 	{
-		MCHcfield *fptr = hcfields->remove
+		OXTHcfield *fptr = hcfields->remove
 		                  (hcfields);
 		delete fptr;
 	}
 	while (hctexts != NULL)
 	{
-		MCHctext *fptr = hctexts->remove
+		OXTHctext *fptr = hctexts->remove
 		                 (hctexts);
 		delete fptr;
 	}
@@ -2241,8 +2241,8 @@ MCHccard::~MCHccard()
 // against the block size: a record that would run past the end stops the
 // parse there, keeping what was read before it.
 static void hc_parse_layer(char *sptr, uint4 p_size, uint4 p_offset, uint2 &x_nobjects, uint2 p_ntext,
-                           uint4 p_cid, uint2 *&r_objects, MCHcbutton *&x_buttons, MCHcfield *&x_fields,
-                           MCHctext *&x_texts, char *&r_name, char *&r_script)
+                           uint4 p_cid, uint2 *&r_objects, OXTHcbutton *&x_buttons, OXTHcfield *&x_fields,
+                           OXTHctext *&x_texts, char *&r_name, char *&r_script)
 {
 	uint4 offset = p_offset;
 	uint2 t_wanted = x_nobjects;
@@ -2269,14 +2269,14 @@ static void hc_parse_layer(char *sptr, uint4 p_size, uint4 p_offset, uint2 &x_no
 		{
 		case HC_OTYPE_BUTTON:
 			{
-				MCHcbutton *newbutton = new (nothrow) MCHcbutton;
+				OXTHcbutton *newbutton = new (nothrow) OXTHcbutton;
 				newbutton->appendto(x_buttons);
 				newbutton->parse(&sptr[offset], t_part_size);
 			}
 			break;
 		case HC_OTYPE_FIELD:
 			{
-				MCHcfield *newfield = new (nothrow) MCHcfield;
+				OXTHcfield *newfield = new (nothrow) OXTHcfield;
 				newfield->appendto(x_fields);
 				newfield->parse(&sptr[offset], t_part_size);
 			}
@@ -2294,7 +2294,7 @@ static void hc_parse_layer(char *sptr, uint4 p_size, uint4 p_offset, uint2 &x_no
 			hcstat_append("Error: the text of block %d runs past its end", (int)p_cid);
 			break;
 		}
-		MCHctext *newtext = new (nothrow) MCHctext;
+		OXTHctext *newtext = new (nothrow) OXTHctext;
 		newtext->cid = p_cid;
 		newtext->appendto(x_texts);
 		uint4 t_length = 0;
@@ -2306,14 +2306,14 @@ static void hc_parse_layer(char *sptr, uint4 p_size, uint4 p_offset, uint2 &x_no
 		hc_read_name_and_script(&sptr[offset], p_size - offset, 1, r_name, r_script);
 }
 
-IO_stat MCHccard::parse(char *sptr, uint4 p_size)
+IO_stat OXTHccard::parse(char *sptr, uint4 p_size)
 {
 	// version 1 blocks have no filler after the id
 	uint4 t_shift = version == 1 ? 4 : 0;
 	if (p_size < 54 - t_shift)
 		return IO_ERROR;
 	id = hc_get_uint4(&sptr[8]);
-	maxid = MCU_max(id, maxid);
+	maxid = OXTU_max(id, maxid);
 	bmapid = hc_get_uint4(&sptr[16 - t_shift]);
 	atts = uint1(sptr[20 - t_shift]);
 	bkgdid = hc_get_uint4(&sptr[36 - t_shift]);
@@ -2323,17 +2323,17 @@ IO_stat MCHccard::parse(char *sptr, uint4 p_size)
 	return IO_NORMAL;
 }
 
-MCCard *MCHccard::build(MCHcstak *hcsptr, MCStack *sptr)
+OXTCard *OXTHccard::build(OXTHcstak *hcsptr, OXTStack *sptr)
 {
-	MCObjptr *newoptr;
-	MCCard *cptr = MCTemplatesGetCard()->clone(False, False);
+	OXTObjptr *newoptr;
+	OXTCard *cptr = OXTTemplatesGetCard()->clone(False, False);
 	cptr->obj_id = id;
 	if (name != NULL)
 		hc_setname(cptr, name);
 	delete[] name;
 	if (script != NULL)
 	{
-		MCAutoStringRef t_script;
+		OXTAutoStringRef t_script;
 		if (hc_string(script, &t_script))
 			cptr->setscript(*t_script);
 		delete[] script;
@@ -2343,41 +2343,41 @@ MCCard *MCHccard::build(MCHcstak *hcsptr, MCStack *sptr)
 		cptr->flags |= F_C_DONT_SEARCH;
 	if (atts & HC_BC_CANT_DELETE)
 		cptr->flags |= F_C_CANT_DELETE;
-	newoptr = new (nothrow) MCObjptr;
+	newoptr = new (nothrow) OXTObjptr;
 	newoptr->setparent(cptr);
 	newoptr->setid(bkgdid);
 	newoptr->appendto(cptr->objptrs);
 	if (bmapid != 0)
 	{
-		newoptr = new (nothrow) MCObjptr;
+		newoptr = new (nothrow) OXTObjptr;
 		newoptr->setparent(cptr);
 		newoptr->setid(bmapid);
 		newoptr->appendto(cptr->objptrs);
-		MCHcbmap *bmptr = hcsptr->getbmap(bmapid);
+		OXTHcbmap *bmptr = hcsptr->getbmap(bmapid);
 		if (bmptr != NULL)
 			bmptr->setvisible((atts & HC_BC_HIDE_BMAP) == 0);
 	}
 	// AddColor's colours for the card, drawn while its buttons and fields
-	// are at hand (the image is made last, in MCHcstak::build, so that no
+	// are at hand (the image is made last, in OXTHcstak::build, so that no
 	// imported object's id changes)
-	MCHcaddcolor *t_color = hcsptr->getaddcolor(true, id);
+	OXTHcaddcolor *t_color = hcsptr->getaddcolor(true, id);
 	if (t_color != NULL && !t_color->draw(hcsptr, hcbuttons, hcfields))
 		t_color = NULL;
-	MCHcbkgd *bgptr = hcsptr->getbkgd(bkgdid);
+	OXTHcbkgd *bgptr = hcsptr->getbkgd(bkgdid);
 	if (bgptr == NULL)
 		hcstat_append("Error: card %d has no background %d", (int)id, (int)bkgdid);
 	while (hctexts != NULL)
 	{
-		MCHctext *tptr = hctexts->remove
+		OXTHctext *tptr = hctexts->remove
 		                 (hctexts);
 		if (tptr->card)
 		{
-			MCHcfield *fptr = findfield(hcfields, tptr->id);
+			OXTHcfield *fptr = findfield(hcfields, tptr->id);
 			if (fptr != NULL)
 				tptr->appendto(fptr->text);
 			else
 			{
-				MCHcbutton *bptr = findbutton(hcbuttons, tptr->id);
+				OXTHcbutton *bptr = findbutton(hcbuttons, tptr->id);
 				if (bptr != NULL)
 					tptr->appendto(bptr->text);
 				else
@@ -2388,12 +2388,12 @@ MCCard *MCHccard::build(MCHcstak *hcsptr, MCStack *sptr)
 			delete tptr;
 		else
 		{
-			MCHcfield *fptr = findfield(bgptr->hcfields, tptr->id);
+			OXTHcfield *fptr = findfield(bgptr->hcfields, tptr->id);
 			if (fptr != NULL)
 				tptr->appendto(fptr->text);
 			else
 			{
-				MCHcbutton *bptr = findbutton(bgptr->hcbuttons, tptr->id);
+				OXTHcbutton *bptr = findbutton(bgptr->hcbuttons, tptr->id);
 				if (bptr != NULL)
 					tptr->appendto(bptr->text);
 				else
@@ -2407,12 +2407,12 @@ MCCard *MCHccard::build(MCHcstak *hcsptr, MCStack *sptr)
 		{
 		case HC_OTYPE_BUTTON:
 			{
-				MCHcbutton *bptr = hcbuttons->remove
+				OXTHcbutton *bptr = hcbuttons->remove
 				                   (hcbuttons);
-				MCControl *newbutton = bptr->build(hcsptr, sptr);
+				OXTControl *newbutton = bptr->build(hcsptr, sptr);
 				newbutton->setparent(sptr);
 				newbutton->appendto(sptr->controls);
-				newoptr = new (nothrow) MCObjptr;
+				newoptr = new (nothrow) OXTObjptr;
 				newoptr->setparent(cptr);
 				newoptr->setid(newbutton->getid());
 				newoptr->appendto(cptr->objptrs);
@@ -2421,12 +2421,12 @@ MCCard *MCHccard::build(MCHcstak *hcsptr, MCStack *sptr)
 			break;
 		case HC_OTYPE_FIELD:
 			{
-				MCHcfield *fptr = hcfields->remove
+				OXTHcfield *fptr = hcfields->remove
 				                  (hcfields);
-				MCControl *newfield = fptr->build(hcsptr, sptr);
+				OXTControl *newfield = fptr->build(hcsptr, sptr);
 				newfield->setparent(sptr);
 				newfield->appendto(sptr->controls);
-				newoptr = new (nothrow) MCObjptr;
+				newoptr = new (nothrow) OXTObjptr;
 				newoptr->setparent(cptr);
 				newoptr->setid(newfield->getid());
 				newoptr->appendto(cptr->objptrs);
@@ -2444,7 +2444,7 @@ MCCard *MCHccard::build(MCHcstak *hcsptr, MCStack *sptr)
 	return cptr;
 }
 
-MCHcbkgd::MCHcbkgd()
+OXTHcbkgd::OXTHcbkgd()
 {
 	name = NULL;
 	script = NULL;
@@ -2455,39 +2455,39 @@ MCHcbkgd::MCHcbkgd()
 	nextid = 0;
 }
 
-MCHcbkgd::~MCHcbkgd()
+OXTHcbkgd::~OXTHcbkgd()
 {
 	delete[] name;
 	delete[] script;
 	delete[] objects;
 	while (hcbuttons != NULL)
 	{
-		MCHcbutton *bptr = hcbuttons->remove
+		OXTHcbutton *bptr = hcbuttons->remove
 		                   (hcbuttons);
 		delete bptr;
 	}
 	while (hcfields != NULL)
 	{
-		MCHcfield *fptr = hcfields->remove
+		OXTHcfield *fptr = hcfields->remove
 		                  (hcfields);
 		delete fptr;
 	}
 	while (hctexts != NULL)
 	{
-		MCHctext *fptr = hctexts->remove
+		OXTHctext *fptr = hctexts->remove
 		                 (hctexts);
 		delete fptr;
 	}
 }
 
-IO_stat MCHcbkgd::parse(char *sptr, uint4 p_size)
+IO_stat OXTHcbkgd::parse(char *sptr, uint4 p_size)
 {
 	// version 1 blocks have no filler after the id
 	uint4 t_shift = version == 1 ? 4 : 0;
 	if (p_size < 50 - t_shift)
 		return IO_ERROR;
 	id = hc_get_uint4(&sptr[8]);
-	maxid = MCU_max(id, maxid);
+	maxid = OXTU_max(id, maxid);
 	bmapid = hc_get_uint4(&sptr[16 - t_shift]);
 	atts = uint1(sptr[20 - t_shift]);
 	nextid = hc_get_uint4(&sptr[28 - t_shift]);
@@ -2498,9 +2498,9 @@ IO_stat MCHcbkgd::parse(char *sptr, uint4 p_size)
 	return IO_NORMAL;
 }
 
-MCGroup *MCHcbkgd::build(MCHcstak *hcsptr, MCStack *sptr)
+OXTGroup *OXTHcbkgd::build(OXTHcstak *hcsptr, OXTStack *sptr)
 {
-	MCGroup *gptr = (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
+	OXTGroup *gptr = (OXTGroup *)OXTTemplatesGetGroup()->clone(False, OP_NONE, false);
 	// MW-2011-08-09: [[ Groups ]] HC backgrounds are shared.
 	gptr->flags = (gptr -> flags & ~F_GROUP_ONLY) | F_GROUP_SHARED;
 	gptr->obj_id = id;
@@ -2511,7 +2511,7 @@ MCGroup *MCHcbkgd::build(MCHcstak *hcsptr, MCStack *sptr)
 	gptr->rect.x = gptr->rect.y = 0;
 	if (script != NULL)
 	{
-		MCAutoStringRef t_script;
+		OXTAutoStringRef t_script;
 		if (hc_string(script, &t_script))
 			gptr->setscript(*t_script);
 		delete[] script;
@@ -2523,8 +2523,8 @@ MCGroup *MCHcbkgd::build(MCHcstak *hcsptr, MCStack *sptr)
 		gptr->flags |= F_G_CANT_DELETE;
 	if (bmapid != 0)
 	{
-		MCHcbmap *bmptr = hcsptr->removebmap(bmapid);
-		MCControl *iptr = NULL;
+		OXTHcbmap *bmptr = hcsptr->removebmap(bmapid);
+		OXTControl *iptr = NULL;
 		if (bmptr != NULL)
 		{
 			bmptr->setvisible((atts & HC_BC_HIDE_BMAP) == 0);
@@ -2539,19 +2539,19 @@ MCGroup *MCHcbkgd::build(MCHcstak *hcsptr, MCStack *sptr)
 	}
 	// AddColor's colours for the background, drawn while its buttons and
 	// fields are at hand
-	MCHcaddcolor *t_color = hcsptr->getaddcolor(false, id);
+	OXTHcaddcolor *t_color = hcsptr->getaddcolor(false, id);
 	if (t_color != NULL && !t_color->draw(hcsptr, hcbuttons, hcfields))
 		t_color = NULL;
 	while (hctexts != NULL)
 	{
-		MCHctext *tptr = hctexts->remove
+		OXTHctext *tptr = hctexts->remove
 		                 (hctexts);
-		MCHcfield *fptr = findfield(hcfields, tptr->id);
+		OXTHcfield *fptr = findfield(hcfields, tptr->id);
 		if (fptr != NULL)
 			tptr->appendto(fptr->text);
 		else
 		{
-			MCHcbutton *bptr = findbutton(hcbuttons, tptr->id);
+			OXTHcbutton *bptr = findbutton(hcbuttons, tptr->id);
 			if (bptr != NULL)
 				tptr->appendto(bptr->text);
 			else
@@ -2564,9 +2564,9 @@ MCGroup *MCHcbkgd::build(MCHcstak *hcsptr, MCStack *sptr)
 		{
 		case HC_OTYPE_BUTTON:
 			{
-				MCHcbutton *bptr = hcbuttons->remove
+				OXTHcbutton *bptr = hcbuttons->remove
 				                   (hcbuttons);
-				MCControl *newbutton = bptr->build(hcsptr, sptr);
+				OXTControl *newbutton = bptr->build(hcsptr, sptr);
 				newbutton->setparent(gptr);
 				newbutton->appendto(gptr->controls);
 				delete bptr;
@@ -2574,9 +2574,9 @@ MCGroup *MCHcbkgd::build(MCHcstak *hcsptr, MCStack *sptr)
 			break;
 		case HC_OTYPE_FIELD:
 			{
-				MCHcfield *fptr = hcfields->remove
+				OXTHcfield *fptr = hcfields->remove
 				                  (hcfields);
-				MCControl *newfield = fptr->build(hcsptr, sptr);
+				OXTControl *newfield = fptr->build(hcsptr, sptr);
 				newfield->setparent(gptr);
 				newfield->appendto(gptr->controls);
 				delete fptr;
@@ -2592,8 +2592,8 @@ MCGroup *MCHcbkgd::build(MCHcstak *hcsptr, MCStack *sptr)
 	return gptr;
 }
 
-MCHcstak::MCHcstak(char *inname)
-	: rect(kMCEmptyRectangle),
+OXTHcstak::OXTHcstak(char *inname)
+	: rect(kOXTEmptyRectangle),
 	  name(inname),
 	  script(nullptr),
 	  fullbuffer(nullptr),
@@ -2632,12 +2632,12 @@ MCHcstak::MCHcstak(char *inname)
 {
 }
 
-MCHcstak::~MCHcstak()
+OXTHcstak::~OXTHcstak()
 {
-	MCValueRelease(path);
-	MCValueRelease(resourcelist);
-	MCValueRelease(externallist);
-	MCValueRelease(forksource);
+	OXTValueRelease(path);
+	OXTValueRelease(resourcelist);
+	OXTValueRelease(externallist);
+	OXTValueRelease(forksource);
 	delete[] name;
 	delete[] script;
 	delete[] fullbuffer;
@@ -2661,64 +2661,64 @@ MCHcstak::~MCHcstak()
 	delete[] fontbuffers;
 	while (hcbkgds != NULL)
 	{
-		MCHcbkgd *bgptr = hcbkgds->remove
+		OXTHcbkgd *bgptr = hcbkgds->remove
 		                  (hcbkgds);
 		delete bgptr;
 	}
 	while (hcbmaps != NULL)
 	{
-		MCHcbmap *bmptr = hcbmaps->remove
+		OXTHcbmap *bmptr = hcbmaps->remove
 		                  (hcbmaps);
 		delete bmptr;
 	}
 	while (hccards != NULL)
 	{
-		MCHccard *cptr = hccards->remove
+		OXTHccard *cptr = hccards->remove
 		                 (hccards);
 		delete cptr;
 	}
 	while (icons != NULL)
 	{
-		MCHcbmap *bmptr = icons->remove
+		OXTHcbmap *bmptr = icons->remove
 		                  (icons);
 		delete bmptr;
 	}
 	while (cursors != NULL)
 	{
-		MCHcbmap *bmptr = cursors->remove
+		OXTHcbmap *bmptr = cursors->remove
 		                  (cursors);
 		delete bmptr;
 	}
 	while (snds != NULL)
 	{
-		MCHcsnd *sptr = snds->remove
+		OXTHcsnd *sptr = snds->remove
 		                (snds);
 		delete sptr;
 	}
 	while (pictures != NULL)
 	{
-		MCHcpict *pptr = pictures->remove(pictures);
+		OXTHcpict *pptr = pictures->remove(pictures);
 		delete pptr;
 	}
 	while (palettes != NULL)
 	{
-		MCHcplte *pptr = palettes->remove(palettes);
+		OXTHcplte *pptr = palettes->remove(palettes);
 		delete pptr;
 	}
 	while (addcolors != NULL)
 	{
-		MCHcaddcolor *aptr = addcolors->remove(addcolors);
+		OXTHcaddcolor *aptr = addcolors->remove(addcolors);
 		delete aptr;
 	}
 }
 
-uint4 MCHcstak::geticon(uint2 iid)
+uint4 OXTHcstak::geticon(uint2 iid)
 {
 	if (iid == 0)
 		return 0;
 	if (icons != NULL)
 	{
-		MCHcbmap *bptr = icons;
+		OXTHcbmap *bptr = icons;
 		do
 		{
 			if (bptr->id == iid)
@@ -2734,9 +2734,9 @@ uint4 MCHcstak::geticon(uint2 iid)
 	return HC_DEFAULT_ICON;
 }
 
-MCHcbmap *MCHcstak::getbmap(uint4 bid)
+OXTHcbmap *OXTHcstak::getbmap(uint4 bid)
 {
-	MCHcbmap *bptr = hcbmaps;
+	OXTHcbmap *bptr = hcbmaps;
 	if (bptr == NULL)
 		return NULL;
 	do
@@ -2749,18 +2749,18 @@ MCHcbmap *MCHcstak::getbmap(uint4 bid)
 	return NULL;
 }
 
-MCHcbmap *MCHcstak::removebmap(uint4 bid)
+OXTHcbmap *OXTHcstak::removebmap(uint4 bid)
 {
-	MCHcbmap *bptr = getbmap(bid);
+	OXTHcbmap *bptr = getbmap(bid);
 	if (bptr == NULL)
 		return NULL;
 	return bptr->remove
 	       (hcbmaps);
 }
 
-MCHcbkgd *MCHcstak::getbkgd(uint4 bid)
+OXTHcbkgd *OXTHcstak::getbkgd(uint4 bid)
 {
-	MCHcbkgd *bptr = hcbkgds;
+	OXTHcbkgd *bptr = hcbkgds;
 	if (bptr == NULL)
 		return NULL;
 	do
@@ -2773,9 +2773,9 @@ MCHcbkgd *MCHcstak::getbkgd(uint4 bid)
 	return NULL;
 }
 
-MCHcaddcolor *MCHcstak::getaddcolor(bool p_card, uint4 p_id)
+OXTHcaddcolor *OXTHcstak::getaddcolor(bool p_card, uint4 p_id)
 {
-	MCHcaddcolor *aptr = addcolors;
+	OXTHcaddcolor *aptr = addcolors;
 	if (aptr == NULL)
 		return NULL;
 	do
@@ -2788,7 +2788,7 @@ MCHcaddcolor *MCHcstak::getaddcolor(bool p_card, uint4 p_id)
 	return NULL;
 }
 
-const char *MCHcstak::getfont(uint2 fid)
+const char *OXTHcstak::getfont(uint2 fid)
 {
 	uint2 i;
 	for (i = 0 ; i < nfonts ; i++)
@@ -2797,7 +2797,7 @@ const char *MCHcstak::getfont(uint2 fid)
 	return NULL;
 }
 
-void MCHcstak::getatts(uint2 aid, const char *&font,
+void OXTHcstak::getatts(uint2 aid, const char *&font,
                        uint2 &size, uint2 &style)
 {
 	uint2 i;
@@ -2945,34 +2945,34 @@ static bool hc_decode_binhex(const uint1 *p_text, uint4 p_length, char *&r_name,
 // <tab>size<tab>name", and the XCMDs and XFCNs alone, "type<tab>name", so
 // that a user can see what the stack expected that the import could not
 // bring in.
-void MCHcstak::noteresource(const char *p_type, uint2 p_id, MCNameRef p_name, uint4 p_size)
+void OXTHcstak::noteresource(const char *p_type, uint2 p_id, OXTNameRef p_name, uint4 p_size)
 {
-	MCAutoStringRef t_type;
+	OXTAutoStringRef t_type;
 	if (!hc_string(p_type, 4, &t_type))
 		return;
-	if (resourcelist == nil && !MCListCreateMutable('\n', resourcelist))
+	if (resourcelist == nil && !OXTListCreateMutable('\n', resourcelist))
 		return;
-	MCAutoStringRef t_line;
-	if (MCStringFormat(&t_line, "%@\t%d\t%u\t%@", *t_type, (int)(int2)p_id, p_size, MCNameGetString(p_name)))
-		/* UNCHECKED */ MCListAppend(resourcelist, *t_line);
+	OXTAutoStringRef t_line;
+	if (OXTStringFormat(&t_line, "%@\t%d\t%u\t%@", *t_type, (int)(int2)p_id, p_size, OXTNameGetString(p_name)))
+		/* UNCHECKED */ OXTListAppend(resourcelist, *t_line);
 	if (memcmp(p_type, "XCMD", 4) == 0 || memcmp(p_type, "XFCN", 4) == 0)
 	{
-		if (externallist == nil && !MCListCreateMutable('\n', externallist))
+		if (externallist == nil && !OXTListCreateMutable('\n', externallist))
 			return;
-		MCAutoStringRef t_external;
-		if (MCStringFormat(&t_external, "%@\t%@", *t_type, MCNameGetString(p_name)))
-			/* UNCHECKED */ MCListAppend(externallist, *t_external);
+		OXTAutoStringRef t_external;
+		if (OXTStringFormat(&t_external, "%@\t%@", *t_type, OXTNameGetString(p_name)))
+			/* UNCHECKED */ OXTListAppend(externallist, *t_external);
 	}
 }
 
-void MCHcstak::setforksource(const char *p_source)
+void OXTHcstak::setforksource(const char *p_source)
 {
-	MCAutoStringRef t_source;
-	if (MCStringCreateWithCString(p_source, &t_source))
-		MCValueAssign(forksource, *t_source);
+	OXTAutoStringRef t_source;
+	if (OXTStringCreateWithCString(p_source, &t_source))
+		OXTValueAssign(forksource, *t_source);
 }
 
-void MCHcstak::readresources(const uint1 *p_fork, uint4 p_size)
+void OXTHcstak::readresources(const uint1 *p_fork, uint4 p_size)
 {
 	const char *t_fork = (const char *)p_fork;
 	if (p_size < 16)
@@ -3010,11 +3010,11 @@ void MCHcstak::readresources(const uint1 *p_fork, uint4 p_size)
 			uint2 soffset = hc_get_uint2(&t_map[t_ref + 2]);
 			uint4 offset = hc_get_uint4(&t_map[t_ref + 4]) & 0xFFFFFF;
 
-            MCNewAutoNameRef t_name;
+            OXTNewAutoNameRef t_name;
             uint4 t_name_at = t_names_offset + soffset;
             if (soffset == UINT16_MAX || t_name_at >= t_map_size
                 || t_name_at + 1 + (uint1)t_map[t_name_at] > t_map_size)
-                t_name = kMCEmptyName;
+                t_name = kOXTEmptyName;
             else
             {
                 // a Pascal string, converted from MacRoman as the names of
@@ -3025,9 +3025,9 @@ void MCHcstak::readresources(const uint1 *p_fork, uint4 p_size)
                 t_raw[t_length] = '\0';
                 char *t_converted = convert_string(t_raw);
                 delete[] t_raw;
-                MCAutoStringRef t_string;
-                if (!hc_string(t_converted, &t_string) || !MCNameCreate(*t_string, &t_name))
-                    t_name = kMCEmptyName;
+                OXTAutoStringRef t_string;
+                if (!hc_string(t_converted, &t_string) || !OXTNameCreate(*t_string, &t_name))
+                    t_name = kOXTEmptyName;
                 delete[] t_converted;
             }
 
@@ -3042,21 +3042,21 @@ void MCHcstak::readresources(const uint1 *p_fork, uint4 p_size)
 			{
 			case HC_ICON:
 				{
-					MCHcbmap *newicon = new (nothrow) MCHcbmap;
+					OXTHcbmap *newicon = new (nothrow) OXTHcbmap;
 					newicon->appendto(icons);
 					newicon->icon(id, *t_name, t_resource, t_length);
 				}
 				break;
 			case HC_CURS:
 				{
-					MCHcbmap *newcurs = new (nothrow) MCHcbmap;
+					OXTHcbmap *newcurs = new (nothrow) OXTHcbmap;
 					newcurs->appendto(cursors);
 					newcurs->cursor(id, *t_name, t_resource, t_length);
 				}
 				break;
 			case HC_SND:
 				{
-					MCHcsnd *newsnd = new (nothrow) MCHcsnd;
+					OXTHcsnd *newsnd = new (nothrow) OXTHcsnd;
 					if (newsnd->import(id, *t_name, t_resource, t_length))
 						newsnd->appendto(snds);
 					else
@@ -3065,8 +3065,8 @@ void MCHcstak::readresources(const uint1 *p_fork, uint4 p_size)
 						// before are named: a damaged one stays quiet
 						if (newsnd->refusal != NULL)
 						{
-							MCAutoStringRefAsCString t_name_str;
-							/* UNCHECKED */ t_name_str.Lock(MCNameGetString(*t_name));
+							OXTAutoStringRefAsCString t_name_str;
+							/* UNCHECKED */ t_name_str.Lock(OXTNameGetString(*t_name));
 							hcstat_append("Not converting snd  id %5d \"%s\": %s",
 							              id, *t_name_str, newsnd->refusal);
 						}
@@ -3076,19 +3076,19 @@ void MCHcstak::readresources(const uint1 *p_fork, uint4 p_size)
 				break;
 			case HC_PICT:
 				{
-					MCHcpict *t_pict = new (nothrow) MCHcpict;
+					OXTHcpict *t_pict = new (nothrow) OXTHcpict;
 					uint32_t t_skipped = 0;
 					if (t_pict != NULL
-					    && MCHcPictDecode((const uint8_t *)t_resource, t_length, t_pict->pixels,
+					    && OXTHcPictDecode((const uint8_t *)t_resource, t_length, t_pict->pixels,
 					                      t_pict->width, t_pict->height, t_skipped))
 					{
 						t_pict->id = id;
-						MCValueAssign(t_pict->m_name, *t_name);
+						OXTValueAssign(t_pict->m_name, *t_name);
 						t_pict->appendto(pictures);
 						if (t_skipped != 0)
 						{
-							MCAutoStringRefAsCString t_name_str;
-							/* UNCHECKED */ t_name_str.Lock(MCNameGetString(*t_name));
+							OXTAutoStringRefAsCString t_name_str;
+							/* UNCHECKED */ t_name_str.Lock(OXTNameGetString(*t_name));
 							hcstat_append("PICT id %5d \"%s\": not drawn:%s%s%s", id, *t_name_str,
 							              (t_skipped & kHCPictSkippedText) ? " text" : "",
 							              (t_skipped & kHCPictSkippedQuickTime) ? " QuickTime image" : "",
@@ -3103,7 +3103,7 @@ void MCHcstak::readresources(const uint1 *p_fork, uint4 p_size)
 			case HC_PLTE:
 				if (t_length >= 24)
 				{
-					MCHcplte *t_plte = new (nothrow) MCHcplte;
+					OXTHcplte *t_plte = new (nothrow) OXTHcplte;
 					if (t_plte != NULL)
 					{
 						t_plte->data = new (nothrow) uint1[t_length];
@@ -3112,7 +3112,7 @@ void MCHcstak::readresources(const uint1 *p_fork, uint4 p_size)
 							memcpy(t_plte->data, t_resource, t_length);
 							t_plte->size = t_length;
 							t_plte->id = id;
-							MCValueAssign(t_plte->m_name, *t_name);
+							OXTValueAssign(t_plte->m_name, *t_name);
 							t_plte->appendto(palettes);
 							break;
 						}
@@ -3124,7 +3124,7 @@ void MCHcstak::readresources(const uint1 *p_fork, uint4 p_size)
 			case HC_HCBG:
 				if (t_length > 0)
 				{
-					MCHcaddcolor *t_color = new (nothrow) MCHcaddcolor;
+					OXTHcaddcolor *t_color = new (nothrow) OXTHcaddcolor;
 					if (t_color != NULL)
 					{
 						t_color->data = new (nothrow) uint1[t_length];
@@ -3144,8 +3144,8 @@ void MCHcstak::readresources(const uint1 *p_fork, uint4 p_size)
 			not_converted:
 			default:
                 {
-                    MCAutoStringRefAsCString t_name_str;
-                    /* UNCHECKED */ t_name_str.Lock(MCNameGetString(*t_name));
+                    OXTAutoStringRefAsCString t_name_str;
+                    /* UNCHECKED */ t_name_str.Lock(OXTNameGetString(*t_name));
                     hcstat_append("Not converting %4.4s id %5d \"%s\"",
                                   (char *)&t_map[t_entry], id, *t_name_str);
                 }
@@ -3242,16 +3242,16 @@ static bool hc_applefile_entry(const uint1 *p_file, uint4 p_size, uint4 p_magic,
 
 // Read a whole file, if there is one at p_path and it is no larger than a
 // resource fork can be (its offsets are 32 bits, its data 16 MB).
-static bool hc_read_file(MCStringRef p_path, uint1 *&r_data, uint4 &r_size)
+static bool hc_read_file(OXTStringRef p_path, uint1 *&r_data, uint4 &r_size)
 {
-	// (A stream such as "Name:AFP_Resource" is not a file to MCS_exists.)
-	if (!MCStringEndsWithCString(p_path, (const char_t *)":AFP_Resource", kMCStringOptionCompareExact)
-	    && !MCS_exists(p_path, true))
+	// (A stream such as "Name:AFP_Resource" is not a file to OXTS_exists.)
+	if (!OXTStringEndsWithCString(p_path, (const char_t *)":AFP_Resource", kOXTStringOptionCompareExact)
+	    && !OXTS_exists(p_path, true))
 		return false;
-	IO_handle t_stream = MCS_open(p_path, kMCOpenFileModeRead, False, False, 0);
+	IO_handle t_stream = OXTS_open(p_path, kOXTOpenFileModeRead, False, False, 0);
 	if (t_stream == NULL)
 		return false;
-	int64_t t_size = MCS_fsize(t_stream);
+	int64_t t_size = OXTS_fsize(t_stream);
 	bool t_success = t_size > 0 && t_size <= 0x2000000;
 	uint1 *t_data = NULL;
 	if (t_success)
@@ -3259,7 +3259,7 @@ static bool hc_read_file(MCStringRef p_path, uint1 *&r_data, uint4 &r_size)
 		t_data = new (nothrow) uint1[(size_t)t_size];
 		t_success = t_data != NULL && IO_read(t_data, (size_t)t_size, t_stream) == IO_NORMAL;
 	}
-	MCS_close(t_stream);
+	OXTS_close(t_stream);
 	if (!t_success)
 	{
 		delete[] t_data;
@@ -3280,7 +3280,7 @@ static bool hc_read_file(MCStringRef p_path, uint1 *&r_data, uint4 &r_size)
 // client write it to the stream "Name:AFP_Resource". The first of these
 // that holds a resource fork with at least one resource is read, and the
 // import log says which. Each may be AppleDouble or a raw fork.
-bool MCHcstak::readresourcefile(MCStringRef p_path, bool p_log)
+bool OXTHcstak::readresourcefile(OXTStringRef p_path, bool p_log)
 {
 	uint1 *t_file = NULL;
 	uint4 t_size = 0;
@@ -3302,14 +3302,14 @@ bool MCHcstak::readresourcefile(MCStringRef p_path, bool p_log)
 	bool t_read = hc_count_resources(t_fork, t_fork_size) > 0;
 	if (t_read)
 	{
-		MCAutoStringRef t_source;
+		OXTAutoStringRef t_source;
 		if (p_log)
 		{
-			MCAutoStringRefAsCString t_path_str;
+			OXTAutoStringRefAsCString t_path_str;
 			/* UNCHECKED */ t_path_str.Lock(p_path);
 			hcstat_append("Reading the resource fork from %s (%s)", *t_path_str, t_kind);
-			if (MCStringFormat(&t_source, "%@ (%s)", p_path, t_kind))
-				MCValueAssign(forksource, *t_source);
+			if (OXTStringFormat(&t_source, "%@ (%s)", p_path, t_kind))
+				OXTValueAssign(forksource, *t_source);
 		}
 		else
 			setforksource("the file's resource fork");
@@ -3319,42 +3319,42 @@ bool MCHcstak::readresourcefile(MCStringRef p_path, bool p_log)
 	return t_read;
 }
 
-bool MCHcstak::readsidecarresources()
+bool OXTHcstak::readsidecarresources()
 {
 	if (path == nil)
 		return false;
-	MCAutoStringRef t_path;
-	if (!MCS_resolvepath(path, &t_path))
+	OXTAutoStringRef t_path;
+	if (!OXTS_resolvepath(path, &t_path))
 		return false;
 	uindex_t t_slash;
-	MCAutoStringRef t_dir, t_leaf;
-	if (MCStringLastIndexOfChar(*t_path, '/', UINDEX_MAX, kMCStringOptionCompareExact, t_slash))
+	OXTAutoStringRef t_dir, t_leaf;
+	if (OXTStringLastIndexOfChar(*t_path, '/', UINDEX_MAX, kOXTStringOptionCompareExact, t_slash))
 	{
-		if (!MCStringCopySubstring(*t_path, MCRangeMake(0, t_slash + 1), &t_dir)
-		    || !MCStringCopySubstring(*t_path, MCRangeMakeMinMax(t_slash + 1, MCStringGetLength(*t_path)), &t_leaf))
+		if (!OXTStringCopySubstring(*t_path, OXTRangeMake(0, t_slash + 1), &t_dir)
+		    || !OXTStringCopySubstring(*t_path, OXTRangeMakeMinMax(t_slash + 1, OXTStringGetLength(*t_path)), &t_leaf))
 			return false;
 	}
 	else
 	{
-		t_dir = kMCEmptyString;
+		t_dir = kOXTEmptyString;
 		t_leaf = *t_path;
 	}
-	if (MCStringIsEmpty(*t_leaf))
+	if (OXTStringIsEmpty(*t_leaf))
 		return false;
 
-	MCAutoStringRef t_candidate;
-	if (MCStringFormat(&t_candidate, "%@._%@", *t_dir, *t_leaf) && readresourcefile(*t_candidate, true))
+	OXTAutoStringRef t_candidate;
+	if (OXTStringFormat(&t_candidate, "%@._%@", *t_dir, *t_leaf) && readresourcefile(*t_candidate, true))
 		return true;
 
 	// __MACOSX/<the path from the archive's root>/._Name, in each folder
 	// above the stack (an unzipped archive may sit anywhere), at most 8 up
-	MCStringRef t_above = MCValueRetain(*t_dir);
-	MCStringRef t_below = MCValueRetain(kMCEmptyString);
+	OXTStringRef t_above = OXTValueRetain(*t_dir);
+	OXTStringRef t_below = OXTValueRetain(kOXTEmptyString);
 	bool t_found = false;
 	for (uint4 t_level = 0 ; !t_found && t_level < 8 ; t_level++)
 	{
-		MCAutoStringRef t_macosx;
-		if (MCStringFormat(&t_macosx, "%@__MACOSX/%@._%@", t_above, t_below, *t_leaf)
+		OXTAutoStringRef t_macosx;
+		if (OXTStringFormat(&t_macosx, "%@__MACOSX/%@._%@", t_above, t_below, *t_leaf)
 		    && readresourcefile(*t_macosx, true))
 		{
 			t_found = true;
@@ -3362,39 +3362,39 @@ bool MCHcstak::readsidecarresources()
 		}
 		// Move up one folder: t_above ("/a/b/") loses its last component
 		// ("b/"), which goes on the front of t_below.
-		uindex_t t_length = MCStringGetLength(t_above);
+		uindex_t t_length = OXTStringGetLength(t_above);
 		uindex_t t_up;
 		if (t_length < 2
-		    || !MCStringLastIndexOfChar(t_above, '/', t_length - 1, kMCStringOptionCompareExact, t_up))
+		    || !OXTStringLastIndexOfChar(t_above, '/', t_length - 1, kOXTStringOptionCompareExact, t_up))
 			break;
-		MCAutoStringRef t_component, t_new_above, t_new_below;
-		if (!MCStringCopySubstring(t_above, MCRangeMakeMinMax(t_up + 1, t_length), &t_component)
-		    || !MCStringCopySubstring(t_above, MCRangeMake(0, t_up + 1), &t_new_above)
-		    || !MCStringFormat(&t_new_below, "%@%@", *t_component, t_below))
+		OXTAutoStringRef t_component, t_new_above, t_new_below;
+		if (!OXTStringCopySubstring(t_above, OXTRangeMakeMinMax(t_up + 1, t_length), &t_component)
+		    || !OXTStringCopySubstring(t_above, OXTRangeMake(0, t_up + 1), &t_new_above)
+		    || !OXTStringFormat(&t_new_below, "%@%@", *t_component, t_below))
 			break;
 		// a stack inside a __MACOSX folder is itself a sidecar's neighbour
-		if (MCStringIsEqualToCString(*t_component, "__MACOSX/", kMCStringOptionCompareExact))
+		if (OXTStringIsEqualToCString(*t_component, "__MACOSX/", kOXTStringOptionCompareExact))
 			break;
-		MCValueAssign(t_above, *t_new_above);
-		MCValueAssign(t_below, *t_new_below);
+		OXTValueAssign(t_above, *t_new_above);
+		OXTValueAssign(t_below, *t_new_below);
 	}
-	MCValueRelease(t_above);
-	MCValueRelease(t_below);
+	OXTValueRelease(t_above);
+	OXTValueRelease(t_below);
 	if (t_found)
 		return true;
 
-	MCAutoStringRef t_netatalk;
-	if (MCStringFormat(&t_netatalk, "%@.AppleDouble/%@", *t_dir, *t_leaf) && readresourcefile(*t_netatalk, true))
+	OXTAutoStringRef t_netatalk;
+	if (OXTStringFormat(&t_netatalk, "%@.AppleDouble/%@", *t_dir, *t_leaf) && readresourcefile(*t_netatalk, true))
 		return true;
-	MCAutoStringRef t_rsrc;
-	if (MCStringFormat(&t_rsrc, "%@.rsrc", *t_path) && readresourcefile(*t_rsrc, true))
+	OXTAutoStringRef t_rsrc;
+	if (OXTStringFormat(&t_rsrc, "%@.rsrc", *t_path) && readresourcefile(*t_rsrc, true))
 		return true;
-	MCAutoStringRef t_basilisk;
-	if (MCStringFormat(&t_basilisk, "%@.rsrc/%@", *t_dir, *t_leaf) && readresourcefile(*t_basilisk, true))
+	OXTAutoStringRef t_basilisk;
+	if (OXTStringFormat(&t_basilisk, "%@.rsrc/%@", *t_dir, *t_leaf) && readresourcefile(*t_basilisk, true))
 		return true;
 #ifdef _WIN32
-	MCAutoStringRef t_stream;
-	if (MCStringFormat(&t_stream, "%@:AFP_Resource", *t_path) && readresourcefile(*t_stream, true))
+	OXTAutoStringRef t_stream;
+	if (OXTStringFormat(&t_stream, "%@:AFP_Resource", *t_path) && readresourcefile(*t_stream, true))
 		return true;
 #endif
 	return false;
@@ -3403,7 +3403,7 @@ bool MCHcstak::readsidecarresources()
 // Read a HyperCard stack: a bare data fork, a MacBinary file or a BinHex
 // 4.0 file. The whole file is read, and every block is checked against
 // the data fork before it is parsed.
-IO_stat MCHcstak::read(IO_handle stream)
+IO_stat OXTHcstak::read(IO_handle stream)
 {
 	char header[HC_HEADER_SIZE];
 	if (IO_read(header, HC_HEADER_SIZE, stream) != IO_NORMAL)
@@ -3429,16 +3429,16 @@ IO_stat MCHcstak::read(IO_handle stream)
 	{
 		header[255] = '\0';
 		uint4 foffset;
-		if (!MCU_offset("BinHex", header, foffset))
+		if (!OXTU_offset("BinHex", header, foffset))
 			return IO_ERROR;
 		filetype = HC_BINHEX;
 	}
 
-	uint4 t_file_size = (uint4)MCS_fsize(stream);
+	uint4 t_file_size = (uint4)OXTS_fsize(stream);
 	uint1 *t_file = new (nothrow) uint1[t_file_size + 1];
 	if (t_file == NULL)
 		return IO_ERROR;
-	MCS_seek_set(stream, 0);
+	OXTS_seek_set(stream, 0);
 	if (IO_read(t_file, t_file_size, stream) != IO_NORMAL)
 	{
 		delete[] t_file;
@@ -3507,7 +3507,7 @@ IO_stat MCHcstak::read(IO_handle stream)
 	case HC_BINHEX:
 		{
 			uint4 foffset;
-			MCU_offset("BinHex", header, foffset);
+			OXTU_offset("BinHex", header, foffset);
 			while (foffset < t_file_size && t_file[foffset] != ':')
 				foffset++;
 			char *t_name = NULL;
@@ -3542,8 +3542,8 @@ IO_stat MCHcstak::read(IO_handle stream)
 			// keeps one (macOS), else a sidecar beside it.
 			bool t_have_fork = false;
 #ifdef _MAC_DESKTOP
-			MCAutoStringRef t_native;
-			if (path != nil && MCStringFormat(&t_native, "%@/..namedfork/rsrc", path))
+			OXTAutoStringRef t_native;
+			if (path != nil && OXTStringFormat(&t_native, "%@/..namedfork/rsrc", path))
 				t_have_fork = readresourcefile(*t_native, false);
 			if (!t_have_fork)
 			{
@@ -3563,7 +3563,7 @@ IO_stat MCHcstak::read(IO_handle stream)
 }
 
 // Parse the blocks of a data fork, up to the TAIL block.
-IO_stat MCHcstak::readblocks(const uint1 *p_data, uint4 p_size)
+IO_stat OXTHcstak::readblocks(const uint1 *p_data, uint4 p_size)
 {
 	uint4 boffset = 0;
 	uint4 type = 0;
@@ -3669,11 +3669,11 @@ IO_stat MCHcstak::readblocks(const uint1 *p_data, uint4 p_size)
 			}
 			break;
 		case HC_PAGE:
-			MCU_realloc((char **)&pbuffers, npbuffers,
+			OXTU_realloc((char **)&pbuffers, npbuffers,
 			            npbuffers + 1, sizeof(char *));
-			MCU_realloc((char **)&pbuffersizes, npbuffers,
+			OXTU_realloc((char **)&pbuffersizes, npbuffers,
 			            npbuffers + 1, sizeof(uint4));
-			MCU_realloc((char **)&pbufferids, npbuffers,
+			OXTU_realloc((char **)&pbufferids, npbuffers,
 			            npbuffers + 1, sizeof(uint4));
 			pbuffersizes[npbuffers] = size;
 			pbufferids[npbuffers] = hc_get_uint4(&t_buffer[8]);
@@ -3682,7 +3682,7 @@ IO_stat MCHcstak::readblocks(const uint1 *p_data, uint4 p_size)
 			break;
 		case HC_BKGD:
 			{
-				MCHcbkgd *newbkgd = new (nothrow) MCHcbkgd;
+				OXTHcbkgd *newbkgd = new (nothrow) OXTHcbkgd;
 				newbkgd->appendto(hcbkgds);
 				if (newbkgd->parse(t_buffer, size) != IO_NORMAL)
 				{
@@ -3694,7 +3694,7 @@ IO_stat MCHcstak::readblocks(const uint1 *p_data, uint4 p_size)
 			break;
 		case HC_CARD:
 			{
-				MCHccard *newcard = new (nothrow) MCHccard;
+				OXTHccard *newcard = new (nothrow) OXTHccard;
 				newcard->appendto(hccards);
 				if (newcard->parse(t_buffer, size) != IO_NORMAL)
 				{
@@ -3706,7 +3706,7 @@ IO_stat MCHcstak::readblocks(const uint1 *p_data, uint4 p_size)
 			break;
 		case HC_BMAP:
 			{
-				MCHcbmap *newbmap = new (nothrow) MCHcbmap;
+				OXTHcbmap *newbmap = new (nothrow) OXTHcbmap;
 				newbmap->appendto(hcbmaps);
 				if (newbmap->parse(t_buffer, size) != IO_NORMAL)
 				{
@@ -3744,7 +3744,7 @@ IO_stat MCHcstak::readblocks(const uint1 *p_data, uint4 p_size)
 				{
 					// The font names are kept in the table's block, which
 					// lives as long as the importer does.
-					MCU_realloc((char **)&fontbuffers, nfontbuffers,
+					OXTU_realloc((char **)&fontbuffers, nfontbuffers,
 					            nfontbuffers + 1, sizeof(char *));
 					fontbuffers[nfontbuffers++] = t_buffer;
 					delete[] fonts;
@@ -3788,12 +3788,12 @@ IO_stat MCHcstak::readblocks(const uint1 *p_data, uint4 p_size)
 struct HCIdUse
 {
 	uint4 id;
-	MCObject *object;
+	OXTObject *object;
 };
 
-static void hc_collect_ids(MCControl *p_controls, MCAutoArray<HCIdUse> &x_ids)
+static void hc_collect_ids(OXTControl *p_controls, OXTAutoArray<HCIdUse> &x_ids)
 {
-	MCControl *t_control = p_controls;
+	OXTControl *t_control = p_controls;
 	if (t_control == NULL)
 		return;
 	do
@@ -3801,16 +3801,16 @@ static void hc_collect_ids(MCControl *p_controls, MCAutoArray<HCIdUse> &x_ids)
 		HCIdUse t_use = { t_control->getid(), t_control };
 		/* UNCHECKED */ x_ids.Push(t_use);
 		if (t_control->gettype() == CT_GROUP)
-			hc_collect_ids(((MCGroup *)t_control)->getcontrols(), x_ids);
+			hc_collect_ids(((OXTGroup *)t_control)->getcontrols(), x_ids);
 		t_control = t_control->next();
 	}
 	while (t_control != p_controls);
 }
 
-static void hc_describe(MCObject *p_object, MCGroup *p_icons, MCGroup *p_cursors, char *r_buffer, size_t p_size)
+static void hc_describe(OXTObject *p_object, OXTGroup *p_icons, OXTGroup *p_cursors, char *r_buffer, size_t p_size)
 {
-	MCAutoStringRefAsCString t_name;
-	/* UNCHECKED */ t_name.Lock(MCNameGetString(p_object->getname()));
+	OXTAutoStringRefAsCString t_name;
+	/* UNCHECKED */ t_name.Lock(OXTNameGetString(p_object->getname()));
 	const char *t_kind;
 	if (p_object->getparent() == p_icons && p_icons != NULL)
 		t_kind = "ICON";
@@ -3831,10 +3831,10 @@ static void hc_describe(MCObject *p_object, MCGroup *p_icons, MCGroup *p_cursors
 	snprintf(r_buffer, p_size, "%s \"%s\"", t_kind, *t_name);
 }
 
-static void hc_report_id_clashes(MCStack *p_stack, MCGroup *p_icons, MCGroup *p_cursors)
+static void hc_report_id_clashes(OXTStack *p_stack, OXTGroup *p_icons, OXTGroup *p_cursors)
 {
-	MCAutoArray<HCIdUse> t_ids;
-	MCCard *t_card = p_stack->getcards();
+	OXTAutoArray<HCIdUse> t_ids;
+	OXTCard *t_card = p_stack->getcards();
 	if (t_card != NULL)
 	{
 		do
@@ -3848,7 +3848,7 @@ static void hc_report_id_clashes(MCStack *p_stack, MCGroup *p_icons, MCGroup *p_
 	hc_collect_ids(p_stack->getcontrols(), t_ids);
 	for (uindex_t i = 0 ; i < t_ids.Size() ; i++)
 	{
-		MCObject *t_parent = t_ids[i].object->getparent();
+		OXTObject *t_parent = t_ids[i].object->getparent();
 		if (t_parent == NULL || (t_parent != p_icons && t_parent != p_cursors))
 			continue;
 		// each pair once: against everything before it that is not an
@@ -3857,7 +3857,7 @@ static void hc_report_id_clashes(MCStack *p_stack, MCGroup *p_icons, MCGroup *p_
 		{
 			if (j == i || t_ids[j].id != t_ids[i].id)
 				continue;
-			MCObject *t_other_parent = t_ids[j].object->getparent();
+			OXTObject *t_other_parent = t_ids[j].object->getparent();
 			bool t_other_is_bitmap = t_other_parent != NULL && (t_other_parent == p_icons || t_other_parent == p_cursors);
 			if (t_other_is_bitmap && j < i)
 				continue;
@@ -3869,31 +3869,31 @@ static void hc_report_id_clashes(MCStack *p_stack, MCGroup *p_icons, MCGroup *p_
 	}
 }
 
-void MCHcstak::storeinventory(MCStack *p_stack)
+void OXTHcstak::storeinventory(OXTStack *p_stack)
 {
-	MCAutoArrayRef t_set;
-	if (!MCArrayCreateMutable(&t_set))
+	OXTAutoArrayRef t_set;
+	if (!OXTArrayCreateMutable(&t_set))
 		return;
-	MCAutoStringRef t_resources, t_externals;
-	if (MCListCopyAsString(resourcelist, &t_resources))
-		/* UNCHECKED */ MCArrayStoreValue(*t_set, false, MCNAME("resources"), *t_resources);
-	if (externallist != nil && MCListCopyAsString(externallist, &t_externals))
-		/* UNCHECKED */ MCArrayStoreValue(*t_set, false, MCNAME("externals"), *t_externals);
+	OXTAutoStringRef t_resources, t_externals;
+	if (OXTListCopyAsString(resourcelist, &t_resources))
+		/* UNCHECKED */ OXTArrayStoreValue(*t_set, false, OXTNAME("resources"), *t_resources);
+	if (externallist != nil && OXTListCopyAsString(externallist, &t_externals))
+		/* UNCHECKED */ OXTArrayStoreValue(*t_set, false, OXTNAME("externals"), *t_externals);
 	if (forksource != nil)
-		/* UNCHECKED */ MCArrayStoreValue(*t_set, false, MCNAME("source"), forksource);
-	MCExecContext ctxt(p_stack, nil, nil);
-	p_stack->SetCustomPropertiesElement(ctxt, MCNAME("uHyperCard"), *t_set);
+		/* UNCHECKED */ OXTArrayStoreValue(*t_set, false, OXTNAME("source"), forksource);
+	OXTExecContext ctxt(p_stack, nil, nil);
+	p_stack->SetCustomPropertiesElement(ctxt, OXTNAME("uHyperCard"), *t_set);
 }
 
-MCStack *MCHcstak::build()
+OXTStack *OXTHcstak::build()
 {
-	MCStack *sptr = MCTemplatesGetStack()->clone();
+	OXTStack *sptr = OXTTemplatesGetStack()->clone();
 	// clone() sends newStack, and a handler that refers to a card of the new
 	// stack (the IDE's do) makes the template card on a stack that has none
-	// (MCStack::getchildbyordinal and the others). Take any such card off
+	// (OXTStack::getchildbyordinal and the others). Take any such card off
 	// now, so that HyperCard's first card is the stack's first card; it is
 	// deleted once the stack has its own cards.
-	MCCard *t_made_cards = sptr->cards;
+	OXTCard *t_made_cards = sptr->cards;
 	sptr->cards = NULL;
 	sptr->curcard = NULL;
 	sptr->flags |= F_HC_STACK | F_HC_ADDRESSING | F_DYNAMIC_PATHS;
@@ -3906,7 +3906,7 @@ MCStack *MCHcstak::build()
 	delete[] name;
 	if (script != NULL)
 	{
-		MCAutoStringRef t_script;
+		OXTAutoStringRef t_script;
 		if (hc_string(script, &t_script))
 			sptr->setscript(*t_script);
 		delete[] script;
@@ -3915,7 +3915,7 @@ MCStack *MCHcstak::build()
 	name = script = NULL;
 	sptr->rect = rect;
 	// MW-2012-02-17: [[ LogFonts ]] Set the font attributes of the object.
-	sptr -> setfontattrs(MCSTR(HC_DEFAULT_TEXT_FONT), HC_DEFAULT_TEXT_SIZE, FA_DEFAULT_STYLE);
+	sptr -> setfontattrs(OXTSTR(HC_DEFAULT_TEXT_FONT), HC_DEFAULT_TEXT_SIZE, FA_DEFAULT_STYLE);
 	sptr->fontheight = heightfromsize(HC_DEFAULT_TEXT_SIZE);
 	// The card order: the PAGE blocks in the order the LIST block gives them,
 	// each with as many card ids as the LIST says it holds. Without a usable
@@ -3986,9 +3986,9 @@ MCStack *MCHcstak::build()
 	if (npages == 0)
 		while (hccards != NULL)
 		{
-			MCHccard *cptr = hccards->remove
+			OXTHccard *cptr = hccards->remove
 			                 (hccards);
-			MCCard *newcard = cptr->build(this, sptr);
+			OXTCard *newcard = cptr->build(this, sptr);
 			newcard->setparent(sptr);
 			newcard->appendto(sptr->cards);
 			delete cptr;
@@ -3997,14 +3997,14 @@ MCStack *MCHcstak::build()
 	{
 		for (i = 0 ; i < npages && hccards != NULL ; i++)
 		{
-			MCHccard *cptr = hccards;
+			OXTHccard *cptr = hccards;
 			do
 			{
 				if (cptr->id == pages[i])
 				{
 					cptr->remove
 					(hccards);
-					MCCard *newcard = cptr->build(this, sptr);
+					OXTCard *newcard = cptr->build(this, sptr);
 					newcard->setmark(marks[i]);
 					newcard->setparent(sptr);
 					newcard->appendto(sptr->cards);
@@ -4025,7 +4025,7 @@ MCStack *MCHcstak::build()
 	bool t_made_has_controls = false;
 	if (t_made_cards != NULL)
 	{
-		MCCard *t_card = t_made_cards;
+		OXTCard *t_card = t_made_cards;
 		do
 		{
 			if (t_card->getobjptrs() != NULL)
@@ -4040,7 +4040,7 @@ MCStack *MCHcstak::build()
 	{
 		while (sptr->cards != NULL)
 		{
-			MCCard *t_card = sptr->cards->remove(sptr->cards);
+			OXTCard *t_card = sptr->cards->remove(sptr->cards);
 			t_card->appendto(t_made_cards);
 		}
 		sptr->cards = t_made_cards;
@@ -4048,8 +4048,8 @@ MCStack *MCHcstak::build()
 	else
 		while (t_made_cards != NULL)
 		{
-			MCCard *t_card = t_made_cards->remove(t_made_cards);
-			MCRecentCardsForgetCard(t_card);
+			OXTCard *t_card = t_made_cards->remove(t_made_cards);
+			OXTRecentCardsForgetCard(t_card);
 			sptr->uncacheobjectbyid(t_card);
 			t_card->removereferences();
 			t_card->scheduledelete(false);
@@ -4062,7 +4062,7 @@ MCStack *MCHcstak::build()
 	uint4 t_next = firstbkgd;
 	while (hcbkgds != NULL)
 	{
-		MCHcbkgd *bgptr = hcbkgds;
+		OXTHcbkgd *bgptr = hcbkgds;
 		if (t_next != 0)
 		{
 			do
@@ -4077,16 +4077,16 @@ MCStack *MCHcstak::build()
 		}
 		bgptr->remove(hcbkgds);
 		t_next = bgptr->id == t_next ? bgptr->nextid : 0;
-		MCControl *newobj = bgptr->build(this, sptr);
+		OXTControl *newobj = bgptr->build(this, sptr);
 		newobj->setparent(sptr);
 		newobj->appendto(sptr->controls);
 		delete bgptr;
 	}
 	while (hcbmaps != NULL)
 	{
-		MCHcbmap *bmptr = hcbmaps->remove
+		OXTHcbmap *bmptr = hcbmaps->remove
 		                  (hcbmaps);
-		MCControl *newobj = bmptr->build();
+		OXTControl *newobj = bmptr->build();
 		if (newobj != NULL)
 		{
 			newobj->setparent(sptr);
@@ -4094,38 +4094,38 @@ MCStack *MCHcstak::build()
 		}
 		delete bmptr;
 	}
-	MCGroup *t_icon_group = NULL;
-	MCGroup *t_cursor_group = NULL;
+	OXTGroup *t_icon_group = NULL;
+	OXTGroup *t_cursor_group = NULL;
 	// the highest icon or cursor id, which the stack's id must not be below
 	uint4 t_max_bitmap_id = 0;
-	MCHcbmap *t_lists[2] = { icons, cursors };
+	OXTHcbmap *t_lists[2] = { icons, cursors };
 	for (uint4 l = 0 ; l < 2 ; l++)
 	{
-		MCHcbmap *t_bitmap = t_lists[l];
+		OXTHcbmap *t_bitmap = t_lists[l];
 		if (t_bitmap != NULL)
 			do
 			{
-				t_max_bitmap_id = MCU_max(t_bitmap->id, t_max_bitmap_id);
+				t_max_bitmap_id = OXTU_max(t_bitmap->id, t_max_bitmap_id);
 				t_bitmap = t_bitmap->next();
 			}
 			while (t_bitmap != t_lists[l]);
 	}
 	if (icons != NULL)
 	{
-		MCGroup *gptr = (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
+		OXTGroup *gptr = (OXTGroup *)OXTTemplatesGetGroup()->clone(False, OP_NONE, false);
 		t_icon_group = gptr;
 		// MW-2011-08-09: [[ Groups ]] HC backgrounds are shared.
 		gptr->flags = (gptr -> flags & ~F_GROUP_ONLY) | F_GROUP_SHARED;
 		gptr->obj_id = ++maxid;
 		gptr->setname_cstring("HC Icons");
 		gptr->setparent(sptr);
-		MCControl *cptr = (MCControl *)gptr;
+		OXTControl *cptr = (OXTControl *)gptr;
 		cptr->appendto(sptr->controls);
 		while (icons != NULL)
 		{
-			MCHcbmap *bmptr = icons->remove
+			OXTHcbmap *bmptr = icons->remove
 			                  (icons);
-			MCControl *newobj = bmptr->build();
+			OXTControl *newobj = bmptr->build();
 			if (newobj != NULL)
 			{
 				newobj->setparent(gptr);
@@ -4136,20 +4136,20 @@ MCStack *MCHcstak::build()
 	}
 	if (cursors != NULL)
 	{
-		MCGroup *gptr = (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
+		OXTGroup *gptr = (OXTGroup *)OXTTemplatesGetGroup()->clone(False, OP_NONE, false);
 		t_cursor_group = gptr;
 		gptr->obj_id = ++maxid;
 		// MW-2011-08-09: [[ Groups ]] HC backgrounds are shared.
 		gptr->flags = (gptr -> flags & ~F_GROUP_ONLY) | F_GROUP_SHARED;
 		gptr->setname_cstring("HC cursors");
 		gptr->setparent(sptr);
-		MCControl *cptr = (MCControl *)gptr;
+		OXTControl *cptr = (OXTControl *)gptr;
 		cptr->appendto(sptr->controls);
 		while (cursors != NULL)
 		{
-			MCHcbmap *bmptr = cursors->remove
+			OXTHcbmap *bmptr = cursors->remove
 			                  (cursors);
-			MCControl *newobj = bmptr->build();
+			OXTControl *newobj = bmptr->build();
 			if (newobj != NULL)
 			{
 				newobj->setparent(gptr);
@@ -4160,7 +4160,7 @@ MCStack *MCHcstak::build()
 	}
 	while (palettes != NULL)
 	{
-		MCHcplte *pptr = palettes->remove(palettes);
+		OXTHcplte *pptr = palettes->remove(palettes);
 		pptr->build(this, sptr);
 		delete pptr;
 	}
@@ -4169,18 +4169,18 @@ MCStack *MCHcstak::build()
 		// New: the stack's PICT resources. The group and its images take
 		// ids above every other object's and icon's, and come after the
 		// groups imports have always made, so nothing before them moves.
-		maxid = MCU_max(maxid, t_max_bitmap_id);
-		MCGroup *gptr = (MCGroup *)MCTemplatesGetGroup()->clone(False, OP_NONE, false);
+		maxid = OXTU_max(maxid, t_max_bitmap_id);
+		OXTGroup *gptr = (OXTGroup *)OXTTemplatesGetGroup()->clone(False, OP_NONE, false);
 		gptr->obj_id = ++maxid;
 		gptr->flags = (gptr -> flags & ~F_GROUP_ONLY) | F_GROUP_SHARED;
 		gptr->setname_cstring("HC Pictures");
 		gptr->setparent(sptr);
-		MCControl *cptr = (MCControl *)gptr;
+		OXTControl *cptr = (OXTControl *)gptr;
 		cptr->appendto(sptr->controls);
 		while (pictures != NULL)
 		{
-			MCHcpict *pptr = pictures->remove(pictures);
-			MCControl *newobj = pptr->build(++maxid);
+			OXTHcpict *pptr = pictures->remove(pictures);
+			OXTControl *newobj = pptr->build(++maxid);
 			if (newobj != NULL)
 			{
 				newobj->setparent(gptr);
@@ -4199,13 +4199,13 @@ MCStack *MCHcstak::build()
 	// other object's, so that no number or id scripts know changes.
 	if (addcolors != NULL)
 	{
-		maxid = MCU_max(maxid, t_max_bitmap_id);
-		MCHcaddcolor *t_color = addcolors;
+		maxid = OXTU_max(maxid, t_max_bitmap_id);
+		OXTHcaddcolor *t_color = addcolors;
 		do
 		{
 			if (t_color->layer != NULL && (t_color->cptr != NULL || t_color->gptr != NULL))
 			{
-				MCControl *t_image = t_color->layer->build(++maxid, false, GXblendMultiply);
+				OXTControl *t_image = t_color->layer->build(++maxid, false, GXblendMultiply);
 				if (t_image != NULL)
 				{
 					t_image->setflag(True, F_DISABLED);
@@ -4213,7 +4213,7 @@ MCStack *MCHcstak::build()
 					{
 						t_image->setparent(sptr);
 						t_image->appendto(sptr->controls);
-						MCObjptr *t_optr = new (nothrow) MCObjptr;
+						OXTObjptr *t_optr = new (nothrow) OXTObjptr;
 						t_optr->setparent(t_color->cptr);
 						t_optr->setid(t_image->getid());
 						t_color->cafter->append(t_optr);
@@ -4234,9 +4234,9 @@ MCStack *MCHcstak::build()
 	}
 	while (snds != NULL)
 	{
-		MCHcsnd *sndptr = snds->remove
+		OXTHcsnd *sndptr = snds->remove
 		                  (snds);
-		MCAudioClip *aptr = sndptr->build();
+		OXTAudioClip *aptr = sndptr->build();
 		aptr->setparent(sptr);
 		aptr->appendto(sptr->aclips);
 		delete sndptr;
@@ -4249,15 +4249,15 @@ MCStack *MCHcstak::build()
 	{
 		if ((s_hc_instruments & (1u << t_instrument)) == 0)
 			continue;
-		MCNewAutoNameRef t_clip_name;
-		if (!MCNameCreateWithNativeChars((const char_t *)MCHcInstrumentName(t_instrument), strlen(MCHcInstrumentName(t_instrument)), &t_clip_name) ||
+		OXTNewAutoNameRef t_clip_name;
+		if (!OXTNameCreateWithNativeChars((const char_t *)OXTHcInstrumentName(t_instrument), strlen(OXTHcInstrumentName(t_instrument)), &t_clip_name) ||
 		    sptr->getobjname(CT_AUDIO_CLIP, *t_clip_name) != NULL)
 			continue;
 		int16_t *t_clip_samples;
 		uint32_t t_clip_count, t_clip_rate;
-		if (!MCHcSynthInstrument(t_instrument, t_clip_samples, t_clip_count, t_clip_rate))
+		if (!OXTHcSynthInstrument(t_instrument, t_clip_samples, t_clip_count, t_clip_rate))
 			continue;
-		MCAudioClip *t_clip = new (nothrow) MCAudioClip;
+		OXTAudioClip *t_clip = new (nothrow) OXTAudioClip;
 		if (t_clip != NULL)
 		{
 			t_clip->setmono16(t_clip_samples, t_clip_count, t_clip_rate);
@@ -4265,14 +4265,14 @@ MCStack *MCHcstak::build()
 			t_clip->setparent(sptr);
 			t_clip->appendto(sptr->aclips);
 			// marked, so that `play` gives it HyperCard's notes
-			MCAutoArrayRef t_marker;
-			if (MCArrayCreateMutable(&t_marker) &&
-			    MCArrayStoreValue(*t_marker, false, MCNAME("source"), MCSTR("synthesised")))
+			OXTAutoArrayRef t_marker;
+			if (OXTArrayCreateMutable(&t_marker) &&
+			    OXTArrayStoreValue(*t_marker, false, OXTNAME("source"), OXTSTR("synthesised")))
 			{
-				MCExecContext t_ctxt(t_clip, nil, nil);
-				t_clip->SetCustomPropertiesElement(t_ctxt, MCNAME("uHyperCard"), *t_marker);
+				OXTExecContext t_ctxt(t_clip, nil, nil);
+				t_clip->SetCustomPropertiesElement(t_ctxt, OXTNAME("uHyperCard"), *t_marker);
 			}
-			hcstat_append("Added HyperCard's \"%s\" sound (synthesised) for the scripts that play it", MCHcInstrumentName(t_instrument));
+			hcstat_append("Added HyperCard's \"%s\" sound (synthesised) for the scripts that play it", OXTHcInstrumentName(t_instrument));
 		}
 		delete[] t_clip_samples;
 	}
@@ -4282,37 +4282,37 @@ MCStack *MCHcstak::build()
 	// higher ids than its other objects (HyperBattleship!'s 5001-8012 over
 	// 3743) gave the next object made in it an icon's id. New imports start
 	// the stack's ids above them; the imported objects keep their ids.
-	sptr->obj_id = MCU_max(maxid, t_max_bitmap_id);
+	sptr->obj_id = OXTU_max(maxid, t_max_bitmap_id);
 	if (resourcelist != nil)
 		storeinventory(sptr);
 	return sptr;
 }
 
 
-IO_stat hc_import(MCStringRef name, IO_handle stream, MCStack *&sptr)
+IO_stat hc_import(OXTStringRef name, IO_handle stream, OXTStack *&sptr)
 {
 	maxid = 0;
 	s_hc_instruments = 0;
-	MCHyperCardSetImportStatus(kMCEmptyString);
+	OXTHyperCardSetImportStatus(kOXTEmptyString);
 
     char* t_cname;
-    if(!MCStringConvertToCString(name, t_cname))
+    if(!OXTStringConvertToCString(name, t_cname))
 		return IO_ERROR;
 	// The importer frees its names with delete[], so hand it one from new[].
 	char *t_name = new (nothrow) char[strlen(t_cname) + 1];
 	if (t_name == NULL)
 	{
-		MCMemoryDeleteArray(t_cname);
+		OXTMemoryDeleteArray(t_cname);
 		return IO_ERROR;
 	}
 	strcpy(t_name, t_cname);
-	MCMemoryDeleteArray(t_cname);
+	OXTMemoryDeleteArray(t_cname);
 	
-    MCHcstak *hcstak = new (nothrow) MCHcstak(t_name);
+    OXTHcstak *hcstak = new (nothrow) OXTHcstak(t_name);
 	// the file's path as given, to look for its resource fork beside it
-	hcstak->path = MCValueRetain(name);
+	hcstak->path = OXTValueRetain(name);
 	hcstat_append("Loading stack %s...", t_name);
-	uindex_t startlen = MCStringGetLength(s_import_status);
+	uindex_t startlen = OXTStringGetLength(s_import_status);
 	IO_stat stat;
 	if ((stat = hcstak->read(stream)) == IO_NORMAL)
 		sptr = hcstak->build();
@@ -4320,13 +4320,13 @@ IO_stat hc_import(MCStringRef name, IO_handle stream, MCStack *&sptr)
 	delete hcstak;
 	// Show the import log, if it says anything, only for a stack that was
 	// read: on an error sptr was never set.
-	if (stat == IO_NORMAL && !MCErrorDialogsAreLocked() && MCStringGetLength(s_import_status) != startlen)
+	if (stat == IO_NORMAL && !OXTErrorDialogsAreLocked() && OXTStringGetLength(s_import_status) != startlen)
 	{
-		MCStack *tptr = MCDefaultStackGet()->findstackname(MCN_hcstat);
+		OXTStack *tptr = OXTDefaultStackGet()->findstackname(OXTN_hcstat);
 		if (tptr != NULL)
 		{
 			sptr->open();
-			tptr->openrect(MCDefaultStackGet()->getrect(), WM_MODELESS,
+			tptr->openrect(OXTDefaultStackGet()->getrect(), WM_MODELESS,
 			               NULL, WP_DEFAULT, OP_NONE);
 		}
 	}

@@ -368,9 +368,9 @@ IMPLEMENT_ASN1_FUNCTIONS(SpcTimeStampRequest)
 
 // This method throws an error of the principal generic type, with any additional
 // OpenSSL info.
-static bool MCDeployThrowOpenSSL(MCDeployError p_error)
+static bool OXTDeployThrowOpenSSL(OXTDeployError p_error)
 {
-	return MCDeployThrow(p_error);
+	return OXTDeployThrow(p_error);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -389,7 +389,7 @@ template<typename I2D, typename T> static bool i2d(I2D p_i2d, T *p_object, uint8
 	{
 		t_length = p_i2d(p_object, nil);
 		if (t_length == 0)
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadSignature);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadSignature);
 	}
 
 	uint8_t *t_data;
@@ -398,7 +398,7 @@ template<typename I2D, typename T> static bool i2d(I2D p_i2d, T *p_object, uint8
 	{
 		t_data = (uint8_t *)OPENSSL_malloc(t_length);
 		if (t_data == nil)
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorNoMemory);
 	}
 
 	if (t_success)
@@ -440,7 +440,7 @@ template<typename I2D, typename T> static bool i2d(I2D p_i2d, T *p_object, uint8
 
 // This method loads a X.509v3 certificate stored in an empty PKCS#7 SignedData
 // structure.
-static bool MCDeployCertificateLoad(MCStringRef p_passphrase, MCStringRef p_certificate, PKCS7*& r_chain)
+static bool OXTDeployCertificateLoad(OXTStringRef p_passphrase, OXTStringRef p_certificate, PKCS7*& r_chain)
 {
     // SN-2014-01-10: The certificate filename can be in unicode.
     // As a char* is required, the conversion must be done.
@@ -448,16 +448,16 @@ static bool MCDeployCertificateLoad(MCStringRef p_passphrase, MCStringRef p_cert
     // On Windows, BIO_new_file expects a UFT-8 path
     // On Linux, a SysString is used
 #ifdef _LINUX
-    MCAutoStringRefAsSysString t_certificate;
+    OXTAutoStringRefAsSysString t_certificate;
 #else
-    MCAutoStringRefAsUTF8String t_certificate;
+    OXTAutoStringRefAsUTF8String t_certificate;
 #endif
     t_certificate . Lock(p_certificate);
 
 	BIO *t_file;
     t_file = BIO_new_file(*t_certificate, "rb");
 	if (t_file == nil)
-		return MCDeployThrowOpenSSL(kMCDeployErrorNoCertificate);
+		return OXTDeployThrowOpenSSL(kOXTDeployErrorNoCertificate);
 
 	PKCS7 *t_cert;
 	t_cert = d2i_PKCS7_bio(t_file, nil);
@@ -474,7 +474,7 @@ static bool MCDeployCertificateLoad(MCStringRef p_passphrase, MCStringRef p_cert
 	BIO_free_all(t_file);
 
 	if (t_cert == nil)
-		return MCDeployThrowOpenSSL(kMCDeployErrorBadCertificate);
+		return OXTDeployThrowOpenSSL(kOXTDeployErrorBadCertificate);
 
 	r_chain = t_cert;
 	return true;
@@ -482,19 +482,19 @@ static bool MCDeployCertificateLoad(MCStringRef p_passphrase, MCStringRef p_cert
 
 // This method loads a private key stored in either PKCS#8 format, or in a the
 // Microsoft PVK format.
-static bool MCDeploySignLoadPVK(MCStringRef, MCStringRef, EVP_PKEY*&);
-static bool MCDeployPrivateKeyLoad(MCStringRef p_passphrase, MCStringRef p_privatekey, EVP_PKEY*& r_private_key)
+static bool OXTDeploySignLoadPVK(OXTStringRef, OXTStringRef, EVP_PKEY*&);
+static bool OXTDeployPrivateKeyLoad(OXTStringRef p_passphrase, OXTStringRef p_privatekey, EVP_PKEY*& r_private_key)
 {
-	return MCDeploySignLoadPVK(p_privatekey, p_passphrase, r_private_key);
+	return OXTDeploySignLoadPVK(p_privatekey, p_passphrase, r_private_key);
 }
 
 // This method loads a PKCS#12 privatekey/certificate pair.
-static bool MCDeployCertStoreLoad(MCStringRef p_passphrase, MCStringRef p_store, PKCS7*& r_certificate, EVP_PKEY*& r_private_key)
+static bool OXTDeployCertStoreLoad(OXTStringRef p_passphrase, OXTStringRef p_store, PKCS7*& r_certificate, EVP_PKEY*& r_private_key)
 {
 	return false;
 }
 
-static bool MCDeployBuildSpcString(const char *p_value, bool p_is_ascii, SpcString*& r_string)
+static bool OXTDeployBuildSpcString(const char *p_value, bool p_is_ascii, SpcString*& r_string)
 {
 	bool t_success;
 	t_success = true;
@@ -505,7 +505,7 @@ static bool MCDeployBuildSpcString(const char *p_value, bool p_is_ascii, SpcStri
 	{
 		t_string = SpcString_new();
 		if (t_string == nil)
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorNoMemory);
 	}
 
 	ASN1_STRING *t_value;
@@ -513,7 +513,7 @@ static bool MCDeployBuildSpcString(const char *p_value, bool p_is_ascii, SpcStri
 	if (t_success)
 	{
 		if (!ASN1_mbstring_copy(&t_value, (const unsigned char *)p_value, strlen(p_value), MBSTRING_UTF8, p_is_ascii ? B_ASN1_IA5STRING : B_ASN1_BMPSTRING))
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadString);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadString);
 	}
 
 	if (t_success)
@@ -533,7 +533,7 @@ static bool MCDeployBuildSpcString(const char *p_value, bool p_is_ascii, SpcStri
 	return t_success;
 }
 
-static bool MCDeployBuildSpcIndirectDataContent(BIO *p_hash, SpcIndirectDataContent*& r_content)
+static bool OXTDeployBuildSpcIndirectDataContent(BIO *p_hash, SpcIndirectDataContent*& r_content)
 {
 	bool t_success;
 	t_success = true;
@@ -545,7 +545,7 @@ static bool MCDeployBuildSpcIndirectDataContent(BIO *p_hash, SpcIndirectDataCont
 	{
 		t_hash_length = BIO_gets(p_hash, (char *)t_hash_data, EVP_MAX_MD_SIZE);
 		if (t_hash_length == 0)
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadHash);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadHash);
 	}
 
 	// Construct all the ASN.1 objects we need.
@@ -571,17 +571,17 @@ static bool MCDeployBuildSpcIndirectDataContent(BIO *p_hash, SpcIndirectDataCont
 		t_image_data_file = SpcLink_new();
 		if (t_content == nil || t_data == nil || t_message_digest == nil || t_digest_algorithm == nil ||
 			t_image_data == nil || t_image_data_file == nil)
-			t_success = MCDeployThrow(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrow(kOXTDeployErrorNoMemory);
 	}
 
 	if (t_success)
-		t_success = MCDeployBuildSpcString("<<<Obsolete>>>", false, t_image_data_file -> d . file);
+		t_success = OXTDeployBuildSpcString("<<<Obsolete>>>", false, t_image_data_file -> d . file);
 
 	if (t_success)
 	{
 		t_image_data -> flags = ASN1_BIT_STRING_new();
 		if (t_image_data -> flags == nil)
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorNoMemory);
 	}
 
 	if (t_success)
@@ -589,14 +589,14 @@ static bool MCDeployBuildSpcIndirectDataContent(BIO *p_hash, SpcIndirectDataCont
 		t_message_digest -> digest = ASN1_OCTET_STRING_new();
 		if (t_message_digest -> digest == nil ||
 			!ASN1_OCTET_STRING_set(t_message_digest -> digest, t_hash_data, t_hash_length))
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorNoMemory);
 	}
 
 	if (t_success)
 	{
 		t_digest_algorithm -> parameters = ASN1_NULL_new();
 		if (t_digest_algorithm -> parameters == nil)
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorNoMemory);
 	}
 
 	if (t_success)
@@ -642,23 +642,23 @@ constexpr uint32_t kSecurityEntryOffset64 = 168;
 // valid as we need it to be). It then returns the offset to the PE header if
 // successful. Additionally, we return the offset of the certificate entry, or
 // the length of the file (if no current cert).
-static bool MCDeploySignCheckWindowsExecutable(MCDeployFileRef p_input, uint32_t& r_pe_offset, uint32_t& r_cert_offset, MCDeployArchitecture &r_architecture)
+static bool OXTDeploySignCheckWindowsExecutable(OXTDeployFileRef p_input, uint32_t& r_pe_offset, uint32_t& r_cert_offset, OXTDeployArchitecture &r_architecture)
 {
 	// First get the length of the input file
 	uint32_t t_length;
-	if (!MCDeployFileMeasure(p_input, t_length))
+	if (!OXTDeployFileMeasure(p_input, t_length))
 		return false;
 
 	uint32_t t_offset;
-	if (!MCDeployWindowsPEHeaderOffset(p_input, t_offset))
+	if (!OXTDeployWindowsPEHeaderOffset(p_input, t_offset))
 		return false;
 
-	MCDeployArchitecture t_arch;
-	if (!MCDeployWindowsArchitecture(p_input, t_offset, t_arch))
+	OXTDeployArchitecture t_arch;
+	if (!OXTDeployWindowsArchitecture(p_input, t_offset, t_arch))
 		return false;
 
 	uint32_t t_security_offset = t_offset;
-	if (t_arch == kMCDeployArchitecture_I386)
+	if (t_arch == kOXTDeployArchitecture_I386)
 	{
 		t_security_offset += kSecurityEntryOffset32;
 	}
@@ -670,18 +670,18 @@ static bool MCDeploySignCheckWindowsExecutable(MCDeployFileRef p_input, uint32_t
 	// Now read in the existing cert fields. Note that the offset here is
 	// that of the 5th data directory entry
 	uint32_t t_cert_section[2];
-	if (!MCDeployFileReadAt(p_input, t_cert_section, 2 * sizeof(uint32_t), t_security_offset))
+	if (!OXTDeployFileReadAt(p_input, t_cert_section, 2 * sizeof(uint32_t), t_security_offset))
 	{
-		return MCDeployThrow(kMCDeployErrorWindowsBadNTSignature);
+		return OXTDeployThrow(kOXTDeployErrorWindowsBadNTSignature);
 	}
 
-	MCDeployByteSwap32(false, t_cert_section[0]);
-	MCDeployByteSwap32(false, t_cert_section[1]);
+	OXTDeployByteSwap32(false, t_cert_section[0]);
+	OXTDeployByteSwap32(false, t_cert_section[1]);
 
 	// Make sure that if there is an existing certicate, that it is at the end
 	// of the file.
 	if (t_cert_section[0] != 0 && t_cert_section[0] + t_cert_section[1] != t_length)
-		return MCDeployThrow(kMCDeployErrorWindowsBadSecuritySection);
+		return OXTDeployThrow(kOXTDeployErrorWindowsBadSecuritySection);
 
 	if (t_cert_section[0] != 0)
 		r_cert_offset = t_cert_section[0];
@@ -695,25 +695,25 @@ static bool MCDeploySignCheckWindowsExecutable(MCDeployFileRef p_input, uint32_t
 }
 
 // This method copies data from the input file to the output BIO.
-static bool MCDeploySignCopyFileAt(BIO *p_output, MCDeployFileRef p_input, uint32_t p_offset, uint32_t p_amount)
+static bool OXTDeploySignCopyFileAt(BIO *p_output, OXTDeployFileRef p_input, uint32_t p_offset, uint32_t p_amount)
 {
 	bool t_success;
 	t_success = true;
 
-	if (!MCDeployFileSeekSet(p_input, p_offset))
-		return MCDeployThrow(kMCDeployErrorBadRead);
+	if (!OXTDeployFileSeekSet(p_input, p_offset))
+		return OXTDeployThrow(kOXTDeployErrorBadRead);
 
 	while(p_amount > 0)
 	{
 		char t_buffer[4096];
 		int t_size;
-		t_size = MCU_min(4096U, p_amount);
+		t_size = OXTU_min(4096U, p_amount);
 		
-		if (!MCDeployFileRead(p_input, t_buffer, t_size))
-			return MCDeployThrow(kMCDeployErrorBadRead);
+		if (!OXTDeployFileRead(p_input, t_buffer, t_size))
+			return OXTDeployThrow(kOXTDeployErrorBadRead);
 		
 		if (BIO_write(p_output, t_buffer, t_size) != t_size)
-			return MCDeployThrowOpenSSL(kMCDeployErrorBadWrite);
+			return OXTDeployThrowOpenSSL(kOXTDeployErrorBadWrite);
 
 		p_amount -= t_size;
 	}
@@ -723,7 +723,7 @@ static bool MCDeploySignCopyFileAt(BIO *p_output, MCDeployFileRef p_input, uint3
 
 // This method reconstructs the output executable from the input executable
 // while computing the hash of the critical parts of the file.
-static bool MCDeploySignHashWindowsExecutable(MCDeployFileRef p_input, BIO *p_output, uint32_t p_pe_offset, uint32_t p_cert_offset, MCDeployArchitecture p_architecture, BIO*& r_hash)
+static bool OXTDeploySignHashWindowsExecutable(OXTDeployFileRef p_input, BIO *p_output, uint32_t p_pe_offset, uint32_t p_cert_offset, OXTDeployArchitecture p_architecture, BIO*& r_hash)
 {
 	bool t_success;
 	t_success = true;
@@ -735,7 +735,7 @@ static bool MCDeploySignHashWindowsExecutable(MCDeployFileRef p_input, BIO *p_ou
 	{
 		t_hash = BIO_new(BIO_f_md());
 		if (t_hash == nil)
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorNoMemory);
 
 		BIO_set_md(t_hash, EVP_sha1()); // EVP_md5
 		BIO_push(t_hash, p_output);
@@ -749,7 +749,7 @@ static bool MCDeploySignHashWindowsExecutable(MCDeployFileRef p_input, BIO *p_ou
 	// offset 88 in both IMAGE_OPTIONAL_HEADER32 and IMAGE_OPTIONAL_HEADER64.
 	// This part is part of the hash.
 	if (t_success)
-		t_success = MCDeploySignCopyFileAt(t_hash, p_input, 0, p_pe_offset + 88);
+		t_success = OXTDeploySignCopyFileAt(t_hash, p_input, 0, p_pe_offset + 88);
 
 	// Next we write out an empty (0) CheckSum field - this section is not
 	// hashed.
@@ -758,11 +758,11 @@ static bool MCDeploySignHashWindowsExecutable(MCDeployFileRef p_input, BIO *p_ou
 		uint32_t t_checksum;
 		t_checksum = 0;
 		if (BIO_write(p_output, &t_checksum, sizeof(t_checksum)) != sizeof(uint32_t))
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadWrite);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadWrite);
 	}
 
 	uint32_t t_security_offset = p_pe_offset;
-	if (p_architecture == kMCDeployArchitecture_I386)
+	if (p_architecture == kOXTDeployArchitecture_I386)
 	{
 		t_security_offset += kSecurityEntryOffset32;
 	}
@@ -774,29 +774,29 @@ static bool MCDeploySignHashWindowsExecutable(MCDeployFileRef p_input, BIO *p_ou
 	// Next is the section of the header after the CheckSum field and up to
 	// the 'Security' data directory entry.
 	if (t_success)
-		t_success = MCDeploySignCopyFileAt(t_hash, p_input, p_pe_offset + 92, t_security_offset - (p_pe_offset + 92));
+		t_success = OXTDeploySignCopyFileAt(t_hash, p_input, p_pe_offset + 92, t_security_offset - (p_pe_offset + 92));
 
 	// Now write out the (current) value of the Security data directory entry,
 	// but not into the hash.
 	if (t_success)
-		t_success = MCDeploySignCopyFileAt(p_output, p_input, t_security_offset, 8);
+		t_success = OXTDeploySignCopyFileAt(p_output, p_input, t_security_offset, 8);
 
 	// After the Security data directory, everything up to the cert offset is
 	// hashed.
 	if (t_success)
-		t_success = MCDeploySignCopyFileAt(t_hash, p_input, t_security_offset + 8, p_cert_offset - (t_security_offset + 8));
+		t_success = OXTDeploySignCopyFileAt(t_hash, p_input, t_security_offset + 8, p_cert_offset - (t_security_offset + 8));
 
 	// Finally we round the output up to the nearest 8 bytes.
 	if (t_success && (p_cert_offset % 8 != 0))
 	{
 		uint8_t t_pad[8];
-		MCMemoryClear(t_pad, 8);
+		OXTMemoryClear(t_pad, 8);
 
 		int t_pad_length;
 		t_pad_length = 8 - (p_cert_offset % 8);
 
 		if (BIO_write(t_hash, t_pad, t_pad_length) != t_pad_length)
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadWrite);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadWrite);
 	}
 
 	// If we have failed, make sure we free the hash BIO, otherwise we return
@@ -809,7 +809,7 @@ static bool MCDeploySignHashWindowsExecutable(MCDeployFileRef p_input, BIO *p_ou
 	return t_success;
 }
 
-static bool MCDeploySignWindowsAddOpusInfo(const MCDeploySignParameters& p_params, PKCS7_SIGNER_INFO *p_sign_info)
+static bool OXTDeploySignWindowsAddOpusInfo(const OXTDeploySignParameters& p_params, PKCS7_SIGNER_INFO *p_sign_info)
 {
 	bool t_success;
 	t_success = true;
@@ -820,14 +820,14 @@ static bool MCDeploySignWindowsAddOpusInfo(const MCDeploySignParameters& p_param
 	{
 		t_opus = SpcSpOpusInfo_new();
 		if (t_opus == nil)
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorNoMemory);
 	}
 
 	if (t_success && p_params . description != nil)
     {
-        MCAutoStringRefAsUTF8String t_utf8_string;
+        OXTAutoStringRefAsUTF8String t_utf8_string;
         t_success = t_utf8_string . Lock(p_params . description)
-                && MCDeployBuildSpcString(*t_utf8_string, false, t_opus -> description);
+                && OXTDeployBuildSpcString(*t_utf8_string, false, t_opus -> description);
     }
 	
 	if (t_success && p_params . url != nil)
@@ -835,13 +835,13 @@ static bool MCDeploySignWindowsAddOpusInfo(const MCDeploySignParameters& p_param
 		t_opus -> url = SpcLink_new();
 		if (t_opus -> url != nil)
 		{
-			if (ASN1_mbstring_copy(&t_opus -> url -> d . url, MCStringGetNativeCharPtr(p_params.url), MCStringGetLength(p_params.url), MBSTRING_UTF8, B_ASN1_IA5STRING))
+			if (ASN1_mbstring_copy(&t_opus -> url -> d . url, OXTStringGetNativeCharPtr(p_params.url), OXTStringGetLength(p_params.url), MBSTRING_UTF8, B_ASN1_IA5STRING))
 				t_opus -> url -> type = 0;
 			else
-				t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadString);
+				t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadString);
 		}
 		else
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorNoMemory);
 	}
 	
 	uint8_t *t_opus_data;
@@ -858,13 +858,13 @@ static bool MCDeploySignWindowsAddOpusInfo(const MCDeploySignParameters& p_param
 		t_opus_string = ASN1_STRING_new();
 		if (t_opus_string == nil ||
 			!ASN1_STRING_set(t_opus_string, t_opus_data, t_opus_length))
-			t_success = MCDeployThrow(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrow(kOXTDeployErrorNoMemory);
 	}
 
 	if (t_success)
 	{
 		if (!PKCS7_add_signed_attribute(p_sign_info, OBJ_txt2nid(SPC_SP_OPUS_INFO_OBJID), V_ASN1_SEQUENCE, t_opus_string))
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadSignature);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadSignature);
 	}
 
 	// Note that this is not owned by the sig if we failed.
@@ -886,7 +886,7 @@ static bool MCDeploySignWindowsAddOpusInfo(const MCDeploySignParameters& p_param
 // at which it was generated. It uses the timestamping authority URL specified in the
 // 'timestamper' parameter. The flow of this code is cribbed from 'osslsigncode.c' - the
 // open-source implementation of the SignCode.exe utility.
-static bool MCDeploySignWindowsAddTimeStamp(const MCDeploySignParameters& p_params, PKCS7 *p_signature)
+static bool OXTDeploySignWindowsAddTimeStamp(const OXTDeploySignParameters& p_params, PKCS7 *p_signature)
 {
 	bool t_success;
 	t_success = true;
@@ -913,10 +913,10 @@ static bool MCDeploySignWindowsAddTimeStamp(const MCDeploySignParameters& p_para
 				t_request -> blob -> signature = t_signer_info -> enc_digest;
 			}
 			else
-				t_success = MCDeployThrow(kMCDeployErrorNoMemory);
+				t_success = OXTDeployThrow(kOXTDeployErrorNoMemory);
 		}
 		else
-			t_success = MCDeployThrow(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrow(kOXTDeployErrorNoMemory);
 	}
 
 	// Convert the request to the binary encoding
@@ -928,16 +928,16 @@ static bool MCDeploySignWindowsAddTimeStamp(const MCDeploySignParameters& p_para
 		t_success = i2d(i2d_SpcTimeStampRequest, t_request, t_request_data, t_request_length);
 
 	// Convert the request to base64
-    MCAutoDataRef t_req_dataref;
-    MCAutoStringRef t_req_base64;
-    /* UNCHECKED */ MCDataCreateWithBytes(t_request_data, t_request_length, &t_req_dataref);
-    MCU_base64encode(*t_req_dataref, &t_req_base64);
+    OXTAutoDataRef t_req_dataref;
+    OXTAutoStringRef t_req_base64;
+    /* UNCHECKED */ OXTDataCreateWithBytes(t_request_data, t_request_length, &t_req_dataref);
+    OXTU_base64encode(*t_req_dataref, &t_req_base64);
     
 	// Request the timestamp from the tsa
 	if (t_success)
 	{
 		// Set the HTTP headers appropriately to make sure no unpleasant caching goes on.
-		MCNetworkSetHttpHeaders(*MCScriptCaller::Get(), MCSTR("Content-Type: application/octet-stream\nAccept: application/octet-stream\nUser-Agent: Transport\nCache-Control: no-cache"));
+		OXTNetworkSetHttpHeaders(*OXTScriptCaller::Get(), OXTSTR("Content-Type: application/octet-stream\nAccept: application/octet-stream\nUser-Agent: Transport\nCache-Control: no-cache"));
 
 		// Use libURL to do the post - we attempt this 5 times with increasing sleep
 		// periods. This is because it looks like the timestamping service is a little
@@ -950,41 +950,41 @@ static bool MCDeploySignWindowsAddTimeStamp(const MCDeploySignParameters& p_para
 		t_failed = true;
 		while(t_retry_count > 0)
 		{
-			MCParameter t_data, t_url;
+			OXTParameter t_data, t_url;
 			t_data . setvalueref_argument(*t_req_base64);
 			t_data . setnext(&t_url);
 			t_url . setvalueref_argument(p_params . timestamper);
-			if (MCScriptCaller::Get()->GetObject() -> message(MCM_post_url, &t_data, False, True) == ES_NORMAL &&
-				MCScriptResultIsEmpty())
+			if (OXTScriptCaller::Get()->GetObject() -> message(OXTM_post_url, &t_data, False, True) == ES_NORMAL &&
+				OXTScriptResultIsEmpty())
 			{
 				t_failed = false;
 				break;
 			}
 
 			// Sleep for retry_interval millisecs.
-			MCS_sleep(t_retry_interval / 1000.0);
+			OXTS_sleep(t_retry_interval / 1000.0);
 
 			t_retry_count -= 1;
 			t_retry_interval *= 2;
 		}
 
 		if (t_failed)
-			t_success = MCDeployThrow(kMCDeployErrorTimestampFailed);
+			t_success = OXTDeployThrow(kOXTDeployErrorTimestampFailed);
 	}
 
 	// Now convert the reply to binary.
-    MCAutoValueRef t_result_value;
-    MCAutoStringRef t_result_base64;
-    MCAutoDataRef t_result_data;
+    OXTAutoValueRef t_result_value;
+    OXTAutoStringRef t_result_base64;
+    OXTAutoDataRef t_result_data;
 	
     if (t_success)
     {
-		MCUrlResultCopy(&t_result_value);
-        t_success = MCScriptCaller::Get()->ConvertToString(*t_result_value, &t_result_base64);
+		OXTUrlResultCopy(&t_result_value);
+        t_success = OXTScriptCaller::Get()->ConvertToString(*t_result_value, &t_result_base64);
     }
     
     if (t_success)
-        MCU_base64decode(*t_result_base64, &t_result_data);
+        OXTU_base64decode(*t_result_base64, &t_result_data);
 
 	// Decode the PKCS7 structure
 	PKCS7 *t_counter_sig;
@@ -992,19 +992,19 @@ static bool MCDeploySignWindowsAddTimeStamp(const MCDeploySignParameters& p_para
 	if (t_success)
 	{
 		const unsigned char *t_data;
-		t_data = (const unsigned char *)MCDataGetBytePtr(*t_result_data);
+		t_data = (const unsigned char *)OXTDataGetBytePtr(*t_result_data);
 		int t_length;
-		t_length = MCDataGetLength(*t_result_data);
+		t_length = OXTDataGetLength(*t_result_data);
 		t_counter_sig = d2i_PKCS7(&t_counter_sig, &t_data, t_length);
 		if (t_counter_sig == nil)
-			t_success = MCDeployThrow(kMCDeployErrorBadTimestamp);
+			t_success = OXTDeployThrow(kOXTDeployErrorBadTimestamp);
 	}
 
 	// Add the certificates we need to our signature
 	if (t_success)
 		for(int32_t i = sk_X509_num(t_counter_sig -> d . sign -> cert) - 1; i >= 0 && t_success; i--)
 			if (!PKCS7_add_certificate(p_signature, sk_X509_value(t_counter_sig -> d . sign -> cert, i)))
-				t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadTimestamp);
+				t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadTimestamp);
 
 	// Now encode the counter signature...
 	uint8_t *t_counter_sig_data;
@@ -1022,13 +1022,13 @@ static bool MCDeploySignWindowsAddTimeStamp(const MCDeploySignParameters& p_para
 		t_counter_sig_string = ASN1_STRING_new();
 		if (t_counter_sig_string == nil ||
 			!ASN1_STRING_set(t_counter_sig_string, t_counter_sig_data, t_counter_sig_length))
-			t_success = MCDeployThrow(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrow(kOXTDeployErrorNoMemory);
 	}
 
 	// Finally set the appropriate attribute
 	if (t_success)
 		if (!PKCS7_add_attribute(t_signer_info, NID_pkcs9_countersignature, V_ASN1_SEQUENCE, t_counter_sig_string))
-			t_success = MCDeployThrow(kMCDeployErrorBadTimestamp);
+			t_success = OXTDeployThrow(kOXTDeployErrorBadTimestamp);
 
 	// If no success, then the counter sig string will not be owned.
 	if (!t_success)
@@ -1061,7 +1061,7 @@ static bool MCDeploySignWindowsAddTimeStamp(const MCDeploySignParameters& p_para
 
 static bool s_objects_created = false;
 
-bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
+bool OXTDeploySignWindows(const OXTDeploySignParameters& p_params)
 {
 	bool t_success;
 	t_success = true;
@@ -1070,20 +1070,20 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
     EVP_add_digest(EVP_sha1());
 
 	// First open input and output executable files
-	MCDeployFileRef t_input;
+	OXTDeployFileRef t_input;
 	t_input = nil;
-	if (t_success && !MCDeployFileOpen(p_params . input, kMCOpenFileModeRead, t_input))
-		t_success = MCDeployThrow(kMCDeployErrorNoEngine);
+	if (t_success && !OXTDeployFileOpen(p_params . input, kOXTOpenFileModeRead, t_input))
+		t_success = OXTDeployThrow(kOXTDeployErrorNoEngine);
 
 	BIO *t_output;
 	t_output = nil;
 	if (t_success)
 	{
-        MCAutoStringRefAsUTF8String t_params_output_utf8;
+        OXTAutoStringRefAsUTF8String t_params_output_utf8;
         /* UNCHECKED */ t_params_output_utf8 . Lock(p_params . output);
 		t_output = BIO_new_file(*t_params_output_utf8, "wb");
 		if (t_output == nil)
-			t_success = MCDeployThrow(kMCDeployErrorNoOutput);
+			t_success = OXTDeployThrow(kOXTDeployErrorNoOutput);
 	}
 
 	// If a certificate store path has been given, then use that to load the SPC/PK,
@@ -1092,30 +1092,30 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 	EVP_PKEY* t_privatekey;
 	t_cert_chain = nil;
 	t_privatekey = nil;
-	if (t_success && !MCValueIsEmpty(p_params . certstore))
-        t_success = MCDeployCertStoreLoad(p_params . passphrase,
+	if (t_success && !OXTValueIsEmpty(p_params . certstore))
+        t_success = OXTDeployCertStoreLoad(p_params . passphrase,
                                           p_params . certstore,
 										  t_cert_chain, t_privatekey);
 	else if (t_success)
 		t_success =
-            MCDeployCertificateLoad(p_params . passphrase,
+            OXTDeployCertificateLoad(p_params . passphrase,
                                     p_params . certificate,
 									t_cert_chain) &&
-            MCDeployPrivateKeyLoad(p_params . passphrase,
+            OXTDeployPrivateKeyLoad(p_params . passphrase,
                                    p_params . privatekey,
                                    t_privatekey);
 
 	// Next we check the input file, and compute the hash, writing out the new
 	// version of the executable as we go.
 	uint32_t t_pe_offset, t_cert_offset;
-	MCDeployArchitecture t_arch;
+	OXTDeployArchitecture t_arch;
 	if (t_success)
-		t_success = MCDeploySignCheckWindowsExecutable(t_input, t_pe_offset, t_cert_offset, t_arch);
+		t_success = OXTDeploySignCheckWindowsExecutable(t_input, t_pe_offset, t_cert_offset, t_arch);
 
 	BIO *t_hash;
 	t_hash = nil;
 	if (t_success)
-		t_success = MCDeploySignHashWindowsExecutable(t_input, t_output, t_pe_offset, t_cert_offset, t_arch, t_hash);
+		t_success = OXTDeploySignHashWindowsExecutable(t_input, t_output, t_pe_offset, t_cert_offset, t_arch, t_hash);
 
 	// Next we create a PKCS#7 object ready for filling with the stuff we need for
 	// Authenticode.
@@ -1125,7 +1125,7 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 	{
 		t_signature = PKCS7_new();
 		if (t_signature == nil)
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadSignature);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadSignature);
 	}
 
 	// The next thing to do is set the type of object our PKCS7 structure contains.
@@ -1133,7 +1133,7 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 	if (t_success)
 	{
 		if (!PKCS7_set_type(t_signature, NID_pkcs7_signed))
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadSignature);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadSignature);
 	}
 
 	// Now what *should* be contained within the certificate file we loaded is
@@ -1148,7 +1148,7 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 		if (sk_X509_num(t_cert_chain -> d . sign -> cert) >= 1)
 			t_certificate = sk_X509_value(t_cert_chain -> d . sign -> cert, 0);
 		else
-			t_success = MCDeployThrow(kMCDeployErrorEmptyCertificate);
+			t_success = OXTDeployThrow(kOXTDeployErrorEmptyCertificate);
 	}
 
 	// Now check that the cert we are going to use to sign with, matches the private
@@ -1156,7 +1156,7 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 	// discovered after many hours of debugging my code, only to discover my private
 	// key reading function was wrong!
 	if (t_success && !X509_check_private_key(t_certificate, t_privatekey))
-			t_success = MCDeployThrow(kMCDeployErrorCertMismatch);
+			t_success = OXTDeployThrow(kOXTDeployErrorCertMismatch);
 
 	// The various ASN.1 structures we are going to use require a number of ObjectIDs.
 	// We register them all here, to save having to check the return value of OBJ_txt2obj.
@@ -1167,7 +1167,7 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 			!OBJ_create(SPC_STATEMENT_TYPE_OBJID, SPC_STATEMENT_TYPE_OBJID, SPC_STATEMENT_TYPE_OBJID) ||
 			!OBJ_create(SPC_SP_OPUS_INFO_OBJID, SPC_SP_OPUS_INFO_OBJID, SPC_SP_OPUS_INFO_OBJID))
 		{
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadSignature);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadSignature);
 		}
 		
 		s_objects_created = true;
@@ -1183,7 +1183,7 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 	{
 		t_sign_info = PKCS7_add_signature(t_signature, t_certificate, t_privatekey, EVP_sha1()); // EVP_md5()
 		if (t_sign_info == nil)
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadSignature);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadSignature);
 	}
 
 	// The Authenticode content type is SPC_INDIRECT_DATA_OBJID. This is a signed
@@ -1191,12 +1191,12 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 	if (t_success)
 	{
 		if (!PKCS7_add_signed_attribute(t_sign_info, NID_pkcs9_contentType, V_ASN1_OBJECT, OBJ_txt2obj(SPC_INDIRECT_DATA_OBJID, 0)))
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadSignature);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadSignature);
 	}
 
 	// Here we should add the SpcOpusInfo attribute
 	if (t_success)
-		t_success = MCDeploySignWindowsAddOpusInfo(p_params, t_sign_info);
+		t_success = OXTDeploySignWindowsAddOpusInfo(p_params, t_sign_info);
 
 	// The next thing to do is to create the signature content. For Authenticode
 	// this is an SpcIndirectDataContent object. This is built with the digest
@@ -1204,13 +1204,13 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 	SpcIndirectDataContent *t_content;
 	t_content = nil;
 	if (t_success)
-		t_success = MCDeployBuildSpcIndirectDataContent(t_hash, t_content);
+		t_success = OXTDeployBuildSpcIndirectDataContent(t_hash, t_content);
 
 	// Now we have the content data, we add it to the PKCS7 structure.
 	if (t_success)
 	{
 		if (!PKCS7_content_new(t_signature, NID_pkcs7_data))
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadSignature);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadSignature);
 	}
 
 	// Next, make sure we store the list of certificates needed to validate the
@@ -1218,7 +1218,7 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 	if (t_success)
 		for(int32_t i = sk_X509_num(t_cert_chain -> d . sign -> cert) - 1; i >= 0 && t_success; i--)
 			if (!PKCS7_add_certificate(t_signature, sk_X509_value(t_cert_chain -> d . sign -> cert, i)))
-				t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadSignature);
+				t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadSignature);
 
 	// Serialize the data first - this creates a byte sequence representing
 	// the SpcIndirectDataContent object.
@@ -1243,7 +1243,7 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 		if (t_stream == nil ||
 			BIO_write(t_stream, t_content_data + 2, t_content_size - 2) != int(t_content_size - 2) ||
 			!PKCS7_dataFinal(t_signature, t_stream))
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadSignature);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadSignature);
 
 		if (t_stream != nil)
 			BIO_free(t_stream);
@@ -1271,14 +1271,14 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 				ASN1_TYPE_free(t_type);
 			if (t_string != nil)
 				ASN1_STRING_free(t_string);
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadSignature);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadSignature);
 		}
 	}
 
 	// Now we have our signature, we timestamp it - but only if we were
 	// given a timestamp authority url.
-	if (t_success && !MCValueIsEmpty(p_params . timestamper))
-		t_success = MCDeploySignWindowsAddTimeStamp(p_params, t_signature);
+	if (t_success && !OXTValueIsEmpty(p_params . timestamper))
+		t_success = OXTDeploySignWindowsAddTimeStamp(p_params, t_signature);
 
 	// We now have a complete PKCS7 SignedData object which is now serialized.
 	uint8_t *t_signature_data;
@@ -1301,15 +1301,15 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 		t_table . dwLength = 8 + t_signature_size;
 		t_table . wRevision = 0x0200;
 		t_table . wCertificateType = 0x0002;
-		MCDeployByteSwapRecord(false, "lss", &t_table, sizeof(t_table));
+		OXTDeployByteSwapRecord(false, "lss", &t_table, sizeof(t_table));
 		
 		// Write out the table header
 		if (BIO_write(t_output, &t_table, sizeof(t_table)) != sizeof(t_table))
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadWrite);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadWrite);
 
 		// Write out the certificate data
 		if (BIO_write(t_output, t_signature_data, t_signature_size) != int(t_signature_size))
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadWrite);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadWrite);
 
 		// Write out the padding
 		if (t_signature_size % 8 != 0)
@@ -1317,9 +1317,9 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 			uint8_t t_pad[8];
 			int t_pad_length;
 			t_pad_length = 8 - (t_signature_size % 8);
-			MCMemoryClear(t_pad, t_pad_length);
+			OXTMemoryClear(t_pad, t_pad_length);
 			if (BIO_write(t_output, t_pad, t_pad_length) != t_pad_length)
-				t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadWrite);
+				t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadWrite);
 		}
 	}
 
@@ -1327,7 +1327,7 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 	if (t_success)
 	{
 		uint32_t t_security_offset = t_pe_offset;
-		if (t_arch == kMCDeployArchitecture_I386)
+		if (t_arch == kOXTDeployArchitecture_I386)
 		{
 			t_security_offset += kSecurityEntryOffset32;
 		}
@@ -1345,10 +1345,10 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 		// Next item is the length of the attribute cert table
 		t_entry[1] = 8 + t_signature_size + (t_signature_size % 8 != 0 ? (8 - (t_signature_size % 8)) : 0);
 
-		MCDeployByteSwapRecord(false, "ll", t_entry, sizeof(t_entry));
+		OXTDeployByteSwapRecord(false, "ll", t_entry, sizeof(t_entry));
 		if (BIO_seek(t_output, t_security_offset) == -1 ||
 			BIO_write(t_output, t_entry, sizeof(t_entry)) != sizeof(t_entry))
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadWrite);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadWrite);
 	}
 
 	// Free up resources
@@ -1369,7 +1369,7 @@ bool MCDeploySignWindows(const MCDeploySignParameters& p_params)
 	if (t_output != nil)
 		BIO_free(t_output);
 	if (t_input != nil)
-		MCDeployFileClose(t_input);
+		OXTDeployFileClose(t_input);
 
 	return t_success;
 }
@@ -1425,7 +1425,7 @@ static bool read_le_bignum(uint8_t*& x_data, uint32_t p_bytes, BIGNUM*& r_bignum
 	return true;
 }
 
-bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_PKEY*& r_key)
+bool OXTDeploySignLoadPVK(OXTStringRef p_filename, OXTStringRef p_passphrase, EVP_PKEY*& r_key)
 {
 	bool t_success;
 	t_success = true;
@@ -1436,9 +1436,9 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
     // On Windows, BIO_new_file expects a UFT-8 path
     // On Linux, a SysString is used
 #ifdef _LINUX
-    MCAutoStringRefAsSysString t_private_key;
+    OXTAutoStringRefAsSysString t_private_key;
 #else
-    MCAutoStringRefAsUTF8String t_private_key;
+    OXTAutoStringRefAsUTF8String t_private_key;
 #endif
     t_success = t_private_key . Lock(p_filename);
 
@@ -1449,7 +1449,7 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 	{
         t_input = BIO_new_file(*t_private_key, "rb");
 		if (t_input == nil)
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorNoPrivateKey);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorNoPrivateKey);
 	}
 
 	// Now try and read the PVK header
@@ -1457,14 +1457,14 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 	if (t_success)
 	{
 		if (BIO_read(t_input, &t_header, sizeof(PVK_HEADER)) == sizeof(PVK_HEADER))
-			MCDeployByteSwapRecord(false, "llllll", &t_header, sizeof(PVK_HEADER));
+			OXTDeployByteSwapRecord(false, "llllll", &t_header, sizeof(PVK_HEADER));
 		else
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadPrivateKey);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadPrivateKey);
 	}
 
 	// Check the magic
 	if (t_success && t_header . magic != 0xb0b5f11e)
-		t_success = MCDeployThrow(kMCDeployErrorBadPrivateKey);
+		t_success = OXTDeployThrow(kOXTDeployErrorBadPrivateKey);
 
 	// Next we read the salt (if any)
 	uint8_t *t_salt;
@@ -1472,10 +1472,10 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 	if (t_success && t_header . salt_length > 0)
 	{
 		if (t_success)
-			t_success = MCMemoryNewArray(t_header . salt_length, t_salt);
+			t_success = OXTMemoryNewArray(t_header . salt_length, t_salt);
 		if (t_success)
 			if (BIO_read(t_input, t_salt, t_header . salt_length) != int(t_header . salt_length))
-				t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadPrivateKey);
+				t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadPrivateKey);
 	}
 
 	// After the salt comes the BLOB header
@@ -1483,9 +1483,9 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 	if (t_success)
 	{
 		if (BIO_read(t_input, &t_blob_header, sizeof(PVK_BLOBHEADER)) == sizeof(PVK_BLOBHEADER))
-			MCDeployByteSwapRecord(false, "bbsl", &t_blob_header, sizeof(PVK_BLOBHEADER));
+			OXTDeployByteSwapRecord(false, "bbsl", &t_blob_header, sizeof(PVK_BLOBHEADER));
 		else
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadPrivateKey);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadPrivateKey);
 	}
 
 	// Now we try and read in the (potentially encrypted) private key data.
@@ -1497,18 +1497,18 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 	{
 		// Note BLOBHEADER was the first 8 bytes.
 		t_key_length = t_header . key_length - 8;
-		t_success = MCMemoryNewArray(t_key_length, t_key_data);
+		t_success = OXTMemoryNewArray(t_key_length, t_key_data);
 	}
 	if (t_success)
 		if (BIO_read(t_input, t_key_data, t_key_length) != int(t_key_length))
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorBadPrivateKey);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorBadPrivateKey);
 
 	// We now have everything we need to attempt to decrypt the key (if necessary).
 	if (t_success && t_header . is_encrypted)
 	{
 		// First check we have a password
 		if (t_success && p_passphrase == nil)
-			t_success = MCDeployThrow(kMCDeployErrorNoPassword);
+			t_success = OXTDeployThrow(kOXTDeployErrorNoPassword);
 		
 		// Now allocate a new key data array to decrypt into. Note we make this
 		// array 8 bytes longer to make sure decryption has enough room (output
@@ -1516,15 +1516,15 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 		uint8_t *t_new_key_data;
 		t_new_key_data = nil;
 		if (t_success)
-			t_success = MCMemoryNewArray(t_key_length + 8, t_new_key_data);
+			t_success = OXTMemoryNewArray(t_key_length + 8, t_new_key_data);
 
 		// Compute the passkey. This is done by taking the first 16 bytes
 		// of SHA1(salt & passphrase).
 		uint8_t t_passkey[EVP_MAX_KEY_LENGTH];
-        MCAutoCustomPointer<EVP_MD_CTX, EVP_MD_CTX_free> t_md = EVP_MD_CTX_new();
+        OXTAutoCustomPointer<EVP_MD_CTX, EVP_MD_CTX_free> t_md = EVP_MD_CTX_new();
 		if (t_success && EVP_DigestInit(*t_md, EVP_sha1()))
         {
-            MCAutoStringRefAsCString t_passphrase;
+            OXTAutoStringRefAsCString t_passphrase;
             t_success = t_passphrase . Lock(p_passphrase);
 
 			EVP_DigestUpdate(*t_md, t_salt, t_header . salt_length);
@@ -1535,7 +1535,7 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 		// Now, first we see if the PVK can be decrypted using the strong form
 		// of password generation - that is the first 16 bytes of the hash we
 		// just made.
-		MCAutoCustomPointer<EVP_CIPHER_CTX, EVP_CIPHER_CTX_free> t_cipher = EVP_CIPHER_CTX_new();
+		OXTAutoCustomPointer<EVP_CIPHER_CTX, EVP_CIPHER_CTX_free> t_cipher = EVP_CIPHER_CTX_new();
 		int t_cipher_output;
 		t_cipher_output = 0;
 		if (t_success && EVP_DecryptInit(*t_cipher, EVP_rc4(), t_passkey, nil))
@@ -1547,10 +1547,10 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 		// Check to see if 'RSA2' is the first four bytes of the output, and if
 		// not try the weak form of password generation - that is the first 5
 		// bytes of our hash followed by 11 zero bytes.
-		if (t_success && !MCMemoryEqual(t_new_key_data, "RSA2", 4))
+		if (t_success && !OXTMemoryEqual(t_new_key_data, "RSA2", 4))
 		{
 			t_cipher_output = 0;
-			MCMemoryClear(t_passkey + 5, 11);
+			OXTMemoryClear(t_passkey + 5, 11);
 			if (EVP_DecryptInit(*t_cipher, EVP_rc4(), t_passkey, nil))
 			{
 				EVP_DecryptUpdate(*t_cipher, t_new_key_data, &t_cipher_output, t_key_data, t_key_length);
@@ -1560,17 +1560,17 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 
 		// If we get to this point and the output data doesn't have the header
 		// we need - its a password error.
-		if (t_success && !MCMemoryEqual(t_new_key_data, "RSA2", 4))
-			t_success = MCDeployThrow(kMCDeployErrorBadPassword);
+		if (t_success && !OXTMemoryEqual(t_new_key_data, "RSA2", 4))
+			t_success = OXTDeployThrow(kOXTDeployErrorBadPassword);
 
 		// Switch the key data over on success
 		if (t_success)
 		{
-			MCMemoryDeleteArray(t_key_data);
+			OXTMemoryDeleteArray(t_key_data);
 			t_key_data = t_new_key_data;
 		}
 		else
-			MCMemoryDeleteArray(t_new_key_data);
+			OXTMemoryDeleteArray(t_new_key_data);
 	}
 
 	// At this point we have decrypted the key so now must convert it to an OpenSSL RSA struct.
@@ -1580,7 +1580,7 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 	{
 		t_rsa = RSA_new();
 		if (t_rsa == nil)
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorNoMemory);
 	}
 
 	// The first 12 bytes of the key data are (magic, length, exponent) all as 32-bit words.
@@ -1588,12 +1588,12 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 	uint8_t *t_rsa_data;
 	if (t_success && t_key_length >= 12)
 	{
-		MCMemoryCopy(&t_rsa_header, t_key_data, 12);
+		OXTMemoryCopy(&t_rsa_header, t_key_data, 12);
 		t_rsa_data = t_key_data + 12;
-		MCDeployByteSwapRecord(false, "bbbbll", &t_rsa_header, sizeof(t_rsa_header));
+		OXTDeployByteSwapRecord(false, "bbbbll", &t_rsa_header, sizeof(t_rsa_header));
 	}
 	else if (t_success)
-		t_success = MCDeployThrow(kMCDeployErrorBadPrivateKey);
+		t_success = OXTDeployThrow(kOXTDeployErrorBadPrivateKey);
 
 	// The size of the key in the header is stored in bits, so convert to bytes
 	uint32_t t_key_byte_length;
@@ -1602,29 +1602,29 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 
 	// Now check that we have enough data for all the parts of the key.
 	if (t_success && t_key_length < 12 + (t_key_byte_length / 2) * 9)
-		t_success = MCDeployThrow(kMCDeployErrorBadPrivateKey);
+		t_success = OXTDeployThrow(kOXTDeployErrorBadPrivateKey);
 
 	// Now we can happily start extracting all the numbers. These are stored as
 	// byte sequences in little-endian order.
 
 	// The exponent is first - this is just a 32-bit number, so we deal with it explicitly.
-    typedef MCAutoCustomPointer<BIGNUM, BN_free> MCAutoBignum;
-    MCAutoBignum t_rsa_e;
+    typedef OXTAutoCustomPointer<BIGNUM, BN_free> OXTAutoBignum;
+    OXTAutoBignum t_rsa_e;
 	if (t_success)
 	{
         t_rsa_e = BN_new();
 		if (!t_rsa_e || !BN_set_word(*t_rsa_e, t_rsa_header.exponent))
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorNoMemory);
 	}
 	
 	// The rest of the numbers for the RSA2 key need special processing.
-    MCAutoBignum t_rsa_n;
-    MCAutoBignum t_rsa_p;
-    MCAutoBignum t_rsa_q;
-    MCAutoBignum t_rsa_dmp1;
-    MCAutoBignum t_rsa_dmq1;
-    MCAutoBignum t_rsa_iqmp;
-    MCAutoBignum t_rsa_d;
+    OXTAutoBignum t_rsa_n;
+    OXTAutoBignum t_rsa_p;
+    OXTAutoBignum t_rsa_q;
+    OXTAutoBignum t_rsa_dmp1;
+    OXTAutoBignum t_rsa_dmq1;
+    OXTAutoBignum t_rsa_iqmp;
+    OXTAutoBignum t_rsa_d;
 	if (t_success)
 		if (!read_le_bignum(t_rsa_data, t_key_byte_length, &t_rsa_n) ||
 			!read_le_bignum(t_rsa_data, t_key_byte_length / 2, &t_rsa_p) ||
@@ -1633,7 +1633,7 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 			!read_le_bignum(t_rsa_data, t_key_byte_length / 2, &t_rsa_dmq1) ||
 			!read_le_bignum(t_rsa_data, t_key_byte_length / 2, &t_rsa_iqmp) ||
 			!read_le_bignum(t_rsa_data, t_key_byte_length, &t_rsa_d))
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorNoMemory);
     
     // OXT-Beyond: (without the key's file or its password there is no t_rsa)
     if (t_success)
@@ -1651,7 +1651,7 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 		t_pkey = EVP_PKEY_new();
 		if (t_pkey == nil ||
 			!EVP_PKEY_assign_RSA(t_pkey, t_rsa))
-			t_success = MCDeployThrowOpenSSL(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrowOpenSSL(kOXTDeployErrorNoMemory);
 	}
 
 	if (t_success)
@@ -1665,8 +1665,8 @@ bool MCDeploySignLoadPVK(MCStringRef p_filename, MCStringRef p_passphrase, EVP_P
 	}
 
 	// Cleanup
-	MCMemoryDeleteArray(t_key_data);
-	MCMemoryDeleteArray(t_salt);
+	OXTMemoryDeleteArray(t_key_data);
+	OXTMemoryDeleteArray(t_salt);
 	if (t_input != nil)
 		BIO_free(t_input);
 

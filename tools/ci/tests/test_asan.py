@@ -46,15 +46,15 @@ WORKFLOW = os.path.join(ROOT, '.github', 'workflows', 'asan.yml')
 USE_AFTER_FREE = '''=================================================================
 ==8035==ERROR: AddressSanitizer: heap-use-after-free on address 0x50800002b950 at pc 0x000000c9b8e7 bp 0x7fff44ec07a0 sp 0x7fff44ec0790
 READ of size 4 at 0x50800002b950 thread T0
-    #0 0xc9b8e6 in MCBlock::GetRange(int&, int&) ../../engine/src/block.cpp:2247
-    #1 0xd1d3a1 in MCLine::GetRange(int&, int&) ../../engine/src/line.cpp:120
-    #2 0xd5c0b2 in MCParagraph::finsertnew(MCStringRef) ../../engine/src/paragraf.cpp:2001
+    #0 0xc9b8e6 in OXTBlock::GetRange(int&, int&) ../../engine/src/block.cpp:2247
+    #1 0xd1d3a1 in OXTLine::GetRange(int&, int&) ../../engine/src/line.cpp:120
+    #2 0xd5c0b2 in OXTParagraph::finsertnew(OXTStringRef) ../../engine/src/paragraf.cpp:2001
 
 freed by thread T0 here:
     #0 0x7f3e9aef3c38 in operator delete(void*, unsigned long) ../../../../src/libsanitizer/asan/asan_new_delete.cpp:164
-    #1 0xc9a001 in MCBlock::~MCBlock() ../../engine/src/block.cpp:120
+    #1 0xc9a001 in OXTBlock::~OXTBlock() ../../engine/src/block.cpp:120
 
-SUMMARY: AddressSanitizer: heap-use-after-free ../../engine/src/block.cpp:2247 in MCBlock::GetRange(int&, int&)
+SUMMARY: AddressSanitizer: heap-use-after-free ../../engine/src/block.cpp:2247 in OXTBlock::GetRange(int&, int&)
 '''
 
 # The background jobs library's handlers, called through a libffi built with
@@ -65,7 +65,7 @@ DYNAMIC_STACK_SHELL = '''=======================================================
 WRITE of size 48 at 0x7ffcb3253c20 thread T0
     #0 0x7f3e9aefa97c in memset ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors_memintrinsics.inc:87
     #1 0xc4c869 in memset /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59
-    #2 0xc4c869 in MCAsyncJobsShell ../../engine/src/async.cpp:1208
+    #2 0xc4c869 in OXTAsyncJobsShell ../../engine/src/async.cpp:1208
     #3 0xfd8eff in ffi_call_unix64 ../../thirdparty/libffi/src/x86/unix64.S:76
 
 SUMMARY: AddressSanitizer: dynamic-stack-buffer-overflow ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors_memintrinsics.inc:87 in memset
@@ -76,8 +76,8 @@ DYNAMIC_STACK_PROCESS = '''=====================================================
 WRITE of size 104 at 0x7ffdc60d1e00 thread T0
     #0 0x7fd7a9cfa97c in memset ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors_memintrinsics.inc:87
     #1 0xc4d519 in memset /usr/include/x86_64-linux-gnu/bits/string_fortified.h:59
-    #2 0xc4d519 in MCExecContext::MCExecContext(MCObject*, MCHandlerlist*, MCHandler*) ../../engine/src/exec.h:1265
-    #3 0xc4d519 in MCAsyncArgumentList ../../engine/src/async.cpp:928
+    #2 0xc4d519 in OXTExecContext::OXTExecContext(OXTObject*, OXTHandlerlist*, OXTHandler*) ../../engine/src/exec.h:1265
+    #3 0xc4d519 in OXTAsyncArgumentList ../../engine/src/async.cpp:928
 
 SUMMARY: AddressSanitizer: dynamic-stack-buffer-overflow ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors_memintrinsics.inc:87 in memset
 '''
@@ -85,7 +85,7 @@ SUMMARY: AddressSanitizer: dynamic-stack-buffer-overflow ../../../../src/libsani
 # Without allocator_may_return_null=1, the HyperCard import test's picture:
 OUT_OF_MEMORY = '''==9331==ERROR: AddressSanitizer: out of memory: allocator is trying to allocate 0x14dc7bc0 bytes
     #0 0x7f3e9aef4b37 in malloc ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:69
-    #1 0x10a2c01 in MCMemoryAllocate ../../libfoundation/src/foundation-core.cpp:126
+    #1 0x10a2c01 in OXTMemoryAllocate ../../libfoundation/src/foundation-core.cpp:126
 
 SUMMARY: AddressSanitizer: out of memory ../../../../src/libsanitizer/asan/asan_malloc_linux.cpp:69 in malloc
 '''
@@ -113,18 +113,18 @@ class Reports(unittest.TestCase):
         report = asan_reports.Report('asan.8035', USE_AFTER_FREE)
         self.assertTrue(report.is_error)
         self.assertEqual(report.kind, 'AddressSanitizer: heap-use-after-free in '
-                                      'MCBlock::GetRange(int&, int&) (../../engine/src/block.cpp:2247)')
-        self.assertEqual(report.frames[0], '#0 0xc9b8e6 in MCBlock::GetRange(int&, int&) ../../engine/src/block.cpp:2247')
+                                      'OXTBlock::GetRange(int&, int&) (../../engine/src/block.cpp:2247)')
+        self.assertEqual(report.frames[0], '#0 0xc9b8e6 in OXTBlock::GetRange(int&, int&) ../../engine/src/block.cpp:2247')
 
     def test_the_sanitizers_frames_and_the_c_librarys_are_passed_over(self):
         report = asan_reports.Report('asan.1337', DYNAMIC_STACK_SHELL)
         self.assertEqual(report.kind, 'AddressSanitizer: dynamic-stack-buffer-overflow in '
-                                      'MCAsyncJobsShell (../../engine/src/async.cpp:1208)')
+                                      'OXTAsyncJobsShell (../../engine/src/async.cpp:1208)')
 
     def test_the_error_is_named_without_its_sizes(self):
         report = asan_reports.Report('asan.9331', OUT_OF_MEMORY)
         self.assertEqual(report.kind, 'AddressSanitizer: out of memory in '
-                                      'MCMemoryAllocate (../../libfoundation/src/foundation-core.cpp:126)')
+                                      'OXTMemoryAllocate (../../libfoundation/src/foundation-core.cpp:126)')
 
     def test_reports_of_one_kind_are_listed_together(self):
         for name, text in (('asan.1337', DYNAMIC_STACK_SHELL), ('asan.1338', DYNAMIC_STACK_SHELL),
@@ -164,7 +164,7 @@ class Reports(unittest.TestCase):
                 os.environ['GITHUB_STEP_SUMMARY'] = old
         self.assertEqual(status, 1)
         with open(summary, encoding='utf-8') as f:
-            self.assertIn('heap-use-after-free in MCBlock::GetRange', f.read())
+            self.assertIn('heap-use-after-free in OXTBlock::GetRange', f.read())
 
 
 # The steps run in bash on Linux (Windows' bash is WSL's, or Git's with

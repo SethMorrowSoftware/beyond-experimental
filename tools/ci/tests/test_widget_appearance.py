@@ -20,7 +20,7 @@ gives a new header bar, navigation bar, segmented control, switch button or
 tree view its metadata's light defaults as colours of its own, so in the
 dark appearance they stayed light grey on a dark card. Now each draws a
 colour that is still its light default in the dark one, in the dark
-appearance on a dark card only (MCWidgetGetMyPaintForAppearance in
+appearance on a dark card only (OXTWidgetGetMyPaintForAppearance in
 widget-syntax.cpp); a colour set to anything else is drawn as set, the
 properties read what they did, and the light appearance is drawn as before.
 
@@ -41,7 +41,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 
 WIDGETS = ('header', 'navbar', 'segmented', 'switchbutton', 'treeview')
 
-# 'my ... paint' numbers the colours as MCWidgetGetMyPaint does
+# 'my ... paint' numbers the colours as OXTWidgetGetMyPaint does
 PAINTS = {'foreground': ('0', 'Fore', 'foregroundColor'),
           'background': ('1', 'Back', 'backgroundColor'),
           'border': ('3', 'Border', 'borderColor')}
@@ -79,26 +79,26 @@ class TheEngine(unittest.TestCase):
     def setUp(self):
         self.syntax = read('engine', 'src', 'widget-syntax.cpp')
         self.call = between(self.syntax,
-                            'extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyPaintForAppearance(', '\n}\n')
+                            'extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyPaintForAppearance(', '\n}\n')
 
     def test_the_call_is_exported_and_declared(self):
-        self.assertIn('extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyPaintForAppearance(uinteger_t p_type, '
-                      'MCCanvasColorRef p_light, MCCanvasColorRef p_dark, MCCanvasPaintRef& r_paint)', self.syntax)
+        self.assertIn('extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyPaintForAppearance(uinteger_t p_type, '
+                      'OXTCanvasColorRef p_light, OXTCanvasColorRef p_dark, OXTCanvasPaintRef& r_paint)', self.syntax)
         lcb = read('engine', 'src', 'widget.lcb')
-        self.assertIn('public foreign handler MCWidgetGetMyPaintForAppearance(in pPaintType as CUInt, '
+        self.assertIn('public foreign handler MCWidgetGetMyPaintForAppearance(in pPaintType as CUInt, '  # an old name, kept
                       'in pLight as Color, in pDark as Color, out rPaint as Paint) returns nothing '
                       'binds to "<builtin>"', lcb)
 
     def test_only_a_colour_of_its_own_still_the_light_default(self):
-        self.assertIn('t_host -> getcindex((uint2)p_type, t_index) && MCWidgetIsInDarkAppearance(t_host)', self.call)
-        self.assertIn('MCWidgetColorIsCanvasColor(t_color, p_light)', self.call)
-        self.assertIn('MCCanvasSolidPaintMakeWithColor(p_dark,', self.call)
+        self.assertIn('t_host -> getcindex((uint2)p_type, t_index) && OXTWidgetIsInDarkAppearance(t_host)', self.call)
+        self.assertIn('OXTWidgetColorIsCanvasColor(t_color, p_light)', self.call)
+        self.assertIn('OXTCanvasSolidPaintMakeWithColor(p_dark,', self.call)
         # anything else is 'my ... paint', as before
-        self.assertTrue(self.call.rstrip().endswith('MCWidgetGetMyPaint(p_type, r_paint);'), self.call[-200:])
+        self.assertTrue(self.call.rstrip().endswith('OXTWidgetGetMyPaint(p_type, r_paint);'), self.call[-200:])
 
     def test_only_in_the_dark_appearance_on_a_dark_card(self):
-        dark = between(self.syntax, 'static bool MCWidgetIsInDarkAppearance(', '\n}\n')
-        self.assertIn('if (t_appearance != kMCSystemAppearanceDark)\n        return false;', dark)
+        dark = between(self.syntax, 'static bool OXTWidgetIsInDarkAppearance(', '\n}\n')
+        self.assertIn('if (t_appearance != kOXTSystemAppearanceDark)\n        return false;', dark)
         self.assertIn('t_back -> getforecolor(DI_BACK,', dark)
         self.assertIn('return t_luma < 32768;', dark)
 
@@ -115,7 +115,7 @@ class TheWidgets(unittest.TestCase):
                 source = read('extensions', 'widgets', name, name + '.lcb')
                 for paint in PAINTS:
                     self.assertNotIn('my %s paint' % paint, source)
-                self.assertIn('MCWidgetGetMyPaintForAppearance(pType,', source)
+                self.assertIn('MCWidgetGetMyPaintForAppearance(pType,', source)  # an old name, kept
                 for paint, (number, short, _prop) in PAINTS.items():
                     for call in re.findall(r'paintFor\((\d), k%sLight, k%sDark\)' % (short, short), source):
                         self.assertEqual(call, number, '%s: paintFor(%s, k%sLight...)' % (name, call, short))
@@ -228,14 +228,14 @@ class TheIconPicker(unittest.TestCase):
 
     def test_the_engine_says_whether_it_is_dark(self):
         syntax = read('engine', 'src', 'widget-syntax.cpp')
-        call = between(syntax, 'extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyAppearanceIsDark(bool& r_dark)', '\n}\n')
-        # the same decision as MCWidgetGetMyPaintForAppearance's, false
+        call = between(syntax, 'extern "C" OXT_DLLEXPORT_DEF void OXTWidgetGetMyAppearanceIsDark(bool& r_dark)', '\n}\n')
+        # the same decision as OXTWidgetGetMyPaintForAppearance's, false
         # when there is no widget
         self.assertIn('r_dark = false;', call)
-        self.assertIn('r_dark = MCWidgetIsInDarkAppearance(MCWidgetGetHost(MCWidgetGetCurrent()));', call)
-        self.assertLess(syntax.index('static bool MCWidgetIsInDarkAppearance('),
-                        syntax.index('MCWidgetGetMyAppearanceIsDark('))
-        self.assertIn('public foreign handler MCWidgetGetMyAppearanceIsDark(out rDark as CBool) returns nothing '
+        self.assertIn('r_dark = OXTWidgetIsInDarkAppearance(OXTWidgetGetHost(OXTWidgetGetCurrent()));', call)
+        self.assertLess(syntax.index('static bool OXTWidgetIsInDarkAppearance('),
+                        syntax.index('OXTWidgetGetMyAppearanceIsDark('))
+        self.assertIn('public foreign handler MCWidgetGetMyAppearanceIsDark(out rDark as CBool) returns nothing '  # an old name, kept
                       'binds to "<builtin>"', read('engine', 'src', 'widget.lcb'))
 
     def test_every_colour_comes_from_getpaint(self):
@@ -244,7 +244,7 @@ class TheIconPicker(unittest.TestCase):
         self.assertNotIn('color kIconColor', body)
         self.assertNotIn('stringToColor(', body)
         self.assertEqual(body.count('getPaint("icon", "fill")'), 3)
-        self.assertIn('MCWidgetGetMyAppearanceIsDark(tDark)', self.source)
+        self.assertIn('MCWidgetGetMyAppearanceIsDark(tDark)', self.source)  # an old name, kept
 
     def test_the_light_colours_are_as_before(self):
         # each colour's light return is the one before the change, and the
@@ -332,7 +332,7 @@ class TheIconChooser(unittest.TestCase):
 
     def test_dark_icons_only_adds_to_the_engines_decision(self):
         dark = between(self.source, 'private handler isDarkAppearance() returns Boolean', '\nend handler\n')
-        self.assertLess(dark.index('if mDarkIcons then'), dark.index('MCWidgetGetMyAppearanceIsDark(tDark)'))
+        self.assertLess(dark.index('if mDarkIcons then'), dark.index('MCWidgetGetMyAppearanceIsDark(tDark)'))  # an old name, kept
         self.assertIn('return tDark', dark)
         setter = between(self.source, 'public handler setDarkIcons(in pDark as Boolean)', '\nend handler\n')
         self.assertIn('redraw all', setter)

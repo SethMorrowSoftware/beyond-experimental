@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 typedef struct
 {
 	const char *token;
@@ -21,11 +25,11 @@ typedef struct
 	uint1 green;
 	uint1 blue;
 }
-MCRGB;
+OXTRGB;
 
 #define NAME_LENGTH 6000
 
-static const MCRGB color_table[] =
+static const OXTRGB color_table[] =
     {
         {"AliceBlue", 239, 247, 255},
         {"AntiqueWhite", 249, 232, 210},

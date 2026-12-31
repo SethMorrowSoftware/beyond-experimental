@@ -18,54 +18,54 @@
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_SCRIPT__
-#define __MC_SCRIPT__
+#ifndef __OXT_SCRIPT__
+#define __OXT_SCRIPT__
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#ifndef __MC_FOUNDATION__
+#ifndef __OXT_FOUNDATION__
 #include <foundation.h>
 #endif
 
-#ifndef __MC_FOUNDATION_SYSTEM__
+#ifndef __OXT_FOUNDATION_SYSTEM__
 #include <foundation-system.h>
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCScriptPackage;
-struct MCScriptModule;
-struct MCScriptInstance;
+struct OXTScriptPackage;
+struct OXTScriptModule;
+struct OXTScriptInstance;
 
-typedef MCScriptPackage*MCScriptPackageRef;
-typedef MCScriptModule *MCScriptModuleRef;
-typedef MCScriptInstance *MCScriptInstanceRef;
+typedef OXTScriptPackage*OXTScriptPackageRef;
+typedef OXTScriptModule *OXTScriptModuleRef;
+typedef OXTScriptInstance *OXTScriptInstanceRef;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef bool (*MCScriptForEachBuiltinModuleCallback)(void *p_context, MCScriptModuleRef p_module);
+typedef bool (*OXTScriptForEachBuiltinModuleCallback)(void *p_context, OXTScriptModuleRef p_module);
 
-typedef bool (*MCScriptLoadLibraryCallback)(MCScriptModuleRef module, MCStringRef name, MCSLibraryRef& r_library);
+typedef bool (*OXTScriptLoadLibraryCallback)(OXTScriptModuleRef module, OXTStringRef name, OXTSLibraryRef& r_library);
 
 // Whether the stack that 'here' is on, a variable of the function that asks, is so full
 // that no other handler is to be called.
-typedef bool (*MCScriptCallStackCallback)(void *here);
+typedef bool (*OXTScriptCallStackCallback)(void *here);
 
-typedef void *(*MCScriptWidgetEnterCallback)(MCScriptInstanceRef instance, void *host_ptr);
-typedef void (*MCScriptWidgetLeaveCallback)(MCScriptInstanceRef instance, void *host_ptr, void* p_cookie);
+typedef void *(*OXTScriptWidgetEnterCallback)(OXTScriptInstanceRef instance, void *host_ptr);
+typedef void (*OXTScriptWidgetLeaveCallback)(OXTScriptInstanceRef instance, void *host_ptr, void* p_cookie);
 
-bool MCScriptInitialize(void);
-void MCScriptFinalize(void);
+bool OXTScriptInitialize(void);
+void OXTScriptFinalize(void);
 
-bool MCScriptForEachBuiltinModule(MCScriptForEachBuiltinModuleCallback p_callback, void *p_context);
+bool OXTScriptForEachBuiltinModule(OXTScriptForEachBuiltinModuleCallback p_callback, void *p_context);
 
-void MCScriptSetLoadLibraryCallback(MCScriptLoadLibraryCallback callback);
+void OXTScriptSetLoadLibraryCallback(OXTScriptLoadLibraryCallback callback);
 
-void MCScriptSetCallStackCallback(MCScriptCallStackCallback callback);
+void OXTScriptSetCallStackCallback(OXTScriptCallStackCallback callback);
 
-MCSLibraryRef MCScriptGetLibrary(void);
+OXTSLibraryRef OXTScriptGetLibrary(void);
 
-void MCScriptSetWidgetBarrierCallbacks(MCScriptWidgetEnterCallback entry_callback, MCScriptWidgetLeaveCallback leave_callback);
+void OXTScriptSetWidgetBarrierCallbacks(OXTScriptWidgetEnterCallback entry_callback, OXTScriptWidgetLeaveCallback leave_callback);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -169,104 +169,104 @@ void MCScriptSetWidgetBarrierCallbacks(MCScriptWidgetEnterCallback entry_callbac
 // Loads a package into memory from a file - this might result in multiple modules
 // being loaded if the package is an umbrella. The caller must release the package
 // ref when finished with it.
-bool MCScriptLoadPackageFromFile(MCStringRef filename, MCScriptPackageRef& r_package);
+bool OXTScriptLoadPackageFromFile(OXTStringRef filename, OXTScriptPackageRef& r_package);
 
 // Loads a package into memory by name - this uses the standard search path. The
 // caller must release the package ref when finished with it.
-bool MCScriptLoadPackageWithName(MCNameRef name, MCScriptPackageRef& r_package);
+bool OXTScriptLoadPackageWithName(OXTNameRef name, OXTScriptPackageRef& r_package);
 
 // Marks a package so it unloads from memory as soon as it can. This occurs when
 // there are no more (external) references to the package object, any of its
 // modules, or any instances of those modules.
-bool MCScriptUnloadPackage(MCScriptPackageRef package);
+bool OXTScriptUnloadPackage(OXTScriptPackageRef package);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Load a module from a stream.
-bool MCScriptCreateModuleFromStream(MCStreamRef stream, MCScriptModuleRef& r_module);
+bool OXTScriptCreateModuleFromStream(OXTStreamRef stream, OXTScriptModuleRef& r_module);
 
 // Load a module from a blob
-MC_DLLEXPORT bool MCScriptCreateModuleFromData(MCDataRef data, MCScriptModuleRef & r_module);
+OXT_DLLEXPORT bool OXTScriptCreateModuleFromData(OXTDataRef data, OXTScriptModuleRef & r_module);
 
 // Set initializer / finalizer / builtins
-void MCScriptConfigureBuiltinModule(MCScriptModuleRef module, bool (*initializer)(void), void (*finalizer)(void), void **builtins);
+void OXTScriptConfigureBuiltinModule(OXTScriptModuleRef module, bool (*initializer)(void), void (*finalizer)(void), void **builtins);
 
 // Lookup the module with the given name. Returns false if no such module exists.
-bool MCScriptLookupModule(MCNameRef name, MCScriptModuleRef& r_module);
+bool OXTScriptLookupModule(OXTNameRef name, OXTScriptModuleRef& r_module);
 
 // Ensure that the module is valid and has resolved all its dependencies.
-bool MCScriptEnsureModuleIsUsable(MCScriptModuleRef module);
+bool OXTScriptEnsureModuleIsUsable(OXTScriptModuleRef module);
 
 // Get the name of the module.
-MCNameRef MCScriptGetNameOfModule(MCScriptModuleRef module);
+OXTNameRef OXTScriptGetNameOfModule(OXTScriptModuleRef module);
 
 // Returns true if the module is a library.
-bool MCScriptIsModuleALibrary(MCScriptModuleRef module);
+bool OXTScriptIsModuleALibrary(OXTScriptModuleRef module);
 
 // Returns true if the module is a widget.
-bool MCScriptIsModuleAWidget(MCScriptModuleRef module);
+bool OXTScriptIsModuleAWidget(OXTScriptModuleRef module);
 
 // List the module's direct dependencies.
-bool MCScriptListDependencyNamesOfModule(MCScriptModuleRef module, /* copy */ MCProperListRef& r_module_names);
+bool OXTScriptListDependencyNamesOfModule(OXTScriptModuleRef module, /* copy */ OXTProperListRef& r_module_names);
 
 // Returns a list of the constants defined by the module.
-bool MCScriptListConstantNamesOfModule(MCScriptModuleRef module, /* copy */ MCProperListRef& r_constant_names);
+bool OXTScriptListConstantNamesOfModule(OXTScriptModuleRef module, /* copy */ OXTProperListRef& r_constant_names);
 
 // Queries the value of the given constant. If the constant doesn't exist, or
 // module is not usable, false is returned.
-bool MCScriptQueryConstantOfModule(MCScriptModuleRef module, MCNameRef name, /* get */ MCValueRef& r_constant_value);
+bool OXTScriptQueryConstantOfModule(OXTScriptModuleRef module, OXTNameRef name, /* get */ OXTValueRef& r_constant_value);
 
 // Returns a list of properties implemented by the module.
-bool MCScriptListPropertyNamesOfModule(MCScriptModuleRef module, /* copy */ MCProperListRef& r_property_names);
+bool OXTScriptListPropertyNamesOfModule(OXTScriptModuleRef module, /* copy */ OXTProperListRef& r_property_names);
 
 // Queries the type of the given property. If the setting type is nil, then the
 // property is read-only. If the property doesn't exist, or  module is not
 // usable, false is returned.
-bool MCScriptQueryPropertyOfModule(MCScriptModuleRef module, MCNameRef property, /* get */ MCTypeInfoRef& r_getter, /* get */ MCTypeInfoRef& r_setter);
+bool OXTScriptQueryPropertyOfModule(OXTScriptModuleRef module, OXTNameRef property, /* get */ OXTTypeInfoRef& r_getter, /* get */ OXTTypeInfoRef& r_setter);
 
 // Returns a list of the events declared by the module.
-bool MCScriptListEventNamesOfModule(MCScriptModuleRef module, /* copy */ MCProperListRef& r_event_names);
+bool OXTScriptListEventNamesOfModule(OXTScriptModuleRef module, /* copy */ OXTProperListRef& r_event_names);
 
 // Query the signature of the given event. If the event doesn't exist, or
 // module is not usable, false is returned.
-bool MCScriptQueryEventOfModule(MCScriptModuleRef module, MCNameRef event, /* get */ MCTypeInfoRef& r_signature);
+bool OXTScriptQueryEventOfModule(OXTScriptModuleRef module, OXTNameRef event, /* get */ OXTTypeInfoRef& r_signature);
 
 // Returns a list of the handlers declared by the module.
-bool MCScriptListHandlerNamesOfModule(MCScriptModuleRef module, /* copy */ MCProperListRef& r_handler_names);
+bool OXTScriptListHandlerNamesOfModule(OXTScriptModuleRef module, /* copy */ OXTProperListRef& r_handler_names);
 
 // Query the signature of the given handler. If the handler doesn't exist, or
 // module is not usable, false is returned.
-bool MCScriptQueryHandlerSignatureOfModule(MCScriptModuleRef module, MCNameRef handler, /* get */ MCTypeInfoRef& r_signature);
+bool OXTScriptQueryHandlerSignatureOfModule(OXTScriptModuleRef module, OXTNameRef handler, /* get */ OXTTypeInfoRef& r_signature);
 
 // Copy the names of the parameters in the signature of the given handler.
 // Note: If the module has had debugging info stripped, the list will be all
 // empty names. If the handler doesn't exist, or module is not usable, false is
 // returned.
-bool MCScriptListHandlerParameterNamesOfModule(MCScriptModuleRef module, MCNameRef handler, /* copy */ MCProperListRef& r_names);
+bool OXTScriptListHandlerParameterNamesOfModule(OXTScriptModuleRef module, OXTNameRef handler, /* copy */ OXTProperListRef& r_names);
 
 // Emit an interface definition for the module.
-bool MCScriptWriteInterfaceOfModule(MCScriptModuleRef module, MCStreamRef stream);
+bool OXTScriptWriteInterfaceOfModule(OXTScriptModuleRef module, OXTStreamRef stream);
 
 // Retain a module.
-MCScriptModuleRef MCScriptRetainModule(MCScriptModuleRef module);
+OXTScriptModuleRef OXTScriptRetainModule(OXTScriptModuleRef module);
 
 // Release a module.
-void MCScriptReleaseModule(MCScriptModuleRef module);
+void OXTScriptReleaseModule(OXTScriptModuleRef module);
 
 // Return the reference count of the given module.
-uint32_t MCScriptGetRetainCountOfModule(MCScriptModuleRef module);
+uint32_t OXTScriptGetRetainCountOfModule(OXTScriptModuleRef module);
 
 // Gets the module ptr for the most recent LCB stack frame on the current thread's stack.
-MCScriptModuleRef MCScriptGetCurrentModule(void);
+OXTScriptModuleRef OXTScriptGetCurrentModule(void);
 
 // Sets the licensed state of a module
-void MCScriptSetModuleLicensed(MCScriptModuleRef self, bool p_licensed);
+void OXTScriptSetModuleLicensed(OXTScriptModuleRef self, bool p_licensed);
 
 // Gets the licensed state of a module
-bool MCScriptIsModuleLicensed(MCScriptModuleRef self);
+bool OXTScriptIsModuleLicensed(OXTScriptModuleRef self);
 
 // Attempt to load the named library using any context provided by the module
-bool MCScriptLoadModuleLibrary(MCScriptModuleRef self, MCStringRef p_library, MCSLibraryRef& r_library);
+bool OXTScriptLoadModuleLibrary(OXTScriptModuleRef self, OXTStringRef p_library, OXTSLibraryRef& r_library);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -274,177 +274,177 @@ bool MCScriptLoadModuleLibrary(MCScriptModuleRef self, MCStringRef p_library, MC
 // returns that instance. Otherwise it returns a new instance. If the method
 // fails, false is returned. In the case of success, the caller must release the
 // instance.
-bool MCScriptCreateInstanceOfModule(MCScriptModuleRef module, MCScriptInstanceRef& r_instance);
+bool OXTScriptCreateInstanceOfModule(OXTScriptModuleRef module, OXTScriptInstanceRef& r_instance);
 
 // Retain a instance.
-MCScriptInstanceRef MCScriptRetainInstance(MCScriptInstanceRef instance);
+OXTScriptInstanceRef OXTScriptRetainInstance(OXTScriptInstanceRef instance);
 
 // Release a instance.
-void MCScriptReleaseInstance(MCScriptInstanceRef instance);
+void OXTScriptReleaseInstance(OXTScriptInstanceRef instance);
 
 // Sets a private pointer unused by libscript, but passed to the entry/exit
 // callbacks.
-void MCScriptSetInstanceHostPtr(MCScriptInstanceRef instance, void *state_ptr);
+void OXTScriptSetInstanceHostPtr(OXTScriptInstanceRef instance, void *state_ptr);
 
 // Gets the host ptr.
-void *MCScriptGetInstanceHostPtr(MCScriptInstanceRef instance);
+void *OXTScriptGetInstanceHostPtr(OXTScriptInstanceRef instance);
 
 // Get the module of an instance.
-MCScriptModuleRef MCScriptGetModuleOfInstance(MCScriptInstanceRef instance);
+OXTScriptModuleRef OXTScriptGetModuleOfInstance(OXTScriptInstanceRef instance);
 
 // Get a property of an instance.
-bool MCScriptGetPropertyInInstance(MCScriptInstanceRef instance, MCNameRef property, MCValueRef& r_value);
+bool OXTScriptGetPropertyInInstance(OXTScriptInstanceRef instance, OXTNameRef property, OXTValueRef& r_value);
 // Set a property of an instance.
-bool MCScriptSetPropertyInInstance(MCScriptInstanceRef instance, MCNameRef property, MCValueRef value);
+bool OXTScriptSetPropertyInInstance(OXTScriptInstanceRef instance, OXTNameRef property, OXTValueRef value);
 
 // Call a handler of an instance.
-bool MCScriptCallHandlerInInstance(MCScriptInstanceRef instance, MCNameRef handler, MCValueRef *arguments, uindex_t argument_count, MCValueRef& r_value);
+bool OXTScriptCallHandlerInInstance(OXTScriptInstanceRef instance, OXTNameRef handler, OXTValueRef *arguments, uindex_t argument_count, OXTValueRef& r_value);
 
 // Call a handler of an instance if found, it doesn't throw an error if not.
-bool MCScriptCallHandlerInInstanceIfFound(MCScriptInstanceRef instance, MCNameRef handler, MCValueRef *arguments, uindex_t argument_count, MCValueRef& r_value);
+bool OXTScriptCallHandlerInInstanceIfFound(OXTScriptInstanceRef instance, OXTNameRef handler, OXTValueRef *arguments, uindex_t argument_count, OXTValueRef& r_value);
 
 // Create a handler-ref for the given handler in the instance.
-bool MCScriptEvaluateHandlerBindingInInstance(MCScriptInstanceRef instance, MCNameRef handler, /* copy */ MCHandlerRef& r_handler);
+bool OXTScriptEvaluateHandlerBindingInInstance(OXTScriptInstanceRef instance, OXTNameRef handler, /* copy */ OXTHandlerRef& r_handler);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCScriptBytecodeParameterType
+enum OXTScriptBytecodeParameterType
 {
     // Invalid index was passed to describe
-    kMCScriptBytecodeParameterTypeUnknown,
+    kOXTScriptBytecodeParameterTypeUnknown,
     // The parameter should be a label index
-    kMCScriptBytecodeParameterTypeLabel,
+    kOXTScriptBytecodeParameterTypeLabel,
     // The parameter should be a register
-    kMCScriptBytecodeParameterTypeRegister,
+    kOXTScriptBytecodeParameterTypeRegister,
     // The parameter should be a constant pool index
-    kMCScriptBytecodeParameterTypeConstant,
+    kOXTScriptBytecodeParameterTypeConstant,
     // The parameter should be a fetchable definition (variable, constant, handler)
-    kMCScriptBytecodeParameterTypeDefinition,
+    kOXTScriptBytecodeParameterTypeDefinition,
     // The parameter should be a variable definition
-    kMCScriptBytecodeParameterTypeVariable,
+    kOXTScriptBytecodeParameterTypeVariable,
     // The parameter should be a handler definition
-    kMCScriptBytecodeParameterTypeHandler,
+    kOXTScriptBytecodeParameterTypeHandler,
 };
 
-bool MCScriptCopyBytecodeNames(MCProperListRef& r_proper_list);
-bool MCScriptLookupBytecode(const char *opname, uindex_t& r_opcode);
-const char *MCScriptDescribeBytecode(uindex_t opcode);
-MCScriptBytecodeParameterType MCScriptDescribeBytecodeParameter(uindex_t opcode, uindex_t index);
-bool MCScriptCheckBytecodeParameterCount(uindex_t opcode, uindex_t proposed_count);
+bool OXTScriptCopyBytecodeNames(OXTProperListRef& r_proper_list);
+bool OXTScriptLookupBytecode(const char *opname, uindex_t& r_opcode);
+const char *OXTScriptDescribeBytecode(uindex_t opcode);
+OXTScriptBytecodeParameterType OXTScriptDescribeBytecodeParameter(uindex_t opcode, uindex_t index);
+bool OXTScriptCheckBytecodeParameterCount(uindex_t opcode, uindex_t proposed_count);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef struct MCScriptModuleBuilder *MCScriptModuleBuilderRef;
+typedef struct OXTScriptModuleBuilder *OXTScriptModuleBuilderRef;
 
-enum MCScriptModuleKind
+enum OXTScriptModuleKind
 {
-    kMCScriptModuleKindNone,
-    kMCScriptModuleKindApplication,
-    kMCScriptModuleKindLibrary,
-    kMCScriptModuleKindWidget,
+    kOXTScriptModuleKindNone,
+    kOXTScriptModuleKindApplication,
+    kOXTScriptModuleKindLibrary,
+    kOXTScriptModuleKindWidget,
     
-    kMCScriptModuleKind__Last,
+    kOXTScriptModuleKind__Last,
 };
 
-enum MCScriptDefinitionKind
+enum OXTScriptDefinitionKind
 {
-	kMCScriptDefinitionKindNone,
-    kMCScriptDefinitionKindExternal,
-	kMCScriptDefinitionKindType,
-	kMCScriptDefinitionKindConstant,
-	kMCScriptDefinitionKindVariable,
-	kMCScriptDefinitionKindHandler,
-	kMCScriptDefinitionKindForeignHandler,
-	kMCScriptDefinitionKindProperty,
-	kMCScriptDefinitionKindEvent,
-    kMCScriptDefinitionKindSyntax,
-    kMCScriptDefinitionKindDefinitionGroup,
+	kOXTScriptDefinitionKindNone,
+    kOXTScriptDefinitionKindExternal,
+	kOXTScriptDefinitionKindType,
+	kOXTScriptDefinitionKindConstant,
+	kOXTScriptDefinitionKindVariable,
+	kOXTScriptDefinitionKindHandler,
+	kOXTScriptDefinitionKindForeignHandler,
+	kOXTScriptDefinitionKindProperty,
+	kOXTScriptDefinitionKindEvent,
+    kOXTScriptDefinitionKindSyntax,
+    kOXTScriptDefinitionKindDefinitionGroup,
     
-	kMCScriptDefinitionKind__Last,
+	kOXTScriptDefinitionKind__Last,
 };
 
-enum MCScriptHandlerTypeParameterMode
+enum OXTScriptHandlerTypeParameterMode
 {
-    kMCScriptHandlerTypeParameterModeIn,
-    kMCScriptHandlerTypeParameterModeOut,
-    kMCScriptHandlerTypeParameterModeInOut,
-    kMCScriptHandlerTypeParameterModeVariadic,
+    kOXTScriptHandlerTypeParameterModeIn,
+    kOXTScriptHandlerTypeParameterModeOut,
+    kOXTScriptHandlerTypeParameterModeInOut,
+    kOXTScriptHandlerTypeParameterModeVariadic,
     
-    kMCScriptHandlerTypeParameterMode__Last
+    kOXTScriptHandlerTypeParameterMode__Last
 };
 
-enum MCScriptHandlerAttributes
+enum OXTScriptHandlerAttributes
 {
-    kMCScriptHandlerAttributeSafe = 0 << 0,
-    kMCScriptHandlerAttributeUnsafe = 1 << 0,
+    kOXTScriptHandlerAttributeSafe = 0 << 0,
+    kOXTScriptHandlerAttributeUnsafe = 1 << 0,
 };
     
-void MCScriptBeginModule(MCScriptModuleKind kind, MCNameRef name, MCScriptModuleBuilderRef& r_builder);
-bool MCScriptEndModule(MCScriptModuleBuilderRef builder, MCStreamRef stream);
+void OXTScriptBeginModule(OXTScriptModuleKind kind, OXTNameRef name, OXTScriptModuleBuilderRef& r_builder);
+bool OXTScriptEndModule(OXTScriptModuleBuilderRef builder, OXTStreamRef stream);
 
-void MCScriptAddDependencyToModule(MCScriptModuleBuilderRef builder, MCNameRef dependency, uindex_t& r_index);
+void OXTScriptAddDependencyToModule(OXTScriptModuleBuilderRef builder, OXTNameRef dependency, uindex_t& r_index);
 
-void MCScriptAddExportToModule(MCScriptModuleBuilderRef builder, uindex_t index);
-void MCScriptAddImportToModule(MCScriptModuleBuilderRef builder, uindex_t module_index, MCNameRef definition, MCScriptDefinitionKind kind, uindex_t type, uindex_t& r_index);
-void MCScriptAddImportToModuleWithIndex(MCScriptModuleBuilderRef builder, uindex_t module_index, MCNameRef definition, MCScriptDefinitionKind kind, uindex_t type, uindex_t p_index);
+void OXTScriptAddExportToModule(OXTScriptModuleBuilderRef builder, uindex_t index);
+void OXTScriptAddImportToModule(OXTScriptModuleBuilderRef builder, uindex_t module_index, OXTNameRef definition, OXTScriptDefinitionKind kind, uindex_t type, uindex_t& r_index);
+void OXTScriptAddImportToModuleWithIndex(OXTScriptModuleBuilderRef builder, uindex_t module_index, OXTNameRef definition, OXTScriptDefinitionKind kind, uindex_t type, uindex_t p_index);
 
-void MCScriptAddValueToModule(MCScriptModuleBuilderRef builder, MCValueRef value, uindex_t& r_index);
-void MCScriptBeginListValueInModule(MCScriptModuleBuilderRef builder);
-void MCScriptContinueListValueInModule(MCScriptModuleBuilderRef builder, uindex_t index);
-void MCScriptEndListValueInModule(MCScriptModuleBuilderRef builder, uindex_t& r_index);
-void MCScriptBeginArrayValueInModule(MCScriptModuleBuilderRef builder);
-void MCScriptContinueArrayValueInModule(MCScriptModuleBuilderRef builder, uindex_t key_index, uindex_t value_index);
-void MCScriptEndArrayValueInModule(MCScriptModuleBuilderRef builder, uindex_t& r_index);
+void OXTScriptAddValueToModule(OXTScriptModuleBuilderRef builder, OXTValueRef value, uindex_t& r_index);
+void OXTScriptBeginListValueInModule(OXTScriptModuleBuilderRef builder);
+void OXTScriptContinueListValueInModule(OXTScriptModuleBuilderRef builder, uindex_t index);
+void OXTScriptEndListValueInModule(OXTScriptModuleBuilderRef builder, uindex_t& r_index);
+void OXTScriptBeginArrayValueInModule(OXTScriptModuleBuilderRef builder);
+void OXTScriptContinueArrayValueInModule(OXTScriptModuleBuilderRef builder, uindex_t key_index, uindex_t value_index);
+void OXTScriptEndArrayValueInModule(OXTScriptModuleBuilderRef builder, uindex_t& r_index);
 
-void MCScriptAddDefinedTypeToModule(MCScriptModuleBuilderRef builder, uindex_t index, uindex_t& r_type);
-void MCScriptAddForeignTypeToModule(MCScriptModuleBuilderRef builder, MCStringRef p_binding, uindex_t& r_type);
-void MCScriptAddOptionalTypeToModule(MCScriptModuleBuilderRef builder, uindex_t type, uindex_t& r_new_type);
-void MCScriptBeginHandlerTypeInModule(MCScriptModuleBuilderRef builder, uindex_t return_type);
-void MCScriptBeginForeignHandlerTypeInModule(MCScriptModuleBuilderRef builder, uindex_t return_type);
-void MCScriptContinueHandlerTypeInModule(MCScriptModuleBuilderRef builder, MCScriptHandlerTypeParameterMode mode, MCNameRef name, uindex_t type);
-void MCScriptEndHandlerTypeInModule(MCScriptModuleBuilderRef builder, uindex_t& r_new_type);
-void MCScriptBeginRecordTypeInModule(MCScriptModuleBuilderRef builder);
-void MCScriptContinueRecordTypeInModule(MCScriptModuleBuilderRef builder, MCNameRef name, uindex_t type);
-void MCScriptEndRecordTypeInModule(MCScriptModuleBuilderRef builder, uindex_t& r_new_type);
+void OXTScriptAddDefinedTypeToModule(OXTScriptModuleBuilderRef builder, uindex_t index, uindex_t& r_type);
+void OXTScriptAddForeignTypeToModule(OXTScriptModuleBuilderRef builder, OXTStringRef p_binding, uindex_t& r_type);
+void OXTScriptAddOptionalTypeToModule(OXTScriptModuleBuilderRef builder, uindex_t type, uindex_t& r_new_type);
+void OXTScriptBeginHandlerTypeInModule(OXTScriptModuleBuilderRef builder, uindex_t return_type);
+void OXTScriptBeginForeignHandlerTypeInModule(OXTScriptModuleBuilderRef builder, uindex_t return_type);
+void OXTScriptContinueHandlerTypeInModule(OXTScriptModuleBuilderRef builder, OXTScriptHandlerTypeParameterMode mode, OXTNameRef name, uindex_t type);
+void OXTScriptEndHandlerTypeInModule(OXTScriptModuleBuilderRef builder, uindex_t& r_new_type);
+void OXTScriptBeginRecordTypeInModule(OXTScriptModuleBuilderRef builder);
+void OXTScriptContinueRecordTypeInModule(OXTScriptModuleBuilderRef builder, OXTNameRef name, uindex_t type);
+void OXTScriptEndRecordTypeInModule(OXTScriptModuleBuilderRef builder, uindex_t& r_new_type);
 
-void MCScriptAddDefinitionToModule(MCScriptModuleBuilderRef builder, MCScriptDefinitionKind kind, uindex_t& r_index);
+void OXTScriptAddDefinitionToModule(OXTScriptModuleBuilderRef builder, OXTScriptDefinitionKind kind, uindex_t& r_index);
 
-void MCScriptAddTypeToModule(MCScriptModuleBuilderRef builder, MCNameRef name, uindex_t type, uindex_t index);
-void MCScriptAddConstantToModule(MCScriptModuleBuilderRef builder, MCNameRef name, uindex_t const_idx, uindex_t index);
-void MCScriptAddVariableToModule(MCScriptModuleBuilderRef builder, MCNameRef name, uindex_t type, uindex_t index);
+void OXTScriptAddTypeToModule(OXTScriptModuleBuilderRef builder, OXTNameRef name, uindex_t type, uindex_t index);
+void OXTScriptAddConstantToModule(OXTScriptModuleBuilderRef builder, OXTNameRef name, uindex_t const_idx, uindex_t index);
+void OXTScriptAddVariableToModule(OXTScriptModuleBuilderRef builder, OXTNameRef name, uindex_t type, uindex_t index);
 
-void MCScriptBeginHandlerInModule(MCScriptModuleBuilderRef builder, MCNameRef name, uindex_t signature, MCScriptHandlerAttributes attributes, uindex_t index);
-void MCScriptAddParameterToHandlerInModule(MCScriptModuleBuilderRef builder, MCNameRef name, uindex_t type, uindex_t& r_index);
-void MCScriptAddVariableToHandlerInModule(MCScriptModuleBuilderRef builder, MCNameRef name, uindex_t type, uindex_t& r_index);
-void MCScriptEndHandlerInModule(MCScriptModuleBuilderRef builder);
+void OXTScriptBeginHandlerInModule(OXTScriptModuleBuilderRef builder, OXTNameRef name, uindex_t signature, OXTScriptHandlerAttributes attributes, uindex_t index);
+void OXTScriptAddParameterToHandlerInModule(OXTScriptModuleBuilderRef builder, OXTNameRef name, uindex_t type, uindex_t& r_index);
+void OXTScriptAddVariableToHandlerInModule(OXTScriptModuleBuilderRef builder, OXTNameRef name, uindex_t type, uindex_t& r_index);
+void OXTScriptEndHandlerInModule(OXTScriptModuleBuilderRef builder);
 
-void MCScriptBeginSyntaxInModule(MCScriptModuleBuilderRef builder, MCNameRef name, uindex_t index);
-void MCScriptBeginSyntaxMethodInModule(MCScriptModuleBuilderRef builder, uindex_t handler);
-void MCScriptAddBuiltinArgumentToSyntaxMethodInModule(MCScriptModuleBuilderRef builder, uindex_t index);
-void MCScriptAddConstantArgumentToSyntaxMethodInModule(MCScriptModuleBuilderRef builder, MCValueRef value);
-void MCScriptAddVariableArgumentToSyntaxMethodInModule(MCScriptModuleBuilderRef builder, uindex_t index);
-void MCScriptAddIndexedVariableArgumentToSyntaxMethodInModule(MCScriptModuleBuilderRef builder, uindex_t var_index, uindex_t element_index);
-void MCScriptEndSyntaxMethodInModule(MCScriptModuleBuilderRef builder);
-void MCScriptEndSyntaxInModule(MCScriptModuleBuilderRef builder);
+void OXTScriptBeginSyntaxInModule(OXTScriptModuleBuilderRef builder, OXTNameRef name, uindex_t index);
+void OXTScriptBeginSyntaxMethodInModule(OXTScriptModuleBuilderRef builder, uindex_t handler);
+void OXTScriptAddBuiltinArgumentToSyntaxMethodInModule(OXTScriptModuleBuilderRef builder, uindex_t index);
+void OXTScriptAddConstantArgumentToSyntaxMethodInModule(OXTScriptModuleBuilderRef builder, OXTValueRef value);
+void OXTScriptAddVariableArgumentToSyntaxMethodInModule(OXTScriptModuleBuilderRef builder, uindex_t index);
+void OXTScriptAddIndexedVariableArgumentToSyntaxMethodInModule(OXTScriptModuleBuilderRef builder, uindex_t var_index, uindex_t element_index);
+void OXTScriptEndSyntaxMethodInModule(OXTScriptModuleBuilderRef builder);
+void OXTScriptEndSyntaxInModule(OXTScriptModuleBuilderRef builder);
 
-void MCScriptBeginDefinitionGroupInModule(MCScriptModuleBuilderRef builder);
-void MCScriptAddHandlerToDefinitionGroupInModule(MCScriptModuleBuilderRef builder, uindex_t index);
-void MCScriptEndDefinitionGroupInModule(MCScriptModuleBuilderRef builder, uindex_t& r_index);
+void OXTScriptBeginDefinitionGroupInModule(OXTScriptModuleBuilderRef builder);
+void OXTScriptAddHandlerToDefinitionGroupInModule(OXTScriptModuleBuilderRef builder, uindex_t index);
+void OXTScriptEndDefinitionGroupInModule(OXTScriptModuleBuilderRef builder, uindex_t& r_index);
 
-void MCScriptAddForeignHandlerToModule(MCScriptModuleBuilderRef builder, MCNameRef name, uindex_t signature, MCStringRef binding, uindex_t index);
+void OXTScriptAddForeignHandlerToModule(OXTScriptModuleBuilderRef builder, OXTNameRef name, uindex_t signature, OXTStringRef binding, uindex_t index);
 
-void MCScriptAddPropertyToModule(MCScriptModuleBuilderRef builder, MCNameRef name, uindex_t getter, uindex_t setter, uindex_t index);
+void OXTScriptAddPropertyToModule(OXTScriptModuleBuilderRef builder, OXTNameRef name, uindex_t getter, uindex_t setter, uindex_t index);
 
-void MCScriptAddEventToModule(MCScriptModuleBuilderRef builder, MCNameRef name, uindex_t signature, uindex_t index);
+void OXTScriptAddEventToModule(OXTScriptModuleBuilderRef builder, OXTNameRef name, uindex_t signature, uindex_t index);
 
-void MCScriptDeferLabelForBytecodeInModule(MCScriptModuleBuilderRef builder, uindex_t& r_label);
-void MCScriptResolveLabelForBytecodeInModule(MCScriptModuleBuilderRef builder, uindex_t label);
+void OXTScriptDeferLabelForBytecodeInModule(OXTScriptModuleBuilderRef builder, uindex_t& r_label);
+void OXTScriptResolveLabelForBytecodeInModule(OXTScriptModuleBuilderRef builder, uindex_t label);
 
-void MCScriptEmitBytecodeInModule(MCScriptModuleBuilderRef builder, uindex_t opcode, ...);
-void MCScriptEmitBytecodeInModuleV(MCScriptModuleBuilderRef builder, uindex_t opcode, va_list args);
-void MCScriptEmitBytecodeInModuleA(MCScriptModuleBuilderRef builder, uindex_t opcode, uindex_t *arguments, uindex_t argument_count);
+void OXTScriptEmitBytecodeInModule(OXTScriptModuleBuilderRef builder, uindex_t opcode, ...);
+void OXTScriptEmitBytecodeInModuleV(OXTScriptModuleBuilderRef builder, uindex_t opcode, va_list args);
+void OXTScriptEmitBytecodeInModuleA(OXTScriptModuleBuilderRef builder, uindex_t opcode, uindex_t *arguments, uindex_t argument_count);
 
-void MCScriptEmitPositionForBytecodeInModule(MCScriptModuleBuilderRef builder, MCNameRef file, uindex_t line);
+void OXTScriptEmitPositionForBytecodeInModule(OXTScriptModuleBuilderRef builder, OXTNameRef file, uindex_t line);
 
 /* These methods are used to build shims for builtin foreign handlers. They
    allow lc-compiles 'emit' module to get the details of a handler type. The
@@ -453,144 +453,144 @@ void MCScriptEmitPositionForBytecodeInModule(MCScriptModuleBuilderRef builder, M
    types (both fixed and C). We need to enumerate them all separately, as some
    int types change depending on the architecture. */
 
-enum MCScriptForeignPrimitiveType
+enum OXTScriptForeignPrimitiveType
 {
-    kMCScriptForeignPrimitiveTypeUnknown,
-    kMCScriptForeignPrimitiveTypeVoid,
-    kMCScriptForeignPrimitiveTypePointer,
-    kMCScriptForeignPrimitiveTypeSInt8,
-    kMCScriptForeignPrimitiveTypeUInt8,
-    kMCScriptForeignPrimitiveTypeSInt16,
-    kMCScriptForeignPrimitiveTypeUInt16,
-    kMCScriptForeignPrimitiveTypeSInt32,
-    kMCScriptForeignPrimitiveTypeUInt32,
-    kMCScriptForeignPrimitiveTypeSInt64,
-    kMCScriptForeignPrimitiveTypeUInt64,
-    kMCScriptForeignPrimitiveTypeSIntSize,
-    kMCScriptForeignPrimitiveTypeUIntSize,
-    kMCScriptForeignPrimitiveTypeSIntPtr,
-    kMCScriptForeignPrimitiveTypeUIntPtr,
-    kMCScriptForeignPrimitiveTypeFloat32,
-    kMCScriptForeignPrimitiveTypeFloat64,
-    kMCScriptForeignPrimitiveTypeCBool,
-    kMCScriptForeignPrimitiveTypeCChar,
-    kMCScriptForeignPrimitiveTypeCSChar,
-    kMCScriptForeignPrimitiveTypeCUChar,
-    kMCScriptForeignPrimitiveTypeCSShort,
-    kMCScriptForeignPrimitiveTypeCUShort,
-    kMCScriptForeignPrimitiveTypeCSInt,
-    kMCScriptForeignPrimitiveTypeCUInt,
-    kMCScriptForeignPrimitiveTypeCSLong,
-    kMCScriptForeignPrimitiveTypeCULong,
-    kMCScriptForeignPrimitiveTypeCSLongLong,
-    kMCScriptForeignPrimitiveTypeCULongLong,
-    kMCScriptForeignPrimitiveTypeCFloat,
-    kMCScriptForeignPrimitiveTypeCDouble,
-    kMCScriptForeignPrimitiveTypeSInt,
-    kMCScriptForeignPrimitiveTypeUInt,
-    kMCScriptForeignPrimitiveTypeNaturalUInt,
-    kMCScriptForeignPrimitiveTypeNaturalSInt,
-    kMCScriptForeignPrimitiveTypeNaturalFloat,
+    kOXTScriptForeignPrimitiveTypeUnknown,
+    kOXTScriptForeignPrimitiveTypeVoid,
+    kOXTScriptForeignPrimitiveTypePointer,
+    kOXTScriptForeignPrimitiveTypeSInt8,
+    kOXTScriptForeignPrimitiveTypeUInt8,
+    kOXTScriptForeignPrimitiveTypeSInt16,
+    kOXTScriptForeignPrimitiveTypeUInt16,
+    kOXTScriptForeignPrimitiveTypeSInt32,
+    kOXTScriptForeignPrimitiveTypeUInt32,
+    kOXTScriptForeignPrimitiveTypeSInt64,
+    kOXTScriptForeignPrimitiveTypeUInt64,
+    kOXTScriptForeignPrimitiveTypeSIntSize,
+    kOXTScriptForeignPrimitiveTypeUIntSize,
+    kOXTScriptForeignPrimitiveTypeSIntPtr,
+    kOXTScriptForeignPrimitiveTypeUIntPtr,
+    kOXTScriptForeignPrimitiveTypeFloat32,
+    kOXTScriptForeignPrimitiveTypeFloat64,
+    kOXTScriptForeignPrimitiveTypeCBool,
+    kOXTScriptForeignPrimitiveTypeCChar,
+    kOXTScriptForeignPrimitiveTypeCSChar,
+    kOXTScriptForeignPrimitiveTypeCUChar,
+    kOXTScriptForeignPrimitiveTypeCSShort,
+    kOXTScriptForeignPrimitiveTypeCUShort,
+    kOXTScriptForeignPrimitiveTypeCSInt,
+    kOXTScriptForeignPrimitiveTypeCUInt,
+    kOXTScriptForeignPrimitiveTypeCSLong,
+    kOXTScriptForeignPrimitiveTypeCULong,
+    kOXTScriptForeignPrimitiveTypeCSLongLong,
+    kOXTScriptForeignPrimitiveTypeCULongLong,
+    kOXTScriptForeignPrimitiveTypeCFloat,
+    kOXTScriptForeignPrimitiveTypeCDouble,
+    kOXTScriptForeignPrimitiveTypeSInt,
+    kOXTScriptForeignPrimitiveTypeUInt,
+    kOXTScriptForeignPrimitiveTypeNaturalUInt,
+    kOXTScriptForeignPrimitiveTypeNaturalSInt,
+    kOXTScriptForeignPrimitiveTypeNaturalFloat,
 };
 
-MCScriptForeignPrimitiveType MCScriptQueryForeignHandlerReturnTypeInModule(MCScriptModuleBuilderRef build, uindex_t type_index);
-uindex_t MCScriptQueryForeignHandlerParameterCountInModule(MCScriptModuleBuilderRef build, uindex_t type_index);
-MCScriptForeignPrimitiveType MCScriptQueryForeignHandlerParameterTypeInModule(MCScriptModuleBuilderRef build, uindex_t type_index, uindex_t arg_index);
+OXTScriptForeignPrimitiveType OXTScriptQueryForeignHandlerReturnTypeInModule(OXTScriptModuleBuilderRef build, uindex_t type_index);
+uindex_t OXTScriptQueryForeignHandlerParameterCountInModule(OXTScriptModuleBuilderRef build, uindex_t type_index);
+OXTScriptForeignPrimitiveType OXTScriptQueryForeignHandlerParameterTypeInModule(OXTScriptModuleBuilderRef build, uindex_t type_index, uindex_t arg_index);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCJavaCallType {
-    MCJavaCallTypeInstance,
-    MCJavaCallTypeStatic,
-    MCJavaCallTypeNonVirtual,
-    MCJavaCallTypeConstructor,
-    MCJavaCallTypeInterfaceProxy,
-    MCJavaCallTypeGetter,
-    MCJavaCallTypeSetter,
-    MCJavaCallTypeStaticGetter,
-    MCJavaCallTypeStaticSetter,
+enum OXTJavaCallType {
+    OXTJavaCallTypeInstance,
+    OXTJavaCallTypeStatic,
+    OXTJavaCallTypeNonVirtual,
+    OXTJavaCallTypeConstructor,
+    OXTJavaCallTypeInterfaceProxy,
+    OXTJavaCallTypeGetter,
+    OXTJavaCallTypeSetter,
+    OXTJavaCallTypeStaticGetter,
+    OXTJavaCallTypeStaticSetter,
     
     /* This value is used to indicate that the call type was not known - it is
      * only used internally in libscript. */
-    MCJavaCallTypeUnknown = -1,
+    OXTJavaCallTypeUnknown = -1,
 };
 
-/* MCScriptForeignHandlerLanguage describes the type of foreign handler which
+/* OXTScriptForeignHandlerLanguage describes the type of foreign handler which
  * has been bound - based on language. */
-enum MCScriptForeignHandlerLanguage
+enum OXTScriptForeignHandlerLanguage
 {
     /* The handler has not yet been bound, or failed to bind */
-    kMCScriptForeignHandlerLanguageUnknown,
+    kOXTScriptForeignHandlerLanguageUnknown,
     
     /* The handler should be called using libffi */
-    kMCScriptForeignHandlerLanguageC,
+    kOXTScriptForeignHandlerLanguageC,
     
     /* The handler has a lc-compile generated shim, so can be called directly */
-    kMCScriptForeignHandlerLanguageBuiltinC,
+    kOXTScriptForeignHandlerLanguageBuiltinC,
     
     /* The handler should be called using objc_msgSend */
-    kMCScriptForeignHandlerLanguageObjC,
+    kOXTScriptForeignHandlerLanguageObjC,
     
     /* The handler should be called using the JNI */
-    kMCScriptForeignHandlerLanguageJava,
+    kOXTScriptForeignHandlerLanguageJava,
 };
 
-/* MCScriptThreadAffinity describes which thread a foreign handler should be
+/* OXTScriptThreadAffinity describes which thread a foreign handler should be
  * executed on. This applies to Android and iOS, where a handler can either be
  * run on the default (engine) thread, or the UI (main) thread. */
-enum MCScriptThreadAffinity
+enum OXTScriptThreadAffinity
 {
-    kMCScriptThreadAffinityDefault,
-    kMCScriptThreadAffinityUI,
+    kOXTScriptThreadAffinityDefault,
+    kOXTScriptThreadAffinityUI,
 };
 
-/* MCScriptForeignHandlerObjcCallType describes how to call the objective-c
+/* OXTScriptForeignHandlerObjcCallType describes how to call the objective-c
  * method. */
-enum MCScriptForeignHandlerObjcCallType
+enum OXTScriptForeignHandlerObjcCallType
 {
     /* Call the method using method_invoke on the instance (on the default
      * thread) */
-    kMCScriptForeignHandlerObjcCallTypeInstanceMethod,
+    kOXTScriptForeignHandlerObjcCallTypeInstanceMethod,
     
     /* Call the method using method_invoke on the class instance (on the default
      * thread) */
-    kMCScriptForeignHandlerObjcCallTypeClassMethod,
+    kOXTScriptForeignHandlerObjcCallTypeClassMethod,
 };
 
-struct MCScriptForeignHandlerInfo
+struct OXTScriptForeignHandlerInfo
 {
-    MCScriptForeignHandlerLanguage language : 8;
-    MCScriptThreadAffinity thread_affinity : 8;
+    OXTScriptForeignHandlerLanguage language : 8;
+    OXTScriptThreadAffinity thread_affinity : 8;
     union
     {
         struct
         {
             int call_type;
-            MCStringRef library;
-            MCStringRef function;
+            OXTStringRef library;
+            OXTStringRef function;
         } c;
         struct
         {
-            MCScriptForeignHandlerObjcCallType call_type : 8;
-            MCStringRef library;
-            MCStringRef class_name;
-            MCStringRef method_name;
+            OXTScriptForeignHandlerObjcCallType call_type : 8;
+            OXTStringRef library;
+            OXTStringRef class_name;
+            OXTStringRef method_name;
         } objc;
         struct
         {
-            MCJavaCallType call_type : 8;
-            MCStringRef class_name;
-            MCStringRef method_name;
-            MCStringRef arguments;
-            MCStringRef return_type;
+            OXTJavaCallType call_type : 8;
+            OXTStringRef class_name;
+            OXTStringRef method_name;
+            OXTStringRef arguments;
+            OXTStringRef return_type;
         } java;
     };
 };
 
-typedef struct MCScriptForeignHandlerInfo *MCScriptForeignHandlerInfoRef;
+typedef struct OXTScriptForeignHandlerInfo *OXTScriptForeignHandlerInfoRef;
 
-bool MCScriptForeignHandlerInfoParse(MCStringRef p_binding, MCScriptForeignHandlerInfoRef& r_info);
-void MCScriptForeignHandlerInfoRelease(MCScriptForeignHandlerInfoRef p_info);
+bool OXTScriptForeignHandlerInfoParse(OXTStringRef p_binding, OXTScriptForeignHandlerInfoRef& r_info);
+void OXTScriptForeignHandlerInfoRelease(OXTScriptForeignHandlerInfoRef p_info);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Compiled modules are serialized to disk in the following format:
@@ -610,10 +610,10 @@ void MCScriptForeignHandlerInfoRelease(MCScriptForeignHandlerInfoRef p_info);
 // The following constants keep track of, and should be updated to reflect the meaning
 // of each module version.
 
-#define kMCScriptModuleVersion_8_0_0_DP_1 0
-#define kMCScriptModuleVersion_8_1_0_DP_2 1
-#define kMCScriptModuleVersion_9_0_0_DP_4 2
-#define kMCScriptCurrentModuleVersion kMCScriptModuleVersion_9_0_0_DP_4
+#define kOXTScriptModuleVersion_8_0_0_DP_1 0
+#define kOXTScriptModuleVersion_8_1_0_DP_2 1
+#define kOXTScriptModuleVersion_9_0_0_DP_4 2
+#define kOXTScriptCurrentModuleVersion kOXTScriptModuleVersion_9_0_0_DP_4
 
 ////////////////////////////////////////////////////////////////////////////////
 

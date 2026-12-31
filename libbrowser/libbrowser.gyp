@@ -332,7 +332,7 @@
 
                         'defines':
                         [
-                            'MCBROWSER_CEF_DLL',
+                            'OXTBROWSER_CEF_DLL',
                         ],
 
                         'include_dirs':

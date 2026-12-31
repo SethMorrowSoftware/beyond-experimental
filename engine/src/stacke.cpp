@@ -58,25 +58,25 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 static uint2 Checkersize = 64;
 static uint2 Venetiansize = 64;
 
-static Boolean barneffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
-static Boolean checkerboardeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
-static Boolean dissolveeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
-static Boolean iriseffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
-static Boolean pusheffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
-static Boolean revealeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
-static Boolean scrolleffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
-static Boolean shrinkeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
-static Boolean stretcheffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
-static Boolean venetianeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
-static Boolean wipeeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
-static Boolean zoomeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
+static Boolean barneffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
+static Boolean checkerboardeffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
+static Boolean dissolveeffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
+static Boolean iriseffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
+static Boolean pusheffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
+static Boolean revealeffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
+static Boolean scrolleffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
+static Boolean shrinkeffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
+static Boolean stretcheffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
+static Boolean venetianeffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
+static Boolean wipeeffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
+static Boolean zoomeffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration);
 
-extern bool MCCoreImageEffectBegin(const char *p_name, MCGImageRef p_source_a, MCGImageRef p_source_b, const MCRectangle& p_rect, MCGFloat p_surface_height, MCEffectArgument *p_arguments);
-extern bool MCCoreImageEffectStep(MCStackSurface *p_target, float p_time);
-extern void MCCoreImageEffectEnd(void);
+extern bool OXTCoreImageEffectBegin(const char *p_name, OXTGImageRef p_source_a, OXTGImageRef p_source_b, const OXTRectangle& p_rect, OXTGFloat p_surface_height, OXTEffectArgument *p_arguments);
+extern bool OXTCoreImageEffectStep(OXTStackSurface *p_target, float p_time);
+extern void OXTCoreImageEffectEnd(void);
 
-extern void MCMacDisableScreenUpdates(void);
-extern void MCMacEnableScreenUpdates(void);
+extern void OXTMacDisableScreenUpdates(void);
+extern void OXTMacEnableScreenUpdates(void);
 
 // OXT-Beyond: wipe, push, reveal and scroll move one way, left, right, up or
 // down, and their steps below switch on it with an unreachable default. A
@@ -155,31 +155,31 @@ static Visual_effects effectplace(Visual_effects p_direction)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCStackEffectContext
+struct OXTStackEffectContext
 {
-	MCGImageRef initial_image;
-	MCGImageRef final_image;
+	OXTGImageRef initial_image;
+	OXTGImageRef final_image;
 	
-	MCEffectList *effect;
-	MCRectangle effect_area;
+	OXTEffectList *effect;
+	OXTRectangle effect_area;
 	
 	uint32_t delta;
 	uint32_t duration;
 };
 
-bool MCStackRenderInitial(MCStackSurface *p_target, MCRegionRef p_region, void *p_context)
+bool OXTStackRenderInitial(OXTStackSurface *p_target, OXTRegionRef p_region, void *p_context)
 {
-	MCStackEffectContext *context = static_cast<MCStackEffectContext*>(p_context);
+	OXTStackEffectContext *context = static_cast<OXTStackEffectContext*>(p_context);
 	
-	p_target->Composite(MCRectangleToMCGRectangle(context->effect_area), context->initial_image, MCGRectangleMake(0, 0, context->effect_area.width, context->effect_area.height), 1.0, kMCGBlendModeCopy);
+	p_target->Composite(OXTRectangleToOXTGRectangle(context->effect_area), context->initial_image, OXTGRectangleMake(0, 0, context->effect_area.width, context->effect_area.height), 1.0, kOXTGBlendModeCopy);
 	
 	return true;
 }
 
-bool MCStackRenderEffect(MCStackSurface *p_target, MCRegionRef p_region, void *p_context)
+bool OXTStackRenderEffect(OXTStackSurface *p_target, OXTRegionRef p_region, void *p_context)
 {
 	bool t_drawn = false;
-	MCStackEffectContext *context = static_cast<MCStackEffectContext*>(p_context);
+	OXTStackEffectContext *context = static_cast<OXTStackEffectContext*>(p_context);
 	
 	// Render the effect into the dst image buffer.
 	switch(context->effect->type)
@@ -234,7 +234,7 @@ bool MCStackRenderEffect(MCStackSurface *p_target, MCRegionRef p_region, void *p
 			
 #ifdef _MAC_DESKTOP
 		case VE_CIEFFECT:
-			t_drawn = MCCoreImageEffectStep(p_target, (float)context->delta / context->duration);
+			t_drawn = OXTCoreImageEffectStep(p_target, (float)context->delta / context->duration);
 			break;
 #endif
 			
@@ -247,10 +247,10 @@ bool MCStackRenderEffect(MCStackSurface *p_target, MCRegionRef p_region, void *p
 
 //////////
 
-void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
+void OXTStack::effectrect(const OXTRectangle& p_area, Boolean& r_abort)
 {
 	// Get the list of effects.
-	MCEffectList *t_effects = MCEffectsTake();
+	OXTEffectList *t_effects = OXTEffectsTake();
 
 	// If the window isn't opened or hasn't been attached (plugin) or if we have no
 	// snapshot to use, this is a no-op.
@@ -258,7 +258,7 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 	{
 		while(t_effects != NULL)
 		{
-			MCEffectList *t_effect;
+			OXTEffectList *t_effect;
 			t_effect = t_effects;
 			t_effects = t_effects -> next;
 			delete t_effect;
@@ -270,33 +270,33 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 	state |= CS_EFFECT;
 
 	// Lock messages while the effect is happening.
-	MCMessagesLocked t_locked;
+	OXTMessagesLocked t_locked;
 
 	// Calculate the area of interest.
-	MCRectangle t_effect_area;
+	OXTRectangle t_effect_area;
 	t_effect_area = curcard -> getrect();
 	t_effect_area . y = getscroll();
 	t_effect_area . height -= t_effect_area . y;
-	t_effect_area = MCU_intersect_rect(t_effect_area, p_area);
+	t_effect_area = OXTU_intersect_rect(t_effect_area, p_area);
 	
 	// IM-2013-08-21: [[ ResIndependence ]] Scale effect area to device coords
 	// Align snapshot rect to device pixels
 	// IM-2013-09-30: [[ FullscreenMode ]] Use stack transform to get device coords
-	MCGAffineTransform t_transform;
+	OXTGAffineTransform t_transform;
 	t_transform = getdevicetransform();
 	
     // MW-2013-10-29: [[ Bug 11330 ]] Make sure the effect area is cropped to the visible
     //   area.
-    t_effect_area = MCRectangleGetTransformedBounds(t_effect_area, getviewtransform());
-    t_effect_area = MCU_intersect_rect(t_effect_area, MCU_make_rect(0, 0, view_getrect() . width, view_getrect() . height));
+    t_effect_area = OXTRectangleGetTransformedBounds(t_effect_area, getviewtransform());
+    t_effect_area = OXTU_intersect_rect(t_effect_area, OXTU_make_rect(0, 0, view_getrect() . width, view_getrect() . height));
 	
 	// IM-2014-01-24: [[ HiDPI ]] scale effect region to backing surface coords
-	MCGFloat t_scale;
+	OXTGFloat t_scale;
 	t_scale = view_getbackingscale();
 	
-    MCRectangle t_device_rect, t_user_rect;
-	t_device_rect = MCRectangleGetScaledBounds(t_effect_area, t_scale);
-	t_user_rect = MCRectangleGetTransformedBounds(t_device_rect, MCGAffineTransformInvert(t_transform));
+    OXTRectangle t_device_rect, t_user_rect;
+	t_device_rect = OXTRectangleGetScaledBounds(t_effect_area, t_scale);
+	t_user_rect = OXTRectangleGetTransformedBounds(t_device_rect, OXTGAffineTransformInvert(t_transform));
 	
 #ifdef _MAC_DESKTOP
 	// IM-2013-08-29: [[ RefactorGraphics ]] get device height for CoreImage effects
@@ -307,24 +307,24 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 	
 	// Make a region of the effect area
 	// IM-2013-08-29: [[ ResIndependence ]] scale effect region to device coords
-	MCRegionRef t_effect_region;
+	OXTRegionRef t_effect_region;
 	t_effect_region = nil;
-	/* UNCHECKED */ MCRegionCreate(t_effect_region);
-	/* UNCHECKED */ MCRegionSetRect(t_effect_region, t_effect_area);
+	/* UNCHECKED */ OXTRegionCreate(t_effect_region);
+	/* UNCHECKED */ OXTRegionSetRect(t_effect_region, t_effect_area);
 	
 	// Lock the screen to prevent any updates occuring until we want them.
-	MCRedrawLockScreen();
+	OXTRedrawLockScreen();
 
 	// By default, we have not aborted.
 	r_abort = False;
 	
-	MCGImageRef t_initial_image;
-	t_initial_image = MCGImageRetain(m_snapshot);
+	OXTGImageRef t_initial_image;
+	t_initial_image = OXTGImageRetain(m_snapshot);
 	
 	while(t_effects != nil)
 	{
 		uint32_t t_duration;
-		t_duration = MCU_max(1, MCInterfaceRateSettings() . effect_rate / (t_effects -> speed - VE_VERY));
+		t_duration = OXTU_max(1, OXTInterfaceRateSettings() . effect_rate / (t_effects -> speed - VE_VERY));
 		if (t_effects -> type == VE_DISSOLVE)
 			t_duration *= 2;
 		
@@ -333,74 +333,74 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 		
 		// Create surface at effect_area size.
 		// Render into surface based on t_effects -> image
-		MCGImageRef t_final_image = nil;
+		OXTGImageRef t_final_image = nil;
 		
 		// If this isn't a plain effect, then we must fetch first and last images.
 		if (t_effects -> type != VE_PLAIN)
 		{
 			// Render the final image.
-			MCGContextRef t_context = nil;
+			OXTGContextRef t_context = nil;
 			
 			// IM-2014-05-20: [[ GraphicsPerformance ]] Create opaque context for snapshot
-			/* UNCHECKED */ MCGContextCreate(t_device_rect.width, t_device_rect.height, false, t_context);
+			/* UNCHECKED */ OXTGContextCreate(t_device_rect.width, t_device_rect.height, false, t_context);
 			
-			MCGContextTranslateCTM(t_context, -t_device_rect.x, -t_device_rect.y);
+			OXTGContextTranslateCTM(t_context, -t_device_rect.x, -t_device_rect.y);
 			
 			// IM-2013-10-03: [[ FullscreenMode ]] Apply device transform to context
-			MCGContextConcatCTM(t_context, t_transform);
+			OXTGContextConcatCTM(t_context, t_transform);
 			
 			// Configure the context.
-			MCGContextClipToRect(t_context, MCRectangleToMCGRectangle(t_user_rect));
+			OXTGContextClipToRect(t_context, OXTRectangleToOXTGRectangle(t_user_rect));
 			
 			// Render an appropriate image
 			switch(t_effects -> image)
 			{
 				case VE_INVERSE:
 					{
-						MCContext *t_old_context = nil;
-						/* UNCHECKED */ t_old_context = new (nothrow) MCGraphicsContext(t_context);
+						OXTContext *t_old_context = nil;
+						/* UNCHECKED */ t_old_context = new (nothrow) OXTGraphicsContext(t_context);
 						curcard->draw(t_old_context, t_user_rect, false);
 						delete t_old_context;
 						
-						MCGContextSetFillRGBAColor(t_context, 1.0, 1.0, 1.0, 1.0);
-						MCGContextSetBlendMode(t_context, kMCGBlendModeDifference);
-						MCGContextAddRectangle(t_context, MCRectangleToMCGRectangle(t_user_rect));
-						MCGContextFill(t_context);
+						OXTGContextSetFillRGBAColor(t_context, 1.0, 1.0, 1.0, 1.0);
+						OXTGContextSetBlendMode(t_context, kOXTGBlendModeDifference);
+						OXTGContextAddRectangle(t_context, OXTRectangleToOXTGRectangle(t_user_rect));
+						OXTGContextFill(t_context);
 					}
 					break;
 					
 				case VE_BLACK:
-					MCGContextSetFillRGBAColor(t_context, 0.0, 0.0, 0.0, 1.0);
-					MCGContextAddRectangle(t_context, MCRectangleToMCGRectangle(t_user_rect));
-					MCGContextFill(t_context);
+					OXTGContextSetFillRGBAColor(t_context, 0.0, 0.0, 0.0, 1.0);
+					OXTGContextAddRectangle(t_context, OXTRectangleToOXTGRectangle(t_user_rect));
+					OXTGContextFill(t_context);
 					break;
 					
 				case VE_WHITE:
-					MCGContextSetFillRGBAColor(t_context, 1.0, 1.0, 1.0, 1.0);
-					MCGContextAddRectangle(t_context, MCRectangleToMCGRectangle(t_user_rect));
-					MCGContextFill(t_context);
+					OXTGContextSetFillRGBAColor(t_context, 1.0, 1.0, 1.0, 1.0);
+					OXTGContextAddRectangle(t_context, OXTRectangleToOXTGRectangle(t_user_rect));
+					OXTGContextFill(t_context);
 					break;
 					
 				case VE_GRAY:
-					MCGContextSetFillRGBAColor(t_context, 0.5, 0.5, 0.5, 1.0);
-					MCGContextAddRectangle(t_context, MCRectangleToMCGRectangle(t_user_rect));
-					MCGContextFill(t_context);
+					OXTGContextSetFillRGBAColor(t_context, 0.5, 0.5, 0.5, 1.0);
+					OXTGContextAddRectangle(t_context, OXTRectangleToOXTGRectangle(t_user_rect));
+					OXTGContextFill(t_context);
 					break;
 					
 				default:
 				{
-					MCContext *t_old_context = nil;
-					/* UNCHECKED */ t_old_context = new (nothrow) MCGraphicsContext(t_context);
+					OXTContext *t_old_context = nil;
+					/* UNCHECKED */ t_old_context = new (nothrow) OXTGraphicsContext(t_context);
 					curcard->draw(t_old_context, t_user_rect, false);
 					delete t_old_context;
 				}
 			}
 			
-			/* UNCHECKED */ MCGContextCopyImage(t_context, t_final_image);
-			MCGContextRelease(t_context);
+			/* UNCHECKED */ OXTGContextCopyImage(t_context, t_final_image);
+			OXTGContextRelease(t_context);
 		}
 		
-		MCStackEffectContext t_context;
+		OXTStackEffectContext t_context;
 		t_context.delta = t_delta;
 		t_context.duration = t_duration;
 		t_context.effect = t_effects;
@@ -410,42 +410,42 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 		
 		// MW-2011-10-20: [[ Bug 9824 ]] Make sure dst point is correct.
 		// Initialize the destination with the start image.
-		view_platform_updatewindowwithcallback(t_effect_region, MCStackRenderInitial, &t_context);
+		view_platform_updatewindowwithcallback(t_effect_region, OXTStackRenderInitial, &t_context);
 		
 		// If there is a sound, then start playing it.
 		if (t_effects -> sound != NULL)
 		{
-			MCAudioClip *acptr;
-            MCNewAutoNameRef t_sound;
-            /* UNCHECKED */ MCNameCreate(t_effects->sound, &t_sound);
-			if ((acptr = (MCAudioClip *)getobjname(CT_AUDIO_CLIP, *t_sound)) == NULL)
+			OXTAudioClip *acptr;
+            OXTNewAutoNameRef t_sound;
+            /* UNCHECKED */ OXTNameCreate(t_effects->sound, &t_sound);
+			if ((acptr = (OXTAudioClip *)getobjname(CT_AUDIO_CLIP, *t_sound)) == NULL)
 			{
 				IO_handle stream;
-				if ((stream = MCS_open(t_effects->sound, kMCOpenFileModeRead, True, False, 0)) != NULL)
+				if ((stream = OXTS_open(t_effects->sound, kOXTOpenFileModeRead, True, False, 0)) != NULL)
 				{
-					acptr = new (nothrow) MCAudioClip;
+					acptr = new (nothrow) OXTAudioClip;
 					acptr->setdisposable();
 					if (!acptr->import(t_effects->sound, stream))
 					{
 						delete acptr;
 						acptr = NULL;
 					}
-					MCS_close(stream);
+					OXTS_close(stream);
 				}
 			}
 			
 			if (acptr != NULL)
 			{
-				MCU_play_stop();
-				MCAudioClip::setplaying(acptr);
+				OXTU_play_stop();
+				OXTAudioClip::setplaying(acptr);
 				// (Once, whatever the last `play` command did)
 				acptr->setlooping(False);
-				MCU_play();
-				if (MCAudioClip::getplaying() != nil)
-					MCscreen->addtimer(MCAudioClip::getplaying(), MCM_internal, PLAY_RATE);
+				OXTU_play();
+				if (OXTAudioClip::getplaying() != nil)
+					OXTscreen->addtimer(OXTAudioClip::getplaying(), OXTM_internal, PLAY_RATE);
 			}
 			
-			if (MCscreen->wait((real8)MCInterfaceRateSettings() . sync_rate / 1000.0, False, True))
+			if (OXTscreen->wait((real8)OXTInterfaceRateSettings() . sync_rate / 1000.0, False, True))
 			{
 				r_abort = True;
 				break;
@@ -455,11 +455,11 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 		// Initialize CoreImage if needed.
 		if (t_effects -> type != VE_PLAIN)
 		{
-            MCAutoMallocPointer<char> t_name;
-            /* UNCHECKED */ MCStringConvertToCString(t_effects -> name, &t_name);
+            OXTAutoMallocPointer<char> t_name;
+            /* UNCHECKED */ OXTStringConvertToCString(t_effects -> name, &t_name);
 #ifdef _MAC_DESKTOP
 			// IM-2013-08-29: [[ ResIndependence ]] use scaled effect rect for CI effects
-			if (t_effects -> type == VE_UNDEFINED && MCCoreImageEffectBegin(*t_name, t_initial_image, t_final_image, t_device_rect, t_device_height, t_effects -> arguments))
+			if (t_effects -> type == VE_UNDEFINED && OXTCoreImageEffectBegin(*t_name, t_initial_image, t_final_image, t_device_rect, t_device_height, t_effects -> arguments))
 				t_effects -> type = VE_CIEFFECT;
 #endif
 		}
@@ -476,9 +476,9 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 			{
 				t_context.delta = t_delta;
 				
-				view_platform_updatewindowwithcallback(t_effect_region, MCStackRenderEffect, &t_context);
+				view_platform_updatewindowwithcallback(t_effect_region, OXTStackRenderEffect, &t_context);
 				
-                MCscreen -> sync(getw());
+                OXTscreen -> sync(getw());
 				
 				// Update the window's blendlevel (if needed)
 				if (old_blendlevel != blendlevel)
@@ -489,21 +489,21 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 				
 				// If the start time is zero, then start counting from here.
 				if (t_start_time == 0.0)
-					t_start_time = MCS_time();
+					t_start_time = OXTS_time();
 				
 				// If we've reached the end of the transition, we are done.
 				if (t_delta == t_duration)
 				{
 #ifdef _ANDROID_MOBILE
 					// MW-2011-12-12: [[ Bug 9907 ]] Make sure we let the screen sync at this point
-					MCscreen -> wait(0.01, False, False);
+					OXTscreen -> wait(0.01, False, False);
 #endif
 					break;
 				}
 				
 				// Get the time now.
 				double t_now;
-				t_now = MCS_time();
+				t_now = OXTS_time();
 				
 				// Compute the new delta value.
 				uint32_t t_new_delta;
@@ -521,7 +521,7 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 				
 				// Wait until the next boundary, making sure we break for no reason
 				// other than abort.
-				if (MCscreen -> wait((t_start_time + (t_delta / 1000.0)) - t_now, False, False))
+				if (OXTscreen -> wait((t_start_time + (t_delta / 1000.0)) - t_now, False, False))
 					r_abort = True;
 				
 				// If we aborted, we render the final step and are thus done.
@@ -531,18 +531,18 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 		}		
 #ifdef _MAC_DESKTOP
 		if (t_effects -> type == VE_CIEFFECT)
-			MCCoreImageEffectEnd();
+			OXTCoreImageEffectEnd();
 #endif
 		
 		// Free initial surface.
-		MCGImageRelease(t_initial_image);
+		OXTGImageRelease(t_initial_image);
 		
 		// initial surface becomes final surface.
 		t_initial_image = t_final_image;
 		t_final_image = nil;
 		
 		// Move to the next effect.
-		MCEffectList *t_current_effect;
+		OXTEffectList *t_current_effect;
 		t_current_effect = t_effects;
 		t_effects = t_effects -> next;
 		delete t_current_effect;
@@ -553,27 +553,27 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 	if (t_effects != NULL)
 	{
 		/* OVERHAUL - REVISIT: error cleanup needs revised */
-		MCGImageRelease(t_initial_image);
-//		MCGSurfaceRelease(t_final_image);
+		OXTGImageRelease(t_initial_image);
+//		OXTGSurfaceRelease(t_final_image);
 
 		while(t_effects != NULL)
 		{
-			MCEffectList *t_current_effect;
+			OXTEffectList *t_current_effect;
 			t_current_effect = t_effects;
 			t_effects = t_effects -> next;
 			delete t_current_effect;
 		}
 	}
 
-	MCRegionDestroy(t_effect_region);
+	OXTRegionDestroy(t_effect_region);
 	
-	MCGImageRelease(m_snapshot);
+	OXTGImageRelease(m_snapshot);
 	m_snapshot = nil;
 	
 	m_snapshot = t_initial_image;
 	
 	// Unlock the screen.
-	MCRedrawUnlockScreen();
+	OXTRedrawUnlockScreen();
 	
 	// Turn off effect mode.
 	state &= ~CS_EFFECT;
@@ -586,11 +586,11 @@ void MCStack::effectrect(const MCRectangle& p_area, Boolean& r_abort)
 }
 
 
-Boolean barneffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
+Boolean barneffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
 {
 	uint32_t width, x;
-	MCGImageRef t_top, t_bottom;
-	MCGRectangle t_top_src, t_bottom_src;
+	OXTGImageRef t_top, t_bottom;
+	OXTGRectangle t_top_src, t_bottom_src;
 	
 	if (dir == VE_CLOSE)
 	{
@@ -610,34 +610,34 @@ Boolean barneffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGI
 		t_bottom = p_start;
 	}
 	
-	t_bottom_src = MCGRectangleMake(0, 0, drect.width, drect.height);
-	t_top_src = MCGRectangleMake(x, 0, width, drect.height);
+	t_bottom_src = OXTGRectangleMake(0, 0, drect.width, drect.height);
+	t_top_src = OXTGRectangleMake(x, 0, width, drect.height);
 	
-	p_target->Composite(MCGRectangleTranslate(t_bottom_src, drect.x, drect.y), t_bottom, t_bottom_src, 1.0, kMCGBlendModeCopy);
-	p_target->Composite(MCGRectangleTranslate(t_top_src, drect.x, drect.y), t_top, t_top_src, 1.0, kMCGBlendModeCopy);
+	p_target->Composite(OXTGRectangleTranslate(t_bottom_src, drect.x, drect.y), t_bottom, t_bottom_src, 1.0, kOXTGBlendModeCopy);
+	p_target->Composite(OXTGRectangleTranslate(t_top_src, drect.x, drect.y), t_top, t_top_src, 1.0, kOXTGBlendModeCopy);
 
 	return True;
 }
 
-Boolean checkerboardeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
+Boolean checkerboardeffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
 {
 	int2 newy = (Checkersize << 1) * delta / duration;
 
-	MCGRectangle t_src_rect, t_dst_rect;
+	OXTGRectangle t_src_rect, t_dst_rect;
 	
-	t_src_rect = MCGRectangleMake(0, 0, drect.width, drect.height);
-	t_dst_rect = MCGRectangleTranslate(t_src_rect, drect.x, drect.y);
+	t_src_rect = OXTGRectangleMake(0, 0, drect.width, drect.height);
+	t_dst_rect = OXTGRectangleTranslate(t_src_rect, drect.x, drect.y);
 	
-	p_target->Composite(t_dst_rect, p_start, t_src_rect, 1.0, kMCGBlendModeCopy);
+	p_target->Composite(t_dst_rect, p_start, t_src_rect, 1.0, kOXTGBlendModeCopy);
 	
 	bool t_odd = false;
 	for (uint32_t x = 0; x < drect.width; x += Checkersize)
 	{
 		for (int32_t y = (t_odd ? -Checkersize : 0); y < drect.height; y += Checkersize * 2)
 		{
-			t_src_rect = MCGRectangleMake(x, y, Checkersize, newy);
-			t_dst_rect = MCGRectangleTranslate(t_src_rect, drect.x, drect.y);
-			p_target->Composite(t_dst_rect, p_end, t_src_rect, 1.0, kMCGBlendModeCopy);
+			t_src_rect = OXTGRectangleMake(x, y, Checkersize, newy);
+			t_dst_rect = OXTGRectangleTranslate(t_src_rect, drect.x, drect.y);
+			p_target->Composite(t_dst_rect, p_end, t_src_rect, 1.0, kOXTGBlendModeCopy);
 		}
 		t_odd = !t_odd;
 	}
@@ -645,27 +645,27 @@ Boolean checkerboardeffect_step(const MCRectangle &drect, MCStackSurface *p_targ
 	return True;
 }
 
-Boolean dissolveeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
+Boolean dissolveeffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
 {
-	MCGFloat t_alpha;
-	t_alpha = (MCGFloat)delta / (MCGFloat)duration;
+	OXTGFloat t_alpha;
+	t_alpha = (OXTGFloat)delta / (OXTGFloat)duration;
 	
-	MCGRectangle t_src_rect, t_dst_rect;
-	t_dst_rect = MCRectangleToMCGRectangle(drect);
-	t_src_rect = MCGRectangleMake(0.0, 0.0, t_dst_rect.size.width, t_dst_rect.size.height);
+	OXTGRectangle t_src_rect, t_dst_rect;
+	t_dst_rect = OXTRectangleToOXTGRectangle(drect);
+	t_src_rect = OXTGRectangleMake(0.0, 0.0, t_dst_rect.size.width, t_dst_rect.size.height);
 	
-	p_target->Composite(t_dst_rect, p_start, t_src_rect, 1.0, kMCGBlendModeSourceOver);
-	p_target->Composite(t_dst_rect, p_end, t_src_rect, t_alpha, kMCGBlendModeSourceOver);
+	p_target->Composite(t_dst_rect, p_start, t_src_rect, 1.0, kOXTGBlendModeSourceOver);
+	p_target->Composite(t_dst_rect, p_end, t_src_rect, t_alpha, kOXTGBlendModeSourceOver);
 	
 	return True;
 }
 
-Boolean iriseffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
+Boolean iriseffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
 {
-	MCGFloat t_position = (MCGFloat) delta / (MCGFloat) duration;
+	OXTGFloat t_position = (OXTGFloat) delta / (OXTGFloat) duration;
 	uint32_t width, height, x, y;
-	MCGImageRef t_top, t_bottom;
-	MCGRectangle t_top_src, t_bottom_src;
+	OXTGImageRef t_top, t_bottom;
+	OXTGRectangle t_top_src, t_bottom_src;
 	
 	if (dir == VE_CLOSE)
 	{
@@ -689,16 +689,16 @@ Boolean iriseffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGI
 		t_bottom = p_start;
 	}
 	
-	t_bottom_src = MCGRectangleMake(0, 0, drect.width, drect.height);
-	t_top_src = MCGRectangleMake(x, y, width, height);
+	t_bottom_src = OXTGRectangleMake(0, 0, drect.width, drect.height);
+	t_top_src = OXTGRectangleMake(x, y, width, height);
 	
-	p_target->Composite(MCGRectangleTranslate(t_bottom_src, drect.x, drect.y), t_bottom, t_bottom_src, 1.0, kMCGBlendModeCopy);
-	p_target->Composite(MCGRectangleTranslate(t_top_src, drect.x, drect.y), t_top, t_top_src, 1.0, kMCGBlendModeCopy);
+	p_target->Composite(OXTGRectangleTranslate(t_bottom_src, drect.x, drect.y), t_bottom, t_bottom_src, 1.0, kOXTGBlendModeCopy);
+	p_target->Composite(OXTGRectangleTranslate(t_top_src, drect.x, drect.y), t_top, t_top_src, 1.0, kOXTGBlendModeCopy);
 	
 	return True;
 }
 
-Boolean pusheffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
+Boolean pusheffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
 {
 	// OXT-Beyond: one of the four sides (see effectside)
 	dir = effectside(dir, VE_DOWN);
@@ -710,44 +710,44 @@ Boolean pusheffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGI
 	else
 		size = drect.height * delta / duration;
 	
-	MCGRectangle t_src_rect, t_dst_rect;
-	t_src_rect = MCGRectangleMake(0, 0, drect.width, drect.height);
-	t_dst_rect = MCRectangleToMCGRectangle(drect);
-	MCGRectangle t_start_dst, t_end_dst;
+	OXTGRectangle t_src_rect, t_dst_rect;
+	t_src_rect = OXTGRectangleMake(0, 0, drect.width, drect.height);
+	t_dst_rect = OXTRectangleToOXTGRectangle(drect);
+	OXTGRectangle t_start_dst, t_end_dst;
 	switch (dir)
 	{
 		case VE_LEFT:
-			t_start_dst = MCGRectangleTranslate(t_dst_rect, -(MCGFloat)size, 0.0);
-			t_end_dst = MCGRectangleTranslate(t_start_dst, drect.width, 0.0);
+			t_start_dst = OXTGRectangleTranslate(t_dst_rect, -(OXTGFloat)size, 0.0);
+			t_end_dst = OXTGRectangleTranslate(t_start_dst, drect.width, 0.0);
 			break;
 			
 		case VE_RIGHT:
-			t_start_dst = MCGRectangleTranslate(t_dst_rect, size, 0.0);
-			t_end_dst = MCGRectangleTranslate(t_start_dst, -(MCGFloat)drect.width, 0.0);
+			t_start_dst = OXTGRectangleTranslate(t_dst_rect, size, 0.0);
+			t_end_dst = OXTGRectangleTranslate(t_start_dst, -(OXTGFloat)drect.width, 0.0);
 			break;
 			
 		case VE_UP:
-			t_start_dst = MCGRectangleTranslate(t_dst_rect, 0.0, -(MCGFloat)size);
-			t_end_dst = MCGRectangleTranslate(t_start_dst, 0.0, drect.height);
+			t_start_dst = OXTGRectangleTranslate(t_dst_rect, 0.0, -(OXTGFloat)size);
+			t_end_dst = OXTGRectangleTranslate(t_start_dst, 0.0, drect.height);
 			break;
 			
 		case VE_DOWN:
-			t_start_dst = MCGRectangleTranslate(t_dst_rect, 0.0, size);
-			t_end_dst = MCGRectangleTranslate(t_start_dst, 0.0, -(MCGFloat)drect.height);
+			t_start_dst = OXTGRectangleTranslate(t_dst_rect, 0.0, size);
+			t_end_dst = OXTGRectangleTranslate(t_start_dst, 0.0, -(OXTGFloat)drect.height);
 			break;
 			
 		default:
-			MCUnreachable();
+			OXTUnreachable();
 			break;
 	}
 	
-	p_target->Composite(t_start_dst, p_start, t_src_rect, 1.0, kMCGBlendModeCopy);
-	p_target->Composite(t_end_dst, p_end, t_src_rect, 1.0, kMCGBlendModeCopy);
+	p_target->Composite(t_start_dst, p_start, t_src_rect, 1.0, kOXTGBlendModeCopy);
+	p_target->Composite(t_end_dst, p_end, t_src_rect, 1.0, kOXTGBlendModeCopy);
 	
 	return True;
 }
 
-Boolean revealeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
+Boolean revealeffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
 {
 	// OXT-Beyond: one of the four sides (see effectside)
 	dir = effectside(dir, VE_DOWN);
@@ -758,57 +758,57 @@ Boolean revealeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MC
 	else
 		size = drect.height * delta / duration;
 	
-	MCGRectangle t_start_src, t_end_src, t_dst_rect;
-	MCGRectangle t_start_dst, t_end_dst;
-	t_dst_rect = MCRectangleToMCGRectangle(drect);
+	OXTGRectangle t_start_src, t_end_src, t_dst_rect;
+	OXTGRectangle t_start_dst, t_end_dst;
+	t_dst_rect = OXTRectangleToOXTGRectangle(drect);
 	
-	t_start_src = MCGRectangleMake(0, 0, drect.width, drect.height);
+	t_start_src = OXTGRectangleMake(0, 0, drect.width, drect.height);
 	switch (dir)
 	{
 		case VE_LEFT:
-			t_start_dst = MCGRectangleTranslate(t_dst_rect, -(MCGFloat)size, 0.0);
-			t_end_src = MCGRectangleMake(t_dst_rect.size.width - size, 0.0, size, t_dst_rect.size.height);
+			t_start_dst = OXTGRectangleTranslate(t_dst_rect, -(OXTGFloat)size, 0.0);
+			t_end_src = OXTGRectangleMake(t_dst_rect.size.width - size, 0.0, size, t_dst_rect.size.height);
 			break;
 			
 		case VE_RIGHT:
-			t_start_dst = MCGRectangleTranslate(t_dst_rect, size, 0.0);
-			t_end_src = MCGRectangleMake(0.0, 0.0, size, t_dst_rect.size.height);
+			t_start_dst = OXTGRectangleTranslate(t_dst_rect, size, 0.0);
+			t_end_src = OXTGRectangleMake(0.0, 0.0, size, t_dst_rect.size.height);
 			break;
 			
 		case VE_UP:
-			t_start_dst = MCGRectangleTranslate(t_dst_rect, 0.0, -(MCGFloat)size);
-			t_end_src = MCGRectangleMake(0.0, t_dst_rect.size.height - size, t_dst_rect.size.width, size);
+			t_start_dst = OXTGRectangleTranslate(t_dst_rect, 0.0, -(OXTGFloat)size);
+			t_end_src = OXTGRectangleMake(0.0, t_dst_rect.size.height - size, t_dst_rect.size.width, size);
 			break;
 			
 		case VE_DOWN:
-			t_start_dst = MCGRectangleTranslate(t_dst_rect, 0.0, size);
-			t_end_src = MCGRectangleMake(0.0, 0.0, t_dst_rect.size.width, size);
+			t_start_dst = OXTGRectangleTranslate(t_dst_rect, 0.0, size);
+			t_end_src = OXTGRectangleMake(0.0, 0.0, t_dst_rect.size.width, size);
 			break;
 			
 		default:
-			MCUnreachable();
+			OXTUnreachable();
 			break;
 	}
 	
-	t_end_dst = MCGRectangleTranslate(t_end_src, t_dst_rect.origin.x, t_dst_rect.origin.y);
-	p_target->Composite(t_start_dst, p_start, t_start_src, 1.0, kMCGBlendModeCopy);
-	p_target->Composite(t_end_dst, p_end, t_end_src, 1.0, kMCGBlendModeCopy);
+	t_end_dst = OXTGRectangleTranslate(t_end_src, t_dst_rect.origin.x, t_dst_rect.origin.y);
+	p_target->Composite(t_start_dst, p_start, t_start_src, 1.0, kOXTGBlendModeCopy);
+	p_target->Composite(t_end_dst, p_end, t_end_src, 1.0, kOXTGBlendModeCopy);
 	
 	return True;
 }
 
-Boolean scrolleffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
+Boolean scrolleffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
 {
 	// OXT-Beyond: one of the four sides (see effectside)
 	dir = effectside(dir, VE_LEFT);
 	
-	MCGFloat t_position = (MCGFloat)delta / (MCGFloat)duration;
+	OXTGFloat t_position = (OXTGFloat)delta / (OXTGFloat)duration;
 	
-	MCGRectangle t_end_src, t_end_dst;
-	MCGRectangle t_start_src, t_start_dst;
-	t_start_dst = MCRectangleToMCGRectangle(drect);
+	OXTGRectangle t_end_src, t_end_dst;
+	OXTGRectangle t_start_src, t_start_dst;
+	t_start_dst = OXTRectangleToOXTGRectangle(drect);
 	
-	t_start_src = t_end_src = MCGRectangleMake(0.0, 0.0, drect.width, drect.height);
+	t_start_src = t_end_src = OXTGRectangleMake(0.0, 0.0, drect.width, drect.height);
 	
 	uint32_t width, height;
 	
@@ -816,39 +816,39 @@ Boolean scrolleffect_step(const MCRectangle &drect, MCStackSurface *p_target, MC
 	{
 		case VE_LEFT:
 			width = drect.width * t_position;
-			t_end_dst = MCGRectangleTranslate(t_end_src, t_end_src.size.width - width, 0.0);
+			t_end_dst = OXTGRectangleTranslate(t_end_src, t_end_src.size.width - width, 0.0);
 			break;
 			
 		case VE_RIGHT:
 			width = drect.width * t_position;
-			t_end_dst = MCGRectangleTranslate(t_end_src, -t_end_src.size.width + width, 0.0);
+			t_end_dst = OXTGRectangleTranslate(t_end_src, -t_end_src.size.width + width, 0.0);
 			break;
 			
 		case VE_UP:
 			height = drect.height * t_position;
-			t_end_dst = MCGRectangleTranslate(t_end_src, 0.0, t_end_src.size.height - height);
+			t_end_dst = OXTGRectangleTranslate(t_end_src, 0.0, t_end_src.size.height - height);
 			break;
 			
 		case VE_DOWN:
 			height = drect.height * t_position;
-			t_end_dst = MCGRectangleTranslate(t_end_src, 0.0, -t_end_src.size.height + height);
+			t_end_dst = OXTGRectangleTranslate(t_end_src, 0.0, -t_end_src.size.height + height);
 			break;
 			
 		default:
-			MCUnreachable();
+			OXTUnreachable();
 			break;
 	}
 	
 	t_end_dst.origin.x += drect.x;
 	t_end_dst.origin.y += drect.y;
     
-	p_target->Composite(t_start_dst, p_start, t_start_src, 1.0, kMCGBlendModeCopy);
-	p_target->Composite(t_end_dst, p_end, t_end_src, 1.0, kMCGBlendModeCopy);
+	p_target->Composite(t_start_dst, p_start, t_start_src, 1.0, kOXTGBlendModeCopy);
+	p_target->Composite(t_end_dst, p_end, t_end_src, 1.0, kOXTGBlendModeCopy);
 	
 	return True;
 }
 
-Boolean shrinkeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
+Boolean shrinkeffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
 {
 	uint2 height = drect.height - drect.height * delta / duration;
 	
@@ -872,36 +872,36 @@ Boolean shrinkeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MC
 			break;
 			
 		default:
-			MCUnreachable();
+			OXTUnreachable();
 			break;
 	}
 	t_bottom = t_top + height;
 	
-	MCGRectangle t_start_src, t_start_dst;
-	t_start_src = MCGRectangleMake(0.0, 0.0, drect.width, drect.height);
-	t_start_dst = MCGRectangleMake(drect.x, drect.y + t_top, drect.width, height);
+	OXTGRectangle t_start_src, t_start_dst;
+	t_start_src = OXTGRectangleMake(0.0, 0.0, drect.width, drect.height);
+	t_start_dst = OXTGRectangleMake(drect.x, drect.y + t_top, drect.width, height);
 	
-	p_target->Composite(t_start_dst, p_start, t_start_src, 1.0, kMCGBlendModeCopy);
+	p_target->Composite(t_start_dst, p_start, t_start_src, 1.0, kOXTGBlendModeCopy);
 	
-	MCGRectangle t_end_src, t_end_dst;
+	OXTGRectangle t_end_src, t_end_dst;
 	if (t_top > 0)
 	{
-		t_end_src = MCGRectangleMake(0, 0, drect.width, t_top);
-		t_end_dst = MCGRectangleTranslate(t_end_src, drect.x, drect.y);
-		p_target->Composite(t_end_dst, p_end, t_end_src, 1.0, kMCGBlendModeCopy);
+		t_end_src = OXTGRectangleMake(0, 0, drect.width, t_top);
+		t_end_dst = OXTGRectangleTranslate(t_end_src, drect.x, drect.y);
+		p_target->Composite(t_end_dst, p_end, t_end_src, 1.0, kOXTGBlendModeCopy);
 	}
 	
 	if (t_bottom < drect.height)
 	{
-		t_end_src = MCGRectangleMake(0, t_bottom, drect.width, drect.height - t_bottom);
-		t_end_dst = MCGRectangleTranslate(t_end_src, drect.x, drect.y);
-		p_target->Composite(t_end_dst, p_end, t_end_src, 1.0, kMCGBlendModeCopy);
+		t_end_src = OXTGRectangleMake(0, t_bottom, drect.width, drect.height - t_bottom);
+		t_end_dst = OXTGRectangleTranslate(t_end_src, drect.x, drect.y);
+		p_target->Composite(t_end_dst, p_end, t_end_src, 1.0, kOXTGBlendModeCopy);
 	}
 	
 	return True;
 }
 
-Boolean stretcheffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
+Boolean stretcheffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
 {
 	uint2 height = drect.height * delta / duration;
 	
@@ -925,49 +925,49 @@ Boolean stretcheffect_step(const MCRectangle &drect, MCStackSurface *p_target, M
 			break;
 			
 		default:
-			MCUnreachable();
+			OXTUnreachable();
 			break;
 	}
 	
-	MCGRectangle t_start_src, t_start_dst;
-	MCGRectangle t_end_src, t_end_dst;
-	t_start_src = MCGRectangleMake(0.0, 0.0, drect.width, drect.height);
-	t_start_dst = MCGRectangleTranslate(t_start_src, drect.x, drect.y);
-	t_end_src = MCGRectangleMake(0.0, 0.0, drect.width, drect.height);
-	t_end_dst = MCGRectangleMake(drect.x, drect.y + t_top, drect.width, height);
+	OXTGRectangle t_start_src, t_start_dst;
+	OXTGRectangle t_end_src, t_end_dst;
+	t_start_src = OXTGRectangleMake(0.0, 0.0, drect.width, drect.height);
+	t_start_dst = OXTGRectangleTranslate(t_start_src, drect.x, drect.y);
+	t_end_src = OXTGRectangleMake(0.0, 0.0, drect.width, drect.height);
+	t_end_dst = OXTGRectangleMake(drect.x, drect.y + t_top, drect.width, height);
 	
-	p_target->Composite(t_start_dst, p_start, t_start_src, 1.0, kMCGBlendModeCopy);
-	p_target->Composite(t_end_dst, p_end, t_end_src, 1.0, kMCGBlendModeCopy);
+	p_target->Composite(t_start_dst, p_start, t_start_src, 1.0, kOXTGBlendModeCopy);
+	p_target->Composite(t_end_dst, p_end, t_end_src, 1.0, kOXTGBlendModeCopy);
 	
 	return True;
 }
 
-Boolean venetianeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
+Boolean venetianeffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
 {
 	int2 newy = Venetiansize * delta / duration;
 	
-	MCGRectangle t_src_rect, t_dst_rect;
+	OXTGRectangle t_src_rect, t_dst_rect;
 	
-	t_src_rect = MCGRectangleMake(0, 0, drect.width, drect.height);
-	t_dst_rect = MCGRectangleTranslate(t_src_rect, drect.x, drect.y);
+	t_src_rect = OXTGRectangleMake(0, 0, drect.width, drect.height);
+	t_dst_rect = OXTGRectangleTranslate(t_src_rect, drect.x, drect.y);
 	
-	p_target->Composite(t_dst_rect, p_start, t_src_rect, 1.0, kMCGBlendModeCopy);
+	p_target->Composite(t_dst_rect, p_start, t_src_rect, 1.0, kOXTGBlendModeCopy);
 	
 	uint2 height = newy;
 	int2 y = 0;
 	while (y <= drect.height)
 	{
-		MCGRectangle t_end_src, t_end_dst;
-		t_end_src = MCGRectangleMake(0, y, drect.width, height);
-		t_end_dst = MCGRectangleTranslate(t_end_src, drect.x, drect.y);
-		p_target->Composite(t_end_dst, p_end, t_end_src, 1.0, kMCGBlendModeCopy);
+		OXTGRectangle t_end_src, t_end_dst;
+		t_end_src = OXTGRectangleMake(0, y, drect.width, height);
+		t_end_dst = OXTGRectangleTranslate(t_end_src, drect.x, drect.y);
+		p_target->Composite(t_end_dst, p_end, t_end_src, 1.0, kOXTGBlendModeCopy);
 		y += Venetiansize;
 	}
 	
 	return True;
 }
 
-Boolean wipeeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
+Boolean wipeeffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint4 delta, uint4 duration)
 {
 	// OXT-Beyond: one of the four sides (see effectside)
 	dir = effectside(dir, VE_DOWN);
@@ -978,49 +978,49 @@ Boolean wipeeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGI
 	else
 		size = drect.height * delta / duration;
 	
-	MCGRectangle t_start_src, t_start_dst;
-	MCGRectangle t_end_src, t_end_dst;
+	OXTGRectangle t_start_src, t_start_dst;
+	OXTGRectangle t_end_src, t_end_dst;
 	switch (dir)
 	{
 		case VE_LEFT:
-			t_start_src = MCGRectangleMake(0.0, 0.0, drect.width - size, drect.height);
-			t_end_src = MCGRectangleMake(drect.width - size, 0.0, size, drect.height);
+			t_start_src = OXTGRectangleMake(0.0, 0.0, drect.width - size, drect.height);
+			t_end_src = OXTGRectangleMake(drect.width - size, 0.0, size, drect.height);
 			break;
 			
 		case VE_RIGHT:
-			t_start_src = MCGRectangleMake(size, 0.0, drect.width - size, drect.height);
-			t_end_src = MCGRectangleMake(0.0, 0.0, size, drect.height);
+			t_start_src = OXTGRectangleMake(size, 0.0, drect.width - size, drect.height);
+			t_end_src = OXTGRectangleMake(0.0, 0.0, size, drect.height);
 			break;
 			
 		case VE_UP:
-			t_start_src = MCGRectangleMake(0.0, 0.0, drect.width, drect.height - size);
-			t_end_src = MCGRectangleMake(0.0, drect.height - size, drect.width, size);
+			t_start_src = OXTGRectangleMake(0.0, 0.0, drect.width, drect.height - size);
+			t_end_src = OXTGRectangleMake(0.0, drect.height - size, drect.width, size);
 			break;
 			
 		case VE_DOWN:
-			t_start_src = MCGRectangleMake(0.0, size, drect.width, drect.height - size);
-			t_end_src = MCGRectangleMake(0.0, 0.0, drect.width, size);
+			t_start_src = OXTGRectangleMake(0.0, size, drect.width, drect.height - size);
+			t_end_src = OXTGRectangleMake(0.0, 0.0, drect.width, size);
 			break;
 			
 		default:
-			MCUnreachable();
+			OXTUnreachable();
 			break;
 	}
 	
-	t_start_dst = MCGRectangleTranslate(t_start_src, drect.x, drect.y);
-	t_end_dst = MCGRectangleTranslate(t_end_src, drect.x, drect.y);
-	p_target->Composite(t_start_dst, p_start, t_start_src, 1.0, kMCGBlendModeCopy);
-	p_target->Composite(t_end_dst, p_end, t_end_src, 1.0, kMCGBlendModeCopy);
+	t_start_dst = OXTGRectangleTranslate(t_start_src, drect.x, drect.y);
+	t_end_dst = OXTGRectangleTranslate(t_end_src, drect.x, drect.y);
+	p_target->Composite(t_start_dst, p_start, t_start_src, 1.0, kOXTGBlendModeCopy);
+	p_target->Composite(t_end_dst, p_end, t_end_src, 1.0, kOXTGBlendModeCopy);
 	
 	return True;
 }
 
-Boolean zoomeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGImageRef p_start, MCGImageRef p_end, Visual_effects dir, uint32_t p_delta, uint32_t p_duration)
+Boolean zoomeffect_step(const OXTRectangle &drect, OXTStackSurface *p_target, OXTGImageRef p_start, OXTGImageRef p_end, Visual_effects dir, uint32_t p_delta, uint32_t p_duration)
 {
-	MCGFloat t_position = (MCGFloat)p_delta / (MCGFloat)p_duration;
+	OXTGFloat t_position = (OXTGFloat)p_delta / (OXTGFloat)p_duration;
 	uint32_t t_width, t_height;
 	
-	MCGImageRef t_top, t_bottom;
+	OXTGImageRef t_top, t_bottom;
 	if (dir == VE_OUT || dir == VE_OPEN)
 	{
 		t_bottom = p_start;
@@ -1038,13 +1038,13 @@ Boolean zoomeffect_step(const MCRectangle &drect, MCStackSurface *p_target, MCGI
 		t_height = drect.height * (1.0 - t_position);
 	}
 	
-	MCGRectangle t_src, t_dst, t_top_dst;
-	t_src = MCGRectangleMake(0.0, 0.0, drect.width, drect.height);
-	t_dst = MCGRectangleTranslate(t_src, drect.x, drect.y);
-	t_top_dst = MCGRectangleMake(drect.x + (drect.width - t_width) / 2, drect.y + (drect.height - t_height) / 2, t_width, t_height);
+	OXTGRectangle t_src, t_dst, t_top_dst;
+	t_src = OXTGRectangleMake(0.0, 0.0, drect.width, drect.height);
+	t_dst = OXTGRectangleTranslate(t_src, drect.x, drect.y);
+	t_top_dst = OXTGRectangleMake(drect.x + (drect.width - t_width) / 2, drect.y + (drect.height - t_height) / 2, t_width, t_height);
 	
-	p_target->Composite(t_dst, t_bottom, t_src, 1.0, kMCGBlendModeCopy);
-	p_target->Composite(t_top_dst, t_top, t_src, 1.0, kMCGBlendModeCopy);
+	p_target->Composite(t_dst, t_bottom, t_src, 1.0, kOXTGBlendModeCopy);
+	p_target->Composite(t_top_dst, t_top, t_src, 1.0, kOXTGBlendModeCopy);
 	
 	return True;
 }

@@ -127,8 +127,8 @@ static gint setup_widget_prototype(GtkWidget * widget)
 		gProtoWindow = gtk_window_new(GTK_WINDOW_POPUP);
 		
 		uint4 screendepth;
-		if ( MCscreen != NULL)
-			screendepth = ((MCScreenDC*)MCscreen)->getdepth();
+		if ( OXTscreen != NULL)
+			screendepth = ((OXTScreenDC*)OXTscreen)->getdepth();
 		else 
 			screendepth = 24;
         

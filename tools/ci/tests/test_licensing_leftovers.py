@@ -275,9 +275,9 @@ class Engine(unittest.TestCase):
 
     def test_the_scriptLimits_stay(self):
         body = cpp_code(read(os.path.join(ENGINE_SRC, 'exec-engine.cpp')))
-        m = re.search(r'void MCEngineEvalScriptLimits\(.*?\n}', body, re.S)
+        m = re.search(r'void OXTEngineEvalScriptLimits\(.*?\n}', body, re.S)
         self.assertIsNotNone(m)
-        self.assertIn('MCSTR("0,0,0,0")', m.group(0))
+        self.assertIn('OXTSTR("0,0,0,0")', m.group(0))
 
     def test_no_trial_builds(self):
         deploy_h = cpp_code(read(os.path.join(ENGINE_SRC, 'deploy.h')))
@@ -286,15 +286,15 @@ class Engine(unittest.TestCase):
         self.assertNotRegex(deploy_h, r'\buint32_t timeout;')
         deploy = cpp_code(read(os.path.join(ENGINE_SRC, 'deploy.cpp')))
         self.assertNotIn('t_is_trial', deploy)
-        self.assertNotIn('kMCCapsuleSectionTypeBanner', deploy)
+        self.assertNotIn('kOXTCapsuleSectionTypeBanner', deploy)
         self.assertNotIn('"banner_class"', deploy)
         standalone = cpp_code(read(os.path.join(ENGINE_SRC, 'mode_standalone.cpp')))
         self.assertNotIn('execution_timeout', standalone)
         self.assertNotIn('banner_stackfile', standalone)
         # A standalone still reads the sections a capsule may hold, the
         # prologue's timeouts and a banner, rather than refuse to start
-        self.assertIn('case kMCCapsuleSectionTypeBanner:', standalone)
-        self.assertIn('case kMCCapsuleSectionTypePrologue:', standalone)
+        self.assertIn('case kOXTCapsuleSectionTypeBanner:', standalone)
+        self.assertIn('case kOXTCapsuleSectionTypePrologue:', standalone)
         # and the capsule's layout is unchanged
         capsule = read(os.path.join(ENGINE_SRC, 'capsule.h'))
         self.assertRegex(capsule, r'uint32_t banner_timeout;\s*\n\s*uint32_t program_timeout;')

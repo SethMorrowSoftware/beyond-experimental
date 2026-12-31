@@ -42,7 +42,7 @@ static GdkCursor *g_dnd_cursor_drop_fail = NULL;
 
 
 // Do all the setup of the xDnD protocol
-void MCLinuxDragAndDropInitialize(GdkDisplay* p_display)
+void OXTLinuxDragAndDropInitialize(GdkDisplay* p_display)
 {
 	if (!g_dnd_init)
 	{
@@ -58,8 +58,8 @@ void MCLinuxDragAndDropInitialize(GdkDisplay* p_display)
 	}
 }
 
-// (MCScreenDC::close)
-void MCLinuxDragAndDropFinalize()
+// (OXTScreenDC::close)
+void OXTLinuxDragAndDropFinalize()
 {
     if (g_dnd_cursor_drag_init)
         gdk_cursor_unref(g_dnd_cursor_drag_init);
@@ -74,13 +74,13 @@ void MCLinuxDragAndDropFinalize()
     g_dnd_init = false;
 }
 
-void MCLinuxDragAndDropSetCursorDragStart(GdkWindow *w, MCImage *p_image)
+void OXTLinuxDragAndDropSetCursorDragStart(GdkWindow *w, OXTImage *p_image)
 {
     // Images are not yet supported
     gdk_window_set_cursor(w, g_dnd_cursor_drag_init);
 }
 
-void MCLinuxDragAndDropSetCursorForAction(GdkWindow *w, MCDragAction p_action, MCImage *p_image)
+void OXTLinuxDragAndDropSetCursorForAction(GdkWindow *w, OXTDragAction p_action, OXTImage *p_image)
 {
     // Images are not supported at the moment (though GDK does provide some very
     // basic support for doing so via the find_window_for_screen function)

@@ -30,7 +30,7 @@
 // does not say whether one was sent. Messages go through the main frame,
 // as CEF 74 sent a browser's: false when the browser has none (it has
 // closed), as CEF 74's CefBrowser::SendProcessMessage returned then.
-static inline bool MCCefSendProcessMessage(CefRefPtr<CefBrowser> p_browser, CefProcessId p_target, CefRefPtr<CefProcessMessage> p_message)
+static inline bool OXTCefSendProcessMessage(CefRefPtr<CefBrowser> p_browser, CefProcessId p_target, CefRefPtr<CefProcessMessage> p_message)
 {
 	if (p_browser == nullptr || p_message == nullptr)
 		return false;
@@ -45,7 +45,7 @@ static inline bool MCCefSendProcessMessage(CefRefPtr<CefBrowser> p_browser, CefP
 // script: an iframe of another origin runs in a renderer of its own, which
 // has no main frame (CefBrowser::GetMainFrame is null there), and CEF 74's
 // CefBrowser::SendProcessMessage reached the browser from it all the same.
-static inline bool MCCefSendProcessMessageFromScript(CefRefPtr<CefV8Context> p_context, CefProcessId p_target, CefRefPtr<CefProcessMessage> p_message)
+static inline bool OXTCefSendProcessMessageFromScript(CefRefPtr<CefV8Context> p_context, CefProcessId p_target, CefRefPtr<CefProcessMessage> p_message)
 {
 	if (p_context == nullptr || p_message == nullptr)
 		return false;
@@ -55,7 +55,7 @@ static inline bool MCCefSendProcessMessageFromScript(CefRefPtr<CefV8Context> p_c
 		t_frame->SendProcessMessage(p_target, p_message);
 		return true;
 	}
-	return MCCefSendProcessMessage(p_context->GetBrowser(), p_target, p_message);
+	return OXTCefSendProcessMessage(p_context->GetBrowser(), p_target, p_message);
 }
 
 #if defined(TARGET_PLATFORM_LINUX)
@@ -65,7 +65,7 @@ static inline bool MCCefSendProcessMessageFromScript(CefRefPtr<CefV8Context> p_c
 ////////////////////////////////////////////////////////////////////////////////
 
 // Use JS "String" function to convert values to string
-bool MCCefV8ValueConvertToString(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefV8Value> &x_value)
+bool OXTCefV8ValueConvertToString(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefV8Value> &x_value)
 {
 	if (x_value->IsString())
 		return true;
@@ -96,7 +96,7 @@ bool MCCefV8ValueConvertToString(CefRefPtr<CefV8Context> p_context, CefRefPtr<Ce
 	return t_success;
 }
 
-bool MCCefHandleExecuteScript(CefRefPtr<CefBrowser> p_browser, const CefString &p_script, CefRefPtr<CefV8Value> &r_return_value)
+bool OXTCefHandleExecuteScript(CefRefPtr<CefBrowser> p_browser, const CefString &p_script, CefRefPtr<CefV8Value> &r_return_value)
 {
 	bool t_success;
 	t_success = true;
@@ -123,7 +123,7 @@ bool MCCefHandleExecuteScript(CefRefPtr<CefBrowser> p_browser, const CefString &
 
 //////////
 
-bool MCCefListToV8List(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefListValue> p_list, CefV8ValueList &x_list)
+bool OXTCefListToV8List(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefListValue> p_list, CefV8ValueList &x_list)
 {
 	bool t_success;
 	t_success = true;
@@ -185,10 +185,10 @@ bool MCCefListToV8List(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefListValue
 	return t_success;
 }
 
-bool MCCefV8ArrayToList(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefV8Value> p_array, CefRefPtr<CefListValue> &r_list);
-bool MCCefV8ObjectToDictionary(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefV8Value> p_obj, CefRefPtr<CefDictionaryValue> &r_dict);
+bool OXTCefV8ArrayToList(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefV8Value> p_array, CefRefPtr<CefListValue> &r_list);
+bool OXTCefV8ObjectToDictionary(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefV8Value> p_obj, CefRefPtr<CefDictionaryValue> &r_dict);
 
-bool MCCefV8ArrayToList(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefV8Value> p_array, CefRefPtr<CefListValue> &r_list)
+bool OXTCefV8ArrayToList(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefV8Value> p_array, CefRefPtr<CefListValue> &r_list)
 {
 	bool t_success;
 	t_success = true;
@@ -223,20 +223,20 @@ bool MCCefV8ArrayToList(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefV8Value>
 		else if (t_val->IsArray())
 		{
 			CefRefPtr<CefListValue> t_list_val;
-			t_success = MCCefV8ArrayToList(p_context, t_val, t_list_val);
+			t_success = OXTCefV8ArrayToList(p_context, t_val, t_list_val);
 			if (t_success)
 				t_success = t_list->SetList(i, t_list_val);
 		}
 		else if (t_val->IsObject())
 		{
 			CefRefPtr<CefDictionaryValue> t_dict_val;
-			t_success = MCCefV8ObjectToDictionary(p_context, t_val, t_dict_val);
+			t_success = OXTCefV8ObjectToDictionary(p_context, t_val, t_dict_val);
 			if (t_success)
 				t_success = t_list->SetDictionary(i, t_dict_val);
 		}
 		else
 		{
-			t_success = MCCefV8ValueConvertToString(p_context, t_val);
+			t_success = OXTCefV8ValueConvertToString(p_context, t_val);
 			if (t_success)
 				t_success = t_list->SetString(i, t_val->GetStringValue());
 		}
@@ -250,7 +250,7 @@ bool MCCefV8ArrayToList(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefV8Value>
 	return t_success;
 }
 
-bool MCCefV8ObjectToDictionary(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefV8Value> p_obj, CefRefPtr<CefDictionaryValue> &r_dict)
+bool OXTCefV8ObjectToDictionary(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefV8Value> p_obj, CefRefPtr<CefDictionaryValue> &r_dict)
 {
 	bool t_success;
 	t_success = true;
@@ -283,20 +283,20 @@ bool MCCefV8ObjectToDictionary(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefV
 		else if (t_val->IsArray())
 		{
 			CefRefPtr<CefListValue> t_list_val;
-			t_success = MCCefV8ArrayToList(p_context, t_val, t_list_val);
+			t_success = OXTCefV8ArrayToList(p_context, t_val, t_list_val);
 			if (t_success)
 				t_success = t_dict->SetList(*i, t_list_val);
 		}
 		else if (t_val->IsObject())
 		{
 			CefRefPtr<CefDictionaryValue> t_dict_val;
-			t_success = MCCefV8ObjectToDictionary(p_context, t_val, t_dict_val);
+			t_success = OXTCefV8ObjectToDictionary(p_context, t_val, t_dict_val);
 			if (t_success)
 				t_success = t_dict->SetDictionary(*i, t_dict_val);
 		}
 		else
 		{
-			t_success = MCCefV8ValueConvertToString(p_context, t_val);
+			t_success = OXTCefV8ValueConvertToString(p_context, t_val);
 			if (t_success)
 				t_success = t_dict->SetString(*i, t_val->GetStringValue());
 		}
@@ -310,7 +310,7 @@ bool MCCefV8ObjectToDictionary(CefRefPtr<CefV8Context> p_context, CefRefPtr<CefV
 	return t_success;
 }
 
-bool MCCefV8ListToList(CefRefPtr<CefV8Context> p_context, const CefV8ValueList &p_list, CefRefPtr<CefListValue> &r_list)
+bool OXTCefV8ListToList(CefRefPtr<CefV8Context> p_context, const CefV8ValueList &p_list, CefRefPtr<CefListValue> &r_list)
 {
 	bool t_success;
 	t_success = true;
@@ -345,20 +345,20 @@ bool MCCefV8ListToList(CefRefPtr<CefV8Context> p_context, const CefV8ValueList &
 		else if (t_val->IsArray())
 		{
 			CefRefPtr<CefListValue> t_list_val;
-			t_success = MCCefV8ArrayToList(p_context, t_val, t_list_val);
+			t_success = OXTCefV8ArrayToList(p_context, t_val, t_list_val);
 			if (t_success)
 				t_success = t_list->SetList(t_index, t_list_val);
 		}
 		else if (t_val->IsObject())
 		{
 			CefRefPtr<CefDictionaryValue> t_dict_val;
-			t_success = MCCefV8ObjectToDictionary(p_context, t_val, t_dict_val);
+			t_success = OXTCefV8ObjectToDictionary(p_context, t_val, t_dict_val);
 			if (t_success)
 				t_success = t_list->SetDictionary(t_index, t_dict_val);
 		}
 		else
 		{
-			t_success = MCCefV8ValueConvertToString(p_context, t_val);
+			t_success = OXTCefV8ValueConvertToString(p_context, t_val);
 			if (t_success)
 				t_success = t_list->SetString(t_index, t_val->GetStringValue());
 		}
@@ -372,7 +372,7 @@ bool MCCefV8ListToList(CefRefPtr<CefV8Context> p_context, const CefV8ValueList &
 	return t_success;
 }
 
-bool MCCefHandleCallScript(CefRefPtr<CefBrowser> p_browser, const CefString &p_function_name, CefRefPtr<CefListValue> p_args, CefString &r_return_value)
+bool OXTCefHandleCallScript(CefRefPtr<CefBrowser> p_browser, const CefString &p_function_name, CefRefPtr<CefListValue> p_args, CefString &r_return_value)
 {
 	bool t_success;
 	t_success = true;
@@ -395,7 +395,7 @@ bool MCCefHandleCallScript(CefRefPtr<CefBrowser> p_browser, const CefString &p_f
 		t_success = t_context->Eval(p_function_name, "", 1, t_function, t_exception);
 
 	if (t_success)
-		t_success = MCCefListToV8List(t_context, p_args, t_args);
+		t_success = OXTCefListToV8List(t_context, p_args, t_args);
 	
 	if (t_success)
 	{
@@ -404,7 +404,7 @@ bool MCCefHandleCallScript(CefRefPtr<CefBrowser> p_browser, const CefString &p_f
 	}
 	
 	if (t_success && !t_return_value->IsString())
-		t_success = MCCefV8ValueConvertToString(t_context, t_return_value);
+		t_success = OXTCefV8ValueConvertToString(t_context, t_return_value);
 	
 	if (t_success)
 		r_return_value = t_return_value->GetStringValue();
@@ -414,7 +414,7 @@ bool MCCefHandleCallScript(CefRefPtr<CefBrowser> p_browser, const CefString &p_f
 
 //////////
 
-class MCGetSelectedTextDOMVisitor : public CefDOMVisitor
+class OXTGetSelectedTextDOMVisitor : public CefDOMVisitor
 {
 private:
 	CefString m_selected_text;
@@ -428,16 +428,16 @@ public:
 			m_selected_text = p_document->GetSelectionAsText();
 	}
 	
-	IMPLEMENT_REFCOUNTING(MCGetSelectedTextDOMVisitor);
+	IMPLEMENT_REFCOUNTING(OXTGetSelectedTextDOMVisitor);
 };
 
-bool MCCefHandleGetSelectedText(CefRefPtr<CefBrowser> p_browser, CefString &r_return_value)
+bool OXTCefHandleGetSelectedText(CefRefPtr<CefBrowser> p_browser, CefString &r_return_value)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCGetSelectedTextDOMVisitor *t_dom_visitor;
-	t_dom_visitor = new (nothrow) MCGetSelectedTextDOMVisitor();
+	OXTGetSelectedTextDOMVisitor *t_dom_visitor;
+	t_dom_visitor = new (nothrow) OXTGetSelectedTextDOMVisitor();
 	t_success = t_dom_visitor != nil;
 	
 	CefRefPtr<CefDOMVisitor> t_visitor_ref;
@@ -455,7 +455,7 @@ bool MCCefHandleGetSelectedText(CefRefPtr<CefBrowser> p_browser, CefString &r_re
 
 //////////
 
-class MCGetTitleDOMVisitor : public CefDOMVisitor
+class OXTGetTitleDOMVisitor : public CefDOMVisitor
 {
 private:
 	CefString m_title;
@@ -468,16 +468,16 @@ public:
 		m_title = p_dom->GetTitle();
 	}
 	
-	IMPLEMENT_REFCOUNTING(MCGetTitleDOMVisitor);
+	IMPLEMENT_REFCOUNTING(OXTGetTitleDOMVisitor);
 };
 
-bool MCCefHandleGetTitle(CefRefPtr<CefBrowser> p_browser, CefString &r_return_value)
+bool OXTCefHandleGetTitle(CefRefPtr<CefBrowser> p_browser, CefString &r_return_value)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCGetTitleDOMVisitor *t_dom_visitor;
-	t_dom_visitor = new (nothrow) MCGetTitleDOMVisitor();
+	OXTGetTitleDOMVisitor *t_dom_visitor;
+	t_dom_visitor = new (nothrow) OXTGetTitleDOMVisitor();
 	t_success = t_dom_visitor != nil;
 	
 	CefRefPtr<CefDOMVisitor> t_visitor_ref;
@@ -495,13 +495,13 @@ bool MCCefHandleGetTitle(CefRefPtr<CefBrowser> p_browser, CefString &r_return_va
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCCefSendStringResult(CefRefPtr<CefBrowser> p_browser, int p_request, bool p_success, const CefString &p_return_value)
+bool OXTCefSendStringResult(CefRefPtr<CefBrowser> p_browser, int p_request, bool p_success, const CefString &p_return_value)
 {
 	bool t_success;
 	t_success = true;
 	
 	CefRefPtr<CefProcessMessage> t_message;
-	t_message = CefProcessMessage::Create(MC_CEFMSG_RESULT);
+	t_message = CefProcessMessage::Create(OXT_CEFMSG_RESULT);
 	t_success = t_message != nil;
 	
 	if (t_success)
@@ -516,18 +516,18 @@ bool MCCefSendStringResult(CefRefPtr<CefBrowser> p_browser, int p_request, bool 
 	}
 	
 	if (t_success)
-		t_success = MCCefSendProcessMessage(p_browser, PID_BROWSER, t_message);
+		t_success = OXTCefSendProcessMessage(p_browser, PID_BROWSER, t_message);
 	
 	return t_success;
 }
 
-bool MCCefSendIntResult(CefRefPtr<CefBrowser> p_browser, int p_request, bool p_success, int p_return_value)
+bool OXTCefSendIntResult(CefRefPtr<CefBrowser> p_browser, int p_request, bool p_success, int p_return_value)
 {
 	bool t_success;
 	t_success = true;
 	
 	CefRefPtr<CefProcessMessage> t_message;
-	t_message = CefProcessMessage::Create(MC_CEFMSG_RESULT);
+	t_message = CefProcessMessage::Create(OXT_CEFMSG_RESULT);
 	t_success = t_message != nil;
 	
 	if (t_success)
@@ -542,18 +542,18 @@ bool MCCefSendIntResult(CefRefPtr<CefBrowser> p_browser, int p_request, bool p_s
 	}
 	
 	if (t_success)
-		t_success = MCCefSendProcessMessage(p_browser, PID_BROWSER, t_message);
+		t_success = OXTCefSendProcessMessage(p_browser, PID_BROWSER, t_message);
 	
 	return t_success;
 }
 
-bool MCCefSendHandlerMessage(CefRefPtr<CefBrowser> p_browser, const CefString &p_handler, const CefV8ValueList &p_args)
+bool OXTCefSendHandlerMessage(CefRefPtr<CefBrowser> p_browser, const CefString &p_handler, const CefV8ValueList &p_args)
 {
 	bool t_success;
 	t_success = true;
 	
 	CefRefPtr<CefProcessMessage> t_message;
-	t_message = CefProcessMessage::Create(MC_CEFMSG_JS_HANDLER);
+	t_message = CefProcessMessage::Create(OXT_CEFMSG_JS_HANDLER);
 	t_success = t_message != nil;
 	
 	if (t_success)
@@ -566,25 +566,25 @@ bool MCCefSendHandlerMessage(CefRefPtr<CefBrowser> p_browser, const CefString &p
 		
 		CefRefPtr<CefListValue> t_params;
 		if (t_success)
-			t_success = MCCefV8ListToList(CefV8Context::GetCurrentContext(), p_args, t_params);
+			t_success = OXTCefV8ListToList(CefV8Context::GetCurrentContext(), p_args, t_params);
 		
 		if (t_success)
 			t_success = t_args->SetList(1, t_params);
 	}
 	
 	if (t_success)
-		t_success = MCCefSendProcessMessageFromScript(CefV8Context::GetCurrentContext(), PID_BROWSER, t_message);
+		t_success = OXTCefSendProcessMessageFromScript(CefV8Context::GetCurrentContext(), PID_BROWSER, t_message);
 	
 	return t_success;
 }
 
-class MCCefLCFuncHandler : public CefV8Handler
+class OXTCefLCFuncHandler : public CefV8Handler
 {
 private:
 	CefString m_name;
 	
 public:
-	MCCefLCFuncHandler(const CefString &p_name)
+	OXTCefLCFuncHandler(const CefString &p_name)
 	{
 		m_name = p_name;
 	}
@@ -593,7 +593,7 @@ public:
 	{
 		if (p_name == m_name)
 		{
-			/* UNCHECKED */ MCCefSendHandlerMessage(CefV8Context::GetCurrentContext()->GetBrowser(), m_name, p_args);
+			/* UNCHECKED */ OXTCefSendHandlerMessage(CefV8Context::GetCurrentContext()->GetBrowser(), m_name, p_args);
 			
 			r_retval = CefV8Value::CreateNull();
 			
@@ -603,10 +603,10 @@ public:
 		return false;
 	}
 	
-	IMPLEMENT_REFCOUNTING(MCCefLCFuncHandler);
+	IMPLEMENT_REFCOUNTING(OXTCefLCFuncHandler);
 };
 
-class MCCefRenderApp : public CefApp, CefRenderProcessHandler
+class OXTCefRenderApp : public CefApp, CefRenderProcessHandler
 {
 public:
 	virtual CefRefPtr<CefRenderProcessHandler> GetRenderProcessHandler() override { return this; }
@@ -627,7 +627,7 @@ public:
 	virtual void OnContextCreated(CefRefPtr<CefBrowser> p_browser, CefRefPtr<CefFrame> p_frame, CefRefPtr<CefV8Context> p_context) override
 	{
 #if defined(TARGET_PLATFORM_LINUX)
-		MCCefAddTakeFocusListener(p_context);
+		OXTCefAddTakeFocusListener(p_context);
 #endif
 		
 		if (p_browser == nil || p_frame == nil || !p_frame->IsMain())
@@ -642,7 +642,7 @@ public:
 		}
 		
 		CefRefPtr<CefProcessMessage> t_message;
-		t_message = CefProcessMessage::Create(MC_CEFMSG_GET_JS_HANDLER_LIST);
+		t_message = CefProcessMessage::Create(OXT_CEFMSG_GET_JS_HANDLER_LIST);
 		if (t_message != nil && p_frame->IsValid())
 			p_frame->SendProcessMessage(PID_BROWSER, t_message);
 	}
@@ -656,8 +656,8 @@ public:
 	virtual void OnBeforeCommandLineProcessing(const CefString &p_process_type, CefRefPtr<CefCommandLine> p_command_line) override
 	{
 		// Turn on hi-dpi support if enabled by command-line switch
-		if (p_command_line->HasSwitch(MC_CEF_HIDPI_SWITCH))
-			MCCefPlatformEnableHiDPI();
+		if (p_command_line->HasSwitch(OXT_CEF_HIDPI_SWITCH))
+			OXTCefPlatformEnableHiDPI();
 	}
 
 	// RenderProcessHandler interface
@@ -666,65 +666,65 @@ public:
 		CefString t_message_name;
 		t_message_name = p_message->GetName();
 		
-		if (t_message_name == MC_CEFMSG_EXECUTE_SCRIPT)
+		if (t_message_name == OXT_CEFMSG_EXECUTE_SCRIPT)
 		{
 			bool t_success;
 			CefRefPtr<CefV8Value> t_return_value;
 			
-			t_success = MCCefHandleExecuteScript(p_browser, p_message->GetArgumentList()->GetString(0), t_return_value);
+			t_success = OXTCefHandleExecuteScript(p_browser, p_message->GetArgumentList()->GetString(0), t_return_value);
 			
 			if (t_success && t_return_value->IsInt())
 			{
-				/* UNCHECKED */ MCCefSendIntResult(p_browser, GetRequestNumber(p_message), t_success, t_return_value->GetIntValue());
+				/* UNCHECKED */ OXTCefSendIntResult(p_browser, GetRequestNumber(p_message), t_success, t_return_value->GetIntValue());
 				return true;
 			}
 			
 			CefString t_return_string;
 			if (t_success)
-				t_success = MCCefV8ValueConvertToString(p_browser->GetMainFrame()->GetV8Context(), t_return_value);
+				t_success = OXTCefV8ValueConvertToString(p_browser->GetMainFrame()->GetV8Context(), t_return_value);
 			
 			if (t_success)
 				t_return_string = t_return_value->GetStringValue();
-			/* UNCHECKED */ MCCefSendStringResult(p_browser, GetRequestNumber(p_message), t_success, t_return_string);
+			/* UNCHECKED */ OXTCefSendStringResult(p_browser, GetRequestNumber(p_message), t_success, t_return_string);
 			
 			return true;
 		}
-		else if (t_message_name == MC_CEFMSG_CALL_SCRIPT)
+		else if (t_message_name == OXT_CEFMSG_CALL_SCRIPT)
 		{
 			bool t_success;
 			CefString t_return_value;
 			
 			CefRefPtr<CefListValue> t_args_list;
 			t_args_list = p_message->GetArgumentList();
-			t_success = MCCefHandleCallScript(p_browser, t_args_list->GetString(0), t_args_list->GetList(1), t_return_value);
+			t_success = OXTCefHandleCallScript(p_browser, t_args_list->GetString(0), t_args_list->GetList(1), t_return_value);
 			
-			/* UNCHECKED */ MCCefSendStringResult(p_browser, GetRequestNumber(p_message), t_success, t_return_value);
+			/* UNCHECKED */ OXTCefSendStringResult(p_browser, GetRequestNumber(p_message), t_success, t_return_value);
 			
 			return true;
 		}
-		else if (t_message_name == MC_CEFMSG_GET_SELECTED_TEXT)
+		else if (t_message_name == OXT_CEFMSG_GET_SELECTED_TEXT)
 		{
 			bool t_success;
 			CefString t_return_value;
 			
-			t_success = MCCefHandleGetSelectedText(p_browser, t_return_value);
+			t_success = OXTCefHandleGetSelectedText(p_browser, t_return_value);
 			
-			/* UNCHECKED */ MCCefSendStringResult(p_browser, GetRequestNumber(p_message), t_success, t_return_value);
+			/* UNCHECKED */ OXTCefSendStringResult(p_browser, GetRequestNumber(p_message), t_success, t_return_value);
 			
 			return true;
 		}
-		else if (t_message_name == MC_CEFMSG_GET_TITLE)
+		else if (t_message_name == OXT_CEFMSG_GET_TITLE)
 		{
 			bool t_success;
 			CefString t_return_value;
 			
-			t_success = MCCefHandleGetTitle(p_browser, t_return_value);
+			t_success = OXTCefHandleGetTitle(p_browser, t_return_value);
 			
-			/* UNCHECKED */ MCCefSendStringResult(p_browser, GetRequestNumber(p_message), t_success, t_return_value);
+			/* UNCHECKED */ OXTCefSendStringResult(p_browser, GetRequestNumber(p_message), t_success, t_return_value);
 			
 			return true;
 		}
-		else if (t_message_name == MC_CEFMSG_SET_JS_HANDLER_LIST)
+		else if (t_message_name == OXT_CEFMSG_SET_JS_HANDLER_LIST)
 		{
 			bool t_success;
 			
@@ -832,7 +832,7 @@ private:
 		if (!p_container->HasValue(p_name))
 		{
 			CefRefPtr<CefV8Handler> t_handler;
-			t_success = nil != (t_handler = new (nothrow) MCCefLCFuncHandler(p_name));
+			t_success = nil != (t_handler = new (nothrow) OXTCefLCFuncHandler(p_name));
 			
 			CefRefPtr<CefV8Value> t_func;
 			if (t_success)
@@ -924,20 +924,20 @@ private:
 	// the render process's main thread uses it.
 	std::map<int, CefRefPtr<CefListValue> > m_handler_lists;
 	
-	IMPLEMENT_REFCOUNTING(MCCefRenderApp);
+	IMPLEMENT_REFCOUNTING(OXTCefRenderApp);
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-03-13: [[ revBrowserCEF ]] create the app handler
-bool MCCefCreateApp(CefRefPtr<CefApp> &r_app)
+bool OXTCefCreateApp(CefRefPtr<CefApp> &r_app)
 {
-	MCCefRenderApp *t_app;
-	t_app = new (nothrow) MCCefRenderApp();
+	OXTCefRenderApp *t_app;
+	t_app = new (nothrow) OXTCefRenderApp();
 	
 	if (t_app == nil)
 	{
-		//MCLog("failed to create app", nil);
+		//OXTLog("failed to create app", nil);
 		return false;
 	}
 	

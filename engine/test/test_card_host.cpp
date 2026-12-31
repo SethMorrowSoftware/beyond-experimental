@@ -40,27 +40,27 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class TestHost : public MCCardHost
+class TestHost : public OXTCardHost
 {
 public:
-	MCStack *stack = nil;
-	MCCard *card = nil;
+	OXTStack *stack = nil;
+	OXTCard *card = nil;
 	int gone_to = 0;
 	int stopped = 0;
-	MCStack *menu = nil;
-	MCRectangle button = {0, 0, 0, 0};
+	OXTStack *menu = nil;
+	OXTRectangle button = {0, 0, 0, 0};
 	Window_mode mode = WM_CLOSED;
 	bool menu_goes = false;
 	int containers = 0;
-	MCGroup *container_of = nil;
+	OXTGroup *container_of = nil;
 	bool can_contain = true;
 	int2 x = 0;
 	int2 y = 0;
 	int cleared = 0;
 	int closed = 0;
-	MCCard *forgotten = nil;
+	OXTCard *forgotten = nil;
 
-	void GoTo(MCStack *p_stack, MCCard *p_card) override
+	void GoTo(OXTStack *p_stack, OXTCard *p_card) override
 	{
 		gone_to += 1;
 		stack = p_stack;
@@ -68,13 +68,13 @@ public:
 		p_stack -> lookatcard(p_card);
 	}
 
-	void StopEditing(MCStack *p_stack) override
+	void StopEditing(OXTStack *p_stack) override
 	{
 		stopped += 1;
 		stack = p_stack;
 	}
 
-	void OpenMenu(MCStack *p_menu, const MCRectangle& p_button, Window_mode p_mode) override
+	void OpenMenu(OXTStack *p_menu, const OXTRectangle& p_button, Window_mode p_mode) override
 	{
 		menu = p_menu;
 		button = p_button;
@@ -86,7 +86,7 @@ public:
 		}
 	}
 
-	bool CreateNativeContainer(MCGroup *p_group) override
+	bool CreateNativeContainer(OXTGroup *p_group) override
 	{
 		containers += 1;
 		container_of = p_group;
@@ -94,26 +94,26 @@ public:
 	}
 
 #ifdef _MAC_DESKTOP
-	MCButton *system_menu = nil;
+	OXTButton *system_menu = nil;
 	int freed = 0;
 
-	bool FindSystemMenu(MCButton *p_button, bool p_just_for_accel) override
+	bool FindSystemMenu(OXTButton *p_button, bool p_just_for_accel) override
 	{
 		return true;
 	}
 
-	void OpenSystemMenu(MCButton *p_button) override
+	void OpenSystemMenu(OXTButton *p_button) override
 	{
 		system_menu = p_button;
 	}
 
-	void FreeSystemMenu(MCButton *p_button) override
+	void FreeSystemMenu(OXTButton *p_button) override
 	{
 		freed += 1;
 	}
 #endif
 
-	void PointerMoved(MCCard *p_card, int2 p_x, int2 p_y) override
+	void PointerMoved(OXTCard *p_card, int2 p_x, int2 p_y) override
 	{
 		card = p_card;
 		x = p_x;
@@ -130,14 +130,14 @@ public:
 		closed += 1;
 	}
 
-	void ForgetCard(MCCard *p_card) override
+	void ForgetCard(OXTCard *p_card) override
 	{
 		forgotten = p_card;
 	}
 };
 
 // It counts as open, so that it needs no font (a test has none)
-class TestButton : public MCButton
+class TestButton : public OXTButton
 {
 public:
 	TestButton(void)
@@ -164,39 +164,39 @@ protected:
 	{
 		EngineWithObjects::SetUp();
 		// (no script is told of what is made and done here)
-		MCMessagesSetLocked(true);
+		OXTMessagesSetLocked(true);
 		m_stack = add_stack("Host");
 		m_card = m_stack -> getcards();
-		MCCardSetHost(&m_host);
+		OXTCardSetHost(&m_host);
 	}
 
 	void TearDown() override
 	{
-		MCEngineConnectCards();
-		MCMessagesSetLocked(false);
+		OXTEngineConnectCards();
+		OXTMessagesSetLocked(false);
 		EngineWithObjects::TearDown();
 	}
 
-	MCStack *add_stack(const char *p_name)
+	OXTStack *add_stack(const char *p_name)
 	{
-		MCStack *t_stack = make_stack();
-		t_stack -> setparent(MCdispatcher);
+		OXTStack *t_stack = make_stack();
+		t_stack -> setparent(OXTdispatcher);
 		t_stack -> setname_cstring(p_name);
 		t_stack -> appendcard(make_card(t_stack, "a"));
-		MCdispatcher -> appendstack(t_stack);
+		OXTdispatcher -> appendstack(t_stack);
 		return t_stack;
 	}
 
-	MCCard *add_card(const char *p_name)
+	OXTCard *add_card(const char *p_name)
 	{
-		MCCard *t_card = make_card(m_stack, p_name);
+		OXTCard *t_card = make_card(m_stack, p_name);
 		m_stack -> appendcard(t_card);
 		return t_card;
 	}
 
 	TestHost m_host;
-	MCStack *m_stack = nil;
-	MCCard *m_card = nil;
+	OXTStack *m_stack = nil;
+	OXTCard *m_card = nil;
 };
 
 }
@@ -204,7 +204,7 @@ protected:
 TEST_F(card_host, the_stack_goes_to_a_new_card)
 {
 	EXPECT_EQ(0, m_host . gone_to) << "the first card of a stack is the one that it is at";
-	MCCard *t_card = add_card("b");
+	OXTCard *t_card = add_card("b");
 	EXPECT_EQ(1, m_host . gone_to);
 	EXPECT_EQ(m_stack, m_host . stack);
 	EXPECT_EQ(t_card, m_host . card);
@@ -212,7 +212,7 @@ TEST_F(card_host, the_stack_goes_to_a_new_card)
 
 TEST_F(card_host, the_stack_goes_to_the_next_card_when_one_is_deleted)
 {
-	MCCard *t_card = add_card("b");
+	OXTCard *t_card = add_card("b");
 	m_stack -> stoplooking();
 	ASSERT_EQ(m_card, m_stack -> getcurcard());
 	m_stack -> removecard(t_card);
@@ -266,7 +266,7 @@ TEST_F(card_host, the_tooltip_knows_what_the_pointer_and_the_keys_do)
 	m_card -> munfocus();
 	EXPECT_EQ(2, m_host . cleared);
 	EXPECT_EQ(0, m_host . closed);
-	m_card -> kdown(MCSTR("a"), 'a');
+	m_card -> kdown(OXTSTR("a"), 'a');
 	EXPECT_EQ(1, m_host . closed);
 	m_card -> mdown(Button1);
 	EXPECT_EQ(2, m_host . closed);
@@ -274,16 +274,16 @@ TEST_F(card_host, the_tooltip_knows_what_the_pointer_and_the_keys_do)
 
 TEST_F(card_host, the_stack_that_a_button_names_opens_as_its_menu)
 {
-	MCStack *t_menu = add_stack("Menu");
+	OXTStack *t_menu = add_stack("Menu");
 	TestButton *t_button = new TestButton;
 	t_button -> setparent(m_card);
 	t_button -> setid(1001);
-	t_button -> setrect(MCRectangleMake(10, 20, 80, 30));
+	t_button -> setrect(OXTRectangleMake(10, 20, 80, 30));
 	m_stack -> appendcontrol(t_button);
 	m_card -> newcontrol(t_button, False);
-	MCInputSetMouseStack(m_stack);
+	OXTInputSetMouseStack(m_stack);
 	{
-		MCExecContext ctxt(t_button, nil, nil);
+		OXTExecContext ctxt(t_button, nil, nil);
 		intenum_t t_style = F_MENU;
 		t_button -> SetStyle(ctxt, t_style);
 		t_button -> SetMenuMode(ctxt, WM_PULLDOWN);
@@ -303,14 +303,14 @@ TEST_F(card_host, the_stack_that_a_button_names_opens_as_its_menu)
 	m_host . menu_goes = true;
 	t_button -> openmenu(False);
 	EXPECT_FALSE(t_button -> shows());
-	MCInputSetMouseStack(nil);
+	OXTInputSetMouseStack(nil);
 }
 
 // On the Mac and on Android a browser in a group is in a view of that group
 TEST_F(card_host, a_group_gets_a_view_for_those_in_it)
 {
-	MCGroup t_group;
-	MCNativeLayer *t_layer = nil;
+	OXTGroup t_group;
+	OXTNativeLayer *t_layer = nil;
 	m_host . can_contain = false;
 	EXPECT_FALSE(t_group . getNativeContainerLayer(t_layer));
 	EXPECT_EQ(&t_group, m_host . container_of);
@@ -324,20 +324,20 @@ TEST_F(card_host, a_group_gets_a_view_for_those_in_it)
 // keyboard any more
 TEST_F(card_host, the_pointer_tool_selects_the_card_that_is_clicked_twice)
 {
-	class ControlHost : public MCControlHost
+	class ControlHost : public OXTControlHost
 	{
 	public:
-		MCStack *stack = nil;
-		MCControl *control = nil;
+		OXTStack *stack = nil;
+		OXTControl *control = nil;
 		int asked = 0;
 
-		void PutBack(MCCard *p_card, MCControl *p_control, uint2 p_layer, uint4 p_group) override {}
-		bool Relayer(MCCard *p_card, MCControl *p_control, uint2 p_layer) override { return false; }
-		void HoldPointer(MCCard *p_card, MCControl *p_control) override {}
-		MCScrollbar *CreateScrollbar(void) override { return nil; }
-		void SetToolTip(MCStringRef p_text) override {}
+		void PutBack(OXTCard *p_card, OXTControl *p_control, uint2 p_layer, uint4 p_group) override {}
+		bool Relayer(OXTCard *p_card, OXTControl *p_control, uint2 p_layer) override { return false; }
+		void HoldPointer(OXTCard *p_card, OXTControl *p_control) override {}
+		OXTScrollbar *CreateScrollbar(void) override { return nil; }
+		void SetToolTip(OXTStringRef p_text) override {}
 
-		void SetKeyFocus(MCStack *p_stack, MCControl *p_control) override
+		void SetKeyFocus(OXTStack *p_stack, OXTControl *p_control) override
 		{
 			asked += 1;
 			stack = p_stack;
@@ -346,7 +346,7 @@ TEST_F(card_host, the_pointer_tool_selects_the_card_that_is_clicked_twice)
 	};
 
 	// A tool is for a stack that can be edited
-	class EditedStack : public MCStack
+	class EditedStack : public OXTStack
 	{
 	public:
 		EditedStack(void) { mode = WM_TOP_LEVEL; }
@@ -354,40 +354,40 @@ TEST_F(card_host, the_pointer_tool_selects_the_card_that_is_clicked_twice)
 	};
 
 	ControlHost t_controls;
-	MCControlHost *t_before = MCControlGetHost();
-	MCControlSetHost(&t_controls);
-	ASSERT_TRUE(MCScriptResultInitialize());
-	MCSelectedObjectsInitialize();
-	MCToolsInitialize();
+	OXTControlHost *t_before = OXTControlGetHost();
+	OXTControlSetHost(&t_controls);
+	ASSERT_TRUE(OXTScriptResultInitialize());
+	OXTSelectedObjectsInitialize();
+	OXTToolsInitialize();
 
 	EditedStack *t_stack = new EditedStack;
-	MCCard *t_card = make_card(t_stack, "e");
+	OXTCard *t_card = make_card(t_stack, "e");
 	t_stack -> appendcard(t_card);
 
 	// The browse tool only sends a message
 	t_card -> doubleup(Button1);
 	EXPECT_EQ(0, t_controls . asked);
-	EXPECT_EQ(nullptr, MCSelectedObjectsGetFirst());
+	EXPECT_EQ(nullptr, OXTSelectedObjectsGetFirst());
 
-	MCToolsSetCurrent(T_POINTER);
+	OXTToolsSetCurrent(T_POINTER);
 	t_card -> doubleup(Button1);
 	EXPECT_EQ(1, t_controls . asked);
 	EXPECT_EQ(t_stack, t_controls . stack);
 	EXPECT_EQ(nullptr, t_controls . control);
-	EXPECT_EQ(t_card, MCSelectedObjectsGetFirst());
+	EXPECT_EQ(t_card, OXTSelectedObjectsGetFirst());
 
-	MCToolsInitialize();
-	MCSelectedObjectsFinalize();
+	OXTToolsInitialize();
+	OXTSelectedObjectsFinalize();
 	delete t_stack;
-	MCScriptResultFinalize();
-	MCControlSetHost(t_before);
+	OXTScriptResultFinalize();
+	OXTControlSetHost(t_before);
 }
 
 #ifdef _MAC_DESKTOP
 namespace
 {
 
-class MacTheme : public MCTheme
+class MacTheme : public OXTTheme
 {
 public:
 	uint2 getthemeid() override { return LF_NATIVEMAC; }
@@ -399,15 +399,15 @@ public:
 TEST_F(card_host, macos_shows_the_lines_of_a_button)
 {
 	MacTheme t_theme;
-	MCThemeSetCurrent(&t_theme, LF_MAC);
+	OXTThemeSetCurrent(&t_theme, LF_MAC);
 	TestButton *t_button = new TestButton;
 	t_button -> setparent(m_card);
 	t_button -> setid(1001);
 	m_stack -> appendcontrol(t_button);
 	m_card -> newcontrol(t_button, False);
-	MCInputSetMouseStack(m_stack);
+	OXTInputSetMouseStack(m_stack);
 	{
-		MCExecContext ctxt(t_button, nil, nil);
+		OXTExecContext ctxt(t_button, nil, nil);
 		t_button -> SetStyle(ctxt, F_MENU);
 		t_button -> SetMenuMode(ctxt, WM_POPUP);
 	}
@@ -418,7 +418,7 @@ TEST_F(card_host, macos_shows_the_lines_of_a_button)
 	m_host . freed = 0;
 	t_button -> freemenu(True);
 	EXPECT_EQ(1, m_host . freed);
-	MCInputSetMouseStack(nil);
-	MCThemeClear();
+	OXTInputSetMouseStack(nil);
+	OXTThemeClear();
 }
 #endif

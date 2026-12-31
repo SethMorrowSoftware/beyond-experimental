@@ -32,7 +32,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCMacFolderHasNativeEntries(const char *p_folder)
+bool OXTMacFolderHasNativeEntries(const char *p_folder)
 {
 	struct statfs t_info;
 	if (statfs(p_folder, &t_info) != 0)
@@ -61,7 +61,7 @@ static double __TakeTime(const char *&x_from)
 }
 
 // Reads one entry; false when nothing but its name could be got
-static bool __ReadEntry(const char *p_from, MCMacFolderEntry& r_entry)
+static bool __ReadEntry(const char *p_from, OXTMacFolderEntry& r_entry)
 {
 	const char *t_from = p_from + sizeof(uint32_t);
 	attribute_set_t t_has = __Take<attribute_set_t>(t_from);
@@ -148,7 +148,7 @@ static bool __ReadEntry(const char *p_from, MCMacFolderEntry& r_entry)
 	return true;
 }
 
-bool MCMacListFolder(const char *p_folder, MCMacFolderEntryCallback p_callback, void *p_context)
+bool OXTMacListFolder(const char *p_folder, OXTMacFolderEntryCallback p_callback, void *p_context)
 {
 	int t_folder;
 	t_folder = open(p_folder, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
@@ -190,7 +190,7 @@ bool MCMacListFolder(const char *p_folder, MCMacFolderEntryCallback p_callback, 
 		t_from = t_buffer;
 		for(int i = 0; i < t_count; i++)
 		{
-			MCMacFolderEntry t_entry;
+			OXTMacFolderEntry t_entry;
 			if (__ReadEntry(t_from, t_entry))
 				p_callback(p_context, t_entry);
 
@@ -208,7 +208,7 @@ bool MCMacListFolder(const char *p_folder, MCMacFolderEntryCallback p_callback, 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-double MCMacGetFreeSpace(void)
+double OXTMacGetFreeSpace(void)
 {
 	struct statfs t_info;
 	if (statfs(".", &t_info) != 0)
@@ -217,7 +217,7 @@ double MCMacGetFreeSpace(void)
 	return (double)t_info.f_bavail * (double)t_info.f_bsize;
 }
 
-bool MCMacListVolumes(MCMacVolumeCallback p_callback, void *p_context)
+bool OXTMacListVolumes(OXTMacVolumeCallback p_callback, void *p_context)
 {
 	CFURLEnumeratorRef t_volumes;
 	t_volumes = CFURLEnumeratorCreateForMountedVolumes(kCFAllocatorDefault, kCFURLEnumeratorDefaultBehavior, NULL);
@@ -291,7 +291,7 @@ kMacFolders[] =
 	{'prof', NULL, "/System/Library/ColorSync/Profiles"},
 };
 
-bool MCMacFindFolder(uint32_t p_type, bool p_in_user_domain, char r_path[PATH_MAX])
+bool OXTMacFindFolder(uint32_t p_type, bool p_in_user_domain, char r_path[PATH_MAX])
 {
 	// An app in a sandbox has a home folder of its own, which this variable
 	// has the path of
@@ -354,7 +354,7 @@ bool MCMacFindFolder(uint32_t p_type, bool p_in_user_domain, char r_path[PATH_MA
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCMacGetFinderInfo(const char *p_path, uint8_t r_info[32])
+bool OXTMacGetFinderInfo(const char *p_path, uint8_t r_info[32])
 {
 	memset(r_info, 0, 32);
 
@@ -367,14 +367,14 @@ bool MCMacGetFinderInfo(const char *p_path, uint8_t r_info[32])
 	return t_size == -1 && errno == ENOATTR;
 }
 
-bool MCMacSetFinderInfo(const char *p_path, const uint8_t p_info[32])
+bool OXTMacSetFinderInfo(const char *p_path, const uint8_t p_info[32])
 {
 	return setxattr(p_path, XATTR_FINDERINFO_NAME, p_info, 32, 0, 0) == 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-int MCMacOpenResourceFork(const char *p_path, bool p_to_write)
+int OXTMacOpenResourceFork(const char *p_path, bool p_to_write)
 {
 	char t_path[PATH_MAX];
 	if (snprintf(t_path, sizeof(t_path), "%s" _PATH_RSRCFORKSPEC, p_path) >= (int)sizeof(t_path))
@@ -386,12 +386,12 @@ int MCMacOpenResourceFork(const char *p_path, bool p_to_write)
 	return open(t_path, (p_to_write ? O_WRONLY | O_CREAT : O_RDONLY) | O_CLOEXEC, 0666);
 }
 
-bool MCMacHasResourceFork(const char *p_path)
+bool OXTMacHasResourceFork(const char *p_path)
 {
 	return getxattr(p_path, XATTR_RESOURCEFORK_NAME, NULL, 0, 0, 0) >= 0;
 }
 
-bool MCMacReadFully(int p_file, void *p_buffer, size_t p_size, size_t& r_read)
+bool OXTMacReadFully(int p_file, void *p_buffer, size_t p_size, size_t& r_read)
 {
 	r_read = 0;
 	while(r_read < p_size)
@@ -409,7 +409,7 @@ bool MCMacReadFully(int p_file, void *p_buffer, size_t p_size, size_t& r_read)
 	return true;
 }
 
-bool MCMacWriteFully(int p_file, const void *p_buffer, size_t p_size)
+bool OXTMacWriteFully(int p_file, const void *p_buffer, size_t p_size)
 {
 	size_t t_written;
 	t_written = 0;
@@ -433,7 +433,7 @@ static CFURLRef __CreateURL(const char *p_path, bool p_is_folder)
 	return CFURLCreateFromFileSystemRepresentation(kCFAllocatorDefault, (const UInt8 *)p_path, strlen(p_path), p_is_folder);
 }
 
-bool MCMacCreateAlias(const char *p_target, const char *p_alias)
+bool OXTMacCreateAlias(const char *p_target, const char *p_alias)
 {
 	struct stat t_info;
 	if (stat(p_target, &t_info) != 0)
@@ -462,10 +462,10 @@ bool MCMacCreateAlias(const char *p_target, const char *p_alias)
 	// those, macOS shows an empty page for an alias of a folder. Carbon's had
 	// none, and without them it looks like what it is for.
 	uint8_t t_finder_info[32];
-	if (t_success && MCMacGetFinderInfo(p_alias, t_finder_info))
+	if (t_success && OXTMacGetFinderInfo(p_alias, t_finder_info))
 	{
 		memset(t_finder_info, 0, 8);
-		MCMacSetFinderInfo(p_alias, t_finder_info);
+		OXTMacSetFinderInfo(p_alias, t_finder_info);
 	}
 
 	if (t_data != NULL)
@@ -481,7 +481,7 @@ bool MCMacCreateAlias(const char *p_target, const char *p_alias)
 	return t_success;
 }
 
-bool MCMacResolveAlias(const char *p_alias, char r_path[PATH_MAX])
+bool OXTMacResolveAlias(const char *p_alias, char r_path[PATH_MAX])
 {
 	// What an alias is for can be an alias. (Not without end: two can be for
 	// each other.)
@@ -495,7 +495,7 @@ bool MCMacResolveAlias(const char *p_alias, char r_path[PATH_MAX])
 		// The flag that makes a file an alias
 		uint8_t t_info[32];
 		struct stat t_stat;
-		if (stat(t_path, &t_stat) != 0 || !MCMacGetFinderInfo(t_path, t_info))
+		if (stat(t_path, &t_stat) != 0 || !OXTMacGetFinderInfo(t_path, t_info))
 			return false;
 		if (S_ISDIR(t_stat.st_mode) || (t_info[8] & 0x80) == 0)
 			break;
@@ -543,10 +543,10 @@ static bool __ExchangeFiles(const char *p_path, const char *p_other_path)
 #pragma clang diagnostic pop
 }
 
-bool MCMacBackupFile(const char *p_path, const char *p_backup_path, const char p_type[4], const char p_creator[4])
+bool OXTMacBackupFile(const char *p_path, const char *p_backup_path, const char p_type[4], const char p_creator[4])
 {
 	uint8_t t_info[32];
-	if (!__IsOnHFS(p_path) || !MCMacGetFinderInfo(p_path, t_info))
+	if (!__IsOnHFS(p_path) || !OXTMacGetFinderInfo(p_path, t_info))
 		return false;
 
 	// (it may be an empty folder)
@@ -564,7 +564,7 @@ bool MCMacBackupFile(const char *p_path, const char *p_backup_path, const char p
 	memcpy(t_info + 4, p_creator, 4);
 	memset(t_info + 16, 0, 16);
 
-	if (!MCMacSetFinderInfo(p_backup_path, t_info) || !__ExchangeFiles(p_path, p_backup_path))
+	if (!OXTMacSetFinderInfo(p_backup_path, t_info) || !__ExchangeFiles(p_path, p_backup_path))
 	{
 		unlink(p_backup_path);
 		return false;
@@ -573,7 +573,7 @@ bool MCMacBackupFile(const char *p_path, const char *p_backup_path, const char p
 	return true;
 }
 
-bool MCMacUnbackupFile(const char *p_backup_path, const char *p_path)
+bool OXTMacUnbackupFile(const char *p_backup_path, const char *p_path)
 {
 	return __IsOnHFS(p_path) &&
 		__ExchangeFiles(p_backup_path, p_path) &&

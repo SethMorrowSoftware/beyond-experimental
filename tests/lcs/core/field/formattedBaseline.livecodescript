@@ -18,12 +18,12 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /*
 "the formattedBaseline of [chunk of] field": the y of the baseline of a
-line's text, as the engine draws it (MCField::GetFormattedBaselineOfCharChunk,
-MCParagraph::indextobaseline). Asked for by neville (openxtalk.org p=27108):
+line's text, as the engine draws it (OXTField::GetFormattedBaselineOfCharChunk,
+OXTParagraph::indextobaseline). Asked for by neville (openxtalk.org p=27108):
 each platform's fonts report different ascents, so text drifts up or down
 from one platform to the next, and a script could not find where it went.
 "formattedBaseline" is no word of the language: a custom property of that
-name is kept (MCChunk::getformattedbaseline).
+name is kept (OXTChunk::getformattedbaseline).
 */
 
 private on __makeField pName

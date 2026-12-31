@@ -15,7 +15,11 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#if !defined(__MCS_SYSTEM_H_INSIDE__)
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#if !defined(__OXTS_SYSTEM_H_INSIDE__)
 #	error "Only <foundation-system.h> can be included directly"
 #endif
 
@@ -23,5 +27,5 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * System information
  * ================================================================ */
 
-MC_DLLEXPORT bool MCSInfoGetArchitecture(MCStringRef & r_string);
+OXT_DLLEXPORT bool OXTSInfoGetArchitecture(OXTStringRef & r_string);
 

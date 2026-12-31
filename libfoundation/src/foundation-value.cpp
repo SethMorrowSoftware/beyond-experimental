@@ -25,132 +25,132 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool __MCValueInter(__MCValue *value, bool release, MCValueRef& r_unique_value);
-static void __MCValueUninter(__MCValue *value);
+static bool __OXTValueInter(__OXTValue *value, bool release, OXTValueRef& r_unique_value);
+static void __OXTValueUninter(__OXTValue *value);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTypeInfoRef __MCCustomValueResolveTypeInfo(__MCValue *p_value)
+OXTTypeInfoRef __OXTCustomValueResolveTypeInfo(__OXTValue *p_value)
 {
-    __MCCustomValue *t_value;
-    t_value = (__MCCustomValue*)p_value;
-    return __MCTypeInfoResolve(t_value -> typeinfo);
+    __OXTCustomValue *t_value;
+    t_value = (__OXTCustomValue*)p_value;
+    return __OXTTypeInfoResolve(t_value -> typeinfo);
 }
 
-MC_DLLEXPORT_DEF
-bool MCValueCreateCustom(MCTypeInfoRef p_typeinfo, size_t p_extra_bytes, MCValueRef& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTValueCreateCustom(OXTTypeInfoRef p_typeinfo, size_t p_extra_bytes, OXTValueRef& r_value)
 {
-	__MCAssertIsTypeInfo(p_typeinfo);
+	__OXTAssertIsTypeInfo(p_typeinfo);
 
-	__MCValue *t_value;
-	if (!__MCValueCreate(kMCValueTypeCodeCustom, sizeof(__MCCustomValue) + p_extra_bytes, t_value))
+	__OXTValue *t_value;
+	if (!__OXTValueCreate(kOXTValueTypeCodeCustom, sizeof(__OXTCustomValue) + p_extra_bytes, t_value))
 		return false;
 
-	__MCCustomValue *self;
-	self = (__MCCustomValue *)t_value;
-	self -> typeinfo = MCValueRetain(p_typeinfo);
+	__OXTCustomValue *self;
+	self = (__OXTCustomValue *)t_value;
+	self -> typeinfo = OXTValueRetain(p_typeinfo);
 
 	r_value = self;
 	
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-MCValueTypeCode MCValueGetTypeCode(MCValueRef p_value)
+OXT_DLLEXPORT_DEF
+OXTValueTypeCode OXTValueGetTypeCode(OXTValueRef p_value)
 {
-	__MCValue *self = (__MCValue *)p_value;
+	__OXTValue *self = (__OXTValue *)p_value;
 
-	MCAssert(self != nil);
-    __MCAssertIsValue(self);
+	OXTAssert(self != nil);
+    __OXTAssertIsValue(self);
 
-	return __MCValueGetTypeCode(self);
+	return __OXTValueGetTypeCode(self);
 }
 
-MC_DLLEXPORT_DEF
-MCTypeInfoRef MCValueGetTypeInfo(MCValueRef p_value)
+OXT_DLLEXPORT_DEF
+OXTTypeInfoRef OXTValueGetTypeInfo(OXTValueRef p_value)
 {
-	MCAssert(p_value != nil);
-    __MCAssertIsValue(p_value);
+	OXTAssert(p_value != nil);
+    __OXTAssertIsValue(p_value);
     
-    switch(MCValueGetTypeCode(p_value))
+    switch(OXTValueGetTypeCode(p_value))
     {
-        case kMCValueTypeCodeNull:
-            return kMCNullTypeInfo;
-        case kMCValueTypeCodeBoolean:
-            return kMCBooleanTypeInfo;
-        case kMCValueTypeCodeNumber:
-            return kMCNumberTypeInfo;
-        case kMCValueTypeCodeName:
-            return kMCNameTypeInfo;
-        case kMCValueTypeCodeString:
-            return kMCStringTypeInfo;
-        case kMCValueTypeCodeData:
-            return kMCDataTypeInfo;
-        case kMCValueTypeCodeArray:
-            return kMCArrayTypeInfo;
-        case kMCValueTypeCodeList:
-            return kMCListTypeInfo;
-        case kMCValueTypeCodeSet:
-            return kMCSetTypeInfo;
-        case kMCValueTypeCodeProperList:
-            return kMCProperListTypeInfo;
-        case kMCValueTypeCodeCustom:
-            return ((__MCCustomValue *)p_value) -> typeinfo;
-        case kMCValueTypeCodeRecord:
-            return ((__MCRecord *)p_value) -> typeinfo;
-        case kMCValueTypeCodeHandler:
-            return ((__MCHandler *)p_value) -> typeinfo;
-        case kMCValueTypeCodeError:
-            return ((__MCError *)p_value) -> typeinfo;
-        case kMCValueTypeCodeForeignValue:
-            return ((__MCForeignValue *)p_value) -> typeinfo;
+        case kOXTValueTypeCodeNull:
+            return kOXTNullTypeInfo;
+        case kOXTValueTypeCodeBoolean:
+            return kOXTBooleanTypeInfo;
+        case kOXTValueTypeCodeNumber:
+            return kOXTNumberTypeInfo;
+        case kOXTValueTypeCodeName:
+            return kOXTNameTypeInfo;
+        case kOXTValueTypeCodeString:
+            return kOXTStringTypeInfo;
+        case kOXTValueTypeCodeData:
+            return kOXTDataTypeInfo;
+        case kOXTValueTypeCodeArray:
+            return kOXTArrayTypeInfo;
+        case kOXTValueTypeCodeList:
+            return kOXTListTypeInfo;
+        case kOXTValueTypeCodeSet:
+            return kOXTSetTypeInfo;
+        case kOXTValueTypeCodeProperList:
+            return kOXTProperListTypeInfo;
+        case kOXTValueTypeCodeCustom:
+            return ((__OXTCustomValue *)p_value) -> typeinfo;
+        case kOXTValueTypeCodeRecord:
+            return ((__OXTRecord *)p_value) -> typeinfo;
+        case kOXTValueTypeCodeHandler:
+            return ((__OXTHandler *)p_value) -> typeinfo;
+        case kOXTValueTypeCodeError:
+            return ((__OXTError *)p_value) -> typeinfo;
+        case kOXTValueTypeCodeForeignValue:
+            return ((__OXTForeignValue *)p_value) -> typeinfo;
     }
     
-    MCLog("%p, %d", p_value, MCValueGetTypeCode(p_value));
+    OXTLog("%p, %d", p_value, OXTValueGetTypeCode(p_value));
     
-    MCUnreachableReturn(kMCNullTypeInfo);
+    OXTUnreachableReturn(kOXTNullTypeInfo);
 }
 
-MC_DLLEXPORT_DEF
-uindex_t MCValueGetRetainCount(MCValueRef p_value)
+OXT_DLLEXPORT_DEF
+uindex_t OXTValueGetRetainCount(OXTValueRef p_value)
 {
-	__MCValue *self = (__MCValue *)p_value;
+	__OXTValue *self = (__OXTValue *)p_value;
     
-	MCAssert(self != nil);
-    __MCAssertIsValue(self);
+	OXTAssert(self != nil);
+    __OXTAssertIsValue(self);
     
     return self -> references;
 }
 
-MC_DLLEXPORT_DEF
-MCValueRef MCValueRetain(MCValueRef p_value)
+OXT_DLLEXPORT_DEF
+OXTValueRef OXTValueRetain(OXTValueRef p_value)
 {
-	__MCValue *self = (__MCValue *)p_value;
+	__OXTValue *self = (__OXTValue *)p_value;
 
-	MCAssert(self != nil);
-    __MCAssertIsValue(self);
+	OXTAssert(self != nil);
+    __OXTAssertIsValue(self);
     
-	MCAssert(self -> references != UINT32_MAX);
+	OXTAssert(self -> references != UINT32_MAX);
 	self -> references += 1;
 
 	return self;
 }
 
-MC_DLLEXPORT_DEF
-void MCValueRelease(MCValueRef p_value)
+OXT_DLLEXPORT_DEF
+void OXTValueRelease(OXTValueRef p_value)
 {
-	__MCValue *self = (__MCValue *)p_value;
+	__OXTValue *self = (__OXTValue *)p_value;
 
 	if (self == nil)
         return;
     
-    __MCAssertIsValue(self);
+    __OXTAssertIsValue(self);
         
     uint32_t t_new_references;
     t_new_references = self -> references - 1;
     if (t_new_references == 0)
     {
-        __MCValueDestroy(self);
+        __OXTValueDestroy(self);
         return;
     }
     
@@ -158,416 +158,416 @@ void MCValueRelease(MCValueRef p_value)
     return;
 }
 
-MC_DLLEXPORT_DEF
-bool MCValueCopy(MCValueRef p_value, MCValueRef& r_immutable_copy)
+OXT_DLLEXPORT_DEF
+bool OXTValueCopy(OXTValueRef p_value, OXTValueRef& r_immutable_copy)
 {
-	MCAssert(p_value != nil);
-    __MCAssertIsValue(p_value);
+	OXTAssert(p_value != nil);
+    __OXTAssertIsValue(p_value);
     
-	__MCValue *t_copy;
-	if (__MCValueImmutableCopy((__MCValue *)p_value, false, t_copy))
+	__OXTValue *t_copy;
+	if (__OXTValueImmutableCopy((__OXTValue *)p_value, false, t_copy))
 	{
-		r_immutable_copy = (MCValueRef)t_copy;
+		r_immutable_copy = (OXTValueRef)t_copy;
 		return true;
 	}
 	
 	return false;
 }
 
-MC_DLLEXPORT_DEF
-bool MCValueCopyAndRelease(MCValueRef p_value, MCValueRef& r_immutable_copy)
+OXT_DLLEXPORT_DEF
+bool OXTValueCopyAndRelease(OXTValueRef p_value, OXTValueRef& r_immutable_copy)
 {
-	MCAssert(p_value != nil);
-    __MCAssertIsValue(p_value);
+	OXTAssert(p_value != nil);
+    __OXTAssertIsValue(p_value);
     
-	__MCValue *t_copy;
-	if (__MCValueImmutableCopy((__MCValue *)p_value, true, t_copy))
+	__OXTValue *t_copy;
+	if (__OXTValueImmutableCopy((__OXTValue *)p_value, true, t_copy))
 	{
-		r_immutable_copy = (MCValueRef)t_copy;
+		r_immutable_copy = (OXTValueRef)t_copy;
 		return true;
 	}
 	
 	return false;
 }
 
-MC_DLLEXPORT_DEF
-hash_t MCValueHash(MCValueRef p_value)
+OXT_DLLEXPORT_DEF
+hash_t OXTValueHash(OXTValueRef p_value)
 {
-	__MCValue *self = (__MCValue *)p_value;
+	__OXTValue *self = (__OXTValue *)p_value;
     
-	MCAssert(self != nil);
-    __MCAssertIsValue(self);
+	OXTAssert(self != nil);
+    __OXTAssertIsValue(self);
     
-	switch(__MCValueGetTypeCode(self))
+	switch(__OXTValueGetTypeCode(self))
 	{
-	case kMCValueTypeCodeNull:
+	case kOXTValueTypeCodeNull:
 		return (hash_t)0xdeadbeef;
-	case kMCValueTypeCodeBoolean:
-		return p_value == kMCTrue ? 0xfeedbeef : 0xdeadfeed;
-	case kMCValueTypeCodeName:
-		return __MCNameHash((__MCName *)self);
-	case kMCValueTypeCodeNumber:
-		return __MCNumberHash((__MCNumber *)self);
-	case kMCValueTypeCodeString:
-		return __MCStringHash((__MCString *)self);
-	case kMCValueTypeCodeArray:
-		return __MCArrayHash((__MCArray *)self);
-	case kMCValueTypeCodeList:
-		return __MCListHash((__MCList *)self);
-	case kMCValueTypeCodeSet:
-		return __MCSetHash((__MCSet *)self);
-    case kMCValueTypeCodeData:
-        return __MCDataHash((__MCData*) self);
-	case kMCValueTypeCodeCustom:
+	case kOXTValueTypeCodeBoolean:
+		return p_value == kOXTTrue ? 0xfeedbeef : 0xdeadfeed;
+	case kOXTValueTypeCodeName:
+		return __OXTNameHash((__OXTName *)self);
+	case kOXTValueTypeCodeNumber:
+		return __OXTNumberHash((__OXTNumber *)self);
+	case kOXTValueTypeCodeString:
+		return __OXTStringHash((__OXTString *)self);
+	case kOXTValueTypeCodeArray:
+		return __OXTArrayHash((__OXTArray *)self);
+	case kOXTValueTypeCodeList:
+		return __OXTListHash((__OXTList *)self);
+	case kOXTValueTypeCodeSet:
+		return __OXTSetHash((__OXTSet *)self);
+    case kOXTValueTypeCodeData:
+        return __OXTDataHash((__OXTData*) self);
+	case kOXTValueTypeCodeCustom:
 		{
-			MCTypeInfoRef t_typeinfo;
-			hash_t (*t_hash_func)(MCValueRef);
-			t_typeinfo = __MCCustomValueResolveTypeInfo(self);
+			OXTTypeInfoRef t_typeinfo;
+			hash_t (*t_hash_func)(OXTValueRef);
+			t_typeinfo = __OXTCustomValueResolveTypeInfo(self);
 			t_hash_func = t_typeinfo -> custom . callbacks . hash;
 			return ((t_hash_func != NULL) ?
 			        t_hash_func (p_value) :
-			        __MCCustomDefaultHash (p_value));
+			        __OXTCustomDefaultHash (p_value));
 		}
-    case kMCValueTypeCodeProperList:
-        return __MCProperListHash((__MCProperList *)self);
-    case kMCValueTypeCodeRecord:
-        return __MCRecordHash((__MCRecord*) self);
-    case kMCValueTypeCodeHandler:
-        return __MCHandlerHash((__MCHandler*) self);    
-    case kMCValueTypeCodeTypeInfo:
-        return __MCTypeInfoHash((__MCTypeInfo*) self);
-    case kMCValueTypeCodeError:
-        return __MCErrorHash((__MCError*)self);
-    case kMCValueTypeCodeForeignValue:
-        return __MCForeignValueHash((__MCForeignValue *)self);
+    case kOXTValueTypeCodeProperList:
+        return __OXTProperListHash((__OXTProperList *)self);
+    case kOXTValueTypeCodeRecord:
+        return __OXTRecordHash((__OXTRecord*) self);
+    case kOXTValueTypeCodeHandler:
+        return __OXTHandlerHash((__OXTHandler*) self);    
+    case kOXTValueTypeCodeTypeInfo:
+        return __OXTTypeInfoHash((__OXTTypeInfo*) self);
+    case kOXTValueTypeCodeError:
+        return __OXTErrorHash((__OXTError*)self);
+    case kOXTValueTypeCodeForeignValue:
+        return __OXTForeignValueHash((__OXTForeignValue *)self);
 	default:
         break;
 	}
 
-	MCUnreachableReturn(false);
+	OXTUnreachableReturn(false);
 }
 
-MC_DLLEXPORT_DEF
-bool MCValueIsEqualTo(MCValueRef p_value, MCValueRef p_other_value)
+OXT_DLLEXPORT_DEF
+bool OXTValueIsEqualTo(OXTValueRef p_value, OXTValueRef p_other_value)
 {
-	__MCValue *self = (__MCValue *)p_value;
-	__MCValue *other_self = (__MCValue *)p_other_value;
+	__OXTValue *self = (__OXTValue *)p_value;
+	__OXTValue *other_self = (__OXTValue *)p_other_value;
 
-	MCAssert(self != nil);
-    __MCAssertIsValue(self);
+	OXTAssert(self != nil);
+    __OXTAssertIsValue(self);
     
-	MCAssert(other_self != nil);
-    __MCAssertIsValue(other_self);
+	OXTAssert(other_self != nil);
+    __OXTAssertIsValue(other_self);
     
 	// If the pointers are the same, we are equal.
 	if (self == other_self)
 		return true;
 
 	// If the typecodes are different, we are not equal.
-	if (__MCValueGetTypeCode(self) != __MCValueGetTypeCode(other_self))
+	if (__OXTValueGetTypeCode(self) != __OXTValueGetTypeCode(other_self))
 		return false;
 
     // If both values are interred, then they can't be equal.
-    if (MCValueIsUnique(p_value) && MCValueIsUnique(p_other_value))
+    if (OXTValueIsUnique(p_value) && OXTValueIsUnique(p_other_value))
         return false;
     
-	switch(__MCValueGetTypeCode(self))
+	switch(__OXTValueGetTypeCode(self))
 	{
 	// There is only one null value, so if we get here, we are not equal.
-	case kMCValueTypeCodeNull:
+	case kOXTValueTypeCodeNull:
 		return false;
 	// Booleans are singletons, so if we get here, we are not equal.
-	case kMCValueTypeCodeBoolean:
+	case kOXTValueTypeCodeBoolean:
 		return false;
 	// Names are singletons, so if we get here, we are not equal.
-	case kMCValueTypeCodeName:
+	case kOXTValueTypeCodeName:
 		return false;
 	// Defer to the number comparison method.
-	case kMCValueTypeCodeNumber:
-		return __MCNumberIsEqualTo((__MCNumber *)self, (__MCNumber *)other_self);
+	case kOXTValueTypeCodeNumber:
+		return __OXTNumberIsEqualTo((__OXTNumber *)self, (__OXTNumber *)other_self);
 	// Defer to the string comparison method.
-	case kMCValueTypeCodeString:
-		return __MCStringIsEqualTo((__MCString *)self, (__MCString *)other_self);
+	case kOXTValueTypeCodeString:
+		return __OXTStringIsEqualTo((__OXTString *)self, (__OXTString *)other_self);
 	// Defer to the array comparison method.
-	case kMCValueTypeCodeArray:
-		return __MCArrayIsEqualTo((__MCArray *)self, (__MCArray *)other_self);
+	case kOXTValueTypeCodeArray:
+		return __OXTArrayIsEqualTo((__OXTArray *)self, (__OXTArray *)other_self);
 	// Defer to the list comparison method.
-	case kMCValueTypeCodeList:
-		return __MCListIsEqualTo((__MCList *)self, (__MCList *)other_self);
-	case kMCValueTypeCodeSet:
-		return __MCSetIsEqualTo((__MCSet *)self, (__MCSet *)other_self);
-    case kMCValueTypeCodeData:
-        return __MCDataIsEqualTo((__MCData*)self, (__MCData*)other_self);
+	case kOXTValueTypeCodeList:
+		return __OXTListIsEqualTo((__OXTList *)self, (__OXTList *)other_self);
+	case kOXTValueTypeCodeSet:
+		return __OXTSetIsEqualTo((__OXTSet *)self, (__OXTSet *)other_self);
+    case kOXTValueTypeCodeData:
+        return __OXTDataIsEqualTo((__OXTData*)self, (__OXTData*)other_self);
 	// Defer to the custom comparison method, but only if the typeinfo are
 	// the same.
-	case kMCValueTypeCodeCustom:
-		if (((__MCCustomValue *)self) -> typeinfo == ((__MCCustomValue *)other_self) -> typeinfo)
+	case kOXTValueTypeCodeCustom:
+		if (((__OXTCustomValue *)self) -> typeinfo == ((__OXTCustomValue *)other_self) -> typeinfo)
 		{
-			MCTypeInfoRef t_typeinfo;
-			bool (*t_equal_func)(MCValueRef, MCValueRef);
-			t_typeinfo = __MCCustomValueResolveTypeInfo(self);
+			OXTTypeInfoRef t_typeinfo;
+			bool (*t_equal_func)(OXTValueRef, OXTValueRef);
+			t_typeinfo = __OXTCustomValueResolveTypeInfo(self);
 			t_equal_func = t_typeinfo -> custom . callbacks . equal;
 			return ((t_equal_func != NULL) ?
 			        t_equal_func (p_value, p_other_value) :
-			        __MCCustomDefaultEqual (p_value, p_other_value));
+			        __OXTCustomDefaultEqual (p_value, p_other_value));
 		}
 		return false;
-    case kMCValueTypeCodeProperList:
-        return __MCProperListIsEqualTo((__MCProperList*)self, (__MCProperList*)other_self);
-    case kMCValueTypeCodeRecord:
-        return __MCRecordIsEqualTo((__MCRecord*)self, (__MCRecord*)other_self);
-    case kMCValueTypeCodeHandler:
-        return __MCHandlerIsEqualTo((__MCHandler*)self, (__MCHandler*)other_self);    
-    case kMCValueTypeCodeTypeInfo:
-        return __MCTypeInfoIsEqualTo((__MCTypeInfo *)self, (__MCTypeInfo *)other_self);
-    case kMCValueTypeCodeError:
-        return __MCErrorIsEqualTo((__MCError *)self, (__MCError *)other_self);
-    case kMCValueTypeCodeForeignValue:
-        return __MCForeignValueIsEqualTo((__MCForeignValue *)self, (__MCForeignValue *)other_self);
+    case kOXTValueTypeCodeProperList:
+        return __OXTProperListIsEqualTo((__OXTProperList*)self, (__OXTProperList*)other_self);
+    case kOXTValueTypeCodeRecord:
+        return __OXTRecordIsEqualTo((__OXTRecord*)self, (__OXTRecord*)other_self);
+    case kOXTValueTypeCodeHandler:
+        return __OXTHandlerIsEqualTo((__OXTHandler*)self, (__OXTHandler*)other_self);    
+    case kOXTValueTypeCodeTypeInfo:
+        return __OXTTypeInfoIsEqualTo((__OXTTypeInfo *)self, (__OXTTypeInfo *)other_self);
+    case kOXTValueTypeCodeError:
+        return __OXTErrorIsEqualTo((__OXTError *)self, (__OXTError *)other_self);
+    case kOXTValueTypeCodeForeignValue:
+        return __OXTForeignValueIsEqualTo((__OXTForeignValue *)self, (__OXTForeignValue *)other_self);
 	// Shouldn't happen!
 	default:
 		break;
 	}
 
 	// We should never get here!
-	MCUnreachableReturn(false);
+	OXTUnreachableReturn(false);
 }
 
-MC_DLLEXPORT_DEF
-bool MCValueCopyDescription(MCValueRef p_value, MCStringRef& r_desc)
+OXT_DLLEXPORT_DEF
+bool OXTValueCopyDescription(OXTValueRef p_value, OXTStringRef& r_desc)
 {
-	__MCValue *self = (__MCValue *)p_value;
+	__OXTValue *self = (__OXTValue *)p_value;
     
-	MCAssert(self != nil);
-    __MCAssertIsValue(self);
+	OXTAssert(self != nil);
+    __OXTAssertIsValue(self);
     
-	switch(__MCValueGetTypeCode(self))
+	switch(__OXTValueGetTypeCode(self))
 	{
-	case kMCValueTypeCodeNull:
-		return MCStringCopy (MCSTR("<null>"), r_desc);
-	case kMCValueTypeCodeBoolean:
-		return MCStringCopy (MCSTR(p_value == kMCTrue ? "true" : "false"), r_desc);
-	case kMCValueTypeCodeNumber:
-		return __MCNumberCopyDescription((__MCNumber *)p_value, r_desc);
-	case kMCValueTypeCodeString:
-		return __MCStringCopyDescription((__MCString *)p_value, r_desc);
-	case kMCValueTypeCodeName:
-		return __MCNameCopyDescription((__MCName *)p_value, r_desc);
-	case kMCValueTypeCodeArray:
-		return __MCArrayCopyDescription((__MCArray *)p_value, r_desc);
-	case kMCValueTypeCodeList:
-		return __MCListCopyDescription((__MCList *)p_value, r_desc);
-	case kMCValueTypeCodeSet:
-		return __MCSetCopyDescription((__MCSet *)p_value, r_desc);
-    case kMCValueTypeCodeData:
-        return __MCDataCopyDescription((__MCData*)p_value, r_desc);
-	case kMCValueTypeCodeCustom:
-		return __MCCustomCopyDescription((__MCCustomValue *) p_value, r_desc);
-    case kMCValueTypeCodeProperList:
-        return __MCProperListCopyDescription((__MCProperList*)p_value, r_desc);
-    case kMCValueTypeCodeRecord:
-        return __MCRecordCopyDescription((__MCRecord*)p_value, r_desc);
-    case kMCValueTypeCodeHandler:
-        return __MCHandlerCopyDescription((__MCHandler*)p_value, r_desc);
-    case kMCValueTypeCodeTypeInfo:
-        return __MCTypeInfoCopyDescription((__MCTypeInfo*)p_value, r_desc);
-    case kMCValueTypeCodeError:
-        return __MCErrorCopyDescription((__MCError*)p_value, r_desc);
-    case kMCValueTypeCodeForeignValue:
-        return __MCForeignValueCopyDescription((__MCForeignValue *)p_value, r_desc);
+	case kOXTValueTypeCodeNull:
+		return OXTStringCopy (OXTSTR("<null>"), r_desc);
+	case kOXTValueTypeCodeBoolean:
+		return OXTStringCopy (OXTSTR(p_value == kOXTTrue ? "true" : "false"), r_desc);
+	case kOXTValueTypeCodeNumber:
+		return __OXTNumberCopyDescription((__OXTNumber *)p_value, r_desc);
+	case kOXTValueTypeCodeString:
+		return __OXTStringCopyDescription((__OXTString *)p_value, r_desc);
+	case kOXTValueTypeCodeName:
+		return __OXTNameCopyDescription((__OXTName *)p_value, r_desc);
+	case kOXTValueTypeCodeArray:
+		return __OXTArrayCopyDescription((__OXTArray *)p_value, r_desc);
+	case kOXTValueTypeCodeList:
+		return __OXTListCopyDescription((__OXTList *)p_value, r_desc);
+	case kOXTValueTypeCodeSet:
+		return __OXTSetCopyDescription((__OXTSet *)p_value, r_desc);
+    case kOXTValueTypeCodeData:
+        return __OXTDataCopyDescription((__OXTData*)p_value, r_desc);
+	case kOXTValueTypeCodeCustom:
+		return __OXTCustomCopyDescription((__OXTCustomValue *) p_value, r_desc);
+    case kOXTValueTypeCodeProperList:
+        return __OXTProperListCopyDescription((__OXTProperList*)p_value, r_desc);
+    case kOXTValueTypeCodeRecord:
+        return __OXTRecordCopyDescription((__OXTRecord*)p_value, r_desc);
+    case kOXTValueTypeCodeHandler:
+        return __OXTHandlerCopyDescription((__OXTHandler*)p_value, r_desc);
+    case kOXTValueTypeCodeTypeInfo:
+        return __OXTTypeInfoCopyDescription((__OXTTypeInfo*)p_value, r_desc);
+    case kOXTValueTypeCodeError:
+        return __OXTErrorCopyDescription((__OXTError*)p_value, r_desc);
+    case kOXTValueTypeCodeForeignValue:
+        return __OXTForeignValueCopyDescription((__OXTForeignValue *)p_value, r_desc);
 	default:
-		return MCStringCopy (MCSTR("<unknown>"), r_desc);
+		return OXTStringCopy (OXTSTR("<unknown>"), r_desc);
 	}
-	MCUnreachableReturn(false);
+	OXTUnreachableReturn(false);
 }
 
-MC_DLLEXPORT_DEF
-void MCValueLog(MCValueRef p_value)
+OXT_DLLEXPORT_DEF
+void OXTValueLog(OXTValueRef p_value)
 {
-    MCAutoStringRef t_desc;
-    if (MCValueCopyDescription(p_value, &t_desc))
-        MCLog("%p: %@", p_value, *t_desc);
+    OXTAutoStringRef t_desc;
+    if (OXTValueCopyDescription(p_value, &t_desc))
+        OXTLog("%p: %@", p_value, *t_desc);
     else
-        MCLog("%p: Cannot describe", p_value);
+        OXTLog("%p: Cannot describe", p_value);
 }
 
 //////////
 
-MC_DLLEXPORT_DEF
-bool MCValueIsMutable(MCValueRef p_value)
+OXT_DLLEXPORT_DEF
+bool OXTValueIsMutable(OXTValueRef p_value)
 {
-	__MCValue *self = (__MCValue *)p_value;
+	__OXTValue *self = (__OXTValue *)p_value;
     
-	MCAssert(self != nil);
-    __MCAssertIsValue(self);
+	OXTAssert(self != nil);
+    __OXTAssertIsValue(self);
     
-    if (__MCValueGetTypeCode(self) != kMCValueTypeCodeCustom)
+    if (__OXTValueGetTypeCode(self) != kOXTValueTypeCodeCustom)
         return false;
 
-	MCTypeInfoRef t_typeinfo;
-	bool (*t_is_mutable_func)(MCValueRef);
-	t_typeinfo = __MCCustomValueResolveTypeInfo(self);
+	OXTTypeInfoRef t_typeinfo;
+	bool (*t_is_mutable_func)(OXTValueRef);
+	t_typeinfo = __OXTCustomValueResolveTypeInfo(self);
 	t_is_mutable_func = t_typeinfo -> custom . callbacks . is_mutable;
 	return ((t_is_mutable_func != NULL) ?
 	        t_is_mutable_func (p_value) :
-	        __MCCustomDefaultIsMutable (p_value));
+	        __OXTCustomDefaultIsMutable (p_value));
 }
 
-MC_DLLEXPORT_DEF
-bool MCValueMutableCopy(MCValueRef p_value, MCValueRef& r_mutable_copy)
+OXT_DLLEXPORT_DEF
+bool OXTValueMutableCopy(OXTValueRef p_value, OXTValueRef& r_mutable_copy)
 {
-	__MCValue *self = (__MCValue *)p_value;
+	__OXTValue *self = (__OXTValue *)p_value;
     
-	MCAssert(self != nil);
-    __MCAssertIsValue(self);
+	OXTAssert(self != nil);
+    __OXTAssertIsValue(self);
     
-    if (__MCValueGetTypeCode(self) != kMCValueTypeCodeCustom)
+    if (__OXTValueGetTypeCode(self) != kOXTValueTypeCodeCustom)
         return false;
     
-	MCTypeInfoRef t_typeinfo;
-	bool (*t_mutable_copy_func)(MCValueRef, bool, MCValueRef &);
-	t_typeinfo = __MCCustomValueResolveTypeInfo(self);
+	OXTTypeInfoRef t_typeinfo;
+	bool (*t_mutable_copy_func)(OXTValueRef, bool, OXTValueRef &);
+	t_typeinfo = __OXTCustomValueResolveTypeInfo(self);
 	t_mutable_copy_func = t_typeinfo -> custom . callbacks . mutable_copy;
 	return ((t_mutable_copy_func != NULL) ?
 	        t_mutable_copy_func (p_value, false, r_mutable_copy) :
-	        __MCCustomDefaultMutableCopy (p_value, false, r_mutable_copy));
+	        __OXTCustomDefaultMutableCopy (p_value, false, r_mutable_copy));
 }
 
-MC_DLLEXPORT_DEF
-bool MCValueMutableCopyAndRelease(MCValueRef p_value, MCValueRef& r_mutable_copy)
+OXT_DLLEXPORT_DEF
+bool OXTValueMutableCopyAndRelease(OXTValueRef p_value, OXTValueRef& r_mutable_copy)
 {
-	__MCValue *self = (__MCValue *)p_value;
+	__OXTValue *self = (__OXTValue *)p_value;
     
-	MCAssert(self != nil);
-    __MCAssertIsValue(self);
+	OXTAssert(self != nil);
+    __OXTAssertIsValue(self);
     
-    if (__MCValueGetTypeCode(self) != kMCValueTypeCodeCustom)
+    if (__OXTValueGetTypeCode(self) != kOXTValueTypeCodeCustom)
         return false;
     
-	MCTypeInfoRef t_typeinfo;
-	bool (*t_mutable_copy_func)(MCValueRef, bool, MCValueRef &);
-	t_typeinfo = __MCCustomValueResolveTypeInfo(self);
+	OXTTypeInfoRef t_typeinfo;
+	bool (*t_mutable_copy_func)(OXTValueRef, bool, OXTValueRef &);
+	t_typeinfo = __OXTCustomValueResolveTypeInfo(self);
 	t_mutable_copy_func = t_typeinfo -> custom . callbacks . mutable_copy;
 	return ((t_mutable_copy_func != NULL) ?
 	        t_mutable_copy_func (p_value, true, r_mutable_copy) :
-	        __MCCustomDefaultMutableCopy (p_value, true, r_mutable_copy));
+	        __OXTCustomDefaultMutableCopy (p_value, true, r_mutable_copy));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCValueIsUnique(MCValueRef p_value)
+OXT_DLLEXPORT_DEF
+bool OXTValueIsUnique(OXTValueRef p_value)
 {
-	__MCValue *self = (__MCValue *)p_value;
+	__OXTValue *self = (__OXTValue *)p_value;
     
-	MCAssert(self != nil);
-    __MCAssertIsValue(self);
+	OXTAssert(self != nil);
+    __OXTAssertIsValue(self);
     
-	switch(__MCValueGetTypeCode(self))
+	switch(__OXTValueGetTypeCode(self))
 	{
-	case kMCValueTypeCodeNull:
-	case kMCValueTypeCodeBoolean:
-	case kMCValueTypeCodeName:
+	case kOXTValueTypeCodeNull:
+	case kOXTValueTypeCodeBoolean:
+	case kOXTValueTypeCodeName:
 		return true;
-	case kMCValueTypeCodeCustom:
-		if (__MCCustomValueResolveTypeInfo(self) -> custom . callbacks . is_singleton)
+	case kOXTValueTypeCodeCustom:
+		if (__OXTCustomValueResolveTypeInfo(self) -> custom . callbacks . is_singleton)
 			return true;
 	default:
 		break;
 	}
 
-	return (self -> flags & kMCValueFlagIsInterred) != 0;
+	return (self -> flags & kOXTValueFlagIsInterred) != 0;
 }
 
-MC_DLLEXPORT_DEF
-bool MCValueInter(MCValueRef p_value, MCValueRef& r_unique_value)
+OXT_DLLEXPORT_DEF
+bool OXTValueInter(OXTValueRef p_value, OXTValueRef& r_unique_value)
 {
-	MCAssert(p_value != nil);
-    __MCAssertIsValue(p_value);
+	OXTAssert(p_value != nil);
+    __OXTAssertIsValue(p_value);
     
 	// If the value is already unique then this is just a copy.
-	if (MCValueIsUnique(p_value))
+	if (OXTValueIsUnique(p_value))
 	{
-		MCValueRetain(p_value);
+		OXTValueRetain(p_value);
 		r_unique_value = p_value;
 		return true;
 	}
 
-	return __MCValueInter((__MCValue *)p_value, false, r_unique_value);
+	return __OXTValueInter((__OXTValue *)p_value, false, r_unique_value);
 }
 
-MC_DLLEXPORT_DEF
-bool MCValueInterAndRelease(MCValueRef p_value, MCValueRef& r_unique_value)
+OXT_DLLEXPORT_DEF
+bool OXTValueInterAndRelease(OXTValueRef p_value, OXTValueRef& r_unique_value)
 {
-	MCAssert(p_value != nil);
-    __MCAssertIsValue(p_value);
+	OXTAssert(p_value != nil);
+    __OXTAssertIsValue(p_value);
     
 	// If the value is already unique then this is just a copy but since
 	// we also need to release value, we just return ourselves.
-	if (MCValueIsUnique(p_value))
+	if (OXTValueIsUnique(p_value))
 	{
 		r_unique_value = p_value;
 		return true;
 	}
 
-	return __MCValueInter((__MCValue *)p_value, true, r_unique_value);
+	return __OXTValueInter((__OXTValue *)p_value, true, r_unique_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // This is the layout of a valueref which is on the free-list.
-struct __MCFreedValue: public __MCValue
+struct __OXTFreedValue: public __OXTValue
 {
-    __MCFreedValue *next;
+    __OXTFreedValue *next;
 };
 
 // MW-2014-03-21: [[ Faster ]] Memory allocation is relatively slow, therefore
-//   we use a per-typecode pool of previously used __MCValue's. This saves a
+//   we use a per-typecode pool of previously used __OXTValue's. This saves a
 //   a per-value malloc, particularly for types which are short-lived (such
 //   as numbers).
-struct MCValuePool
+struct OXTValuePool
 {
-    __MCFreedValue *values;
+    __OXTFreedValue *values;
     // OXT-Beyond: how many more values it takes
     uindex_t room;
 };
-static MCValuePool *s_value_pools;
+static OXTValuePool *s_value_pools;
 
 // Stores the number of pools that we have.
-uindex_t kMCValuePoolCount = kMCValueTypeCodeList + 1;
+uindex_t kOXTValuePoolCount = kOXTValueTypeCodeList + 1;
 
-bool __MCValueCreate(MCValueTypeCode p_type_code, size_t p_size, __MCValue*& r_value)
+bool __OXTValueCreate(OXTValueTypeCode p_type_code, size_t p_size, __OXTValue*& r_value)
 {
 	void *t_value;
 	
     // MW-2014-03-21: [[ Faster ]] If we are pooling this typecode, and the
     //   pool isn't empty grab the ptr from there.
-    if (p_type_code <= kMCValueTypeCodeList && s_value_pools[p_type_code] . values != nil)
+    if (p_type_code <= kOXTValueTypeCodeList && s_value_pools[p_type_code] . values != nil)
     {
         t_value = s_value_pools[p_type_code] . values;
 
         // Check that the value we are about to return has not been corrupted
         // due to a dangling reference.
-        MCAssert(((__MCFreedValue *)t_value) -> references == 0 &&
-                 ((__MCFreedValue *)t_value) -> flags == UINT32_MAX);
+        OXTAssert(((__OXTFreedValue *)t_value) -> references == 0 &&
+                 ((__OXTFreedValue *)t_value) -> flags == UINT32_MAX);
         
         s_value_pools[p_type_code] . room += 1;
-        s_value_pools[p_type_code] . values = ((__MCFreedValue *)t_value) -> next;
-        MCMemoryClear(t_value, p_size);
+        s_value_pools[p_type_code] . values = ((__OXTFreedValue *)t_value) -> next;
+        OXTMemoryClear(t_value, p_size);
 	}
     else
     {
-        // The minimum size of a valueref has to be sizeof(MCValuePoolLink).
+        // The minimum size of a valueref has to be sizeof(OXTValuePoolLink).
         // This is to ensure we have enough space to chain in the free list.
         
-        if (p_size < sizeof(__MCFreedValue))
-            p_size = sizeof(__MCFreedValue);
+        if (p_size < sizeof(__OXTFreedValue))
+            p_size = sizeof(__OXTFreedValue);
         
-        if (!MCMemoryNew(p_size, t_value))
+        if (!OXTMemoryNew(p_size, t_value))
             return false;
     }
     
-	__MCValue *self = (__MCValue *)t_value;
+	__OXTValue *self = (__OXTValue *)t_value;
 
 	self -> references = 1;
 	self -> flags = (p_type_code << 28);
@@ -577,15 +577,15 @@ bool __MCValueCreate(MCValueTypeCode p_type_code, size_t p_size, __MCValue*& r_v
 	return true;
 }
 
-bool __MCWaitingValues::Add(__MCValue *p_value)
+bool __OXTWaitingValues::Add(__OXTValue *p_value)
 {
 	if (m_count == m_room)
 	{
 		uindex_t t_room = m_room != 0 ? m_room * 2 : 64;
-		void *t_values = realloc(m_values, t_room * sizeof(__MCValue *));
+		void *t_values = realloc(m_values, t_room * sizeof(__OXTValue *));
 		if (t_values == nil)
 			return false;
-		m_values = static_cast<__MCValue **>(t_values);
+		m_values = static_cast<__OXTValue **>(t_values);
 		m_room = t_room;
 	}
 
@@ -593,17 +593,17 @@ bool __MCWaitingValues::Add(__MCValue *p_value)
 	return true;
 }
 
-void __MCNestedValues::Release(MCValueRef p_value)
+void __OXTNestedValues::Release(OXTValueRef p_value)
 {
-	__MCValue *self = (__MCValue *)p_value;
+	__OXTValue *self = (__OXTValue *)p_value;
 	if (self == nil)
 		return;
 
-	MCValueTypeCode t_code = __MCValueGetTypeCode(self);
+	OXTValueTypeCode t_code = __OXTValueGetTypeCode(self);
 	if (self -> references != 1 ||
-		(t_code != kMCValueTypeCodeArray && t_code != kMCValueTypeCodeProperList))
+		(t_code != kOXTValueTypeCodeArray && t_code != kOXTValueTypeCodeProperList))
 	{
-		MCValueRelease(self);
+		OXTValueRelease(self);
 		return;
 	}
 
@@ -612,131 +612,131 @@ void __MCNestedValues::Release(MCValueRef p_value)
 		return;
 
 	m_nested += 1;
-	__MCValueDestroy(self, this);
+	__OXTValueDestroy(self, this);
 	m_nested -= 1;
 }
 
-void __MCNestedValues::Finish(void)
+void __OXTNestedValues::Finish(void)
 {
 	while (m_waiting . GetCount() > 0)
-		__MCValueDestroy(m_waiting . RemoveLast(), this);
+		__OXTValueDestroy(m_waiting . RemoveLast(), this);
 }
 
-bool __MCMutableValues::Finish(void)
+bool __OXTMutableValues::Finish(void)
 {
 	// (More are added while it goes from one to the next.)
 	for (uindex_t i = 0; i < m_waiting . GetCount(); i++)
 	{
-		__MCValue *t_value = m_waiting[i];
-		if (__MCValueGetTypeCode(t_value) == kMCValueTypeCodeArray
-				? !__MCArrayMakeContentsImmutable((__MCArray *)t_value, *this)
-				: !__MCProperListMakeContentsImmutable((__MCProperList *)t_value, *this))
+		__OXTValue *t_value = m_waiting[i];
+		if (__OXTValueGetTypeCode(t_value) == kOXTValueTypeCodeArray
+				? !__OXTArrayMakeContentsImmutable((__OXTArray *)t_value, *this)
+				: !__OXTProperListMakeContentsImmutable((__OXTProperList *)t_value, *this))
 			return false;
 	}
 
 	// (Nothing can fail from here on, so there is never an immutable one with a mutable one in it.)
 	while (m_waiting . GetCount() > 0)
 	{
-		__MCValue *t_value = m_waiting . RemoveLast();
-		t_value -> flags &= __MCValueGetTypeCode(t_value) == kMCValueTypeCodeArray
-				? ~kMCArrayFlagIsMutable
-				: ~kMCProperListFlagIsMutable;
+		__OXTValue *t_value = m_waiting . RemoveLast();
+		t_value -> flags &= __OXTValueGetTypeCode(t_value) == kOXTValueTypeCodeArray
+				? ~kOXTArrayFlagIsMutable
+				: ~kOXTProperListFlagIsMutable;
 	}
 	return true;
 }
 
-void __MCValueDestroy(__MCValue *self)
+void __OXTValueDestroy(__OXTValue *self)
 {
-	__MCValueDestroy(self, nil);
+	__OXTValueDestroy(self, nil);
 }
 
-void __MCValueDestroy(__MCValue *self, __MCNestedValues *x_nested)
+void __OXTValueDestroy(__OXTValue *self, __OXTNestedValues *x_nested)
 {
-    MCValueTypeCode t_code;
-    t_code = __MCValueGetTypeCode(self);
+    OXTValueTypeCode t_code;
+    t_code = __OXTValueGetTypeCode(self);
     
-	if ((self -> flags & kMCValueFlagIsInterred) != 0)
+	if ((self -> flags & kOXTValueFlagIsInterred) != 0)
     {
-        if (t_code != kMCValueTypeCodeName)
+        if (t_code != kOXTValueTypeCodeName)
         {
-            __MCValueUninter(self);
+            __OXTValueUninter(self);
         }
     }
 
 	switch(t_code)
 	{
-	case kMCValueTypeCodeNull:
-	case kMCValueTypeCodeBoolean:
-	case kMCValueTypeCodeNumber:
+	case kOXTValueTypeCodeNull:
+	case kOXTValueTypeCodeBoolean:
+	case kOXTValueTypeCodeNumber:
 		break;
-	case kMCValueTypeCodeString:
-		__MCStringDestroy((__MCString *)self);
+	case kOXTValueTypeCodeString:
+		__OXTStringDestroy((__OXTString *)self);
 		break;
-	case kMCValueTypeCodeName:
-		__MCNameDestroy((__MCName *)self);
+	case kOXTValueTypeCodeName:
+		__OXTNameDestroy((__OXTName *)self);
 		break;
-	case kMCValueTypeCodeArray:
+	case kOXTValueTypeCodeArray:
 		if (x_nested != nil)
-			__MCArrayDestroy((__MCArray *)self, *x_nested);
+			__OXTArrayDestroy((__OXTArray *)self, *x_nested);
 		else
 		{
-			__MCNestedValues t_nested;
-			__MCArrayDestroy((__MCArray *)self, t_nested);
+			__OXTNestedValues t_nested;
+			__OXTArrayDestroy((__OXTArray *)self, t_nested);
 			t_nested . Finish();
 		}
 		break;
-	case kMCValueTypeCodeList:
-		__MCListDestroy((__MCList *)self);
+	case kOXTValueTypeCodeList:
+		__OXTListDestroy((__OXTList *)self);
 		break;
-	case kMCValueTypeCodeSet:
-		__MCSetDestroy((__MCSet *)self);
+	case kOXTValueTypeCodeSet:
+		__OXTSetDestroy((__OXTSet *)self);
 		break;
-    case kMCValueTypeCodeData:
-        __MCDataDestroy((__MCData *)self);
+    case kOXTValueTypeCodeData:
+        __OXTDataDestroy((__OXTData *)self);
         break;
-    case kMCValueTypeCodeProperList:
+    case kOXTValueTypeCodeProperList:
 		if (x_nested != nil)
-			__MCProperListDestroy((__MCProperList *)self, *x_nested);
+			__OXTProperListDestroy((__OXTProperList *)self, *x_nested);
 		else
 		{
-			__MCNestedValues t_nested;
-			__MCProperListDestroy((__MCProperList *)self, t_nested);
+			__OXTNestedValues t_nested;
+			__OXTProperListDestroy((__OXTProperList *)self, t_nested);
 			t_nested . Finish();
 		}
         break;
-	case kMCValueTypeCodeCustom:
+	case kOXTValueTypeCodeCustom:
 		{
-			MCTypeInfoRef t_typeinfo;
-			void (*t_destroy_func)(MCValueRef);
-			t_typeinfo = __MCCustomValueResolveTypeInfo(self);
+			OXTTypeInfoRef t_typeinfo;
+			void (*t_destroy_func)(OXTValueRef);
+			t_typeinfo = __OXTCustomValueResolveTypeInfo(self);
 			t_destroy_func = t_typeinfo -> custom . callbacks . destroy;
 			if (t_destroy_func != NULL)
 				t_destroy_func (self);
 			else
-				__MCCustomDefaultDestroy (self);
+				__OXTCustomDefaultDestroy (self);
 		}
         break;
-    case kMCValueTypeCodeRecord:
-        __MCRecordDestroy((__MCRecord *)self);
+    case kOXTValueTypeCodeRecord:
+        __OXTRecordDestroy((__OXTRecord *)self);
         break;
-    case kMCValueTypeCodeHandler:
-        __MCHandlerDestroy((__MCHandler *)self);
+    case kOXTValueTypeCodeHandler:
+        __OXTHandlerDestroy((__OXTHandler *)self);
         break;
-    case kMCValueTypeCodeTypeInfo:
-        __MCTypeInfoDestroy((__MCTypeInfo *)self);
+    case kOXTValueTypeCodeTypeInfo:
+        __OXTTypeInfoDestroy((__OXTTypeInfo *)self);
         break;
-    case kMCValueTypeCodeError:
-        __MCErrorDestroy((__MCError *)self);
+    case kOXTValueTypeCodeError:
+        __OXTErrorDestroy((__OXTError *)self);
         break;
-    case kMCValueTypeCodeForeignValue:
-        __MCForeignValueDestroy((__MCForeignValue *)self);
+    case kOXTValueTypeCodeForeignValue:
+        __OXTForeignValueDestroy((__OXTForeignValue *)self);
         break;
     default:
         // Shouldn't get here
-        MCUnreachableReturn();
+        OXTUnreachableReturn();
 	}
 	
-	// Ensure that an immediate abort will be caused in Debug mode if a destroyed MCValueRef pointer is passed to
+	// Ensure that an immediate abort will be caused in Debug mode if a destroyed OXTValueRef pointer is passed to
 	// a libfoundation function
 #ifdef _DEBUG
     self -> references = 0;
@@ -745,21 +745,21 @@ void __MCValueDestroy(__MCValue *self, __MCNestedValues *x_nested)
 
     // MW-2014-03-21: [[ Faster ]] If we are pooling this typecode, and the
     //   pool isn't full, add it to the pool.
-    if (t_code <= kMCValueTypeCodeList && s_value_pools[t_code] . room > 0)
+    if (t_code <= kOXTValueTypeCodeList && s_value_pools[t_code] . room > 0)
     {
         s_value_pools[t_code] . room -= 1;
-        ((__MCFreedValue *)self) -> next = s_value_pools[t_code] . values;
-        s_value_pools[t_code] . values = (__MCFreedValue *)self;
+        ((__OXTFreedValue *)self) -> next = s_value_pools[t_code] . values;
+        s_value_pools[t_code] . values = (__OXTFreedValue *)self;
 
 		return;
     }
 	
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct __MCUniqueValueBucket
+struct __OXTUniqueValueBucket
 {
 	hash_t hash;
 	uintptr_t value;
@@ -768,7 +768,7 @@ struct __MCUniqueValueBucket
 // Prime numbers. Values above 100 have been adjusted up so that the
 // malloced block size will be just below a multiple of 512; values
 // above 1200 have been adjusted up to just below a multiple of 4096.
- const uindex_t __kMCValueHashTableSizes[] = {
+ const uindex_t __kOXTValueHashTableSizes[] = {
     0, 3, 7, 13, 23, 41, 71, 127, 191, 251, 383, 631, 1087, 1723,
     2803, 4523, 7351, 11959, 19447, 31231, 50683, 81919, 132607,
     214519, 346607, 561109, 907759, 1468927, 2376191, 3845119,
@@ -787,7 +787,7 @@ struct __MCUniqueValueBucket
     UINDEX_MAX /* Custodian */
 };
 
-const uindex_t __kMCValueHashTableCapacities[] = {
+const uindex_t __kOXTValueHashTableCapacities[] = {
     0, 3, 6, 11, 19, 32, 52, 85, 118, 155, 237, 390, 672, 1065,
     1732, 2795, 4543, 7391, 12019, 19302, 31324, 50629, 81956,
     132580, 214215, 346784, 561026, 907847, 1468567, 2376414,
@@ -810,18 +810,18 @@ static uindex_t s_unique_value_count = 0;
 // OXT-Beyond: the buckets that have a value or had one since the table was made
 static uindex_t s_unique_value_used_count = 0;
 static uint8_t s_unique_value_capacity_idx = 0;
-static __MCUniqueValueBucket *s_unique_values = nil;
+static __OXTUniqueValueBucket *s_unique_values = nil;
 
-static uindex_t __MCValueFindUniqueValueBucket(__MCValue *p_value, hash_t p_hash)
+static uindex_t __OXTValueFindUniqueValueBucket(__OXTValue *p_value, hash_t p_hash)
 {
 	// Compute the number of buckets.
 	uindex_t t_capacity;
-	t_capacity = __kMCValueHashTableSizes[s_unique_value_capacity_idx];
+	t_capacity = __kOXTValueHashTableSizes[s_unique_value_capacity_idx];
 
 	// Fold the hash code appropriately.
 	uindex_t t_h1;
 #if defined(__ARM__) && 0 // TODO 
-	t_h1 = __MCHashFold(p_hash, s_unique_value_capacity_idx);
+	t_h1 = __OXTHashFold(p_hash, s_unique_value_capacity_idx);
 #else
 	t_h1 = p_hash % t_capacity;
 #endif
@@ -840,7 +840,7 @@ static uindex_t __MCValueFindUniqueValueBucket(__MCValue *p_value, hash_t p_hash
 	for(uindex_t i = 0; i < t_capacity; i++)
 	{
 		// Fetch the ptr to the bucket under consideration.
-		__MCUniqueValueBucket *t_bucket;
+		__OXTUniqueValueBucket *t_bucket;
 		t_bucket = &s_unique_values[t_probe];
 
 		// Take action depending on what is stored there.
@@ -866,8 +866,8 @@ static uindex_t __MCValueFindUniqueValueBucket(__MCValue *p_value, hash_t p_hash
 		{
 			// If the slot has a value and it is equal to the one we are looking
 			// for, we are done.
-			if (p_value == (__MCValue *)t_bucket -> value ||
-				(p_hash == t_bucket -> hash && MCValueIsEqualTo(p_value, (__MCValue *)t_bucket -> value)))
+			if (p_value == (__OXTValue *)t_bucket -> value ||
+				(p_hash == t_bucket -> hash && OXTValueIsEqualTo(p_value, (__OXTValue *)t_bucket -> value)))
 				return t_probe;
 		}
 
@@ -884,16 +884,16 @@ static uindex_t __MCValueFindUniqueValueBucket(__MCValue *p_value, hash_t p_hash
 	return t_target_slot;
 }
 
-static uindex_t __MCValueFindUniqueValueBucketForRemove(__MCValue *p_value, hash_t p_hash)
+static uindex_t __OXTValueFindUniqueValueBucketForRemove(__OXTValue *p_value, hash_t p_hash)
 {
 	// Compute the number of buckets.
 	uindex_t t_capacity;
-	t_capacity = __kMCValueHashTableSizes[s_unique_value_capacity_idx];
+	t_capacity = __kOXTValueHashTableSizes[s_unique_value_capacity_idx];
 
 	// Fold the has code appropriately.
 	uindex_t t_h1;
 #if defined(__ARM__) && 0 // TODO
-	t_h1 = __MCHashFold(p_hash, s_unique_value_capacity_idx);
+	t_h1 = __OXTHashFold(p_hash, s_unique_value_capacity_idx);
 #else
 	t_h1 = p_hash % t_capacity;
 #endif
@@ -906,7 +906,7 @@ static uindex_t __MCValueFindUniqueValueBucketForRemove(__MCValue *p_value, hash
 	for(uindex_t i = 0; i < t_capacity; i++)
 	{
 		// Fetch the ptr to the bucket under consideration.
-		__MCUniqueValueBucket *t_bucket;
+		__OXTUniqueValueBucket *t_bucket;
 		t_bucket = &s_unique_values[t_probe];
 
 		// If we find an undefined entry, then the value isn't present so we are done.
@@ -931,16 +931,16 @@ static uindex_t __MCValueFindUniqueValueBucketForRemove(__MCValue *p_value, hash
 	return UINDEX_MAX;
 }
 
-static uindex_t __MCValueFindUniqueValueBucketAfterRehash(__MCValue *p_value, hash_t p_hash)
+static uindex_t __OXTValueFindUniqueValueBucketAfterRehash(__OXTValue *p_value, hash_t p_hash)
 {
 	// Compute the number of buckets.
 	uindex_t t_capacity;
-	t_capacity = __kMCValueHashTableSizes[s_unique_value_capacity_idx];
+	t_capacity = __kOXTValueHashTableSizes[s_unique_value_capacity_idx];
 
 	// Fold the has code appropriately.
 	uindex_t t_h1;
 #if defined(__ARM__) && 0 // TODO
-	t_h1 = __MCHashFold(p_hash, s_unique_value_capacity_idx);
+	t_h1 = __OXTHashFold(p_hash, s_unique_value_capacity_idx);
 #else
 	t_h1 = p_hash % t_capacity;
 #endif
@@ -953,7 +953,7 @@ static uindex_t __MCValueFindUniqueValueBucketAfterRehash(__MCValue *p_value, ha
 	for(uindex_t i = 0; i < t_capacity; i++)
 	{
 		// Fetch the ptr to the bucket under consideration.
-		__MCUniqueValueBucket *t_bucket;
+		__OXTUniqueValueBucket *t_bucket;
 		t_bucket = &s_unique_values[t_probe];
 
 		// If we find an undefined entry, then we are done.
@@ -974,7 +974,7 @@ static uindex_t __MCValueFindUniqueValueBucketAfterRehash(__MCValue *p_value, ha
 	return UINDEX_MAX;
 }
 
-static bool __MCValueRehashUniqueValues(index_t p_new_item_count)
+static bool __OXTValueRehashUniqueValues(index_t p_new_item_count)
 {
 	// Get the current capacity index.
 	uindex_t t_new_capacity_idx;
@@ -990,21 +990,21 @@ static bool __MCValueRehashUniqueValues(index_t p_new_item_count)
 		uindex_t t_new_capacity_req;
 		t_new_capacity_req = s_unique_value_count + p_new_item_count;
 		for(t_new_capacity_idx = 0;
-		    t_new_capacity_req > __kMCValueHashTableCapacities[t_new_capacity_idx];
+		    t_new_capacity_req > __kOXTValueHashTableCapacities[t_new_capacity_idx];
 		    ++t_new_capacity_idx);
 	}
 
 	// Fetch the old capacity and table.
 	uindex_t t_old_capacity;
-	__MCUniqueValueBucket *t_old_buckets;
-	t_old_capacity = __kMCValueHashTableSizes[s_unique_value_capacity_idx];
+	__OXTUniqueValueBucket *t_old_buckets;
+	t_old_capacity = __kOXTValueHashTableSizes[s_unique_value_capacity_idx];
 	t_old_buckets = s_unique_values;
 
 	// Create the new table.
 	uindex_t t_new_capacity;
-	__MCUniqueValueBucket *t_new_buckets;
-	t_new_capacity = __kMCValueHashTableSizes[t_new_capacity_idx];
-	if (!MCMemoryNewArray(t_new_capacity, t_new_buckets))
+	__OXTUniqueValueBucket *t_new_buckets;
+	t_new_capacity = __kOXTValueHashTableSizes[t_new_capacity_idx];
+	if (!OXTMemoryNewArray(t_new_capacity, t_new_buckets))
 		return false;
 
 	// Update the vars.
@@ -1019,10 +1019,10 @@ static bool __MCValueRehashUniqueValues(index_t p_new_item_count)
 		if (t_old_buckets[i] . value != UINTPTR_MIN && t_old_buckets[i] . value != UINTPTR_MAX)
 		{
 			uindex_t t_target_slot;
-			t_target_slot = __MCValueFindUniqueValueBucketAfterRehash((__MCValue *)t_old_buckets[i] . value, t_old_buckets[i] . hash);
+			t_target_slot = __OXTValueFindUniqueValueBucketAfterRehash((__OXTValue *)t_old_buckets[i] . value, t_old_buckets[i] . hash);
 
 			// This assertion should never trigger - something is very wrong if it does!
-			MCAssert(t_target_slot != UINDEX_MAX);
+			OXTAssert(t_target_slot != UINDEX_MAX);
 
 			s_unique_values[t_target_slot] . hash = t_old_buckets[i] . hash;
 			s_unique_values[t_target_slot] . value = t_old_buckets[i] . value;
@@ -1030,21 +1030,21 @@ static bool __MCValueRehashUniqueValues(index_t p_new_item_count)
 	}
 
 	// Delete the old table.
-	MCMemoryDeleteArray(t_old_buckets);
+	OXTMemoryDeleteArray(t_old_buckets);
 
 	// We are done!
 	return true;
 }
 
-static bool __MCValueInter(__MCValue *self, bool p_release, MCValueRef& r_unique_self)
+static bool __OXTValueInter(__OXTValue *self, bool p_release, OXTValueRef& r_unique_self)
 {
 	// Compute the hash code for the value.
 	hash_t t_hash;
-	t_hash = MCValueHash(self);
+	t_hash = OXTValueHash(self);
 
 	// See if the value is already in the table.
 	uindex_t t_target_slot;
-	t_target_slot = __MCValueFindUniqueValueBucket(self, t_hash);
+	t_target_slot = __OXTValueFindUniqueValueBucket(self, t_hash);
 
 	// If a slot wasn't found, then rehash.
 	// OXT-Beyond: also when a new value would need a bucket that was never used
@@ -1054,11 +1054,11 @@ static bool __MCValueInter(__MCValue *self, bool p_release, MCValueRef& r_unique
 	// isn't made again soon.
 	if (t_target_slot == UINDEX_MAX ||
 		(s_unique_values[t_target_slot] . value == UINTPTR_MIN &&
-			s_unique_value_used_count >= __kMCValueHashTableCapacities[s_unique_value_capacity_idx]))
+			s_unique_value_used_count >= __kOXTValueHashTableCapacities[s_unique_value_capacity_idx]))
 	{
 		// (Without memory for it, the table stays as it is.)
-		if (__MCValueRehashUniqueValues(index_t(1 + s_unique_value_count / 4)))
-			t_target_slot = __MCValueFindUniqueValueBucketAfterRehash(self, t_hash);
+		if (__OXTValueRehashUniqueValues(index_t(1 + s_unique_value_count / 4)))
+			t_target_slot = __OXTValueFindUniqueValueBucketAfterRehash(self, t_hash);
 	}
 
 	// If we still don't have a slot then just fail (this could happen if
@@ -1070,14 +1070,14 @@ static bool __MCValueInter(__MCValue *self, bool p_release, MCValueRef& r_unique
 	if (s_unique_values[t_target_slot] . value != UINTPTR_MIN &&
 		s_unique_values[t_target_slot] . value != UINTPTR_MAX)
 	{
-		if (p_release && (MCValueRef)s_unique_values[t_target_slot] . value == self)
+		if (p_release && (OXTValueRef)s_unique_values[t_target_slot] . value == self)
 			r_unique_self = self;
         else
         {
-            r_unique_self = MCValueRetain((MCValueRef)s_unique_values[t_target_slot] . value);
+            r_unique_self = OXTValueRetain((OXTValueRef)s_unique_values[t_target_slot] . value);
             
             if (p_release)
-                MCValueRelease(self);
+                OXTValueRelease(self);
         }
         
 		return true;
@@ -1085,10 +1085,10 @@ static bool __MCValueInter(__MCValue *self, bool p_release, MCValueRef& r_unique
 
 	// Otherwise we must first ensure we have an immutable version of the
 	// value and then insert it into the table.
-	if (!__MCValueImmutableCopy(self, p_release, self))
+	if (!__OXTValueImmutableCopy(self, p_release, self))
 		return false;
 
-	self -> flags |= kMCValueFlagIsInterred;
+	self -> flags |= kOXTValueFlagIsInterred;
 	if (s_unique_values[t_target_slot] . value == UINTPTR_MIN)
 		s_unique_value_used_count += 1;
 
@@ -1101,98 +1101,98 @@ static bool __MCValueInter(__MCValue *self, bool p_release, MCValueRef& r_unique
 	return true;
 }
 
-static void __MCValueUninter(__MCValue *self)
+static void __OXTValueUninter(__OXTValue *self)
 {
 	// Compute the hash code for the value.
 	hash_t t_hash;
-	t_hash = MCValueHash(self);
+	t_hash = OXTValueHash(self);
 
 	// Search for the value in the table.
 	uindex_t t_target_slot;
-	t_target_slot = __MCValueFindUniqueValueBucketForRemove(self, t_hash);
+	t_target_slot = __OXTValueFindUniqueValueBucketForRemove(self, t_hash);
 
 	// If we found it (we always should) then mark the bucket as deleted.
 	if (t_target_slot != UINDEX_MAX)
 	{
 		s_unique_values[t_target_slot] . hash = 0;
 		s_unique_values[t_target_slot] . value = (uintptr_t)UINTPTR_MAX;
-		self -> flags &= ~kMCValueFlagIsInterred;
+		self -> flags &= ~kOXTValueFlagIsInterred;
 		s_unique_value_count -= 1;
 
 		// TODO: Shrink the table if necessary (?)
 	}
 }
 
-bool __MCValueImmutableCopy(__MCValue *self, bool p_release, __MCValue*& r_new_value)
+bool __OXTValueImmutableCopy(__OXTValue *self, bool p_release, __OXTValue*& r_new_value)
 {
-	switch(__MCValueGetTypeCode(self))
+	switch(__OXTValueGetTypeCode(self))
 	{
-	case kMCValueTypeCodeString:
+	case kOXTValueTypeCodeString:
 	{
-		__MCString *t_new_value;
-		if (__MCStringImmutableCopy((__MCString *)self, p_release, t_new_value))
+		__OXTString *t_new_value;
+		if (__OXTStringImmutableCopy((__OXTString *)self, p_release, t_new_value))
 			return r_new_value = t_new_value, true;
 	}
 	return false;
 
-	case kMCValueTypeCodeArray:
+	case kOXTValueTypeCodeArray:
 	{
-		__MCArray *t_new_value;
-		if (__MCArrayImmutableCopy((__MCArray *)self, p_release, t_new_value))
+		__OXTArray *t_new_value;
+		if (__OXTArrayImmutableCopy((__OXTArray *)self, p_release, t_new_value))
 			return r_new_value = t_new_value, true;
 	}
 	return false;
 
-	case kMCValueTypeCodeList:
+	case kOXTValueTypeCodeList:
 	{
-		__MCList *t_new_value;
-		if (__MCListImmutableCopy((__MCList *)self, p_release, t_new_value))
+		__OXTList *t_new_value;
+		if (__OXTListImmutableCopy((__OXTList *)self, p_release, t_new_value))
 			return r_new_value = t_new_value, true;
 	}
 	return false;
 
-	case kMCValueTypeCodeSet:
+	case kOXTValueTypeCodeSet:
 	{
-		__MCSet *t_new_value;
-		if (__MCSetImmutableCopy((__MCSet *)self, p_release, t_new_value))
+		__OXTSet *t_new_value;
+		if (__OXTSetImmutableCopy((__OXTSet *)self, p_release, t_new_value))
 			return r_new_value = t_new_value, true;
 	}
 	return false;
 
-    case kMCValueTypeCodeData:
+    case kOXTValueTypeCodeData:
     {
-        __MCData *t_new_value;
-        if (__MCDataImmutableCopy((__MCData*)self, p_release, t_new_value))
+        __OXTData *t_new_value;
+        if (__OXTDataImmutableCopy((__OXTData*)self, p_release, t_new_value))
             return r_new_value = t_new_value, true;
     }
     return false;
             
-    case kMCValueTypeCodeProperList:
+    case kOXTValueTypeCodeProperList:
     {
-        __MCProperList *t_new_value;
-        if (__MCProperListImmutableCopy((__MCProperList*)self, p_release, t_new_value))
+        __OXTProperList *t_new_value;
+        if (__OXTProperListImmutableCopy((__OXTProperList*)self, p_release, t_new_value))
             return r_new_value = t_new_value, true;
     }
     return false;
 
-	case kMCValueTypeCodeCustom:
+	case kOXTValueTypeCodeCustom:
 	{
-		MCValueRef t_new_value;
-		MCTypeInfoRef t_typeinfo;
-		bool (*t_copy_func)(MCValueRef, bool, MCValueRef &);
-		t_typeinfo = __MCCustomValueResolveTypeInfo(self);
+		OXTValueRef t_new_value;
+		OXTTypeInfoRef t_typeinfo;
+		bool (*t_copy_func)(OXTValueRef, bool, OXTValueRef &);
+		t_typeinfo = __OXTCustomValueResolveTypeInfo(self);
 		t_copy_func = t_typeinfo -> custom . callbacks . copy;
 		if ((t_copy_func != NULL) ?
 		    t_copy_func (self, p_release, t_new_value) :
-		    __MCCustomDefaultCopy (self, p_release, t_new_value))
-			return r_new_value = (__MCValue *) t_new_value, true;
+		    __OXTCustomDefaultCopy (self, p_release, t_new_value))
+			return r_new_value = (__OXTValue *) t_new_value, true;
 	}
 	return false;
             
-    case kMCValueTypeCodeRecord:
+    case kOXTValueTypeCodeRecord:
     {
-        __MCRecord *t_new_value;
-        if (__MCRecordImmutableCopy((__MCRecord*)self, p_release, t_new_value))
+        __OXTRecord *t_new_value;
+        if (__OXTRecordImmutableCopy((__OXTRecord*)self, p_release, t_new_value))
             return r_new_value = t_new_value, true;
     }
     return false;
@@ -1202,7 +1202,7 @@ bool __MCValueImmutableCopy(__MCValue *self, bool p_release, __MCValue*& r_new_v
 	}
 
 	if (!p_release)
-		MCValueRetain(self);
+		OXTValueRetain(self);
 
 	r_new_value = self;
 
@@ -1211,59 +1211,59 @@ bool __MCValueImmutableCopy(__MCValue *self, bool p_release, __MCValue*& r_new_v
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCBooleanCreateWithBool(bool p_value, MCBooleanRef& r_boolean)
+OXT_DLLEXPORT_DEF
+bool OXTBooleanCreateWithBool(bool p_value, OXTBooleanRef& r_boolean)
 {
-    r_boolean = MCValueRetain(p_value ? kMCTrue : kMCFalse);
+    r_boolean = OXTValueRetain(p_value ? kOXTTrue : kOXTFalse);
     return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF MCNullRef kMCNull;
-MC_DLLEXPORT_DEF MCBooleanRef kMCTrue;
-MC_DLLEXPORT_DEF MCBooleanRef kMCFalse;
+OXT_DLLEXPORT_DEF OXTNullRef kOXTNull;
+OXT_DLLEXPORT_DEF OXTBooleanRef kOXTTrue;
+OXT_DLLEXPORT_DEF OXTBooleanRef kOXTFalse;
 
-bool __MCValueInitialize(void)
+bool __OXTValueInitialize(void)
 {
-    if (!MCMemoryNewArray(kMCValuePoolCount, s_value_pools))
+    if (!OXTMemoryNewArray(kOXTValuePoolCount, s_value_pools))
         return false;
 
     // OXT-Beyond: a pool takes 32 values. None when a tool watches the memory,
     // which would see no use of a freed value while it is here.
-    if (!MCMemoryIsWatched())
-        for(uindex_t i = 0; i < kMCValuePoolCount; i++)
+    if (!OXTMemoryIsWatched())
+        for(uindex_t i = 0; i < kOXTValuePoolCount; i++)
             s_value_pools[i] . room = 32;
     
-	if (!__MCValueCreate(kMCValueTypeCodeNull, kMCNull))
+	if (!__OXTValueCreate(kOXTValueTypeCodeNull, kOXTNull))
 		return false;
 
-	if (!__MCValueCreate(kMCValueTypeCodeBoolean, kMCTrue))
+	if (!__OXTValueCreate(kOXTValueTypeCodeBoolean, kOXTTrue))
 		return false;
 	
-	if (!__MCValueCreate(kMCValueTypeCodeBoolean, kMCFalse))
+	if (!__OXTValueCreate(kOXTValueTypeCodeBoolean, kOXTFalse))
 		return false;
 
-	if (!__MCValueRehashUniqueValues(1))
+	if (!__OXTValueRehashUniqueValues(1))
 		return false;
     
 	return true;
 }
 
-void __MCValueFinalize(void)
+void __OXTValueFinalize(void)
 {
     // First delete the constant valuerefs.
-    MCValueRelease(kMCFalse);
-    kMCFalse = nil;
+    OXTValueRelease(kOXTFalse);
+    kOXTFalse = nil;
     
-    MCValueRelease(kMCTrue);
-    kMCTrue = nil;
+    OXTValueRelease(kOXTTrue);
+    kOXTTrue = nil;
     
-    MCValueRelease(kMCNull);
-    kMCNull = nil;
+    OXTValueRelease(kOXTNull);
+    kOXTNull = nil;
     
     // Next delete the unique value array.
-    MCMemoryDeleteArray(s_unique_values);
+    OXTMemoryDeleteArray(s_unique_values);
     s_unique_values = nil;
     s_unique_value_count = 0;
     s_unique_value_used_count = 0;
@@ -1271,16 +1271,16 @@ void __MCValueFinalize(void)
     
     // Make sure to delete the value pools last, as they need to be around until
     // all other valuerefs have been deleted.
-    for(uindex_t i = 0; i < kMCValuePoolCount; i++)
+    for(uindex_t i = 0; i < kOXTValuePoolCount; i++)
         while(s_value_pools[i] . values != nil)
         {
-            __MCFreedValue *t_value;
+            __OXTFreedValue *t_value;
             t_value = s_value_pools[i] . values;
             
 			s_value_pools[i] . values = t_value -> next;
-            MCMemoryDelete(t_value);
+            OXTMemoryDelete(t_value);
         }
-	MCMemoryDeleteArray(s_value_pools);
+	OXTMemoryDeleteArray(s_value_pools);
     s_value_pools = nil;
 }
 

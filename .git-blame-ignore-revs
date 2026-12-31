@@ -1,0 +1,6 @@
+# Commits that changed how lines are written and not what they do. GitHub's
+# blame leaves them out; for a clone:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# The engine's names begin with OXT, not MC (docs/development/engine-names.md)
+eeaa84eb39beb14edfbb26e4291fa1b2fad5d108

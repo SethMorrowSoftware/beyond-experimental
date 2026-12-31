@@ -282,12 +282,12 @@ class Elf(Read):
         for wide in (True, False):
             for order in '<>':
                 info = self.read(make_elf(
-                    exports=['getXtable', ('MCStringCreate', WEAK)], hidden=['nobody_else'], wide=wide, order=order,
+                    exports=['getXtable', ('OXTStringCreate', WEAK)], hidden=['nobody_else'], wide=wide, order=order,
                     needed=['libm.so.6', 'libc.so.6', 'libX11.so.6'],
                     imports=[('libm.so.6', 'GLIBC_2.29', 'pow'), ('libc.so.6', 'GLIBC_2.4', '__stack_chk_fail'),
                              ('libc.so.6', 'GLIBC_2.17', 'secure_getenv'), ('', '', 'XOpenDisplay'),
                              ('', '', '__gmon_start__', WEAK), ('libc.so.6', 'GLIBC_2.4', 'cxa', WEAK)]))
-                self.assertEqual(info.exports, {'getXtable', 'MCStringCreate'})
+                self.assertEqual(info.exports, {'getXtable', 'OXTStringCreate'})
                 self.assertEqual(info.imports, {
                     'libm.so.6': {'pow@GLIBC_2.29'}, 'libX11.so.6': set(),
                     'libc.so.6': {'__stack_chk_fail@GLIBC_2.4', 'secure_getenv@GLIBC_2.17', 'cxa@GLIBC_2.4 (weak)'},
@@ -329,11 +329,11 @@ class MachO(Read):
         for cpu in CPUS:
             for trie in ('LC_DYLD_EXPORTS_TRIE', 'LC_DYLD_INFO_ONLY', None):
                 info = self.read(make_macho(
-                    cpu, exports=['MCStringCreate', 'MCStringCopy', 'MCString', '_ZN3icu7ToUpperE'], hidden=['nobody_else'],
+                    cpu, exports=['OXTStringCreate', 'OXTStringCopy', 'OXTString', '_ZN3icu7ToUpperE'], hidden=['nobody_else'],
                     trie=trie, libraries=self.LIBRARIES,
                     imports=[('/usr/lib/libSystem.B.dylib', 'malloc'), ('/usr/lib/libSystem.B.dylib', 'renamex_np', WEAK),
                              (None, 'found_anywhere')]))
-                self.assertEqual(info.exports, {'MCStringCreate', 'MCStringCopy', 'MCString', '_ZN3icu7ToUpperE'})
+                self.assertEqual(info.exports, {'OXTStringCreate', 'OXTStringCopy', 'OXTString', '_ZN3icu7ToUpperE'})
                 self.assertEqual(info.imports, {
                     '/usr/lib/libSystem.B.dylib': {'malloc', 'renamex_np (weak)'},
                     '/System/Library/Frameworks/AVKit.framework/AVKit (weak)': set(), '': {'found_anywhere'}})

@@ -79,7 +79,7 @@ protected:
 		m_library . close_class = CloseClass;
 	}
 
-	MCWin32ThemeLibrary m_library = {};
+	OXTWin32ThemeLibrary m_library = {};
 };
 
 } // anonymous namespace
@@ -87,20 +87,20 @@ protected:
 TEST_F(ClassesOfAStyle, EachIsOpenedOnceAndClosedOnce)
 {
 	{
-		MCWin32ThemeClasses t_classes(&m_library);
+		OXTWin32ThemeClasses t_classes(&m_library);
 		EXPECT_TRUE(s_opened . empty()) << "before one was asked for";
 
 		std::set<HTHEME> t_found;
 		for (int t_round = 0; t_round < 2; t_round++)
-			for (int i = 0; i < kMCWin32ThemeClassCount; i++)
-				t_found . insert(t_classes . Get(MCWin32ThemeClass(i)));
-		EXPECT_EQ(size_t(kMCWin32ThemeClassCount), t_found . size());
-		EXPECT_EQ(size_t(kMCWin32ThemeClassCount), s_opened . size());
+			for (int i = 0; i < kOXTWin32ThemeClassCount; i++)
+				t_found . insert(t_classes . Get(OXTWin32ThemeClass(i)));
+		EXPECT_EQ(size_t(kOXTWin32ThemeClassCount), t_found . size());
+		EXPECT_EQ(size_t(kOXTWin32ThemeClassCount), s_opened . size());
 
 		// Windows has another style now
 		t_classes . Close();
 		EXPECT_TRUE(s_open . empty());
-		EXPECT_EQ(0u, t_found . count(t_classes . Get(kMCWin32ThemeClassTrackbar))) << "a class of the style before";
+		EXPECT_EQ(0u, t_found . count(t_classes . Get(kOXTWin32ThemeClassTrackbar))) << "a class of the style before";
 		EXPECT_EQ(L"Trackbar", s_opened . back());
 	}
 	EXPECT_TRUE(s_open . empty()) << "when the theme goes";
@@ -109,22 +109,22 @@ TEST_F(ClassesOfAStyle, EachIsOpenedOnceAndClosedOnce)
 // The user can turn the style on later
 TEST_F(ClassesOfAStyle, WithoutAStyleTheyAreAskedForAgain)
 {
-	MCWin32ThemeClasses t_classes(&m_library);
+	OXTWin32ThemeClasses t_classes(&m_library);
 	s_has_a_style = false;
-	EXPECT_EQ(NULL, t_classes . Get(kMCWin32ThemeClassButton));
+	EXPECT_EQ(NULL, t_classes . Get(kOXTWin32ThemeClassButton));
 	s_has_a_style = true;
-	EXPECT_NE(HTHEME(NULL), t_classes . Get(kMCWin32ThemeClassButton));
+	EXPECT_NE(HTHEME(NULL), t_classes . Get(kOXTWin32ThemeClassButton));
 }
 
 TEST_F(ClassesOfAStyle, NothingDrawsWhatHasNoClass)
 {
-	MCWin32ThemeClasses t_classes(&m_library);
-	EXPECT_EQ(NULL, t_classes . Get(MCWin32ThemeGetClassOf(WTHEME_TYPE_PULLDOWN)));
-	EXPECT_EQ(NULL, t_classes . Get(MCWin32ThemeGetClassOf(WTHEME_TYPE_MENU)));
+	OXTWin32ThemeClasses t_classes(&m_library);
+	EXPECT_EQ(NULL, t_classes . Get(OXTWin32ThemeGetClassOf(WTHEME_TYPE_PULLDOWN)));
+	EXPECT_EQ(NULL, t_classes . Get(OXTWin32ThemeGetClassOf(WTHEME_TYPE_MENU)));
 	EXPECT_TRUE(s_opened . empty());
 
-	MCWin32ThemeClasses t_without_library(nullptr);
-	EXPECT_EQ(NULL, t_without_library . Get(kMCWin32ThemeClassButton));
+	OXTWin32ThemeClasses t_without_library(nullptr);
+	EXPECT_EQ(NULL, t_without_library . Get(kOXTWin32ThemeClassButton));
 }
 
 TEST_F(ClassesOfAStyle, TheirNames)
@@ -148,8 +148,8 @@ TEST_F(ClassesOfAStyle, TheirNames)
 	};
 	for (const auto& t_control : kControls)
 	{
-		MCWin32ThemeClasses t_classes(&m_library);
-		t_classes . Get(MCWin32ThemeGetClassOf(t_control . type));
+		OXTWin32ThemeClasses t_classes(&m_library);
+		t_classes . Get(OXTWin32ThemeGetClassOf(t_control . type));
 		EXPECT_EQ(t_control . name, s_opened . back()) << "of the control " << t_control . type;
 	}
 }
@@ -157,9 +157,9 @@ TEST_F(ClassesOfAStyle, TheirNames)
 // (Every Windows since XP has it)
 TEST(windows_theme, the_library_is_there)
 {
-	const MCWin32ThemeLibrary *t_library = MCWin32ThemeGetLibrary();
+	const OXTWin32ThemeLibrary *t_library = OXTWin32ThemeGetLibrary();
 	ASSERT_NE(nullptr, t_library);
-	EXPECT_EQ(t_library, MCWin32ThemeGetLibrary());
+	EXPECT_EQ(t_library, OXTWin32ThemeGetLibrary());
 	EXPECT_NE(nullptr, t_library -> open_class);
 	EXPECT_NE(nullptr, t_library -> close_class);
 	EXPECT_NE(nullptr, t_library -> draw_background);
@@ -176,12 +176,12 @@ namespace
 // "part state", or "" for what the style does not draw
 std::string PartAndState(Widget_Type p_type, uint4 p_state, Widget_Part p_part = WTHEME_PART_UNDEFINED)
 {
-	MCWidgetInfo t_info = {};
+	OXTWidgetInfo t_info = {};
 	t_info . type = p_type;
 	t_info . state = p_state;
 	t_info . part = p_part;
 	int4 t_part, t_state;
-	if (!MCWin32ThemeGetPartAndState(t_info, t_part, t_state))
+	if (!OXTWin32ThemeGetPartAndState(t_info, t_part, t_state))
 		return "";
 	return std::to_string(t_part) + " " + std::to_string(t_state);
 }
@@ -280,14 +280,14 @@ TEST(windows_theme, what_is_drawn_in_its_parts_has_no_number)
 namespace
 {
 
-class ScreenWithAppearance : public MCUIDC
+class ScreenWithAppearance : public OXTUIDC
 {
 public:
 	bool is_dark = true;
 
-	void getsystemappearance(MCSystemAppearance& r_appearance) override
+	void getsystemappearance(OXTSystemAppearance& r_appearance) override
 	{
-		r_appearance = is_dark ? kMCSystemAppearanceDark : kMCSystemAppearanceLight;
+		r_appearance = is_dark ? kOXTSystemAppearanceDark : kOXTSystemAppearanceLight;
 	}
 };
 
@@ -300,12 +300,12 @@ protected:
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		delete MCscreen;
+		delete OXTscreen;
 		m_screen = new ScreenWithAppearance;
-		MCScreenReplace(m_screen);
-		MCscreen -> background_pixel . red = MCscreen -> background_pixel . green = MCscreen -> background_pixel . blue = 0x2020;
-		MCscreen -> gray_pixel . red = MCscreen -> gray_pixel . green = MCscreen -> gray_pixel . blue = 0x8989;
-		m_dc = new MCGraphicsContext(kWidth, kHeight, kWidth * sizeof(uint32_t), m_pixels, true);
+		OXTScreenReplace(m_screen);
+		OXTscreen -> background_pixel . red = OXTscreen -> background_pixel . green = OXTscreen -> background_pixel . blue = 0x2020;
+		OXTscreen -> gray_pixel . red = OXTscreen -> gray_pixel . green = OXTscreen -> gray_pixel . blue = 0x8989;
+		m_dc = new OXTGraphicsContext(kWidth, kHeight, kWidth * sizeof(uint32_t), m_pixels, true);
 	}
 
 	void TearDown() override
@@ -325,17 +325,17 @@ protected:
 		return t_pixel & 0xff;
 	}
 
-	bool draw(Widget_Type p_type, uint4 p_state, const MCRectangle& p_rect, Widget_Part p_part = WTHEME_PART_UNDEFINED)
+	bool draw(Widget_Type p_type, uint4 p_state, const OXTRectangle& p_rect, Widget_Part p_part = WTHEME_PART_UNDEFINED)
 	{
-		MCWidgetInfo t_info = {};
+		OXTWidgetInfo t_info = {};
 		t_info . type = p_type;
 		t_info . state = p_state;
 		t_info . part = p_part;
-		return MCWin32ThemeDrawDark(m_dc, t_info, p_rect);
+		return OXTWin32ThemeDrawDark(m_dc, t_info, p_rect);
 	}
 
 	ScreenWithAppearance *m_screen;
-	MCGraphicsContext *m_dc;
+	OXTGraphicsContext *m_dc;
 	uint32_t m_pixels[kWidth * kHeight] = {};
 };
 
@@ -344,40 +344,40 @@ protected:
 TEST_F(DrawnByTheEngine, OnlyInTheDarkAppearance)
 {
 	m_screen -> is_dark = false;
-	EXPECT_FALSE(draw(WTHEME_TYPE_PUSHBUTTON, 0, MCU_make_rect(0, 0, 40, 20)));
+	EXPECT_FALSE(draw(WTHEME_TYPE_PUSHBUTTON, 0, OXTU_make_rect(0, 0, 40, 20)));
 	EXPECT_EQ(-1, grey_at(10, 10));
 
 	m_screen -> is_dark = true;
-	EXPECT_TRUE(draw(WTHEME_TYPE_PUSHBUTTON, 0, MCU_make_rect(0, 0, 40, 20)));
+	EXPECT_TRUE(draw(WTHEME_TYPE_PUSHBUTTON, 0, OXTU_make_rect(0, 0, 40, 20)));
 	EXPECT_EQ(0x89, grey_at(0, 10)) << "its border";
 	EXPECT_EQ(0x20, grey_at(10, 10));
 	EXPECT_EQ(-1, grey_at(50, 10));
 
 	// Windows' own are good enough in a dark window
-	EXPECT_FALSE(draw(WTHEME_TYPE_CHECKBOX, 0, MCU_make_rect(0, 0, 13, 13)));
-	EXPECT_FALSE(draw(WTHEME_TYPE_TEXTFIELD_FRAME, 0, MCU_make_rect(0, 0, 40, 20)));
+	EXPECT_FALSE(draw(WTHEME_TYPE_CHECKBOX, 0, OXTU_make_rect(0, 0, 13, 13)));
+	EXPECT_FALSE(draw(WTHEME_TYPE_TEXTFIELD_FRAME, 0, OXTU_make_rect(0, 0, 40, 20)));
 }
 
 TEST_F(DrawnByTheEngine, AScrollbar)
 {
 	// The thumb is a little narrower than its track
-	draw(WTHEME_TYPE_SCROLLBAR_TRACK_VERTICAL, 0, MCU_make_rect(0, 0, 16, 40));
-	draw(WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL, 0, MCU_make_rect(0, 10, 16, 20));
+	draw(WTHEME_TYPE_SCROLLBAR_TRACK_VERTICAL, 0, OXTU_make_rect(0, 0, 16, 40));
+	draw(WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL, 0, OXTU_make_rect(0, 10, 16, 20));
 	EXPECT_EQ(0x17, grey_at(8, 5));
 	EXPECT_EQ(0x17, grey_at(0, 20));
 	EXPECT_EQ(0x4D, grey_at(1, 20));
 	EXPECT_EQ(0x4D, grey_at(14, 20));
 	EXPECT_EQ(0x17, grey_at(15, 20));
 
-	draw(WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL, kHover, MCU_make_rect(0, 10, 16, 20));
+	draw(WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL, kHover, OXTU_make_rect(0, 10, 16, 20));
 	EXPECT_EQ(0x7A, grey_at(8, 20));
-	draw(WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL, kPressed, MCU_make_rect(0, 10, 16, 20));
+	draw(WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL, kPressed, OXTU_make_rect(0, 10, 16, 20));
 	EXPECT_EQ(0x9E, grey_at(8, 20));
-	draw(WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL, kDisabled | kPressed, MCU_make_rect(0, 10, 16, 20));
+	draw(WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL, kDisabled | kPressed, OXTU_make_rect(0, 10, 16, 20));
 	EXPECT_EQ(0x30, grey_at(8, 20));
 
 	// There is nothing on it
-	EXPECT_TRUE(draw(WTHEME_TYPE_SCROLLBAR_GRIPPER_VERTICAL, 0, MCU_make_rect(4, 16, 8, 8)));
+	EXPECT_TRUE(draw(WTHEME_TYPE_SCROLLBAR_GRIPPER_VERTICAL, 0, OXTU_make_rect(4, 16, 8, 8)));
 	EXPECT_EQ(0x30, grey_at(8, 20));
 }
 
@@ -397,7 +397,7 @@ TEST_F(DrawnByTheEngine, ArrowsPointWhereTheyGo)
 	};
 	for (const auto& t_arrow : kArrows)
 	{
-		draw(t_arrow . type, 0, MCU_make_rect(0, 0, 20, 20), t_arrow . part);
+		draw(t_arrow . type, 0, OXTU_make_rect(0, 0, 20, 20), t_arrow . part);
 		int t_back = grey_at(2, 2);
 
 		// How far its middle line goes to each side, and how wide it is there
@@ -412,7 +412,7 @@ TEST_F(DrawnByTheEngine, ArrowsPointWhereTheyGo)
 	}
 
 	// A very small button has none
-	draw(WTHEME_TYPE_SCROLLBAR_BUTTON_UP, 0, MCU_make_rect(0, 0, 7, 7));
+	draw(WTHEME_TYPE_SCROLLBAR_BUTTON_UP, 0, OXTU_make_rect(0, 0, 7, 7));
 	for (int y = 0; y < 7; y++)
 		for (int x = 0; x < 7; x++)
 			EXPECT_EQ(0x17, grey_at(x, y));
@@ -421,9 +421,9 @@ TEST_F(DrawnByTheEngine, ArrowsPointWhereTheyGo)
 // The chosen tab opens into the pane
 TEST_F(DrawnByTheEngine, Tabs)
 {
-	draw(WTHEME_TYPE_TABPANE, 0, MCU_make_rect(0, 19, 60, 21));
-	draw(WTHEME_TYPE_TAB, 0, MCU_make_rect(0, 0, 20, 20));
-	draw(WTHEME_TYPE_TAB, kHilited, MCU_make_rect(20, 0, 20, 20));
+	draw(WTHEME_TYPE_TABPANE, 0, OXTU_make_rect(0, 19, 60, 21));
+	draw(WTHEME_TYPE_TAB, 0, OXTU_make_rect(0, 0, 20, 20));
+	draw(WTHEME_TYPE_TAB, kHilited, OXTU_make_rect(20, 0, 20, 20));
 	EXPECT_EQ(0x2D, grey_at(10, 10));
 	EXPECT_EQ(0x89, grey_at(10, 18));
 	EXPECT_EQ(0x89, grey_at(10, 19));
@@ -436,10 +436,10 @@ TEST_F(DrawnByTheEngine, Tabs)
 // An option menu keeps 20 pixels free for its arrow, and a combo box as many as it is high
 TEST_F(DrawnByTheEngine, ButtonsOfMenusHaveAnArrow)
 {
-	draw(WTHEME_TYPE_OPTIONBUTTON, 0, MCU_make_rect(0, 0, 60, 20));
+	draw(WTHEME_TYPE_OPTIONBUTTON, 0, OXTU_make_rect(0, 0, 60, 20));
 	EXPECT_EQ(0xC8, grey_at(49, 9));
 	EXPECT_EQ(0x20, grey_at(30, 9));
-	draw(WTHEME_TYPE_COMBO, kDisabled, MCU_make_rect(0, 0, 60, 32));
+	draw(WTHEME_TYPE_COMBO, kDisabled, OXTU_make_rect(0, 0, 60, 32));
 	EXPECT_EQ(0x70, grey_at(44, 15));
 	EXPECT_EQ(0x20, grey_at(55, 15));
 }
@@ -448,8 +448,8 @@ TEST_F(DrawnByTheEngine, ButtonsOfMenusHaveAnArrow)
 
 TEST_F(DrawnByTheEngine, MenusAreDarkOrLight)
 {
-	MCNativeTheme t_theme;
-	const MCRectangle t_menu = MCU_make_rect(0, 0, 60, 40);
+	OXTNativeTheme t_theme;
+	const OXTRectangle t_menu = OXTU_make_rect(0, 0, 60, 40);
 
 	EXPECT_TRUE(t_theme . drawmenubackground(m_dc, t_menu, t_menu, false));
 	EXPECT_EQ(0x40, grey_at(0, 20));
@@ -465,10 +465,10 @@ TEST_F(DrawnByTheEngine, MenusAreDarkOrLight)
 
 TEST_F(DrawnByTheEngine, ItemsOfMenus)
 {
-	MCNativeTheme t_theme;
-	const MCRectangle t_item = MCU_make_rect(0, 0, 60, 20);
+	OXTNativeTheme t_theme;
+	const OXTRectangle t_item = OXTU_make_rect(0, 0, 60, 20);
 
-	MCButton *t_button = new MCButton;
+	OXTButton *t_button = new OXTButton;
 	t_button -> setrect(t_item);
 	t_button -> setmenucontrol(MENUCONTROL_ITEM);
 	EXPECT_TRUE(t_theme . drawmenuitembackground(m_dc, t_item, t_button));
@@ -493,7 +493,7 @@ TEST_F(DrawnByTheEngine, ItemsOfMenus)
 
 TEST_F(DrawnByTheEngine, ColorsOfMenus)
 {
-	MCNativeTheme t_theme;
+	OXTNativeTheme t_theme;
 	const struct { Widget_Color which; const char *dark; const char *light; } kColors[] =
 	{
 		{ WCOLOR_TEXT, "255,255,255", "0,0,0" },
@@ -503,13 +503,13 @@ TEST_F(DrawnByTheEngine, ColorsOfMenus)
 	};
 	for (const auto& t_color : kColors)
 	{
-		MCAutoStringRef t_dark, t_light;
+		OXTAutoStringRef t_dark, t_light;
 		m_screen -> is_dark = true;
 		t_theme . getmenucolor(t_color . which, &t_dark);
-		EXPECT_TRUE(MCStringIsEqualToCString(*t_dark, t_color . dark, kMCStringOptionCompareExact)) << t_color . dark;
+		EXPECT_TRUE(OXTStringIsEqualToCString(*t_dark, t_color . dark, kOXTStringOptionCompareExact)) << t_color . dark;
 		m_screen -> is_dark = false;
 		t_theme . getmenucolor(t_color . which, &t_light);
-		EXPECT_TRUE(MCStringIsEqualToCString(*t_light, t_color . light, kMCStringOptionCompareExact)) << t_color . light;
+		EXPECT_TRUE(OXTStringIsEqualToCString(*t_light, t_color . light, kOXTStringOptionCompareExact)) << t_color . light;
 	}
 }
 

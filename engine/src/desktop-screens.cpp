@@ -40,39 +40,39 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCScreenDC::platform_displayinfocacheable(void)
+bool OXTScreenDC::platform_displayinfocacheable(void)
 {
 	return true;
 }
 
 // IM-2013-08-01: [[ ResIndependence ]] refactored methods that return device coordinates
-uint16_t MCScreenDC::platform_getwidth(void)
+uint16_t OXTScreenDC::platform_getwidth(void)
 {
-	MCRectangle t_viewport;
-	MCPlatformGetScreenViewport(0, t_viewport);
+	OXTRectangle t_viewport;
+	OXTPlatformGetScreenViewport(0, t_viewport);
 	return t_viewport . width;
 }
 
-uint16_t MCScreenDC::platform_getheight(void)
+uint16_t OXTScreenDC::platform_getheight(void)
 {
-	MCRectangle t_viewport;
-	MCPlatformGetScreenViewport(0, t_viewport);
+	OXTRectangle t_viewport;
+	OXTPlatformGetScreenViewport(0, t_viewport);
 	return t_viewport . height;
 }
 
-bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_displays)
+bool OXTScreenDC::platform_getdisplays(bool p_effective, OXTDisplayList& x_displays)
 {
 	uindex_t t_count;
 	t_count = 0;
-	MCPlatformGetScreenCount(t_count);
+	OXTPlatformGetScreenCount(t_count);
 
 	for (uindex_t i = 0; i < t_count; i++)
 	{
-		MCRectangle t_viewport, t_workarea;
-		MCPlatformGetScreenViewport(i, t_viewport);
-		MCPlatformGetScreenWorkarea(i, t_workarea);
-		MCGFloat t_scale;
-		MCPlatformGetScreenPixelScale(i, t_scale);
+		OXTRectangle t_viewport, t_workarea;
+		OXTPlatformGetScreenViewport(i, t_viewport);
+		OXTPlatformGetScreenWorkarea(i, t_workarea);
+		OXTGFloat t_scale;
+		OXTPlatformGetScreenPixelScale(i, t_scale);
 		x_displays . add(t_viewport, t_workarea, t_scale);
 	}
 
@@ -81,61 +81,61 @@ bool MCScreenDC::platform_getdisplays(bool p_effective, MCDisplayList& x_display
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformHandleScreenParametersChanged(void)
+void OXTPlatformHandleScreenParametersChanged(void)
 {
-	// It is possible for this notification to be sent *before* MCscreen has
+	// It is possible for this notification to be sent *before* OXTscreen has
 	// been initialized. In this case, we do nothing (the screen info is fetched
-	// on first use so there's no need to do anything before MCscreen is
+	// on first use so there's no need to do anything before OXTscreen is
 	// initialized).
-	if (MCscreen == nil)
+	if (OXTscreen == nil)
 		return;
 	
 	// IM-2014-01-28: [[ HiDPI ]] Use updatedisplayinfo() method to update & compare display details
 	bool t_changed;
 	t_changed = false;
-	MCscreen->updatedisplayinfo(t_changed);
+	OXTscreen->updatedisplayinfo(t_changed);
 	
-	MCscreen -> placebackdrop();
+	OXTscreen -> placebackdrop();
 	
 	// Post a desktop changed message.
-	MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_desktop_changed);
+	OXTscreen -> delaymessage(OXTDefaultStackGet() -> getcurcard(), OXTM_desktop_changed);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCResPlatformInitPixelScaling(void)
+void OXTResPlatformInitPixelScaling(void)
 {
 }
 
-bool MCResPlatformSupportsPixelScaling(void)
-{
-	return true;
-}
-
-bool MCResPlatformCanChangePixelScaling(void)
+bool OXTResPlatformSupportsPixelScaling(void)
 {
 	return true;
 }
 
-bool MCResPlatformCanSetPixelScale(void)
+bool OXTResPlatformCanChangePixelScaling(void)
+{
+	return true;
+}
+
+bool OXTResPlatformCanSetPixelScale(void)
 {
 	return false;
 }
 
-MCGFloat MCResPlatformGetDefaultPixelScale(void)
+OXTGFloat OXTResPlatformGetDefaultPixelScale(void)
 {
 	return 1.0f;
 }
 
 // IM-2014-03-14: [[ HiDPI ]] UI scale is 1.0 on OSX
-MCGFloat MCResPlatformGetUIDeviceScale(void)
+OXTGFloat OXTResPlatformGetUIDeviceScale(void)
 {
 	return 1.0;
 }
 
 // IM-2014-01-30: [[ HiDPI ]] Reopen windows when usePixelScale is changed
-void MCResPlatformHandleScaleChange(void)
+void OXTResPlatformHandleScaleChange(void)
 {
 	// Global use-pixel-scaling value has been updated, so now we just need to reopen any open stack windows
-	MCOpenStacksReopenWindows();
+	OXTOpenStacksReopenWindows();
 }

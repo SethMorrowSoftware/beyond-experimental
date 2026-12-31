@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_TEMPLATE_OBJECTS__
-#define __MC_TEMPLATE_OBJECTS__
+#ifndef __OXT_TEMPLATE_OBJECTS__
+#define __OXT_TEMPLATE_OBJECTS__
 
 #include "objdefs.h"
 #include "parsedef.h"
@@ -31,55 +31,55 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCTemplatesInitialize(void);
+void OXTTemplatesInitialize(void);
 
 // Makes them. The templateEPS has its size from the screen, so it comes when that is open
-void MCTemplatesOpen(void);
-void MCTemplatesOpenWithScreen(void);
+void OXTTemplatesOpen(void);
+void OXTTemplatesOpenWithScreen(void);
 
 // After the stacks have closed and before the screen does
-void MCTemplatesClose(void);
+void OXTTemplatesClose(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStack *MCTemplatesGetStack(void);
-MCCard *MCTemplatesGetCard(void);
-MCGroup *MCTemplatesGetGroup(void);
-MCButton *MCTemplatesGetButton(void);
-MCField *MCTemplatesGetField(void);
-MCImage *MCTemplatesGetImage(void);
-MCGraphic *MCTemplatesGetGraphic(void);
-MCScrollbar *MCTemplatesGetScrollbar(void);
-MCPlayer *MCTemplatesGetPlayer(void);
-MCEPS *MCTemplatesGetEPS(void);
-MCAudioClip *MCTemplatesGetAudioClip(void);
-MCVideoClip *MCTemplatesGetVideoClip(void);
+OXTStack *OXTTemplatesGetStack(void);
+OXTCard *OXTTemplatesGetCard(void);
+OXTGroup *OXTTemplatesGetGroup(void);
+OXTButton *OXTTemplatesGetButton(void);
+OXTField *OXTTemplatesGetField(void);
+OXTImage *OXTTemplatesGetImage(void);
+OXTGraphic *OXTTemplatesGetGraphic(void);
+OXTScrollbar *OXTTemplatesGetScrollbar(void);
+OXTPlayer *OXTTemplatesGetPlayer(void);
+OXTEPS *OXTTemplatesGetEPS(void);
+OXTAudioClip *OXTTemplatesGetAudioClip(void);
+OXTVideoClip *OXTTemplatesGetVideoClip(void);
 
 // The reset command: has a new one made in place of what scripts have changed. Nothing for
 // what is not the type of a template object
-void MCTemplatesReset(Reset_type p_type);
+void OXTTemplatesReset(Reset_type p_type);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Which object is the template of each type now. Only what makes and deletes them
 // (templateobjects-make.cpp) asks for all of it: everything else asks for one, above
-struct MCTemplatesState
+struct OXTTemplatesState
 {
-	MCStack *stack = nil;
-	MCCard *card = nil;
-	MCGroup *group = nil;
-	MCButton *button = nil;
-	MCField *field = nil;
-	MCImage *image = nil;
-	MCGraphic *graphic = nil;
-	MCScrollbar *scrollbar = nil;
-	MCPlayer *player = nil;
-	MCEPS *eps = nil;
-	MCAudioClip *audio_clip = nil;
-	MCVideoClip *video_clip = nil;
+	OXTStack *stack = nil;
+	OXTCard *card = nil;
+	OXTGroup *group = nil;
+	OXTButton *button = nil;
+	OXTField *field = nil;
+	OXTImage *image = nil;
+	OXTGraphic *graphic = nil;
+	OXTScrollbar *scrollbar = nil;
+	OXTPlayer *player = nil;
+	OXTEPS *eps = nil;
+	OXTAudioClip *audio_clip = nil;
+	OXTVideoClip *video_clip = nil;
 };
 
-MCTemplatesState& MCTemplatesGetState(void);
+OXTTemplatesState& OXTTemplatesGetState(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

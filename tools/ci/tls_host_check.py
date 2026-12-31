@@ -25,7 +25,7 @@ certificate has.
 The engine checks the server's host name after SSL_connect has finished
 (post_connection_check, engine/src/opensslsocket.cpp). When that happened
 inside a read the script had asked for (`read from socket ... with
-message`, the doread flag), MCSocket::readsome took the failure for "nothing
+message`, the doread flag), OXTSocket::readsome took the failure for "nothing
 to read yet" and closed nothing, and the next read went through SSL_read on
 the finished connection: a certificate that chains to a trusted root but
 names another host was accepted, and the script got the server's data. Up

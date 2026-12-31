@@ -184,6 +184,21 @@ class Merge(unittest.TestCase):
         self.assertEqual(read('engine/a.cpp'), 'two\n')
         self.assertEqual(read('engine/c.cpp'), 'new\n')
 
+    def test_the_engines_names_are_no_conflict(self):
+        # They begin with MC in Beyond, with OXT here since 0.2.10
+        old, new = 'MC' + 'StringRef', 'OXT' + 'StringRef'
+        lines = '%s one;\n\n\n\n%s two;\n'
+        commit(self.up, 'Strings (#751)', {'engine/b.cpp': lines % (old, old)})
+        self.fetch_upstream()
+        git(self.exp, 'merge', '-q', sync.UPSTREAM_REF)
+        commit(self.exp, 'New names (#11)', {'engine/b.cpp': lines % (new, new)})
+        commit(self.exp, 'Experimental only (#12)', {'engine/b.cpp': lines % ('const ' + new, new)})
+        commit(self.up, 'Beyond fix (#753)', {'engine/b.cpp': lines % (old, 'static ' + old)})
+        commits = self.fetch_upstream()
+        self.assertEqual(sync.merge_upstream(commits), [])
+        self.assertTrue(sync.is_ancestor(sync.UPSTREAM_REF, 'HEAD'))
+        self.assertEqual(read('engine/b.cpp'), lines % ('const ' + new, 'static ' + new))
+
     def test_a_baseline_conflict_is_settled(self):
         commit(self.exp, 'Constant expressions (#10)', {BASELINE: HEADER + COMMON_A + OURS + COMMON_Z})
         commit(self.up, 'Repeat in key order (#748)', {BASELINE: HEADER + COMMON_A + THEIRS + COMMON_Z})

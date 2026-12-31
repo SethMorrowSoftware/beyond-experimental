@@ -395,7 +395,7 @@ typedef struct
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCLinuxELF32Traits
+struct OXTLinuxELF32Traits
 {
 	typedef Elf32_Ehdr Ehdr;
 	typedef Elf32_Shdr Shdr;
@@ -407,7 +407,7 @@ struct MCLinuxELF32Traits
 	}
 };
 
-struct MCLinuxELF64Traits
+struct OXTLinuxELF64Traits
 {
 	typedef Elf64_Ehdr Ehdr;
 	typedef Elf64_Shdr Shdr;
@@ -423,42 +423,42 @@ struct MCLinuxELF64Traits
 
 static void swap_uint32(uint32_t& x)
 {
-	MCDeployByteSwap32(false, x);
+	OXTDeployByteSwap32(false, x);
 }
 
 static void swap_ElfX_Ehdr(Elf32_Ehdr& x)
 {
-	MCDeployByteSwapRecord(false, "bbbbbbbbbbbbbbbbsslllllssssss", &x, sizeof(Elf32_Ehdr));
+	OXTDeployByteSwapRecord(false, "bbbbbbbbbbbbbbbbsslllllssssss", &x, sizeof(Elf32_Ehdr));
 }
 
 static void swap_ElfX_Shdr(Elf32_Shdr& x)
 {
-	MCDeployByteSwapRecord(false, "llllllllll", &x, sizeof(Elf32_Shdr));
+	OXTDeployByteSwapRecord(false, "llllllllll", &x, sizeof(Elf32_Shdr));
 }
 
 static void swap_ElfX_Phdr(Elf32_Phdr& x)
 {
-	MCDeployByteSwapRecord(false, "llllllll", &x, sizeof(Elf32_Phdr));
+	OXTDeployByteSwapRecord(false, "llllllll", &x, sizeof(Elf32_Phdr));
 }
 
 static void swap_ElfX_Ehdr(Elf64_Ehdr& x)
 {
-	MCDeployByteSwapRecord(false, "bbbbbbbbbbbbbbbbsslqqqlssssss", &x, sizeof(Elf64_Ehdr));
+	OXTDeployByteSwapRecord(false, "bbbbbbbbbbbbbbbbsslqqqlssssss", &x, sizeof(Elf64_Ehdr));
 }
 
 static void swap_ElfX_Shdr(Elf64_Shdr& x)
 {
-	MCDeployByteSwapRecord(false, "llqqqqllqq", &x, sizeof(Elf64_Shdr));
+	OXTDeployByteSwapRecord(false, "llqqqqllqq", &x, sizeof(Elf64_Shdr));
 }
 
 static void swap_ElfX_Phdr(Elf64_Phdr& x)
 {
-	MCDeployByteSwapRecord(false, "llqqqqqq", &x, sizeof(Elf64_Phdr));
+	OXTDeployByteSwapRecord(false, "llqqqqqq", &x, sizeof(Elf64_Phdr));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCDeployIsValidAndroidArch(uint16_t p_machine)
+static bool OXTDeployIsValidAndroidArch(uint16_t p_machine)
 {
     if (p_machine == EM_ARM ||
         p_machine == EM_AARCH64 ||
@@ -470,24 +470,24 @@ static bool MCDeployIsValidAndroidArch(uint16_t p_machine)
 }
 
 template<typename T>
-static bool MCDeployToLinuxReadHeader(MCDeployFileRef p_file, bool p_is_android, typename T::Ehdr& r_header)
+static bool OXTDeployToLinuxReadHeader(OXTDeployFileRef p_file, bool p_is_android, typename T::Ehdr& r_header)
 {
 	// Read the header
-	if (!MCDeployFileRead(p_file, &r_header, sizeof(typename T::Ehdr)))
-		return MCDeployThrow(kMCDeployErrorLinuxNoHeader);
+	if (!OXTDeployFileRead(p_file, &r_header, sizeof(typename T::Ehdr)))
+		return OXTDeployThrow(kOXTDeployErrorLinuxNoHeader);
 
 	// Validate the ident field to make sure the exe is what we expect.
 	if (r_header . e_ident[EI_MAG0] != ELFMAG0 ||
 		r_header . e_ident[EI_MAG1] != ELFMAG1 ||
 		r_header . e_ident[EI_MAG2] != ELFMAG2 ||
 		r_header . e_ident[EI_MAG3] != ELFMAG3)
-		return MCDeployThrow(kMCDeployErrorLinuxBadHeaderMagic);
+		return OXTDeployThrow(kOXTDeployErrorLinuxBadHeaderMagic);
 
 	// MW-2013-05-03: [[ Linux64 ]] Class could be 32 or 64-bit.
 	if ((r_header . e_ident[EI_CLASS] != ELFCLASS32 && r_header . e_ident[EI_CLASS] != ELFCLASS64) ||
 		r_header . e_ident[EI_DATA] != ELFDATA2LSB ||
 		r_header . e_ident[EI_VERSION] != EV_CURRENT)
-		return MCDeployThrow(kMCDeployErrorLinuxBadHeaderType);
+		return OXTDeployThrow(kOXTDeployErrorLinuxBadHeaderType);
 
 	// Swap the fields as appropriate
 	swap_ElfX_Ehdr(r_header);
@@ -499,37 +499,37 @@ static bool MCDeployToLinuxReadHeader(MCDeployFileRef p_file, bool p_is_android,
 		//   (in particular, ARM and x64 in addition to x386).
 		if (r_header . e_type != ET_EXEC ||
 			r_header . e_version != EV_CURRENT)
-			return MCDeployThrow(kMCDeployErrorLinuxBadImage);
+			return OXTDeployThrow(kOXTDeployErrorLinuxBadImage);
 	}
 	else
 	{
 		if (r_header . e_type != ET_DYN ||
-			!MCDeployIsValidAndroidArch(r_header.e_machine) ||
+			!OXTDeployIsValidAndroidArch(r_header.e_machine) ||
 			r_header . e_version != EV_CURRENT)
-			return MCDeployThrow(kMCDeployErrorLinuxBadImage);
+			return OXTDeployThrow(kOXTDeployErrorLinuxBadImage);
 	}
 
 	return true;
 }
 
 template<typename T>
-static bool MCDeployToLinuxReadSectionHeaders(MCDeployFileRef p_file, typename T::Ehdr& p_header, typename T::Shdr*& r_table)
+static bool OXTDeployToLinuxReadSectionHeaders(OXTDeployFileRef p_file, typename T::Ehdr& p_header, typename T::Shdr*& r_table)
 {
 	// First check that we can read the section headers - they must be the size
 	// we think they should be.
 	if (p_header . e_shentsize != sizeof(typename T::Shdr))
-		return MCDeployThrow(kMCDeployErrorLinuxBadSectionSize);
+		return OXTDeployThrow(kOXTDeployErrorLinuxBadSectionSize);
 
 	// Allocate the array of the entries
 	r_table = new (nothrow) typename T::Shdr[p_header . e_shnum];
 	if (r_table == NULL)
-		return MCDeployThrow(kMCDeployErrorNoMemory);
+		return OXTDeployThrow(kOXTDeployErrorNoMemory);
 
 	// Next read each entry in from the file
 	for(uint32_t i = 0; i < p_header . e_shnum; i++)
 	{
-		if (!MCDeployFileReadAt(p_file, &r_table[i], sizeof(typename T::Shdr), p_header . e_shoff + i * p_header . e_shentsize))
-			return MCDeployThrow(kMCDeployErrorLinuxBadSectionTable);
+		if (!OXTDeployFileReadAt(p_file, &r_table[i], sizeof(typename T::Shdr), p_header . e_shoff + i * p_header . e_shentsize))
+			return OXTDeployThrow(kOXTDeployErrorLinuxBadSectionTable);
 
 		swap_ElfX_Shdr(r_table[i]);
 	}
@@ -538,23 +538,23 @@ static bool MCDeployToLinuxReadSectionHeaders(MCDeployFileRef p_file, typename T
 }
 
 template<typename T>
-static bool MCDeployToLinuxReadProgramHeaders(MCDeployFileRef p_file, typename T::Ehdr& p_header, typename T::Phdr*& r_table)
+static bool OXTDeployToLinuxReadProgramHeaders(OXTDeployFileRef p_file, typename T::Ehdr& p_header, typename T::Phdr*& r_table)
 {
 	// First check that we can read the program headers - they must be the size
 	// we think they should be.
 	if (p_header . e_phentsize != sizeof(typename T::Phdr))
-		return MCDeployThrow(kMCDeployErrorLinuxBadSegmentSize);
+		return OXTDeployThrow(kOXTDeployErrorLinuxBadSegmentSize);
 
 	// Allocate the array of the entries
 	r_table = new (nothrow) typename T::Phdr[p_header . e_phnum];
 	if (r_table == NULL)
-		return MCDeployThrow(kMCDeployErrorNoMemory);
+		return OXTDeployThrow(kOXTDeployErrorNoMemory);
 
 	// Next read each entry in from the file
 	for(uint32_t i = 0; i < p_header . e_phnum; i++)
 	{
-		if (!MCDeployFileReadAt(p_file, &r_table[i], sizeof(typename T::Phdr), p_header . e_phoff + i * p_header . e_phentsize))
-			return MCDeployThrow(kMCDeployErrorLinuxBadProgramTable);
+		if (!OXTDeployFileReadAt(p_file, &r_table[i], sizeof(typename T::Phdr), p_header . e_phoff + i * p_header . e_phentsize))
+			return OXTDeployThrow(kOXTDeployErrorLinuxBadProgramTable);
 
 		swap_ElfX_Phdr(r_table[i]);
 	}
@@ -563,13 +563,13 @@ static bool MCDeployToLinuxReadProgramHeaders(MCDeployFileRef p_file, typename T
 }
 
 template<typename T>
-static bool MCDeployToLinuxReadString(MCDeployFileRef p_file, typename T::Shdr& p_string_header, uint32_t p_index, char*& r_string)
+static bool OXTDeployToLinuxReadString(OXTDeployFileRef p_file, typename T::Shdr& p_string_header, uint32_t p_index, char*& r_string)
 {
 	bool t_success = true;
 
 	// First check that the index is valid
 	if (p_index >= p_string_header . sh_size)
-		return MCDeployThrow(kMCDeployErrorLinuxBadStringIndex);
+		return OXTDeployThrow(kOXTDeployErrorLinuxBadStringIndex);
 
 	// As the string table does not contain any string lengths and they are
 	// just NUL terminated, we must gradually load portions until a NUL is
@@ -583,17 +583,17 @@ static bool MCDeployToLinuxReadString(MCDeployFileRef p_file, typename T::Shdr& 
 		// size of 32, or the rest of the data in the section; whichever is
 		// smaller.
 		uint32_t t_request;
-		t_request = MCU_min(32U, p_string_header . sh_size - (p_index + t_length));
+		t_request = OXTU_min(32U, p_string_header . sh_size - (p_index + t_length));
 
 		// If we are about to request 0 bytes, then this is a malformed
 		// string.
 		if (t_request == 0)
-			t_success = MCDeployThrow(kMCDeployErrorLinuxBadString);
+			t_success = OXTDeployThrow(kOXTDeployErrorLinuxBadString);
 
 		// Try to read the chunk of data
 		char t_piece[32];
 		if (t_success)
-			t_success = MCDeployFileReadAt(p_file, t_piece, t_request, p_string_header . sh_offset + p_index + t_length);
+			t_success = OXTDeployFileReadAt(p_file, t_piece, t_request, p_string_header . sh_offset + p_index + t_length);
 
 		// Adjust the size of request, by whether there is NUL in the piece
 		uint32_t t_piece_size;
@@ -623,7 +623,7 @@ static bool MCDeployToLinuxReadString(MCDeployFileRef p_file, typename T::Shdr& 
 				t_length += t_piece_size;
 			}
 			else
-				t_success = MCDeployThrow(kMCDeployErrorNoMemory);
+				t_success = OXTDeployThrow(kOXTDeployErrorNoMemory);
 		}
 
 		// Next check to see if we are done, by looking at the last
@@ -665,35 +665,35 @@ static bool MCDeployToLinuxReadString(MCDeployFileRef p_file, typename T::Shdr& 
 // errors should be caught relatively easily.
 //
 template<typename T>
-Exec_stat MCDeployToELF(const MCDeployParameters& p_params, bool p_is_android)
+Exec_stat OXTDeployToELF(const OXTDeployParameters& p_params, bool p_is_android)
 {
 	bool t_success;
 	t_success = true;
 
 	// First thing we do is open the files.
-	MCDeployFileRef t_engine, t_output;
+	OXTDeployFileRef t_engine, t_output;
 	t_engine = t_output = NULL;
-	if (t_success && !MCDeployFileOpen(p_params . engine, kMCOpenFileModeRead, t_engine))
-		t_success = MCDeployThrow(kMCDeployErrorNoEngine);
-	if (t_success && !MCDeployFileOpen(p_params . output, kMCOpenFileModeCreate, t_output))
-		t_success = MCDeployThrow(kMCDeployErrorNoOutput);
+	if (t_success && !OXTDeployFileOpen(p_params . engine, kOXTOpenFileModeRead, t_engine))
+		t_success = OXTDeployThrow(kOXTDeployErrorNoEngine);
+	if (t_success && !OXTDeployFileOpen(p_params . output, kOXTOpenFileModeCreate, t_output))
+		t_success = OXTDeployThrow(kOXTDeployErrorNoOutput);
 
 	// Now read in the main ELF header
 	typename T::Ehdr t_header;
 	if (t_success)
-		t_success = MCDeployToLinuxReadHeader<T>(t_engine, p_is_android, t_header);
+		t_success = OXTDeployToLinuxReadHeader<T>(t_engine, p_is_android, t_header);
 
 	// Next read in the section header table
 	typename T::Shdr *t_section_headers;
 	t_section_headers = NULL;
 	if (t_success)
-		t_success = MCDeployToLinuxReadSectionHeaders<T>(t_engine, t_header, t_section_headers);
+		t_success = OXTDeployToLinuxReadSectionHeaders<T>(t_engine, t_header, t_section_headers);
 
 	// Next read in the program header table
 	typename T::Phdr *t_program_headers;
 	t_program_headers = NULL;
 	if (t_success)
-		t_success = MCDeployToLinuxReadProgramHeaders<T>(t_engine, t_header, t_program_headers);
+		t_success = OXTDeployToLinuxReadProgramHeaders<T>(t_engine, t_header, t_program_headers);
 
 	// Now we have the section header, we search for the 'project' and
 	// 'payload' sections.
@@ -702,8 +702,8 @@ Exec_stat MCDeployToELF(const MCDeployParameters& p_params, bool p_is_android)
 	t_payload_section = NULL;
 	for(uint32_t i = 0; t_success && i < t_header . e_shnum && t_project_section == NULL; i++)
 	{
-        MCAutoMallocPointer<char> t_section_name;
-		t_success = MCDeployToLinuxReadString<T>(t_engine, t_section_headers[t_header . e_shstrndx], t_section_headers[i] . sh_name, &t_section_name);
+        OXTAutoMallocPointer<char> t_section_name;
+		t_success = OXTDeployToLinuxReadString<T>(t_engine, t_section_headers[t_header . e_shstrndx], t_section_headers[i] . sh_name, &t_section_name);
 
 		// Notice that the whole name is compared, this is to ensure we match
 		// .project only and not .project<otherchar>. (Most names are shorter:
@@ -715,10 +715,10 @@ Exec_stat MCDeployToELF(const MCDeployParameters& p_params, bool p_is_android)
 	}
 
 	if (t_success && t_project_section == NULL)
-		t_success = MCDeployThrow(kMCDeployErrorLinuxNoProjectSection);
+		t_success = OXTDeployThrow(kOXTDeployErrorLinuxNoProjectSection);
 
-	if (t_success && (!MCStringIsEmpty(p_params . payload)) && t_payload_section == NULL)
-		t_success = MCDeployThrow(kMCDeployErrorLinuxNoPayloadSection);
+	if (t_success && (!OXTStringIsEmpty(p_params . payload)) && t_payload_section == NULL)
+		t_success = OXTDeployThrow(kOXTDeployErrorLinuxNoPayloadSection);
 
 	// Next check that there are no loadable sections after the project section.
 	// (This check implies there are no loadable segments after the project
@@ -730,7 +730,7 @@ Exec_stat MCDeployToELF(const MCDeployParameters& p_params, bool p_is_android)
         {
 			 if (t_section -> sh_addr > t_project_section -> sh_addr)
 			 {
-				 t_success = MCDeployThrow(kMCDeployErrorLinuxBadSectionOrder);
+				 t_success = OXTDeployThrow(kOXTDeployErrorLinuxBadSectionOrder);
 				 break;
 			 }
          }
@@ -750,13 +750,13 @@ Exec_stat MCDeployToELF(const MCDeployParameters& p_params, bool p_is_android)
 		}
 
 	if (t_success && t_project_segment == NULL)
-		t_success = MCDeployThrow(kMCDeployErrorLinuxNoProjectSegment);
+		t_success = OXTDeployThrow(kOXTDeployErrorLinuxNoProjectSegment);
 
 	// Make sure the payload section is in the project segment.
 	if (t_success && t_payload_section != NULL &&
 		(t_payload_section -> sh_addr > t_project_segment -> p_vaddr + t_project_segment -> p_memsz ||
 		 t_payload_section -> sh_addr + t_payload_section -> sh_size < t_project_segment -> p_vaddr))
-		 t_success = MCDeployThrow(kMCDeployErrorLinuxPayloadNotInProjectSegment);
+		 t_success = OXTDeployThrow(kOXTDeployErrorLinuxPayloadNotInProjectSegment);
 
 	// Next we write out everything before we get to project (or payload)
 	// section and then write out our sections themselves. After this we have
@@ -775,14 +775,14 @@ Exec_stat MCDeployToELF(const MCDeployParameters& p_params, bool p_is_android)
 	// Write out the original data up to the beginning of the project section or
 	// payload sections.
 	if (t_success)
-		t_success = MCDeployFileCopy(t_output, 0, t_engine, 0, t_output_offset);
+		t_success = OXTDeployFileCopy(t_output, 0, t_engine, 0, t_output_offset);
 
 	// Write out the payload section (if any)
 	uint32_t t_payload_size;
 	t_payload_size = 0;
 	if (t_success && t_payload_section != NULL)
 	{
-		t_success = MCDeployWritePayload(p_params, false, t_output, t_output_offset, t_payload_size);
+		t_success = OXTDeployWritePayload(p_params, false, t_output, t_output_offset, t_payload_size);
 		if (t_success)
 		{
 			t_payload_size = T::round(t_payload_size);
@@ -797,7 +797,7 @@ Exec_stat MCDeployToELF(const MCDeployParameters& p_params, bool p_is_android)
 	if (t_success)
 	{
 		t_project_offset = t_output_offset;
-		t_success = MCDeployWriteProject(p_params, false, t_output, t_output_offset, t_project_size);
+		t_success = OXTDeployWriteProject(p_params, false, t_output, t_output_offset, t_project_size);
 		if (t_success)
 		{
 			t_project_size = T::round(t_project_size);
@@ -872,7 +872,7 @@ Exec_stat MCDeployToELF(const MCDeployParameters& p_params, bool p_is_android)
             // If any of these segments is a LOAD segment, we've broken the file!
             if (t_segment->p_type == PT_LOAD)
             {
-                t_success = MCDeployThrow(kMCDeployErrorLinuxBadSectionOrder);
+                t_success = OXTDeployThrow(kOXTDeployErrorLinuxBadSectionOrder);
                 break;
             }
             
@@ -899,33 +899,33 @@ Exec_stat MCDeployToELF(const MCDeployParameters& p_params, bool p_is_android)
 
 	// Overwrite the updated header and program headers
 	if (t_success)
-		t_success = MCDeployFileWriteAt(t_output, &t_header, sizeof(typename T::Ehdr), 0);
+		t_success = OXTDeployFileWriteAt(t_output, &t_header, sizeof(typename T::Ehdr), 0);
 	if (t_success)
-		t_success = MCDeployFileWriteAt(t_output, t_program_headers, t_segment_table_size, t_segment_table_offset);
+		t_success = OXTDeployFileWriteAt(t_output, t_program_headers, t_segment_table_size, t_segment_table_offset);
 
 	// Write out the remaining original data
 	if (t_success)
-		t_success = MCDeployFileCopy(t_output, t_output_offset, t_engine, t_end_offset, t_end_size);
+		t_success = OXTDeployFileCopy(t_output, t_output_offset, t_engine, t_end_offset, t_end_size);
 
 	// Finally write out the new section table
 	if (t_success)
-		t_success = MCDeployFileWriteAt(t_output, t_section_headers, t_section_table_size, t_section_table_offset);
+		t_success = OXTDeployFileWriteAt(t_output, t_section_headers, t_section_table_size, t_section_table_offset);
 
 	delete[] t_program_headers;
 	delete[] t_section_headers;
 
-	MCDeployFileClose(t_engine);
-	MCDeployFileClose(t_output);
+	OXTDeployFileClose(t_engine);
+	OXTDeployFileClose(t_output);
 
 	// OK-2010-02-22: [[Bug 8624]] - Standalones not being made executable if they contain accented chars in path.
-	MCStringRef t_path;
+	OXTStringRef t_path;
 	t_path = p_params.output;
 	
 	// If on Mac OS X or Linux, make the file executable
 #if defined(_MACOSX) || defined(_LINUX)
 	if (t_success)
     {
-        MCAutoStringRefAsUTF8String t_utf8_path;
+        OXTAutoStringRefAsUTF8String t_utf8_path;
         /* UNCHECKED */ t_utf8_path . Lock(t_path);
         chmod(*t_utf8_path, 0755);
         }
@@ -936,33 +936,33 @@ Exec_stat MCDeployToELF(const MCDeployParameters& p_params, bool p_is_android)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Exec_stat MCDeployToELF(const MCDeployParameters& p_params, bool p_is_android)
+Exec_stat OXTDeployToELF(const OXTDeployParameters& p_params, bool p_is_android)
 {
     bool t_success;
     t_success = true;
     
     // MW-2013-05-03: [[ Linux64 ]] Snoop the engine type from the ident field.
     
-    MCDeployFileRef t_engine;
+    OXTDeployFileRef t_engine;
     t_engine = NULL;
-    if (t_success && !MCDeployFileOpen(p_params . engine, kMCOpenFileModeRead, t_engine))
-        t_success = MCDeployThrow(kMCDeployErrorNoEngine);
+    if (t_success && !OXTDeployFileOpen(p_params . engine, kOXTOpenFileModeRead, t_engine))
+        t_success = OXTDeployThrow(kOXTDeployErrorNoEngine);
     
     char t_ident[EI_NIDENT];
-    if (t_success && !MCDeployFileRead(t_engine, t_ident, EI_NIDENT))
-        t_success = MCDeployThrow(kMCDeployErrorLinuxNoHeader);
+    if (t_success && !OXTDeployFileRead(t_engine, t_ident, EI_NIDENT))
+        t_success = OXTDeployThrow(kOXTDeployErrorLinuxNoHeader);
     
     // What follows opens it again
-    MCDeployFileClose(t_engine);
+    OXTDeployFileClose(t_engine);
     
     if (t_success)
     {
         if (t_ident[EI_CLASS] == ELFCLASS32)
-            return MCDeployToELF<MCLinuxELF32Traits>(p_params, p_is_android);
+            return OXTDeployToELF<OXTLinuxELF32Traits>(p_params, p_is_android);
         else if (t_ident[EI_CLASS] == ELFCLASS64)
-            return MCDeployToELF<MCLinuxELF64Traits>(p_params, p_is_android);
+            return OXTDeployToELF<OXTLinuxELF64Traits>(p_params, p_is_android);
         
-        t_success = MCDeployThrow(kMCDeployErrorLinuxBadHeaderType);
+        t_success = OXTDeployThrow(kOXTDeployErrorLinuxBadHeaderType);
     }
     
     return t_success ? ES_NORMAL : ES_ERROR;
@@ -971,17 +971,17 @@ Exec_stat MCDeployToELF(const MCDeployParameters& p_params, bool p_is_android)
 // This method attempts to build a Linux standalone using the given deployment
 // parameters.
 //
-Exec_stat MCDeployToLinux(const MCDeployParameters& p_params)
+Exec_stat OXTDeployToLinux(const OXTDeployParameters& p_params)
 {
-    return MCDeployToELF(p_params, false);
+    return OXTDeployToELF(p_params, false);
 }
 
 // This method attempts to build an Android standalone using the given deployment
 // parameters.
 //
-Exec_stat MCDeployToAndroid(const MCDeployParameters& p_params)
+Exec_stat OXTDeployToAndroid(const OXTDeployParameters& p_params)
 {
-	return MCDeployToELF(p_params, true);
+	return OXTDeployToELF(p_params, true);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

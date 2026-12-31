@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 // Due to licensing issues with the Inneractive SDK, support for mobile ads
 // in community is disabled.
 
@@ -52,10 +56,10 @@ static jobject s_admodule = nil;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCAndroidInneractiveAd : public MCAd
+class OXTAndroidInneractiveAd : public OXTAd
 {
 public:
-    MCAndroidInneractiveAd(MCAdType p_type, uint32_t p_top_left_x, uint32_t p_top_left_y, uint32_t p_timeout, jobject p_meta_data);
+    OXTAndroidInneractiveAd(OXTAdType p_type, uint32_t p_top_left_x, uint32_t p_top_left_y, uint32_t p_timeout, jobject p_meta_data);
     
     bool Create(void);
     void Delete(void);
@@ -64,22 +68,22 @@ public:
     
     bool GetVisible(void);
     void SetVisible(bool p_visible);
-    MCAdTopLeft GetTopLeft();
-    void SetTopLeft(MCAdTopLeft p_top_left);
+    OXTAdTopLeft GetTopLeft();
+    void SetTopLeft(OXTAdTopLeft p_top_left);
     
-    static bool FindByView(jobject p_view, MCAndroidInneractiveAd *&r_ad);   
+    static bool FindByView(jobject p_view, OXTAndroidInneractiveAd *&r_ad);   
     
 private:
 	jobject m_view;
-    MCAdType m_type;
-    MCAdTopLeft m_top_left;
+    OXTAdType m_type;
+    OXTAdTopLeft m_top_left;
     uint32_t m_timeout;
     jobject m_meta_data;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCAndroidInneractiveAd::MCAndroidInneractiveAd(MCAdType p_type, uint32_t p_top_left_x, uint32_t p_top_left_y, uint32_t p_timeout, jobject p_meta_data)
+OXTAndroidInneractiveAd::OXTAndroidInneractiveAd(OXTAdType p_type, uint32_t p_top_left_x, uint32_t p_top_left_y, uint32_t p_timeout, jobject p_meta_data)
 
 {
     m_view = nil;
@@ -90,91 +94,91 @@ MCAndroidInneractiveAd::MCAndroidInneractiveAd(MCAdType p_type, uint32_t p_top_l
     m_meta_data = p_meta_data;
 }
 
-bool MCAndroidInneractiveAd::Create(void)
+bool OXTAndroidInneractiveAd::Create(void)
 {
-	MCAndroidObjectRemoteCall(s_admodule, "createInneractiveAd", "oxiiiim", &m_view, MCAdGetInneractiveKey(), m_type, m_top_left.x, m_top_left.y, m_timeout, m_meta_data);
+	OXTAndroidObjectRemoteCall(s_admodule, "createInneractiveAd", "oxiiiim", &m_view, OXTAdGetInneractiveKey(), m_type, m_top_left.x, m_top_left.y, m_timeout, m_meta_data);
     if (m_meta_data != nil)
     {
         JNIEnv *env;
-        env = MCJavaGetThreadEnv();        
-        MCJavaFreeMap(env, m_meta_data);
+        env = OXTJavaGetThreadEnv();        
+        OXTJavaFreeMap(env, m_meta_data);
         m_meta_data = nil;
     }
     return (m_view != nil);
 }
 
-void MCAndroidInneractiveAd::Delete()
+void OXTAndroidInneractiveAd::Delete()
 {
     JNIEnv *env;
-    env = MCJavaGetThreadEnv();    
+    env = OXTJavaGetThreadEnv();    
 
     if (m_view != nil)
     {
-		MCAndroidObjectRemoteCall(s_admodule, "removeAd", "vo", nil, m_view);
+		OXTAndroidObjectRemoteCall(s_admodule, "removeAd", "vo", nil, m_view);
         env->DeleteGlobalRef(m_view);        
         m_view = nil;
     }
     
     if (m_meta_data != nil)
     {
-        MCJavaFreeMap(env, m_meta_data);
+        OXTJavaFreeMap(env, m_meta_data);
         m_meta_data = nil;
     }
 }
 
-jobject MCAndroidInneractiveAd::GetView(void)
+jobject OXTAndroidInneractiveAd::GetView(void)
 {
     return m_view;
 }
 
-bool MCAndroidInneractiveAd::GetVisible(void)
+bool OXTAndroidInneractiveAd::GetVisible(void)
 {    
     bool t_visible;
     t_visible = false;
-    MCAndroidObjectRemoteCall(m_view, "getVisible", "b", &t_visible);
+    OXTAndroidObjectRemoteCall(m_view, "getVisible", "b", &t_visible);
     return t_visible;
 }
 
-void MCAndroidInneractiveAd::SetVisible(bool p_visible)
+void OXTAndroidInneractiveAd::SetVisible(bool p_visible)
 {
-    MCAndroidObjectRemoteCall(m_view, "setVisible", "vb", nil, p_visible);
+    OXTAndroidObjectRemoteCall(m_view, "setVisible", "vb", nil, p_visible);
 }
 
-MCAdTopLeft MCAndroidInneractiveAd::GetTopLeft()
+OXTAdTopLeft OXTAndroidInneractiveAd::GetTopLeft()
 {   
-    MCAdTopLeft t_top_left = {0,0};
-    MCAndroidObjectRemoteCall(m_view, "getLeft", "i", &t_top_left.x);
-    MCAndroidObjectRemoteCall(m_view, "getTop", "i", &t_top_left.y);
+    OXTAdTopLeft t_top_left = {0,0};
+    OXTAndroidObjectRemoteCall(m_view, "getLeft", "i", &t_top_left.x);
+    OXTAndroidObjectRemoteCall(m_view, "getTop", "i", &t_top_left.y);
     
     // MM-2013-09-30: [[ Bug 11227 ]] Make sure we take into account device scale when positioning ads.
-    MCGFloat t_device_scale;
-    t_device_scale = MCResGetPixelScale();
+    OXTGFloat t_device_scale;
+    t_device_scale = OXTResGetPixelScale();
     t_top_left . x = (uint32_t) t_top_left . x / t_device_scale;
     t_top_left . y = (uint32_t) t_top_left . y / t_device_scale;
 
     return t_top_left;     
 }
 
-void MCAndroidInneractiveAd::SetTopLeft(MCAdTopLeft p_top_left)
+void OXTAndroidInneractiveAd::SetTopLeft(OXTAdTopLeft p_top_left)
 {
     // MM-2013-09-30: [[ Bug 11227 ]] Make sure we take into account device scale when positioning ads.
-    MCGFloat t_device_scale;
-    t_device_scale = MCResGetPixelScale();
+    OXTGFloat t_device_scale;
+    t_device_scale = OXTResGetPixelScale();
     p_top_left . x = (uint32_t) p_top_left . x * t_device_scale;
     p_top_left . y = (uint32_t) p_top_left . y * t_device_scale;
     
-    MCAndroidObjectRemoteCall(m_view, "setTopLeft", "vii", nil, p_top_left.x, p_top_left.y);
+    OXTAndroidObjectRemoteCall(m_view, "setTopLeft", "vii", nil, p_top_left.x, p_top_left.y);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // TODO - Should probably improve this to use a similar method to native controls.
-bool MCAndroidInneractiveAd::FindByView(jobject p_view, MCAndroidInneractiveAd *&r_ad)
+bool OXTAndroidInneractiveAd::FindByView(jobject p_view, OXTAndroidInneractiveAd *&r_ad)
 {
     JNIEnv *env;
-    env = MCJavaGetThreadEnv();
+    env = OXTJavaGetThreadEnv();
     
-    for(MCAndroidInneractiveAd *t_ad = (MCAndroidInneractiveAd*) MCAd::GetFirst(); t_ad != nil; t_ad = (MCAndroidInneractiveAd*) t_ad->GetNext())
+    for(OXTAndroidInneractiveAd *t_ad = (OXTAndroidInneractiveAd*) OXTAd::GetFirst(); t_ad != nil; t_ad = (OXTAndroidInneractiveAd*) t_ad->GetNext())
         if (env->IsSameObject(p_view, t_ad->GetView()) == JNI_TRUE)
         {
             r_ad = t_ad;
@@ -186,7 +190,7 @@ bool MCAndroidInneractiveAd::FindByView(jobject p_view, MCAndroidInneractiveAd *
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCSystemInneractiveAdInit()
+void OXTSystemInneractiveAdInit()
 {
 	s_admodule = nil;
 }
@@ -194,100 +198,100 @@ void MCSystemInneractiveAdInit()
 //////////
 
 // IM-2013-04-17: [[ AdModule ]] call out to Engine method to load AdModule class
-bool MCAndroidInneractiveAdInitModule()
+bool OXTAndroidInneractiveAdInitModule()
 {
 	if (s_admodule != nil)
 		return true;
 	
-	MCAndroidEngineCall("loadAdModule", "o", &s_admodule);
+	OXTAndroidEngineCall("loadAdModule", "o", &s_admodule);
 	
 	return s_admodule != nil;
 }
 
 //////////
 
-bool MCSystemInneractiveAdCreate(MCExecContext &ctxt, MCAd *&r_ad, MCAdType p_type, uint32_t p_top_left_x, uint32_t p_top_left_y, uint32_t p_timeout, MCArrayRef p_meta_data)
+bool OXTSystemInneractiveAdCreate(OXTExecContext &ctxt, OXTAd *&r_ad, OXTAdType p_type, uint32_t p_top_left_x, uint32_t p_top_left_y, uint32_t p_timeout, OXTArrayRef p_meta_data)
 {
-	if (!MCAndroidInneractiveAdInitModule())
+	if (!OXTAndroidInneractiveAdInitModule())
 		return false;
 	
     bool t_success;
     t_success = true;
         
     JNIEnv *t_env;
-    t_env = MCJavaGetThreadEnv();
+    t_env = OXTJavaGetThreadEnv();
     jobject t_meta_data;
     t_meta_data = nil;
     if (t_success)
-        t_success = MCJavaInitMap(t_env, t_meta_data);
+        t_success = OXTJavaInitMap(t_env, t_meta_data);
     
     if (p_meta_data != nil)
     {
-        MCValueRef t_value;
-        MCAutoStringRef t_value_string;
+        OXTValueRef t_value;
+        OXTAutoStringRef t_value_string;
         if (t_success)
         {
-            MCNewAutoNameRef t_age_key;
-            MCNameCreateWithCString("age", &t_age_key);
+            OXTNewAutoNameRef t_age_key;
+            OXTNameCreateWithCString("age", &t_age_key);
             
-            if (MCArrayFetchValue(p_meta_data, false, *t_age_key, t_value))
+            if (OXTArrayFetchValue(p_meta_data, false, *t_age_key, t_value))
             {
                 /* UNCHECKED */ ctxt . ConvertToString(t_value, &t_value_string);
-                t_success = MCJavaMapPutStringToString(t_env, t_meta_data, MCSTR("age"), *t_value_string);
+                t_success = OXTJavaMapPutStringToString(t_env, t_meta_data, OXTSTR("age"), *t_value_string);
             }
         }
         if (t_success)
         {            
-            MCNewAutoNameRef t_distrib_key;
-            MCNameCreateWithCString("distribution id", &t_distrib_key);
+            OXTNewAutoNameRef t_distrib_key;
+            OXTNameCreateWithCString("distribution id", &t_distrib_key);
             
-            if (MCArrayFetchValue(p_meta_data, false, *t_distrib_key, t_value))
+            if (OXTArrayFetchValue(p_meta_data, false, *t_distrib_key, t_value))
             {
                 /* UNCHECKED */ ctxt . ConvertToString(t_value, &t_value_string);
-                t_success = MCJavaMapPutStringToString(t_env, t_meta_data, MCSTR("distribution id"), *t_value_string);
+                t_success = OXTJavaMapPutStringToString(t_env, t_meta_data, OXTSTR("distribution id"), *t_value_string);
             }
         }
 		
         if (t_success)
         {
-            MCNewAutoNameRef t_gender_key;
-            MCNameCreateWithCString("gender", &t_gender_key);
+            OXTNewAutoNameRef t_gender_key;
+            OXTNameCreateWithCString("gender", &t_gender_key);
             
-            if (MCArrayFetchValue(p_meta_data, false, *t_gender_key, t_value))
+            if (OXTArrayFetchValue(p_meta_data, false, *t_gender_key, t_value))
             {
                 /* UNCHECKED */ ctxt . ConvertToString(t_value, &t_value_string);
-                t_success = MCJavaMapPutStringToString(t_env, t_meta_data, MCSTR("gender"), *t_value_string);
+                t_success = OXTJavaMapPutStringToString(t_env, t_meta_data, OXTSTR("gender"), *t_value_string);
             }
         }
         if (t_success)
         {
-            MCNewAutoNameRef t_keywords_key;
-            MCNameCreateWithCString("keywords", &t_keywords_key);
+            OXTNewAutoNameRef t_keywords_key;
+            OXTNameCreateWithCString("keywords", &t_keywords_key);
             
-            if (MCArrayFetchValue(p_meta_data, false, *t_keywords_key, t_value))
+            if (OXTArrayFetchValue(p_meta_data, false, *t_keywords_key, t_value))
             {
                 /* UNCHECKED */ ctxt . ConvertToString(t_value, &t_value_string);
-                t_success = MCJavaMapPutStringToString(t_env, t_meta_data, MCSTR("keywords"), *t_value_string);
+                t_success = OXTJavaMapPutStringToString(t_env, t_meta_data, OXTSTR("keywords"), *t_value_string);
             }
         }
         if (t_success)
         {
-            MCNewAutoNameRef t_phone_key;
-            MCNameCreateWithCString("phone number", &t_phone_key);
+            OXTNewAutoNameRef t_phone_key;
+            OXTNameCreateWithCString("phone number", &t_phone_key);
             
-            if (MCArrayFetchValue(p_meta_data, false, *t_phone_key, t_value))
+            if (OXTArrayFetchValue(p_meta_data, false, *t_phone_key, t_value))
             {
                 /* UNCHECKED */ ctxt . ConvertToString(t_value, &t_value_string);
-                t_success = MCJavaMapPutStringToString(t_env, t_meta_data, MCSTR("phone number"), *t_value_string);
+                t_success = OXTJavaMapPutStringToString(t_env, t_meta_data, OXTSTR("phone number"), *t_value_string);
             }
         }
     }
     
-    MCAd *t_ad;
+    OXTAd *t_ad;
     t_ad = nil;
     if (t_success)
     {
-        t_ad = new MCAndroidInneractiveAd(p_type, p_top_left_x, p_top_left_y, p_timeout, t_meta_data);
+        t_ad = new OXTAndroidInneractiveAd(p_type, p_top_left_x, p_top_left_y, p_timeout, t_meta_data);
         t_success = t_ad != nil;
     }
     
@@ -296,7 +300,7 @@ bool MCSystemInneractiveAdCreate(MCExecContext &ctxt, MCAd *&r_ad, MCAdType p_ty
     
     if (!t_success)
         if (t_meta_data != nil)
-            MCJavaFreeMap(t_env, t_meta_data);
+            OXTJavaFreeMap(t_env, t_meta_data);
 	
     return t_success;
 }
@@ -307,20 +311,20 @@ extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_InneractiveAdWrapper_d
 
 JNIEXPORT void JNICALL Java_com_runrev_android_InneractiveAdWrapper_doAdUpdate(JNIEnv *env, jobject object, jint event)
 {
-    MCAndroidInneractiveAd *t_ad;
+    OXTAndroidInneractiveAd *t_ad;
     t_ad = nil;
-	MCAdPostMessage(t_ad, (MCAdEventType) event);
+	OXTAdPostMessage(t_ad, (OXTAdEventType) event);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 #else
 
-void MCSystemInneractiveAdInit()
+void OXTSystemInneractiveAdInit()
 {
 }
 
-bool MCSystemInneractiveAdCreate(MCExecContext &ctxt, MCAd *&r_ad, MCAdType p_type, uint32_t p_top_left_x, uint32_t p_top_left_y, uint32_t p_timeout, MCArrayRef p_meta_data)
+bool OXTSystemInneractiveAdCreate(OXTExecContext &ctxt, OXTAd *&r_ad, OXTAdType p_type, uint32_t p_top_left_x, uint32_t p_top_left_y, uint32_t p_timeout, OXTArrayRef p_meta_data)
 {
 	return false;
 }

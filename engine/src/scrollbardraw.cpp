@@ -44,26 +44,26 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "context.h"
 
-static MCWidgetScrollBarInfo themesbinfo;
+static OXTWidgetScrollBarInfo themesbinfo;
 
 #if defined(_MACOSX)
 // OXT-Beyond: 'true' for the scrollbar of a field or of a group, 'false' for a
 //   scrollbar control (on a card or in a group).
-static bool MCScrollbarIsOwnedByControl(const MCScrollbar *p_scrollbar)
+static bool OXTScrollbarIsOwnedByControl(const OXTScrollbar *p_scrollbar)
 {
-	MCObject *t_parent = p_scrollbar -> getparent();
+	OXTObject *t_parent = p_scrollbar -> getparent();
 	if (t_parent == nil)
 		return false;
 	if (t_parent -> gettype() == CT_FIELD)
 		return true;
 	if (t_parent -> gettype() == CT_GROUP)
-		return static_cast<MCGroup *>(t_parent) -> ownsscrollbar(p_scrollbar);
+		return static_cast<OXTGroup *>(t_parent) -> ownsscrollbar(p_scrollbar);
 	return false;
 }
 #endif
 
 // MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p_sprite)
+void OXTScrollbar::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, bool p_sprite)
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 {
 	// Skip drawing entirely if scrollbar is disabled (content doesn't need scrolling)
@@ -73,13 +73,13 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 	//   their room out then, field.cpp). A scrollbar control, a slider or a
 	//   progress bar that is disabled, or whose thumbSize is its whole range,
 	//   is drawn, as on Windows and Linux; skipped, nothing of it showed.
-	if (issbdisabled() && MCScrollbarIsOwnedByControl(this))
+	if (issbdisabled() && OXTScrollbarIsOwnedByControl(this))
 		return;
 	
 #else /* OXT-TOM: Windows */
 {
 #endif /* OXT-TOM */
-	MCRectangle dirty;
+	OXTRectangle dirty;
 	dirty = p_dirty;
 
 	flags &= ~F_STYLE;
@@ -108,34 +108,34 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 		}
 	}
 
-	MCWidgetInfo winfo;
+	OXTWidgetInfo winfo;
 	winfo.type = (Widget_Type)getwidgetthemetype();
-	if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(winfo.type))
+	if (OXTThemeGetCurrent() && OXTThemeGetCurrent()->iswidgetsupported(winfo.type))
 	{
 		getwidgetthemeinfo(winfo);
-		MCThemeGetCurrent()->drawwidget(dc, winfo, rect);
+		OXTThemeGetCurrent()->drawwidget(dc, winfo, rect);
 #ifdef _MAC_DESKTOP
 		if (getflag(F_PROGRESS))
-			posttick(MCM_internal3, kProgressTickRate);
+			posttick(OXTM_internal3, kProgressTickRate);
 #endif
 		if (flags & F_SHOW_VALUE)
 		{
-			MCRectangle thumb = compute_thumb(thumbpos);
+			OXTRectangle thumb = compute_thumb(thumbpos);
 			drawvalue(dc, thumb);
 		}
 	}
 	else
 	{
-		MCRectangle frect = compute_bar();
-		if (MCThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED
+		OXTRectangle frect = compute_bar();
+		if (OXTThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED
 		        && !(extraflags & EF_NO_FOCUS_BORDER))
 			drawfocus(dc, p_dirty);
 
-		MCRectangle trect;
+		OXTRectangle trect;
 		if (IsMacEmulatedLF())
-			trect = MCU_reduce_rect(frect, 1);
+			trect = OXTU_reduce_rect(frect, 1);
 		else
-			trect = MCU_reduce_rect(frect, borderwidth);
+			trect = OXTU_reduce_rect(frect, borderwidth);
 
 		// MW-2007-09-18: [[ Bug 1650 ]] Disabled state linked to thumb size
 		if (IsMacEmulatedLF() && issbdisabled() && !(flags & F_SCALE))
@@ -150,13 +150,13 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 		//window's progress bar, Motif's scrollbar and
 		//Mac's regular scroll bar need to have rectangle
 		//no need to fill the background for Win's Progress & Scale bars
-		if (MCThemeGetLook() == LF_WIN95 && !(flags & F_SB_STYLE))
+		if (OXTThemeGetLook() == LF_WIN95 && !(flags & F_SB_STYLE))
 		{
 			dc->setforeground(dc->getgray());
-			dc->setbackground(MCscreen->getwhite());
+			dc->setbackground(OXTscreen->getwhite());
 			dc->setfillstyle(FillOpaqueStippled, nil, 0, 0);
 			dc->fillrect(trect);
-			dc->setbackground(MCscreen->zero_pixel);
+			dc->setbackground(OXTscreen->zero_pixel);
 			dc->setfillstyle(FillSolid, nil, 0, 0);
 		}
 		else		
@@ -164,7 +164,7 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 			// OXT-Beyond: a vertical scale in the Windows look has no trough,
 			//   as a horizontal one has none (iswinverticalscale())
 			if (!issbdisabled() && flags & F_OPAQUE
-			        && (MCThemeGetLook() == LF_MOTIF || flags & F_PROGRESS
+			        && (OXTThemeGetLook() == LF_MOTIF || flags & F_PROGRESS
 			            || getstyleint(flags) == F_VERTICAL
 			            || (IsMacEmulatedLF() && !(flags & F_SB_STYLE)))
 			        && !iswinverticalscale())
@@ -173,8 +173,8 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 				dc->fillrect(trect);
 				if (IsMacEmulatedLF() && !(flags & F_SB_STYLE))
 				{
-					MCRectangle brect = trect;
-					dc->setforeground(MCscreen->getblack());
+					OXTRectangle brect = trect;
+					dc->setforeground(OXTscreen->getblack());
 					dc->setfillstyle(FillSolid, nil, 0, 0);
 					if (getstyleint(flags) == F_VERTICAL)
 					{
@@ -237,11 +237,11 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 		}
 		if (flags & F_PROGRESS)
 		{
-			trect = MCU_reduce_rect(trect, 1);
+			trect = OXTU_reduce_rect(trect, 1);
 
 			getwidgetthemeinfo(winfo);
-			MCRectangle t_done;
-			t_done = MCThemeProgressBarGetDone(trect, getstyleint(flags) == F_VERTICAL, *(const MCWidgetScrollBarInfo *)winfo.data, 0);
+			OXTRectangle t_done;
+			t_done = OXTThemeProgressBarGetDone(trect, getstyleint(flags) == F_VERTICAL, *(const OXTWidgetScrollBarInfo *)winfo.data, 0);
 			if (IsMacEmulatedLF() && getstyleint(flags) == F_HORIZONTAL)
 				DrawMacProgressBar(dc, trect, t_done.x + t_done.width);
 			else
@@ -249,8 +249,8 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 		}
 		else
 		{ //draw Scale and Scrollbar
-			MCRectangle thumb = compute_thumb(thumbpos);
-			if (MCThemeGetLook() != LF_MOTIF && flags & F_SCALE
+			OXTRectangle thumb = compute_thumb(thumbpos);
+			if (OXTThemeGetLook() != LF_MOTIF && flags & F_SCALE
 			        && getstyleint(flags) == F_HORIZONTAL)
 			{
 				if (IsMacEmulatedLF())
@@ -266,7 +266,7 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 				{
 					if (thumb.width > 0 && thumb.height > 0)
 					{
-						if (MCThemeGetLook() != LF_MOTIF && flags & F_OPAQUE)
+						if (OXTThemeGetLook() != LF_MOTIF && flags & F_OPAQUE)
 							if (IsMacEmulatedLF())
 							{
 								if (state & CS_SCROLL)
@@ -293,7 +293,7 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 								else
 									drawborder(dc, thumb, DEFAULT_BORDER);
 						}
-						thumb = MCU_reduce_rect(thumb, DEFAULT_BORDER);
+						thumb = OXTU_reduce_rect(thumb, DEFAULT_BORDER);
 						if (flags & F_SCALE)
 						{ //draw Motif's Scale
 							if (getstyleint(flags) == F_VERTICAL)
@@ -328,7 +328,7 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 			{
 				if (flags & F_PROGRESS)
 				{
-					MCPoint p[5];
+					OXTPoint p[5];
 					//draw a white outline around ther entire progress bar, if it's disabled
 					// MW-2007-09-18: [[ Bug 1650 ]] Disabled state linked to thumb size
 					if (issbdisabled())
@@ -386,7 +386,7 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 				}
 				else
 				{
-					if (MCThemeGetLook() == LF_MOTIF || !(flags & F_SB_STYLE)
+					if (OXTThemeGetLook() == LF_MOTIF || !(flags & F_SB_STYLE)
 					        || getstyleint(flags) == F_VERTICAL)
 						drawborder(dc, frect, 1);
 				}
@@ -395,7 +395,7 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
 			{
 				// OXT-Beyond: nor a border round a vertical scale in the
 				//   Windows look (iswinverticalscale())
-				if ((MCThemeGetLook() != LF_WIN95 || !(flags & F_SCALE)
+				if ((OXTThemeGetLook() != LF_WIN95 || !(flags & F_SCALE)
 				        || getstyleint(flags) == F_VERTICAL)
 				    && !iswinverticalscale())
 				{
@@ -419,7 +419,7 @@ void MCScrollbar::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bo
   MAC_THUMB_GRIP,MAC_THUMB_HILITE, from light blue to darkest blue */
 #define MAC_THUMBCOLORS 5
 
-void MCScrollbar::DrawMacProgressBar(MCDC *dc, MCRectangle &trect, int2 endpos)
+void OXTScrollbar::DrawMacProgressBar(OXTDC *dc, OXTRectangle &trect, int2 endpos)
 {
 	int2 saveWidth = trect.width;
 	trect.width = endpos - trect.x; //compute the thumb width
@@ -455,7 +455,7 @@ void MCScrollbar::DrawMacProgressBar(MCDC *dc, MCRectangle &trect, int2 endpos)
 	{
 		if (trect.width < 2)
 			return;
-		MCPoint p[3];
+		OXTPoint p[3];
 
 		//draw a vertical gray line next to the vertical balck line
 		dc->setforeground(maccolors[MAC_SHADOW]);
@@ -478,8 +478,8 @@ void MCScrollbar::DrawMacProgressBar(MCDC *dc, MCRectangle &trect, int2 endpos)
 		dc->drawlines(p, 3);
 
 		/* draw thumb part of the progress bar */
-		MCRectangle oldRect = trect; //save a copy of trect
-		MCRectangle saveRect = trect;
+		OXTRectangle oldRect = trect; //save a copy of trect
+		OXTRectangle saveRect = trect;
 
 		uint2 rectCount = trect.height / 2; //count how many rect to be drawn
 		uint2 thumbHilitH = rectCount - 1;
@@ -489,11 +489,11 @@ void MCScrollbar::DrawMacProgressBar(MCDC *dc, MCRectangle &trect, int2 endpos)
 			t = (i * MAC_THUMBCOLORS) / (rectCount - 1);
 			//in order to draw more lighter blue rect, we increase rectCount + 1
 			//each time. To make sure (MAC_THUMBCOLORS - t) does not go less
-			//than 1, use MCU_max() function set the color to draw. from outside
+			//than 1, use OXTU_max() function set the color to draw. from outside
 			//going in, darkest colors to lightest color
-			dc->setforeground(maccolors[MCU_max(MAC_THUMBCOLORS -t, 1)]);
+			dc->setforeground(maccolors[OXTU_max(MAC_THUMBCOLORS -t, 1)]);
 			dc->drawrect(trect); //draw a rect
-			trect = MCU_reduce_rect(trect, 1);
+			trect = OXTU_reduce_rect(trect, 1);
 		}
 
 		uint2 linethick = oldRect.height / 8;
@@ -543,7 +543,7 @@ void MCScrollbar::DrawMacProgressBar(MCDC *dc, MCRectangle &trect, int2 endpos)
 	}
 }
 
-void MCScrollbar::DrawWinProgressBar(MCDC *dc, const MCRectangle &trect, const MCRectangle &p_done)
+void OXTScrollbar::DrawWinProgressBar(OXTDC *dc, const OXTRectangle &trect, const OXTRectangle &p_done)
 {
 	uint2 index;
 	if (getpindex(DI_HILITE, index))
@@ -557,7 +557,7 @@ void MCScrollbar::DrawWinProgressBar(MCDC *dc, const MCRectangle &trect, const M
 			setforeground(dc, DI_HILITE, False);
 		else
 		{
-			dc->setforeground(MCInterfaceSystemColorSettings() . accent_color);
+			dc->setforeground(OXTInterfaceSystemColorSettings() . accent_color);
 			dc->setfillstyle(FillSolid, nil, 0, 0);
 		}
 		// The blocks go from the left to the right, or from the bottom to the top
@@ -566,23 +566,23 @@ void MCScrollbar::DrawWinProgressBar(MCDC *dc, const MCRectangle &trect, const M
 			uint2 t_block = trect.width * 2 / 3;
 			for (int4 t_bottom = p_done.y + p_done.height; t_bottom > p_done.y; t_bottom -= t_block + 2)
 			{
-				int4 t_top = MCU_max(t_bottom - t_block, trect.y);
-				dc->fillrect(MCU_make_rect(trect.x, t_top, trect.width, t_bottom - t_top));
+				int4 t_top = OXTU_max(t_bottom - t_block, trect.y);
+				dc->fillrect(OXTU_make_rect(trect.x, t_top, trect.width, t_bottom - t_top));
 			}
 		}
 		else
 		{
 			uint2 t_block = trect.height * 2 / 3;
 			for (int4 t_left = p_done.x; t_left < p_done.x + p_done.width; t_left += t_block + 2)
-				dc->fillrect(MCU_make_rect(t_left, trect.y, t_block, trect.height));
+				dc->fillrect(OXTU_make_rect(t_left, trect.y, t_block, trect.height));
 		}
 	}
 }
 
-void MCScrollbar::DrawMacScale(MCDC *dc, MCRectangle &trect, MCRectangle &thumb)
+void OXTScrollbar::DrawMacScale(OXTDC *dc, OXTRectangle &trect, OXTRectangle &thumb)
 {
 	uint2 centerHeight = 4;
-	MCRectangle r = trect;
+	OXTRectangle r = trect;
 	r.x +=2;
 	r.y = r.y + centerHeight;
 	r.width -=2;
@@ -601,7 +601,7 @@ void MCScrollbar::DrawMacScale(MCDC *dc, MCRectangle &trect, MCRectangle &thumb)
 	else
 		dc->setforeground(dc->getblack());
 	dc->setfillstyle(FillSolid, nil, 0, 0);
-	MCPoint p[12];
+	OXTPoint p[12];
 	p[0].x = p[1].x = r.x + 1;
 	p[0].y = r.y;
 	p[1].y = r.y + 2;
@@ -698,7 +698,7 @@ void MCScrollbar::DrawMacScale(MCDC *dc, MCRectangle &trect, MCRectangle &thumb)
 	// MW-2007-09-18: [[ Bug 1650 ]] Disabled state linked to thumb size
 	if (!issbdisabled())
 	{//draw blue highlights in the thumb
-		MCPoint cp;
+		OXTPoint cp;
 		cp = p[0]; //save the p[0] into cp as a reference point.
 		p[0].x +=1;
 		p[0].y += 6;
@@ -749,9 +749,9 @@ void MCScrollbar::DrawMacScale(MCDC *dc, MCRectangle &trect, MCRectangle &thumb)
 		drawticks(dc, thumb);
 }
 
-void MCScrollbar::DrawWinScale(MCDC *dc, MCRectangle &trect, MCRectangle &thumb)
+void OXTScrollbar::DrawWinScale(OXTDC *dc, OXTRectangle &trect, OXTRectangle &thumb)
 { /*routine draws WIN style horizontal scale */
-	MCPoint p[6];
+	OXTPoint p[6];
 	real8 sf = 1.0;     //scale factor
 
 
@@ -761,7 +761,7 @@ void MCScrollbar::DrawWinScale(MCDC *dc, MCRectangle &trect, MCRectangle &thumb)
 		sf = (real8)trect.height / WIN_SCALE_HEIGHT;
 
 	/*draw horizontal lines accross the width of the rect 1/4 the way down */
-	uint2 h = MCU_min(8, (uint2)(rect.height / 4.0 * sf) + 1);
+	uint2 h = OXTU_min(8, (uint2)(rect.height / 4.0 * sf) + 1);
 	p[0].x = rect.x;
 	p[0].y = rect.y + h;
 	p[1].x = rect.x + rect.width;
@@ -848,9 +848,9 @@ void MCScrollbar::DrawWinScale(MCDC *dc, MCRectangle &trect, MCRectangle &thumb)
 // the groove runs down the bar, the thumb points right and the tick marks
 // are to its right, as in a vertical Windows trackbar. The groove is placed
 // in the bar (compute_bar()), which is the rect unless the value is shown.
-void MCScrollbar::DrawWinVerticalScale(MCDC *dc, MCRectangle &trect, MCRectangle &thumb)
+void OXTScrollbar::DrawWinVerticalScale(OXTDC *dc, OXTRectangle &trect, OXTRectangle &thumb)
 { /*routine draws WIN style vertical scale */
-	MCPoint p[6];
+	OXTPoint p[6];
 	real8 sf = 1.0;     //scale factor
 
 	/*if the rect width is less than 26, scale down the object by a scale factor */
@@ -858,8 +858,8 @@ void MCScrollbar::DrawWinVerticalScale(MCDC *dc, MCRectangle &trect, MCRectangle
 		sf = (real8)trect.width / WIN_SCALE_HEIGHT;
 
 	/*draw vertical lines down the height of the rect 1/4 the way across */
-	MCRectangle t_bar = compute_bar();
-	uint2 w = MCU_min(8, (uint2)(t_bar.width / 4.0 * sf) + 1);
+	OXTRectangle t_bar = compute_bar();
+	uint2 w = OXTU_min(8, (uint2)(t_bar.width / 4.0 * sf) + 1);
 	p[0].x = rect.x + w;
 	p[0].y = rect.y;
 	p[1].y = rect.y + rect.height;
@@ -939,24 +939,24 @@ void MCScrollbar::DrawWinVerticalScale(MCDC *dc, MCRectangle &trect, MCRectangle
 		drawverticalticks(dc, thumb);
 }
 
-void MCScrollbar::drawvalue(MCDC *dc, MCRectangle &thumb)
+void OXTScrollbar::drawvalue(OXTDC *dc, OXTRectangle &thumb)
 {
 	int32_t fascent, fdescent;
-	fascent = MCFontGetAscent(m_font);
-	fdescent = MCFontGetDescent(m_font);
+	fascent = OXTFontGetAscent(m_font);
+	fdescent = OXTFontGetDescent(m_font);
 	if (rect.height - thumb.height > fascent)
 	{
-		MCAutoStringRef t_data;
-		/* UNCHECKED */ MCU_r8tos(thumbpos, nffw, nftrailing, nfforce, &t_data);
+		OXTAutoStringRef t_data;
+		/* UNCHECKED */ OXTU_r8tos(thumbpos, nffw, nftrailing, nfforce, &t_data);
         // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-        uint2 tw = MCFontMeasureText(m_font, *t_data, getstack() -> getdevicetransform());
+        uint2 tw = OXTFontMeasureText(m_font, *t_data, getstack() -> getdevicetransform());
 		if (getstyleint(flags) == F_VERTICAL)
 		{
 			// OXT-Beyond: these are less than 0 left of the window and above it
 			int2 sx = thumb.x + thumb.width + ((rect.width - thumb.width - tw) >> 1);
 			int2 sy = thumb.y + ((thumb.height + fascent) >> 1);
 			setforeground(dc, DI_FORE, False);
-            dc -> drawtext(sx, sy, *t_data, m_font, false, kMCDrawTextNoBreak);
+            dc -> drawtext(sx, sy, *t_data, m_font, false, kOXTDrawTextNoBreak);
 		}
 		else
 		{
@@ -966,12 +966,12 @@ void MCScrollbar::drawvalue(MCDC *dc, MCRectangle &thumb)
 			if (sx + tw > rect.x + rect.width)
 				sx = rect.x + rect.width - tw;
 			int2 sy;
-			if (MCThemeGetLook() == LF_MOTIF)
+			if (OXTThemeGetLook() == LF_MOTIF)
 				sy = rect.y + fascent;
 			else
 				sy = rect.y + rect.height - fdescent;
 			setforeground(dc, DI_FORE, False);
-            dc -> drawtext(sx, sy, *t_data, m_font, false, kMCDrawTextNoBreak);
+            dc -> drawtext(sx, sy, *t_data, m_font, false, kOXTDrawTextNoBreak);
 		}
 	}
 }
@@ -980,7 +980,7 @@ void MCScrollbar::drawvalue(MCDC *dc, MCRectangle &thumb)
 // less a line. OXT-Beyond: either can be less than 0 in a scale that goes down. The number
 // was about 65,500 then, and where a page is less than a line: a black bar in place of the
 // marks, which took longer to draw than all the rest
-uint2 MCScrollbar::countmarkparts(uint2 p_length) const
+uint2 OXTScrollbar::countmarkparts(uint2 p_length) const
 {
 	real8 t_step;
 	t_step = fabs(pageinc) - fabs(lineinc);
@@ -993,9 +993,9 @@ uint2 MCScrollbar::countmarkparts(uint2 p_length) const
 	return t_parts < p_length ? (uint2)t_parts : p_length;
 }
 
-void MCScrollbar::drawticks(MCDC *dc, MCRectangle &thumb)
+void OXTScrollbar::drawticks(OXTDC *dc, OXTRectangle &thumb)
 {
-	MCPoint p;
+	OXTPoint p;
 	dc->setforeground(dc->getblack()); //black
 	dc->setfillstyle(FillSolid, nil, 0, 0);
 	int2 sx;
@@ -1030,9 +1030,9 @@ void MCScrollbar::drawticks(MCDC *dc, MCRectangle &thumb)
 
 // OXT-Beyond: drawticks on its side, for DrawWinVerticalScale: the marks
 // are to the right of the thumb, down the rect
-void MCScrollbar::drawverticalticks(MCDC *dc, MCRectangle &thumb)
+void OXTScrollbar::drawverticalticks(OXTDC *dc, OXTRectangle &thumb)
 {
-	MCPoint p;
+	OXTPoint p;
 	dc->setforeground(dc->getblack()); //black
 	dc->setfillstyle(FillSolid, nil, 0, 0);
 	int2 sy = rect.y;
@@ -1056,7 +1056,7 @@ void MCScrollbar::drawverticalticks(MCDC *dc, MCRectangle &thumb)
 	dc->drawline(p.x, p.y, p.x + 4, p.y);
 }
 
-void MCScrollbar::drawmacthumb(MCDC *dc, MCRectangle &thumb)
+void OXTScrollbar::drawmacthumb(OXTDC *dc, OXTRectangle &thumb)
 {
 	int2 lx = thumb.x;
 	int2 rx = thumb.x + thumb.width - 1;
@@ -1065,14 +1065,14 @@ void MCScrollbar::drawmacthumb(MCDC *dc, MCRectangle &thumb)
 
 	uint2 shift = state & CS_SCROLL ? 1 : 0;
 
-	MCPoint p[3];
-	MCLineSegment grid[5];
+	OXTPoint p[3];
+	OXTLineSegment grid[5];
 	uint2 gridpoints;
 	if (getstyleint(flags) == F_VERTICAL)
 	{
 		if (thumb.height <= 4)
 			return;
-		gridpoints = MCU_min(10, thumb.height - 4);
+		gridpoints = OXTU_min(10, thumb.height - 4);
 		ty += ((thumb.height - gridpoints) >> 1) + 1;
 		gridpoints >>= 1;
 		uint2 offset = thumb.width >> 2;
@@ -1101,7 +1101,7 @@ void MCScrollbar::drawmacthumb(MCDC *dc, MCRectangle &thumb)
 		p[0].x = lx;
 		p[1].x = rx;
 		p[0].y = p[1].y = ty;
-		dc->setforeground(MCscreen->getblack());
+		dc->setforeground(OXTscreen->getblack());
 		dc->drawlines(p, 2);
 		p[0].y = p[1].y = by;
 		dc->drawlines(p, 2);
@@ -1112,7 +1112,7 @@ void MCScrollbar::drawmacthumb(MCDC *dc, MCRectangle &thumb)
 	{
 		if (thumb.height <= 6)
 			return;
-		gridpoints = MCU_min(10, thumb.width - 6);
+		gridpoints = OXTU_min(10, thumb.width - 6);
 		lx += ((thumb.width - gridpoints) >> 1) + 1;
 		gridpoints >>= 1;
 		uint2 offset = thumb.height >> 2;
@@ -1140,7 +1140,7 @@ void MCScrollbar::drawmacthumb(MCDC *dc, MCRectangle &thumb)
 		p[0].x = p[1].x = lx;
 		p[0].y = ty;
 		p[1].y = by;
-		dc->setforeground(MCscreen->getblack());
+		dc->setforeground(OXTscreen->getblack());
 		dc->drawlines(p, 2);
 		p[0].x = p[1].x = rx;
 		dc->drawlines(p, 2);
@@ -1162,15 +1162,15 @@ void MCScrollbar::drawmacthumb(MCDC *dc, MCRectangle &thumb)
 }
 
 
-uint2 MCScrollbar::getwidgetthemetype()
+uint2 OXTScrollbar::getwidgetthemetype()
 {
 	int4 smallscrollbarsize = 10;
 	// MW-2004-11-17: Small scrollbars on OS X are a slightly different size
 	// MW-2009-11-01: Make sure we don't divide by zero for 0-width scrollbarwidth's in the field!
 	if (IsMacLFAM())
 		smallscrollbarsize = 14;
-	else if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK)
-		smallscrollbarsize = MCU_min(smallscrollbarsize,MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TRACKSIZE) - 5);
+	else if (OXTThemeGetCurrent() && OXTThemeGetCurrent()->getthemeid() == LF_NATIVEGTK)
+		smallscrollbarsize = OXTU_min(smallscrollbarsize,OXTThemeGetCurrent()->getmetric(WTHEME_METRIC_TRACKSIZE) - 5);
 	if (flags & F_PROGRESS)
 		return WTHEME_TYPE_PROGRESSBAR;
 	if (flags & F_SCALE)
@@ -1183,12 +1183,12 @@ uint2 MCScrollbar::getwidgetthemetype()
 		return WTHEME_TYPE_SCROLLBAR;
 }
 
-void MCScrollbar::getwidgetthemeinfo(MCWidgetInfo &widgetinfo)
+void OXTScrollbar::getwidgetthemeinfo(OXTWidgetInfo &widgetinfo)
 {
 	uint4 wstate = 0;
 	Widget_Part wpart = WTHEME_PART_UNDEFINED;
 	uint4 wattributes = 0;
-	MCControl::getwidgetthemeinfo(widgetinfo);
+	OXTControl::getwidgetthemeinfo(widgetinfo);
 	//define type of control
 	//define attributes
 	if (flags & F_SHOW_VALUE)

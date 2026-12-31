@@ -29,7 +29,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // (GTK keeps the focus and a default button apart from the rest, so each has its own place)
-static GtkWidgetState MCThemeGtkGetState(const MCWidgetInfo& p_info)
+static GtkWidgetState OXTThemeGtkGetState(const OXTWidgetInfo& p_info)
 {
 	GtkWidgetState t_state;
 	t_state . active = (p_info . state & WTHEME_STATE_PRESSED) != 0;
@@ -44,7 +44,7 @@ static GtkWidgetState MCThemeGtkGetState(const MCWidgetInfo& p_info)
 }
 
 // A tab's flags are where it stands, and whether it is the chosen one
-static gint MCThemeGtkGetTabFlags(const MCWidgetInfo& p_info)
+static gint OXTThemeGtkGetTabFlags(const OXTWidgetInfo& p_info)
 {
 	gint t_flags;
 	if ((p_info . attributes & WTHEME_ATT_TABPOSBOTTOM) != 0)
@@ -66,19 +66,19 @@ static gint MCThemeGtkGetTabFlags(const MCWidgetInfo& p_info)
 }
 
 // Those of a scrollbar's thumb: whether it can be at more than one place
-static gint MCThemeGtkGetThumbFlags(const MCWidgetInfo& p_info)
+static gint OXTThemeGtkGetThumbFlags(const OXTWidgetInfo& p_info)
 {
 	if (p_info . datatype != WTHEME_DATA_SCROLLBAR)
 		return 0;
-	const MCWidgetScrollBarInfo& t_values = *(const MCWidgetScrollBarInfo *)p_info . data;
+	const OXTWidgetScrollBarInfo& t_values = *(const OXTWidgetScrollBarInfo *)p_info . data;
 	return t_values . thumbsize < t_values . endvalue - t_values . startvalue;
 }
 
-MCThemeGtkWidget MCThemeGtkGetWidget(const MCWidgetInfo& p_info)
+OXTThemeGtkWidget OXTThemeGtkGetWidget(const OXTWidgetInfo& p_info)
 {
-	MCThemeGtkWidget t_widget;
+	OXTThemeGtkWidget t_widget;
 	t_widget . type = MOZ_GTK_LABEL;
-	t_widget . state = MCThemeGtkGetState(p_info);
+	t_widget . state = OXTThemeGtkGetState(p_info);
 	t_widget . flags = 0;
 
 	switch (p_info . type)
@@ -116,7 +116,7 @@ MCThemeGtkWidget MCThemeGtkGetWidget(const MCWidgetInfo& p_info)
 		t_widget . type = MOZ_GTK_TABPANELS;
 		if (p_info . datatype == WTHEME_DATA_TABPANE)
 		{
-			const MCWidgetTabPaneInfo& t_pane = *(const MCWidgetTabPaneInfo *)p_info . data;
+			const OXTWidgetTabPaneInfo& t_pane = *(const OXTWidgetTabPaneInfo *)p_info . data;
 			t_widget . state . curpos = t_pane . gap_start - 1;
 			t_widget . state . maxpos = t_pane . gap_length + 2;
 		}
@@ -124,7 +124,7 @@ MCThemeGtkWidget MCThemeGtkGetWidget(const MCWidgetInfo& p_info)
 	case WTHEME_TYPE_TAB:
 		// (The chosen one does not look pressed)
 		t_widget . type = MOZ_GTK_TAB;
-		t_widget . flags = MCThemeGtkGetTabFlags(p_info);
+		t_widget . flags = OXTThemeGtkGetTabFlags(p_info);
 		if ((p_info . state & WTHEME_STATE_HILITED) != 0)
 			t_widget . state . active = 0;
 		break;
@@ -137,11 +137,11 @@ MCThemeGtkWidget MCThemeGtkGetWidget(const MCWidgetInfo& p_info)
 		break;
 	case WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL:
 		t_widget . type = MOZ_GTK_SCROLLBAR_THUMB_VERTICAL;
-		t_widget . flags = MCThemeGtkGetThumbFlags(p_info);
+		t_widget . flags = OXTThemeGtkGetThumbFlags(p_info);
 		break;
 	case WTHEME_TYPE_SCROLLBAR_THUMB_HORIZONTAL:
 		t_widget . type = MOZ_GTK_SCROLLBAR_THUMB_HORIZONTAL;
-		t_widget . flags = MCThemeGtkGetThumbFlags(p_info);
+		t_widget . flags = OXTThemeGtkGetThumbFlags(p_info);
 		break;
 	case WTHEME_TYPE_SCROLLBAR_BUTTON_UP:
 		t_widget . type = MOZ_GTK_SCROLLBAR_BUTTON;

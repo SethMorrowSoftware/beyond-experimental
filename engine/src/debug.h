@@ -18,15 +18,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_DEBUG_H__
-#define __MC_DEBUG_H__
+#ifndef __OXT_DEBUG_H__
+#define __OXT_DEBUG_H__
 
 #include "objecthandle.h"
 #include "scriptdebugger.h"
 #include "sysdefs.h"
 
-class MCHandler;
-class MCParameter;
+class OXTHandler;
+class OXTParameter;
 
 // What the debugger has to do with the rest of the engine: with its properties, with the
 // commands that it does not follow, with the windows, and with the end of the engine. What the
@@ -34,7 +34,7 @@ class MCParameter;
 //
 // All of it is on the thread that scripts run on.
 
-class MCDebugger : public MCScriptDebugger
+class OXTDebugger : public OXTScriptDebugger
 {
 public:
 	// (an engine can start in a process that had one before)
@@ -47,13 +47,13 @@ public:
 
 	// "the traceStack": the handlers of this stack are gone through step by step, from their
 	// first statement on, and so is what they call. nil if there is none
-	static MCStack *GetTraceStack(void);
-	static void SetTraceStack(MCStack *p_stack);
+	static OXTStack *GetTraceStack(void);
+	static void SetTraceStack(OXTStack *p_stack);
 
 	// Whether there is one now. If so, a handler that a message has found runs with Run, and
 	// not by itself
 	static bool HasTraceStack(void) { return s_trace_stack.IsValid() && s_trace_return; }
-	static Exec_stat Run(MCHandler *p_handler, MCExecContext& ctxt, MCParameter *p_parameters);
+	static Exec_stat Run(OXTHandler *p_handler, OXTExecContext& ctxt, OXTParameter *p_parameters);
 
 	// "the traceReturn": false while a script stands still. The debugger sets it to true, and
 	// the script goes on
@@ -65,19 +65,19 @@ public:
 	static void SetTraceAbort(bool p_abort);
 
 	// "the traceUntil": it hears of the next statement only when so many handlers wait again
-	// (MCScriptContexts), which is how it steps over a call and out of a handler. 65535 if it
+	// (OXTScriptContexts), which is how it steps over a call and out of a handler. 65535 if it
 	// hears of the next one in any case
 	static uint4 GetTraceUntil(void);
 	static void SetTraceUntil(uint4 p_until);
 
 	// "the breakpoints" and "the watchedVariables", as text
-	static bool CopyBreakpoints(MCStringRef& r_text);
-	static void SetBreakpoints(MCExecContext& ctxt, MCStringRef p_text);
-	static bool CopyWatchedVariables(MCStringRef& r_text);
-	static void SetWatchedVariables(MCExecContext& ctxt, MCStringRef p_text);
+	static bool CopyBreakpoints(OXTStringRef& r_text);
+	static void SetBreakpoints(OXTExecContext& ctxt, OXTStringRef p_text);
+	static bool CopyWatchedVariables(OXTStringRef& r_text);
+	static void SetWatchedVariables(OXTExecContext& ctxt, OXTStringRef p_text);
 
 	// p_object is being deleted, and with its script the breakpoints in there
-	static void ForgetObject(MCObject *p_object);
+	static void ForgetObject(OXTObject *p_object);
 
 	// The window of the script that stands still, or nil. It gets no clicks and no keys until
 	// the script goes on, and what is in it gets none of the engine's messages
@@ -94,26 +94,26 @@ public:
 	static void NoneRuns(void);
 
 private:
-	static MCObjectProxy<MCStack>::Handle s_trace_stack;
+	static OXTObjectProxy<OXTStack>::Handle s_trace_stack;
 	static bool s_trace_return;
 	static Window s_window;
 
-	friend Exec_stat MCB_message(MCExecContext &ctxt, MCNameRef message, MCParameter *p);
+	friend Exec_stat OXTB_message(OXTExecContext &ctxt, OXTNameRef message, OXTParameter *p);
 };
 
 // While there is one of these, the debugger does not step: what a statement sets off by itself,
 // such as the messages of a stack that it opens, just runs. (There can be a breakpoint in it all
 // the same.) After that, the debugger is where it was.
-class MCDebuggerPause
+class OXTDebuggerPause
 {
 public:
-	MCDebuggerPause(void)
-		: m_was_stepping(MCDebugger::IsStepping())
+	OXTDebuggerPause(void)
+		: m_was_stepping(OXTDebugger::IsStepping())
 	{
-		MCDebugger::SetIsStepping(false);
+		OXTDebugger::SetIsStepping(false);
 	}
 
-	~MCDebuggerPause(void)
+	~OXTDebuggerPause(void)
 	{
 		if (!m_is_over)
 			End();
@@ -121,13 +121,13 @@ public:
 
 	void End(void)
 	{
-		MCDebugger::SetIsStepping(m_was_stepping);
+		OXTDebugger::SetIsStepping(m_was_stepping);
 		m_is_over = true;
 	}
 
 private:
-	MCDebuggerPause(const MCDebuggerPause&) = delete;
-	MCDebuggerPause& operator = (const MCDebuggerPause&) = delete;
+	OXTDebuggerPause(const OXTDebuggerPause&) = delete;
+	OXTDebuggerPause& operator = (const OXTDebuggerPause&) = delete;
 
 	bool m_was_stepping;
 	bool m_is_over = false;

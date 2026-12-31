@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "prefix.h"
 
 #include "exec.h"
@@ -22,25 +26,25 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNFCGetIsNFCAvailable(MCExecContext& ctxt)
+void OXTNFCGetIsNFCAvailable(OXTExecContext& ctxt)
 {
-	ctxt.SetTheResultToBool(MCSystemNFCIsAvailable());
+	ctxt.SetTheResultToBool(OXTSystemNFCIsAvailable());
 }
 
-void MCNFCGetIsNFCEnabled(MCExecContext& ctxt)
+void OXTNFCGetIsNFCEnabled(OXTExecContext& ctxt)
 {
-	ctxt.SetTheResultToBool(MCSystemNFCIsEnabled());
+	ctxt.SetTheResultToBool(OXTSystemNFCIsEnabled());
 }
 
-void MCNFCExecEnableNFCDispatch(MCExecContext& ctxt)
+void OXTNFCExecEnableNFCDispatch(OXTExecContext& ctxt)
 {
-	MCSystemEnableNFCDispatch();
+	OXTSystemEnableNFCDispatch();
 	ctxt.SetTheResultToEmpty();
 }
 
-void MCNFCExecDisableNFCDispatch(MCExecContext& ctxt)
+void OXTNFCExecDisableNFCDispatch(OXTExecContext& ctxt)
 {
-	MCSystemDisableNFCDispatch();
+	OXTSystemDisableNFCDispatch();
 	ctxt.SetTheResultToEmpty();
 }
 

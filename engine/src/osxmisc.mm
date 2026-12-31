@@ -87,7 +87,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //	return s_records -> info;
 //}
 //
-//bool MCSTextConvertToUnicode(MCTextEncoding p_input_encoding, const void *p_input, uint4 p_input_length, void *p_output, uint4 p_output_length, uint4& r_used)
+//bool OXTSTextConvertToUnicode(OXTTextEncoding p_input_encoding, const void *p_input, uint4 p_input_length, void *p_output, uint4 p_output_length, uint4& r_used)
 //{
 //	if (p_input_length == 0)
 //	{
@@ -98,7 +98,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //	int4 t_encoding;
 //	t_encoding = -1;
 //	
-//	if (p_input_encoding >= kMCTextEncodingWindowsNative)
+//	if (p_input_encoding >= kOXTTextEncodingWindowsNative)
 //	{
 //		struct { uint4 codepage; int4 encoding; } s_codepage_map[] =
 //		{
@@ -122,19 +122,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //		};
 //		
 //		for(uint4 i = 0; i < sizeof(s_codepage_map) / sizeof(s_codepage_map[0]); ++i)
-//			if (s_codepage_map[i] . codepage == p_input_encoding - kMCTextEncodingWindowsNative)
+//			if (s_codepage_map[i] . codepage == p_input_encoding - kOXTTextEncodingWindowsNative)
 //			{
 //				t_encoding = s_codepage_map[i] . encoding;
 //				break;
 //			}
 //			
 //		// MW-2008-03-24: [[ Bug 6187 ]] RTF parser doesn't like ansicpg1000
-//		if (t_encoding == -1 && (p_input_encoding - kMCTextEncodingWindowsNative >= 10000))
-//			t_encoding = p_input_encoding - kMCTextEncodingWindowsNative - 10000;
+//		if (t_encoding == -1 && (p_input_encoding - kOXTTextEncodingWindowsNative >= 10000))
+//			t_encoding = p_input_encoding - kOXTTextEncodingWindowsNative - 10000;
 //			
 //	}
-//	else if (p_input_encoding >= kMCTextEncodingMacNative)
-//		t_encoding = p_input_encoding - kMCTextEncodingMacNative;
+//	else if (p_input_encoding >= kOXTTextEncodingMacNative)
+//		t_encoding = p_input_encoding - kOXTTextEncodingMacNative;
 //	
 //	TextToUnicodeInfo t_info;
 //	t_info = fetch_unicode_info(t_encoding);
@@ -163,12 +163,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //
 
 
-void MCMacDisableScreenUpdates(void)
+void OXTMacDisableScreenUpdates(void)
 {
     NSDisableScreenUpdates();
 }
 
-void MCMacEnableScreenUpdates(void)
+void OXTMacEnableScreenUpdates(void)
 {
 	NSEnableScreenUpdates();
 }
@@ -178,16 +178,16 @@ void MCMacEnableScreenUpdates(void)
 //  REFACTORED FROM HC.CPP 
 //
 
-IO_stat MCHcstak::macreadresources(void)
+IO_stat OXTHcstak::macreadresources(void)
 {		//on MAC, read resources in MAC stack directly, by opening stack's resource fork
 	ResFileRefNum resFileRefNum;
 	
-    MCAutoStringRef t_path;
-    MCAutoStringRef t_error;
-    /* UNCHECKED */ MCStringCreateWithCString(name, &t_path);
+    OXTAutoStringRef t_path;
+    OXTAutoStringRef t_error;
+    /* UNCHECKED */ OXTStringCreateWithCString(name, &t_path);
 	// This returns true even when it fails, with the reason in t_error: a
 	// stack with no resource fork has no icons, cursors or sounds to read.
-	if (!MCS_mac_openresourcefile_with_path(*t_path, fsRdPerm, false, resFileRefNum, &t_error)
+	if (!OXTS_mac_openresourcefile_with_path(*t_path, fsRdPerm, false, resFileRefNum, &t_error)
 	    || *t_error != nil)
 		return IO_NORMAL;
 	
@@ -210,28 +210,28 @@ IO_stat MCHcstak::macreadresources(void)
 				Str255 resname;
 				GetResInfo(hres, (short *)&id, &rtype, resname);
 
-                MCAutoStringRef t_resname_string;
-                MCNewAutoNameRef t_resname;
-                if (!MCStringCreateWithPascalString(resname, &t_resname_string)
-                    || !MCNameCreate(*t_resname_string, &t_resname))
+                OXTAutoStringRef t_resname_string;
+                OXTNewAutoNameRef t_resname;
+                if (!OXTStringCreateWithPascalString(resname, &t_resname_string)
+                    || !OXTNameCreate(*t_resname_string, &t_resname))
                     return IO_ERROR;
                 
 				HLock(hres);
 				if (rtype == 'ICON')
 				{
-					MCHcbmap *newicon = new MCHcbmap;
+					OXTHcbmap *newicon = new OXTHcbmap;
 					newicon->appendto(icons);
 					newicon->icon(id, *t_resname, *hres, (uint4)GetHandleSize(hres));
 				}
 				else if (rtype == 'CURS')
 				{
-					MCHcbmap *newcurs = new MCHcbmap;
+					OXTHcbmap *newcurs = new OXTHcbmap;
 					newcurs->appendto(cursors);
 					newcurs->cursor(id, *t_resname, *hres, (uint4)GetHandleSize(hres));
 				}
 				else if (rtype == 'snd ')
 				{
-					MCHcsnd *newsnd = new MCHcsnd;
+					OXTHcsnd *newsnd = new OXTHcsnd;
 					if (newsnd->import(id, *t_resname, *hres, (uint4)GetHandleSize(hres)))
 						newsnd->appendto(snds);
 						else
@@ -241,7 +241,7 @@ IO_stat MCHcstak::macreadresources(void)
 			} //for
 		} //if (rtype =='ICON'
 	}
-	MCS_mac_closeresourcefile(resFileRefNum);
+	OXTS_mac_closeresourcefile(resFileRefNum);
 	
 	return IO_NORMAL;
 }

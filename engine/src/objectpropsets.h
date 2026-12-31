@@ -18,68 +18,68 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_OBJECT_PROP_SETS__
-#define __MC_OBJECT_PROP_SETS__
+#ifndef __OXT_OBJECT_PROP_SETS__
+#define __OXT_OBJECT_PROP_SETS__
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCObjectPropertySet
+class OXTObjectPropertySet
 {
 public:
-	MCObjectPropertySet(void)
+	OXTObjectPropertySet(void)
 	{
 		m_next = nil;
 	}
 
-	bool hasname(MCNameRef p_name) const
+	bool hasname(OXTNameRef p_name) const
 	{
         return m_name.IsSet() &&
-            MCNameIsEqualToCaseless(*m_name, p_name);
+            OXTNameIsEqualToCaseless(*m_name, p_name);
 	}
 
-	MCNameRef getname(void) const
+	OXTNameRef getname(void) const
 	{
 		return *m_name;
 	}
 
-	MCObjectPropertySet *getnext(void) const
+	OXTObjectPropertySet *getnext(void) const
 	{
 		return m_next;
 	}
 
-	void setnext(MCObjectPropertySet *p_next)
+	void setnext(OXTObjectPropertySet *p_next)
 	{
 		m_next = p_next;
 	}
 
-	void changename_nocopy(MCNameRef p_name)
+	void changename_nocopy(OXTNameRef p_name)
 	{
         m_name.Give(p_name);
 	}
 
-	/* CAN FAIL */ bool clone(MCObjectPropertySet*& r_set) const;
-	/* CAN FAIL */ static bool createwithname_nocopy(MCNameRef p_name, MCObjectPropertySet*& r_set);
-	/* CAN FAIL */ static bool createwithname(MCNameRef p_name, MCObjectPropertySet*& r_set);
+	/* CAN FAIL */ bool clone(OXTObjectPropertySet*& r_set) const;
+	/* CAN FAIL */ static bool createwithname_nocopy(OXTNameRef p_name, OXTObjectPropertySet*& r_set);
+	/* CAN FAIL */ static bool createwithname(OXTNameRef p_name, OXTObjectPropertySet*& r_set);
 
 	//////////
 
 	// List the props in the property set into the ep.
-    bool list(MCStringRef& r_keys) const;
+    bool list(OXTStringRef& r_keys) const;
 
 	// Clear the contents of the propset.
 	bool clear(void);
 
 	// Remove any props not in the list in ep.
-    /* WRAPPER */ bool restrict(MCStringRef p_string);
+    /* WRAPPER */ bool restrict(OXTStringRef p_string);
     
 	// Copy the prop set into the ep.
-    bool fetch(MCArrayRef& r_array) const;
+    bool fetch(OXTArrayRef& r_array) const;
     
 	// Store the contents of the ep as the prop set.
-    bool store(MCArrayRef p_array);
+    bool store(OXTArrayRef p_array);
 
-    bool fetchelement(MCExecContext& ctxt, MCNameRef p_name, MCValueRef& r_value) const;
-    bool storeelement(MCExecContext& ctxt, MCNameRef p_name, MCValueRef p_value);
+    bool fetchelement(OXTExecContext& ctxt, OXTNameRef p_name, OXTValueRef& r_value) const;
+    bool storeelement(OXTExecContext& ctxt, OXTNameRef p_name, OXTValueRef p_value);
     
 	//////////
 	
@@ -101,23 +101,23 @@ public:
 	IO_stat loadprops_legacy(IO_handle stream);
 	// Load the array props from the given stream - this merges the existing
 	// array with any we find.
-	IO_stat loadarrayprops_legacy(MCObjectInputStream& stream);
+	IO_stat loadarrayprops_legacy(OXTObjectInputStream& stream);
 	// Save the non-array props to the given stream.
 	IO_stat saveprops_legacy(IO_handle stream) const;
 	// Save the array props to the given stream.
-	IO_stat savearrayprops_legacy(MCObjectOutputStream& stream) const;
+	IO_stat savearrayprops_legacy(OXTObjectOutputStream& stream) const;
 
 private:
     /* Always returns a valid array, even if m_props isn't set.  The
      * returned array is _not_ owned by the caller */
-    MCArrayRef fetch_nocopy() const;
+    OXTArrayRef fetch_nocopy() const;
     /* Returns the contents array, creating it if necessary.  If
      * creation fails, returns an unset array reference. */
-    MCAutoArrayRef fetch_ensure();
+    OXTAutoArrayRef fetch_ensure();
 
-	MCObjectPropertySet *m_next;
-	MCNewAutoNameRef m_name;
-	MCAutoArrayRef m_props;
+	OXTObjectPropertySet *m_next;
+	OXTNewAutoNameRef m_name;
+	OXTAutoArrayRef m_props;
 };
 
 ////////////////////////////////////////////////////////////////////////////////

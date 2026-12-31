@@ -37,32 +37,32 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCMenuKey
+struct OXTMenuKey
 {
-	MCButtonHandle button;
-	MCStackHandle stack;
+	OXTButtonHandle button;
+	OXTStackHandle stack;
 	KeySym key;
 	uint1 modifiers;
 };
 
-struct MCMenuLetter
+struct OXTMenuLetter
 {
-	MCButtonHandle button;
+	OXTButtonHandle button;
 	KeySym letter;
 };
 
 // In the order in which they were added. (The handle of a button or a stack that has been
 // deleted is not valid any more)
-static std::vector<MCMenuKey> s_keys;
-static std::vector<MCMenuLetter> s_letters;
+static std::vector<OXTMenuKey> s_keys;
+static std::vector<OXTMenuLetter> s_letters;
 
-void MCMenuKeysInitialize(void)
+void OXTMenuKeysInitialize(void)
 {
 	s_keys . clear();
 	s_letters . clear();
 }
 
-void MCMenuKeysFinalize(void)
+void OXTMenuKeysFinalize(void)
 {
 	s_keys . clear();
 	s_letters . clear();
@@ -70,14 +70,14 @@ void MCMenuKeysFinalize(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMenuKeysAdd(MCButton *p_button, MCStack *p_stack, KeySym p_key, uint1 p_modifiers)
+void OXTMenuKeysAdd(OXTButton *p_button, OXTStack *p_stack, KeySym p_key, uint1 p_modifiers)
 {
 	// Those that are gone make room first
 	for (size_t i = s_keys . size(); i > 0; i--)
 		if (!s_keys[i - 1] . button . IsValid() || !s_keys[i - 1] . stack . IsValid())
 			s_keys . erase(s_keys . begin() + (i - 1));
 
-	MCMenuKey t_key;
+	OXTMenuKey t_key;
 	t_key . button = p_button;
 	t_key . stack = p_stack;
 	t_key . key = p_key;
@@ -85,9 +85,9 @@ void MCMenuKeysAdd(MCButton *p_button, MCStack *p_stack, KeySym p_key, uint1 p_m
 	s_keys . push_back(t_key);
 }
 
-void MCMenuKeysChange(MCButton *p_button, KeySym p_key, uint1 p_modifiers)
+void OXTMenuKeysChange(OXTButton *p_button, KeySym p_key, uint1 p_modifiers)
 {
-	for (MCMenuKey& t_key : s_keys)
+	for (OXTMenuKey& t_key : s_keys)
 		if (t_key . button . IsBoundTo(p_button))
 		{
 			t_key . key = p_key;
@@ -95,10 +95,10 @@ void MCMenuKeysChange(MCButton *p_button, KeySym p_key, uint1 p_modifiers)
 			return;
 		}
 
-	MCMenuKeysAdd(p_button, p_button -> getstack(), p_key, p_modifiers);
+	OXTMenuKeysAdd(p_button, p_button -> getstack(), p_key, p_modifiers);
 }
 
-void MCMenuKeysRemove(MCButton *p_button, MCStack *p_stack)
+void OXTMenuKeysRemove(OXTButton *p_button, OXTStack *p_stack)
 {
 	for (size_t i = 0; i < s_keys . size(); i++)
 		if (s_keys[i] . button . IsBoundTo(p_button) && s_keys[i] . stack . IsBoundTo(p_stack))
@@ -108,7 +108,7 @@ void MCMenuKeysRemove(MCButton *p_button, MCStack *p_stack)
 		}
 }
 
-void MCMenuKeysRemoveAll(MCButton *p_button)
+void OXTMenuKeysRemoveAll(OXTButton *p_button)
 {
 	for (size_t i = s_keys . size(); i > 0; i--)
 		if (s_keys[i - 1] . button . IsBoundTo(p_button))
@@ -119,40 +119,40 @@ void MCMenuKeysRemoveAll(MCButton *p_button)
 
 // The number of the first shortcut that is this key with the modifier keys that are down,
 // from p_from on, or how many there are
-static size_t MCMenuKeysFind(KeySym p_key, uint2 p_modifier_mask, size_t p_from)
+static size_t OXTMenuKeysFind(KeySym p_key, uint2 p_modifier_mask, size_t p_from)
 {
 	size_t i = p_from;
 	while (i < s_keys . size() &&
 	       !(s_keys[i] . key == p_key &&
-	         (s_keys[i] . modifiers & p_modifier_mask) == (MCInputGetModifiers() & p_modifier_mask) &&
+	         (s_keys[i] . modifiers & p_modifier_mask) == (OXTInputGetModifiers() & p_modifier_mask) &&
 	         s_keys[i] . button . IsValid() && s_keys[i] . stack . IsValid()))
 		i++;
 	return i;
 }
 
 // The same, of a menu of the menu bar that is in use
-static size_t MCMenuKeysFindInMenubar(KeySym p_key, uint2 p_modifier_mask, MCGroup *p_menubar)
+static size_t OXTMenuKeysFindInMenubar(KeySym p_key, uint2 p_modifier_mask, OXTGroup *p_menubar)
 {
-	size_t i = MCMenuKeysFind(p_key, p_modifier_mask, 0);
+	size_t i = OXTMenuKeysFind(p_key, p_modifier_mask, 0);
 	while (i < s_keys . size() && s_keys[i] . button -> getparent() != p_menubar)
-		i = MCMenuKeysFind(p_key, p_modifier_mask, i + 1);
+		i = OXTMenuKeysFind(p_key, p_modifier_mask, i + 1);
 	return i;
 }
 
-static void MCMenuKeysActivate(size_t p_index, KeySym p_key, uint2 p_modifier_mask)
+static void OXTMenuKeysActivate(size_t p_index, KeySym p_key, uint2 p_modifier_mask)
 {
-	MCInputSetModifiers(MCInputGetModifiers() & p_modifier_mask);
+	OXTInputSetModifiers(OXTInputGetModifiers() & p_modifier_mask);
 	s_keys[p_index] . button -> activate(True, p_key);
 }
 
-bool MCMenuKeysDo(KeySym p_key)
+bool OXTMenuKeysDo(KeySym p_key)
 {
-	if (MCOpenStacksGetCount() == 0)
+	if (OXTOpenStacksGetCount() == 0)
 		return false;
 
 	// Ensure that the character is lowercase
 	KeySym t_lowersym;
-	t_lowersym = MCKeySymToLower(p_key);
+	t_lowersym = OXTKeySymToLower(p_key);
 
 	// Convert from a keysym to a codepoint
 	codepoint_t t_char = 0;
@@ -169,51 +169,51 @@ bool MCMenuKeysDo(KeySym p_key)
 
 	// The menu bar that is in use comes first, and is told before one of its shortcuts is
 	// used, so that a script can bring its menus up to date.
-	MCGroup *t_menubar;
-	t_menubar = MCMenusGetMenubarInUse();
+	OXTGroup *t_menubar;
+	t_menubar = OXTMenusGetMenubarInUse();
 	if (t_menubar != NULL)
 	{
 		// MW-2014-06-10: [[ Bug 12590 ]] Make sure we lock screen around the menu update message.
-		MCRedrawLockScreen();
+		OXTRedrawLockScreen();
 
 		// OK-2008-03-20 : Bug 6153. Don't send a mouse button number if the mouseDown is due to
 		// a menu accelerator.
 		// MW-2008-08-27: [[ Bug 6995 ]] Slowdown caused by repeated invocation of mouseDown even if
 		//   an accelerator is not present. To mitigate this we only mouseDown if we find the accelerator
 		//   first.
-		if (MCMenuKeysFindInMenubar(t_lowersym, t_mod_mask, t_menubar) < s_keys . size())
+		if (OXTMenuKeysFindInMenubar(t_lowersym, t_mod_mask, t_menubar) < s_keys . size())
 		{
 			// SN-2014-11-06: [[ Bug 13836 ]] mouseDown must be sent to the menubar group.
 			// MW-2014-10-22: [[ Bug 13510 ]] Make sure we send the update message to the menu of menubar - not
 			//   the menubar group.
-			t_menubar -> message_with_valueref_args(MCM_mouse_down, kMCEmptyString);
+			t_menubar -> message_with_valueref_args(OXTM_mouse_down, kOXTEmptyString);
 
 			// We now need to re-search for the accelerator, since it could have gone/been deleted in the mouseDown
 			size_t t_index;
-			t_index = MCMenuKeysFindInMenubar(t_lowersym, t_mod_mask, t_menubar);
+			t_index = OXTMenuKeysFindInMenubar(t_lowersym, t_mod_mask, t_menubar);
 			if (t_index < s_keys . size())
 			{
 				// TKD-2014-09-26: [[ Bug 13560 ]] Unlock the screen prior to triggering menu item. If code outside of
 				//   the engine updates the window size the window isn't redrawn (e.g. [NSWindow toggleFullScreen:nil]).
-				MCRedrawUnlockScreen();
-				MCMenuKeysActivate(t_index, t_lowersym, t_mod_mask);
+				OXTRedrawUnlockScreen();
+				OXTMenuKeysActivate(t_index, t_lowersym, t_mod_mask);
 				return true;
 			}
 		}
 
-		MCRedrawUnlockScreen();
+		OXTRedrawUnlockScreen();
 	}
 
-	for (size_t i = MCMenuKeysFind(t_lowersym, t_mod_mask, 0); i < s_keys . size();
-	     i = MCMenuKeysFind(t_lowersym, t_mod_mask, i + 1))
+	for (size_t i = OXTMenuKeysFind(t_lowersym, t_mod_mask, 0); i < s_keys . size();
+	     i = OXTMenuKeysFind(t_lowersym, t_mod_mask, i + 1))
 	{
-		if (MCOpenStacksHas(s_keys[i] . stack)
+		if (OXTOpenStacksHas(s_keys[i] . stack)
 #ifdef _MACOSX
 			&& s_keys[i] . stack -> getstate(CS_KFOCUSED)
 #endif
 			)
 		{
-			MCMenuKeysActivate(i, t_lowersym, t_mod_mask);
+			OXTMenuKeysActivate(i, t_lowersym, t_mod_mask);
 			return true;
 		}
 	}
@@ -223,15 +223,15 @@ bool MCMenuKeysDo(KeySym p_key)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMenuLettersAdd(MCButton *p_button, KeySym p_letter)
+void OXTMenuLettersAdd(OXTButton *p_button, KeySym p_letter)
 {
-	MCMenuLetter t_letter;
+	OXTMenuLetter t_letter;
 	t_letter . button = p_button;
 	t_letter . letter = p_letter;
 	s_letters . push_back(t_letter);
 }
 
-void MCMenuLettersRemove(MCButton *p_button)
+void OXTMenuLettersRemove(OXTButton *p_button)
 {
 	// (Those of buttons that are gone too)
 	for (size_t i = s_letters . size(); i > 0; i--)
@@ -239,12 +239,12 @@ void MCMenuLettersRemove(MCButton *p_button)
 			s_letters . erase(s_letters . begin() + (i - 1));
 }
 
-MCButton *MCMenuLettersFind(KeySym p_letter)
+OXTButton *OXTMenuLettersFind(KeySym p_letter)
 {
-	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
-		for (const MCMenuLetter& t_letter : s_letters)
+	for (uindex_t i = 0; i < OXTOpenStacksGetCount(); i++)
+		for (const OXTMenuLetter& t_letter : s_letters)
 			if (t_letter . letter == p_letter && t_letter . button . IsValid() &&
-			    t_letter . button -> getstack() == MCOpenStacksGet(i))
+			    t_letter . button -> getstack() == OXTOpenStacksGet(i))
 				return t_letter . button;
 
 	return nil;

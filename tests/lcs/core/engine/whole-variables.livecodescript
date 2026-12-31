@@ -18,8 +18,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /*
 A variable read or written as a whole, with no chunk and no array key, now
-skips the container and chunk machinery (MCVarref::eval_ctxt, set and
-give_value, MCChunk::set; from HyperXTalk pull request #628), and a
+skips the container and chunk machinery (OXTVarref::eval_ctxt, set and
+give_value, OXTChunk::set; from HyperXTalk pull request #628), and a
 variable that is neither an environment variable, the message box nor
 watched no longer brings anything up to date when it is stored. These tests
 hold each kind of variable to what it did before: locals, parameters by

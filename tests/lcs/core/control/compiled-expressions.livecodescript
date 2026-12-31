@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /*
-The compiled tier (MCcompiledexpressions in engine/src/operator.h, on when
+The compiled tier (OXTcompiledexpressions in engine/src/operator.h, on when
 the environment variable OXT_COMPILE is set, and not to 0, as the engine
 starts) works arithmetic, comparisons, and, or and not out from a short
 program in place of the expression's tree, where the operands are a
@@ -27,7 +27,7 @@ run the cases of _compiled-expressions.livecodescript in this engine and
 in two engines of their own, one with the tier on and one with it off,
 and want the same lines from all three. They also pin what a condition
 that is true or false already gives, which the engine now reads as it is
-(MCExecContext::EvalExprAsNonStrictBool).
+(OXTExecContext::EvalExprAsNonStrictBool).
 */
 
 on TestCompiledMatchesTree

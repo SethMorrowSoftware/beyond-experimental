@@ -14,6 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 
 #include "platform.h"
 
@@ -34,19 +38,19 @@
 // Android design cheatsheet: http://petrnohejl.github.io/Android-Cheatsheet-For-Graphic-Designers/
 // Android theming values: https://github.com/android/platform_frameworks_base/tree/master/core/res/res/values
 
-bool MCPlatformGetControlThemePropBool(MCPlatformControlType, MCPlatformControlPart, MCPlatformControlState, MCPlatformThemeProperty, bool&)
+bool OXTPlatformGetControlThemePropBool(OXTPlatformControlType, OXTPlatformControlPart, OXTPlatformControlState, OXTPlatformThemeProperty, bool&)
 {
     return false;
 }
 
-bool MCPlatformGetControlThemePropInteger(MCPlatformControlType p_type, MCPlatformControlPart, MCPlatformControlState p_state, MCPlatformThemeProperty p_prop, int& r_int)
+bool OXTPlatformGetControlThemePropInteger(OXTPlatformControlType p_type, OXTPlatformControlPart, OXTPlatformControlState p_state, OXTPlatformThemeProperty p_prop, int& r_int)
 {
     // The only integer property currently implemented for Android is text size
-    if (p_prop != kMCPlatformThemePropertyTextSize)
+    if (p_prop != kOXTPlatformThemePropertyTextSize)
         return false;
     
     // For legacy theming, the font is always 12-point Arial
-    if (p_state & kMCPlatformControlStateCompatibility)
+    if (p_state & kOXTPlatformControlStateCompatibility)
     {
         r_int = 12;
         return true;
@@ -56,27 +60,27 @@ bool MCPlatformGetControlThemePropInteger(MCPlatformControlType p_type, MCPlatfo
     switch (p_type)
     {
         // Text input areas use 14-point Roboto
-        case kMCPlatformControlTypeInputField:
-        case kMCPlatformControlTypeComboBox:
-        case kMCPlatformControlTypeTooltip:
-        case kMCPlatformControlTypeRichText:
+        case kOXTPlatformControlTypeInputField:
+        case kOXTPlatformControlTypeComboBox:
+        case kOXTPlatformControlTypeTooltip:
+        case kOXTPlatformControlTypeRichText:
             r_int = 14;
             return true;
             
         // Everything else uses 18-point Roboto
-        case kMCPlatformControlTypeMenu:
-        case kMCPlatformControlTypeMenuItem:
-        case kMCPlatformControlTypePopupMenu:
-        case kMCPlatformControlTypeOptionMenu:
-        case kMCPlatformControlTypePulldownMenu:
-        case kMCPlatformControlTypeButton:
-        case kMCPlatformControlTypeCheckbox:
-        case kMCPlatformControlTypeLabel:
-        case kMCPlatformControlTypeRadioButton:
-        case kMCPlatformControlTypeList:
-        case kMCPlatformControlTypeMessageBox:
-        case kMCPlatformControlTypeTabButton:
-        case kMCPlatformControlTypeTabPane:
+        case kOXTPlatformControlTypeMenu:
+        case kOXTPlatformControlTypeMenuItem:
+        case kOXTPlatformControlTypePopupMenu:
+        case kOXTPlatformControlTypeOptionMenu:
+        case kOXTPlatformControlTypePulldownMenu:
+        case kOXTPlatformControlTypeButton:
+        case kOXTPlatformControlTypeCheckbox:
+        case kOXTPlatformControlTypeLabel:
+        case kOXTPlatformControlTypeRadioButton:
+        case kOXTPlatformControlTypeList:
+        case kOXTPlatformControlTypeMessageBox:
+        case kOXTPlatformControlTypeTabButton:
+        case kOXTPlatformControlTypeTabPane:
         default:
             r_int = 18;
             return true;
@@ -85,26 +89,26 @@ bool MCPlatformGetControlThemePropInteger(MCPlatformControlType p_type, MCPlatfo
     return false;
 }
 
-bool MCPlatformGetControlThemePropColor(MCPlatformControlType, MCPlatformControlPart, MCPlatformControlState, MCPlatformThemeProperty, MCColor&)
+bool OXTPlatformGetControlThemePropColor(OXTPlatformControlType, OXTPlatformControlPart, OXTPlatformControlState, OXTPlatformThemeProperty, OXTColor&)
 {
     return false;
 }
 
-bool MCPlatformGetControlThemePropFont(MCPlatformControlType p_type, MCPlatformControlPart p_part, MCPlatformControlState p_state, MCPlatformThemeProperty p_prop, MCFontRef& r_font)
+bool OXTPlatformGetControlThemePropFont(OXTPlatformControlType p_type, OXTPlatformControlPart p_part, OXTPlatformControlState p_state, OXTPlatformThemeProperty p_prop, OXTFontRef& r_font)
 {
     // The only supported font property is the text font
-    if (p_prop != kMCPlatformThemePropertyTextFont)
+    if (p_prop != kOXTPlatformThemePropertyTextFont)
         return false;
     
     // For legacy theming, the font is always 12-point Arial
-    if (p_state & kMCPlatformControlStateCompatibility)
-        return MCFontCreate(MCNAME("Arial"), 0, 12, r_font);
+    if (p_state & kOXTPlatformControlStateCompatibility)
+        return OXTFontCreate(OXTNAME("Arial"), 0, 12, r_font);
     
     // Get the text size for this control type
     int t_text_size;
-    if (!MCPlatformGetControlThemePropInteger(p_type, p_part, p_state, kMCPlatformThemePropertyTextSize, t_text_size))
+    if (!OXTPlatformGetControlThemePropInteger(p_type, p_part, p_state, kOXTPlatformThemePropertyTextSize, t_text_size))
         return false;
     
     // The default font is Roboto of the appropriate size
-    return MCFontCreate(MCNAME("Roboto"), 0, t_text_size, r_font);
+    return OXTFontCreate(OXTNAME("Roboto"), 0, t_text_size, r_font);
 }

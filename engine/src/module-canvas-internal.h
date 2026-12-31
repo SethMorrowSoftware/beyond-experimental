@@ -14,166 +14,170 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #ifndef _MODULE_CANVAS_INTERNAL_H_
 #define _MODULE_CANVAS_INTERNAL_H_
 
 #include "module-canvas.h"
 
 // Rectangle type
-typedef MCGRectangle __MCCanvasRectangleImpl;
-__MCCanvasRectangleImpl *MCCanvasRectangleGet(MCCanvasRectangleRef p_rect);
+typedef OXTGRectangle __OXTCanvasRectangleImpl;
+__OXTCanvasRectangleImpl *OXTCanvasRectangleGet(OXTCanvasRectangleRef p_rect);
 
 // Point type
-typedef MCGPoint __MCCanvasPointImpl;
-__MCCanvasPointImpl *MCCanvasPointGet(MCCanvasPointRef p_point);
+typedef OXTGPoint __OXTCanvasPointImpl;
+__OXTCanvasPointImpl *OXTCanvasPointGet(OXTCanvasPointRef p_point);
 
 // Color type
 
-struct __MCCanvasColorImpl
+struct __OXTCanvasColorImpl
 {
-	MCCanvasFloat red, green, blue, alpha;
+	OXTCanvasFloat red, green, blue, alpha;
 };
 
-__MCCanvasColorImpl *MCCanvasColorGet(MCCanvasColorRef p_color);
+__OXTCanvasColorImpl *OXTCanvasColorGet(OXTCanvasColorRef p_color);
 
 // Transform type
-typedef MCGAffineTransform __MCCanvasTransformImpl;
-__MCCanvasTransformImpl *MCCanvasTransformGet(MCCanvasTransformRef p_transform);
+typedef OXTGAffineTransform __OXTCanvasTransformImpl;
+__OXTCanvasTransformImpl *OXTCanvasTransformGet(OXTCanvasTransformRef p_transform);
 
 // Image type
-typedef MCImageRep *__MCCanvasImageImpl;
-__MCCanvasImageImpl *MCCanvasImageGet(MCCanvasImageRef p_image);
+typedef OXTImageRep *__OXTCanvasImageImpl;
+__OXTCanvasImageImpl *OXTCanvasImageGet(OXTCanvasImageRef p_image);
 
 // Solid Paint type
-struct __MCCanvasSolidPaintImpl
+struct __OXTCanvasSolidPaintImpl
 {
-	MCCanvasColorRef color;
+	OXTCanvasColorRef color;
 };
 
-__MCCanvasSolidPaintImpl *MCCanvasSolidPaintGet(MCCanvasSolidPaintRef p_paint);
+__OXTCanvasSolidPaintImpl *OXTCanvasSolidPaintGet(OXTCanvasSolidPaintRef p_paint);
 
 // Pattern type
-struct __MCCanvasPatternImpl
+struct __OXTCanvasPatternImpl
 {
-	MCCanvasImageRef image;
-	MCCanvasTransformRef transform;
+	OXTCanvasImageRef image;
+	OXTCanvasTransformRef transform;
 };
 
-__MCCanvasPatternImpl *MCCanvasPatternGet(MCCanvasPatternRef p_paint);
+__OXTCanvasPatternImpl *OXTCanvasPatternGet(OXTCanvasPatternRef p_paint);
 
 // Gradient Stop type
-struct __MCCanvasGradientStopImpl
+struct __OXTCanvasGradientStopImpl
 {
-	MCCanvasFloat offset;
-	MCCanvasColorRef color;
+	OXTCanvasFloat offset;
+	OXTCanvasColorRef color;
 };
 
-__MCCanvasGradientStopImpl *MCCanvasGradientStopGet(MCCanvasGradientStopRef p_stop);
+__OXTCanvasGradientStopImpl *OXTCanvasGradientStopGet(OXTCanvasGradientStopRef p_stop);
 
 // Gradient type
-struct __MCCanvasGradientImpl
+struct __OXTCanvasGradientImpl
 {
-	MCGGradientFunction function;
-	MCProperListRef ramp; // List of MCGradientStopRef;
+	OXTGGradientFunction function;
+	OXTProperListRef ramp; // List of OXTGradientStopRef;
 	bool mirror:1;
 	bool wrap:1;
 	uint32_t repeats;
-	MCCanvasTransformRef transform;
-	MCGImageFilter filter;
+	OXTCanvasTransformRef transform;
+	OXTGImageFilter filter;
 };
 
-__MCCanvasGradientImpl *MCCanvasGradientGet(MCCanvasGradientRef p_gradient);
+__OXTCanvasGradientImpl *OXTCanvasGradientGet(OXTCanvasGradientRef p_gradient);
 
 // Path type
-typedef MCGPathRef __MCCanvasPathImpl;
-__MCCanvasPathImpl *MCCanvasPathGet(MCCanvasPathRef p_path);
+typedef OXTGPathRef __OXTCanvasPathImpl;
+__OXTCanvasPathImpl *OXTCanvasPathGet(OXTCanvasPathRef p_path);
 
 // Effect opaque type
-enum MCCanvasEffectType
+enum OXTCanvasEffectType
 {
-	kMCCanvasEffectTypeColorOverlay,
-	kMCCanvasEffectTypeInnerShadow,
-	kMCCanvasEffectTypeOuterShadow,
-	kMCCanvasEffectTypeInnerGlow,
-	kMCCanvasEffectTypeOuterGlow,
+	kOXTCanvasEffectTypeColorOverlay,
+	kOXTCanvasEffectTypeInnerShadow,
+	kOXTCanvasEffectTypeOuterShadow,
+	kOXTCanvasEffectTypeInnerGlow,
+	kOXTCanvasEffectTypeOuterGlow,
 };
 
-#define _MCCanvasEffectTypeCount (kMCCanvasEffectTypeOuterGlow + 1)
+#define _OXTCanvasEffectTypeCount (kOXTCanvasEffectTypeOuterGlow + 1)
 
-enum MCCanvasEffectSource
+enum OXTCanvasEffectSource
 {
-	kMCCanvasEffectSourceEdge,
-	kMCCanvasEffectSourceCenter,
+	kOXTCanvasEffectSourceEdge,
+	kOXTCanvasEffectSourceCenter,
 };
 
-#define _MCCanvasEffectSourceCount (kMCCanvasEffectSourceCenter + 1)
+#define _OXTCanvasEffectSourceCount (kOXTCanvasEffectSourceCenter + 1)
 
-enum MCCanvasEffectProperty
+enum OXTCanvasEffectProperty
 {
-	kMCCanvasEffectPropertyColor,
-	kMCCanvasEffectPropertyBlendMode,
+	kOXTCanvasEffectPropertyColor,
+	kOXTCanvasEffectPropertyBlendMode,
 	
-	//	kMCCanvasEffectPropertyFilter,
-	kMCCanvasEffectPropertySize,
-	kMCCanvasEffectPropertySpread,
+	//	kOXTCanvasEffectPropertyFilter,
+	kOXTCanvasEffectPropertySize,
+	kOXTCanvasEffectPropertySpread,
 	
-	kMCCanvasEffectPropertyDistance,
-	kMCCanvasEffectPropertyAngle,
+	kOXTCanvasEffectPropertyDistance,
+	kOXTCanvasEffectPropertyAngle,
 	
-	kMCCanvasEffectPropertyKnockOut,
-	kMCCanvasEffectPropertySource,
+	kOXTCanvasEffectPropertyKnockOut,
+	kOXTCanvasEffectPropertySource,
 };
 
-#define _MCCanvasEffectPropertyCount (kMCCanvasEffectPropertySource + 1)
+#define _OXTCanvasEffectPropertyCount (kOXTCanvasEffectPropertySource + 1)
 
-struct __MCCanvasEffectImpl
+struct __OXTCanvasEffectImpl
 {
-	MCCanvasEffectType type;
+	OXTCanvasEffectType type;
 	
-	MCGBlendMode blend_mode;
-	MCCanvasColorRef color;
+	OXTGBlendMode blend_mode;
+	OXTCanvasColorRef color;
 	
-	MCCanvasFloat size;
-	MCCanvasFloat spread;
+	OXTCanvasFloat size;
+	OXTCanvasFloat spread;
 	
-	MCCanvasFloat distance;
-	MCCanvasFloat angle;
+	OXTCanvasFloat distance;
+	OXTCanvasFloat angle;
 	
 	bool knockout;
-	MCCanvasEffectSource source;
+	OXTCanvasEffectSource source;
 };
 
-__MCCanvasEffectImpl *MCCanvasEffectGet(MCCanvasEffectRef p_effect);
+__OXTCanvasEffectImpl *OXTCanvasEffectGet(OXTCanvasEffectRef p_effect);
 
 // Font opaque type
-struct __MCCanvasFontImpl
+struct __OXTCanvasFontImpl
 {
-	MCFontRef font;
+	OXTFontRef font;
 };
 
-__MCCanvasFontImpl *MCCanvasFontGet(MCCanvasFontRef p_font);
+__OXTCanvasFontImpl *OXTCanvasFontGet(OXTCanvasFontRef p_font);
 
 // Canvas
-struct MCCanvasProperties
+struct OXTCanvasProperties
 {
-	MCCanvasPaintRef paint;
-	MCGFillRule fill_rule;
+	OXTCanvasPaintRef paint;
+	OXTGFillRule fill_rule;
 	bool antialias;
-	MCCanvasFloat opacity;
-	MCGBlendMode blend_mode;
+	OXTCanvasFloat opacity;
+	OXTGBlendMode blend_mode;
 	bool stippled;
-	MCGImageFilter image_filter;
-	MCCanvasFontRef font;
+	OXTGImageFilter image_filter;
+	OXTCanvasFontRef font;
 
-	MCGFloat stroke_width;
-	MCGJoinStyle join_style;
-	MCGCapStyle cap_style;
-	MCCanvasFloat miter_limit;
-	MCProperListRef dash_lengths;
-	MCCanvasFloat dash_phase;
+	OXTGFloat stroke_width;
+	OXTGJoinStyle join_style;
+	OXTGCapStyle cap_style;
+	OXTCanvasFloat miter_limit;
+	OXTProperListRef dash_lengths;
+	OXTCanvasFloat dash_phase;
 };
 
-struct __MCCanvasImpl
+struct __OXTCanvasImpl
 {
 	bool paint_changed : 1;
 	bool fill_rule_changed : 1;
@@ -187,23 +191,23 @@ struct __MCCanvasImpl
 	bool miter_limit_changed : 1;
 	bool dashes_changed : 1;
 	
-	MCCanvasProperties *prop_stack;
+	OXTCanvasProperties *prop_stack;
 	uint32_t prop_max;
 	uint32_t prop_index;
 	
-	MCCanvasProperties &props() { return prop_stack[prop_index]; }
-	const MCCanvasProperties &props() const { return prop_stack[prop_index]; }
+	OXTCanvasProperties &props() { return prop_stack[prop_index]; }
+	const OXTCanvasProperties &props() const { return prop_stack[prop_index]; }
 	
-	MCGContextRef context;
+	OXTGContextRef context;
     
-    MCGPaintRef last_paint;
+    OXTGPaintRef last_paint;
 };
 
-__MCCanvasImpl *MCCanvasGet(MCCanvasRef p_canvas);
+__OXTCanvasImpl *OXTCanvasGet(OXTCanvasRef p_canvas);
 
 //////////
 
-bool MCCanvasThrowError(MCTypeInfoRef p_error_type);
+bool OXTCanvasThrowError(OXTTypeInfoRef p_error_type);
 
 //////////
 
@@ -212,56 +216,56 @@ bool MCCanvasThrowError(MCTypeInfoRef p_error_type);
 
 #define CANVAS_ANGLE_TYPE CANVAS_ANGLE_DEGREES
 
-inline MCCanvasFloat MCCanvasDegreesToRadians(MCCanvasFloat p_degrees)
+inline OXTCanvasFloat OXTCanvasDegreesToRadians(OXTCanvasFloat p_degrees)
 {
-	return MCCanvasFloat(p_degrees * M_PI / 180.0);
+	return OXTCanvasFloat(p_degrees * M_PI / 180.0);
 }
 
-inline MCCanvasFloat MCCanvasRadiansToDegrees(MCCanvasFloat p_radians)
+inline OXTCanvasFloat OXTCanvasRadiansToDegrees(OXTCanvasFloat p_radians)
 {
-	return MCCanvasFloat(p_radians * 180.0 / M_PI);
+	return OXTCanvasFloat(p_radians * 180.0 / M_PI);
 }
 
 #if CANVAS_ANGLE_TYPE == CANVAS_ANGLE_DEGREES
 
-inline MCCanvasFloat MCCanvasAngleToDegrees(MCCanvasFloat p_angle)
+inline OXTCanvasFloat OXTCanvasAngleToDegrees(OXTCanvasFloat p_angle)
 {
 	return p_angle;
 }
 
-inline MCCanvasFloat MCCanvasAngleToRadians(MCCanvasFloat p_angle)
+inline OXTCanvasFloat OXTCanvasAngleToRadians(OXTCanvasFloat p_angle)
 {
-	return MCCanvasDegreesToRadians(p_angle);
+	return OXTCanvasDegreesToRadians(p_angle);
 }
 
-inline MCCanvasFloat MCCanvasAngleFromDegrees(MCCanvasFloat p_degrees)
+inline OXTCanvasFloat OXTCanvasAngleFromDegrees(OXTCanvasFloat p_degrees)
 {
 	return p_degrees;
 }
 
-inline MCCanvasFloat MCCanvasAngleFromRadians(MCCanvasFloat p_radians)
+inline OXTCanvasFloat OXTCanvasAngleFromRadians(OXTCanvasFloat p_radians)
 {
-	return MCCanvasRadiansToDegrees(p_radians);
+	return OXTCanvasRadiansToDegrees(p_radians);
 }
 
 #else
 
-inline MCCanvasFloat MCCanvasAngleToDegrees(MCCanvasFloat p_angle)
+inline OXTCanvasFloat OXTCanvasAngleToDegrees(OXTCanvasFloat p_angle)
 {
-	return MCCanvasRadiansToDegrees(p_angle);
+	return OXTCanvasRadiansToDegrees(p_angle);
 }
 
-inline MCCanvasFloat MCCanvasAngleToRadians(MCCanvasFloat p_angle)
+inline OXTCanvasFloat OXTCanvasAngleToRadians(OXTCanvasFloat p_angle)
 {
 	return p_angle;
 }
 
-inline MCCanvasFloat MCCanvasAngleFromDegrees(MCCanvasFloat p_degrees)
+inline OXTCanvasFloat OXTCanvasAngleFromDegrees(OXTCanvasFloat p_degrees)
 {
-	return MCCanvasDegreesToRadians(p_degrees);
+	return OXTCanvasDegreesToRadians(p_degrees);
 }
 
-inline MCCanvasFloat MCCanvasAngleFromRadians(MCCanvasFloat p_radians)
+inline OXTCanvasFloat OXTCanvasAngleFromRadians(OXTCanvasFloat p_radians)
 {
 	return p_radians;
 }

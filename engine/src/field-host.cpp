@@ -37,31 +37,31 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class EngineFieldHost : public MCFieldHost
+class EngineFieldHost : public OXTFieldHost
 {
 public:
 	void Paste(void) override
 	{
-		MCObject *t_pasted;
-		MCdispatcher -> dopaste(t_pasted);
+		OXTObject *t_pasted;
+		OXTdispatcher -> dopaste(t_pasted);
 	}
 
-	void KeepImage(MCImage *p_image, MCField *p_field) override
+	void KeepImage(OXTImage *p_image, OXTField *p_field) override
 	{
 		p_image -> addneed(p_field);
 	}
 
-	void DrawImage(MCImage *p_image, MCDC *p_dc, int2 p_x, int2 p_y) override
+	void DrawImage(OXTImage *p_image, OXTDC *p_dc, int2 p_x, int2 p_y) override
 	{
 		p_image -> drawcentered(p_dc, p_x, p_y, False);
 	}
 
-	void SetCursor(MCStack *p_stack, MCCursorRef p_cursor) override
+	void SetCursor(OXTStack *p_stack, OXTCursorRef p_cursor) override
 	{
 		p_stack -> setcursor(p_cursor, False);
 	}
 
-	void SetIBeam(MCStack *p_stack, bool p_over_text) override
+	void SetIBeam(OXTStack *p_stack, bool p_over_text) override
 	{
 		if (p_over_text)
 			p_stack -> setibeam();
@@ -69,17 +69,17 @@ public:
 			p_stack -> clearibeam();
 	}
 
-	void SetInputMethod(MCStack *p_stack, bool p_active) override
+	void SetInputMethod(OXTStack *p_stack, bool p_active) override
 	{
-		MCModeActivateIme(p_stack, p_active);
+		OXTModeActivateIme(p_stack, p_active);
 	}
 
-	void ClearInputMethod(MCStack *p_stack) override
+	void ClearInputMethod(OXTStack *p_stack) override
 	{
-		MCModeConfigureIme(p_stack, false, 0, 0);
+		OXTModeConfigureIme(p_stack, false, 0, 0);
 	}
 
-	void ClearKeyFocus(MCCard *p_card) override
+	void ClearKeyFocus(OXTCard *p_card) override
 	{
 		p_card -> kfocusset(NULL);
 	}
@@ -87,10 +87,10 @@ public:
 
 } // namespace
 
-void MCEngineConnectFields(void)
+void OXTEngineConnectFields(void)
 {
 	static EngineFieldHost s_fields;
-	MCFieldSetHost(&s_fields);
+	OXTFieldSetHost(&s_fields);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

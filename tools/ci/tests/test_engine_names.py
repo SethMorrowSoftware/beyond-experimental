@@ -1,0 +1,238 @@
+# Copyright (C) 2026 OXT-Beyond contributors.
+#
+# This file is part of OXT-Beyond.
+#
+# OXT-Beyond is free software; you can redistribute it and/or modify it under
+# the terms of the GNU General Public License v3 as published by the Free
+# Software Foundation.
+#
+# OXT-Beyond is distributed in the hope that it will be useful, but WITHOUT ANY
+# WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+# FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+# details.
+#
+# You should have received a copy of the GNU General Public License
+# along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.
+
+"""The engine's names begin with OXT and no longer with MC, and the old ones
+that extensions know are still offered (docs/development/engine-names.md).
+
+  python3 -m unittest discover -s tools/ci/tests
+"""
+
+import contextlib
+import io
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+sys.path.insert(0, os.path.join(REPO, 'tools'))
+sys.path.insert(0, os.path.join(REPO, 'util'))
+
+import old_names  # noqa: E402
+import rename_engine_names as names  # noqa: E402
+
+LIST = os.path.join(REPO, 'engine', 'old-names.txt')
+
+
+def read(*path):
+    with open(os.path.join(REPO, *path), encoding='utf-8', errors='replace') as f:
+        return f.read()
+
+
+class ANameTest(unittest.TestCase):
+    def test_a_name_gets_the_new_beginning(self):
+        for old, new in (('MCStack', 'OXTStack'), ('MCscreen', 'OXTscreen'), ('kMCTrue', 'kOXTTrue'),
+                         ('__MCString', '__OXTString'), ('MC_DLLEXPORT', 'OXT_DLLEXPORT'), ('MCS_open', 'OXTS_open'),
+                         ('MCGContextRef', 'OXTGContextRef'), ('s_MCthing', 's_OXTthing'),
+                         ('MCCStringFree', 'OXTCStringFree')):
+            self.assertEqual(names.new_name(old), new)
+            self.assertEqual(names.new_name(new), new)
+
+    def test_a_name_that_others_know_stays(self):
+        for name in ('MCExternalInitialize', '_MCExternalInitialize', '_MCCustomPrinterCreate', 'MCPATH',
+                     'MCWinClass', 'com_runrev_livecode_MCApplication', 'MCI_OPEN', 'MCUs_per_row',
+                     'MCP', 'TMCBuffer', 'MC', 'WMMCDEVICE', 'OXT_MCP_TIMEOUT_MS', 'MCPB', 'MCP_VERSIONS',
+                     'F_MCI_SEND_STRING', 'PE_MCISENDSTRING_BADPARAM'):
+            self.assertEqual(names.new_name(name), name)
+
+
+class ASourceTest(unittest.TestCase):
+    def test_text_that_is_a_name_stays_in_c(self):
+        self.assertEqual(names.rename_c('MCFind("MCStringCopy"); // MCFind\n'
+                                        'MCLog("MCFind failed"); /* "MCFind" */ x = \'"\'; MCGo("MCStringCopy");'),
+                         'OXTFind("MCStringCopy"); // OXTFind\n'
+                         'OXTLog("OXTFind failed"); /* "OXTFind" */ x = \'"\'; OXTGo("MCStringCopy");')
+        self.assertEqual(names.rename_c('#include "MCBlock.h"\n"MCSystemPickContact"'),
+                         '#include "OXTBlock.h"\n"OXTSystemPickContact"')
+
+    def test_a_name_that_a_macro_makes(self):
+        self.assertEqual(names.rename('#define N(x) kMC##x, MC ## x'), '#define N(x) kOXT##x, OXT ## x')
+
+    def test_a_line_can_say_that_it_keeps_one(self):
+        text = 'typedef MCNew MCOld; /* an old name, kept */\ntypedef MCNew MCOther;\n'
+        self.assertEqual(names.by_line(names.rename_c, text),
+                         'typedef MCNew MCOld; /* an old name, kept */\ntypedef OXTNew OXTOther;\n')
+
+    def test_which_files(self):
+        for path in ('engine/src/stack.cpp', 'engine/src/em-async.js', 'thirdparty/libsqlite/libsqlite.gyp',
+                     'tools/ci/asan_reports.py', 'docs/development/testing.md'):
+            self.assertIsNotNone(names.change_for(path), path)
+        for path in ('engine/src/canvas.lcb', 'thirdparty/libjpeg/src/jcarith.c', 'CHANGELOG.md',
+                     'docs/guides/Builder Language Reference.md', 'engine/old-names.txt', 'ide/tests/x.livecodescript'):
+            self.assertIsNone(names.change_for(path), path)
+
+    def test_a_script_has_them_in_comments_only(self):
+        change = names.change_for('tests/lcs/core/x.livecodescript')
+        self.assertEqual(change('-- MCStack\nput "MCStack" -- as MCStack\n/* MCStack\n*/ put MCStack()'),
+                         '-- OXTStack\nput "MCStack" -- as OXTStack\n/* OXTStack\n*/ put MCStack()')
+
+    def test_a_file_gets_the_new_name_too(self):
+        self.assertEqual(names.renamed_path('engine/src/MCBlock.h'), 'engine/src/OXTBlock.h')
+        self.assertEqual(names.renamed_path('engine/src/mcstring.h'), 'engine/src/mcstring.h')
+
+    def test_no_source_has_an_old_name(self):
+        """If this fails: python3 tools/rename_engine_names.py"""
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            code = names.main(['--check', REPO])
+        self.assertEqual(code, 0, printed.getvalue()[:2000])
+
+
+class MergeTest(unittest.TestCase):
+    """--merge, in a repository of three commits."""
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.addCleanup(lambda: subprocess.run(['git', 'worktree', 'prune'], cwd=REPO, stdout=subprocess.DEVNULL))
+        import shutil
+        self.addCleanup(shutil.rmtree, self.folder, True)
+        self.git('init', '-q', '-b', 'main')
+        self.git('config', 'user.name', 'a')
+        self.git('config', 'user.email', 'a@example.invalid')
+        self.git('config', 'commit.gpgsign', 'false')
+        self.git('config', 'core.autocrlf', 'false')
+        self.write('engine/src/stack.cpp', 'MCOne();\nMCTwo();\nMCThree();\n\n\n\nMCFour();\n')
+        self.write('engine/src/MCBlock.h', 'MCBlock();\n')
+        self.commit('base')
+        self.git('checkout', '-q', '-b', 'theirs')
+        self.write('engine/src/stack.cpp', 'MCOne();\nMCTwo();\nMCThree();\n\n\n\nMCFour(MCFive());\n')
+        self.write('engine/src/MCBlock.h', 'MCBlock();\nMCMore();\n')
+        self.write('engine/src/new.cpp', 'MCNew("MCNew");\n')
+        self.commit('theirs')
+        self.git('checkout', '-q', 'main')
+
+    def git(self, *arguments):
+        return subprocess.run(('git',) + arguments, cwd=self.folder, check=True,
+                              stdout=subprocess.PIPE).stdout.decode()
+
+    def write(self, path, text):
+        path = os.path.join(self.folder, path)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', newline='') as f:
+            f.write(text)
+
+    def read(self, path):
+        with open(os.path.join(self.folder, path), newline='') as f:
+            return f.read()
+
+    def commit(self, message):
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', message)
+
+    def run_script(self, *arguments):
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            code = names.main(list(arguments) + [self.folder])
+        return code, printed.getvalue()
+
+    def test_a_merge(self):
+        code, text = self.run_script('--merge', 'theirs')
+        self.assertEqual(code, 1)
+        self.assertIn('old names itself', text)
+        self.assertEqual(self.run_script()[0], 0)
+        self.write('engine/src/stack.cpp', self.read('engine/src/stack.cpp').replace('OXTTwo', 'OXTTwoB'))
+        self.commit('renamed, and a change')
+        self.assertEqual(self.run_script('--merge', 'theirs'), (0, 'Merged. Look at it, and commit.\n'))
+        self.git('commit', '-q', '--no-edit')
+        self.assertEqual(self.read('engine/src/stack.cpp'),
+                         'OXTOne();\nOXTTwoB();\nOXTThree();\n\n\n\nOXTFour(OXTFive());\n')
+        self.assertEqual(self.read('engine/src/OXTBlock.h'), 'OXTBlock();\nOXTMore();\n')
+        self.assertEqual(self.read('engine/src/new.cpp'), 'OXTNew("MCNew");\n')
+        self.assertFalse(os.path.exists(os.path.join(self.folder, 'engine/src/MCBlock.h')))
+        self.assertEqual(self.git('rev-parse', 'HEAD^2'), self.git('rev-parse', 'theirs'))
+        self.assertEqual(self.run_script('--merge', 'theirs'), (0, 'Already up to date.\n'))
+
+    def test_a_conflict(self):
+        self.run_script()
+        self.write('engine/src/stack.cpp', self.read('engine/src/stack.cpp').replace('OXTFour()', 'OXTFour(1)'))
+        self.commit('renamed, and a change')
+        code, text = self.run_script('--merge', 'theirs')
+        self.assertEqual((code, text), (1, 'Conflicts to settle in:\nengine/src/stack.cpp\n'))
+        self.assertIn('=======\nOXTFour(OXTFive());\n>>>>>>>', self.read('engine/src/stack.cpp'))
+
+
+class OldNamesTest(unittest.TestCase):
+    """engine/old-names.txt, and what the linkers get."""
+
+    def setUp(self):
+        self.names = old_names.read_list(read('engine', 'old-names.txt'))
+
+    def test_the_list(self):
+        every = [name for name, _, _ in self.names]
+        self.assertEqual(every, sorted(set(every)))
+        self.assertGreater(len(every), 1000)
+        for name in every:
+            # (the two scripts agree about the new one)
+            self.assertEqual(old_names.new_name(name), names.new_name(name))
+            self.assertNotEqual(old_names.new_name(name), name)
+
+    def test_what_a_program_has(self):
+        some = old_names.read_list('# about\nMCAll\nMCCanvas  engine\nMCSome win mac # why\nMCPhone engine android\n')
+        self.assertEqual(old_names.chosen(some, 'engine', 'win'), ['MCAll', 'MCCanvas', 'MCSome'])
+        self.assertEqual(old_names.chosen(some, 'engine', 'android'), ['MCAll', 'MCCanvas', 'MCPhone'])
+        self.assertEqual(old_names.chosen(some, 'lc-run', 'mac'), ['MCAll', 'MCSome'])
+        with self.assertRaises(ValueError):
+            old_names.read_list('MCAll windows\n')
+
+    def test_what_a_linker_gets(self):
+        self.assertEqual(old_names.for_linker(['MCA', 'kMCB'], 'linux'), 'MCA = OXTA;\nkMCB = kOXTB;\n')
+        self.assertEqual(old_names.for_linker(['MCA', 'kMCB'], 'mac'), '_OXTA _MCA\n_kOXTB _kMCB\n')
+        self.assertEqual(old_names.for_linker(['MCA', 'kMCB'], 'win'), 'EXPORTS\n\tMCA=OXTA\n\tkMCB=kOXTB\n')
+
+    def test_as_the_build_runs_it(self):
+        action = read('engine', 'old-names.gypi').split("'action':")[1].split(']')[0]
+        words = [w.replace('<(old_names_program)', 'lc-run').replace('<(OS)', 'win')
+                 for w in re.findall(r"'([^']*)'", action)][2:]
+        # gyp makes a path of a word without a hyphen when it writes a
+        # project for Visual Studio (for "win" the path of engine/win)
+        self.assertEqual(words, ['--program=lc-run', '--system=win', 'old-names.txt', '<(old_names_file).def'])
+        with tempfile.TemporaryDirectory() as folder:
+            made = os.path.join(folder, 'lc-run.def')
+            self.assertEqual(old_names.main(words[:2] + [LIST, made]), 0)
+            with open(made, encoding='ascii') as f:
+                self.assertEqual(f.read(), old_names.for_linker(old_names.chosen(self.names, 'lc-run', 'win'), 'win'))
+
+    def test_every_engine_and_lc_run_are_linked_with_them(self):
+        engine = read('engine', 'engine.gyp')
+        for target in ('server', 'standalone', 'installer', 'development'):
+            its = engine[engine.index("'target_name': '%s'" % target):]
+            dependencies = its[:its.index("'sources'")]
+            self.assertIn("'old-names.gyp:engine-old-names'", dependencies, target)
+        self.assertIn("'../../engine/old-names.gyp:lc-run-old-names'", read('toolchain', 'lc-compile', 'lc-run.gyp'))
+
+    def test_the_web_engine_has_the_old_names_of_what_it_offers(self):
+        table = read('engine', 'src', 'em-externals.cpp')
+        table = table[table.index('kOXTEmscriptenEngineExports[] ='):]
+        found = re.findall(r'\{ "(\w+)", reinterpret_cast<void \*>\((.*)\) \},', table[:table.index('};')])
+        self.assertGreater(len(found), 20)
+        for name, function in found:
+            self.assertRegex(function, r'\b%s\)?$' % old_names.new_name(name))
+
+
+if __name__ == '__main__':
+    unittest.main()

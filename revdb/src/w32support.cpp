@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 ///////////////////////////////////////////////////////////////////////////////
 // Windows support function implementations
 
@@ -21,7 +25,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 HINSTANCE hInstance = NULL;
 
-void MCU_path2std(char *p_path)
+void OXTU_path2std(char *p_path)
 {
   if (p_path == NULL || !*p_path)
     return;
@@ -40,7 +44,7 @@ void MCU_path2std(char *p_path)
   } while (*++p_path);
 }
 
-void MCU_path2native(char *p_path)
+void OXTU_path2native(char *p_path)
 {
 	if (p_path == NULL || !*p_path)
 		return;
@@ -58,7 +62,7 @@ void MCU_path2native(char *p_path)
   } while (*++p_path);
 }
 
-void MCU_fix_path(char *cstr)
+void OXTU_fix_path(char *cstr)
 {
   char *fptr = cstr;
   while (*fptr) 
@@ -94,26 +98,26 @@ void MCU_fix_path(char *cstr)
   }
 }
 
-char *MCS_getcurdir(void)
+char *OXTS_getcurdir(void)
 {
   char *t_path = new (nothrow) char[PATH_MAX + 2];
   GetCurrentDirectory(PATH_MAX +1, (LPTSTR)t_path);
-  MCU_path2std(t_path);
+  OXTU_path2std(t_path);
   return t_path;
 }
 
 #define strclone istrdup
 
-char *MCS_resolvepath(const char *p_path)
+char *OXTS_resolvepath(const char *p_path)
 {				
   if (p_path == NULL)
   {
-    char *t_path = MCS_getcurdir();
-    MCU_path2native(t_path);
+    char *t_path = OXTS_getcurdir();
+    OXTU_path2native(t_path);
     return t_path;
   }
 
   char *cstr = strclone(p_path);
-  MCU_path2native(cstr);
+  OXTU_path2native(cstr);
   return cstr;
 }

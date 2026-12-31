@@ -24,16 +24,16 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // What GTK draws for a control, or for a part of one. (lnxgtkthemedrawing.h says what the
 // flags of each type are)
-struct MCThemeGtkWidget
+struct OXTThemeGtkWidget
 {
 	GtkThemeWidgetType type;
 	GtkWidgetState state;
 	gint flags;
 };
 
-MCThemeGtkWidget MCThemeGtkGetWidget(const MCWidgetInfo& p_info);
+OXTThemeGtkWidget OXTThemeGtkGetWidget(const OXTWidgetInfo& p_info);
 
-inline bool operator == (const MCThemeGtkWidget& p_left, const MCThemeGtkWidget& p_right)
+inline bool operator == (const OXTThemeGtkWidget& p_left, const OXTThemeGtkWidget& p_right)
 {
 	return p_left . type == p_right . type &&
 		p_left . flags == p_right . flags &&

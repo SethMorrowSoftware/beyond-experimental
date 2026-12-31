@@ -31,39 +31,39 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCHook
+struct OXTHook
 {
-    MCHook *next;
-    MCHookType type;
+    OXTHook *next;
+    OXTHookType type;
     void *descriptor;
 };
 
-static MCHook *MChooks = nil;
+static OXTHook *OXThooks = nil;
 
-void MCHooksInitialize(void)
+void OXTHooksInitialize(void)
 {
-    MChooks = nil;
+    OXThooks = nil;
 }
 
-bool MCHookRegister(MCHookType p_type, void *p_descriptor)
+bool OXTHookRegister(OXTHookType p_type, void *p_descriptor)
 {
-    MCHook *t_hook;
-    if (!MCMemoryNew(t_hook))
+    OXTHook *t_hook;
+    if (!OXTMemoryNew(t_hook))
         return false;
     
-    t_hook -> next = MChooks;
+    t_hook -> next = OXThooks;
     t_hook -> type = p_type;
     t_hook -> descriptor = p_descriptor;
     
-    MChooks = t_hook;
+    OXThooks = t_hook;
     
     return true;
 }
 
-void MCHookUnregister(MCHookType p_type, void *p_descriptor)
+void OXTHookUnregister(OXTHookType p_type, void *p_descriptor)
 {
-    MCHook *t_hook, *t_previous;
-    for(t_previous = nil, t_hook = MChooks; t_hook != nil; t_previous = t_hook, t_hook = t_hook -> next)
+    OXTHook *t_hook, *t_previous;
+    for(t_previous = nil, t_hook = OXThooks; t_hook != nil; t_previous = t_hook, t_hook = t_hook -> next)
         if (t_hook -> type == p_type &&
             t_hook -> descriptor == p_descriptor)
             break;
@@ -73,15 +73,15 @@ void MCHookUnregister(MCHookType p_type, void *p_descriptor)
         if (t_previous != nil)
             t_previous -> next = t_hook -> next;
         else
-            MChooks = t_hook -> next;
+            OXThooks = t_hook -> next;
         
-        MCMemoryDelete(t_hook);
+        OXTMemoryDelete(t_hook);
     }
 }
 
-bool MCHookForEach(MCHookType p_type, MCHookForEachCallback p_callback, void *p_context)
+bool OXTHookForEach(OXTHookType p_type, OXTHookForEachCallback p_callback, void *p_context)
 {
-    for(MCHook *t_hook = MChooks; t_hook != nil; t_hook = t_hook -> next)
+    for(OXTHook *t_hook = OXThooks; t_hook != nil; t_hook = t_hook -> next)
         if (t_hook -> type == p_type)
             if (p_callback(p_context, t_hook -> descriptor))
                 return true;
@@ -91,171 +91,171 @@ bool MCHookForEach(MCHookType p_type, MCHookForEachCallback p_callback, void *p_
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct __MCIsGlobalHandlerContext
+struct __OXTIsGlobalHandlerContext
 {
-    MCNameRef name;
+    OXTNameRef name;
 };
 
-static bool __MCIsGlobalHandlerCallback(void *p_context, void *p_descriptor)
+static bool __OXTIsGlobalHandlerCallback(void *p_context, void *p_descriptor)
 {
-    __MCIsGlobalHandlerContext *ctxt;
-    ctxt = (__MCIsGlobalHandlerContext *)p_context;
+    __OXTIsGlobalHandlerContext *ctxt;
+    ctxt = (__OXTIsGlobalHandlerContext *)p_context;
     
-    MCHookGlobalHandlersDescriptor *t_desc;
-    t_desc = (MCHookGlobalHandlersDescriptor *)p_descriptor;
+    OXTHookGlobalHandlersDescriptor *t_desc;
+    t_desc = (OXTHookGlobalHandlersDescriptor *)p_descriptor;
     
     return t_desc -> can_handle(ctxt -> name);
 }
 
-bool MCIsGlobalHandler(MCNameRef message)
+bool OXTIsGlobalHandler(OXTNameRef message)
 {
-    __MCIsGlobalHandlerContext ctxt;
+    __OXTIsGlobalHandlerContext ctxt;
     ctxt . name = message;
-    return MCHookForEach(kMCHookGlobalHandlers, __MCIsGlobalHandlerCallback, &ctxt);
+    return OXTHookForEach(kOXTHookGlobalHandlers, __OXTIsGlobalHandlerCallback, &ctxt);
 }
 
 //////////
 
-struct __MCRunGlobalHandlerContext
+struct __OXTRunGlobalHandlerContext
 {
-    MCNameRef name;
-    MCParameter *parameters;
+    OXTNameRef name;
+    OXTParameter *parameters;
     Exec_stat *result;
 };
 
-static bool __MCRunGlobalHandlerCallback(void *p_context, void *p_descriptor)
+static bool __OXTRunGlobalHandlerCallback(void *p_context, void *p_descriptor)
 {
-    __MCRunGlobalHandlerContext *ctxt;
-    ctxt = (__MCRunGlobalHandlerContext *)p_context;
+    __OXTRunGlobalHandlerContext *ctxt;
+    ctxt = (__OXTRunGlobalHandlerContext *)p_context;
     
-    MCHookGlobalHandlersDescriptor *t_desc;
-    t_desc = (MCHookGlobalHandlersDescriptor *)p_descriptor;
+    OXTHookGlobalHandlersDescriptor *t_desc;
+    t_desc = (OXTHookGlobalHandlersDescriptor *)p_descriptor;
  
     return t_desc -> handle(ctxt -> name, ctxt -> parameters, *(ctxt -> result));
 }
 
-bool MCRunGlobalHandler(MCNameRef message, MCParameter *parameters, Exec_stat& r_result)
+bool OXTRunGlobalHandler(OXTNameRef message, OXTParameter *parameters, Exec_stat& r_result)
 {
-    __MCRunGlobalHandlerContext ctxt;
+    __OXTRunGlobalHandlerContext ctxt;
     ctxt . name = message;
     ctxt . parameters = parameters;
     ctxt . result = &r_result;
-    return MCHookForEach(kMCHookGlobalHandlers, __MCRunGlobalHandlerCallback, &ctxt);
+    return OXTHookForEach(kOXTHookGlobalHandlers, __OXTRunGlobalHandlerCallback, &ctxt);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct __MCLookupNativeControlContext
+struct __OXTLookupNativeControlContext
 {
-    MCStringRef name;
+    OXTStringRef name;
     intenum_t *type;
 };
 
-static bool __MCLookupNativeControlTypeCallback(void *p_context, void *p_descriptor)
+static bool __OXTLookupNativeControlTypeCallback(void *p_context, void *p_descriptor)
 {
-    __MCLookupNativeControlContext *ctxt;
-    ctxt = (__MCLookupNativeControlContext *)p_context;
+    __OXTLookupNativeControlContext *ctxt;
+    ctxt = (__OXTLookupNativeControlContext *)p_context;
     
-    MCHookNativeControlsDescriptor *t_desc;
-    t_desc = (MCHookNativeControlsDescriptor *)p_descriptor;
+    OXTHookNativeControlsDescriptor *t_desc;
+    t_desc = (OXTHookNativeControlsDescriptor *)p_descriptor;
     
     return t_desc -> lookup_type(ctxt -> name, *(ctxt -> type));
 }
 
-bool MCLookupNativeControlType(MCStringRef p_name, intenum_t& r_type)
+bool OXTLookupNativeControlType(OXTStringRef p_name, intenum_t& r_type)
 {
-    __MCLookupNativeControlContext ctxt;
+    __OXTLookupNativeControlContext ctxt;
     ctxt . name = p_name;
     ctxt . type = &r_type;
-    return MCHookForEach(kMCHookNativeControls, __MCLookupNativeControlTypeCallback, &ctxt);
+    return OXTHookForEach(kOXTHookNativeControls, __OXTLookupNativeControlTypeCallback, &ctxt);
 }
 
 ////
 
-static bool __MCLookupNativeControlPropertyCallback(void *p_context, void *p_descriptor)
+static bool __OXTLookupNativeControlPropertyCallback(void *p_context, void *p_descriptor)
 {
-    __MCLookupNativeControlContext *ctxt;
-    ctxt = (__MCLookupNativeControlContext *)p_context;
+    __OXTLookupNativeControlContext *ctxt;
+    ctxt = (__OXTLookupNativeControlContext *)p_context;
     
-    MCHookNativeControlsDescriptor *t_desc;
-    t_desc = (MCHookNativeControlsDescriptor *)p_descriptor;
+    OXTHookNativeControlsDescriptor *t_desc;
+    t_desc = (OXTHookNativeControlsDescriptor *)p_descriptor;
     
     return t_desc -> lookup_property(ctxt -> name, *(ctxt -> type));
 }
 
-bool MCLookupNativeControlProperty(MCStringRef p_name, intenum_t& r_type)
+bool OXTLookupNativeControlProperty(OXTStringRef p_name, intenum_t& r_type)
 {
-    __MCLookupNativeControlContext ctxt;
+    __OXTLookupNativeControlContext ctxt;
     ctxt . name = p_name;
     ctxt . type = &r_type;
-    return MCHookForEach(kMCHookNativeControls, __MCLookupNativeControlPropertyCallback, &ctxt);
+    return OXTHookForEach(kOXTHookNativeControls, __OXTLookupNativeControlPropertyCallback, &ctxt);
 }
 
 ////
 
-static bool __MCLookupNativeControlActionCallback(void *p_context, void *p_descriptor)
+static bool __OXTLookupNativeControlActionCallback(void *p_context, void *p_descriptor)
 {
-    __MCLookupNativeControlContext *ctxt;
-    ctxt = (__MCLookupNativeControlContext *)p_context;
+    __OXTLookupNativeControlContext *ctxt;
+    ctxt = (__OXTLookupNativeControlContext *)p_context;
     
-    MCHookNativeControlsDescriptor *t_desc;
-    t_desc = (MCHookNativeControlsDescriptor *)p_descriptor;
+    OXTHookNativeControlsDescriptor *t_desc;
+    t_desc = (OXTHookNativeControlsDescriptor *)p_descriptor;
     
     return t_desc -> lookup_action(ctxt -> name, *(ctxt -> type));
 }
 
-bool MCLookupNativeControlAction(MCStringRef p_name, intenum_t& r_type)
+bool OXTLookupNativeControlAction(OXTStringRef p_name, intenum_t& r_type)
 {
-    __MCLookupNativeControlContext ctxt;
+    __OXTLookupNativeControlContext ctxt;
     ctxt . name = p_name;
     ctxt . type = &r_type;
-    return MCHookForEach(kMCHookNativeControls, __MCLookupNativeControlActionCallback, &ctxt);
+    return OXTHookForEach(kOXTHookNativeControls, __OXTLookupNativeControlActionCallback, &ctxt);
 }
 
 ////
 
-struct __MCCreateNativeControlContext
+struct __OXTCreateNativeControlContext
 {
     intenum_t type;
     void **control;
 };
 
-static bool __MCCreateNativeControlCallback(void *p_context, void *p_descriptor)
+static bool __OXTCreateNativeControlCallback(void *p_context, void *p_descriptor)
 {
-    __MCCreateNativeControlContext *ctxt;
-    ctxt = (__MCCreateNativeControlContext *)p_context;
+    __OXTCreateNativeControlContext *ctxt;
+    ctxt = (__OXTCreateNativeControlContext *)p_context;
     
-    MCHookNativeControlsDescriptor *t_desc;
-    t_desc = (MCHookNativeControlsDescriptor *)p_descriptor;
+    OXTHookNativeControlsDescriptor *t_desc;
+    t_desc = (OXTHookNativeControlsDescriptor *)p_descriptor;
     
     return t_desc -> create(ctxt -> type, *(ctxt -> control));
 }
 
-bool MCCreateNativeControl(intenum_t p_type, void *& r_control)
+bool OXTCreateNativeControl(intenum_t p_type, void *& r_control)
 {
-    __MCCreateNativeControlContext ctxt;
+    __OXTCreateNativeControlContext ctxt;
     ctxt . type = p_type;
     ctxt . control = &r_control;
-    return MCHookForEach(kMCHookNativeControls, __MCCreateNativeControlCallback, &ctxt);
+    return OXTHookForEach(kOXTHookNativeControls, __OXTCreateNativeControlCallback, &ctxt);
 }
 
 ////
 
-struct __MCPerformNativeControlActionContext
+struct __OXTPerformNativeControlActionContext
 {
     intenum_t action;
     void *control;
-    MCValueRef *arguments;
+    OXTValueRef *arguments;
     uindex_t argument_count;
 };
 
-static bool __MCPerformNativeControlActionCallback(void *p_context, void *p_descriptor)
+static bool __OXTPerformNativeControlActionCallback(void *p_context, void *p_descriptor)
 {
-    __MCPerformNativeControlActionContext *ctxt;
-    ctxt = (__MCPerformNativeControlActionContext *)p_context;
+    __OXTPerformNativeControlActionContext *ctxt;
+    ctxt = (__OXTPerformNativeControlActionContext *)p_context;
     
-    MCHookNativeControlsDescriptor *t_desc;
-    t_desc = (MCHookNativeControlsDescriptor *)p_descriptor;
+    OXTHookNativeControlsDescriptor *t_desc;
+    t_desc = (OXTHookNativeControlsDescriptor *)p_descriptor;
     
     if (t_desc -> action == nil)
         return false;
@@ -263,14 +263,14 @@ static bool __MCPerformNativeControlActionCallback(void *p_context, void *p_desc
     return t_desc -> action(ctxt -> action, ctxt -> control, ctxt -> arguments, ctxt -> argument_count);
 }
 
-bool MCPerformNativeControlAction(intenum_t p_action, void *p_control, MCValueRef *p_arguments, uindex_t p_argument_count)
+bool OXTPerformNativeControlAction(intenum_t p_action, void *p_control, OXTValueRef *p_arguments, uindex_t p_argument_count)
 {
-    __MCPerformNativeControlActionContext ctxt;
+    __OXTPerformNativeControlActionContext ctxt;
     ctxt . action = p_action;
     ctxt . control = p_control;
     ctxt . arguments = p_arguments;
     ctxt . argument_count = p_argument_count;
-    return MCHookForEach(kMCHookNativeControls, __MCPerformNativeControlActionCallback, &ctxt);
+    return OXTHookForEach(kOXTHookNativeControls, __OXTPerformNativeControlActionCallback, &ctxt);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

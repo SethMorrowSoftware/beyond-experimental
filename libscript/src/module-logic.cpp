@@ -14,48 +14,52 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include "foundation.h"
 
-extern "C" MC_DLLEXPORT_DEF void MCLogicEvalNot(bool p_bool, bool& r_result)
+extern "C" OXT_DLLEXPORT_DEF void OXTLogicEvalNot(bool p_bool, bool& r_result)
 {
     r_result = !p_bool;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCLogicEvalIsEqualTo(bool p_left, bool p_right, bool& r_result)
+extern "C" OXT_DLLEXPORT_DEF void OXTLogicEvalIsEqualTo(bool p_left, bool p_right, bool& r_result)
 {
     r_result = (p_left == p_right);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCLogicEvalIsNotEqualTo(bool p_left, bool p_right, bool& r_result)
+extern "C" OXT_DLLEXPORT_DEF void OXTLogicEvalIsNotEqualTo(bool p_left, bool p_right, bool& r_result)
 {
     r_result = (p_left != p_right);
 }
 
 // AL-2015-02-10: [[ Bug 14538 ]] Native function named incorrectly
-extern "C" MC_DLLEXPORT_DEF MCStringRef MCLogicExecFormatBoolAsString(bool p_operand)
+extern "C" OXT_DLLEXPORT_DEF OXTStringRef OXTLogicExecFormatBoolAsString(bool p_operand)
 {
-    return MCValueRetain(p_operand ? kMCTrueString : kMCFalseString);
+    return OXTValueRetain(p_operand ? kOXTTrueString : kOXTFalseString);
 }
 
-extern "C" MC_DLLEXPORT_DEF MCValueRef MCLogicExecParseStringAsBool(MCStringRef p_operand)
+extern "C" OXT_DLLEXPORT_DEF OXTValueRef OXTLogicExecParseStringAsBool(OXTStringRef p_operand)
 {
-    if (MCStringIsEqualTo(p_operand, kMCTrueString, kMCStringOptionCompareCaseless))
-        return MCValueRetain(kMCTrue);
-    else if (MCStringIsEqualTo(p_operand, kMCFalseString, kMCStringOptionCompareCaseless))
-        return MCValueRetain(kMCFalse);
+    if (OXTStringIsEqualTo(p_operand, kOXTTrueString, kOXTStringOptionCompareCaseless))
+        return OXTValueRetain(kOXTTrue);
+    else if (OXTStringIsEqualTo(p_operand, kOXTFalseString, kOXTStringOptionCompareCaseless))
+        return OXTValueRetain(kOXTFalse);
     else
-        return MCValueRetain(kMCNull);
+        return OXTValueRetain(kOXTNull);
 }
 
 // AL-2015-02-10: [[ Bug 14538 ]] Native function named incorrectly
-extern "C" MC_DLLEXPORT_DEF void MCLogicEvalBoolFormattedAsString(bool p_operand, MCStringRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTLogicEvalBoolFormattedAsString(bool p_operand, OXTStringRef& r_output)
 {
-    r_output = MCLogicExecFormatBoolAsString(p_operand);
+    r_output = OXTLogicExecFormatBoolAsString(p_operand);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCLogicEvalStringParsedAsBool(MCStringRef p_operand, MCValueRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTLogicEvalStringParsedAsBool(OXTStringRef p_operand, OXTValueRef& r_output)
 {
-    r_output = MCLogicExecParseStringAsBool(p_operand);
+    r_output = OXTLogicExecParseStringAsBool(p_operand);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

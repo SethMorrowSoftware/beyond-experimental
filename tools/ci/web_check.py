@@ -324,7 +324,7 @@ PROBE_EXTENSIONS = ('com.livecode.library.widgetutils', 'com.livecode.widget.bro
 # puts into standalone.zip with --runtime: UNPACK_MANY small files in
 # many/, each holding its own name, every other one deflated; Case.txt and
 # case.txt, whose names only differ in case, of which the engine writes
-# the first one's data into both (MCMiniZipExtractItem finds an item by
+# the first one's data into both (OXTMiniZipExtractItem finds an item by
 # its name ignoring case, and has always taken the first); and big.txt,
 # deflated, many times the 64 KB that the engine inflates at a time
 UNPACK_FOLDER = 'boot/standalone/probe-unpack'
@@ -1474,7 +1474,7 @@ COLORS_FIELDS_LIKE_CARD = '200x100:240,240,240:240,240,240'
 # of the unticked box, one in a corner of the ticked box clear of its tick,
 # and one on its tick. A white box with a black tick in the light
 # appearance, as on every page before; in the dark appearance (a page that
-# follows a browser set to dark) the dark face (kMCWebThemeDarkFace) with a
+# follows a browser set to dark) the dark face (kOXTWebThemeDarkFace) with a
 # white tick. Until 0.2.7-rc.6.12 the box was white there too, so an
 # unticked check box looked ticked on a dark card (engine/src/buttondraw.cpp)
 CHECKS_LIGHT = '200x100:255,255,255:255,255,255:0,0,0'
@@ -1484,7 +1484,7 @@ CHECKS_DARK = '200x100:32,32,32:32,32,32:255,255,255'
 # prints (probeReport("page"): its card at its own size in the top left of a
 # page), in points: in its field and on its card, as COLORS_AS_BUILT has
 # them. The page is the light appearance's whatever the screen shows, as the
-# desktop engines print it (MCPrinter::DoPrint, engine/src/printer.cpp). Up
+# desktop engines print it (OXTPrinter::DoPrint, engine/src/printer.cpp). Up
 # to 0.2.10 a page that follows a dark browser printed the card and the field
 # in the dark face, with white words
 PAGE_POINTS = ((100, 30), (100, 80))

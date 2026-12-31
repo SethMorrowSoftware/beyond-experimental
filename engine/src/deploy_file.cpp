@@ -48,7 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDeployByteSwap32(bool p_to_network, uint32_t& x)
+void OXTDeployByteSwap32(bool p_to_network, uint32_t& x)
 {
 #ifdef __BIG_ENDIAN__
 	if (p_to_network)
@@ -61,7 +61,7 @@ void MCDeployByteSwap32(bool p_to_network, uint32_t& x)
 	x = ((x >> 24) & 0xff) | ((x >> 8) & 0xff00) | ((x & 0xff00) << 8) | ((x & 0xff) << 24);
 }
 
-void MCDeployByteSwapRecord(bool p_to_network, const char *f, void *p, uint32_t s)
+void OXTDeployByteSwapRecord(bool p_to_network, const char *f, void *p, uint32_t s)
 {
 #ifdef __BIG_ENDIAN__
 	if (p_to_network)
@@ -121,19 +121,19 @@ void MCDeployByteSwapRecord(bool p_to_network, const char *f, void *p, uint32_t 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCDeployFileOpen(MCStringRef p_path, intenum_t p_mode, MCDeployFileRef& r_file)
+bool OXTDeployFileOpen(OXTStringRef p_path, intenum_t p_mode, OXTDeployFileRef& r_file)
 {
 	bool t_success;
 	t_success = true;
 	
-	if (MCStringIsEmpty(p_path))
+	if (OXTStringIsEmpty(p_path))
 		return false;
     
     IO_handle t_handle ;
-    if (p_mode == kMCOpenFileModeCreate)
-        t_handle = MCS_deploy_open(p_path, p_mode);
+    if (p_mode == kOXTOpenFileModeCreate)
+        t_handle = OXTS_deploy_open(p_path, p_mode);
     else
-        t_handle = MCS_open(p_path, p_mode, false, false, 0);
+        t_handle = OXTS_open(p_path, p_mode, false, false, 0);
 	
 	t_success = (t_handle != nil);
 	
@@ -143,216 +143,216 @@ bool MCDeployFileOpen(MCStringRef p_path, intenum_t p_mode, MCDeployFileRef& r_f
 	return t_success;
 }
 
-void MCDeployFileClose(MCDeployFileRef p_file)
+void OXTDeployFileClose(OXTDeployFileRef p_file)
 {
 	if (p_file != nil)
-		MCS_close(p_file);
+		OXTS_close(p_file);
 }
 
-bool MCDeployFileRead(MCDeployFileRef p_file, void *p_buffer, uint32_t p_buffer_size)
+bool OXTDeployFileRead(OXTDeployFileRef p_file, void *p_buffer, uint32_t p_buffer_size)
 {
-	if (MCS_readfixed(p_buffer, p_buffer_size, p_file) != IO_NORMAL)
+	if (OXTS_readfixed(p_buffer, p_buffer_size, p_file) != IO_NORMAL)
 		return false;
 	
 	return true;
 }
 
-bool MCDeployFileReadAt(MCDeployFileRef p_file, void *p_buffer, uint32_t p_buffer_size, uint32_t p_at)
+bool OXTDeployFileReadAt(OXTDeployFileRef p_file, void *p_buffer, uint32_t p_buffer_size, uint32_t p_at)
 {
-	if (MCS_seek_set(p_file, p_at) != IO_NORMAL)
-		return MCDeployThrow(kMCDeployErrorBadRead);
+	if (OXTS_seek_set(p_file, p_at) != IO_NORMAL)
+		return OXTDeployThrow(kOXTDeployErrorBadRead);
 	
 	// MW-2012-10-12: [[ Bug ]] If buffer size is 0 then don't attempt to read,
 	//   (as there is nothing to read!).
-	if (p_buffer_size != 0 && MCS_readfixed(p_buffer, p_buffer_size, p_file) != IO_NORMAL)
-		return MCDeployThrow(kMCDeployErrorBadRead);
+	if (p_buffer_size != 0 && OXTS_readfixed(p_buffer, p_buffer_size, p_file) != IO_NORMAL)
+		return OXTDeployThrow(kOXTDeployErrorBadRead);
 	
 	return true;
 }
 
-bool MCDeployFileSeekSet(MCDeployFileRef p_file, long p_offset)
+bool OXTDeployFileSeekSet(OXTDeployFileRef p_file, long p_offset)
 {
-	if (MCS_seek_set(p_file, p_offset) != IO_NORMAL)
+	if (OXTS_seek_set(p_file, p_offset) != IO_NORMAL)
 		return false;
 	
 	return true;
 }
 
-bool MCDeployFileCopy(MCDeployFileRef p_dst, uint32_t p_at, MCDeployFileRef p_src, uint32_t p_from, uint32_t p_amount)
+bool OXTDeployFileCopy(OXTDeployFileRef p_dst, uint32_t p_at, OXTDeployFileRef p_src, uint32_t p_from, uint32_t p_amount)
 {
-	if (MCS_seek_set(p_src, p_from) != IO_NORMAL)
-		return MCDeployThrow(kMCDeployErrorBadRead);
+	if (OXTS_seek_set(p_src, p_from) != IO_NORMAL)
+		return OXTDeployThrow(kOXTDeployErrorBadRead);
     
-    if (MCS_seek_set(p_dst, p_at) != IO_NORMAL)
-		return MCDeployThrow(kMCDeployErrorBadWrite);
+    if (OXTS_seek_set(p_dst, p_at) != IO_NORMAL)
+		return OXTDeployThrow(kOXTDeployErrorBadWrite);
     
 	while(p_amount > 0)
 	{
 		char t_buffer[4096];
 		uint32_t t_size;
-		t_size = MCU_min(4096U, p_amount);
-		if (MCS_readfixed(t_buffer, t_size, p_src) != IO_NORMAL)
-			return MCDeployThrow(kMCDeployErrorBadRead);
-		if (MCS_write(t_buffer, t_size, 1, p_dst) != IO_NORMAL)
-			return MCDeployThrow(kMCDeployErrorBadWrite);
+		t_size = OXTU_min(4096U, p_amount);
+		if (OXTS_readfixed(t_buffer, t_size, p_src) != IO_NORMAL)
+			return OXTDeployThrow(kOXTDeployErrorBadRead);
+		if (OXTS_write(t_buffer, t_size, 1, p_dst) != IO_NORMAL)
+			return OXTDeployThrow(kOXTDeployErrorBadWrite);
 		p_amount -= t_size;
 	}
 	
 	return true;
 }
 
-bool MCDeployFileWriteAt(MCDeployFileRef p_dst, const void *p_buffer, uint32_t p_size, uint32_t p_at)
+bool OXTDeployFileWriteAt(OXTDeployFileRef p_dst, const void *p_buffer, uint32_t p_size, uint32_t p_at)
 {
-	if (MCS_seek_set(p_dst, p_at) != IO_NORMAL)
-		return MCDeployThrow(kMCDeployErrorBadWrite);
+	if (OXTS_seek_set(p_dst, p_at) != IO_NORMAL)
+		return OXTDeployThrow(kOXTDeployErrorBadWrite);
 	
-	if (MCS_write(p_buffer, p_size, 1, p_dst) != IO_NORMAL)
-		return MCDeployThrow(kMCDeployErrorBadWrite);
+	if (OXTS_write(p_buffer, p_size, 1, p_dst) != IO_NORMAL)
+		return OXTDeployThrow(kOXTDeployErrorBadWrite);
     
 	return true;
 }
 
-bool MCDeployFileMeasure(MCDeployFileRef p_file, uint32_t& r_size)
+bool OXTDeployFileMeasure(OXTDeployFileRef p_file, uint32_t& r_size)
 {
-	r_size = MCS_fsize(p_file);
+	r_size = OXTS_fsize(p_file);
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCDeployError s_deploy_last_error;
+static OXTDeployError s_deploy_last_error;
 
-bool MCDeployThrow(MCDeployError status)
+bool OXTDeployThrow(OXTDeployError status)
 {
 	s_deploy_last_error = status;
 	return false;
 }
 
-MCDeployError MCDeployCatch(void)
+OXTDeployError OXTDeployCatch(void)
 {
-	MCDeployError t_result;
+	OXTDeployError t_result;
 	t_result = s_deploy_last_error;
-	s_deploy_last_error = kMCDeployErrorNone;
+	s_deploy_last_error = kOXTDeployErrorNone;
 	return t_result;
 }
 
-const char *MCDeployErrorToString(MCDeployError p_error)
+const char *OXTDeployErrorToString(OXTDeployError p_error)
 {
 	switch(p_error)
 	{
-		case kMCDeployErrorNone:
+		case kOXTDeployErrorNone:
 			return "";
-		case kMCDeployErrorNoMemory:
+		case kOXTDeployErrorNoMemory:
 			return "out of memory";
-		case kMCDeployErrorNoEngine:
+		case kOXTDeployErrorNoEngine:
 			return "could not open standalone engine file";
-		case kMCDeployErrorNoStackfile:
+		case kOXTDeployErrorNoStackfile:
 			return "could not open stackfile";
-		case kMCDeployErrorNoAuxStackfile:
+		case kOXTDeployErrorNoAuxStackfile:
 			return "could not open auxiliary stackfile";
-		case kMCDeployErrorNoOutput:
+		case kOXTDeployErrorNoOutput:
 			return "could not open output file";
-		case kMCDeployErrorNoSpill:
+		case kOXTDeployErrorNoSpill:
 			return "could not open spill file";
-		case kMCDeployErrorNoPayload:
+		case kOXTDeployErrorNoPayload:
 			return "could not open payload file";
-        case kMCDeployErrorNoModule:
+        case kOXTDeployErrorNoModule:
             return "could not open module file";
-		case kMCDeployErrorBadFile:
-		case kMCDeployErrorBadRead:
-		case kMCDeployErrorBadWrite:
-		case kMCDeployErrorBadCompress:
+		case kOXTDeployErrorBadFile:
+		case kOXTDeployErrorBadRead:
+		case kOXTDeployErrorBadWrite:
+		case kOXTDeployErrorBadCompress:
 			return "i/o error";
 			
-		case kMCDeployErrorWindowsNoDOSHeader:
-		case kMCDeployErrorWindowsBadDOSSignature:
-		case kMCDeployErrorWindowsBadDOSHeader:
-		case kMCDeployErrorWindowsNoNTHeader:
-		case kMCDeployErrorWindowsBadNTSignature:
-		case kMCDeployErrorWindowsBadSectionHeaderOffset:
-		case kMCDeployErrorWindowsNoSectionHeaders:
-		case kMCDeployErrorWindowsMissingSections:
-		case kMCDeployErrorWindowsNoResourceSection:
-		case kMCDeployErrorWindowsNoProjectSection:
+		case kOXTDeployErrorWindowsNoDOSHeader:
+		case kOXTDeployErrorWindowsBadDOSSignature:
+		case kOXTDeployErrorWindowsBadDOSHeader:
+		case kOXTDeployErrorWindowsNoNTHeader:
+		case kOXTDeployErrorWindowsBadNTSignature:
+		case kOXTDeployErrorWindowsBadSectionHeaderOffset:
+		case kOXTDeployErrorWindowsNoSectionHeaders:
+		case kOXTDeployErrorWindowsMissingSections:
+		case kOXTDeployErrorWindowsNoResourceSection:
+		case kOXTDeployErrorWindowsNoProjectSection:
 			return "invalid windows standalone engine file";
 
-		case kMCDeployErrorWindowsNoPayloadSection:
+		case kOXTDeployErrorWindowsNoPayloadSection:
 			return "invalid windows installer engine file";
 			
-		case kMCDeployErrorWindowsBadAppIcon:
+		case kOXTDeployErrorWindowsBadAppIcon:
 			return "could not load app icon";
-		case kMCDeployErrorWindowsBadDocIcon:
+		case kOXTDeployErrorWindowsBadDocIcon:
 			return "could not load doc icon";
-		case kMCDeployErrorWindowsBadManifest:
+		case kOXTDeployErrorWindowsBadManifest:
 			return "could not load manifest";
 			
-		case kMCDeployErrorLinuxNoHeader:
-		case kMCDeployErrorLinuxBadHeaderMagic:
-		case kMCDeployErrorLinuxBadHeaderType:
-		case kMCDeployErrorLinuxBadImage:
-		case kMCDeployErrorLinuxBadSectionSize:
-		case kMCDeployErrorLinuxBadSectionTable:
-		case kMCDeployErrorLinuxBadSegmentSize:
-		case kMCDeployErrorLinuxBadProgramTable:
-		case kMCDeployErrorLinuxBadStringIndex:
-		case kMCDeployErrorLinuxBadString:
-		case kMCDeployErrorLinuxNoProjectSection:
-		case kMCDeployErrorLinuxNoPayloadSection:
-		case kMCDeployErrorLinuxBadSectionOrder:
-		case kMCDeployErrorLinuxNoProjectSegment:
-		case kMCDeployErrorLinuxPayloadNotInProjectSegment:
+		case kOXTDeployErrorLinuxNoHeader:
+		case kOXTDeployErrorLinuxBadHeaderMagic:
+		case kOXTDeployErrorLinuxBadHeaderType:
+		case kOXTDeployErrorLinuxBadImage:
+		case kOXTDeployErrorLinuxBadSectionSize:
+		case kOXTDeployErrorLinuxBadSectionTable:
+		case kOXTDeployErrorLinuxBadSegmentSize:
+		case kOXTDeployErrorLinuxBadProgramTable:
+		case kOXTDeployErrorLinuxBadStringIndex:
+		case kOXTDeployErrorLinuxBadString:
+		case kOXTDeployErrorLinuxNoProjectSection:
+		case kOXTDeployErrorLinuxNoPayloadSection:
+		case kOXTDeployErrorLinuxBadSectionOrder:
+		case kOXTDeployErrorLinuxNoProjectSegment:
+		case kOXTDeployErrorLinuxPayloadNotInProjectSegment:
 			return "invalid linux standalone engine file";
 			
-		case kMCDeployErrorMacOSXNoHeader:
-		case kMCDeployErrorMacOSXBadHeader:
-		case kMCDeployErrorMacOSXBadCommand:
-		case kMCDeployErrorMacOSXNoLinkEditSegment:
-		case kMCDeployErrorMacOSXNoProjectSegment:
-		case kMCDeployErrorMacOSXBadSegmentOrder:
-		case kMCDeployErrorMacOSXUnknownLoadCommand:
-		case kMCDeployErrorMacOSXBadCpuType:
-		case kMCDeployErrorMacOSXBadTarget:
+		case kOXTDeployErrorMacOSXNoHeader:
+		case kOXTDeployErrorMacOSXBadHeader:
+		case kOXTDeployErrorMacOSXBadCommand:
+		case kOXTDeployErrorMacOSXNoLinkEditSegment:
+		case kOXTDeployErrorMacOSXNoProjectSegment:
+		case kOXTDeployErrorMacOSXBadSegmentOrder:
+		case kOXTDeployErrorMacOSXUnknownLoadCommand:
+		case kOXTDeployErrorMacOSXBadCpuType:
+		case kOXTDeployErrorMacOSXBadTarget:
 			return "invalid mac/ios standalone engine file";
 
-		case kMCDeployErrorEmscriptenBadStack:
+		case kOXTDeployErrorEmscriptenBadStack:
 			return "could not prepare startup stack";
 		
-		case kMCDeployErrorTrialBannerError:
+		case kOXTDeployErrorTrialBannerError:
 			return "could not create trial banner";
             
-        case kMCDeployErrorInvalidUuid:
+        case kOXTDeployErrorInvalidUuid:
             return "invalid uuid";
 
-		case kMCDeployErrorNoCertificate:
+		case kOXTDeployErrorNoCertificate:
 			return "could not load certificate";
-		case kMCDeployErrorBadCertificate:
+		case kOXTDeployErrorBadCertificate:
 			return "could not decode certificate";
-		case kMCDeployErrorEmptyCertificate:
+		case kOXTDeployErrorEmptyCertificate:
 			return "certificate chain empty";
 
-		case kMCDeployErrorNoPrivateKey:
+		case kOXTDeployErrorNoPrivateKey:
 			return "could not load private key";
-		case kMCDeployErrorBadPrivateKey:
+		case kOXTDeployErrorBadPrivateKey:
 			return "could not decode private key";
 
-		case kMCDeployErrorCertMismatch:
+		case kOXTDeployErrorCertMismatch:
 			return "private key does not match certificate";
-		case kMCDeployErrorNoPassword:
+		case kOXTDeployErrorNoPassword:
 			return "no password specified";
-		case kMCDeployErrorBadPassword:
+		case kOXTDeployErrorBadPassword:
 			return "bad password specified";
 
-		case kMCDeployErrorBadSignature:
-		case kMCDeployErrorBadString:
-		case kMCDeployErrorBadHash:
+		case kOXTDeployErrorBadSignature:
+		case kOXTDeployErrorBadString:
+		case kOXTDeployErrorBadHash:
 			return "signature build error";
 
-		case kMCDeployErrorTimestampFailed:
+		case kOXTDeployErrorTimestampFailed:
 			return "unable to contact timestamping authority";
-		case kMCDeployErrorBadTimestamp:
+		case kOXTDeployErrorBadTimestamp:
 			return "invalid timestamp returned";
 
-		case kMCDeployErrorNoArchs:
+		case kOXTDeployErrorNoArchs:
 			return "no architectures left";
 
 		default:

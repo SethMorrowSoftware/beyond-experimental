@@ -145,32 +145,32 @@ static inline void __path_append_arc(uint1*& pr_commands, int4*& pr_data, int4 c
 //  Path Implementation
 //
 
-void MCPath::release(void)
+void OXTPath::release(void)
 {
 	f_references -= 1;
 	if (f_references == 0)
 		free(this);
 }
 
-void MCPath::retain(void)
+void OXTPath::retain(void)
 {
 	f_references += 1;
 }
 
-MCPath *MCPath::allocate(uint4 p_command_count, uint4 p_point_count)
+OXTPath *OXTPath::allocate(uint4 p_command_count, uint4 p_point_count)
 {
-	// MW-2013-05-02: [[ x64 ]] Make sure we use the actual size of MCPath
-	//   rather than 12 - as it changes in 64-bit (MCPath contains two
+	// MW-2013-05-02: [[ x64 ]] Make sure we use the actual size of OXTPath
+	//   rather than 12 - as it changes in 64-bit (OXTPath contains two
 	//   pointers).
-	MCPath *t_path;
-	t_path = (MCPath *)malloc(sizeof(MCPath) + ((p_command_count + 4) & ~3) + p_point_count * 8);
+	OXTPath *t_path;
+	t_path = (OXTPath *)malloc(sizeof(OXTPath) + ((p_command_count + 4) & ~3) + p_point_count * 8);
 	t_path -> f_references = 1;
-	t_path -> f_commands = (uint1 *)t_path + sizeof(MCPath);
-	t_path -> f_data = (int4 *)t_path + sizeof(MCPath) / sizeof(int4) + (((p_command_count + 4) & ~3) / 4);
+	t_path -> f_commands = (uint1 *)t_path + sizeof(OXTPath);
+	t_path -> f_data = (int4 *)t_path + sizeof(OXTPath) / sizeof(int4) + (((p_command_count + 4) & ~3) / 4);
 	return t_path;
 }
 
-inline void MCPath::cache(MCPath*& pr_cache, uint4 p_command_count, uint4 p_point_count)
+inline void OXTPath::cache(OXTPath*& pr_cache, uint4 p_command_count, uint4 p_point_count)
 {
 	if (pr_cache != NULL && pr_cache -> f_references > 1)
 	{
@@ -184,9 +184,9 @@ inline void MCPath::cache(MCPath*& pr_cache, uint4 p_command_count, uint4 p_poin
 	pr_cache -> retain();
 }
 
-MCPath *MCPath::create_path(uint1 *p_commands, uint32_t p_command_count, int4 *p_ordinates, uint32_t p_point_count)
+OXTPath *OXTPath::create_path(uint1 *p_commands, uint32_t p_command_count, int4 *p_ordinates, uint32_t p_point_count)
 {
-	MCPath *t_path;
+	OXTPath *t_path;
 	t_path = allocate(p_command_count, p_point_count);
 	if (t_path == NULL)
 		return NULL;
@@ -198,10 +198,10 @@ MCPath *MCPath::create_path(uint1 *p_commands, uint32_t p_command_count, int4 *p
 	return t_path;
 }
 
-MCPath *MCPath::create_line(int2 fx, int2 fy, int2 tx, int2 ty, bool adjust)
+OXTPath *OXTPath::create_line(int2 fx, int2 fy, int2 tx, int2 ty, bool adjust)
 {
-	static Meta::static_ptr_t<MCPath> s_line_cache;
-	MCPath *t_line;
+	static Meta::static_ptr_t<OXTPath> s_line_cache;
+	OXTPath *t_line;
 
 	t_line = s_line_cache;
 	cache(t_line, 2, 2);
@@ -217,9 +217,9 @@ MCPath *MCPath::create_line(int2 fx, int2 fy, int2 tx, int2 ty, bool adjust)
 	return s_line_cache;
 }
 
-MCPath *MCPath::create_polyline(MCPoint *points, uint2 count, bool adjust)
+OXTPath *OXTPath::create_polyline(OXTPoint *points, uint2 count, bool adjust)
 {
-	MCPath *t_path;
+	OXTPath *t_path;
 	uint2 t_count;
 	
 	t_count = count;
@@ -240,10 +240,10 @@ MCPath *MCPath::create_polyline(MCPoint *points, uint2 count, bool adjust)
 	return t_path;
 }
 
-MCPath *MCPath::create_rectangle(const MCRectangle& rect, bool adjust)
+OXTPath *OXTPath::create_rectangle(const OXTRectangle& rect, bool adjust)
 {
-	static Meta::static_ptr_t<MCPath> s_rectangle_cache;
-	MCPath *t_rectangle;
+	static Meta::static_ptr_t<OXTPath> s_rectangle_cache;
+	OXTPath *t_rectangle;
 
 	if (rect . width == 0 || rect . height == 0)
 		return create_empty();
@@ -296,10 +296,10 @@ MCPath *MCPath::create_rectangle(const MCRectangle& rect, bool adjust)
 // Top-Left Quadrant:
 //     (-R, 0), (-R, -h), (-h, -R), (0, -R)
 //
-MCPath *MCPath::create_rounded_rectangle(const MCRectangle& rect, uint2 radius, bool adjust)
+OXTPath *OXTPath::create_rounded_rectangle(const OXTRectangle& rect, uint2 radius, bool adjust)
 {
-	static Meta::static_ptr_t<MCPath> s_round_rectangle_cache;
-	MCPath *t_round_rectangle;
+	static Meta::static_ptr_t<OXTPath> s_round_rectangle_cache;
+	OXTPath *t_round_rectangle;
 
 	if (rect . width == 0 || rect . height == 0)
 		return create_empty();
@@ -326,8 +326,8 @@ MCPath *MCPath::create_rounded_rectangle(const MCRectangle& rect, uint2 radius, 
 		x += 1, y += 1, aw -= 2, ah -= 2;
 
 	int4 hr, vr;
-	hr = MCU_min(aw / 2, radius * 2);
-	vr = MCU_min(ah / 2, radius * 2);
+	hr = OXTU_min(aw / 2, radius * 2);
+	vr = OXTU_min(ah / 2, radius * 2);
 
 	int4 h, v;
 	h = aw - hr * 2;
@@ -363,9 +363,9 @@ MCPath *MCPath::create_rounded_rectangle(const MCRectangle& rect, uint2 radius, 
 	return s_round_rectangle_cache;
 }
 
-MCPath *MCPath::create_polygon(MCPoint *points, uint2 count, bool adjust)
+OXTPath *OXTPath::create_polygon(OXTPoint *points, uint2 count, bool adjust)
 {
-	MCPath *t_path;
+	OXTPath *t_path;
 	uint2 t_count;
 	
 	t_count = count;
@@ -386,9 +386,9 @@ MCPath *MCPath::create_polygon(MCPoint *points, uint2 count, bool adjust)
 	return t_path;
 }
 
-MCPath *MCPath::create_polypolygon(MCPoint *points, uint2 count, bool adjust)
+OXTPath *OXTPath::create_polypolygon(OXTPoint *points, uint2 count, bool adjust)
 {
-	MCPath *t_path;
+	OXTPath *t_path;
 	uint2 t_count;
 	
 	t_count = count;
@@ -424,10 +424,10 @@ MCPath *MCPath::create_polypolygon(MCPoint *points, uint2 count, bool adjust)
 	return t_path;
 }
 
-MCPath *MCPath::create_arc(const MCRectangle& rect, uint2 p_start, uint2 p_angle, bool adjust)
+OXTPath *OXTPath::create_arc(const OXTRectangle& rect, uint2 p_start, uint2 p_angle, bool adjust)
 {
-	static Meta::static_ptr_t<MCPath> s_arc_cache;
-	MCPath *t_arc;
+	static Meta::static_ptr_t<OXTPath> s_arc_cache;
+	OXTPath *t_arc;
 
 	if (rect . width == 0 || rect . height == 0)
 		return create_empty();
@@ -461,7 +461,7 @@ MCPath *MCPath::create_arc(const MCRectangle& rect, uint2 p_start, uint2 p_angle
 	PATH_BEGIN(t_arc)
 		while(p_angle > 0)
 		{
-			t_delta = MCU_min(90 - p_start % 90, p_angle);
+			t_delta = OXTU_min(90 - p_start % 90, p_angle);
 			p_angle -= t_delta;
 			PATH_ARC(cx, cy, hr, vr, p_start, p_start + t_delta, t_first);
 			p_start += t_delta;
@@ -475,10 +475,10 @@ MCPath *MCPath::create_arc(const MCRectangle& rect, uint2 p_start, uint2 p_angle
 	return s_arc_cache;
 }
 
-MCPath *MCPath::create_segment(const MCRectangle& rect, uint2 p_start, uint2 p_angle, bool adjust)
+OXTPath *OXTPath::create_segment(const OXTRectangle& rect, uint2 p_start, uint2 p_angle, bool adjust)
 {
-	static Meta::static_ptr_t<MCPath> s_segment_cache;
-	MCPath *t_segment;
+	static Meta::static_ptr_t<OXTPath> s_segment_cache;
+	OXTPath *t_segment;
 
 	if (rect . width == 0 || rect . height == 0)
 		return create_empty();
@@ -510,7 +510,7 @@ MCPath *MCPath::create_segment(const MCRectangle& rect, uint2 p_start, uint2 p_a
 	PATH_BEGIN(t_segment)
 		while(p_angle > 0)
 		{
-			t_delta = MCU_min(90 - p_start % 90, p_angle);
+			t_delta = OXTU_min(90 - p_start % 90, p_angle);
 			p_angle -= t_delta;
 			PATH_ARC(cx, cy, hr, vr, p_start, p_start + t_delta, t_first);
 			p_start += t_delta;
@@ -525,13 +525,13 @@ MCPath *MCPath::create_segment(const MCRectangle& rect, uint2 p_start, uint2 p_a
 	return s_segment_cache;
 }
 
-MCPath *MCPath::create_empty(void)
+OXTPath *OXTPath::create_empty(void)
 {
-	static Meta::static_ptr_t<MCPath> s_empty_cache;
+	static Meta::static_ptr_t<OXTPath> s_empty_cache;
 
 	if (s_empty_cache == NULL)
 	{
-		MCPath *t_empty;
+		OXTPath *t_empty;
 		s_empty_cache = allocate(0, 0);
 		t_empty = s_empty_cache;
 		PATH_BEGIN(t_empty)
@@ -542,7 +542,7 @@ MCPath *MCPath::create_empty(void)
 	return s_empty_cache;
 }
 
-void MCPath::get_lengths(uint4 &r_commands, uint4 &r_points)
+void OXTPath::get_lengths(uint4 &r_commands, uint4 &r_points)
 {
 	r_commands = 1;
 	r_points = 0;

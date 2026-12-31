@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_DATETIME__
-#define __MC_EXEC_DATETIME__
+#ifndef __OXT_EXEC_DATETIME__
+#define __OXT_EXEC_DATETIME__
 
 // The date and the time.
 
@@ -29,47 +29,47 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDateTimeEvalMilliseconds(MCExecContext& ctxt, real64_t& r_real);
+void OXTDateTimeEvalMilliseconds(OXTExecContext& ctxt, real64_t& r_real);
 // OXT-Beyond: "the microseconds" (from HyperXTalk)
-void MCDateTimeEvalMicroseconds(MCExecContext& ctxt, real64_t& r_real);
-void MCDateTimeEvalSeconds(MCExecContext& ctxt, real64_t& r_seconds);
-void MCDateTimeEvalTicks(MCExecContext& ctxt, real64_t& r_ticks);
+void OXTDateTimeEvalMicroseconds(OXTExecContext& ctxt, real64_t& r_real);
+void OXTDateTimeEvalSeconds(OXTExecContext& ctxt, real64_t& r_seconds);
+void OXTDateTimeEvalTicks(OXTExecContext& ctxt, real64_t& r_ticks);
 
-void MCDateTimeEvalDate(MCExecContext& ctxt, MCStringRef& r_string);
-void MCDateTimeEvalTime(MCExecContext& ctxt, MCStringRef& r_string);
+void OXTDateTimeEvalDate(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTDateTimeEvalTime(OXTExecContext& ctxt, OXTStringRef& r_string);
 
-void MCDateTimeEvalDateFormat(MCExecContext& ctxt, MCStringRef& r_string);
-void MCDateTimeEvalMonthNames(MCExecContext& ctxt, MCStringRef& r_string);
-void MCDateTimeEvalWeekDayNames(MCExecContext& ctxt, MCStringRef& r_string);
+void OXTDateTimeEvalDateFormat(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTDateTimeEvalMonthNames(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTDateTimeEvalWeekDayNames(OXTExecContext& ctxt, OXTStringRef& r_string);
 
-void MCDateTimeEvalIsADate(MCExecContext& ctxt, MCValueRef p_value, bool& r_result);
-void MCDateTimeEvalIsNotADate(MCExecContext& ctxt, MCValueRef p_value, bool& r_result);
+void OXTDateTimeEvalIsADate(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result);
+void OXTDateTimeEvalIsNotADate(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result);
 
-void MCDateTimeExecConvert(MCExecContext &ctxt, MCStringRef p_input, int p_from_first, int p_from_second, int p_to_first, int p_to_second, MCStringRef &r_output);
-void MCDateTimeExecConvertIntoIt(MCExecContext &ctxt, MCStringRef p_input, int p_from_first, int p_from_second, int p_to_first, int p_to_second);
+void OXTDateTimeExecConvert(OXTExecContext &ctxt, OXTStringRef p_input, int p_from_first, int p_from_second, int p_to_first, int p_to_second, OXTStringRef &r_output);
+void OXTDateTimeExecConvertIntoIt(OXTExecContext &ctxt, OXTStringRef p_input, int p_from_first, int p_from_second, int p_to_first, int p_to_second);
 
-void MCDateTimeInitializeSettings(void);
+void OXTDateTimeInitializeSettings(void);
 // The twelveHourTime
-bool MCDateTimeUsesTwelveHourTime(void);
+bool OXTDateTimeUsesTwelveHourTime(void);
 
-void MCDateTimeGetTwelveTime(MCExecContext &ctxt, bool& r_value);
-void MCDateTimeSetTwelveTime(MCExecContext &ctxt, bool p_value);
+void OXTDateTimeGetTwelveTime(OXTExecContext &ctxt, bool& r_value);
+void OXTDateTimeSetTwelveTime(OXTExecContext &ctxt, bool p_value);
 
-void MCDateTimeGetDate(MCExecContext &ctxt, Properties p_type, MCStringRef& r_value);
-void MCDateTimeGetTime(MCExecContext &ctxt, Properties p_type, MCStringRef& r_value);
-void MCDateTimeGetMilliseconds(MCExecContext &ctxt, double& r_value);
-void MCDateTimeGetLongMilliseconds(MCExecContext &ctxt, double& r_value);
-void MCDateTimeGetMicroseconds(MCExecContext &ctxt, double& r_value);
-void MCDateTimeGetLongMicroseconds(MCExecContext &ctxt, double& r_value);
-void MCDateTimeGetSeconds(MCExecContext &ctxt, double& r_value);
-void MCDateTimeGetLongSeconds(MCExecContext &ctxt, double& r_value);
-void MCDateTimeGetTicks(MCExecContext &ctxt, double& r_value);
-void MCDateTimeGetLongTicks(MCExecContext &ctxt, double& r_value);
+void OXTDateTimeGetDate(OXTExecContext &ctxt, Properties p_type, OXTStringRef& r_value);
+void OXTDateTimeGetTime(OXTExecContext &ctxt, Properties p_type, OXTStringRef& r_value);
+void OXTDateTimeGetMilliseconds(OXTExecContext &ctxt, double& r_value);
+void OXTDateTimeGetLongMilliseconds(OXTExecContext &ctxt, double& r_value);
+void OXTDateTimeGetMicroseconds(OXTExecContext &ctxt, double& r_value);
+void OXTDateTimeGetLongMicroseconds(OXTExecContext &ctxt, double& r_value);
+void OXTDateTimeGetSeconds(OXTExecContext &ctxt, double& r_value);
+void OXTDateTimeGetLongSeconds(OXTExecContext &ctxt, double& r_value);
+void OXTDateTimeGetTicks(OXTExecContext &ctxt, double& r_value);
+void OXTDateTimeGetLongTicks(OXTExecContext &ctxt, double& r_value);
 
-void MCDateTimeGetMonthNames(MCExecContext &ctxt, Properties p_type, MCStringRef& r_value);
-void MCDateTimeGetWeekDayNames(MCExecContext &ctxt, Properties p_type, MCStringRef& r_value);
-void MCDateTimeGetDateFormat(MCExecContext &ctxt, Properties p_type, MCStringRef& r_value);
+void OXTDateTimeGetMonthNames(OXTExecContext &ctxt, Properties p_type, OXTStringRef& r_value);
+void OXTDateTimeGetWeekDayNames(OXTExecContext &ctxt, Properties p_type, OXTStringRef& r_value);
+void OXTDateTimeGetDateFormat(OXTExecContext &ctxt, Properties p_type, OXTStringRef& r_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_DATETIME__
+#endif // __OXT_EXEC_DATETIME__

@@ -48,27 +48,27 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat MCCard::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
+IO_stat OXTCard::extendedload(OXTObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
 {
 	return defaultextendedload(p_stream, p_version, p_length);
 }
 
-IO_stat MCCard::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTCard::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	return defaultextendedsave(p_stream, p_part, p_version);
 }
 
-IO_stat MCCard::load(IO_handle stream, uint32_t version)
+IO_stat OXTCard::load(IO_handle stream, uint32_t version)
 {
 	IO_stat stat;
 
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
+	if ((stat = OXTObject::load(stream, version)) != IO_NORMAL)
 		return checkloadstat(stat);
 
 //---- 2.7+:
 //  . F_OPAQUE is now valid - default true
 //  . ink is now valid - default GXcopy
-	if (version < kMCStackFileFormatVersion_2_7)
+	if (version < kOXTStackFileFormatVersion_2_7)
 	{
 		flags |= F_OPAQUE;
 		ink = GXcopy;
@@ -85,7 +85,7 @@ IO_stat MCCard::load(IO_handle stream, uint32_t version)
 			return checkloadstat(stat);
 		if (type == OT_PTR)
 		{
-			MCObjptr *newptr = new (nothrow) MCObjptr;
+			OXTObjptr *newptr = new (nothrow) OXTObjptr;
 			if ((stat = newptr->load(stream)) != IO_NORMAL)
 			{
 				delete newptr;
@@ -96,20 +96,20 @@ IO_stat MCCard::load(IO_handle stream, uint32_t version)
 		}
 		else
 		{
-			MCS_seek_cur(stream, -1);
+			OXTS_seek_cur(stream, -1);
 			break;
 		}
 	}
 	return IO_NORMAL;
 }
 
-IO_stat MCCard::loadobjects(IO_handle stream, uint32_t version)
+IO_stat OXTCard::loadobjects(IO_handle stream, uint32_t version)
 {
 	IO_stat stat = IO_NORMAL;
 	
 	if (objptrs != NULL)
 	{
-		MCObjptr *t_objptr;
+		OXTObjptr *t_objptr;
 		t_objptr = objptrs;
 		do
 		{
@@ -117,41 +117,41 @@ IO_stat MCCard::loadobjects(IO_handle stream, uint32_t version)
 			if ((stat = IO_read_uint1(&t_object_type, stream)) != IO_NORMAL)
 				return checkloadstat(stat);
 
-			MCControl *t_control;
+			OXTControl *t_control;
 			switch(t_object_type)
 			{
 			case OT_GROUP:
-				t_control = new (nothrow) MCGroup;
+				t_control = new (nothrow) OXTGroup;
 			break;
 			case OT_BUTTON:
-				t_control = new (nothrow) MCButton;
+				t_control = new (nothrow) OXTButton;
 			break;
 			case OT_FIELD:
-				t_control = new (nothrow) MCField;
+				t_control = new (nothrow) OXTField;
 			break;
 			case OT_IMAGE:
-				t_control = new (nothrow) MCImage;
+				t_control = new (nothrow) OXTImage;
 			break;
 			case OT_SCROLLBAR:
-				t_control = new (nothrow) MCScrollbar;
+				t_control = new (nothrow) OXTScrollbar;
 			break;
 			case OT_GRAPHIC:
-				t_control = new (nothrow) MCGraphic;
+				t_control = new (nothrow) OXTGraphic;
 			break;
 			case OT_PLAYER:
-				t_control = new (nothrow) MCPlayer;
+				t_control = new (nothrow) OXTPlayer;
 			break;
-			case OT_MCEPS:
-				t_control = new (nothrow) MCEPS;
+			case OT_OXTEPS:
+				t_control = new (nothrow) OXTEPS;
 			break;
             case OT_WIDGET:
-                t_control = static_cast<MCControl *>(MCObjectGetHost()->CreateObject(OT_WIDGET));
+                t_control = static_cast<OXTControl *>(OXTObjectGetHost()->CreateObject(OT_WIDGET));
                 break;
 			case OT_MAGNIFY:
-				t_control = new (nothrow) MCMagnify;
+				t_control = new (nothrow) OXTMagnify;
 			break;
 			case OT_COLORS:
-				t_control = new (nothrow) MCColors;
+				t_control = new (nothrow) OXTColors;
 			break;
 			default:
 				return checkloadstat(IO_ERROR);
@@ -174,7 +174,7 @@ IO_stat MCCard::loadobjects(IO_handle stream, uint32_t version)
 	return checkloadstat(stat);
 }
 
-IO_stat MCCard::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTCard::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 
@@ -187,18 +187,18 @@ IO_stat MCCard::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t 
 //  . ink valid - must be GXcopy in older versions
 // OXT-Beyond: the ink is in the file as it is, as it always was. What became
 //   GXcopy was the ink of the card itself, after it had been saved.
-	if (p_version < kMCStackFileFormatVersion_2_7)
+	if (p_version < kOXTStackFileFormatVersion_2_7)
 	{
 		t_old_flags = flags;
 		flags |= F_OPAQUE;
 	}
 //---- 2.7+
 
-	if ((stat = MCObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
+	if ((stat = OXTObject::save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
 		return stat;
 
 //---- 2.7+
-	if (p_version < kMCStackFileFormatVersion_2_7)
+	if (p_version < kOXTStackFileFormatVersion_2_7)
 		flags = t_old_flags;
 //---- 2.7+
 
@@ -206,7 +206,7 @@ IO_stat MCCard::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t 
 		return stat;
 	if (objptrs != NULL)
 	{
-		MCObjptr *tptr = objptrs;
+		OXTObjptr *tptr = objptrs;
 		do
 		{
 			if ((stat = tptr->save(stream, p_part)) != IO_NORMAL)
@@ -218,13 +218,13 @@ IO_stat MCCard::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t 
 	return IO_NORMAL;
 }
 
-IO_stat MCCard::saveobjects(IO_handle p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTCard::saveobjects(IO_handle p_stream, uint4 p_part, uint32_t p_version)
 {
 	IO_stat t_stat;
 
 	if (objptrs != NULL)
 	{
-		MCObjptr *t_objptr;
+		OXTObjptr *t_objptr;
 		t_objptr = objptrs;
 		do
 		{
@@ -240,12 +240,12 @@ IO_stat MCCard::saveobjects(IO_handle p_stream, uint4 p_part, uint32_t p_version
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat MCObjptr::load(IO_handle stream)
+IO_stat OXTObjptr::load(IO_handle stream)
 {
 	return checkloadstat(IO_read_uint4(&m_id, stream));
 }
 
-IO_stat MCObjptr::save(IO_handle stream, uint4 p_part)
+IO_stat OXTObjptr::save(IO_handle stream, uint4 p_part)
 {
 	IO_stat stat;
 	if ((stat = IO_write_uint1(OT_PTR, stream)) != IO_NORMAL)
@@ -257,7 +257,7 @@ IO_stat MCObjptr::save(IO_handle stream, uint4 p_part)
 
 #define GROUP_EXTRA_CLIPSTORECT (1 << 0UL)
 
-IO_stat MCGroup::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTGroup::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	uint32_t t_size, t_flags;
 	t_size = 0;
@@ -271,12 +271,12 @@ IO_stat MCGroup::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint
 	IO_stat t_stat;
 	t_stat = p_stream . WriteTag(t_flags, t_size);
 	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedsave(p_stream, p_part, p_version);
+		t_stat = OXTObject::extendedsave(p_stream, p_part, p_version);
     
 	return t_stat;
 }
 
-IO_stat MCGroup::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
+IO_stat OXTGroup::extendedload(OXTObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
 {
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
@@ -302,7 +302,7 @@ IO_stat MCGroup::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
 	}
     
 	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedload(p_stream, p_version, p_remaining);
+		t_stat = OXTObject::extendedload(p_stream, p_version, p_remaining);
     
 	return t_stat;
 }
@@ -310,15 +310,15 @@ IO_stat MCGroup::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
 // OXT-Beyond: Before 7.0 the label of a group is a native one or UTF-16.
 //   Nothing marked a group that needs UTF-16, so the letters of its label that
 //   are not native became '?'.
-bool MCGroup::savesasunicode(uint32_t p_version)
+bool OXTGroup::savesasunicode(uint32_t p_version)
 {
-	if (hasunicode() || p_version >= kMCStackFileFormatVersion_7_0)
+	if (hasunicode() || p_version >= kOXTStackFileFormatVersion_7_0)
 		return hasunicode();
 
 	return IO_needs_unicode_legacy(&label, 1);
 }
 
-IO_stat MCGroup::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTGroup::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 	
@@ -332,14 +332,14 @@ IO_stat MCGroup::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
     if (m_clips_to_rect)
         t_has_extensions = true;
 
-    if ((stat = MCObject::save(stream, p_part, t_has_extensions || p_force_ext, p_version)) != IO_NORMAL)
+    if ((stat = OXTObject::save(stream, p_part, t_has_extensions || p_force_ext, p_version)) != IO_NORMAL)
 		return stat;
 	
 	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
 	//   legacy unicode output.
     if (flags & F_LABEL)
 	{
-		if (p_version < kMCStackFileFormatVersion_7_0)
+		if (p_version < kOXTStackFileFormatVersion_7_0)
 		{
 			if ((stat = IO_write_stringref_legacy(label, stream, savesasunicode(p_version))) != IO_NORMAL)
 				return stat;
@@ -364,13 +364,13 @@ IO_stat MCGroup::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 	}
 	
 	// MW-2012-02-22: [[ NoScrollSave ]] Apply the delta required by this group.
-	MCGroupSaveOffset t_offset(scrollx, scrolly);
+	OXTGroupSaveOffset t_offset(scrollx, scrolly);
 	if (flags & F_BOUNDING_RECT)
 	{
 		// MW-2012-02-22: [[ NoScrollSave ]] Adjust the minrect by the group offset.
-		if ((stat = IO_write_int2(minrect.x + MCGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
+		if ((stat = IO_write_int2(minrect.x + OXTGroupSaveOffset::Get() . x, stream)) != IO_NORMAL)
 			return stat;
-		if ((stat = IO_write_int2(minrect.y + MCGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
+		if ((stat = IO_write_int2(minrect.y + OXTGroupSaveOffset::Get() . y, stream)) != IO_NORMAL)
 			return stat;
 		if ((stat = IO_write_uint2(minrect.width, stream)) != IO_NORMAL)
 			return stat;
@@ -391,7 +391,7 @@ IO_stat MCGroup::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 	}
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			if ((stat = cptr->save(stream, p_part, p_force_ext, p_version)) != IO_NORMAL)
@@ -405,10 +405,10 @@ IO_stat MCGroup::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 	return IO_NORMAL;
 }
 
-IO_stat MCGroup::load(IO_handle stream, uint32_t version)
+IO_stat OXTGroup::load(IO_handle stream, uint32_t version)
 {
 	IO_stat stat;
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
+	if ((stat = OXTObject::load(stream, version)) != IO_NORMAL)
 		return checkloadstat(stat);
 
 	// MW-2011-08-10: [[ Groups ]] Make sure the group has F_GROUP_SHARED set
@@ -424,7 +424,7 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
 	//   legacy unicode output.
 	if (flags & F_LABEL)
 	{
-		if (version < kMCStackFileFormatVersion_7_0)
+		if (version < kOXTStackFileFormatVersion_7_0)
 		{
 			if ((stat = IO_read_stringref_legacy(label, stream, hasunicode())) != IO_NORMAL)
 				return checkloadstat(stat);
@@ -474,14 +474,14 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
 		{
 		case OT_GROUP:
 			{
-				MCGroup *newgroup = new (nothrow) MCGroup;
+				OXTGroup *newgroup = new (nothrow) OXTGroup;
 				newgroup->setparent(this);
 				if ((stat = newgroup->load(stream, version)) != IO_NORMAL)
 				{
 					delete newgroup;
 					return checkloadstat(stat);
 				}
-				MCControl *newcontrol = newgroup;
+				OXTControl *newcontrol = newgroup;
 				
 				// MW-2011-08-09: [[ Groups ]] Nested groups are not allowed to be shared.
 				newcontrol -> setflag(False, F_GROUP_SHARED);
@@ -493,20 +493,20 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
 			break;
 		case OT_BUTTON:
 			{
-				MCButton *newbutton = new (nothrow) MCButton;
+				OXTButton *newbutton = new (nothrow) OXTButton;
 				newbutton->setparent(this);
 				if ((stat = newbutton->load(stream, version)) != IO_NORMAL)
 				{
 					delete newbutton;
 					return checkloadstat(stat);
 				}
-				MCControl *cptr = (MCControl *)newbutton;
+				OXTControl *cptr = (OXTControl *)newbutton;
 				cptr->appendto(controls);
 			}
 			break;
 		case OT_FIELD:
 			{
-				MCField *newfield = new (nothrow) MCField;
+				OXTField *newfield = new (nothrow) OXTField;
 				newfield->setparent(this);
 				if ((stat = newfield->load(stream, version)) != IO_NORMAL)
 				{
@@ -518,20 +518,20 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
 			break;
 		case OT_IMAGE:
 			{
-				MCImage *newimage = new (nothrow) MCImage;
+				OXTImage *newimage = new (nothrow) OXTImage;
 				newimage->setparent(this);
 				if ((stat = newimage->load(stream, version)) != IO_NORMAL)
 				{
 					delete newimage;
 					return checkloadstat(stat);
 				}
-				MCControl *cptr = (MCControl *)newimage;
+				OXTControl *cptr = (OXTControl *)newimage;
 				cptr->appendto(controls);
 			}
 			break;
 		case OT_SCROLLBAR:
 			{
-				MCScrollbar *newscrollbar = new (nothrow) MCScrollbar;
+				OXTScrollbar *newscrollbar = new (nothrow) OXTScrollbar;
 				newscrollbar->setparent(this);
 				if ((stat = newscrollbar->load(stream, version)) != IO_NORMAL)
 				{
@@ -549,7 +549,7 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
 				{
 					hscrollbar = newscrollbar;
 					hscrollbar->allowmessages(False);
-					// OXT-Beyond: as MCField::load does. A group with no vertical
+					// OXT-Beyond: as OXTField::load does. A group with no vertical
 					//   scroll bar had the default width, 20, until its card was
 					//   opened, and gave the bar that when a script set its rect.
 					if (!(flags & F_VSCROLLBAR))
@@ -562,7 +562,7 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
 			break;
 		case OT_GRAPHIC:
 			{
-				MCGraphic *newgraphic = new (nothrow) MCGraphic;
+				OXTGraphic *newgraphic = new (nothrow) OXTGraphic;
 				newgraphic->setparent(this);
 				if ((stat = newgraphic->load(stream, version)) != IO_NORMAL)
 				{
@@ -572,9 +572,9 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
 				newgraphic->appendto(controls);
 			}
 			break;
-		case OT_MCEPS:
+		case OT_OXTEPS:
 			{
-				MCEPS *neweps = new (nothrow) MCEPS;
+				OXTEPS *neweps = new (nothrow) OXTEPS;
 				neweps->setparent(this);
 				if ((stat = neweps->load(stream, version)) != IO_NORMAL)
 				{
@@ -586,7 +586,7 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
         break;
         case OT_WIDGET:
         {
-            MCControl *neweps = static_cast<MCControl *>(MCObjectGetHost()->CreateObject(OT_WIDGET));
+            OXTControl *neweps = static_cast<OXTControl *>(OXTObjectGetHost()->CreateObject(OT_WIDGET));
             neweps->setparent(this);
             if ((stat = neweps->load(stream, version)) != IO_NORMAL)
             {
@@ -598,7 +598,7 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
         break;
 		case OT_MAGNIFY:
 			{
-				MCMagnify *newmag = new (nothrow) MCMagnify;
+				OXTMagnify *newmag = new (nothrow) OXTMagnify;
 				newmag->setparent(this);
 				if ((stat = newmag->load(stream, version)) != IO_NORMAL)
 				{
@@ -610,7 +610,7 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
 			break;
 		case OT_COLORS:
 			{
-				MCColors *newcolors = new (nothrow) MCColors;
+				OXTColors *newcolors = new (nothrow) OXTColors;
 				newcolors->setparent(this);
 				if ((stat = newcolors->load(stream, version)) != IO_NORMAL)
 				{
@@ -622,7 +622,7 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
 			break;
 		case OT_PLAYER:
 			{
-				MCPlayer *newplayer = new (nothrow) MCPlayer;
+				OXTPlayer *newplayer = new (nothrow) OXTPlayer;
 				newplayer->setparent(this);
 				if ((stat = newplayer->load(stream, version)) != IO_NORMAL)
 				{
@@ -633,7 +633,7 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
 			}
 			break;
 		case OT_GROUPEND:
-			if (version == kMCStackFileFormatVersion_1_0)
+			if (version == kOXTStackFileFormatVersion_1_0)
 			{
 				computecrect();
 				if (rect.x == minrect.x && rect.y == minrect.y
@@ -642,7 +642,7 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
 			}
 			return IO_NORMAL;
 		default:
-			MCS_seek_cur(stream, -1);
+			OXTS_seek_cur(stream, -1);
 			return IO_NORMAL;
 		}
 	}
@@ -652,16 +652,16 @@ IO_stat MCGroup::load(IO_handle stream, uint32_t version)
 // MW-2009-01-28: [[ Inherited parentScripts ]]
 // This method will return 'false' if there is not enough memory to complete
 // the resolution.
-bool MCGroup::resolveparentscript(void)
+bool OXTGroup::resolveparentscript(void)
 {
 	// Resolve the parentScript of the group itself
-	if (!MCObject::resolveparentscript())
+	if (!OXTObject::resolveparentscript())
 		return false;
 
 	// Now resolve the parentScript of all its children
 	if (controls != NULL)
 	{
-		MCControl *t_control;
+		OXTControl *t_control;
 		t_control = controls;
 		do
 		{

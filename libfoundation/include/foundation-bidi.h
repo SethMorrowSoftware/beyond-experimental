@@ -18,48 +18,48 @@
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_FOUNDATION_BIDI__
-#define __MC_FOUNDATION_BIDI__
+#ifndef __OXT_FOUNDATION_BIDI__
+#define __OXT_FOUNDATION_BIDI__
 
 #include "foundation.h"
 
 // The values assigned to these constants are significant: they represent the
 // starting values in the Unicode BiDi algorithm and should not be changed.
-enum MCTextDirection
+enum OXTTextDirection
 {
-    kMCTextDirectionAuto = -1,     // Detect based on contents
-    kMCTextDirectionLTR = 0,       // Force left-to-right direction
-    kMCTextDirectionRTL = 1,       // Force right-to-left direction
+    kOXTTextDirectionAuto = -1,     // Detect based on contents
+    kOXTTextDirectionLTR = 0,       // Force left-to-right direction
+    kOXTTextDirectionRTL = 1,       // Force right-to-left direction
 };
 
 // Significant characters for BiDi processing
-#define kMCBidiLRE      0x202A      // Left-to-right embedding
-#define kMCBidiRLE      0x202B      // Right-to-left embedding
-#define kMCBidiLRO      0x202D      // Left-to-right override
-#define kMCBidiRLO      0x202E      // Right-to-left override
-#define kMCBidiPDF      0x202C      // Pop directional formatting
-#define kMCBidiLRI      0x2066      // Left-to-right isolate
-#define kMCBidiRLI      0x2067      // Right-to-left isolate
-#define kMCBidiFSI      0x2068      // First strong isolate
-#define kMCBidiPDI      0x2069      // Pop directional isolate
-#define kMCBidiLRM      0x200E      // Left-to-right mark
-#define kMCBidiRLM      0x200F      // Right-to-left mark
-#define kMCBidiALM      0x061C      // Arabic letter mark
+#define kOXTBidiLRE      0x202A      // Left-to-right embedding
+#define kOXTBidiRLE      0x202B      // Right-to-left embedding
+#define kOXTBidiLRO      0x202D      // Left-to-right override
+#define kOXTBidiRLO      0x202E      // Right-to-left override
+#define kOXTBidiPDF      0x202C      // Pop directional formatting
+#define kOXTBidiLRI      0x2066      // Left-to-right isolate
+#define kOXTBidiRLI      0x2067      // Right-to-left isolate
+#define kOXTBidiFSI      0x2068      // First strong isolate
+#define kOXTBidiPDI      0x2069      // Pop directional isolate
+#define kOXTBidiLRM      0x200E      // Left-to-right mark
+#define kOXTBidiRLM      0x200F      // Right-to-left mark
+#define kOXTBidiALM      0x061C      // Arabic letter mark
 
 
-bool MCBidiResolveTextDirection(MCStringRef p_string, intenum_t p_base_level, uint8_t *&r_levels, uindex_t& r_level_size);
-uint8_t MCBidiFirstStrongIsolate(MCStringRef p_string, uindex_t p_offset);
+bool OXTBidiResolveTextDirection(OXTStringRef p_string, intenum_t p_base_level, uint8_t *&r_levels, uindex_t& r_level_size);
+uint8_t OXTBidiFirstStrongIsolate(OXTStringRef p_string, uindex_t p_offset);
 
 // A part of a text whose characters are all at one level of the Unicode BiDi
 // Algorithm: they go from right to left where the level is odd.
-struct MCBidiRun
+struct OXTBidiRun
 {
-    MCRange range;
+    OXTRange range;
     uint8_t level;
 };
 
 // The parts of a line of text in the order in which they are seen, from the
 // left, for whoever can only draw text that goes one way.
-bool MCBidiGetVisualRuns(MCStringRef p_string, intenum_t p_base_level, MCBidiRun *&r_runs, uindex_t& r_run_count);
+bool OXTBidiGetVisualRuns(OXTStringRef p_string, intenum_t p_base_level, OXTBidiRun *&r_runs, uindex_t& r_run_count);
 
-#endif // __MC_FOUNDATION_BIDI__
+#endif // __OXT_FOUNDATION_BIDI__

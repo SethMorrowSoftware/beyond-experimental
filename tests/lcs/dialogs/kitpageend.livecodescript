@@ -4,7 +4,7 @@ script "TestKitPageEnd"
 -- File > Community Stacks, of the Release Notes and the panel of the
 -- About window are labels of the kit (lkLabel: a top margin of 4, none
 -- below) that scroll. The engine stops a field's scroll 12 points short of
--- its text and two margins (MCField::vscroll, TEXT_Y_OFFSET), so at the
+-- its text and two margins (OXTField::vscroll, TEXT_Y_OFFSET), so at the
 -- end of the scroll the lower 8 points of the last line stayed below the
 -- field: the Easing library's page in Community Stacks, reported for
 -- 0.2.8-dp.2 on Linux and macOS. lkPageEnd gives such a field the bottom

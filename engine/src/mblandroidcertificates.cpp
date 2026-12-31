@@ -23,7 +23,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
-#ifdef MCSSL
+#ifdef OXTSSL
 #include <openssl/ssl.h>
 #include <openssl/x509v3.h>
 #endif
@@ -40,9 +40,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // Extract the certs from the connection and check they can be trusted.
 // Most of the work here is done on the Java side of things.
 //
-bool MCSSLVerifyCertificate(SSL *ssl, MCStringRef p_host_name, MCStringRef &r_error)
+bool OXTSSLVerifyCertificate(SSL *ssl, OXTStringRef p_host_name, OXTStringRef &r_error)
 {
-#ifdef MCSSL
+#ifdef OXTSSL
     bool t_success;
     t_success = true;
     
@@ -54,9 +54,9 @@ bool MCSSLVerifyCertificate(SSL *ssl, MCStringRef p_host_name, MCStringRef &r_er
         t_success = t_cert_stack != NULL;
     }
 
-    MCAutoArrayRef t_cert_array;
+    OXTAutoArrayRef t_cert_array;
     if (t_success)
-        t_success = MCArrayCreateMutable(&t_cert_array);
+        t_success = OXTArrayCreateMutable(&t_cert_array);
     
     if (t_success)
     {
@@ -79,24 +79,24 @@ bool MCSSLVerifyCertificate(SSL *ssl, MCStringRef p_host_name, MCStringRef &r_er
                 t_success = t_cert_size > 0;
             }
             
-            MCAutoDataRef t_cert_data_ref;
+            OXTAutoDataRef t_cert_data_ref;
             if (t_success)
-                t_success = MCDataCreateWithBytesAndRelease(t_cert_data, t_cert_size, &t_cert_data_ref);
+                t_success = OXTDataCreateWithBytesAndRelease(t_cert_data, t_cert_size, &t_cert_data_ref);
             
             if (t_success)
-                t_success = MCArrayStoreValueAtIndex(*t_cert_array, i + 1, *t_cert_data_ref);
+                t_success = OXTArrayStoreValueAtIndex(*t_cert_array, i + 1, *t_cert_data_ref);
         }
     }
 
     if (t_success)
     {
-        MCAndroidEngineCall("verifyCertificateChainIsTrusted", "b@@", &t_success, *t_cert_array, p_host_name);
+        OXTAndroidEngineCall("verifyCertificateChainIsTrusted", "b@@", &t_success, *t_cert_array, p_host_name);
         if (!t_success)
-            MCAndroidEngineCall("getLastCertificateVerificationError", "x", &r_error);
+            OXTAndroidEngineCall("getLastCertificateVerificationError", "x", &r_error);
     }
     
     return t_success;
 #else
     return false;
-#endif /* MCSSL */
+#endif /* OXTSSL */
 }

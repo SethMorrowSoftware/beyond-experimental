@@ -36,24 +36,24 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // The list of the system's fonts that the dispatcher has: it is made when the first font is asked
 // for, and anew after a font file has been loaded.
 
-MCFontlist *MCDispatch::getfontlist()
+OXTFontlist *OXTDispatch::getfontlist()
 {
 	if (fonts == nil)
-		fonts = new (nothrow) MCFontlist(MCSystemFonts::open());
+		fonts = new (nothrow) OXTFontlist(OXTSystemFonts::open());
 	return fonts;
 }
 
-MCFontStruct *MCDispatch::loadfont(MCNameRef fname, uint2 size, uint2 style, Boolean printer)
+OXTFontStruct *OXTDispatch::loadfont(OXTNameRef fname, uint2 size, uint2 style, Boolean printer)
 {
 	return getfontlist() -> getfont(fname, size, style, printer);
 }
 
-MCFontStruct *MCDispatch::loadfontwithhandle(MCSysFontHandle p_handle, MCNameRef p_name)
+OXTFontStruct *OXTDispatch::loadfontwithhandle(OXTSysFontHandle p_handle, OXTNameRef p_name)
 {
 	return getfontlist() -> getfontbyhandle(p_handle, p_name);
 }
 
-void MCDispatch::flushfonts(void)
+void OXTDispatch::flushfonts(void)
 {
 	delete fonts;
 	fonts = nil;
@@ -61,13 +61,13 @@ void MCDispatch::flushfonts(void)
 	// OXT-Beyond: the text measure cache (libgraphics/src/context.cpp) keeps
 	// each width under the font's handle (a PangoFontDescription's address
 	// on Linux, an HFONT on Windows, a CTFontRef on macOS). Deleting the font
-	// list frees them all, and MCFontRemap then makes new ones, often at
+	// list frees them all, and OXTFontRemap then makes new ones, often at
 	// freed addresses of other fonts: a font found widths measured in
 	// another, and bold text measured as plain had its words drawn against
 	// each other. `start using font file` and `stop using font file` come
 	// here, and the IDE loads a font file as Home and Learn open. Emptying
 	// the cache costs only measuring again. tools/ci/fontfile_check.py
-	MCGraphicsCompact();
+	OXTGraphicsCompact();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

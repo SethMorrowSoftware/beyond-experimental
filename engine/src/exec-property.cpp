@@ -42,69 +42,69 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 template<typename Formatter, typename Element>
-static bool MCPropertyFormatList(Formatter p_format,
+static bool OXTPropertyFormatList(Formatter p_format,
                                  Element *p_list,
                                  uindex_t p_count,
                                  char_t p_delimiter,
-                                 MCStringRef &r_string)
+                                 OXTStringRef &r_string)
 {
     if (p_count == 0)
-        return MCStringCopy(kMCEmptyString, r_string);
+        return OXTStringCopy(kOXTEmptyString, r_string);
 
-    MCAutoListRef t_list;
-    if (!MCListCreateMutable(p_delimiter, &t_list))
+    OXTAutoListRef t_list;
+    if (!OXTListCreateMutable(p_delimiter, &t_list))
         return false;
 
 	for (uindex_t i = 0; i < p_count; ++i)
 	{
-		MCAutoStringRef t_formatted;
+		OXTAutoStringRef t_formatted;
 		if (!p_format(p_list[i], &t_formatted))
 			return false;
-		if (!MCListAppend(*t_list, *t_formatted))
+		if (!OXTListAppend(*t_list, *t_formatted))
 			return false;
 	}
 
-    return MCListCopyAsString(*t_list, r_string);
+    return OXTListCopyAsString(*t_list, r_string);
 }
 
-static bool MCPropertyFormatUIntList(uinteger_t *p_list, uindex_t p_count, char_t p_delimiter, MCStringRef& r_string)
+static bool OXTPropertyFormatUIntList(uinteger_t *p_list, uindex_t p_count, char_t p_delimiter, OXTStringRef& r_string)
 {
     auto t_format =
-        [](uinteger_t& x, MCStringRef& s) { return MCStringFormat(s, "%d", x); };
-    return MCPropertyFormatList(t_format, p_list, p_count, p_delimiter, r_string);
+        [](uinteger_t& x, OXTStringRef& s) { return OXTStringFormat(s, "%d", x); };
+    return OXTPropertyFormatList(t_format, p_list, p_count, p_delimiter, r_string);
 }
 
-static bool MCPropertyFormatDoubleList(double *p_list, uindex_t p_count, char_t p_delimiter, MCStringRef& r_string)
+static bool OXTPropertyFormatDoubleList(double *p_list, uindex_t p_count, char_t p_delimiter, OXTStringRef& r_string)
 {
     auto t_format =
-        [](double& x, MCStringRef& s) { return MCStringFormat(s, "%f", x); };
-    return MCPropertyFormatList(t_format, p_list, p_count, p_delimiter, r_string);
+        [](double& x, OXTStringRef& s) { return OXTStringFormat(s, "%f", x); };
+    return OXTPropertyFormatList(t_format, p_list, p_count, p_delimiter, r_string);
 }
 
-static bool MCPropertyFormatStringList(MCStringRef *p_list, uindex_t p_count, char_t p_delimiter, MCStringRef& r_string)
+static bool OXTPropertyFormatStringList(OXTStringRef *p_list, uindex_t p_count, char_t p_delimiter, OXTStringRef& r_string)
 {
-    return MCPropertyFormatList(MCStringCopy, p_list, p_count, p_delimiter, r_string);
+    return OXTPropertyFormatList(OXTStringCopy, p_list, p_count, p_delimiter, r_string);
 }
 
-static bool MCPropertyFormatPointList(MCPoint *p_list, uindex_t p_count, char_t p_delimiter, MCStringRef& r_string)
+static bool OXTPropertyFormatPointList(OXTPoint *p_list, uindex_t p_count, char_t p_delimiter, OXTStringRef& r_string)
 {
-	auto t_format = [](MCPoint& p, MCStringRef& s)
+	auto t_format = [](OXTPoint& p, OXTStringRef& s)
 	{
 		if  (p.x == MININT2 && p.y == MININT2)
 		{
-			s = MCValueRetain(kMCEmptyString);
+			s = OXTValueRetain(kOXTEmptyString);
 			return s != nullptr;
 		}
 		else
-			return MCStringFormat(s, "%d,%d", p.x, p.y);
+			return OXTStringFormat(s, "%d,%d", p.x, p.y);
 	};
-    return MCPropertyFormatList(t_format, p_list, p_count, p_delimiter, r_string);
+    return OXTPropertyFormatList(t_format, p_list, p_count, p_delimiter, r_string);
 }
 
-static bool MCPropertyParseLooseUIntList(MCStringRef p_input, char_t p_delimiter, uindex_t& r_count, uinteger_t*& r_list)
+static bool OXTPropertyParseLooseUIntList(OXTStringRef p_input, char_t p_delimiter, uindex_t& r_count, uinteger_t*& r_list)
 {
     uindex_t t_length;
-	t_length = MCStringGetLength(p_input);
+	t_length = OXTStringGetLength(p_input);
     
     if (t_length == 0)
     {
@@ -113,7 +113,7 @@ static bool MCPropertyParseLooseUIntList(MCStringRef p_input, char_t p_delimiter
         return true;
     }
     
-	MCAutoArray<uinteger_t> t_list;
+	OXTAutoArray<uinteger_t> t_list;
 	
     bool t_success;
     t_success = true;
@@ -126,7 +126,7 @@ static bool MCPropertyParseLooseUIntList(MCStringRef p_input, char_t p_delimiter
 	while (t_success && t_old_offset <= t_length)
 	{
 		// PM-2015-10-13: [[ Bug 16203 ]] Replace any "empty" elements with 0 in the list, ignoring trailing delimiters
-		if (!MCStringFirstIndexOfChar(p_input, p_delimiter, t_old_offset, kMCCompareExact, t_new_offset))
+		if (!OXTStringFirstIndexOfChar(p_input, p_delimiter, t_old_offset, kOXTCompareExact, t_new_offset))
 		{
 			if (t_old_offset == t_length)
 				break;
@@ -137,14 +137,14 @@ static bool MCPropertyParseLooseUIntList(MCStringRef p_input, char_t p_delimiter
 			t_success = t_list . Push(0);
 		else
 		{
-			MCAutoStringRef t_uint_string;
+			OXTAutoStringRef t_uint_string;
 			uinteger_t t_d;
         
 			if (t_success)
-				t_success = MCStringCopySubstring(p_input, MCRangeMakeMinMax(t_old_offset, t_new_offset), &t_uint_string);
+				t_success = OXTStringCopySubstring(p_input, OXTRangeMakeMinMax(t_old_offset, t_new_offset), &t_uint_string);
 			
 			if (t_success)
-				t_success = MCU_stoui4(*t_uint_string, t_d);
+				t_success = OXTU_stoui4(*t_uint_string, t_d);
 			
 			if (t_success)
 				t_success = t_list . Push(t_d);
@@ -159,10 +159,10 @@ static bool MCPropertyParseLooseUIntList(MCStringRef p_input, char_t p_delimiter
 	return t_success;
 }
 
-static bool MCPropertyParseLooseDoubleList(MCStringRef p_input, char_t p_delimiter, uindex_t& r_count, double*& r_list)
+static bool OXTPropertyParseLooseDoubleList(OXTStringRef p_input, char_t p_delimiter, uindex_t& r_count, double*& r_list)
 {
     uindex_t t_length;
-	t_length = MCStringGetLength(p_input);
+	t_length = OXTStringGetLength(p_input);
     
     if (t_length == 0)
     {
@@ -171,7 +171,7 @@ static bool MCPropertyParseLooseDoubleList(MCStringRef p_input, char_t p_delimit
         return true;
     }
     
-	MCAutoArray<double> t_list;
+	OXTAutoArray<double> t_list;
 	
     bool t_success;
     t_success = true;
@@ -184,7 +184,7 @@ static bool MCPropertyParseLooseDoubleList(MCStringRef p_input, char_t p_delimit
 	while (t_success && t_old_offset <= t_length)
 	{
 		// PM-2015-10-13: [[ Bug 16203 ]] Replace any "empty" elements with 0.0 in the list, ignoring trailing delimiters
-		if (!MCStringFirstIndexOfChar(p_input, p_delimiter, t_old_offset, kMCCompareExact, t_new_offset))
+		if (!OXTStringFirstIndexOfChar(p_input, p_delimiter, t_old_offset, kOXTCompareExact, t_new_offset))
 		{
 			if (t_old_offset == t_length)
 			break;
@@ -195,14 +195,14 @@ static bool MCPropertyParseLooseDoubleList(MCStringRef p_input, char_t p_delimit
 			t_success = t_list . Push(0.0);
 		else
 		{
-			MCAutoStringRef t_double_string;
+			OXTAutoStringRef t_double_string;
 			double t_d;
 			
             if (t_success)
-                t_success = MCStringCopySubstring(p_input, MCRangeMakeMinMax(t_old_offset, t_new_offset), &t_double_string);
+                t_success = OXTStringCopySubstring(p_input, OXTRangeMakeMinMax(t_old_offset, t_new_offset), &t_double_string);
             
             if (t_success)
-                t_success = MCTypeConvertStringToReal(*t_double_string, t_d);
+                t_success = OXTTypeConvertStringToReal(*t_double_string, t_d);
             
             if (t_success)
                 t_success = t_list . Push(t_d);
@@ -217,10 +217,10 @@ static bool MCPropertyParseLooseDoubleList(MCStringRef p_input, char_t p_delimit
 	return t_success;
 }
 
-static bool MCPropertyParseStringList(MCStringRef p_input, char_t p_delimiter, uindex_t& r_count, MCStringRef*& r_list)
+static bool OXTPropertyParseStringList(OXTStringRef p_input, char_t p_delimiter, uindex_t& r_count, OXTStringRef*& r_list)
 {
     uindex_t t_length;
-	t_length = MCStringGetLength(p_input);
+	t_length = OXTStringGetLength(p_input);
     
     if (t_length == 0)
     {
@@ -229,7 +229,7 @@ static bool MCPropertyParseStringList(MCStringRef p_input, char_t p_delimiter, u
         return true;
     }
     
-	MCAutoArray<MCStringRef> t_list;
+	OXTAutoArray<OXTStringRef> t_list;
     
     bool t_success;
     t_success = true;
@@ -241,13 +241,13 @@ static bool MCPropertyParseStringList(MCStringRef p_input, char_t p_delimiter, u
 	
 	while (t_success && t_old_offset <= t_length)
 	{
-		MCStringRef t_string;
+		OXTStringRef t_string;
 		
-		if (!MCStringFirstIndexOfChar(p_input, p_delimiter, t_old_offset, kMCCompareExact, t_new_offset))
+		if (!OXTStringFirstIndexOfChar(p_input, p_delimiter, t_old_offset, kOXTCompareExact, t_new_offset))
 			t_new_offset = t_length;
         
 		if (t_success)
-            t_success = MCStringCopySubstring(p_input, MCRangeMakeMinMax(t_old_offset, t_new_offset), t_string);
+            t_success = OXTStringCopySubstring(p_input, OXTRangeMakeMinMax(t_old_offset, t_new_offset), t_string);
 		
 		if (t_success)
 			t_success = t_list . Push(t_string);
@@ -261,10 +261,10 @@ static bool MCPropertyParseStringList(MCStringRef p_input, char_t p_delimiter, u
 	return t_success;
 }
 
-static bool MCPropertyParsePointList(MCStringRef p_input, char_t p_delimiter, uindex_t& r_count, MCPoint*& r_list)
+static bool OXTPropertyParsePointList(OXTStringRef p_input, char_t p_delimiter, uindex_t& r_count, OXTPoint*& r_list)
 {
     uindex_t t_length;
-	t_length = MCStringGetLength(p_input);
+	t_length = OXTStringGetLength(p_input);
     
     if (t_length == 0)
     {
@@ -273,7 +273,7 @@ static bool MCPropertyParsePointList(MCStringRef p_input, char_t p_delimiter, ui
         return true;
     }
     
-	MCAutoArray<MCPoint> t_list;
+	OXTAutoArray<OXTPoint> t_list;
     
     bool t_success;
     t_success = true;
@@ -286,10 +286,10 @@ static bool MCPropertyParsePointList(MCStringRef p_input, char_t p_delimiter, ui
     // AL-2014-05-19: [[ Bug 12428 ]] Don't do the loop if the next offset is after the end of the string.
 	while (t_success && t_old_offset < t_length)
 	{
-		MCAutoStringRef t_point_string;
-        MCPoint t_point;
+		OXTAutoStringRef t_point_string;
+        OXTPoint t_point;
 		
-		if (!MCStringFirstIndexOfChar(p_input, p_delimiter, t_old_offset, kMCCompareExact, t_new_offset))
+		if (!OXTStringFirstIndexOfChar(p_input, p_delimiter, t_old_offset, kOXTCompareExact, t_new_offset))
 			t_new_offset = t_length;
 		
         if (t_new_offset < t_old_offset)
@@ -306,10 +306,10 @@ static bool MCPropertyParsePointList(MCStringRef p_input, char_t p_delimiter, ui
         else
         {
             if (t_success)
-                t_success = MCStringCopySubstring(p_input, MCRangeMakeMinMax(t_old_offset, t_new_offset), &t_point_string);
+                t_success = OXTStringCopySubstring(p_input, OXTRangeMakeMinMax(t_old_offset, t_new_offset), &t_point_string);
             
             if (t_success)
-                MCU_stoi2x2(*t_point_string, t_point . x, t_point . y);
+                OXTU_stoi2x2(*t_point_string, t_point . x, t_point . y);
         }
         
 		if (t_success)
@@ -324,139 +324,139 @@ static bool MCPropertyParsePointList(MCStringRef p_input, char_t p_delimiter, ui
 	return t_success;
 }
 
-void MCExecFetchProperty(MCExecContext& ctxt, const MCPropertyInfo *prop, void *mark, MCExecValue& r_value)
+void OXTExecFetchProperty(OXTExecContext& ctxt, const OXTPropertyInfo *prop, void *mark, OXTExecValue& r_value)
 {
-    MCAssert(prop -> getter != nil);
+    OXTAssert(prop -> getter != nil);
     
     switch(prop -> type)
     {
-        case kMCPropertyTypeAny:
+        case kOXTPropertyTypeAny:
         {
-            ((void(*)(MCExecContext&, void *, MCValueRef&))prop -> getter)(ctxt, mark, r_value . valueref_value);
+            ((void(*)(OXTExecContext&, void *, OXTValueRef&))prop -> getter)(ctxt, mark, r_value . valueref_value);
             if (!ctxt . HasError())
             {
-                r_value . type = kMCExecValueTypeValueRef;
+                r_value . type = kOXTExecValueTypeValueRef;
             }
         }
             break;
             
-        case kMCPropertyTypeBool:
+        case kOXTPropertyTypeBool:
         {
-            ((void(*)(MCExecContext&, void *, bool&))prop -> getter)(ctxt, mark, r_value . bool_value);
+            ((void(*)(OXTExecContext&, void *, bool&))prop -> getter)(ctxt, mark, r_value . bool_value);
             if (!ctxt . HasError())
             {
-                r_value . type = kMCExecValueTypeBool;
+                r_value . type = kOXTExecValueTypeBool;
             }
         }
             break;
             
-        case kMCPropertyTypeInt16:
-        case kMCPropertyTypeInt32:
+        case kOXTPropertyTypeInt16:
+        case kOXTPropertyTypeInt32:
         {
-            ((void(*)(MCExecContext&, void *, integer_t&))prop -> getter)(ctxt, mark, r_value . int_value);
+            ((void(*)(OXTExecContext&, void *, integer_t&))prop -> getter)(ctxt, mark, r_value . int_value);
             if (!ctxt . HasError())
             {
-                r_value . type = kMCExecValueTypeInt;
+                r_value . type = kOXTExecValueTypeInt;
             }
         }
             break;
             
-        case kMCPropertyTypeUInt8:
-        case kMCPropertyTypeUInt16:
-        case kMCPropertyTypeUInt32:
+        case kOXTPropertyTypeUInt8:
+        case kOXTPropertyTypeUInt16:
+        case kOXTPropertyTypeUInt32:
         {
-            ((void(*)(MCExecContext&, void *, uinteger_t&))prop -> getter)(ctxt, mark, r_value . uint_value);
+            ((void(*)(OXTExecContext&, void *, uinteger_t&))prop -> getter)(ctxt, mark, r_value . uint_value);
             if (!ctxt . HasError())
             {
-                r_value . type = kMCExecValueTypeUInt;
+                r_value . type = kOXTExecValueTypeUInt;
             }
         }
             break;
             
-        case kMCPropertyTypeDouble:
+        case kOXTPropertyTypeDouble:
         {
-            ((void(*)(MCExecContext&, void *, double&))prop -> getter)(ctxt, mark, r_value . double_value);
+            ((void(*)(OXTExecContext&, void *, double&))prop -> getter)(ctxt, mark, r_value . double_value);
             if (!ctxt . HasError())
             {
-                r_value . type = kMCExecValueTypeDouble;
+                r_value . type = kOXTExecValueTypeDouble;
             }
         }
             break;
             
-        case kMCPropertyTypeChar:
+        case kOXTPropertyTypeChar:
         {
-            ((void(*)(MCExecContext&, void *, char_t&))prop -> getter)(ctxt, mark, r_value . char_value);
+            ((void(*)(OXTExecContext&, void *, char_t&))prop -> getter)(ctxt, mark, r_value . char_value);
             if (!ctxt . HasError())
             {
-                r_value . type = kMCExecValueTypeChar;
+                r_value . type = kOXTExecValueTypeChar;
             }
         }
             break;
             
-        case kMCPropertyTypeString:
+        case kOXTPropertyTypeString:
         {
-            ((void(*)(MCExecContext&, void *, MCStringRef&))prop -> getter)(ctxt, mark, r_value . stringref_value);
+            ((void(*)(OXTExecContext&, void *, OXTStringRef&))prop -> getter)(ctxt, mark, r_value . stringref_value);
             if (!ctxt . HasError())
             {
-                r_value . type = kMCExecValueTypeStringRef;
+                r_value . type = kOXTExecValueTypeStringRef;
                 if (r_value . stringref_value == nil)
-                    r_value . stringref_value = MCValueRetain(kMCEmptyString);
+                    r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
             }
         }
             break;
             
-        case kMCPropertyTypeBinaryString:
+        case kOXTPropertyTypeBinaryString:
         {
-            ((void(*)(MCExecContext&, void *, MCDataRef&))prop -> getter)(ctxt, mark, r_value . dataref_value);
+            ((void(*)(OXTExecContext&, void *, OXTDataRef&))prop -> getter)(ctxt, mark, r_value . dataref_value);
             if (!ctxt . HasError())
             {
-                r_value . type = kMCExecValueTypeDataRef;
+                r_value . type = kOXTExecValueTypeDataRef;
             }
         }
             break;
             
-        case kMCPropertyTypeName:
+        case kOXTPropertyTypeName:
         {
-            ((void(*)(MCExecContext&, void *, MCNameRef&))prop->getter)(ctxt, mark, r_value . nameref_value);
+            ((void(*)(OXTExecContext&, void *, OXTNameRef&))prop->getter)(ctxt, mark, r_value . nameref_value);
             if (!ctxt.HasError())
             {
-                r_value . type = kMCExecValueTypeNameRef;
+                r_value . type = kOXTExecValueTypeNameRef;
             }
         }
         break;
             
-        case kMCPropertyTypeColor:
+        case kOXTPropertyTypeColor:
         {
-            ((void(*)(MCExecContext&, void *, MCColor&))prop -> getter)(ctxt, mark, r_value . color_value);
+            ((void(*)(OXTExecContext&, void *, OXTColor&))prop -> getter)(ctxt, mark, r_value . color_value);
             if (!ctxt . HasError())
             {
-                r_value . type = kMCExecValueTypeColor;
+                r_value . type = kOXTExecValueTypeColor;
             }
         }
             break;
             
-        case kMCPropertyTypeRectangle:
+        case kOXTPropertyTypeRectangle:
         {
-            ((void(*)(MCExecContext&, void *, MCRectangle&))prop -> getter)(ctxt, mark, r_value . rectangle_value);
+            ((void(*)(OXTExecContext&, void *, OXTRectangle&))prop -> getter)(ctxt, mark, r_value . rectangle_value);
             if (!ctxt . HasError())
             {
-                r_value . type = kMCExecValueTypeRectangle;
+                r_value . type = kOXTExecValueTypeRectangle;
             }
         }
             break;
         
-        case kMCPropertyTypeRectangle32:
+        case kOXTPropertyTypeRectangle32:
         {
-            MCRectangle32 t_value;
-            ((void(*)(MCExecContext&, void *, MCRectangle32&))prop -> getter)(ctxt, mark, t_value);
+            OXTRectangle32 t_value;
+            ((void(*)(OXTExecContext&, void *, OXTRectangle32&))prop -> getter)(ctxt, mark, t_value);
             
-            MCAutoStringRef t_string;
+            OXTAutoStringRef t_string;
             if (!ctxt . HasError())
             {
-                if (MCStringFormat(&t_string, "%d,%d,%d,%d", t_value.x, t_value.y, t_value.x + t_value.width, t_value.y + t_value.height))
+                if (OXTStringFormat(&t_string, "%d,%d,%d,%d", t_value.x, t_value.y, t_value.x + t_value.width, t_value.y + t_value.height))
                 {
                     r_value . stringref_value = t_string.Take();
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
                 else
                 {
@@ -466,733 +466,733 @@ void MCExecFetchProperty(MCExecContext& ctxt, const MCPropertyInfo *prop, void *
         }
         break;
             
-        case kMCPropertyTypePoint:
+        case kOXTPropertyTypePoint:
         {
-            ((void(*)(MCExecContext&, void *, MCPoint&))prop -> getter)(ctxt, mark, r_value . point_value);
+            ((void(*)(OXTExecContext&, void *, OXTPoint&))prop -> getter)(ctxt, mark, r_value . point_value);
             if (!ctxt . HasError())
             {
-                r_value . type = kMCExecValueTypePoint;
+                r_value . type = kOXTExecValueTypePoint;
             }
         }
             break;
             
-        case kMCPropertyTypeInt16X2:
+        case kOXTPropertyTypeInt16X2:
         {
             integer_t t_value[2];
-            ((void(*)(MCExecContext&, void *, integer_t[2]))prop -> getter)(ctxt, mark, t_value);
+            ((void(*)(OXTExecContext&, void *, integer_t[2]))prop -> getter)(ctxt, mark, t_value);
             
-            MCAutoStringRef t_string;
+            OXTAutoStringRef t_string;
             if (!ctxt . HasError())
             {
-                MCStringFormat(&t_string, "%d,%d", t_value[0], t_value[1]);
-                r_value . stringref_value = MCValueRetain(*t_string);
-                r_value . type = kMCExecValueTypeStringRef;
+                OXTStringFormat(&t_string, "%d,%d", t_value[0], t_value[1]);
+                r_value . stringref_value = OXTValueRetain(*t_string);
+                r_value . type = kOXTExecValueTypeStringRef;
             }
         }
             break;
             
-        case kMCPropertyTypeInt16X4:
-        case kMCPropertyTypeInt32X4:
+        case kOXTPropertyTypeInt16X4:
+        case kOXTPropertyTypeInt32X4:
         {
             integer_t t_value[4];
-            ((void(*)(MCExecContext&, void *, integer_t[4]))prop -> getter)(ctxt, mark, t_value);
+            ((void(*)(OXTExecContext&, void *, integer_t[4]))prop -> getter)(ctxt, mark, t_value);
             
-            MCAutoStringRef t_string;
+            OXTAutoStringRef t_string;
             if (!ctxt . HasError())
             {
-                MCStringFormat(&t_string, "%d,%d,%d,%d", t_value[0], t_value[1], t_value[2], t_value[3]);
-                r_value . stringref_value = MCValueRetain(*t_string);
-                r_value . type = kMCExecValueTypeStringRef;
+                OXTStringFormat(&t_string, "%d,%d,%d,%d", t_value[0], t_value[1], t_value[2], t_value[3]);
+                r_value . stringref_value = OXTValueRetain(*t_string);
+                r_value . type = kOXTExecValueTypeStringRef;
             }
         }
             break;
             
-        case kMCPropertyTypeArray:
+        case kOXTPropertyTypeArray:
         {
-            MCAutoArrayRef t_value;
-            ((void(*)(MCExecContext&, void *, MCArrayRef&))prop -> getter)(ctxt, mark, &t_value);
+            OXTAutoArrayRef t_value;
+            ((void(*)(OXTExecContext&, void *, OXTArrayRef&))prop -> getter)(ctxt, mark, &t_value);
             if (!ctxt . HasError())
             {
                 if (*t_value != nil)
                 {
-                    r_value . arrayref_value = MCValueRetain(*t_value);
-                    r_value . type = kMCExecValueTypeArrayRef;
+                    r_value . arrayref_value = OXTValueRetain(*t_value);
+                    r_value . type = kOXTExecValueTypeArrayRef;
                 }
                 else
                 {
-                    r_value . stringref_value = MCValueRetain(kMCEmptyString);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
             }
         }
             break;
             
-        case kMCPropertyTypeEnum:
+        case kOXTPropertyTypeEnum:
         {
             int t_value;
-            ((void(*)(MCExecContext&, void *, int&))prop -> getter)(ctxt, mark, t_value);
+            ((void(*)(OXTExecContext&, void *, int&))prop -> getter)(ctxt, mark, t_value);
             if (!ctxt . HasError())
             {
-                MCExecEnumTypeInfo *t_enum_info;
-                t_enum_info = (MCExecEnumTypeInfo *)(prop -> type_info);
-                MCExecFormatEnum(ctxt, t_enum_info, t_value, r_value);
+                OXTExecEnumTypeInfo *t_enum_info;
+                t_enum_info = (OXTExecEnumTypeInfo *)(prop -> type_info);
+                OXTExecFormatEnum(ctxt, t_enum_info, t_value, r_value);
             }
         }
             break;
             
-        case kMCPropertyTypeOptionalEnum:
+        case kOXTPropertyTypeOptionalEnum:
         {
             int t_value;
             int *t_value_ptr;
             t_value_ptr = &t_value;
-            ((void(*)(MCExecContext&, void *, int*&))prop -> getter)(ctxt, mark, t_value_ptr);
+            ((void(*)(OXTExecContext&, void *, int*&))prop -> getter)(ctxt, mark, t_value_ptr);
             if (!ctxt . HasError())
             {
                 if (t_value_ptr == nil)
                 {
-                    r_value . stringref_value = MCValueRetain(kMCEmptyString);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
                 else
                 {
-                    MCExecEnumTypeInfo *t_enum_info;
-                    t_enum_info = (MCExecEnumTypeInfo *)(prop -> type_info);
-                    MCExecFormatEnum(ctxt, t_enum_info, t_value, r_value);
+                    OXTExecEnumTypeInfo *t_enum_info;
+                    t_enum_info = (OXTExecEnumTypeInfo *)(prop -> type_info);
+                    OXTExecFormatEnum(ctxt, t_enum_info, t_value, r_value);
                 }
             }
         }
             break;
             
-        case kMCPropertyTypeSet:
+        case kOXTPropertyTypeSet:
         {
             unsigned int t_value;
-            ((void(*)(MCExecContext&, void *, unsigned int&))prop -> getter)(ctxt, mark, t_value);
+            ((void(*)(OXTExecContext&, void *, unsigned int&))prop -> getter)(ctxt, mark, t_value);
             if (!ctxt . HasError())
             {
-                MCExecSetTypeInfo *t_seprop;
-                t_seprop = (MCExecSetTypeInfo *)(prop -> type_info);
-                MCExecFormatSet(ctxt, t_seprop, t_value, r_value);
+                OXTExecSetTypeInfo *t_seprop;
+                t_seprop = (OXTExecSetTypeInfo *)(prop -> type_info);
+                OXTExecFormatSet(ctxt, t_seprop, t_value, r_value);
             }
         }
             break;
             
-        case kMCPropertyTypeCustom:
+        case kOXTPropertyTypeCustom:
         {
-            MCExecCustomTypeInfo *t_custom_info;
-            t_custom_info = (MCExecCustomTypeInfo *)(prop -> type_info);
+            OXTExecCustomTypeInfo *t_custom_info;
+            t_custom_info = (OXTExecCustomTypeInfo *)(prop -> type_info);
             
-            MCAssert(t_custom_info -> size <= 64);
+            OXTAssert(t_custom_info -> size <= 64);
             
             char t_value[64];
-            ((void(*)(MCExecContext&, void *, void *))prop -> getter)(ctxt, mark, t_value);
+            ((void(*)(OXTExecContext&, void *, void *))prop -> getter)(ctxt, mark, t_value);
             if (!ctxt . HasError())
             {
-                ((MCExecCustomTypeFormatProc)t_custom_info -> format)(ctxt, t_value, r_value . stringref_value);
-                ((MCExecCustomTypeFreeProc)t_custom_info -> free)(ctxt, t_value);
+                ((OXTExecCustomTypeFormatProc)t_custom_info -> format)(ctxt, t_value, r_value . stringref_value);
+                ((OXTExecCustomTypeFreeProc)t_custom_info -> free)(ctxt, t_value);
                 if (!ctxt . HasError())
                 {
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
             }
             
         }
             break;
             
-        case kMCPropertyTypeOptionalBool:
+        case kOXTPropertyTypeOptionalBool:
         {
             bool t_value;
             bool *t_value_ptr;
             t_value_ptr = &t_value;
-            ((void(*)(MCExecContext&, void *, bool*&))prop -> getter)(ctxt, mark, t_value_ptr);
+            ((void(*)(OXTExecContext&, void *, bool*&))prop -> getter)(ctxt, mark, t_value_ptr);
             if (!ctxt . HasError())
             {
                 if (t_value_ptr != nil)
                 {
                     r_value . bool_value = t_value;
-                    r_value . type = kMCExecValueTypeBool;
+                    r_value . type = kOXTExecValueTypeBool;
                 }
                 else
                 {
-                    r_value . stringref_value = MCValueRetain(kMCEmptyString);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
             }
         }
             break;
             
-        case kMCPropertyTypeOptionalInt16:
+        case kOXTPropertyTypeOptionalInt16:
         {
             integer_t t_value;
             integer_t *t_value_ptr;
             t_value_ptr = &t_value;
-            ((void(*)(MCExecContext&, void *, integer_t*&))prop -> getter)(ctxt, mark, t_value_ptr);
+            ((void(*)(OXTExecContext&, void *, integer_t*&))prop -> getter)(ctxt, mark, t_value_ptr);
             if (!ctxt . HasError())
             {
                 if (t_value_ptr != nil)
                 {
                     r_value . int_value = t_value;
-                    r_value . type = kMCExecValueTypeInt;
+                    r_value . type = kOXTExecValueTypeInt;
                 }
                 else
                 {
-                    r_value . stringref_value = MCValueRetain(kMCEmptyString);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
             }
         }
             break;
             
-        case kMCPropertyTypeOptionalUInt8:           
-        case kMCPropertyTypeOptionalUInt16:
-        case kMCPropertyTypeOptionalUInt32:
+        case kOXTPropertyTypeOptionalUInt8:           
+        case kOXTPropertyTypeOptionalUInt16:
+        case kOXTPropertyTypeOptionalUInt32:
         {
             uinteger_t t_value;
             uinteger_t *t_value_ptr;
             t_value_ptr = &t_value;
-            ((void(*)(MCExecContext&, void *, uinteger_t*&))prop -> getter)(ctxt, mark, t_value_ptr);
+            ((void(*)(OXTExecContext&, void *, uinteger_t*&))prop -> getter)(ctxt, mark, t_value_ptr);
             if (!ctxt . HasError())
             {
                 if (t_value_ptr != nil)
                 {
                     r_value . uint_value = t_value;
-                    r_value . type = kMCExecValueTypeUInt;
+                    r_value . type = kOXTExecValueTypeUInt;
                 }
                 else
                 {
-                    r_value . stringref_value = MCValueRetain(kMCEmptyString);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
             }
         }
             break;
             
-		case kMCPropertyTypeOptionalDouble:
+		case kOXTPropertyTypeOptionalDouble:
 		{
 			double t_value;
 			double *t_value_ptr;
 			t_value_ptr = &t_value;
-			((void(*)(MCExecContext&, void *, double *&))prop -> getter)(ctxt, mark, t_value_ptr);
+			((void(*)(OXTExecContext&, void *, double *&))prop -> getter)(ctxt, mark, t_value_ptr);
 			if (!ctxt . HasError())
 			{
 				if (t_value_ptr != nil)
 				{
 					r_value . double_value = t_value;
-					r_value . type = kMCExecValueTypeDouble;
+					r_value . type = kOXTExecValueTypeDouble;
 				}
 				else
 				{
-					r_value . stringref_value = MCValueRetain(kMCEmptyString);
-					r_value . type = kMCExecValueTypeStringRef;
+					r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
+					r_value . type = kOXTExecValueTypeStringRef;
 				}
 			}
 
 		}
 			break;
 
-        case kMCPropertyTypeOptionalString:
+        case kOXTPropertyTypeOptionalString:
         {
-            MCAutoStringRef t_value;
-            ((void(*)(MCExecContext&, void *, MCStringRef&))prop -> getter)(ctxt, mark, &t_value);
+            OXTAutoStringRef t_value;
+            ((void(*)(OXTExecContext&, void *, OXTStringRef&))prop -> getter)(ctxt, mark, &t_value);
             if (!ctxt . HasError())
             {
                 if (*t_value != nil)
-                    r_value . stringref_value = MCValueRetain(*t_value);
+                    r_value . stringref_value = OXTValueRetain(*t_value);
                 else
-                    r_value . stringref_value = MCValueRetain(kMCEmptyString);
+                    r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
                 
-                r_value . type = kMCExecValueTypeStringRef;
+                r_value . type = kOXTExecValueTypeStringRef;
             }
         }
             break;
             
-        case kMCPropertyTypeOptionalPoint:
+        case kOXTPropertyTypeOptionalPoint:
         {
-            MCPoint t_value;
-            MCPoint *t_value_ptr;
+            OXTPoint t_value;
+            OXTPoint *t_value_ptr;
             t_value_ptr = &t_value;
-            ((void(*)(MCExecContext&, void *, MCPoint*&))prop -> getter)(ctxt, mark, t_value_ptr);
+            ((void(*)(OXTExecContext&, void *, OXTPoint*&))prop -> getter)(ctxt, mark, t_value_ptr);
             if (!ctxt . HasError())
             {
                 if (t_value_ptr != nil)
                 {
                     r_value . point_value = t_value;
-                    r_value . type = kMCExecValueTypePoint;
+                    r_value . type = kOXTExecValueTypePoint;
                 }
                 else
                 {
-                    r_value . stringref_value = MCValueRetain(kMCEmptyString);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
             }
         }
             break;
             
-        case kMCPropertyTypeOptionalRectangle:
+        case kOXTPropertyTypeOptionalRectangle:
         {
-            MCRectangle t_value;
-            MCRectangle *t_value_ptr;
+            OXTRectangle t_value;
+            OXTRectangle *t_value_ptr;
             t_value_ptr = &t_value;
-            ((void(*)(MCExecContext&, void *, MCRectangle*&))prop -> getter)(ctxt, mark, t_value_ptr);
+            ((void(*)(OXTExecContext&, void *, OXTRectangle*&))prop -> getter)(ctxt, mark, t_value_ptr);
             if (!ctxt . HasError())
             {
                 if (t_value_ptr != nil)
                 {
                     r_value . rectangle_value = t_value;
-                    r_value . type = kMCExecValueTypeRectangle;
+                    r_value . type = kOXTExecValueTypeRectangle;
                 }
                 else
                 {
-                    r_value . stringref_value = MCValueRetain(kMCEmptyString);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
             }
         }
             break;
             
-        case kMCPropertyTypeOptionalColor:
+        case kOXTPropertyTypeOptionalColor:
         {
-            MCColor t_value;
-            MCColor *t_value_ptr;
+            OXTColor t_value;
+            OXTColor *t_value_ptr;
             t_value_ptr = &t_value;
-            ((void(*)(MCExecContext&, void *, MCColor*&))prop -> getter)(ctxt, mark, t_value_ptr);
+            ((void(*)(OXTExecContext&, void *, OXTColor*&))prop -> getter)(ctxt, mark, t_value_ptr);
             if (!ctxt . HasError())
             {
                 if (t_value_ptr != nil)
                 {
                     r_value . color_value = t_value;
-                    r_value . type = kMCExecValueTypeColor;
+                    r_value . type = kOXTExecValueTypeColor;
                 }
                 else
                 {
-                    r_value . stringref_value = MCValueRetain(kMCEmptyString);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
             }
         }
             break;
             
-        case kMCPropertyTypeLinesOfString:
-        case kMCPropertyTypeItemsOfString:
+        case kOXTPropertyTypeLinesOfString:
+        case kOXTPropertyTypeItemsOfString:
         {
-            MCStringRef* t_value = nil;
+            OXTStringRef* t_value = nil;
             uindex_t t_count = 0;
-            ((void(*)(MCExecContext&, void *, uindex_t&, MCStringRef*&))prop -> getter)(ctxt, mark, t_count, t_value);
+            ((void(*)(OXTExecContext&, void *, uindex_t&, OXTStringRef*&))prop -> getter)(ctxt, mark, t_count, t_value);
             if (!ctxt . HasError())
             {
-                if (MCPropertyFormatStringList(t_value, t_count, '\n', r_value . stringref_value))
+                if (OXTPropertyFormatStringList(t_value, t_count, '\n', r_value . stringref_value))
                 {
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
                 for (uindex_t i = 0; i < t_count; ++i)
-                    MCValueRelease(t_value[i]);
+                    OXTValueRelease(t_value[i]);
                 if (t_count > 0)
-                    MCMemoryDeleteArray(t_value);
+                    OXTMemoryDeleteArray(t_value);
             }
         }
             break;
             
-        case kMCPropertyTypeLinesOfLooseUInt:
-        case kMCPropertyTypeItemsOfLooseUInt:
+        case kOXTPropertyTypeLinesOfLooseUInt:
+        case kOXTPropertyTypeItemsOfLooseUInt:
         {
             uinteger_t* t_value;
             uindex_t t_count;
             // SN-2014-07-25: [[ Bug 12945 ]] Make sure not to deallocate un-allocated memory
             t_count = 0;
-            ((void(*)(MCExecContext&, void *, uindex_t&, uinteger_t*&))prop -> getter)(ctxt, mark, t_count, t_value);
+            ((void(*)(OXTExecContext&, void *, uindex_t&, uinteger_t*&))prop -> getter)(ctxt, mark, t_count, t_value);
             if (!ctxt . HasError())
             {
                 char_t t_delimiter;
-                t_delimiter = prop -> type == kMCPropertyTypeLinesOfLooseUInt ? '\n' : ',';
-                if (MCPropertyFormatUIntList(t_value, t_count, t_delimiter, r_value . stringref_value))
+                t_delimiter = prop -> type == kOXTPropertyTypeLinesOfLooseUInt ? '\n' : ',';
+                if (OXTPropertyFormatUIntList(t_value, t_count, t_delimiter, r_value . stringref_value))
                 {
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
                 if (t_count > 0)
-                    MCMemoryDeleteArray(t_value);
+                    OXTMemoryDeleteArray(t_value);
             }
         }
             break;
             
-        case kMCPropertyTypeLinesOfLooseDouble:
+        case kOXTPropertyTypeLinesOfLooseDouble:
         {
             double* t_value;
             uindex_t t_count;
             // SN-2014-07-25: [[ Bug 12945 ]] Make sure not to deallocate un-allocated memory
             t_count = 0;
-            ((void(*)(MCExecContext&, void *, uindex_t&, double*&))prop -> getter)(ctxt, mark, t_count, t_value);
+            ((void(*)(OXTExecContext&, void *, uindex_t&, double*&))prop -> getter)(ctxt, mark, t_count, t_value);
             if (!ctxt . HasError())
             {
                 char_t t_delimiter;
-                t_delimiter = prop -> type == kMCPropertyTypeLinesOfLooseDouble ? '\n' : ',';
-                if (MCPropertyFormatDoubleList(t_value, t_count, t_delimiter, r_value . stringref_value))
+                t_delimiter = prop -> type == kOXTPropertyTypeLinesOfLooseDouble ? '\n' : ',';
+                if (OXTPropertyFormatDoubleList(t_value, t_count, t_delimiter, r_value . stringref_value))
                 {
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
                 if (t_count > 0)
-                    MCMemoryDeleteArray(t_value);
+                    OXTMemoryDeleteArray(t_value);
             }
         }
             break;
             
-        case kMCPropertyTypeLinesOfPoint:
-        case kMCPropertyTypeLegacyPoints:
+        case kOXTPropertyTypeLinesOfPoint:
+        case kOXTPropertyTypeLegacyPoints:
         {
-            MCPoint* t_value;
+            OXTPoint* t_value;
             uindex_t t_count;
             // SN-2014-07-25: [[ Bug 12945 ]] Make sure not to deallocate un-allocated memory
             t_count = 0;
-            ((void(*)(MCExecContext&, void *, uindex_t&, MCPoint*&))prop -> getter)(ctxt, mark, t_count, t_value);
+            ((void(*)(OXTExecContext&, void *, uindex_t&, OXTPoint*&))prop -> getter)(ctxt, mark, t_count, t_value);
             if (!ctxt . HasError())
             {
-                if (MCPropertyFormatPointList(t_value, t_count, '\n', r_value . stringref_value))
+                if (OXTPropertyFormatPointList(t_value, t_count, '\n', r_value . stringref_value))
                 {
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
                 if (t_count > 0)
-                    MCMemoryDeleteArray(t_value);
+                    OXTMemoryDeleteArray(t_value);
             }
         }
             break;
             
-        case kMCPropertyTypeMixedBool:
+        case kOXTPropertyTypeMixedBool:
         {
             bool t_mixed;
             bool t_value;
-            ((void(*)(MCExecContext&, void *, bool&, bool&))prop -> getter)(ctxt, mark, t_mixed, t_value);
+            ((void(*)(OXTExecContext&, void *, bool&, bool&))prop -> getter)(ctxt, mark, t_mixed, t_value);
             if (!ctxt . HasError())
             {
                 if (t_mixed)
                 {
-                    r_value . stringref_value = MCSTR(MCmixedstring);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTSTR(OXTmixedstring);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
                 else
                 {
                     r_value . bool_value = t_value;
-                    r_value . type = kMCExecValueTypeBool;
+                    r_value . type = kOXTExecValueTypeBool;
                 }
             }
         }
             break;
             
-        case kMCPropertyTypeMixedUInt8:            
-        case kMCPropertyTypeMixedUInt16:
-        case kMCPropertyTypeMixedUInt32:
+        case kOXTPropertyTypeMixedUInt8:            
+        case kOXTPropertyTypeMixedUInt16:
+        case kOXTPropertyTypeMixedUInt32:
         {
             bool t_mixed;
             uinteger_t t_value;
-            ((void(*)(MCExecContext&, void *, bool&, uinteger_t&))prop -> getter)(ctxt, mark, t_mixed, t_value);
+            ((void(*)(OXTExecContext&, void *, bool&, uinteger_t&))prop -> getter)(ctxt, mark, t_mixed, t_value);
             if (!ctxt . HasError())
             {
                 if (t_mixed)
                 {
-                    r_value . stringref_value = MCSTR(MCmixedstring);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTSTR(OXTmixedstring);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
                 else
                 {
                     r_value . uint_value = t_value;
-                    r_value . type = kMCExecValueTypeUInt;
+                    r_value . type = kOXTExecValueTypeUInt;
                 }
             }
         }
             break;
 		
-		// PM-2016-05-18: [[ Bug 17666 ]] Handle case of kMCPropertyTypeMixedInt16
-		case kMCPropertyTypeMixedInt16:
+		// PM-2016-05-18: [[ Bug 17666 ]] Handle case of kOXTPropertyTypeMixedInt16
+		case kOXTPropertyTypeMixedInt16:
         {
             bool t_mixed;
             integer_t t_value;
-            ((void(*)(MCExecContext&, void *, bool&, integer_t&))prop -> getter)(ctxt, mark, t_mixed, t_value);
+            ((void(*)(OXTExecContext&, void *, bool&, integer_t&))prop -> getter)(ctxt, mark, t_mixed, t_value);
             if (!ctxt . HasError())
             {
                 if (t_mixed)
                 {
-                    r_value . stringref_value = MCSTR(MCmixedstring);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTSTR(OXTmixedstring);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
                 else
                 {
                     r_value . int_value = t_value;
-                    r_value . type = kMCExecValueTypeInt;
+                    r_value . type = kOXTExecValueTypeInt;
                 }
             }
         }
             break;
         
-        case kMCPropertyTypeMixedOptionalBool:
+        case kOXTPropertyTypeMixedOptionalBool:
         {
             bool t_mixed;
             bool t_value;
             bool *t_value_ptr;
             t_value_ptr = &t_value;
-            ((void(*)(MCExecContext&, void *, bool&, bool*&))prop -> getter)(ctxt, mark, t_mixed, t_value_ptr);
+            ((void(*)(OXTExecContext&, void *, bool&, bool*&))prop -> getter)(ctxt, mark, t_mixed, t_value_ptr);
             if (!ctxt . HasError())
             {
                 if (t_mixed)
                 {
-                    r_value . stringref_value = MCSTR(MCmixedstring);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTSTR(OXTmixedstring);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
                 else if (t_value_ptr != nil)
                 {
                     r_value . bool_value = t_value;
-                    r_value . type = kMCExecValueTypeBool;
+                    r_value . type = kOXTExecValueTypeBool;
                 }
                 else
                 {
-                    r_value . stringref_value = MCValueRetain(kMCEmptyString);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
             }
         }
             break;
             
-        case kMCPropertyTypeMixedOptionalInt16:
-        case kMCPropertyTypeMixedOptionalInt32:
+        case kOXTPropertyTypeMixedOptionalInt16:
+        case kOXTPropertyTypeMixedOptionalInt32:
         {
             bool t_mixed;
             integer_t t_value;
             integer_t *t_value_ptr;
             t_value_ptr = &t_value;
-            ((void(*)(MCExecContext&, void *, bool&, integer_t*&))prop -> getter)(ctxt, mark, t_mixed, t_value_ptr);
+            ((void(*)(OXTExecContext&, void *, bool&, integer_t*&))prop -> getter)(ctxt, mark, t_mixed, t_value_ptr);
             if (!ctxt . HasError())
             {
                 if (t_mixed)
                 {
-                    r_value . stringref_value = MCSTR(MCmixedstring);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTSTR(OXTmixedstring);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
                 else if (t_value_ptr != nil)
                 {
                     r_value . int_value = t_value;
-                    r_value . type = kMCExecValueTypeInt;
+                    r_value . type = kOXTExecValueTypeInt;
                 }
                 else
                 {
-                    r_value . stringref_value = MCValueRetain(kMCEmptyString);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
             }
         }
             break;
             
-        case kMCPropertyTypeMixedOptionalUInt8:
-        case kMCPropertyTypeMixedOptionalUInt16:
-        case kMCPropertyTypeMixedOptionalUInt32:
+        case kOXTPropertyTypeMixedOptionalUInt8:
+        case kOXTPropertyTypeMixedOptionalUInt16:
+        case kOXTPropertyTypeMixedOptionalUInt32:
         {
             bool t_mixed;
             uinteger_t t_value;
             uinteger_t *t_value_ptr;
             t_value_ptr = &t_value;
-            ((void(*)(MCExecContext&, void *, bool&, uinteger_t*&))prop -> getter)(ctxt, mark, t_mixed, t_value_ptr);
+            ((void(*)(OXTExecContext&, void *, bool&, uinteger_t*&))prop -> getter)(ctxt, mark, t_mixed, t_value_ptr);
             if (!ctxt . HasError())
             {
                 if (t_mixed)
                 {
-                    r_value . stringref_value = MCSTR(MCmixedstring);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTSTR(OXTmixedstring);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
                 else if (t_value_ptr != nil)
                 {
                     r_value . uint_value = t_value;
-                    r_value . type = kMCExecValueTypeUInt;
+                    r_value . type = kOXTExecValueTypeUInt;
                 }
                 else
                 {
-                    r_value . stringref_value = MCValueRetain(kMCEmptyString);
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
+                    r_value . type = kOXTExecValueTypeStringRef;
                 }
             }
         }
             break;
             
-        case kMCPropertyTypeMixedOptionalString:
+        case kOXTPropertyTypeMixedOptionalString:
         {
-            MCAutoStringRef t_value;
+            OXTAutoStringRef t_value;
             bool t_mixed;
-            ((void(*)(MCExecContext&, void *, bool&, MCStringRef&))prop -> getter)(ctxt, mark, t_mixed, &t_value);
+            ((void(*)(OXTExecContext&, void *, bool&, OXTStringRef&))prop -> getter)(ctxt, mark, t_mixed, &t_value);
             if (!ctxt . HasError())
             {
-                r_value . type = kMCExecValueTypeStringRef;
+                r_value . type = kOXTExecValueTypeStringRef;
                 if (t_mixed)
-                    r_value . stringref_value = MCSTR(MCmixedstring);
+                    r_value . stringref_value = OXTSTR(OXTmixedstring);
                 else if (*t_value != nil)
-                    r_value . stringref_value = MCValueRetain(*t_value);
+                    r_value . stringref_value = OXTValueRetain(*t_value);
                 else
-                    r_value . stringref_value = MCValueRetain(kMCEmptyString);
+                    r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
             }
             
         }
             break;
             
-        case kMCPropertyTypeMixedCustom:
+        case kOXTPropertyTypeMixedCustom:
         {
-            MCExecCustomTypeInfo *t_custom_info;
-            t_custom_info = (MCExecCustomTypeInfo *)(prop -> type_info);
+            OXTExecCustomTypeInfo *t_custom_info;
+            t_custom_info = (OXTExecCustomTypeInfo *)(prop -> type_info);
             
-            MCAssert(t_custom_info -> size <= 64);
+            OXTAssert(t_custom_info -> size <= 64);
             
             char t_value[64];
             bool t_mixed;
-            ((void(*)(MCExecContext&, void*, bool&, void*))prop -> getter)(ctxt, mark, t_mixed, t_value);
+            ((void(*)(OXTExecContext&, void*, bool&, void*))prop -> getter)(ctxt, mark, t_mixed, t_value);
             
             if (!ctxt . HasError())
             {
                 if (t_mixed)
                 {
-                    r_value . type = kMCExecValueTypeStringRef;
-                    r_value . stringref_value = MCSTR(MCmixedstring);
+                    r_value . type = kOXTExecValueTypeStringRef;
+                    r_value . stringref_value = OXTSTR(OXTmixedstring);
                 }
                 else
                 {
-                    MCAutoStringRef t_value_ref;
-                    ((MCExecCustomTypeFormatProc)t_custom_info -> format)(ctxt, t_value, &t_value_ref);
-                    ((MCExecCustomTypeFreeProc)t_custom_info -> free)(ctxt, t_value);
+                    OXTAutoStringRef t_value_ref;
+                    ((OXTExecCustomTypeFormatProc)t_custom_info -> format)(ctxt, t_value, &t_value_ref);
+                    ((OXTExecCustomTypeFreeProc)t_custom_info -> free)(ctxt, t_value);
                     if (!ctxt . HasError())
                     {
-                        r_value . stringref_value = MCValueRetain(*t_value_ref);
-                        r_value . type = kMCExecValueTypeStringRef;
+                        r_value . stringref_value = OXTValueRetain(*t_value_ref);
+                        r_value . type = kOXTExecValueTypeStringRef;
                     }
                 }
             }
         }
             break;
             
-        case kMCPropertyTypeMixedEnum:
+        case kOXTPropertyTypeMixedEnum:
         {
             int t_value;
             bool t_mixed;
-            ((void(*)(MCExecContext&, void *, bool&, int&))prop -> getter)(ctxt, mark, t_mixed, t_value);
+            ((void(*)(OXTExecContext&, void *, bool&, int&))prop -> getter)(ctxt, mark, t_mixed, t_value);
             if (!ctxt . HasError())
             {
                 if (t_mixed)
                 {
-                    r_value . type = kMCExecValueTypeStringRef;
-                    r_value . stringref_value = MCSTR(MCmixedstring);
+                    r_value . type = kOXTExecValueTypeStringRef;
+                    r_value . stringref_value = OXTSTR(OXTmixedstring);
                 }
                 else
                 {
-                    MCExecEnumTypeInfo *t_enum_info;
-                    t_enum_info = (MCExecEnumTypeInfo *)(prop -> type_info);
-                    MCExecFormatEnum(ctxt, t_enum_info, t_value, r_value);
+                    OXTExecEnumTypeInfo *t_enum_info;
+                    t_enum_info = (OXTExecEnumTypeInfo *)(prop -> type_info);
+                    OXTExecFormatEnum(ctxt, t_enum_info, t_value, r_value);
                 }
             }
             
             break;
         }
             
-        case kMCPropertyTypeMixedOptionalEnum:
+        case kOXTPropertyTypeMixedOptionalEnum:
         {
             int t_value;
             int *t_value_ptr;
             bool t_mixed;
             t_value_ptr = &t_value;
-            ((void(*)(MCExecContext&, void *, bool&, int*&))prop -> getter)(ctxt, mark, t_mixed, t_value_ptr);
+            ((void(*)(OXTExecContext&, void *, bool&, int*&))prop -> getter)(ctxt, mark, t_mixed, t_value_ptr);
             if (!ctxt . HasError())
             {
-                r_value . type = kMCExecValueTypeStringRef;
+                r_value . type = kOXTExecValueTypeStringRef;
                 if (t_mixed)
-                    r_value . stringref_value = MCSTR(MCmixedstring);
+                    r_value . stringref_value = OXTSTR(OXTmixedstring);
                 else if (t_value_ptr == nil)
-                    r_value . stringref_value = MCValueRetain(kMCEmptyString);
+                    r_value . stringref_value = OXTValueRetain(kOXTEmptyString);
                 else
                 {
-                    MCExecEnumTypeInfo *t_enum_info;
-                    t_enum_info = (MCExecEnumTypeInfo *)(prop -> type_info);
-                    MCExecFormatEnum(ctxt, t_enum_info, t_value, r_value);
+                    OXTExecEnumTypeInfo *t_enum_info;
+                    t_enum_info = (OXTExecEnumTypeInfo *)(prop -> type_info);
+                    OXTExecFormatEnum(ctxt, t_enum_info, t_value, r_value);
                 }
             }
         }
             break;
         
-        case kMCPropertyTypeMixedItemsOfString:
+        case kOXTPropertyTypeMixedItemsOfString:
         {
             bool t_mixed;
-            MCStringRef* t_value;
+            OXTStringRef* t_value;
             uindex_t t_count;
             // SN-2014-07-25: [[ Bug 12945 ]] Make sure not to deallocate un-allocated memory
             t_count = 0;
-            ((void(*)(MCExecContext&, void *, bool&, uindex_t&, MCStringRef*&))prop -> getter)(ctxt, mark, t_mixed, t_count, t_value);
+            ((void(*)(OXTExecContext&, void *, bool&, uindex_t&, OXTStringRef*&))prop -> getter)(ctxt, mark, t_mixed, t_count, t_value);
             if (!ctxt . HasError())
             {
                 if (t_mixed)
                 {
-                    r_value . type = kMCExecValueTypeStringRef;
-                    r_value . stringref_value = MCSTR(MCmixedstring);
+                    r_value . type = kOXTExecValueTypeStringRef;
+                    r_value . stringref_value = OXTSTR(OXTmixedstring);
                 }
                 else
                 {
                     char_t t_delimiter;
                     t_delimiter = ',';
-                    if (MCPropertyFormatStringList(t_value, t_count, t_delimiter, r_value . stringref_value))
+                    if (OXTPropertyFormatStringList(t_value, t_count, t_delimiter, r_value . stringref_value))
                     {
-                        r_value . type = kMCExecValueTypeStringRef;
+                        r_value . type = kOXTExecValueTypeStringRef;
                     }
                 }
                 for (uinteger_t i = 0; i < t_count; ++i)
-                    MCValueRelease(t_value[i]);
+                    OXTValueRelease(t_value[i]);
                 if (t_count > 0)
-                    MCMemoryDeleteArray(t_value);
+                    OXTMemoryDeleteArray(t_value);
             }
         }
             break;
             
-        case kMCPropertyTypeMixedLinesOfLooseUInt:
-        case kMCPropertyTypeMixedItemsOfLooseUInt:
+        case kOXTPropertyTypeMixedLinesOfLooseUInt:
+        case kOXTPropertyTypeMixedItemsOfLooseUInt:
         {
             bool t_mixed;
             uinteger_t* t_value;
             uindex_t t_count;
             // SN-2014-07-25: [[ Bug 12945 ]] Make sure not to deallocate un-allocated memory
             t_count = 0;
-            ((void(*)(MCExecContext&, void *, bool&, uindex_t&, uinteger_t*&))prop -> getter)(ctxt, mark, t_mixed, t_count, t_value);
+            ((void(*)(OXTExecContext&, void *, bool&, uindex_t&, uinteger_t*&))prop -> getter)(ctxt, mark, t_mixed, t_count, t_value);
             if (!ctxt . HasError())
             {
                 if (t_mixed)
                 {
-                    r_value . type = kMCExecValueTypeStringRef;
-                    r_value . stringref_value = MCSTR(MCmixedstring);
+                    r_value . type = kOXTExecValueTypeStringRef;
+                    r_value . stringref_value = OXTSTR(OXTmixedstring);
                 }
                 else
                 {
                     char_t t_delimiter;
-                    t_delimiter = prop -> type == kMCPropertyTypeMixedLinesOfLooseUInt ? '\n' : ',';
-                    if (MCPropertyFormatUIntList(t_value, t_count, t_delimiter, r_value . stringref_value))
+                    t_delimiter = prop -> type == kOXTPropertyTypeMixedLinesOfLooseUInt ? '\n' : ',';
+                    if (OXTPropertyFormatUIntList(t_value, t_count, t_delimiter, r_value . stringref_value))
                     {
-                        r_value . type = kMCExecValueTypeStringRef;
+                        r_value . type = kOXTExecValueTypeStringRef;
                     }
                 }
                 // SN-2014-07-25: [[ Bug 12945 ]] Make sure not to deallocate un-allocated memory
                 if (t_count > 0)
-                    MCMemoryDeleteArray(t_value);
+                    OXTMemoryDeleteArray(t_value);
             }
         }
             break;    
         
-        case kMCPropertyTypeRecord:
+        case kOXTPropertyTypeRecord:
         {
-            ((void(*)(MCExecContext&, void *, MCExecValue&))prop -> getter)(ctxt, mark, r_value);
+            ((void(*)(OXTExecContext&, void *, OXTExecValue&))prop -> getter)(ctxt, mark, r_value);
         }
             break;
          
-        case kMCPropertyTypeProperItemsOfString:
-        case kMCPropertyTypeProperLinesOfString:
+        case kOXTPropertyTypeProperItemsOfString:
+        case kOXTPropertyTypeProperLinesOfString:
         {
-            MCAutoProperListRef t_proper_list;
-            ((void(*)(MCExecContext&, void *, MCProperListRef&))prop -> getter)(ctxt, mark, &t_proper_list);
+            OXTAutoProperListRef t_proper_list;
+            ((void(*)(OXTExecContext&, void *, OXTProperListRef&))prop -> getter)(ctxt, mark, &t_proper_list);
             if (!ctxt . HasError())
             {
-                MCListRef t_list;
-                /* UNCHECKED */ MCListCreateMutable(prop -> type == kMCPropertyTypeProperLinesOfString ? '\n' : ',', t_list);
+                OXTListRef t_list;
+                /* UNCHECKED */ OXTListCreateMutable(prop -> type == kOXTPropertyTypeProperLinesOfString ? '\n' : ',', t_list);
                 uintptr_t t_iterator;
                 t_iterator = 0;
-                MCValueRef t_element;
-                while(MCProperListIterate(*t_proper_list, t_iterator, t_element))
-                    /* UNCHECKED */ MCListAppend(t_list, t_element);
+                OXTValueRef t_element;
+                while(OXTProperListIterate(*t_proper_list, t_iterator, t_element))
+                    /* UNCHECKED */ OXTListAppend(t_list, t_element);
                 
-                r_value . type = kMCExecValueTypeStringRef;
-                /* UNCHECKED */ MCListCopyAsStringAndRelease(t_list, r_value . stringref_value);
+                r_value . type = kOXTExecValueTypeStringRef;
+                /* UNCHECKED */ OXTListCopyAsStringAndRelease(t_list, r_value . stringref_value);
             }
         }
         break;
@@ -1203,57 +1203,57 @@ void MCExecFetchProperty(MCExecContext& ctxt, const MCPropertyInfo *prop, void *
     }
 }
 
-// OXT-Beyond: a part of MCExecStoreProperty, which is on the stack while a
+// OXT-Beyond: a part of OXTExecStoreProperty, which is on the stack while a
 //   handler runs that a property sends a message to, and had this rectangle and
 //   a copy of it there for every property, whatever its type. (No property that
 //   a script can set has this type now.)
-static MC_NOT_DURING_CALLS void MCExecStoreRectangle32Property(MCExecContext& ctxt, const MCPropertyInfo *prop, void *mark, MCExecValue& x_value)
+static OXT_NOT_DURING_CALLS void OXTExecStoreRectangle32Property(OXTExecContext& ctxt, const OXTPropertyInfo *prop, void *mark, OXTExecValue& x_value)
 {
     int4 a, b, c, d;
-    MCAutoStringRef t_value;
-    MCExecTypeConvertAndReleaseAlways(ctxt, x_value . type, &x_value, kMCExecValueTypeStringRef, &(&t_value));
-    if (!MCU_stoi4x4(*t_value, a, b, c, d))
+    OXTAutoStringRef t_value;
+    OXTExecTypeConvertAndReleaseAlways(ctxt, x_value . type, &x_value, kOXTExecValueTypeStringRef, &(&t_value));
+    if (!OXTU_stoi4x4(*t_value, a, b, c, d))
         ctxt . LegacyThrow(EE_PROPERTY_NOTAINTQUAD);
     if (!ctxt . HasError())
     {
-        MCRectangle32 t_rect;
+        OXTRectangle32 t_rect;
         t_rect.x = a;
         t_rect.y = b;
         t_rect.width = c - a;
         t_rect.height = d - b;
-        ((void(*)(MCExecContext&, void *, MCRectangle32))prop -> setter)(ctxt, mark, t_rect);
+        ((void(*)(OXTExecContext&, void *, OXTRectangle32))prop -> setter)(ctxt, mark, t_rect);
     }
 }
 
-void MCExecStoreProperty(MCExecContext& ctxt, const MCPropertyInfo *prop, void *mark, MCExecValue p_value)
+void OXTExecStoreProperty(OXTExecContext& ctxt, const OXTPropertyInfo *prop, void *mark, OXTExecValue p_value)
 {
-    MCAssert(prop -> setter != nil);
+    OXTAssert(prop -> setter != nil);
     
     switch(prop -> type)
     {
-        case kMCPropertyTypeAny:
+        case kOXTPropertyTypeAny:
         {
-            MCAutoValueRef t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeValueRef, &(&t_value));
-            ((void(*)(MCExecContext&, void *, MCValueRef))prop -> setter)(ctxt, mark, *t_value);
+            OXTAutoValueRef t_value;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeValueRef, &(&t_value));
+            ((void(*)(OXTExecContext&, void *, OXTValueRef))prop -> setter)(ctxt, mark, *t_value);
         }
             break;
             
-        case kMCPropertyTypeMixedBool:
-        case kMCPropertyTypeBool:
+        case kOXTPropertyTypeMixedBool:
+        case kOXTPropertyTypeBool:
         {
             bool t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeBool, &t_value);
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeBool, &t_value);
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, bool))prop -> setter)(ctxt, mark, t_value);
+                ((void(*)(OXTExecContext&, void *, bool))prop -> setter)(ctxt, mark, t_value);
         }
             break;
             
-        case kMCPropertyTypeMixedInt16:
-        case kMCPropertyTypeInt16:
+        case kOXTPropertyTypeMixedInt16:
+        case kOXTPropertyTypeInt16:
         {
             integer_t t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeInt, &t_value);
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeInt, &t_value);
             // OXT-Beyond: this error comes first also for a value that is no
             //   number (here and for the four types like it below). t_value is
             //   not set then, and whether the script got it was decided by
@@ -1261,139 +1261,139 @@ void MCExecStoreProperty(MCExecContext& ctxt, const MCPropertyInfo *prop, void *
             if (ctxt . HasError() || t_value < -32768 || t_value > 32767)
                 ctxt . LegacyThrow(EE_PROPERTY_NAN);
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, integer_t))prop -> setter)(ctxt, mark, t_value);
+                ((void(*)(OXTExecContext&, void *, integer_t))prop -> setter)(ctxt, mark, t_value);
         }
             break;
             
-        case kMCPropertyTypeInt32:
+        case kOXTPropertyTypeInt32:
         {
             integer_t t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeInt, &t_value);
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeInt, &t_value);
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, integer_t))prop -> setter)(ctxt, mark, t_value);
+                ((void(*)(OXTExecContext&, void *, integer_t))prop -> setter)(ctxt, mark, t_value);
         }
             break;
          
-        case kMCPropertyTypeMixedUInt16:
-        case kMCPropertyTypeUInt16:
+        case kOXTPropertyTypeMixedUInt16:
+        case kOXTPropertyTypeUInt16:
         {
             uinteger_t t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeUInt, &t_value);
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeUInt, &t_value);
             if (ctxt . HasError() || t_value > 65535)
                 ctxt . LegacyThrow(EE_PROPERTY_NAN);
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, uinteger_t))prop -> setter)(ctxt, mark, t_value);
+                ((void(*)(OXTExecContext&, void *, uinteger_t))prop -> setter)(ctxt, mark, t_value);
         }
             break;
             
-        case kMCPropertyTypeUInt32:
+        case kOXTPropertyTypeUInt32:
         {
             uinteger_t t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeUInt, &t_value);
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeUInt, &t_value);
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, uinteger_t))prop -> setter)(ctxt, mark, t_value);
+                ((void(*)(OXTExecContext&, void *, uinteger_t))prop -> setter)(ctxt, mark, t_value);
         }
             break;
             
-        case kMCPropertyTypeDouble:
+        case kOXTPropertyTypeDouble:
         {
             double t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeDouble, &t_value);
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeDouble, &t_value);
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, double))prop -> setter)(ctxt, mark, t_value);
+                ((void(*)(OXTExecContext&, void *, double))prop -> setter)(ctxt, mark, t_value);
         }
             break;
             
-        case kMCPropertyTypeChar:
+        case kOXTPropertyTypeChar:
         {
             char_t t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeChar, &t_value);
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeChar, &t_value);
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, char_t))prop -> setter)(ctxt, mark, t_value);
+                ((void(*)(OXTExecContext&, void *, char_t))prop -> setter)(ctxt, mark, t_value);
         }
             break;
             
-        case kMCPropertyTypeString:
+        case kOXTPropertyTypeString:
         {
-            MCAutoStringRef t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeStringRef, &(&t_value));
+            OXTAutoStringRef t_value;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeStringRef, &(&t_value));
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, MCStringRef))prop -> setter)(ctxt, mark, *t_value);
+                ((void(*)(OXTExecContext&, void *, OXTStringRef))prop -> setter)(ctxt, mark, *t_value);
         }
             break;
             
-        case kMCPropertyTypeBinaryString:
+        case kOXTPropertyTypeBinaryString:
         {
-            MCAutoDataRef t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeDataRef, &(&t_value));
+            OXTAutoDataRef t_value;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeDataRef, &(&t_value));
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, MCDataRef))prop -> setter)(ctxt, mark, *t_value);
+                ((void(*)(OXTExecContext&, void *, OXTDataRef))prop -> setter)(ctxt, mark, *t_value);
         }
             break;
             
-        case kMCPropertyTypeName:
+        case kOXTPropertyTypeName:
         {
-            MCNewAutoNameRef t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeNameRef, &(&t_value));
+            OXTNewAutoNameRef t_value;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeNameRef, &(&t_value));
             if (!ctxt.HasError())
-                ((void(*)(MCExecContext&, void *, MCNameRef))prop->setter)(ctxt, mark, *t_value);
+                ((void(*)(OXTExecContext&, void *, OXTNameRef))prop->setter)(ctxt, mark, *t_value);
         }
             break;
             
-        case kMCPropertyTypeColor:
+        case kOXTPropertyTypeColor:
         {
-            MCColor t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeColor, &t_value);
+            OXTColor t_value;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeColor, &t_value);
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, MCColor))prop -> setter)(ctxt, mark, t_value);
+                ((void(*)(OXTExecContext&, void *, OXTColor))prop -> setter)(ctxt, mark, t_value);
         }
             break;
             
-        case kMCPropertyTypeRectangle:
+        case kOXTPropertyTypeRectangle:
         {
-            MCRectangle t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeRectangle, &t_value);
+            OXTRectangle t_value;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeRectangle, &t_value);
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, MCRectangle))prop -> setter)(ctxt, mark, t_value);
+                ((void(*)(OXTExecContext&, void *, OXTRectangle))prop -> setter)(ctxt, mark, t_value);
         }
             break;
             
-        case kMCPropertyTypeRectangle32:
-            MCExecStoreRectangle32Property(ctxt, prop, mark, p_value);
+        case kOXTPropertyTypeRectangle32:
+            OXTExecStoreRectangle32Property(ctxt, prop, mark, p_value);
             break;
             
-        case kMCPropertyTypePoint:
+        case kOXTPropertyTypePoint:
         {
-            MCPoint t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypePoint, &t_value);
+            OXTPoint t_value;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypePoint, &t_value);
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, MCPoint))prop -> setter)(ctxt, mark, t_value);
+                ((void(*)(OXTExecContext&, void *, OXTPoint))prop -> setter)(ctxt, mark, t_value);
         }
             break;
             
-        case kMCPropertyTypeInt16X2:
+        case kOXTPropertyTypeInt16X2:
         {
             int2 a, b;
-            MCAutoStringRef t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeStringRef, &(&t_value));
-            if (!MCU_stoi2x2(*t_value, a, b))
+            OXTAutoStringRef t_value;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeStringRef, &(&t_value));
+            if (!OXTU_stoi2x2(*t_value, a, b))
                 ctxt . LegacyThrow(EE_PROPERTY_NOTAINTPAIR);
             if (!ctxt . HasError())
             {
                 integer_t t_int_value[2];
                 t_int_value[0] = a;
                 t_int_value[1] = b;
-                ((void(*)(MCExecContext&, void *, integer_t[2]))prop -> setter)(ctxt, mark, t_int_value);
+                ((void(*)(OXTExecContext&, void *, integer_t[2]))prop -> setter)(ctxt, mark, t_int_value);
             }
         }
             break;
             
-        case kMCPropertyTypeInt16X4:
+        case kOXTPropertyTypeInt16X4:
         {
             int2 a, b, c, d;
-            MCAutoStringRef t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeStringRef, &(&t_value));
-            if (!MCU_stoi2x4(*t_value, a, b, c, d))
+            OXTAutoStringRef t_value;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeStringRef, &(&t_value));
+            if (!OXTU_stoi2x4(*t_value, a, b, c, d))
                 ctxt . LegacyThrow(EE_PROPERTY_NOTAINTQUAD);
             if (!ctxt . HasError())
             {
@@ -1402,17 +1402,17 @@ void MCExecStoreProperty(MCExecContext& ctxt, const MCPropertyInfo *prop, void *
                 t_int_value[1] = b;
                 t_int_value[2] = c;
                 t_int_value[3] = d;
-                ((void(*)(MCExecContext&, void *, integer_t[4]))prop -> setter)(ctxt, mark, t_int_value);
+                ((void(*)(OXTExecContext&, void *, integer_t[4]))prop -> setter)(ctxt, mark, t_int_value);
             }
         }
             break;
             
-        case kMCPropertyTypeInt32X4:
+        case kOXTPropertyTypeInt32X4:
         {
             int4 a, b, c, d;
-            MCAutoStringRef t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeStringRef, &(&t_value));
-            if (!MCU_stoi4x4(*t_value, a, b, c, d))
+            OXTAutoStringRef t_value;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeStringRef, &(&t_value));
+            if (!OXTU_stoi4x4(*t_value, a, b, c, d))
                 ctxt . LegacyThrow(EE_PROPERTY_NOTAINTQUAD);
             if (!ctxt . HasError())
             {
@@ -1421,378 +1421,378 @@ void MCExecStoreProperty(MCExecContext& ctxt, const MCPropertyInfo *prop, void *
                 t_int_value[1] = b;
                 t_int_value[2] = c;
                 t_int_value[3] = d;
-                ((void(*)(MCExecContext&, void *, integer_t[4]))prop -> setter)(ctxt, mark, t_int_value);
+                ((void(*)(OXTExecContext&, void *, integer_t[4]))prop -> setter)(ctxt, mark, t_int_value);
             }
         }
             break;
             
-        case kMCPropertyTypeArray:
+        case kOXTPropertyTypeArray:
         {
-            MCAutoArrayRef t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeArrayRef, &(&t_value));
+            OXTAutoArrayRef t_value;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeArrayRef, &(&t_value));
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, MCArrayRef))prop -> setter)(ctxt, mark, *t_value);
+                ((void(*)(OXTExecContext&, void *, OXTArrayRef))prop -> setter)(ctxt, mark, *t_value);
         }
             break;
             
-        case kMCPropertyTypeMixedEnum:
-        case kMCPropertyTypeEnum:
+        case kOXTPropertyTypeMixedEnum:
+        case kOXTPropertyTypeEnum:
         {
-            MCExecEnumTypeInfo *t_enum_info;
-            t_enum_info = (MCExecEnumTypeInfo *)prop -> type_info;
+            OXTExecEnumTypeInfo *t_enum_info;
+            t_enum_info = (OXTExecEnumTypeInfo *)prop -> type_info;
             
             intenum_t t_value;
-            MCExecParseEnum(ctxt, t_enum_info, p_value, t_value);
+            OXTExecParseEnum(ctxt, t_enum_info, p_value, t_value);
             
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, int))prop -> setter)(ctxt, mark, t_value);
+                ((void(*)(OXTExecContext&, void *, int))prop -> setter)(ctxt, mark, t_value);
         }
             break;
             
-        case kMCPropertyTypeMixedOptionalEnum:
-        case kMCPropertyTypeOptionalEnum:
+        case kOXTPropertyTypeMixedOptionalEnum:
+        case kOXTPropertyTypeOptionalEnum:
         {
-            MCExecEnumTypeInfo *t_enum_info;
-            t_enum_info = (MCExecEnumTypeInfo *)prop -> type_info;
+            OXTExecEnumTypeInfo *t_enum_info;
+            t_enum_info = (OXTExecEnumTypeInfo *)prop -> type_info;
 
             intenum_t t_value;
             intenum_t* t_value_ptr;
-            if (p_value . type == kMCExecValueTypeValueRef && MCValueIsEmpty(p_value . valueref_value))
+            if (p_value . type == kOXTExecValueTypeValueRef && OXTValueIsEmpty(p_value . valueref_value))
                 t_value_ptr = nil;
             else
             {
                 t_value_ptr = &t_value;
-                MCExecParseEnum(ctxt, t_enum_info, p_value, t_value);
+                OXTExecParseEnum(ctxt, t_enum_info, p_value, t_value);
             }
             
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, int*))prop -> setter)(ctxt, mark, t_value_ptr);
+                ((void(*)(OXTExecContext&, void *, int*))prop -> setter)(ctxt, mark, t_value_ptr);
         }
             break;
             
-        case kMCPropertyTypeSet:
+        case kOXTPropertyTypeSet:
         {
-            MCExecSetTypeInfo *t_seprop;
-            t_seprop = (MCExecSetTypeInfo *)(prop -> type_info);
+            OXTExecSetTypeInfo *t_seprop;
+            t_seprop = (OXTExecSetTypeInfo *)(prop -> type_info);
             intset_t t_value;
-            MCExecParseSet(ctxt, t_seprop, p_value, t_value);
-            ((void(*)(MCExecContext&, void *, unsigned int))prop -> setter)(ctxt, mark, t_value);
+            OXTExecParseSet(ctxt, t_seprop, p_value, t_value);
+            ((void(*)(OXTExecContext&, void *, unsigned int))prop -> setter)(ctxt, mark, t_value);
         }
             break;
             
-        case kMCPropertyTypeMixedCustom:
-        case kMCPropertyTypeCustom:
+        case kOXTPropertyTypeMixedCustom:
+        case kOXTPropertyTypeCustom:
         {
-            MCExecCustomTypeInfo *t_custom_info;
-            t_custom_info = (MCExecCustomTypeInfo *)(prop -> type_info);
+            OXTExecCustomTypeInfo *t_custom_info;
+            t_custom_info = (OXTExecCustomTypeInfo *)(prop -> type_info);
             
-            MCAssert(t_custom_info -> size <= 64);
+            OXTAssert(t_custom_info -> size <= 64);
             
-            MCAutoStringRef t_input_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeStringRef, &(&t_input_value));
+            OXTAutoStringRef t_input_value;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeStringRef, &(&t_input_value));
             
             char t_value[64];
-            ((MCExecCustomTypeParseProc)t_custom_info -> parse)(ctxt, *t_input_value, t_value);
+            ((OXTExecCustomTypeParseProc)t_custom_info -> parse)(ctxt, *t_input_value, t_value);
             if (!ctxt . HasError())
             {
-                ((void(*)(MCExecContext&, void *, void *))prop -> setter)(ctxt, mark, t_value);
-                ((MCExecCustomTypeFreeProc)t_custom_info -> free)(ctxt, t_value);
+                ((void(*)(OXTExecContext&, void *, void *))prop -> setter)(ctxt, mark, t_value);
+                ((OXTExecCustomTypeFreeProc)t_custom_info -> free)(ctxt, t_value);
             }
         }
             break;
             
-        case kMCPropertyTypeMixedOptionalBool:
-        case kMCPropertyTypeOptionalBool:
+        case kOXTPropertyTypeMixedOptionalBool:
+        case kOXTPropertyTypeOptionalBool:
         {
             bool t_value;
             bool *t_value_ptr;
-            if (p_value . type == kMCExecValueTypeValueRef && MCValueIsEmpty(p_value . valueref_value))
+            if (p_value . type == kOXTExecValueTypeValueRef && OXTValueIsEmpty(p_value . valueref_value))
                 t_value_ptr = nil;
             else
             {
                 t_value_ptr = &t_value;
-                MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeBool, &t_value);
+                OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeBool, &t_value);
             }
             
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, bool*))prop -> setter)(ctxt, mark, t_value_ptr);
+                ((void(*)(OXTExecContext&, void *, bool*))prop -> setter)(ctxt, mark, t_value_ptr);
         }
             break;
             
-        case kMCPropertyTypeMixedOptionalUInt8:
-        case kMCPropertyTypeOptionalUInt8:
+        case kOXTPropertyTypeMixedOptionalUInt8:
+        case kOXTPropertyTypeOptionalUInt8:
         {
             uinteger_t t_value;
             uinteger_t *t_value_ptr;
-            if (p_value . type == kMCExecValueTypeValueRef && MCValueIsEmpty(p_value . valueref_value))
+            if (p_value . type == kOXTExecValueTypeValueRef && OXTValueIsEmpty(p_value . valueref_value))
                 t_value_ptr = nil;
             else
             {
                 t_value_ptr = &t_value;
-                MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeUInt, &t_value);
+                OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeUInt, &t_value);
                 if (ctxt . HasError() || t_value > 255)
                     ctxt . LegacyThrow(EE_PROPERTY_NAN);
             }
             
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, uinteger_t*))prop -> setter)(ctxt, mark, t_value_ptr);
+                ((void(*)(OXTExecContext&, void *, uinteger_t*))prop -> setter)(ctxt, mark, t_value_ptr);
         }
             break;
             
-        case kMCPropertyTypeMixedOptionalInt16:
-        case kMCPropertyTypeOptionalInt16:
+        case kOXTPropertyTypeMixedOptionalInt16:
+        case kOXTPropertyTypeOptionalInt16:
         {
             integer_t t_value;
             integer_t *t_value_ptr;
-            if (p_value . type == kMCExecValueTypeValueRef && MCValueIsEmpty(p_value . valueref_value))
+            if (p_value . type == kOXTExecValueTypeValueRef && OXTValueIsEmpty(p_value . valueref_value))
                 t_value_ptr = nil;
             else
             {
                 t_value_ptr = &t_value;
-                MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeInt, &t_value);
+                OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeInt, &t_value);
                 if (ctxt . HasError() || t_value < -32768 || t_value > 32767)
                     ctxt . LegacyThrow(EE_PROPERTY_NAN);
             }
             
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, integer_t*))prop -> setter)(ctxt, mark, t_value_ptr);
+                ((void(*)(OXTExecContext&, void *, integer_t*))prop -> setter)(ctxt, mark, t_value_ptr);
         }
             break;
             
-        case kMCPropertyTypeMixedOptionalUInt16:
-        case kMCPropertyTypeOptionalUInt16:
+        case kOXTPropertyTypeMixedOptionalUInt16:
+        case kOXTPropertyTypeOptionalUInt16:
         {
             uinteger_t t_value;
             uinteger_t *t_value_ptr;
-            if (p_value . type == kMCExecValueTypeValueRef && MCValueIsEmpty(p_value . valueref_value))
+            if (p_value . type == kOXTExecValueTypeValueRef && OXTValueIsEmpty(p_value . valueref_value))
                 t_value_ptr = nil;
             else
             {
                 t_value_ptr = &t_value;
-                MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeUInt, &t_value);
+                OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeUInt, &t_value);
                 if (ctxt . HasError() || t_value > 65535)
                     ctxt . LegacyThrow(EE_PROPERTY_NAN);
             }
             
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, uinteger_t*))prop -> setter)(ctxt, mark, t_value_ptr);
+                ((void(*)(OXTExecContext&, void *, uinteger_t*))prop -> setter)(ctxt, mark, t_value_ptr);
         }
             break;
             
-        case kMCPropertyTypeMixedOptionalUInt32:
-        case kMCPropertyTypeOptionalUInt32:
+        case kOXTPropertyTypeMixedOptionalUInt32:
+        case kOXTPropertyTypeOptionalUInt32:
         {
             uinteger_t t_value;
             uinteger_t *t_value_ptr;
-            if (p_value . type == kMCExecValueTypeValueRef && MCValueIsEmpty(p_value . valueref_value))
+            if (p_value . type == kOXTExecValueTypeValueRef && OXTValueIsEmpty(p_value . valueref_value))
                 t_value_ptr = nil;
             else
             {
                 t_value_ptr = &t_value;
-                MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeUInt, &t_value);
+                OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeUInt, &t_value);
             }
             
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, uinteger_t*))prop -> setter)(ctxt, mark, t_value_ptr);
+                ((void(*)(OXTExecContext&, void *, uinteger_t*))prop -> setter)(ctxt, mark, t_value_ptr);
         }
             break;
             
-		case kMCPropertyTypeOptionalDouble:
+		case kOXTPropertyTypeOptionalDouble:
 		{
 			double t_value;
 			double *t_value_ptr;
-			if (p_value . type == kMCExecValueTypeValueRef && MCValueIsEmpty(p_value . valueref_value))
+			if (p_value . type == kOXTExecValueTypeValueRef && OXTValueIsEmpty(p_value . valueref_value))
 				t_value_ptr = nil;
 			else
 			{
 				t_value_ptr = &t_value;
-				MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeDouble, &t_value);
+				OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeDouble, &t_value);
 			}
 
 			if (!ctxt . HasError())
-				((void(*)(MCExecContext&, void *, double*))prop -> setter)(ctxt, mark, t_value_ptr);
+				((void(*)(OXTExecContext&, void *, double*))prop -> setter)(ctxt, mark, t_value_ptr);
 		}
 			break;
 
-        case kMCPropertyTypeMixedOptionalString:
-        case kMCPropertyTypeOptionalString:
+        case kOXTPropertyTypeMixedOptionalString:
+        case kOXTPropertyTypeOptionalString:
         {
-            MCAutoStringRef t_value;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeStringRef, &(&t_value));
+            OXTAutoStringRef t_value;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeStringRef, &(&t_value));
             
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, MCStringRef))prop -> setter)(ctxt, mark, *t_value);
+                ((void(*)(OXTExecContext&, void *, OXTStringRef))prop -> setter)(ctxt, mark, *t_value);
         }
             break;
             
-        case kMCPropertyTypeOptionalPoint:
+        case kOXTPropertyTypeOptionalPoint:
         {
-            MCPoint t_value;
-            MCPoint *t_value_ptr;
-            if (p_value . type == kMCExecValueTypeValueRef && MCValueIsEmpty(p_value . valueref_value))
+            OXTPoint t_value;
+            OXTPoint *t_value_ptr;
+            if (p_value . type == kOXTExecValueTypeValueRef && OXTValueIsEmpty(p_value . valueref_value))
                 t_value_ptr = nil;
             else
             {
                 t_value_ptr = &t_value;
-                MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypePoint, &t_value);
+                OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypePoint, &t_value);
             }
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, MCPoint*))prop -> setter)(ctxt, mark, t_value_ptr);
+                ((void(*)(OXTExecContext&, void *, OXTPoint*))prop -> setter)(ctxt, mark, t_value_ptr);
         }
             break;
             
-        case kMCPropertyTypeOptionalRectangle:
+        case kOXTPropertyTypeOptionalRectangle:
         {
-            MCRectangle t_value;
-            MCRectangle *t_value_ptr;
-            if (p_value . type == kMCExecValueTypeValueRef && MCValueIsEmpty(p_value . valueref_value))
+            OXTRectangle t_value;
+            OXTRectangle *t_value_ptr;
+            if (p_value . type == kOXTExecValueTypeValueRef && OXTValueIsEmpty(p_value . valueref_value))
                 t_value_ptr = nil;
             else
             {
                 t_value_ptr = &t_value;
-                MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeRectangle, &t_value);
+                OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeRectangle, &t_value);
             }
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, MCRectangle*))prop -> setter)(ctxt, mark, t_value_ptr);
+                ((void(*)(OXTExecContext&, void *, OXTRectangle*))prop -> setter)(ctxt, mark, t_value_ptr);
         }
             break;
             
-        case kMCPropertyTypeOptionalColor:
+        case kOXTPropertyTypeOptionalColor:
         {
-            MCColor t_value;
-            MCColor *t_value_ptr;
-            if (p_value . type == kMCExecValueTypeValueRef && MCValueIsEmpty(p_value . valueref_value))
+            OXTColor t_value;
+            OXTColor *t_value_ptr;
+            if (p_value . type == kOXTExecValueTypeValueRef && OXTValueIsEmpty(p_value . valueref_value))
                 t_value_ptr = nil;
             else
             {
                 t_value_ptr = &t_value;
-                MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeColor, &t_value);
+                OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeColor, &t_value);
             }
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, MCColor*))prop -> setter)(ctxt, mark, t_value_ptr);
+                ((void(*)(OXTExecContext&, void *, OXTColor*))prop -> setter)(ctxt, mark, t_value_ptr);
         }
             break;
             
-        case kMCPropertyTypeMixedItemsOfString:
-        case kMCPropertyTypeLinesOfString:
-        case kMCPropertyTypeItemsOfString:
+        case kOXTPropertyTypeMixedItemsOfString:
+        case kOXTPropertyTypeLinesOfString:
+        case kOXTPropertyTypeItemsOfString:
         {
-            MCAutoStringRef t_input;
-            MCStringRef *t_value;
+            OXTAutoStringRef t_input;
+            OXTStringRef *t_value;
             uindex_t t_count;
             // SN-2014-07-25: [[ Bug 12945 ]] Make sure not to deallocate un-allocated memory
             t_count = 0;
             
             char_t t_delimiter;
-            t_delimiter = prop -> type == kMCPropertyTypeLinesOfString ? '\n' : ',';
+            t_delimiter = prop -> type == kOXTPropertyTypeLinesOfString ? '\n' : ',';
             
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeStringRef, &(&t_input));
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeStringRef, &(&t_input));
             
-            if (!MCPropertyParseStringList(*t_input, t_delimiter, t_count, t_value))
+            if (!OXTPropertyParseStringList(*t_input, t_delimiter, t_count, t_value))
                 ctxt . LegacyThrow(EE_PROPERTY_NAS);
             
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, uindex_t, MCStringRef*))prop -> setter)(ctxt, mark, t_count, t_value);
+                ((void(*)(OXTExecContext&, void *, uindex_t, OXTStringRef*))prop -> setter)(ctxt, mark, t_count, t_value);
             
             for(uindex_t i = 0; i < t_count; i++)
-                MCValueRelease(t_value[i]);
+                OXTValueRelease(t_value[i]);
             // SN-2014-07-25: [[ Bug 12945 ]] Make sure not to deallocate un-allocated memory
             if (t_count > 0)
-                MCMemoryDeleteArray(t_value);
+                OXTMemoryDeleteArray(t_value);
         }
             break;
                       
-        case kMCPropertyTypeLinesOfLooseUInt:
-        case kMCPropertyTypeItemsOfLooseUInt:
+        case kOXTPropertyTypeLinesOfLooseUInt:
+        case kOXTPropertyTypeItemsOfLooseUInt:
         // AL-2014-09-24: [[ Bug 13529 ]] Handle mixed items of uint case
-        case kMCPropertyTypeMixedItemsOfLooseUInt:
+        case kOXTPropertyTypeMixedItemsOfLooseUInt:
         {
-            MCAutoStringRef t_input;
+            OXTAutoStringRef t_input;
             uinteger_t* t_value;
             uindex_t t_count;
             // SN-2014-07-25: [[ Bug 12945 ]] Make sure not to deallocate un-allocated memory
             t_count = 0;
             
             char_t t_delimiter;
-            t_delimiter = prop -> type == kMCPropertyTypeLinesOfLooseUInt ? '\n' : ',';
+            t_delimiter = prop -> type == kOXTPropertyTypeLinesOfLooseUInt ? '\n' : ',';
             
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeStringRef, &(&t_input));
-            if (!MCPropertyParseLooseUIntList(*t_input, t_delimiter, t_count, t_value))
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeStringRef, &(&t_input));
+            if (!OXTPropertyParseLooseUIntList(*t_input, t_delimiter, t_count, t_value))
                 ctxt . LegacyThrow(EE_PROPERTY_NAN);
             
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, uindex_t, uinteger_t*))prop -> setter)(ctxt, mark, t_count, t_value);
+                ((void(*)(OXTExecContext&, void *, uindex_t, uinteger_t*))prop -> setter)(ctxt, mark, t_count, t_value);
             
             // SN-2014-07-25: [[ Bug 12945 ]] Make sure not to deallocate un-allocated memory
             if (t_count > 0)
-                MCMemoryDeleteArray(t_value);
+                OXTMemoryDeleteArray(t_value);
         }
             break;
             
-        case kMCPropertyTypeLinesOfLooseDouble:
+        case kOXTPropertyTypeLinesOfLooseDouble:
         {
-            MCAutoStringRef t_input;
+            OXTAutoStringRef t_input;
             double* t_value;
             uindex_t t_count;
             // SN-2014-07-25: [[ Bug 12945 ]] Make sure not to deallocate un-allocated memory
             t_count = 0;
             
             char_t t_delimiter;
-            t_delimiter = prop -> type == kMCPropertyTypeLinesOfLooseDouble ? '\n' : ',';
+            t_delimiter = prop -> type == kOXTPropertyTypeLinesOfLooseDouble ? '\n' : ',';
             
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeStringRef, &(&t_input));
-            if (!MCPropertyParseLooseDoubleList(*t_input, t_delimiter, t_count, t_value))
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeStringRef, &(&t_input));
+            if (!OXTPropertyParseLooseDoubleList(*t_input, t_delimiter, t_count, t_value))
                 ctxt . LegacyThrow(EE_PROPERTY_NAN);
             
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, uindex_t, double*))prop -> setter)(ctxt, mark, t_count, t_value);
+                ((void(*)(OXTExecContext&, void *, uindex_t, double*))prop -> setter)(ctxt, mark, t_count, t_value);
             
             // SN-2014-07-25: [[ Bug 12945 ]] Make sure not to deallocate un-allocated memory
             if (t_count > 0)
-                MCMemoryDeleteArray(t_value);
+                OXTMemoryDeleteArray(t_value);
         }
             break;
             
-        case kMCPropertyTypeLinesOfPoint:
+        case kOXTPropertyTypeLinesOfPoint:
         {
-            MCAutoStringRef t_input;
-            MCPoint *t_value;
+            OXTAutoStringRef t_input;
+            OXTPoint *t_value;
             uindex_t t_count = 0;
         
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeStringRef, &(&t_input));
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeStringRef, &(&t_input));
             
-            if (!MCPropertyParsePointList(*t_input, '\n', t_count, t_value))
+            if (!OXTPropertyParsePointList(*t_input, '\n', t_count, t_value))
                 ctxt . LegacyThrow(EE_PROPERTY_NAS);
             
             if (!ctxt . HasError())
-                ((void(*)(MCExecContext&, void *, uindex_t, MCPoint*))prop -> setter)(ctxt, mark, t_count, t_value);
+                ((void(*)(OXTExecContext&, void *, uindex_t, OXTPoint*))prop -> setter)(ctxt, mark, t_count, t_value);
             
             if (t_count > 0)
-                MCMemoryDeleteArray(t_value);
+                OXTMemoryDeleteArray(t_value);
         }
             break;
             
-        case kMCPropertyTypeRecord:
+        case kOXTPropertyTypeRecord:
         {
-            ((void(*)(MCExecContext&, void *, MCExecValue))prop -> setter)(ctxt, mark, p_value);
+            ((void(*)(OXTExecContext&, void *, OXTExecValue))prop -> setter)(ctxt, mark, p_value);
         }
             break;
             
-        case kMCPropertyTypeLegacyPoints:
+        case kOXTPropertyTypeLegacyPoints:
         {
-            MCAutoStringRef t_input;
-            MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeStringRef, &(&t_input));
+            OXTAutoStringRef t_input;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeStringRef, &(&t_input));
             if (!ctxt . HasError())
             {
-                MCPoint *t_value;
+                OXTPoint *t_value;
                 uindex_t t_count;
                 t_value = nil;
                 t_count = 0;
-                MCU_parsepoints(t_value, t_count, *t_input);
+                OXTU_parsepoints(t_value, t_count, *t_input);
                 
-                ((void(*)(MCExecContext&, void *, uindex_t, MCPoint*))prop -> setter)(ctxt, mark, t_count, t_value);
+                ((void(*)(OXTExecContext&, void *, uindex_t, OXTPoint*))prop -> setter)(ctxt, mark, t_count, t_value);
                 
-                MCMemoryDeleteArray(t_value);
+                OXTMemoryDeleteArray(t_value);
             }
         }
         break;

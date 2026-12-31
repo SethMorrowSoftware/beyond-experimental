@@ -61,7 +61,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // interface-settings.h, and the lowResolutionTimers in clock.h.) They are made
 // as the engine starts and last until it ends, and the thread that runs scripts is
 // the only one that uses them.
-struct MCLegacySettings
+struct OXTLegacySettings
 {
 	// The revRuntimeBehaviour, whose bits asked for accurate conversions of
 	// Unicode (1), accurate input of it (2) and windows without it (4),
@@ -73,7 +73,7 @@ struct MCLegacySettings
 	bool blind_typing = true;
 	bool power_keys = true;
 	bool long_window_titles = false;
-	MCStringRef script_text_font = nil;
+	OXTStringRef script_text_font = nil;
 	uint2 script_text_size = 0;
 
 	// Those of MetaCard's engine for X11, for its screens of 256 colors and
@@ -82,44 +82,44 @@ struct MCLegacySettings
 	bool no_pixmaps = false;
 	uint2 sound_channel = 0;
 	bool vc_shared_memory = false;
-	MCStringRef vc_player = nil;
+	OXTStringRef vc_player = nil;
 
 	// Those of a paint tool that drew many shapes with one drag
 	bool multiple = false;
 	uint2 multi_space = 1;
 };
 
-static MCLegacySettings s_settings;
+static OXTLegacySettings s_settings;
 
-void MCLegacyInitialize(void)
+void OXTLegacyInitialize(void)
 {
-	s_settings = MCLegacySettings();
-	MCClockSetUsesLowResolutionTimers(false);
-	s_settings . script_text_font = MCValueRetain(kMCEmptyString);
+	s_settings = OXTLegacySettings();
+	OXTClockSetUsesLowResolutionTimers(false);
+	s_settings . script_text_font = OXTValueRetain(kOXTEmptyString);
 #ifdef _LINUX_DESKTOP
-	s_settings . vc_player = MCValueRetain(MCSTR("xanim"));
+	s_settings . vc_player = OXTValueRetain(OXTSTR("xanim"));
 #else
-	s_settings . vc_player = MCValueRetain(kMCEmptyString);
+	s_settings . vc_player = OXTValueRetain(kOXTEmptyString);
 #endif
 }
 
-void MCLegacyFinalize(void)
+void OXTLegacyFinalize(void)
 {
-	MCValueRelease(s_settings . script_text_font);
-	MCValueRelease(s_settings . vc_player);
-	s_settings = MCLegacySettings();
-	MCClockSetUsesLowResolutionTimers(false);
+	OXTValueRelease(s_settings . script_text_font);
+	OXTValueRelease(s_settings . vc_player);
+	s_settings = OXTLegacySettings();
+	OXTClockSetUsesLowResolutionTimers(false);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyExecCompactStack(MCExecContext& ctxt, MCStack *p_stack)
+void OXTLegacyExecCompactStack(OXTExecContext& ctxt, OXTStack *p_stack)
 {
 	p_stack->compact();
 }
 
 
-void MCLegacyEvalHasMemory(MCExecContext& ctxt, uinteger_t p_bytes, bool& r_bool)
+void OXTLegacyEvalHasMemory(OXTExecContext& ctxt, uinteger_t p_bytes, bool& r_bool)
 {
 	char *t_buffer = nil;
 	r_bool = nil != (t_buffer = (char*)malloc(p_bytes));
@@ -128,87 +128,87 @@ void MCLegacyEvalHasMemory(MCExecContext& ctxt, uinteger_t p_bytes, bool& r_bool
 
 //////////
 
-void MCLegacyEvalHeapSpace(MCExecContext& ctxt, integer_t& r_bytes)
+void OXTLegacyEvalHeapSpace(OXTExecContext& ctxt, integer_t& r_bytes)
 {
 	r_bytes = HEAP_SPACE;
 }
 
 //////////
 
-void MCLegacyEvalStackSpace(MCExecContext& ctxt, integer_t& r_bytes)
+void OXTLegacyEvalStackSpace(OXTExecContext& ctxt, integer_t& r_bytes)
 {
 	r_bytes = STACK_SPACE;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyEvalIsNumber(MCExecContext& ctxt, MCStringRef p_string, bool& r_bool)
+void OXTLegacyEvalIsNumber(OXTExecContext& ctxt, OXTStringRef p_string, bool& r_bool)
 {
 	real64_t t_real;
-	r_bool = MCTypeConvertStringToReal(p_string, t_real);
+	r_bool = OXTTypeConvertStringToReal(p_string, t_real);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyEvalLicensed(MCExecContext& ctxt, bool& r_licensed)
+void OXTLegacyEvalLicensed(OXTExecContext& ctxt, bool& r_licensed)
 {
-	r_licensed = MCModeGetLicensed();
+	r_licensed = OXTModeGetLicensed();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyEvalMenus(MCExecContext& ctxt, MCStringRef& r_string)
+void OXTLegacyEvalMenus(OXTExecContext& ctxt, OXTStringRef& r_string)
 {
-	r_string = MCValueRetain(kMCEmptyString);
+	r_string = OXTValueRetain(kOXTEmptyString);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyEvalScreenType(MCExecContext& ctxt, MCNameRef& r_name)
+void OXTLegacyEvalScreenType(OXTExecContext& ctxt, OXTNameRef& r_name)
 {
-	switch (MCscreen->getvclass())
+	switch (OXTscreen->getvclass())
 	{
 	case StaticGray:
-		r_name = MCValueRetain(MCN_staticgray);
+		r_name = OXTValueRetain(OXTN_staticgray);
 		break;
 	case GrayScale:
-		r_name = MCValueRetain(MCN_grayscale);
+		r_name = OXTValueRetain(OXTN_grayscale);
 		break;
 	case StaticColor:
-		r_name = MCValueRetain(MCN_staticcolor);
+		r_name = OXTValueRetain(OXTN_staticcolor);
 		break;
 	case PseudoColor:
-		r_name = MCValueRetain(MCN_pseudocolor);
+		r_name = OXTValueRetain(OXTN_pseudocolor);
 		break;
 	case TrueColor:
-		r_name = MCValueRetain(MCN_truecolor);
+		r_name = OXTValueRetain(OXTN_truecolor);
 		break;
 	case DirectColor:
-		r_name = MCValueRetain(MCN_directcolor);
+		r_name = OXTValueRetain(OXTN_directcolor);
 		break;
 	}
 }
 
-void MCLegacyEvalScreenVendor(MCExecContext& ctxt, MCNameRef& r_name)
+void OXTLegacyEvalScreenVendor(OXTExecContext& ctxt, OXTNameRef& r_name)
 {
-	r_name = MCValueRetain(MCscreen->getvendorname());
+	r_name = OXTValueRetain(OXTscreen->getvendorname());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyEvalSelectedButtonOf(MCExecContext& ctxt, bool p_background, integer_t p_family, MCObjectPtr p_object, MCStringRef& r_string)
+void OXTLegacyEvalSelectedButtonOf(OXTExecContext& ctxt, bool p_background, integer_t p_family, OXTObjectPtr p_object, OXTStringRef& r_string)
 {
-	MCCard *cptr;
+	OXTCard *cptr;
 
 	switch (p_object . object -> gettype())
 	{
 	case CT_CARD:
-		cptr = (MCCard *)p_object . object;
+		cptr = (OXTCard *)p_object . object;
 		break;
 	case CT_STACK:
 		{
-			MCStack *sptr = (MCStack *)p_object . object;
-			cptr = sptr->getchild(CT_THIS, kMCEmptyString, CT_CARD);
+			OXTStack *sptr = (OXTStack *)p_object . object;
+			cptr = sptr->getchild(CT_THIS, kOXTEmptyString, CT_CARD);
 		}
 		break;
 	default:
@@ -222,10 +222,10 @@ void MCLegacyEvalSelectedButtonOf(MCExecContext& ctxt, bool p_background, intege
 	ctxt.Throw();
 }
 
-void MCLegacyEvalSelectedButton(MCExecContext& ctxt, bool p_background, integer_t p_family, MCStringRef& r_string)
+void OXTLegacyEvalSelectedButton(OXTExecContext& ctxt, bool p_background, integer_t p_family, OXTStringRef& r_string)
 {
-	MCCard *cptr;
-	cptr = MCDefaultStackGet()->getchild(CT_THIS, kMCEmptyString, CT_CARD);
+	OXTCard *cptr;
+	cptr = OXTDefaultStackGet()->getchild(CT_THIS, kOXTEmptyString, CT_CARD);
 
 	if (cptr->selectedbutton(p_family, p_background, r_string))
 		return;
@@ -234,20 +234,20 @@ void MCLegacyEvalSelectedButton(MCExecContext& ctxt, bool p_background, integer_
 }
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyEvalTextHeightSum(MCExecContext& ctxt, MCObjectPtr p_object, integer_t& r_sum)
+void OXTLegacyEvalTextHeightSum(OXTExecContext& ctxt, OXTObjectPtr p_object, integer_t& r_sum)
 {
 	p_object . object -> getintprop(ctxt, 0, P_FORMATTED_HEIGHT, False, r_sum);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyEvalMenuObject(MCExecContext& ctxt, MCStringRef& r_object)
+void OXTLegacyEvalMenuObject(OXTExecContext& ctxt, OXTStringRef& r_object)
 {
-	MCObject *t_object;
-	t_object = MCMenusGetMenuObject();
+	OXTObject *t_object;
+	t_object = OXTMenusGetMenuObject();
 	if (t_object == nil)
 	{
-		r_object = (MCStringRef)MCValueRetain(kMCEmptyString);
+		r_object = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 		return;
 	}
 
@@ -256,9 +256,9 @@ void MCLegacyEvalMenuObject(MCExecContext& ctxt, MCStringRef& r_object)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyExecDoInBrowser(MCExecContext& ctxt, MCStringRef p_script)
+void OXTLegacyExecDoInBrowser(OXTExecContext& ctxt, OXTStringRef p_script)
 {
-	MCeerror -> add(EE_ENVDO_NOTSUPPORTED, 0, 0);
+	OXTeerror -> add(EE_ENVDO_NOTSUPPORTED, 0, 0);
 	ctxt . Throw();
 }
 
@@ -338,7 +338,7 @@ Set Checkpoint, Step, Step Into, Trace, Go, Trace Delay..., Abort,
 Variable Watcher, Message Watcher
 */
 
-void MCLegacyExecDoMenu(MCExecContext& ctxt, MCStringRef p_option)
+void OXTLegacyExecDoMenu(OXTExecContext& ctxt, OXTStringRef p_option)
 {
 	// OXT-Beyond: in a stack whose hyperTalkCompatible is true, doMenu is
 	//   first a message, as in HyperCard: sent to the object whose handler
@@ -348,7 +348,7 @@ void MCLegacyExecDoMenu(MCExecContext& ctxt, MCStringRef p_option)
 	//   message was in HyperCard, where lockMessages kept back only
 	//   HyperCard's own messages (openCard, closeCard...): a script that
 	//   locked them to copy and paste cards still had its doMenu handlers
-	//   see the menu items it chose. So it is dispatched (MCObject::dispatch,
+	//   see the menu items it chose. So it is dispatched (OXTObject::dispatch,
 	//   which, unlike message, does not stop at the lock), and the handlers
 	//   run with messages still locked, as HyperCard ran them; the
 	//   dispatch command would unlock them for its handlers.
@@ -359,22 +359,22 @@ void MCLegacyExecDoMenu(MCExecContext& ctxt, MCStringRef p_option)
 	//   script's own stack the default, as send does, had the HyperCard
 	//   Library's doMenu paste it, or make a "New Button", on the script's
 	//   own card instead.
-	MCObject *t_object = ctxt . GetObject();
+	OXTObject *t_object = ctxt . GetObject();
 	if (t_object != nil && t_object -> getstack() -> ishypertalkcompatible())
 	{
-		MCParameter t_item;
+		OXTParameter t_item;
 		t_item . setvalueref_argument(p_option);
 
-		MCScriptContextsEntry t_entry(ctxt);
+		OXTScriptContextsEntry t_entry(ctxt);
 		// The abort key and exit to top stop it as they stopped the message.
 		Exec_stat t_stat = ES_NOT_HANDLED;
-		if (MCscreen -> abortkey())
+		if (OXTscreen -> abortkey())
 		{
-			MCErrorsSetObject(MCObjectHandle(t_object));
+			OXTErrorsSetObject(OXTObjectHandle(t_object));
 			t_stat = ES_ERROR;
 		}
-		else if (!MCExitToTop::IsAsked())
-			t_stat = t_object -> dispatch(HT_MESSAGE, MCNAME("doMenu"), &t_item, false);
+		else if (!OXTExitToTop::IsAsked())
+			t_stat = t_object -> dispatch(HT_MESSAGE, OXTNAME("doMenu"), &t_item, false);
 
 		if (t_stat == ES_ERROR)
 		{
@@ -389,7 +389,7 @@ void MCLegacyExecDoMenu(MCExecContext& ctxt, MCStringRef p_option)
 	bool t_success = false;
 	while(size--)
 	{
-		if (MCStringIsEqualToCString(p_option, domenu_table[size].token, kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(p_option, domenu_table[size].token, kOXTCompareCaseless))
 		{
 			t_success = true;
 			break;
@@ -397,51 +397,51 @@ void MCLegacyExecDoMenu(MCExecContext& ctxt, MCStringRef p_option)
 	}
 	if (t_success)
     {
-        MCAutoStringRef t_command;
-        /* UNCHECKED */ MCStringCreateWithCString(domenu_table[size].command, &t_command);
+        OXTAutoStringRef t_command;
+        /* UNCHECKED */ OXTStringCreateWithCString(domenu_table[size].command, &t_command);
 		ctxt . GetObject()->domess(*t_command);
     }
 	else
 	{
-		MCAutoStringRef t_result;
-		MCStringFormat(&t_result, "doMenu \"%@\" not implemented", p_option);
+		OXTAutoStringRef t_result;
+		OXTStringFormat(&t_result, "doMenu \"%@\" not implemented", p_option);
 		ctxt . SetTheResultToValue(*t_result);
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyExecLockColormap(MCExecContext& ctxt)
+void OXTLegacyExecLockColormap(OXTExecContext& ctxt)
 {
 	s_settings . colormap_locked = true;
 }
 
-void MCLegacyExecUnlockColormap(MCExecContext& ctxt)
+void OXTLegacyExecUnlockColormap(OXTExecContext& ctxt)
 {
 	s_settings . colormap_locked = false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyExecImport(MCExecContext& ctxt, MCStringRef p_filename, bool p_is_stack)
+void OXTLegacyExecImport(OXTExecContext& ctxt, OXTStringRef p_filename, bool p_is_stack)
 {
 	if (!ctxt . EnsureDiskAccessIsAllowed())
 		return;
 
-	if (!p_is_stack && MCDefaultStackGet()->islocked())
+	if (!p_is_stack && OXTDefaultStackGet()->islocked())
 	{
 		ctxt . LegacyThrow(EE_IMPORT_LOCKED);
 		return;
 	}
 
-	MCU_watchcursor(ctxt.GetObject()->getstack(), True);
+	OXTU_watchcursor(ctxt.GetObject()->getstack(), True);
     
 	IO_handle t_stream;
-	if ((t_stream = MCS_open(p_filename, kMCOpenFileModeRead, True, False, 0)) != NULL)
+	if ((t_stream = OXTS_open(p_filename, kOXTOpenFileModeRead, True, False, 0)) != NULL)
     {
         if (p_is_stack)
         {
-            MCStack *t_stack;
+            OXTStack *t_stack;
             if (hc_import(p_filename, t_stream, t_stack) == IO_NORMAL)
             {
                 t_stack->open();
@@ -453,10 +453,10 @@ void MCLegacyExecImport(MCExecContext& ctxt, MCStringRef p_filename, bool p_is_s
         }
         else
         {
-            MCEPS *eptr = new (nothrow) MCEPS;
+            OXTEPS *eptr = new (nothrow) OXTEPS;
             if (eptr->import(p_filename, t_stream))
             {
-                eptr->setparent(MCDefaultStackGet());
+                eptr->setparent(OXTDefaultStackGet());
                 eptr->attach(OP_CENTER, false);
             }
             else
@@ -466,7 +466,7 @@ void MCLegacyExecImport(MCExecContext& ctxt, MCStringRef p_filename, bool p_is_s
             }
         }
         
-        MCS_close(t_stream);
+        OXTS_close(t_stream);
     }
     else
     {
@@ -474,249 +474,249 @@ void MCLegacyExecImport(MCExecContext& ctxt, MCStringRef p_filename, bool p_is_s
 	}
 	// MW-2007-12-17: [[ Bug 266 ]] The watch cursor must be reset before we
 	//   return back to the caller.
-	MCU_unwatchcursor(ctxt . GetObject()->getstack(), True);
+	OXTU_unwatchcursor(ctxt . GetObject()->getstack(), True);
 }
 
-void MCLegacyExecImportEps(MCExecContext& ctxt, MCStringRef p_filename)
+void OXTLegacyExecImportEps(OXTExecContext& ctxt, OXTStringRef p_filename)
 {
-	MCLegacyExecImport(ctxt, p_filename, false);
+	OXTLegacyExecImport(ctxt, p_filename, false);
 }
-void MCLegacyExecImportHypercardStack(MCExecContext& ctxt, MCStringRef p_filename)
+void OXTLegacyExecImportHypercardStack(OXTExecContext& ctxt, OXTStringRef p_filename)
 {
-	MCLegacyExecImport(ctxt, p_filename, true);
+	OXTLegacyExecImport(ctxt, p_filename, true);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyGetRevRuntimeBehaviour(MCExecContext& ctxt, uinteger_t &r_value)
+void OXTLegacyGetRevRuntimeBehaviour(OXTExecContext& ctxt, uinteger_t &r_value)
 {
 	r_value = s_settings . runtime_behaviour;
 }
-void MCLegacySetRevRuntimeBehaviour(MCExecContext& ctxt, uint4 p_value)
+void OXTLegacySetRevRuntimeBehaviour(OXTExecContext& ctxt, uint4 p_value)
 {
 	s_settings . runtime_behaviour = p_value;
 }
 
-void MCLegacyGetHcImportStat(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTLegacyGetHcImportStat(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	r_value = MCValueRetain(MCHyperCardGetImportStatus());
+	r_value = OXTValueRetain(OXTHyperCardGetImportStatus());
 }
 
-void MCLegacySetHcImportStat(MCExecContext& ctxt, MCStringRef p_value)
+void OXTLegacySetHcImportStat(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-	MCHyperCardSetImportStatus(p_value);
+	OXTHyperCardSetImportStatus(p_value);
 }
 
-void MCLegacyGetScriptTextFont(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTLegacyGetScriptTextFont(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	r_value = MCValueRetain(s_settings . script_text_font);
+	r_value = OXTValueRetain(s_settings . script_text_font);
 }
 
-void MCLegacySetScriptTextFont(MCExecContext& ctxt, MCStringRef p_value)
+void OXTLegacySetScriptTextFont(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-	MCValueAssign(s_settings . script_text_font, p_value);
+	OXTValueAssign(s_settings . script_text_font, p_value);
 }
 
-void MCLegacyGetScriptTextSize(MCExecContext& ctxt, uinteger_t &r_value)
+void OXTLegacyGetScriptTextSize(OXTExecContext& ctxt, uinteger_t &r_value)
 {
 	r_value = s_settings . script_text_size;
 }
 
-void MCLegacySetScriptTextSize(MCExecContext& ctxt, uinteger_t p_value)
+void OXTLegacySetScriptTextSize(OXTExecContext& ctxt, uinteger_t p_value)
 {
 	s_settings . script_text_size = p_value;
 }
 
-void MCLegacyGetStackFiles(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTLegacyGetStackFiles(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
+	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 }
 
-void MCLegacySetStackFiles(MCExecContext& ctxt, MCStringRef p_value)
+void OXTLegacySetStackFiles(OXTExecContext& ctxt, OXTStringRef p_value)
 {
 }
 
-void MCLegacyGetMenuBar(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTLegacyGetMenuBar(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	MCGroup *t_menubar;
-	t_menubar = MCMenusGetMenubar();
+	OXTGroup *t_menubar;
+	t_menubar = OXTMenusGetMenubar();
 	if (t_menubar == nil)
-		r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
+		r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 	else
 		t_menubar -> getstringprop(ctxt, 0, P_LONG_NAME, False, r_value);
 }
 
 // SN-2014-09-01: [[ Bug 13300 ]] Updated 'set the menubar' to have a (useless) setter at the global scope
-void MCLegacySetMenuBar(MCExecContext& ctxt, MCStringRef p_value)
+void OXTLegacySetMenuBar(OXTExecContext& ctxt, OXTStringRef p_value)
 {
 }
 
-void MCLegacyGetEditMenus(MCExecContext& ctxt, bool& r_value)
+void OXTLegacyGetEditMenus(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = true;
 }
 
-void MCLegacySetEditMenus(MCExecContext& ctxt, bool p_value)
+void OXTLegacySetEditMenus(OXTExecContext& ctxt, bool p_value)
 {
 }
 
-void MCLegacyGetTextAlign(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTLegacyGetTextAlign(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
-	r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
+	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 }
 
-void MCLegacySetTextAlign(MCExecContext& ctxt, MCValueRef value)
-{
-}
-
-void MCLegacyGetTextFont(MCExecContext& ctxt, MCValueRef& r_value)
-{
-	r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
-}
-
-void MCLegacySetTextFont(MCExecContext& ctxt, MCValueRef value)
+void OXTLegacySetTextAlign(OXTExecContext& ctxt, OXTValueRef value)
 {
 }
 
-void MCLegacyGetTextHeight(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTLegacyGetTextFont(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
-	r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
+	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 }
 
-void MCLegacySetTextHeight(MCExecContext& ctxt, MCValueRef value)
-{
-}
-
-void MCLegacyGetTextSize(MCExecContext& ctxt, MCValueRef& r_value)
-{
-	r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
-}
-
-void MCLegacySetTextSize(MCExecContext& ctxt, MCValueRef value)
+void OXTLegacySetTextFont(OXTExecContext& ctxt, OXTValueRef value)
 {
 }
 
-void MCLegacyGetTextStyle(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTLegacyGetTextHeight(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
-	r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
+	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 }
 
-void MCLegacySetTextStyle(MCExecContext& ctxt, MCValueRef value)
+void OXTLegacySetTextHeight(OXTExecContext& ctxt, OXTValueRef value)
+{
+}
+
+void OXTLegacyGetTextSize(OXTExecContext& ctxt, OXTValueRef& r_value)
+{
+	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
+}
+
+void OXTLegacySetTextSize(OXTExecContext& ctxt, OXTValueRef value)
+{
+}
+
+void OXTLegacyGetTextStyle(OXTExecContext& ctxt, OXTValueRef& r_value)
+{
+	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
+}
+
+void OXTLegacySetTextStyle(OXTExecContext& ctxt, OXTValueRef value)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyGetBufferMode(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTLegacyGetBufferMode(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	if (MCStringCreateWithCString("millions", r_value))
+	if (OXTStringCreateWithCString("millions", r_value))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCLegacySetBufferMode(MCExecContext& ctxt, MCStringRef p_value)
+void OXTLegacySetBufferMode(OXTExecContext& ctxt, OXTStringRef p_value)
 {
 }
 
-void MCLegacyGetMultiEffect(MCExecContext& ctxt, bool& r_value)
+void OXTLegacyGetMultiEffect(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = false;
 }
 
-void MCLegacySetMultiEffect(MCExecContext& ctxt, bool p_value)
+void OXTLegacySetMultiEffect(OXTExecContext& ctxt, bool p_value)
 {
 }
 
-void MCLegacyGetPrintTextAlign(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTLegacyGetPrintTextAlign(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
-	r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
+	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 }
 
-void MCLegacySetPrintTextAlign(MCExecContext& ctxt, MCValueRef value)
-{
-}
-
-void MCLegacyGetPrintTextFont(MCExecContext& ctxt, MCValueRef& r_value)
-{
-	r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
-}
-
-void MCLegacySetPrintTextFont(MCExecContext& ctxt, MCValueRef value)
+void OXTLegacySetPrintTextAlign(OXTExecContext& ctxt, OXTValueRef value)
 {
 }
 
-void MCLegacyGetPrintTextHeight(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTLegacyGetPrintTextFont(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
-	r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
+	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 }
 
-void MCLegacySetPrintTextHeight(MCExecContext& ctxt, MCValueRef value)
-{
-}
-
-void MCLegacyGetPrintTextSize(MCExecContext& ctxt, MCValueRef& r_value)
-{
-	r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
-}
-
-void MCLegacySetPrintTextSize(MCExecContext& ctxt, MCValueRef value)
+void OXTLegacySetPrintTextFont(OXTExecContext& ctxt, OXTValueRef value)
 {
 }
 
-void MCLegacyGetPrintTextStyle(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTLegacyGetPrintTextHeight(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
-	r_value = (MCStringRef)MCValueRetain(kMCEmptyString);
+	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 }
 
-void MCLegacySetPrintTextStyle(MCExecContext& ctxt, MCValueRef value)
+void OXTLegacySetPrintTextHeight(OXTExecContext& ctxt, OXTValueRef value)
+{
+}
+
+void OXTLegacyGetPrintTextSize(OXTExecContext& ctxt, OXTValueRef& r_value)
+{
+	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
+}
+
+void OXTLegacySetPrintTextSize(OXTExecContext& ctxt, OXTValueRef value)
+{
+}
+
+void OXTLegacyGetPrintTextStyle(OXTExecContext& ctxt, OXTValueRef& r_value)
+{
+	r_value = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
+}
+
+void OXTLegacySetPrintTextStyle(OXTExecContext& ctxt, OXTValueRef value)
 {
 }
 
 // OXT-Beyond: these five, kept for the scripts of SuperCard, take any value,
 // true or false or not, and each keeps its own
-void MCLegacyGetEditScripts(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTLegacyGetEditScripts(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
-	r_value = MCValueRetain(kMCTrue);
+	r_value = OXTValueRetain(kOXTTrue);
 }
 
-void MCLegacySetEditScripts(MCExecContext& ctxt, MCValueRef p_value)
-{
-}
-
-void MCLegacyGetColorWorld(MCExecContext& ctxt, MCValueRef& r_value)
-{
-	r_value = MCValueRetain(MCscreen->getdepth() > 1 ? kMCTrue : kMCFalse);
-}
-
-void MCLegacySetColorWorld(MCExecContext& ctxt, MCValueRef p_value)
+void OXTLegacySetEditScripts(OXTExecContext& ctxt, OXTValueRef p_value)
 {
 }
 
-void MCLegacyGetAllowKeyInField(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTLegacyGetColorWorld(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
-	r_value = MCValueRetain(kMCTrue);
+	r_value = OXTValueRetain(OXTscreen->getdepth() > 1 ? kOXTTrue : kOXTFalse);
 }
 
-void MCLegacySetAllowKeyInField(MCExecContext& ctxt, MCValueRef p_value)
-{
-}
-
-void MCLegacyGetAllowFieldRedraw(MCExecContext& ctxt, MCValueRef& r_value)
-{
-	r_value = MCValueRetain(kMCFalse);
-}
-
-void MCLegacySetAllowFieldRedraw(MCExecContext& ctxt, MCValueRef p_value)
+void OXTLegacySetColorWorld(OXTExecContext& ctxt, OXTValueRef p_value)
 {
 }
 
-void MCLegacyGetRemapColor(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTLegacyGetAllowKeyInField(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
-	r_value = MCValueRetain(kMCTrue);
+	r_value = OXTValueRetain(kOXTTrue);
 }
 
-void MCLegacySetRemapColor(MCExecContext& ctxt, MCValueRef p_value)
+void OXTLegacySetAllowKeyInField(OXTExecContext& ctxt, OXTValueRef p_value)
+{
+}
+
+void OXTLegacyGetAllowFieldRedraw(OXTExecContext& ctxt, OXTValueRef& r_value)
+{
+	r_value = OXTValueRetain(kOXTFalse);
+}
+
+void OXTLegacySetAllowFieldRedraw(OXTExecContext& ctxt, OXTValueRef p_value)
+{
+}
+
+void OXTLegacyGetRemapColor(OXTExecContext& ctxt, OXTValueRef& r_value)
+{
+	r_value = OXTValueRetain(kOXTTrue);
+}
+
+void OXTLegacySetRemapColor(OXTExecContext& ctxt, OXTValueRef p_value)
 {
 }
 
@@ -726,176 +726,176 @@ void MCLegacySetRemapColor(MCExecContext& ctxt, MCValueRef p_value)
 //   (scripting), and its stacks test for 5 ("if the userLevel is 5 then
 //   pass doMenu") or name a button by it ("UserLevel" && the userLevel),
 //   which this engine's 8, a level no HyperCard had, made false or no such
-//   button. In a HyperCard stack (MCExecContext::IsHyperTalkCompatible) a
+//   button. In a HyperCard stack (OXTExecContext::IsHyperTalkCompatible) a
 //   userLevel above 5 reads as 5, HyperCard's highest; it is kept as it
 //   was set, which every other stack reads
-void MCLegacyGetUserLevel(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTLegacyGetUserLevel(OXTExecContext& ctxt, uinteger_t& r_value)
 {
 	r_value = s_settings . user_level;
 	if (r_value > 5 && ctxt . IsHyperTalkCompatible())
 		r_value = 5;
 }
 
-void MCLegacySetUserLevel(MCExecContext& ctxt, uinteger_t p_value)
+void OXTLegacySetUserLevel(OXTExecContext& ctxt, uinteger_t p_value)
 {
 	s_settings . user_level = p_value;
 }
 
 // The userModify is always true, whatever a script sets it to
-void MCLegacyGetUserModify(MCExecContext& ctxt, bool& r_value)
+void OXTLegacyGetUserModify(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = true;
 }
 
-void MCLegacySetUserModify(MCExecContext& ctxt, bool p_value)
+void OXTLegacySetUserModify(OXTExecContext& ctxt, bool p_value)
 {
 }
 
-void MCLegacyGetLockColormap(MCExecContext& ctxt, bool& r_value)
+void OXTLegacyGetLockColormap(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = s_settings . colormap_locked;
 }
 
-void MCLegacySetLockColormap(MCExecContext& ctxt, bool p_value)
+void OXTLegacySetLockColormap(OXTExecContext& ctxt, bool p_value)
 {
 	s_settings . colormap_locked = p_value;
 }
 
-void MCLegacyGetPrivateColors(MCExecContext& ctxt, bool& r_value)
+void OXTLegacyGetPrivateColors(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceWindowSettings() . private_colors;
+	r_value = OXTInterfaceWindowSettings() . private_colors;
 }
 
-void MCLegacySetPrivateColors(MCExecContext& ctxt, bool p_value)
+void OXTLegacySetPrivateColors(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangePrivateColors(p_value);
+	OXTInterfaceChangePrivateColors(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyGetLongWindowTitles(MCExecContext& ctxt, bool& r_value)
+void OXTLegacyGetLongWindowTitles(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = s_settings . long_window_titles;
 }
 
-void MCLegacySetLongWindowTitles(MCExecContext& ctxt, bool p_value)
+void OXTLegacySetLongWindowTitles(OXTExecContext& ctxt, bool p_value)
 {
 	s_settings . long_window_titles = p_value;
 }
 
-void MCLegacyGetBlindTyping(MCExecContext& ctxt, bool& r_value)
+void OXTLegacyGetBlindTyping(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = s_settings . blind_typing;
 }
 
-void MCLegacySetBlindTyping(MCExecContext& ctxt, bool p_value)
+void OXTLegacySetBlindTyping(OXTExecContext& ctxt, bool p_value)
 {
 	s_settings . blind_typing = p_value;
 }
 
-void MCLegacyGetPowerKeys(MCExecContext& ctxt, bool& r_value)
+void OXTLegacyGetPowerKeys(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = s_settings . power_keys;
 }
 
-void MCLegacySetPowerKeys(MCExecContext& ctxt, bool p_value)
+void OXTLegacySetPowerKeys(OXTExecContext& ctxt, bool p_value)
 {
 	s_settings . power_keys = p_value;
 }
 
-void MCLegacyGetColormap(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTLegacyGetColormap(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	if (MCStringCreateWithCString("fixed", r_value))
+	if (OXTStringCreateWithCString("fixed", r_value))
 		return;
 
 	ctxt . Throw();
 }
-void MCLegacySetColormap(MCExecContext& ctxt, MCStringRef p_value)
+void OXTLegacySetColormap(OXTExecContext& ctxt, OXTStringRef p_value)
 {
 	// NO OP
 }
 
-void MCLegacyGetNoPixmaps(MCExecContext& ctxt, bool& r_value)
+void OXTLegacyGetNoPixmaps(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = s_settings . no_pixmaps;
 }
 
-void MCLegacySetNoPixmaps(MCExecContext& ctxt, bool p_value)
+void OXTLegacySetNoPixmaps(OXTExecContext& ctxt, bool p_value)
 {
 	s_settings . no_pixmaps = p_value;
 }
 
-void MCLegacyGetLowResolutionTimers(MCExecContext& ctxt, bool& r_value)
+void OXTLegacyGetLowResolutionTimers(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCClockUsesLowResolutionTimers();
+	r_value = OXTClockUsesLowResolutionTimers();
 }
 
-void MCLegacySetLowResolutionTimers(MCExecContext& ctxt, bool p_value)
+void OXTLegacySetLowResolutionTimers(OXTExecContext& ctxt, bool p_value)
 {
-	MCClockSetUsesLowResolutionTimers(p_value);
+	OXTClockSetUsesLowResolutionTimers(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyGetVcSharedMemory(MCExecContext& ctxt, bool& r_value)
+void OXTLegacyGetVcSharedMemory(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = s_settings . vc_shared_memory;
 }
 
-void MCLegacySetVcSharedMemory(MCExecContext& ctxt, bool p_value)
+void OXTLegacySetVcSharedMemory(OXTExecContext& ctxt, bool p_value)
 {
 	s_settings . vc_shared_memory = p_value;
 }
 
-void MCLegacyGetVcPlayer(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTLegacyGetVcPlayer(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	r_value = MCValueRetain(s_settings . vc_player);
+	r_value = OXTValueRetain(s_settings . vc_player);
 }
 
-void MCLegacySetVcPlayer(MCExecContext& ctxt, MCStringRef p_value)
+void OXTLegacySetVcPlayer(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-	MCValueAssign(s_settings . vc_player, p_value);
+	OXTValueAssign(s_settings . vc_player, p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLegacyGetSoundChannel(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTLegacyGetSoundChannel(OXTExecContext& ctxt, uinteger_t& r_value)
 {
 	r_value = s_settings . sound_channel;
 }
 
-void MCLegacySetSoundChannel(MCExecContext& ctxt, uinteger_t p_value)
+void OXTLegacySetSoundChannel(OXTExecContext& ctxt, uinteger_t p_value)
 {
 	s_settings . sound_channel = p_value;
 }
 
 // OXT-Beyond: the lzwKey took a key that let MetaCard pack GIF files by LZW,
 // whose patents have ended. It takes any text still, and is always empty
-void MCLegacyGetLzwKey(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTLegacyGetLzwKey(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	r_value = MCValueRetain(kMCEmptyString);
+	r_value = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCLegacySetLzwKey(MCExecContext& ctxt, MCStringRef p_value)
+void OXTLegacySetLzwKey(OXTExecContext& ctxt, OXTStringRef p_value)
 {
 }
 
-void MCLegacyGetMultiple(MCExecContext& ctxt, bool& r_value)
+void OXTLegacyGetMultiple(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = s_settings . multiple;
 }
 
-void MCLegacySetMultiple(MCExecContext& ctxt, bool p_value)
+void OXTLegacySetMultiple(OXTExecContext& ctxt, bool p_value)
 {
 	s_settings . multiple = p_value;
 }
 
-void MCLegacyGetMultiSpace(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTLegacyGetMultiSpace(OXTExecContext& ctxt, uinteger_t& r_value)
 {
 	r_value = s_settings . multi_space;
 }
 
-void MCLegacySetMultiSpace(MCExecContext& ctxt, uinteger_t p_value)
+void OXTLegacySetMultiSpace(OXTExecContext& ctxt, uinteger_t p_value)
 {
 	s_settings . multi_space = p_value;
 }

@@ -46,11 +46,11 @@ extern "C" void initialise_required_weak_link_glib();
 
 void X_main_loop(void)
 {
-	while (!MCEngineIsQuitting() || MCMainLoopIsInRespring())
+	while (!OXTEngineIsQuitting() || OXTMainLoopIsInRespring())
 	{
-		if (MCMainLoopRunRespring())
+		if (OXTMainLoopRunRespring())
 			continue;
-		if (MCEngineIsQuitting())
+		if (OXTEngineIsQuitting())
 			break;
 		X_main_loop_iteration();
 	}
@@ -63,19 +63,19 @@ int platform_main(int argc, char *argv[], char *envp[])
 	// format. To do this, the system locale needs to be retrieved.
 	setlocale(LC_ALL, "");
 		
-	if (!MCInitialize())
+	if (!OXTInitialize())
 	{
 		fprintf(stderr, "Fatal: initialization failed\n");
 		exit(-1);
 	}
 	
-	if (!MCSInitialize())
+	if (!OXTSInitialize())
 	{
 		fprintf(stderr, "Fatal: platform initialization failed\n");
 		exit(-1);
 	}
 	
-	if (!MCScriptInitialize())
+	if (!OXTScriptInitialize())
 	{
 		fprintf(stderr, "Fatal: script initialization failed\n");
 		exit(-1);
@@ -84,21 +84,21 @@ int platform_main(int argc, char *argv[], char *envp[])
 	// Linux needs the platform layer to be initialised early so that it can
 	// use it to load the weakly-linked dynamic libraries that the engine
 	// depends on.
-	MCS_preinit();
+	OXTS_preinit();
 		
 	// Core initialisation complete; 
-	// This depends on libFoundation and MCsystem being initialised first
+	// This depends on libFoundation and OXTsystem being initialised first
 	initialise_required_weak_link_glib();
 	
 	// Convert the argv array to StringRefs. (An argument can be the name of a file
 	// that is not text in the encoding of the system. It has a U+FFFD for each
 	// byte that is no part of a char then, as in the files. It was no string at
 	// all, which ended the engine.)
-    MCAutoStringRefArray t_argv;
+    OXTAutoStringRefArray t_argv;
     /* UNCHECKED */ t_argv.New(argc);
 	for (int i = 0; i < argc; i++)
 	{
-        /* UNCHECKED */ MCStringCreateWithSysStringLossy(argv[i], t_argv[i]);
+        /* UNCHECKED */ OXTStringCreateWithSysStringLossy(argv[i], t_argv[i]);
 	}
 	
 	// Convert the envp array to StringRefs
@@ -107,19 +107,19 @@ int platform_main(int argc, char *argv[], char *envp[])
     int envc = 0;
     while (envp[envc] != nullptr)
         ++envc;
-    MCAutoStringRefArray t_envp;
+    OXTAutoStringRefArray t_envp;
     /* UNCHECKED */ t_envp.New(envc + 1);
     for (int i = 0; envp[i] != nullptr; ++i)
     {
-        /* UNCHECKED */ MCStringCreateWithSysStringLossy(envp[i], t_envp[i]);
+        /* UNCHECKED */ OXTStringCreateWithSysStringLossy(envp[i], t_envp[i]);
     }
 
 	// Terminate the envp array
 	t_envp[envc] = nil;
 	
-	extern int MCSystemElevatedMain(int, char* argv[]);
+	extern int OXTSystemElevatedMain(int, char* argv[]);
 	if (argc == 3&& strcmp(argv[1], "-elevated-slave") == 0)
-		return MCSystemElevatedMain(argc, argv);
+		return OXTSystemElevatedMain(argc, argv);
 	
     struct X_init_options t_options;
     t_options.argc = argc;
@@ -129,10 +129,10 @@ int platform_main(int argc, char *argv[], char *envp[])
 	if (!X_init(t_options))
     {
 		bool t_is_told;
-		MCAutoStringRef t_reason;
+		OXTAutoStringRef t_reason;
 		X_get_startup_error(&t_reason, t_is_told);
 		if (!t_is_told)
-			MCDiagnosticsWriteLine("Startup error - %@", *t_reason);
+			OXTDiagnosticsWriteLine("Startup error - %@", *t_reason);
 		
 		exit(-1);
 	}
@@ -141,8 +141,8 @@ int platform_main(int argc, char *argv[], char *envp[])
 	
 	int t_exit_code = X_close();
 
-	MCScriptFinalize();
-	MCFinalize();
+	OXTScriptFinalize();
+	OXTFinalize();
 
 	exit(t_exit_code);
 }

@@ -45,159 +45,159 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecEnumTypeElementInfo _kMCMiscStatusBarStyleElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTMiscStatusBarStyleElementInfo[] =
 {
-    { "default", kMCMiscStatusBarStyleDefault, false},
-    { "translucent", kMCMiscStatusBarStyleTranslucent, false},
-    { "opaque", kMCMiscStatusBarStyleOpaque, false},
-    { "solid", kMCMiscStatusBarStyleSolid, false}
+    { "default", kOXTMiscStatusBarStyleDefault, false},
+    { "translucent", kOXTMiscStatusBarStyleTranslucent, false},
+    { "opaque", kOXTMiscStatusBarStyleOpaque, false},
+    { "solid", kOXTMiscStatusBarStyleSolid, false}
 };
 
-static MCExecEnumTypeInfo _kMCMiscStatusBarStyleTypeInfo =
+static OXTExecEnumTypeInfo _kOXTMiscStatusBarStyleTypeInfo =
 {
     "Misc.StatusBarStyle",
-    sizeof(_kMCMiscStatusBarStyleElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCMiscStatusBarStyleElementInfo
+    sizeof(_kOXTMiscStatusBarStyleElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTMiscStatusBarStyleElementInfo
 };
 
-MCExecEnumTypeInfo* kMCMiscStatusBarStyleTypeInfo = &_kMCMiscStatusBarStyleTypeInfo;
+OXTExecEnumTypeInfo* kOXTMiscStatusBarStyleTypeInfo = &_kOXTMiscStatusBarStyleTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMiscGetDeviceToken(MCExecContext& ctxt, MCStringRef& r_token)
+void OXTMiscGetDeviceToken(OXTExecContext& ctxt, OXTStringRef& r_token)
 {
-    if(MCSystemGetDeviceToken(r_token))
+    if(OXTSystemGetDeviceToken(r_token))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscGetTrackingAuthorizationStatus(MCExecContext& ctxt, MCStringRef& r_status)
+void OXTMiscGetTrackingAuthorizationStatus(OXTExecContext& ctxt, OXTStringRef& r_status)
 {
-    if(MCSystemGetTrackingAuthorizationStatus(r_status))
+    if(OXTSystemGetTrackingAuthorizationStatus(r_status))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscGetLaunchUrl(MCExecContext& ctxt, MCStringRef& r_url)
+void OXTMiscGetLaunchUrl(OXTExecContext& ctxt, OXTStringRef& r_url)
 {
-    if(MCSystemGetLaunchUrl(r_url))
+    if(OXTSystemGetLaunchUrl(r_url))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscGetLaunchData(MCExecContext &ctxt, MCArrayRef &r_launch_data)
+void OXTMiscGetLaunchData(OXTExecContext &ctxt, OXTArrayRef &r_launch_data)
 {
-	if (MCSystemGetLaunchData(r_launch_data))
+	if (OXTSystemGetLaunchData(r_launch_data))
 		return;
 	
 	ctxt.Throw();
 }
 
-void MCMiscExecBeep(MCExecContext& ctxt, int32_t* p_number_of_times)
+void OXTMiscExecBeep(OXTExecContext& ctxt, int32_t* p_number_of_times)
 {
     int32_t t_number_of_times = 1;
     
     if (p_number_of_times != nil)
         t_number_of_times = *p_number_of_times;
     
-    if (MCSystemBeep(t_number_of_times))
+    if (OXTSystemBeep(t_number_of_times))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscExecVibrate(MCExecContext& ctxt, int32_t* p_number_of_times)
+void OXTMiscExecVibrate(OXTExecContext& ctxt, int32_t* p_number_of_times)
 {
     int32_t t_number_of_times = 1;
     
     if (p_number_of_times != nil)
         t_number_of_times = *p_number_of_times;
     
-    if (MCSystemVibrate(t_number_of_times))
+    if (OXTSystemVibrate(t_number_of_times))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscGetDeviceModel(MCExecContext& ctxt, MCStringRef& r_model)
+void OXTMiscGetDeviceModel(OXTExecContext& ctxt, OXTStringRef& r_model)
 {
-    if(MCSystemGetDeviceModel(r_model))
+    if(OXTSystemGetDeviceModel(r_model))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscGetDeviceResolution(MCExecContext& ctxt, MCStringRef& r_resolution)
+void OXTMiscGetDeviceResolution(OXTExecContext& ctxt, OXTStringRef& r_resolution)
 {
-    if(MCSystemGetDeviceResolution(r_resolution))
+    if(OXTSystemGetDeviceResolution(r_resolution))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscSetUseDeviceResolution(MCExecContext& ctxt, bool p_use_device_res, bool p_use_control_device_res)
+void OXTMiscSetUseDeviceResolution(OXTExecContext& ctxt, bool p_use_device_res, bool p_use_control_device_res)
 {
-    if (MCSystemSetDeviceUseResolution(p_use_control_device_res, p_use_control_device_res))
+    if (OXTSystemSetDeviceUseResolution(p_use_control_device_res, p_use_control_device_res))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscGetDeviceScale(MCExecContext& ctxt, real64_t& r_scale)
+void OXTMiscGetDeviceScale(OXTExecContext& ctxt, real64_t& r_scale)
 {
-    if(MCSystemGetDeviceScale(r_scale))
+    if(OXTSystemGetDeviceScale(r_scale))
         return;
     
     ctxt.Throw();
 }
 
 
-void MCMiscGetPixelDensity(MCExecContext& ctxt, real64_t& r_density)
+void OXTMiscGetPixelDensity(OXTExecContext& ctxt, real64_t& r_density)
 {
-    if (MCSystemGetPixelDensity(r_density))
+    if (OXTSystemGetPixelDensity(r_density))
         return;
 
     ctxt.Throw();
 }
 
-void MCMiscSetStatusBarStyle(MCExecContext& ctxt, intenum_t p_style)
+void OXTMiscSetStatusBarStyle(OXTExecContext& ctxt, intenum_t p_style)
 {
-    if (MCSystemSetStatusBarStyle(p_style))
-        return;
-    
-    ctxt.Throw();
-}
-
-void MCMiscExecShowStatusBar(MCExecContext& ctxt)
-{
-    if (MCSystemShowStatusBar())
+    if (OXTSystemSetStatusBarStyle(p_style))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscExecHideStatusBar(MCExecContext& ctxt)
+void OXTMiscExecShowStatusBar(OXTExecContext& ctxt)
 {
-    if (MCSystemHideStatusBar())
+    if (OXTSystemShowStatusBar())
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscSetKeyboardType(MCExecContext& ctxt, intenum_t p_keyboard_type)
+void OXTMiscExecHideStatusBar(OXTExecContext& ctxt)
 {
-    if (MCSystemSetKeyboardType(p_keyboard_type))
+    if (OXTSystemHideStatusBar())
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscSetKeyboardReturnKey(MCExecContext& ctxt, intenum_t p_keyboard_return_key)
+void OXTMiscSetKeyboardType(OXTExecContext& ctxt, intenum_t p_keyboard_type)
 {
-    if (MCSystemSetKeyboardReturnKey(p_keyboard_return_key))
+    if (OXTSystemSetKeyboardType(p_keyboard_type))
+        return;
+    
+    ctxt.Throw();
+}
+
+void OXTMiscSetKeyboardReturnKey(OXTExecContext& ctxt, intenum_t p_keyboard_return_key)
+{
+    if (OXTSystemSetKeyboardReturnKey(p_keyboard_return_key))
         return;
 
     ctxt.Throw();
@@ -205,9 +205,9 @@ void MCMiscSetKeyboardReturnKey(MCExecContext& ctxt, intenum_t p_keyboard_return
 
 static intenum_t s_current_keyboard_display = 0;
 
-void MCMiscExecSetKeyboardDisplay(MCExecContext& ctxt, intenum_t p_mode)
+void OXTMiscExecSetKeyboardDisplay(OXTExecContext& ctxt, intenum_t p_mode)
 {
-    if (MCSystemSetKeyboardDisplay(p_mode))
+    if (OXTSystemSetKeyboardDisplay(p_mode))
     {
         s_current_keyboard_display = p_mode;
         return;
@@ -216,96 +216,96 @@ void MCMiscExecSetKeyboardDisplay(MCExecContext& ctxt, intenum_t p_mode)
     ctxt.Throw();
 }
 
-void MCMiscExecGetKeyboardDisplay(MCExecContext& ctxt, intenum_t& r_mode)
+void OXTMiscExecGetKeyboardDisplay(OXTExecContext& ctxt, intenum_t& r_mode)
 {
     r_mode = s_current_keyboard_display;
 }
 
-void MCMiscGetPreferredLanguages(MCExecContext& ctxt, MCStringRef& r_languages)
+void OXTMiscGetPreferredLanguages(OXTExecContext& ctxt, OXTStringRef& r_languages)
 {
-    if (MCSystemGetPreferredLanguages(r_languages))
+    if (OXTSystemGetPreferredLanguages(r_languages))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscGetCurrentLocale(MCExecContext& ctxt, MCStringRef& r_current_locale)
+void OXTMiscGetCurrentLocale(OXTExecContext& ctxt, OXTStringRef& r_current_locale)
 {
-    if (MCSystemGetCurrentLocale(r_current_locale))
+    if (OXTSystemGetCurrentLocale(r_current_locale))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscExecClearTouches(MCExecContext& ctxt)
+void OXTMiscExecClearTouches(OXTExecContext& ctxt)
 {
-    MCscreen -> wait(1/25.0, False, False);
-    static_cast<MCScreenDC *>(MCscreen) -> clear_touches();
-    MCEventQueueClearTouches();
+    OXTscreen -> wait(1/25.0, False, False);
+    static_cast<OXTScreenDC *>(OXTscreen) -> clear_touches();
+    OXTEventQueueClearTouches();
 
     // PM-2015-03-16: [[ Bug 14333 ]] Make sure the object that triggered a mouse down msg is not focused, as this stops later mouse downs from working
-    if (MCMessagePathGetTarget())
-        MCMessagePathGetTarget() -> munfocus();
+    if (OXTMessagePathGetTarget())
+        OXTMessagePathGetTarget() -> munfocus();
 }
 
-void MCMiscGetSystemIdentifier(MCExecContext& ctxt, MCStringRef& r_identifier)
+void OXTMiscGetSystemIdentifier(OXTExecContext& ctxt, OXTStringRef& r_identifier)
 {
-    if (MCSystemGetSystemIdentifier(r_identifier))
+    if (OXTSystemGetSystemIdentifier(r_identifier))
         return;
         
     ctxt.Throw();
 }
 
-void MCMiscGetApplicationIdentifier(MCExecContext& ctxt, MCStringRef& r_identifier)
+void OXTMiscGetApplicationIdentifier(OXTExecContext& ctxt, OXTStringRef& r_identifier)
 {
-    if (MCSystemGetApplicationIdentifier(r_identifier))
+    if (OXTSystemGetApplicationIdentifier(r_identifier))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscGetIdentifierForVendor(MCExecContext& ctxt, MCStringRef& r_identifier)
+void OXTMiscGetIdentifierForVendor(OXTExecContext& ctxt, OXTStringRef& r_identifier)
 {
-    if (MCSystemGetIdentifierForVendor(r_identifier))
+    if (OXTSystemGetIdentifierForVendor(r_identifier))
         return;
     
     ctxt . Throw();
 }
 
-void MCMiscSetReachabilityTarget(MCExecContext& ctxt, MCStringRef p_hostname)
+void OXTMiscSetReachabilityTarget(OXTExecContext& ctxt, OXTStringRef p_hostname)
 {
-    if (MCSystemSetReachabilityTarget(p_hostname))
+    if (OXTSystemSetReachabilityTarget(p_hostname))
         return;
     
     ctxt.Throw();
 }
 
 
-void MCMiscGetReachabilityTarget(MCExecContext& ctxt, MCStringRef& r_hostname)
+void OXTMiscGetReachabilityTarget(OXTExecContext& ctxt, OXTStringRef& r_hostname)
 {
-    if (MCSystemGetReachabilityTarget(r_hostname))
+    if (OXTSystemGetReachabilityTarget(r_hostname))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscExecLibUrlDownloadToFile(MCExecContext& ctxt, MCStringRef p_url, MCStringRef p_filename)
+void OXTMiscExecLibUrlDownloadToFile(OXTExecContext& ctxt, OXTStringRef p_url, OXTStringRef p_filename)
 {
-    MCS_downloadurl(MCMessagePathGetTarget(), p_url, p_filename);
+    OXTS_downloadurl(OXTMessagePathGetTarget(), p_url, p_filename);
 }
 
-void MCMiscExecLibUrlSetSSLVerification(MCExecContext& ctxt, bool p_enabled)
+void OXTMiscExecLibUrlSetSSLVerification(OXTExecContext& ctxt, bool p_enabled)
 {
-    extern void MCS_seturlsslverification(bool enabled);
-    MCS_seturlsslverification(p_enabled);
+    extern void OXTS_seturlsslverification(bool enabled);
+    OXTS_seturlsslverification(p_enabled);
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////
 
 // SN-2014-12-11: [[ Merge-6.7.1-rc-4 ]]
-void MCMiscGetIsVoiceOverRunning(MCExecContext& ctxt, bool& r_is_vo_running)
+void OXTMiscGetIsVoiceOverRunning(OXTExecContext& ctxt, bool& r_is_vo_running)
 {
-    if (MCSystemGetIsVoiceOverRunning(r_is_vo_running))
+    if (OXTSystemGetIsVoiceOverRunning(r_is_vo_running))
         return;
 
     ctxt . Throw();
@@ -313,100 +313,100 @@ void MCMiscGetIsVoiceOverRunning(MCExecContext& ctxt, bool& r_is_vo_running)
 
 //////////////////////////////////////////////////////////////////////
 
-static bool is_png_data(MCStringRef p_data)
+static bool is_png_data(OXTStringRef p_data)
 {
-    MCAutoStringRef t_format;
-    MCStringCreateWithCString("\211PNG", &t_format);
-	return MCStringGetLength(p_data) > 4 && MCStringSubstringContains(p_data, MCRangeMake(0, 4), *t_format, kMCStringOptionCompareExact);
+    OXTAutoStringRef t_format;
+    OXTStringCreateWithCString("\211PNG", &t_format);
+	return OXTStringGetLength(p_data) > 4 && OXTStringSubstringContains(p_data, OXTRangeMake(0, 4), *t_format, kOXTStringOptionCompareExact);
 }
 
-static bool is_gif_data(MCStringRef p_data)
+static bool is_gif_data(OXTStringRef p_data)
 {
-    MCAutoStringRef t_format;
-    MCStringCreateWithCString("GIF8", &t_format);
-	return MCStringGetLength(p_data) > 4 && MCStringSubstringContains(p_data, MCRangeMake(0, 4), *t_format, kMCStringOptionCompareExact);
+    OXTAutoStringRef t_format;
+    OXTStringCreateWithCString("GIF8", &t_format);
+	return OXTStringGetLength(p_data) > 4 && OXTStringSubstringContains(p_data, OXTRangeMake(0, 4), *t_format, kOXTStringOptionCompareExact);
 }
 
-static bool is_jpeg_data(MCStringRef p_data)
+static bool is_jpeg_data(OXTStringRef p_data)
 {
-    MCAutoStringRef t_format;
-    MCStringCreateWithCString("\xff\xd8", &t_format);
-	return MCStringGetLength(p_data) > 2 && MCStringSubstringContains(p_data, MCRangeMake(0, 2), *t_format, kMCStringOptionCompareExact);
+    OXTAutoStringRef t_format;
+    OXTStringCreateWithCString("\xff\xd8", &t_format);
+	return OXTStringGetLength(p_data) > 2 && OXTStringSubstringContains(p_data, OXTRangeMake(0, 2), *t_format, kOXTStringOptionCompareExact);
 }
 
-void MCMiscExecExportImageToAlbum(MCExecContext& ctxt, MCStringRef p_data_or_id, MCStringRef p_file_name)
+void OXTMiscExecExportImageToAlbum(OXTExecContext& ctxt, OXTStringRef p_data_or_id, OXTStringRef p_file_name)
 {
     bool t_is_raw_data = false;
     bool t_extension_found = false;
-    MCAutoStringRef t_file_extension;
+    OXTAutoStringRef t_file_extension;
     
     // SN-2014-12-18: [[ Bug 13860 ]] Update the way images data are created.
-    MCAutoDataRef t_raw_data, t_converted_data;
-    MCAutoStringRef t_save_result;
+    OXTAutoDataRef t_raw_data, t_converted_data;
+    OXTAutoStringRef t_save_result;
     
     if (ctxt . ConvertToData(p_data_or_id, &t_converted_data))
     {
-        if (MCImageDataIsPNG(*t_converted_data))
+        if (OXTImageDataIsPNG(*t_converted_data))
         {
-            t_extension_found = MCStringCreateWithCString(".png\n", &t_file_extension);
+            t_extension_found = OXTStringCreateWithCString(".png\n", &t_file_extension);
         }
-        else if (MCImageDataIsGIF(*t_converted_data))
+        else if (OXTImageDataIsGIF(*t_converted_data))
         {
-            t_extension_found = MCStringCreateWithCString(".gif\n", &t_file_extension);
+            t_extension_found = OXTStringCreateWithCString(".gif\n", &t_file_extension);
         }
-        else if (MCImageDataIsJPEG(*t_converted_data))
+        else if (OXTImageDataIsJPEG(*t_converted_data))
         {
-            t_extension_found = MCStringCreateWithCString(".jpg\n", &t_file_extension);
+            t_extension_found = OXTStringCreateWithCString(".jpg\n", &t_file_extension);
         }
     }
     
     if (!t_extension_found)
     {
-        MCLog("Type not found");
+        OXTLog("Type not found");
 		uint4 parid;
-		MCObject *objptr;
-		MCScriptPoint sp(p_data_or_id);
+		OXTObject *objptr;
+		OXTScriptPoint sp(p_data_or_id);
 		bool t_is_object;
 		{
 			// (Only here: what goes wrong after this is told of again)
-			MCErrorsLocked t_locked;
-			MCAutoPointer<MCChunk> tchunk = new (nothrow) MCChunk(False);
+			OXTErrorsLocked t_locked;
+			OXTAutoPointer<OXTChunk> tchunk = new (nothrow) OXTChunk(False);
 			t_is_object = tchunk->parse(sp, False) == PS_NORMAL &&
 				tchunk->getobj(ctxt, objptr, parid, True);
 		}
 		if (!t_is_object)
 		{
-            MCLog("could not find image");
+            OXTLog("could not find image");
 			ctxt.SetTheResultToStaticCString("could not find image");
             return;
 		}
 		
 		if (objptr -> gettype() != CT_IMAGE)
 		{
-            MCLog("not an image");
+            OXTLog("not an image");
 			ctxt.SetTheResultToStaticCString("not an image");
             return;
 		}
 		
-		MCImage *t_image;
-		t_image = static_cast<MCImage *>(objptr);
+		OXTImage *t_image;
+		t_image = static_cast<OXTImage *>(objptr);
 		// OXT-Beyond: pixels held uncompressed are exported as they would save.
 		t_image -> ensurecompressed();
 		if (t_image -> getcompression() == F_PNG)
         {
-            /* UNCHECKED */ MCStringCreateWithCString(".png\n", &t_file_extension);
+            /* UNCHECKED */ OXTStringCreateWithCString(".png\n", &t_file_extension);
         }
         else if (t_image -> getcompression() == F_JPEG)
         {
-            /* UNCHECKED */ MCStringCreateWithCString(".jpg\n", &t_file_extension);
+            /* UNCHECKED */ OXTStringCreateWithCString(".jpg\n", &t_file_extension);
         }
         else if (t_image -> getcompression() == F_GIF)
 		{
-            /* UNCHECKED */ MCStringCreateWithCString(".gif\n", &t_file_extension);
+            /* UNCHECKED */ OXTStringCreateWithCString(".gif\n", &t_file_extension);
         }
         else
         {
-            MCLog("not a supported image");
+            OXTLog("not a supported image");
             ctxt.SetTheResultToStaticCString("not a supported format");
 			return;
 		}
@@ -422,9 +422,9 @@ void MCMiscExecExportImageToAlbum(MCExecContext& ctxt, MCStringRef p_data_or_id,
     }
     
     // SN-2014-12-18: [[ Bug 13860 ]] Parameter added in case it's a filename, not raw data, in the DataRef
-    MCSystemExportImageToAlbum(&t_save_result, *t_raw_data, p_file_name, *t_file_extension, t_is_raw_data);
+    OXTSystemExportImageToAlbum(&t_save_result, *t_raw_data, p_file_name, *t_file_extension, t_is_raw_data);
     
-    if (!MCStringIsEmpty(p_file_name))
+    if (!OXTStringIsEmpty(p_file_name))
     {
         if (*t_save_result != nil)
             ctxt.SetTheResultToValue(*t_save_result);
@@ -435,84 +435,84 @@ void MCMiscExecExportImageToAlbum(MCExecContext& ctxt, MCStringRef p_data_or_id,
         ctxt . SetTheResultToEmpty();
 }
 
-void MCMiscSetRedrawInterval(MCExecContext& ctxt, int32_t p_interval)
+void OXTMiscSetRedrawInterval(OXTExecContext& ctxt, int32_t p_interval)
 {
-    if (MCSystemSetRedrawInterval(p_interval))
+    if (OXTSystemSetRedrawInterval(p_interval))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscSetAnimateAutorotation(MCExecContext& ctxt, bool p_enabled)
+void OXTMiscSetAnimateAutorotation(OXTExecContext& ctxt, bool p_enabled)
 {
-    if (MCSystemSetAnimateAutorotation(p_enabled))
+    if (OXTSystemSetAnimateAutorotation(p_enabled))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscGetDoNotBackupFile(MCExecContext& ctxt, MCStringRef p_path, bool& r_no_backup)
+void OXTMiscGetDoNotBackupFile(OXTExecContext& ctxt, OXTStringRef p_path, bool& r_no_backup)
 {
-    if (MCSystemFileGetDoNotBackup(p_path, r_no_backup))
+    if (OXTSystemFileGetDoNotBackup(p_path, r_no_backup))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscExecRequestPermission(MCExecContext& ctxt, MCStringRef p_permission, bool& r_granted)
+void OXTMiscExecRequestPermission(OXTExecContext& ctxt, OXTStringRef p_permission, bool& r_granted)
 {
-    if (MCSystemRequestPermission(p_permission, r_granted))
+    if (OXTSystemRequestPermission(p_permission, r_granted))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscExecPermissionExists(MCExecContext& ctxt, MCStringRef p_permission, bool& r_exists)
+void OXTMiscExecPermissionExists(OXTExecContext& ctxt, OXTStringRef p_permission, bool& r_exists)
 {
-    if (MCSystemPermissionExists(p_permission, r_exists))
+    if (OXTSystemPermissionExists(p_permission, r_exists))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscExecHasPermission(MCExecContext& ctxt, MCStringRef p_permission, bool& r_permission_granted)
+void OXTMiscExecHasPermission(OXTExecContext& ctxt, OXTStringRef p_permission, bool& r_permission_granted)
 {
-    if (MCSystemHasPermission(p_permission, r_permission_granted))
+    if (OXTSystemHasPermission(p_permission, r_permission_granted))
         return;
     
     ctxt.Throw();
 }
 
 
-void MCMiscSetDoNotBackupFile(MCExecContext& ctxt, MCStringRef p_path, bool p_no_backup)
+void OXTMiscSetDoNotBackupFile(OXTExecContext& ctxt, OXTStringRef p_path, bool p_no_backup)
 {
-    if (MCSystemFileSetDoNotBackup(p_path, p_no_backup))
+    if (OXTSystemFileSetDoNotBackup(p_path, p_no_backup))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscGetFileDataProtection(MCExecContext& ctxt, MCStringRef p_path, MCStringRef& p_protection_string)
+void OXTMiscGetFileDataProtection(OXTExecContext& ctxt, OXTStringRef p_path, OXTStringRef& p_protection_string)
 {
-    if (MCSystemFileGetDataProtection(p_path, p_protection_string))
+    if (OXTSystemFileGetDataProtection(p_path, p_protection_string))
         return;
     
     ctxt.Throw();
 }
 
-void MCMiscSetFileDataProtection(MCExecContext& ctxt, MCStringRef p_path, MCStringRef p_protection_string)
+void OXTMiscSetFileDataProtection(OXTExecContext& ctxt, OXTStringRef p_path, OXTStringRef p_protection_string)
 {
-    MCAutoStringRef t_status;
-    if (MCSystemFileSetDataProtection(p_path, p_protection_string, &t_status))
+    OXTAutoStringRef t_status;
+    if (OXTSystemFileSetDataProtection(p_path, p_protection_string, &t_status))
         return;
     
     ctxt.SetTheResultToValue(* t_status);
     ctxt.Throw();
 }
 
-void MCMiscGetBuildInfo(MCExecContext& ctxt, MCStringRef p_key, MCStringRef& r_value)
+void OXTMiscGetBuildInfo(OXTExecContext& ctxt, OXTStringRef p_key, OXTStringRef& r_value)
 {
-    if(MCSystemBuildInfo(p_key, r_value))
+    if(OXTSystemBuildInfo(p_key, r_value))
         return;
     
     ctxt.Throw();
@@ -520,33 +520,33 @@ void MCMiscGetBuildInfo(MCExecContext& ctxt, MCStringRef p_key, MCStringRef& r_v
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMiscExecEnableRemoteControl(MCExecContext& ctxt)
+void OXTMiscExecEnableRemoteControl(OXTExecContext& ctxt)
 {
-    if (MCSystemEnableRemoteControl())
+    if (OXTSystemEnableRemoteControl())
         return;
     
     ctxt . Throw();
 }
 
-void MCMiscExecDisableRemoteControl(MCExecContext& ctxt)
+void OXTMiscExecDisableRemoteControl(OXTExecContext& ctxt)
 {
-    if (MCSystemDisableRemoteControl())
+    if (OXTSystemDisableRemoteControl())
         return;
     
     ctxt . Throw();
 }
 
-void MCMiscGetRemoteControlEnabled(MCExecContext& ctxt, bool& r_enabled)
+void OXTMiscGetRemoteControlEnabled(OXTExecContext& ctxt, bool& r_enabled)
 {
-    if (MCSystemGetRemoteControlEnabled(r_enabled))
+    if (OXTSystemGetRemoteControlEnabled(r_enabled))
         return;
     
     ctxt . Throw();
 }
 
-void MCMiscSetRemoteControlDisplayProperties(MCExecContext& ctxt, MCArrayRef p_props)
+void OXTMiscSetRemoteControlDisplayProperties(OXTExecContext& ctxt, OXTArrayRef p_props)
 {
-    if (MCSystemSetRemoteControlDisplayProperties(ctxt, p_props))
+    if (OXTSystemSetRemoteControlDisplayProperties(ctxt, p_props))
         return;
     
     ctxt . Throw();

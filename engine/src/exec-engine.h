@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_ENGINE__
-#define __MC_EXEC_ENGINE__
+#ifndef __OXT_EXEC_ENGINE__
+#define __OXT_EXEC_ENGINE__
 
 // Messages, stacks in use, do, wait, and what the engine says of itself.
 
@@ -29,182 +29,182 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCEngineNumberFormat;
+struct OXTEngineNumberFormat;
 
-extern MCExecCustomTypeInfo *kMCEngineNumberFormatTypeInfo;
-extern MCExecSetTypeInfo *kMCEngineSecurityCategoriesTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTEngineNumberFormatTypeInfo;
+extern OXTExecSetTypeInfo *kOXTEngineSecurityCategoriesTypeInfo;
 
-void MCEngineEvalVersion(MCExecContext& ctxt, MCNameRef& r_name);
-void MCEngineEvalBuildNumber(MCExecContext& ctxt, integer_t& r_build_number);
-void MCEngineEvalPlatform(MCExecContext& ctxt, MCNameRef& r_name);
-void MCEngineEvalEnvironment(MCExecContext& ctxt, MCNameRef& r_name);
-void MCEngineEvalMachine(MCExecContext& ctxt, MCStringRef& r_string);
-void MCEngineEvalProcessor(MCExecContext& ctxt, MCStringRef& r_string);
-void MCEngineEvalSystemVersion(MCExecContext& ctxt, MCStringRef& r_string);
+void OXTEngineEvalVersion(OXTExecContext& ctxt, OXTNameRef& r_name);
+void OXTEngineEvalBuildNumber(OXTExecContext& ctxt, integer_t& r_build_number);
+void OXTEngineEvalPlatform(OXTExecContext& ctxt, OXTNameRef& r_name);
+void OXTEngineEvalEnvironment(OXTExecContext& ctxt, OXTNameRef& r_name);
+void OXTEngineEvalMachine(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTEngineEvalProcessor(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTEngineEvalSystemVersion(OXTExecContext& ctxt, OXTStringRef& r_string);
 
-void MCEngineEvalCommandNames(MCExecContext& ctxt, MCStringRef& r_string);
-void MCEngineEvalConstantNames(MCExecContext& ctxt, MCStringRef& r_string);
-void MCEngineEvalFunctionNames(MCExecContext& ctxt, MCStringRef& r_string);
-void MCEngineEvalPropertyNames(MCExecContext& ctxt, MCStringRef& r_string);
-void MCEngineEvalGlobalNames(MCExecContext& ctxt, MCStringRef& r_string);
-void MCEngineEvalLocalNames(MCExecContext& ctxt, MCStringRef& r_string);
-void MCEngineEvalVariableNames(MCExecContext& ctxt, MCStringRef& r_string);
+void OXTEngineEvalCommandNames(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTEngineEvalConstantNames(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTEngineEvalFunctionNames(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTEngineEvalPropertyNames(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTEngineEvalGlobalNames(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTEngineEvalLocalNames(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTEngineEvalVariableNames(OXTExecContext& ctxt, OXTStringRef& r_string);
 
-void MCEngineEvalParam(MCExecContext& ctxt, integer_t p_index, MCValueRef& r_value);
-void MCEngineEvalParamCount(MCExecContext& ctxt, integer_t& r_count);
-void MCEngineEvalParams(MCExecContext& ctxt, MCStringRef& r_string);
+void OXTEngineEvalParam(OXTExecContext& ctxt, integer_t p_index, OXTValueRef& r_value);
+void OXTEngineEvalParamCount(OXTExecContext& ctxt, integer_t& r_count);
+void OXTEngineEvalParams(OXTExecContext& ctxt, OXTStringRef& r_string);
 
-void MCEngineEvalResult(MCExecContext& ctxt, MCValueRef& r_value);
+void OXTEngineEvalResult(OXTExecContext& ctxt, OXTValueRef& r_value);
 
-void MCEngineEvalBackScripts(MCExecContext& ctxt, MCStringRef& r_string);
-void MCEngineEvalFrontScripts(MCExecContext& ctxt, MCStringRef& r_string);
-void MCEngineEvalPendingMessages(MCExecContext& ctxt, MCStringRef& r_string);
-void MCEngineEvalInterrupt(MCExecContext& ctxt, bool& r_bool);
+void OXTEngineEvalBackScripts(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTEngineEvalFrontScripts(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTEngineEvalPendingMessages(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTEngineEvalInterrupt(OXTExecContext& ctxt, bool& r_bool);
 
-void MCEngineEvalMe(MCExecContext& ctxt, MCStringRef& r_string);
-void MCEngineEvalTarget(MCExecContext& ctxt, MCStringRef& r_string);
-void MCEngineEvalTargetContents(MCExecContext& ctxt, MCStringRef& r_string);
-void MCEngineEvalOwner(MCExecContext& ctxt, MCObjectPtr p_object, MCStringRef& r_string);
+void OXTEngineEvalMe(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTEngineEvalTarget(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTEngineEvalTargetContents(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTEngineEvalOwner(OXTExecContext& ctxt, OXTObjectPtr p_object, OXTStringRef& r_string);
 
-void MCEngineEvalScriptLimits(MCExecContext& ctxt, MCStringRef& r_string);
-void MCEngineEvalSysError(MCExecContext& ctxt, uinteger_t& r_error);
+void OXTEngineEvalScriptLimits(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTEngineEvalSysError(OXTExecContext& ctxt, uinteger_t& r_error);
 
-void MCEngineEvalValue(MCExecContext& ctxt, MCStringRef p_script, MCValueRef& r_value);
-void MCEngineEvalValueWithObject(MCExecContext& ctxt, MCStringRef p_script, MCObjectPtr p_object, MCValueRef& r_value);
+void OXTEngineEvalValue(OXTExecContext& ctxt, OXTStringRef p_script, OXTValueRef& r_value);
+void OXTEngineEvalValueWithObject(OXTExecContext& ctxt, OXTStringRef p_script, OXTObjectPtr p_object, OXTValueRef& r_value);
 
-bool MCEngineEvalValueAsObject(MCValueRef p_value, bool p_strict, MCObjectPtr& r_object, bool& r_parse_error);
-void MCEngineEvalValueAsObject(MCExecContext& ctxt, MCValueRef p_value, MCObjectPtr& r_object);
-void MCEngineEvalOwnerAsObject(MCExecContext& ctxt, MCObjectPtr p_object, MCObjectPtr& r_owner);
-void MCEngineEvalTemplateAsObject(MCExecContext& ctxt, uinteger_t p_template_type, MCObjectPtr& r_object);
-void MCEngineEvalMeAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCEngineEvalMenuObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCEngineEvalTargetAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCEngineEvalErrorObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
+bool OXTEngineEvalValueAsObject(OXTValueRef p_value, bool p_strict, OXTObjectPtr& r_object, bool& r_parse_error);
+void OXTEngineEvalValueAsObject(OXTExecContext& ctxt, OXTValueRef p_value, OXTObjectPtr& r_object);
+void OXTEngineEvalOwnerAsObject(OXTExecContext& ctxt, OXTObjectPtr p_object, OXTObjectPtr& r_owner);
+void OXTEngineEvalTemplateAsObject(OXTExecContext& ctxt, uinteger_t p_template_type, OXTObjectPtr& r_object);
+void OXTEngineEvalMeAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTEngineEvalMenuObjectAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTEngineEvalTargetAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTEngineEvalErrorObjectAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
 
-void MCEngineExecGet(MCExecContext& ctxt, /* take */ MCExecValue& value);
-void MCEngineExecPutIntoVariable(MCExecContext& ctxt, MCValueRef value, int where, MCVariableChunkPtr t_target);
-void MCEngineExecPutIntoVariable(MCExecContext& ctxt, MCExecValue value, int where, MCVariableChunkPtr t_target);
-void MCEngineExecPutOutput(MCExecContext& ctxt, MCStringRef value);
-void MCEngineExecPutOutputUnicode(MCExecContext& ctxt, MCDataRef value);
+void OXTEngineExecGet(OXTExecContext& ctxt, /* take */ OXTExecValue& value);
+void OXTEngineExecPutIntoVariable(OXTExecContext& ctxt, OXTValueRef value, int where, OXTVariableChunkPtr t_target);
+void OXTEngineExecPutIntoVariable(OXTExecContext& ctxt, OXTExecValue value, int where, OXTVariableChunkPtr t_target);
+void OXTEngineExecPutOutput(OXTExecContext& ctxt, OXTStringRef value);
+void OXTEngineExecPutOutputUnicode(OXTExecContext& ctxt, OXTDataRef value);
 
-void MCEngineExecDo(MCExecContext& ctxt, MCStringRef p_script, int p_line, int p_pos);
-void MCEngineExecDoInCaller(MCExecContext& ctxt, MCStringRef p_script, int p_line, int p_pos);
-void MCEngineExecInsertScriptOfObjectInto(MCExecContext& ctxt, MCObject *p_script, bool p_in_front);
-void MCEngineExecQuit(MCExecContext& ctxt, integer_t p_retcode);
+void OXTEngineExecDo(OXTExecContext& ctxt, OXTStringRef p_script, int p_line, int p_pos);
+void OXTEngineExecDoInCaller(OXTExecContext& ctxt, OXTStringRef p_script, int p_line, int p_pos);
+void OXTEngineExecInsertScriptOfObjectInto(OXTExecContext& ctxt, OXTObject *p_script, bool p_in_front);
+void OXTEngineExecQuit(OXTExecContext& ctxt, integer_t p_retcode);
 
-void MCEngineExecCancelMessage(MCExecContext& ctxt, integer_t p_id);
+void OXTEngineExecCancelMessage(OXTExecContext& ctxt, integer_t p_id);
 
-void MCEngineExecDeleteVariable(MCExecContext& ctxt, MCVarref *p_target);
-void MCEngineExecDeleteVariableChunks(MCExecContext& ctxt, MCVariableChunkPtr *chunk, uindex_t chunk_count);
+void OXTEngineExecDeleteVariable(OXTExecContext& ctxt, OXTVarref *p_target);
+void OXTEngineExecDeleteVariableChunks(OXTExecContext& ctxt, OXTVariableChunkPtr *chunk, uindex_t chunk_count);
 
-void MCEngineExecRemoveAllScriptsFrom(MCExecContext& ctxt, bool p_in_front);
-void MCEngineExecRemoveScriptOfObjectFrom(MCExecContext& ctxt, MCObject *p_script, bool p_in_front);
+void OXTEngineExecRemoveAllScriptsFrom(OXTExecContext& ctxt, bool p_in_front);
+void OXTEngineExecRemoveScriptOfObjectFrom(OXTExecContext& ctxt, OXTObject *p_script, bool p_in_front);
 
-void MCEngineExecWaitFor(MCExecContext& ctxt, double p_delay, int p_units, bool p_messages);
-void MCEngineExecWaitUntil(MCExecContext& ctxt, MCExpression *p_condition, bool p_messages);
-void MCEngineExecWaitWhile(MCExecContext& ctxt, MCExpression *p_condition, bool p_messages);
+void OXTEngineExecWaitFor(OXTExecContext& ctxt, double p_delay, int p_units, bool p_messages);
+void OXTEngineExecWaitUntil(OXTExecContext& ctxt, OXTExpression *p_condition, bool p_messages);
+void OXTEngineExecWaitWhile(OXTExecContext& ctxt, OXTExpression *p_condition, bool p_messages);
 
-void MCEngineExecStartUsingStack(MCExecContext& ctxt, MCStack *p_stack);
-void MCEngineExecStartUsingStackByName(MCExecContext& ctxt, MCStringRef p_name);
+void OXTEngineExecStartUsingStack(OXTExecContext& ctxt, OXTStack *p_stack);
+void OXTEngineExecStartUsingStackByName(OXTExecContext& ctxt, OXTStringRef p_name);
 
-void MCEngineExecStopUsingStack(MCExecContext& ctxt, MCStack *p_stack);
-void MCEngineExecStopUsingStackByName(MCExecContext& ctxt, MCStringRef p_name);
+void OXTEngineExecStopUsingStack(OXTExecContext& ctxt, OXTStack *p_stack);
+void OXTEngineExecStopUsingStackByName(OXTExecContext& ctxt, OXTStringRef p_name);
 
-void MCEngineExecDispatch(MCExecContext& ctxt, int handler_type, MCNameRef message, MCObjectPtr *target, MCParameter *params);
-void MCEngineExecSend(MCExecContext& ctxt, MCStringRef script, MCObjectPtr *target);
-void MCEngineExecSendScript(MCExecContext& ctxt, MCStringRef script, MCObjectPtr *target);
-void MCEngineExecSendInTime(MCExecContext& ctxt, MCStringRef script, MCObjectPtr target, double p_delay, int p_units);
-void MCEngineExecCall(MCExecContext& ctxt, MCStringRef script, MCObjectPtr *target);
+void OXTEngineExecDispatch(OXTExecContext& ctxt, int handler_type, OXTNameRef message, OXTObjectPtr *target, OXTParameter *params);
+void OXTEngineExecSend(OXTExecContext& ctxt, OXTStringRef script, OXTObjectPtr *target);
+void OXTEngineExecSendScript(OXTExecContext& ctxt, OXTStringRef script, OXTObjectPtr *target);
+void OXTEngineExecSendInTime(OXTExecContext& ctxt, OXTStringRef script, OXTObjectPtr target, double p_delay, int p_units);
+void OXTEngineExecCall(OXTExecContext& ctxt, OXTStringRef script, OXTObjectPtr *target);
 
-void MCEngineExecLockErrors(MCExecContext& ctxt);
-void MCEngineExecLockMessages(MCExecContext& ctxt);
+void OXTEngineExecLockErrors(OXTExecContext& ctxt);
+void OXTEngineExecLockMessages(OXTExecContext& ctxt);
 
-void MCEngineExecUnlockErrors(MCExecContext& ctxt);
-void MCEngineExecUnlockMessages(MCExecContext& ctxt);
+void OXTEngineExecUnlockErrors(OXTExecContext& ctxt);
+void OXTEngineExecUnlockMessages(OXTExecContext& ctxt);
 
-void MCEngineExecSet(MCExecContext& ctxt, MCProperty *target, MCValueRef value);
-void MCEngineExecReturn(MCExecContext& ctxt, MCValueRef value);
-void MCEngineExecReturnValue(MCExecContext& ctxt, MCValueRef value);
-void MCEngineExecReturnError(MCExecContext& ctxt, MCValueRef value);
+void OXTEngineExecSet(OXTExecContext& ctxt, OXTProperty *target, OXTValueRef value);
+void OXTEngineExecReturn(OXTExecContext& ctxt, OXTValueRef value);
+void OXTEngineExecReturnValue(OXTExecContext& ctxt, OXTValueRef value);
+void OXTEngineExecReturnError(OXTExecContext& ctxt, OXTValueRef value);
 
-void MCEngineExecLoadExtension(MCExecContext& ctxt, MCStringRef filename, MCStringRef resource_path);
-void MCEngineExecUnloadExtension(MCExecContext& ctxt, MCStringRef filename);
+void OXTEngineExecLoadExtension(OXTExecContext& ctxt, OXTStringRef filename, OXTStringRef resource_path);
+void OXTEngineExecUnloadExtension(OXTExecContext& ctxt, OXTStringRef filename);
 
-void MCEngineLoadExtensionFromData(MCExecContext& ctxt, MCDataRef p_extension_data, MCStringRef p_resource_path);
+void OXTEngineLoadExtensionFromData(OXTExecContext& ctxt, OXTDataRef p_extension_data, OXTStringRef p_resource_path);
 
-void MCEngineSetCaseSensitive(MCExecContext& ctxt, bool p_value);
-void MCEngineGetCaseSensitive(MCExecContext& ctxt, bool& r_value);
-void MCEngineSetFormSensitive(MCExecContext& ctxt, bool p_value);
-void MCEngineGetFormSensitive(MCExecContext& ctxt, bool& r_value);
-void MCEngineSetCenturyCutOff(MCExecContext& ctxt, integer_t p_value);
-void MCEngineGetCenturyCutOff(MCExecContext& ctxt, integer_t& r_value);
-void MCEngineSetConvertOctals(MCExecContext& ctxt, bool p_value);
-void MCEngineGetConvertOctals(MCExecContext& ctxt, bool& r_value);
-void MCEngineGetLegacyCharBreaks(MCExecContext& ctxt, bool& r_value);
-void MCEngineSetLegacyCharBreaks(MCExecContext& ctxt, bool p_value);
-void MCEngineSetItemDelimiter(MCExecContext& ctxt, MCStringRef p_value);
-void MCEngineGetItemDelimiter(MCExecContext& ctxt, MCStringRef& r_value);
-void MCEngineSetLineDelimiter(MCExecContext& ctxt, MCStringRef p_value);
-void MCEngineGetLineDelimiter(MCExecContext& ctxt, MCStringRef& r_value);
-void MCEngineSetColumnDelimiter(MCExecContext& ctxt, MCStringRef p_value);
-void MCEngineGetColumnDelimiter(MCExecContext& ctxt, MCStringRef& r_value);
-void MCEngineSetRowDelimiter(MCExecContext& ctxt, MCStringRef p_value);
-void MCEngineGetRowDelimiter(MCExecContext& ctxt, MCStringRef& r_value);
-void MCEngineSetWholeMatches(MCExecContext& ctxt, bool p_value);
-void MCEngineGetWholeMatches(MCExecContext& ctxt, bool& r_value);
-void MCEngineSetSequencesAsLists(MCExecContext& ctxt, bool p_value);
-void MCEngineGetSequencesAsLists(MCExecContext& ctxt, bool& r_value);
-void MCEngineSetUseSystemDate(MCExecContext& ctxt, bool p_value);
-void MCEngineGetUseSystemDate(MCExecContext& ctxt, bool& r_value);
-void MCEngineSetUseUnicode(MCExecContext& ctxt, bool p_value);
-void MCEngineGetUseUnicode(MCExecContext& ctxt, bool& r_value);
-void MCEngineSetNumberFormat(MCExecContext& ctxt, const MCEngineNumberFormat& format);
-void MCEngineGetNumberFormat(MCExecContext& ctxt, MCEngineNumberFormat& r_format);
+void OXTEngineSetCaseSensitive(OXTExecContext& ctxt, bool p_value);
+void OXTEngineGetCaseSensitive(OXTExecContext& ctxt, bool& r_value);
+void OXTEngineSetFormSensitive(OXTExecContext& ctxt, bool p_value);
+void OXTEngineGetFormSensitive(OXTExecContext& ctxt, bool& r_value);
+void OXTEngineSetCenturyCutOff(OXTExecContext& ctxt, integer_t p_value);
+void OXTEngineGetCenturyCutOff(OXTExecContext& ctxt, integer_t& r_value);
+void OXTEngineSetConvertOctals(OXTExecContext& ctxt, bool p_value);
+void OXTEngineGetConvertOctals(OXTExecContext& ctxt, bool& r_value);
+void OXTEngineGetLegacyCharBreaks(OXTExecContext& ctxt, bool& r_value);
+void OXTEngineSetLegacyCharBreaks(OXTExecContext& ctxt, bool p_value);
+void OXTEngineSetItemDelimiter(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTEngineGetItemDelimiter(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTEngineSetLineDelimiter(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTEngineGetLineDelimiter(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTEngineSetColumnDelimiter(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTEngineGetColumnDelimiter(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTEngineSetRowDelimiter(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTEngineGetRowDelimiter(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTEngineSetWholeMatches(OXTExecContext& ctxt, bool p_value);
+void OXTEngineGetWholeMatches(OXTExecContext& ctxt, bool& r_value);
+void OXTEngineSetSequencesAsLists(OXTExecContext& ctxt, bool p_value);
+void OXTEngineGetSequencesAsLists(OXTExecContext& ctxt, bool& r_value);
+void OXTEngineSetUseSystemDate(OXTExecContext& ctxt, bool p_value);
+void OXTEngineGetUseSystemDate(OXTExecContext& ctxt, bool& r_value);
+void OXTEngineSetUseUnicode(OXTExecContext& ctxt, bool p_value);
+void OXTEngineGetUseUnicode(OXTExecContext& ctxt, bool& r_value);
+void OXTEngineSetNumberFormat(OXTExecContext& ctxt, const OXTEngineNumberFormat& format);
+void OXTEngineGetNumberFormat(OXTExecContext& ctxt, OXTEngineNumberFormat& r_format);
 
 
-void MCEngineGetScriptExecutionErrors(MCExecContext& ctxt, MCStringRef &r_value);
-void MCEngineGetScriptParsingErrors(MCExecContext& ctxt, MCStringRef &r_value);
-void MCEngineGetAllowInterrupts(MCExecContext& ctxt, bool& r_value);
-void MCEngineSetAllowInterrupts(MCExecContext& ctxt, bool p_value);
-void MCEngineGetExplicitVariables(MCExecContext& ctxt, bool& r_value);
-void MCEngineSetExplicitVariables(MCExecContext& ctxt, bool p_value);
-void MCEngineGetPreserveVariables(MCExecContext& ctxt, bool& r_value);
-void MCEngineSetPreserveVariables(MCExecContext& ctxt, bool p_value);
+void OXTEngineGetScriptExecutionErrors(OXTExecContext& ctxt, OXTStringRef &r_value);
+void OXTEngineGetScriptParsingErrors(OXTExecContext& ctxt, OXTStringRef &r_value);
+void OXTEngineGetAllowInterrupts(OXTExecContext& ctxt, bool& r_value);
+void OXTEngineSetAllowInterrupts(OXTExecContext& ctxt, bool p_value);
+void OXTEngineGetExplicitVariables(OXTExecContext& ctxt, bool& r_value);
+void OXTEngineSetExplicitVariables(OXTExecContext& ctxt, bool p_value);
+void OXTEngineGetPreserveVariables(OXTExecContext& ctxt, bool& r_value);
+void OXTEngineSetPreserveVariables(OXTExecContext& ctxt, bool p_value);
 
-void MCEngineGetStackLimit(MCExecContext& ctxt, uinteger_t& r_limit);
-void MCEngineGetEffectiveStackLimit(MCExecContext& ctxt, uinteger_t& r_limit);
-void MCEngineSetStackLimit(MCExecContext& ctxt, uinteger_t limit);
+void OXTEngineGetStackLimit(OXTExecContext& ctxt, uinteger_t& r_limit);
+void OXTEngineGetEffectiveStackLimit(OXTExecContext& ctxt, uinteger_t& r_limit);
+void OXTEngineSetStackLimit(OXTExecContext& ctxt, uinteger_t limit);
 
-void MCEngineGetSecureMode(MCExecContext& ctxt, bool& r_value);
-void MCEngineSetSecureMode(MCExecContext& ctxt, bool p_value);
-void MCEngineGetSecurityCategories(MCExecContext& ctxt, intset_t& r_value);
-void MCEngineGetSecurityPermissions(MCExecContext& ctxt, intset_t& r_value);
-void MCEngineSetSecurityPermissions(MCExecContext& ctxt, intset_t p_value);
+void OXTEngineGetSecureMode(OXTExecContext& ctxt, bool& r_value);
+void OXTEngineSetSecureMode(OXTExecContext& ctxt, bool p_value);
+void OXTEngineGetSecurityCategories(OXTExecContext& ctxt, intset_t& r_value);
+void OXTEngineGetSecurityPermissions(OXTExecContext& ctxt, intset_t& r_value);
+void OXTEngineSetSecurityPermissions(OXTExecContext& ctxt, intset_t p_value);
 
-void MCEngineGetRecursionLimit(MCExecContext& ctxt, uinteger_t& r_value);
-void MCEngineSetRecursionLimit(MCExecContext& ctxt, uinteger_t p_value);
+void OXTEngineGetRecursionLimit(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTEngineSetRecursionLimit(OXTExecContext& ctxt, uinteger_t p_value);
 
-void MCEngineGetAddress(MCExecContext& ctxt, MCStringRef &r_value);
-void MCEngineGetStacksInUse(MCExecContext& ctxt, MCStringRef &r_value);
+void OXTEngineGetAddress(OXTExecContext& ctxt, OXTStringRef &r_value);
+void OXTEngineGetStacksInUse(OXTExecContext& ctxt, OXTStringRef &r_value);
 
-void MCEngineMarkVariable(MCExecContext& ctxt, MCVarref *p_variable, bool p_data, MCMarkedText& r_mark);
+void OXTEngineMarkVariable(OXTExecContext& ctxt, OXTVarref *p_variable, bool p_data, OXTMarkedText& r_mark);
 
-void MCEngineEvalRandomUuid(MCExecContext& ctxt, MCStringRef& r_uuid);
-void MCEngineEvalMD5Uuid(MCExecContext& ctxt, MCStringRef p_namespace_id, MCStringRef p_name, MCStringRef& r_uuid);
-void MCEngineEvalSHA1Uuid(MCExecContext& ctxt, MCStringRef p_namespace_id, MCStringRef p_name, MCStringRef& r_uuid);
+void OXTEngineEvalRandomUuid(OXTExecContext& ctxt, OXTStringRef& r_uuid);
+void OXTEngineEvalMD5Uuid(OXTExecContext& ctxt, OXTStringRef p_namespace_id, OXTStringRef p_name, OXTStringRef& r_uuid);
+void OXTEngineEvalSHA1Uuid(OXTExecContext& ctxt, OXTStringRef p_namespace_id, OXTStringRef p_name, OXTStringRef& r_uuid);
 
-void MCEngineGetEditionType(MCExecContext& ctxt, MCStringRef& r_edition);
+void OXTEngineGetEditionType(OXTExecContext& ctxt, OXTStringRef& r_edition);
 
-void MCEngineGetLoadedExtensions(MCExecContext& ctxt, MCProperListRef& r_extensions);
+void OXTEngineGetLoadedExtensions(OXTExecContext& ctxt, OXTProperListRef& r_extensions);
 
-bool MCEngineOpenCommandLine(int argc, MCStringRef argv[]);
-void MCEngineCloseCommandLine(void);
-void MCEngineEvalCommandName(MCExecContext& ctxt, MCStringRef& r_result);
-void MCEngineEvalCommandArguments(MCExecContext& ctxt, MCArrayRef& r_result);
-void MCEngineEvalCommandArgumentAtIndex(MCExecContext& ctxt, uinteger_t t_index, MCStringRef& r_result);
-void MCEngineGetRevLibraryMappingByKey(MCExecContext& ctxt, MCNameRef p_library, MCStringRef& r_mapping);
-void MCEngineSetRevLibraryMappingByKey(MCExecContext& ctxt, MCNameRef p_library, MCStringRef p_mapping);
+bool OXTEngineOpenCommandLine(int argc, OXTStringRef argv[]);
+void OXTEngineCloseCommandLine(void);
+void OXTEngineEvalCommandName(OXTExecContext& ctxt, OXTStringRef& r_result);
+void OXTEngineEvalCommandArguments(OXTExecContext& ctxt, OXTArrayRef& r_result);
+void OXTEngineEvalCommandArgumentAtIndex(OXTExecContext& ctxt, uinteger_t t_index, OXTStringRef& r_result);
+void OXTEngineGetRevLibraryMappingByKey(OXTExecContext& ctxt, OXTNameRef p_library, OXTStringRef& r_mapping);
+void OXTEngineSetRevLibraryMappingByKey(OXTExecContext& ctxt, OXTNameRef p_library, OXTStringRef p_mapping);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_ENGINE__
+#endif // __OXT_EXEC_ENGINE__

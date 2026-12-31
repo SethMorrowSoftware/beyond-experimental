@@ -14,6 +14,10 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 ////////////////////////////////////////////////////////////////////////////////
 //
 //  Private Header File:
@@ -24,77 +28,77 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //
 //  Changes:
 //    2009-06-24 MW Added revlet deployment option to deploy command.
-//    2009-07-12 MW Added MCIdeSign command definition.
+//    2009-07-12 MW Added OXTIdeSign command definition.
 //
 ////////////////////////////////////////////////////////////////////////////////
 
 #ifndef __IDE__
 #define __IDE__
 
-class MCIdeScriptAction : public MCStatement
+class OXTIdeScriptAction : public OXTStatement
 {
 public:
-	Parse_stat parse_target(MCScriptPoint& p_script, MCChunk*& r_target);
-	Parse_stat parse_target_range(MCScriptPoint& p_script, Chunk_term& r_type, MCExpression*& r_start, MCExpression*& r_end, MCChunk*& r_target);
+	Parse_stat parse_target(OXTScriptPoint& p_script, OXTChunk*& r_target);
+	Parse_stat parse_target_range(OXTScriptPoint& p_script, Chunk_term& r_type, OXTExpression*& r_start, OXTExpression*& r_end, OXTChunk*& r_target);
 
-    bool eval_target(MCExecContext &ctxt, MCChunk *p_target, MCField*& r_field);
-    bool eval_target_range(MCExecContext &ctxt, MCExpression *p_start, MCExpression *p_end, MCChunk *p_target, int4& r_start, int4& r_end, MCField*& r_target);
+    bool eval_target(OXTExecContext &ctxt, OXTChunk *p_target, OXTField*& r_field);
+    bool eval_target_range(OXTExecContext &ctxt, OXTExpression *p_start, OXTExpression *p_end, OXTChunk *p_target, int4& r_start, int4& r_end, OXTField*& r_target);
 };
 
-class MCIdeScriptFlush : public MCIdeScriptAction
+class OXTIdeScriptFlush : public OXTIdeScriptAction
 {
 public:
-	MCIdeScriptFlush(void);
-	virtual ~MCIdeScriptFlush(void);
+	OXTIdeScriptFlush(void);
+	virtual ~OXTIdeScriptFlush(void);
 
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 
 private:
-	MCChunk *f_target;
+	OXTChunk *f_target;
 };
 
-class MCIdeScriptColourize : public MCIdeScriptAction
+class OXTIdeScriptColourize : public OXTIdeScriptAction
 {
 public:
-	MCIdeScriptColourize(void);
-	virtual ~MCIdeScriptColourize(void);
+	OXTIdeScriptColourize(void);
+	virtual ~OXTIdeScriptColourize(void);
 
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 
-private:
-	Chunk_term f_type;
-	MCExpression *f_start;
-	MCExpression *f_end;
-	MCChunk *f_target;
-};
-
-class MCIdeScriptReplace : public MCIdeScriptAction
-{
-public:
-	MCIdeScriptReplace(void);
-	virtual ~MCIdeScriptReplace(void);
-	
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-    virtual void exec_ctxt(MCExecContext &ctxt);
-	
 private:
 	Chunk_term f_type;
-	MCExpression *f_start;
-	MCExpression *f_end;
-	MCChunk *f_target;
-	MCExpression *f_text;
+	OXTExpression *f_start;
+	OXTExpression *f_end;
+	OXTChunk *f_target;
 };
 
-class MCIdeScriptConfigure : public MCIdeScriptAction
+class OXTIdeScriptReplace : public OXTIdeScriptAction
 {
 public:
-	MCIdeScriptConfigure(void);
-	virtual ~MCIdeScriptConfigure(void);
+	OXTIdeScriptReplace(void);
+	virtual ~OXTIdeScriptReplace(void);
+	
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
+	
+private:
+	Chunk_term f_type;
+	OXTExpression *f_start;
+	OXTExpression *f_end;
+	OXTChunk *f_target;
+	OXTExpression *f_text;
+};
 
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+class OXTIdeScriptConfigure : public OXTIdeScriptAction
+{
+public:
+	OXTIdeScriptConfigure(void);
+	virtual ~OXTIdeScriptConfigure(void);
+
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 
 private:
 	enum
@@ -106,17 +110,17 @@ private:
 	};
 
 	uint4 f_type;
-	MCExpression *f_settings;
+	OXTExpression *f_settings;
 };
 
-class MCIdeScriptDescribe : public MCIdeScriptAction
+class OXTIdeScriptDescribe : public OXTIdeScriptAction
 {
 public:
-	MCIdeScriptDescribe(void);
-	virtual ~MCIdeScriptDescribe(void);
+	OXTIdeScriptDescribe(void);
+	virtual ~OXTIdeScriptDescribe(void);
 
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 
 private:
 	enum
@@ -134,101 +138,101 @@ private:
 	uint4 f_type;
 };
 
-class MCIdeScriptStrip : public MCIdeScriptAction
+class OXTIdeScriptStrip : public OXTIdeScriptAction
 {
 public:
-	MCIdeScriptStrip(void);
-	virtual ~MCIdeScriptStrip(void);
+	OXTIdeScriptStrip(void);
+	virtual ~OXTIdeScriptStrip(void);
 	
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 
 private:
 	Chunk_term f_type;
-	MCExpression *f_start;
-	MCExpression *f_end;
-	MCChunk *f_target;
+	OXTExpression *f_start;
+	OXTExpression *f_end;
+	OXTChunk *f_target;
 };
 
 // This command tokenizes the string contents of a container eliminating
 // comments and concatenating continuations. The result is a return-separated
 // list of separated phrases, each phrase consisting of a tab-separated
 // list of tokens.
-class MCIdeScriptTokenize: public MCStatement
+class OXTIdeScriptTokenize: public OXTStatement
 {
 public:
-	MCIdeScriptTokenize(void);
-	virtual ~MCIdeScriptTokenize(void);
+	OXTIdeScriptTokenize(void);
+	virtual ~OXTIdeScriptTokenize(void);
 
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 
 private:
-	MCChunk *m_script;
+	OXTChunk *m_script;
 	bool m_with_location;
 };
 
-class MCIdeScriptClassify: public MCStatement
+class OXTIdeScriptClassify: public OXTStatement
 {
 public:
-	MCIdeScriptClassify(void);
-	virtual ~MCIdeScriptClassify(void);
+	OXTIdeScriptClassify(void);
+	virtual ~OXTIdeScriptClassify(void);
 	
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 
 private:
-	MCExpression *m_script;
-	MCChunk *m_target;
+	OXTExpression *m_script;
+	OXTChunk *m_target;
 };
 
-enum MCIdeFilterControlsProperty
+enum OXTIdeFilterControlsProperty
 {
-	kMCIdeFilterPropertyNone,
-	kMCIdeFilterPropertyScriptLines,
-	kMCIdeFilterPropertyName,
-	kMCIdeFilterPropertyVisible,
-	kMCIdeFilterPropertyType,
+	kOXTIdeFilterPropertyNone,
+	kOXTIdeFilterPropertyScriptLines,
+	kOXTIdeFilterPropertyName,
+	kOXTIdeFilterPropertyVisible,
+	kOXTIdeFilterPropertyType,
 };
 
-enum MCIdeFilterControlsOperator
+enum OXTIdeFilterControlsOperator
 {
-	kMCIdeFilterOperatorNone,
-	kMCIdeFilterOperatorLessThan,
-	kMCIdeFilterOperatorLessThanOrEqual,
-	kMCIdeFilterOperatorEqual,
-	kMCIdeFilterOperatorNotEqual,
-	kMCIdeFilterOperatorGreaterThanOrEqual,
-	kMCIdeFilterOperatorGreaterThan,
-	kMCIdeFilterOperatorBeginsWith,
-	kMCIdeFilterOperatorEndsWith,
-	kMCIdeFilterOperatorContains,
+	kOXTIdeFilterOperatorNone,
+	kOXTIdeFilterOperatorLessThan,
+	kOXTIdeFilterOperatorLessThanOrEqual,
+	kOXTIdeFilterOperatorEqual,
+	kOXTIdeFilterOperatorNotEqual,
+	kOXTIdeFilterOperatorGreaterThanOrEqual,
+	kOXTIdeFilterOperatorGreaterThan,
+	kOXTIdeFilterOperatorBeginsWith,
+	kOXTIdeFilterOperatorEndsWith,
+	kOXTIdeFilterOperatorContains,
 };
 
-class MCIdeFilterControls: public MCStatement
+class OXTIdeFilterControls: public OXTStatement
 {
 public:
-	MCIdeFilterControls(void);
-	virtual ~MCIdeFilterControls(void);
+	OXTIdeFilterControls(void);
+	virtual ~OXTIdeFilterControls(void);
 	
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 
 private:
-	MCIdeFilterControlsProperty m_property;
-	MCIdeFilterControlsOperator m_operator;
-	MCExpression *m_pattern;
-	MCChunk *m_stack;
+	OXTIdeFilterControlsProperty m_property;
+	OXTIdeFilterControlsOperator m_operator;
+	OXTExpression *m_pattern;
+	OXTChunk *m_stack;
 };
 
-class MCIdeDeploy: public MCStatement
+class OXTIdeDeploy: public OXTStatement
 {
 public:
-	MCIdeDeploy(void);
-	virtual ~MCIdeDeploy(void);
+	OXTIdeDeploy(void);
+	virtual ~OXTIdeDeploy(void);
 
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-	virtual void exec_ctxt(MCExecContext& p_ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+	virtual void exec_ctxt(OXTExecContext& p_ctxt);
 
 private:
 	enum
@@ -253,17 +257,17 @@ private:
 	};
 
 	uint32_t m_platform;
-	MCExpression *m_params;
+	OXTExpression *m_params;
 };
 
-class MCIdeSign: public MCStatement
+class OXTIdeSign: public OXTStatement
 {
 public:
-	MCIdeSign(void);
-	virtual ~MCIdeSign(void);
+	OXTIdeSign(void);
+	virtual ~OXTIdeSign(void);
 
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-	virtual void exec_ctxt(MCExecContext& p_ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+	virtual void exec_ctxt(OXTExecContext& p_ctxt);
 
 private:
 	enum
@@ -275,17 +279,17 @@ private:
 	};
 
 	uint32_t m_platform;
-	MCExpression *m_params;
+	OXTExpression *m_params;
 };
 
-class MCIdeDiet: public MCStatement
+class OXTIdeDiet: public OXTStatement
 {
 public:
-	MCIdeDiet(void);
-	virtual ~MCIdeDiet(void);
+	OXTIdeDiet(void);
+	virtual ~OXTIdeDiet(void);
 
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-	virtual void exec_ctxt(MCExecContext& p_ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+	virtual void exec_ctxt(OXTExecContext& p_ctxt);
 
 private:
 	enum
@@ -297,78 +301,78 @@ private:
 	};
 
 	uint32_t m_platform;
-	MCExpression *m_params;
+	OXTExpression *m_params;
 };
 
-class MCIdeDmgDump: public MCStatement
+class OXTIdeDmgDump: public OXTStatement
 {
 public:
-	MCIdeDmgDump(void);
-	virtual ~MCIdeDmgDump(void);
+	OXTIdeDmgDump(void);
+	virtual ~OXTIdeDmgDump(void);
 
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-	virtual void exec_ctxt(MCExecContext& p_ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+	virtual void exec_ctxt(OXTExecContext& p_ctxt);
 
 private:
-	MCExpression *m_filename;
+	OXTExpression *m_filename;
 };
 
-class MCIdeDmgBuild: public MCStatement
+class OXTIdeDmgBuild: public OXTStatement
 {
 public:
-	MCIdeDmgBuild(void);
-	virtual ~MCIdeDmgBuild(void);
+	OXTIdeDmgBuild(void);
+	virtual ~OXTIdeDmgBuild(void);
 
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-	virtual void exec_ctxt(MCExecContext& p_ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+	virtual void exec_ctxt(OXTExecContext& p_ctxt);
 
 private:
-	MCExpression *m_items;
-	MCExpression *m_filename;
+	OXTExpression *m_items;
+	OXTExpression *m_filename;
 };
 
-class MCIdeExtract: public MCStatement
+class OXTIdeExtract: public OXTStatement
 {
 public:
-	MCIdeExtract(void);
-	virtual ~MCIdeExtract(void);
+	OXTIdeExtract(void);
+	virtual ~OXTIdeExtract(void);
 	
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-	virtual void exec_ctxt(MCExecContext& p_ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+	virtual void exec_ctxt(OXTExecContext& p_ctxt);
 	
 private:
-	MCExpression *m_filename;
-	MCExpression *m_segment_name;
-	MCExpression *m_section_name;
+	OXTExpression *m_filename;
+	OXTExpression *m_segment_name;
+	OXTExpression *m_section_name;
 };
 
 //////////
 
-class MCIdeSyntaxTokenize: public MCStatement
+class OXTIdeSyntaxTokenize: public OXTStatement
 {
 public:
-	MCIdeSyntaxTokenize(void);
-	virtual ~MCIdeSyntaxTokenize(void);
+	OXTIdeSyntaxTokenize(void);
+	virtual ~OXTIdeSyntaxTokenize(void);
 
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 
 private:
-	MCChunk *m_script;
+	OXTChunk *m_script;
 };
 
-class MCIdeSyntaxRecognize: public MCStatement
+class OXTIdeSyntaxRecognize: public OXTStatement
 {
 public:
-	MCIdeSyntaxRecognize(void);
-	virtual ~MCIdeSyntaxRecognize(void);
+	OXTIdeSyntaxRecognize(void);
+	virtual ~OXTIdeSyntaxRecognize(void);
 
-	virtual Parse_stat parse(MCScriptPoint& p_script);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+	virtual Parse_stat parse(OXTScriptPoint& p_script);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 
 private:
-	MCExpression *m_script;
-	MCExpression *m_language;
+	OXTExpression *m_script;
+	OXTExpression *m_language;
 };
 
 

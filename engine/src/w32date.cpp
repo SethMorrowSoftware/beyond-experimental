@@ -45,7 +45,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void tm_to_datetime(bool p_local, const struct tm& p_tm, MCDateTime& r_datetime)
+static void tm_to_datetime(bool p_local, const struct tm& p_tm, OXTDateTime& r_datetime)
 {
 	r_datetime . year = 1900 + p_tm . tm_year;
 	r_datetime . month = p_tm . tm_mon + 1;
@@ -63,7 +63,7 @@ static void tm_to_datetime(bool p_local, const struct tm& p_tm, MCDateTime& r_da
 		r_datetime . bias = 0;
 }
 
-static void datetime_to_tm(bool p_local, const MCDateTime& p_datetime, struct tm& r_tm)
+static void datetime_to_tm(bool p_local, const OXTDateTime& p_datetime, struct tm& r_tm)
 {
 	r_tm . tm_year = p_datetime . year - 1900;
 	r_tm . tm_mon = p_datetime . month - 1;
@@ -77,7 +77,7 @@ static void datetime_to_tm(bool p_local, const MCDateTime& p_datetime, struct tm
 		r_tm . tm_isdst = 0;
 }
 
-void MCS_getlocaldatetime(MCDateTime& r_datetime)
+void OXTS_getlocaldatetime(OXTDateTime& r_datetime)
 {
 	__time64_t t_time;
 	_time64(&t_time);
@@ -89,21 +89,21 @@ void MCS_getlocaldatetime(MCDateTime& r_datetime)
 }
 
 // OXT-Beyond: for "the microseconds" (osspec.h). The engine's clock
-// (MCS_time) counts with timeGetTime, in milliseconds; this reads the
+// (OXTS_time) counts with timeGetTime, in milliseconds; this reads the
 // system time instead. GetSystemTimePreciseAsFileTime (Windows 8 and later)
 // has it to a fraction of a microsecond, GetSystemTimeAsFileTime only to
 // the clock's tick. The first is looked up rather than linked: the build
 // targets Windows 7 (config/win32.gypi), whose kernel32 lacks it.
-typedef VOID (WINAPI *MCW32GetSystemTimeProc)(LPFILETIME);
+typedef VOID (WINAPI *OXTW32GetSystemTimeProc)(LPFILETIME);
 
-real8 MCS_microseconds(void)
+real8 OXTS_microseconds(void)
 {
-	static MCW32GetSystemTimeProc s_get_system_time = nullptr;
+	static OXTW32GetSystemTimeProc s_get_system_time = nullptr;
 	if (s_get_system_time == nullptr)
 	{
 		HMODULE t_kernel = GetModuleHandleW(L"kernel32.dll");
 		if (t_kernel != nullptr)
-			s_get_system_time = (MCW32GetSystemTimeProc)GetProcAddress(t_kernel, "GetSystemTimePreciseAsFileTime");
+			s_get_system_time = (OXTW32GetSystemTimeProc)GetProcAddress(t_kernel, "GetSystemTimePreciseAsFileTime");
 		if (s_get_system_time == nullptr)
 			s_get_system_time = GetSystemTimeAsFileTime;
 	}
@@ -132,22 +132,22 @@ real8 MCS_microseconds(void)
 
 // The seconds from 1970-01-01 00:00:00 to the date and time, with fields out
 // of range carried over as timegm does (month 13 is January of the next year).
-static int64_t datetime_to_epoch_seconds(const MCDateTime& p_datetime)
+static int64_t datetime_to_epoch_seconds(const OXTDateTime& p_datetime)
 {
 	int64_t t_months = (int64_t)p_datetime . year * 12 + (p_datetime . month - 1);
-	int64_t t_year = MCCalendar::FloorDiv(t_months, 12);
+	int64_t t_year = OXTCalendar::FloorDiv(t_months, 12);
 	int64_t t_month = t_months - t_year * 12 + 1;
-	int64_t t_days = MCCalendar::DaysFromCivil(t_year, t_month, p_datetime . day);
+	int64_t t_days = OXTCalendar::DaysFromCivil(t_year, t_month, p_datetime . day);
 	return t_days * 86400 + (int64_t)p_datetime . hour * 3600 + (int64_t)p_datetime . minute * 60 + p_datetime . second;
 }
 
-static void epoch_seconds_to_datetime(int64_t p_seconds, MCDateTime& r_datetime)
+static void epoch_seconds_to_datetime(int64_t p_seconds, OXTDateTime& r_datetime)
 {
-	int64_t t_days = MCCalendar::FloorDiv(p_seconds, 86400);
+	int64_t t_days = OXTCalendar::FloorDiv(p_seconds, 86400);
 	int64_t t_second_of_day = p_seconds - t_days * 86400;
 	int64_t t_year;
 	int t_month, t_day;
-	MCCalendar::CivilFromDays(t_days, t_year, t_month, t_day);
+	OXTCalendar::CivilFromDays(t_days, t_year, t_month, t_day);
 	r_datetime . year = (int4)t_year;
 	r_datetime . month = t_month;
 	r_datetime . day = t_day;
@@ -160,7 +160,7 @@ static void epoch_seconds_to_datetime(int64_t p_seconds, MCDateTime& r_datetime)
 // A SYSTEMTIME holds the years 1601 to 30827.
 static bool epoch_seconds_to_systemtime(int64_t p_seconds, SYSTEMTIME& r_time)
 {
-	MCDateTime t_datetime;
+	OXTDateTime t_datetime;
 	epoch_seconds_to_datetime(p_seconds, t_datetime);
 	if (t_datetime . year < 1601 || t_datetime . year > 30827)
 		return false;
@@ -177,7 +177,7 @@ static bool epoch_seconds_to_systemtime(int64_t p_seconds, SYSTEMTIME& r_time)
 
 static int64_t systemtime_to_epoch_seconds(const SYSTEMTIME& p_time)
 {
-	MCDateTime t_datetime;
+	OXTDateTime t_datetime;
 	t_datetime . year = p_time . wYear;
 	t_datetime . month = p_time . wMonth;
 	t_datetime . day = p_time . wDay;
@@ -189,7 +189,7 @@ static int64_t systemtime_to_epoch_seconds(const SYSTEMTIME& p_time)
 }
 
 // The offset of the time zone's standard time from universal time, in
-// seconds (east is positive, as in MCDateTime's bias).
+// seconds (east is positive, as in OXTDateTime's bias).
 static int64_t standard_time_offset(void)
 {
 	TIME_ZONE_INFORMATION t_zone;
@@ -198,7 +198,7 @@ static int64_t standard_time_offset(void)
 	return -(int64_t)(t_zone . Bias + t_zone . StandardBias) * 60;
 }
 
-static void universal_to_local_any_year(MCDateTime& x_datetime)
+static void universal_to_local_any_year(OXTDateTime& x_datetime)
 {
 	int64_t t_universal, t_local;
 	t_universal = datetime_to_epoch_seconds(x_datetime);
@@ -214,7 +214,7 @@ static void universal_to_local_any_year(MCDateTime& x_datetime)
 	x_datetime . bias = (int4)((t_local - t_universal) / 60);
 }
 
-static void local_to_universal_any_year(MCDateTime& x_datetime)
+static void local_to_universal_any_year(OXTDateTime& x_datetime)
 {
 	int64_t t_local, t_universal;
 	t_local = datetime_to_epoch_seconds(x_datetime);
@@ -229,7 +229,7 @@ static void local_to_universal_any_year(MCDateTime& x_datetime)
 	epoch_seconds_to_datetime(t_universal, x_datetime);
 }
 
-bool MCS_datetimetolocal(MCDateTime& x_datetime)
+bool OXTS_datetimetolocal(OXTDateTime& x_datetime)
 {
 	struct tm t_universal_datetime;
 	datetime_to_tm(false, x_datetime, t_universal_datetime);
@@ -249,7 +249,7 @@ bool MCS_datetimetolocal(MCDateTime& x_datetime)
 	return true;
 }
 
-bool MCS_datetimetouniversal(MCDateTime& x_datetime)
+bool OXTS_datetimetouniversal(OXTDateTime& x_datetime)
 {
 	struct tm t_local_datetime;
 	datetime_to_tm(true, x_datetime, t_local_datetime);
@@ -269,7 +269,7 @@ bool MCS_datetimetouniversal(MCDateTime& x_datetime)
 	return true;
 }
 
-bool MCS_datetimetoseconds(const MCDateTime& p_datetime, double& r_seconds)
+bool OXTS_datetimetoseconds(const OXTDateTime& p_datetime, double& r_seconds)
 {
 	struct tm t_universal_tm;
 	datetime_to_tm(false, p_datetime, t_universal_tm);
@@ -284,7 +284,7 @@ bool MCS_datetimetoseconds(const MCDateTime& p_datetime, double& r_seconds)
 	return true;
 }
 
-bool MCS_secondstodatetime(double p_seconds, MCDateTime& r_datetime)
+bool OXTS_secondstodatetime(double p_seconds, OXTDateTime& r_datetime)
 {
 	// About 31 million years either way: further than any calendar date, and
 	// within what the conversions below can hold.
@@ -308,29 +308,29 @@ bool MCS_secondstodatetime(double p_seconds, MCDateTime& r_datetime)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void windows_query_locale(LCTYPE p_type, MCAutoStringRef& r_text)
+static void windows_query_locale(LCTYPE p_type, OXTAutoStringRef& r_text)
 {
 	// (the length has the null at the end in it)
 	int t_length;
 	t_length = GetLocaleInfoW(LOCALE_USER_DEFAULT, p_type, NULL, 0);
 
-	MCAutoArray<unichar_t> t_chars;
+	OXTAutoArray<unichar_t> t_chars;
 	if (t_length > 1 && t_chars . New(t_length) &&
 		GetLocaleInfoW(LOCALE_USER_DEFAULT, p_type, (LPWSTR)t_chars . Ptr(), t_length) != 0)
-		/* UNCHECKED */ MCStringCreateWithChars(t_chars . Ptr(), t_length - 1, &r_text);
+		/* UNCHECKED */ OXTStringCreateWithChars(t_chars . Ptr(), t_length - 1, &r_text);
 	else
-		r_text = kMCEmptyString;
+		r_text = kOXTEmptyString;
 }
 
 // The form that says what Windows' one does (dateformat.cpp)
-static void windows_query_format(LCTYPE p_type, MCDateTimePattern p_kind, const char *p_exact, MCAutoStringRef& r_format)
+static void windows_query_format(LCTYPE p_type, OXTDateTimePattern p_kind, const char *p_exact, OXTAutoStringRef& r_format)
 {
-	MCAutoStringRef t_pattern;
+	OXTAutoStringRef t_pattern;
 	windows_query_locale(p_type, t_pattern);
-	/* UNCHECKED */ MCDateTimeFormatFromPattern(p_kind, *t_pattern, p_exact, &r_format);
+	/* UNCHECKED */ OXTDateTimeFormatFromPattern(p_kind, *t_pattern, p_exact, &r_format);
 }
 
-static void windows_fetch_locale(MCDateTimeLocale& r_locale)
+static void windows_fetch_locale(OXTDateTimeLocale& r_locale)
 {
 	// OK-2007-05-23: Fix for bug 5035. Adjusted to ensure that first element of weekday names is always Sunday.
 	windows_query_locale(LOCALE_SDAYNAME7, r_locale . weekday_names[0]);
@@ -348,23 +348,23 @@ static void windows_fetch_locale(MCDateTimeLocale& r_locale)
 		windows_query_locale(LOCALE_SABBREVMONTHNAME1 + t_index, r_locale . abbrev_month_names[t_index]);
 	}
 
-	windows_query_format(LOCALE_SSHORTDATE, MCDateTimePattern::kWindowsDate, "^", r_locale . date_formats[0]);
-	windows_query_format(LOCALE_SLONGDATE, MCDateTimePattern::kWindowsDate, "", r_locale . date_formats[2]);
+	windows_query_format(LOCALE_SSHORTDATE, OXTDateTimePattern::kWindowsDate, "^", r_locale . date_formats[0]);
+	windows_query_format(LOCALE_SLONGDATE, OXTDateTimePattern::kWindowsDate, "", r_locale . date_formats[2]);
 
 	// The abbreviated date is the long one with the abbreviated names
-	MCAutoStringRef t_abbreviated;
-	if (MCStringMutableCopy(*r_locale . date_formats[2], &t_abbreviated))
+	OXTAutoStringRef t_abbreviated;
+	if (OXTStringMutableCopy(*r_locale . date_formats[2], &t_abbreviated))
 	{
-		/* UNCHECKED */ MCStringFindAndReplaceChar(*t_abbreviated, 'A', 'a', kMCStringOptionCompareExact);
-		/* UNCHECKED */ MCStringFindAndReplaceChar(*t_abbreviated, 'B', 'b', kMCStringOptionCompareExact);
-		/* UNCHECKED */ MCStringCopy(*t_abbreviated, &r_locale . date_formats[1]);
+		/* UNCHECKED */ OXTStringFindAndReplaceChar(*t_abbreviated, 'A', 'a', kOXTStringOptionCompareExact);
+		/* UNCHECKED */ OXTStringFindAndReplaceChar(*t_abbreviated, 'B', 'b', kOXTStringOptionCompareExact);
+		/* UNCHECKED */ OXTStringCopy(*t_abbreviated, &r_locale . date_formats[1]);
 	}
 
 	// AL-2013-02-08: [[ Bug 9942 ]] Allow appropriate versions of Windows to retrieve the short time format.
 	LCTYPE t_short_time;
-	t_short_time = MCOSVersionGetCurrent() >= MCOSVersionMake(6,1,0) ? LOCALE_SSHORTTIME : LOCALE_STIMEFORMAT;
-	windows_query_format(t_short_time, MCDateTimePattern::kWindowsTime, "!", r_locale . time_formats[0]);
-	windows_query_format(LOCALE_STIMEFORMAT, MCDateTimePattern::kWindowsTime, "!", r_locale . time_formats[1]);
+	t_short_time = OXTOSVersionGetCurrent() >= OXTOSVersionMake(6,1,0) ? LOCALE_SSHORTTIME : LOCALE_STIMEFORMAT;
+	windows_query_format(t_short_time, OXTDateTimePattern::kWindowsTime, "!", r_locale . time_formats[0]);
+	windows_query_format(LOCALE_STIMEFORMAT, OXTDateTimePattern::kWindowsTime, "!", r_locale . time_formats[1]);
 
 	r_locale . time24_formats[0] = *r_locale . time_formats[1];
 	r_locale . time24_formats[1] = *r_locale . time_formats[1];
@@ -374,26 +374,26 @@ static void windows_fetch_locale(MCDateTimeLocale& r_locale)
 	windows_query_locale(LOCALE_S2359, r_locale . time_evening_suffix);
 }
 
-const MCDateTimeLocale *MCS_getdatetimelocale(void)
+const OXTDateTimeLocale *OXTS_getdatetimelocale(void)
 {
-	static MCDateTimeLocale *s_locale = nil;
+	static OXTDateTimeLocale *s_locale = nil;
 	if (s_locale == nil)
 	{
-		s_locale = new (nothrow) MCDateTimeLocale;
+		s_locale = new (nothrow) OXTDateTimeLocale;
 		windows_fetch_locale(*s_locale);
 	}
 	return s_locale;
 }
 
-MCLocaleRef MCS_getsystemlocale()
+OXTLocaleRef OXTS_getsystemlocale()
 {
 	// Get the identifier for the system locale
 	LCID t_system_lcid;
 	t_system_lcid = GetUserDefaultLCID();
 
 	// Create a locale object
-	MCLocaleRef t_locale;
-	/* UNCHECKED */ MCLocaleCreateWithLCID(t_system_lcid, t_locale);
+	OXTLocaleRef t_locale;
+	/* UNCHECKED */ OXTLocaleCreateWithLCID(t_system_lcid, t_locale);
 	return t_locale;
 }
 

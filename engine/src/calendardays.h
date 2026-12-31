@@ -27,7 +27,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // (DaysFromCivil and CivilFromDays are Howard Hinnant's days_from_civil and
 // civil_from_days.)
 
-namespace MCCalendar
+namespace OXTCalendar
 {
 	// The quotient that is rounded down, also below zero
 	inline int64_t FloorDiv(int64_t a, int64_t b)

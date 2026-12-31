@@ -18,7 +18,7 @@
 
 The view's unmarkText (engine/src/mac-keyboard.mm) commits by sending no
 characters at all: a nil buffer and a count of 0. The engine's handler,
-MCPlatformHandleTextInputInsertText (engine/src/desktop-keyboard.cpp), read the first
+OXTPlatformHandleTextInputInsertText (engine/src/desktop-keyboard.cpp), read the first
 character of every insert before it looked at the count, so on a commit it
 read address 0 and the engine crashed, with a field focused and marked text
 or none. It was found while tracing a crash on Apply after typing
@@ -60,7 +60,7 @@ def code(text):
 
 
 class TheCommit(unittest.TestCase):
-    HANDLER = "void MCPlatformHandleTextInputInsertText("
+    HANDLER = "void OXTPlatformHandleTextInputInsertText("
 
     def handler(self):
         """The handler's body, from its opening brace: its parameter list
@@ -73,7 +73,7 @@ class TheCommit(unittest.TestCase):
         guard = re.search(r"if \(p_chars == nil\)\s*\{\s*t_field -> stopcomposition\(False, False\);\s*return;\s*\}", text)
         self.assertIsNotNone(guard, "the handler does not end a commit (no characters, p_chars nil) before it reads one")
         # Every read of the characters comes after it.
-        reads = [m.start() for m in re.finditer(r"MCUnicodeMapToNative\(p_chars|\*p_chars|p_chars\[", text)]
+        reads = [m.start() for m in re.finditer(r"OXTUnicodeMapToNative\(p_chars|\*p_chars|p_chars\[", text)]
         self.assertTrue(reads, "the handler no longer reads p_chars: this check needs a new look")
         self.assertLess(guard.start(), min(reads),
                         "the handler reads a character before it looks for a commit with none")
@@ -94,11 +94,11 @@ class TheCommit(unittest.TestCase):
         # An empty string from insertText or setMarkedText is a zero-length
         # array, never nil, and must still go through the handler as before.
         mm = code(read("engine", "src", "mac-keyboard.mm"))
-        calls = re.findall(r"MCPlatformCallbackSendTextInputInsertText\(\s*t_window,\s*([^,]+),", mm)
+        calls = re.findall(r"OXTPlatformCallbackSendTextInputInsertText\(\s*t_window,\s*([^,]+),", mm)
         self.assertEqual(len(calls), 3, calls)
         self.assertEqual(sorted(c.strip() for c in calls), ["nil", "t_chars", "t_chars"])
         unmark = body(mm, "- (void)unmarkText")
-        self.assertRegex(unmark, r"MCPlatformCallbackSendTextInputInsertText\(t_window, nil, 0,")
+        self.assertRegex(unmark, r"OXTPlatformCallbackSendTextInputInsertText\(t_window, nil, 0,")
         for header in ("- (void)insertText:", "- (void)setMarkedText:"):
             method = body(mm, header)
             self.assertIn("t_chars = new unichar_t[t_length];", method, header)

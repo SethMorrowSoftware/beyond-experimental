@@ -14,21 +14,25 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_WIDGET_NATIVE__
-#define __MC_WIDGET_NATIVE__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
+#ifndef __OXT_WIDGET_NATIVE__
+#define __OXT_WIDGET_NATIVE__
 
 #include "native-layer.h"
 
 #include <windows.h>
 
-class MCNativeLayerWin32 : public MCNativeLayer
+class OXTNativeLayerWin32 : public OXTNativeLayer
 {
 public:
     
 	virtual bool GetNativeView(void *&r_view);
 	
-    MCNativeLayerWin32(MCObject *p_object, HWND p_view);
-    ~MCNativeLayerWin32();
+    OXTNativeLayerWin32(OXTObject *p_object, HWND p_view);
+    ~OXTNativeLayerWin32();
     
 private:
     
@@ -36,7 +40,7 @@ private:
     HBITMAP m_cached;
 
 	HWND m_viewport_hwnd;
-	MCRectangle m_intersect_rect;
+	OXTRectangle m_intersect_rect;
     
     // Returns the HWND for the stack containing this widget
     HWND getStackWindow();
@@ -45,9 +49,9 @@ private:
 	virtual void doAttach();
 	virtual void doDetach();
 	
-	virtual bool doPaint(MCGContextRef p_context);
-	virtual void doSetGeometry(const MCRectangle &p_rect);
-	virtual void doSetViewportGeometry(const MCRectangle &p_rect);
+	virtual bool doPaint(OXTGContextRef p_context);
+	virtual void doSetGeometry(const OXTRectangle &p_rect);
+	virtual void doSetViewportGeometry(const OXTRectangle &p_rect);
 	virtual void doSetVisible(bool p_visible);
 	
 	void updateViewGeometry();
@@ -56,4 +60,4 @@ private:
 	virtual void doRelayer();
 };
 
-#endif // ifndef __MC_WIDGET_NATIVE__
+#endif // ifndef __OXT_WIDGET_NATIVE__

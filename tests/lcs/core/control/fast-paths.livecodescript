@@ -18,7 +18,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /*
 The compile step gives some statements a shorter road while their guards
-hold (MCfastpaths in engine/src/globals.h): the counter of repeat with,
+hold (OXTfastpaths in engine/src/globals.h): the counter of repeat with,
 add, subtract, multiply and divide into a local, reads of a local, and a
 handler call's locals and the number it returns. The shorter road must
 reach the result the old one does. These tests pin the cases where the

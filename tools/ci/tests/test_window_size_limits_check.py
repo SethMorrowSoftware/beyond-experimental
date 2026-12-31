@@ -102,7 +102,7 @@ class EngineFix(unittest.TestCase):
     def test_configure_skips_the_limits_of_a_stack_not_resizable(self):
         with open(os.path.join(REPO, 'engine', 'src', 'lnx-events.cpp'), encoding='utf-8', errors='replace') as f:
             text = f.read()
-        start = text.index('void MCScreenDC::HandleConfigure(')
+        start = text.index('void OXTScreenDC::HandleConfigure(')
         body = text[start:text.index('\n}\n', start)]
         guard = body.find('if (!t_stack->getflag(F_RESIZABLE))')
         self.assertGreater(guard, 0, 'no check of F_RESIZABLE in HandleConfigure')

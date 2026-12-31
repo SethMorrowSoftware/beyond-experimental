@@ -68,7 +68,7 @@ static bool theme_name_changed(void)
 	return t_changed;
 }
 
-bool MCLinuxThemeNameSaysDark(const char *p_name)
+bool OXTLinuxThemeNameSaysDark(const char *p_name)
 {
 	if (p_name == NULL)
 		return false;
@@ -139,12 +139,12 @@ static GSettings *desktop_interface_settings(void)
 static bool theme_says_dark(void)
 {
 	gchar *t_name = copy_theme_name();
-	bool t_dark = MCLinuxThemeNameSaysDark(t_name);
+	bool t_dark = OXTLinuxThemeNameSaysDark(t_name);
 	g_free(t_name);
 	return t_dark;
 }
 
-bool MCLinuxDesktopPrefersDark(void)
+bool OXTLinuxDesktopPrefersDark(void)
 {
 	int t_dark = -1;
 	GSettings *t_settings = desktop_interface_settings();
@@ -172,31 +172,31 @@ bool MCLinuxDesktopPrefersDark(void)
 // changes both the color-scheme and the theme comes in twice
 static void send_system_appearance_changed(void)
 {
-	if (MCDefaultStackGet() == nil)
+	if (OXTDefaultStackGet() == nil)
 		return;
-	MCObject *t_card = MCDefaultStackGet() -> getcurcard();
-	MCscreen -> cancelmessageobject(t_card, MCM_system_appearance_changed);
-	MCscreen -> delaymessage(t_card, MCM_system_appearance_changed);
+	OXTObject *t_card = OXTDefaultStackGet() -> getcurcard();
+	OXTscreen -> cancelmessageobject(t_card, OXTM_system_appearance_changed);
+	OXTscreen -> delaymessage(t_card, OXTM_system_appearance_changed);
 }
 
 static void desktop_color_scheme_changed(GSettings *p_settings, gchar *p_key, gpointer p_data)
 {
 	int t_was = s_desktop_dark;
-	bool t_dark = MCLinuxDesktopPrefersDark();
-	if (MCInterfaceWindowSettings() . use_desktop_appearance && t_was != (t_dark ? 1 : 0))
+	bool t_dark = OXTLinuxDesktopPrefersDark();
+	if (OXTInterfaceWindowSettings() . use_desktop_appearance && t_was != (t_dark ? 1 : 0))
 		send_system_appearance_changed();
 }
 
-void MCLinuxAppearanceStart(void)
+void OXTLinuxAppearanceStart(void)
 {
 	theme_name_changed();
 }
 
-void MCLinuxAppearanceThemeHasChanged(void)
+void OXTLinuxAppearanceThemeHasChanged(void)
 {
 	if (theme_name_changed())
 		send_system_appearance_changed();
 	// (The name may be the setting, so it is looked at again)
 	if (s_desktop_dark >= 0)
-		MCLinuxDesktopPrefersDark();
+		OXTLinuxDesktopPrefersDark();
 }

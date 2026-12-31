@@ -65,16 +65,16 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCWidgetPopup: public MCStack
+class OXTWidgetPopup: public OXTStack
 {
 public:
-	MCWidgetPopup()
+	OXTWidgetPopup()
 	{
 		setname_cstring("Popup Widget");
 		state |= CS_NO_MESSAGES;
 		
 		curcard = cards = NULL;
-		curcard = cards = MCTemplatesGetCard()->clone(False, False);
+		curcard = cards = OXTTemplatesGetCard()->clone(False, False);
 		cards->setparent(this);
 		cards->setstate(True, CS_NO_MESSAGES);
 		
@@ -83,12 +83,12 @@ public:
 		m_font = nil;
 		
 		m_widget = nil;
-		m_result = MCValueRetain(kMCNull);
+		m_result = OXTValueRetain(kOXTNull);
 	}
 	
-	~MCWidgetPopup(void)
+	~OXTWidgetPopup(void)
 	{
-		MCValueRelease(m_result);
+		OXTValueRelease(m_result);
 		m_result = nil;
 	}
 	
@@ -97,8 +97,8 @@ public:
 	// or pressing escape.
 	void close(void)
 	{
-		MCStack::close();
-		MCdispatcher -> removemenu();
+		OXTStack::close();
+		OXTdispatcher -> removemenu();
 	}
 	
 	virtual bool isopaque()
@@ -108,15 +108,15 @@ public:
 	}
 	
 	// This is called to render the stack.
-	void render(MCContext *dc, const MCRectangle& dirty)
+	void render(OXTContext *dc, const OXTRectangle& dirty)
 	{
 		// Clear the target rectangle
-		MCGContextRef t_context;
+		OXTGContextRef t_context;
 		dc->lockgcontext(t_context);
 		
-		MCGContextSetBlendMode(t_context, kMCGBlendModeClear);
-		MCGContextAddRectangle(t_context, MCRectangleToMCGRectangle(dirty));
-		MCGContextFill(t_context);
+		OXTGContextSetBlendMode(t_context, kOXTGBlendModeClear);
+		OXTGContextAddRectangle(t_context, OXTRectangleToOXTGRectangle(dirty));
+		OXTGContextFill(t_context);
 		
 		dc->unlockgcontext(t_context);
 		
@@ -129,8 +129,8 @@ public:
 	
 	Boolean mdown(uint2 which)
 	{
-		if (MCU_point_in_rect(m_widget->getrect(), MCInputGetMouseX(), MCInputGetMouseY()))
-			return MCStack::mdown(which);
+		if (OXTU_point_in_rect(m_widget->getrect(), OXTInputGetMouseX(), OXTInputGetMouseY()))
+			return OXTStack::mdown(which);
         
 		close();
 		return True;
@@ -138,7 +138,7 @@ public:
 	
 	//////////
 	
-	bool openpopup(MCNameRef p_kind, const MCPoint &p_at, MCArrayRef p_properties)
+	bool openpopup(OXTNameRef p_kind, const OXTPoint &p_at, OXTArrayRef p_properties)
 	{
 		if (!createwidget(p_kind, p_properties))
 			return false;
@@ -147,84 +147,84 @@ public:
 		uint32_t t_height = 0;
 		getwidgetgeometry(t_width, t_height);
 		
-		if (MCErrorIsPending())
+		if (OXTErrorIsPending())
 			return false;
 		
-		MCdispatcher -> addmenu(this);
-		m_widget->setrect(MCRectangleMake(0, 0, t_width, t_height));
+		OXTdispatcher -> addmenu(this);
+		m_widget->setrect(OXTRectangleMake(0, 0, t_width, t_height));
 		
-		return ES_NORMAL == openrect(MCRectangleMake(p_at.x, p_at.y, t_width, t_height), WM_POPUP, NULL, WP_ASRECT, OP_NONE);
+		return ES_NORMAL == openrect(OXTRectangleMake(p_at.x, p_at.y, t_width, t_height), WM_POPUP, NULL, WP_ASRECT, OP_NONE);
 	}
 	
-	const MCWidget *getpopupwidget() const
+	const OXTWidget *getpopupwidget() const
 	{
 		return m_widget;
 	}
 	
-	void setpopupresult(MCValueRef p_result)
+	void setpopupresult(OXTValueRef p_result)
 	{
-		MCValueAssign(m_result, p_result);
+		OXTValueAssign(m_result, p_result);
 	}
 	
-	MCValueRef getpopupresult() const
+	OXTValueRef getpopupresult() const
 	{
 		return m_result;
 	}
 	
 private:
-	bool createwidget(MCNameRef p_kind, MCArrayRef p_properties)
+	bool createwidget(OXTNameRef p_kind, OXTArrayRef p_properties)
 	{
 		if (m_widget != nil)
 			return true;
 		
-		m_widget = new (nothrow) MCWidget();
+		m_widget = new (nothrow) OXTWidget();
 		if (m_widget == nil)
-			return MCErrorThrowOutOfMemory();
+			return OXTErrorThrowOutOfMemory();
 		
         m_widget->setparent(this);
 		m_widget->bind(p_kind, nil);
 		m_widget->attach(OP_NONE, false);
         
-		MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
+		OXTExecContext ctxt(OXTDefaultStackGet(), nil, nil);
 		uintptr_t t_iter;
 		t_iter = 0;
 		
-		MCNameRef t_key;
-		MCValueRef t_value;
+		OXTNameRef t_key;
+		OXTValueRef t_value;
 		
-		while (MCArrayIterate(p_properties, t_iter, t_key, t_value))
+		while (OXTArrayIterate(p_properties, t_iter, t_key, t_value))
 		{
-			MCEngineSetPropertyOfObject(ctxt, MCNameGetString(t_key), m_widget, 0, t_value);
-			if (MCErrorIsPending())
+			OXTEngineSetPropertyOfObject(ctxt, OXTNameGetString(t_key), m_widget, 0, t_value);
+			if (OXTErrorIsPending())
 				return false;
 		}
 		
 		return true;
 	}
 	
-	static bool WidgetGeometryFromLCBList(MCValueRef p_list, uint32_t &r_width, uint32_t &r_height)
+	static bool WidgetGeometryFromLCBList(OXTValueRef p_list, uint32_t &r_width, uint32_t &r_height)
 	{
-		// MCProperList gets converted to a sequence array
-		if (!MCValueIsArray(p_list))
+		// OXTProperList gets converted to a sequence array
+		if (!OXTValueIsArray(p_list))
 			return false;
 		
-		MCArrayRef t_array;
-		t_array = (MCArrayRef)p_list;
+		OXTArrayRef t_array;
+		t_array = (OXTArrayRef)p_list;
 		
-		if (!MCArrayIsSequence(t_array) || MCArrayGetCount(t_array) != 2)
+		if (!OXTArrayIsSequence(t_array) || OXTArrayGetCount(t_array) != 2)
 			return false;
 		
 		uint32_t t_width, t_height;
-		MCValueRef t_value;
-		if (!MCArrayFetchValueAtIndex(t_array, 1, t_value) || MCValueGetTypeCode(t_value) != kMCValueTypeCodeNumber)
+		OXTValueRef t_value;
+		if (!OXTArrayFetchValueAtIndex(t_array, 1, t_value) || OXTValueGetTypeCode(t_value) != kOXTValueTypeCodeNumber)
 			return false;
 		
-		t_width = MCNumberFetchAsUnsignedInteger((MCNumberRef)t_value);
+		t_width = OXTNumberFetchAsUnsignedInteger((OXTNumberRef)t_value);
 		
-		if (!MCArrayFetchValueAtIndex(t_array, 2, t_value) || MCValueGetTypeCode(t_value) != kMCValueTypeCodeNumber)
+		if (!OXTArrayFetchValueAtIndex(t_array, 2, t_value) || OXTValueGetTypeCode(t_value) != kOXTValueTypeCodeNumber)
 			return false;
 		
-		t_height = MCNumberFetchAsUnsignedInteger((MCNumberRef)t_value);
+		t_height = OXTNumberFetchAsUnsignedInteger((OXTNumberRef)t_value);
 		
 		r_width = t_width;
 		r_height = t_height;
@@ -234,17 +234,17 @@ private:
 	
 	bool getwidgetpreferredsize(uint32_t &r_width, uint32_t &r_height)
 	{
-		MCExecContext ctxt(MCDefaultStackGet(), nil, nil);
-		MCAutoValueRef t_value;
-		t_value = MCEngineGetPropertyOfObject(ctxt, MCSTR("preferredSize"), m_widget, 0);
-		if (MCErrorIsPending())
+		OXTExecContext ctxt(OXTDefaultStackGet(), nil, nil);
+		OXTAutoValueRef t_value;
+		t_value = OXTEngineGetPropertyOfObject(ctxt, OXTSTR("preferredSize"), m_widget, 0);
+		if (OXTErrorIsPending())
 			return false;
 		
-		if (MCValueIsEmpty(*t_value))
+		if (OXTValueIsEmpty(*t_value))
 			return false;
 		
 		if (!WidgetGeometryFromLCBList(*t_value, r_width, r_height))
-			return MCErrorCreateAndThrow(kMCWidgetSizeFormatErrorTypeInfo, nil);
+			return OXTErrorCreateAndThrow(kOXTWidgetSizeFormatErrorTypeInfo, nil);
 		
 		return true;
 	}
@@ -253,7 +253,7 @@ private:
 	{
 		if (!getwidgetpreferredsize(r_width, r_height))
 		{
-			MCRectangle t_rect;
+			OXTRectangle t_rect;
 			t_rect = m_widget->getrect();
 			
 			r_width = t_rect.width;
@@ -261,65 +261,65 @@ private:
 		}
 	}
 	
-	MCWidget *m_widget;
-	MCValueRef m_result;
+	OXTWidget *m_widget;
+	OXTValueRef m_result;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline MCPoint _MCWidgetToStackLoc(MCWidget *p_widget, const MCPoint &p_point)
+static inline OXTPoint _OXTWidgetToStackLoc(OXTWidget *p_widget, const OXTPoint &p_point)
 {
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect = p_widget->getrect();
-	return MCPointMake(p_point.x + t_rect.x, p_point.y + t_rect.y);
+	return OXTPointMake(p_point.x + t_rect.x, p_point.y + t_rect.y);
 }
 
-class MCPopupMenuHandler : public MCButtonMenuHandler
+class OXTPopupMenuHandler : public OXTButtonMenuHandler
 {
 public:
-	MCPopupMenuHandler()
+	OXTPopupMenuHandler()
 	{
 		m_pick = nil;
 	}
 	
-	~MCPopupMenuHandler()
+	~OXTPopupMenuHandler()
 	{
-		MCValueRelease(m_pick);
+		OXTValueRelease(m_pick);
 	}
 	
-	virtual bool OnMenuPick(MCButton *p_button, MCValueRef p_pick, MCValueRef p_old_pick)
+	virtual bool OnMenuPick(OXTButton *p_button, OXTValueRef p_pick, OXTValueRef p_old_pick)
 	{
-		MCValueAssign(m_pick, p_pick);
+		OXTValueAssign(m_pick, p_pick);
 		return true;
 	}
 	
-	MCValueRef GetPick()
+	OXTValueRef GetPick()
 	{
 		return m_pick;
 	}
 	
 private:
-	MCValueRef m_pick;
+	OXTValueRef m_pick;
 };
 
-extern "C" MC_DLLEXPORT_DEF MCStringRef MCWidgetExecPopupMenuAtLocation(MCStringRef p_menu, MCCanvasPointRef p_at)
+extern "C" OXT_DLLEXPORT_DEF OXTStringRef OXTWidgetExecPopupMenuAtLocation(OXTStringRef p_menu, OXTCanvasPointRef p_at)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return nil;
 	
-	MCButton *t_button;
+	OXTButton *t_button;
 	t_button = nil;
 	
-	t_button = (MCButton*)MCTemplatesGetButton()->clone(True, OP_NONE, true);
+	t_button = (OXTButton*)OXTTemplatesGetButton()->clone(True, OP_NONE, true);
 	if (t_button == nil)
 	{
-		MCErrorThrowOutOfMemory();
+		OXTErrorThrowOutOfMemory();
 		return nil;
 	}
 	
-	MCPopupMenuHandler t_handler;
+	OXTPopupMenuHandler t_handler;
 	
-	MCExecContext ctxt;
+	OXTExecContext ctxt;
 	
 	t_button->setmenuhandler(&t_handler);
 	
@@ -327,38 +327,38 @@ extern "C" MC_DLLEXPORT_DEF MCStringRef MCWidgetExecPopupMenuAtLocation(MCString
 	t_button->SetMenuMode(ctxt, WM_POPUP);
 	t_button->SetText(ctxt, p_menu);
 	
-	MCPoint t_at;
-	MCPoint *t_at_ptr;
+	OXTPoint t_at;
+	OXTPoint *t_at_ptr;
 	t_at_ptr = nil;
 	
 	if (p_at != nil)
 	{
-		MCGPoint t_point;
-		MCCanvasPointGetMCGPoint(p_at, t_point);
+		OXTGPoint t_point;
+		OXTCanvasPointGetOXTGPoint(p_at, t_point);
 		
-		t_at = MCGPointToMCPoint(MCWidgetMapPointToGlobal(MCWidgetGetCurrent(), t_point));
+		t_at = OXTGPointToOXTPoint(OXTWidgetMapPointToGlobal(OXTWidgetGetCurrent(), t_point));
 		t_at_ptr = &t_at;
 	}
 	
-	MCInterfaceExecPopupButton(ctxt, t_button, t_at_ptr);
+	OXTInterfaceExecPopupButton(ctxt, t_button, t_at_ptr);
     
-	while (t_button->menuisopen() && !MCEngineIsQuitting())
+	while (t_button->menuisopen() && !OXTEngineIsQuitting())
 	{
-		MCU_resetprops(True);
+		OXTU_resetprops(True);
 		// MW-2011-09-08: [[ Redraw ]] Make sure we flush any updates.
-		MCRedrawUpdateScreen();
-		MCscreen->siguser();
-		MCscreen->wait(REFRESH_INTERVAL, True, True);
+		OXTRedrawUpdateScreen();
+		OXTscreen->siguser();
+		OXTscreen->wait(REFRESH_INTERVAL, True, True);
 	}
 	
 	t_button->SetVisible(ctxt, 0, false);
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		if (t_button->del(false))
 			t_button->scheduledelete();
 	}
     
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 	
 	if (t_handler.GetPick() != nil)
 		ctxt.ConvertToString(t_handler.GetPick(), &t_string);
@@ -368,26 +368,26 @@ extern "C" MC_DLLEXPORT_DEF MCStringRef MCWidgetExecPopupMenuAtLocation(MCString
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCWidgetPopup *s_widget_popup = nil;
+static OXTWidgetPopup *s_widget_popup = nil;
 
-bool MCWidgetPopupAtLocationWithProperties(MCNameRef p_kind, const MCPoint &p_at, MCArrayRef p_properties, MCValueRef &r_result)
+bool OXTWidgetPopupAtLocationWithProperties(OXTNameRef p_kind, const OXTPoint &p_at, OXTArrayRef p_properties, OXTValueRef &r_result)
 {
-	MCWidgetPopup *t_popup;
+	OXTWidgetPopup *t_popup;
 	t_popup = nil;
 	
-	t_popup = new (nothrow) MCWidgetPopup();
+	t_popup = new (nothrow) OXTWidgetPopup();
 	if (t_popup == nil)
 	{
 		// TODO - throw memory error
 		return false;
 	}
 	
-	MCWidgetPopup *t_old_popup;
+	OXTWidgetPopup *t_old_popup;
 	t_old_popup = s_widget_popup;
 	s_widget_popup = t_popup;
 
-    t_popup -> setparent(MCdispatcher);
-	MCdispatcher -> add_transient_stack(t_popup);
+    t_popup -> setparent(OXTdispatcher);
+	OXTdispatcher -> add_transient_stack(t_popup);
 	
 	if (!t_popup->openpopup(p_kind, p_at, p_properties))
 	{
@@ -397,20 +397,20 @@ bool MCWidgetPopupAtLocationWithProperties(MCNameRef p_kind, const MCPoint &p_at
 		return false;
 	}
 	
-	while (t_popup->getopened() && !MCEngineIsQuitting())
+	while (t_popup->getopened() && !OXTEngineIsQuitting())
 	{
-		MCU_resetprops(True);
+		OXTU_resetprops(True);
 		// MW-2011-09-08: [[ Redraw ]] Make sure we flush any updates.
-		MCRedrawUpdateScreen();
-		MCscreen->siguser();
-		MCscreen->wait(REFRESH_INTERVAL, True, True);
+		OXTRedrawUpdateScreen();
+		OXTscreen->siguser();
+		OXTscreen->wait(REFRESH_INTERVAL, True, True);
 	}
 	
-	MCValueRef t_result;
-	t_result = MCValueRetain(t_popup->getpopupresult());
+	OXTValueRef t_result;
+	t_result = OXTValueRetain(t_popup->getpopupresult());
 	
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		if (t_popup->del(false))
 			t_popup->scheduledelete();
 	}
@@ -422,55 +422,55 @@ bool MCWidgetPopupAtLocationWithProperties(MCNameRef p_kind, const MCPoint &p_at
 	return true;
 }
 
-extern "C" MC_DLLEXPORT_DEF MCValueRef MCWidgetExecPopupAtLocationWithProperties(MCStringRef p_kind, MCCanvasPointRef p_at, MCArrayRef p_properties)
+extern "C" OXT_DLLEXPORT_DEF OXTValueRef OXTWidgetExecPopupAtLocationWithProperties(OXTStringRef p_kind, OXTCanvasPointRef p_at, OXTArrayRef p_properties)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return nil;
 	
-	MCGPoint t_point;
-	MCCanvasPointGetMCGPoint(p_at, t_point);
+	OXTGPoint t_point;
+	OXTCanvasPointGetOXTGPoint(p_at, t_point);
 	
-    MCWidget *t_host;
-    t_host = MCWidgetGetHost(MCWidgetGetCurrent());
+    OXTWidget *t_host;
+    t_host = OXTWidgetGetHost(OXTWidgetGetCurrent());
     
     if (!t_host->getstack()->getopened() || !t_host->getstack()->isvisible())
     {
         return nil;
     }
     
-    MCPoint t_at;
-	t_at = t_host->getstack()->stacktogloballoc(MCGPointToMCPoint(MCWidgetMapPointToGlobal(MCWidgetGetCurrent(), t_point)));
+    OXTPoint t_at;
+	t_at = t_host->getstack()->stacktogloballoc(OXTGPointToOXTPoint(OXTWidgetMapPointToGlobal(OXTWidgetGetCurrent(), t_point)));
     
-	MCNewAutoNameRef t_kind;
-	/* UNCHECKED */ MCNameCreate(p_kind, &t_kind);
+	OXTNewAutoNameRef t_kind;
+	/* UNCHECKED */ OXTNameCreate(p_kind, &t_kind);
 	
-	MCValueRef t_result;
-	if (MCWidgetPopupAtLocationWithProperties(*t_kind, t_at, p_properties, t_result))
+	OXTValueRef t_result;
+	if (OXTWidgetPopupAtLocationWithProperties(*t_kind, t_at, p_properties, t_result))
 		return t_result;
 	else
 		return nil;
 }
 
-extern "C" MC_DLLEXPORT_DEF MCValueRef MCWidgetExecPopupAtLocation(MCStringRef p_kind, MCCanvasPointRef p_at)
+extern "C" OXT_DLLEXPORT_DEF OXTValueRef OXTWidgetExecPopupAtLocation(OXTStringRef p_kind, OXTCanvasPointRef p_at)
 {
-	return MCWidgetExecPopupAtLocationWithProperties(p_kind, p_at, kMCEmptyArray);
+	return OXTWidgetExecPopupAtLocationWithProperties(p_kind, p_at, kOXTEmptyArray);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetEvalIsPopup(bool &r_popup)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetEvalIsPopup(bool &r_popup)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
 	
-	r_popup = s_widget_popup != nil && MCWidgetGetHost(MCWidgetGetCurrent()) == s_widget_popup->getpopupwidget();
+	r_popup = s_widget_popup != nil && OXTWidgetGetHost(OXTWidgetGetCurrent()) == s_widget_popup->getpopupwidget();
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetExecClosePopupWithResult(MCValueRef p_result)
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetExecClosePopupWithResult(OXTValueRef p_result)
 {
-    if (!MCWidgetEnsureCurrentWidget())
+    if (!OXTWidgetEnsureCurrentWidget())
         return;
 	
 	bool t_is_popup = false;
-	MCWidgetEvalIsPopup(t_is_popup);
+	OXTWidgetEvalIsPopup(t_is_popup);
 	
 	if (!t_is_popup)
 	{
@@ -482,9 +482,9 @@ extern "C" MC_DLLEXPORT_DEF void MCWidgetExecClosePopupWithResult(MCValueRef p_r
 	s_widget_popup->close();
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCWidgetExecClosePopup()
+extern "C" OXT_DLLEXPORT_DEF void OXTWidgetExecClosePopup()
 {
-	MCWidgetExecClosePopupWithResult(kMCNull);
+	OXTWidgetExecClosePopupWithResult(kOXTNull);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

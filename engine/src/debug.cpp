@@ -59,13 +59,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDebugger::NoneRuns(void)
+void OXTDebugger::NoneRuns(void)
 {
-	if (!MCDebuggerGetState().stopped_object)
+	if (!OXTDebuggerGetState().stopped_object)
 		return;
 
-	MCDebuggerGetState().stopped_object->message(MCM_trace_done);
-	MCDebuggerGetState().stopped_object = nil;
+	OXTDebuggerGetState().stopped_object->message(OXTM_trace_done);
+	OXTDebuggerGetState().stopped_object = nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -74,19 +74,19 @@ namespace
 {
 
 // What the script language tells the debugger (scriptdebugger.h)
-class EngineDebugger : public MCScriptDebuggerHost
+class EngineDebugger : public OXTScriptDebuggerHost
 {
 public:
-	void Trace(MCExecContext &ctxt, uint2 line, uint2 pos) override;
-	void Break(MCExecContext &ctxt, uint2 line, uint2 pos) override;
-	void VariableChanged(MCExecContext &ctxt, MCNameRef p_name, bool p_is_global, const MCExecValue& p_value) override;
-	bool Error(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id) override;
-	void SetMessageBox(MCExecContext &ctxt, MCStringRef p_string) override;
+	void Trace(OXTExecContext &ctxt, uint2 line, uint2 pos) override;
+	void Break(OXTExecContext &ctxt, uint2 line, uint2 pos) override;
+	void VariableChanged(OXTExecContext &ctxt, OXTNameRef p_name, bool p_is_global, const OXTExecValue& p_value) override;
+	bool Error(OXTExecContext &ctxt, uint2 line, uint2 pos, uint2 id) override;
+	void SetMessageBox(OXTExecContext &ctxt, OXTStringRef p_string) override;
 };
 
 } // namespace
 
-MCScriptDebuggerHost *MCEngineGetDebugger(void)
+OXTScriptDebuggerHost *OXTEngineGetDebugger(void)
 {
 	static EngineDebugger s_debugger;
 	return &s_debugger;
@@ -98,66 +98,66 @@ MCScriptDebuggerHost *MCEngineGetDebugger(void)
 
 #include "srvdebug.h"
 
-void EngineDebugger::SetMessageBox(MCExecContext& ctxt, MCStringRef p_string)
+void EngineDebugger::SetMessageBox(OXTExecContext& ctxt, OXTStringRef p_string)
 {
 	// At some point we will add the ability to manipulate/look at the 'message box' in a
 	// remote debugging session.
 }
 
-void EngineDebugger::Trace(MCExecContext &ctxt, uint2 line, uint2 pos)
+void EngineDebugger::Trace(OXTExecContext &ctxt, uint2 line, uint2 pos)
 {
-	MCServerDebugTrace(ctxt, line, pos);
+	OXTServerDebugTrace(ctxt, line, pos);
 }
 
-void EngineDebugger::Break(MCExecContext &ctxt, uint2 line, uint2 pos)
+void EngineDebugger::Break(OXTExecContext &ctxt, uint2 line, uint2 pos)
 {
-	MCServerDebugBreak(ctxt, line, pos);
+	OXTServerDebugBreak(ctxt, line, pos);
 }
 
-bool EngineDebugger::Error(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id)
+bool EngineDebugger::Error(OXTExecContext &ctxt, uint2 line, uint2 pos, uint2 id)
 {
-	MCServerDebugError(ctxt, line, pos, id);
+	OXTServerDebugError(ctxt, line, pos, id);
 	
-	// Increasing the error lock means that more MCB_error invocations won't occur as
+	// Increasing the error lock means that more OXTB_error invocations won't occur as
 	// we step back up the (script) call stack.
-	MCErrorsLocked::StayLocked();
+	OXTErrorsLocked::StayLocked();
 
 	return true;
 }
 
-static void MCB_done(MCExecContext &ctxt)
+static void OXTB_done(OXTExecContext &ctxt)
 {
 }
 
-static void MCB_setvalue(MCExecContext &ctxt, const MCExecValue& p_value, MCNameRef name)
+static void OXTB_setvalue(OXTExecContext &ctxt, const OXTExecValue& p_value, OXTNameRef name)
 {
-	MCServerDebugVariableChanged(ctxt, name);
+	OXTServerDebugVariableChanged(ctxt, name);
 }
 
 #else
 
-void EngineDebugger::SetMessageBox(MCExecContext &ctxt, MCStringRef p_string)
+void EngineDebugger::SetMessageBox(OXTExecContext &ctxt, OXTStringRef p_string)
 {
     Exec_stat t_stat = ES_NOT_HANDLED;
     
-    MCObject *t_target = nil;
+    OXTObject *t_target = nil;
     if (ctxt.GetObject() != nil)
         t_target = ctxt.GetObject();
-    else if (MCDefaultStackGet() != nil)
-        t_target = MCDefaultStackGet();
+    else if (OXTDefaultStackGet() != nil)
+        t_target = OXTDefaultStackGet();
     
     if (t_target != nil)
     {
-		MCMessagesUnlocked t_unlocked;
+		OXTMessagesUnlocked t_unlocked;
 
-        MCAutoStringRef t_handler;
-        t_handler = MCNameGetString(ctxt.GetHandler()->getname());
-        MCParameter t_handler_parameter;
+        OXTAutoStringRef t_handler;
+        t_handler = OXTNameGetString(ctxt.GetHandler()->getname());
+        OXTParameter t_handler_parameter;
         t_handler_parameter.setvalueref_argument(*t_handler);
         
-        MCAutoNumberRef t_line;
-        MCParameter t_line_parameter;
-        if (MCNumberCreateWithUnsignedInteger(ctxt.GetLine(), &t_line))
+        OXTAutoNumberRef t_line;
+        OXTParameter t_line_parameter;
+        if (OXTNumberCreateWithUnsignedInteger(ctxt.GetLine(), &t_line))
         {
             t_line_parameter.setvalueref_argument(*t_line);
             t_handler_parameter.setnext(&t_line_parameter);
@@ -166,28 +166,28 @@ void EngineDebugger::SetMessageBox(MCExecContext &ctxt, MCStringRef p_string)
         // (a context without an object has no place that a script could be told)
         if (ctxt.GetObject() != nil)
         {
-            MCScriptContextsEntry t_entry(ctxt);
-            t_stat = t_target -> message(MCM_msgchanged, &t_handler_parameter, True, True, False);
+            OXTScriptContextsEntry t_entry(ctxt);
+            t_stat = t_target -> message(OXTM_msgchanged, &t_handler_parameter, True, True, False);
         }
         else
-            t_stat = t_target -> message(MCM_msgchanged, &t_handler_parameter, True, True, False);
+            t_stat = t_target -> message(OXTM_msgchanged, &t_handler_parameter, True, True, False);
     }
     
     if (t_stat == ES_NOT_HANDLED || t_stat == ES_PASS)
     {
-        if (!MCStartupHasUI())
+        if (!OXTStartupHasUI())
         {
-            MCAutoStringRefAsCString t_output;
+            OXTAutoStringRefAsCString t_output;
             /* UNCHECKED */ t_output . Lock(p_string);
-            MCS_write(*t_output, sizeof(char), strlen(*t_output), IO_stdout);
-            uint4 length = MCStringGetLength(p_string);
-            if (length && MCStringGetCharAtIndex(p_string, length - 1) != '\n')
-                MCS_write("\n", sizeof(char), 1, IO_stdout);
+            OXTS_write(*t_output, sizeof(char), strlen(*t_output), IO_stdout);
+            uint4 length = OXTStringGetLength(p_string);
+            if (length && OXTStringGetCharAtIndex(p_string, length - 1) != '\n')
+                OXTS_write("\n", sizeof(char), 1, IO_stdout);
             return;
         }
         else
         {
-            MCsystem -> Debug(p_string);
+            OXTsystem -> Debug(p_string);
         }
     }
     
@@ -195,68 +195,68 @@ void EngineDebugger::SetMessageBox(MCExecContext &ctxt, MCStringRef p_string)
 
 // Sends the debugger a message about the script of ctxt. If it has a handler for it, the
 // script stands still until the debugger lets it go.
-Exec_stat MCB_message(MCExecContext &ctxt, MCNameRef mess, MCParameter *p)
+Exec_stat OXTB_message(OXTExecContext &ctxt, OXTNameRef mess, OXTParameter *p)
 {
 	Exec_stat t_stat = ES_NOT_HANDLED;
 
-	bool exitall = MCExitToTop::IsAsked();
-	MCSaveprops sp;
-	MCU_saveprops(sp);
-	MCU_resetprops(True);
+	bool exitall = OXTExitToTop::IsAsked();
+	OXTSaveprops sp;
+	OXTU_saveprops(sp);
+	OXTU_resetprops(True);
 
-	MCDebugger::SetIsStepping(false);
-	if (MCDebugger::GetTraceStack() != nil)
-		MCDebugger::s_window = MCDebugger::GetTraceStack()->getw();
+	OXTDebugger::SetIsStepping(false);
+	if (OXTDebugger::GetTraceStack() != nil)
+		OXTDebugger::s_window = OXTDebugger::GetTraceStack()->getw();
 	else
-		MCDebugger::s_window = ctxt.GetObject()->getw();
-	MCScriptResultKeeper t_result;
-	MCDebugger::SetTraceReturn(false);
-	MCDebuggerGetState().trace_abort = false;
+		OXTDebugger::s_window = ctxt.GetObject()->getw();
+	OXTScriptResultKeeper t_result;
+	OXTDebugger::SetTraceReturn(false);
+	OXTDebuggerGetState().trace_abort = false;
 
 	// OK-2008-05-19 : Bug 3915. If the object is disabled, message() will not send messages to it
 	// unless the "send" parameter is specified.
 
 	// OK-2008-11-28: [[Bug 7491]] - It seems that using the "send" parameter causes problems with the MetaCard debugger
-	// So instead of doing that, I've added a new optional parameter to MCObject::send, called p_force, and used this instead.
+	// So instead of doing that, I've added a new optional parameter to OXTObject::send, called p_force, and used this instead.
 
 	{
 		// (the debugger can be asked for where the script it is to show is too deep)
-		MCNoRecursionLimit t_no_limit;
+		OXTNoRecursionLimit t_no_limit;
 		t_stat = ctxt.GetObject() -> message(mess, p, True, False, True);
 	}
 	if (t_stat == ES_NORMAL)
 	{
-		while (!MCDebugger::GetTraceReturn())
+		while (!OXTDebugger::GetTraceReturn())
 		{
-			MCU_resetprops(True);
-			MCscreen->wait(REFRESH_INTERVAL, True, True);
+			OXTU_resetprops(True);
+			OXTscreen->wait(REFRESH_INTERVAL, True, True);
 		}
 		
-		if (!MCDebuggerGetState().stopped_object)
-			MCDebuggerGetState().stopped_object = ctxt.GetObject();
+		if (!OXTDebuggerGetState().stopped_object)
+			OXTDebuggerGetState().stopped_object = ctxt.GetObject();
 
-		if (MCDebuggerGetState().trace_abort)
+		if (OXTDebuggerGetState().trace_abort)
 		{
-			MCDebuggerGetState().trace_abort = false;
+			OXTDebuggerGetState().trace_abort = false;
 			exitall = True;
 		}
 		else
-			if (MCDebugger::GetTraceStack() != nil)
-				MCDebugger::SetIsStepping(true);
+			if (OXTDebugger::GetTraceStack() != nil)
+				OXTDebugger::SetIsStepping(true);
 	}
-	MCDebugger::s_window = nil;
-	MCU_restoreprops(sp);
-	MCExitToTop::SetAsked(exitall);
+	OXTDebugger::s_window = nil;
+	OXTU_restoreprops(sp);
+	OXTExitToTop::SetAsked(exitall);
 
 	return t_stat;
 }
 
-static Exec_stat MCB_prepmessage(MCExecContext &ctxt, MCNameRef mess, uint2 line, uint2 pos, uint2 id, MCStringRef p_info = kMCEmptyString)
+static Exec_stat OXTB_prepmessage(OXTExecContext &ctxt, OXTNameRef mess, uint2 line, uint2 pos, uint2 id, OXTStringRef p_info = kOXTEmptyString)
 {
 	Exec_stat t_stat = ES_NOT_HANDLED;
 
-	MCScriptContextsEntry t_entry(ctxt, line, pos);
-	MCParameter p1, p2, p3, p4;
+	OXTScriptContextsEntry t_entry(ctxt, line, pos);
+	OXTParameter p1, p2, p3, p4;
 	p1.setvalueref_argument(ctxt.GetHandler()->getname());
 	p1.setnext(&p2);
 	p2.setn_argument((real8)line);
@@ -265,44 +265,44 @@ static Exec_stat MCB_prepmessage(MCExecContext &ctxt, MCNameRef mess, uint2 line
 	if (id != 0)
 	{
 		p3.setnext(&p4);
-		MCeerror->add(id, line, pos);
+		OXTeerror->add(id, line, pos);
 
-		MCAutoValueRef t_val;
+		OXTAutoValueRef t_val;
 		ctxt.GetObject()->names(P_LONG_ID, &t_val);
-		MCeerror->add(EE_OBJECT_NAME, 0, 0, *t_val);
+		OXTeerror->add(EE_OBJECT_NAME, 0, 0, *t_val);
 
-		MCAutoStringRef t_error;
-		MCeerror -> copyasstringref(&t_error);
+		OXTAutoStringRef t_error;
+		OXTeerror -> copyasstringref(&t_error);
 		p4.setvalueref_argument(*t_error);
 	}
-	else if (!MCStringIsEmpty(p_info))
+	else if (!OXTStringIsEmpty(p_info))
 	{
 		p3.setnext(&p4);
 		p4.setvalueref_argument(p_info);
 	}
 
-	MCDeletedObjectsFreezePool();
-	t_stat = MCB_message(ctxt, mess, &p1);
-	MCDeletedObjectsThawPool();
+	OXTDeletedObjectsFreezePool();
+	t_stat = OXTB_message(ctxt, mess, &p1);
+	OXTDeletedObjectsThawPool();
 
 	if (id != 0)
-		MCeerror->clear();
+		OXTeerror->clear();
 
 	return t_stat;
 }
 
-void EngineDebugger::Trace(MCExecContext &ctxt, uint2 line, uint2 pos)
+void EngineDebugger::Trace(OXTExecContext &ctxt, uint2 line, uint2 pos)
 {
     // MW-2015-03-03: [[ Bug 13110 ]] If this is an internal handler as a result of do
     //   then *don't* debug it.
-    if (ctxt . GetHandler() -> getname() == MCM_message)
+    if (ctxt . GetHandler() -> getname() == OXTM_message)
         return;
 	
-	MCDebuggerState& t_state = MCDebuggerGetState();
-    if (MCDebugger::IsStepping() && (t_state.trace_until == MAXUINT2 || MCScriptContexts::GetCount() == t_state.trace_until))
+	OXTDebuggerState& t_state = OXTDebuggerGetState();
+    if (OXTDebugger::IsStepping() && (t_state.trace_until == MAXUINT2 || OXTScriptContexts::GetCount() == t_state.trace_until))
 	{
 		t_state.trace_until = MAXUINT2;
-		MCB_prepmessage(ctxt, MCM_trace, line, pos, 0);
+		OXTB_prepmessage(ctxt, OXTM_trace, line, pos, 0);
 	}
 	else
 	{
@@ -316,65 +316,65 @@ void EngineDebugger::Trace(MCExecContext &ctxt, uint2 line, uint2 pos)
 				bool t_is_parentscript;
 				t_is_parentscript = ctxt . GetParentScript() != NULL;
 				if (t_state.breakpoints[i].object == (t_is_parentscript ? ctxt.GetParentScriptObject() : ctxt.GetObject()))
-                    MCB_prepmessage(ctxt, MCM_trace_break, line, pos, 0, *t_state.breakpoints[i].info);
+                    OXTB_prepmessage(ctxt, OXTM_trace_break, line, pos, 0, *t_state.breakpoints[i].info);
 			}
 	}
 }
 
-void EngineDebugger::Break(MCExecContext &ctxt, uint2 line, uint2 pos)
+void EngineDebugger::Break(OXTExecContext &ctxt, uint2 line, uint2 pos)
 {
     // We hit a breakpoint - end all modal loops
-    MCscreen->breakModalLoops();
+    OXTscreen->breakModalLoops();
     
-    MCB_prepmessage(ctxt, MCM_trace_break, line, pos, 0);
+    OXTB_prepmessage(ctxt, OXTM_trace_break, line, pos, 0);
 }
 
-bool EngineDebugger::Error(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id)
+bool EngineDebugger::Error(OXTExecContext &ctxt, uint2 line, uint2 pos, uint2 id)
 {
 	// An unhandled error has been thrown - end all modal loops
-	MCscreen->breakModalLoops();
+	OXTscreen->breakModalLoops();
 
 	// OK-2009-03-25: [[Bug 7517]] - The crash described in this bug report is probably caused by a stack overflow. This overflow is due to
 	// errors being thrown in the IDE (or in this case GLX2) component of the debugger. This should prevent traceError from recursing.
-	if (MCDebuggerGetState().in_trace_error)
+	if (OXTDebuggerGetState().in_trace_error)
 		return false;
 
 
-	// MCB_error should not be called again if 'traceError' was not handled
+	// OXTB_error should not be called again if 'traceError' was not handled
 	bool t_handled;
-	MCDebuggerGetState().in_trace_error = true;
-	t_handled = MCB_prepmessage(ctxt, MCM_trace_error, line, pos, id) == ES_NORMAL;
-	MCDebuggerGetState().in_trace_error = false;
-	MCErrorsLocked::StayLocked(); // suppress errors as stack unwinds
+	OXTDebuggerGetState().in_trace_error = true;
+	t_handled = OXTB_prepmessage(ctxt, OXTM_trace_error, line, pos, id) == ES_NORMAL;
+	OXTDebuggerGetState().in_trace_error = false;
+	OXTErrorsLocked::StayLocked(); // suppress errors as stack unwinds
 
 	return t_handled;
 }
 
-static void MCB_done(MCExecContext &ctxt)
+static void OXTB_done(OXTExecContext &ctxt)
 {
-	MCB_message(ctxt, MCM_trace_done, NULL);
+	OXTB_message(ctxt, OXTM_trace_done, NULL);
 }
 
-static void MCB_setvalue(MCExecContext &ctxt, const MCExecValue& p_value, MCNameRef name)
+static void OXTB_setvalue(OXTExecContext &ctxt, const OXTExecValue& p_value, OXTNameRef name)
 {
-	MCScriptContextsEntry t_entry(ctxt);
+	OXTScriptContextsEntry t_entry(ctxt);
     
-	MCParameter p1, p2, p3;
-    MCExecValue t_copy;
+	OXTParameter p1, p2, p3;
+    OXTExecValue t_copy;
     p1.setn_argument(ctxt . GetLine());
 	p1.setnext(&p2);
 	p2.setvalueref_argument(name);
 	p2.setnext(&p3);
-    MCExecTypeCopy(p_value, t_copy);
+    OXTExecTypeCopy(p_value, t_copy);
 	p3.give_exec_argument(t_copy);
-	MCB_message(ctxt, MCM_update_var, &p1);
+	OXTB_message(ctxt, OXTM_update_var, &p1);
 }
 
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Exec_stat MCDebugger::Run(MCHandler *p_handler, MCExecContext& ctxt, MCParameter *p_parameters)
+Exec_stat OXTDebugger::Run(OXTHandler *p_handler, OXTExecContext& ctxt, OXTParameter *p_parameters)
 {
 	// (The stack of the object that has the message, wherever its behavior is)
 	bool t_was_stepping = s_is_stepping;
@@ -385,7 +385,7 @@ Exec_stat MCDebugger::Run(MCHandler *p_handler, MCExecContext& ctxt, MCParameter
 
 	if (s_is_stepping && !t_was_stepping)
 	{
-		MCB_done(ctxt);
+		OXTB_done(ctxt);
 		s_is_stepping = false;
 	}
 	return t_stat;
@@ -394,9 +394,9 @@ Exec_stat MCDebugger::Run(MCHandler *p_handler, MCExecContext& ctxt, MCParameter
 ////////////////////////////////////////////////////////////////////////////////
 
 // Whether this is the variable p_name of the handler that ctxt runs
-static bool MCB_iswatched(const MCWatchedVariable& p_watched, MCExecContext& ctxt, MCNameRef p_name, bool p_is_global)
+static bool OXTB_iswatched(const OXTWatchedVariable& p_watched, OXTExecContext& ctxt, OXTNameRef p_name, bool p_is_global)
 {
-	if (!MCNameIsEqualToCaseless(p_name, *p_watched.varname))
+	if (!OXTNameIsEqualToCaseless(p_name, *p_watched.varname))
 		return false;
 
 	if (!p_watched.object.IsBound())
@@ -417,37 +417,37 @@ static bool MCB_iswatched(const MCWatchedVariable& p_watched, MCExecContext& ctx
 
 // Whether a condition is true in the handler that ctxt runs. It is not if there is something
 // wrong with it: that is no error of the script, which goes on
-static bool MCB_conditionistrue(MCExecContext& ctxt, MCStringRef p_condition)
+static bool OXTB_conditionistrue(OXTExecContext& ctxt, OXTStringRef p_condition)
 {
-	MCExecContext t_ctxt(ctxt);
-	MCScriptResultKeeper t_result;
-	MCObjectHandle t_error_object(MCErrorsGetObject());
-	MCErrorsLocked t_locked;
-	MCOpenTry t_try;
+	OXTExecContext t_ctxt(ctxt);
+	OXTScriptResultKeeper t_result;
+	OXTObjectHandle t_error_object(OXTErrorsGetObject());
+	OXTErrorsLocked t_locked;
+	OXTOpenTry t_try;
 
-	MCAutoValueRef t_value;
-	MCAutoBooleanRef t_is_true;
+	OXTAutoValueRef t_value;
+	OXTAutoBooleanRef t_is_true;
 	t_ctxt.eval(t_ctxt, p_condition, &t_value);
 	bool t_success = !t_ctxt.HasError() && t_ctxt.ConvertToBoolean(*t_value, &t_is_true);
 
-	MCErrorsSetObject(t_error_object);
-	return t_success && *t_is_true == kMCTrue;
+	OXTErrorsSetObject(t_error_object);
+	return t_success && *t_is_true == kOXTTrue;
 }
 
-void EngineDebugger::VariableChanged(MCExecContext &ctxt, MCNameRef p_name, bool p_is_global, const MCExecValue& p_value)
+void EngineDebugger::VariableChanged(OXTExecContext &ctxt, OXTNameRef p_name, bool p_is_global, const OXTExecValue& p_value)
 {
 	// (The first that there is for it counts)
-	for (const MCWatchedVariable& t_watched : MCDebuggerGetState().watched_variables)
+	for (const OXTWatchedVariable& t_watched : OXTDebuggerGetState().watched_variables)
 	{
-		if (!MCB_iswatched(t_watched, ctxt, p_name, p_is_global))
+		if (!OXTB_iswatched(t_watched, ctxt, p_name, p_is_global))
 			continue;
 
 		// (What the condition calls, and the debugger, can watch other ones: t_watched may be
 		// gone after this)
-		MCAutoStringRef t_condition;
+		OXTAutoStringRef t_condition;
 		t_condition.Reset(*t_watched.expression);
-		if (MCStringIsEmpty(*t_condition) || MCB_conditionistrue(ctxt, *t_condition))
-			MCB_setvalue(ctxt, p_value, p_name);
+		if (OXTStringIsEmpty(*t_condition) || OXTB_conditionistrue(ctxt, *t_condition))
+			OXTB_setvalue(ctxt, p_value, p_name);
 		return;
 	}
 }

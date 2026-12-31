@@ -34,7 +34,7 @@ static void destroy_pango_fc_font_ref(void *p_data)
 	g_object_unref(t_font);
 }
 
-bool MCPDFPrintingDevice::create_cairo_font_from_custom_printer_font(const MCCustomPrinterFont &p_cp_font, cairo_font_face_t* &r_cairo_font)
+bool OXTPDFPrintingDevice::create_cairo_font_from_custom_printer_font(const OXTCustomPrinterFont &p_cp_font, cairo_font_face_t* &r_cairo_font)
 {
 	// Our font handle is a PangoFcFont which we retain a reference to so it can
 	// be freed when cairo is finished with the FT_Face.
@@ -82,7 +82,7 @@ bool MCPDFPrintingDevice::create_cairo_font_from_custom_printer_font(const MCCus
 	return true;
 }
 
-void MCPDFPrinterDeleteFile(const char *p_utf8_path)
+void OXTPDFPrinterDeleteFile(const char *p_utf8_path)
 {
 	remove(p_utf8_path);
 }

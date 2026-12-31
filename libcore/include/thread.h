@@ -14,10 +14,14 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_THREAD__
-#define __MC_THREAD__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_CORE__
+#ifndef __OXT_THREAD__
+#define __OXT_THREAD__
+
+#ifndef __OXT_CORE__
 #include "core.h"
 #endif
 
@@ -33,14 +37,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //   Wait();
 // Is the best way to use this object.
 
-typedef struct MCThreadEvent *MCThreadEventRef;
+typedef struct OXTThreadEvent *OXTThreadEventRef;
 
-bool MCThreadEventCreate(MCThreadEventRef& r_event);
-void MCThreadEventDestroy(MCThreadEventRef event);
+bool OXTThreadEventCreate(OXTThreadEventRef& r_event);
+void OXTThreadEventDestroy(OXTThreadEventRef event);
 
-void MCThreadEventTrigger(MCThreadEventRef event);
-void MCThreadEventReset(MCThreadEventRef event);
-void MCThreadEventWait(MCThreadEventRef event);
+void OXTThreadEventTrigger(OXTThreadEventRef event);
+void OXTThreadEventReset(OXTThreadEventRef event);
+void OXTThreadEventWait(OXTThreadEventRef event);
 
 ////////////////////////////////////////////////////////////////////////////////
 

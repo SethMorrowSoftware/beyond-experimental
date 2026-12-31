@@ -108,7 +108,7 @@ class EngineOrder(unittest.TestCase):
 
     def setUp(self):
         self.ds = read('engine', 'src', 'w32-ds-player.cpp')
-        self.set_url = function_body(self.ds, 'bool MCWin32DSPlayer::SetUrl(MCStringRef p_url)\n{')
+        self.set_url = function_body(self.ds, 'bool OXTWin32DSPlayer::SetUrl(OXTStringRef p_url)\n{')
 
     def test_directshow_first(self):
         body = self.set_url
@@ -116,10 +116,10 @@ class EngineOrder(unittest.TestCase):
         open_mf = body.index('OpenFileWithMediaFoundation(p_url)')
         self.assertLess(open_ds, open_mf)
         # only when DirectShow did not open it
-        self.assertIn('if (!t_success && t_backend != kMCWin32PlayerBackendDirectShow && '
+        self.assertIn('if (!t_success && t_backend != kOXTWin32PlayerBackendDirectShow && '
                       'OpenFileWithMediaFoundation(p_url))', body)
         # DirectShow is skipped only when Media Foundation alone is asked for
-        self.assertIn('if (t_success && t_backend != kMCWin32PlayerBackendMediaFoundation)\n'
+        self.assertIn('if (t_success && t_backend != kOXTWin32PlayerBackendMediaFoundation)\n'
                       '\t\tt_success = OpenFile(p_url);', body)
 
     def test_directshow_path_after_the_fallback_is_unchanged(self):
@@ -149,9 +149,9 @@ class EngineOrder(unittest.TestCase):
 
     def test_backend_names(self):
         self.assertIn('getenv("OXT_PLAYER_BACKEND")', self.ds)
-        self.assertRegex(self.ds, r'_stricmp\(t_choice, "directshow"\) == 0\)\s*return kMCWin32PlayerBackendDirectShow')
+        self.assertRegex(self.ds, r'_stricmp\(t_choice, "directshow"\) == 0\)\s*return kOXTWin32PlayerBackendDirectShow')
         self.assertRegex(self.ds, r'_stricmp\(t_choice, "mediafoundation"\) == 0\)\s*'
-                                  r'return kMCWin32PlayerBackendMediaFoundation')
+                                  r'return kOXTWin32PlayerBackendMediaFoundation')
 
     def test_every_media_foundation_branch_is_guarded(self):
         # each place the movie's properties go to Media Foundation is behind
@@ -161,15 +161,15 @@ class EngineOrder(unittest.TestCase):
         for method in ('GetPlayRate', 'SetPlayRate', 'GetTimeScale', 'GetDuration', 'GetCurrentPosition',
                        'SetCurrentPosition', 'SetPositions', 'GetLoadedPosition', 'GetVolume', 'SetVolume',
                        'Play', 'Pause', 'SeekRelative', 'GetFormattedSize'):
-            m = re.search(r'bool MCWin32DSPlayer::%s\([^)]*\)\n\{\n(.*?)\n\}\n' % method, self.ds, re.S)
+            m = re.search(r'bool OXTWin32DSPlayer::%s\([^)]*\)\n\{\n(.*?)\n\}\n' % method, self.ds, re.S)
             self.assertIsNotNone(m, method)
             first = [x for x in m.group(1).splitlines() if x.strip() and not x.strip().startswith('//')][0]
             self.assertEqual(first.strip(), 'if (m_mf != nil)', method)
 
     def test_the_end_is_handled_as_directshow_handles_it(self):
-        ended = function_body(self.ds, 'void MCWin32DSPlayer::MFPlaybackEnded(void)\n{')
-        graph = function_body(self.ds, 'bool MCWin32DSPlayer::HandleGraphEvent()\n{')
-        for line in ('if (m_looping)', 'Play();', 'Pause(true);', 'MCPlatformCallbackSendPlayerFinished(this);'):
+        ended = function_body(self.ds, 'void OXTWin32DSPlayer::MFPlaybackEnded(void)\n{')
+        graph = function_body(self.ds, 'bool OXTWin32DSPlayer::HandleGraphEvent()\n{')
+        for line in ('if (m_looping)', 'Play();', 'Pause(true);', 'OXTPlatformCallbackSendPlayerFinished(this);'):
             self.assertIn(line, ended)
             self.assertIn(line, graph)
 
@@ -219,20 +219,20 @@ class RunTimeLoading(unittest.TestCase):
         # one deadline covers making and setting it
         self.assertIn('CreateMediaItemFromURL(p_path, FALSE, 0, NULL)', self.mf)
         self.assertNotRegex(self.mf, r'CreateMediaItemFromURL\([^)]*TRUE')
-        body = function_body(self.mf, 'bool MCWin32MFPlayback::SetItem(')
+        body = function_body(self.mf, 'bool OXTWin32MFPlayback::SetItem(')
         self.assertEqual(body.count('GetTickCount64() + p_timeout_ms'), 1)
         self.assertEqual(body.count('GetTickCount64() < t_deadline'), 2)
         self.assertIn('case MFP_EVENT_TYPE_MEDIAITEM_CREATED:', self.mf)
         # MFPlay frees the event's item after the callback
-        self.assertIn('p_item->AddRef();', function_body(self.mf, 'void MCWin32MFPlayback::HandleMediaItemCreated('))
+        self.assertIn('p_item->AddRef();', function_body(self.mf, 'void OXTWin32MFPlayback::HandleMediaItemCreated('))
 
     def test_steps_move_on_from_a_pending_seek(self):
         # seeks are asynchronous and a new one replaces an unfinished one:
         # the position reads as the last target until POSITION_SET
-        get = function_body(self.mf, 'bool MCWin32MFPlayback::GetPosition(')
+        get = function_body(self.mf, 'bool OXTWin32MFPlayback::GetPosition(')
         self.assertLess(get.index('if (m_seek_pending)'), get.index('m_player->GetPosition('))
-        self.assertIn('m_seek_pending = true;', function_body(self.mf, 'bool MCWin32MFPlayback::SetPosition('))
-        self.assertIn('m_seek_pending = false;', function_body(self.mf, 'void MCWin32MFPlayback::HandlePositionSet('))
+        self.assertIn('m_seek_pending = true;', function_body(self.mf, 'bool OXTWin32MFPlayback::SetPosition('))
+        self.assertIn('m_seek_pending = false;', function_body(self.mf, 'void OXTWin32MFPlayback::HandlePositionSet('))
         self.assertIn('case MFP_EVENT_TYPE_POSITION_SET:', self.mf)
 
     def test_events_on_the_engine_thread(self):
@@ -247,10 +247,10 @@ MINGW = {'x86_64': 'x86_64-w64-mingw32-g++', 'i686': 'i686-w64-mingw32-g++'}
 HARNESS = r'''
 #include "w32-mf-player.h"
 static void wait_a_moment(void) { MSG m; while (PeekMessageW(&m, NULL, 0, 0, PM_REMOVE)) DispatchMessageW(&m); Sleep(10); }
-struct Owner : MCWin32MFPlaybackOwner { void MFPlaybackEnded(void) {} } owner;
+struct Owner : OXTWin32MFPlaybackOwner { void MFPlaybackEnded(void) {} } owner;
 int main(void)
 {
-	MCWin32MFPlayback *t_playback = MCWin32MFPlayback::Open(L"x.mp4", NULL, &owner, wait_a_moment, 1000);
+	OXTWin32MFPlayback *t_playback = OXTWin32MFPlayback::Open(L"x.mp4", NULL, &owner, wait_a_moment, 1000);
 	delete t_playback;
 	return 0;
 }

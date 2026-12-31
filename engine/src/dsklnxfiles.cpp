@@ -83,7 +83,7 @@ static void parseSerialControlStr(char *setting, struct termios *theTermios)
     if ((value = strchr(type, '=')) != NULL)
     {
         *value++ = '\0';
-        if (MCU_strncasecmp(type, "baud", strlen(type)) == 0)
+        if (OXTU_strncasecmp(type, "baud", strlen(type)) == 0)
         {
             long baudrate = strtol(value, NULL, 10);
             
@@ -121,7 +121,7 @@ static void parseSerialControlStr(char *setting, struct termios *theTermios)
             cfsetispeed(theTermios, baud);
             cfsetospeed(theTermios, baud);
         }
-        else if (MCU_strncasecmp(type, "parity", strlen(type)) == 0)
+        else if (OXTU_strncasecmp(type, "parity", strlen(type)) == 0)
         {
             if (value[0] == 'N' || value[0] == 'n')
                 theTermios->c_cflag &= ~(PARENB | PARODD);
@@ -133,7 +133,7 @@ static void parseSerialControlStr(char *setting, struct termios *theTermios)
                 theTermios->c_cflag &= ~PARODD;
             }
         }
-        else if (MCU_strncasecmp(type, "data", strlen(type)) == 0)
+        else if (OXTU_strncasecmp(type, "data", strlen(type)) == 0)
         {
             short data = atoi(value);
             tcflag_t t_size;
@@ -159,7 +159,7 @@ static void parseSerialControlStr(char *setting, struct termios *theTermios)
             // onto CS8 leaves CS8.
             theTermios->c_cflag = (theTermios->c_cflag & ~CSIZE) | t_size;
         }
-        else if (MCU_strncasecmp(type, "stop", strlen(type)) == 0)
+        else if (OXTU_strncasecmp(type, "stop", strlen(type)) == 0)
         {
             double stopbit = strtol(value, NULL, 10);
             if (stopbit == 1.0)
@@ -174,8 +174,8 @@ static void parseSerialControlStr(char *setting, struct termios *theTermios)
 
 static bool configureSerialPort(int sRefNum)
 {/****************************************************************************
-     *parse MCserialcontrolstring and set the serial output port to the settings*
-     *defined by MCserialcontrolstring accordingly                              *
+     *parse OXTserialcontrolstring and set the serial output port to the settings*
+     *defined by OXTserialcontrolstring accordingly                              *
      ****************************************************************************/
     //initialize to the default setting
     struct termios	theTermios;
@@ -199,8 +199,8 @@ static bool configureSerialPort(int sRefNum)
 
     // OXT-Beyond: no setting has a character that the system's encoding does
     // not have. The engine ended.
-    MCAutoStringRefAsSysString t_serial_settings;
-    if (!t_serial_settings.Lock(MCFilesFileSettings() . serial_control))
+    OXTAutoStringRefAsSysString t_serial_settings;
+    if (!t_serial_settings.Lock(OXTFilesFileSettings() . serial_control))
         return false;
     char *controlptr = strclone(*t_serial_settings);
     char *str = controlptr;
@@ -222,21 +222,21 @@ static bool configureSerialPort(int sRefNum)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCS_lnx_is_link(MCStringRef p_path)
+bool OXTS_lnx_is_link(OXTStringRef p_path)
 {
-    MCAutoStringRefAsSysString t_path;
+    OXTAutoStringRefAsSysString t_path;
     /* UNCHECKED */ t_path.Lock(p_path);
     struct stat64 buf;
     return (lstat64(*t_path, &buf) == 0 && S_ISLNK(buf.st_mode));
 }
 
-bool MCS_lnx_readlink(MCStringRef p_path, MCStringRef& r_link)
+bool OXTS_lnx_readlink(OXTStringRef p_path, OXTStringRef& r_link)
 {
     struct stat64 t_stat;
     ssize_t t_size;
-    MCAutoArray<char> t_buffer;
+    OXTAutoArray<char> t_buffer;
 
-    MCAutoStringRefAsSysString t_path;
+    OXTAutoStringRefAsSysString t_path;
     /* UNCHECKED */ t_path.Lock(p_path);
     if (lstat64(*t_path, &t_stat) == -1 ||
         // SN-2014-09-02: [[ Bug 13323 ]] The size needs be 1 bigger to allow
@@ -249,15 +249,15 @@ bool MCS_lnx_readlink(MCStringRef p_path, MCStringRef& r_link)
     if (t_size != t_stat.st_size)
         return false;
 
-    return MCStringCreateWithSysString(t_buffer.Ptr(), r_link);
+    return OXTStringCreateWithSysString(t_buffer.Ptr(), r_link);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCStdioFileHandle: public MCSystemFileHandle
+class OXTStdioFileHandle: public OXTSystemFileHandle
 {
 public:
-    MCStdioFileHandle(FILE* p_fptr)
+    OXTStdioFileHandle(FILE* p_fptr)
     {
         m_fptr = p_fptr;
         m_is_eof = false;
@@ -280,7 +280,7 @@ public:
     
     virtual bool Read(void *p_buffer, uint32_t p_length, uint32_t& r_read)
     {
-        if (MCEngineAreScriptsAborted() || p_buffer == NULL)
+        if (OXTEngineAreScriptsAborted() || p_buffer == NULL)
             return false;
         
         char *sptr = (char *)p_buffer;
@@ -398,7 +398,7 @@ private:
 //
 //  OXT-Beyond: moving to the trash and revealing in the file manager
 //
-//  "move file <path> to trash" and "show <path> in finder" (MCSystemInterface's
+//  "move file <path> to trash" and "show <path> in finder" (OXTSystemInterface's
 //  MoveToTrash and RevealInFileManager), from HyperXTalk (Emily-Elizabeth
 //  Howard, #538 and #539). HyperXTalk's Linux versions ran their commands
 //  through the shell with the path in quotes, which a path holding a quote,
@@ -418,7 +418,7 @@ extern char **environ;
 // and exits at once, so that the program is not the engine's child and
 // leaves nothing to reap. The program and its arguments go to sh as sh's
 // own arguments ("$@"), never inside the command's text
-bool MCLinuxRunProgram(const char *const *p_argv, bool p_wait)
+bool OXTLinuxRunProgram(const char *const *p_argv, bool p_wait)
 {
     const char *t_args[16];
     const char *const *t_argv = p_argv;
@@ -465,7 +465,7 @@ bool MCLinuxRunProgram(const char *const *p_argv, bool p_wait)
 
 // A path as a file: URI's path, or a .trashinfo's Path: every byte but the
 // unreserved ones and "/" written as %XX (RFC 3986)
-static bool MCLinuxPercentEncodePath(const char *p_path, MCAutoArray<char> &r_encoded)
+static bool OXTLinuxPercentEncodePath(const char *p_path, OXTAutoArray<char> &r_encoded)
 {
     static const char s_hex[] = "0123456789ABCDEF";
     for (const unsigned char *t_byte = (const unsigned char *)p_path; *t_byte != 0; t_byte++)
@@ -488,7 +488,7 @@ static bool MCLinuxPercentEncodePath(const char *p_path, MCAutoArray<char> &r_en
 }
 
 // Makes the folder and any folders above it that are missing, as mkdir -p
-static void MCLinuxMakeFolders(const char *p_path, mode_t p_mode)
+static void OXTLinuxMakeFolders(const char *p_path, mode_t p_mode)
 {
     char t_path[PATH_MAX];
     size_t t_length = strlen(p_path);
@@ -512,7 +512,7 @@ static void MCLinuxMakeFolders(const char *p_path, mode_t p_mode)
 // asks. Only a file on the same file system as the home trash can go there
 // (rename does not cross file systems); for any other this answers false,
 // and nothing is changed
-static bool MCLinuxMoveToHomeTrash(const char *p_path)
+static bool OXTLinuxMoveToHomeTrash(const char *p_path)
 {
     char t_trash[PATH_MAX];
     const char *t_data_home = getenv("XDG_DATA_HOME");
@@ -534,8 +534,8 @@ static bool MCLinuxMoveToHomeTrash(const char *p_path)
     if (snprintf(t_files, sizeof(t_files), "%s/files", t_trash) >= (int)sizeof(t_files) ||
         snprintf(t_info, sizeof(t_info), "%s/info", t_trash) >= (int)sizeof(t_info))
         return false;
-    MCLinuxMakeFolders(t_files, 0700);
-    MCLinuxMakeFolders(t_info, 0700);
+    OXTLinuxMakeFolders(t_files, 0700);
+    OXTLinuxMakeFolders(t_info, 0700);
 
     // The path, without any "/" at its end, and the name it ends in
     char t_source[PATH_MAX];
@@ -550,13 +550,13 @@ static bool MCLinuxMoveToHomeTrash(const char *p_path)
     if (t_name[0] == '\0')
         return false;
 
-    MCAutoArray<char> t_encoded;
-    if (!MCLinuxPercentEncodePath(t_source, t_encoded))
+    OXTAutoArray<char> t_encoded;
+    if (!OXTLinuxPercentEncodePath(t_source, t_encoded))
         return false;
 
     char t_date[32];
     struct tm t_local;
-    if (!MCS_unixlocaltime(t_local))
+    if (!OXTS_unixlocaltime(t_local))
         return false;
     strftime(t_date, sizeof(t_date), "%Y-%m-%dT%H:%M:%S", &t_local);
 
@@ -617,16 +617,16 @@ static bool MCLinuxMoveToHomeTrash(const char *p_path)
     return false;
 }
 
-static bool MCLinuxMoveToTrash(MCStringRef p_native_path)
+static bool OXTLinuxMoveToTrash(OXTStringRef p_native_path)
 {
-    MCAutoStringRefAsSysString t_path;
+    OXTAutoStringRefAsSysString t_path;
     if (!t_path.Lock(p_native_path) || (*t_path)[0] != '/')
         return false;
 
     // gio, which every desktop that has a trash has, knows the trash of
     // every disk; when it is not there, or could not do it, the home trash
     const char *t_gio[] = { "gio", "trash", "--", *t_path, NULL };
-    if (MCLinuxRunProgram(t_gio, true))
+    if (OXTLinuxRunProgram(t_gio, true))
         return true;
 
     // If gio failed and the file is gone all the same, the home trash has
@@ -635,13 +635,13 @@ static bool MCLinuxMoveToTrash(MCStringRef p_native_path)
     if (lstat(*t_path, &t_stat) != 0)
         return false;
 
-    return MCLinuxMoveToHomeTrash(*t_path);
+    return OXTLinuxMoveToHomeTrash(*t_path);
 }
 
 #ifndef _LINUX_SERVER
-static bool MCLinuxRevealInFileManager(MCStringRef p_native_path)
+static bool OXTLinuxRevealInFileManager(OXTStringRef p_native_path)
 {
-    MCAutoStringRefAsSysString t_path;
+    OXTAutoStringRefAsSysString t_path;
     if (!t_path.Lock(p_native_path) || (*t_path)[0] != '/')
         return false;
 
@@ -655,17 +655,17 @@ static bool MCLinuxRevealInFileManager(MCStringRef p_native_path)
     if (strcasestr(t_desktop, "Cinnamon") != NULL)
     {
         const char *t_nemo[] = { "nemo", *t_path, NULL };
-        if (MCLinuxRunProgram(t_nemo, false))
+        if (OXTLinuxRunProgram(t_nemo, false))
             return true;
     }
 
     // The file managers that can select a file answer
     // org.freedesktop.FileManager1's ShowItems (Nautilus, Dolphin, Caja,
     // Thunar, Nemo...), given the file as a file: URI
-    MCAutoArray<char> t_encoded;
-    if (MCLinuxPercentEncodePath(*t_path, t_encoded))
+    OXTAutoArray<char> t_encoded;
+    if (OXTLinuxPercentEncodePath(*t_path, t_encoded))
     {
-        MCAutoArray<char> t_items;
+        OXTAutoArray<char> t_items;
         const char *t_prefix = "array:string:file://";
         size_t t_prefix_length = strlen(t_prefix);
         size_t t_encoded_length = strlen(t_encoded.Ptr());
@@ -678,7 +678,7 @@ static bool MCLinuxRevealInFileManager(MCStringRef p_native_path)
                 "/org/freedesktop/FileManager1",
                 "org.freedesktop.FileManager1.ShowItems",
                 t_items.Ptr(), "string:", NULL };
-            if (MCLinuxRunProgram(t_dbus, true))
+            if (OXTLinuxRunProgram(t_dbus, true))
                 return true;
         }
     }
@@ -687,12 +687,12 @@ static bool MCLinuxRevealInFileManager(MCStringRef p_native_path)
     if (strcasestr(t_desktop, "KDE") != NULL)
     {
         const char *t_dolphin[] = { "dolphin", "--select", *t_path, NULL };
-        if (MCLinuxRunProgram(t_dolphin, false))
+        if (OXTLinuxRunProgram(t_dolphin, false))
             return true;
     }
     {
         const char *t_nautilus[] = { "nautilus", "--select", *t_path, NULL };
-        if (MCLinuxRunProgram(t_nautilus, false))
+        if (OXTLinuxRunProgram(t_nautilus, false))
             return true;
     }
 
@@ -712,17 +712,17 @@ static bool MCLinuxRevealInFileManager(MCStringRef p_native_path)
     else
         *t_slash = '\0';
     const char *t_open[] = { "xdg-open", t_parent, NULL };
-    return MCLinuxRunProgram(t_open, false);
+    return OXTLinuxRunProgram(t_open, false);
 }
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCLinuxFiles::CreateFolder(MCStringRef p_path)
+Boolean OXTLinuxFiles::CreateFolder(OXTStringRef p_path)
 {
-    MCAutoStringRefAsSysString t_path;
-    MCAutoStringRef t_resolved_path_string;
-    if (MCS_resolvepath(p_path, &t_resolved_path_string))
+    OXTAutoStringRefAsSysString t_path;
+    OXTAutoStringRef t_resolved_path_string;
+    if (OXTS_resolvepath(p_path, &t_resolved_path_string))
     {
         /* UNCHECKED */ t_path.Lock(*t_resolved_path_string);
         return mkdir(*t_path, 0777) == 0;
@@ -731,11 +731,11 @@ Boolean MCLinuxFiles::CreateFolder(MCStringRef p_path)
     return false;
 }
 
-Boolean MCLinuxFiles::DeleteFolder(MCStringRef p_path)
+Boolean OXTLinuxFiles::DeleteFolder(OXTStringRef p_path)
 {
-    MCAutoStringRefAsSysString t_path;
-    MCAutoStringRef t_resolved_path_string;
-    if (MCS_resolvepath(p_path, &t_resolved_path_string))
+    OXTAutoStringRefAsSysString t_path;
+    OXTAutoStringRef t_resolved_path_string;
+    if (OXTS_resolvepath(p_path, &t_resolved_path_string))
     {
         /* UNCHECKED */ t_path.Lock(*t_resolved_path_string);
         return rmdir(*t_path) == 0;
@@ -744,46 +744,46 @@ Boolean MCLinuxFiles::DeleteFolder(MCStringRef p_path)
     return false;
 }
 
-Boolean MCLinuxFiles::DeleteFile(MCStringRef p_path)
+Boolean OXTLinuxFiles::DeleteFile(OXTStringRef p_path)
 {
-    MCAutoStringRefAsSysString t_path;
-    MCAutoStringRef t_resolved_path;
-    MCS_resolvepath(p_path, &t_resolved_path);
+    OXTAutoStringRefAsSysString t_path;
+    OXTAutoStringRef t_resolved_path;
+    OXTS_resolvepath(p_path, &t_resolved_path);
     /* UNCHECKED */ t_path.Lock(*t_resolved_path);
     Boolean done = unlink(*t_path) == 0;
     return done;
 }
 
-// OXT-Beyond: see MCLinuxMoveToTrash and MCLinuxRevealInFileManager
-bool MCLinuxFiles::MoveToTrash(MCStringRef p_native_path)
+// OXT-Beyond: see OXTLinuxMoveToTrash and OXTLinuxRevealInFileManager
+bool OXTLinuxFiles::MoveToTrash(OXTStringRef p_native_path)
 {
-    return MCLinuxMoveToTrash(p_native_path);
+    return OXTLinuxMoveToTrash(p_native_path);
 }
 
-bool MCLinuxFiles::RevealInFileManager(MCStringRef p_native_path)
+bool OXTLinuxFiles::RevealInFileManager(OXTStringRef p_native_path)
 {
 #ifdef _LINUX_SERVER
     return false;
 #else
-    return MCLinuxRevealInFileManager(p_native_path);
+    return OXTLinuxRevealInFileManager(p_native_path);
 #endif
 }
 
-Boolean MCLinuxFiles::RenameFileOrFolder(MCStringRef p_old_name, MCStringRef p_new_name)
+Boolean OXTLinuxFiles::RenameFileOrFolder(OXTStringRef p_old_name, OXTStringRef p_new_name)
 {
-    MCAutoStringRef t_old_resolved_path, t_new_resolved_path;
-    MCS_resolvepath(p_old_name, &t_old_resolved_path);
-    MCS_resolvepath(p_new_name, &t_new_resolved_path);
+    OXTAutoStringRef t_old_resolved_path, t_new_resolved_path;
+    OXTS_resolvepath(p_old_name, &t_old_resolved_path);
+    OXTS_resolvepath(p_new_name, &t_new_resolved_path);
 
     Boolean done;
 #ifndef NORENAME
-    MCAutoStringRefAsSysString t_from, t_to;
+    OXTAutoStringRefAsSysString t_from, t_to;
     /* UNCHECKED */ t_from.Lock(*t_old_resolved_path);
     /* UNCHECKED */ t_to.Lock(*t_new_resolved_path);
     done = rename(*t_from, *t_to) == 0;
 #else
     // doesn't work on directories
-    MCAutoStringRefAsSysString t_from, t_to;
+    OXTAutoStringRefAsSysString t_from, t_to;
     /* UNCHECKED */ t_from.Lock(*t_old_resovled_path);
     /* UNCHECKED */ t_to.Lock(*t_new_resolved_path);
     done = True;
@@ -800,51 +800,51 @@ Boolean MCLinuxFiles::RenameFileOrFolder(MCStringRef p_old_name, MCStringRef p_n
     return done;
 }
 
-Boolean MCLinuxFiles::BackupFile(MCStringRef p_old_name, MCStringRef p_new_name)
+Boolean OXTLinuxFiles::BackupFile(OXTStringRef p_old_name, OXTStringRef p_new_name)
 {
-    return MCS_rename(p_old_name, p_new_name);
+    return OXTS_rename(p_old_name, p_new_name);
 }
 
-Boolean MCLinuxFiles::UnbackupFile(MCStringRef p_old_name, MCStringRef p_new_name)
+Boolean OXTLinuxFiles::UnbackupFile(OXTStringRef p_old_name, OXTStringRef p_new_name)
 {
-    return MCS_rename(p_old_name, p_new_name);
+    return OXTS_rename(p_old_name, p_new_name);
 }
 
-Boolean MCLinuxFiles::CreateAlias(MCStringRef p_target, MCStringRef p_alias)
+Boolean OXTLinuxFiles::CreateAlias(OXTStringRef p_target, OXTStringRef p_alias)
 {
-    MCAutoStringRef t_target;
-    MCAutoStringRef t_alias;
-    /* UNCHECKED */ MCS_resolvepath(p_target, &t_target);
-    /* UNCHECKED */ MCS_resolvepath(p_alias, &t_alias);
-    MCAutoStringRefAsSysString t_target_sys, t_alias_sys;
+    OXTAutoStringRef t_target;
+    OXTAutoStringRef t_alias;
+    /* UNCHECKED */ OXTS_resolvepath(p_target, &t_target);
+    /* UNCHECKED */ OXTS_resolvepath(p_alias, &t_alias);
+    OXTAutoStringRefAsSysString t_target_sys, t_alias_sys;
     /* UNCHECKED */ t_target_sys.Lock(*t_target);
     /* UNCHECKED */ t_alias_sys.Lock(*t_alias);
     return symlink(*t_target_sys, *t_alias_sys) == 0;
 }
 
 // NOTE: 'ResolveAlias' returns a standard (not native) path.
-Boolean MCLinuxFiles::ResolveAlias(MCStringRef p_target, MCStringRef& r_dest)
+Boolean OXTLinuxFiles::ResolveAlias(OXTStringRef p_target, OXTStringRef& r_dest)
 {
-    return MCS_resolvepath(p_target, r_dest);
+    return OXTS_resolvepath(p_target, r_dest);
 }
 
-bool MCLinuxFiles::GetCurrentFolder(MCStringRef& r_path)
+bool OXTLinuxFiles::GetCurrentFolder(OXTStringRef& r_path)
 {
-    MCAutoArray<char> t_buffer;
+    OXTAutoArray<char> t_buffer;
     if (!t_buffer.New(PATH_MAX + 1))
         return false;
     if (NULL == getcwd((char*)t_buffer.Ptr(), PATH_MAX + 1))
         return false;
-    return MCStringCreateWithSysString(t_buffer.Ptr(), r_path);
+    return OXTStringCreateWithSysString(t_buffer.Ptr(), r_path);
 }
 
 ///* LEGACY */ char *GetCurrentFolder(void);
-Boolean MCLinuxFiles::SetCurrentFolder(MCStringRef p_path)
+Boolean OXTLinuxFiles::SetCurrentFolder(OXTStringRef p_path)
 {
-    MCAutoStringRef t_new_path;
-    if (MCS_resolvepath(p_path, &t_new_path))
+    OXTAutoStringRef t_new_path;
+    if (OXTS_resolvepath(p_path, &t_new_path))
     {
-        MCAutoStringRefAsSysString t_path_sys;
+        OXTAutoStringRefAsSysString t_path_sys;
         /* UNCHECKED */ t_path_sys.Lock(*t_new_path);
         return chdir(*t_path_sys) == 0;
     }
@@ -853,15 +853,15 @@ Boolean MCLinuxFiles::SetCurrentFolder(MCStringRef p_path)
 }
 
 // NOTE: 'GetStandardFolder' returns a standard (not native) path.
-Boolean MCLinuxFiles::GetStandardFolder(MCNameRef p_type, MCStringRef& r_folder)
+Boolean OXTLinuxFiles::GetStandardFolder(OXTNameRef p_type, OXTStringRef& r_folder)
 {
-    MCAutoStringRef t_home, t_tilde;
-    if (!MCStringCreateWithCString("~", &t_tilde) ||
-        !MCS_resolvepath(*t_tilde, &t_home))
+    OXTAutoStringRef t_home, t_tilde;
+    if (!OXTStringCreateWithCString("~", &t_tilde) ||
+        !OXTS_resolvepath(*t_tilde, &t_home))
         return false;
 
-    if (MCNameIsEqualToCaseless(p_type, MCN_desktop) ||
-        MCNameIsEqualToCaseless(p_type, MCN_documents))
+    if (OXTNameIsEqualToCaseless(p_type, OXTN_desktop) ||
+        OXTNameIsEqualToCaseless(p_type, OXTN_documents))
     {
         // Both folders are named in the user's language (~/Schreibtisch,
         // ~/Dokumente, ...) and can be moved, as recorded in the XDG
@@ -870,17 +870,17 @@ Boolean MCLinuxFiles::GetStandardFolder(MCNameRef p_type, MCStringRef& r_folder)
         // has no documents folder when none is configured; then assume
         // the English name.
         bool t_desktop;
-        t_desktop = MCNameIsEqualToCaseless(p_type, MCN_desktop);
+        t_desktop = OXTNameIsEqualToCaseless(p_type, OXTN_desktop);
 
         const gchar *t_dir;
         t_dir = g_get_user_special_dir(t_desktop ? G_USER_DIRECTORY_DESKTOP : G_USER_DIRECTORY_DOCUMENTS);
         if (t_dir != NULL && *t_dir != '\0')
-            return MCStringCreateWithSysString(t_dir, r_folder);
+            return OXTStringCreateWithSysString(t_dir, r_folder);
 
-        return MCStringFormat(r_folder, t_desktop ? "%@/Desktop" : "%@/Documents", *t_home);
+        return OXTStringFormat(r_folder, t_desktop ? "%@/Desktop" : "%@/Documents", *t_home);
     }
-    else if (MCStringIsEqualToCString(MCNameGetString(p_type), "downloads",
-                                      kMCStringOptionCompareCaseless))
+    else if (OXTStringIsEqualToCString(OXTNameGetString(p_type), "downloads",
+                                      kOXTStringOptionCompareCaseless))
     {
         // OXT-Beyond: the user's downloads folder, as on the web (where
         // a file written there goes to the user), Mac and Windows. Named
@@ -889,33 +889,33 @@ Boolean MCLinuxFiles::GetStandardFolder(MCNameRef p_type, MCStringRef& r_folder)
         const gchar *t_dir;
         t_dir = g_get_user_special_dir(G_USER_DIRECTORY_DOWNLOAD);
         if (t_dir != NULL && *t_dir != '\0')
-            return MCStringCreateWithSysString(t_dir, r_folder);
+            return OXTStringCreateWithSysString(t_dir, r_folder);
 
-        return MCStringFormat(r_folder, "%@/Downloads", *t_home);
+        return OXTStringFormat(r_folder, "%@/Downloads", *t_home);
     }
-    else if (MCNameIsEqualToCaseless(p_type, MCN_home))
-        return MCStringCopy(*t_home, r_folder);
-    else if (MCNameIsEqualToCaseless(p_type, MCN_temporary))
-        return MCStringCreateWithCString("/tmp", r_folder);
+    else if (OXTNameIsEqualToCaseless(p_type, OXTN_home))
+        return OXTStringCopy(*t_home, r_folder);
+    else if (OXTNameIsEqualToCaseless(p_type, OXTN_temporary))
+        return OXTStringCreateWithCString("/tmp", r_folder);
     // SN-2014-08-08: [[ Bug 13026 ]] Fix ported from 6.7
-    else if (MCNameIsEqualToCaseless(p_type, MCN_engine)
+    else if (OXTNameIsEqualToCaseless(p_type, OXTN_engine)
              // SN-2015-04-20: [[ Bug 14295 ]] If we are here, we are a standalone
              // so the resources folder is the engine folder.
-             || MCNameIsEqualToCaseless(p_type, MCN_resources))
+             || OXTNameIsEqualToCaseless(p_type, OXTN_resources))
     {
         uindex_t t_last_slash;
         
-        if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash))
-            t_last_slash = MCStringGetLength(MCStartupGetEnginePath());
+        if (!OXTStringLastIndexOfChar(OXTStartupGetEnginePath(), '/', UINDEX_MAX, kOXTStringOptionCompareExact, t_last_slash))
+            t_last_slash = OXTStringGetLength(OXTStartupGetEnginePath());
         
-        return MCStringCopySubstring(MCStartupGetEnginePath(), MCRangeMake(0, t_last_slash), r_folder) ? True : False;
+        return OXTStringCopySubstring(OXTStartupGetEnginePath(), OXTRangeMake(0, t_last_slash), r_folder) ? True : False;
     }
 
-    r_folder = MCValueRetain(kMCEmptyString);
+    r_folder = OXTValueRetain(kOXTEmptyString);
     return true;
 }
 
-real8 MCLinuxFiles::GetFreeDiskSpace()
+real8 OXTLinuxFiles::GetFreeDiskSpace()
 {
 		/* GetFreeDiskSpace should return the number of bytes free on
 		 * the current filesystem that contains the current working
@@ -939,24 +939,24 @@ real8 MCLinuxFiles::GetFreeDiskSpace()
 		return t_space;
 }
 
-Boolean MCLinuxFiles::GetDevices(MCStringRef& r_devices)
+Boolean OXTLinuxFiles::GetDevices(OXTStringRef& r_devices)
 {
-    r_devices = MCValueRetain(kMCEmptyString);
+    r_devices = OXTValueRetain(kOXTEmptyString);
     return true;
 }
 
-Boolean MCLinuxFiles::GetDrives(MCStringRef& r_drives)
+Boolean OXTLinuxFiles::GetDrives(OXTStringRef& r_drives)
 {
-    r_drives = MCValueRetain(kMCEmptyString);
+    r_drives = OXTValueRetain(kOXTEmptyString);
     return true;
 }
 
-Boolean MCLinuxFiles::FileExists(MCStringRef p_path)
+Boolean OXTLinuxFiles::FileExists(OXTStringRef p_path)
 {
-    if (MCStringGetLength(p_path) == 0)
+    if (OXTStringGetLength(p_path) == 0)
         return false;
 
-    MCAutoStringRefAsSysString t_path_sys;
+    OXTAutoStringRefAsSysString t_path_sys;
     /* UNCHECKED */ t_path_sys.Lock(p_path);
 
     bool t_found;
@@ -970,16 +970,16 @@ Boolean MCLinuxFiles::FileExists(MCStringRef p_path)
     return t_found ? True : False;
 }
 
-Boolean MCLinuxFiles::FolderExists(MCStringRef p_path)
+Boolean OXTLinuxFiles::FolderExists(OXTStringRef p_path)
 {
-    if (MCStringGetLength(p_path) == 0)
+    if (OXTStringGetLength(p_path) == 0)
         return false;
 
-    MCAutoStringRef t_resolved;
-    if (!MCS_resolvepath(p_path, &t_resolved))
+    OXTAutoStringRef t_resolved;
+    if (!OXTS_resolvepath(p_path, &t_resolved))
         return false;
 
-    MCAutoStringRefAsSysString t_path_sys;
+    OXTAutoStringRefAsSysString t_path_sys;
     /* UNCHECKED */ t_path_sys.Lock(*t_resolved);
 
     bool t_found;
@@ -993,9 +993,9 @@ Boolean MCLinuxFiles::FolderExists(MCStringRef p_path)
     return t_found;
 }
 
-Boolean MCLinuxFiles::FileNotAccessible(MCStringRef p_path)
+Boolean OXTLinuxFiles::FileNotAccessible(OXTStringRef p_path)
 {
-    MCAutoStringRefAsSysString t_path_sys;
+    OXTAutoStringRefAsSysString t_path_sys;
     /* UNCHECKED */ t_path_sys.Lock(p_path);
     struct stat64 buf;
     if (stat64(*t_path_sys, &buf))
@@ -1007,50 +1007,50 @@ Boolean MCLinuxFiles::FileNotAccessible(MCStringRef p_path)
     return False;
 }
 
-Boolean MCLinuxFiles::ChangePermissions(MCStringRef p_path, uint2 p_mask)
+Boolean OXTLinuxFiles::ChangePermissions(OXTStringRef p_path, uint2 p_mask)
 {
-    MCAutoStringRefAsSysString t_path_sys;
+    OXTAutoStringRefAsSysString t_path_sys;
     /* UNCHECKED */ t_path_sys.Lock(p_path);
     if (chmod(*t_path_sys, p_mask) != 0)
         return IO_ERROR;
     return IO_NORMAL;
 }
 
-uint2 MCLinuxFiles::UMask(uint2 p_mask)
+uint2 OXTLinuxFiles::UMask(uint2 p_mask)
 {
     return umask(p_mask);
 }
 
-IO_handle MCLinuxFiles::DeployOpen(MCStringRef p_path, intenum_t p_mode)
+IO_handle OXTLinuxFiles::DeployOpen(OXTStringRef p_path, intenum_t p_mode)
 {
-    if (p_mode != kMCOpenFileModeCreate)
+    if (p_mode != kOXTOpenFileModeCreate)
         return OpenFile(p_path, p_mode, False);
 
     FILE *fptr;
     IO_handle t_handle;
     t_handle = NULL;
 
-    MCAutoStringRefAsUTF8String t_path_utf;
+    OXTAutoStringRefAsUTF8String t_path_utf;
     if (!t_path_utf.Lock(p_path))
         return NULL;
 
     fptr = fopen(*t_path_utf, "wb+");
 
     if (fptr != nil)
-        t_handle = new (nothrow) MCStdioFileHandle(fptr);
+        t_handle = new (nothrow) OXTStdioFileHandle(fptr);
 
     return t_handle;
 }
 
-IO_handle MCLinuxFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean p_map)
+IO_handle OXTLinuxFiles::OpenFile(OXTStringRef p_path, intenum_t p_mode, Boolean p_map)
 {
     IO_handle t_handle;
     t_handle = NULL;
 
-    MCAutoStringRefAsSysString t_path_sys;
+    OXTAutoStringRefAsSysString t_path_sys;
     /* UNCHECKED */ t_path_sys.Lock(p_path);
 
-    if (p_map && MCStartupMapsFiles() && p_mode == kMCOpenFileModeRead)
+    if (p_map && OXTStartupMapsFiles() && p_mode == kOXTOpenFileModeRead)
     {
         int t_fd = open(*t_path_sys, O_RDONLY);
         struct stat64 t_buf;
@@ -1070,7 +1070,7 @@ IO_handle MCLinuxFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean p
                     // OXT-Beyond: only a file that can be mapped is
                     //   opened this way, as ever, but it is not read there
                     munmap(t_buffer, t_len);
-                    t_handle = new (nothrow) MCReadOnlyFileHandle(t_fd, t_len);
+                    t_handle = new (nothrow) OXTReadOnlyFileHandle(t_fd, t_len);
                     return t_handle;
                 }
             }
@@ -1080,81 +1080,81 @@ IO_handle MCLinuxFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean p
 
     FILE *t_fptr;
     const char *t_mode;
-    if (p_mode == kMCOpenFileModeRead)
+    if (p_mode == kOXTOpenFileModeRead)
         t_mode = IO_READ_MODE;
-    else if (p_mode == kMCOpenFileModeWrite)
+    else if (p_mode == kOXTOpenFileModeWrite)
         t_mode = IO_WRITE_MODE;
-    else if (p_mode == kMCOpenFileModeUpdate)
+    else if (p_mode == kOXTOpenFileModeUpdate)
         t_mode = IO_UPDATE_MODE;
-    else if (p_mode == kMCOpenFileModeAppend)
+    else if (p_mode == kOXTOpenFileModeAppend)
         t_mode = IO_APPEND_MODE;
 		else /* No access requested */
 			return NULL;
 
     t_fptr = fopen(*t_path_sys, t_mode);
 
-    if (t_fptr == NULL && p_mode != kMCOpenFileModeRead)
+    if (t_fptr == NULL && p_mode != kOXTOpenFileModeRead)
         t_fptr = fopen(*t_path_sys, IO_CREATE_MODE);
 
     if (t_fptr != NULL)
     {
-        t_handle = new (nothrow) MCStdioFileHandle(t_fptr);
+        t_handle = new (nothrow) OXTStdioFileHandle(t_fptr);
     }
 
     return t_handle;
 }
 
-IO_handle MCLinuxFiles::OpenFd(uint32_t p_fd, intenum_t p_mode)
+IO_handle OXTLinuxFiles::OpenFd(uint32_t p_fd, intenum_t p_mode)
 {
    IO_handle t_handle = NULL;
     FILE *t_fptr = NULL;
 
     switch (p_mode)
     {
-    case kMCOpenFileModeRead:
+    case kOXTOpenFileModeRead:
         t_fptr = fdopen(p_fd, IO_READ_MODE);
         break;
-    case kMCOpenFileModeWrite:
+    case kOXTOpenFileModeWrite:
         t_fptr = fdopen(p_fd, IO_WRITE_MODE);
         break;
-    case kMCOpenFileModeUpdate:
+    case kOXTOpenFileModeUpdate:
         t_fptr = fdopen(p_fd, IO_UPDATE_MODE);
         break;
-    case kMCOpenFileModeAppend:
+    case kOXTOpenFileModeAppend:
         t_fptr = fdopen(p_fd, IO_APPEND_MODE);
         break;
     }
 
     // SN-2015-02-11: [[ Bug 14587 ]] Do not buffer if the
     //  targetted fd is a TTY
-    //  see srvposix.cpp, former MCStdioFileHandle::OpenFd
+    //  see srvposix.cpp, former OXTStdioFileHandle::OpenFd
     if (t_fptr && isatty(p_fd))
         setbuf(t_fptr, NULL);
 
     if (t_fptr != NULL)
-        t_handle = new (nothrow) MCStdioFileHandle(t_fptr);
+        t_handle = new (nothrow) OXTStdioFileHandle(t_fptr);
 
     return t_handle;
 }
 
-IO_handle MCLinuxFiles::OpenDevice(MCStringRef p_path, intenum_t p_mode)
+IO_handle OXTLinuxFiles::OpenDevice(OXTStringRef p_path, intenum_t p_mode)
 {
     IO_handle t_handle = NULL;
     FILE *t_fptr = NULL;
 
-    MCAutoStringRefAsSysString t_path_sys;
+    OXTAutoStringRefAsSysString t_path_sys;
     /* UNCHECKED */ t_path_sys.Lock(p_path);
 
-    if (p_mode == kMCOpenFileModeRead)
+    if (p_mode == kOXTOpenFileModeRead)
         t_fptr = fopen(*t_path_sys, IO_READ_MODE);
-    else if (p_mode == kMCOpenFileModeWrite)
+    else if (p_mode == kOXTOpenFileModeWrite)
         t_fptr = fopen(*t_path_sys, IO_WRITE_MODE);
-    else if (p_mode == kMCOpenFileModeUpdate)
+    else if (p_mode == kOXTOpenFileModeUpdate)
         t_fptr = fopen(*t_path_sys, IO_UPDATE_MODE);
-    else if (p_mode == kMCOpenFileModeAppend)
+    else if (p_mode == kOXTOpenFileModeAppend)
         t_fptr = fopen(*t_path_sys, IO_APPEND_MODE);
 
-    if (t_fptr == NULL && p_mode != kMCOpenFileModeRead)
+    if (t_fptr == NULL && p_mode != kOXTOpenFileModeRead)
         t_fptr = fopen(*t_path_sys, IO_CREATE_MODE);
 
     if (t_fptr != NULL)
@@ -1167,14 +1167,14 @@ IO_handle MCLinuxFiles::OpenDevice(MCStringRef p_path, intenum_t p_mode)
             return NULL;
         }
 
-        t_handle = new (nothrow) MCStdioFileHandle(t_fptr);
+        t_handle = new (nothrow) OXTStdioFileHandle(t_fptr);
     }
 
     return t_handle;
 }
 
 // NOTE: 'GetTemporaryFileName' returns a standard (not native) path.
-bool MCLinuxFiles::GetTemporaryFileName(MCStringRef& r_tmp_name)
+bool OXTLinuxFiles::GetTemporaryFileName(OXTStringRef& r_tmp_name)
 {
 		// mdw 2023.09.08 tmpnam has been deprecated
 		int t_fd;
@@ -1191,20 +1191,20 @@ bool MCLinuxFiles::GetTemporaryFileName(MCStringRef& r_tmp_name)
 		}
 
 		if (t_success)
-			t_success = MCStringCreateWithSysString(filename, r_tmp_name);
+			t_success = OXTStringCreateWithSysString(filename, r_tmp_name);
 
 		if (!t_success)
-        r_tmp_name = MCValueRetain(kMCEmptyString);
+        r_tmp_name = OXTValueRetain(kOXTEmptyString);
 
 		return t_success;
 }
 
-bool MCLinuxFiles::ListFolderEntries(MCStringRef p_folder, MCSystemListFolderEntriesCallback p_callback, void *x_context)
+bool OXTLinuxFiles::ListFolderEntries(OXTStringRef p_folder, OXTSystemListFolderEntriesCallback p_callback, void *x_context)
 {
     // OXT-Beyond: a folder whose name the system's encoding does not have
     // is not there, as for "there is a folder". The engine ended.
-    MCAutoStringRefAsSysString t_path;
-    if (!t_path.Lock(p_folder != nil ? p_folder : MCSTR(".")))
+    OXTAutoStringRefAsSysString t_path;
+    if (!t_path.Lock(p_folder != nil ? p_folder : OXTSTR(".")))
         return false;
 
     DIR *dirptr;
@@ -1220,10 +1220,10 @@ bool MCLinuxFiles::ListFolderEntries(MCStringRef p_folder, MCSystemListFolderEnt
 
     while (t_success && (direntp = readdir64(dirptr)) != NULL)
     {
-        MCSystemFolderEntry p_entry;
-        MCAutoStringRef t_unicode_name;
+        OXTSystemFolderEntry p_entry;
+        OXTAutoStringRef t_unicode_name;
 
-        if (MCCStringEqual(direntp->d_name, "."))
+        if (OXTCStringEqual(direntp->d_name, "."))
             continue;
 
         // OXT-Beyond: a link that points nowhere has its own details. It
@@ -1237,7 +1237,7 @@ bool MCLinuxFiles::ListFolderEntries(MCStringRef p_folder, MCSystemListFolderEnt
             fstatat(dirfd(dirptr), direntp->d_name, &buf, AT_NO_AUTOMOUNT | AT_SYMLINK_NOFOLLOW) != 0)
             memset(&buf, 0, sizeof(buf));
 
-        t_success = MCStringCreateWithSysStringLossy(direntp -> d_name, &t_unicode_name);
+        t_success = OXTStringCreateWithSysStringLossy(direntp -> d_name, &t_unicode_name);
         
         if (t_success)
         {
@@ -1259,42 +1259,42 @@ bool MCLinuxFiles::ListFolderEntries(MCStringRef p_folder, MCSystemListFolderEnt
     return t_success;
 }
 
-bool MCLinuxFiles::PathToNative(MCStringRef p_path, MCStringRef& r_native)
+bool OXTLinuxFiles::PathToNative(OXTStringRef p_path, OXTStringRef& r_native)
 {
-    return MCStringCopy(p_path, r_native);
+    return OXTStringCopy(p_path, r_native);
 }
 
-bool MCLinuxFiles::PathFromNative(MCStringRef p_native, MCStringRef& r_path)
+bool OXTLinuxFiles::PathFromNative(OXTStringRef p_native, OXTStringRef& r_path)
 {
-    return MCStringCopy(p_native, r_path);
+    return OXTStringCopy(p_native, r_path);
 }
 
-bool MCLinuxFiles::ResolvePath(MCStringRef p_path, MCStringRef& r_resolved_path)
+bool OXTLinuxFiles::ResolvePath(OXTStringRef p_path, OXTStringRef& r_resolved_path)
 {
-    if (MCStringGetLength(p_path) == 0)
+    if (OXTStringGetLength(p_path) == 0)
     {
-        MCS_getcurdir(r_resolved_path);
+        OXTS_getcurdir(r_resolved_path);
         return true;
     }
 
-    MCAutoStringRef t_tilde_path;
-    if (MCStringGetCharAtIndex(p_path, 0) == '~')
+    OXTAutoStringRef t_tilde_path;
+    if (OXTStringGetCharAtIndex(p_path, 0) == '~')
     {
         uindex_t t_user_end;
-        if (!MCStringFirstIndexOfChar(p_path, '/', 0, kMCStringOptionCompareExact, t_user_end))
-            t_user_end = MCStringGetLength(p_path);
+        if (!OXTStringFirstIndexOfChar(p_path, '/', 0, kOXTStringOptionCompareExact, t_user_end))
+            t_user_end = OXTStringGetLength(p_path);
 
         // Prepend the home folder: for "~" alone $HOME, as a shell does
         // (in a container, or when a launcher or a script sets it, it
         // need not be the user's entry in the password database), and
         // for "~name" that user's.
-        MCAutoStringRef t_pw_dir;
+        OXTAutoStringRef t_pw_dir;
         struct passwd *t_password = NULL;
         if (t_user_end == 1)
         {
             const char *t_home = getenv("HOME");
             if (t_home != NULL && *t_home != '\0')
-                /* UNCHECKED */ MCStringCreateWithSysString(t_home, &t_pw_dir);
+                /* UNCHECKED */ OXTStringCreateWithSysString(t_home, &t_pw_dir);
             else
                 t_password = getpwuid(getuid());
         }
@@ -1302,38 +1302,38 @@ bool MCLinuxFiles::ResolvePath(MCStringRef p_path, MCStringRef& r_resolved_path)
         {
             // The name ends before the slash ("~name/folder" used to look
             // up the user "name/", so it never resolved).
-            MCAutoStringRef t_username;
-            if (!MCStringCopySubstring(p_path, MCRangeMakeMinMax(1, t_user_end), &t_username))
+            OXTAutoStringRef t_username;
+            if (!OXTStringCopySubstring(p_path, OXTRangeMakeMinMax(1, t_user_end), &t_username))
                 return false;
 
             // OXT-Beyond: no user has a name with a character that the
             // system's encoding does not have. The engine ended.
-            MCAutoStringRefAsSysString t_username_sys;
+            OXTAutoStringRefAsSysString t_username_sys;
             if (t_username_sys.Lock(*t_username))
                 t_password = getpwnam(*t_username_sys);
         }
 
         if (*t_pw_dir == nil && t_password != NULL)
-            /* UNCHECKED */ MCStringCreateWithSysString(t_password->pw_dir, &t_pw_dir);
+            /* UNCHECKED */ OXTStringCreateWithSysString(t_password->pw_dir, &t_pw_dir);
 
         if (*t_pw_dir != nil)
         {
-            if (!MCStringCreateMutable(0, &t_tilde_path) ||
-                !MCStringAppend(*t_tilde_path, *t_pw_dir) ||
-                !MCStringAppendSubstring(*t_tilde_path, p_path, MCRangeMakeMinMax(t_user_end, MCStringGetLength(p_path))))
+            if (!OXTStringCreateMutable(0, &t_tilde_path) ||
+                !OXTStringAppend(*t_tilde_path, *t_pw_dir) ||
+                !OXTStringAppendSubstring(*t_tilde_path, p_path, OXTRangeMakeMinMax(t_user_end, OXTStringGetLength(p_path))))
                 return false;
         }
         else
             t_tilde_path = p_path;
     }
-    else if (MCStringGetNativeCharAtIndex(p_path, 0) != '/')
+    else if (OXTStringGetNativeCharAtIndex(p_path, 0) != '/')
     {
         // SN-2015-06-05: [[ Bug 15432 ]] Fix resolvepath on Linux: we want an
         //  absolute path.
-        MCAutoStringRef t_curdir;
-        MCS_getcurdir(&t_curdir);
+        OXTAutoStringRef t_curdir;
+        OXTS_getcurdir(&t_curdir);
 
-        if (!MCStringFormat(&t_tilde_path, "%@/%@", *t_curdir, p_path))
+        if (!OXTStringFormat(&t_tilde_path, "%@/%@", *t_curdir, p_path))
         {
             return false;
         }
@@ -1347,10 +1347,10 @@ bool MCLinuxFiles::ResolvePath(MCStringRef p_path, MCStringRef& r_resolved_path)
 #ifndef _SERVER
     // IM-2012-07-23
     // Keep (somewhat odd) semantics of the original function for now
-    if (!MCS_lnx_is_link(*t_tilde_path))
-        return MCStringCopy(*t_tilde_path, r_resolved_path);
+    if (!OXTS_lnx_is_link(*t_tilde_path))
+        return OXTStringCopy(*t_tilde_path, r_resolved_path);
 #endif
-    MCAutoStringRefAsSysString t_tilde_path_sys;
+    OXTAutoStringRefAsSysString t_tilde_path_sys;
     t_tilde_path_sys . Lock(*t_tilde_path);
 
     char *t_resolved_path;
@@ -1362,23 +1362,23 @@ bool MCLinuxFiles::ResolvePath(MCStringRef p_path, MCStringRef& r_resolved_path)
     // return something though, so we keep the input path (as it
     // is done for desktop).
     if (t_resolved_path != NULL)
-        t_success = MCStringCreateWithSysString(t_resolved_path, r_resolved_path);
+        t_success = OXTStringCreateWithSysString(t_resolved_path, r_resolved_path);
     else
-        t_success = MCStringCopy(*t_tilde_path, r_resolved_path);
+        t_success = OXTStringCopy(*t_tilde_path, r_resolved_path);
 
-    MCMemoryDelete(t_resolved_path);
+    OXTMemoryDelete(t_resolved_path);
 
     return t_success;
 }
 
-bool MCLinuxFiles::LongFilePath(MCStringRef p_path, MCStringRef& r_long_path)
+bool OXTLinuxFiles::LongFilePath(OXTStringRef p_path, OXTStringRef& r_long_path)
 {
-    return MCStringCopy(p_path, r_long_path);
+    return OXTStringCopy(p_path, r_long_path);
 }
 
-bool MCLinuxFiles::ShortFilePath(MCStringRef p_path, MCStringRef& r_short_path)
+bool OXTLinuxFiles::ShortFilePath(OXTStringRef p_path, OXTStringRef& r_short_path)
 {
-    return MCStringCopy(p_path, r_short_path);
+    return OXTStringCopy(p_path, r_short_path);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

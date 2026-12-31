@@ -27,51 +27,51 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCOutOfMemoryErrorTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCGenericErrorTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCUnboundTypeErrorTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCUnimplementedErrorTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTOutOfMemoryErrorTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTGenericErrorTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTUnboundTypeErrorTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTUnimplementedErrorTypeInfo;
 
-static MCErrorRef s_last_error = nil;
+static OXTErrorRef s_last_error = nil;
 
-static MCErrorRef s_out_of_memory_error = nil;
+static OXTErrorRef s_out_of_memory_error = nil;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCErrorFormatMessage(MCStringRef p_format, MCArrayRef p_info, MCStringRef& r_message)
+static bool OXTErrorFormatMessage(OXTStringRef p_format, OXTArrayRef p_info, OXTStringRef& r_message)
 {
-    MCAutoStringRef t_message;
-    if (!MCStringCreateMutable(0, &t_message))
+    OXTAutoStringRef t_message;
+    if (!OXTStringCreateMutable(0, &t_message))
         return false;
     
     uindex_t t_limit;
-    t_limit = MCStringGetLength(p_format);
+    t_limit = OXTStringGetLength(p_format);
     
     uindex_t t_index;
     t_index = 0;
     while(t_index < t_limit)
     {
         unichar_t t_char;
-        t_char = MCStringGetCharAtIndex(p_format, t_index);
+        t_char = OXTStringGetCharAtIndex(p_format, t_index);
         
         // If the sequence is '%{' and there is at least one more char after
         // the '%{' then assume it is a key index.
         if (t_char == '%' &&
             t_index + 2 < t_limit &&
-            MCStringGetCharAtIndex(p_format, t_index + 1) == '{')
+            OXTStringGetCharAtIndex(p_format, t_index + 1) == '{')
         {
-            MCAutoStringRef t_key_string;
-            if (!MCStringCreateMutable(0, &t_key_string))
+            OXTAutoStringRef t_key_string;
+            if (!OXTStringCreateMutable(0, &t_key_string))
                 return false;
             
             t_index += 2;
             while(t_index < t_limit)
             {
-                t_char = MCStringGetCharAtIndex(p_format, t_index);
+                t_char = OXTStringGetCharAtIndex(p_format, t_index);
                 if (t_char == '}')
                     break;
                 
-                if (!MCStringAppendChar(*t_key_string, t_char))
+                if (!OXTStringAppendChar(*t_key_string, t_char))
                     return false;
                 
                 t_index += 1;
@@ -81,75 +81,75 @@ static bool MCErrorFormatMessage(MCStringRef p_format, MCArrayRef p_info, MCStri
             // of the info array. Otherwise just append the accumulated string.
             if (t_char == '}')
             {
-                MCNewAutoNameRef t_key;
-                if (!MCNameCreate(*t_key_string, &t_key))
+                OXTNewAutoNameRef t_key;
+                if (!OXTNameCreate(*t_key_string, &t_key))
                     return false;
                 
-                MCValueRef t_value;
+                OXTValueRef t_value;
                 if (p_info != nil &&
-                    MCArrayFetchValue(p_info, false, *t_key, t_value))
+                    OXTArrayFetchValue(p_info, false, *t_key, t_value))
                 {
-                    MCAutoStringRef t_formatted_value;
-                    if (!MCStringFormat(&t_formatted_value, "%@", t_value))
+                    OXTAutoStringRef t_formatted_value;
+                    if (!OXTStringFormat(&t_formatted_value, "%@", t_value))
                         return false;
                     
-                    if (!MCStringAppend(*t_message, *t_formatted_value))
+                    if (!OXTStringAppend(*t_message, *t_formatted_value))
                         return false;
                 }
             }
             else
             {
-                if (!MCStringAppend(*t_message, *t_key_string))
+                if (!OXTStringAppend(*t_message, *t_key_string))
                     return false;
             }
         }
         else if (t_char == '%' &&
                  t_index + 1 < t_limit &&
-                 MCStringGetCharAtIndex(p_format, t_index + 1) == '%')
+                 OXTStringGetCharAtIndex(p_format, t_index + 1) == '%')
         {
-            if (!MCStringAppendChar(*t_message, '%'))
+            if (!OXTStringAppendChar(*t_message, '%'))
                 return false;
             
             t_index += 1;
         }
         else
         {
-            if (!MCStringAppendChar(*t_message, t_char))
+            if (!OXTStringAppendChar(*t_message, t_char))
                 return false;
         }
         
         t_index += 1;
     }
     
-    r_message = MCValueRetain(*t_message);
+    r_message = OXTValueRetain(*t_message);
     
     return true;
 }
 
-MC_DLLEXPORT_DEF bool
-MCErrorCreateWithMessage (MCTypeInfoRef p_typeinfo,
-                          MCStringRef p_message,
-                          MCArrayRef p_info,
-                          MCErrorRef & r_error)
+OXT_DLLEXPORT_DEF bool
+OXTErrorCreateWithMessage (OXTTypeInfoRef p_typeinfo,
+                          OXTStringRef p_message,
+                          OXTArrayRef p_info,
+                          OXTErrorRef & r_error)
 {
-	__MCAssertIsErrorTypeInfo(p_typeinfo);
-	__MCAssertIsString(p_message);
+	__OXTAssertIsErrorTypeInfo(p_typeinfo);
+	__OXTAssertIsString(p_message);
 	if (nil != p_info)
-		__MCAssertIsArray(p_info);
+		__OXTAssertIsArray(p_info);
 
-    __MCError *self;
-    if (!__MCValueCreate(kMCValueTypeCodeError, self))
+    __OXTError *self;
+    if (!__OXTValueCreate(kOXTValueTypeCodeError, self))
         return false;
     
-    if (!MCErrorFormatMessage(p_message, p_info, self -> message))
+    if (!OXTErrorFormatMessage(p_message, p_info, self -> message))
     {
-        MCValueRelease(self);
+        OXTValueRelease(self);
         return false;
     }
         
-    self -> typeinfo = MCValueRetain(p_typeinfo);
+    self -> typeinfo = OXTValueRetain(p_typeinfo);
     if (p_info != nil)
-        self -> info = MCValueRetain(p_info);
+        self -> info = OXTValueRetain(p_info);
     
     self -> backtrace = nil;
     
@@ -158,16 +158,16 @@ MCErrorCreateWithMessage (MCTypeInfoRef p_typeinfo,
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCErrorCreateWithMessageV(MCErrorRef& r_error,
-							   MCTypeInfoRef p_error_type,
-							   MCStringRef p_message,
+OXT_DLLEXPORT_DEF
+bool OXTErrorCreateWithMessageV(OXTErrorRef& r_error,
+							   OXTTypeInfoRef p_error_type,
+							   OXTStringRef p_message,
 							   va_list p_args)
 {
-	__MCAssertIsErrorTypeInfo(p_error_type);
-	__MCAssertIsString(p_message);
-	MCAutoArrayRef t_info;
-	if (!MCArrayCreateMutable(&t_info))
+	__OXTAssertIsErrorTypeInfo(p_error_type);
+	__OXTAssertIsString(p_message);
+	OXTAutoArrayRef t_info;
+	if (!OXTArrayCreateMutable(&t_info))
 		return false;
 	
 	for(;;)
@@ -177,20 +177,20 @@ bool MCErrorCreateWithMessageV(MCErrorRef& r_error,
 		if (t_key == nil)
 			break;
 		
-		MCValueRef t_value;
-		t_value = va_arg(p_args, MCValueRef);
+		OXTValueRef t_value;
+		t_value = va_arg(p_args, OXTValueRef);
 		
 		// If a value is nil, then it means don't include it.
 		if (t_value == nil)
 			continue;
 		
-		MCNewAutoNameRef t_name;
-		if (!MCNameCreateWithNativeChars((const char_t *)t_key,
+		OXTNewAutoNameRef t_name;
+		if (!OXTNameCreateWithNativeChars((const char_t *)t_key,
 										 strlen(t_key),
 										 &t_name))
 			return false;
 		
-		if (!MCArrayStoreValue(*t_info,
+		if (!OXTArrayStoreValue(*t_info,
 							   true,
 							   *t_name,
 							   t_value))
@@ -199,7 +199,7 @@ bool MCErrorCreateWithMessageV(MCErrorRef& r_error,
 		}
 	}
 	
-	if (!MCErrorCreateWithMessage(p_error_type,
+	if (!OXTErrorCreateWithMessage(p_error_type,
 								  p_message,
 								  *t_info,
 								  r_error))
@@ -210,17 +210,17 @@ bool MCErrorCreateWithMessageV(MCErrorRef& r_error,
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCErrorCreateWithMessageS(MCErrorRef& r_error,
-							   MCTypeInfoRef p_error_type,
-							   MCStringRef p_message,
+OXT_DLLEXPORT_DEF
+bool OXTErrorCreateWithMessageS(OXTErrorRef& r_error,
+							   OXTTypeInfoRef p_error_type,
+							   OXTStringRef p_message,
 							   ...)
 {
 	va_list t_args;
 	va_start(t_args, p_message);
 	
 	bool t_result;
-	t_result = MCErrorCreateWithMessageV(r_error,
+	t_result = OXTErrorCreateWithMessageV(r_error,
 										 p_error_type,
 										 p_message,
 										 t_args);
@@ -231,36 +231,36 @@ bool MCErrorCreateWithMessageS(MCErrorRef& r_error,
 	
 }
 
-MC_DLLEXPORT_DEF
-bool MCErrorCreate(MCTypeInfoRef p_typeinfo, MCArrayRef p_info, MCErrorRef& r_error)
+OXT_DLLEXPORT_DEF
+bool OXTErrorCreate(OXTTypeInfoRef p_typeinfo, OXTArrayRef p_info, OXTErrorRef& r_error)
 {
-	return MCErrorCreateWithMessage (p_typeinfo,
-	                                 MCErrorTypeInfoGetMessage (p_typeinfo),
+	return OXTErrorCreateWithMessage (p_typeinfo,
+	                                 OXTErrorTypeInfoGetMessage (p_typeinfo),
 	                                 p_info,
 	                                 r_error);
 }
 
-MC_DLLEXPORT_DEF
-bool MCErrorCreateV(MCErrorRef& r_error,
-					MCTypeInfoRef p_typeinfo,
+OXT_DLLEXPORT_DEF
+bool OXTErrorCreateV(OXTErrorRef& r_error,
+					OXTTypeInfoRef p_typeinfo,
 					va_list p_args)
 {
-	return MCErrorCreateWithMessageV(r_error,
+	return OXTErrorCreateWithMessageV(r_error,
 									 p_typeinfo,
-									 MCErrorTypeInfoGetMessage (p_typeinfo),
+									 OXTErrorTypeInfoGetMessage (p_typeinfo),
 									 p_args);
 }
 
-MC_DLLEXPORT_DEF
-bool MCErrorCreateS(MCErrorRef& r_error,
-					MCTypeInfoRef p_typeinfo,
+OXT_DLLEXPORT_DEF
+bool OXTErrorCreateS(OXTErrorRef& r_error,
+					OXTTypeInfoRef p_typeinfo,
 					...)
 {
 	va_list t_args;
 	va_start(t_args, p_typeinfo);
 	
 	bool t_result;
-	t_result = MCErrorCreateV(r_error,
+	t_result = OXTErrorCreateV(r_error,
 							  p_typeinfo,
 							  t_args);
 	
@@ -269,16 +269,16 @@ bool MCErrorCreateS(MCErrorRef& r_error,
 	return t_result;
 }
 
-MC_DLLEXPORT_DEF
-bool MCErrorUnwind(MCErrorRef p_error, MCValueRef p_target, uindex_t p_row, uindex_t p_column)
+OXT_DLLEXPORT_DEF
+bool OXTErrorUnwind(OXTErrorRef p_error, OXTValueRef p_target, uindex_t p_row, uindex_t p_column)
 {
-	__MCAssertIsError(p_error);
-    MCErrorFrame *t_frame;
-    if (!MCMemoryNew(t_frame))
+	__OXTAssertIsError(p_error);
+    OXTErrorFrame *t_frame;
+    if (!OXTMemoryNew(t_frame))
         return false;
     
     t_frame -> caller = nil;
-    t_frame -> target = MCValueRetain(p_target);
+    t_frame -> target = OXTValueRetain(p_target);
     t_frame -> row = p_row;
     t_frame -> column = p_column;
     
@@ -286,7 +286,7 @@ bool MCErrorUnwind(MCErrorRef p_error, MCValueRef p_target, uindex_t p_row, uind
         p_error -> backtrace = t_frame;
     else
     {
-        MCErrorFrame *t_other_frame;
+        OXTErrorFrame *t_other_frame;
         for(t_other_frame = p_error -> backtrace; t_other_frame -> caller != nil; t_other_frame = t_other_frame -> caller)
             ;
         t_other_frame -> caller = t_frame;
@@ -295,38 +295,38 @@ bool MCErrorUnwind(MCErrorRef p_error, MCValueRef p_target, uindex_t p_row, uind
     return true;
 }
 
-MC_DLLEXPORT_DEF
-MCNameRef MCErrorGetDomain(MCErrorRef self)
+OXT_DLLEXPORT_DEF
+OXTNameRef OXTErrorGetDomain(OXTErrorRef self)
 {
-	__MCAssertIsError(self);
-    return MCErrorTypeInfoGetDomain(self -> typeinfo);
+	__OXTAssertIsError(self);
+    return OXTErrorTypeInfoGetDomain(self -> typeinfo);
 }
 
-MC_DLLEXPORT_DEF
-MCArrayRef MCErrorGetInfo(MCErrorRef self)
+OXT_DLLEXPORT_DEF
+OXTArrayRef OXTErrorGetInfo(OXTErrorRef self)
 {
-	__MCAssertIsError(self);
+	__OXTAssertIsError(self);
     return self -> info;
 }
 
-MC_DLLEXPORT_DEF
-MCStringRef MCErrorGetMessage(MCErrorRef self)
+OXT_DLLEXPORT_DEF
+OXTStringRef OXTErrorGetMessage(OXTErrorRef self)
 {
-	__MCAssertIsError(self);
+	__OXTAssertIsError(self);
     return self -> message;
 }
 
-MC_DLLEXPORT_DEF
-uindex_t MCErrorGetDepth(MCErrorRef self)
+OXT_DLLEXPORT_DEF
+uindex_t OXTErrorGetDepth(OXTErrorRef self)
 {
-	__MCAssertIsError(self);
+	__OXTAssertIsError(self);
 
     if (self -> backtrace == nil)
         return 0;
     
     uindex_t t_depth;
     t_depth = 0;
-    for(MCErrorFrame *t_frame = self -> backtrace; t_frame != nil; t_frame = t_frame -> caller)
+    for(OXTErrorFrame *t_frame = self -> backtrace; t_frame != nil; t_frame = t_frame -> caller)
         t_depth += 1;
     
     return t_depth;
@@ -334,9 +334,9 @@ uindex_t MCErrorGetDepth(MCErrorRef self)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCErrorFrame *__MCErrorGetFrameAtLevel(MCErrorRef self, uindex_t p_level)
+static OXTErrorFrame *__OXTErrorGetFrameAtLevel(OXTErrorRef self, uindex_t p_level)
 {
-    MCErrorFrame *t_frame;
+    OXTErrorFrame *t_frame;
     for(t_frame = self -> backtrace; t_frame != nil && p_level != 0; t_frame = t_frame -> caller)
         p_level -= 1;
     
@@ -346,39 +346,39 @@ static MCErrorFrame *__MCErrorGetFrameAtLevel(MCErrorRef self, uindex_t p_level)
     return t_frame;
 }
 
-MC_DLLEXPORT_DEF
-MCValueRef MCErrorGetTargetAtLevel(MCErrorRef self, uindex_t p_level)
+OXT_DLLEXPORT_DEF
+OXTValueRef OXTErrorGetTargetAtLevel(OXTErrorRef self, uindex_t p_level)
 {
-	__MCAssertIsError(self);
+	__OXTAssertIsError(self);
 
-    MCErrorFrame *t_frame;
-    t_frame = __MCErrorGetFrameAtLevel(self, p_level);
+    OXTErrorFrame *t_frame;
+    t_frame = __OXTErrorGetFrameAtLevel(self, p_level);
     if (t_frame == nil)
         return nil;
     
     return t_frame -> target;
 }
 
-MC_DLLEXPORT_DEF
-uindex_t MCErrorGetRowAtLevel(MCErrorRef self, uindex_t p_level)
+OXT_DLLEXPORT_DEF
+uindex_t OXTErrorGetRowAtLevel(OXTErrorRef self, uindex_t p_level)
 {
-	__MCAssertIsError(self);
+	__OXTAssertIsError(self);
 
-    MCErrorFrame *t_frame;
-    t_frame = __MCErrorGetFrameAtLevel(self, p_level);
+    OXTErrorFrame *t_frame;
+    t_frame = __OXTErrorGetFrameAtLevel(self, p_level);
     if (t_frame == nil)
         return 0;
     
     return t_frame -> row;
 }
 
-MC_DLLEXPORT_DEF
-uindex_t MCErrorGetColumnAtLevel(MCErrorRef self, uindex_t p_level)
+OXT_DLLEXPORT_DEF
+uindex_t OXTErrorGetColumnAtLevel(OXTErrorRef self, uindex_t p_level)
 {
-	__MCAssertIsError(self);
+	__OXTAssertIsError(self);
 
-    MCErrorFrame *t_frame;
-    t_frame = __MCErrorGetFrameAtLevel(self, p_level);
+    OXTErrorFrame *t_frame;
+    t_frame = __OXTErrorGetFrameAtLevel(self, p_level);
     if (t_frame == nil)
         return 0;
     
@@ -387,23 +387,23 @@ uindex_t MCErrorGetColumnAtLevel(MCErrorRef self, uindex_t p_level)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCErrorThrow(MCErrorRef p_error)
+OXT_DLLEXPORT_DEF
+bool OXTErrorThrow(OXTErrorRef p_error)
 {
-	__MCAssertIsError(p_error);
+	__OXTAssertIsError(p_error);
 
     // OXT-Beyond: the new one first, as it can be the last one again
-    MCValueRetain(p_error);
+    OXTValueRetain(p_error);
     if (s_last_error != nil)
-        MCValueRelease(s_last_error);
+        OXTValueRelease(s_last_error);
     
     s_last_error = p_error;
 	
     return false;
 }
 
-MC_DLLEXPORT_DEF
-bool MCErrorCatch(MCErrorRef& r_error)
+OXT_DLLEXPORT_DEF
+bool OXTErrorCatch(OXTErrorRef& r_error)
 {
     if (s_last_error == nil)
         return false;
@@ -414,21 +414,21 @@ bool MCErrorCatch(MCErrorRef& r_error)
     return true;
 }
 
-MC_DLLEXPORT_DEF
-void MCErrorReset(void)
+OXT_DLLEXPORT_DEF
+void OXTErrorReset(void)
 {
-    MCAutoErrorRef t_error;
-    MCErrorCatch(&t_error);
+    OXTAutoErrorRef t_error;
+    OXTErrorCatch(&t_error);
 }
 
-MC_DLLEXPORT_DEF
-MCErrorRef MCErrorPeek(void)
+OXT_DLLEXPORT_DEF
+OXTErrorRef OXTErrorPeek(void)
 {
     return s_last_error;
 }
 
-MC_DLLEXPORT_DEF
-bool MCErrorIsPending(void)
+OXT_DLLEXPORT_DEF
+bool OXTErrorIsPending(void)
 {
     return s_last_error != nil;
 }
@@ -436,13 +436,13 @@ bool MCErrorIsPending(void)
 ////////////////////////////////////////////////////////////////////////////////
 
 static bool
-MCErrorCreateAndThrowWithMessageV (MCTypeInfoRef p_error_type,
-                                   MCStringRef p_message,
+OXTErrorCreateAndThrowWithMessageV (OXTTypeInfoRef p_error_type,
+                                   OXTStringRef p_message,
                                    va_list p_args)
 {
 	
-	MCAutoErrorRef t_error;
-	if (!MCErrorCreateWithMessageV(&t_error,
+	OXTAutoErrorRef t_error;
+	if (!OXTErrorCreateWithMessageV(&t_error,
 								   p_error_type,
 								   p_message,
 								   p_args))
@@ -450,19 +450,19 @@ MCErrorCreateAndThrowWithMessageV (MCTypeInfoRef p_error_type,
 		return false;
 	}
 	
-    return MCErrorThrow(*t_error);
+    return OXTErrorThrow(*t_error);
 }
 
-MC_DLLEXPORT_DEF bool
-MCErrorCreateAndThrowWithMessage (MCTypeInfoRef p_error_type,
-                                  MCStringRef p_message,
+OXT_DLLEXPORT_DEF bool
+OXTErrorCreateAndThrowWithMessage (OXTTypeInfoRef p_error_type,
+                                  OXTStringRef p_message,
                                   ...)
 {
 	va_list t_args;
 	va_start (t_args, p_message);
 
 	bool t_result;
-	t_result = MCErrorCreateAndThrowWithMessageV (p_error_type,
+	t_result = OXTErrorCreateAndThrowWithMessageV (p_error_type,
 	                                              p_message,
 	                                              t_args);
 
@@ -470,15 +470,15 @@ MCErrorCreateAndThrowWithMessage (MCTypeInfoRef p_error_type,
 	return t_result;
 }
 
-MC_DLLEXPORT_DEF bool
-MCErrorCreateAndThrow (MCTypeInfoRef p_error_type, ...)
+OXT_DLLEXPORT_DEF bool
+OXTErrorCreateAndThrow (OXTTypeInfoRef p_error_type, ...)
 {
 	va_list t_args;
 	va_start (t_args, p_error_type);
 
 	bool t_result;
-	t_result = MCErrorCreateAndThrowWithMessageV (p_error_type,
-	                                              MCErrorTypeInfoGetMessage (p_error_type),
+	t_result = OXTErrorCreateAndThrowWithMessageV (p_error_type,
+	                                              OXTErrorTypeInfoGetMessage (p_error_type),
 	                                              t_args);
 
 	va_end (t_args);
@@ -487,51 +487,51 @@ MCErrorCreateAndThrow (MCTypeInfoRef p_error_type, ...)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCErrorThrowOutOfMemory(void)
+OXT_DLLEXPORT_DEF
+bool OXTErrorThrowOutOfMemory(void)
 {
     if (s_out_of_memory_error == nil)
     {
 	    /* This function may be being called from within
-	     * MCMemoryNew().  If there is no error structure already
-	     * allocated, calling MCErrorCreate() to obtain one will call
-	     * MCMemoryNew()... which will re-enter this function,
+	     * OXTMemoryNew().  If there is no error structure already
+	     * allocated, calling OXTErrorCreate() to obtain one will call
+	     * OXTMemoryNew()... which will re-enter this function,
 	     * probably recursively until the stack overflows. */
 	    abort();
     }
     
-    return MCErrorThrow(s_out_of_memory_error);
+    return OXTErrorThrow(s_out_of_memory_error);
 }
 
-MC_DLLEXPORT_DEF
-bool MCErrorThrowUnboundType(MCTypeInfoRef p_type)
+OXT_DLLEXPORT_DEF
+bool OXTErrorThrowUnboundType(OXTTypeInfoRef p_type)
 {
-	__MCAssertIsTypeInfo(p_type);
-    return MCErrorCreateAndThrow(kMCUnboundTypeErrorTypeInfo, "type", MCNamedTypeInfoGetName(p_type), nil);
+	__OXTAssertIsTypeInfo(p_type);
+    return OXTErrorCreateAndThrow(kOXTUnboundTypeErrorTypeInfo, "type", OXTNamedTypeInfoGetName(p_type), nil);
 }
 
-MC_DLLEXPORT_DEF
-bool MCErrorThrowUnimplemented(MCStringRef p_reason)
+OXT_DLLEXPORT_DEF
+bool OXTErrorThrowUnimplemented(OXTStringRef p_reason)
 {
-	__MCAssertIsString(p_reason);
-    return MCErrorCreateAndThrow(kMCUnimplementedErrorTypeInfo, "reason", p_reason, nil);
+	__OXTAssertIsString(p_reason);
+    return OXTErrorCreateAndThrow(kOXTUnimplementedErrorTypeInfo, "reason", p_reason, nil);
 }
 
-MC_DLLEXPORT_DEF
-bool MCErrorThrowGeneric(MCStringRef p_reason)
+OXT_DLLEXPORT_DEF
+bool OXTErrorThrowGeneric(OXTStringRef p_reason)
 {
-	__MCAssertIsString(p_reason);
-    return MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", p_reason, nil);
+	__OXTAssertIsString(p_reason);
+    return OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", p_reason, nil);
 }
 
-MC_DLLEXPORT_DEF
-bool MCErrorThrowGenericWithMessage(MCStringRef p_message, ...)
+OXT_DLLEXPORT_DEF
+bool OXTErrorThrowGenericWithMessage(OXTStringRef p_message, ...)
 {
     va_list t_args;
     va_start(t_args, p_message);
     
     bool t_success;
-    t_success = MCErrorCreateAndThrowWithMessageV(kMCGenericErrorTypeInfo, p_message, t_args);
+    t_success = OXTErrorCreateAndThrowWithMessageV(kOXTGenericErrorTypeInfo, p_message, t_args);
     
     va_end(t_args);
     
@@ -540,70 +540,70 @@ bool MCErrorThrowGenericWithMessage(MCStringRef p_message, ...)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void __MCErrorDestroy(__MCError *self)
+void __OXTErrorDestroy(__OXTError *self)
 {
-    MCValueRelease(self -> typeinfo);
-    MCValueRelease(self -> message);
-    MCValueRelease(self -> info);
+    OXTValueRelease(self -> typeinfo);
+    OXTValueRelease(self -> message);
+    OXTValueRelease(self -> info);
     while(self -> backtrace != nil)
     {
-        MCErrorFrame *t_frame;
+        OXTErrorFrame *t_frame;
         t_frame = self -> backtrace;
         self -> backtrace = self -> backtrace -> caller;
         
-        MCValueRelease(t_frame -> target);
-        MCMemoryDelete(t_frame);
+        OXTValueRelease(t_frame -> target);
+        OXTMemoryDelete(t_frame);
     }
 }
 
-hash_t __MCErrorHash(__MCError *self)
+hash_t __OXTErrorHash(__OXTError *self)
 {
     return 0;
 }
 
-bool __MCErrorIsEqualTo(__MCError *self, __MCError *other_error)
+bool __OXTErrorIsEqualTo(__OXTError *self, __OXTError *other_error)
 {
-    return MCValueIsEqualTo(self -> typeinfo, other_error -> typeinfo);
+    return OXTValueIsEqualTo(self -> typeinfo, other_error -> typeinfo);
 }
 
-bool __MCErrorCopyDescription(__MCError *self, MCStringRef& r_string)
+bool __OXTErrorCopyDescription(__OXTError *self, OXTStringRef& r_string)
 {
-	return MCStringCopy (MCErrorGetMessage (self), r_string);
+	return OXTStringCopy (OXTErrorGetMessage (self), r_string);
 }
 
-bool __MCErrorInitialize(void)
+bool __OXTErrorInitialize(void)
 {
-	if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.OutOfMemoryError"), MCNAME("runtime"), MCSTR("out of memory"), kMCOutOfMemoryErrorTypeInfo))
+	if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.OutOfMemoryError"), OXTNAME("runtime"), OXTSTR("out of memory"), kOXTOutOfMemoryErrorTypeInfo))
         return false;
 	
-	if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.GenericError"), MCNAME("runtime"), MCSTR("%{reason}"), kMCGenericErrorTypeInfo))
+	if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.GenericError"), OXTNAME("runtime"), OXTSTR("%{reason}"), kOXTGenericErrorTypeInfo))
         return false;
 	
-	if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.UnboundTypeError"), MCNAME("runtime"), MCSTR("attempt to use unbound named type %{type}"), kMCUnboundTypeErrorTypeInfo))
+	if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.UnboundTypeError"), OXTNAME("runtime"), OXTSTR("attempt to use unbound named type %{type}"), kOXTUnboundTypeErrorTypeInfo))
         return false;
     
-	if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.UnimplementedError"), MCNAME("runtime"), MCSTR("%{reason}"), kMCUnimplementedErrorTypeInfo))
+	if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.UnimplementedError"), OXTNAME("runtime"), OXTSTR("%{reason}"), kOXTUnimplementedErrorTypeInfo))
         return false;
     
-    if (!MCErrorCreate(kMCOutOfMemoryErrorTypeInfo, nil, s_out_of_memory_error))
+    if (!OXTErrorCreate(kOXTOutOfMemoryErrorTypeInfo, nil, s_out_of_memory_error))
         return false;
     
     return true;
 }
 
-void __MCErrorFinalize(void)
+void __OXTErrorFinalize(void)
 {
-    MCValueRelease(s_last_error);
-    // OXT-Beyond: forgotten, so that after MCInitialize again no error is
-    // pending (MCErrorIsPending) and the next MCErrorThrow does not
+    OXTValueRelease(s_last_error);
+    // OXT-Beyond: forgotten, so that after OXTInitialize again no error is
+    // pending (OXTErrorIsPending) and the next OXTErrorThrow does not
     // release it a second time
     s_last_error = nil;
-    MCValueRelease(s_out_of_memory_error);
+    OXTValueRelease(s_out_of_memory_error);
     s_out_of_memory_error = nil;
-    MCValueRelease(kMCOutOfMemoryErrorTypeInfo);
-    MCValueRelease(kMCGenericErrorTypeInfo);
-    MCValueRelease(kMCUnboundTypeErrorTypeInfo);
-    MCValueRelease(kMCUnimplementedErrorTypeInfo);
+    OXTValueRelease(kOXTOutOfMemoryErrorTypeInfo);
+    OXTValueRelease(kOXTGenericErrorTypeInfo);
+    OXTValueRelease(kOXTUnboundTypeErrorTypeInfo);
+    OXTValueRelease(kOXTUnimplementedErrorTypeInfo);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

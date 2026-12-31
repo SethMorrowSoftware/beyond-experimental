@@ -29,20 +29,20 @@
  * Posix Handle Class
  * ================================================================ */
 
-/* The __MCSLibraryHandlePosix class provides implementations of all methods
+/* The __OXTSLibraryHandlePosix class provides implementations of all methods
  * required by a library handle apart from CopyNativePath. The implementation
  * of the latter depends heavily on the target platform and what features of
  * the dlfcn library are available. */
 
-class __MCSLibraryHandlePosix
+class __OXTSLibraryHandlePosix
 {
 public:
-    __MCSLibraryHandlePosix(void)
+    __OXTSLibraryHandlePosix(void)
         : m_handle(nullptr)
     {
     }
     
-    ~__MCSLibraryHandlePosix(void)
+    ~__OXTSLibraryHandlePosix(void)
     {
         if (m_handle == nullptr)
             return;
@@ -54,19 +54,19 @@ public:
         return m_handle != nullptr;
     }
     
-    bool IsEqualTo(const __MCSLibraryHandlePosix& p_other) const
+    bool IsEqualTo(const __OXTSLibraryHandlePosix& p_other) const
     {
         return m_handle == p_other.m_handle;
     }
     
     bool Hash(void) const
     {
-        return MCHashPointer(m_handle);
+        return OXTHashPointer(m_handle);
     }
     
-    bool CreateWithNativePath(MCStringRef p_native_path)
+    bool CreateWithNativePath(OXTStringRef p_native_path)
     {
-        MCAutoStringRefAsSysString t_sys_exe_path;
+        OXTAutoStringRefAsSysString t_sys_exe_path;
         if (!t_sys_exe_path.Lock(p_native_path))
         {
             return false;
@@ -80,15 +80,15 @@ public:
              * architecture, or needs a library or symbol that isn't there.
              * (It clears the message, so it is read once.) */
             const char *t_dlerror = dlerror();
-            MCAutoStringRef t_reason;
+            OXTAutoStringRef t_reason;
             if (t_dlerror != nullptr &&
-                !MCStringCreateWithSysString(t_dlerror,
+                !OXTStringCreateWithSysString(t_dlerror,
                                              &t_reason))
             {
                 return false;
             }
             
-            return __MCSLibraryThrowCreateWithNativePathFailed(p_native_path,
+            return __OXTSLibraryThrowCreateWithNativePathFailed(p_native_path,
                                                                *t_reason);
         }
         
@@ -108,15 +108,15 @@ public:
         if (m_handle == nullptr)
         {
             /* TODO: Use dlerror */
-            return __MCSLibraryThrowCreateWithAddressFailed(p_address);
+            return __OXTSLibraryThrowCreateWithAddressFailed(p_address);
         }
         
         return true;
     }
     
-    void *LookupSymbol(MCStringRef p_symbol) const
+    void *LookupSymbol(OXTStringRef p_symbol) const
     {
-        MCAutoStringRefAsCString t_cstring_symbol;
+        OXTAutoStringRefAsCString t_cstring_symbol;
         if (!t_cstring_symbol.Lock(p_symbol))
         {
             /* MASKS OOM */

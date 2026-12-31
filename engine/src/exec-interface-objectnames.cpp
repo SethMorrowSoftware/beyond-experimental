@@ -38,31 +38,31 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // What an object is called: its name, and the names and ids that scripts get of it.
 
 // Object names are always compared effectively.
-bool MCObject::hasname(MCNameRef p_other_name)
+bool OXTObject::hasname(OXTNameRef p_other_name)
 {
-	return MCNameIsEqualToCaseless(getname(), p_other_name);
+	return OXTNameIsEqualToCaseless(getname(), p_other_name);
 }
 
-void MCObject::setname(MCNameRef p_new_name)
+void OXTObject::setname(OXTNameRef p_new_name)
 {
 	_name.Reset(p_new_name);
 }
 
-void MCObject::setname_cstring(const char *p_new_name)
+void OXTObject::setname_cstring(const char *p_new_name)
 {
-	MCNewAutoNameRef t_name;
-	/* UNCHECKED */ MCNameCreateWithNativeChars((const char_t*)p_new_name, strlen(p_new_name), &t_name);
+	OXTNewAutoNameRef t_name;
+	/* UNCHECKED */ OXTNameCreateWithNativeChars((const char_t*)p_new_name, strlen(p_new_name), &t_name);
 	setname(*t_name);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCObject::getnameproperty(Properties which, uint32_t p_part_id, MCValueRef& r_name_val)
+bool OXTObject::getnameproperty(Properties which, uint32_t p_part_id, OXTValueRef& r_name_val)
 {
-    MCStringRef &r_name = (MCStringRef&)r_name_val;
+    OXTStringRef &r_name = (OXTStringRef&)r_name_val;
     
     const char *itypestring = gettypestring();
-    MCAutoPointer<char[]> tmptypestring;
+    OXTAutoPointer<char[]> tmptypestring;
     if (parent && gettype() >= CT_BUTTON && getstack()->hcaddress())
     {
         tmptypestring.Reset(new (nothrow) char[strlen(itypestring) + 7]);
@@ -78,9 +78,9 @@ bool MCObject::getnameproperty(Properties which, uint32_t p_part_id, MCValueRef&
     {
         case P_ID:
         case P_SHORT_ID:
-            return MCStringFormat(r_name, "%u", obj_id);
+            return OXTStringFormat(r_name, "%u", obj_id);
         case P_ABBREV_ID:
-            return MCStringFormat(r_name, "%s id %d", itypestring, obj_id);
+            return OXTStringFormat(r_name, "%s id %d", itypestring, obj_id);
             
         // The stack object has its own version of long * which we check for here. We
         // could make 'names()' virtual and do this that way, but since there shouldn't
@@ -91,33 +91,33 @@ bool MCObject::getnameproperty(Properties which, uint32_t p_part_id, MCValueRef&
         case P_LONG_ID:
             if (gettype() == CT_STACK)
             {
-                MCStack *t_this;
-                t_this = static_cast<MCStack *>(this);
+                OXTStack *t_this;
+                t_this = static_cast<OXTStack *>(this);
                 
-                MCStringRef t_filename;
+                OXTStringRef t_filename;
                 t_filename = t_this -> getfilename();
                 
                 /* If the property type is 'NO_FILENAME' then we resolve the name
                  * of the mainstack, and not its filename. */
-                if (MCStringIsEmpty(t_filename) ||
+                if (OXTStringIsEmpty(t_filename) ||
                     which == P_LONG_NAME_NO_FILENAME)
                 {
-                    if (MCdispatcher->ismainstack(t_this))
+                    if (OXTdispatcher->ismainstack(t_this))
                     {
                         if (!isunnamed())
-                            return MCStringFormat(r_name, "stack \"%@\"", getname());
-                        r_name = MCValueRetain(kMCEmptyString);
+                            return OXTStringFormat(r_name, "stack \"%@\"", getname());
+                        r_name = OXTValueRetain(kOXTEmptyString);
                         return true;
                     }
                     if (isunnamed())
                     {
-                        r_name = MCValueRetain(kMCEmptyString);
+                        r_name = OXTValueRetain(kOXTEmptyString);
                         return true;
                     }
                     which = P_LONG_NAME;
                 }
                 else
-                    return MCStringFormat(r_name, "stack \"%@\"", t_filename);
+                    return OXTStringFormat(r_name, "stack \"%@\"", t_filename);
             }
             
             // MW-2013-01-15: [[ Bug 2629 ]] If this control is unnamed, use the abbrev id form
@@ -128,32 +128,32 @@ bool MCObject::getnameproperty(Properties which, uint32_t p_part_id, MCValueRef&
                 which = P_LONG_ID;
             if (parent)
             {
-                MCObject *t_parent_object;
+                OXTObject *t_parent_object;
 //                if (parent -> gettype() == CT_CARD)
 //                    t_parent_object = getcard(p_part_id);
 //                else
                     t_parent_object = parent;
                 
-                MCAutoValueRef t_parent;
+                OXTAutoValueRef t_parent;
                 if (!t_parent_object -> getnameproperty(t_which_requested, p_part_id, &t_parent))
                     return false;
                 if (gettype() == CT_GROUP && t_parent_object->gettype() == CT_STACK)
                     itypestring = "bkgnd";
                 if (which == P_LONG_ID)
-                    return MCStringFormat(r_name, "%s id %d of %@", itypestring, obj_id, *t_parent);
-                return MCStringFormat(r_name, "%s \"%@\" of %@", itypestring, getname(), *t_parent);
+                    return OXTStringFormat(r_name, "%s id %d of %@", itypestring, obj_id, *t_parent);
+                return OXTStringFormat(r_name, "%s \"%@\" of %@", itypestring, getname(), *t_parent);
             }
-            return MCStringFormat(r_name, "the template%c%s", MCS_toupper(itypestring[0]), itypestring + 1);
+            return OXTStringFormat(r_name, "the template%c%s", OXTS_toupper(itypestring[0]), itypestring + 1);
             
         case P_NAME:
         case P_ABBREV_NAME:
             if (isunnamed())
                 return names(P_ABBREV_ID, r_name_val);
-            return MCStringFormat(r_name, "%s \"%@\"", itypestring, getname());
+            return OXTStringFormat(r_name, "%s \"%@\"", itypestring, getname());
         case P_SHORT_NAME:
             if (isunnamed())
                 return names(P_ABBREV_ID, r_name_val);
-            r_name = MCValueRetain(MCNameGetString(getname()));
+            r_name = OXTValueRetain(OXTNameGetString(getname()));
             return true;
         default:
             break;
@@ -163,16 +163,16 @@ bool MCObject::getnameproperty(Properties which, uint32_t p_part_id, MCValueRef&
     return false;
 }
 
-bool MCObject::names(Properties which, MCValueRef& r_name_val)
+bool OXTObject::names(Properties which, OXTValueRef& r_name_val)
 {
     return getnameproperty(which, 0, r_name_val);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCObject::GetAbbrevId(MCExecContext& ctxt, MCStringRef& r_abbrev_id)
+void OXTObject::GetAbbrevId(OXTExecContext& ctxt, OXTStringRef& r_abbrev_id)
 {
-	MCAutoValueRef t_abbrev_id;
+	OXTAutoValueRef t_abbrev_id;
 	if (names(P_ABBREV_ID, &t_abbrev_id))
 		if (ctxt.ConvertToString(*t_abbrev_id, r_abbrev_id))
 			return;
@@ -180,9 +180,9 @@ void MCObject::GetAbbrevId(MCExecContext& ctxt, MCStringRef& r_abbrev_id)
 	ctxt . Throw();
 }
 
-void MCObject::GetLongName(MCExecContext& ctxt, uint32_t p_part_id, MCStringRef& r_long_name)
+void OXTObject::GetLongName(OXTExecContext& ctxt, uint32_t p_part_id, OXTStringRef& r_long_name)
 {
-	MCAutoValueRef t_long_name;
+	OXTAutoValueRef t_long_name;
 	if (getnameproperty(P_LONG_NAME, p_part_id, &t_long_name))
 		if (ctxt.ConvertToString(*t_long_name, r_long_name))
 			return;
@@ -190,9 +190,9 @@ void MCObject::GetLongName(MCExecContext& ctxt, uint32_t p_part_id, MCStringRef&
 	ctxt . Throw();
 }
 
-void MCObject::GetLongId(MCExecContext& ctxt, uint32_t p_part_id, MCStringRef& r_long_id)
+void OXTObject::GetLongId(OXTExecContext& ctxt, uint32_t p_part_id, OXTStringRef& r_long_id)
 {
-	MCAutoValueRef t_long_id;
+	OXTAutoValueRef t_long_id;
 	if (getnameproperty(P_LONG_ID, p_part_id, &t_long_id))
 		if (ctxt.ConvertToString(*t_long_id, r_long_id))
 			return;
@@ -200,9 +200,9 @@ void MCObject::GetLongId(MCExecContext& ctxt, uint32_t p_part_id, MCStringRef& r
 	ctxt . Throw();
 }
 
-void MCObject::GetName(MCExecContext& ctxt, MCStringRef& r_name)
+void OXTObject::GetName(OXTExecContext& ctxt, OXTStringRef& r_name)
 {
-	MCAutoValueRef t_name;
+	OXTAutoValueRef t_name;
 	if (names(P_NAME, &t_name))
 		if (ctxt.ConvertToString(*t_name, r_name))
 			return;
@@ -210,9 +210,9 @@ void MCObject::GetName(MCExecContext& ctxt, MCStringRef& r_name)
 	ctxt . Throw();
 }
 
-void MCObject::GetAbbrevName(MCExecContext& ctxt, MCStringRef& r_abbrev_name)
+void OXTObject::GetAbbrevName(OXTExecContext& ctxt, OXTStringRef& r_abbrev_name)
 {
-	MCAutoValueRef t_abbrev_name;
+	OXTAutoValueRef t_abbrev_name;
 	if (names(P_ABBREV_NAME, &t_abbrev_name))
 		if (ctxt.ConvertToString(*t_abbrev_name, r_abbrev_name))
 			return;
@@ -220,9 +220,9 @@ void MCObject::GetAbbrevName(MCExecContext& ctxt, MCStringRef& r_abbrev_name)
 	ctxt . Throw();
 }
 
-void MCObject::GetShortName(MCExecContext& ctxt, MCStringRef& r_short_name)
+void OXTObject::GetShortName(OXTExecContext& ctxt, OXTStringRef& r_short_name)
 {
-	MCAutoValueRef t_short_name;
+	OXTAutoValueRef t_short_name;
 	if (names(P_SHORT_NAME, &t_short_name))
 		if (ctxt.ConvertToString(*t_short_name, r_short_name))
 			return;

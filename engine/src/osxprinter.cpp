@@ -58,7 +58,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 extern char *osx_cfstring_to_cstring(CFStringRef p_string, bool p_release = true, bool p_utf8_string = false);
 ///////////////////////////////////////////////////////////////////////////////
 
-void MCMacOSXPrinter::DoInitialize(void)
+void OXTMacOSXPrinter::DoInitialize(void)
 {
 	m_valid = false;
 	m_only_gray = false;
@@ -69,10 +69,10 @@ void MCMacOSXPrinter::DoInitialize(void)
 	m_settings = NULL;
 	m_paper = NULL;
 	
-	Reset(kMCEmptyString, NULL, NULL);
+	Reset(kOXTEmptyString, NULL, NULL);
 }
 
-void MCMacOSXPrinter::DoFinalize(void)
+void OXTMacOSXPrinter::DoFinalize(void)
 {
 	if (m_printer != NULL)
 	{
@@ -107,32 +107,32 @@ void MCMacOSXPrinter::DoFinalize(void)
 	m_valid = false;
 }
 
-bool MCMacOSXPrinter::DoReset(MCStringRef p_name)
+bool OXTMacOSXPrinter::DoReset(OXTStringRef p_name)
 {
 	return Reset(p_name, NULL, NULL);
 }
 
-bool MCMacOSXPrinter::DoResetSettings(MCDataRef p_settings)
+bool OXTMacOSXPrinter::DoResetSettings(OXTDataRef p_settings)
 {
-	if (MCDataIsEmpty(p_settings))
-		return Reset(kMCEmptyString, NULL, NULL);
+	if (OXTDataIsEmpty(p_settings))
+		return Reset(kOXTEmptyString, NULL, NULL);
 
 	bool t_success;
 	t_success = true;
 
-	MCDictionary t_dictionary;
+	OXTDictionary t_dictionary;
 	if (t_success)	
-		t_success = t_dictionary . Unpickle(MCDataGetBytePtr(p_settings), MCDataGetLength(p_settings));
+		t_success = t_dictionary . Unpickle(OXTDataGetBytePtr(p_settings), OXTDataGetLength(p_settings));
 
-	MCAutoStringRef t_name;
+	OXTAutoStringRef t_name;
 	if (t_success)
-		t_success = MCPrinterSettingsCopyName(t_dictionary, &t_name);
+		t_success = OXTPrinterSettingsCopyName(t_dictionary, &t_name);
 
-	MCString t_settings_data;
+	OXTString t_settings_data;
 	if (t_success)
 		t_success = t_dictionary . Get('OSXS', t_settings_data);
 
-	MCString t_page_format_data;
+	OXTString t_page_format_data;
 	if (t_success)
 		t_success = t_dictionary . Get('OSXP', t_page_format_data);
 
@@ -171,9 +171,9 @@ bool MCMacOSXPrinter::DoResetSettings(MCDataRef p_settings)
 	return t_success;
 }
 
-void MCMacOSXPrinter::DoFetchSettings(void*& r_buffer, uint4& r_length)
+void OXTMacOSXPrinter::DoFetchSettings(void*& r_buffer, uint4& r_length)
 {
-	MCDictionary t_dictionary;
+	OXTDictionary t_dictionary;
 
 	bool t_success;
 	t_success = m_valid;
@@ -185,7 +185,7 @@ void MCMacOSXPrinter::DoFetchSettings(void*& r_buffer, uint4& r_length)
         CFDataRef t_flattened;
         if (PMPageFormatCreateDataRepresentation(m_page_format, &t_flattened, kPMDataFormatXMLDefault) == noErr)
         {
-            t_dictionary.Set('OSXP', MCString((const char*)CFDataGetBytePtr(t_flattened), CFDataGetLength(t_flattened)));
+            t_dictionary.Set('OSXP', OXTString((const char*)CFDataGetBytePtr(t_flattened), CFDataGetLength(t_flattened)));
             CFRelease(t_flattened);
         }
         else
@@ -197,19 +197,19 @@ void MCMacOSXPrinter::DoFetchSettings(void*& r_buffer, uint4& r_length)
         CFDataRef t_flattened;
         if (PMPrintSettingsCreateDataRepresentation(m_settings, &t_flattened, kPMDataFormatXMLDefault) == noErr)
         {
-            t_dictionary.Set('OSXS', MCString((const char*)CFDataGetBytePtr(t_flattened), CFDataGetLength(t_flattened)));
+            t_dictionary.Set('OSXS', OXTString((const char*)CFDataGetBytePtr(t_flattened), CFDataGetLength(t_flattened)));
             CFRelease(t_flattened);
         }
         else
             t_success = false;
 	}
 
-	MCAutoStringRef t_name;
+	OXTAutoStringRef t_name;
 	if (t_success)
 		t_success = DoFetchName(&t_name);
 
 	if (t_success)
-		t_success = MCPrinterSettingsSetName(t_dictionary, *t_name);
+		t_success = OXTPrinterSettingsSetName(t_dictionary, *t_name);
 
 	if (t_success)
 		t_dictionary . Pickle(r_buffer, r_length);
@@ -220,7 +220,7 @@ void MCMacOSXPrinter::DoFetchSettings(void*& r_buffer, uint4& r_length)
 	}
 }
 
-bool MCMacOSXPrinter::DoFetchName(MCStringRef& r_name)
+bool OXTMacOSXPrinter::DoFetchName(OXTStringRef& r_name)
 {
 	// (the name belongs to the printer: it isn't released here, Bug 5346)
 	CFStringRef t_name;
@@ -231,12 +231,12 @@ bool MCMacOSXPrinter::DoFetchName(MCStringRef& r_name)
 	// OXT-Beyond: with no printer at all the system has a general one, whose name
 	//   is a space
 	if (t_name == NULL || CFStringCompare(t_name, CFSTR(" "), 0) == kCFCompareEqualTo)
-		return MCStringCopy(kMCEmptyString, r_name);
+		return OXTStringCopy(kOXTEmptyString, r_name);
 
-	return MCStringCreateWithCFStringRef(t_name, r_name);
+	return OXTStringCreateWithCFStringRef(t_name, r_name);
 }
 
-void MCMacOSXPrinter::DoResync(void)
+void OXTMacOSXPrinter::DoResync(void)
 {
 	if (!m_resync)
 		return;
@@ -244,17 +244,17 @@ void MCMacOSXPrinter::DoResync(void)
 	GetProperties(false);
 }
 
-MCPrinterDialogResult MCMacOSXPrinter::DoPrinterSetup(bool p_window_modal, Window p_owner)
+OXTPrinterDialogResult OXTMacOSXPrinter::DoPrinterSetup(bool p_window_modal, Window p_owner)
 {
 	return DoDialog(p_window_modal, p_owner, true);
 }
 
-MCPrinterDialogResult MCMacOSXPrinter::DoPageSetup(bool p_window_modal, Window p_owner)
+OXTPrinterDialogResult OXTMacOSXPrinter::DoPageSetup(bool p_window_modal, Window p_owner)
 {
 	return DoDialog(p_window_modal, p_owner, false);
 }
 
-MCPrinterResult MCMacOSXPrinter::DoBeginPrint(MCStringRef p_document_name, MCPrinterDevice*& r_device)
+OXTPrinterResult OXTMacOSXPrinter::DoBeginPrint(OXTStringRef p_document_name, OXTPrinterDevice*& r_device)
 {
 	if (!m_valid)
 		return PRINTER_RESULT_ERROR;
@@ -264,29 +264,29 @@ MCPrinterResult MCMacOSXPrinter::DoBeginPrint(MCStringRef p_document_name, MCPri
 	if (!GetProperties(true))
 		return PRINTER_RESULT_ERROR;
 
-	MCMacOSXPrinterDevice *t_device;
-	t_device = new (nothrow) MCMacOSXPrinterDevice;
+	OXTMacOSXPrinterDevice *t_device;
+	t_device = new (nothrow) OXTMacOSXPrinterDevice;
 
-	MCPrinterResult t_result;
+	OXTPrinterResult t_result;
 	t_result = t_device -> Start(m_session, m_settings, m_page_format, GetJobColor());
 	r_device = t_device;
 
 	return t_result;
 }
 
-MCPrinterResult MCMacOSXPrinter::DoEndPrint(MCPrinterDevice* p_device)
+OXTPrinterResult OXTMacOSXPrinter::DoEndPrint(OXTPrinterDevice* p_device)
 {
-	MCPrinterResult t_result;
-	t_result = static_cast<MCMacOSXPrinterDevice *>(p_device) -> Finish();
+	OXTPrinterResult t_result;
+	t_result = static_cast<OXTMacOSXPrinterDevice *>(p_device) -> Finish();
 
-	delete static_cast<MCMacOSXPrinterDevice *>(p_device);
+	delete static_cast<OXTMacOSXPrinterDevice *>(p_device);
 
 	return t_result;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
-bool MCMacOSXPrinter::Reset(MCStringRef p_name, PMPrintSettings p_settings, PMPageFormat p_page_format)
+bool OXTMacOSXPrinter::Reset(OXTStringRef p_name, PMPrintSettings p_settings, PMPageFormat p_page_format)
 {
 	bool t_success;
 	t_success = true;
@@ -298,8 +298,8 @@ bool MCMacOSXPrinter::Reset(MCStringRef p_name, PMPrintSettings p_settings, PMPa
 	t_name = NULL;
 	// OXT-Beyond: (a space was the name when there was no printer, and settings that
 	//   were saved then have it)
-	if (t_success && !MCStringIsEmpty(p_name) && !MCStringIsEqualToCString(p_name, " ", kMCStringOptionCompareExact))
-		t_success = MCStringConvertToCFStringRef(p_name, t_name);
+	if (t_success && !OXTStringIsEmpty(p_name) && !OXTStringIsEqualToCString(p_name, " ", kOXTStringOptionCompareExact))
+		t_success = OXTStringConvertToCFStringRef(p_name, t_name);
 
 	// Fetch the list of available PMPrinters on the current system.
 	//
@@ -482,16 +482,16 @@ static bool PrintSettingsAreGray(PMPrintSettings p_settings)
 			CFStringCompare((CFStringRef)t_value, COLOR_MODEL_GRAY, 0) == kCFCompareEqualTo;
 }
 
-void MCMacOSXPrinter::SetProperties(bool p_include_output, bool p_include_job)
+void OXTMacOSXPrinter::SetProperties(bool p_include_output, bool p_include_job)
 {
 	double t_page_scale;
 	int32_t t_page_width;
 	int32_t t_page_height;
 	int32_t t_job_copies;
-	MCPrinterDuplexMode t_job_duplex;
+	OXTPrinterDuplexMode t_job_duplex;
 	bool t_job_collate;
 
-	MCPrinterOrientation t_page_orientation;
+	OXTPrinterOrientation t_page_orientation;
 	PMOrientation t_pm_orientation;
 	PDEBUG(stderr, "SetProperties: PMGetOrientation\n");
 	if (PMGetOrientation(m_page_format, &t_pm_orientation) == noErr)
@@ -596,7 +596,7 @@ void MCMacOSXPrinter::SetProperties(bool p_include_output, bool p_include_job)
 	{
 		if (t_pm_last_page < 65536)
 		{
-			MCInterval t_range;
+			OXTInterval t_range;
 			t_range . from = t_pm_first_page;
 			t_range . to = t_pm_last_page;
 			SetJobRanges(1, &t_range);
@@ -608,7 +608,7 @@ void MCMacOSXPrinter::SetProperties(bool p_include_output, bool p_include_job)
 	SetPageSize(t_page_width, t_page_height);
 	SetPageOrientation(t_page_orientation);
 	
-	// MW-2008-03-15: [[ Bug 6080 ]] The MCPrinter objects' page scale is a scale factor,
+	// MW-2008-03-15: [[ Bug 6080 ]] The OXTPrinter objects' page scale is a scale factor,
 	//   not a percentage.
 	SetPageScale(t_page_scale / 100.0);
 	
@@ -625,7 +625,7 @@ void MCMacOSXPrinter::SetProperties(bool p_include_output, bool p_include_job)
 		t_output_location_url = NULL;
 		t_output_format = NULL;
 		
-		MCPrinterOutputType t_output_type;
+		OXTPrinterOutputType t_output_type;
 		char *t_output_location;
 		if (PMSessionGetDestinationType(m_session, m_settings, &t_type) != noErr ||
 			PMSessionCopyDestinationLocation(m_session, m_settings, &t_output_location_url) != noErr ||
@@ -655,12 +655,12 @@ void MCMacOSXPrinter::SetProperties(bool p_include_output, bool p_include_job)
 			t_output_location = NULL;
 		}
 
-        MCAutoStringRef t_output_location_str;
+        OXTAutoStringRef t_output_location_str;
         // SN-2014-12-22: [[ Bug 14278 ]] We get the output location as a UTF-8 string.
         if (t_output_location != NULL)
-            /* UNCHECKED */ MCStringCreateWithBytes((byte_t*)t_output_location, strlen(t_output_location), kMCStringEncodingUTF8, false, &t_output_location_str);
+            /* UNCHECKED */ OXTStringCreateWithBytes((byte_t*)t_output_location, strlen(t_output_location), kOXTStringEncodingUTF8, false, &t_output_location_str);
         else
-            t_output_location_str = kMCEmptyString;
+            t_output_location_str = kOXTEmptyString;
 		SetDeviceOutput(t_output_type, *t_output_location_str);
 
 		free(t_output_location);
@@ -692,7 +692,7 @@ void MCMacOSXPrinter::SetProperties(bool p_include_output, bool p_include_job)
 	PDEBUG(stderr, "SetProperties: END\n");
 }
 
-void MCMacOSXPrinter::SetDerivedProperties(void)
+void OXTMacOSXPrinter::SetDerivedProperties(void)
 {
 	PMRect t_pm_page_rect, t_pm_paper_rect;
 	PDEBUG(stderr, "SetProperties: PMGetAdjustedPaperRect\n");
@@ -712,13 +712,13 @@ void MCMacOSXPrinter::SetDerivedProperties(void)
 		int4 t_bottom;
 		t_bottom = (int4)ceil(t_pm_page_rect . bottom - t_pm_paper_rect . top);
 
-		MCRectangle t_rect;
-		MCU_set_rect(t_rect, t_left, t_top, t_right - t_left, t_bottom - t_top);
+		OXTRectangle t_rect;
+		OXTU_set_rect(t_rect, t_left, t_top, t_right - t_left, t_bottom - t_top);
 		
 		SetDeviceRectangle(t_rect);
 	}
 
-	MCPrinterFeatureSet t_features;
+	OXTPrinterFeatureSet t_features;
 	t_features = PRINTER_FEATURE_COPIES | PRINTER_FEATURE_COLLATE;
 
 	m_only_gray = false;
@@ -767,7 +767,7 @@ void MCMacOSXPrinter::SetDerivedProperties(void)
 	SetDeviceFeatures(t_features);
 }
 
-bool MCMacOSXPrinter::GetProperties(bool p_include_output)
+bool OXTMacOSXPrinter::GetProperties(bool p_include_output)
 {
 	if (!m_valid)
 		return false;
@@ -897,7 +897,7 @@ bool MCMacOSXPrinter::GetProperties(bool p_include_output)
 			break;
 		case PRINTER_OUTPUT_WORKFLOW:
 		case PRINTER_OUTPUT_SYSTEM:
-			MCUnreachable();
+			OXTUnreachable();
 			break;
 				
 		}
@@ -913,15 +913,15 @@ bool MCMacOSXPrinter::GetProperties(bool p_include_output)
 			CFRelease(t_output_url);
 	}
 	
-    MCAutoStringRef t_document_name_str;
+    OXTAutoStringRef t_document_name_str;
     // SN-2014-11-25: [[ Bug 14006 ]] GetJobName might return NULL, in which case we get an empty string, not an error
-    if (GetJobName() == nil || MCStringIsEmpty(GetJobName()))
-        t_document_name_str = MCDefaultStackGet() -> gettitletext();
+    if (GetJobName() == nil || OXTStringIsEmpty(GetJobName()))
+        t_document_name_str = OXTDefaultStackGet() -> gettitletext();
     else
         t_document_name_str = GetJobName();
 	
 	CFStringRef t_cf_document;
-	if (MCStringConvertToCFStringRef(*t_document_name_str, t_cf_document))
+	if (OXTStringConvertToCFStringRef(*t_document_name_str, t_cf_document))
 	{
         PMPrintSettingsSetJobName(m_settings, t_cf_document);
 		CFRelease(t_cf_document);
@@ -936,7 +936,7 @@ bool MCMacOSXPrinter::GetProperties(bool p_include_output)
 	return t_has_output;
 }
 
-void MCMacOSXPrinter::ResetSession(void)
+void OXTMacOSXPrinter::ResetSession(void)
 {
 	PMPrintSession t_session;
 	PMCreateSession(&t_session);
@@ -970,7 +970,7 @@ void MCMacOSXPrinter::ResetSession(void)
 
 }
 
-MCPrinterDialogResult MCMacOSXPrinter::DoDialog(bool p_window_modal, Window p_owner, bool p_is_settings)
+OXTPrinterDialogResult OXTMacOSXPrinter::DoDialog(bool p_window_modal, Window p_owner, bool p_is_settings)
 {
 	if (!m_valid)
 		return PRINTER_DIALOG_RESULT_ERROR;
@@ -979,7 +979,7 @@ MCPrinterDialogResult MCMacOSXPrinter::DoDialog(bool p_window_modal, Window p_ow
 	
 	ResetSession();
 
-	MCPrinterDialogResult t_err;
+	OXTPrinterDialogResult t_err;
 
     bool t_use_sheets;
     t_use_sheets = false;
@@ -988,36 +988,36 @@ MCPrinterDialogResult MCMacOSXPrinter::DoDialog(bool p_window_modal, Window p_ow
 	
     PDEBUG(stderr, "DoDialog: Showing dialog\n");
     
-    MCPlatformPrintDialogResult t_result;
+    OXTPlatformPrintDialogResult t_result;
     if (p_is_settings)
-        MCPlatformBeginPrintSettingsDialog(t_use_sheets ? p_owner : nil, m_session, m_settings, m_page_format);
+        OXTPlatformBeginPrintSettingsDialog(t_use_sheets ? p_owner : nil, m_session, m_settings, m_page_format);
     else
-        MCPlatformBeginPageSetupDialog(t_use_sheets ? p_owner : nil, m_session, m_settings, m_page_format);
+        OXTPlatformBeginPageSetupDialog(t_use_sheets ? p_owner : nil, m_session, m_settings, m_page_format);
     
     PDEBUG(stderr, "DoDialog: Dialog shown\n");
     
     for(;;)
     {
-        t_result = MCPlatformEndPrintDialog();
-        if (t_result != kMCPlatformPrintDialogResultContinue)
+        t_result = OXTPlatformEndPrintDialog();
+        if (t_result != kOXTPlatformPrintDialogResultContinue)
             break;
         
-        MCscreen -> wait(REFRESH_INTERVAL, True, True);
+        OXTscreen -> wait(REFRESH_INTERVAL, True, True);
     }
     
     if (t_use_sheets)
     {
         // MW-2009-01-22: [[ Bug 3509 ]] Make sure we force an update to the menubar, just in case
         //   the dialog has messed with our menu item enabled state!
-        MCscreen -> updatemenubar(True);
+        OXTscreen -> updatemenubar(True);
     }
     
-    if (t_result == kMCPlatformPrintDialogResultError)
+    if (t_result == kOXTPlatformPrintDialogResultError)
     {
         PDEBUG(stderr, "DoDialog: Error occurred\n");
         t_err = PRINTER_DIALOG_RESULT_ERROR;
     }
-    else if (t_result == kMCPlatformPrintDialogResultSuccess)
+    else if (t_result == kOXTPlatformPrintDialogResultSuccess)
     {
         PDEBUG(stderr, "DoDialog: SetProperties\n");
         // OXT-Beyond: the page setup dialog has no pages and no colours to
@@ -1037,7 +1037,7 @@ MCPrinterDialogResult MCMacOSXPrinter::DoDialog(bool p_window_modal, Window p_ow
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCMacOSXPrinterDevice::MCMacOSXPrinterDevice(void)
+OXTMacOSXPrinterDevice::OXTMacOSXPrinterDevice(void)
 {
 	m_session = NULL;
 	m_settings = NULL;
@@ -1048,12 +1048,12 @@ MCMacOSXPrinterDevice::MCMacOSXPrinterDevice(void)
 	m_has_pages = false;
 }
 
-MCMacOSXPrinterDevice::~MCMacOSXPrinterDevice(void)
+OXTMacOSXPrinterDevice::~OXTMacOSXPrinterDevice(void)
 {
 	free(m_error);
 }
 
-const char *MCMacOSXPrinterDevice::Error(void) const
+const char *OXTMacOSXPrinterDevice::Error(void) const
 {
 	return m_error;
 }
@@ -1066,14 +1066,14 @@ static OSStatus OSX_PMSessionBeginCGDocument(PMPrintSession p_session, PMPrintSe
 #ifdef __64_BIT__
     return PMSessionBeginCGDocumentNoDialog(p_session, p_settings, p_format);
 #else
-    if (MCScriptDebugger::IsFollowing())
+    if (OXTScriptDebugger::IsFollowing())
         return PMSessionBeginCGDocumentNoDialog(p_session, p_settings, p_format);
     else
         return PMSessionBeginCGDocument(p_session, p_settings, p_format);
 #endif
 }
 
-MCPrinterResult MCMacOSXPrinterDevice::Start(PMPrintSession p_session, PMPrintSettings p_settings, PMPageFormat p_page_format, bool p_color)
+OXTPrinterResult OXTMacOSXPrinterDevice::Start(PMPrintSession p_session, PMPrintSettings p_settings, PMPageFormat p_page_format, bool p_color)
 {
 	OSErr t_err;
 	t_err = OSX_PMSessionBeginCGDocument(p_session, p_settings, p_page_format);
@@ -1088,7 +1088,7 @@ MCPrinterResult MCMacOSXPrinterDevice::Start(PMPrintSession p_session, PMPrintSe
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult MCMacOSXPrinterDevice::Finish(void)
+OXTPrinterResult OXTMacOSXPrinterDevice::Finish(void)
 {
 	if (m_session == NULL)
 		return PRINTER_RESULT_SUCCESS;
@@ -1125,7 +1125,7 @@ MCPrinterResult MCMacOSXPrinterDevice::Finish(void)
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult MCMacOSXPrinterDevice::Cancel(void)
+OXTPrinterResult OXTMacOSXPrinterDevice::Cancel(void)
 {
 	if (m_session == NULL)
 		return PRINTER_RESULT_SUCCESS;
@@ -1133,7 +1133,7 @@ MCPrinterResult MCMacOSXPrinterDevice::Cancel(void)
 	return HandleError(kPMCancel, NULL);
 }
 
-MCPrinterResult MCMacOSXPrinterDevice::Show(void)
+OXTPrinterResult OXTMacOSXPrinterDevice::Show(void)
 {
 	if (m_session == NULL)
 		return PRINTER_RESULT_SUCCESS;
@@ -1165,7 +1165,7 @@ MCPrinterResult MCMacOSXPrinterDevice::Show(void)
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult MCMacOSXPrinterDevice::Begin(const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect, MCContext*& r_context)
+OXTPrinterResult OXTMacOSXPrinterDevice::Begin(const OXTPrinterRectangle& p_src_rect, const OXTPrinterRectangle& p_dst_rect, OXTContext*& r_context)
 {
 	if (m_session == NULL)
 		return PRINTER_RESULT_SUCCESS;
@@ -1189,7 +1189,7 @@ MCPrinterResult MCMacOSXPrinterDevice::Begin(const MCPrinterRectangle& p_src_rec
 	//
 	// MW-2008-03-18: [[ Bug 5940 ]] Made sure the left and top are the right way round
 	//   otherwise strangeness results!
-	MCRectangle t_src_rect_hull;
+	OXTRectangle t_src_rect_hull;
 	t_src_rect_hull . x = (int4)floor(p_src_rect . left);
 	t_src_rect_hull . y = (int4)floor(p_src_rect . top);
 	t_src_rect_hull . width = (int4)(ceil(p_src_rect . right) - floor(p_src_rect . left));
@@ -1211,8 +1211,8 @@ MCPrinterResult MCMacOSXPrinterDevice::Begin(const MCPrinterRectangle& p_src_rec
 	t_page_width = ceil(t_paper_rect . right - t_paper_rect . left);
 	t_page_height = ceil(t_paper_rect . bottom - t_paper_rect . top);
 	
-	MCQuartzMetaContext *t_context;
-	t_context = new (nothrow) MCQuartzMetaContext(t_src_rect_hull, t_page_width, t_page_height);
+	OXTQuartzMetaContext *t_context;
+	t_context = new (nothrow) OXTQuartzMetaContext(t_src_rect_hull, t_page_width, t_page_height);
 	r_context = t_context;
 
 	m_src_rect = p_src_rect;
@@ -1221,13 +1221,13 @@ MCPrinterResult MCMacOSXPrinterDevice::Begin(const MCPrinterRectangle& p_src_rec
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult MCMacOSXPrinterDevice::End(MCContext *p_raw_context)
+OXTPrinterResult OXTMacOSXPrinterDevice::End(OXTContext *p_raw_context)
 {
 	if (m_session == NULL)
 		return PRINTER_RESULT_SUCCESS;
 
-	MCQuartzMetaContext *t_context;
-	t_context = static_cast<MCQuartzMetaContext *>(p_raw_context);
+	OXTQuartzMetaContext *t_context;
+	t_context = static_cast<OXTQuartzMetaContext *>(p_raw_context);
 	t_context -> render(m_session, m_src_rect, m_dst_rect, m_color);
 
 	delete t_context;
@@ -1235,24 +1235,24 @@ MCPrinterResult MCMacOSXPrinterDevice::End(MCContext *p_raw_context)
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult MCMacOSXPrinterDevice::Anchor(const char *name, double x, double y)
+OXTPrinterResult OXTMacOSXPrinterDevice::Anchor(const char *name, double x, double y)
 {
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult MCMacOSXPrinterDevice::Link(const char *name, const MCPrinterRectangle& area, MCPrinterLinkType type)
+OXTPrinterResult OXTMacOSXPrinterDevice::Link(const char *name, const OXTPrinterRectangle& area, OXTPrinterLinkType type)
 {
 	return PRINTER_RESULT_SUCCESS;
 }
 
-MCPrinterResult MCMacOSXPrinterDevice::Bookmark(const char *title, double x, double y, int depth, bool closed)
+OXTPrinterResult OXTMacOSXPrinterDevice::Bookmark(const char *title, double x, double y, int depth, bool closed)
 {
 	return PRINTER_RESULT_SUCCESS;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCPrinterResult MCMacOSXPrinterDevice::HandleError(OSStatus p_error, const char *p_message)
+OXTPrinterResult OXTMacOSXPrinterDevice::HandleError(OSStatus p_error, const char *p_message)
 {
 	if (m_session != NULL)
 	{
@@ -1294,34 +1294,34 @@ MCPrinterResult MCMacOSXPrinterDevice::HandleError(OSStatus p_error, const char 
 
 ///////////////////////////////////////////////////////////////////////////////
 
-bool MCListSystemPrinters(MCStringRef &r_names)
+bool OXTListSystemPrinters(OXTStringRef &r_names)
 {
     bool t_success;
 	CFArrayRef t_printers;
 	if (PMServerCreatePrinterList(kPMServerLocal, &t_printers) != noErr)
 		return false;
     
-    MCAutoListRef t_names;
-    t_success = MCListCreateMutable('\n', &t_names);
+    OXTAutoListRef t_names;
+    t_success = OXTListCreateMutable('\n', &t_names);
 
     for(CFIndex i = 0; i < CFArrayGetCount(t_printers) && t_success; ++i)
 	{
-        MCAutoStringRef t_name;
-        t_success = MCStringCreateWithCFStringRef(PMPrinterGetName((PMPrinter)CFArrayGetValueAtIndex(t_printers, i)), &t_name)
-                        && MCListAppend(*t_names, *t_name);
+        OXTAutoStringRef t_name;
+        t_success = OXTStringCreateWithCFStringRef(PMPrinterGetName((PMPrinter)CFArrayGetValueAtIndex(t_printers, i)), &t_name)
+                        && OXTListAppend(*t_names, *t_name);
 	}
 
 	CFRelease(t_printers);
     
     if (t_success)
-        t_success = MCListCopyAsString(*t_names, r_names);
+        t_success = OXTListCopyAsString(*t_names, r_names);
     
     return t_success;
 }
 
-MCPrinter *MCCreateSystemPrinter(void)
+OXTPrinter *OXTCreateSystemPrinter(void)
 {
-	return new MCMacOSXPrinter;
+	return new OXTMacOSXPrinter;
 }
 
 ///////////////////////////////////////////////////////////////////////////////

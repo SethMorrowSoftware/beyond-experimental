@@ -27,14 +27,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "statemnt.h"
 #include "express.h"
 
-class MCScriptPoint;
-class MCExpression;
+class OXTScriptPoint;
+class OXTExpression;
 
-class MCGlobal : public MCStatement
+class OXTGlobal : public OXTStatement
 {
 public:
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt)
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt)
     {
 	}
 	virtual uint4 linecount()
@@ -43,13 +43,13 @@ public:
 	}
 };
 
-class MCLocaltoken : public MCStatement
+class OXTLocaltoken : public OXTStatement
 {
 protected:
 	Boolean constant;
 public:
-	virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext &ctxt)
+	virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext &ctxt)
     {
 	}
 	virtual uint4 linecount()
@@ -58,121 +58,121 @@ public:
 	}
 };
 
-class MCLocalVariable : public MCLocaltoken
+class OXTLocalVariable : public OXTLocaltoken
 {
 public:
-	MCLocalVariable()
+	OXTLocalVariable()
 	{
 		constant = False;
 	}
 };
 
-class MCLocalConstant : public MCLocaltoken
+class OXTLocalConstant : public OXTLocaltoken
 {
 public:
-	MCLocalConstant()
+	OXTLocalConstant()
 	{
 		constant = True;
 	}
 };
 
-class MCIf : public MCStatement
+class OXTIf : public OXTStatement
 {
-	MCExpression *cond;
-	MCStatement *thenstatements;
-	MCStatement *elsestatements;
+	OXTExpression *cond;
+	OXTStatement *thenstatements;
+	OXTStatement *elsestatements;
 	// OXT-Beyond: whether there is an "if" in it, which can have another in it
 	bool m_has_if;
 public:
-	MCIf()
+	OXTIf()
 	{
 		cond = NULL;
 		thenstatements = NULL;
 		elsestatements = NULL;
 		m_has_if = false;
 	}
-	~MCIf();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &ctxt);
+	~OXTIf();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &ctxt);
 	virtual uint4 linecount();
 };
 
-class MCRepeat : public MCStatement
+class OXTRepeat : public OXTStatement
 {
 	Repeat_form form;
-	MCExpression *startcond;
-	MCExpression *endcond;
-	MCVarref *loopvar;
+	OXTExpression *startcond;
+	OXTExpression *endcond;
+	OXTVarref *loopvar;
 	real8 stepval;
-	MCExpression *step;
-	MCStatement *statements;
+	OXTExpression *step;
+	OXTStatement *statements;
 	File_unit each;
 	// OXT-Beyond: the compile step's choice for the "with" form (parse).
 	bool m_fast_counter;
 public:
-	MCRepeat();
-	~MCRepeat();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext&);
+	OXTRepeat();
+	~OXTRepeat();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext&);
 	virtual uint4 linecount();
 };
 
-class MCExit : public MCStatement
+class OXTExit : public OXTStatement
 {
 	Exec_stat exit;
 public:
-	virtual Parse_stat parse(MCScriptPoint &sp);
-	virtual void exec_ctxt(MCExecContext&);
+	virtual Parse_stat parse(OXTScriptPoint &sp);
+	virtual void exec_ctxt(OXTExecContext&);
 	virtual uint4 linecount();
 };
 
-class MCNext : public MCStatement
+class OXTNext : public OXTStatement
 {
 public:
-	virtual Parse_stat parse(MCScriptPoint &sp);
-	virtual void exec_ctxt(MCExecContext&);
+	virtual Parse_stat parse(OXTScriptPoint &sp);
+	virtual void exec_ctxt(OXTExecContext&);
 	virtual uint4 linecount();
 };
 
-class MCPass : public MCStatement
+class OXTPass : public OXTStatement
 {
 	Boolean all;
 public:
-	MCPass()
+	OXTPass()
 	{
 		all = False;
 	}
-	virtual Parse_stat parse(MCScriptPoint &sp);
-	virtual void exec_ctxt(MCExecContext&);
+	virtual Parse_stat parse(OXTScriptPoint &sp);
+	virtual void exec_ctxt(OXTExecContext&);
 	virtual uint4 linecount();
 };
 
-class MCBreak : public MCStatement
+class OXTBreak : public OXTStatement
 {
 public:
-	virtual void exec_ctxt(MCExecContext&);
+	virtual void exec_ctxt(OXTExecContext&);
 	virtual uint4 linecount();
 };
 
 // OXT-Beyond: A case of a switch: what is compared, and the number of the
 //   statements before it.
-struct MCSwitchCase
+struct OXTSwitchCase
 {
-	MCExpression *value;
+	OXTExpression *value;
 	uindex_t offset;
 };
 
-class MCSwitch : public MCStatement
+class OXTSwitch : public OXTStatement
 {
-	MCExpression *cond;
-	MCSwitchCase *cases;
-	MCStatement *statements;
+	OXTExpression *cond;
+	OXTSwitchCase *cases;
+	OXTStatement *statements;
 	// (The number of the statements before it, or -1.)
 	index_t defaultcase;
 	uindex_t ncases;
 	uindex_t m_case_room;
 public:
-	MCSwitch()
+	OXTSwitch()
 	{
 		cond = NULL;
 		cases = NULL;
@@ -181,51 +181,51 @@ public:
 		ncases = 0;
 		m_case_room = 0;
 	}
-	~MCSwitch();
-	virtual Parse_stat parse(MCScriptPoint &sp);
-	virtual void exec_ctxt(MCExecContext &);
+	~OXTSwitch();
+	virtual Parse_stat parse(OXTScriptPoint &sp);
+	virtual void exec_ctxt(OXTExecContext &);
 	virtual uint4 linecount();
 };
 
-class MCThrowKeyword : public MCStatement
+class OXTThrowKeyword : public OXTStatement
 {
-	MCExpression *error;
+	OXTExpression *error;
 public:
-	MCThrowKeyword()
+	OXTThrowKeyword()
 	{
 		error = NULL;
 	}
-	~MCThrowKeyword();
-	virtual Parse_stat parse(MCScriptPoint &sp);
-	virtual void exec_ctxt(MCExecContext &);
+	~OXTThrowKeyword();
+	virtual Parse_stat parse(OXTScriptPoint &sp);
+	virtual void exec_ctxt(OXTExecContext &);
 	virtual uint4 linecount();
 };
 
-class MCTry : public MCStatement
+class OXTTry : public OXTStatement
 {
-	MCStatement *trystatements;
-	MCStatement *catchstatements;
-	MCStatement *finallystatements;
-	MCVarref *errorvar;
+	OXTStatement *trystatements;
+	OXTStatement *catchstatements;
+	OXTStatement *finallystatements;
+	OXTVarref *errorvar;
 public:
-	MCTry()
+	OXTTry()
 	{
 		trystatements = catchstatements = finallystatements = NULL;
 		errorvar = NULL;
 	}
-	~MCTry();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext&);
+	~OXTTry();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext&);
 	virtual uint4 linecount();
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCHandref
+class OXTHandref
 {
-    MCNewAutoNameRef name;
-    MCParameter *params;
-    MCHandler *handler;
+    OXTNewAutoNameRef name;
+    OXTParameter *params;
+    OXTHandler *handler;
     struct
     {
         unsigned container_count : 16;
@@ -234,33 +234,33 @@ class MCHandref
     };
 
 public:
-    MCHandref(MCNameRef name);
-    ~MCHandref(void);
+    OXTHandref(OXTNameRef name);
+    ~OXTHandref(void);
     
-    MCParameter** getparams(void) { return &params; }
+    OXTParameter** getparams(void) { return &params; }
     
     void parse(void);
-    void exec(MCExecContext& ctxt, uint2 line, uint2 pos, bool is_function);
+    void exec(OXTExecContext& ctxt, uint2 line, uint2 pos, bool is_function);
 };
 
-class MCComref : public MCStatement
+class OXTComref : public OXTStatement
 {
-    MCHandref command;
+    OXTHandref command;
 public:
-    MCComref(MCNameRef n);
-    virtual ~MCComref();
-    virtual Parse_stat parse(MCScriptPoint &);
-    virtual void exec_ctxt(MCExecContext&);
+    OXTComref(OXTNameRef n);
+    virtual ~OXTComref();
+    virtual Parse_stat parse(OXTScriptPoint &);
+    virtual void exec_ctxt(OXTExecContext&);
 };
 
-class MCFuncref : public MCExpression
+class OXTFuncref : public OXTExpression
 {
-    MCHandref function;
+    OXTHandref function;
 public:
-    MCFuncref(MCNameRef);
-    virtual ~MCFuncref();
-    virtual Parse_stat parse(MCScriptPoint &, Boolean the);
-    void eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value);
+    OXTFuncref(OXTNameRef);
+    virtual ~OXTFuncref();
+    virtual Parse_stat parse(OXTScriptPoint &, Boolean the);
+    void eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value);
 };
 
 ////////////////////////////////////////////////////////////////////////////////

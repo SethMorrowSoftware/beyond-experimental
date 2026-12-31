@@ -28,18 +28,18 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // A program that is started later does not get p_fd
-bool MCUnixSetCloseOnExec(int p_fd);
+bool OXTUnixSetCloseOnExec(int p_fd);
 
 // Reads and writes of p_fd no longer wait
-bool MCUnixSetNonBlocking(int p_fd);
+bool OXTUnixSetNonBlocking(int p_fd);
 
 // A pipe that only the program started with one of its ends gets. An end that
 // was not taken is closed at the end.
-class MCUnixPipe
+class OXTUnixPipe
 {
 public:
-	MCUnixPipe(void);
-	~MCUnixPipe(void);
+	OXTUnixPipe(void);
+	~OXTUnixPipe(void);
 
 	// False with errno set
 	bool Open(void);
@@ -55,8 +55,8 @@ public:
 	int TakeWriteEnd(void) { return TakeEnd(1); }
 
 private:
-	MCUnixPipe(const MCUnixPipe&);
-	MCUnixPipe& operator=(const MCUnixPipe&);
+	OXTUnixPipe(const OXTUnixPipe&);
+	OXTUnixPipe& operator=(const OXTUnixPipe&);
 
 	void CloseEnd(int p_end);
 	int TakeEnd(int p_end);

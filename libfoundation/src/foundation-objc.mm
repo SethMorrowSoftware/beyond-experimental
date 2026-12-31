@@ -14,81 +14,85 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
+
 #include <foundation.h>
 #include <foundation-auto.h>
 #include <foundation-objc.h>
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCObjcObjectTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef MCObjcObjectTypeInfo() { return kMCObjcObjectTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTObjcObjectTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTObjcObjectTypeInfo() { return kOXTObjcObjectTypeInfo; }
 
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCObjcIdTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef MCObjcIdTypeInfo() { return kMCObjcIdTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTObjcIdTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTObjcIdTypeInfo() { return kOXTObjcIdTypeInfo; }
 
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCObjcRetainedIdTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef MCObjcRetainedIdTypeInfo() { return kMCObjcRetainedIdTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTObjcRetainedIdTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTObjcRetainedIdTypeInfo() { return kOXTObjcRetainedIdTypeInfo; }
 
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCObjcAutoreleasedIdTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef MCObjcAutoreleasedIdTypeInfo() { return kMCObjcAutoreleasedIdTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTObjcAutoreleasedIdTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTObjcAutoreleasedIdTypeInfo() { return kOXTObjcAutoreleasedIdTypeInfo; }
 
-struct __MCObjcObjectImpl
+struct __OXTObjcObjectImpl
 {
     id object;
 };
 
-static __MCObjcObjectImpl *__MCObjcObjectGet(MCValueRef p_obj)
+static __OXTObjcObjectImpl *__OXTObjcObjectGet(OXTValueRef p_obj)
 {
-    return static_cast<__MCObjcObjectImpl *>(MCValueGetExtraBytesPtr(p_obj));
+    return static_cast<__OXTObjcObjectImpl *>(OXTValueGetExtraBytesPtr(p_obj));
 }
 
-static void __MCObjcObjectDestroy(MCValueRef p_value)
+static void __OXTObjcObjectDestroy(OXTValueRef p_value)
 {
-    __MCObjcObjectImpl *t_impl = __MCObjcObjectGet(p_value);
+    __OXTObjcObjectImpl *t_impl = __OXTObjcObjectGet(p_value);
     [t_impl->object release];
 }
 
-static bool __MCObjcObjectCopy(MCValueRef p_value, bool p_release, MCValueRef &r_copy)
+static bool __OXTObjcObjectCopy(OXTValueRef p_value, bool p_release, OXTValueRef &r_copy)
 {
     if (p_release)
         r_copy = p_value;
     else
-        r_copy = MCValueRetain(p_value);
+        r_copy = OXTValueRetain(p_value);
     
     return true;
 }
 
-static bool __MCObjcObjectEqual(MCValueRef p_left, MCValueRef p_right)
+static bool __OXTObjcObjectEqual(OXTValueRef p_left, OXTValueRef p_right)
 {
     if (p_left == p_right)
         return true;
     
-    __MCObjcObjectImpl *t_left_impl = __MCObjcObjectGet(p_left);
-    __MCObjcObjectImpl *t_right_impl = __MCObjcObjectGet(p_right);
+    __OXTObjcObjectImpl *t_left_impl = __OXTObjcObjectGet(p_left);
+    __OXTObjcObjectImpl *t_right_impl = __OXTObjcObjectGet(p_right);
     
     return t_left_impl->object == t_right_impl->object;
 }
 
-static hash_t __MCObjcObjectHash(MCValueRef p_value)
+static hash_t __OXTObjcObjectHash(OXTValueRef p_value)
 {
-    __MCObjcObjectImpl *t_impl = __MCObjcObjectGet(p_value);
-    return MCHashPointer(t_impl->object);
+    __OXTObjcObjectImpl *t_impl = __OXTObjcObjectGet(p_value);
+    return OXTHashPointer(t_impl->object);
 }
 
-bool __MCObjcObjectDescribe(MCValueRef p_value, MCStringRef &r_desc)
+bool __OXTObjcObjectDescribe(OXTValueRef p_value, OXTStringRef &r_desc)
 {
-    __MCObjcObjectImpl *t_impl = __MCObjcObjectGet(p_value);
-    return MCStringFormat(r_desc, "<objc object %p>", t_impl->object);
+    __OXTObjcObjectImpl *t_impl = __OXTObjcObjectGet(p_value);
+    return OXTStringFormat(r_desc, "<objc object %p>", t_impl->object);
 }
 
-static MCValueCustomCallbacks kMCObjcObjectCustomValueCallbacks =
+static OXTValueCustomCallbacks kOXTObjcObjectCustomValueCallbacks =
 {
     false,
-    __MCObjcObjectDestroy,
-    __MCObjcObjectCopy,
-    __MCObjcObjectEqual,
-    __MCObjcObjectHash,
-    __MCObjcObjectDescribe,
+    __OXTObjcObjectDestroy,
+    __OXTObjcObjectCopy,
+    __OXTObjcObjectEqual,
+    __OXTObjcObjectHash,
+    __OXTObjcObjectDescribe,
     
     nullptr,
     nullptr,
@@ -118,109 +122,109 @@ objc_id_finalize(void *contents)
 }
 
 static bool
-objc_id_move(const MCForeignTypeDescriptor* desc, void *from, void *to)
+objc_id_move(const OXTForeignTypeDescriptor* desc, void *from, void *to)
 {
     *static_cast<void **>(to) = *static_cast<void **>(from);
     return true;
 }
 
 static bool
-objc_id_copy(const MCForeignTypeDescriptor* desc, void *from, void *to)
+objc_id_copy(const OXTForeignTypeDescriptor* desc, void *from, void *to)
 {
     *static_cast<void **>(to) = *static_cast<void **>(from);
     return true;
 }
 
 static bool
-objc_id_equal(const MCForeignTypeDescriptor* desc, void *from, void *to, bool& r_equal)
+objc_id_equal(const OXTForeignTypeDescriptor* desc, void *from, void *to, bool& r_equal)
 {
     r_equal = *static_cast<void **>(to) == *static_cast<void **>(to);
     return true;
 }
 
 static bool
-objc_id_hash(const MCForeignTypeDescriptor* desc, void *value, hash_t& r_hash)
+objc_id_hash(const OXTForeignTypeDescriptor* desc, void *value, hash_t& r_hash)
 {
-    r_hash = MCHashPointer(*static_cast<void **>(value));
+    r_hash = OXTHashPointer(*static_cast<void **>(value));
     return true;
 }
 
 static bool
-objc_id_describe(const MCForeignTypeDescriptor* desc, void *value, MCStringRef& r_string)
+objc_id_describe(const OXTForeignTypeDescriptor* desc, void *value, OXTStringRef& r_string)
 {
-    return MCStringFormat(r_string, "<objc id %p>", *static_cast<void **>(value));
+    return OXTStringFormat(r_string, "<objc id %p>", *static_cast<void **>(value));
 }
 
 static bool
-objc_retained_id_describe(const MCForeignTypeDescriptor* desc, void *value, MCStringRef& r_string)
+objc_retained_id_describe(const OXTForeignTypeDescriptor* desc, void *value, OXTStringRef& r_string)
 {
-    return MCStringFormat(r_string, "<objc retained id %p>", *static_cast<void **>(value));
+    return OXTStringFormat(r_string, "<objc retained id %p>", *static_cast<void **>(value));
 }
 
 static bool
-objc_autoreleased_id_describe(const MCForeignTypeDescriptor* desc, void *value, MCStringRef& r_string)
+objc_autoreleased_id_describe(const OXTForeignTypeDescriptor* desc, void *value, OXTStringRef& r_string)
 {
-    return MCStringFormat(r_string, "<objc autoreleased id %p>", *static_cast<void **>(value));
+    return OXTStringFormat(r_string, "<objc autoreleased id %p>", *static_cast<void **>(value));
 }
 
 static bool
-objc_id_import(const MCForeignTypeDescriptor* desc, void *contents, bool p_release, MCValueRef& r_value)
+objc_id_import(const OXTForeignTypeDescriptor* desc, void *contents, bool p_release, OXTValueRef& r_value)
 {
-    MCAssert(!p_release);
-    return MCObjcObjectCreateWithId(*(void **)contents, (MCObjcObjectRef&)r_value);
+    OXTAssert(!p_release);
+    return OXTObjcObjectCreateWithId(*(void **)contents, (OXTObjcObjectRef&)r_value);
 }
 
 static bool
-objc_id_export(const MCForeignTypeDescriptor* desc, MCValueRef p_value, bool p_release, void *contents)
+objc_id_export(const OXTForeignTypeDescriptor* desc, OXTValueRef p_value, bool p_release, void *contents)
 {
-    MCAssert(!p_release);
-    *(void **)contents = MCObjcObjectGetId((MCObjcObjectRef)p_value);
+    OXTAssert(!p_release);
+    *(void **)contents = OXTObjcObjectGetId((OXTObjcObjectRef)p_value);
     return true;
 }
 
 static bool
-objc_retained_id_import(const MCForeignTypeDescriptor* desc, void *contents, bool p_release, MCValueRef& r_value)
+objc_retained_id_import(const OXTForeignTypeDescriptor* desc, void *contents, bool p_release, OXTValueRef& r_value)
 {
-    MCAssert(!p_release);
-    return MCObjcObjectCreateWithRetainedId(*(void **)contents, (MCObjcObjectRef&)r_value);
+    OXTAssert(!p_release);
+    return OXTObjcObjectCreateWithRetainedId(*(void **)contents, (OXTObjcObjectRef&)r_value);
 }
 
 static bool
-objc_retained_id_export(const MCForeignTypeDescriptor* desc, MCValueRef p_value, bool p_release, void *contents)
+objc_retained_id_export(const OXTForeignTypeDescriptor* desc, OXTValueRef p_value, bool p_release, void *contents)
 {
-    MCAssert(!p_release);
-    *(void **)contents = MCObjcObjectGetRetainedId((MCObjcObjectRef)p_value);
+    OXTAssert(!p_release);
+    *(void **)contents = OXTObjcObjectGetRetainedId((OXTObjcObjectRef)p_value);
     return true;
 }
 
 static bool
-objc_autoreleased_id_import(const MCForeignTypeDescriptor* desc, void *contents, bool p_release, MCValueRef& r_value)
+objc_autoreleased_id_import(const OXTForeignTypeDescriptor* desc, void *contents, bool p_release, OXTValueRef& r_value)
 {
-    MCAssert(!p_release);
-    return MCObjcObjectCreateWithAutoreleasedId(*(void **)contents, (MCObjcObjectRef&)r_value);
+    OXTAssert(!p_release);
+    return OXTObjcObjectCreateWithAutoreleasedId(*(void **)contents, (OXTObjcObjectRef&)r_value);
 }
 
 static bool
-objc_autoreleased_id_export(const MCForeignTypeDescriptor* desc, MCValueRef p_value, bool p_release, void *contents)
+objc_autoreleased_id_export(const OXTForeignTypeDescriptor* desc, OXTValueRef p_value, bool p_release, void *contents)
 {
-    MCAssert(!p_release);
-    *(void **)contents = MCObjcObjectGetAutoreleasedId((MCObjcObjectRef)p_value);
+    OXTAssert(!p_release);
+    *(void **)contents = OXTObjcObjectGetAutoreleasedId((OXTObjcObjectRef)p_value);
     return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF bool MCObjcObjectCreateWithId(void *p_object, MCObjcObjectRef &r_object)
+OXT_DLLEXPORT_DEF bool OXTObjcObjectCreateWithId(void *p_object, OXTObjcObjectRef &r_object)
 {
-    MCObjcObjectRef t_obj;
-    if (!MCValueCreateCustom(kMCObjcObjectTypeInfo,
-                             sizeof(__MCObjcObjectImpl),
+    OXTObjcObjectRef t_obj;
+    if (!OXTValueCreateCustom(kOXTObjcObjectTypeInfo,
+                             sizeof(__OXTObjcObjectImpl),
                              t_obj))
     {
         return false;
     }
     
-    __MCObjcObjectImpl *t_impl = __MCObjcObjectGet(t_obj);
+    __OXTObjcObjectImpl *t_impl = __OXTObjcObjectGet(t_obj);
     t_impl->object = [(id)p_object retain];
     
     r_object = t_obj;
@@ -228,17 +232,17 @@ MC_DLLEXPORT_DEF bool MCObjcObjectCreateWithId(void *p_object, MCObjcObjectRef &
     return true;
 }
 
-MC_DLLEXPORT_DEF bool MCObjcObjectCreateWithRetainedId(void *p_object, MCObjcObjectRef &r_object)
+OXT_DLLEXPORT_DEF bool OXTObjcObjectCreateWithRetainedId(void *p_object, OXTObjcObjectRef &r_object)
 {
-    MCObjcObjectRef t_obj;
-    if (!MCValueCreateCustom(kMCObjcObjectTypeInfo,
-                             sizeof(__MCObjcObjectImpl),
+    OXTObjcObjectRef t_obj;
+    if (!OXTValueCreateCustom(kOXTObjcObjectTypeInfo,
+                             sizeof(__OXTObjcObjectImpl),
                              t_obj))
     {
         return false;
     }
     
-    __MCObjcObjectImpl *t_impl = __MCObjcObjectGet(t_obj);
+    __OXTObjcObjectImpl *t_impl = __OXTObjcObjectGet(t_obj);
     t_impl->object = (id)p_object;
 
     r_object = t_obj;
@@ -246,28 +250,28 @@ MC_DLLEXPORT_DEF bool MCObjcObjectCreateWithRetainedId(void *p_object, MCObjcObj
     return true;
 }
 
-MC_DLLEXPORT_DEF bool MCObjcObjectCreateWithAutoreleasedId(void *p_object, MCObjcObjectRef &r_object)
+OXT_DLLEXPORT_DEF bool OXTObjcObjectCreateWithAutoreleasedId(void *p_object, OXTObjcObjectRef &r_object)
 {
-    return MCObjcObjectCreateWithId(p_object, r_object);
+    return OXTObjcObjectCreateWithId(p_object, r_object);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF void *MCObjcObjectGetId(const MCObjcObjectRef p_obj)
+OXT_DLLEXPORT_DEF void *OXTObjcObjectGetId(const OXTObjcObjectRef p_obj)
 {
-    __MCObjcObjectImpl *t_impl = __MCObjcObjectGet(p_obj);
+    __OXTObjcObjectImpl *t_impl = __OXTObjcObjectGet(p_obj);
     return t_impl->object;
 }
 
-MC_DLLEXPORT_DEF void *MCObjcObjectGetRetainedId(const MCObjcObjectRef p_obj)
+OXT_DLLEXPORT_DEF void *OXTObjcObjectGetRetainedId(const OXTObjcObjectRef p_obj)
 {
-    __MCObjcObjectImpl *t_impl = __MCObjcObjectGet(p_obj);
+    __OXTObjcObjectImpl *t_impl = __OXTObjcObjectGet(p_obj);
     return [(id)t_impl->object retain];
 }
 
-MC_DLLEXPORT_DEF void *MCObjcObjectGetAutoreleasedId(const MCObjcObjectRef p_obj)
+OXT_DLLEXPORT_DEF void *OXTObjcObjectGetAutoreleasedId(const OXTObjcObjectRef p_obj)
 {
-    __MCObjcObjectImpl *t_impl = __MCObjcObjectGet(p_obj);
+    __OXTObjcObjectImpl *t_impl = __OXTObjcObjectGet(p_obj);
     return [[(id)t_impl->object retain] autorelease];
 }
 
@@ -275,55 +279,55 @@ MC_DLLEXPORT_DEF void *MCObjcObjectGetAutoreleasedId(const MCObjcObjectRef p_obj
 
 @interface com_runrev_livecode_MCObjcObjectActionProxy: NSObject
 {
-    MCHandlerRef m_handler;
-    MCValueRef m_context;
+    OXTHandlerRef m_handler;
+    OXTValueRef m_context;
 }
-- (id)initWithHandlerRef:(MCHandlerRef)aHandler context:(MCValueRef)aContext;
+- (id)initWithHandlerRef:(OXTHandlerRef)aHandler context:(OXTValueRef)aContext;
 - (void)dealloc;
 
 - (void)action:(id)sender;
 @end
 
 @implementation com_runrev_livecode_MCObjcObjectActionProxy
-- (id)initWithHandlerRef:(MCHandlerRef)aHandler context:(MCValueRef)aContext
+- (id)initWithHandlerRef:(OXTHandlerRef)aHandler context:(OXTValueRef)aContext
 {
     self = [super init];
     if (self == nil)
         return nil;
     
-    m_handler = MCValueRetain(aHandler);
-    m_context = aContext != nullptr ? MCValueRetain(aContext) : nullptr;
+    m_handler = OXTValueRetain(aHandler);
+    m_context = aContext != nullptr ? OXTValueRetain(aContext) : nullptr;
     
     return self;
 }
 
 - (void)dealloc
 {
-    MCValueRelease(m_handler);
+    OXTValueRelease(m_handler);
     if (m_context != nullptr)
     {
-        MCValueRelease(m_context);
+        OXTValueRelease(m_context);
     }
     [super dealloc];
 }
 
 - (void)action:(id)sender
 {
-    MCAutoValueRef t_sender_arg;
-    if (!MCObjcObjectCreateWithId(sender, (MCObjcObjectRef&)&t_sender_arg))
+    OXTAutoValueRef t_sender_arg;
+    if (!OXTObjcObjectCreateWithId(sender, (OXTObjcObjectRef&)&t_sender_arg))
     {
         return;
     }
     
-    MCValueRef t_args[2];
+    OXTValueRef t_args[2];
     t_args[0] = *t_sender_arg;
     if (m_context != nullptr)
     {
         t_args[1] = m_context;
     }
     
-    MCAutoValueRef t_result;
-    if (!MCHandlerExternalInvoke(m_handler, t_args, m_context != nullptr ? 2 : 1, &t_result))
+    OXTAutoValueRef t_result;
+    if (!OXTHandlerExternalInvoke(m_handler, t_args, m_context != nullptr ? 2 : 1, &t_result))
     {
         return;
     }
@@ -331,23 +335,23 @@ MC_DLLEXPORT_DEF void *MCObjcObjectGetAutoreleasedId(const MCObjcObjectRef p_obj
 @end
 
 extern "C"
-MC_DLLEXPORT_DEF MCObjcObjectRef MCObjcObjectCreateActionProxy(MCHandlerRef p_handler, MCValueRef p_context)
+OXT_DLLEXPORT_DEF OXTObjcObjectRef OXTObjcObjectCreateActionProxy(OXTHandlerRef p_handler, OXTValueRef p_context)
 {
-    MCTypeInfoRef t_signature =
-            MCValueGetTypeInfo(p_handler);
+    OXTTypeInfoRef t_signature =
+            OXTValueGetTypeInfo(p_handler);
 
     uindex_t t_param_count =
-            MCHandlerTypeInfoGetParameterCount(t_signature);
+            OXTHandlerTypeInfoGetParameterCount(t_signature);
     
     if (p_context == nullptr)
     {
-        p_context = kMCNull;
+        p_context = kOXTNull;
     }
     
-    if ((t_param_count == 1 && p_context != kMCNull) ||
+    if ((t_param_count == 1 && p_context != kOXTNull) ||
         t_param_count > 2)
     {
-        MCErrorThrowGeneric(MCSTR("invalid signature for action proxy handler"));
+        OXTErrorThrowGeneric(OXTSTR("invalid signature for action proxy handler"));
         return nullptr;
     }
     
@@ -356,17 +360,17 @@ MC_DLLEXPORT_DEF MCObjcObjectRef MCObjcObjectCreateActionProxy(MCHandlerRef p_ha
         p_context = nullptr;
     }
 
-    if (MCHandlerTypeInfoGetParameterType(t_signature, 0) != kMCObjcObjectTypeInfo)
+    if (OXTHandlerTypeInfoGetParameterType(t_signature, 0) != kOXTObjcObjectTypeInfo)
     {
-        MCErrorThrowGeneric(MCSTR("first parameter for action proxy handler must be ObjcObject"));
+        OXTErrorThrowGeneric(OXTSTR("first parameter for action proxy handler must be ObjcObject"));
         return nullptr;
     }
 
     com_runrev_livecode_MCObjcObjectActionProxy *t_proxy =
             [[com_runrev_livecode_MCObjcObjectActionProxy alloc] initWithHandlerRef:p_handler context:p_context];
     
-    MCObjcObjectRef t_proxy_object = nullptr;
-    if (!MCObjcObjectCreateWithRetainedId(t_proxy, t_proxy_object))
+    OXTObjcObjectRef t_proxy_object = nullptr;
+    if (!OXTObjcObjectCreateWithRetainedId(t_proxy, t_proxy_object))
     {
         [t_proxy release];
         return nullptr;
@@ -376,7 +380,7 @@ MC_DLLEXPORT_DEF MCObjcObjectRef MCObjcObjectCreateActionProxy(MCHandlerRef p_ha
 }
 
 extern "C"
-MC_DLLEXPORT_DEF uintptr_t MCObjcObjectGetActionProxySelector(void)
+OXT_DLLEXPORT_DEF uintptr_t OXTObjcObjectGetActionProxySelector(void)
 {
     return (uintptr_t)sel_registerName("action:");
 }
@@ -393,11 +397,11 @@ MC_DLLEXPORT_DEF uintptr_t MCObjcObjectGetActionProxySelector(void)
 
 @interface com_livecode_MCObjcDelegate: NSObject
 {
-    MCArrayRef m_handlers;
-    MCValueRef m_context;
+    OXTArrayRef m_handlers;
+    OXTValueRef m_context;
 }
 
-- (id)initWithHandlerMapping:(MCArrayRef)aHandlerMapping withContext:(MCValueRef)aContext;
+- (id)initWithHandlerMapping:(OXTArrayRef)aHandlerMapping withContext:(OXTValueRef)aContext;
 - (void)dealloc;
 
 - (BOOL)respondsToSelector:(SEL)aSelector;
@@ -409,27 +413,27 @@ MC_DLLEXPORT_DEF uintptr_t MCObjcObjectGetActionProxySelector(void)
     Protocol *m_protocol;
 }
 
-- (id)initForProtocol:(Protocol *)aProtocol withHandlerMapping:(MCArrayRef)aHandlerMapping withContext:(MCValueRef)aContext;
+- (id)initForProtocol:(Protocol *)aProtocol withHandlerMapping:(OXTArrayRef)aHandlerMapping withContext:(OXTValueRef)aContext;
 - (void)dealloc;
 
 @end
 
 @interface com_livecode_MCObjcInformalDelegate: com_livecode_MCObjcDelegate
 {
-    MCArrayRef m_protocol;
+    OXTArrayRef m_protocol;
 }
 
-- (id)initForProtocol:(MCArrayRef)aProtocol withHandlerMapping:(MCArrayRef)aHandlerMapping withContext:(MCValueRef)aContext;
+- (id)initForProtocol:(OXTArrayRef)aProtocol withHandlerMapping:(OXTArrayRef)aHandlerMapping withContext:(OXTValueRef)aContext;
 - (void)dealloc;
 
 @end
 
-static bool _get_type_from_code(char p_char, MCTypeInfoRef& r_type)
+static bool _get_type_from_code(char p_char, OXTTypeInfoRef& r_type)
 {
 #define CASE(ctype, lctype) \
 if (p_char == @encode(ctype)[0]) \
 { \
-r_type = kMC##lctype##TypeInfo; \
+r_type = kOXT##lctype##TypeInfo; \
 return true; \
 } \
 else
@@ -451,29 +455,29 @@ else
     if (p_char == '@' ||
         p_char == '#')
     {
-        r_type = kMCObjcObjectTypeInfo;
+        r_type = kOXTObjcObjectTypeInfo;
         return true;
     }
     else if (p_char == ':')
     {
-        r_type = kMCStringTypeInfo;
+        r_type = kOXTStringTypeInfo;
         return true;
     }
     else if (p_char == 'v')
     {
-        r_type = kMCNullTypeInfo;
+        r_type = kOXTNullTypeInfo;
         return true;
     }
     else
     {
-        MCLog("unknown type encoding %c", p_char);
+        OXTLog("unknown type encoding %c", p_char);
         return false;
     }
 }
 
-static bool __MCObjcMapTypeCode(const char *p_typecode, uindex_t& r_length, MCTypeInfoRef& r_type)
+static bool __OXTObjcMapTypeCode(const char *p_typecode, uindex_t& r_length, OXTTypeInfoRef& r_type)
 {
-    MCTypeInfoRef t_type;
+    OXTTypeInfoRef t_type;
     if (!_get_type_from_code(*p_typecode, t_type))
         return false;
     
@@ -486,12 +490,12 @@ static bool __MCObjcMapTypeCode(const char *p_typecode, uindex_t& r_length, MCTy
     return true;
 }
 
-static bool _convert_type(char p_type, void *p_buffer, MCValueRef& r_value)
+static bool _convert_type(char p_type, void *p_buffer, OXTValueRef& r_value)
 {
 #define CASE(ctype, lctype) \
 if (p_type == @encode(ctype)[0]) \
 { \
-    return MCForeignValueCreate(kMC##lctype##TypeInfo, p_buffer, (MCForeignValueRef&)r_value); \
+    return OXTForeignValueCreate(kOXT##lctype##TypeInfo, p_buffer, (OXTForeignValueRef&)r_value); \
 } \
 else
     CASE(char, CSChar);
@@ -512,25 +516,25 @@ else
     if (p_type == '@' ||
         p_type == '#')
     {
-        if (!MCObjcObjectCreateWithId(*(void **)p_buffer, (MCObjcObjectRef&)r_value))
+        if (!OXTObjcObjectCreateWithId(*(void **)p_buffer, (OXTObjcObjectRef&)r_value))
         {
             return false;
         }
     }
     else if (p_type == ':')
     {
-        if (!MCStringCreateWithCString(sel_getName(*(SEL *)p_buffer), (MCStringRef&)r_value))
+        if (!OXTStringCreateWithCString(sel_getName(*(SEL *)p_buffer), (OXTStringRef&)r_value))
         {
             return false;
         }
     }
     else if (p_type == 'v')
     {
-        r_value = MCValueRetain(kMCNull);
+        r_value = OXTValueRetain(kOXTNull);
     }
     else
     {
-        MCLog("unknown type encoding %c", p_type);
+        OXTLog("unknown type encoding %c", p_type);
         return false;
     }
     return true;
@@ -550,10 +554,10 @@ static bool _get_method_description(Protocol *p_protocol, SEL p_selector, BOOL p
     return true;
 }
 
-static const char *_get_code_from_type(MCTypeInfoRef p_typeinfo)
+static const char *_get_code_from_type(OXTTypeInfoRef p_typeinfo)
 {
 #define CASE(ctype, lctype) \
-if (p_typeinfo == kMC##lctype##TypeInfo) \
+if (p_typeinfo == kOXT##lctype##TypeInfo) \
 { \
     return @encode(ctype); \
 } \
@@ -572,45 +576,45 @@ else
     CASE(double, Double);
     CASE(bool, CBool);
 #undef CASE
-    if (p_typeinfo == kMCObjcIdTypeInfo ||
-        p_typeinfo == kMCObjcRetainedIdTypeInfo ||
-        p_typeinfo == kMCObjcAutoreleasedIdTypeInfo)
+    if (p_typeinfo == kOXTObjcIdTypeInfo ||
+        p_typeinfo == kOXTObjcRetainedIdTypeInfo ||
+        p_typeinfo == kOXTObjcAutoreleasedIdTypeInfo)
     {
         return @encode(id);
     }
-    else if (p_typeinfo == kMCPointerTypeInfo)
+    else if (p_typeinfo == kOXTPointerTypeInfo)
     {
         return "^?";
     }
     else
     {
-        MCLog("unknown encoding for type %@", p_typeinfo);
+        OXTLog("unknown encoding for type %@", p_typeinfo);
         return nullptr;
     }
 }
 
-static bool _get_code_string(const char *p_code, size_t p_size, MCStringRef& r_code)
+static bool _get_code_string(const char *p_code, size_t p_size, OXTStringRef& r_code)
 {
-    return MCStringFormat(r_code, "%s%d", p_code, p_size);
+    return OXTStringFormat(r_code, "%s%d", p_code, p_size);
 }
 
-static bool _get_code_string_from_type(MCTypeInfoRef p_typeinfo, MCStringRef& r_code)
+static bool _get_code_string_from_type(OXTTypeInfoRef p_typeinfo, OXTStringRef& r_code)
 {
-    if (p_typeinfo == kMCNullTypeInfo)
+    if (p_typeinfo == kOXTNullTypeInfo)
     {
-        r_code = MCSTR("v");
+        r_code = OXTSTR("v");
         return true;
     }
     
-    MCResolvedTypeInfo t_resolved;
-    if (!MCTypeInfoResolve(p_typeinfo, t_resolved))
+    OXTResolvedTypeInfo t_resolved;
+    if (!OXTTypeInfoResolve(p_typeinfo, t_resolved))
         return false;
     
-    if (!MCTypeInfoIsForeign(t_resolved.type))
+    if (!OXTTypeInfoIsForeign(t_resolved.type))
         return false;
     
-    const MCForeignTypeDescriptor *t_descriptor =
-        MCForeignTypeInfoGetDescriptor(t_resolved.type);
+    const OXTForeignTypeDescriptor *t_descriptor =
+        OXTForeignTypeInfoGetDescriptor(t_resolved.type);
     
     const char *t_code = _get_code_from_type(p_typeinfo);
     if (t_code == nullptr)
@@ -619,36 +623,36 @@ static bool _get_code_string_from_type(MCTypeInfoRef p_typeinfo, MCStringRef& r_
     return _get_code_string(t_code, t_descriptor->size, r_code);
 }
 
-static bool _append_code_string(MCStringRef x_target, const char *p_code, size_t p_size)
+static bool _append_code_string(OXTStringRef x_target, const char *p_code, size_t p_size)
 {
-    return MCStringAppendFormat(x_target,"%s%d", p_code, p_size);
+    return OXTStringAppendFormat(x_target,"%s%d", p_code, p_size);
 }
 
-static bool _get_informal_protocol_method_types(MCStringRef p_selector, MCArrayRef p_protocol, MCStringRef& r_types)
+static bool _get_informal_protocol_method_types(OXTStringRef p_selector, OXTArrayRef p_protocol, OXTStringRef& r_types)
 {
-    MCNewAutoNameRef t_key;
-    if (!MCNameCreate(p_selector, &t_key))
+    OXTNewAutoNameRef t_key;
+    if (!OXTNameCreate(p_selector, &t_key))
         return false;
     
-    MCValueRef t_handler;
-    if (!MCArrayFetchValue(p_protocol, false, *t_key, t_handler))
+    OXTValueRef t_handler;
+    if (!OXTArrayFetchValue(p_protocol, false, *t_key, t_handler))
         return false;
     
-    MCTypeInfoRef t_typeinfo = MCValueGetTypeInfo(t_handler);
-    if (!MCHandlerTypeInfoIsForeign(t_typeinfo))
+    OXTTypeInfoRef t_typeinfo = OXTValueGetTypeInfo(t_handler);
+    if (!OXTHandlerTypeInfoIsForeign(t_typeinfo))
         return false;
     
-    MCAutoStringRef t_types;
-    if (!MCStringCreateMutable(0, &t_types))
+    OXTAutoStringRef t_types;
+    if (!OXTStringCreateMutable(0, &t_types))
         return false;
     
-    MCTypeInfoRef t_param_typeinfo = MCHandlerTypeInfoGetReturnType(t_typeinfo);
+    OXTTypeInfoRef t_param_typeinfo = OXTHandlerTypeInfoGetReturnType(t_typeinfo);
     
-    MCAutoStringRef t_return_type;
+    OXTAutoStringRef t_return_type;
     if (!_get_code_string_from_type(t_param_typeinfo, &t_return_type))
         return false;
     
-    if (!MCStringAppend(*t_types, *t_return_type))
+    if (!OXTStringAppend(*t_types, *t_return_type))
         return false;
     
     if (!_append_code_string(*t_types, @encode(id), sizeof(id)))
@@ -661,39 +665,39 @@ static bool _get_informal_protocol_method_types(MCStringRef p_selector, MCArrayR
     // parameter of the foreign handler typeinfo should be the target instance.
     // So we must skip this parameter when figuring out the obj-c method signature,
     // i.e. start at index 1
-    for (uindex_t i = 1; i< MCHandlerTypeInfoGetParameterCount(t_typeinfo); ++i)
+    for (uindex_t i = 1; i< OXTHandlerTypeInfoGetParameterCount(t_typeinfo); ++i)
     {
-        MCAutoStringRef t_param_type;
-        if (!_get_code_string_from_type(MCHandlerTypeInfoGetParameterType(t_typeinfo, i),
+        OXTAutoStringRef t_param_type;
+        if (!_get_code_string_from_type(OXTHandlerTypeInfoGetParameterType(t_typeinfo, i),
                                         &t_param_type))
             return false;
         
-        if (!MCStringAppend(*t_types, *t_param_type))
+        if (!OXTStringAppend(*t_types, *t_param_type))
             return false;
     }
     
-    return MCStringCopy(*t_types, r_types);
+    return OXTStringCopy(*t_types, r_types);
 }
 
-static MCHandlerRef _fetch_handler_for_selector(SEL p_selector, MCArrayRef p_mapping)
+static OXTHandlerRef _fetch_handler_for_selector(SEL p_selector, OXTArrayRef p_mapping)
 {
-    MCAutoStringRef t_selector;
-    if (!MCStringCreateWithCString(sel_getName(p_selector), &t_selector))
+    OXTAutoStringRef t_selector;
+    if (!OXTStringCreateWithCString(sel_getName(p_selector), &t_selector))
         return nullptr;
     
-    MCNewAutoNameRef t_key;
-    if (!MCNameCreate(*t_selector, &t_key))
+    OXTNewAutoNameRef t_key;
+    if (!OXTNameCreate(*t_selector, &t_key))
         return nullptr;
     
-    MCValueRef t_handler;
-    if (!MCArrayFetchValue(p_mapping, false, *t_key, t_handler))
+    OXTValueRef t_handler;
+    if (!OXTArrayFetchValue(p_mapping, false, *t_key, t_handler))
         return nullptr;
     
-    return static_cast<MCHandlerRef>(t_handler);
+    return static_cast<OXTHandlerRef>(t_handler);
 }
 
 @implementation com_livecode_MCObjcFormalDelegate
-- (id)initForProtocol:(Protocol *)aProtocol withHandlerMapping:(MCArrayRef)aHandlerMapping withContext:(MCValueRef)aContext
+- (id)initForProtocol:(Protocol *)aProtocol withHandlerMapping:(OXTArrayRef)aHandlerMapping withContext:(OXTValueRef)aContext
 {
     self = [super initWithHandlerMapping:aHandlerMapping withContext:aContext];
     if (self == nil)
@@ -725,35 +729,35 @@ static MCHandlerRef _fetch_handler_for_selector(SEL p_selector, MCArrayRef p_map
 
 @implementation com_livecode_MCObjcInformalDelegate
 
-- (id)initForProtocol:(MCArrayRef)aProtocol withHandlerMapping:(MCArrayRef)aHandlerMapping withContext:(MCValueRef)aContext
+- (id)initForProtocol:(OXTArrayRef)aProtocol withHandlerMapping:(OXTArrayRef)aHandlerMapping withContext:(OXTValueRef)aContext
 {
     self = [super initWithHandlerMapping:aHandlerMapping withContext:aContext];
     if (self == nil)
         return nil;
     
-    m_protocol = MCValueRetain(aProtocol);
+    m_protocol = OXTValueRetain(aProtocol);
     
     return self;
 }
 
 - (void)dealloc
 {
-    MCValueRelease(m_protocol);
+    OXTValueRelease(m_protocol);
     [super dealloc];
 }
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
     // Construct the type signature
-    MCAutoStringRef t_selector;
-    if (!MCStringCreateWithCString(sel_getName(aSelector), &t_selector))
+    OXTAutoStringRef t_selector;
+    if (!OXTStringCreateWithCString(sel_getName(aSelector), &t_selector))
         return nullptr;
     
-    MCAutoStringRef t_types;
+    OXTAutoStringRef t_types;
     if (!_get_informal_protocol_method_types(*t_selector, m_protocol, &t_types))
         return nullptr;
     
-    MCAutoStringRefAsCString t_types_cstring;
+    OXTAutoStringRefAsCString t_types_cstring;
     if (!t_types_cstring.Lock(*t_types))
         return nullptr;
     
@@ -764,26 +768,26 @@ static MCHandlerRef _fetch_handler_for_selector(SEL p_selector, MCArrayRef p_map
 
 @implementation com_livecode_MCObjcDelegate
 
-- (id)initWithHandlerMapping:(MCArrayRef)aHandlerMapping withContext:(MCValueRef)aContext
+- (id)initWithHandlerMapping:(OXTArrayRef)aHandlerMapping withContext:(OXTValueRef)aContext
 {
     self = [super init];
     if (self == nil)
         return nil;
     
-    m_handlers = MCValueRetain(aHandlerMapping);
-    m_context = aContext != nullptr ? MCValueRetain(aContext) : aContext;
+    m_handlers = OXTValueRetain(aHandlerMapping);
+    m_context = aContext != nullptr ? OXTValueRetain(aContext) : aContext;
     
     return self;
 }
 
 - (void)dealloc
 {
-    MCValueRelease(m_handlers);
-    MCValueRelease(m_context);
+    OXTValueRelease(m_handlers);
+    OXTValueRelease(m_context);
     [super dealloc];
 }
 
--(MCHandlerRef)handlerFromSelector:(SEL)aSelector
+-(OXTHandlerRef)handlerFromSelector:(SEL)aSelector
 {
     return _fetch_handler_for_selector(aSelector, m_handlers);
 }
@@ -808,19 +812,19 @@ static MCHandlerRef _fetch_handler_for_selector(SEL p_selector, MCArrayRef p_map
 {
     NSMethodSignature *t_signature = [anInvocation methodSignature];
     
-    MCHandlerRef t_handler = [self handlerFromSelector:[anInvocation selector]];
+    OXTHandlerRef t_handler = [self handlerFromSelector:[anInvocation selector]];
     if (t_handler == nullptr)
         return;
     
-    MCAutoProperListRef t_msg_arguments;
-    if (!MCProperListCreateMutable(&t_msg_arguments))
+    OXTAutoProperListRef t_msg_arguments;
+    if (!OXTProperListCreateMutable(&t_msg_arguments))
     {
         return;
     }
     
     // Add the context as the first param if it was specified
     if (m_context != nullptr &&
-        !MCProperListPushElementOntoBack(*t_msg_arguments, m_context))
+        !OXTProperListPushElementOntoBack(*t_msg_arguments, m_context))
     {
         return;
     }
@@ -840,77 +844,77 @@ static MCHandlerRef _fetch_handler_for_selector(SEL p_selector, MCArrayRef p_map
         char t_typecode = t_arg_type[0];
         // Special-case signed char / bool conversion to handle BOOL type
         // which is signed char on mac and bool on ios
-        if (MCHandlerTypeInfoGetParameterType(MCValueGetTypeInfo(t_handler), t_arg_index - 2)
-            == kMCCBoolTypeInfo && t_arg_type[0] == 'c')
+        if (OXTHandlerTypeInfoGetParameterType(OXTValueGetTypeInfo(t_handler), t_arg_index - 2)
+            == kOXTCBoolTypeInfo && t_arg_type[0] == 'c')
         {
             t_typecode = 'B';
         }
         
-        MCAutoValueRef t_arg_value;
+        OXTAutoValueRef t_arg_value;
         if (!_convert_type(t_typecode, t_raw_value, &t_arg_value))
         {
             return;
         }
         
-        if (!MCProperListPushElementOntoBack(*t_msg_arguments, *t_arg_value))
+        if (!OXTProperListPushElementOntoBack(*t_msg_arguments, *t_arg_value))
         {
             return;
         }
     }
     
-    MCProperListRef t_mutable_list;
-    if (!MCProperListMutableCopy(*t_msg_arguments, t_mutable_list))
+    OXTProperListRef t_mutable_list;
+    if (!OXTProperListMutableCopy(*t_msg_arguments, t_mutable_list))
         return;
     
-    MCAutoValueRef t_result;
-    MCErrorRef t_error =
-        MCHandlerTryToExternalInvokeWithList(t_handler, t_mutable_list, &t_result);
+    OXTAutoValueRef t_result;
+    OXTErrorRef t_error =
+        OXTHandlerTryToExternalInvokeWithList(t_handler, t_mutable_list, &t_result);
     
-    MCValueRelease(t_mutable_list);
+    OXTValueRelease(t_mutable_list);
     
     if (t_error != nil)
     {
-        MCErrorThrow(t_error);
+        OXTErrorThrow(t_error);
         return;
     }
     
     // We have already checked type conformance at bind time
     // Firstly, if the return value is already a foreign value, just set the
     // invocation return value to its contents ptr
-    if (MCValueGetTypeCode(*t_result) == kMCValueTypeCodeForeignValue)
+    if (OXTValueGetTypeCode(*t_result) == kOXTValueTypeCodeForeignValue)
     {
-        [anInvocation setReturnValue:MCForeignValueGetContentsPtr(*t_result)];
+        [anInvocation setReturnValue:OXTForeignValueGetContentsPtr(*t_result)];
         return;
     }
     
     // Otherwise fetch the required foreign typeinfo, and export the value ref
     // to a foreign value ptr
     const char *t_return_type = [t_signature methodReturnType];
-    MCTypeInfoRef t_typeinfo;
+    OXTTypeInfoRef t_typeinfo;
     if (!_get_type_from_code(t_return_type[0], t_typeinfo))
     {
-        MCLog("can't convert return type to %s", t_return_type[0]);
+        OXTLog("can't convert return type to %s", t_return_type[0]);
         return;
     }
     
     // If void return, we are done
-    if (t_typeinfo == kMCNullTypeInfo)
+    if (t_typeinfo == kOXTNullTypeInfo)
         return;
     
-    MCResolvedTypeInfo t_resolved_type;
-    if (!MCTypeInfoResolve(t_typeinfo, t_resolved_type))
+    OXTResolvedTypeInfo t_resolved_type;
+    if (!OXTTypeInfoResolve(t_typeinfo, t_resolved_type))
         return;
     
-    if (!MCTypeInfoIsForeign(t_resolved_type.type))
+    if (!OXTTypeInfoIsForeign(t_resolved_type.type))
     {
-        MCLog("can't return non-foreign type");
+        OXTLog("can't return non-foreign type");
         return;
     }
     
-    const MCForeignTypeDescriptor *t_descriptor =
-        MCForeignTypeInfoGetDescriptor(t_typeinfo);
+    const OXTForeignTypeDescriptor *t_descriptor =
+        OXTForeignTypeInfoGetDescriptor(t_typeinfo);
     
-    MCAutoBlock<void> t_contents;
+    OXTAutoBlock<void> t_contents;
     if (!t_contents.Allocate(t_descriptor->size))
         return;
     
@@ -921,30 +925,30 @@ static MCHandlerRef _fetch_handler_for_selector(SEL p_selector, MCArrayRef p_map
 }
 @end
 
-static bool __MCTypeInfoConformsToObjcTypeCode(MCTypeInfoRef p_typeinfo, const char*& x_desc)
+static bool __OXTTypeInfoConformsToObjcTypeCode(OXTTypeInfoRef p_typeinfo, const char*& x_desc)
 {
-    MCTypeInfoRef t_expected;
+    OXTTypeInfoRef t_expected;
     uindex_t t_length;
-    if (!__MCObjcMapTypeCode(x_desc, t_length, t_expected))
+    if (!__OXTObjcMapTypeCode(x_desc, t_length, t_expected))
         return false;
     
     bool t_conforms = false;
     // Special-case signed char / bool conformance to handle BOOL type
     // which is signed char on mac and bool on ios
-    if (t_expected == kMCCSCharTypeInfo && p_typeinfo == kMCCBoolTypeInfo)
+    if (t_expected == kOXTCSCharTypeInfo && p_typeinfo == kOXTCBoolTypeInfo)
     {
         t_conforms = true;
     }
     else
     {
-        MCResolvedTypeInfo t_src, t_target;
-        if (!MCTypeInfoResolve(t_expected, t_src))
+        OXTResolvedTypeInfo t_src, t_target;
+        if (!OXTTypeInfoResolve(t_expected, t_src))
             return false;
         
-        if (!MCTypeInfoResolve(p_typeinfo, t_target))
+        if (!OXTTypeInfoResolve(p_typeinfo, t_target))
             return false;
         
-        t_conforms = MCResolvedTypeInfoConforms(t_src, t_target);
+        t_conforms = OXTResolvedTypeInfoConforms(t_src, t_target);
     }
     
     if (!t_conforms)
@@ -954,49 +958,49 @@ static bool __MCTypeInfoConformsToObjcTypeCode(MCTypeInfoRef p_typeinfo, const c
     return true;
 }
 
-static bool __HandlerConformsToMethodSignature(MCHandlerRef p_handler, const char* p_typecodes, bool p_is_instance, MCValueRef p_context)
+static bool __HandlerConformsToMethodSignature(OXTHandlerRef p_handler, const char* p_typecodes, bool p_is_instance, OXTValueRef p_context)
 {
     /* TODO: Check how things work with protocol class methods */
     
-    MCTypeInfoRef t_handler_typeinfo = MCValueGetTypeInfo(p_handler);
+    OXTTypeInfoRef t_handler_typeinfo = OXTValueGetTypeInfo(p_handler);
     
     // Check return type, the first code in the signature
     bool t_handler_conforms = true;
     
-    MCTypeInfoRef t_return_type = MCHandlerTypeInfoGetReturnType(t_handler_typeinfo);
+    OXTTypeInfoRef t_return_type = OXTHandlerTypeInfoGetReturnType(t_handler_typeinfo);
     if (t_handler_conforms)
     {
         t_handler_conforms =
-        __MCTypeInfoConformsToObjcTypeCode(t_return_type, p_typecodes);
+        __OXTTypeInfoConformsToObjcTypeCode(t_return_type, p_typecodes);
     }
     
     // The next two types are always id (self) and SEL (the selector)
     if (t_handler_conforms)
     {
         t_handler_conforms =
-        __MCTypeInfoConformsToObjcTypeCode(kMCObjcObjectTypeInfo, p_typecodes);
+        __OXTTypeInfoConformsToObjcTypeCode(kOXTObjcObjectTypeInfo, p_typecodes);
     }
     if (t_handler_conforms)
     {
         t_handler_conforms =
-        __MCTypeInfoConformsToObjcTypeCode(kMCStringTypeInfo, p_typecodes);
+        __OXTTypeInfoConformsToObjcTypeCode(kOXTStringTypeInfo, p_typecodes);
     }
     
     // Now check all the parameter types.
-    uindex_t t_param_count = MCHandlerTypeInfoGetParameterCount(t_handler_typeinfo);
+    uindex_t t_param_count = OXTHandlerTypeInfoGetParameterCount(t_handler_typeinfo);
     
     // Skip the first param if we have a context
     for (uindex_t i = p_context != nullptr ? 1 : 0;
          t_handler_conforms && i < t_param_count;
          ++i)
     {
-        MCTypeInfoRef t_param_typeinfo =
-        MCHandlerTypeInfoGetParameterType(t_handler_typeinfo, i);
+        OXTTypeInfoRef t_param_typeinfo =
+        OXTHandlerTypeInfoGetParameterType(t_handler_typeinfo, i);
         
         if (t_handler_conforms)
         {
             t_handler_conforms =
-            __MCTypeInfoConformsToObjcTypeCode(t_param_typeinfo, p_typecodes);
+            __OXTTypeInfoConformsToObjcTypeCode(t_param_typeinfo, p_typecodes);
         }
     }
     
@@ -1006,8 +1010,8 @@ static bool __HandlerConformsToMethodSignature(MCHandlerRef p_handler, const cha
     
     if (!t_handler_conforms)
     {
-        return MCErrorCreateAndThrowWithMessage(kMCObjcDelegateCallbackSignatureErrorTypeInfo,
-                                                MCSTR("Callback handler %{handler} parameters must conform to protocol method types"),
+        return OXTErrorCreateAndThrowWithMessage(kOXTObjcDelegateCallbackSignatureErrorTypeInfo,
+                                                OXTSTR("Callback handler %{handler} parameters must conform to protocol method types"),
                                                 "handler", p_handler,
                                                 nullptr);
     }
@@ -1015,27 +1019,27 @@ static bool __HandlerConformsToMethodSignature(MCHandlerRef p_handler, const cha
     return true;
 }
 
-static bool __HandlerConformsToInformalProtocolMethod(MCHandlerRef p_handler, MCNameRef p_selector, MCValueRef p_context, MCArrayRef p_protocol)
+static bool __HandlerConformsToInformalProtocolMethod(OXTHandlerRef p_handler, OXTNameRef p_selector, OXTValueRef p_context, OXTArrayRef p_protocol)
 {
-    MCAutoStringRef t_types;
-    if (!_get_informal_protocol_method_types(MCNameGetString(p_selector), p_protocol, &t_types))
+    OXTAutoStringRef t_types;
+    if (!_get_informal_protocol_method_types(OXTNameGetString(p_selector), p_protocol, &t_types))
     {
-        return MCErrorCreateAndThrowWithMessage(kMCObjcDelegateMappingErrorTypeInfo,
-                                                MCSTR("Invalid protocol definition for selector %{sel}"),
+        return OXTErrorCreateAndThrowWithMessage(kOXTObjcDelegateMappingErrorTypeInfo,
+                                                OXTSTR("Invalid protocol definition for selector %{sel}"),
                                                 "sel", p_selector,
                                                 nullptr);
     }
     
-    MCAutoStringRefAsCString t_typecodes;
+    OXTAutoStringRefAsCString t_typecodes;
     if (!t_typecodes.Lock(*t_types))
         return false;
     
     return __HandlerConformsToMethodSignature(p_handler, *t_typecodes, false, p_context);
 }
 
-static bool __HandlerConformsToProtocolMethod(MCHandlerRef p_handler, MCStringRef t_method, MCValueRef p_context, Protocol *p_protocol)
+static bool __HandlerConformsToProtocolMethod(OXTHandlerRef p_handler, OXTStringRef t_method, OXTValueRef p_context, Protocol *p_protocol)
 {
-    MCAutoStringRefAsCFString t_selector_cfstring;
+    OXTAutoStringRefAsCFString t_selector_cfstring;
     if (!t_selector_cfstring.Lock(t_method))
         return false;
     
@@ -1048,8 +1052,8 @@ static bool __HandlerConformsToProtocolMethod(MCHandlerRef p_handler, MCStringRe
     
     if (t_is_instance && !_get_method_description(p_protocol, t_proxy_selector, NO, t_desc))
     {
-        return MCErrorCreateAndThrowWithMessage(kMCObjcDelegateMappingErrorTypeInfo,
-                                                MCSTR("Protocol method %{method} not found"),
+        return OXTErrorCreateAndThrowWithMessage(kOXTObjcDelegateMappingErrorTypeInfo,
+                                                OXTSTR("Protocol method %{method} not found"),
                                                 "method", t_method,
                                                 nullptr);
     }
@@ -1057,7 +1061,7 @@ static bool __HandlerConformsToProtocolMethod(MCHandlerRef p_handler, MCStringRe
     return __HandlerConformsToMethodSignature(p_handler, t_desc.types, t_is_instance, p_context);
 }
 
-static bool __AllRequiredProtocolMethodsImplemented(MCArrayRef p_handler_mapping, BOOL p_instance, Protocol *p_protocol)
+static bool __AllRequiredProtocolMethodsImplemented(OXTArrayRef p_handler_mapping, BOOL p_instance, Protocol *p_protocol)
 {
     uindex_t t_out_count = 0;
     objc_method_description *t_required_methods =
@@ -1067,12 +1071,12 @@ static bool __AllRequiredProtocolMethodsImplemented(MCArrayRef p_handler_mapping
         if (_fetch_handler_for_selector(t_required_methods->name,
                                         p_handler_mapping) == nullptr)
         {
-            MCAutoStringRef t_selector;
-            if (!MCStringCreateWithCString(sel_getName(t_required_methods->name), &t_selector))
+            OXTAutoStringRef t_selector;
+            if (!OXTStringCreateWithCString(sel_getName(t_required_methods->name), &t_selector))
                 return false;
             
-            return MCErrorCreateAndThrowWithMessage(kMCObjcDelegateMappingErrorTypeInfo,
-                                                    MCSTR("No mapping found for required protocol method %{method}"),
+            return OXTErrorCreateAndThrowWithMessage(kOXTObjcDelegateMappingErrorTypeInfo,
+                                                    OXTSTR("No mapping found for required protocol method %{method}"),
                                                     "method", *t_selector,
                                                     nullptr);
         }
@@ -1081,10 +1085,10 @@ static bool __AllRequiredProtocolMethodsImplemented(MCArrayRef p_handler_mapping
     return true;
 }
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCObjcCreateDelegateWithContext(MCStringRef p_protocol_name, MCArrayRef p_handler_mapping, MCValueRef p_context, MCObjcObjectRef& r_object)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTObjcCreateDelegateWithContext(OXTStringRef p_protocol_name, OXTArrayRef p_handler_mapping, OXTValueRef p_context, OXTObjcObjectRef& r_object)
 {
-    MCAutoStringRefAsCString t_protocol_cstring;
+    OXTAutoStringRefAsCString t_protocol_cstring;
     if (!t_protocol_cstring.Lock(p_protocol_name))
         return false;
     
@@ -1092,19 +1096,19 @@ bool MCObjcCreateDelegateWithContext(MCStringRef p_protocol_name, MCArrayRef p_h
     Protocol *t_protocol = objc_getProtocol(*t_protocol_cstring);
     if (t_protocol == nullptr)
     {
-        return MCErrorCreateAndThrowWithMessage(kMCObjcDelegateCallbackSignatureErrorTypeInfo,
-                                                MCSTR("Protocol %{protocol} not found"),
+        return OXTErrorCreateAndThrowWithMessage(kOXTObjcDelegateCallbackSignatureErrorTypeInfo,
+                                                OXTSTR("Protocol %{protocol} not found"),
                                                 "protocol", p_protocol_name,
                                                 nullptr);
     }
     
-    MCNameRef t_key;
-    MCValueRef t_value;
+    OXTNameRef t_key;
+    OXTValueRef t_value;
     uintptr_t t_iterator = 0;
-    while (MCArrayIterate(p_handler_mapping, t_iterator, t_key, t_value))
+    while (OXTArrayIterate(p_handler_mapping, t_iterator, t_key, t_value))
     {
-        if (!__HandlerConformsToProtocolMethod(static_cast<MCHandlerRef>(t_value),
-                                               MCNameGetString(t_key),
+        if (!__HandlerConformsToProtocolMethod(static_cast<OXTHandlerRef>(t_value),
+                                               OXTNameGetString(t_key),
                                                p_context,
                                                t_protocol))
             return false;
@@ -1119,8 +1123,8 @@ bool MCObjcCreateDelegateWithContext(MCStringRef p_protocol_name, MCArrayRef p_h
     com_livecode_MCObjcFormalDelegate *t_proxy =
     [[com_livecode_MCObjcFormalDelegate alloc] initForProtocol: t_protocol withHandlerMapping:p_handler_mapping withContext:p_context];
     
-    MCObjcObjectRef t_proxy_object = nullptr;
-    if (!MCObjcObjectCreateWithRetainedId(t_proxy, t_proxy_object))
+    OXTObjcObjectRef t_proxy_object = nullptr;
+    if (!OXTObjcObjectCreateWithRetainedId(t_proxy, t_proxy_object))
     {
         [t_proxy release];
         return false;
@@ -1130,39 +1134,39 @@ bool MCObjcCreateDelegateWithContext(MCStringRef p_protocol_name, MCArrayRef p_h
     return true;
 }
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCObjcCreateDelegate(MCStringRef p_protocol_name, MCArrayRef p_handler_mapping, MCObjcObjectRef& r_object)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTObjcCreateDelegate(OXTStringRef p_protocol_name, OXTArrayRef p_handler_mapping, OXTObjcObjectRef& r_object)
 {
-    return MCObjcCreateDelegateWithContext(p_protocol_name,
+    return OXTObjcCreateDelegateWithContext(p_protocol_name,
                                            p_handler_mapping,
                                            nullptr,
                                            r_object);
 }
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCObjcCreateInformalDelegateWithContext(MCProperListRef p_foreign_handlers, MCArrayRef p_handler_mapping, MCValueRef p_context, MCObjcObjectRef& r_object)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTObjcCreateInformalDelegateWithContext(OXTProperListRef p_foreign_handlers, OXTArrayRef p_handler_mapping, OXTValueRef p_context, OXTObjcObjectRef& r_object)
 {
-    MCAutoArrayRef t_selector_mapping;
-    if (!MCArrayCreateMutable(&t_selector_mapping))
+    OXTAutoArrayRef t_selector_mapping;
+    if (!OXTArrayCreateMutable(&t_selector_mapping))
         return false;
     
-    for (uindex_t i = 0; i < MCProperListGetLength(p_foreign_handlers); ++i)
+    for (uindex_t i = 0; i < OXTProperListGetLength(p_foreign_handlers); ++i)
     {
-        MCValueRef t_element =
-            MCProperListFetchElementAtIndex(p_foreign_handlers, i);
+        OXTValueRef t_element =
+            OXTProperListFetchElementAtIndex(p_foreign_handlers, i);
         
-        if (MCValueGetTypeCode(t_element) != kMCValueTypeCodeHandler)
+        if (OXTValueGetTypeCode(t_element) != kOXTValueTypeCodeHandler)
             return false;
         
-        MCHandlerRef t_handler = static_cast<MCHandlerRef>(t_element);
+        OXTHandlerRef t_handler = static_cast<OXTHandlerRef>(t_element);
         
-        const MCHandlerCallbacks *t_callbacks = MCHandlerGetCallbacks(t_handler);
+        const OXTHandlerCallbacks *t_callbacks = OXTHandlerGetCallbacks(t_handler);
         if (t_callbacks->query == nullptr)
             return false;
         
         SEL t_selector = nullptr;
-        if (!t_callbacks->query(MCHandlerGetContext(t_handler),
-                                kMCHandlerQueryTypeObjcSelector,
+        if (!t_callbacks->query(OXTHandlerGetContext(t_handler),
+                                kOXTHandlerQueryTypeObjcSelector,
                                 &t_selector))
             return false;
         
@@ -1170,28 +1174,28 @@ bool MCObjcCreateInformalDelegateWithContext(MCProperListRef p_foreign_handlers,
             return false;
         
         NSString *t_sel_string = NSStringFromSelector(t_selector);
-        MCAutoStringRef t_sel_stringref;
-        if (!MCStringCreateWithCFStringRef((CFStringRef)t_sel_string, &t_sel_stringref))
+        OXTAutoStringRef t_sel_stringref;
+        if (!OXTStringCreateWithCFStringRef((CFStringRef)t_sel_string, &t_sel_stringref))
             return false;
         
-        MCNewAutoNameRef t_key;
-        if (!MCNameCreate(*t_sel_stringref, &t_key))
+        OXTNewAutoNameRef t_key;
+        if (!OXTNameCreate(*t_sel_stringref, &t_key))
             return false;
         
-        if (!MCArrayStoreValue(*t_selector_mapping, false, *t_key, t_element))
+        if (!OXTArrayStoreValue(*t_selector_mapping, false, *t_key, t_element))
             return false;
     }
 
-    MCAutoArrayRef t_selector_mapping_final;
-    if (!MCArrayCopy(*t_selector_mapping, &t_selector_mapping_final))
+    OXTAutoArrayRef t_selector_mapping_final;
+    if (!OXTArrayCopy(*t_selector_mapping, &t_selector_mapping_final))
         return false;
     
-    MCNameRef t_key;
-    MCValueRef t_value;
+    OXTNameRef t_key;
+    OXTValueRef t_value;
     uintptr_t t_iterator = 0;
-    while (MCArrayIterate(p_handler_mapping, t_iterator, t_key, t_value))
+    while (OXTArrayIterate(p_handler_mapping, t_iterator, t_key, t_value))
     {
-        if (!__HandlerConformsToInformalProtocolMethod(static_cast<MCHandlerRef>(t_value),
+        if (!__HandlerConformsToInformalProtocolMethod(static_cast<OXTHandlerRef>(t_value),
                                                        t_key,
                                                        p_context,
                                                        *t_selector_mapping_final))
@@ -1204,8 +1208,8 @@ bool MCObjcCreateInformalDelegateWithContext(MCProperListRef p_foreign_handlers,
         withHandlerMapping:p_handler_mapping
         withContext:p_context];
     
-    MCObjcObjectRef t_proxy_object = nullptr;
-    if (!MCObjcObjectCreateWithRetainedId(t_proxy, t_proxy_object))
+    OXTObjcObjectRef t_proxy_object = nullptr;
+    if (!OXTObjcObjectCreateWithRetainedId(t_proxy, t_proxy_object))
     {
         [t_proxy release];
         return false;
@@ -1215,10 +1219,10 @@ bool MCObjcCreateInformalDelegateWithContext(MCProperListRef p_foreign_handlers,
     return true;
 }
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCObjcCreateInformalDelegate(MCProperListRef p_foreign_handlers, MCArrayRef p_handler_mapping, MCObjcObjectRef& r_object)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTObjcCreateInformalDelegate(OXTProperListRef p_foreign_handlers, OXTArrayRef p_handler_mapping, OXTObjcObjectRef& r_object)
 {
-    return MCObjcCreateInformalDelegateWithContext(p_foreign_handlers,
+    return OXTObjcCreateInformalDelegateWithContext(p_foreign_handlers,
                                                    p_handler_mapping,
                                                    nullptr,
                                                    r_object);
@@ -1226,43 +1230,43 @@ bool MCObjcCreateInformalDelegate(MCProperListRef p_foreign_handlers, MCArrayRef
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTypeInfoRef kMCObjcDelegateCallbackSignatureErrorTypeInfo;
-MCTypeInfoRef kMCObjcDelegateMappingErrorTypeInfo;
+OXTTypeInfoRef kOXTObjcDelegateCallbackSignatureErrorTypeInfo;
+OXTTypeInfoRef kOXTObjcDelegateMappingErrorTypeInfo;
 
-bool MCObjcErrorsInitialize()
+bool OXTObjcErrorsInitialize()
 {
-    if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.objc.DelegateCallbackSignatureError"), MCNAME("objc"), MCSTR("Could not create delegate"), kMCObjcDelegateCallbackSignatureErrorTypeInfo))
+    if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.objc.DelegateCallbackSignatureError"), OXTNAME("objc"), OXTSTR("Could not create delegate"), kOXTObjcDelegateCallbackSignatureErrorTypeInfo))
         return false;
     
-    if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.objc.DelegateMappingError"), MCNAME("objc"), MCSTR("Could not create delegate"), kMCObjcDelegateMappingErrorTypeInfo))
+    if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.objc.DelegateMappingError"), OXTNAME("objc"), OXTSTR("Could not create delegate"), kOXTObjcDelegateMappingErrorTypeInfo))
         return false;
     
     return true;
 }
 
-void MCObjcErrorsFinalize()
+void OXTObjcErrorsFinalize()
 {
-    MCValueRelease(kMCObjcDelegateCallbackSignatureErrorTypeInfo);
+    OXTValueRelease(kOXTObjcDelegateCallbackSignatureErrorTypeInfo);
 }
 
 
-bool __MCObjcInitialize(void)
+bool __OXTObjcInitialize(void)
 {
-    if (!MCNamedCustomTypeInfoCreate(MCNAME("com.livecode.objc.ObjcObject"),
-                                     kMCNullTypeInfo,
-                                     &kMCObjcObjectCustomValueCallbacks,
-                                     kMCObjcObjectTypeInfo))
+    if (!OXTNamedCustomTypeInfoCreate(OXTNAME("com.livecode.objc.ObjcObject"),
+                                     kOXTNullTypeInfo,
+                                     &kOXTObjcObjectCustomValueCallbacks,
+                                     kOXTObjcObjectTypeInfo))
     {
         return false;
     }
     
-    MCForeignPrimitiveType p = kMCForeignPrimitiveTypePointer;
+    OXTForeignPrimitiveType p = kOXTForeignPrimitiveTypePointer;
     
-    MCForeignTypeDescriptor d =
+    OXTForeignTypeDescriptor d =
     {
         sizeof(id),
-        kMCNullTypeInfo,
-        kMCObjcObjectTypeInfo,
+        kOXTNullTypeInfo,
+        kOXTObjcObjectTypeInfo,
         &p,
         1,
         objc_id_initialize, /* initialize */
@@ -1276,12 +1280,12 @@ bool __MCObjcInitialize(void)
         objc_id_export,
         objc_id_describe,
         
-        kMCNullTypeInfo,
+        kOXTNullTypeInfo,
         nullptr, /* promote */
     };
-    if (!MCNamedForeignTypeInfoCreate(MCNAME("com.livecode.objc.Id"),
+    if (!OXTNamedForeignTypeInfoCreate(OXTNAME("com.livecode.objc.Id"),
                                       &d,
-                                      kMCObjcIdTypeInfo))
+                                      kOXTObjcIdTypeInfo))
     {
         return false;
     }
@@ -1289,9 +1293,9 @@ bool __MCObjcInitialize(void)
     d.doimport = objc_retained_id_import;
     d.doexport = objc_retained_id_export;
     d.describe = objc_retained_id_describe;
-    if (!MCNamedForeignTypeInfoCreate(MCNAME("com.livecode.objc.RetainedId"),
+    if (!OXTNamedForeignTypeInfoCreate(OXTNAME("com.livecode.objc.RetainedId"),
                                       &d,
-                                      kMCObjcRetainedIdTypeInfo))
+                                      kOXTObjcRetainedIdTypeInfo))
     {
         return false;
     }
@@ -1299,27 +1303,27 @@ bool __MCObjcInitialize(void)
     d.doimport = objc_autoreleased_id_import;
     d.doexport = objc_autoreleased_id_export;
     d.describe = objc_autoreleased_id_describe;
-    if (!MCNamedForeignTypeInfoCreate(MCNAME("com.livecode.objc.AutoreleasedId"),
+    if (!OXTNamedForeignTypeInfoCreate(OXTNAME("com.livecode.objc.AutoreleasedId"),
                                       &d,
-                                      kMCObjcAutoreleasedIdTypeInfo))
+                                      kOXTObjcAutoreleasedIdTypeInfo))
     {
         return false;
     }
     
-    if (!MCObjcErrorsInitialize())
+    if (!OXTObjcErrorsInitialize())
         return false;
     
     return true;
 }
 
-void __MCObjcFinalize(void)
+void __OXTObjcFinalize(void)
 {
-    MCValueRelease(kMCObjcIdTypeInfo);
-    MCValueRelease(kMCObjcRetainedIdTypeInfo);
-    MCValueRelease(kMCObjcAutoreleasedIdTypeInfo);
-    MCValueRelease(kMCObjcObjectTypeInfo);
+    OXTValueRelease(kOXTObjcIdTypeInfo);
+    OXTValueRelease(kOXTObjcRetainedIdTypeInfo);
+    OXTValueRelease(kOXTObjcAutoreleasedIdTypeInfo);
+    OXTValueRelease(kOXTObjcObjectTypeInfo);
     
-    MCObjcErrorsFinalize();
+    OXTObjcErrorsFinalize();
 }
 
 extern "C" bool com_livecode_objc_Initialize(void)
@@ -1333,30 +1337,30 @@ extern "C" void com_livecode_objc_Finalize(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-NSString *MCStringConvertToAutoreleasedNSString(MCStringRef p_string_ref)
+NSString *OXTStringConvertToAutoreleasedNSString(OXTStringRef p_string_ref)
 {
 	CFStringRef t_string;
-	/* UNCHECKED */ MCStringConvertToCFStringRef(p_string_ref, t_string);
+	/* UNCHECKED */ OXTStringConvertToCFStringRef(p_string_ref, t_string);
 	return [((NSString *)t_string) autorelease];
 }
 
-NSString *MCNameConvertToAutoreleasedNSString(MCNameRef p_name_ref)
+NSString *OXTNameConvertToAutoreleasedNSString(OXTNameRef p_name_ref)
 {
 	CFStringRef t_string;
-	/* UNCHECKED */ MCStringConvertToCFStringRef(MCNameGetString(p_name_ref), t_string);
+	/* UNCHECKED */ OXTStringConvertToCFStringRef(OXTNameGetString(p_name_ref), t_string);
 	return [((NSString *)t_string) autorelease];
 }
 
-NSData *MCDataConvertToAutoreleasedNSData(MCDataRef p_data_ref)
+NSData *OXTDataConvertToAutoreleasedNSData(OXTDataRef p_data_ref)
 {
 	CFDataRef t_data;
-	/* UNCHECKED */ MCDataConvertToCFDataRef(p_data_ref, t_data);
+	/* UNCHECKED */ OXTDataConvertToCFDataRef(p_data_ref, t_data);
 	return [((NSData *)t_data) autorelease];
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCCFAutorelease(const void *p_object)
+void OXTCFAutorelease(const void *p_object)
 {
     // CFAutorelease isn't exposed until MacOSX 10.9
     id t_object = (id)p_object;

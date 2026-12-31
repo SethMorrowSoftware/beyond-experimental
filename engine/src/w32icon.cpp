@@ -40,15 +40,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::seticon(uint4 p_icon)
+void OXTScreenDC::seticon(uint4 p_icon)
 {
 }
 
-void MCScreenDC::seticonmenu(MCStringRef p_menu)
+void OXTScreenDC::seticonmenu(OXTStringRef p_menu)
 {
 }
 
-bool MCImageCreateIcon(MCImageBitmap *p_bitmap, uint32_t p_width, uint32_t p_height, bool p_cursor, uint32_t p_xhot, uint32_t p_yhot, HICON &r_icon)
+bool OXTImageCreateIcon(OXTImageBitmap *p_bitmap, uint32_t p_width, uint32_t p_height, bool p_cursor, uint32_t p_xhot, uint32_t p_yhot, HICON &r_icon)
 {
 	bool t_success = true;
 
@@ -58,11 +58,11 @@ bool MCImageCreateIcon(MCImageBitmap *p_bitmap, uint32_t p_width, uint32_t p_hei
 	HDC t_dc = nil;
 
 	void *t_bits = nil;
-	MCGContextRef t_context = nil;
+	OXTGContextRef t_context = nil;
 
 	// create dest bitmap at specified size
 	BITMAPV4HEADER t_bmp_header;
-	MCMemoryClear(&t_bmp_header, sizeof(BITMAPV4HEADER));
+	OXTMemoryClear(&t_bmp_header, sizeof(BITMAPV4HEADER));
 	t_bmp_header . bV4Size = sizeof(BITMAPV4HEADER);
 	t_bmp_header . bV4Width = p_width;
 	t_bmp_header . bV4Height = -(signed)p_height;
@@ -81,21 +81,21 @@ bool MCImageCreateIcon(MCImageBitmap *p_bitmap, uint32_t p_width, uint32_t p_hei
 		t_success = nil != (t_bitmap = CreateDIBSection(t_dc, (BITMAPINFO*)&t_bmp_header, DIB_RGB_COLORS, &t_bits, NULL, 0));
 
 	if (t_success)
-		t_success = MCGContextCreateWithPixels(p_width, p_height, p_width * sizeof(uint32_t), t_bits, true, t_context);
+		t_success = OXTGContextCreateWithPixels(p_width, p_height, p_width * sizeof(uint32_t), t_bits, true, t_context);
 
 	if (t_success)
 	{
 		// draw image onto dib at the given size
-		MCGRaster t_raster;
-		t_raster = MCImageBitmapGetMCGRaster(p_bitmap, true);
-		t_raster.format = kMCGRasterFormat_ARGB;
+		OXTGRaster t_raster;
+		t_raster = OXTImageBitmapGetOXTGRaster(p_bitmap, true);
+		t_raster.format = kOXTGRasterFormat_ARGB;
 
-		MCGRectangle t_dst = MCGRectangleMake(0, 0, p_width, p_height);
+		OXTGRectangle t_dst = OXTGRectangleMake(0, 0, p_width, p_height);
         // MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was nearest).
-		MCGContextDrawPixels(t_context, t_raster, t_dst, kMCGImageFilterNone);
+		OXTGContextDrawPixels(t_context, t_raster, t_dst, kOXTGImageFilterNone);
 	}
 
-	MCGContextRelease(t_context);
+	OXTGContextRelease(t_context);
 
 	if (t_dc != nil)
 		ReleaseDC(NULL, t_dc);
@@ -141,8 +141,8 @@ bool MCImageCreateIcon(MCImageBitmap *p_bitmap, uint32_t p_width, uint32_t p_hei
 
 static HICON create_status_icon(uint32_t p_icon_id)
 {
-	MCImage *t_image;
-	t_image = (MCImage *)(MCdispatcher -> getobjid(CT_IMAGE, p_icon_id));
+	OXTImage *t_image;
+	t_image = (OXTImage *)(OXTdispatcher -> getobjid(CT_IMAGE, p_icon_id));
 	if (t_image == nil)
 		return nil;
 
@@ -155,11 +155,11 @@ static HICON create_status_icon(uint32_t p_icon_id)
 
 	bool t_success = true;
 
-	MCImageBitmap *t_bitmap = nil;
+	OXTImageBitmap *t_bitmap = nil;
 	t_image->openimage();
 	t_success = t_image->lockbitmap(t_bitmap, true);
 	if (t_success)
-		t_success = MCImageCreateIcon(t_bitmap, t_width, t_height, false, 0, 0, t_icon);
+		t_success = OXTImageCreateIcon(t_bitmap, t_width, t_height, false, 0, 0, t_icon);
 	t_image->unlockbitmap(t_bitmap);
 
 	t_image->closeimage();
@@ -179,14 +179,14 @@ struct MenuItemDescriptor
 	uint4 id;
 	bool disabled;
 	bool checked;
-	MCStringRef m_name;
-	MCStringRef m_tag;
+	OXTStringRef m_name;
+	OXTStringRef m_tag;
 	MenuItemDescriptor *submenu;
 
 	MenuItemDescriptor()
 	{
-		m_name = MCValueRetain(kMCEmptyString);
-		m_tag = MCValueRetain(kMCEmptyString);
+		m_name = OXTValueRetain(kOXTEmptyString);
+		m_tag = OXTValueRetain(kOXTEmptyString);
 
 		next = nil;
 		submenu = nil;
@@ -199,8 +199,8 @@ struct MenuItemDescriptor
 
 	~MenuItemDescriptor()
 	{
-		MCValueRelease(m_name);
-		MCValueRelease(m_tag);
+		OXTValueRelease(m_name);
+		OXTValueRelease(m_tag);
 
 		if (submenu != nil)
 			delete submenu;
@@ -250,7 +250,7 @@ static HMENU create_menu(MenuItemDescriptor *p_items)
 		t_info . fState = MFS_ENABLED;
 		t_info . wID = t_item -> id;
 
-		if (MCStringGetLength(t_item->m_name) == 1 && MCStringGetCharAtIndex(t_item->m_name, 0) == '-')
+		if (OXTStringGetLength(t_item->m_name) == 1 && OXTStringGetCharAtIndex(t_item->m_name, 0) == '-')
 		{
 			t_info . fType = MFT_SEPARATOR;
 			t_info . dwTypeData = NULL;
@@ -260,15 +260,15 @@ static HMENU create_menu(MenuItemDescriptor *p_items)
 		{
 			t_info . fType = MFT_STRING;
 			// SN-2014-08-28: [[ Bug 13289 ]] We need to copy the string in the structure
-			/* UNCHECKED */ MCStringConvertToWString(t_item -> m_name, t_info . dwTypeData);
+			/* UNCHECKED */ OXTStringConvertToWString(t_item -> m_name, t_info . dwTypeData);
 			t_info . cch = lstrlenW(t_info . dwTypeData);
 		}
 
 		// SN-2014-08-28: [[ Bug 13289 ]] We need to copy the string in the structure
-		if (!MCStringIsEmpty(t_item -> m_tag))
-			/* UNCHECKED */ MCStringConvertToWString(t_item -> m_tag, t_tag);
+		if (!OXTStringIsEmpty(t_item -> m_tag))
+			/* UNCHECKED */ OXTStringConvertToWString(t_item -> m_tag, t_tag);
 		else
-			/* UNCHECKED */ MCStringConvertToWString(t_item -> m_name, t_tag);
+			/* UNCHECKED */ OXTStringConvertToWString(t_item -> m_name, t_tag);
 
 		if (t_item -> disabled)
 			t_info . fState |= MFS_DISABLED;
@@ -314,7 +314,7 @@ static void flatten_menu(MenuItemDescriptor *p_menu)
 	}
 }
 
-static HMENU create_icon_menu(MCStringRef p_menu)
+static HMENU create_icon_menu(OXTStringRef p_menu)
 {
 	// Do nothing if there is no menu
 	if (p_menu == nil)
@@ -329,19 +329,19 @@ static HMENU create_icon_menu(MCStringRef p_menu)
 	
 	uindex_t t_offset, t_length;
 	t_offset = 0;
-	t_length = MCStringGetLength(p_menu);
+	t_length = OXTStringGetLength(p_menu);
 
 	while(t_offset < t_length)
 	{
 		// Scan for the next newline to determine the end of the item
 		uindex_t t_item_end;
         // AL-2014-07-30: [[ Bug 13029 ]] If there is no return character, then the whole string is one menuitem
-		if (!MCStringFirstIndexOfChar(p_menu, '\n', t_offset, kMCStringOptionCompareExact, t_item_end))
+		if (!OXTStringFirstIndexOfChar(p_menu, '\n', t_offset, kOXTStringOptionCompareExact, t_item_end))
 			t_item_end = t_length;
 
 		// Scan for the tag separator
 		uindex_t t_tag_sep;
-		if (!MCStringFirstIndexOfChar(p_menu, '|', t_offset, kMCStringOptionCompareExact, t_tag_sep))
+		if (!OXTStringFirstIndexOfChar(p_menu, '|', t_offset, kOXTStringOptionCompareExact, t_tag_sep))
 			t_tag_sep = t_item_end;
 		if (t_tag_sep > t_item_end)
 			t_tag_sep = t_item_end;
@@ -349,7 +349,7 @@ static HMENU create_icon_menu(MCStringRef p_menu)
 		// Skip any tab characters at the beginning of the item
 		uindex_t t_item_start;
 		t_item_start = t_offset;
-		while (MCStringGetCharAtIndex(p_menu, t_item_start) == '\t')
+		while (OXTStringGetCharAtIndex(p_menu, t_item_start) == '\t')
 			t_item_start++;
 
 		MenuItemDescriptor *t_item;
@@ -360,20 +360,20 @@ static HMENU create_icon_menu(MCStringRef p_menu)
 		else
 			t_current_item -> next = t_item, t_current_item = t_item;
 		
-		if (MCStringGetCharAtIndex(p_menu, t_item_start) == '(')
+		if (OXTStringGetCharAtIndex(p_menu, t_item_start) == '(')
 		{
 			// Indicates item is disabled unless escaped as "(("
-			if (MCStringGetCharAtIndex(p_menu, t_item_start + 1) != '(')
+			if (OXTStringGetCharAtIndex(p_menu, t_item_start + 1) != '(')
 				t_item -> disabled = true;
 		}
 
-		MCValueRelease(t_item->m_name);
-		/* UNCHECKED */ MCStringCopySubstring(p_menu, MCRangeMakeMinMax(t_item_start, t_tag_sep), t_item->m_name);
+		OXTValueRelease(t_item->m_name);
+		/* UNCHECKED */ OXTStringCopySubstring(p_menu, OXTRangeMakeMinMax(t_item_start, t_tag_sep), t_item->m_name);
 
 		if (t_tag_sep != t_item_end)
 		{
-			MCValueRelease(t_item->m_tag);
-			/* UNCHECKED */ MCStringCopySubstring(p_menu, MCRangeMakeMinMax(t_tag_sep + 1, t_item_end), t_item->m_tag);
+			OXTValueRelease(t_item->m_tag);
+			/* UNCHECKED */ OXTStringCopySubstring(p_menu, OXTRangeMakeMinMax(t_tag_sep + 1, t_item_end), t_item->m_tag);
 		}
 
 		t_item -> depth = t_item_start - t_offset;
@@ -404,7 +404,7 @@ static void destroy_icon_menu(HMENU p_menu)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::configurestatusicon(uint32_t p_icon_id, MCStringRef p_menu, MCStringRef p_tooltip)
+void OXTScreenDC::configurestatusicon(uint32_t p_icon_id, OXTStringRef p_menu, OXTStringRef p_tooltip)
 {
 	NOTIFYICONDATAW t_nidata;
 	memset(&t_nidata, 0, sizeof(NOTIFYICONDATAW));
@@ -435,23 +435,23 @@ void MCScreenDC::configurestatusicon(uint32_t p_icon_id, MCStringRef p_menu, MCS
 	t_nidata . uCallbackMessage = CWM_TASKBAR_NOTIFICATION;
 	t_nidata . hIcon = t_icon;
 
-	MCAutoStringRefAsWString t_tooltip_wstr;
+	OXTAutoStringRefAsWString t_tooltip_wstr;
 	/* UNCHECKED */ t_tooltip_wstr.Lock(p_tooltip);
 
-	if (p_tooltip != nil && !MCStringIsEmpty(p_tooltip))
+	if (p_tooltip != nil && !OXTStringIsEmpty(p_tooltip))
 		/* UNCHECKED */ StringCchCopyW(t_nidata.szTip, 128, *t_tooltip_wstr);
 	else
 		t_nidata . szTip[0] = '\0';
 
 	Shell_NotifyIconW(f_has_icon ? NIM_MODIFY : NIM_ADD, &t_nidata);
 
-	if (p_menu != nil && !MCStringIsEmpty(p_menu))
+	if (p_menu != nil && !OXTStringIsEmpty(p_menu))
 		f_icon_menu = create_icon_menu(p_menu);
 
 	f_has_icon = true;
 }
 
-bool build_pick_string(HMENU p_menu, UINT32 p_command, MCStringRef x_mutable)
+bool build_pick_string(HMENU p_menu, UINT32 p_command, OXTStringRef x_mutable)
 {
 	for(int4 t_index = 0; t_index < GetMenuItemCount(p_menu); t_index++)
 	{
@@ -471,21 +471,21 @@ bool build_pick_string(HMENU p_menu, UINT32 p_command, MCStringRef x_mutable)
 		{
 			if (t_info . hSubMenu != NULL && build_pick_string(t_info . hSubMenu, p_command, x_mutable))
 			{
-				t_success = MCStringPrependChar(x_mutable, '|');
+				t_success = OXTStringPrependChar(x_mutable, '|');
 			}
 		}
 		
 		if (t_success)
 		{
 			// SN-2014-80-28: [[ Bug 13289 ]] dwItemData contains what has been selected (the tag, if not the name).
-			return MCStringPrependChars(x_mutable, (unichar_t*)t_info . dwItemData, lstrlenW((unichar_t*)t_info . dwItemData));
+			return OXTStringPrependChars(x_mutable, (unichar_t*)t_info . dwItemData, lstrlenW((unichar_t*)t_info . dwItemData));
 		}
 	}
 	
 	return false;
 }
 
-void MCScreenDC::processtaskbarnotify(HWND hwnd, WPARAM wparam, LPARAM lparam)
+void OXTScreenDC::processtaskbarnotify(HWND hwnd, WPARAM wparam, LPARAM lparam)
 {
 	static bool s_got_dblclick = false;
 
@@ -499,8 +499,8 @@ void MCScreenDC::processtaskbarnotify(HWND hwnd, WPARAM wparam, LPARAM lparam)
 		t_menu = f_icon_menu;
 		if (t_menu != nil)
 		{
-			if (MCDefaultStackGet() != NULL)
-				MCDefaultStackGet() -> getcurcard() -> message(MCM_status_icon_menu_opening);
+			if (OXTDefaultStackGet() != NULL)
+				OXTDefaultStackGet() -> getcurcard() -> message(OXTM_status_icon_menu_opening);
 
 			if (t_menu != NULL)
 			{
@@ -512,11 +512,11 @@ void MCScreenDC::processtaskbarnotify(HWND hwnd, WPARAM wparam, LPARAM lparam)
 
 				if (t_command != 0)
 				{
-					MCAutoStringRef t_pick;
-					/* UNCHECKED */ MCStringCreateMutable(0, &t_pick);
+					OXTAutoStringRef t_pick;
+					/* UNCHECKED */ OXTStringCreateMutable(0, &t_pick);
 					build_pick_string(t_menu, t_command, *t_pick);
-					if (MCDefaultStackGet() != NULL)
-						MCDefaultStackGet() -> getcurcard() -> message_with_valueref_args(MCM_status_icon_menu_pick, *t_pick);
+					if (OXTDefaultStackGet() != NULL)
+						OXTDefaultStackGet() -> getcurcard() -> message_with_valueref_args(OXTM_status_icon_menu_pick, *t_pick);
 				}
 			}
 		}
@@ -540,8 +540,8 @@ void MCScreenDC::processtaskbarnotify(HWND hwnd, WPARAM wparam, LPARAM lparam)
 
 		if (!s_got_dblclick)
 		{
-			if (MCDefaultStackGet() != nil)
-				MCDefaultStackGet() -> getcurcard() -> message_with_args(MCM_status_icon_click, t_button);
+			if (OXTDefaultStackGet() != nil)
+				OXTDefaultStackGet() -> getcurcard() -> message_with_args(OXTM_status_icon_click, t_button);
 		}
 		else
 			s_got_dblclick = false;
@@ -561,8 +561,8 @@ void MCScreenDC::processtaskbarnotify(HWND hwnd, WPARAM wparam, LPARAM lparam)
 			t_button = 3;
 
 		s_got_dblclick = true;
-		if (MCDefaultStackGet() != nil)
-			MCDefaultStackGet() -> getcurcard() -> message_with_args(MCM_status_icon_double_click, t_button);
+		if (OXTDefaultStackGet() != nil)
+			OXTDefaultStackGet() -> getcurcard() -> message_with_args(OXTM_status_icon_double_click, t_button);
 	}
 	break;
 	}

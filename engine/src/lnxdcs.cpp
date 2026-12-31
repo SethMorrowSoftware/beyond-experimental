@@ -83,12 +83,12 @@ namespace x11
 
 static GdkDisplay *s_display = nullptr;
 
-GdkDisplay *MCLinuxGetDisplay(void)
+GdkDisplay *OXTLinuxGetDisplay(void)
 {
 	return s_display;
 }
 
-GdkAtom MCLinuxGetDragSelection(void)
+GdkAtom OXTLinuxGetDragSelection(void)
 {
 	return gdk_atom_intern_static_string("XdndSelection");
 }
@@ -122,33 +122,33 @@ static uint4 cmap_scale[17] =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::setupcolors()
+void OXTScreenDC::setupcolors()
 {
-	ncolors = MCU_min(gdk_visual_get_colormap_size(vis), MAX_CELLS);
-	colors = new (nothrow) MCColor[ncolors];
-    colornames = new (nothrow) MCStringRef[ncolors];
+	ncolors = OXTU_min(gdk_visual_get_colormap_size(vis), MAX_CELLS);
+	colors = new (nothrow) OXTColor[ncolors];
+    colornames = new (nothrow) OXTStringRef[ncolors];
 	allocs = new (nothrow) int2[ncolors];
 	int2 i;
 	for (i = 0 ; i < ncolors ; i++)
 	{
-        colornames[i] = MCValueRetain(kMCEmptyString);
+        colornames[i] = OXTValueRetain(kOXTEmptyString);
 		allocs[i] = 0;
 	}
 }
 
-GdkScreen* MCScreenDC::getscreen()
+GdkScreen* OXTScreenDC::getscreen()
 {
 	return gdk_visual_get_screen(vis);
 }
 
 #ifndef _LINUX_GTK3
-GdkColormap* MCScreenDC::getcmap()
+GdkColormap* OXTScreenDC::getcmap()
 {
 	return cmap;
 }
 #endif
 
-GdkVisual* MCScreenDC::getvisual()
+GdkVisual* OXTScreenDC::getvisual()
 {
 	return vis;
 }
@@ -165,7 +165,7 @@ void gdk_event_fn(GdkEvent *p_event, gpointer dc)
     gtk_main_do_event(p_event);
     
     //fprintf(stderr, "gdk_event_fn\n");
-    ((MCScreenDC*)dc)->EnqueueEvent(gdk_event_copy(p_event));
+    ((OXTScreenDC*)dc)->EnqueueEvent(gdk_event_copy(p_event));
 }
 
 void gdk_event_fn_lost(void*)
@@ -176,36 +176,36 @@ void gdk_event_fn_lost(void*)
 // Functions for re-directing GTK IM context signals
 static void on_commit(GtkIMContext *p_context, gchar *p_str, gpointer p_data)
 {
-    ((MCScreenDC*)p_data)->IME_OnCommit(p_context, p_str);
+    ((OXTScreenDC*)p_data)->IME_OnCommit(p_context, p_str);
 }
 static gboolean on_delete_surrounding(GtkIMContext *p_context, gint p_offset, gint p_count, gpointer p_data)
 {
-    return ((MCScreenDC*)p_data)->IME_OnDeleteSurrounding(p_context, p_offset, p_count);
+    return ((OXTScreenDC*)p_data)->IME_OnDeleteSurrounding(p_context, p_offset, p_count);
 }
 static void on_preedit_changed(GtkIMContext *p_context, gpointer p_data)
 {
-    ((MCScreenDC*)p_data)->IME_OnPreeditChanged(p_context);
+    ((OXTScreenDC*)p_data)->IME_OnPreeditChanged(p_context);
 }
 static void on_preedit_end(GtkIMContext *p_context, gpointer p_data)
 {
-    ((MCScreenDC*)p_data)->IME_OnPreeditEnd(p_context);
+    ((OXTScreenDC*)p_data)->IME_OnPreeditEnd(p_context);
 }
 static void on_preedit_start(GtkIMContext *p_context, gpointer p_data)
 {
-    ((MCScreenDC*)p_data)->IME_OnPreeditStart(p_context);
+    ((OXTScreenDC*)p_data)->IME_OnPreeditStart(p_context);
 }
 static void on_retrieve_surrounding(GtkIMContext *p_context, gpointer p_data)
 {
-    ((MCScreenDC*)p_data)->IME_OnRetrieveSurrounding(p_context);
+    ((OXTScreenDC*)p_data)->IME_OnRetrieveSurrounding(p_context);
 }
 
 #ifdef _LINUX_GTK3
 // OXT-Beyond: A variable of the environment that GDK is not to see for as long
 // as one of these is there. The programs that the engine starts do see it.
-class MCLinuxHideVariable
+class OXTLinuxHideVariable
 {
 public:
-	MCLinuxHideVariable(const char *p_name)
+	OXTLinuxHideVariable(const char *p_name)
 		: m_name(p_name)
 	{
 		const char *t_value;
@@ -215,7 +215,7 @@ public:
 			unsetenv(m_name);
 	}
 
-	~MCLinuxHideVariable(void)
+	~OXTLinuxHideVariable(void)
 	{
 		if (m_value != NULL)
 			setenv(m_name, m_value, 1);
@@ -228,38 +228,38 @@ private:
 };
 
 // What GDK 3 reads while it opens a display, and the engine has its own way with:
-struct MCLinuxHideFromGdk
+struct OXTLinuxHideFromGdk
 {
 	// [[ HiDPI ]] GDK makes the display's root window that many times smaller. It
 	// keeps that size when the scale is set to 1 afterwards, and a picture of the
 	// screen was black outside of it. The engine reads the scale itself
-	// (MCLinuxReadDesktopScale).
-	MCLinuxHideVariable scale;
+	// (OXTLinuxReadDesktopScale).
+	OXTLinuxHideVariable scale;
 
 	// The backends that GDK may take. It leaves out all but those that the engine
 	// allows, which is X11's alone. So where a user has "wayland" there for the
 	// other programs of the desktop, none was left and the engine did not start.
 	// GDK 2 does not read this.
-	MCLinuxHideVariable backend;
+	OXTLinuxHideVariable backend;
 
-	MCLinuxHideFromGdk(void)
+	OXTLinuxHideFromGdk(void)
 		: scale("GDK_SCALE"), backend("GDK_BACKEND")
 	{
 	}
 };
 #endif
 
-GdkDisplay *MCLinuxOpenDisplay(const char *p_name)
+GdkDisplay *OXTLinuxOpenDisplay(const char *p_name)
 {
 #ifdef _LINUX_GTK3
-	MCLinuxHideFromGdk t_hidden;
+	OXTLinuxHideFromGdk t_hidden;
 #endif
 
 	GdkDisplay *t_display;
 	t_display = gdk_display_open(p_name);
 
 #ifdef _LINUX_GTK3
-	// The engine scales its windows itself (MCLinuxReadDesktopScale), in the
+	// The engine scales its windows itself (OXTLinuxReadDesktopScale), in the
 	// screen's pixels: GDK must not scale them again
 	if (t_display != NULL)
 		x11::gdk_x11_display_set_window_scale(t_display, 1);
@@ -268,10 +268,10 @@ GdkDisplay *MCLinuxOpenDisplay(const char *p_name)
 	return t_display;
 }
 
-void MCLinuxInitGDK(void)
+void OXTLinuxInitGDK(void)
 {
 #ifdef _LINUX_GTK3
-	MCLinuxHideFromGdk t_hidden;
+	OXTLinuxHideFromGdk t_hidden;
     
     // The engine is an X11 application (on Wayland too, through Xwayland)
     gdk_set_allowed_backends("x11");
@@ -285,14 +285,14 @@ void MCLinuxInitGDK(void)
     gdk_init(0, NULL);
     
 #ifdef _LINUX_GTK3
-    // As in MCLinuxOpenDisplay, for the display that GDK opens by itself
+    // As in OXTLinuxOpenDisplay, for the display that GDK opens by itself
     x11::gdk_x11_display_set_window_scale(gdk_display_get_default(), 1);
 #endif
 }
 
 static bool s_has_libgnome = false;
 
-bool MCLinuxHasLibGnome(void)
+bool OXTLinuxHasLibGnome(void)
 {
 	return s_has_libgnome;
 }
@@ -303,7 +303,7 @@ bool MCLinuxHasLibGnome(void)
 // external that is given the windowID can put a window into one of them that
 // takes its visual or its colormap from the window around it, and the server
 // refuses that when the two have different visuals.
-GdkVisual *MCLinuxGetScreenVisual(GdkDisplay *p_display)
+GdkVisual *OXTLinuxGetScreenVisual(GdkDisplay *p_display)
 {
     GdkScreen *t_screen = gdk_display_get_default_screen(p_display);
 #ifdef _LINUX_GTK3
@@ -318,7 +318,7 @@ GdkVisual *MCLinuxGetScreenVisual(GdkDisplay *p_display)
     return gdk_screen_get_system_visual(t_screen);
 }
 
-Boolean MCScreenDC::open()
+Boolean OXTScreenDC::open()
 {
 	// We require GDK in order to do any windowing at all
     initialise_required_weak_link_X11();
@@ -327,36 +327,36 @@ Boolean MCScreenDC::open()
     initialise_required_weak_link_gdk_pixbuf();
     initialise_required_weak_link_cairo();
     
-    MCLinuxInitGDK();
+    OXTLinuxInitGDK();
     //gdk_threads_init();
     
     const char *t_display_name = X_get_screen_options() . display_name;
     if (t_display_name == NULL)
         t_display_name = gdk_get_display();
     
-	if ((dpy = MCLinuxOpenDisplay(t_display_name)) == NULL)
+	if ((dpy = OXTLinuxOpenDisplay(t_display_name)) == NULL)
 	{
-		MCDiagnosticsWriteEngineLine("Can't open display %s", t_display_name);
-		MCScriptResultSet("can't open the display");
+		OXTDiagnosticsWriteEngineLine("Can't open display %s", t_display_name);
+		OXTScriptResultSet("can't open the display");
 		return False;
 	}
 
     // Build the class name
-    MCAutoStringRef t_class_name;
-    MCAutoStringRefAsUTF8String t_class_name_utf8;
+    OXTAutoStringRef t_class_name;
+    OXTAutoStringRefAsUTF8String t_class_name_utf8;
     bool t_community;
-    t_community = MClicenseparameters.license_class == kMCLicenseClassCommunity;
+    t_community = OXTlicenseparameters.license_class == kOXTLicenseClassCommunity;
     
-    /* UNCHECKED */ MCStringCreateMutable(0, &t_class_name);
-    /* UNCHECKED */ MCStringAppendFormat(*t_class_name, "%s%s_%s", MCapplicationstring, t_community ? "community" : "", MC_BUILD_ENGINE_SHORT_VERSION);
-    /* UNCHECKED */ MCStringFindAndReplaceChar(*t_class_name, '.', '_', kMCStringOptionCompareExact);
-    /* UNCHECKED */ MCStringFindAndReplaceChar(*t_class_name, '-', '_', kMCStringOptionCompareExact);
+    /* UNCHECKED */ OXTStringCreateMutable(0, &t_class_name);
+    /* UNCHECKED */ OXTStringAppendFormat(*t_class_name, "%s%s_%s", OXTapplicationstring, t_community ? "community" : "", OXT_BUILD_ENGINE_SHORT_VERSION);
+    /* UNCHECKED */ OXTStringFindAndReplaceChar(*t_class_name, '.', '_', kOXTStringOptionCompareExact);
+    /* UNCHECKED */ OXTStringFindAndReplaceChar(*t_class_name, '-', '_', kOXTStringOptionCompareExact);
     // OXT-Beyond: the IDE's class takes its launcher's suffix, as its
-    // windows' does (MCLinuxAppendWindowClassSuffix in lnxmisc.cpp)
-    if (MCModeGetEnvironmentType() == kMCModeEnvironmentTypeEditor)
+    // windows' does (OXTLinuxAppendWindowClassSuffix in lnxmisc.cpp)
+    if (OXTModeGetEnvironmentType() == kOXTModeEnvironmentTypeEditor)
     {
-        extern bool MCLinuxAppendWindowClassSuffix(MCStringRef x_class);
-        /* UNCHECKED */ MCLinuxAppendWindowClassSuffix(*t_class_name);
+        extern bool OXTLinuxAppendWindowClassSuffix(OXTStringRef x_class);
+        /* UNCHECKED */ OXTLinuxAppendWindowClassSuffix(*t_class_name);
     }
     /* UNCHECKED */ t_class_name_utf8.Lock(*t_class_name);
     
@@ -374,26 +374,26 @@ Boolean MCScreenDC::open()
     t_screen = gdk_display_get_default_screen(dpy);
     
     // OXT-Beyond: [[ HiDPI ]] Read the desktop's scale before any window is
-    // made (MCResInitPixelScaling, which runs after this, depends on it).
-    MCLinuxReadDesktopScale(dpy);
+    // made (OXTResInitPixelScaling, which runs after this, depends on it).
+    OXTLinuxReadDesktopScale(dpy);
     
     {
-        MCAutoStringRef t_displayname;
-        MCNewAutoNameRef t_displayname_asname;
-        if (MCStringCreateWithSysString(gdk_display_get_name(dpy),
+        OXTAutoStringRef t_displayname;
+        OXTNewAutoNameRef t_displayname_asname;
+        if (OXTStringCreateWithSysString(gdk_display_get_name(dpy),
                                         &t_displayname) &&
-            MCNameCreate(*t_displayname, &t_displayname_asname))
+            OXTNameCreate(*t_displayname, &t_displayname_asname))
         {
             displayname.Reset(t_displayname_asname.Take());
         }
     }
 	{
-        MCAutoStringRef t_vendor_string, t_vendor;
-        MCNewAutoNameRef t_vendorname;
-        if (MCStringCreateWithSysString(x11::XServerVendor(XDisplay), &t_vendor) &&
-            MCStringFormat(&t_vendor_string, "%@ %d", *t_vendor,
+        OXTAutoStringRef t_vendor_string, t_vendor;
+        OXTNewAutoNameRef t_vendorname;
+        if (OXTStringCreateWithSysString(x11::XServerVendor(XDisplay), &t_vendor) &&
+            OXTStringFormat(&t_vendor_string, "%@ %d", *t_vendor,
                            x11::XVendorRelease(XDisplay)) &&
-            MCNameCreate(*t_vendor_string, &t_vendorname))
+            OXTNameCreate(*t_vendor_string, &t_vendorname))
         {
             vendorname.Reset(t_vendorname.Take());
         }
@@ -416,7 +416,7 @@ Boolean MCScreenDC::open()
         
         if (vis == NULL)
         {
-            MCDiagnosticsWriteEngineLine("Bad visual id %x", t_visual_id);
+            OXTDiagnosticsWriteEngineLine("Bad visual id %x", t_visual_id);
             t_visual_id = 0;
         }
         else
@@ -506,7 +506,7 @@ Boolean MCScreenDC::open()
                     setupcolors();
 #ifndef _LINUX_GTK3
                     GdkColor *t_colors;
-                    if (!MCMemoryNewArray(ncolors, t_colors))
+                    if (!OXTMemoryNewArray(ncolors, t_colors))
                     {
                       return False;
                     }
@@ -518,7 +518,7 @@ Boolean MCScreenDC::open()
                         t_colors[i].pixel = i;
                     }
                     gdk_colors_store(cmap, t_colors, ncolors);
-                    MCMemoryDelete(t_colors);
+                    OXTMemoryDelete(t_colors);
 #endif
                     break;
                 }
@@ -530,7 +530,7 @@ Boolean MCScreenDC::open()
                     cmap = gdk_colormap_new(vis, FALSE);
 #endif
                     setupcolors();
-                    MCInterfaceChangePrivateColors(true);
+                    OXTInterfaceChangePrivateColors(true);
                     break;
                 }
             }
@@ -557,7 +557,7 @@ Boolean MCScreenDC::open()
         if (vis == nullptr)
         {
             // Get the default visual and colormap
-            vis = MCLinuxGetScreenVisual(dpy);
+            vis = OXTLinuxGetScreenVisual(dpy);
 #ifndef _LINUX_GTK3
             cmap = gdk_screen_get_system_colormap(t_screen);
 #endif
@@ -622,27 +622,27 @@ Boolean MCScreenDC::open()
     t_color.pixel = 1;
     gdk_gc_set_foreground(gc1, &t_color);*/
     
-    MCColor c;
+    OXTColor c;
     c.red = c.green = c.blue = 0x0;
     
     //g_object_unref(cdata);
     //g_object_unref(cmask);
     
-	MCSystemColorSettings t_colors;
-	t_colors = MCInterfaceSystemColorSettings();
+	OXTSystemColorSettings t_colors;
+	t_colors = OXTInterfaceSystemColorSettings();
 	t_colors . accent_color = t_colors . hilite_color;
 	t_colors . selection_handle_color = black_pixel;
-	MCInterfaceChangeSystemColors(t_colors);
+	OXTInterfaceChangeSystemColors(t_colors);
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8080;
 
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xdcdc;
-	if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK)
-		MCThemeGetCurrent()->load();
+	if (OXTThemeGetCurrent() && OXTThemeGetCurrent()->getthemeid() == LF_NATIVEGTK)
+		OXTThemeGetCurrent()->load();
 	opened = True;
 	int2 x, y;
 	querymouse(x, y);
 
-	MCInterfaceChangeWindowBoundingRect(MCRectangleMake(0, 0, getwidth(), getheight()));
+	OXTInterfaceChangeWindowBoundingRect(OXTRectangleMake(0, 0, getwidth(), getheight()));
 	watchdisplays();
 	
 	m_has_native_theme = m_has_gtk = initialise_weak_link_gtk() != 0;
@@ -681,7 +681,7 @@ Boolean MCScreenDC::open()
 extern void gtk_file_tidy_up ( void );
 
 //XDND
-Boolean MCScreenDC::close(Boolean force)
+Boolean OXTScreenDC::close(Boolean force)
 {
 	// TODO - We may need to do clipboard persistance here
 	
@@ -692,8 +692,8 @@ Boolean MCScreenDC::close(Boolean force)
 	// the user has open goes with it.
 	if (backdrop != DNULL)
 	{
-		extern bool MCLinuxWaitForWindowManager(GdkWindow *p_window);
-		MCLinuxWaitForWindowManager(NULLWindow);
+		extern bool OXTLinuxWaitForWindowManager(GdkWindow *p_window);
+		OXTLinuxWaitForWindowManager(NULLWindow);
 	}
 	
 	destroybackdrop();
@@ -702,7 +702,7 @@ Boolean MCScreenDC::close(Boolean force)
     gdk_display_flush(dpy);
 
 	//XDND
-	MCLinuxDragAndDropFinalize();
+	OXTLinuxDragAndDropFinalize();
 	
 	m_selection_transfers.Clear();
 	
@@ -710,7 +710,7 @@ Boolean MCScreenDC::close(Boolean force)
     // event has a hold on its window. The last one of a window that a script had
     // deleted let go of it after this, and that crashed the app as it quit.)
     while (pendingevents != NULL)
-        delete (MCEventnode *)pendingevents->remove(pendingevents);
+        delete (OXTEventnode *)pendingevents->remove(pendingevents);
 	
     gdk_display_close(dpy);
 	
@@ -721,13 +721,13 @@ Boolean MCScreenDC::close(Boolean force)
 	return True;
 }
 
-MCNameRef MCScreenDC::getdisplayname()
+OXTNameRef OXTScreenDC::getdisplayname()
 {
 	return *displayname;
 }
 
 
-uint2 MCScreenDC::getdepth(void)
+uint2 OXTScreenDC::getdepth(void)
 {
 	if (gdk_visual_get_depth(vis) < 24)
 		return 32;
@@ -735,66 +735,66 @@ uint2 MCScreenDC::getdepth(void)
 	return gdk_visual_get_depth(vis);
 }
 
-void MCScreenDC::grabpointer(Window w)
+void OXTScreenDC::grabpointer(Window w)
 {
     gdk_pointer_grab(w, False,
                      GdkEventMask(GDK_POINTER_MOTION_MASK|GDK_BUTTON_PRESS_MASK|GDK_BUTTON_RELEASE_MASK),
-                     NULL, NULL, MCInputGetEventTime());
+                     NULL, NULL, OXTInputGetEventTime());
 }
 
-void MCScreenDC::ungrabpointer()
+void OXTScreenDC::ungrabpointer()
 {
-	gdk_display_pointer_ungrab(dpy, MCInputGetEventTime());
+	gdk_display_pointer_ungrab(dpy, OXTInputGetEventTime());
 }
 
 // OXT-Beyond: [[ HiDPI ]] The screen's width in logical coords (as on Windows)
-uint16_t MCScreenDC::platform_getwidth(void)
+uint16_t OXTScreenDC::platform_getwidth(void)
 {
-	MCGFloat t_scale;
-	t_scale = MCLinuxGetLogicalToScreenScale();
+	OXTGFloat t_scale;
+	t_scale = OXTLinuxGetLogicalToScreenScale();
 	if (t_scale == 1.0)
 		return device_getwidth();
 	return (uint16_t)(device_getwidth() / t_scale);
 }
 
-uint16_t MCScreenDC::device_getwidth(void)
+uint16_t OXTScreenDC::device_getwidth(void)
 {
 	return gdk_screen_get_width(getscreen());
 }
 
 // OXT-Beyond: [[ HiDPI ]] The screen's height in logical coords (as on Windows)
-uint16_t MCScreenDC::platform_getheight(void)
+uint16_t OXTScreenDC::platform_getheight(void)
 {
-	MCGFloat t_scale;
-	t_scale = MCLinuxGetLogicalToScreenScale();
+	OXTGFloat t_scale;
+	t_scale = OXTLinuxGetLogicalToScreenScale();
 	if (t_scale == 1.0)
 		return device_getheight();
 	return (uint16_t)(device_getheight() / t_scale);
 }
 
-uint16_t MCScreenDC::device_getheight(void)
+uint16_t OXTScreenDC::device_getheight(void)
 {
 	return gdk_screen_get_height(getscreen());
 }
 
-uint2 MCScreenDC::getwidthmm()
+uint2 OXTScreenDC::getwidthmm()
 {
 	return gdk_screen_get_width_mm(getscreen());
 }
 
-uint2 MCScreenDC::getheightmm()
+uint2 OXTScreenDC::getheightmm()
 {
 	return gdk_screen_get_height_mm(getscreen());
 }
 
 // MW-2005-09-24: We shouldn't be accessing the display structure like this
 //   so use the XMaxRequestSize() call instead
-uint2 MCScreenDC::getmaxpoints()
+uint2 OXTScreenDC::getmaxpoints()
 {
-	return MCU_min(x11::XMaxRequestSize(x11::gdk_x11_display_get_xdisplay(dpy)) - REQUEST_SIZE, MAX_POINTS);
+	return OXTU_min(x11::XMaxRequestSize(x11::gdk_x11_display_get_xdisplay(dpy)) - REQUEST_SIZE, MAX_POINTS);
 }
 
-uint2 MCScreenDC::getvclass()
+uint2 OXTScreenDC::getvclass()
 {
 	switch (gdk_visual_get_visual_type(vis))
     {
@@ -817,7 +817,7 @@ uint2 MCScreenDC::getvclass()
             return DirectColor;
             
         default:
-            MCAssert(false);
+            OXTAssert(false);
             return 0;
     }
 }
@@ -825,30 +825,30 @@ uint2 MCScreenDC::getvclass()
 // OXT-Beyond: the systemAppearance on Linux. "light", as it always was,
 // unless a script has set the useDesktopAppearance to true: then the
 // desktop's light or dark setting (lnx-appearance.h), which needs GTK
-void MCScreenDC::getsystemappearance(MCSystemAppearance &r_appearance)
+void OXTScreenDC::getsystemappearance(OXTSystemAppearance &r_appearance)
 {
-	if (MCInterfaceWindowSettings() . use_desktop_appearance && m_has_gtk && MCLinuxDesktopPrefersDark())
-		r_appearance = kMCSystemAppearanceDark;
+	if (OXTInterfaceWindowSettings() . use_desktop_appearance && m_has_gtk && OXTLinuxDesktopPrefersDark())
+		r_appearance = kOXTSystemAppearanceDark;
 	else
-		r_appearance = kMCSystemAppearanceLight;
+		r_appearance = kOXTSystemAppearanceLight;
 }
 
-void MCScreenDC::sync(Window w)
+void OXTScreenDC::sync(Window w)
 {
 	gdk_display_sync(dpy);
 }
 
-void MCScreenDC::flush(Window w)
+void OXTScreenDC::flush(Window w)
 {
 	gdk_display_flush(dpy);
 }
 
-void MCScreenDC::beep()
+void OXTScreenDC::beep()
 {
 	gdk_beep();
 }
 
-void MCScreenDC::freepixmap(Pixmap &pixmap)
+void OXTScreenDC::freepixmap(Pixmap &pixmap)
 {
 #ifdef _LINUX_GTK3
 	if (pixmap != nullptr)
@@ -865,7 +865,7 @@ void MCScreenDC::freepixmap(Pixmap &pixmap)
 #endif
 }
 
-Pixmap MCScreenDC::createpixmap(uint2 width, uint2 height,
+Pixmap OXTScreenDC::createpixmap(uint2 width, uint2 height,
                                 uint2 depth, Boolean purge)
 {
 #ifdef _LINUX_GTK3
@@ -895,7 +895,7 @@ Pixmap MCScreenDC::createpixmap(uint2 width, uint2 height,
 #endif
 }
 
-MCBitmap *MCScreenDC::createimage(uint16_t depth, uint16_t width, uint16_t height, bool set, uint8_t value)
+OXTBitmap *OXTScreenDC::createimage(uint16_t depth, uint16_t width, uint16_t height, bool set, uint8_t value)
 {
     // NOTE:
     //  The specified depth is completely ignored and a 32-bit RGBA image is
@@ -908,16 +908,16 @@ MCBitmap *MCScreenDC::createimage(uint16_t depth, uint16_t width, uint16_t heigh
     if (set && t_image != nil)
         memset(gdk_pixbuf_get_pixels(t_image), value, gdk_pixbuf_get_byte_length(t_image));
     
-    return (MCBitmap*)t_image;
+    return (OXTBitmap*)t_image;
 }
 
-void MCScreenDC::destroyimage(MCBitmap *image)
+void OXTScreenDC::destroyimage(OXTBitmap *image)
 {
     g_object_unref(image);
 }
 
 #ifndef _LINUX_GTK3
-void MCScreenDC::putimage(Drawable d, MCBitmap *source, int2 sx, int2 sy,
+void OXTScreenDC::putimage(Drawable d, OXTBitmap *source, int2 sx, int2 sy,
                           int2 dx, int2 dy, uint2 w, uint2 h)
 {
 	if (d == nil)
@@ -937,7 +937,7 @@ void MCScreenDC::putimage(Drawable d, MCBitmap *source, int2 sx, int2 sy,
 
 #endif
 
-void MCScreenDC::getbeep(uint4 which, int4& r_value)
+void OXTScreenDC::getbeep(uint4 which, int4& r_value)
 {
     // There doesn't seem to be a way to do this with GDK...
     x11::XKeyboardState values;
@@ -957,14 +957,14 @@ void MCScreenDC::getbeep(uint4 which, int4& r_value)
 }
 
 
-void MCScreenDC::setbeep(uint4 which, int4 beep)
+void OXTScreenDC::setbeep(uint4 which, int4 beep)
 {
 	// There doesn't seem to be a way to do this with GDK...
     x11::XKeyboardControl control;
 	switch (which)
 	{
 	case P_BEEP_LOUDNESS:
-		beep = MCU_min(beep, 100);
+		beep = OXTU_min(beep, 100);
 		control.bell_percent = beep;
         x11::XChangeKeyboardControl(x11::gdk_x11_display_get_xdisplay(dpy), KBBellPercent, &control);
 		break;
@@ -980,23 +980,23 @@ void MCScreenDC::setbeep(uint4 which, int4 beep)
 	}
 }
 
-MCNameRef MCScreenDC::getvendorname(void)
+OXTNameRef OXTScreenDC::getvendorname(void)
 {
 	return *vendorname;
 }
 
-uint2 MCScreenDC::getpad()
+uint2 OXTScreenDC::getpad()
 {
 	// No longer seems to be necessary
     return 32;
 }
 
-Window MCScreenDC::getroot()
+Window OXTScreenDC::getroot()
 {
 	return gdk_screen_get_root_window(gdk_display_get_default_screen(dpy));
 }
 
-Bool MCScreenDC::is_composite_wm ( int screen_id ) 
+Bool OXTScreenDC::is_composite_wm ( int screen_id ) 
 {
     return gdk_display_supports_composite(dpy);
 }

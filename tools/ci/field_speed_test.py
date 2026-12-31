@@ -172,7 +172,7 @@ def symbolicate(text, dsym, image):
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         lines = proc.stdout.decode('utf-8', 'replace').splitlines()
         for address, name in zip(chunk, lines):
-            # "MCField::settext(...) (in LiveCode-Community) (field.cpp:123)"
+            # "OXTField::settext(...) (in LiveCode-Community) (field.cpp:123)"
             name = re.sub(r' \(in [^)]*\)', '', name).strip()
             if name and not name.startswith('0x'):
                 names[address] = name

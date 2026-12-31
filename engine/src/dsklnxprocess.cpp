@@ -53,7 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCS_lnx_nodelay(int4 fd)
+Boolean OXTS_lnx_nodelay(int4 fd)
 {
 	return fcntl(fd, F_SETFL, (fcntl(fd, F_GETFL, 0) & O_APPEND) | O_NONBLOCK)
            >= 0;
@@ -61,20 +61,20 @@ Boolean MCS_lnx_nodelay(int4 fd)
 
 // Reads what a shell command still has to write. r_stopped is whether
 // Control-period has ended that.
-static IO_stat MCS_lnx_shellread(int fd, MCUnixOutput& x_output, bool& r_stopped)
+static IO_stat OXTS_lnx_shellread(int fd, OXTUnixOutput& x_output, bool& r_stopped)
 {
     r_stopped = false;
-    MCUnixWaitAlsoFor t_wait_for_it(fd);
+    OXTUnixWaitAlsoFor t_wait_for_it(fd);
     while (True)
     {
-        MCUnixOutput::Result t_read = x_output.Read(fd);
-        if (t_read == MCUnixOutput::kEnd)
+        OXTUnixOutput::Result t_read = x_output.Read(fd);
+        if (t_read == OXTUnixOutput::kEnd)
             break;
-        if (t_read == MCUnixOutput::kTooMuch)
+        if (t_read == OXTUnixOutput::kTooMuch)
             return IO_ERROR;
-        if (t_read == MCUnixOutput::kNothingYet)
+        if (t_read == OXTUnixOutput::kNothingYet)
         {
-            MCprocesses.GetHost()->KeepPlaying();
+            OXTprocesses.GetHost()->KeepPlaying();
 
             // SN-2014-12-17: [[ Bug 14220 ]] The server wasn't waiting pre-7.0
 #ifdef _SERVER
@@ -89,7 +89,7 @@ static IO_stat MCS_lnx_shellread(int fd, MCUnixOutput& x_output, bool& r_stopped
             //  the old test went on looping after a poll that SUCCEEDED
             //  whenever errno held something other than EAGAIN, EINTR or
             //  EWOULDBLOCK, and errno there is only whatever came before
-            //  (the read() above, MCU_play, a signal handler). poll then
+            //  (the read() above, OXTU_play, a signal handler). poll then
             //  answered 1 (POLLIN or POLLHUP) at once, every time, and the
             //  engine spun at 100% CPU. Now only a poll that was itself
             //  interrupted is tried again; one that failed outright ends
@@ -105,10 +105,10 @@ static IO_stat MCS_lnx_shellread(int fd, MCUnixOutput& x_output, bool& r_stopped
             if (t_result == -1)
                 return IO_ERROR;
 #else
-            if (MCprocesses.GetHost()->Wait(READ_INTERVAL, true))
+            if (OXTprocesses.GetHost()->Wait(READ_INTERVAL, true))
             {
                 // (every wait ends so in an engine that quits)
-                r_stopped = !MCEngineIsQuitting();
+                r_stopped = !OXTEngineIsQuitting();
                 return IO_ERROR;
             }
 #endif
@@ -122,33 +122,33 @@ static IO_stat MCS_lnx_shellread(int fd, MCUnixOutput& x_output, bool& r_stopped
 static void add_system_error(const char *p_function)
 {
     int t_error = errno;
-    MCeerror->add(EE_SYSTEM_FUNCTION, 0, 0, p_function);
-    MCeerror->add(EE_SYSTEM_CODE, 0, 0, t_error);
-    MCeerror->add(EE_SYSTEM_MESSAGE, 0, 0, strerror(t_error));
+    OXTeerror->add(EE_SYSTEM_FUNCTION, 0, 0, p_function);
+    OXTeerror->add(EE_SYSTEM_CODE, 0, 0, t_error);
+    OXTeerror->add(EE_SYSTEM_MESSAGE, 0, 0, strerror(t_error));
 }
 
-bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_retcode)
+bool OXTLinuxProcesses::Shell(OXTStringRef p_filename, OXTDataRef& r_data, int& r_retcode)
 {
     // OXT-Beyond: a command with a character that the system's encoding
     // does not have (a Chinese one, where that is ISO-8859-1) is an error.
     // The engine ended.
-    MCAutoStringRefAsSysString t_filename_sys;
+    OXTAutoStringRefAsSysString t_filename_sys;
     if (!t_filename_sys.Lock(p_filename))
         return false;
 
     IO_cleanprocesses();
 
-    MCAutoStringRefAsSysString t_shellcmd_sys;
-    /* UNCHECKED */ t_shellcmd_sys.Lock(MCFilesProcessSettings() . shell_command);
+    OXTAutoStringRefAsSysString t_shellcmd_sys;
+    /* UNCHECKED */ t_shellcmd_sys.Lock(OXTFilesProcessSettings() . shell_command);
 
     const char *t_arguments[] = { *t_shellcmd_sys, "-s", NULL };
-    MCUnixProgram t_shell;
+    OXTUnixProgram t_shell;
     t_shell.path = *t_shellcmd_sys;
     t_shell.arguments = (char *const *)t_arguments;
 
-    MCUnixPipe t_to_shell, t_from_shell;
+    OXTUnixPipe t_to_shell, t_from_shell;
     pid_t t_shell_pid;
-    if (!MCUnixStartProgramWithPipes(t_shell, &t_to_shell, &t_from_shell, t_shell_pid))
+    if (!OXTUnixStartProgramWithPipes(t_shell, &t_to_shell, &t_from_shell, t_shell_pid))
     {
         add_system_error("pipe");
         // SN-2015-01-29: [[ Bug 14462 ]] Should return false, not true
@@ -162,29 +162,29 @@ bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_r
     }
 
     uindex_t index;
-    if (!MCprocesses.Add(MCM_shell, OM_NEITHER, index))
+    if (!OXTprocesses.Add(OXTM_shell, OM_NEITHER, index))
         return false;
-    MCprocesses[index].pid = t_shell_pid;
+    OXTprocesses[index].pid = t_shell_pid;
     CheckProcesses();
 
     // The shell reads the command as it comes to each line of it, and what
     // it runs may write meanwhile
-    MCUnixOutput t_output;
-    bool t_success = MCUnixWriteAll(t_to_shell.GetWriteEnd(), *t_filename_sys, strlen(*t_filename_sys), t_from_shell.GetReadEnd(), t_output) &&
-                     MCUnixWriteAll(t_to_shell.GetWriteEnd(), "\n", 1, t_from_shell.GetReadEnd(), t_output);
+    OXTUnixOutput t_output;
+    bool t_success = OXTUnixWriteAll(t_to_shell.GetWriteEnd(), *t_filename_sys, strlen(*t_filename_sys), t_from_shell.GetReadEnd(), t_output) &&
+                     OXTUnixWriteAll(t_to_shell.GetWriteEnd(), "\n", 1, t_from_shell.GetReadEnd(), t_output);
     t_to_shell.CloseWriteEnd();
 
     bool t_stopped = false;
     if (t_success)
-        t_success = MCS_lnx_shellread(t_from_shell.GetReadEnd(), t_output, t_stopped) == IO_NORMAL;
+        t_success = OXTS_lnx_shellread(t_from_shell.GetReadEnd(), t_output, t_stopped) == IO_NORMAL;
     t_from_shell.CloseReadEnd();
 
     if (!t_success)
     {
-        MCeerror->add
+        OXTeerror->add
         (EE_SHELL_ABORT, 0, 0);
-        if (MCprocesses[index].pid != 0)
-            Kill(MCprocesses[index].pid, SIGKILL);
+        if (OXTprocesses[index].pid != 0)
+            Kill(OXTprocesses[index].pid, SIGKILL);
 
         // OXT-Beyond: Control-period stops the script here, as on Windows and
         // macOS. Any other goes on, with what the command has written.
@@ -196,7 +196,7 @@ bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_r
     byte_t *t_bytes = (byte_t *)t_output.Take(t_length);
     if (t_bytes == NULL)
         return false;
-    if (!MCDataCreateWithBytesAndRelease(t_bytes, t_length, r_data))
+    if (!OXTDataCreateWithBytesAndRelease(t_bytes, t_length, r_data))
         return false;
     if (!t_success)
         return true;
@@ -204,8 +204,8 @@ bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_r
     CheckProcesses();
 
     // SN-2015-02-09: [[ Bug 14441 ]] We want to avoid the waiting time
-    //  that MCScreen->wait can bring, and which was avoided in
-    //  MCPosixSystem::Shell
+    //  that OXTScreen->wait can bring, and which was avoided in
+    //  OXTPosixSystem::Shell
 #ifdef _SERVER
     // From HyperXTalk (Stam Kapetanakis, pull request #650): the exit
     // code of the child is kept. CheckProcesses, just above, has usually
@@ -218,7 +218,7 @@ bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_r
     // that followed was kill(0, SIGKILL), which killed the whole process
     // group, the server itself included. With a pid of 0 there is
     // nothing left to wait for, and neither call is made.
-    pid_t t_pid = MCprocesses[index].pid;
+    pid_t t_pid = OXTprocesses[index].pid;
     if (t_pid != 0)
     {
         int t_wait_stat = 0;
@@ -251,87 +251,87 @@ bool MCLinuxProcesses::Shell(MCStringRef p_filename, MCDataRef& r_data, int& r_r
         // Only a status this waitpid collected is stored; any other
         // answer leaves the exit code as CheckProcesses stored it.
         if (t_wait_result == t_pid)
-            MCprocesses[index].retcode = WEXITSTATUS(t_wait_stat);
+            OXTprocesses[index].retcode = WEXITSTATUS(t_wait_stat);
 
         // The child is gone, so its pid is forgotten: left in the table,
         // every later CheckProcesses would waitpid for a process that is
         // no longer a child.
-        MCprocesses[index].pid = 0;
+        OXTprocesses[index].pid = 0;
     }
 #else
 
-    if (MCprocesses[index].pid != 0)
+    if (OXTprocesses[index].pid != 0)
     {
         uint2 count = SHELL_COUNT;
         while (count--)
         {
-            if (MCprocesses.GetHost()->Wait(SHELL_INTERVAL, false))
+            if (OXTprocesses.GetHost()->Wait(SHELL_INTERVAL, false))
             {
-                if (MCprocesses[index].pid != 0)
-                    Kill(MCprocesses[index].pid, SIGKILL);
+                if (OXTprocesses[index].pid != 0)
+                    Kill(OXTprocesses[index].pid, SIGKILL);
                 // SN-2015-01-29: [[ Bug 14462 ]] Should return false, not true
                 return false;
             }
-            if (MCprocesses[index].pid == 0)
+            if (OXTprocesses[index].pid == 0)
                 break;
         }
-        if (MCprocesses[index].pid != 0)
+        if (OXTprocesses[index].pid != 0)
         {
             // (Not the code in the table: that is the one it ends with now,
             // as soon as its end is noticed)
-            Kill(MCprocesses[index].pid, SIGKILL);
+            Kill(OXTprocesses[index].pid, SIGKILL);
             r_retcode = -1;
             return true;
         }
     }
 #endif
 
-    r_retcode = MCprocesses[index].retcode;
+    r_retcode = OXTprocesses[index].retcode;
     return true;
 }
 
-void MCLinuxProcesses::CheckProcesses(void)
+void OXTLinuxProcesses::CheckProcesses(void)
 {
-    MCUnixCheckProcesses();
+    OXTUnixCheckProcesses();
 }
 
 // Starts p_name, a command line. With p_doc, p_name is a program, and p_doc the
 // one argument it gets.
-static bool start_program(MCNameRef p_name, MCStringRef p_doc, MCUnixPipe *x_input, MCUnixPipe *x_output, pid_t& r_pid)
+static bool start_program(OXTNameRef p_name, OXTStringRef p_doc, OXTUnixPipe *x_input, OXTUnixPipe *x_output, pid_t& r_pid)
 {
-    MCUnixProgram t_program;
+    OXTUnixProgram t_program;
     t_program.search_path = true;
 
     // OXT-Beyond: with a character that the system's encoding does not have,
     // this is a program that is not there. The engine ended.
-    MCAutoStringRefAsSysString t_name_sys;
-    if (!t_name_sys.Lock(MCNameGetString(p_name)))
-        return MCUnixStartProgramWithPipes(t_program, x_input, x_output, r_pid);
+    OXTAutoStringRefAsSysString t_name_sys;
+    if (!t_name_sys.Lock(OXTNameGetString(p_name)))
+        return OXTUnixStartProgramWithPipes(t_program, x_input, x_output, r_pid);
 
-    if (p_doc != NULL && MCStringGetNativeCharAtIndex(p_doc, 0) != '\0')
+    if (p_doc != NULL && OXTStringGetNativeCharAtIndex(p_doc, 0) != '\0')
     {
-        MCAutoStringRefAsSysString t_doc_sys;
+        OXTAutoStringRefAsSysString t_doc_sys;
         /* UNCHECKED */ t_doc_sys.Lock(p_doc);
 
         const char *t_arguments[] = { *t_name_sys, *t_doc_sys, NULL };
         t_program.path = t_arguments[0];
         t_program.arguments = (char *const *)t_arguments;
-        return MCUnixStartProgramWithPipes(t_program, x_input, x_output, r_pid);
+        return OXTUnixStartProgramWithPipes(t_program, x_input, x_output, r_pid);
     }
 
-    MCAutoPointer<char[]> t_line = strclone(*t_name_sys);
+    OXTAutoPointer<char[]> t_line = strclone(*t_name_sys);
     char **t_arguments;
     uint32_t t_count;
-    if (!MCUnixSplitCommandLine(*t_line, t_arguments, t_count))
+    if (!OXTUnixSplitCommandLine(*t_line, t_arguments, t_count))
         return false;
     t_program.path = t_arguments[0];
     t_program.arguments = t_arguments;
-    bool t_started = MCUnixStartProgramWithPipes(t_program, x_input, x_output, r_pid);
+    bool t_started = OXTUnixStartProgramWithPipes(t_program, x_input, x_output, r_pid);
     delete[] t_arguments;
     return t_started;
 }
 
-bool MCLinuxProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum_t p_mode, Boolean p_elevated)
+bool OXTLinuxProcesses::StartProcess(OXTNameRef p_name, OXTStringRef p_doc, intenum_t p_mode, Boolean p_elevated)
 {
     bool t_reading = p_mode == OM_READ || p_mode == OM_UPDATE;
     bool t_writing = p_mode == OM_APPEND || p_mode == OM_WRITE || p_mode == OM_UPDATE;
@@ -342,7 +342,7 @@ bool MCLinuxProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum
     pid_t t_pid;
     if (!p_elevated)
     {
-        MCUnixPipe t_input, t_output;
+        OXTUnixPipe t_input, t_output;
         if (!start_program(p_name, p_doc, t_writing ? &t_input : NULL, t_reading ? &t_output : NULL, t_pid))
             return false;
         t_to_program = t_input.TakeWriteEnd();
@@ -350,11 +350,11 @@ bool MCLinuxProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum
     }
     else
     {
-        extern bool MCSystemOpenElevatedProcess(MCStringRef p_command, int32_t& r_pid, int32_t& r_input_fd, int32_t& r_output_fd);
-        if (!MCSystemOpenElevatedProcess(MCNameGetString(p_name), t_pid, t_from_program, t_to_program))
+        extern bool OXTSystemOpenElevatedProcess(OXTStringRef p_command, int32_t& r_pid, int32_t& r_input_fd, int32_t& r_output_fd);
+        if (!OXTSystemOpenElevatedProcess(OXTNameGetString(p_name), t_pid, t_from_program, t_to_program))
             return false;
-        MCUnixSetCloseOnExec(t_from_program);
-        MCUnixSetCloseOnExec(t_to_program);
+        OXTUnixSetCloseOnExec(t_from_program);
+        OXTUnixSetCloseOnExec(t_to_program);
         if (!t_reading)
             close(t_from_program);
         if (!t_writing)
@@ -362,30 +362,30 @@ bool MCLinuxProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum
     }
 
     uindex_t index;
-    if (!MCprocesses.Add(p_name, (Open_mode)p_mode, index))
+    if (!OXTprocesses.Add(p_name, (Open_mode)p_mode, index))
         return false;
     // (-1 when there could be no process: it is in the list all the same, as
     // one that has ended)
-    MCprocesses[index].pid = t_pid == -1 ? 0 : t_pid;
+    OXTprocesses[index].pid = t_pid == -1 ? 0 : t_pid;
     CheckProcesses();
 
     if (t_reading)
     {
-        MCS_lnx_nodelay(t_from_program);
-        MCprocesses[index].ihandle = OpenFd(t_from_program, kMCOpenFileModeRead);
+        OXTS_lnx_nodelay(t_from_program);
+        OXTprocesses[index].ihandle = OpenFd(t_from_program, kOXTOpenFileModeRead);
     }
     if (t_writing)
-        MCprocesses[index].ohandle = OpenFd(t_to_program, kMCOpenFileModeWrite);
+        OXTprocesses[index].ohandle = OpenFd(t_to_program, kOXTOpenFileModeWrite);
 
     return t_pid != -1;
 }
 
-void MCLinuxProcesses::CloseProcess(uint2 p_index)
+void OXTLinuxProcesses::CloseProcess(uint2 p_index)
 {
-    MCUnixCloseProcess(p_index);
+    OXTUnixCloseProcess(p_index);
 }
 
-void MCLinuxProcesses::Kill(int4 p_pid, int4 p_sig)
+void OXTLinuxProcesses::Kill(int4 p_pid, int4 p_sig)
 {
     // A process that has ended has the ID 0 here. To kill() that is every
     // process of the engine's group, the engine itself among them; a number
@@ -396,14 +396,14 @@ void MCLinuxProcesses::Kill(int4 p_pid, int4 p_sig)
     kill(p_pid, p_sig);
 }
 
-void MCLinuxProcesses::KillAll(void)
+void OXTLinuxProcesses::KillAll(void)
 {
-    MCUnixKillAllProcesses();
+    OXTUnixKillAllProcesses();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLinuxProcesses::SetEnv(MCStringRef p_name, MCStringRef p_value)
+void OXTLinuxProcesses::SetEnv(OXTStringRef p_name, OXTStringRef p_value)
 {
 #ifdef NOSETENV
     char *dptr = new (nothrow) char[strlen(p_name) + strlen(p_value) + 2];
@@ -413,7 +413,7 @@ void MCLinuxProcesses::SetEnv(MCStringRef p_name, MCStringRef p_value)
     // OXT-Beyond: with a character that the system's encoding does not
     // have (a Chinese one, where that is ISO-8859-1) nothing is set, and
     // GetEnv below has no such variable. The engine ended.
-    MCAutoStringRefAsSysString t_name, t_value;
+    OXTAutoStringRefAsSysString t_name, t_value;
     if (!t_name.Lock(p_name))
         return;
     if (p_value == nil)
@@ -423,9 +423,9 @@ void MCLinuxProcesses::SetEnv(MCStringRef p_name, MCStringRef p_value)
 #endif
 }
 
-bool MCLinuxProcesses::GetEnv(MCStringRef p_name, MCStringRef& r_value)
+bool OXTLinuxProcesses::GetEnv(OXTStringRef p_name, OXTStringRef& r_value)
 {
-    MCAutoStringRefAsSysString t_name;
+    OXTAutoStringRefAsSysString t_name;
     if (!t_name.Lock(p_name))
         return false;
 
@@ -435,5 +435,5 @@ bool MCLinuxProcesses::GetEnv(MCStringRef p_name, MCStringRef& r_value)
     // was unset
     // OXT-Beyond: a value that is no text in the system's encoding was as
     // none, and $_GET empty for a page whose address had such bytes
-    return t_env_value != nil && MCStringCreateWithSysStringLossy(t_env_value, r_value);
+    return t_env_value != nil && OXTStringCreateWithSysStringLossy(t_env_value, r_value);
 }

@@ -14,15 +14,15 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_SCROLL_MESSAGES__
-#define __MC_SCROLL_MESSAGES__
+#ifndef __OXT_SCROLL_MESSAGES__
+#define __OXT_SCROLL_MESSAGES__
 
 // When scrollbarDrag is sent. A field or a group also scrolls because the engine changes it:
 // its text gets shorter, or what is selected has to be seen. A handler of the message can do
 // anything, as delete or close it, or change its text, and what changes a field has more to
 // do with the text after it has scrolled. So the message waits until that is done.
 //
-// Any other message sends those that wait first (MCObject::message does that), so that all
+// Any other message sends those that wait first (OXTObject::message does that), so that all
 // come in the order in which things have happened, and what a handler does itself does not
 // wait for the end of what has sent its message.
 //
@@ -32,34 +32,34 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // The control has scrolled to there. (An error of a handler is only told of when it is sent
 // at once)
-Exec_stat MCScrollMessagesScrolled(MCControl *p_control, int4 p_where);
+Exec_stat OXTScrollMessagesScrolled(OXTControl *p_control, int4 p_where);
 
 // While there is one of these, the messages wait. The last one to go sends them.
-class MCScrollMessagesWait
+class OXTScrollMessagesWait
 {
 public:
-	MCScrollMessagesWait(void);
-	~MCScrollMessagesWait(void);
+	OXTScrollMessagesWait(void);
+	~OXTScrollMessagesWait(void);
 
 private:
-	MCScrollMessagesWait(const MCScrollMessagesWait&);
-	MCScrollMessagesWait& operator=(const MCScrollMessagesWait&);
+	OXTScrollMessagesWait(const OXTScrollMessagesWait&);
+	OXTScrollMessagesWait& operator=(const OXTScrollMessagesWait&);
 };
 
 // Whether there are some, and send them
-bool MCScrollMessagesAreWaiting(void);
-void MCScrollMessagesSend(void);
+bool OXTScrollMessagesAreWaiting(void);
+void OXTScrollMessagesSend(void);
 
 // While there is one of these, which is while a handler runs, they do not wait
-class MCScrollMessagesDoNotWait
+class OXTScrollMessagesDoNotWait
 {
 public:
-	MCScrollMessagesDoNotWait(void);
-	~MCScrollMessagesDoNotWait(void);
+	OXTScrollMessagesDoNotWait(void);
+	~OXTScrollMessagesDoNotWait(void);
 
 private:
-	MCScrollMessagesDoNotWait(const MCScrollMessagesDoNotWait&);
-	MCScrollMessagesDoNotWait& operator=(const MCScrollMessagesDoNotWait&);
+	OXTScrollMessagesDoNotWait(const OXTScrollMessagesDoNotWait&);
+	OXTScrollMessagesDoNotWait& operator=(const OXTScrollMessagesDoNotWait&);
 
 	uindex_t m_waits;
 };

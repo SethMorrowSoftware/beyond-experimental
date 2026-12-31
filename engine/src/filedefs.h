@@ -75,7 +75,7 @@ enum Object_type {
     OT_MAGNIFY,
     OT_COLORS,
     OT_GRAPHIC,
-    OT_MCEPS,
+    OT_OXTEPS,
     OT_AUDIO_CLIP,
     OT_VIDEO_CLIP,
     OT_ENCRYPT_STACK,
@@ -102,21 +102,21 @@ enum Object_type {
 #define BIONB_TESTWRITE    (1UL << 2)
 #define BOONB_TESTCONNECT    (1UL << 3)
 
-struct MCSystemFileHandle;
+struct OXTSystemFileHandle;
 
-typedef MCSystemFileHandle * IO_handle;
+typedef OXTSystemFileHandle * IO_handle;
 typedef struct _Streamnode
 {
-	MCNameRef name;
+	OXTNameRef name;
 	Open_mode mode;
     Encoding_type encoding;
 	IO_handle ihandle;
 	IO_handle ohandle;
 	int4 pid;
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-	MCWinSysHandle phandle;  //process handle
+	OXTWinSysHandle phandle;  //process handle
 #elif defined(_MAC_DESKTOP) || defined(_MAC_SERVER)
-	MCMacProcessSerialNumber sn;
+	OXTMacProcessSerialNumber sn;
 #endif
     int4 retcode;
 	// OXT-Beyond: true once a read from this process, after it ended, has

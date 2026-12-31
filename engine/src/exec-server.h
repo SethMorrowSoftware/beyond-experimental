@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_SERVER__
-#define __MC_EXEC_SERVER__
+#ifndef __OXT_EXEC_SERVER__
+#define __OXT_EXEC_SERVER__
 
 // What a page of a server says and is asked.
 
@@ -29,47 +29,47 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCExecEnumTypeInfo *kMCServerErrorModeTypeInfo;
-extern MCExecEnumTypeInfo *kMCServerOutputLineEndingsTypeInfo;
-extern MCExecEnumTypeInfo *kMCServerOutputTextEncodingTypeInfo;
-extern MCExecEnumTypeInfo *kMCServerSessionCookieSameSiteTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTServerErrorModeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTServerOutputLineEndingsTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTServerOutputTextEncodingTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTServerSessionCookieSameSiteTypeInfo;
 
-void MCServerExecPutHeader(MCExecContext& ctxt, MCStringRef value, bool as_new);
-void MCServerExecPutBinaryOutput(MCExecContext& ctxt, MCDataRef value);
-void MCServerExecPutContent(MCExecContext& ctxt, MCStringRef value);
-void MCServerExecPutContentUnicode(MCExecContext& ctxt, MCDataRef value);
-void MCServerExecPutMarkup(MCExecContext& ctxt, MCStringRef value);
-void MCServerExecPutMarkupUnicode(MCExecContext& ctxt, MCDataRef value);
-void MCServerExecPutCookie(MCExecContext& ctxt, MCStringRef name, MCStringRef value, uinteger_t expires, MCStringRef path, MCStringRef domain, bool is_secure, bool http_only);
+void OXTServerExecPutHeader(OXTExecContext& ctxt, OXTStringRef value, bool as_new);
+void OXTServerExecPutBinaryOutput(OXTExecContext& ctxt, OXTDataRef value);
+void OXTServerExecPutContent(OXTExecContext& ctxt, OXTStringRef value);
+void OXTServerExecPutContentUnicode(OXTExecContext& ctxt, OXTDataRef value);
+void OXTServerExecPutMarkup(OXTExecContext& ctxt, OXTStringRef value);
+void OXTServerExecPutMarkupUnicode(OXTExecContext& ctxt, OXTDataRef value);
+void OXTServerExecPutCookie(OXTExecContext& ctxt, OXTStringRef name, OXTStringRef value, uinteger_t expires, OXTStringRef path, OXTStringRef domain, bool is_secure, bool http_only);
 
-void MCServerExecDeleteSession(MCExecContext& ctxt);
-void MCServerExecStartSession(MCExecContext& ctxt);
-void MCServerExecStopSession(MCExecContext& ctxt);
+void OXTServerExecDeleteSession(OXTExecContext& ctxt);
+void OXTServerExecStartSession(OXTExecContext& ctxt);
+void OXTServerExecStopSession(OXTExecContext& ctxt);
 
-void MCServerExecInclude(MCExecContext& ctxt, MCStringRef filename, bool is_require);
-void MCServerExecEcho(MCExecContext& ctxt, MCStringRef data);
+void OXTServerExecInclude(OXTExecContext& ctxt, OXTStringRef filename, bool is_require);
+void OXTServerExecEcho(OXTExecContext& ctxt, OXTStringRef data);
 
-void MCServerGetErrorMode(MCExecContext& ctxt, intenum_t& r_value);
-void MCServerSetErrorMode(MCExecContext& ctxt, intenum_t p_value);
-void MCServerGetOutputLineEnding(MCExecContext& ctxt, intenum_t& r_value);
-void MCServerSetOutputLineEnding(MCExecContext& ctxt, intenum_t p_value);
-void MCServerGetOutputTextEncoding(MCExecContext& ctxt, intenum_t& r_value);
-void MCServerSetOutputTextEncoding(MCExecContext& ctxt, intenum_t p_value);
-void MCServerGetSessionSavePath(MCExecContext& ctxt, MCStringRef &r_value);
-void MCServerSetSessionSavePath(MCExecContext& ctxt, MCStringRef p_value);
-void MCServerGetSessionLifetime(MCExecContext& ctxt, uinteger_t& r_value);
-void MCServerSetSessionLifetime(MCExecContext& ctxt, uinteger_t p_value);
-void MCServerGetSessionCookieName(MCExecContext& ctxt, MCStringRef &r_value);
-void MCServerSetSessionCookieName(MCExecContext& ctxt, MCStringRef p_value);
-void MCServerGetSessionId(MCExecContext& ctxt, MCStringRef &r_value);
-void MCServerSetSessionId(MCExecContext& ctxt, MCStringRef p_value);
-void MCServerGetSessionCookieSecure(MCExecContext& ctxt, bool& r_value);
-void MCServerSetSessionCookieSecure(MCExecContext& ctxt, bool p_value);
-void MCServerGetSessionCookieSameSite(MCExecContext& ctxt, intenum_t& r_value);
-void MCServerSetSessionCookieSameSite(MCExecContext& ctxt, intenum_t p_value);
-void MCServerGetSessionStrictMode(MCExecContext& ctxt, bool& r_value);
-void MCServerSetSessionStrictMode(MCExecContext& ctxt, bool p_value);
+void OXTServerGetErrorMode(OXTExecContext& ctxt, intenum_t& r_value);
+void OXTServerSetErrorMode(OXTExecContext& ctxt, intenum_t p_value);
+void OXTServerGetOutputLineEnding(OXTExecContext& ctxt, intenum_t& r_value);
+void OXTServerSetOutputLineEnding(OXTExecContext& ctxt, intenum_t p_value);
+void OXTServerGetOutputTextEncoding(OXTExecContext& ctxt, intenum_t& r_value);
+void OXTServerSetOutputTextEncoding(OXTExecContext& ctxt, intenum_t p_value);
+void OXTServerGetSessionSavePath(OXTExecContext& ctxt, OXTStringRef &r_value);
+void OXTServerSetSessionSavePath(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTServerGetSessionLifetime(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTServerSetSessionLifetime(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTServerGetSessionCookieName(OXTExecContext& ctxt, OXTStringRef &r_value);
+void OXTServerSetSessionCookieName(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTServerGetSessionId(OXTExecContext& ctxt, OXTStringRef &r_value);
+void OXTServerSetSessionId(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTServerGetSessionCookieSecure(OXTExecContext& ctxt, bool& r_value);
+void OXTServerSetSessionCookieSecure(OXTExecContext& ctxt, bool p_value);
+void OXTServerGetSessionCookieSameSite(OXTExecContext& ctxt, intenum_t& r_value);
+void OXTServerSetSessionCookieSameSite(OXTExecContext& ctxt, intenum_t p_value);
+void OXTServerGetSessionStrictMode(OXTExecContext& ctxt, bool& r_value);
+void OXTServerSetSessionStrictMode(OXTExecContext& ctxt, bool p_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_SERVER__
+#endif // __OXT_EXEC_SERVER__

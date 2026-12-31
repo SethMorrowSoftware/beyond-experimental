@@ -54,10 +54,10 @@ class process_table : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 		// (its files, and what looks which processes have ended)
-		if (MCsystem == nil)
-			MCS_preinit();
+		if (OXTsystem == nil)
+			OXTS_preinit();
 		m_a = Name("a");
 		m_b = Name("b");
 		m_c = Name("c");
@@ -65,22 +65,22 @@ protected:
 
 	void TearDown() override
 	{
-		MCprocesses.Clear();
-		MCValueRelease(m_a);
-		MCValueRelease(m_b);
-		MCValueRelease(m_c);
-		MCFinalize();
+		OXTprocesses.Clear();
+		OXTValueRelease(m_a);
+		OXTValueRelease(m_b);
+		OXTValueRelease(m_c);
+		OXTFinalize();
 	}
 
-	static MCNameRef Name(const char *p_name)
+	static OXTNameRef Name(const char *p_name)
 	{
-		MCNameRef t_name = nullptr;
-		EXPECT_TRUE(MCNameCreateWithNativeChars((const char_t *)p_name, strlen(p_name), t_name));
+		OXTNameRef t_name = nullptr;
+		EXPECT_TRUE(OXTNameCreateWithNativeChars((const char_t *)p_name, strlen(p_name), t_name));
 		return t_name;
 	}
 
 	// Adds a process that has the ID p_pid
-	static uindex_t Add(MCProcessTable& x_table, MCNameRef p_name, int4 p_pid)
+	static uindex_t Add(OXTProcessTable& x_table, OXTNameRef p_name, int4 p_pid)
 	{
 		uindex_t t_index = UINDEX_MAX;
 		EXPECT_TRUE(x_table.Add(p_name, OM_UPDATE, t_index));
@@ -89,22 +89,22 @@ protected:
 	}
 
 	// "a1 b2 c3" for a table of those names and IDs
-	static std::string Contents(MCProcessTable& p_table)
+	static std::string Contents(OXTProcessTable& p_table)
 	{
 		std::string t_contents;
 		for (uindex_t i = 0; i < p_table.GetCount(); i++)
 		{
 			if (i > 0)
 				t_contents += ' ';
-			t_contents += MCStringGetCString(MCNameGetString(p_table[i].name));
+			t_contents += OXTStringGetCString(OXTNameGetString(p_table[i].name));
 			t_contents += std::to_string(p_table[i].pid);
 		}
 		return t_contents;
 	}
 
-	MCNameRef m_a = nullptr;
-	MCNameRef m_b = nullptr;
-	MCNameRef m_c = nullptr;
+	OXTNameRef m_a = nullptr;
+	OXTNameRef m_b = nullptr;
+	OXTNameRef m_c = nullptr;
 };
 
 } // namespace
@@ -113,7 +113,7 @@ protected:
 
 TEST_F(process_table, a_new_one_has_nothing)
 {
-	MCProcessTable t_table;
+	OXTProcessTable t_table;
 	EXPECT_EQ(t_table.GetCount(), 0u);
 	uindex_t t_index;
 	EXPECT_FALSE(t_table.Find(m_a, t_index));
@@ -124,7 +124,7 @@ TEST_F(process_table, a_new_one_has_nothing)
 
 TEST_F(process_table, add)
 {
-	MCProcessTable t_table;
+	OXTProcessTable t_table;
 	uindex_t t_index = 10;
 	ASSERT_TRUE(t_table.Add(m_a, OM_READ, t_index));
 	EXPECT_EQ(t_index, 0u);
@@ -144,7 +144,7 @@ TEST_F(process_table, add)
 // was once listed with the ID of another.)
 TEST_F(process_table, a_new_process_has_not_been_started)
 {
-	MCProcessTable t_table;
+	OXTProcessTable t_table;
 	for (int i = 0; i < 20; i++)
 	{
 		uindex_t t_index;
@@ -173,7 +173,7 @@ TEST_F(process_table, a_new_process_has_not_been_started)
 
 TEST_F(process_table, remove_keeps_the_order)
 {
-	MCProcessTable t_table;
+	OXTProcessTable t_table;
 	Add(t_table, m_a, 1);
 	Add(t_table, m_b, 2);
 	Add(t_table, m_c, 3);
@@ -199,8 +199,8 @@ TEST_F(process_table, remove_keeps_the_order)
 // Two processes can have one name: scripts then get the later one
 TEST_F(process_table, find)
 {
-	MCNameRef t_capital = Name("B");
-	MCProcessTable t_table;
+	OXTNameRef t_capital = Name("B");
+	OXTProcessTable t_table;
 	Add(t_table, m_a, 1);
 	Add(t_table, m_b, 2);
 	Add(t_table, m_a, 3);
@@ -218,26 +218,26 @@ TEST_F(process_table, find)
 	EXPECT_EQ(t_index, 0u);
 	t_table.Clear();
 	EXPECT_FALSE(t_table.Find(m_a, t_index));
-	MCValueRelease(t_capital);
+	OXTValueRelease(t_capital);
 }
 
 TEST_F(process_table, holds_the_names)
 {
-	uindex_t t_a = MCValueGetRetainCount(m_a);
-	uindex_t t_b = MCValueGetRetainCount(m_b);
+	uindex_t t_a = OXTValueGetRetainCount(m_a);
+	uindex_t t_b = OXTValueGetRetainCount(m_b);
 
-	MCProcessTable t_table;
+	OXTProcessTable t_table;
 	Add(t_table, m_a, 1);
 	Add(t_table, m_b, 2);
 	Add(t_table, m_a, 3);
-	EXPECT_EQ(MCValueGetRetainCount(m_a), t_a + 2);
-	EXPECT_EQ(MCValueGetRetainCount(m_b), t_b + 1);
+	EXPECT_EQ(OXTValueGetRetainCount(m_a), t_a + 2);
+	EXPECT_EQ(OXTValueGetRetainCount(m_b), t_b + 1);
 	t_table.Remove(0);
-	EXPECT_EQ(MCValueGetRetainCount(m_a), t_a + 1);
-	EXPECT_EQ(MCValueGetRetainCount(m_b), t_b + 1);
+	EXPECT_EQ(OXTValueGetRetainCount(m_a), t_a + 1);
+	EXPECT_EQ(OXTValueGetRetainCount(m_b), t_b + 1);
 	t_table.Clear();
-	EXPECT_EQ(MCValueGetRetainCount(m_a), t_a);
-	EXPECT_EQ(MCValueGetRetainCount(m_b), t_b);
+	EXPECT_EQ(OXTValueGetRetainCount(m_a), t_a);
+	EXPECT_EQ(OXTValueGetRetainCount(m_b), t_b);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -248,14 +248,14 @@ namespace
 {
 
 // Starts "/bin/sh -c <script>"
-pid_t StartScript(const char *p_script, MCUnixPipe *x_input = nullptr, MCUnixPipe *x_output = nullptr)
+pid_t StartScript(const char *p_script, OXTUnixPipe *x_input = nullptr, OXTUnixPipe *x_output = nullptr)
 {
 	const char *t_arguments[] = { "/bin/sh", "-c", p_script, nullptr };
-	MCUnixProgram t_program;
+	OXTUnixProgram t_program;
 	t_program.path = t_arguments[0];
 	t_program.arguments = (char *const *)t_arguments;
 	pid_t t_pid = -1;
-	EXPECT_TRUE(MCUnixStartProgramWithPipes(t_program, x_input, x_output, t_pid));
+	EXPECT_TRUE(OXTUnixStartProgramWithPipes(t_program, x_input, x_output, t_pid));
 	EXPECT_GT(t_pid, 0);
 	return t_pid;
 }
@@ -320,15 +320,15 @@ void SetTimer(int p_microseconds)
 void Tick(int)
 {
 	s_ticks++;
-	if (MCprocesses.PutOffCheck())
+	if (OXTprocesses.PutOffCheck())
 		s_ticks_in_a_change++;
 	else
-		for (uindex_t i = 0; i < MCprocesses.GetCount(); i++)
+		for (uindex_t i = 0; i < OXTprocesses.GetCount(); i++)
 		{
-			const Streamnode& t_process = MCprocesses[i];
+			const Streamnode& t_process = OXTprocesses[i];
 			if (t_process.name == nullptr || t_process.mode != OM_UPDATE ||
-				(i > 0 && t_process.retcode <= MCprocesses[i - 1].retcode &&
-				 !(t_process.retcode == 0 && i == MCprocesses.GetCount() - 1)))
+				(i > 0 && t_process.retcode <= OXTprocesses[i - 1].retcode &&
+				 !(t_process.retcode == 0 && i == OXTprocesses.GetCount() - 1)))
 				s_faults++;
 		}
 }
@@ -340,20 +340,20 @@ TEST_F(process_table, check)
 	pid_t t_ended = StartScript("exit 7");
 	pid_t t_running = StartScript("exec sleep 60");
 	pid_t t_other = StartScript("exit 8");
-	Add(MCprocesses, m_a, t_ended);
-	Add(MCprocesses, m_b, t_running);
+	Add(OXTprocesses, m_a, t_ended);
+	Add(OXTprocesses, m_b, t_running);
 	// (what a process that could not be started has)
-	Add(MCprocesses, m_c, 0);
-	Add(MCprocesses, m_c, -1);
+	Add(OXTprocesses, m_c, 0);
+	Add(OXTprocesses, m_c, -1);
 	WaitUntilEnded(t_ended);
 	WaitUntilEnded(t_other);
 
-	MCS_checkprocesses();
-	EXPECT_EQ(MCprocesses[0].pid, 0);
-	EXPECT_EQ(MCprocesses[0].retcode, 7);
-	EXPECT_EQ(MCprocesses[1].pid, t_running);
-	EXPECT_EQ(MCprocesses[2].pid, 0);
-	EXPECT_EQ(MCprocesses[3].pid, -1);
+	OXTS_checkprocesses();
+	EXPECT_EQ(OXTprocesses[0].pid, 0);
+	EXPECT_EQ(OXTprocesses[0].retcode, 7);
+	EXPECT_EQ(OXTprocesses[1].pid, t_running);
+	EXPECT_EQ(OXTprocesses[2].pid, 0);
+	EXPECT_EQ(OXTprocesses[3].pid, -1);
 	EXPECT_FALSE(IsThere(t_ended));
 
 	// The end of a process that the engine does not know is still to be told
@@ -363,68 +363,68 @@ TEST_F(process_table, check)
 
 	kill(t_running, SIGKILL);
 	WaitUntilEnded(t_running);
-	MCS_checkprocesses();
-	EXPECT_EQ(MCprocesses[1].pid, 0);
+	OXTS_checkprocesses();
+	EXPECT_EQ(OXTprocesses[1].pid, 0);
 }
 
 // What a process has written can be read after it has ended
 TEST_F(process_table, output_after_the_end)
 {
-	MCUnixPipe t_output;
+	OXTUnixPipe t_output;
 	pid_t t_pid = StartScript("echo late", nullptr, &t_output);
-	Add(MCprocesses, m_a, t_pid);
-	MCprocesses[0].ihandle = MCsystem->OpenFd(t_output.TakeReadEnd(), kMCOpenFileModeRead);
+	Add(OXTprocesses, m_a, t_pid);
+	OXTprocesses[0].ihandle = OXTsystem->OpenFd(t_output.TakeReadEnd(), kOXTOpenFileModeRead);
 	WaitUntilEnded(t_pid);
-	MCS_checkprocesses();
-	EXPECT_EQ(MCprocesses[0].pid, 0);
+	OXTS_checkprocesses();
+	EXPECT_EQ(OXTprocesses[0].pid, 0);
 
 	char t_bytes[6] = "";
 	uint32_t t_read = 0;
-	MCprocesses[0].ihandle->Read(t_bytes, 5, t_read);
+	OXTprocesses[0].ihandle->Read(t_bytes, 5, t_read);
 	EXPECT_EQ(t_read, 5u);
 	EXPECT_STREQ(t_bytes, "late\n");
-	MCUnixCloseProcess(0);
+	OXTUnixCloseProcess(0);
 }
 
 TEST_F(process_table, close)
 {
-	MCUnixPipe t_input, t_output;
+	OXTUnixPipe t_input, t_output;
 	// (it ends when its input does)
 	pid_t t_pid = StartScript("exec cat", &t_input, &t_output);
-	Add(MCprocesses, m_a, t_pid);
-	MCprocesses[0].ihandle = MCsystem->OpenFd(t_output.TakeReadEnd(), kMCOpenFileModeRead);
-	MCprocesses[0].ohandle = MCsystem->OpenFd(t_input.TakeWriteEnd(), kMCOpenFileModeWrite);
+	Add(OXTprocesses, m_a, t_pid);
+	OXTprocesses[0].ihandle = OXTsystem->OpenFd(t_output.TakeReadEnd(), kOXTOpenFileModeRead);
+	OXTprocesses[0].ohandle = OXTsystem->OpenFd(t_input.TakeWriteEnd(), kOXTOpenFileModeWrite);
 
-	MCUnixCloseProcess(0);
-	ASSERT_EQ(MCprocesses.GetCount(), 1u);
-	EXPECT_EQ(MCprocesses[0].ihandle, nullptr);
-	EXPECT_EQ(MCprocesses[0].ohandle, nullptr);
-	EXPECT_EQ(MCprocesses[0].mode, OM_NEITHER);
-	EXPECT_EQ(MCprocesses[0].pid, t_pid);
+	OXTUnixCloseProcess(0);
+	ASSERT_EQ(OXTprocesses.GetCount(), 1u);
+	EXPECT_EQ(OXTprocesses[0].ihandle, nullptr);
+	EXPECT_EQ(OXTprocesses[0].ohandle, nullptr);
+	EXPECT_EQ(OXTprocesses[0].mode, OM_NEITHER);
+	EXPECT_EQ(OXTprocesses[0].pid, t_pid);
 
 	WaitUntilEnded(t_pid);
-	MCS_checkprocesses();
-	EXPECT_EQ(MCprocesses[0].pid, 0);
-	EXPECT_EQ(MCprocesses[0].retcode, 0);
+	OXTS_checkprocesses();
+	EXPECT_EQ(OXTprocesses[0].pid, 0);
+	EXPECT_EQ(OXTprocesses[0].retcode, 0);
 	// (and again, with nothing left to close)
-	MCUnixCloseProcess(0);
+	OXTUnixCloseProcess(0);
 }
 
 TEST_F(process_table, kill_all)
 {
 	KeepSignalHandler t_keep(SIGCHLD);
-	uindex_t t_names = MCValueGetRetainCount(m_a);
+	uindex_t t_names = OXTValueGetRetainCount(m_a);
 
-	MCUnixPipe t_output;
+	OXTUnixPipe t_output;
 	pid_t t_open = StartScript("exec sleep 60", nullptr, &t_output);
 	pid_t t_closed = StartScript("exec sleep 60");
-	Add(MCprocesses, m_a, t_open);
-	MCprocesses[0].ihandle = MCsystem->OpenFd(t_output.TakeReadEnd(), kMCOpenFileModeRead);
-	Add(MCprocesses, m_a, t_closed);
+	Add(OXTprocesses, m_a, t_open);
+	OXTprocesses[0].ihandle = OXTsystem->OpenFd(t_output.TakeReadEnd(), kOXTOpenFileModeRead);
+	Add(OXTprocesses, m_a, t_closed);
 
-	MCUnixKillAllProcesses();
-	EXPECT_EQ(MCprocesses.GetCount(), 0u);
-	EXPECT_EQ(MCValueGetRetainCount(m_a), t_names);
+	OXTUnixKillAllProcesses();
+	EXPECT_EQ(OXTprocesses.GetCount(), 0u);
+	EXPECT_EQ(OXTValueGetRetainCount(m_a), t_names);
 	EXPECT_FALSE(IsThere(t_open));
 	// (the engine leaves those alone that it no longer talks to)
 	EXPECT_TRUE(IsThere(t_closed));
@@ -436,47 +436,47 @@ TEST_F(process_table, kill_all)
 TEST_F(process_table, kill_after_a_crash)
 {
 	KeepSignalHandler t_keep(SIGCHLD);
-	uindex_t t_names = MCValueGetRetainCount(m_a);
+	uindex_t t_names = OXTValueGetRetainCount(m_a);
 
-	MCUnixPipe t_output;
+	OXTUnixPipe t_output;
 	pid_t t_open = StartScript("exec sleep 60", nullptr, &t_output);
 	pid_t t_closed = StartScript("exec sleep 60");
-	Add(MCprocesses, m_a, t_open);
-	MCprocesses[0].ihandle = MCsystem->OpenFd(t_output.TakeReadEnd(), kMCOpenFileModeRead);
-	Add(MCprocesses, m_a, t_closed);
+	Add(OXTprocesses, m_a, t_open);
+	OXTprocesses[0].ihandle = OXTsystem->OpenFd(t_output.TakeReadEnd(), kOXTOpenFileModeRead);
+	Add(OXTprocesses, m_a, t_closed);
 
-	MCUnixKillProcessesAfterCrash();
-	EXPECT_EQ(MCprocesses.GetCount(), 2u);
-	EXPECT_EQ(MCValueGetRetainCount(m_a), t_names + 2);
+	OXTUnixKillProcessesAfterCrash();
+	EXPECT_EQ(OXTprocesses.GetCount(), 2u);
+	EXPECT_EQ(OXTValueGetRetainCount(m_a), t_names + 2);
 	EXPECT_FALSE(IsThere(t_open));
 	EXPECT_TRUE(IsThere(t_closed));
 	kill(t_closed, SIGKILL);
 	waitpid(t_closed, nullptr, 0);
-	MCUnixCloseProcess(0);
+	OXTUnixCloseProcess(0);
 }
 
 // To kill(), the ID 0 is every process of its group: were it given that, this
 // test's child would end by a signal (it has a group of its own for that)
 TEST_F(process_table, kill_all_without_an_id)
 {
-	MCUnixPipe t_output;
+	OXTUnixPipe t_output;
 	pid_t t_program = StartScript("exit 0", nullptr, &t_output);
 	waitpid(t_program, nullptr, 0);
-	Add(MCprocesses, m_a, 0);
-	MCprocesses[0].ihandle = MCsystem->OpenFd(t_output.TakeReadEnd(), kMCOpenFileModeRead);
+	Add(OXTprocesses, m_a, 0);
+	OXTprocesses[0].ihandle = OXTsystem->OpenFd(t_output.TakeReadEnd(), kOXTOpenFileModeRead);
 
 	pid_t t_child = fork();
 	if (t_child == 0)
 	{
 		if (setsid() == -1)
 			_exit(2);
-		MCUnixKillProcessesAfterCrash();
+		OXTUnixKillProcessesAfterCrash();
 		_exit(0);
 	}
 	int t_status = -1;
 	ASSERT_EQ(waitpid(t_child, &t_status, 0), t_child);
 	EXPECT_EQ(t_status, 0);
-	MCUnixCloseProcess(0);
+	OXTUnixCloseProcess(0);
 }
 
 // Signals come at any time. The table is whole whenever their handler gets to
@@ -485,13 +485,13 @@ TEST_F(process_table, signals_in_a_change)
 {
 	pid_t t_ended = StartScript("exit 7");
 	WaitUntilEnded(t_ended);
-	Add(MCprocesses, m_a, t_ended);
+	Add(OXTprocesses, m_a, t_ended);
 
 	// (with this many it takes some time to change the table)
 	const uindex_t kCount = 2000;
 	int4 t_number = 1000;
 	for (uindex_t i = 0; i < kCount; i++)
-		MCprocesses[Add(MCprocesses, m_b, 0)].retcode = t_number++;
+		OXTprocesses[Add(OXTprocesses, m_b, 0)].retcode = t_number++;
 
 	KeepSignalHandler t_keep(SIGALRM);
 	struct sigaction t_action;
@@ -513,19 +513,19 @@ TEST_F(process_table, signals_in_a_change)
 			t_asked_for++;
 			SetTimer(20 + t_asked_for % 50 * 20);
 		}
-		MCprocesses[Add(MCprocesses, m_b, 0)].retcode = t_number++;
-		MCprocesses.Remove(1 + t_number % 100);
+		OXTprocesses[Add(OXTprocesses, m_b, 0)].retcode = t_number++;
+		OXTprocesses.Remove(1 + t_number % 100);
 	}
 	signal(SIGALRM, SIG_IGN);
 	SetTimer(0);
 
 	EXPECT_EQ(s_faults, 0);
 	EXPECT_GE(s_ticks_in_a_change, 20);
-	EXPECT_EQ(MCprocesses.GetCount(), kCount + 1);
+	EXPECT_EQ(OXTprocesses.GetCount(), kCount + 1);
 
 	// (nothing else has looked for processes that have ended)
-	EXPECT_EQ(MCprocesses[0].pid, 0);
-	EXPECT_EQ(MCprocesses[0].retcode, 7);
+	EXPECT_EQ(OXTprocesses[0].pid, 0);
+	EXPECT_EQ(OXTprocesses[0].retcode, 7);
 }
 
 #endif

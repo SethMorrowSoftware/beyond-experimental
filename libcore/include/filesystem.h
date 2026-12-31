@@ -14,43 +14,47 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_FILESYSTEM__
-#define __MC_FILESYSTEM__
+/* Modified from LiveCode Community. This copy, OpenXTalk-Beyond's
+   (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
+   Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_CORE__
+#ifndef __OXT_FILESYSTEM__
+#define __OXT_FILESYSTEM__
+
+#ifndef __OXT_CORE__
 #include "core.h"
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCFileSystemEntryType
+enum OXTFileSystemEntryType
 {
-	kMCFileSystemEntryFile,
-	kMCFileSystemEntryFolder,
-	kMCFileSystemEntryLink,
-	kMCFileSystemEntryPackage
+	kOXTFileSystemEntryFile,
+	kOXTFileSystemEntryFolder,
+	kOXTFileSystemEntryLink,
+	kOXTFileSystemEntryPackage
 };
 
-struct MCFileSystemEntry
+struct OXTFileSystemEntry
 {
-	MCFileSystemEntryType type;
+	OXTFileSystemEntryType type;
 	const char *filename;
 };
 
-typedef bool (*MCFileSystemListCallback)(void *context, const MCFileSystemEntry& entry);
+typedef bool (*OXTFileSystemListCallback)(void *context, const OXTFileSystemEntry& entry);
 
-bool MCFileSystemListEntries(const char *folder, uint32_t options, MCFileSystemListCallback callback, void *p_context);
-
-////////////////////////////////////////////////////////////////////////////////
-
-bool MCFileSystemPathExists(const char *path, bool folder, bool& exists);
+bool OXTFileSystemListEntries(const char *folder, uint32_t options, OXTFileSystemListCallback callback, void *p_context);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCFileSystemPathToNative(const char *path, void*& r_native_path);
-bool MCFileSystemPathFromNative(const void *native_path, char*& r_path);
+bool OXTFileSystemPathExists(const char *path, bool folder, bool& exists);
 
-bool MCFileSystemPathResolve(const char *path, char*& r_resolved_path);
+////////////////////////////////////////////////////////////////////////////////
+
+bool OXTFileSystemPathToNative(const char *path, void*& r_native_path);
+bool OXTFileSystemPathFromNative(const void *native_path, char*& r_path);
+
+bool OXTFileSystemPathResolve(const char *path, char*& r_resolved_path);
 
 ////////////////////////////////////////////////////////////////////////////////
 

@@ -94,7 +94,7 @@
 // Set when the system starts
 static uint32_t s_os_version;
 
-uint32_t MCOSVersionGetCurrent(void)
+uint32_t OXTOSVersionGetCurrent(void)
 {
     return s_os_version;
 }
@@ -102,7 +102,7 @@ uint32_t MCOSVersionGetCurrent(void)
 // The macOS version as a string such as "14.6.1". Gestalt is deprecated
 // (OpenXTalk Lite replaced it with sw_vers); kern.osproductversion (macOS 10.13.4
 // and later) avoids starting a process, and sw_vers remains the fallback.
-static bool MCMacGetProductVersion(char *r_buffer, size_t p_size)
+static bool OXTMacGetProductVersion(char *r_buffer, size_t p_size)
 {
     size_t t_size = p_size;
     if (sysctlbyname("kern.osproductversion", r_buffer, &t_size, NULL, 0) == 0 &&
@@ -126,29 +126,29 @@ static bool MCMacGetProductVersion(char *r_buffer, size_t p_size)
     return t_success;
 }
 
-// What MCOSVersionGetCurrent gives from now on
-void MCMacReadOSVersion(void)
+// What OXTOSVersionGetCurrent gives from now on
+void OXTMacReadOSVersion(void)
 {
     // Fix for systemversion bug: Gestalt is deprecated
     char t_version_str[256];
-    if (MCMacGetProductVersion(t_version_str, sizeof(t_version_str)))
+    if (OXTMacGetProductVersion(t_version_str, sizeof(t_version_str)))
     {
         // Parse a version string like "11.7.10"
         int t_major = 0, t_minor = 0, t_bugfix = 0;
         sscanf(t_version_str, "%d.%d.%d", &t_major, &t_minor, &t_bugfix);
-        s_os_version = MCOSVersionMake(t_major, t_minor, t_bugfix);
+        s_os_version = OXTOSVersionMake(t_major, t_minor, t_bugfix);
     }
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
 #define keyReplyErr 'errn'
-#define keyMCScript 'mcsc'  //reply from apple event
+#define keyOXTScript 'mcsc'  //reply from apple event
 
 #define AETIMEOUT                60.0
 
-uint1 *MClowercasingtable = NULL;
-uint1 *MCuppercasingtable = NULL;
+uint1 *OXTlowercasingtable = NULL;
+uint1 *OXTuppercasingtable = NULL;
 
 static bool GetProcessIsTranslated()
 {
@@ -176,12 +176,12 @@ static bool GetProcessIsTranslated()
 
 inline FourCharCode FourCharCodeFromString(const char *p_string)
 {
-	return MCSwapInt32HostToNetwork(*(FourCharCode *)p_string);
+	return OXTSwapInt32HostToNetwork(*(FourCharCode *)p_string);
 }
 
-bool FourCharCodeFromString(MCStringRef p_string, uindex_t p_start, FourCharCode& r_four_char_code)
+bool FourCharCodeFromString(OXTStringRef p_string, uindex_t p_start, FourCharCode& r_four_char_code)
 {
-    MCAutoStringRefAsCString t_temp;
+    OXTAutoStringRefAsCString t_temp;
     uint32_t t_four_char_code;
     if (!t_temp.Lock(p_string))
         return false;
@@ -192,8 +192,8 @@ bool FourCharCodeFromString(MCStringRef p_string, uindex_t p_start, FourCharCode
     t_length = strlen(*t_temp);
     t_four_char_code = 0;
     if (p_start < t_length)
-        memcpy(&t_four_char_code, *t_temp + p_start, MCMin(t_length - p_start, sizeof(t_four_char_code)));
-    r_four_char_code = MCSwapInt32HostToNetwork(t_four_char_code);
+        memcpy(&t_four_char_code, *t_temp + p_start, OXTMin(t_length - p_start, sizeof(t_four_char_code)));
+    r_four_char_code = OXTSwapInt32HostToNetwork(t_four_char_code);
     
     return true;
 }
@@ -202,14 +202,14 @@ inline char *FourCharCodeToString(FourCharCode p_code)
 {
 	char *t_result;
 	t_result = new (nothrow) char[5];
-	*(FourCharCode *)t_result = MCSwapInt32NetworkToHost(p_code);
+	*(FourCharCode *)t_result = OXTSwapInt32NetworkToHost(p_code);
 	t_result[4] = '\0';
 	return t_result;
 }
 
-bool FourCharCodeToStringRef(FourCharCode p_code, MCStringRef& r_string)
+bool FourCharCodeToStringRef(FourCharCode p_code, OXTStringRef& r_string)
 {
-    return MCStringCreateWithCStringAndRelease(FourCharCodeToString(p_code), r_string);
+    return OXTStringCreateWithCStringAndRelease(FourCharCodeToString(p_code), r_string);
 }
 
 struct triplets
@@ -224,7 +224,7 @@ typedef struct triplets triplets;
 
 typedef struct
 {
-    MCStringRef compname;
+    OXTStringRef compname;
 	OSType compsubtype;
 	ComponentInstance compinstance;
 }
@@ -234,64 +234,64 @@ static OSAcomponent *osacomponents = NULL;
 static uint2 osancomponents = 0;
 
 static AEKeyword replykeyword;   // Use in DoSpecial & other routines
-static MCStringRef AEReplyMessage;
-static MCStringRef AEAnswerData;
-static MCStringRef AEAnswerErr;
+static OXTStringRef AEReplyMessage;
+static OXTStringRef AEAnswerData;
+static OXTStringRef AEAnswerErr;
 static const AppleEvent *aePtr; //current apple event for mcs_request_ae()
 
 // The current Apple event is one for as long as it is handled: after that the system takes it
 // away. (Another one can come while a handler waits)
-class MCCurrentAppleEvent
+class OXTCurrentAppleEvent
 {
 	const AppleEvent *m_before;
 
 public:
-	explicit MCCurrentAppleEvent(const AppleEvent *p_event)
+	explicit OXTCurrentAppleEvent(const AppleEvent *p_event)
 		: m_before(aePtr)
 	{
 		aePtr = p_event;
 	}
 
-	~MCCurrentAppleEvent()
+	~OXTCurrentAppleEvent()
 	{
 		aePtr = m_before;
 	}
 
-	MCCurrentAppleEvent(const MCCurrentAppleEvent&) = delete;
-	MCCurrentAppleEvent& operator = (const MCCurrentAppleEvent&) = delete;
+	OXTCurrentAppleEvent(const OXTCurrentAppleEvent&) = delete;
+	OXTCurrentAppleEvent& operator = (const OXTCurrentAppleEvent&) = delete;
 };
 
 /***************************************************************************
  * utility functions used by this module only		                   *
  ***************************************************************************/
 
-static OSStatus getDescFromAddress(MCStringRef address, AEDesc *retDesc);
-static OSStatus getDesc(short locKind, MCStringRef zone, MCStringRef machine, MCStringRef app, AEDesc *retDesc);
-static OSStatus getAEAttributes(const AppleEvent *ae, AEKeyword key, MCStringRef &r_result);
-static OSStatus getAEParams(const AppleEvent *ae, AEKeyword key, MCStringRef &r_result);
+static OSStatus getDescFromAddress(OXTStringRef address, AEDesc *retDesc);
+static OSStatus getDesc(short locKind, OXTStringRef zone, OXTStringRef machine, OXTStringRef app, AEDesc *retDesc);
+static OSStatus getAEAttributes(const AppleEvent *ae, AEKeyword key, OXTStringRef &r_result);
+static OSStatus getAEParams(const AppleEvent *ae, AEKeyword key, OXTStringRef &r_result);
 static OSStatus getAddressFromDesc(AEAddressDesc targetDesc, char *address);
 
 static void getosacomponents();
-static OSStatus osacompile(MCStringRef s, ComponentInstance compinstance, OSAID &id);
-static OSStatus osaexecute(MCStringRef& r_string,ComponentInstance compinstance, OSAID id);
+static OSStatus osacompile(OXTStringRef s, ComponentInstance compinstance, OSAID &id);
+static OSStatus osaexecute(OXTStringRef& r_string,ComponentInstance compinstance, OSAID id);
 
-// SN-2014-10-07: [[ Bug 13587 ]] Update to return an MCList
-static bool fetch_ae_as_fsref_list(MCListRef &r_list);
+// SN-2014-10-07: [[ Bug 13587 ]] Update to return an OXTList
+static bool fetch_ae_as_fsref_list(OXTListRef &r_list);
 
-OSStatus MCS_mac_pathtoref(MCStringRef p_path, FSRef& r_ref);
-static bool MCS_mac_lock_path(MCStringRef p_path, MCAutoStringRefAsUTF8String& r_path);
-static bool MCS_mac_fsref_to_path(FSRef& p_ref, MCStringRef& r_path);
+OSStatus OXTS_mac_pathtoref(OXTStringRef p_path, FSRef& r_ref);
+static bool OXTS_mac_lock_path(OXTStringRef p_path, OXTAutoStringRefAsUTF8String& r_path);
+static bool OXTS_mac_fsref_to_path(FSRef& p_ref, OXTStringRef& r_path);
 
 /***************************************************************************/
 
 ///////////////////////////////////////////////////////////////////////////////
 
 // SN-2014-08-07: [[ MERG-6.7 ]] Porting updates from osxspec.cpp
-OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long refCon)
+OSErr OXTAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long refCon)
 {
 	// MW-2013-08-07: [[ Bug 10865 ]] If AppleScript is disabled (secureMode) then
 	//   don't handle the event.
-	if (!MCSecureModeCanAccessAppleScript())
+	if (!OXTSecureModeCanAccessAppleScript())
 		return errAEEventNotHandled;
     
 	OSErr err = errAEEventNotHandled;  //class, id, sender
@@ -327,14 +327,14 @@ OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long
 	else
 		p3val[0] = '\0';
     
-	MCCurrentAppleEvent t_current(ae); //saving the current AE pointer for use in mcs_request_ae()
-	MCParameter p1, p2, p3;
-	MCAutoStringRef s1;
-	MCAutoStringRef s2;
-    MCAutoStringRef s3;
+	OXTCurrentAppleEvent t_current(ae); //saving the current AE pointer for use in mcs_request_ae()
+	OXTParameter p1, p2, p3;
+	OXTAutoStringRef s1;
+	OXTAutoStringRef s2;
+    OXTAutoStringRef s3;
     
     /* UNCHECKED */ FourCharCodeToStringRef(aeclass, &s1);
-    /* UNCHECKED */ MCStringCreateWithCString(p3val, &s3);
+    /* UNCHECKED */ OXTStringCreateWithCString(p3val, &s3);
 	
 	p1.setvalueref_argument(*s1);
 	p1.setnext(&p2);
@@ -346,7 +346,7 @@ OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long
 	p3.setvalueref_argument(*s3);
 	/*for "appleEvent class, id, sender" message to inform script that
      there is an AE arrived */
-	Exec_stat stat = MCDefaultStackGet()->getcard()->message(MCM_apple_event, &p1);
+	Exec_stat stat = OXTDefaultStackGet()->getcard()->message(OXTM_apple_event, &p1);
 	if (stat != ES_PASS && stat != ES_NOT_HANDLED)
 	{ //if AE is handled by MC
 		if (stat == ES_ERROR)
@@ -366,7 +366,7 @@ OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long
 			{
 				if (reply->descriptorType != typeNull && reply->dataHandle != NULL)
 				{
-					MCAutoStringRefAsUTF8String t_reply;
+					OXTAutoStringRefAsUTF8String t_reply;
                     /* UNCHECKED */ t_reply.Lock(AEReplyMessage);
                     err = AEPutParamPtr(reply, replykeyword, typeUTF8Text, *t_reply, t_reply.Size());
 					if (err != noErr)
@@ -377,7 +377,7 @@ OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long
 				}
 			}
             
-            MCValueRelease(AEReplyMessage);
+            OXTValueRelease(AEReplyMessage);
             AEReplyMessage = NULL;
 		}
 	}
@@ -389,27 +389,27 @@ OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long
 			{
 				byte_t *sptr = new (nothrow) byte_t[rSize + 1];
 				AEGetParamPtr(aePtr, keyDirectObject, typeUTF8Text, &rType, sptr, rSize, &rSize);
-                MCExecContext ctxt(MCDefaultStackGet() -> getcard(), nil, nil);
-                MCAutoStringRef t_sptr;
-                /* UNCHECKED */ MCStringCreateWithBytesAndRelease(sptr, rSize, kMCStringEncodingUTF8, false, &t_sptr);
+                OXTExecContext ctxt(OXTDefaultStackGet() -> getcard(), nil, nil);
+                OXTAutoStringRef t_sptr;
+                /* UNCHECKED */ OXTStringCreateWithBytesAndRelease(sptr, rSize, kOXTStringEncodingUTF8, false, &t_sptr);
 				if (aeid == kAEDoScript)
 				{
-                    MCDefaultStackGet()->getcard()->domess(*t_sptr);
-                    MCAutoValueRef t_value;
-                    MCAutoStringRef t_string;
-                    MCAutoStringRefAsUTF8String t_utf8_string;
-                    /* UNCHECKED */ MCScriptResultCopy(&t_value);
+                    OXTDefaultStackGet()->getcard()->domess(*t_sptr);
+                    OXTAutoValueRef t_value;
+                    OXTAutoStringRef t_string;
+                    OXTAutoStringRefAsUTF8String t_utf8_string;
+                    /* UNCHECKED */ OXTScriptResultCopy(&t_value);
                     /* UNCHECKED */ ctxt . ConvertToString(*t_value, &t_string);
                     /* UNCHECKED */ t_utf8_string.Lock(*t_string);
                     AEPutParamPtr(reply, '----', typeUTF8Text, *t_utf8_string, t_utf8_string.Size());
 				}
 				else
                 {
-					MCAutoValueRef t_val;
-					MCAutoStringRef t_string;
-                    MCAutoStringRefAsUTF8String t_utf8;
+					OXTAutoValueRef t_val;
+					OXTAutoStringRef t_string;
+                    OXTAutoStringRefAsUTF8String t_utf8;
 
-					MCDefaultStackGet()->getcard()->eval(ctxt, *t_sptr, &t_val);
+					OXTDefaultStackGet()->getcard()->eval(ctxt, *t_sptr, &t_val);
 					/* UNCHECKED */ ctxt.ConvertToString(*t_val, &t_string);
                     /* UNCHECKED */ t_utf8.Lock(*t_string);
 
@@ -426,17 +426,17 @@ OSErr MCAppleEventHandlerDoSpecial(const AppleEvent *ae, AppleEvent *reply, long
 }
 
 // (What a document is to the engine, the caller knows: p_open opens it)
-OSErr MCAppleEventHandlerDoOpenDoc(const AppleEvent *theAppleEvent, AppleEvent *reply, void (*p_open)(MCStringRef p_path))
+OSErr OXTAppleEventHandlerDoOpenDoc(const AppleEvent *theAppleEvent, AppleEvent *reply, void (*p_open)(OXTStringRef p_path))
 { //Apple Event for opening documnets, in our use is to open stacks when user
 	//double clicked on a MC stack icon
 
     // MW-2013-08-07: [[ Bug 10865 ]] If AppleScript is disabled (secureMode) then
 	//   don't handle the event.
-	if (!MCSecureModeCanAccessAppleScript())
+	if (!OXTSecureModeCanAccessAppleScript())
 		return errAEEventNotHandled;
     
 	// (Scripts of a stack that opens ask about the event too)
-	MCCurrentAppleEvent t_current(theAppleEvent);
+	OXTCurrentAppleEvent t_current(theAppleEvent);
 
 	AEDescList docList; //get a list of alias records for the documents
 	errno = AEGetParamDesc(theAppleEvent, keyDirectObject, typeAEList, &docList);
@@ -461,8 +461,8 @@ OSErr MCAppleEventHandlerDoOpenDoc(const AppleEvent *theAppleEvent, AppleEvent *
 		if (errno != noErr)
 			return errno;
 		// extract FSSpec record's info & form a file name for MC to use
-        MCAutoStringRef t_full_path_name;
-		MCS_mac_fsref_to_path(t_doc_fsref, &t_full_path_name);
+        OXTAutoStringRef t_full_path_name;
+		OXTS_mac_fsref_to_path(t_doc_fsref, &t_full_path_name);
         
 		p_open(*t_full_path_name);
 	}
@@ -470,16 +470,16 @@ OSErr MCAppleEventHandlerDoOpenDoc(const AppleEvent *theAppleEvent, AppleEvent *
 	return noErr;
 }
 
-OSErr MCAppleEventHandlerDoAEAnswer(const AppleEvent *ae, AppleEvent *reply, long refCon)
+OSErr OXTAppleEventHandlerDoAEAnswer(const AppleEvent *ae, AppleEvent *reply, long refCon)
 {
 	// MW-2013-08-07: [[ Bug 10865 ]] If AppleScript is disabled (secureMode) then
 	//   don't handle the event.
-	if (!MCSecureModeCanAccessAppleScript())
+	if (!OXTSecureModeCanAccessAppleScript())
 		return errAEEventNotHandled;
     
-    //process the repy(answer) returned from a server app. When MCS_send() with
+    //process the repy(answer) returned from a server app. When OXTS_send() with
 	// a reply, the reply is handled in this routine.
-	// This is different from MCS_reply()
+	// This is different from OXTS_reply()
 	//check if there is an error code
 	DescType rType; //returned type
 	Size rSize;
@@ -491,7 +491,7 @@ OSErr MCAppleEventHandlerDoAEAnswer(const AppleEvent *ae, AppleEvent *reply, lon
 	{
 		byte_t* t_utf8 = new (nothrow) byte_t[rSize + 1];
 		AEGetParamPtr(ae, keyErrorString, typeUTF8Text, &rType, t_utf8, rSize, &rSize);
-		/* UNCHECKED */ MCStringCreateWithBytesAndRelease(t_utf8, rSize, kMCStringEncodingUTF8, false, AEAnswerErr);
+		/* UNCHECKED */ OXTStringCreateWithBytesAndRelease(t_utf8, rSize, kOXTStringEncodingUTF8, false, AEAnswerErr);
 	}
 	else
 	{
@@ -499,28 +499,28 @@ OSErr MCAppleEventHandlerDoAEAnswer(const AppleEvent *ae, AppleEvent *reply, lon
 		if (AEGetParamPtr(ae, keyErrorNumber, typeSInt16, &rType, (Ptr)&e, sizeof(short), &rSize) == noErr
             && e != noErr)
 		{
-			/* UNCHECKED */ MCStringFormat(AEAnswerErr, "Got error %d when sending Apple event", e);
+			/* UNCHECKED */ OXTStringFormat(AEAnswerErr, "Got error %d when sending Apple event", e);
 		}
 		else
 		{
 			if (AEAnswerData != NULL)
             {
-                MCValueRelease(AEAnswerData);
+                OXTValueRelease(AEAnswerData);
                 AEAnswerData = NULL;
             }
 			if ((errno = AEGetParamPtr(ae, keyDirectObject, typeUTF8Text, &rType, NULL, 0, &rSize)) != noErr)
 			{
 				if (errno == errAEDescNotFound)
 				{
-					AEAnswerData = MCValueRetain(kMCEmptyString);
+					AEAnswerData = OXTValueRetain(kOXTEmptyString);
 					return noErr;
 				}
-                /* UNCHECKED */ MCStringFormat(AEAnswerErr, "Got error %d when receiving Apple event", errno);
+                /* UNCHECKED */ OXTStringFormat(AEAnswerErr, "Got error %d when receiving Apple event", errno);
                 return errno;
 			}
 			byte_t *t_utf8 = new (nothrow) byte_t[rSize + 1];
 			AEGetParamPtr(ae, keyDirectObject, typeUTF8Text, &rType, t_utf8, rSize, &rSize);
-			/* UNCHECKED */ MCStringCreateWithBytesAndRelease(t_utf8, rSize, kMCStringEncodingUTF8, false, AEAnswerData);
+			/* UNCHECKED */ OXTStringCreateWithBytesAndRelease(t_utf8, rSize, kOXTStringEncodingUTF8, false, AEAnswerData);
 		}
 	}
 	return noErr;
@@ -530,7 +530,7 @@ OSErr MCAppleEventHandlerDoAEAnswer(const AppleEvent *ae, AppleEvent *reply, lon
 
 ///////////////////////////////////////////////////////////////////////////////
 
-static void MCS_launch_set_result_from_lsstatus(void)
+static void OXTS_launch_set_result_from_lsstatus(void)
 {
 	int t_error;
 	t_error = 0;
@@ -562,19 +562,19 @@ static void MCS_launch_set_result_from_lsstatus(void)
 	switch(t_error)
 	{
         case 0:
-            MCScriptResultClear();
+            OXTScriptResultClear();
             break;
             
         case 1:
-            MCScriptResultSet("can't open file");
+            OXTScriptResultSet("can't open file");
             break;
             
         case 2:
-            MCScriptResultSet("request failed");
+            OXTScriptResultSet("request failed");
             break;
             
         case 3:
-            MCScriptResultSet("no association");
+            OXTScriptResultSet("no association");
             break;
 	}
     
@@ -588,7 +588,7 @@ static void MCS_launch_set_result_from_lsstatus(void)
 //   This allows macfolder to be 0, which means don't alias the tag to the specified disk.
 typedef struct
 {
-	MCNameRef *token;
+	OXTNameRef *token;
 	unsigned long macfolder;
 	OSType domain;
 	unsigned long mactag;
@@ -600,25 +600,25 @@ sysfolders;
 // http://lists.apple.com/archives/carbon-development/2003/Oct/msg00318.html
 
 static sysfolders sysfolderlist[] = {
-    {&MCN_desktop, 'desk', OSType(kOnAppropriateDisk), 'desk'},
-    {&MCN_fonts,'font', OSType(kOnAppropriateDisk), 'font'},
-    {&MCN_preferences,'pref', OSType(kUserDomain), 'pref'},
-    {&MCN_temporary,'temp', OSType(kUserDomain), 'temp'},
-    {&MCN_system, 'macs', OSType(kOnAppropriateDisk), 'macs'},
+    {&OXTN_desktop, 'desk', OSType(kOnAppropriateDisk), 'desk'},
+    {&OXTN_fonts,'font', OSType(kOnAppropriateDisk), 'font'},
+    {&OXTN_preferences,'pref', OSType(kUserDomain), 'pref'},
+    {&OXTN_temporary,'temp', OSType(kUserDomain), 'temp'},
+    {&OXTN_system, 'macs', OSType(kOnAppropriateDisk), 'macs'},
     // TS-2007-08-20: Added to allow a common notion of "home" between all platforms
-    {&MCN_home, 'cusr', OSType(kUserDomain), 'cusr'},
+    {&OXTN_home, 'cusr', OSType(kUserDomain), 'cusr'},
     // MW-2007-09-11: Added for uniformity across platforms
-    {&MCN_documents, 'docs', OSType(kUserDomain), 'docs'},
+    {&OXTN_documents, 'docs', OSType(kUserDomain), 'docs'},
     // MW-2007-10-08: [[ Bug 10277 ] Add support for the 'application support' at user level.
     // FG-2014-09-26: [[ Bug 13523 ]] This entry must not match a request for "asup"
-    {&MCN_support, 0, OSType(kUserDomain), 'asup'},
+    {&OXTN_support, 0, OSType(kUserDomain), 'asup'},
 };
 
-static bool MCS_mac_specialfolder_to_mac_folder(MCStringRef p_type, uint32_t& r_folder, OSType& r_domain)
+static bool OXTS_mac_specialfolder_to_mac_folder(OXTStringRef p_type, uint32_t& r_folder, OSType& r_domain)
 {
 	for (uindex_t i = 0; i < ELEMENTS(sysfolderlist); i++)
 	{
-		if (MCStringIsEqualTo(p_type, MCNameGetString(*(sysfolderlist[i].token)), kMCStringOptionCompareCaseless))
+		if (OXTStringIsEqualTo(p_type, OXTNameGetString(*(sysfolderlist[i].token)), kOXTStringOptionCompareCaseless))
 		{
 			r_folder = sysfolderlist[i].mactag;
 			r_domain = sysfolderlist[i].domain;
@@ -630,15 +630,15 @@ static bool MCS_mac_specialfolder_to_mac_folder(MCStringRef p_type, uint32_t& r_
 
 // OXT-Beyond: the path of a folder the Folder Manager knows. Carbon is asked
 // only for one that is not known in dskmacfiles.cpp, or that it is to make.
-static bool MCS_mac_find_folder(OSType p_domain, uint32_t p_folder, bool p_create, MCStringRef& r_path)
+static bool OXTS_mac_find_folder(OSType p_domain, uint32_t p_folder, bool p_create, OXTStringRef& r_path)
 {
     char t_path[PATH_MAX];
-    if (MCMacFindFolder(p_folder, p_domain == OSType(kUserDomain), t_path))
-        return MCStringCreateWithBytes((const byte_t *)t_path, strlen(t_path), kMCStringEncodingUTF8, false, r_path);
+    if (OXTMacFindFolder(p_folder, p_domain == OSType(kUserDomain), t_path))
+        return OXTStringCreateWithBytes((const byte_t *)t_path, strlen(t_path), kOXTStringEncodingUTF8, false, r_path);
     
     FSRef t_folder_ref;
     return FSFindFolder(p_domain, p_folder, p_create ? kCreateFolder : kDontCreateFolder, &t_folder_ref) == noErr &&
-        MCS_mac_fsref_to_path(t_folder_ref, r_path);
+        OXTS_mac_fsref_to_path(t_folder_ref, r_path);
 }
 
 /********************************************************************/
@@ -647,26 +647,26 @@ static bool MCS_mac_find_folder(OSType p_domain, uint32_t p_folder, bool p_creat
 
 // Utilities
 
-static void parseSerialControlStr(MCStringRef setting, struct termios *theTermios)
+static void parseSerialControlStr(OXTStringRef setting, struct termios *theTermios)
 {
     int baud = 0;
-    MCAutoStringRef t_property, t_value;
-    if (MCStringDivideAtChar(setting, '=', kMCCompareExact, &t_property, &t_value))
+    OXTAutoStringRef t_property, t_value;
+    if (OXTStringDivideAtChar(setting, '=', kOXTCompareExact, &t_property, &t_value))
     {
-        if (MCStringIsEqualToCString(*t_property, "baud", kMCCompareCaseless))
+        if (OXTStringIsEqualToCString(*t_property, "baud", kOXTCompareCaseless))
         {
             integer_t baudrate;
-            /* UNCHECKED */ MCStringToInteger(*t_value, baudrate);
+            /* UNCHECKED */ OXTStringToInteger(*t_value, baudrate);
             baud = baudrate;
 			cfsetispeed(theTermios, baud);
 			cfsetospeed(theTermios, baud);
             
         }
         
-        else if (MCStringIsEqualToCString(*t_property, "parity", kMCCompareCaseless))
+        else if (OXTStringIsEqualToCString(*t_property, "parity", kOXTCompareCaseless))
         {
             char first;
-            first = MCStringGetNativeCharAtIndex(*t_value, 0);
+            first = OXTStringGetNativeCharAtIndex(*t_value, 0);
             if (first == 'N' || first == 'n')
 				theTermios->c_cflag &= ~(PARENB | PARODD);
 			else if (first == 'O' || first == 'o')
@@ -678,11 +678,11 @@ static void parseSerialControlStr(MCStringRef setting, struct termios *theTermio
 			}
         }
         
-        else if (MCStringIsEqualToCString(*t_property, "data", kMCCompareCaseless))
+        else if (OXTStringIsEqualToCString(*t_property, "data", kOXTCompareCaseless))
         {
             integer_t data;
             tcflag_t t_size;
-            /* UNCHECKED */ MCStringToInteger(*t_value, data);
+            /* UNCHECKED */ OXTStringToInteger(*t_value, data);
 			switch (data)
 			{
                 case 5:
@@ -706,10 +706,10 @@ static void parseSerialControlStr(MCStringRef setting, struct termios *theTermio
             theTermios->c_cflag = (theTermios->c_cflag & ~CSIZE) | t_size;
         }
         
-        else if (MCStringIsEqualToCString(*t_property, "stop", kMCCompareCaseless))
+        else if (OXTStringIsEqualToCString(*t_property, "stop", kOXTCompareCaseless))
         {
             double stopbit;
-            /* UNCHECKED */ MCStringToDouble(*t_value, stopbit);
+            /* UNCHECKED */ OXTStringToDouble(*t_value, stopbit);
 			if (stopbit == 1.0)
 				theTermios->c_cflag &= ~CSTOPB;
 			else if (stopbit == 1.5)
@@ -722,8 +722,8 @@ static void parseSerialControlStr(MCStringRef setting, struct termios *theTermio
 
 static bool configureSerialPort(int sRefNum)
 {/****************************************************************************
-  *parse MCserialcontrolstring and set the serial output port to the settings*
-  *defined by MCserialcontrolstring accordingly                              *
+  *parse OXTserialcontrolstring and set the serial output port to the settings*
+  *defined by OXTserialcontrolstring accordingly                              *
   ****************************************************************************/
 	//initialize to the default setting
 	struct termios	theTermios;
@@ -746,16 +746,16 @@ static bool configureSerialPort(int sRefNum)
 	cfsetospeed(&theTermios,  B9600);
  
     // Split the string on the spaces
-    MCAutoArrayRef t_settings;
-    /* UNCHECKED */ MCStringSplit(MCFilesFileSettings() . serial_control, MCSTR(" "), nil, kMCCompareExact, &t_settings);
-    uindex_t nsettings = MCArrayGetCount(*t_settings);
+    OXTAutoArrayRef t_settings;
+    /* UNCHECKED */ OXTStringSplit(OXTFilesFileSettings() . serial_control, OXTSTR(" "), nil, kOXTCompareExact, &t_settings);
+    uindex_t nsettings = OXTArrayGetCount(*t_settings);
     
     for (int i = 0 ; i < nsettings ; i++)
     {
         // Note: 't_settings' is an array of strings
-        MCValueRef t_settingval = nil;
-        /* UNCHECKED */ MCArrayFetchValueAtIndex(*t_settings, i + 1, t_settingval);
-        MCStringRef t_setting = (MCStringRef)t_settingval;
+        OXTValueRef t_settingval = nil;
+        /* UNCHECKED */ OXTArrayFetchValueAtIndex(*t_settings, i + 1, t_settingval);
+        OXTStringRef t_setting = (OXTStringRef)t_settingval;
         parseSerialControlStr(t_setting, &theTermios);
     }
     //configure the serial output device
@@ -824,32 +824,32 @@ static TextToUnicodeInfo fetch_unicode_info(TextEncoding p_encoding)
 // OXT-Beyond: the creator and the type that the fileType (or the stackFileType)
 // has, four characters each. One that it is too short for is 0, which is none.
 // (It was whatever the memory after a short fileType held.)
-static void MCS_mac_get_filetype(char r_type[4], char r_creator[4])
+static void OXTS_mac_get_filetype(char r_type[4], char r_creator[4])
 {
     char t_chars[8];
     memset(t_chars, 0, sizeof(t_chars));
     
-    MCAutoStringRefAsCString t_filetype;
-    if (t_filetype.Lock(MCFilesFileSettings() . file_type))
-        memcpy(t_chars, *t_filetype, MCMin(strlen(*t_filetype), sizeof(t_chars)));
+    OXTAutoStringRefAsCString t_filetype;
+    if (t_filetype.Lock(OXTFilesFileSettings() . file_type))
+        memcpy(t_chars, *t_filetype, OXTMin(strlen(*t_filetype), sizeof(t_chars)));
     
     memcpy(r_creator, t_chars, 4);
     memcpy(r_type, t_chars + 4, 4);
 }
 
-static void MCS_mac_setfiletype(MCStringRef p_new_path)
+static void OXTS_mac_setfiletype(OXTStringRef p_new_path)
 {
     // (errors are ignored)
-    MCAutoStringRefAsUTF8String t_path;
+    OXTAutoStringRefAsUTF8String t_path;
     uint8_t t_info[32];
-    if (!MCS_mac_lock_path(p_new_path, t_path) || !MCMacGetFinderInfo(*t_path, t_info))
+    if (!OXTS_mac_lock_path(p_new_path, t_path) || !OXTMacGetFinderInfo(*t_path, t_info))
         return;
     
     char t_type[4], t_creator[4];
-    MCS_mac_get_filetype(t_type, t_creator);
+    OXTS_mac_get_filetype(t_type, t_creator);
     memcpy(t_info, t_type, 4);
     memcpy(t_info + 4, t_creator, 4);
-    MCMacSetFinderInfo(*t_path, t_info);
+    OXTMacSetFinderInfo(*t_path, t_info);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -922,8 +922,8 @@ extern "C"
 }
 
 static bool configureSerialPort(int sRefNum);
-static bool getResourceInfo(MCListRef p_list, ResType p_type);
-static void parseSerialControlStr(MCStringRef set, struct termios *theTermios);
+static bool getResourceInfo(OXTListRef p_list, ResType p_type);
+static void parseSerialControlStr(OXTStringRef set, struct termios *theTermios);
 
 
 static UnicodeToTextInfo unicodeconvertors[32];
@@ -959,9 +959,9 @@ static void init_utf8_converters(void)
 
 // This function checks that a file really does exist at the given location.
 // The path is expected to have been resolved but in native encoding.
-static bool MCS_file_exists_at_path(MCStringRef p_path)
+static bool OXTS_file_exists_at_path(OXTStringRef p_path)
 {
-    MCAutoStringRefAsUTF8String t_new_path;
+    OXTAutoStringRefAsUTF8String t_new_path;
 	/* UNCHECKED */ t_new_path . Lock(p_path);
     
     bool t_found;
@@ -979,56 +979,56 @@ static bool MCS_file_exists_at_path(MCStringRef p_path)
 //   the path is taken to be a directory and is always redirected if is within
 //   Contents/MacOS. If p_is_file is true, then the file is only redirected if
 //   the original doesn't exist, and the redirection does.
-bool MCS_apply_redirect(MCStringRef p_path, bool p_is_file, MCStringRef& r_redirected)
+bool OXTS_apply_redirect(OXTStringRef p_path, bool p_is_file, OXTStringRef& r_redirected)
 {
     // If the original file exists, do nothing.
-    if (p_is_file && MCS_file_exists_at_path(p_path))
+    if (p_is_file && OXTS_file_exists_at_path(p_path))
         return false;
     
     uindex_t t_engine_path_length;
-    if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), '/', UINDEX_MAX, kMCStringOptionCompareExact, t_engine_path_length))
-        t_engine_path_length = MCStringGetLength(MCStartupGetEnginePath());
+    if (!OXTStringLastIndexOfChar(OXTStartupGetEnginePath(), '/', UINDEX_MAX, kOXTStringOptionCompareExact, t_engine_path_length))
+        t_engine_path_length = OXTStringGetLength(OXTStartupGetEnginePath());
     
     // If the length of the path is less than the folder prefix of the exe, it
     // cannot be inside <bundle>/Contents/MacOS/
-    if (MCStringGetLength(p_path) < t_engine_path_length)
+    if (OXTStringGetLength(p_path) < t_engine_path_length)
         return false;
     
     // If the prefix of path is not the same as that of the engine up to the folder, it
     // cannot be inside <bundle>/Contents/MacOS/
-    if (!MCStringSubstringIsEqualToSubstring(p_path, MCRangeMake(0, t_engine_path_length), MCStartupGetEnginePath(), MCRangeMake(0, t_engine_path_length), kMCCompareCaseless))
+    if (!OXTStringSubstringIsEqualToSubstring(p_path, OXTRangeMake(0, t_engine_path_length), OXTStartupGetEnginePath(), OXTRangeMake(0, t_engine_path_length), kOXTCompareCaseless))
         return false;
     
     // If the final component is not MacOS then it is not inside the relevant
     // folder.
-    if (MCStringGetLength(p_path) != t_engine_path_length &&
-        MCStringGetCodepointAtIndex(p_path, t_engine_path_length) != '/')
+    if (OXTStringGetLength(p_path) != t_engine_path_length &&
+        OXTStringGetCodepointAtIndex(p_path, t_engine_path_length) != '/')
         return false;
     
     // Construct the new path from the path after MacOS/ inside Resources/_macos.
-    MCAutoStringRef t_new_path;
-	MCRange t_cmd_range = MCRangeMake(0, t_engine_path_length - 6);
-	uindex_t t_path_end = MCStringGetLength(p_path);
+    OXTAutoStringRef t_new_path;
+	OXTRange t_cmd_range = OXTRangeMake(0, t_engine_path_length - 6);
+	uindex_t t_path_end = OXTStringGetLength(p_path);
 	bool t_success = true;
 	
-	if (MCStringGetCodepointAtIndex(p_path, t_path_end) == '/')
+	if (OXTStringGetCodepointAtIndex(p_path, t_path_end) == '/')
 		t_path_end--;
 	
 	if (t_engine_path_length == t_path_end)
 	{
-		t_success = MCStringFormat(&t_new_path, "%*@/Resources/_MacOS", &t_cmd_range, MCStartupGetEnginePath());
+		t_success = OXTStringFormat(&t_new_path, "%*@/Resources/_MacOS", &t_cmd_range, OXTStartupGetEnginePath());
 	}
 	else
 	{
-	    MCRange t_path_range = MCRangeMakeMinMax(t_engine_path_length + 1, t_path_end);
-		// AL-2014-09-19: Range argument to MCStringFormat is a pointer to an MCRange.
-		t_success = MCStringFormat(&t_new_path, "%*@/Resources/_MacOS/%*@", &t_cmd_range, MCStartupGetEnginePath(), &t_path_range, p_path);
+	    OXTRange t_path_range = OXTRangeMakeMinMax(t_engine_path_length + 1, t_path_end);
+		// AL-2014-09-19: Range argument to OXTStringFormat is a pointer to an OXTRange.
+		t_success = OXTStringFormat(&t_new_path, "%*@/Resources/_MacOS/%*@", &t_cmd_range, OXTStartupGetEnginePath(), &t_path_range, p_path);
 	}
 	
-    if (!t_success || (p_is_file && !MCS_file_exists_at_path(*t_new_path)))
+    if (!t_success || (p_is_file && !OXTS_file_exists_at_path(*t_new_path)))
         return false;
 
-    r_redirected = MCValueRetain(*t_new_path);
+    r_redirected = OXTValueRetain(*t_new_path);
     return true;
 }
 
@@ -1056,23 +1056,23 @@ static volatile sig_atomic_t s_term_queued = 0;
 static void handle_term_request(void *)
 {
     s_term_queued = 0;
-    if (MCDefaultStackGet() != nil)
+    if (OXTDefaultStackGet() != nil)
     {
-        switch (MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
+        switch (OXTDefaultStackGet()->getcard()->message(OXTM_shut_down_request))
         {
             case ES_NORMAL:
                 return;
             case ES_PASS:
             case ES_NOT_HANDLED:
-                MCDefaultStackGet()->getcard()->message(MCM_shut_down);
-                MCEngineQuit();
+                OXTDefaultStackGet()->getcard()->message(OXTM_shut_down);
+                OXTEngineQuit();
                 return;
             default:
                 break;
         }
     }
     
-    MCS_killall();
+    OXTS_killall();
     exit(-1);
 }
 
@@ -1084,7 +1084,7 @@ static void term_source_fired(void *)
     
     // The notification queue is made with the screen, after the signal
     // handlers are installed: a TERM that comes before it waits for it
-    if (!MCNotifyIsInitialized())
+    if (!OXTNotifyIsInitialized())
     {
         dispatch_after_f(dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC),
                          dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0),
@@ -1093,7 +1093,7 @@ static void term_source_fired(void *)
     }
     
     s_term_queued = 1;
-    if (!MCNotifyPush(handle_term_request, nullptr, false, true))
+    if (!OXTNotifyPush(handle_term_request, nullptr, false, true))
         s_term_queued = 0;
 }
 
@@ -1110,14 +1110,14 @@ static void watch_term_signal(void)
 
 static void handle_signal(int sig)
 {
-	MCHandler handler(HT_MESSAGE);
+	OXTHandler handler(HT_MESSAGE);
 	switch (sig)
 	{
         case SIGUSR1:
-            MCUserSignalCame(1);
+            OXTUserSignalCame(1);
             break;
         case SIGUSR2:
-            MCUserSignalCame(2);
+            OXTUserSignalCame(2);
             break;
         case SIGTERM:
 #ifndef _MAC_SERVER
@@ -1127,23 +1127,23 @@ static void handle_signal(int sig)
                 return;
 #endif
             // Without the source (it could not be made), as before
-            if (MCDefaultStackGet() != nil)
+            if (OXTDefaultStackGet() != nil)
             {
-                switch (MCDefaultStackGet()->getcard()->message(MCM_shut_down_request))
+                switch (OXTDefaultStackGet()->getcard()->message(OXTM_shut_down_request))
                 {
                     case ES_NORMAL:
                         return;
                     case ES_PASS:
                     case ES_NOT_HANDLED:
-                        MCDefaultStackGet()->getcard()->message(MCM_shut_down);
-                        MCEngineQuit();
+                        OXTDefaultStackGet()->getcard()->message(OXTM_shut_down);
+                        OXTEngineQuit();
                         return;
                     default:
                         break;
                 }
             }
             
-            MCS_killall();
+            OXTS_killall();
             exit(-1);
             
             // MW-2009-01-29: [[ Bug 6410 ]] If one of these signals occurs, we need
@@ -1152,10 +1152,10 @@ static void handle_signal(int sig)
         case SIGBUS:
         case SIGSEGV:
         {
-            MCAutoStringRefAsUTF8String t_utf8_MCcmd;
-            /* UNCHECKED */ t_utf8_MCcmd.Lock(MCStartupGetEnginePath());
-            fprintf(stderr, "%s exiting on signal %d\n", *t_utf8_MCcmd, sig);
-            MCUnixKillProcessesAfterCrash();
+            OXTAutoStringRefAsUTF8String t_utf8_OXTcmd;
+            /* UNCHECKED */ t_utf8_OXTcmd.Lock(OXTStartupGetEnginePath());
+            fprintf(stderr, "%s exiting on signal %d\n", *t_utf8_OXTcmd, sig);
+            OXTUnixKillProcessesAfterCrash();
             return;
         }
             
@@ -1163,15 +1163,15 @@ static void handle_signal(int sig)
         case SIGINT:
         case SIGQUIT:
         case SIGIOT:
-            if (!MCStartupHasUI())
+            if (!OXTStartupHasUI())
                 exit(1);
-            MCEngineAbortScripts();
+            OXTEngineAbortScripts();
             break;
         case SIGFPE:
             errno = EDOM;
             break;
         case SIGCHLD:
-            MCS_checkprocesses();
+            OXTS_checkprocesses();
             break;
         case SIGALRM:
         case SIGPIPE:
@@ -1183,20 +1183,20 @@ static void handle_signal(int sig)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-bool MCS_mac_is_link(MCStringRef p_path)
+bool OXTS_mac_is_link(OXTStringRef p_path)
 {
 	struct stat buf;
-    MCAutoStringRefAsUTF8String t_utf8_path;
+    OXTAutoStringRefAsUTF8String t_utf8_path;
     /* UNCHECKED */ t_utf8_path.Lock(p_path);
 	return (lstat(*t_utf8_path, &buf) == 0 && S_ISLNK(buf.st_mode));
 }
 
-bool MCS_mac_readlink(MCStringRef p_path, MCStringRef& r_link)
+bool OXTS_mac_readlink(OXTStringRef p_path, OXTStringRef& r_link)
 {
 	struct stat t_stat;
 	ssize_t t_size;
-	MCAutoNativeCharArray t_buffer;
-    MCAutoStringRefAsUTF8String t_utf8_path;
+	OXTAutoNativeCharArray t_buffer;
+    OXTAutoStringRefAsUTF8String t_utf8_path;
     /* UNCHECKED */ t_utf8_path.Lock(p_path);
 	if (lstat(*t_utf8_path, &t_stat) == -1 ||
 		!t_buffer.New(t_stat.st_size))
@@ -1209,18 +1209,18 @@ bool MCS_mac_readlink(MCStringRef p_path, MCStringRef& r_link)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-OSStatus MCS_mac_pathtoref(MCStringRef p_path, FSRef& r_ref)
+OSStatus OXTS_mac_pathtoref(OXTStringRef p_path, FSRef& r_ref)
 {
-    MCAutoStringRef t_auto_path;
-    MCAutoStringRef t_redirected_path;
-    MCAutoStringRefAsUTF8String t_path;
+    OXTAutoStringRef t_auto_path;
+    OXTAutoStringRef t_redirected_path;
+    OXTAutoStringRefAsUTF8String t_path;
     
-    if (!MCS_resolvepath(p_path, &t_auto_path))
+    if (!OXTS_resolvepath(p_path, &t_auto_path))
         // TODO assign relevant error code
         return memFullErr;
 
     // SN-2015-01-26: [[ Merge-6.7.2-rc-2 ]]
-    if (!MCS_apply_redirect(*t_auto_path, true, &t_redirected_path))
+    if (!OXTS_apply_redirect(*t_auto_path, true, &t_redirected_path))
         t_redirected_path = *t_auto_path;
     
     if (!t_path.Lock(*t_redirected_path))
@@ -1229,43 +1229,43 @@ OSStatus MCS_mac_pathtoref(MCStringRef p_path, FSRef& r_ref)
 	return FSPathMakeRef((const UInt8 *)(*t_path), &r_ref, NULL);
 }
 
-// OXT-Beyond: the path that MCS_mac_pathtoref has the reference of, for the
+// OXT-Beyond: the path that OXTS_mac_pathtoref has the reference of, for the
 // calls of dskmacfiles.cpp
-static bool MCS_mac_lock_path(MCStringRef p_path, MCAutoStringRefAsUTF8String& r_path)
+static bool OXTS_mac_lock_path(OXTStringRef p_path, OXTAutoStringRefAsUTF8String& r_path)
 {
-    MCAutoStringRef t_resolved_path, t_redirected_path;
-    if (!MCS_resolvepath(p_path, &t_resolved_path))
+    OXTAutoStringRef t_resolved_path, t_redirected_path;
+    if (!OXTS_resolvepath(p_path, &t_resolved_path))
         return false;
-    if (!MCS_apply_redirect(*t_resolved_path, true, &t_redirected_path))
+    if (!OXTS_apply_redirect(*t_resolved_path, true, &t_redirected_path))
         t_redirected_path = *t_resolved_path;
     return r_path.Lock(*t_redirected_path);
 }
 
-void MCS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?
+void OXTS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?
 {
 	OSErr t_err;
 	CloseResFile(p_ref);
 	t_err = ResError();
 }
 
-static bool MCS_mac_fsref_to_path(FSRef& p_ref, MCStringRef& r_path)
+static bool OXTS_mac_fsref_to_path(FSRef& p_ref, OXTStringRef& r_path)
 {
-	MCAutoArray<byte_t> t_buffer;
+	OXTAutoArray<byte_t> t_buffer;
 	if (!t_buffer.New(PATH_MAX))
 		return false;
 	FSRefMakePath(&p_ref, (UInt8*)t_buffer.Ptr(), PATH_MAX);
     
 	t_buffer.Shrink(strlen((const char*)t_buffer.Ptr()));
     
-	return MCStringCreateWithBytes(t_buffer.Ptr(), t_buffer.Size(), kMCStringEncodingUTF8, false, r_path);
+	return OXTStringCreateWithBytes(t_buffer.Ptr(), t_buffer.Size(), kOXTStringEncodingUTF8, false, r_path);
 }
 
 #ifndef __64_BIT__
-bool MCS_mac_FSSpec2path(FSSpec *fSpec, MCStringRef& r_path)
+bool OXTS_mac_FSSpec2path(FSSpec *fSpec, OXTStringRef& r_path)
 {
-    MCAutoNativeCharArray t_path, t_name;
-    MCAutoStringRef t_filename;
-    MCAutoStringRef t_filename_std;
+    OXTAutoNativeCharArray t_path, t_name;
+    OXTAutoStringRef t_filename;
+    OXTAutoStringRef t_filename_std;
     char *t_char_ptr;
     
     t_path.New(PATH_MAX + 1);
@@ -1275,9 +1275,9 @@ bool MCS_mac_FSSpec2path(FSSpec *fSpec, MCStringRef& r_path)
     
 	CopyPascalStringToC(fSpec->name, (char*)t_name.Chars());
     
-    /* UNCHECKED */ t_name . Shrink(MCCStringLength((const char *)t_name . Chars()));
+    /* UNCHECKED */ t_name . Shrink(OXTCStringLength((const char *)t_name . Chars()));
     /* UNCHECKED */ t_name.CreateStringAndRelease(&t_filename_std);
-	/* UNCHECKED */ MCS_pathfromnative(*t_filename_std, &t_filename);
+	/* UNCHECKED */ OXTS_pathfromnative(*t_filename_std, &t_filename);
 
 	char oldchar = fSpec->name[0];
 	Boolean dontappendname = False;
@@ -1309,58 +1309,58 @@ bool MCS_mac_FSSpec2path(FSSpec *fSpec, MCStringRef& r_path)
 	else
 		errno = FSRefMakePath(&ref, (unsigned char *)t_char_ptr, PATH_MAX);
     
-    MCAutoStringRef t_path_str;
-    /* UNCHECKED */ MCStringCreateWithBytes((const byte_t*)t_char_ptr, strlen(t_char_ptr), kMCStringEncodingUTF8, false, &t_path_str);
+    OXTAutoStringRef t_path_str;
+    /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t*)t_char_ptr, strlen(t_char_ptr), kOXTStringEncodingUTF8, false, &t_path_str);
     
 	if (!dontappendname)
 	{
-		/* UNCHECKED */ MCStringFormat(r_path, "%@/%@", *t_path_str, *t_filename);
+		/* UNCHECKED */ OXTStringFormat(r_path, "%@/%@", *t_path_str, *t_filename);
 	}
     else
     {
-        r_path = MCValueRetain(*t_path_str);
+        r_path = OXTValueRetain(*t_path_str);
     }
 	return true;
 }
 #endif
 
 // OXT-Beyond: opens the resource fork of the file, or returns -1 and the error
-static int MCS_mac_openresourcefork_with_path(MCStringRef p_path, bool p_to_write, MCStringRef& r_error)
+static int OXTS_mac_openresourcefork_with_path(OXTStringRef p_path, bool p_to_write, OXTStringRef& r_error)
 {
-    MCAutoStringRefAsUTF8String t_path;
+    OXTAutoStringRefAsUTF8String t_path;
     struct stat t_info;
-    if (!MCS_mac_lock_path(p_path, t_path) || stat(*t_path, &t_info) != 0)
+    if (!OXTS_mac_lock_path(p_path, t_path) || stat(*t_path, &t_info) != 0)
     {
-        /* UNCHECKED */ MCStringCreateWithCString("can't open file", r_error);
+        /* UNCHECKED */ OXTStringCreateWithCString("can't open file", r_error);
         return -1;
     }
     
     bool t_create;
-    t_create = p_to_write && !MCMacHasResourceFork(*t_path);
+    t_create = p_to_write && !OXTMacHasResourceFork(*t_path);
     
     int t_fork;
-    t_fork = MCMacOpenResourceFork(*t_path, p_to_write);
+    t_fork = OXTMacOpenResourceFork(*t_path, p_to_write);
     if (t_fork == -1)
-        /* UNCHECKED */ MCStringCreateWithCString(t_create ? "can't create resource fork" : "can't open resource fork", r_error);
+        /* UNCHECKED */ OXTStringCreateWithCString(t_create ? "can't create resource fork" : "can't open resource fork", r_error);
     
     return t_fork;
 }
 
-bool MCS_mac_openresourcefile_with_path(MCStringRef p_path, SInt8 p_permissions, bool p_create, ResFileRefNum& r_fileref_num, MCStringRef& r_error)
+bool OXTS_mac_openresourcefile_with_path(OXTStringRef p_path, SInt8 p_permissions, bool p_create, ResFileRefNum& r_fileref_num, OXTStringRef& r_error)
 {
     FSRef t_ref;
     OSErr t_os_error;
     
-    t_os_error = MCS_mac_pathtoref(p_path, t_ref);
+    t_os_error = OXTS_mac_pathtoref(p_path, t_ref);
     if (t_os_error != noErr)
-        return MCStringCreateWithCString("can't open file", r_error);
+        return OXTStringCreateWithCString("can't open file", r_error);
     
     // Get the parent for the given file. This ensures that all directories on
     // the path are present and correct.
     FSRef t_parent;
     HFSUniStr255 t_name;
     if (FSGetCatalogInfo(&t_ref, 0, NULL, &t_name, NULL, &t_parent) != noErr)
-        return MCStringCreateWithCString("file not found", r_error);
+        return OXTStringCreateWithCString("file not found", r_error);
     
     // Attempt to open the existing resource file
     r_fileref_num = FSOpenResFile(&t_ref, p_permissions);
@@ -1380,9 +1380,9 @@ bool MCS_mac_openresourcefile_with_path(MCStringRef p_path, SInt8 p_permissions,
             // Couldn't get the catalog info. Set the finder information based
             // on the currently configured type and creator code.
             FileInfo& t_info = (FileInfo&)t_catalog_info.finderInfo;
-            MCMemoryClear(t_info);
-            FourCharCodeFromString(MCFilesFileSettings() . file_type, 0, t_info.fileCreator);
-            FourCharCodeFromString(MCFilesFileSettings() . file_type, 4, t_info.fileType);
+            OXTMemoryClear(t_info);
+            FourCharCodeFromString(OXTFilesFileSettings() . file_type, 0, t_info.fileCreator);
+            FourCharCodeFromString(OXTFilesFileSettings() . file_type, 4, t_info.fileType);
         }
         
         // Create the resource file. We make sure to copy the finder info as it
@@ -1393,7 +1393,7 @@ bool MCS_mac_openresourcefile_with_path(MCStringRef p_path, SInt8 p_permissions,
         FSRef t_new_ref;
         FSCreateResFile(&t_parent, t_name.length, t_name.unicode, kFSCatInfoFinderInfo, &t_catalog_info, &t_new_ref, NULL);
         if ((errno = ResError()) != noErr)
-            return MCStringCreateWithCString("can't create resource file", r_error);
+            return OXTStringCreateWithCString("can't create resource file", r_error);
         
         // Now that the resource file has been created, open it
         r_fileref_num = FSOpenResFile(&t_new_ref, p_permissions);
@@ -1403,23 +1403,23 @@ bool MCS_mac_openresourcefile_with_path(MCStringRef p_path, SInt8 p_permissions,
     if (r_fileref_num < 0)
     {
         errno = fnfErr;
-        return MCStringCreateWithCString("Can't open resource file", r_error);
+        return OXTStringCreateWithCString("Can't open resource file", r_error);
     }
     
     // Any other errors
     if ((errno = ResError()) != noErr)
-        return MCStringCreateWithCString("Error opening resource file", r_error);
+        return OXTStringCreateWithCString("Error opening resource file", r_error);
 
 	return true;
 }
 
 // OXT-Beyond: whether the file is there and has no resource fork, so that
 // reading its resources need not give it one
-static bool MCS_mac_hasnoresourcefork(MCStringRef p_path)
+static bool OXTS_mac_hasnoresourcefork(OXTStringRef p_path)
 {
     FSRef t_ref;
     FSCatalogInfo t_info;
-    return MCS_mac_pathtoref(p_path, t_ref) == noErr &&
+    return OXTS_mac_pathtoref(p_path, t_ref) == noErr &&
         FSGetCatalogInfo(&t_ref, kFSCatInfoNodeFlags | kFSCatInfoRsrcSizes, &t_info, NULL, NULL, NULL) == noErr &&
         (t_info.nodeFlags & kFSNodeIsDirectoryMask) == 0 &&
         t_info.rsrcLogicalSize == 0;
@@ -1429,7 +1429,7 @@ static bool MCS_mac_hasnoresourcefork(MCStringRef p_path)
 
 // Resource utility functions
 
-static bool getResourceInfo(MCListRef p_list, ResType searchType)
+static bool getResourceInfo(OXTListRef p_list, ResType searchType)
 { /* get info of resources of a resource type and build a list of
    * <resName>, <resID>, <resType>, <resSize> on each line */
 	Handle rh;
@@ -1449,7 +1449,7 @@ static bool getResourceInfo(MCListRef p_list, ResType searchType)
 			continue;
 		GetResInfo(rh, &rid, &rtype, rname);
 		// MH-2007-03-22: [[ Bug 4267 ]] Endianness not dealt with correctly in Mac OS resource handling functions.
-		rtype = (ResType)MCSwapInt32NetworkToHost(rtype);
+		rtype = (ResType)OXTSwapInt32NetworkToHost(rtype);
 		memcpy(typetmp, (char*)&rtype, 4);
 		typetmp[4] = '\0';
 		//format res info into "type, id, name, size, attributes" string --
@@ -1474,11 +1474,11 @@ static bool getResourceInfo(MCListRef p_list, ResType searchType)
         unsigned char t_name_length = *rname;
         const unsigned char* t_name = rname + 1;
         
-		MCAutoStringRef t_string;
-		if (!MCStringFormat(&t_string, "%4s,%d,%.*s,%ld,%s\n", typetmp, rid, t_name_length, t_name,
+		OXTAutoStringRef t_string;
+		if (!OXTStringFormat(&t_string, "%4s,%d,%.*s,%ld,%s\n", typetmp, rid, t_name_length, t_name,
                             GetMaxResourceSize(rh), fstring))
 			return false;
-		if (!MCListAppend(p_list, *t_string))
+		if (!OXTListAppend(p_list, *t_string))
 			return false;
 	}
 	
@@ -1489,23 +1489,23 @@ static bool getResourceInfo(MCListRef p_list, ResType searchType)
 /*                       Resource Handling                          */
 /********************************************************************/
 
-class MCAutoResourceFileHandle
+class OXTAutoResourceFileHandle
 {
 public:
-	MCAutoResourceFileHandle()
+	OXTAutoResourceFileHandle()
 	{
 		m_res_file = 0;
 	}
 	
-	~MCAutoResourceFileHandle()
+	~OXTAutoResourceFileHandle()
 	{
 		if (m_res_file != 0)
-			MCS_mac_closeresourcefile(m_res_file);
+			OXTS_mac_closeresourcefile(m_res_file);
 	}
 	
 	ResFileRefNum operator = (ResFileRefNum p_res_file)
 	{
-		MCAssert(m_res_file == 0);
+		OXTAssert(m_res_file == 0);
 		m_res_file = p_res_file;
 		return m_res_file;
 	}
@@ -1517,7 +1517,7 @@ public:
 	
 	ResFileRefNum& operator & (void)
 	{
-		MCAssert(m_res_file == 0);
+		OXTAssert(m_res_file == 0);
 		return m_res_file;
 	}
 	
@@ -1527,11 +1527,11 @@ private:
 
 //////////////////////////////////////////////////////////////////text/////////////
 
-class MCStdioFileHandle: public MCSystemFileHandle
+class OXTStdioFileHandle: public OXTSystemFileHandle
 {
 public:
     
-    MCStdioFileHandle(FILE *p_fptr, bool p_is_serial_port = false)
+    OXTStdioFileHandle(FILE *p_fptr, bool p_is_serial_port = false)
     {
         m_stream = p_fptr;
         m_is_eof = false;
@@ -1643,7 +1643,7 @@ public:
 	
 	virtual bool Seek(int64_t offset, int p_dir)
 	{
-        // TODO Add MCSystemFileHandle::SetStream(char *newptr) ?
+        // TODO Add OXTSystemFileHandle::SetStream(char *newptr) ?
 		if (m_is_eof)
 		{
 			clearerr(m_stream);
@@ -1722,18 +1722,18 @@ private:
     bool m_was_read;
 };
 
-struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDesktop
+struct OXTMacSystemService: public OXTMacSystemServiceInterface//, public OXTMacDesktop
 {
-    virtual bool SetResource(MCStringRef p_source, MCStringRef p_type, MCStringRef p_id, MCStringRef p_name, MCStringRef p_flags, MCStringRef p_value, MCStringRef& r_error)
+    virtual bool SetResource(OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_id, OXTStringRef p_name, OXTStringRef p_flags, OXTStringRef p_value, OXTStringRef& r_error)
     {
         short newflags = 0; // parse up the attributes
-        if (!MCStringIsEmpty(p_flags))
+        if (!OXTStringIsEmpty(p_flags))
         {
             uindex_t t_pos;
             t_pos = 0;
             do
             {
-                switch (MCStringGetNativeCharAtIndex(p_flags, t_pos++))
+                switch (OXTStringGetNativeCharAtIndex(p_flags, t_pos++))
                 {
                     case 'S':
                     case 's':
@@ -1761,7 +1761,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
                         break;
                 }
             }
-            while (t_pos != MCStringGetLength(p_flags));
+            while (t_pos != OXTStringGetLength(p_flags));
         }
         else
             newflags |= resChanged;
@@ -1769,16 +1769,16 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         ResType rtype;
         /* UNCHECKED */ FourCharCodeFromString(p_type, 0, rtype);
         // MH-2007-03-22: [[ Bug 4267 ]] Endianness not dealt with correctly in Mac OS resource handling functions.
-        rtype = (ResType)MCSwapInt32HostToNetwork(rtype);
+        rtype = (ResType)OXTSwapInt32HostToNetwork(rtype);
         short rid = 0;
-        if (!MCStringIsEmpty(p_id))
+        if (!OXTStringIsEmpty(p_id))
         {
-            /* UNCHECKED */ MCStringToInt16(p_id, rid);
+            /* UNCHECKED */ OXTStringToInt16(p_id, rid);
         }
         ResFileRefNum resFileRefNum; //open resource fork for read and write permission
-        if (!MCS_mac_openresourcefile_with_path(p_source, fsRdWrPerm, true, resFileRefNum, r_error))
+        if (!OXTS_mac_openresourcefile_with_path(p_source, fsRdWrPerm, true, resFileRefNum, r_error))
         {
-            return MCScriptResultSetValue(r_error);
+            return OXTScriptResultSetValue(r_error);
         }
         
         // Resource handle
@@ -1788,13 +1788,13 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             rh = Get1Resource(rtype, rid);
         else
         {
-            MCAutoStringRefAsPascalString t_rname;
+            OXTAutoStringRefAsPascalString t_rname;
             if (!t_rname.Lock(p_name))
                 return false;
             rh = Get1NamedResource(rtype, *t_rname);
         }
         
-        MCAutoStringRefAsPascalString t_newname;
+        OXTAutoStringRefAsPascalString t_newname;
         if (!t_newname.Lock(p_name))
             return false;
 
@@ -1804,18 +1804,18 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             ResType ttype;
             Str255 tname;
             GetResInfo(rh, &tid, &ttype, tname);
-            if (MCStringIsEmpty(p_name))
+            if (OXTStringIsEmpty(p_name))
             {
                 // Use the existing name
-                MCAutoStringRef t_existing_name;
-                /* UNCHECKED */ MCStringCreateWithBytes(tname+1, *tname, kMCStringEncodingMacRoman, false, &t_existing_name);
+                OXTAutoStringRef t_existing_name;
+                /* UNCHECKED */ OXTStringCreateWithBytes(tname+1, *tname, kOXTStringEncodingMacRoman, false, &t_existing_name);
                 t_newname.Unlock();
                 /* UNCHECKED */ t_newname.Lock(*t_existing_name);
             }
             else
-                if (MCStringIsEmpty(p_id))
+                if (OXTStringIsEmpty(p_id))
                     rid = tid;
-            if (MCStringIsEmpty(p_flags))
+            if (OXTStringIsEmpty(p_flags))
                 newflags = GetResAttrs(rh) | resChanged;
             SetResAttrs(rh, 0); // override protect flag
             RemoveResource(rh);
@@ -1824,52 +1824,52 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         if (rid == 0)
             rid = UniqueID(rtype);
         
-        uint4 len = MCStringGetLength(p_value);
+        uint4 len = OXTStringGetLength(p_value);
         
         rh = NewHandle(len);
         if (rh == NULL)
         {
-            MCScriptResultSet("can't create resource handle");
+            OXTScriptResultSet("can't create resource handle");
         }
         else
         {
             // Copy the string (as MacRoman characters) to the memory referenced
             // by the handle and add it as a resource.
-            MCStringGetNativeChars(p_value, MCRangeMake(0, len), (char_t*)*rh);
+            OXTStringGetNativeChars(p_value, OXTRangeMake(0, len), (char_t*)*rh);
             AddResource(rh, rtype, rid, *t_newname);
             
             if ((errno = ResError()) != noErr)
             {
                 DisposeHandle(rh);
-                MCScriptResultSet("can't add resource");
+                OXTScriptResultSet("can't add resource");
             }
             else
                 SetResAttrs(rh, newflags);
         }
         CloseResFile(resFileRefNum);
         
-        if (!MCScriptResultIsClear())
+        if (!OXTScriptResultIsClear())
         {
-            return MCStringCopy((MCStringRef)MCScriptResultGet(), r_error);
+            return OXTStringCopy((OXTStringRef)OXTScriptResultGet(), r_error);
         }
         
         return true;
     }
     
-    virtual bool GetResource(MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_value, MCStringRef& r_error)
+    virtual bool GetResource(OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef& r_value, OXTStringRef& r_error)
     {
         ResFileRefNum resFileRefNum;
         Handle rh = NULL; //resource handle
         
-        if (MCS_mac_hasnoresourcefork(p_source))
+        if (OXTS_mac_hasnoresourcefork(p_source))
         {
-            MCScriptResultSet("can't find specified resource");
-            return MCStringCopy((MCStringRef)MCScriptResultGet(), r_error);
+            OXTScriptResultSet("can't find specified resource");
+            return OXTStringCopy((OXTStringRef)OXTScriptResultGet(), r_error);
         }
         
-        if (!MCS_mac_openresourcefile_with_path(p_source, fsRdPerm, true, resFileRefNum, r_error))
+        if (!OXTS_mac_openresourcefile_with_path(p_source, fsRdPerm, true, resFileRefNum, r_error))
         {
-            return MCScriptResultSetValue(r_error);
+            return OXTScriptResultSetValue(r_error);
         }
         
         ResType rtype;
@@ -1877,7 +1877,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             return false;
         
         // MH-2007-03-22: [[ Bug 4267 ]] Endianness not dealt with correctly in Mac OS resource handling functions.
-        rtype = (ResType)MCSwapInt32HostToNetwork(rtype);
+        rtype = (ResType)OXTSwapInt32HostToNetwork(rtype);
         
         /* test to see if "name" is a resource name or an id */
     
@@ -1887,75 +1887,75 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         // it was; what is not there is looked for with its type as it should
         // be, so the resources of an old Mac's file are found too.
         integer_t t_rid;
-        if (!MCStringToInteger(p_name, t_rid))
+        if (!OXTStringToInteger(p_name, t_rid))
         {
             // Name wasn't numerical, therefore it is a resource name
-            MCAutoStringRefAsPascalString t_rsrc_name;
+            OXTAutoStringRefAsPascalString t_rsrc_name;
             if (!t_rsrc_name.Lock(p_name))
                 return false;
             rh = Get1NamedResource(rtype, *t_rsrc_name);
             if (rh == NULL)
-                rh = Get1NamedResource((ResType)MCSwapInt32HostToNetwork(rtype), *t_rsrc_name);
+                rh = Get1NamedResource((ResType)OXTSwapInt32HostToNetwork(rtype), *t_rsrc_name);
         }
         else
         {
             // The 'name' was really a resource ID
             rh = Get1Resource(rtype, ResID(t_rid));
             if (rh == NULL)
-                rh = Get1Resource((ResType)MCSwapInt32HostToNetwork(rtype), ResID(t_rid));
+                rh = Get1Resource((ResType)OXTSwapInt32HostToNetwork(rtype), ResID(t_rid));
         }
         
         if (rh == NULL)
         {
             errno = ResError();
             CloseResFile(resFileRefNum);
-            MCScriptResultSet("can't find specified resource");
+            OXTScriptResultSet("can't find specified resource");
         }
         
         bool t_success = true;
-        if (MCScriptResultIsClear())
+        if (OXTScriptResultIsClear())
         {
             //getting the the resource's size throuth the resource handle
             Size resLength = GetHandleSize(rh);
             if (resLength <= 0)
             {
-                MCScriptResultSet("can't get resouce length.");
+                OXTScriptResultSet("can't get resouce length.");
             }
             else
-                t_success = MCStringCreateWithNativeChars((char_t*)(*rh), resLength, r_value);
+                t_success = OXTStringCreateWithNativeChars((char_t*)(*rh), resLength, r_value);
             
             CloseResFile(resFileRefNum);
         }
         
-        if (!MCScriptResultIsClear())
+        if (!OXTScriptResultIsClear())
         {
-            return MCStringCopy((MCStringRef)MCScriptResultGet(), r_error);
+            return OXTStringCopy((OXTStringRef)OXTScriptResultGet(), r_error);
         }
         
         return t_success;
     }
     
-    virtual bool GetResources(MCStringRef p_source, MCStringRef p_type, MCListRef& r_list, MCStringRef& r_error)
+    virtual bool GetResources(OXTStringRef p_source, OXTStringRef p_type, OXTListRef& r_list, OXTStringRef& r_error)
     {
         /* get resources from the resource fork of file 'path',
          * if resource type is not empty, only resources of the specified type
          * are listed. otherwise lists all resources from the
          * resource fork.					    */
         
-        if (MCS_mac_hasnoresourcefork(p_source))
+        if (OXTS_mac_hasnoresourcefork(p_source))
         {
-            r_list = MCValueRetain(kMCEmptyList);
+            r_list = OXTValueRetain(kOXTEmptyList);
             return true;
         }
         
-        MCAutoResourceFileHandle resFileRefNum;
-        if (!MCS_mac_openresourcefile_with_path(p_source, fsRdPerm, true, &resFileRefNum, r_error))
+        OXTAutoResourceFileHandle resFileRefNum;
+        if (!OXTS_mac_openresourcefile_with_path(p_source, fsRdPerm, true, &resFileRefNum, r_error))
             return false;
         if (r_error != nil)
             return true;
         
-        MCAutoListRef t_list;
-        if (!MCListCreateMutable('\n', &t_list))
+        OXTAutoListRef t_list;
+        if (!OXTListCreateMutable('\n', &t_list))
             return false;
         
         SetResLoad(False);
@@ -1972,11 +1972,11 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         { //get the resource info specified by the resource type
             
             // AL-2014-08-21: [[ Bug 13179 ]] Locking p_type before checking it is nil can cause crash
-            MCAutoStringRefAsCString t_cstring;
+            OXTAutoStringRefAsCString t_cstring;
             /* UNCHECKED */ t_cstring . Lock(p_type);
             
             // MH-2007-03-22: [[ Bug 4267 ]] Endianness not dealt with correctly in Mac OS resource handling functions.
-            rtype = MCSwapInt32HostToNetwork(*(uint32_t*)*t_cstring);
+            rtype = OXTSwapInt32HostToNetwork(*(uint32_t*)*t_cstring);
             t_success = getResourceInfo(*t_list, rtype);
         }
         else
@@ -1999,12 +1999,12 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         
         if (t_success)
         {
-            return MCListCopy(*t_list, r_list);
+            return OXTListCopy(*t_list, r_list);
         }
         else if (errno != noErr)
         {
-            r_list = MCValueRetain(kMCEmptyList);
-            r_error = MCValueRetain(kMCEmptyString);
+            r_list = OXTValueRetain(kOXTEmptyList);
+            r_error = OXTValueRetain(kOXTEmptyString);
             return true;
         }
         
@@ -2016,27 +2016,27 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
      * 'which' param can be an id or a name of a resource. If the dest       *
      * file does not have a  resource fork we will create one for it         *
      *************************************************************************/
-    virtual bool CopyResource(MCStringRef p_source, MCStringRef p_dest, MCStringRef p_type, MCStringRef p_name, MCStringRef p_newid, MCStringRef& r_error)
+    virtual bool CopyResource(OXTStringRef p_source, OXTStringRef p_dest, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef p_newid, OXTStringRef& r_error)
     {
         short prev_res_file = CurResFile(); //save the current resource fork
-        MCAutoResourceFileHandle srcFileRefNum, destFileRefNum;
+        OXTAutoResourceFileHandle srcFileRefNum, destFileRefNum;
         
-        if (!MCS_mac_openresourcefile_with_path(p_source, fsRdPerm, false, &srcFileRefNum, r_error)) // RESFILE
+        if (!OXTS_mac_openresourcefile_with_path(p_source, fsRdPerm, false, &srcFileRefNum, r_error)) // RESFILE
             return false;
         if (r_error != nil)
             return true;
 		
         // exclusive read/write permission for the dest file
         // and do not set result if there is error
-        if (!MCS_mac_openresourcefile_with_path(p_dest, fsRdWrPerm, true, &destFileRefNum, r_error)) // RESFILE
+        if (!OXTS_mac_openresourcefile_with_path(p_dest, fsRdWrPerm, true, &destFileRefNum, r_error)) // RESFILE
             return false;
         if (r_error != nil)
             return true;
         
         UseResFile(*destFileRefNum);
         
-        if (MCStringGetLength(p_type) != 4 ||
-            !MCStringIsNative(p_type))
+        if (OXTStringGetLength(p_type) != 4 ||
+            !OXTStringIsNative(p_type))
         {
             //copying the entire resource file
             // OXT-Beyond: the types in the file it copies from, not those in
@@ -2077,15 +2077,15 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         
         ResType restype;
         // MH-2007-03-22: [[ Bug 4267 ]] Endianness not dealt with correctly in Mac OS resource handling functions.
-        restype = MCSwapInt32HostToNetwork(*(uint32_t*)MCStringGetNativeCharPtr(p_type));
+        restype = OXTSwapInt32HostToNetwork(*(uint32_t*)OXTStringGetNativeCharPtr(p_type));
         
         integer_t rid;
         Handle rh = NULL;
         
         // The resource name, if it exists
-        MCAutoStringRefAsPascalString t_resname;
+        OXTAutoStringRefAsPascalString t_resname;
         
-        if (!MCStringToInteger(p_name, rid))
+        if (!OXTStringToInteger(p_name, rid))
         {
             // Name was numerical so use at as the resource name
             /* UNCHECKED */ t_resname.Lock(p_name);
@@ -2102,7 +2102,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             errno = ResError();
             
             UseResFile(prev_res_file); //restore to the original state
-            return MCStringCreateWithCString("can't find the resource specified", r_error);
+            return OXTStringCreateWithCString("can't find the resource specified", r_error);
         }
         
         Str255 resourceName;
@@ -2118,7 +2118,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         if (p_newid == NULL)
             newResID = srcID; //use the resource id of the src file's resource
         else
-            /* UNCHECKED */ MCStringToInteger(p_newid, newResID); //use the id passed in
+            /* UNCHECKED */ OXTStringToInteger(p_newid, newResID); //use the id passed in
         
         //delete the resource by id to be copied in the destination file, if it existed
         Handle rhandle = Get1Resource(restype, ResID(newResID));
@@ -2137,25 +2137,25 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         return true;
     }
     
-    virtual bool DeleteResource(MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_error)
+    virtual bool DeleteResource(OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef& r_error)
     {
         ResType restype;
         ResFileRefNum rfRefNum;
         /* UNCHECKED */ FourCharCodeFromString(p_type, 0, restype);
         
-        MCAutoStringRef t_error;
-        if (!MCS_mac_openresourcefile_with_path(p_source, fsRdWrPerm, true, rfRefNum, &t_error))
+        OXTAutoStringRef t_error;
+        if (!OXTS_mac_openresourcefile_with_path(p_source, fsRdWrPerm, true, rfRefNum, &t_error))
         {
-            return MCScriptResultSetValue(*t_error);
+            return OXTScriptResultSetValue(*t_error);
         }
         
         Handle rh = NULL;
         integer_t rid;
         
-        if (!MCStringToInteger(p_name, rid))
+        if (!OXTStringToInteger(p_name, rid))
         {     
             // Name wasn't an integer, so use it as the resource name
-            MCAutoStringRefAsPascalString t_resname;
+            OXTAutoStringRefAsPascalString t_resname;
             /* UNCHECKED */ t_resname.Lock(p_name);
             rh = Get1NamedResource(restype, *t_resname);
         }
@@ -2166,45 +2166,45 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         }
         
         if (rh == NULL)
-            MCScriptResultSet("can't find the resource specified");
+            OXTScriptResultSet("can't find the resource specified");
         else
         {
             SetResAttrs(rh, 0); // override protect flag
             RemoveResource(rh);
             if ((errno = ResError()) != noErr)
-                MCScriptResultSet("can't remove the resource specified");
+                OXTScriptResultSet("can't remove the resource specified");
             DisposeHandle(rh);
         }
         
         CloseResFile(rfRefNum);
-        if (MCScriptResultIsClear())
+        if (OXTScriptResultIsClear())
             return true;
         
-        MCAssert(MCValueGetTypeCode(MCScriptResultGet()) == kMCValueTypeCodeString);
+        OXTAssert(OXTValueGetTypeCode(OXTScriptResultGet()) == kOXTValueTypeCodeString);
         
-        return MCStringCopy((MCStringRef)MCScriptResultGet(), r_error);
+        return OXTStringCopy((OXTStringRef)OXTScriptResultGet(), r_error);
     }
     
-    virtual void CopyResourceFork(MCStringRef p_source, MCStringRef p_destination)
+    virtual void CopyResourceFork(OXTStringRef p_source, OXTStringRef p_destination)
     {
-        MCAutoStringRef t_error;
+        OXTAutoStringRef t_error;
         
         int t_source;
-        t_source = MCS_mac_openresourcefork_with_path(p_source, false, &t_error);
+        t_source = OXTS_mac_openresourcefork_with_path(p_source, false, &t_error);
         if (t_source == -1)
             return;
         
         int t_dest;
-        t_dest = MCS_mac_openresourcefork_with_path(p_destination, true, &t_error);
+        t_dest = OXTS_mac_openresourcefork_with_path(p_destination, true, &t_error);
         
         // In blocks of 64k, copy over the data from source to destination..
-        MCAutoArray<char> t_buffer;
+        OXTAutoArray<char> t_buffer;
         if (t_dest != -1 && t_buffer.New(65536))
         {
             size_t t_read;
-            while (MCMacReadFully(t_source, t_buffer.Ptr(), t_buffer.Size(), t_read) &&
+            while (OXTMacReadFully(t_source, t_buffer.Ptr(), t_buffer.Size(), t_read) &&
                    t_read != 0 &&
-                   MCMacWriteFully(t_dest, t_buffer.Ptr(), t_read))
+                   OXTMacWriteFully(t_dest, t_buffer.Ptr(), t_read))
                 ;
         }
         
@@ -2213,49 +2213,49 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             close(t_dest);
     }
     
-    virtual void LoadResFile(MCStringRef p_filename, MCStringRef& r_data)
+    virtual void LoadResFile(OXTStringRef p_filename, OXTStringRef& r_data)
     {
-        if (!MCSecureModeCanAccessDisk())
+        if (!OXTSecureModeCanAccessDisk())
         {
-            r_data = MCValueRetain(kMCEmptyString);
-            MCScriptResultSet("can't open file");
+            r_data = OXTValueRetain(kOXTEmptyString);
+            OXTScriptResultSet("can't open file");
             return;
         }
         
-        MCAutoStringRef t_redirected;
+        OXTAutoStringRef t_redirected;
         // MW-2014-09-17: [[ Bug 13455 ]] Check for redirection.
-        if (!MCS_apply_redirect(p_filename, true, &t_redirected))
+        if (!OXTS_apply_redirect(p_filename, true, &t_redirected))
             t_redirected = p_filename;
         
-        MCAutoStringRef t_open_res_error_string;
+        OXTAutoStringRef t_open_res_error_string;
         
         int t_fork;
-        t_fork = MCS_mac_openresourcefork_with_path(*t_redirected, false, &t_open_res_error_string); // RESFORK
+        t_fork = OXTS_mac_openresourcefork_with_path(*t_redirected, false, &t_open_res_error_string); // RESFORK
         if (t_fork == -1)
         {
-            MCScriptResultSetValue(*t_open_res_error_string);
+            OXTScriptResultSetValue(*t_open_res_error_string);
             return;
         }
         
         // We only support sizes that fit inside a uindex_t
         struct stat t_info;
         if (fstat(t_fork, &t_info) != 0)
-            MCScriptResultSet("can't get file size");
+            OXTScriptResultSet("can't get file size");
         else if (t_info.st_size < 0 || t_info.st_size > UINDEX_MAX)
-            MCScriptResultSet("invalid file size");
+            OXTScriptResultSet("invalid file size");
         else
         {
-            MCAutoArray<char_t> t_buffer;
+            OXTAutoArray<char_t> t_buffer;
             size_t t_read;
             if (!t_buffer.New(uindex_t(t_info.st_size)))
-                MCScriptResultSet("can't create data buffer");
-            else if (!MCMacReadFully(t_fork, t_buffer.Ptr(), t_buffer.Size(), t_read) ||
+                OXTScriptResultSet("can't create data buffer");
+            else if (!OXTMacReadFully(t_fork, t_buffer.Ptr(), t_buffer.Size(), t_read) ||
                      t_read != t_buffer.Size()) //did not read bytes as specified
-                MCScriptResultSet("error reading file");
+                OXTScriptResultSet("error reading file");
             else
             {
-                /* UNCHECKED */ MCStringCreateWithNativeChars(t_buffer.Ptr(), t_buffer.Size(), r_data);
-                MCScriptResultClear();
+                /* UNCHECKED */ OXTStringCreateWithNativeChars(t_buffer.Ptr(), t_buffer.Size(), r_data);
+                OXTScriptResultClear();
             }
         }
         
@@ -2263,37 +2263,37 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
     }
     
     // MH-2007-04-02: [[ Bug 705 ]] resfile: URLs do not work with long filenames...
-    virtual void SaveResFile(MCStringRef p_path, MCDataRef p_data)
+    virtual void SaveResFile(OXTStringRef p_path, OXTDataRef p_data)
     {
-        MCAutoStringRef t_error;
+        OXTAutoStringRef t_error;
         
-        if (!MCSecureModeCanAccessDisk())
-		/* UNCHECKED */ MCStringCreateWithCString("can't open file", &t_error);
+        if (!OXTSecureModeCanAccessDisk())
+		/* UNCHECKED */ OXTStringCreateWithCString("can't open file", &t_error);
         
         int t_fork;
         t_fork = -1;
         if (*t_error == nil)
-            t_fork = MCS_mac_openresourcefork_with_path(p_path, true, &t_error); // RESFORK
+            t_fork = OXTS_mac_openresourcefork_with_path(p_path, true, &t_error); // RESFORK
         
         if (t_fork != -1)
         {
-            if (!MCMacWriteFully(t_fork, MCDataGetBytePtr(p_data), MCDataGetLength(p_data)) ||
-                    ftruncate(t_fork, MCDataGetLength(p_data)) != 0)
-                /* UNCHECKED */ MCStringCreateWithCString("error writing file", &t_error);
+            if (!OXTMacWriteFully(t_fork, OXTDataGetBytePtr(p_data), OXTDataGetLength(p_data)) ||
+                    ftruncate(t_fork, OXTDataGetLength(p_data)) != 0)
+                /* UNCHECKED */ OXTStringCreateWithCString("error writing file", &t_error);
             close(t_fork);
         }
         
         if (*t_error != nil)
-		/* UNCHECKED */ MCScriptResultSetValue(*t_error);
+		/* UNCHECKED */ OXTScriptResultSetValue(*t_error);
         else
-            MCScriptResultClear();
+            OXTScriptResultClear();
     }
     
     // MW-2006-08-05: Vetted for Endian issues
-    virtual void Send(MCStringRef p_message, MCStringRef p_program, MCStringRef p_eventtype, Boolean p_reply)
+    virtual void Send(OXTStringRef p_message, OXTStringRef p_program, OXTStringRef p_eventtype, Boolean p_reply)
     {
         //send "" to program "" with/without reply
-        if (!MCSecureModeCheckAppleScript())
+        if (!OXTSecureModeCheckAppleScript())
             return;
         
         
@@ -2302,12 +2302,12 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         if (errno != noErr)
         {
             AEDisposeDesc(&receiver);
-            MCScriptResultSet("no such program");
+            OXTScriptResultSet("no such program");
             return;
         }
         AppleEvent ae = { typeNull, NULL };
         if (p_eventtype == NULL)
-            MCStringCreateWithCString("miscdosc", p_eventtype);
+            OXTStringCreateWithCString("miscdosc", p_eventtype);
         
         AEEventClass ac;
         AEEventID aid;
@@ -2328,7 +2328,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         if (aid == 'odoc' || aid == 'pdoc')
         {
             FSRef t_fsref;
-            if (MCS_mac_pathtoref(p_message, t_fsref) == noErr)
+            if (OXTS_mac_pathtoref(p_message, t_fsref) == noErr)
             {
                 AECreateList(NULL, 0, false, &files_list);
                 FSNewAlias(NULL, &t_fsref, &the_alias);
@@ -2342,9 +2342,9 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             }
         }
         //non document related massge, assume it's typeChar message
-        if (!docmessage && MCStringGetLength(p_message))
+        if (!docmessage && OXTStringGetLength(p_message))
         {
-            MCAutoStringRefAsUTF8String t_utf8;
+            OXTAutoStringRefAsUTF8String t_utf8;
             /* UNCHECKED */ t_utf8.Lock(p_message);
             AEPutParamPtr(&ae, keyDirectObject, typeUTF8Text, *t_utf8, t_utf8.Size());
         }
@@ -2369,7 +2369,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         {
             char *buffer = new (nothrow) char[6 + I2L];
             sprintf(buffer, "error %d", errno);
-            MCScriptResultSet(buffer);
+            OXTScriptResultSet(buffer);
             delete[] buffer;
             return;
         }
@@ -2377,17 +2377,17 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         { /* wait for a reply in a loop.  The reply comes in
            from regular event handling loop
            and is handled by an Apple event handler*/
-            real8 endtime = MCS_lasttime() + AETIMEOUT;
+            real8 endtime = OXTS_lasttime() + AETIMEOUT;
             while (True)
             {
-                if (MCprocesses.GetHost()->Wait(READ_INTERVAL, true))
+                if (OXTprocesses.GetHost()->Wait(READ_INTERVAL, true))
                 {
-                    MCScriptResultSet("user interrupt");
+                    OXTScriptResultSet("user interrupt");
                     return;
                 }
-                if (MCS_lasttime() > endtime)
+                if (OXTS_lasttime() > endtime)
                 {
-                    MCScriptResultSet("timeout");
+                    OXTScriptResultSet("timeout");
                     return;
                 }
                 if (AEAnswerErr != NULL || AEAnswerData != NULL)
@@ -2395,26 +2395,26 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             }
             if (AEAnswerErr != NULL)
             {
-                MCScriptResultSetValue(AEAnswerErr);
-                MCValueRelease(AEAnswerErr);
+                OXTScriptResultSetValue(AEAnswerErr);
+                OXTValueRelease(AEAnswerErr);
                 AEAnswerErr = NULL;
             }
             else
             {
-                MCScriptResultSetValue(AEAnswerData);
-                MCValueRelease(AEAnswerData);
+                OXTScriptResultSetValue(AEAnswerData);
+                OXTValueRelease(AEAnswerData);
                 AEAnswerData = NULL;
             }
             AEDisposeDesc(&answer);
         }
         else
-            MCScriptResultClear();
+            OXTScriptResultClear();
     }
     
     // MW-2006-08-05: Vetted for Endian issues
-    virtual void Reply(MCStringRef p_message, MCStringRef p_keyword, Boolean p_error)
+    virtual void Reply(OXTStringRef p_message, OXTStringRef p_keyword, Boolean p_error)
     {
-        MCValueAssign(AEReplyMessage, p_message);
+        OXTValueAssign(AEReplyMessage, p_message);
         
         //at any one time only either keyword or error is set
         if (p_keyword != NULL)
@@ -2431,11 +2431,11 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
     }
     
     // MW-2006-08-05: Vetted for Endian issues
-    virtual void RequestAE(MCStringRef p_message, uint2 p_ae, MCStringRef& r_value)
+    virtual void RequestAE(OXTStringRef p_message, uint2 p_ae, OXTStringRef& r_value)
     {
         if (aePtr == NULL)
         {
-            /* UNCHECKED */ MCStringCreateWithCString("No current Apple event", r_value); //as specified in HyperTalk
+            /* UNCHECKED */ OXTStringCreateWithCString("No current Apple event", r_value); //as specified in HyperTalk
             return;
         }
         errno = noErr;
@@ -2450,7 +2450,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
             }
             case AE_DATA:
             {
-                if (MCStringIsEmpty(p_message))
+                if (OXTStringIsEmpty(p_message))
                 { //no keyword, get event parameter(data)
                     DescType rType;
                     Size rSize;  //actual size returned
@@ -2458,14 +2458,14 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
                     
                     // On Snow Leopard check for a coercion to a file list first as otherwise
                     // we get a bad URL!
-                    if (s_os_version >= MCOSVersionMake(10,6,0))
+                    if (s_os_version >= OXTOSVersionMake(10,6,0))
                     {
-                        // SN-2014-10-07: [[ Bug 13587 ]] fetch_as_as_fsref_list updated to return an MCList
-                        MCAutoListRef t_list;
+                        // SN-2014-10-07: [[ Bug 13587 ]] fetch_as_as_fsref_list updated to return an OXTList
+                        OXTAutoListRef t_list;
                         
                         if (fetch_ae_as_fsref_list(&t_list))
                         {
-                            /* UNCHECKED */ MCListCopyAsString(*t_list, r_value);
+                            /* UNCHECKED */ OXTListCopyAsString(*t_list, r_value);
                             return;
                         }
                     }
@@ -2474,23 +2474,23 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
                     {
                         byte_t *t_utf8 = new (nothrow) byte_t[rSize + 1];
                         AEGetParamPtr(aePtr, keyDirectObject, typeUTF8Text, &rType, t_utf8, rSize, &rSize);
-                        /* UNCHECKED */ MCStringCreateWithBytesAndRelease(t_utf8, rSize, kMCStringEncodingUTF8, false, r_value);
+                        /* UNCHECKED */ OXTStringCreateWithBytesAndRelease(t_utf8, rSize, kOXTStringEncodingUTF8, false, r_value);
                     }
                     else
                     {
-                        // SN-2014-10-07: [[ Bug 13587 ]] fetch_ae_as_frsef_list updated to return an MCList
-                        MCAutoListRef t_list;
+                        // SN-2014-10-07: [[ Bug 13587 ]] fetch_ae_as_frsef_list updated to return an OXTList
+                        OXTAutoListRef t_list;
                         if (fetch_ae_as_fsref_list(&t_list))
-                            /* UNCHECKED */ MCListCopyAsString(*t_list, r_value);
+                            /* UNCHECKED */ OXTListCopyAsString(*t_list, r_value);
                         else
-                            /* UNCHECKED */ MCStringCreateWithCString("file list error", r_value);
+                            /* UNCHECKED */ OXTStringCreateWithCString("file list error", r_value);
                     }
                     return;
                 }
                 else
                 {
                     AEKeyword key;
-                    /* UNCHECKED */ FourCharCodeFromString(p_message, MCStringGetLength(p_message) - sizeof(AEKeyword), key);
+                    /* UNCHECKED */ FourCharCodeFromString(p_message, OXTStringGetLength(p_message) - sizeof(AEKeyword), key);
                     
                     if (key == keyAddressAttr || key == keyEventClassAttr
                         || key == keyEventIDAttr || key == keyEventSourceAttr
@@ -2532,7 +2532,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
                 {
                     errno = getAddressFromDesc(senderDesc, sender);
                     AEDisposeDesc(&senderDesc);
-                    /* UNCHECKED */ MCStringCreateWithCStringAndRelease(sender, r_value);
+                    /* UNCHECKED */ OXTStringCreateWithCStringAndRelease(sender, r_value);
                     return;
                 }
                 delete[] sender;
@@ -2542,23 +2542,23 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         
         if (errno == errAECoercionFail) //data could not display as text
         {
-            /* UNCHECKED */ MCStringCreateWithCString("unknown type", r_value);
+            /* UNCHECKED */ OXTStringCreateWithCString("unknown type", r_value);
             return;
         }
         
-        /* UNCHECKED */ MCStringCreateWithCString("not found", r_value);
+        /* UNCHECKED */ OXTStringCreateWithCString("not found", r_value);
     }
     
     // MW-2006-08-05: Vetted for Endian issues
-    virtual bool RequestProgram(MCStringRef p_message, MCStringRef p_program, MCStringRef& r_value)
+    virtual bool RequestProgram(OXTStringRef p_message, OXTStringRef p_program, OXTStringRef& r_value)
     {
         AEAddressDesc receiver = { typeNull, NULL };
         errno = getDescFromAddress(p_program, &receiver);
         if (errno != noErr)
         {
             AEDisposeDesc(&receiver);
-            MCScriptResultSet("no such program");
-            r_value = MCValueRetain(kMCEmptyString);
+            OXTScriptResultSet("no such program");
+            r_value = OXTValueRetain(kOXTEmptyString);
             return false;
         }
         AppleEvent ae = { typeNull, NULL };
@@ -2566,7 +2566,7 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
                                    kAutoGenerateReturnID, kAnyTransactionID, &ae);
         AEDisposeDesc(&receiver); //dispose of the receiver description record
         //add parameters to the Apple event
-        MCAutoStringRefAsUTF8String t_message;
+        OXTAutoStringRefAsUTF8String t_message;
         /* UNCHECKED */ t_message.Lock(p_message);
         AEPutParamPtr(&ae, keyDirectObject, typeUTF8Text, *t_message, t_message.Size());
         //Send the Apple event
@@ -2579,25 +2579,25 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         {
             char *buffer = new (nothrow) char[6 + I2L];
             sprintf(buffer, "error %d", errno);
-            MCScriptResultSet(buffer);
+            OXTScriptResultSet(buffer);
             delete[] buffer;
             
-            r_value = MCValueRetain(kMCEmptyString);
+            r_value = OXTValueRetain(kOXTEmptyString);
             return false;
         }
-        real8 endtime = MCS_lasttime() + AETIMEOUT;
+        real8 endtime = OXTS_lasttime() + AETIMEOUT;
         while (True)
         {
-            if (MCprocesses.GetHost()->Wait(READ_INTERVAL, true))
+            if (OXTprocesses.GetHost()->Wait(READ_INTERVAL, true))
             {
-                MCScriptResultSet("user interrupt");
-                r_value = MCValueRetain(kMCEmptyString);
+                OXTScriptResultSet("user interrupt");
+                r_value = OXTValueRetain(kOXTEmptyString);
                 return false;
             }
-            if (MCS_lasttime() > endtime)
+            if (OXTS_lasttime() > endtime)
             {
-                MCScriptResultSet("timeout");
-                r_value = MCValueRetain(kMCEmptyString);
+                OXTScriptResultSet("timeout");
+                r_value = OXTValueRetain(kOXTEmptyString);
                 return false;
             }
             if (AEAnswerErr != NULL || AEAnswerData != NULL)
@@ -2605,15 +2605,15 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
         }
         if (AEAnswerErr != NULL)
         {
-            MCScriptResultSetValue(AEAnswerErr);
-            MCValueRelease(AEAnswerErr);
+            OXTScriptResultSetValue(AEAnswerErr);
+            OXTValueRelease(AEAnswerErr);
             AEAnswerErr = NULL;
-            r_value = MCValueRetain(kMCEmptyString);
+            r_value = OXTValueRetain(kOXTEmptyString);
             return true;
         }
         else
         {
-            MCScriptResultClear();
+            OXTScriptResultClear();
             r_value = AEAnswerData;     // Pass on the reference
             AEAnswerData = NULL;
             return false;
@@ -2624,19 +2624,19 @@ struct MCMacSystemService: public MCMacSystemServiceInterface//, public MCMacDes
 // OXT-Beyond: the lists of files and folders. Carbon's is still asked for a
 // folder on a volume that is neither APFS nor HFS+: there some of what is told
 // of a file is in another beside it, which Carbon puts together.
-struct MCMacListContext
+struct OXTMacListContext
 {
-    MCSystemListFolderEntriesCallback callback;
+    OXTSystemListFolderEntriesCallback callback;
     void *context;
 };
 
-static void MCS_mac_list_entry(void *p_context, const MCMacFolderEntry& p_entry)
+static void OXTS_mac_list_entry(void *p_context, const OXTMacFolderEntry& p_entry)
 {
-    MCMacListContext *t_context;
-    t_context = (MCMacListContext *)p_context;
+    OXTMacListContext *t_context;
+    t_context = (OXTMacListContext *)p_context;
     
-    MCAutoStringRef t_name;
-    if (!MCStringCreateWithBytes((const byte_t *)p_entry . name, strlen(p_entry . name), kMCStringEncodingUTF8, false, &t_name))
+    OXTAutoStringRef t_name;
+    if (!OXTStringCreateWithBytes((const byte_t *)p_entry . name, strlen(p_entry . name), kOXTStringEncodingUTF8, false, &t_name))
         return;
     
     char t_filetype[9];
@@ -2649,7 +2649,7 @@ static void MCS_mac_list_entry(void *p_context, const MCMacFolderEntry& p_entry)
     else
         strcpy(t_filetype, "????????"); // this is what the "old" getentries did
     
-    MCSystemFolderEntry t_entry;
+    OXTSystemFolderEntry t_entry;
     t_entry.name = *t_name;
     t_entry.data_size = p_entry . data_size;
     t_entry.resource_size = p_entry . resource_size;
@@ -2668,24 +2668,24 @@ static void MCS_mac_list_entry(void *p_context, const MCMacFolderEntry& p_entry)
 }
 
 #define CATALOG_MAX_ENTRIES 16
-static bool MCS_getentries_for_folder(MCStringRef p_folder, MCSystemListFolderEntriesCallback p_callback, void *x_context)
+static bool OXTS_getentries_for_folder(OXTStringRef p_folder, OXTSystemListFolderEntriesCallback p_callback, void *x_context)
 {
     OSStatus t_os_status;
     
     Boolean t_is_folder;
     FSRef t_current_fsref;
     
-    MCAutoStringRefAsUTF8String t_utf8_folder;
+    OXTAutoStringRefAsUTF8String t_utf8_folder;
     /* UNCHECKED */ t_utf8_folder . Lock(p_folder);
     
-    MCMacListContext t_context = { p_callback, x_context };
-    if (MCMacFolderHasNativeEntries(*t_utf8_folder))
-        return MCMacListFolder(*t_utf8_folder, MCS_mac_list_entry, &t_context);
+    OXTMacListContext t_context = { p_callback, x_context };
+    if (OXTMacFolderHasNativeEntries(*t_utf8_folder))
+        return OXTMacListFolder(*t_utf8_folder, OXTS_mac_list_entry, &t_context);
     
     // (some folders Carbon knows nothing of, such as /dev)
     t_os_status = FSPathMakeRef((const UInt8 *)*t_utf8_folder, &t_current_fsref, &t_is_folder);
     if (t_os_status != noErr)
-        return MCMacListFolder(*t_utf8_folder, MCS_mac_list_entry, &t_context);
+        return OXTMacListFolder(*t_utf8_folder, OXTS_mac_list_entry, &t_context);
     if (!t_is_folder)
         return false;
     
@@ -2725,9 +2725,9 @@ static bool MCS_getentries_for_folder(MCStringRef p_folder, MCSystemListFolderEn
         
         for(uint4 t_i = 0; t_i < (uint4)t_actual_objects; t_i++)
         {
-            MCSystemFolderEntry t_entry;
+            OXTSystemFolderEntry t_entry;
             
-            MCStringRef t_unicode_name;
+            OXTStringRef t_unicode_name;
             bool t_is_entry_folder;
             
             t_is_entry_folder = t_catalog_infos[t_i] . nodeFlags & kFSNodeIsDirectoryMask;
@@ -2738,9 +2738,9 @@ static bool MCS_getentries_for_folder(MCStringRef p_folder, MCSystemListFolderEn
                     t_names[t_i] . unicode[i] = ':';
             
             if (t_names[t_i] . length != 0)
-                MCStringCreateWithChars(t_names[t_i] . unicode, t_names[t_i] . length, t_unicode_name);
+                OXTStringCreateWithChars(t_names[t_i] . unicode, t_names[t_i] . length, t_unicode_name);
             else
-                t_unicode_name = (MCStringRef)MCValueRetain(kMCEmptyString);
+                t_unicode_name = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
             
             FSPermissionInfo *t_permissions;
             t_permissions = (FSPermissionInfo *)&(t_catalog_infos[t_i] . permissions);
@@ -2757,9 +2757,9 @@ static bool MCS_getentries_for_folder(MCStringRef p_folder, MCSystemListFolderEn
                 FileInfo *t_file_info;
                 t_file_info = (FileInfo *) &t_catalog_infos[t_i] . finderInfo;
                 uint4 t_file_creator;
-                t_file_creator = MCSwapInt32NetworkToHost(t_file_info -> fileCreator);
+                t_file_creator = OXTSwapInt32NetworkToHost(t_file_info -> fileCreator);
                 uint4 t_file_type;
-                t_file_type = MCSwapInt32NetworkToHost(t_file_info -> fileType);
+                t_file_type = OXTSwapInt32NetworkToHost(t_file_info -> fileType);
                 
                 if (t_file_info != NULL)
                 {
@@ -2810,7 +2810,7 @@ static bool MCS_getentries_for_folder(MCStringRef p_folder, MCSystemListFolderEn
             
             p_callback(x_context, &t_entry);
             
-            MCValueRelease(t_unicode_name);
+            OXTValueRelease(t_unicode_name);
         }
     } while(t_oserror != errFSNoMoreItems);
     
@@ -2819,13 +2819,13 @@ static bool MCS_getentries_for_folder(MCStringRef p_folder, MCSystemListFolderEn
     return true;
 }
 
-struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
+struct OXTMacDesktop: public OXTMacProcesses, public OXTMacSystemService
 {
 	virtual bool Initialize(void)
     {
-        IO_stdin = MCsystem -> OpenFd(0, kMCOpenFileModeRead);
-        IO_stdout = MCsystem -> OpenFd(1, kMCOpenFileModeWrite);
-        IO_stderr = MCsystem -> OpenFd(2, kMCOpenFileModeWrite);
+        IO_stdin = OXTsystem -> OpenFd(0, kOXTOpenFileModeRead);
+        IO_stdout = OXTsystem -> OpenFd(1, kOXTOpenFileModeWrite);
+        IO_stderr = OXTsystem -> OpenFd(2, kOXTOpenFileModeWrite);
         struct sigaction action;
         memset((char *)&action, 0, sizeof(action));
         action.sa_handler = handle_signal;
@@ -2855,14 +2855,14 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         sigaction(SIGILL, &action, NULL);
         sigaction(SIGBUS, &action, NULL);
         
-        MCExecContext ctxt(nil, nil, nil);
-        MCFilesSetShellCommand(ctxt, MCSTR("/bin/sh"));
+        OXTExecContext ctxt(nil, nil, nil);
+        OXTFilesSetShellCommand(ctxt, OXTSTR("/bin/sh"));
         
 #ifndef _MAC_SERVER
         // MW-2010-05-11: Make sure if stdin is not a tty, then we set non-blocking.
         //   Without this you can't poll read when a slave process.
         if (!IsInteractiveConsole(0))
-            MCS_mac_nodelay(0);
+            OXTS_mac_nodelay(0);
         
 		// Internally, LiveCode assumes sorting orders etc are those of en_US.
 		// Additionally, the "native" string encoding for Mac is MacRoman
@@ -2878,15 +2878,15 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         
         _CurrentRuneLocale->__runetype[202] = _CurrentRuneLocale->__runetype[201];
         
-        MCMacReadOSVersion();
+        OXTMacReadOSVersion();
 		
         init_utf8_converters();
         //
         
-        MCAutoStringRef dptr; // Check to see if this can ever happen anymore - if not, remove
+        OXTAutoStringRef dptr; // Check to see if this can ever happen anymore - if not, remove
         if (!GetCurrentFolder(&dptr))
-			dptr = kMCEmptyString;
-        if (MCStringGetLength(*dptr) <= 1)
+			dptr = kOXTEmptyString;
+        if (OXTStringGetLength(*dptr) <= 1)
         {
             // The current directory is the root dir, which normally indicates
             // that the application was launched through Finder. Get the path to
@@ -2898,15 +2898,15 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
             CFStringRef t_fs_path = CFURLCopyFileSystemPath(t_bundle_url, kCFURLPOSIXPathStyle);
             
             // Change the current folder
-            MCAutoStringRef t_path;
-            if (MCStringCreateWithCFStringRef(t_fs_path, &t_path))
+            OXTAutoStringRef t_path;
+            if (OXTStringCreateWithCFStringRef(t_fs_path, &t_path))
                 /* UNCHECKED */ SetCurrentFolder(*t_path);
             
             CFRelease(t_bundle_url);
             CFRelease(t_fs_path);
         }
         
-        MCS_reset_time();
+        OXTS_reset_time();
         // END HERE
         
         SInt32 response;
@@ -2929,9 +2929,9 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
                     err = ICGetPref(icinst, kICHTTPProxyHost ,&icattr, proxystr, &icsize);
                     if (err == noErr)
                     {
-                        MCAutoStringRef t_proxy;
-                        if (MCStringCreateWithBytes(proxystr+1, *proxystr, kMCStringEncodingMacRoman, false, &t_proxy))
-                            MCNetworkSetHttpProxy(ctxt, *t_proxy);
+                        OXTAutoStringRef t_proxy;
+                        if (OXTStringCreateWithBytes(proxystr+1, *proxystr, kOXTStringEncodingMacRoman, false, &t_proxy))
+                            OXTNetworkSetHttpProxy(ctxt, *t_proxy);
                     }
                 }
                 ICStop(icinst);
@@ -2939,12 +2939,12 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         }
         
         // MW-2005-04-04: [[CoreImage]] Load in CoreImage extension
-        extern void MCCoreImageRegister(void);
-        MCCoreImageRegister();
+        extern void OXTCoreImageRegister(void);
+        OXTCoreImageRegister();
         
         // END HERE
 		
-        if (MCStartupHasUI())
+        if (OXTStartupHasUI())
         {
             setlinebuf(stdout);
             setlinebuf(stderr);
@@ -2955,17 +2955,17 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         CFStringRef t_raw;
         CFMutableStringRef t_lower, t_upper;
         CFIndex t_ignored;
-        MCuppercasingtable = new (nothrow) uint8_t[256];
-        MClowercasingtable = new (nothrow) uint8_t[256];
+        OXTuppercasingtable = new (nothrow) uint8_t[256];
+        OXTlowercasingtable = new (nothrow) uint8_t[256];
         for(uindex_t i = 0; i < 256; ++i)
-            MCuppercasingtable[i] = uint8_t(i);
-        t_raw = CFStringCreateWithBytes(NULL, MCuppercasingtable, 256, kCFStringEncodingMacRoman, false);
+            OXTuppercasingtable[i] = uint8_t(i);
+        t_raw = CFStringCreateWithBytes(NULL, OXTuppercasingtable, 256, kCFStringEncodingMacRoman, false);
         t_lower = CFStringCreateMutableCopy(NULL, 0, t_raw);
         t_upper = CFStringCreateMutableCopy(NULL, 0, t_raw);
         CFStringLowercase(t_lower, NULL);
         CFStringUppercase(t_upper, NULL);
-        CFStringGetBytes(t_lower, CFRangeMake(0, 256), kCFStringEncodingMacRoman, '?', false, MClowercasingtable, 256, &t_ignored);
-        CFStringGetBytes(t_upper, CFRangeMake(0, 256), kCFStringEncodingMacRoman, '?', false, MCuppercasingtable, 256, &t_ignored);
+        CFStringGetBytes(t_lower, CFRangeMake(0, 256), kCFStringEncodingMacRoman, '?', false, OXTlowercasingtable, 256, &t_ignored);
+        CFStringGetBytes(t_upper, CFRangeMake(0, 256), kCFStringEncodingMacRoman, '?', false, OXTuppercasingtable, 256, &t_ignored);
         CFRelease(t_raw);
         CFRelease(t_lower);
         CFRelease(t_upper);
@@ -2978,10 +2978,10 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
 #ifndef _MAC_SERVER
         uint2 i;
         
-        // Move To MCScreenDC
+        // Move To OXTScreenDC
         // MW-2005-04-04: [[CoreImage]] Unload CoreImage extension
-        extern void MCCoreImageUnregister(void);
-        MCCoreImageUnregister();
+        extern void OXTCoreImageUnregister(void);
+        OXTCoreImageUnregister();
         // End
         
         for (i = 0; i < 32; i++)
@@ -2994,7 +2994,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         
         for (i = 0; i< osancomponents; i++)
         {
-            MCValueRelease(osacomponents[i].compname);
+            OXTValueRelease(osacomponents[i].compname);
             CloseComponent(osacomponents[i].compinstance);
         }
         delete[] osacomponents;
@@ -3002,17 +3002,17 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         // End
     }
 	
-    virtual MCServiceInterface *QueryService(MCServiceType p_type)
+    virtual OXTServiceInterface *QueryService(OXTServiceType p_type)
     {
-        if (p_type == kMCServiceTypeMacSystem)
-            return (MCMacSystemServiceInterface *)this;
+        if (p_type == kOXTServiceTypeMacSystem)
+            return (OXTMacSystemServiceInterface *)this;
         return nil;
     }
     
-	virtual void Debug(MCStringRef p_string)
+	virtual void Debug(OXTStringRef p_string)
     {
 		CFStringRef t_string;
-		if (MCStringConvertToCFStringRef(p_string, t_string))
+		if (OXTStringConvertToCFStringRef(p_string, t_string))
         {
 			NSLog(CFSTR("%@"), t_string);
             CFRelease(t_string);
@@ -3033,17 +3033,17 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         // Nothing
     }
     
-	virtual bool GetVersion(MCStringRef& r_version)
+	virtual bool GetVersion(OXTStringRef& r_version)
     {
         // Fix for systemversion bug: Gestalt is deprecated
         char t_version_str[256];
-        if (MCMacGetProductVersion(t_version_str, sizeof(t_version_str)))
-            return MCStringCreateWithCString(t_version_str, r_version);
+        if (OXTMacGetProductVersion(t_version_str, sizeof(t_version_str)))
+            return OXTStringCreateWithCString(t_version_str, r_version);
         
         // Should not reach here, but return empty string if both methods fail
-        return MCStringCreateWithCString("", r_version);
+        return OXTStringCreateWithCString("", r_version);
     }
-	virtual bool GetMachine(MCStringRef& r_string)
+	virtual bool GetMachine(OXTStringRef& r_string)
     {
 		// PM-2015-07-21: [[ Bug 15623 ]] machine() returns "unknown" in OSX because of Gestalt being deprecated
 		size_t t_len = 0;
@@ -3056,7 +3056,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
 				return false;
 			sysctlbyname("hw.model", t_model, &t_len, NULL, 0);
 
-			if (!MCStringCreateWithCStringAndRelease(t_model, r_string))
+			if (!OXTStringCreateWithCStringAndRelease(t_model, r_string))
 			{
 				free(t_model);
 				return false;
@@ -3064,14 +3064,14 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
 			return true;
 		}
 
-		return MCStringCopy(MCNameGetString(MCN_unknown), r_string); //in case model name can't be read
+		return OXTStringCopy(OXTNameGetString(OXTN_unknown), r_string); //in case model name can't be read
     }
 
-    virtual bool GetAddress(MCStringRef& r_address)
+    virtual bool GetAddress(OXTStringRef& r_address)
     {
         static struct utsname u;
         uname(&u);
-        return MCStringFormat(r_address, "%s:%@", u.nodename, MCStartupGetEnginePath());
+        return OXTStringFormat(r_address, "%s:%@", u.nodename, OXTStartupGetEnginePath());
     }
     
 	virtual uint32_t GetProcessId(void)
@@ -3089,9 +3089,9 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         Delay((unsigned long)p_duration * 60, &finalTicks);
     }
 	
-	virtual Boolean CreateFolder(MCStringRef p_path)
+	virtual Boolean CreateFolder(OXTStringRef p_path)
     {
-        MCAutoStringRefAsUTF8String t_path;
+        OXTAutoStringRefAsUTF8String t_path;
         if (!t_path.Lock(p_path))
             return False;
         
@@ -3101,9 +3101,9 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         return True;
     }
     
-	virtual Boolean DeleteFolder(MCStringRef p_path)
+	virtual Boolean DeleteFolder(OXTStringRef p_path)
     {
-        MCAutoStringRefAsUTF8String t_path;
+        OXTAutoStringRefAsUTF8String t_path;
         if (!t_path.Lock(p_path))
             return False;
         
@@ -3116,15 +3116,15 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
 //    /* LEGACY */
 //    virtual bool DeleteFile(const char *p_path)
 //    {
-//        char *newpath = path2utf(MCS_resolvepath(p_path));
+//        char *newpath = path2utf(OXTS_resolvepath(p_path));
 //        Boolean done = remove(newpath) == 0;
 //        delete newpath;
 //        return done;
 //    }
 	
-	virtual Boolean DeleteFile(MCStringRef p_path)
+	virtual Boolean DeleteFile(OXTStringRef p_path)
     {
-        MCAutoStringRefAsUTF8String t_path;
+        OXTAutoStringRefAsUTF8String t_path;
         if (!t_path.Lock(p_path))
             return False;
         
@@ -3137,29 +3137,29 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
 	// OXT-Beyond: the Finder's Move to Trash and reveal (mac-core.mm; from
 	// HyperXTalk, #538 and #539). Not in the server engine, which has no
 	// Finder to ask
-	virtual bool MoveToTrash(MCStringRef p_native_path)
+	virtual bool MoveToTrash(OXTStringRef p_native_path)
 	{
 #ifndef _SERVER
-		extern bool MCMacPlatformMoveToTrash(MCStringRef p_path);
-		return MCMacPlatformMoveToTrash(p_native_path);
+		extern bool OXTMacPlatformMoveToTrash(OXTStringRef p_path);
+		return OXTMacPlatformMoveToTrash(p_native_path);
 #else
 		return false;
 #endif
 	}
 
-	virtual bool RevealInFileManager(MCStringRef p_native_path)
+	virtual bool RevealInFileManager(OXTStringRef p_native_path)
 	{
 #ifndef _SERVER
-		extern bool MCMacPlatformRevealInFinder(MCStringRef p_path);
-		return MCMacPlatformRevealInFinder(p_native_path);
+		extern bool OXTMacPlatformRevealInFinder(OXTStringRef p_path);
+		return OXTMacPlatformRevealInFinder(p_native_path);
 #else
 		return false;
 #endif
 	}
 
-	virtual Boolean RenameFileOrFolder(MCStringRef p_old_name, MCStringRef p_new_name)
+	virtual Boolean RenameFileOrFolder(OXTStringRef p_old_name, OXTStringRef p_new_name)
     {
-        MCAutoStringRefAsUTF8String t_old_name, t_new_name;
+        OXTAutoStringRefAsUTF8String t_old_name, t_new_name;
         
         if (!t_old_name.Lock(p_old_name) || !t_new_name.Lock(p_new_name))
             return False;
@@ -3175,15 +3175,15 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
     // MW-2007-12-12: [[ Bug 5674 ]] Unfortunately, just renaming the current stack
     //   causes all Finder meta-data to be lost, so what we will do is first try
     //   to FSExchangeObjects and if that fails, do a rename.
-    // OXT-Beyond: only HFS+ can exchange, and MCMacBackupFile does it there.
-	virtual Boolean BackupFile(MCStringRef p_old_name, MCStringRef p_new_name)
+    // OXT-Beyond: only HFS+ can exchange, and OXTMacBackupFile does it there.
+	virtual Boolean BackupFile(OXTStringRef p_old_name, OXTStringRef p_new_name)
     {
-        MCAutoStringRefAsUTF8String t_old_path, t_new_path;
-        if (MCS_mac_lock_path(p_old_name, t_old_path) && MCS_mac_lock_path(p_new_name, t_new_path))
+        OXTAutoStringRefAsUTF8String t_old_path, t_new_path;
+        if (OXTS_mac_lock_path(p_old_name, t_old_path) && OXTS_mac_lock_path(p_new_name, t_new_path))
         {
             char t_type[4], t_creator[4];
-            MCS_mac_get_filetype(t_type, t_creator);
-            if (MCMacBackupFile(*t_old_path, *t_new_path, t_type, t_creator))
+            OXTS_mac_get_filetype(t_type, t_creator);
+            if (OXTMacBackupFile(*t_old_path, *t_new_path, t_type, t_creator))
                 return True;
             
             // (an empty folder of that name does not stop a save)
@@ -3193,52 +3193,52 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         return RenameFileOrFolder(p_old_name, p_new_name);
     }
     
-	virtual Boolean UnbackupFile(MCStringRef p_old_name, MCStringRef p_new_name)
+	virtual Boolean UnbackupFile(OXTStringRef p_old_name, OXTStringRef p_new_name)
     {
-        MCAutoStringRefAsUTF8String t_old_path, t_new_path;
-        if (MCS_mac_lock_path(p_old_name, t_old_path) && MCS_mac_lock_path(p_new_name, t_new_path) &&
-                MCMacUnbackupFile(*t_old_path, *t_new_path))
+        OXTAutoStringRefAsUTF8String t_old_path, t_new_path;
+        if (OXTS_mac_lock_path(p_old_name, t_old_path) && OXTS_mac_lock_path(p_new_name, t_new_path) &&
+                OXTMacUnbackupFile(*t_old_path, *t_new_path))
             return True;
         
         return RenameFileOrFolder(p_old_name, p_new_name);
     }
 	
-	virtual Boolean CreateAlias(MCStringRef p_target, MCStringRef p_alias)
+	virtual Boolean CreateAlias(OXTStringRef p_target, OXTStringRef p_alias)
     {
-        MCAutoStringRefAsUTF8String t_target, t_alias;
-        return MCS_mac_lock_path(p_target, t_target) &&
-            MCS_mac_lock_path(p_alias, t_alias) &&
-            MCMacCreateAlias(*t_target, *t_alias);
+        OXTAutoStringRefAsUTF8String t_target, t_alias;
+        return OXTS_mac_lock_path(p_target, t_target) &&
+            OXTS_mac_lock_path(p_alias, t_alias) &&
+            OXTMacCreateAlias(*t_target, *t_alias);
     }
     
 	// NOTE: 'ResolveAlias' returns a standard (not native) path.
-	virtual Boolean ResolveAlias(MCStringRef p_target, MCStringRef& r_resolved_path)
+	virtual Boolean ResolveAlias(OXTStringRef p_target, OXTStringRef& r_resolved_path)
     {
-        MCAutoStringRefAsUTF8String t_alias;
+        OXTAutoStringRefAsUTF8String t_alias;
         struct stat t_info;
-        if (!MCS_mac_lock_path(p_target, t_alias) || stat(*t_alias, &t_info) != 0)
+        if (!OXTS_mac_lock_path(p_target, t_alias) || stat(*t_alias, &t_info) != 0)
         {
-            MCScriptResultSet("file not found");
+            OXTScriptResultSet("file not found");
             return False;
         }
         
         char t_path[PATH_MAX];
-        if (!MCMacResolveAlias(*t_alias, t_path))
+        if (!OXTMacResolveAlias(*t_alias, t_path))
         {
-            MCScriptResultSet("can't get alias");
+            OXTScriptResultSet("can't get alias");
             return False;
         }
         
-        if (!MCStringCreateWithBytes((const byte_t *)t_path, strlen(t_path), kMCStringEncodingUTF8, false, r_resolved_path))
+        if (!OXTStringCreateWithBytes((const byte_t *)t_path, strlen(t_path), kOXTStringEncodingUTF8, false, r_resolved_path))
         {
-            MCScriptResultSet("can't get alias path");
+            OXTScriptResultSet("can't get alias path");
             return False;
         }
         
         return True;
     }
 	
-	virtual bool GetCurrentFolder(MCStringRef& r_path)
+	virtual bool GetCurrentFolder(OXTStringRef& r_path)
     {
 		char *t_cwd_sys;
 		errno = 0;
@@ -3250,7 +3250,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
 			return false;
 		}
 		
-		if (!MCStringCreateWithBytesAndRelease((byte_t*)t_cwd_sys, strlen(t_cwd_sys), kMCStringEncodingUTF8, false, r_path))
+		if (!OXTStringCreateWithBytesAndRelease((byte_t*)t_cwd_sys, strlen(t_cwd_sys), kOXTStringEncodingUTF8, false, r_path))
 		{
 			free(t_cwd_sys);
             return false;
@@ -3259,10 +3259,10 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         return true;
     }
     
-    // MW-2006-04-07: Bug 3201 - MCS_resolvepath returns NULL if unable to find a ~<username> folder.
-	virtual Boolean SetCurrentFolder(MCStringRef p_path)
+    // MW-2006-04-07: Bug 3201 - OXTS_resolvepath returns NULL if unable to find a ~<username> folder.
+	virtual Boolean SetCurrentFolder(OXTStringRef p_path)
     {
-        MCAutoStringRefAsUTF8String t_utf8_string;
+        OXTAutoStringRefAsUTF8String t_utf8_string;
         if (!t_utf8_string.Lock(p_path))
             return False;
         
@@ -3273,7 +3273,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
     }
 	
 	// NOTE: 'GetStandardFolder' returns a standard (not native) path.
-	virtual Boolean GetStandardFolder(MCNameRef p_type, MCStringRef& r_folder)
+	virtual Boolean GetStandardFolder(OXTNameRef p_type, OXTStringRef& r_folder)
     {
         uint32_t t_mac_folder = 0;
         OSType t_domain = kOnAppropriateDisk;
@@ -3281,69 +3281,69 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         
         
         // SN-2014-08-08: [[ Bug 13026 ]] Fix ported from 6.7
-        if (MCNameIsEqualToCaseless(p_type, MCN_engine)
+        if (OXTNameIsEqualToCaseless(p_type, OXTN_engine)
                 // SN-2015-04-20: [[ Bug 14295 ]] If we are here, we are a standalone
                 // so the resources folder is the redirected engine folder
-                || MCNameIsEqualToCaseless(p_type, MCN_resources))
+                || OXTNameIsEqualToCaseless(p_type, OXTN_resources))
         {
-            MCAutoStringRef t_engine_folder;
+            OXTAutoStringRef t_engine_folder;
             uindex_t t_last_slash;
             
-            if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash))
-                t_last_slash = MCStringGetLength(MCStartupGetEnginePath());
+            if (!OXTStringLastIndexOfChar(OXTStartupGetEnginePath(), '/', UINDEX_MAX, kOXTStringOptionCompareExact, t_last_slash))
+                t_last_slash = OXTStringGetLength(OXTStartupGetEnginePath());
 
-            if (!MCStringCopySubstring(MCStartupGetEnginePath(), MCRangeMake(0, t_last_slash), &t_engine_folder))
+            if (!OXTStringCopySubstring(OXTStartupGetEnginePath(), OXTRangeMake(0, t_last_slash), &t_engine_folder))
                 return False;
 
-            if (MCNameIsEqualToCaseless(p_type, MCN_resources))
+            if (OXTNameIsEqualToCaseless(p_type, OXTN_resources))
             {
-                if (!MCS_apply_redirect(*t_engine_folder, false, r_folder))
+                if (!OXTS_apply_redirect(*t_engine_folder, false, r_folder))
                     return False;
             }
             else
-                r_folder = MCValueRetain(*t_engine_folder);
+                r_folder = OXTValueRetain(*t_engine_folder);
 
             return True;
         }
         
-        if (MCS_mac_specialfolder_to_mac_folder(MCNameGetString(p_type), t_mac_folder, t_domain))
+        if (OXTS_mac_specialfolder_to_mac_folder(OXTNameGetString(p_type), t_mac_folder, t_domain))
             t_found_folder = true;
         // OXT-Beyond: the user's downloads folder, as on the web, Linux and
         // Windows. It was empty ("down", its folder type, gave it).
-        else if (MCStringIsEqualToCString(MCNameGetString(p_type), "downloads",
-                                          kMCStringOptionCompareCaseless))
+        else if (OXTStringIsEqualToCString(OXTNameGetString(p_type), "downloads",
+                                          kOXTStringOptionCompareCaseless))
         {
             t_mac_folder = kDownloadsFolderType;
             t_domain = kUserDomain;
             t_found_folder = true;
         }
-        else if (MCStringGetLength(MCNameGetString(p_type)) == 4 &&
-                 MCStringIsNative(MCNameGetString(p_type)))
+        else if (OXTStringGetLength(OXTNameGetString(p_type)) == 4 &&
+                 OXTStringIsNative(OXTNameGetString(p_type)))
         {
-            t_mac_folder = MCSwapInt32NetworkToHost(*((uint32_t*)MCStringGetNativeCharPtr(MCNameGetString(p_type))));
+            t_mac_folder = OXTSwapInt32NetworkToHost(*((uint32_t*)OXTStringGetNativeCharPtr(OXTNameGetString(p_type))));
             t_domain = kOnAppropriateDisk;
             t_found_folder = true;
         }
         
         // (empty when there is no such folder)
         if (!t_found_folder ||
-                !MCS_mac_find_folder(t_domain, t_mac_folder, t_domain == OSType(kUserDomain), r_folder))
-            r_folder = MCValueRetain(kMCEmptyString);
+                !OXTS_mac_find_folder(t_domain, t_mac_folder, t_domain == OSType(kUserDomain), r_folder))
+            r_folder = OXTValueRetain(kOXTEmptyString);
         
         return True;
     }
 	
-	virtual Boolean FileExists(MCStringRef p_path)
+	virtual Boolean FileExists(OXTStringRef p_path)
     {
-        if (MCStringGetLength(p_path) == 0)
+        if (OXTStringGetLength(p_path) == 0)
             return False;
         
-        // SN-2015-01-05: [[ Bug 14043 ]] Apply the fix to MCS_exists
-        MCAutoStringRef t_redirected;
-        if (!MCS_apply_redirect(p_path, true, &t_redirected))
+        // SN-2015-01-05: [[ Bug 14043 ]] Apply the fix to OXTS_exists
+        OXTAutoStringRef t_redirected;
+        if (!OXTS_apply_redirect(p_path, true, &t_redirected))
             t_redirected = p_path;
         
-        MCAutoStringRefAsUTF8String t_utf8_path;
+        OXTAutoStringRefAsUTF8String t_utf8_path;
         if (!t_utf8_path.Lock(*t_redirected))
             return False;
         
@@ -3359,12 +3359,12 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         return True;
     }
     
-	virtual Boolean FolderExists(MCStringRef p_path)
+	virtual Boolean FolderExists(OXTStringRef p_path)
     {
-        if (MCStringGetLength(p_path) == 0)
+        if (OXTStringGetLength(p_path) == 0)
             return False;
         
-        MCAutoStringRefAsUTF8String t_utf8_path;
+        OXTAutoStringRefAsUTF8String t_utf8_path;
         if (!t_utf8_path.Lock(p_path))
             return False;
         
@@ -3380,12 +3380,12 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         return True;
     }
     
-	virtual Boolean FileNotAccessible(MCStringRef p_path)
+	virtual Boolean FileNotAccessible(OXTStringRef p_path)
     {
         return False;
     }
 	
-	virtual Boolean ChangePermissions(MCStringRef p_path, uint2 p_mask)
+	virtual Boolean ChangePermissions(OXTStringRef p_path, uint2 p_mask)
     {
         return True;
     }
@@ -3396,29 +3396,29 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
     }
 	
 	// NOTE: 'GetTemporaryFileName' returns a standard (not native) path.
-	virtual bool GetTemporaryFileName(MCStringRef& r_tmp_name)
+	virtual bool GetTemporaryFileName(OXTStringRef& r_tmp_name)
     {
         bool t_success;
-        MCAutoStringRef t_temp_file_auto;
+        OXTAutoStringRef t_temp_file_auto;
         char* t_temp_file_chars;
         
         t_temp_file_chars = nil;        
         
-        MCAutoStringRef t_path;
-        t_success = MCS_mac_find_folder(kOnSystemDisk, kTemporaryFolderType, true, &t_path);
+        OXTAutoStringRef t_path;
+        t_success = OXTS_mac_find_folder(kOnSystemDisk, kTemporaryFolderType, true, &t_path);
         
         if (t_success)
         {
             int t_fd;
             
             if (t_success)
-                t_success = MCStringFormat(&t_temp_file_auto, "%@/tmp.%d.XXXXXXXX", *t_path, getpid());
+                t_success = OXTStringFormat(&t_temp_file_auto, "%@/tmp.%d.XXXXXXXX", *t_path, getpid());
             
             if (t_success)
             {
-                MCAutoMallocPointer<char> temp;
-                /* UNCHECKED */ MCStringConvertToCString(*t_temp_file_auto, &temp);
-                t_success = MCMemoryAllocateCopy(*temp, strlen(*temp) + 1, t_temp_file_chars);
+                OXTAutoMallocPointer<char> temp;
+                /* UNCHECKED */ OXTStringConvertToCString(*t_temp_file_auto, &temp);
+                t_success = OXTMemoryAllocateCopy(*temp, strlen(*temp) + 1, t_temp_file_chars);
                 
             }
             
@@ -3436,49 +3436,49 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         }
         
         if (t_success)
-            t_success = MCStringCreateWithCString(t_temp_file_chars, r_tmp_name);
+            t_success = OXTStringCreateWithCString(t_temp_file_chars, r_tmp_name);
         
         if (!t_success)
-            r_tmp_name = MCValueRetain(kMCEmptyString);
+            r_tmp_name = OXTValueRetain(kOXTEmptyString);
         
-        MCMemoryDeallocate(t_temp_file_chars);
+        OXTMemoryDeallocate(t_temp_file_chars);
         
         return t_success;
     }
     
 #define CATALOG_MAX_ENTRIES 16
-	virtual bool ListFolderEntries(MCStringRef p_folder, MCSystemListFolderEntriesCallback p_callback, void *x_context)
+	virtual bool ListFolderEntries(OXTStringRef p_folder, OXTSystemListFolderEntriesCallback p_callback, void *x_context)
     {
         
-        MCAutoStringRef t_path, t_redirect;
+        OXTAutoStringRef t_path, t_redirect;
         bool t_success;
         t_success = true;
 		if (p_folder == nil)
-			MCS_getcurdir(&t_path);
+			OXTS_getcurdir(&t_path);
 		else
-			&t_path = MCValueRetain (p_folder);
+			&t_path = OXTValueRetain (p_folder);
         // MW-2014-09-17: [[ Bug 13455 ]] First list in the usual path.
-        t_success = MCS_getentries_for_folder(*t_path, p_callback, x_context);
+        t_success = OXTS_getentries_for_folder(*t_path, p_callback, x_context);
         
         bool *t_files = (bool *)x_context;
         // MW-2014-09-17: [[ Bug 13455 ]] If we are fetching files, and the path is inside MacOS, then
         //   merge the list with files from the corresponding path in Resources/_MacOS.
         // NOTE: the overall operation should still succeed if the redirect doesn't exist
         if (t_success && *t_files &&
-            MCS_apply_redirect(*t_path, false, &t_redirect))
-            t_success = MCS_getentries_for_folder(*t_redirect, p_callback, x_context) || t_success;
+            OXTS_apply_redirect(*t_path, false, &t_redirect))
+            t_success = OXTS_getentries_for_folder(*t_redirect, p_callback, x_context) || t_success;
         
         return t_success;
     }
     
     virtual real8 GetFreeDiskSpace()
     {
-        return MCMacGetFreeSpace();
+        return OXTMacGetFreeSpace();
     }
     
-    virtual Boolean GetDevices(MCStringRef& r_devices)
+    virtual Boolean GetDevices(OXTStringRef& r_devices)
     {
-        MCAutoListRef t_list;
+        OXTAutoListRef t_list;
         io_iterator_t SerialPortIterator = 0;
         mach_port_t masterPort = 0;
         io_object_t thePort;
@@ -3486,11 +3486,11 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         {
             char *buffer = new (nothrow) char[6 + I2L];
             sprintf(buffer, "error %d", errno);
-            MCScriptResultSet(buffer);
+            OXTScriptResultSet(buffer);
             delete[] buffer;
             return false;
         }
-        if (!MCListCreateMutable('\n', &t_list))
+        if (!OXTListCreateMutable('\n', &t_list))
             return false;
         
         uint2 portCount = 0;
@@ -3502,32 +3502,32 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
             {
                 char ioresultbuffer[256];
                 
-                MCAutoListRef t_result_list;
-                MCAutoStringRef t_result_string;
+                OXTAutoListRef t_result_list;
+                OXTAutoStringRef t_result_string;
                 
-                t_success = MCListCreateMutable(',', &t_result_list);
+                t_success = OXTListCreateMutable(',', &t_result_list);
                 
                 if (t_success)
                 {
                     getIOKitProp(thePort, kIOTTYDeviceKey, ioresultbuffer, sizeof(ioresultbuffer));
-                    t_success = MCListAppendCString(*t_result_list, ioresultbuffer);//name
+                    t_success = OXTListAppendCString(*t_result_list, ioresultbuffer);//name
                 }
                 if (t_success)
                 {
                     getIOKitProp(thePort, kIODialinDeviceKey, ioresultbuffer, sizeof(ioresultbuffer));
-                    t_success = MCListAppendCString(*t_result_list, ioresultbuffer);//TTY file
+                    t_success = OXTListAppendCString(*t_result_list, ioresultbuffer);//TTY file
                 }
                 if (t_success)
                 {
                     getIOKitProp(thePort, kIOCalloutDeviceKey, ioresultbuffer, sizeof(ioresultbuffer));
-                    t_success = MCListAppendCString(*t_result_list, ioresultbuffer);//TTY file
+                    t_success = OXTListAppendCString(*t_result_list, ioresultbuffer);//TTY file
                 }
                 
                 if (t_success)
-                    t_success = MCListCopyAsString(*t_result_list, &t_result_string);
+                    t_success = OXTListCopyAsString(*t_result_list, &t_result_string);
                 
                 if (t_success)
-                    t_success = MCListAppend(*t_list, *t_result_string);
+                    t_success = OXTListAppend(*t_list, *t_result_string);
                 
                 IOObjectRelease(thePort);
                 portCount++;
@@ -3535,7 +3535,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
             IOObjectRelease(SerialPortIterator);
         }
         
-        if (t_success && MCListCopyAsString(*t_list, r_devices))
+        if (t_success && OXTListCopyAsString(*t_list, r_devices))
             return True;
         
         return False;
@@ -3543,7 +3543,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
     
     struct DriveList
     {
-        MCAutoListRef list;
+        OXTAutoListRef list;
         bool success;
     };
     
@@ -3552,46 +3552,46 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         DriveList *t_drives;
         t_drives = (DriveList *)p_context;
         
-        MCAutoStringRef t_name;
+        OXTAutoStringRef t_name;
         t_drives -> success = t_drives -> success &&
-            MCStringCreateWithCFStringRef(p_name, &t_name) &&
-            MCListAppend(*t_drives -> list, *t_name);
+            OXTStringCreateWithCFStringRef(p_name, &t_name) &&
+            OXTListAppend(*t_drives -> list, *t_name);
     }
     
-    virtual Boolean GetDrives(MCStringRef& r_drives)
+    virtual Boolean GetDrives(OXTStringRef& r_drives)
     {
         DriveList t_drives;
-        t_drives . success = MCListCreateMutable('\n', &t_drives . list);
+        t_drives . success = OXTListCreateMutable('\n', &t_drives . list);
         
         if (!t_drives . success ||
-                !MCMacListVolumes(AddDrive, &t_drives) ||
+                !OXTMacListVolumes(AddDrive, &t_drives) ||
                 !t_drives . success)
             return false;
         
-        return MCListCopyAsString(*t_drives . list, r_drives) ? True : False;
+        return OXTListCopyAsString(*t_drives . list, r_drives) ? True : False;
     }
 
-	bool PathToNative(MCStringRef p_path, MCStringRef& r_native)
+	bool PathToNative(OXTStringRef p_path, OXTStringRef& r_native)
 	{
-        return MCStringCopy(p_path, r_native);
+        return OXTStringCopy(p_path, r_native);
 	}
 	
-	bool PathFromNative(MCStringRef p_native, MCStringRef& r_path)
+	bool PathFromNative(OXTStringRef p_native, OXTStringRef& r_path)
 	{
-        return MCStringCopy(p_native, r_path);
+        return OXTStringCopy(p_native, r_path);
 	}
     
-	virtual bool ResolvePath(MCStringRef p_path, MCStringRef& r_resolved_path)
+	virtual bool ResolvePath(OXTStringRef p_path, OXTStringRef& r_resolved_path)
     {
-        if (MCStringGetLength(p_path) == 0)
+        if (OXTStringGetLength(p_path) == 0)
             return GetCurrentFolder(r_resolved_path);
         
-        MCAutoStringRef t_tilde_path;
-        if (MCStringGetCharAtIndex(p_path, 0) == '~')
+        OXTAutoStringRef t_tilde_path;
+        if (OXTStringGetCharAtIndex(p_path, 0) == '~')
         {
             uindex_t t_user_end;
-            if (!MCStringFirstIndexOfChar(p_path, '/', 0, kMCStringOptionCompareExact, t_user_end))
-                t_user_end = MCStringGetLength(p_path);
+            if (!OXTStringFirstIndexOfChar(p_path, '/', 0, kOXTStringOptionCompareExact, t_user_end))
+                t_user_end = OXTStringGetLength(p_path);
             
             // Prepend the home folder: for "~" alone $HOME, as a shell does
             // (it need not be the user's entry in the password database, for
@@ -3610,24 +3610,24 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
             }
             else
             {
-                MCAutoStringRef t_username;
-                if (!MCStringCopySubstring(p_path, MCRangeMakeMinMax(1, t_user_end), &t_username))
+                OXTAutoStringRef t_username;
+                if (!OXTStringCopySubstring(p_path, OXTRangeMakeMinMax(1, t_user_end), &t_username))
                     return false;
-                MCAutoStringRefAsUTF8String t_utf8_username;
+                OXTAutoStringRefAsUTF8String t_utf8_username;
                 /* UNCHECKED */ t_utf8_username . Lock(*t_username);
                 struct passwd *t_password = getpwnam(*t_utf8_username);
                 t_home = t_password != NULL ? t_password->pw_dir : NULL;
             }
 
-            MCAutoStringRef t_home_path;
+            OXTAutoStringRef t_home_path;
             if (t_home != NULL)
-                /* UNCHECKED */ MCStringCreateWithBytes((const byte_t *)t_home, strlen(t_home), kMCStringEncodingUTF8, false, &t_home_path);
+                /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)t_home, strlen(t_home), kOXTStringEncodingUTF8, false, &t_home_path);
 
             if (*t_home_path != nil)
             {
-                if (!MCStringCreateMutable(0, &t_tilde_path) ||
-                    !MCStringAppend(*t_tilde_path, *t_home_path) ||
-                    !MCStringAppendSubstring(*t_tilde_path, p_path, MCRangeMakeMinMax(t_user_end, MCStringGetLength(p_path))))
+                if (!OXTStringCreateMutable(0, &t_tilde_path) ||
+                    !OXTStringAppend(*t_tilde_path, *t_home_path) ||
+                    !OXTStringAppendSubstring(*t_tilde_path, p_path, OXTRangeMakeMinMax(t_user_end, OXTStringGetLength(p_path))))
                     return false;
             }
             else
@@ -3636,27 +3636,27 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         else
             t_tilde_path = p_path;
         
-        MCAutoStringRef t_fullpath;
-        if (MCStringGetCharAtIndex(*t_tilde_path, 0) != '/')
+        OXTAutoStringRef t_fullpath;
+        if (OXTStringGetCharAtIndex(*t_tilde_path, 0) != '/')
         {
-            MCAutoStringRef t_folder;
+            OXTAutoStringRef t_folder;
             if (!GetCurrentFolder(&t_folder))
-				t_folder = kMCEmptyString;
+				t_folder = kOXTEmptyString;
             
-            MCAutoStringRef t_resolved;
-            if (!MCStringMutableCopy(*t_folder, &t_fullpath) ||
-                !MCStringAppendChar(*t_fullpath, '/') ||
-                !MCStringAppend(*t_fullpath, *t_tilde_path))
+            OXTAutoStringRef t_resolved;
+            if (!OXTStringMutableCopy(*t_folder, &t_fullpath) ||
+                !OXTStringAppendChar(*t_fullpath, '/') ||
+                !OXTStringAppend(*t_fullpath, *t_tilde_path))
                 return false;
         }
         else
             t_fullpath = *t_tilde_path;
         
-        if (!MCS_mac_is_link(*t_fullpath))
-            return MCStringCopy(*t_fullpath, r_resolved_path);
+        if (!OXTS_mac_is_link(*t_fullpath))
+            return OXTStringCopy(*t_fullpath, r_resolved_path);
         
         // SN-2015-06-08: [[ Bug 15432 ]] Use realpath to solve the symlink
-        MCAutoStringRefAsUTF8String t_utf8_path;
+        OXTAutoStringRefAsUTF8String t_utf8_path;
         bool t_success;
         t_success = true;
 
@@ -3674,37 +3674,37 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         // through a link that points nowhere was lost, and the result said
         // nothing of it; now the system makes the file, as on Linux.
         if (t_resolved_path != NULL)
-            t_success = MCStringCreateWithBytes((const byte_t*)t_resolved_path, strlen(t_resolved_path), kMCStringEncodingUTF8, false, r_resolved_path);
+            t_success = OXTStringCreateWithBytes((const byte_t*)t_resolved_path, strlen(t_resolved_path), kOXTStringEncodingUTF8, false, r_resolved_path);
         else
-            t_success = MCStringCopy(*t_fullpath, r_resolved_path);
+            t_success = OXTStringCopy(*t_fullpath, r_resolved_path);
 
-        MCMemoryDelete(t_resolved_path);
+        OXTMemoryDelete(t_resolved_path);
 
         return t_success;
     }
 	
-    virtual IO_handle DeployOpen(MCStringRef p_path, intenum_t p_mode)
+    virtual IO_handle DeployOpen(OXTStringRef p_path, intenum_t p_mode)
     {
-        if (p_mode != kMCOpenFileModeCreate)
+        if (p_mode != kOXTOpenFileModeCreate)
             return OpenFile(p_path, p_mode, False);
         
         FILE *fptr;
         IO_handle t_handle;
         t_handle = NULL;
         
-        MCAutoStringRefAsUTF8String t_path_utf;
+        OXTAutoStringRefAsUTF8String t_path_utf;
         if (!t_path_utf.Lock(p_path))
             return NULL;
         
         fptr = fopen(*t_path_utf, IO_CREATE_MODE);
 
         if (fptr != nil)
-            t_handle = new (nothrow) MCStdioFileHandle(fptr);
+            t_handle = new (nothrow) OXTStdioFileHandle(fptr);
         
         return t_handle;
     }
     
-	virtual IO_handle OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean p_map)
+	virtual IO_handle OpenFile(OXTStringRef p_path, intenum_t p_mode, Boolean p_map)
     {
 		FILE *fptr;
         IO_handle t_handle;
@@ -3712,19 +3712,19 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
 		//opening regular files
 		//set the file type and it's creator. These are 2 global variables
         
-        MCAutoStringRef t_redirected;
-        if (p_mode != kMCOpenFileModeRead || !MCS_apply_redirect(p_path, true, &t_redirected))
+        OXTAutoStringRef t_redirected;
+        if (p_mode != kOXTOpenFileModeRead || !OXTS_apply_redirect(p_path, true, &t_redirected))
             t_redirected = p_path;
         
         
-        MCAutoStringRefAsUTF8String t_path_utf;
+        OXTAutoStringRefAsUTF8String t_path_utf;
         if (!t_path_utf.Lock(*t_redirected))
             return NULL;
         
         //////////
         // Copied from Linuxdesktop::OpenFile.
         // Using a memory mapped file now also possible for Mac
-        if (p_map && MCStartupMapsFiles() && p_mode == kMCOpenFileModeRead)
+        if (p_map && OXTStartupMapsFiles() && p_mode == kOXTOpenFileModeRead)
         {
             int t_fd = open(*t_path_utf, O_RDONLY);
             struct stat t_buf;
@@ -3744,7 +3744,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
                         // OXT-Beyond: only a file that can be mapped is
                         //   opened this way, as ever, but it is not read there
                         munmap(t_buffer, t_len);
-                        t_handle = new (nothrow) MCReadOnlyFileHandle(t_fd, t_len);
+                        t_handle = new (nothrow) OXTReadOnlyFileHandle(t_fd, t_len);
                         return t_handle;
                     }
                 }
@@ -3761,7 +3761,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         if (fptr != NULL)
         {
             created = False;
-            if (p_mode != kMCOpenFileModeRead)
+            if (p_mode != kOXTOpenFileModeRead)
             {
                 fclose(fptr);
                 fptr = NULL;
@@ -3772,16 +3772,16 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         {
             switch(p_mode)
             {
-                case kMCOpenFileModeRead:
+                case kOXTOpenFileModeRead:
                     fptr = fopen(*t_path_utf, IO_READ_MODE);
                     break;
-                case kMCOpenFileModeUpdate:
+                case kOXTOpenFileModeUpdate:
                     fptr = fopen(*t_path_utf, IO_UPDATE_MODE);
                     break;
-                case kMCOpenFileModeAppend:
+                case kOXTOpenFileModeAppend:
                     fptr = fopen(*t_path_utf, IO_APPEND_MODE);
                     break;
-                case kMCOpenFileModeWrite:
+                case kOXTOpenFileModeWrite:
                     fptr = fopen(*t_path_utf, IO_WRITE_MODE);
                     break;
                 default:
@@ -3789,14 +3789,14 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
             }
         }
         
-        if (fptr == NULL && p_mode != kMCOpenFileModeRead)
+        if (fptr == NULL && p_mode != kOXTOpenFileModeRead)
             fptr = fopen(*t_path_utf, IO_CREATE_MODE);
         
         if (fptr != NULL && created)
-            MCS_mac_setfiletype(p_path);
+            OXTS_mac_setfiletype(p_path);
         
 		if (fptr != NULL)
-            t_handle = new (nothrow) MCStdioFileHandle(fptr);
+            t_handle = new (nothrow) OXTStdioFileHandle(fptr);
         
         return t_handle;
     }
@@ -3808,16 +3808,16 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         
         switch (p_mode)
         {
-            case kMCOpenFileModeAppend:
+            case kOXTOpenFileModeAppend:
                 t_stream = fdopen(p_fd, IO_APPEND_MODE);
                 break;
-            case kMCOpenFileModeRead:
+            case kOXTOpenFileModeRead:
                 t_stream = fdopen(p_fd, IO_READ_MODE);
                 break;
-            case kMCOpenFileModeUpdate:
+            case kOXTOpenFileModeUpdate:
                 t_stream = fdopen(p_fd, IO_UPDATE_MODE);
                 break;
-            case kMCOpenFileModeWrite:
+            case kOXTOpenFileModeWrite:
                 t_stream = fdopen(p_fd, IO_WRITE_MODE);
                 break;
             default:
@@ -3828,16 +3828,16 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
 			return NULL;
 		
 		// MH-2007-05-17: [[Bug 3196]] Opening the write pipe to a process should not be buffered.
-        if (p_mode == kMCOpenFileModeWrite)
+        if (p_mode == kOXTOpenFileModeWrite)
 			setvbuf(t_stream, NULL, _IONBF, 0);
 		
 		IO_handle t_handle;
-		t_handle = new (nothrow) MCStdioFileHandle(t_stream);
+		t_handle = new (nothrow) OXTStdioFileHandle(t_stream);
 		
 		return t_handle;
     }
     
-	virtual IO_handle OpenDevice(MCStringRef p_path, intenum_t p_mode)
+	virtual IO_handle OpenDevice(OXTStringRef p_path, intenum_t p_mode)
     {
 		FILE *fptr;
         
@@ -3846,23 +3846,23 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
 		//opening regular files
 		//set the file type and it's creator. These are 2 global variables
         
-        MCAutoStringRefAsUTF8String t_path_utf;
+        OXTAutoStringRefAsUTF8String t_path_utf;
         if (!t_path_utf.Lock(p_path))
             return NULL;
         
         // SN-2014-05-02 [[ Bug 12246 ]] Enable an opening mode different from IO_READ...
         switch (p_mode)
         {
-            case kMCOpenFileModeAppend:
+            case kOXTOpenFileModeAppend:
                 fptr = fopen(*t_path_utf, IO_APPEND_MODE);
                 break;
-            case kMCOpenFileModeRead:
+            case kOXTOpenFileModeRead:
                 fptr = fopen(*t_path_utf, IO_READ_MODE);
                 break;
-            case kMCOpenFileModeUpdate:
+            case kOXTOpenFileModeUpdate:
                 fptr = fopen(*t_path_utf, IO_UPDATE_MODE);
                 break;
-            case kMCOpenFileModeWrite:
+            case kOXTOpenFileModeWrite:
                 fptr = fopen(*t_path_utf, IO_WRITE_MODE);
                 break;
             default:
@@ -3890,20 +3890,20 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
             // SN-2014-05-02 [[ Bug 12246 ]] Serial I/O fails on write
             // The serial port number is never used in the 6.X engine... and switching to an STDIO file
             // is enough to have the serial devices working perfectly.
-            t_handle = new (nothrow) MCStdioFileHandle(fptr, true);
+            t_handle = new (nothrow) OXTStdioFileHandle(fptr, true);
         }
         
         return t_handle;
     }
 	
-	virtual bool LongFilePath(MCStringRef p_path, MCStringRef& r_long_path)
+	virtual bool LongFilePath(OXTStringRef p_path, OXTStringRef& r_long_path)
     {
-        return MCStringCopy(p_path, r_long_path);
+        return OXTStringCopy(p_path, r_long_path);
     }
     
-	virtual bool ShortFilePath(MCStringRef p_path, MCStringRef& r_short_path)
+	virtual bool ShortFilePath(OXTStringRef p_path, OXTStringRef& r_short_path)
     {
-        return MCStringCopy(p_path, r_short_path);
+        return OXTStringCopy(p_path, r_short_path);
     }
     
 	virtual uint32_t TextConvert(const void *p_string, uint32_t p_string_length, void *r_buffer, uint32_t p_buffer_length, uint32_t p_from_charset, uint32_t p_to_charset)
@@ -3916,7 +3916,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
             //            (const char *s, uint4 len, char *d, uint4 destbufferlength, uint4 &destlen, uint1 charset)
             char* t_dest_ptr = (char*) r_buffer;
             char* t_src_ptr = (char*)p_string;
-            ScriptCode fscript = MCS_charsettolangid(p_to_charset);
+            ScriptCode fscript = OXTS_charsettolangid(p_to_charset);
             //we cache unicode convertors for speed
             if (!p_buffer_length)
             {
@@ -3977,7 +3977,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
                 if (texttounicodeconvertor)
                     DisposeTextToUnicodeInfo(texttounicodeconvertor);
                 texttounicodeconvertor = NULL;
-                ScriptCode fscript = MCS_charsettolangid(p_from_charset);
+                ScriptCode fscript = OXTS_charsettolangid(p_from_charset);
                 TextEncoding scriptEncoding;
                 UpgradeScriptInfoToTextEncoding(fscript, kTextLanguageDontCare,
                                                 kTextRegionDontCare, NULL,
@@ -4008,7 +4008,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         int4 t_encoding;
         t_encoding = -1;
         
-        if (p_input_encoding >= kMCTextEncodingWindowsNative)
+        if (p_input_encoding >= kOXTTextEncodingWindowsNative)
         {
             struct { uint4 codepage; int4 encoding; } s_codepage_map[] =
             {
@@ -4032,19 +4032,19 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
             };
             
             for(uint4 i = 0; i < sizeof(s_codepage_map) / sizeof(s_codepage_map[0]); ++i)
-                if (s_codepage_map[i] . codepage == p_input_encoding - kMCTextEncodingWindowsNative)
+                if (s_codepage_map[i] . codepage == p_input_encoding - kOXTTextEncodingWindowsNative)
                 {
                     t_encoding = s_codepage_map[i] . encoding;
                     break;
                 }
 			
             // MW-2008-03-24: [[ Bug 6187 ]] RTF parser doesn't like ansicpg1000
-            if (t_encoding == -1 && (p_input_encoding - kMCTextEncodingWindowsNative >= 10000))
-                t_encoding = p_input_encoding - kMCTextEncodingWindowsNative - 10000;
+            if (t_encoding == -1 && (p_input_encoding - kOXTTextEncodingWindowsNative >= 10000))
+                t_encoding = p_input_encoding - kOXTTextEncodingWindowsNative - 10000;
 			
         }
-        else if (p_input_encoding >= kMCTextEncodingMacNative)
-            t_encoding = p_input_encoding - kMCTextEncodingMacNative;
+        else if (p_input_encoding >= kOXTTextEncodingMacNative)
+            t_encoding = p_input_encoding - kOXTTextEncodingMacNative;
         
         TextToUnicodeInfo t_info;
         t_info = fetch_unicode_info(t_encoding);
@@ -4126,7 +4126,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         struct pollfd t_descriptor;
         t_descriptor.fd = p_fd;
         t_descriptor.events = POLLIN;
-        return MCUnixWait(p_delay, &t_descriptor, 1);
+        return OXTUnixWait(p_delay, &t_descriptor, 1);
     }
     
     virtual Boolean IsInteractiveConsole(int p_fd)
@@ -4143,18 +4143,18 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         errno = p_errno;
     }
     
-    virtual void LaunchDocument(MCStringRef p_document)
+    virtual void LaunchDocument(OXTStringRef p_document)
     {
         int t_error = 0;
         
         FSRef t_document_ref;
         if (t_error == 0)
         {
-            errno = MCS_mac_pathtoref(p_document, t_document_ref);
+            errno = OXTS_mac_pathtoref(p_document, t_document_ref);
             if (errno != noErr)
             {
                 // MW-2008-06-12: [[ Bug 6336 ]] No result set if file not found on OS X
-                MCScriptResultSet("can't open file");
+                OXTScriptResultSet("can't open file");
                 t_error = 1;
             }
         }
@@ -4162,11 +4162,11 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         if (t_error == 0)
         {
             errno = LSOpenFSRef(&t_document_ref, NULL);
-            MCS_launch_set_result_from_lsstatus();
+            OXTS_launch_set_result_from_lsstatus();
         }
     }
     
-    virtual void LaunchUrl(MCStringRef p_document)
+    virtual void LaunchUrl(OXTStringRef p_document)
     {
         bool t_success;
         t_success = true;
@@ -4176,11 +4176,11 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         
         // SN-2014-07-30: [[ Bug 13024 ]] URLs for local files aren't URL-encoded, and the "file:"
         //  prefix is not to be part of the URL.
-        MCAutoStringRef t_url;
+        OXTAutoStringRef t_url;
         bool t_is_path;
-        if (MCStringBeginsWithCString(p_document, (const char_t*)"file:", kMCStringOptionCompareCaseless))
+        if (OXTStringBeginsWithCString(p_document, (const char_t*)"file:", kOXTStringOptionCompareCaseless))
         {
-            MCStringCopySubstring(p_document, MCRangeMakeMinMax(5, MCStringGetLength(p_document)), &t_url);
+            OXTStringCopySubstring(p_document, OXTRangeMakeMinMax(5, OXTStringGetLength(p_document)), &t_url);
             t_is_path = true;
         }
         else
@@ -4191,7 +4191,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         
         if (t_success)
         {
-            if (!MCStringConvertToCFStringRef(*t_url, t_cf_document))
+            if (!OXTStringConvertToCFStringRef(*t_url, t_cf_document))
                 t_success = false;
         }
         
@@ -4213,7 +4213,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         if (t_success)
         {
             errno = LSOpenCFURLRef(t_cf_url, NULL);
-            MCS_launch_set_result_from_lsstatus();
+            OXTS_launch_set_result_from_lsstatus();
         }
         
         if (t_cf_url != NULL)
@@ -4260,16 +4260,16 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
 		"return \"{\" & tValue & \"}\";" \
 	"end switch"
 
-    virtual void DoAlternateLanguage(MCStringRef p_script, MCStringRef p_language)
+    virtual void DoAlternateLanguage(OXTStringRef p_script, OXTStringRef p_language)
     {
-		if (s_os_version >= MCOSVersionMake(10,16,0) &&
-			MCStringIsEqualToCString(p_language, "AppleScript", kMCStringOptionCompareCaseless) &&
+		if (s_os_version >= OXTOSVersionMake(10,16,0) &&
+			OXTStringIsEqualToCString(p_language, "AppleScript", kOXTStringOptionCompareCaseless) &&
 			GetProcessIsTranslated())
 		{
-			MCParameter *t_param = new (nothrow) MCParameter;
+			OXTParameter *t_param = new (nothrow) OXTParameter;
 			t_param->setvalueref_argument(p_script);
-			MCScriptResultClear();
-			MCDefaultStackGet()->domess(MCSTR(APPLESCRIPT_SCRIPT), t_param, true);
+			OXTScriptResultClear();
+			OXTDefaultStackGet()->domess(OXTSTR(APPLESCRIPT_SCRIPT), t_param, true);
 			delete t_param;
 			return;
 		}
@@ -4279,7 +4279,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         uint2 i;
         for (i = 0; i < osancomponents; i++)
         {
-            if (MCStringIsEqualTo(p_language, osacomponents[i].compname, kMCStringOptionCompareCaseless))
+            if (OXTStringIsEqualTo(p_language, osacomponents[i].compname, kOXTStringOptionCompareCaseless))
             {
                 posacomp = &osacomponents[i];
                 break;
@@ -4287,7 +4287,7 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         }
         if (posacomp == NULL)
         {
-            MCScriptResultSet("alternate language not found");
+            OXTScriptResultSet("alternate language not found");
             return;
         }
         if (posacomp->compinstance == NULL)
@@ -4297,19 +4297,19 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
         OSAID scriptid;
         if (osacompile(p_script, posacomp->compinstance, scriptid) != noErr)
         {
-            MCScriptResultSet("compiler error");
+            OXTScriptResultSet("compiler error");
             return;
         }
-        MCAutoStringRef rvalue;
+        OXTAutoStringRef rvalue;
         OSStatus err;
         err = osaexecute(&rvalue, posacomp->compinstance, scriptid);
         if (err == noErr)
         {
-            /* UNCHECKED */ MCScriptResultSetValue(*rvalue);
+            /* UNCHECKED */ OXTScriptResultSetValue(*rvalue);
         }
         else if (err == errOSAScriptError)
         {
-            /*		MCExecPoint ep(nil, nil, nil);
+            /*		OXTExecPoint ep(nil, nil, nil);
              
              AEDesc err_str;
              OSAScriptError(posacomp -> compinstance, kOSAErrorMessage, typeChar, &err_str);
@@ -4317,50 +4317,50 @@ struct MCMacDesktop: public MCMacProcesses, public MCMacSystemService
              ep . setstring("execution error,%s",);
              AEDisposeDesc(&err_str);*/
             
-            MCScriptResultSet("execution error");
+            OXTScriptResultSet("execution error");
         }
         else
-            MCScriptResultSet("execution error");
+            OXTScriptResultSet("execution error");
         
         OSADispose(posacomp->compinstance, scriptid);
     }
     
-    virtual bool AlternateLanguages(MCListRef& r_list)
+    virtual bool AlternateLanguages(OXTListRef& r_list)
     {
-        MCAutoListRef t_list;
-        if (!MCListCreateMutable('\n', &t_list))
+        OXTAutoListRef t_list;
+        if (!OXTListCreateMutable('\n', &t_list))
             return false;
         
         getosacomponents();
         for (uindex_t i = 0; i < osancomponents; i++)
-            if (!MCListAppend(*t_list, osacomponents[i].compname))
+            if (!OXTListAppend(*t_list, osacomponents[i].compname))
                 return false;
         
-        return MCListCopy(*t_list, r_list);
+        return OXTListCopy(*t_list, r_list);
     }
     
 #define DNS_SCRIPT "repeat for each line l in url \"binfile:/etc/resolv.conf\";\
 if word 1 of l is \"nameserver\" then put word 2 of l & cr after it; end repeat;\
 delete last char of it; return it"
-    virtual bool GetDNSservers(MCListRef& r_list)
+    virtual bool GetDNSservers(OXTListRef& r_list)
     {
-        MCAutoListRef t_list;
+        OXTAutoListRef t_list;
         
-        MCScriptResultClear();
-        MCDefaultStackGet()->domess(MCSTR(DNS_SCRIPT));
+        OXTScriptResultClear();
+        OXTDefaultStackGet()->domess(OXTSTR(DNS_SCRIPT));
         
-        return MCListCreateMutable('\n', &t_list) &&
-            MCListAppend(*t_list, MCScriptResultGet()) &&
-            MCListCopy(*t_list, r_list);
+        return OXTListCreateMutable('\n', &t_list) &&
+            OXTListAppend(*t_list, OXTScriptResultGet()) &&
+            OXTListCopy(*t_list, r_list);
     }
     
-    virtual void ShowMessageDialog(MCStringRef p_title,
-                                   MCStringRef p_message)
+    virtual void ShowMessageDialog(OXTStringRef p_title,
+                                   OXTStringRef p_message)
     {
 #ifndef _SERVER
-        extern void MCMacPlatformShowMessageDialog(MCStringRef p_title,
-                                                   MCStringRef p_message);
-        MCMacPlatformShowMessageDialog(p_title,
+        extern void OXTMacPlatformShowMessageDialog(OXTStringRef p_title,
+                                                   OXTStringRef p_message);
+        OXTMacPlatformShowMessageDialog(p_title,
                                        p_message);
 #endif
     }
@@ -4368,9 +4368,9 @@ delete last char of it; return it"
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCSystemInterface *MCDesktopCreateMacSystem(void)
+OXTSystemInterface *OXTDesktopCreateMacSystem(void)
 {
-	return new MCMacDesktop;
+	return new OXTMacDesktop;
 }
 
 
@@ -4379,16 +4379,16 @@ MCSystemInterface *MCDesktopCreateMacSystem(void)
  *****************************************************************************/
 
 
-// SN-2014-10-07: [[ Bug 13587 ]] Using a MCList allows us to preserve unicode chars
-static bool fetch_ae_as_fsref_list(MCListRef &r_list)
+// SN-2014-10-07: [[ Bug 13587 ]] Using a OXTList allows us to preserve unicode chars
+static bool fetch_ae_as_fsref_list(OXTListRef &r_list)
 {
 	AEDescList docList; //get a list of alias records for the documents
     long count;
     // SN-2015-04-14: [[ Bug 15105 ]] We want to return at least an empty list
     //  in any case where we return true
     // SN-2014-10-07: [[ Bug 13587 ]] We store the paths in a list
-    MCAutoListRef t_list;
-    /* UNCHECKED */ MCListCreateMutable('\n', &t_list);
+    OXTAutoListRef t_list;
+    /* UNCHECKED */ OXTListCreateMutable('\n', &t_list);
     
 	if (AEGetParamDesc(aePtr, keyDirectObject,
 					   typeAEList, &docList) == noErr
@@ -4413,13 +4413,13 @@ static bool fetch_ae_as_fsref_list(MCListRef &r_list)
 			}
             
             // SN-2014-10-07: [[ Bug 13587 ]] Append directly the string, instead of converting to a CString
-            MCAutoStringRef t_fullpathname;
-            if (MCS_mac_fsref_to_path(t_doc_fsref, &t_fullpathname))
-                MCListAppend(*t_list, *t_fullpathname);
+            OXTAutoStringRef t_fullpathname;
+            if (OXTS_mac_fsref_to_path(t_doc_fsref, &t_fullpathname))
+                OXTListAppend(*t_list, *t_fullpathname);
 		}
 		AEDisposeDesc(&docList);
 	}
-    return MCListCopy(*t_list, r_list);
+    return OXTListCopy(*t_list, r_list);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -4427,7 +4427,7 @@ static bool fetch_ae_as_fsref_list(MCListRef &r_list)
 // * Utility functions used by this module only
 // **************************************************************************/
 
-static OSStatus getDescFromAddress(MCStringRef address, AEDesc *retDesc)
+static OSStatus getDescFromAddress(OXTStringRef address, AEDesc *retDesc)
 {
 	// OXT-Beyond: the address is the name of a program on this Mac, whatever is in it.
 	//   (In the days of AppleTalk it could be "zone:machine:program" too. The place of
@@ -4437,8 +4437,8 @@ static OSStatus getDescFromAddress(MCStringRef address, AEDesc *retDesc)
 }
 
 // MW-2006-08-05: Vetted for Endian issues
-static OSStatus getDesc(short locKind, MCStringRef zone, MCStringRef machine,
-                     MCStringRef app, AEDesc *retDesc)
+static OSStatus getDesc(short locKind, OXTStringRef zone, OXTStringRef machine,
+                     OXTStringRef app, AEDesc *retDesc)
 {
     
 	/* Carbon doesn't support the seding apple events between different
@@ -4470,10 +4470,10 @@ static OSStatus getDesc(short locKind, MCStringRef zone, MCStringRef machine,
 		if (GetProcessInformation(&psn, &pInfoRec) == noErr)
         {
             // Convert the process name (as a Pascal string) into a StringRef
-            MCAutoStringRef t_process_name;
-            if (!MCStringCreateWithPascalString(pInfoRec.processName, &t_process_name))
+            OXTAutoStringRef t_process_name;
+            if (!OXTStringCreateWithPascalString(pInfoRec.processName, &t_process_name))
                 return ioErr;
-            if (MCStringIsEqualTo(*t_process_name, app, kMCStringOptionCompareCaseless))
+            if (OXTStringIsEqualTo(*t_process_name, app, kOXTStringOptionCompareCaseless))
             {
                 processFound = True;
                 break;
@@ -4488,7 +4488,7 @@ static OSStatus getDesc(short locKind, MCStringRef zone, MCStringRef machine,
 }
 
 // MW-2006-08-05: Vetted for Endian issues
-static OSStatus getAEAttributes(const AppleEvent *ae, AEKeyword key, MCStringRef &r_result)
+static OSStatus getAEAttributes(const AppleEvent *ae, AEKeyword key, OXTStringRef &r_result)
 {
 	DescType rType;
 	Size rSize;
@@ -4503,14 +4503,14 @@ static OSStatus getAEAttributes(const AppleEvent *ae, AEKeyword key, MCStringRef
 			{
 				Boolean b;
 				AEGetAttributePtr(ae, key, dt, &rType, &b, s, &rSize);
-				r_result = MCValueRetain(b ? kMCTrueString : kMCFalseString);
+				r_result = OXTValueRetain(b ? kOXTTrueString : kOXTFalseString);
                 break;
 			}
             case typeUTF8Text:
             {
                 byte_t *result = new (nothrow) byte_t[s + 1];
                 AEGetAttributePtr(ae, key, dt, &rType, result, s, &rSize);
-                t_success = MCStringCreateWithBytes(result, s, kMCStringEncodingUTF8, false, r_result);
+                t_success = OXTStringCreateWithBytes(result, s, kOXTStringEncodingUTF8, false, r_result);
                 delete[] result;
                 break;
             }
@@ -4518,7 +4518,7 @@ static OSStatus getAEAttributes(const AppleEvent *ae, AEKeyword key, MCStringRef
             {
                 char_t *result = new (nothrow) char_t[s + 1];
                 AEGetAttributePtr(ae, key, dt, &rType, result, s, &rSize);
-                t_success = MCStringCreateWithNativeChars(result, s, r_result);
+                t_success = OXTStringCreateWithNativeChars(result, s, r_result);
                 delete[] result;
                 break;
             }
@@ -4528,7 +4528,7 @@ static OSStatus getAEAttributes(const AppleEvent *ae, AEKeyword key, MCStringRef
                 AEGetAttributePtr(ae, key, dt, &rType, &t_type, s, &rSize);
                 char *result;
                 result = FourCharCodeToString(t_type);
-                t_success = MCStringCreateWithNativeChars((char_t*)result, 4, r_result);
+                t_success = OXTStringCreateWithNativeChars((char_t*)result, 4, r_result);
                 delete[] result;
 			}
                 break;
@@ -4536,60 +4536,60 @@ static OSStatus getAEAttributes(const AppleEvent *ae, AEKeyword key, MCStringRef
 			{
 				int16_t i;
 				AEGetAttributePtr(ae, key, dt, &rType, &i, s, &rSize);
-                t_success = MCStringFormat(r_result, PRId16, i);
+                t_success = OXTStringFormat(r_result, PRId16, i);
 				break;
 			}
             case typeSInt32:
 			{
 				int32_t i;
 				AEGetAttributePtr(ae, key, dt, &rType, &i, s, &rSize);
-                t_success = MCStringFormat(r_result, PRId32, i);
+                t_success = OXTStringFormat(r_result, PRId32, i);
 				break;
 			}
             case typeSInt64:
             {
                 int64_t i;
                 AEGetAttributePtr(ae, key, dt, &rType, &i, s, &rSize);
-                t_success = MCStringFormat(r_result, PRId64, i);
+                t_success = OXTStringFormat(r_result, PRId64, i);
                 break;
             }
             case typeIEEE32BitFloatingPoint:
 			{
 				float32_t f;
 				AEGetAttributePtr(ae, key, dt, &rType, &f, s, &rSize);
-                t_success = MCStringFormat(r_result, "%12.12g", f);
+                t_success = OXTStringFormat(r_result, "%12.12g", f);
 				break;
 			}
             case typeIEEE64BitFloatingPoint:
 			{
 				float64_t f;
 				AEGetAttributePtr(ae, key, dt, &rType, &f, s, &rSize);
-                t_success = MCStringFormat(r_result, "%12.12g", f);
+                t_success = OXTStringFormat(r_result, "%12.12g", f);
 				break;
 			}
             case typeUInt16:
             {
                 uint16_t i;
                 AEGetAttributePtr(ae, key, dt, &rType, &i, s, &rSize);
-                t_success = MCStringFormat(r_result, PRIu16, i);
+                t_success = OXTStringFormat(r_result, PRIu16, i);
                 break;
             }
             case typeUInt32:
 			{
 				uint32_t i;
 				AEGetAttributePtr(ae, key, dt, &rType, &i, s, &rSize);
-                t_success = MCStringFormat(r_result, PRIu32, i);
+                t_success = OXTStringFormat(r_result, PRIu32, i);
 				break;
 			}
             case typeUInt64:
             {
                 uint64_t i;
                 AEGetAttributePtr(ae, key, dt, &rType, &i, s, &rSize);
-                t_success = MCStringFormat(r_result, PRIu64, i);
+                t_success = OXTStringFormat(r_result, PRIu64, i);
                 break;
             }
             case typeNull:
-                r_result = MCValueRetain(kMCEmptyString);
+                r_result = OXTValueRetain(kOXTEmptyString);
                 break;
 #ifndef __64_BIT__
             // FSSpecs don't exist in the 64-bit world
@@ -4597,7 +4597,7 @@ static OSStatus getAEAttributes(const AppleEvent *ae, AEKeyword key, MCStringRef
 			{
 				FSSpec fs;
 				errno = AEGetAttributePtr(ae, key, dt, &rType, &fs, s, &rSize);
-				t_success = MCS_mac_FSSpec2path(&fs, r_result);
+				t_success = OXTS_mac_FSSpec2path(&fs, r_result);
 			}
                 break;
 #endif
@@ -4605,11 +4605,11 @@ static OSStatus getAEAttributes(const AppleEvent *ae, AEKeyword key, MCStringRef
 			{
 				FSRef t_fs_ref;
 				errno = AEGetAttributePtr(ae, key, dt, &rType, &t_fs_ref, s, &rSize);
-                t_success = MCS_mac_fsref_to_path(t_fs_ref, r_result);
+                t_success = OXTS_mac_fsref_to_path(t_fs_ref, r_result);
 			}
                 break;
             default:
-                t_success = MCStringFormat(r_result, "unknown type %4.4s", (char*)&dt);
+                t_success = OXTStringFormat(r_result, "unknown type %4.4s", (char*)&dt);
                 break;
 		}
 	}
@@ -4621,7 +4621,7 @@ static OSStatus getAEAttributes(const AppleEvent *ae, AEKeyword key, MCStringRef
 }
 
 // MW-2006-08-05: Vetted for Endian issues
-static OSStatus getAEParams(const AppleEvent *ae, AEKeyword key, MCStringRef &r_result)
+static OSStatus getAEParams(const AppleEvent *ae, AEKeyword key, OXTStringRef &r_result)
 {
 	DescType rType;
 	Size rSize;
@@ -4636,21 +4636,21 @@ static OSStatus getAEParams(const AppleEvent *ae, AEKeyword key, MCStringRef &r_
 			{
 				Boolean b;
 				AEGetParamPtr(ae, key, dt, &rType, &b, s, &rSize);
-				r_result = MCValueRetain(b ? kMCTrueString : kMCFalseString);
+				r_result = OXTValueRetain(b ? kOXTTrueString : kOXTFalseString);
                 break;
 			}
             case typeUTF8Text:
             {
                 byte_t *result = new (nothrow) byte_t[s + 1];
                 AEGetParamPtr(ae, key, dt, &rType, result, s, &rSize);
-                t_success = MCStringCreateWithBytesAndRelease(result, s, kMCStringEncodingUTF8, false, r_result);
+                t_success = OXTStringCreateWithBytesAndRelease(result, s, kOXTStringEncodingUTF8, false, r_result);
                 break;
             }
             case typeChar:
             {
                 char_t *result = new (nothrow) char_t[s + 1];
                 AEGetParamPtr(ae, key, dt, &rType, result, s, &rSize);
-                t_success = MCStringCreateWithNativeChars(result, s, r_result);
+                t_success = OXTStringCreateWithNativeChars(result, s, r_result);
                 delete[] result;
                 break;
             }
@@ -4660,7 +4660,7 @@ static OSStatus getAEParams(const AppleEvent *ae, AEKeyword key, MCStringRef &r_
                 AEGetParamPtr(ae, key, dt, &rType, &t_type, s, &rSize);
                 char *result;
                 result = FourCharCodeToString(t_type);
-                t_success = MCStringCreateWithNativeChars((char_t*)result, 4, r_result);
+                t_success = OXTStringCreateWithNativeChars((char_t*)result, 4, r_result);
                 delete[] result;
 			}
                 break;
@@ -4668,67 +4668,67 @@ static OSStatus getAEParams(const AppleEvent *ae, AEKeyword key, MCStringRef &r_
 			{
 				int16_t i;
 				AEGetParamPtr(ae, key, dt, &rType, &i, s, &rSize);
-                t_success = MCStringFormat(r_result, PRId16, i);
+                t_success = OXTStringFormat(r_result, PRId16, i);
 				break;
 			}
             case typeSInt32:
 			{
 				int32_t i;
 				AEGetParamPtr(ae, key, dt, &rType, &i, s, &rSize);
-                t_success = MCStringFormat(r_result, PRId32, i);
+                t_success = OXTStringFormat(r_result, PRId32, i);
 				break;
 			}
             case typeSInt64:
             {
                 int64_t i;
                 AEGetParamPtr(ae, key, dt, &rType, &i, s, &rSize);
-                t_success = MCStringFormat(r_result, PRId64, i);
+                t_success = OXTStringFormat(r_result, PRId64, i);
                 break;
             }
             case typeIEEE32BitFloatingPoint:
 			{
 				float32_t f;
 				AEGetParamPtr(ae, key, dt, &rType, &f, s, &rSize);
-                t_success = MCStringFormat(r_result, "%12.12g", f);
+                t_success = OXTStringFormat(r_result, "%12.12g", f);
 				break;
 			}
             case typeIEEE64BitFloatingPoint:
 			{
 				float64_t f;
 				AEGetParamPtr(ae, key, dt, &rType, &f, s, &rSize);
-                t_success = MCStringFormat(r_result, "%12.12g", f);
+                t_success = OXTStringFormat(r_result, "%12.12g", f);
 				break;
 			}
             case typeUInt16:
             {
                 uint16_t i;
                 AEGetParamPtr(ae, key, dt, &rType, &i, s, &rSize);
-                t_success = MCStringFormat(r_result, PRIu16, i);
+                t_success = OXTStringFormat(r_result, PRIu16, i);
                 break;
             }
             case typeUInt32:
 			{
 				uint32_t i;
 				AEGetParamPtr(ae, key, dt, &rType, &i, s, &rSize);
-                t_success = MCStringFormat(r_result, PRIu32, i);
+                t_success = OXTStringFormat(r_result, PRIu32, i);
 				break;
 			}
             case typeUInt64:
             {
                 uint64_t i;
                 AEGetParamPtr(ae, key, dt, &rType, &i, s, &rSize);
-                t_success = MCStringFormat(r_result, PRIu64, i);
+                t_success = OXTStringFormat(r_result, PRIu64, i);
                 break;
             }
             case typeNull:
-                r_result = MCValueRetain(kMCEmptyString);
+                r_result = OXTValueRetain(kOXTEmptyString);
                 break;
 #ifndef __64_BIT__
             case typeFSS:
 			{
 				FSSpec fs;
 				errno = AEGetParamPtr(ae, key, dt, &rType, &fs, s, &rSize);
-				t_success = MCS_mac_FSSpec2path(&fs, r_result);
+				t_success = OXTS_mac_FSSpec2path(&fs, r_result);
 			}
                 break;
 #endif
@@ -4736,11 +4736,11 @@ static OSStatus getAEParams(const AppleEvent *ae, AEKeyword key, MCStringRef &r_
 			{
 				FSRef t_fs_ref;
 				errno = AEGetParamPtr(ae, key, dt, &rType, &t_fs_ref, s, &rSize);
-                t_success = MCS_mac_fsref_to_path(t_fs_ref, r_result);
+                t_success = OXTS_mac_fsref_to_path(t_fs_ref, r_result);
 			}
                 break;
             default:
-               t_success = MCStringFormat(r_result, "unknown type %4.4s", (char*)&dt);
+               t_success = OXTStringFormat(r_result, "unknown type %4.4s", (char*)&dt);
                 break;
 		}
 	}
@@ -4761,15 +4761,15 @@ static OSStatus getAddressFromDesc(AEAddressDesc targetDesc, char *address)
     
 }
 
-static OSStatus osacompile(MCStringRef s, ComponentInstance compinstance,
+static OSStatus osacompile(OXTStringRef s, ComponentInstance compinstance,
                         OSAID &scriptid)
 {
 	AEDesc aedscript;
-    MCAutoStringRef t_mutable_copy;
-    /* UNCHECKED */ MCStringMutableCopy(s, &t_mutable_copy);
-	/* UNCHECKED */ MCStringFindAndReplaceChar(*t_mutable_copy, '\n', '\r', kMCCompareExact);
+    OXTAutoStringRef t_mutable_copy;
+    /* UNCHECKED */ OXTStringMutableCopy(s, &t_mutable_copy);
+	/* UNCHECKED */ OXTStringFindAndReplaceChar(*t_mutable_copy, '\n', '\r', kOXTCompareExact);
 	scriptid = kOSANullScript;
-    MCAutoStringRefAsUTF8String t_temp;
+    OXTAutoStringRefAsUTF8String t_temp;
     /* UNCHECKED */ t_temp.Lock(*t_mutable_copy);
     AECreateDesc(typeUTF8Text, *t_temp, t_temp.Size(), &aedscript);
 	OSStatus err = OSACompile(compinstance, &aedscript, kOSAModeNull, &scriptid);
@@ -4777,7 +4777,7 @@ static OSStatus osacompile(MCStringRef s, ComponentInstance compinstance,
 	return err;
 }
 
-static OSStatus osaexecute(MCStringRef& r_string, ComponentInstance compinstance,
+static OSStatus osaexecute(OXTStringRef& r_string, ComponentInstance compinstance,
                         OSAID scriptid)
 {
 	OSAID scriptresult;
@@ -4791,7 +4791,7 @@ static OSStatus osaexecute(MCStringRef& r_string, ComponentInstance compinstance
 	Size tsize = AEGetDescDataSize(&aedresult);
 	byte_t *buffer = new (nothrow) byte_t[tsize];
 	err = AEGetDescData(&aedresult,buffer,tsize);
-    /* UNCHECKED */ MCStringCreateWithBytesAndRelease(buffer, tsize, kMCStringEncodingUTF8, false, r_string);
+    /* UNCHECKED */ OXTStringCreateWithBytesAndRelease(buffer, tsize, kOXTStringEncodingUTF8, false, r_string);
 	AEDisposeDesc(&aedresult);
 	OSADispose(compinstance, scriptresult);
 	return err;
@@ -4822,12 +4822,12 @@ static void getosacomponents()
 			break;
 		//self check if return error
 		HLock(compname);
-        MCAutoStringRef t_compname;
-        /* UNCHECKED */ MCStringCreateWithPascalString((unsigned char*)*compname, &t_compname);
+        OXTAutoStringRef t_compname;
+        /* UNCHECKED */ OXTStringCreateWithPascalString((unsigned char*)*compname, &t_compname);
         /* UNCHECKED */ t_compname.MakeMutable();
-        /* UNCHECKED */ MCStringLowercase(*t_compname, kMCLocaleBasic);
+        /* UNCHECKED */ OXTStringLowercase(*t_compname, kOXTLocaleBasic);
         /* UNCHECKED */ t_compname.MakeImmutable();
-        osacomponents[osancomponents].compname = MCValueRetain(*t_compname);
+        osacomponents[osancomponents].compname = OXTValueRetain(*t_compname);
 		osacomponents[osancomponents].compsubtype = founddesc.componentSubType;
 		osacomponents[osancomponents].compinstance = NULL;
 		HUnlock(compname);
@@ -4863,7 +4863,7 @@ static LangID2Charset scriptcodetocharsets[] = {
     { LCH_UNICODE, smUnicodeScript }
 };
 
-uint1 MCS_langidtocharset(uint2 scode)
+uint1 OXTS_langidtocharset(uint2 scode)
 {
 	uint2 i;
 	for (i = 0; i < ELEMENTS(scriptcodetocharsets); i++)
@@ -4872,7 +4872,7 @@ uint1 MCS_langidtocharset(uint2 scode)
 	return 0;
 }
 
-uint2 MCS_charsettolangid(uint1 charset)
+uint2 OXTS_charsettolangid(uint1 charset)
 {
 	uint2 i;
 	for (i = 0; i < ELEMENTS(scriptcodetocharsets); i++)
@@ -4881,11 +4881,11 @@ uint2 MCS_charsettolangid(uint1 charset)
 	return 0;
 }
 
-void MCS_unicodetomultibyte(const char *s, uint4 len, char *d,
+void OXTS_unicodetomultibyte(const char *s, uint4 len, char *d,
                             uint4 destbufferlength, uint4 &destlen,
                             uint1 charset)
 {
-	ScriptCode fscript = MCS_charsettolangid(charset);
+	ScriptCode fscript = OXTS_charsettolangid(charset);
 	//we cache unicode convertors for speed
 	if (!destbufferlength)
 	{
@@ -4933,7 +4933,7 @@ void MCS_unicodetomultibyte(const char *s, uint4 len, char *d,
 	}
 }
 
-void MCS_multibytetounicode(const char *s, uint4 len, char *d,
+void OXTS_multibytetounicode(const char *s, uint4 len, char *d,
                             uint4 destbufferlength,
                             uint4 &destlen, uint1 charset)
 {
@@ -4949,7 +4949,7 @@ void MCS_multibytetounicode(const char *s, uint4 len, char *d,
 		if (texttounicodeconvertor)
 			DisposeTextToUnicodeInfo(texttounicodeconvertor);
 		texttounicodeconvertor = NULL;
-		ScriptCode fscript = MCS_charsettolangid(charset);
+		ScriptCode fscript = OXTS_charsettolangid(charset);
 		TextEncoding scriptEncoding;
 		UpgradeScriptInfoToTextEncoding(fscript, kTextLanguageDontCare,
 		                                kTextRegionDontCare, NULL,
@@ -4969,13 +4969,13 @@ void MCS_multibytetounicode(const char *s, uint4 len, char *d,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCS_get_browsers(MCStringRef &r_browsers)
+bool OXTS_get_browsers(OXTStringRef &r_browsers)
 {
     bool t_success = true;
     
-    MCAutoListRef t_browser_list;
+    OXTAutoListRef t_browser_list;
     if (t_success)
-        t_success = MCListCreateMutable('\n', &t_browser_list);
+        t_success = OXTListCreateMutable('\n', &t_browser_list);
     
     CFURLRef t_url = nullptr;
     if (t_success)
@@ -5018,12 +5018,12 @@ bool MCS_get_browsers(MCStringRef &r_browsers)
                 t_success = t_browser_title != nullptr;
             }
             
-            MCAutoStringRef t_browser_string;
+            OXTAutoStringRef t_browser_string;
             if (t_success)
-                t_success = MCStringCreateWithCFStringRef(t_browser_title, &t_browser_string);
+                t_success = OXTStringCreateWithCFStringRef(t_browser_title, &t_browser_string);
             
             if (t_success)
-                t_success = MCListAppend(*t_browser_list, *t_browser_string);
+                t_success = OXTListAppend(*t_browser_list, *t_browser_string);
             
             if (t_browser_path != nullptr)
                 CFRelease(t_browser_path);
@@ -5035,7 +5035,7 @@ bool MCS_get_browsers(MCStringRef &r_browsers)
     }
     
     if (t_success)
-        t_success = MCListCopyAsString(*t_browser_list, r_browsers);
+        t_success = OXTListCopyAsString(*t_browser_list, r_browsers);
     
     if (t_browsers != nullptr)
         CFRelease(t_browsers);

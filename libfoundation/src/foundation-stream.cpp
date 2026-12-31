@@ -25,28 +25,28 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct __MCStreamImpl
+struct __OXTStreamImpl
 {
-	const MCStreamCallbacks *callbacks;
+	const OXTStreamCallbacks *callbacks;
 };
 
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCStreamTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTStreamTypeInfo;
 
-extern "C" MC_DLLEXPORT_DEF MCTypeInfoRef MCStreamTypeInfo() { return kMCStreamTypeInfo; }
+extern "C" OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTStreamTypeInfo() { return kOXTStreamTypeInfo; }
 
-static inline __MCStreamImpl &__MCStreamGet(MCStreamRef p_stream)
+static inline __OXTStreamImpl &__OXTStreamGet(OXTStreamRef p_stream)
 {
-	return *(__MCStreamImpl*)MCValueGetExtraBytesPtr(p_stream);
+	return *(__OXTStreamImpl*)OXTValueGetExtraBytesPtr(p_stream);
 }
 
-static inline const MCStreamCallbacks *__MCStreamCallbacks(MCStreamRef self)
+static inline const OXTStreamCallbacks *__OXTStreamCallbacks(OXTStreamRef self)
 {
-	return __MCStreamGet(self).callbacks;
+	return __OXTStreamGet(self).callbacks;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct __MCMemoryInputStream
+struct __OXTMemoryInputStream
 {
 	const void *buffer;
 	size_t length;
@@ -54,112 +54,112 @@ struct __MCMemoryInputStream
 	size_t mark;
 };
 
-static void __MCMemoryInputStreamDestroy(MCStreamRef p_stream)
+static void __OXTMemoryInputStreamDestroy(OXTStreamRef p_stream)
 {
 	/* Do nothing because the memory input stream doesn't own its buffer */
 }
 
-static bool __MCMemoryInputStreamIsFinished(MCStreamRef p_stream, bool& r_finished)
+static bool __OXTMemoryInputStreamIsFinished(OXTStreamRef p_stream, bool& r_finished)
 {
-	__MCMemoryInputStream *self;
-	self = (__MCMemoryInputStream *)MCStreamGetExtraBytesPtr(p_stream);
+	__OXTMemoryInputStream *self;
+	self = (__OXTMemoryInputStream *)OXTStreamGetExtraBytesPtr(p_stream);
 	r_finished = self -> pointer == self -> length;
 	return true;
 }
 
-static bool __MCMemoryInputStreamGetAvailableForRead(MCStreamRef p_stream, size_t& r_amount)
+static bool __OXTMemoryInputStreamGetAvailableForRead(OXTStreamRef p_stream, size_t& r_amount)
 {
-	__MCMemoryInputStream *self;
-	self = (__MCMemoryInputStream *)MCStreamGetExtraBytesPtr(p_stream);
+	__OXTMemoryInputStream *self;
+	self = (__OXTMemoryInputStream *)OXTStreamGetExtraBytesPtr(p_stream);
 	r_amount = self -> length - self -> pointer;
 	return true;
 }
 
-static bool __MCMemoryInputStreamRead(MCStreamRef p_stream, void *p_buffer, size_t p_amount)
+static bool __OXTMemoryInputStreamRead(OXTStreamRef p_stream, void *p_buffer, size_t p_amount)
 {
-	__MCMemoryInputStream *self;
-	self = (__MCMemoryInputStream *)MCStreamGetExtraBytesPtr(p_stream);
+	__OXTMemoryInputStream *self;
+	self = (__OXTMemoryInputStream *)OXTStreamGetExtraBytesPtr(p_stream);
 	if (p_amount > self -> length - self -> pointer)
 		return false;
-	MCMemoryCopy(p_buffer, (byte_t *)self -> buffer + self -> pointer, p_amount);
+	OXTMemoryCopy(p_buffer, (byte_t *)self -> buffer + self -> pointer, p_amount);
 	self -> pointer += p_amount;
 	return true;
 }
 
-static bool __MCMemoryInputStreamSkip(MCStreamRef p_stream, size_t p_amount)
+static bool __OXTMemoryInputStreamSkip(OXTStreamRef p_stream, size_t p_amount)
 {
-	__MCMemoryInputStream *self;
-	self = (__MCMemoryInputStream *)MCStreamGetExtraBytesPtr(p_stream);
+	__OXTMemoryInputStream *self;
+	self = (__OXTMemoryInputStream *)OXTStreamGetExtraBytesPtr(p_stream);
 	if (p_amount > self -> length - self -> pointer)
 		return false;
 	self -> pointer += p_amount;
 	return true;
 }
 
-static bool __MCMemoryInputStreamMark(MCStreamRef p_stream, size_t p_limit)
+static bool __OXTMemoryInputStreamMark(OXTStreamRef p_stream, size_t p_limit)
 {
-	__MCMemoryInputStream *self;
-	self = (__MCMemoryInputStream *)MCStreamGetExtraBytesPtr(p_stream);
+	__OXTMemoryInputStream *self;
+	self = (__OXTMemoryInputStream *)OXTStreamGetExtraBytesPtr(p_stream);
 	self -> mark = self -> pointer;
 	return true;
 }
 
-static bool __MCMemoryInputStreamReset(MCStreamRef p_stream)
+static bool __OXTMemoryInputStreamReset(OXTStreamRef p_stream)
 {
-	__MCMemoryInputStream *self;
-	self = (__MCMemoryInputStream *)MCStreamGetExtraBytesPtr(p_stream);
+	__OXTMemoryInputStream *self;
+	self = (__OXTMemoryInputStream *)OXTStreamGetExtraBytesPtr(p_stream);
 	self -> pointer = self -> mark;
 	return true;
 }
 
-static bool __MCMemoryInputStreamTell(MCStreamRef p_stream, filepos_t& r_position)
+static bool __OXTMemoryInputStreamTell(OXTStreamRef p_stream, filepos_t& r_position)
 {
-	__MCMemoryInputStream *self;
-	self = (__MCMemoryInputStream *)MCStreamGetExtraBytesPtr(p_stream);
-    return MCNarrow(self->pointer, r_position);
+	__OXTMemoryInputStream *self;
+	self = (__OXTMemoryInputStream *)OXTStreamGetExtraBytesPtr(p_stream);
+    return OXTNarrow(self->pointer, r_position);
 }
 
-static bool __MCMemoryInputStreamSeek(MCStreamRef p_stream, filepos_t p_position)
+static bool __OXTMemoryInputStreamSeek(OXTStreamRef p_stream, filepos_t p_position)
 {
-	__MCMemoryInputStream *self;
-	self = (__MCMemoryInputStream *)MCStreamGetExtraBytesPtr(p_stream);
+	__OXTMemoryInputStream *self;
+	self = (__OXTMemoryInputStream *)OXTStreamGetExtraBytesPtr(p_stream);
 
 	// OXT-Beyond: not to a place behind the end. What was read there next came
 	// from behind the block, as there seemed to be nearly endless bytes left.
 	size_t t_pointer;
-	if (!MCNarrow(p_position, t_pointer) || t_pointer > self -> length)
+	if (!OXTNarrow(p_position, t_pointer) || t_pointer > self -> length)
 		return false;
 
 	self -> pointer = t_pointer;
 	return true;
 }
 
-static MCStreamCallbacks kMCMemoryInputStreamCallbacks =
+static OXTStreamCallbacks kOXTMemoryInputStreamCallbacks =
 {
-	__MCMemoryInputStreamDestroy,
-	__MCMemoryInputStreamIsFinished,
-	__MCMemoryInputStreamGetAvailableForRead,
-	__MCMemoryInputStreamRead,
+	__OXTMemoryInputStreamDestroy,
+	__OXTMemoryInputStreamIsFinished,
+	__OXTMemoryInputStreamGetAvailableForRead,
+	__OXTMemoryInputStreamRead,
 	nil,
 	nil,
-	__MCMemoryInputStreamSkip,
-	__MCMemoryInputStreamMark,
-	__MCMemoryInputStreamReset,
-	__MCMemoryInputStreamTell,
-	__MCMemoryInputStreamSeek,
+	__OXTMemoryInputStreamSkip,
+	__OXTMemoryInputStreamMark,
+	__OXTMemoryInputStreamReset,
+	__OXTMemoryInputStreamTell,
+	__OXTMemoryInputStreamSeek,
 };
 
-MC_DLLEXPORT_DEF
-bool MCMemoryInputStreamCreate(const void *p_block, size_t p_size, MCStreamRef& r_stream)
+OXT_DLLEXPORT_DEF
+bool OXTMemoryInputStreamCreate(const void *p_block, size_t p_size, OXTStreamRef& r_stream)
 {
-	MCAssert(nil != p_block || 0 == p_size);
+	OXTAssert(nil != p_block || 0 == p_size);
 
-	MCStreamRef t_stream;
-	if (!MCStreamCreate(&kMCMemoryInputStreamCallbacks, sizeof(__MCMemoryInputStream), t_stream))
+	OXTStreamRef t_stream;
+	if (!OXTStreamCreate(&kOXTMemoryInputStreamCallbacks, sizeof(__OXTMemoryInputStream), t_stream))
 		return false;
 
-	__MCMemoryInputStream *self;
-	self = (__MCMemoryInputStream *)MCStreamGetExtraBytesPtr(t_stream);
+	__OXTMemoryInputStream *self;
+	self = (__OXTMemoryInputStream *)OXTStreamGetExtraBytesPtr(t_stream);
 	self -> buffer = p_block;
 	self -> length = p_size;
 	self -> mark = 0;
@@ -172,37 +172,37 @@ bool MCMemoryInputStreamCreate(const void *p_block, size_t p_size, MCStreamRef& 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct __MCMemoryOutputStream
+struct __OXTMemoryOutputStream
 {
     void *buffer;
 	size_t length;
 	size_t capacity;
 };
 
-static void __MCMemoryOutputStreamDestroy(MCStreamRef p_stream)
+static void __OXTMemoryOutputStreamDestroy(OXTStreamRef p_stream)
 {
-	__MCMemoryOutputStream *self;
-	self = (__MCMemoryOutputStream *)MCStreamGetExtraBytesPtr(p_stream);
+	__OXTMemoryOutputStream *self;
+	self = (__OXTMemoryOutputStream *)OXTStreamGetExtraBytesPtr(p_stream);
     
     free(self -> buffer);
 }
 
-static bool __MCMemoryOutputStreamIsFinished(MCStreamRef p_stream, bool& r_finished)
+static bool __OXTMemoryOutputStreamIsFinished(OXTStreamRef p_stream, bool& r_finished)
 {
     r_finished = false;
 	return true;
 }
 
-static bool __MCMemoryOutputStreamGetAvailableForWrite(MCStreamRef p_stream, size_t& r_amount)
+static bool __OXTMemoryOutputStreamGetAvailableForWrite(OXTStreamRef p_stream, size_t& r_amount)
 {
 	r_amount = SIZE_MAX;
 	return true;
 }
 
-static bool __MCMemoryOutputStreamWrite(MCStreamRef p_stream, const void *p_buffer, size_t p_amount)
+static bool __OXTMemoryOutputStreamWrite(OXTStreamRef p_stream, const void *p_buffer, size_t p_amount)
 {
-	__MCMemoryOutputStream *self;
-	self = (__MCMemoryOutputStream *)MCStreamGetExtraBytesPtr(p_stream);
+	__OXTMemoryOutputStream *self;
+	self = (__OXTMemoryOutputStream *)OXTStreamGetExtraBytesPtr(p_stream);
 	if (p_amount > self -> capacity - self -> length)
     {
         size_t t_new_capacity;
@@ -216,19 +216,19 @@ static bool __MCMemoryOutputStreamWrite(MCStreamRef p_stream, const void *p_buff
         self -> buffer = t_new_buffer;
         self -> capacity = t_new_capacity;
     }
-	MCMemoryCopy((byte_t *)self -> buffer + self -> length, p_buffer, p_amount);
+	OXTMemoryCopy((byte_t *)self -> buffer + self -> length, p_buffer, p_amount);
 	self -> length += p_amount;
 	return true;
 }
 
-static MCStreamCallbacks kMCMemoryOutputStreamCallbacks =
+static OXTStreamCallbacks kOXTMemoryOutputStreamCallbacks =
 {
-	__MCMemoryOutputStreamDestroy,
-	__MCMemoryOutputStreamIsFinished,
+	__OXTMemoryOutputStreamDestroy,
+	__OXTMemoryOutputStreamIsFinished,
 	nil,
 	nil,
-	__MCMemoryOutputStreamGetAvailableForWrite,
-	__MCMemoryOutputStreamWrite,
+	__OXTMemoryOutputStreamGetAvailableForWrite,
+	__OXTMemoryOutputStreamWrite,
 	nil,
 	nil,
 	nil,
@@ -236,15 +236,15 @@ static MCStreamCallbacks kMCMemoryOutputStreamCallbacks =
 	nil,
 };
 
-MC_DLLEXPORT_DEF
-bool MCMemoryOutputStreamCreate(MCStreamRef& r_stream)
+OXT_DLLEXPORT_DEF
+bool OXTMemoryOutputStreamCreate(OXTStreamRef& r_stream)
 {
-	MCStreamRef t_stream;
-	if (!MCStreamCreate(&kMCMemoryOutputStreamCallbacks, sizeof(__MCMemoryOutputStream), t_stream))
+	OXTStreamRef t_stream;
+	if (!OXTStreamCreate(&kOXTMemoryOutputStreamCallbacks, sizeof(__OXTMemoryOutputStream), t_stream))
 		return false;
     
-	__MCMemoryOutputStream *self;
-	self = (__MCMemoryOutputStream *)MCStreamGetExtraBytesPtr(t_stream);
+	__OXTMemoryOutputStream *self;
+	self = (__OXTMemoryOutputStream *)OXTStreamGetExtraBytesPtr(t_stream);
 	self -> buffer = nil;
 	self -> length = 0;
 	self -> capacity = 0;
@@ -254,11 +254,11 @@ bool MCMemoryOutputStreamCreate(MCStreamRef& r_stream)
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCMemoryOutputStreamFinish(MCStreamRef p_stream, void*& r_buffer, size_t& r_size)
+OXT_DLLEXPORT_DEF
+bool OXTMemoryOutputStreamFinish(OXTStreamRef p_stream, void*& r_buffer, size_t& r_size)
 {
-	__MCMemoryOutputStream *self;
-	self = (__MCMemoryOutputStream *)MCStreamGetExtraBytesPtr(p_stream);
+	__OXTMemoryOutputStream *self;
+	self = (__OXTMemoryOutputStream *)OXTStreamGetExtraBytesPtr(p_stream);
     
     r_buffer = realloc(self -> buffer, self -> length);
     r_size = self -> length;
@@ -272,474 +272,474 @@ bool MCMemoryOutputStreamFinish(MCStreamRef p_stream, void*& r_buffer, size_t& r
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void __MCStreamDestroy(MCValueRef p_value)
+static void __OXTStreamDestroy(OXTValueRef p_value)
 {
-	__MCStreamCallbacks((MCStreamRef)p_value)->destroy((MCStreamRef)p_value);
+	__OXTStreamCallbacks((OXTStreamRef)p_value)->destroy((OXTStreamRef)p_value);
 }
 
-static bool __MCStreamCopy(MCValueRef p_value, bool p_release, MCValueRef& r_value)
+static bool __OXTStreamCopy(OXTValueRef p_value, bool p_release, OXTValueRef& r_value)
 {
 	if (!p_release)
-		MCValueRetain(p_value);
+		OXTValueRetain(p_value);
 	r_value = p_value;
 	return true;
 }
 
-static bool __MCStreamEqual(MCValueRef p_value, MCValueRef p_other_value)
+static bool __OXTStreamEqual(OXTValueRef p_value, OXTValueRef p_other_value)
 {
 	return p_value == p_other_value;
 }
 
-static hash_t __MCStreamHash(MCValueRef p_value)
+static hash_t __OXTStreamHash(OXTValueRef p_value)
 {
-	return (hash_t) MCHashPointer (p_value);
+	return (hash_t) OXTHashPointer (p_value);
 }
 
-static bool __MCStreamDescribe(MCValueRef p_value, MCStringRef& r_desc)
+static bool __OXTStreamDescribe(OXTValueRef p_value, OXTStringRef& r_desc)
 {
 	return false;
 }
 
-static MCValueCustomCallbacks kMCStreamCustomValueCallbacks =
+static OXTValueCustomCallbacks kOXTStreamCustomValueCallbacks =
 {
 	true,
-	__MCStreamDestroy,
-	__MCStreamCopy,
-	__MCStreamEqual,
-	__MCStreamHash,
-	__MCStreamDescribe,
+	__OXTStreamDestroy,
+	__OXTStreamCopy,
+	__OXTStreamEqual,
+	__OXTStreamHash,
+	__OXTStreamDescribe,
 	nil,
 	nil,
 };
 
-static inline void __MCAssertIsStream(MCStreamRef ref)
+static inline void __OXTAssertIsStream(OXTStreamRef ref)
 {
-	__MCValue *val = reinterpret_cast<__MCValue *>(ref);
-	MCAssert(MCValueGetTypeInfo(val) == kMCStreamTypeInfo);
+	__OXTValue *val = reinterpret_cast<__OXTValue *>(ref);
+	OXTAssert(OXTValueGetTypeInfo(val) == kOXTStreamTypeInfo);
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamCreate(const MCStreamCallbacks *p_callbacks, size_t p_extra_bytes, MCStreamRef& r_stream)
+OXT_DLLEXPORT_DEF
+bool OXTStreamCreate(const OXTStreamCallbacks *p_callbacks, size_t p_extra_bytes, OXTStreamRef& r_stream)
 {
-	MCStreamRef self;
-	if (!MCValueCreateCustom(kMCStreamTypeInfo, sizeof(__MCStreamImpl) + p_extra_bytes, self))
+	OXTStreamRef self;
+	if (!OXTValueCreateCustom(kOXTStreamTypeInfo, sizeof(__OXTStreamImpl) + p_extra_bytes, self))
 		return false;
 
-	__MCStreamGet(self).callbacks = p_callbacks;
+	__OXTStreamGet(self).callbacks = p_callbacks;
 
 	r_stream = self;
 	
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-const MCStreamCallbacks *MCStreamGetCallbacks(MCStreamRef self)
+OXT_DLLEXPORT_DEF
+const OXTStreamCallbacks *OXTStreamGetCallbacks(OXTStreamRef self)
 {
-	__MCAssertIsStream(self);
+	__OXTAssertIsStream(self);
 
-	return __MCStreamCallbacks(self);
+	return __OXTStreamCallbacks(self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCStreamIsReadable(MCStreamRef self)
+OXT_DLLEXPORT_DEF
+bool OXTStreamIsReadable(OXTStreamRef self)
 {
-	__MCAssertIsStream(self);
+	__OXTAssertIsStream(self);
 
-	return __MCStreamCallbacks(self) -> read != nil;
+	return __OXTStreamCallbacks(self) -> read != nil;
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamIsWritable(MCStreamRef self)
+OXT_DLLEXPORT_DEF
+bool OXTStreamIsWritable(OXTStreamRef self)
 {
-	__MCAssertIsStream(self);
+	__OXTAssertIsStream(self);
 
-	return __MCStreamCallbacks(self) -> write != nil;
+	return __OXTStreamCallbacks(self) -> write != nil;
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamIsMarkable(MCStreamRef self)
+OXT_DLLEXPORT_DEF
+bool OXTStreamIsMarkable(OXTStreamRef self)
 {
-	__MCAssertIsStream(self);
+	__OXTAssertIsStream(self);
 
-	return __MCStreamCallbacks(self) -> mark != nil;
+	return __OXTStreamCallbacks(self) -> mark != nil;
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamIsSeekable(MCStreamRef self)
+OXT_DLLEXPORT_DEF
+bool OXTStreamIsSeekable(OXTStreamRef self)
 {
-	__MCAssertIsStream(self);
+	__OXTAssertIsStream(self);
 
-	return __MCStreamCallbacks(self) -> seek != nil;
+	return __OXTStreamCallbacks(self) -> seek != nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCStreamGetAvailableForRead(MCStreamRef self, size_t& r_available)
+OXT_DLLEXPORT_DEF
+bool OXTStreamGetAvailableForRead(OXTStreamRef self, size_t& r_available)
 {
-	__MCAssertIsStream(self);
+	__OXTAssertIsStream(self);
 
-	if (__MCStreamCallbacks(self) -> get_available_for_read == nil)
+	if (__OXTStreamCallbacks(self) -> get_available_for_read == nil)
 		return false;
-	return __MCStreamCallbacks(self) -> get_available_for_read(self, r_available);
+	return __OXTStreamCallbacks(self) -> get_available_for_read(self, r_available);
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamRead(MCStreamRef self, void *p_buffer, size_t p_amount)
+OXT_DLLEXPORT_DEF
+bool OXTStreamRead(OXTStreamRef self, void *p_buffer, size_t p_amount)
 {
-	__MCAssertIsStream(self);
-	MCAssert(nil != p_buffer || 0 == p_amount);
+	__OXTAssertIsStream(self);
+	OXTAssert(nil != p_buffer || 0 == p_amount);
 
-	if (__MCStreamCallbacks(self) -> read == nil)
+	if (__OXTStreamCallbacks(self) -> read == nil)
 		return false;
-	return __MCStreamCallbacks(self) -> read(self, p_buffer, p_amount);
+	return __OXTStreamCallbacks(self) -> read(self, p_buffer, p_amount);
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamGetAvailableForWrite(MCStreamRef self, size_t& r_available)
+OXT_DLLEXPORT_DEF
+bool OXTStreamGetAvailableForWrite(OXTStreamRef self, size_t& r_available)
 {
-	__MCAssertIsStream(self);
+	__OXTAssertIsStream(self);
 
-	if (__MCStreamCallbacks(self) -> get_available_for_write == nil)
+	if (__OXTStreamCallbacks(self) -> get_available_for_write == nil)
 		return false;
-	return __MCStreamCallbacks(self) -> get_available_for_write(self, r_available);
+	return __OXTStreamCallbacks(self) -> get_available_for_write(self, r_available);
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamWrite(MCStreamRef self, const void *p_buffer, size_t p_amount)
+OXT_DLLEXPORT_DEF
+bool OXTStreamWrite(OXTStreamRef self, const void *p_buffer, size_t p_amount)
 {
-	__MCAssertIsStream(self);
-	MCAssert(nil != p_buffer || 0 == p_amount);
+	__OXTAssertIsStream(self);
+	OXTAssert(nil != p_buffer || 0 == p_amount);
 
-	if (__MCStreamCallbacks(self) -> write == nil)
+	if (__OXTStreamCallbacks(self) -> write == nil)
 		return false;
-	return __MCStreamCallbacks(self) -> write(self, p_buffer, p_amount);
+	return __OXTStreamCallbacks(self) -> write(self, p_buffer, p_amount);
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamSkip(MCStreamRef self, size_t p_amount)
+OXT_DLLEXPORT_DEF
+bool OXTStreamSkip(OXTStreamRef self, size_t p_amount)
 {
-	__MCAssertIsStream(self);
+	__OXTAssertIsStream(self);
 
-	if (__MCStreamCallbacks(self) -> skip != nil)
-		return __MCStreamCallbacks(self) -> skip(self, p_amount);
-	if (__MCStreamCallbacks(self) -> seek != nil)
+	if (__OXTStreamCallbacks(self) -> skip != nil)
+		return __OXTStreamCallbacks(self) -> skip(self, p_amount);
+	if (__OXTStreamCallbacks(self) -> seek != nil)
 	{
 		filepos_t t_pos;
-		if (!__MCStreamCallbacks(self) -> tell(self, t_pos))
+		if (!__OXTStreamCallbacks(self) -> tell(self, t_pos))
 			return false;
-		return __MCStreamCallbacks(self) -> seek(self, t_pos + p_amount);
+		return __OXTStreamCallbacks(self) -> seek(self, t_pos + p_amount);
 	}
 	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCStreamMark(MCStreamRef self, size_t p_read_limit)
+OXT_DLLEXPORT_DEF
+bool OXTStreamMark(OXTStreamRef self, size_t p_read_limit)
 {
-	__MCAssertIsStream(self);
+	__OXTAssertIsStream(self);
 
-	if (__MCStreamCallbacks(self) -> mark == nil)
+	if (__OXTStreamCallbacks(self) -> mark == nil)
 		return false;
-	return __MCStreamCallbacks(self) -> mark(self, p_read_limit);
+	return __OXTStreamCallbacks(self) -> mark(self, p_read_limit);
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamReset(MCStreamRef self)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReset(OXTStreamRef self)
 {
-	__MCAssertIsStream(self);
+	__OXTAssertIsStream(self);
 
-	if (__MCStreamCallbacks(self) -> reset == nil)
+	if (__OXTStreamCallbacks(self) -> reset == nil)
 		return false;
-	return __MCStreamCallbacks(self) -> reset(self);
+	return __OXTStreamCallbacks(self) -> reset(self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCStreamTell(MCStreamRef self, filepos_t& r_position)
+OXT_DLLEXPORT_DEF
+bool OXTStreamTell(OXTStreamRef self, filepos_t& r_position)
 {
-	__MCAssertIsStream(self);
+	__OXTAssertIsStream(self);
 
-	if (__MCStreamCallbacks(self) -> tell == nil)
+	if (__OXTStreamCallbacks(self) -> tell == nil)
 		return false;
-	return __MCStreamCallbacks(self) -> tell(self, r_position);
+	return __OXTStreamCallbacks(self) -> tell(self, r_position);
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamSeek(MCStreamRef self, filepos_t p_position)
+OXT_DLLEXPORT_DEF
+bool OXTStreamSeek(OXTStreamRef self, filepos_t p_position)
 {
-	__MCAssertIsStream(self);
+	__OXTAssertIsStream(self);
 
-	if (__MCStreamCallbacks(self) -> seek == nil)
+	if (__OXTStreamCallbacks(self) -> seek == nil)
 		return false;
-	return __MCStreamCallbacks(self) -> seek(self, p_position);
+	return __OXTStreamCallbacks(self) -> seek(self, p_position);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadUInt8(MCStreamRef self, uint8_t& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadUInt8(OXTStreamRef self, uint8_t& r_value)
 {
-	return MCStreamRead(self, &r_value, sizeof(uint8_t));
+	return OXTStreamRead(self, &r_value, sizeof(uint8_t));
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadUInt16(MCStreamRef self, uint16_t& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadUInt16(OXTStreamRef self, uint16_t& r_value)
 {
-	if (MCStreamRead(self, &r_value, sizeof(uint16_t)))
+	if (OXTStreamRead(self, &r_value, sizeof(uint16_t)))
 	{
-		r_value = MCSwapInt16NetworkToHost(r_value);
+		r_value = OXTSwapInt16NetworkToHost(r_value);
 		return true;
 	}
 	return false;
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadUInt32(MCStreamRef self, uint32_t& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadUInt32(OXTStreamRef self, uint32_t& r_value)
 {
-	if (MCStreamRead(self, &r_value, sizeof(uint32_t)))
+	if (OXTStreamRead(self, &r_value, sizeof(uint32_t)))
 	{
-		r_value = MCSwapInt32NetworkToHost(r_value);
+		r_value = OXTSwapInt32NetworkToHost(r_value);
 		return true;
 	}
 	return false;
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadUInt64(MCStreamRef self, uint64_t& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadUInt64(OXTStreamRef self, uint64_t& r_value)
 {
-	if (MCStreamRead(self, &r_value, sizeof(uint64_t)))
+	if (OXTStreamRead(self, &r_value, sizeof(uint64_t)))
 	{
-		r_value = MCSwapInt64NetworkToHost(r_value);
+		r_value = OXTSwapInt64NetworkToHost(r_value);
 		return true;
 	}
 	return false;
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadInt8(MCStreamRef self, int8_t& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadInt8(OXTStreamRef self, int8_t& r_value)
 {
-	return MCStreamRead(self, &r_value, sizeof(int8_t));
+	return OXTStreamRead(self, &r_value, sizeof(int8_t));
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadInt16(MCStreamRef self, int16_t& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadInt16(OXTStreamRef self, int16_t& r_value)
 {
-	if (MCStreamRead(self, &r_value, sizeof(int16_t)))
+	if (OXTStreamRead(self, &r_value, sizeof(int16_t)))
 	{
-		r_value = (int16_t)MCSwapInt16NetworkToHost((uint16_t)r_value);
+		r_value = (int16_t)OXTSwapInt16NetworkToHost((uint16_t)r_value);
 		return true;
 	}
 	return false;
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadInt32(MCStreamRef self, int32_t& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadInt32(OXTStreamRef self, int32_t& r_value)
 {
-	if (MCStreamRead(self, &r_value, sizeof(int32_t)))
+	if (OXTStreamRead(self, &r_value, sizeof(int32_t)))
 	{
-		r_value = (int32_t)MCSwapInt32NetworkToHost((uint32_t)r_value);
+		r_value = (int32_t)OXTSwapInt32NetworkToHost((uint32_t)r_value);
 		return true;
 	}
 	return false;
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadInt64(MCStreamRef self, int64_t& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadInt64(OXTStreamRef self, int64_t& r_value)
 {
-	if (MCStreamRead(self, &r_value, sizeof(int64_t)))
+	if (OXTStreamRead(self, &r_value, sizeof(int64_t)))
 	{
-		r_value = (int64_t)MCSwapInt64NetworkToHost((uint64_t)r_value);
+		r_value = (int64_t)OXTSwapInt64NetworkToHost((uint64_t)r_value);
 		return true;
 	}
 	return false;
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadDouble(MCStreamRef stream, double& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadDouble(OXTStreamRef stream, double& r_value)
 {
 	uint64_t t_bits;
-	if (!MCStreamReadUInt64(stream, t_bits))
+	if (!OXTStreamReadUInt64(stream, t_bits))
 		return false;
 
-	MCMemoryCopy(&r_value, &t_bits, sizeof(uint64_t));
+	OXTMemoryCopy(&r_value, &t_bits, sizeof(uint64_t));
 
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCStreamWriteUInt8(MCStreamRef self, uint8_t p_value)
+OXT_DLLEXPORT_DEF
+bool OXTStreamWriteUInt8(OXTStreamRef self, uint8_t p_value)
 {
-	return MCStreamWrite(self, &p_value, sizeof(uint8_t));
+	return OXTStreamWrite(self, &p_value, sizeof(uint8_t));
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamWriteUInt16(MCStreamRef self, uint16_t p_value)
-{
-    uint16_t t_swapped_value;
-    t_swapped_value = MCSwapInt16NetworkToHost(p_value);
-	return MCStreamWrite(self, &t_swapped_value, sizeof(uint16_t));
-}
-
-MC_DLLEXPORT_DEF
-bool MCStreamWriteUInt32(MCStreamRef self, uint32_t p_value)
-{
-    uint32_t t_swapped_value;
-    t_swapped_value = MCSwapInt32NetworkToHost(p_value);
-	return MCStreamWrite(self, &t_swapped_value, sizeof(uint32_t));
-}
-
-MC_DLLEXPORT_DEF
-bool MCStreamWriteUInt64(MCStreamRef self, uint64_t p_value)
-{
-    uint64_t t_swapped_value;
-    t_swapped_value = MCSwapInt64NetworkToHost(p_value);
-	return MCStreamWrite(self, &t_swapped_value, sizeof(uint64_t));
-}
-
-MC_DLLEXPORT_DEF
-bool MCStreamWriteInt8(MCStreamRef self, int8_t p_value)
-{
-	return MCStreamWrite(self, &p_value, sizeof(int8_t));
-}
-
-MC_DLLEXPORT_DEF
-bool MCStreamWriteInt16(MCStreamRef self, int16_t p_value)
+OXT_DLLEXPORT_DEF
+bool OXTStreamWriteUInt16(OXTStreamRef self, uint16_t p_value)
 {
     uint16_t t_swapped_value;
-    t_swapped_value = MCSwapInt16NetworkToHost((uint16_t)p_value);
-	return MCStreamWrite(self, &t_swapped_value, sizeof(uint16_t));
+    t_swapped_value = OXTSwapInt16NetworkToHost(p_value);
+	return OXTStreamWrite(self, &t_swapped_value, sizeof(uint16_t));
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamWriteInt32(MCStreamRef self, int32_t p_value)
+OXT_DLLEXPORT_DEF
+bool OXTStreamWriteUInt32(OXTStreamRef self, uint32_t p_value)
 {
     uint32_t t_swapped_value;
-    t_swapped_value = MCSwapInt32NetworkToHost((uint32_t)p_value);
-	return MCStreamWrite(self, &t_swapped_value, sizeof(uint32_t));
+    t_swapped_value = OXTSwapInt32NetworkToHost(p_value);
+	return OXTStreamWrite(self, &t_swapped_value, sizeof(uint32_t));
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamWriteInt64(MCStreamRef self, int64_t p_value)
+OXT_DLLEXPORT_DEF
+bool OXTStreamWriteUInt64(OXTStreamRef self, uint64_t p_value)
 {
     uint64_t t_swapped_value;
-    t_swapped_value = MCSwapInt64NetworkToHost((uint64_t)p_value);
-	return MCStreamWrite(self, &t_swapped_value, sizeof(uint64_t));
+    t_swapped_value = OXTSwapInt64NetworkToHost(p_value);
+	return OXTStreamWrite(self, &t_swapped_value, sizeof(uint64_t));
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamWriteDouble(MCStreamRef stream, double p_value)
+OXT_DLLEXPORT_DEF
+bool OXTStreamWriteInt8(OXTStreamRef self, int8_t p_value)
+{
+	return OXTStreamWrite(self, &p_value, sizeof(int8_t));
+}
+
+OXT_DLLEXPORT_DEF
+bool OXTStreamWriteInt16(OXTStreamRef self, int16_t p_value)
+{
+    uint16_t t_swapped_value;
+    t_swapped_value = OXTSwapInt16NetworkToHost((uint16_t)p_value);
+	return OXTStreamWrite(self, &t_swapped_value, sizeof(uint16_t));
+}
+
+OXT_DLLEXPORT_DEF
+bool OXTStreamWriteInt32(OXTStreamRef self, int32_t p_value)
+{
+    uint32_t t_swapped_value;
+    t_swapped_value = OXTSwapInt32NetworkToHost((uint32_t)p_value);
+	return OXTStreamWrite(self, &t_swapped_value, sizeof(uint32_t));
+}
+
+OXT_DLLEXPORT_DEF
+bool OXTStreamWriteInt64(OXTStreamRef self, int64_t p_value)
+{
+    uint64_t t_swapped_value;
+    t_swapped_value = OXTSwapInt64NetworkToHost((uint64_t)p_value);
+	return OXTStreamWrite(self, &t_swapped_value, sizeof(uint64_t));
+}
+
+OXT_DLLEXPORT_DEF
+bool OXTStreamWriteDouble(OXTStreamRef stream, double p_value)
 {
 	uint64_t t_bits;
-    MCMemoryCopy(&t_bits, &p_value, sizeof(uint64_t));
-	return MCStreamWriteUInt64(stream, t_bits);
+    OXTMemoryCopy(&t_bits, &p_value, sizeof(uint64_t));
+	return OXTStreamWriteUInt64(stream, t_bits);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadBoolean(MCStreamRef stream, MCBooleanRef& r_boolean)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadBoolean(OXTStreamRef stream, OXTBooleanRef& r_boolean)
 {
 	uint8_t t_value;
-	if (!MCStreamReadUInt8(stream, t_value))
+	if (!OXTStreamReadUInt8(stream, t_value))
 		return false;
 
 	if (t_value != 0)
-		r_boolean = MCValueRetain(kMCTrue);
+		r_boolean = OXTValueRetain(kOXTTrue);
 	else
-		r_boolean = MCValueRetain(kMCFalse);
+		r_boolean = OXTValueRetain(kOXTFalse);
 
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadNumber(MCStreamRef stream, MCNumberRef& r_number)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadNumber(OXTStreamRef stream, OXTNumberRef& r_number)
 {
 	uint8_t t_tag;
-	if (!MCStreamReadUInt8(stream, t_tag))
+	if (!OXTStreamReadUInt8(stream, t_tag))
 		return false;
 
 	if (t_tag == 0)
 	{
 		int32_t t_value;
-		if (!MCStreamReadInt32(stream, t_value))
+		if (!OXTStreamReadInt32(stream, t_value))
 			return false;
-		return MCNumberCreateWithInteger(t_value, r_number);
+		return OXTNumberCreateWithInteger(t_value, r_number);
 	}
 
 	double t_value;
-	if (!MCStreamReadDouble(stream, t_value))
+	if (!OXTStreamReadDouble(stream, t_value))
 		return false;
-	return MCNumberCreateWithReal(t_value, r_number);
+	return OXTNumberCreateWithReal(t_value, r_number);
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadName(MCStreamRef stream, MCNameRef& r_name)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadName(OXTStreamRef stream, OXTNameRef& r_name)
 {
-	MCStringRef t_string;
-	if (!MCStreamReadString(stream, t_string))
+	OXTStringRef t_string;
+	if (!OXTStreamReadString(stream, t_string))
 		return false;
 
-	return MCNameCreateAndRelease(t_string, r_name);
+	return OXTNameCreateAndRelease(t_string, r_name);
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadString(MCStreamRef stream, MCStringRef& r_string)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadString(OXTStreamRef stream, OXTStringRef& r_string)
 {
 	uint32_t t_length;
-	if (!MCStreamReadUInt32(stream, t_length))
+	if (!OXTStreamReadUInt32(stream, t_length))
 		return false;
 
 	if (t_length == 0)
 	{
-		r_string = MCValueRetain(kMCEmptyString);
+		r_string = OXTValueRetain(kOXTEmptyString);
 		return true;
 	}
 
-	MCAutoNativeCharArray t_chars;
+	OXTAutoNativeCharArray t_chars;
 	if (!t_chars . New(t_length))
 		return false;
 
-	if (!MCStreamRead(stream, t_chars . Chars(), t_chars . CharCount()))
+	if (!OXTStreamRead(stream, t_chars . Chars(), t_chars . CharCount()))
 		return false;
 
 	return t_chars . CreateStringAndRelease(r_string);
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadArray(MCStreamRef stream, MCArrayRef& r_array)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadArray(OXTStreamRef stream, OXTArrayRef& r_array)
 {
 	uint32_t t_count;
-	if (!MCStreamReadUInt32(stream, t_count))
+	if (!OXTStreamReadUInt32(stream, t_count))
 		return false;
 
 	if (t_count == 0)
 	{
-		r_array = MCValueRetain(kMCEmptyArray);
+		r_array = OXTValueRetain(kOXTEmptyArray);
 		return true;
 	}
 
-	MCArrayRef t_array;
-	if (!MCArrayCreateMutable(t_array))
+	OXTArrayRef t_array;
+	if (!OXTArrayCreateMutable(t_array))
 		return false;
 
 	while(t_count > 0)
 	{
-		MCNewAutoNameRef t_name;
-		if (!MCStreamReadName(stream, &t_name))
+		OXTNewAutoNameRef t_name;
+		if (!OXTStreamReadName(stream, &t_name))
 			break;
 
-		MCAutoValueRef t_value;
-		if (!MCStreamReadValue(stream, &t_value))
+		OXTAutoValueRef t_value;
+		if (!OXTStreamReadValue(stream, &t_value))
 			break;
 
-		if (!MCArrayStoreValue(t_array, true, *t_name, *t_value))
+		if (!OXTArrayStoreValue(t_array, true, *t_name, *t_value))
 			break;
 
 		t_count -= 1;
@@ -747,95 +747,95 @@ bool MCStreamReadArray(MCStreamRef stream, MCArrayRef& r_array)
 
 	if (t_count != 0)
 	{
-		MCValueRelease(t_array);
+		OXTValueRelease(t_array);
 		return false;
 	}
 
-	return MCArrayCopyAndRelease(t_array, r_array);
+	return OXTArrayCopyAndRelease(t_array, r_array);
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadSet(MCStreamRef stream, MCSetRef& r_set)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadSet(OXTStreamRef stream, OXTSetRef& r_set)
 {
 	uint32_t t_length;
-	if (!MCStreamReadUInt32(stream, t_length))
+	if (!OXTStreamReadUInt32(stream, t_length))
 		return false;
 
 	if (t_length == 0)
 	{
-		r_set = MCValueRetain(kMCEmptySet);
+		r_set = OXTValueRetain(kOXTEmptySet);
 		return true;
 	}
 
 	uindex_t *t_limbs;
-	if (!MCMemoryNewArray(t_length, t_limbs))
+	if (!OXTMemoryNewArray(t_length, t_limbs))
 		return false;
 
-	if (!MCStreamRead(stream, t_limbs, sizeof(uint32_t) * t_length))
+	if (!OXTStreamRead(stream, t_limbs, sizeof(uint32_t) * t_length))
 	{
-		MCMemoryDeleteArray(t_limbs);
+		OXTMemoryDeleteArray(t_limbs);
 		return false;
 	}
 
 	// (OXT-Beyond: in the order of bytes that every other number has here)
 	for (uint32_t i = 0; i < t_length; i++)
-		t_limbs[i] = MCSwapInt32NetworkToHost(t_limbs[i]);
+		t_limbs[i] = OXTSwapInt32NetworkToHost(t_limbs[i]);
 
-	if (!MCSetCreateWithLimbsAndRelease(t_limbs, t_length, r_set))
+	if (!OXTSetCreateWithLimbsAndRelease(t_limbs, t_length, r_set))
 	{
-		MCMemoryDeleteArray(t_limbs);
+		OXTMemoryDeleteArray(t_limbs);
 		return false;
 	}
 
 	return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCStreamReadValue(MCStreamRef stream, MCValueRef& r_value)
+OXT_DLLEXPORT_DEF
+bool OXTStreamReadValue(OXTStreamRef stream, OXTValueRef& r_value)
 {
 	uint8_t t_tag;
-	if (!MCStreamReadUInt8(stream, t_tag))
+	if (!OXTStreamReadUInt8(stream, t_tag))
 		return false;
 
 	switch(t_tag)
 	{
 	case 0:
-		r_value = MCValueRetain(kMCNull);
+		r_value = OXTValueRetain(kOXTNull);
 		return true;
 	case 1:
-		r_value = MCValueRetain(kMCTrue);
+		r_value = OXTValueRetain(kOXTTrue);
 		return true;
 	case 2:
-		r_value = MCValueRetain(kMCFalse);
+		r_value = OXTValueRetain(kOXTFalse);
 		return true;
 	case 3:
 	{
 		int32_t t_int;
-		if (!MCStreamReadInt32(stream, t_int))
+		if (!OXTStreamReadInt32(stream, t_int))
 			break;
-		MCNumberRef t_value;
-		if (MCNumberCreateWithInteger(t_int, t_value))
+		OXTNumberRef t_value;
+		if (OXTNumberCreateWithInteger(t_int, t_value))
 			return r_value = t_value, true;
 		break;
 	}
 	case 4:
 	{
-		MCStringRef t_value;
-		if (MCStreamReadString(stream, t_value))
+		OXTStringRef t_value;
+		if (OXTStreamReadString(stream, t_value))
 			return r_value = t_value, true;
 		break;
 	}
 	case 5:
 	{
-		MCNameRef t_value;
-		if (MCStreamReadName(stream, t_value))
+		OXTNameRef t_value;
+		if (OXTStreamReadName(stream, t_value))
 			return r_value = t_value, true;
 		break;
 	}
 	case 6:
 	{
-		MCSetRef t_value;
-		if (MCStreamReadSet(stream, t_value))
+		OXTSetRef t_value;
+		if (OXTStreamReadSet(stream, t_value))
 			return r_value = t_value, true;
 		break;
 	}
@@ -846,17 +846,17 @@ bool MCStreamReadValue(MCStreamRef stream, MCValueRef& r_value)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool __MCStreamInitialize(void)
+bool __OXTStreamInitialize(void)
 {
-	if (!MCNamedCustomTypeInfoCreate(MCNAME("livecode.lang.Stream"), kMCNullTypeInfo, &kMCStreamCustomValueCallbacks, kMCStreamTypeInfo))
+	if (!OXTNamedCustomTypeInfoCreate(OXTNAME("livecode.lang.Stream"), kOXTNullTypeInfo, &kOXTStreamCustomValueCallbacks, kOXTStreamTypeInfo))
 		return false;
 	
     return true;
 }
 
-void __MCStreamFinalize(void)
+void __OXTStreamFinalize(void)
 {
-    MCValueRelease(kMCStreamTypeInfo);
+    OXTValueRelease(kOXTStreamTypeInfo);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

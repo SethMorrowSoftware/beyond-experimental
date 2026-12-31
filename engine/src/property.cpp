@@ -70,7 +70,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCPropertyInfo kMCPropertyInfoTable[] =
+static OXTPropertyInfo kOXTPropertyInfoTable[] =
 {
 	DEFINE_RW_PROPERTY(P_CASE_SENSITIVE, Bool, Engine, CaseSensitive)
     DEFINE_RW_PROPERTY(P_FORM_SENSITIVE, Bool, Engine, FormSensitive)
@@ -160,7 +160,7 @@ static MCPropertyInfo kMCPropertyInfoTable[] =
 
 	DEFINE_RW_ENUM_PROPERTY(P_DRAG_ACTION, PasteboardDragAction, Pasteboard, DragAction)
 	DEFINE_RW_PROPERTY(P_ACCEPT_DROP, Bool, Pasteboard, AcceptDrop)
-    // SN-2014-10-07: [[ Bug 13610 ]] The id passed to MCPasteBoardSet/GetDragImage is a uint32_t
+    // SN-2014-10-07: [[ Bug 13610 ]] The id passed to OXTPasteBoardSet/GetDragImage is a uint32_t
 	DEFINE_RW_PROPERTY(P_DRAG_IMAGE, UInt32, Pasteboard, DragImage)
 	DEFINE_RW_PROPERTY(P_DRAG_IMAGE_OFFSET, OptionalPoint, Pasteboard, DragImageOffset)
 	DEFINE_RW_SET_PROPERTY(P_ALLOWABLE_DRAG_ACTIONS, PasteboardAllowableDragActions, Pasteboard, AllowableDragActions)
@@ -443,16 +443,16 @@ static MCPropertyInfo kMCPropertyInfoTable[] =
 	DEFINE_RW_PROPERTY(P_SESSION_STRICT_MODE, Bool, Server, SessionStrictMode)
 };
 
-static bool MCPropertyInfoTableLookup(Properties p_which, Boolean p_effective, const MCPropertyInfo*& r_info, bool p_is_array_prop)
+static bool OXTPropertyInfoTableLookup(Properties p_which, Boolean p_effective, const OXTPropertyInfo*& r_info, bool p_is_array_prop)
 {
-	for(uindex_t i = 0; i < sizeof(kMCPropertyInfoTable) / sizeof(MCPropertyInfo); i++)
-        if (kMCPropertyInfoTable[i] . property == p_which &&
+	for(uindex_t i = 0; i < sizeof(kOXTPropertyInfoTable) / sizeof(OXTPropertyInfo); i++)
+        if (kOXTPropertyInfoTable[i] . property == p_which &&
             // SN-2014-08-14: [[ Bug 13204 ]] We want to check for the 'effective property' only if it
             //  is differs from the 'property'.
-            (!kMCPropertyInfoTable[i] . has_effective || (kMCPropertyInfoTable[i] . effective == p_effective)) &&
-            kMCPropertyInfoTable[i] . is_array_prop == p_is_array_prop)
+            (!kOXTPropertyInfoTable[i] . has_effective || (kOXTPropertyInfoTable[i] . effective == p_effective)) &&
+            kOXTPropertyInfoTable[i] . is_array_prop == p_is_array_prop)
 		{
-			r_info = &kMCPropertyInfoTable[i];
+			r_info = &kOXTPropertyInfoTable[i];
 			return true;
 		}
 	
@@ -461,7 +461,7 @@ static bool MCPropertyInfoTableLookup(Properties p_which, Boolean p_effective, c
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCProperty::MCProperty()
+OXTProperty::OXTProperty()
 {
 	tocount = CT_UNDEFINED;
 	ptype = CT_UNDEFINED;
@@ -470,17 +470,17 @@ MCProperty::MCProperty()
 	effective = False;
 }
 
-MCProperty::~MCProperty()
+OXTProperty::~OXTProperty()
 {
 }
 
-MCObject *MCProperty::getobj(MCExecContext &ctxt)
+OXTObject *OXTProperty::getobj(OXTExecContext &ctxt)
 {
-	MCObject *objptr = NULL;
-	MCChunk *tchunk = new (nothrow) MCChunk(False);
-	MCScriptPoint sp(ctxt);
+	OXTObject *objptr = NULL;
+	OXTChunk *tchunk = new (nothrow) OXTChunk(False);
+	OXTScriptPoint sp(ctxt);
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		if (tchunk->parse(sp, False) == PS_NORMAL)
 		{
 			uint4 parid;
@@ -491,7 +491,7 @@ MCObject *MCProperty::getobj(MCExecContext &ctxt)
 	return objptr;
 }
 
-Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
+Parse_stat OXTProperty::parse(OXTScriptPoint &sp, Boolean the)
 {
 	Symbol_type type;
 	const LT *te;
@@ -511,11 +511,11 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 	// read as this only after "the" and before "date", which compiled to
 	// nothing before
 	if (the && !effective && type == ST_ID &&
-		MCStringIsEqualToCString(sp.gettoken_stringref(), "sql", kMCCompareCaseless))
+		OXTStringIsEqualToCString(sp.gettoken_stringref(), "sql", kOXTCompareCaseless))
 	{
 		// (a skip_token that finds no "date" clears the token, which the
 		// lookups below read: they get "sql" back)
-		MCScriptPoint t_sql(sp);
+		OXTScriptPoint t_sql(sp);
 		if (sp.skip_token(SP_FACTOR, TT_FUNCTION, F_DATE) == PS_NORMAL)
 		{
 			which = P_SQL;
@@ -524,115 +524,115 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 		}
 		sp = t_sql;
 	}
-	// OXT-Beyond: the handler-local sequencesAsLists (MCExecContext). Its
+	// OXT-Beyond: the handler-local sequencesAsLists (OXTExecContext). Its
 	// name is no keyword either: "the sequencesAsLists of" an object (or
 	// "the sequencesAsLists[...] of" one) is the custom property it was,
 	// and what is left, "the sequencesAsLists" with no object, did not
 	// compile, so it is read only where what holds it did not compile
-	// without it (MCNewSyntax)
+	// without it (OXTNewSyntax)
 	if (the && !effective && type == ST_ID &&
-		MCStringIsEqualToCString(sp.gettoken_stringref(), "sequencesaslists", kMCCompareCaseless))
+		OXTStringIsEqualToCString(sp.gettoken_stringref(), "sequencesaslists", kOXTCompareCaseless))
 	{
-		MCScriptPoint t_after(sp);
+		OXTScriptPoint t_after(sp);
 		Symbol_type t_after_type;
 		const LT *t_after_te;
 		bool t_custom = false;
 		if (t_after.next(t_after_type) == PS_NORMAL)
 			t_custom = t_after_type == ST_LB ||
 				(t_after.lookup(SP_FACTOR, t_after_te) == PS_NORMAL && t_after_te->type == TT_OF);
-		if (!t_custom && MCNewSyntax::Read())
+		if (!t_custom && OXTNewSyntax::Read())
 		{
 			which = P_SEQUENCES_AS_LISTS;
 			return PS_NORMAL;
 		}
 	}
-	// OXT-Beyond: the global closeEndedProcesses (MCFilesSetCloseEndedProcesses),
+	// OXT-Beyond: the global closeEndedProcesses (OXTFilesSetCloseEndedProcesses),
 	// read in the same way and for the same reason: no script that compiled
 	// before reads differently. A variable or handler of that name, and "the
 	// closeEndedProcesses of" an object (a custom property), are as they were
 	if (the && !effective && type == ST_ID &&
-		MCStringIsEqualToCString(sp.gettoken_stringref(), "closeendedprocesses", kMCCompareCaseless))
+		OXTStringIsEqualToCString(sp.gettoken_stringref(), "closeendedprocesses", kOXTCompareCaseless))
 	{
-		MCScriptPoint t_after(sp);
+		OXTScriptPoint t_after(sp);
 		Symbol_type t_after_type;
 		const LT *t_after_te;
 		bool t_custom = false;
 		if (t_after.next(t_after_type) == PS_NORMAL)
 			t_custom = t_after_type == ST_LB ||
 				(t_after.lookup(SP_FACTOR, t_after_te) == PS_NORMAL && t_after_te->type == TT_OF);
-		if (!t_custom && MCNewSyntax::Read())
+		if (!t_custom && OXTNewSyntax::Read())
 		{
 			which = P_CLOSE_ENDED_PROCESSES;
 			return PS_NORMAL;
 		}
 	}
-	// OXT-Beyond: the global textLineEndings (MCFilesSetTextLineEndings),
+	// OXT-Beyond: the global textLineEndings (OXTFilesSetTextLineEndings),
 	// read in the same way and for the same reason
 	if (the && !effective && type == ST_ID &&
-		MCStringIsEqualToCString(sp.gettoken_stringref(), "textlineendings", kMCCompareCaseless))
+		OXTStringIsEqualToCString(sp.gettoken_stringref(), "textlineendings", kOXTCompareCaseless))
 	{
-		MCScriptPoint t_after(sp);
+		OXTScriptPoint t_after(sp);
 		Symbol_type t_after_type;
 		const LT *t_after_te;
 		bool t_custom = false;
 		if (t_after.next(t_after_type) == PS_NORMAL)
 			t_custom = t_after_type == ST_LB ||
 				(t_after.lookup(SP_FACTOR, t_after_te) == PS_NORMAL && t_after_te->type == TT_OF);
-		if (!t_custom && MCNewSyntax::Read())
+		if (!t_custom && OXTNewSyntax::Read())
 		{
 			which = P_TEXT_LINE_ENDINGS;
 			return PS_NORMAL;
 		}
 	}
-	// OXT-Beyond: the global modifierRawKeys (MCInterfaceSetModifierRawKeys),
+	// OXT-Beyond: the global modifierRawKeys (OXTInterfaceSetModifierRawKeys),
 	// read in the same way and for the same reason
 	if (the && !effective && type == ST_ID &&
-		MCStringIsEqualToCString(sp.gettoken_stringref(), "modifierrawkeys", kMCCompareCaseless))
+		OXTStringIsEqualToCString(sp.gettoken_stringref(), "modifierrawkeys", kOXTCompareCaseless))
 	{
-		MCScriptPoint t_after(sp);
+		OXTScriptPoint t_after(sp);
 		Symbol_type t_after_type;
 		const LT *t_after_te;
 		bool t_custom = false;
 		if (t_after.next(t_after_type) == PS_NORMAL)
 			t_custom = t_after_type == ST_LB ||
 				(t_after.lookup(SP_FACTOR, t_after_te) == PS_NORMAL && t_after_te->type == TT_OF);
-		if (!t_custom && MCNewSyntax::Read())
+		if (!t_custom && OXTNewSyntax::Read())
 		{
 			which = P_MODIFIER_RAW_KEYS;
 			return PS_NORMAL;
 		}
 	}
-	// OXT-Beyond: the global sessionStrictMode (MCServerSetSessionStrictMode),
+	// OXT-Beyond: the global sessionStrictMode (OXTServerSetSessionStrictMode),
 	// read as the closeEndedProcesses is and for the same reason
 	if (the && !effective && type == ST_ID &&
-		MCStringIsEqualToCString(sp.gettoken_stringref(), "sessionstrictmode", kMCCompareCaseless))
+		OXTStringIsEqualToCString(sp.gettoken_stringref(), "sessionstrictmode", kOXTCompareCaseless))
 	{
-		MCScriptPoint t_after(sp);
+		OXTScriptPoint t_after(sp);
 		Symbol_type t_after_type;
 		const LT *t_after_te;
 		bool t_custom = false;
 		if (t_after.next(t_after_type) == PS_NORMAL)
 			t_custom = t_after_type == ST_LB ||
 				(t_after.lookup(SP_FACTOR, t_after_te) == PS_NORMAL && t_after_te->type == TT_OF);
-		if (!t_custom && MCNewSyntax::Read())
+		if (!t_custom && OXTNewSyntax::Read())
 		{
 			which = P_SESSION_STRICT_MODE;
 			return PS_NORMAL;
 		}
 	}
-	// OXT-Beyond: the global legacyCharBreaks (MCEngineSetLegacyCharBreaks),
+	// OXT-Beyond: the global legacyCharBreaks (OXTEngineSetLegacyCharBreaks),
 	// read as the closeEndedProcesses is and for the same reason
 	if (the && !effective && type == ST_ID &&
-		MCStringIsEqualToCString(sp.gettoken_stringref(), "legacycharbreaks", kMCCompareCaseless))
+		OXTStringIsEqualToCString(sp.gettoken_stringref(), "legacycharbreaks", kOXTCompareCaseless))
 	{
-		MCScriptPoint t_after(sp);
+		OXTScriptPoint t_after(sp);
 		Symbol_type t_after_type;
 		const LT *t_after_te;
 		bool t_custom = false;
 		if (t_after.next(t_after_type) == PS_NORMAL)
 			t_custom = t_after_type == ST_LB ||
 				(t_after.lookup(SP_FACTOR, t_after_te) == PS_NORMAL && t_after_te->type == TT_OF);
-		if (!t_custom && MCNewSyntax::Read())
+		if (!t_custom && OXTNewSyntax::Read())
 		{
 			which = P_LEGACY_CHAR_BREAKS;
 			return PS_NORMAL;
@@ -747,9 +747,9 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 			// a literal), and "create button long microseconds" made a
 			// button named long, then ran a handler named microseconds. And
 			// only where what holds it did not compile without it, as with
-			// "the microseconds" (MCNewSyntax)
+			// "the microseconds" (OXTNewSyntax)
 			if (the && type == ST_ID && sp.token_is_microseconds() &&
-				MCNewSyntax::Read())
+				OXTNewSyntax::Read())
 			{
 				function = F_MICROSECS;
 				if (which == P_INTERNET)
@@ -1265,7 +1265,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 				{
 					if (tocount < CT_LINE)
 					{
-						/* UNCHECKED */ target.Reset(new (nothrow) MCChunk(False));
+						/* UNCHECKED */ target.Reset(new (nothrow) OXTChunk(False));
 						break;
 					}
 					else
@@ -1280,7 +1280,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 					if (tocount < CT_LINE)
 					{
 						sp.backup();
-						/* UNCHECKED */ target.Reset(new (nothrow) MCChunk(False));
+						/* UNCHECKED */ target.Reset(new (nothrow) OXTChunk(False));
 						break;
 					}
 					else
@@ -1295,7 +1295,7 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 		}
 		else
 			sp.backup();
-		/* UNCHECKED */ target.Reset(new (nothrow) MCChunk(False));
+		/* UNCHECKED */ target.Reset(new (nothrow) OXTChunk(False));
 		if (target->parse(sp, doingthe) != PS_NORMAL)
 		{
 			sp.adderror(PE_PROPERTY_BADCHUNK);
@@ -1327,9 +1327,9 @@ Parse_stat MCProperty::parse(MCScriptPoint &sp, Boolean the)
 //   the pVar of me
 // where pVar is a variable.
 //
-bool MCProperty::resolveprop(MCExecContext& ctxt, Properties& r_which, MCNameRef& r_prop_name, MCNameRef& r_index_name)
+bool OXTProperty::resolveprop(OXTExecContext& ctxt, Properties& r_which, OXTNameRef& r_prop_name, OXTNameRef& r_index_name)
 {
-	MCNameRef t_prop_name, t_index_name;
+	OXTNameRef t_prop_name, t_index_name;
 	Properties t_prop;
 	t_prop = which;
 	t_prop_name = nil;
@@ -1340,7 +1340,7 @@ bool MCProperty::resolveprop(MCExecContext& ctxt, Properties& r_which, MCNameRef
 	//   simplify code.
 	if (which == P_CUSTOM)
     {
-        t_prop_name = MCValueRetain(*customprop);
+        t_prop_name = OXTValueRetain(*customprop);
     }
 	
 	// At present, something like the 'pVar[pIndex] of me' is evaluated as 'the pVar of me'
@@ -1349,22 +1349,22 @@ bool MCProperty::resolveprop(MCExecContext& ctxt, Properties& r_which, MCNameRef
 	// props, although this needs to be done sympathetically to the current behavior...
 	if (which == P_CUSTOM_VAR)
 	{
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         if (!ctxt  . EvalExprAsStringRef(destvar.Get(), EE_PROPERTY_BADEXPRESSION, &t_string))
             return false;
 
         // AL-2015-08-27: [[ Bug 15798 ]] Parse into index and property name before determining
         //  if this is a custom property or not (otherwise things like textStyle["bold"] are
         //  interpreted as custom properties).
-        MCAutoStringRef t_icarray, t_property_name;
+        OXTAutoStringRef t_icarray, t_property_name;
         uindex_t t_offset, t_end_offset;
         // SN-2014-08-08: [[ Bug 13135 ]] Targetting a custom var should resolve the index AND suppress
         //  it from the initial name
-        if (MCStringFirstIndexOfChar(*t_string, '[', 0, kMCStringOptionCompareExact, t_offset) &&
-            MCStringLastIndexOfChar(*t_string, ']', UINDEX_MAX, kMCStringOptionCompareExact, t_end_offset) &&
-            t_end_offset == MCStringGetLength(*t_string) - 1)
+        if (OXTStringFirstIndexOfChar(*t_string, '[', 0, kOXTStringOptionCompareExact, t_offset) &&
+            OXTStringLastIndexOfChar(*t_string, ']', UINDEX_MAX, kOXTStringOptionCompareExact, t_end_offset) &&
+            t_end_offset == OXTStringGetLength(*t_string) - 1)
         {
-            if (!MCStringCopySubstring(*t_string, MCRangeMake(0, t_offset), &t_property_name))
+            if (!OXTStringCopySubstring(*t_string, OXTRangeMake(0, t_offset), &t_property_name))
                 return false;
             
             // AL-2015-08-27: [[ Bug 15798 ]] If the index is quoted, we don't want to include the
@@ -1372,14 +1372,14 @@ bool MCProperty::resolveprop(MCExecContext& ctxt, Properties& r_which, MCNameRef
 			
 			// As we are only looking for an ASCII char, GetCharAtIndex is
 			// sufficient (no need for GetCodepointAtIndex).
-            if (MCStringGetCharAtIndex(*t_string, t_offset + 1) == '"' &&
-                MCStringGetCharAtIndex(*t_string, t_end_offset - 1) == '"')
+            if (OXTStringGetCharAtIndex(*t_string, t_offset + 1) == '"' &&
+                OXTStringGetCharAtIndex(*t_string, t_end_offset - 1) == '"')
             {
                 t_offset++;
                 t_end_offset--;
             }
             
-            if (!MCStringCopySubstring(*t_string, MCRangeMakeMinMax(t_offset + 1, t_end_offset), &t_icarray))
+            if (!OXTStringCopySubstring(*t_string, OXTRangeMakeMinMax(t_offset + 1, t_end_offset), &t_icarray))
                 return false;
         }
         else
@@ -1387,11 +1387,11 @@ bool MCProperty::resolveprop(MCExecContext& ctxt, Properties& r_which, MCNameRef
         
         if (*t_icarray != nil)
         {
-            if (!MCNameCreate(*t_icarray, t_index_name))
+            if (!OXTNameCreate(*t_icarray, t_index_name))
                 return false;
         }
         
-        MCScriptPoint sp(*t_property_name);
+        OXTScriptPoint sp(*t_property_name);
 		Symbol_type type;
 		const LT *te;
 		if (sp.next(type) && sp.lookup(SP_FACTOR, te) == PS_NORMAL && te->type == TT_PROPERTY && sp.next(type) == PS_EOF)
@@ -1402,7 +1402,7 @@ bool MCProperty::resolveprop(MCExecContext& ctxt, Properties& r_which, MCNameRef
 			//   if the var contains empty, this function returns a nil name which causes
 			//   customprop to be used incorrectly.
             //            
-            if (!MCNameCreate(*t_property_name, t_prop_name))
+            if (!OXTNameCreate(*t_property_name, t_prop_name))
                 return false;
             
 			t_prop = P_CUSTOM;
@@ -1423,7 +1423,7 @@ bool MCProperty::resolveprop(MCExecContext& ctxt, Properties& r_which, MCNameRef
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCPropertyInfo *lookup_mode_property(const MCPropertyTable *p_table, Properties p_which, bool p_effective, bool p_is_array_prop)
+static OXTPropertyInfo *lookup_mode_property(const OXTPropertyTable *p_table, Properties p_which, bool p_effective, bool p_is_array_prop)
 {
 	for(uindex_t i = 0; i < p_table -> size; i++)
 		if (p_table -> table[i] . property == p_which && p_table -> table[i] . effective == p_effective &&
@@ -1433,130 +1433,130 @@ static MCPropertyInfo *lookup_mode_property(const MCPropertyTable *p_table, Prop
 	return nil;
 }
 
-void MCProperty::eval_variable_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+void OXTProperty::eval_variable_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
 {
     destvar -> eval_ctxt(ctxt, r_value);
 }
 
-void MCProperty::eval_function_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+void OXTProperty::eval_function_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
 {
 	switch (function)
 	{
 		case F_DATE:
 		{
-			MCDateTimeGetDate(ctxt, which, r_value . stringref_value);
+			OXTDateTimeGetDate(ctxt, which, r_value . stringref_value);
             
 			if (!ctxt . HasError())
-				r_value . type = kMCExecValueTypeStringRef;
+				r_value . type = kOXTExecValueTypeStringRef;
             
             return;
 		}
 		case F_TIME:
 		{
-			MCDateTimeGetTime(ctxt, which, r_value . stringref_value);
+			OXTDateTimeGetTime(ctxt, which, r_value . stringref_value);
             
 			if (!ctxt . HasError())
-				r_value . type = kMCExecValueTypeStringRef;
+				r_value . type = kOXTExecValueTypeStringRef;
             
             return;
 		}
 		case F_MILLISECS:
 		{
 			if (which == P_LONG)
-				MCDateTimeGetLongMilliseconds(ctxt, r_value . double_value);
+				OXTDateTimeGetLongMilliseconds(ctxt, r_value . double_value);
 			else
-				MCDateTimeGetMilliseconds(ctxt, r_value . double_value);
+				OXTDateTimeGetMilliseconds(ctxt, r_value . double_value);
             
 			if (!ctxt . HasError())
-                r_value . type = kMCExecValueTypeDouble;
+                r_value . type = kOXTExecValueTypeDouble;
             
             return;
 		}
-		// OXT-Beyond: HyperXTalk's "the microseconds" (see MCProperty::parse)
+		// OXT-Beyond: HyperXTalk's "the microseconds" (see OXTProperty::parse)
 		case F_MICROSECS:
 		{
 			if (which == P_LONG)
-				MCDateTimeGetLongMicroseconds(ctxt, r_value . double_value);
+				OXTDateTimeGetLongMicroseconds(ctxt, r_value . double_value);
 			else
-				MCDateTimeGetMicroseconds(ctxt, r_value . double_value);
+				OXTDateTimeGetMicroseconds(ctxt, r_value . double_value);
             
 			if (!ctxt . HasError())
-                r_value . type = kMCExecValueTypeDouble;
+                r_value . type = kOXTExecValueTypeDouble;
             
             return;
 		}
 		case F_SECONDS:
 		{
 			if (which == P_LONG)
-				MCDateTimeGetLongSeconds(ctxt, r_value . double_value);
+				OXTDateTimeGetLongSeconds(ctxt, r_value . double_value);
 			else
-				MCDateTimeGetSeconds(ctxt, r_value . double_value);
+				OXTDateTimeGetSeconds(ctxt, r_value . double_value);
             
 			if (!ctxt . HasError())
-                r_value . type = kMCExecValueTypeDouble;
+                r_value . type = kOXTExecValueTypeDouble;
             
             return;
 		}
 		case F_TICKS:
 		{
 			if (which == P_LONG)
-				MCDateTimeGetLongTicks(ctxt, r_value . double_value);
+				OXTDateTimeGetLongTicks(ctxt, r_value . double_value);
 			else
-				MCDateTimeGetTicks(ctxt, r_value . double_value);
+				OXTDateTimeGetTicks(ctxt, r_value . double_value);
             
 			if (!ctxt . HasError())
-                r_value . type = kMCExecValueTypeDouble;
+                r_value . type = kOXTExecValueTypeDouble;
             
             return;
 		}
 		case F_FILES:
 		{
 			if (which == P_LONG)
-				MCFilesGetDetailedFiles(ctxt, r_value . stringref_value);
+				OXTFilesGetDetailedFiles(ctxt, r_value . stringref_value);
 			else
-				MCFilesGetFiles(ctxt, r_value . stringref_value);
+				OXTFilesGetFiles(ctxt, r_value . stringref_value);
             
 			if (!ctxt . HasError())
-				r_value . type = kMCExecValueTypeStringRef;
+				r_value . type = kOXTExecValueTypeStringRef;
             
             return;
 		}
 		case F_DIRECTORIES:
 		{
 			if (which == P_LONG)
-				MCFilesGetDetailedFolders(ctxt, r_value . stringref_value);
+				OXTFilesGetDetailedFolders(ctxt, r_value . stringref_value);
 			else
-				MCFilesGetFolders(ctxt, r_value . stringref_value);
+				OXTFilesGetFolders(ctxt, r_value . stringref_value);
             
 			if (!ctxt . HasError())
-				r_value . type = kMCExecValueTypeStringRef;
+				r_value . type = kOXTExecValueTypeStringRef;
             
             return;
 		}
 		case F_MONTH_NAMES:
 		{
-			MCDateTimeGetMonthNames(ctxt, which, r_value . stringref_value);
+			OXTDateTimeGetMonthNames(ctxt, which, r_value . stringref_value);
             
 			if (!ctxt . HasError())
-				r_value . type = kMCExecValueTypeStringRef;
+				r_value . type = kOXTExecValueTypeStringRef;
             
             return;
 		}
 		case F_WEEK_DAY_NAMES:
 		{
-			MCDateTimeGetWeekDayNames(ctxt, which, r_value . stringref_value);
+			OXTDateTimeGetWeekDayNames(ctxt, which, r_value . stringref_value);
             
 			if (!ctxt . HasError())
-				r_value . type = kMCExecValueTypeStringRef;
+				r_value . type = kOXTExecValueTypeStringRef;
             
             return;
 		}
 		case F_DATE_FORMAT:
 		{
-			MCDateTimeGetDateFormat(ctxt, which, r_value . stringref_value);
+			OXTDateTimeGetDateFormat(ctxt, which, r_value . stringref_value);
             
 			if (!ctxt . HasError())
-				r_value . type = kMCExecValueTypeStringRef;
+				r_value . type = kOXTExecValueTypeStringRef;
             
             return;
 		}
@@ -1564,19 +1564,19 @@ void MCProperty::eval_function_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
 		{
 			if ((which % 1000) == P_LONG)
 			{
-				MCInterfaceGetScreenRects(ctxt, which >= 1000, effective == True, r_value . stringref_value);
+				OXTInterfaceGetScreenRects(ctxt, which >= 1000, effective == True, r_value . stringref_value);
                 
                 if (!ctxt . HasError())
-                    r_value . type = kMCExecValueTypeStringRef;
+                    r_value . type = kOXTExecValueTypeStringRef;
                 
                 return;
 			}
 			else
 			{
-				MCInterfaceGetScreenRect(ctxt, which >= 1000, effective == True, r_value . rectangle_value);
+				OXTInterfaceGetScreenRect(ctxt, which >= 1000, effective == True, r_value . rectangle_value);
                 
                 if (!ctxt . HasError())
-                    r_value . type = kMCExecValueTypeRectangle;
+                    r_value . type = kOXTExecValueTypeRectangle;
                 
                 return;
             }
@@ -1585,41 +1585,41 @@ void MCProperty::eval_function_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
 			break;
 	}
 	
-	fprintf(stderr, "MCProperty: ERROR bad function in eval\n");
+	fprintf(stderr, "OXTProperty: ERROR bad function in eval\n");
 	ctxt . Throw();
 }
 
-void MCProperty::eval_global_property_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+void OXTProperty::eval_global_property_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
 {
     bool t_is_array_prop;
-    MCNewAutoNameRef t_index;
+    OXTNewAutoNameRef t_index;
     
     if (customindex)
         ctxt . EvalExprAsNameRef(customindex.Get(), EE_PROPERTY_BADEXPRESSION,
                                  &t_index);
     
-    t_is_array_prop = (*t_index != nil && !MCNameIsEmpty(*t_index));
+    t_is_array_prop = (*t_index != nil && !OXTNameIsEmpty(*t_index));
     
-	const MCPropertyInfo *t_info;
+	const OXTPropertyInfo *t_info;
     // AL-2014-09-01: [[ Bug 13312 ]] Initialise t_info to nil to prevent crashes
     t_info = nil;
     
-	if (!MCPropertyInfoTableLookup(which, effective, t_info, t_is_array_prop))
+	if (!OXTPropertyInfoTableLookup(which, effective, t_info, t_is_array_prop))
         t_info = lookup_mode_property(getmodepropertytable(), which, effective, t_is_array_prop);
         
     if (t_info != nil && t_info -> getter != nil)
     {
-        MCExecFetchProperty(ctxt, t_info, *t_index, r_value);
+        OXTExecFetchProperty(ctxt, t_info, *t_index, r_value);
         return;
 	}
 
     ctxt . LegacyThrow(EE_PROPERTY_NOPROP);
 }
 
-void MCProperty::eval_object_property_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+void OXTProperty::eval_object_property_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
 {
 	Properties t_prop;
-	MCNewAutoNameRef t_prop_name, t_index_name;
+	OXTNewAutoNameRef t_prop_name, t_index_name;
     
     bool t_success;
     t_success = resolveprop(ctxt, t_prop, &t_prop_name, &t_index_name);
@@ -1633,8 +1633,8 @@ void MCProperty::eval_object_property_ctxt(MCExecContext& ctxt, MCExecValue& r_v
 	{
 		// MW-2011-11-23: [[ Array Chunk Props ]] If the prop is an array-prop, then
 		//   a nil index translates to the empty name (the array[empty] <=> the array).
-		MCNameRef t_derived_index_name;
-        t_derived_index_name = *t_index_name != nil ? *t_index_name : kMCEmptyName;
+		OXTNameRef t_derived_index_name;
+        t_derived_index_name = *t_index_name != nil ? *t_index_name : kOXTEmptyName;
 		
         if (t_success)
             t_success = target -> getprop(ctxt, t_prop, t_derived_index_name, effective, r_value);
@@ -1642,20 +1642,20 @@ void MCProperty::eval_object_property_ctxt(MCExecContext& ctxt, MCExecValue& r_v
 	
 	if (!t_success)
     {
-		MCeerror->add(EE_PROPERTY_NOPROP, line, pos);
+		OXTeerror->add(EE_PROPERTY_NOPROP, line, pos);
         ctxt . Throw();
     }
 }
 
-void MCProperty::eval_count_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+void OXTProperty::eval_count_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
 {
 	target->count(ctxt, tocount, ptype, r_value . uint_value);
     
     if (!ctxt . HasError())
-        r_value . type = kMCExecValueTypeUInt;
+        r_value . type = kOXTExecValueTypeUInt;
 }
 
-void MCProperty::eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+void OXTProperty::eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
 {
 	ctxt . SetLineAndPos(line, pos);
     
@@ -1674,42 +1674,42 @@ void MCProperty::eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
 	return eval_count_ctxt(ctxt, r_value);
 }
 
-void MCProperty::set_variable(MCExecContext& ctxt, MCExecValue p_value)
+void OXTProperty::set_variable(OXTExecContext& ctxt, OXTExecValue p_value)
 {
     destvar -> give_value(ctxt, p_value);
 }
 
-void MCProperty::set_global_property(MCExecContext& ctxt, MCExecValue p_value)
+void OXTProperty::set_global_property(OXTExecContext& ctxt, OXTExecValue p_value)
 {
     bool t_is_array_prop;
-    MCNewAutoNameRef t_index;
+    OXTNewAutoNameRef t_index;
     
     if (customindex)
         ctxt . EvalExprAsNameRef(customindex.Get(), EE_PROPERTY_BADEXPRESSION,
                                  &t_index);
     
-    t_is_array_prop = (*t_index != nil && !MCNameIsEmpty(*t_index));
+    t_is_array_prop = (*t_index != nil && !OXTNameIsEmpty(*t_index));
     
-	const MCPropertyInfo *t_info;
+	const OXTPropertyInfo *t_info;
     // AL-2014-09-01: [[ Bug 13312 ]] Initialise t_info to nil to prevent crashes
     t_info = nil;
     
-    if (!MCPropertyInfoTableLookup(which, effective, t_info, t_is_array_prop))
+    if (!OXTPropertyInfoTableLookup(which, effective, t_info, t_is_array_prop))
         t_info = lookup_mode_property(getmodepropertytable(), which, effective, t_is_array_prop);
     
     if (t_info != nil && t_info -> setter != nil)
     {
-        MCExecStoreProperty(ctxt, t_info, *t_index, p_value);
+        OXTExecStoreProperty(ctxt, t_info, *t_index, p_value);
         return;
 	}
     
     ctxt . LegacyThrow(EE_PROPERTY_CANTSET);
 }
 
-void MCProperty::set_object_property(MCExecContext& ctxt, MCExecValue p_value)
+void OXTProperty::set_object_property(OXTExecContext& ctxt, OXTExecValue p_value)
 {
 	Properties t_prop;
-	MCNewAutoNameRef t_prop_name, t_index_name;
+	OXTNewAutoNameRef t_prop_name, t_index_name;
 	if (!resolveprop(ctxt, t_prop, &t_prop_name, &t_index_name))
         return;
 	
@@ -1724,20 +1724,20 @@ void MCProperty::set_object_property(MCExecContext& ctxt, MCExecValue p_value)
 	{   
 		// MW-2011-11-23: [[ Array Chunk Props ]] If the prop is an array-prop, then
 		//   a nil index translates to the empty name (the array[empty] <=> the array).
-		MCNameRef t_derived_index_name;
-        t_derived_index_name = *t_index_name != nil ? *t_index_name : kMCEmptyName;
+		OXTNameRef t_derived_index_name;
+        t_derived_index_name = *t_index_name != nil ? *t_index_name : kOXTEmptyName;
 		
 		t_success = target -> setprop(ctxt, t_prop, t_derived_index_name, effective, p_value);
 	}
     
 	if (!t_success)
     {
-		MCeerror->add(EE_PROPERTY_CANTSETOBJECT, line, pos);
+		OXTeerror->add(EE_PROPERTY_CANTSETOBJECT, line, pos);
         ctxt . Throw();
     }
 }
 
-void MCProperty::set(MCExecContext& ctxt, MCExecValue p_value)
+void OXTProperty::set(OXTExecContext& ctxt, OXTExecValue p_value)
 {
     if (destvar && which != P_CUSTOM_VAR)
         set_variable(ctxt, p_value);

@@ -36,38 +36,38 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * Random value generation
  * ================================================================ */
 
-MC_DLLEXPORT_DEF bool
-MCSRandomData (uindex_t p_length, MCDataRef & r_data)
+OXT_DLLEXPORT_DEF bool
+OXTSRandomData (uindex_t p_length, OXTDataRef & r_data)
 {
 	if (p_length == 0)
-		return MCDataCreateWithBytes (nil, 0, r_data);
+		return OXTDataCreateWithBytes (nil, 0, r_data);
 
-	MCAutoArray<byte_t> t_bytes;
+	OXTAutoArray<byte_t> t_bytes;
 	if (!t_bytes.New (p_length) ||
-	    !__MCSRandomBytes (t_bytes.Ptr (), p_length))
+	    !__OXTSRandomBytes (t_bytes.Ptr (), p_length))
 		return false;
 
 	byte_t *t_buffer;
 	uindex_t t_length;
 	t_bytes.Take (t_buffer, t_length);
-	if (MCDataCreateWithBytesAndRelease (t_buffer, t_length, r_data))
+	if (OXTDataCreateWithBytesAndRelease (t_buffer, t_length, r_data))
 		return true;
 
-	MCMemoryDeleteArray (t_buffer);
+	OXTMemoryDeleteArray (t_buffer);
 	return false;
 }
 
-MC_DLLEXPORT_DEF real64_t
-MCSRandomReal (void)
+OXT_DLLEXPORT_DEF real64_t
+OXTSRandomReal (void)
 {
 	real64_t t_random_bytes;
 	int t_ignored;
 
 	/* Ensure that if we can't obtain a valid random number, the
-	 * return value is obviously useless.  __MCSRandomBytes() should
+	 * return value is obviously useless.  __OXTSRandomBytes() should
 	 * have thrown an error. */
 	do {
-		if (!__MCSRandomBytes (&t_random_bytes, sizeof (t_random_bytes)))
+		if (!__OXTSRandomBytes (&t_random_bytes, sizeof (t_random_bytes)))
 			return NAN;
 	}
 	while (!isfinite (t_random_bytes));
@@ -83,7 +83,7 @@ MCSRandomReal (void)
  * Low-level random data generation
  * ================================================================
  *
- * The __MCRandomBytes() function obtains cryptographic-quality
+ * The __OXTRandomBytes() function obtains cryptographic-quality
  * uniformly-distributed random bytes from each platform's recommended
  * system random data source.
  */
@@ -94,7 +94,7 @@ MCSRandomReal (void)
  * ---------------------------------------------------------------- */
 
 bool
-__MCSRandomBytes (void *x_buffer,
+__OXTSRandomBytes (void *x_buffer,
                   size_t p_buffer_length)
 {
 	/* Acquire cryptographic provider */
@@ -106,14 +106,14 @@ __MCSRandomBytes (void *x_buffer,
 	                           PROV_RSA_FULL,
 	                           CRYPT_VERIFYCONTEXT | CRYPT_SILENT))
 	{
-		MCErrorCreateAndThrow (kMCGenericErrorTypeInfo, "reason", MCSTR("Failed to generate random data: failed to acquire cryptographic context"), NULL);
+		OXTErrorCreateAndThrow (kOXTGenericErrorTypeInfo, "reason", OXTSTR("Failed to generate random data: failed to acquire cryptographic context"), NULL);
 		goto error_cleanup;
 	}
 
 	/* Obtain random data */
 	if (!CryptGenRandom (t_provider, p_buffer_length, (BYTE*)x_buffer))
 	{
-		MCErrorCreateAndThrow (kMCGenericErrorTypeInfo, "reason", MCSTR("Failed to generate random data"), NULL);
+		OXTErrorCreateAndThrow (kOXTGenericErrorTypeInfo, "reason", OXTSTR("Failed to generate random data"), NULL);
 		goto error_cleanup;
 	}
 
@@ -133,7 +133,7 @@ __MCSRandomBytes (void *x_buffer,
  * ---------------------------------------------------------------- */
 
 bool
-__MCSRandomBytes (void *x_buffer,
+__OXTSRandomBytes (void *x_buffer,
                   size_t p_buffer_length)
 {
 
@@ -173,18 +173,18 @@ __MCSRandomBytes (void *x_buffer,
 	{
 		static const char k_random_device[] = "/dev/urandom";
 		bool t_success = true;
-		MCStreamRef t_stream = NULL;
+		OXTStreamRef t_stream = NULL;
 
 		if (t_success)
-			t_success = MCSFileCreateStream (MCSTR(k_random_device),
-			                                 kMCSFileOpenModeRead,
+			t_success = OXTSFileCreateStream (OXTSTR(k_random_device),
+			                                 kOXTSFileOpenModeRead,
 			                                 t_stream);
 
 		if (t_success)
-			t_success = MCStreamRead (t_stream, x_buffer,
+			t_success = OXTStreamRead (t_stream, x_buffer,
 			                          p_buffer_length);
 
-		MCValueRelease (t_stream);
+		OXTValueRelease (t_stream);
 
 		if (t_success)
 			return true;

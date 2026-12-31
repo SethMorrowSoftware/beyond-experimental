@@ -316,22 +316,22 @@ class PropertyListeners(unittest.TestCase):
 
     def wait_loop(self, name):
         text = self.read('engine', 'src', name)
-        body = text.split('MCScreenDC::wait(', 1)[1]
+        body = text.split('OXTScreenDC::wait(', 1)[1]
         return body.split('\n}\n', 1)[0]
 
     def test_the_web_wait_sends_them_before_the_pending_messages(self):
         body = self.wait_loop('em-dc.cpp')
-        self.assertIn('MCModeQueueEvents();', body)
-        self.assertLess(body.index('MCModeQueueEvents();'), body.index('handlepending('))
+        self.assertIn('OXTModeQueueEvents();', body)
+        self.assertLess(body.index('OXTModeQueueEvents();'), body.index('handlepending('))
         self.assertIn('#include "mode.h"', self.read('engine', 'src', 'em-dc.cpp'))
 
     def test_as_the_desktop_waits_do(self):
         for name in ('desktop-dc.cpp', 'lnxdce.cpp', 'w32dce.cpp'):
-            self.assertIn('MCModeQueueEvents();', self.wait_loop(name), name)
+            self.assertIn('OXTModeQueueEvents();', self.wait_loop(name), name)
 
     def test_a_standalone_sends_none(self):
         text = self.read('engine', 'src', 'mode_standalone.cpp')
-        self.assertIn('void MCModeQueueEvents(void)\n{\n}', text)
+        self.assertIn('void OXTModeQueueEvents(void)\n{\n}', text)
 
     def test_both_tours_reset_a_colour(self):
         for name in ('web-ide-tour.livecodescript', 'ui-tour.livecodescript'):
@@ -641,15 +641,15 @@ class TooltipText(unittest.TestCase):
 
     def test_the_engine_writes_white_only_in_the_dark(self):
         theme = self.read('engine', 'src', 'em-theme.cpp')
-        body = theme.split('MCEmscriptenThemeGetTooltipTextColor(MCColor& r_color)\n{', 1)[1].split('\n}', 1)[0]
+        body = theme.split('OXTEmscriptenThemeGetTooltipTextColor(OXTColor& r_color)\n{', 1)[1].split('\n}', 1)[0]
         self.assertIn('if (!em_theme_is_dark())\n\t\treturn false;', body)
-        self.assertIn('kMCWebThemeDarkText', body)
+        self.assertIn('kOXTWebThemeDarkText', body)
         tooltip = self.read('engine', 'src', 'tooltip.cpp')
-        render = tooltip.split('void MCTooltip::render', 1)[1].split('\n}', 1)[0]
+        render = tooltip.split('void OXTTooltip::render', 1)[1].split('\n}', 1)[0]
         guarded = render.split('#if defined(__EMSCRIPTEN__)', 1)[1].split('#endif', 1)
-        self.assertIn('MCEmscriptenThemeGetTooltipTextColor(t_text_color)', guarded[0])
+        self.assertIn('OXTEmscriptenThemeGetTooltipTextColor(t_text_color)', guarded[0])
         # (every other engine, and the light appearance, keep black)
-        self.assertIn('dc -> setforeground(MCscreen -> black_pixel);', guarded[1])
+        self.assertIn('dc -> setforeground(OXTscreen -> black_pixel);', guarded[1])
 
     def run_js(self, back, ink):
         node = shutil.which('node')

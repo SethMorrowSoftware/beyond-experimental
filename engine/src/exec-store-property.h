@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_STORE_PROPERTY__
-#define __MC_EXEC_STORE_PROPERTY__
+#ifndef __OXT_EXEC_STORE_PROPERTY__
+#define __OXT_EXEC_STORE_PROPERTY__
 
 // The same tables for a purchase in the store of a phone.
 
@@ -29,59 +29,59 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCPurchaseState
+enum OXTPurchaseState
 {
-	kMCPurchaseStateInitialized,
-	kMCPurchaseStateSendingRequest,
-	kMCPurchaseStatePaymentReceived,
-	kMCPurchaseStateComplete,
-	kMCPurchaseStateRestored,
-	kMCPurchaseStateCancelled,
+	kOXTPurchaseStateInitialized,
+	kOXTPurchaseStateSendingRequest,
+	kOXTPurchaseStatePaymentReceived,
+	kOXTPurchaseStateComplete,
+	kOXTPurchaseStateRestored,
+	kOXTPurchaseStateCancelled,
     //Amazon
-    kMCPurchaseStateInvalidSKU,
-    kMCPurchaseStateAlreadyEntitled,
-	kMCPurchaseStateRefunded,
-	kMCPurchaseStateError,
-    kMCPurchaseStateUnverified,
+    kOXTPurchaseStateInvalidSKU,
+    kOXTPurchaseStateAlreadyEntitled,
+	kOXTPurchaseStateRefunded,
+	kOXTPurchaseStateError,
+    kOXTPurchaseStateUnverified,
 	
-	kMCPurchaseStateUnknown,
+	kOXTPurchaseStateUnknown,
 };
 
 typedef struct _mcpurchase_t
 {
-    MCStringRef         prod_id;
+    OXTStringRef         prod_id;
 	uint32_t			id;
-	MCPurchaseState		state;
+	OXTPurchaseState		state;
 	uint32_t			ref_count;
 	
 	void *				platform_data;
 	
 	struct _mcpurchase_t *	next;
-} MCPurchase;
+} OXTPurchase;
 
-template<typename A, void Method(MCExecContext&, MCPurchase *, A)> inline void MCPurchasePropertyThunk(MCExecContext& ctxt, MCPurchase *purchase, A arg)
+template<typename A, void Method(OXTExecContext&, OXTPurchase *, A)> inline void OXTPurchasePropertyThunk(OXTExecContext& ctxt, OXTPurchase *purchase, A arg)
 {
     Method(ctxt, purchase, arg);
 }
 
-#define MCPurchasePropertyThunkImp(mth,typ) (void(*)(MCExecContext&, MCPurchase *,typ))MCPurchasePropertyThunk<typ,mth>
+#define OXTPurchasePropertyThunkImp(mth,typ) (void(*)(OXTExecContext&, OXTPurchase *,typ))OXTPurchasePropertyThunk<typ,mth>
 
-#define MCPurchasePropertyThunkGetInt32(mth) MCPurchasePropertyThunkImp(mth, integer_t&)
-#define MCPurchasePropertyThunkGetUInt32(mth) MCPurchasePropertyThunkImp(mth, uinteger_t&)
-#define MCPurchasePropertyThunkGetString(mth) MCPurchasePropertyThunkImp(mth, MCStringRef&)
-#define MCPurchasePropertyThunkGetBinaryString(mth) MCPurchasePropertyThunkImp(mth, MCDataRef&)
+#define OXTPurchasePropertyThunkGetInt32(mth) OXTPurchasePropertyThunkImp(mth, integer_t&)
+#define OXTPurchasePropertyThunkGetUInt32(mth) OXTPurchasePropertyThunkImp(mth, uinteger_t&)
+#define OXTPurchasePropertyThunkGetString(mth) OXTPurchasePropertyThunkImp(mth, OXTStringRef&)
+#define OXTPurchasePropertyThunkGetBinaryString(mth) OXTPurchasePropertyThunkImp(mth, OXTDataRef&)
 
-#define MCPurchasePropertyThunkSetInt32(mth) MCPurchasePropertyThunkImp(mth, integer_t)
-#define MCPurchasePropertyThunkSetUInt32(mth) MCPurchasePropertyThunkImp(mth, uinteger_t)
-#define MCPurchasePropertyThunkSetString(mth) MCPurchasePropertyThunkImp(mth, MCStringRef)
-#define MCPurchasePropertyThunkSetBinaryString(mth) MCPurchasePropertyThunkImp(mth, MCDataRef)
+#define OXTPurchasePropertyThunkSetInt32(mth) OXTPurchasePropertyThunkImp(mth, integer_t)
+#define OXTPurchasePropertyThunkSetUInt32(mth) OXTPurchasePropertyThunkImp(mth, uinteger_t)
+#define OXTPurchasePropertyThunkSetString(mth) OXTPurchasePropertyThunkImp(mth, OXTStringRef)
+#define OXTPurchasePropertyThunkSetBinaryString(mth) OXTPurchasePropertyThunkImp(mth, OXTDataRef)
 
 #define DEFINE_RW_STORE_PROPERTY(prop, type, module, tag) \
-{ prop, false, kMCPropertyType##type, nil, (void *)MCPurchasePropertyThunkGet##type(MC##module##Get##tag), (void *)MCPurchasePropertyThunkSet##type(MC##module##Set##tag) },
+{ prop, false, kOXTPropertyType##type, nil, (void *)OXTPurchasePropertyThunkGet##type(OXT##module##Get##tag), (void *)OXTPurchasePropertyThunkSet##type(OXT##module##Set##tag) },
 
 #define DEFINE_RO_STORE_PROPERTY(prop, type, module, tag) \
-{ prop, false, kMCPropertyType##type, nil, (void *)MCPurchasePropertyThunkGet##type(MC##module##Get##tag), nil },
+{ prop, false, kOXTPropertyType##type, nil, (void *)OXTPurchasePropertyThunkGet##type(OXT##module##Get##tag), nil },
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_STORE_PROPERTY__
+#endif // __OXT_EXEC_STORE_PROPERTY__
