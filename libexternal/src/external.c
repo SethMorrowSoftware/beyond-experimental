@@ -40,7 +40,7 @@ enum
 	OPERATION_ABORT__DEPRECATED,
 	OPERATION_SET_IDLE_FUNC__DEPRECATED,
 	OPERATION_SEND_CARD_MESSAGE,
-	OPERATION_SEND_MC_MESSAGE__DEPRECATED,
+	OPERATION_SEND_OXT_MESSAGE__DEPRECATED,
 	OPERATION_EVAL_EXP,
 	OPERATION_GET_GLOBAL,
 	OPERATION_SET_GLOBAL,
@@ -395,7 +395,7 @@ Bool SecurityCanAccessLibrary(const char *p_library)
 
 ////////////////////////////////////////////////////////////////////////////////
 // IM-2014-03-06: [[ revBrowserCEF ]] Add external interface V1 functions
-void AddRunloopAction(MCRunloopActionCallback p_callback, void *p_context, MCRunloopActionRef *r_action, int *r_success)
+void AddRunloopAction(OXTRunloopActionCallback p_callback, void *p_context, OXTRunloopActionRef *r_action, int *r_success)
 {
 	char *t_result;
 
@@ -410,7 +410,7 @@ void AddRunloopAction(MCRunloopActionCallback p_callback, void *p_context, MCRun
 		s_delete(t_result);
 }
 
-void RemoveRunloopAction(MCRunloopActionRef p_action, int *r_success)
+void RemoveRunloopAction(OXTRunloopActionRef p_action, int *r_success)
 {
 	char *t_result;
 
@@ -441,7 +441,7 @@ void RunloopWait(int *r_success)
 }
 
 // IM-2014-07-09: [[ Bug 12225 ]] Add coordinate conversion functions
-void StackToWindowRect(uintptr_t p_win_id, MCRectangle32 *x_rect, int *r_success)
+void StackToWindowRect(uintptr_t p_win_id, OXTRectangle32 *x_rect, int *r_success)
 {
     char *t_result;
     
@@ -456,7 +456,7 @@ void StackToWindowRect(uintptr_t p_win_id, MCRectangle32 *x_rect, int *r_success
 		s_delete(t_result);
 }
 
-void WindowToStackRect(uintptr_t p_win_id, MCRectangle32 *x_rect, int *r_success)
+void WindowToStackRect(uintptr_t p_win_id, OXTRectangle32 *x_rect, int *r_success)
 {
 	char *t_result;
     
@@ -1010,7 +1010,7 @@ const char *ConvertCStringToNativeFromUTF8(const char *p_utf8, int *r_success)
 
 // These stubs allow externals to use the weak linking script.
 
-void *MCSupportLibraryLoad(const char *p_path)
+void *OXTSupportLibraryLoad(const char *p_path)
 {
     int t_retval = EXTERNAL_SUCCESS;
     void *t_result = NULL;
@@ -1018,13 +1018,13 @@ void *MCSupportLibraryLoad(const char *p_path)
     return t_retval == EXTERNAL_SUCCESS ? t_result : NULL;
 }
 
-void MCSupportLibraryUnload(void *p_handle)
+void OXTSupportLibraryUnload(void *p_handle)
 {
     int t_retval = EXTERNAL_SUCCESS;
     UnloadModule(p_handle, &t_retval);
 }
 
-void *MCSupportLibraryLookupSymbol(void *p_handle, const char *p_symbol)
+void *OXTSupportLibraryLookupSymbol(void *p_handle, const char *p_symbol)
 {
     int t_retval = EXTERNAL_SUCCESS;
     void *t_pointer = NULL;

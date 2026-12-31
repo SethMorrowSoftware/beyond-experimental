@@ -34,17 +34,17 @@ typedef struct _mcurlinfo
 	char *url;
     uint32_t upload_byte_count;
     
-	MCSystemUrlCallback callback;
+	OXTSystemUrlCallback callback;
 	void *context;
 
 	struct _mcurlinfo *next;
-} MCUrlInfo;
+} OXTUrlInfo;
 
-static MCUrlInfo* s_urlinfo_list = nil;
+static OXTUrlInfo* s_urlinfo_list = nil;
 
-bool getURLInfo(uint32_t p_id, MCUrlInfo *&r_info)
+bool getURLInfo(uint32_t p_id, OXTUrlInfo *&r_info)
 {
-	MCUrlInfo *t_info = s_urlinfo_list;
+	OXTUrlInfo *t_info = s_urlinfo_list;
 	while (t_info != nil && t_info->id < p_id)
 		t_info = t_info->next;
 
@@ -57,15 +57,15 @@ bool getURLInfo(uint32_t p_id, MCUrlInfo *&r_info)
 	return false;
 }
 
-bool storeURLInfo(MCStringRef p_url, MCSystemUrlCallback p_callback, void *p_context, MCUrlInfo *&r_info)
+bool storeURLInfo(OXTStringRef p_url, OXTSystemUrlCallback p_callback, void *p_context, OXTUrlInfo *&r_info)
 {
 	bool t_success = true;
 
-	MCUrlInfo *t_info = nil;
+	OXTUrlInfo *t_info = nil;
 
-	t_success = MCMemoryNew(t_info);
+	t_success = OXTMemoryNew(t_info);
 	if (t_success)
-		t_success = MCStringConvertToCString(p_url, t_info->url);
+		t_success = OXTStringConvertToCString(p_url, t_info->url);
 	if (t_success)
 	{
 		t_info->callback = p_callback;
@@ -79,7 +79,7 @@ bool storeURLInfo(MCStringRef p_url, MCSystemUrlCallback p_callback, void *p_con
 		else
 		{
 			uint32_t t_id = s_urlinfo_list->id + 1;
-			MCUrlInfo *t_list = s_urlinfo_list;
+			OXTUrlInfo *t_list = s_urlinfo_list;
 			while (t_list->next != NULL && t_list->next->id == t_id)
 			{
 				t_list = t_list->next;
@@ -96,23 +96,23 @@ bool storeURLInfo(MCStringRef p_url, MCSystemUrlCallback p_callback, void *p_con
 	else
 	{
 		if (t_info != nil)
-			MCCStringFree(t_info->url);
-		MCMemoryDelete(t_info);
+			OXTCStringFree(t_info->url);
+		OXTMemoryDelete(t_info);
 	}
 
 	return t_success;
 }
 
-void deleteUrlInfo(MCUrlInfo *p_info)
+void deleteUrlInfo(OXTUrlInfo *p_info)
 {
 	if (p_info != nil)
 	{
-		MCCStringFree(p_info->url);
-		MCMemoryDelete(p_info);
+		OXTCStringFree(p_info->url);
+		OXTMemoryDelete(p_info);
 	}
 }
 
-bool removeURLInfo(MCUrlInfo *p_info)
+bool removeURLInfo(OXTUrlInfo *p_info)
 {
 	if (p_info == nil)
 		return false;
@@ -121,7 +121,7 @@ bool removeURLInfo(MCUrlInfo *p_info)
 		s_urlinfo_list = p_info->next;
 	else
 	{
-		MCUrlInfo *t_prev = s_urlinfo_list;
+		OXTUrlInfo *t_prev = s_urlinfo_list;
 		while (t_prev != nil)
 		{
 			if (t_prev->next == p_info)
@@ -138,67 +138,67 @@ bool removeURLInfo(MCUrlInfo *p_info)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSystemLoadUrl(MCStringRef p_url, MCSystemUrlCallback p_callback, void *p_context)
+bool OXTSystemLoadUrl(OXTStringRef p_url, OXTSystemUrlCallback p_callback, void *p_context)
 {
 	bool t_success = true;
 	
-	MCUrlInfo *t_info = nil;
+	OXTUrlInfo *t_info = nil;
 	t_success = storeURLInfo(p_url, p_callback, p_context, t_info);
 
 	if (t_success)
 	{
-		MCAndroidEngineCall("setURLTimeout", "vi", nil, (int32_t)MCNetworkConnectionSettings() . socket_timeout);
-		MCAndroidEngineCall("loadURL", "bixx", &t_success, t_info->id, p_url, MCNetworkConnectionSettings() . http_headers);
+		OXTAndroidEngineCall("setURLTimeout", "vi", nil, (int32_t)OXTNetworkConnectionSettings() . socket_timeout);
+		OXTAndroidEngineCall("loadURL", "bixx", &t_success, t_info->id, p_url, OXTNetworkConnectionSettings() . http_headers);
 	}
 
 	return t_success;
 }
 
-bool MCSystemPostUrl(MCStringRef p_url, MCDataRef p_data, uint32_t p_length, MCSystemUrlCallback p_callback, void *p_context)
+bool OXTSystemPostUrl(OXTStringRef p_url, OXTDataRef p_data, uint32_t p_length, OXTSystemUrlCallback p_callback, void *p_context)
 {
 	bool t_success = true;
 
-	MCUrlInfo *t_info = nil;
+	OXTUrlInfo *t_info = nil;
 	t_success = storeURLInfo(p_url, p_callback, p_context, t_info);
 
 	if (t_success)
 	{
-		MCAndroidEngineCall("setURLTimeout", "vi", nil, (int32_t)MCNetworkConnectionSettings() . socket_timeout);
-		MCAndroidEngineCall("postURL", "bixxd", &t_success, t_info->id, p_url, MCNetworkConnectionSettings() . http_headers, p_data);
+		OXTAndroidEngineCall("setURLTimeout", "vi", nil, (int32_t)OXTNetworkConnectionSettings() . socket_timeout);
+		OXTAndroidEngineCall("postURL", "bixxd", &t_success, t_info->id, p_url, OXTNetworkConnectionSettings() . http_headers, p_data);
 	}
 
 	return t_success;
 }
 
-bool MCSystemPutUrl(MCStringRef p_url, MCDataRef p_data, uint32_t p_length, MCSystemUrlCallback p_callback, void *p_context)
+bool OXTSystemPutUrl(OXTStringRef p_url, OXTDataRef p_data, uint32_t p_length, OXTSystemUrlCallback p_callback, void *p_context)
 {
     bool t_success = true;
     
-    MCUrlInfo *t_info = nil;
+    OXTUrlInfo *t_info = nil;
     t_success = storeURLInfo(p_url, p_callback, p_context, t_info);
     
     if (t_success)
     {
         t_info->upload_byte_count = p_length;
         
-        MCAndroidEngineCall("setURLTimeout", "vi", nil, (int32_t)MCNetworkConnectionSettings() . socket_timeout);
-        MCAndroidEngineCall("putURL", "bixxd", &t_success, t_info->id, p_url, MCNetworkConnectionSettings() . http_headers, p_data);
+        OXTAndroidEngineCall("setURLTimeout", "vi", nil, (int32_t)OXTNetworkConnectionSettings() . socket_timeout);
+        OXTAndroidEngineCall("putURL", "bixxd", &t_success, t_info->id, p_url, OXTNetworkConnectionSettings() . http_headers, p_data);
     }
     
     return t_success;
 }
 
 // MW-2013-10-02: [[ MobileSSLVerify ]] Enable or disable SSL verification.
-void MCSystemSetUrlSSLVerification(bool enabled)
+void OXTSystemSetUrlSSLVerification(bool enabled)
 {
-	MCAndroidEngineCall("setURLSSLVerification", "vb", nil, enabled);
+	OXTAndroidEngineCall("setURLSSLVerification", "vb", nil, enabled);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSystemLaunchUrl(MCStringRef p_url)
+bool OXTSystemLaunchUrl(OXTStringRef p_url)
 {
-	MCAndroidEngineCall("launchUrl", "vx", nil, p_url);
+	OXTAndroidEngineCall("launchUrl", "vx", nil, p_url);
 	return true;
 }
 
@@ -216,43 +216,43 @@ extern "C" JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doUrlError(JNIE
 //public static native void doUrlDidStart(int id);
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doUrlDidStart(JNIEnv *env, jobject object, int id)
 {
-	MCUrlInfo *t_info = nil;
+	OXTUrlInfo *t_info = nil;
 
 	if (getURLInfo(id, t_info))
 	{
-		t_info->callback(t_info->context, kMCSystemUrlStatusStarted, nil);
+		t_info->callback(t_info->context, kOXTSystemUrlStatusStarted, nil);
 	}
 }
 
 //public static native void doUrlDidSendData(int id, int bytes_sent);
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doUrlDidSendData(JNIEnv *env, jobject object, int id, int bytes_sent)
 {
-	MCUrlInfo *t_info = nil;
+	OXTUrlInfo *t_info = nil;
     
 	if (getURLInfo(id, t_info))
 	{
         if (t_info->upload_byte_count == bytes_sent)
-            t_info->callback(t_info->context, kMCSystemUrlStatusUploaded, &bytes_sent);
+            t_info->callback(t_info->context, kOXTSystemUrlStatusUploaded, &bytes_sent);
         else
-            t_info->callback(t_info->context, kMCSystemUrlStatusUploading, &bytes_sent);
+            t_info->callback(t_info->context, kOXTSystemUrlStatusUploading, &bytes_sent);
 	}
 }
 
 //public static native void doUrlDidConnect(int id, int content_length);
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doUrlDidConnect(JNIEnv *env, jobject object, int id, int content_length)
 {
-	MCUrlInfo *t_info = nil;
+	OXTUrlInfo *t_info = nil;
 
 	if (getURLInfo(id, t_info))
 	{
-		t_info->callback(t_info->context, kMCSystemUrlStatusNegotiated, &content_length);
+		t_info->callback(t_info->context, kOXTSystemUrlStatusNegotiated, &content_length);
 	}
 }
 
 //public static native void doUrlDidReceiveData(int id, byte data[], int length);
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doUrlDidReceiveData(JNIEnv *env, jobject object, int id, jbyteArray bytes, int length)
 {
-	MCUrlInfo *t_info = nil;
+	OXTUrlInfo *t_info = nil;
 
 	if (getURLInfo(id, t_info))
 	{
@@ -260,9 +260,9 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doUrlDidReceiveData(JNIEnv
 		jbyte *t_bytes = env->GetByteArrayElements(bytes, nil);
 
         // AL_2014-07-15: [[ Bug 12478 ]] Pass a DataRef to url callbacks
-		MCAutoDataRef t_data;
-		MCJavaByteArrayToDataRef(env, bytes, &t_data);
-		t_info->callback(t_info->context, kMCSystemUrlStatusLoading, *t_data);
+		OXTAutoDataRef t_data;
+		OXTJavaByteArrayToDataRef(env, bytes, &t_data);
+		t_info->callback(t_info->context, kOXTSystemUrlStatusLoading, *t_data);
         // PM-2015-02-11: [[ Bug 14515 ]] Unpin the bytes array in the JNI to prevent a crash
         env->ReleaseByteArrayElements(bytes, t_bytes, 0);
 	}
@@ -271,11 +271,11 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doUrlDidReceiveData(JNIEnv
 //public static native void doUrlDidFinish(int id);
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doUrlDidFinish(JNIEnv *env, jobject object, int id)
 {
-	MCUrlInfo *t_info = nil;
+	OXTUrlInfo *t_info = nil;
 
 	if (getURLInfo(id, t_info))
 	{
-		t_info->callback(t_info->context, kMCSystemUrlStatusFinished, nil);
+		t_info->callback(t_info->context, kOXTSystemUrlStatusFinished, nil);
 
 		removeURLInfo(t_info);
 	}
@@ -284,15 +284,15 @@ JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doUrlDidFinish(JNIEnv *env
 //public static native void doUrlError(int id, String error_str);
 JNIEXPORT void JNICALL Java_com_runrev_android_Engine_doUrlError(JNIEnv *env, jobject object, int id, jstring error_string)
 {
-	MCLog("doUrlError(id=%d)", id);
-	MCUrlInfo *t_info = nil;
+	OXTLog("doUrlError(id=%d)", id);
+	OXTUrlInfo *t_info = nil;
 
 	if (getURLInfo(id, t_info))
 	{
         // AL_2014-07-15: [[ Bug 12478 ]] Error is passed to callback as StringRef
-		MCAutoStringRef t_error;
-        MCJavaStringToStringRef(env, error_string, &t_error);
-		t_info->callback(t_info->context, kMCSystemUrlStatusError, *t_error);
+		OXTAutoStringRef t_error;
+        OXTJavaStringToStringRef(env, error_string, &t_error);
+		t_info->callback(t_info->context, kOXTSystemUrlStatusError, *t_error);
 
 		removeURLInfo(t_info);
 	}

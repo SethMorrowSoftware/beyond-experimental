@@ -38,31 +38,31 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // What the windows of the open stacks do for each other: the palettes stay in front of the others,
 // come and go with the application, and a modal dialog keeps those behind it from being used
 
-int MCOpenStacksGetWindowMode(MCStack *p_stack)
+int OXTOpenStacksGetWindowMode(OXTStack *p_stack)
 {
-	MCStack *t_parent;
-	t_parent = MCdispatcher -> findstackd(p_stack -> getparentwindow());
+	OXTStack *t_parent;
+	t_parent = OXTdispatcher -> findstackd(p_stack -> getparentwindow());
 	if (t_parent != NULL && t_parent -> getmode() == WM_MODAL)
 		return WM_MODAL;
 	return p_stack -> getmode();
 }
 
-void MCOpenStacksRaisePalettes(MCStack *p_stack)
+void OXTOpenStacksRaisePalettes(OXTStack *p_stack)
 {
-	if (!MCInterfaceWindowSettings() . raise_palettes ||
+	if (!OXTInterfaceWindowSettings() . raise_palettes ||
 	    (p_stack != nil && p_stack -> getrealmode() >= WM_PALETTE))
 		return;
 
 #if defined(LINUX)
-	size_t t_count = MCOpenStacksGetCount();
+	size_t t_count = OXTOpenStacksGetCount();
 
 	// MW-2004-11-24: If sptr == NULL, then find the top non-palette and use that
 	// (The one in front, or else the one that is the furthest to the back. There is none when
 	// only palettes are open)
-	MCStack *t_owner = p_stack;
+	OXTStack *t_owner = p_stack;
 	for (size_t i = 0; t_owner == nil && i < t_count; i++)
 	{
-		MCStack *t_stack = MCOpenStacksGet((uindex_t)(i == 0 ? 0 : t_count - i));
+		OXTStack *t_stack = OXTOpenStacksGet((uindex_t)(i == 0 ? 0 : t_count - i));
 		if (t_stack -> getrealmode() < WM_PALETTE)
 			t_owner = t_stack;
 	}
@@ -71,60 +71,60 @@ void MCOpenStacksRaisePalettes(MCStack *p_stack)
 	// MW-2004-11-24: Added explicit raisewindow to force WM to act
 	// OXT-Beyond: not under labwc for a stack that has not the keyboard:
 	// there the palettes stay with the one that has (lnxmisc.cpp)
-	extern bool MCLinuxPaletteIsKeptFrom(MCStack *p_palette, MCStack *p_stack);
-	extern void MCLinuxWindowSetTransientFor(Window, Window);
+	extern bool OXTLinuxPaletteIsKeptFrom(OXTStack *p_palette, OXTStack *p_stack);
+	extern void OXTLinuxWindowSetTransientFor(Window, Window);
 	// (From the back, and not the one that is in front already)
 	size_t t_first = t_count > 1 ? 1 : 0;
 	if (t_owner != nil && t_owner -> getwindow() != nil)
 		for (size_t i = t_count; i > t_first; i--)
 		{
-			MCStack *t_stack = MCOpenStacksGet((uindex_t)(i - 1));
+			OXTStack *t_stack = OXTOpenStacksGet((uindex_t)(i - 1));
 			if (t_stack -> getrealmode() == WM_PALETTE && t_stack -> isvisible() &&
-			    t_stack -> getwindow() != nil && !MCLinuxPaletteIsKeptFrom(t_stack, t_owner))
+			    t_stack -> getwindow() != nil && !OXTLinuxPaletteIsKeptFrom(t_stack, t_owner))
 			{
-				MCLinuxWindowSetTransientFor(t_stack -> getwindow(), t_owner -> getwindow());
-				MCscreen -> raisewindow(t_stack -> getwindow());
+				OXTLinuxWindowSetTransientFor(t_stack -> getwindow(), t_owner -> getwindow());
+				OXTscreen -> raisewindow(t_stack -> getwindow());
 			}
 		}
 #endif
 
 	// They are in front in the list then
-	MCOpenStacksMovePalettesToFront();
+	OXTOpenStacksMovePalettesToFront();
 }
 
-void MCOpenStacksSetActive(bool p_active)
+void OXTOpenStacksSetActive(bool p_active)
 {
-	MCOpenStacksMarkActive(p_active);
+	OXTOpenStacksMarkActive(p_active);
 
 #if defined(_WINDOWS_DESKTOP) || defined(_LINUX_DESKTOP)
 	// only hide palettes if a non-palette is open
 	bool t_only_palettes = true;
-	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
-		if (MCOpenStacksGet(i) -> getrealmode() < WM_PALETTE)
+	for (uindex_t i = 0; i < OXTOpenStacksGetCount(); i++)
+		if (OXTOpenStacksGet(i) -> getrealmode() < WM_PALETTE)
 			t_only_palettes = false;
 	if (t_only_palettes)
 		return;
 
 	// When closing or opening a window, Win32 delivers messages that can
 	// change stack list
-	for (const MCStackHandle& t_stack : MCOpenStacksGetAll())
-		if (t_stack . IsValid() && MCOpenStacksHas(t_stack) &&
+	for (const OXTStackHandle& t_stack : OXTOpenStacksGetAll())
+		if (t_stack . IsValid() && OXTOpenStacksHas(t_stack) &&
 		    t_stack -> getrealmode() == WM_PALETTE && t_stack -> getflag(F_VISIBLE))
-			MCOpenStacksShowPalette(t_stack, p_active);
+			OXTOpenStacksShowPalette(t_stack, p_active);
 #endif
 }
 
 // This method iterates through all the stacks from top to bottom, and enables
 // or disables them depending on type and what windows are above.
-void MCOpenStacksEnableForModal(Window p_window, bool p_closing)
+void OXTOpenStacksEnableForModal(Window p_window, bool p_closing)
 {
-	MCStack *t_target_stack;
-	t_target_stack = MCdispatcher -> findstackd(p_window);
+	OXTStack *t_target_stack;
+	t_target_stack = OXTdispatcher -> findstackd(p_window);
 
-	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
+	for (uindex_t i = 0; i < OXTOpenStacksGetCount(); i++)
 	{
-		MCStack *t_stack;
-		t_stack = MCOpenStacksGet(i);
+		OXTStack *t_stack;
+		t_stack = OXTOpenStacksGet(i);
 		if (!t_stack -> isvisible() || t_stack -> getw() == NULL)
 			continue;
 
@@ -138,8 +138,8 @@ void MCOpenStacksEnableForModal(Window p_window, bool p_closing)
 		//
 		for (uindex_t j = i; j > 0 && t_is_enabled; j--)
 		{
-			MCStack *t_other_stack;
-			t_other_stack = MCOpenStacksGet(j - 1);
+			OXTStack *t_other_stack;
+			t_other_stack = OXTOpenStacksGet(j - 1);
 
 			// If we are called as 'p_window' is being closed it shouldn't be factored
 			// into any enable calculations.
@@ -152,7 +152,7 @@ void MCOpenStacksEnableForModal(Window p_window, bool p_closing)
 			// considering - this is to handle the case of SHEETs having a
 			// MODAL in their ancestry.
 			int t_mode;
-			t_mode = MCOpenStacksGetWindowMode(t_other_stack);
+			t_mode = OXTOpenStacksGetWindowMode(t_other_stack);
 
 			// MODAL windows disable all windows underneath them
 			if (t_mode == WM_MODAL)
@@ -160,9 +160,9 @@ void MCOpenStacksEnableForModal(Window p_window, bool p_closing)
 
 			// SHEET windows disable only ancestor windows
 			if (t_mode == WM_SHEET)
-				for (MCStack *t_parent = MCdispatcher -> findstackd(t_other_stack -> getparentwindow());
+				for (OXTStack *t_parent = OXTdispatcher -> findstackd(t_other_stack -> getparentwindow());
 				     t_parent != NULL && t_is_enabled;
-				     t_parent = MCdispatcher -> findstackd(t_parent -> getparentwindow()))
+				     t_parent = OXTdispatcher -> findstackd(t_parent -> getparentwindow()))
 					if (t_parent == t_stack)
 						t_is_enabled = false;
 		}

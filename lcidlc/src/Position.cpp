@@ -22,7 +22,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 Position PositionMake(uint32_t p_row, uint32_t p_column)
 {
-	return MCMin(1023U, p_column) | (p_row << 10);
+	return OXTMin(1023U, p_column) | (p_row << 10);
 }
 
 const char *PositionDescribe(Position p_position)

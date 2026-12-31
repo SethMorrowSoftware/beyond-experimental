@@ -16,13 +16,13 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_EMSCRIPTEN_VIEW_H__
-#define __MC_EMSCRIPTEN_VIEW_H__
+#ifndef __OXT_EMSCRIPTEN_VIEW_H__
+#define __OXT_EMSCRIPTEN_VIEW_H__
 
-bool MCEmscriptenViewInitialize(void);
-void MCEmscriptenViewFinalize(void);
+bool OXTEmscriptenViewInitialize(void);
+void OXTEmscriptenViewFinalize(void);
 
-bool MCEmscriptenViewSetBounds(const MCRectangle & p_rect);
-MCRectangle MCEmscriptenViewGetBounds(void);
+bool OXTEmscriptenViewSetBounds(const OXTRectangle & p_rect);
+OXTRectangle OXTEmscriptenViewGetBounds(void);
 
-#endif /* !__MC_EMSCRIPTEN_VIEW_H__ */
+#endif /* !__OXT_EMSCRIPTEN_VIEW_H__ */

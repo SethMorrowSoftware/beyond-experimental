@@ -19,21 +19,21 @@
 // A pattern: an image that something is filled with. Which patterns the objects of the stacks use,
 // and from which image each is made, is in imagelist.cpp.
 
-// IM-2013-08-14: [[ ResIndependence ]] MCPattern struct which associates an image with a scale
-struct MCPattern
+// IM-2013-08-14: [[ ResIndependence ]] OXTPattern struct which associates an image with a scale
+struct OXTPattern
 {
-	MCImageRep *source;
-	MCGAffineTransform transform;
-	MCGImageFilter filter;
+	OXTImageRep *source;
+	OXTGAffineTransform transform;
+	OXTGImageFilter filter;
 	
-	MCGImageRef image;
+	OXTGImageRef image;
 	
 	struct
 	{
-		MCGImageRef image;
-		MCGAffineTransform transform;
-		MCGFloat x_scale;
-		MCGFloat y_scale;
+		OXTGImageRef image;
+		OXTGAffineTransform transform;
+		OXTGFloat x_scale;
+		OXTGFloat y_scale;
 	} cache;
 	
 	uint32_t references;
@@ -41,26 +41,26 @@ struct MCPattern
 
 // IM-2013-08-14: [[ ResIndependence ]] pattern create / retain / release functions
 
-bool MCPatternCreate(const MCGRaster &p_raster, MCGFloat p_scale, MCGImageFilter p_filter, MCPatternRef &r_pattern)
+bool OXTPatternCreate(const OXTGRaster &p_raster, OXTGFloat p_scale, OXTGImageFilter p_filter, OXTPatternRef &r_pattern)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCPatternRef t_pattern;
+	OXTPatternRef t_pattern;
 	t_pattern = nil;
 	
-	t_success = MCMemoryNew(t_pattern);
+	t_success = OXTMemoryNew(t_pattern);
 	
-	MCGImageRef t_image;
+	OXTGImageRef t_image;
 	t_image = nil;
 	
 	if (t_success)
-		t_success = MCGImageCreateWithRaster(p_raster, t_image);
+		t_success = OXTGImageCreateWithRaster(p_raster, t_image);
 	
 	if (t_success)
 	{
-		t_pattern -> image = MCGImageRetain(t_image);
-		t_pattern -> transform = MCGAffineTransformMakeScale(p_scale, p_scale);
+		t_pattern -> image = OXTGImageRetain(t_image);
+		t_pattern -> transform = OXTGAffineTransformMakeScale(p_scale, p_scale);
 		t_pattern -> filter = p_filter;
 		t_pattern -> references = 1;
 		
@@ -68,23 +68,23 @@ bool MCPatternCreate(const MCGRaster &p_raster, MCGFloat p_scale, MCGImageFilter
 	}
 	else
 	{
-		MCMemoryDelete(t_pattern);
+		OXTMemoryDelete(t_pattern);
 	}
 	
-	MCGImageRelease(t_image);
+	OXTGImageRelease(t_image);
 	
 	return t_success;
 }
 
-bool MCPatternCreate(MCImageRep *p_source, MCGAffineTransform p_transform, MCGImageFilter p_filter, MCPatternRef &r_pattern)
+bool OXTPatternCreate(OXTImageRep *p_source, OXTGAffineTransform p_transform, OXTGImageFilter p_filter, OXTPatternRef &r_pattern)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCPatternRef t_pattern;
+	OXTPatternRef t_pattern;
 	t_pattern = nil;
 	
-	t_success = MCMemoryNew(t_pattern);
+	t_success = OXTMemoryNew(t_pattern);
 	
 	if (t_success)
 	{
@@ -99,7 +99,7 @@ bool MCPatternCreate(MCImageRep *p_source, MCGAffineTransform p_transform, MCGIm
 	return t_success;
 }
 
-MCPatternRef MCPatternRetain(MCPatternRef p_pattern)
+OXTPatternRef OXTPatternRetain(OXTPatternRef p_pattern)
 {
 	if (p_pattern == nil)
 		return nil;
@@ -109,7 +109,7 @@ MCPatternRef MCPatternRetain(MCPatternRef p_pattern)
 	return p_pattern;
 }
 
-void MCPatternRelease(MCPatternRef p_pattern)
+void OXTPatternRelease(OXTPatternRef p_pattern)
 {
 	if (p_pattern == nil)
 		return;
@@ -117,35 +117,35 @@ void MCPatternRelease(MCPatternRef p_pattern)
     p_pattern -> references -= 1;
     if (p_pattern -> references == 0)
     {
-		MCGImageRelease(p_pattern->image);
-		MCGImageRelease(p_pattern->cache.image);
+		OXTGImageRelease(p_pattern->image);
+		OXTGImageRelease(p_pattern->cache.image);
 		if (p_pattern->source != nil)
 			p_pattern->source->Release();
-		MCMemoryDelete(p_pattern);
+		OXTMemoryDelete(p_pattern);
 	}
 }
 
-bool MCPatternIsOpaque(MCPatternRef p_pattern)
+bool OXTPatternIsOpaque(OXTPatternRef p_pattern)
 {
 	if (p_pattern == nil)
 		return false;
 	
 	if (p_pattern->image != nil)
-		return MCGImageIsOpaque(p_pattern->image);
+		return OXTGImageIsOpaque(p_pattern->image);
 	
 	/* TODO - determine if source rep is opaque */
 	return false;
 }
 
-MCGAffineTransform MCPatternGetTransform(MCPatternRef p_pattern)
+OXTGAffineTransform OXTPatternGetTransform(OXTPatternRef p_pattern)
 {
     if (p_pattern == nil)
-        return MCGAffineTransformMakeIdentity();
+        return OXTGAffineTransformMakeIdentity();
     
     return p_pattern->transform;
 }
 
-MCImageRep *MCPatternGetSource(MCPatternRef p_pattern)
+OXTImageRep *OXTPatternGetSource(OXTPatternRef p_pattern)
 {
     if (p_pattern == nil)
         return nil;
@@ -153,20 +153,20 @@ MCImageRep *MCPatternGetSource(MCPatternRef p_pattern)
     return p_pattern->source;
 }
 
-bool MCPatternGetGeometry(MCPatternRef p_pattern, uint32_t &r_width, uint32_t &r_height)
+bool OXTPatternGetGeometry(OXTPatternRef p_pattern, uint32_t &r_width, uint32_t &r_height)
 {
 	if (p_pattern == nil)
 		return false;
 	
-	MCGAffineTransform t_transform;
+	OXTGAffineTransform t_transform;
 	t_transform = p_pattern->transform;
 	
 	uindex_t t_src_width, t_src_height;
 	
 	if (p_pattern->image != nil)
 	{
-		t_src_width = (uindex_t)MCGImageGetWidth(p_pattern->image);
-		t_src_height = (uindex_t)MCGImageGetHeight(p_pattern->image);
+		t_src_width = (uindex_t)OXTGImageGetWidth(p_pattern->image);
+		t_src_height = (uindex_t)OXTGImageGetHeight(p_pattern->image);
 	}
 	else
 	{
@@ -175,8 +175,8 @@ bool MCPatternGetGeometry(MCPatternRef p_pattern, uint32_t &r_width, uint32_t &r
 	}
 	
 	
-	MCGRectangle t_rect;
-	t_rect = MCGRectangleApplyAffineTransform(MCGRectangleMake(0, 0, t_src_width, t_src_height), t_transform);
+	OXTGRectangle t_rect;
+	t_rect = OXTGRectangleApplyAffineTransform(OXTGRectangleMake(0, 0, t_src_width, t_src_height), t_transform);
 
 	r_width = (uint32_t)ceilf(t_rect.size.width);
 	r_height = (uint32_t)ceilf(t_rect.size.height);
@@ -184,7 +184,7 @@ bool MCPatternGetGeometry(MCPatternRef p_pattern, uint32_t &r_width, uint32_t &r
 	return true;
 }
 
-bool MCPatternGetFilter(MCPatternRef p_pattern, MCGImageFilter &r_filter)
+bool OXTPatternGetFilter(OXTPatternRef p_pattern, OXTGImageFilter &r_filter)
 {
 	if (p_pattern == nil)
 		return false;
@@ -194,32 +194,32 @@ bool MCPatternGetFilter(MCPatternRef p_pattern, MCGImageFilter &r_filter)
 	return true;
 }
 
-bool MCPatternLockForContextTransform(MCPatternRef p_pattern, const MCGAffineTransform &p_transform, MCGImageRef &r_image, MCGAffineTransform &r_pattern_transform)
+bool OXTPatternLockForContextTransform(OXTPatternRef p_pattern, const OXTGAffineTransform &p_transform, OXTGImageRef &r_image, OXTGAffineTransform &r_pattern_transform)
 {
 	if (p_pattern == nil)
 		return false;
 	
-	MCGImageRef t_image;
+	OXTGImageRef t_image;
 	t_image = nil;
 	
-	MCGImageFrame t_frame;
+	OXTGImageFrame t_frame;
 	
-	MCGAffineTransform t_transform;
+	OXTGAffineTransform t_transform;
 	
 	bool t_success = true;
 	
 	if (p_pattern->image != nil)
 	{
-		t_image = MCGImageRetain(p_pattern->image);
+		t_image = OXTGImageRetain(p_pattern->image);
 		t_transform = p_pattern->transform;
 	}
 	else
 	{
-		MCGAffineTransform t_combined;
-		t_combined = MCGAffineTransformConcat(p_pattern->transform, p_transform);
+		OXTGAffineTransform t_combined;
+		t_combined = OXTGAffineTransformConcat(p_pattern->transform, p_transform);
 		
-		MCGFloat t_scale;
-		t_scale = MCGAffineTransformGetEffectiveScale(t_combined);
+		OXTGFloat t_scale;
+		t_scale = OXTGAffineTransformGetEffectiveScale(t_combined);
 		
         bool t_locked;
 		t_locked = p_pattern->source->LockImageFrame(0, t_scale, t_frame);
@@ -228,28 +228,28 @@ bool MCPatternLockForContextTransform(MCPatternRef p_pattern, const MCGAffineTra
 		
 		if (t_success)
 		{
-			t_transform = MCGAffineTransformMakeScale(1.0f / t_frame.x_scale, 1.0f / t_frame.y_scale);
+			t_transform = OXTGAffineTransformMakeScale(1.0f / t_frame.x_scale, 1.0f / t_frame.y_scale);
 			
-			if (!MCGAffineTransformIsRectangular(p_pattern->transform))
+			if (!OXTGAffineTransformIsRectangular(p_pattern->transform))
 			{
 				if (p_pattern->cache.x_scale != t_frame.x_scale || p_pattern->cache.y_scale != t_frame.y_scale)
 				{
-					MCGImageRelease(p_pattern->cache.image);
+					OXTGImageRelease(p_pattern->cache.image);
 					p_pattern->cache.image = nil;
 				}
 				if (p_pattern->cache.image == nil)
 				{
-					MCImageBitmap *t_bitmap;
+					OXTImageBitmap *t_bitmap;
 					t_bitmap = nil;
 					
-					MCGAffineTransform t_copy_transform;
-					t_copy_transform = MCGAffineTransformConcat(p_pattern->transform, t_transform);
-					t_copy_transform = MCGAffineTransformConcat(MCGAffineTransformInvert(t_transform), t_copy_transform);
+					OXTGAffineTransform t_copy_transform;
+					t_copy_transform = OXTGAffineTransformConcat(p_pattern->transform, t_transform);
+					t_copy_transform = OXTGAffineTransformConcat(OXTGAffineTransformInvert(t_transform), t_copy_transform);
 					
-					t_success = MCImageBitmapCreateWithTransformedMCGImage(t_frame.image, t_copy_transform, p_pattern->filter, nil, t_bitmap);
+					t_success = OXTImageBitmapCreateWithTransformedOXTGImage(t_frame.image, t_copy_transform, p_pattern->filter, nil, t_bitmap);
 					
 					if (t_success)
-						t_success = MCImageBitmapCopyAsMCGImageAndRelease(t_bitmap, true, t_image);
+						t_success = OXTImageBitmapCopyAsOXTGImageAndRelease(t_bitmap, true, t_image);
 					
 					if (t_success)
 					{
@@ -259,21 +259,21 @@ bool MCPatternLockForContextTransform(MCPatternRef p_pattern, const MCGAffineTra
 						p_pattern->cache.y_scale = t_frame.y_scale;
 					}
 					
-					MCImageFreeBitmap(t_bitmap);
+					OXTImageFreeBitmap(t_bitmap);
 				}
 				
 				if (t_success)
 				{
-					t_image = MCGImageRetain(p_pattern->cache.image);
+					t_image = OXTGImageRetain(p_pattern->cache.image);
 					t_transform = p_pattern->cache.transform;
 				}
 			}
 			else
 			{
 				// return image & transform scaled for image density
-				t_transform = MCGAffineTransformConcat(p_pattern->transform, t_transform);
+				t_transform = OXTGAffineTransformConcat(p_pattern->transform, t_transform);
 				
-				t_image = MCGImageRetain(t_frame.image);
+				t_image = OXTGImageRetain(t_frame.image);
 			}
             if (t_locked)
                 p_pattern->source->UnlockImageFrame(0, t_frame);
@@ -289,12 +289,12 @@ bool MCPatternLockForContextTransform(MCPatternRef p_pattern, const MCGAffineTra
 	return t_success;
 }
 
-void MCPatternUnlock(MCPatternRef p_pattern, MCGImageRef p_locked_image)
+void OXTPatternUnlock(OXTPatternRef p_pattern, OXTGImageRef p_locked_image)
 {
 	if (p_pattern == nil)
 		return;
 	
-    MCGImageRelease(p_locked_image);
+    OXTGImageRelease(p_locked_image);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

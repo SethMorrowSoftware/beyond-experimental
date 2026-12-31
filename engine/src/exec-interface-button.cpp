@@ -53,66 +53,66 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCButton::kProperties[] =
+OXTPropertyInfo OXTButton::kProperties[] =
 {
-	DEFINE_RW_OBJ_ENUM_PROPERTY(P_STYLE, InterfaceButtonStyle, MCButton, Style)
-	DEFINE_RW_OBJ_PROPERTY(P_AUTO_ARM, Bool, MCButton, AutoArm)
-	DEFINE_RW_OBJ_PROPERTY(P_AUTO_HILITE, Bool, MCButton, AutoHilite)
-	DEFINE_RW_OBJ_PROPERTY(P_ARM_BORDER, Bool, MCButton, ArmBorder)
-	DEFINE_RW_OBJ_PROPERTY(P_ARM_FILL, Bool, MCButton, ArmFill)
-	DEFINE_RW_OBJ_PROPERTY(P_HILITE_BORDER, Bool, MCButton, HiliteBorder)
-	DEFINE_RW_OBJ_PROPERTY(P_HILITE_FILL, Bool, MCButton, HiliteFill)
-	DEFINE_RW_OBJ_PROPERTY(P_SHOW_HILITE, Bool, MCButton, ShowHilite)
-	DEFINE_RW_OBJ_PROPERTY(P_ARM, Bool, MCButton, Arm)
+	DEFINE_RW_OBJ_ENUM_PROPERTY(P_STYLE, InterfaceButtonStyle, OXTButton, Style)
+	DEFINE_RW_OBJ_PROPERTY(P_AUTO_ARM, Bool, OXTButton, AutoArm)
+	DEFINE_RW_OBJ_PROPERTY(P_AUTO_HILITE, Bool, OXTButton, AutoHilite)
+	DEFINE_RW_OBJ_PROPERTY(P_ARM_BORDER, Bool, OXTButton, ArmBorder)
+	DEFINE_RW_OBJ_PROPERTY(P_ARM_FILL, Bool, OXTButton, ArmFill)
+	DEFINE_RW_OBJ_PROPERTY(P_HILITE_BORDER, Bool, OXTButton, HiliteBorder)
+	DEFINE_RW_OBJ_PROPERTY(P_HILITE_FILL, Bool, OXTButton, HiliteFill)
+	DEFINE_RW_OBJ_PROPERTY(P_SHOW_HILITE, Bool, OXTButton, ShowHilite)
+	DEFINE_RW_OBJ_PROPERTY(P_ARM, Bool, OXTButton, Arm)
 
-	DEFINE_RW_OBJ_PROPERTY(P_SHARED_HILITE, Bool, MCButton, SharedHilite)
-	DEFINE_RW_OBJ_PROPERTY(P_SHOW_ICON, Bool, MCButton, ShowIcon)
-	DEFINE_RW_OBJ_PROPERTY(P_SHOW_NAME, Bool, MCButton, ShowName) 
+	DEFINE_RW_OBJ_PROPERTY(P_SHARED_HILITE, Bool, OXTButton, SharedHilite)
+	DEFINE_RW_OBJ_PROPERTY(P_SHOW_ICON, Bool, OXTButton, ShowIcon)
+	DEFINE_RW_OBJ_PROPERTY(P_SHOW_NAME, Bool, OXTButton, ShowName) 
 
-	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_LABEL, String, MCButton, Label)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_LABEL, String, MCButton, Label)
-	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_UNICODE_LABEL, BinaryString, MCButton, UnicodeLabel)
-	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_UNICODE_LABEL, BinaryString, MCButton, UnicodeLabel)
-	DEFINE_RW_OBJ_PROPERTY(P_LABEL_WIDTH, UInt16, MCButton, LabelWidth)
-	DEFINE_RW_OBJ_PROPERTY(P_FAMILY, UInt16, MCButton, Family)
-	DEFINE_RW_OBJ_PROPERTY(P_VISITED, Bool, MCButton, Visited)
-	DEFINE_RW_OBJ_PROPERTY(P_MENU_HISTORY, UInt16, MCButton, MenuHistory)
-	DEFINE_RW_OBJ_PROPERTY(P_MENU_LINES, OptionalUInt16, MCButton, MenuLines)
-	DEFINE_RW_OBJ_PROPERTY(P_MENU_BUTTON, UInt16, MCButton, MenuButton)
-	DEFINE_RW_OBJ_PROPERTY(P_MENU_NAME, Name, MCButton, MenuName)
-	DEFINE_RW_OBJ_PROPERTY(P_ACCELERATOR_TEXT, String, MCButton, AcceleratorText)
-	DEFINE_RO_OBJ_PROPERTY(P_UNICODE_ACCELERATOR_TEXT, BinaryString, MCButton, UnicodeAcceleratorText)
-	DEFINE_RW_OBJ_PROPERTY(P_ACCELERATOR_KEY, OptionalString, MCButton, AcceleratorKey)
+	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_LABEL, String, OXTButton, Label)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_LABEL, String, OXTButton, Label)
+	DEFINE_RW_OBJ_NON_EFFECTIVE_PROPERTY(P_UNICODE_LABEL, BinaryString, OXTButton, UnicodeLabel)
+	DEFINE_RO_OBJ_EFFECTIVE_PROPERTY(P_UNICODE_LABEL, BinaryString, OXTButton, UnicodeLabel)
+	DEFINE_RW_OBJ_PROPERTY(P_LABEL_WIDTH, UInt16, OXTButton, LabelWidth)
+	DEFINE_RW_OBJ_PROPERTY(P_FAMILY, UInt16, OXTButton, Family)
+	DEFINE_RW_OBJ_PROPERTY(P_VISITED, Bool, OXTButton, Visited)
+	DEFINE_RW_OBJ_PROPERTY(P_MENU_HISTORY, UInt16, OXTButton, MenuHistory)
+	DEFINE_RW_OBJ_PROPERTY(P_MENU_LINES, OptionalUInt16, OXTButton, MenuLines)
+	DEFINE_RW_OBJ_PROPERTY(P_MENU_BUTTON, UInt16, OXTButton, MenuButton)
+	DEFINE_RW_OBJ_PROPERTY(P_MENU_NAME, Name, OXTButton, MenuName)
+	DEFINE_RW_OBJ_PROPERTY(P_ACCELERATOR_TEXT, String, OXTButton, AcceleratorText)
+	DEFINE_RO_OBJ_PROPERTY(P_UNICODE_ACCELERATOR_TEXT, BinaryString, OXTButton, UnicodeAcceleratorText)
+	DEFINE_RW_OBJ_PROPERTY(P_ACCELERATOR_KEY, OptionalString, OXTButton, AcceleratorKey)
 
-	DEFINE_RW_OBJ_SET_PROPERTY(P_ACCELERATOR_MODIFIERS, InterfaceButtonAcceleratorModifiers, MCButton, AcceleratorModifiers)
+	DEFINE_RW_OBJ_SET_PROPERTY(P_ACCELERATOR_MODIFIERS, InterfaceButtonAcceleratorModifiers, OXTButton, AcceleratorModifiers)
 	
-	DEFINE_RW_OBJ_PROPERTY(P_MNEMONIC, UInt16, MCButton, Mnemonic)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_WIDTH, Int16, MCButton, FormattedWidth)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_HEIGHT, Int16, MCButton, FormattedHeight)
-	DEFINE_RW_OBJ_PROPERTY(P_DEFAULT, Bool, MCButton, Default)
-	DEFINE_RW_OBJ_PROPERTY(P_TEXT, String, MCButton, Text)
-	DEFINE_RW_OBJ_PROPERTY(P_UNICODE_TEXT, BinaryString, MCButton, UnicodeText)
+	DEFINE_RW_OBJ_PROPERTY(P_MNEMONIC, UInt16, OXTButton, Mnemonic)
+	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_WIDTH, Int16, OXTButton, FormattedWidth)
+	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_HEIGHT, Int16, OXTButton, FormattedHeight)
+	DEFINE_RW_OBJ_PROPERTY(P_DEFAULT, Bool, OXTButton, Default)
+	DEFINE_RW_OBJ_PROPERTY(P_TEXT, String, OXTButton, Text)
+	DEFINE_RW_OBJ_PROPERTY(P_UNICODE_TEXT, BinaryString, OXTButton, UnicodeText)
     // SN-2014-06-25 [[ IconGravity ]]
-    DEFINE_RW_OBJ_ENUM_PROPERTY(P_ICON_GRAVITY, InterfaceButtonIconGravity, MCButton, IconGravity)
+    DEFINE_RW_OBJ_ENUM_PROPERTY(P_ICON_GRAVITY, InterfaceButtonIconGravity, OXTButton, IconGravity)
 	
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_ICON, InterfaceButtonIcon, MCButton, Icon)
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_ARMED_ICON, InterfaceButtonIcon, MCButton, ArmedIcon)
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_DISABLED_ICON, InterfaceButtonIcon, MCButton, DisabledIcon)
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_HILITED_ICON, InterfaceButtonIcon, MCButton, HiliteIcon)
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_VISITED_ICON, InterfaceButtonIcon, MCButton, VisitedIcon)
-	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_HOVER_ICON, InterfaceButtonIcon, MCButton, HoverIcon)
+	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_ICON, InterfaceButtonIcon, OXTButton, Icon)
+	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_ARMED_ICON, InterfaceButtonIcon, OXTButton, ArmedIcon)
+	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_DISABLED_ICON, InterfaceButtonIcon, OXTButton, DisabledIcon)
+	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_HILITED_ICON, InterfaceButtonIcon, OXTButton, HiliteIcon)
+	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_VISITED_ICON, InterfaceButtonIcon, OXTButton, VisitedIcon)
+	DEFINE_RW_OBJ_CUSTOM_PROPERTY(P_HOVER_ICON, InterfaceButtonIcon, OXTButton, HoverIcon)
     
-    DEFINE_RW_OBJ_PART_CUSTOM_PROPERTY(P_HILITE, InterfaceTriState, MCButton, Hilite)
-    DEFINE_RW_OBJ_ENUM_PROPERTY(P_MENU_MODE, InterfaceButtonMenuMode, MCButton, MenuMode)
+    DEFINE_RW_OBJ_PART_CUSTOM_PROPERTY(P_HILITE, InterfaceTriState, OXTButton, Hilite)
+    DEFINE_RW_OBJ_ENUM_PROPERTY(P_MENU_MODE, InterfaceButtonMenuMode, OXTButton, MenuMode)
     
-    DEFINE_WO_OBJ_CHAR_CHUNK_PROPERTY(P_HILITE, Bool, MCButton, Hilite)
-    DEFINE_WO_OBJ_CHAR_CHUNK_PROPERTY(P_DISABLED, Bool, MCButton, Disabled)
-    DEFINE_WO_OBJ_CHAR_CHUNK_PROPERTY(P_ENABLED, Bool, MCButton, Enabled)    
+    DEFINE_WO_OBJ_CHAR_CHUNK_PROPERTY(P_HILITE, Bool, OXTButton, Hilite)
+    DEFINE_WO_OBJ_CHAR_CHUNK_PROPERTY(P_DISABLED, Bool, OXTButton, Disabled)
+    DEFINE_WO_OBJ_CHAR_CHUNK_PROPERTY(P_ENABLED, Bool, OXTButton, Enabled)    
 };
 
-MCObjectPropertyTable MCButton::kPropertyTable =
+OXTObjectPropertyTable OXTButton::kPropertyTable =
 {
-	&MCControl::kPropertyTable,
+	&OXTControl::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 	nil,
@@ -120,7 +120,7 @@ MCObjectPropertyTable MCButton::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCButton::UpdateIconAndMenus(void)
+void OXTButton::UpdateIconAndMenus(void)
 {
 	reseticon();
 	freemenu(False);
@@ -128,210 +128,210 @@ void MCButton::UpdateIconAndMenus(void)
 	if (parent && parent->gettype() == CT_GROUP)
 	{
 		parent->setstate(True, CS_NEED_UPDATE);
-		if (MCMenusIsMenubar(parent.GetAs<MCGroup>()) && !MCMenusAreLocked())
-			MCscreen->updatemenubar(True);
+		if (OXTMenusIsMenubar(parent.GetAs<OXTGroup>()) && !OXTMenusAreLocked())
+			OXTscreen->updatemenubar(True);
 	}
 	Redraw();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCInterfaceButtonStyle
+enum OXTInterfaceButtonStyle
 {
-	kMCButtonStyleStandard = F_STANDARD,
-	kMCButtonStyleRoundrect = F_ROUNDRECT,
-	kMCButtonStyleCheck = F_CHECK,
-	kMCButtonStyleRadio = F_RADIO,
-	kMCButtonStyleMenu = F_MENU,
-	kMCButtonStyleOval = F_OVAL_BUTTON,
-	kMCButtonStyleRectangle = F_RECTANGLE,
-	kMCButtonStylePopup,
-	kMCButtonStyleTransparent,
-	kMCButtonStyleShadow,
-	kMCButtonStyleShowBorder,
+	kOXTButtonStyleStandard = F_STANDARD,
+	kOXTButtonStyleRoundrect = F_ROUNDRECT,
+	kOXTButtonStyleCheck = F_CHECK,
+	kOXTButtonStyleRadio = F_RADIO,
+	kOXTButtonStyleMenu = F_MENU,
+	kOXTButtonStyleOval = F_OVAL_BUTTON,
+	kOXTButtonStyleRectangle = F_RECTANGLE,
+	kOXTButtonStylePopup,
+	kOXTButtonStyleTransparent,
+	kOXTButtonStyleShadow,
+	kOXTButtonStyleShowBorder,
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceButtonStyleElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceButtonStyleElementInfo[] =
 {	
-	{ MCstandardstring, kMCButtonStyleStandard, false },
-	{ "", kMCButtonStyleStandard, false },
-	{ MCmenustring, kMCButtonStyleMenu, false },
-	{ MCpopupstring, kMCButtonStylePopup, false },
-	{ MCcheckboxstring, kMCButtonStyleCheck, false },
-	{ MCradiobuttonstring, kMCButtonStyleRadio, false },
-	{ MCroundrectstring, kMCButtonStyleRoundrect, false },
-	{ MCrectanglestring, kMCButtonStyleRectangle, false },
-	{ MCovalstring, kMCButtonStyleOval, false },
-	{ MCtransparentstring, kMCButtonStyleTransparent, false },
-	{ MCshadowstring, kMCButtonStyleShadow, false },
-	{ MCopaquestring, kMCButtonStyleShowBorder, false },
+	{ OXTstandardstring, kOXTButtonStyleStandard, false },
+	{ "", kOXTButtonStyleStandard, false },
+	{ OXTmenustring, kOXTButtonStyleMenu, false },
+	{ OXTpopupstring, kOXTButtonStylePopup, false },
+	{ OXTcheckboxstring, kOXTButtonStyleCheck, false },
+	{ OXTradiobuttonstring, kOXTButtonStyleRadio, false },
+	{ OXTroundrectstring, kOXTButtonStyleRoundrect, false },
+	{ OXTrectanglestring, kOXTButtonStyleRectangle, false },
+	{ OXTovalstring, kOXTButtonStyleOval, false },
+	{ OXTtransparentstring, kOXTButtonStyleTransparent, false },
+	{ OXTshadowstring, kOXTButtonStyleShadow, false },
+	{ OXTopaquestring, kOXTButtonStyleShowBorder, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceButtonStyleTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceButtonStyleTypeInfo =
 {
 	"Interface.ButtonStyle",
-	sizeof(_kMCInterfaceButtonStyleElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceButtonStyleElementInfo
+	sizeof(_kOXTInterfaceButtonStyleElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceButtonStyleElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceButtonMenuModeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceButtonMenuModeElementInfo[] =
 {	
-	{ MCtabstring, WM_TOP_LEVEL, false },
-	{ MCpulldownstring, WM_PULLDOWN, false },
-	{ MCpopupstring, WM_POPUP, false },
-	{ MCoptionstring, WM_OPTION, false },
-	{ MCcascadestring, WM_CASCADE, false },
-	{ MCcombostring, WM_COMBO, false },
+	{ OXTtabstring, WM_TOP_LEVEL, false },
+	{ OXTpulldownstring, WM_PULLDOWN, false },
+	{ OXTpopupstring, WM_POPUP, false },
+	{ OXToptionstring, WM_OPTION, false },
+	{ OXTcascadestring, WM_CASCADE, false },
+	{ OXTcombostring, WM_COMBO, false },
 	{ "", WM_CLOSED, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceButtonMenuModeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceButtonMenuModeTypeInfo =
 {
 	"Interface.ButtonMenuMode",
-	sizeof(_kMCInterfaceButtonMenuModeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceButtonMenuModeElementInfo
+	sizeof(_kOXTInterfaceButtonMenuModeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceButtonMenuModeElementInfo
 };
 
 //////////
 
-enum MCButtonAcceleratorModifiers
+enum OXTButtonAcceleratorModifiers
 {
-	kMCButtonAcceleratorShiftBit = 0,
-	kMCButtonAcceleratorShift = 1 << kMCButtonAcceleratorShiftBit,
-	kMCButtonAcceleratorControlBit = 1,
-	kMCButtonAcceleratorControl = 1 << kMCButtonAcceleratorControlBit,
-	kMCButtonAcceleratorMod1Bit = 2,
-	kMCButtonAcceleratorMod1 = 1 << kMCButtonAcceleratorMod1Bit,
+	kOXTButtonAcceleratorShiftBit = 0,
+	kOXTButtonAcceleratorShift = 1 << kOXTButtonAcceleratorShiftBit,
+	kOXTButtonAcceleratorControlBit = 1,
+	kOXTButtonAcceleratorControl = 1 << kOXTButtonAcceleratorControlBit,
+	kOXTButtonAcceleratorMod1Bit = 2,
+	kOXTButtonAcceleratorMod1 = 1 << kOXTButtonAcceleratorMod1Bit,
 #ifdef _MAC_DESKTOP
-	kMCButtonAcceleratorMacControlBit = 3,
-	kMCButtonAcceleratorMacControl = 1 << kMCButtonAcceleratorMacControlBit,
+	kOXTButtonAcceleratorMacControlBit = 3,
+	kOXTButtonAcceleratorMacControl = 1 << kOXTButtonAcceleratorMacControlBit,
 #endif
-	kMCButtonAcceleratorCommandBit = 4,
-	kMCButtonAcceleratorCommand = 1 << kMCButtonAcceleratorCommandBit,
-	kMCButtonAcceleratorOptionBit = 5,
-	kMCButtonAcceleratorOption = 1 << kMCButtonAcceleratorOptionBit
+	kOXTButtonAcceleratorCommandBit = 4,
+	kOXTButtonAcceleratorCommand = 1 << kOXTButtonAcceleratorCommandBit,
+	kOXTButtonAcceleratorOptionBit = 5,
+	kOXTButtonAcceleratorOption = 1 << kOXTButtonAcceleratorOptionBit
 };
 
-static MCExecSetTypeElementInfo _kMCInterfaceButtonAcceleratorModifiersElementInfo[] =
+static OXTExecSetTypeElementInfo _kOXTInterfaceButtonAcceleratorModifiersElementInfo[] =
 {
-	{ MCshiftstring, kMCButtonAcceleratorShiftBit },
+	{ OXTshiftstring, kOXTButtonAcceleratorShiftBit },
 #ifdef _MAC_DESKTOP
-	{ MCcommandstring, kMCButtonAcceleratorControlBit },
-	{ MCcontrolstring, kMCButtonAcceleratorMacControlBit },
+	{ OXTcommandstring, kOXTButtonAcceleratorControlBit },
+	{ OXTcontrolstring, kOXTButtonAcceleratorMacControlBit },
 #else
-	{ MCcontrolstring, kMCButtonAcceleratorControlBit },
-	{ MCcommandstring, kMCButtonAcceleratorCommandBit },
+	{ OXTcontrolstring, kOXTButtonAcceleratorControlBit },
+	{ OXTcommandstring, kOXTButtonAcceleratorCommandBit },
 #endif
-	{ MCmod1string, kMCButtonAcceleratorMod1Bit },
-	{ MCoptionstring, kMCButtonAcceleratorOptionBit },
+	{ OXTmod1string, kOXTButtonAcceleratorMod1Bit },
+	{ OXToptionstring, kOXTButtonAcceleratorOptionBit },
 };
 
-static MCExecSetTypeInfo _kMCInterfaceButtonAcceleratorModifiersTypeInfo =
+static OXTExecSetTypeInfo _kOXTInterfaceButtonAcceleratorModifiersTypeInfo =
 {
 	"Interface.AcceleratorModifiers",
-	sizeof(_kMCInterfaceButtonAcceleratorModifiersElementInfo) / sizeof(MCExecSetTypeElementInfo),
-	_kMCInterfaceButtonAcceleratorModifiersElementInfo
+	sizeof(_kOXTInterfaceButtonAcceleratorModifiersElementInfo) / sizeof(OXTExecSetTypeElementInfo),
+	_kOXTInterfaceButtonAcceleratorModifiersElementInfo
 };
 
 //////////
 
-enum MCInterfaceButtonIconType
+enum OXTInterfaceButtonIconType
 {
-    kMCInterfaceButtonIconId,
-    kMCInterfaceButtonIconCustom
+    kOXTInterfaceButtonIconId,
+    kOXTInterfaceButtonIconCustom
 };
 
-struct MCInterfaceButtonIcon
+struct OXTInterfaceButtonIcon
 {
-    MCInterfaceButtonIconType type;
+    OXTInterfaceButtonIconType type;
     
     union
     {
-        MCStringRef custom;
+        OXTStringRef custom;
         uint4 id;
     };
 };
 
-static void MCInterfaceButtonIconParse(MCExecContext& ctxt, MCStringRef p_input, MCInterfaceButtonIcon& r_output)
+static void OXTInterfaceButtonIconParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTInterfaceButtonIcon& r_output)
 {
-    if (MCU_stoui4(p_input, r_output . id))
-        r_output . type = kMCInterfaceButtonIconId;
+    if (OXTU_stoui4(p_input, r_output . id))
+        r_output . type = kOXTInterfaceButtonIconId;
     else
     {
-        r_output . type = kMCInterfaceButtonIconCustom;
-        r_output . custom = MCValueRetain(p_input);
+        r_output . type = kOXTInterfaceButtonIconCustom;
+        r_output . custom = OXTValueRetain(p_input);
     }
 }
 
-static void MCInterfaceButtonIconFormat(MCExecContext& ctxt, const MCInterfaceButtonIcon& p_input, MCStringRef& r_output)
+static void OXTInterfaceButtonIconFormat(OXTExecContext& ctxt, const OXTInterfaceButtonIcon& p_input, OXTStringRef& r_output)
 {
-    if (MCStringFormat(r_output, "%d", p_input . id))
+    if (OXTStringFormat(r_output, "%d", p_input . id))
         return;
     
     ctxt . Throw();
 }
 
-static void MCInterfaceButtonIconFree(MCExecContext& ctxt, MCInterfaceButtonIcon& p_input)
+static void OXTInterfaceButtonIconFree(OXTExecContext& ctxt, OXTInterfaceButtonIcon& p_input)
 {
-    if (p_input . type == kMCInterfaceButtonIconCustom && p_input . custom != nil)
-        MCValueRelease(p_input . custom);
+    if (p_input . type == kOXTInterfaceButtonIconCustom && p_input . custom != nil)
+        OXTValueRelease(p_input . custom);
 }
 
-static MCExecCustomTypeInfo _kMCInterfaceButtonIconTypeInfo =
+static OXTExecCustomTypeInfo _kOXTInterfaceButtonIconTypeInfo =
 {
 	"Interface.ButtonIcon",
-	sizeof(MCInterfaceButtonIcon),
-	(void *)MCInterfaceButtonIconParse,
-	(void *)MCInterfaceButtonIconFormat,
-	(void *)MCInterfaceButtonIconFree
+	sizeof(OXTInterfaceButtonIcon),
+	(void *)OXTInterfaceButtonIconParse,
+	(void *)OXTInterfaceButtonIconFormat,
+	(void *)OXTInterfaceButtonIconFree
 };
 
 //////////
 
 // SN-2014-06-25: [[ MERGE-6.7 ]] Definition of the iconGravity relocated
 // MW-2014-06-19: [[ IconGravity ]] Strings for the 'iconGravity' property.
-static MCExecEnumTypeElementInfo _kMCInterfaceButtonIconGravityElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceButtonIconGravityElementInfo[] =
 {
-	{ "", kMCGravityNone, false },
-	{ "left", kMCGravityLeft, false },
-	{ "right", kMCGravityRight, false },
-	{ "bottom", kMCGravityBottom, false },
+	{ "", kOXTGravityNone, false },
+	{ "left", kOXTGravityLeft, false },
+	{ "right", kOXTGravityRight, false },
+	{ "bottom", kOXTGravityBottom, false },
     // AL-2014-09-12: [[ Bug 13422 ]] Reinstate "top" value for gravity
-    { "top", kMCGravityTop, false },
-	{ "topLeft", kMCGravityTopLeft, false },
-	{ "topRight", kMCGravityTopRight, false },
-	{ "bottomLeft", kMCGravityBottomLeft, false },
-	{ "bottomRight", kMCGravityBottomRight, false },
-    { "center", kMCGravityCenter, false },
-    { "resize", kMCGravityResize, false },
-    { "resizeAspect", kMCGravityResizeAspect, false },
-    { "resizeAspectFill", kMCGravityResizeAspectFill, false }
+    { "top", kOXTGravityTop, false },
+	{ "topLeft", kOXTGravityTopLeft, false },
+	{ "topRight", kOXTGravityTopRight, false },
+	{ "bottomLeft", kOXTGravityBottomLeft, false },
+	{ "bottomRight", kOXTGravityBottomRight, false },
+    { "center", kOXTGravityCenter, false },
+    { "resize", kOXTGravityResize, false },
+    { "resizeAspect", kOXTGravityResizeAspect, false },
+    { "resizeAspectFill", kOXTGravityResizeAspectFill, false }
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceButtonIconGravityTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceButtonIconGravityTypeInfo =
 {
 	"Interface.ButtonGravity",
-	sizeof(_kMCInterfaceButtonIconGravityElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceButtonIconGravityElementInfo
+	sizeof(_kOXTInterfaceButtonIconGravityElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceButtonIconGravityElementInfo
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExecEnumTypeInfo *kMCInterfaceButtonStyleTypeInfo = &_kMCInterfaceButtonStyleTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceButtonMenuModeTypeInfo = &_kMCInterfaceButtonMenuModeTypeInfo;
-MCExecSetTypeInfo *kMCInterfaceButtonAcceleratorModifiersTypeInfo = &_kMCInterfaceButtonAcceleratorModifiersTypeInfo;
-MCExecCustomTypeInfo *kMCInterfaceButtonIconTypeInfo = &_kMCInterfaceButtonIconTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceButtonIconGravityTypeInfo = &_kMCInterfaceButtonIconGravityTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceButtonStyleTypeInfo = &_kOXTInterfaceButtonStyleTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceButtonMenuModeTypeInfo = &_kOXTInterfaceButtonMenuModeTypeInfo;
+OXTExecSetTypeInfo *kOXTInterfaceButtonAcceleratorModifiersTypeInfo = &_kOXTInterfaceButtonAcceleratorModifiersTypeInfo;
+OXTExecCustomTypeInfo *kOXTInterfaceButtonIconTypeInfo = &_kOXTInterfaceButtonIconTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceButtonIconGravityTypeInfo = &_kOXTInterfaceButtonIconGravityTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCButton::SetName(MCExecContext& ctxt, MCStringRef p_name)
+void OXTButton::SetName(OXTExecContext& ctxt, OXTStringRef p_name)
 {
-	MCObject::SetName(ctxt, p_name);
+	OXTObject::SetName(ctxt, p_name);
 
 	if (!ctxt . HasError())
 	{
@@ -340,26 +340,26 @@ void MCButton::SetName(MCExecContext& ctxt, MCStringRef p_name)
 	}
 }
 
-void MCButton::GetStyle(MCExecContext& ctxt, intenum_t& r_style)
+void OXTButton::GetStyle(OXTExecContext& ctxt, intenum_t& r_style)
 {
 	uint4 t_style;
 	t_style = getstyleint(flags);
 
 	if (t_style == F_MENU && getstack() -> hcaddress())
-		r_style = kMCButtonStylePopup;
+		r_style = kOXTButtonStylePopup;
 	else if (F_ROUNDRECT <= t_style && t_style <= F_RECTANGLE)
-		r_style = (MCInterfaceButtonStyle)t_style;
+		r_style = (OXTInterfaceButtonStyle)t_style;
 	else if (!(flags & F_OPAQUE))
-		r_style = kMCButtonStyleTransparent;
+		r_style = kOXTButtonStyleTransparent;
 	else if (flags & F_SHADOW)
-		r_style = kMCButtonStyleShadow;
+		r_style = kOXTButtonStyleShadow;
 	else if (!(flags & F_SHOW_BORDER))
-		r_style = kMCButtonStyleShowBorder;
+		r_style = kOXTButtonStyleShowBorder;
 	else
-		r_style = kMCButtonStyleStandard;
+		r_style = kOXTButtonStyleStandard;
 }
 
-void MCButton::SetStyle(MCExecContext& ctxt, intenum_t p_style)
+void OXTButton::SetStyle(OXTExecContext& ctxt, intenum_t p_style)
 {
 	flags &= ~(F_STYLE | F_DISPLAY_STYLE | F_ALIGNMENT);
 	if (entry != NULL)
@@ -367,46 +367,46 @@ void MCButton::SetStyle(MCExecContext& ctxt, intenum_t p_style)
 
 	switch (p_style)
 	{
-	case kMCButtonStyleStandard:
+	case kOXTButtonStyleStandard:
 		flags |= F_STANDARD | F_SHOW_BORDER | F_OPAQUE
 				| F_ALIGN_CENTER | F_HILITE_BOTH | F_ARM_BORDER;
 		break;
-	case kMCButtonStyleMenu:
-	case kMCButtonStylePopup:
+	case kOXTButtonStyleMenu:
+	case kOXTButtonStylePopup:
 		flags |= F_MENU | F_SHOW_BORDER | F_OPAQUE | F_ALIGN_CENTER | F_ARM_BORDER;
 		if (menumode == WM_COMBO)
 			createentry();
 		if (menumode == WM_TOP_LEVEL)
 		{
-			MCValueRelease(tabs);
-			/* UNCHECKED */ MCStringSplit(menustring, MCSTR("\n"), nil, kMCStringOptionCompareExact, tabs);
+			OXTValueRelease(tabs);
+			/* UNCHECKED */ OXTStringSplit(menustring, OXTSTR("\n"), nil, kOXTStringOptionCompareExact, tabs);
 		}
 		break;
-	case kMCButtonStyleCheck:
+	case kOXTButtonStyleCheck:
 		flags |= F_CHECK | F_ALIGN_LEFT;
 		break;
-	case kMCButtonStyleRadio:
+	case kOXTButtonStyleRadio:
 		flags |= F_RADIO | F_ALIGN_LEFT;
 		flags &= ~F_SHARED_HILITE;
 		break;
-	case kMCButtonStyleRoundrect:
+	case kOXTButtonStyleRoundrect:
 		flags |=  F_ROUNDRECT | F_SHOW_BORDER | F_OPAQUE | F_ALIGN_CENTER | F_HILITE_FILL;
 		break;
-	case kMCButtonStyleRectangle:
+	case kOXTButtonStyleRectangle:
 		flags |= F_RECTANGLE | F_SHOW_BORDER | F_OPAQUE
 		        | F_ALIGN_CENTER | F_HILITE_BOTH | F_ARM_BORDER;
 		break;
-	case kMCButtonStyleOval:
+	case kOXTButtonStyleOval:
 		flags |= F_OVAL_BUTTON | F_HILITE_FILL;
 		break;
-	case kMCButtonStyleTransparent:
+	case kOXTButtonStyleTransparent:
 		flags |= F_STANDARD | F_ALIGN_CENTER;
 		break;
-	case kMCButtonStyleShadow:
+	case kOXTButtonStyleShadow:
 		flags |= F_STANDARD | F_SHOW_BORDER | F_OPAQUE
 				| F_SHADOW | F_ALIGN_CENTER | F_HILITE_BOTH | F_ARM_BORDER;
 		break;
-	case kMCButtonStyleShowBorder:
+	case kOXTButtonStyleShowBorder:
 		flags |= F_STANDARD | F_OPAQUE
 		        | F_ALIGN_CENTER | F_HILITE_FILL | F_ARM_BORDER;
 		break;
@@ -418,34 +418,34 @@ void MCButton::SetStyle(MCExecContext& ctxt, intenum_t p_style)
 	Redraw();
 }
 
-void MCButton::GetAutoArm(MCExecContext& ctxt, bool& r_setting)
+void OXTButton::GetAutoArm(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_AUTO_ARM);
 }
 
-void MCButton::SetAutoArm(MCExecContext& ctxt, bool setting)
+void OXTButton::SetAutoArm(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_AUTO_ARM))
 		Redraw();
 }
 
-void MCButton::GetAutoHilite(MCExecContext& ctxt, bool& r_setting)
+void OXTButton::GetAutoHilite(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_AUTO_HILITE);
 }
 
-void MCButton::SetAutoHilite(MCExecContext& ctxt, bool setting)
+void OXTButton::SetAutoHilite(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_AUTO_HILITE))
 		Redraw();
 }
 
-void MCButton::GetArmBorder(MCExecContext& ctxt, bool& r_setting)
+void OXTButton::GetArmBorder(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_ARM_BORDER);
 }
 
-void MCButton::SetArmBorder(MCExecContext& ctxt, bool setting)
+void OXTButton::SetArmBorder(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_ARM_BORDER))
 	{
@@ -456,23 +456,23 @@ void MCButton::SetArmBorder(MCExecContext& ctxt, bool setting)
 	}
 }
 
-void MCButton::GetArmFill(MCExecContext& ctxt, bool& r_setting)
+void OXTButton::GetArmFill(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_ARM_FILL);
 }
 
-void MCButton::SetArmFill(MCExecContext& ctxt, bool setting)
+void OXTButton::SetArmFill(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_ARM_FILL))
 		Redraw();
 }
 
-void MCButton::GetHiliteBorder(MCExecContext& ctxt, bool& r_setting)
+void OXTButton::GetHiliteBorder(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_HILITE_BORDER);
 }
 
-void MCButton::SetHiliteBorder(MCExecContext& ctxt, bool setting)
+void OXTButton::SetHiliteBorder(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_HILITE_BORDER))
 	{
@@ -483,46 +483,46 @@ void MCButton::SetHiliteBorder(MCExecContext& ctxt, bool setting)
 	}
 }
 
-void MCButton::GetHiliteFill(MCExecContext& ctxt, bool& r_setting)
+void OXTButton::GetHiliteFill(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_HILITE_FILL);
 }
 
-void MCButton::SetHiliteFill(MCExecContext& ctxt, bool setting)
+void OXTButton::SetHiliteFill(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_HILITE_FILL))
 		Redraw();
 }
 
-void MCButton::GetShowHilite(MCExecContext& ctxt, bool& r_setting)
+void OXTButton::GetShowHilite(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_SHOW_HILITE);
 }
 
-void MCButton::SetShowHilite(MCExecContext& ctxt, bool setting)
+void OXTButton::SetShowHilite(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_SHOW_HILITE))
 		Redraw();
 }
 
-void MCButton::GetArm(MCExecContext& ctxt, bool& r_setting)
+void OXTButton::GetArm(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getstate(CS_ARMED);
 }
 
-void MCButton::SetArm(MCExecContext& ctxt, bool setting)
+void OXTButton::SetArm(OXTExecContext& ctxt, bool setting)
 {
 	if (changestate(setting, CS_ARMED))
 		Redraw();
 }
 
-void MCButton::DoGetIcon(MCExecContext& ctxt, Current_icon which, MCInterfaceButtonIcon& r_icon)
+void OXTButton::DoGetIcon(OXTExecContext& ctxt, Current_icon which, OXTInterfaceButtonIcon& r_icon)
 {
-    r_icon . type = kMCInterfaceButtonIconId;
+    r_icon . type = kOXTInterfaceButtonIconId;
 	r_icon . id = icons == NULL ? 0 : icons->iconids[which];
 }
 
-void MCButton::DoSetIcon(MCExecContext& ctxt, Current_icon which, const MCInterfaceButtonIcon& p_icon)
+void OXTButton::DoSetIcon(OXTExecContext& ctxt, Current_icon which, const OXTInterfaceButtonIcon& p_icon)
 {
     uint4 t_id;
     
@@ -532,11 +532,11 @@ void MCButton::DoSetIcon(MCExecContext& ctxt, Current_icon which, const MCInterf
 		memset(icons, 0, sizeof(iconlist));
 	}
     
-	if (p_icon . type == kMCInterfaceButtonIconCustom)
+	if (p_icon . type == kOXTInterfaceButtonIconCustom)
 	{
 		// MW-2013-03-06: [[ Bug 10695 ]] When searching for the image to resolve to an id,
 		//   make sure we use the behavior aware search function.
-		MCImage *ticon = resolveimagename(p_icon . custom);
+		OXTImage *ticon = resolveimagename(p_icon . custom);
 		if (ticon != NULL)
 			t_id = ticon->getid();
 		else
@@ -573,95 +573,95 @@ void MCButton::DoSetIcon(MCExecContext& ctxt, Current_icon which, const MCInterf
 	Redraw();
 }
 
-void MCButton::SetArmedIcon(MCExecContext& ctxt, const MCInterfaceButtonIcon& p_icon)
+void OXTButton::SetArmedIcon(OXTExecContext& ctxt, const OXTInterfaceButtonIcon& p_icon)
 {
     DoSetIcon(ctxt, CI_ARMED, p_icon);
 }
 
-void MCButton::GetArmedIcon(MCExecContext& ctxt, MCInterfaceButtonIcon& r_icon)
+void OXTButton::GetArmedIcon(OXTExecContext& ctxt, OXTInterfaceButtonIcon& r_icon)
 {
     DoGetIcon(ctxt, CI_ARMED, r_icon);
 }
 
-void MCButton::SetDisabledIcon(MCExecContext& ctxt, const MCInterfaceButtonIcon& p_icon)
+void OXTButton::SetDisabledIcon(OXTExecContext& ctxt, const OXTInterfaceButtonIcon& p_icon)
 {
     DoSetIcon(ctxt, CI_DISABLED, p_icon);
 }
 
-void MCButton::GetDisabledIcon(MCExecContext& ctxt, MCInterfaceButtonIcon& r_icon)
+void OXTButton::GetDisabledIcon(OXTExecContext& ctxt, OXTInterfaceButtonIcon& r_icon)
 {
     DoGetIcon(ctxt, CI_DISABLED, r_icon);    
 }
 
-void MCButton::SetIcon(MCExecContext& ctxt, const MCInterfaceButtonIcon& p_icon)
+void OXTButton::SetIcon(OXTExecContext& ctxt, const OXTInterfaceButtonIcon& p_icon)
 {
     DoSetIcon(ctxt, CI_DEFAULT, p_icon);
 }
 
-void MCButton::GetIcon(MCExecContext& ctxt, MCInterfaceButtonIcon& r_icon)
+void OXTButton::GetIcon(OXTExecContext& ctxt, OXTInterfaceButtonIcon& r_icon)
 {
     DoGetIcon(ctxt, CI_DEFAULT, r_icon);    
 }
 
-void MCButton::SetHiliteIcon(MCExecContext& ctxt, const MCInterfaceButtonIcon& p_icon)
+void OXTButton::SetHiliteIcon(OXTExecContext& ctxt, const OXTInterfaceButtonIcon& p_icon)
 {
     DoSetIcon(ctxt, CI_HILITED, p_icon);
 }
 
-void MCButton::GetHiliteIcon(MCExecContext& ctxt, MCInterfaceButtonIcon& r_icon)
+void OXTButton::GetHiliteIcon(OXTExecContext& ctxt, OXTInterfaceButtonIcon& r_icon)
 {
     DoGetIcon(ctxt, CI_HILITED, r_icon);    
 }
 
-void MCButton::SetVisitedIcon(MCExecContext& ctxt, const MCInterfaceButtonIcon& p_icon)
+void OXTButton::SetVisitedIcon(OXTExecContext& ctxt, const OXTInterfaceButtonIcon& p_icon)
 {
     DoSetIcon(ctxt, CI_VISITED, p_icon);
 }
 
-void MCButton::GetVisitedIcon(MCExecContext& ctxt, MCInterfaceButtonIcon& r_icon)
+void OXTButton::GetVisitedIcon(OXTExecContext& ctxt, OXTInterfaceButtonIcon& r_icon)
 {
     DoGetIcon(ctxt, CI_VISITED, r_icon);    
 }
 
-void MCButton::SetHoverIcon(MCExecContext& ctxt, const MCInterfaceButtonIcon& p_icon)
+void OXTButton::SetHoverIcon(OXTExecContext& ctxt, const OXTInterfaceButtonIcon& p_icon)
 {
     DoSetIcon(ctxt, CI_HOVER, p_icon);
 }
 
-void MCButton::GetHoverIcon(MCExecContext& ctxt, MCInterfaceButtonIcon& r_icon)
+void OXTButton::GetHoverIcon(OXTExecContext& ctxt, OXTInterfaceButtonIcon& r_icon)
 {
     DoGetIcon(ctxt, CI_HOVER, r_icon);    
 }
 
-void MCButton::GetIconGravity(MCExecContext &ctxt, intenum_t &r_gravity)
+void OXTButton::GetIconGravity(OXTExecContext &ctxt, intenum_t &r_gravity)
 {
     r_gravity = (intenum_t)m_icon_gravity;
 }
 
-void MCButton::SetIconGravity(MCExecContext &ctxt, intenum_t p_gravity)
+void OXTButton::SetIconGravity(OXTExecContext &ctxt, intenum_t p_gravity)
 {
-    m_icon_gravity = (MCGravity)p_gravity;
+    m_icon_gravity = (OXTGravity)p_gravity;
     
     // AL-2014-09-12: [[ Bug 13422 ]] Redraw after setting iconGravity
     Redraw();
 }
 
-void MCButton::GetSharedHilite(MCExecContext& ctxt, bool& r_setting)
+void OXTButton::GetSharedHilite(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_SHARED_HILITE);
 }
 
-void MCButton::SetSharedHilite(MCExecContext& ctxt, bool setting)
+void OXTButton::SetSharedHilite(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_SHARED_HILITE))
 		Redraw();
 }
-void MCButton::GetShowIcon(MCExecContext& ctxt, bool& r_setting)
+void OXTButton::GetShowIcon(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_SHOW_ICON);
 }
 
-void MCButton::SetShowIcon(MCExecContext& ctxt, bool setting)
+void OXTButton::SetShowIcon(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_SHOW_ICON))
 	{
@@ -672,12 +672,12 @@ void MCButton::SetShowIcon(MCExecContext& ctxt, bool setting)
 	}
 }
 
-void MCButton::GetShowName(MCExecContext& ctxt, bool& r_setting)
+void OXTButton::GetShowName(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_SHOW_NAME);
 }
 
-void MCButton::SetShowName(MCExecContext& ctxt, bool setting)
+void OXTButton::SetShowName(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_SHOW_NAME))
 	{
@@ -688,29 +688,29 @@ void MCButton::SetShowName(MCExecContext& ctxt, bool setting)
 	}
 }
 
-void MCButton::GetLabel(MCExecContext& ctxt, MCStringRef& r_label)
+void OXTButton::GetLabel(OXTExecContext& ctxt, OXTStringRef& r_label)
 {
 	if (entry != NULL)
-		r_label = MCValueRetain(getlabeltext());
+		r_label = OXTValueRetain(getlabeltext());
 	else
-		r_label = MCValueRetain(label);
+		r_label = OXTValueRetain(label);
 }
 
-void MCButton::SetLabel(MCExecContext& ctxt, MCStringRef p_label)
+void OXTButton::SetLabel(OXTExecContext& ctxt, OXTStringRef p_label)
 {
 	// Make sure the label is up to date
 	if (entry != NULL)
 		getentrytext();
 	
 	// Don't make any changes if it isn't necessary
-	if (MCStringIsEqualTo(p_label, label, kMCStringOptionCompareExact))
+	if (OXTStringIsEqualTo(p_label, label, kOXTStringOptionCompareExact))
 		return;
 	
-	MCValueAssign(label, p_label);
+	OXTValueAssign(label, p_label);
     // SN-2014-08-05: [[ Bug 13100 ]] An empty label is not an issue,
     //  we need to rely on the F_LABEL flag
     // AL-2014-09-10: [[ Bug 13401 ]] If label is empty, the flag should reflect the lack of label
-    if (MCStringIsEmpty(label))
+    if (OXTStringIsEmpty(label))
         flags &= ~F_LABEL;
     else
         flags |= F_LABEL;
@@ -723,21 +723,21 @@ void MCButton::SetLabel(MCExecContext& ctxt, MCStringRef p_label)
 	Redraw();
 }
 
-void MCButton::GetUnicodeLabel(MCExecContext& ctxt, MCDataRef& r_label)
+void OXTButton::GetUnicodeLabel(OXTExecContext& ctxt, OXTDataRef& r_label)
 {
-	MCStringRef t_label = nil;
+	OXTStringRef t_label = nil;
 	GetLabel(ctxt, t_label);
-	if (MCStringEncodeAndRelease(t_label, kMCStringEncodingUTF16, false, r_label))
+	if (OXTStringEncodeAndRelease(t_label, kOXTStringEncodingUTF16, false, r_label))
 		return;
-	MCValueRelease(t_label);
+	OXTValueRelease(t_label);
 	
 	ctxt.Throw();
 }
 
-void MCButton::SetUnicodeLabel(MCExecContext& ctxt, MCDataRef p_label)
+void OXTButton::SetUnicodeLabel(OXTExecContext& ctxt, OXTDataRef p_label)
 {
-	MCAutoStringRef t_new_label;
-	if (MCStringDecode(p_label, kMCStringEncodingUTF16, false, &t_new_label))
+	OXTAutoStringRef t_new_label;
+	if (OXTStringDecode(p_label, kOXTStringEncodingUTF16, false, &t_new_label))
 	{
 		SetLabel(ctxt, *t_new_label);
 		return;
@@ -746,28 +746,28 @@ void MCButton::SetUnicodeLabel(MCExecContext& ctxt, MCDataRef p_label)
 	ctxt.Throw();
 }
 
-void MCButton::GetEffectiveLabel(MCExecContext& ctxt, MCStringRef& r_label)
+void OXTButton::GetEffectiveLabel(OXTExecContext& ctxt, OXTStringRef& r_label)
 {
-	r_label = MCValueRetain(getlabeltext());
+	r_label = OXTValueRetain(getlabeltext());
 }
 
-void MCButton::GetEffectiveUnicodeLabel(MCExecContext& ctxt, MCDataRef& r_label)
+void OXTButton::GetEffectiveUnicodeLabel(OXTExecContext& ctxt, OXTDataRef& r_label)
 {
-	MCStringRef t_label = nil;
+	OXTStringRef t_label = nil;
 	GetEffectiveLabel(ctxt, t_label);
-	if (MCStringEncodeAndRelease(t_label, kMCStringEncodingUTF16, false, r_label))
+	if (OXTStringEncodeAndRelease(t_label, kOXTStringEncodingUTF16, false, r_label))
 		return;
-	MCValueRelease(t_label);
+	OXTValueRelease(t_label);
 	
 	ctxt.Throw();
 }
 
-void MCButton::GetLabelWidth(MCExecContext& ctxt, uinteger_t& r_width)
+void OXTButton::GetLabelWidth(OXTExecContext& ctxt, uinteger_t& r_width)
 {
 	r_width = labelwidth;
 }
 
-void MCButton::SetLabelWidth(MCExecContext& ctxt, uinteger_t p_width)
+void OXTButton::SetLabelWidth(OXTExecContext& ctxt, uinteger_t p_width)
 {
 	labelwidth = p_width;
 	if (labelwidth == 0)
@@ -777,22 +777,22 @@ void MCButton::SetLabelWidth(MCExecContext& ctxt, uinteger_t p_width)
 	Redraw();
 }
 
-void MCButton::GetFamily(MCExecContext& ctxt, uinteger_t& r_family)
+void OXTButton::GetFamily(OXTExecContext& ctxt, uinteger_t& r_family)
 {
 	r_family = family;
 }
 
-void MCButton::SetFamily(MCExecContext& ctxt, uinteger_t p_family)
+void OXTButton::SetFamily(OXTExecContext& ctxt, uinteger_t p_family)
 {
 	family = p_family;
 }
 
-void MCButton::GetVisited(MCExecContext& ctxt, bool& r_setting)
+void OXTButton::GetVisited(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getstate(CS_VISITED) == True;
 }
 
-void MCButton::SetVisited(MCExecContext& ctxt, bool setting)
+void OXTButton::SetVisited(OXTExecContext& ctxt, bool setting)
 {
 	bool t_dirty;
 	t_dirty = changestate(setting, CS_VISITED);
@@ -803,22 +803,22 @@ void MCButton::SetVisited(MCExecContext& ctxt, bool setting)
 		Redraw();
 }
 
-void MCButton::GetMenuHistory(MCExecContext& ctxt, uinteger_t& r_history)
+void OXTButton::GetMenuHistory(OXTExecContext& ctxt, uinteger_t& r_history)
 {
 	r_history = menuhistory;
 }
 
-void MCButton::SetMenuHistory(MCExecContext& ctxt, uinteger_t p_history)
+void OXTButton::SetMenuHistory(OXTExecContext& ctxt, uinteger_t p_history)
 {
 	setmenuhistory(p_history);
 }
 
-void MCButton::GetMenuLines(MCExecContext& ctxt, uinteger_t*& r_lines)
+void OXTButton::GetMenuLines(OXTExecContext& ctxt, uinteger_t*& r_lines)
 {
 	*r_lines = (uinteger_t)menulines;
 }
 
-void MCButton::SetMenuLines(MCExecContext& ctxt, uinteger_t* p_lines)
+void OXTButton::SetMenuLines(OXTExecContext& ctxt, uinteger_t* p_lines)
 {
 	if (p_lines != nil)
 	{
@@ -833,22 +833,22 @@ void MCButton::SetMenuLines(MCExecContext& ctxt, uinteger_t* p_lines)
 	freemenu(False);
 }
 
-void MCButton::GetMenuButton(MCExecContext& ctxt, uinteger_t& r_button)
+void OXTButton::GetMenuButton(OXTExecContext& ctxt, uinteger_t& r_button)
 {
 	r_button = menubutton;
 }
 
-void MCButton::SetMenuButton(MCExecContext& ctxt, uinteger_t p_button)
+void OXTButton::SetMenuButton(OXTExecContext& ctxt, uinteger_t p_button)
 {
 	menubutton = p_button;
 }
 
-void MCButton::GetMenuMode(MCExecContext& ctxt, intenum_t& r_mode)
+void OXTButton::GetMenuMode(OXTExecContext& ctxt, intenum_t& r_mode)
 {
 	r_mode = (intenum_t)menumode;
 }
 
-void MCButton::SetMenuMode(MCExecContext& ctxt, intenum_t p_mode)
+void OXTButton::SetMenuMode(OXTExecContext& ctxt, intenum_t p_mode)
 {
 	if (entry != nil)
 		deleteentry();
@@ -863,23 +863,23 @@ void MCButton::SetMenuMode(MCExecContext& ctxt, intenum_t p_mode)
 	{
 		if (getstyleint(flags) == F_MENU)
 		{
-			MCValueRelease(tabs);
-			/* UNCHECKED */ MCStringSplit(menustring, MCSTR("\n"), nil, kMCStringOptionCompareExact, tabs);
+			OXTValueRelease(tabs);
+			/* UNCHECKED */ OXTStringSplit(menustring, OXTSTR("\n"), nil, kOXTStringOptionCompareExact, tabs);
 		}
 	}
 	
 	Redraw();
 }
 
-void MCButton::GetMenuName(MCExecContext& ctxt, MCNameRef& r_name)
+void OXTButton::GetMenuName(OXTExecContext& ctxt, OXTNameRef& r_name)
 {
-	r_name = MCValueRetain(menuname);
+	r_name = OXTValueRetain(menuname);
 }
 
-void MCButton::SetMenuName(MCExecContext& ctxt, MCNameRef p_name)
+void OXTButton::SetMenuName(OXTExecContext& ctxt, OXTNameRef p_name)
 {
 	freemenu(False);
-	MCValueAssign(menuname, p_name);
+	OXTValueAssign(menuname, p_name);
 
 	if (opened)
 	{
@@ -888,10 +888,10 @@ void MCButton::SetMenuName(MCExecContext& ctxt, MCNameRef p_name)
 	}
 }
 
-void MCButton::SetShowBorder(MCExecContext& ctxt, bool setting)
+void OXTButton::SetShowBorder(OXTExecContext& ctxt, bool setting)
 {
-	MCControl::SetShowBorder(ctxt, setting);
-	if (kMCThemeIsAqua && menumode == WM_PULLDOWN)
+	OXTControl::SetShowBorder(ctxt, setting);
+	if (kOXTThemeIsAqua && menumode == WM_PULLDOWN)
 	{
 		freemenu(False);
 		findmenu(true);
@@ -899,23 +899,23 @@ void MCButton::SetShowBorder(MCExecContext& ctxt, bool setting)
 	Redraw();
 }
 
-void MCButton::GetAcceleratorText(MCExecContext& ctxt, MCStringRef& r_text)
+void OXTButton::GetAcceleratorText(OXTExecContext& ctxt, OXTStringRef& r_text)
 {
-	r_text = MCValueRetain(acceltext);
+	r_text = OXTValueRetain(acceltext);
 }
 
-void MCButton::SetAcceleratorText(MCExecContext& ctxt, MCStringRef p_text)
+void OXTButton::SetAcceleratorText(OXTExecContext& ctxt, OXTStringRef p_text)
 {
-	if (MCStringIsEqualTo(acceltext, p_text, kMCStringOptionCompareExact))
+	if (OXTStringIsEqualTo(acceltext, p_text, kOXTStringOptionCompareExact))
 		return;
-	MCValueAssign(acceltext, p_text);
+	OXTValueAssign(acceltext, p_text);
 	Redraw();
 }
 
-void MCButton::GetUnicodeAcceleratorText(MCExecContext& ctxt, MCDataRef& r_text)
+void OXTButton::GetUnicodeAcceleratorText(OXTExecContext& ctxt, OXTDataRef& r_text)
 {
-	MCDataRef t_text = nil;
-	if (MCStringEncode(acceltext, kMCStringEncodingUTF16, false, t_text))
+	OXTDataRef t_text = nil;
+	if (OXTStringEncode(acceltext, kOXTStringEncodingUTF16, false, t_text))
 	{
 		r_text = t_text;
 		return;
@@ -924,18 +924,18 @@ void MCButton::GetUnicodeAcceleratorText(MCExecContext& ctxt, MCDataRef& r_text)
 	ctxt.Throw();
 }
 
-void MCButton::GetAcceleratorKey(MCExecContext& ctxt, MCStringRef& r_key)
+void OXTButton::GetAcceleratorKey(OXTExecContext& ctxt, OXTStringRef& r_key)
 {
 	if (accelkey & 0xFF00)
 	{
-		const char *t_keyname = MCLookupAcceleratorName(accelkey);
-		if (t_keyname == NULL || MCStringCreateWithCString(t_keyname, r_key))
+		const char *t_keyname = OXTLookupAcceleratorName(accelkey);
+		if (t_keyname == NULL || OXTStringCreateWithCString(t_keyname, r_key))
 			return;
 	}
     else if (accelkey)
     {
         char t_accel_key = (char)accelkey;
-        if (MCStringFormat(r_key, "%c", t_accel_key))
+        if (OXTStringFormat(r_key, "%c", t_accel_key))
             return;
     }
     else
@@ -944,53 +944,53 @@ void MCButton::GetAcceleratorKey(MCExecContext& ctxt, MCStringRef& r_key)
 	ctxt . Throw();
 }
 
-void MCButton::SetAcceleratorKey(MCExecContext& ctxt, MCStringRef p_name)
+void OXTButton::SetAcceleratorKey(OXTExecContext& ctxt, OXTStringRef p_name)
 {
 	if (p_name != nil)
 	{
-		accelkey = MCStringGetCharAtIndex(p_name, 0);
-		if (MCStringGetLength(p_name) > 1)
+		accelkey = OXTStringGetCharAtIndex(p_name, 0);
+		if (OXTStringGetLength(p_name) > 1)
 		{
-			uint4 t_accelkey = MCLookupAcceleratorKeysym(p_name);
+			uint4 t_accelkey = OXTLookupAcceleratorKeysym(p_name);
 			if (t_accelkey != 0)
 				accelkey = t_accelkey;
 		}
 	}
 	else
 		accelkey = 0;
-	MCMenuKeysChange(this, accelkey, accelmods);
+	OXTMenuKeysChange(this, accelkey, accelmods);
 }
 
 
-void MCButton::GetAcceleratorModifiers(MCExecContext& ctxt, intset_t& r_mods)
+void OXTButton::GetAcceleratorModifiers(OXTExecContext& ctxt, intset_t& r_mods)
 {
 	r_mods = (intset_t)accelmods;
 }
 
-void MCButton::SetAcceleratorModifiers(MCExecContext& ctxt, intset_t p_mods)
+void OXTButton::SetAcceleratorModifiers(OXTExecContext& ctxt, intset_t p_mods)
 {
-	if (p_mods & kMCButtonAcceleratorCommand)
+	if (p_mods & kOXTButtonAcceleratorCommand)
 	{
-		p_mods ^= kMCButtonAcceleratorCommand;
-		p_mods |= kMCButtonAcceleratorControl;
+		p_mods ^= kOXTButtonAcceleratorCommand;
+		p_mods |= kOXTButtonAcceleratorControl;
 	}
 
-	if (p_mods & kMCButtonAcceleratorOption)
+	if (p_mods & kOXTButtonAcceleratorOption)
 	{
-		p_mods ^= kMCButtonAcceleratorOption;
-		p_mods |= kMCButtonAcceleratorMod1;
+		p_mods ^= kOXTButtonAcceleratorOption;
+		p_mods |= kOXTButtonAcceleratorMod1;
 	}
 	accelmods = (uint1)p_mods;
-	MCMenuKeysChange(this, accelkey, accelmods);
+	OXTMenuKeysChange(this, accelkey, accelmods);
 }
 
 
-void MCButton::GetMnemonic(MCExecContext& ctxt, uinteger_t& r_mnemonic)
+void OXTButton::GetMnemonic(OXTExecContext& ctxt, uinteger_t& r_mnemonic)
 {
 	r_mnemonic = mnemonic;
 }
 
-void MCButton::SetMnemonic(MCExecContext& ctxt, uinteger_t p_mnemonic)
+void OXTButton::SetMnemonic(OXTExecContext& ctxt, uinteger_t p_mnemonic)
 {		
 	clearmnemonic();
 	mnemonic = p_mnemonic;
@@ -998,7 +998,7 @@ void MCButton::SetMnemonic(MCExecContext& ctxt, uinteger_t p_mnemonic)
 	Redraw();
 }
 
-void MCButton::GetFormattedWidth(MCExecContext& ctxt, integer_t& r_width)
+void OXTButton::GetFormattedWidth(OXTExecContext& ctxt, integer_t& r_width)
 {
     // MW-2012-02-16: [[ FontRefs ]] As 'formatted' properties require
 	//   access to the font, we must be open before we can compute them.
@@ -1011,25 +1011,25 @@ void MCButton::GetFormattedWidth(MCExecContext& ctxt, integer_t& r_width)
 		{
 			uint2 fwidth;
 			
-			MCStringRef const t_label = getlabeltext();
-			if (MCStringIsEmpty(t_label))
+			OXTStringRef const t_label = getlabeltext();
+			if (OXTStringIsEmpty(t_label))
 				fwidth = 0;
 			else
             {
-                MCAutoArrayRef lines;
-                MCStringSplit(t_label, MCSTR("\n"), nil, kMCCompareExact, &lines);
-                uindex_t line_count = MCArrayGetCount(*lines);
+                OXTAutoArrayRef lines;
+                OXTStringSplit(t_label, OXTSTR("\n"), nil, kOXTCompareExact, &lines);
+                uindex_t line_count = OXTArrayGetCount(*lines);
                 int32_t max_length = 0;
                 
                 for (uindex_t i = 0; i < line_count; ++i)
                 {
-                    MCValueRef line = nil;
-                    MCArrayFetchValueAtIndex(*lines, i + 1, line);
-                    MCStringRef const string_line = static_cast<MCStringRef const>(line);
+                    OXTValueRef line = nil;
+                    OXTArrayFetchValueAtIndex(*lines, i + 1, line);
+                    OXTStringRef const string_line = static_cast<OXTStringRef const>(line);
                     
-                    int32_t string_line_length = MCFontMeasureText(m_font, string_line, getstack() -> getdevicetransform());
+                    int32_t string_line_length = OXTFontMeasureText(m_font, string_line, getstack() -> getdevicetransform());
                     
-                    max_length = MCMax<int32_t>(max_length, string_line_length);
+                    max_length = OXTMax<int32_t>(max_length, string_line_length);
                 }
                 fwidth = leftmargin + rightmargin + max_length;
             }
@@ -1038,7 +1038,7 @@ void MCButton::GetFormattedWidth(MCExecContext& ctxt, integer_t& r_width)
 				reseticon();
 				if (icons->curicon != NULL)
 				{
-					MCRectangle trect = icons->curicon->getrect();
+					OXTRectangle trect = icons->curicon->getrect();
 					if (trect.width > fwidth)
 						fwidth = trect.width;
 				}
@@ -1060,20 +1060,20 @@ void MCButton::GetFormattedWidth(MCExecContext& ctxt, integer_t& r_width)
 	else
 		r_width = 0;
 }
-void MCButton::GetFormattedHeight(MCExecContext& ctxt, integer_t& r_height)
+void OXTButton::GetFormattedHeight(OXTExecContext& ctxt, integer_t& r_height)
 {
 	// MW-2012-02-16: [[ FontRefs ]] As 'formatted' properties require
 	//   access to the font, we must be open before we can compute them.
 	if (opened)
 	{
 		uint2 fheight;
-		fheight = topmargin + bottommargin + MCFontGetAscent(m_font) + MCFontGetDescent(m_font);
+		fheight = topmargin + bottommargin + OXTFontGetAscent(m_font) + OXTFontGetDescent(m_font);
 		if (flags & F_SHOW_ICON && icons != NULL)
 		{
 			reseticon();
 			if (icons->curicon != NULL)
 			{
-				MCRectangle trect = icons->curicon->getrect();
+				OXTRectangle trect = icons->curicon->getrect();
 				if (trect.height > fheight)
 					fheight = trect.height;
 			}
@@ -1088,12 +1088,12 @@ void MCButton::GetFormattedHeight(MCExecContext& ctxt, integer_t& r_height)
 		r_height = 0;
 }
 
-void MCButton::GetDefault(MCExecContext& ctxt, bool& r_setting)
+void OXTButton::GetDefault(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_DEFAULT);
 }
 
-void MCButton::SetDefault(MCExecContext& ctxt, bool setting)
+void OXTButton::SetDefault(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_DEFAULT) && opened && 
 		((flags & F_DEFAULT) != 0) != ((state & CS_SHOW_DEFAULT) != 0))
@@ -1116,9 +1116,9 @@ void MCButton::SetDefault(MCExecContext& ctxt, bool setting)
 	}
 }	
 
-void MCButton::SetTextFont(MCExecContext& ctxt, MCStringRef p_font)
+void OXTButton::SetTextFont(OXTExecContext& ctxt, OXTStringRef p_font)
 {
-	MCObject::SetTextFont(ctxt, p_font);
+	OXTObject::SetTextFont(ctxt, p_font);
 
 	if (!ctxt . HasError())
 	{
@@ -1129,9 +1129,9 @@ void MCButton::SetTextFont(MCExecContext& ctxt, MCStringRef p_font)
 	}
 }
 
-void MCButton::SetTextHeight(MCExecContext& ctxt, uinteger_t* p_height)
+void OXTButton::SetTextHeight(OXTExecContext& ctxt, uinteger_t* p_height)
 {
-	MCObject::SetTextHeight(ctxt, p_height);
+	OXTObject::SetTextHeight(ctxt, p_height);
 
 	if (!ctxt . HasError())
 	{
@@ -1142,9 +1142,9 @@ void MCButton::SetTextHeight(MCExecContext& ctxt, uinteger_t* p_height)
 	}
 }
 
-void MCButton::SetTextSize(MCExecContext& ctxt, uinteger_t* p_size)
+void OXTButton::SetTextSize(OXTExecContext& ctxt, uinteger_t* p_size)
 {
-	MCObject::SetTextSize(ctxt, p_size);
+	OXTObject::SetTextSize(ctxt, p_size);
 
 	if (!ctxt . HasError())
 	{
@@ -1155,9 +1155,9 @@ void MCButton::SetTextSize(MCExecContext& ctxt, uinteger_t* p_size)
 	}
 }
 
-void MCButton::SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_style)
+void OXTButton::SetTextStyle(OXTExecContext& ctxt, const OXTInterfaceTextStyle& p_style)
 {
-	MCObject::SetTextStyle(ctxt, p_style);
+	OXTObject::SetTextStyle(ctxt, p_style);
 
 	if (!ctxt . HasError())
 	{
@@ -1168,9 +1168,9 @@ void MCButton::SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_s
 	}
 }
 
-void MCButton::SetEnabled(MCExecContext& ctxt, uint32_t part, bool flag)
+void OXTButton::SetEnabled(OXTExecContext& ctxt, uint32_t part, bool flag)
 {
-	MCObject::SetEnabled(ctxt, part, flag);
+	OXTObject::SetEnabled(ctxt, part, flag);
 
 	if (!ctxt . HasError())
 	{
@@ -1181,9 +1181,9 @@ void MCButton::SetEnabled(MCExecContext& ctxt, uint32_t part, bool flag)
 	}
 }
 
-void MCButton::SetDisabled(MCExecContext& ctxt, uint32_t part, bool flag)
+void OXTButton::SetDisabled(OXTExecContext& ctxt, uint32_t part, bool flag)
 {
-	MCObject::SetDisabled(ctxt, part, flag);
+	OXTObject::SetDisabled(ctxt, part, flag);
 
 	if (!ctxt . HasError())
 	{
@@ -1194,14 +1194,14 @@ void MCButton::SetDisabled(MCExecContext& ctxt, uint32_t part, bool flag)
 	}
 }
 
-void MCButton::GetText(MCExecContext& ctxt, MCStringRef& r_text)
+void OXTButton::GetText(OXTExecContext& ctxt, OXTStringRef& r_text)
 {
-	r_text = MCValueRetain(menustring);
+	r_text = OXTValueRetain(menustring);
 }
 
-void MCButton::SetText(MCExecContext& ctxt, MCStringRef p_text)
+void OXTButton::SetText(OXTExecContext& ctxt, OXTStringRef p_text)
 {
-	if (MCStringIsEqualTo(menustring, p_text, kMCStringOptionCompareExact))
+	if (OXTStringIsEqualTo(menustring, p_text, kOXTStringOptionCompareExact))
 	{
 		if (resetlabel())
             Redraw();
@@ -1209,8 +1209,8 @@ void MCButton::SetText(MCExecContext& ctxt, MCStringRef p_text)
 	}
 	
 	freemenu(False);
-	MCValueAssign(menustring, p_text);
-	if (!MCStringIsEmpty(p_text))
+	OXTValueAssign(menustring, p_text);
+	if (!OXTStringIsEmpty(p_text))
     {
         flags |= F_MENU_STRING;
 		findmenu(true);
@@ -1226,28 +1226,28 @@ void MCButton::SetText(MCExecContext& ctxt, MCStringRef p_text)
 	if (parent && parent->gettype() == CT_GROUP)
 	{
 		parent->setstate(True, CS_NEED_UPDATE);
-		if (MCMenusIsMenubar(parent.GetAs<MCGroup>()) && !MCMenusAreLocked())
-			MCscreen->updatemenubar(True);
+		if (OXTMenusIsMenubar(parent.GetAs<OXTGroup>()) && !OXTMenusAreLocked())
+			OXTscreen->updatemenubar(True);
 	}
 	if (t_dirty)
         Redraw();
 }
 
-void MCButton::GetUnicodeText(MCExecContext& ctxt, MCDataRef& r_text)
+void OXTButton::GetUnicodeText(OXTExecContext& ctxt, OXTDataRef& r_text)
 {
-	MCStringRef t_text = nil;
+	OXTStringRef t_text = nil;
 	GetText(ctxt, t_text);
-	if (MCStringEncodeAndRelease(t_text, kMCStringEncodingUTF16, false, r_text))
+	if (OXTStringEncodeAndRelease(t_text, kOXTStringEncodingUTF16, false, r_text))
 		return;
-	MCValueRelease(t_text);
+	OXTValueRelease(t_text);
 	
 	ctxt.Throw();
 }
 
-void MCButton::SetUnicodeText(MCExecContext& ctxt, MCDataRef p_text)
+void OXTButton::SetUnicodeText(OXTExecContext& ctxt, OXTDataRef p_text)
 {
-	MCAutoStringRef t_new_text;
-	if (MCStringDecode(p_text, kMCStringEncodingUTF16, false, &t_new_text))
+	OXTAutoStringRef t_new_text;
+	if (OXTStringDecode(p_text, kOXTStringEncodingUTF16, false, &t_new_text))
 	{
 		SetText(ctxt, *t_new_text);
 		return;
@@ -1256,29 +1256,29 @@ void MCButton::SetUnicodeText(MCExecContext& ctxt, MCDataRef p_text)
 	ctxt.Throw();
 }
 
-void MCButton::SetCantSelect(MCExecContext& ctxt, bool setting)
+void OXTButton::SetCantSelect(OXTExecContext& ctxt, bool setting)
 {
 	// MW-2005-08-16: [[Bug 2820]] If we can't be selected, let us make sure our field can't either!
 	// MW-2005-09-05: [[Bug 3167]] Only set the entry's property if it exists!
 	if (entry != NULL)
 		entry -> SetCantSelect(ctxt, setting);
-	MCObject::SetCantSelect(ctxt, setting);
+	OXTObject::SetCantSelect(ctxt, setting);
 }
 
-void MCButton::SetMargins(MCExecContext& ctxt, const MCInterfaceMargins& p_margins)
+void OXTButton::SetMargins(OXTExecContext& ctxt, const OXTInterfaceMargins& p_margins)
 {
-    MCControl::SetMargins(ctxt, p_margins);
+    OXTControl::SetMargins(ctxt, p_margins);
     
     if (entry != nil)
         entry -> SetMargins(ctxt, p_margins);
 }
 
-void MCButton::GetHilite(MCExecContext& ctxt, uint32_t p_part, MCInterfaceTriState& r_hilite)
+void OXTButton::GetHilite(OXTExecContext& ctxt, uint32_t p_part, OXTInterfaceTriState& r_hilite)
 {
     r_hilite.value = gethilite(p_part);
 }
 
-void MCButton::SetHilite(MCExecContext& ctxt, uint32_t p_part, const MCInterfaceTriState& p_hilite)
+void OXTButton::SetHilite(OXTExecContext& ctxt, uint32_t p_part, const OXTInterfaceTriState& p_hilite)
 {
     if (sethilite(p_part, p_hilite.value))
     {
@@ -1287,7 +1287,7 @@ void MCButton::SetHilite(MCExecContext& ctxt, uint32_t p_part, const MCInterface
             // MH-2007-03-20: [[ Bug 4035 ]] If the hilite of a radio button is set programmatically, other radio buttons were not unhilited if the radiobehavior of the group is set.
             if (getstyleint(flags) == F_RADIO && parent -> gettype() == CT_GROUP)
             {
-                MCGroup *gptr = parent.GetAs<MCGroup>();
+                OXTGroup *gptr = parent.GetAs<OXTGroup>();
                 gptr->radio(p_part, this);
             }
             radio();
@@ -1297,9 +1297,9 @@ void MCButton::SetHilite(MCExecContext& ctxt, uint32_t p_part, const MCInterface
     }
 }
 
-void MCButton::SetChunkProp(MCExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, Properties which, bool setting)
+void OXTButton::SetChunkProp(OXTExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, Properties which, bool setting)
 {
-    MCObjectChunkPtr t_obj_chunk;
+    OXTObjectChunkPtr t_obj_chunk;
     t_obj_chunk . object = this;
     t_obj_chunk . part_id = p_part;
     t_obj_chunk . mark . start = p_start;
@@ -1308,35 +1308,35 @@ void MCButton::SetChunkProp(MCExecContext& ctxt, uint32_t p_part, int32_t p_star
     if (which == P_DISABLED)
     {
         if (setting)
-            MCInterfaceExecDisableChunkOfButton(ctxt, t_obj_chunk);
+            OXTInterfaceExecDisableChunkOfButton(ctxt, t_obj_chunk);
         else
-            MCInterfaceExecEnableChunkOfButton(ctxt, t_obj_chunk);
+            OXTInterfaceExecEnableChunkOfButton(ctxt, t_obj_chunk);
     }
     else
     {
         if (setting)
-            MCInterfaceExecHiliteChunkOfButton(ctxt, t_obj_chunk);
+            OXTInterfaceExecHiliteChunkOfButton(ctxt, t_obj_chunk);
         else
-            MCInterfaceExecUnhiliteChunkOfButton(ctxt, t_obj_chunk);
+            OXTInterfaceExecUnhiliteChunkOfButton(ctxt, t_obj_chunk);
     }
 }
 
-void MCButton::SetDisabledOfCharChunk(MCExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting)
+void OXTButton::SetDisabledOfCharChunk(OXTExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting)
 {
     SetChunkProp(ctxt, p_part, p_start, p_finish, P_DISABLED, setting);
 }
 
-void MCButton::SetEnabledOfCharChunk(MCExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting)
+void OXTButton::SetEnabledOfCharChunk(OXTExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting)
 {
     SetChunkProp(ctxt, p_part, p_start, p_finish, P_DISABLED, !setting);
 }
 
-void MCButton::SetHiliteOfCharChunk(MCExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting)
+void OXTButton::SetHiliteOfCharChunk(OXTExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting)
 {
     SetChunkProp(ctxt, p_part, p_start, p_finish, P_HILITE, setting);
 }
 
-void MCButton::SetUnhiliteOfCharChunk(MCExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting)
+void OXTButton::SetUnhiliteOfCharChunk(OXTExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting)
 {
     SetChunkProp(ctxt, p_part, p_start, p_finish, P_HILITE, !setting);
 }
@@ -1345,12 +1345,12 @@ void MCButton::SetUnhiliteOfCharChunk(MCExecContext& ctxt, uint32_t p_part, int3
 
 // (exec.h) A line of the text of a button that has a menu, with the marks of the menu's items
 
-static void MCInterfaceExecChangeChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr p_target, Properties p_prop, bool p_value)
+static void OXTInterfaceExecChangeChunkOfButton(OXTExecContext& ctxt, OXTObjectChunkPtr p_target, Properties p_prop, bool p_value)
 {
-	MCStringRef t_value;
+	OXTStringRef t_value;
 	p_target . object -> getstringprop(ctxt, p_target . part_id, P_TEXT, False, t_value);
 
-	/* UNCHECKED */ MCStringMutableCopyAndRelease(t_value, t_value);
+	/* UNCHECKED */ OXTStringMutableCopyAndRelease(t_value, t_value);
 
 	int4 start;
 	start = p_target . mark . start;
@@ -1359,8 +1359,8 @@ static void MCInterfaceExecChangeChunkOfButton(MCExecContext& ctxt, MCObjectChun
 	// last: there is no char to look at)
 	auto t_is = [&t_value](int4 p_index, char p_char)
 	{
-		return uindex_t(p_index) < MCStringGetLength(t_value)
-			&& MCStringGetNativeCharAtIndex(t_value, p_index) == char_t(p_char);
+		return uindex_t(p_index) < OXTStringGetLength(t_value)
+			&& OXTStringGetNativeCharAtIndex(t_value, p_index) == char_t(p_char);
 	};
 
 	bool t_changed;
@@ -1369,12 +1369,12 @@ static void MCInterfaceExecChangeChunkOfButton(MCExecContext& ctxt, MCObjectChun
 		if (p_value)
 		{
 			if (!t_is(start, '('))
-		        /* UNCHECKED */ MCStringInsert(t_value, start, MCSTR("(")), t_changed = true;
+		        /* UNCHECKED */ OXTStringInsert(t_value, start, OXTSTR("(")), t_changed = true;
 		}
 		else
 		{
 			 if (t_is(start, '('))
-		        /* UNCHECKED */ MCStringRemove(t_value, MCRangeMake(start, 1)), t_changed = true;
+		        /* UNCHECKED */ OXTStringRemove(t_value, OXTRangeMake(start, 1)), t_changed = true;
 		}
 	else
 	{
@@ -1383,18 +1383,18 @@ static void MCInterfaceExecChangeChunkOfButton(MCExecContext& ctxt, MCObjectChun
 		if (p_value)
 		{
 			if (t_is(start + 1, 'n'))
-		        /* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("c")), t_changed = true;
+		        /* UNCHECKED */ OXTStringReplace(t_value, OXTRangeMake(start + 1, 1), OXTSTR("c")), t_changed = true;
 			else
 				if (t_is(start + 1, 'u'))
-					/* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("r")), t_changed = true;
+					/* UNCHECKED */ OXTStringReplace(t_value, OXTRangeMake(start + 1, 1), OXTSTR("r")), t_changed = true;
 		}
 		else
 		{
 			if (t_is(start + 1, 'c'))
-		        /* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("n")), t_changed = true;
+		        /* UNCHECKED */ OXTStringReplace(t_value, OXTRangeMake(start + 1, 1), OXTSTR("n")), t_changed = true;
 			else
 				if (t_is(start + 1, 'r'))
-					/* UNCHECKED */ MCStringReplace(t_value, MCRangeMake(start + 1, 1), MCSTR("u")), t_changed = true;
+					/* UNCHECKED */ OXTStringReplace(t_value, OXTRangeMake(start + 1, 1), OXTSTR("u")), t_changed = true;
 		}
 	}
 
@@ -1402,34 +1402,34 @@ static void MCInterfaceExecChangeChunkOfButton(MCExecContext& ctxt, MCObjectChun
 	{
 		p_target . object->setstringprop(ctxt, p_target . part_id, P_TEXT, False, t_value);    
 	}
-	MCValueRelease(t_value);
+	OXTValueRelease(t_value);
 }
 
-void MCInterfaceExecEnableChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr p_target)
+void OXTInterfaceExecEnableChunkOfButton(OXTExecContext& ctxt, OXTObjectChunkPtr p_target)
 {
-	MCInterfaceExecChangeChunkOfButton(ctxt, p_target, P_DISABLED, false); 
+	OXTInterfaceExecChangeChunkOfButton(ctxt, p_target, P_DISABLED, false); 
 }
 
-void MCInterfaceExecDisableChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr p_target)
+void OXTInterfaceExecDisableChunkOfButton(OXTExecContext& ctxt, OXTObjectChunkPtr p_target)
 {
-	MCInterfaceExecChangeChunkOfButton(ctxt, p_target, P_DISABLED, true);
+	OXTInterfaceExecChangeChunkOfButton(ctxt, p_target, P_DISABLED, true);
 }
 
-void MCInterfaceExecHiliteChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr p_target)
+void OXTInterfaceExecHiliteChunkOfButton(OXTExecContext& ctxt, OXTObjectChunkPtr p_target)
 {
-	MCInterfaceExecChangeChunkOfButton(ctxt, p_target, P_HILITE, true);
+	OXTInterfaceExecChangeChunkOfButton(ctxt, p_target, P_HILITE, true);
 }
 
-void MCInterfaceExecUnhiliteChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr p_target)
+void OXTInterfaceExecUnhiliteChunkOfButton(OXTExecContext& ctxt, OXTObjectChunkPtr p_target)
 { 
-	MCInterfaceExecChangeChunkOfButton(ctxt, p_target, P_HILITE, false);
+	OXTInterfaceExecChangeChunkOfButton(ctxt, p_target, P_HILITE, false);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceExecPopupButton(MCExecContext& ctxt, MCButton *p_target, MCPoint *p_at)
+void OXTInterfaceExecPopupButton(OXTExecContext& ctxt, OXTButton *p_target, OXTPoint *p_at)
 {
 	// OXT-Beyond: with the mouse over none of the program's stacks (a dialog
 	// has just closed under it, the script runs from a timer, the mouse is
@@ -1439,9 +1439,9 @@ void MCInterfaceExecPopupButton(MCExecContext& ctxt, MCButton *p_target, MCPoint
 	// opens from the button's own stack: at the mouse, or at the point
 	// given, which is then in that stack. With a mouse stack nothing
 	// changes.
-	if (MCInputGetMouseStack() == nil)
+	if (OXTInputGetMouseStack() == nil)
 	{
-		MCStack *t_stack;
+		OXTStack *t_stack;
 		t_stack = p_target -> getstack();
 		if (t_stack == nil || t_stack -> getw() == nil)
 		{
@@ -1452,35 +1452,35 @@ void MCInterfaceExecPopupButton(MCExecContext& ctxt, MCButton *p_target, MCPoint
 		if (p_at == nil)
 		{
 			int16_t t_x, t_y;
-			MCscreen -> querymouse(t_x, t_y);
-			MCPoint t_loc;
-			t_loc = t_stack -> globaltostackloc(MCPointMake(t_x, t_y));
-			MCInputSetMouseLoc(t_loc . x, t_loc . y);
+			OXTscreen -> querymouse(t_x, t_y);
+			OXTPoint t_loc;
+			t_loc = t_stack -> globaltostackloc(OXTPointMake(t_x, t_y));
+			OXTInputSetMouseLoc(t_loc . x, t_loc . y);
 		}
-		MCInputSetMouseStack(t_stack);
+		OXTInputSetMouseStack(t_stack);
 	}
     
 	if (p_at != nil)
 	{
-		MCInputSetMouseLoc(p_at -> x, p_at -> y);
+		OXTInputSetMouseLoc(p_at -> x, p_at -> y);
 	}
 
 	// (A handler of mouseRelease may delete the button)
-	MCObjectKeeper t_keeper(p_target);
+	OXTObjectKeeper t_keeper(p_target);
 	p_target->setmenumode(WM_POPUP);
 	if (p_target->findmenu())
 	{
 		// IM-2015-03-10: [[ Bug 14851 ]] Send mouseup release for each depressed button.
 		uint16_t t_state;
-		t_state = MCInputGetButtons();
+		t_state = OXTInputGetButtons();
 		
 		uint16_t t_which;
 		t_which = 1;
 		
 		while (t_state)
 		{
-			if ((t_state & 0x1) && MCMessagePathGetTarget())
-				MCMessagePathGetTarget() -> mup(t_which, true);
+			if ((t_state & 0x1) && OXTMessagePathGetTarget())
+				OXTMessagePathGetTarget() -> mup(t_which, true);
 			t_state >>= 1;
 			t_which += 1;
 		}

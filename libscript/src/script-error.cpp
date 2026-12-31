@@ -24,10 +24,10 @@
 #include "script-private.h"
 
 bool
-MCScriptThrowPropertyNotFoundError(MCScriptInstanceRef p_instance,
-								   MCNameRef p_property_name)
+OXTScriptThrowPropertyNotFoundError(OXTScriptInstanceRef p_instance,
+								   OXTNameRef p_property_name)
 {
-	return MCErrorCreateAndThrow(kMCScriptPropertyNotFoundErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptPropertyNotFoundErrorTypeInfo,
 								 "module",
 								 p_instance->module->name,
 								 "property",
@@ -36,10 +36,10 @@ MCScriptThrowPropertyNotFoundError(MCScriptInstanceRef p_instance,
 }
 
 bool
-MCScriptThrowHandlerNotFoundError(MCScriptInstanceRef p_instance,
-								  MCNameRef p_handler_name)
+OXTScriptThrowHandlerNotFoundError(OXTScriptInstanceRef p_instance,
+								  OXTNameRef p_handler_name)
 {
-	return MCErrorCreateAndThrow(kMCScriptHandlerNotFoundErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptHandlerNotFoundErrorTypeInfo,
 								 "module",
 								 p_instance->module->name,
 								 "handler",
@@ -48,29 +48,29 @@ MCScriptThrowHandlerNotFoundError(MCScriptInstanceRef p_instance,
 }
 
 bool
-MCScriptThrowPropertyUsedBeforeAssignedError(MCScriptInstanceRef p_instance,
-											 MCScriptPropertyDefinition *p_property_def)
+OXTScriptThrowPropertyUsedBeforeAssignedError(OXTScriptInstanceRef p_instance,
+											 OXTScriptPropertyDefinition *p_property_def)
 {
-	return MCErrorCreateAndThrow(kMCScriptPropertyUsedBeforeAssignedErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptPropertyUsedBeforeAssignedErrorTypeInfo,
 								 "module",
 								 p_instance->module->name,
 								 "property",
-								 MCScriptGetNameOfDefinitionInModule(p_instance->module,
+								 OXTScriptGetNameOfDefinitionInModule(p_instance->module,
 																		   p_property_def),
                                  nil);
 }
 
 bool
-MCScriptThrowInvalidValueForPropertyError(MCScriptInstanceRef p_instance,
-										  MCScriptPropertyDefinition *p_property_def,
-                                          MCTypeInfoRef p_property_type,
-										  MCValueRef p_provided_value)
+OXTScriptThrowInvalidValueForPropertyError(OXTScriptInstanceRef p_instance,
+										  OXTScriptPropertyDefinition *p_property_def,
+                                          OXTTypeInfoRef p_property_type,
+										  OXTValueRef p_provided_value)
 {
-	return MCErrorCreateAndThrow(kMCScriptInvalidPropertyValueErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptInvalidPropertyValueErrorTypeInfo,
 								 "module",
 								 p_instance->module->name,
 								 "property",
-								 MCScriptGetNameOfDefinitionInModule(p_instance->module,
+								 OXTScriptGetNameOfDefinitionInModule(p_instance->module,
 																	 p_property_def),
 								 "type",
 	                             p_property_type,
@@ -80,38 +80,38 @@ MCScriptThrowInvalidValueForPropertyError(MCScriptInstanceRef p_instance,
 }
 
 bool
-MCScriptThrowWrongNumberOfArgumentsError(MCScriptInstanceRef p_instance,
-										 MCScriptCommonHandlerDefinition *p_handler_def,
+OXTScriptThrowWrongNumberOfArgumentsError(OXTScriptInstanceRef p_instance,
+										 OXTScriptCommonHandlerDefinition *p_handler_def,
 										 uindex_t p_provided_argument_count)
 {
 	// TODO: Add expected / provided argument counts.
-	return MCErrorCreateAndThrow(kMCScriptWrongNumberOfArgumentsErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptWrongNumberOfArgumentsErrorTypeInfo,
 								 "module",
 								 p_instance->module->name,
 								 "handler",
-								 MCScriptGetNameOfDefinitionInModule(p_instance->module,
+								 OXTScriptGetNameOfDefinitionInModule(p_instance->module,
 																	 p_handler_def),
 								 nil);
 }
 
 bool
-MCScriptThrowInvalidValueForArgumentError(MCScriptInstanceRef p_instance,
-										  MCScriptCommonHandlerDefinition *p_handler_def,
+OXTScriptThrowInvalidValueForArgumentError(OXTScriptInstanceRef p_instance,
+										  OXTScriptCommonHandlerDefinition *p_handler_def,
 										  uindex_t p_argument_index,
-										  MCValueRef p_provided_value)
+										  OXTValueRef p_provided_value)
 {
-	return MCErrorCreateAndThrow(kMCScriptInvalidArgumentValueErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptInvalidArgumentValueErrorTypeInfo,
 								 "module",
 								 p_instance->module->name,
 								 "handler",
-								 MCScriptGetNameOfDefinitionInModule(p_instance->module,
+								 OXTScriptGetNameOfDefinitionInModule(p_instance->module,
 																	 p_handler_def),
 								 "parameter",
-								 MCScriptGetNameOfParameterInModule(p_instance->module,
+								 OXTScriptGetNameOfParameterInModule(p_instance->module,
 																	p_handler_def,
 																	p_argument_index),
 								 "type",
-								 MCScriptGetTypeOfParameterInModule(p_instance->module,
+								 OXTScriptGetTypeOfParameterInModule(p_instance->module,
 																	p_handler_def,
 																	p_argument_index),
 								 "value",
@@ -120,18 +120,18 @@ MCScriptThrowInvalidValueForArgumentError(MCScriptInstanceRef p_instance,
 }
 
 bool
-MCScriptThrowInvalidValueForReturnValueError(MCScriptInstanceRef p_instance,
-											 MCScriptCommonHandlerDefinition *p_handler_def,
-											 MCValueRef p_provided_value)
+OXTScriptThrowInvalidValueForReturnValueError(OXTScriptInstanceRef p_instance,
+											 OXTScriptCommonHandlerDefinition *p_handler_def,
+											 OXTValueRef p_provided_value)
 {
-	return MCErrorCreateAndThrow(kMCScriptInvalidReturnValueErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptInvalidReturnValueErrorTypeInfo,
 								 "module",
 								 p_instance->module->name,
 								 "handler",
-								 MCScriptGetNameOfDefinitionInModule(p_instance->module,
+								 OXTScriptGetNameOfDefinitionInModule(p_instance->module,
 																	 p_handler_def),
 								 "type",
-								 MCScriptGetTypeOfReturnValueInModule(p_instance->module,
+								 OXTScriptGetTypeOfReturnValueInModule(p_instance->module,
 																	  p_handler_def),
 								 "value",
 								 p_provided_value,
@@ -139,26 +139,26 @@ MCScriptThrowInvalidValueForReturnValueError(MCScriptInstanceRef p_instance,
 }
 
 bool
-MCScriptThrowHandlerIsGoneError(void)
+OXTScriptThrowHandlerIsGoneError(void)
 {
-	return MCErrorThrowGeneric(MCSTR("the handler's widget or extension no longer exists"));
+	return OXTErrorThrowGeneric(OXTSTR("the handler's widget or extension no longer exists"));
 }
 
 // Whether the last error that handlers were too deep may still be pending.
 static bool s_too_deep = false;
 
 bool
-MCScriptThrowTooDeepError(void)
+OXTScriptThrowTooDeepError(void)
 {
 	s_too_deep = true;
-	return MCErrorThrowGeneric(MCSTR("too much recursion"));
+	return OXTErrorThrowGeneric(OXTSTR("too much recursion"));
 }
 
 bool
-MCScriptIsTooDeepErrorPending(void)
+OXTScriptIsTooDeepErrorPending(void)
 {
 	if (s_too_deep &&
-		!MCErrorIsPending())
+		!OXTErrorIsPending())
 	{
 		s_too_deep = false;
 	}
@@ -167,58 +167,58 @@ MCScriptIsTooDeepErrorPending(void)
 }
 
 bool
-MCScriptThrowNotAHandlerValueError(MCValueRef p_provided_value)
+OXTScriptThrowNotAHandlerValueError(OXTValueRef p_provided_value)
 {
-	return MCErrorCreateAndThrow(kMCScriptNotAHandlerValueErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptNotAHandlerValueErrorTypeInfo,
 								 "value",
 								 p_provided_value,
 								 nil);
 }
 
 bool
-MCScriptThrowNotAStringValueError(MCValueRef p_provided_value)
+OXTScriptThrowNotAStringValueError(OXTValueRef p_provided_value)
 {
-	return MCErrorCreateAndThrow(kMCScriptNotAStringValueErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptNotAStringValueErrorTypeInfo,
 								 "value",
 								 p_provided_value,
 								 nil);
 }
 
 bool
-MCScriptThrowNotABooleanOrBoolValueError(MCValueRef p_provided_value)
+OXTScriptThrowNotABooleanOrBoolValueError(OXTValueRef p_provided_value)
 {
-	return MCErrorCreateAndThrow(kMCScriptNotABooleanValueErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptNotABooleanValueErrorTypeInfo,
 								 "value",
 								 p_provided_value,
 								 nil);
 }
 
 bool
-MCScriptThrowGlobalVariableUsedBeforeAssignedError(MCScriptInstanceRef p_instance,
-												   MCScriptVariableDefinition *p_variable_def)
+OXTScriptThrowGlobalVariableUsedBeforeAssignedError(OXTScriptInstanceRef p_instance,
+												   OXTScriptVariableDefinition *p_variable_def)
 {
-	return MCErrorCreateAndThrow(kMCScriptVariableUsedBeforeAssignedErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptVariableUsedBeforeAssignedErrorTypeInfo,
 								 "module",
 								 p_instance->module->name,
 								 "variable",
-								 MCScriptGetNameOfDefinitionInModule(p_instance->module,
+								 OXTScriptGetNameOfDefinitionInModule(p_instance->module,
 																	 p_variable_def),
 								 nil);
 }
 
 bool
-MCScriptThrowInvalidValueForGlobalVariableError(MCScriptInstanceRef p_instance,
-												MCScriptVariableDefinition *p_variable_def,
-												MCValueRef p_provided_value)
+OXTScriptThrowInvalidValueForGlobalVariableError(OXTScriptInstanceRef p_instance,
+												OXTScriptVariableDefinition *p_variable_def,
+												OXTValueRef p_provided_value)
 {
-	return MCErrorCreateAndThrow(kMCScriptInvalidVariableValueErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptInvalidVariableValueErrorTypeInfo,
 								 "module",
 								 p_instance->module->name,
 								 "variable",
-								 MCScriptGetNameOfDefinitionInModule(p_instance->module,
+								 OXTScriptGetNameOfDefinitionInModule(p_instance->module,
 																	 p_variable_def),
 								 "type",
-								 MCScriptGetTypeOfGlobalVariableInModule(p_instance->module,
+								 OXTScriptGetTypeOfGlobalVariableInModule(p_instance->module,
 																		 p_variable_def),
 								 "value",
 								 p_provided_value,
@@ -226,41 +226,41 @@ MCScriptThrowInvalidValueForGlobalVariableError(MCScriptInstanceRef p_instance,
 }
 
 bool
-MCScriptThrowLocalVariableUsedBeforeAssignedError(MCScriptInstanceRef p_instance,
-												  MCScriptHandlerDefinition *p_handler,
+OXTScriptThrowLocalVariableUsedBeforeAssignedError(OXTScriptInstanceRef p_instance,
+												  OXTScriptHandlerDefinition *p_handler,
 												  uindex_t p_index)
 {
-	return MCErrorCreateAndThrow(kMCScriptVariableUsedBeforeAssignedErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptVariableUsedBeforeAssignedErrorTypeInfo,
 								 "module",
 								 p_instance->module->name,
 								 "handler",
-								 MCScriptGetNameOfDefinitionInModule(p_instance->module,
+								 OXTScriptGetNameOfDefinitionInModule(p_instance->module,
 																	 p_handler),
 								 "variable",
-								 MCScriptGetNameOfLocalVariableInModule(p_instance->module,
+								 OXTScriptGetNameOfLocalVariableInModule(p_instance->module,
 																		p_handler,
 																		p_index),
 								 nil);
 }
 
 bool
-MCScriptThrowInvalidValueForLocalVariableError(MCScriptInstanceRef p_instance,
-											   MCScriptHandlerDefinition *p_handler,
+OXTScriptThrowInvalidValueForLocalVariableError(OXTScriptInstanceRef p_instance,
+											   OXTScriptHandlerDefinition *p_handler,
 											   uindex_t p_index,
-											   MCValueRef p_provided_value)
+											   OXTValueRef p_provided_value)
 {
-	return MCErrorCreateAndThrow(kMCScriptInvalidVariableValueErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptInvalidVariableValueErrorTypeInfo,
 								 "module",
 								 p_instance->module->name,
 								 "handler",
-								 MCScriptGetNameOfDefinitionInModule(p_instance->module,
+								 OXTScriptGetNameOfDefinitionInModule(p_instance->module,
 																	 p_handler),
 								 "variable",
-								 MCScriptGetNameOfLocalVariableInModule(p_instance->module,
+								 OXTScriptGetNameOfLocalVariableInModule(p_instance->module,
 																		p_handler,
 																		p_index),
 								 "type",
-								 MCScriptGetTypeOfLocalVariableInModule(p_instance->module,
+								 OXTScriptGetTypeOfLocalVariableInModule(p_instance->module,
 																		p_handler,
 																		p_index),
 								 "value",
@@ -269,65 +269,65 @@ MCScriptThrowInvalidValueForLocalVariableError(MCScriptInstanceRef p_instance,
 }
 
 bool
-MCScriptThrowUnableToResolveMultiInvokeError(MCScriptInstanceRef p_instance,
-											 MCScriptDefinitionGroupDefinition *p_definition,
-											 MCProperListRef p_arguments)
+OXTScriptThrowUnableToResolveMultiInvokeError(OXTScriptInstanceRef p_instance,
+											 OXTScriptDefinitionGroupDefinition *p_definition,
+											 OXTProperListRef p_arguments)
 {
-	MCAutoListRef t_handlers;
-	if (!MCListCreateMutable(',',
+	OXTAutoListRef t_handlers;
+	if (!OXTListCreateMutable(',',
 							 &t_handlers))
 	{
 		return false;
 	}
 	
-	MCScriptDefinitionGroupDefinition *t_group;
-	t_group = static_cast<MCScriptDefinitionGroupDefinition *>(p_definition);
+	OXTScriptDefinitionGroupDefinition *t_group;
+	t_group = static_cast<OXTScriptDefinitionGroupDefinition *>(p_definition);
 	for(uindex_t i = 0; i < t_group -> handler_count; i++)
 	{
-		MCNameRef t_name;
-		t_name = MCScriptGetNameOfDefinitionInModule(p_instance->module,
+		OXTNameRef t_name;
+		t_name = OXTScriptGetNameOfDefinitionInModule(p_instance->module,
 													 p_instance->module->definitions[t_group->handlers[i]]);
-		if (!MCListAppend(*t_handlers,
+		if (!OXTListAppend(*t_handlers,
 						  t_name))
 		{
 			return false;
 		}
 	}
 	
-	MCAutoListRef t_types;
-	if (!MCListCreateMutable(',',
+	OXTAutoListRef t_types;
+	if (!OXTListCreateMutable(',',
 							 &t_types))
 	{
 		return false;
 	}
 	
-	for(uindex_t i = 0; i < MCProperListGetLength(p_arguments); i++)
+	for(uindex_t i = 0; i < OXTProperListGetLength(p_arguments); i++)
 	{
-		MCTypeInfoRef t_type;
-		t_type = MCValueGetTypeInfo(MCProperListFetchElementAtIndex(p_arguments,
+		OXTTypeInfoRef t_type;
+		t_type = OXTValueGetTypeInfo(OXTProperListFetchElementAtIndex(p_arguments,
 																	i));
 		
-		MCAutoStringRef t_type_name;
-		if (!MCValueCopyDescription(t_type,
+		OXTAutoStringRef t_type_name;
+		if (!OXTValueCopyDescription(t_type,
 									&t_type_name))
 		{
 			return false;
 		}
 		
-		if (!MCListAppend(*t_types, *t_type_name))
+		if (!OXTListAppend(*t_types, *t_type_name))
 		{
 			return false;
 		}
 	}
 	
-	MCAutoStringRef t_handler_list, t_type_list;
-	if (!MCListCopyAsString(*t_handlers, &t_handler_list) ||
-		!MCListCopyAsString(*t_types, &t_type_list))
+	OXTAutoStringRef t_handler_list, t_type_list;
+	if (!OXTListCopyAsString(*t_handlers, &t_handler_list) ||
+		!OXTListCopyAsString(*t_types, &t_type_list))
 	{
 		return false;
 	}
 	
-	return MCErrorCreateAndThrow(kMCScriptNoMatchingHandlerErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptNoMatchingHandlerErrorTypeInfo,
 								 "handlers",
 								 *t_handler_list,
 								 "types",
@@ -336,114 +336,114 @@ MCScriptThrowUnableToResolveMultiInvokeError(MCScriptInstanceRef p_instance,
 }
 
 bool
-MCScriptThrowUnableToResolveForeignHandlerError(MCScriptInstanceRef p_instance,
-												MCScriptForeignHandlerDefinition *p_definition)
+OXTScriptThrowUnableToResolveForeignHandlerError(OXTScriptInstanceRef p_instance,
+												OXTScriptForeignHandlerDefinition *p_definition)
 {
-	return MCErrorCreateAndThrow(kMCScriptForeignHandlerBindingErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTScriptForeignHandlerBindingErrorTypeInfo,
 								 "module",
 								 p_instance->module->name,
 								 "handler",
-								 MCScriptGetNameOfDefinitionInModule(p_instance->module,
+								 OXTScriptGetNameOfDefinitionInModule(p_instance->module,
 																	 p_definition),
 								 nil);
 }
 
 bool
-MCScriptThrowUnknownForeignLanguageError(void)
+OXTScriptThrowUnknownForeignLanguageError(void)
 {
-	return MCErrorCreateAndThrow(kMCGenericErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo,
 								 "reason",
-								 MCSTR("unknown language"),
+								 OXTSTR("unknown language"),
 								 nil);
 }
 
 bool
-MCScriptThrowUnknownForeignCallingConventionError(void)
+OXTScriptThrowUnknownForeignCallingConventionError(void)
 {
-	return MCErrorCreateAndThrow(kMCGenericErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo,
 								 "reason",
-								 MCSTR("unknown calling convention"),
+								 OXTSTR("unknown calling convention"),
 								 nil);
 }
 
 bool
-MCScriptThrowMissingFunctionInForeignBindingError(void)
+OXTScriptThrowMissingFunctionInForeignBindingError(void)
 {
-	return MCErrorCreateAndThrow(kMCGenericErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo,
 								 "reason",
-								 MCSTR("no function specified in binding string"),
+								 OXTSTR("no function specified in binding string"),
 								 nil);
 }
 
 bool
-MCScriptThrowUnableToLoadForiegnLibraryError(MCStringRef p_library)
+OXTScriptThrowUnableToLoadForiegnLibraryError(OXTStringRef p_library)
 {
 	/* The loader (the engine, or libfoundation) throws the system's reason
 	 * when it has one, so that it can be added here. */
-	MCAutoErrorRef t_cause;
-	if (MCErrorCatch(&t_cause) &&
-		!MCStringIsEmpty(MCErrorGetMessage(*t_cause)))
+	OXTAutoErrorRef t_cause;
+	if (OXTErrorCatch(&t_cause) &&
+		!OXTStringIsEmpty(OXTErrorGetMessage(*t_cause)))
 	{
-		return MCErrorThrowGenericWithMessage(MCSTR("unable to load foreign library '%{library}': %{reason}"),
+		return OXTErrorThrowGenericWithMessage(OXTSTR("unable to load foreign library '%{library}': %{reason}"),
 											  "library", p_library,
-											  "reason", MCErrorGetMessage(*t_cause),
+											  "reason", OXTErrorGetMessage(*t_cause),
 											  nil);
 	}
 	
-	return MCErrorThrowGenericWithMessage(MCSTR("unable to load foreign library '%{library}'"),
+	return OXTErrorThrowGenericWithMessage(OXTSTR("unable to load foreign library '%{library}'"),
 										  "library", p_library,
 										  nil);
 }
 
 bool
-MCScriptThrowUnknownThreadAffinityError(void)
+OXTScriptThrowUnknownThreadAffinityError(void)
 {
-    return MCErrorCreateAndThrow(kMCGenericErrorTypeInfo,
+    return OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo,
                                  "reason",
-                                 MCSTR("unknown thread affinity specified in binding string"),
+                                 OXTSTR("unknown thread affinity specified in binding string"),
                                  nil);
 }
 
 bool
-MCScriptThrowJavaBindingNotSupported(void)
+OXTScriptThrowJavaBindingNotSupported(void)
 {
-	return MCErrorCreateAndThrow(kMCGenericErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo,
 								 "reason",
-								 MCSTR("java binding not supported on this platform"),
+								 OXTSTR("java binding not supported on this platform"),
 								 nil);
 }
 
 bool
-MCScriptThrowForeignExceptionError(MCStringRef p_reason)
+OXTScriptThrowForeignExceptionError(OXTStringRef p_reason)
 {
-    return MCErrorCreateAndThrow(kMCGenericErrorTypeInfo,
+    return OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo,
                                  "reason",
                                  p_reason,
                                  nil);
 }
 
 bool
-MCScriptThrowObjCBindingNotSupported(void)
+OXTScriptThrowObjCBindingNotSupported(void)
 {
-	return MCErrorCreateAndThrow(kMCGenericErrorTypeInfo,
+	return OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo,
 								 "reason",
-								 MCSTR("objc binding not supported on this platform"),
+								 OXTSTR("objc binding not supported on this platform"),
 								 nil);
 }
 
 bool
-MCScriptCreateErrorExpectedError(MCErrorRef& r_error)
+OXTScriptCreateErrorExpectedError(OXTErrorRef& r_error)
 {
-	return MCErrorCreateS(r_error,
-						  kMCGenericErrorTypeInfo,
+	return OXTErrorCreateS(r_error,
+						  kOXTGenericErrorTypeInfo,
 						  "reason",
-						  MCSTR("error propagated without error object"),
+						  OXTSTR("error propagated without error object"),
 						  nil);
 }
 
-bool MCScriptThrowCannotSetReadOnlyPropertyError(MCScriptInstanceRef p_instance, MCNameRef p_property)
+bool OXTScriptThrowCannotSetReadOnlyPropertyError(OXTScriptInstanceRef p_instance, OXTNameRef p_property)
 {
-    return MCErrorCreateAndThrow(kMCScriptCannotSetReadOnlyPropertyErrorTypeInfo,
+    return OXTErrorCreateAndThrow(kOXTScriptCannotSetReadOnlyPropertyErrorTypeInfo,
                                  "module",
                                  p_instance -> module -> name,
                                  "property",

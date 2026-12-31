@@ -19,7 +19,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 //
-// MCGraphic class declarations
+// OXTGraphic class declarations
 //
 #ifndef	GRAPHIC_H
 #define	GRAPHIC_H
@@ -40,19 +40,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 enum
 {
-	kMCFillRuleNone,
-	kMCFillRuleNonZero,
-	kMCFillRuleEvenOdd
+	kOXTFillRuleNone,
+	kOXTFillRuleNonZero,
+	kOXTFillRuleEvenOdd
 };
 
-typedef MCObjectProxy<MCGraphic>::Handle MCGraphicHandle;
+typedef OXTObjectProxy<OXTGraphic>::Handle OXTGraphicHandle;
 
-class MCGraphic : public MCControl, public MCMixinObjectHandle<MCGraphic>
+class OXTGraphic : public OXTControl, public OXTMixinObjectHandle<OXTGraphic>
 {
 public:
     
     enum { kObjectType = CT_GRAPHIC };
-    using MCMixinObjectHandle<MCGraphic>::GetHandle;
+    using OXTMixinObjectHandle<OXTGraphic>::GetHandle;
     
 private:
     
@@ -69,17 +69,17 @@ private:
 	uint2 nmarkerpoints;
 	uint2 markerlsize;
 	uint1 *dashes;
-	MCPoint *points;
-	MCPoint *realpoints;
-	MCPoint *markerpoints;
-	MCPoint *oldpoints;
-	MCRectangle oldrect;
-	MCRectangle minrect;
-	MCStringRef label;
+	OXTPoint *points;
+	OXTPoint *realpoints;
+	OXTPoint *markerpoints;
+	OXTPoint *oldpoints;
+	OXTRectangle oldrect;
+	OXTRectangle minrect;
+	OXTStringRef label;
 
-	MCGradientFill *m_fill_gradient;
-	MCGradientFill *m_stroke_gradient;
-	MCEditTool *m_edit_tool;
+	OXTGradientFill *m_fill_gradient;
+	OXTGradientFill *m_stroke_gradient;
+	OXTEditTool *m_edit_tool;
 	real4 m_stroke_miter_limit;
 
 	// OXT-Beyond: true from the first point of a polygon that is drawn by hand
@@ -89,25 +89,25 @@ private:
 	void releasepointer();
 	bool setnumpoints(uint2 p_count);
 	void deleteoldpoints();
-	void deletegradient(MCEditMode p_mode);
+	void deletegradient(OXTEditMode p_mode);
 
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
 public:
-	MCGraphic();
-	MCGraphic(const MCGraphic &sref);
-	virtual ~MCGraphic();
+	OXTGraphic();
+	OXTGraphic(const OXTGraphic &sref);
+	virtual ~OXTGraphic();
 
 	void initialise(void);
 	void finalise(void);
 
-	// virtual functions from MCObject
+	// virtual functions from OXTObject
 	virtual Chunk_term gettype() const;
 	virtual const char *gettypestring();
 
-	virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+	virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
     
-    virtual bool visit_self(MCObjectVisitor *p_visitor);
+    virtual bool visit_self(OXTObjectVisitor *p_visitor);
     
 	virtual Boolean mfocus(int2 x, int2 y);
 	virtual Boolean mdown(uint2 which);
@@ -116,61 +116,61 @@ public:
 	virtual Boolean doubleup(uint2 which);
 	virtual void letgo(bool p_send_mouse_up, bool p_release);
 	virtual void close();
-	virtual void applyrect(const MCRectangle &nrect);
+	virtual void applyrect(const OXTRectangle &nrect);
 
 	// MW-2011-11-23: [[ Array Chunk Props ]] Add 'effective' param to arrayprop access.
-	// virtual functions from MCControl
+	// virtual functions from OXTControl
 	IO_stat load(IO_handle stream, uint32_t version);
-	IO_stat extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length);
+	IO_stat extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length);
 	IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
-	IO_stat extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
+	IO_stat extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
 	virtual bool savesasunicode(uint32_t p_version);
 
-	virtual MCControl *clone(Boolean attach, Object_pos p, bool invisible);
+	virtual OXTControl *clone(Boolean attach, Object_pos p, bool invisible);
 
 	// MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-	virtual void draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite);
+	virtual void draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated, bool p_sprite);
     
     /* The drawselection method of the graphic renders any editMode decorations
      * which have been requested. */
-    virtual void drawselection(MCDC *dc, const MCRectangle& dirty);
+    virtual void drawselection(OXTDC *dc, const OXTRectangle& dirty);
 	virtual void dirtyhandles(void);
 
-	virtual Boolean maskrect(const MCRectangle &srect);
+	virtual Boolean maskrect(const OXTRectangle &srect);
 	virtual void fliph();
 	virtual void flipv();
-	// MCGraphic functions
+	// OXTGraphic functions
 	uint2 get_arrow_size();
-	void draw_arrow(MCDC *dc, MCPoint &p1, MCPoint &p2);
-	void draw_lines(MCDC *dc, MCPoint *pts, uint2 npts);
-	void fill_polygons(MCDC *dc, MCPoint *pts, uint2 npts);
-	void compute_extents(MCPoint *pts, uint2 npts, int2 &minx, int2 &miny,
+	void draw_arrow(OXTDC *dc, OXTPoint &p1, OXTPoint &p2);
+	void draw_lines(OXTDC *dc, OXTPoint *pts, uint2 npts);
+	void fill_polygons(OXTDC *dc, OXTPoint *pts, uint2 npts);
+	void compute_extents(OXTPoint *pts, uint2 npts, int2 &minx, int2 &miny,
 	                     int2 &maxx, int2 &maxy);
-	MCRectangle expand_minrect(const MCRectangle &trect);
-	MCRectangle reduce_minrect(const MCRectangle &trect);
+	OXTRectangle expand_minrect(const OXTRectangle &trect);
+	OXTRectangle reduce_minrect(const OXTRectangle &trect);
 	void compute_minrect();
 	void delpoints();
-	bool closepolygon(MCPoint *&pts, uint2 &npts);
-	MCStringRef getlabeltext();
-	void drawlabel(MCDC *dc, int2 sx, int sy, uint2 twidth, const MCRectangle &srect, const MCStringRef& s, uint2 fstyle);
+	bool closepolygon(OXTPoint *&pts, uint2 &npts);
+	OXTStringRef getlabeltext();
+	void drawlabel(OXTDC *dc, int2 sx, int sy, uint2 twidth, const OXTRectangle &srect, const OXTStringRef& s, uint2 fstyle);
 
-	MCGradientFill *getgradient();
+	OXTGradientFill *getgradient();
 	// OXT-Beyond: the gradient that an editMode edits, or NULL when the graphic
 	// has none
-	MCGradientFill *geteditedgradient(MCEditMode p_mode);
-	MCPoint *getpoints();
+	OXTGradientFill *geteditedgradient(OXTEditMode p_mode);
+	OXTPoint *getpoints();
 	uint2 getnumpoints();
 	void setpoint(uint4 i, int2 x, int2 y, bool redraw = true);
-	MCRectangle getminrect();
+	OXTRectangle getminrect();
 	// OXT-Beyond: the smallest size a drag of a handle leaves the graphic
-	// when the drag ends (MCControl::end): false when it needs none (no
+	// when the drag ends (OXTControl::end): false when it needs none (no
 	// line)
-	virtual bool getminresize(MCRectangle &r_min);
+	virtual bool getminresize(OXTRectangle &r_min);
 	// OXT-Beyond: whether a part of the graphic's rect is all on its fill
 	// (r_filled), or on nothing that it draws; false when it is neither
-	// (object.cpp, MCObjectGetUnderlay)
-	bool getfillon(const MCRectangle &p_part, bool &r_filled);
-	void setgradientrect(MCGradientFill *p_gradient, const MCRectangle &nrect);
+	// (object.cpp, OXTObjectGetUnderlay)
+	bool getfillon(const OXTRectangle &p_part, bool &r_filled);
+	void setgradientrect(OXTGradientFill *p_gradient, const OXTRectangle &nrect);
 
 	uint2 getjoinstyle();
 	void setjoinstyle(uint2 p_style);
@@ -181,101 +181,101 @@ public:
     
     ///////////////
     
-	bool get_points_for_rect(MCPoint* &r_points, uindex_t &r_point_count);
-	bool get_points_for_roundrect(MCPoint* &r_points, uindex_t &r_point_count);
-	bool get_points_for_regular_polygon(MCPoint *&r_points, uindex_t &r_point_count);
-	bool get_points_for_oval(MCPoint* &r_points, uindex_t &r_point_count);
+	bool get_points_for_rect(OXTPoint* &r_points, uindex_t &r_point_count);
+	bool get_points_for_roundrect(OXTPoint* &r_points, uindex_t &r_point_count);
+	bool get_points_for_regular_polygon(OXTPoint *&r_points, uindex_t &r_point_count);
+	bool get_points_for_oval(OXTPoint* &r_points, uindex_t &r_point_count);
 	
 	////////// PROPERTY SUPPORT METHODS
 
-	void Redraw(MCRectangle drect);
+	void Redraw(OXTRectangle drect);
 	void Redraw(void);
 
-	void DoGetLabel(MCExecContext& ctxt, bool to_unicode, bool effective, MCStringRef r_string);
-	void DoSetLabel(MCExecContext& ctxt, bool to_unicode, MCStringRef p_label);
+	void DoGetLabel(OXTExecContext& ctxt, bool to_unicode, bool effective, OXTStringRef r_string);
+	void DoSetLabel(OXTExecContext& ctxt, bool to_unicode, OXTStringRef p_label);
     
-    void DoGetGradientFill(MCExecContext& ctxt, MCGradientFill*& p_fill, MCNameRef p_prop, MCExecValue& r_value);
-    void DoSetGradientFill(MCExecContext& ctxt, MCGradientFill*& p_fill, Draw_index p_di, MCNameRef p_prop, MCExecValue p_value);
+    void DoGetGradientFill(OXTExecContext& ctxt, OXTGradientFill*& p_fill, OXTNameRef p_prop, OXTExecValue& r_value);
+    void DoSetGradientFill(OXTExecContext& ctxt, OXTGradientFill*& p_fill, Draw_index p_di, OXTNameRef p_prop, OXTExecValue p_value);
     
-    void DoCopyPoints(MCExecContext& ctxt, uindex_t p_count, MCPoint* p_points, uindex_t& r_count, MCPoint*& r_points);
+    void DoCopyPoints(OXTExecContext& ctxt, uindex_t p_count, OXTPoint* p_points, uindex_t& r_count, OXTPoint*& r_points);
     
-    void SetPointsCommon(MCExecContext& ctxt, uindex_t p_count, MCPoint* p_points, bool p_is_relative);
+    void SetPointsCommon(OXTExecContext& ctxt, uindex_t p_count, OXTPoint* p_points, bool p_is_relative);
 
 	////////// PROPERTY ACCESSORS
 
-	void GetAntiAliased(MCExecContext& ctxt, bool& r_setting);
-	void SetAntiAliased(MCExecContext& ctxt, bool setting);
-	void GetFillRule(MCExecContext& ctxt, intenum_t& r_rule);
-	void SetFillRule(MCExecContext& ctxt, intenum_t rule);
-	void GetEditMode(MCExecContext& ctxt, intenum_t& r_mode);
-	void SetEditMode(MCExecContext& ctxt, intenum_t mode);
-	void GetCapStyle(MCExecContext& ctxt, intenum_t& r_style);
-	void SetCapStyle(MCExecContext& ctxt, intenum_t style);
-	void GetJoinStyle(MCExecContext& ctxt, intenum_t& r_style);
-	void SetJoinStyle(MCExecContext& ctxt, intenum_t style);
-	void GetMiterLimit(MCExecContext& ctxt, double& r_limit);
-	void SetMiterLimit(MCExecContext& ctxt, double limit);
-	void GetLineSize(MCExecContext& ctxt, integer_t& r_size);
-	void SetLineSize(MCExecContext& ctxt, integer_t size);
-	void GetPolySides(MCExecContext& ctxt, integer_t& r_sides);
-	void SetPolySides(MCExecContext& ctxt, integer_t p_sides);
-	void GetAngle(MCExecContext& ctxt, integer_t& r_angle);
-	void SetAngle(MCExecContext& ctxt, integer_t p_angle);
-	void GetStartAngle(MCExecContext& ctxt, integer_t& r_angle);
-	void SetStartAngle(MCExecContext& ctxt, integer_t p_angle);
-	void GetArcAngle(MCExecContext& ctxt, integer_t& r_angle);
-	void SetArcAngle(MCExecContext& ctxt, integer_t p_angle);
-	void GetRoundRadius(MCExecContext& ctxt, integer_t& r_radius);
-	void SetRoundRadius(MCExecContext& ctxt, integer_t radius);
-	void GetArrowSize(MCExecContext& ctxt, integer_t& r_size);
-	void SetArrowSize(MCExecContext& ctxt, integer_t size);
-	void GetStartArrow(MCExecContext& ctxt, bool& r_setting);
-	void SetStartArrow(MCExecContext& ctxt, bool setting);
-	void GetEndArrow(MCExecContext& ctxt, bool& r_setting);
-	void SetEndArrow(MCExecContext& ctxt, bool setting);
-	void GetMarkerLineSize(MCExecContext& ctxt, integer_t& r_size);
-	void SetMarkerLineSize(MCExecContext& ctxt, integer_t size);
-	void GetMarkerDrawn(MCExecContext& ctxt, bool& r_setting);
-	void SetMarkerDrawn(MCExecContext& ctxt, bool setting);
-	void GetMarkerOpaque(MCExecContext& ctxt, bool& r_setting);
-	void SetMarkerOpaque(MCExecContext& ctxt, bool setting);
-	void GetRoundEnds(MCExecContext& ctxt, bool& r_setting);
-	void SetRoundEnds(MCExecContext& ctxt, bool setting);
-	void GetDontResize(MCExecContext& ctxt, bool& r_setting);
-	void SetDontResize(MCExecContext& ctxt, bool setting);
-	void GetStyle(MCExecContext& ctxt, intenum_t& r_style);
-	void SetStyle(MCExecContext& ctxt, intenum_t p_style);
-	void GetShowName(MCExecContext& ctxt, bool& r_setting);
-	void SetShowName(MCExecContext& ctxt, bool setting);
-	void GetLabel(MCExecContext& ctxt, MCStringRef& r_label);
-	void SetLabel(MCExecContext& ctxt, MCStringRef p_label);
-	void GetEffectiveLabel(MCExecContext& ctxt, MCStringRef& r_label);
-	void GetUnicodeLabel(MCExecContext& ctxt, MCDataRef& r_label);
-	void SetUnicodeLabel(MCExecContext& ctxt, MCDataRef p_label);
-	void GetEffectiveUnicodeLabel(MCExecContext& ctxt, MCDataRef& r_label);
-	void GetFilled(MCExecContext& ctxt, bool& r_setting);
-	void SetFilled(MCExecContext& ctxt, bool setting);
+	void GetAntiAliased(OXTExecContext& ctxt, bool& r_setting);
+	void SetAntiAliased(OXTExecContext& ctxt, bool setting);
+	void GetFillRule(OXTExecContext& ctxt, intenum_t& r_rule);
+	void SetFillRule(OXTExecContext& ctxt, intenum_t rule);
+	void GetEditMode(OXTExecContext& ctxt, intenum_t& r_mode);
+	void SetEditMode(OXTExecContext& ctxt, intenum_t mode);
+	void GetCapStyle(OXTExecContext& ctxt, intenum_t& r_style);
+	void SetCapStyle(OXTExecContext& ctxt, intenum_t style);
+	void GetJoinStyle(OXTExecContext& ctxt, intenum_t& r_style);
+	void SetJoinStyle(OXTExecContext& ctxt, intenum_t style);
+	void GetMiterLimit(OXTExecContext& ctxt, double& r_limit);
+	void SetMiterLimit(OXTExecContext& ctxt, double limit);
+	void GetLineSize(OXTExecContext& ctxt, integer_t& r_size);
+	void SetLineSize(OXTExecContext& ctxt, integer_t size);
+	void GetPolySides(OXTExecContext& ctxt, integer_t& r_sides);
+	void SetPolySides(OXTExecContext& ctxt, integer_t p_sides);
+	void GetAngle(OXTExecContext& ctxt, integer_t& r_angle);
+	void SetAngle(OXTExecContext& ctxt, integer_t p_angle);
+	void GetStartAngle(OXTExecContext& ctxt, integer_t& r_angle);
+	void SetStartAngle(OXTExecContext& ctxt, integer_t p_angle);
+	void GetArcAngle(OXTExecContext& ctxt, integer_t& r_angle);
+	void SetArcAngle(OXTExecContext& ctxt, integer_t p_angle);
+	void GetRoundRadius(OXTExecContext& ctxt, integer_t& r_radius);
+	void SetRoundRadius(OXTExecContext& ctxt, integer_t radius);
+	void GetArrowSize(OXTExecContext& ctxt, integer_t& r_size);
+	void SetArrowSize(OXTExecContext& ctxt, integer_t size);
+	void GetStartArrow(OXTExecContext& ctxt, bool& r_setting);
+	void SetStartArrow(OXTExecContext& ctxt, bool setting);
+	void GetEndArrow(OXTExecContext& ctxt, bool& r_setting);
+	void SetEndArrow(OXTExecContext& ctxt, bool setting);
+	void GetMarkerLineSize(OXTExecContext& ctxt, integer_t& r_size);
+	void SetMarkerLineSize(OXTExecContext& ctxt, integer_t size);
+	void GetMarkerDrawn(OXTExecContext& ctxt, bool& r_setting);
+	void SetMarkerDrawn(OXTExecContext& ctxt, bool setting);
+	void GetMarkerOpaque(OXTExecContext& ctxt, bool& r_setting);
+	void SetMarkerOpaque(OXTExecContext& ctxt, bool setting);
+	void GetRoundEnds(OXTExecContext& ctxt, bool& r_setting);
+	void SetRoundEnds(OXTExecContext& ctxt, bool setting);
+	void GetDontResize(OXTExecContext& ctxt, bool& r_setting);
+	void SetDontResize(OXTExecContext& ctxt, bool setting);
+	void GetStyle(OXTExecContext& ctxt, intenum_t& r_style);
+	void SetStyle(OXTExecContext& ctxt, intenum_t p_style);
+	void GetShowName(OXTExecContext& ctxt, bool& r_setting);
+	void SetShowName(OXTExecContext& ctxt, bool setting);
+	void GetLabel(OXTExecContext& ctxt, OXTStringRef& r_label);
+	void SetLabel(OXTExecContext& ctxt, OXTStringRef p_label);
+	void GetEffectiveLabel(OXTExecContext& ctxt, OXTStringRef& r_label);
+	void GetUnicodeLabel(OXTExecContext& ctxt, OXTDataRef& r_label);
+	void SetUnicodeLabel(OXTExecContext& ctxt, OXTDataRef p_label);
+	void GetEffectiveUnicodeLabel(OXTExecContext& ctxt, OXTDataRef& r_label);
+	void GetFilled(OXTExecContext& ctxt, bool& r_setting);
+	void SetFilled(OXTExecContext& ctxt, bool setting);
     
-    void GetGradientFillProperty(MCExecContext& ctxt, MCNameRef p_prop, MCExecValue& r_value);
-    void SetGradientFillProperty(MCExecContext& ctxt, MCNameRef p_prop, MCExecValue p_value);
-    void GetGradientStrokeProperty(MCExecContext& ctxt, MCNameRef p_prop, MCExecValue& r_value);
-    void SetGradientStrokeProperty(MCExecContext& ctxt, MCNameRef p_prop, MCExecValue p_value);
+    void GetGradientFillProperty(OXTExecContext& ctxt, OXTNameRef p_prop, OXTExecValue& r_value);
+    void SetGradientFillProperty(OXTExecContext& ctxt, OXTNameRef p_prop, OXTExecValue p_value);
+    void GetGradientStrokeProperty(OXTExecContext& ctxt, OXTNameRef p_prop, OXTExecValue& r_value);
+    void SetGradientStrokeProperty(OXTExecContext& ctxt, OXTNameRef p_prop, OXTExecValue p_value);
     
-    void GetMarkerPoints(MCExecContext& ctxt, uindex_t& r_count, MCPoint*& r_points);
-    void SetMarkerPoints(MCExecContext& ctxt, uindex_t p_count, MCPoint* p_points);
-    void GetDashes(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_points);
-    void SetDashes(MCExecContext& ctxt, uindex_t p_count, uinteger_t* p_points);
-    void GetPoints(MCExecContext& ctxt, uindex_t& r_count, MCPoint*& r_points);
-    void SetPoints(MCExecContext& ctxt, uindex_t p_count, MCPoint* p_points);
-    void GetRelativePoints(MCExecContext& ctxt, uindex_t& r_count, MCPoint*& r_points);
-    void SetRelativePoints(MCExecContext& ctxt, uindex_t p_count, MCPoint* p_points);
+    void GetMarkerPoints(OXTExecContext& ctxt, uindex_t& r_count, OXTPoint*& r_points);
+    void SetMarkerPoints(OXTExecContext& ctxt, uindex_t p_count, OXTPoint* p_points);
+    void GetDashes(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_points);
+    void SetDashes(OXTExecContext& ctxt, uindex_t p_count, uinteger_t* p_points);
+    void GetPoints(OXTExecContext& ctxt, uindex_t& r_count, OXTPoint*& r_points);
+    void SetPoints(OXTExecContext& ctxt, uindex_t p_count, OXTPoint* p_points);
+    void GetRelativePoints(OXTExecContext& ctxt, uindex_t& r_count, OXTPoint*& r_points);
+    void SetRelativePoints(OXTExecContext& ctxt, uindex_t p_count, OXTPoint* p_points);
     // SN-2014-06-24: [[ rect_points ]] allow effective [relative] points as read-only
-    void GetEffectivePoints(MCExecContext& ctxt, uindex_t &p_count, MCPoint*& r_points);
-    void GetEffectiveRelativePoints(MCExecContext& ctxt, uindex_t& r_count, MCPoint*& r_points);
+    void GetEffectivePoints(OXTExecContext& ctxt, uindex_t &p_count, OXTPoint*& r_points);
+    void GetEffectiveRelativePoints(OXTExecContext& ctxt, uindex_t& r_count, OXTPoint*& r_points);
     
-    virtual void SetForeColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetBackColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-    virtual void SetForePattern(MCExecContext& ctxt, uinteger_t* pattern);
-    virtual void SetBackPattern(MCExecContext& ctxt, uinteger_t* pattern);
+    virtual void SetForeColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetBackColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+    virtual void SetForePattern(OXTExecContext& ctxt, uinteger_t* pattern);
+    virtual void SetBackPattern(OXTExecContext& ctxt, uinteger_t* pattern);
 };
 #endif

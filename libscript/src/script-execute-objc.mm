@@ -25,7 +25,7 @@
 
 #include "script-execute.hpp"
 
-bool MCScriptCallObjCCatchingErrors(ffi_cif *p_cif, void (*p_function)(), void *p_result_ptr, void **p_arg_ptrs)
+bool OXTScriptCallObjCCatchingErrors(ffi_cif *p_cif, void (*p_function)(), void *p_result_ptr, void **p_arg_ptrs)
 {
     @try
     {
@@ -34,13 +34,13 @@ bool MCScriptCallObjCCatchingErrors(ffi_cif *p_cif, void (*p_function)(), void *
     }
     @catch (NSException *exception)
     {
-        MCAutoStringRef t_reason;
-        if (!MCStringCreateWithCFStringRef((CFStringRef)[exception reason], &t_reason))
+        OXTAutoStringRef t_reason;
+        if (!OXTStringCreateWithCFStringRef((CFStringRef)[exception reason], &t_reason))
         {
             return false;
         }
         
-        return MCScriptThrowForeignExceptionError(*t_reason);
+        return OXTScriptThrowForeignExceptionError(*t_reason);
     }
     
     return false;

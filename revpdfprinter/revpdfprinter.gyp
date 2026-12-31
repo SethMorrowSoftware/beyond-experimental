@@ -85,7 +85,7 @@
 			
 			'variables':
 			{
-				'ios_external_symbols': [ '_MCCustomPrinterCreate' ],
+				'ios_external_symbols': [ '_OXTCustomPrinterCreate' ],
 			},
 			
 			'all_dependent_settings':

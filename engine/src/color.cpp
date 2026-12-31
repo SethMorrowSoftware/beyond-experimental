@@ -23,15 +23,15 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCColorVector3 MCColorVector3ScalarMultiply(const MCColorVector3 &p_vector, MCGFloat p_scalar)
+OXTColorVector3 OXTColorVector3ScalarMultiply(const OXTColorVector3 &p_vector, OXTGFloat p_scalar)
 {
-	return MCColorVector3Make(p_vector.x * p_scalar, p_vector.y * p_scalar, p_vector.z * p_scalar);
+	return OXTColorVector3Make(p_vector.x * p_scalar, p_vector.y * p_scalar, p_vector.z * p_scalar);
 }
 
-void MCColorMatrix3x3Set(MCColorMatrix3x3 &x_matrix,
-						 MCGFloat a, MCGFloat b, MCGFloat c,
-						 MCGFloat d, MCGFloat e, MCGFloat f,
-						 MCGFloat g, MCGFloat h, MCGFloat i)
+void OXTColorMatrix3x3Set(OXTColorMatrix3x3 &x_matrix,
+						 OXTGFloat a, OXTGFloat b, OXTGFloat c,
+						 OXTGFloat d, OXTGFloat e, OXTGFloat f,
+						 OXTGFloat g, OXTGFloat h, OXTGFloat i)
 {
 	x_matrix.m[0][0] = a;
 	x_matrix.m[1][0] = b;
@@ -44,25 +44,25 @@ void MCColorMatrix3x3Set(MCColorMatrix3x3 &x_matrix,
 	x_matrix.m[2][2] = i;
 }
 
-void MCColorMatrix3x3Copy(const MCColorMatrix3x3 &p_matrix, MCColorMatrix3x3 &r_copy)
+void OXTColorMatrix3x3Copy(const OXTColorMatrix3x3 &p_matrix, OXTColorMatrix3x3 &r_copy)
 {
-	MCMemoryCopy(&r_copy, &p_matrix, sizeof(MCColorMatrix3x3));
+	OXTMemoryCopy(&r_copy, &p_matrix, sizeof(OXTColorMatrix3x3));
 }
 
-bool MCColorMatrix3x3Inverse(const MCColorMatrix3x3 &p_matrix, MCColorMatrix3x3 &r_inverse)
+bool OXTColorMatrix3x3Inverse(const OXTColorMatrix3x3 &p_matrix, OXTColorMatrix3x3 &r_inverse)
 {
-	MCGFloat a, b, c;
+	OXTGFloat a, b, c;
 	a = p_matrix.m[1][1] * p_matrix.m[2][2] - p_matrix.m[1][2] * p_matrix.m[2][1];
 	b = p_matrix.m[1][2] * p_matrix.m[2][0] - p_matrix.m[1][0] * p_matrix.m[2][2];
 	c = p_matrix.m[1][0] * p_matrix.m[2][1] - p_matrix.m[1][1] * p_matrix.m[2][0];
 	
-	MCGFloat t_det;
+	OXTGFloat t_det;
 	t_det = p_matrix.m[0][0] * a + p_matrix.m[0][1] * b + p_matrix.m[0][2] * c;
 	
 	if (t_det == 0.0)
 		return false;
 	
-	MCGFloat t_inv_det;
+	OXTGFloat t_inv_det;
 	t_inv_det = 1.0 / t_det;
 	
 	r_inverse.m[0][0] = t_inv_det * a;
@@ -78,41 +78,41 @@ bool MCColorMatrix3x3Inverse(const MCColorMatrix3x3 &p_matrix, MCColorMatrix3x3 
 	return true;
 }
 
-MCColorVector3 MCColorMatrix3x3MultiplyVector(const MCColorMatrix3x3 &p_matrix, const MCColorVector3 &p_vector)
+OXTColorVector3 OXTColorMatrix3x3MultiplyVector(const OXTColorMatrix3x3 &p_matrix, const OXTColorVector3 &p_vector)
 {
-	return MCColorVector3Make(p_matrix.m[0][0] * p_vector.x + p_matrix.m[0][1] * p_vector.y + p_matrix.m[0][2] * p_vector.z,
+	return OXTColorVector3Make(p_matrix.m[0][0] * p_vector.x + p_matrix.m[0][1] * p_vector.y + p_matrix.m[0][2] * p_vector.z,
 						  p_matrix.m[1][0] * p_vector.x + p_matrix.m[1][1] * p_vector.y + p_matrix.m[1][2] * p_vector.z,
 						  p_matrix.m[2][0] * p_vector.x + p_matrix.m[2][1] * p_vector.y + p_matrix.m[2][2] * p_vector.z);
 }
 
-MCColorVector3 xy_to_xyz(const MCColorVector2 &p_xy)
+OXTColorVector3 xy_to_xyz(const OXTColorVector2 &p_xy)
 {
-	return MCColorVector3Make(p_xy.x, p_xy.y, 1.0 - (p_xy.x + p_xy.y));
+	return OXTColorVector3Make(p_xy.x, p_xy.y, 1.0 - (p_xy.x + p_xy.y));
 }
 
-bool MCColorTransformLinearRGBToXYZ(const MCColorVector2 &p_white, const MCColorVector2 &p_red, const MCColorVector2 &p_green, const MCColorVector2 &p_blue,
-									MCColorVector3 &r_white, MCColorMatrix3x3 &r_matrix)
+bool OXTColorTransformLinearRGBToXYZ(const OXTColorVector2 &p_white, const OXTColorVector2 &p_red, const OXTColorVector2 &p_green, const OXTColorVector2 &p_blue,
+									OXTColorVector3 &r_white, OXTColorMatrix3x3 &r_matrix)
 {
-	MCColorVector3 t_r, t_g, t_b, t_w;
+	OXTColorVector3 t_r, t_g, t_b, t_w;
 	t_r = xy_to_xyz(p_red);
 	t_g = xy_to_xyz(p_green);
 	t_b = xy_to_xyz(p_blue);
 	
 	t_w = xy_to_xyz(p_white);
-	t_w = MCColorVector3ScalarMultiply(t_w, 1.0 / t_w.y);
+	t_w = OXTColorVector3ScalarMultiply(t_w, 1.0 / t_w.y);
 	
-	MCColorMatrix3x3 t_matrix;
-	MCColorMatrix3x3Set(t_matrix,
+	OXTColorMatrix3x3 t_matrix;
+	OXTColorMatrix3x3Set(t_matrix,
 					t_r.x, t_r.y, t_r.z,
 					t_g.x, t_g.y, t_g.z,
 					t_b.x, t_b.y, t_b.z);
 	
-	MCColorMatrix3x3 t_inverse;
-	if (!MCColorMatrix3x3Inverse(t_matrix, t_inverse))
+	OXTColorMatrix3x3 t_inverse;
+	if (!OXTColorMatrix3x3Inverse(t_matrix, t_inverse))
 		return false;
 	
-	MCColorVector3 t_scale;
-	t_scale = MCColorMatrix3x3MultiplyVector(t_inverse, t_w);
+	OXTColorVector3 t_scale;
+	t_scale = OXTColorMatrix3x3MultiplyVector(t_inverse, t_w);
 	
 	t_matrix.m[0][0] *= t_scale.x;
 	t_matrix.m[1][0] *= t_scale.x;
@@ -124,7 +124,7 @@ bool MCColorTransformLinearRGBToXYZ(const MCColorVector2 &p_white, const MCColor
 	t_matrix.m[1][2] *= t_scale.z;
 	t_matrix.m[2][2] *= t_scale.z;
 	
-//	MCColorMatrix3x3Copy(t_matrix, r_matrix);
+//	OXTColorMatrix3x3Copy(t_matrix, r_matrix);
 	r_matrix = t_matrix;
 	r_white = t_w;
 	

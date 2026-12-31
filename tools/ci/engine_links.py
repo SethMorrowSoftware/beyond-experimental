@@ -448,7 +448,7 @@ def parts(root=REPO):
 
 def readable(names, cxxfilt='c++filt'):
     """{symbol: how the source writes it}"""
-    # What Microsoft's compiler makes of a name: ?close@MCStack@@UEAAXXZ
+    # What Microsoft's compiler makes of a name: ?close@OXTStack@@UEAAXXZ
     theirs = dict((n, re.match(r'\?([A-Za-z_]\w*)@((?:\w+@)*)@', n)) for n in names)
     theirs = dict((n, '::'.join((found.group(1) + '@' + found.group(2)).strip('@').split('@')[::-1]))
                   for n, found in theirs.items() if found)

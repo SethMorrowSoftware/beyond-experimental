@@ -52,79 +52,79 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static struct { const char *tag; MCPlatformMenuItemAction action; } s_known_menu_item_tags[] =
+static struct { const char *tag; OXTPlatformMenuItemAction action; } s_known_menu_item_tags[] =
 {
-	{ "About", kMCPlatformMenuItemActionAbout },
-	{ "Preferences", kMCPlatformMenuItemActionPreferences },
-	{ "Quit", kMCPlatformMenuItemActionQuit },
+	{ "About", kOXTPlatformMenuItemActionAbout },
+	{ "Preferences", kOXTPlatformMenuItemActionPreferences },
+	{ "Quit", kOXTPlatformMenuItemActionQuit },
     
-	{ "Undo", kMCPlatformMenuItemActionUndo },
-	{ "Redo", kMCPlatformMenuItemActionRedo },
-	{ "Cut", kMCPlatformMenuItemActionCut },
-	{ "Copy", kMCPlatformMenuItemActionCopy },
-	{ "Paste", kMCPlatformMenuItemActionPaste },
-	{ "Select All", kMCPlatformMenuItemActionSelectAll },
-	{ "Clear", kMCPlatformMenuItemActionClear },
+	{ "Undo", kOXTPlatformMenuItemActionUndo },
+	{ "Redo", kOXTPlatformMenuItemActionRedo },
+	{ "Cut", kOXTPlatformMenuItemActionCut },
+	{ "Copy", kOXTPlatformMenuItemActionCopy },
+	{ "Paste", kOXTPlatformMenuItemActionPaste },
+	{ "Select All", kOXTPlatformMenuItemActionSelectAll },
+	{ "Clear", kOXTPlatformMenuItemActionClear },
 };
 
-static struct { KeySym keysym; MCPlatformAccelerator accelerator; } s_known_accelerators[] =
+static struct { KeySym keysym; OXTPlatformAccelerator accelerator; } s_known_accelerators[] =
 {
-	{ XK_Tab, kMCPlatformAcceleratorTabKey },
-	{ XK_BackSpace, kMCPlatformAcceleratorBackspaceKey },
-	{ XK_Return, kMCPlatformAcceleratorReturnKey },
-	{ XK_KP_Enter, kMCPlatformAcceleratorEnterKey },
-	{ XK_Up, kMCPlatformAcceleratorUpArrowKey },
-	{ XK_Down, kMCPlatformAcceleratorDownArrowKey },
-	{ XK_Left, kMCPlatformAcceleratorLeftArrowKey },
-	{ XK_Right, kMCPlatformAcceleratorRightArrowKey },
-	{ XK_F1, kMCPlatformAcceleratorF1Key },
-	{ XK_F2, kMCPlatformAcceleratorF2Key },
-	{ XK_F3, kMCPlatformAcceleratorF3Key },
-	{ XK_F4, kMCPlatformAcceleratorF4Key },
-	{ XK_F5, kMCPlatformAcceleratorF5Key },
-	{ XK_F6, kMCPlatformAcceleratorF6Key },
-	{ XK_F7, kMCPlatformAcceleratorF7Key },
-	{ XK_F8, kMCPlatformAcceleratorF8Key },
-	{ XK_F9, kMCPlatformAcceleratorF9Key },
-	{ XK_F10, kMCPlatformAcceleratorF10Key },
-	{ XK_F11, kMCPlatformAcceleratorF11Key },
-	{ XK_F12, kMCPlatformAcceleratorF12Key },
-	{ XK_F13, kMCPlatformAcceleratorF13Key },
-	{ XK_F14, kMCPlatformAcceleratorF14Key },
-	{ XK_F15, kMCPlatformAcceleratorF15Key },
-	{ XK_F16, kMCPlatformAcceleratorF16Key },
-	{ XK_F17, kMCPlatformAcceleratorF17Key },
-	{ XK_F18, kMCPlatformAcceleratorF18Key },
-	{ XK_F19, kMCPlatformAcceleratorF19Key },
-	{ XK_F20, kMCPlatformAcceleratorF20Key },
-	{ XK_F21, kMCPlatformAcceleratorF21Key },
-	{ XK_F22, kMCPlatformAcceleratorF22Key },
-	{ XK_F23, kMCPlatformAcceleratorF23Key },
-	{ XK_F24, kMCPlatformAcceleratorF24Key },
-	{ XK_F25, kMCPlatformAcceleratorF25Key },
-	{ XK_F26, kMCPlatformAcceleratorF26Key },
-	{ XK_F27, kMCPlatformAcceleratorF27Key },
-	{ XK_F28, kMCPlatformAcceleratorF28Key },
-	{ XK_F29, kMCPlatformAcceleratorF29Key },
-	{ XK_F30, kMCPlatformAcceleratorF30Key },
-	{ XK_F31, kMCPlatformAcceleratorF31Key },
-	{ XK_F32, kMCPlatformAcceleratorF32Key },
-	{ XK_F33, kMCPlatformAcceleratorF33Key },
-	{ XK_F34, kMCPlatformAcceleratorF34Key },
-	{ XK_F35, kMCPlatformAcceleratorF35Key },
-	{ XK_Insert, kMCPlatformAcceleratorInsertKey },
-	{ XK_Home, kMCPlatformAcceleratorHomeKey },
-	{ XK_Begin, kMCPlatformAcceleratorBeginKey },
-	{ XK_End, kMCPlatformAcceleratorEndKey },
-	{ XK_Prior, kMCPlatformAcceleratorPageUpKey },
-	{ XK_Next, kMCPlatformAcceleratorPageDownKey },
-	{ XK_Scroll_Lock, kMCPlatformAcceleratorScrollLockKey },
-	{ XK_Pause, kMCPlatformAcceleratorPauseKey },
-	{ XK_Sys_Req, kMCPlatformAcceleratorSysReqKey },
-	{ XK_Break, kMCPlatformAcceleratorBreakKey },
+	{ XK_Tab, kOXTPlatformAcceleratorTabKey },
+	{ XK_BackSpace, kOXTPlatformAcceleratorBackspaceKey },
+	{ XK_Return, kOXTPlatformAcceleratorReturnKey },
+	{ XK_KP_Enter, kOXTPlatformAcceleratorEnterKey },
+	{ XK_Up, kOXTPlatformAcceleratorUpArrowKey },
+	{ XK_Down, kOXTPlatformAcceleratorDownArrowKey },
+	{ XK_Left, kOXTPlatformAcceleratorLeftArrowKey },
+	{ XK_Right, kOXTPlatformAcceleratorRightArrowKey },
+	{ XK_F1, kOXTPlatformAcceleratorF1Key },
+	{ XK_F2, kOXTPlatformAcceleratorF2Key },
+	{ XK_F3, kOXTPlatformAcceleratorF3Key },
+	{ XK_F4, kOXTPlatformAcceleratorF4Key },
+	{ XK_F5, kOXTPlatformAcceleratorF5Key },
+	{ XK_F6, kOXTPlatformAcceleratorF6Key },
+	{ XK_F7, kOXTPlatformAcceleratorF7Key },
+	{ XK_F8, kOXTPlatformAcceleratorF8Key },
+	{ XK_F9, kOXTPlatformAcceleratorF9Key },
+	{ XK_F10, kOXTPlatformAcceleratorF10Key },
+	{ XK_F11, kOXTPlatformAcceleratorF11Key },
+	{ XK_F12, kOXTPlatformAcceleratorF12Key },
+	{ XK_F13, kOXTPlatformAcceleratorF13Key },
+	{ XK_F14, kOXTPlatformAcceleratorF14Key },
+	{ XK_F15, kOXTPlatformAcceleratorF15Key },
+	{ XK_F16, kOXTPlatformAcceleratorF16Key },
+	{ XK_F17, kOXTPlatformAcceleratorF17Key },
+	{ XK_F18, kOXTPlatformAcceleratorF18Key },
+	{ XK_F19, kOXTPlatformAcceleratorF19Key },
+	{ XK_F20, kOXTPlatformAcceleratorF20Key },
+	{ XK_F21, kOXTPlatformAcceleratorF21Key },
+	{ XK_F22, kOXTPlatformAcceleratorF22Key },
+	{ XK_F23, kOXTPlatformAcceleratorF23Key },
+	{ XK_F24, kOXTPlatformAcceleratorF24Key },
+	{ XK_F25, kOXTPlatformAcceleratorF25Key },
+	{ XK_F26, kOXTPlatformAcceleratorF26Key },
+	{ XK_F27, kOXTPlatformAcceleratorF27Key },
+	{ XK_F28, kOXTPlatformAcceleratorF28Key },
+	{ XK_F29, kOXTPlatformAcceleratorF29Key },
+	{ XK_F30, kOXTPlatformAcceleratorF30Key },
+	{ XK_F31, kOXTPlatformAcceleratorF31Key },
+	{ XK_F32, kOXTPlatformAcceleratorF32Key },
+	{ XK_F33, kOXTPlatformAcceleratorF33Key },
+	{ XK_F34, kOXTPlatformAcceleratorF34Key },
+	{ XK_F35, kOXTPlatformAcceleratorF35Key },
+	{ XK_Insert, kOXTPlatformAcceleratorInsertKey },
+	{ XK_Home, kOXTPlatformAcceleratorHomeKey },
+	{ XK_Begin, kOXTPlatformAcceleratorBeginKey },
+	{ XK_End, kOXTPlatformAcceleratorEndKey },
+	{ XK_Prior, kOXTPlatformAcceleratorPageUpKey },
+	{ XK_Next, kOXTPlatformAcceleratorPageDownKey },
+	{ XK_Scroll_Lock, kOXTPlatformAcceleratorScrollLockKey },
+	{ XK_Pause, kOXTPlatformAcceleratorPauseKey },
+	{ XK_Sys_Req, kOXTPlatformAcceleratorSysReqKey },
+	{ XK_Break, kOXTPlatformAcceleratorBreakKey },
 };
 
-static bool map_keysym_to_accelerator(KeySym p_keysym, MCPlatformAccelerator& r_accelerator)
+static bool map_keysym_to_accelerator(KeySym p_keysym, OXTPlatformAccelerator& r_accelerator)
 {
 	for(uindex_t i = 0; i < sizeof(s_known_accelerators) / sizeof(s_known_accelerators[0]); i++)
 		if (s_known_accelerators[i] . keysym == p_keysym)
@@ -138,76 +138,76 @@ static bool map_keysym_to_accelerator(KeySym p_keysym, MCPlatformAccelerator& r_
 	//   this is because if you want a shift modifier you must specify explicitly.
 	if (p_keysym >= 32 && p_keysym < 127)
 	{
-		r_accelerator = MCS_tolower(p_keysym);
+		r_accelerator = OXTS_tolower(p_keysym);
 		return true;
 	}
 	
 	return false;
 }
 
-class MCMenuBuilderCallback: public IParseMenuCallback
+class OXTMenuBuilderCallback: public IParseMenuCallback
 {
-	MCPlatformMenuRef m_root_menu;
-	MCStringRef m_menu_title;
+	OXTPlatformMenuRef m_root_menu;
+	OXTStringRef m_menu_title;
 	
-	MCPlatformMenuRef *m_menus;
+	OXTPlatformMenuRef *m_menus;
 	uindex_t m_menu_depth;
 
-	MCButton *m_button;
+	OXTButton *m_button;
 	
 public:
-	MCMenuBuilderCallback(MCButton *p_button, MCStringRef p_menu_title, MCPlatformMenuRef p_root_menu)
+	OXTMenuBuilderCallback(OXTButton *p_button, OXTStringRef p_menu_title, OXTPlatformMenuRef p_root_menu)
 	{
-		m_menu_title = MCValueRetain(p_menu_title);
+		m_menu_title = OXTValueRetain(p_menu_title);
 		m_root_menu = p_root_menu;
 		m_menus = nil;
 		m_menu_depth = 0;
 		m_button = p_button;
 	}
 	
-	~MCMenuBuilderCallback(void)
+	~OXTMenuBuilderCallback(void)
 	{
 		assert(m_menu_depth == 0);
-		MCMemoryDeleteArray(m_menus);
-        MCValueRelease(m_menu_title);
+		OXTMemoryDeleteArray(m_menus);
+        OXTValueRelease(m_menu_title);
 	}
 	
-	MCPlatformMenuRef TopMenu(void)
+	OXTPlatformMenuRef TopMenu(void)
 	{
 		return m_menus[m_menu_depth - 1];
 	}
 	
 	// This method takes ownership of the menu.
-	void PushMenu(MCPlatformMenuRef p_menu)
+	void PushMenu(OXTPlatformMenuRef p_menu)
 	{
-		/* UNCHECKED */ MCMemoryResizeArray(m_menu_depth + 1, m_menus, m_menu_depth);
+		/* UNCHECKED */ OXTMemoryResizeArray(m_menu_depth + 1, m_menus, m_menu_depth);
 		m_menus[m_menu_depth - 1] = p_menu;;
 	}
 	
 	void PushNewMenu(void)
 	{
-		MCPlatformMenuRef t_menu;
-		MCPlatformCreateMenu(t_menu);
+		OXTPlatformMenuRef t_menu;
+		OXTPlatformCreateMenu(t_menu);
 		
 		// If we have a menu already, then we have some work to do.
 		if (m_menu_depth > 0)
 		{
-			MCPlatformMenuRef t_top_menu;
+			OXTPlatformMenuRef t_top_menu;
 			t_top_menu = TopMenu();
 			
 			// Fetch the number of items.
 			uindex_t t_item_count;
-			MCPlatformCountMenuItems(t_top_menu, t_item_count);
+			OXTPlatformCountMenuItems(t_top_menu, t_item_count);
 			
 			// If the top-most menu has no items, add an empty one.
 			if (t_item_count == 0)
 			{
-				MCPlatformAddMenuItem(t_top_menu, UINDEX_MAX);
+				OXTPlatformAddMenuItem(t_top_menu, UINDEX_MAX);
 				t_item_count += 1;
 			}
 			
 			// Set the last item's submenu.
-			MCPlatformSetMenuItemProperty(t_top_menu, t_item_count - 1, kMCPlatformMenuItemPropertySubmenu, kMCPlatformPropertyTypeMenuRef, &t_menu);
+			OXTPlatformSetMenuItemProperty(t_top_menu, t_item_count - 1, kOXTPlatformMenuItemPropertySubmenu, kOXTPlatformPropertyTypeMenuRef, &t_menu);
 		}
 		
 		// Push the menu on the stack.
@@ -216,52 +216,52 @@ public:
 	
 	void PopMenu(void)
 	{
-		MCPlatformReleaseMenu(m_menus[m_menu_depth - 1]);
+		OXTPlatformReleaseMenu(m_menus[m_menu_depth - 1]);
 		m_menu_depth -= 1;
 	}
 	
 	virtual bool Start(void)
 	{
-		MCPlatformRetainMenu(m_root_menu);
+		OXTPlatformRetainMenu(m_root_menu);
 		PushMenu(m_root_menu);
 		
 		return true;
 	}
 	
-	MCPlatformMenuItemAction ComputeAction(MCStringRef p_item_title, MCStringRef p_item_tag)
+	OXTPlatformMenuItemAction ComputeAction(OXTStringRef p_item_title, OXTStringRef p_item_tag)
 	{
 		// First check to see if the item tag is known.
 		for(uindex_t i = 0; i < sizeof(s_known_menu_item_tags) / sizeof(s_known_menu_item_tags[0]); i++)
-			if (MCStringIsEqualToCString(p_item_tag, s_known_menu_item_tags[i] . tag, kMCStringOptionCompareCaseless))
+			if (OXTStringIsEqualToCString(p_item_tag, s_known_menu_item_tags[i] . tag, kOXTStringOptionCompareCaseless))
 				return s_known_menu_item_tags[i] . action;
 		
 		if (m_menu_title != nil)
 		{
 			// If the menu title is "Edit" and the item title begins with "Preferences"
 			// then tag with the preferences action.
-			if (MCStringIsEqualTo(m_menu_title, MCSTR("Edit"), kMCStringOptionCompareCaseless) &&
-				MCStringBeginsWith(p_item_title, MCSTR("Preferences"), kMCStringOptionCompareCaseless))
-				return kMCPlatformMenuItemActionPreferences;
+			if (OXTStringIsEqualTo(m_menu_title, OXTSTR("Edit"), kOXTStringOptionCompareCaseless) &&
+				OXTStringBeginsWith(p_item_title, OXTSTR("Preferences"), kOXTStringOptionCompareCaseless))
+				return kOXTPlatformMenuItemActionPreferences;
 	
 			// If the menu title is "Help" and the item title begins with "About"
 			// then tag with the about action.
-			if (MCStringIsEqualTo(m_menu_title, MCSTR("Help"), kMCStringOptionCompareCaseless) &&
-				MCStringBeginsWith(p_item_title, MCSTR("About"), kMCStringOptionCompareCaseless))
-				return kMCPlatformMenuItemActionAbout;
+			if (OXTStringIsEqualTo(m_menu_title, OXTSTR("Help"), kOXTStringOptionCompareCaseless) &&
+				OXTStringBeginsWith(p_item_title, OXTSTR("About"), kOXTStringOptionCompareCaseless))
+				return kOXTPlatformMenuItemActionAbout;
             
             // MW-2014-04-22: [[ Bug 12252 ]] Special-case 'File > Exit' item - mark it as a quit.
             // If the menu title is "File" and the item title is "Exit"
             // then tag with the quit action.
-            if (MCStringIsEqualTo(m_menu_title, MCSTR("File"), kMCStringOptionCompareCaseless) &&
-                MCStringIsEqualTo(p_item_title, MCSTR("Exit"), kMCStringOptionCompareCaseless))
-                return kMCPlatformMenuItemActionQuit;
+            if (OXTStringIsEqualTo(m_menu_title, OXTSTR("File"), kOXTStringOptionCompareCaseless) &&
+                OXTStringIsEqualTo(p_item_title, OXTSTR("Exit"), kOXTStringOptionCompareCaseless))
+                return kOXTPlatformMenuItemActionQuit;
 		}
 		
 		// There is no known action tied to the given tag.
-		return kMCPlatformMenuItemActionNone;
+		return kOXTPlatformMenuItemActionNone;
 	}
 	
-	virtual bool ProcessItem(MCMenuItem *p_menuitem)
+	virtual bool ProcessItem(OXTMenuItem *p_menuitem)
 	{
 		// Make sure the depth of menus we are at is the same as the menuitem.
 		while(p_menuitem -> depth > m_menu_depth - 1)
@@ -269,91 +269,91 @@ public:
 		while(p_menuitem -> depth < m_menu_depth - 1)
 			PopMenu();
 		
-        MCAutoStringRefAsUTF8String t_utf_title;
+        OXTAutoStringRefAsUTF8String t_utf_title;
         
         if (!t_utf_title . Lock(p_menuitem -> label))
             return false;
 		
         // SN-2014-08-05: [[ Bug 13103 ]] The item label must be "-" to be a menu separator,
         //  not only start with '-'
-		if (MCStringIsEqualToCString(p_menuitem -> label, "-", kMCStringOptionCompareExact))
-			MCPlatformAddMenuSeparatorItem(TopMenu(), UINDEX_MAX);
+		if (OXTStringIsEqualToCString(p_menuitem -> label, "-", kOXTStringOptionCompareExact))
+			OXTPlatformAddMenuSeparatorItem(TopMenu(), UINDEX_MAX);
 		else
 		{
 			uindex_t t_item_index;
-			MCPlatformCountMenuItems(TopMenu(), t_item_index);
-			MCPlatformAddMenuItem(TopMenu(), UINDEX_MAX);
+			OXTPlatformCountMenuItems(TopMenu(), t_item_index);
+			OXTPlatformAddMenuItem(TopMenu(), UINDEX_MAX);
 			
-			MCPlatformAccelerator t_item_accelerator;
+			OXTPlatformAccelerator t_item_accelerator;
 			if (p_menuitem -> accelerator &&
 				map_keysym_to_accelerator(p_menuitem -> accelerator, t_item_accelerator))
 			{
 				if ((p_menuitem -> modifiers & MS_SHIFT) != 0)
-					t_item_accelerator |= kMCPlatformAcceleratorWithShift;
+					t_item_accelerator |= kOXTPlatformAcceleratorWithShift;
 				if ((p_menuitem -> modifiers & MS_CONTROL) != 0)
-					t_item_accelerator |= kMCPlatformAcceleratorWithControl;
+					t_item_accelerator |= kOXTPlatformAcceleratorWithControl;
 				if ((p_menuitem -> modifiers & MS_ALT) != 0)
-					t_item_accelerator |= kMCPlatformAcceleratorWithAlt;
+					t_item_accelerator |= kOXTPlatformAcceleratorWithAlt;
 				if ((p_menuitem -> modifiers & MS_MOD2) != 0)
-					t_item_accelerator |= kMCPlatformAcceleratorWithMeta;
+					t_item_accelerator |= kOXTPlatformAcceleratorWithMeta;
 				
 				uint2 t_key;
 				if (isascii(p_menuitem -> accelerator))
-					t_key = MCS_tolower(p_menuitem -> accelerator);
+					t_key = OXTS_tolower(p_menuitem -> accelerator);
 				else
 					t_key = p_menuitem -> accelerator;
-				MCMenuKeysAdd(m_button, m_button -> getstack(), t_key, p_menuitem -> modifiers);
+				OXTMenuKeysAdd(m_button, m_button -> getstack(), t_key, p_menuitem -> modifiers);
 			}
 			else
-				t_item_accelerator = kMCPlatformAcceleratorNone;
+				t_item_accelerator = kOXTPlatformAcceleratorNone;
 			
 			bool t_item_enabled;
 			t_item_enabled = !p_menuitem -> is_disabled;
 			
-			MCPlatformMenuItemHighlight t_item_highlight;
+			OXTPlatformMenuItemHighlight t_item_highlight;
 			if (p_menuitem -> is_hilited)
 			{
 				if (p_menuitem -> is_radio)
-					t_item_highlight = kMCPlatformMenuItemHighlightDiamond;
+					t_item_highlight = kOXTPlatformMenuItemHighlightDiamond;
 				else
-					t_item_highlight = kMCPlatformMenuItemHighlightTick;
+					t_item_highlight = kOXTPlatformMenuItemHighlightTick;
 			}
 			else
 			{
-				t_item_highlight = kMCPlatformMenuItemHighlightNone;
+				t_item_highlight = kOXTPlatformMenuItemHighlightNone;
 			}
 			
-			MCPlatformMenuItemAction t_action;
+			OXTPlatformMenuItemAction t_action;
 			t_action = ComputeAction(p_menuitem -> label, p_menuitem -> tag);
             
             // MW-2014-04-22: [[ Bug 12252 ]] If the menuitem didn't have a direct tag, map
             //   special-cased actions to appropriate tag.
-            MCStringRef t_tag;
+            OXTStringRef t_tag;
             // SN-2014-07-29: [[ Bug 12998 ]] We want to check if the has_tag member, not if the menu item
             //  contains a tag (which is always true)
-            t_tag = MCValueRetain(p_menuitem -> tag);
+            t_tag = OXTValueRetain(p_menuitem -> tag);
             if (!p_menuitem -> has_tag)
             {
-                MCAutoStringRef t_replacement;
-                if (t_action == kMCPlatformMenuItemActionAbout)
-                    /* UNCHECKED */ MCStringCreateWithCString("About", &t_replacement);
-                else if (t_action == kMCPlatformMenuItemActionQuit)
-                    /* UNCHECKED */ MCStringCreateWithCString("Quit", &t_replacement);
-                else if (t_action == kMCPlatformMenuItemActionPreferences)
-                    /* UNCHECKED */ MCStringCreateWithCString("Preferences", &t_replacement);
+                OXTAutoStringRef t_replacement;
+                if (t_action == kOXTPlatformMenuItemActionAbout)
+                    /* UNCHECKED */ OXTStringCreateWithCString("About", &t_replacement);
+                else if (t_action == kOXTPlatformMenuItemActionQuit)
+                    /* UNCHECKED */ OXTStringCreateWithCString("Quit", &t_replacement);
+                else if (t_action == kOXTPlatformMenuItemActionPreferences)
+                    /* UNCHECKED */ OXTStringCreateWithCString("Preferences", &t_replacement);
                 
                 if (*t_replacement != nil)
-                    MCValueAssign(t_tag, *t_replacement);
+                    OXTValueAssign(t_tag, *t_replacement);
             }
 			
-			MCPlatformSetMenuItemProperty(TopMenu(), t_item_index, kMCPlatformMenuItemPropertyTitle, kMCPlatformPropertyTypeMCString, &(p_menuitem -> label));
-			MCPlatformSetMenuItemProperty(TopMenu(), t_item_index, kMCPlatformMenuItemPropertyTag, kMCPlatformPropertyTypeMCString, &t_tag);
-			MCPlatformSetMenuItemProperty(TopMenu(), t_item_index, kMCPlatformMenuItemPropertyAction, kMCPlatformPropertyTypeMenuItemAction, &t_action);
-			MCPlatformSetMenuItemProperty(TopMenu(), t_item_index, kMCPlatformMenuItemPropertyAccelerator, kMCPlatformPropertyTypeAccelerator, &t_item_accelerator);
-			MCPlatformSetMenuItemProperty(TopMenu(), t_item_index, kMCPlatformMenuItemPropertyEnabled, kMCPlatformPropertyTypeBool, &t_item_enabled);
-			MCPlatformSetMenuItemProperty(TopMenu(), t_item_index, kMCPlatformMenuItemPropertyHighlight, kMCPlatformPropertyTypeMenuItemHighlight, &t_item_highlight);
+			OXTPlatformSetMenuItemProperty(TopMenu(), t_item_index, kOXTPlatformMenuItemPropertyTitle, kOXTPlatformPropertyTypeOXTString, &(p_menuitem -> label));
+			OXTPlatformSetMenuItemProperty(TopMenu(), t_item_index, kOXTPlatformMenuItemPropertyTag, kOXTPlatformPropertyTypeOXTString, &t_tag);
+			OXTPlatformSetMenuItemProperty(TopMenu(), t_item_index, kOXTPlatformMenuItemPropertyAction, kOXTPlatformPropertyTypeMenuItemAction, &t_action);
+			OXTPlatformSetMenuItemProperty(TopMenu(), t_item_index, kOXTPlatformMenuItemPropertyAccelerator, kOXTPlatformPropertyTypeAccelerator, &t_item_accelerator);
+			OXTPlatformSetMenuItemProperty(TopMenu(), t_item_index, kOXTPlatformMenuItemPropertyEnabled, kOXTPlatformPropertyTypeBool, &t_item_enabled);
+			OXTPlatformSetMenuItemProperty(TopMenu(), t_item_index, kOXTPlatformMenuItemPropertyHighlight, kOXTPlatformPropertyTypeMenuItemHighlight, &t_item_highlight);
             
-            MCValueRelease(t_tag);
+            OXTValueRelease(t_tag);
 		}
 		
 		return true;
@@ -370,15 +370,15 @@ public:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCStringRef s_popup_menupick = nil;
+static OXTStringRef s_popup_menupick = nil;
 static int2 s_popup_menuitem = 0;
 
-void MCButton::macopenmenu(void)
+void OXTButton::macopenmenu(void)
 {
 	if (m_system_menu == nil)
 		return;
 	
-	MCRectangle trect;
+	OXTRectangle trect;
 	
 	int4 tmenux,tmenuy;
 	tmenux = tmenuy = 0;
@@ -386,25 +386,25 @@ void MCButton::macopenmenu(void)
 	{
 		case WM_COMBO:
 		case WM_OPTION:
-			trect = MCU_recttoroot(getstack(), rect);
+			trect = OXTU_recttoroot(getstack(), rect);
 			tmenux = trect.x;
 			tmenuy = trect.y;
 			break;
 		case WM_PULLDOWN:
-			trect = MCU_recttoroot(getstack(), rect);
+			trect = OXTU_recttoroot(getstack(), rect);
 			tmenux = trect.x;
 			tmenuy = trect.y+trect.height + 1;
 			break;
 		case WM_CASCADE:
-			trect = MCU_recttoroot(getstack(), rect);
+			trect = OXTU_recttoroot(getstack(), rect);
 			tmenux = trect.x + trect.width + 1;
 			tmenuy = trect.y;
 			break;
 		case WM_POPUP:
 		default:
-			trect.x = MCInputGetMouseX() + 1;
-			trect.y = MCInputGetMouseY() + 1;
-			trect = MCU_recttoroot(MCInputGetMouseStack(), trect);
+			trect.x = OXTInputGetMouseX() + 1;
+			trect.y = OXTInputGetMouseY() + 1;
+			trect = OXTU_recttoroot(OXTInputGetMouseStack(), trect);
 			tmenux = trect.x;
 			tmenuy = trect.y;
 			break;
@@ -416,19 +416,19 @@ void MCButton::macopenmenu(void)
 		case WM_OPTION:
             // MW-2014-07-29: [[ Bug 12990 ]] If menuhistory is not set, then make sure we don't highlight
             //   an item (Platform layer indices start at 0, so map no item to UINDEX_MAX).
-			if (MCPlatformPopUpMenu(m_system_menu, MCInputGetMouseStack() -> getwindow(), MCPointMake(tmenux, tmenuy), menuhistory == 0 ? UINDEX_MAX : menuhistory - 1))
+			if (OXTPlatformPopUpMenu(m_system_menu, OXTInputGetMouseStack() -> getwindow(), OXTPointMake(tmenux, tmenuy), menuhistory == 0 ? UINDEX_MAX : menuhistory - 1))
 			{
 				setmenuhistoryprop(s_popup_menuitem + 1);
 				
-				MCAutoStringRef t_label;
-				MCPlatformGetMenuItemProperty(m_system_menu, s_popup_menuitem, kMCPlatformMenuItemPropertyTitle, kMCPlatformPropertyTypeMCString, &(&t_label));
+				OXTAutoStringRef t_label;
+				OXTPlatformGetMenuItemProperty(m_system_menu, s_popup_menuitem, kOXTPlatformMenuItemPropertyTitle, kOXTPlatformPropertyTypeOXTString, &(&t_label));
                 
-                MCValueAssign(label, *t_label);
+                OXTValueAssign(label, *t_label);
 				flags |= F_LABEL;
 				
                 // SN-2014-08-25: [[ Bug 13240 ]] We need to keep the actual popup_menustring,
                 //  in case some menus are nested
-                MCStringRef t_menupick;
+                OXTStringRef t_menupick;
                 if (s_popup_menupick != NULL)
                 {
                     t_menupick = s_popup_menupick;
@@ -438,18 +438,18 @@ void MCButton::macopenmenu(void)
                 {
                     // SN-2015-10-05: [[ Bug 16069 ]] s_popup_menupick remains
                     //  NULL if a menu is closed by clicking outside of it
-                    t_menupick = MCValueRetain(kMCEmptyString);
+                    t_menupick = OXTValueRetain(kOXTEmptyString);
                 }
                 
 				Exec_stat es = handlemenupick(t_menupick, nil);
                 
-				MCValueRelease(t_menupick);
+				OXTValueRelease(t_menupick);
 				
 				if (es == ES_NOT_HANDLED || es == ES_PASS)
-					message_with_args(MCM_mouse_up, menubutton);
+					message_with_args(OXTM_mouse_up, menubutton);
 			}
 			else
-				message_with_args(MCM_mouse_release, menubutton);
+				message_with_args(OXTM_mouse_release, menubutton);
 			state &= ~(CS_MFOCUSED | CS_ARMED | CS_HILITED);
 			layer_redrawall();
 			break;
@@ -457,13 +457,13 @@ void MCButton::macopenmenu(void)
 		case WM_CASCADE:
 		case WM_POPUP:
             // MW-2014-07-29: [[ Bug 12990 ]] Popups always popup without an item selected.
-			if (MCPlatformPopUpMenu(m_system_menu, MCInputGetMouseStack() -> getwindow(), MCPointMake(tmenux, tmenuy), UINDEX_MAX))
+			if (OXTPlatformPopUpMenu(m_system_menu, OXTInputGetMouseStack() -> getwindow(), OXTPointMake(tmenux, tmenuy), UINDEX_MAX))
 			{
 				setmenuhistoryprop(s_popup_menuitem + 1);
 
                 // SN-2014-08-25: [[ Bug 13240 ]] We need to keep the actual popup_menustring,
                 //  in case some menus are nested
-                MCStringRef t_menupick;
+                OXTStringRef t_menupick;
                 if (s_popup_menupick != NULL)
                 {
                     t_menupick = s_popup_menupick;
@@ -473,15 +473,15 @@ void MCButton::macopenmenu(void)
                 {
                     // SN-2015-10-05: [[ Bug 16069 ]] s_popup_menupick remains
                     //  NULL if a menu is closed by clicking outside of it
-                    t_menupick = MCValueRetain(kMCEmptyString);
+                    t_menupick = OXTValueRetain(kOXTEmptyString);
                 }
                 
 				Exec_stat es = handlemenupick(t_menupick, nil);
                 
-				MCValueRelease(t_menupick);
+				OXTValueRelease(t_menupick);
 				
 				if (es == ES_NOT_HANDLED || es == ES_PASS)
-					message_with_args(MCM_mouse_up, menubutton);
+					message_with_args(OXTM_mouse_up, menubutton);
 			}
 			state &= ~(CS_MFOCUSED | CS_ARMED | CS_HILITED);
 			break;
@@ -491,38 +491,38 @@ void MCButton::macopenmenu(void)
 	
 	if (m_system_menu != nil)
 	{
-		MCPlatformReleaseMenu(m_system_menu);
+		OXTPlatformReleaseMenu(m_system_menu);
 		m_system_menu = nil;
 	}
 }
 
-void MCButton::macfreemenu(void)
+void OXTButton::macfreemenu(void)
 {
 	if (m_system_menu != nil)
 	{
-		MCPlatformReleaseMenu(m_system_menu);
+		OXTPlatformReleaseMenu(m_system_menu);
 		m_system_menu = nil;
 	}
 }
 
-Bool MCButton::macfindmenu(bool p_just_for_accel)
+Bool OXTButton::macfindmenu(bool p_just_for_accel)
 {
 	if (m_system_menu != nil || p_just_for_accel)
 		return True;
 	
-	MCStringRef t_menu_title;
+	OXTStringRef t_menu_title;
 	t_menu_title = getlabeltext();
 	
 	// Get the menu string.
-	MCStringRef t_menu_string;
+	OXTStringRef t_menu_string;
 	t_menu_string = getmenustring();
 	
-	MCPlatformCreateMenu(m_system_menu);
-	MCPlatformSetMenuTitle(m_system_menu, t_menu_title);
+	OXTPlatformCreateMenu(m_system_menu);
+	OXTPlatformSetMenuTitle(m_system_menu, t_menu_title);
 	
 	// Now build the menu from the spec string.
-	MCMenuBuilderCallback t_callback(this, t_menu_title, m_system_menu);
-	MCParseMenuString(t_menu_string, &t_callback, menumode);
+	OXTMenuBuilderCallback t_callback(this, t_menu_title, m_system_menu);
+	OXTParseMenuString(t_menu_string, &t_callback, menumode);
 	
 	return True;
 }
@@ -530,24 +530,24 @@ Bool MCButton::macfindmenu(bool p_just_for_accel)
 ////////////////////////////////////////////////////////////////////////////////
 
 // This structure holds info about each currently set main menu.
-struct MCMainMenuInfo
+struct OXTMainMenuInfo
 {
-	MCPlatformMenuRef menu;
-	MCObjectHandle target;
+	OXTPlatformMenuRef menu;
+	OXTObjectHandle target;
 };
 
-static MCPlatformMenuRef s_menubar = nil;
-static MCButtonHandle *s_menubar_targets = nil;
+static OXTPlatformMenuRef s_menubar = nil;
+static OXTButtonHandle *s_menubar_targets = nil;
 static uindex_t s_menubar_target_count = 0;
 static uindex_t s_menubar_lock_count = 0;
 
-static void populate_menubar_menu_from_button(MCPlatformMenuRef p_menubar, uindex_t p_menubar_index, MCPlatformMenuRef p_menu, MCButton *p_menu_button)
+static void populate_menubar_menu_from_button(OXTPlatformMenuRef p_menubar, uindex_t p_menubar_index, OXTPlatformMenuRef p_menu, OXTButton *p_menu_button)
 {
-	MCStringRef t_menu_title;
+	OXTStringRef t_menu_title;
 	t_menu_title = p_menu_button -> getlabeltext();
 	
 	// Get the menu string.
-	MCStringRef t_menu_string;
+	OXTStringRef t_menu_string;
 	t_menu_string = p_menu_button -> getmenustring();
 	
 	// Get the enabled state.
@@ -555,17 +555,17 @@ static void populate_menubar_menu_from_button(MCPlatformMenuRef p_menubar, uinde
 	t_menu_enabled = !p_menu_button -> isdisabled();
 	
 	// Create the menu.
-	MCPlatformSetMenuTitle(p_menu, t_menu_title);
+	OXTPlatformSetMenuTitle(p_menu, t_menu_title);
 	
-	MCPlatformSetMenuItemProperty(p_menubar, p_menubar_index, kMCPlatformMenuItemPropertyTitle, kMCPlatformPropertyTypeMCString, &t_menu_title);
-	MCPlatformSetMenuItemProperty(p_menubar, p_menubar_index, kMCPlatformMenuItemPropertyEnabled, kMCPlatformPropertyTypeBool, &t_menu_enabled);
+	OXTPlatformSetMenuItemProperty(p_menubar, p_menubar_index, kOXTPlatformMenuItemPropertyTitle, kOXTPlatformPropertyTypeOXTString, &t_menu_title);
+	OXTPlatformSetMenuItemProperty(p_menubar, p_menubar_index, kOXTPlatformMenuItemPropertyEnabled, kOXTPlatformPropertyTypeBool, &t_menu_enabled);
 	
 	// Now build the menu from the spec string.
-	MCMenuBuilderCallback t_callback(p_menu_button, t_menu_title, p_menu);
-	MCParseMenuString(t_menu_string, &t_callback, WM_PULLDOWN);
+	OXTMenuBuilderCallback t_callback(p_menu_button, t_menu_title, p_menu);
+	OXTParseMenuString(t_menu_string, &t_callback, WM_PULLDOWN);
 }
 
-void MCScreenDC::updatemenubar(Boolean force)
+void OXTScreenDC::updatemenubar(Boolean force)
 {
 	// Original logic taken from previous port - only update the menubar if
 	// appropriate.
@@ -574,10 +574,10 @@ void MCScreenDC::updatemenubar(Boolean force)
 	if (s_menubar_lock_count > 0)
 		return;
 	
-	MCGroup *newMenuGroup; //pointer to the menu group
-	static MCGroup *curMenuGroup = NULL; //current menu bar handle
+	OXTGroup *newMenuGroup; //pointer to the menu group
+	static OXTGroup *curMenuGroup = NULL; //current menu bar handle
 	//get current menu group
-	newMenuGroup = MCMenusTakeMenubarToShow();
+	newMenuGroup = OXTMenusTakeMenubarToShow();
 	
 	//if doesn't need update and not force update then exit
 	if (newMenuGroup == NULL || (newMenuGroup == curMenuGroup && !force && !curMenuGroup->getstate(CS_NEED_UPDATE)))
@@ -593,56 +593,56 @@ void MCScreenDC::updatemenubar(Boolean force)
 	t_menu_index = 0;
 	
 	// We construct the new menubar as we go along.
-	MCButtonHandle *t_new_menubar_targets;
+	OXTButtonHandle *t_new_menubar_targets;
 	uindex_t t_new_menubar_target_count;
 	t_new_menubar_targets = nil;
 	t_new_menubar_target_count = 0;
 	
 	// The new menubar menu.
-	MCPlatformMenuRef t_new_menubar;
-	MCPlatformCreateMenu(t_new_menubar);
+	OXTPlatformMenuRef t_new_menubar;
+	OXTPlatformCreateMenu(t_new_menubar);
 	
 	// Loop through and create the menuitems for the main menu. We defer creation
 	// of the menu itself until it's actually needed.
 	for(uindex_t t_menu_button_index = 0; t_menu_button_index < t_menu_count; t_menu_button_index++)
 	{
 		// Fetch the button representing the menu.
-		MCButton *t_menu_button;
+		OXTButton *t_menu_button;
 		uint2 t_menu_button_index_i;
 		t_menu_button_index_i = (uint2)t_menu_button_index;
-		t_menu_button = (MCButton *)newMenuGroup -> findnum(CT_MENU, t_menu_button_index_i);
+		t_menu_button = (OXTButton *)newMenuGroup -> findnum(CT_MENU, t_menu_button_index_i);
 		if (t_menu_button == NULL)
 			break;
         
 		// Remove any menu shortcuts for the current button.
-		MCMenuKeysRemove(t_menu_button, t_menu_button -> getstack());
+		OXTMenuKeysRemove(t_menu_button, t_menu_button -> getstack());
 		
 		// Get the menu title.
-        MCStringRef t_menu_title;
+        OXTStringRef t_menu_title;
 		t_menu_title = t_menu_button -> getlabeltext();
 		
 		// If the menu button is not visible, or has not title then continue.
-		if (MCStringIsEmpty(t_menu_title) ||
+		if (OXTStringIsEmpty(t_menu_title) ||
 			!t_menu_button -> getflag(F_VISIBLE))
 			continue;
 		
 		// Create the menu.
-		MCPlatformMenuRef t_menu;
-		MCPlatformCreateMenu(t_menu);
+		OXTPlatformMenuRef t_menu;
+		OXTPlatformCreateMenu(t_menu);
 		
 		// Add a new item to the menubar and configure.
-		MCPlatformAddMenuItem(t_new_menubar, UINDEX_MAX);
-		MCPlatformSetMenuItemProperty(t_new_menubar, t_menu_index, kMCPlatformMenuItemPropertySubmenu, kMCPlatformPropertyTypeMenuRef, &t_menu);
+		OXTPlatformAddMenuItem(t_new_menubar, UINDEX_MAX);
+		OXTPlatformSetMenuItemProperty(t_new_menubar, t_menu_index, kOXTPlatformMenuItemPropertySubmenu, kOXTPlatformPropertyTypeMenuRef, &t_menu);
 
 		// Populate it.
 		populate_menubar_menu_from_button(t_new_menubar, t_menu_index, t_menu, t_menu_button);
 		
 		// Setting the submenu of the menu bar will have inc'd the refcount so
 		// we can release.
-		MCPlatformReleaseMenu(t_menu);
+		OXTPlatformReleaseMenu(t_menu);
 		
 		// Extend the new menubar targets array by one.
-		/* UNCHECKED */ MCMemoryResizeArrayInit(t_new_menubar_target_count + 1, t_new_menubar_targets, t_new_menubar_target_count);
+		/* UNCHECKED */ OXTMemoryResizeArrayInit(t_new_menubar_target_count + 1, t_new_menubar_targets, t_new_menubar_target_count);
 		t_new_menubar_targets[t_menu_index] = t_menu_button->GetHandle();
 		
 		// Increment the index into the menubar.
@@ -652,8 +652,8 @@ void MCScreenDC::updatemenubar(Boolean force)
 	// Free the existing menubar and release the targets.
 	if (s_menubar != nil)
 	{
-		MCPlatformReleaseMenu(s_menubar);
-		MCMemoryDeleteArray(s_menubar_targets, s_menubar_target_count);
+		OXTPlatformReleaseMenu(s_menubar);
+		OXTMemoryDeleteArray(s_menubar_targets, s_menubar_target_count);
 	}
 	
 	// Update to the new menubar and targets.
@@ -662,23 +662,23 @@ void MCScreenDC::updatemenubar(Boolean force)
 	s_menubar_target_count = t_new_menubar_target_count;	
 	
 	// Set the menubar.
-	MCPlatformSetMenubar(s_menubar);
+	OXTPlatformSetMenubar(s_menubar);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::hidemenu()
+void OXTScreenDC::hidemenu()
 {
-	MCPlatformHideMenubar();
+	OXTPlatformHideMenubar();
 	menubarhidden = true ;
 	
 	// IM-2014-01-24: [[ HiDPI ]] Use refactored method to update display info
 	cleardisplayinfocache();
 }
 
-void MCScreenDC::showmenu()
+void OXTScreenDC::showmenu()
 {
-	MCPlatformShowMenubar();
+	OXTPlatformShowMenubar();
 	menubarhidden = false ;
 	
 	// IM-2014-01-24: [[ HiDPI ]] Use refactored method to update display info
@@ -727,11 +727,11 @@ static void flatten_menu(MenuItemDescriptor *p_menu)
 	}
 }
 
-static MCPlatformMenuRef create_menu(MCPlatformMenuRef p_menu, MenuItemDescriptor *p_items)
+static OXTPlatformMenuRef create_menu(OXTPlatformMenuRef p_menu, MenuItemDescriptor *p_items)
 {
-	MCPlatformMenuRef t_menu;
+	OXTPlatformMenuRef t_menu;
 	if (p_menu == nil)
-		MCPlatformCreateMenu(t_menu);
+		OXTPlatformCreateMenu(t_menu);
 	else
 		t_menu = p_menu;
 		
@@ -740,37 +740,37 @@ static MCPlatformMenuRef create_menu(MCPlatformMenuRef p_menu, MenuItemDescripto
 	for(MenuItemDescriptor *t_item = p_items; t_item != nil; t_item = t_item -> next)
 	{
 		if (t_item -> name_length == 1 && t_item -> name[0] == '-')
-			MCPlatformAddMenuSeparatorItem(t_menu, t_index);
+			OXTPlatformAddMenuSeparatorItem(t_menu, t_index);
 		else
 		{
-			MCPlatformAddMenuItem(t_menu, t_index);
+			OXTPlatformAddMenuItem(t_menu, t_index);
 			
-			MCStringRef t_title, t_tag;
+			OXTStringRef t_title, t_tag;
             
-            MCStringCreateWithBytes((byte_t*)t_item -> name, t_item -> name_length, kMCStringEncodingNative, false, t_title);
+            OXTStringCreateWithBytes((byte_t*)t_item -> name, t_item -> name_length, kOXTStringEncodingNative, false, t_title);
 			
 			if (t_item -> tag_length != 0)
-				MCStringCreateWithBytes((byte_t*)t_item -> tag, t_item -> tag_length, kMCStringEncodingNative, false, t_tag);
+				OXTStringCreateWithBytes((byte_t*)t_item -> tag, t_item -> tag_length, kOXTStringEncodingNative, false, t_tag);
 			else
-				t_tag = MCValueRetain(t_title);
+				t_tag = OXTValueRetain(t_title);
 			
 			bool t_enabled;
 			t_enabled = !t_item -> disabled;
 			
-			MCPlatformSetMenuItemProperty(t_menu, t_index, kMCPlatformMenuItemPropertyTitle, kMCPlatformPropertyTypeMCString, &t_title);
-			MCPlatformSetMenuItemProperty(t_menu, t_index, kMCPlatformMenuItemPropertyTag, kMCPlatformPropertyTypeMCString, &t_tag);
-			MCPlatformSetMenuItemProperty(t_menu, t_index, kMCPlatformMenuItemPropertyEnabled, kMCPlatformPropertyTypeBool, &t_enabled);
+			OXTPlatformSetMenuItemProperty(t_menu, t_index, kOXTPlatformMenuItemPropertyTitle, kOXTPlatformPropertyTypeOXTString, &t_title);
+			OXTPlatformSetMenuItemProperty(t_menu, t_index, kOXTPlatformMenuItemPropertyTag, kOXTPlatformPropertyTypeOXTString, &t_tag);
+			OXTPlatformSetMenuItemProperty(t_menu, t_index, kOXTPlatformMenuItemPropertyEnabled, kOXTPlatformPropertyTypeBool, &t_enabled);
 			
 			if (t_item -> submenu != nil)
 			{
-				MCPlatformMenuRef t_submenu;
+				OXTPlatformMenuRef t_submenu;
 				t_submenu = create_menu(nil, t_item -> submenu);
-				MCPlatformSetMenuItemProperty(t_menu, t_index, kMCPlatformMenuItemPropertySubmenu, kMCPlatformPropertyTypeMenuRef, &t_submenu);
-				MCPlatformReleaseMenu(t_submenu);
+				OXTPlatformSetMenuItemProperty(t_menu, t_index, kOXTPlatformMenuItemPropertySubmenu, kOXTPlatformPropertyTypeMenuRef, &t_submenu);
+				OXTPlatformReleaseMenu(t_submenu);
 			}
 			
-			MCValueRelease(t_title);
-			MCValueRelease(t_tag);
+			OXTValueRelease(t_title);
+			OXTValueRelease(t_tag);
 		}
 		
 		t_index++;
@@ -794,14 +794,14 @@ static void free_menu(MenuItemDescriptor *p_items)
 	}
 }
 
-void MCScreenDC::seticonmenu(MCStringRef p_menu)
+void OXTScreenDC::seticonmenu(OXTStringRef p_menu)
 {
 	MenuItemDescriptor *t_items, *t_current_item;
 	uint4 t_id;
 	
 	const char *t_menu;
     const char *t_menu_ptr;
-    MCAutoStringRefAsUTF8String temp;
+    OXTAutoStringRefAsUTF8String temp;
     /* UNCHECKED */ temp . Lock(p_menu);
 	t_menu = strclone(*temp);
     t_menu_ptr = t_menu;
@@ -870,7 +870,7 @@ void MCScreenDC::seticonmenu(MCStringRef p_menu)
 	if (t_items != NULL)
 		flatten_menu(t_items);
 	
-	MCPlatformRemoveAllMenuItems(icon_menu);
+	OXTPlatformRemoveAllMenuItems(icon_menu);
 		
 	create_menu(icon_menu, t_items);
     delete[] t_menu_ptr;
@@ -878,20 +878,20 @@ void MCScreenDC::seticonmenu(MCStringRef p_menu)
 	free_menu(t_items);
 }
 
-bool MCScreenDC::isiconmenu(MCPlatformMenuRef menu)
+bool OXTScreenDC::isiconmenu(OXTPlatformMenuRef menu)
 {
 	return menu == icon_menu;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformHandleMenuUpdate(MCPlatformMenuRef p_menu)
+void OXTPlatformHandleMenuUpdate(OXTPlatformMenuRef p_menu)
 {
 	// If the menu is the icon menu, send an 'iconMenuOpening' message.
-	if (((MCScreenDC *)MCscreen) -> isiconmenu(p_menu))
+	if (((OXTScreenDC *)OXTscreen) -> isiconmenu(p_menu))
 	{
-		if (MCDefaultStackGet() != nil)
-			MCDefaultStackGet() -> getcard() -> message(MCM_icon_menu_opening);
+		if (OXTDefaultStackGet() != nil)
+			OXTDefaultStackGet() -> getcard() -> message(OXTM_icon_menu_opening);
 		return;
 	}
 	
@@ -902,9 +902,9 @@ void MCPlatformHandleMenuUpdate(MCPlatformMenuRef p_menu)
 	// We get MenuUpdate callbacks for all menus before they open, however at
 	// the moment we are only interested in ones directly in the menubar. So
 	// fetch the menu's parent and see what it is.
-	MCPlatformMenuRef t_parent_menu;
+	OXTPlatformMenuRef t_parent_menu;
 	uindex_t t_parent_menu_index;
-	MCPlatformGetMenuParent(p_menu, t_parent_menu, t_parent_menu_index);
+	OXTPlatformGetMenuParent(p_menu, t_parent_menu, t_parent_menu_index);
 	
     // SN-2014-11-10: [[ Bug 13836 ]] We can also be the menubar's LiveCode item - in which case an
     //  update is allowed as well
@@ -921,15 +921,15 @@ void MCPlatformHandleMenuUpdate(MCPlatformMenuRef p_menu)
 	if (t_update_menubar || s_menubar_targets[t_parent_menu_index].IsValid())
 	{
         // MW-2014-06-10: [[ Bug 12590 ]] Make sure we lock screen around the menu update message.
-        MCRedrawLockScreen();
+        OXTRedrawLockScreen();
         s_menubar_lock_count += 1;
         // SN-2014-11-06: [[ Bug 13836 ]] the menubar (or the default one) should get mouseDown, not the target (it gets menuPick)
-        MCGroup *t_menubar_group;
-        t_menubar_group = MCMenusGetMenubarInUse();
+        OXTGroup *t_menubar_group;
+        t_menubar_group = OXTMenusGetMenubarInUse();
         if (t_menubar_group != nil)
-            t_menubar_group -> message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
+            t_menubar_group -> message_with_valueref_args(OXTM_mouse_down, OXTSTR("1"));
 		s_menubar_lock_count -= 1;
-        MCRedrawUnlockScreen();
+        OXTRedrawUnlockScreen();
 	}
 	
     // We only send one message - to the group - to rebuild the menus. Therefore,
@@ -937,39 +937,39 @@ void MCPlatformHandleMenuUpdate(MCPlatformMenuRef p_menu)
 	if (!t_update_menubar)
     {
         uindex_t t_count;
-        MCPlatformCountMenuItems(s_menubar, t_count);
+        OXTPlatformCountMenuItems(s_menubar, t_count);
         for(uindex_t i = 0; i < t_count; i++)
         {
-            MCPlatformMenuRef t_menu;
-            MCPlatformGetMenuItemProperty(s_menubar, i, kMCPlatformMenuItemPropertySubmenu, kMCPlatformPropertyTypeMenuRef, &t_menu);
+            OXTPlatformMenuRef t_menu;
+            OXTPlatformGetMenuItemProperty(s_menubar, i, kOXTPlatformMenuItemPropertySubmenu, kOXTPlatformPropertyTypeMenuRef, &t_menu);
             
             // Always remove all items - we can't delete the menu if the button has
             // been deleted as it might be referenced by Cocoa still.
-            MCPlatformRemoveAllMenuItems(t_menu);
+            OXTPlatformRemoveAllMenuItems(t_menu);
             
             // Only rebuild the menu if the button still exists.
             if (s_menubar_targets[i].IsValid())
             {
-                MCButton *t_button = s_menubar_targets[i];
-                MCMenuKeysRemove(t_button, t_button -> getstack());
+                OXTButton *t_button = s_menubar_targets[i];
+                OXTMenuKeysRemove(t_button, t_button -> getstack());
                 populate_menubar_menu_from_button(s_menubar, i, t_menu, t_button);
             }
         }
     }
 }
 
-void MCPlatformHandleMenuSelect(MCPlatformMenuRef p_menu, uindex_t p_item_index)
+void OXTPlatformHandleMenuSelect(OXTPlatformMenuRef p_menu, uindex_t p_item_index)
 {
 	// We will get MenuSelect callbacks for all menus. We must build the pick
 	// string for all menus in the chain not including the top-level menu. Then
 	// we can use the top-level menu to determine where to send the pick.
 	
 	// Use a temporary ep to accumulate the result.
-    MCAutoStringRef t_result;
-    /* UNCHECKED */ MCStringCreateMutable(0, &t_result);
+    OXTAutoStringRef t_result;
+    /* UNCHECKED */ OXTStringCreateMutable(0, &t_result);
 	
 	// Keep track of the current (menu / item) pair we are working on.
-	MCPlatformMenuRef t_current_menu, t_last_menu;
+	OXTPlatformMenuRef t_current_menu, t_last_menu;
 	uindex_t t_current_menu_index, t_last_menu_index;
 	t_current_menu = p_menu;
 	t_current_menu_index = p_item_index;
@@ -980,22 +980,22 @@ void MCPlatformHandleMenuSelect(MCPlatformMenuRef p_menu, uindex_t p_item_index)
 			break;
 		
 		// Fetch the tag of menu item.
-		MCAutoStringRef t_item_tag;
-		MCPlatformGetMenuItemProperty(t_current_menu, t_current_menu_index, kMCPlatformMenuItemPropertyTag, kMCPlatformPropertyTypeMCString, &(&t_item_tag));
+		OXTAutoStringRef t_item_tag;
+		OXTPlatformGetMenuItemProperty(t_current_menu, t_current_menu_index, kOXTPlatformMenuItemPropertyTag, kOXTPlatformPropertyTypeOXTString, &(&t_item_tag));
 		
 		// If the ep is not empty, then prepend "|"
-		if (!MCStringIsEmpty(*t_result))
-			/* UNCHECKED */ MCStringPrependNativeChar(*t_result, '|');
+		if (!OXTStringIsEmpty(*t_result))
+			/* UNCHECKED */ OXTStringPrependNativeChar(*t_result, '|');
 		
 		// Now insert the tag.
-        /* UNCHECKED */ MCStringPrepend(*t_result, *t_item_tag);
+        /* UNCHECKED */ OXTStringPrepend(*t_result, *t_item_tag);
 		
 		// Store the last menu index.
 		t_last_menu = t_current_menu;
 		t_last_menu_index = t_current_menu_index;
 		
 		// Fetch the parent menu and loop
-		MCPlatformGetMenuParent(t_current_menu, t_current_menu, t_current_menu_index);
+		OXTPlatformGetMenuParent(t_current_menu, t_current_menu, t_current_menu_index);
 	}
 	
 	// If the current menu is non-nil, we are dispatching to a main-menu; otherwise it
@@ -1010,15 +1010,15 @@ void MCPlatformHandleMenuSelect(MCPlatformMenuRef p_menu, uindex_t p_item_index)
 	}
 	else
 	{
-		if (((MCScreenDC *)MCscreen) -> isiconmenu(t_last_menu))
+		if (((OXTScreenDC *)OXTscreen) -> isiconmenu(t_last_menu))
 		{
-			if (MCDefaultStackGet() != nil)
-				MCDefaultStackGet() -> getcard() -> message_with_valueref_args(MCM_icon_menu_pick, *t_result);
+			if (OXTDefaultStackGet() != nil)
+				OXTDefaultStackGet() -> getcard() -> message_with_valueref_args(OXTM_icon_menu_pick, *t_result);
 		}
 		else
 		{
 			s_popup_menuitem = t_last_menu_index;
-			s_popup_menupick = MCValueRetain(*t_result);
+			s_popup_menupick = OXTValueRetain(*t_result);
 		}
 	}
 }

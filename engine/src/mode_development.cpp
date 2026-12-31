@@ -83,16 +83,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 //////////
 
-bool MCFiltersDecompress(MCDataRef p_source, MCDataRef& r_result);
+bool OXTFiltersDecompress(OXTDataRef p_source, OXTDataRef& r_result);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // MM-2012-09-05: [[ Property Listener ]]
 #ifdef FEATURE_PROPERTY_LISTENER
-void MCInternalObjectListenerMessagePendingListeners(void);
-void MCInternalObjectListenerGetListeners(MCExecContext& ctxt, MCStringRef*& r_listeners, uindex_t& r_count);
-uint32_t MCInternalObjectListenerGetThrottleTime(void);
-void MCInternalObjectListenerSetThrottleTime(uint32_t p_time);
+void OXTInternalObjectListenerMessagePendingListeners(void);
+void OXTInternalObjectListenerGetListeners(OXTExecContext& ctxt, OXTStringRef*& r_listeners, uindex_t& r_count);
+uint32_t OXTInternalObjectListenerGetThrottleTime(void);
+void OXTInternalObjectListenerSetThrottleTime(uint32_t p_time);
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -100,22 +100,22 @@ void MCInternalObjectListenerSetThrottleTime(uint32_t p_time);
 //  Globals specific to DEVELOPMENT mode
 //
 
-Boolean MCcrashreportverbose = False;
-MCStringRef MCcrashreportfilename = nil;
+Boolean OXTcrashreportverbose = False;
+OXTStringRef OXTcrashreportfilename = nil;
 
 ////////////////////////////////////////////////////////////////////////////////
 //
 //  Property tables specific to DEVELOPMENT mode
 //
 
-MCPropertyInfo MCProperty::kModeProperties[] =
+OXTPropertyInfo OXTProperty::kModeProperties[] =
 {    
 	DEFINE_RW_PROPERTY(P_REV_CRASH_REPORT_SETTINGS, Array, Mode, RevCrashReportSettings)
     DEFINE_RO_PROPERTY(P_REV_OBJECT_LISTENERS, LinesOfString, Mode, RevObjectListeners)
     DEFINE_RW_PROPERTY(P_REV_PROPERTY_LISTENER_THROTTLE_TIME, UInt32, Mode, RevPropertyListenerThrottleTime)
 };
 
-MCPropertyTable MCProperty::kModePropertyTable =
+OXTPropertyTable OXTProperty::kModePropertyTable =
 {
 	sizeof(kModeProperties) / sizeof(kModeProperties[0]),
 	&kModeProperties[0],
@@ -126,34 +126,34 @@ MCPropertyTable MCProperty::kModePropertyTable =
 //  Commands and functions specific to development mode.
 //
 
-class MCRevRelicense : public MCStatement
+class OXTRevRelicense : public OXTStatement
 {
 public:
-	MCRevRelicense()
+	OXTRevRelicense()
 	{
 	}
 	
-	virtual ~MCRevRelicense();
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual ~OXTRevRelicense();
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 };
 
-static MCStringRef s_command_path = nil;
+static OXTStringRef s_command_path = nil;
 
 #if defined(TARGET_PLATFORM_WINDOWS)
 // (mode_development_w32.cpp)
-extern void MCModeStartEngineAgain(MCStringRef p_path);
+extern void OXTModeStartEngineAgain(OXTStringRef p_path);
 #endif
 
 static void restart_livecode(void)
 {
 #if defined(TARGET_PLATFORM_WINDOWS)
-	MCModeStartEngineAgain(s_command_path);
+	OXTModeStartEngineAgain(s_command_path);
 #elif defined(TARGET_PLATFORM_MACOS_X) || defined(TARGET_PLATFORM_LINUX)
 	if (fork() == 0)
 	{
-        MCAutoStringRefAsUTF8String t_mccmd;
-        t_mccmd . Lock(MCStartupGetEnginePath());
+        OXTAutoStringRefAsUTF8String t_mccmd;
+        t_mccmd . Lock(OXTStartupGetEnginePath());
 		usleep(250000);
 		execl(*t_mccmd, *t_mccmd, NULL);
 	}
@@ -165,20 +165,20 @@ static void restart_livecode(void)
 #endif
 }
 
-MCRevRelicense::~MCRevRelicense(void)
+OXTRevRelicense::~OXTRevRelicense(void)
 {
 }
 
-Parse_stat MCRevRelicense::parse(MCScriptPoint& sp)
+Parse_stat OXTRevRelicense::parse(OXTScriptPoint& sp)
 {
   initpoint(sp);
 	
 	return PS_NORMAL;
 }
 
-void MCRevRelicense::exec_ctxt(MCExecContext& ctxt)
+void OXTRevRelicense::exec_ctxt(OXTExecContext& ctxt)
 {
-	switch(MCDefaultStackGet() -> getcard() -> message(MCM_shut_down_request))
+	switch(OXTDefaultStackGet() -> getcard() -> message(OXTM_shut_down_request))
 	{
 	case ES_PASS:
 	case ES_NOT_HANDLED:
@@ -189,39 +189,39 @@ void MCRevRelicense::exec_ctxt(MCExecContext& ctxt)
         return;
 	}
 	
-    if (MClicenseparameters . license_token == NULL || MCStringIsEmpty(MClicenseparameters . license_token))
+    if (OXTlicenseparameters . license_token == NULL || OXTStringIsEmpty(OXTlicenseparameters . license_token))
 	{
 		ctxt . SetTheResultToCString("no token");
 		return;
 	}
 
-    if (!MCS_unlink(MClicenseparameters . license_token))
+    if (!OXTS_unlink(OXTlicenseparameters . license_token))
 	{
 		ctxt . SetTheResultToCString("token deletion failed");
 		return;
 	}
 
-	MCEngineSetExitStatus(0);
-	MCEngineQuitAndExitHandlers();
+	OXTEngineSetExitStatus(0);
+	OXTEngineQuitAndExitHandlers();
     
-    MCAutoStringRef t_command_path;
-    MCS_resolvepath(MCStartupGetEnginePath(), &t_command_path);
+    OXTAutoStringRef t_command_path;
+    OXTS_resolvepath(OXTStartupGetEnginePath(), &t_command_path);
 	
-	s_command_path = MCValueRetain(*t_command_path);
+	s_command_path = OXTValueRetain(*t_command_path);
 
 	atexit(restart_livecode);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-//  Implementation of MCDispatch::startup method for DEVELOPMENT mode.
+//  Implementation of OXTDispatch::startup method for DEVELOPMENT mode.
 //
 
 extern void send_relaunch(void);
 extern void send_startup_message(bool p_do_relaunch = true);
 
-extern uint4 MCstartupstack_length;
-extern uint1 MCstartupstack[];
+extern uint4 OXTstartupstack_length;
+extern uint1 OXTstartupstack[];
 
 #if defined(__EMSCRIPTEN__)
 
@@ -233,15 +233,15 @@ extern uint1 MCstartupstack[];
 // stack and sent startup, then opened, as the desktop's environment stack
 // has the installed IDE's home stack loaded: there is no environment stack
 // (no licensing, no choice of IDE) on the web.
-#define kMCEmscriptenIDEHomeStack "/boot/Toolset/home.livecodescript"
+#define kOXTEmscriptenIDEHomeStack "/boot/Toolset/home.livecodescript"
 
-IO_stat MCDispatch::startup(void)
+IO_stat OXTDispatch::startup(void)
 {
 	// set up image cache before the first stack is opened
-	MCCachedImageRep::init();
+	OXTCachedImageRep::init();
 
-	startdir = MCS_getcurdir();
-	/* UNCHECKED */ MCStringConvertToCString(MCStartupGetEnginePath(), enginedir);
+	startdir = OXTS_getcurdir();
+	/* UNCHECKED */ OXTStringConvertToCString(OXTStartupGetEnginePath(), enginedir);
 	char *eptr = strrchr(enginedir, PATH_SEPARATOR);
 	if (eptr != NULL)
 		*eptr = '\0';
@@ -250,28 +250,28 @@ IO_stat MCDispatch::startup(void)
 
 	// The licence the desktop's environment stack sets (licenseUnlock in
 	// environment/stackbehavior.livecodescript): community, which
-	// MCStackSecurityInit has set, with no limits; of the platforms, only
+	// OXTStackSecurityInit has set, with no limits; of the platforms, only
 	// the web can be built for in a browser
-	MClicenseparameters . license_multiplicity = 1;
-	MClicenseparameters . deploy_targets = kMCLicenseDeployToHTML5;
+	OXTlicenseparameters . license_multiplicity = 1;
+	OXTlicenseparameters . deploy_targets = kOXTLicenseDeployToHTML5;
 
 	// The first stack loaded is the home stack
-	MCStack *sptr;
-	if (loadfile(MCSTR(kMCEmscriptenIDEHomeStack), sptr) != IO_NORMAL)
+	OXTStack *sptr;
+	if (loadfile(OXTSTR(kOXTEmscriptenIDEHomeStack), sptr) != IO_NORMAL)
 	{
-		MCScriptResultSet("failed to read the IDE's home stack " kMCEmscriptenIDEHomeStack);
+		OXTScriptResultSet("failed to read the IDE's home stack " kOXTEmscriptenIDEHomeStack);
 		return IO_ERROR;
 	}
 
-	MCscreen -> resetcursors();
-	MCImage::init();
+	OXTscreen -> resetcursors();
+	OXTImage::init();
 
 	// As the desktop IDE does once its environment stack has run
-	MCEngineChangeAllowInterrupts(true);
+	OXTEngineChangeAllowInterrupts(true);
 	sptr -> setparent(this);
-	MCDefaultStackSetForGood(stacks);
+	OXTDefaultStackSetForGood(stacks);
 	send_startup_message(false);
-	if (!MCEngineIsQuitting())
+	if (!OXTEngineIsQuitting())
 		sptr -> open();
 
 	return IO_NORMAL;
@@ -279,22 +279,22 @@ IO_stat MCDispatch::startup(void)
 
 #else
 
-IO_stat MCDispatch::startup(void)
+IO_stat OXTDispatch::startup(void)
 {
 	IO_stat stat;
 	// OXT-Beyond: none until a file gives one (see the check before
 	// setparent below)
-	MCStack *sptr;
+	OXTStack *sptr;
 	sptr = nullptr;
 
 	// set up image cache before the first stack is opened
-	MCCachedImageRep::init();
-    MCAutoStringRef t_startdir;
-    MCS_getcurdir(&t_startdir);
+	OXTCachedImageRep::init();
+    OXTAutoStringRef t_startdir;
+    OXTS_getcurdir(&t_startdir);
 	
     char *t_startdir_cstring, *t_mccmd;
-    /* UNCHECKED */ MCStringConvertToCString(*t_startdir, t_startdir_cstring);
-    /* UNCHECKED */ MCStringConvertToCString(MCStartupGetEnginePath(), t_mccmd);
+    /* UNCHECKED */ OXTStringConvertToCString(*t_startdir, t_startdir_cstring);
+    /* UNCHECKED */ OXTStringConvertToCString(OXTStartupGetEnginePath(), t_mccmd);
     startdir = t_startdir_cstring;
     enginedir = t_mccmd;
 
@@ -306,88 +306,88 @@ IO_stat MCDispatch::startup(void)
 	else
 		*enginedir = '\0';
     
-    if (!MCStartupHasUI() && MCStartupCountStacks() > 0 && MClicenseparameters . license_class == kMCLicenseClassCommunity)
+    if (!OXTStartupHasUI() && OXTStartupCountStacks() > 0 && OXTlicenseparameters . license_class == kOXTLicenseClassCommunity)
     {
-        if (MCdispatcher -> loadfile(MCStartupGetStack(0), sptr) != IO_NORMAL)
+        if (OXTdispatcher -> loadfile(OXTStartupGetStack(0), sptr) != IO_NORMAL)
         {
-            MCScriptResultSetValue(MCSTR("failed to read stackfile"));
+            OXTScriptResultSetValue(OXTSTR("failed to read stackfile"));
             return IO_ERROR;
         }
         
-        MCStartupRemoveStack();
+        OXTStartupRemoveStack();
     }
-    else if (!MCStartupHasUI())
+    else if (!OXTStartupHasUI())
     {
-        MCScriptResultSetValue(MCSTR("cannot run in command line mode"));
+        OXTScriptResultSetValue(OXTSTR("cannot run in command line mode"));
         return IO_ERROR;
     }
     else
     {
-        MCAutoDataRef t_decompressed;
+        OXTAutoDataRef t_decompressed;
         {
-            MCAutoDataRef t_compressed;
-            /* UNCHECKED */ MCDataCreateWithBytes((const char_t*)MCstartupstack,
-                                                  MCstartupstack_length,
+            OXTAutoDataRef t_compressed;
+            /* UNCHECKED */ OXTDataCreateWithBytes((const char_t*)OXTstartupstack,
+                                                  OXTstartupstack_length,
                                                   &t_compressed);
-            /* UNCHECKED */ MCFiltersDecompress(*t_compressed, &t_decompressed);
+            /* UNCHECKED */ OXTFiltersDecompress(*t_compressed, &t_decompressed);
         }
         
-        IO_handle stream = MCS_fakeopen(MCDataGetBytePtr(*t_decompressed),
-                                        MCDataGetLength(*t_decompressed));
-        if ((stat = MCdispatcher -> readfile(NULL, NULL, stream, sptr)) != IO_NORMAL)
+        IO_handle stream = OXTS_fakeopen(OXTDataGetBytePtr(*t_decompressed),
+                                        OXTDataGetLength(*t_decompressed));
+        if ((stat = OXTdispatcher -> readfile(NULL, NULL, stream, sptr)) != IO_NORMAL)
         {
-            if (MCStartupCountStacks() == 0 ||
-                MCdispatcher -> loadfile(MCStartupGetStack(0), sptr) != IO_NORMAL)
+            if (OXTStartupCountStacks() == 0 ||
+                OXTdispatcher -> loadfile(OXTStartupGetStack(0), sptr) != IO_NORMAL)
             {
-                MCScriptResultSet("failed to read stackfile");
+                OXTScriptResultSet("failed to read stackfile");
                 return IO_ERROR;
             }
             
-            MCStartupRemoveStack();
+            OXTStartupRemoveStack();
         }
 
-        MCS_close(stream);
+        OXTS_close(stream);
 
-        /* FRAGILE */ memset((void *)MCDataGetBytePtr(*t_decompressed), 0,
-                             MCDataGetLength(*t_decompressed));
+        /* FRAGILE */ memset((void *)OXTDataGetBytePtr(*t_decompressed), 0,
+                             OXTDataGetLength(*t_decompressed));
 
         // Temporary fix to make sure environment stack doesn't get lost behind everything.
-        MCscreen -> bringprogramtofront();
+        OXTscreen -> bringprogramtofront();
 
-        MCLicenseSetEnvironmentActive(true);
-        sptr -> setfilename(MCStartupGetEnginePath());
-        MCDefaultStackSetForGood(stacks);
+        OXTLicenseSetEnvironmentActive(true);
+        sptr -> setfilename(OXTStartupGetEnginePath());
+        OXTDefaultStackSetForGood(stacks);
 
         {
-            MCDefaultStackGet() -> setextendedstate(true, ECS_DURING_STARTUP);
-            MCDefaultStackGet() -> message(MCM_start_up, nil, False, True);
-            MCDefaultStackGet() -> setextendedstate(false, ECS_DURING_STARTUP);
+            OXTDefaultStackGet() -> setextendedstate(true, ECS_DURING_STARTUP);
+            OXTDefaultStackGet() -> message(OXTM_start_up, nil, False, True);
+            OXTDefaultStackGet() -> setextendedstate(false, ECS_DURING_STARTUP);
         }
         
-        if (!MCEngineIsQuitting())
+        if (!OXTEngineIsQuitting())
         {
-            MCExecContext ctxt(nil, nil, nil);
-            MCValueRef t_valueref;
+            OXTExecContext ctxt(nil, nil, nil);
+            OXTValueRef t_valueref;
             t_valueref = nil;
-            MCValueRef t_valueref2;
+            OXTValueRef t_valueref2;
             t_valueref2 = nil;
-            MCScriptResultCopy(t_valueref);
+            OXTScriptResultCopy(t_valueref);
             
-            if (MCValueIsEmpty(t_valueref))
+            if (OXTValueIsEmpty(t_valueref))
             {
                 sptr -> open();
-                MCImage::init();
+                OXTImage::init();
                 
                 X_main_loop();
-                MCScriptResultCopy(t_valueref2);
-                if (MCValueIsEmpty(t_valueref2))
+                OXTScriptResultCopy(t_valueref2);
+                if (OXTValueIsEmpty(t_valueref2))
                 {
-                    MCValueRelease(t_valueref);
-                    MCValueRelease(t_valueref2);
+                    OXTValueRelease(t_valueref);
+                    OXTValueRelease(t_valueref2);
                     return IO_NORMAL;
                 }
                 else
-                    MCValueAssign(t_valueref, t_valueref2);
+                    OXTValueAssign(t_valueref, t_valueref2);
                     
             }
 
@@ -396,12 +396,12 @@ IO_stat MCDispatch::startup(void)
             //	memset(sptr -> getscript(), 0, strlen(sptr -> getscript()));
 
             destroystack(sptr, True);
-            MCTopStackSet(nil);
-            MCEngineCancelQuit();
-            MCLicenseSetEnvironmentActive(false);
+            OXTTopStackSet(nil);
+            OXTEngineCancelQuit();
+            OXTLicenseSetEnvironmentActive(false);
             
             send_relaunch();
-            MCNewAutoNameRef t_name;
+            OXTNewAutoNameRef t_name;
             if(!ctxt . ConvertToName(t_valueref, &t_name))
             {
                 ctxt . Throw();
@@ -410,16 +410,16 @@ IO_stat MCDispatch::startup(void)
 
             sptr = findstackname(*t_name);
             if (t_valueref != nil)
-                MCValueRelease(t_valueref);
+                OXTValueRelease(t_valueref);
             if (t_valueref2 != nil)
-                MCValueRelease(t_valueref2);
+                OXTValueRelease(t_valueref2);
 
-            if (sptr == NULL && (stat = loadfile(MCNameGetString(*t_name), sptr)) != IO_NORMAL)
+            if (sptr == NULL && (stat = loadfile(OXTNameGetString(*t_name), sptr)) != IO_NORMAL)
                 return stat;
         }
     }
     
-	if (!MCEngineIsQuitting())
+	if (!OXTEngineIsQuitting())
 	{
 		// OXT-Beyond: a file that is neither a stack nor a script-only stack,
 		// such as a script without its script "name" first line, leaves no
@@ -429,17 +429,17 @@ IO_stat MCDispatch::startup(void)
 		// it now ends with this error, as it does for a file it cannot read.
 		if (sptr == nullptr)
 		{
-			MCScriptResultSetValue(MCSTR("file is not a stack (a script-only stack's first line is script \"name\")"));
+			OXTScriptResultSetValue(OXTSTR("file is not a stack (a script-only stack's first line is script \"name\")"));
 			return IO_ERROR;
 		}
 
 		// OK-2007-11-13 : Bug 5525, after opening the IDE engine, the allowInterrupts should always default to false,
 		// regardless of what the environment stack may have set it to.
-		MCEngineChangeAllowInterrupts(true);
+		OXTEngineChangeAllowInterrupts(true);
 		sptr -> setparent(this);
-		MCDefaultStackSetForGood(stacks);
+		OXTDefaultStackSetForGood(stacks);
 		send_startup_message(false);
-		if (!MCEngineIsQuitting())
+		if (!OXTEngineIsQuitting())
 			sptr -> open();
 	}
 
@@ -450,7 +450,7 @@ IO_stat MCDispatch::startup(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-//  Implementation of MCObject::getmodeprop for DEVELOPMENT mode.
+//  Implementation of OXTObject::getmodeprop for DEVELOPMENT mode.
 //
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -459,31 +459,31 @@ IO_stat MCDispatch::startup(void)
 //
 
 // All stacks can be saved in development mode, so this is a no-op.
-IO_stat MCModeCheckSaveStack(MCStack *stack, const MCStringRef p_filename)
+IO_stat OXTModeCheckSaveStack(OXTStack *stack, const OXTStringRef p_filename)
 {
 	return IO_NORMAL;
 }
 
 // In development mode, we say what it is that does not start, and why.
-void MCModeGetStartupErrorMessage(MCStringRef p_reason, MCStringRef& r_caption, MCStringRef& r_text)
+void OXTModeGetStartupErrorMessage(OXTStringRef p_reason, OXTStringRef& r_caption, OXTStringRef& r_text)
 {
-	r_caption = MCValueRetain(MCSTR("Initialization Error"));
-	if (!MCStringFormat(r_text, "Error while initializing development environment: %@", p_reason))
-		r_text = MCValueRetain(p_reason);
+	r_caption = OXTValueRetain(OXTSTR("Initialization Error"));
+	if (!OXTStringFormat(r_text, "Error while initializing development environment: %@", p_reason))
+		r_text = OXTValueRetain(p_reason);
 }
 
-bool MCModeHandleRelaunch(MCStringRef & r_id)
+bool OXTModeHandleRelaunch(OXTStringRef & r_id)
 {
-	r_id = MCSTR("LiveCodeTools");
+	r_id = OXTSTR("LiveCodeTools");
 	return true;
 }
 
-MCStatement *MCModeNewCommand(int2 which)
+OXTStatement *OXTModeNewCommand(int2 which)
 {
 	switch(which)
 	{
 	case S_REV_RELICENSE:
-		return new MCRevRelicense;
+		return new OXTRevRelicense;
 	default:
 		break;
 	}
@@ -491,55 +491,55 @@ MCStatement *MCModeNewCommand(int2 which)
 	return NULL;
 }
 
-MCExpression *MCModeNewFunction(int2 which)
+OXTExpression *OXTModeNewFunction(int2 which)
 {
 	return NULL;
 }
 
-bool MCModeShouldQueueOpeningStacks(void)
+bool OXTModeShouldQueueOpeningStacks(void)
 {
-	return MCscreen == NULL || MCLicenseIsEnvironmentActive();
+	return OXTscreen == NULL || OXTLicenseIsEnvironmentActive();
 }
 
-Window MCModeGetParentWindow(void)
+Window OXTModeGetParentWindow(void)
 {
 	Window t_window;
-	t_window = MCDefaultStackGet() -> getwindow();
-	if (t_window == NULL && MCTopStackGet() != nil)
-		t_window = MCTopStackGet() -> getwindow();
+	t_window = OXTDefaultStackGet() -> getwindow();
+	if (t_window == NULL && OXTTopStackGet() != nil)
+		t_window = OXTTopStackGet() -> getwindow();
 	return t_window;
 }
 
-void MCModeQueueEvents(void)
+void OXTModeQueueEvents(void)
 {
 #ifdef FEATURE_PROPERTY_LISTENER
 	// MM-2012-09-05: [[ Property Listener ]]
-	MCInternalObjectListenerMessagePendingListeners();
+	OXTInternalObjectListenerMessagePendingListeners();
 	
 	// MW-2013-03-20: [[ MainStacksChanged ]]
-	if (MCdispatcher != nil && MCdispatcher -> getmainstackschanged())
+	if (OXTdispatcher != nil && OXTdispatcher -> getmainstackschanged())
 	{
-        MCdispatcher -> gethome() -> message(MCM_main_stacks_changed);
+        OXTdispatcher -> gethome() -> message(OXTM_main_stacks_changed);
 		// (what the handler does to them is not told)
-		MCdispatcher -> clearmainstackschanged();
+		OXTdispatcher -> clearmainstackschanged();
 	}
 #endif
 }
 
-void MCModeActivateIme(MCStack *p_stack, bool p_activate)
+void OXTModeActivateIme(OXTStack *p_stack, bool p_activate)
 {
-	MCscreen -> activateIME(p_activate);
+	OXTscreen -> activateIME(p_activate);
 }
 
-void MCModeConfigureIme(MCStack *p_stack, bool p_enabled, int32_t x, int32_t y)
+void OXTModeConfigureIme(OXTStack *p_stack, bool p_enabled, int32_t x, int32_t y)
 {
 	if (!p_enabled)
-		MCscreen -> clearIME(p_stack -> getwindow());
+		OXTscreen -> clearIME(p_stack -> getwindow());
     else
-        MCscreen -> configureIME(x, y);
+        OXTscreen -> configureIME(x, y);
 }
 
-void MCModeFinalize(void)
+void OXTModeFinalize(void)
 {
 }
 
@@ -558,50 +558,50 @@ void MCModeFinalize(void)
 //  Refactored global property getters and setters for DEVELOPMENT mode.
 //
 
-void MCModeSetRevCrashReportSettings(MCExecContext& ctxt, MCArrayRef p_settings)
+void OXTModeSetRevCrashReportSettings(OXTExecContext& ctxt, OXTArrayRef p_settings)
 {
     bool t_case_sensitive = ctxt . GetCaseSensitive();
-    MCValueRef t_verbose, t_filename;
-    if (MCArrayFetchValue(p_settings, t_case_sensitive, MCNAME("verbose"), t_verbose))
-        MCcrashreportverbose = (MCBooleanRef)t_verbose == kMCTrue;
+    OXTValueRef t_verbose, t_filename;
+    if (OXTArrayFetchValue(p_settings, t_case_sensitive, OXTNAME("verbose"), t_verbose))
+        OXTcrashreportverbose = (OXTBooleanRef)t_verbose == kOXTTrue;
     
-    if (MCArrayFetchValue(p_settings, t_case_sensitive, MCNAME("filename"), t_filename))
+    if (OXTArrayFetchValue(p_settings, t_case_sensitive, OXTNAME("filename"), t_filename))
     {
-        if (MCcrashreportfilename != nil)
-            MCValueRelease(MCcrashreportfilename);
-        if (MCStringIsEmpty((MCStringRef)t_filename))
-            MCcrashreportfilename = nil;
+        if (OXTcrashreportfilename != nil)
+            OXTValueRelease(OXTcrashreportfilename);
+        if (OXTStringIsEmpty((OXTStringRef)t_filename))
+            OXTcrashreportfilename = nil;
         else
-            MCcrashreportfilename = MCValueRetain((MCStringRef)t_filename);
+            OXTcrashreportfilename = OXTValueRetain((OXTStringRef)t_filename);
     }
 }
             
-void MCModeSetRevPropertyListenerThrottleTime(MCExecContext& ctxt, uinteger_t p_time)
+void OXTModeSetRevPropertyListenerThrottleTime(OXTExecContext& ctxt, uinteger_t p_time)
 {
 #ifdef FEATURE_PROPERTY_LISTENER
 	// MM-2012-11-06: [[ Property Listener ]]
-	MCInternalObjectListenerSetThrottleTime(p_time);
+	OXTInternalObjectListenerSetThrottleTime(p_time);
 #endif
 }
 
-void MCModeGetRevCrashReportSettings(MCExecContext& ctxt, MCArrayRef& r_settings)
+void OXTModeGetRevCrashReportSettings(OXTExecContext& ctxt, OXTArrayRef& r_settings)
 {
-    r_settings = MCValueRetain(kMCEmptyArray);
+    r_settings = OXTValueRetain(kOXTEmptyArray);
 }
 
-void MCModeGetRevObjectListeners(MCExecContext& ctxt, uindex_t& r_count, MCStringRef*& r_listeners)
+void OXTModeGetRevObjectListeners(OXTExecContext& ctxt, uindex_t& r_count, OXTStringRef*& r_listeners)
 {
 #ifdef FEATURE_PROPERTY_LISTENER
     // MM-2012-09-05: [[ Property Listener ]]
-    MCInternalObjectListenerGetListeners(ctxt, r_listeners, r_count);
+    OXTInternalObjectListenerGetListeners(ctxt, r_listeners, r_count);
 #else
     r_count = 0;
 #endif
 }
-void MCModeGetRevPropertyListenerThrottleTime(MCExecContext& ctxt, uinteger_t& r_time)
+void OXTModeGetRevPropertyListenerThrottleTime(OXTExecContext& ctxt, uinteger_t& r_time)
 {
 #ifdef FEATURE_PROPERTY_LISTENER
-    r_time = MCInternalObjectListenerGetThrottleTime();
+    r_time = OXTInternalObjectListenerGetThrottleTime();
 #else
     r_time = 0;
 #endif

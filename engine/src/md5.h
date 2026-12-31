@@ -29,8 +29,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //
 ////////////////////////////////////////////////////////////////////////////////
 
-#ifndef __MC_MD5__
-#define __MC_MD5__
+#ifndef __OXT_MD5__
+#define __OXT_MD5__
 
 typedef unsigned char md5_byte_t; /* 8-bit byte */
 typedef unsigned int md5_word_t; /* 32-bit word */

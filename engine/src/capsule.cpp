@@ -42,10 +42,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // The capsule bucket structure contains a single block of data that it has
 // been provided with through one of the fill methods.
-struct MCCapsuleBucket
+struct OXTCapsuleBucket
 {
 	// We chain buckets together in a linked list.
-	MCCapsuleBucket *next;
+	OXTCapsuleBucket *next;
 
 	// The amount of data we have in this bucket
 	uint32_t length;
@@ -64,10 +64,10 @@ struct MCCapsuleBucket
 	uint32_t data_offset;
 };
 
-struct MCCapsule
+struct OXTCapsule
 {
 	// The list of buckets we have to read data from.
-	MCCapsuleBucket *buckets;
+	OXTCapsuleBucket *buckets;
 
 	// If this is truethe input data stream is complete.
 	bool buckets_complete;
@@ -111,23 +111,23 @@ struct MCCapsule
 	uint32_t stream_offset;
 
 	// The user-defined callback to invoke on process
-	MCCapsuleCallback callback;
+	OXTCapsuleCallback callback;
 	void *callback_state;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCCapsuleBucketDestroy(MCCapsuleBucket *self);
+static void OXTCapsuleBucketDestroy(OXTCapsuleBucket *self);
 
-static bool MCCapsuleBucketCreate(uint32_t p_data_length, uint32_t p_data_offset, bool p_finished, bool p_foreign, const void *p_data, IO_handle p_file, MCCapsuleBucket*& r_self)
+static bool OXTCapsuleBucketCreate(uint32_t p_data_length, uint32_t p_data_offset, bool p_finished, bool p_foreign, const void *p_data, IO_handle p_file, OXTCapsuleBucket*& r_self)
 {
 	bool t_success;
 	t_success = true;
 
-	MCCapsuleBucket *self;
+	OXTCapsuleBucket *self;
 	self = nil;
 	if (t_success)
-		t_success = MCMemoryNew(self);
+		t_success = OXTMemoryNew(self);
 
 	if (t_success)
 	{
@@ -139,45 +139,45 @@ static bool MCCapsuleBucketCreate(uint32_t p_data_length, uint32_t p_data_offset
 		r_self = self;
 	}
 	else
-		MCCapsuleBucketDestroy(self);
+		OXTCapsuleBucketDestroy(self);
 
 	return t_success;
 }
 
-static void MCCapsuleBucketDestroy(MCCapsuleBucket *self)
+static void OXTCapsuleBucketDestroy(OXTCapsuleBucket *self)
 {
 	if (self == nil)
 		return;
 
 	if (self -> data_buffer != nil && !self -> data_foreign)
-		MCMemoryDeallocate(self -> data_buffer);
+		OXTMemoryDeallocate(self -> data_buffer);
 
 	if (self -> data_file != nil && !self -> data_foreign)
-		MCS_close(self -> data_file);
+		OXTS_close(self -> data_file);
 
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCCapsuleOpen(MCCapsuleCallback p_callback, void *p_callback_state, MCCapsuleRef& r_self)
+bool OXTCapsuleOpen(OXTCapsuleCallback p_callback, void *p_callback_state, OXTCapsuleRef& r_self)
 {
 	bool t_success;
 	t_success = true;
 
 	// Allocate the state record.
-	MCCapsuleRef self;
+	OXTCapsuleRef self;
 	self = nil;
 	if (t_success)
-		t_success = MCMemoryNew(self);
+		t_success = OXTMemoryNew(self);
 
 	// Allocate an initial input buffer of 4K in size
 	if (t_success)
-		t_success = MCMemoryAllocate(4096, self -> input_buffer);
+		t_success = OXTMemoryAllocate(4096, self -> input_buffer);
 
 	// Allocate an initial output buffer of 4K in size
 	if (t_success)
-		t_success = MCMemoryAllocate(4096, self -> output_buffer);
+		t_success = OXTMemoryAllocate(4096, self -> output_buffer);
 
 	// Initialize the inflate filter
 	if (t_success)
@@ -187,7 +187,7 @@ bool MCCapsuleOpen(MCCapsuleCallback p_callback, void *p_callback_state, MCCapsu
 		self -> decompress . next_out = self  -> output_buffer;
 		self -> decompress . avail_out = 0;
 		if (inflateInit2(&self -> decompress, -15) != Z_OK)
-			t_success = false; //MCThrow(kMCErrorCapsuleInflateFailed);
+			t_success = false; //OXTThrow(kOXTErrorCapsuleInflateFailed);
 	}
 
 	// If successful, initialize as appropriate
@@ -204,48 +204,48 @@ bool MCCapsuleOpen(MCCapsuleCallback p_callback, void *p_callback_state, MCCapsu
 		r_self = self;
 	}
 	else
-		MCCapsuleClose(self);
+		OXTCapsuleClose(self);
 
 	return t_success;
 }
 
-void MCCapsuleClose(MCCapsuleRef self)
+void OXTCapsuleClose(OXTCapsuleRef self)
 {
 	if (self == nil)
 		return;
 
 	// Free the buckets
 	while(self -> buckets != nil)
-		MCCapsuleBucketDestroy(MCListPopFront(self -> buckets));
+		OXTCapsuleBucketDestroy(OXTListPopFront(self -> buckets));
 
 	inflateEnd(&self -> decompress);
-	MCMemoryDeallocate(self -> output_buffer);
-	MCMemoryDeallocate(self -> input_buffer);
+	OXTMemoryDeallocate(self -> output_buffer);
+	OXTMemoryDeallocate(self -> input_buffer);
 
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 }
 
-bool MCCapsuleBlocked(MCCapsuleRef self)
+bool OXTCapsuleBlocked(OXTCapsuleRef self)
 {
 	return self -> blocked;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCCapsuleFillCommon(MCCapsuleRef self, uint32_t p_data_length, uint32_t p_data_offset, bool p_finished, bool p_foreign, const void *p_data, IO_handle p_file)
+static bool OXTCapsuleFillCommon(OXTCapsuleRef self, uint32_t p_data_length, uint32_t p_data_offset, bool p_finished, bool p_foreign, const void *p_data, IO_handle p_file)
 {
 	bool t_success;
 	t_success = true;
 
-	MCCapsuleBucket *t_bucket;
+	OXTCapsuleBucket *t_bucket;
 	t_bucket = nil;
 	if (t_success)
-		t_success = MCCapsuleBucketCreate(p_data_length, p_data_offset, p_finished, p_foreign, p_data, p_file, t_bucket);
+		t_success = OXTCapsuleBucketCreate(p_data_length, p_data_offset, p_finished, p_foreign, p_data, p_file, t_bucket);
 
 	if (t_success)
 	{
 		// Append the bucket to the list
-		MCListPushBack(self -> buckets, t_bucket);
+		OXTListPushBack(self -> buckets, t_bucket);
 
 		// The bucket list is complete if finished is true
 		self -> buckets_complete = p_finished;
@@ -254,15 +254,15 @@ static bool MCCapsuleFillCommon(MCCapsuleRef self, uint32_t p_data_length, uint3
 		self -> buckets_available += p_data_length;
 	}
 	else
-		MCCapsuleBucketDestroy(t_bucket);
+		OXTCapsuleBucketDestroy(t_bucket);
 
 	return t_success;
 }
 
-bool MCCapsuleFill(MCCapsuleRef self, const void *p_data, uint32_t p_data_length, bool p_finished)
+bool OXTCapsuleFill(OXTCapsuleRef self, const void *p_data, uint32_t p_data_length, bool p_finished)
 {
-	MCAssert(self != nil);
-	MCAssert(p_data != nil || p_data_length == 0);
+	OXTAssert(self != nil);
+	OXTAssert(p_data != nil || p_data_length == 0);
 
 	bool t_success;
 	t_success = true;
@@ -270,29 +270,29 @@ bool MCCapsuleFill(MCCapsuleRef self, const void *p_data, uint32_t p_data_length
 	void *t_data;
 	t_data = nil;
 	if (t_success)
-		t_success = MCMemoryAllocateCopy(p_data, p_data_length, t_data);
+		t_success = OXTMemoryAllocateCopy(p_data, p_data_length, t_data);
 
 	if (t_success)
-		t_success = MCCapsuleFillCommon(self, p_data_length, 0, p_finished, false, t_data, nil);
+		t_success = OXTCapsuleFillCommon(self, p_data_length, 0, p_finished, false, t_data, nil);
 
 	if (!t_success)
-		MCMemoryDeallocate(t_data);
+		OXTMemoryDeallocate(t_data);
 
 	return t_success;
 }
 
-bool MCCapsuleFillNoCopy(MCCapsuleRef self, const void *p_data, uint32_t p_data_length, bool p_finished)
+bool OXTCapsuleFillNoCopy(OXTCapsuleRef self, const void *p_data, uint32_t p_data_length, bool p_finished)
 {
-	MCAssert(self != nil);
-	MCAssert(p_data != nil || p_data_length == 0);
+	OXTAssert(self != nil);
+	OXTAssert(p_data != nil || p_data_length == 0);
 
-	return MCCapsuleFillCommon(self, p_data_length, 0, p_finished, true, p_data, nil);
+	return OXTCapsuleFillCommon(self, p_data_length, 0, p_finished, true, p_data, nil);
 }
 
-bool MCCapsuleFillFromFile(MCCapsuleRef self, MCStringRef p_path, uint32_t p_offset, bool p_finished)
+bool OXTCapsuleFillFromFile(OXTCapsuleRef self, OXTStringRef p_path, uint32_t p_offset, bool p_finished)
 {
-	MCAssert(self != nil);
-	MCAssert(p_path != nil);
+	OXTAssert(self != nil);
+	OXTAssert(p_path != nil);
 
 	bool t_success;
 	t_success = true;
@@ -301,7 +301,7 @@ bool MCCapsuleFillFromFile(MCCapsuleRef self, MCStringRef p_path, uint32_t p_off
 	t_stream = nil;
 	if (t_success)
 	{
-        t_stream = MCS_open(p_path, kMCOpenFileModeRead, True, False, 0);
+        t_stream = OXTS_open(p_path, kOXTOpenFileModeRead, True, False, 0);
 		if (t_stream == nil)
 			t_success = false;
 	}
@@ -311,18 +311,18 @@ bool MCCapsuleFillFromFile(MCCapsuleRef self, MCStringRef p_path, uint32_t p_off
 	uint32_t t_amount;
 	t_amount = 0;
 	if (t_success)
-		t_amount = (uint32_t)MCS_fsize(t_stream) - p_offset;
+		t_amount = (uint32_t)OXTS_fsize(t_stream) - p_offset;
 
 	if (t_success)
 	{
 		if (t_amount > 0)
-			t_success = MCCapsuleFillCommon(self, (uint32_t)MCS_fsize(t_stream) - p_offset, p_offset, p_finished, false, nil, t_stream);
+			t_success = OXTCapsuleFillCommon(self, (uint32_t)OXTS_fsize(t_stream) - p_offset, p_offset, p_finished, false, nil, t_stream);
 		else if (p_finished)
 			self -> buckets_complete = true;
 	}
 
 	if ((!t_success || t_amount == 0) && t_stream != nil)
-		MCS_close(t_stream);
+		OXTS_close(t_stream);
 
 	return t_success;
 }
@@ -350,7 +350,7 @@ bool MCCapsuleFillFromFile(MCCapsuleRef self, MCStringRef p_path, uint32_t p_off
 // This method reads data from the sequence of buckets, discarding them as they
 // are used up. Note that buffer size must always by a multiple of 4, and the
 // method will only ever return multiples of 4 bytes.
-static bool MCCapsuleReadBuckets(MCCapsuleRef self, void *p_buffer, uint32_t p_buffer_size, uint32_t& r_filled)
+static bool OXTCapsuleReadBuckets(OXTCapsuleRef self, void *p_buffer, uint32_t p_buffer_size, uint32_t& r_filled)
 {
 	// If no data is asked for, we do nothing. Similarly, if there are no
 	// buckets left to process, we do nothing
@@ -379,21 +379,21 @@ static bool MCCapsuleReadBuckets(MCCapsuleRef self, void *p_buffer, uint32_t p_b
 	{
 		// Work out how much we can read from the bucket
 		uint32_t t_amount;
-		t_amount = MCMin(t_total, self -> buckets -> length);
+		t_amount = OXTMin(t_total, self -> buckets -> length);
 
 		// Read the data from the appropriate source, depending on the bucket type.
 		if (self -> buckets -> data_buffer != nil)
-			MCMemoryCopy(t_buffer, static_cast<uint8_t *>(self -> buckets -> data_buffer) + self -> buckets -> data_offset, t_amount);
+			OXTMemoryCopy(t_buffer, static_cast<uint8_t *>(self -> buckets -> data_buffer) + self -> buckets -> data_offset, t_amount);
 		else
 		{
 			// Set the offset into the input stream appropriately
 			uint32_t t_amount_read;
 			t_amount_read = t_amount;
-			if (MCS_seek_set(self -> buckets -> data_file, self -> buckets -> data_offset) == IO_ERROR)
+			if (OXTS_seek_set(self -> buckets -> data_file, self -> buckets -> data_offset) == IO_ERROR)
 				return false;
 
 			// Read the data we require.
-			if (MCS_readfixed(t_buffer, t_amount_read, self -> buckets -> data_file) == IO_ERROR)
+			if (OXTS_readfixed(t_buffer, t_amount_read, self -> buckets -> data_file) == IO_ERROR)
 				return false;
 		}
 		
@@ -404,7 +404,7 @@ static bool MCCapsuleReadBuckets(MCCapsuleRef self, void *p_buffer, uint32_t p_b
 
 		// Discard the bucket if its now empty
 		if (self -> buckets -> length == 0)
-			MCCapsuleBucketDestroy(MCListPopFront(self -> buckets));
+			OXTCapsuleBucketDestroy(OXTListPopFront(self -> buckets));
 		
 		// Advance our output buffer
 		t_buffer += t_amount;
@@ -419,7 +419,7 @@ static bool MCCapsuleReadBuckets(MCCapsuleRef self, void *p_buffer, uint32_t p_b
 // This method reads data from the buckets, unmasks and decompresses it into
 // the target buffer. It will attempt to read as many bytes as possible, and
 // return the number it managed to read in r_filled.
-static bool MCCapsuleRead(MCCapsuleRef self, void *p_buffer, uint32_t p_buffer_size, uint32_t& r_filled)
+static bool OXTCapsuleRead(OXTCapsuleRef self, void *p_buffer, uint32_t p_buffer_size, uint32_t& r_filled)
 {
 	// If no data has been requested, then we do nothing :o)
 	if (p_buffer_size == 0)
@@ -475,8 +475,8 @@ static bool MCCapsuleRead(MCCapsuleRef self, void *p_buffer, uint32_t p_buffer_s
 		// And fill as much of it as we can from the buckets (note read buckets
 		// only returns multiples of sizeof(uint32_t) bytes).
 		uint32_t t_amount, t_amount_read;
-		t_amount = MCMin(self -> input_capacity - self -> input_frontier, 4096U);
-		if (!MCCapsuleReadBuckets(self, self -> input_buffer + self -> input_frontier, t_amount, t_amount_read))
+		t_amount = OXTMin(self -> input_capacity - self -> input_frontier, 4096U);
+		if (!OXTCapsuleReadBuckets(self, self -> input_buffer + self -> input_frontier, t_amount, t_amount_read))
 			return false;
 
 		// Now, if all data is available, and we didn't get as must as we asked
@@ -485,7 +485,7 @@ static bool MCCapsuleRead(MCCapsuleRef self, void *p_buffer, uint32_t p_buffer_s
 			self -> input_eof = (t_amount != t_amount_read);
 
 		// Process any security features.
-		MCStackSecurityProcessCapsule(self -> decompress . next_in + self -> decompress . avail_in, self -> input_buffer + self -> input_frontier + t_amount_read);
+		OXTStackSecurityProcessCapsule(self -> decompress . next_in + self -> decompress . avail_in, self -> input_buffer + self -> input_frontier + t_amount_read);
 
 		// Adjust the data pointers
 		self -> input_frontier += t_amount_read;
@@ -507,7 +507,7 @@ static bool MCCapsuleRead(MCCapsuleRef self, void *p_buffer, uint32_t p_buffer_s
 // in the output buffer. Note that it is not an error if it cannot guarantee
 // this and the caller must check how much is available by looking at the
 // output frontier.
-static bool MCCapsuleEnsure(MCCapsuleRef self, uint32_t p_amount)
+static bool OXTCapsuleEnsure(OXTCapsuleRef self, uint32_t p_amount)
 {
 	bool t_success;
 	t_success = true;
@@ -519,7 +519,7 @@ static bool MCCapsuleEnsure(MCCapsuleRef self, uint32_t p_amount)
 	// First ensure we have enough space in the output buffer.
 	if (p_amount > self -> output_capacity)
 	{
-		if (MCMemoryReallocate(self -> output_buffer, (p_amount + 4095) & ~4095, self -> output_buffer))
+		if (OXTMemoryReallocate(self -> output_buffer, (p_amount + 4095) & ~4095, self -> output_buffer))
 			self -> output_capacity = (p_amount + 4095) & ~4095;
 		else
 			t_success = false;
@@ -528,7 +528,7 @@ static bool MCCapsuleEnsure(MCCapsuleRef self, uint32_t p_amount)
 	// Now try to read data into the buffer
 	uint32_t t_read;
 	if (t_success)
-		t_success = MCCapsuleRead(self, self -> output_buffer + self -> output_frontier, p_amount - self -> output_frontier, t_read);
+		t_success = OXTCapsuleRead(self, self -> output_buffer + self -> output_frontier, p_amount - self -> output_frontier, t_read);
 
 	// Update the frontier
 	if (t_success)
@@ -539,10 +539,10 @@ static bool MCCapsuleEnsure(MCCapsuleRef self, uint32_t p_amount)
 
 // This method reads and decompresses data directly into the given buffer. It
 // is used by the non-buffered custom stream implementation.
-static IO_stat MCCapsuleStreamRead(void *p_state, void *p_buffer, uint32_t p_buffer_size, uint32_t& r_filled)
+static IO_stat OXTCapsuleStreamRead(void *p_state, void *p_buffer, uint32_t p_buffer_size, uint32_t& r_filled)
 {
-	MCCapsuleRef self;
-	self = static_cast<MCCapsuleRef>(p_state);
+	OXTCapsuleRef self;
+	self = static_cast<OXTCapsuleRef>(p_state);
 
 	// Trivial case
 	if (p_buffer_size == 0)
@@ -572,15 +572,15 @@ static IO_stat MCCapsuleStreamRead(void *p_state, void *p_buffer, uint32_t p_buf
 	if (self -> stream_offset < self -> output_frontier)
 	{
 		uint32_t t_amount;
-		t_amount = MCMin(p_buffer_size - t_filled, self -> output_frontier - self -> stream_offset);
-		MCMemoryCopy(static_cast<uint8_t *>(p_buffer) + t_filled, self -> output_buffer + self -> stream_offset, t_amount);
+		t_amount = OXTMin(p_buffer_size - t_filled, self -> output_frontier - self -> stream_offset);
+		OXTMemoryCopy(static_cast<uint8_t *>(p_buffer) + t_filled, self -> output_buffer + self -> stream_offset, t_amount);
 		t_filled += t_amount;
 	}
 
 	// Now just do a read to fill as much of the rest as we can
 	uint32_t t_to_read, t_amount_read;
-	t_to_read = MCMin(t_available, p_buffer_size - t_filled);
-	if (!MCCapsuleRead(self, static_cast<uint8_t *>(p_buffer) + t_filled, t_to_read, t_amount_read))
+	t_to_read = OXTMin(t_available, p_buffer_size - t_filled);
+	if (!OXTCapsuleRead(self, static_cast<uint8_t *>(p_buffer) + t_filled, t_to_read, t_amount_read))
 		return IO_ERROR;
 
 	// Update filled
@@ -598,19 +598,19 @@ static IO_stat MCCapsuleStreamRead(void *p_state, void *p_buffer, uint32_t p_buf
 	return IO_NORMAL;
 }
 
-static int64_t MCCapsuleStreamTell(void *p_state)
+static int64_t OXTCapsuleStreamTell(void *p_state)
 {
-	MCCapsuleRef self;
-	self = static_cast<MCCapsuleRef>(p_state);
+	OXTCapsuleRef self;
+	self = static_cast<OXTCapsuleRef>(p_state);
 
 	// This is simple - we just return the 'offset'
 	return self -> stream_offset;
 }
 
-static IO_stat MCCapsuleStreamSeekSet(void *p_state, int64_t p_offset)
+static IO_stat OXTCapsuleStreamSeekSet(void *p_state, int64_t p_offset)
 {
-	MCCapsuleRef self;
-	self = static_cast<MCCapsuleRef>(p_state);
+	OXTCapsuleRef self;
+	self = static_cast<OXTCapsuleRef>(p_state);
 
 	// If the new offset is before the current offset, it is an error (we can
 	// only seek forwards)
@@ -638,7 +638,7 @@ static IO_stat MCCapsuleStreamSeekSet(void *p_state, int64_t p_offset)
 	if (self -> stream_offset < self -> output_frontier)
 	{
 		uint32_t t_amount;
-		t_amount = MCMin(t_skip_amount, self -> output_frontier - self -> stream_offset);
+		t_amount = OXTMin(t_skip_amount, self -> output_frontier - self -> stream_offset);
 		t_skip_amount -= t_amount;
 		self -> stream_offset += t_amount;
 	}
@@ -653,12 +653,12 @@ static IO_stat MCCapsuleStreamSeekSet(void *p_state, int64_t p_offset)
 
 		// Compute the amount to read
 		uint32_t t_amount;
-		t_amount = MCMin(t_skip_amount, 4096U);
+		t_amount = OXTMin(t_skip_amount, 4096U);
 
 		// Attempt to read. Note that if we don't read the amount we expect
 		// the seek offset is invalid and so it must be an io error.
 		uint32_t t_amount_read;
-		if (!MCCapsuleRead(self, t_buffer, t_amount, t_amount_read))
+		if (!OXTCapsuleRead(self, t_buffer, t_amount, t_amount_read))
 			return IO_ERROR;
 
 		if (t_amount_read != t_amount)
@@ -674,10 +674,10 @@ static IO_stat MCCapsuleStreamSeekSet(void *p_state, int64_t p_offset)
 	return IO_NORMAL;
 }
 
-static IO_stat MCCapsuleStreamSeekCur(void *p_state, int64_t p_offset)
+static IO_stat OXTCapsuleStreamSeekCur(void *p_state, int64_t p_offset)
 {
-	MCCapsuleRef self;
-	self = static_cast<MCCapsuleRef>(p_state);
+	OXTCapsuleRef self;
+	self = static_cast<OXTCapsuleRef>(p_state);
 
 	// We can only seek back one byte
 	if (p_offset != -1)
@@ -697,7 +697,7 @@ static IO_stat MCCapsuleStreamSeekCur(void *p_state, int64_t p_offset)
 	return IO_NORMAL;
 }
 
-bool MCCapsuleProcess(MCCapsuleRef self)
+bool OXTCapsuleProcess(OXTCapsuleRef self)
 {
 	bool t_success;
 	t_success = true;
@@ -711,7 +711,7 @@ bool MCCapsuleProcess(MCCapsuleRef self)
 		uint32_t t_header[2];
 
 		// Ensure the first header word is available (if any).
-		t_success = MCCapsuleEnsure(self, sizeof(uint32_t));
+		t_success = OXTCapsuleEnsure(self, sizeof(uint32_t));
 
 		// If there is not enough data then either we are done, or we just need to
 		// wait for more input - either way, we break.
@@ -720,18 +720,18 @@ bool MCCapsuleProcess(MCCapsuleRef self)
 
 		// Fetch the first header word to see if we need to read more.
 		if (t_success)
-			t_header[0] = MCSwapInt32NetworkToHost(((uint32_t *)self -> output_buffer)[0]);
+			t_header[0] = OXTSwapInt32NetworkToHost(((uint32_t *)self -> output_buffer)[0]);
 
 		// If the top bit of the first header word is set, it means that we
 		// need to read another header word.
 		if (t_success && (t_header[0] & (1U << 31)) != 0)
 		{
-			t_success = MCCapsuleEnsure(self, sizeof(uint32_t) * 2);
+			t_success = OXTCapsuleEnsure(self, sizeof(uint32_t) * 2);
 			if (self -> output_frontier < sizeof(uint32_t) * 2)
 				break;
 
 			if (t_success)
-				t_header[1] = MCSwapInt32NetworkToHost(((uint32_t *)self -> output_buffer)[1]);
+				t_header[1] = OXTSwapInt32NetworkToHost(((uint32_t *)self -> output_buffer)[1]);
 		}
 
 		// Now we have the header compute its tag and size.
@@ -767,7 +767,7 @@ bool MCCapsuleProcess(MCCapsuleRef self)
 			// (if any).  The padding is computed up to the next 4-byte boundary.
 			uint32_t t_required_length;
 			t_required_length = (t_header_size + t_length + 3) & ~3;
-			t_success = MCCapsuleEnsure(self, t_required_length);
+			t_success = OXTCapsuleEnsure(self, t_required_length);
 
 			// If we don't have enough data, break as we can do no more for now.
 			if (t_success && self -> output_frontier < t_required_length)
@@ -782,7 +782,7 @@ bool MCCapsuleProcess(MCCapsuleRef self)
 		//   gone before the first byte was read: that went well only where the
 		//   compiler put nothing else in their place, and every standalone reads
 		//   its stack this way.
-		MCFakeOpenCallbacks t_callbacks;
+		OXTFakeOpenCallbacks t_callbacks;
 		IO_handle t_stream;
 		t_stream = nil;
 		if (t_success)
@@ -791,20 +791,20 @@ bool MCCapsuleProcess(MCCapsuleRef self)
 			{
 				// If we haven't got all the data, then we have all data buffered
 				// so can use a regular variety fake stream.
-                t_stream = MCS_fakeopen((const char *)self -> output_buffer + t_header_size, t_length);
+                t_stream = OXTS_fakeopen((const char *)self -> output_buffer + t_header_size, t_length);
 			}
 			else
 			{
 				// If we have got all data at our finger tips we use a custom
 				// stream that directly reads from the decompressed data stream.
-				t_callbacks . read = MCCapsuleStreamRead;
-				t_callbacks . tell = MCCapsuleStreamTell;
-				t_callbacks . seek_set = MCCapsuleStreamSeekSet;
-				t_callbacks . seek_cur = MCCapsuleStreamSeekCur;
+				t_callbacks . read = OXTCapsuleStreamRead;
+				t_callbacks . tell = OXTCapsuleStreamTell;
+				t_callbacks . seek_set = OXTCapsuleStreamSeekSet;
+				t_callbacks . seek_cur = OXTCapsuleStreamSeekCur;
 
 				// If there is any data left in the output buffer, shift it back
 				// to eliminate the header.
-				MCMemoryMove(self -> output_buffer, self -> output_buffer + t_header_size, self -> output_frontier - t_header_size);
+				OXTMemoryMove(self -> output_buffer, self -> output_buffer + t_header_size, self -> output_frontier - t_header_size);
 				self -> output_frontier -= t_header_size;
 
 				self -> stream_has_pushback = false;
@@ -812,7 +812,7 @@ bool MCCapsuleProcess(MCCapsuleRef self)
 				self -> stream_length = t_length;
 				self -> stream_offset = 0;
 
-				t_stream = MCS_fakeopencustom(&t_callbacks, self);
+				t_stream = OXTS_fakeopencustom(&t_callbacks, self);
 			}
 
 			if (t_stream == nil)
@@ -821,7 +821,7 @@ bool MCCapsuleProcess(MCCapsuleRef self)
 
 		// Now invoke the callback with the stream.
 		if (t_success)
-			t_success = self -> callback(self -> callback_state, self -> last_digest, (MCCapsuleSectionType)t_type, t_length, t_stream);
+			t_success = self -> callback(self -> callback_state, self -> last_digest, (OXTCapsuleSectionType)t_type, t_length, t_stream);
 
 		// If this was a fake stream (due to complete buckets) seek first to
 		// the end of the fake stream. Then seek the real stream round up
@@ -833,7 +833,7 @@ bool MCCapsuleProcess(MCCapsuleRef self)
 			// (We keep the byte length correct for the callback as the data
 			// contained within a section is unaware of the rounding).
 			self -> stream_length = (self -> stream_length + 3) & ~3;
-			if (MCS_seek_set(t_stream, self -> stream_length) != IO_NORMAL)
+			if (OXTS_seek_set(t_stream, self -> stream_length) != IO_NORMAL)
 				t_success = false;
 		}
 
@@ -848,7 +848,7 @@ bool MCCapsuleProcess(MCCapsuleRef self)
 
 		// Finally, release the stream
 		if (t_stream != nil)
-			MCS_close(t_stream);
+			OXTS_close(t_stream);
 	}
 
 	// If buckets have finished, and there is data available still then we have

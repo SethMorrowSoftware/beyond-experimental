@@ -16,7 +16,7 @@
 
 """The words of a menu's items on a window's own colour, on Linux, where the
 engine draws its menus (engine/src/buttondraw.cpp,
-MCButtonMenuItemTextInkOnOwnColour).
+OXTButtonMenuItemTextInkOnOwnColour).
 
 A menu takes the first background colour from its button up, so a window's
 colour of its own reaches its menus. Until 0.2.7-rc.6.16 the items' words
@@ -70,14 +70,14 @@ def ink(back, fore):
 class TheInk(unittest.TestCase):
     def setUp(self):
         self.source = read('engine', 'src', 'buttondraw.cpp')
-        self.ink = c_function(self.source, 'MCButtonMenuItemTextInkOnOwnColour')
+        self.ink = c_function(self.source, 'OXTButtonMenuItemTextInkOnOwnColour')
 
     def test_only_a_menu_item(self):
         self.assertIn('if (p_item -> getmenucontrol() != MENUCONTROL_ITEM)\n\t\treturn false;', self.ink)
 
     def test_a_colour_of_the_users_own_on_the_way(self):
         # the way getforecolor goes, item to the dispatcher
-        self.assertIn('t_object != MCdispatcher; t_object = t_object -> getparent()', self.ink)
+        self.assertIn('t_object != OXTdispatcher; t_object = t_object -> getparent()', self.ink)
         # a text colour or pattern of the user's keeps the words
         self.assertIn('if (t_object -> getcindex(DI_FORE, t_index) || t_object -> getpindex(DI_FORE, t_index))\n'
                       '\t\t\treturn false;', self.ink)
@@ -94,16 +94,16 @@ class TheInk(unittest.TestCase):
 
     def test_linux_only(self):
         # declared and defined only on Linux, beside the tick's
-        at = self.source.index('static bool MCButtonMenuItemTextInkOnOwnColour(MCButton *p_item, MCDC *p_dc, MCColor &r_ink)\n{')
+        at = self.source.index('static bool OXTButtonMenuItemTextInkOnOwnColour(OXTButton *p_item, OXTDC *p_dc, OXTColor &r_ink)\n{')
         before = self.source[:at]
         self.assertGreater(before.rindex('#if defined(TARGET_PLATFORM_LINUX)'), before.rindex('#endif'))
-        decl = self.source.index('static bool MCButtonMenuItemTextInkOnOwnColour(MCButton *p_item, MCDC *p_dc, MCColor &r_ink);')
+        decl = self.source.index('static bool OXTButtonMenuItemTextInkOnOwnColour(OXTButton *p_item, OXTDC *p_dc, OXTColor &r_ink);')
         self.assertTrue(self.source[:decl].rstrip().endswith('#if defined(TARGET_PLATFORM_LINUX)'))
 
     def test_the_label_uses_it(self):
-        draw = c_function(self.source, 'MCButton::draw')
-        call = ('MCColor t_ink;\n'
-                '\t\t\t\tif (MCButtonMenuItemTextInkOnOwnColour(this, dc, t_ink))\n'
+        draw = c_function(self.source, 'OXTButton::draw')
+        call = ('OXTColor t_ink;\n'
+                '\t\t\t\tif (OXTButtonMenuItemTextInkOnOwnColour(this, dc, t_ink))\n'
                 '\t\t\t\t{\n'
                 '\t\t\t\t\tdc->setforeground(t_ink);')
         self.assertIn(call, draw)
@@ -114,7 +114,7 @@ class TheInk(unittest.TestCase):
         armed = draw.rindex('setforeground(dc, DI_PSEUDO_BUTTON_TEXT_SEL, False, True);', 0, at)
         self.assertLess(armed, usual)
         self.assertNotIn('\n\t\t\t}\n', draw[usual:at])
-        self.assertTrue(draw[:at].rstrip().endswith('(MCButtonMenuItemTextInkOnOwnColour)'))
+        self.assertTrue(draw[:at].rstrip().endswith('(OXTButtonMenuItemTextInkOnOwnColour)'))
         self.assertIn('#if defined(TARGET_PLATFORM_LINUX)', draw[usual:at])
 
 
@@ -156,10 +156,10 @@ class TheArmedInk(unittest.TestCase):
 
     def setUp(self):
         self.source = read('engine', 'src', 'buttondraw.cpp')
-        self.ink = c_function(self.source, 'MCButton::getmenuitemarmedink')
+        self.ink = c_function(self.source, 'OXTButton::getmenuitemarmedink')
 
     def test_declared_on_the_button(self):
-        self.assertIn('bool getmenuitemarmedink(MCDC *dc, MCColor &r_ink);', read('engine', 'src', 'button.h'))
+        self.assertIn('bool getmenuitemarmedink(OXTDC *dc, OXTColor &r_ink);', read('engine', 'src', 'button.h'))
 
     def test_linux_only(self):
         body = self.ink.split('{', 1)[1]
@@ -168,7 +168,7 @@ class TheArmedInk(unittest.TestCase):
 
     def test_only_a_hilited_item_on_the_themes_hilite(self):
         self.assertIn('if (menucontrol != MENUCONTROL_ITEM)\n\t\treturn false;', self.ink)
-        self.assertIn('if (MCThemeGetCurrent() == NULL || MCThemeGetCurrent() -> getthemeid() != LF_NATIVEGTK)\n'
+        self.assertIn('if (OXTThemeGetCurrent() == NULL || OXTThemeGetCurrent() -> getthemeid() != LF_NATIVEGTK)\n'
                       '\t\treturn false;', self.ink)
         self.assertIn("if (!(state & CS_ARMED) || (flags & F_SHOW_BORDER))\n\t\treturn false;", self.ink)
         # an item with a background of its own is not on the theme's hilite
@@ -178,12 +178,12 @@ class TheArmedInk(unittest.TestCase):
         self.assertIn('getforecolor(DI_PSEUDO_BUTTON_TEXT_SEL, False, True, t_words, t_pattern, t_x, t_y, dc -> gettype(), this)', self.ink)
         self.assertIn('t_pattern != nil)\n\t\treturn false;', self.ink)
         self.assertIn('getthemeselectorsforprop(P_FORE_COLOR, t_type, t_part, t_state, t_prop, t_prop_type)', self.ink)
-        self.assertIn('MCPlatformControlState(t_state | kMCPlatformControlStateSelected)', self.ink)
+        self.assertIn('OXTPlatformControlState(t_state | kOXTPlatformControlStateSelected)', self.ink)
         self.assertIn('if ((t_words_luma < 32768) == (t_theme_luma < 32768))\n\t\treturn false;', self.ink)
         self.assertIn('r_ink = t_theme;\n\treturn true;', self.ink)
 
     def test_draw_uses_it_for_the_hilited_words(self):
-        draw = c_function(self.source, 'MCButton::draw')
+        draw = c_function(self.source, 'OXTButton::draw')
         call = ('setforeground(dc, DI_PSEUDO_BUTTON_TEXT_SEL, False, True);\n'
                 '\t\t\t\t// OXT-Beyond: a menu item hilited on the theme\'s hilite in\n')
         self.assertIn(call, draw)
@@ -206,7 +206,7 @@ class TheTour(unittest.TestCase):
     def test_the_step_measures_it(self):
         tour = read('tools', 'ci', 'ui-tour.livecodescript')
         self.assertIn('on tour_menu_words', tour)
-        self.assertIn('MCButtonMenuItemTextInkOnOwnColour', read('.github', 'workflows', 'build-linux.yml'))
+        self.assertIn('OXTButtonMenuItemTextInkOnOwnColour', read('.github', 'workflows', 'build-linux.yml'))
 
 
 if __name__ == '__main__':

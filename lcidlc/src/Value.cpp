@@ -91,11 +91,11 @@ void ValueRelease(ValueRef self)
 	break;
 	
 	case kValueTypeString:
-		MCMemoryDeleteArray(self -> string . chars);
+		OXTMemoryDeleteArray(self -> string . chars);
 	break;
 	}
 	
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 }
 
 // MERG-2013-06-14: [[ ExternalsApiV5 ]] Implement type checking methods.
@@ -165,7 +165,7 @@ bool NameCreateWithNativeChars(const char *p_chars, uindex_t p_char_count, Value
 	Value *self;
 	self = nil;
 	if (t_success)
-		t_success = MCMemoryNew(self);
+		t_success = OXTMemoryNew(self);
 		
 	if (t_success)
 	{
@@ -179,7 +179,7 @@ bool NameCreateWithNativeChars(const char *p_chars, uindex_t p_char_count, Value
 	}
 	else
 	{
-		MCMemoryDelete(self);
+		OXTMemoryDelete(self);
 		ValueRelease(t_string);
 	}
 	
@@ -193,12 +193,12 @@ bool NameEqual(NameRef p_left_name, NameRef p_right_name)
 
 bool NameEqualCaseless(NameRef p_left_name, NameRef p_right_name)
 {
-	return p_left_name == p_right_name || MCCStringEqualCaseless(StringGetCStringPtr(p_left_name -> name . string), StringGetCStringPtr(p_right_name -> name . string));
+	return p_left_name == p_right_name || OXTCStringEqualCaseless(StringGetCStringPtr(p_left_name -> name . string), StringGetCStringPtr(p_right_name -> name . string));
 }
 
 bool NameEqualToCString(NameRef self, const char *p_cstring)
 {
-	return MCCStringEqual(StringGetCStringPtr(self -> name . string), p_cstring);
+	return OXTCStringEqual(StringGetCStringPtr(self -> name . string), p_cstring);
 }
 
 StringRef NameGetString(StringRef self)
@@ -221,16 +221,16 @@ bool StringCreateWithNativeChars(const char *p_chars, uindex_t p_char_count, Val
 	Value *self;
 	self = nil;
 	if (t_success)
-		t_success = MCMemoryNew(self);
+		t_success = OXTMemoryNew(self);
 	
 	char *t_chars;
 	t_chars = nil;
 	if (t_success)
-		t_success = MCMemoryNewArray(p_char_count + 1, t_chars);
+		t_success = OXTMemoryNewArray(p_char_count + 1, t_chars);
 		
 	if (t_success)
 	{
-		MCMemoryCopy(t_chars, p_chars, p_char_count);
+		OXTMemoryCopy(t_chars, p_chars, p_char_count);
 		
 		// MW-2012-09-04: [[ Bug ]] NUL terminator should be at char_count, not char_count+1.
 		t_chars[p_char_count] = '\0';
@@ -244,8 +244,8 @@ bool StringCreateWithNativeChars(const char *p_chars, uindex_t p_char_count, Val
 	}
 	else
 	{
-		MCMemoryDeleteArray(t_chars);
-		MCMemoryDelete(self);
+		OXTMemoryDeleteArray(t_chars);
+		OXTMemoryDelete(self);
 	}
 		
 	return t_success;
@@ -255,7 +255,7 @@ bool StringEqualCaseless(StringRef left, StringRef right)
 {
 	if (left -> string . char_count != right -> string . char_count)
 		return false;
-	return MCCStringEqualCaseless(left -> string . chars, right -> string . chars);
+	return OXTCStringEqualCaseless(left -> string . chars, right -> string . chars);
 }
 
 bool StringEqualToChars(StringRef self, const char *p_chars, uindex_t p_char_count)
@@ -263,7 +263,7 @@ bool StringEqualToChars(StringRef self, const char *p_chars, uindex_t p_char_cou
 	if (self -> string . char_count != p_char_count)
 		return false;
 		
-	return MCCStringEqualSubstring(self -> string . chars, p_chars, p_char_count);
+	return OXTCStringEqualSubstring(self -> string . chars, p_chars, p_char_count);
 }
 
 const char *StringGetCStringPtr(StringRef self)
@@ -281,12 +281,12 @@ bool NumberCreateWithNativeChars(const char *p_chars, uindex_t p_char_count, Val
 	char *t_cstring;
 	t_cstring = nil;
 	if (t_success)
-		t_success = MCCStringCloneSubstring(p_chars, p_char_count, t_cstring);
+		t_success = OXTCStringCloneSubstring(p_chars, p_char_count, t_cstring);
 	
 	ValueRef self;
 	self = nil;
 	if (t_success)
-		t_success = MCMemoryNew(self);
+		t_success = OXTMemoryNew(self);
 	
 	if (t_success)
 	{
@@ -310,9 +310,9 @@ bool NumberCreateWithNativeChars(const char *p_chars, uindex_t p_char_count, Val
 	if (t_success)
 		r_value = self;
 	else
-		MCMemoryDelete(self);
+		OXTMemoryDelete(self);
 	
-	MCCStringFree(t_cstring);
+	OXTCStringFree(t_cstring);
 	
 	return t_success;
 }
@@ -345,7 +345,7 @@ bool BooleanCreateWithBool(bool value, ValueRef& r_value)
 	Value *self;
 	self = nil;
 	if (t_success)
-		t_success = MCMemoryNew(self);
+		t_success = OXTMemoryNew(self);
     
 	if (t_success)
 	{
@@ -357,7 +357,7 @@ bool BooleanCreateWithBool(bool value, ValueRef& r_value)
 	}
 	else
 	{
-		MCMemoryDelete(self);
+		OXTMemoryDelete(self);
 	}
 	
 	return t_success;

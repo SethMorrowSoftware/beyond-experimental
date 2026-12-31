@@ -38,11 +38,11 @@
 #include <limits>
 
 
-// This array converts from the MCUnicodeProperty enumeration to the corresponding
+// This array converts from the OXTUnicodeProperty enumeration to the corresponding
 // UProperty value used by the ICU library.
 //
-// These *must* be in the same order as the MCUnicodeProperty enumeration
-const UProperty MCUnicodePropToICUProp[] =
+// These *must* be in the same order as the OXTUnicodeProperty enumeration
+const UProperty OXTUnicodePropToICUProp[] =
 {
     UCHAR_ALPHABETIC,
     UCHAR_ASCII_HEX_DIGIT,
@@ -149,7 +149,7 @@ const UProperty MCUnicodePropToICUProp[] =
 ////////////////////////////////////////////////////////////////////////////////
 
 extern unsigned char s_icudata[];
-bool __MCUnicodeInitialize()
+bool __OXTUnicodeInitialize()
 {
     bool t_success = true;
 
@@ -170,51 +170,51 @@ bool __MCUnicodeInitialize()
     return t_success;
 }
 
-void __MCUnicodeFinalize()
+void __OXTUnicodeFinalize()
 {
     ;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCUnicodeGetBinaryProperty(codepoint_t p_codepoint, MCUnicodeProperty p_property)
+bool OXTUnicodeGetBinaryProperty(codepoint_t p_codepoint, OXTUnicodeProperty p_property)
 {
-    return !!u_hasBinaryProperty(p_codepoint, MCUnicodePropToICUProp[p_property]);
+    return !!u_hasBinaryProperty(p_codepoint, OXTUnicodePropToICUProp[p_property]);
 }
 
-int32_t MCUnicodeGetIntegerProperty(codepoint_t p_codepoint, MCUnicodeProperty p_property)
+int32_t OXTUnicodeGetIntegerProperty(codepoint_t p_codepoint, OXTUnicodeProperty p_property)
 {
-    return u_getIntPropertyValue(p_codepoint, MCUnicodePropToICUProp[p_property]);
+    return u_getIntPropertyValue(p_codepoint, OXTUnicodePropToICUProp[p_property]);
 }
 
-double MCUnicodeGetFloatProperty(codepoint_t p_codepoint, MCUnicodeProperty p_property)
+double OXTUnicodeGetFloatProperty(codepoint_t p_codepoint, OXTUnicodeProperty p_property)
 {
-    if (p_property != kMCUnicodePropertyNumericValue)
+    if (p_property != kOXTUnicodePropertyNumericValue)
 		return std::numeric_limits<double>::quiet_NaN();
     return u_getNumericValue(p_codepoint);
 }
 
-codepoint_t MCUnicodeGetCharacterProperty(codepoint_t p_codepoint, MCUnicodeProperty p_property)
+codepoint_t OXTUnicodeGetCharacterProperty(codepoint_t p_codepoint, OXTUnicodeProperty p_property)
 {
     // Only a subset of the string properties are supported here
     switch (p_property)
     {
-        case kMCUnicodePropertyBidiMirroringGlyph:
+        case kOXTUnicodePropertyBidiMirroringGlyph:
             return u_charMirror(p_codepoint);
             
-        case kMCUnicodePropertyBidiPairedBracket:
+        case kOXTUnicodePropertyBidiPairedBracket:
             return u_getBidiPairedBracket(p_codepoint);
             
-        case kMCUnicodePropertySimpleLowercaseMapping:
+        case kOXTUnicodePropertySimpleLowercaseMapping:
             return u_tolower(p_codepoint);
             
-        case kMCUnicodePropertySimpleUppercaseMapping:
+        case kOXTUnicodePropertySimpleUppercaseMapping:
             return u_toupper(p_codepoint);
             
-        case kMCUnicodePropertySimpleTitlecaseMapping:
+        case kOXTUnicodePropertySimpleTitlecaseMapping:
             return u_totitle(p_codepoint);
             
-        case kMCUnicodePropertySimpleCaseFolding:
+        case kOXTUnicodePropertySimpleCaseFolding:
             return u_foldCase(p_codepoint, U_FOLD_CASE_DEFAULT);
         
         default:
@@ -222,7 +222,7 @@ codepoint_t MCUnicodeGetCharacterProperty(codepoint_t p_codepoint, MCUnicodeProp
     }
 }
 
-const unichar_t* MCUnicodeGetStringProperty(codepoint_t p_codepoint, MCUnicodeProperty p_property)
+const unichar_t* OXTUnicodeGetStringProperty(codepoint_t p_codepoint, OXTUnicodeProperty p_property)
 {
     // This function is really hacky and unpleasant and could do with fixing
     
@@ -236,12 +236,12 @@ const unichar_t* MCUnicodeGetStringProperty(codepoint_t p_codepoint, MCUnicodePr
     UErrorCode t_error = U_ZERO_ERROR;
     switch (p_property)
     {
-        case kMCUnicodePropertyAge:
+        case kOXTUnicodePropertyAge:
             // NOT YET SUPPORTED
             s_pointer = nil;
             break;
             
-        case kMCUnicodePropertyCaseFolding:
+        case kOXTUnicodePropertyCaseFolding:
         {
             // Case-fold the codepoint
             s_pointer = new (nothrow) unichar_t[16];
@@ -252,12 +252,12 @@ const unichar_t* MCUnicodeGetStringProperty(codepoint_t p_codepoint, MCUnicodePr
             break;
         }
             
-        case kMCUnicodePropertyISOComment:
+        case kOXTUnicodePropertyISOComment:
             // The comment string is always empty
             s_pointer = nil;
             break;
             
-        case kMCUnicodePropertyLowercaseMapping:
+        case kOXTUnicodePropertyLowercaseMapping:
         {
             // Lowercase the codepoint
             s_pointer = new (nothrow) unichar_t[16];
@@ -268,7 +268,7 @@ const unichar_t* MCUnicodeGetStringProperty(codepoint_t p_codepoint, MCUnicodePr
             break;
         }
             
-        case kMCUnicodePropertyName:
+        case kOXTUnicodePropertyName:
         {
             // We assume that this is sufficient for a character name
             s_pointer = new (nothrow) unichar_t[256];
@@ -289,14 +289,14 @@ const unichar_t* MCUnicodeGetStringProperty(codepoint_t p_codepoint, MCUnicodePr
         }
             
             
-        case kMCUnicodePropertyTitlecaseMapping:
+        case kOXTUnicodePropertyTitlecaseMapping:
         {
             // NOT YET SUPPORTED
             s_pointer = nil;
             break;
         }
             
-        case kMCUnicodePropertyUnicode1Name:
+        case kOXTUnicodePropertyUnicode1Name:
         {
             // We assume that this is sufficient for a character name
             s_pointer = new (nothrow) unichar_t[256];
@@ -316,7 +316,7 @@ const unichar_t* MCUnicodeGetStringProperty(codepoint_t p_codepoint, MCUnicodePr
             break;
         }
             
-        case kMCUnicodePropertyUppercaseMapping:
+        case kOXTUnicodePropertyUppercaseMapping:
         {
             // Uppercase the codepoint
             s_pointer = new (nothrow) unichar_t[16];
@@ -334,8 +334,8 @@ const unichar_t* MCUnicodeGetStringProperty(codepoint_t p_codepoint, MCUnicodePr
     return s_pointer;
 }
 
-bool MCUnicodeGetProperty(const unichar_t *p_chars, uindex_t p_char_count, MCUnicodeProperty p_property,
-                          MCUnicodePropertyType p_property_type, void *x_result_array)
+bool OXTUnicodeGetProperty(const unichar_t *p_chars, uindex_t p_char_count, OXTUnicodeProperty p_property,
+                          OXTUnicodePropertyType p_property_type, void *x_result_array)
 {
     // Scan through the character string
     uindex_t t_offset = 0;
@@ -345,11 +345,11 @@ bool MCUnicodeGetProperty(const unichar_t *p_chars, uindex_t p_char_count, MCUni
         // If the surrogate is not valid, just ignore the error
         codepoint_t t_char = p_chars[t_offset];
         uindex_t t_advance = 1;
-        if (MCUnicodeCodepointIsLeadingSurrogate(t_char) &&
+        if (OXTUnicodeCodepointIsLeadingSurrogate(t_char) &&
             (t_offset + 1) < p_char_count &&
-            MCUnicodeCodepointIsTrailingSurrogate(p_chars[t_offset + 1]))
+            OXTUnicodeCodepointIsTrailingSurrogate(p_chars[t_offset + 1]))
         {
-            t_char = MCUnicodeCombineSurrogates(t_char, p_chars[t_offset + 1]);
+            t_char = OXTUnicodeCombineSurrogates(t_char, p_chars[t_offset + 1]);
             t_advance = 2;
         }
         
@@ -366,20 +366,20 @@ bool MCUnicodeGetProperty(const unichar_t *p_chars, uindex_t p_char_count, MCUni
         // codepoint rather than the surrogates as individual values). 
         switch (p_property_type)
         {
-            case kMCUnicodePropertyTypeBool:
+            case kOXTUnicodePropertyTypeBool:
             {
                 bool t_prop;
-                t_prop = MCUnicodeGetBinaryProperty(t_char, p_property);
+                t_prop = OXTUnicodeGetBinaryProperty(t_char, p_property);
                 ((bool*)x_result_array)[t_offset] = t_prop;
                 if (t_advance == 2)
                     ((bool*)x_result_array)[t_offset + 1] = t_prop;
                 break;
             }
                 
-            case kMCUnicodePropertyTypeUint8:
+            case kOXTUnicodePropertyTypeUint8:
             {
                 int32_t t_prop;
-                t_prop = MCUnicodeGetIntegerProperty(t_char, p_property);
+                t_prop = OXTUnicodeGetIntegerProperty(t_char, p_property);
                 if (t_prop < 0 || uint32_t(t_prop) > UINT8_MAX)
                     return false;
                 ((uint8_t*)x_result_array)[t_offset] = uint8_t(t_prop);
@@ -388,10 +388,10 @@ bool MCUnicodeGetProperty(const unichar_t *p_chars, uindex_t p_char_count, MCUni
                 break;
             }
                 
-            case kMCUnicodePropertyTypeUint16:
+            case kOXTUnicodePropertyTypeUint16:
             {
                 int32_t t_prop;
-                t_prop = MCUnicodeGetIntegerProperty(t_char, p_property);
+                t_prop = OXTUnicodeGetIntegerProperty(t_char, p_property);
                 if (t_prop < 0 || uint32_t(t_prop) > UINT16_MAX)
                     return false;
                 ((uint16_t*)x_result_array)[t_offset] = uint16_t(t_prop);
@@ -400,10 +400,10 @@ bool MCUnicodeGetProperty(const unichar_t *p_chars, uindex_t p_char_count, MCUni
                 break;
             }
                 
-            case kMCUnicodePropertyTypeUint32:
+            case kOXTUnicodePropertyTypeUint32:
             {
                 int32_t t_prop;
-                t_prop = MCUnicodeGetIntegerProperty(t_char, p_property);
+                t_prop = OXTUnicodeGetIntegerProperty(t_char, p_property);
                 if (t_prop < 0 || uint32_t(t_prop) > UINT32_MAX)
                     return false;
                 ((uint32_t*)x_result_array)[t_offset] = uint32_t(t_prop);
@@ -412,7 +412,7 @@ bool MCUnicodeGetProperty(const unichar_t *p_chars, uindex_t p_char_count, MCUni
                 break;
             }
                 
-            case kMCUnicodePropertyTypeFloat:
+            case kOXTUnicodePropertyTypeFloat:
             {
                 // There is no checking to ensure that the double can be losslessly
                 // converted to a float; doing so would make certain values (e.g.
@@ -422,37 +422,37 @@ bool MCUnicodeGetProperty(const unichar_t *p_chars, uindex_t p_char_count, MCUni
                 // On the other hand, (hopefully) nobody expects floating-point
                 // values to be exact in the first place...
                 double t_prop;
-                t_prop = MCUnicodeGetFloatProperty(t_char, p_property);
+                t_prop = OXTUnicodeGetFloatProperty(t_char, p_property);
                 ((float*)x_result_array)[t_offset] = float(t_prop);
                 if (t_advance == 2)
                     ((float*)x_result_array)[t_offset + 1] = float(t_prop);
                 break;
             }
                 
-            case kMCUnicodePropertyTypeDouble:
+            case kOXTUnicodePropertyTypeDouble:
             {
                 double t_prop;
-                t_prop = MCUnicodeGetFloatProperty(t_char, p_property);
+                t_prop = OXTUnicodeGetFloatProperty(t_char, p_property);
                 ((double*)x_result_array)[t_offset] = t_prop;
                 if (t_advance == 2)
                     ((double*)x_result_array)[t_offset + 1] = t_prop;
                 break;
             }
                 
-            case kMCUnicodePropertyTypeCharacter:
+            case kOXTUnicodePropertyTypeCharacter:
             {
                 codepoint_t t_prop;
-                t_prop = MCUnicodeGetCharacterProperty(t_char, p_property);
+                t_prop = OXTUnicodeGetCharacterProperty(t_char, p_property);
                 ((codepoint_t*)x_result_array)[t_offset] = t_prop;
                 if (t_advance == 2)
                     ((codepoint_t*)x_result_array)[t_offset + 1] = t_prop;
                 break;
             }
                 
-            case kMCUnicodePropertyTypeString:
+            case kOXTUnicodePropertyTypeString:
             {
                 const unichar_t *t_prop;
-                t_prop = MCUnicodeGetStringProperty(t_char, p_property);
+                t_prop = OXTUnicodeGetStringProperty(t_char, p_property);
                 ((const unichar_t**)x_result_array)[t_offset] = t_prop;
                 if (t_advance == 2)
                     ((const unichar_t**)x_result_array)[t_offset + 1] = t_prop;
@@ -461,7 +461,7 @@ bool MCUnicodeGetProperty(const unichar_t *p_chars, uindex_t p_char_count, MCUni
         
             default:
                 // Shouldn't get here
-                MCAssert(false);
+                OXTAssert(false);
         }
         
         // Move on to the next UTF-16 character
@@ -472,9 +472,9 @@ bool MCUnicodeGetProperty(const unichar_t *p_chars, uindex_t p_char_count, MCUni
     return true;
 }
 
-const char* MCUnicodeGetPropertyValueName(MCUnicodeProperty p_prop, int32_t p_value)
+const char* OXTUnicodeGetPropertyValueName(OXTUnicodeProperty p_prop, int32_t p_value)
 {
-    return u_getPropertyValueName(MCUnicodePropToICUProp[p_prop], p_value, U_LONG_PROPERTY_NAME);
+    return u_getPropertyValueName(OXTUnicodePropToICUProp[p_prop], p_value, U_LONG_PROPERTY_NAME);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -483,27 +483,27 @@ const char* MCUnicodeGetPropertyValueName(MCUnicodeProperty p_prop, int32_t p_va
 // preferred to u_is* as the u_is* functions have legacy behaviours and do not
 // match the Standard Recommendations in UTS #18
 
-bool MCUnicodeIsAlphabetic(codepoint_t p_codepoint)
+bool OXTUnicodeIsAlphabetic(codepoint_t p_codepoint)
 {
     return !!u_hasBinaryProperty(p_codepoint, UCHAR_ALPHABETIC);
 }
 
-bool MCUnicodeIsLowercase(codepoint_t p_codepoint)
+bool OXTUnicodeIsLowercase(codepoint_t p_codepoint)
 {
     return !!u_hasBinaryProperty(p_codepoint, UCHAR_LOWERCASE);
 }
 
-bool MCUnicodeIsUppercase(codepoint_t p_codepoint)
+bool OXTUnicodeIsUppercase(codepoint_t p_codepoint)
 {
     return !!u_hasBinaryProperty(p_codepoint, UCHAR_UPPERCASE);
 }
 
-bool MCUnicodeIsTitlecase(codepoint_t p_codepoint)
+bool OXTUnicodeIsTitlecase(codepoint_t p_codepoint)
 {
     return !!u_istitle(p_codepoint);
 }
 
-bool MCUnicodeIsWhitespace(codepoint_t p_codepoint)
+bool OXTUnicodeIsWhitespace(codepoint_t p_codepoint)
 {
     // Most text being scanned for words is ASCII or Latin-1, and the
     // whitespace characters in that range are fixed (the White_Space property
@@ -519,57 +519,57 @@ bool MCUnicodeIsWhitespace(codepoint_t p_codepoint)
     return !!u_hasBinaryProperty(p_codepoint, UCHAR_WHITE_SPACE);
 }
 
-bool MCUnicodeIsPunctuation(codepoint_t p_codepoint)
+bool OXTUnicodeIsPunctuation(codepoint_t p_codepoint)
 {
     return !!u_ispunct(p_codepoint);
 }
 
-bool MCUnicodeIsDigit(codepoint_t p_codepoint)
+bool OXTUnicodeIsDigit(codepoint_t p_codepoint)
 {
     return u_charType(p_codepoint) == U_DECIMAL_DIGIT_NUMBER;
 }
 
-bool MCUnicodeIsHexDigit(codepoint_t p_codepoint)
+bool OXTUnicodeIsHexDigit(codepoint_t p_codepoint)
 {
     return !!u_hasBinaryProperty(p_codepoint, UCHAR_POSIX_XDIGIT);
 }
 
-bool MCUnicodeIsAlnum(codepoint_t p_codepoint)
+bool OXTUnicodeIsAlnum(codepoint_t p_codepoint)
 {
     return !!u_hasBinaryProperty(p_codepoint, UCHAR_POSIX_ALNUM);
 }
 
-bool MCUnicodeIsBlank(codepoint_t p_codepoint)
+bool OXTUnicodeIsBlank(codepoint_t p_codepoint)
 {
     return !!u_hasBinaryProperty(p_codepoint, UCHAR_POSIX_BLANK);
 }
 
-bool MCUnicodeIsControl(codepoint_t p_codepoint)
+bool OXTUnicodeIsControl(codepoint_t p_codepoint)
 {
     return u_charType(p_codepoint) == U_CONTROL_CHAR;
 }
 
-bool MCUnicodeIsGraphic(codepoint_t p_codepoint)
+bool OXTUnicodeIsGraphic(codepoint_t p_codepoint)
 {
     return !!u_hasBinaryProperty(p_codepoint, UCHAR_POSIX_GRAPH);
 }
 
-bool MCUnicodeIsPrinting(codepoint_t p_codepoint)
+bool OXTUnicodeIsPrinting(codepoint_t p_codepoint)
 {
     return !!u_hasBinaryProperty(p_codepoint, UCHAR_POSIX_PRINT);
 }
 
-bool MCUnicodeIsIdentifierInitial(codepoint_t p_codepoint)
+bool OXTUnicodeIsIdentifierInitial(codepoint_t p_codepoint)
 {
     return !!u_hasBinaryProperty(p_codepoint, UCHAR_ID_START);
 }
 
-bool MCUnicodeIsIdentifierContinue(codepoint_t p_codepoint)
+bool OXTUnicodeIsIdentifierContinue(codepoint_t p_codepoint)
 {
     return !!u_hasBinaryProperty(p_codepoint, UCHAR_ID_CONTINUE);
 }
 
-bool MCUnicodeFindJoiningLetter(const unichar_t *p_chars, uindex_t p_char_count, codepoint_t &r_letter)
+bool OXTUnicodeFindJoiningLetter(const unichar_t *p_chars, uindex_t p_char_count, codepoint_t &r_letter)
 {
     for (uindex_t i = 0; i < p_char_count; i++)
     {
@@ -578,12 +578,12 @@ bool MCUnicodeFindJoiningLetter(const unichar_t *p_chars, uindex_t p_char_count,
         if (t_letter < 0x0600)
             continue;
         
-        if (MCUnicodeCodepointIsHighSurrogate(t_letter) && i + 1 < p_char_count &&
-            MCUnicodeCodepointIsLowSurrogate(p_chars[i + 1]))
-            t_letter = MCUnicodeSurrogatesToCodepoint(t_letter, p_chars[++i]);
+        if (OXTUnicodeCodepointIsHighSurrogate(t_letter) && i + 1 < p_char_count &&
+            OXTUnicodeCodepointIsLowSurrogate(p_chars[i + 1]))
+            t_letter = OXTUnicodeSurrogatesToCodepoint(t_letter, p_chars[++i]);
         
-        int32_t t_joining = MCUnicodeGetIntegerProperty(t_letter, kMCUnicodePropertyJoiningType);
-        if (t_joining == kMCUnicodeJoiningDual || t_joining == kMCUnicodeJoiningLeft || t_joining == kMCUnicodeJoiningRight)
+        int32_t t_joining = OXTUnicodeGetIntegerProperty(t_letter, kOXTUnicodePropertyJoiningType);
+        if (t_joining == kOXTUnicodeJoiningDual || t_joining == kOXTUnicodeJoiningLeft || t_joining == kOXTUnicodeJoiningRight)
         {
             r_letter = t_letter;
             return true;
@@ -595,7 +595,7 @@ bool MCUnicodeFindJoiningLetter(const unichar_t *p_chars, uindex_t p_char_count,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCUnicodeNormaliseNFC(const unichar_t *p_in, uindex_t p_in_length,
+bool OXTUnicodeNormaliseNFC(const unichar_t *p_in, uindex_t p_in_length,
                            unichar_t *&r_out, uindex_t &r_out_length)
 {
     // Get the instance of the NFC normaliser
@@ -616,7 +616,7 @@ bool MCUnicodeNormaliseNFC(const unichar_t *p_in, uindex_t p_in_length,
         return false;
     
     // Allocate the output buffer
-    MCAutoArray<unichar_t> t_buffer;
+    OXTAutoArray<unichar_t> t_buffer;
     if (!t_buffer.New(t_output.length()))
         return false;
     
@@ -630,7 +630,7 @@ bool MCUnicodeNormaliseNFC(const unichar_t *p_in, uindex_t p_in_length,
     return true;
 }
 
-bool MCUnicodeNormaliseNFKC(const unichar_t *p_in, uindex_t p_in_length,
+bool OXTUnicodeNormaliseNFKC(const unichar_t *p_in, uindex_t p_in_length,
                             unichar_t *&r_out, uindex_t &r_out_length)
 {
     // Get the instance of the NFKC normaliser
@@ -651,7 +651,7 @@ bool MCUnicodeNormaliseNFKC(const unichar_t *p_in, uindex_t p_in_length,
         return false;
     
     // Allocate the output buffer
-    MCAutoArray<unichar_t> t_buffer;
+    OXTAutoArray<unichar_t> t_buffer;
     if (!t_buffer.New(t_output.length()))
         return false;
     
@@ -665,7 +665,7 @@ bool MCUnicodeNormaliseNFKC(const unichar_t *p_in, uindex_t p_in_length,
     return true;
 }
 
-bool MCUnicodeNormaliseNFD(const unichar_t *p_in, uindex_t p_in_length,
+bool OXTUnicodeNormaliseNFD(const unichar_t *p_in, uindex_t p_in_length,
                            unichar_t *&r_out, uindex_t &r_out_length)
 {
     
@@ -687,7 +687,7 @@ bool MCUnicodeNormaliseNFD(const unichar_t *p_in, uindex_t p_in_length,
         return false;
     
     // Allocate the output buffer
-    MCAutoArray<unichar_t> t_buffer;
+    OXTAutoArray<unichar_t> t_buffer;
     if (!t_buffer.New(t_output.length()))
         return false;
     
@@ -701,7 +701,7 @@ bool MCUnicodeNormaliseNFD(const unichar_t *p_in, uindex_t p_in_length,
     return true;
 }
 
-bool MCUnicodeNormaliseNFKD(const unichar_t *p_in, uindex_t p_in_length,
+bool OXTUnicodeNormaliseNFKD(const unichar_t *p_in, uindex_t p_in_length,
                             unichar_t *&r_out, uindex_t &r_out_length)
 {
     // Get the instance of the NFC normaliser
@@ -725,7 +725,7 @@ bool MCUnicodeNormaliseNFKD(const unichar_t *p_in, uindex_t p_in_length,
         return false;
     
     // Allocate the output buffer
-    MCAutoArray<unichar_t> t_buffer;
+    OXTAutoArray<unichar_t> t_buffer;
     if (!t_buffer.New(t_output.length()))
         return false;
     
@@ -741,7 +741,7 @@ bool MCUnicodeNormaliseNFKD(const unichar_t *p_in, uindex_t p_in_length,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCUnicodeCodepointIsNormalisedNFC(codepoint_t p_codepoint)
+bool OXTUnicodeCodepointIsNormalisedNFC(codepoint_t p_codepoint)
 {
     // The first character that NFC changes or puts together with another one is
     // the combining grave accent.
@@ -749,7 +749,7 @@ bool MCUnicodeCodepointIsNormalisedNFC(codepoint_t p_codepoint)
            u_getIntPropertyValue(p_codepoint, UCHAR_NFC_QUICK_CHECK) == UNORM_YES;
 }
 
-bool MCUnicodeIsNormalisedNFC(const unichar_t *p_string, uindex_t p_length)
+bool OXTUnicodeIsNormalisedNFC(const unichar_t *p_string, uindex_t p_length)
 {
     // Get the instance of the NFC normaliser
     UErrorCode t_error;
@@ -767,7 +767,7 @@ bool MCUnicodeIsNormalisedNFC(const unichar_t *p_string, uindex_t p_length)
     return !!t_result;
 }
 
-bool MCUnicodeIsNormalisedNFKC(const unichar_t *p_string, uindex_t p_length)
+bool OXTUnicodeIsNormalisedNFKC(const unichar_t *p_string, uindex_t p_length)
 {
     // Get the instance of the NFKC normaliser
     UErrorCode t_error;
@@ -785,7 +785,7 @@ bool MCUnicodeIsNormalisedNFKC(const unichar_t *p_string, uindex_t p_length)
     return !!t_result;
 }
 
-bool MCUnicodeIsNormalisedNFD(const unichar_t *p_string, uindex_t p_length)
+bool OXTUnicodeIsNormalisedNFD(const unichar_t *p_string, uindex_t p_length)
 {
     // Get the instance of the NFD normaliser
     UErrorCode t_error;
@@ -803,7 +803,7 @@ bool MCUnicodeIsNormalisedNFD(const unichar_t *p_string, uindex_t p_length)
     return !!t_result;
 }
 
-bool MCUnicodeIsNormalisedNKD(const unichar_t *p_string, uindex_t p_length)
+bool OXTUnicodeIsNormalisedNKD(const unichar_t *p_string, uindex_t p_length)
 {
     // Get the instance of the NFKD normaliser
     UErrorCode t_error;
@@ -823,17 +823,17 @@ bool MCUnicodeIsNormalisedNKD(const unichar_t *p_string, uindex_t p_length)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCUnicodeLowercase(MCLocaleRef p_locale,
+bool OXTUnicodeLowercase(OXTLocaleRef p_locale,
                         const unichar_t *p_in, uindex_t p_in_length,
                         unichar_t *&r_out, uindex_t &r_out_length)
 {
     // Do the casing using icu::UnicodeString. Note that a locale is required.
     UErrorCode t_error = U_ZERO_ERROR;
     icu::UnicodeString t_input(p_in, p_in_length);
-    t_input.toLower(MCLocaleGetICULocale(p_locale));
+    t_input.toLower(OXTLocaleGetICULocale(p_locale));
     
     // Allocate the output buffer
-    MCAutoArray<unichar_t> t_buffer;
+    OXTAutoArray<unichar_t> t_buffer;
     if (!t_buffer.New(t_input.length() + 1))
         return false;
     
@@ -849,19 +849,19 @@ bool MCUnicodeLowercase(MCLocaleRef p_locale,
     return true;
 }
 
-bool MCUnicodeUppercase(MCLocaleRef p_locale,
+bool OXTUnicodeUppercase(OXTLocaleRef p_locale,
                         const unichar_t *p_in, uindex_t p_in_length,
                         unichar_t *&r_out, uindex_t &r_out_length)
 {
     // Do the casing using icu::UnicodeString. Note that a locale is required.
     UErrorCode t_error = U_ZERO_ERROR;
     icu::UnicodeString t_input(p_in, p_in_length);
-    t_input.toUpper(MCLocaleGetICULocale(p_locale));
+    t_input.toUpper(OXTLocaleGetICULocale(p_locale));
     
     // Allocate the output buffer. OXT-Beyond: with a NUL after the text, as
-    // MCUnicodeLowercase does it: the result becomes a string's block, and
+    // OXTUnicodeLowercase does it: the result becomes a string's block, and
     // the NUL that belongs there was read from behind it.
-    MCAutoArray<unichar_t> t_buffer;
+    OXTAutoArray<unichar_t> t_buffer;
     if (!t_buffer.New(t_input.length() + 1))
         return false;
     
@@ -877,7 +877,7 @@ bool MCUnicodeUppercase(MCLocaleRef p_locale,
     return true;
 }
 
-bool MCUnicodeTitlecase(MCLocaleRef p_locale,
+bool OXTUnicodeTitlecase(OXTLocaleRef p_locale,
                         const unichar_t *p_in, uindex_t p_in_length,
                         unichar_t *&r_out, uindex_t &r_out_length)
 {
@@ -886,10 +886,10 @@ bool MCUnicodeTitlecase(MCLocaleRef p_locale,
     icu::UnicodeString t_input(p_in, p_in_length);
     
     // By supplying no specific break iterator, the default is used
-    t_input.toTitle(NULL, MCLocaleGetICULocale(p_locale));
+    t_input.toTitle(NULL, OXTLocaleGetICULocale(p_locale));
     
     // Allocate the output buffer
-    MCAutoArray<unichar_t> t_buffer;
+    OXTAutoArray<unichar_t> t_buffer;
     if (!t_buffer.New(t_input.length()))
         return false;
     
@@ -903,7 +903,7 @@ bool MCUnicodeTitlecase(MCLocaleRef p_locale,
     return true;
 }
 
-static void __MCUnicodeSimpleCaseFold(icu::UnicodeString& p_string)
+static void __OXTUnicodeSimpleCaseFold(icu::UnicodeString& p_string)
 {
     icu::UnicodeString t_temp;
     int32_t i = 0;
@@ -917,7 +917,7 @@ static void __MCUnicodeSimpleCaseFold(icu::UnicodeString& p_string)
     p_string.setTo(t_temp);
 }
 
-bool MCUnicodeCaseFold(const unichar_t *p_in, uindex_t p_in_length,
+bool OXTUnicodeCaseFold(const unichar_t *p_in, uindex_t p_in_length,
                        unichar_t *&r_out, uindex_t &r_out_length)
 {
     // The ICU UnicodeString class is convenient for case transformations
@@ -927,11 +927,11 @@ bool MCUnicodeCaseFold(const unichar_t *p_in, uindex_t p_in_length,
     // Unlike the other case transformations, case folding does not depend on
     // locale. Its only option is whether to use the special Turkish rules for
     // casefolding dotless i and dotted l but we don't support this.
-    __MCUnicodeSimpleCaseFold(t_input);
+    __OXTUnicodeSimpleCaseFold(t_input);
     
     // Allocate the output buffer (OXT-Beyond: with a NUL after the text, see
-    // MCUnicodeUppercase)
-    MCAutoArray<unichar_t> t_buffer;
+    // OXTUnicodeUppercase)
+    OXTAutoArray<unichar_t> t_buffer;
     if (!t_buffer.New(t_input.length() + 1))
         return false;
     
@@ -949,13 +949,13 @@ bool MCUnicodeCaseFold(const unichar_t *p_in, uindex_t p_in_length,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-int32_t MCUnicodeCompare(const void *p_first, uindex_t p_first_length, bool p_first_native,
+int32_t OXTUnicodeCompare(const void *p_first, uindex_t p_first_length, bool p_first_native,
                          const void *p_second, uindex_t p_second_length, bool p_second_native,
-                         MCUnicodeCompareOption p_option)
+                         OXTUnicodeCompareOption p_option)
 {
-    MCTextReader t_first(p_first, p_first_length, p_first_native, p_option);
-    MCTextReader t_second(p_second, p_second_length, p_second_native, p_option);
-    MCTextReader::SkipSame(t_first, t_second);
+    OXTTextReader t_first(p_first, p_first_length, p_first_native, p_option);
+    OXTTextReader t_second(p_second, p_second_length, p_second_native, p_option);
+    OXTTextReader::SkipSame(t_first, t_second);
     
     while (t_first . HasData() && t_second . HasData())
     {
@@ -983,13 +983,13 @@ int32_t MCUnicodeCompare(const void *p_first, uindex_t p_first_length, bool p_fi
         return 0;
 }
 
-bool MCUnicodeBeginsWith(const void *p_first, uindex_t p_first_length, bool p_first_native,
+bool OXTUnicodeBeginsWith(const void *p_first, uindex_t p_first_length, bool p_first_native,
                          const void *p_second, uindex_t p_second_length, bool p_second_native,
-                         MCUnicodeCompareOption p_option, uindex_t *r_first_match_length)
+                         OXTUnicodeCompareOption p_option, uindex_t *r_first_match_length)
 {
-    MCTextReader t_first(p_first, p_first_length, p_first_native, p_option);
-    MCTextReader t_second(p_second, p_second_length, p_second_native, p_option);
-    MCTextReader::SkipSame(t_first, t_second);
+    OXTTextReader t_first(p_first, p_first_length, p_first_native, p_option);
+    OXTTextReader t_second(p_second, p_second_length, p_second_native, p_option);
+    OXTTextReader::SkipSame(t_first, t_second);
     
     // Keep looping until the strings no longer match
     while (t_second . HasData())
@@ -1006,12 +1006,12 @@ bool MCUnicodeBeginsWith(const void *p_first, uindex_t p_first_length, bool p_fi
     return true;
 }
 
-bool MCUnicodeEndsWith(const void *p_first, uindex_t p_first_length, bool p_first_native,
+bool OXTUnicodeEndsWith(const void *p_first, uindex_t p_first_length, bool p_first_native,
                        const void *p_second, uindex_t p_second_length, bool p_second_native,
-                         MCUnicodeCompareOption p_option, uindex_t *r_first_match_length)
+                         OXTUnicodeCompareOption p_option, uindex_t *r_first_match_length)
 {
-    MCTextReader t_first(p_first, p_first_length, p_first_native, p_option, true);
-    MCTextReader t_second(p_second, p_second_length, p_second_native, p_option, true);
+    OXTTextReader t_first(p_first, p_first_length, p_first_native, p_option, true);
+    OXTTextReader t_second(p_second, p_second_length, p_second_native, p_option, true);
     
     // Keep looping until the strings no longer match
     while (t_second . HasData())
@@ -1028,17 +1028,17 @@ bool MCUnicodeEndsWith(const void *p_first, uindex_t p_first_length, bool p_firs
     return true;
 }
 
-bool MCUnicodeContains(const void *p_string, uindex_t p_string_length, bool p_string_native,
+bool OXTUnicodeContains(const void *p_string, uindex_t p_string_length, bool p_string_native,
                        const void *p_needle, uindex_t p_needle_length, bool p_needle_native,
-                       MCUnicodeCompareOption p_option)
+                       OXTUnicodeCompareOption p_option)
 {
     uindex_t ignored;
-    return MCUnicodeFirstIndexOf(p_string, p_string_length, p_string_native, p_needle, p_needle_length, p_needle_native, p_option, ignored);
+    return OXTUnicodeFirstIndexOf(p_string, p_string_length, p_string_native, p_needle, p_needle_length, p_needle_native, p_option, ignored);
 }
 
-bool MCUnicodeFirstIndexOf(const void *p_string, uindex_t p_string_length, bool p_string_native,
+bool OXTUnicodeFirstIndexOf(const void *p_string, uindex_t p_string_length, bool p_string_native,
                            const void *p_needle, uindex_t p_needle_length, bool p_needle_native,
-                           MCUnicodeCompareOption p_option, uindex_t &r_index)
+                           OXTUnicodeCompareOption p_option, uindex_t &r_index)
 {
     // Avoid potential problems
     if (p_string_length == 0 || p_needle_length == 0)
@@ -1065,19 +1065,19 @@ bool MCUnicodeFirstIndexOf(const void *p_string, uindex_t p_string_length, bool 
 
 		// OXT-Beyond: a char that is another one or two when normalized, as
 		//   some letters of Hindi are, was looked for as it is and not found
-		if ((p_option == kMCUnicodeCompareOptionNormalised ||
-		     p_option == kMCUnicodeCompareOptionCaseless) &&
-		    MCUnicodeGetBinaryProperty(t_needle, kMCUnicodePropertyFullCompositionExclusion))
+		if ((p_option == kOXTUnicodeCompareOptionNormalised ||
+		     p_option == kOXTUnicodeCompareOptionCaseless) &&
+		    OXTUnicodeGetBinaryProperty(t_needle, kOXTUnicodePropertyFullCompositionExclusion))
 			t_ok_fast = false;
 
 		if (t_ok_fast)
 		{
-			return MCUnicodeFirstIndexOfChar((const unichar_t *)p_string, p_string_length, t_needle, p_option, r_index);
+			return OXTUnicodeFirstIndexOfChar((const unichar_t *)p_string, p_string_length, t_needle, p_option, r_index);
 		}
 	}
     
-    MCTextReader t_string(p_string, p_string_length, p_string_native, p_option);
-    MCTextReader t_needle(p_needle, p_needle_length, p_needle_native, p_option);
+    OXTTextReader t_string(p_string, p_string_length, p_string_native, p_option);
+    OXTTextReader t_needle(p_needle, p_needle_length, p_needle_native, p_option);
 
     // We only want the first codepoint of the needle (for now)
     codepoint_t t_needle_start = t_needle . Peek();
@@ -1093,7 +1093,7 @@ bool MCUnicodeFirstIndexOf(const void *p_string, uindex_t p_string_length, bool 
         {
             // Do a fresh string comparison at this point
             uindex_t t_offset = t_string . GetPosition();
-            if (MCUnicodeBeginsWith((const char *)p_string + (p_string_native ? t_offset : (t_offset * 2)), p_string_length - t_offset, p_string_native, p_needle, p_needle_length, p_needle_native, p_option, nil))
+            if (OXTUnicodeBeginsWith((const char *)p_string + (p_string_native ? t_offset : (t_offset * 2)), p_string_length - t_offset, p_string_native, p_needle, p_needle_length, p_needle_native, p_option, nil))
             {
                 r_index = t_offset;
                 return true;
@@ -1107,16 +1107,16 @@ bool MCUnicodeFirstIndexOf(const void *p_string, uindex_t p_string_length, bool 
     return false;
 }
 
-bool MCUnicodeLastIndexOf(const void *p_string, uindex_t p_string_length, bool p_string_native,
+bool OXTUnicodeLastIndexOf(const void *p_string, uindex_t p_string_length, bool p_string_native,
                           const void *p_needle, uindex_t p_needle_length, bool p_needle_native,
-                          MCUnicodeCompareOption p_option, uindex_t &r_index)
+                          OXTUnicodeCompareOption p_option, uindex_t &r_index)
 {
     // Avoid potential problems
     if (p_string_length == 0 || p_needle_length == 0)
         return false;
     
-    MCTextReader t_string(p_string, p_string_length, p_string_native, p_option, true);
-    MCTextReader t_needle(p_needle, p_needle_length, p_needle_native, p_option, true);
+    OXTTextReader t_string(p_string, p_string_length, p_string_native, p_option, true);
+    OXTTextReader t_needle(p_needle, p_needle_length, p_needle_native, p_option, true);
     
     // We only want the last codepoint of the needle (for now)
     codepoint_t t_needle_end = t_needle . Peek();
@@ -1130,7 +1130,7 @@ bool MCUnicodeLastIndexOf(const void *p_string, uindex_t p_string_length, bool p
             // OXT-Beyond: up to the end of this codepoint, not to its beginning
             uindex_t t_offset = p_string_length - t_string . GetPosition();
             uindex_t t_string_matched_len;
-            if (MCUnicodeEndsWith(p_string, t_offset, p_string_native, p_needle, p_needle_length, p_needle_native, p_option, &t_string_matched_len))
+            if (OXTUnicodeEndsWith(p_string, t_offset, p_string_native, p_needle, p_needle_length, p_needle_native, p_option, &t_string_matched_len))
             {
                 r_index = t_offset - t_string_matched_len;
                 return true;
@@ -1144,19 +1144,19 @@ bool MCUnicodeLastIndexOf(const void *p_string, uindex_t p_string_length, bool p
     return false;
 }
 
-bool MCUnicodeFirstIndexOfChar(const unichar_t *p_string, uindex_t p_string_length,
-                               codepoint_t p_needle, MCUnicodeCompareOption p_option,
+bool OXTUnicodeFirstIndexOfChar(const unichar_t *p_string, uindex_t p_string_length,
+                               codepoint_t p_needle, OXTUnicodeCompareOption p_option,
                                uindex_t &r_index)
 {
-    MCTextReader t_string(p_string, p_string_length, false, p_option);
+    OXTTextReader t_string(p_string, p_string_length, false, p_option);
 	
 	// Process the needle codepoint according to the string options.
 	// We use NFC for normalization, so all single char unicode strings
 	// are already normalized. Therefore we just need to fold if
 	// caseless or folded.
 	codepoint_t t_processed_needle;
-	if (p_option == kMCUnicodeCompareOptionFolded || p_option == kMCUnicodeCompareOptionCaseless)
-		t_processed_needle = MCUnicodeGetCharacterProperty(p_needle, kMCUnicodePropertySimpleCaseFolding);
+	if (p_option == kOXTUnicodeCompareOptionFolded || p_option == kOXTUnicodeCompareOptionCaseless)
+		t_processed_needle = OXTUnicodeGetCharacterProperty(p_needle, kOXTUnicodePropertySimpleCaseFolding);
 	else
 		t_processed_needle = p_needle;
 		
@@ -1180,27 +1180,27 @@ bool MCUnicodeFirstIndexOfChar(const unichar_t *p_string, uindex_t p_string_leng
     return false;
 }
 
-bool MCUnicodeLastIndexOfChar(const unichar_t *p_string, uindex_t p_string_length,
-                               codepoint_t p_needle, MCUnicodeCompareOption p_option,
+bool OXTUnicodeLastIndexOfChar(const unichar_t *p_string, uindex_t p_string_length,
+                               codepoint_t p_needle, OXTUnicodeCompareOption p_option,
                                uindex_t &r_index)
 {
     unichar_t t_needle[2];
     uindex_t t_needle_length;
-    t_needle_length = MCStringCodepointToSurrogates(p_needle, t_needle);
+    t_needle_length = OXTStringCodepointToSurrogates(p_needle, t_needle);
     
-    return MCUnicodeLastIndexOf(p_string, p_string_length, false, t_needle, t_needle_length, false, p_option, r_index);
+    return OXTUnicodeLastIndexOf(p_string, p_string_length, false, t_needle, t_needle_length, false, p_option, r_index);
 }
 
-bool MCUnicodeFind(const void *p_string, uindex_t p_string_length, bool p_string_native,
+bool OXTUnicodeFind(const void *p_string, uindex_t p_string_length, bool p_string_native,
                    const void *p_needle, uindex_t p_needle_length, bool p_needle_native,
-                   MCUnicodeCompareOption p_option, MCRange &r_matched_range)
+                   OXTUnicodeCompareOption p_option, OXTRange &r_matched_range)
 {
     // Handle some degenerate cases
     if (p_string_length == 0 || p_needle_length == 0)
         return false;
     
-    MCTextReader t_string(p_string, p_string_length, p_string_native, p_option);
-    MCTextReader t_needle(p_needle, p_needle_length, p_needle_native, p_option);
+    OXTTextReader t_string(p_string, p_string_length, p_string_native, p_option);
+    OXTTextReader t_needle(p_needle, p_needle_length, p_needle_native, p_option);
     codepoint_t t_needle_start = t_needle . Peek();
     
     // Attempt a match at each position within the string
@@ -1222,9 +1222,9 @@ bool MCUnicodeFind(const void *p_string, uindex_t p_string_length, bool p_string
         }
         
         uindex_t t_matched_length;
-        if (MCUnicodeBeginsWith((const char *)p_string + (p_string_native ? t_offset : (t_offset * 2)), p_string_length - t_offset, p_string_native, p_needle, p_needle_length, p_needle_native, p_option, &t_matched_length))
+        if (OXTUnicodeBeginsWith((const char *)p_string + (p_string_native ? t_offset : (t_offset * 2)), p_string_length - t_offset, p_string_native, p_needle, p_needle_length, p_needle_native, p_option, &t_matched_length))
         {
-            r_matched_range = MCRangeMake(t_offset, t_matched_length);
+            r_matched_range = OXTRangeMake(t_offset, t_matched_length);
             return true;
         }
         
@@ -1235,11 +1235,11 @@ bool MCUnicodeFind(const void *p_string, uindex_t p_string_length, bool p_string
     return false;
 }
 
-hash_t MCUnicodeHash(const unichar_t *p_string, uindex_t p_string_length, MCUnicodeCompareOption p_option)
+hash_t OXTUnicodeHash(const unichar_t *p_string, uindex_t p_string_length, OXTUnicodeCompareOption p_option)
 {
-    MCTextReader t_string(p_string, p_string_length, false, p_option);
+    OXTTextReader t_string(p_string, p_string_length, false, p_option);
 
-    MCHashCharsContext t_context;
+    OXTHashCharsContext t_context;
     while (t_string . HasData())
     {
         t_context.consume(t_string . Peek());
@@ -1250,34 +1250,34 @@ hash_t MCUnicodeHash(const unichar_t *p_string, uindex_t p_string_length, MCUnic
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCUnicodeCollateOption MCUnicodeCollateOptionFromCompareOption(MCUnicodeCompareOption p_option)
+OXTUnicodeCollateOption OXTUnicodeCollateOptionFromCompareOption(OXTUnicodeCompareOption p_option)
 {
     intenum_t t_option;
     
-    if (p_option == kMCUnicodeCompareOptionExact)
-        t_option = kMCUnicodeCollateOptionStrengthIdentical;
-    else if (p_option == kMCUnicodeCompareOptionNormalised)
+    if (p_option == kOXTUnicodeCompareOptionExact)
+        t_option = kOXTUnicodeCollateOptionStrengthIdentical;
+    else if (p_option == kOXTUnicodeCompareOptionNormalised)
     {
-        t_option = kMCUnicodeCollateOptionStrengthIdentical;
-        t_option |= kMCUnicodeCollateOptionAutoNormalise;
+        t_option = kOXTUnicodeCollateOptionStrengthIdentical;
+        t_option |= kOXTUnicodeCollateOptionAutoNormalise;
     }
-    else if (p_option == kMCUnicodeCompareOptionFolded)
-        t_option = kMCUnicodeCollateOptionStrengthTertiary;
+    else if (p_option == kOXTUnicodeCompareOptionFolded)
+        t_option = kOXTUnicodeCollateOptionStrengthTertiary;
     else
     {
-        t_option = kMCUnicodeCollateOptionStrengthSecondary;
-        t_option |= kMCUnicodeCollateOptionAutoNormalise;
+        t_option = kOXTUnicodeCollateOptionStrengthSecondary;
+        t_option |= kOXTUnicodeCollateOptionAutoNormalise;
     }
     
-    return (MCUnicodeCollateOption)t_option;
+    return (OXTUnicodeCollateOption)t_option;
 }
 
-bool MCUnicodeCreateCollator(MCLocaleRef p_locale, MCUnicodeCollateOption p_options, MCUnicodeCollatorRef& r_collator)
+bool OXTUnicodeCreateCollator(OXTLocaleRef p_locale, OXTUnicodeCollateOption p_options, OXTUnicodeCollatorRef& r_collator)
 {
     // Create a collation object for the given locale
     UErrorCode t_error = U_ZERO_ERROR;
     icu::Collator* t_collator;
-    t_collator = icu::Collator::createInstance(MCLocaleGetICULocale(p_locale), t_error);
+    t_collator = icu::Collator::createInstance(OXTLocaleGetICULocale(p_locale), t_error);
     
     // If we couldn't create a collator for the given locale, create a default one
     if (t_collator == NULL)
@@ -1290,25 +1290,25 @@ bool MCUnicodeCreateCollator(MCLocaleRef p_locale, MCUnicodeCollateOption p_opti
     
     // Set the collation options
     // Note that the enumerated strengths have the same values as the ICU enum
-    switch (p_options & kMCUnicodeCollateOptionStrengthMask)
+    switch (p_options & kOXTUnicodeCollateOptionStrengthMask)
     {
-        case kMCUnicodeCollateOptionStrengthPrimary:
+        case kOXTUnicodeCollateOptionStrengthPrimary:
             t_collator->setStrength(icu::Collator::PRIMARY);
             break;
             
-        case kMCUnicodeCollateOptionStrengthSecondary:
+        case kOXTUnicodeCollateOptionStrengthSecondary:
             t_collator->setStrength(icu::Collator::SECONDARY);
             break;
             
-        case kMCUnicodeCollateOptionStrengthTertiary:
+        case kOXTUnicodeCollateOptionStrengthTertiary:
             t_collator->setStrength(icu::Collator::TERTIARY);
             break;
             
-        case kMCUnicodeCollateOptionStrengthQuaternary:
+        case kOXTUnicodeCollateOptionStrengthQuaternary:
             t_collator->setStrength(icu::Collator::QUATERNARY);
             break;
             
-        case kMCUnicodeCollateOptionStrengthIdentical:
+        case kOXTUnicodeCollateOptionStrengthIdentical:
             t_collator->setStrength(icu::Collator::IDENTICAL);
             break;
             
@@ -1317,13 +1317,13 @@ bool MCUnicodeCreateCollator(MCLocaleRef p_locale, MCUnicodeCollateOption p_opti
             break;
     }
     
-    if (p_options & kMCUnicodeCollateOptionAutoNormalise)
+    if (p_options & kOXTUnicodeCollateOptionAutoNormalise)
         t_collator->setAttribute(UCOL_NORMALIZATION_MODE, UCOL_ON, t_error);
     
-    if (p_options & kMCUnicodeCollateOptionNumeric)
+    if (p_options & kOXTUnicodeCollateOptionNumeric)
         t_collator->setAttribute(UCOL_NUMERIC_COLLATION, UCOL_ON, t_error);
     
-    if (p_options & kMCUnicodeCollateOptionIgnorePunctuation)
+    if (p_options & kOXTUnicodeCollateOptionIgnorePunctuation)
         t_collator->setAttribute(UCOL_ALTERNATE_HANDLING, UCOL_SHIFTED, t_error);
  
     r_collator = t_collator;
@@ -1331,46 +1331,46 @@ bool MCUnicodeCreateCollator(MCLocaleRef p_locale, MCUnicodeCollateOption p_opti
     return true;
 }
 
-void MCUnicodeDestroyCollator(MCUnicodeCollatorRef p_collator)
+void OXTUnicodeDestroyCollator(OXTUnicodeCollatorRef p_collator)
 {
     icu::Collator* t_collator;
     t_collator = (icu::Collator *)p_collator;
     delete t_collator;
 }
 
-int32_t MCUnicodeCollate(MCLocaleRef p_locale, MCUnicodeCollateOption p_options,
+int32_t OXTUnicodeCollate(OXTLocaleRef p_locale, OXTUnicodeCollateOption p_options,
                          const unichar_t *p_first, uindex_t p_first_length,
                          const unichar_t *p_second, uindex_t p_second_length)
 {
-    MCUnicodeCollatorRef t_collator_ref;
-    if (!MCUnicodeCreateCollator(p_locale, p_options, t_collator_ref))
+    OXTUnicodeCollatorRef t_collator_ref;
+    if (!OXTUnicodeCreateCollator(p_locale, p_options, t_collator_ref))
         return 0;
     
     int32_t t_result;
-    t_result = MCUnicodeCollateWithCollator(t_collator_ref, p_first, p_first_length, p_second, p_second_length);
+    t_result = OXTUnicodeCollateWithCollator(t_collator_ref, p_first, p_first_length, p_second, p_second_length);
     
-    MCUnicodeDestroyCollator(t_collator_ref);
+    OXTUnicodeDestroyCollator(t_collator_ref);
     
     return t_result;
 }
 
-bool MCUnicodeCreateSortKey(MCLocaleRef p_locale, MCUnicodeCollateOption p_options,
+bool OXTUnicodeCreateSortKey(OXTLocaleRef p_locale, OXTUnicodeCollateOption p_options,
                             const unichar_t *p_string, uindex_t p_string_length,
                             byte_t *&r_key, uindex_t &r_key_length)
 {
-    MCUnicodeCollatorRef t_collator;
-    if (!MCUnicodeCreateCollator(p_locale, p_options, t_collator))
+    OXTUnicodeCollatorRef t_collator;
+    if (!OXTUnicodeCreateCollator(p_locale, p_options, t_collator))
         return false;
     
     bool t_success;
-    t_success = MCUnicodeCreateSortKeyWithCollator(t_collator, p_string, p_string_length, r_key, r_key_length);
+    t_success = OXTUnicodeCreateSortKeyWithCollator(t_collator, p_string, p_string_length, r_key, r_key_length);
     
-    MCUnicodeDestroyCollator(t_collator);
+    OXTUnicodeDestroyCollator(t_collator);
     
     return t_success;
 }
 
-bool MCUnicodeCreateSortKeyWithCollator(MCUnicodeCollatorRef p_collator,
+bool OXTUnicodeCreateSortKeyWithCollator(OXTUnicodeCollatorRef p_collator,
                                         const unichar_t *p_string, uindex_t p_string_length,
                                         byte_t *&r_key, uindex_t &r_key_length)
 {
@@ -1383,7 +1383,7 @@ bool MCUnicodeCreateSortKeyWithCollator(MCUnicodeCollatorRef p_collator,
     t_key_length = (unsigned)t_collator->getSortKey(reinterpret_cast<const char16_t *>(p_string), (signed)p_string_length, NULL, 0);
     
     // Allocate memory for the sort key
-    MCAutoArray<byte_t> t_key;
+    OXTAutoArray<byte_t> t_key;
     if (!t_key.New(t_key_length))
         return false;
     
@@ -1395,7 +1395,7 @@ bool MCUnicodeCreateSortKeyWithCollator(MCUnicodeCollatorRef p_collator,
     return true;
 }
 
-int32_t MCUnicodeCollateWithCollator(MCUnicodeCollatorRef p_collator,
+int32_t OXTUnicodeCollateWithCollator(OXTUnicodeCollatorRef p_collator,
                                   const unichar_t *p_first, uindex_t p_first_length,
                                   const unichar_t *p_second, uindex_t p_second_length)
 {
@@ -1416,7 +1416,7 @@ int32_t MCUnicodeCollateWithCollator(MCUnicodeCollatorRef p_collator,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCUnicodeMapToNativeSingleton_Windows1252(uinteger_t x, char_t& r_char)
+bool OXTUnicodeMapToNativeSingleton_Windows1252(uinteger_t x, char_t& r_char)
 {
 	static const uinteger_t s_singletons[] =
 	{
@@ -1452,7 +1452,7 @@ bool MCUnicodeMapToNativeSingleton_Windows1252(uinteger_t x, char_t& r_char)
 	return false;
 }
 
-bool MCUnicodeMapToNativeSingleton_MacRoman(uinteger_t x, char_t& r_char)
+bool OXTUnicodeMapToNativeSingleton_MacRoman(uinteger_t x, char_t& r_char)
 {
 	static const uinteger_t s_singletons[] =
 	{
@@ -1505,7 +1505,7 @@ bool MCUnicodeMapToNativeSingleton_MacRoman(uinteger_t x, char_t& r_char)
 	return false;
 }
 
-bool MCUnicodeMapToNativeSingleton_ISO8859_1(uinteger_t x, char_t& r_char)
+bool OXTUnicodeMapToNativeSingleton_ISO8859_1(uinteger_t x, char_t& r_char)
 {
 	static const uinteger_t s_singletons[] =
 	{
@@ -1565,7 +1565,7 @@ bool MCUnicodeMapToNativeSingleton_ISO8859_1(uinteger_t x, char_t& r_char)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCUnicodeMapToNativePair_Windows1252(uinteger_t x, uinteger_t y, char_t& r_char)
+bool OXTUnicodeMapToNativePair_Windows1252(uinteger_t x, uinteger_t y, char_t& r_char)
 {
 	static const uinteger_t s_pairs[] =
 	{
@@ -1620,7 +1620,7 @@ bool MCUnicodeMapToNativePair_Windows1252(uinteger_t x, uinteger_t y, char_t& r_
 	return false;
 }
 
-bool MCUnicodeMapToNativePair_MacRoman(uinteger_t x, uinteger_t y, char_t& r_char)
+bool OXTUnicodeMapToNativePair_MacRoman(uinteger_t x, uinteger_t y, char_t& r_char)
 {
 	static const uinteger_t s_pairs[] =
 	{
@@ -1663,7 +1663,7 @@ bool MCUnicodeMapToNativePair_MacRoman(uinteger_t x, uinteger_t y, char_t& r_cha
 	return false;
 }
 
-bool MCUnicodeMapToNativePair_ISO8859_1(uinteger_t x, uinteger_t y, char_t& r_char)
+bool OXTUnicodeMapToNativePair_ISO8859_1(uinteger_t x, uinteger_t y, char_t& r_char)
 {
 	static const uinteger_t s_pairs[] =
 	{
@@ -1704,7 +1704,7 @@ bool MCUnicodeMapToNativePair_ISO8859_1(uinteger_t x, uinteger_t y, char_t& r_ch
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uinteger_t MCUnicodeMapFromNativeSingleton_Windows1252(unsigned char p_char)
+uinteger_t OXTUnicodeMapFromNativeSingleton_Windows1252(unsigned char p_char)
 {
 	static const unichar_t s_mapping[] =
 	{
@@ -1715,7 +1715,7 @@ uinteger_t MCUnicodeMapFromNativeSingleton_Windows1252(unsigned char p_char)
 	return s_mapping[p_char - 0x80];
 }
 
-uinteger_t MCUnicodeMapFromNativeSingleton_MacRoman(unsigned char p_char)
+uinteger_t OXTUnicodeMapFromNativeSingleton_MacRoman(unsigned char p_char)
 {
 	static const unichar_t s_mapping[] =
 	{
@@ -1734,7 +1734,7 @@ uinteger_t MCUnicodeMapFromNativeSingleton_MacRoman(unsigned char p_char)
 	return s_mapping[p_char - 0x80];
 }
 
-uinteger_t MCUnicodeMapFromNativeSingleton_ISO8859_1(unsigned char p_char)
+uinteger_t OXTUnicodeMapFromNativeSingleton_ISO8859_1(unsigned char p_char)
 {
 	// There are no native singleton special cases for ISO8859-1.
 	return 0;
@@ -1742,7 +1742,7 @@ uinteger_t MCUnicodeMapFromNativeSingleton_ISO8859_1(unsigned char p_char)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCUnicodeCodepointIsCombiner(uinteger_t x)
+bool OXTUnicodeCodepointIsCombiner(uinteger_t x)
 {
 	static const uinteger_t s_combiners[] =
 	{
@@ -1785,7 +1785,7 @@ bool MCUnicodeCodepointIsCombiner(uinteger_t x)
 	return false;
 }
 
-bool MCUnicodeCodepointIsIdeographicLookup(uinteger_t x)
+bool OXTUnicodeCodepointIsIdeographicLookup(uinteger_t x)
 {
 	static const uinteger_t s_ideographs[] =
 	{
@@ -1828,7 +1828,7 @@ bool MCUnicodeCodepointIsIdeographicLookup(uinteger_t x)
 	return false;
 }
 
-uinteger_t MCUnicodeCodepointGetBreakClass(uinteger_t x)
+uinteger_t OXTUnicodeCodepointGetBreakClass(uinteger_t x)
 {
 	static const uinteger_t s_break_classes[] =
 	{
@@ -1896,17 +1896,17 @@ uinteger_t MCUnicodeCodepointGetBreakClass(uinteger_t x)
 
 enum
 {
-	kMCUnicodeWordBreakClassNone,
-	kMCUnicodeWordBreakClassKatakana,
-	kMCUnicodeWordBreakClassALetter,
-	kMCUnicodeWordBreakClassMidLetter,
-	kMCUnicodeWordBreakClassMidNum,
-	kMCUnicodeWordBreakClassMidNumLet,
-	kMCUnicodeWordBreakClassNumeric,
-	kMCUnicodeWordBreakClassExtendNumLet
+	kOXTUnicodeWordBreakClassNone,
+	kOXTUnicodeWordBreakClassKatakana,
+	kOXTUnicodeWordBreakClassALetter,
+	kOXTUnicodeWordBreakClassMidLetter,
+	kOXTUnicodeWordBreakClassMidNum,
+	kOXTUnicodeWordBreakClassMidNumLet,
+	kOXTUnicodeWordBreakClassNumeric,
+	kOXTUnicodeWordBreakClassExtendNumLet
 };
 
-uinteger_t MCUnicodeCodepointGetWordBreakClass(uinteger_t x)
+uinteger_t OXTUnicodeCodepointGetWordBreakClass(uinteger_t x)
 {
 	static uinteger_t s_word_break_classes[] =
 	{
@@ -1993,7 +1993,7 @@ uinteger_t MCUnicodeCodepointGetWordBreakClass(uinteger_t x)
 
 // MW-2008-11-03: [[ Bug ]] The rule ExtendNumLet * ExtendNumLet was missing thus stopping
 //   a__b being selected as a single word.
-bool MCUnicodeCanBreakWordBetween(uinteger_t xc, uinteger_t x, uinteger_t y, uinteger_t yc)
+bool OXTUnicodeCanBreakWordBetween(uinteger_t xc, uinteger_t x, uinteger_t y, uinteger_t yc)
 {
 	// Our simplified rules are:
 	//   WB5:                          ALetter * ALetter
@@ -2034,106 +2034,106 @@ bool MCUnicodeCanBreakWordBetween(uinteger_t xc, uinteger_t x, uinteger_t y, uin
 	//   WB13-ExtendNumLet
     
 	uinteger_t x_class;
-	x_class = MCUnicodeCodepointGetWordBreakClass(x);
+	x_class = OXTUnicodeCodepointGetWordBreakClass(x);
     
 	uinteger_t y_class;
-	y_class = MCUnicodeCodepointGetWordBreakClass(y);
+	y_class = OXTUnicodeCodepointGetWordBreakClass(y);
     
 	switch(x_class)
 	{
-        case kMCUnicodeWordBreakClassALetter:
+        case kOXTUnicodeWordBreakClassALetter:
             // WB5
-            if (y_class == kMCUnicodeWordBreakClassALetter)
+            if (y_class == kOXTUnicodeWordBreakClassALetter)
                 return false;
             
             // WB9
-            if (y_class == kMCUnicodeWordBreakClassNumeric)
+            if (y_class == kOXTUnicodeWordBreakClassNumeric)
                 return false;
             
             // WB13a
-            if (y_class == kMCUnicodeWordBreakClassExtendNumLet)
+            if (y_class == kOXTUnicodeWordBreakClassExtendNumLet)
                 return false;
             
             // WB6
-            if (y_class == kMCUnicodeWordBreakClassMidLetter || y_class == kMCUnicodeWordBreakClassMidNumLet)
+            if (y_class == kOXTUnicodeWordBreakClassMidLetter || y_class == kOXTUnicodeWordBreakClassMidNumLet)
             {
                 uinteger_t yc_class;
-                yc_class = MCUnicodeCodepointGetWordBreakClass(yc);
-                if (yc_class == kMCUnicodeWordBreakClassALetter)
+                yc_class = OXTUnicodeCodepointGetWordBreakClass(yc);
+                if (yc_class == kOXTUnicodeWordBreakClassALetter)
                     return false;
             }
             break;
             
-        case kMCUnicodeWordBreakClassNumeric:
+        case kOXTUnicodeWordBreakClassNumeric:
             // WB8
-            if (y_class == kMCUnicodeWordBreakClassNumeric)
+            if (y_class == kOXTUnicodeWordBreakClassNumeric)
                 return false;
             
             // WB10
-            if (y_class == kMCUnicodeWordBreakClassALetter)
+            if (y_class == kOXTUnicodeWordBreakClassALetter)
                 return false;
             
             // WB13a
-            if (y_class == kMCUnicodeWordBreakClassExtendNumLet)
+            if (y_class == kOXTUnicodeWordBreakClassExtendNumLet)
                 return false;
             
             // WB12
-            if (y_class == kMCUnicodeWordBreakClassMidNum || y_class == kMCUnicodeWordBreakClassMidNumLet)
+            if (y_class == kOXTUnicodeWordBreakClassMidNum || y_class == kOXTUnicodeWordBreakClassMidNumLet)
             {
                 uinteger_t yc_class;
-                yc_class = MCUnicodeCodepointGetWordBreakClass(yc);
-                if (yc_class == kMCUnicodeWordBreakClassNumeric)
+                yc_class = OXTUnicodeCodepointGetWordBreakClass(yc);
+                if (yc_class == kOXTUnicodeWordBreakClassNumeric)
                     return false;
             }
             break;
             
-        case kMCUnicodeWordBreakClassKatakana:
+        case kOXTUnicodeWordBreakClassKatakana:
             // WB13
-            if (y_class == kMCUnicodeWordBreakClassKatakana)
+            if (y_class == kOXTUnicodeWordBreakClassKatakana)
                 return false;
             
             // WB13a
-            if (y_class == kMCUnicodeWordBreakClassExtendNumLet)
+            if (y_class == kOXTUnicodeWordBreakClassExtendNumLet)
                 return false;
             break;
 	}
     
 	switch(y_class)
 	{
-        case kMCUnicodeWordBreakClassALetter:
+        case kOXTUnicodeWordBreakClassALetter:
             // WB13b
-            if (x_class == kMCUnicodeWordBreakClassExtendNumLet)
+            if (x_class == kOXTUnicodeWordBreakClassExtendNumLet)
                 return false;
             
             // WB7
-            if (x_class == kMCUnicodeWordBreakClassMidLetter || x_class == kMCUnicodeWordBreakClassMidNumLet)
+            if (x_class == kOXTUnicodeWordBreakClassMidLetter || x_class == kOXTUnicodeWordBreakClassMidNumLet)
             {
                 uinteger_t xc_class;
-                xc_class = MCUnicodeCodepointGetWordBreakClass(xc);
-                if (xc_class == kMCUnicodeWordBreakClassALetter)
+                xc_class = OXTUnicodeCodepointGetWordBreakClass(xc);
+                if (xc_class == kOXTUnicodeWordBreakClassALetter)
                     return false;
             }
             break;
             
-        case kMCUnicodeWordBreakClassNumeric:
+        case kOXTUnicodeWordBreakClassNumeric:
             // WB13b
-            if (x_class == kMCUnicodeWordBreakClassExtendNumLet)
+            if (x_class == kOXTUnicodeWordBreakClassExtendNumLet)
                 return false;
             
             // WB11
-            if (x_class == kMCUnicodeWordBreakClassMidNum || x_class == kMCUnicodeWordBreakClassMidNumLet)
+            if (x_class == kOXTUnicodeWordBreakClassMidNum || x_class == kOXTUnicodeWordBreakClassMidNumLet)
             {
                 uinteger_t xc_class;
-                xc_class = MCUnicodeCodepointGetWordBreakClass(xc);
-                if (xc_class == kMCUnicodeWordBreakClassNumeric)
+                xc_class = OXTUnicodeCodepointGetWordBreakClass(xc);
+                if (xc_class == kOXTUnicodeWordBreakClassNumeric)
                     return false;
             }
             break;
             
-        case kMCUnicodeWordBreakClassKatakana:
-        case kMCUnicodeWordBreakClassExtendNumLet:
+        case kOXTUnicodeWordBreakClassKatakana:
+        case kOXTUnicodeWordBreakClassExtendNumLet:
 			// WB13b
-            if (x_class == kMCUnicodeWordBreakClassExtendNumLet)
+            if (x_class == kOXTUnicodeWordBreakClassExtendNumLet)
                 return false;
             break;
 	}
@@ -2145,7 +2145,7 @@ bool MCUnicodeCanBreakWordBetween(uinteger_t xc, uinteger_t x, uinteger_t y, uin
 
 // Whether the codepoint is one of those in the brackets that the cursor of the pattern
 // is at. If it is, the cursor is behind the brackets then.
-static bool __MCUnicodeWildcardMatchBrackets(MCTextReader& x_pattern, codepoint_t p_source_cp)
+static bool __OXTUnicodeWildcardMatchBrackets(OXTTextReader& x_pattern, codepoint_t p_source_cp)
 {
     // Records whether we currently have a match for this bracket.
     bool ok = false;
@@ -2213,15 +2213,15 @@ static bool __MCUnicodeWildcardMatchBrackets(MCTextReader& x_pattern, codepoint_
     return false;
 }
 
-bool MCUnicodeWildcardMatch(const void *source_chars, uindex_t source_length, bool p_source_native, const void *pattern_chars, uindex_t pattern_length, bool p_pattern_native, MCUnicodeCompareOption p_option)
+bool OXTUnicodeWildcardMatch(const void *source_chars, uindex_t source_length, bool p_source_native, const void *pattern_chars, uindex_t pattern_length, bool p_pattern_native, OXTUnicodeCompareOption p_option)
 {
-    MCTextReader t_source(source_chars, source_length, p_source_native, p_option);
-    MCTextReader t_pattern(pattern_chars, pattern_length, p_pattern_native, p_option);
+    OXTTextReader t_source(source_chars, source_length, p_source_native, p_option);
+    OXTTextReader t_pattern(pattern_chars, pattern_length, p_pattern_native, p_option);
     
     // OXT-Beyond: this called itself wherever the rest of the pattern could match
     //   behind a '*', which took longer with each '*' more. The last one can take
     //   what one before it did not, so it is enough to go back to that one.
-    MCTextReader::Place t_source_place, t_pattern_place;
+    OXTTextReader::Place t_source_place, t_pattern_place;
     bool t_has_star = false;
     
     // The codepoint that the rest of the pattern begins with, if it is one.
@@ -2263,7 +2263,7 @@ bool MCUnicodeWildcardMatch(const void *source_chars, uindex_t source_length, bo
             codepoint_t t_source_cp = t_source . Peek();
             codepoint_t t_pattern_cp = t_pattern . Peek();
             if (t_pattern_cp == '[')
-                t_matches = __MCUnicodeWildcardMatchBrackets(t_pattern, t_source_cp);
+                t_matches = __OXTUnicodeWildcardMatchBrackets(t_pattern, t_source_cp);
             else if (t_pattern_cp == 0)
             {
                 // The pattern ends with it.
@@ -2297,7 +2297,7 @@ bool MCUnicodeWildcardMatch(const void *source_chars, uindex_t source_length, bo
 ////////////////////////////////////////////////////////////////////////////////
 
 // Implement rules GB 6 - 8 based on Hangul syllable type
-static bool __MCUnicodeIsHangulClusterBoundary(int32_t p_left, int32_t p_right)
+static bool __OXTUnicodeIsHangulClusterBoundary(int32_t p_left, int32_t p_right)
 {
     switch (p_left)
     {
@@ -2310,16 +2310,16 @@ static bool __MCUnicodeIsHangulClusterBoundary(int32_t p_left, int32_t p_right)
         case U_GCB_T:
             return p_right != U_GCB_T;
         default:
-            MCUnreachableReturn(true);
+            OXTUnreachableReturn(true);
     }
 }
 
-static bool __MCUnicodeIsControl(int32_t p_gcb)
+static bool __OXTUnicodeIsControl(int32_t p_gcb)
 {
     return p_gcb == U_GCB_CR || p_gcb == U_GCB_LF || p_gcb == U_GCB_CONTROL;
 }
 
-static bool __MCUnicodeIsHangulSyllable(int32_t p_gcb)
+static bool __OXTUnicodeIsHangulSyllable(int32_t p_gcb)
 {
     switch (p_gcb)
     {
@@ -2347,62 +2347,62 @@ static bool __MCUnicodeIsHangulSyllable(int32_t p_gcb)
 // it (GB11), and regional indicators paired two by two (GB12, GB13). GB11
 // and GB12/13 need what comes before the pair, so they are applied by the
 // string's iterators (foundation-string.cpp); the pair rule here applies
-// GB9. the legacyCharBreaks (MCUnicodeSetLegacyGraphemeBreaks) brings back
+// GB9. the legacyCharBreaks (OXTUnicodeSetLegacyGraphemeBreaks) brings back
 // the old rules for a script that counted on them.
 static bool s_legacy_grapheme_breaks = false;
 
-void MCUnicodeSetLegacyGraphemeBreaks(bool p_legacy)
+void OXTUnicodeSetLegacyGraphemeBreaks(bool p_legacy)
 {
     s_legacy_grapheme_breaks = p_legacy;
 }
 
-bool MCUnicodeGetLegacyGraphemeBreaks(void)
+bool OXTUnicodeGetLegacyGraphemeBreaks(void)
 {
     return s_legacy_grapheme_breaks;
 }
 
-bool MCUnicodeIsRegionalIndicator(codepoint_t p_codepoint)
+bool OXTUnicodeIsRegionalIndicator(codepoint_t p_codepoint)
 {
-    return MCUnicodeGetIntegerProperty(p_codepoint, kMCUnicodePropertyGraphemeClusterBreak) == U_GCB_REGIONAL_INDICATOR;
+    return OXTUnicodeGetIntegerProperty(p_codepoint, kOXTUnicodePropertyGraphemeClusterBreak) == U_GCB_REGIONAL_INDICATOR;
 }
 
-bool MCUnicodeIsExtendedPictographic(codepoint_t p_codepoint)
+bool OXTUnicodeIsExtendedPictographic(codepoint_t p_codepoint)
 {
     return !!u_hasBinaryProperty(p_codepoint, UCHAR_EXTENDED_PICTOGRAPHIC);
 }
 
-bool MCUnicodeIsGraphemeExtend(codepoint_t p_codepoint)
+bool OXTUnicodeIsGraphemeExtend(codepoint_t p_codepoint)
 {
-    return MCUnicodeGetIntegerProperty(p_codepoint, kMCUnicodePropertyGraphemeClusterBreak) == U_GCB_EXTEND;
+    return OXTUnicodeGetIntegerProperty(p_codepoint, kOXTUnicodePropertyGraphemeClusterBreak) == U_GCB_EXTEND;
 }
 
-bool MCUnicodeIsZeroWidthJoiner(codepoint_t p_codepoint)
+bool OXTUnicodeIsZeroWidthJoiner(codepoint_t p_codepoint)
 {
     return p_codepoint == 0x200D;
 }
 
-static bool __MCUnicodeIsGraphemeClusterBoundaryPair(codepoint_t p_left, codepoint_t p_right, bool p_legacy);
+static bool __OXTUnicodeIsGraphemeClusterBoundaryPair(codepoint_t p_left, codepoint_t p_right, bool p_legacy);
 
-bool MCUnicodeIsGraphemeClusterBoundary(codepoint_t p_left, codepoint_t p_right)
+bool OXTUnicodeIsGraphemeClusterBoundary(codepoint_t p_left, codepoint_t p_right)
 {
-    return __MCUnicodeIsGraphemeClusterBoundaryPair(p_left, p_right, s_legacy_grapheme_breaks);
+    return __OXTUnicodeIsGraphemeClusterBoundaryPair(p_left, p_right, s_legacy_grapheme_breaks);
 }
 
 // A boundary under both the old and the current rules (the current ones
 // only take boundaries away), for what is cached on a string: whether
 // every code unit of it is a char of its own.
-bool MCUnicodeIsGraphemeClusterBoundaryUnderAllRules(codepoint_t p_left, codepoint_t p_right)
+bool OXTUnicodeIsGraphemeClusterBoundaryUnderAllRules(codepoint_t p_left, codepoint_t p_right)
 {
-    return __MCUnicodeIsGraphemeClusterBoundaryPair(p_left, p_right, false);
+    return __OXTUnicodeIsGraphemeClusterBoundaryPair(p_left, p_right, false);
 }
 
-static bool __MCUnicodeIsGraphemeClusterBoundaryPair(codepoint_t p_left, codepoint_t p_right, bool p_legacy)
+static bool __OXTUnicodeIsGraphemeClusterBoundaryPair(codepoint_t p_left, codepoint_t p_right, bool p_legacy)
 {
     int32_t t_left_gcb;
-    t_left_gcb = MCUnicodeGetIntegerProperty(p_left, kMCUnicodePropertyGraphemeClusterBreak);
+    t_left_gcb = OXTUnicodeGetIntegerProperty(p_left, kOXTUnicodePropertyGraphemeClusterBreak);
     
     int32_t t_right_gcb;
-    t_right_gcb = MCUnicodeGetIntegerProperty(p_right, kMCUnicodePropertyGraphemeClusterBreak);
+    t_right_gcb = OXTUnicodeGetIntegerProperty(p_right, kOXTUnicodePropertyGraphemeClusterBreak);
     
     // We treat CR LF as 2 graphemes, contrary to GB 3
     /*
@@ -2411,17 +2411,17 @@ static bool __MCUnicodeIsGraphemeClusterBoundaryPair(codepoint_t p_left, codepoi
     */
     
     // GB 4: Break after controls
-    if (__MCUnicodeIsControl(t_left_gcb))
+    if (__OXTUnicodeIsControl(t_left_gcb))
         return true;
     
     // GB 5: Break before controls
-    if (__MCUnicodeIsControl(t_right_gcb))
+    if (__OXTUnicodeIsControl(t_right_gcb))
         return true;
     
     // GB 6 - 8: Do not break Hangul syllable sequences.
-    if (__MCUnicodeIsHangulSyllable(t_left_gcb) && __MCUnicodeIsHangulSyllable(t_right_gcb))
+    if (__OXTUnicodeIsHangulSyllable(t_left_gcb) && __OXTUnicodeIsHangulSyllable(t_right_gcb))
     {
-        if (!__MCUnicodeIsHangulClusterBoundary(t_left_gcb, t_right_gcb))
+        if (!__OXTUnicodeIsHangulClusterBoundary(t_left_gcb, t_right_gcb))
             return false;
     }
     
@@ -2452,39 +2452,39 @@ static bool __MCUnicodeIsGraphemeClusterBoundaryPair(codepoint_t p_left, codepoi
 // (More than one thread may find it out at the same time. They write the same.)
 std::atomic<uint8_t> g_unicode_unit_infos[0x10000];
 
-uint8_t MCUnicodeFindUnitInfo(unichar_t p_unit)
+uint8_t OXTUnicodeFindUnitInfo(unichar_t p_unit)
 {
     uint8_t t_info;
-    t_info = kMCUnicodeUnitIsKnown;
+    t_info = kOXTUnicodeUnitIsKnown;
     
     // (Half of a pair would be a control character for the rules.)
     if (p_unit >= 0xD800 && p_unit < 0xE000)
-        t_info |= kMCUnicodeUnitJoinsNext | kMCUnicodeUnitJoinsPrevious;
+        t_info |= kOXTUnicodeUnitJoinsNext | kOXTUnicodeUnitJoinsPrevious;
     
     // What each of the rules above needs, on its left or on its right
-    switch (MCUnicodeGetIntegerProperty(p_unit, kMCUnicodePropertyGraphemeClusterBreak))
+    switch (OXTUnicodeGetIntegerProperty(p_unit, kOXTUnicodePropertyGraphemeClusterBreak))
     {
         case U_GCB_L:
         case U_GCB_PREPEND:
-            t_info |= kMCUnicodeUnitJoinsNext;
+            t_info |= kOXTUnicodeUnitJoinsNext;
             break;
         case U_GCB_V:
         case U_GCB_T:
         case U_GCB_EXTEND:
         case U_GCB_SPACING_MARK:
-            t_info |= kMCUnicodeUnitJoinsPrevious;
+            t_info |= kOXTUnicodeUnitJoinsPrevious;
             break;
         case U_GCB_ZWJ:
         case U_GCB_REGIONAL_INDICATOR:
-            t_info |= kMCUnicodeUnitJoinsNext | kMCUnicodeUnitJoinsPrevious;
+            t_info |= kOXTUnicodeUnitJoinsNext | kOXTUnicodeUnitJoinsPrevious;
             break;
         default:
             break;
     }
     
     char_t t_native;
-    if (MCUnicodeCharMapToNative(p_unit, t_native))
-        t_info |= kMCUnicodeUnitIsNative;
+    if (OXTUnicodeCharMapToNative(p_unit, t_native))
+        t_info |= kOXTUnicodeUnitIsNative;
     
     g_unicode_unit_infos[p_unit] . store(t_info, std::memory_order_relaxed);
     return t_info;

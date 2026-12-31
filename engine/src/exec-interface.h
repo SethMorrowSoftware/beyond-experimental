@@ -26,14 +26,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCInterfaceImagePaletteSettings
+struct OXTInterfaceImagePaletteSettings
 {
-	MCImagePaletteType type;
+	OXTImagePaletteType type;
 	union
 	{
 		struct
 		{
-			MCColor *colors;
+			OXTColor *colors;
 			uindex_t count;
 		} custom;
 		struct
@@ -43,26 +43,26 @@ struct MCInterfaceImagePaletteSettings
 	};
 };
 
-void MCInterfaceImagePaletteSettingsFree(MCExecContext& ctxt, MCInterfaceImagePaletteSettings& p_settings);
+void OXTInterfaceImagePaletteSettingsFree(OXTExecContext& ctxt, OXTInterfaceImagePaletteSettings& p_settings);
 
 //////////
 
-struct MCInterfaceVisualEffectArgument
+struct OXTInterfaceVisualEffectArgument
 {
-	MCStringRef key;
-	MCStringRef value;
+	OXTStringRef key;
+	OXTStringRef value;
 };
 
-void MCInterfaceVisualEffectArgumentCopy(MCExecContext& ctxt, MCInterfaceVisualEffectArgument p_source, MCInterfaceVisualEffectArgument& r_target);
-void MCInterfaceVisualEffectArgumentFree(MCExecContext& ctxt, MCInterfaceVisualEffectArgument& p_arg);
+void OXTInterfaceVisualEffectArgumentCopy(OXTExecContext& ctxt, OXTInterfaceVisualEffectArgument p_source, OXTInterfaceVisualEffectArgument& r_target);
+void OXTInterfaceVisualEffectArgumentFree(OXTExecContext& ctxt, OXTInterfaceVisualEffectArgument& p_arg);
 
 //////////
 
-struct MCInterfaceVisualEffect
+struct OXTInterfaceVisualEffect
 {
-	MCStringRef name;
-	MCStringRef sound;
-	MCInterfaceVisualEffectArgument *arguments;
+	OXTStringRef name;
+	OXTStringRef sound;
+	OXTInterfaceVisualEffectArgument *arguments;
 	uindex_t nargs;
 
 	Visual_effects type;
@@ -71,69 +71,69 @@ struct MCInterfaceVisualEffect
 	Visual_effects image;
 };
 
-void MCInterfaceVisualEffectFree(MCExecContext& ctxt, MCInterfaceVisualEffect& p_effect);
+void OXTInterfaceVisualEffectFree(OXTExecContext& ctxt, OXTInterfaceVisualEffect& p_effect);
 
 //////////
 
-void MCInterfaceMakeCustomImagePaletteSettings(MCExecContext& ctxt, MCColor *colors, uindex_t color_count, MCInterfaceImagePaletteSettings& r_settings);
-void MCInterfaceMakeOptimalImagePaletteSettings(MCExecContext& ctxt, integer_t *count, MCInterfaceImagePaletteSettings& r_settings);
-void MCInterfaceMakeWebSafeImagePaletteSettings(MCExecContext& ctxt, MCInterfaceImagePaletteSettings& r_settings);
+void OXTInterfaceMakeCustomImagePaletteSettings(OXTExecContext& ctxt, OXTColor *colors, uindex_t color_count, OXTInterfaceImagePaletteSettings& r_settings);
+void OXTInterfaceMakeOptimalImagePaletteSettings(OXTExecContext& ctxt, integer_t *count, OXTInterfaceImagePaletteSettings& r_settings);
+void OXTInterfaceMakeWebSafeImagePaletteSettings(OXTExecContext& ctxt, OXTInterfaceImagePaletteSettings& r_settings);
 
 //////////
 
-void MCInterfaceMakeVisualEffect(MCExecContext& ctxt, MCStringRef name, MCStringRef sound, MCInterfaceVisualEffectArgument *effect_args, uindex_t count, Visual_effects type, Visual_effects direction, Visual_effects speed, Visual_effects image, MCInterfaceVisualEffect& r_effect);
-void MCInterfaceMakeVisualEffectArgument(MCExecContext& ctxt, MCStringRef p_value, MCStringRef p_key, bool p_has_id, MCInterfaceVisualEffectArgument& r_arg);
+void OXTInterfaceMakeVisualEffect(OXTExecContext& ctxt, OXTStringRef name, OXTStringRef sound, OXTInterfaceVisualEffectArgument *effect_args, uindex_t count, Visual_effects type, Visual_effects direction, Visual_effects speed, Visual_effects image, OXTInterfaceVisualEffect& r_effect);
+void OXTInterfaceMakeVisualEffectArgument(OXTExecContext& ctxt, OXTStringRef p_value, OXTStringRef p_key, bool p_has_id, OXTInterfaceVisualEffectArgument& r_arg);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCInterfaceNamedColor
+struct OXTInterfaceNamedColor
 {
-	MCStringRef name;
-	MCColor color;
+	OXTStringRef name;
+	OXTColor color;
 };
 
-void MCInterfaceNamedColorParse(MCExecContext& ctxt, MCStringRef p_input, MCInterfaceNamedColor& r_output);
-void MCInterfaceNamedColorFormat(MCExecContext& ctxt, const MCInterfaceNamedColor& p_input, MCStringRef& r_output);
-void MCInterfaceNamedColorInit(MCExecContext& ctxt, MCInterfaceNamedColor& r_output);
-void MCInterfaceNamedColorFree(MCExecContext& ctxt, MCInterfaceNamedColor& p_input);
-void MCInterfaceNamedColorCopy(MCExecContext& ctxt, const MCInterfaceNamedColor& p_source, MCInterfaceNamedColor& r_target);
-bool MCInterfaceNamedColorIsEqualTo(const MCInterfaceNamedColor& p_left, const MCInterfaceNamedColor& p_right);
+void OXTInterfaceNamedColorParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTInterfaceNamedColor& r_output);
+void OXTInterfaceNamedColorFormat(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_input, OXTStringRef& r_output);
+void OXTInterfaceNamedColorInit(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_output);
+void OXTInterfaceNamedColorFree(OXTExecContext& ctxt, OXTInterfaceNamedColor& p_input);
+void OXTInterfaceNamedColorCopy(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_source, OXTInterfaceNamedColor& r_target);
+bool OXTInterfaceNamedColorIsEqualTo(const OXTInterfaceNamedColor& p_left, const OXTInterfaceNamedColor& p_right);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void set_interface_color(MCColor& x_color, MCStringRef& x_color_name, const MCInterfaceNamedColor& p_color);
-void get_interface_color(const MCColor& p_color, MCStringRef p_color_name, MCInterfaceNamedColor& r_color);
+void set_interface_color(OXTColor& x_color, OXTStringRef& x_color_name, const OXTInterfaceNamedColor& p_color);
+void get_interface_color(const OXTColor& p_color, OXTStringRef p_color_name, OXTInterfaceNamedColor& r_color);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCInterfaceTextStyle
+struct OXTInterfaceTextStyle
 {
 	uint2 style;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCInterfaceLayer
+struct OXTInterfaceLayer
 {
 	uint4 layer;
 };
 
-void MCInterfaceLayerParse(MCExecContext& ctxt, MCStringRef p_input, MCInterfaceLayer& r_output);
-void MCInterfaceLayerFormat(MCExecContext& ctxt, const MCInterfaceLayer& p_input, MCStringRef& r_output);
-void MCInterfaceLayerFree(MCExecContext& ctxt, MCInterfaceLayer& p_input);
+void OXTInterfaceLayerParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTInterfaceLayer& r_output);
+void OXTInterfaceLayerFormat(OXTExecContext& ctxt, const OXTInterfaceLayer& p_input, OXTStringRef& r_output);
+void OXTInterfaceLayerFree(OXTExecContext& ctxt, OXTInterfaceLayer& p_input);
 
 //////////
 
-enum MCInterfaceMarginsType
+enum OXTInterfaceMarginsType
 {
-    kMCInterfaceMarginsTypeSingle,
-    kMCInterfaceMarginsTypeQuadruple
+    kOXTInterfaceMarginsTypeSingle,
+    kOXTInterfaceMarginsTypeQuadruple
     
 };
 
-struct MCInterfaceMargins
+struct OXTInterfaceMargins
 {
-    MCInterfaceMarginsType type;
+    OXTInterfaceMarginsType type;
     
     union
     {
@@ -144,52 +144,52 @@ struct MCInterfaceMargins
 
 //////////
 
-struct MCMultimediaTrack
+struct OXTMultimediaTrack
 {
 	uint4 id;
-	MCStringRef name;
+	OXTStringRef name;
 	uint4 offset;
 	uint4 duration;
 };
 
-struct MCMultimediaTrackList
+struct OXTMultimediaTrackList
 {
-	MCMultimediaTrack track;
-	MCMultimediaTrackList *next;
+	OXTMultimediaTrack track;
+	OXTMultimediaTrackList *next;
 };
 
-enum MCMultimediaQTVRHotSpotType
+enum OXTMultimediaQTVRHotSpotType
 {
-	kMCQTVRHotSpotLinkType,
-	kMCQTVRHotSpotURLType,
-	kMCQTVRHotSpotUndefinedType,
+	kOXTQTVRHotSpotLinkType,
+	kOXTQTVRHotSpotURLType,
+	kOXTQTVRHotSpotUndefinedType,
 };
 
-enum MCMultimediaQTVRNodeType
+enum OXTMultimediaQTVRNodeType
 {
-	kMCQTVRNodePanoramaType,
-	kMCQTVRNodeObjectType,
+	kOXTQTVRNodePanoramaType,
+	kOXTQTVRNodeObjectType,
 };
 
-struct MCMultimediaQTVRNode
+struct OXTMultimediaQTVRNode
 {
 	uint2 id;
-	MCMultimediaQTVRNodeType type;
+	OXTMultimediaQTVRNodeType type;
 };
 
-struct MCMultimediaQTVRHotSpot
+struct OXTMultimediaQTVRHotSpot
 {
 	uint2 id;
-	MCMultimediaQTVRHotSpotType type;
+	OXTMultimediaQTVRHotSpotType type;
 };
 
 //////////
 
 // SN-2014-06-25: [[ PlatformPlayer ]]
-// MCMultimediaQTVRConstraints must follow the definitions of MCPlatformPlayerQTVRConstraints
+// OXTMultimediaQTVRConstraints must follow the definitions of OXTPlatformPlayerQTVRConstraints
 // SN-2014-07-03: [[ PlatformPlayer ]]
 // Now having a common interface, both former and new players must have the same constraints struct
-struct MCMultimediaQTVRConstraints
+struct OXTMultimediaQTVRConstraints
 {
 	real4 minpan, maxpan;
 	real4 mintilt, maxtilt;
@@ -198,75 +198,75 @@ struct MCMultimediaQTVRConstraints
 
 //////////
 
-struct MCInterfaceTriState
+struct OXTInterfaceTriState
 {
-    MCTristate value;
+    OXTTristate value;
 };
 
-void MCInterfaceTriStateParse(MCExecContext& ctxt, MCStringRef p_input, MCInterfaceTriState& r_output);
-void MCInterfaceTriStateFormat(MCExecContext& ctxt, const MCInterfaceTriState& p_input, MCStringRef& r_output);
-void MCInterfaceTriStateFree(MCExecContext& ctxt, MCInterfaceTriState& p_input);
+void OXTInterfaceTriStateParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTInterfaceTriState& r_output);
+void OXTInterfaceTriStateFormat(OXTExecContext& ctxt, const OXTInterfaceTriState& p_input, OXTStringRef& r_output);
+void OXTInterfaceTriStateFree(OXTExecContext& ctxt, OXTInterfaceTriState& p_input);
 
 //////////
 
-struct MCInterfaceFieldRange
+struct OXTInterfaceFieldRange
 {
     uint32_t start;
     uint32_t end;
 };
 
-struct MCInterfaceFieldRanges
+struct OXTInterfaceFieldRanges
 {
-    MCInterfaceFieldRange *ranges;
+    OXTInterfaceFieldRange *ranges;
     uindex_t count;
 };
 
 //////////
 
-struct MCInterfaceStackFileVersion
+struct OXTInterfaceStackFileVersion
 {
     uint4 version;
 };
 
-void MCInterfaceStackFileVersionParse(MCExecContext& ctxt, MCStringRef p_input, MCInterfaceStackFileVersion& r_output);
-void MCInterfaceStackFileVersionFormat(MCExecContext& ctxt, const MCInterfaceStackFileVersion& p_input, MCStringRef& r_output);
-void MCInterfaceStackFileVersionFree(MCExecContext& ctxt, MCInterfaceStackFileVersion& p_input);
+void OXTInterfaceStackFileVersionParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTInterfaceStackFileVersion& r_output);
+void OXTInterfaceStackFileVersionFormat(OXTExecContext& ctxt, const OXTInterfaceStackFileVersion& p_input, OXTStringRef& r_output);
+void OXTInterfaceStackFileVersionFree(OXTExecContext& ctxt, OXTInterfaceStackFileVersion& p_input);
 
 //////////
 
-void MCInterfaceTabStopsParse(MCExecContext& ctxt, bool p_is_relative, uinteger_t* p_tabs, uindex_t p_count, uint2*& r_new_stops, uindex_t& r_new_stop_count);
+void OXTInterfaceTabStopsParse(OXTExecContext& ctxt, bool p_is_relative, uinteger_t* p_tabs, uindex_t p_count, uint2*& r_new_stops, uindex_t& r_new_stop_count);
 
 //////////
 
-enum MCInterfaceKeyboardType : unsigned
+enum OXTInterfaceKeyboardType : unsigned
 {
-    kMCInterfaceKeyboardTypeNone,
-    kMCInterfaceKeyboardTypeDefault,
-    kMCInterfaceKeyboardTypeAlphabet,
-    kMCInterfaceKeyboardTypeNumeric,
-    kMCInterfaceKeyboardTypeDecimal,
-    kMCInterfaceKeyboardTypeNumber,
-    kMCInterfaceKeyboardTypePhone,
-    kMCInterfaceKeyboardTypeEmail,
-    kMCInterfaceKeyboardTypeUrl,
-    kMCInterfaceKeyboardTypeContact
+    kOXTInterfaceKeyboardTypeNone,
+    kOXTInterfaceKeyboardTypeDefault,
+    kOXTInterfaceKeyboardTypeAlphabet,
+    kOXTInterfaceKeyboardTypeNumeric,
+    kOXTInterfaceKeyboardTypeDecimal,
+    kOXTInterfaceKeyboardTypeNumber,
+    kOXTInterfaceKeyboardTypePhone,
+    kOXTInterfaceKeyboardTypeEmail,
+    kOXTInterfaceKeyboardTypeUrl,
+    kOXTInterfaceKeyboardTypeContact
 };
 
 
-enum MCInterfaceReturnKeyType : unsigned
+enum OXTInterfaceReturnKeyType : unsigned
 {
-    kMCInterfaceReturnKeyTypeNone,
-    kMCInterfaceReturnKeyTypeDefault,
-    kMCInterfaceReturnKeyTypeGo,
-    kMCInterfaceReturnKeyTypeGoogle,
-    kMCInterfaceReturnKeyTypeJoin,
-    kMCInterfaceReturnKeyTypeNext,
-    kMCInterfaceReturnKeyTypeRoute,
-    kMCInterfaceReturnKeyTypeSearch,
-    kMCInterfaceReturnKeyTypeSend,
-    kMCInterfaceReturnKeyTypeYahoo,
-    kMCInterfaceReturnKeyTypeDone,
-    kMCInterfaceReturnKeyTypeEmergencyCall
+    kOXTInterfaceReturnKeyTypeNone,
+    kOXTInterfaceReturnKeyTypeDefault,
+    kOXTInterfaceReturnKeyTypeGo,
+    kOXTInterfaceReturnKeyTypeGoogle,
+    kOXTInterfaceReturnKeyTypeJoin,
+    kOXTInterfaceReturnKeyTypeNext,
+    kOXTInterfaceReturnKeyTypeRoute,
+    kOXTInterfaceReturnKeyTypeSearch,
+    kOXTInterfaceReturnKeyTypeSend,
+    kOXTInterfaceReturnKeyTypeYahoo,
+    kOXTInterfaceReturnKeyTypeDone,
+    kOXTInterfaceReturnKeyTypeEmergencyCall
 };
 
 #endif // EXEC_INTERFACE_H

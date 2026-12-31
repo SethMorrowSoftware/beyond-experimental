@@ -40,8 +40,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCOpenStacksInitialize(void);
-void MCOpenStacksFinalize(void);
+void OXTOpenStacksInitialize(void);
+void OXTOpenStacksFinalize(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -49,76 +49,76 @@ void MCOpenStacksFinalize(void);
 // (nil) after the last. A handler can open and close stacks and change their order, so where
 // the walk over them can run one, it is better done over a copy: the handle of a stack that has
 // been deleted is not valid any more, and one that has been closed is not open.
-uindex_t MCOpenStacksGetCount(void);
-MCStack *MCOpenStacksGet(uindex_t p_index);
-bool MCOpenStacksHas(MCStack *p_stack);
-std::vector<MCStackHandle> MCOpenStacksGetAll(void);
+uindex_t OXTOpenStacksGetCount(void);
+OXTStack *OXTOpenStacksGet(uindex_t p_index);
+bool OXTOpenStacksHas(OXTStack *p_stack);
+std::vector<OXTStackHandle> OXTOpenStacksGetAll(void);
 
 // The one a script means with a number, from 1. Nil if there is none, or if it is a menu
-MCStack *MCOpenStacksGetNumber(uint2 p_number);
+OXTStack *OXTOpenStacksGetNumber(uint2 p_number);
 
 // A property of each, one on a line. (Not of menus)
-bool MCOpenStacksGetProperties(MCExecContext& ctxt, Properties p_property, MCListRef& r_list);
+bool OXTOpenStacksGetProperties(OXTExecContext& ctxt, Properties p_property, OXTListRef& r_list);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // It has opened, and comes to the front
-void MCOpenStacksAdd(MCStack *p_stack);
-void MCOpenStacksRemove(MCStack *p_stack);
+void OXTOpenStacksAdd(OXTStack *p_stack);
+void OXTOpenStacksRemove(OXTStack *p_stack);
 
 // It comes to the front. (On Windows it stays behind the palettes, while the raisePalettes is
 // true, and behind dialogs.) Then, and with nil, the top stack is the one that is it now.
-void MCOpenStacksTop(MCStack *p_stack);
+void OXTOpenStacksTop(OXTStack *p_stack);
 
 // While the raisePalettes is true, all palettes come to the front, unless the stack is one. On
 // Linux their windows then belong to that of the stack (to that of the first stack that is
 // no palette, for nil).
-void MCOpenStacksRaisePalettes(MCStack *p_stack);
+void OXTOpenStacksRaisePalettes(OXTStack *p_stack);
 
 // (The list's part of that: the palettes come to its front)
-void MCOpenStacksMovePalettesToFront(void);
+void OXTOpenStacksMovePalettesToFront(void);
 
 // (Each closes itself)
-void MCOpenStacksCloseAll(void);
+void OXTOpenStacksCloseAll(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The application has come to the front, or gone to the back. The palettes come and go with
 // it, while the hidePalettes is true and if there is another stack.
-void MCOpenStacksSetActive(bool p_active);
-bool MCOpenStacksIsActive(void);
+void OXTOpenStacksSetActive(bool p_active);
+bool OXTOpenStacksIsActive(void);
 
 // (What that answers from now on: the palettes stay as they are)
-void MCOpenStacksMarkActive(bool p_active);
+void OXTOpenStacksMarkActive(bool p_active);
 
 // What the system does to a palette then (lnxmisc.cpp, w32misc.cpp)
-void MCOpenStacksShowPalette(MCStack *p_palette, bool p_show);
+void OXTOpenStacksShowPalette(OXTStack *p_palette, bool p_show);
 
 // The hidePalettes has changed (desktop-dc.cpp: on a Mac the system hides them)
-void MCOpenStacksHidePalettesChanged(void);
+void OXTOpenStacksHidePalettesChanged(void);
 
 // This window, of a sheet or a modal dialog, opens or is closing: each stack can be used or not
 // from now on, by what is in front of it
-void MCOpenStacksEnableForModal(Window p_window, bool p_closing);
+void OXTOpenStacksEnableForModal(Window p_window, bool p_closing);
 
 // The mode by which a window is in front of others: that of a modal dialog also for a window that
 // belongs to one
-int MCOpenStacksGetWindowMode(MCStack *p_stack);
+int OXTOpenStacksGetWindowMode(OXTStack *p_stack);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The idle messages start again
-void MCOpenStacksRestartIdle(void);
+void OXTOpenStacksRestartIdle(void);
 
 // The windows are put in front of the backdrop
-void MCOpenStacksPutOnBackdrop(void);
+void OXTOpenStacksPutOnBackdrop(void);
 
 // Every font is looked for again. (After new ones have been loaded, or when the
 // formatForPrinting changes)
-void MCOpenStacksPurgeFonts(void);
+void OXTOpenStacksPurgeFonts(void);
 
 // Every window is made anew
-void MCOpenStacksReopenWindows(void);
+void OXTOpenStacksReopenWindows(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

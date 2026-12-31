@@ -2,288 +2,288 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef bool (*MCExternalStartupProc)(void);
-typedef void (*MCExternalShutdownProc)(void);
+typedef bool (*OXTExternalStartupProc)(void);
+typedef void (*OXTExternalShutdownProc)(void);
 
-typedef struct MCExternalHandler
+typedef struct OXTExternalHandler
 {
 	uint32_t type;
 	const char *name;
-	bool (*function)(MCVariableRef *, uint32_t, MCVariableRef);
-} MCExternalHandler;
+	bool (*function)(OXTVariableRef *, uint32_t, OXTVariableRef);
+} OXTExternalHandler;
 
-typedef enum MCExternalContextVar
+typedef enum OXTExternalContextVar
 {
-	kMCExternalContextVarMe = 1,
-	kMCExternalContextVarTarget = 2,
-	kMCExternalContextVarResult = 3,
-	kMCExternalContextVarIt = 4,
+	kOXTExternalContextVarMe = 1,
+	kOXTExternalContextVarTarget = 2,
+	kOXTExternalContextVarResult = 3,
+	kOXTExternalContextVarIt = 4,
 
-	kMCExternalContextVarCaseSensitive = 5,
-	kMCExternalContextVarConvertOctals = 6,
-	kMCExternalContextVarNumberFormat = 7,
+	kOXTExternalContextVarCaseSensitive = 5,
+	kOXTExternalContextVarConvertOctals = 6,
+	kOXTExternalContextVarNumberFormat = 7,
 
-	kMCExternalContextVarItemDelimiter = 8,
-	kMCExternalContextVarLineDelimiter = 9,
-	kMCExternalContextVarColumnDelimiter = 10,
-	kMCExternalContextVarRowDelimiter = 11,
+	kOXTExternalContextVarItemDelimiter = 8,
+	kOXTExternalContextVarLineDelimiter = 9,
+	kOXTExternalContextVarColumnDelimiter = 10,
+	kOXTExternalContextVarRowDelimiter = 11,
 	
-	kMCExternalContextVarDefaultStack = 12,
-	kMCExternalContextVarDefaultCard = 13
-} MCExternalContextVar;
+	kOXTExternalContextVarDefaultStack = 12,
+	kOXTExternalContextVarDefaultCard = 13
+} OXTExternalContextVar;
 
-typedef enum MCExternalVariableQuery
+typedef enum OXTExternalVariableQuery
 {
-	kMCExternalVariableQueryIsTemporary = 1,
-	kMCExternalVariableQueryIsTransient = 2,
-	kMCExternalVariableQueryFormat = 3,
-	kMCExternalVariableQueryRetention = 4,
-	kMCExternalVariableQueryIsAnArray = 5,
-	kMCExternalVariableQueryIsAString = 6,
-	kMCExternalVariableQueryIsANumber = 7,
-	kMCExternalVariableQueryIsAnInteger = 8,
-	kMCExternalVariableQueryIsABoolean = 9,
-} MCExternalVariableQuery;
+	kOXTExternalVariableQueryIsTemporary = 1,
+	kOXTExternalVariableQueryIsTransient = 2,
+	kOXTExternalVariableQueryFormat = 3,
+	kOXTExternalVariableQueryRetention = 4,
+	kOXTExternalVariableQueryIsAnArray = 5,
+	kOXTExternalVariableQueryIsAString = 6,
+	kOXTExternalVariableQueryIsANumber = 7,
+	kOXTExternalVariableQueryIsAnInteger = 8,
+	kOXTExternalVariableQueryIsABoolean = 9,
+} OXTExternalVariableQuery;
 
-typedef struct MCExternalInterface
+typedef struct OXTExternalInterface
 {
 	uint32_t version;
 
 	//////////
 	
-	MCError (*engine_run_on_main_thread)(void *callback, void *callback_state, uint32_t options);
+	OXTError (*engine_run_on_main_thread)(void *callback, void *callback_state, uint32_t options);
 
 	//////////
 
-	MCError (*context_query)(MCExternalContextVar op, void *result);
+	OXTError (*context_query)(OXTExternalContextVar op, void *result);
 
 	//////////
 
-	MCError (*variable_create)(MCVariableRef* var);
-	MCError (*variable_retain)(MCVariableRef var);
-	MCError (*variable_release)(MCVariableRef var);
+	OXTError (*variable_create)(OXTVariableRef* var);
+	OXTError (*variable_retain)(OXTVariableRef var);
+	OXTError (*variable_release)(OXTVariableRef var);
 
-	MCError (*variable_query)(MCVariableRef var, MCExternalVariableQuery query, void *result);
-	MCError (*variable_clear)(MCVariableRef var);
-	MCError (*variable_exchange)(MCVariableRef var_a, MCVariableRef var_b);
+	OXTError (*variable_query)(OXTVariableRef var, OXTExternalVariableQuery query, void *result);
+	OXTError (*variable_clear)(OXTVariableRef var);
+	OXTError (*variable_exchange)(OXTVariableRef var_a, OXTVariableRef var_b);
 	
-	MCError (*variable_store)(MCVariableRef var, MCValueOptions options, void *value);
-	MCError (*variable_fetch)(MCVariableRef var, MCValueOptions options, void *value);
-	MCError (*variable_append)(MCVariableRef var, MCValueOptions options, void *value);
-	MCError (*variable_prepend)(MCVariableRef var, MCValueOptions options, void *value);
+	OXTError (*variable_store)(OXTVariableRef var, OXTValueOptions options, void *value);
+	OXTError (*variable_fetch)(OXTVariableRef var, OXTValueOptions options, void *value);
+	OXTError (*variable_append)(OXTVariableRef var, OXTValueOptions options, void *value);
+	OXTError (*variable_prepend)(OXTVariableRef var, OXTValueOptions options, void *value);
 
-	MCError (*variable_edit)(MCVariableRef var, MCValueOptions options, uint32_t reserve_length, void **r_buffer, uint32_t *r_current_length);
+	OXTError (*variable_edit)(OXTVariableRef var, OXTValueOptions options, uint32_t reserve_length, void **r_buffer, uint32_t *r_current_length);
 
-	MCError (*variable_count_keys)(MCVariableRef var, uint32_t* r_count);
-	MCError (*variable_iterate_keys)(MCVariableRef var, MCVariableIteratorRef *iterator, MCValueOptions options, void *key, MCVariableRef *r_value);
-	MCError (*variable_remove_key)(MCVariableRef var, MCValueOptions options, void *key);
-	MCError (*variable_lookup_key)(MCVariableRef var, MCValueOptions options, void *key, bool p_ensure, MCVariableRef *r_var);
+	OXTError (*variable_count_keys)(OXTVariableRef var, uint32_t* r_count);
+	OXTError (*variable_iterate_keys)(OXTVariableRef var, OXTVariableIteratorRef *iterator, OXTValueOptions options, void *key, OXTVariableRef *r_value);
+	OXTError (*variable_remove_key)(OXTVariableRef var, OXTValueOptions options, void *key);
+	OXTError (*variable_lookup_key)(OXTVariableRef var, OXTValueOptions options, void *key, bool p_ensure, OXTVariableRef *r_var);
 
 	/////////
 
-	MCError (*object_resolve)(const char *chunk, MCObjectRef* r_object);
-	MCError (*object_exists)(MCObjectRef object, bool *r_exists);
-	MCError (*object_retain)(MCObjectRef object);
-	MCError (*object_release)(MCObjectRef object);
-	MCError (*object_dispatch)(MCObjectRef object, MCDispatchType type, const char *message, MCVariableRef *argv, uint32_t argc, MCDispatchStatus *r_status);
+	OXTError (*object_resolve)(const char *chunk, OXTObjectRef* r_object);
+	OXTError (*object_exists)(OXTObjectRef object, bool *r_exists);
+	OXTError (*object_retain)(OXTObjectRef object);
+	OXTError (*object_release)(OXTObjectRef object);
+	OXTError (*object_dispatch)(OXTObjectRef object, OXTDispatchType type, const char *message, OXTVariableRef *argv, uint32_t argc, OXTDispatchStatus *r_status);
 	
 	/////////
 	
 	// MM-2014-03-18: [[ iOS 7.1 Support ]] Added new WaitRun and WaitBreak functions required by reviphone external for iOS 7.1 support.
-	MCError (*wait_run)(void *unused, unsigned int options);
-	MCError (*wait_break)(void *unused, unsigned int options);
+	OXTError (*wait_run)(void *unused, unsigned int options);
+	OXTError (*wait_break)(void *unused, unsigned int options);
 	
 	/////////
 	
-} MCExternalInterface;
+} OXTExternalInterface;
 
-typedef struct MCExternalInfo
+typedef struct OXTExternalInfo
 {
 	uint32_t version;
 	uint32_t flags;
 	const char *name;
-	MCExternalHandler *handlers;
-} MCExternalInfo;
+	OXTExternalHandler *handlers;
+} OXTExternalInfo;
 
 #if defined(_WIN32)
-#define MC_EXTERNAL_EXPORT __declspec(dllexport)
+#define OXT_EXTERNAL_EXPORT __declspec(dllexport)
 #else
-#define MC_EXTERNAL_EXPORT
+#define OXT_EXTERNAL_EXPORT
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExternalInterface *s_interface = 0;
+static OXTExternalInterface *s_interface = 0;
 
 //////////
 
-MCError MCVariableCreate(MCVariableRef *r_var)
+OXTError OXTVariableCreate(OXTVariableRef *r_var)
 {
 	return s_interface -> variable_create(r_var);
 }
 
-MCError MCVariableRetain(MCVariableRef var)
+OXTError OXTVariableRetain(OXTVariableRef var)
 {
 	return s_interface -> variable_retain(var);
 }
 
-MCError MCVariableRelease(MCVariableRef var)
+OXTError OXTVariableRelease(OXTVariableRef var)
 {
 	return s_interface -> variable_release(var);
 }
 
-MCError MCVariableIsTransient(MCVariableRef var, bool *r_transient)
+OXTError OXTVariableIsTransient(OXTVariableRef var, bool *r_transient)
 {
-	return s_interface -> variable_query(var, kMCExternalVariableQueryIsTransient, r_transient);
+	return s_interface -> variable_query(var, kOXTExternalVariableQueryIsTransient, r_transient);
 }
 
-MCError MCVariableIsTemporary(MCVariableRef var, bool *r_temporary)
+OXTError OXTVariableIsTemporary(OXTVariableRef var, bool *r_temporary)
 {
-	return s_interface -> variable_query(var, kMCExternalVariableQueryIsTemporary, r_temporary);
+	return s_interface -> variable_query(var, kOXTExternalVariableQueryIsTemporary, r_temporary);
 }
 
-MCError MCVariableIsAnArray(MCVariableRef var, bool *r_array)
+OXTError OXTVariableIsAnArray(OXTVariableRef var, bool *r_array)
 {
-	return s_interface -> variable_query(var, kMCExternalVariableQueryIsAnArray, r_array);
+	return s_interface -> variable_query(var, kOXTExternalVariableQueryIsAnArray, r_array);
 }
 
-MCError MCVariableClear(MCVariableRef var)
+OXTError OXTVariableClear(OXTVariableRef var)
 {
 	return s_interface -> variable_clear(var);
 }
 
-MCError MCVariableExchange(MCVariableRef var_a, MCVariableRef var_b)
+OXTError OXTVariableExchange(OXTVariableRef var_a, OXTVariableRef var_b)
 {
 	return s_interface -> variable_exchange(var_a, var_b);
 }
 
-MCError MCVariableStore(MCVariableRef var, MCValueOptions options, void *value)
+OXTError OXTVariableStore(OXTVariableRef var, OXTValueOptions options, void *value)
 {
 	return s_interface -> variable_store(var, options, value);
 }
 
-MCError MCVariableFetch(MCVariableRef var, MCValueOptions options, void *value)
+OXTError OXTVariableFetch(OXTVariableRef var, OXTValueOptions options, void *value)
 {
 	return s_interface -> variable_fetch(var, options, value);
 }
 
-MCError MCVariableAppend(MCVariableRef var, MCValueOptions options, void *value)
+OXTError OXTVariableAppend(OXTVariableRef var, OXTValueOptions options, void *value)
 {
 	return s_interface -> variable_append(var, options, value);
 }
 
-MCError MCVariableCountKeys(MCVariableRef var, uint32_t *r_count)
+OXTError OXTVariableCountKeys(OXTVariableRef var, uint32_t *r_count)
 {
 	return s_interface -> variable_count_keys(var, r_count);
 }
 
-MCError MCVariableIterateKeys(MCVariableRef var, MCVariableIteratorRef *iterator, MCValueOptions options, void *key, MCVariableRef* r_value)
+OXTError OXTVariableIterateKeys(OXTVariableRef var, OXTVariableIteratorRef *iterator, OXTValueOptions options, void *key, OXTVariableRef* r_value)
 {
 	return s_interface -> variable_iterate_keys(var, iterator, options, key, r_value);
 }
 
-MCError MCVariableRemoveKey(MCVariableRef var, MCValueOptions key_type, void *key)
+OXTError OXTVariableRemoveKey(OXTVariableRef var, OXTValueOptions key_type, void *key)
 {
 	return s_interface -> variable_remove_key(var, key_type, key);
 }
 
-MCError MCVariableLookupKey(MCVariableRef var, MCValueOptions key_type, void *key, bool ensure, MCVariableRef *r_value)
+OXTError OXTVariableLookupKey(OXTVariableRef var, OXTValueOptions key_type, void *key, bool ensure, OXTVariableRef *r_value)
 {
 	return s_interface -> variable_lookup_key(var, key_type, key, ensure, r_value);
 }
 
 //////////
 
-MCError MCObjectResolve(const char *id, MCObjectRef *r_object)
+OXTError OXTObjectResolve(const char *id, OXTObjectRef *r_object)
 {
 	return s_interface -> object_resolve(id, r_object);
 }
 
-MCError MCObjectDispatch(MCObjectRef object, MCDispatchType type, const char *message, MCVariableRef *argv, uint32_t argc, MCDispatchStatus *r_status)
+OXTError OXTObjectDispatch(OXTObjectRef object, OXTDispatchType type, const char *message, OXTVariableRef *argv, uint32_t argc, OXTDispatchStatus *r_status)
 {
 	return s_interface -> object_dispatch(object, type, message, argv, argc, r_status);
 }
 
-MCError MCObjectRetain(MCObjectRef object)
+OXTError OXTObjectRetain(OXTObjectRef object)
 {
 	return s_interface -> object_retain(object);
 }
 
-MCError MCObjectRelease(MCObjectRef object)
+OXTError OXTObjectRelease(OXTObjectRef object)
 {
 	return s_interface -> object_release(object);
 }
 
-MCError MCObjectExists(MCObjectRef object, bool *r_exists)
+OXTError OXTObjectExists(OXTObjectRef object, bool *r_exists)
 {
 	return s_interface -> object_exists(object, r_exists);
 }
 
 //////////
 
-MCError MCContextMe(MCObjectRef *r_object)
+OXTError OXTContextMe(OXTObjectRef *r_object)
 {
-	return s_interface -> context_query(kMCExternalContextVarMe, r_object);
+	return s_interface -> context_query(kOXTExternalContextVarMe, r_object);
 }
 
-MCError MCContextTarget(MCObjectRef *r_target)
+OXTError OXTContextTarget(OXTObjectRef *r_target)
 {
-	return s_interface -> context_query(kMCExternalContextVarTarget, r_target);
+	return s_interface -> context_query(kOXTExternalContextVarTarget, r_target);
 }
 
-MCError MCContextResult(MCVariableRef *r_result)
+OXTError OXTContextResult(OXTVariableRef *r_result)
 {
-	return s_interface -> context_query(kMCExternalContextVarResult, r_result);
+	return s_interface -> context_query(kOXTExternalContextVarResult, r_result);
 }
 
-MCError MCContextIt(MCVariableRef *r_it)
+OXTError OXTContextIt(OXTVariableRef *r_it)
 {
-	return s_interface -> context_query(kMCExternalContextVarIt, r_it);
+	return s_interface -> context_query(kOXTExternalContextVarIt, r_it);
 }
 
-MCError MCContextCaseSensitive(bool *r_cs)
+OXTError OXTContextCaseSensitive(bool *r_cs)
 {
-	return s_interface -> context_query(kMCExternalContextVarCaseSensitive, r_cs);
+	return s_interface -> context_query(kOXTExternalContextVarCaseSensitive, r_cs);
 }
 
-MCError MCContextConvertOctals(bool *r_co)
+OXTError OXTContextConvertOctals(bool *r_co)
 {
-	return s_interface -> context_query(kMCExternalContextVarConvertOctals, r_co);
+	return s_interface -> context_query(kOXTExternalContextVarConvertOctals, r_co);
 }
 
-MCError MCContextItemDelimiter(uint32_t *r_del)
+OXTError OXTContextItemDelimiter(uint32_t *r_del)
 {
-	return s_interface -> context_query(kMCExternalContextVarItemDelimiter, r_del);
+	return s_interface -> context_query(kOXTExternalContextVarItemDelimiter, r_del);
 }
 
-MCError MCContextLineDelimiter(uint32_t *r_del)
+OXTError OXTContextLineDelimiter(uint32_t *r_del)
 {
-	return s_interface -> context_query(kMCExternalContextVarLineDelimiter, r_del);
+	return s_interface -> context_query(kOXTExternalContextVarLineDelimiter, r_del);
 }
 
-MCError MCContextColumnDelimiter(uint32_t *r_del)
+OXTError OXTContextColumnDelimiter(uint32_t *r_del)
 {
-	return s_interface -> context_query(kMCExternalContextVarColumnDelimiter, r_del);
+	return s_interface -> context_query(kOXTExternalContextVarColumnDelimiter, r_del);
 }
 
-MCError MCContextRowDelimiter(uint32_t *r_del)
+OXTError OXTContextRowDelimiter(uint32_t *r_del)
 {
-	return s_interface -> context_query(kMCExternalContextVarRowDelimiter, r_del);
+	return s_interface -> context_query(kOXTExternalContextVarRowDelimiter, r_del);
 }
 
-MCError MCContextDefaultStack(MCObjectRef *r_object)
+OXTError OXTContextDefaultStack(OXTObjectRef *r_object)
 {
-	return s_interface -> context_query(kMCExternalContextVarDefaultStack, r_object);
+	return s_interface -> context_query(kOXTExternalContextVarDefaultStack, r_object);
 }
 
-MCError MCContextDefaultCard(MCObjectRef *r_object)
+OXTError OXTContextDefaultCard(OXTObjectRef *r_object)
 {
-	return s_interface -> context_query(kMCExternalContextVarDefaultCard, r_object);
+	return s_interface -> context_query(kOXTExternalContextVarDefaultCard, r_object);
 }
 
 //////////
 
-MCError MCRunOnMainThread(MCThreadCallback callback, void *state, MCRunOnMainThreadOptions options)
+OXTError OXTRunOnMainThread(OXTThreadCallback callback, void *state, OXTRunOnMainThreadOptions options)
 {
 	return s_interface -> engine_run_on_main_thread(callback, state, options);
 }
@@ -291,19 +291,19 @@ MCError MCRunOnMainThread(MCThreadCallback callback, void *state, MCRunOnMainThr
 //////////
 // MM-2014-03-18: [[ iOS 7.1 Support ]] Added new WaitRun and WaitBreak functions required by reviphone external for iOS 7.1 support.
 
-MCError MCWaitRun(void)
+OXTError OXTWaitRun(void)
 {
 	return s_interface -> wait_run(nil, 0);
 }
 
-MCError MCWaitBreak(void)
+OXTError OXTWaitBreak(void)
 {
 	return s_interface -> wait_break(nil, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-const char *MCErrorToString(MCError p_error)
+const char *OXTErrorToString(OXTError p_error)
 {
 	static const char *s_engine_strings[] =
 	{
@@ -347,40 +347,40 @@ const char *MCErrorToString(MCError p_error)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern const char *kMCExternalName;
-extern MCExternalStartupProc kMCExternalStartup;
-extern MCExternalShutdownProc kMCExternalShutdown;
-extern MCExternalHandler kMCExternalHandlers[];
+extern const char *kOXTExternalName;
+extern OXTExternalStartupProc kOXTExternalStartup;
+extern OXTExternalShutdownProc kOXTExternalShutdown;
+extern OXTExternalHandler kOXTExternalHandlers[];
 
 #if defined(_LINUX) || defined(_MACOSX)
-MCExternalInfo MC_EXTERNAL_EXPORT *MCExternalDescribe(void)  __attribute__((visibility("default")));
-bool MC_EXTERNAL_EXPORT MCExternalInitialize(MCExternalInterface *p_interface)  __attribute__((visibility("default")));
-void MC_EXTERNAL_EXPORT MCExternalFinalize(void)  __attribute__((visibility("default")));
+OXTExternalInfo OXT_EXTERNAL_EXPORT *MCExternalDescribe(void)  __attribute__((visibility("default")));
+bool OXT_EXTERNAL_EXPORT MCExternalInitialize(OXTExternalInterface *p_interface)  __attribute__((visibility("default")));
+void OXT_EXTERNAL_EXPORT MCExternalFinalize(void)  __attribute__((visibility("default")));
 #endif
 
-MCExternalInfo MC_EXTERNAL_EXPORT *MCExternalDescribe(void)
+OXTExternalInfo OXT_EXTERNAL_EXPORT *MCExternalDescribe(void)
 {
-	static MCExternalInfo s_info;
+	static OXTExternalInfo s_info;
 	s_info . version = 1;
 	s_info . flags = 0;
-	s_info . name = kMCExternalName;
-	s_info . handlers = kMCExternalHandlers;
+	s_info . name = kOXTExternalName;
+	s_info . handlers = kOXTExternalHandlers;
 	return &s_info;
 }
 
-bool MC_EXTERNAL_EXPORT MCExternalInitialize(MCExternalInterface *p_interface)
+bool OXT_EXTERNAL_EXPORT MCExternalInitialize(OXTExternalInterface *p_interface)
 {
 	s_interface = p_interface;
-	if (kMCExternalStartup != 0 && !kMCExternalStartup())
+	if (kOXTExternalStartup != 0 && !kOXTExternalStartup())
 		return false;
 
 	return true;
 }
 
-void MC_EXTERNAL_EXPORT MCExternalFinalize(void)
+void OXT_EXTERNAL_EXPORT MCExternalFinalize(void)
 {
-	if (kMCExternalShutdown != 0)
-		kMCExternalShutdown();
+	if (kOXTExternalShutdown != 0)
+		kOXTExternalShutdown();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

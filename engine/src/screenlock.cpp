@@ -40,38 +40,38 @@ static bool s_screen_updates_disabled = false;
 // drawn once there are none
 static uint2 s_screen_locks = 0;
 
-void MCRedrawInitialize(void)
+void OXTRedrawInitialize(void)
 {
 	s_screen_locks = 0;
 }
 
-bool MCRedrawIsScreenLocked(void)
+bool OXTRedrawIsScreenLocked(void)
 {
 	return s_screen_locks != 0;
 }
 
-void MCRedrawSaveLockScreen(uint2& r_lock)
+void OXTRedrawSaveLockScreen(uint2& r_lock)
 {
 	r_lock = s_screen_locks;
 }
 
-void MCRedrawRestoreLockScreen(uint2 p_lock)
+void OXTRedrawRestoreLockScreen(uint2 p_lock)
 {
 	s_screen_locks = p_lock;
 	
 	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
+        OXTActionsSchedule(kOXTActionsUpdateScreen);
 }
 
-void MCRedrawLockScreen(void)
+void OXTRedrawLockScreen(void)
 {
 	s_screen_locks++;
 	
 	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
+        OXTActionsSchedule(kOXTActionsUpdateScreen);
 }
 
-void MCRedrawUnlockScreen(void)
+void OXTRedrawUnlockScreen(void)
 {
 	if (s_screen_locks == 0)
 		return;
@@ -79,65 +79,65 @@ void MCRedrawUnlockScreen(void)
 	s_screen_locks--;
 	
 	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
+        OXTActionsSchedule(kOXTActionsUpdateScreen);
 }
 
-void MCRedrawForceUnlockScreen(void)
+void OXTRedrawForceUnlockScreen(void)
 {
 	s_screen_locks = 0;
 	
 	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
+        OXTActionsSchedule(kOXTActionsUpdateScreen);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCRedrawIsScreenDirty(void)
+bool OXTRedrawIsScreenDirty(void)
 {
 	return s_screen_is_dirty;
 }
 
-void MCRedrawScheduleUpdateForStack(MCStack *stack)
+void OXTRedrawScheduleUpdateForStack(OXTStack *stack)
 {
 	s_screen_is_dirty = true;
 	
 	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
+        OXTActionsSchedule(kOXTActionsUpdateScreen);
 }
 
-bool MCRedrawIsScreenUpdateEnabled(void)
+bool OXTRedrawIsScreenUpdateEnabled(void)
 {
 	return !s_screen_updates_disabled;
 }
 
-void MCRedrawDisableScreenUpdates(void)
+void OXTRedrawDisableScreenUpdates(void)
 {
 	s_screen_updates_disabled = true;
 	
 	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
+        OXTActionsSchedule(kOXTActionsUpdateScreen);
 }
 
-void MCRedrawEnableScreenUpdates(void)
+void OXTRedrawEnableScreenUpdates(void)
 {
 	s_screen_updates_disabled = false;
 	
 	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
+        OXTActionsSchedule(kOXTActionsUpdateScreen);
 }
 
-void MCRedrawTakeLock(void)
+void OXTRedrawTakeLock(void)
 {
 	s_screen_locks--;
 }
 
-void MCRedrawScheduleUpdate(void)
+void OXTRedrawScheduleUpdate(void)
 {
 	if (s_screen_locks == 0 && s_screen_is_dirty && !s_screen_updates_disabled)
-        MCActionsSchedule(kMCActionsUpdateScreen);
+        OXTActionsSchedule(kOXTActionsUpdateScreen);
 }
 
-void MCRedrawScreenIsDrawn(void)
+void OXTRedrawScreenIsDrawn(void)
 {
 	s_screen_is_dirty = false;
 }

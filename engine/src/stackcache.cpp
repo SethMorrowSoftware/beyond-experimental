@@ -32,15 +32,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCStackIdCache
+class OXTStackIdCache
 {
 public:
-	MCStackIdCache(void);
-	~MCStackIdCache(void);
+	OXTStackIdCache(void);
+	~OXTStackIdCache(void);
 	
-	void CacheObject(MCObjectHandle object);
-	void UncacheObject(MCObjectHandle object);
-	MCObjectHandle FindObject(uint32_t id);
+	void CacheObject(OXTObjectHandle object);
+	void UncacheObject(OXTObjectHandle object);
+	OXTObjectHandle FindObject(uint32_t id);
 	
 	bool RehashBuckets(index_t p_new_count_delta);
 
@@ -63,7 +63,7 @@ private:
 // Prime numbers. Values above 100 have been adjusted up so that the
 // malloced block size will be just below a multiple of 512; values
 // above 1200 have been adjusted up to just below a multiple of 4096.
- const uindex_t __kMCValueHashTableSizes[] = {
+ const uindex_t __kOXTValueHashTableSizes[] = {
     0, 3, 7, 13, 23, 41, 71, 127, 191, 251, 383, 631, 1087, 1723,
     2803, 4523, 7351, 11959, 19447, 31231, 50683, 81919, 132607,
     214519, 346607, 561109, 907759, 1468927, 2376191, 3845119,
@@ -81,7 +81,7 @@ private:
 #endif
 };
 
-const uindex_t __kMCValueHashTableCapacities[] = {
+const uindex_t __kOXTValueHashTableCapacities[] = {
     0, 3, 6, 11, 19, 32, 52, 85, 118, 155, 237, 390, 672, 1065,
     1732, 2795, 4543, 7391, 12019, 19302, 31324, 50629, 81956,
     132580, 214215, 346784, 561026, 907847, 1468567, 2376414,
@@ -99,27 +99,27 @@ const uindex_t __kMCValueHashTableCapacities[] = {
 #endif
 };
 
-#define __kMCValueHashTableCapacityCount (sizeof(__kMCValueHashTableCapacities) / sizeof(__kMCValueHashTableCapacities[0]))
+#define __kOXTValueHashTableCapacityCount (sizeof(__kOXTValueHashTableCapacities) / sizeof(__kOXTValueHashTableCapacities[0]))
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStackIdCache::MCStackIdCache(void)
+OXTStackIdCache::OXTStackIdCache(void)
 {
 	m_capacity_idx = 0;
 	m_count = 0;
 	m_buckets = nil;
 }
 
-MCStackIdCache::~MCStackIdCache(void)
+OXTStackIdCache::~OXTStackIdCache(void)
 {
 	// Clear all handles from the array
-	for (uindex_t i = 0; i < __kMCValueHashTableSizes[m_capacity_idx]; i++)
+	for (uindex_t i = 0; i < __kOXTValueHashTableSizes[m_capacity_idx]; i++)
 	{
 		uintptr_t t_bucket = m_buckets[i];
 		if (t_bucket == UINTPTR_MIN || t_bucket == UINTPTR_MAX)
 			continue;
 		
-		MCObjectHandle t_handle = reinterpret_cast<MCObjectProxy<>*>(m_buckets[i]);
+		OXTObjectHandle t_handle = reinterpret_cast<OXTObjectProxy<>*>(m_buckets[i]);
 		// (A group that was ungrouped is deleted before a stack that a script
 		// deleted when the engine quits)
 		if (t_handle)
@@ -127,10 +127,10 @@ MCStackIdCache::~MCStackIdCache(void)
 		t_handle.ExternalRelease();
 	}
 	
-    MCMemoryDeleteArray(m_buckets);
+    OXTMemoryDeleteArray(m_buckets);
 }
 
-void MCStackIdCache::CacheObject(MCObjectHandle p_object)
+void OXTStackIdCache::CacheObject(OXTObjectHandle p_object)
 {
 	if (p_object -> getinidcache())
 		return;
@@ -160,7 +160,7 @@ void MCStackIdCache::CacheObject(MCObjectHandle p_object)
 	m_count += 1;
 }
 
-void MCStackIdCache::UncacheObject(MCObjectHandle p_object)
+void OXTStackIdCache::UncacheObject(OXTObjectHandle p_object)
 {
 	if (!p_object -> getinidcache())
 		return;
@@ -176,10 +176,10 @@ void MCStackIdCache::UncacheObject(MCObjectHandle p_object)
 	
 	if (t_target_slot != UINDEX_MAX)
 	{
-		MCObjectHandle t_handle = reinterpret_cast<MCObjectProxy<>*>(m_buckets[t_target_slot]);
+		OXTObjectHandle t_handle = reinterpret_cast<OXTObjectProxy<>*>(m_buckets[t_target_slot]);
 		
 		// Make sure we are removing the intended object
-		MCAssert(t_handle == p_object);
+		OXTAssert(t_handle == p_object);
 		
 		t_handle -> setinidcache(false);
 		t_handle.ExternalRelease();
@@ -188,7 +188,7 @@ void MCStackIdCache::UncacheObject(MCObjectHandle p_object)
 	}
 }
 
-MCObjectHandle MCStackIdCache::FindObject(uint32_t p_id)
+OXTObjectHandle OXTStackIdCache::FindObject(uint32_t p_id)
 {
 	hash_t t_hash;
 	t_hash = HashId(p_id);
@@ -197,27 +197,27 @@ MCObjectHandle MCStackIdCache::FindObject(uint32_t p_id)
 	t_target_slot = FindBucketIfExists(p_id, t_hash);
 	
 	if (t_target_slot != UINDEX_MAX)
-		return MCObjectHandle(reinterpret_cast<MCObjectProxy<>*>(m_buckets[t_target_slot]));
+		return OXTObjectHandle(reinterpret_cast<OXTObjectProxy<>*>(m_buckets[t_target_slot]));
 	
 	return nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-hash_t MCStackIdCache::HashId(uint32_t h)
+hash_t OXTStackIdCache::HashId(uint32_t h)
 {
 	h ^= (h >> 20) ^ (h >> 12);
     return h ^ (h >> 7) ^ (h >> 4);
 }
 
-uindex_t MCStackIdCache::FindBucket(uint32_t p_id, hash_t p_hash, bool p_only_if_exists)
+uindex_t OXTStackIdCache::FindBucket(uint32_t p_id, hash_t p_hash, bool p_only_if_exists)
 {
 	uindex_t t_capacity;
-	t_capacity = __kMCValueHashTableSizes[m_capacity_idx];
+	t_capacity = __kOXTValueHashTableSizes[m_capacity_idx];
 
 	uindex_t t_h1;
 #if defined(__ARM__) && 0 // TODO
-	t_h1 = __MCHashFold(p_hash, m_capacity_idx);
+	t_h1 = __OXTHashFold(p_hash, m_capacity_idx);
 #else
 	t_h1 = p_hash % t_capacity;
 #endif
@@ -232,7 +232,7 @@ uindex_t MCStackIdCache::FindBucket(uint32_t p_id, hash_t p_hash, bool p_only_if
 
 		if (t_bucket != UINTPTR_MAX && t_bucket != UINTPTR_MIN)
         {
-            MCObjectHandle t_handle = reinterpret_cast<MCObjectProxy<>*>(t_bucket);
+            OXTObjectHandle t_handle = reinterpret_cast<OXTObjectProxy<>*>(t_bucket);
             
             if (t_handle)
             {
@@ -272,14 +272,14 @@ uindex_t MCStackIdCache::FindBucket(uint32_t p_id, hash_t p_hash, bool p_only_if
 	return p_only_if_exists ? UINDEX_MAX : t_candidate_slot;
 }
 
-uindex_t MCStackIdCache::FindBucketAfterRehash(uint32_t p_id, hash_t p_hash)
+uindex_t OXTStackIdCache::FindBucketAfterRehash(uint32_t p_id, hash_t p_hash)
 {
 	uindex_t t_capacity;
-	t_capacity = __kMCValueHashTableSizes[m_capacity_idx];
+	t_capacity = __kOXTValueHashTableSizes[m_capacity_idx];
 
 	uindex_t t_h1;
 #if defined(__ARM__) && 0 // TODO
-	t_h1 = __MCHashFold(p_hash, m_capacity_idx);
+	t_h1 = __OXTHashFold(p_hash, m_capacity_idx);
 #else
 	t_h1 = p_hash % t_capacity;
 #endif
@@ -304,7 +304,7 @@ uindex_t MCStackIdCache::FindBucketAfterRehash(uint32_t p_id, hash_t p_hash)
 	return UINDEX_MAX;
 }
 
-bool MCStackIdCache::RehashBuckets(index_t p_new_item_count_delta)
+bool OXTStackIdCache::RehashBuckets(index_t p_new_item_count_delta)
 {
 	uindex_t t_new_capacity_idx;
 	t_new_capacity_idx = m_capacity_idx;
@@ -318,26 +318,26 @@ bool MCStackIdCache::RehashBuckets(index_t p_new_item_count_delta)
 		// Work out the smallest possible capacity greater than the requested capacity.
 		uindex_t t_new_capacity_req;
 		t_new_capacity_req = m_count + p_new_item_count_delta;
-		for(t_new_capacity_idx = 0; t_new_capacity_idx < __kMCValueHashTableCapacityCount; t_new_capacity_idx++)
-			if (t_new_capacity_req <= __kMCValueHashTableCapacities[t_new_capacity_idx])
+		for(t_new_capacity_idx = 0; t_new_capacity_idx < __kOXTValueHashTableCapacityCount; t_new_capacity_idx++)
+			if (t_new_capacity_req <= __kOXTValueHashTableCapacities[t_new_capacity_idx])
 				break;
         
         // If we are exceeding the maximum capacity then we can do no more.
-        if (t_new_capacity_idx == __kMCValueHashTableCapacityCount)
+        if (t_new_capacity_idx == __kOXTValueHashTableCapacityCount)
             return false;
 	}
 
 	// Fetch the old capacity and table.
 	uindex_t t_old_capacity;
 	uintptr_t *t_old_buckets;
-	t_old_capacity = __kMCValueHashTableSizes[m_capacity_idx];
+	t_old_capacity = __kOXTValueHashTableSizes[m_capacity_idx];
 	t_old_buckets = m_buckets;
 
 	// Create the new table.
 	uindex_t t_new_capacity;
 	uintptr_t *t_new_buckets;
-	t_new_capacity = __kMCValueHashTableSizes[t_new_capacity_idx];
-	if (!MCMemoryNewArray(t_new_capacity, t_new_buckets))
+	t_new_capacity = __kOXTValueHashTableSizes[t_new_capacity_idx];
+	if (!OXTMemoryNewArray(t_new_capacity, t_new_buckets))
 		return false;
 
 	// Update the vars.
@@ -349,7 +349,7 @@ bool MCStackIdCache::RehashBuckets(index_t p_new_item_count_delta)
 	{
 		if (t_old_buckets[i] != UINTPTR_MIN && t_old_buckets[i] != UINTPTR_MAX)
 		{
-            MCObjectHandle t_handle = reinterpret_cast<MCObjectProxy<>*>(t_old_buckets[i]);
+            OXTObjectHandle t_handle = reinterpret_cast<OXTObjectProxy<>*>(t_old_buckets[i]);
             
             // If the object is dead, don't transfer it to the new table
             if (!t_handle)
@@ -368,7 +368,7 @@ bool MCStackIdCache::RehashBuckets(index_t p_new_item_count_delta)
 			t_target_slot = FindBucketAfterRehash(t_id, t_hash);
 
 			// This assertion should never trigger - something is very wrong if it does!
-			MCAssert(t_target_slot != UINDEX_MAX);
+			OXTAssert(t_target_slot != UINDEX_MAX);
 
             // No retain/release pair is done when moving the entries to the new
             // hash table as the ref count for each object doesn't change.
@@ -377,7 +377,7 @@ bool MCStackIdCache::RehashBuckets(index_t p_new_item_count_delta)
 	}
 
 	// Delete the old table.
-	MCMemoryDeleteArray(t_old_buckets);
+	OXTMemoryDeleteArray(t_old_buckets);
 
 	// We are done!
 	return true;
@@ -386,11 +386,11 @@ bool MCStackIdCache::RehashBuckets(index_t p_new_item_count_delta)
 ////////////////////////////////////////////////////////////////////////////////
 // MM-2014-07-31: [[ ThreadedRendering ]] Updated to ensure only a single thread mutates the ID cache at a time.
 
-void MCStack::cacheobjectbyid(MCObject *p_object)
+void OXTStack::cacheobjectbyid(OXTObject *p_object)
 {
 	if (m_id_cache == nil)
 	{
-		m_id_cache = new (nothrow) MCStackIdCache;
+		m_id_cache = new (nothrow) OXTStackIdCache;
 		if (!m_id_cache -> RehashBuckets(1))
 		{
 			delete m_id_cache;
@@ -402,7 +402,7 @@ void MCStack::cacheobjectbyid(MCObject *p_object)
 		m_id_cache -> CacheObject(p_object->GetHandle());
 }
 
-void MCStack::uncacheobjectbyid(MCObject *p_object)
+void OXTStack::uncacheobjectbyid(OXTObject *p_object)
 {
 	if (m_id_cache == nil)
 		return;
@@ -410,18 +410,18 @@ void MCStack::uncacheobjectbyid(MCObject *p_object)
 	m_id_cache -> UncacheObject(p_object->GetHandle());
 }
 
-MCObject *MCStack::findobjectbyid(uint32_t p_id)
+OXTObject *OXTStack::findobjectbyid(uint32_t p_id)
 {
 	if (m_id_cache == nil)
 		return nil;
 		
-    MCObject *t_object;
+    OXTObject *t_object;
     t_object = m_id_cache -> FindObject(p_id);
     
     return t_object;
 }
 
-void MCStack::freeobjectidcache(void)
+void OXTStack::freeobjectidcache(void)
 {
 	delete m_id_cache;
 }
@@ -429,7 +429,7 @@ void MCStack::freeobjectidcache(void)
 ////////////////////////////////////////////////////////////////////////////////
 
 // (A control that is found is put in the cache)
-MCControl *MCStack::getcontrolid(Chunk_term type, uint4 inid, bool p_recurse)
+OXTControl *OXTStack::getcontrolid(Chunk_term type, uint4 inid, bool p_recurse)
 {
 	if (controls == NULL && (editing == NULL || savecontrols == NULL))
 		return NULL;
@@ -437,23 +437,23 @@ MCControl *MCStack::getcontrolid(Chunk_term type, uint4 inid, bool p_recurse)
 	// MW-2012-10-10: [[ IdCache ]] Lookup the object in the cache.
 	// (Also while a group with nothing in it is edited: a card finds a shared group that
 	// relayer has put into another one in the cache alone)
-	MCObject *t_object;
+	OXTObject *t_object;
 	t_object = findobjectbyid(inid);
 	if (t_object != nil && ((type == CT_LAYER && t_object -> gettype() > CT_CARD) || t_object -> gettype() == type))
-		return (MCControl *)t_object;
+		return (OXTControl *)t_object;
 
 	if (controls != NULL)
 	{
-		MCControl *tobj = controls;
+		OXTControl *tobj = controls;
 		do
 		{
-			MCControl *foundobj;
+			OXTControl *foundobj;
 			if (p_recurse)
 			{
 				if (tobj -> gettype() == CT_GROUP)
 				{
-					MCGroup *t_group;
-					t_group = (MCGroup *)tobj;
+					OXTGroup *t_group;
+					t_group = (OXTGroup *)tobj;
 					foundobj = t_group -> findchildwithid(type, inid);
 				}
 				else
@@ -469,45 +469,45 @@ MCControl *MCStack::getcontrolid(Chunk_term type, uint4 inid, bool p_recurse)
 				return foundobj;
 			}
 
-			tobj = (MCControl *)tobj->next();
+			tobj = (OXTControl *)tobj->next();
 		}
 		while (tobj != controls);
 	}
 	if (editing != NULL && savecontrols != NULL)
 	{
-		MCControl *tobj = savecontrols;
+		OXTControl *tobj = savecontrols;
 		do
 		{
-			MCControl *foundobj = tobj->findid(type, inid, False);
+			OXTControl *foundobj = tobj->findid(type, inid, False);
 			if (foundobj != NULL)
 			{
 				// MW-2012-10-10: [[ IdCache ]] Put the object in the id cache.
 				cacheobjectbyid(foundobj);
 				return foundobj;
 			}
-			tobj = (MCControl *)tobj->next();
+			tobj = (OXTControl *)tobj->next();
 		}
 		while (tobj != savecontrols);
 	}
 	return NULL;
 }
 
-MCControl *MCGroup::findchildwithid(Chunk_term type, uint4 p_id)
+OXTControl *OXTGroup::findchildwithid(Chunk_term type, uint4 p_id)
 {
 	if ((type == CT_GROUP || type == CT_LAYER) && (p_id == obj_id))
 		return this;
 
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
-			MCControl *foundobj;
+			OXTControl *foundobj;
 
 			if (cptr -> gettype() == CT_GROUP)
 			{
-				MCGroup *t_group;
-				t_group = (MCGroup *)cptr;
+				OXTGroup *t_group;
+				t_group = (OXTGroup *)cptr;
 				foundobj = t_group -> findchildwithid(type, p_id);
 			}
 			else

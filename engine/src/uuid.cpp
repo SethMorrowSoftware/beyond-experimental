@@ -30,7 +30,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCUuidBrand(MCUuid& p_uuid, unsigned int p_version)
+static void OXTUuidBrand(OXTUuid& p_uuid, unsigned int p_version)
 {
 	// The version is stored in the top four bits of 'time_hi_and_version'.
 	p_uuid . time_hi_and_version &= 0x0fff;
@@ -44,22 +44,22 @@ static void MCUuidBrand(MCUuid& p_uuid, unsigned int p_version)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCUuidGenerateRandom(MCUuid& r_uuid)
+bool OXTUuidGenerateRandom(OXTUuid& r_uuid)
 {
 	// Fill the UUID with random bytes (returns false if not enough random data
 	// is available).
-    MCAutoDataRef t_data;
-	if (!MCSRandomData (sizeof(MCUuid), &t_data))
+    OXTAutoDataRef t_data;
+	if (!OXTSRandomData (sizeof(OXTUuid), &t_data))
 		return false;
-    MCMemoryCopy(&r_uuid, MCDataGetBytePtr(*t_data), sizeof(MCUuid));
+    OXTMemoryCopy(&r_uuid, OXTDataGetBytePtr(*t_data), sizeof(OXTUuid));
     
 	// Now 'brand' the UUID with version 4.
-	MCUuidBrand(r_uuid, 4);
+	OXTUuidBrand(r_uuid, 4);
 	
 	return true;
 }
 
-void MCUuidGenerateMD5(const MCUuid& p_namespace_id, MCStringRef p_name, MCUuid& r_uuid)
+void OXTUuidGenerateMD5(const OXTUuid& p_namespace_id, OXTStringRef p_name, OXTUuid& r_uuid)
 {
 	// Initialize an md5 context.
 	md5_state_t t_md5;
@@ -67,13 +67,13 @@ void MCUuidGenerateMD5(const MCUuid& p_namespace_id, MCStringRef p_name, MCUuid&
 	
 	// Convert the namespace id to bytes.
 	uint8_t t_namespace_bytes[16];
-	MCUuidToBytes(p_namespace_id, t_namespace_bytes);
+	OXTUuidToBytes(p_namespace_id, t_namespace_bytes);
 	
 	// Append the namespace bytes to the md5 stream.
 	md5_append(&t_md5, t_namespace_bytes, sizeof(t_namespace_bytes));
 	
 	// Append the name bytes to the md5 stream.
-    MCAutoStringRefAsCString t_name;
+    OXTAutoStringRefAsCString t_name;
     /* UNCHECKED */ t_name.Lock(p_name);
     md5_append(&t_md5, reinterpret_cast<const md5_byte_t*>(*t_name),
                t_name.Size());
@@ -83,13 +83,13 @@ void MCUuidGenerateMD5(const MCUuid& p_namespace_id, MCStringRef p_name, MCUuid&
 	md5_finish(&t_md5, t_uuid_bytes);
 	
 	// Now import the uuid bytes as a uuid.
-	MCUuidFromBytes(t_uuid_bytes, r_uuid);
+	OXTUuidFromBytes(t_uuid_bytes, r_uuid);
 	
 	// Finally brand the uuid with version 3.
-	MCUuidBrand(r_uuid, 3);
+	OXTUuidBrand(r_uuid, 3);
 }
 
-void MCUuidGenerateSHA1(const MCUuid& p_namespace_id, MCStringRef p_name, MCUuid& r_uuid)
+void OXTUuidGenerateSHA1(const OXTUuid& p_namespace_id, OXTStringRef p_name, OXTUuid& r_uuid)
 {
 	// Initialize an sha1 context.
 	sha1_state_t t_sha1;
@@ -97,13 +97,13 @@ void MCUuidGenerateSHA1(const MCUuid& p_namespace_id, MCStringRef p_name, MCUuid
 	
 	// Convert the namespace id to bytes.
 	uint8_t t_namespace_bytes[16];
-	MCUuidToBytes(p_namespace_id, t_namespace_bytes);
+	OXTUuidToBytes(p_namespace_id, t_namespace_bytes);
 	
 	// Append the namespace bytes to the sha1 stream.
 	sha1_append(&t_sha1, t_namespace_bytes, sizeof(t_namespace_bytes));
 	
 	// Append the name bytes to the sha1 stream.
-    MCAutoStringRefAsCString t_name;
+    OXTAutoStringRefAsCString t_name;
     /* UNCHECKED */ t_name.Lock(p_name);
     sha1_append(&t_sha1, *t_name, t_name.Size());
 	
@@ -113,15 +113,15 @@ void MCUuidGenerateSHA1(const MCUuid& p_namespace_id, MCStringRef p_name, MCUuid
 	
 	// Now import the uuid bytes as a uuid. Note that UuidFromBytes will only use
 	// the first 16 bytes of the sha1 digest - as required by the standard.
-	MCUuidFromBytes(t_uuid_bytes, r_uuid);
+	OXTUuidFromBytes(t_uuid_bytes, r_uuid);
 	
 	// Finally brand the uuid with version 5.
-	MCUuidBrand(r_uuid, 5);
+	OXTUuidBrand(r_uuid, 5);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCUuidToCString(const MCUuid& p_uuid, char r_uuid_string[kMCUuidCStringLength])
+void OXTUuidToCString(const OXTUuid& p_uuid, char r_uuid_string[kOXTUuidCStringLength])
 {
 	sprintf(r_uuid_string,
 			"%08lx-%04x-%04x-%02x%02x-%02x%02x%02x%02x%02x%02x",
@@ -138,14 +138,14 @@ void MCUuidToCString(const MCUuid& p_uuid, char r_uuid_string[kMCUuidCStringLeng
 			(unsigned int)p_uuid . node[5]);
 }
 
-bool MCUuidFromCString(const char *p_string, MCUuid& r_uuid)
+bool OXTUuidFromCString(const char *p_string, OXTUuid& r_uuid)
 {
 	// Check the length of the string is correct.
-	if (strlen(p_string) != kMCUuidStringLength)
+	if (strlen(p_string) != kOXTUuidStringLength)
 		return false;
 		
 	// Check the structure of the string.
-	for(int i = 0; i < kMCUuidStringLength; i++)
+	for(int i = 0; i < kOXTUuidStringLength; i++)
 	{
 		if (i == 8 || i == 13 || i == 18 || i == 23)
 		{
@@ -185,7 +185,7 @@ bool MCUuidFromCString(const char *p_string, MCUuid& r_uuid)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCUuidToBytes(const MCUuid& p_uuid, uint8_t r_bytes[16])
+void OXTUuidToBytes(const OXTUuid& p_uuid, uint8_t r_bytes[16])
 {
 	// Pack the 'time_low' field.
 	r_bytes[3] = (uint8_t)((p_uuid . time_low >> 0) & 0xff);
@@ -212,7 +212,7 @@ void MCUuidToBytes(const MCUuid& p_uuid, uint8_t r_bytes[16])
 		r_bytes[10 + i] = p_uuid . node[i];
 }
 
-void MCUuidFromBytes(uint8_t p_bytes[16], MCUuid& r_uuid)
+void OXTUuidFromBytes(uint8_t p_bytes[16], OXTUuid& r_uuid)
 {
 	// Unpack the 'time_low' field.
 	r_uuid . time_low = 

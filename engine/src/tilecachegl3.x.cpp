@@ -62,15 +62,15 @@ struct vertex_buffer
 struct super_tile
 {
 	GLuint texture;
-	vertex_buffer<MCGLTextureVertex> vertex_buffer;
+	vertex_buffer<OXTGLTextureVertex> vertex_buffer;
 	uint32_t free_count;
 	uint8_t free_list[1];
 };
 
-struct MCTileCacheOpenGLCompositorContext
+struct OXTTileCacheOpenGLCompositorContext
 {
 	// The tilecache
-	MCTileCacheRef tilecache;
+	OXTTileCacheRef tilecache;
 	
 	// The tilesize in use.
 	int32_t tile_size;
@@ -98,7 +98,7 @@ struct MCTileCacheOpenGLCompositorContext
 	bool is_filling : 1;
 	
 	// The color vertex buffer
-	vertex_buffer<MCGLColorVertex> color_vertex_buffer;
+	vertex_buffer<OXTGLColorVertex> color_vertex_buffer;
 
 	// This is set to true if the super tiles need to be forced flushed
 	// (due to a Flush call).
@@ -109,7 +109,7 @@ struct MCTileCacheOpenGLCompositorContext
 	bool flip_y;
 	
 	// The gl context
-	MCGLContextRef gl_context;
+	OXTGLContextRef gl_context;
 
 	// The original framebuffer (used when doing a snapshot).
 	GLuint original_draw_framebuffer;
@@ -126,18 +126,18 @@ struct MCTileCacheOpenGLCompositorContext
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline void MCTileCacheOpenGLCompositorDecodeTile(MCTileCacheOpenGLCompositorContext *self, uintptr_t p_tile, uint32_t& r_super_tile, uint32_t& r_sub_tile)
+static inline void OXTTileCacheOpenGLCompositorDecodeTile(OXTTileCacheOpenGLCompositorContext *self, uintptr_t p_tile, uint32_t& r_super_tile, uint32_t& r_sub_tile)
 {
 	r_super_tile = (p_tile & 0xffff) - 1;
 	r_sub_tile = (p_tile >> 16) - 1;
 }
 
-static inline void MCTileCacheOpenGLCompositorEncodeTile(MCTileCacheOpenGLCompositorContext *self, uint32_t p_super_tile, uint32_t p_sub_tile, uint32_t& r_tile)
+static inline void OXTTileCacheOpenGLCompositorEncodeTile(OXTTileCacheOpenGLCompositorContext *self, uint32_t p_super_tile, uint32_t p_sub_tile, uint32_t& r_tile)
 {
 	r_tile = (p_super_tile + 1) | ((p_sub_tile + 1) << 16);
 }
 
-static bool MCTileCacheOpenGLCompositorCreateTile(MCTileCacheOpenGLCompositorContext *self, uint32_t& r_tile)
+static bool OXTTileCacheOpenGLCompositorCreateTile(OXTTileCacheOpenGLCompositorContext *self, uint32_t& r_tile)
 {
 	// Loop through backwards and find the first super_tile with free space. (We loop
 	// backwards under the assumption that more recently allocated tiles are less
@@ -153,7 +153,7 @@ static bool MCTileCacheOpenGLCompositorCreateTile(MCTileCacheOpenGLCompositorCon
 		if (t_super_tile -> free_count > 0)
 		{
 			// Compute the id.
-			MCTileCacheOpenGLCompositorEncodeTile(self, i - 1, t_super_tile -> free_list[--t_super_tile -> free_count], r_tile);
+			OXTTileCacheOpenGLCompositorEncodeTile(self, i - 1, t_super_tile -> free_list[--t_super_tile -> free_count], r_tile);
 			return true;
 		}
 	}
@@ -171,13 +171,13 @@ static bool MCTileCacheOpenGLCompositorCreateTile(MCTileCacheOpenGLCompositorCon
 	// Extend the array if needed.
 	if (t_super_tile_index == self -> super_tile_count)
 	{
-		if (!MCMemoryResizeArray(self -> super_tile_count + 1, self -> super_tiles, self -> super_tile_count))
+		if (!OXTMemoryResizeArray(self -> super_tile_count + 1, self -> super_tiles, self -> super_tile_count))
 			return false;
 	}
 	
 	// We failed to find an empty super-tile so we must allocate a new one.
 	super_tile *t_super_tile;
-	if (!MCMemoryAllocate(offsetof(super_tile, free_list) + self -> super_tile_arity, t_super_tile))
+	if (!OXTMemoryAllocate(offsetof(super_tile, free_list) + self -> super_tile_arity, t_super_tile))
 		return false;
 	
 	
@@ -206,16 +206,16 @@ static bool MCTileCacheOpenGLCompositorCreateTile(MCTileCacheOpenGLCompositorCon
 	self -> current_texture = t_super_tile -> texture;
 
 	// And compute the id (note the subtile index is 0!).
-	MCTileCacheOpenGLCompositorEncodeTile(self, t_super_tile_index, 0, r_tile);
+	OXTTileCacheOpenGLCompositorEncodeTile(self, t_super_tile_index, 0, r_tile);
 
 	return true;
 }
 
-static void MCTileCacheOpenGLCompositorDestroyTile(MCTileCacheOpenGLCompositorContext *self, uintptr_t p_tile)
+static void OXTTileCacheOpenGLCompositorDestroyTile(OXTTileCacheOpenGLCompositorContext *self, uintptr_t p_tile)
 {
 	// Fetch the super/sub indices of the tile.
 	uint32_t t_super_tile_index, t_sub_tile_index;
-	MCTileCacheOpenGLCompositorDecodeTile(self, p_tile, t_super_tile_index, t_sub_tile_index);
+	OXTTileCacheOpenGLCompositorDecodeTile(self, p_tile, t_super_tile_index, t_sub_tile_index);
 	
 	// Fetch the super tile structure.
 	super_tile *t_super_tile;
@@ -228,7 +228,7 @@ static void MCTileCacheOpenGLCompositorDestroyTile(MCTileCacheOpenGLCompositorCo
 	t_super_tile -> free_list[t_super_tile -> free_count++] = t_sub_tile_index;
 }
 
-static void MCTileCacheOpenGLCompositorFlushSuperTiles(MCTileCacheOpenGLCompositorContext *self, bool p_force)
+static void OXTTileCacheOpenGLCompositorFlushSuperTiles(OXTTileCacheOpenGLCompositorContext *self, bool p_force)
 {
 	// Loop through all our supertiles, discarding any which are empty.
 	for(uint32_t i = 0; i < self -> super_tile_count; i++)
@@ -242,23 +242,23 @@ static void MCTileCacheOpenGLCompositorFlushSuperTiles(MCTileCacheOpenGLComposit
 			if (self->current_texture == self->super_tiles[i]->texture)
 				self->current_texture = 0;
 			glDeleteTextures(1, &self -> super_tiles[i] -> texture);
-			MCMemoryDelete(self -> super_tiles[i]);
+			OXTMemoryDelete(self -> super_tiles[i]);
 			self -> super_tiles[i] = nil;
 			
 		}
 	}
 }
 
-bool MCTileCacheOpenGLCompositor_BeginTiling(void *p_context)
+bool OXTTileCacheOpenGLCompositor_BeginTiling(void *p_context)
 {
-	MCTileCacheOpenGLCompositorContext *self;
-	self = (MCTileCacheOpenGLCompositorContext *)p_context;
+	OXTTileCacheOpenGLCompositorContext *self;
+	self = (OXTTileCacheOpenGLCompositorContext *)p_context;
 	
 	// Reset the current texture.
 	self -> current_texture = 0;
 	
 	// Update the tile size.
-	self -> tile_size = MCTileCacheGetTileSize(self -> tilecache);
+	self -> tile_size = OXTTileCacheGetTileSize(self -> tilecache);
 	
 	// Compute the super tile arity.
 	uint32_t t_super_tile_arity;
@@ -271,41 +271,41 @@ bool MCTileCacheOpenGLCompositor_BeginTiling(void *p_context)
 	{
 		// MW-2013-06-26: [[ Bug 10991 ]] Don't force flushing of the tilecache, otherwise
 		//   we end up discarding tiles that are still needed after a 'compact()' operation.
-		MCTileCacheOpenGLCompositorFlushSuperTiles(self, false);
+		OXTTileCacheOpenGLCompositorFlushSuperTiles(self, false);
 	
 		self -> super_tile_arity = t_super_tile_arity;
 		self -> needs_flush = false;
 	}
 	
 	// Clear any error flags from OpenGL so we can detect failure.
-	/* UNCHECKED */ MCGLCheckError(nil);
+	/* UNCHECKED */ OXTGLCheckError(nil);
 	
 	return true;
 }
 
-bool MCTileCacheOpenGLCompositor_EndTiling(void *p_context)
+bool OXTTileCacheOpenGLCompositor_EndTiling(void *p_context)
 {
-	MCTileCacheOpenGLCompositorContext *self;
-	self = (MCTileCacheOpenGLCompositorContext *)p_context;
+	OXTTileCacheOpenGLCompositorContext *self;
+	self = (OXTTileCacheOpenGLCompositorContext *)p_context;
 	
 	// Flush any empty textures.
-	MCTileCacheOpenGLCompositorFlushSuperTiles(self, false);
+	OXTTileCacheOpenGLCompositorFlushSuperTiles(self, false);
 	
 	// If an OpenGL error occurred, then return false.
-	return MCGLCheckError("EndTiling - ");
+	return OXTGLCheckError("EndTiling - ");
 }
 
-bool MCTileCacheOpenGLCompositor_AllocateTile(void *p_context, int32_t p_size, const void *p_bits, uint32_t p_stride, void*& r_tile)
+bool OXTTileCacheOpenGLCompositor_AllocateTile(void *p_context, int32_t p_size, const void *p_bits, uint32_t p_stride, void*& r_tile)
 {
-	MCTileCacheOpenGLCompositorContext *self;
-	self = (MCTileCacheOpenGLCompositorContext *)p_context;
+	OXTTileCacheOpenGLCompositorContext *self;
+	self = (OXTTileCacheOpenGLCompositorContext *)p_context;
 
 	// If the stride is exactly one tile wide, we don't need a copy.
 	void *t_data;
 	t_data = nil;
 	if (p_stride == p_size * sizeof(uint32_t))
 		t_data = (void *)p_bits;
-	else if (MCMemoryAllocate(p_size * p_size * sizeof(uint32_t), t_data))
+	else if (OXTMemoryAllocate(p_size * p_size * sizeof(uint32_t), t_data))
 	{
 		// Copy across each scanline of the tile into the buffer.
 		for(int32_t y = 0; y < p_size; y++)
@@ -315,11 +315,11 @@ bool MCTileCacheOpenGLCompositor_AllocateTile(void *p_context, int32_t p_size, c
 	void *t_tile;
 	uint32_t t_tile_id;
 	t_tile = nil;
-	if (t_data != nil && MCTileCacheOpenGLCompositorCreateTile(self, t_tile_id))
+	if (t_data != nil && OXTTileCacheOpenGLCompositorCreateTile(self, t_tile_id))
 	{
 		// Fetch the super/sub indices of the tile.
 		uint32_t t_super_tile_index, t_sub_tile_index;
-		MCTileCacheOpenGLCompositorDecodeTile(self, t_tile_id, t_super_tile_index, t_sub_tile_index);
+		OXTTileCacheOpenGLCompositorDecodeTile(self, t_tile_id, t_super_tile_index, t_sub_tile_index);
 		
 		// Now fetch the texture and bind it if necessary.
 		GLuint t_texture;
@@ -340,18 +340,18 @@ bool MCTileCacheOpenGLCompositor_AllocateTile(void *p_context, int32_t p_size, c
 		glTexSubImage2D(GL_TEXTURE_2D, 0, t_x * self -> tile_size, t_y * self -> tile_size, self -> tile_size, self -> tile_size, GL_RGBA, GL_UNSIGNED_BYTE, t_data);
 		// SN-2015-04-13: [[ Bug 14879 ]] This function seems to fail sometimes,
 		//  and we want to get the error here, not in
-		//  MCTileCacheOpenGLCompositorFlushSuperTiles as it happens in the
+		//  OXTTileCacheOpenGLCompositorFlushSuperTiles as it happens in the
 		//  stack attached to the bug report.
 		GLenum t_error = glGetError();
 		if (t_error != GL_NO_ERROR)
-			MCLog("glTextSubImage2D(x,x,%d,%d,%d,%d,...) returned error 0x%X", t_x * self -> tile_size, t_y * self -> tile_size, self -> tile_size, self -> tile_size, t_error);
+			OXTLog("glTextSubImage2D(x,x,%d,%d,%d,%d,...) returned error 0x%X", t_x * self -> tile_size, t_y * self -> tile_size, self -> tile_size, self -> tile_size, t_error);
 
 		// Set the tile id.
 		t_tile = (void *)t_tile_id;
 	}
 	
 	if (t_data != p_bits)
-		MCMemoryDeallocate(t_data);
+		OXTMemoryDeallocate(t_data);
 	
 	if (t_tile == nil)
 		return false;
@@ -361,15 +361,15 @@ bool MCTileCacheOpenGLCompositor_AllocateTile(void *p_context, int32_t p_size, c
 	return true;
 }
 
-void MCTileCacheOpenGLCompositor_DeallocateTile(void *p_context, void *p_tile)
+void OXTTileCacheOpenGLCompositor_DeallocateTile(void *p_context, void *p_tile)
 {
-	MCTileCacheOpenGLCompositorContext *self;
-	self = (MCTileCacheOpenGLCompositorContext *)p_context;
+	OXTTileCacheOpenGLCompositorContext *self;
+	self = (OXTTileCacheOpenGLCompositorContext *)p_context;
 	
-	MCTileCacheOpenGLCompositorDestroyTile(self, (uintptr_t)p_tile);
+	OXTTileCacheOpenGLCompositorDestroyTile(self, (uintptr_t)p_tile);
 }
 
-static bool MCTileCacheOpenGLCompositorFlushTextureVertexBuffer(MCTileCacheOpenGLCompositorContext *self, super_tile *p_super_tile)
+static bool OXTTileCacheOpenGLCompositorFlushTextureVertexBuffer(OXTTileCacheOpenGLCompositorContext *self, super_tile *p_super_tile)
 {
 	if (p_super_tile->vertex_buffer.count == 0)
 		return true;
@@ -383,10 +383,10 @@ static bool MCTileCacheOpenGLCompositorFlushTextureVertexBuffer(MCTileCacheOpenG
 	if (self->is_filling)
 	{
 		self->is_filling = false;
-		MCGLContextSelectProgram(self->gl_context, kMCGLProgramTypeTexture);
+		OXTGLContextSelectProgram(self->gl_context, kOXTGLProgramTypeTexture);
 	}
 	
-	glBufferData(GL_ARRAY_BUFFER, sizeof(MCGLTextureVertex) * p_super_tile->vertex_buffer.count, p_super_tile->vertex_buffer.vertices, GL_STREAM_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(OXTGLTextureVertex) * p_super_tile->vertex_buffer.count, p_super_tile->vertex_buffer.vertices, GL_STREAM_DRAW);
 
 	for (uindex_t i = 0; i < p_super_tile->vertex_buffer.count; i += 4)
 	{
@@ -398,7 +398,7 @@ static bool MCTileCacheOpenGLCompositorFlushTextureVertexBuffer(MCTileCacheOpenG
 	return true;
 }
 
-static bool MCTileCacheOpenGLCompositorFlushColorVertexBuffer(MCTileCacheOpenGLCompositorContext *self)
+static bool OXTTileCacheOpenGLCompositorFlushColorVertexBuffer(OXTTileCacheOpenGLCompositorContext *self)
 {
 	if (self->color_vertex_buffer.count == 0)
 		return true;
@@ -406,10 +406,10 @@ static bool MCTileCacheOpenGLCompositorFlushColorVertexBuffer(MCTileCacheOpenGLC
 	if (!self->is_filling)
 	{
 		self->is_filling = true;
-		MCGLContextSelectProgram(self->gl_context, kMCGLProgramTypeColor);
+		OXTGLContextSelectProgram(self->gl_context, kOXTGLProgramTypeColor);
 	}
 
-	glBufferData(GL_ARRAY_BUFFER, sizeof(MCGLColorVertex) * self->color_vertex_buffer.count, self->color_vertex_buffer.vertices, GL_STREAM_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(OXTGLColorVertex) * self->color_vertex_buffer.count, self->color_vertex_buffer.vertices, GL_STREAM_DRAW);
 
 	for (uindex_t i = 0; i < self->color_vertex_buffer.count; i += 4)
 	{
@@ -421,21 +421,21 @@ static bool MCTileCacheOpenGLCompositorFlushColorVertexBuffer(MCTileCacheOpenGLC
 	return true;
 }
 
-static bool MCTileCacheOpenGLCompositorFlushVertexBuffers(MCTileCacheOpenGLCompositorContext *self)
+static bool OXTTileCacheOpenGLCompositorFlushVertexBuffers(OXTTileCacheOpenGLCompositorContext *self)
 {
-	if (!MCTileCacheOpenGLCompositorFlushColorVertexBuffer(self))
+	if (!OXTTileCacheOpenGLCompositorFlushColorVertexBuffer(self))
 		return false;
 
 	for (uindex_t i = 0; i < self->super_tile_count; i++)
 	{
-		if (self->super_tiles[i] != nil && !MCTileCacheOpenGLCompositorFlushTextureVertexBuffer(self, self->super_tiles[i]))
+		if (self->super_tiles[i] != nil && !OXTTileCacheOpenGLCompositorFlushTextureVertexBuffer(self, self->super_tiles[i]))
 			return false;
 	}
 
 	return true;
 }
 
-static void MCTileCacheOpenGLCompositor_PrepareFrame(MCTileCacheOpenGLCompositorContext *self, MCGAffineTransform p_world_transform)
+static void OXTTileCacheOpenGLCompositor_PrepareFrame(OXTTileCacheOpenGLCompositorContext *self, OXTGAffineTransform p_world_transform)
 {
 #if defined(_ANDROID_MOBILE)
 	/* On android the soft keyboard changes the surface height but we do not
@@ -449,7 +449,7 @@ static void MCTileCacheOpenGLCompositor_PrepareFrame(MCTileCacheOpenGLCompositor
 
 	self -> viewport_height = t_height;
 #else
-	self -> viewport_height = MCTileCacheGetViewport(self -> tilecache) . height;
+	self -> viewport_height = OXTTileCacheGetViewport(self -> tilecache) . height;
 #endif
 	self -> current_texture = 0;
 	self -> current_opacity = 255;
@@ -457,40 +457,40 @@ static void MCTileCacheOpenGLCompositor_PrepareFrame(MCTileCacheOpenGLCompositor
 	self -> is_blending = false;
 	
 	// Set the texture matrix.
-	MCGFloat t_texture_scale;
+	OXTGFloat t_texture_scale;
 	t_texture_scale = ((float)self->tile_size) / ((float)kSuperTileSize);
-	MCGAffineTransform t_texture_transform;
-	t_texture_transform = MCGAffineTransformMakeScale(t_texture_scale, t_texture_scale);
+	OXTGAffineTransform t_texture_transform;
+	t_texture_transform = OXTGAffineTransformMakeScale(t_texture_scale, t_texture_scale);
 
-	MCGAffineTransform t_world_transform;
-	t_world_transform = MCGAffineTransformMakeIdentity();
+	OXTGAffineTransform t_world_transform;
+	t_world_transform = OXTGAffineTransformMakeIdentity();
 	if (!self->flip_y)
 	{
-		t_world_transform = MCGAffineTransformPostTranslate(t_world_transform, 0.0, self->viewport_height);
-		t_world_transform = MCGAffineTransformPostScale(t_world_transform, 1.0, -1.0);
+		t_world_transform = OXTGAffineTransformPostTranslate(t_world_transform, 0.0, self->viewport_height);
+		t_world_transform = OXTGAffineTransformPostScale(t_world_transform, 1.0, -1.0);
 	}
-	t_world_transform = MCGAffineTransformConcat(t_world_transform, p_world_transform);
+	t_world_transform = OXTGAffineTransformConcat(t_world_transform, p_world_transform);
 
 	// initialize variables of color & texture shader programs
-	MCGLContextSelectProgram(self->gl_context, kMCGLProgramTypeColor);
-	MCGLContextSetWorldTransform(self->gl_context, t_world_transform);
+	OXTGLContextSelectProgram(self->gl_context, kOXTGLProgramTypeColor);
+	OXTGLContextSetWorldTransform(self->gl_context, t_world_transform);
 
-	MCGLContextSelectProgram(self->gl_context, kMCGLProgramTypeTexture);
-	MCGLContextSetWorldTransform(self->gl_context, t_world_transform);
-	MCGLContextSetTextureTransform(self->gl_context, t_texture_transform);
+	OXTGLContextSelectProgram(self->gl_context, kOXTGLProgramTypeTexture);
+	OXTGLContextSetWorldTransform(self->gl_context, t_world_transform);
+	OXTGLContextSetTextureTransform(self->gl_context, t_texture_transform);
 	
 	// Initialize the blend function we would use.
 	glDisable(GL_BLEND);
 	glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 }
 
-bool MCTileCacheOpenGLCompositor_BeginFrame(void *p_context, MCStackSurface *p_surface, MCGRegionRef p_dirty)
+bool OXTTileCacheOpenGLCompositor_BeginFrame(void *p_context, OXTStackSurface *p_surface, OXTGRegionRef p_dirty)
 {
-	MCTileCacheOpenGLCompositorContext *self;
-	self = (MCTileCacheOpenGLCompositorContext *)p_context;
+	OXTTileCacheOpenGLCompositorContext *self;
+	self = (OXTTileCacheOpenGLCompositorContext *)p_context;
 	
 	void *t_target;
-	if (!p_surface -> LockTarget(kMCStackSurfaceTargetEAGLContext, t_target))
+	if (!p_surface -> LockTarget(kOXTStackSurfaceTargetEAGLContext, t_target))
 		return false;
 	
 	// MW-2013-03-12: [[ Bug 10705 ]] Reset the origin to 0.
@@ -498,27 +498,27 @@ bool MCTileCacheOpenGLCompositor_BeginFrame(void *p_context, MCStackSurface *p_s
 	self -> origin_x = 0;
 	self -> origin_y = 0;
 	
-	MCTileCacheOpenGLCompositor_PrepareFrame(self, MCGAffineTransformMakeIdentity());
+	OXTTileCacheOpenGLCompositor_PrepareFrame(self, OXTGAffineTransformMakeIdentity());
 	
 	return true;
 }
 
-bool MCTileCacheOpenGLCompositor_EndFrame(void *p_context, MCStackSurface *p_surface)
+bool OXTTileCacheOpenGLCompositor_EndFrame(void *p_context, OXTStackSurface *p_surface)
 {
-	MCTileCacheOpenGLCompositorContext *self;
-	self = (MCTileCacheOpenGLCompositorContext *)p_context;
+	OXTTileCacheOpenGLCompositorContext *self;
+	self = (OXTTileCacheOpenGLCompositorContext *)p_context;
 	
-	MCTileCacheOpenGLCompositorFlushVertexBuffers(self);
+	OXTTileCacheOpenGLCompositorFlushVertexBuffers(self);
 
 	p_surface -> UnlockTarget();
 	
-	return MCGLCheckError("EndFrame - ");
+	return OXTGLCheckError("EndFrame - ");
 }
 
-bool MCTileCacheOpenGLCompositor_BeginSnapshot(void *p_context, MCRectangle p_area, MCGRaster &p_target)
+bool OXTTileCacheOpenGLCompositor_BeginSnapshot(void *p_context, OXTRectangle p_area, OXTGRaster &p_target)
 {
-	MCTileCacheOpenGLCompositorContext *self;
-	self = (MCTileCacheOpenGLCompositorContext *)p_context;
+	OXTTileCacheOpenGLCompositorContext *self;
+	self = (OXTTileCacheOpenGLCompositorContext *)p_context;
 	
 	glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, (GLint *)&self -> original_draw_framebuffer);
 	glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, (GLint *)&self -> original_read_framebuffer);
@@ -549,20 +549,20 @@ bool MCTileCacheOpenGLCompositor_BeginSnapshot(void *p_context, MCRectangle p_ar
 	
 	// MW-2013-06-07: [[ Bug 10705 ]] Make sure we translate the viewport so the correct area
 	//   gets rendered (and snapshotted).
-	MCGAffineTransform t_world_transform;
-	t_world_transform = MCGAffineTransformMakeTranslation(-p_area.x, -p_area.y);
+	OXTGAffineTransform t_world_transform;
+	t_world_transform = OXTGAffineTransformMakeTranslation(-p_area.x, -p_area.y);
 
-	MCTileCacheOpenGLCompositor_PrepareFrame(self, t_world_transform);
+	OXTTileCacheOpenGLCompositor_PrepareFrame(self, t_world_transform);
 	
 	return true;
 }
 
-bool MCTileCacheOpenGLCompositor_EndSnapshot(void *p_context, MCRectangle p_area, MCGRaster &p_target)
+bool OXTTileCacheOpenGLCompositor_EndSnapshot(void *p_context, OXTRectangle p_area, OXTGRaster &p_target)
 {
-	MCTileCacheOpenGLCompositorContext *self;
-	self = (MCTileCacheOpenGLCompositorContext *)p_context;
+	OXTTileCacheOpenGLCompositorContext *self;
+	self = (OXTTileCacheOpenGLCompositorContext *)p_context;
 	
-	MCTileCacheOpenGLCompositorFlushVertexBuffers(self);
+	OXTTileCacheOpenGLCompositorFlushVertexBuffers(self);
 	
 	/* OVERHAUL - REVISIT: check byte order? */
 	// t_bitmap -> is_swapped = true;
@@ -577,12 +577,12 @@ bool MCTileCacheOpenGLCompositor_EndSnapshot(void *p_context, MCRectangle p_area
 	return true;
 }
 
-bool MCTileCacheOpenGLCompositor_BeginLayer(void *p_context, const MCRectangle& p_clip, uint32_t p_opacity, uint32_t p_ink)
+bool OXTTileCacheOpenGLCompositor_BeginLayer(void *p_context, const OXTRectangle& p_clip, uint32_t p_opacity, uint32_t p_ink)
 {
-	MCTileCacheOpenGLCompositorContext *self;
-	self = (MCTileCacheOpenGLCompositorContext *)p_context;
+	OXTTileCacheOpenGLCompositorContext *self;
+	self = (OXTTileCacheOpenGLCompositorContext *)p_context;
 
-	MCTileCacheOpenGLCompositorFlushVertexBuffers(self);
+	OXTTileCacheOpenGLCompositorFlushVertexBuffers(self);
 	glEnable(GL_SCISSOR_TEST);
 	
 	// MW-2012-09-18: [[ Bug 10202 ]] If the ink is no-op then ensure nothing happens.
@@ -608,12 +608,12 @@ bool MCTileCacheOpenGLCompositor_BeginLayer(void *p_context, const MCRectangle& 
 	return true;
 }
 
-bool MCTileCacheOpenGLCompositor_EndLayer(void *p_context)
+bool OXTTileCacheOpenGLCompositor_EndLayer(void *p_context)
 {
-	MCTileCacheOpenGLCompositorContext *self;
-	self = (MCTileCacheOpenGLCompositorContext *)p_context;
+	OXTTileCacheOpenGLCompositorContext *self;
+	self = (OXTTileCacheOpenGLCompositorContext *)p_context;
 	
-	MCTileCacheOpenGLCompositorFlushVertexBuffers(self);
+	OXTTileCacheOpenGLCompositorFlushVertexBuffers(self);
 
 	self -> current_opacity = 255;
 	
@@ -622,23 +622,23 @@ bool MCTileCacheOpenGLCompositor_EndLayer(void *p_context)
 	return true;
 }
 
-bool MCTileCacheOpenGLCompositor_CompositeTile(void *p_context, int32_t p_x, int32_t p_y, void *p_tile)
+bool OXTTileCacheOpenGLCompositor_CompositeTile(void *p_context, int32_t p_x, int32_t p_y, void *p_tile)
 {
 	if (p_tile == nil)
 		return false;
 	
-	MCTileCacheOpenGLCompositorContext *self;
-	self = (MCTileCacheOpenGLCompositorContext *)p_context;
+	OXTTileCacheOpenGLCompositorContext *self;
+	self = (OXTTileCacheOpenGLCompositorContext *)p_context;
 
 	uint32_t t_super_tile_index, t_sub_tile_index;
-	MCTileCacheOpenGLCompositorDecodeTile(self, (uintptr_t)p_tile, t_super_tile_index, t_sub_tile_index);
+	OXTTileCacheOpenGLCompositorDecodeTile(self, (uintptr_t)p_tile, t_super_tile_index, t_sub_tile_index);
 	
 	super_tile *t_super_tile;
 	t_super_tile = self->super_tiles[t_super_tile_index];
 
 	if (t_super_tile->vertex_buffer.count + 4 > kVertexBufferSize)
 	{
-		if (!MCTileCacheOpenGLCompositorFlushTextureVertexBuffer(self, t_super_tile))
+		if (!OXTTileCacheOpenGLCompositorFlushTextureVertexBuffer(self, t_super_tile))
 			return false;
 	}
 	
@@ -646,7 +646,7 @@ bool MCTileCacheOpenGLCompositor_CompositeTile(void *p_context, int32_t p_x, int
 	t_tile_x = t_sub_tile_index % (kSuperTileSize / self -> tile_size);
 	t_tile_y = t_sub_tile_index / (kSuperTileSize / self -> tile_size);
 	
-	MCGLTextureVertex *t_vertices;
+	OXTGLTextureVertex *t_vertices;
 	t_vertices = &t_super_tile->vertex_buffer.vertices[t_super_tile->vertex_buffer.count];
 	t_vertices[0].position[0] = p_x;                   t_vertices[0].position[1] = p_y + self->tile_size;
 	t_vertices[0].texture_position[0] = t_tile_x;      t_vertices[0].texture_position[1] = t_tile_y + 1;
@@ -662,14 +662,14 @@ bool MCTileCacheOpenGLCompositor_CompositeTile(void *p_context, int32_t p_x, int
 	return true;
 }
 
-bool MCTileCacheOpenGLCompositor_CompositeRect(void *p_context, int32_t p_x, int32_t p_y, uint32_t p_color)
+bool OXTTileCacheOpenGLCompositor_CompositeRect(void *p_context, int32_t p_x, int32_t p_y, uint32_t p_color)
 {
-	MCTileCacheOpenGLCompositorContext *self;
-	self = (MCTileCacheOpenGLCompositorContext *)p_context;
+	OXTTileCacheOpenGLCompositorContext *self;
+	self = (OXTTileCacheOpenGLCompositorContext *)p_context;
 	
 	if (self->color_vertex_buffer.count + 4 > kVertexBufferSize)
 	{
-		if (!MCTileCacheOpenGLCompositorFlushColorVertexBuffer(self))
+		if (!OXTTileCacheOpenGLCompositorFlushColorVertexBuffer(self))
 			return false;
 	}
 
@@ -680,11 +680,11 @@ bool MCTileCacheOpenGLCompositor_CompositeRect(void *p_context, int32_t p_x, int
 	uint32_t t_rgba_color;
 	{
 		uint8_t r, g, b, a;
-		MCGPixelUnpackNative(t_new_color, r, g, b, a);
-		t_rgba_color = MCGPixelPack(kMCGPixelFormatRGBA, r, g, b, a);
+		OXTGPixelUnpackNative(t_new_color, r, g, b, a);
+		t_rgba_color = OXTGPixelPack(kOXTGPixelFormatRGBA, r, g, b, a);
 	}
 
-	MCGLColorVertex *t_vectors = &self->color_vertex_buffer.vertices[self->color_vertex_buffer.count];
+	OXTGLColorVertex *t_vectors = &self->color_vertex_buffer.vertices[self->color_vertex_buffer.count];
 	t_vectors[0].position[0] = p_x; t_vectors[0].position[1] = p_y + self->tile_size;
 	t_vectors[0].color = t_rgba_color;
 	t_vectors[1].position[0] = p_x + self->tile_size; t_vectors[1].position[1] = p_y + self->tile_size;
@@ -699,56 +699,56 @@ bool MCTileCacheOpenGLCompositor_CompositeRect(void *p_context, int32_t p_x, int
 	return true;
 }
 
-void MCTileCacheOpenGLCompositor_Cleanup(void *p_context)
+void OXTTileCacheOpenGLCompositor_Cleanup(void *p_context)
 {
-	MCTileCacheOpenGLCompositorContext *self;
-	self = (MCTileCacheOpenGLCompositorContext *)p_context;
+	OXTTileCacheOpenGLCompositorContext *self;
+	self = (OXTTileCacheOpenGLCompositorContext *)p_context;
 	
-	MCTileCacheOpenGLCompositorFlushSuperTiles(self, true);
-	MCMemoryDeleteArray(self -> super_tiles);
-	MCMemoryDelete(self);
+	OXTTileCacheOpenGLCompositorFlushSuperTiles(self, true);
+	OXTMemoryDeleteArray(self -> super_tiles);
+	OXTMemoryDelete(self);
 	
-	MCPlatformDisableOpenGLMode();
+	OXTPlatformDisableOpenGLMode();
 }
 
-void MCTileCacheOpenGLCompositor_Flush(void *p_context)
+void OXTTileCacheOpenGLCompositor_Flush(void *p_context)
 {
-	MCTileCacheOpenGLCompositorContext *self;
-	self = (MCTileCacheOpenGLCompositorContext *)p_context;
+	OXTTileCacheOpenGLCompositorContext *self;
+	self = (OXTTileCacheOpenGLCompositorContext *)p_context;
 
 	self -> needs_flush = true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCTileCacheOpenGLCompositorConfigure(MCTileCacheRef p_tilecache, MCTileCacheCompositor& r_compositor)
+bool OXTTileCacheOpenGLCompositorConfigure(OXTTileCacheRef p_tilecache, OXTTileCacheCompositor& r_compositor)
 {
-	MCTileCacheOpenGLCompositorContext *t_context;
-	if (!MCMemoryNew(t_context))
+	OXTTileCacheOpenGLCompositorContext *t_context;
+	if (!OXTMemoryNew(t_context))
 		return false;
 	
 	t_context -> tilecache = p_tilecache;
 	
 	r_compositor . context = t_context;
-	r_compositor . cleanup = MCTileCacheOpenGLCompositor_Cleanup;
-	r_compositor . flush = MCTileCacheOpenGLCompositor_Flush;
-	r_compositor . begin_tiling = MCTileCacheOpenGLCompositor_BeginTiling;
-	r_compositor . end_tiling = MCTileCacheOpenGLCompositor_EndTiling;
-	r_compositor . allocate_tile = MCTileCacheOpenGLCompositor_AllocateTile;
-	r_compositor . deallocate_tile = MCTileCacheOpenGLCompositor_DeallocateTile;
-	r_compositor . begin_frame = MCTileCacheOpenGLCompositor_BeginFrame;
-	r_compositor . end_frame = MCTileCacheOpenGLCompositor_EndFrame;
-	r_compositor . begin_layer = MCTileCacheOpenGLCompositor_BeginLayer;
-	r_compositor . end_layer = MCTileCacheOpenGLCompositor_EndLayer;
-	r_compositor . composite_tile = MCTileCacheOpenGLCompositor_CompositeTile;
-	r_compositor . composite_rect = MCTileCacheOpenGLCompositor_CompositeRect;
-	r_compositor . begin_snapshot = MCTileCacheOpenGLCompositor_BeginSnapshot;
-	r_compositor . end_snapshot = MCTileCacheOpenGLCompositor_EndSnapshot;
+	r_compositor . cleanup = OXTTileCacheOpenGLCompositor_Cleanup;
+	r_compositor . flush = OXTTileCacheOpenGLCompositor_Flush;
+	r_compositor . begin_tiling = OXTTileCacheOpenGLCompositor_BeginTiling;
+	r_compositor . end_tiling = OXTTileCacheOpenGLCompositor_EndTiling;
+	r_compositor . allocate_tile = OXTTileCacheOpenGLCompositor_AllocateTile;
+	r_compositor . deallocate_tile = OXTTileCacheOpenGLCompositor_DeallocateTile;
+	r_compositor . begin_frame = OXTTileCacheOpenGLCompositor_BeginFrame;
+	r_compositor . end_frame = OXTTileCacheOpenGLCompositor_EndFrame;
+	r_compositor . begin_layer = OXTTileCacheOpenGLCompositor_BeginLayer;
+	r_compositor . end_layer = OXTTileCacheOpenGLCompositor_EndLayer;
+	r_compositor . composite_tile = OXTTileCacheOpenGLCompositor_CompositeTile;
+	r_compositor . composite_rect = OXTTileCacheOpenGLCompositor_CompositeRect;
+	r_compositor . begin_snapshot = OXTTileCacheOpenGLCompositor_BeginSnapshot;
+	r_compositor . end_snapshot = OXTTileCacheOpenGLCompositor_EndSnapshot;
 	
-	MCPlatformEnableOpenGLMode();
-	t_context->gl_context = MCPlatformGetOpenGLContext();
+	OXTPlatformEnableOpenGLMode();
+	t_context->gl_context = OXTPlatformGetOpenGLContext();
 
-	MCAssert(t_context->gl_context != nil);
+	OXTAssert(t_context->gl_context != nil);
 	
 	return true;
 }

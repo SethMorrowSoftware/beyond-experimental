@@ -70,12 +70,12 @@ char *strclone(const char *one, uint4 length)
 	return two;
 }
 
-int4 MCU_strcasecmp(const char *a, const char *b)
+int4 OXTU_strcasecmp(const char *a, const char *b)
 {
 	int4 d;	
 	for(;;)
 	{
-		d = MCS_tolower(*a) - MCS_tolower(*b);
+		d = OXTS_tolower(*a) - OXTS_tolower(*b);
 		
 		if (d != 0)
 			break;
@@ -89,7 +89,7 @@ int4 MCU_strcasecmp(const char *a, const char *b)
 	return d;
 }
 
-int4 MCU_strncasecmp(const char *one, const char *two, size_t n)
+int4 OXTU_strncasecmp(const char *one, const char *two, size_t n)
 {
 	const uint1 *optr = (const uint1 *)one;
 	const uint1 *tptr = (const uint1 *)two;
@@ -97,8 +97,8 @@ int4 MCU_strncasecmp(const char *one, const char *two, size_t n)
 	{
 		if (*optr != *tptr)
 		{
-			uint1 o = MCS_tolower(*optr);
-			uint1 t = MCS_tolower(*tptr);
+			uint1 o = OXTS_tolower(*optr);
+			uint1 t = OXTS_tolower(*tptr);
 			if (o != t)
 				return o - t;
 		}
@@ -108,16 +108,16 @@ int4 MCU_strncasecmp(const char *one, const char *two, size_t n)
 	return 0;
 }
 
-bool MCU_strcaseequal(const char *a, const char *b)
+bool OXTU_strcaseequal(const char *a, const char *b)
 {
 	if (a == b)
 		return true;
 	if (a == NULL || b == NULL)
 		return false;
-	return MCU_strcasecmp(a, b) == 0;
+	return OXTU_strcasecmp(a, b) == 0;
 }
 
-Boolean MCU_strchr(const char *&sptr, uint4 &l, char target, Boolean isunicode)
+Boolean OXTU_strchr(const char *&sptr, uint4 &l, char target, Boolean isunicode)
 {
 	const char *startptr = sptr;
 	const char *eptr = sptr + l;
@@ -137,12 +137,12 @@ Boolean MCU_strchr(const char *&sptr, uint4 &l, char target, Boolean isunicode)
 	{
 		while (sptr < eptr)
 		{
-			if (MCU_comparechar(sptr, target, isunicode))
+			if (OXTU_comparechar(sptr, target, isunicode))
 			{
 				l = eptr - sptr;
 				return True;
 			}
-			sptr += MCU_charsize(isunicode);
+			sptr += OXTU_charsize(isunicode);
 		}
 	}
 	sptr = startptr;
@@ -151,7 +151,7 @@ Boolean MCU_strchr(const char *&sptr, uint4 &l, char target, Boolean isunicode)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCString::MCString(const char *s)
+OXTString::OXTString(const char *s)
 {
 	sptr = s;
 	if (sptr == NULL || !*sptr)
@@ -160,7 +160,7 @@ MCString::MCString(const char *s)
 		length = strlen(s);
 }
 
-char *MCString::clone() const
+char *OXTString::clone() const
 {
 	char *dptr = new (nothrow) char[length + 1];
 	memcpy(dptr, sptr, length);
@@ -168,7 +168,7 @@ char *MCString::clone() const
 	return dptr;
 }
 
-Boolean MCString::operator = (const char *s)
+Boolean OXTString::operator = (const char *s)
 {
 	sptr = s;
 	if (s == NULL)
@@ -178,25 +178,25 @@ Boolean MCString::operator = (const char *s)
 	return True;
 }
 
-Boolean MCString::operator ==(const MCString &two) const
+Boolean OXTString::operator ==(const OXTString &two) const
 {
 	if (length != two.length)
 		return False;
 	if (sptr == two.sptr)
 		return True;
-	return (Boolean)(MCU_strncasecmp(sptr, two.sptr, length) == 0);
+	return (Boolean)(OXTU_strncasecmp(sptr, two.sptr, length) == 0);
 }
 
-Boolean MCString::operator !=(const MCString &two) const
+Boolean OXTString::operator !=(const OXTString &two) const
 {
 	if (length != two.length)
 		return True;
 	if (sptr == two.sptr)
 		return False;
-	return (Boolean)(MCU_strncasecmp(sptr, two.sptr, length) != 0);
+	return (Boolean)(OXTU_strncasecmp(sptr, two.sptr, length) != 0);
 }
 
-Boolean MCString::equalexactly(const MCString& other) const
+Boolean OXTString::equalexactly(const OXTString& other) const
 {
 	if (length != other.length)
 		return False;
@@ -205,7 +205,7 @@ Boolean MCString::equalexactly(const MCString& other) const
 	return (Boolean)(strncmp(sptr, other.sptr, length) == 0);
 }
 
-void MCU_break_string(const MCString &s, MCString *&ptrs, uint2 &nptrs,
+void OXTU_break_string(const OXTString &s, OXTString *&ptrs, uint2 &nptrs,
                       Boolean isunicode)
 {
 	delete ptrs;
@@ -222,12 +222,12 @@ void MCU_break_string(const MCString &s, MCString *&ptrs, uint2 &nptrs,
 	uint4 tlen = len;
 	while (tlen)
 	{
-		tlen -= MCU_charsize(isunicode);
-		if (MCU_comparechar(sptr, '\n', isunicode) && tlen)
+		tlen -= OXTU_charsize(isunicode);
+		if (OXTU_comparechar(sptr, '\n', isunicode) && tlen)
 			nptrs++;
-		sptr += MCU_charsize(isunicode);
+		sptr += OXTU_charsize(isunicode);
 	}
-	ptrs = (MCString *)new char[nptrs * sizeof(MCString)]; // GCC bug
+	ptrs = (OXTString *)new char[nptrs * sizeof(OXTString)]; // GCC bug
 	uint2 curptr = 0;
 	sptr = string;
 	const char *eptr =  sptr;
@@ -236,15 +236,15 @@ void MCU_break_string(const MCString &s, MCString *&ptrs, uint2 &nptrs,
 	ptrs[0].set(sptr, len);
 	while (l)
 	{
-		if (((wasfound = MCU_strchr(eptr, l, '\n', isunicode)) == True && l)
+		if (((wasfound = OXTU_strchr(eptr, l, '\n', isunicode)) == True && l)
 		        || sptr != NULL)
 		{
 			uint2 length = wasfound ? eptr - sptr : (string + len) - sptr ;
 			ptrs[curptr++].set(sptr, length);
 			if (!wasfound)
 				break;
-			eptr += MCU_charsize(isunicode);
-			l -= MCU_charsize(isunicode);
+			eptr += OXTU_charsize(isunicode);
+			l -= OXTU_charsize(isunicode);
 			sptr = eptr;
 		}
 	}
@@ -253,7 +253,7 @@ void MCU_break_string(const MCString &s, MCString *&ptrs, uint2 &nptrs,
 ////////////////////////////////////////////////////////////////////////////////
 
 #if !defined(_DEBUG_MEMORY)
-void MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize)
+void OXTU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize)
 {
 	char *ndata = new (nothrow) char[nsize * csize];
 	if (data != NULL)
@@ -267,7 +267,7 @@ void MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize)
 	*data = ndata;
 }
 #else
-void _dbg_MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize, const char *f, int l)
+void _dbg_OXTU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize, const char *f, int l)
 {
 	char *ndata = (char *)_malloc_dbg(nsize * csize, _NORMAL_BLOCK, f, l); //_old_new(f, l) char[nsize * csize];
 	if (data != NULL)
@@ -284,12 +284,12 @@ void _dbg_MCU_realloc(char **data, uint4 osize, uint4 nsize, uint4 csize, const 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCS_isnan(double p_number)
+bool OXTS_isnan(double p_number)
 {
     return isnan(p_number);
 }
 
-bool MCS_isfinite(double p_number)
+bool OXTS_isfinite(double p_number)
 {
     return isfinite(p_number);
 }

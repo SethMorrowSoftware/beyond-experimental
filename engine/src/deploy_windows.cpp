@@ -444,7 +444,7 @@ typedef struct _IMAGE_OPTIONAL_HEADER_32 {
 } IMAGE_OPTIONAL_HEADER32, *PIMAGE_OPTIONAL_HEADER32;
 
 // The following section should move to the template args
-// in the templated version of MCDeployWindows
+// in the templated version of OXTDeployWindows
 
 /*
 typedef IMAGE_OPTIONAL_HEADER32             IMAGE_OPTIONAL_HEADER;
@@ -460,7 +460,7 @@ typedef struct _IMAGE_NT_HEADERS {
 } IMAGE_NT_HEADERS32, *PIMAGE_NT_HEADERS32;
 
 // The following section should move to the template args
-// in the templated version of MCDeployWindows
+// in the templated version of OXTDeployWindows
 
 /*
 typedef IMAGE_NT_HEADERS32                  IMAGE_NT_HEADERS;
@@ -518,7 +518,7 @@ typedef struct _IMAGE_OPTIONAL_HEADER_64 {
 } IMAGE_OPTIONAL_HEADER64, *PIMAGE_OPTIONAL_HEADER64;
 
 // The following section should move to the template args
-// in the templated version of MCDeployWindows
+// in the templated version of OXTDeployWindows
 
 /*
 typedef IMAGE_OPTIONAL_HEADER64             IMAGE_OPTIONAL_HEADER;
@@ -534,7 +534,7 @@ typedef struct _IMAGE_NT_HEADERS_64 {
 } IMAGE_NT_HEADERS64, *PIMAGE_NT_HEADERS64;
 
 // The following section should move to the template args
-// in the templated version of MCDeployWindows
+// in the templated version of OXTDeployWindows
 
 /*
 typedef IMAGE_NT_HEADERS64                  IMAGE_NT_HEADERS;
@@ -661,7 +661,7 @@ static inline void swap_long(LONG& x)
 // the next four.
 static inline void swap_format(const char *f, void *p, uint32_t s)
 {
-	MCDeployByteSwapRecord(false, f, p, s);
+	OXTDeployByteSwapRecord(false, f, p, s);
 }
 
 // These routines swap the PE structures we need. Note that we don't bother
@@ -727,7 +727,7 @@ static inline void swap_GRPICONDIRENTRY(GRPICONDIRENTRY& x)
 // This section contains methods for operating on a Windows PE resource tree.
 //
 
-struct MCWindowsPE32Traits
+struct OXTWindowsPE32Traits
 {
 	typedef IMAGE_OPTIONAL_HEADER32             IMAGE_OPTIONAL_HEADER;
 	typedef PIMAGE_OPTIONAL_HEADER32            PIMAGE_OPTIONAL_HEADER;
@@ -742,7 +742,7 @@ struct MCWindowsPE32Traits
 	}
 };
 
-struct MCWindowsPE64Traits
+struct OXTWindowsPE64Traits
 {
 	typedef IMAGE_OPTIONAL_HEADER64             IMAGE_OPTIONAL_HEADER;
 	typedef PIMAGE_OPTIONAL_HEADER64			PIMAGE_OPTIONAL_HEADER;
@@ -757,7 +757,7 @@ struct MCWindowsPE64Traits
 	}
 };
 
-struct MCWindowsResources
+struct OXTWindowsResources
 {
 	// The id of the resource
 	uint32_t id;
@@ -781,7 +781,7 @@ struct MCWindowsResources
 			uint32_t entry_count;
             uint32_t _pad_codepage;     // PADDING
             bool _pad_in_file;          // PADDING
-			MCWindowsResources *entries;
+			OXTWindowsResources *entries;
 		} table;
 
 		struct
@@ -806,18 +806,18 @@ struct MCWindowsResources
 	};
 };
 
-static void MCWindowsResourcesInitialize(MCWindowsResources& self)
+static void OXTWindowsResourcesInitialize(OXTWindowsResources& self)
 {
-	memset(&self, 0, sizeof(MCWindowsResources));
+	memset(&self, 0, sizeof(OXTWindowsResources));
 }
 
-static void MCWindowsResourcesFinalize(MCWindowsResources& self);
-static void MCWindowsResourcesFinalizeData(MCWindowsResources& self)
+static void OXTWindowsResourcesFinalize(OXTWindowsResources& self);
+static void OXTWindowsResourcesFinalizeData(OXTWindowsResources& self)
 {
 	if (self . is_table)
 	{
 		for(uint32_t i = 0; i < self . table . entry_count; i++)
-			MCWindowsResourcesFinalize(self . table . entries[i]);
+			OXTWindowsResourcesFinalize(self . table . entries[i]);
 		free(self . table . entries);
 
 		self . is_table = false;
@@ -831,19 +831,19 @@ static void MCWindowsResourcesFinalizeData(MCWindowsResources& self)
 	self . data . buffer = NULL;
 }
 
-static void MCWindowsResourcesFinalize(MCWindowsResources& self)
+static void OXTWindowsResourcesFinalize(OXTWindowsResources& self)
 {
 	if (self . name != NULL)
 		delete[] self . name;
 
-	MCWindowsResourcesFinalizeData(self);
+	OXTWindowsResourcesFinalizeData(self);
 }
 
-static bool MCWindowsResourcesFind(MCWindowsResources& self, uint32_t p_id, MCWindowsResources*& r_res)
+static bool OXTWindowsResourcesFind(OXTWindowsResources& self, uint32_t p_id, OXTWindowsResources*& r_res)
 {
 	if (!self . is_table)
 	{
-		MCWindowsResourcesFinalizeData(self);
+		OXTWindowsResourcesFinalizeData(self);
 		self . is_table = true;
 		self . table . entry_count = 0;
 	}
@@ -855,15 +855,15 @@ static bool MCWindowsResourcesFind(MCWindowsResources& self, uint32_t p_id, MCWi
 			return true;
 		}
 
-	MCWindowsResources *t_new_entries;
-	t_new_entries = (MCWindowsResources *)realloc(self . table . entries, sizeof(MCWindowsResources) * (self . table . entry_count + 1));
+	OXTWindowsResources *t_new_entries;
+	t_new_entries = (OXTWindowsResources *)realloc(self . table . entries, sizeof(OXTWindowsResources) * (self . table . entry_count + 1));
 	if (t_new_entries == NULL)
-		return MCDeployThrow(kMCDeployErrorNoMemory);
+		return OXTDeployThrow(kOXTDeployErrorNoMemory);
 
 	self . table . entries = t_new_entries;
 	self . table . entry_count += 1;
 
-	MCWindowsResourcesInitialize(self . table . entries[self . table . entry_count - 1]);
+	OXTWindowsResourcesInitialize(self . table . entries[self . table . entry_count - 1]);
 	self . table . entries[self . table . entry_count - 1] . id = p_id;
 
 	r_res = &self . table . entries[self . table . entry_count - 1];
@@ -871,9 +871,9 @@ static bool MCWindowsResourcesFind(MCWindowsResources& self, uint32_t p_id, MCWi
 	return true;
 }
 
-static void MCWindowsResourcesSet(MCWindowsResources& self, void *p_data, uint32_t p_size)
+static void OXTWindowsResourcesSet(OXTWindowsResources& self, void *p_data, uint32_t p_size)
 {
-	MCWindowsResourcesFinalizeData(self);
+	OXTWindowsResourcesFinalizeData(self);
 
 	self . is_table = false;
 	self . data . size = p_size;
@@ -885,40 +885,40 @@ static void MCWindowsResourcesSet(MCWindowsResources& self, void *p_data, uint32
 ////////////////////////////////////////////////////////////////////////////////
 
 // This method cleans out any existing icon resources in the exe
-static void MCWindowsResourcesClearIcons(MCWindowsResources& self)
+static void OXTWindowsResourcesClearIcons(OXTWindowsResources& self)
 {
-	MCWindowsResources *t_branch;
-	if (MCWindowsResourcesFind(self, 3, t_branch))
+	OXTWindowsResources *t_branch;
+	if (OXTWindowsResourcesFind(self, 3, t_branch))
 	{
-		MCWindowsResourcesFinalizeData(*t_branch);
+		OXTWindowsResourcesFinalizeData(*t_branch);
 		t_branch -> is_table = true;
 		t_branch -> table . entry_count = 0;
 	}
 
-	if (MCWindowsResourcesFind(self, 14, t_branch))
+	if (OXTWindowsResourcesFind(self, 14, t_branch))
 	{
-		MCWindowsResourcesFinalizeData(*t_branch);
+		OXTWindowsResourcesFinalizeData(*t_branch);
 		t_branch -> is_table = true;
 		t_branch -> table . entry_count = 0;
 	}
 }
 
 // This method inserts the given icon file into a set of resources using the given id.
-static bool MCWindowsResourcesAddIcon(MCWindowsResources& self, MCStringRef p_icon_file, uint32_t p_id, uint32_t p_culture_id)
+static bool OXTWindowsResourcesAddIcon(OXTWindowsResources& self, OXTStringRef p_icon_file, uint32_t p_id, uint32_t p_culture_id)
 {
 	bool t_success;
 	t_success = true;
 
 	// First thing to do is try to and open the icon file
-	MCDeployFileRef t_icon;
+	OXTDeployFileRef t_icon;
 	t_icon = NULL;
 	if (t_success)
-		t_success = MCDeployFileOpen(p_icon_file, kMCOpenFileModeRead, t_icon);
+		t_success = OXTDeployFileOpen(p_icon_file, kOXTOpenFileModeRead, t_icon);
 
 	// Next read the header - care here to ensure correct structure size
 	ICONDIR t_dir;
 	if (t_success)
-		t_success = MCDeployFileRead(t_icon, &t_dir, sizeof_ICONDIR);
+		t_success = OXTDeployFileRead(t_icon, &t_dir, sizeof_ICONDIR);
 
 	if (t_success)
 		swap_ICONDIR(t_dir);
@@ -930,43 +930,43 @@ static bool MCWindowsResourcesAddIcon(MCWindowsResources& self, MCStringRef p_ic
 	{
 		t_entries = new (nothrow) ICONDIRENTRY[t_dir . idCount];
 		if (t_entries == NULL)
-			t_success = MCDeployThrow(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrow(kOXTDeployErrorNoMemory);
 	}
 
 	if (t_success)
 		for(uint32_t i = 0; i < t_dir . idCount && t_success; i++)
 		{
-			t_success = MCDeployFileRead(t_icon, &t_entries[i], sizeof_ICONDIRENTRY);
+			t_success = OXTDeployFileRead(t_icon, &t_entries[i], sizeof_ICONDIRENTRY);
 			if (t_success)
 				swap_ICONDIRENTRY(t_entries[i]);
 		}
 
 	// Now we construct the resource hierarchy - first get the icon dir so
 	// we know what ids to use.
-	MCWindowsResources *t_icon_dir;
+	OXTWindowsResources *t_icon_dir;
 	if (t_success)
-		t_success = MCWindowsResourcesFind(self, 3, t_icon_dir);
+		t_success = OXTWindowsResourcesFind(self, 3, t_icon_dir);
 
 	uint32_t t_last_icon_id;
 	t_last_icon_id = 0;
 	if (t_success && t_icon_dir -> is_table)
 		for(uint32_t i = 0; i < t_icon_dir -> table . entry_count; i++)
-			t_last_icon_id = MCU_max(t_icon_dir -> table . entries[i] . id, t_last_icon_id);
+			t_last_icon_id = OXTU_max(t_icon_dir -> table . entries[i] . id, t_last_icon_id);
 
 	// And now get the grpicon dir. If the engine has none it is added, which
 	// can move the icon dir.
-	MCWindowsResources *t_grpicon_dir;
+	OXTWindowsResources *t_grpicon_dir;
 	if (t_success)
-		t_success = MCWindowsResourcesFind(self, 14, t_grpicon_dir) &&
-			MCWindowsResourcesFind(self, 3, t_icon_dir);
+		t_success = OXTWindowsResourcesFind(self, 14, t_grpicon_dir) &&
+			OXTWindowsResourcesFind(self, 3, t_icon_dir);
 
 	// First lets add in the group icon resource - we will overwrite one if already
 	// present with the same id.
-	MCWindowsResources *t_grpicon;
+	OXTWindowsResources *t_grpicon;
 	if (t_success)
 		t_success =
-			MCWindowsResourcesFind(*t_grpicon_dir, p_id, t_grpicon) &&
-			MCWindowsResourcesFind(*t_grpicon, p_culture_id, t_grpicon);
+			OXTWindowsResourcesFind(*t_grpicon_dir, p_id, t_grpicon) &&
+			OXTWindowsResourcesFind(*t_grpicon, p_culture_id, t_grpicon);
 
 	// We have our grpicon resource leaf, so now we construct the grpicon data
 	// and set.
@@ -976,7 +976,7 @@ static bool MCWindowsResourcesAddIcon(MCWindowsResources& self, MCStringRef p_ic
 	{
 		t_grpicon_data = (uint8_t *)malloc(sizeof_GRPICONDIR + sizeof_GRPICONDIRENTRY * t_dir . idCount);
 		if (t_grpicon_data == NULL)
-			t_success = MCDeployThrow(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrow(kOXTDeployErrorNoMemory);
 	}
 
 	if (t_success)
@@ -1010,7 +1010,7 @@ static bool MCWindowsResourcesAddIcon(MCWindowsResources& self, MCStringRef p_ic
 		}
 
 		// Note: Set takes ownership of the given buffer
-		MCWindowsResourcesSet(*t_grpicon, t_grpicon_data, sizeof_GRPICONDIR + sizeof_GRPICONDIRENTRY * t_dir . idCount);
+		OXTWindowsResourcesSet(*t_grpicon, t_grpicon_data, sizeof_GRPICONDIR + sizeof_GRPICONDIRENTRY * t_dir . idCount);
 		t_grpicon_data = NULL;
 	}
 
@@ -1022,19 +1022,19 @@ static bool MCWindowsResourcesAddIcon(MCWindowsResources& self, MCStringRef p_ic
 			uint8_t *t_image;
 			t_image = (uint8_t *)malloc(t_entries[i] . dwBytesInRes);
 			if (t_image == NULL && t_entries[i] . dwBytesInRes != 0)
-				t_success = MCDeployThrow(kMCDeployErrorNoMemory);
+				t_success = OXTDeployThrow(kOXTDeployErrorNoMemory);
 			if (t_success)
-				t_success = MCDeployFileReadAt(t_icon, t_image, t_entries[i] . dwBytesInRes, t_entries[i] . dwImageOffset);
+				t_success = OXTDeployFileReadAt(t_icon, t_image, t_entries[i] . dwBytesInRes, t_entries[i] . dwImageOffset);
 
 			// Now try to create a new resource
-			MCWindowsResources *t_icon_res;
+			OXTWindowsResources *t_icon_res;
 			if (t_success)
-				t_success = MCWindowsResourcesFind(*t_icon_dir, t_last_icon_id + i + 1, t_icon_res) &&
-					MCWindowsResourcesFind(*t_icon_res, p_culture_id, t_icon_res);
+				t_success = OXTWindowsResourcesFind(*t_icon_dir, t_last_icon_id + i + 1, t_icon_res) &&
+					OXTWindowsResourcesFind(*t_icon_res, p_culture_id, t_icon_res);
 
 			if (t_success)
 			{
-				MCWindowsResourcesSet(*t_icon_res, t_image, t_entries[i] . dwBytesInRes);
+				OXTWindowsResourcesSet(*t_icon_res, t_image, t_entries[i] . dwBytesInRes);
 				t_image = NULL;
 			}
 
@@ -1044,35 +1044,35 @@ static bool MCWindowsResourcesAddIcon(MCWindowsResources& self, MCStringRef p_ic
 	free(t_grpicon_data);
 	delete[] t_entries;
 
-	MCDeployFileClose(t_icon);
+	OXTDeployFileClose(t_icon);
 
 	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCWindowsVersionInfo
+struct OXTWindowsVersionInfo
 {
-	MCWindowsVersionInfo *next;
+	OXTWindowsVersionInfo *next;
 	bool is_text;
 	char *key;
 	void *value;
 	uint32_t value_length;
-	MCWindowsVersionInfo *children;
+	OXTWindowsVersionInfo *children;
 };
 
-static bool MCWindowsVersionInfoAdd(MCWindowsVersionInfo *p_parent, const char *p_key, bool p_is_text, const void *p_value, uint32_t p_value_length, MCWindowsVersionInfo*& r_child)
+static bool OXTWindowsVersionInfoAdd(OXTWindowsVersionInfo *p_parent, const char *p_key, bool p_is_text, const void *p_value, uint32_t p_value_length, OXTWindowsVersionInfo*& r_child)
 {
 	bool t_success;
 	t_success = true;
 
-	MCWindowsVersionInfo *t_child;
+	OXTWindowsVersionInfo *t_child;
 	t_child = NULL;
 	if (t_success)
 	{
-		t_child = new (nothrow) MCWindowsVersionInfo;
+		t_child = new (nothrow) OXTWindowsVersionInfo;
 		if (t_child == NULL)
-			t_success = MCDeployThrow(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrow(kOXTDeployErrorNoMemory);
 	}
 
 	void *t_value;
@@ -1083,7 +1083,7 @@ static bool MCWindowsVersionInfoAdd(MCWindowsVersionInfo *p_parent, const char *
 		if (t_value != NULL)
 			memcpy(t_value, p_value, p_value_length);
 		else
-			t_success = MCDeployThrow(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrow(kOXTDeployErrorNoMemory);
 	}
 
 	char *t_key;
@@ -1092,7 +1092,7 @@ static bool MCWindowsVersionInfoAdd(MCWindowsVersionInfo *p_parent, const char *
 	{
 		t_key = strdup(p_key);
 		if (t_key == NULL)
-			t_success = MCDeployThrow(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrow(kOXTDeployErrorNoMemory);
 	}
 
 	if (t_success)
@@ -1121,7 +1121,7 @@ static bool MCWindowsVersionInfoAdd(MCWindowsVersionInfo *p_parent, const char *
 	return t_success;
 }
 
-static void MCWindowsVersionInfoMeasure(MCWindowsVersionInfo *self, uint32_t& x_size)
+static void OXTWindowsVersionInfoMeasure(OXTWindowsVersionInfo *self, uint32_t& x_size)
 {
 	// General structure is:
 	//   WORD length
@@ -1147,20 +1147,20 @@ static void MCWindowsVersionInfoMeasure(MCWindowsVersionInfo *self, uint32_t& x_
 
 	if (self -> children != NULL)
 	{
-		for(MCWindowsVersionInfo *t_child = self -> children; t_child != NULL; t_child = t_child -> next)
+		for(OXTWindowsVersionInfo *t_child = self -> children; t_child != NULL; t_child = t_child -> next)
 		{
 			x_size = (x_size + 3) & ~3;
-			MCWindowsVersionInfoMeasure(t_child, x_size);
+			OXTWindowsVersionInfoMeasure(t_child, x_size);
 		}
 	}
 }
 
-static void MCWindowsVersionInfoBuild(MCWindowsVersionInfo *self, void *p_buffer, uint32_t& x_offset)
+static void OXTWindowsVersionInfoBuild(OXTWindowsVersionInfo *self, void *p_buffer, uint32_t& x_offset)
 {
 	// Calculate the size of the record by measuring from the current offset.
 	uint32_t t_offset_after;
 	t_offset_after = x_offset;
-	MCWindowsVersionInfoMeasure(self, t_offset_after);
+	OXTWindowsVersionInfoMeasure(self, t_offset_after);
 
 	WORD t_length, t_value_length, t_type;
 	t_length = swapped_uint16(t_offset_after - x_offset);
@@ -1196,51 +1196,51 @@ static void MCWindowsVersionInfoBuild(MCWindowsVersionInfo *self, void *p_buffer
 	// Children
 	if (self -> children != NULL)
 	{
-		for(MCWindowsVersionInfo *t_child = self -> children; t_child != NULL; t_child = t_child -> next)
+		for(OXTWindowsVersionInfo *t_child = self -> children; t_child != NULL; t_child = t_child -> next)
 		{
 			x_offset = (x_offset + 3) & ~3;
-			MCWindowsVersionInfoBuild(t_child, t_buffer, x_offset);
+			OXTWindowsVersionInfoBuild(t_child, t_buffer, x_offset);
 		}
 	}
 }
 
-static void MCWindowsVersionInfoDestroy(MCWindowsVersionInfo *self)
+static void OXTWindowsVersionInfoDestroy(OXTWindowsVersionInfo *self)
 {
 	free(self -> key);
 	free(self -> value);
 	while(self -> children != NULL)
 	{
-		MCWindowsVersionInfo *t_child;
+		OXTWindowsVersionInfo *t_child;
 		t_child = self -> children;
 		self -> children = self -> children -> next;
-		MCWindowsVersionInfoDestroy(t_child);
+		OXTWindowsVersionInfoDestroy(t_child);
 	}
 	delete self;
 }
 
-static uint64_t MCWindowsVersionInfoParseVersion(MCStringRef p_string)
+static uint64_t OXTWindowsVersionInfoParseVersion(OXTStringRef p_string)
 {
 	uint32_t a, b, c, d;
-    MCAutoStringRefAsUTF8String t_string_utf8;
+    OXTAutoStringRefAsUTF8String t_string_utf8;
     /* UNCHECKED */ t_string_utf8 . Lock(p_string);
 	if (sscanf(*t_string_utf8, "%u.%u.%u.%u", &a, &b, &c, &d) != 4)
 		return 0;
 	return 0ULL | ((uint64_t)a << 48) | ((uint64_t)b << 32) | (c << 16) | d;
 }
 
-static bool add_version_info_entry(void *p_context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)
+static bool add_version_info_entry(void *p_context, OXTArrayRef p_array, OXTNameRef p_key, OXTValueRef p_value)
 {
     // If there is no context, then we have nothing to add the entry to.
     if (p_context == nil)
         return true;
     
-    MCExecContext ctxt(nil, nil, nil);
-	MCAutoStringRef t_value;
+    OXTExecContext ctxt(nil, nil, nil);
+	OXTAutoStringRef t_value;
 	if (!ctxt . ConvertToString(p_value, &t_value))
         return false;
     
-	MCAutoArray<byte_t> t_bytes;
-	if (!MCStringConvertToBytes(*t_value, kMCStringEncodingUTF16LE, false, t_bytes . PtrRef(), t_bytes . SizeRef()))
+	OXTAutoArray<byte_t> t_bytes;
+	if (!OXTStringConvertToBytes(*t_value, kOXTStringEncodingUTF16LE, false, t_bytes . PtrRef(), t_bytes . SizeRef()))
         return false;
     
     // FG-2014-09-17: [[ Bugfix 13463 ]] Convert may return 0 bytes for the empty string
@@ -1251,17 +1251,17 @@ static bool add_version_info_entry(void *p_context, MCArrayRef p_array, MCNameRe
             return false;
 	}
 
-    MCAutoStringRefAsCString t_key_str;
-    if (!t_key_str.Lock(MCNameGetString(p_key)))
+    OXTAutoStringRefAsCString t_key_str;
+    if (!t_key_str.Lock(OXTNameGetString(p_key)))
         return false;
 
-    MCWindowsVersionInfo *t_string;
-    return MCWindowsVersionInfoAdd((MCWindowsVersionInfo *)p_context, *t_key_str, true, t_bytes . Ptr(), t_bytes . Size(), t_string);
+    OXTWindowsVersionInfo *t_string;
+    return OXTWindowsVersionInfoAdd((OXTWindowsVersionInfo *)p_context, *t_key_str, true, t_bytes . Ptr(), t_bytes . Size(), t_string);
 }
 
-static bool MCWindowsResourcesAddVersionInfo(MCWindowsResources& self, MCArrayRef p_info)
+static bool OXTWindowsResourcesAddVersionInfo(OXTWindowsResources& self, OXTArrayRef p_info)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 
 	bool t_success;
 	t_success = true;
@@ -1270,23 +1270,23 @@ static bool MCWindowsResourcesAddVersionInfo(MCWindowsResources& self, MCArrayRe
 	t_file_version = t_product_version = 0;
 	if (t_success)
 	{
-        MCValueRef t_value;
+        OXTValueRef t_value;
             
-        if (MCArrayFetchValue(p_info, false, MCNAME("FileVersion"), t_value))
+        if (OXTArrayFetchValue(p_info, false, OXTNAME("FileVersion"), t_value))
 		{
-			MCAutoStringRef t_string;
+			OXTAutoStringRef t_string;
 			/* UNCHECKED */ ctxt . ConvertToString(t_value, &t_string);
-            t_file_version = MCWindowsVersionInfoParseVersion(*t_string); 
+            t_file_version = OXTWindowsVersionInfoParseVersion(*t_string); 
 		}
-		if (MCArrayFetchValue(p_info, false, MCNAME("ProductVersion"), t_value))
+		if (OXTArrayFetchValue(p_info, false, OXTNAME("ProductVersion"), t_value))
 		{
-			MCAutoStringRef t_string;
+			OXTAutoStringRef t_string;
 			/* UNCHECKED */ ctxt . ConvertToString(t_value, &t_string);
-            t_product_version = MCWindowsVersionInfoParseVersion(*t_string);
+            t_product_version = OXTWindowsVersionInfoParseVersion(*t_string);
 		}
 	}
 	
-	MCWindowsVersionInfo *t_version_info;
+	OXTWindowsVersionInfo *t_version_info;
 	t_version_info = NULL;
 	if (t_success)
 	{
@@ -1304,31 +1304,31 @@ static bool MCWindowsResourcesAddVersionInfo(MCWindowsResources& self, MCArrayRe
 		t_fixed_info . dwFileVersionLS = (uint32_t)(t_file_version & 0xffffffff);
 		t_fixed_info . dwProductVersionMS = (uint32_t)(t_product_version >> 32);
 		t_fixed_info . dwProductVersionLS = (uint32_t)(t_product_version & 0xffffffff);
-		MCDeployByteSwapRecord(false, "lllllllllllll", &t_fixed_info, sizeof(VS_FIXEDFILEINFO));
-		t_success = MCWindowsVersionInfoAdd(NULL, "VS_VERSION_INFO", false, &t_fixed_info, sizeof(VS_FIXEDFILEINFO), t_version_info);
+		OXTDeployByteSwapRecord(false, "lllllllllllll", &t_fixed_info, sizeof(VS_FIXEDFILEINFO));
+		t_success = OXTWindowsVersionInfoAdd(NULL, "VS_VERSION_INFO", false, &t_fixed_info, sizeof(VS_FIXEDFILEINFO), t_version_info);
 	}
 
-	MCWindowsVersionInfo *t_var_file_info;
+	OXTWindowsVersionInfo *t_var_file_info;
 	if (t_success)
 	{
 		uint32_t t_var_info;
 		t_var_info = (1200 << 16) | 0x0409;
-		MCDeployByteSwap32(false, t_var_info);
+		OXTDeployByteSwap32(false, t_var_info);
 		t_success =
-			MCWindowsVersionInfoAdd(t_version_info, "VarFileInfo", true, NULL, 0, t_var_file_info) && 
-			MCWindowsVersionInfoAdd(t_var_file_info, "Translation", false, &t_var_info, sizeof(DWORD), t_var_file_info);
+			OXTWindowsVersionInfoAdd(t_version_info, "VarFileInfo", true, NULL, 0, t_var_file_info) && 
+			OXTWindowsVersionInfoAdd(t_var_file_info, "Translation", false, &t_var_info, sizeof(DWORD), t_var_file_info);
 	}
 
-	MCWindowsVersionInfo *t_string_file_info;
+	OXTWindowsVersionInfo *t_string_file_info;
 	if (t_success)
-		t_success = MCWindowsVersionInfoAdd(t_version_info, "StringFileInfo", true, NULL, 0, t_string_file_info);
+		t_success = OXTWindowsVersionInfoAdd(t_version_info, "StringFileInfo", true, NULL, 0, t_string_file_info);
 
-	MCWindowsVersionInfo *t_string_table;
+	OXTWindowsVersionInfo *t_string_table;
 	if (t_success)
-		t_success = MCWindowsVersionInfoAdd(t_string_file_info, "040904b0", true, NULL, 0, t_string_table);
+		t_success = OXTWindowsVersionInfoAdd(t_string_file_info, "040904b0", true, NULL, 0, t_string_table);
 
 	if (t_success)
-		t_success = MCArrayApply(p_info, add_version_info_entry, t_string_table);
+		t_success = OXTArrayApply(p_info, add_version_info_entry, t_string_table);
 
 	void *t_data;
 	uint32_t t_data_size;
@@ -1336,54 +1336,54 @@ static bool MCWindowsResourcesAddVersionInfo(MCWindowsResources& self, MCArrayRe
 	if (t_success)
 	{
 		t_data_size = 0;
-		MCWindowsVersionInfoMeasure(t_version_info, t_data_size);
+		OXTWindowsVersionInfoMeasure(t_version_info, t_data_size);
 		t_data = malloc(t_data_size);
 		if (t_data != NULL)
 		{
 			uint32_t t_offset;
 			t_offset = 0;
 			memset(t_data, 0, t_data_size);
-			MCWindowsVersionInfoBuild(t_version_info, t_data, t_offset);
+			OXTWindowsVersionInfoBuild(t_version_info, t_data, t_offset);
 		}
 		else
-			t_success = MCDeployThrow(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrow(kOXTDeployErrorNoMemory);
 	}
 
-	MCWindowsResources *t_resource;
+	OXTWindowsResources *t_resource;
 	t_resource = NULL;
 	if (t_success)
 		t_success =
-			MCWindowsResourcesFind(self, 16, t_resource) &&
-			MCWindowsResourcesFind(*t_resource, 1, t_resource) &&
-			MCWindowsResourcesFind(*t_resource, 0x0409, t_resource);
+			OXTWindowsResourcesFind(self, 16, t_resource) &&
+			OXTWindowsResourcesFind(*t_resource, 1, t_resource) &&
+			OXTWindowsResourcesFind(*t_resource, 0x0409, t_resource);
 
 	if (t_success)
-		MCWindowsResourcesSet(*t_resource, t_data, t_data_size);
+		OXTWindowsResourcesSet(*t_resource, t_data, t_data_size);
 	else
 		free(t_data);
 
-	MCWindowsVersionInfoDestroy(t_version_info);
+	OXTWindowsVersionInfoDestroy(t_version_info);
 
 	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCWindowsResourcesAddManifest(MCWindowsResources& self, MCStringRef p_manifest_path)
+static bool OXTWindowsResourcesAddManifest(OXTWindowsResources& self, OXTStringRef p_manifest_path)
 {
 	bool t_success;
 	t_success = true;
 
 	// First thing to do is try to and open the manifest file
-	MCDeployFileRef t_manifest;
+	OXTDeployFileRef t_manifest;
 	t_manifest = NULL;
 	if (t_success)
-		t_success = MCDeployFileOpen(p_manifest_path, kMCOpenFileModeRead, t_manifest);
+		t_success = OXTDeployFileOpen(p_manifest_path, kOXTOpenFileModeRead, t_manifest);
 
 	// Measure the manifest
 	uint32_t t_size;
 	if (t_success)
-		t_success = MCDeployFileMeasure(t_manifest, t_size);
+		t_success = OXTDeployFileMeasure(t_manifest, t_size);
 
 	// Allocate the memory for the manifest
 	void *t_data;
@@ -1392,38 +1392,38 @@ static bool MCWindowsResourcesAddManifest(MCWindowsResources& self, MCStringRef 
 	{
 		t_data = malloc(t_size);
 		if (t_data == NULL)
-			t_success = MCDeployThrow(kMCDeployErrorNoMemory);
+			t_success = OXTDeployThrow(kOXTDeployErrorNoMemory);
 	}
 
 	// Read it in
 	if (t_success)
-		t_success = MCDeployFileRead(t_manifest, t_data, t_size);
+		t_success = OXTDeployFileRead(t_manifest, t_data, t_size);
 
 	// Find the relevant resource leaf
-	MCWindowsResources *t_leaf;
+	OXTWindowsResources *t_leaf;
 	if (t_success)
-		t_success = MCWindowsResourcesFind(self, 24, t_leaf) &&
-			MCWindowsResourcesFind(*t_leaf, 1, t_leaf) &&
-			MCWindowsResourcesFind(*t_leaf, 0x0409, t_leaf);
+		t_success = OXTWindowsResourcesFind(self, 24, t_leaf) &&
+			OXTWindowsResourcesFind(*t_leaf, 1, t_leaf) &&
+			OXTWindowsResourcesFind(*t_leaf, 0x0409, t_leaf);
 
 	// Add the resource
 	if (t_success)
-		MCWindowsResourcesSet(*t_leaf, t_data, t_size);
+		OXTWindowsResourcesSet(*t_leaf, t_data, t_size);
 	else
 		free(t_data);
 
-	MCDeployFileClose(t_manifest);
+	OXTDeployFileClose(t_manifest);
 
 	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCWindowsReadResourceEntryName(MCDeployFileRef p_file, uint32_t p_start, uint32_t p_size, uint32_t p_at, MCWindowsResources& r_entry)
+static bool OXTWindowsReadResourceEntryName(OXTDeployFileRef p_file, uint32_t p_start, uint32_t p_size, uint32_t p_at, OXTWindowsResources& r_entry)
 {
 	// A resource directory string consists of a length followed by a sequence of uint16s.
 	uint16_t t_length;
-	if (!MCDeployFileReadAt(p_file, &t_length, sizeof(uint16_t), p_start + p_at))
+	if (!OXTDeployFileReadAt(p_file, &t_length, sizeof(uint16_t), p_start + p_at))
 		return false;
 
 	p_at += sizeof(uint16_t);
@@ -1432,9 +1432,9 @@ static bool MCWindowsReadResourceEntryName(MCDeployFileRef p_file, uint32_t p_st
 
 	r_entry . name = new (nothrow) uint16_t[r_entry . name_length];
 	if (r_entry . name == NULL)
-		return MCDeployThrow(kMCDeployErrorNoMemory);
+		return OXTDeployThrow(kOXTDeployErrorNoMemory);
 
-	if (!MCDeployFileReadAt(p_file, r_entry . name, sizeof(uint16_t) * r_entry . name_length, p_start + p_at))
+	if (!OXTDeployFileReadAt(p_file, r_entry . name, sizeof(uint16_t) * r_entry . name_length, p_start + p_at))
 		return false;
 
 	swap_uint16s(r_entry . name, r_entry . name_length);
@@ -1442,10 +1442,10 @@ static bool MCWindowsReadResourceEntryName(MCDeployFileRef p_file, uint32_t p_st
 	return true;
 }
 
-static bool MCWindowsReadResourceEntryData(MCDeployFileRef p_file, uint32_t p_address, uint32_t p_start, uint32_t p_size, uint32_t p_at, MCWindowsResources& r_entry)
+static bool OXTWindowsReadResourceEntryData(OXTDeployFileRef p_file, uint32_t p_address, uint32_t p_start, uint32_t p_size, uint32_t p_at, OXTWindowsResources& r_entry)
 {
 	IMAGE_RESOURCE_DATA_ENTRY t_data;
-	if (!MCDeployFileReadAt(p_file, &t_data, sizeof(IMAGE_RESOURCE_DATA_ENTRY), p_start + p_at))
+	if (!OXTDeployFileReadAt(p_file, &t_data, sizeof(IMAGE_RESOURCE_DATA_ENTRY), p_start + p_at))
 		return false;
 
 	p_at += sizeof(IMAGE_RESOURCE_DATA_ENTRY);
@@ -1459,10 +1459,10 @@ static bool MCWindowsReadResourceEntryData(MCDeployFileRef p_file, uint32_t p_ad
 	return true;
 }
 
-static bool MCWindowsReadResourceDir(MCDeployFileRef p_file, uint32_t p_address, uint32_t p_start, uint32_t p_size, uint32_t p_at, MCWindowsResources& r_resources)
+static bool OXTWindowsReadResourceDir(OXTDeployFileRef p_file, uint32_t p_address, uint32_t p_start, uint32_t p_size, uint32_t p_at, OXTWindowsResources& r_resources)
 {
 	IMAGE_RESOURCE_DIRECTORY t_dir;
-	if (!MCDeployFileReadAt(p_file, &t_dir, sizeof(IMAGE_RESOURCE_DIRECTORY), p_start + p_at))
+	if (!OXTDeployFileReadAt(p_file, &t_dir, sizeof(IMAGE_RESOURCE_DIRECTORY), p_start + p_at))
 		return false;
 
 	p_at += sizeof(IMAGE_RESOURCE_DIRECTORY);
@@ -1471,22 +1471,22 @@ static bool MCWindowsReadResourceDir(MCDeployFileRef p_file, uint32_t p_address,
 	// Make sure we have enough room in the table.
 	r_resources . is_table = true;
 	r_resources . table . entry_count = t_dir . NumberOfIdEntries + t_dir . NumberOfNamedEntries;
-	r_resources . table . entries = (MCWindowsResources *)malloc(sizeof(MCWindowsResources) * r_resources . table . entry_count);
+	r_resources . table . entries = (OXTWindowsResources *)malloc(sizeof(OXTWindowsResources) * r_resources . table . entry_count);
 	if (r_resources . table . entries == NULL && r_resources . table . entry_count != 0)
 	{
 		r_resources . table . entry_count = 0;
-		return MCDeployThrow(kMCDeployErrorNoMemory);
+		return OXTDeployThrow(kOXTDeployErrorNoMemory);
 	}
 
 	for(uint32_t i = 0; i < r_resources . table . entry_count; i++)
-		MCWindowsResourcesInitialize(r_resources . table . entries[i]);
+		OXTWindowsResourcesInitialize(r_resources . table . entries[i]);
 
 	// Now load the entries
 	for(uint32_t i = 0; i < r_resources . table . entry_count; i++)
 	{
 		// Read in the new entry from disk
 		IMAGE_RESOURCE_DIRECTORY_ENTRY t_entry;
-		if (!MCDeployFileReadAt(p_file, &t_entry, sizeof(IMAGE_RESOURCE_DIRECTORY_ENTRY), p_start + p_at))
+		if (!OXTDeployFileReadAt(p_file, &t_entry, sizeof(IMAGE_RESOURCE_DIRECTORY_ENTRY), p_start + p_at))
 			return false;
 
 		// Advance our current input pointer
@@ -1499,7 +1499,7 @@ static bool MCWindowsReadResourceDir(MCDeployFileRef p_file, uint32_t p_address,
 		{
 			// Get the name, if it is named
 
-			if (!MCWindowsReadResourceEntryName(p_file, p_start, p_size, t_entry . NameOffset, r_resources . table . entries[i]))
+			if (!OXTWindowsReadResourceEntryName(p_file, p_start, p_size, t_entry . NameOffset, r_resources . table . entries[i]))
 				return false;
 		}
 		else
@@ -1512,7 +1512,7 @@ static bool MCWindowsReadResourceDir(MCDeployFileRef p_file, uint32_t p_address,
 		if (t_entry . DataIsDirectory)
 		{
 			// If the entry is a directory, we recurse
-			if (!MCWindowsReadResourceDir(p_file, p_address, p_start, p_size, t_entry . OffsetToDirectory, r_resources . table . entries[i]))
+			if (!OXTWindowsReadResourceDir(p_file, p_address, p_start, p_size, t_entry . OffsetToDirectory, r_resources . table . entries[i]))
 				return false;
 		}
 		else
@@ -1521,7 +1521,7 @@ static bool MCWindowsReadResourceDir(MCDeployFileRef p_file, uint32_t p_address,
 			r_resources . table . entries[i] . is_table = false;
 
 			// We need to read the data entry
-			if (!MCWindowsReadResourceEntryData(p_file, p_address, p_start, p_size, t_entry . OffsetToData, r_resources . table . entries[i]))
+			if (!OXTWindowsReadResourceEntryData(p_file, p_address, p_start, p_size, t_entry . OffsetToData, r_resources . table . entries[i]))
 				return false;
 		}
 	}
@@ -1529,13 +1529,13 @@ static bool MCWindowsReadResourceDir(MCDeployFileRef p_file, uint32_t p_address,
 	return true;
 }
 
-static bool MCWindowsResourcesRead(MCDeployFileRef p_file, uint32_t p_address, uint32_t p_start, uint32_t p_size, MCWindowsResources& r_resources)
+static bool OXTWindowsResourcesRead(OXTDeployFileRef p_file, uint32_t p_address, uint32_t p_start, uint32_t p_size, OXTWindowsResources& r_resources)
 {
-	MCWindowsResourcesInitialize(r_resources);
-	return MCWindowsReadResourceDir(p_file, p_address, p_start, p_size, 0, r_resources);
+	OXTWindowsResourcesInitialize(r_resources);
+	return OXTWindowsReadResourceDir(p_file, p_address, p_start, p_size, 0, r_resources);
 }
 
-static void MCWindowsResourcesMeasureDir(MCWindowsResources& self, uint32_t& x_header, uint32_t& x_string, uint32_t& x_desc, uint32_t& x_data)
+static void OXTWindowsResourcesMeasureDir(OXTWindowsResources& self, uint32_t& x_header, uint32_t& x_string, uint32_t& x_desc, uint32_t& x_data)
 {
 	// The header record for the dir
 	x_header += sizeof(IMAGE_RESOURCE_DIRECTORY);
@@ -1546,7 +1546,7 @@ static void MCWindowsResourcesMeasureDir(MCWindowsResources& self, uint32_t& x_h
 	// Now process each entry
 	for(uint32_t i = 0; i < self . table . entry_count; i++)
 	{
-		MCWindowsResources& t_entry = self . table . entries[i];
+		OXTWindowsResources& t_entry = self . table . entries[i];
 
 		// If the entry is named - make room for that.
 		if (t_entry . name != NULL)
@@ -1554,7 +1554,7 @@ static void MCWindowsResourcesMeasureDir(MCWindowsResources& self, uint32_t& x_h
 
 		// Now add size depending on type
 		if (t_entry . is_table)
-			MCWindowsResourcesMeasureDir(t_entry, x_header, x_string, x_desc, x_data);
+			OXTWindowsResourcesMeasureDir(t_entry, x_header, x_string, x_desc, x_data);
 		else
 		{
 			x_desc += sizeof(IMAGE_RESOURCE_DATA_ENTRY);
@@ -1563,13 +1563,13 @@ static void MCWindowsResourcesMeasureDir(MCWindowsResources& self, uint32_t& x_h
 	}
 }
 
-static uint32_t MCWindowsResourcesMeasure(MCWindowsResources& self)
+static uint32_t OXTWindowsResourcesMeasure(OXTWindowsResources& self)
 {
 	uint32_t t_header_size, t_string_size, t_desc_size, t_data_size;
 	t_header_size = t_string_size = t_desc_size = t_data_size = 0;
 
 	// Work out the various sizes of the section pieces
-	MCWindowsResourcesMeasureDir(self, t_header_size, t_string_size, t_desc_size, t_data_size);
+	OXTWindowsResourcesMeasureDir(self, t_header_size, t_string_size, t_desc_size, t_data_size);
 
 	// Now round up the string size
 	t_string_size = (t_string_size + 7) & ~7;
@@ -1584,7 +1584,7 @@ static uint32_t MCWindowsResourcesMeasure(MCWindowsResources& self)
 	return t_size;
 }
 
-static bool MCWindowsResourcesWriteDir(MCWindowsResources& self, uint32_t& x_header, uint32_t& x_string, uint32_t& x_desc, uint32_t& x_data, uint32_t& x_address, MCDeployFileRef p_dst, uint32_t p_dst_at, MCDeployFileRef p_src, uint32_t p_src_at)
+static bool OXTWindowsResourcesWriteDir(OXTWindowsResources& self, uint32_t& x_header, uint32_t& x_string, uint32_t& x_desc, uint32_t& x_data, uint32_t& x_address, OXTDeployFileRef p_dst, uint32_t p_dst_at, OXTDeployFileRef p_src, uint32_t p_src_at)
 {
 	// First construct the directory header
 	IMAGE_RESOURCE_DIRECTORY t_header;
@@ -1604,7 +1604,7 @@ static bool MCWindowsResourcesWriteDir(MCWindowsResources& self, uint32_t& x_hea
 	swap_IMAGE_RESOURCE_DIRECTORY(t_header);
 
 	// Now we can write out the header
-	if (!MCDeployFileWriteAt(p_dst, &t_header, sizeof(IMAGE_RESOURCE_DIRECTORY), p_dst_at + x_header))
+	if (!OXTDeployFileWriteAt(p_dst, &t_header, sizeof(IMAGE_RESOURCE_DIRECTORY), p_dst_at + x_header))
 		return false;
 
 	// Now we need to keep track of our entry pointer, but need to advance the
@@ -1617,7 +1617,7 @@ static bool MCWindowsResourcesWriteDir(MCWindowsResources& self, uint32_t& x_hea
 	// Now write out the individual entries
 	for(uint32_t i = 0; i < self . table . entry_count; i++)
 	{
-		MCWindowsResources& t_entry = self . table . entries[i];
+		OXTWindowsResources& t_entry = self . table . entries[i];
 		IMAGE_RESOURCE_DIRECTORY_ENTRY t_entry_header;
 
 		if (t_entry . name == NULL)
@@ -1633,13 +1633,13 @@ static bool MCWindowsResourcesWriteDir(MCWindowsResources& self, uint32_t& x_hea
 			t_length = t_entry . name_length;
 			swap_uint16(t_length);
 
-			if (!MCDeployFileWriteAt(p_dst, &t_length, sizeof(uint16_t), p_dst_at + x_string))
+			if (!OXTDeployFileWriteAt(p_dst, &t_length, sizeof(uint16_t), p_dst_at + x_string))
 				return false;
 
 			x_string += sizeof(uint16_t);
 
 			swap_uint16s(t_entry . name, t_entry . name_length);
-			if (!MCDeployFileWriteAt(p_dst, t_entry . name, sizeof(uint16_t) * t_entry . name_length, p_dst_at + x_string))
+			if (!OXTDeployFileWriteAt(p_dst, t_entry . name, sizeof(uint16_t) * t_entry . name_length, p_dst_at + x_string))
 				return false;
 
 			x_string += sizeof(uint16_t) * t_entry . name_length;
@@ -1650,7 +1650,7 @@ static bool MCWindowsResourcesWriteDir(MCWindowsResources& self, uint32_t& x_hea
 			t_entry_header . DataIsDirectory = true;
 			t_entry_header . OffsetToDirectory = x_header;
 
-			if (!MCWindowsResourcesWriteDir(t_entry, x_header, x_string, x_desc, x_data, x_address, p_dst, p_dst_at, p_src, p_src_at))
+			if (!OXTWindowsResourcesWriteDir(t_entry, x_header, x_string, x_desc, x_data, x_address, p_dst, p_dst_at, p_src, p_src_at))
 				return false;
 		}
 		else
@@ -1664,17 +1664,17 @@ static bool MCWindowsResourcesWriteDir(MCWindowsResources& self, uint32_t& x_hea
 			t_data_entry . Size = t_entry . data . size;
 
 			swap_IMAGE_RESOURCE_DATA_ENTRY(t_data_entry);
-			if (!MCDeployFileWriteAt(p_dst, &t_data_entry, sizeof(IMAGE_RESOURCE_DATA_ENTRY), p_dst_at + x_desc))
+			if (!OXTDeployFileWriteAt(p_dst, &t_data_entry, sizeof(IMAGE_RESOURCE_DATA_ENTRY), p_dst_at + x_desc))
 				return false;
 
 			if (t_entry . data . in_file)
 			{
-				if (!MCDeployFileCopy(p_dst, p_dst_at + x_data, p_src, t_entry . data . offset, t_entry . data . size))
+				if (!OXTDeployFileCopy(p_dst, p_dst_at + x_data, p_src, t_entry . data . offset, t_entry . data . size))
 					return false;
 			}
 			else
 			{
-				if (!MCDeployFileWriteAt(p_dst, t_entry . data . buffer, t_entry . data . size, p_dst_at + x_data))
+				if (!OXTDeployFileWriteAt(p_dst, t_entry . data . buffer, t_entry . data . size, p_dst_at + x_data))
 					return false;
 			}
 
@@ -1685,7 +1685,7 @@ static bool MCWindowsResourcesWriteDir(MCWindowsResources& self, uint32_t& x_hea
 
 		swap_IMAGE_RESOURCE_DIRECTORY_ENTRY(t_entry_header);
 
-		if (!MCDeployFileWriteAt(p_dst, &t_entry_header, sizeof(IMAGE_RESOURCE_DIRECTORY_ENTRY), p_dst_at + t_header_ptr))
+		if (!OXTDeployFileWriteAt(p_dst, &t_entry_header, sizeof(IMAGE_RESOURCE_DIRECTORY_ENTRY), p_dst_at + t_header_ptr))
 			return false;
 
 		t_header_ptr += sizeof(IMAGE_RESOURCE_DIRECTORY_ENTRY);
@@ -1694,12 +1694,12 @@ static bool MCWindowsResourcesWriteDir(MCWindowsResources& self, uint32_t& x_hea
 	return true;
 }
 
-static bool MCWindowsResourcesWrite(MCWindowsResources& self, uint32_t p_address, MCDeployFileRef p_dst, uint32_t p_dst_at, MCDeployFileRef p_src, uint32_t p_src_at)
+static bool OXTWindowsResourcesWrite(OXTWindowsResources& self, uint32_t p_address, OXTDeployFileRef p_dst, uint32_t p_dst_at, OXTDeployFileRef p_src, uint32_t p_src_at)
 {
 	// To write out the resources, we first measure
 	uint32_t t_size, t_header_size, t_string_size, t_desc_size, t_data_size;
 	t_header_size = t_string_size = t_desc_size = t_data_size = 0;
-	MCWindowsResourcesMeasureDir(self, t_header_size, t_string_size, t_desc_size, t_data_size);
+	OXTWindowsResourcesMeasureDir(self, t_header_size, t_string_size, t_desc_size, t_data_size);
 	t_string_size = (t_string_size + 7) & ~7;
 	t_size = t_header_size + t_string_size + t_desc_size + t_data_size;
 	t_size = (t_size + 4095) & ~4095;
@@ -1714,7 +1714,7 @@ static bool MCWindowsResourcesWrite(MCWindowsResources& self, uint32_t p_address
 	p_address += t_data_offset;
 
 	// Now we can write out the whole thing in one pass
-	if (!MCWindowsResourcesWriteDir(self, t_header_offset, t_string_offset, t_desc_offset, t_data_offset, p_address, p_dst, p_dst_at, p_src, p_src_at))
+	if (!OXTWindowsResourcesWriteDir(self, t_header_offset, t_string_offset, t_desc_offset, t_data_offset, p_address, p_dst, p_dst_at, p_src, p_src_at))
 		return false;
 
 	// Now if the data_offset is not at the size needed, write a zero byte at the
@@ -1722,7 +1722,7 @@ static bool MCWindowsResourcesWrite(MCWindowsResources& self, uint32_t p_address
 	uint8_t t_zero;
 	t_zero = 0;
 	if (t_data_offset != t_size)
-		if (!MCDeployFileWriteAt(p_dst, &t_zero, sizeof(uint8_t), p_dst_at + t_size - 1))
+		if (!OXTDeployFileWriteAt(p_dst, &t_zero, sizeof(uint8_t), p_dst_at + t_size - 1))
 			return false;
 
 	return true;
@@ -1735,36 +1735,36 @@ static bool MCWindowsResourcesWrite(MCWindowsResources& self, uint32_t p_address
 //
 
 template<typename DeployPlatformTrait>
-static bool MCDeployToWindowsReadHeaders(MCDeployFileRef p_file, IMAGE_DOS_HEADER& r_dos_header, typename DeployPlatformTrait::IMAGE_NT_HEADERS& r_nt_header, IMAGE_SECTION_HEADER*& r_section_headers)
+static bool OXTDeployToWindowsReadHeaders(OXTDeployFileRef p_file, IMAGE_DOS_HEADER& r_dos_header, typename DeployPlatformTrait::IMAGE_NT_HEADERS& r_nt_header, IMAGE_SECTION_HEADER*& r_section_headers)
 {
-	if (!MCDeployFileRead(p_file, &r_dos_header, sizeof(IMAGE_DOS_HEADER)))
-		return MCDeployThrow(kMCDeployErrorWindowsNoDOSHeader);
+	if (!OXTDeployFileRead(p_file, &r_dos_header, sizeof(IMAGE_DOS_HEADER)))
+		return OXTDeployThrow(kOXTDeployErrorWindowsNoDOSHeader);
 
 	swap_IMAGE_DOS_HEADER(r_dos_header);
 
 	if (r_dos_header . e_magic != IMAGE_DOS_SIGNATURE)
-		return MCDeployThrow(kMCDeployErrorWindowsBadDOSSignature);
+		return OXTDeployThrow(kOXTDeployErrorWindowsBadDOSSignature);
 
-	if (!MCDeployFileSeekSet(p_file, r_dos_header . e_lfanew))
-		return MCDeployThrow(kMCDeployErrorWindowsBadDOSHeader);
+	if (!OXTDeployFileSeekSet(p_file, r_dos_header . e_lfanew))
+		return OXTDeployThrow(kOXTDeployErrorWindowsBadDOSHeader);
 
-	if (!MCDeployFileRead(p_file, &r_nt_header, sizeof(typename DeployPlatformTrait::IMAGE_NT_HEADERS)))
-		return MCDeployThrow(kMCDeployErrorWindowsNoNTHeader);
+	if (!OXTDeployFileRead(p_file, &r_nt_header, sizeof(typename DeployPlatformTrait::IMAGE_NT_HEADERS)))
+		return OXTDeployThrow(kOXTDeployErrorWindowsNoNTHeader);
 
 	DeployPlatformTrait::swap_IMAGE_NT_HEADERS(r_nt_header);
 
 	if (r_nt_header . Signature != IMAGE_NT_SIGNATURE)
-		return MCDeployThrow(kMCDeployErrorWindowsBadNTSignature);
+		return OXTDeployThrow(kOXTDeployErrorWindowsBadNTSignature);
 
-	if (!MCDeployFileSeekSet(p_file, r_dos_header . e_lfanew + FIELD_OFFSET(typename DeployPlatformTrait::IMAGE_NT_HEADERS, OptionalHeader) + r_nt_header . FileHeader . SizeOfOptionalHeader))
-		return MCDeployThrow(kMCDeployErrorWindowsBadSectionHeaderOffset);
+	if (!OXTDeployFileSeekSet(p_file, r_dos_header . e_lfanew + FIELD_OFFSET(typename DeployPlatformTrait::IMAGE_NT_HEADERS, OptionalHeader) + r_nt_header . FileHeader . SizeOfOptionalHeader))
+		return OXTDeployThrow(kOXTDeployErrorWindowsBadSectionHeaderOffset);
 
 	r_section_headers = new (nothrow) IMAGE_SECTION_HEADER[r_nt_header . FileHeader . NumberOfSections];
 	if (r_section_headers == NULL)
-		return MCDeployThrow(kMCDeployErrorNoMemory);
+		return OXTDeployThrow(kOXTDeployErrorNoMemory);
 
-	if (!MCDeployFileRead(p_file, r_section_headers, sizeof(IMAGE_SECTION_HEADER) * r_nt_header . FileHeader . NumberOfSections))
-		return MCDeployThrow(kMCDeployErrorWindowsNoSectionHeaders);
+	if (!OXTDeployFileRead(p_file, r_section_headers, sizeof(IMAGE_SECTION_HEADER) * r_nt_header . FileHeader . NumberOfSections))
+		return OXTDeployThrow(kOXTDeployErrorWindowsNoSectionHeaders);
 
 	for(uint32_t i = 0; i < r_nt_header . FileHeader . NumberOfSections; i++)
 		swap_IMAGE_SECTION_HEADER(r_section_headers[i]);
@@ -1792,7 +1792,7 @@ static bool MCDeployToWindowsReadHeaders(MCDeployFileRef p_file, IMAGE_DOS_HEADE
 // executable.
 //
 template<typename DeployPlatformTrait>
-Exec_stat MCDeployToWindows(const MCDeployParameters& p_params)
+Exec_stat OXTDeployToWindows(const OXTDeployParameters& p_params)
 {
 	typedef typename DeployPlatformTrait::IMAGE_NT_HEADERS IMAGE_NT_HEADERS;
 
@@ -1801,16 +1801,16 @@ Exec_stat MCDeployToWindows(const MCDeployParameters& p_params)
 
     // Are we running deploy just for the purpose of changing the EXE icons?
     bool t_icons_only = false;
-    if (MCStringIsEmpty(p_params.stackfile) && !MCStringIsEmpty(p_params.app_icon))
+    if (OXTStringIsEmpty(p_params.stackfile) && !OXTStringIsEmpty(p_params.app_icon))
         t_icons_only = true;
     
 	// First thing to do is to open the files.
-	MCDeployFileRef t_engine, t_output;
+	OXTDeployFileRef t_engine, t_output;
 	t_engine = t_output = NULL;
-	if (t_success && !MCDeployFileOpen(p_params . engine, kMCOpenFileModeRead, t_engine))
-		t_success = MCDeployThrow(kMCDeployErrorNoEngine);
-	if (t_success && !MCDeployFileOpen(p_params . output, kMCOpenFileModeCreate, t_output))
-		t_success = MCDeployThrow(kMCDeployErrorNoOutput);
+	if (t_success && !OXTDeployFileOpen(p_params . engine, kOXTOpenFileModeRead, t_engine))
+		t_success = OXTDeployThrow(kOXTDeployErrorNoEngine);
+	if (t_success && !OXTDeployFileOpen(p_params . output, kOXTOpenFileModeCreate, t_output))
+		t_success = OXTDeployThrow(kOXTDeployErrorNoOutput);
 
 	// First load the headers we need
 	IMAGE_DOS_HEADER t_dos_header;
@@ -1818,7 +1818,7 @@ Exec_stat MCDeployToWindows(const MCDeployParameters& p_params)
 	IMAGE_SECTION_HEADER *t_section_headers;
 	t_section_headers = NULL;
 	if (t_success)
-		t_success = MCDeployToWindowsReadHeaders<DeployPlatformTrait>(t_engine, t_dos_header, t_nt_header, t_section_headers);
+		t_success = OXTDeployToWindowsReadHeaders<DeployPlatformTrait>(t_engine, t_dos_header, t_nt_header, t_section_headers);
 
 	IMAGE_SECTION_HEADER *t_payload_section, *t_project_section, *t_resource_section;
     t_payload_section = t_project_section = t_resource_section = nil;
@@ -1877,19 +1877,19 @@ Exec_stat MCDeployToWindows(const MCDeployParameters& p_params)
 	// Next we check that there are at least two sections, and they are the
 	// right ones.
 	if (t_success && t_section_count < 2)
-		t_success = MCDeployThrow(kMCDeployErrorWindowsMissingSections);
+		t_success = OXTDeployThrow(kOXTDeployErrorWindowsMissingSections);
 	if (t_success && t_resource_section == nil)
-		t_success = MCDeployThrow(kMCDeployErrorWindowsNoResourceSection);
+		t_success = OXTDeployThrow(kOXTDeployErrorWindowsNoResourceSection);
 	if (t_success && !t_icons_only && t_project_section == nil)
-		t_success = MCDeployThrow(kMCDeployErrorWindowsNoProjectSection);
-	if (t_success && !MCStringIsEmpty(p_params . payload) && t_payload_section == nil)
-		t_success = MCDeployThrow(kMCDeployErrorWindowsNoPayloadSection);
+		t_success = OXTDeployThrow(kOXTDeployErrorWindowsNoProjectSection);
+	if (t_success && !OXTStringIsEmpty(p_params . payload) && t_payload_section == nil)
+		t_success = OXTDeployThrow(kOXTDeployErrorWindowsNoPayloadSection);
     
 	// Read in the resources
-	MCWindowsResources t_resources;
-	MCWindowsResourcesInitialize(t_resources);
+	OXTWindowsResources t_resources;
+	OXTWindowsResourcesInitialize(t_resources);
 	if (t_success)
-		t_success = MCWindowsResourcesRead(t_engine,
+		t_success = OXTWindowsResourcesRead(t_engine,
 			t_nt_header . OptionalHeader . DataDirectory[IMAGE_DIRECTORY_ENTRY_RESOURCE] . VirtualAddress,
 			t_resource_section -> PointerToRawData,
 			t_resource_section -> SizeOfRawData,
@@ -1899,30 +1899,30 @@ Exec_stat MCDeployToWindows(const MCDeployParameters& p_params)
 	
 	// If we are setting both app and doc icons, clear out the existing
 	// icon resources
-	if (t_success && !MCStringIsEmpty(p_params . app_icon) && !MCStringIsEmpty(p_params . doc_icon))
-		MCWindowsResourcesClearIcons(t_resources);
+	if (t_success && !OXTStringIsEmpty(p_params . app_icon) && !OXTStringIsEmpty(p_params . doc_icon))
+		OXTWindowsResourcesClearIcons(t_resources);
 
-	if (t_success && !MCStringIsEmpty(p_params . app_icon))
+	if (t_success && !OXTStringIsEmpty(p_params . app_icon))
 	{
-		t_success = MCWindowsResourcesAddIcon(t_resources, p_params . app_icon, 111, 0x0409);
+		t_success = OXTWindowsResourcesAddIcon(t_resources, p_params . app_icon, 111, 0x0409);
 		if (!t_success)
-			t_success = MCDeployThrow(kMCDeployErrorWindowsBadAppIcon);
+			t_success = OXTDeployThrow(kOXTDeployErrorWindowsBadAppIcon);
 	}
-	if (t_success && !MCStringIsEmpty(p_params . doc_icon))
+	if (t_success && !OXTStringIsEmpty(p_params . doc_icon))
 	{
-		t_success = MCWindowsResourcesAddIcon(t_resources, p_params . doc_icon, 112, 0x0409);
+		t_success = OXTWindowsResourcesAddIcon(t_resources, p_params . doc_icon, 112, 0x0409);
 		if (!t_success)
-			t_success = MCDeployThrow(kMCDeployErrorWindowsBadDocIcon);
+			t_success = OXTDeployThrow(kOXTDeployErrorWindowsBadDocIcon);
 	}
 
 	// If there is a version info array, then build a VERSIONINFO resource and
 	// add it.
-	if (t_success && !MCArrayIsEmpty(p_params . version_info))
-		t_success = MCWindowsResourcesAddVersionInfo(t_resources, p_params . version_info);
+	if (t_success && !OXTArrayIsEmpty(p_params . version_info))
+		t_success = OXTWindowsResourcesAddVersionInfo(t_resources, p_params . version_info);
 
 	// Add the manifest to the resources
-	if (t_success && !MCStringIsEmpty(p_params . manifest))
-		t_success = MCWindowsResourcesAddManifest(t_resources, p_params . manifest);
+	if (t_success && !OXTStringIsEmpty(p_params . manifest))
+		t_success = OXTWindowsResourcesAddManifest(t_resources, p_params . manifest);
 
 	// Now we have the various references we need and have prepared the
 	// data to output. We write out the first part of the exe and then the main
@@ -1933,7 +1933,7 @@ Exec_stat MCDeployToWindows(const MCDeployParameters& p_params)
 	// the project section.
 	if (t_success)
 	{
-		t_success = MCDeployFileCopy(t_output, 0, t_engine, 0, t_output_offset);
+		t_success = OXTDeployFileCopy(t_output, 0, t_engine, 0, t_output_offset);
 	}
     
     uint32_t t_base_offset = t_output_offset;
@@ -1942,15 +1942,15 @@ Exec_stat MCDeployToWindows(const MCDeployParameters& p_params)
 	uint32_t t_payload_size = 0;
     if (t_success && t_payload_section != nil)
 	{
-        if (!MCStringIsEmpty(p_params . payload))
+        if (!OXTStringIsEmpty(p_params . payload))
         {
-            t_success = MCDeployWritePayload(p_params, false, t_output, t_output_offset, t_payload_size);
+            t_success = OXTDeployWritePayload(p_params, false, t_output, t_output_offset, t_payload_size);
             if (t_success)
                 t_output_offset += (t_payload_size + 4095) & ~4095;
         }
         else
         {
-            t_success = MCDeployFileCopy(t_output, t_output_offset, t_engine, t_payload_section -> PointerToRawData, t_payload_section -> SizeOfRawData);
+            t_success = OXTDeployFileCopy(t_output, t_output_offset, t_engine, t_payload_section -> PointerToRawData, t_payload_section -> SizeOfRawData);
             if (t_success)
             {
                 t_payload_size = t_payload_section -> SizeOfRawData;
@@ -1966,12 +1966,12 @@ Exec_stat MCDeployToWindows(const MCDeployParameters& p_params)
     {
         if (!t_icons_only)
         {
-            t_success = MCDeployWriteProject(p_params, false, t_output, t_output_offset, t_project_size);
+            t_success = OXTDeployWriteProject(p_params, false, t_output, t_output_offset, t_project_size);
         }
         else
         {
             t_project_size = t_project_section -> SizeOfRawData;
-            t_success = MCDeployFileCopy(t_output, t_output_offset, t_engine, t_project_section -> PointerToRawData, t_project_size);
+            t_success = OXTDeployFileCopy(t_output, t_output_offset, t_engine, t_project_section -> PointerToRawData, t_project_size);
         }
     }
 
@@ -1981,7 +1981,7 @@ Exec_stat MCDeployToWindows(const MCDeployParameters& p_params)
 	uint32_t t_resource_section_offset, t_resource_section_old_offset;
 	if (t_success)
 	{
-		t_optional_header_size = MCU_min(sizeof(t_nt_header . OptionalHeader), (uint4)t_nt_header . FileHeader . SizeOfOptionalHeader);
+		t_optional_header_size = OXTU_min(sizeof(t_nt_header . OptionalHeader), (uint4)t_nt_header . FileHeader . SizeOfOptionalHeader);
 		t_optional_header_offset = t_dos_header . e_lfanew + FIELD_OFFSET(typename DeployPlatformTrait::IMAGE_NT_HEADERS, OptionalHeader);
 		t_section_headers_offset = t_optional_header_offset + t_nt_header . FileHeader . SizeOfOptionalHeader;
 
@@ -1994,7 +1994,7 @@ Exec_stat MCDeployToWindows(const MCDeployParameters& p_params)
         t_project_section_delta = t_project_section == nil ? 0 : t_project_section_size - t_project_section -> SizeOfRawData;
 
 		uint32_t t_resource_section_size;
-		t_resource_section_size = MCWindowsResourcesMeasure(t_resources);
+		t_resource_section_size = OXTWindowsResourcesMeasure(t_resources);
 		t_resource_section_old_offset = t_resource_section -> PointerToRawData;
 		t_resource_section_old_address = t_resource_section -> VirtualAddress;
 
@@ -2042,7 +2042,7 @@ Exec_stat MCDeployToWindows(const MCDeployParameters& p_params)
         t_nt_header . OptionalHeader . SizeOfInitializedData = 0;
 		for(uint32_t i = 0; i < t_section_count; i++)
 			if (t_section_headers[i] . Characteristics & IMAGE_SCN_CNT_INITIALIZED_DATA)
-				t_nt_header . OptionalHeader . SizeOfInitializedData += MCU_max((unsigned)t_section_headers[i] . SizeOfRawData, (unsigned)(t_section_headers[i] . Misc . VirtualSize + 4095) & ~4095);
+				t_nt_header . OptionalHeader . SizeOfInitializedData += OXTU_max((unsigned)t_section_headers[i] . SizeOfRawData, (unsigned)(t_section_headers[i] . Misc . VirtualSize + 4095) & ~4095);
 
 		// Update the data directory
 		t_nt_header . OptionalHeader . DataDirectory[IMAGE_DIRECTORY_ENTRY_RESOURCE] . VirtualAddress = t_resource_section -> VirtualAddress;
@@ -2056,74 +2056,74 @@ Exec_stat MCDeployToWindows(const MCDeployParameters& p_params)
 
 	// Now overwrite the nt optional header with our newly computed one
 	if (t_success)
-		t_success = MCDeployFileWriteAt(t_output, &t_nt_header . OptionalHeader, t_optional_header_size, t_optional_header_offset);
+		t_success = OXTDeployFileWriteAt(t_output, &t_nt_header . OptionalHeader, t_optional_header_size, t_optional_header_offset);
 
 	// Next we overwrite our section headers array
 	if (t_success)
-		t_success = MCDeployFileWriteAt(t_output, t_section_headers, sizeof(IMAGE_SECTION_HEADER) * t_section_count, t_section_headers_offset);
+		t_success = OXTDeployFileWriteAt(t_output, t_section_headers, sizeof(IMAGE_SECTION_HEADER) * t_section_count, t_section_headers_offset);
 
 	// Finally write out the modified resources tree
 	if (t_success)
-		t_success = MCWindowsResourcesWrite(t_resources, t_resource_section_address, t_output, t_resource_section_offset, t_engine, t_resource_section_old_offset);
+		t_success = OXTWindowsResourcesWrite(t_resources, t_resource_section_address, t_output, t_resource_section_offset, t_engine, t_resource_section_old_offset);
 
-	MCWindowsResourcesFinalize(t_resources);
+	OXTWindowsResourcesFinalize(t_resources);
 
 	if (t_section_headers != NULL)
 		delete[] t_section_headers;
 
-	MCDeployFileClose(t_engine);
-	MCDeployFileClose(t_output);
+	OXTDeployFileClose(t_engine);
+	OXTDeployFileClose(t_output);
 
 	return t_success ? ES_NORMAL : ES_ERROR;
 }
 
-bool MCDeployWindowsPEHeaderOffset(MCDeployFileRef p_file, uint32_t &r_pe_offset)
+bool OXTDeployWindowsPEHeaderOffset(OXTDeployFileRef p_file, uint32_t &r_pe_offset)
 {
 	// Now check the first two bytes - these should be MZ
 	char t_buffer[4];
-	if (!MCDeployFileReadAt(p_file, t_buffer, 2, 0) ||
-		!MCMemoryEqual(t_buffer, "MZ", 2))
+	if (!OXTDeployFileReadAt(p_file, t_buffer, 2, 0) ||
+		!OXTMemoryEqual(t_buffer, "MZ", 2))
 	{
-		return MCDeployThrow(kMCDeployErrorWindowsBadDOSSignature);
+		return OXTDeployThrow(kOXTDeployErrorWindowsBadDOSSignature);
 	}
 
 	// Now read in the offset to the pe header - this resides at
 	// byte offset 60 (member e_lfanew in IMAGE_DOS_HEADER).
 	uint32_t t_offset;
-	if (!MCDeployFileReadAt(p_file, &t_offset, kPEAddressSize, kAddressToPEAddress))
+	if (!OXTDeployFileReadAt(p_file, &t_offset, kPEAddressSize, kAddressToPEAddress))
 	{
-		return MCDeployThrow(kMCDeployErrorWindowsBadDOSHeader);
+		return OXTDeployThrow(kOXTDeployErrorWindowsBadDOSHeader);
 	}
 
 	// Swap from non-network to host byte order
-	MCDeployByteSwap32(false, t_offset);
+	OXTDeployByteSwap32(false, t_offset);
 	r_pe_offset = t_offset;
 
 	return true;
 }
 
 // Do some basic validation on the NT header and return the file architecture
-bool MCDeployWindowsArchitecture(MCDeployFileRef p_file, uint32_t p_pe_offset, MCDeployArchitecture &r_platform)
+bool OXTDeployWindowsArchitecture(OXTDeployFileRef p_file, uint32_t p_pe_offset, OXTDeployArchitecture &r_platform)
 {
 	bool t_success;
 	t_success = true;
 
 	uint32_t t_length;
-	if (!MCDeployFileMeasure(p_file, t_length))
+	if (!OXTDeployFileMeasure(p_file, t_length))
 		return false;
 
 	// Confirm NT Signature at offset 
 	char t_buffer[4];
-	if (t_success && (!MCDeployFileReadAt(p_file, t_buffer, 4, p_pe_offset) ||
-		!MCMemoryEqual(t_buffer, "PE\0\0", 4)))
+	if (t_success && (!OXTDeployFileReadAt(p_file, t_buffer, 4, p_pe_offset) ||
+		!OXTMemoryEqual(t_buffer, "PE\0\0", 4)))
 	{
-		t_success = MCDeployThrow(kMCDeployErrorWindowsNoNTHeader);
+		t_success = OXTDeployThrow(kOXTDeployErrorWindowsNoNTHeader);
 	}
 
 	uint16_t t_magic;
-	if (t_success && !MCDeployFileReadAt(p_file, &t_magic, sizeof(uint16_t), p_pe_offset + kMagicOffset))
+	if (t_success && !OXTDeployFileReadAt(p_file, &t_magic, sizeof(uint16_t), p_pe_offset + kMagicOffset))
 	{
-		t_success = MCDeployThrow(kMCDeployErrorWindowsNoNTHeader);
+		t_success = OXTDeployThrow(kOXTDeployErrorWindowsNoNTHeader);
 	}
 
 	if (t_success)
@@ -2133,13 +2133,13 @@ bool MCDeployWindowsArchitecture(MCDeployFileRef p_file, uint32_t p_pe_offset, M
 		switch (t_magic)
 		{
 		case kHeaderMagic32:
-			r_platform = kMCDeployArchitecture_I386;
+			r_platform = kOXTDeployArchitecture_I386;
 			break;
 		case kHeaderMagic64:
-			r_platform = kMCDeployArchitecture_X86_64;
+			r_platform = kOXTDeployArchitecture_X86_64;
 			break;
 		default:
-			t_success = MCDeployThrow(kMCDeployErrorWindowsNoNTHeader);
+			t_success = OXTDeployThrow(kOXTDeployErrorWindowsNoNTHeader);
 			break;
 		}
 	}
@@ -2147,46 +2147,46 @@ bool MCDeployWindowsArchitecture(MCDeployFileRef p_file, uint32_t p_pe_offset, M
 	return t_success;
 }
 
-Exec_stat MCDeployToWindows(const MCDeployParameters& p_params)
+Exec_stat OXTDeployToWindows(const OXTDeployParameters& p_params)
 {
 	bool t_success = true;
 	
-	MCDeployFileRef t_engine;
+	OXTDeployFileRef t_engine;
 	t_engine = nullptr;
-	if (t_success && !MCDeployFileOpen(p_params.engine, kMCOpenFileModeRead, t_engine))
+	if (t_success && !OXTDeployFileOpen(p_params.engine, kOXTOpenFileModeRead, t_engine))
 	{
-		t_success = MCDeployThrow(kMCDeployErrorNoEngine);
+		t_success = OXTDeployThrow(kOXTDeployErrorNoEngine);
 	}
 
 	uint32_t t_pe_offset;
 	if (t_success)
 	{
-		t_success = MCDeployWindowsPEHeaderOffset(t_engine, t_pe_offset);
+		t_success = OXTDeployWindowsPEHeaderOffset(t_engine, t_pe_offset);
 	}
 
-	MCDeployArchitecture t_arch;
+	OXTDeployArchitecture t_arch;
 	if (t_success)
 	{
-		t_success = MCDeployWindowsArchitecture(t_engine, t_pe_offset, t_arch);
+		t_success = OXTDeployWindowsArchitecture(t_engine, t_pe_offset, t_arch);
 	}
 
 	if (t_engine != nullptr)
 	{
-		MCDeployFileClose(t_engine);
+		OXTDeployFileClose(t_engine);
 	}
 
 	if (t_success)
 	{
 		switch (t_arch)
 		{
-		case kMCDeployArchitecture_I386: {
-			return MCDeployToWindows<MCWindowsPE32Traits>(p_params);
+		case kOXTDeployArchitecture_I386: {
+			return OXTDeployToWindows<OXTWindowsPE32Traits>(p_params);
 		}
-		case kMCDeployArchitecture_X86_64: {
-			return MCDeployToWindows<MCWindowsPE64Traits>(p_params);
+		case kOXTDeployArchitecture_X86_64: {
+			return OXTDeployToWindows<OXTWindowsPE64Traits>(p_params);
 		}
 		default:
-			MCUnreachableReturn(ES_ERROR)
+			OXTUnreachableReturn(ES_ERROR)
 		}
 	}
 

@@ -53,7 +53,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // 2038 failed to convert, and from 2038 the clock itself overflows. The
 // conversions go through mctime64.h in 64 bits instead, which leaves every
 // date inside that range to the C library as before, and the clock is read
-// in 64 bits (MCS_unixnow). The 64-bit builds use the branch below.
+// in 64 bits (OXTS_unixnow). The 64-bit builds use the branch below.
 #include <time.h>
 #include "mctime64.h"
 #define sys_time_t int64_t
@@ -126,7 +126,7 @@ static sys_time_t sys_mktime(struct tm *x_tm)
 {
 	int64_t t;
 	struct tm t_tm = *x_tm;
-	if (!MCTime64::MkTime(t_tm, t, kSysTime64Min, kSysTime64Max))
+	if (!OXTTime64::MkTime(t_tm, t, kSysTime64Min, kSysTime64Max))
 		return -1;
 	*x_tm = t_tm;
 	return t;
@@ -141,7 +141,7 @@ static sys_time_t sys_timegm(struct tm *x_tm)
 {
 	int64_t t;
 	struct tm t_tm = *x_tm;
-	if (!MCTime64::TimeGm(t_tm, t))
+	if (!OXTTime64::TimeGm(t_tm, t))
 		return -1;
 	*x_tm = t_tm;
 	return t;
@@ -150,7 +150,7 @@ static sys_time_t sys_timegm(struct tm *x_tm)
 static struct tm *sys_gmtime(const sys_time_t *p_time)
 {
 	static struct tm s_tm;
-	if (!MCTime64::GmTime(*p_time, s_tm))
+	if (!OXTTime64::GmTime(*p_time, s_tm))
 		return NULL;
 	return &s_tm;
 }
@@ -158,7 +158,7 @@ static struct tm *sys_gmtime(const sys_time_t *p_time)
 static struct tm *sys_localtime(const sys_time_t *p_time)
 {
 	static struct tm s_tm;
-	if (!MCTime64::LocalTime(*p_time, s_tm, kSysTime64Min, kSysTime64Max))
+	if (!OXTTime64::LocalTime(*p_time, s_tm, kSysTime64Min, kSysTime64Max))
 		return NULL;
 	return &s_tm;
 }
@@ -187,7 +187,7 @@ static bool sys_now64(int64_t& r_seconds, int64_t& r_nanoseconds)
 	return true;
 }
 
-real8 MCS_unixnow(void)
+real8 OXTS_unixnow(void)
 {
 	int64_t t_seconds, t_nanoseconds;
 	if (!sys_now64(t_seconds, t_nanoseconds))
@@ -195,24 +195,24 @@ real8 MCS_unixnow(void)
 	return (real8)t_seconds + (real8)t_nanoseconds / 1000000000.0;
 }
 
-bool MCS_unixlocaltime(struct tm& r_tm)
+bool OXTS_unixlocaltime(struct tm& r_tm)
 {
 	int64_t t_seconds, t_nanoseconds;
 	if (!sys_now64(t_seconds, t_nanoseconds))
 		return false;
-	return MCTime64::LocalTime(t_seconds, r_tm, kSysTime64Min, kSysTime64Max);
+	return OXTTime64::LocalTime(t_seconds, r_tm, kSysTime64Min, kSysTime64Max);
 }
 
-#define sys_now() ((sys_time_t)MCS_unixnow())
+#define sys_now() ((sys_time_t)OXTS_unixnow())
 #elif defined(_LINUX_DESKTOP) || defined(_LINUX_SERVER)
-real8 MCS_unixnow(void)
+real8 OXTS_unixnow(void)
 {
 	struct timeval t_time;
 	gettimeofday(&t_time, NULL);
 	return t_time.tv_sec + (real8)t_time.tv_usec / 1000000.0;
 }
 
-bool MCS_unixlocaltime(struct tm& r_tm)
+bool OXTS_unixlocaltime(struct tm& r_tm)
 {
 	time_t t_now = time(NULL);
 	return localtime_r(&t_now, &r_tm) != NULL;
@@ -225,7 +225,7 @@ bool MCS_unixlocaltime(struct tm& r_tm)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void tm_to_datetime(bool p_local, const struct tm *p_tm, MCDateTime& r_datetime)
+static void tm_to_datetime(bool p_local, const struct tm *p_tm, OXTDateTime& r_datetime)
 {
 	r_datetime . year = 1900 + p_tm -> tm_year;
 	r_datetime . month = p_tm -> tm_mon + 1;
@@ -243,7 +243,7 @@ static void tm_to_datetime(bool p_local, const struct tm *p_tm, MCDateTime& r_da
 	
 }
 
-static void datetime_to_tm(bool p_local, const MCDateTime& p_datetime, struct tm& r_tm)
+static void datetime_to_tm(bool p_local, const OXTDateTime& p_datetime, struct tm& r_tm)
 {
 	r_tm . tm_year = p_datetime . year - 1900;
 	r_tm . tm_mon = p_datetime . month - 1;
@@ -259,7 +259,7 @@ static void datetime_to_tm(bool p_local, const MCDateTime& p_datetime, struct tm
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCS_getlocaldatetime(MCDateTime& r_datetime)
+void OXTS_getlocaldatetime(OXTDateTime& r_datetime)
 {
 	struct tm *tmp; 
 	sys_time_t t;
@@ -272,9 +272,9 @@ void MCS_getlocaldatetime(MCDateTime& r_datetime)
 }
 
 // OXT-Beyond: for "the microseconds" (osspec.h). The clock the engine's own
-// (MCS_time: dsklnx.cpp, mblandroidprocess.cpp, em-system.cpp) reads, so
+// (OXTS_time: dsklnx.cpp, mblandroidprocess.cpp, em-system.cpp) reads, so
 // that "the microseconds" and "the milliseconds" agree
-real8 MCS_microseconds(void)
+real8 OXTS_microseconds(void)
 {
 #if defined(SYS_TIME64)
 	int64_t t_seconds, t_nanoseconds;
@@ -287,7 +287,7 @@ real8 MCS_microseconds(void)
 	return t_time.tv_sec * 1000000.0 + t_time.tv_usec;
 }
 
-bool MCS_datetimetouniversal(MCDateTime& x_datetime)
+bool OXTS_datetimetouniversal(OXTDateTime& x_datetime)
 {
 	struct tm tm_local ;
 	datetime_to_tm( true, x_datetime, tm_local);
@@ -310,14 +310,14 @@ bool MCS_datetimetouniversal(MCDateTime& x_datetime)
 	return (true);
 }
 
-bool MCS_datetimetolocal(MCDateTime& x_datetime)
+bool OXTS_datetimetolocal(OXTDateTime& x_datetime)
 {
 	struct tm tmp;
 	datetime_to_tm(false, x_datetime, tmp);		// Adjust the datetime to tm format
 	
 	// MW-2008-03-15: [[ Bug 6075 ]] 'mktime' converts local time to seconds, but we need to convert universal
 	//   time to seconds. To do this we use the glibc function 'timegm'.
-	tmp . tm_wday = -1;								// (see MCS_datetimetouniversal)
+	tmp . tm_wday = -1;								// (see OXTS_datetimetouniversal)
 	sys_time_t t;
 	t = sys_timegm(&tmp);							// Convert the tm struct to time_t (number of seconds);
 	if (t == -1 && tmp . tm_wday == -1)
@@ -332,14 +332,14 @@ bool MCS_datetimetolocal(MCDateTime& x_datetime)
 	return ( true ); 
 }
 
-bool MCS_datetimetoseconds(const MCDateTime& x_datetime, double& r_seconds)
+bool OXTS_datetimetoseconds(const OXTDateTime& x_datetime, double& r_seconds)
 {
 	struct tm tmp;
 	datetime_to_tm(false, x_datetime, tmp);
 	
 	// MW-2008-03-15: [[ Bug 6075 ]] 'mktime' converts local time to seconds, but we need to convert universal
 	//   time to seconds. To do this we use the glibc function 'timegm'.
-	tmp . tm_wday = -1;		// (see MCS_datetimetouniversal)
+	tmp . tm_wday = -1;		// (see OXTS_datetimetouniversal)
 	sys_time_t t ;
 	t = sys_timegm(&tmp);
 	if ( t == -1 && tmp . tm_wday == -1 )
@@ -348,7 +348,7 @@ bool MCS_datetimetoseconds(const MCDateTime& x_datetime, double& r_seconds)
 	return True ;
 }
 
-bool MCS_secondstodatetime(double p_seconds, MCDateTime& r_datetime)
+bool OXTS_secondstodatetime(double p_seconds, OXTDateTime& r_datetime)
 {
 	// Beyond the years an int holds there is no date (and the cast would be
 	// undefined)

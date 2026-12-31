@@ -50,24 +50,24 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::expose()
+void OXTScreenDC::expose()
 {
 	MSG msg;
 	while (PeekMessageW(&msg, NULL, WM_PAINT, WM_PAINT, PM_REMOVE))
 		DispatchMessageW(&msg);
 }
 
-void MCScreenDC::addmessage(MCObject *optr, MCNameRef name, real8 time, MCParameter *params)
+void OXTScreenDC::addmessage(OXTObject *optr, OXTNameRef name, real8 time, OXTParameter *params)
 {
 	WaitForSingleObject(mutex, 1000);
-	MCUIDC::addmessage(optr, name, time, params);
+	OXTUIDC::addmessage(optr, name, time, params);
 	ReleaseMutex(mutex);
 	PostMessageA(invisiblehwnd, WM_USER, 0, 0);
 }
 
-Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
+Boolean OXTScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 {
-    MCDeletedObjectsEnterWait(dispatch);
+    OXTDeletedObjectsEnterWait(dispatch);
     
 	m_wait_depth++;
 	real8 curtime = clocktime();
@@ -85,7 +85,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		// Always handle notifications first.
 
 		// MW-2009-08-26: Handle any pending notifications
-		if (MCNotifyDispatch(dispatch == True))
+		if (OXTNotifyDispatch(dispatch == True))
         {
             if (anyevent)
                 break;
@@ -158,8 +158,8 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		if (waittime < 0.0)
 			waittime = 0.0;
 
-		MCModeQueueEvents();
-		if (MCEngineIsQuitting())
+		OXTModeQueueEvents();
+		if (OXTEngineIsQuitting())
 		{
 			abort = True;
 			break;
@@ -175,7 +175,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		                && PeekMessageW(&t_next, NULL, 0, 0, PM_NOREMOVE) && iswakeup(t_next);
 
 		Boolean t_done;
-		t_done = dispatch && MCEventQueueDispatch() ||
+		t_done = dispatch && OXTEventQueueDispatch() ||
 			handle(waittime, dispatch, anyevent, abort, reset) ||
 			donepending;
 
@@ -185,7 +185,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		if (t_done && anyevent || abort)
 			break;
 
-		if (MCEngineIsQuitting())
+		if (OXTEngineIsQuitting())
 		{
 			abort = True;
 			break;
@@ -193,7 +193,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		
 		// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 		//   any engine event handling methods need us to.
-		MCRedrawUpdateScreen();
+		OXTRedrawUpdateScreen();
 
 		curtime = clocktime();
 	}
@@ -202,22 +202,22 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 
 	// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 	//   any engine event handling methods need us to.
-	MCRedrawUpdateScreen();
+	OXTRedrawUpdateScreen();
 
-    MCDeletedObjectsLeaveWait(dispatch);
+    OXTDeletedObjectsLeaveWait(dispatch);
     
 	return abort;
 }
 
 // MW-2006-03-21: Bug 3408 - fix memory leak due to unused memory allocation
 // MW-2006-03-24: Bug 3408 - fix resource leak due to non-deletion of font
-uint1 MCScreenDC::fontnametocharset(MCStringRef p_font)
+uint1 OXTScreenDC::fontnametocharset(OXTStringRef p_font)
 {
 	HDC hdc = f_src_dc;
 	LOGFONTW logfont;
 	memset(&logfont, 0, sizeof(LOGFONTW));
 
-	MCAutoStringRefAsWString t_font_wstr;
+	OXTAutoStringRefAsWString t_font_wstr;
 	/* UNCHECKED */ t_font_wstr.Lock(p_font);
 
 	/* UNCHECKED */ StringCchCopyW(logfont.lfFaceName, LF_FACESIZE, *t_font_wstr);
@@ -226,7 +226,7 @@ uint1 MCScreenDC::fontnametocharset(MCStringRef p_font)
 	logfont.lfCharSet = DEFAULT_CHARSET;
 	HFONT newfont = CreateFontIndirectW(&logfont);
 	HFONT oldfont = (HFONT)SelectObject(hdc, newfont);
-	uint1 charset = MCU_wincharsettocharset(GetTextCharset(hdc));
+	uint1 charset = OXTU_wincharsettocharset(GetTextCharset(hdc));
 	SelectObject(hdc, oldfont);
 	DeleteObject(newfont);
 	return charset;

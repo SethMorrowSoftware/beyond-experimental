@@ -58,7 +58,7 @@ public:
 
 	~export_rtf_table_t(void)
 	{
-		MCMemoryDeleteArray(m_array);
+		OXTMemoryDeleteArray(m_array);
 	}
 
 	uint32_t count(void) const
@@ -73,7 +73,7 @@ public:
 			return;
 
 		if (m_count + 1 > m_capacity)
-			if (!MCMemoryResizeArray(m_capacity == 0 ? 16 : m_capacity * 2, m_array, m_capacity))
+			if (!OXTMemoryResizeArray(m_capacity == 0 ? 16 : m_capacity * 2, m_array, m_capacity))
 				return;
 
 		if (m_count - t_index > 0)
@@ -123,7 +123,7 @@ public:
 
 	~export_rtf_array_t(void)
 	{
-		MCMemoryDeleteArray(m_array);
+		OXTMemoryDeleteArray(m_array);
 	}
 
 	uint32_t count(void) const
@@ -134,7 +134,7 @@ public:
 	void append(T p_entry)
 	{
 		if (m_count + 1 > m_capacity)
-			if (!MCMemoryResizeArray(m_capacity == 0 ? 16 : m_capacity * 2, m_array, m_capacity))
+			if (!OXTMemoryResizeArray(m_capacity == 0 ? 16 : m_capacity * 2, m_array, m_capacity))
 				return;
 
 		m_array[m_count++] = p_entry;
@@ -172,15 +172,15 @@ struct export_rtf_char_style_t
 	bool complex_bold_on : 1;
 	int32_t complex_font_index;
 	int32_t complex_font_size;
-	MCStringRef link_text;
-	MCStringRef metadata;
+	OXTStringRef link_text;
+	OXTStringRef metadata;
 };
 
 // The rtf export context structure.
 struct export_rtf_t
 {
 	// The list of fonts that are in the font table.
-	export_rtf_table_t<MCNameRef> fonts;
+	export_rtf_table_t<OXTNameRef> fonts;
 	// The list of colors that are in the color table.
 	export_rtf_table_t<uint32_t> colors;
 	// The list of list styles that are in the list table.
@@ -189,7 +189,7 @@ struct export_rtf_t
 	// then the paragraph has no list styling).
 	export_rtf_array_t<uint32_t> list_ids;
 	// The buffer containing the output text.
-	MCStringRef m_text;
+	OXTStringRef m_text;
 
 	// The styles we inherit from the field (used for list labels).
 	export_rtf_char_style_t parent_style;
@@ -255,14 +255,14 @@ static void export_rtf_set_list_style_level(uint32_t& x_style, uint32_t p_depth,
 static bool export_rtf_process_list_style(uint32_t p_base_style, uint32_t p_list_style, uint32_t p_list_depth, uint32_t& r_new_style)
 {
 	// If this is a skip style, then do nothing.
-	if (p_list_style == kMCParagraphListStyleSkip)
+	if (p_list_style == kOXTParagraphListStyleSkip)
 	{
 		r_new_style = p_base_style;
 		return false;
 	}
 
 	// If this paragraph has no list style set, then that terminates the list.
-	if (p_list_style == kMCParagraphListStyleNone)
+	if (p_list_style == kOXTParagraphListStyleNone)
 	{
 		r_new_style = 0;
 
@@ -303,18 +303,18 @@ static bool export_rtf_process_list_style(uint32_t p_base_style, uint32_t p_list
 }
 
 // Accumulate all the tables needed to export the rtf.
-static bool export_rtf_build_tables(void *p_context, MCFieldExportEventType p_event_type, const MCFieldExportEventData& p_event_data)
+static bool export_rtf_build_tables(void *p_context, OXTFieldExportEventType p_event_type, const OXTFieldExportEventData& p_event_data)
 {
 	export_rtf_t& ctxt = *(export_rtf_t *)p_context;
 
-	if (p_event_type == kMCFieldExportEventNativeRun || p_event_type == kMCFieldExportEventUnicodeRun)
+	if (p_event_type == kOXTFieldExportEventNativeRun || p_event_type == kOXTFieldExportEventUnicodeRun)
 	{
 		ctxt . fonts . add(p_event_data . character_style . text_font);
 		ctxt . colors . add(p_event_data . character_style . text_color);
 		if (p_event_data . character_style . has_background_color)
 			ctxt . colors . add(p_event_data . character_style . background_color);
 	}
-	else if (p_event_type == kMCFieldExportEventBeginParagraph)
+	else if (p_event_type == kOXTFieldExportEventBeginParagraph)
 	{
 		ctxt . colors . add(p_event_data . paragraph_style . border_color);
 		if (p_event_data . paragraph_style . has_background_color)
@@ -325,7 +325,7 @@ static bool export_rtf_build_tables(void *p_context, MCFieldExportEventType p_ev
 			ctxt . lists . add(ctxt . list_style);
 		ctxt . list_style = t_new_list_style;
 
-		if (p_event_data . paragraph_style . list_style != kMCParagraphListStyleNone)
+		if (p_event_data . paragraph_style . list_style != kOXTParagraphListStyleNone)
 			ctxt . list_ids . append(ctxt . lists . count() + 1);
 		else
 			ctxt . list_ids . append(0);
@@ -336,7 +336,7 @@ static bool export_rtf_build_tables(void *p_context, MCFieldExportEventType p_ev
 
 // Emit a run of native text, taking care to encode appropriate chars
 // (in particular, line break - 0x0b).
-static void export_rtf_emit_native_text(MCStringRef& x_buffer, const uint8_t *p_chars, uint32_t p_char_count)
+static void export_rtf_emit_native_text(OXTStringRef& x_buffer, const uint8_t *p_chars, uint32_t p_char_count)
 {
 	for(;;)
 	{
@@ -352,7 +352,7 @@ static void export_rtf_emit_native_text(MCStringRef& x_buffer, const uint8_t *p_
 
 		if (t_end > 0)
 		{
-			/* UNCHECKED */ MCStringAppendFormat(x_buffer, "%.*s", t_end, p_chars);
+			/* UNCHECKED */ OXTStringAppendFormat(x_buffer, "%.*s", t_end, p_chars);
 			p_char_count -= t_end;
 			p_chars += t_end;
 		}
@@ -361,9 +361,9 @@ static void export_rtf_emit_native_text(MCStringRef& x_buffer, const uint8_t *p_
 			break;
 
 		if (*p_chars != 0x0b)
-			/* UNCHECKED */ MCStringAppendFormat(x_buffer, "\\'%02X", *p_chars);
+			/* UNCHECKED */ OXTStringAppendFormat(x_buffer, "\\'%02X", *p_chars);
 		else
-			/* UNCHECKED */ MCStringAppendFormat(x_buffer, "\\line ");
+			/* UNCHECKED */ OXTStringAppendFormat(x_buffer, "\\line ");
 		p_chars += 1;
 		p_char_count -= 1;
 	}
@@ -391,7 +391,7 @@ static void export_rtf_clear_char_style(export_rtf_char_style_t& x_style)
 }
 
 // Fetch an rtf char style from a field char style.
-static void export_rtf_fetch_char_style(export_rtf_t& ctxt, export_rtf_char_style_t& r_style, const MCFieldCharacterStyle& p_field_style)
+static void export_rtf_fetch_char_style(export_rtf_t& ctxt, export_rtf_char_style_t& r_style, const OXTFieldCharacterStyle& p_field_style)
 {
 	r_style . italic_on = (p_field_style . text_style & (FA_ITALIC | FA_OBLIQUE)) != 0;
 	r_style . bold_on = (p_field_style . text_style & FA_WEIGHT) == (FA_BOLD & FA_WEIGHT);
@@ -421,27 +421,27 @@ static void export_rtf_fetch_char_style(export_rtf_t& ctxt, export_rtf_char_styl
 }
 
 // Emit the changes in char style from old to new.
-static void export_rtf_emit_char_style_changes(MCStringRef p_buffer, export_rtf_char_style_t& p_old, export_rtf_char_style_t& p_new)
+static void export_rtf_emit_char_style_changes(OXTStringRef p_buffer, export_rtf_char_style_t& p_old, export_rtf_char_style_t& p_new)
 {
 	if (p_new . italic_on != p_old . italic_on)
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, p_new . italic_on ? "\\i " : "\\i0 ");
+		/* UNCHECKED */ OXTStringAppendFormat(p_buffer, p_new . italic_on ? "\\i " : "\\i0 ");
 	if (p_new . bold_on != p_old . bold_on)
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, p_new . bold_on ? "\\b " : "\\b0 ");
+		/* UNCHECKED */ OXTStringAppendFormat(p_buffer, p_new . bold_on ? "\\b " : "\\b0 ");
 	if (p_new . strike_on != p_old . strike_on)
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, p_new . strike_on ? "\\strike " : "\\strike0 ");
+		/* UNCHECKED */ OXTStringAppendFormat(p_buffer, p_new . strike_on ? "\\strike " : "\\strike0 ");
 	// MW-2012-03-13: [[ Bug ]] Incorrect tag used for underline - should be 'ul' not 'u'.
 	if (p_new . underline_on != p_old . underline_on)
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, p_new . underline_on ? "\\ul " : "\\ul0 ");
+		/* UNCHECKED */ OXTStringAppendFormat(p_buffer, p_new . underline_on ? "\\ul " : "\\ul0 ");
 	if (p_new . superscript_on != p_old . superscript_on || p_new . subscript_on != p_old . subscript_on)
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, p_new . subscript_on ? "\\sub " : (p_new . subscript_on ? "\\super " : "\\nosupersub "));
+		/* UNCHECKED */ OXTStringAppendFormat(p_buffer, p_new . subscript_on ? "\\sub " : (p_new . subscript_on ? "\\super " : "\\nosupersub "));
 	if (p_new . font_index != p_old . font_index)
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, "\\f%d ", p_new . font_index);
+		/* UNCHECKED */ OXTStringAppendFormat(p_buffer, "\\f%d ", p_new . font_index);
 	if (p_new . font_size != p_old . font_size)
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, "\\fs%d ", p_new . font_size);
+		/* UNCHECKED */ OXTStringAppendFormat(p_buffer, "\\fs%d ", p_new . font_size);
 	if (p_new . text_color_index != p_old . text_color_index)
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, "\\cf%d ", p_new . text_color_index + 1);
+		/* UNCHECKED */ OXTStringAppendFormat(p_buffer, "\\cf%d ", p_new . text_color_index + 1);
 	if (p_new . background_color_index != p_old . background_color_index && p_new . background_color_index != -1)
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, "\\cb%d\\chcbpat%d ", p_new . background_color_index + 1, p_new . background_color_index + 1);
+		/* UNCHECKED */ OXTStringAppendFormat(p_buffer, "\\cb%d\\chcbpat%d ", p_new . background_color_index + 1, p_new . background_color_index + 1);
 }
 
 // OXT-Beyond: whether RTF counts a character among those of a complex script: the scripts that
@@ -475,21 +475,21 @@ static bool export_rtf_is_complex(codepoint_t p_char)
 	return false;
 }
 
-static bool export_rtf_has_complex_text(MCStringRef p_text, MCRange p_range)
+static bool export_rtf_has_complex_text(OXTStringRef p_text, OXTRange p_range)
 {
-	if (MCStringIsNative(p_text))
+	if (OXTStringIsNative(p_text))
 		return false;
 
 	uindex_t t_end = p_range . offset + p_range . length;
 	for(uindex_t i = p_range . offset; i < t_end; i++)
 	{
-		codepoint_t t_char = MCStringGetCharAtIndex(p_text, i);
-		if (MCUnicodeCodepointIsHighSurrogate(t_char) && i + 1 < t_end)
+		codepoint_t t_char = OXTStringGetCharAtIndex(p_text, i);
+		if (OXTUnicodeCodepointIsHighSurrogate(t_char) && i + 1 < t_end)
 		{
-			codepoint_t t_low = MCStringGetCharAtIndex(p_text, i + 1);
-			if (MCUnicodeCodepointIsLowSurrogate(t_low))
+			codepoint_t t_low = OXTStringGetCharAtIndex(p_text, i + 1);
+			if (OXTUnicodeCodepointIsLowSurrogate(t_low))
 			{
-				t_char = MCUnicodeSurrogatesToCodepoint(t_char, t_low);
+				t_char = OXTUnicodeSurrogatesToCodepoint(t_char, t_low);
 				i++;
 			}
 		}
@@ -503,7 +503,7 @@ static bool export_rtf_has_complex_text(MCStringRef p_text, MCRange p_range)
 // one have \af, \afs, \ab and \ai after \rtlch, and LibreOffice showed such text in the font and
 // the size that it has for text without any. (WordPad goes by the others for every character. The
 // \ltrch is there because \rtlch also says that the text goes from right to left.)
-static void export_rtf_emit_complex_style_changes(MCStringRef p_buffer, export_rtf_char_style_t& x_style)
+static void export_rtf_emit_complex_style_changes(OXTStringRef p_buffer, export_rtf_char_style_t& x_style)
 {
 	if (x_style . complex_italic_on == x_style . italic_on &&
 		x_style . complex_bold_on == x_style . bold_on &&
@@ -511,16 +511,16 @@ static void export_rtf_emit_complex_style_changes(MCStringRef p_buffer, export_r
 		x_style . complex_font_size == x_style . font_size)
 		return;
 
-	/* UNCHECKED */ MCStringAppendFormat(p_buffer, "\\rtlch");
+	/* UNCHECKED */ OXTStringAppendFormat(p_buffer, "\\rtlch");
 	if (x_style . complex_italic_on != x_style . italic_on)
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, x_style . italic_on ? "\\ai" : "\\ai0");
+		/* UNCHECKED */ OXTStringAppendFormat(p_buffer, x_style . italic_on ? "\\ai" : "\\ai0");
 	if (x_style . complex_bold_on != x_style . bold_on)
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, x_style . bold_on ? "\\ab" : "\\ab0");
+		/* UNCHECKED */ OXTStringAppendFormat(p_buffer, x_style . bold_on ? "\\ab" : "\\ab0");
 	if (x_style . complex_font_index != x_style . font_index)
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, "\\af%d", x_style . font_index);
+		/* UNCHECKED */ OXTStringAppendFormat(p_buffer, "\\af%d", x_style . font_index);
 	if (x_style . complex_font_size != x_style . font_size)
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, "\\afs%d", x_style . font_size);
-	/* UNCHECKED */ MCStringAppendFormat(p_buffer, "\\ltrch ");
+		/* UNCHECKED */ OXTStringAppendFormat(p_buffer, "\\afs%d", x_style . font_size);
+	/* UNCHECKED */ OXTStringAppendFormat(p_buffer, "\\ltrch ");
 
 	x_style . complex_italic_on = x_style . italic_on;
 	x_style . complex_bold_on = x_style . bold_on;
@@ -535,13 +535,13 @@ static void close_open_styles(export_rtf_t& ctxt)
     while(ctxt . style_index > 0)
     {
         if (ctxt . styles[ctxt . style_index - 1] . metadata != ctxt . styles[ctxt.style_index] . metadata)
-            /* UNCHECKED */ MCStringAppend(ctxt . m_text, MCSTR("}}"));
+            /* UNCHECKED */ OXTStringAppend(ctxt . m_text, OXTSTR("}}"));
         
         if (ctxt . styles[ctxt . style_index - 1] . link_text != ctxt . styles[ctxt.style_index] . link_text)
-            /* UNCHECKED */ MCStringAppend(ctxt . m_text, MCSTR("}}"));
+            /* UNCHECKED */ OXTStringAppend(ctxt . m_text, OXTSTR("}}"));
         
         if (ctxt . styles[ctxt . style_index - 1] . background_color_index != ctxt . styles[ctxt.style_index] . background_color_index)
-            /* UNCHECKED */ MCStringAppend(ctxt . m_text, MCSTR("}"));
+            /* UNCHECKED */ OXTStringAppend(ctxt . m_text, OXTSTR("}"));
         
         ctxt . style_index -= 1;
     }
@@ -549,42 +549,42 @@ static void close_open_styles(export_rtf_t& ctxt)
 
 // Emit the paragraph content. This is the second pass of rtf generation, the
 // first pass constructs the necessary tables.
-static bool export_rtf_emit_paragraphs(void *p_context, MCFieldExportEventType p_event_type, const MCFieldExportEventData& p_event_data)
+static bool export_rtf_emit_paragraphs(void *p_context, OXTFieldExportEventType p_event_type, const OXTFieldExportEventData& p_event_data)
 {
 	export_rtf_t& ctxt = *(export_rtf_t *)p_context;
 
 	// If this is the first paragraph, then emit the tables first.
-	if (p_event_type == kMCFieldExportEventBeginParagraph && p_event_data . is_first_paragraph)
+	if (p_event_type == kOXTFieldExportEventBeginParagraph && p_event_data . is_first_paragraph)
 	{
 		// Output the inital info.
-		/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "{\\rtf1" EXPORT_RTF_PLATFORM_TAG " ");
+		/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "{\\rtf1" EXPORT_RTF_PLATFORM_TAG " ");
 		
 		// Output the font table.
 		if (ctxt . fonts . count() > 0)
 		{
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "{\\fonttbl");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "{\\fonttbl");
 			for(uint32_t i = 0; i < ctxt . fonts . count(); i++)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "{\\f%d\\fnil \\fcharset" EXPORT_RTF_PLATFORM_CHARSET " %@;}", i, MCNameGetString(ctxt.fonts[i]));
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "}\n");
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "{\\f%d\\fnil \\fcharset" EXPORT_RTF_PLATFORM_CHARSET " %@;}", i, OXTNameGetString(ctxt.fonts[i]));
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "}\n");
 		}
 		
 		// Output the color table.
 		if (ctxt . colors . count() > 0)
 		{
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "{\\colortbl;");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "{\\colortbl;");
 			for(uint32_t i = 0; i < ctxt . colors . count(); i++)
             {
-                // SN-2015-11-19: [[ Bug 16451 ]] MCscreen knows better than
+                // SN-2015-11-19: [[ Bug 16451 ]] OXTscreen knows better than
                 // us how to unpack a colour pixel.
-                MCColor t_color;
-				MCColorSetPixel(t_color, ctxt . colors[i]);
-                /* UNCHECKED */ MCStringAppendFormat(ctxt.m_text,
+                OXTColor t_color;
+				OXTColorSetPixel(t_color, ctxt . colors[i]);
+                /* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text,
                                                      "\\red%d\\green%d\\blue%d;",
-                                                     MCClamp(t_color.red >> 8, 0, 255),
-                                                     MCClamp(t_color.green >> 8, 0, 255),
-                                                     MCClamp(t_color.blue >> 8, 0, 255));
+                                                     OXTClamp(t_color.red >> 8, 0, 255),
+                                                     OXTClamp(t_color.green >> 8, 0, 255),
+                                                     OXTClamp(t_color.blue >> 8, 0, 255));
             }
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "}\n");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "}\n");
 		}
 		
 		// Output the list table.
@@ -593,30 +593,30 @@ static bool export_rtf_emit_paragraphs(void *p_context, MCFieldExportEventType p
 			// Fetch the char rtf styles that are inherited (for listtext labels).
 			export_rtf_fetch_char_style(ctxt, ctxt . parent_style, p_event_data . character_style);
 			
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "{\\*\\listtable");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "{\\*\\listtable");
 			for(uint32_t i = 0; i < ctxt . lists . count(); i++)
 			{
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "{\\list\n");
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "{\\list\n");
 				for(uint32_t j = 0; j < export_rtf_get_list_style_depth(ctxt . lists[i]); j++)
 				{
 					uint32_t t_list_style;
 					t_list_style = export_rtf_get_list_style_level(ctxt . lists[i], j);
-					if (t_list_style < kMCParagraphListStyleNumeric)
+					if (t_list_style < kOXTParagraphListStyleNumeric)
 					{
 						int32_t t_char;
 						const char *t_marker;
-						if (t_list_style == kMCParagraphListStyleDisc)
+						if (t_list_style == kOXTParagraphListStyleDisc)
 							t_char = 0x2022, t_marker = "disc";
-						else if (t_list_style == kMCParagraphListStyleSquare)
+						else if (t_list_style == kOXTParagraphListStyleSquare)
 							t_char = 0x25AA, t_marker = "square";
-						else if (t_list_style == kMCParagraphListStyleCircle)
+						else if (t_list_style == kOXTParagraphListStyleCircle)
 							t_char = 0x25E6, t_marker = "circle";
-                        else // kMCParagraphListStyleNone
+                        else // kOXTParagraphListStyleNone
                         {
-                            MCAssert(t_list_style == kMCParagraphListStyleNone);
+                            OXTAssert(t_list_style == kOXTParagraphListStyleNone);
                             return false;
                         }
-						/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "{\\listlevel\\levelnfc23\\leveljc0\\levelstartat1\\levelfollow0{\\*\\levelmarker \\{%s\\}}{\\leveltext\\'01\\u%d.;}{\\levelnumbers;}",
+						/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "{\\listlevel\\levelnfc23\\leveljc0\\levelstartat1\\levelfollow0{\\*\\levelmarker \\{%s\\}}{\\leveltext\\'01\\u%d.;}{\\levelnumbers;}",
 													t_marker, t_char);
 					}
 					else
@@ -624,45 +624,45 @@ static bool export_rtf_emit_paragraphs(void *p_context, MCFieldExportEventType p
 						int32_t t_type;
 						switch(t_list_style)
 						{
-							case kMCParagraphListStyleNumeric: t_type = 0; break;
-							case kMCParagraphListStyleLowerCase: t_type = 4; break;
-							case kMCParagraphListStyleUpperCase: t_type = 3; break;
-							case kMCParagraphListStyleLowerRoman: t_type = 2; break;
-							case kMCParagraphListStyleUpperRoman: t_type = 1; break;
+							case kOXTParagraphListStyleNumeric: t_type = 0; break;
+							case kOXTParagraphListStyleLowerCase: t_type = 4; break;
+							case kOXTParagraphListStyleUpperCase: t_type = 3; break;
+							case kOXTParagraphListStyleLowerRoman: t_type = 2; break;
+							case kOXTParagraphListStyleUpperRoman: t_type = 1; break;
 						}
-						/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "{\\listlevel\\levelnfc%d\\leveljc0\\levelstartat1\\levelfollow0{\\leveltext\'02\'0%d.;}{\\levelnumbers\'01;}", t_type, j);
+						/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "{\\listlevel\\levelnfc%d\\leveljc0\\levelstartat1\\levelfollow0{\\leveltext\'02\'0%d.;}{\\levelnumbers\'01;}", t_type, j);
 					}
 					
 					export_rtf_emit_char_style_changes(ctxt.m_text, ctxt . styles[0], ctxt . parent_style);
 					
-					/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "}\n");
+					/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "}\n");
 				}
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\listid%d}\n", i + 1);
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\listid%d}\n", i + 1);
 			}
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "}\n");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "}\n");
 		
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "{\\*\\listoverridetable");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "{\\*\\listoverridetable");
 			for(uint32_t i = 0; i < ctxt . lists . count(); i++)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "{\\listoverride\\listid%d\\listoverridecount0\\ls%d}\n",
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "{\\listoverride\\listid%d\\listoverridecount0\\ls%d}\n",
 													 i + 1, i + 1);
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "}\n");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "}\n");
 		}		
 	}
 	
-	if (p_event_type == kMCFieldExportEventBeginParagraph)
+	if (p_event_type == kOXTFieldExportEventBeginParagraph)
 	{
 		// If we aren't on the first paragraph, then emit a paragraph separator.
 		if (!p_event_data . is_first_paragraph)
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\par ");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\par ");
 
 		// Clear all the paragraph properties.
-		/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\pard ");
+		/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\pard ");
 		
 		// If we have paragraph metadata set, then emit that field.
 		if (p_event_data . paragraph_style . has_metadata)
 		{
 			// TODO: paragraph metadata roundtrip - this clause breaks things at the moment :(
-			//ctxt . buffer . appendtextf("{{\\field{\\*\\fldinst LCLINEMETADATA \"%s\"}}", MCNameGetCString(p_event_data . paragraph_style . metadata));
+			//ctxt . buffer . appendtextf("{{\\field{\\*\\fldinst LCLINEMETADATA \"%s\"}}", OXTNameGetCString(p_event_data . paragraph_style . metadata));
 			//ctxt . has_metadata = true;
 			// MW-2014-03-12: [[ Bug 11769 ]] We haven't emitted any metadata (as it doesn't work right yet) so
 			//   best not to emit an end brace!
@@ -674,12 +674,12 @@ static bool export_rtf_emit_paragraphs(void *p_context, MCFieldExportEventType p
 		// If we have a background color set, then emit a 'cbpat' control. Note that
 		// putting this control later on breaks in openoffice :(
 		if (p_event_data . paragraph_style . has_background_color)
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\cbpat%d ", ctxt.colors.lookup(p_event_data.paragraph_style.background_color) + 1);
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\cbpat%d ", ctxt.colors.lookup(p_event_data.paragraph_style.background_color) + 1);
 		
 		// If we have a border set, then emit the border controls.
 		if (p_event_data . paragraph_style . border_width != 0)
 		{
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\box\\brdrw%d\\brdrcf%d\\brdsp%d ",
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\box\\brdrw%d\\brdrcf%d\\brdsp%d ",
 											pixels_to_twips(p_event_data . paragraph_style . border_width),
 											ctxt . colors . lookup(p_event_data . paragraph_style . border_color) + 1,
 											pixels_to_twips(p_event_data . paragraph_style . padding));
@@ -690,7 +690,7 @@ static bool export_rtf_emit_paragraphs(void *p_context, MCFieldExportEventType p
 		int32_t t_left_indent, t_first_indent;
 		t_left_indent = 0;
 		t_first_indent = 0;
-		if (p_event_data . paragraph_style . list_style == kMCParagraphListStyleNone)
+		if (p_event_data . paragraph_style . list_style == kOXTParagraphListStyleNone)
 		{
 			// If no list style, then just use the (effective) settings.
 			t_left_indent = p_event_data . paragraph_style . left_indent;
@@ -703,37 +703,37 @@ static bool export_rtf_emit_paragraphs(void *p_context, MCFieldExportEventType p
 				// If there is a list indent, then left indent is a multiple of it (based on
 				// depth).
 				t_left_indent = p_event_data . paragraph_style . left_indent + (p_event_data . paragraph_style . list_depth + 1) * p_event_data . paragraph_style . list_indent;
-				t_first_indent = -(signed)MCAbs(p_event_data . paragraph_style . list_indent);
+				t_first_indent = -(signed)OXTAbs(p_event_data . paragraph_style . list_indent);
 			}
 			else
 			{
 				// Otherwise, the user has overriden things, so use left / first indent
 				// directly.
 				t_left_indent = p_event_data . paragraph_style . left_indent;
-				t_first_indent = -(signed)MCAbs(p_event_data . paragraph_style . first_indent);
+				t_first_indent = -(signed)OXTAbs(p_event_data . paragraph_style . first_indent);
 			}
 		}
 		
 		// Emit the controls for first / left / right indent.
 		if (t_first_indent != 0)
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\fi%d ", pixels_to_twips(t_first_indent));
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\fi%d ", pixels_to_twips(t_first_indent));
 		if (t_left_indent != 0)
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\li%d ", pixels_to_twips(t_left_indent));
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\li%d ", pixels_to_twips(t_left_indent));
 		if (p_event_data . paragraph_style . right_indent != 0)
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\ri%d ", pixels_to_twips(p_event_data.paragraph_style.right_indent));
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\ri%d ", pixels_to_twips(p_event_data.paragraph_style.right_indent));
 		
 		// If we have a list style assigned to this paragraph, then process it.
 		if (ctxt . list_ids[ctxt . paragraph_index] != 0)
 		{
 			// Emit a tab-stop at the text indent level.
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\tx%d", pixels_to_twips(-t_first_indent));
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\tx%d", pixels_to_twips(-t_first_indent));
 			
 			// Emit the level and list style controls.
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\ls%d", ctxt.list_ids[ctxt.paragraph_index]);
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\ilvl%d", MCMin(p_event_data.paragraph_style.list_depth, 8U));
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\ls%d", ctxt.list_ids[ctxt.paragraph_index]);
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\ilvl%d", OXTMin(p_event_data.paragraph_style.list_depth, 8U));
 			
 			// Emit the tag prefix and styling.
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "{\\listtext\\tab");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "{\\listtext\\tab");
 			export_rtf_emit_char_style_changes(ctxt.m_text, ctxt . styles[ctxt . style_index], ctxt . parent_style);
 			
 			// Now fetch the list style of the current paragraph and output the
@@ -742,35 +742,35 @@ static bool export_rtf_emit_paragraphs(void *p_context, MCFieldExportEventType p
 			t_list_style = p_event_data . paragraph_style . list_style;
 			switch(t_list_style)
 			{
-			case kMCParagraphListStyleDisc:
-			case kMCParagraphListStyleCircle:
-			case kMCParagraphListStyleSquare:
+			case kOXTParagraphListStyleDisc:
+			case kOXTParagraphListStyleCircle:
+			case kOXTParagraphListStyleSquare:
 			{
 				// Emit the correct bullet char in the 'listtext' section.
 				uint32_t t_char;
-				t_char = (t_list_style == kMCParagraphListStyleDisc ? 0x2022 : (t_list_style == kMCParagraphListStyleCircle ? 0x25E6 : 0x25AA));
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\u%d.\\tab}", t_char);			
+				t_char = (t_list_style == kOXTParagraphListStyleDisc ? 0x2022 : (t_list_style == kOXTParagraphListStyleCircle ? 0x25E6 : 0x25AA));
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\u%d.\\tab}", t_char);			
 			}
 			break;
-			case kMCParagraphListStyleNumeric:
-			case kMCParagraphListStyleUpperRoman:
-			case kMCParagraphListStyleLowerRoman:
-			case kMCParagraphListStyleUpperCase:
-			case kMCParagraphListStyleLowerCase:
+			case kOXTParagraphListStyleNumeric:
+			case kOXTParagraphListStyleUpperRoman:
+			case kOXTParagraphListStyleLowerRoman:
+			case kOXTParagraphListStyleUpperCase:
+			case kOXTParagraphListStyleLowerCase:
 			{
 				// Format the label using the paragraph number supplied by the export process
 				// and emit it in the 'listtext' section.
 				char t_label_buffer[PG_MAX_INDEX_SIZE];
 				const char *t_label_string;
 				uint32_t t_label_length;
-				MCParagraph::formatliststyleindex(t_list_style, p_event_data . paragraph_number, t_label_buffer, t_label_string, t_label_length);
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " %.*s\\tab}", t_label_length, t_label_string);
+				OXTParagraph::formatliststyleindex(t_list_style, p_event_data . paragraph_number, t_label_buffer, t_label_string, t_label_length);
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " %.*s\\tab}", t_label_length, t_label_string);
 			}
 			break;
-			case kMCParagraphListStyleSkip:
+			case kOXTParagraphListStyleSkip:
 				// Just emit a tab in the listtext section. This causes the paragraph to be
 				// aligned after an (invisible) number.
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\tab}");
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\tab}");
 				break;
 			}
 		}
@@ -778,39 +778,39 @@ static bool export_rtf_emit_paragraphs(void *p_context, MCFieldExportEventType p
 		// Emit the appropriate alignment tag.
 		switch(p_event_data . paragraph_style . text_align)
 		{
-		case kMCParagraphTextAlignLeft:
-		case kMCParagraphTextAlignJustify:
+		case kOXTParagraphTextAlignLeft:
+		case kOXTParagraphTextAlignJustify:
 			break;
-		case kMCParagraphTextAlignRight:
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\qr ");
+		case kOXTParagraphTextAlignRight:
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\qr ");
 			break;
-		case kMCParagraphTextAlignCenter:
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\qc ");
+		case kOXTParagraphTextAlignCenter:
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\qc ");
 			break;
 		}
 
 		// Emit the spacing above and below controls.
 		// NOTE: \sa is "space after" and \sb "space before" (opposite of "above" and "below")
 		if (p_event_data . paragraph_style . space_above != 0)
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\sb%d ", pixels_to_twips(p_event_data.paragraph_style.space_above));
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\sb%d ", pixels_to_twips(p_event_data.paragraph_style.space_above));
 		if (p_event_data . paragraph_style . space_below != 0)
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\sa%d ", pixels_to_twips(p_event_data.paragraph_style.space_below));
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\sa%d ", pixels_to_twips(p_event_data.paragraph_style.space_below));
 
 		// Increment the paragraph index.
 		ctxt . paragraph_index += 1;
 	}
-	else if (p_event_type == kMCFieldExportEventEndParagraph)
+	else if (p_event_type == kOXTFieldExportEventEndParagraph)
 	{
         close_open_styles(ctxt);
 		
 		if (ctxt . has_metadata)
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "}");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "}");
 
 		// For neatness, emit a newline after each paragraph.
 		if (!p_event_data . is_last_paragraph)
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\n");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\n");
 	}
-	else if (p_event_type == kMCFieldExportEventNativeRun || p_event_type == kMCFieldExportEventUnicodeRun)
+	else if (p_event_type == kOXTFieldExportEventNativeRun || p_event_type == kOXTFieldExportEventUnicodeRun)
 	{
 		// Fetch the new (basic) textstyles - these are ones which can be turned on and off
 		// with tags.
@@ -833,7 +833,7 @@ static bool export_rtf_emit_paragraphs(void *p_context, MCFieldExportEventType p
         {
 			if (t_new_style . link_text != nil)
 			{
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text,
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text,
 													 "{\\field{\\*\\fldinst %s \"%@\"}{\\fldrslt ",
 													 t_new_style . link_on ? "HYPERLINK" : "LCANCHOR",
 													 t_new_style . link_text);
@@ -848,7 +848,7 @@ static bool export_rtf_emit_paragraphs(void *p_context, MCFieldExportEventType p
 		{
 			if (t_new_style . metadata != nil)
 			{
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, 
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, 
 													 "{\\field{\\*\\fldinst LCMETADATA \"%@\"}{\\fldrslt ", 
 													 t_new_style . metadata);
 				ctxt . styles[ctxt . style_index + 1] = ctxt . styles[ctxt . style_index];
@@ -862,7 +862,7 @@ static bool export_rtf_emit_paragraphs(void *p_context, MCFieldExportEventType p
 		{
             if (t_new_style . background_color_index != -1)
 			{
-                /* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "{");
+                /* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "{");
 				ctxt . styles[ctxt . style_index + 1] = ctxt . styles[ctxt . style_index];
 				ctxt . style_index += 1;
 			}
@@ -879,15 +879,15 @@ static bool export_rtf_emit_paragraphs(void *p_context, MCFieldExportEventType p
 		ctxt . styles[ctxt . style_index] = t_new_style;
 
 		// Now emit the text, if native its easy, otherwise we must process.
-		if (MCStringIsNative(p_event_data.m_text))
+		if (OXTStringIsNative(p_event_data.m_text))
 			export_rtf_emit_native_text(ctxt.m_text,
-										MCStringGetNativeCharPtr(p_event_data.m_text) + p_event_data.m_range.offset, 
+										OXTStringGetNativeCharPtr(p_event_data.m_text) + p_event_data.m_range.offset, 
 										p_event_data.m_range.length);
 		else
 		{
 			const unichar_t *t_chars;
 			uint32_t t_char_count;
-			t_chars = MCStringGetCharPtr(p_event_data.m_text) + p_event_data.m_range.offset;
+			t_chars = OXTStringGetCharPtr(p_event_data.m_text) + p_event_data.m_range.offset;
 			t_char_count = p_event_data.m_range.length;
 
 			// A temporary buffer to store any native converted text in.
@@ -904,13 +904,13 @@ static bool export_rtf_emit_paragraphs(void *p_context, MCFieldExportEventType p
 				// the number of unicode chars consumed in 'used', and the number of native
 				// chars created in made.
 				uint32_t t_made, t_used;
-				MCTextRunnify(t_chars, t_char_count, t_native_text, t_used, t_made);
+				OXTTextRunnify(t_chars, t_char_count, t_native_text, t_used, t_made);
 
 				// If made is 0 then we have 'used' unicode chars to emit; otherwise we
 				// have 'made' native chars to emit.
 				if (t_made == 0)
 					for(uint32_t i = 0; i < t_used; i++)
-						/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\\u%d?", t_chars[i]);
+						/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\\u%d?", t_chars[i]);
 				else
 					export_rtf_emit_native_text(ctxt.m_text, t_native_text, t_made);
 			
@@ -928,24 +928,24 @@ static bool export_rtf_emit_paragraphs(void *p_context, MCFieldExportEventType p
 }
 
 // MW-2012-02-29: [[ FieldExport ]] New RTF export method.
-bool MCField::exportasrtftext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, MCStringRef &r_string)
+bool OXTField::exportasrtftext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, OXTStringRef &r_string)
 {
 	return exportasrtftext(resolveparagraphs(p_part_id), p_start_index, p_finish_index, r_string);
 }
 
-/* UNSAFE */ bool MCField::exportasrtftext(MCParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, MCStringRef &r_string)
+/* UNSAFE */ bool OXTField::exportasrtftext(OXTParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, OXTStringRef &r_string)
 {
 	export_rtf_t ctxt;
 	
 	// Create the text buffer
-	/* UNCHECKED */ MCStringCreateMutable(0, ctxt.m_text);
+	/* UNCHECKED */ OXTStringCreateMutable(0, ctxt.m_text);
 
 	// Reset the list-style info.
 	ctxt . list_style = 0;
 
 	// Execute the first pass which collects all the data that's needed in the header - the font table,
 	// color table and list table.
-	doexport(kMCFieldExportParagraphs | kMCFieldExportRuns | kMCFieldExportParagraphStyles | kMCFieldExportCharacterStyles | kMCFieldExportFlattenStyles, p_paragraphs, p_start_index, p_finish_index, export_rtf_build_tables, &ctxt);
+	doexport(kOXTFieldExportParagraphs | kOXTFieldExportRuns | kOXTFieldExportParagraphStyles | kOXTFieldExportCharacterStyles | kOXTFieldExportFlattenStyles, p_paragraphs, p_start_index, p_finish_index, export_rtf_build_tables, &ctxt);
 
 	// Add the final list style, if any.
 	if (ctxt . list_style != 0)
@@ -959,15 +959,15 @@ bool MCField::exportasrtftext(uint32_t p_part_id, int32_t p_start_index, int32_t
 	ctxt . paragraph_index = 0;
 
 	// Now execute the second pass which generates all the paragraph content.
-	doexport(kMCFieldExportParagraphs | kMCFieldExportRuns | kMCFieldExportParagraphStyles | kMCFieldExportCharacterStyles | kMCFieldExportFlattenStyles | kMCFieldExportNumbering, p_paragraphs, p_start_index, p_finish_index, export_rtf_emit_paragraphs, &ctxt);
+	doexport(kOXTFieldExportParagraphs | kOXTFieldExportRuns | kOXTFieldExportParagraphStyles | kOXTFieldExportCharacterStyles | kOXTFieldExportFlattenStyles | kOXTFieldExportNumbering, p_paragraphs, p_start_index, p_finish_index, export_rtf_emit_paragraphs, &ctxt);
 
 	// Output the final info.
-	/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\n}");
+	/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\n}");
 
 	// Return the buffer.
-	if (!MCStringCopyAndRelease(ctxt.m_text, r_string))
+	if (!OXTStringCopyAndRelease(ctxt.m_text, r_string))
     {
-        MCValueRelease(ctxt . m_text);
+        OXTValueRelease(ctxt . m_text);
         return false;
     }
     

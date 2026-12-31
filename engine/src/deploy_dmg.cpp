@@ -415,30 +415,30 @@ enum
 
 static void swap_device_header(DeviceHeader& x)
 {
-	MCDeployByteSwapRecord(true, "sslsslslss", &x, sizeof(x));
+	OXTDeployByteSwapRecord(true, "sslsslslss", &x, sizeof(x));
 }
 
 static void swap_device_partition(DevicePartition& x)
 {
-	MCDeployByteSwapRecord(true, "sslll", &x, 16);
-	MCDeployByteSwapRecord(true, "llllllllll", &x . pmLgDataStart, 40);
+	OXTDeployByteSwapRecord(true, "sslll", &x, 16);
+	OXTDeployByteSwapRecord(true, "llllllllll", &x . pmLgDataStart, 40);
 }
 
 static void swap_hfsplus_volume_header(HFSPlusVolumeHeader& x)
 {
-	MCDeployByteSwapRecord(true, "sslllllllllllllllllqllllllq", &x, sizeof(x));
+	OXTDeployByteSwapRecord(true, "sslllllllllllllllllqllllllq", &x, sizeof(x));
 	for(uint32_t i = 0; i < 5; i++)
-		MCDeployByteSwapRecord(true, "qllllllllllllllllll", &x . specialFiles[i], sizeof(HFSPlusForkData));
+		OXTDeployByteSwapRecord(true, "qllllllllllllllllll", &x . specialFiles[i], sizeof(HFSPlusForkData));
 }
 
 static void swap_bt_node_descriptor(BTNodeDescriptor& x)
 {
-	MCDeployByteSwapRecord(true, "llbbss", &x, sizeof(x));
+	OXTDeployByteSwapRecord(true, "llbbss", &x, sizeof(x));
 }
 
 static void swap_bt_header_rec(BTHeaderRec& x)
 {
-	MCDeployByteSwapRecord(true, "sllllssllslbbll", &x, sizeof(x));
+	OXTDeployByteSwapRecord(true, "sllllssllslbbll", &x, sizeof(x));
 }
 
 static void swap_hfs_unistr(HFSUniStr255& dst, const HFSUniStr255& src)
@@ -450,12 +450,12 @@ static void swap_hfs_unistr(HFSUniStr255& dst, const HFSUniStr255& src)
 
 static void swap_hfsplus_catalog_folder(HFSPlusCatalogFolder& x)
 {
-	MCDeployByteSwapRecord(true, "sslllllll llbbsl ssssssss sslssl ll", &x, sizeof(x));
+	OXTDeployByteSwapRecord(true, "sslllllll llbbsl ssssssss sslssl ll", &x, sizeof(x));
 }
 
 static void swap_hfsplus_catalog_file(HFSPlusCatalogFile& x)
 {
-	MCDeployByteSwapRecord(true, "sslllllll llbbsl llssss ssssssl ll qllllllllllllllllll qllllllllllllllllll", &x, sizeof(x));
+	OXTDeployByteSwapRecord(true, "sslllllll llbbsl llssss ssssssl ll qllllllllllllllllll qllllllllllllllllll", &x, sizeof(x));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -564,13 +564,13 @@ static bool dmg_btree_build_level(DmgBTree *self, uint32_t p_level, DmgBTreeReco
 		// one.
 		if (t_node_space < p_records[i] . size + sizeof(uint16_t))
 		{
-			if (!MCMemoryReallocate(self -> nodes, (self -> node_count + 1) * sizeof(void *), self -> nodes))
+			if (!OXTMemoryReallocate(self -> nodes, (self -> node_count + 1) * sizeof(void *), self -> nodes))
 				return false;
-			if (!MCMemoryAllocate(self -> node_size, self -> nodes[self -> node_count]))
+			if (!OXTMemoryAllocate(self -> node_size, self -> nodes[self -> node_count]))
 				return false;
 
 			// Make sure the node starts out completely empty
-			MCMemoryClear(self -> nodes[self -> node_count], self -> node_size);
+			OXTMemoryClear(self -> nodes[self -> node_count], self -> node_size);
 
 			// Link in the node we are about to create, and swap the
 			// node descriptor record.
@@ -604,7 +604,7 @@ static bool dmg_btree_build_level(DmgBTree *self, uint32_t p_level, DmgBTreeReco
 		t_node -> numRecords += 1;
 
 		// Copy in the record data at the appropriate place
-		MCMemoryCopy((uint8_t *)t_node + t_node_offset, p_records[i] . data, p_records[i] . size);
+		OXTMemoryCopy((uint8_t *)t_node + t_node_offset, p_records[i] . data, p_records[i] . size);
 
 		// Add the record link at the end
 		*(uint16_t *)((uint8_t *)t_node + self -> node_size  - t_node -> numRecords * sizeof(uint16_t)) = htons(t_node_offset);
@@ -633,8 +633,8 @@ static bool dmg_btree_build_level(DmgBTree *self, uint32_t p_level, DmgBTreeReco
 // thread items is (id, ''), the key for the non-thread items is (parent id, name).
 static int dmg_btree_sort_leaves(void *p_context, const void *p_a, const void *p_b)
 {
-	MCDeployDmgItem *t_items;
-	t_items = (MCDeployDmgItem *)p_context;
+	OXTDeployDmgItem *t_items;
+	t_items = (OXTDeployDmgItem *)p_context;
 
 	DmgBTreeCatalogLeaf *a, *b;
 	a = (DmgBTreeCatalogLeaf *)p_a;
@@ -657,7 +657,7 @@ static int dmg_btree_sort_leaves(void *p_context, const void *p_a, const void *p
 	a_name = a -> thread ? "" : t_items[a -> index] . name;
 	b_name = b -> thread ? "" : t_items[b -> index] . name;
 
-	return MCCStringCompare(a_name, b_name);
+	return OXTCStringCompare(a_name, b_name);
 }
 
 static uint32_t unix_date_to_hfs_date(uint32_t p_date)
@@ -667,7 +667,7 @@ static uint32_t unix_date_to_hfs_date(uint32_t p_date)
 
 #endif
 
-Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
+Exec_stat OXTDeployDmgBuild(OXTDeployDmgParameters& p_params)
 {
     return ES_NORMAL;
     
@@ -676,17 +676,17 @@ Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
 	t_success = true;
 
 	// Open the output file
-	MCDeployFileRef t_output;
+	OXTDeployFileRef t_output;
 	t_output = nil;
-	if (t_success && !MCDeployFileOpen(p_params . output, "wb+", t_output))
-		t_success = MCDeployThrow(kMCDeployErrorNoOutput);
+	if (t_success && !OXTDeployFileOpen(p_params . output, "wb+", t_output))
+		t_success = OXTDeployThrow(kOXTDeployErrorNoOutput);
 
 	// First build the list of catalog leaf items we need and sort them into
 	// the appropriate order.
 	DmgBTreeCatalogLeaf *t_leaves;
 	t_leaves = nil;
 	if (t_success)
-		t_success = MCMemoryNewArray(p_params . item_count * 2, t_leaves);
+		t_success = OXTMemoryNewArray(p_params . item_count * 2, t_leaves);
 	if (t_success)
 		for(uint32_t i = 0; i < p_params . item_count; i++)
 		{
@@ -706,11 +706,11 @@ Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
 	t_file_count = 0;
 	t_folder_count = 0;
 	if (t_success)
-		t_success = MCMemoryNewArray(p_params . item_count * 2, t_leaf_records);
+		t_success = OXTMemoryNewArray(p_params . item_count * 2, t_leaf_records);
 	if (t_success)
 		for(uint32_t i = 0; i < p_params . item_count * 2 && t_success; i++)
 		{
-			MCDeployDmgItem *t_item;
+			OXTDeployDmgItem *t_item;
 			t_item = &p_params . items[t_leaves[i] . index];
 
 			// If the item's parent is itself, then this is the root folder,
@@ -732,11 +732,11 @@ Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
 				// Thus it has size 18 + 2 * length(nodeName).
 
 				uint32_t t_name_length;
-				t_name_length = MCCStringLength(t_item -> name);
+				t_name_length = OXTCStringLength(t_item -> name);
 
 				uint8_t *t_data;
 				t_leaf_records[i] . size = 18 + 2 * t_name_length;
-				t_success = MCMemoryAllocate(t_leaf_records[i] . size, t_data);
+				t_success = OXTMemoryAllocate(t_leaf_records[i] . size, t_data);
 				if (!t_success)
 					break;
 
@@ -762,11 +762,11 @@ Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
 				//   HFSPlusCatalogFolder/File data;
 
 				uint32_t t_name_length;
-				t_name_length = MCCStringLength(t_item -> name);
+				t_name_length = OXTCStringLength(t_item -> name);
 
 				uint8_t *t_data;
 				t_leaf_records[i] . size = 8 + 2 * t_name_length + (t_item -> is_folder ? sizeof(HFSPlusCatalogFolder) : sizeof(HFSPlusCatalogFile));
-				t_success = MCMemoryAllocate(t_leaf_records[i] . size, t_data);
+				t_success = OXTMemoryAllocate(t_leaf_records[i] . size, t_data);
 				if (!t_success)
 					break;
 
@@ -872,9 +872,9 @@ Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
 	t_leader_count = 0;
 	if (t_success)
 		t_success =
-			MCMemoryNew(t_btree) &&
-			MCMemoryNewArray(1, t_btree -> nodes) &&
-			MCMemoryNewArray(p_params . item_count * 2, t_leaders);
+			OXTMemoryNew(t_btree) &&
+			OXTMemoryNewArray(1, t_btree -> nodes) &&
+			OXTMemoryNewArray(p_params . item_count * 2, t_leaders);
 	if (t_success)
 	{
 		t_btree -> node_size = 4096;
@@ -891,7 +891,7 @@ Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
 	t_index_start = t_btree -> node_count;
 	t_index_count = 0;
 	if (t_success)
-		t_success = MCMemoryNewArray(t_leader_count, t_index_records);
+		t_success = OXTMemoryNewArray(t_leader_count, t_index_records);
 	if (t_success)
 	{
 		for(uint32_t i = 0; i < t_leader_count && t_success; i++)
@@ -900,11 +900,11 @@ Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
 			t_key_size = ntohs(*(uint16_t *)t_leaf_records[t_leaders[i]] . data) + sizeof(uint16_t);
 
 			uint8_t *t_data;
-			t_success = MCMemoryAllocate(t_key_size + sizeof(uint32_t), t_data);
+			t_success = OXTMemoryAllocate(t_key_size + sizeof(uint32_t), t_data);
 			if (!t_success)
 				break;
 
-			MCMemoryCopy(t_data, t_leaf_records[t_leaders[i]] . data, t_key_size);
+			OXTMemoryCopy(t_data, t_leaf_records[t_leaders[i]] . data, t_key_size);
 			*(uint32_t *)(t_data + t_key_size) = htonl(i + 1);
 
 			t_index_records[i] . size = t_key_size + sizeof(uint32_t);
@@ -918,10 +918,10 @@ Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
 
 	// Fill in the root BTree node
 	if (t_success)
-		t_success = MCMemoryAllocate(t_btree -> node_size, t_btree -> nodes[0]);
+		t_success = OXTMemoryAllocate(t_btree -> node_size, t_btree -> nodes[0]);
 	if (t_success)
 	{
-		MCMemoryClear(t_btree -> nodes[0], t_btree -> node_size);
+		OXTMemoryClear(t_btree -> nodes[0], t_btree -> node_size);
 		
 		BTNodeDescriptor *t_head;
 		t_head = (BTNodeDescriptor *)t_btree -> nodes[0];
@@ -962,7 +962,7 @@ Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
 	char t_extents[4096];
 	if (t_success)
 	{
-		MCMemoryClear(t_extents, 4096);
+		OXTMemoryClear(t_extents, 4096);
 
 		BTNodeDescriptor *t_head;
 		t_head = (BTNodeDescriptor *)t_extents;
@@ -1003,7 +1003,7 @@ Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
 	char t_attrs[8192];
 	if (t_success)
 	{
-		MCMemoryClear(t_attrs, 8192);
+		OXTMemoryClear(t_attrs, 8192);
 
 		BTNodeDescriptor *t_head;
 		t_head = (BTNodeDescriptor *)t_attrs;
@@ -1093,7 +1093,7 @@ Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
 	DmgSector *t_sectors;
 	t_sectors = nil;
 	if (t_success)
-		t_success = MCMemoryNewArray(t_sector_count, t_sectors);
+		t_success = OXTMemoryNewArray(t_sector_count, t_sectors);
 
 	char t_empty[512];
 	char t_full[512];
@@ -1102,43 +1102,43 @@ Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
 	HFSPlusVolumeHeader t_volume_header;
 	if (t_success)
 	{
-		MCMemoryClear(t_empty, sizeof(t_empty));
+		OXTMemoryClear(t_empty, sizeof(t_empty));
 		memset(t_full, 255, sizeof(t_full));
 
-		MCMemoryClear(&t_device_header, sizeof(DeviceHeader));
+		OXTMemoryClear(&t_device_header, sizeof(DeviceHeader));
 		t_device_header . sbSig = kDeviceHeaderSignature;
 		t_device_header . sbBlkSize = 512;
 		t_device_header . sbBlkCount = t_sector_count;
 		swap_device_header(t_device_header);
 
-		MCMemoryClear(&t_device_partitions[0], sizeof(DevicePartition));
+		OXTMemoryClear(&t_device_partitions[0], sizeof(DevicePartition));
 		t_device_partitions[0] . pmSig = kDevicePartitionSignature;
 		t_device_partitions[0] . pmMapBlkCnt = 3;
 		t_device_partitions[0] . pmPyPartStart = 1;
 		t_device_partitions[0] . pmPartBlkCnt = 7;
-		MCMemoryCopy(&t_device_partitions[0] . pmPartName[0], "Apple", 5);
-		MCMemoryCopy(&t_device_partitions[0] . pmParType[0], "Apple_partition_map", 19);
+		OXTMemoryCopy(&t_device_partitions[0] . pmPartName[0], "Apple", 5);
+		OXTMemoryCopy(&t_device_partitions[0] . pmParType[0], "Apple_partition_map", 19);
 		swap_device_partition(t_device_partitions[0]);
 		
-		MCMemoryClear(&t_device_partitions[1], sizeof(DevicePartition));
+		OXTMemoryClear(&t_device_partitions[1], sizeof(DevicePartition));
 		t_device_partitions[1] . pmSig = kDevicePartitionSignature;
 		t_device_partitions[1] . pmMapBlkCnt = 3;
 		t_device_partitions[1] . pmPyPartStart = 8;
 		t_device_partitions[1] . pmPartBlkCnt = t_block_count * 8;
-		MCMemoryCopy(&t_device_partitions[1] . pmPartName[0], "disk image", 10);
-		MCMemoryCopy(&t_device_partitions[1] . pmParType[0], "Apple_HFS", 9);
+		OXTMemoryCopy(&t_device_partitions[1] . pmPartName[0], "disk image", 10);
+		OXTMemoryCopy(&t_device_partitions[1] . pmParType[0], "Apple_HFS", 9);
 		swap_device_partition(t_device_partitions[1]);
 
-		MCMemoryClear(&t_device_partitions[2], sizeof(DevicePartition));
+		OXTMemoryClear(&t_device_partitions[2], sizeof(DevicePartition));
 		t_device_partitions[2] . pmSig = kDevicePartitionSignature;
 		t_device_partitions[2] . pmMapBlkCnt = 3;
 		t_device_partitions[2] . pmPyPartStart = t_sector_count - 1;
 		t_device_partitions[2] . pmPartBlkCnt = 1;
-		MCMemoryCopy(&t_device_partitions[2] . pmPartName[0], "", 0);
-		MCMemoryCopy(&t_device_partitions[2] . pmParType[0], "Apple_Free", 10);
+		OXTMemoryCopy(&t_device_partitions[2] . pmPartName[0], "", 0);
+		OXTMemoryCopy(&t_device_partitions[2] . pmParType[0], "Apple_Free", 10);
 		swap_device_partition(t_device_partitions[2]);
 
-		MCMemoryClear(&t_volume_header, sizeof(HFSPlusVolumeHeader));
+		OXTMemoryClear(&t_volume_header, sizeof(HFSPlusVolumeHeader));
 		t_volume_header . signature = 'H+';
 		t_volume_header . version = 4;
 		t_volume_header . attributes = 1 << kHFSVolumeUnmountedBit;
@@ -1256,7 +1256,7 @@ Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
 			if (!t_sectors[i] . is_file)
 			{
 				if (t_sectors[i] . data != nil)
-					t_success = MCDeployFileWriteAt(t_output, (uint8_t *)t_sectors[i] . data + t_sectors[i] . offset, 512, i * 512);
+					t_success = OXTDeployFileWriteAt(t_output, (uint8_t *)t_sectors[i] . data + t_sectors[i] . offset, 512, i * 512);
 			}
 		}
 	}
@@ -1264,26 +1264,26 @@ Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
 	if (t_btree != nil)
 	{
 		for(uint32_t i = 0; i < t_btree -> node_count; i++)
-			MCMemoryDeallocate(t_btree -> nodes[i]);
-		MCMemoryDeleteArray(t_btree -> nodes);
-		MCMemoryDelete(t_btree);
+			OXTMemoryDeallocate(t_btree -> nodes[i]);
+		OXTMemoryDeleteArray(t_btree -> nodes);
+		OXTMemoryDelete(t_btree);
 	}
 	if (t_index_records != nil)
 	{
 		for(uint32_t i = 0; i < t_index_count; i++)
-			MCMemoryDeallocate(t_index_records[i] . data);
-		MCMemoryDeleteArray(t_index_records);
+			OXTMemoryDeallocate(t_index_records[i] . data);
+		OXTMemoryDeleteArray(t_index_records);
 	}
-	MCMemoryDeleteArray(t_leaders);
+	OXTMemoryDeleteArray(t_leaders);
 	if (t_leaf_records != nil)
 	{
 		for(uint32_t i = 0; i < p_params . item_count * 2; i++)
-			MCMemoryDeallocate(t_leaf_records[i] . data);
-		MCMemoryDeleteArray(t_leaf_records);
+			OXTMemoryDeallocate(t_leaf_records[i] . data);
+		OXTMemoryDeleteArray(t_leaf_records);
 	}
-	MCMemoryDeleteArray(t_leaves);
+	OXTMemoryDeleteArray(t_leaves);
 
-	MCDeployFileClose(t_output);
+	OXTDeployFileClose(t_output);
     
 	return t_success ? ES_NORMAL : ES_ERROR;
 #endif
@@ -1294,15 +1294,15 @@ Exec_stat MCDeployDmgBuild(MCDeployDmgParameters& p_params)
 typedef void (*log_callback)(void *, const char *, ...);
 
 #if DEPLOY_DMG
-static bool read_hfsplus_fork(MCDeployFileRef p_file, uint32_t p_offset, HFSPlusForkData& p_fork, uint8_t*& r_data)
+static bool read_hfsplus_fork(OXTDeployFileRef p_file, uint32_t p_offset, HFSPlusForkData& p_fork, uint8_t*& r_data)
 {
 	uint8_t *t_data;
-	if (!MCMemoryAllocate((uint32_t)p_fork . logicalSize, t_data))
+	if (!OXTMemoryAllocate((uint32_t)p_fork . logicalSize, t_data))
 		return false;
 
-	if (!MCDeployFileReadAt(p_file, t_data, (uint32_t)p_fork . logicalSize, p_offset + p_fork . extents[0] . startBlock * 4096))
+	if (!OXTDeployFileReadAt(p_file, t_data, (uint32_t)p_fork . logicalSize, p_offset + p_fork . extents[0] . startBlock * 4096))
 	{
-		MCMemoryDeallocate(t_data);
+		OXTMemoryDeallocate(t_data);
 		return false;
 	}
 
@@ -1439,22 +1439,22 @@ static void log_btree(log_callback p_log, void *p_context, const char *p_name, b
 }
 #endif
 
-bool MCDeployDmgDump(const char *p_dmg_file, log_callback p_log, void *p_context)
+bool OXTDeployDmgDump(const char *p_dmg_file, log_callback p_log, void *p_context)
 {
 	bool t_success;
 	t_success = true;
 
 #if DEPLOY_DMG
-	MCDeployFileRef t_dmg;
+	OXTDeployFileRef t_dmg;
 	t_dmg = nil;
 	if (t_success &&
-		!MCDeployFileOpen(p_dmg_file, "rb", t_dmg))
-		t_success = MCDeployThrow(kMCDeployErrorBadFile);
+		!OXTDeployFileOpen(p_dmg_file, "rb", t_dmg))
+		t_success = OXTDeployThrow(kOXTDeployErrorBadFile);
 
 	// The device header occupies the first 512-byte block
 	DeviceHeader t_dev_header;
 	if (t_success)
-		t_success = MCDeployFileReadAt(t_dmg, &t_dev_header, sizeof(DeviceHeader), 0);
+		t_success = OXTDeployFileReadAt(t_dmg, &t_dev_header, sizeof(DeviceHeader), 0);
 	if (t_success)
 	{
 		swap_device_header(t_dev_header);
@@ -1472,7 +1472,7 @@ bool MCDeployDmgDump(const char *p_dmg_file, log_callback p_log, void *p_context
 	if (t_success)
 		for(uint32_t i = 0; true; i++)
 		{
-			t_success = MCDeployFileReadAt(t_dmg, &t_dev_part, sizeof(DevicePartition), (i + 1) * t_dev_header . sbBlkSize);
+			t_success = OXTDeployFileReadAt(t_dmg, &t_dev_part, sizeof(DevicePartition), (i + 1) * t_dev_header . sbBlkSize);
 			if (!t_success)
 				break;
 
@@ -1496,7 +1496,7 @@ bool MCDeployDmgDump(const char *p_dmg_file, log_callback p_log, void *p_context
 			p_log(p_context, "  data count = %u\n", t_dev_part . pmDataCnt);
 			p_log(p_context, "\n");
 
-			if (MCCStringEqual((const char *)t_dev_part . pmPartName, "disk image"))
+			if (OXTCStringEqual((const char *)t_dev_part . pmPartName, "disk image"))
 			{
 				t_dmg_offset = t_dev_part . pmPyPartStart * t_dev_header . sbBlkSize;
 				t_dmg_size = t_dev_part . pmPartBlkCnt * t_dev_header . sbBlkSize;
@@ -1508,7 +1508,7 @@ bool MCDeployDmgDump(const char *p_dmg_file, log_callback p_log, void *p_context
 
 	HFSPlusVolumeHeader t_header;
 	if (t_success)
-		t_success = MCDeployFileReadAt(t_dmg, &t_header, sizeof(t_header), t_dmg_offset + 1024);
+		t_success = OXTDeployFileReadAt(t_dmg, &t_header, sizeof(t_header), t_dmg_offset + 1024);
 
 	if (t_success)
 	{
@@ -1565,7 +1565,7 @@ bool MCDeployDmgDump(const char *p_dmg_file, log_callback p_log, void *p_context
 				p_log(p_context, "\n");
 			}
 			p_log(p_context, "\n");
-			MCMemoryDeallocate(t_alloc_map);
+			OXTMemoryDeallocate(t_alloc_map);
 		}
 	}
 
@@ -1577,7 +1577,7 @@ bool MCDeployDmgDump(const char *p_dmg_file, log_callback p_log, void *p_context
 		{
 			log_btree(p_log, p_context, "Extents B-Tree", false, t_extents);
 			p_log(p_context, "\n");
-			MCMemoryDeallocate(t_extents);
+			OXTMemoryDeallocate(t_extents);
 		}
 	}
 
@@ -1589,7 +1589,7 @@ bool MCDeployDmgDump(const char *p_dmg_file, log_callback p_log, void *p_context
 		{
 			log_btree(p_log, p_context, "Catalog B-Tree", true, t_catalog);
 			p_log(p_context, "\n");
-			MCMemoryDeallocate(t_catalog);
+			OXTMemoryDeallocate(t_catalog);
 		}
 	}
 
@@ -1601,7 +1601,7 @@ bool MCDeployDmgDump(const char *p_dmg_file, log_callback p_log, void *p_context
 		{
 			log_btree(p_log, p_context, "Attributes B-Tree", false, t_data);
 			p_log(p_context, "\n");
-			MCMemoryDeallocate(t_data);
+			OXTMemoryDeallocate(t_data);
 		}
 	}
 #endif

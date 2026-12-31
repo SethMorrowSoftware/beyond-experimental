@@ -25,30 +25,30 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTypeInfoRef kMCScriptVariableUsedBeforeAssignedErrorTypeInfo;
-MCTypeInfoRef kMCScriptInvalidReturnValueErrorTypeInfo;
-MCTypeInfoRef kMCScriptInvalidVariableValueErrorTypeInfo;
-MCTypeInfoRef kMCScriptInvalidArgumentValueErrorTypeInfo;
-MCTypeInfoRef kMCScriptNotABooleanValueErrorTypeInfo;
-MCTypeInfoRef kMCScriptNotAStringValueErrorTypeInfo;
-MCTypeInfoRef kMCScriptWrongNumberOfArgumentsErrorTypeInfo;
-MCTypeInfoRef kMCScriptForeignHandlerBindingErrorTypeInfo;
-MCTypeInfoRef kMCScriptMultiInvokeBindingErrorTypeInfo;
-MCTypeInfoRef kMCScriptTypeBindingErrorTypeInfo;
-MCTypeInfoRef kMCScriptNoMatchingHandlerErrorTypeInfo;
-MCTypeInfoRef kMCScriptCannotSetReadOnlyPropertyErrorTypeInfo;
-MCTypeInfoRef kMCScriptPropertyUsedBeforeAssignedErrorTypeInfo;
-MCTypeInfoRef kMCScriptInvalidPropertyValueErrorTypeInfo;
-MCTypeInfoRef kMCScriptNotAHandlerValueErrorTypeInfo;
-MCTypeInfoRef kMCScriptHandlerNotFoundErrorTypeInfo;
-MCTypeInfoRef kMCScriptPropertyNotFoundErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptVariableUsedBeforeAssignedErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptInvalidReturnValueErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptInvalidVariableValueErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptInvalidArgumentValueErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptNotABooleanValueErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptNotAStringValueErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptWrongNumberOfArgumentsErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptForeignHandlerBindingErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptMultiInvokeBindingErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptTypeBindingErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptNoMatchingHandlerErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptCannotSetReadOnlyPropertyErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptPropertyUsedBeforeAssignedErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptInvalidPropertyValueErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptNotAHandlerValueErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptHandlerNotFoundErrorTypeInfo;
+OXTTypeInfoRef kOXTScriptPropertyNotFoundErrorTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCBuiltinModule
+struct OXTBuiltinModule
 {
-    MCBuiltinModule *next;
-    MCScriptModuleRef handle;
+    OXTBuiltinModule *next;
+    OXTScriptModuleRef handle;
     const unsigned char *data;
     long size;
     bool (*initializer)(void);
@@ -56,12 +56,12 @@ struct MCBuiltinModule
     void **builtins;
 };
 
-static MCBuiltinModule *s_builtin_modules = nil;
-static MCScriptModuleRef s_builtin_module = nil;
-static MCScriptLoadLibraryCallback s_load_library_callback = nil;
-static MCScriptCallStackCallback s_call_stack_callback = nil;
+static OXTBuiltinModule *s_builtin_modules = nil;
+static OXTScriptModuleRef s_builtin_module = nil;
+static OXTScriptLoadLibraryCallback s_load_library_callback = nil;
+static OXTScriptCallStackCallback s_call_stack_callback = nil;
 
-extern "C" MC_DLLEXPORT_DEF void MCScriptRegisterBuiltinModule(MCBuiltinModule *p_module)
+extern "C" OXT_DLLEXPORT_DEF void OXTScriptRegisterBuiltinModule(OXTBuiltinModule *p_module)
 {
     if (p_module -> next != nullptr)
     {
@@ -72,72 +72,72 @@ extern "C" MC_DLLEXPORT_DEF void MCScriptRegisterBuiltinModule(MCBuiltinModule *
     s_builtin_modules = p_module;
 }
 
-static MCSLibraryRef s_libscript_library = nullptr;
+static OXTSLibraryRef s_libscript_library = nullptr;
 
-bool MCScriptInitialize(void)
+bool OXTScriptInitialize(void)
 {
-    if (!MCSLibraryCreateWithAddress(reinterpret_cast<void *>(MCScriptInitialize),
+    if (!OXTSLibraryCreateWithAddress(reinterpret_cast<void *>(OXTScriptInitialize),
                                      s_libscript_library))
     {
         return false;
     }
 
-    for(MCBuiltinModule *t_module = s_builtin_modules; t_module != nullptr; t_module = t_module->next)
+    for(OXTBuiltinModule *t_module = s_builtin_modules; t_module != nullptr; t_module = t_module->next)
     {
-        MCStreamRef t_stream;
-        if (!MCMemoryInputStreamCreate(t_module->data, t_module->size, t_stream))
+        OXTStreamRef t_stream;
+        if (!OXTMemoryInputStreamCreate(t_module->data, t_module->size, t_stream))
             return false;
         
-        if (!MCScriptCreateModuleFromStream(t_stream, t_module->handle))
+        if (!OXTScriptCreateModuleFromStream(t_stream, t_module->handle))
             return false;
         
-        MCScriptConfigureBuiltinModule(t_module->handle,
+        OXTScriptConfigureBuiltinModule(t_module->handle,
                                        t_module->initializer,
                                        t_module->finalizer,
                                        t_module->builtins);
         
-        MCValueRelease(t_stream);
+        OXTValueRelease(t_stream);
     }
     
     // This block creates all the default errors
     {
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.VariableUsedBeforeAssignedError"), MCNAME("runtime"), MCSTR("Variables must be assigned before being used - variable %{variable} in %{module}.%{handler}"), kMCScriptVariableUsedBeforeAssignedErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.VariableUsedBeforeAssignedError"), OXTNAME("runtime"), OXTSTR("Variables must be assigned before being used - variable %{variable} in %{module}.%{handler}"), kOXTScriptVariableUsedBeforeAssignedErrorTypeInfo))
 			return false;
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.ReturnValueTypeError"), MCNAME("runtime"), MCSTR("Value is not of correct type for return - expected type %{type} when returning from %{module}.%{handler}"), kMCScriptInvalidReturnValueErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.ReturnValueTypeError"), OXTNAME("runtime"), OXTSTR("Value is not of correct type for return - expected type %{type} when returning from %{module}.%{handler}"), kOXTScriptInvalidReturnValueErrorTypeInfo))
 			return false;
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.VariableValueTypeError"), MCNAME("runtime"), MCSTR("Value is not of correct type for assignment to variable - expected type %{type} for assigning to variable %{variable} in %{module}.%{handler}"), kMCScriptInvalidVariableValueErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.VariableValueTypeError"), OXTNAME("runtime"), OXTSTR("Value is not of correct type for assignment to variable - expected type %{type} for assigning to variable %{variable} in %{module}.%{handler}"), kOXTScriptInvalidVariableValueErrorTypeInfo))
 			return false;
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.ArgumentValueTypeError"), MCNAME("runtime"), MCSTR("Value is not of correct type for passing as argument - expected type %{type} for passing to parameter %{parameter} of %{module}.%{handler}"), kMCScriptInvalidArgumentValueErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.ArgumentValueTypeError"), OXTNAME("runtime"), OXTSTR("Value is not of correct type for passing as argument - expected type %{type} for passing to parameter %{parameter} of %{module}.%{handler}"), kOXTScriptInvalidArgumentValueErrorTypeInfo))
 			return false;
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.NotABooleanValueError"), MCNAME("runtime"), MCSTR("Value is not a boolean"), kMCScriptNotABooleanValueErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.NotABooleanValueError"), OXTNAME("runtime"), OXTSTR("Value is not a boolean"), kOXTScriptNotABooleanValueErrorTypeInfo))
 			return false;
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.NotAStringValueError"), MCNAME("runtime"), MCSTR("Value is not a string"), kMCScriptNotAStringValueErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.NotAStringValueError"), OXTNAME("runtime"), OXTSTR("Value is not a string"), kOXTScriptNotAStringValueErrorTypeInfo))
 			return false;
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.WrongNumberOfArgumentsError"), MCNAME("runtime"), MCSTR("Wrong number of arguments passed to handler %{module}.%{handler}"), kMCScriptWrongNumberOfArgumentsErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.WrongNumberOfArgumentsError"), OXTNAME("runtime"), OXTSTR("Wrong number of arguments passed to handler %{module}.%{handler}"), kOXTScriptWrongNumberOfArgumentsErrorTypeInfo))
 			return false;
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.ForeignHandlerBindingError"), MCNAME("runtime"), MCSTR("Unable to bind foreign handler %{module}.%{handler}"), kMCScriptForeignHandlerBindingErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.ForeignHandlerBindingError"), OXTNAME("runtime"), OXTSTR("Unable to bind foreign handler %{module}.%{handler}"), kOXTScriptForeignHandlerBindingErrorTypeInfo))
 			return false;
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.PolymorphicHandlerBindingError"), MCNAME("runtime"), MCSTR("Unable to bind appropriate handler"), kMCScriptMultiInvokeBindingErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.PolymorphicHandlerBindingError"), OXTNAME("runtime"), OXTSTR("Unable to bind appropriate handler"), kOXTScriptMultiInvokeBindingErrorTypeInfo))
 			return false;
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.NoMatchingHandlerError"), MCNAME("runtime"), MCSTR("No matching handler for arguments with types (%{types}) - possible handlers (%{handlers})"), kMCScriptNoMatchingHandlerErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.NoMatchingHandlerError"), OXTNAME("runtime"), OXTSTR("No matching handler for arguments with types (%{types}) - possible handlers (%{handlers})"), kOXTScriptNoMatchingHandlerErrorTypeInfo))
 			return false;
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.CannotSetReadOnlyPropertyError"), MCNAME("runtime"), MCSTR("Cannot set read-only property %{module}.%{property}"), kMCScriptCannotSetReadOnlyPropertyErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.CannotSetReadOnlyPropertyError"), OXTNAME("runtime"), OXTSTR("Cannot set read-only property %{module}.%{property}"), kOXTScriptCannotSetReadOnlyPropertyErrorTypeInfo))
 			return false;
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.PropertyUsedBeforeAssignedError"), MCNAME("runtime"), MCSTR("Properties must be set before begin used - property %{module}.%{property}"), kMCScriptPropertyUsedBeforeAssignedErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.PropertyUsedBeforeAssignedError"), OXTNAME("runtime"), OXTSTR("Properties must be set before begin used - property %{module}.%{property}"), kOXTScriptPropertyUsedBeforeAssignedErrorTypeInfo))
 			return false;
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.PropertyValueTypeError"), MCNAME("runtime"), MCSTR("Value is not of correct type for setting property - expected type %{type} for setting property %{module}.%{property}"), kMCScriptInvalidPropertyValueErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.PropertyValueTypeError"), OXTNAME("runtime"), OXTSTR("Value is not of correct type for setting property - expected type %{type} for setting property %{module}.%{property}"), kOXTScriptInvalidPropertyValueErrorTypeInfo))
 			return false;
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.NotAHandlerValueError"), MCNAME("runtime"), MCSTR("Value is not a handler"), kMCScriptNotAHandlerValueErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.NotAHandlerValueError"), OXTNAME("runtime"), OXTSTR("Value is not a handler"), kOXTScriptNotAHandlerValueErrorTypeInfo))
 			return false;
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.HandlerNotFoundError"), MCNAME("runtime"), MCSTR("No handler %{handler} in module %{module}"), kMCScriptHandlerNotFoundErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.HandlerNotFoundError"), OXTNAME("runtime"), OXTSTR("No handler %{handler} in module %{module}"), kOXTScriptHandlerNotFoundErrorTypeInfo))
 			return false;
-		if (!MCNamedErrorTypeInfoCreate(MCNAME("livecode.lang.PropertyNotFoundError"), MCNAME("runtime"), MCSTR("No property %{property} in module %{module}"), kMCScriptPropertyNotFoundErrorTypeInfo))
+		if (!OXTNamedErrorTypeInfoCreate(OXTNAME("livecode.lang.PropertyNotFoundError"), OXTNAME("runtime"), OXTSTR("No property %{property} in module %{module}"), kOXTScriptPropertyNotFoundErrorTypeInfo))
 			return false;
     }
 
-    for(MCBuiltinModule *t_module = s_builtin_modules; t_module != nullptr; t_module = t_module->next)
+    for(OXTBuiltinModule *t_module = s_builtin_modules; t_module != nullptr; t_module = t_module->next)
     {
-        /* UNCHECKED */ MCScriptEnsureModuleIsUsable(t_module->handle);
+        /* UNCHECKED */ OXTScriptEnsureModuleIsUsable(t_module->handle);
     }
     
     s_load_library_callback = nullptr;
@@ -155,40 +155,40 @@ extern "C" void __builtin___Finalize(void)
 {
 }
 
-void MCScriptFinalize(void)
+void OXTScriptFinalize(void)
 {
-    for(MCBuiltinModule *t_module = s_builtin_modules; t_module != nullptr; t_module = t_module->next)
+    for(OXTBuiltinModule *t_module = s_builtin_modules; t_module != nullptr; t_module = t_module->next)
     {
-        MCScriptReleaseModule(t_module->handle);
+        OXTScriptReleaseModule(t_module->handle);
     }
-    MCScriptReleaseModule(s_builtin_module);
+    OXTScriptReleaseModule(s_builtin_module);
     
-    MCValueRelease(s_libscript_library);
+    OXTValueRelease(s_libscript_library);
 }
 
-void MCScriptSetLoadLibraryCallback(MCScriptLoadLibraryCallback p_callback)
+void OXTScriptSetLoadLibraryCallback(OXTScriptLoadLibraryCallback p_callback)
 {
     s_load_library_callback = p_callback;
 }
 
-void MCScriptSetCallStackCallback(MCScriptCallStackCallback p_callback)
+void OXTScriptSetCallStackCallback(OXTScriptCallStackCallback p_callback)
 {
     s_call_stack_callback = p_callback;
 }
 
-bool MCScriptIsCallStackNearlyFull(void)
+bool OXTScriptIsCallStackNearlyFull(void)
 {
     char t_here;
     return s_call_stack_callback != nullptr &&
         s_call_stack_callback(&t_here);
 }
 
-bool MCScriptLoadLibrary(MCScriptModuleRef p_module, MCStringRef p_name, MCSLibraryRef& r_library)
+bool OXTScriptLoadLibrary(OXTScriptModuleRef p_module, OXTStringRef p_name, OXTSLibraryRef& r_library)
 {
     // If the library name is empty, then we want libscript's library.
-    if (MCStringIsEmpty(p_name))
+    if (OXTStringIsEmpty(p_name))
     {
-        r_library = MCValueRetain(s_libscript_library);
+        r_library = OXTValueRetain(s_libscript_library);
         return true;
     }
     
@@ -201,15 +201,15 @@ bool MCScriptLoadLibrary(MCScriptModuleRef p_module, MCStringRef p_name, MCSLibr
     }
     
     // Otherwise, just use the name as is.
-    return MCSLibraryCreateWithPath(p_name,
+    return OXTSLibraryCreateWithPath(p_name,
                                     r_library);
 }
 
 bool
-MCScriptForEachBuiltinModule(MCScriptForEachBuiltinModuleCallback p_callback,
+OXTScriptForEachBuiltinModule(OXTScriptForEachBuiltinModuleCallback p_callback,
                              void *p_context)
 {
-    for(MCBuiltinModule *t_module = s_builtin_modules; t_module != nullptr; t_module = t_module -> next)
+    for(OXTBuiltinModule *t_module = s_builtin_modules; t_module != nullptr; t_module = t_module -> next)
     {
         if (!p_callback(p_context, t_module->handle))
         {
@@ -220,112 +220,112 @@ MCScriptForEachBuiltinModule(MCScriptForEachBuiltinModuleCallback p_callback,
     return true;
 }
 
-MCSLibraryRef MCScriptGetLibrary(void)
+OXTSLibraryRef OXTScriptGetLibrary(void)
 {
     return s_libscript_library;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCScriptCreateObject(MCScriptObjectKind p_kind, size_t p_size, MCScriptObject*& r_object)
+bool OXTScriptCreateObject(OXTScriptObjectKind p_kind, size_t p_size, OXTScriptObject*& r_object)
 {
-    MCScriptObject *self;
-    if (!MCMemoryAllocate(p_size, self))
+    OXTScriptObject *self;
+    if (!OXTMemoryAllocate(p_size, self))
         return false;
     
 #ifdef _DEBUG
-    self -> __object_marker__ = __MCSCRIPTOBJECT_MARKER__;
+    self -> __object_marker__ = __OXTSCRIPTOBJECT_MARKER__;
 #endif
     
     self -> references = 1;
     self -> kind = p_kind;
     
-    MCMemoryClear(self + 1, p_size - sizeof(MCScriptObject));
+    OXTMemoryClear(self + 1, p_size - sizeof(OXTScriptObject));
     
     r_object = self;
     
     return true;
 }
 
-void MCScriptDestroyObject(MCScriptObject *self)
+void OXTScriptDestroyObject(OXTScriptObject *self)
 {
-    __MCScriptValidateObject__(self);
+    __OXTScriptValidateObject__(self);
     
     switch(self -> kind)
     {
-        case kMCScriptObjectKindNone:
+        case kOXTScriptObjectKindNone:
             break;
-        case kMCScriptObjectKindPackage:
-            MCScriptDestroyPackage((MCScriptPackage *)self);
+        case kOXTScriptObjectKindPackage:
+            OXTScriptDestroyPackage((OXTScriptPackage *)self);
             break;
-        case kMCScriptObjectKindModule:
-            MCScriptDestroyModule((MCScriptModule *)self);
+        case kOXTScriptObjectKindModule:
+            OXTScriptDestroyModule((OXTScriptModule *)self);
             break;
-        case kMCScriptObjectKindInstance:
-            MCScriptDestroyInstance((MCScriptInstance *)self);
+        case kOXTScriptObjectKindInstance:
+            OXTScriptDestroyInstance((OXTScriptInstance *)self);
             break;
             
         default:
-            __MCScriptAssert__(false, "invalid kind");
+            __OXTScriptAssert__(false, "invalid kind");
             break;
     }
     
-    MCMemoryDeallocate(self);
+    OXTMemoryDeallocate(self);
 }
 
-MCScriptObject *MCScriptRetainObject(MCScriptObject *self)
+OXTScriptObject *OXTScriptRetainObject(OXTScriptObject *self)
 {
-    __MCScriptValidateObject__(self);
+    __OXTScriptValidateObject__(self);
     
     self -> references += 1;
 
     return self;
 }
 
-void MCScriptReleaseObject(MCScriptObject *self)
+void OXTScriptReleaseObject(OXTScriptObject *self)
 {
-    __MCScriptValidateObject__(self);
+    __OXTScriptValidateObject__(self);
     
-    __MCScriptAssert__(self -> references > 0, "invalid reference count");
+    __OXTScriptAssert__(self -> references > 0, "invalid reference count");
     
     self -> references -= 1;
     
     if (self -> references == 0)
-        MCScriptDestroyObject(self);
+        OXTScriptDestroyObject(self);
 }
 
-uint32_t MCScriptGetRetainCountOfObject(MCScriptObject *self)
+uint32_t OXTScriptGetRetainCountOfObject(OXTScriptObject *self)
 {
-	__MCScriptValidateObject__(self);
+	__OXTScriptValidateObject__(self);
 	
 	return self -> references;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScriptReleaseObjectArray(MCScriptObject **p_elements, uindex_t p_count)
+void OXTScriptReleaseObjectArray(OXTScriptObject **p_elements, uindex_t p_count)
 {
     for(uindex_t i = 0; i < p_count; i++)
-        MCScriptReleaseObject(p_elements[i]);
+        OXTScriptReleaseObject(p_elements[i]);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void __MCScriptValidateObjectFailed__(MCScriptObject *object, const char *function, const char *file, int line)
+void __OXTScriptValidateObjectFailed__(OXTScriptObject *object, const char *function, const char *file, int line)
 {
-    MCLog("NOT A SCRIPT OBJECT - %p, %s, %s, %d", object, function, file, line);
+    OXTLog("NOT A SCRIPT OBJECT - %p, %s, %s, %d", object, function, file, line);
     abort();
 }
 
-void __MCScriptValidateObjectAndKindFailed__(MCScriptObject *object, MCScriptObjectKind kind, const char *function, const char *file, int line)
+void __OXTScriptValidateObjectAndKindFailed__(OXTScriptObject *object, OXTScriptObjectKind kind, const char *function, const char *file, int line)
 {
-    MCLog("NOT A CORRECT OBJECT - %p, %d, %s, %s, %d", object, kind, function, file, line);
+    OXTLog("NOT A CORRECT OBJECT - %p, %d, %s, %s, %d", object, kind, function, file, line);
     abort();
 }
 
-void __MCScriptAssertFailed__(const char *label, const char *expr, const char *function, const char *file, int line)
+void __OXTScriptAssertFailed__(const char *label, const char *expr, const char *function, const char *file, int line)
 {
-    MCLog("FAILURE - %s, %s, %s, %s, %d", label, expr, function, file, line);
+    OXTLog("FAILURE - %s, %s, %s, %s, %d", label, expr, function, file, line);
     abort();
 }
 

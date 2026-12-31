@@ -14,24 +14,24 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_BSDIFF__
-#define __MC_BSDIFF__
+#ifndef __OXT_BSDIFF__
+#define __OXT_BSDIFF__
 
-struct MCBsDiffInputStream
+struct OXTBsDiffInputStream
 {
 	virtual bool Measure(uint32_t& r_size) = 0;
 	virtual bool ReadBytes(void *buffer, uint32_t count) = 0;
 	virtual bool ReadInt32(int32_t& r_value) = 0;
 };
 
-struct MCBsDiffOutputStream
+struct OXTBsDiffOutputStream
 {
 	virtual bool Rewind(void) = 0;
 	virtual bool WriteBytes(const void *buffer, uint32_t count) = 0;
 	virtual bool WriteInt32(int32_t value) = 0;
 };
 
-bool MCBsDiffBuild(MCBsDiffInputStream *old_stream, MCBsDiffInputStream *new_stream, MCBsDiffOutputStream *patch_stream);
-bool MCBsDiffApply(MCBsDiffInputStream *patch_stream, MCBsDiffInputStream *input_stream, MCBsDiffOutputStream *output_stream);
+bool OXTBsDiffBuild(OXTBsDiffInputStream *old_stream, OXTBsDiffInputStream *new_stream, OXTBsDiffOutputStream *patch_stream);
+bool OXTBsDiffApply(OXTBsDiffInputStream *patch_stream, OXTBsDiffInputStream *input_stream, OXTBsDiffOutputStream *output_stream);
 
 #endif

@@ -124,7 +124,7 @@ on TestPutBeforeIntoAfterValidContainer
 end TestPutBeforeIntoAfterValidContainer
 
 
-// Test MCVariable::modify variant
+// Test OXTVariable::modify variant
 on TestPutAfterData
 	local tVar
 	put numToByte(1) into tVar
@@ -133,7 +133,7 @@ on TestPutAfterData
 		tVar is strictly a binary string
 end TestPutAfterData
 
-// Test MCEngineExecPutIntoVariable ValueRef chunk variant
+// Test OXTEngineExecPutIntoVariable ValueRef chunk variant
 on TestPutAfterDataChunk
 	local tVar, tArray
 	put numToByte(1) into tVar
@@ -142,7 +142,7 @@ on TestPutAfterDataChunk
 		tVar is strictly a binary string
 end TestPutAfterDataChunk
 
-// Test MCVariable::modify_ctxt variant
+// Test OXTVariable::modify_ctxt variant
 on TestPutAfterDataExecValue
 	local tVar, tArray
 	put numToByte(1) into tVar
@@ -152,7 +152,7 @@ on TestPutAfterDataExecValue
 		tVar is strictly a binary string
 end TestPutAfterDataExecValue
 
-// Test MCEngineExecPutIntoVariable ExecValue chunk variant
+// Test OXTEngineExecPutIntoVariable ExecValue chunk variant
 on TestPutAfterDataChunkExecValue
 	local tVar, tArray
 	put numToByte(1) into tVar

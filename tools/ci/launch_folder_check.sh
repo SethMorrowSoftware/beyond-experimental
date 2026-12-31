@@ -18,7 +18,7 @@
 # Do `launch document` and `launch url` on a folder open THAT folder in the
 # desktop's file manager? A Raspberry Pi OS user reported that
 # `launch document "/home/pi/Images"` opened their home folder instead. On
-# Linux both go through xdg-open (MCLinuxOpenWithDesktop,
+# Linux both go through xdg-open (OXTLinuxOpenWithDesktop,
 # engine/src/dsklnx.cpp), and xdg-open picks the file manager, so each case
 # runs xdg-open itself on the same folder beside the engine:
 #

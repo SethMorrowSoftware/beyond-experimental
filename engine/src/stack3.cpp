@@ -75,42 +75,42 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "interface-settings.h"
 
 // I don't think this gets called from anywhere...
-Exec_stat MCStack::resubstack(MCStringRef p_data)
+Exec_stat OXTStack::resubstack(OXTStringRef p_data)
 {
 	Boolean iserror = False;
-	MCAutoStringRef t_error;
+	OXTAutoStringRef t_error;
 	
 	// MW-2012-09-07: [[ Bug 10372 ]] Record the old stack of substackedness so we
 	//   can work out later whether we need to extraopen/close.
 	bool t_had_substacks;
 	t_had_substacks = substacks != nil;
 	
-	MCStack *oldsubs = substacks;
+	OXTStack *oldsubs = substacks;
 	substacks = NULL;
 	
-	MCAutoArrayRef t_array;
-	/* UNCHECKED */ MCStringSplit(p_data, MCSTR("\n"), nil, kMCStringOptionCompareExact, &t_array);
+	OXTAutoArrayRef t_array;
+	/* UNCHECKED */ OXTStringSplit(p_data, OXTSTR("\n"), nil, kOXTStringOptionCompareExact, &t_array);
 	uindex_t t_count;
-	t_count = MCArrayGetCount(*t_array);
+	t_count = OXTArrayGetCount(*t_array);
 	for (uindex_t i = 0; i < t_count; i++)
 	{
-		MCValueRef t_val;
-        /* UNCHECKED */ MCArrayFetchValueAtIndex(*t_array, i + 1, t_val);
+		OXTValueRef t_val;
+        /* UNCHECKED */ OXTArrayFetchValueAtIndex(*t_array, i + 1, t_val);
 		
 		// If tsub is one of the existing substacks of the stack, it is set to
 		// non-null, as it needs to be removed.
-		MCStack *tsub = oldsubs;
+		OXTStack *tsub = oldsubs;
 		if (tsub != NULL)
 		{
 			// If t_val doesn't exist as a name, it can't exist as a substack name.
-			// t_val is always a stringref (fetched from an MCSplitString array)
-			MCNameRef t_name;
-			t_name = MCNameLookupCaseless((MCStringRef)t_val);
+			// t_val is always a stringref (fetched from an OXTSplitString array)
+			OXTNameRef t_name;
+			t_name = OXTNameLookupCaseless((OXTStringRef)t_val);
 		
 			if (t_name != nil)
 				while (tsub -> hasname(t_name))
 				{
-					tsub = (MCStack *)tsub->nptr;
+					tsub = (OXTStack *)tsub->nptr;
 					if (tsub == oldsubs)
 					{
 						tsub = NULL;
@@ -123,13 +123,13 @@ Exec_stat MCStack::resubstack(MCStringRef p_data)
 		Boolean t_was_mainstack;
 		if (tsub == NULL)
 		{
-			MCNewAutoNameRef t_name;
-			/* UNCHECKED */ MCNameCreate((MCStringRef)t_val, &t_name);
-			MCStack *toclone = MCdispatcher -> findstackname(*t_name);
-			t_was_mainstack = MCdispatcher -> ismainstack(toclone);	
+			OXTNewAutoNameRef t_name;
+			/* UNCHECKED */ OXTNameCreate((OXTStringRef)t_val, &t_name);
+			OXTStack *toclone = OXTdispatcher -> findstackname(*t_name);
+			t_was_mainstack = OXTdispatcher -> ismainstack(toclone);	
 			
 			if (toclone != NULL)
-			/* UNCHECKED */ MCStackSecurityCopyStack(toclone, tsub);
+			/* UNCHECKED */ OXTStackSecurityCopyStack(toclone, tsub);
 		}
 		else
 		{
@@ -142,7 +142,7 @@ Exec_stat MCStack::resubstack(MCStringRef p_data)
 		
 		if (tsub != NULL)
 		{
-			MCObject *t_old_mainstack;
+			OXTObject *t_old_mainstack;
 			if (t_was_mainstack)
 				t_old_mainstack = tsub;
 			else
@@ -150,18 +150,18 @@ Exec_stat MCStack::resubstack(MCStringRef p_data)
 			
 			tsub->appendto(substacks);
 			tsub->parent = this;
-			tsub->message_with_valueref_args(MCM_main_stack_changed, t_old_mainstack -> getname(), getname());
+			tsub->message_with_valueref_args(OXTM_main_stack_changed, t_old_mainstack -> getname(), getname());
 		}
 		else
 		{
 			iserror = True;
-			t_error = ((MCStringRef)t_val);
+			t_error = ((OXTStringRef)t_val);
 		}
 	}
 	
 	while (oldsubs != NULL)
 	{
-		MCStack *dsub = (MCStack *)oldsubs->remove(oldsubs);
+		OXTStack *dsub = (OXTStack *)oldsubs->remove(oldsubs);
 		delete dsub;
 	}
 
@@ -174,11 +174,11 @@ Exec_stat MCStack::resubstack(MCStringRef p_data)
 
 	// MW-2011-08-17: [[ Redraw ]] This seems a little extreme, but leave as is
 	//   for now.
-	MCRedrawDirtyScreen();
+	OXTRedrawDirtyScreen();
 
 	if (iserror)
 	{
-		MCeerror->add(EE_STACK_BADSUBSTACK, 0, 0, *t_error);
+		OXTeerror->add(EE_STACK_BADSUBSTACK, 0, 0, *t_error);
 		return ES_ERROR;
 	}
 
@@ -186,7 +186,7 @@ Exec_stat MCStack::resubstack(MCStringRef p_data)
 }
 
 
-Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
+Exec_stat OXTStack::setcard(OXTCard *card, Boolean recent, Boolean dynamic)
 {
 	// (A handler of the caller's messages may have deleted the card)
 	if (state & CS_IGNORE_CLOSE || card->isdeleted())
@@ -205,25 +205,25 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 
 	// MW-2011-09-13: [[ Effects ]] If the screen isn't locked and we want an effect then
 	//   take a snapshot.
-	if (!MCRedrawIsScreenLocked() && MCEffectsAreWaiting())
+	if (!OXTRedrawIsScreenLocked() && OXTEffectsAreWaiting())
 		snapshotwindow(curcard -> getrect());
 	
 	// MW-2011-09-14: [[ Redraw ]] We lock the screen between before closeCard and until
 	//   after preOpenCard.
-	MCRedrawLockScreen();
+	OXTRedrawLockScreen();
     
-	MCCard *oldcard = curcard;
-	bool oldlock = MCMessagesAreLocked();
+	OXTCard *oldcard = curcard;
+	bool oldlock = OXTMessagesAreLocked();
 
 	// A handler of the messages below may delete the stack or one of the cards
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	t_keeper.keep(oldcard);
 	t_keeper.keep(card);
 	if (card != oldcard)
 	{
-		MCField::forgetfound();
+		OXTField::forgetfound();
 		
-		if (MCInputGetMouseStack() == this)
+		if (OXTInputGetMouseStack() == this)
 			curcard->munfocus();
 		if (state & CS_KFOCUSED)
 		{
@@ -232,24 +232,24 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 		}
 
 		// An error in one of these keeps the stack at its card. But a card that is
-		// being deleted goes (MCCard::del): it stayed the current card of the stack
+		// being deleted goes (OXTCard::del): it stayed the current card of the stack
 		// after it was gone, and that ended the engine.
 		bool t_can_stay;
 		t_can_stay = !oldcard->getstate(CS_NO_MESSAGES);
 
 		// MW-2008-10-31: [[ ParentScripts ]] Send closeControl appropriately
-		if ((MCObjectDeletion::sends(oldcard, MCM_close_control)
+		if ((OXTObjectDeletion::sends(oldcard, OXTM_close_control)
 					&& curcard -> closecontrols() == ES_ERROR && t_can_stay)
 				|| curcard != oldcard || !opened
-				|| curcard->message(MCM_close_card) == ES_ERROR
+				|| curcard->message(OXTM_close_card) == ES_ERROR
 		        || curcard != oldcard || !opened
-				|| (MCObjectDeletion::sends(oldcard, MCM_close_background)
+				|| (OXTObjectDeletion::sends(oldcard, OXTM_close_background)
 					&& curcard -> closebackgrounds(card) == ES_ERROR && t_can_stay)
 		        || curcard != oldcard || !opened
 				|| card->isdeleted())
 		{
 			// MW-2011-09-14: [[ Redraw ]] Unlock the screen.
-			MCRedrawUnlockScreen();
+			OXTRedrawUnlockScreen();
 
 			if (curcard != oldcard || !opened || card->isdeleted())
 				return ES_NORMAL;
@@ -258,13 +258,13 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 		}
 
 		if (dynamic && flags & F_DYNAMIC_PATHS)
-			MCMessagePathSetDynamicCard(card);
+			OXTMessagePathSetDynamicCard(card);
 		
-		MCscreen->cancelmessageobject(curcard, MCM_idle);
+		OXTscreen->cancelmessageobject(curcard, OXTM_idle);
 		uint2 oldscroll = getscroll();
 		// OXT-Beyond: (the open one, when the stack was only looking at oldcard.
 		// It can be the very card that the stack goes to)
-		MCCard *t_open_card = getowncard();
+		OXTCard *t_open_card = getowncard();
 		m_own_card = nil;
 		curcard = card;
 
@@ -279,7 +279,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 		// Without this, the mutable image rep is never serialised: the painted
 		// image object exists on the card but its bitmap data is lost when the
 		// stack is saved and reloaded (or when the card is revisited).
-		if (MCImage *t_edited = MCImage::getedited())
+		if (OXTImage *t_edited = OXTImage::getedited())
 			t_edited->finishediting();
 
 		// MW-2011-11-23: [[ Bug ]] Close the old card here to ensure no players
@@ -290,7 +290,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 		// (A handler of its last messages may have deleted the stack)
 		if (isdeleted())
 		{
-			MCRedrawUnlockScreen();
+			OXTRedrawUnlockScreen();
 			return ES_NORMAL;
 		}
 
@@ -315,10 +315,10 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
         {
 #ifdef FEATURE_PLATFORM_PLAYER
             // PM-2014-10-13: [[ Bug 13569 ]] Detach all players before any messages are sent
-            MCPlayer::DetachPlayers(this);
+            OXTPlayer::DetachPlayers(this);
 #endif
                 
-            t_error = curcard->message(MCM_preopen_card) == ES_ERROR || curcard != card || !opened;
+            t_error = curcard->message(OXTM_preopen_card) == ES_ERROR || curcard != card || !opened;
         }
         
         if (!t_error)
@@ -326,14 +326,14 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
             t_error = curcard -> opencontrols(true) == ES_ERROR || curcard != card || !opened;
 #ifdef FEATURE_PLATFORM_PLAYER
             // PM-2014-10-13: [[ Bug 13569 ]] after any messages are sent, attach all players previously detached
-             MCPlayer::AttachPlayers(this);
+             OXTPlayer::AttachPlayers(this);
 #endif
         }
         
         if (t_error)
 		{
 			// MW-2011-08-18: [[ Redraw ]] Use global screen lock
-			MCRedrawUnlockScreen();
+			OXTRedrawUnlockScreen();
 			if (curcard != card)
 				return ES_NORMAL;
 			else
@@ -345,7 +345,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 			}
 		}
         
-		MCMessagesSetLocked(true);
+		OXTMessagesSetLocked(true);
 
 		if (mode == WM_TOP_LEVEL || mode == WM_TOP_LEVEL_LOCKED)
 		{
@@ -354,7 +354,7 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 			// MW-2007-09-11: [[ Bug 5139 ]] Don't add activity to recent cards if the stack is an
 			//   IDE stack.
 			if (recent && !m_is_ide_stack)
-				MCRecentCardsAdd(curcard);
+				OXTRecentCardsAdd(curcard);
 		}
 
 		// MW-2011-08-17: [[ Redraw ]] Tell the stack to dirty all of itself.
@@ -363,21 +363,21 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
 	
 	// MW-2011-09-14: [[ Redraw ]] Unlock the screen so the effect stuff has a chance
 	//   to run.
-	MCRedrawUnlockScreen();
+	OXTRedrawUnlockScreen();
 
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
-	if (MCRedrawIsScreenLocked())
+	if (OXTRedrawIsScreenLocked())
 	{
-		MCEffectsForget();
+		OXTEffectsForget();
 
 		if (card != oldcard)
 		{
-			MCMessagesSetLocked(oldlock);
+			OXTMessagesSetLocked(oldlock);
  
 			// MW-2008-10-31: [[ ParentScripts ]] Send openControl appropriately
 			if (curcard -> openbackgrounds(false, oldcard) == ES_ERROR
 			        || curcard != card
-			        || curcard->message(MCM_open_card) == ES_ERROR
+			        || curcard->message(OXTM_open_card) == ES_ERROR
 					|| curcard != card
 					|| curcard -> opencontrols(false) == ES_ERROR
 					|| isdeleted())
@@ -391,22 +391,22 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
  
             if (wasfocused)
 				curcard->kfocus();
-			if (MCInputGetMouseStack() == this && !mfocus(MCInputGetMouseX(), MCInputGetMouseY()))
-				curcard->message(MCM_mouse_enter);
+			if (OXTInputGetMouseStack() == this && !mfocus(OXTInputGetMouseX(), OXTInputGetMouseY()))
+				curcard->message(OXTM_mouse_enter);
 		}
 		return ES_NORMAL;
 	}
 	else
 		effectrect(curcard->getrect(), abort);
 
-	MCMessagesSetLocked(oldlock);
+	OXTMessagesSetLocked(oldlock);
 	if (oldcard != NULL && oldcard != curcard)
 	{
 		// MW-2008-10-31: [[ ParentScripts ]] Send openControl appropriately
 		if (abort
 				|| curcard -> openbackgrounds(false, oldcard) == ES_ERROR
 		        || curcard != card || !opened
-		        || curcard->message(MCM_open_card) == ES_ERROR
+		        || curcard->message(OXTM_open_card) == ES_ERROR
 		        || curcard != card || !opened
 				|| curcard -> opencontrols(false) == ES_ERROR
 				|| curcard != card || !opened)
@@ -419,29 +419,29 @@ Exec_stat MCStack::setcard(MCCard *card, Boolean recent, Boolean dynamic)
    		
 		if (wasfocused)
 			kfocus();
-		if (MCInputGetMouseStack() == this && !mfocus(MCInputGetMouseX(), MCInputGetMouseY()))
-			curcard->message(MCM_mouse_enter);
+		if (OXTInputGetMouseStack() == this && !mfocus(OXTInputGetMouseX(), OXTInputGetMouseY()))
+			curcard->message(OXTM_mouse_enter);
 	}
     
 	return ES_NORMAL;
 }
 
 
-MCStack *MCStack::findstackfile(MCNameRef p_name)
+OXTStack *OXTStack::findstackfile(OXTNameRef p_name)
 {
-	MCAutoStringRef t_fname;
-	getstackfile(MCNameGetString(p_name), &t_fname);
-	if (!MCStringIsEmpty(*t_fname))
+	OXTAutoStringRef t_fname;
+	getstackfile(OXTNameGetString(p_name), &t_fname);
+	if (!OXTStringIsEmpty(*t_fname))
 	{
-		MCU_watchcursor(getstack(), False);
-		MCStack *tstk;
-		if (MCStackGetHost() -> LoadStack(*t_fname, tstk))
+		OXTU_watchcursor(getstack(), False);
+		OXTStack *tstk;
+		if (OXTStackGetHost() -> LoadStack(*t_fname, tstk))
 		{
-			MCStack *stackptr = tstk->findsubstackname(p_name);
+			OXTStack *stackptr = tstk->findsubstackname(p_name);
 			
 			// MW-2007-12-17: [[ Bug 266 ]] The watch cursor must be reset before we
 			//   return back to the caller.
-			MCU_unwatchcursor(getstack(), False);
+			OXTU_unwatchcursor(getstack(), False);
 			
 			if (stackptr == NULL)
 				return tstk;
@@ -451,44 +451,44 @@ MCStack *MCStack::findstackfile(MCNameRef p_name)
 		
 		// MW-2007-12-17: [[ Bug 266 ]] The watch cursor must be reset before we
 		//   return back to the caller.
-		MCU_unwatchcursor(getstack(), False);
+		OXTU_unwatchcursor(getstack(), False);
 	}
 	return NULL;
 }
 
-MCStack *MCStack::findstackname(MCNameRef p_name)
+OXTStack *OXTStack::findstackname(OXTNameRef p_name)
 {
-	MCStack *foundstk;
+	OXTStack *foundstk;
 	if ((foundstk = findsubstackname(p_name)) != NULL)
 		return foundstk;
 	else
-		return MCdispatcher->findstackname(p_name);
+		return OXTdispatcher->findstackname(p_name);
 }
 
-MCStack *MCStack::findstackname_string(MCStringRef p_string)
+OXTStack *OXTStack::findstackname_string(OXTStringRef p_string)
 {
-	MCNewAutoNameRef t_name;
-	/* UNCHECKED */ MCNameCreate(p_string, &t_name);
+	OXTNewAutoNameRef t_name;
+	/* UNCHECKED */ OXTNameCreate(p_string, &t_name);
 	return findstackname(*t_name);
 }
 
-MCStack *MCStack::findsubstackname(MCNameRef p_name)
+OXTStack *OXTStack::findsubstackname(OXTNameRef p_name)
 {
 	if (findname(CT_STACK, p_name) != nil)
 		return this;
     
-	MCStack *sptr = this;
+	OXTStack *sptr = this;
 	uint2 num = 0;
-	if (!MCdispatcher->ismainstack(this) && !MCU_stoui2(MCNameGetString(p_name), num))
+	if (!OXTdispatcher->ismainstack(this) && !OXTU_stoui2(OXTNameGetString(p_name), num))
 		sptr = parent->getstack();
 	if (sptr->substacks != NULL)
 	{
-		MCStack *tptr = sptr->substacks;
-		if (MCU_stoui2(MCNameGetString(p_name), num))
+		OXTStack *tptr = sptr->substacks;
+		if (OXTU_stoui2(OXTNameGetString(p_name), num))
 		{
 			while (--num)
 			{
-				tptr = (MCStack *)tptr->next();
+				tptr = (OXTStack *)tptr->next();
 				if (tptr == sptr->substacks)
 					return NULL;
 			}
@@ -499,53 +499,53 @@ MCStack *MCStack::findsubstackname(MCNameRef p_name)
 			{
 				if (tptr->findname(CT_STACK, p_name) != NULL)
 					return tptr;
-				tptr = (MCStack *)tptr->next();
+				tptr = (OXTStack *)tptr->next();
 			}
         while (tptr != sptr->substacks);
 	}
 	return NULL;
 }
 
-MCStack *MCStack::findstackid(uint4 fid)
+OXTStack *OXTStack::findstackid(uint4 fid)
 {
 	if (fid == 0)
 		return NULL;
-	MCStack *foundstk;
+	OXTStack *foundstk;
 	if ((foundstk = findsubstackid(fid)) != NULL)
 		return foundstk;
 	else
-		return MCdispatcher->findstackid(fid);
+		return OXTdispatcher->findstackid(fid);
 }
 
-MCStack *MCStack::findsubstackid(uint4 fid)
+OXTStack *OXTStack::findsubstackid(uint4 fid)
 {
 	if (fid == 0)
 		return NULL;
 	if (altid == fid)
 		return this;
 
-	MCStack *sptr = this;
-	if (!MCdispatcher->ismainstack(this))
+	OXTStack *sptr = this;
+	if (!OXTdispatcher->ismainstack(this))
 		sptr = parent->getstack();
 	if (substacks != NULL)
 	{
-		MCStack *tptr = sptr->substacks;
+		OXTStack *tptr = sptr->substacks;
 		do
 		{
 			if (tptr->altid == fid)
 				return tptr;
-			tptr = (MCStack *)tptr->next();
+			tptr = (OXTStack *)tptr->next();
 		}
 		while (tptr != sptr->substacks);
 	}
 	return NULL;
 }
 
-MCObject *MCStack::getobjname(Chunk_term type, MCNameRef p_name)
+OXTObject *OXTStack::getobjname(Chunk_term type, OXTNameRef p_name)
 {
-	MCObject *optr = NULL;
+	OXTObject *optr = NULL;
 	uint4 iid;
-	if (MCU_stoui4(MCNameGetString(p_name), iid))
+	if (OXTU_stoui4(OXTNameGetString(p_name), iid))
 	{
 		optr = getobjid(type, iid);
 		if (optr != NULL)
@@ -564,33 +564,33 @@ MCObject *MCStack::getobjname(Chunk_term type, MCNameRef p_name)
 	if ((optr = getsubstackobjname(type, p_name)) != NULL)
 		return optr;
 	else
-		return MCdispatcher->getobjname(type, p_name);
+		return OXTdispatcher->getobjname(type, p_name);
 }
 
-void MCStack::enter()
+void OXTStack::enter()
 {
 	setcursor(getcursor(), False);
-	curcard->message(MCM_mouse_enter);
+	curcard->message(OXTM_mouse_enter);
 }
 
-void MCStack::flip(uint2 count)
+void OXTStack::flip(uint2 count)
 {
 	if (count)
 	{
-		MCCard *cptr = curcard;
+		OXTCard *cptr = curcard;
 		uint4 oldstate = state;
 		state &= ~CS_MARKED;
 		while (count)
 		{
-			cptr = (MCCard *)cptr->next();
+			cptr = (OXTCard *)cptr->next();
 			if (cptr->countme(0, (oldstate & CS_MARKED) != 0))
 			{
 				setcard(cptr, True, False);
 				count--;
 			}
-			if (MCscreen->abortkey())
+			if (OXTscreen->abortkey())
 			{
-				MCeerror->add(EE_REPEAT_ABORT, 0, 0);
+				OXTeerror->add(EE_REPEAT_ABORT, 0, 0);
 				state = oldstate;
 				return;
 			}
@@ -612,17 +612,17 @@ void MCStack::flip(uint2 count)
 //   another card, or close or delete the stack. So this goes through the cards
 //   that there were at the beginning, leaves out those that are gone, and has
 //   the stack at its own card again at the end.
-class MCStackCardsWalk
+class OXTStackCardsWalk
 {
 public:
-	MCStackCardsWalk(MCStack *p_stack, MCCard *p_first)
+	OXTStackCardsWalk(OXTStack *p_stack, OXTCard *p_first)
 		: m_stack(p_stack), m_keeper(p_stack), m_own_card(p_stack -> curcard),
 		  m_is_inner(p_stack -> m_own_card != nil), m_editing(p_stack -> editing),
 		  m_next(0), m_is_finished(false)
 	{
 		if (p_first == nil)
 			return;
-		MCCard *t_card = p_first;
+		OXTCard *t_card = p_first;
 		do
 		{
 			m_cards . emplace_back(t_card);
@@ -631,7 +631,7 @@ public:
 		while (t_card != p_first);
 	}
 
-	~MCStackCardsWalk(void)
+	~OXTStackCardsWalk(void)
 	{
 		Finish();
 	}
@@ -655,7 +655,7 @@ public:
 		return m_next - 1;
 	}
 
-	MCCard *GetCard(uindex_t p_number) const
+	OXTCard *GetCard(uindex_t p_number) const
 	{
 		if (m_stack -> isdeleted() || !m_cards[p_number] . IsValid())
 			return nil;
@@ -672,20 +672,20 @@ public:
 	void Finish(void);
 
 private:
-	MCStackCardsWalk(const MCStackCardsWalk&);
-	MCStackCardsWalk& operator = (const MCStackCardsWalk&);
+	OXTStackCardsWalk(const OXTStackCardsWalk&);
+	OXTStackCardsWalk& operator = (const OXTStackCardsWalk&);
 
-	MCStack *m_stack;
-	MCObjectKeeper m_keeper;
-	MCCardHandle m_own_card;
+	OXTStack *m_stack;
+	OXTObjectKeeper m_keeper;
+	OXTCardHandle m_own_card;
 	bool m_is_inner;
-	MCGroup *m_editing;
-	std::vector<MCCardHandle> m_cards;
+	OXTGroup *m_editing;
+	std::vector<OXTCardHandle> m_cards;
 	uindex_t m_next;
 	bool m_is_finished;
 };
 
-void MCStackCardsWalk::Finish(void)
+void OXTStackCardsWalk::Finish(void)
 {
 	if (m_is_finished)
 		return;
@@ -709,7 +709,7 @@ void MCStackCardsWalk::Finish(void)
 	}
 
 	// When a function went to another card, the stack comes back without a message
-	MCCard *t_open_card = m_stack -> getowncard();
+	OXTCard *t_open_card = m_stack -> getowncard();
 	m_stack -> curcard = m_own_card . Get();
 	m_stack -> m_own_card = nil;
 	if (!m_stack -> opened || t_open_card == m_stack -> curcard)
@@ -723,8 +723,8 @@ void MCStackCardsWalk::Finish(void)
 	m_stack -> dirtywindowname();
 }
 
-bool MCStack::sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
-                        MCExpression *by, Boolean marked)
+bool OXTStack::sort(OXTExecContext &ctxt, Sort_type dir, Sort_type form,
+                        OXTExpression *by, Boolean marked)
 {
 	if (by == NULL)
 		return false;
@@ -733,17 +733,17 @@ bool MCStack::sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
 		return false;
 	leaveedit();
 
-	MCDefaultStackBefore t_default_before;
-	MCDefaultStackSet(this);
-	MCStackCardsWalk t_walk(this, curcard);
-	MCAutoArrayZeroedNonPod<MCSortnode> items;
+	OXTDefaultStackBefore t_default_before;
+	OXTDefaultStackSet(this);
+	OXTStackCardsWalk t_walk(this, curcard);
+	OXTAutoArrayZeroedNonPod<OXTSortnode> items;
 	uint4 nitems = 0;
     
-    extern void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems, int form, MCValueRef p_input, MCExpression *by, MCErrorKeyCapture *p_capture);
-    extern void MCStringsSort(MCSortnode *p_items, uint4 nitems, Sort_type p_dir, Sort_type p_form, MCStringOptions p_options);
+    extern void OXTStringsSortAddItem(OXTExecContext &ctxt, OXTSortnode *items, uint4 &nitems, int form, OXTValueRef p_input, OXTExpression *by, OXTErrorKeyCapture *p_capture);
+    extern void OXTStringsSort(OXTSortnode *p_items, uint4 nitems, Sort_type p_dir, Sort_type p_form, OXTStringOptions p_options);
     
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		while (t_walk.Next())
 		{
 			// OXT-Beyond: (the number of the card, as it can be deleted meanwhile)
@@ -752,7 +752,7 @@ bool MCStack::sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
 
             if (!marked || curcard->getmark())
             {
-                MCStringsSortAddItem(ctxt, items . Ptr(), nitems, form, nil, by, nil);
+                OXTStringsSortAddItem(ctxt, items . Ptr(), nitems, form, nil, by, nil);
 
                 // OXT-Beyond: an error for this card (it has no such field) is not one
                 //   for the next. It stayed, so all cards after it counted as empty.
@@ -761,11 +761,11 @@ bool MCStack::sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
             else
             {
                 if (form == ST_DATETIME || form == ST_NUMERIC)
-                    /* UNCHECKED */ MCNumberCreateWithReal(-MAXREAL8, items[nitems].nvalue);
+                    /* UNCHECKED */ OXTNumberCreateWithReal(-MAXREAL8, items[nitems].nvalue);
                 else if (form == ST_BINARY)
-                    items[nitems] . dvalue = MCValueRetain(kMCEmptyData);
+                    items[nitems] . dvalue = OXTValueRetain(kOXTEmptyData);
                 else
-                    items[nitems] . svalue = MCValueRetain(kMCEmptyString);
+                    items[nitems] . svalue = OXTValueRetain(kOXTEmptyString);
                 // AL-2014-05-20: [[ Bug 12457 ]] Increment items when 'default' item is added
                 nitems++;
             }
@@ -780,12 +780,12 @@ bool MCStack::sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
 		return false;
 	
 	if (nitems > 1)
-		MCStringsSort(items . Ptr(), nitems, dir, form, ctxt . GetStringComparisonType());
-	MCCard *newcards = NULL;
+		OXTStringsSort(items . Ptr(), nitems, dir, form, ctxt . GetStringComparisonType());
+	OXTCard *newcards = NULL;
 	uint4 i;
 	for (i = 0 ; i < nitems ; i++)
 	{
-		MCCard *cptr = t_walk.GetCard((uindex_t)(uintptr_t)items[i].data);
+		OXTCard *cptr = t_walk.GetCard((uindex_t)(uintptr_t)items[i].data);
 		if (cptr == nil)
 			continue;
 		cptr->remove(cards);
@@ -804,9 +804,9 @@ bool MCStack::sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
 	return true;
 }
 
-void MCStack::breakstring(MCStringRef source, MCStringRef*& dest, uindex_t &nstrings, Find_mode fmode)
+void OXTStack::breakstring(OXTStringRef source, OXTStringRef*& dest, uindex_t &nstrings, Find_mode fmode)
 {
-    MCAutoArray<MCStringRef> t_strings;
+    OXTAutoArray<OXTStringRef> t_strings;
     nstrings = 0;
 	switch (fmode)
 	{
@@ -818,30 +818,30 @@ void MCStack::breakstring(MCStringRef source, MCStringRef*& dest, uindex_t &nstr
 			uint4 l;
             l = 0;
             uint4 remaining_chars;
-            remaining_chars = MCStringGetLength(source);
-			MCU_skip_spaces(source, l);
+            remaining_chars = OXTStringGetLength(source);
+			OXTU_skip_spaces(source, l);
             remaining_chars -= l;
             uindex_t t_word_start;
             t_word_start = l;
             
 			while(remaining_chars > 0)
 			{
-				while(remaining_chars > 0 && !MCUnicodeIsWhitespace(MCStringGetCharAtIndex(source, l)))
+				while(remaining_chars > 0 && !OXTUnicodeIsWhitespace(OXTStringGetCharAtIndex(source, l)))
                 {
 					l++;
                     remaining_chars--;
                 }
                 
-                MCStringRef t_word;
+                OXTStringRef t_word;
                 uindex_t t_word_length;
                 t_word_length = l - t_word_start;
                 nstrings++;
-                /* UNCHECKED */ MCStringCopySubstring(source, MCRangeMake(t_word_start, t_word_length), t_word);
+                /* UNCHECKED */ OXTStringCopySubstring(source, OXTRangeMake(t_word_start, t_word_length), t_word);
 				t_strings . Push(t_word);
         
                 uindex_t t_space_start, t_spaces_length;
                 t_space_start = l;
-				MCU_skip_spaces(source, l);
+				OXTU_skip_spaces(source, l);
                 t_word_start = l;
                 t_spaces_length = t_word_start - t_space_start;
                 remaining_chars -= t_spaces_length;
@@ -856,25 +856,25 @@ void MCStack::breakstring(MCStringRef source, MCStringRef*& dest, uindex_t &nstr
     }
 
     if (nstrings == 0)
-        t_strings . Push(MCValueRetain(source));
+        t_strings . Push(OXTValueRetain(source));
 
     t_strings . Take(dest, nstrings);
 }
 
-Boolean MCStack::findone(MCExecContext &ctxt, Find_mode fmode,
-                         MCStringRef *strings, uint2 nstrings,
-                         MCChunk *field, Boolean firstcard)
+Boolean OXTStack::findone(OXTExecContext &ctxt, Find_mode fmode,
+                         OXTStringRef *strings, uint2 nstrings,
+                         OXTChunk *field, Boolean firstcard)
 {
 	Boolean firstword = True;
 	uint2 i = 0;
 	if (field != NULL)
 	{
-		MCObject *optr;
+		OXTObject *optr;
 		uint4 parid;
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		// IM-2016-11-15: [[ Bug 14080 ]] Create new execcontext so errors in getobj don't affect subsequent evaluations
-		MCExecContext t_context(ctxt);
-		if (MCStackGetHost() -> GetObject(field, t_context, optr, parid) && !isdeleted())
+		OXTExecContext t_context(ctxt);
+		if (OXTStackGetHost() -> GetObject(field, t_context, optr, parid) && !isdeleted())
 		{
 			// IM-2016-11-14: [[ Bug 18666 ]] If the resolved object is not on the current card then don't search it.
 			if (parid != 0 && parid != curcard->getid())
@@ -882,7 +882,7 @@ Boolean MCStack::findone(MCExecContext &ctxt, Find_mode fmode,
 			
 			if (optr->gettype() == CT_FIELD)
 			{
-				MCField *searchfield = (MCField *)optr;
+				OXTField *searchfield = (OXTField *)optr;
 				while (i < nstrings)
 					if (!searchfield->find(t_context, curcard->getid(), fmode, strings[i], firstword))
 						return False;
@@ -910,33 +910,33 @@ Boolean MCStack::findone(MCExecContext &ctxt, Find_mode fmode,
 	}
 }
 
-void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
-                   MCStringRef tofind, MCChunk *field)
+void OXTStack::find(OXTExecContext &ctxt, Find_mode fmode,
+                   OXTStringRef tofind, OXTChunk *field)
 {
-	MCStringRef *strings = NULL;
+	OXTStringRef *strings = NULL;
 	uindex_t nstrings;
 	breakstring(tofind, strings, nstrings, fmode);
-	MCFieldHandle oldfound(MCField::getfound());
+	OXTFieldHandle oldfound(OXTField::getfound());
 	Boolean firstcard = oldfound.IsValid();
 	
 	// A handler of the messages about the cards may delete the stack
-	MCObjectKeeper t_keeper(this);
-	MCStackCardsWalk t_walk(this, curcard);
+	OXTObjectKeeper t_keeper(this);
+	OXTStackCardsWalk t_walk(this, curcard);
 	while (t_walk.Next())
 	{
 		if (findone(ctxt, fmode, strings, nstrings, field, firstcard))
 		{
 			for (uindex_t i = 0; i < nstrings; i++)
-                MCValueRelease(strings[i]);
-            // OXT-Beyond: breakstring's array is an MCAutoArray's (malloc)
-            MCMemoryDeleteArray(strings);
+                OXTValueRelease(strings[i]);
+            // OXT-Beyond: breakstring's array is an OXTAutoArray's (malloc)
+            OXTMemoryDeleteArray(strings);
             
-			MCField *newfound = MCField::getfound();
-			MCCard *newcard = curcard;
+			OXTField *newfound = OXTField::getfound();
+			OXTCard *newcard = curcard;
 			t_keeper.keep(newcard);
 			if (t_walk.IsAway())
 			{
-				MCFieldHandle t_found = MCField::takefound();
+				OXTFieldHandle t_found = OXTField::takefound();
 				t_walk.Finish();
 				setcard(newcard, True, False);
 				
@@ -949,18 +949,18 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
 					newfound = nil;
 				}
 				if (newfound != nil)
-					MCField::givebackfound(newfound);
+					OXTField::givebackfound(newfound);
 			}
 			// (A handler of scrollbarDrag may go to another card, and the stack stays there.
 			// The card is not open when a function that "sort" or "mark" asks finds this.)
 			t_walk.Finish();
 			if (newfound != nil && newfound->getopened())
 				newfound->centerfound();
-			MCScriptResultClear();
+			OXTScriptResultClear();
 			return;
 		}
 		firstcard = False;
-		MCField::forgetfound();
+		OXTField::forgetfound();
 		if (oldfound.IsValid())
 			oldfound->clearfound();
 		oldfound = nil;
@@ -970,55 +970,55 @@ void MCStack::find(MCExecContext &ctxt, Find_mode fmode,
 	if (!isdeleted())
 		dirtyall();
     for (int i = 0 ; i < nstrings ; i++)
-        MCValueRelease(strings[i]);
-	MCMemoryDeleteArray(strings);
-	MCScriptResultSet(MCnotfoundstring);
+        OXTValueRelease(strings[i]);
+	OXTMemoryDeleteArray(strings);
+	OXTScriptResultSet(OXTnotfoundstring);
 }
 
-void MCStack::markfind(MCExecContext &ctxt, Find_mode fmode,
-                       MCStringRef tofind, MCChunk *field, Boolean mark)
+void OXTStack::markfind(OXTExecContext &ctxt, Find_mode fmode,
+                       OXTStringRef tofind, OXTChunk *field, Boolean mark)
 {
-	MCField::forgetfound();
-	MCStringRef *strings = NULL;
+	OXTField::forgetfound();
+	OXTStringRef *strings = NULL;
 	uindex_t nstrings;
 	breakstring(tofind, strings, nstrings, fmode);
-	MCStackCardsWalk t_walk(this, curcard);
+	OXTStackCardsWalk t_walk(this, curcard);
 	while (t_walk.Next())
 		if (findone(ctxt, fmode, strings, nstrings, field, False))
 		{
-			MCField::forgetfound();
+			OXTField::forgetfound();
 			curcard->setmark(mark);
 		}
 	t_walk.Finish();
     for (uint4 i = 0 ; i < nstrings ; i++)
-        MCValueRelease(strings[i]);
-	MCMemoryDeleteArray(strings);
-	MCField::forgetfound();
+        OXTValueRelease(strings[i]);
+	OXTMemoryDeleteArray(strings);
+	OXTField::forgetfound();
 }
 
-void MCStack::mark(MCExecContext& ctxt, MCExpression *p_where, bool p_mark)
+void OXTStack::mark(OXTExecContext& ctxt, OXTExpression *p_where, bool p_mark)
 {
 	if (p_where == nil)
 	{
-		MCCard *cptr = cards;
+		OXTCard *cptr = cards;
 		do
 		{
 			cptr->setmark(p_mark);
-			cptr = (MCCard *)cptr->next();
+			cptr = (OXTCard *)cptr->next();
 		}
 		while (cptr != cards);
 	}
 	else
 	{
-		MCStackCardsWalk t_walk(this, cards);
-		MCErrorsLocked t_locked;
+		OXTStackCardsWalk t_walk(this, cards);
+		OXTErrorsLocked t_locked;
 		while (t_walk.Next())
 		{
-            MCAutoBooleanRef t_condition;
+            OXTAutoBooleanRef t_condition;
             if (ctxt . EvalExprAsBooleanRef(p_where, EE_MARK_BADSTRING, &t_condition))
 			{
-				MCCard *t_card = t_walk.GetCard(t_walk.GetNumber());
-                if (*t_condition == kMCTrue && t_card != nil)
+				OXTCard *t_card = t_walk.GetCard(t_walk.GetNumber());
+                if (*t_condition == kOXTTrue && t_card != nil)
 					t_card->setmark(p_mark);
 			}
             else

@@ -20,18 +20,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "uidc.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// MCPlatform* compatability functions
-//   Implementation of MCPlatform* functions required for MCPlatformPlayer implementation.
+// OXTPlatform* compatability functions
+//   Implementation of OXTPlatform* functions required for OXTPlatformPlayer implementation.
 
-void MCPlatformBreakWait(void)
+void OXTPlatformBreakWait(void)
 {
-	MCscreen->pingwait();
+	OXTscreen->pingwait();
 }
 
-bool MCPlatformWaitForEvent(double duration, bool blocking)
+bool OXTPlatformWaitForEvent(double duration, bool blocking)
 {
 	bool t_dispatch = !blocking;
-	return MCscreen->wait(duration, t_dispatch, false);
+	return OXTscreen->wait(duration, t_dispatch, false);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

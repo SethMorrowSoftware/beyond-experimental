@@ -18,84 +18,84 @@
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_WIDGET_EVENTS__
-#define __MC_WIDGET_EVENTS__
+#ifndef __OXT_WIDGET_EVENTS__
+#define __OXT_WIDGET_EVENTS__
 
 #include "widget.h"
 #include "eventqueue.h"
 
-class MCWidgetEventManager;
+class OXTWidgetEventManager;
 
 // What tells the widgets of the mouse, the keys and all else that happens to them. It is there
 // from the start of the engine, before any widget, to its end.
-MCWidgetEventManager *MCWidgetGetEventManager(void);
+OXTWidgetEventManager *OXTWidgetGetEventManager(void);
 
-void MCWidgetEventsInitialize(void);
-void MCWidgetEventsFinalize(void);
+void OXTWidgetEventsInitialize(void);
+void OXTWidgetEventsFinalize(void);
 
-enum MCWidgetEventTriggerType
+enum OXTWidgetEventTriggerType
 {
-    kMCWidgetEventTriggerTargetOnly,
-    kMCWidgetEventTriggerTargetFirst,
-    kMCWidgetEventTriggerTargetLast,
+    kOXTWidgetEventTriggerTargetOnly,
+    kOXTWidgetEventTriggerTargetFirst,
+    kOXTWidgetEventTriggerTargetLast,
 };
 
-class MCWidgetEventManager
+class OXTWidgetEventManager
 {
 public:
     
-    MCWidgetEventManager();
+    OXTWidgetEventManager();
     
-    // MCWidget re-directs all events to these functions
-    void event_open(MCWidget*);
-    void event_close(MCWidget*);
-    void event_kfocus(MCWidget*);
-    void event_kunfocus(MCWidget*);
-    Boolean event_kdown(MCWidget*, MCStringRef p_key_string, KeySym p_key);
-    Boolean event_kup(MCWidget*, MCStringRef p_key_string, KeySym p_key);
-    Boolean event_mdown(MCWidget*, uint2 p_which);
-    Boolean event_mup(MCWidget*, uint2 p_which, bool p_release);
-    Boolean event_mfocus(MCWidget*, int2 p_x, int2 p_y);
-    void event_munfocus(MCWidget*);
-    Boolean event_doubledown(MCWidget*, uint2 p_which);
-    Boolean event_doubleup(MCWidget*, uint2 p_which);
-    void event_timer(MCWidget*, MCNameRef p_message, MCParameter *p_parameters);
-    void event_setrect(MCWidget*, const MCRectangle& p_rectangle);
-    void event_recompute(MCWidget*);
-    void event_paint(MCWidget*, MCGContextRef);
-    void event_mdrag(MCWidget*);
+    // OXTWidget re-directs all events to these functions
+    void event_open(OXTWidget*);
+    void event_close(OXTWidget*);
+    void event_kfocus(OXTWidget*);
+    void event_kunfocus(OXTWidget*);
+    Boolean event_kdown(OXTWidget*, OXTStringRef p_key_string, KeySym p_key);
+    Boolean event_kup(OXTWidget*, OXTStringRef p_key_string, KeySym p_key);
+    Boolean event_mdown(OXTWidget*, uint2 p_which);
+    Boolean event_mup(OXTWidget*, uint2 p_which, bool p_release);
+    Boolean event_mfocus(OXTWidget*, int2 p_x, int2 p_y);
+    void event_munfocus(OXTWidget*);
+    Boolean event_doubledown(OXTWidget*, uint2 p_which);
+    Boolean event_doubleup(OXTWidget*, uint2 p_which);
+    void event_timer(OXTWidget*, OXTNameRef p_message, OXTParameter *p_parameters);
+    void event_setrect(OXTWidget*, const OXTRectangle& p_rectangle);
+    void event_recompute(OXTWidget*);
+    void event_paint(OXTWidget*, OXTGContextRef);
+    void event_mdrag(OXTWidget*);
     
-    MCObject *event_hittest(MCWidget*, int32_t x, int32_t y);
-    void event_toolchanged(MCWidget*, Tool);
-    void event_layerchanged(MCWidget*);
-    void event_visibilitychanged(MCWidget*, bool);
+    OXTObject *event_hittest(OXTWidget*, int32_t x, int32_t y);
+    void event_toolchanged(OXTWidget*, Tool);
+    void event_layerchanged(OXTWidget*);
+    void event_visibilitychanged(OXTWidget*, bool);
     
-    // Non-MCControl event for handling touches
-    bool event_touch(MCWidget*, uint32_t p_id, MCEventTouchPhase, int2 p_x, int2 p_y);
-    void event_cancel_touches(MCWidgetRef widget);
+    // Non-OXTControl event for handling touches
+    bool event_touch(OXTWidget*, uint32_t p_id, OXTEventTouchPhase, int2 p_x, int2 p_y);
+    void event_cancel_touches(OXTWidgetRef widget);
     
-    // Non-MCControl events called by platform-specific gesture recognition
-    void event_gesture_begin(MCWidget*);    // Suppress touch events until end
-    void event_gesture_end(MCWidget*);      // Unlock touch events
-    void event_gesture_magnify(MCWidget*, real32_t p_factor);
-    void event_gesture_swipe(MCWidget*, real32_t p_delta_x, real32_t p_delta_y);
-    void event_gesture_rotate(MCWidget*, real32_t p_radians);
+    // Non-OXTControl events called by platform-specific gesture recognition
+    void event_gesture_begin(OXTWidget*);    // Suppress touch events until end
+    void event_gesture_end(OXTWidget*);      // Unlock touch events
+    void event_gesture_magnify(OXTWidget*, real32_t p_factor);
+    void event_gesture_swipe(OXTWidget*, real32_t p_delta_x, real32_t p_delta_y);
+    void event_gesture_rotate(OXTWidget*, real32_t p_radians);
     
-    // Non-MCControl events for drag-and-drop handling
-    void event_dnd_end(MCWidget*);
-    void event_dnd_drop(MCWidget*);
+    // Non-OXTControl events for drag-and-drop handling
+    void event_dnd_end(OXTWidget*);
+    void event_dnd_drop(OXTWidget*);
     
     // (Child) Widget appear / disappear notifications (used to ensure the widget
     // event manager syncs events and internal state appropriately).
-    void widget_appearing(MCWidgetRef widget);
-    void widget_disappearing(MCWidgetRef widget);
+    void widget_appearing(OXTWidgetRef widget);
+    void widget_disappearing(OXTWidgetRef widget);
     
     // Tell the event manager to sync widget state.
     void widget_sync(void);
     
-    MCWidgetRef GetGrabbedWidget(void) const;
-    MCWidgetRef GetTargetWidget(void) const;
-    MCWidgetRef SetTargetWidget(MCWidgetRef target);
+    OXTWidgetRef GetGrabbedWidget(void) const;
+    OXTWidgetRef GetTargetWidget(void) const;
+    OXTWidgetRef SetTargetWidget(OXTWidgetRef target);
     
     // Returns the synchronous mouse/click coordinates
     void GetSynchronousMousePosition(coord_t& r_x, coord_t& r_y) const;
@@ -110,11 +110,11 @@ public:
     // Returns touch state
     uindex_t GetTouchCount(void);
     bool GetActiveTouch(integer_t& r_index);
-    bool GetTouchPosition(integer_t p_index, MCPoint& r_point);
-    bool GetTouchIDs(MCProperListRef& r_touch_ids);
+    bool GetTouchPosition(integer_t p_index, OXTPoint& r_point);
+    bool GetTouchIDs(OXTProperListRef& r_touch_ids);
     
 private:
-    void TriggerEvent(MCWidgetRef widget, MCWidgetEventTriggerType type, MCNameRef event);
+    void TriggerEvent(OXTWidgetRef widget, OXTWidgetEventTriggerType type, OXTNameRef event);
     
     // State of the input devices at the last point an event was received
     coord_t     m_mouse_x, m_mouse_y;
@@ -123,17 +123,17 @@ private:
     uinteger_t  m_click_count;
     uinteger_t  m_click_button;
     uinteger_t  m_mouse_buttons;
-    MCWidgetRef m_mouse_focus;
-    MCWidgetRef m_mouse_grab;
+    OXTWidgetRef m_mouse_focus;
+    OXTWidgetRef m_mouse_grab;
     
     uinteger_t  m_keycode;
     uinteger_t  m_modifiers;
-    MCStringRef m_keystring;
-    MCWidgetRef  m_keyboard_focus;
+    OXTStringRef m_keystring;
+    OXTWidgetRef  m_keyboard_focus;
     
-    MCWidgetRef m_drag_target;
+    OXTWidgetRef m_drag_target;
     
-    MCWidgetRef m_target;
+    OXTWidgetRef m_target;
     
     // Parameters for controlling double-click time and position deltas
     uint32_t    m_doubleclick_time;
@@ -144,27 +144,27 @@ private:
     bool        m_check_mouse_focus : 1;
     
     // State for touch events
-    struct MCWidgetTouchEvent;
-    MCAutoArray<MCWidgetTouchEvent> m_touches;
+    struct OXTWidgetTouchEvent;
+    OXTAutoArray<OXTWidgetTouchEvent> m_touches;
     uindex_t m_touch_count;
     uindex_t m_touch_sequence;
-    MCWidgetRef m_touched_widget;
+    OXTWidgetRef m_touched_widget;
     uindex_t m_touch_id;
     
     // Common functions for mouse gesture processing
-    MCWidgetRef hitTest(MCWidgetRef, coord_t x, coord_t y);
-    void mouseMove(MCWidgetRef);
-    void mouseEnter(MCWidgetRef);
-    void mouseLeave(MCWidgetRef);
-    bool mouseDown(MCWidgetRef, uinteger_t p_which);
-    bool mouseUp(MCWidgetRef, uinteger_t p_which);
-    void mouseClick(MCWidgetRef, uinteger_t p_which);
-    bool mouseCancel(MCWidgetRef, uinteger_t p_which);
-    bool mouseScroll(MCWidgetRef, real32_t p_delta_x, real32_t p_delta_y);
+    OXTWidgetRef hitTest(OXTWidgetRef, coord_t x, coord_t y);
+    void mouseMove(OXTWidgetRef);
+    void mouseEnter(OXTWidgetRef);
+    void mouseLeave(OXTWidgetRef);
+    bool mouseDown(OXTWidgetRef, uinteger_t p_which);
+    bool mouseUp(OXTWidgetRef, uinteger_t p_which);
+    void mouseClick(OXTWidgetRef, uinteger_t p_which);
+    bool mouseCancel(OXTWidgetRef, uinteger_t p_which);
+    bool mouseScroll(OXTWidgetRef, real32_t p_delta_x, real32_t p_delta_y);
     
     // Common functions for keyboard gesture processing
-    bool keyDown(MCWidgetRef, MCStringRef, KeySym);
-    bool keyUp(MCWidgetRef, MCStringRef, KeySym);
+    bool keyDown(OXTWidgetRef, OXTStringRef, KeySym);
+    bool keyUp(OXTWidgetRef, OXTStringRef, KeySym);
     
     // Utility functions for managing touch events
     uinteger_t allocateTouchSlot();
@@ -173,25 +173,25 @@ private:
     void freeTouchSlot(uinteger_t p_which);
     
     // Indicates whether the given widget is in run mode or not
-    bool widgetIsInRunMode(MCWidget *);
+    bool widgetIsInRunMode(OXTWidget *);
     
     // Bubble an event up from the target. This is used for things such as mouse
     // button presses and key presses. Each target has the ability to allow the
     // message to be bubbled by returning true in their event handlers.
-    bool bubbleEvent(MCWidgetRef target, bool (*action)(MCWidgetRef, bool&));
+    bool bubbleEvent(OXTWidgetRef target, bool (*action)(OXTWidgetRef, bool&));
     
     // Always bubble an event up from the target. This is used for things such as
     // mouseEnter/Leave events. Each target is called with the event and they do
     // not have a chance to block the bubbling.
-    bool alwaysBubbleEvent(MCWidgetRef target, bool (*action)(MCWidgetRef, bool&));
+    bool alwaysBubbleEvent(OXTWidgetRef target, bool (*action)(OXTWidgetRef, bool&));
     
     // The common implementation of event bubbling.
-    bool doBubbleEvent(bool always_bubble, MCWidgetRef target, bool (*action)(void *context, MCWidgetRef widget, bool&), void *context);
+    bool doBubbleEvent(bool always_bubble, OXTWidgetRef target, bool (*action)(void *context, OXTWidgetRef widget, bool&), void *context);
 	
 	// A method to check for the problem when mouse_focus is not in-sync with
 	// the script object's side of mouse_focus.
-	bool check_mouse_focus(MCWidget *widget, const char *event);
+	bool check_mouse_focus(OXTWidget *widget, const char *event);
 };
 
-#endif // ifndef __MC_WIDGET_EVENTS__
+#endif // ifndef __OXT_WIDGET_EVENTS__
 

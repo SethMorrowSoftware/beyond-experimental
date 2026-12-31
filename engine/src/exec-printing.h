@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_PRINTING__
-#define __MC_EXEC_PRINTING__
+#ifndef __OXT_EXEC_PRINTING__
+#define __OXT_EXEC_PRINTING__
 
 // Printing, and the printer.
 
@@ -29,98 +29,98 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCPrintingPrintDeviceOutput;
-struct MCPrintingPrinterPageRange;
+struct OXTPrintingPrintDeviceOutput;
+struct OXTPrintingPrinterPageRange;
 
-extern MCExecSetTypeInfo *kMCPrintingPrinterFeaturesTypeInfo;
-extern MCExecEnumTypeInfo *kMCPrintingPrinterOrientationTypeInfo;
-extern MCExecCustomTypeInfo *kMCPrintingPrintDeviceOutputTypeInfo;
-extern MCExecCustomTypeInfo *kMCPrintingPrinterPageRangeTypeInfo;
-extern MCExecEnumTypeInfo *kMCPrintingPrinterLinkTypeInfo;
-extern MCExecEnumTypeInfo *kMCPrintingPrinterBookmarkInitialStateTypeInfo;
-extern MCExecEnumTypeInfo *kMCPrintingPrintJobDuplexTypeInfo;
+extern OXTExecSetTypeInfo *kOXTPrintingPrinterFeaturesTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTPrintingPrinterOrientationTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTPrintingPrintDeviceOutputTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTPrintingPrinterPageRangeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTPrintingPrinterLinkTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTPrintingPrinterBookmarkInitialStateTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTPrintingPrintJobDuplexTypeInfo;
 
-void MCPrintingFinalize(void);
+void OXTPrintingFinalize(void);
 
-void MCPrintingExecAnswerPageSetup(MCExecContext &ctxt, bool p_is_sheet);
-void MCPrintingExecAnswerPrinter(MCExecContext &ctxt, bool p_is_sheet);
+void OXTPrintingExecAnswerPageSetup(OXTExecContext &ctxt, bool p_is_sheet);
+void OXTPrintingExecAnswerPrinter(OXTExecContext &ctxt, bool p_is_sheet);
 
-void MCPrintingExecCancelPrinting(MCExecContext& ctxt);
-void MCPrintingExecResetPrinting(MCExecContext& ctxt);
-void MCPrintingExecPrintAnchor(MCExecContext& ctxt, MCStringRef name, MCPoint location);
-void MCPrintingExecPrintLink(MCExecContext& ctxt, int type, MCStringRef target, MCRectangle area);
-void MCPrintingExecPrintBookmark(MCExecContext& ctxt, MCStringRef title, MCPoint location, integer_t level, bool initially_closed);
-void MCPrintingExecPrintUnicodeBookmark(MCExecContext& ctxt, MCDataRef title, MCPoint location, integer_t level, bool initially_closed);
-void MCPrintingExecPrintBreak(MCExecContext& ctxt);
-void MCPrintingExecPrintAllCards(MCExecContext& ctxt, MCStack *stack, bool only_marked);
-void MCPrintingExecPrintRectOfAllCards(MCExecContext& ctxt, MCStack *stack, bool p_only_marked, MCPoint from, MCPoint to);
-void MCPrintingExecPrintCard(MCExecContext& ctxt, MCCard *target);
-void MCPrintingExecPrintRectOfCard(MCExecContext& ctxt, MCCard *target, MCPoint from, MCPoint to);
-void MCPrintingExecPrintSomeCards(MCExecContext& ctxt, integer_t count);
-void MCPrintingExecPrintRectOfSomeCards(MCExecContext& ctxt, integer_t count, MCPoint from, MCPoint to);
-void MCPrintingExecPrintCardIntoRect(MCExecContext& ctxt, MCCard *card, MCRectangle destination);
-void MCPrintingExecPrintRectOfCardIntoRect(MCExecContext& ctxt, MCCard *card, MCPoint from, MCPoint to, MCRectangle destination);
+void OXTPrintingExecCancelPrinting(OXTExecContext& ctxt);
+void OXTPrintingExecResetPrinting(OXTExecContext& ctxt);
+void OXTPrintingExecPrintAnchor(OXTExecContext& ctxt, OXTStringRef name, OXTPoint location);
+void OXTPrintingExecPrintLink(OXTExecContext& ctxt, int type, OXTStringRef target, OXTRectangle area);
+void OXTPrintingExecPrintBookmark(OXTExecContext& ctxt, OXTStringRef title, OXTPoint location, integer_t level, bool initially_closed);
+void OXTPrintingExecPrintUnicodeBookmark(OXTExecContext& ctxt, OXTDataRef title, OXTPoint location, integer_t level, bool initially_closed);
+void OXTPrintingExecPrintBreak(OXTExecContext& ctxt);
+void OXTPrintingExecPrintAllCards(OXTExecContext& ctxt, OXTStack *stack, bool only_marked);
+void OXTPrintingExecPrintRectOfAllCards(OXTExecContext& ctxt, OXTStack *stack, bool p_only_marked, OXTPoint from, OXTPoint to);
+void OXTPrintingExecPrintCard(OXTExecContext& ctxt, OXTCard *target);
+void OXTPrintingExecPrintRectOfCard(OXTExecContext& ctxt, OXTCard *target, OXTPoint from, OXTPoint to);
+void OXTPrintingExecPrintSomeCards(OXTExecContext& ctxt, integer_t count);
+void OXTPrintingExecPrintRectOfSomeCards(OXTExecContext& ctxt, integer_t count, OXTPoint from, OXTPoint to);
+void OXTPrintingExecPrintCardIntoRect(OXTExecContext& ctxt, OXTCard *card, OXTRectangle destination);
+void OXTPrintingExecPrintRectOfCardIntoRect(OXTExecContext& ctxt, OXTCard *card, OXTPoint from, OXTPoint to, OXTRectangle destination);
 
-void MCPrintingExecClosePrinting(MCExecContext& ctxt);
+void OXTPrintingExecClosePrinting(OXTExecContext& ctxt);
 
-void MCPrintingExecOpenPrintingToDestination(MCExecContext& ctxt, MCStringRef p_destination, MCStringRef p_filename, MCArrayRef p_options);
-void MCPrintingExecOpenPrinting(MCExecContext& ctxt);
-void MCPrintingExecOpenPrintingWithDialog(MCExecContext& ctxt, bool p_as_sheet);
+void OXTPrintingExecOpenPrintingToDestination(OXTExecContext& ctxt, OXTStringRef p_destination, OXTStringRef p_filename, OXTArrayRef p_options);
+void OXTPrintingExecOpenPrinting(OXTExecContext& ctxt);
+void OXTPrintingExecOpenPrintingWithDialog(OXTExecContext& ctxt, bool p_as_sheet);
 
-void MCPrintingGetPrinterNames(MCExecContext& ctxt, MCStringRef& r_printers);
+void OXTPrintingGetPrinterNames(OXTExecContext& ctxt, OXTStringRef& r_printers);
 
-void MCPrintingGetPrintDeviceFeatures(MCExecContext& ctxt, unsigned int& r_features);
-void MCPrintingSetPrintDeviceOutput(MCExecContext& ctxt, const MCPrintingPrintDeviceOutput& output);
-void MCPrintingGetPrintDeviceOutput(MCExecContext& ctxt, MCPrintingPrintDeviceOutput& r_output);
-void MCPrintingGetPrintDeviceRectangle(MCExecContext& ctxt, MCRectangle &r_rectangle);
-void MCPrintingGetPrintDeviceRectangle(MCExecContext& ctxt, MCRectangle &r_rectangle);
-void MCPrintingGetPrintDeviceSettings(MCExecContext& ctxt, MCDataRef &r_settings);
-void MCPrintingSetPrintDeviceSettings(MCExecContext& ctxt, MCDataRef p_settings);
-void MCPrintingGetPrintDeviceName(MCExecContext& ctxt, MCStringRef &r_name);
-void MCPrintingSetPrintDeviceName(MCExecContext& ctxt, MCStringRef p_name);
+void OXTPrintingGetPrintDeviceFeatures(OXTExecContext& ctxt, unsigned int& r_features);
+void OXTPrintingSetPrintDeviceOutput(OXTExecContext& ctxt, const OXTPrintingPrintDeviceOutput& output);
+void OXTPrintingGetPrintDeviceOutput(OXTExecContext& ctxt, OXTPrintingPrintDeviceOutput& r_output);
+void OXTPrintingGetPrintDeviceRectangle(OXTExecContext& ctxt, OXTRectangle &r_rectangle);
+void OXTPrintingGetPrintDeviceRectangle(OXTExecContext& ctxt, OXTRectangle &r_rectangle);
+void OXTPrintingGetPrintDeviceSettings(OXTExecContext& ctxt, OXTDataRef &r_settings);
+void OXTPrintingSetPrintDeviceSettings(OXTExecContext& ctxt, OXTDataRef p_settings);
+void OXTPrintingGetPrintDeviceName(OXTExecContext& ctxt, OXTStringRef &r_name);
+void OXTPrintingSetPrintDeviceName(OXTExecContext& ctxt, OXTStringRef p_name);
 
-void MCPrintingGetPrintPageOrientation(MCExecContext& ctxt, int& r_orientation);
-void MCPrintingSetPrintPageOrientation(MCExecContext& ctxt, int orientation);
+void OXTPrintingGetPrintPageOrientation(OXTExecContext& ctxt, int& r_orientation);
+void OXTPrintingSetPrintPageOrientation(OXTExecContext& ctxt, int orientation);
 
-void MCPrintingSetPrintJobRanges(MCExecContext& ctxt, const MCPrintingPrinterPageRange& p_ranges);
-void MCPrintingGetPrintJobRanges(MCExecContext& ctxt, MCPrintingPrinterPageRange& r_ranges);
+void OXTPrintingSetPrintJobRanges(OXTExecContext& ctxt, const OXTPrintingPrinterPageRange& p_ranges);
+void OXTPrintingGetPrintJobRanges(OXTExecContext& ctxt, OXTPrintingPrinterPageRange& r_ranges);
 
-void MCPrintingSetPrintPageSize(MCExecContext& ctxt, integer_t p_value[2]);
-void MCPrintingGetPrintPageSize(MCExecContext& ctxt, integer_t r_value[2]);
-void MCPrintingSetPrintPageScale(MCExecContext& ctxt, double p_value);
-void MCPrintingGetPrintPageScale(MCExecContext& ctxt, double &r_value);
-void MCPrintingGetPrintPageRectangle(MCExecContext& ctxt, MCRectangle &r_value);
+void OXTPrintingSetPrintPageSize(OXTExecContext& ctxt, integer_t p_value[2]);
+void OXTPrintingGetPrintPageSize(OXTExecContext& ctxt, integer_t r_value[2]);
+void OXTPrintingSetPrintPageScale(OXTExecContext& ctxt, double p_value);
+void OXTPrintingGetPrintPageScale(OXTExecContext& ctxt, double &r_value);
+void OXTPrintingGetPrintPageRectangle(OXTExecContext& ctxt, OXTRectangle &r_value);
 
-void MCPrintingGetPrintJobName(MCExecContext& ctxt, MCStringRef &r_value);
-void MCPrintingSetPrintJobName(MCExecContext& ctxt, MCStringRef p_value);
-void MCPrintingGetPrintJobCopies(MCExecContext& ctxt, integer_t &r_value);
-void MCPrintingSetPrintJobCopies(MCExecContext& ctxt, integer_t p_value);
-void MCPrintingGetPrintJobDuplex(MCExecContext& ctxt, intenum_t &r_value);
-void MCPrintingSetPrintJobDuplex(MCExecContext& ctxt, intenum_t p_value);
-void MCPrintingGetPrintJobCollate(MCExecContext& ctxt, bool &r_value);
-void MCPrintingSetPrintJobCollate(MCExecContext& ctxt, bool p_value);
-void MCPrintingGetPrintJobColor(MCExecContext& ctxt, bool &r_value);
-void MCPrintingSetPrintJobColor(MCExecContext& ctxt, bool p_value);
+void OXTPrintingGetPrintJobName(OXTExecContext& ctxt, OXTStringRef &r_value);
+void OXTPrintingSetPrintJobName(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTPrintingGetPrintJobCopies(OXTExecContext& ctxt, integer_t &r_value);
+void OXTPrintingSetPrintJobCopies(OXTExecContext& ctxt, integer_t p_value);
+void OXTPrintingGetPrintJobDuplex(OXTExecContext& ctxt, intenum_t &r_value);
+void OXTPrintingSetPrintJobDuplex(OXTExecContext& ctxt, intenum_t p_value);
+void OXTPrintingGetPrintJobCollate(OXTExecContext& ctxt, bool &r_value);
+void OXTPrintingSetPrintJobCollate(OXTExecContext& ctxt, bool p_value);
+void OXTPrintingGetPrintJobColor(OXTExecContext& ctxt, bool &r_value);
+void OXTPrintingSetPrintJobColor(OXTExecContext& ctxt, bool p_value);
 // SN-2014-09-17: [[ Bug 13467 ]] PrintPageNumber may return empty
-void MCPrintingGetPrintJobPage(MCExecContext& ctxt, integer_t *&r_value);
+void OXTPrintingGetPrintJobPage(OXTExecContext& ctxt, integer_t *&r_value);
 
-void MCPrintingGetPrintCardBorders(MCExecContext& ctxt, bool &r_card_borders);
-void MCPrintingSetPrintCardBorders(MCExecContext& ctxt, bool p_card_borders);
-void MCPrintingGetPrintGutters(MCExecContext& ctxt, integer_t r_gutters[2]);
-void MCPrintingSetPrintGutters(MCExecContext& ctxt, integer_t p_gutters[2]);
-void MCPrintingGetPrintMargins(MCExecContext& ctxt, integer_t r_margins[4]);
-void MCPrintingSetPrintMargins(MCExecContext& ctxt, integer_t p_margins[4]);
-void MCPrintingGetPrintRowsFirst(MCExecContext& ctxt, bool &r_rows_first);
-void MCPrintingSetPrintRowsFirst(MCExecContext& ctxt, bool p_rows_first);
-void MCPrintingGetPrintScale(MCExecContext& ctxt, double &r_scale);
-void MCPrintingSetPrintScale(MCExecContext& ctxt, double p_scale);
-void MCPrintingGetPrintRotated(MCExecContext& ctxt, bool &r_rotated);
-void MCPrintingSetPrintRotated(MCExecContext& ctxt, bool p_rotated);
-void MCPrintingGetPrintCommand(MCExecContext& ctxt, MCStringRef &r_command);
-void MCPrintingSetPrintCommand(MCExecContext& ctxt, MCStringRef p_command);
-void MCPrintingGetPrintFontTable(MCExecContext& ctxt, MCStringRef &r_table);
-void MCPrintingSetPrintFontTable(MCExecContext& ctxt, MCStringRef p_table);
+void OXTPrintingGetPrintCardBorders(OXTExecContext& ctxt, bool &r_card_borders);
+void OXTPrintingSetPrintCardBorders(OXTExecContext& ctxt, bool p_card_borders);
+void OXTPrintingGetPrintGutters(OXTExecContext& ctxt, integer_t r_gutters[2]);
+void OXTPrintingSetPrintGutters(OXTExecContext& ctxt, integer_t p_gutters[2]);
+void OXTPrintingGetPrintMargins(OXTExecContext& ctxt, integer_t r_margins[4]);
+void OXTPrintingSetPrintMargins(OXTExecContext& ctxt, integer_t p_margins[4]);
+void OXTPrintingGetPrintRowsFirst(OXTExecContext& ctxt, bool &r_rows_first);
+void OXTPrintingSetPrintRowsFirst(OXTExecContext& ctxt, bool p_rows_first);
+void OXTPrintingGetPrintScale(OXTExecContext& ctxt, double &r_scale);
+void OXTPrintingSetPrintScale(OXTExecContext& ctxt, double p_scale);
+void OXTPrintingGetPrintRotated(OXTExecContext& ctxt, bool &r_rotated);
+void OXTPrintingSetPrintRotated(OXTExecContext& ctxt, bool p_rotated);
+void OXTPrintingGetPrintCommand(OXTExecContext& ctxt, OXTStringRef &r_command);
+void OXTPrintingSetPrintCommand(OXTExecContext& ctxt, OXTStringRef p_command);
+void OXTPrintingGetPrintFontTable(OXTExecContext& ctxt, OXTStringRef &r_table);
+void OXTPrintingSetPrintFontTable(OXTExecContext& ctxt, OXTStringRef p_table);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_PRINTING__
+#endif // __OXT_EXEC_PRINTING__

@@ -64,24 +64,24 @@ static struct {const char *name; Properties property;} s_purchase_properties[] =
 	{nil, P_UNDEFINED},
 };
 
-static struct {const char *name; MCPurchaseState state;} s_purchase_states[] = 
+static struct {const char *name; OXTPurchaseState state;} s_purchase_states[] = 
 {
-	{"initialized", kMCPurchaseStateInitialized},
-	{"sendingRequest", kMCPurchaseStateSendingRequest},
-	{"paymentReceived", kMCPurchaseStatePaymentReceived},
-	{"complete", kMCPurchaseStateComplete},
-	{"restored", kMCPurchaseStateRestored},
-	{"cancelled", kMCPurchaseStateCancelled},
-    {"alreadyEntitled", kMCPurchaseStateAlreadyEntitled},
-    {"invalidSKU", kMCPurchaseStateInvalidSKU},
-    {"refunded", kMCPurchaseStateRefunded},
-	{"error", kMCPurchaseStateError},
-    {"unverified", kMCPurchaseStateUnverified},
+	{"initialized", kOXTPurchaseStateInitialized},
+	{"sendingRequest", kOXTPurchaseStateSendingRequest},
+	{"paymentReceived", kOXTPurchaseStatePaymentReceived},
+	{"complete", kOXTPurchaseStateComplete},
+	{"restored", kOXTPurchaseStateRestored},
+	{"cancelled", kOXTPurchaseStateCancelled},
+    {"alreadyEntitled", kOXTPurchaseStateAlreadyEntitled},
+    {"invalidSKU", kOXTPurchaseStateInvalidSKU},
+    {"refunded", kOXTPurchaseStateRefunded},
+	{"error", kOXTPurchaseStateError},
+    {"unverified", kOXTPurchaseStateUnverified},
 };
 
 // we maintain here a list of known pending purchases, and a list of completed purchases
-static MCPurchase *s_purchases = nil;
-static MCListRef s_completed_purchases = nil;
+static OXTPurchase *s_purchases = nil;
+static OXTListRef s_completed_purchases = nil;
 static uint32_t s_last_purchase_id = 1;
 static uint32_t s_id = 0;
 
@@ -89,17 +89,17 @@ static uint32_t s_id = 0;
 
 // SN-2015-02-24: [[ Merg 6.7.4-rc-1 ]] Add a function to clean the completed
 //  purchase list
-void MCPurchaseClearPurchaseList()
+void OXTPurchaseClearPurchaseList()
 {
-    MCValueRelease(s_completed_purchases);
+    OXTValueRelease(s_completed_purchases);
     s_completed_purchases = nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCPurchaseFindById(uint32_t p_id, MCPurchase *&r_purchase)
+bool OXTPurchaseFindById(uint32_t p_id, OXTPurchase *&r_purchase)
 {
-	for (MCPurchase *t_purchase = MCStoreGetPurchases(); t_purchase != NULL; t_purchase = t_purchase->next)
+	for (OXTPurchase *t_purchase = OXTStoreGetPurchases(); t_purchase != NULL; t_purchase = t_purchase->next)
 	{
 		if (t_purchase->id == p_id)
 		{
@@ -110,20 +110,20 @@ bool MCPurchaseFindById(uint32_t p_id, MCPurchase *&r_purchase)
 	return false;
 }
 
-bool MCPurchaseFindByProdId(MCStringRef p_prod_id, MCPurchase *&r_purchase)
+bool OXTPurchaseFindByProdId(OXTStringRef p_prod_id, OXTPurchase *&r_purchase)
 {
     // First look up the purchase by purchase ID (unique). This prevents a crash when restoring auto-renewing subscriptions (iOS), where the same product ID appears multiple times.
-    MCPurchase *t_purchase;
-    bool t_found_by_id = MCPurchaseFindById(s_id, t_purchase);
-    if (t_found_by_id && MCStringIsEqualTo(t_purchase -> prod_id, p_prod_id, kMCStringOptionCompareCaseless))
+    OXTPurchase *t_purchase;
+    bool t_found_by_id = OXTPurchaseFindById(s_id, t_purchase);
+    if (t_found_by_id && OXTStringIsEqualTo(t_purchase -> prod_id, p_prod_id, kOXTStringOptionCompareCaseless))
     {
         r_purchase = t_purchase;
         return true;
     }
     
-	for (MCPurchase *t_purchase = MCStoreGetPurchases(); t_purchase != NULL; t_purchase = t_purchase->next)
+	for (OXTPurchase *t_purchase = OXTStoreGetPurchases(); t_purchase != NULL; t_purchase = t_purchase->next)
 	{
-        if (MCStringIsEqualTo(t_purchase->prod_id, p_prod_id, kMCStringOptionCompareCaseless))
+        if (OXTStringIsEqualTo(t_purchase->prod_id, p_prod_id, kOXTStringOptionCompareCaseless))
 		{
             r_purchase = t_purchase;
 			return true;
@@ -132,11 +132,11 @@ bool MCPurchaseFindByProdId(MCStringRef p_prod_id, MCPurchase *&r_purchase)
 	return false;
 }
 
-bool MCPurchaseLookupProperty(MCStringRef p_property, Properties &r_property)
+bool OXTPurchaseLookupProperty(OXTStringRef p_property, Properties &r_property)
 {
 	for (uint32_t i = 0; s_purchase_properties[i].name != nil; i++)
 	{
-		if (MCStringIsEqualToCString(p_property, s_purchase_properties[i].name, kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(p_property, s_purchase_properties[i].name, kOXTCompareCaseless))
 		{
 			r_property = s_purchase_properties[i].property;
 			return true;
@@ -145,7 +145,7 @@ bool MCPurchaseLookupProperty(MCStringRef p_property, Properties &r_property)
 	return false;
 }
 
-bool MCPurchaseStateToString(MCPurchaseState p_state, const char *&r_string)
+bool OXTPurchaseStateToString(OXTPurchaseState p_state, const char *&r_string)
 {
 	for (uint32_t i = 0; s_purchase_states[i].name != nil; i++)
 	{
@@ -158,37 +158,37 @@ bool MCPurchaseStateToString(MCPurchaseState p_state, const char *&r_string)
 	return false;
 }
 
-bool MCPurchaseList(MCStringRef& r_string)
+bool OXTPurchaseList(OXTStringRef& r_string)
 {
     if (s_completed_purchases != NULL)
-        return MCListCopyAsString(s_completed_purchases, r_string);
+        return OXTListCopyAsString(s_completed_purchases, r_string);
     else
     {
-        r_string = MCValueRetain(kMCEmptyString);
+        r_string = OXTValueRetain(kOXTEmptyString);
         return true;
     }
 }
 
-bool MCPurchaseInit(MCPurchase *p_purchase, MCStringRef p_product_id, void *p_context);
-bool MCPurchaseCreate(MCStringRef p_product_id, void *p_context, MCPurchase *&r_purchase)
+bool OXTPurchaseInit(OXTPurchase *p_purchase, OXTStringRef p_product_id, void *p_context);
+bool OXTPurchaseCreate(OXTStringRef p_product_id, void *p_context, OXTPurchase *&r_purchase)
 {
 	bool t_success = true;
 	
-	MCPurchase *t_purchase;
+	OXTPurchase *t_purchase;
 	
-	t_success = MCMemoryNew(t_purchase);
+	t_success = OXTMemoryNew(t_purchase);
 	
 	if (t_success)
 	{
         // PM-2015-01-07: [[ Bug 14343 ]] Nil-check to prevent crash
-        t_purchase->prod_id = (p_product_id != nil ? MCValueRetain(p_product_id) : MCValueRetain(kMCEmptyString));
-        MCLog("MCPurchaseCreate :purchase->prod_id is : %@", t_purchase->prod_id);
+        t_purchase->prod_id = (p_product_id != nil ? OXTValueRetain(p_product_id) : OXTValueRetain(kOXTEmptyString));
+        OXTLog("OXTPurchaseCreate :purchase->prod_id is : %@", t_purchase->prod_id);
 		t_purchase->id = s_last_purchase_id++;
 		t_purchase->ref_count = 1;
-        MCLog("MCPurchaseCreate : reference count : %d", t_purchase->ref_count);
-		t_purchase->state = kMCPurchaseStateInitialized;
+        OXTLog("OXTPurchaseCreate : reference count : %d", t_purchase->ref_count);
+		t_purchase->state = kOXTPurchaseStateInitialized;
 		
-		t_success = MCPurchaseInit(t_purchase, p_product_id, p_context);
+		t_success = OXTPurchaseInit(t_purchase, p_product_id, p_context);
 	}
 	
 	if (t_success)
@@ -200,16 +200,16 @@ bool MCPurchaseCreate(MCStringRef p_product_id, void *p_context, MCPurchase *&r_
 	}
 	else
     {
-        MCPurchaseDelete(t_purchase);
+        OXTPurchaseDelete(t_purchase);
     }
 	
 	return t_success;
 }
 
-void MCPurchaseFinalize(MCPurchase *);
-void MCPurchaseDelete(MCPurchase *p_purchase)
+void OXTPurchaseFinalize(OXTPurchase *);
+void OXTPurchaseDelete(OXTPurchase *p_purchase)
 {
-	MCLog("MCPurchaseDelete(%p)...", p_purchase);
+	OXTLog("OXTPurchaseDelete(%p)...", p_purchase);
 	if (p_purchase == NULL)
 		return;
 	
@@ -217,7 +217,7 @@ void MCPurchaseDelete(MCPurchase *p_purchase)
 		s_purchases = p_purchase -> next;
 	else
 	{
-		for (MCPurchase *t_purchase = s_purchases; t_purchase != NULL; t_purchase = t_purchase -> next)
+		for (OXTPurchase *t_purchase = s_purchases; t_purchase != NULL; t_purchase = t_purchase -> next)
 		{
 			if (t_purchase -> next == p_purchase)
 			{
@@ -227,72 +227,72 @@ void MCPurchaseDelete(MCPurchase *p_purchase)
 		}
 	}
 	
-	//MCLog("finalizing...", nil);
-	MCPurchaseFinalize(p_purchase);
-    MCValueRelease(p_purchase -> prod_id);
-	//MCLog("freeing memory...", nil);
-	MCMemoryDelete(p_purchase);
-	//MCLog("...done", nil);
+	//OXTLog("finalizing...", nil);
+	OXTPurchaseFinalize(p_purchase);
+    OXTValueRelease(p_purchase -> prod_id);
+	//OXTLog("freeing memory...", nil);
+	OXTMemoryDelete(p_purchase);
+	//OXTLog("...done", nil);
 }
 
-void MCPurchaseRetain(MCPurchase *p_purchase)
+void OXTPurchaseRetain(OXTPurchase *p_purchase)
 {
 	if (p_purchase != NULL)
 		p_purchase -> ref_count ++;
-    MCLog("MCPurchaseRetain : reference count: %d", p_purchase->ref_count);
+    OXTLog("OXTPurchaseRetain : reference count: %d", p_purchase->ref_count);
 }
 
-void MCPurchaseRelease(MCPurchase *p_purchase)
+void OXTPurchaseRelease(OXTPurchase *p_purchase)
 {
-	MCLog("MCPurchaseRelease(%p)...", p_purchase);
+	OXTLog("OXTPurchaseRelease(%p)...", p_purchase);
 	if (p_purchase != NULL)
 	{
         if (p_purchase -> ref_count > 1)
             p_purchase -> ref_count -= 1;
         else
-            MCPurchaseDelete(p_purchase);
+            OXTPurchaseDelete(p_purchase);
 	}
 }
 
-MCPurchase *MCStoreGetPurchases()
+OXTPurchase *OXTStoreGetPurchases()
 {
 	return s_purchases;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCPurchaseUpdateEvent : public MCCustomEvent
+class OXTPurchaseUpdateEvent : public OXTCustomEvent
 {
 public:
-	MCPurchaseUpdateEvent(MCPurchase *p_purchase);
+	OXTPurchaseUpdateEvent(OXTPurchase *p_purchase);
 	
 	void Destroy();
 	void Dispatch();
 	
-	static bool EventPendingForPurchase(MCPurchase *p_purchase);
+	static bool EventPendingForPurchase(OXTPurchase *p_purchase);
 private:
-	MCPurchase *m_purchase;
-	MCPurchaseUpdateEvent *m_next;
+	OXTPurchase *m_purchase;
+	OXTPurchaseUpdateEvent *m_next;
 
-	static MCPurchaseUpdateEvent *s_pending_events;
+	static OXTPurchaseUpdateEvent *s_pending_events;
 };
 
-MCPurchaseUpdateEvent *MCPurchaseUpdateEvent::s_pending_events = NULL;
+OXTPurchaseUpdateEvent *OXTPurchaseUpdateEvent::s_pending_events = NULL;
 
-MCPurchaseUpdateEvent::MCPurchaseUpdateEvent(MCPurchase *p_purchase)
+OXTPurchaseUpdateEvent::OXTPurchaseUpdateEvent(OXTPurchase *p_purchase)
 {
 	m_purchase = p_purchase;
-	MCLog("retaining purchase (%p) until event dispatch", p_purchase);
-	MCPurchaseRetain(m_purchase);
+	OXTLog("retaining purchase (%p) until event dispatch", p_purchase);
+	OXTPurchaseRetain(m_purchase);
 	
 	m_next = s_pending_events;
 	s_pending_events = this;
 }
 
-void MCPurchaseUpdateEvent::Destroy()
+void OXTPurchaseUpdateEvent::Destroy()
 {
-	MCLog("releasing purchase (%p) after event deletion", m_purchase);
-	MCPurchaseRelease(m_purchase);
+	OXTLog("releasing purchase (%p) after event deletion", m_purchase);
+	OXTPurchaseRelease(m_purchase);
 	delete this;
 }
 
@@ -300,16 +300,16 @@ void MCPurchaseUpdateEvent::Destroy()
      PM : CONSIDER - backward compatibility. purchaseStateUpdate callback was returned with purchaseId and purchaseState.
      Now is returned with purchaseId, productId and purchaseState     
 */
-void MCPurchaseUpdateEvent::Dispatch()
+void OXTPurchaseUpdateEvent::Dispatch()
 {
 	bool t_success = true;
 	
-	MCLog("removing purchase (%p) event from pending list", m_purchase);
+	OXTLog("removing purchase (%p) event from pending list", m_purchase);
 	if (s_pending_events == this)
 		s_pending_events = m_next;
 	else
 	{
-		for (MCPurchaseUpdateEvent* t_event = s_pending_events; t_event != NULL; t_event = t_event->m_next)
+		for (OXTPurchaseUpdateEvent* t_event = s_pending_events; t_event != NULL; t_event = t_event->m_next)
 		{
 			if (t_event->m_next == this)
 			{
@@ -319,32 +319,32 @@ void MCPurchaseUpdateEvent::Dispatch()
 		}
 	}
 
-	MCLog("dispatching purchase (%p) event", m_purchase);
+	OXTLog("dispatching purchase (%p) event", m_purchase);
 
-	MCAutoStringRef t_id, t_state, t_prod_id;
+	OXTAutoStringRef t_id, t_state, t_prod_id;
 	const char *t_state_str = NULL;
 	
-	t_success = MCPurchaseStateToString(m_purchase->state, t_state_str);
+	t_success = OXTPurchaseStateToString(m_purchase->state, t_state_str);
     
     if (t_success)
-        t_success = MCStringCreateWithCString(t_state_str, &t_state);
+        t_success = OXTStringCreateWithCString(t_state_str, &t_state);
 	
 	if (t_success)
-        t_success = MCStringFormat(&t_id, "%d", m_purchase->id);
+        t_success = OXTStringFormat(&t_id, "%d", m_purchase->id);
     
-    // PM-2015-01-07: [[ Bug 14343 ]] m_purchase->prod_id is an MCStringRef
+    // PM-2015-01-07: [[ Bug 14343 ]] m_purchase->prod_id is an OXTStringRef
     if (t_success)
-        t_success = MCStringFormat(&t_prod_id, "%@", m_purchase->prod_id);
+        t_success = OXTStringFormat(&t_prod_id, "%@", m_purchase->prod_id);
     
     s_id = m_purchase->id;
     
 	if (t_success)
-		MCDefaultStackGet()->getcurcard()->message_with_valueref_args(MCM_purchase_updated, *t_id, *t_prod_id, *t_state);
+		OXTDefaultStackGet()->getcurcard()->message_with_valueref_args(OXTM_purchase_updated, *t_id, *t_prod_id, *t_state);
 }
 
-bool MCPurchaseUpdateEvent::EventPendingForPurchase(MCPurchase *p_purchase)
+bool OXTPurchaseUpdateEvent::EventPendingForPurchase(OXTPurchase *p_purchase)
 {
-	for (MCPurchaseUpdateEvent *i = s_pending_events; i != NULL; i = i->m_next)
+	for (OXTPurchaseUpdateEvent *i = s_pending_events; i != NULL; i = i->m_next)
 		if (i->m_purchase == p_purchase)
 			return true;
 
@@ -353,23 +353,23 @@ bool MCPurchaseUpdateEvent::EventPendingForPurchase(MCPurchase *p_purchase)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPurchaseNotifyUpdate(MCPurchase *p_purchase)
+void OXTPurchaseNotifyUpdate(OXTPurchase *p_purchase)
 {
-    //MCLog("MCPurchaseNotifyUpdate(%p)", p_purchase);
-	if (MCPurchaseUpdateEvent::EventPendingForPurchase(p_purchase))
+    //OXTLog("OXTPurchaseNotifyUpdate(%p)", p_purchase);
+	if (OXTPurchaseUpdateEvent::EventPendingForPurchase(p_purchase))
 		return;
 	
-    //MCLog("posting new update event", p_purchase);
-	MCCustomEvent *t_event;
-	t_event = new (nothrow) MCPurchaseUpdateEvent(p_purchase);
-	MCEventQueuePostCustom(t_event);
+    //OXTLog("posting new update event", p_purchase);
+	OXTCustomEvent *t_event;
+	t_event = new (nothrow) OXTPurchaseUpdateEvent(p_purchase);
+	OXTEventQueuePostCustom(t_event);
 }
 
-void MCPurchaseCompleteListUpdate(MCPurchase *p_purchase)
+void OXTPurchaseCompleteListUpdate(OXTPurchase *p_purchase)
 {
     if (s_completed_purchases == NULL)
-        /* UNCHECKED */ MCListCreateMutable('\n', s_completed_purchases);
+        /* UNCHECKED */ OXTListCreateMutable('\n', s_completed_purchases);
 
-    MCListAppend(s_completed_purchases, p_purchase -> prod_id);
+    OXTListAppend(s_completed_purchases, p_purchase -> prod_id);
 }
 

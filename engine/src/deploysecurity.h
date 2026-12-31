@@ -19,7 +19,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCDeploySecuritySecureStandalone(void *file, uint32_t start_offset, uint32_t amount, uint32_t& x_offset, uint8_t *digest);
+bool OXTDeploySecuritySecureStandalone(void *file, uint32_t start_offset, uint32_t amount, uint32_t& x_offset, uint8_t *digest);
 
 ////////////////////////////////////////////////////////////////////////////////
 

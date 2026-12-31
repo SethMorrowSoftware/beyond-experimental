@@ -32,111 +32,111 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "context.h"
 
-Boolean MCTheme::load(void)
+Boolean OXTTheme::load(void)
 {
 	return False;
 }
-uint2 MCTheme::getthemeid()
+uint2 OXTTheme::getthemeid()
 	{
 	return 0;
 	}
-uint2 MCTheme::getthemefamilyid()
+uint2 OXTTheme::getthemefamilyid()
 {
 	return 0;
 }
 
-int4 MCTheme::getmetric(Widget_Metric wmetric)
+int4 OXTTheme::getmetric(Widget_Metric wmetric)
 {
 	return 0;
 }
 
-Boolean MCTheme::iswidgetsupported(Widget_Type wtype)
+Boolean OXTTheme::iswidgetsupported(Widget_Type wtype)
 {
 	return False;
 }
 
-void MCTheme::getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetric, const MCRectangle &srect, MCRectangle &drect)
+void OXTTheme::getwidgetrect(const OXTWidgetInfo &winfo, Widget_Metric wmetric, const OXTRectangle &srect, OXTRectangle &drect)
 {
 }
 
-Boolean MCTheme::drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &d)
+Boolean OXTTheme::drawwidget(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &d)
 {
 	return False;
 }
 
-Widget_Part MCTheme::hittest(const MCWidgetInfo &winfo, int2 mx, int2 my, const MCRectangle &drect)
+Widget_Part OXTTheme::hittest(const OXTWidgetInfo &winfo, int2 mx, int2 my, const OXTRectangle &drect)
 {
 	return WTHEME_PART_UNDEFINED;
 }
 
-Boolean MCTheme::getthemepropbool(Widget_ThemeProps themeprop)
+Boolean OXTTheme::getthemepropbool(Widget_ThemeProps themeprop)
 {
 	return False;
 }
 
-void MCTheme::getmenucolor(Widget_Color p_which, MCStringRef& r_color)
+void OXTTheme::getmenucolor(Widget_Color p_which, OXTStringRef& r_color)
 {
-	r_color = MCValueRetain(kMCEmptyString);
+	r_color = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCTheme::unload()
+void OXTTheme::unload()
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// MW-2011-09-14: [[ Bug 9719 ]] Default implementation has an empty MCThemeDrawInfo.
-uint32_t MCTheme::getthemedrawinfosize(void)
+// MW-2011-09-14: [[ Bug 9719 ]] Default implementation has an empty OXTThemeDrawInfo.
+uint32_t OXTTheme::getthemedrawinfosize(void)
 {
 	return 0;
 }
 
-int32_t MCTheme::fetchtooltipstartingheight(void)
+int32_t OXTTheme::fetchtooltipstartingheight(void)
 {
 	return 0;
 }
 
-bool MCTheme::applythemetotooltipwindow(Window window, const MCRectangle& rect)
+bool OXTTheme::applythemetotooltipwindow(Window window, const OXTRectangle& rect)
 {
 	return false;
 }
 
-bool MCTheme::drawtooltipbackground(MCContext *context, const MCRectangle& rect)
+bool OXTTheme::drawtooltipbackground(OXTContext *context, const OXTRectangle& rect)
 {
 	return false;
 }
 
-bool MCTheme::settooltiptextcolor(MCContext *context)
+bool OXTTheme::settooltiptextcolor(OXTContext *context)
 {
 	return false;
 }
 
-bool MCTheme::drawmenubackground(MCContext *context, const MCRectangle& dirty, const MCRectangle& rect, bool with_gutter)
+bool OXTTheme::drawmenubackground(OXTContext *context, const OXTRectangle& dirty, const OXTRectangle& rect, bool with_gutter)
 {
 	return false;
 }
 
-bool MCTheme::drawmenubarbackground(MCContext *context, const MCRectangle& dirty, const MCRectangle& rect, bool is_active)
+bool OXTTheme::drawmenubarbackground(OXTContext *context, const OXTRectangle& dirty, const OXTRectangle& rect, bool is_active)
 {
 	return false;
 }
 
-bool MCTheme::drawmenuheaderbackground(MCContext *context, const MCRectangle& dirty, MCButton *button)
+bool OXTTheme::drawmenuheaderbackground(OXTContext *context, const OXTRectangle& dirty, OXTButton *button)
 {
 	return false;
 }
 
-bool MCTheme::drawmenuitembackground(MCContext *context, const MCRectangle& dirty, MCButton *button)
+bool OXTTheme::drawmenuitembackground(OXTContext *context, const OXTRectangle& dirty, OXTButton *button)
 {
 	return false;
 }
 
-bool MCTheme::drawfocusborder(MCContext *context, const MCRectangle& dirty, const MCRectangle& rect)
+bool OXTTheme::drawfocusborder(OXTContext *context, const OXTRectangle& dirty, const OXTRectangle& rect)
 {
 	return false;
 }
 
-bool MCTheme::drawmetalbackground(MCContext *context, const MCRectangle& dirty, const MCRectangle& rect, MCObject *object)
+bool OXTTheme::drawmetalbackground(OXTContext *context, const OXTRectangle& dirty, const OXTRectangle& rect, OXTObject *object)
 {
 	return false;
 }
@@ -149,26 +149,26 @@ bool MCTheme::drawmetalbackground(MCContext *context, const MCRectangle& dirty, 
 static struct
 {
 	uint2 look;
-	MCTheme *theme;
+	OXTTheme *theme;
 } s_current;
 
-MCTheme *MCThemeGetCurrent(void)
+OXTTheme *OXTThemeGetCurrent(void)
 {
 	return s_current . theme;
 }
 
-uint2 MCThemeGetLook(void)
+uint2 OXTThemeGetLook(void)
 {
 	return s_current . look;
 }
 
-void MCThemeClear(void)
+void OXTThemeClear(void)
 {
 	s_current . look = LF_MOTIF;
 	s_current . theme = nil;
 }
 
-void MCThemeSetCurrent(MCTheme *p_theme, uint2 p_look)
+void OXTThemeSetCurrent(OXTTheme *p_theme, uint2 p_look)
 {
 	s_current . theme = p_theme;
 	s_current . look = p_look;

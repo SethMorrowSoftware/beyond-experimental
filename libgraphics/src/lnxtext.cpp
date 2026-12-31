@@ -52,17 +52,17 @@ extern "C" int initialise_weak_link_cairo_ft();
 extern "C" int initialise_weak_link_glib();
 extern "C" int initialise_weak_link_gobject();
 
-extern void MCCStringFree(char *p_string);
-extern bool MCCStringFromUnicodeSubstring(const unichar_t *p_chars, uint32_t p_char_count, char*& r_string);
+extern void OXTCStringFree(char *p_string);
+extern bool OXTCStringFromUnicodeSubstring(const unichar_t *p_chars, uint32_t p_char_count, char*& r_string);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline MCGRectangle MCGRectangleFromPangoRectangle(const PangoRectangle &p_rect)
+static inline OXTGRectangle OXTGRectangleFromPangoRectangle(const PangoRectangle &p_rect)
 {
-	return MCGRectangleMake(p_rect.x / (MCGFloat)PANGO_SCALE, p_rect.y / (MCGFloat)PANGO_SCALE, p_rect.width / (MCGFloat)PANGO_SCALE, p_rect.height / (MCGFloat)PANGO_SCALE);
+	return OXTGRectangleMake(p_rect.x / (OXTGFloat)PANGO_SCALE, p_rect.y / (OXTGFloat)PANGO_SCALE, p_rect.width / (OXTGFloat)PANGO_SCALE, p_rect.height / (OXTGFloat)PANGO_SCALE);
 }
 
-static inline PangoMatrix MCGAffineTransformToPangoMatrix(const MCGAffineTransform &p_transform)
+static inline PangoMatrix OXTGAffineTransformToPangoMatrix(const OXTGAffineTransform &p_transform)
 {
 	PangoMatrix t_matrix;
 	t_matrix . xx = p_transform . a;
@@ -88,13 +88,13 @@ static void lnx_pango_reset_matrix(void)
 		return;
 
 	PangoMatrix t_identity;
-	t_identity = MCGAffineTransformToPangoMatrix(MCGAffineTransformMakeIdentity());
+	t_identity = OXTGAffineTransformToPangoMatrix(OXTGAffineTransformMakeIdentity());
 	pango_context_set_matrix(s_pango, &t_identity);
 }
 
 // OXT-Beyond: the fonts a script loads ("start using font file") are in a
 // new fontconfig configuration that the engine makes current (lnxdc.cpp,
-// MCLinuxFontConfigLoad). Pango's font map takes the configuration current
+// OXTLinuxFontConfigLoad). Pango's font map takes the configuration current
 // when it is first used and keeps it (Pango 1.48 and later), so a font
 // loaded after that was never drawn: Pango drew the fallback face. Before
 // it lays text out, the font map takes the current configuration when it
@@ -128,7 +128,7 @@ static void lnx_pango_follow_font_config(void)
 // twice the size is not twice as wide, and a width measured at the unscaled
 // size put the caret and the next run of text up to a point per character
 // away from the glyphs drawn at the scaled size.
-static PangoFontDescription *lnx_pango_copy_scaled_font(const MCGFont &p_font, const MCGAffineTransform &p_transform, MCGFloat &r_scale)
+static PangoFontDescription *lnx_pango_copy_scaled_font(const OXTGFont &p_font, const OXTGAffineTransform &p_transform, OXTGFloat &r_scale)
 {
 	if (p_transform . b != 0 || p_transform . c != 0 ||
 		p_transform . a != p_transform . d || p_transform . a <= 0 || p_transform . a == 1)
@@ -175,7 +175,7 @@ struct lnx_kept_picture
 {
 	uintptr_t face = 0;
 	FT_UInt glyph = 0;
-	MCGAffineTransform transform;
+	OXTGAffineTransform transform;
 	lnx_glyph_picture picture;
 };
 
@@ -236,10 +236,10 @@ static bool lnx_load_glyph_picture(FT_Face p_face, FT_UInt p_glyph, lnx_glyph_pi
 }
 
 // The same as p_transform puts it on the device.
-static bool lnx_transform_glyph_picture(const lnx_glyph_picture& p_picture, const MCGAffineTransform& p_transform, lnx_glyph_picture& r_picture)
+static bool lnx_transform_glyph_picture(const lnx_glyph_picture& p_picture, const OXTGAffineTransform& p_transform, lnx_glyph_picture& r_picture)
 {
 	SkMatrix t_matrix;
-	MCGAffineTransformToSkMatrix(p_transform, t_matrix);
+	OXTGAffineTransformToSkMatrix(p_transform, t_matrix);
 
 	SkRect t_bounds;
 	t_matrix . mapRect(&t_bounds, SkRect::MakeXYWH(p_picture . left, p_picture . top, p_picture . pixels . width(), p_picture . pixels . height()));
@@ -268,7 +268,7 @@ static bool lnx_transform_glyph_picture(const lnx_glyph_picture& p_picture, cons
 // (version 1 of the table COLR): Fedora's emoji are so, from Fedora 43 on.
 // FreeType says what is in such a glyph and does not draw it. cairo does, from its
 // version 1.18 on. p_transform is from a letter of one pixel to the device.
-static bool lnx_paint_glyph_picture(PangoFcFont *p_font, FT_Face p_face, FT_UInt p_glyph, const MCGAffineTransform& p_transform, lnx_glyph_picture& r_picture)
+static bool lnx_paint_glyph_picture(PangoFcFont *p_font, FT_Face p_face, FT_UInt p_glyph, const OXTGAffineTransform& p_transform, lnx_glyph_picture& r_picture)
 {
 	extern FcPattern *(*pango_fc_font_get_pattern_ptr)(PangoFcFont *);
 
@@ -343,10 +343,10 @@ static bool lnx_paint_glyph_picture(PangoFcFont *p_font, FT_Face p_face, FT_UInt
 
 // The picture of a glyph of text whose letters are p_size large, or nothing if it
 // has no colors of its own. (What p_transform moves a text by is not looked at.)
-static bool lnx_get_glyph_picture(PangoFcFont *p_font, FT_Face p_face, FT_UInt p_glyph, MCGFloat p_size, const MCGAffineTransform& p_transform, lnx_glyph_picture& r_picture)
+static bool lnx_get_glyph_picture(PangoFcFont *p_font, FT_Face p_face, FT_UInt p_glyph, OXTGFloat p_size, const OXTGAffineTransform& p_transform, lnx_glyph_picture& r_picture)
 {
-	MCGAffineTransform t_transform;
-	t_transform = MCGAffineTransformMake(p_transform . a * p_size, p_transform . b * p_size, p_transform . c * p_size, p_transform . d * p_size, 0, 0);
+	OXTGAffineTransform t_transform;
+	t_transform = OXTGAffineTransformMake(p_transform . a * p_size, p_transform . b * p_size, p_transform . c * p_size, p_transform . d * p_size, 0, 0);
 
 	if (s_kept_pictures == NULL)
 		s_kept_pictures = new (nothrow) lnx_kept_picture[kLnxKeptPictures];
@@ -360,7 +360,7 @@ static bool lnx_get_glyph_picture(PangoFcFont *p_font, FT_Face p_face, FT_UInt p
 		t_kept = &s_kept_pictures[(t_face * 61 + p_glyph) % kLnxKeptPictures];
 
 	if (t_kept != NULL && t_kept -> face == t_face && t_kept -> glyph == p_glyph &&
-		MCGAffineTransformIsEqual(t_kept -> transform, t_transform))
+		OXTGAffineTransformIsEqual(t_kept -> transform, t_transform))
 	{
 		r_picture = t_kept -> picture;
 		return !r_picture . pixels . isNull();
@@ -377,9 +377,9 @@ static bool lnx_get_glyph_picture(PangoFcFont *p_font, FT_Face p_face, FT_UInt p
 	{
 		lnx_glyph_picture t_loaded;
 		t_loaded = t_picture;
-		MCGFloat t_scale;
+		OXTGFloat t_scale;
 		t_scale = 1.0f / p_face -> size -> metrics . y_ppem;
-		t_has_picture = lnx_transform_glyph_picture(t_loaded, MCGAffineTransformPreScale(t_transform, t_scale, t_scale), t_picture);
+		t_has_picture = lnx_transform_glyph_picture(t_loaded, OXTGAffineTransformPreScale(t_transform, t_scale, t_scale), t_picture);
 	}
 
 	if (!t_has_picture)
@@ -415,7 +415,7 @@ public:
 	}
 
 	// p_transform is from the line, whose letters are p_size large, to the device
-	void take(PangoLayoutLine *p_line, MCGFloat p_size, const MCGAffineTransform& p_transform)
+	void take(PangoLayoutLine *p_line, OXTGFloat p_size, const OXTGAffineTransform& p_transform)
 	{
 		int t_x;
 		t_x = 0;
@@ -434,8 +434,8 @@ public:
 				PangoGlyphInfo *t_info;
 				t_info = &t_string -> glyphs[i];
 
-				MCGPoint t_place;
-				t_place = MCGPointMake((t_x + t_info -> geometry . x_offset) / MCGFloat(PANGO_SCALE), t_info -> geometry . y_offset / MCGFloat(PANGO_SCALE));
+				OXTGPoint t_place;
+				t_place = OXTGPointMake((t_x + t_info -> geometry . x_offset) / OXTGFloat(PANGO_SCALE), t_info -> geometry . y_offset / OXTGFloat(PANGO_SCALE));
 				t_x += t_info -> geometry . width;
 
 				colored_glyph t_glyph;
@@ -445,7 +445,7 @@ public:
 					continue;
 
 				// (Pango's renderer has each glyph on a whole pixel too)
-				t_place = MCGPointApplyAffineTransform(t_place, p_transform);
+				t_place = OXTGPointApplyAffineTransform(t_place, p_transform);
 				t_glyph . picture . left += int(floorf(t_place . x + 0.5f));
 				t_glyph . picture . top += int(floorf(t_place . y + 0.5f));
 
@@ -574,18 +574,18 @@ static void lnx_pango_finalize(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGPlatformInitialize(void)
+void OXTGPlatformInitialize(void)
 {
 	s_has_text_support = lnx_pango_initialize();
 }
 
-void MCGPlatformFinalize(void)
+void OXTGPlatformFinalize(void)
 {
 	lnx_pango_finalize();
 }
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, MCGPoint p_location, const MCGFont &p_font, bool p_rtl)
+void OXTGContextDrawPlatformText(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, OXTGPoint p_location, const OXTGFont &p_font, bool p_rtl)
 {
 	// TODO: RTL
     
@@ -593,7 +593,7 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 	if (!s_has_text_support)
 		return;
 	
-	if (!MCGContextIsValid(self))
+	if (!OXTGContextIsValid(self))
 		return;	
 	
 	lnx_pango_follow_font_config();
@@ -604,10 +604,10 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 	char *t_text;
 	t_text = nil;
 	if (t_success)
-		t_success = MCCStringFromUnicodeSubstring(p_text, p_length / 2, t_text);
+		t_success = OXTCStringFromUnicodeSubstring(p_text, p_length / 2, t_text);
 	
-	MCGAffineTransform t_transform;
-	t_transform = MCGContextGetDeviceTransform(self);
+	OXTGAffineTransform t_transform;
+	t_transform = OXTGContextGetDeviceTransform(self);
 
 	// OXT-Beyond: [[ HiDPI ]] Pango's FT2 renderer scales the glyphs of a font
 	// it loaded for a scaled context matrix a second time, so text drawn at a
@@ -616,18 +616,18 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 	// rotation, lay the text out in device pixels instead: the font at the
 	// scaled size, and a matrix that only translates. Text drawn at a scale
 	// of 1 (or rotated, or skewed) takes the path it always took.
-	MCGPoint t_location;
+	OXTGPoint t_location;
 	t_location = p_location;
 	PangoFontDescription *t_scaled_font;
 	t_scaled_font = nil;
-	MCGFloat t_scale;
+	OXTGFloat t_scale;
 	t_scale = 1;
 	if (t_success)
 		t_scaled_font = lnx_pango_copy_scaled_font(p_font, t_transform, t_scale);
 	if (t_scaled_font != nil)
 	{
-		t_transform = MCGAffineTransformMakeTranslation(t_transform . tx, t_transform . ty);
-		t_location = MCGPointMake(p_location . x * t_scale, p_location . y * t_scale);
+		t_transform = OXTGAffineTransformMakeTranslation(t_transform . tx, t_transform . ty);
+		t_location = OXTGPointMake(p_location . x * t_scale, p_location . y * t_scale);
 	}
 
 	PangoLayoutLine *t_line;
@@ -638,12 +638,12 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 		// otherwise the glyph orientation will be incorrectly set from the
 		// previous transform.
 		PangoMatrix t_ptransform;
-		t_ptransform = MCGAffineTransformToPangoMatrix(t_transform);
+		t_ptransform = OXTGAffineTransformToPangoMatrix(t_transform);
 		pango_context_set_matrix(s_pango, &t_ptransform);
 
 		pango_layout_set_font_description(s_layout, t_scaled_font != nil ? t_scaled_font : (PangoFontDescription *) p_font . fid);
 		pango_layout_set_text(s_layout, t_text, -1);
-		MCCStringFree(t_text);
+		OXTCStringFree(t_text);
 		
 		extern PangoLayoutLine *(*pango_layout_get_line_readonly_ptr)(PangoLayout *, int);
 		if (pango_layout_get_line_readonly_ptr != nil)
@@ -653,27 +653,27 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 		t_success = t_line != nil;
 	}
 	
-	MCGIntegerRectangle t_bitmap_bounds;
-	MCGIntegerPoint t_text_origin;
+	OXTGIntegerRectangle t_bitmap_bounds;
+	OXTGIntegerPoint t_text_origin;
 	if (t_success)
 	{
 		PangoRectangle t_pbounds;
 		pango_layout_line_get_extents(t_line, NULL, &t_pbounds);
 		
-		MCGRectangle t_float_text_bounds;
-		t_float_text_bounds = MCGRectangleFromPangoRectangle(t_pbounds);
+		OXTGRectangle t_float_text_bounds;
+		t_float_text_bounds = OXTGRectangleFromPangoRectangle(t_pbounds);
 		
 		// Apply translation to put target location at the origin
-		t_transform = MCGAffineTransformPostTranslate(t_transform, t_location.x, t_location.y);
+		t_transform = OXTGAffineTransformPostTranslate(t_transform, t_location.x, t_location.y);
 
-		MCGRectangle t_device_text_bounds;
-		t_device_text_bounds = MCGRectangleApplyAffineTransform(t_float_text_bounds, t_transform);
+		OXTGRectangle t_device_text_bounds;
+		t_device_text_bounds = OXTGRectangleApplyAffineTransform(t_float_text_bounds, t_transform);
 		
-		MCGRectangle t_device_clip;
-		t_device_clip = MCGContextGetDeviceClipBounds(self);
+		OXTGRectangle t_device_clip;
+		t_device_clip = OXTGContextGetDeviceClipBounds(self);
 
-		t_bitmap_bounds = MCGRectangleGetBounds(MCGRectangleIntersection(t_device_text_bounds, t_device_clip));
-		t_text_origin = MCGRectangleGetBounds(t_device_text_bounds).origin;
+		t_bitmap_bounds = OXTGRectangleGetBounds(OXTGRectangleIntersection(t_device_text_bounds, t_device_clip));
+		t_text_origin = OXTGRectangleGetBounds(t_device_text_bounds).origin;
 		
 		if (t_bitmap_bounds.size.width == 0 || t_bitmap_bounds.size.height == 0)
 		{
@@ -690,13 +690,13 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 	{
 		PangoFontDescription *t_font;
 		t_font = t_scaled_font != nil ? t_scaled_font : (PangoFontDescription *) p_font . fid;
-		t_colored_glyphs . take(t_line, pango_font_description_get_size(t_font) / MCGFloat(PANGO_SCALE), t_transform);
+		t_colored_glyphs . take(t_line, pango_font_description_get_size(t_font) / OXTGFloat(PANGO_SCALE), t_transform);
 	}
 
 	void *t_data;
 	t_data = nil;
 	if (t_success)
-		t_success = MCMemoryNew(t_bitmap_bounds.size.width * t_bitmap_bounds.size.height, t_data);
+		t_success = OXTMemoryNew(t_bitmap_bounds.size.width * t_bitmap_bounds.size.height, t_data);
 	
 	if (t_success)
 	{
@@ -711,17 +711,17 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 		t_ftbitmap . palette = nil;
 
 		// Apply translation to offset drawing into the bitmap
-		t_transform = MCGAffineTransformPreTranslate(t_transform, -t_bitmap_bounds.origin.x, -t_bitmap_bounds.origin.y);
+		t_transform = OXTGAffineTransformPreTranslate(t_transform, -t_bitmap_bounds.origin.x, -t_bitmap_bounds.origin.y);
 		
 		PangoMatrix t_ptransform;
-		t_ptransform = MCGAffineTransformToPangoMatrix(t_transform);
+		t_ptransform = OXTGAffineTransformToPangoMatrix(t_transform);
 		pango_context_set_matrix(s_pango, &t_ptransform);
 		
 		pango_ft2_render_layout_line(&t_ftbitmap, t_line, 0, 0);
 		
         // The paint containing the fill settings
         SkPaint t_paint;
-        if (MCGContextSetupFill(self, t_paint))
+        if (OXTGContextSetupFill(self, t_paint))
         {
             // OXT-Beyond: a pattern or a gradient starts where the bitmap does, so
             // text that was drawn again in part had another part of it. It starts
@@ -762,14 +762,14 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
         }
 	}
     
-	MCMemoryDelete(t_data);
+	OXTMemoryDelete(t_data);
 	// The layout keeps a copy of its font description, so ours can go.
 	if (t_scaled_font != nil)
 		pango_font_description_free(t_scaled_font);
 	self -> is_valid = t_success;
 }
 
-MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont &p_font, const MCGAffineTransform &p_transform)
+OXTGFloat __OXTGContextMeasurePlatformText(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, const OXTGFont &p_font, const OXTGAffineTransform &p_transform)
 {	
 	// MW-2013-12-19: [[ Bug 11559 ]] Do nothing if no text support.
 	if (!s_has_text_support)
@@ -783,9 +783,9 @@ MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_
 	char *t_text;
 	t_text = nil;
 	if (t_success)
-		t_success = MCCStringFromUnicodeSubstring(p_text, p_length / 2, t_text);
+		t_success = OXTCStringFromUnicodeSubstring(p_text, p_length / 2, t_text);
 	
-	MCGFloat t_width;
+	OXTGFloat t_width;
 	t_width = 0.0;
 	if (t_success)
 	{
@@ -798,7 +798,7 @@ MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_
 		// as the transform's contract asks (MM-2014-04-16: [[ Bug 11964 ]]).
 		// At a scale of 1 it is measured as it always was.
 		PangoFontDescription *t_scaled_font;
-		MCGFloat t_scale;
+		OXTGFloat t_scale;
 		t_scale = 1;
 		t_scaled_font = lnx_pango_copy_scaled_font(p_font, p_transform, t_scale);
 
@@ -809,7 +809,7 @@ MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_
 		if (t_scaled_font != nil)
 		{
 			pango_layout_get_extents(s_layout, NULL, &t_bounds);
-			t_width = t_bounds . width / (MCGFloat(PANGO_SCALE) * t_scale);
+			t_width = t_bounds . width / (OXTGFloat(PANGO_SCALE) * t_scale);
 			pango_font_description_free(t_scaled_font);
 		}
 		else
@@ -819,12 +819,12 @@ MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_
 		}
 	}
 	
-	MCCStringFree(t_text);
+	OXTCStringFree(t_text);
 
 	return t_width;
 }
 
-bool MCGContextMeasurePlatformTextImageBounds(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont &p_font, const MCGAffineTransform &p_transform, MCGRectangle &r_bounds)
+bool OXTGContextMeasurePlatformTextImageBounds(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, const OXTGFont &p_font, const OXTGAffineTransform &p_transform, OXTGRectangle &r_bounds)
 {
 	// MW-2013-12-19: [[ Bug 11559 ]] Do nothing if no text support.
 	if (!s_has_text_support)
@@ -848,7 +848,7 @@ bool MCGContextMeasurePlatformTextImageBounds(MCGContextRef self, const unichar_
 	char *t_text;
 	t_text = nil;
 	if (t_success)
-		t_success = MCCStringFromUnicodeSubstring(p_text, p_length / 2, t_text);
+		t_success = OXTCStringFromUnicodeSubstring(p_text, p_length / 2, t_text);
 	
 	// Get extents of first line in order to get correct offset to baseline
 	PangoLayoutLine *t_line;
@@ -870,10 +870,10 @@ bool MCGContextMeasurePlatformTextImageBounds(MCGContextRef self, const unichar_
 		PangoRectangle t_layout_bounds, t_image_bounds;
 		pango_layout_line_get_extents(t_line, &t_image_bounds, &t_layout_bounds);
 		
-		r_bounds = MCGRectangleFromPangoRectangle(t_image_bounds);
+		r_bounds = OXTGRectangleFromPangoRectangle(t_image_bounds);
 	}
 	
-	MCCStringFree(t_text);
+	OXTCStringFree(t_text);
 	
 	return t_success;
 }

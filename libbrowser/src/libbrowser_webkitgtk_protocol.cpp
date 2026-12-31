@@ -19,7 +19,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "libbrowser_webkitgtk_protocol.h"
 
-namespace MCWebKitGtkProtocol
+namespace OXTWebKitGtkProtocol
 {
 
 std::string Encode(const std::vector<std::string> &p_fields)

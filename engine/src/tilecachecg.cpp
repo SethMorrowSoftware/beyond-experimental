@@ -34,16 +34,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern CGBitmapInfo MCGPixelFormatToCGBitmapInfo(uint32_t p_pixel_format, bool p_alpha);
-extern bool MCImageGetCGColorSpace(CGColorSpaceRef &r_colorspace);
+extern CGBitmapInfo OXTGPixelFormatToCGBitmapInfo(uint32_t p_pixel_format, bool p_alpha);
+extern bool OXTImageGetCGColorSpace(CGColorSpaceRef &r_colorspace);
 
 typedef void (*surface_combiner_t)(void *p_dst, int32_t p_dst_stride, const void *p_src, uint4 p_src_stride, uint4 p_width, uint4 p_height, uint1 p_opacity);
 extern surface_combiner_t s_surface_combiners_nda[];
 
-struct MCTileCacheCoreGraphicsCompositorContext
+struct OXTTileCacheCoreGraphicsCompositorContext
 {
 	// The tilecache
-	MCTileCacheRef tilecache;
+	OXTTileCacheRef tilecache;
 	
 	// The size of the tiles
 	int32_t tile_size;
@@ -58,17 +58,17 @@ struct MCTileCacheCoreGraphicsCompositorContext
 	CGContextRef cgcontext;
 };
 
-bool MCTileCacheCoreGraphicsCompositor_AllocateTile(void *p_context, int32_t p_size, const void *p_bits, uint32_t p_stride, void*& r_tile)
+bool OXTTileCacheCoreGraphicsCompositor_AllocateTile(void *p_context, int32_t p_size, const void *p_bits, uint32_t p_stride, void*& r_tile)
 {
-	MCTileCacheCoreGraphicsCompositorContext *self;
-	self = (MCTileCacheCoreGraphicsCompositorContext *)p_context;
+	OXTTileCacheCoreGraphicsCompositorContext *self;
+	self = (OXTTileCacheCoreGraphicsCompositorContext *)p_context;
 	
 	// If the stride is exactly one tile wide, we don't need a copy.
 	void *t_data;
 	t_data = nil;
 	if (p_stride == p_size * sizeof(uint32_t))
 		t_data = (void *)p_bits;
-	else if (MCMemoryAllocate(p_size * p_size * sizeof(uint32_t), t_data))
+	else if (OXTMemoryAllocate(p_size * p_size * sizeof(uint32_t), t_data))
 	{
 		// Copy across each scanline of the tile into the buffer.
 		for(int32_t y = 0; y < p_size; y++)
@@ -81,7 +81,7 @@ bool MCTileCacheCoreGraphicsCompositor_AllocateTile(void *p_context, int32_t p_s
 	{
 		// IM-2013-08-21: [[ RefactorGraphics ]] Refactor CGImage creation code to be pixel-format independent
 		CGBitmapInfo t_bm_info;
-		t_bm_info = MCGPixelFormatToCGBitmapInfo(kMCGPixelFormatNative, true);
+		t_bm_info = OXTGPixelFormatToCGBitmapInfo(kOXTGPixelFormatNative, true);
 		
 		CGContextRef t_cgcontext;
 		t_cgcontext = CGBitmapContextCreate((void *)t_data, p_size, p_size, 8, p_size * sizeof(uint32_t), self -> colorspace, t_bm_info);
@@ -93,7 +93,7 @@ bool MCTileCacheCoreGraphicsCompositor_AllocateTile(void *p_context, int32_t p_s
 	}
 	
 	if (t_data != p_bits)
-		MCMemoryDeallocate(t_data);
+		OXTMemoryDeallocate(t_data);
 		
 	if (t_tile == nil)
 		return false;
@@ -103,44 +103,44 @@ bool MCTileCacheCoreGraphicsCompositor_AllocateTile(void *p_context, int32_t p_s
 	return true;
 }
 
-void MCTileCacheCoreGraphicsCompositor_DeallocateTile(void *p_context, void *p_tile)
+void OXTTileCacheCoreGraphicsCompositor_DeallocateTile(void *p_context, void *p_tile)
 {
-	MCTileCacheCoreGraphicsCompositorContext *self;
-	self = (MCTileCacheCoreGraphicsCompositorContext *)p_context;
+	OXTTileCacheCoreGraphicsCompositorContext *self;
+	self = (OXTTileCacheCoreGraphicsCompositorContext *)p_context;
 	
 	CGImageRelease((CGImageRef)p_tile);
 }
 
-bool MCTileCacheCoreGraphicsCompositor_BeginFrame(void *p_context, MCStackSurface *p_surface, MCGRegionRef p_dirty)
+bool OXTTileCacheCoreGraphicsCompositor_BeginFrame(void *p_context, OXTStackSurface *p_surface, OXTGRegionRef p_dirty)
 {
-	MCTileCacheCoreGraphicsCompositorContext *self;
-	self = (MCTileCacheCoreGraphicsCompositorContext *)p_context;
+	OXTTileCacheCoreGraphicsCompositorContext *self;
+	self = (OXTTileCacheCoreGraphicsCompositorContext *)p_context;
 	
 	void *t_target;
-	if (!p_surface -> LockTarget(kMCStackSurfaceTargetCoreGraphics, t_target))
+	if (!p_surface -> LockTarget(kOXTStackSurfaceTargetCoreGraphics, t_target))
 		return false;
 	
-	self -> tile_size = MCTileCacheGetTileSize(self -> tilecache);
-	self -> viewport_height = MCTileCacheGetViewport(self -> tilecache) . height;
+	self -> tile_size = OXTTileCacheGetTileSize(self -> tilecache);
+	self -> viewport_height = OXTTileCacheGetViewport(self -> tilecache) . height;
 	self -> cgcontext = (CGContextRef)t_target;
 	
 	return true;
 }
 
-bool MCTileCacheCoreGraphicsCompositor_EndFrame(void *p_context, MCStackSurface *p_surface)
+bool OXTTileCacheCoreGraphicsCompositor_EndFrame(void *p_context, OXTStackSurface *p_surface)
 {
-	MCTileCacheCoreGraphicsCompositorContext *self;
-	self = (MCTileCacheCoreGraphicsCompositorContext *)p_context;
+	OXTTileCacheCoreGraphicsCompositorContext *self;
+	self = (OXTTileCacheCoreGraphicsCompositorContext *)p_context;
 	
 	p_surface -> UnlockTarget();
 	
 	return true;
 }
 
-bool MCTileCacheCoreGraphicsCompositor_BeginLayer(void *p_context, const MCRectangle& p_clip, uint32_t p_opacity, uint32_t p_ink)
+bool OXTTileCacheCoreGraphicsCompositor_BeginLayer(void *p_context, const OXTRectangle& p_clip, uint32_t p_opacity, uint32_t p_ink)
 {
-	MCTileCacheCoreGraphicsCompositorContext *self;
-	self = (MCTileCacheCoreGraphicsCompositorContext *)p_context;
+	OXTTileCacheCoreGraphicsCompositorContext *self;
+	self = (OXTTileCacheCoreGraphicsCompositorContext *)p_context;
 	
 	CGContextSaveGState(self -> cgcontext);
 	
@@ -198,34 +198,34 @@ bool MCTileCacheCoreGraphicsCompositor_BeginLayer(void *p_context, const MCRecta
 	return true;
 }
 
-bool MCTileCacheCoreGraphicsCompositor_EndLayer(void *p_context)
+bool OXTTileCacheCoreGraphicsCompositor_EndLayer(void *p_context)
 {
-	MCTileCacheCoreGraphicsCompositorContext *self;
-	self = (MCTileCacheCoreGraphicsCompositorContext *)p_context;
+	OXTTileCacheCoreGraphicsCompositorContext *self;
+	self = (OXTTileCacheCoreGraphicsCompositorContext *)p_context;
 	
 	CGContextRestoreGState(self -> cgcontext);
 	
 	return true;
 }
 
-bool MCTileCacheCoreGraphicsCompositor_CompositeTile(void *p_context, int32_t p_x, int32_t p_y, void *p_tile)
+bool OXTTileCacheCoreGraphicsCompositor_CompositeTile(void *p_context, int32_t p_x, int32_t p_y, void *p_tile)
 {
-	MCTileCacheCoreGraphicsCompositorContext *self;
-	self = (MCTileCacheCoreGraphicsCompositorContext *)p_context;
+	OXTTileCacheCoreGraphicsCompositorContext *self;
+	self = (OXTTileCacheCoreGraphicsCompositorContext *)p_context;
 	
 	CGContextDrawImage(self -> cgcontext, CGRectMake(p_x, self -> viewport_height - (p_y + self -> tile_size), self -> tile_size, self -> tile_size), (CGImageRef)p_tile);
 	
 	return true;
 }
 
-bool MCTileCacheCoreGraphicsCompositor_CompositeRect(void *p_context, int32_t p_x, int32_t p_y, uint32_t p_color)
+bool OXTTileCacheCoreGraphicsCompositor_CompositeRect(void *p_context, int32_t p_x, int32_t p_y, uint32_t p_color)
 {
-	MCTileCacheCoreGraphicsCompositorContext *self;
-	self = (MCTileCacheCoreGraphicsCompositorContext *)p_context;
+	OXTTileCacheCoreGraphicsCompositorContext *self;
+	self = (OXTTileCacheCoreGraphicsCompositorContext *)p_context;
 	
-	// IM-2013-08-23: [[ RefactorGraphics ]] Use MCGPixelUnpackNative to fix color swap issues
+	// IM-2013-08-23: [[ RefactorGraphics ]] Use OXTGPixelUnpackNative to fix color swap issues
 	uint8_t r, g, b, a;
-	MCGPixelUnpackNative(p_color, r, g, b, a);
+	OXTGPixelUnpackNative(p_color, r, g, b, a);
 	
 	CGFloat t_red, t_green, t_blue, t_alpha;
 	t_red = r / 255.0;
@@ -246,37 +246,37 @@ bool MCTileCacheCoreGraphicsCompositor_CompositeRect(void *p_context, int32_t p_
 	return true;
 }
 
-void MCTileCacheCoreGraphicsCompositor_Cleanup(void *p_context)
+void OXTTileCacheCoreGraphicsCompositor_Cleanup(void *p_context)
 {
-	MCTileCacheCoreGraphicsCompositorContext *self;
-	self = (MCTileCacheCoreGraphicsCompositorContext *)p_context;
+	OXTTileCacheCoreGraphicsCompositorContext *self;
+	self = (OXTTileCacheCoreGraphicsCompositorContext *)p_context;
 	
 	CGColorSpaceRelease(self -> colorspace);
 	
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCTileCacheCoreGraphicsCompositorConfigure(MCTileCacheRef p_tilecache, MCTileCacheCompositor& r_compositor)
+bool OXTTileCacheCoreGraphicsCompositorConfigure(OXTTileCacheRef p_tilecache, OXTTileCacheCompositor& r_compositor)
 {
-	MCTileCacheCoreGraphicsCompositorContext *t_context;
-	if (!MCMemoryNew(t_context))
+	OXTTileCacheCoreGraphicsCompositorContext *t_context;
+	if (!OXTMemoryNew(t_context))
 		return false;
 	
 	t_context -> tilecache = p_tilecache;
-	/* UNCHECKED */ MCImageGetCGColorSpace(t_context -> colorspace);
+	/* UNCHECKED */ OXTImageGetCGColorSpace(t_context -> colorspace);
 	
 	r_compositor . context = t_context;
-	r_compositor . cleanup = MCTileCacheCoreGraphicsCompositor_Cleanup;
-	r_compositor . allocate_tile = MCTileCacheCoreGraphicsCompositor_AllocateTile;
-	r_compositor . deallocate_tile = MCTileCacheCoreGraphicsCompositor_DeallocateTile;
-	r_compositor . begin_frame = MCTileCacheCoreGraphicsCompositor_BeginFrame;
-	r_compositor . end_frame = MCTileCacheCoreGraphicsCompositor_EndFrame;
-	r_compositor . begin_layer = MCTileCacheCoreGraphicsCompositor_BeginLayer;
-	r_compositor . end_layer = MCTileCacheCoreGraphicsCompositor_EndLayer;
-	r_compositor . composite_tile = MCTileCacheCoreGraphicsCompositor_CompositeTile;
-	r_compositor . composite_rect = MCTileCacheCoreGraphicsCompositor_CompositeRect;
+	r_compositor . cleanup = OXTTileCacheCoreGraphicsCompositor_Cleanup;
+	r_compositor . allocate_tile = OXTTileCacheCoreGraphicsCompositor_AllocateTile;
+	r_compositor . deallocate_tile = OXTTileCacheCoreGraphicsCompositor_DeallocateTile;
+	r_compositor . begin_frame = OXTTileCacheCoreGraphicsCompositor_BeginFrame;
+	r_compositor . end_frame = OXTTileCacheCoreGraphicsCompositor_EndFrame;
+	r_compositor . begin_layer = OXTTileCacheCoreGraphicsCompositor_BeginLayer;
+	r_compositor . end_layer = OXTTileCacheCoreGraphicsCompositor_EndLayer;
+	r_compositor . composite_tile = OXTTileCacheCoreGraphicsCompositor_CompositeTile;
+	r_compositor . composite_rect = OXTTileCacheCoreGraphicsCompositor_CompositeRect;
 	
 	return true;
 }

@@ -19,9 +19,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "mblsyntax.h"
 
-struct MCSensorLocationReading
+struct OXTSensorLocationReading
 {
-    MCSensorLocationReading *next;
+    OXTSensorLocationReading *next;
     
     double latitude;
     double longitude;
@@ -47,7 +47,7 @@ typedef struct
     double timestamp;
     double x, y, z;
     double accuracy;
-} MCSensorHeadingReading;
+} OXTSensorHeadingReading;
 
 typedef struct
 {
@@ -55,7 +55,7 @@ typedef struct
     
     // detailed
     double timestamp;
-} MCSensorAccelerationReading;
+} OXTSensorAccelerationReading;
 
 typedef struct
 {
@@ -63,60 +63,60 @@ typedef struct
     
     // detailed
     double timestamp;
-} MCSensorRotationRateReading;
+} OXTSensorRotationRateReading;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSystemStartTrackingLocation(bool p_loosely);
-bool MCSystemStopTrackingLocation();
+bool OXTSystemStartTrackingLocation(bool p_loosely);
+bool OXTSystemStopTrackingLocation();
 
-bool MCSystemStartTrackingHeading(bool p_loosely);
-bool MCSystemStopTrackingHeading();
+bool OXTSystemStartTrackingHeading(bool p_loosely);
+bool OXTSystemStopTrackingHeading();
 
-bool MCSystemStartTrackingAcceleration(bool p_loosely);
-bool MCSystemStopTrackingAcceleration();
+bool OXTSystemStartTrackingAcceleration(bool p_loosely);
+bool OXTSystemStopTrackingAcceleration();
 
-bool MCSystemStartTrackingRotationRate(bool p_loosely);
-bool MCSystemStopTrackingRotationRate();
+bool OXTSystemStartTrackingRotationRate(bool p_loosely);
+bool OXTSystemStopTrackingRotationRate();
 
-bool MCSystemGetSensorAvailable(MCSensorType p_sensor, bool& r_available);
-void MCSystemAllowBackgroundLocationUpdates(bool p_allow);
+bool OXTSystemGetSensorAvailable(OXTSensorType p_sensor, bool& r_available);
+void OXTSystemAllowBackgroundLocationUpdates(bool p_allow);
 
-bool MCSystemStartTrackingSensor(MCSensorType p_sensor, bool p_loosely);
-bool MCSystemStopTrackingSensor(MCSensorType p_sensor);
+bool OXTSystemStartTrackingSensor(OXTSensorType p_sensor, bool p_loosely);
+bool OXTSystemStopTrackingSensor(OXTSensorType p_sensor);
 
-double MCSystemGetSensorDispatchThreshold(MCSensorType p_sensor);
+double OXTSystemGetSensorDispatchThreshold(OXTSensorType p_sensor);
 
-bool MCSystemGetLocationReading(MCSensorLocationReading &r_reading, bool p_detailed);
-bool MCSystemGetHeadingReading(MCSensorHeadingReading &r_reading, bool p_detailed);
-bool MCSystemGetAccelerationReading(MCSensorAccelerationReading &r_reading, bool p_detailed);
-bool MCSystemGetRotationRateReading(MCSensorRotationRateReading &r_reading, bool p_detailed);
+bool OXTSystemGetLocationReading(OXTSensorLocationReading &r_reading, bool p_detailed);
+bool OXTSystemGetHeadingReading(OXTSensorHeadingReading &r_reading, bool p_detailed);
+bool OXTSystemGetAccelerationReading(OXTSensorAccelerationReading &r_reading, bool p_detailed);
+bool OXTSystemGetRotationRateReading(OXTSensorRotationRateReading &r_reading, bool p_detailed);
 
 // MM-2012-02-11: Added support for iPhoneGet/SetCalibrationTimeout
-bool MCSystemGetLocationCalibrationTimeout(int32_t&);
-bool MCSystemSetLocationCalibrationTimeout(int32_t);
+bool OXTSystemGetLocationCalibrationTimeout(int32_t&);
+bool OXTSystemSetLocationCalibrationTimeout(int32_t);
 
-void MCSystemSensorInitialize(void);
-void MCSystemSensorFinalize(void);
+void OXTSystemSensorInitialize(void);
+void OXTSystemSensorFinalize(void);
 
 // SN-2014-10-15: [[ Merge-6.7.0-rc-3 ]]
-bool MCSystemGetLocationAuthorizationStatus(MCStringRef& r_status);
+bool OXTSystemGetLocationAuthorizationStatus(OXTStringRef& r_status);
 
-void MCSensorAddLocationSample(const MCSensorLocationReading& p_reading);
-bool MCSensorPopLocationSample(MCSensorLocationReading& r_reading);
-size_t MCSensorGetLocationSampleLimit(void);
-void MCSensorSetLocationSampleLimit(size_t p_limit);
+void OXTSensorAddLocationSample(const OXTSensorLocationReading& p_reading);
+bool OXTSensorPopLocationSample(OXTSensorLocationReading& r_reading);
+size_t OXTSensorGetLocationSampleLimit(void);
+void OXTSensorSetLocationSampleLimit(size_t p_limit);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCSensorPostChangeMessage(MCSensorType p_sensor);
-void MCSensorPostErrorMessage(MCSensorType p_sensor, MCStringRef p_error);
+void OXTSensorPostChangeMessage(OXTSensorType p_sensor);
+void OXTSensorPostErrorMessage(OXTSensorType p_sensor, OXTStringRef p_error);
 
 // MM-2012-03-13: Added intialize and finalize calls to sensor module.
-void MCSensorInitialize(void);
-void MCSensorFinalize(void);
+void OXTSensorInitialize(void);
+void OXTSensorFinalize(void);
 
-bool MCSensorTypeToCString(MCSensorType p_sensor, char *&r_string);
-MCSensorType MCSensorTypeFromString(MCStringRef p_string);
+bool OXTSensorTypeToCString(OXTSensorType p_sensor, char *&r_string);
+OXTSensorType OXTSensorTypeFromString(OXTStringRef p_string);
 
 #endif

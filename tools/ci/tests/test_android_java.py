@@ -856,16 +856,16 @@ class Exports(unittest.TestCase):
 
 
 CPP = r'''
-// MCAndroidEngineRemoteCall("commented", "v", nil);
-/* MCAndroidEngineCall("alsoCommented", "v", nil); */
+// OXTAndroidEngineRemoteCall("commented", "v", nil);
+/* OXTAndroidEngineCall("alsoCommented", "v", nil); */
 void f()
 {
     const char *s = "not // a comment";
-    MCAndroidEngineRemoteCall("showAlert", "vxi", nil, p_message, 3);
-    MCAndroidEngineCall("pick", "x@", &r, p_value);
-    MCAndroidObjectRemoteCall(t_view, "setVisibility", "vi", nil, 1);
-    MCAndroidObjectRemoteCall(get(view), "missing", "v", nil);
-    MCAndroidStaticRemoteCall("com/runrev/android/Engine", "current", "o", &r);
+    OXTAndroidEngineRemoteCall("showAlert", "vxi", nil, p_message, 3);
+    OXTAndroidEngineCall("pick", "x@", &r, p_value);
+    OXTAndroidObjectRemoteCall(t_view, "setVisibility", "vi", nil, 1);
+    OXTAndroidObjectRemoteCall(get(view), "missing", "v", nil);
+    OXTAndroidStaticRemoteCall("com/runrev/android/Engine", "current", "o", &r);
     jclass t_boolean_class = env->FindClass("java/lang/Boolean");
     s_boolean_class = (jclass)env->NewGlobalRef(t_boolean_class);
     s_value = env->GetMethodID(s_boolean_class, "booleanValue", "()Z");
@@ -1339,10 +1339,10 @@ class Gles(unittest.TestCase):
                           'jar does not have'])
 
     def test_the_source_reader(self):
-        call = ('static const jint kMCAndroidOpenGLESVersion = 3;\n'
+        call = ('static const jint kOXTAndroidOpenGLESVersion = 3;\n'
                 's_openglview_start_method = env -> GetMethodID(t_view_class, "startGLES", "(I)V");\n'
                 's_java_env -> CallVoidMethod(s_android_opengl_view, s_openglview_start_method, '
-                'kMCAndroidOpenGLESVersion);\n')
+                'kOXTAndroidOpenGLESVersion);\n')
         self.assertEqual(aj.source_gles_version(call), 3)
         self.assertEqual(aj.source_gles_version(call.replace('= 3;', '= 2;')), 2)
         # LiveCode's own call
@@ -1350,8 +1350,8 @@ class Gles(unittest.TestCase):
             's_openglview_start_method = env -> GetMethodID(t_view_class, "start", "()V");\n'
             's_java_env -> CallVoidMethod(s_android_opengl_view, s_openglview_start_method);\n'))
         # what it cannot read: no version, or one not passed
-        self.assertEqual(aj.source_gles_version(call.replace('kMCAndroidOpenGLESVersion = 3', 'kOther = 3')), 0)
-        self.assertEqual(aj.source_gles_version(call.replace(', kMCAndroidOpenGLESVersion)', ', 3)')), 0)
+        self.assertEqual(aj.source_gles_version(call.replace('kOXTAndroidOpenGLESVersion = 3', 'kOther = 3')), 0)
+        self.assertEqual(aj.source_gles_version(call.replace(', kOXTAndroidOpenGLESVersion)', ', 3)')), 0)
         self.assertEqual(aj.source_gles_version('nothing'), 0)
         # and the tree's
         self.assertEqual(aj.source_gles_version(), 3)
@@ -2242,10 +2242,10 @@ class OneSystem(unittest.TestCase):
         native = read('engine', 'src', 'mblandroiddc.cpp')
         to_engine = re.search(r'(?s)static void co_yield_to_engine\(void\)\n{\n(.*?)\n}\n', native).group(1)
         self.assertLess(to_engine.index('CallVoidMethod(s_android_view, s_schedule_wakeup_method,'),
-                        to_engine.index('MCAndroidInvalidateBitmapRegion(s_android_bitmap_dirty_region);'))
-        self.assertEqual(native.count('MCAndroidInvalidateBitmapRegion(s_android_bitmap_dirty_region);'), 1)
-        self.assertEqual(len(re.findall(r'MCGRegionAdd\w+\(s_android_bitmap_dirty_region,', native)), 2)
-        update = re.search(r'(?s)void MCStack::view_device_updatewindow\(MCRegionRef p_region\)\n{\n(.*?)\n}\n',
+                        to_engine.index('OXTAndroidInvalidateBitmapRegion(s_android_bitmap_dirty_region);'))
+        self.assertEqual(native.count('OXTAndroidInvalidateBitmapRegion(s_android_bitmap_dirty_region);'), 1)
+        self.assertEqual(len(re.findall(r'OXTGRegionAdd\w+\(s_android_bitmap_dirty_region,', native)), 2)
+        update = re.search(r'(?s)void OXTStack::view_device_updatewindow\(OXTRegionRef p_region\)\n{\n(.*?)\n}\n',
                            native).group(1)
         bitmap = update.split('\n\telse\n')[0]
         self.assertIn('if (s_updatewindow_callback != nil || !s_android_opengl_enabled)', bitmap)
@@ -2306,7 +2306,7 @@ class OneSystem(unittest.TestCase):
     def test_a_broken_wait_is_not_put_off(self):
         # the engine's socket thread, with a socket that has data, queues
         # what the engine's thread is to do with it and asks that its wait
-        # end (MCAndroidBreakWait: a wake-up due at once). The engine's
+        # end (OXTAndroidBreakWait: a wake-up due at once). The engine's
         # thread, on its way to wait after it had looked at that queue,
         # then asked for its own wake-up, which took the one due at once
         # away: the socket was looked at when the wait ended by itself,
@@ -2336,9 +2336,9 @@ class OneSystem(unittest.TestCase):
         native = read('engine', 'src', 'mblandroiddc.cpp')
         self.assertIn('s_break_wait_method = env -> GetMethodID(env -> GetObjectClass(view), "breakWait", "(Z)V");\n'
                       '\tif (s_break_wait_method == 0)\n\t\tenv -> ExceptionClear();\n', native)
-        wait = re.search(r'(?s)void MCAndroidBreakWait\(void\)\n{\n(.*?)\n}\n', native).group(1)
+        wait = re.search(r'(?s)void OXTAndroidBreakWait\(void\)\n{\n(.*?)\n}\n', native).group(1)
         self.assertEqual(code(wait), (
-            's_schedule_wakeup_was_broken = true; JNIEnv *t_env; t_env = MCJavaGetThreadEnv(); '
+            's_schedule_wakeup_was_broken = true; JNIEnv *t_env; t_env = OXTJavaGetThreadEnv(); '
             'if (t_env == nil) t_env = s_android_ui_env; '
             'if (s_break_wait_method != 0) '
             't_env -> CallVoidMethod(s_android_view, s_break_wait_method, s_schedule_wakeup_breakable); '

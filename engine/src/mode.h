@@ -18,44 +18,44 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_MODE__
-#define __MC_MODE__
+#ifndef __OXT_MODE__
+#define __OXT_MODE__
 
-class MCStatement;
-class MCExpression;
+class OXTStatement;
+class OXTExpression;
 
 enum
 {
-	kMCModeEnvironmentTypeUnknown,
-	kMCModeEnvironmentTypeEditor,
-	kMCModeEnvironmentTypeDesktop,
-	kMCModeEnvironmentTypeHelper,
-	kMCModeEnvironmentTypeInstaller,
-	kMCModeEnvironmentTypeShell,
-	kMCModeEnvironmentTypeBrowser,
-	kMCModeEnvironmentTypePlayer,
-	kMCModeEnvironmentTypeServer,
-	kMCModeEnvironmentTypeMobile,
-    kMCModeEnvironmentTypeEmbedded,
+	kOXTModeEnvironmentTypeUnknown,
+	kOXTModeEnvironmentTypeEditor,
+	kOXTModeEnvironmentTypeDesktop,
+	kOXTModeEnvironmentTypeHelper,
+	kOXTModeEnvironmentTypeInstaller,
+	kOXTModeEnvironmentTypeShell,
+	kOXTModeEnvironmentTypeBrowser,
+	kOXTModeEnvironmentTypePlayer,
+	kOXTModeEnvironmentTypeServer,
+	kOXTModeEnvironmentTypeMobile,
+    kOXTModeEnvironmentTypeEmbedded,
 };
 
 
 // This hook is used to check if the current mode can save the given stack
 // to the given file.
 //
-// The hook is called by MCDispatch::savestack and should return IO_NORMAL
+// The hook is called by OXTDispatch::savestack and should return IO_NORMAL
 // or IO_ERROR depending on whether the check succeeds or not.
 //
-IO_stat MCModeCheckSaveStack(MCStack *stack, const MCStringRef p_filename);
+IO_stat OXTModeCheckSaveStack(OXTStack *stack, const OXTStringRef p_filename);
 
 // This hook is used to work out the appropriate 'environment' string based
 // on the mode and various globals.
 //
-// The hook is called by MCEnvironment::eval and should return the
+// The hook is called by OXTEnvironment::eval and should return the
 // appropriate string constant.
 //
-MCNameRef MCModeGetEnvironment(void);
-uint32_t MCModeGetEnvironmentType(void);
+OXTNameRef OXTModeGetEnvironment(void);
+uint32_t OXTModeGetEnvironmentType(void);
 
 
 // SN-2015-01-16: [[ Bug 14295 ]] Added mode-specific way to get the resources folder
@@ -63,128 +63,128 @@ uint32_t MCModeGetEnvironmentType(void);
 // On a standalone built, it is <app>.app/Contents/Resources/_MacOS
 // On the other modes, it is 'the filename of this stack'
 //
-void MCModeGetResourcesFolder(MCStringRef &r_resources_folder);
+void OXTModeGetResourcesFolder(OXTStringRef &r_resources_folder);
 
 // This hook is used to work out whether the engine has been licensed.
 //
-// The hook is called by MCLicensed::eval.
+// The hook is called by OXTLicensed::eval.
 //
-bool MCModeGetLicensed(void);
+bool OXTModeGetLicensed(void);
 
 // This hook is used to determine whether the executable should be $0
 // or not.
 //
 // This hook is called by X_init.
 //
-bool MCModeIsExecutableFirstArgument(void);
+bool OXTModeIsExecutableFirstArgument(void);
 
 // This hook is used to determine if we populate the command line name and
 // arguments at startup.
 //
 // This hook is called by X_open.
 //
-bool MCModeHasCommandLineArguments(void);
+bool OXTModeHasCommandLineArguments(void);
 
 // This hook is used to determine if we populate the environment
 // variables at startup.
 //
 // This hook is called by X_open.
 //
-bool MCModeHasEnvironmentVariables(void);
+bool OXTModeHasEnvironmentVariables(void);
 
 // This hook is used to determine if any stacks on the command-line
 // should be opened on startup.
 //
 // This hook is called by X_init.
 //
-bool MCModeShouldLoadStacksOnStartup(void);
+bool OXTModeShouldLoadStacksOnStartup(void);
 
 // This hook is used to generate the alert message on Windows, should
 // initialization fail because of p_reason.
 //
 // This hook is called by WinMain.
 //
-void MCModeGetStartupErrorMessage(MCStringRef p_reason, MCStringRef& r_caption, MCStringRef& r_text);
+void OXTModeGetStartupErrorMessage(OXTStringRef p_reason, OXTStringRef& r_caption, OXTStringRef& r_text);
 
 // This hook is used to determine if a given object can have its
 // script set.
 //
-// This hook is called by MCObject::setprop (P_SCRIPT)
+// This hook is called by OXTObject::setprop (P_SCRIPT)
 //
-bool MCModeCanSetObjectScript(uint4 obj_id);
+bool OXTModeCanSetObjectScript(uint4 obj_id);
 
 // This hook is used to work out the parameters for the 'relaunch'
 // feature.
 //
 // This hook is called by send_relaunch (dispatch.cpp)
 //
-bool MCModeHandleRelaunch(MCStringRef & r_id);
+bool OXTModeHandleRelaunch(OXTStringRef & r_id);
 
 // This hook is used to determine if a 'HOME' stack can be loaded.
 //
-// This hook is called by MCDispatch::readfile.
+// This hook is called by OXTDispatch::readfile.
 //
-bool MCModeCanLoadHome(void);
+bool OXTModeCanLoadHome(void);
 
 // This hook is used to initialize crash reporting settings.
 //
 // This hook is called by WinMain.
 //
-void MCModeSetupCrashReporting(void);
+void OXTModeSetupCrashReporting(void);
 
 // These hooks are used to create mode-specific syntax objects.
 //
-// They are called by the MCN_new_* methods.
+// They are called by the OXTN_new_* methods.
 //
-MCStatement *MCModeNewCommand(int2 which);
-MCExpression *MCModeNewFunction(int2 which);
+OXTStatement *OXTModeNewCommand(int2 which);
+OXTExpression *OXTModeNewFunction(int2 which);
 
 // This hook is used to determine whether to queue stacks that are wanting to
 // be opened (e.g. via an AppleEvent OpenDoc event).
 //
 // It is called by DoOpenDoc (osxspec.cpp).
 //
-bool MCModeShouldQueueOpeningStacks(void);
+bool OXTModeShouldQueueOpeningStacks(void);
 
 // This hook is used to determine what the 'parent' window should be when a
 // dialog is opened.
 //
-Window MCModeGetParentWindow(void);
+Window OXTModeGetParentWindow(void);
 
 // This hook is called whenever the engine wants to process more events.
-void MCModeQueueEvents(void);
+void OXTModeQueueEvents(void);
 
 // This hook is used to activate (passive) IME.
-void MCModeActivateIme(MCStack *stack, bool activate);
+void OXTModeActivateIme(OXTStack *stack, bool activate);
 // This hook is used to configure an IME session.
-void MCModeConfigureIme(MCStack *stack, bool enabled, int32_t x, int32_t y);
+void OXTModeConfigureIme(OXTStack *stack, bool enabled, int32_t x, int32_t y);
 
 // This hook is used to determine if the ssl library is loaded on startup to start entropy collection
-bool MCModeCollectEntropy(void);
+bool OXTModeCollectEntropy(void);
 
 // This hook is used to determine whether there is a notion of 'home' stack.
 // The 'home' stack is one which sits at the root of all others and all
 // messages pass through it from other stacks. Server and IDE engines have
 // home stacks, standalones and installers do not.
-bool MCModeHasHomeStack(void);
+bool OXTModeHasHomeStack(void);
 
 // Property getters & setters
 
 #ifdef MODE_DEVELOPMENT
-void MCModeGetRevCrashReportSettings(MCExecContext& ctxt, MCArrayRef& r_settings);
-void MCModeSetRevCrashReportSettings(MCExecContext& ctxt, MCArrayRef p_settings);
-void MCModeGetRevObjectListeners(MCExecContext& ctxt, uindex_t& r_count, MCStringRef*& r_listeners);
-void MCModeGetRevPropertyListenerThrottleTime(MCExecContext& ctxt, uinteger_t& r_time);
-void MCModeSetRevPropertyListenerThrottleTime(MCExecContext& ctxt, uinteger_t p_time);
+void OXTModeGetRevCrashReportSettings(OXTExecContext& ctxt, OXTArrayRef& r_settings);
+void OXTModeSetRevCrashReportSettings(OXTExecContext& ctxt, OXTArrayRef p_settings);
+void OXTModeGetRevObjectListeners(OXTExecContext& ctxt, uindex_t& r_count, OXTStringRef*& r_listeners);
+void OXTModeGetRevPropertyListenerThrottleTime(OXTExecContext& ctxt, uinteger_t& r_time);
+void OXTModeSetRevPropertyListenerThrottleTime(OXTExecContext& ctxt, uinteger_t p_time);
 #endif
 
 // IM-2014-08-08: [[ Bug 12372 ]] Check if pixel scaling should be enabled.
-bool MCModeGetPixelScalingEnabled(void);
+bool OXTModeGetPixelScalingEnabled(void);
 
 // Check if this mode is allowed to change the pixel scaling settings.
-bool MCModeCanEnablePixelScaling(void);
+bool OXTModeCanEnablePixelScaling(void);
 
 // Hook called in X_close for any mode-specific finalization.
-void MCModeFinalize(void);
+void OXTModeFinalize(void);
 
 #endif

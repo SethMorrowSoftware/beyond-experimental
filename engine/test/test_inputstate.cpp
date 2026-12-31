@@ -38,57 +38,57 @@ namespace
 class inputstate : public EngineWithObjects
 {
 protected:
-	MCStack *m_one = nil;
-	MCStack *m_two = nil;
-	MCCard *m_card_one = nil;
-	MCCard *m_card_two = nil;
+	OXTStack *m_one = nil;
+	OXTStack *m_two = nil;
+	OXTCard *m_card_one = nil;
+	OXTCard *m_card_two = nil;
 
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		MCMessagesSetLocked(true);
+		OXTMessagesSetLocked(true);
 		// (Asked for the menu that has a key)
-		MCOpenStacksInitialize();
+		OXTOpenStacksInitialize();
 		m_one = make_stack();
 		m_card_one = make_card(m_one, "a");
 		m_one -> appendcard(m_card_one);
 		m_two = make_stack();
 		m_card_two = make_card(m_two, "b");
 		m_two -> appendcard(m_card_two);
-		MCDefaultStackSet(m_one);
+		OXTDefaultStackSet(m_one);
 	}
 
 	void TearDown() override
 	{
-		while (MCEventQueueDispatch())
+		while (OXTEventQueueDispatch())
 			;
-		MCDefaultStackSet(nil);
+		OXTDefaultStackSet(nil);
 		if (m_one != nil)
 			delete m_one;
 		if (m_two != nil)
 			delete m_two;
-		MCOpenStacksFinalize();
+		OXTOpenStacksFinalize();
 		EngineWithObjects::TearDown();
 	}
 
 	static void dispatch_all(void)
 	{
-		while (MCEventQueueDispatch())
+		while (OXTEventQueueDispatch())
 			;
 	}
 
-	static void expect_mouse(MCStack *p_stack, int p_x, int p_y)
+	static void expect_mouse(OXTStack *p_stack, int p_x, int p_y)
 	{
-		EXPECT_EQ(p_stack, MCInputGetMouseStack());
-		EXPECT_EQ(p_x, MCInputGetMouseX());
-		EXPECT_EQ(p_y, MCInputGetMouseY());
+		EXPECT_EQ(p_stack, OXTInputGetMouseStack());
+		EXPECT_EQ(p_x, OXTInputGetMouseX());
+		EXPECT_EQ(p_y, OXTInputGetMouseY());
 	}
 
-	static void expect_click(MCStack *p_stack, int p_x, int p_y)
+	static void expect_click(OXTStack *p_stack, int p_x, int p_y)
 	{
-		EXPECT_EQ(p_stack, MCInputGetClickStack());
-		EXPECT_EQ(p_x, MCInputGetClickX());
-		EXPECT_EQ(p_y, MCInputGetClickY());
+		EXPECT_EQ(p_stack, OXTInputGetClickStack());
+		EXPECT_EQ(p_x, OXTInputGetClickX());
+		EXPECT_EQ(p_y, OXTInputGetClickY());
 	}
 };
 
@@ -98,107 +98,107 @@ TEST_F(inputstate, nothing_at_the_start)
 {
 	expect_mouse(nil, 0, 0);
 	expect_click(nil, 0, 0);
-	EXPECT_EQ(0, MCInputGetButtons());
-	EXPECT_EQ(0, MCInputGetModifiers());
-	EXPECT_EQ(0u, MCInputGetEventTime());
+	EXPECT_EQ(0, OXTInputGetButtons());
+	EXPECT_EQ(0, OXTInputGetModifiers());
+	EXPECT_EQ(0u, OXTInputGetEventTime());
 
-	MCInputSetMouseStack(m_one);
-	MCInputSetMouseLoc(3, 4);
-	MCInputSetClickStack(m_two);
-	MCInputSetClickLoc(-5, 6);
-	EXPECT_FALSE(MCInputIsTripleClick());
-	MCInputSetTripleClick(true);
-	EXPECT_TRUE(MCInputIsTripleClick());
-	MCInputSetButtons(3);
-	MCInputSetModifiers(MS_SHIFT | MS_CONTROL);
-	MCInputSetEventTime(700);
+	OXTInputSetMouseStack(m_one);
+	OXTInputSetMouseLoc(3, 4);
+	OXTInputSetClickStack(m_two);
+	OXTInputSetClickLoc(-5, 6);
+	EXPECT_FALSE(OXTInputIsTripleClick());
+	OXTInputSetTripleClick(true);
+	EXPECT_TRUE(OXTInputIsTripleClick());
+	OXTInputSetButtons(3);
+	OXTInputSetModifiers(MS_SHIFT | MS_CONTROL);
+	OXTInputSetEventTime(700);
 	expect_mouse(m_one, 3, 4);
 	expect_click(m_two, -5, 6);
-	EXPECT_EQ(3, MCInputGetButtons());
-	EXPECT_EQ(MS_SHIFT | MS_CONTROL, MCInputGetModifiers());
-	EXPECT_EQ(700u, MCInputGetEventTime());
+	EXPECT_EQ(3, OXTInputGetButtons());
+	EXPECT_EQ(MS_SHIFT | MS_CONTROL, OXTInputGetModifiers());
+	EXPECT_EQ(700u, OXTInputGetEventTime());
 
 	// (Android starts the engine again in the same process)
-	MCInputInitialize();
+	OXTInputInitialize();
 	expect_mouse(nil, 0, 0);
 	expect_click(nil, 0, 0);
-	EXPECT_FALSE(MCInputIsTripleClick());
-	EXPECT_EQ(0, MCInputGetButtons());
-	EXPECT_EQ(0, MCInputGetModifiers());
-	EXPECT_EQ(0u, MCInputGetEventTime());
+	EXPECT_FALSE(OXTInputIsTripleClick());
+	EXPECT_EQ(0, OXTInputGetButtons());
+	EXPECT_EQ(0, OXTInputGetModifiers());
+	EXPECT_EQ(0u, OXTInputGetEventTime());
 }
 
 TEST_F(inputstate, buttons_go_down_and_up)
 {
-	MCInputAddButtons(1);
-	MCInputAddButtons(4);
-	EXPECT_EQ(5, MCInputGetButtons());
-	MCInputAddButtons(4);
-	EXPECT_EQ(5, MCInputGetButtons());
-	MCInputRemoveButtons(1);
-	EXPECT_EQ(4, MCInputGetButtons());
-	MCInputRemoveButtons(2);
-	EXPECT_EQ(4, MCInputGetButtons());
-	MCInputSetButtons(2);
-	EXPECT_EQ(2, MCInputGetButtons());
-	MCInputRemoveButtons(2);
-	EXPECT_EQ(0, MCInputGetButtons());
+	OXTInputAddButtons(1);
+	OXTInputAddButtons(4);
+	EXPECT_EQ(5, OXTInputGetButtons());
+	OXTInputAddButtons(4);
+	EXPECT_EQ(5, OXTInputGetButtons());
+	OXTInputRemoveButtons(1);
+	EXPECT_EQ(4, OXTInputGetButtons());
+	OXTInputRemoveButtons(2);
+	EXPECT_EQ(4, OXTInputGetButtons());
+	OXTInputSetButtons(2);
+	EXPECT_EQ(2, OXTInputGetButtons());
+	OXTInputRemoveButtons(2);
+	EXPECT_EQ(0, OXTInputGetButtons());
 }
 
 TEST_F(inputstate, stack_that_is_deleted_is_no_stack)
 {
-	MCInputSetMouseStack(m_one);
-	MCInputSetMouseLoc(3, 4);
-	MCInputSetClickStack(m_one);
-	MCInputSetClickLoc(5, 6);
-	MCDefaultStackSet(m_two);
+	OXTInputSetMouseStack(m_one);
+	OXTInputSetMouseLoc(3, 4);
+	OXTInputSetClickStack(m_one);
+	OXTInputSetClickLoc(5, 6);
+	OXTDefaultStackSet(m_two);
 	delete m_one;
 	m_one = nil;
 	expect_mouse(nil, 3, 4);
 	expect_click(nil, 5, 6);
 
-	MCInputSetMouseStack(m_two);
-	MCInputSetClickStack(m_two);
+	OXTInputSetMouseStack(m_two);
+	OXTInputSetClickStack(m_two);
 	expect_mouse(m_two, 3, 4);
 	expect_click(m_two, 5, 6);
-	MCInputSetMouseStack(nil);
+	OXTInputSetMouseStack(nil);
 	expect_mouse(nil, 3, 4);
 	expect_click(m_two, 5, 6);
 }
 
 TEST_F(inputstate, events_of_the_queue)
 {
-	MCEventQueuePostMouseFocus(m_one, 10, true);
-	MCEventQueuePostMousePosition(m_one, 11, MS_SHIFT, 30, 40);
+	OXTEventQueuePostMouseFocus(m_one, 10, true);
+	OXTEventQueuePostMousePosition(m_one, 11, MS_SHIFT, 30, 40);
 	dispatch_all();
 	expect_mouse(m_one, 30, 40);
 	expect_click(nil, 0, 0);
-	EXPECT_EQ(MS_SHIFT, MCInputGetModifiers());
-	EXPECT_EQ(11u, MCInputGetEventTime());
+	EXPECT_EQ(MS_SHIFT, OXTInputGetModifiers());
+	EXPECT_EQ(11u, OXTInputGetEventTime());
 
-	MCEventQueuePostMousePress(m_one, 12, MS_CONTROL, kMCMousePressStateDown, 0);
-	MCEventQueuePostMousePress(m_one, 13, MS_CONTROL, kMCMousePressStateDown, 2);
+	OXTEventQueuePostMousePress(m_one, 12, MS_CONTROL, kOXTMousePressStateDown, 0);
+	OXTEventQueuePostMousePress(m_one, 13, MS_CONTROL, kOXTMousePressStateDown, 2);
 	dispatch_all();
 	expect_click(m_one, 30, 40);
-	EXPECT_EQ(5, MCInputGetButtons());
-	EXPECT_EQ(MS_CONTROL, MCInputGetModifiers());
-	EXPECT_EQ(13u, MCInputGetEventTime());
+	EXPECT_EQ(5, OXTInputGetButtons());
+	EXPECT_EQ(MS_CONTROL, OXTInputGetModifiers());
+	EXPECT_EQ(13u, OXTInputGetEventTime());
 
-	MCEventQueuePostMousePosition(m_one, 14, 0, 50, 60);
-	MCEventQueuePostMousePress(m_one, 15, 0, kMCMousePressStateUp, 0);
+	OXTEventQueuePostMousePosition(m_one, 14, 0, 50, 60);
+	OXTEventQueuePostMousePress(m_one, 15, 0, kOXTMousePressStateUp, 0);
 	dispatch_all();
 	expect_mouse(m_one, 50, 60);
 	expect_click(m_one, 30, 40);
-	EXPECT_EQ(4, MCInputGetButtons());
-	EXPECT_EQ(0, MCInputGetModifiers());
-	EXPECT_EQ(15u, MCInputGetEventTime());
+	EXPECT_EQ(4, OXTInputGetButtons());
+	EXPECT_EQ(0, OXTInputGetModifiers());
+	EXPECT_EQ(15u, OXTInputGetEventTime());
 
-	MCEventQueuePostMouseWheel(m_one, 16, MS_SHIFT, 0, 1);
+	OXTEventQueuePostMouseWheel(m_one, 16, MS_SHIFT, 0, 1);
 	dispatch_all();
-	EXPECT_EQ(MS_SHIFT, MCInputGetModifiers());
-	EXPECT_EQ(16u, MCInputGetEventTime());
+	EXPECT_EQ(MS_SHIFT, OXTInputGetModifiers());
+	EXPECT_EQ(16u, OXTInputGetEventTime());
 
-	MCEventQueuePostMouseFocus(m_one, 17, false);
+	OXTEventQueuePostMouseFocus(m_one, 17, false);
 	dispatch_all();
 	expect_mouse(nil, 50, 60);
 	expect_click(m_one, 30, 40);
@@ -207,27 +207,27 @@ TEST_F(inputstate, events_of_the_queue)
 // An event that is for another stack than the one with the mouse says nothing
 TEST_F(inputstate, events_for_a_stack_without_the_mouse)
 {
-	MCEventQueuePostMouseFocus(m_one, 10, true);
-	MCEventQueuePostMousePosition(m_one, 11, 0, 30, 40);
-	MCEventQueuePostMousePosition(m_two, 12, MS_SHIFT, 1, 2);
-	MCEventQueuePostMousePress(m_two, 13, MS_SHIFT, kMCMousePressStateDown, 0);
-	MCEventQueuePostMouseWheel(m_two, 14, MS_SHIFT, 0, 1);
-	MCEventQueuePostMouseFocus(m_two, 15, false);
+	OXTEventQueuePostMouseFocus(m_one, 10, true);
+	OXTEventQueuePostMousePosition(m_one, 11, 0, 30, 40);
+	OXTEventQueuePostMousePosition(m_two, 12, MS_SHIFT, 1, 2);
+	OXTEventQueuePostMousePress(m_two, 13, MS_SHIFT, kOXTMousePressStateDown, 0);
+	OXTEventQueuePostMouseWheel(m_two, 14, MS_SHIFT, 0, 1);
+	OXTEventQueuePostMouseFocus(m_two, 15, false);
 	dispatch_all();
 	expect_mouse(m_one, 30, 40);
 	expect_click(nil, 0, 0);
-	EXPECT_EQ(0, MCInputGetButtons());
-	EXPECT_EQ(0, MCInputGetModifiers());
-	EXPECT_EQ(11u, MCInputGetEventTime());
+	EXPECT_EQ(0, OXTInputGetButtons());
+	EXPECT_EQ(0, OXTInputGetModifiers());
+	EXPECT_EQ(11u, OXTInputGetEventTime());
 
-	MCEventQueuePostMouseFocus(m_two, 16, true);
+	OXTEventQueuePostMouseFocus(m_two, 16, true);
 	dispatch_all();
 	expect_mouse(m_two, 30, 40);
 
 	// The events of a stack that is deleted go with it
-	MCEventQueuePostMouseFocus(m_one, 17, true);
-	MCEventQueuePostMousePosition(m_one, 18, 0, 5, 6);
-	MCDefaultStackSet(m_two);
+	OXTEventQueuePostMouseFocus(m_one, 17, true);
+	OXTEventQueuePostMousePosition(m_one, 18, 0, 5, 6);
+	OXTDefaultStackSet(m_two);
 	delete m_one;
 	m_one = nil;
 	dispatch_all();
@@ -237,40 +237,40 @@ TEST_F(inputstate, events_for_a_stack_without_the_mouse)
 // the mouseClick takes a click from the queue, with all that comes before it
 TEST_F(inputstate, click_from_the_queue)
 {
-	EXPECT_FALSE(MCEventQueueGetMouseClick(0));
-	MCEventQueuePostMouseFocus(m_one, 10, true);
-	MCEventQueuePostMousePosition(m_one, 11, 0, 30, 40);
+	EXPECT_FALSE(OXTEventQueueGetMouseClick(0));
+	OXTEventQueuePostMouseFocus(m_one, 10, true);
+	OXTEventQueuePostMousePosition(m_one, 11, 0, 30, 40);
 	dispatch_all();
 
-	MCEventQueuePostMousePress(m_one, 12, 0, kMCMousePressStateDown, 0);
-	EXPECT_FALSE(MCEventQueueGetMouseClick(0));
-	MCEventQueuePostMousePress(m_one, 13, MS_SHIFT, kMCMousePressStateUp, 0);
-	EXPECT_TRUE(MCEventQueueGetMouseClick(0));
-	EXPECT_FALSE(MCEventQueueGetMouseClick(0));
+	OXTEventQueuePostMousePress(m_one, 12, 0, kOXTMousePressStateDown, 0);
+	EXPECT_FALSE(OXTEventQueueGetMouseClick(0));
+	OXTEventQueuePostMousePress(m_one, 13, MS_SHIFT, kOXTMousePressStateUp, 0);
+	EXPECT_TRUE(OXTEventQueueGetMouseClick(0));
+	EXPECT_FALSE(OXTEventQueueGetMouseClick(0));
 	expect_click(m_one, 30, 40);
-	EXPECT_EQ(MS_SHIFT, MCInputGetModifiers());
+	EXPECT_EQ(MS_SHIFT, OXTInputGetModifiers());
 
 	// The mouse has moved before the click: it was clicked there
-	MCEventQueuePostMousePosition(m_one, 14, 0, 70, 80);
-	MCEventQueuePostMousePress(m_one, 15, 0, kMCMousePressStateDown, 0);
-	MCEventQueuePostMousePress(m_one, 16, 0, kMCMousePressStateUp, 0);
-	EXPECT_TRUE(MCEventQueueGetMouseClick(0));
+	OXTEventQueuePostMousePosition(m_one, 14, 0, 70, 80);
+	OXTEventQueuePostMousePress(m_one, 15, 0, kOXTMousePressStateDown, 0);
+	OXTEventQueuePostMousePress(m_one, 16, 0, kOXTMousePressStateUp, 0);
+	EXPECT_TRUE(OXTEventQueueGetMouseClick(0));
 	expect_click(m_one, 70, 80);
 	expect_mouse(m_one, 30, 40);
-	EXPECT_FALSE(MCEventQueueDispatch());
+	EXPECT_FALSE(OXTEventQueueDispatch());
 }
 
 // A script that only waits for the mouseClick is told of no event: the one that says that the
 // mouse has come into the stack is in the queue still
 TEST_F(inputstate, click_from_the_queue_before_the_mouse_is_in_a_stack)
 {
-	MCEventQueuePostMouseFocus(m_two, 10, true);
-	MCEventQueuePostMousePosition(m_two, 11, 0, 30, 40);
-	MCEventQueuePostMousePress(m_two, 12, 0, kMCMousePressStateDown, 0);
-	MCEventQueuePostMousePress(m_two, 13, 0, kMCMousePressStateUp, 0);
-	EXPECT_TRUE(MCEventQueueGetMouseClick(0));
+	OXTEventQueuePostMouseFocus(m_two, 10, true);
+	OXTEventQueuePostMousePosition(m_two, 11, 0, 30, 40);
+	OXTEventQueuePostMousePress(m_two, 12, 0, kOXTMousePressStateDown, 0);
+	OXTEventQueuePostMousePress(m_two, 13, 0, kOXTMousePressStateUp, 0);
+	EXPECT_TRUE(OXTEventQueueGetMouseClick(0));
 	expect_click(m_two, 30, 40);
-	EXPECT_EQ(nullptr, MCInputGetMouseStack());
+	EXPECT_EQ(nullptr, OXTInputGetMouseStack());
 }
 
 // A field selects by lines after the third of three quick clicks
@@ -280,22 +280,22 @@ TEST_F(inputstate, third_click_of_a_quick_three)
 	const bool t_expected[] = { false, false, true, false, false, false };
 	const uint4 t_long_ago = 100000;
 
-	MCEventQueuePostMouseFocus(m_one, t_long_ago, true);
-	MCEventQueuePostMousePosition(m_one, t_long_ago, 0, 30, 40);
+	OXTEventQueuePostMouseFocus(m_one, t_long_ago, true);
+	OXTEventQueuePostMousePosition(m_one, t_long_ago, 0, 30, 40);
 	for (uint4 i = 0; i < 6; i++)
 	{
-		MCEventQueuePostMousePress(m_one, t_long_ago + 1 + i * 20, 0, kMCMousePressStateDown, 0);
+		OXTEventQueuePostMousePress(m_one, t_long_ago + 1 + i * 20, 0, kOXTMousePressStateDown, 0);
 		dispatch_all();
-		EXPECT_EQ(t_expected[i], MCInputIsTripleClick()) << "click " << i + 1;
-		MCEventQueuePostMousePress(m_one, t_long_ago + 11 + i * 20, 0, kMCMousePressStateUp, 0);
+		EXPECT_EQ(t_expected[i], OXTInputIsTripleClick()) << "click " << i + 1;
+		OXTEventQueuePostMousePress(m_one, t_long_ago + 11 + i * 20, 0, kOXTMousePressStateUp, 0);
 		dispatch_all();
-		EXPECT_EQ(t_expected[i], MCInputIsTripleClick()) << "after click " << i + 1;
+		EXPECT_EQ(t_expected[i], OXTInputIsTripleClick()) << "after click " << i + 1;
 	}
 
 	// One that comes late is a first one
-	MCEventQueuePostMousePress(m_one, t_long_ago + 50000, 0, kMCMousePressStateDown, 0);
+	OXTEventQueuePostMousePress(m_one, t_long_ago + 50000, 0, kOXTMousePressStateDown, 0);
 	dispatch_all();
-	EXPECT_FALSE(MCInputIsTripleClick());
-	MCEventQueuePostMousePress(m_one, t_long_ago + 50001, 0, kMCMousePressStateUp, 0);
+	EXPECT_FALSE(OXTInputIsTripleClick());
+	OXTEventQueuePostMousePress(m_one, t_long_ago + 50001, 0, kOXTMousePressStateUp, 0);
 	dispatch_all();
 }

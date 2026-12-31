@@ -27,76 +27,76 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // Which object is the template of each type
 
-static MCTemplatesState s_templates;
+static OXTTemplatesState s_templates;
 
-void MCTemplatesInitialize(void)
+void OXTTemplatesInitialize(void)
 {
-	s_templates = MCTemplatesState();
+	s_templates = OXTTemplatesState();
 }
 
-MCTemplatesState& MCTemplatesGetState(void)
+OXTTemplatesState& OXTTemplatesGetState(void)
 {
 	return s_templates;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStack *MCTemplatesGetStack(void)
+OXTStack *OXTTemplatesGetStack(void)
 {
 	return s_templates . stack;
 }
 
-MCCard *MCTemplatesGetCard(void)
+OXTCard *OXTTemplatesGetCard(void)
 {
 	return s_templates . card;
 }
 
-MCGroup *MCTemplatesGetGroup(void)
+OXTGroup *OXTTemplatesGetGroup(void)
 {
 	return s_templates . group;
 }
 
-MCButton *MCTemplatesGetButton(void)
+OXTButton *OXTTemplatesGetButton(void)
 {
 	return s_templates . button;
 }
 
-MCField *MCTemplatesGetField(void)
+OXTField *OXTTemplatesGetField(void)
 {
 	return s_templates . field;
 }
 
-MCImage *MCTemplatesGetImage(void)
+OXTImage *OXTTemplatesGetImage(void)
 {
 	return s_templates . image;
 }
 
-MCGraphic *MCTemplatesGetGraphic(void)
+OXTGraphic *OXTTemplatesGetGraphic(void)
 {
 	return s_templates . graphic;
 }
 
-MCScrollbar *MCTemplatesGetScrollbar(void)
+OXTScrollbar *OXTTemplatesGetScrollbar(void)
 {
 	return s_templates . scrollbar;
 }
 
-MCPlayer *MCTemplatesGetPlayer(void)
+OXTPlayer *OXTTemplatesGetPlayer(void)
 {
 	return s_templates . player;
 }
 
-MCEPS *MCTemplatesGetEPS(void)
+OXTEPS *OXTTemplatesGetEPS(void)
 {
 	return s_templates . eps;
 }
 
-MCAudioClip *MCTemplatesGetAudioClip(void)
+OXTAudioClip *OXTTemplatesGetAudioClip(void)
 {
 	return s_templates . audio_clip;
 }
 
-MCVideoClip *MCTemplatesGetVideoClip(void)
+OXTVideoClip *OXTTemplatesGetVideoClip(void)
 {
 	return s_templates . video_clip;
 }

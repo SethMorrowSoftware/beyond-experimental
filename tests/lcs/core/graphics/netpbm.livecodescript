@@ -18,7 +18,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 -- NetPBM pictures (PBM, PGM and PPM, each as text, P1 to P3, or as bytes,
 -- P4 to P6), which the import command, a file and the text of an image can
--- give the engine (engine/src/ibmp.cpp, MCNetPBMImageLoader). The values
+-- give the engine (engine/src/ibmp.cpp, OXTNetPBMImageLoader). The values
 -- of a picture go from 0 to the highest value its header names, and the
 -- engine makes them 0 to 255. Every assertion holds what OXT-Beyond 0.2.9
 -- gave: they were written with the fix for a picture whose highest value

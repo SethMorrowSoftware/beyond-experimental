@@ -18,32 +18,32 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_NOTIFY__
-#define __MC_NOTIFY__
+#ifndef __OXT_NOTIFY__
+#define __OXT_NOTIFY__
 
 // What other threads have for the engine: the engine's own queue of functions that
 // they want the main thread to call (notificationqueue.h).
 
 // The queue is there with the screen. What is still in it when that goes is not
 // called any more.
-bool MCNotifyInitialize(void);
-void MCNotifyFinalize(void);
+bool OXTNotifyInitialize(void);
+void OXTNotifyFinalize(void);
 
 // OXT-Beyond: whether the queue is there yet (and still there), so a thread that
 // may run before the screen is made knows when to push
-bool MCNotifyIsInitialized(void);
+bool OXTNotifyIsInitialized(void);
 
-// Has the main thread call 'callback' and wakes it for that (MCNotificationQueue::Add)
+// Has the main thread call 'callback' and wakes it for that (OXTNotificationQueue::Add)
 //
 // MW-2010-09-04: Added 'safe' parameter. If true, the notification will only
 //   be performed at the next script-safe point.
 // MW-2014-10-23: [[ Bug 13721 ]] 'required' parameter says to always invoke the callback
 //   whether during event processing or shutdown. In the processing state, a second argument of
 //   0 will be passed to the callback. In shutdown state, a second argument of 1 will be passed.
-bool MCNotifyPush(void (*callback)(void *), void *state, bool block, bool safe, bool required = false);
+bool OXTNotifyPush(void (*callback)(void *), void *state, bool block, bool safe, bool required = false);
 
 // MW-2010-09-04: If 'safe' is true then all notifications will be dispatched
 //   otherwise only ones which are for non-script safe points will be.
-bool MCNotifyDispatch(bool safe);
+bool OXTNotifyDispatch(bool safe);
 
 #endif

@@ -45,19 +45,19 @@ namespace
 {
 
 // All that a script can say (newobj.h)
-class EngineSyntax : public MCSyntaxFactory
+class EngineSyntax : public OXTSyntaxFactory
 {
 public:
-	MCStatement *NewStatement(int2 which) override;
-	MCExpression *NewFunction(int2 which) override;
-	MCExpression *NewOperator(int2 which) override;
-	MCExpression *NewChunk(void) override;
-	MCExpression *NewProperty(void) override;
+	OXTStatement *NewStatement(int2 which) override;
+	OXTExpression *NewFunction(int2 which) override;
+	OXTExpression *NewOperator(int2 which) override;
+	OXTExpression *NewChunk(void) override;
+	OXTExpression *NewProperty(void) override;
 };
 
 } // namespace
 
-MCSyntaxFactory *MCEngineGetSyntax(void)
+OXTSyntaxFactory *OXTEngineGetSyntax(void)
 {
 	static EngineSyntax s_syntax;
 	return &s_syntax;
@@ -65,940 +65,940 @@ MCSyntaxFactory *MCEngineGetSyntax(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStatement *EngineSyntax::NewStatement(int2 which)
+OXTStatement *EngineSyntax::NewStatement(int2 which)
 {
 	switch (which)
 	{
     case S_INTERNAL:
-        return new MCInternal;
+        return new OXTInternal;
 	case S_ACCEPT:
-		return new MCAccept;
+		return new OXTAccept;
 	case S_ADD:
-		return new MCAdd;
+		return new OXTAdd;
 	case S_ANSWER:
-		return new MCAnswer;
+		return new OXTAnswer;
 	case S_ASK:
-		return new MCAsk;
+		return new OXTAsk;
 	// MW-2013-11-14: [[ AssertCmd ]] Constructor for assert command.
 	case S_ASSERT:
-		return new MCAssertCmd;
+		return new OXTAssertCmd;
 	case S_BEEP:
-		return new MCBeep;
+		return new OXTBeep;
 	case S_BREAK:
-		return new MCBreak;
+		return new OXTBreak;
 	case S_BREAKPOINT:
-		return new MCBreakPoint;
+		return new OXTBreakPoint;
 	case S_CALL:
-		return new MCCall;
+		return new OXTCall;
 	case S_CANCEL:
-		return new MCCancel;
+		return new OXTCancel;
 	case S_CHOOSE:
-		return new MCChoose;
+		return new OXTChoose;
 	case S_CLICK:
-		return new MCClickCmd;
+		return new OXTClickCmd;
 	case S_CLONE:
-		return new MCClone;
+		return new OXTClone;
 	case S_CLOSE:
-		return new MCClose;
+		return new OXTClose;
 	case S_COMBINE:
-		return new MCCombine;
+		return new OXTCombine;
 	case S_COMPACT:
-		return new MCCompact;
+		return new OXTCompact;
 	case S_CONSTANT:
-		return new MCLocalConstant;
+		return new OXTLocalConstant;
 	case S_CONVERT:
-		return new MCConvert;
+		return new OXTConvert;
 	case S_COPY:
-		return new MCCopyCmd;
+		return new OXTCopyCmd;
 	case S_CREATE:
-		return new MCCreate;
+		return new OXTCreate;
 	case S_CROP:
-		return new MCCrop;
+		return new OXTCrop;
 	case S_CUT:
-		return new MCCutCmd;
+		return new OXTCutCmd;
 	case S_DEBUGDO:
-		return new MCDebugDo;
+		return new OXTDebugDo;
 	case S_DECRYPT:
-		return new MCCipherDecrypt;
+		return new OXTCipherDecrypt;
 	case S_DEFINE:
-		return new MCDefine;
+		return new OXTDefine;
 	case S_DELETE:
-		return new MCDelete;
+		return new OXTDelete;
     case S_DIFFERENCE:
-        return new MCSetOp(MCSetOp::kOpDifference);
+        return new OXTSetOp(OXTSetOp::kOpDifference);
 	case S_DISABLE:
-		return new MCDisable;
+		return new OXTDisable;
 	// MW-2008-11-05: [[ Dispatch Command ]] Create a dispatch statement object
 	case S_DISPATCH:
-		return new MCDispatchCmd;
+		return new OXTDispatchCmd;
 	case S_DIVIDE:
-		return new MCDivide;
+		return new OXTDivide;
 	case S_DO:
-		return new MCRegularDo;
+		return new OXTRegularDo;
 	case S_DOMENU:
-		return new MCDoMenu;
+		return new OXTDoMenu;
 	case S_DRAG:
-		return new MCDrag;
+		return new OXTDrag;
 	case S_DRAWER:
-		return new MCDrawer;
+		return new OXTDrawer;
 	case S_ECHO:
-		return new MCEcho;
+		return new OXTEcho;
 	case S_EDIT:
-		return new MCEdit;
+		return new OXTEdit;
 	case S_ENABLE:
-		return new MCEnable;
+		return new OXTEnable;
 	case S_ENCRYPT:
-		return new MCCipherEncrypt;
+		return new OXTCipherEncrypt;
 	case S_EXPORT:
-		return new MCExport;
+		return new OXTExport;
 	case S_EXIT:
-		return new MCExit;
+		return new OXTExit;
 	case S_FILTER:
-		return new MCFilter;
+		return new OXTFilter;
 	case S_FIND:
-		return new MCFind;
+		return new OXTFind;
 	case S_FLIP:
-		return new MCFlip;
+		return new OXTFlip;
 	case S_FOCUS:
-		return new MCFocus;
+		return new OXTFocus;
 	case S_GET:
-		return new MCGet;
+		return new OXTGet;
 	case S_GLOBAL:
-		return new MCGlobal;
+		return new OXTGlobal;
 	case S_GO:
-		return new MCGo;
+		return new OXTGo;
 	case S_GRAB:
-		return new MCGrab;
+		return new OXTGrab;
 	case S_GROUP:
-		return new MCMakeGroup;
+		return new OXTMakeGroup;
 	case S_HIDE:
-		return new MCHide;
+		return new OXTHide;
 	case S_HILITE:
-		return new MCHilite;
+		return new OXTHilite;
 	case S_IF:
-		return new MCIf;
+		return new OXTIf;
 	case S_INCLUDE:
-		return new MCInclude(false);
+		return new OXTInclude(false);
 	case S_IMPORT:
-		return new MCImport;
+		return new OXTImport;
 	case S_INSERT:
-		return new MCInsert;
+		return new OXTInsert;
 	case S_INTERSECT:
-		return new MCSetOp(MCSetOp::kOpIntersect);
+		return new OXTSetOp(OXTSetOp::kOpIntersect);
 	case S_KILL:
-		return new MCKill;
+		return new OXTKill;
 	case S_LAUNCH:
-		return new MCLaunch;
+		return new OXTLaunch;
 	case S_LIBRARY:
-		return new MCLibrary;
+		return new OXTLibrary;
 	case S_LOAD:
-		return new MCLoad;
+		return new OXTLoad;
 	case S_LOCAL:
-		return new MCLocalVariable;
+		return new OXTLocalVariable;
 	case S_LOCK:
-		return new MCLock;
+		return new OXTLock;
     case S_LOG:
 #if defined(_MACOSX) /* OXT-TOM: macOS */
-        return new MCLogCmd;
+        return new OXTLogCmd;
     case S_MAC_SET_ICON:
-        return new MCMacSetIconCmd;
+        return new OXTMacSetIconCmd;
 #else /* OXT-TOM: Windows */
-        return new MCLogCmd;
+        return new OXTLogCmd;
 #endif /* OXT-TOM */
     case S_MARK:
-		return new MCMarkCommand;
+		return new OXTMarkCommand;
 	case S_MODAL:
-		return new MCModal;
+		return new OXTModal;
 	case S_MODELESS:
-		return new MCModeless;
+		return new OXTModeless;
 	case S_MOVE:
-		return new MCMove;
+		return new OXTMove;
 	case S_MULTIPLY:
-		return new MCMultiply;
+		return new OXTMultiply;
 	case S_NEXT:
-		return new MCNext;
+		return new OXTNext;
 	case S_OPEN:
-		return new MCOpen;
+		return new OXTOpen;
 	case S_OPTION:
-		return new MCOption;
+		return new OXTOption;
 	case S_PALETTE:
-		return new MCPalette;
+		return new OXTPalette;
 	case S_PASS:
-		return new MCPass;
+		return new OXTPass;
 	case S_PASTE:
-		return new MCPasteCmd;
+		return new OXTPasteCmd;
 	case S_PLACE:
-		return new MCPlace;
+		return new OXTPlace;
 	case S_PLAY:
-		return new MCPlay;
+		return new OXTPlay;
 	case S_POP:
-		return new MCPop;
+		return new OXTPop;
 	case S_POPUP:
-		return new MCPopup;
+		return new OXTPopup;
 	case S_POST:
-		return new MCPost;
+		return new OXTPost;
 	case S_PREPARE:
-		return new MCPrepare;
+		return new OXTPrepare;
 	case S_PRINT:
-		return new MCPrint;
+		return new OXTPrint;
 	case S_PULLDOWN:
-		return new MCPulldown;
+		return new OXTPulldown;
 	case S_PUSH:
-		return new MCPush;
+		return new OXTPush;
 	case S_PUT:
-		return new MCPut;
+		return new OXTPut;
 	case S_QUIT:
-		return new MCQuit;
+		return new OXTQuit;
 	case S_READ:
-		return new MCRead;
+		return new OXTRead;
 	case S_RECORD:
-		return new MCRecord;
+		return new OXTRecord;
 	case S_REDO:
-		return new MCRedo;
+		return new OXTRedo;
 	case S_RELAYER:
-		return new MCRelayer;
+		return new OXTRelayer;
 	case S_REMOVE:
-		return new MCRemove;
+		return new OXTRemove;
 	case S_RENAME:
-		return new MCRename;
+		return new OXTRename;
 	case S_REPEAT:
-		return new MCRepeat;
+		return new OXTRepeat;
 	case S_REPLACE:
-		return new MCReplace;
+		return new OXTReplace;
 	case S_REPLY:
-		return new MCReply;
+		return new OXTReply;
 	case S_REQUEST:
-		return new MCRequest;
+		return new OXTRequest;
 	case S_REQUIRE:
-		return new MCInclude(true);
+		return new OXTInclude(true);
 	case S_RESET:
-		return new MCReset;
+		return new OXTReset;
     case S_RESOLVE:
-        return new MCResolveImage;
+        return new OXTResolveImage;
     case S_RETURN:
-		return new MCReturn;
+		return new OXTReturn;
 	case S_REVERT:
-		return new MCRevert;
+		return new OXTRevert;
 	case S_ROTATE:
-		return new MCRotate;
+		return new OXTRotate;
 	case S_SAVE:
-		return new MCSave;
+		return new OXTSave;
 	case S_SCRIPT_ERROR:
-		return new MCScriptError;
+		return new OXTScriptError;
 	// MM-2014-02-12: [[ SecureSocket ]] Create secure statement object
 	case S_SECURE:
-		return new MCSecure;
+		return new OXTSecure;
 	case S_SEEK:
-		return new MCSeek;
+		return new OXTSeek;
 	case S_SELECT:
-		return new MCSelect;
+		return new OXTSelect;
 	case S_SEND:
-		return new MCSend;
+		return new OXTSend;
 	case S_SET:
-		return new MCSet;
+		return new OXTSet;
 	case S_SHEET:
-		return new MCSheet;
+		return new OXTSheet;
 	case S_SHOW:
-		return new MCShow;
+		return new OXTShow;
 	case S_SORT:
-		return new MCSort;
+		return new OXTSort;
 	case S_SPLIT:
-		return new MCSplit;
+		return new OXTSplit;
 	case S_START:
-		return new MCStart;
+		return new OXTStart;
 	case S_STOP:
-		return new MCStop;
+		return new OXTStop;
 	case S_SUBTRACT:
-		return new MCSubtract;
+		return new OXTSubtract;
 	case S_SWITCH:
-		return new MCSwitch;
+		return new OXTSwitch;
     case S_SYMMETRIC:
-        return new MCSetOp(MCSetOp::kOpSymmetricDifference);
+        return new OXTSetOp(OXTSetOp::kOpSymmetricDifference);
 	case S_THROW:
-		return new MCThrowKeyword;
+		return new OXTThrowKeyword;
 	case S_TOP_LEVEL:
-		return new MCTopLevel;
+		return new OXTTopLevel;
 	case S_TRY:
-		return new MCTry;
+		return new OXTTry;
 	case S_TYPE:
-		return new MCType;
+		return new OXTType;
 	case S_UNDEFINE:
-		return new MCUndefine;
+		return new OXTUndefine;
 	case S_UNDO:
-		return new MCUndoCmd;
+		return new OXTUndoCmd;
 	case S_UNGROUP:
-		return new MCUngroup;
+		return new OXTUngroup;
 	case S_UNHILITE:
-		return new MCUnhilite;
+		return new OXTUnhilite;
 	case S_UNION:
-		return new MCSetOp(MCSetOp::kOpUnion);
+		return new OXTSetOp(OXTSetOp::kOpUnion);
 	case S_UNLOAD:
-		return new MCUnload;
+		return new OXTUnload;
 	case S_UNLOCK:
-		return new MCUnlock;
+		return new OXTUnlock;
 	case S_UNMARK:
-		return new MCUnmark;
+		return new OXTUnmark;
 	case S_VISUAL:
-		return new MCVisualEffect;
+		return new OXTVisualEffect;
 	case S_WAIT:
-		return new MCWait;
+		return new OXTWait;
 	case S_WRITE:
-		return new MCWrite;
+		return new OXTWrite;
 	default:
 		break;
 	}
 
-	MCStatement *t_new_statement;
-	t_new_statement = MCModeNewCommand(which);
+	OXTStatement *t_new_statement;
+	t_new_statement = OXTModeNewCommand(which);
 	if (t_new_statement != NULL)
 		return t_new_statement;
 
-	return new MCStatement;
+	return new OXTStatement;
 }
 
-MCExpression *EngineSyntax::NewFunction(int2 which)
+OXTExpression *EngineSyntax::NewFunction(int2 which)
 {
 	switch (which)
 	{
 	case F_ABS:
-		return new MCAbsFunction;
+		return new OXTAbsFunction;
 	case F_ACOS:
-		return new MCAcos;
+		return new OXTAcos;
 	case F_ALIAS_REFERENCE:
-		return new MCAliasReference;
+		return new OXTAliasReference;
 	case F_ALTERNATE_LANGUAGES:
-		return new MCAlternateLanguages;
+		return new OXTAlternateLanguages;
 	case F_ANNUITY:
-		return new MCAnnuity;
+		return new OXTAnnuity;
 	// JS-2013-06-19: [[ StatsFunctions ]] Constructor for 'arithmeticMean' (was average)
 	case F_ARI_MEAN:
-		return new MCArithmeticMean;
+		return new OXTArithmeticMean;
 	case F_ARRAY_DECODE:
-		return new MCArrayDecode;
+		return new OXTArrayDecode;
 	case F_ARRAY_ENCODE:
-		return new MCArrayEncode;
+		return new OXTArrayEncode;
 	case F_ASIN:
-		return new MCAsin;
+		return new OXTAsin;
 	case F_ATAN2:
-		return new MCAtan2;
+		return new OXTAtan2;
 	case F_ATAN:
-		return new MCAtan;
+		return new OXTAtan;
 	// JS-2013-06-19: [[ StatsFunctions ]] Constructor for 'averageDeviation'
 	case F_AVG_DEV:
-		return new MCAvgDev;
+		return new OXTAvgDev;
 	case F_BACK_SCRIPTS:
-		return new MCBackScripts;
+		return new OXTBackScripts;
 	case F_BASE64_DECODE:
-		return new MCBase64Decode;
+		return new OXTBase64Decode;
 	case F_BASE64_ENCODE:
-		return new MCBase64Encode;
+		return new OXTBase64Encode;
 	case F_BASE_CONVERT:
-		return new MCBaseConvert;
+		return new OXTBaseConvert;
     // AL-2014-10-17: [[ BiDi ]] Returns the result of applying the bi-directional algorithm to text
     case F_BIDI_DIRECTION:
-        return new MCBidiDirection;
+        return new OXTBidiDirection;
 	case F_BINARY_ENCODE:
-		return new MCBinaryEncode;
+		return new OXTBinaryEncode;
 	case F_BINARY_DECODE:
-		return new MCBinaryDecode;
+		return new OXTBinaryDecode;
 	case F_BUILD_NUMBER:
-		return new MCBuildNumber;
+		return new OXTBuildNumber;
     case F_BYTE_OFFSET:
-        return new MCByteOffset;
+        return new OXTByteOffset;
 	case F_CACHED_URLS:
-		return new MCCachedUrls;
+		return new OXTCachedUrls;
 	case F_CAPS_LOCK_KEY:
-		return new MCCapsLockKey;
+		return new OXTCapsLockKey;
 	case F_CHAR_TO_NUM:
-		return new MCCharToNum;
+		return new OXTCharToNum;
 	case F_BYTE_TO_NUM:
-		return new MCByteToNum;
+		return new OXTByteToNum;
 	case F_CIPHER_NAMES:
-		return new MCCipherNames;
+		return new OXTCipherNames;
 	case F_CLICK_CHAR:
-		return new MCClickChar;
+		return new OXTClickChar;
 	case F_CLICK_CHAR_CHUNK:
-		return new MCClickCharChunk;
+		return new OXTClickCharChunk;
 	case F_CLICK_CHUNK:
-		return new MCClickChunk;
+		return new OXTClickChunk;
 	case F_CLICK_FIELD:
-		return new MCClickField;
+		return new OXTClickField;
 	case F_CLICK_H:
-		return new MCClickH;
+		return new OXTClickH;
 	case F_CLICK_LINE:
-		return new MCClickLine;
+		return new OXTClickLine;
 	case F_CLICK_LOC:
-		return new MCClickLoc;
+		return new OXTClickLoc;
 	case F_CLICK_STACK:
-		return new MCClickStack;
+		return new OXTClickStack;
 	case F_CLICK_TEXT:
-		return new MCClickText;
+		return new OXTClickText;
 	case F_CLICK_V:
-		return new MCClickV;
+		return new OXTClickV;
 	case F_CLIPBOARD:
-		return new MCClipboardFunc;
+		return new OXTClipboardFunc;
     case F_CODEPOINT_OFFSET:
-        return new MCCodepointOffset;
+        return new OXTCodepointOffset;
     case F_CODEUNIT_OFFSET:
-        return new MCCodeunitOffset;
+        return new OXTCodeunitOffset;
 	case F_COLOR_NAMES:
-		return new MCColorNames;
+		return new OXTColorNames;
     case F_COMMAND_ARGUMENTS:
-        return new MCCommandArguments;
+        return new OXTCommandArguments;
 	case F_COMMAND_KEY:
-		return new MCCommandKey;
+		return new OXTCommandKey;
     case F_COMMAND_NAME:
-        return new MCCommandName;
+        return new OXTCommandName;
 	case F_COMMAND_NAMES:
-		return new MCCommandNames;
+		return new OXTCommandNames;
 	case F_COMPOUND:
-		return new MCCompound;
+		return new OXTCompound;
 	case F_COMPRESS:
-		return new MCCompress;
+		return new OXTCompress;
 	case F_CONSTANT_NAMES:
-		return new MCConstantNames;
+		return new OXTConstantNames;
 	case F_CONTROL_KEY:
-		return new MCControlKey;
+		return new OXTControlKey;
 	case F_COPY_RESOURCE:
-		return new MCCopyResource;
+		return new OXTCopyResource;
 	case F_COS:
-		return new MCCos;
+		return new OXTCos;
 	case F_DATE:
-		return new MCDate;
+		return new OXTDate;
 	case F_DATE_FORMAT:
-		return new MCDateFormat;
+		return new OXTDateFormat;
 	case F_DECOMPRESS:
-		return new MCDecompress;
+		return new OXTDecompress;
 	case F_DELETE_REGISTRY:
-		return new MCDeleteRegistry;
+		return new OXTDeleteRegistry;
 	case F_DELETE_RESOURCE:
-		return new MCDeleteResource;
+		return new OXTDeleteResource;
 	case F_DIRECTORIES:
-		return new MCFileItems(false);
+		return new OXTFileItems(false);
 	case F_DISK_SPACE:
-		return new MCDiskSpace;
+		return new OXTDiskSpace;
 	case F_DNS_SERVERS:
-		return new MCDNSServers;
+		return new OXTDNSServers;
 	case F_DRAG_DESTINATION:
-		return new MCDragDestination;
+		return new OXTDragDestination;
 	case F_DRAG_SOURCE:
-		return new MCDragSource;
+		return new OXTDragSource;
 	case F_DRIVER_NAMES:
-		return new MCDriverNames;
+		return new OXTDriverNames;
 	case F_DRIVES:
-		return new MCDrives;
+		return new OXTDrives;
 	case F_DROP_CHUNK:
-		return new MCDropChunk;
+		return new OXTDropChunk;
 	case F_ENCRYPT:
-		return new MCEncrypt;
+		return new OXTEncrypt;
 	case F_ENVIRONMENT:
-		return new MCEnvironment;
+		return new OXTEnvironment;
     case F_EVENT_CAPSLOCK_KEY:
-        return new MCEventCapsLockKey;
+        return new OXTEventCapsLockKey;
     case F_EVENT_COMMAND_KEY:
-        return new MCEventCommandKey;
+        return new OXTEventCommandKey;
     case F_EVENT_CONTROL_KEY:
-        return new MCEventControlKey;
+        return new OXTEventControlKey;
     case F_EVENT_OPTION_KEY:
-        return new MCEventOptionKey;
+        return new OXTEventOptionKey;
     case F_EVENT_SHIFT_KEY:
-        return new MCEventShiftKey;
+        return new OXTEventShiftKey;
 	case F_EXISTS:
-		return new MCExists;
+		return new OXTExists;
 	case F_EXP:
-		return new MCExp;
+		return new OXTExp;
 	case F_EXP1:
-		return new MCExp1;
+		return new OXTExp1;
 	case F_EXP10:
-		return new MCExp10;
+		return new OXTExp10;
 	case F_EXP2:
-		return new MCExp2;
+		return new OXTExp2;
 	case F_EXTENTS:
-		return new MCExtents;
+		return new OXTExtents;
 	case F_FILES:
-		return new MCFileItems(true);
+		return new OXTFileItems(true);
 	case F_FLUSH_EVENTS:
-		return new MCFlushEvents;
+		return new OXTFlushEvents;
 	case F_FOCUSED_OBJECT:
-		return new MCFocusedObject;
+		return new OXTFocusedObject;
 	case F_FONT_NAMES:
-		return new MCFontNames;
+		return new OXTFontNames;
 	case F_FONT_LANGUAGE:
-		return new MCFontLanguage;
+		return new OXTFontLanguage;
 	case F_FONT_SIZES:
-		return new MCFontSizes;
+		return new OXTFontSizes;
 	case F_FONT_STYLES:
-		return new MCFontStyles;
+		return new OXTFontStyles;
 	case F_FORMAT:
-		return new MCFormat;
+		return new OXTFormat;
 	case F_FOUND_CHUNK:
-		return new MCFoundChunk;
+		return new OXTFoundChunk;
 	case F_FOUND_FIELD:
-		return new MCFoundField;
+		return new OXTFoundField;
 	case F_FOUND_LINE:
-		return new MCFoundLine;
+		return new OXTFoundLine;
 	case F_FOUND_LOC:
-		return new MCFoundLoc;
+		return new OXTFoundLoc;
 	case F_FOUND_TEXT:
-		return new MCFoundText;
+		return new OXTFoundText;
 	case F_FRONT_SCRIPTS:
-		return new MCFrontScripts;
+		return new OXTFrontScripts;
 	case F_FUNCTION_NAMES:
-		return new MCFunctionNames;
+		return new OXTFunctionNames;
 	case F_GET_RESOURCE:
-		return new MCGetResource;
+		return new OXTGetResource;
 	case F_GET_RESOURCES:
-		return new MCGetResources;
+		return new OXTGetResources;
 	// JS-2013-06-19: [[ StatsFunctions ]] Constructor for 'geometricMean'
 	case F_GEO_MEAN:
-		return new MCGeometricMean;
+		return new OXTGeometricMean;
 	case F_GLOBAL_LOC:
-		return new MCGlobalLoc;
+		return new OXTGlobalLoc;
 	case F_GLOBALS:
-		return new MCGlobals;
+		return new OXTGlobals;
 	// JS-2013-06-19: [[ StatsFunctions ]] Constructor for 'harmonicMean'
 	case F_HAR_MEAN:
-		return new MCHarmonicMean;
+		return new OXTHarmonicMean;
 	case F_HAS_MEMORY:
-		return new MCHasMemory;
+		return new OXTHasMemory;
 	case F_HEAP_SPACE:
-		return new MCHeapSpace;
+		return new OXTHeapSpace;
 	case F_HTTP_PROXY_FOR_URL:
-		return new MCHTTPProxyForURL;
+		return new OXTHTTPProxyForURL;
 	case F_INTERRUPT:
-		return new MCInterrupt;
+		return new OXTInterrupt;
 	case F_HA:
-		return new MCHostAddress;
+		return new OXTHostAddress;
 	case F_HATON:
-		return new MCHostAtoN;
+		return new OXTHostAtoN;
 	case F_HN:
-		return new MCHostName;
+		return new OXTHostName;
 	case F_HNTOA:
-		return new MCHostNtoA;
+		return new OXTHostNtoA;
 	case F_INTERSECT:
-		return new MCIntersect;
+		return new OXTIntersect;
 	case F_IS_NUMBER:
-		return new MCIsNumber;
+		return new OXTIsNumber;
 	case F_ISO_TO_MAC:
-		return new MCIsoToMac;
+		return new OXTIsoToMac;
 	case F_ITEM_OFFSET:
-		return new MCItemOffset;
+		return new OXTItemOffset;
 	case F_KEYS:
-		return new MCKeys;
+		return new OXTKeys;
 	case F_KEYS_DOWN:
-		return new MCKeysDown;
+		return new OXTKeysDown;
 	case F_LENGTH:
-		return new MCLength;
+		return new OXTLength;
 	case F_LICENSED:
-		return new MCLicensed;
+		return new OXTLicensed;
 	case F_LINE_OFFSET:
-		return new MCLineOffset;
+		return new OXTLineOffset;
 	case F_LIST_REGISTRY:
-		return new MCListRegistry;
+		return new OXTListRegistry;
 	case F_LN1:
-		return new MCLn1;
+		return new OXTLn1;
 	case F_LN:
-		return new MCLn;
+		return new OXTLn;
 	case F_LOCAL_LOC:
-		return new MCLocalLoc;
+		return new OXTLocalLoc;
 	case F_LOCALS:
-		return new MCLocals;
+		return new OXTLocals;
 	case F_LONG_FILE_PATH:
-		return new MCLongFilePath;
+		return new OXTLongFilePath;
 	case F_LOG10:
-		return new MCLog10;
+		return new OXTLog10;
 	case F_LOG2:
-		return new MCLog2;
+		return new OXTLog2;
 	case F_MACHINE:
 #if defined(_MACOSX) /* OXT-TOM: macOS */
-		return new MCMachine;
+		return new OXTMachine;
 	case F_MAC_SET_ICON:
-		return new MCMacSetIcon;
+		return new OXTMacSetIcon;
 #else /* OXT-TOM: Windows */
-		return new MCMachine;
+		return new OXTMachine;
 #endif /* OXT-TOM */
 	case F_MAC_TO_ISO:
-		return new MCMacToIso;
+		return new OXTMacToIso;
 	case F_MAIN_STACKS:
-		return new MCMainStacks;
+		return new OXTMainStacks;
 	case F_MATCH_CHUNK:
-		return new MCMatchChunk;
+		return new OXTMatchChunk;
 	case F_MATCH_TEXT:
-		return new MCMatchText;
+		return new OXTMatchText;
 	case F_MATRIX_MULTIPLY:
-		return new MCMatrixMultiply;
+		return new OXTMatrixMultiply;
 	case F_MAX:
-		return new MCMaxFunction;
+		return new OXTMaxFunction;
 	case F_MCI_SEND_STRING:
-		return new MCMCISendString;
+		return new OXTMCISendString;
 	case F_MD5_DIGEST:
-		return new MCMD5Digest;
+		return new OXTMD5Digest;
 	case F_ME:
-		return new MCMe;
+		return new OXTMe;
 	case F_MEDIAN:
-		return new MCMedian;
+		return new OXTMedian;
 	case F_MENUS:
-		return new MCMenus;
+		return new OXTMenus;
 	case F_MENU_OBJECT:
-		return new MCMenuObject;
+		return new OXTMenuObject;
 	case F_MERGE:
-		return new MCMerge;
+		return new OXTMerge;
     case F_MESSAGE_DIGEST:
-        return new MCMessageDigestFunc;
+        return new OXTMessageDigestFunc;
 	case F_MICROSECS:
-		return new MCMicrosecs;
+		return new OXTMicrosecs;
 	case F_MILLISECS:
-		return new MCMillisecs;
+		return new OXTMillisecs;
 	case F_MIN:
-		return new MCMinFunction;
+		return new OXTMinFunction;
 	case F_MONTH_NAMES:
-		return new MCMonthNames;
+		return new OXTMonthNames;
 	case F_MOUSE:
-		return new MCMouse;
+		return new OXTMouse;
 	case F_MOUSE_CHAR:
-		return new MCMouseChar;
+		return new OXTMouseChar;
 	case F_MOUSE_CHAR_CHUNK:
-		return new MCMouseCharChunk;
+		return new OXTMouseCharChunk;
 	case F_MOUSE_CHUNK:
-		return new MCMouseChunk;
+		return new OXTMouseChunk;
 	case F_MOUSE_CLICK:
-		return new MCMouseClick;
+		return new OXTMouseClick;
 	case F_MOUSE_COLOR:
-		return new MCMouseColor;
+		return new OXTMouseColor;
 	case F_MOUSE_CONTROL:
-		return new MCMouseControl;
+		return new OXTMouseControl;
 	case F_MOUSE_H:
-		return new MCMouseH;
+		return new OXTMouseH;
 	case F_MOUSE_LINE:
-		return new MCMouseLine;
+		return new OXTMouseLine;
 	case F_MOUSE_LOC:
-		return new MCMouseLoc;
+		return new OXTMouseLoc;
 	case F_MOUSE_STACK:
-		return new MCMouseStack;
+		return new OXTMouseStack;
 	case F_MOUSE_TEXT:
-		return new MCMouseText;
+		return new OXTMouseText;
 	case F_MOUSE_V:
-		return new MCMouseV;
+		return new OXTMouseV;
 	case F_MOVIE:
-		return new MCMovie;
+		return new OXTMovie;
 	case F_MOVING_CONTROLS:
-		return new MCMovingControls;
+		return new OXTMovingControls;
     case F_NATIVE_CHAR_TO_NUM:
-        return new MCNativeCharToNum;
+        return new OXTNativeCharToNum;
 	case F_NUM_TO_CHAR:
-		return new MCNumToChar;
+		return new OXTNumToChar;
     case F_NUM_TO_NATIVE_CHAR:
-        return new MCNumToNativeChar;
+        return new OXTNumToNativeChar;
     case F_NUM_TO_UNICODE_CHAR:
-        return new MCNumToUnicodeChar;
+        return new OXTNumToUnicodeChar;
 	case F_NUM_TO_BYTE:
-		return new MCNumToByte;
+		return new OXTNumToByte;
 	case F_OFFSET:
-		return new MCOffset;
+		return new OXTOffset;
 	case F_OPEN_FILES:
-		return new MCOpenFiles;
+		return new OXTOpenFiles;
 	case F_OPEN_PROCESSES:
-		return new MCOpenProcesses;
+		return new OXTOpenProcesses;
 	case F_OPEN_PROCESS_IDS:
-		return new MCOpenProcessIds;
+		return new OXTOpenProcessIds;
 	case F_OPEN_SOCKETS:
-		return new MCOpenSockets;
+		return new OXTOpenSockets;
 	case F_OPEN_STACKS:
-		return new MCOpenStacks;
+		return new OXTOpenStacks;
 	case F_OPTION_KEY:
-		return new MCOptionKey;
-	// MW-2008-11-05: [[ Owner Reference ]] Create a new MCOwner function object for syntax of
+		return new OXTOptionKey;
+	// MW-2008-11-05: [[ Owner Reference ]] Create a new OXTOwner function object for syntax of
 	//   the form 'the owner of ...'. 
 	case F_OWNER:
-		return new MCOwner;
+		return new OXTOwner;
 	case F_PA:
-		return new MCPeerAddress;
+		return new OXTPeerAddress;
     case F_PARAGRAPH_OFFSET:
-        return new MCParagraphOffset;
+        return new OXTParagraphOffset;
 	case F_PARAM:
-		return new MCParam;
+		return new OXTParam;
 	case F_PARAMS:
-		return new MCParams;
+		return new OXTParams;
 	case F_PARAM_COUNT:
-		return new MCParamCount;
+		return new OXTParamCount;
 	case F_PENDING_MESSAGES:
-		return new MCPendingMessages;
+		return new OXTPendingMessages;
 	case F_PLATFORM:
-		return new MCPlatform;
+		return new OXTPlatform;
 	// JS-2013-06-19: [[ StatsFunctions ]] Constructor for 'populationStdDev'
 	case F_POP_STD_DEV:
-			return new MCPopulationStdDev;
+			return new OXTPopulationStdDev;
 	// JS-2013-06-19: [[ StatsFunctions ]] Constructor for 'populationVariance'
 	case F_POP_VARIANCE:
-		return new MCPopulationVariance;
+		return new OXTPopulationVariance;
 	case F_PROCESSOR:
-		return new MCProcessor;
+		return new OXTProcessor;
 	case F_PROCESS_ID:
-		return new MCPid;
+		return new OXTPid;
 	case F_PROPERTY_NAMES:
-		return new MCPropertyNames;
+		return new OXTPropertyNames;
 	case F_QT_EFFECTS:
-		return new MCQTEffects;
+		return new OXTQTEffects;
 	case F_QT_VERSION:
-		return new MCQTVersion;
+		return new OXTQTVersion;
 	case F_QUERY_REGISTRY:
-		return new MCQueryRegistry;
+		return new OXTQueryRegistry;
 	case F_RANDOM:
-		return new MCRandom;
+		return new OXTRandom;
 	case F_RECORD_COMPRESSION_TYPES:
-		return new MCRecordCompressionTypes;
+		return new OXTRecordCompressionTypes;
     case F_RECORD_FORMATS:
-        return new MCRecordFormats;
+        return new OXTRecordFormats;
 	case F_RECORD_LOUDNESS:
-		return new MCRecordLoudness;
+		return new OXTRecordLoudness;
 	case F_REPLACE_TEXT:
-		return new MCReplaceText;
+		return new OXTReplaceText;
 	case F_RESULT:
-		return new MCTheResult;
+		return new OXTTheResult;
 	case F_ROUND:
-		return new MCRound;
+		return new OXTRound;
 	case F_SCREEN_COLORS:
-		return new MCScreenColors;
+		return new OXTScreenColors;
 	case F_SCREEN_DEPTH:
-		return new MCScreenDepth;
+		return new OXTScreenDepth;
 	case F_SCREEN_LOC:
-		return new MCScreenLoc;
+		return new OXTScreenLoc;
 	case F_SCREEN_NAME:
-		return new MCScreenName;
+		return new OXTScreenName;
 	case F_SCREEN_RECT:
 	case F_SCREEN_RECTS:
-		return new MCScreenRect(which == F_SCREEN_RECTS);
+		return new OXTScreenRect(which == F_SCREEN_RECTS);
 	case F_SCREEN_TYPE:
-		return new MCScreenType;
+		return new OXTScreenType;
 	case F_SCREEN_VENDOR:
-		return new MCScreenVendor;
+		return new OXTScreenVendor;
 	case F_SCRIPT_LIMITS:
-		return new MCScriptLimits;
+		return new OXTScriptLimits;
 	case F_SECONDS:
-		return new MCSeconds;
+		return new OXTSeconds;
 	case F_SELECTED_BUTTON:
-		return new MCSelectedButton;
+		return new OXTSelectedButton;
 	case F_SELECTED_CHUNK:
-		return new MCSelectedChunk;
+		return new OXTSelectedChunk;
 	case F_SELECTED_FIELD:
-		return new MCSelectedField;
+		return new OXTSelectedField;
 	case F_SELECTED_IMAGE:
-		return new MCSelectedImage;
+		return new OXTSelectedImage;
 	case F_SELECTED_LINE:
-		return new MCSelectedLine;
+		return new OXTSelectedLine;
 	case F_SELECTED_LOC:
-		return new MCSelectedLoc;
+		return new OXTSelectedLoc;
 	case F_SELECTED_OBJECT:
-		return new MCSelectedObject;
+		return new OXTSelectedObject;
 	case F_SELECTED_TEXT:
-		return new MCSelectedText;
+		return new OXTSelectedText;
     case F_SENTENCE_OFFSET:
-        return new MCSentenceOffset;
+        return new OXTSentenceOffset;
 	case F_SET_REGISTRY:
-		return new MCSetRegistry;
+		return new OXTSetRegistry;
 	case F_SET_RESOURCE:
-		return new MCSetResource;
+		return new OXTSetResource;
 	case F_SHA1_DIGEST:
-		return new MCSHA1Digest;
+		return new OXTSHA1Digest;
 	case F_SHELL:
-		return new MCShell;
+		return new OXTShell;
 	case F_SHIFT_KEY:
-		return new MCShiftKey;
+		return new OXTShiftKey;
 	case F_SHORT_FILE_PATH:
-		return new MCShortFilePath;
+		return new OXTShortFilePath;
 	case F_SIN:
-		return new MCSin;
+		return new OXTSin;
 	// JS-2013-06-19: [[ StatsFunctions ]] Constructor for 'sampleStdDev' (was stdDev)
 	case F_SMP_STD_DEV:
-		return new MCSampleStdDev;
+		return new OXTSampleStdDev;
 	// JS-2013-06-19: [[ StatsFunctions ]] Constructor for 'sampleVariance'
 	case F_SMP_VARIANCE:
-		return new MCSampleVariance;
+		return new OXTSampleVariance;
 	case F_SOUND:
-		return new MCSound;
+		return new OXTSound;
 	case F_SPECIAL_FOLDER_PATH:
-		return new MCSpecialFolderPath;
+		return new OXTSpecialFolderPath;
 	case F_SQRT:
-		return new MCSqrt;
+		return new OXTSqrt;
 	case F_STACKS:
-		return new MCStacks;
+		return new OXTStacks;
 	case F_STACK_SPACE:
-		return new MCStackSpace;
+		return new OXTStackSpace;
 	case F_STAT_ROUND:
-		return new MCStatRound;
+		return new OXTStatRound;
 	case F_SUM:
-		return new MCSum;
+		return new OXTSum;
 	case F_SYS_ERROR:
-		return new MCSysError;
+		return new OXTSysError;
 	case F_SYSTEM_VERSION:
-		return new MCSystemVersion;
+		return new OXTSystemVersion;
 	case F_TAN:
-		return new MCTan;
+		return new OXTTan;
 	case F_TARGET:
-		return new MCTarget;
+		return new OXTTarget;
 	case F_TEMP_NAME:
-		return new MCTempName;
+		return new OXTTempName;
     case F_TEXT_DECODE:
-        return new MCTextDecode;
+        return new OXTTextDecode;
     case F_TEXT_ENCODE:
-        return new MCTextEncode;
+        return new OXTTextEncode;
 	case F_TEXT_HEIGHT_SUM:
-		return new MCTextHeightSum;
+		return new OXTTextHeightSum;
 	case F_TICKS:
-		return new MCTicks;
+		return new OXTTicks;
 	case F_TIME:
-		return new MCTheTime;
+		return new OXTTheTime;
     case F_TOKEN_OFFSET:
-        return new MCTokenOffset;
+        return new OXTTokenOffset;
     case F_TOP_STACK:
-		return new MCTopStack;
+		return new OXTTopStack;
 	case F_TO_LOWER:
-		return new MCToLower;
+		return new OXTToLower;
 	case F_TO_UPPER:
-		return new MCToUpper;
+		return new OXTToUpper;
 	case F_TRANSPOSE:
-		return new MCTranspose;
+		return new OXTTranspose;
     case F_TRUEWORD_OFFSET:
-        return new MCTrueWordOffset;
+        return new OXTTrueWordOffset;
 	case F_TRUNC:
-		return new MCTrunc;
+		return new OXTTrunc;
     case F_UNICODE_CHAR_TO_NUM:
-        return new MCUnicodeCharToNum;
+        return new OXTUnicodeCharToNum;
 	// MDW-2014-08-23 : [[ feature_floor ]]
 	case F_FLOOR:
-		return new MCFloor;
+		return new OXTFloor;
 	// MDW-2014-08-23 : [[ feature_floor ]]
 	case F_CEIL:
-		return new MCCeil;
+		return new OXTCeil;
 	case F_VALUE:
-		return new MCValue;
+		return new OXTValue;
 	case F_VARIABLES:
-		return new MCVariables;
+		return new OXTVariables;
     case F_VECTOR_DOT_PRODUCT:
-        return new MCVectorDotProduct;
+        return new OXTVectorDotProduct;
 	case F_VERSION:
-		return new MCVersion;
+		return new OXTVersion;
 	case F_WAIT_DEPTH:
-		return new MCWaitDepth;
+		return new OXTWaitDepth;
 	case F_WEEK_DAY_NAMES:
-		return new MCWeekDayNames;
+		return new OXTWeekDayNames;
 	case F_WITHIN:
-		return new MCWithin;
+		return new OXTWithin;
 	case F_WORD_OFFSET:
-		return new MCWordOffset;
+		return new OXTWordOffset;
 	case F_UNI_DECODE:
-		return new MCUniDecode;
+		return new OXTUniDecode;
 	case F_UNI_ENCODE:
-		return new MCUniEncode;
+		return new OXTUniEncode;
 	case F_URL_DECODE:
-		return new MCUrlDecode;
+		return new OXTUrlDecode;
 	case F_URL_ENCODE:
-		return new MCUrlEncode;
+		return new OXTUrlEncode;
 	case F_URL_STATUS:
-		return new MCUrlStatus;
+		return new OXTUrlStatus;
 	case F_RANDOM_BYTES:
-		return new MCRandomBytes;
+		return new OXTRandomBytes;
 	case F_CONTROL_AT_LOC:
-		return new MCControlAtLoc(false);
+		return new OXTControlAtLoc(false);
 	case F_CONTROL_AT_SCREEN_LOC:
-		return new MCControlAtLoc(true);
+		return new OXTControlAtLoc(true);
 	// MW-2013-05-08: [[ Uuid ]] Constructor for uuid function.
 	case F_UUID:
-		return new MCUuidFunc;
+		return new OXTUuidFunc;
     // MERG-2013-08-14: [[ MeasureText ]] Measure text relative to the effective font on an object
     case F_MEASURE_TEXT:
-        return new MCMeasureText(false);
+        return new OXTMeasureText(false);
     case F_MEASURE_UNICODE_TEXT:
-        return new MCMeasureText(true);
+        return new OXTMeasureText(true);
     case F_NORMALIZE_TEXT:
-        return new MCNormalizeText;
+        return new OXTNormalizeText;
     case F_CODEPOINT_PROPERTY:
-        return new MCCodepointProperty;
+        return new OXTCodepointProperty;
     default:
 		break;
 	}
 
-	MCExpression *t_new_function;
-	t_new_function = MCModeNewFunction(which);
+	OXTExpression *t_new_function;
+	t_new_function = OXTModeNewFunction(which);
 
     // SN-2014-11-25: [[ Bug 14088 ]] A NULL pointer is returned if no function exists.
-    //  (that avoids to get a MCFunction which does not implement eval_ctxt).
+    //  (that avoids to get a OXTFunction which does not implement eval_ctxt).
 	return t_new_function;
 }
 
-MCExpression *EngineSyntax::NewOperator(int2 which)
+OXTExpression *EngineSyntax::NewOperator(int2 which)
 {
 	switch (which)
 	{
 	case O_AND:
-		return new MCAnd;
+		return new OXTAnd;
 	case O_AND_BITS:
-		return new MCAndBits;
+		return new OXTAndBits;
 	case O_CONCAT:
-		return new MCConcat;
+		return new OXTConcat;
 	case O_CONCAT_SPACE:
-		return new MCConcatSpace;
+		return new OXTConcatSpace;
 	case O_CONTAINS:
-		return new MCContains;
+		return new OXTContains;
 	case O_DIV:
-		return new MCDiv;
+		return new OXTDiv;
 	case O_EQ:
-		return new MCEqual;
+		return new OXTEqual;
 	case O_GE:
-		return new MCGreaterThanEqual;
+		return new OXTGreaterThanEqual;
 	case O_GROUPING:
-		return new MCGrouping;
+		return new OXTGrouping;
 	case O_GT:
-		return new MCGreaterThan;
+		return new OXTGreaterThan;
 	case O_IS:
-		return new MCIs;
+		return new OXTIs;
 	case O_LE:
-		return new MCLessThanEqual;
+		return new OXTLessThanEqual;
 	case O_LT:
-		return new MCLessThan;
+		return new OXTLessThan;
 	case O_MINUS:
-		return new MCMinus;
+		return new OXTMinus;
 	case O_MOD:
-		return new MCMod;
+		return new OXTMod;
 	case O_WRAP:
-		return new MCWrap;
+		return new OXTWrap;
 	case O_NE:
-		return new MCNotEqual;
+		return new OXTNotEqual;
 	case O_NOT:
-		return new MCNot;
+		return new OXTNot;
 	case O_NOT_BITS:
-		return new MCNotBits;
+		return new OXTNotBits;
 	case O_OR:
-		return new MCOr;
+		return new OXTOr;
 	case O_OR_BITS:
-		return new MCOrBits;
+		return new OXTOrBits;
 	case O_OVER:
-		return new MCOver;
+		return new OXTOver;
 	case O_PLUS:
-		return new MCPlus;
+		return new OXTPlus;
 	case O_POW:
-		return new MCPow;
+		return new OXTPow;
 	case O_THERE:
-		return new MCThere;
+		return new OXTThere;
 	case O_TIMES:
-		return new MCTimes;
+		return new OXTTimes;
 	case O_XOR_BITS:
-		return new MCXorBits;
+		return new OXTXorBits;
 	case O_BEGINS_WITH:
-		return new MCBeginsWith;
+		return new OXTBeginsWith;
 	case O_ENDS_WITH:
-		return new MCEndsWith;
+		return new OXTEndsWith;
 	default:
-		return new MCExpression;
+		return new OXTExpression;
 	}
 }
 
-MCExpression *EngineSyntax::NewChunk(void)
+OXTExpression *EngineSyntax::NewChunk(void)
 {
-	return new (nothrow) MCChunk(False);
+	return new (nothrow) OXTChunk(False);
 }
 
-MCExpression *EngineSyntax::NewProperty(void)
+OXTExpression *EngineSyntax::NewProperty(void)
 {
-	return new (nothrow) MCProperty;
+	return new (nothrow) OXTProperty;
 }

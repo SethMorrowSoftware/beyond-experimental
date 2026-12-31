@@ -49,43 +49,43 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCImage::kProperties[] =
+OXTPropertyInfo OXTImage::kProperties[] =
 {
-	DEFINE_RW_OBJ_PROPERTY(P_XHOT, Int16, MCImage, XHot)
-	DEFINE_RW_OBJ_PROPERTY(P_YHOT, Int16, MCImage, YHot)
-	DEFINE_RW_OBJ_PROPERTY(P_HOT_SPOT, Point, MCImage, HotSpot)
-	DEFINE_RW_OBJ_PROPERTY(P_FILE_NAME, OptionalString, MCImage, FileName)
-	DEFINE_RW_OBJ_PROPERTY(P_ALWAYS_BUFFER, Bool, MCImage, AlwaysBuffer)
-	DEFINE_RW_OBJ_PROPERTY(P_IMAGE_PIXMAP_ID, OptionalUInt16, MCImage, ImagePixmapId)
-	DEFINE_RW_OBJ_PROPERTY(P_MASK_PIXMAP_ID, OptionalUInt16, MCImage, MaskPixmapId)
-	DEFINE_RW_OBJ_PROPERTY(P_DONT_DITHER, Bool, MCImage, DontDither)
-	DEFINE_RW_OBJ_PROPERTY(P_MAGNIFY, Bool, MCImage, Magnify)
-	DEFINE_RO_OBJ_PROPERTY(P_SIZE, UInt16, MCImage, Size)
-	DEFINE_RW_OBJ_PROPERTY(P_CURRENT_FRAME, UInt16, MCImage, CurrentFrame)
-	DEFINE_RO_OBJ_PROPERTY(P_FRAME_COUNT, Int16, MCImage, FrameCount)
-	DEFINE_RW_OBJ_PROPERTY(P_PALINDROME_FRAMES, Bool, MCImage, PalindromeFrames)
-	DEFINE_RW_OBJ_PROPERTY(P_CONSTANT_MASK, Bool, MCImage, ConstantMask)
-	DEFINE_RW_OBJ_PROPERTY(P_REPEAT_COUNT, Int16, MCImage, RepeatCount)
+	DEFINE_RW_OBJ_PROPERTY(P_XHOT, Int16, OXTImage, XHot)
+	DEFINE_RW_OBJ_PROPERTY(P_YHOT, Int16, OXTImage, YHot)
+	DEFINE_RW_OBJ_PROPERTY(P_HOT_SPOT, Point, OXTImage, HotSpot)
+	DEFINE_RW_OBJ_PROPERTY(P_FILE_NAME, OptionalString, OXTImage, FileName)
+	DEFINE_RW_OBJ_PROPERTY(P_ALWAYS_BUFFER, Bool, OXTImage, AlwaysBuffer)
+	DEFINE_RW_OBJ_PROPERTY(P_IMAGE_PIXMAP_ID, OptionalUInt16, OXTImage, ImagePixmapId)
+	DEFINE_RW_OBJ_PROPERTY(P_MASK_PIXMAP_ID, OptionalUInt16, OXTImage, MaskPixmapId)
+	DEFINE_RW_OBJ_PROPERTY(P_DONT_DITHER, Bool, OXTImage, DontDither)
+	DEFINE_RW_OBJ_PROPERTY(P_MAGNIFY, Bool, OXTImage, Magnify)
+	DEFINE_RO_OBJ_PROPERTY(P_SIZE, UInt16, OXTImage, Size)
+	DEFINE_RW_OBJ_PROPERTY(P_CURRENT_FRAME, UInt16, OXTImage, CurrentFrame)
+	DEFINE_RO_OBJ_PROPERTY(P_FRAME_COUNT, Int16, OXTImage, FrameCount)
+	DEFINE_RW_OBJ_PROPERTY(P_PALINDROME_FRAMES, Bool, OXTImage, PalindromeFrames)
+	DEFINE_RW_OBJ_PROPERTY(P_CONSTANT_MASK, Bool, OXTImage, ConstantMask)
+	DEFINE_RW_OBJ_PROPERTY(P_REPEAT_COUNT, Int16, OXTImage, RepeatCount)
 	// OXT-Beyond: the pace of an animated image, set from script
-	DEFINE_RW_OBJ_PROPERTY(P_FRAME_DURATIONS, String, MCImage, FrameDurations)
-	DEFINE_RW_OBJ_PROPERTY(P_PLAY_RATE, Double, MCImage, PlayRate)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_HEIGHT, Int16, MCImage, FormattedHeight)
-	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_WIDTH, Int16, MCImage, FormattedWidth)
-	DEFINE_RW_OBJ_PROPERTY(P_TEXT, BinaryString, MCImage, Text)
-	DEFINE_RW_OBJ_PROPERTY(P_IMAGE_DATA, BinaryString, MCImage, ImageData)
-	DEFINE_RW_OBJ_PROPERTY(P_MASK_DATA, BinaryString, MCImage, MaskData)
-	DEFINE_RW_OBJ_PROPERTY(P_ALPHA_DATA, BinaryString, MCImage, AlphaData)
-	DEFINE_RW_OBJ_ENUM_PROPERTY(P_RESIZE_QUALITY, InterfaceImageResizeQuality, MCImage, ResizeQuality)
-	DEFINE_RO_OBJ_ENUM_PROPERTY(P_PAINT_COMPRESSION, InterfaceImagePaintCompression, MCImage, PaintCompression)
-	DEFINE_RW_OBJ_PROPERTY(P_ANGLE, Int16, MCImage, Angle)
-    DEFINE_RW_OBJ_PROPERTY(P_CENTER_RECTANGLE, OptionalRectangle, MCImage, CenterRectangle)
-    DEFINE_RO_OBJ_RECORD_PROPERTY(P_METADATA, MCImage, Metadata)
+	DEFINE_RW_OBJ_PROPERTY(P_FRAME_DURATIONS, String, OXTImage, FrameDurations)
+	DEFINE_RW_OBJ_PROPERTY(P_PLAY_RATE, Double, OXTImage, PlayRate)
+	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_HEIGHT, Int16, OXTImage, FormattedHeight)
+	DEFINE_RO_OBJ_PROPERTY(P_FORMATTED_WIDTH, Int16, OXTImage, FormattedWidth)
+	DEFINE_RW_OBJ_PROPERTY(P_TEXT, BinaryString, OXTImage, Text)
+	DEFINE_RW_OBJ_PROPERTY(P_IMAGE_DATA, BinaryString, OXTImage, ImageData)
+	DEFINE_RW_OBJ_PROPERTY(P_MASK_DATA, BinaryString, OXTImage, MaskData)
+	DEFINE_RW_OBJ_PROPERTY(P_ALPHA_DATA, BinaryString, OXTImage, AlphaData)
+	DEFINE_RW_OBJ_ENUM_PROPERTY(P_RESIZE_QUALITY, InterfaceImageResizeQuality, OXTImage, ResizeQuality)
+	DEFINE_RO_OBJ_ENUM_PROPERTY(P_PAINT_COMPRESSION, InterfaceImagePaintCompression, OXTImage, PaintCompression)
+	DEFINE_RW_OBJ_PROPERTY(P_ANGLE, Int16, OXTImage, Angle)
+    DEFINE_RW_OBJ_PROPERTY(P_CENTER_RECTANGLE, OptionalRectangle, OXTImage, CenterRectangle)
+    DEFINE_RO_OBJ_RECORD_PROPERTY(P_METADATA, OXTImage, Metadata)
 
 };
 
-MCObjectPropertyTable MCImage::kPropertyTable =
+OXTObjectPropertyTable OXTImage::kPropertyTable =
 {
-	&MCControl::kPropertyTable,
+	&OXTControl::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 	nil,
@@ -93,23 +93,23 @@ MCObjectPropertyTable MCImage::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceImageResizeQualityElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceImageResizeQualityElementInfo[] =
 {
 	{ "normal", INTERPOLATION_BOX, false },
 	{ "good", INTERPOLATION_BILINEAR, false },
 	{ "best", INTERPOLATION_BICUBIC, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceImageResizeQualityTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceImageResizeQualityTypeInfo =
 {
 	"Interface.ImageResizeQuality",
-	sizeof(_kMCInterfaceImageResizeQualityElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceImageResizeQualityElementInfo
+	sizeof(_kOXTInterfaceImageResizeQualityElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceImageResizeQualityElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceImagePaintCompressionElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceImagePaintCompressionElementInfo[] =
 {
 	{ "png", F_PNG, false },
 	{ "jpeg", F_JPEG, false },
@@ -118,68 +118,68 @@ static MCExecEnumTypeElementInfo _kMCInterfaceImagePaintCompressionElementInfo[]
 	{ "rle", F_RLE, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceImagePaintCompressionTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceImagePaintCompressionTypeInfo =
 {
 	"Interface.ImagePaintCompression",
-	sizeof(_kMCInterfaceImagePaintCompressionElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceImagePaintCompressionElementInfo
+	sizeof(_kOXTInterfaceImagePaintCompressionElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceImagePaintCompressionElementInfo
 };
 
 //////////
 
-MCExecEnumTypeInfo *kMCInterfaceImageResizeQualityTypeInfo = &_kMCInterfaceImageResizeQualityTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceImagePaintCompressionTypeInfo = &_kMCInterfaceImagePaintCompressionTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceImageResizeQualityTypeInfo = &_kOXTInterfaceImageResizeQualityTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceImagePaintCompressionTypeInfo = &_kOXTInterfaceImagePaintCompressionTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCImage::GetXHot(MCExecContext& ctxt, integer_t& r_x)
+void OXTImage::GetXHot(OXTExecContext& ctxt, integer_t& r_x)
 {
 	r_x  = xhot;
 }
 
-void MCImage::SetXHot(MCExecContext& ctxt, integer_t p_x)
+void OXTImage::SetXHot(OXTExecContext& ctxt, integer_t p_x)
 {
 	uint32_t t_pixwidth, t_pixheight;
 	getgeometry(t_pixwidth, t_pixheight);
-	xhot = MCMax(1, MCMin(xhot, (int32_t)t_pixwidth));
+	xhot = OXTMax(1, OXTMin(xhot, (int32_t)t_pixwidth));
 }
 
-void MCImage::GetYHot(MCExecContext& ctxt, integer_t& r_y)
+void OXTImage::GetYHot(OXTExecContext& ctxt, integer_t& r_y)
 {
 	r_y  = yhot;
 }
 
-void MCImage::SetYHot(MCExecContext& ctxt, integer_t p_y)
+void OXTImage::SetYHot(OXTExecContext& ctxt, integer_t p_y)
 {
 	uint32_t t_pixwidth, t_pixheight;
 	getgeometry(t_pixwidth, t_pixheight);
-	yhot = MCMax(1, MCMin(yhot, (int32_t)t_pixheight));
+	yhot = OXTMax(1, OXTMin(yhot, (int32_t)t_pixheight));
 }
 
-void MCImage::GetHotSpot(MCExecContext& ctxt, MCPoint& r_spot)
+void OXTImage::GetHotSpot(OXTExecContext& ctxt, OXTPoint& r_spot)
 {
 	r_spot . x = xhot;
 	r_spot . y = yhot;
 }
 
-void MCImage::SetHotSpot(MCExecContext& ctxt, MCPoint p_spot)
+void OXTImage::SetHotSpot(OXTExecContext& ctxt, OXTPoint p_spot)
 {
 	uint32_t t_pixwidth, t_pixheight;
 	getgeometry(t_pixwidth, t_pixheight);
     // SN-2014-10-27: [[ Bug 13821 ]] Set the values of the parameter, not xhot and yhot
-	xhot = MCMax(1, MCMin(p_spot . x, (int32_t)t_pixwidth));
-	yhot = MCMax(1, MCMin(p_spot . y, (int32_t)t_pixheight));
+	xhot = OXTMax(1, OXTMin(p_spot . x, (int32_t)t_pixwidth));
+	yhot = OXTMax(1, OXTMin(p_spot . y, (int32_t)t_pixheight));
 }
 
-void MCImage::GetFileName(MCExecContext& ctxt, MCStringRef& r_name)
+void OXTImage::GetFileName(OXTExecContext& ctxt, OXTStringRef& r_name)
 {
     if (getflag(F_HAS_FILENAME))
-        r_name = MCValueRetain(filename);
+        r_name = OXTValueRetain(filename);
     else
-        r_name = MCValueRetain(kMCEmptyString);
+        r_name = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCImage::SetFileName(MCExecContext& ctxt, MCStringRef p_name)
+void OXTImage::SetFileName(OXTExecContext& ctxt, OXTStringRef p_name)
 {
     if (m_rep && m_rep->IsLocked())
     {
@@ -188,66 +188,66 @@ void MCImage::SetFileName(MCExecContext& ctxt, MCStringRef p_name)
     }
     // MW-2013-06-24: [[ Bug 10977 ]] If we are setting the filename to
     //   empty, and the filename is already empty, do nothing.
-	if ((m_rep != nil && m_rep->GetType() == kMCImageRepReferenced &&
-		MCStringIsEmpty(p_name)) || !MCStringIsEqualTo(p_name, filename, kMCCompareExact))
+	if ((m_rep != nil && m_rep->GetType() == kOXTImageRepReferenced &&
+		OXTStringIsEmpty(p_name)) || !OXTStringIsEqualTo(p_name, filename, kOXTCompareExact))
 	{
 		setfilename(p_name);
 		resetimage();
 
         // MW-2013-06-25: [[ Bug 10980 ]] Only set the result to an error if we were
         //   attempting to set a non-empty filename.
-		if (m_rep != nil || MCStringIsEmpty(p_name))
+		if (m_rep != nil || OXTStringIsEmpty(p_name))
 			ctxt . SetTheResultToEmpty();
 		else
 			ctxt . SetTheResultToStaticCString("could not open image");
 	}
 }
 
-void MCImage::GetAlwaysBuffer(MCExecContext& ctxt, bool& r_setting)
+void OXTImage::GetAlwaysBuffer(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting  = getflag(F_I_ALWAYS_BUFFER);
 }
 
-void MCImage::SetAlwaysBuffer(MCExecContext& ctxt, bool setting)
+void OXTImage::SetAlwaysBuffer(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_I_ALWAYS_BUFFER))
 		Redraw();
 }
 
-void MCImage::GetImagePixmapId(MCExecContext& ctxt, uinteger_t*& r_id)
+void OXTImage::GetImagePixmapId(OXTExecContext& ctxt, uinteger_t*& r_id)
 {
     r_id = nil;
 }
 
-void MCImage::SetImagePixmapId(MCExecContext& ctxt, uinteger_t* p_id)
+void OXTImage::SetImagePixmapId(OXTExecContext& ctxt, uinteger_t* p_id)
 {
 }
 
-void MCImage::GetMaskPixmapId(MCExecContext& ctxt, uinteger_t*& r_id)
+void OXTImage::GetMaskPixmapId(OXTExecContext& ctxt, uinteger_t*& r_id)
 {
     r_id = nil;
 }
 
-void MCImage::SetMaskPixmapId(MCExecContext& ctxt, uinteger_t* p_id)
+void OXTImage::SetMaskPixmapId(OXTExecContext& ctxt, uinteger_t* p_id)
 {
 }
 
-void MCImage::GetDontDither(MCExecContext& ctxt, bool& r_setting)
+void OXTImage::GetDontDither(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_DONT_DITHER);
 }
 
-void MCImage::SetDontDither(MCExecContext& ctxt, bool setting)
+void OXTImage::SetDontDither(OXTExecContext& ctxt, bool setting)
 {
 	changeflag(setting, F_DONT_DITHER);
 }
 
-void MCImage::GetMagnify(MCExecContext& ctxt, bool& r_setting)
+void OXTImage::GetMagnify(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getstate(CS_MAGNIFY);
 }
 
-void MCImage::SetMagnify(MCExecContext& ctxt, bool setting)
+void OXTImage::SetMagnify(OXTExecContext& ctxt, bool setting)
 {
 	if (changestate(setting, CS_MAGNIFY))
 	{
@@ -260,24 +260,24 @@ void MCImage::SetMagnify(MCExecContext& ctxt, bool setting)
 	}
 }
 
-void MCImage::GetSize(MCExecContext& ctxt, uinteger_t& r_size)
+void OXTImage::GetSize(OXTExecContext& ctxt, uinteger_t& r_size)
 {
 	void *t_data = nil;
 	uinteger_t t_size = 0;
-	MCImageCompressedBitmap *t_compressed = nil;
+	OXTImageCompressedBitmap *t_compressed = nil;
 	
 	// OXT-Beyond: the size of the data the image would save.
 	ensurecompressed();
 	
 	if (m_rep != nil)
 	{
-		if (m_rep->GetType() == kMCImageRepResident)
-			static_cast<MCResidentImageRep*>(m_rep)->GetData(t_data, t_size);
-		else if (m_rep->GetType() == kMCImageRepVector)
-			static_cast<MCVectorImageRep*>(m_rep)->GetData(t_data, t_size);
-		else if (m_rep->GetType() == kMCImageRepCompressed)
+		if (m_rep->GetType() == kOXTImageRepResident)
+			static_cast<OXTResidentImageRep*>(m_rep)->GetData(t_data, t_size);
+		else if (m_rep->GetType() == kOXTImageRepVector)
+			static_cast<OXTVectorImageRep*>(m_rep)->GetData(t_data, t_size);
+		else if (m_rep->GetType() == kOXTImageRepCompressed)
 		{
-			t_compressed = static_cast<MCCompressedImageRep*>(m_rep)->GetCompressed();
+			t_compressed = static_cast<OXTCompressedImageRep*>(m_rep)->GetCompressed();
 			if (t_compressed->size != 0)
 				t_size = t_compressed->size;
 			else
@@ -291,51 +291,51 @@ void MCImage::GetSize(MCExecContext& ctxt, uinteger_t& r_size)
 	r_size = t_size;
 }
 
-void MCImage::GetCurrentFrame(MCExecContext& ctxt, uinteger_t& r_frame)
+void OXTImage::GetCurrentFrame(OXTExecContext& ctxt, uinteger_t& r_frame)
 {
 	r_frame = currentframe + 1;
 }
 
-void MCImage::SetCurrentFrame(MCExecContext& ctxt, uinteger_t p_frame)
+void OXTImage::SetCurrentFrame(OXTExecContext& ctxt, uinteger_t p_frame)
 {
 	setframe(p_frame - 1);
 }
 
-void MCImage::GetFrameCount(MCExecContext& ctxt, integer_t& r_count)
+void OXTImage::GetFrameCount(OXTExecContext& ctxt, integer_t& r_count)
 {
 	r_count = m_rep == nil ? 0 : m_rep->GetFrameCount();
 	if (r_count <= 1)
 		r_count = 0;
 }
 
-void MCImage::GetPalindromeFrames(MCExecContext& ctxt, bool& r_setting)
+void OXTImage::GetPalindromeFrames(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_PALINDROME_FRAMES);
 }
 
-void MCImage::SetPalindromeFrames(MCExecContext& ctxt, bool setting)
+void OXTImage::SetPalindromeFrames(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_PALINDROME_FRAMES))
 		Redraw();
 }
 
-void MCImage::GetConstantMask(MCExecContext& ctxt, bool& r_setting)
+void OXTImage::GetConstantMask(OXTExecContext& ctxt, bool& r_setting)
 {
 	r_setting = getflag(F_CONSTANT_MASK);
 }
 
-void MCImage::SetConstantMask(MCExecContext& ctxt, bool setting)
+void OXTImage::SetConstantMask(OXTExecContext& ctxt, bool setting)
 {
 	if (changeflag(setting, F_CONSTANT_MASK))
 		Redraw();
 }
 
-void MCImage::GetRepeatCount(MCExecContext& ctxt, integer_t& r_count)
+void OXTImage::GetRepeatCount(OXTExecContext& ctxt, integer_t& r_count)
 {
 	r_count = repeatcount;
 }
 
-void MCImage::SetRepeatCount(MCExecContext& ctxt, integer_t p_count)
+void OXTImage::SetRepeatCount(OXTExecContext& ctxt, integer_t p_count)
 {
 	if (p_count < 0)
 		flags &= ~F_REPEAT_COUNT;
@@ -350,7 +350,7 @@ void MCImage::SetRepeatCount(MCExecContext& ctxt, integer_t p_count)
 		uint32_t t_frame_duration;
 		// OXT-Beyond: through the frameDurations and playRate
 		if (getplaybackframeduration(currentframe, t_frame_duration))
-			MCscreen->addtimer(this, MCM_internal, t_frame_duration);
+			OXTscreen->addtimer(this, OXTM_internal, t_frame_duration);
 	}
 }
 
@@ -359,19 +359,19 @@ void MCImage::SetRepeatCount(MCExecContext& ctxt, integer_t p_count)
 //   own (a GIF's delay) unless a script set its own. Empty for an image that
 //   is not animated. The playRate does not show here: it divides what these
 //   lines say when the animation runs.
-void MCImage::GetFrameDurations(MCExecContext& ctxt, MCStringRef& r_durations)
+void OXTImage::GetFrameDurations(OXTExecContext& ctxt, OXTStringRef& r_durations)
 {
 	uindex_t t_frame_count;
 	t_frame_count = m_rep == nil ? 0 : m_rep->GetFrameCount();
 	if (t_frame_count <= 1)
 	{
-		r_durations = MCValueRetain(kMCEmptyString);
+		r_durations = OXTValueRetain(kOXTEmptyString);
 		return;
 	}
 
-	MCAutoListRef t_list;
+	OXTAutoListRef t_list;
 	bool t_success;
-	t_success = MCListCreateMutable('\n', &t_list);
+	t_success = OXTListCreateMutable('\n', &t_list);
 
 	for (uindex_t i = 0; t_success && i < t_frame_count; i++)
 	{
@@ -379,15 +379,15 @@ void MCImage::GetFrameDurations(MCExecContext& ctxt, MCStringRef& r_durations)
 		if (!m_rep->GetFrameDuration(i, t_duration))
 			t_duration = 0;
 		if (m_frame_durations != nil && i < m_frame_durations_count &&
-			m_frame_durations[i] != kMCImageFrameDurationFromFile)
+			m_frame_durations[i] != kOXTImageFrameDurationFromFile)
 			t_duration = m_frame_durations[i];
 
-		MCAutoStringRef t_line;
-		t_success = MCStringFormat(&t_line, "%u", t_duration) &&
-			MCListAppend(*t_list, *t_line);
+		OXTAutoStringRef t_line;
+		t_success = OXTStringFormat(&t_line, "%u", t_duration) &&
+			OXTListAppend(*t_list, *t_line);
 	}
 
-	if (t_success && MCListCopyAsString(*t_list, r_durations))
+	if (t_success && OXTListCopyAsString(*t_list, r_durations))
 		return;
 
 	ctxt . Throw();
@@ -399,7 +399,7 @@ void MCImage::GetFrameDurations(MCExecContext& ctxt, MCStringRef& r_durations)
 //   past the last frame wait for an image with more frames. Empty puts every
 //   frame back to its file's own duration. The setting is not saved with the
 //   stack.
-void MCImage::SetFrameDurations(MCExecContext& ctxt, MCStringRef p_durations)
+void OXTImage::SetFrameDurations(OXTExecContext& ctxt, OXTStringRef p_durations)
 {
 	uint32_t *t_durations;
 	t_durations = nil;
@@ -408,7 +408,7 @@ void MCImage::SetFrameDurations(MCExecContext& ctxt, MCStringRef p_durations)
 	bool t_any;
 	t_any = false;
 
-	MCAutoStringRefAsCString t_cstring;
+	OXTAutoStringRefAsCString t_cstring;
 	if (!t_cstring . Lock(p_durations))
 	{
 		ctxt . Throw();
@@ -438,14 +438,14 @@ void MCImage::SetFrameDurations(MCExecContext& ctxt, MCStringRef p_durations)
 			t_last--;
 
 		uint32_t t_duration;
-		t_duration = kMCImageFrameDurationFromFile;
+		t_duration = kOXTImageFrameDurationFromFile;
 		if (t_last > t_first)
 		{
 			real8 t_value;
-			if (!MCU_stor8(MCString(t_first, (uint4)(t_last - t_first)), t_value) ||
+			if (!OXTU_stor8(OXTString(t_first, (uint4)(t_last - t_first)), t_value) ||
 				!(t_value >= 0.0) || t_value > (real8)INT32_MAX)
 			{
-				MCMemoryDeleteArray(t_durations);
+				OXTMemoryDeleteArray(t_durations);
 				ctxt . LegacyThrow(EE_IMAGE_BADFRAMEDURATIONS);
 				return;
 			}
@@ -453,9 +453,9 @@ void MCImage::SetFrameDurations(MCExecContext& ctxt, MCStringRef p_durations)
 			t_any = true;
 		}
 
-		if (!MCMemoryResizeArray(t_count + 1, t_durations, t_count))
+		if (!OXTMemoryResizeArray(t_count + 1, t_durations, t_count))
 		{
-			MCMemoryDeleteArray(t_durations);
+			OXTMemoryDeleteArray(t_durations);
 			ctxt . Throw();
 			return;
 		}
@@ -467,12 +467,12 @@ void MCImage::SetFrameDurations(MCExecContext& ctxt, MCStringRef p_durations)
 	// Nothing but empty lines: every frame keeps its own, as with empty.
 	if (!t_any)
 	{
-		MCMemoryDeleteArray(t_durations);
+		OXTMemoryDeleteArray(t_durations);
 		t_durations = nil;
 		t_count = 0;
 	}
 
-	MCMemoryDeleteArray(m_frame_durations);
+	OXTMemoryDeleteArray(m_frame_durations);
 	m_frame_durations = t_durations;
 	m_frame_durations_count = t_count;
 }
@@ -481,12 +481,12 @@ void MCImage::SetFrameDurations(MCExecContext& ctxt, MCStringRef p_durations)
 //   pace its frames' durations give it (the default), 2 twice as fast, 0.5
 //   half as fast. It divides every frame's duration as the next frame comes
 //   up. Not saved with the stack.
-void MCImage::GetPlayRate(MCExecContext& ctxt, double& r_rate)
+void OXTImage::GetPlayRate(OXTExecContext& ctxt, double& r_rate)
 {
 	r_rate = m_play_rate;
 }
 
-void MCImage::SetPlayRate(MCExecContext& ctxt, double p_rate)
+void OXTImage::SetPlayRate(OXTExecContext& ctxt, double p_rate)
 {
 	// Zero would be every frame at once and a negative rate has no meaning:
 	//   the repeatCount stops an animation, and currentFrame steps it.
@@ -498,7 +498,7 @@ void MCImage::SetPlayRate(MCExecContext& ctxt, double p_rate)
 	m_play_rate = p_rate;
 }
 
-void MCImage::GetFormattedHeight(MCExecContext& ctxt, integer_t& r_height)
+void OXTImage::GetFormattedHeight(OXTExecContext& ctxt, integer_t& r_height)
 {
 	uindex_t t_width = 0, t_height = 0;
     /* UNCHECKED */ getsourcegeometry(t_width, t_height);
@@ -506,7 +506,7 @@ void MCImage::GetFormattedHeight(MCExecContext& ctxt, integer_t& r_height)
 	r_height = t_height;
 }
 
-void MCImage::GetFormattedWidth(MCExecContext& ctxt, integer_t& r_width)
+void OXTImage::GetFormattedWidth(OXTExecContext& ctxt, integer_t& r_width)
 {
 	uindex_t t_width = 0, t_height = 0;
     /* UNCHECKED */ getsourcegeometry(t_width, t_height);
@@ -514,20 +514,20 @@ void MCImage::GetFormattedWidth(MCExecContext& ctxt, integer_t& r_width)
 	r_width = t_width;
 }
 
-void MCImage::GetText(MCExecContext& ctxt, MCDataRef& r_text)
+void OXTImage::GetText(OXTExecContext& ctxt, OXTDataRef& r_text)
 {
-    if (m_rep == nullptr || m_rep->GetType() == kMCImageRepReferenced)
+    if (m_rep == nullptr || m_rep->GetType() == kOXTImageRepReferenced)
     {
-        r_text = MCValueRetain(kMCEmptyData);
+        r_text = OXTValueRetain(kOXTEmptyData);
         return;
     }
     
     bool t_success = false;
     
-    MCImage* t_image_to_work_on = this;   
+    OXTImage* t_image_to_work_on = this;   
     if (m_rep && m_rep->IsLocked())
     {
-        t_image_to_work_on = new MCImage(*this);
+        t_image_to_work_on = new OXTImage(*this);
     }
     else
     {
@@ -538,14 +538,14 @@ void MCImage::GetText(MCExecContext& ctxt, MCDataRef& r_text)
     
     void *t_data = nil;
 	uindex_t t_size = 0;
-	if (t_image_to_work_on->m_rep->GetType() == kMCImageRepResident)
-		static_cast<MCResidentImageRep*>(t_image_to_work_on->m_rep)->GetData(t_data, t_size);
-	else if (t_image_to_work_on->m_rep->GetType() == kMCImageRepVector)
-		static_cast<MCVectorImageRep*>(t_image_to_work_on->m_rep)->GetData(t_data, t_size);
-	else if (t_image_to_work_on->m_rep->GetType() == kMCImageRepCompressed)
+	if (t_image_to_work_on->m_rep->GetType() == kOXTImageRepResident)
+		static_cast<OXTResidentImageRep*>(t_image_to_work_on->m_rep)->GetData(t_data, t_size);
+	else if (t_image_to_work_on->m_rep->GetType() == kOXTImageRepVector)
+		static_cast<OXTVectorImageRep*>(t_image_to_work_on->m_rep)->GetData(t_data, t_size);
+	else if (t_image_to_work_on->m_rep->GetType() == kOXTImageRepCompressed)
 	{
-		MCImageCompressedBitmap *t_compressed = nil;
-		t_compressed = static_cast<MCCompressedImageRep*>(t_image_to_work_on->m_rep)->GetCompressed();
+		OXTImageCompressedBitmap *t_compressed = nil;
+		t_compressed = static_cast<OXTCompressedImageRep*>(t_image_to_work_on->m_rep)->GetCompressed();
 		if (t_compressed->data != nil)
 		{
 			t_data = t_compressed->data;
@@ -558,7 +558,7 @@ void MCImage::GetText(MCExecContext& ctxt, MCDataRef& r_text)
 		}
 	}
 	
-    if (MCDataCreateWithBytes((const byte_t *)t_data, t_size, r_text))
+    if (OXTDataCreateWithBytes((const byte_t *)t_data, t_size, r_text))
     {
         t_success = true;
     }
@@ -575,7 +575,7 @@ void MCImage::GetText(MCExecContext& ctxt, MCDataRef& r_text)
 }
 
 
-void MCImage::SetText(MCExecContext& ctxt, MCDataRef p_text)
+void OXTImage::SetText(OXTExecContext& ctxt, OXTDataRef p_text)
 {
     if (m_rep && m_rep->IsLocked())
     {
@@ -585,14 +585,14 @@ void MCImage::SetText(MCExecContext& ctxt, MCDataRef p_text)
 	
     bool t_success = true;
 	
-	MCImageBitmap *t_bitmap = nil;
-	MCImageCompressedBitmap *t_compressed = nil;
-	MCPoint t_hotspot;
-	MCStringRef t_name = nil;
+	OXTImageBitmap *t_bitmap = nil;
+	OXTImageCompressedBitmap *t_compressed = nil;
+	OXTPoint t_hotspot;
+	OXTStringRef t_name = nil;
 	IO_handle t_stream = nil;
-    MCAutoDataRef t_data;
+    OXTAutoDataRef t_data;
 	
-	if (MCDataGetLength(p_text) == 0)
+	if (OXTDataGetLength(p_text) == 0)
 	{
         // MERG-2013-06-24: [[ Bug 10977 ]] If we have a filename then setting the
         //   text to empty shouldn't have an effect; otherwise we are unsetting the
@@ -607,9 +607,9 @@ void MCImage::SetText(MCExecContext& ctxt, MCDataRef p_text)
 	else
 	{
 		if (t_success)
-            t_success = nil != (t_stream = MCS_fakeopen(MCDataGetBytePtr(p_text), MCDataGetLength(p_text)));
+            t_success = nil != (t_stream = OXTS_fakeopen(OXTDataGetBytePtr(p_text), OXTDataGetLength(p_text)));
 		if (t_success)
-			t_success = MCImageImport(t_stream, nil, t_hotspot, t_name, t_compressed, t_bitmap);
+			t_success = OXTImageImport(t_stream, nil, t_hotspot, t_name, t_compressed, t_bitmap);
 		if (t_success)
 		{
 			if (t_compressed != nil)
@@ -618,20 +618,20 @@ void MCImage::SetText(MCExecContext& ctxt, MCDataRef p_text)
 				t_success = setbitmap(t_bitmap, 1.0);
 		}
 		
-		MCImageFreeBitmap(t_bitmap);
-		MCImageFreeCompressedBitmap(t_compressed);
-		MCValueRelease(t_name);
+		OXTImageFreeBitmap(t_bitmap);
+		OXTImageFreeCompressedBitmap(t_compressed);
+		OXTValueRelease(t_name);
 		if (t_stream != nil)
-			MCS_close(t_stream);
+			OXTS_close(t_stream);
 	}
 	
 	if (t_success)
 		resetimage();
 }
 
-void MCImage::GetImageData(MCExecContext& ctxt, MCDataRef& r_data)
+void OXTImage::GetImageData(OXTExecContext& ctxt, OXTDataRef& r_data)
 {
-    if (m_rep && m_rep->GetType() != kMCImageRepMutable && m_rep->IsLocked())
+    if (m_rep && m_rep->GetType() != kOXTImageRepMutable && m_rep->IsLocked())
     {
         ctxt . LegacyThrow(EE_IMAGE_MUTABLELOCK);
         return;
@@ -642,7 +642,7 @@ void MCImage::GetImageData(MCExecContext& ctxt, MCDataRef& r_data)
     uint32_t t_pixel_count = rect.width * rect.height;
     uint32_t t_data_size = t_pixel_count * sizeof(uint32_t);
     
-    MCAutoByteArray t_buffer;
+    OXTAutoByteArray t_buffer;
     
     bool t_success = true;
     
@@ -652,7 +652,7 @@ void MCImage::GetImageData(MCExecContext& ctxt, MCDataRef& r_data)
     {
         uint32_t *t_data_ptr = (uint32_t*)t_buffer.Bytes();
         if (m_rep == nil)
-            MCMemoryClear(t_data_ptr, t_data_size);
+            OXTMemoryClear(t_data_ptr, t_data_size);
         else
         {
             // SN-2014-01-31: [[ Bug 11462 ]] Opening an image to get its data should not
@@ -661,7 +661,7 @@ void MCImage::GetImageData(MCExecContext& ctxt, MCDataRef& r_data)
             bool t_tmp_locked;
             t_tmp_locked = false;
             
-            MCImageBitmap *t_bitmap = nil;
+            OXTImageBitmap *t_bitmap = nil;
             
             // (An image that got another size since the paint tools began is
             // read at the size it has now, as any image is. It isn't opened
@@ -670,7 +670,7 @@ void MCImage::GetImageData(MCExecContext& ctxt, MCDataRef& r_data)
             bool t_direct = iseditingtosize();
             if (t_direct)
             {
-                t_success = static_cast<MCMutableImageRep *>(m_rep)->LockBitmap(0, 0, t_bitmap);
+                t_success = static_cast<OXTMutableImageRep *>(m_rep)->LockBitmap(0, 0, t_bitmap);
             }
             else
             {
@@ -687,21 +687,21 @@ void MCImage::GetImageData(MCExecContext& ctxt, MCDataRef& r_data)
             
             if (t_success)
             {
-                MCMemoryCopy(t_data_ptr, t_bitmap->data, t_data_size);
+                OXTMemoryCopy(t_data_ptr, t_bitmap->data, t_data_size);
                 // IM-2013-09-16: [[ RefactorGraphics ]] [[ Bug 11185 ]] Use correct pixel format (xrgb) for imagedata
-#if (kMCGPixelFormatNative != kMCGPixelFormatARGB)
+#if (kOXTGPixelFormatNative != kOXTGPixelFormatARGB)
                 while (t_pixel_count--)
                 {
                     uint8_t t_r, t_g, t_b, t_a;
-                    MCGPixelUnpackNative(*t_data_ptr, t_r, t_g, t_b, t_a);
-                    *t_data_ptr++ = MCGPixelPack(kMCGPixelFormatARGB, t_r, t_g, t_b, t_a);
+                    OXTGPixelUnpackNative(*t_data_ptr, t_r, t_g, t_b, t_a);
+                    *t_data_ptr++ = OXTGPixelPack(kOXTGPixelFormatARGB, t_r, t_g, t_b, t_a);
                 }
 #endif
             }
             
             if (t_direct)
             {
-                static_cast<MCMutableImageRep *>(m_rep)->UnlockBitmap(0, t_bitmap);
+                static_cast<OXTMutableImageRep *>(m_rep)->UnlockBitmap(0, t_bitmap);
             }
             else
             {
@@ -722,7 +722,7 @@ void MCImage::GetImageData(MCExecContext& ctxt, MCDataRef& r_data)
     ctxt . Throw();
 }
 
-void MCImage::SetImageData(MCExecContext& ctxt, MCDataRef p_data)
+void OXTImage::SetImageData(OXTExecContext& ctxt, OXTDataRef p_data)
 {
     if (m_rep && m_rep->IsLocked())
     {
@@ -731,29 +731,29 @@ void MCImage::SetImageData(MCExecContext& ctxt, MCDataRef p_data)
     }
 	
     uindex_t t_length;
-	t_length = MCDataGetLength(p_data);
+	t_length = OXTDataGetLength(p_data);
 	if (t_length != 0)
 	{
 		bool t_success = true;
 		
-		MCImageBitmap *t_copy = nil;
+		OXTImageBitmap *t_copy = nil;
         if (m_rep != nil)
         {
             t_success = copybitmap(false, t_copy);
         }
 		else
 		{
-			t_success = MCImageBitmapCreate(rect.width, rect.height, t_copy);
+			t_success = OXTImageBitmapCreate(rect.width, rect.height, t_copy);
 			if (t_success)
-                MCImageBitmapSet(t_copy, MCGPixelPackNative(0, 0, 0, 255)); // set to opaque black
+                OXTImageBitmapSet(t_copy, OXTGPixelPackNative(0, 0, 0, 255)); // set to opaque black
 		}
 		
 		if (t_success)
 		{
-			uint32_t t_stride = MCMin(t_length / t_copy->height, t_copy->width * 4);
+			uint32_t t_stride = OXTMin(t_length / t_copy->height, t_copy->width * 4);
 			uint32_t t_width = t_stride / 4;
 			
-			uint8_t *t_src_ptr = (uint8_t*)MCDataGetBytePtr(p_data);
+			uint8_t *t_src_ptr = (uint8_t*)OXTDataGetBytePtr(p_data);
 			uint8_t *t_dst_ptr = (uint8_t*)t_copy->data;
 			for (uindex_t y = 0; y < t_copy->height; y++)
 			{
@@ -762,10 +762,10 @@ void MCImage::SetImageData(MCExecContext& ctxt, MCDataRef p_data)
 				for (uindex_t x = 0; x < t_width; x++)
 				{
 					uint8_t a, r, g, b;
-                    MCGPixelUnpack(kMCGPixelFormatARGB, *t_src_row++, r, g, b, a);
+                    OXTGPixelUnpack(kOXTGPixelFormatARGB, *t_src_row++, r, g, b, a);
                     
                     // IM-2013-10-25: [[ Bug 11314 ]] Preserve current alpha values when setting the imagedata
-                    *t_dst_row = MCGPixelPackNative(r, g, b, MCGPixelGetNativeAlpha(*t_dst_row));
+                    *t_dst_row = OXTGPixelPackNative(r, g, b, OXTGPixelGetNativeAlpha(*t_dst_row));
                     t_dst_row++;
 				}
 				t_src_ptr += t_stride;
@@ -775,15 +775,15 @@ void MCImage::SetImageData(MCExecContext& ctxt, MCDataRef p_data)
 			setbitmap(t_copy, 1.0);
 		}
 		
-		MCImageFreeBitmap(t_copy);
+		OXTImageFreeBitmap(t_copy);
 		
 		resetimage();
 	}
 }
 
-void MCImage::GetTransparencyData(MCExecContext &ctxt, bool p_flatten, MCDataRef &r_data)
+void OXTImage::GetTransparencyData(OXTExecContext &ctxt, bool p_flatten, OXTDataRef &r_data)
 {
-    if (m_rep && m_rep->GetType() != kMCImageRepMutable && m_rep->IsLocked())
+    if (m_rep && m_rep->GetType() != kOXTImageRepMutable && m_rep->IsLocked())
     {
         ctxt . LegacyThrow(EE_IMAGE_MUTABLELOCK);
         return;
@@ -794,7 +794,7 @@ void MCImage::GetTransparencyData(MCExecContext &ctxt, bool p_flatten, MCDataRef
     
 	bool t_success = true;
     
-	MCAutoByteArray t_buffer;
+	OXTAutoByteArray t_buffer;
 	
 	t_success = t_buffer.New(t_data_size);
 	
@@ -802,7 +802,7 @@ void MCImage::GetTransparencyData(MCExecContext &ctxt, bool p_flatten, MCDataRef
 	{
 		uint8_t *t_data_ptr = (uint8_t*)t_buffer.Bytes();
 		if (m_rep == nil)
-			MCMemoryClear(t_data_ptr, t_data_size);
+			OXTMemoryClear(t_data_ptr, t_data_size);
 		else
         {
             // SN-2014-07-09: [[ MERGE-6.7 ]] Apply Ian's fix in the exec file
@@ -813,7 +813,7 @@ void MCImage::GetTransparencyData(MCExecContext &ctxt, bool p_flatten, MCDataRef
             bool t_tmp_locked;
             t_tmp_locked = false;
             
-            MCImageBitmap *t_bitmap = nil;
+            OXTImageBitmap *t_bitmap = nil;
             
             // (An image that got another size since the paint tools began is
             // read at the size it has now, as any image is. It isn't opened
@@ -822,7 +822,7 @@ void MCImage::GetTransparencyData(MCExecContext &ctxt, bool p_flatten, MCDataRef
             bool t_direct = iseditingtosize();
             if (t_direct)
             {
-                t_success = static_cast<MCMutableImageRep *>(m_rep)->LockBitmap(0, 0, t_bitmap);
+                t_success = static_cast<OXTMutableImageRep *>(m_rep)->LockBitmap(0, 0, t_bitmap);
             }
             else
             {
@@ -845,7 +845,7 @@ void MCImage::GetTransparencyData(MCExecContext &ctxt, bool p_flatten, MCDataRef
 					for (uindex_t x = 0; x < t_bitmap->width; x++)
 					{
                         uint8_t t_alpha;
-                        t_alpha = MCGPixelGetNativeAlpha(*t_src_row++);
+                        t_alpha = OXTGPixelGetNativeAlpha(*t_src_row++);
 						if (p_flatten && t_alpha > 0)
 							*t_data_ptr++ = 0xFF;
 						else
@@ -857,7 +857,7 @@ void MCImage::GetTransparencyData(MCExecContext &ctxt, bool p_flatten, MCDataRef
             
             if (t_direct)
             {
-                static_cast<MCMutableImageRep *>(m_rep)->UnlockBitmap(0, t_bitmap);
+                static_cast<OXTMutableImageRep *>(m_rep)->UnlockBitmap(0, t_bitmap);
             }
             else
             {
@@ -879,20 +879,20 @@ void MCImage::GetTransparencyData(MCExecContext &ctxt, bool p_flatten, MCDataRef
     ctxt . Throw();
 }
 
-extern void MCImageSetMask(MCImageBitmap *p_bitmap, uint8_t *p_mask_data, uindex_t p_mask_size, bool p_is_alpha);
-void MCImage::SetTransparencyData(MCExecContext &ctxt, bool p_flatten, MCDataRef p_data)
+extern void OXTImageSetMask(OXTImageBitmap *p_bitmap, uint8_t *p_mask_data, uindex_t p_mask_size, bool p_is_alpha);
+void OXTImage::SetTransparencyData(OXTExecContext &ctxt, bool p_flatten, OXTDataRef p_data)
 {
     if (m_rep && m_rep->IsLocked())
     {
         ctxt . LegacyThrow(EE_IMAGE_MUTABLELOCK);
         return;
     }
-	uindex_t t_length = MCDataGetLength(p_data);
+	uindex_t t_length = OXTDataGetLength(p_data);
 	if (t_length != 0)
 	{
 		bool t_success = true;
 		
-		MCImageBitmap *t_copy = nil;
+		OXTImageBitmap *t_copy = nil;
 		if (m_rep != nil)
 		{
             // PM-2015-02-09: [[ Bug 14483 ]] Reverted patch for bugfix 13938
@@ -900,51 +900,51 @@ void MCImage::SetTransparencyData(MCExecContext &ctxt, bool p_flatten, MCDataRef
 		}
 		else
 		{
-			t_success = MCImageBitmapCreate(rect.width, rect.height, t_copy);
+			t_success = OXTImageBitmapCreate(rect.width, rect.height, t_copy);
 			if (t_success)
-                MCImageBitmapSet(t_copy, MCGPixelPackNative(0, 0, 0, 255)); // set to opaque black
+                OXTImageBitmapSet(t_copy, OXTGPixelPackNative(0, 0, 0, 255)); // set to opaque black
 		}
 		
 		if (t_success)
 		{
-			MCImageSetMask(t_copy, (uint8_t*)MCDataGetBytePtr(p_data), t_length, !p_flatten);
+			OXTImageSetMask(t_copy, (uint8_t*)OXTDataGetBytePtr(p_data), t_length, !p_flatten);
             // PM-2015-02-09: [[ Bug 14483 ]] Reverted patch for bugfix 14347
             setbitmap(t_copy, 1.0);
 		}
 		
-		MCImageFreeBitmap(t_copy);
+		OXTImageFreeBitmap(t_copy);
 		
 		resetimage();
 	}
 }
 
-void MCImage::GetMaskData(MCExecContext& ctxt, MCDataRef& r_data)
+void OXTImage::GetMaskData(OXTExecContext& ctxt, OXTDataRef& r_data)
 {
 	GetTransparencyData(ctxt, true, r_data);
 }
 
-void MCImage::SetMaskData(MCExecContext& ctxt, MCDataRef p_data)
+void OXTImage::SetMaskData(OXTExecContext& ctxt, OXTDataRef p_data)
 {
 	SetTransparencyData(ctxt, true, p_data);
 }
 
-void MCImage::GetAlphaData(MCExecContext& ctxt, MCDataRef& r_data)
+void OXTImage::GetAlphaData(OXTExecContext& ctxt, OXTDataRef& r_data)
 {
 	GetTransparencyData(ctxt, false, r_data);
 }
 
-void MCImage::SetAlphaData(MCExecContext& ctxt, MCDataRef p_data)
+void OXTImage::SetAlphaData(OXTExecContext& ctxt, OXTDataRef p_data)
 {
 	SetTransparencyData(ctxt, false, p_data);
     Redraw();
 }
 
-void MCImage::GetResizeQuality(MCExecContext& ctxt, intenum_t& r_quality)
+void OXTImage::GetResizeQuality(OXTExecContext& ctxt, intenum_t& r_quality)
 {
 	r_quality = (intenum_t)resizequality;
 }
 
-void MCImage::SetResizeQuality(MCExecContext& ctxt, intenum_t p_quality)
+void OXTImage::SetResizeQuality(OXTExecContext& ctxt, intenum_t p_quality)
 {
 	if (resizequality == p_quality)
 		return;
@@ -957,7 +957,7 @@ void MCImage::SetResizeQuality(MCExecContext& ctxt, intenum_t p_quality)
 	notifyneeds(false);
 }
 
-void MCImage::GetPaintCompression(MCExecContext& ctxt, intenum_t& r_compression)
+void OXTImage::GetPaintCompression(OXTExecContext& ctxt, intenum_t& r_compression)
 {
 	// OXT-Beyond: pixels held uncompressed (the paintCompression "none") are
 	//   compressed first, so this is the format the image's text and saved
@@ -969,12 +969,12 @@ void MCImage::GetPaintCompression(MCExecContext& ctxt, intenum_t& r_compression)
 	r_compression = (intenum_t)pc;
 }
 
-void MCImage::GetAngle(MCExecContext& ctxt, integer_t& r_angle)
+void OXTImage::GetAngle(OXTExecContext& ctxt, integer_t& r_angle)
 {
 	r_angle = angle;
 }
 
-void MCImage::SetAngle(MCExecContext& ctxt, integer_t p_angle)
+void OXTImage::SetAngle(OXTExecContext& ctxt, integer_t p_angle)
 {
 	while (p_angle < 0)
 		p_angle += 360;
@@ -984,7 +984,7 @@ void MCImage::SetAngle(MCExecContext& ctxt, integer_t p_angle)
 	{
 		// MW-2010-11-25: [[ Bug 9195 ]] Make sure we have some image data to rotate, otherwise
 		//   odd things happen with the rect.
-		MCRectangle oldrect = rect;
+		OXTRectangle oldrect = rect;
         rotate_transform(p_angle);
 		
 		angle = p_angle;
@@ -1003,16 +1003,16 @@ void MCImage::SetAngle(MCExecContext& ctxt, integer_t p_angle)
 
 // SN-2014-06-25: [[ MERGE-6.7 ]] P_CENTER_RECT property's getter added
 // MW-2014-06-20: [[ ImageCenterRect ]] Setter for centerRect property.
-void MCImage::SetCenterRectangle(MCExecContext& ctxt, MCRectangle *p_rectangle)
+void OXTImage::SetCenterRectangle(OXTExecContext& ctxt, OXTRectangle *p_rectangle)
 {
     if (p_rectangle == nil)
-        m_center_rect = MCRectangleMake(INT16_MIN, INT16_MIN, UINT16_MAX, UINT16_MAX);
+        m_center_rect = OXTRectangleMake(INT16_MIN, INT16_MIN, UINT16_MAX, UINT16_MAX);
     else
     {
-        m_center_rect . x = MCU_max(p_rectangle -> x, 0);
-        m_center_rect . y = MCU_max(p_rectangle -> y, 0);
-        m_center_rect . width = MCU_max(p_rectangle -> width, 0);
-        m_center_rect . height = MCU_max(p_rectangle -> height, 0);
+        m_center_rect . x = OXTU_max(p_rectangle -> x, 0);
+        m_center_rect . y = OXTU_max(p_rectangle -> y, 0);
+        m_center_rect . width = OXTU_max(p_rectangle -> width, 0);
+        m_center_rect . height = OXTU_max(p_rectangle -> height, 0);
     }
     
     notifyneeds(false);
@@ -1023,7 +1023,7 @@ void MCImage::SetCenterRectangle(MCExecContext& ctxt, MCRectangle *p_rectangle)
 
 // SN-2014-06-25: [[ MERGE-6.7 ]] P_CENTER_RECT property's setter added
 // MW-2014-06-20: [[ ImageCenterRect ]] Getter for centerRect property.
-void MCImage::GetCenterRectangle(MCExecContext& ctxt, MCRectangle *&r_rectangle)
+void OXTImage::GetCenterRectangle(OXTExecContext& ctxt, OXTRectangle *&r_rectangle)
 {
     if (m_center_rect . x != INT16_MIN)
         // AL-2014-11-05: [[ Bug 13943 ]] Return center rect correctly
@@ -1032,15 +1032,15 @@ void MCImage::GetCenterRectangle(MCExecContext& ctxt, MCRectangle *&r_rectangle)
         r_rectangle = NULL;
 }
 
-void MCImage::SetBlendLevel(MCExecContext& ctxt, uinteger_t level)
+void OXTImage::SetBlendLevel(OXTExecContext& ctxt, uinteger_t level)
 {
-    MCObject::SetBlendLevel(ctxt, level);
+    OXTObject::SetBlendLevel(ctxt, level);
     notifyneeds(false);
 }
 
-void MCImage::SetInk(MCExecContext& ctxt, intenum_t ink)
+void OXTImage::SetInk(OXTExecContext& ctxt, intenum_t ink)
 {
-    MCControl::SetInk(ctxt, ink);
+    OXTControl::SetInk(ctxt, ink);
     notifyneeds(false);
 }
 
@@ -1048,37 +1048,37 @@ void MCImage::SetInk(MCExecContext& ctxt, intenum_t ink)
 //   that its picture has, but does so when it is drawn next (updaterect), and
 //   only the place that it had was drawn then: it was seen cut off. The place
 //   that it will have is drawn too. (Its rect still changes when it always did.)
-void MCImage::SetLockLocation(MCExecContext& ctxt, bool setting)
+void OXTImage::SetLockLocation(OXTExecContext& ctxt, bool setting)
 {
-	MCControl::SetLockLocation(ctxt, setting);
+	OXTControl::SetLockLocation(ctxt, setting);
 
 	if (!opened || m_rep == nil)
 		return;
 
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect = rect;
 	bool t_has_transform;
 	t_has_transform = m_has_transform;
-	MCGAffineTransform t_transform;
+	OXTGAffineTransform t_transform;
 	t_transform = m_transform;
 
 	apply_transform();
 
-	MCRectangle t_next_rect;
+	OXTRectangle t_next_rect;
 	t_next_rect = rect;
 	rect = t_rect;
 	m_has_transform = t_has_transform;
 	m_transform = t_transform;
 
-	if (!MCU_equal_rect(rect, t_next_rect))
+	if (!OXTU_equal_rect(rect, t_next_rect))
 		layer_rectchanged(t_next_rect, true);
 }
 
-void MCImage::SetVisible(MCExecContext& ctxt, uinteger_t part, bool setting)
+void OXTImage::SetVisible(OXTExecContext& ctxt, uinteger_t part, bool setting)
 {
 	bool wasvisible = isvisible();
-	MCObject::SetVisible(ctxt, part, setting);
-    if (!(MCInterfaceControlSettings() . buffer_hidden_images || flags & F_I_ALWAYS_BUFFER)
+	OXTObject::SetVisible(ctxt, part, setting);
+    if (!(OXTInterfaceControlSettings() . buffer_hidden_images || flags & F_I_ALWAYS_BUFFER)
         && !isvisible() && m_rep != nil)
         closeimage();
     if (state & CS_IMAGE_PM && opened > 0)
@@ -1093,43 +1093,43 @@ void MCImage::SetVisible(MCExecContext& ctxt, uinteger_t part, bool setting)
 		// OXT-Beyond: through the frameDurations and playRate
 		if (getplaybackframeduration(currentframe, t_frame_duration))
         {
-            MCscreen->addtimer(this, MCM_internal, t_frame_duration);
+            OXTscreen->addtimer(this, OXTM_internal, t_frame_duration);
         }
     }
 }
 
 // MERG-2015-02-11: [[ ImageMetadata ]] Refactored image metadata property
-void MCImage::GetMetadataProperty(MCExecContext& ctxt, MCNameRef p_prop, MCExecValue& r_value)
+void OXTImage::GetMetadataProperty(OXTExecContext& ctxt, OXTNameRef p_prop, OXTExecValue& r_value)
 {
 	// AL-2015-07-22: [[ Bug 15620 ]] If image rep is nil, don't try to fetch metadata
 	bool t_stat;
 	t_stat = m_rep != nil;
 
-	MCAutoArrayRef t_metadata;
+	OXTAutoArrayRef t_metadata;
 	if (t_stat)
-		t_stat = MCImageRepGetMetadata(m_rep, &t_metadata);
+		t_stat = OXTImageRepGetMetadata(m_rep, &t_metadata);
 
 	if (t_stat)
 	{
-		if (p_prop == nil || MCNameIsEmpty(p_prop))
+		if (p_prop == nil || OXTNameIsEmpty(p_prop))
 		{
-			r_value . arrayref_value = MCValueRetain(*t_metadata);
-			r_value . type = kMCExecValueTypeArrayRef;
+			r_value . arrayref_value = OXTValueRetain(*t_metadata);
+			r_value . type = kOXTExecValueTypeArrayRef;
 		}
 		else
 		{
-			t_stat = MCArrayFetchValue(*t_metadata, true, p_prop, r_value.valueref_value);
+			t_stat = OXTArrayFetchValue(*t_metadata, true, p_prop, r_value.valueref_value);
 			if (t_stat)
 			{
-				MCValueRetain(r_value.valueref_value);
-				r_value.type = kMCExecValueTypeValueRef;
+				OXTValueRetain(r_value.valueref_value);
+				r_value.type = kOXTExecValueTypeValueRef;
 			}
 		}
 	}
 
 	if (!t_stat)
 	{
-		r_value . arrayref_value = MCValueRetain(kMCEmptyArray);
-		r_value . type = kMCExecValueTypeArrayRef;
+		r_value . arrayref_value = OXTValueRetain(kOXTEmptyArray);
+		r_value . type = kOXTExecValueTypeArrayRef;
 	}
 }

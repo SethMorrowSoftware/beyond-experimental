@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mcio.h"
 
 #include "stack.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "segment.h"
 #include "line.h"
 #include "field.h"
@@ -69,12 +69,12 @@ const char *CHARSET_HTML[] =
         "en-UC"
     };
 
-uint2 MCParagraph::cursorwidth = 1;
+uint2 OXTParagraph::cursorwidth = 1;
 
-MCParagraph::MCParagraph()
+OXTParagraph::OXTParagraph()
 {
 	parent = NULL;
-	/* UNCHECKED */ MCStringCreateMutable(0, &m_text);
+	/* UNCHECKED */ OXTStringCreateMutable(0, &m_text);
 	blocks = NULL;
     segments = NULL;
 	lines = NULL;
@@ -91,21 +91,21 @@ MCParagraph::MCParagraph()
 
 	// MW-2012-01-25: [[ ParaStyles ]] All attributes are unset to begin with.
 	attrs = nil;
-    base_direction = kMCTextDirectionAuto;
+    base_direction = kOXTTextDirectionAuto;
 }
 
-MCParagraph::MCParagraph(const MCParagraph &pref) : MCDLlist(pref)
+OXTParagraph::OXTParagraph(const OXTParagraph &pref) : OXTDLlist(pref)
 {
 	parent = pref.parent;
-	/* UNCHECKED */ MCStringMutableCopy(*pref.m_text, &m_text);
+	/* UNCHECKED */ OXTStringMutableCopy(*pref.m_text, &m_text);
 	
 	blocks = NULL;
 	if (pref.blocks != NULL)
 	{
-		MCBlock *bptr = pref.blocks;
+		OXTBlock *bptr = pref.blocks;
 		do
 		{
-			MCBlock *tbptr = new (nothrow) MCBlock(*bptr);
+			OXTBlock *tbptr = new (nothrow) OXTBlock(*bptr);
 			tbptr->appendto(blocks);
 			tbptr->setparent(this);
 			bptr = bptr->next();
@@ -133,7 +133,7 @@ MCParagraph::MCParagraph(const MCParagraph &pref) : MCDLlist(pref)
     base_direction = pref.base_direction;
 }
 
-MCParagraph::~MCParagraph()
+OXTParagraph::~OXTParagraph()
 {
 	while (opened)
 		close();
@@ -148,111 +148,111 @@ MCParagraph::~MCParagraph()
 	clearattrs();
 }
 
-MCBlock* MCParagraph::AppendText(MCStringRef p_string)
+OXTBlock* OXTParagraph::AppendText(OXTStringRef p_string)
 {
     // Ensure the block list has been set up
     if (blocks == nil)
         inittext();
     
 	// Is the last block empty or does a new one need to be created?
-	MCBlock *t_block = blocks->prev();
+	OXTBlock *t_block = blocks->prev();
 	if (t_block->GetLength() > 0)
 	{
 		// Block already contains data, create a new one
-		MCBlock *t_newblock = new (nothrow) MCBlock;
+		OXTBlock *t_newblock = new (nothrow) OXTBlock;
 		t_newblock->setparent(this);
 		t_block->append(t_newblock);
 		t_block = t_newblock;
 	}
 	
 	// Does the requested text fit or is truncation required?
-	uindex_t t_new_length = MCStringGetLength(p_string);
+	uindex_t t_new_length = OXTStringGetLength(p_string);
 	if (gettextlength() + t_new_length >= PARAGRAPH_MAX_LEN - 1)
 		t_new_length = PARAGRAPH_MAX_LEN - gettextlength() - 1;
 	
 	// Append the text as requested
 	// TODO: trunctation
 	findex_t t_cur_len = gettextlength();
-	/* UNCHECKED */ MCStringAppend(*m_text, p_string);
+	/* UNCHECKED */ OXTStringAppend(*m_text, p_string);
 	
 	// Set the indices for the block containing this text
 	t_block->SetRange(t_cur_len, t_new_length);
 	return t_block;
 }
 
-findex_t MCParagraph::NextChar(findex_t p_in)
+findex_t OXTParagraph::NextChar(findex_t p_in)
 {
     uindex_t t_index;
-    t_index = MCStringGraphemeBreakIteratorAdvance(*m_text, p_in);
-    return (t_index == kMCLocaleBreakIteratorDone) ? MCStringGetLength(*m_text) : t_index;
+    t_index = OXTStringGraphemeBreakIteratorAdvance(*m_text, p_in);
+    return (t_index == kOXTLocaleBreakIteratorDone) ? OXTStringGetLength(*m_text) : t_index;
 }
 
-findex_t MCParagraph::PrevChar(findex_t p_in)
+findex_t OXTParagraph::PrevChar(findex_t p_in)
 {
     uindex_t t_index;
-    t_index = MCStringGraphemeBreakIteratorRetreat(*m_text, p_in);
-    return (t_index == kMCLocaleBreakIteratorDone) ? 0 : t_index;
+    t_index = OXTStringGraphemeBreakIteratorRetreat(*m_text, p_in);
+    return (t_index == kOXTLocaleBreakIteratorDone) ? 0 : t_index;
 }
 
-findex_t MCParagraph::NextWord(findex_t p_in)
+findex_t OXTParagraph::NextWord(findex_t p_in)
 {
-    MCBreakIteratorRef t_iter;
-    /* UNCHECKED */ MCLocaleBreakIteratorCreate(kMCLocaleBasic, kMCBreakIteratorTypeWord, t_iter);
-    /* UNCHECKED */ MCLocaleBreakIteratorSetText(t_iter, *m_text);
+    OXTBreakIteratorRef t_iter;
+    /* UNCHECKED */ OXTLocaleBreakIteratorCreate(kOXTLocaleBasic, kOXTBreakIteratorTypeWord, t_iter);
+    /* UNCHECKED */ OXTLocaleBreakIteratorSetText(t_iter, *m_text);
     uindex_t t_index;
-    t_index = MCLocaleBreakIteratorAfter(t_iter, p_in);
-    MCLocaleBreakIteratorRelease(t_iter);
-    return (t_index == kMCLocaleBreakIteratorDone) ? MCStringGetLength(*m_text) : t_index;
+    t_index = OXTLocaleBreakIteratorAfter(t_iter, p_in);
+    OXTLocaleBreakIteratorRelease(t_iter);
+    return (t_index == kOXTLocaleBreakIteratorDone) ? OXTStringGetLength(*m_text) : t_index;
 }
 
-findex_t MCParagraph::PrevWord(findex_t p_in)
+findex_t OXTParagraph::PrevWord(findex_t p_in)
 {
-    MCBreakIteratorRef t_iter;
-    /* UNCHECKED */ MCLocaleBreakIteratorCreate(kMCLocaleBasic, kMCBreakIteratorTypeWord, t_iter);
-    /* UNCHECKED */ MCLocaleBreakIteratorSetText(t_iter, *m_text);
+    OXTBreakIteratorRef t_iter;
+    /* UNCHECKED */ OXTLocaleBreakIteratorCreate(kOXTLocaleBasic, kOXTBreakIteratorTypeWord, t_iter);
+    /* UNCHECKED */ OXTLocaleBreakIteratorSetText(t_iter, *m_text);
     uindex_t t_index;
-    t_index = MCLocaleBreakIteratorBefore(t_iter, p_in);
-    MCLocaleBreakIteratorRelease(t_iter);
-    return (t_index == kMCLocaleBreakIteratorDone) ? 0 : t_index;
+    t_index = OXTLocaleBreakIteratorBefore(t_iter, p_in);
+    OXTLocaleBreakIteratorRelease(t_iter);
+    return (t_index == kOXTLocaleBreakIteratorDone) ? 0 : t_index;
 }
 
-bool MCParagraph::TextIsWordBreak(codepoint_t p_codepoint)
+bool OXTParagraph::TextIsWordBreak(codepoint_t p_codepoint)
 {
-	return MCUnicodeGetBinaryProperty(p_codepoint, kMCUnicodePropertyWhiteSpace);
+	return OXTUnicodeGetBinaryProperty(p_codepoint, kOXTUnicodePropertyWhiteSpace);
 }
 
-bool MCParagraph::TextIsLineBreak(codepoint_t p_codepoint)
+bool OXTParagraph::TextIsLineBreak(codepoint_t p_codepoint)
 {
 	return p_codepoint == '\v' || p_codepoint == 0x2028;    // Line Separator (LSEP)
 }
 
-bool MCParagraph::TextIsSentenceBreak(codepoint_t p_codepoint)
+bool OXTParagraph::TextIsSentenceBreak(codepoint_t p_codepoint)
 {
-	return MCUnicodeGetBinaryProperty(p_codepoint, kMCUnicodePropertySentenceBreak);
+	return OXTUnicodeGetBinaryProperty(p_codepoint, kOXTUnicodePropertySentenceBreak);
 }
 
-bool MCParagraph::TextIsParagraphBreak(codepoint_t p_codepoint)
+bool OXTParagraph::TextIsParagraphBreak(codepoint_t p_codepoint)
 {
 	return p_codepoint == '\n' || p_codepoint == 0x2029;    // Paragraps Separator (PSEP)
 }
 
-bool MCParagraph::TextIsPunctuation(codepoint_t p_codepoint)
+bool OXTParagraph::TextIsPunctuation(codepoint_t p_codepoint)
 {
-	return MCUnicodeIsPunctuation(p_codepoint);
+	return OXTUnicodeIsPunctuation(p_codepoint);
 }
 
-bool MCParagraph::TextFindNextParagraph(MCStringRef p_string, findex_t p_after, findex_t &r_next)
+bool OXTParagraph::TextFindNextParagraph(OXTStringRef p_string, findex_t p_after, findex_t &r_next)
 {
-	uindex_t t_length = MCStringGetLength(p_string);
+	uindex_t t_length = OXTStringGetLength(p_string);
 	while (p_after < t_length)
 	{
 		codepoint_t t_char =
-			MCStringGetCodepointAtIndex(p_string, p_after);
+			OXTStringGetCodepointAtIndex(p_string, p_after);
 		
 		if (TextIsParagraphBreak(t_char))
 			break;
 		
-		p_after += MCUnicodeCodepointGetCodeunitLength(t_char);
+		p_after += OXTUnicodeCodepointGetCodeunitLength(t_char);
 	}
 	
 	if (p_after == t_length)
@@ -262,17 +262,17 @@ bool MCParagraph::TextFindNextParagraph(MCStringRef p_string, findex_t p_after, 
 	return true;
 }
 
-void MCParagraph::SetBlockDirectionLevel(findex_t si, findex_t ei, uint8_t level)
+void OXTParagraph::SetBlockDirectionLevel(findex_t si, findex_t ei, uint8_t level)
 {
     findex_t t_block_index, t_block_length;
-    MCBlock *bptr = indextoblock(si, False);
+    OXTBlock *bptr = indextoblock(si, False);
     do
     {
         bptr->GetRange(t_block_index, t_block_length);
         if (t_block_index < si)
         {
             // Starts part of the way through this block
-            MCBlock *tbptr = new (nothrow) MCBlock(*bptr);
+            OXTBlock *tbptr = new (nothrow) OXTBlock(*bptr);
             bptr->append(tbptr);
             bptr->SetRange(t_block_index, si - t_block_index);
             tbptr->SetRange(si, t_block_length - (si - t_block_index));
@@ -286,7 +286,7 @@ void MCParagraph::SetBlockDirectionLevel(findex_t si, findex_t ei, uint8_t level
         if (t_block_index + t_block_length > ei)
         {
             // Ends part of the way through this block
-            MCBlock *tbptr = new (nothrow) MCBlock(*bptr);
+            OXTBlock *tbptr = new (nothrow) OXTBlock(*bptr);
             if (getopened())
                 tbptr->open(getparent()->getfontref());
             bptr->append(tbptr);
@@ -304,21 +304,21 @@ void MCParagraph::SetBlockDirectionLevel(findex_t si, findex_t ei, uint8_t level
            && t_block_index + t_block_length < ei && bptr != bptr->next());
 }
 
-void MCParagraph::resolvetextdirections()
+void OXTParagraph::resolvetextdirections()
 { 
     // Use the field text direction, if specified
     uint8_t t_base_level;
-    if (parent->gettextdirection() == kMCTextDirectionLTR)
+    if (parent->gettextdirection() == kOXTTextDirectionLTR)
         t_base_level = 0;
-    else if (parent->gettextdirection() == kMCTextDirectionRTL)
+    else if (parent->gettextdirection() == kOXTTextDirectionRTL)
         t_base_level = 1;
-    else // == kMCTextDirectionAuto
-        t_base_level = MCBidiFirstStrongIsolate(*m_text, 0);
+    else // == kOXTTextDirectionAuto
+        t_base_level = OXTBidiFirstStrongIsolate(*m_text, 0);
     
-    MCAutoArray<uint8_t> t_levels;
+    OXTAutoArray<uint8_t> t_levels;
    
     // SN-2014-04-03 [[ Bug 12078 ]] Text direction resolving relocated in foundation-bidi.h
-    /* UNCHECKED */ MCBidiResolveTextDirection(*m_text, t_base_level, t_levels . PtrRef(), t_levels . SizeRef());
+    /* UNCHECKED */ OXTBidiResolveTextDirection(*m_text, t_base_level, t_levels . PtrRef(), t_levels . SizeRef());
     
     // Using the calculated levels, do the appropriate block creation
     uindex_t i = 0;
@@ -342,7 +342,7 @@ void MCParagraph::resolvetextdirections()
     }
 }
 
-uint8_t MCParagraph::firststrongisolate(uindex_t p_offset) const
+uint8_t OXTParagraph::firststrongisolate(uindex_t p_offset) const
 {
     // From TR9:
     //  P1. Split the text into separate paragraphs. A paragraph separator is
@@ -360,46 +360,46 @@ uint8_t MCParagraph::firststrongisolate(uindex_t p_offset) const
     bool t_found = false;
     uindex_t t_depth = 0;
     uint8_t t_level = 0;
-    while (!t_found && p_offset < MCStringGetLength(*m_text))
+    while (!t_found && p_offset < OXTStringGetLength(*m_text))
     {
         codepoint_t t_char;
-        t_char = MCStringGetCharAtIndex(*m_text, p_offset);
+        t_char = OXTStringGetCharAtIndex(*m_text, p_offset);
         
         // Get the surrogate pair, if required
         uindex_t t_increment = 1;
         codepoint_t t_low;
-        if (MCUnicodeCodepointIsHighSurrogate(t_char) &&
-            MCUnicodeCodepointIsLowSurrogate(t_low = MCStringGetCharAtIndex(*m_text, p_offset + 1)))
+        if (OXTUnicodeCodepointIsHighSurrogate(t_char) &&
+            OXTUnicodeCodepointIsLowSurrogate(t_low = OXTStringGetCharAtIndex(*m_text, p_offset + 1)))
         {
-            t_char = MCUnicodeSurrogatesToCodepoint(t_char, t_low);
+            t_char = OXTUnicodeSurrogatesToCodepoint(t_char, t_low);
             t_increment = 2;
         }
         
         // Get the directional category for this codepoint
         int32_t t_dir;
-        t_dir = MCUnicodeGetIntegerProperty(t_char, kMCUnicodePropertyBidiClass);
+        t_dir = OXTUnicodeGetIntegerProperty(t_char, kOXTUnicodePropertyBidiClass);
         
         // Is this an isolate initiator?
-        if (t_dir == kMCUnicodeDirectionLeftToRightIsolate
-            || t_dir == kMCUnicodeDirectionRightToLeftIsolate)
+        if (t_dir == kOXTUnicodeDirectionLeftToRightIsolate
+            || t_dir == kOXTUnicodeDirectionRightToLeftIsolate)
         {
             t_depth++;
         }
         
         // Is this an isolate terminator?
-        if (t_dir == kMCUnicodeDirectionPopDirectionalIsolate && t_depth > 0)
+        if (t_dir == kOXTUnicodeDirectionPopDirectionalIsolate && t_depth > 0)
         {
             t_depth--;
         }
         
         // Is this a codepoint with a strong direction?
-        if (t_depth == 0 && t_dir == kMCUnicodeDirectionLeftToRight)
+        if (t_depth == 0 && t_dir == kOXTUnicodeDirectionLeftToRight)
         {
             t_level = 0;
             t_found = true;
         }
-        else if (t_depth == 0 && (t_dir == kMCUnicodeDirectionRightToLeft
-                    || t_dir == kMCUnicodeDirectionRightToLeftArabic))
+        else if (t_depth == 0 && (t_dir == kOXTUnicodeDirectionRightToLeft
+                    || t_dir == kOXTUnicodeDirectionRightToLeftArabic))
         {
             t_level = 1;
             t_found = true;
@@ -411,17 +411,17 @@ uint8_t MCParagraph::firststrongisolate(uindex_t p_offset) const
     return t_level;
 }
 
-bool MCParagraph::visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor* p_visitor)
+bool OXTParagraph::visit(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor)
 {
 	bool t_continue;
 	t_continue = true;
 
-	if (MCObjectVisitorIsDepthLast(p_options))
+	if (OXTObjectVisitorIsDepthLast(p_options))
 		t_continue = p_visitor -> OnParagraph(this);
 	
 	if (t_continue && blocks != NULL)
 	{
-		MCBlock *bptr = blocks;
+		OXTBlock *bptr = blocks;
 		do
 		{
 			t_continue = bptr -> visit(p_options, p_part, p_visitor);
@@ -430,7 +430,7 @@ bool MCParagraph::visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObj
 		while(t_continue && bptr != blocks);
 	}
 
-	if (t_continue && MCObjectVisitorIsDepthFirst(p_options))
+	if (t_continue && OXTObjectVisitorIsDepthFirst(p_options))
 		t_continue = p_visitor -> OnParagraph(this);
 
 	return t_continue;
@@ -438,14 +438,14 @@ bool MCParagraph::visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObj
 
 // MW-2012-02-14: [[ FontRefs ]] Now takes the parent fontref so that the block fontrefs
 //   can be computed.
-void MCParagraph::open(MCFontRef p_parent_font)
+void OXTParagraph::open(OXTFontRef p_parent_font)
 {
 	if (opened++ == 0)
 	{
 		state = 0;
 		if (blocks != NULL)
 		{
-			MCBlock *bptr = blocks;
+			OXTBlock *bptr = blocks;
 			do
 			{
 				bptr->open(p_parent_font);
@@ -458,7 +458,7 @@ void MCParagraph::open(MCFontRef p_parent_font)
 	}
 }
 
-void MCParagraph::close()
+void OXTParagraph::close()
 {
 	if (opened != 0 && --opened == 0)
 	{
@@ -467,7 +467,7 @@ void MCParagraph::close()
 		startindex = endindex = originalindex = PARAGRAPH_MAX_LEN;
 		if (blocks != NULL)
 		{
-			MCBlock *bptr = blocks;
+			OXTBlock *bptr = blocks;
 			do
 			{
 				bptr->close();
@@ -478,13 +478,13 @@ void MCParagraph::close()
 	}
 }
 
-void MCParagraph::setparent(MCField *newparent)
+void OXTParagraph::setparent(OXTField *newparent)
 {
 	parent = newparent;
 }
 
 // MW-2012-02-14: [[ FontRefs ]] Recalculate the block's fontrefs using the new parent fontref.
-bool MCParagraph::recomputefonts(MCFontRef p_parent_font)
+bool OXTParagraph::recomputefonts(OXTFontRef p_parent_font)
 {
 	if (blocks == nil)
 		return false;
@@ -492,7 +492,7 @@ bool MCParagraph::recomputefonts(MCFontRef p_parent_font)
 	bool t_changed;
 	t_changed = false;
 	
-	MCBlock *t_block;
+	OXTBlock *t_block;
 	t_block = blocks;
 	do
 	{
@@ -512,7 +512,7 @@ bool MCParagraph::recomputefonts(MCFontRef p_parent_font)
 //clear blocks with zero length
 
 // **** mutate blocks
-Boolean MCParagraph::clearzeros(MCBlock *p_start_from)
+Boolean OXTParagraph::clearzeros(OXTBlock *p_start_from)
 {
 	if (p_start_from == nil)
 		p_start_from = blocks;
@@ -520,14 +520,14 @@ Boolean MCParagraph::clearzeros(MCBlock *p_start_from)
 	Boolean reflow = False;
 	if (blocks != NULL && blocks->next() != blocks)
 	{
-		MCBlock *bptr = p_start_from;
+		OXTBlock *bptr = p_start_from;
 		do
 		{
 			findex_t i, l;
 			bptr->GetRange(i, l);
 			if (l == 0)
 			{
-				MCBlock *tbptr = bptr;
+				OXTBlock *tbptr = bptr;
 				bptr = bptr->next();
 				tbptr->remove(blocks);
 				delete tbptr;
@@ -544,7 +544,7 @@ Boolean MCParagraph::clearzeros(MCBlock *p_start_from)
 		state |= PS_LINES_NOT_SYNCHED;
 
 		// OXT-Beyond: the lines have the blocks that are gone, so they must be laid
-		//   out again (that was left out here, see MCField::fdel)
+		//   out again (that was left out here, see OXTField::fdel)
 		needs_layout = true;
 	}
 
@@ -552,11 +552,11 @@ Boolean MCParagraph::clearzeros(MCBlock *p_start_from)
 }
 
 // **** mutate blocks
-void MCParagraph::deleteblocks()
+void OXTParagraph::deleteblocks()
 {
 	while (blocks != NULL)
 	{
-		MCBlock *bptr = blocks->remove(blocks);
+		OXTBlock *bptr = blocks->remove(blocks);
 		delete bptr;
 	}
 
@@ -568,21 +568,21 @@ void MCParagraph::deleteblocks()
 
 //clear blocks with the same attributes
 // **** mutate blocks
-void MCParagraph::defrag()
+void OXTParagraph::defrag()
 {
 	bool t_blocks_changed;
 	t_blocks_changed = false;
 
 	if (blocks != NULL)
 	{
-		MCBlock *bptr = blocks;
+		OXTBlock *bptr = blocks;
 		Boolean frag;
 		do
 		{
 			if (bptr->next() != blocks
 			        && bptr->sameatts(bptr->next(), false))
 			{
-				MCBlock *tbptr = bptr->next()->remove(blocks);
+				OXTBlock *tbptr = bptr->next()->remove(blocks);
 				findex_t i1, l1, i2, l2;
 				bptr->GetRange(i1, l1);
 				tbptr->GetRange(i2, l2);
@@ -612,19 +612,19 @@ void MCParagraph::defrag()
 
 // MW-2008-03-27: [[ Bug 5093 ]] Rewritten to more correctly insert blocks around
 //   imagesource characters.
-MCBlock *MCParagraph::indextoblock(findex_t tindex, Boolean forinsert, bool for_navigation)
+OXTBlock *OXTParagraph::indextoblock(findex_t tindex, Boolean forinsert, bool for_navigation)
 {
 	if (blocks == NULL)
 		inittext();
 	
 	if (forinsert)
 	{
-		MCBlock *t_block;
+		OXTBlock *t_block;
 		t_block = blocks;
 		findex_t i, l;
 		do
 		{
-			MCBlock *t_next_block;
+			OXTBlock *t_next_block;
 			t_next_block = t_block -> next() != blocks ? t_block -> next() : NULL;
 			
 			bool t_next_block_is_null;
@@ -647,10 +647,10 @@ MCBlock *MCParagraph::indextoblock(findex_t tindex, Boolean forinsert, bool for_
 					// first
 					if (t_block == blocks)
 					{
-                        MCExecContext ctxt(nil, nil, nil);
-						MCBlock *t_new_block;
-						t_new_block = new (nothrow) MCBlock(*t_block);
-                        t_new_block -> SetImageSource(ctxt, kMCEmptyString);
+                        OXTExecContext ctxt(nil, nil, nil);
+						OXTBlock *t_new_block;
+						t_new_block = new (nothrow) OXTBlock(*t_block);
+                        t_new_block -> SetImageSource(ctxt, kOXTEmptyString);
 
 						// MW-2012-02-14: [[ FontRefs ]] If the block is open, pass in the parent's
 						//   fontref so it can compute its.
@@ -675,10 +675,10 @@ MCBlock *MCParagraph::indextoblock(findex_t tindex, Boolean forinsert, bool for_
 					// then we may need to insert a new block if there are no more.
 					if (t_block -> next() == blocks)
 					{
-                        MCExecContext ctxt(nil, nil, nil);
-						MCBlock *t_new_block;
-						t_new_block = new (nothrow) MCBlock(*t_block);
-                        t_new_block -> SetImageSource(ctxt, kMCEmptyString);
+                        OXTExecContext ctxt(nil, nil, nil);
+						OXTBlock *t_new_block;
+						t_new_block = new (nothrow) OXTBlock(*t_block);
+                        t_new_block -> SetImageSource(ctxt, kOXTEmptyString);
 
 						// MW-2012-02-14: [[ FontRefs ]] If the block is open, pass in the parent's
 						//   fontref so it can compute its.
@@ -710,7 +710,7 @@ MCBlock *MCParagraph::indextoblock(findex_t tindex, Boolean forinsert, bool for_
 	if (tindex == PARAGRAPH_MAX_LEN)
 		tindex = 0;
 
-	MCBlock *bptr = blocks;
+	OXTBlock *bptr = blocks;
 	findex_t i, l;
 	do
 	{
@@ -731,12 +731,12 @@ MCBlock *MCParagraph::indextoblock(findex_t tindex, Boolean forinsert, bool for_
 //   'preserve_if_zero' is true, then 'this' paragraph's styles are preserved even if it has no
 //   text. This is used in the case of 'set the text of <chunk>' to ensure that paragraph properties
 //   of the first paragraph the text is set in do not get clobbered.
-void MCParagraph::join(bool p_preserve_zero_length_styles_if_zero)
+void OXTParagraph::join(bool p_preserve_zero_length_styles_if_zero)
 {
 	if (blocks == NULL)
 		inittext();
 
-	MCParagraph *pgptr = next();
+	OXTParagraph *pgptr = next();
 	
 	// MW-2012-01-07: If the current paragraph is empty and has no attrs, then copy
 	//   the next paragraphs attrs.
@@ -756,10 +756,10 @@ void MCParagraph::join(bool p_preserve_zero_length_styles_if_zero)
 		return;
 	}
 
-	focusedindex = MCStringGetLength(*m_text);
-	/* UNCHECKED */ MCStringAppend(*m_text, *pgptr->m_text);
+	focusedindex = OXTStringGetLength(*m_text);
+	/* UNCHECKED */ OXTStringAppend(*m_text, *pgptr->m_text);
 
-	MCBlock *bptr = blocks->prev();
+	OXTBlock *bptr = blocks->prev();
 	bptr->append(pgptr->blocks);
 	bptr = pgptr->blocks;
 	do
@@ -779,13 +779,13 @@ void MCParagraph::join(bool p_preserve_zero_length_styles_if_zero)
 	needs_layout = true;
 }
 
-void MCParagraph::replacetextwithparagraphs(findex_t p_start, findex_t p_finish, MCParagraph *p_pglist)
+void OXTParagraph::replacetextwithparagraphs(findex_t p_start, findex_t p_finish, OXTParagraph *p_pglist)
 {
     // Remove characters to replace
     deletestring(p_start, p_finish);
 
     // Split the paragraph if needed
-    if (p_start < MCStringGetLength(*m_text))
+    if (p_start < OXTStringGetLength(*m_text))
         split(p_start);
 
     // Append the right part of the split to the end
@@ -795,30 +795,30 @@ void MCParagraph::replacetextwithparagraphs(findex_t p_start, findex_t p_finish,
         // p_pglist must be inserted between this and next()
         // t_last_paragraph is meant to point to the last
         // paragraph of p_pglist
-        MCParagraph *t_last_paragraph = p_pglist;
+        OXTParagraph *t_last_paragraph = p_pglist;
         for (; t_last_paragraph -> next() != p_pglist; t_last_paragraph = t_last_paragraph -> prev())
             ;
         t_last_paragraph -> append(next());
     }
 
     // Append p_pglist to this if this is not the only, empty paragraph
-    if (MCStringIsEmpty(*m_text) && next() == this)
+    if (OXTStringIsEmpty(*m_text) && next() == this)
     {
-        MCParagraph *t_old = this;
+        OXTParagraph *t_old = this;
         delete t_old;
     }
     else
         append(p_pglist);
 }
 
-void MCParagraph::split() //split paragraphs on return
+void OXTParagraph::split() //split paragraphs on return
 {
     split(focusedindex);
 }
 
-void MCParagraph::split(findex_t p_position)
+void OXTParagraph::split(findex_t p_position)
 {
-    MCBlock *bptr = indextoblock(p_position, False);
+    OXTBlock *bptr = indextoblock(p_position, False);
 	findex_t skip = 0;
 	
     // Reinstate original check for the presence of '\n' after the split.
@@ -828,13 +828,13 @@ void MCParagraph::split(findex_t p_position)
     // The 'm_text' field of a paragraph should never contain '\n' now so
     // whilst we leave this check in (to be on the safe side) it should never
     // trigger - hence the assert.
-    if (p_position < MCStringGetLength(*m_text) && GetCodepointAtIndex(p_position) == '\n')
+    if (p_position < OXTStringGetLength(*m_text) && GetCodepointAtIndex(p_position) == '\n')
     {
-        MCAssert(false);
+        OXTAssert(false);
         skip = IncrementIndex(p_position) - p_position;
     }
     
-	MCParagraph *pgptr = new (nothrow) MCParagraph;
+	OXTParagraph *pgptr = new (nothrow) OXTParagraph;
 	pgptr->parent = parent;
 
 	// MW-2012-01-25: [[ ParaStyles ]] Copy the attributes from the first para.
@@ -844,14 +844,14 @@ void MCParagraph::split(findex_t p_position)
 	pgptr -> setlistindex(0);
 
     pgptr->m_text.Reset();
-	if (!MCStringIsEmpty(*m_text))
+	if (!OXTStringIsEmpty(*m_text))
 	{
-        MCRange t_range = MCRangeMakeMinMax(p_position, MCStringGetLength(*m_text));
-		/* UNCHECKED */ MCStringMutableCopySubstring(*m_text, t_range, &pgptr->m_text);
-        /* UNCHECKED */ MCStringSubstring(*m_text, MCRangeMake(0, p_position));
+        OXTRange t_range = OXTRangeMakeMinMax(p_position, OXTStringGetLength(*m_text));
+		/* UNCHECKED */ OXTStringMutableCopySubstring(*m_text, t_range, &pgptr->m_text);
+        /* UNCHECKED */ OXTStringSubstring(*m_text, OXTRangeMake(0, p_position));
 	}
 	else
-		/* UNCHECKED */ MCStringCreateMutable(0, &pgptr->m_text);
+		/* UNCHECKED */ OXTStringCreateMutable(0, &pgptr->m_text);
 
 	// Trim the block containing the split so that it ends at the split point
     bptr = indextoblock(p_position, False);
@@ -868,7 +868,7 @@ void MCParagraph::split(findex_t p_position)
 	//   imageSource, and its font, colours, link and metadata with it
 	//   (openxtalk.org p=25422). The block that stays behind is
 	//   trimmed and freed as before.
-	MCBlock *tbptr = new (nothrow) MCBlock(*bptr);
+	OXTBlock *tbptr = new (nothrow) OXTBlock(*bptr);
     bptr->MoveRange(0, p_position - (i + l));
 	bptr->append(tbptr);
 	blocks->splitat(tbptr);
@@ -888,9 +888,9 @@ void MCParagraph::split(findex_t p_position)
 	}
 
     // Set the focusedindex at the right position
-    if (focusedindex >= MCStringGetLength(*m_text))
+    if (focusedindex >= OXTStringGetLength(*m_text))
     {
-        pgptr -> focusedindex = focusedindex - MCStringGetLength(*m_text);
+        pgptr -> focusedindex = focusedindex - OXTStringGetLength(*m_text);
         focusedindex = 0;
     }
 	
@@ -916,10 +916,10 @@ void MCParagraph::split(findex_t p_position)
 	needs_layout = true;
 }
 
-void MCParagraph::deletestring(findex_t si, findex_t ei, MCFieldStylingMode p_styling_mode)
+void OXTParagraph::deletestring(findex_t si, findex_t ei, OXTFieldStylingMode p_styling_mode)
 {
-	MCBlock *sbptr = indextoblock(si, False);
-	MCBlock *ebptr = indextoblock(ei, False);
+	OXTBlock *sbptr = indextoblock(si, False);
+	OXTBlock *ebptr = indextoblock(ei, False);
 	
 	// Don't try to remove text beyond the end of the paragraph
 	if (ei > gettextlength())
@@ -938,7 +938,7 @@ void MCParagraph::deletestring(findex_t si, findex_t ei, MCFieldStylingMode p_st
 	// acheive this we insert a zero length block with the same style as
 	// the char after si. If si is within a block (not at the start) then
 	// we don't need to do anything.
-	if (p_styling_mode == kMCFieldStylingFromAfter)
+	if (p_styling_mode == kOXTFieldStylingFromAfter)
 	{
 		if (si == sbptr -> GetOffset())
 		{
@@ -951,8 +951,8 @@ void MCParagraph::deletestring(findex_t si, findex_t ei, MCFieldStylingMode p_st
 	
 	// If the styling mode is 'none' then we must ensure that at si
 	// there is a block with no style. This involves splitting sbptr at
-	// si (if it is not at the start) and then inserting a plain MCBlock.
-	if (p_styling_mode == kMCFieldStylingNone)
+	// si (if it is not at the start) and then inserting a plain OXTBlock.
+	if (p_styling_mode == kOXTFieldStylingNone)
 	{
 		if (si != sbptr -> GetOffset())
 		{
@@ -961,8 +961,8 @@ void MCParagraph::deletestring(findex_t si, findex_t ei, MCFieldStylingMode p_st
 				ebptr = sbptr -> next();
 			sbptr = sbptr -> next();
 		}
-		MCBlock *t_empty_block;
-		t_empty_block = new (nothrow) MCBlock;
+		OXTBlock *t_empty_block;
+		t_empty_block = new (nothrow) OXTBlock;
 		t_empty_block -> setparent(this);
 		t_empty_block -> SetRange(si, 0);
 		if (sbptr == blocks)
@@ -976,7 +976,7 @@ void MCParagraph::deletestring(findex_t si, findex_t ei, MCFieldStylingMode p_st
 	// We want to make sure we clear all zero blocks *apart* from one
 	// inserted to enforce the styling mode - the place we want to
 	// remove them from is always sbptr at this point.
-	MCBlock *t_clear_zeros_from;
+	OXTBlock *t_clear_zeros_from;
 	t_clear_zeros_from = sbptr;
 	
 	if (sbptr == ebptr)
@@ -1014,14 +1014,14 @@ void MCParagraph::deletestring(findex_t si, findex_t ei, MCFieldStylingMode p_st
 			{
 				// Removing the first block of this paragraph so the head block
 				// pointer needs to be adjusted.
-				MCBlock *tsbptr = blocks->remove(blocks);
+				OXTBlock *tsbptr = blocks->remove(blocks);
 				delete tsbptr;
 				sbptr = blocks;
 			}
 			else
 			{
 				// Not the first block in the block list
-				MCBlock *tsbptr = sbptr->remove(sbptr);
+				OXTBlock *tsbptr = sbptr->remove(sbptr);
 				delete tsbptr;
 			}
 			sbptr->GetRange(i, l);
@@ -1040,7 +1040,7 @@ void MCParagraph::deletestring(findex_t si, findex_t ei, MCFieldStylingMode p_st
 	}
 	
 	// Excise the deleted range from the paragraph text
-	/* UNCHECKED */ MCStringRemove(*m_text, MCRangeMakeMinMax(si, ei));
+	/* UNCHECKED */ OXTStringRemove(*m_text, OXTRangeMakeMinMax(si, ei));
 
 	// Eliminate any zero length blocks *after* one we might have ensured
 	// is present for styling purposes.
@@ -1052,18 +1052,18 @@ void MCParagraph::deletestring(findex_t si, findex_t ei, MCFieldStylingMode p_st
 	needs_layout = true;
 }
 
-MCParagraph *MCParagraph::copystring(findex_t si, findex_t ei)
+OXTParagraph *OXTParagraph::copystring(findex_t si, findex_t ei)
 {
 	// The string is copied by duplicating this paragraph and then removing all
 	// text outside of the range [si, ei). This preserves all attributes, etc
-	MCParagraph *pgptr = new (nothrow) MCParagraph(*this);
+	OXTParagraph *pgptr = new (nothrow) OXTParagraph(*this);
 	
-	if (ei != MCStringGetLength(*m_text))
+	if (ei != OXTStringGetLength(*m_text))
 	{
 		// Discard any text after the desired end index,
 		pgptr->focusedindex = ei;
 		pgptr->split();
-		MCParagraph *tptr = pgptr->next()->remove(pgptr);
+		OXTParagraph *tptr = pgptr->next()->remove(pgptr);
 		delete tptr;
 	}
 	
@@ -1073,7 +1073,7 @@ MCParagraph *MCParagraph::copystring(findex_t si, findex_t ei)
 		pgptr->focusedindex = si;
 		pgptr->split();
 		pgptr = pgptr->next();
-		MCParagraph *tptr = pgptr->prev()->remove(pgptr);
+		OXTParagraph *tptr = pgptr->prev()->remove(pgptr);
 		delete tptr;
 	}
 	
@@ -1081,7 +1081,7 @@ MCParagraph *MCParagraph::copystring(findex_t si, findex_t ei)
 }
 
 //delete selectedtext in paragraph
-void MCParagraph::deleteselection()
+void OXTParagraph::deleteselection()
 {
 	if (startindex != endindex)
 	{
@@ -1093,9 +1093,9 @@ void MCParagraph::deleteselection()
 }
 
 //copy selectedtext
-MCParagraph *MCParagraph::copyselection()
+OXTParagraph *OXTParagraph::copyselection()
 {
-	MCParagraph *t_paragraph;
+	OXTParagraph *t_paragraph;
 	t_paragraph = copystring(startindex, endindex);
 	// MW-2012-01-25: [[ ParaStyles ]] If the beginning of the para was not
 	//   copied, then clear the attrs.
@@ -1109,12 +1109,12 @@ MCParagraph *MCParagraph::copyselection()
 
 // MW-2012-02-13: [[ Unicode Block ]] This variant of finsert assumes that the incoming
 //   text contains no line-breaks.
-void MCParagraph::finsertnobreak(MCStringRef p_string, MCRange t_range)
+void OXTParagraph::finsertnobreak(OXTStringRef p_string, OXTRange t_range)
 {
 	// If the byte length exceeds the space we have, truncate it.
 	uindex_t t_new_length, t_cur_length;
 	t_new_length = t_range.length;
-	t_cur_length = MCStringGetLength(*m_text);
+	t_cur_length = OXTStringGetLength(*m_text);
 	if (t_new_length >= PARAGRAPH_MAX_LEN - t_cur_length - 1)
 	{
 		t_new_length = PARAGRAPH_MAX_LEN - t_cur_length - 1;
@@ -1123,12 +1123,12 @@ void MCParagraph::finsertnobreak(MCStringRef p_string, MCRange t_range)
 	if (t_new_length > 0)
 	{
 		// Get the block we want to insert into.
-		MCBlock *t_block;
+		OXTBlock *t_block;
 		t_block = indextoblock(focusedindex, True);
 		
 		// Insert the new text into the appropriate spot of the paragraph text
 		// TODO: truncation if the paragraph would be too long
-		/* UNCHECKED */ MCStringInsertSubstring(*m_text, focusedindex, p_string, t_range);
+		/* UNCHECKED */ OXTStringInsertSubstring(*m_text, focusedindex, p_string, t_range);
 
 		// The block containing the insert and subsequent blocks need to have
 		// their indices updated to account for the new text.
@@ -1149,17 +1149,17 @@ void MCParagraph::finsertnobreak(MCStringRef p_string, MCRange t_range)
 }
 
 // MW-2012-02-13: [[ Block Unicode ]] New implementation of finsert which understands unicodeness.
-Boolean MCParagraph::finsertnew(MCStringRef p_string)
+Boolean OXTParagraph::finsertnew(OXTStringRef p_string)
 {
 	Boolean t_need_recompute;
 	t_need_recompute = False;
 
-	MCParagraph *t_paragraph;
+	OXTParagraph *t_paragraph;
 	t_paragraph = this;
 
 	// Loop through the string, inserting each line into a separate paragraph.
 	uindex_t t_length;
-	t_length = MCStringGetLength(p_string);
+	t_length = OXTStringGetLength(p_string);
 	findex_t t_index = 0;
 	while(t_index < t_length)
 	{
@@ -1168,7 +1168,7 @@ Boolean MCParagraph::finsertnew(MCStringRef p_string)
 		{
             // We found a line-break, so insert it into the current paragraph and then split at
 			// the end.
-			MCRange t_range = MCRangeMakeMinMax(t_index, t_nextpara - 1);
+			OXTRange t_range = OXTRangeMakeMinMax(t_index, t_nextpara - 1);
             t_paragraph -> finsertnobreak(p_string, t_range);
 			t_paragraph -> split();
 			t_paragraph = t_paragraph -> next();
@@ -1182,7 +1182,7 @@ Boolean MCParagraph::finsertnew(MCStringRef p_string)
 		{
 			// We didn't find a line-break, so insert the string into the current paragraph and
 			// we must be done.
-			t_paragraph -> finsertnobreak(p_string, MCRangeMakeMinMax(t_index, t_length));
+			t_paragraph -> finsertnobreak(p_string, OXTRangeMakeMinMax(t_index, t_length));
 			t_index = t_length;
 		}
 	}
@@ -1198,7 +1198,7 @@ Boolean MCParagraph::finsertnew(MCStringRef p_string)
 	{
 		// Make sure we mark the lines of the initial paragraph as zero width so they
 		// redraw on reflow.
-		MCLine *t_line;
+		OXTLine *t_line;
 		t_line = lines;
 		do
 		{
@@ -1234,11 +1234,11 @@ Boolean MCParagraph::finsertnew(MCStringRef p_string)
 	return t_need_recompute;
 }
 
-int2 MCParagraph::fdelete(Field_translations type, MCParagraph *&undopgptr)
+int2 OXTParagraph::fdelete(Field_translations type, OXTParagraph *&undopgptr)
 {
 	findex_t si = focusedindex;
 	findex_t ei = focusedindex;
-	MCBlock *bptr = indextoblock(focusedindex, False);
+	OXTBlock *bptr = indextoblock(focusedindex, False);
 	findex_t bindex, blength;
 	bptr->GetRange(bindex, blength);
 	switch (type)
@@ -1254,18 +1254,18 @@ int2 MCParagraph::fdelete(Field_translations type, MCParagraph *&undopgptr)
         t_charend = focusedindex;
         
         // Get the bit of text we need to decompose and do so
-        MCAutoStringRef t_composed, t_decomposed;
-        MCRange t_range;
-        t_range = MCRangeMakeMinMax(t_charstart, t_charend);
-        /* UNCHECKED */ MCStringCopySubstring(*m_text, t_range, &t_composed);
-        /* UNCHECKED */ MCStringNormalizedCopyNFD(*t_composed, &t_decomposed);
+        OXTAutoStringRef t_composed, t_decomposed;
+        OXTRange t_range;
+        t_range = OXTRangeMakeMinMax(t_charstart, t_charend);
+        /* UNCHECKED */ OXTStringCopySubstring(*m_text, t_range, &t_composed);
+        /* UNCHECKED */ OXTStringNormalizedCopyNFD(*t_composed, &t_decomposed);
         
         // Replace the character with its decomposed form. This requires adjusting
         // all the blocks to alter their indices.
-        /* UNCHECKED */ MCStringReplace(*m_text, t_range, *t_decomposed);
+        /* UNCHECKED */ OXTStringReplace(*m_text, t_range, *t_decomposed);
         
-        findex_t t_delta = MCStringGetLength(*t_decomposed) - MCStringGetLength(*t_composed);
-        MCBlock *t_bptr = indextoblock(t_charstart, False);
+        findex_t t_delta = OXTStringGetLength(*t_decomposed) - OXTStringGetLength(*t_composed);
+        OXTBlock *t_bptr = indextoblock(t_charstart, False);
         t_bptr->MoveRange(0, t_delta);
         while ((t_bptr = t_bptr->next()) != blocks)
         {
@@ -1321,7 +1321,7 @@ int2 MCParagraph::fdelete(Field_translations type, MCParagraph *&undopgptr)
 			//   the beginning of line.
 			
 			// Get the line containing the focusedindex.
-			MCLine *t_line;
+			OXTLine *t_line;
 			t_line = indextoline(focusedindex);
 			
 			// Get the line's start index and length.
@@ -1343,17 +1343,17 @@ int2 MCParagraph::fdelete(Field_translations type, MCParagraph *&undopgptr)
 	focusedindex = si;
 	if ((state & PS_LINES_NOT_SYNCHED) == 0)
 	{
-		MCLine *lptr = indextoline(focusedindex);
+		OXTLine *lptr = indextoline(focusedindex);
 		lptr->makedirty();
 	}
 	return 0;
 }
 
-uint1 MCParagraph::fmovefocus_visual(Field_translations type)
+uint1 OXTParagraph::fmovefocus_visual(Field_translations type)
 {
     // Get the current block and its text direction
-    MCBlock *sbptr = indextoblock(focusedindex, false, true);
-    MCBlock *ebptr = nil;
+    OXTBlock *sbptr = indextoblock(focusedindex, false, true);
+    OXTBlock *ebptr = nil;
     bool t_is_rtl = sbptr->is_rtl();
     bool t_done = false;
   
@@ -1431,7 +1431,7 @@ uint1 MCParagraph::fmovefocus_visual(Field_translations type)
         return fmovefocus(type, true);
 }
 
-uint1 MCParagraph::fmovefocus(Field_translations type, bool p_force_logical)
+uint1 OXTParagraph::fmovefocus(Field_translations type, bool p_force_logical)
 {
     // Get the cursor movement style of the parent field
     bool t_visual_movement;
@@ -1440,7 +1440,7 @@ uint1 MCParagraph::fmovefocus(Field_translations type, bool p_force_logical)
        return fmovefocus_visual(type);
 
     // Using logical ordering so translate the type
-    MCBlock *bptr = indextoblock(focusedindex, false, true);
+    OXTBlock *bptr = indextoblock(focusedindex, false, true);
     switch (type)
     {
         case FT_LEFTCHAR:
@@ -1579,12 +1579,12 @@ uint1 MCParagraph::fmovefocus(Field_translations type, bool p_force_logical)
 	return FT_UNDEFINED;
 }
 
-int2 MCParagraph::setfocus(int4 x, int4 y, uint2 fixedheight,
+int2 OXTParagraph::setfocus(int4 x, int4 y, uint2 fixedheight,
                            Boolean extend, Boolean extendwords,
                            Boolean extendlines, int2 direction, Boolean first,
                            Boolean last, Boolean deselect)
 {
-	MCBlock *bptr;
+	OXTBlock *bptr;
 	findex_t bindex, blength;
 	if (y < 0)
 	{
@@ -1711,7 +1711,7 @@ int2 MCParagraph::setfocus(int4 x, int4 y, uint2 fixedheight,
 	uint2 ty;
 	ty = computetopmargin();
 
-	MCLine *lptr = lines;
+	OXTLine *lptr = lines;
 	uint16_t theight;
 	if (fixedheight == 0)
 		theight = ceilf(lptr->GetHeight());
@@ -1738,7 +1738,7 @@ int2 MCParagraph::setfocus(int4 x, int4 y, uint2 fixedheight,
     if (!getvgrid())
         x -= computelineoffset(lptr);
 
-	focusedindex = lptr->GetCursorIndex(MCU_max(x, 0), False, moving_forward);
+	focusedindex = lptr->GetCursorIndex(OXTU_max(x, 0), False, moving_forward);
 	if (extend)
 	{
 		if (originalindex == PARAGRAPH_MAX_LEN)
@@ -1798,7 +1798,7 @@ int2 MCParagraph::setfocus(int4 x, int4 y, uint2 fixedheight,
 				else
 				{
 					startindex = focusedindex;
-					if (originalindex > endindex || !(MCInputGetModifiers() & MS_SHIFT))
+					if (originalindex > endindex || !(OXTInputGetModifiers() & MS_SHIFT))
 						endindex = originalindex;
 				}
 				if (endindex != gettextlength() || direction < 0)
@@ -1830,7 +1830,7 @@ int2 MCParagraph::setfocus(int4 x, int4 y, uint2 fixedheight,
 				}
 				else
 				{
-					if (originalindex < startindex || !(MCInputGetModifiers() & MS_SHIFT))
+					if (originalindex < startindex || !(OXTInputGetModifiers() & MS_SHIFT))
 					{
 						startindex = originalindex;
 						if (extendwords && state & PS_BACK)
@@ -1899,11 +1899,11 @@ int2 MCParagraph::setfocus(int4 x, int4 y, uint2 fixedheight,
 	return 0;
 }
 
-void MCParagraph::inittext()
+void OXTParagraph::inittext()
 {
 	deletelines();
 	deleteblocks();
-	blocks = new (nothrow) MCBlock;
+	blocks = new (nothrow) OXTBlock;
 	blocks->setparent(this);
 	blocks->SetRange(0, gettextlength());
 	state |= PS_LINES_NOT_SYNCHED;
@@ -1913,32 +1913,32 @@ void MCParagraph::inittext()
 		blocks->open(parent -> getfontref());
 }
 
-bool MCParagraph::copytextasstringref(MCStringRef& r_string)
+bool OXTParagraph::copytextasstringref(OXTStringRef& r_string)
 {
-	return MCStringCopy(*m_text, r_string);
+	return OXTStringCopy(*m_text, r_string);
 }
 
-void MCParagraph::settext(MCStringRef p_string)
+void OXTParagraph::settext(OXTStringRef p_string)
 {
 	deletelines();
 	deleteblocks();
 	
 	m_text.Reset();
-	/* UNCHECKED */ MCStringMutableCopy(p_string, &m_text);
+	/* UNCHECKED */ OXTStringMutableCopy(p_string, &m_text);
 	
-	blocks = new (nothrow) MCBlock;
+	blocks = new (nothrow) OXTBlock;
 	blocks->setparent(this);
-	blocks->SetRange(0, MCStringGetLength(*m_text));
+	blocks->SetRange(0, OXTStringGetLength(*m_text));
 }
 
-void MCParagraph::resettext(MCStringRef p_string)
+void OXTParagraph::resettext(OXTStringRef p_string)
 {
     m_text.Reset();
-	/* UNCHECKED */ MCStringMutableCopy(p_string, &m_text);
+	/* UNCHECKED */ OXTStringMutableCopy(p_string, &m_text);
 	findex_t i, l;
 	if (blocks == NULL)
 	{
-		blocks = new (nothrow) MCBlock;
+		blocks = new (nothrow) OXTBlock;
 		blocks->setparent(this);
 
 		state |= PS_LINES_NOT_SYNCHED;
@@ -1946,15 +1946,15 @@ void MCParagraph::resettext(MCStringRef p_string)
 	
 	// Trim the last block so that it does not extend past the paragraph
 	blocks->prev()->GetRange(i, l);
-	blocks->prev()->SetRange(i, MCU_max(gettextlength() - i, 0));
+	blocks->prev()->SetRange(i, OXTU_max(gettextlength() - i, 0));
 }
 
-Boolean MCParagraph::isselection()
+Boolean OXTParagraph::isselection()
 {
 	return startindex != endindex || state & (PS_FRONT | PS_BACK);
 }
 
-void MCParagraph::getselectionindex(findex_t &si, findex_t &ei)
+void OXTParagraph::getselectionindex(findex_t &si, findex_t &ei)
 {
 	if (state & PS_FRONT && state & PS_BACK)
 	{
@@ -1971,7 +1971,7 @@ void MCParagraph::getselectionindex(findex_t &si, findex_t &ei)
 			si = ei = focusedindex;
 }
 
-void MCParagraph::setselectionindex(findex_t si, findex_t ei, Boolean front, Boolean back)
+void OXTParagraph::setselectionindex(findex_t si, findex_t ei, Boolean front, Boolean back)
 {
 	marklines(startindex, endindex);
 	originalindex = startindex = si;
@@ -1989,7 +1989,7 @@ void MCParagraph::setselectionindex(findex_t si, findex_t ei, Boolean front, Boo
 	marklines(startindex, endindex);
 }
 
-void MCParagraph::reverseselection()
+void OXTParagraph::reverseselection()
 {
 	if (originalindex == startindex)
 		originalindex = endindex;
@@ -1999,14 +1999,14 @@ void MCParagraph::reverseselection()
 
 // MW-2013-05-21: [[ Bug 10794 ]] Changed signature to return the block the search
 //   ends up in.
-MCBlock *MCParagraph::extendup(MCBlock *bptr, findex_t &si)
+OXTBlock *OXTParagraph::extendup(OXTBlock *bptr, findex_t &si)
 {
 	Boolean isgroup = True;
 	Boolean found = False;
 	
 	// MW-2008-09-04: [[ Bug 7085 ]] Extending clicked links upwards should terminate
 	//   when we get to a block with different linkText.
-	MCStringRef t_link_text;
+	OXTStringRef t_link_text;
 	t_link_text = bptr -> getlinktext();
 	
 	while (bptr != blocks && isgroup)
@@ -2029,14 +2029,14 @@ MCBlock *MCParagraph::extendup(MCBlock *bptr, findex_t &si)
 
 // MW-2013-05-21: [[ Bug 10794 ]] Changed signature to return the block the search
 //   ends up in.
-MCBlock *MCParagraph::extenddown(MCBlock *bptr, findex_t &ei)
+OXTBlock *OXTParagraph::extenddown(OXTBlock *bptr, findex_t &ei)
 {
 	Boolean isgroup = True;
 	Boolean found = False;
 	
 	// MW-2008-09-04: [[ Bug 7085 ]] Extending clicked links downwards should terminate
 	//   when we get to a block with different linkText.
-	MCStringRef t_link_text;
+	OXTStringRef t_link_text;
 	t_link_text = bptr -> getlinktext();
 	
 	while (bptr == NULL || (bptr->next() != blocks && isgroup))
@@ -2058,37 +2058,37 @@ MCBlock *MCParagraph::extenddown(MCBlock *bptr, findex_t &ei)
 	return bptr;
 }
 
-findex_t MCParagraph::findwordbreakbefore(MCBlock *p_block, findex_t p_index)
+findex_t OXTParagraph::findwordbreakbefore(OXTBlock *p_block, findex_t p_index)
 {    
 	// Create the word break iterator
-    MCBreakIteratorRef t_breaker;
-    MCLocaleBreakIteratorCreate(kMCLocaleBasic, kMCBreakIteratorTypeWord, t_breaker);
-    MCLocaleBreakIteratorSetText(t_breaker, *m_text);
+    OXTBreakIteratorRef t_breaker;
+    OXTLocaleBreakIteratorCreate(kOXTLocaleBasic, kOXTBreakIteratorTypeWord, t_breaker);
+    OXTLocaleBreakIteratorSetText(t_breaker, *m_text);
     
     // Find the preceding word break
     findex_t t_break;
-    t_break = MCLocaleBreakIteratorBefore(t_breaker, p_index);
-    MCLocaleBreakIteratorRelease(t_breaker);
+    t_break = OXTLocaleBreakIteratorBefore(t_breaker, p_index);
+    OXTLocaleBreakIteratorRelease(t_breaker);
     
-    return (t_break == kMCLocaleBreakIteratorDone) ? 0 : t_break;
+    return (t_break == kOXTLocaleBreakIteratorDone) ? 0 : t_break;
 }
 
-findex_t MCParagraph::findwordbreakafter(MCBlock *p_block, findex_t p_index)
+findex_t OXTParagraph::findwordbreakafter(OXTBlock *p_block, findex_t p_index)
 {
 	// Create the word break iterator
-    MCBreakIteratorRef t_breaker;
-    MCLocaleBreakIteratorCreate(kMCLocaleBasic, kMCBreakIteratorTypeWord, t_breaker);
-    MCLocaleBreakIteratorSetText(t_breaker, *m_text);
+    OXTBreakIteratorRef t_breaker;
+    OXTLocaleBreakIteratorCreate(kOXTLocaleBasic, kOXTBreakIteratorTypeWord, t_breaker);
+    OXTLocaleBreakIteratorSetText(t_breaker, *m_text);
     
     // Find the succeeding word break
     findex_t t_break;
-    t_break = MCLocaleBreakIteratorAfter(t_breaker, p_index);
-    MCLocaleBreakIteratorRelease(t_breaker);
+    t_break = OXTLocaleBreakIteratorAfter(t_breaker, p_index);
+    OXTLocaleBreakIteratorRelease(t_breaker);
     
-    return (t_break == kMCLocaleBreakIteratorDone) ? MCStringGetLength(*m_text) : t_break;
+    return (t_break == kOXTLocaleBreakIteratorDone) ? OXTStringGetLength(*m_text) : t_break;
 }
 
-void MCParagraph::sethilite(Boolean newstate)
+void OXTParagraph::sethilite(Boolean newstate)
 {
 	uint4 oldstate = state;
 	if (newstate)
@@ -2100,39 +2100,39 @@ void MCParagraph::sethilite(Boolean newstate)
 		lines->makedirty();
 }
 
-Boolean MCParagraph::gethilite()
+Boolean OXTParagraph::gethilite()
 {
 	return (state & PS_HILITED) != 0;
 }
 
-Boolean MCParagraph::getvisited(findex_t si)
+Boolean OXTParagraph::getvisited(findex_t si)
 {
-	MCBlock *bptr = indextoblock(si, False);
+	OXTBlock *bptr = indextoblock(si, False);
 	return bptr->getvisited();
 }
 
-MCStringRef MCParagraph::getlinktext(findex_t si)
+OXTStringRef OXTParagraph::getlinktext(findex_t si)
 {
-	MCBlock *bptr = indextoblock(si, False);
+	OXTBlock *bptr = indextoblock(si, False);
 	return bptr->getlinktext();
 }
 
-MCStringRef MCParagraph::getimagesource(findex_t si)
+OXTStringRef OXTParagraph::getimagesource(findex_t si)
 {
-	MCBlock *bptr = indextoblock(si, False);
+	OXTBlock *bptr = indextoblock(si, False);
 	return bptr->getimagesource();
 }
 
-MCStringRef MCParagraph::getmetadataatindex(findex_t si)
+OXTStringRef OXTParagraph::getmetadataatindex(findex_t si)
 {
-	MCBlock *bptr = indextoblock(si, False);
+	OXTBlock *bptr = indextoblock(si, False);
 	return bptr->getmetadata();
 }
 
 // This method returns the state of a given block flag in the specified range.
 // If the flag is the same on all the range, the state is returned in 'state'
 // and true is the result. Otherwise, false is the result.
-bool MCParagraph::getflagstate(uint32_t flag, findex_t si, findex_t ei, bool& r_state)
+bool OXTParagraph::getflagstate(uint32_t flag, findex_t si, findex_t ei, bool& r_state)
 {
 	// Clamp the upper index to the textsize.
 	if (ei > gettextlength())
@@ -2140,7 +2140,7 @@ bool MCParagraph::getflagstate(uint32_t flag, findex_t si, findex_t ei, bool& r_
 	
 	// Get the block and make appropriate adjustments to ensure we are looking
 	// at the right one.
-	MCBlock *bptr = indextoblock(si, False);
+	OXTBlock *bptr = indextoblock(si, False);
 	findex_t i, l;
 	bptr->GetRange(i, l);
 	if (si == ei && si == i && l != 0 && bptr != blocks)
@@ -2173,7 +2173,7 @@ bool MCParagraph::getflagstate(uint32_t flag, findex_t si, findex_t ei, bool& r_
 // This method accumulates the ranges of the paragraph that have 'flagged' set
 // to true. The output is placed in the uinteger_t array, with indices
 // adjusted by the 'delta'.
-void MCParagraph::getflaggedranges(uint32_t p_part_id, findex_t si, findex_t ei, int32_t p_delta, MCInterfaceFieldRanges& r_ranges)
+void OXTParagraph::getflaggedranges(uint32_t p_part_id, findex_t si, findex_t ei, int32_t p_delta, OXTInterfaceFieldRanges& r_ranges)
 {
 	// If the paragraph is empty, there is nothing to do.
 	if (gettextlength() == 0)
@@ -2188,7 +2188,7 @@ void MCParagraph::getflaggedranges(uint32_t p_part_id, findex_t si, findex_t ei,
     
 	// Get the block and make appropriate adjustments to ensure we are looking
 	// at the right one.
-	MCBlock *bptr = indextoblock(si, False);
+	OXTBlock *bptr = indextoblock(si, False);
 	findex_t i, l;
 	bptr->GetRange(i, l);
 	if (si == ei && si == i && l != 0 && bptr != blocks)
@@ -2197,7 +2197,7 @@ void MCParagraph::getflaggedranges(uint32_t p_part_id, findex_t si, findex_t ei,
 		bptr -> GetRange(i, l);
 	}
     
-    MCAutoArray<MCInterfaceFieldRange> t_ranges;
+    OXTAutoArray<OXTInterfaceFieldRange> t_ranges;
     
 	// Now loop through all the blocks until we reach the end.
 	int32_t t_flagged_start, t_flagged_end;
@@ -2205,7 +2205,7 @@ void MCParagraph::getflaggedranges(uint32_t p_part_id, findex_t si, findex_t ei,
 	t_flagged_end = -1;
 	for(;;)
 	{
-        MCInterfaceFieldRange t_range;
+        OXTInterfaceFieldRange t_range;
 		// Ignore any blocks of zero width;
 		if (bptr -> GetLength() != 0)
 		{
@@ -2214,10 +2214,10 @@ void MCParagraph::getflaggedranges(uint32_t p_part_id, findex_t si, findex_t ei,
 			{
 				// If we don't have a start, take the start of this block.
 				if (t_flagged_start == -1)
-					t_flagged_start = MCMax(si, i);
+					t_flagged_start = OXTMax(si, i);
                 
 				// Always extend to the end.
-				t_flagged_end = MCMin(ei, i + l);
+				t_flagged_end = OXTMin(ei, i + l);
 			}
             
 			// If we have a flagged range and we are reaching the end or have a block
@@ -2248,9 +2248,9 @@ void MCParagraph::getflaggedranges(uint32_t p_part_id, findex_t si, findex_t ei,
     t_ranges . Take(r_ranges . ranges, r_ranges . count);
 }
 
-void MCParagraph::setvisited(findex_t si, findex_t ei, Boolean v)
+void OXTParagraph::setvisited(findex_t si, findex_t ei, Boolean v)
 {
-	MCBlock *bptr = indextoblock(si, False);
+	OXTBlock *bptr = indextoblock(si, False);
 	findex_t i, l;
 	do
 	{
@@ -2264,10 +2264,10 @@ void MCParagraph::setvisited(findex_t si, findex_t ei, Boolean v)
 	while (i + l < ei);
 }
 
-bool MCParagraph::imagechanged(MCImage *p_image, bool p_deleting)
+bool OXTParagraph::imagechanged(OXTImage *p_image, bool p_deleting)
 {
 	bool t_used = false;
-	MCBlock *t_block = blocks;
+	OXTBlock *t_block = blocks;
 
 	do
 	{

@@ -33,46 +33,46 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMailDoComposeMail(MCExecContext& ctxt, MCStringRef p_to, MCStringRef p_cc, MCStringRef p_bcc, MCStringRef p_subject, MCStringRef p_body, MCArrayRef p_attachments, MCMailType p_type)
+void OXTMailDoComposeMail(OXTExecContext& ctxt, OXTStringRef p_to, OXTStringRef p_cc, OXTStringRef p_bcc, OXTStringRef p_subject, OXTStringRef p_body, OXTArrayRef p_attachments, OXTMailType p_type)
 {	
 	bool t_can_send;
-	MCMailGetCanSendMail(ctxt, t_can_send);
+	OXTMailGetCanSendMail(ctxt, t_can_send);
 
 	if (!t_can_send)
 		return;
 
-	MCAutoArray<MCAttachmentData> t_attachments;
+	OXTAutoArray<OXTAttachmentData> t_attachments;
 
-	if (p_attachments != nil && !MCArrayIsEmpty(p_attachments))
+	if (p_attachments != nil && !OXTArrayIsEmpty(p_attachments))
 	{
-		MCValueRef t_data;
-		MCValueRef t_file;
-		MCValueRef t_type;
-		MCValueRef t_name;
-		MCAttachmentData t_attachment;
+		OXTValueRef t_data;
+		OXTValueRef t_file;
+		OXTValueRef t_type;
+		OXTValueRef t_name;
+		OXTAttachmentData t_attachment;
 		
-		if (MCArrayIsSequence(p_attachments))
+		if (OXTArrayIsSequence(p_attachments))
 		{
-			for(uindex_t i = 0; i < MCArrayGetCount(p_attachments); i++)
+			for(uindex_t i = 0; i < OXTArrayGetCount(p_attachments); i++)
 			{
-				MCValueRef t_value;
-				MCArrayFetchValueAtIndex(p_attachments, i + 1, t_value);
-				if (!MCValueIsArray(t_value))
+				OXTValueRef t_value;
+				OXTArrayFetchValueAtIndex(p_attachments, i + 1, t_value);
+				if (!OXTValueIsArray(t_value))
 					continue;
 
-                if (!MCArrayFetchValue((MCArrayRef)t_value, false, MCNAME("data"), t_data) ||
+                if (!OXTArrayFetchValue((OXTArrayRef)t_value, false, OXTNAME("data"), t_data) ||
                     !ctxt . ConvertToData(t_data, t_attachment . data))
                     t_attachment . data = nil;
                 
-                if (!MCArrayFetchValue((MCArrayRef)t_value, false, MCNAME("file"), t_file) ||
+                if (!OXTArrayFetchValue((OXTArrayRef)t_value, false, OXTNAME("file"), t_file) ||
                     !ctxt . ConvertToString(t_file, t_attachment . file))
                     t_attachment . file = nil;
                 
-                if (!MCArrayFetchValue((MCArrayRef)t_value, false, MCNAME("type"), t_type) ||
+                if (!OXTArrayFetchValue((OXTArrayRef)t_value, false, OXTNAME("type"), t_type) ||
                     !ctxt . ConvertToString(t_type, t_attachment . type))
                     t_attachment . type = nil;
                 
-                if (!MCArrayFetchValue((MCArrayRef)t_value, false, MCNAME("name"), t_name) ||
+                if (!OXTArrayFetchValue((OXTArrayRef)t_value, false, OXTNAME("name"), t_name) ||
                     !ctxt . ConvertToString(t_name, t_attachment . name))
                     t_attachment . name = nil;
 
@@ -81,19 +81,19 @@ void MCMailDoComposeMail(MCExecContext& ctxt, MCStringRef p_to, MCStringRef p_cc
 		}
 		else
 		{
-			if (!MCArrayFetchValue(p_attachments, false, MCNAME("data"), t_data) ||
+			if (!OXTArrayFetchValue(p_attachments, false, OXTNAME("data"), t_data) ||
                 !ctxt . ConvertToData(t_data, t_attachment . data))
                 t_attachment . data = nil;
             
-            if (!MCArrayFetchValue(p_attachments, false, MCNAME("file"), t_file) ||
+            if (!OXTArrayFetchValue(p_attachments, false, OXTNAME("file"), t_file) ||
                 !ctxt . ConvertToString(t_file, t_attachment . file))
                 t_attachment . file = nil;
             
-            if (!MCArrayFetchValue(p_attachments, false, MCNAME("type"), t_type) ||
+            if (!OXTArrayFetchValue(p_attachments, false, OXTNAME("type"), t_type) ||
                 !ctxt . ConvertToString(t_type, t_attachment . type))
                 t_attachment . type = nil;
             
-            if (!MCArrayFetchValue(p_attachments, false, MCNAME("name"), t_name) ||
+            if (!OXTArrayFetchValue(p_attachments, false, OXTNAME("name"), t_name) ||
                 !ctxt . ConvertToString(t_name, t_attachment . name))
                 t_attachment . name = nil;
 		
@@ -101,21 +101,21 @@ void MCMailDoComposeMail(MCExecContext& ctxt, MCStringRef p_to, MCStringRef p_cc
 		}
 	}
 
-	MCAutoStringRef t_result;
+	OXTAutoStringRef t_result;
 
-	MCSystemSendMailWithAttachments(p_to, p_cc, p_bcc, p_subject, p_body, p_type, t_attachments . Ptr(), t_attachments . Size(), &t_result);
+	OXTSystemSendMailWithAttachments(p_to, p_cc, p_bcc, p_subject, p_body, p_type, t_attachments . Ptr(), t_attachments . Size(), &t_result);
 
 	ctxt . SetTheResultToValue(*t_result);
 }
 
-void MCMailExecSendEmail(MCExecContext& ctxt, MCStringRef p_to, MCStringRef p_cc, MCStringRef p_subject, MCStringRef p_body)
+void OXTMailExecSendEmail(OXTExecContext& ctxt, OXTStringRef p_to, OXTStringRef p_cc, OXTStringRef p_subject, OXTStringRef p_body)
 {
     bool t_can_send;
-    MCMailGetCanSendMail(ctxt, t_can_send);
+    OXTMailGetCanSendMail(ctxt, t_can_send);
     
-    MCAutoStringRef t_result;
+    OXTAutoStringRef t_result;
     if (t_can_send)
-        MCSystemSendMail(p_to, p_cc, p_subject, p_body, &t_result);
+        OXTSystemSendMail(p_to, p_cc, p_subject, p_body, &t_result);
     
     if (*t_result != nil)
         ctxt . SetTheResultToValue(*t_result);
@@ -123,24 +123,24 @@ void MCMailExecSendEmail(MCExecContext& ctxt, MCStringRef p_to, MCStringRef p_cc
         ctxt . SetTheResultToStaticCString("not supported");
 }
 
-void MCMailExecComposeMail(MCExecContext& ctxt, MCStringRef p_to, MCStringRef p_cc, MCStringRef p_bcc, MCStringRef p_subject, MCStringRef p_body, MCArrayRef p_attachments)
+void OXTMailExecComposeMail(OXTExecContext& ctxt, OXTStringRef p_to, OXTStringRef p_cc, OXTStringRef p_bcc, OXTStringRef p_subject, OXTStringRef p_body, OXTArrayRef p_attachments)
 {
-	MCMailDoComposeMail(ctxt, p_to, p_cc, p_bcc, p_subject, p_body, p_attachments, kMCMailTypePlain);
+	OXTMailDoComposeMail(ctxt, p_to, p_cc, p_bcc, p_subject, p_body, p_attachments, kOXTMailTypePlain);
 }
 
-void MCMailExecComposeUnicodeMail(MCExecContext& ctxt, MCStringRef p_to, MCStringRef p_cc, MCStringRef p_bcc, MCStringRef p_subject, MCStringRef p_body, MCArrayRef p_attachments)
+void OXTMailExecComposeUnicodeMail(OXTExecContext& ctxt, OXTStringRef p_to, OXTStringRef p_cc, OXTStringRef p_bcc, OXTStringRef p_subject, OXTStringRef p_body, OXTArrayRef p_attachments)
 {
-	MCMailDoComposeMail(ctxt, p_to, p_cc, p_bcc, p_subject, p_body, p_attachments, kMCMailTypeUnicode);
+	OXTMailDoComposeMail(ctxt, p_to, p_cc, p_bcc, p_subject, p_body, p_attachments, kOXTMailTypeUnicode);
 }
 
-void MCMailExecComposeHtmlMail(MCExecContext& ctxt, MCStringRef p_to, MCStringRef p_cc, MCStringRef p_bcc, MCStringRef p_subject, MCStringRef p_body, MCArrayRef p_attachments)
+void OXTMailExecComposeHtmlMail(OXTExecContext& ctxt, OXTStringRef p_to, OXTStringRef p_cc, OXTStringRef p_bcc, OXTStringRef p_subject, OXTStringRef p_body, OXTArrayRef p_attachments)
 {
-	MCMailDoComposeMail(ctxt, p_to, p_cc, p_bcc, p_subject, p_body, p_attachments, kMCMailTypeHtml);
+	OXTMailDoComposeMail(ctxt, p_to, p_cc, p_bcc, p_subject, p_body, p_attachments, kOXTMailTypeHtml);
 }
 
-void MCMailGetCanSendMail(MCExecContext& ctxt, bool& r_result)
+void OXTMailGetCanSendMail(OXTExecContext& ctxt, bool& r_result)
 {
-	MCSystemGetCanSendMail(r_result);
+	OXTSystemGetCanSendMail(r_result);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

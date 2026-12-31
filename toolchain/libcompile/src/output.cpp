@@ -112,29 +112,29 @@ void OutputWriteXmlS(const char *p_left, const char *p_string, const char *p_rig
 	}
 	
 	bool t_success = true;
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 	if (t_success)
 	{
 		t_success =
-		MCStringCreateWithBytes(reinterpret_cast<const byte_t *>(p_string),
-								(uindex_t)strlen(p_string), kMCStringEncodingUTF8,
+		OXTStringCreateWithBytes(reinterpret_cast<const byte_t *>(p_string),
+								(uindex_t)strlen(p_string), kOXTStringEncodingUTF8,
 								false, &t_string);
 	}
 	
-	MCAutoStringRef t_xml_string;
+	OXTAutoStringRef t_xml_string;
 	if (t_success)
 	{
-		t_success = MCStringMutableCopy(*t_string, &t_xml_string);
+		t_success = OXTStringMutableCopy(*t_string, &t_xml_string);
 	}
 	for (int i = 0; t_success && k_replacements[i].from != nil; ++i)
 	{
-		t_success = MCStringFindAndReplace(*t_xml_string,
-										   MCSTR(k_replacements[i].from),
-										   MCSTR(k_replacements[i].to),
-										   kMCStringOptionCompareExact);
+		t_success = OXTStringFindAndReplace(*t_xml_string,
+										   OXTSTR(k_replacements[i].from),
+										   OXTSTR(k_replacements[i].to),
+										   kOXTStringOptionCompareExact);
 	}
 	
-	MCAutoStringRefAsUTF8String t_xml_utf8string;
+	OXTAutoStringRefAsUTF8String t_xml_utf8string;
 	if (t_success)
 	{
 		t_success = t_xml_utf8string.Lock(*t_xml_string);

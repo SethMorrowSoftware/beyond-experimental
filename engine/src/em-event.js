@@ -226,7 +226,7 @@ mergeInto(LibraryManager.library, {
 		},
 		
 		_getStackForWindow: function(pWindow) {
-			return Module.ccall('MCEmscriptenGetStackForWindow', 'number',
+			return Module.ccall('OXTEmscriptenGetStackForWindow', 'number',
 								['number'],
 								[pWindow]);
 		},
@@ -438,7 +438,7 @@ mergeInto(LibraryManager.library, {
 			}
 		},
 
-		// The engine's modifiers that are down (MCScreenDC::querymods()):
+		// The engine's modifiers that are down (OXTScreenDC::querymods()):
 		// 1 shift, 2 alt, 4 its command key (Ctrl, or Cmd on a Mac), 8 its
 		// other one (Meta, or Ctrl on a Mac), 16 caps lock
 		getModifierKeys: function() {
@@ -458,7 +458,7 @@ mergeInto(LibraryManager.library, {
 				pCtrl = pMeta;
 				pMeta = tCtrl;
 			}
-			return Module.ccall('MCEmscriptenEventEncodeModifiers', 'number',
+			return Module.ccall('OXTEmscriptenEventEncodeModifiers', 'number',
 								['number', 'number', 'number', 'number'],
 								[pShift, pAlt, pCtrl, pMeta]);
 		},
@@ -469,17 +469,17 @@ mergeInto(LibraryManager.library, {
 
 		// OXT-Beyond: whether <stack> takes the user's mouse and keys: not
 		// while a modal dialog is above it, as a disabled window takes none
-		// on the desktop (MCEmscriptenStackIsEnabled(), em-dc.cpp)
+		// on the desktop (OXTEmscriptenStackIsEnabled(), em-dc.cpp)
 		_stackEnabled: function(stack) {
-			return !!stack && Module.ccall('MCEmscriptenStackIsEnabled', 'number',
+			return !!stack && Module.ccall('OXTEmscriptenStackIsEnabled', 'number',
 										   ['number'], [stack]) != 0;
 		},
 
 		// OXT-Beyond: whether <stack> is open as a menu, which a press
 		// neither gives the keyboard nor brings to the front, as on the
-		// desktop (MCEmscriptenStackIsMenu(), em-dc.cpp)
+		// desktop (OXTEmscriptenStackIsMenu(), em-dc.cpp)
 		_stackIsMenu: function(stack) {
-			return !!stack && Module.ccall('MCEmscriptenStackIsMenu', 'number',
+			return !!stack && Module.ccall('OXTEmscriptenStackIsMenu', 'number',
 										   ['number'], [stack]) != 0;
 		},
 
@@ -500,15 +500,15 @@ mergeInto(LibraryManager.library, {
 				LiveCodeEvents._setInputFocus(canvas);
 		},
 
-		// Wrapper for MCEventQueuePostKeyFocus()
+		// Wrapper for OXTEventQueuePostKeyFocus()
 		_postKeyFocus: function(stack, owner) {
 			// OXT-Beyond: a stack under a modal dialog does not take the
 			// keyboard
 			if (owner && !LiveCodeEvents._stackEnabled(stack))
 				return;
-			Module.ccall('MCEventQueuePostKeyFocus',
+			Module.ccall('OXTEventQueuePostKeyFocus',
 						 'number', // bool
-						 ['number',  // MCStack *stack
+						 ['number',  // OXTStack *stack
 						  'number'], // bool owner
 						 [stack, owner]);
 		},
@@ -635,7 +635,7 @@ mergeInto(LibraryManager.library, {
 		},
 
 		// Generate the char_code argument needed by
-		// MCEventQueuePostKeyPress() from JavaScript's
+		// OXTEventQueuePostKeyPress() from JavaScript's
 		// KeyboardEvent.key.
 		_encodeKeyboardCharCode: function(keyboardEvent) {
 			// Not all browsers implement the KeyboardEvent interface fully;
@@ -694,7 +694,7 @@ mergeInto(LibraryManager.library, {
 		},
 
 		// Generate the key_code argument needed by
-		// MCEventQueuePostKeyPress() from JavaScript's
+		// OXTEventQueuePostKeyPress() from JavaScript's
 		// KeyboardEvent.key.
 		_encodeKeyboardKeyCode: function(keyboardEvent) {
 			// Synthesize a keycode from the char code, if the key event has a
@@ -926,18 +926,18 @@ mergeInto(LibraryManager.library, {
 			return 0;
 		},
 
-		// Wrapper for MCEventQueuePostKeyPress()
+		// Wrapper for OXTEventQueuePostKeyPress()
 		_postKeyPress: function(stack, modifiers, char_code, key_code, key_state) {
 			// OXT-Beyond: none for a stack under a modal dialog
 			if (!LiveCodeEvents._stackEnabled(stack))
 				return;
-			Module.ccall('MCEventQueuePostKeyPress',
+			Module.ccall('OXTEventQueuePostKeyPress',
 						 'number', // bool
-						 ['number',  // MCStack *stack
+						 ['number',  // OXTStack *stack
 						  'number',  // uint32_t modifiers
 						  'number',  // uint32_t char_code
 						  'number', // uint32_t key_code
-						  'number'], // MCEventKeyState key_state
+						  'number'], // OXTEventKeyState key_state
 						 [stack, modifiers, char_code, key_code, key_state]);
 		},
 
@@ -1225,9 +1225,9 @@ mergeInto(LibraryManager.library, {
 			// OXT-Beyond: none for a stack under a modal dialog
 			if (!LiveCodeEvents._stackEnabled(stack))
 				return;
-			Module.ccall('MCEventQueuePostImeCompose',
+			Module.ccall('OXTEventQueuePostImeCompose',
 						 'number',	/* bool */
-						 ['number',	/* MCStack* stack */
+						 ['number',	/* OXTStack* stack */
 						 'number',	/* bool enabled */
 						 'number',	/* uindex_t offset */
 						 'number',	/* unichar_t* chars */
@@ -1310,7 +1310,7 @@ mergeInto(LibraryManager.library, {
 
 		// OXT-Beyond: a touch screen's keyboard, which comes up while an
 		// unlocked field has the focus, as on a phone: the engine says
-		// when (MCScreenDC::activateIME(), em-dc.cpp). A browser brings
+		// when (OXTScreenDC::activateIME(), em-dc.cpp). A browser brings
 		// the keyboard up only for a touch that has ended (or a key or a
 		// click), so it comes up when the next touch ends (_touchEnded()):
 		// at the end of the touch that put the focus in the field, or of
@@ -1427,16 +1427,16 @@ mergeInto(LibraryManager.library, {
 		// Mouse events
 		// ----------------------------------------------------------------
 
-		// Encode a mouse state using enum MCMousePressState.  You
+		// Encode a mouse state using enum OXTMousePressState.  You
 		// need to update this code if you change the enumeration...
 		_encodeMouseState: function(state) {
 			switch (state) {
 			case 'mouseup':
-				return 0; /* kMCMousePressStateUp */
+				return 0; /* kOXTMousePressStateUp */
 			case 'mousedown':
-				return 1; /* kMCMousePressStateDown */
+				return 1; /* kOXTMousePressStateDown */
 			default:
-				return 2; /* kMCMousePressStateRelease */
+				return 2; /* kOXTMousePressStateRelease */
 			}
 		},
 
@@ -1453,45 +1453,45 @@ mergeInto(LibraryManager.library, {
 			return [x, y];
 		},
 
-		// Wrapper for MCEmscriptenHandleMousePosition
+		// Wrapper for OXTEmscriptenHandleMousePosition
 		_postMousePosition: function(stack, time, modifiers, x, y) {
-			Module.ccall('MCEmscriptenHandleMousePosition',
+			Module.ccall('OXTEmscriptenHandleMousePosition',
 						 'number', /* bool */
-						 ['number', /* MCStack *stack */
+						 ['number', /* OXTStack *stack */
 						  'number', /* uint32_t time */
 						  'number', /* uint32_t modifiers */
 						  'number', 'number'], /* uint32_t x, y */
 						 [stack, time, modifiers, x, y]);
 		},
 
-		// Wrapper for MCEmscriptenHandleMousePress
+		// Wrapper for OXTEmscriptenHandleMousePress
 		_postMousePress: function(stack, time, modifiers, state, button)
 		{
-			Module.ccall('MCEmscriptenHandleMousePress',
+			Module.ccall('OXTEmscriptenHandleMousePress',
 						 'number', /* bool */
-						 ['number', /* MCStack *stack */
+						 ['number', /* OXTStack *stack */
 						  'number', /* uint32_t time */
 						  'number', /* uint32_t modifiers */
-						  'number', /* MCMousePressState state */
+						  'number', /* OXTMousePressState state */
 						  'number'], /* int32_t button */
 						 [stack, time, modifiers, state, button]);
 		},
 
-		// Wrapper for MCEventQueuePostMouseFocuse
+		// Wrapper for OXTEventQueuePostMouseFocuse
 		_postMouseFocus: function(stack, time, inside)
 		{
 			// OXT-Beyond: none for a stack under a modal dialog
-			// (MCEmscriptenHandleMousePosition() and
-			// MCEmscriptenHandleMousePress() drop its others)
+			// (OXTEmscriptenHandleMousePosition() and
+			// OXTEmscriptenHandleMousePress() drop its others)
 			if (!LiveCodeEvents._stackEnabled(stack))
 				return;
 			if (inside)
 				LiveCodeEvents._mouseStack = stack;
 			else if (LiveCodeEvents._mouseStack === stack)
 				LiveCodeEvents._mouseStack = null;
-			Module.ccall('MCEventQueuePostMouseFocus',
+			Module.ccall('OXTEventQueuePostMouseFocus',
 						 'number', /* bool */
-						 ['number', /* MCStack *stack */
+						 ['number', /* OXTStack *stack */
 						  'number', /* uint32_t time */
 						  'number'], /* bool inside */
 						 [stack, time, inside]);
@@ -1723,7 +1723,7 @@ mergeInto(LibraryManager.library, {
 					return;
 				var mods = LiveCodeEvents._encodeModifiers(e.shiftKey, e.altKey, e.ctrlKey, e.metaKey);
 				clicks.forEach(function(click) {
-					Module.ccall('MCEmscriptenHandleMouseWheel', 'number',
+					Module.ccall('OXTEmscriptenHandleMouseWheel', 'number',
 								 ['number', 'number', 'number', 'number', 'number'],
 								 [stack, e.timeStamp, mods, click[0], click[1]]);
 				});
@@ -1746,11 +1746,11 @@ mergeInto(LibraryManager.library, {
 		},
 
 		// OXT-Beyond: the menu that is open, if one is, closes with no
-		// menuPick (MCEmscriptenHandleMenuCancel()). Both a pointer's press
+		// menuPick (OXTEmscriptenHandleMenuCancel()). Both a pointer's press
 		// and the mouse's may come for one click: the second finds no menu.
 		_cancelMenu: function() {
 			LiveCodeAsync.delay(function() {
-				Module.ccall('MCEmscriptenHandleMenuCancel',
+				Module.ccall('OXTEmscriptenHandleMenuCancel',
 							 'number', /* bool */
 							 [], []);
 			});
@@ -1772,7 +1772,7 @@ mergeInto(LibraryManager.library, {
 		// ----------------------------------------------------------------
 
 		// OXT-Beyond: a drag that the engine started follows the mouse
-		// until its button goes up (MCScreenDC::dodragdrop(), em-dc.cpp).
+		// until its button goes up (OXTScreenDC::dodragdrop(), em-dc.cpp).
 		// Meanwhile the keys are the drag's, the cursor says what a drop
 		// would do, and the drag's image follows the pointer.
 
@@ -1896,7 +1896,7 @@ mergeInto(LibraryManager.library, {
 		// OXT-Beyond: files and folders, text and HTML can be dragged
 		// from outside the page and dropped on a stack. The browser shows
 		// what a drag carries only when it is dropped, so the stack hears
-		// of the drag then (MCEmscriptenHandleDrop(), em-dc.cpp), and
+		// of the drag then (OXTEmscriptenHandleDrop(), em-dc.cpp), and
 		// meanwhile the page says that a drop would copy.
 
 		// The drops whose files and folders are being copied into
@@ -1983,16 +1983,16 @@ mergeInto(LibraryManager.library, {
 			}
 
 			LiveCodeAsync.delay(function() {
-				Module.ccall('MCEmscriptenHandleDrop', 'number',
+				Module.ccall('OXTEmscriptenHandleDrop', 'number',
 							 ['number', /* Window window */
 							  'number', /* uint32_t time */
 							  'number', /* uint32_t modifiers */
 							  'number', 'number', /* int32_t x, y */
-							  'number', 'number', /* MCStringRef text, html */
+							  'number', 'number', /* OXTStringRef text, html */
 							  'number'], /* uint32_t drop */
 							 [target.window, e.timeStamp, mods, target.x, target.y,
-							  text ? LiveCodeUtil.stringToMCStringRef(text) : 0,
-							  html ? LiveCodeUtil.stringToMCStringRef(html) : 0,
+							  text ? LiveCodeUtil.stringToOXTStringRef(text) : 0,
+							  html ? LiveCodeUtil.stringToOXTStringRef(html) : 0,
 							  drop]);
 			});
 			LiveCodeAsync.resume();
@@ -2128,7 +2128,7 @@ mergeInto(LibraryManager.library, {
 
 		_handleDevicePixelRatioChanged: function() {
 			LiveCodeAsync.delay(function() {
-				Module.ccall('MCEmscriptenHandleDevicePixelRatioChanged',
+				Module.ccall('OXTEmscriptenHandleDevicePixelRatioChanged',
 								'number', /* bool */
 								[],
 								[])
@@ -2146,7 +2146,7 @@ mergeInto(LibraryManager.library, {
 			LiveCodeEvents._screenTimer = setTimeout(function() {
 				LiveCodeEvents._screenTimer = null;
 				LiveCodeAsync.delay(function() {
-					Module.ccall('MCEmscriptenHandleScreenChanged',
+					Module.ccall('OXTEmscriptenHandleScreenChanged',
 								 'number', /* bool */
 								 [],
 								 []);
@@ -2166,10 +2166,10 @@ mergeInto(LibraryManager.library, {
 		
 		_postWindowReshape: function(stack, backingScale)
 		{
-			Module.ccall('MCEventQueuePostWindowReshape',
+			Module.ccall('OXTEventQueuePostWindowReshape',
 							'number', /* bool */
-							['number', /* MCStack *stack */
-							 'number'], /* MCGFloat backing_scale */
+							['number', /* OXTStack *stack */
+							 'number'], /* OXTGFloat backing_scale */
 							[stack, backingScale]);
 		},
 		
@@ -2191,7 +2191,7 @@ mergeInto(LibraryManager.library, {
 		// resized, or the user dragged it by its title bar). A menu is a
 		// window of its own, fixed where it opened, so it would stay
 		// behind: the engine closes it, as a browser closes a <select>'s
-		// list when the page moves under it (MCEmscriptenHandleWindowMoved())
+		// list when the page moves under it (OXTEmscriptenHandleWindowMoved())
 		postWindowMoved: function(window)
 		{
 			LiveCodeAsync.delay(function () {
@@ -2200,36 +2200,36 @@ mergeInto(LibraryManager.library, {
 				{
 					return
 				}
-				Module.ccall('MCEmscriptenHandleWindowMoved',
+				Module.ccall('OXTEmscriptenHandleWindowMoved',
 							 'number', /* bool */
-							 ['number'], /* MCStack *stack */
+							 ['number'], /* OXTStack *stack */
 							 [stack]);
 			});
 			LiveCodeAsync.resume();
 		},
 	},
 
-	MCEmscriptenEventInitializeJS__deps: ['$LiveCodeEvents'],
-	MCEmscriptenEventInitializeJS: function() {
+	OXTEmscriptenEventInitializeJS__deps: ['$LiveCodeEvents'],
+	OXTEmscriptenEventInitializeJS: function() {
 		LiveCodeEvents.initialize();
 		return true;
 	},
 
-	MCEmscriptenEventFinalizeJS__deps: ['$LiveCodeEvents'],
-	MCEmscriptenEventFinalizeJS: function() {
+	OXTEmscriptenEventFinalizeJS__deps: ['$LiveCodeEvents'],
+	OXTEmscriptenEventFinalizeJS: function() {
 		LiveCodeEvents.finalize();
 	},
 
 	// The modifier keys that are down (see getModifierKeys)
-	MCEmscriptenGetModifierKeys__deps: ['$LiveCodeEvents'],
-	MCEmscriptenGetModifierKeys: function() {
+	OXTEmscriptenGetModifierKeys__deps: ['$LiveCodeEvents'],
+	OXTEmscriptenGetModifierKeys: function() {
 		return LiveCodeEvents.getModifierKeys();
 	},
 
 	// The codes of the keys that are down, at most <max> of them into
 	// <codes> (uint32_t); returns how many there are
-	MCEmscriptenGetKeysDown__deps: ['$LiveCodeEvents'],
-	MCEmscriptenGetKeysDown: function(codes, max) {
+	OXTEmscriptenGetKeysDown__deps: ['$LiveCodeEvents'],
+	OXTEmscriptenGetKeysDown: function(codes, max) {
 		var down = Object.keys(LiveCodeEvents._keysDown);
 		for (var i = 0; i < down.length && i < max; i++) {
 			{{{ makeSetValue('codes', 'i * 4', 'Number(down[i])', 'i32') }}};
@@ -2238,33 +2238,33 @@ mergeInto(LibraryManager.library, {
 	},
 
 	// OXT-Beyond: whether an unlocked field has the keyboard focus: a touch
-	// screen's keyboard comes up for it (MCScreenDC::activateIME(),
+	// screen's keyboard comes up for it (OXTScreenDC::activateIME(),
 	// em-dc.cpp)
-	MCEmscriptenSetTextInput__deps: ['$LiveCodeEvents'],
-	MCEmscriptenSetTextInput: function(active) {
+	OXTEmscriptenSetTextInput__deps: ['$LiveCodeEvents'],
+	OXTEmscriptenSetTextInput: function(active) {
 		LiveCodeEvents.setTextInput(!!active);
 	},
 
-	// OXT-Beyond: a window opened or closed (MCScreenDC::openwindow() and
+	// OXT-Beyond: a window opened or closed (OXTScreenDC::openwindow() and
 	// closewindow(), em-dc.cpp)
-	MCEmscriptenPassKeyboard__deps: ['$LiveCodeEvents'],
-	MCEmscriptenPassKeyboard: function(from, to) {
+	OXTEmscriptenPassKeyboard__deps: ['$LiveCodeEvents'],
+	OXTEmscriptenPassKeyboard: function(from, to) {
 		LiveCodeEvents.passKeyboard(from, to);
 	},
 
-	// OXT-Beyond: a drag that the engine started (MCScreenDC::dodragdrop(),
+	// OXT-Beyond: a drag that the engine started (OXTScreenDC::dodragdrop(),
 	// em-dc.cpp). Its image, if it has one, is <pixels>: premultiplied
 	// RGBA, <stride> bytes a row; the pointer is <xoffset>, <yoffset> from
 	// its top left.
-	MCEmscriptenDragBegin__deps: ['$LiveCodeEvents'],
-	MCEmscriptenDragBegin: function(pixels, width, height, stride, xoffset, yoffset) {
+	OXTEmscriptenDragBegin__deps: ['$LiveCodeEvents'],
+	OXTEmscriptenDragBegin: function(pixels, width, height, stride, xoffset, yoffset) {
 		LiveCodeEvents.dragBegin(pixels, width, height, stride, xoffset, yoffset);
 	},
 
 	// The window of the stack that the pointer is over (0 if none), and
 	// where in it the pointer is (<r_x>, <r_y>: int32_t)
-	MCEmscriptenDragGetTarget__deps: ['$LiveCodeEvents'],
-	MCEmscriptenDragGetTarget: function(r_x, r_y) {
+	OXTEmscriptenDragGetTarget__deps: ['$LiveCodeEvents'],
+	OXTEmscriptenDragGetTarget: function(r_x, r_y) {
 		var target = LiveCodeEvents.dragTarget();
 		if (!target) {
 			return 0;
@@ -2276,35 +2276,35 @@ mergeInto(LibraryManager.library, {
 
 	// Why the drag was cancelled: 0 if it was not, 1 Escape (its button
 	// is still down), 2 the page lost the mouse
-	MCEmscriptenDragGetCancel__deps: ['$LiveCodeEvents'],
-	MCEmscriptenDragGetCancel: function() {
+	OXTEmscriptenDragGetCancel__deps: ['$LiveCodeEvents'],
+	OXTEmscriptenDragGetCancel: function() {
 		return LiveCodeEvents._drag ? LiveCodeEvents._drag.cancel : 0;
 	},
 
 	// What a drop would do (an engine drag action, or 0 for none): the
 	// cursor shows it
-	MCEmscriptenDragSetAction__deps: ['$LiveCodeEvents'],
-	MCEmscriptenDragSetAction: function(action) {
+	OXTEmscriptenDragSetAction__deps: ['$LiveCodeEvents'],
+	OXTEmscriptenDragSetAction: function(action) {
 		LiveCodeEvents.dragSetCursor(LiveCodeEvents._dragCursors[action] || 'no-drop');
 	},
 
-	MCEmscriptenDragEnd__deps: ['$LiveCodeEvents'],
-	MCEmscriptenDragEnd: function() {
+	OXTEmscriptenDragEnd__deps: ['$LiveCodeEvents'],
+	OXTEmscriptenDragEnd: function() {
 		LiveCodeEvents.dragEnd();
 	},
 
 	// OXT-Beyond: whether the files and folders of the drop <drop> from
-	// outside the page (MCEmscriptenHandleDrop(), em-dc.cpp) are still
+	// outside the page (OXTEmscriptenHandleDrop(), em-dc.cpp) are still
 	// being copied
-	MCEmscriptenDropIsPending__deps: ['$LiveCodeEvents'],
-	MCEmscriptenDropIsPending: function(drop) {
+	OXTEmscriptenDropIsPending__deps: ['$LiveCodeEvents'],
+	OXTEmscriptenDropIsPending: function(drop) {
 		return LiveCodeEvents._drops[drop] === null;
 	},
 
 	// The paths of their copies, one per line (UTF-16, which the engine
 	// frees); false if there are none. The drop is forgotten.
-	MCEmscriptenDropGetFiles__deps: ['$LiveCodeEvents', '$LiveCodeUtil'],
-	MCEmscriptenDropGetFiles: function(drop, r_paths, r_length) {
+	OXTEmscriptenDropGetFiles__deps: ['$LiveCodeEvents', '$LiveCodeUtil'],
+	OXTEmscriptenDropGetFiles: function(drop, r_paths, r_length) {
 		var paths = LiveCodeEvents._drops[drop];
 		delete LiveCodeEvents._drops[drop];
 		if (!paths) {
@@ -2317,8 +2317,8 @@ mergeInto(LibraryManager.library, {
 	},
 
 	// Forgets the drop <drop>, whose files are not wanted
-	MCEmscriptenDropRelease__deps: ['$LiveCodeEvents'],
-	MCEmscriptenDropRelease: function(drop) {
+	OXTEmscriptenDropRelease__deps: ['$LiveCodeEvents'],
+	OXTEmscriptenDropRelease: function(drop) {
 		delete LiveCodeEvents._drops[drop];
 	},
 

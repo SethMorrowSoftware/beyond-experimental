@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_DIALOG__
-#define __MC_EXEC_DIALOG__
+#ifndef __OXT_EXEC_DIALOG__
+#define __OXT_EXEC_DIALOG__
 
 // answer and ask, for files, folders, colours, printers and the like.
 
@@ -29,24 +29,24 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDialogExecAnswerColor(MCExecContext &ctxt, MCColor *initial_color, MCStringRef p_title, bool p_sheet);
-void MCDialogExecAnswerFile(MCExecContext &ctxt, bool p_plural, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef p_title, bool p_sheet);
-void MCDialogExecAnswerFileWithFilter(MCExecContext &ctxt, bool p_plural, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef p_filter, MCStringRef p_title, bool p_sheet);
-void MCDialogExecAnswerFileWithTypes(MCExecContext &ctxt, bool p_plural, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef *p_types, uindex_t p_type_count, MCStringRef p_title, bool p_sheet);
-void MCDialogExecAnswerFolder(MCExecContext &ctxt, bool p_plural, MCStringRef p_prompt, MCStringRef p_initial, MCStringRef p_title, bool p_sheet);
-void MCDialogExecAnswerNotify(MCExecContext &ctxt, int p_type, MCStringRef p_prompt, MCStringRef *p_buttons, uindex_t p_button_count, MCStringRef p_title, bool p_sheet);
-void MCDialogExecCustomAnswerDialog(MCExecContext &ctxt, MCNameRef p_stack, MCNameRef p_type, bool p_sheet, MCStringRef *p_arg_list, uindex_t p_arg_count, MCStringRef &r_result);
+void OXTDialogExecAnswerColor(OXTExecContext &ctxt, OXTColor *initial_color, OXTStringRef p_title, bool p_sheet);
+void OXTDialogExecAnswerFile(OXTExecContext &ctxt, bool p_plural, OXTStringRef p_prompt, OXTStringRef p_initial, OXTStringRef p_title, bool p_sheet);
+void OXTDialogExecAnswerFileWithFilter(OXTExecContext &ctxt, bool p_plural, OXTStringRef p_prompt, OXTStringRef p_initial, OXTStringRef p_filter, OXTStringRef p_title, bool p_sheet);
+void OXTDialogExecAnswerFileWithTypes(OXTExecContext &ctxt, bool p_plural, OXTStringRef p_prompt, OXTStringRef p_initial, OXTStringRef *p_types, uindex_t p_type_count, OXTStringRef p_title, bool p_sheet);
+void OXTDialogExecAnswerFolder(OXTExecContext &ctxt, bool p_plural, OXTStringRef p_prompt, OXTStringRef p_initial, OXTStringRef p_title, bool p_sheet);
+void OXTDialogExecAnswerNotify(OXTExecContext &ctxt, int p_type, OXTStringRef p_prompt, OXTStringRef *p_buttons, uindex_t p_button_count, OXTStringRef p_title, bool p_sheet);
+void OXTDialogExecCustomAnswerDialog(OXTExecContext &ctxt, OXTNameRef p_stack, OXTNameRef p_type, bool p_sheet, OXTStringRef *p_arg_list, uindex_t p_arg_count, OXTStringRef &r_result);
 
-void MCDialogExecAskQuestion(MCExecContext& ctxt, int type, MCStringRef prompt, MCStringRef answer, bool hint_answer, MCStringRef title, bool as_sheet);
-void MCDialogExecAskPassword(MCExecContext& ctxt, bool clear, MCStringRef prompt, MCStringRef answer, bool hint_answer, MCStringRef title, bool as_sheet);
-void MCDialogExecAskFile(MCExecContext& ctxt, MCStringRef prompt, MCStringRef initial, MCStringRef title, bool as_sheet);
-void MCDialogExecAskFileWithFilter(MCExecContext& ctxt, MCStringRef prompt, MCStringRef initial, MCStringRef filter, MCStringRef title, bool as_sheet);
-void MCDialogExecAskFileWithTypes(MCExecContext& ctxt, MCStringRef prompt, MCStringRef intial, MCStringRef *types, uindex_t type_count, MCStringRef title, bool as_sheet);
-void MCDialogExecCustomAskDialog(MCExecContext& ctxt, MCNameRef p_stack, MCNameRef p_type, bool p_sheet, MCStringRef *p_arglist, uindex_t p_arg_count, bool& r_cancelled, MCStringRef& r_result);
+void OXTDialogExecAskQuestion(OXTExecContext& ctxt, int type, OXTStringRef prompt, OXTStringRef answer, bool hint_answer, OXTStringRef title, bool as_sheet);
+void OXTDialogExecAskPassword(OXTExecContext& ctxt, bool clear, OXTStringRef prompt, OXTStringRef answer, bool hint_answer, OXTStringRef title, bool as_sheet);
+void OXTDialogExecAskFile(OXTExecContext& ctxt, OXTStringRef prompt, OXTStringRef initial, OXTStringRef title, bool as_sheet);
+void OXTDialogExecAskFileWithFilter(OXTExecContext& ctxt, OXTStringRef prompt, OXTStringRef initial, OXTStringRef filter, OXTStringRef title, bool as_sheet);
+void OXTDialogExecAskFileWithTypes(OXTExecContext& ctxt, OXTStringRef prompt, OXTStringRef intial, OXTStringRef *types, uindex_t type_count, OXTStringRef title, bool as_sheet);
+void OXTDialogExecCustomAskDialog(OXTExecContext& ctxt, OXTNameRef p_stack, OXTNameRef p_type, bool p_sheet, OXTStringRef *p_arglist, uindex_t p_arg_count, bool& r_cancelled, OXTStringRef& r_result);
 
-void MCDialogGetColorDialogColors(MCExecContext& ctxt, uindex_t& r_count, MCStringRef*& r_color_list);
-void MCDialogSetColorDialogColors(MCExecContext& ctxt, uindex_t p_count, MCStringRef* p_color_list);
+void OXTDialogGetColorDialogColors(OXTExecContext& ctxt, uindex_t& r_count, OXTStringRef*& r_color_list);
+void OXTDialogSetColorDialogColors(OXTExecContext& ctxt, uindex_t p_count, OXTStringRef* p_color_list);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_DIALOG__
+#endif // __OXT_EXEC_DIALOG__

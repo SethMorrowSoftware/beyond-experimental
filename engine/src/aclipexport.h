@@ -32,24 +32,24 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // them), mu-law (one byte a sample), or "unsigned" linear, which is how a
 // WAV file's samples are kept as imported: 8-bit unsigned, and 16 and
 // 24-bit signed little-endian.
-enum MCAudioSampleFormat
+enum OXTAudioSampleFormat
 {
-	kMCAudioSampleSignedLinear = 0,
-	kMCAudioSampleMulaw = 1,
-	kMCAudioSampleUnsignedLinear = 2,
+	kOXTAudioSampleSignedLinear = 0,
+	kOXTAudioSampleMulaw = 1,
+	kOXTAudioSampleUnsignedLinear = 2,
 };
 
-enum MCAudioFileContainer
+enum OXTAudioFileContainer
 {
-	kMCAudioFileWave,
-	kMCAudioFileAiff,
-	kMCAudioFileAu,
+	kOXTAudioFileWave,
+	kOXTAudioFileAiff,
+	kOXTAudioFileAu,
 };
 
 // The container a file name asks for by its extension: ".aif", ".aiff"
 // and ".aifc" are AIFF, ".au" and ".snd" AU, and any other (or none) WAV.
 // p_name is UTF-8 or native; only its last few ASCII characters matter.
-MCAudioFileContainer MCAudioFileContainerForName(const char *p_name);
+OXTAudioFileContainer OXTAudioFileContainerForName(const char *p_name);
 
 // Writes the sound file of p_size bytes of samples into r_file (allocated
 // with malloc, freed by the caller), r_file_size bytes long. A trailing
@@ -58,13 +58,13 @@ MCAudioFileContainer MCAudioFileContainerForName(const char *p_name);
 // player reads. False, with nothing allocated, for a clip that cannot be
 // written: no channels, a sample width other than 1, 2 or 3 bytes, a
 // rate of 0, or no memory.
-bool MCAudioEncodeFile(MCAudioFileContainer p_container,
+bool OXTAudioEncodeFile(OXTAudioFileContainer p_container,
                        const uint8_t *p_samples, uint32_t p_size,
                        int p_format, uint32_t p_channels, uint32_t p_width,
                        uint32_t p_rate,
                        uint8_t *&r_file, size_t &r_file_size);
 
 // One mu-law byte as a 16-bit linear sample (G.711, as the engine's table)
-int16_t MCAudioMulawToLinear(uint8_t p_byte);
+int16_t OXTAudioMulawToLinear(uint8_t p_byte);
 
 #endif

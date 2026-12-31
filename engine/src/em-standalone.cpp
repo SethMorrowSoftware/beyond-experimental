@@ -39,13 +39,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * Functions implemented in em-standalone.js
  * ---------------------------------------------------------------- */
 
-extern "C" int MCEmscriptenStandaloneGetDataJS(void **r_buffer, int *r_length);
-extern "C" void MCEmscriptenStandaloneUnpackedJS(void);
+extern "C" int OXTEmscriptenStandaloneGetDataJS(void **r_buffer, int *r_length);
+extern "C" void OXTEmscriptenStandaloneUnpackedJS(void);
 
 /* ---------------------------------------------------------------- */
 
 static bool
-__MCEmscriptenStandaloneUnpackWrite(void *context,
+__OXTEmscriptenStandaloneUnpackWrite(void *context,
                                     const void *p_data,
                                     uint32_t p_data_length,
                                     uint32_t p_data_offset,
@@ -56,65 +56,65 @@ __MCEmscriptenStandaloneUnpackWrite(void *context,
 
 	/* Write the extracted data. OXT-Beyond: p_data is already the
 	 * p_data_length bytes that start at p_data_offset in the file
-	 * (MCMiniZipExtractItem), so they are written as they are: adding the
+	 * (OXTMiniZipExtractItem), so they are written as they are: adding the
 	 * offset read past the end of the inflate buffer for every chunk after
 	 * the first, which wrote a deflated file over 64 KB wrongly. A stored
 	 * file comes in one chunk at offset 0, so it is written as before. */
-	return (IO_NORMAL == MCS_write(t_buffer,
+	return (IO_NORMAL == OXTS_write(t_buffer,
 	                               p_data_length, 1, t_handle));
 }
 
 static bool
-__MCEmscriptenStandaloneUnpackMkdirs(MCStringRef p_name)
+__OXTEmscriptenStandaloneUnpackMkdirs(OXTStringRef p_name)
 {
 	/* If p_name doesn't contain a "/", do nothing. If p_name doesn't end
 	 * with "/", truncate to the last "/", and recurse. */
 	uindex_t t_sep_index;
-	if (!MCStringLastIndexOfChar(p_name, '/', UINDEX_MAX,
-	                             kMCStringOptionCompareExact, t_sep_index))
+	if (!OXTStringLastIndexOfChar(p_name, '/', UINDEX_MAX,
+	                             kOXTStringOptionCompareExact, t_sep_index))
 	{
 		return true; /* No directory part */
 	}
-	if (t_sep_index != MCStringGetLength(p_name) - 1)
+	if (t_sep_index != OXTStringGetLength(p_name) - 1)
 	{
 		/* Doesn't end with "/" */
-		MCAutoStringRef t_dirname;
-		if (!MCStringCopySubstring (p_name, MCRangeMake(0, t_sep_index + 1),
+		OXTAutoStringRef t_dirname;
+		if (!OXTStringCopySubstring (p_name, OXTRangeMake(0, t_sep_index + 1),
 		                            &t_dirname))
 		{
 			return false;
 		}
 
-		return __MCEmscriptenStandaloneUnpackMkdirs(*t_dirname);
+		return __OXTEmscriptenStandaloneUnpackMkdirs(*t_dirname);
 	}
 
 	/* If the directory already exists, we're done! */
-	if (MCS_exists(p_name, false))
+	if (OXTS_exists(p_name, false))
 	{
 		return true;
 	}
 
 	/* Make sure the parent directories have been created.  If
 	 * possible, truncate the path by one element and recurse. */
-	if (MCStringLastIndexOfChar(p_name, '/', t_sep_index,
-	                            kMCStringOptionCompareExact, t_sep_index))
+	if (OXTStringLastIndexOfChar(p_name, '/', t_sep_index,
+	                            kOXTStringOptionCompareExact, t_sep_index))
 	{
-		MCAutoStringRef t_dirname;
-		if (!MCStringCopySubstring (p_name, MCRangeMake(0, t_sep_index + 1),
+		OXTAutoStringRef t_dirname;
+		if (!OXTStringCopySubstring (p_name, OXTRangeMake(0, t_sep_index + 1),
 		                            &t_dirname))
 		{
 			return false;
 		}
 
-		if (!__MCEmscriptenStandaloneUnpackMkdirs(*t_dirname))
+		if (!__OXTEmscriptenStandaloneUnpackMkdirs(*t_dirname))
 		{
 			return false;
 		}
 	}
 
 	/* Create the directory */
-	MCLog("zip: %@", p_name);
-	if (!MCS_mkdir(p_name) && !MCS_exists(p_name, false))
+	OXTLog("zip: %@", p_name);
+	if (!OXTS_mkdir(p_name) && !OXTS_exists(p_name, false))
 	{
 		return false;
 	}
@@ -123,34 +123,34 @@ __MCEmscriptenStandaloneUnpackMkdirs(MCStringRef p_name)
 }
 
 static bool
-__MCEmscriptenStandaloneUnpackExtract(void *context,
-                                      MCStringRef p_name)
+__OXTEmscriptenStandaloneUnpackExtract(void *context,
+                                      OXTStringRef p_name)
 {
 	bool t_success = true;
 
-	MCMiniZipRef t_zip = static_cast<MCMiniZipRef>(context);
+	OXTMiniZipRef t_zip = static_cast<OXTMiniZipRef>(context);
 
 	/* Create the directory for the entry */
-	if (!__MCEmscriptenStandaloneUnpackMkdirs(p_name))
+	if (!__OXTEmscriptenStandaloneUnpackMkdirs(p_name))
 	{
 		return false;
 	}
 
 	/* If the zip file item is a directory, we're done */
-	if (MCStringEndsWithCString(p_name, (const char_t *) "/",
-	                            kMCStringOptionCompareExact))
+	if (OXTStringEndsWithCString(p_name, (const char_t *) "/",
+	                            kOXTStringOptionCompareExact))
 	{
 		return true;
 	}
 	else
 	{
-		MCLog("zip: %@", p_name);
+		OXTLog("zip: %@", p_name);
 
 		/* Otherwise, extract it to file */
 		IO_handle t_handle = NULL;
 		if (t_success)
 		{
-			t_handle = MCS_open(p_name, kMCOpenFileModeWrite, false, false, 0);
+			t_handle = OXTS_open(p_name, kOXTOpenFileModeWrite, false, false, 0);
 			if (t_handle == NULL)
 			{
 				t_success = 0;
@@ -159,14 +159,14 @@ __MCEmscriptenStandaloneUnpackExtract(void *context,
 
 		if (t_success)
 		{
-			t_success = MCMiniZipExtractItem(t_zip, p_name,
-			                                 __MCEmscriptenStandaloneUnpackWrite,
+			t_success = OXTMiniZipExtractItem(t_zip, p_name,
+			                                 __OXTEmscriptenStandaloneUnpackWrite,
 			                                 t_handle);
 		}
 
 		if (t_handle != NULL)
 		{
-			MCS_close(t_handle);
+			OXTS_close(t_handle);
 		}
 	}
 
@@ -174,14 +174,14 @@ __MCEmscriptenStandaloneUnpackExtract(void *context,
 }
 
 bool
-MCEmscriptenStandaloneUnpack()
+OXTEmscriptenStandaloneUnpack()
 {
 	/* Note that because this function is called before X_open(), it's
 	 * not possible to store diagnostic information in the result on
 	 * failure. */
 	bool t_success = true;
 
-	MCLog("Unpacking standalone...");
+	OXTLog("Unpacking standalone...");
 
 	/* Fetch downloaded standalone data */
 	void *t_buffer = NULL;
@@ -189,39 +189,39 @@ MCEmscriptenStandaloneUnpack()
 
 	if (t_success)
 	{
-		if (!MCEmscriptenStandaloneGetDataJS(&t_buffer, &t_buffer_len))
+		if (!OXTEmscriptenStandaloneGetDataJS(&t_buffer, &t_buffer_len))
 		{
-			MCLog("failed to download standalone data");
+			OXTLog("failed to download standalone data");
 			t_success = false;
 		}
 	}
 
 	/* Unpack the VFS image to the filesystem root */
-	MCMiniZipRef t_zip = NULL;
+	OXTMiniZipRef t_zip = NULL;
 
 	if (t_success)
 	{
-		t_success = MCS_setcurdir(MCSTR("/"));
+		t_success = OXTS_setcurdir(OXTSTR("/"));
 	}
 
 	if (t_success)
 	{
-		MCAssert(0 < t_buffer_len);
-		MCAssert(NULL != t_buffer);
-		if (!MCMiniZipOpen(t_buffer, t_buffer_len, t_zip))
+		OXTAssert(0 < t_buffer_len);
+		OXTAssert(NULL != t_buffer);
+		if (!OXTMiniZipOpen(t_buffer, t_buffer_len, t_zip))
 		{
-			MCLog("failed to open standalone data as zip archive");
+			OXTLog("failed to open standalone data as zip archive");
 			t_success = false;
 		}
 	}
 
 	if (t_success)
 	{
-		if (!MCMiniZipListItems(t_zip,
-		                        __MCEmscriptenStandaloneUnpackExtract,
+		if (!OXTMiniZipListItems(t_zip,
+		                        __OXTEmscriptenStandaloneUnpackExtract,
 		                        t_zip))
 		{
-			MCLog("failed to extract standalone files");
+			OXTLog("failed to extract standalone files");
 			t_success = false;
 		}
 	}
@@ -229,7 +229,7 @@ MCEmscriptenStandaloneUnpack()
 	/* ---------- 4. Cleanup */
 	if (NULL != t_zip)
 	{
-		MCMiniZipClose(t_zip);
+		OXTMiniZipClose(t_zip);
 	}
 	if (NULL != t_buffer)
 	{
@@ -238,7 +238,7 @@ MCEmscriptenStandaloneUnpack()
 
 	/* OXT-Beyond: the unpacked files give back the room they grew into
 	 * (em-standalone.js) */
-	MCEmscriptenStandaloneUnpackedJS();
+	OXTEmscriptenStandaloneUnpackedJS();
 
 	return t_success;
 }

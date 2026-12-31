@@ -38,7 +38,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <strings.h>
 #include <algorithm>
 
-MCEmscriptenPDFWriter::MCEmscriptenPDFWriter(void)
+OXTEmscriptenPDFWriter::OXTEmscriptenPDFWriter(void)
 	: m_bookmark_depth(1), m_failed(false), m_has_creation_date(false)
 {
 	/* The comment of bytes above 127 says that the file is binary */
@@ -48,25 +48,25 @@ MCEmscriptenPDFWriter::MCEmscriptenPDFWriter(void)
 }
 
 uint32_t
-MCEmscriptenPDFWriter::GetPageCount(void) const
+OXTEmscriptenPDFWriter::GetPageCount(void) const
 {
 	return uint32_t(m_pages.size());
 }
 
 void
-MCEmscriptenPDFWriter::Append(const char *p_text)
+OXTEmscriptenPDFWriter::Append(const char *p_text)
 {
 	m_data.append(p_text);
 }
 
 void
-MCEmscriptenPDFWriter::Append(const std::string &p_text)
+OXTEmscriptenPDFWriter::Append(const std::string &p_text)
 {
 	m_data.append(p_text);
 }
 
 void
-MCEmscriptenPDFWriter::Appendf(const char *p_format, ...)
+OXTEmscriptenPDFWriter::Appendf(const char *p_format, ...)
 {
 	char t_buffer[256];
 	va_list t_args;
@@ -84,7 +84,7 @@ MCEmscriptenPDFWriter::Appendf(const char *p_format, ...)
 /* A PDF number has no exponent: points to a hundredth, with no trailing
  * zeros */
 static std::string
-MCEmscriptenPDFNumber(double p_number)
+OXTEmscriptenPDFNumber(double p_number)
 {
 	if (!std::isfinite(p_number))
 	{
@@ -105,14 +105,14 @@ MCEmscriptenPDFNumber(double p_number)
 }
 
 void
-MCEmscriptenPDFWriter::AppendNumber(double p_number)
+OXTEmscriptenPDFWriter::AppendNumber(double p_number)
 {
-	m_data.append(MCEmscriptenPDFNumber(p_number));
+	m_data.append(OXTEmscriptenPDFNumber(p_number));
 }
 
 /* A string of any bytes, in hexadecimal */
 void
-MCEmscriptenPDFWriter::AppendHex(const void *p_bytes, size_t p_length)
+OXTEmscriptenPDFWriter::AppendHex(const void *p_bytes, size_t p_length)
 {
 	static const char s_digits[] = "0123456789ABCDEF";
 	const uint8_t *t_bytes = static_cast<const uint8_t *>(p_bytes);
@@ -128,10 +128,10 @@ MCEmscriptenPDFWriter::AppendHex(const void *p_bytes, size_t p_length)
 /* The bytes of a text string, for people to read: UTF-16BE after its byte
  * order mark. False if there is no memory for it. */
 static bool
-MCEmscriptenPDFText(MCStringRef p_string, std::string &r_bytes)
+OXTEmscriptenPDFText(OXTStringRef p_string, std::string &r_bytes)
 {
 	r_bytes.clear();
-	MCAutoStringRefAsUTF16String t_chars;
+	OXTAutoStringRefAsUTF16String t_chars;
 	if (!t_chars.Lock(p_string))
 	{
 		return false;
@@ -146,34 +146,34 @@ MCEmscriptenPDFText(MCStringRef p_string, std::string &r_bytes)
 }
 
 static bool
-MCEmscriptenPDFText(const char *p_utf8, std::string &r_bytes)
+OXTEmscriptenPDFText(const char *p_utf8, std::string &r_bytes)
 {
 	r_bytes.clear();
-	MCAutoStringRef t_string;
-	return MCStringCreateWithBytes(reinterpret_cast<const byte_t *>(p_utf8), strlen(p_utf8),
-	                               kMCStringEncodingUTF8, false, &t_string) &&
-		MCEmscriptenPDFText(*t_string, r_bytes);
+	OXTAutoStringRef t_string;
+	return OXTStringCreateWithBytes(reinterpret_cast<const byte_t *>(p_utf8), strlen(p_utf8),
+	                               kOXTStringEncodingUTF8, false, &t_string) &&
+		OXTEmscriptenPDFText(*t_string, r_bytes);
 }
 
 void
-MCEmscriptenPDFWriter::AppendTextString(const char *p_utf8)
+OXTEmscriptenPDFWriter::AppendTextString(const char *p_utf8)
 {
 	std::string t_bytes;
-	m_failed = !MCEmscriptenPDFText(p_utf8, t_bytes) || m_failed;
+	m_failed = !OXTEmscriptenPDFText(p_utf8, t_bytes) || m_failed;
 	AppendHex(t_bytes.data(), t_bytes.size());
 }
 
 void
-MCEmscriptenPDFWriter::AppendTextString(MCStringRef p_string)
+OXTEmscriptenPDFWriter::AppendTextString(OXTStringRef p_string)
 {
 	std::string t_bytes;
-	m_failed = !MCEmscriptenPDFText(p_string, t_bytes) || m_failed;
+	m_failed = !OXTEmscriptenPDFText(p_string, t_bytes) || m_failed;
 	AppendHex(t_bytes.data(), t_bytes.size());
 }
 
 /* A name: a byte that is not a regular character is #<hex> */
 void
-MCEmscriptenPDFWriter::AppendName(const char *p_name)
+OXTEmscriptenPDFWriter::AppendName(const char *p_name)
 {
 	m_data.push_back('/');
 	for (const uint8_t *t_char = reinterpret_cast<const uint8_t *>(p_name); *t_char != 0; t_char++)
@@ -191,7 +191,7 @@ MCEmscriptenPDFWriter::AppendName(const char *p_name)
 
 /* A place on a page, where the view goes, at the zoom it had */
 void
-MCEmscriptenPDFWriter::AppendDestination(const Destination &p_destination)
+OXTEmscriptenPDFWriter::AppendDestination(const Destination &p_destination)
 {
 	Appendf("[%u 0 R /XYZ ", m_pages[p_destination.page]);
 	AppendNumber(p_destination.x);
@@ -201,21 +201,21 @@ MCEmscriptenPDFWriter::AppendDestination(const Destination &p_destination)
 }
 
 uint32_t
-MCEmscriptenPDFWriter::NewObject(void)
+OXTEmscriptenPDFWriter::NewObject(void)
 {
 	m_offsets.push_back(0);
 	return uint32_t(m_offsets.size());
 }
 
 void
-MCEmscriptenPDFWriter::BeginObject(uint32_t p_object)
+OXTEmscriptenPDFWriter::BeginObject(uint32_t p_object)
 {
 	m_offsets[p_object - 1] = m_data.size();
 	Appendf("%u 0 obj\n", p_object);
 }
 
 void
-MCEmscriptenPDFWriter::EndObject(void)
+OXTEmscriptenPDFWriter::EndObject(void)
 {
 	Append("endobj\n");
 }
@@ -224,7 +224,7 @@ MCEmscriptenPDFWriter::EndObject(void)
  * differ only in case. A name that is not ASCII is a text string, for the
  * readers that list the anchors. */
 std::string
-MCEmscriptenPDFWriter::DestinationName(const char *p_name)
+OXTEmscriptenPDFWriter::DestinationName(const char *p_name)
 {
 	auto t_name = std::find_if(m_destination_names.begin(), m_destination_names.end(), [=](const std::string &p_other) {
 		return strcasecmp(p_other.c_str(), p_name) == 0;
@@ -239,12 +239,12 @@ MCEmscriptenPDFWriter::DestinationName(const char *p_name)
 		return *t_name;
 	}
 	std::string t_bytes;
-	m_failed = !MCEmscriptenPDFText(t_name->c_str(), t_bytes) || m_failed;
+	m_failed = !OXTEmscriptenPDFText(t_name->c_str(), t_bytes) || m_failed;
 	return t_bytes;
 }
 
 bool
-MCEmscriptenPDFWriter::AddPage(const uint8_t *p_rgba, uint32_t p_width, uint32_t p_height, double p_width_pt, double p_height_pt)
+OXTEmscriptenPDFWriter::AddPage(const uint8_t *p_rgba, uint32_t p_width, uint32_t p_height, double p_width_pt, double p_height_pt)
 {
 	uint32_t t_image = NewObject();
 	uint32_t t_image_length = NewObject();
@@ -311,8 +311,8 @@ MCEmscriptenPDFWriter::AddPage(const uint8_t *p_rgba, uint32_t p_width, uint32_t
 	EndObject();
 
 	/* The picture over the whole page */
-	std::string t_drawing = "q " + MCEmscriptenPDFNumber(p_width_pt) + " 0 0 " +
-		MCEmscriptenPDFNumber(p_height_pt) + " 0 0 cm /Im0 Do Q";
+	std::string t_drawing = "q " + OXTEmscriptenPDFNumber(p_width_pt) + " 0 0 " +
+		OXTEmscriptenPDFNumber(p_height_pt) + " 0 0 cm /Im0 Do Q";
 	BeginObject(t_contents);
 	Appendf("<< /Length %lu >>\nstream\n", (unsigned long)t_drawing.size());
 	Append(t_drawing);
@@ -373,7 +373,7 @@ MCEmscriptenPDFWriter::AddPage(const uint8_t *p_rgba, uint32_t p_width, uint32_t
 }
 
 void
-MCEmscriptenPDFWriter::AddAnchor(const char *p_name, double p_x, double p_y)
+OXTEmscriptenPDFWriter::AddAnchor(const char *p_name, double p_x, double p_y)
 {
 	Anchor t_anchor;
 	t_anchor.name = DestinationName(p_name);
@@ -396,7 +396,7 @@ MCEmscriptenPDFWriter::AddAnchor(const char *p_name, double p_x, double p_y)
 /* A URI is ASCII: of the characters that are not, each byte is %<hex>, as
  * in a browser's address bar */
 static std::string
-MCEmscriptenPDFURI(const char *p_utf8)
+OXTEmscriptenPDFURI(const char *p_utf8)
 {
 	static const char s_digits[] = "0123456789ABCDEF";
 	std::string t_uri;
@@ -417,10 +417,10 @@ MCEmscriptenPDFURI(const char *p_utf8)
 }
 
 void
-MCEmscriptenPDFWriter::AddLink(const char *p_destination, bool p_is_uri, double p_left, double p_bottom, double p_right, double p_top)
+OXTEmscriptenPDFWriter::AddLink(const char *p_destination, bool p_is_uri, double p_left, double p_bottom, double p_right, double p_top)
 {
 	Link t_link;
-	t_link.destination = p_is_uri ? MCEmscriptenPDFURI(p_destination) : DestinationName(p_destination);
+	t_link.destination = p_is_uri ? OXTEmscriptenPDFURI(p_destination) : DestinationName(p_destination);
 	t_link.is_uri = p_is_uri;
 	t_link.rect[0] = p_left;
 	t_link.rect[1] = p_bottom;
@@ -433,7 +433,7 @@ MCEmscriptenPDFWriter::AddLink(const char *p_destination, bool p_is_uri, double 
  * or else the next of the last one at its level: a level more than one
  * deeper than the one before is one deeper */
 void
-MCEmscriptenPDFWriter::AddBookmark(const char *p_title, double p_x, double p_y, uint32_t p_depth, bool p_closed)
+OXTEmscriptenPDFWriter::AddBookmark(const char *p_title, double p_x, double p_y, uint32_t p_depth, bool p_closed)
 {
 	if (p_depth == 0)
 	{
@@ -496,7 +496,7 @@ MCEmscriptenPDFWriter::AddBookmark(const char *p_title, double p_x, double p_y, 
  * with those of the open ones' lists: a bookmark's count is that of its
  * list, negative if it is closed */
 int32_t
-MCEmscriptenPDFWriter::CountBookmarks(int32_t p_first)
+OXTEmscriptenPDFWriter::CountBookmarks(int32_t p_first)
 {
 	int32_t t_shown = 0;
 	for (int32_t t_index = p_first; t_index != -1; t_index = m_bookmarks[t_index].next)
@@ -518,19 +518,19 @@ MCEmscriptenPDFWriter::CountBookmarks(int32_t p_first)
 /* An entry of the document information: the keys that a PDF reader knows
  * as it spells them */
 bool
-MCEmscriptenPDFWriter::AppendInfo(void *p_context, MCArrayRef p_array, MCNameRef p_key, MCValueRef p_value)
+OXTEmscriptenPDFWriter::AppendInfo(void *p_context, OXTArrayRef p_array, OXTNameRef p_key, OXTValueRef p_value)
 {
 	static const char *s_known_keys[] = {"Title", "Author", "Subject", "Keywords", "Creator", "Producer", "CreationDate"};
-	MCEmscriptenPDFWriter *self = static_cast<MCEmscriptenPDFWriter *>(p_context);
+	OXTEmscriptenPDFWriter *self = static_cast<OXTEmscriptenPDFWriter *>(p_context);
 
-	MCStringRef t_value;
-	if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeName)
+	OXTStringRef t_value;
+	if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeName)
 	{
-		t_value = MCNameGetString(static_cast<MCNameRef>(p_value));
+		t_value = OXTNameGetString(static_cast<OXTNameRef>(p_value));
 	}
-	else if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeString)
+	else if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeString)
 	{
-		t_value = static_cast<MCStringRef>(p_value);
+		t_value = static_cast<OXTStringRef>(p_value);
 	}
 	else
 	{
@@ -538,7 +538,7 @@ MCEmscriptenPDFWriter::AppendInfo(void *p_context, MCArrayRef p_array, MCNameRef
 	}
 
 	char *t_key = nullptr;
-	if (!MCStringConvertToUTF8String(MCNameGetString(p_key), t_key))
+	if (!OXTStringConvertToUTF8String(OXTNameGetString(p_key), t_key))
 	{
 		self->m_failed = true;
 		return true;
@@ -562,12 +562,12 @@ MCEmscriptenPDFWriter::AppendInfo(void *p_context, MCArrayRef p_array, MCNameRef
 	self->AppendName(t_name);
 	self->Append(" ");
 	self->AppendTextString(t_value);
-	MCMemoryDeleteArray(t_key);
+	OXTMemoryDeleteArray(t_key);
 	return true;
 }
 
 bool
-MCEmscriptenPDFWriter::Close(MCStringRef p_path, MCArrayRef p_info)
+OXTEmscriptenPDFWriter::Close(OXTStringRef p_path, OXTArrayRef p_info)
 {
 	/* The anchors, by name in the order of their bytes */
 	uint32_t t_names = 0;
@@ -662,7 +662,7 @@ MCEmscriptenPDFWriter::Close(MCStringRef p_path, MCArrayRef p_info)
 	Append("<<");
 	if (p_info != nil)
 	{
-		MCArrayApply(p_info, AppendInfo, this);
+		OXTArrayApply(p_info, AppendInfo, this);
 	}
 	if (!m_has_creation_date)
 	{
@@ -691,12 +691,12 @@ MCEmscriptenPDFWriter::Close(MCStringRef p_path, MCArrayRef p_info)
 		return false;
 	}
 
-	IO_handle t_stream = MCS_open(p_path, kMCOpenFileModeWrite, False, False, 0);
+	IO_handle t_stream = OXTS_open(p_path, kOXTOpenFileModeWrite, False, False, 0);
 	if (t_stream == nil)
 	{
 		return false;
 	}
 	bool t_written = IO_write(m_data.data(), 1, uint32_t(m_data.size()), t_stream) == IO_NORMAL;
-	MCS_close(t_stream);
+	OXTS_close(t_stream);
 	return t_written;
 }

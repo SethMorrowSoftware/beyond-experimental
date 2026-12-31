@@ -27,58 +27,58 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "uidc.h"
 
 /*
-bool MCRegionCreate(MCRegionRef& r_region)
+bool OXTRegionCreate(OXTRegionRef& r_region)
 {
 	RgnHandle t_region;
 	t_region = NewRgn();
 	if (t_region == nil)
 		return false;
-	r_region = (MCRegionRef)t_region;
+	r_region = (OXTRegionRef)t_region;
 	return true;
 }
 
-void MCRegionDestroy(MCRegionRef self)
+void OXTRegionDestroy(OXTRegionRef self)
 {
 	if (self == nil)
 		return;
 	DisposeRgn((RgnHandle)self);
 }
 
-bool MCRegionIsEmpty(MCRegionRef self)
+bool OXTRegionIsEmpty(OXTRegionRef self)
 {
 	return EmptyRgn((RgnHandle)self);
 }
 
-bool MCRegionIsRect(MCRegionRef self)
+bool OXTRegionIsRect(OXTRegionRef self)
 {
 	return IsRegionRectangular((RgnHandle)self);
 }
 
-bool MCRegionIsComplex(MCRegionRef self)
+bool OXTRegionIsComplex(OXTRegionRef self)
 {
-	return !MCRegionIsEmpty(self) && !MCRegionIsRect(self);
+	return !OXTRegionIsEmpty(self) && !OXTRegionIsRect(self);
 }
 
-MCRectangle MCRegionGetBoundingBox(MCRegionRef self)
+OXTRectangle OXTRegionGetBoundingBox(OXTRegionRef self)
 {
 	Rect t_rect;
 	GetRegionBounds((RgnHandle)self, &t_rect);
-	return MCU_make_rect(t_rect . left, t_rect . top, t_rect . right - t_rect . left, t_rect . bottom - t_rect . top);
+	return OXTU_make_rect(t_rect . left, t_rect . top, t_rect . right - t_rect . left, t_rect . bottom - t_rect . top);
 }
 
-bool MCRegionSetEmpty(MCRegionRef self)
+bool OXTRegionSetEmpty(OXTRegionRef self)
 {
 	SetEmptyRgn((RgnHandle)self);
 	return true;
 }
 
-bool MCRegionSetRect(MCRegionRef self, const MCRectangle& rect)
+bool OXTRegionSetRect(OXTRegionRef self, const OXTRectangle& rect)
 {
 	SetRectRgn((RgnHandle)self, rect . x, rect . y, rect . x + rect . width, rect . y + rect . height);
 	return true;
 }
 
-bool MCRegionIncludeRect(MCRegionRef self, const MCRectangle& rect)
+bool OXTRegionIncludeRect(OXTRegionRef self, const OXTRectangle& rect)
 {
 	Rect t_rect;
 	SetRect(&t_rect, rect . x, rect . y, rect . x + rect . width, rect . y + rect . height);
@@ -90,122 +90,122 @@ bool MCRegionIncludeRect(MCRegionRef self, const MCRectangle& rect)
 	return true;
 }
 
-bool MCRegionOffset(MCRegionRef self, int32_t p_dx, int32_t p_dy)
+bool OXTRegionOffset(OXTRegionRef self, int32_t p_dx, int32_t p_dy)
 {
 	OffsetRgn((RgnHandle)self, p_dx, p_dy);
 	return true;
 }
 */
 
-struct __MCRegion
+struct __OXTRegion
 {
-	MCRectangle rect;
+	OXTRectangle rect;
 };
 
-bool MCRegionCreate(MCRegionRef& r_region)
+bool OXTRegionCreate(OXTRegionRef& r_region)
 {
-	return MCMemoryNew(r_region);
+	return OXTMemoryNew(r_region);
 }
 
-void MCRegionDestroy(MCRegionRef self)
+void OXTRegionDestroy(OXTRegionRef self)
 {
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 }
 
-bool MCRegionIsEmpty(MCRegionRef self)
+bool OXTRegionIsEmpty(OXTRegionRef self)
 {
-	return MCU_empty_rect(self -> rect);
+	return OXTU_empty_rect(self -> rect);
 }
 
-bool MCRegionIsRect(MCRegionRef region)
+bool OXTRegionIsRect(OXTRegionRef region)
 {
 	return true;
 }
 
-bool MCRegionIsComplex(MCRegionRef region)
+bool OXTRegionIsComplex(OXTRegionRef region)
 {
 	return false;
 }
 
-bool MCRegionTouchesRect(MCRegionRef region, const MCRectangle& rect)
+bool OXTRegionTouchesRect(OXTRegionRef region, const OXTRectangle& rect)
 {
 	return false;
 }
 
-MCRectangle MCRegionGetBoundingBox(MCRegionRef self)
+OXTRectangle OXTRegionGetBoundingBox(OXTRegionRef self)
 {
 	return self -> rect;
 }
 
-bool MCRegionSetEmpty(MCRegionRef self)
+bool OXTRegionSetEmpty(OXTRegionRef self)
 {
-	MCU_set_rect(self -> rect, 0, 0, 0, 0);
+	OXTU_set_rect(self -> rect, 0, 0, 0, 0);
 	return true;
 }
 
-bool MCRegionSetRect(MCRegionRef self, const MCRectangle& p_rect)
+bool OXTRegionSetRect(OXTRegionRef self, const OXTRectangle& p_rect)
 {
 	self -> rect = p_rect;
 	return true;
 }
 
-bool MCRegionIncludeRect(MCRegionRef self, const MCRectangle& p_rect)
+bool OXTRegionIncludeRect(OXTRegionRef self, const OXTRectangle& p_rect)
 {
-	self -> rect = MCU_union_rect(self -> rect, p_rect);
+	self -> rect = OXTU_union_rect(self -> rect, p_rect);
 	return true;
 }
 
-bool MCRegionExcludeRect(MCRegionRef self, const MCRectangle& p_rect)
+bool OXTRegionExcludeRect(OXTRegionRef self, const OXTRectangle& p_rect)
 {
 	return true;
 }
 
-bool MCRegionOffset(MCRegionRef self, int32_t p_dx, int32_t p_dy)
+bool OXTRegionOffset(OXTRegionRef self, int32_t p_dx, int32_t p_dy)
 {
-	self -> rect = MCU_offset_rect(self -> rect, p_dx, p_dy);
+	self -> rect = OXTU_offset_rect(self -> rect, p_dx, p_dy);
 	return true;
 }
 
 
-bool MCRegionUnion(MCRegionRef self, MCRegionRef x, MCRegionRef y)
+bool OXTRegionUnion(OXTRegionRef self, OXTRegionRef x, OXTRegionRef y)
 {
-    self -> rect = MCU_union_rect(x -> rect, y -> rect);
+    self -> rect = OXTU_union_rect(x -> rect, y -> rect);
 	return true;
 }
 
-static inline CGRect MCRectangleToCGRect(const MCRectangle &p_rect)
+static inline CGRect OXTRectangleToCGRect(const OXTRectangle &p_rect)
 {
 	return CGRectMake(p_rect.x, p_rect.y, p_rect.width, p_rect.height);
 }
 
-struct MCRegionConvertToCGRectsState
+struct OXTRegionConvertToCGRectsState
 {
 	CGRect *rects;
 	uint32_t count;
 };
 
-static bool MCRegionConvertToCGRectsCallback(void *p_state, const MCRectangle &p_rect)
+static bool OXTRegionConvertToCGRectsCallback(void *p_state, const OXTRectangle &p_rect)
 {
-	MCRegionConvertToCGRectsState *state;
-	state = (MCRegionConvertToCGRectsState *)p_state;
+	OXTRegionConvertToCGRectsState *state;
+	state = (OXTRegionConvertToCGRectsState *)p_state;
 
-	if (!MCMemoryResizeArray(state -> count + 1, state -> rects, state -> count))
+	if (!OXTMemoryResizeArray(state -> count + 1, state -> rects, state -> count))
 		return false;
 	
-	state -> rects[state -> count - 1] = MCRectangleToCGRect(p_rect);
+	state -> rects[state -> count - 1] = OXTRectangleToCGRect(p_rect);
 	
 	return true;
 }
 
-bool MCRegionConvertToCGRects(MCRegionRef self, void*& r_cgrects, uint32_t& r_cgrect_count)
+bool OXTRegionConvertToCGRects(OXTRegionRef self, void*& r_cgrects, uint32_t& r_cgrect_count)
 {
-	MCRegionConvertToCGRectsState t_state;
+	OXTRegionConvertToCGRectsState t_state;
 	t_state . rects = nil;
 	t_state . count = 0;
 	
-	if (!MCRegionForEachRect(self, MCRegionConvertToCGRectsCallback, &t_state))
+	if (!OXTRegionForEachRect(self, OXTRegionConvertToCGRectsCallback, &t_state))
 	{
-		MCMemoryDeleteArray(t_state . rects);
+		OXTMemoryDeleteArray(t_state . rects);
 		return false;
 	}
 	
@@ -217,17 +217,17 @@ bool MCRegionConvertToCGRects(MCRegionRef self, void*& r_cgrects, uint32_t& r_cg
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// IM-2013-10-04: [[ FullscreenMode ]] Implement OSX version of MCRegionForEachRect
+// IM-2013-10-04: [[ FullscreenMode ]] Implement OSX version of OXTRegionForEachRect
 
-struct MCRegionForEachRectContext
+struct OXTRegionForEachRectContext
 {
-	MCRegionForEachRectCallback callback;
+	OXTRegionForEachRectCallback callback;
 	void *context;
 };
 
-static inline MCRectangle MCMacRectToMCRect(const Rect &p_rect)
+static inline OXTRectangle OXTMacRectToOXTRect(const Rect &p_rect)
 {
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect.x = p_rect.left;
 	t_rect.y = p_rect.top;
 	t_rect.width = p_rect.right - p_rect.left;
@@ -237,16 +237,16 @@ static inline MCRectangle MCMacRectToMCRect(const Rect &p_rect)
 }
 
 /*
-static OSStatus MCRegionForEachRectQDCallback(UInt16 p_message, RgnHandle p_region, const Rect *p_rect, void *p_state)
+static OSStatus OXTRegionForEachRectQDCallback(UInt16 p_message, RgnHandle p_region, const Rect *p_rect, void *p_state)
 {
 	if (p_message != kQDRegionToRectsMsgParse)
 		return noErr;
 	
-	MCRegionForEachRectContext *t_context;
-	t_context = static_cast<MCRegionForEachRectContext*>(p_state);
+	OXTRegionForEachRectContext *t_context;
+	t_context = static_cast<OXTRegionForEachRectContext*>(p_state);
 	
-	MCRectangle t_rect;
-	t_rect = MCMacRectToMCRect(*p_rect);
+	OXTRectangle t_rect;
+	t_rect = OXTMacRectToOXTRect(*p_rect);
 	
 	if (t_context->callback(t_context->context, t_rect))
 		return noErr;
@@ -254,18 +254,18 @@ static OSStatus MCRegionForEachRectQDCallback(UInt16 p_message, RgnHandle p_regi
 		return abortErr;
 }
 
-bool MCRegionForEachRect(MCRegionRef region, MCRegionForEachRectCallback callback, void *context)
+bool OXTRegionForEachRect(OXTRegionRef region, OXTRegionForEachRectCallback callback, void *context)
 {
-	MCRegionForEachRectContext t_context;
+	OXTRegionForEachRectContext t_context;
 	t_context.callback = callback;
 	t_context.context = context;
 	
-	return noErr == QDRegionToRects((RgnHandle)region, kQDParseRegionFromTopLeft, MCRegionForEachRectQDCallback, &t_context);
+	return noErr == QDRegionToRects((RgnHandle)region, kQDParseRegionFromTopLeft, OXTRegionForEachRectQDCallback, &t_context);
 }
 */
 
-typedef bool (*MCRegionForEachRectCallback)(void *context, const MCRectangle& rect);
-bool MCRegionForEachRect(MCRegionRef region, MCRegionForEachRectCallback callback, void *context)
+typedef bool (*OXTRegionForEachRectCallback)(void *context, const OXTRectangle& rect);
+bool OXTRegionForEachRect(OXTRegionRef region, OXTRegionForEachRectCallback callback, void *context)
 {
 	// IM-2013-09-30: [[ FullscreenMode ]] Implement for mobile
 	

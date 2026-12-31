@@ -14,56 +14,56 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef MC_TRISTATE_H
-#define MC_TRISTATE_H
+#ifndef OXT_TRISTATE_H
+#define OXT_TRISTATE_H
 
 /* In a few places in the engine, a type is needed that can be true,
  * false, or somewhere between the two.  This is provided by the
- * MCTristate type.  The values in the MCTristateValue enumeration
- * shouldn't be used except to implement a switch over an MCTristate.
+ * OXTTristate type.  The values in the OXTTristateValue enumeration
+ * shouldn't be used except to implement a switch over an OXTTristate.
  *
- * Always use an MCTristate as a value (just like bool or int).
+ * Always use an OXTTristate as a value (just like bool or int).
  */
 
-enum MCTristateValue {
-    kMCTristateFalse = 0,
-    kMCTristateTrue = 1,
-    kMCTristateMixed = 2,
+enum OXTTristateValue {
+    kOXTTristateFalse = 0,
+    kOXTTristateTrue = 1,
+    kOXTTristateMixed = 2,
 };
 
-class MCTristate {
+class OXTTristate {
  public:
-    MCTristate() : value(kMCTristateFalse) {}
+    OXTTristate() : value(kOXTTristateFalse) {}
 
-    MCTristate(const MCTristate& t) : value (t.value) {}
+    OXTTristate(const OXTTristate& t) : value (t.value) {}
 
-    MCTristate(MCTristateValue v) : value(v) {}
+    OXTTristate(OXTTristateValue v) : value(v) {}
 
-    MCTristate(bool b) : value(b ? kMCTristateTrue : kMCTristateFalse) {}
+    OXTTristate(bool b) : value(b ? kOXTTristateTrue : kOXTTristateFalse) {}
 
-    bool isFalse() const { return value == kMCTristateFalse; }
+    bool isFalse() const { return value == kOXTTristateFalse; }
 
-    bool isMixed() const { return value == kMCTristateMixed; }
+    bool isMixed() const { return value == kOXTTristateMixed; }
 
-    bool isTrue() const { return value == kMCTristateTrue; }
+    bool isTrue() const { return value == kOXTTristateTrue; }
 
-    bool operator==(const MCTristate& t) const
+    bool operator==(const OXTTristate& t) const
     {
         return value == t.value;
     }
 
-    bool operator!=(const MCTristate& t) const
+    bool operator!=(const OXTTristate& t) const
     {
         return !operator==(t);
     }
 
-    MCTristate& operator=(const MCTristate& t)
+    OXTTristate& operator=(const OXTTristate& t)
     {
         value = t.value;
         return *this;
     }
 
-    MCTristateValue value;
+    OXTTristateValue value;
 };
 
-#endif /* !MC_TRISTATE_H */
+#endif /* !OXT_TRISTATE_H */

@@ -22,77 +22,77 @@
 #include <limits>
 #include <type_traits>
 
-typedef MCAutoValueRefBase<MCForeignValueRef> MCAutoForeignValueRef;
+typedef OXTAutoValueRefBase<OXTForeignValueRef> OXTAutoForeignValueRef;
 
 template<typename T>
-void check_creation(MCTypeInfoRef p_type_info, T p_value)
+void check_creation(OXTTypeInfoRef p_type_info, T p_value)
 {
-    MCAutoForeignValueRef t_boxed_value;
-    EXPECT_TRUE(MCForeignValueCreate(p_type_info, &p_value, &t_boxed_value));
-    EXPECT_EQ(*static_cast<T *>(MCForeignValueGetContentsPtr(*t_boxed_value)), p_value);
+    OXTAutoForeignValueRef t_boxed_value;
+    EXPECT_TRUE(OXTForeignValueCreate(p_type_info, &p_value, &t_boxed_value));
+    EXPECT_EQ(*static_cast<T *>(OXTForeignValueGetContentsPtr(*t_boxed_value)), p_value);
 }
 
 template<typename T>
-void check_equality(MCTypeInfoRef p_type_info, T p_left, T p_right, bool p_expected)
+void check_equality(OXTTypeInfoRef p_type_info, T p_left, T p_right, bool p_expected)
 {
-    MCAutoForeignValueRef t_left_box, t_right_box;
-    EXPECT_TRUE(MCForeignValueCreate(p_type_info, &p_left, &t_left_box));
-    EXPECT_TRUE(MCForeignValueCreate(p_type_info, &p_right, &t_right_box));
-    EXPECT_EQ(MCValueIsEqualTo(*t_left_box, *t_right_box), p_expected);
+    OXTAutoForeignValueRef t_left_box, t_right_box;
+    EXPECT_TRUE(OXTForeignValueCreate(p_type_info, &p_left, &t_left_box));
+    EXPECT_TRUE(OXTForeignValueCreate(p_type_info, &p_right, &t_right_box));
+    EXPECT_EQ(OXTValueIsEqualTo(*t_left_box, *t_right_box), p_expected);
 }
 
 template<typename T, typename U = T>
-void check_hash(MCTypeInfoRef p_type_info, T p_value, hash_t (*p_hash_func)(U p_value))
+void check_hash(OXTTypeInfoRef p_type_info, T p_value, hash_t (*p_hash_func)(U p_value))
 {
-    MCAutoForeignValueRef t_boxed_value;
-    EXPECT_TRUE(MCForeignValueCreate(p_type_info, &p_value, &t_boxed_value));
-    EXPECT_EQ(MCValueHash(*t_boxed_value), p_hash_func(p_value));
+    OXTAutoForeignValueRef t_boxed_value;
+    EXPECT_TRUE(OXTForeignValueCreate(p_type_info, &p_value, &t_boxed_value));
+    EXPECT_EQ(OXTValueHash(*t_boxed_value), p_hash_func(p_value));
 }
 
 template<typename T>
-void check_describe(MCTypeInfoRef p_type_info, T p_value, const char *p_format_str)
+void check_describe(OXTTypeInfoRef p_type_info, T p_value, const char *p_format_str)
 {
     char t_format[256];
     sprintf(t_format, p_format_str, p_value);
-    MCAutoForeignValueRef t_boxed_value;
-    EXPECT_TRUE(MCForeignValueCreate(p_type_info, &p_value, &t_boxed_value));
-    MCAutoStringRef t_description;
-    EXPECT_TRUE(MCValueCopyDescription(*t_boxed_value, &t_description));
+    OXTAutoForeignValueRef t_boxed_value;
+    EXPECT_TRUE(OXTForeignValueCreate(p_type_info, &p_value, &t_boxed_value));
+    OXTAutoStringRef t_description;
+    EXPECT_TRUE(OXTValueCopyDescription(*t_boxed_value, &t_description));
     if (t_description.IsSet())
-        EXPECT_STREQ(MCStringGetCString(*t_description), t_format);
+        EXPECT_STREQ(OXTStringGetCString(*t_description), t_format);
 }
     
 template<typename T, typename U, typename W = T>
-void check_export(MCTypeInfoRef p_type_info, bool (*p_bridge)(W, U&), T p_value)
+void check_export(OXTTypeInfoRef p_type_info, bool (*p_bridge)(W, U&), T p_value)
 {
-    MCAutoValueRefBase<U> t_bridge_value;
+    OXTAutoValueRefBase<U> t_bridge_value;
     EXPECT_TRUE(p_bridge(p_value, &t_bridge_value));
-    MCAutoForeignValueRef t_boxed_value;
-    EXPECT_TRUE(MCForeignValueExport(p_type_info, *t_bridge_value, &t_boxed_value));
+    OXTAutoForeignValueRef t_boxed_value;
+    EXPECT_TRUE(OXTForeignValueExport(p_type_info, *t_bridge_value, &t_boxed_value));
     if (t_boxed_value.IsSet())
-        EXPECT_EQ(*static_cast<T *>(MCForeignValueGetContentsPtr(*t_boxed_value)), p_value);
+        EXPECT_EQ(*static_cast<T *>(OXTForeignValueGetContentsPtr(*t_boxed_value)), p_value);
 }
 
-void check_integral_export_overflow(MCTypeInfoRef p_type_info, MCTypeInfoRef p_err_type_info, int64_t p_value)
+void check_integral_export_overflow(OXTTypeInfoRef p_type_info, OXTTypeInfoRef p_err_type_info, int64_t p_value)
 {
-    MCAutoNumberRef t_bridge_value;
-    EXPECT_TRUE(MCNumberCreateWithReal(p_value, &t_bridge_value));
-    MCAutoForeignValueRef t_boxed_value;
-    EXPECT_FALSE(MCForeignValueExport(p_type_info, *t_bridge_value, &t_boxed_value));
+    OXTAutoNumberRef t_bridge_value;
+    EXPECT_TRUE(OXTNumberCreateWithReal(p_value, &t_bridge_value));
+    OXTAutoForeignValueRef t_boxed_value;
+    EXPECT_FALSE(OXTForeignValueExport(p_type_info, *t_bridge_value, &t_boxed_value));
     if (!t_boxed_value.IsSet())
     {
-        MCAutoErrorRef t_error;
-        EXPECT_TRUE(MCErrorCatch(&t_error));
-        EXPECT_EQ(MCValueGetTypeInfo(*t_error), p_err_type_info);
+        OXTAutoErrorRef t_error;
+        EXPECT_TRUE(OXTErrorCatch(&t_error));
+        EXPECT_EQ(OXTValueGetTypeInfo(*t_error), p_err_type_info);
     }
 }
 
 template<typename T, typename U, typename W = T>
-void check_export_raw(MCTypeInfoRef p_type_info, bool (*p_bridge)(W, U&), T p_value)
+void check_export_raw(OXTTypeInfoRef p_type_info, bool (*p_bridge)(W, U&), T p_value)
 {
-    MCAutoValueRefBase<U> t_bridge_value;
+    OXTAutoValueRefBase<U> t_bridge_value;
     EXPECT_TRUE(p_bridge(p_value, &t_bridge_value));
-    const MCForeignTypeDescriptor *t_desc = MCForeignTypeInfoGetDescriptor(p_type_info);
+    const OXTForeignTypeDescriptor *t_desc = OXTForeignTypeInfoGetDescriptor(p_type_info);
     EXPECT_TRUE(t_desc->doexport != nullptr);
     T t_exported_value;
     EXPECT_TRUE(t_desc->doexport(t_desc, *t_bridge_value, false, &t_exported_value));
@@ -100,55 +100,55 @@ void check_export_raw(MCTypeInfoRef p_type_info, bool (*p_bridge)(W, U&), T p_va
 }
 
 template<typename T>
-void check_integral_raw_export_overflow(MCTypeInfoRef p_type_info, MCTypeInfoRef p_err_type_info, int64_t p_value)
+void check_integral_raw_export_overflow(OXTTypeInfoRef p_type_info, OXTTypeInfoRef p_err_type_info, int64_t p_value)
 {
-    MCAutoNumberRef t_bridge_value;
-    EXPECT_TRUE(MCNumberCreateWithReal(p_value, &t_bridge_value));
-    const MCForeignTypeDescriptor *t_desc = MCForeignTypeInfoGetDescriptor(p_type_info);
+    OXTAutoNumberRef t_bridge_value;
+    EXPECT_TRUE(OXTNumberCreateWithReal(p_value, &t_bridge_value));
+    const OXTForeignTypeDescriptor *t_desc = OXTForeignTypeInfoGetDescriptor(p_type_info);
     EXPECT_TRUE(t_desc->doexport != nullptr);
-    MCAutoForeignValueRef t_boxed_value;
+    OXTAutoForeignValueRef t_boxed_value;
     T t_exported_value = 0;
     EXPECT_FALSE(t_desc->doexport(t_desc, *t_bridge_value, false, &t_exported_value));
     if (t_exported_value != 0)
     {
-        MCAutoErrorRef t_error;
-        EXPECT_TRUE(MCErrorCatch(&t_error));
-        EXPECT_EQ(MCValueGetTypeInfo(*t_error), p_err_type_info);
+        OXTAutoErrorRef t_error;
+        EXPECT_TRUE(OXTErrorCatch(&t_error));
+        EXPECT_EQ(OXTValueGetTypeInfo(*t_error), p_err_type_info);
     }
 }
 
 template<typename T, typename U, typename W = T>
-void check_import_raw(MCTypeInfoRef p_type_info, bool (*p_bridge)(W, U&), T p_value)
+void check_import_raw(OXTTypeInfoRef p_type_info, bool (*p_bridge)(W, U&), T p_value)
 {
-    MCAutoValueRefBase<U> t_bridge_value;
+    OXTAutoValueRefBase<U> t_bridge_value;
     EXPECT_TRUE(p_bridge(p_value, &t_bridge_value));
-    const MCForeignTypeDescriptor *t_desc = MCForeignTypeInfoGetDescriptor(p_type_info);
+    const OXTForeignTypeDescriptor *t_desc = OXTForeignTypeInfoGetDescriptor(p_type_info);
     EXPECT_TRUE(t_desc->doimport != nullptr);
-    MCAutoValueRef t_imported_value;
+    OXTAutoValueRef t_imported_value;
     EXPECT_TRUE(t_desc->doimport(t_desc, &p_value, false, &t_imported_value));
     if (t_imported_value.IsSet())
-        EXPECT_TRUE(MCValueIsEqualTo(*t_imported_value, *t_bridge_value));
+        EXPECT_TRUE(OXTValueIsEqualTo(*t_imported_value, *t_bridge_value));
 }
 
 template<typename T>
-void check_integral_raw_import_overflow(MCTypeInfoRef p_type_info, MCTypeInfoRef p_err_type_info, T p_value)
+void check_integral_raw_import_overflow(OXTTypeInfoRef p_type_info, OXTTypeInfoRef p_err_type_info, T p_value)
 {
-    const MCForeignTypeDescriptor *t_desc = MCForeignTypeInfoGetDescriptor(p_type_info);
+    const OXTForeignTypeDescriptor *t_desc = OXTForeignTypeInfoGetDescriptor(p_type_info);
     EXPECT_TRUE(t_desc->doimport != nullptr);
-    MCAutoValueRef t_imported_value;
+    OXTAutoValueRef t_imported_value;
     EXPECT_FALSE(t_desc->doimport(t_desc, &p_value, false, &t_imported_value));
     if (!t_imported_value.IsSet())
     {
-        MCAutoErrorRef t_error;
-        EXPECT_TRUE(MCErrorCatch(&t_error));
-        EXPECT_EQ(MCValueGetTypeInfo(*t_error), p_err_type_info);
+        OXTAutoErrorRef t_error;
+        EXPECT_TRUE(OXTErrorCatch(&t_error));
+        EXPECT_EQ(OXTValueGetTypeInfo(*t_error), p_err_type_info);
     }
 }
 
 /* Bool Type Tests */
 
 static void
-test_bool_type(MCTypeInfoRef p_type, const char *p_false, const char *p_true)
+test_bool_type(OXTTypeInfoRef p_type, const char *p_false, const char *p_true)
 {
     /* Check Copy */
     check_creation<bool>(p_type, false);
@@ -161,65 +161,65 @@ test_bool_type(MCTypeInfoRef p_type, const char *p_false, const char *p_true)
     check_equality<bool>(p_type, true, false, false);
 
     /* Check Hash */
-    check_hash<bool>(p_type, false, MCHashBool);
-    check_hash<bool>(p_type, true, MCHashBool);
+    check_hash<bool>(p_type, false, OXTHashBool);
+    check_hash<bool>(p_type, true, OXTHashBool);
 
     /* Check describe */
     check_describe<bool>(p_type, false,p_false);
     check_describe<bool>(p_type, true, p_true);
     
     /* Check export (via api) - from Boolean */
-    check_export<bool>(p_type, MCBooleanCreateWithBool, false);
-    check_export<bool>(p_type, MCBooleanCreateWithBool, true);
+    check_export<bool>(p_type, OXTBooleanCreateWithBool, false);
+    check_export<bool>(p_type, OXTBooleanCreateWithBool, true);
     
     /* Check export (direct) - from Boolean */
-    check_export_raw<bool>(p_type, MCBooleanCreateWithBool, false);
-    check_export_raw<bool>(p_type, MCBooleanCreateWithBool, true);
+    check_export_raw<bool>(p_type, OXTBooleanCreateWithBool, false);
+    check_export_raw<bool>(p_type, OXTBooleanCreateWithBool, true);
     
     /* Check import (direct) - to Boolean */
-    check_import_raw<bool>(p_type, MCBooleanCreateWithBool, false);
-    check_import_raw<bool>(p_type, MCBooleanCreateWithBool, true);
+    check_import_raw<bool>(p_type, OXTBooleanCreateWithBool, false);
+    check_import_raw<bool>(p_type, OXTBooleanCreateWithBool, true);
 }
 
 TEST(foreign, Bool)
 {
-    test_bool_type(kMCBoolTypeInfo, "<foreign bool false>", "<foreign bool true>");
+    test_bool_type(kOXTBoolTypeInfo, "<foreign bool false>", "<foreign bool true>");
 }
 
 TEST(foreign, CBool)
 {
-    test_bool_type(kMCCBoolTypeInfo, "<foreign c bool false>", "<foreign c bool true>");
+    test_bool_type(kOXTCBoolTypeInfo, "<foreign c bool false>", "<foreign c bool true>");
 }
 
 /* Pointer Type Tests */
 
 TEST(foreign, Pointer)
 {
-    const MCForeignTypeDescriptor *t_desc = MCForeignTypeInfoGetDescriptor(kMCPointerTypeInfo);
+    const OXTForeignTypeDescriptor *t_desc = OXTForeignTypeInfoGetDescriptor(kOXTPointerTypeInfo);
     
     /* Check Copy */
-    check_creation<void*>(kMCPointerTypeInfo, nullptr);
-    check_creation<void*>(kMCPointerTypeInfo, &kMCPointerTypeInfo);
+    check_creation<void*>(kOXTPointerTypeInfo, nullptr);
+    check_creation<void*>(kOXTPointerTypeInfo, &kOXTPointerTypeInfo);
 
     /* Check Equality */
-    check_equality<void*>(kMCPointerTypeInfo, nullptr, nullptr, true);
-    check_equality<void*>(kMCPointerTypeInfo, &kMCPointerTypeInfo, &kMCPointerTypeInfo, true);
-    check_equality<void*>(kMCPointerTypeInfo, nullptr, &kMCPointerTypeInfo, false);
-    check_equality<void*>(kMCPointerTypeInfo, &kMCPointerTypeInfo, nullptr, false);
+    check_equality<void*>(kOXTPointerTypeInfo, nullptr, nullptr, true);
+    check_equality<void*>(kOXTPointerTypeInfo, &kOXTPointerTypeInfo, &kOXTPointerTypeInfo, true);
+    check_equality<void*>(kOXTPointerTypeInfo, nullptr, &kOXTPointerTypeInfo, false);
+    check_equality<void*>(kOXTPointerTypeInfo, &kOXTPointerTypeInfo, nullptr, false);
 
     /* Check Hash */
-    check_hash<void*>(kMCPointerTypeInfo, nullptr, MCHashPointer);
-    check_hash<void*>(kMCPointerTypeInfo, &kMCPointerTypeInfo, MCHashPointer);
+    check_hash<void*>(kOXTPointerTypeInfo, nullptr, OXTHashPointer);
+    check_hash<void*>(kOXTPointerTypeInfo, &kOXTPointerTypeInfo, OXTHashPointer);
 
     /* Check describe */
-    check_describe<void*>(kMCPointerTypeInfo, nullptr, "<foreign pointer %p>");
-    check_describe<void*>(kMCPointerTypeInfo, &kMCPointerTypeInfo, "<foreign pointer %p>");
+    check_describe<void*>(kOXTPointerTypeInfo, nullptr, "<foreign pointer %p>");
+    check_describe<void*>(kOXTPointerTypeInfo, &kOXTPointerTypeInfo, "<foreign pointer %p>");
     
     /* Check initialize */
     ASSERT_NE(t_desc->initialize, nullptr);
     if (t_desc->initialize != nullptr)
     {
-        void *t_test = &kMCPointerTypeInfo;
+        void *t_test = &kOXTPointerTypeInfo;
         ASSERT_TRUE(t_desc->initialize(&t_test));
         ASSERT_EQ(t_test, nullptr);
     }
@@ -230,14 +230,14 @@ TEST(foreign, Pointer)
     {
         void *t_test_null = nullptr;
         ASSERT_FALSE(t_desc->defined(&t_test_null));
-        ASSERT_TRUE(t_desc->defined(&kMCPointerTypeInfo));
+        ASSERT_TRUE(t_desc->defined(&kOXTPointerTypeInfo));
     }
 }
 
 /* Real Type Tests */
 
 template<typename T, typename U, typename W = T>
-void test_numeric(MCTypeInfoRef p_type_info, T x, T y, hash_t (*p_hash)(W value), const char *p_format_str, bool (*p_bridge)(W value, U& r_bridged_value))
+void test_numeric(OXTTypeInfoRef p_type_info, T x, T y, hash_t (*p_hash)(W value), const char *p_format_str, bool (*p_bridge)(W value, U& r_bridged_value))
 {
     check_creation<T>(p_type_info, x);
     check_creation<T>(p_type_info, y);
@@ -271,20 +271,20 @@ void test_numeric(MCTypeInfoRef p_type_info, T x, T y, hash_t (*p_hash)(W value)
 
 TEST(foreign, Float)
 {
-    test_numeric<float, MCNumberRef, double>(kMCFloatTypeInfo, FLT_MIN, FLT_MAX, MCHashDouble, "<foreign float %g>", MCNumberCreateWithReal);
+    test_numeric<float, OXTNumberRef, double>(kOXTFloatTypeInfo, FLT_MIN, FLT_MAX, OXTHashDouble, "<foreign float %g>", OXTNumberCreateWithReal);
 }
 
 TEST(foreign, Double)
 {
-    test_numeric<double>(kMCDoubleTypeInfo, DBL_MIN, DBL_MAX, MCHashDouble, "<foreign double %lg>", MCNumberCreateWithReal);
+    test_numeric<double>(kOXTDoubleTypeInfo, DBL_MIN, DBL_MAX, OXTHashDouble, "<foreign double %lg>", OXTNumberCreateWithReal);
 }
 
 TEST(foreign, NaturalFloat)
 {
 #ifdef __32_BIT__
-    test_numeric<float>(kMCNaturalFloatTypeInfo, FLT_MIN, FLT_MAX, MCHashDouble, "<foreign natural float %lg>", MCNumberCreateWithReal);
+    test_numeric<float>(kOXTNaturalFloatTypeInfo, FLT_MIN, FLT_MAX, OXTHashDouble, "<foreign natural float %lg>", OXTNumberCreateWithReal);
 #else
-    test_numeric<double>(kMCNaturalFloatTypeInfo, DBL_MIN, DBL_MAX, MCHashDouble, "<foreign natural float %lg>", MCNumberCreateWithReal);
+    test_numeric<double>(kOXTNaturalFloatTypeInfo, DBL_MIN, DBL_MAX, OXTHashDouble, "<foreign natural float %lg>", OXTNumberCreateWithReal);
 #endif
 }
 
@@ -294,37 +294,37 @@ template<typename T>
 hash_t __hash_int(T p_value)
 {
     if (std::is_signed<T>::value)
-        return MCHashInt64(p_value);
-    return MCHashUInt64(p_value);
+        return OXTHashInt64(p_value);
+    return OXTHashUInt64(p_value);
 }
 
 template<typename T>
-bool __bridge_int(T p_value, MCNumberRef& r_number)
+bool __bridge_int(T p_value, OXTNumberRef& r_number)
 {
     if (sizeof(T) > sizeof(integer_t))
     {
-        return MCNumberCreateWithReal(p_value, r_number);
+        return OXTNumberCreateWithReal(p_value, r_number);
     }
 
     if (std::is_signed<T>::value)
     {
-        return MCNumberCreateWithInteger(p_value, r_number);
+        return OXTNumberCreateWithInteger(p_value, r_number);
     }
     
-    return MCNumberCreateWithUnsignedInteger(p_value, r_number);
+    return OXTNumberCreateWithUnsignedInteger(p_value, r_number);
 }
 
 #define TEST_INTEGRAL(name, type, format) \
     TEST(foreign, name) \
     { \
-        test_integral<type>(kMC##name##TypeInfo, "<foreign " format ">"); \
+        test_integral<type>(kOXT##name##TypeInfo, "<foreign " format ">"); \
     }
 
 #define INT_NUMBER_MIN -(1LL << std::numeric_limits<double>::digits)
 #define INT_NUMBER_MAX 1LL << std::numeric_limits<double>::digits
 
 template<typename T>
-void test_integral(MCTypeInfoRef p_type_info, const char *p_format)
+void test_integral(OXTTypeInfoRef p_type_info, const char *p_format)
 {
     bool t_check_export_overflow = false;
     bool t_check_import_min_overflow = false;
@@ -333,7 +333,7 @@ void test_integral(MCTypeInfoRef p_type_info, const char *p_format)
     int64_t t_min, t_max;
     
     // For C integer types of less than 64-bits in size, we can represent the
-    // whole range in MCNumberRefs. For 64-bit size integral types, we can only
+    // whole range in OXTNumberRefs. For 64-bit size integral types, we can only
     // represent the exact integer range of double. Thus we compute the minimum
     // and maximum values based on the type size and arity.
     if (sizeof(T) <= 4)
@@ -363,36 +363,36 @@ void test_integral(MCTypeInfoRef p_type_info, const char *p_format)
     }
     
     // Check all the base characteristics.
-    test_numeric<T, MCNumberRef>(p_type_info, t_min, t_max, __hash_int, p_format, __bridge_int);
+    test_numeric<T, OXTNumberRef>(p_type_info, t_min, t_max, __hash_int, p_format, __bridge_int);
     
     // If the minimum of the type is greater than the min integer number can
     // hold, then check exporting a smaller value throws an error.
     if (t_check_export_overflow)
     {
-        check_integral_export_overflow(p_type_info, kMCForeignExportErrorTypeInfo, int64_t(t_min) - 1);
-        check_integral_raw_export_overflow<T>(p_type_info, kMCForeignExportErrorTypeInfo, int64_t(t_min) - 1);
+        check_integral_export_overflow(p_type_info, kOXTForeignExportErrorTypeInfo, int64_t(t_min) - 1);
+        check_integral_raw_export_overflow<T>(p_type_info, kOXTForeignExportErrorTypeInfo, int64_t(t_min) - 1);
     }
     
     // If the maximum of the type is less than the max integer number can hold,
     // then check exporting a larger value throws an error.
     if (t_check_export_overflow)
     {
-        check_integral_export_overflow(p_type_info, kMCForeignExportErrorTypeInfo, int64_t(t_max) + 1);
-        check_integral_raw_export_overflow<T>(p_type_info, kMCForeignExportErrorTypeInfo, int64_t(t_max) + 1);
+        check_integral_export_overflow(p_type_info, kOXTForeignExportErrorTypeInfo, int64_t(t_max) + 1);
+        check_integral_raw_export_overflow<T>(p_type_info, kOXTForeignExportErrorTypeInfo, int64_t(t_max) + 1);
     }
     
     // If the minimum value of the type is less than the minimum integer number
     // can hold, check importing a smaller value throws an error.
     if (t_check_import_min_overflow)
     {
-        check_integral_raw_import_overflow<T>(p_type_info, kMCForeignImportErrorTypeInfo, t_min - 1);
+        check_integral_raw_import_overflow<T>(p_type_info, kOXTForeignImportErrorTypeInfo, t_min - 1);
     }
     
     // If the maximum value of the type is greater than the maximum integer
     // number can hold, check importing a larger value throws an error.
     if (t_check_import_max_overflow)
     {
-        check_integral_raw_import_overflow<T>(p_type_info, kMCForeignImportErrorTypeInfo, t_max + 1);
+        check_integral_raw_import_overflow<T>(p_type_info, kOXTForeignImportErrorTypeInfo, t_max + 1);
     }
 }
 

@@ -57,7 +57,7 @@ class TheSystemsNumbers(unittest.TestCase):
     def test_what_is_looked_for(self):
         for line in ('#define CGFloat float', '# define CGFloat double', 'typedef float CGFloat;'):
             self.assertRegex(line, ANOTHER)
-        for line in ('CGFloat t_width;', 'typedef float MCGFloat;', '#define CGFloatMin 1', 'typedef CGFloat Other;'):
+        for line in ('CGFloat t_width;', 'typedef float OXTGFloat;', '#define CGFloatMin 1', 'typedef CGFloat Other;'):
             self.assertNotRegex(line, ANOTHER)
 
 

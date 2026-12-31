@@ -49,48 +49,48 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // What the pointer has hold of. This stays bound to a control that a handler deletes, until the
 // button comes up
-static MCControlHandle s_held;
+static OXTControlHandle s_held;
 
 // Where the pointer is on the card of that, or was as the button came up
-static MCPoint s_pointer;
+static OXTPoint s_pointer;
 
-void MCControlDragStart(MCControl *p_control)
+void OXTControlDragStart(OXTControl *p_control)
 {
 	s_held = p_control;
-	MCControlGetHost()->HoldPointer(p_control->getcard(), p_control);
+	OXTControlGetHost()->HoldPointer(p_control->getcard(), p_control);
 	p_control->setstate(True, CS_MFOCUSED);
 }
 
-bool MCControlDragIsOn(void)
+bool OXTControlDragIsOn(void)
 {
 	return s_held.IsBound();
 }
 
-void MCControlDragSetPointer(MCCard *p_card, int2 p_x, int2 p_y)
+void OXTControlDragSetPointer(OXTCard *p_card, int2 p_x, int2 p_y)
 {
 	if (s_held.IsValid() && s_held->getcard() == p_card)
-		s_pointer = MCPointMake(p_x, p_y);
+		s_pointer = OXTPointMake(p_x, p_y);
 }
 
-MCPoint MCControlDragGetPointer(void)
+OXTPoint OXTControlDragGetPointer(void)
 {
 	return s_pointer;
 }
 
-void MCControlDragPause(int2 p_x, int2 p_y)
+void OXTControlDragPause(int2 p_x, int2 p_y)
 {
-	s_pointer = MCPointMake(p_x, p_y);
+	s_pointer = OXTPointMake(p_x, p_y);
 	if (s_held.IsValid())
 		s_held->setstate(False, CS_MOVE);
 }
 
-void MCControlDragCopy(const MCControlHandle& p_copy)
+void OXTControlDragCopy(const OXTControlHandle& p_copy)
 {
 	// (A handler of what this sends may delete any of them, or wait until the button is up)
-	if (p_copy.IsValid() && MCControlDragIsOn())
+	if (p_copy.IsValid() && OXTControlDragIsOn())
 		p_copy->mfocustake(p_copy);
 
-	bool t_is_on = MCControlDragIsOn();
+	bool t_is_on = OXTControlDragIsOn();
 	if (s_held.IsValid())
 		s_held->setstate(False, CS_MFOCUSED);
 	s_held = nullptr;
@@ -105,14 +105,14 @@ void MCControlDragCopy(const MCControlHandle& p_copy)
 	}
 }
 
-MCControlHandle MCControlDragEnd(void)
+OXTControlHandle OXTControlDragEnd(void)
 {
-	MCControlHandle t_held = s_held;
+	OXTControlHandle t_held = s_held;
 	s_held = nullptr;
 	return t_held;
 }
 
-void MCControlDragFinish(const MCControlHandle& p_control, bool p_send_mouse_up, bool p_release)
+void OXTControlDragFinish(const OXTControlHandle& p_control, bool p_send_mouse_up, bool p_release)
 {
 	// (A handler may have closed it, or the pointer has taken hold of it again)
 	if (!p_control.IsValid() || !p_control->getopened() || s_held.IsBoundTo(p_control))
@@ -120,23 +120,23 @@ void MCControlDragFinish(const MCControlHandle& p_control, bool p_send_mouse_up,
 	// (It does not move while copies are made of it, but gets the mouseUp then)
 	if (p_control->getstate(CS_MOVE | CS_SIZE | CS_CREATE) ||
 	        (p_send_mouse_up && p_control->getstate(CS_MFOCUSED)))
-		MCKeptControl(p_control)->letgo(p_send_mouse_up, p_release);
+		OXTKeptControl(p_control)->letgo(p_send_mouse_up, p_release);
 }
 
-void MCControlDragLetGo(uint2 p_which, bool p_release)
+void OXTControlDragLetGo(uint2 p_which, bool p_release)
 {
 	if (p_which == Button1)
-		MCControlDragFinish(MCControlDragEnd(), true, p_release);
+		OXTControlDragFinish(OXTControlDragEnd(), true, p_release);
 }
 
-MCControlDragByScript::MCControlDragByScript(void)
+OXTControlDragByScript::OXTControlDragByScript(void)
 {
 	m_held = s_held;
 	m_pointer = s_pointer;
 	s_held = nullptr;
 }
 
-MCControlDragByScript::~MCControlDragByScript(void)
+OXTControlDragByScript::~OXTControlDragByScript(void)
 {
 	s_held = m_held;
 	s_pointer = m_pointer;
@@ -144,14 +144,14 @@ MCControlDragByScript::~MCControlDragByScript(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCControl::continuesize(int2 x, int2 y)
+void OXTControl::continuesize(int2 x, int2 y)
 {
-	MCRectangle newrect = rect;
+	OXTRectangle newrect = rect;
 	if (state & CS_SIZEL)
 	{
 		int2 rx = newrect.x + newrect.width;
 		newrect.x = x - xoffset;
-		MCU_snap(newrect.x);
+		OXTU_snap(newrect.x);
 		if (newrect.x > rx)
 			newrect.x = rx;
 		newrect.width = rx - newrect.x;
@@ -160,7 +160,7 @@ void MCControl::continuesize(int2 x, int2 y)
 		if (state & CS_SIZER)
 		{
 			int2 rx = x + xoffset;
-			MCU_snap(rx);
+			OXTU_snap(rx);
 			if (rx - newrect.x < 0)
 				newrect.width = 0;
 			else
@@ -170,7 +170,7 @@ void MCControl::continuesize(int2 x, int2 y)
 	{
 		int2 ly = newrect.y + newrect.height;
 		newrect.y = y - yoffset;
-		MCU_snap(newrect.y);
+		OXTU_snap(newrect.y);
 		if (newrect.y > ly)
 			newrect.y = ly;
 		newrect.height = ly - newrect.y;
@@ -179,13 +179,13 @@ void MCControl::continuesize(int2 x, int2 y)
 		if (state & CS_SIZEB)
 		{
 			int2 ly = y + yoffset;
-			MCU_snap(ly);
+			OXTU_snap(ly);
 			if (ly - newrect.y < 0)
 				newrect.height = 0;
 			else
 				newrect.height = ly - newrect.y;
 		}
-	if (MCInputGetModifiers() & MS_SHIFT)
+	if (OXTInputGetModifiers() & MS_SHIFT)
 	{
 		double newaspect, newwidth;
         newwidth = newrect.width != 0 ? (double)newrect.width : 1;
@@ -208,7 +208,7 @@ void MCControl::continuesize(int2 x, int2 y)
 			newrect.width = t_newwidth;
 		}
 	}
-	else if (MCInputGetModifiers() & MS_MOD1)
+	else if (OXTInputGetModifiers() & MS_MOD1)
 	{
 		if (newrect.height > newrect.width)
 		{
@@ -251,7 +251,7 @@ void MCControl::continuesize(int2 x, int2 y)
 			state |= CS_SIZEB;
 			flipv();
 		}
-	if (MCInterfacePaintToolSettings() . centered)
+	if (OXTInterfacePaintToolSettings() . centered)
 	{
 		// OXT-Beyond: the same sums in whole numbers with a sign. A handle
 		// dragged past the middle in one move (a fast drag across a small
@@ -295,19 +295,19 @@ void MCControl::continuesize(int2 x, int2 y)
 
 #define SIZE_HANDLE_HIT_TOLERANCE 1
 
-uint2 MCControl::sizehandles(int2 px, int2 py)
+uint2 OXTControl::sizehandles(int2 px, int2 py)
 {
 	uint2 newstate = 0;
 	if (!(flags & F_LOCK_LOCATION))
 	{
-		MCRectangle rects[8];
+		OXTRectangle rects[8];
 		sizerects(rect, rects);
 		int2 i;
 		for (i = 7 ; i >= 0 ; i--)
         {
             // Be more forgiving about handle hit detection
-            rects[i] = MCU_reduce_rect(rects[i], -SIZE_HANDLE_HIT_TOLERANCE);
-			if (MCU_point_in_rect(rects[i], px, py))
+            rects[i] = OXTU_reduce_rect(rects[i], -SIZE_HANDLE_HIT_TOLERANCE);
+			if (OXTU_point_in_rect(rects[i], px, py))
 			{
 				if (i < 3)
 				{
@@ -338,14 +338,14 @@ uint2 MCControl::sizehandles(int2 px, int2 py)
 	return newstate;
 }
 
-void MCControl::start(Boolean canclone)
+void OXTControl::start(Boolean canclone)
 {
 	// A handler of the messages may delete the control
-	MCObjectKeeper t_keeper(this);
-	if (message_with_valueref_args(MCM_mouse_down, MCSTR("1")) == ES_NORMAL && !MCExitToTop::IsAsked())
+	OXTObjectKeeper t_keeper(this);
+	if (message_with_valueref_args(OXTM_mouse_down, OXTSTR("1")) == ES_NORMAL && !OXTExitToTop::IsAsked())
 		return;
-	MCExitToTop::SetAsked(false);
-	MCControlGetHost()->SetKeyFocus(getstack(), nil);
+	OXTExitToTop::SetAsked(false);
+	OXTControlGetHost()->SetKeyFocus(getstack(), nil);
 	kunfocus();
 	
 	// (A handler has ungrouped it, and what was in it is selected now)
@@ -355,24 +355,24 @@ void MCControl::start(Boolean canclone)
 	state |= sizehandles(mx, my);
 	if (!(state & CS_SELECTED))
 	{
-		if (MCInputGetModifiers() & MS_SHIFT)
-			MCSelectedObjectsAdd(this);
+		if (OXTInputGetModifiers() & MS_SHIFT)
+			OXTSelectedObjectsAdd(this);
 		else
-			MCSelectedObjectsReplace(this);
+			OXTSelectedObjectsReplace(this);
 	}
 	else
 	{
-		if (MCInputGetModifiers() & MS_SHIFT && sizehandles(mx, my) == 0)
+		if (OXTInputGetModifiers() & MS_SHIFT && sizehandles(mx, my) == 0)
 		{
-			MCSelectedObjectsRemove(this);
+			OXTSelectedObjectsRemove(this);
 			return;
 		}
 		else
 		{
-			MCSelectedObjectsBringToFront(this);
+			OXTSelectedObjectsBringToFront(this);
 		}
 	}
-	if (MCInputGetButtons() == 0)
+	if (OXTInputGetButtons() == 0)
 	{
 		state &= ~(CS_MOVE | CS_SIZE | CS_CREATE);
 	}
@@ -384,38 +384,38 @@ void MCControl::start(Boolean canclone)
 			{
 				state |= CS_MOVE;
 				Boolean hascontrol = IsMacLF()
-				                     ? (MCInputGetModifiers() & MS_MOD1) != 0
-				                     : (MCInputGetModifiers() & MS_CONTROL) != 0;
+				                     ? (OXTInputGetModifiers() & MS_MOD1) != 0
+				                     : (OXTInputGetModifiers() & MS_CONTROL) != 0;
 				Boolean noshift = IsMacLF()
-				                  ? !(MCInputGetModifiers() & (MS_SHIFT | MS_CONTROL))
-				                  : !(MCInputGetModifiers() & (MS_SHIFT | MS_MOD1));
-				MCSelectedObjectsStartMove(mx, my, canclone && hascontrol
+				                  ? !(OXTInputGetModifiers() & (MS_SHIFT | MS_CONTROL))
+				                  : !(OXTInputGetModifiers() & (MS_SHIFT | MS_MOD1));
+				OXTSelectedObjectsStartMove(mx, my, canclone && hascontrol
 				                           && noshift && !(state & CS_SIZE));
 			}
 			else
 			{
 				Ustruct *us = new (nothrow) Ustruct(UT_SIZE);
 				us->ud.rect = rect;
-				MCUndoForget();
-				MCUndoSave(this, us);
+				OXTUndoForget();
+				OXTUndoSave(this, us);
 				aspect = rect . height / (double)rect . width;
 			}
 		}
 
 		// A handler of what this has sent may have taken the pointer away from the control: it has
 		// clicked it, or put it into a group. (Or it has left the card, or ended this already)
-		if (opened && state & (CS_MOVE | CS_SIZE | CS_CREATE) && MCInputGetButtons() != 0)
-			MCControlDragStart(this);
+		if (opened && state & (CS_MOVE | CS_SIZE | CS_CREATE) && OXTInputGetButtons() != 0)
+			OXTControlDragStart(this);
 	}
 	
 	// MM-2012-11-06: [[ Property Listener ]]
 	if (state & CS_SIZE)
-		signallistenerswithmessage(kMCPropertyChangedMessageTypeResizeControlStarted);
+		signallistenerswithmessage(kOXTPropertyChangedMessageTypeResizeControlStarted);
 }
 
 // MW-2010-10-15: [[ Bug 9055 ]] 'end' is invoked in cases where we don't want to send
 //   mouseUp, the new parameter controls this (default 'true').
-void MCControl::end(bool p_send_mouse_up, bool p_release)
+void OXTControl::end(bool p_send_mouse_up, bool p_release)
 {
 	// OXT-Beyond: a graphic resized by hand keeps room for its line. A
 	// horizontal or vertical line's rect is as thick as its stroke, and a
@@ -430,10 +430,10 @@ void MCControl::end(bool p_send_mouse_up, bool p_release)
 	// past the other side), and so is setting the rect from a script.
 	if ((state & CS_SIZE) != 0)
 	{
-		MCRectangle t_min;
+		OXTRectangle t_min;
 		if (getminresize(t_min))
 		{
-			MCRectangle t_rect = rect;
+			OXTRectangle t_rect = rect;
 			if ((state & (CS_SIZET | CS_SIZEB)) != 0 && t_rect.height < t_min.height)
 			{
 				t_rect.y -= (t_min.height - t_rect.height) / 2;
@@ -444,7 +444,7 @@ void MCControl::end(bool p_send_mouse_up, bool p_release)
 				t_rect.x -= (t_min.width - t_rect.width) / 2;
 				t_rect.width = t_min.width;
 			}
-			if (!MCU_equal_rect(t_rect, rect))
+			if (!OXTU_equal_rect(t_rect, rect))
 			{
 				layer_setrect(t_rect, true);
 				resizeparent();
@@ -456,13 +456,13 @@ void MCControl::end(bool p_send_mouse_up, bool p_release)
 	state &= ~(CS_MOVE | CS_SIZE | CS_CREATE);
 	if (oldstate & CS_MOVE)
 	{
-		if (MCSelectedObjectsEndMove())
-			message(MCM_move_control);
+		if (OXTSelectedObjectsEndMove())
+			message(OXTM_move_control);
 	}
 	else if (oldstate & CS_CREATE)
 		newmessage();
 	else if (oldstate & CS_SIZE)
-		message(MCM_resize_control);
+		message(OXTM_resize_control);
 
 	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 	layer_redrawall();
@@ -470,35 +470,35 @@ void MCControl::end(bool p_send_mouse_up, bool p_release)
 	if (p_send_mouse_up)
     {
 		if (p_release)
-            message_with_valueref_args(MCM_mouse_release, MCSTR("1"));
+            message_with_valueref_args(OXTM_mouse_release, OXTSTR("1"));
         else
-            message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
+            message_with_valueref_args(OXTM_mouse_up, OXTSTR("1"));
     }
 	
 	// MM-2012-11-06: [[ Property Listener ]]
 	if (oldstate & CS_SIZE)
-		signallistenerswithmessage(kMCPropertyChangedMessageTypeResizeControlEnded);
+		signallistenerswithmessage(kOXTPropertyChangedMessageTypeResizeControlEnded);
 }
 
 // The release has gone to something else: a handler has chosen another tool, or taken the
 // pointer away from the control
-void MCControl::letgo(bool p_send_mouse_up, bool p_release)
+void OXTControl::letgo(bool p_send_mouse_up, bool p_release)
 {
 	state &= ~CS_MFOCUSED;
 	end(p_send_mouse_up, p_release);
 }
 
-void MCControl::create(int2 x, int2 y)
+void OXTControl::create(int2 x, int2 y)
 {
-	MCU_snap(x);
-	MCU_snap(y);
-	MCRectangle trect;
+	OXTU_snap(x);
+	OXTU_snap(y);
+	OXTRectangle trect;
 	trect.x = x;
 	trect.y = y;
-	trect.width = trect.height = MCminsize;
+	trect.width = trect.height = OXTminsize;
 	setrect(trect);
-	mx = x + MCminsize - 1;
-	my = y + MCminsize - 1;
+	mx = x + OXTminsize - 1;
+	my = y + OXTminsize - 1;
 	state |= CS_MFOCUSED | CS_CREATE;
 	start(False);
 	mfocus(x, y);

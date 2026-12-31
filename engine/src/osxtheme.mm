@@ -45,14 +45,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // Where the parts of a control are, HITheme says. (It draws no more than the small arrows)
 
-static HIRect MCMacThemeGetHIRect(const MCRectangle& p_rect)
+static HIRect OXTMacThemeGetHIRect(const OXTRectangle& p_rect)
 {
 	return CGRectMake(p_rect . x, p_rect . y, p_rect . width, p_rect . height);
 }
 
-static MCRectangle MCMacThemeGetRectangle(const HIRect& p_rect)
+static OXTRectangle OXTMacThemeGetRectangle(const HIRect& p_rect)
 {
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect . x = p_rect . origin . x;
 	t_rect . y = p_rect . origin . y;
 	t_rect . width = p_rect . size . width;
@@ -61,24 +61,24 @@ static MCRectangle MCMacThemeGetRectangle(const HIRect& p_rect)
 }
 
 // How far a scrollbar, a slider or a progress bar has gone
-static MCThemeMacTrack MCMacThemeGetTrack(const MCWidgetInfo& p_info, const MCRectangle& p_rect)
+static OXTThemeMacTrack OXTMacThemeGetTrack(const OXTWidgetInfo& p_info, const OXTRectangle& p_rect)
 {
-	const MCWidgetScrollBarInfo& t_values = *(const MCWidgetScrollBarInfo *)p_info . data;
+	const OXTWidgetScrollBarInfo& t_values = *(const OXTWidgetScrollBarInfo *)p_info . data;
 	if (p_info . type == WTHEME_TYPE_SLIDER || p_info . type == WTHEME_TYPE_PROGRESSBAR)
-		return MCThemeMacSliderGetTrack(p_rect, t_values);
-	return MCThemeMacScrollbarGetTrack(p_rect, t_values);
+		return OXTThemeMacSliderGetTrack(p_rect, t_values);
+	return OXTThemeMacScrollbarGetTrack(p_rect, t_values);
 }
 
 // And the same as HITheme wants it described
-static HIThemeTrackDrawInfo MCMacThemeGetTrackInfo(const MCWidgetInfo& p_info, const MCRectangle& p_rect)
+static HIThemeTrackDrawInfo OXTMacThemeGetTrackInfo(const OXTWidgetInfo& p_info, const OXTRectangle& p_rect)
 {
 	bool t_lying;
 	t_lying = p_rect . width > p_rect . height;
-	MCThemeMacTrack t_track;
-	t_track = MCMacThemeGetTrack(p_info, p_rect);
+	OXTThemeMacTrack t_track;
+	t_track = OXTMacThemeGetTrack(p_info, p_rect);
 
 	HIThemeTrackDrawInfo t_info = {};
-	t_info . bounds = MCMacThemeGetHIRect(p_rect);
+	t_info . bounds = OXTMacThemeGetHIRect(p_rect);
 	t_info . max = t_track . length;
 	t_info . value = t_track . value;
 	t_info . attributes = kThemeTrackShowThumb;
@@ -89,7 +89,7 @@ static HIThemeTrackDrawInfo MCMacThemeGetTrackInfo(const MCWidgetInfo& p_info, c
 	//   as such.
 	if ((p_info . state & WTHEME_STATE_DISABLED) != 0)
 		t_info . enableState = kThemeTrackDisabled;
-	else if (MCUIDC::isapplicationactive())
+	else if (OXTUIDC::isapplicationactive())
 		t_info . enableState = kThemeTrackActive;
 	else
 		t_info . enableState = kThemeTrackInactive;
@@ -121,18 +121,18 @@ static HIThemeTrackDrawInfo MCMacThemeGetTrackInfo(const MCWidgetInfo& p_info, c
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCNativeTheme::load()
+Boolean OXTNativeTheme::load()
 {	
 	return True;
 }
 
 // (All of them)
-Boolean MCNativeTheme::iswidgetsupported(Widget_Type w)
+Boolean OXTNativeTheme::iswidgetsupported(Widget_Type w)
 {
 	return True;
 }
 
-int4 MCNativeTheme::getmetric(Widget_Metric wmetric)
+int4 OXTNativeTheme::getmetric(Widget_Metric wmetric)
 {
 	switch (wmetric)
 	{
@@ -152,27 +152,27 @@ int4 MCNativeTheme::getmetric(Widget_Metric wmetric)
 	}
 }
 
-Boolean MCNativeTheme::getthemepropbool(Widget_ThemeProps themeprop)
+Boolean OXTNativeTheme::getthemepropbool(Widget_ThemeProps themeprop)
 {
 	return themeprop == WTHEME_PROP_DRAWTABPANEFIRST ||
 		themeprop == WTHEME_PROP_TABSELECTONMOUSEUP ||
 		themeprop == WTHEME_PROP_TABBUTTONSOVERLAPPANE;
 }
 
-uint2 MCNativeTheme::getthemeid()
+uint2 OXTNativeTheme::getthemeid()
 {
 	return LF_NATIVEMAC;
 }
 
-uint2 MCNativeTheme::getthemefamilyid()
+uint2 OXTNativeTheme::getthemefamilyid()
 {
 	return LF_MAC;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNativeTheme::getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetric, const MCRectangle &srect,
-                                  MCRectangle &drect)
+void OXTNativeTheme::getwidgetrect(const OXTWidgetInfo &winfo, Widget_Metric wmetric, const OXTRectangle &srect,
+                                  OXTRectangle &drect)
 {
 	switch (winfo . type)
 	{
@@ -183,7 +183,7 @@ void MCNativeTheme::getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetr
 		if (wmetric == WTHEME_METRIC_PARTSIZE && winfo . part == WTHEME_PART_THUMB && winfo . datatype == WTHEME_DATA_SCROLLBAR)
 		{
 			HIThemeTrackDrawInfo t_info;
-			t_info = MCMacThemeGetTrackInfo(winfo, srect);
+			t_info = OXTMacThemeGetTrackInfo(winfo, srect);
 			HIShapeRef t_shape;
 			t_shape = NULL;
 			if (HIThemeGetTrackThumbShape(&t_info, &t_shape) == noErr && t_shape != NULL)
@@ -191,7 +191,7 @@ void MCNativeTheme::getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetr
 				HIRect t_thumb;
 				HIShapeGetBounds(t_shape, &t_thumb);
 				CFRelease(t_shape);
-				drect = MCMacThemeGetRectangle(t_thumb);
+				drect = OXTMacThemeGetRectangle(t_thumb);
 			}
 		}
 		break;
@@ -206,12 +206,12 @@ void MCNativeTheme::getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetr
 			t_info . value = kThemeButtonOff;
 			t_info . adornment = kThemeAdornmentNone;
 			HIRect t_rect, t_box;
-			t_rect = MCMacThemeGetHIRect(srect);
+			t_rect = OXTMacThemeGetHIRect(srect);
 			t_box = t_rect;
 			HIThemeGetButtonBackgroundBounds(&t_rect, &t_info, &t_box);
 			drect = srect;
 			drect . height = t_box . size . height - 1;
-			drect = MCU_reduce_rect(drect, 2);
+			drect = OXTU_reduce_rect(drect, 2);
 			drect . width -= 18;
 		}
 		break;
@@ -225,9 +225,9 @@ void MCNativeTheme::getwidgetrect(const MCWidgetInfo &winfo, Widget_Metric wmetr
 	}
 }
 
-Boolean MCNativeTheme::drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCRectangle &drect)
+Boolean OXTNativeTheme::drawwidget(OXTDC *dc, const OXTWidgetInfo &winfo, const OXTRectangle &drect)
 {
-	MCThemeDrawInfo t_info = {};
+	OXTThemeDrawInfo t_info = {};
 	t_info . dest = drect;
 	t_info . bounds = drect;
 	t_info . type = winfo . type;
@@ -255,13 +255,13 @@ Boolean MCNativeTheme::drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCR
 		// MM-2012-11-18: [[ Bug 11456 ]] The height in the dest rect is based on font size.
 		//   However, on OS X, tab buttons are always 22 pixels high, irrespective of font size. Was causing clipping with small font sizes.
 		t_info . dest . height = 22;
-		t_info . bounds . height = MCU_min(drect . height, 22);
+		t_info . bounds . height = OXTU_min(drect . height, 22);
 		dc -> drawtheme(THEME_DRAW_TYPE_TAB, &t_info);
 		break;
 
 	// OXT-Beyond: a scrollbar with nothing to scroll is not skipped here any
 	// more. The scrollbars of fields and groups are skipped before they get
-	// here (MCScrollbar::draw), and a scrollbar control is drawn as its track
+	// here (OXTScrollbar::draw), and a scrollbar control is drawn as its track
 	// (THEME_DRAW_TYPE_SCROLLBAR), as on Windows and Linux.
 	case WTHEME_TYPE_SLIDER:
 	case WTHEME_TYPE_SCROLLBAR:
@@ -269,7 +269,7 @@ Boolean MCNativeTheme::drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCR
 	case WTHEME_TYPE_PROGRESSBAR:
 		if (winfo . datatype != WTHEME_DATA_SCROLLBAR)
 			break;
-		t_info . track = MCMacThemeGetTrack(winfo, drect);
+		t_info . track = OXTMacThemeGetTrack(winfo, drect);
 		dc -> drawtheme(winfo . type == WTHEME_TYPE_SLIDER ? THEME_DRAW_TYPE_SLIDER :
 						winfo . type == WTHEME_TYPE_PROGRESSBAR ? THEME_DRAW_TYPE_PROGRESS : THEME_DRAW_TYPE_SCROLLBAR, &t_info);
 		break;
@@ -287,10 +287,10 @@ Boolean MCNativeTheme::drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCR
 		if (winfo . datatype == WTHEME_DATA_RECT)
 		{
 			// The box is below the label
-			const MCRectangle *t_label;
-			t_label = (const MCRectangle *)winfo . data;
+			const OXTRectangle *t_label;
+			t_label = (const OXTRectangle *)winfo . data;
 			t_info . bounds . y = t_label -> y + t_label -> height + 2;
-			t_info . bounds . height = MCU_max(drect . y + drect . height - t_info . bounds . y, 0);
+			t_info . bounds . height = OXTU_max(drect . y + drect . height - t_info . bounds . y, 0);
 		}
 		dc -> drawtheme(THEME_DRAW_TYPE_GROUP, &t_info);
 		break;
@@ -306,24 +306,24 @@ Boolean MCNativeTheme::drawwidget(MCDC *dc, const MCWidgetInfo &winfo, const MCR
 // at the start. (Its header does not have them)
 enum
 {
-	kMCMacThemePartEndArrowToStart = 28,
-	kMCMacThemePartStartArrowToEnd = 29,
+	kOXTMacThemePartEndArrowToStart = 28,
+	kOXTMacThemePartStartArrowToEnd = 29,
 };
 
-Widget_Part MCNativeTheme::hittest(const MCWidgetInfo &winfo, int2 mx, int2 my, const MCRectangle &drect)
+Widget_Part OXTNativeTheme::hittest(const OXTWidgetInfo &winfo, int2 mx, int2 my, const OXTRectangle &drect)
 {
 	bool t_has_arrows;
 	t_has_arrows = winfo . type == WTHEME_TYPE_SCROLLBAR || winfo . type == WTHEME_TYPE_SMALLSCROLLBAR;
 	if ((!t_has_arrows && winfo . type != WTHEME_TYPE_SLIDER) || winfo . datatype != WTHEME_DATA_SCROLLBAR)
-		return MCU_point_in_rect(drect, mx, my) ? WTHEME_PART_ALL : WTHEME_PART_UNDEFINED;
+		return OXTU_point_in_rect(drect, mx, my) ? WTHEME_PART_ALL : WTHEME_PART_UNDEFINED;
 
 	// MW-2008-11-02: [[ Bug ]] If this scrollbar is rendered as a little arrows control, then
 	//   ensure we hit-test it as such!
-	if (t_has_arrows && MCThemeMacScrollbarIsShort(drect))
+	if (t_has_arrows && OXTThemeMacScrollbarIsShort(drect))
 		return my <= drect . y + drect . height / 2 ? WTHEME_PART_ARROW_DEC : WTHEME_PART_ARROW_INC;
 
 	HIThemeTrackDrawInfo t_info;
-	t_info = MCMacThemeGetTrackInfo(winfo, drect);
+	t_info = OXTMacThemeGetTrackInfo(winfo, drect);
 	HIPoint t_place;
 	t_place = CGPointMake(mx, my);
 	ControlPartCode t_part;
@@ -337,9 +337,9 @@ Widget_Part MCNativeTheme::hittest(const MCWidgetInfo &winfo, int2 mx, int2 my, 
 		// (This leaves the arrows out of the bounds)
 		if (HIThemeHitTestScrollBarArrows(&t_info . bounds, &t_bar, drect . width > drect . height, &t_place, &t_info . bounds, &t_part))
 		{
-			if (t_part == kControlUpButtonPart || t_part == kMCMacThemePartEndArrowToStart)
+			if (t_part == kControlUpButtonPart || t_part == kOXTMacThemePartEndArrowToStart)
 				return WTHEME_PART_ARROW_DEC;
-			if (t_part == kControlDownButtonPart || t_part == kMCMacThemePartStartArrowToEnd)
+			if (t_part == kControlDownButtonPart || t_part == kOXTMacThemePartStartArrowToEnd)
 				return WTHEME_PART_ARROW_INC;
 			return WTHEME_PART_THUMB;
 		}
@@ -357,24 +357,24 @@ Widget_Part MCNativeTheme::hittest(const MCWidgetInfo &winfo, int2 mx, int2 my, 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint32_t MCNativeTheme::getthemedrawinfosize(void)
+uint32_t OXTNativeTheme::getthemedrawinfosize(void)
 {
-	return sizeof(MCThemeDrawInfo);
+	return sizeof(OXTThemeDrawInfo);
 }
 
-bool MCNativeTheme::drawfocusborder(MCContext *p_context, const MCRectangle& p_dirty, const MCRectangle& p_rect)
+bool OXTNativeTheme::drawfocusborder(OXTContext *p_context, const OXTRectangle& p_dirty, const OXTRectangle& p_rect)
 {
 	// What has the focus is of no interest on paper
 	if (p_context -> gettype() == CONTEXT_TYPE_PRINTER)
 		return true;
 
-	MCThemeDrawInfo t_info = {};
+	OXTThemeDrawInfo t_info = {};
 	t_info . dest = p_rect;
 	p_context -> drawtheme(THEME_DRAW_TYPE_FOCUS_RECT, &t_info);
 	return true;
 }
 
-bool MCNativeTheme::drawmetalbackground(MCContext *p_context, const MCRectangle& p_dirty, const MCRectangle& p_rect, MCObject *p_object)
+bool OXTNativeTheme::drawmetalbackground(OXTContext *p_context, const OXTRectangle& p_dirty, const OXTRectangle& p_rect, OXTObject *p_object)
 {
 	if (p_context -> gettype() == CONTEXT_TYPE_PRINTER)
 		return false;
@@ -383,12 +383,12 @@ bool MCNativeTheme::drawmetalbackground(MCContext *p_context, const MCRectangle&
 	if (p_object -> getcindex(DI_BACK, i) || p_object -> getpindex(DI_BACK, i))
 		return false;
 
-	MCThemeDrawInfo t_info = {};
+	OXTThemeDrawInfo t_info = {};
 	t_info . dest = p_rect;
 	t_info . bounds = p_dirty;
 
 	p_context -> save();
-	p_context -> cliprect(MCU_intersect_rect(p_rect, p_dirty));
+	p_context -> cliprect(OXTU_intersect_rect(p_rect, p_dirty));
 	p_context -> drawtheme(THEME_DRAW_TYPE_BACKGROUND, &t_info);
 	p_context -> restore();
 	return true;
@@ -396,9 +396,9 @@ bool MCNativeTheme::drawmetalbackground(MCContext *p_context, const MCRectangle&
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTheme *MCThemeCreateNative(void)
+OXTTheme *OXTThemeCreateNative(void)
 {
-	return new MCNativeTheme;
+	return new OXTNativeTheme;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

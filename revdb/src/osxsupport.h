@@ -22,13 +22,13 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <sys/stat.h>
 #include "revdb.h"
 
-OSErr MCS_path2FSSpec(const char *fname, FSSpec *fspec);
+OSErr OXTS_path2FSSpec(const char *fname, FSSpec *fspec);
 
 #define VXCMD_STRING "VXCMD_macho"
 
-void MCU_path2std(char *p_path);
-void MCU_path2native(char *p_path);
-void MCU_fix_path(char *cstr);
+void OXTU_path2std(char *p_path);
+void OXTU_path2native(char *p_path);
+void OXTU_fix_path(char *cstr);
 
 extern "C" 
 {
@@ -61,10 +61,10 @@ inline char *pStrcpy(unsigned char *dest, const unsigned char *src)
     return (char*)dest;
 }
 
-char *MCS_getcurdir();
-void MCU_path2std(char *dptr);
-void MCU_path2native(char *dptr);
-void MCU_fix_path(char *cstr);
-char *MCS_FSSpec2path(FSSpec *fSpec);
+char *OXTS_getcurdir();
+void OXTU_path2std(char *dptr);
+void OXTU_path2native(char *dptr);
+void OXTU_fix_path(char *cstr);
+char *OXTS_FSSpec2path(FSSpec *fSpec);
 
 

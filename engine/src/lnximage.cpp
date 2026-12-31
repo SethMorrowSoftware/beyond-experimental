@@ -34,44 +34,44 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "graphics.h"
 
 // Linux image conversion functions
-bool MCImageBitmapCreateWithGdkPixbuf(GdkPixbuf *p_image, MCImageBitmap *&r_bitmap)
+bool OXTImageBitmapCreateWithGdkPixbuf(GdkPixbuf *p_image, OXTImageBitmap *&r_bitmap)
 {
-    MCImageBitmap *t_bitmap;
+    OXTImageBitmap *t_bitmap;
     uindex_t t_width = gdk_pixbuf_get_width(p_image);
     uindex_t t_height = gdk_pixbuf_get_height(p_image);
     
-    if (!MCImageBitmapCreate(t_width, t_height, t_bitmap))
+    if (!OXTImageBitmapCreate(t_width, t_height, t_bitmap))
         return false;
     
     uint8_t *t_src_ptr = (uint8_t*)gdk_pixbuf_get_pixels(p_image);
     uint8_t *t_dst_ptr = (uint8_t*)t_bitmap->data;
     while (t_height--)
     {
-        MCMemoryCopy(t_dst_ptr, t_src_ptr, t_width * gdk_pixbuf_get_n_channels(p_image));
+        OXTMemoryCopy(t_dst_ptr, t_src_ptr, t_width * gdk_pixbuf_get_n_channels(p_image));
         t_src_ptr += gdk_pixbuf_get_rowstride(p_image);
         t_dst_ptr += t_bitmap->stride;
     }
     
-    MCImageBitmapSetAlphaValue(t_bitmap, 0xFF);
+    OXTImageBitmapSetAlphaValue(t_bitmap, 0xFF);
     r_bitmap = t_bitmap;
     return true;
 }
 
-bool MCGImageToX11Bitmap(MCGImageRef p_image, MCBitmap *&r_bitmap)
+bool OXTGImageToX11Bitmap(OXTGImageRef p_image, OXTBitmap *&r_bitmap)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCBitmap *t_bitmap;
+	OXTBitmap *t_bitmap;
 	t_bitmap = nil;
 	
-	MCGRaster t_raster;
+	OXTGRaster t_raster;
 	
 	if (t_success)
-		t_success = MCGImageGetRaster(p_image, t_raster);
+		t_success = OXTGImageGetRaster(p_image, t_raster);
 		
 	if (t_success)
-		t_success = nil != (t_bitmap = ((MCScreenDC*)MCscreen)->createimage(32, t_raster.width, t_raster.height, false, 0));
+		t_success = nil != (t_bitmap = ((OXTScreenDC*)OXTscreen)->createimage(32, t_raster.width, t_raster.height, false, 0));
 		
 	if (t_success)
 	{
@@ -82,7 +82,7 @@ bool MCGImageToX11Bitmap(MCGImageRef p_image, MCBitmap *&r_bitmap)
 		
 		for (uint32_t i = 0; i < t_raster.height; i++)
 		{
-			MCMemoryCopy(t_dst_ptr, t_src_ptr, t_raster.width * sizeof(uint32_t));
+			OXTMemoryCopy(t_dst_ptr, t_src_ptr, t_raster.width * sizeof(uint32_t));
 			t_src_ptr += t_raster.stride;
 			t_dst_ptr += gdk_pixbuf_get_rowstride(t_bitmap);
 		}
@@ -93,7 +93,7 @@ bool MCGImageToX11Bitmap(MCGImageRef p_image, MCBitmap *&r_bitmap)
 	return t_success;
 }
 
-bool MCX11BitmapToX11Pixmap(MCBitmap *p_bitmap, Pixmap &r_pixmap)
+bool OXTX11BitmapToX11Pixmap(OXTBitmap *p_bitmap, Pixmap &r_pixmap)
 {
 	bool t_success;
 	t_success = true;
@@ -102,7 +102,7 @@ bool MCX11BitmapToX11Pixmap(MCBitmap *p_bitmap, Pixmap &r_pixmap)
 	t_pixmap = nil;
 	
 	if (t_success)
-		t_success = nil != (t_pixmap = ((MCScreenDC*)MCscreen)->createpixmap(gdk_pixbuf_get_width(p_bitmap),
+		t_success = nil != (t_pixmap = ((OXTScreenDC*)OXTscreen)->createpixmap(gdk_pixbuf_get_width(p_bitmap),
                                                                              gdk_pixbuf_get_height(p_bitmap),
                                                                              32, False));
 		
@@ -116,7 +116,7 @@ bool MCX11BitmapToX11Pixmap(MCBitmap *p_bitmap, Pixmap &r_pixmap)
 		cairo_paint(t_cr);
 		cairo_destroy(t_cr);
 #else
-		((MCScreenDC*)MCscreen)->putimage(t_pixmap, p_bitmap, 0, 0, 0, 0, gdk_pixbuf_get_width(p_bitmap), gdk_pixbuf_get_height(p_bitmap));
+		((OXTScreenDC*)OXTscreen)->putimage(t_pixmap, p_bitmap, 0, 0, 0, 0, gdk_pixbuf_get_width(p_bitmap), gdk_pixbuf_get_height(p_bitmap));
 #endif
 		r_pixmap = t_pixmap;
 	}
@@ -124,79 +124,79 @@ bool MCX11BitmapToX11Pixmap(MCBitmap *p_bitmap, Pixmap &r_pixmap)
 	return t_success;
 }
 
-bool MCGImageToX11Pixmap(MCGImageRef p_image, Pixmap &r_pixmap)
+bool OXTGImageToX11Pixmap(OXTGImageRef p_image, Pixmap &r_pixmap)
 {
-	MCBitmap *t_bitmap;
+	OXTBitmap *t_bitmap;
 	t_bitmap = nil;
 	
 	bool t_success;
 	t_success = true;
 	
 	if (t_success)
-		t_success = MCGImageToX11Bitmap(p_image, t_bitmap) && MCX11BitmapToX11Pixmap(t_bitmap, r_pixmap);
+		t_success = OXTGImageToX11Bitmap(p_image, t_bitmap) && OXTX11BitmapToX11Pixmap(t_bitmap, r_pixmap);
 		
 	if (t_bitmap != nil)
-		((MCScreenDC*)MCscreen)->destroyimage(t_bitmap);
+		((OXTScreenDC*)OXTscreen)->destroyimage(t_bitmap);
 	
 	return t_success;
 }
 
 // IM-2014-04-15: [[ Bug 11603 ]] Convert pattern ref to GDK Pixmap with scale transform applied
-bool MCPatternToX11Pixmap(MCPatternRef p_pattern, Pixmap &r_pixmap)
+bool OXTPatternToX11Pixmap(OXTPatternRef p_pattern, Pixmap &r_pixmap)
 {
 	bool t_success;
 	t_success = true;
 	
 	uint32_t t_width, t_height;
-	t_success = MCPatternGetGeometry(p_pattern, t_width, t_height);
+	t_success = OXTPatternGetGeometry(p_pattern, t_width, t_height);
 	
 	
-	MCBitmap *t_bitmap;
+	OXTBitmap *t_bitmap;
 	t_bitmap = nil;
 	
 	if (t_success)
-		t_success = nil != (t_bitmap = ((MCScreenDC*)MCscreen)->createimage(32, t_width, t_height, true, 0));
+		t_success = nil != (t_bitmap = ((OXTScreenDC*)OXTscreen)->createimage(32, t_width, t_height, true, 0));
 
-	MCGContextRef t_context;
+	OXTGContextRef t_context;
 	t_context = nil;
 	
 	if (t_success)
-		t_success = MCGContextCreateWithPixels(t_width, t_height, gdk_pixbuf_get_rowstride(t_bitmap), gdk_pixbuf_get_pixels(t_bitmap), false, t_context);
+		t_success = OXTGContextCreateWithPixels(t_width, t_height, gdk_pixbuf_get_rowstride(t_bitmap), gdk_pixbuf_get_pixels(t_bitmap), false, t_context);
 		
-	MCGImageRef t_image;
+	OXTGImageRef t_image;
 	t_image = nil;
 
-	MCGAffineTransform t_transform;
+	OXTGAffineTransform t_transform;
 	
 	// IM-2014-05-13: [[ HiResPatterns ]] Update pattern access to use lock function
 	if (t_success)
-		t_success = MCPatternLockForContextTransform(p_pattern, MCGAffineTransformMakeIdentity(), t_image, t_transform);
+		t_success = OXTPatternLockForContextTransform(p_pattern, OXTGAffineTransformMakeIdentity(), t_image, t_transform);
 
 	if (t_success)
 	{
 		// Fill background with black
-		MCGContextSetFillRGBAColor(t_context, 0.0, 0.0, 0.0, 1.0);
-		MCGContextAddRectangle(t_context, MCGRectangleMake(0.0, 0.0, t_width, t_height));
-		MCGContextFill(t_context);
+		OXTGContextSetFillRGBAColor(t_context, 0.0, 0.0, 0.0, 1.0);
+		OXTGContextAddRectangle(t_context, OXTGRectangleMake(0.0, 0.0, t_width, t_height));
+		OXTGContextFill(t_context);
 		
-		MCGRectangle t_src_rect;
-		t_src_rect = MCGRectangleMake(0, 0, MCGImageGetWidth(t_image), MCGImageGetHeight(t_image));
+		OXTGRectangle t_src_rect;
+		t_src_rect = OXTGRectangleMake(0, 0, OXTGImageGetWidth(t_image), OXTGImageGetHeight(t_image));
 		
 		// draw transformed pattern image
-		MCGContextConcatCTM(t_context, t_transform);
-		MCGContextDrawImage(t_context, t_image, t_src_rect, kMCGImageFilterHigh);
+		OXTGContextConcatCTM(t_context, t_transform);
+		OXTGContextDrawImage(t_context, t_image, t_src_rect, kOXTGImageFilterHigh);
 		
-		MCPatternUnlock(p_pattern, t_image);
+		OXTPatternUnlock(p_pattern, t_image);
 	}
 	
 	if (t_context != nil)
-		MCGContextRelease(t_context);
+		OXTGContextRelease(t_context);
 	
 	if (t_success)
-		t_success = MCX11BitmapToX11Pixmap(t_bitmap, r_pixmap);
+		t_success = OXTX11BitmapToX11Pixmap(t_bitmap, r_pixmap);
 		
 	if (t_bitmap != nil)
-		((MCScreenDC*)MCscreen)->destroyimage(t_bitmap);
+		((OXTScreenDC*)OXTscreen)->destroyimage(t_bitmap);
 	
 	return t_success;
 }

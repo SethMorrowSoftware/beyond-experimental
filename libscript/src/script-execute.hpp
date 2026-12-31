@@ -22,22 +22,22 @@
 
 #include "script-private.h"
 
-class MCScriptForeignInvocation;
+class OXTScriptForeignInvocation;
 
-class MCScriptExecuteContext
+class OXTScriptExecuteContext
 {
 public:
 	// Constructor.
-	MCScriptExecuteContext(void);
+	OXTScriptExecuteContext(void);
 	
 	// Destructor.
-	~MCScriptExecuteContext(void);
+	~OXTScriptExecuteContext(void);
 	
 	// Returns true if an error has occurred
 	bool IsError(void) const;
 	
 	// Return the current operation
-	MCScriptBytecodeOp GetOperation(void) const;
+	OXTScriptBytecodeOp GetOperation(void) const;
 	
 	// Return the address of the current opcode
 	uindex_t GetAddress(void) const;
@@ -58,60 +58,60 @@ public:
 	const uindex_t *GetArgumentList(void) const;
 
 	// Return the list of arguments to the current opcode
-	MCSpan<const uindex_t> GetArguments() const;
+	OXTSpan<const uindex_t> GetArguments() const;
 	
 	// Fetch the type of the given register. The type of the register might
 	// be nil, if it has no assigned type.
-	MCTypeInfoRef GetTypeOfRegister(uindex_t index) const;
+	OXTTypeInfoRef GetTypeOfRegister(uindex_t index) const;
     
     // Fetch the signature of the specified handler in the given instance.
-    MCTypeInfoRef GetSignatureOfHandler(MCScriptInstanceRef instance,
-                                        MCScriptCommonHandlerDefinition *definition) const;
+    OXTTypeInfoRef GetSignatureOfHandler(OXTScriptInstanceRef instance,
+                                        OXTScriptCommonHandlerDefinition *definition) const;
 	
 	// Fetch the value with the given index from the module's value
 	// pool.
-	MCValueRef FetchValue(uindex_t index) const;
+	OXTValueRef FetchValue(uindex_t index) const;
 	
 	// Fetch from the given register, the result could be nil if the register is
 	// unassigned.
-	MCValueRef FetchRegister(uindex_t index) const;
+	OXTValueRef FetchRegister(uindex_t index) const;
 	
 	// Store into the given register, the value can be nil to unassign the
 	// register.
-	void StoreRegister(uindex_t index, MCValueRef value);
+	void StoreRegister(uindex_t index, OXTValueRef value);
 	
 	// Fetch the value from the given constant in the specified instance.
-	MCValueRef FetchConstant(MCScriptInstanceRef instance,
-							 MCScriptConstantDefinition *definition) const;
+	OXTValueRef FetchConstant(OXTScriptInstanceRef instance,
+							 OXTScriptConstantDefinition *definition) const;
 	
 	// Fetch the handler value from the given definition in the specified
 	// instance.
-	MCValueRef FetchHandler(MCScriptInstanceRef instance,
-							MCScriptHandlerDefinition *definition);
+	OXTValueRef FetchHandler(OXTScriptInstanceRef instance,
+							OXTScriptHandlerDefinition *definition);
 	
 	// Fetch the foreign handler value from the given definition in the
 	// specified instance.
-	MCValueRef FetchForeignHandler(MCScriptInstanceRef instance,
-								   MCScriptForeignHandlerDefinition *definition);
+	OXTValueRef FetchForeignHandler(OXTScriptInstanceRef instance,
+								   OXTScriptForeignHandlerDefinition *definition);
 	
 	// Fetch the value from the given variable in the specified instance.
-	MCValueRef FetchVariable(MCScriptInstanceRef instance,
-							 MCScriptVariableDefinition *definition) const;
+	OXTValueRef FetchVariable(OXTScriptInstanceRef instance,
+							 OXTScriptVariableDefinition *definition) const;
 	
 	// Store the value into the given variable in the specified instance, the
 	// value can be nil to unassign the variable.
-	void StoreVariable(MCScriptInstanceRef instance,
-					   MCScriptVariableDefinition *definition,
-                       MCValueRef value);
+	void StoreVariable(OXTScriptInstanceRef instance,
+					   OXTScriptVariableDefinition *definition,
+                       OXTValueRef value);
 	
 	// Fetch from the given register, checking that it is assigned. If it is
 	// unassigned a runtime error is reported, in this case 'nil' is returned.
-	MCValueRef CheckedFetchRegister(uindex_t index);
+	OXTValueRef CheckedFetchRegister(uindex_t index);
 	
 	// Store into the given register, the value must convert to the register's
 	// type. If it does not, a runtime error is reported.
 	bool CheckedStoreRegister(uindex_t index,
-							  MCValueRef value);
+							  OXTValueRef value);
 	
 	// Fetch the given register's value as a bool. If the register is unassigned
 	// or does not have a 'bool' or 'Boolean' type, a runtime error is reported.
@@ -121,14 +121,14 @@ public:
 	// Fetch the given variable in the given instance, checking that it is
 	// assigned. If it is unassigned a runtime error is reporte and 'nil' is
 	// returned.
-	MCValueRef CheckedFetchVariable(MCScriptInstanceRef instance,
-									MCScriptVariableDefinition *definition);
+	OXTValueRef CheckedFetchVariable(OXTScriptInstanceRef instance,
+									OXTScriptVariableDefinition *definition);
 	
 	// Store into the given variable in the given instance, the value must convert
 	// to the register's type. If it does not, a runtime error is reported.
-	void CheckedStoreVariable(MCScriptInstanceRef instance,
-							  MCScriptVariableDefinition *definition,
-							  MCValueRef value);
+	void CheckedStoreVariable(OXTScriptInstanceRef instance,
+							  OXTScriptVariableDefinition *definition,
+							  OXTValueRef value);
 	
 	// Change the instruction pointer to:
 	//   GetAddress() + offset;
@@ -136,10 +136,10 @@ public:
 	
 	// Create a new activation frame for the given handler in the specified
 	// instance, using the list of argument registers as parameters.
-	void PushFrame(MCScriptInstanceRef instance,
-				   MCScriptHandlerDefinition *handler,
+	void PushFrame(OXTScriptInstanceRef instance,
+				   OXTScriptHandlerDefinition *handler,
 				   uindex_t result_reg,
-	               MCSpan<const uindex_t> argument_regs);
+	               OXTSpan<const uindex_t> argument_regs);
 	
 	// Pop the current activation frame and set the return value to the contents
 	// of the given register. If result_reg is UINDEX_MAX, then it means there is
@@ -147,33 +147,33 @@ public:
 	void PopFrame(uindex_t result_reg);
 	
     // Accumulate a non-fixed var-arg arg into the invocation.
-    bool InvokeForeignVarArgument(MCScriptForeignInvocation& invocation,
-                                  MCScriptInstanceRef instance,
-                                  MCScriptForeignHandlerDefinition *handler_def,
+    bool InvokeForeignVarArgument(OXTScriptForeignInvocation& invocation,
+                                  OXTScriptInstanceRef instance,
+                                  OXTScriptForeignHandlerDefinition *handler_def,
                                   uindex_t arg_index,
                                   uindex_t arg_reg);
     
     // Accumulate a fixed arg into the invocation.
-    bool InvokeForeignArgument(MCScriptForeignInvocation& p_invocation,
-                               MCScriptInstanceRef p_instance,
-                               MCScriptForeignHandlerDefinition *p_handler_def,
+    bool InvokeForeignArgument(OXTScriptForeignInvocation& p_invocation,
+                               OXTScriptInstanceRef p_instance,
+                               OXTScriptForeignHandlerDefinition *p_handler_def,
                                uindex_t arg_index,
-                               MCHandlerTypeFieldMode mode,
-                               MCTypeInfoRef type,
+                               OXTHandlerTypeFieldMode mode,
+                               OXTTypeInfoRef type,
                                uindex_t arg_reg);
     
 	// Invoke a foreign function with the given arguments, taken from registers
 	// returning the value into the result register.
-	void InvokeForeign(MCScriptInstanceRef instance,
-					   MCScriptForeignHandlerDefinition *handler,
+	void InvokeForeign(OXTScriptInstanceRef instance,
+					   OXTScriptForeignHandlerDefinition *handler,
 					   uindex_t result_reg,
-	                   MCSpan<const uindex_t> argument_regs);
+	                   OXTSpan<const uindex_t> argument_regs);
 	
 	// Enter the LCB VM to execute the specified handler in the given instance.
-	void Enter(MCScriptInstanceRef instance,
-			   MCScriptHandlerDefinition *handler,
-	           MCSpan<MCValueRef> arguments,
-			   MCValueRef *r_result);
+	void Enter(OXTScriptInstanceRef instance,
+			   OXTScriptHandlerDefinition *handler,
+	           OXTSpan<OXTValueRef> arguments,
+			   OXTValueRef *r_result);
 	
 	// Decode the next bytecode to execute. If there is more execution to do,
 	// then true is returned. If execution has finished or an error occurred,
@@ -190,104 +190,104 @@ public:
     // value.
     // Note: This is a specialization of Convert where the to_type is 'optional
     // any'.
-    bool Bridge(MCValueRef value,
-                MCValueRef& r_bridged_value);
+    bool Bridge(OXTValueRef value,
+                OXTValueRef& r_bridged_value);
     
 	// Attempt to convert the input value to the specified type. If the conversion
 	// cannot be performed because the type does not conform, then 'true' will
 	// be returned, but r_new_value will be nil; allowing the context to throw
 	// a more appropriate error.
-	bool Convert(MCValueRef value,
-				 MCTypeInfoRef to_type,
-				 MCValueRef& r_new_value);
-	bool ConvertToResolvedType(MCValueRef value,
-							   const MCResolvedTypeInfo& t_to_type,
-							   MCValueRef& r_new_value);
+	bool Convert(OXTValueRef value,
+				 OXTTypeInfoRef to_type,
+				 OXTValueRef& r_new_value);
+	bool ConvertToResolvedType(OXTValueRef value,
+							   const OXTResolvedTypeInfo& t_to_type,
+							   OXTValueRef& r_new_value);
 	
 	// Attempt to unbox the given valueref. Unboxing will only succeed for types
 	// which represent native types (e.g. foreign values, foreign handler types).
 	// If value is nil, then it will initialize the slot appropriately to work
 	// correctly with the slot type's drop. If a typecheck error occurs, then
 	// slot_ptr is set to nil.
-	bool UnboxingConvert(MCValueRef value,
-						 const MCResolvedTypeInfo& slot_type,
+	bool UnboxingConvert(OXTValueRef value,
+						 const OXTResolvedTypeInfo& slot_type,
 						 void*& x_slot_ptr);
 	
 	// Attempt to box the given slot as a valueref.
-	bool BoxingConvert(const MCResolvedTypeInfo& slot_type,
+	bool BoxingConvert(const OXTResolvedTypeInfo& slot_type,
 					   void *slot_ptr,
-					   MCValueRef& r_value);
+					   OXTValueRef& r_value);
 	
 	// Resolve the typeinfo, throws an error if that fails.
-	bool ResolveTypeInfo(MCTypeInfoRef typeinfo,
-						 MCResolvedTypeInfo& r_resolved_typeinfo);
+	bool ResolveTypeInfo(OXTTypeInfoRef typeinfo,
+						 OXTResolvedTypeInfo& r_resolved_typeinfo);
 	
 	// Resolve the given definition index to the instance and actual definition
 	// it references (i.e. resolve the import-def chain).
 	void ResolveDefinition(uindex_t index,
-						   MCScriptInstanceRef& r_instance,
-						   MCScriptDefinition*& r_definition) const;
+						   OXTScriptInstanceRef& r_instance,
+						   OXTScriptDefinition*& r_definition) const;
 	
 	// Adopt the current thread's pending error as the context's error.
 	void Rethrow(bool error = true);
 	
 	// Raise an 'unable to resolve multi-invoke' error.
-	void ThrowUnableToResolveMultiInvoke(MCScriptDefinitionGroupDefinition *group,
-	                                     MCSpan<const uindex_t> arguments);
+	void ThrowUnableToResolveMultiInvoke(OXTScriptDefinitionGroupDefinition *group,
+	                                     OXTSpan<const uindex_t> arguments);
 	
 	// Raise a 'value is not a handler' error.
-	void ThrowNotAHandlerValue(MCValueRef actual_value);
+	void ThrowNotAHandlerValue(OXTValueRef actual_value);
 	
 	// Raise a 'value is not a string' error.
-	void ThrowNotAStringValue(MCValueRef actual_value);
+	void ThrowNotAStringValue(OXTValueRef actual_value);
     
     // Raise a 'value is not a boolean or a bool' error.
-    void ThrowNotABooleanOrBoolValue(MCValueRef actual_value);
+    void ThrowNotABooleanOrBoolValue(OXTValueRef actual_value);
     
     // Raise a 'local variable used before assigned' error.
     void ThrowLocalVariableUsedBeforeAssigned(uindex_t index);
     
     // Raise a 'invalid value for local variable' error.
     void ThrowInvalidValueForLocalVariable(uindex_t index,
-                                           MCValueRef value);
+                                           OXTValueRef value);
     
     // Raise a 'local variable used before assigned' error.
-    void ThrowGlobalVariableUsedBeforeAssigned(MCScriptInstanceRef instance,
-                                               MCScriptVariableDefinition *definition);
+    void ThrowGlobalVariableUsedBeforeAssigned(OXTScriptInstanceRef instance,
+                                               OXTScriptVariableDefinition *definition);
     
     // Raise a 'invalid value for local variable' error.
-    void ThrowInvalidValueForGlobalVariable(MCScriptInstanceRef instance,
-                                            MCScriptVariableDefinition *definition,
-                                            MCValueRef value);
+    void ThrowInvalidValueForGlobalVariable(OXTScriptInstanceRef instance,
+                                            OXTScriptVariableDefinition *definition,
+                                            OXTValueRef value);
     
     // Raise a 'wrong number of arguments' error.
-    void ThrowWrongNumberOfArguments(MCScriptInstanceRef instance,
-                                     MCScriptCommonHandlerDefinition *handler_def,
+    void ThrowWrongNumberOfArguments(OXTScriptInstanceRef instance,
+                                     OXTScriptCommonHandlerDefinition *handler_def,
                                      uindex_t argument_count);
     
     // Raise an 'invalid value for argument' error
-    void ThrowInvalidValueForArgument(MCScriptInstanceRef instance,
-                                      MCScriptCommonHandlerDefinition *handler_def,
+    void ThrowInvalidValueForArgument(OXTScriptInstanceRef instance,
+                                      OXTScriptCommonHandlerDefinition *handler_def,
                                       uindex_t argument,
-                                      MCValueRef value);
+                                      OXTValueRef value);
     
     // Raise an 'invalid value for return value' error
-    void ThrowInvalidValueForReturnValue(MCScriptInstanceRef instance,
-                                         MCScriptCommonHandlerDefinition *handler_def,
-                                         MCValueRef value);
+    void ThrowInvalidValueForReturnValue(OXTScriptInstanceRef instance,
+                                         OXTScriptCommonHandlerDefinition *handler_def,
+                                         OXTValueRef value);
     
 private:
 	struct Frame
 	{
 		Frame *caller;
 		
-		MCScriptInstanceRef instance;
+		OXTScriptInstanceRef instance;
 		
-		MCScriptHandlerDefinition *handler;
+		OXTScriptHandlerDefinition *handler;
 		
 		uindex_t return_address;
 		
-		MCValueRef *slots;
+		OXTValueRef *slots;
 		
 		uindex_t result;
 		uindex_t *mapping;
@@ -299,8 +299,8 @@ private:
 	// Throws an error, and returns nil, if there is no memory for it, or if
 	// handlers have called each other so often that it would be the frame of
 	// a handler that calls itself without end.
-	Frame *CreateFrame(MCScriptInstanceRef instance,
-					   MCScriptHandlerDefinition *handler);
+	Frame *CreateFrame(OXTScriptInstanceRef instance,
+					   OXTScriptHandlerDefinition *handler);
 	
 	// The memory that all frames take, and the most that they may. (That is
 	// enough for some millions of them: a handler may be very deep, if it ends)
@@ -320,24 +320,24 @@ private:
     const byte_t *m_bytecode_ptr;
 	const byte_t *m_next_bytecode_ptr;
 	bool m_operation_ready;
-	MCScriptBytecodeOp m_operation;
-	uindex_t m_arguments[kMCScriptBytecodeMaxArguments];
+	OXTScriptBytecodeOp m_operation;
+	uindex_t m_arguments[kOXTScriptBytecodeMaxArguments];
 	uindex_t m_argument_count;
 
 	// Owned by parent context
-	MCSpan<MCValueRef> m_root_arguments;
-	MCValueRef *m_root_result;
+	OXTSpan<OXTValueRef> m_root_arguments;
+	OXTValueRef *m_root_result;
 };
 
 inline
-MCScriptExecuteContext::MCScriptExecuteContext(void)
+OXTScriptExecuteContext::OXTScriptExecuteContext(void)
 	: m_error(false),
 	  m_too_deep(false),
 	  m_frame(nil),
 	  m_bytecode_ptr(nil),
 	  m_next_bytecode_ptr(nil),
 	  m_operation_ready(false),
-	  m_operation(kMCScriptBytecodeOp__First),
+	  m_operation(kOXTScriptBytecodeOp__First),
 	  m_argument_count(0),
 	  m_root_arguments(nil),
       m_root_result(nil)
@@ -345,7 +345,7 @@ MCScriptExecuteContext::MCScriptExecuteContext(void)
 }
 
 inline
-MCScriptExecuteContext::~MCScriptExecuteContext(void)
+OXTScriptExecuteContext::~OXTScriptExecuteContext(void)
 {
 	if (m_frame != nil)
 	{
@@ -358,65 +358,65 @@ MCScriptExecuteContext::~MCScriptExecuteContext(void)
 	}
 }
 
-inline MCScriptBytecodeOp
-MCScriptExecuteContext::GetOperation(void) const
+inline OXTScriptBytecodeOp
+OXTScriptExecuteContext::GetOperation(void) const
 {
-	MCAssert(m_operation_ready);
+	OXTAssert(m_operation_ready);
 	return m_operation;
 }
 
 inline uindex_t
-MCScriptExecuteContext::GetAddress(void) const
+OXTScriptExecuteContext::GetAddress(void) const
 {
     return uindex_t(m_bytecode_ptr - m_frame->instance->module->bytecode);
 }
 
 inline uindex_t
-MCScriptExecuteContext::GetNextAddress(void) const
+OXTScriptExecuteContext::GetNextAddress(void) const
 {
 	return uindex_t(m_next_bytecode_ptr - m_frame->instance->module->bytecode);
 }
 
 inline uindex_t
-MCScriptExecuteContext::GetArgumentCount(void) const
+OXTScriptExecuteContext::GetArgumentCount(void) const
 {
 	return GetArguments().size();
 }
 
 inline uindex_t
-MCScriptExecuteContext::GetArgument(uindex_t p_index) const
+OXTScriptExecuteContext::GetArgument(uindex_t p_index) const
 {
 	return GetArguments()[p_index];
 }
 
-inline MCSpan<const uindex_t>
-MCScriptExecuteContext::GetArguments() const
+inline OXTSpan<const uindex_t>
+OXTScriptExecuteContext::GetArguments() const
 {
-	MCAssert(m_operation_ready);
-	return MCMakeSpan(m_arguments, m_argument_count);
+	OXTAssert(m_operation_ready);
+	return OXTMakeSpan(m_arguments, m_argument_count);
 }
 
 inline index_t
-MCScriptExecuteContext::GetSignedArgument(uindex_t p_index) const
+OXTScriptExecuteContext::GetSignedArgument(uindex_t p_index) const
 {
-	return MCScriptBytecodeDecodeSignedArgument(GetArgument(p_index));
+	return OXTScriptBytecodeDecodeSignedArgument(GetArgument(p_index));
 }
 
-inline MCTypeInfoRef
-MCScriptExecuteContext::GetTypeOfRegister(uindex_t p_index) const
+inline OXTTypeInfoRef
+OXTScriptExecuteContext::GetTypeOfRegister(uindex_t p_index) const
 {
-	MCScriptType **t_module_types;
+	OXTScriptType **t_module_types;
 	t_module_types = m_frame->instance->module->types;
 	
-	MCTypeInfoRef t_handler_signature;
+	OXTTypeInfoRef t_handler_signature;
 	t_handler_signature = t_module_types[m_frame->handler->type]->typeinfo;
 	
 	uindex_t t_parameter_count;
-	t_parameter_count = MCHandlerTypeInfoGetParameterCount(t_handler_signature);
+	t_parameter_count = OXTHandlerTypeInfoGetParameterCount(t_handler_signature);
 	
 	if (p_index < t_parameter_count)
 	{
-		return MCHandlerTypeInfoGetParameterType(t_handler_signature,
+		return OXTHandlerTypeInfoGetParameterType(t_handler_signature,
 												 p_index);
 	}
 	else if (p_index < t_parameter_count + m_frame->handler->local_type_count)
@@ -433,66 +433,66 @@ MCScriptExecuteContext::GetTypeOfRegister(uindex_t p_index) const
 	return nil;
 }
 
-inline MCTypeInfoRef
-MCScriptExecuteContext::GetSignatureOfHandler(MCScriptInstanceRef p_instance,
-											  MCScriptCommonHandlerDefinition *p_handler_def) const
+inline OXTTypeInfoRef
+OXTScriptExecuteContext::GetSignatureOfHandler(OXTScriptInstanceRef p_instance,
+											  OXTScriptCommonHandlerDefinition *p_handler_def) const
 {
 	return p_instance->module->types[p_handler_def->type]->typeinfo;
 }
 
-inline MCValueRef
-MCScriptExecuteContext::FetchValue(uindex_t p_index) const
+inline OXTValueRef
+OXTScriptExecuteContext::FetchValue(uindex_t p_index) const
 {
 	return m_frame->instance->module->values[p_index];
 }
 
-inline MCValueRef
-MCScriptExecuteContext::FetchRegister(uindex_t p_index) const
+inline OXTValueRef
+OXTScriptExecuteContext::FetchRegister(uindex_t p_index) const
 {
 	return m_frame->slots[p_index];
 }
 
 inline void
-MCScriptExecuteContext::StoreRegister(uindex_t p_index,
-									  MCValueRef p_value)
+OXTScriptExecuteContext::StoreRegister(uindex_t p_index,
+									  OXTValueRef p_value)
 {
 	if (m_error)
 	{
 		return;
 	}
 	
-#ifdef MCSCRIPT_DEBUG_EXECUTE
-	MCLog("Store %p into register %u", p_value, p_index);
+#ifdef OXTSCRIPT_DEBUG_EXECUTE
+	OXTLog("Store %p into register %u", p_value, p_index);
 #endif
 	
-    MCValueRef& t_slot_ref = m_frame->slots[p_index];
+    OXTValueRef& t_slot_ref = m_frame->slots[p_index];
 	if (t_slot_ref == p_value)
         return;
     
-    MCValueRelease(t_slot_ref);
+    OXTValueRelease(t_slot_ref);
     if (p_value != nil)
-        MCValueRetain(p_value);
+        OXTValueRetain(p_value);
     t_slot_ref = p_value;
 }
 
-inline MCValueRef
-MCScriptExecuteContext::FetchConstant(MCScriptInstanceRef p_instance,
-									  MCScriptConstantDefinition *p_constant_def) const
+inline OXTValueRef
+OXTScriptExecuteContext::FetchConstant(OXTScriptInstanceRef p_instance,
+									  OXTScriptConstantDefinition *p_constant_def) const
 {
 	return p_instance->module->values[p_constant_def->value];
 }
 
-inline MCValueRef
-MCScriptExecuteContext::FetchHandler(MCScriptInstanceRef p_instance,
-									 MCScriptHandlerDefinition *p_handler_def)
+inline OXTValueRef
+OXTScriptExecuteContext::FetchHandler(OXTScriptInstanceRef p_instance,
+									 OXTScriptHandlerDefinition *p_handler_def)
 {
 	if (m_error)
 	{
 		return nil;
 	}
 	
-	MCHandlerRef t_handler;
-	if (!MCScriptEvaluateHandlerInInstanceInternal(p_instance,
+	OXTHandlerRef t_handler;
+	if (!OXTScriptEvaluateHandlerInInstanceInternal(p_instance,
 												   p_handler_def,
 												   t_handler))
 	{
@@ -503,9 +503,9 @@ MCScriptExecuteContext::FetchHandler(MCScriptInstanceRef p_instance,
 	return t_handler;
 }
 
-inline MCValueRef
-MCScriptExecuteContext::FetchForeignHandler(MCScriptInstanceRef p_instance,
-											MCScriptForeignHandlerDefinition *p_handler_def)
+inline OXTValueRef
+OXTScriptExecuteContext::FetchForeignHandler(OXTScriptInstanceRef p_instance,
+											OXTScriptForeignHandlerDefinition *p_handler_def)
 {
 	if (m_error)
 	{
@@ -513,7 +513,7 @@ MCScriptExecuteContext::FetchForeignHandler(MCScriptInstanceRef p_instance,
 	}
 	
 	bool t_bound;
-	if (!MCScriptTryToBindForeignHandlerInInstanceInternal(p_instance,
+	if (!OXTScriptTryToBindForeignHandlerInInstanceInternal(p_instance,
 														   p_handler_def,
 														   t_bound))
 	{
@@ -523,11 +523,11 @@ MCScriptExecuteContext::FetchForeignHandler(MCScriptInstanceRef p_instance,
 
 	if (!t_bound)
 	{
-		return kMCNull;
+		return kOXTNull;
 	}
 	
-	MCHandlerRef t_handler;
-	if (!MCScriptEvaluateHandlerInInstanceInternal(p_instance,
+	OXTHandlerRef t_handler;
+	if (!OXTScriptEvaluateHandlerInInstanceInternal(p_instance,
 												   p_handler_def,
 												   t_handler))
 	{
@@ -538,46 +538,46 @@ MCScriptExecuteContext::FetchForeignHandler(MCScriptInstanceRef p_instance,
 	return t_handler;
 }
 
-inline MCValueRef
-MCScriptExecuteContext::FetchVariable(MCScriptInstanceRef p_instance,
-									  MCScriptVariableDefinition *p_variable_def) const
+inline OXTValueRef
+OXTScriptExecuteContext::FetchVariable(OXTScriptInstanceRef p_instance,
+									  OXTScriptVariableDefinition *p_variable_def) const
 {
     return p_instance->slots[p_variable_def->slot_index];
 }
 
 inline void
-MCScriptExecuteContext::StoreVariable(MCScriptInstanceRef p_instance,
-                                      MCScriptVariableDefinition *p_variable_def,
-                                      MCValueRef p_value)
+OXTScriptExecuteContext::StoreVariable(OXTScriptInstanceRef p_instance,
+                                      OXTScriptVariableDefinition *p_variable_def,
+                                      OXTValueRef p_value)
 {
 	if (m_error)
 	{
 		return;
 	}
 	
-#ifdef MCSCRIPT_DEBUG_EXECUTE
-	MCLog("Store %p into variable %u", p_value, p_variable_def->slot_index);
+#ifdef OXTSCRIPT_DEBUG_EXECUTE
+	OXTLog("Store %p into variable %u", p_value, p_variable_def->slot_index);
 #endif
 	
-    MCValueRef& t_slot_ref = p_instance->slots[p_variable_def->slot_index];
+    OXTValueRef& t_slot_ref = p_instance->slots[p_variable_def->slot_index];
     if (t_slot_ref == p_value)
         return;
     
-    MCValueRelease(t_slot_ref);
+    OXTValueRelease(t_slot_ref);
     if (p_value != nil)
-        MCValueRetain(p_value);
+        OXTValueRetain(p_value);
     t_slot_ref = p_value;
 }
 
-inline MCValueRef
-MCScriptExecuteContext::CheckedFetchRegister(uindex_t p_index)
+inline OXTValueRef
+OXTScriptExecuteContext::CheckedFetchRegister(uindex_t p_index)
 {
 	if (m_error)
 	{
 		return nil;
 	}
 	
-    MCValueRef t_value;
+    OXTValueRef t_value;
     t_value = FetchRegister(p_index);
     
     if (t_value == nil)
@@ -590,18 +590,18 @@ MCScriptExecuteContext::CheckedFetchRegister(uindex_t p_index)
 }
 
 inline bool
-MCScriptExecuteContext::CheckedStoreRegister(uindex_t p_index,
-                                             MCValueRef p_value)
+OXTScriptExecuteContext::CheckedStoreRegister(uindex_t p_index,
+                                             OXTValueRef p_value)
 {
 	if (m_error)
 	{
 		return false;
 	}
 	
-    MCTypeInfoRef t_type;
+    OXTTypeInfoRef t_type;
     t_type = GetTypeOfRegister(p_index);
 	
-	MCAutoValueRef t_converted_value;
+	OXTAutoValueRef t_converted_value;
     if (!Convert(p_value,
 				 t_type,
 				 &t_converted_value))
@@ -623,22 +623,22 @@ MCScriptExecuteContext::CheckedStoreRegister(uindex_t p_index,
 }
 
 inline bool
-MCScriptExecuteContext::CheckedFetchRegisterAsBool(uindex_t p_index)
+OXTScriptExecuteContext::CheckedFetchRegisterAsBool(uindex_t p_index)
 {
-    MCValueRef t_value;
+    OXTValueRef t_value;
     t_value = CheckedFetchRegister(p_index);
     if (t_value == nil)
         return false;
     
     bool t_value_as_bool;
-    if (MCValueGetTypeCode(t_value) == kMCValueTypeCodeBoolean)
+    if (OXTValueGetTypeCode(t_value) == kOXTValueTypeCodeBoolean)
     {
-        t_value_as_bool = (t_value == kMCTrue);
+        t_value_as_bool = (t_value == kOXTTrue);
     }
-    else if (MCValueGetTypeInfo(t_value) == kMCBoolTypeInfo ||
-             MCValueGetTypeInfo(t_value) == kMCCBoolTypeInfo)
+    else if (OXTValueGetTypeInfo(t_value) == kOXTBoolTypeInfo ||
+             OXTValueGetTypeInfo(t_value) == kOXTCBoolTypeInfo)
     {
-        t_value_as_bool = *(bool *)MCForeignValueGetContentsPtr(t_value);
+        t_value_as_bool = *(bool *)OXTForeignValueGetContentsPtr(t_value);
     }
     else
     {
@@ -649,16 +649,16 @@ MCScriptExecuteContext::CheckedFetchRegisterAsBool(uindex_t p_index)
     return t_value_as_bool;
 }
 
-inline MCValueRef
-MCScriptExecuteContext::CheckedFetchVariable(MCScriptInstanceRef p_instance,
-                                             MCScriptVariableDefinition *p_definition)
+inline OXTValueRef
+OXTScriptExecuteContext::CheckedFetchVariable(OXTScriptInstanceRef p_instance,
+                                             OXTScriptVariableDefinition *p_definition)
 {
 	if (m_error)
 	{
 		return nil;
 	}
 	
-    MCValueRef t_value;
+    OXTValueRef t_value;
     t_value = FetchVariable(p_instance,
                             p_definition);
     
@@ -673,19 +673,19 @@ MCScriptExecuteContext::CheckedFetchVariable(MCScriptInstanceRef p_instance,
 }
 
 inline void
-MCScriptExecuteContext::CheckedStoreVariable(MCScriptInstanceRef p_instance,
-                                             MCScriptVariableDefinition *p_definition,
-                                             MCValueRef p_value)
+OXTScriptExecuteContext::CheckedStoreVariable(OXTScriptInstanceRef p_instance,
+                                             OXTScriptVariableDefinition *p_definition,
+                                             OXTValueRef p_value)
 {
 	if (m_error)
 	{
 		return;
 	}
 	
-    MCTypeInfoRef t_type;
+    OXTTypeInfoRef t_type;
     t_type = p_instance->module->types[p_definition->type]->typeinfo;
 	
-	MCAutoValueRef t_converted_value;
+	OXTAutoValueRef t_converted_value;
 	if (!Convert(p_value,
 				 t_type,
 				 &t_converted_value))
@@ -708,36 +708,36 @@ MCScriptExecuteContext::CheckedStoreVariable(MCScriptInstanceRef p_instance,
 }
 
 inline void
-MCScriptExecuteContext::Jump(index_t p_offset)
+OXTScriptExecuteContext::Jump(index_t p_offset)
 {
     if (m_error)
 	{
         return;
 	}
 	
-#ifdef MCSCRIPT_DEBUG_EXECUTE
-	MCLog("Jump from %u to %u", GetAddress(), GetAddress() + p_offset);
+#ifdef OXTSCRIPT_DEBUG_EXECUTE
+	OXTLog("Jump from %u to %u", GetAddress(), GetAddress() + p_offset);
 #endif
 	
     m_next_bytecode_ptr = m_bytecode_ptr + p_offset;
 }
 
 inline void
-MCScriptExecuteContext::PushFrame(MCScriptInstanceRef p_instance,
-                                  MCScriptHandlerDefinition *p_handler_def,
+OXTScriptExecuteContext::PushFrame(OXTScriptInstanceRef p_instance,
+                                  OXTScriptHandlerDefinition *p_handler_def,
                                   uindex_t p_result_reg,
-                                  MCSpan<const uindex_t> p_argument_regs)
+                                  OXTSpan<const uindex_t> p_argument_regs)
 {
     if (m_error)
 	{
         return;
 	}
 	
-#ifdef MCSCRIPT_DEBUG_EXECUTE
-	MCLog("Push frame for handler %u", p_handler_def->index);
+#ifdef OXTSCRIPT_DEBUG_EXECUTE
+	OXTLog("Push frame for handler %u", p_handler_def->index);
 #endif
 	
-    MCAutoPointer<Frame> t_new_frame(CreateFrame(p_instance,
+    OXTAutoPointer<Frame> t_new_frame(CreateFrame(p_instance,
                                                  p_handler_def));
     if (*t_new_frame == nil)
     {
@@ -750,12 +750,12 @@ MCScriptExecuteContext::PushFrame(MCScriptInstanceRef p_instance,
     t_new_frame->result = p_result_reg;
     
     // Fetch the handler signature.
-    MCTypeInfoRef t_signature =
+    OXTTypeInfoRef t_signature =
         GetSignatureOfHandler(p_instance,
                               p_handler_def);
     
     // Check the parameter count.
-    if (MCHandlerTypeInfoGetParameterCount(t_signature) != p_argument_regs.size())
+    if (OXTHandlerTypeInfoGetParameterCount(t_signature) != p_argument_regs.size())
     {
         ThrowWrongNumberOfArguments(p_instance,
                                     p_handler_def,
@@ -766,32 +766,32 @@ MCScriptExecuteContext::PushFrame(MCScriptInstanceRef p_instance,
     // Now initialize the parameter slots, taking note of whether we need
     // a mapping array.
     bool t_needs_mapping = false;
-    for(uindex_t i = 0; i < MCHandlerTypeInfoGetParameterCount(t_signature); ++i)
+    for(uindex_t i = 0; i < OXTHandlerTypeInfoGetParameterCount(t_signature); ++i)
     {
-        MCHandlerTypeFieldMode t_param_mode =
-            MCHandlerTypeInfoGetParameterMode(t_signature,
+        OXTHandlerTypeFieldMode t_param_mode =
+            OXTHandlerTypeInfoGetParameterMode(t_signature,
                                               i);
         
-        MCTypeInfoRef t_param_type =
-            MCHandlerTypeInfoGetParameterType(t_signature,
+        OXTTypeInfoRef t_param_type =
+            OXTHandlerTypeInfoGetParameterType(t_signature,
                                               i);
         
         // If we have an out or inout argument we need a mapping array.
-        if (t_param_mode != kMCHandlerTypeFieldModeIn)
+        if (t_param_mode != kOXTHandlerTypeFieldModeIn)
         {
             t_needs_mapping = true;
         }
 		
 		// If we have an out parameter, then there is no initial value to
 		// assign - default init is done in bytecode directly.
-		if (t_param_mode == kMCHandlerTypeFieldModeOut)
+		if (t_param_mode == kOXTHandlerTypeFieldModeOut)
 		{
 			continue;
 		}
 		
 		// Ensure the value we pass into the new frame is of the correct
 		// type.
-		MCValueRef t_incoming_value =
+		OXTValueRef t_incoming_value =
 				CheckedFetchRegister(p_argument_regs[i]);
 		
 		// If nil, then the value is unassigned and thus an error has already
@@ -802,7 +802,7 @@ MCScriptExecuteContext::PushFrame(MCScriptInstanceRef p_instance,
 		}
 		
 		// Attempt to convert the value to the required slot type.
-		MCAutoValueRef t_initial_value;
+		OXTAutoValueRef t_initial_value;
 		if (!Convert(t_incoming_value,
 					 t_param_type,
 					 &t_initial_value))
@@ -831,14 +831,14 @@ MCScriptExecuteContext::PushFrame(MCScriptInstanceRef p_instance,
     // caller registers that were passed so we can copy back at the end.
     if (t_needs_mapping)
     {
-	    if (!MCMemoryNewArray(p_argument_regs.size(),
+	    if (!OXTMemoryNewArray(p_argument_regs.size(),
                               t_new_frame->mapping))
         {
             Rethrow();
             return;
         }
         
-        MCMemoryCopy(t_new_frame->mapping,
+        OXTMemoryCopy(t_new_frame->mapping,
                      p_argument_regs.data(),
                      p_argument_regs.sizeBytes());
     }
@@ -850,32 +850,32 @@ MCScriptExecuteContext::PushFrame(MCScriptInstanceRef p_instance,
 }
 
 inline void
-MCScriptExecuteContext::PopFrame(uindex_t p_result_reg)
+OXTScriptExecuteContext::PopFrame(uindex_t p_result_reg)
 {
 	if (m_error)
 	{
 		return;
 	}
 	
-#ifdef MCSCRIPT_DEBUG_EXECUTE
-	MCLog("Pop frame");
+#ifdef OXTSCRIPT_DEBUG_EXECUTE
+	OXTLog("Pop frame");
 #endif
 	
 	///// Process callee side of the frame.
 	
 	// Get the signature of the frame.
-	MCTypeInfoRef t_signature =
+	OXTTypeInfoRef t_signature =
 		GetSignatureOfHandler(m_frame->instance,
 							  m_frame->handler);
 	
 	// Get the parameter count.
 	uindex_t t_parameter_count =
-		MCHandlerTypeInfoGetParameterCount(t_signature);
+		OXTHandlerTypeInfoGetParameterCount(t_signature);
 	
 	// First fetch the return value, if any. This will throw an error if
 	// the slot is unassigned - type checking should occur in the caller
 	// frame (after the pop).
-	MCValueRef t_return_value;
+	OXTValueRef t_return_value;
 	if (p_result_reg != UINDEX_MAX)
 	{
 		t_return_value = CheckedFetchRegister(p_result_reg);
@@ -884,7 +884,7 @@ MCScriptExecuteContext::PopFrame(uindex_t p_result_reg)
 	}
 	else
 	{
-		t_return_value = kMCNull;
+		t_return_value = kOXTNull;
 	}
 	
 	// Now double check that all the out parameters are assigned - if any.
@@ -892,18 +892,18 @@ MCScriptExecuteContext::PopFrame(uindex_t p_result_reg)
 	{
 		for(uindex_t i = 0; i < t_parameter_count; i++)
 		{
-			MCHandlerTypeFieldMode t_mode =
-				MCHandlerTypeInfoGetParameterMode(t_signature,
+			OXTHandlerTypeFieldMode t_mode =
+				OXTHandlerTypeInfoGetParameterMode(t_signature,
 												  i);
 			
 			// Ignore any in mode parameters.
-			if (t_mode == kMCHandlerTypeFieldModeIn)
+			if (t_mode == kOXTHandlerTypeFieldModeIn)
 			{
 				continue;
 			}
 			
 			// Now try to fetch the value.
-			MCValueRef t_out_value =
+			OXTValueRef t_out_value =
 				CheckedFetchRegister(i);
 			if (t_out_value == nil)
 			{
@@ -913,9 +913,9 @@ MCScriptExecuteContext::PopFrame(uindex_t p_result_reg)
 	}
 	
 	// Convert the return value to the required type.
-	MCAutoValueRef t_converted_return_value;
+	OXTAutoValueRef t_converted_return_value;
 	if (!Convert(t_return_value,
-				 MCHandlerTypeInfoGetReturnType(t_signature),
+				 OXTHandlerTypeInfoGetReturnType(t_signature),
 				 &t_converted_return_value))
 	{
 		return;
@@ -933,7 +933,7 @@ MCScriptExecuteContext::PopFrame(uindex_t p_result_reg)
 	
     // Unlink the frame - this means subsequent errors will be reported against
 	// the caller.
-    MCAutoPointer<Frame> t_popped_frame(m_frame);
+    OXTAutoPointer<Frame> t_popped_frame(m_frame);
     m_frame = m_frame->caller;
 	
 	// What we do now depends on whether this is the root frame or not.
@@ -951,12 +951,12 @@ MCScriptExecuteContext::PopFrame(uindex_t p_result_reg)
 		{
 			for(uindex_t i = 0; i < t_parameter_count; i++)
 			{
-				MCHandlerTypeFieldMode t_mode =
-				MCHandlerTypeInfoGetParameterMode(t_signature,
+				OXTHandlerTypeFieldMode t_mode =
+				OXTHandlerTypeInfoGetParameterMode(t_signature,
 												  i);
 				
 				// Ignore any in mode parameters.
-				if (t_mode == kMCHandlerTypeFieldModeIn)
+				if (t_mode == kOXTHandlerTypeFieldModeIn)
 				{
 					continue;
 				}
@@ -974,23 +974,23 @@ MCScriptExecuteContext::PopFrame(uindex_t p_result_reg)
 	else
 	{
 		if (m_root_result != nil)
-			*m_root_result = MCValueRetain(t_return_value);
+			*m_root_result = OXTValueRetain(t_return_value);
 		
 		if (!m_root_arguments.empty())
 		{
 			for(uindex_t i = 0; i < t_parameter_count; i++)
 			{
-				MCHandlerTypeFieldMode t_mode =
-				MCHandlerTypeInfoGetParameterMode(t_signature,
+				OXTHandlerTypeFieldMode t_mode =
+				OXTHandlerTypeInfoGetParameterMode(t_signature,
 												  i);
 				
 				// Ignore any in mode parameters.
-				if (t_mode == kMCHandlerTypeFieldModeIn)
+				if (t_mode == kOXTHandlerTypeFieldModeIn)
 				{
 					continue;
 				}
 				
-				MCValueAssign(m_root_arguments[i],
+				OXTValueAssign(m_root_arguments[i],
 							  t_popped_frame->slots[i]);
 			}
 		}
@@ -1000,36 +1000,36 @@ MCScriptExecuteContext::PopFrame(uindex_t p_result_reg)
 }
 
 inline void
-MCScriptExecuteContext::Enter(MCScriptInstanceRef p_instance,
-							  MCScriptHandlerDefinition *p_handler_def,
-                              MCSpan<MCValueRef> p_arguments,
-							  MCValueRef *r_value)
+OXTScriptExecuteContext::Enter(OXTScriptInstanceRef p_instance,
+							  OXTScriptHandlerDefinition *p_handler_def,
+                              OXTSpan<OXTValueRef> p_arguments,
+							  OXTValueRef *r_value)
 {
 	if (m_error)
 	{
 		return;
 	}
 	
-#ifdef MCSCRIPT_DEBUG_EXECUTE
-	MCLog("Enter frame for handler %u", p_handler_def->index);
+#ifdef OXTSCRIPT_DEBUG_EXECUTE
+	OXTLog("Enter frame for handler %u", p_handler_def->index);
 #endif
 	
 	// A C function that calls a handler again, after that has gone too deep, would
 	// have it go as deep once more. (A sort does: it goes on with its next pair)
-	if (MCScriptIsTooDeepErrorPending())
+	if (OXTScriptIsTooDeepErrorPending())
 	{
 		Rethrow();
 		return;
 	}
 	
-	if (MCScriptIsCallStackNearlyFull())
+	if (OXTScriptIsCallStackNearlyFull())
 	{
 		m_too_deep = true;
-		Rethrow(MCScriptThrowTooDeepError());
+		Rethrow(OXTScriptThrowTooDeepError());
 		return;
 	}
 	
-	MCAutoPointer<Frame> t_new_frame(CreateFrame(p_instance,
+	OXTAutoPointer<Frame> t_new_frame(CreateFrame(p_instance,
 												 p_handler_def));
 	if (*t_new_frame == nil)
 	{
@@ -1042,12 +1042,12 @@ MCScriptExecuteContext::Enter(MCScriptInstanceRef p_instance,
 	t_new_frame->result = 0;
 	
 	// Fetch the handler signature.
-	MCTypeInfoRef t_signature =
+	OXTTypeInfoRef t_signature =
 			GetSignatureOfHandler(p_instance,
 								  p_handler_def);
 	
 	// Check the parameter count.
-	if (MCHandlerTypeInfoGetParameterCount(t_signature) != p_arguments.size())
+	if (OXTHandlerTypeInfoGetParameterCount(t_signature) != p_arguments.size())
 	{
 		ThrowWrongNumberOfArguments(p_instance,
 									p_handler_def,
@@ -1056,23 +1056,23 @@ MCScriptExecuteContext::Enter(MCScriptInstanceRef p_instance,
 	}
 
 	// Copy the arguments into the parameter slots.
-	for(uindex_t i = 0; i < MCHandlerTypeInfoGetParameterCount(t_signature); ++i)
+	for(uindex_t i = 0; i < OXTHandlerTypeInfoGetParameterCount(t_signature); ++i)
 	{
-		MCHandlerTypeFieldMode t_param_mode =
-				MCHandlerTypeInfoGetParameterMode(t_signature,
+		OXTHandlerTypeFieldMode t_param_mode =
+				OXTHandlerTypeInfoGetParameterMode(t_signature,
 												  i);
 	
-		if (t_param_mode == kMCHandlerTypeFieldModeOut)
+		if (t_param_mode == kOXTHandlerTypeFieldModeOut)
 		{
 			continue;
 		}
 		
-		MCTypeInfoRef t_param_type =
-				MCHandlerTypeInfoGetParameterType(t_signature,
+		OXTTypeInfoRef t_param_type =
+				OXTHandlerTypeInfoGetParameterType(t_signature,
 												  i);
 		
 		// Attempt to convert the value to the required slot type.
-		MCAutoValueRef t_initial_value;
+		OXTAutoValueRef t_initial_value;
 		if (!Convert(p_arguments[i],
 					 t_param_type,
 					 &t_initial_value))
@@ -1107,7 +1107,7 @@ MCScriptExecuteContext::Enter(MCScriptInstanceRef p_instance,
 }
 
 inline bool
-MCScriptExecuteContext::Leave(void)
+OXTScriptExecuteContext::Leave(void)
 {
 	// If an error occurred, we must unwind the LCB stack.
 	if (m_error)
@@ -1115,12 +1115,12 @@ MCScriptExecuteContext::Leave(void)
 		// Catch the pending error on the thread. If there is no pending error
 		// it means that something has failed to actually throw an error when
 		// the error state arose.
-		MCAutoErrorRef t_error;
-		if (!MCErrorCatch(&t_error))
+		OXTAutoErrorRef t_error;
+		if (!OXTErrorCatch(&t_error))
 		{
 			// If this call fails then it will be due to oom, there is nothing
 			// more we can do so we just return.
-			if (!MCScriptCreateErrorExpectedError(&t_error))
+			if (!OXTScriptCreateErrorExpectedError(&t_error))
 			{
 				return false;
 			}
@@ -1148,7 +1148,7 @@ MCScriptExecuteContext::Leave(void)
 		uindex_t t_frames_left = m_too_deep ? kMaxFramesInTooDeepError : UINDEX_MAX;
 		while(m_frame != nil)
 		{
-			const MCScriptModuleRef t_module =
+			const OXTScriptModuleRef t_module =
 			m_frame->instance->module;
 			
 			// If the module of the frame has debug info then we add the
@@ -1167,16 +1167,16 @@ MCScriptExecuteContext::Leave(void)
 					}
 				}
 				
-				const MCScriptPosition *t_position =
+				const OXTScriptPosition *t_position =
 				&t_module->positions[t_index];
 				
 				// If unwinding fails (due to oom), then we cease processing
 				// and drop the error, allowing the new error to be propagate.
 				// (What comes before the first statement has no file)
-				if (!MCErrorUnwind(*t_error,
+				if (!OXTErrorUnwind(*t_error,
 								   t_position->file < t_module->source_file_count ?
 									t_module->source_files[t_position->file] :
-									kMCEmptyName,
+									kOXTEmptyName,
 								   t_position->line,
 								   1))
 				{
@@ -1200,20 +1200,20 @@ MCScriptExecuteContext::Leave(void)
 		}
 		
 		// Rethrow the error that we have unwound.
-		MCErrorThrow(*t_error);
+		OXTErrorThrow(*t_error);
 		
 		return false;
 	}
 	
-#ifdef MCSCRIPT_DEBUG_EXECUTE
-	MCLog("Leave frame for handler %u", p_handler_def->index);
+#ifdef OXTSCRIPT_DEBUG_EXECUTE
+	OXTLog("Leave frame for handler %u", p_handler_def->index);
 #endif
 	
 	return true;
 }
 
 inline bool
-MCScriptExecuteContext::Step(void)
+OXTScriptExecuteContext::Step(void)
 {
 	if (m_error)
 	{
@@ -1227,7 +1227,7 @@ MCScriptExecuteContext::Step(void)
 	
 	m_bytecode_ptr = m_next_bytecode_ptr;
 	
-	MCScriptBytecodeDecode(m_next_bytecode_ptr,
+	OXTScriptBytecodeDecode(m_next_bytecode_ptr,
 						   m_operation,
 						   m_arguments,
 						   m_argument_count);
@@ -1237,12 +1237,12 @@ MCScriptExecuteContext::Step(void)
 }
 
 inline bool
-MCScriptExecuteContext::ResolveTypeInfo(MCTypeInfoRef p_typeinfo,
-										MCResolvedTypeInfo& r_resolved_typeinfo)
+OXTScriptExecuteContext::ResolveTypeInfo(OXTTypeInfoRef p_typeinfo,
+										OXTResolvedTypeInfo& r_resolved_typeinfo)
 {
-	if (!MCTypeInfoResolve(p_typeinfo, r_resolved_typeinfo))
+	if (!OXTTypeInfoResolve(p_typeinfo, r_resolved_typeinfo))
 	{
-		Rethrow(MCErrorThrowUnboundType(p_typeinfo));
+		Rethrow(OXTErrorThrowUnboundType(p_typeinfo));
 		return false;
 	}
 	
@@ -1250,24 +1250,24 @@ MCScriptExecuteContext::ResolveTypeInfo(MCTypeInfoRef p_typeinfo,
 }
 
 inline void
-MCScriptExecuteContext::ResolveDefinition(uindex_t p_index,
-										  MCScriptInstanceRef& r_instance,
-										  MCScriptDefinition*& r_definition) const
+OXTScriptExecuteContext::ResolveDefinition(uindex_t p_index,
+										  OXTScriptInstanceRef& r_instance,
+										  OXTScriptDefinition*& r_definition) const
 {
-	MCScriptDefinition *t_definition;
+	OXTScriptDefinition *t_definition;
 	t_definition = m_frame->instance->module->definitions[p_index];
 	
-	MCScriptInstanceRef t_instance;
-	if (t_definition->kind != kMCScriptDefinitionKindExternal)
+	OXTScriptInstanceRef t_instance;
+	if (t_definition->kind != kOXTScriptDefinitionKindExternal)
 	{
 		t_instance = m_frame->instance;
 	}
 	else
 	{
-		MCScriptExternalDefinition *t_ext_def;
-		t_ext_def = static_cast<MCScriptExternalDefinition *>(t_definition);
+		OXTScriptExternalDefinition *t_ext_def;
+		t_ext_def = static_cast<OXTScriptExternalDefinition *>(t_definition);
 		
-		MCScriptImportedDefinition *t_import_def;
+		OXTScriptImportedDefinition *t_import_def;
 		t_import_def = &m_frame->instance->module->imported_definitions[t_ext_def->index];
 		
 		t_instance = t_import_def->resolved_module->shared_instance;
@@ -1279,7 +1279,7 @@ MCScriptExecuteContext::ResolveDefinition(uindex_t p_index,
 }
 
 inline void
-MCScriptExecuteContext::Rethrow(bool /*ignored*/)
+OXTScriptExecuteContext::Rethrow(bool /*ignored*/)
 {
 	m_error = true;
 }
@@ -1287,64 +1287,64 @@ MCScriptExecuteContext::Rethrow(bool /*ignored*/)
 //////////
 
 inline void
-MCScriptExecuteContext::ThrowUnableToResolveMultiInvoke(MCScriptDefinitionGroupDefinition *p_group,
-                                                        MCSpan<const uindex_t> p_arguments)
+OXTScriptExecuteContext::ThrowUnableToResolveMultiInvoke(OXTScriptDefinitionGroupDefinition *p_group,
+                                                        OXTSpan<const uindex_t> p_arguments)
 {
-	MCAutoProperListRef t_args;
-	if (!MCProperListCreateMutable(&t_args))
+	OXTAutoProperListRef t_args;
+	if (!OXTProperListCreateMutable(&t_args))
 		return;
 
     for (const uindex_t t_argument : p_arguments)
     {
-		MCValueRef t_value;
+		OXTValueRef t_value;
 		t_value = FetchRegister(t_argument);
 		
 		if (t_value == nil)
 		{
-			t_value = kMCNull;
+			t_value = kOXTNull;
 		}
 		
-		if (!MCProperListPushElementOntoBack(*t_args,
+		if (!OXTProperListPushElementOntoBack(*t_args,
 											 t_value))
 			return;
 	}
 	
-	Rethrow(MCScriptThrowUnableToResolveMultiInvokeError(m_frame->instance,
+	Rethrow(OXTScriptThrowUnableToResolveMultiInvokeError(m_frame->instance,
 														 p_group,
 														 *t_args));
 }
 
 inline void
-MCScriptExecuteContext::ThrowNotAHandlerValue(MCValueRef p_actual_value)
+OXTScriptExecuteContext::ThrowNotAHandlerValue(OXTValueRef p_actual_value)
 {
-	Rethrow(MCScriptThrowNotAHandlerValueError(p_actual_value));
+	Rethrow(OXTScriptThrowNotAHandlerValueError(p_actual_value));
 }
 
 inline void
-MCScriptExecuteContext::ThrowNotAStringValue(MCValueRef p_actual_value)
+OXTScriptExecuteContext::ThrowNotAStringValue(OXTValueRef p_actual_value)
 {
-	Rethrow(MCScriptThrowNotAStringValueError(p_actual_value));
+	Rethrow(OXTScriptThrowNotAStringValueError(p_actual_value));
 }
 
 inline void
-MCScriptExecuteContext::ThrowNotABooleanOrBoolValue(MCValueRef p_actual_value)
+OXTScriptExecuteContext::ThrowNotABooleanOrBoolValue(OXTValueRef p_actual_value)
 {
-	Rethrow(MCScriptThrowNotABooleanOrBoolValueError(p_actual_value));
+	Rethrow(OXTScriptThrowNotABooleanOrBoolValueError(p_actual_value));
 }
 
 inline void
-MCScriptExecuteContext::ThrowLocalVariableUsedBeforeAssigned(uindex_t p_index)
+OXTScriptExecuteContext::ThrowLocalVariableUsedBeforeAssigned(uindex_t p_index)
 {
-	Rethrow(MCScriptThrowLocalVariableUsedBeforeAssignedError(m_frame->instance,
+	Rethrow(OXTScriptThrowLocalVariableUsedBeforeAssignedError(m_frame->instance,
 															  m_frame->handler,
 															  p_index));
 }
 
 inline void
-MCScriptExecuteContext::ThrowInvalidValueForLocalVariable(uindex_t p_index,
-														  MCValueRef p_value)
+OXTScriptExecuteContext::ThrowInvalidValueForLocalVariable(uindex_t p_index,
+														  OXTValueRef p_value)
 {
-	Rethrow(MCScriptThrowInvalidValueForLocalVariableError(m_frame->instance,
+	Rethrow(OXTScriptThrowInvalidValueForLocalVariableError(m_frame->instance,
 														   m_frame->handler,
 														   p_index,
 														   p_value));
@@ -1352,77 +1352,77 @@ MCScriptExecuteContext::ThrowInvalidValueForLocalVariable(uindex_t p_index,
 
 
 inline void
-MCScriptExecuteContext::ThrowGlobalVariableUsedBeforeAssigned(MCScriptInstanceRef p_instance,
-															  MCScriptVariableDefinition *p_variable_def)
+OXTScriptExecuteContext::ThrowGlobalVariableUsedBeforeAssigned(OXTScriptInstanceRef p_instance,
+															  OXTScriptVariableDefinition *p_variable_def)
 {
-	Rethrow(MCScriptThrowGlobalVariableUsedBeforeAssignedError(p_instance,
+	Rethrow(OXTScriptThrowGlobalVariableUsedBeforeAssignedError(p_instance,
 															   p_variable_def));
 }
 
 inline void
-MCScriptExecuteContext::ThrowInvalidValueForGlobalVariable(MCScriptInstanceRef p_instance,
-														   MCScriptVariableDefinition *p_variable_def,
-														   MCValueRef p_value)
+OXTScriptExecuteContext::ThrowInvalidValueForGlobalVariable(OXTScriptInstanceRef p_instance,
+														   OXTScriptVariableDefinition *p_variable_def,
+														   OXTValueRef p_value)
 {
-	Rethrow(MCScriptThrowInvalidValueForGlobalVariableError(p_instance,
+	Rethrow(OXTScriptThrowInvalidValueForGlobalVariableError(p_instance,
 															p_variable_def,
 															p_value));
 }
 
 inline void
-MCScriptExecuteContext::ThrowWrongNumberOfArguments(MCScriptInstanceRef p_instance,
-													MCScriptCommonHandlerDefinition *p_handler_def,
+OXTScriptExecuteContext::ThrowWrongNumberOfArguments(OXTScriptInstanceRef p_instance,
+													OXTScriptCommonHandlerDefinition *p_handler_def,
 													uindex_t p_argument_count)
 {
-	Rethrow(MCScriptThrowWrongNumberOfArgumentsError(p_instance,
+	Rethrow(OXTScriptThrowWrongNumberOfArgumentsError(p_instance,
 													 p_handler_def,
 													 p_argument_count));
 }
 
 inline void
-MCScriptExecuteContext::ThrowInvalidValueForArgument(MCScriptInstanceRef p_instance,
-													 MCScriptCommonHandlerDefinition *p_handler_def,
+OXTScriptExecuteContext::ThrowInvalidValueForArgument(OXTScriptInstanceRef p_instance,
+													 OXTScriptCommonHandlerDefinition *p_handler_def,
 													 uindex_t p_argument,
-													 MCValueRef p_value)
+													 OXTValueRef p_value)
 {
-	Rethrow(MCScriptThrowInvalidValueForArgumentError(p_instance,
+	Rethrow(OXTScriptThrowInvalidValueForArgumentError(p_instance,
 													  p_handler_def,
 													  p_argument,
 													  p_value));
 }
 
 inline void
-MCScriptExecuteContext::ThrowInvalidValueForReturnValue(MCScriptInstanceRef p_instance,
-														MCScriptCommonHandlerDefinition *p_handler_def,
-														MCValueRef p_value)
+OXTScriptExecuteContext::ThrowInvalidValueForReturnValue(OXTScriptInstanceRef p_instance,
+														OXTScriptCommonHandlerDefinition *p_handler_def,
+														OXTValueRef p_value)
 {
-	Rethrow(MCScriptThrowInvalidValueForReturnValueError(p_instance,
+	Rethrow(OXTScriptThrowInvalidValueForReturnValueError(p_instance,
 														 p_handler_def,
 														 p_value));
 }
 
 //////////
 
-inline MCScriptExecuteContext::Frame *
-MCScriptExecuteContext::CreateFrame(MCScriptInstanceRef p_instance,
-									MCScriptHandlerDefinition *p_handler_def)
+inline OXTScriptExecuteContext::Frame *
+OXTScriptExecuteContext::CreateFrame(OXTScriptInstanceRef p_instance,
+									OXTScriptHandlerDefinition *p_handler_def)
 {
-	size_t t_size = sizeof(Frame) + p_handler_def->slot_count * sizeof(MCValueRef);
+	size_t t_size = sizeof(Frame) + p_handler_def->slot_count * sizeof(OXTValueRef);
 	if (s_frames_size + t_size > kMaxFramesSize)
 	{
 		m_too_deep = true;
-		Rethrow(MCScriptThrowTooDeepError());
+		Rethrow(OXTScriptThrowTooDeepError());
 		return nil;
 	}
 	
 	Frame *t_frame = new (nothrow) Frame();
 	if (t_frame == nil)
 	{
-		Rethrow(MCErrorThrowOutOfMemory());
+		Rethrow(OXTErrorThrowOutOfMemory());
 		return nil;
 	}
 	
-	if (!MCMemoryNewArray(p_handler_def->slot_count,
+	if (!OXTMemoryNewArray(p_handler_def->slot_count,
 						  t_frame->slots))
 	{
 		delete t_frame;
@@ -1432,7 +1432,7 @@ MCScriptExecuteContext::CreateFrame(MCScriptInstanceRef p_instance,
 	
 	// The instance is held for as long as one of its handlers runs. What runs
 	// may unload the extension, or delete the widget whose handler it is.
-	t_frame->instance = MCScriptRetainInstance(p_instance);
+	t_frame->instance = OXTScriptRetainInstance(p_instance);
 	t_frame->handler = p_handler_def;
 	
 	s_frames_size += t_size;
@@ -1441,27 +1441,27 @@ MCScriptExecuteContext::CreateFrame(MCScriptInstanceRef p_instance,
 }
 
 inline
-MCScriptExecuteContext::Frame::~Frame(void)
+OXTScriptExecuteContext::Frame::~Frame(void)
 {
 	if (slots != nil)
 	{
 		for(uindex_t i = 0; i < handler->slot_count; i++)
 		{
-			MCValueRelease(slots[i]);
+			OXTValueRelease(slots[i]);
 		}
-		MCMemoryDeleteArray(slots);
+		OXTMemoryDeleteArray(slots);
 	}
 	
 	if (mapping != nil)
 	{
-		MCMemoryDeleteArray(mapping);
+		OXTMemoryDeleteArray(mapping);
 	}
 	
 	// (Last, as the handler's definition goes with it)
 	if (instance != nil)
 	{
-		s_frames_size -= sizeof(Frame) + handler->slot_count * sizeof(MCValueRef);
-		MCScriptReleaseInstance(instance);
+		s_frames_size -= sizeof(Frame) + handler->slot_count * sizeof(OXTValueRef);
+		OXTScriptReleaseInstance(instance);
 	}
 }
 

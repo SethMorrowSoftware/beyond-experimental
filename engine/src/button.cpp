@@ -65,19 +65,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "exec.h"
 
 
-uint2 MCButton::mnemonicoffset = 1;
-MCRectangle MCButton::optionrect = {0, 0, 12, 8};
-uint4 MCButton::clicktime;
-uint2 MCButton::menubuttonheight = 4;
-Boolean MCButton::starthilite;
-uint2 MCButton::starttab;
-MCImage *MCButton::macrb = NULL;
-MCImage *MCButton::macrbtrack = NULL;
-MCImage *MCButton::macrbhilite = NULL;
-MCImage *MCButton::macrbhilitetrack = NULL;
-uint2 MCButton::focusedtab = MAXUINT2;
+uint2 OXTButton::mnemonicoffset = 1;
+OXTRectangle OXTButton::optionrect = {0, 0, 12, 8};
+uint4 OXTButton::clicktime;
+uint2 OXTButton::menubuttonheight = 4;
+Boolean OXTButton::starthilite;
+uint2 OXTButton::starttab;
+OXTImage *OXTButton::macrb = NULL;
+OXTImage *OXTButton::macrbtrack = NULL;
+OXTImage *OXTButton::macrbhilite = NULL;
+OXTImage *OXTButton::macrbhilitetrack = NULL;
+uint2 OXTButton::focusedtab = MAXUINT2;
 
-const Keynames MCButton::button_keys[] =
+const Keynames OXTButton::button_keys[] =
     {
         {XK_F1, "f1"},
         {XK_F2, "f2"},
@@ -227,10 +227,10 @@ typedef struct
 // was, or the mouseDown of the menu button beside it. In that message scripts still ask for the
 // button (the menuObject). While one of these is there closemenu() leaves it the menu object, and
 // the end of the last one forgets it, where the menu is closed by then.
-class MCButton::MenuObjectKeeper
+class OXTButton::MenuObjectKeeper
 {
 public:
-	MenuObjectKeeper(MCButton *p_button)
+	MenuObjectKeeper(OXTButton *p_button)
 		: m_button(p_button->GetHandle())
 	{
 		p_button->menuobjectkeepers++;
@@ -244,26 +244,26 @@ public:
 		
 		m_button->menuobjectkeepers--;
 		if (m_button->menuobjectkeepers == 0 && !m_button->getstate(CS_SUBMENU | CS_MENU_ATTACHED))
-			MCMenusForgetMenuObject(m_button);
+			OXTMenusForgetMenuObject(m_button);
 	}
 	
 private:
-	MCButtonHandle m_button;
+	OXTButtonHandle m_button;
 };
 
-MCButton::MCButton()
+OXTButton::OXTButton()
 {
 	flags |= F_STANDARD | F_TRAVERSAL_ON | F_HILITE_BORDER | F_HILITE_FILL
 	         | F_SHOW_NAME | F_ALIGN_CENTER | F_AUTO_HILITE
 	         | F_ARM_BORDER | F_SHARED_HILITE;
 	bdata = NULL;
 	icons = NULL;
-	label = MCValueRetain(kMCEmptyString);
+	label = OXTValueRetain(kOXTEmptyString);
 	labelwidth = 0;
 	menubutton = Button1;
 	menumode = WM_CLOSED;
-	menuname = MCValueRetain(kMCEmptyName);
-	menustring = MCValueRetain(kMCEmptyString);
+	menuname = OXTValueRetain(kOXTEmptyName);
+	menustring = OXTValueRetain(kOXTEmptyString);
 	menuhistory = 1;
 	menucontrol = MENUCONTROL_NONE;
 	menuobjectkeepers = 0;
@@ -271,20 +271,20 @@ MCButton::MCButton()
 	menuhasitemtags = false;
 	m_system_menu = NULL;
 	entry = NULL;
-	tabs = MCValueRetain(kMCEmptyArray);
-	acceltext = MCValueRetain(kMCEmptyString);
+	tabs = OXTValueRetain(kOXTEmptyArray);
+	acceltext = OXTValueRetain(kOXTEmptyString);
 	accelkey = accelmods = 0;
 	mnemonic = 0;
 	family = 0;
 	ishovering = False;
     
     // MW-2014-06-19: [[ IconGravity ]] By default buttons use legacy behavior.
-    m_icon_gravity = kMCGravityNone;
+    m_icon_gravity = kOXTGravityNone;
 	
 	m_menu_handler = nil;
 }
 
-MCButton::MCButton(const MCButton &bref) : MCControl(bref)
+OXTButton::OXTButton(const OXTButton &bref) : OXTControl(bref)
 {
 	if (bref.icons != NULL)
 	{
@@ -295,21 +295,21 @@ MCButton::MCButton(const MCButton &bref) : MCControl(bref)
 	else
 		icons = NULL;
 	bdata = NULL;
-	label = MCValueRetain(bref.label);
+	label = OXTValueRetain(bref.label);
 	labelwidth = bref.labelwidth;
 	menuhistory = bref.menuhistory;
 	menulines = bref.menulines;
 	menubutton = bref.menubutton;
 	menumode = bref.menumode;
-	menuname = MCValueRetain(bref.menuname);
+	menuname = OXTValueRetain(bref.menuname);
 	menucontrol = bref.menucontrol;
 	menuobjectkeepers = 0;
 	menuhasitemtags = bref.menuhasitemtags;
-	menustring = MCValueRetain(bref.menustring);
+	menustring = OXTValueRetain(bref.menustring);
 	m_system_menu = NULL;
 	entry = NULL;
-	tabs = MCValueRetain(kMCEmptyArray);
-	acceltext = MCValueRetain(bref.acceltext);
+	tabs = OXTValueRetain(kOXTEmptyArray);
+	acceltext = OXTValueRetain(bref.acceltext);
 	accelkey = bref.accelkey;
 	accelmods = bref.accelmods;
 	mnemonic = bref.mnemonic;
@@ -317,12 +317,12 @@ MCButton::MCButton(const MCButton &bref) : MCControl(bref)
 
 	if (bref.bdata != NULL)
 	{
-		MCCdata *bptr = bref.bdata;
+		OXTCdata *bptr = bref.bdata;
 		do
 		{
-			MCCdata *newbdata = new (nothrow) MCCdata(*bptr);
+			OXTCdata *newbdata = new (nothrow) OXTCdata(*bptr);
 			newbdata->appendto(bdata);
-			bptr = (MCCdata *)bptr->next();
+			bptr = (OXTCdata *)bptr->next();
 		}
 		while (bptr != bref.bdata);
 	}
@@ -334,7 +334,7 @@ MCButton::MCButton(const MCButton &bref) : MCControl(bref)
 	m_menu_handler = nil;
 }
 
-MCButton::~MCButton()
+OXTButton::~OXTButton()
 {
 	// OK-2009-04-30: [[Bug 7517]] - Ensure the button is actually closed before deletion, otherwise dangling references may still exist,
 	// particuarly if the button had icons.
@@ -343,31 +343,31 @@ MCButton::~MCButton()
 
 	delete icons;
 	freemenu(True);
-	MCValueRelease(acceltext);
-	MCValueRelease(label);
-	MCValueRelease(menuname);
-	MCValueRelease(menustring);
-	MCValueRelease(tabs);
+	OXTValueRelease(acceltext);
+	OXTValueRelease(label);
+	OXTValueRelease(menuname);
+	OXTValueRelease(menustring);
+	OXTValueRelease(tabs);
 	while (bdata != NULL)
 	{
-		MCCdata *bptr = (MCCdata *)bdata->remove
+		OXTCdata *bptr = (OXTCdata *)bdata->remove
 		                (bdata);
 		delete bptr;
 	}
 }
 
-void MCButton::removelink(MCObject *optr)
+void OXTButton::removelink(OXTObject *optr)
 {
 	if (menu.IsBound() && optr == menu)
     {
-        MCMenusForgetMenuObject(this);
+        OXTMenusForgetMenuObject(this);
         
-        MCValueAssign(menuname, kMCEmptyName);
+        OXTValueAssign(menuname, kOXTEmptyName);
         menu = nil;
     }
 }
 
-bool MCButton::imagechanged(MCImage *p_image, bool p_deleting)
+bool OXTButton::imagechanged(OXTImage *p_image, bool p_deleting)
 {
 	if (icons != nil && p_image == icons->curicon)
 	{
@@ -381,24 +381,24 @@ bool MCButton::imagechanged(MCImage *p_image, bool p_deleting)
 	return false;
 }
 
-Chunk_term MCButton::gettype() const
+Chunk_term OXTButton::gettype() const
 {
 	return CT_BUTTON;
 }
 
-const char *MCButton::gettypestring()
+const char *OXTButton::gettypestring()
 {
-	return MCbuttonstring;
+	return OXTbuttonstring;
 }
 
-bool MCButton::visit_self(MCObjectVisitor* p_visitor)
+bool OXTButton::visit_self(OXTObjectVisitor* p_visitor)
 {
 	return p_visitor -> OnButton(this);
 }
 
-void MCButton::open()
+void OXTButton::open()
 {
-    MCControl::open();
+    OXTControl::open();
 
 	// MW-2011-02-08: [[ Bug 9382 ]] Make sure we reset icons when opening and the state
 	//   has changed (i.e. background transition has occurred).
@@ -406,14 +406,14 @@ void MCButton::open()
 	t_old_state = state;
 	switch(gethilite(0).value)
 	{
-	case kMCTristateTrue:
+	case kOXTTristateTrue:
 		state |= CS_HILITED;
 		state &= ~CS_MIXED;
 		break;
-	case kMCTristateFalse:
+	case kOXTTristateFalse:
 		state &= ~(CS_HILITED | CS_MIXED);
 		break;
-	case kMCTristateMixed:
+	case kOXTTristateMixed:
 		state &= ~CS_HILITED;
 		state |= CS_MIXED;
 		break;
@@ -436,8 +436,8 @@ void MCButton::open()
 			switch (menumode)
 			{
 			case WM_TOP_LEVEL:
-				MCValueRelease(tabs);
-				/* UNCHECKED */ MCStringSplit(menustring, MCSTR("\n"), nil, kMCStringOptionCompareExact, tabs);
+				OXTValueRelease(tabs);
+				/* UNCHECKED */ OXTStringSplit(menustring, OXTSTR("\n"), nil, kOXTStringOptionCompareExact, tabs);
 				break;
 			case WM_COMBO:
 				createentry();
@@ -448,19 +448,19 @@ void MCButton::open()
 				break;
 			default:
 				findmenu(true);
-				if (!MCNameIsEmpty(menuname) && menu.IsValid())
+				if (!OXTNameIsEmpty(menuname) && menu.IsValid())
 					menu->installaccels(getstack());
 				break;
 			}
 		}
 		if (accelkey != 0)
-			MCMenuKeysAdd(this, getstack(), accelkey, accelmods);
+			OXTMenuKeysAdd(this, getstack(), accelkey, accelmods);
 	}
 }
 
-void MCButton::close()
+void OXTButton::close()
 {
-	MCControl::close();
+	OXTControl::close();
 	if (opened == 0)
 	{
 		if (icons != NULL && icons->curicon != NULL)
@@ -475,7 +475,7 @@ void MCButton::close()
 		getcard()->freedefbutton(this);
 		
 		clearmnemonic();
-		MCValueAssign(tabs, kMCEmptyArray);
+		OXTValueAssign(tabs, kOXTEmptyArray);
 
 		// AL-2013-01-13 [[ Bug 11363 ]] Close menu on button close. 
 		if (state & CS_SUBMENU)
@@ -484,24 +484,24 @@ void MCButton::close()
 		freemenu(False);
 		if (entry != NULL)
 		{
-			MCUndoForget();
+			OXTUndoForget();
 			deleteentry();
 		}
 		if (accelkey != 0)
-			MCMenuKeysRemove(this, getstack());
+			OXTMenuKeysRemove(this, getstack());
 
 		ishovering = False;
 	}
 }
 
-void MCButton::kfocus()
+void OXTButton::kfocus()
 {
 	if ((!IsMacLF() || state & CS_SHOW_DEFAULT
 	        || flags & F_AUTO_ARM || entry != NULL)
 	        && flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED))
 	{
 		// (A handler of its field's messages may delete the button)
-		MCObjectKeeper t_keeper(this);
+		OXTObjectKeeper t_keeper(this);
 
 		// Get the current transient rect
 		uint2 t_old_trans;
@@ -515,7 +515,7 @@ void MCButton::kfocus()
 		t_need_redraw = false;
 		if (entry != NULL)
 		{
-			MCKeptControl(entry)->kfocus();
+			OXTKeptControl(entry)->kfocus();
 			t_need_redraw = true;
 		}
 		else if (getstyleint(flags) == F_STANDARD && flags & F_SHOW_BORDER)
@@ -533,11 +533,11 @@ void MCButton::kfocus()
 		if (t_need_redraw)
 			layer_transientchangedandredrawall(t_old_trans);
 
-		message(MCM_focus_in);
+		message(OXTM_focus_in);
 	}
 }
 
-Boolean MCButton::kfocusnext(Boolean top)
+Boolean OXTButton::kfocusnext(Boolean top)
 {
 	if (((IsMacLF() && !(state & CS_SHOW_DEFAULT))
 		 && !(flags & F_AUTO_ARM) && entry == NULL)
@@ -547,7 +547,7 @@ Boolean MCButton::kfocusnext(Boolean top)
 	return True;
 }
 
-Boolean MCButton::kfocusprev(Boolean bottom)
+Boolean OXTButton::kfocusprev(Boolean bottom)
 {
 	if (((IsMacLF() && !(state & CS_SHOW_DEFAULT))
 		 && !(flags & F_AUTO_ARM) && entry == NULL)
@@ -557,14 +557,14 @@ Boolean MCButton::kfocusprev(Boolean bottom)
 	return True;
 }
 
-void MCButton::kunfocus()
+void OXTButton::kunfocus()
 {
 	if (state & CS_SUBMENU && menumode == WM_CASCADE)
 		closemenu(True, True);
 	if (state & CS_KFOCUSED)
 	{
 		// (A handler of its field's messages may delete the button)
-		MCObjectKeeper t_keeper(this);
+		OXTObjectKeeper t_keeper(this);
 
 		uint2 t_old_trans;
 		t_old_trans = gettransient();
@@ -581,7 +581,7 @@ void MCButton::kunfocus()
 		if (entry != NULL)
 		{
 			// (Or the field may go, or be another one then)
-			MCField *t_entry = entry;
+			OXTField *t_entry = entry;
 			t_keeper.keep(t_entry);
 			t_entry->kfocus();
 			if (entry == t_entry)
@@ -603,11 +603,11 @@ void MCButton::kunfocus()
 		if (t_need_redraw)
 			layer_transientchangedandredrawall(t_old_trans);
 
-		message(MCM_focus_out);
+		message(OXTM_focus_out);
 	}
 }
 
-Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
+Boolean OXTButton::kdown(OXTStringRef p_string, KeySym key)
 {
 	codepoint_t t_char;
 	t_char = key & XK_Codepoint_mask;
@@ -615,7 +615,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 	{
 		MenuObjectKeeper t_keeper(this);
 		
-		if (MCObject::kdown(p_string, key))
+		if (OXTObject::kdown(p_string, key))
 			return True;
 
 		// A handler of the key may have closed the menu, with the card or the stack. The key was
@@ -623,8 +623,8 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 		if (!showsmenu() && key != XK_Escape)
 			return True;
 
-		MCButton *bptr;
-		MCAutoStringRef t_pick;
+		OXTButton *bptr;
+		OXTAutoStringRef t_pick;
 		switch (key)
 		{
 		case XK_Escape:
@@ -632,7 +632,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 			// OXT-Beyond: with no menu open there is no menuButton, as after a
 			//   click beside the menu. A button that is it cannot be deleted.
 			if (menudepth == 0)
-				MCMenusSetMenuObject(nil);
+				OXTMenusSetMenuObject(nil);
 			return True;
 		case XK_Tab:
 		case XK_Left:
@@ -661,7 +661,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 						newnum = 1;
 					else
 						newnum++;
-				bptr = (MCButton *)getcard()->getnumberedchild(newnum, CT_MENU, CT_UNDEFINED);
+				bptr = (OXTButton *)getcard()->getnumberedchild(newnum, CT_MENU, CT_UNDEFINED);
 				if (bptr == NULL || bptr == this)
 					break;
 				if (bptr->menubutton == menubutton
@@ -670,20 +670,20 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 					// A script can bring the menu up to date in this message. It can also delete one
 					// of the two buttons, or have done so when the menu closed: then no other menu
 					// opens.
-					MCButtonHandle t_this = GetHandle();
-					MCButtonHandle t_next = bptr->GetHandle();
+					OXTButtonHandle t_this = GetHandle();
+					OXTButtonHandle t_next = bptr->GetHandle();
 					closemenu(True, True);
 					if (!t_this.IsValid() || !t_next.IsValid())
 						return True;
 					
-					bptr->message_with_args(MCM_mouse_down, menubutton);
+					bptr->message_with_args(OXTM_mouse_down, menubutton);
 					if (!t_this.IsValid() || !t_next.IsValid())
 						return True;
 					
 					if (bptr->findmenu())
 					{
 						// From here on the menu object is the button whose menu opens
-						MCMenusForgetMenuObject(this);
+						OXTMenusForgetMenuObject(this);
 						bptr->openmenu(True);
 						return True;
 					}
@@ -709,7 +709,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 		case XK_WheelRight:
 			// (A stack that is the menu may have no controls)
 			if (menu->getcontrols() != NULL && menu->getcontrols()->gettype() == CT_FIELD)
-				if (MCKeptControl(menu->getcontrols())->kdown(p_string, key))
+				if (OXTKeptControl(menu->getcontrols())->kdown(p_string, key))
 					return True;
 			break;
 		case XK_space:
@@ -728,7 +728,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 			{
 				if (menumode == WM_OPTION || menumode == WM_COMBO)
 				{
-					MCValueAssign(label, *t_pick);
+					OXTValueAssign(label, *t_pick);
                     // SN-2014-08-05: [[ Bug 13100 ]] An empty label is not an issue,
                     //  we need to rely on the F_LABEL flag
                     flags |= F_LABEL;
@@ -736,7 +736,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 						entry->settext(0, *t_pick, False);
 					Exec_stat es = handlemenupick(*t_pick, nil);
 					if (es == ES_NOT_HANDLED || es == ES_PASS)
-						message_with_args(MCM_mouse_up, menubutton);
+						message_with_args(OXTM_mouse_up, menubutton);
 					// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 					layer_redrawall();
 				}
@@ -747,26 +747,26 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 				}
 			}
 			else
-				message_with_args(MCM_mouse_release, menubutton);
+				message_with_args(OXTM_mouse_release, menubutton);
 			state &= ~CS_IGNORE_MENU;
 			return True;
 		default:	
-			MCButton *mbptr = menu->findmnemonic(t_char);
+			OXTButton *mbptr = menu->findmnemonic(t_char);
 			if (mbptr != NULL)
 			{
 				// (The item is gone with the menu, where a script closes that for good)
-				MCObjectKeeper t_item(mbptr);
+				OXTObjectKeeper t_item(mbptr);
 				closemenu(False, True);
-				if (!MCNameIsEmpty(menuname))
+				if (!OXTNameIsEmpty(menuname))
 				{
 					if (!mbptr->isdeleted())
 						mbptr->activate(False, t_char);
 				}
 				else
 				{
-					MCAutoStringRef t_label;
+					OXTAutoStringRef t_label;
 					if (mbptr->getmenuhastags())
-						t_label = MCNameGetString(mbptr->getname());
+						t_label = OXTNameGetString(mbptr->getname());
 					else
 						t_label = mbptr->getlabeltext();
 	
@@ -774,25 +774,25 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 						menu->menukdown(p_string, key, &t_pick, menuhistory);
 					Exec_stat es = handlemenupick(*t_label, nil);
 					if (es == ES_NOT_HANDLED || es == ES_PASS)
-						message_with_args(MCM_mouse_up, menubutton);
+						message_with_args(OXTM_mouse_up, menubutton);
 				}
 				return True;
 			}
 			else
 			{
-				if (MCInputGetModifiers() & MS_MOD1)
+				if (OXTInputGetModifiers() & MS_MOD1)
 				{
-					mbptr = MCMenuLettersFind(t_char);
+					mbptr = OXTMenuLettersFind(t_char);
 					if (mbptr != NULL && mbptr->isvisible() && !mbptr->isdisabled())
 					{
 						// (As for the arrow keys)
-						MCButtonHandle t_next = mbptr->GetHandle();
+						OXTButtonHandle t_next = mbptr->GetHandle();
 						closemenu(True, True);
 						if (t_next.IsValid())
-							mbptr->message_with_args(MCM_mouse_down, menubutton);
+							mbptr->message_with_args(OXTM_mouse_down, menubutton);
 						if (t_next.IsValid() && mbptr->findmenu())
 						{
-							MCMenusForgetMenuObject(this);
+							OXTMenusForgetMenuObject(this);
 							mbptr->openmenu(True);
 							return True;
 						}
@@ -805,10 +805,10 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 	else
 	{
 		if (entry != NULL)
-			return MCKeptControl(entry)->kdown(p_string, key);
+			return OXTKeptControl(entry)->kdown(p_string, key);
 
 		// (A handler of the key may delete the button. The key is nobody else's then)
-		if (MCObject::kdown(p_string, key) || isdeleted())
+		if (OXTObject::kdown(p_string, key) || isdeleted())
 			return True;
 		if ((((key == XK_Right || key == XK_space
 		        || key == XK_Return || key == XK_KP_Enter)
@@ -821,7 +821,7 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 		}
 		if ((key == XK_space || ((state & CS_SHOW_DEFAULT || state & CS_ARMED)
 								 && (key == XK_Return || key == XK_KP_Enter)))
-		        && !(MCInputGetModifiers() & MS_MOD1))
+		        && !(OXTInputGetModifiers() & MS_MOD1))
 		{
 			activate(False, t_char);
 			return True;
@@ -830,30 +830,30 @@ Boolean MCButton::kdown(MCStringRef p_string, KeySym key)
 	return False;
 }
 
-Boolean MCButton::kup(MCStringRef p_string, KeySym key)
+Boolean OXTButton::kup(OXTStringRef p_string, KeySym key)
 {
 	if (entry != NULL)
-		return MCKeptControl(entry)->kup(p_string, key);
-	if (MCObject::kup(p_string, key))
+		return OXTKeptControl(entry)->kup(p_string, key);
+	if (OXTObject::kup(p_string, key))
 		return True;
 	if (showsmenu())
 		return menu->kup(p_string, key);
 	return False;
 }
 
-Boolean MCButton::mfocus(int2 x, int2 y)
+Boolean OXTButton::mfocus(int2 x, int2 y)
 {
 	// SMR 594 do menu stuff before visibility check
 
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mfocus(x, y);
+		return OXTObject::mfocus(x, y);
 	if (state & CS_SUBMENU)
 	{
 		mx = x;
 		my = y;
 		int2 tx = x;
 		int2 ty = y;
-		MCStack *sptr = menumode == WM_CASCADE ? getstack() : MCInputGetMouseStack();
+		OXTStack *sptr = menumode == WM_CASCADE ? getstack() : OXTInputGetMouseStack();
 		
 		//TS-2007-13-11 - [[Bug 5507]] - on linux it is possible to have sptr == NULL which causes a crash.
 		// This is only when you drag a menu really quickly so that the mouse is in no stack.
@@ -864,7 +864,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
             return False;
         
 		sptr->translatecoords(menu, tx, ty);
-		MCRectangle trect = sptr->getrect();
+		OXTRectangle trect = sptr->getrect();
 		Boolean handled = menu->mfocus(tx, ty);
 
 		// The objects of a stack that is the menu get messages about the mouse. A handler of these
@@ -876,18 +876,18 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 		ty = y + trect.y;
 		if (!handled)
 		{
-			MCCard *cptr = getcard();
+			OXTCard *cptr = getcard();
 			switch (menumode)
 			{
 			case WM_PULLDOWN:
 				uint2 i;
-				if (MCU_point_in_rect(menu->getrect(), tx, ty)
-				        || !MCU_point_in_rect(cptr->getrect(), x, y)
-				        || MCU_point_in_rect(rect, x, y))
+				if (OXTU_point_in_rect(menu->getrect(), tx, ty)
+				        || !OXTU_point_in_rect(cptr->getrect(), x, y)
+				        || OXTU_point_in_rect(rect, x, y))
 					return True;
 				for (cptr->count(CT_MENU, CT_UNDEFINED, NULL, i, True) ; i ; i--)
 				{
-					MCButton *bptr = (MCButton *)cptr->getnumberedchild(i, CT_MENU, CT_UNDEFINED);
+					OXTButton *bptr = (OXTButton *)cptr->getnumberedchild(i, CT_MENU, CT_UNDEFINED);
 					if (bptr == NULL || bptr == this)
 						continue;
 					
@@ -896,11 +896,11 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 					if (bptr->menubutton == menubutton
 					        && bptr->parent == parent
 					        && bptr->isvisible() && !bptr->isdisabled()
-					        && MCU_point_in_rect(bptr->getrect(), x, y))
+					        && OXTU_point_in_rect(bptr->getrect(), x, y))
 					{
 						// That the mouse is in it is sent to it. A handler of that, or of what the two
 						// menus send, may close them, or delete the button.
-						MCObjectKeeper t_keeper(bptr);
+						OXTObjectKeeper t_keeper(bptr);
 						bool t_other_opens = bptr->mfocus(x, y) && bptr->findmenu()
 							&& !(IsMacLFAM() && (bptr -> getflag(F_SHOW_BORDER)) != 0);
 						if (!showsmenu())
@@ -913,7 +913,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 						reseticon();
 						// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 						layer_redrawall();
-						MCStackHandle t_closing = menu;
+						OXTStackHandle t_closing = menu;
 						t_closing->setstate(True, CS_KFOCUSED); // override state
 						t_closing->kunfocus();
 						if (t_closing.IsValid())
@@ -921,26 +921,26 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 						menudepth--;
 						if (!bptr->isdeleted())
 						{
-							MCdispatcher->addmenu(bptr);
+							OXTdispatcher->addmenu(bptr);
 							// MW-2014-06-10: [[ Bug 12590 ]] Make sure we lock screen around the menu update message.
-							MCRedrawLockScreen();
+							OXTRedrawLockScreen();
 							bptr->state |= CS_MFOCUSED;
-							bptr->message_with_args(MCM_mouse_down, menubutton);
-							MCRedrawUnlockScreen();
+							bptr->message_with_args(OXTM_mouse_down, menubutton);
+							OXTRedrawUnlockScreen();
 							bptr->findmenu();
 						}
                         if (menudepth == 0)
                         {
-                            MCMenusSetMenuObject(nil);
+                            OXTMenusSetMenuObject(nil);
                         }
 						bptr->openmenu(False);
 
 						// Where it does not open, as its card is not open any more, the mouse is not kept
 						// for a menu either
-						if (!bptr->showsmenu() && MCdispatcher->getmenu() == bptr)
+						if (!bptr->showsmenu() && OXTdispatcher->getmenu() == bptr)
 						{
-							MCscreen->ungrabpointer();
-							MCdispatcher->removemenu();
+							OXTscreen->ungrabpointer();
+							OXTdispatcher->removemenu();
 							bptr->state &= ~CS_MFOCUSED;
 						}
 						return True;
@@ -952,9 +952,9 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 				// if its vertical position is when inside a menuwindow.
 				if (sptr -> menuwindow && y >= rect . y && y < rect . y + rect . height)
 					return True;
-				if (MCU_point_in_rect(rect, x, y))
+				if (OXTU_point_in_rect(rect, x, y))
 					return True;
-				if (flags & F_AUTO_ARM && MCU_point_in_rect(trect, tx, ty))
+				if (flags & F_AUTO_ARM && OXTU_point_in_rect(trect, tx, ty))
 				{
 					closemenu(False, True);
 					if (isdeleted())
@@ -968,15 +968,15 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 			case WM_OPTION:
 				// OK-2007-08-07 : Bug 5287, a button with a menu name (stack panel) set will not have 
 				// an associated field to contain items, so should break here to avoid crash.
-				if ((MCThemeGetLook() != LF_WIN95) || !MCNameIsEmpty(menuname))
+				if ((OXTThemeGetLook() != LF_WIN95) || !OXTNameIsEmpty(menuname))
 					break;
 			case WM_COMBO:
 				// MW-2014-03-11: [[ Bug 11893 ]] Make sure we don't do anything to a stack panel.
-				if (state & CS_MFOCUSED && MCNameIsEmpty(menuname))
+				if (state & CS_MFOCUSED && OXTNameIsEmpty(menuname))
 				{
 					uint2 fheight;
 					fheight = gettextheight();
-					MCField *fptr = (MCField *)menu->getcontrols();
+					OXTField *fptr = (OXTField *)menu->getcontrols();
 					fptr->vscroll(my < rect.y + rect.height ? -fheight : fheight, True);
 					fptr->resetscrollbars(True);
 				}
@@ -985,7 +985,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 				break;
 			}
 		}
-		message_with_args(MCM_mouse_move, x, y);
+		message_with_args(OXTM_mouse_move, x, y);
 		/* This would prevent buttons that are under the menu of this one
 		from taking the focus away, but unfortunately this messes up
 		grab at the card level if (menumode == WM_CASCADE) return
@@ -1001,7 +1001,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 	{
 		mx = x;
 		my = y;
-		if (entry != NULL && MCKeptControl(entry)->mfocus(x, y))
+		if (entry != NULL && OXTKeptControl(entry)->mfocus(x, y))
 			return True;
 		if (getstyleint(flags) == F_MENU && menumode == WM_TOP_LEVEL
 		        && IsMacLF() && state & CS_MFOCUSED)
@@ -1013,8 +1013,8 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 		{
 			if (flags & F_AUTO_ARM)
 			{
-				if (MCU_point_in_rect(rect, x, y)
-				        && MCU_point_in_rect(getcard()->getrect(), x, y))
+				if (OXTU_point_in_rect(rect, x, y)
+				        && OXTU_point_in_rect(getcard()->getrect(), x, y))
 				{
 					if (!(state & CS_ARMED))
 					{
@@ -1028,7 +1028,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 						state |= CS_MFOCUSED | CS_ARMED;
 						getcard()->kfocusset(this);
 					}
-					message_with_args(MCM_mouse_move, x, y);
+					message_with_args(OXTM_mouse_move, x, y);
 					return True;
 				}
 				else
@@ -1050,11 +1050,11 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 			}
 			// OXT-Beyond: (a press in the text of a combo box is the text's, and
 			// the button doesn't follow the mouse for it)
-			if (MCInputGetButtons() & Button1 && flags & F_AUTO_HILITE
+			if (OXTInputGetButtons() & Button1 && flags & F_AUTO_HILITE
 			        && (menumode != WM_TOP_LEVEL || getstyleint(flags) != F_MENU)
 			        && state & CS_MFOCUSED && !(state & (CS_SELECTED | CS_FIELD_GRAB)))
 			{
-				if (MCThemeGetLook() == LF_MOTIF || flags & F_SHOW_ICON ||
+				if (OXTThemeGetLook() == LF_MOTIF || flags & F_SHOW_ICON ||
 					(getstyleint(flags) != F_RADIO &&
 					 getstyleint(flags) != F_CHECK))
 				{
@@ -1064,7 +1064,7 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 					// button at every move inside it, and never cleared it
 					// outside.
 					bool t_hilited = (state & CS_HILITED) != 0;
-					if (MCU_point_in_rect(rect, x, y))
+					if (OXTU_point_in_rect(rect, x, y))
 					{
 						if (t_hilited != starthilite
 						        && (starthilite || getstyleint(flags) != F_RADIO))
@@ -1085,23 +1085,23 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 					}
 					sethilite(0, (state & CS_HILITED) != 0);
 				}
-				else if (MCU_point_in_rect(rect, x, y) != starthilite)
+				else if (OXTU_point_in_rect(rect, x, y) != starthilite)
 				{
 					starthilite = !starthilite;
 					// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 					layer_redrawall();
 				}
 			}
-			else if (!MCDragDropIsTarget() &&
+			else if (!OXTDragDropIsTarget() &&
 				     ((getflag(F_HAS_ICONS) && icons -> iconids[CI_HOVER] != 0) ||
-							 (MCThemeGetCurrent() != NULL && (!ishovering || menumode == WM_TOP_LEVEL) && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING)))
-			         && MCU_point_in_rect(rect, x, y))
+							 (OXTThemeGetCurrent() != NULL && (!ishovering || menumode == WM_TOP_LEVEL) && OXTThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING)))
+			         && OXTU_point_in_rect(rect, x, y))
 			{
 				ishovering = True;
 				reseticon();
-				if (menumode == WM_TOP_LEVEL && ishovering && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TAB))
+				if (menumode == WM_TOP_LEVEL && ishovering && OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TAB))
 				{
-					int2 curx = rect.x + MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABSTARTOFFSET);
+					int2 curx = rect.x + OXTThemeGetCurrent()->getmetric(WTHEME_METRIC_TABSTARTOFFSET);
 					uint2 nfocusedtab = getmousetab(curx);
 					if (nfocusedtab != focusedtab)
 					{
@@ -1119,13 +1119,13 @@ Boolean MCButton::mfocus(int2 x, int2 y)
 			}
 		}
 	}
-	return MCControl::mfocus(x, y);
+	return OXTControl::mfocus(x, y);
 }
 
-void MCButton::munfocus()
+void OXTButton::munfocus()
 {
 	if (entry != NULL)
-		MCKeptControl(entry)->munfocus();
+		OXTKeptControl(entry)->munfocus();
 	if (flags & F_AUTO_ARM)
 	{
 		state &= ~CS_ARMED;
@@ -1136,7 +1136,7 @@ void MCButton::munfocus()
 	}
 	else if (ishovering &&
 					 ((getflag(F_HAS_ICONS) && icons->iconids[CI_HOVER] != 0) ||
-					  (MCThemeGetCurrent() != NULL && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING))))
+					  (OXTThemeGetCurrent() != NULL && OXTThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING))))
 	{
 		ishovering = False;
 		reseticon();
@@ -1161,21 +1161,21 @@ void MCButton::munfocus()
 			layer_redrawall();
 		}
 		starthilite = 0;
-		state |= CS_MFOCUSED;  // restore state so MCControl:: can clear it
+		state |= CS_MFOCUSED;  // restore state so OXTControl:: can clear it
 	}
-	MCControl::munfocus();
+	OXTControl::munfocus();
 }
 
-bool MCButton::tabselectonmouseup()
+bool OXTButton::tabselectonmouseup()
 {
 	return IsMacEmulatedLF() ||
-		(MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TAB) && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_TABSELECTONMOUSEUP));
+		(OXTThemeGetCurrent() && OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TAB) && OXTThemeGetCurrent()->getthemepropbool(WTHEME_PROP_TABSELECTONMOUSEUP));
 }
 
-Boolean MCButton::mdown(uint2 which)
+Boolean OXTButton::mdown(uint2 which)
 {
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mdown(which);
+		return OXTObject::mdown(which);
 	if (state & CS_MFOCUSED)
 	{
 		reseticon();
@@ -1184,7 +1184,7 @@ Boolean MCButton::mdown(uint2 which)
 		//   if flags and settings mean it is warranted.
 		mayberedrawall();
 		if (flags & F_AUTO_ARM)
-			message_with_args(MCM_mouse_down, which);
+			message_with_args(OXTM_mouse_down, which);
 		return False;
 	}
 	state |= CS_MFOCUSED;
@@ -1198,7 +1198,7 @@ Boolean MCButton::mdown(uint2 which)
         // SN-2014-10-17: [[ Bug 13675 ]] mx/my refer to the button's rectangle on Mac only
         int2 t_right_limit, t_left_limit;
 #ifdef _MACOSX
-        t_left_limit = rect.width - MCscrollbarwidth;
+        t_left_limit = rect.width - OXTscrollbarwidth;
         t_right_limit = rect.width;
 #else
         // OXT-Beyond: where the menu grabs no pointer (the web, whose
@@ -1206,14 +1206,14 @@ Boolean MCButton::mdown(uint2 which)
         // window, so mx is in the menu's coordinates, as on Mac (its left
         // is the button's left). Compared with the button's rectangle, a
         // click on the menu's scroll bar missed it and picked an item.
-        if (MCInputGetMouseStack() != nil && menu.IsBoundTo(MCInputGetMouseStack()))
+        if (OXTInputGetMouseStack() != nil && menu.IsBoundTo(OXTInputGetMouseStack()))
         {
-            t_left_limit = rect.width - MCscrollbarwidth;
+            t_left_limit = rect.width - OXTscrollbarwidth;
             t_right_limit = rect.width;
         }
         else
         {
-            t_left_limit = rect.x + rect.width - MCscrollbarwidth;
+            t_left_limit = rect.x + rect.width - OXTscrollbarwidth;
             t_right_limit = rect.x + rect.width;
         }
 #endif
@@ -1232,16 +1232,16 @@ Boolean MCButton::mdown(uint2 which)
 			return mfocus(mx, my);
 		}
 	}
-	if ((!MCNameIsEmpty(menuname) || menu.IsValid() || getstyleint(flags) == F_MENU)
+	if ((!OXTNameIsEmpty(menuname) || menu.IsValid() || getstyleint(flags) == F_MENU)
 	        && (menubutton == 0 || (uint1)which == menubutton)
-	        && (entry == NULL || !MCU_point_in_rect(entry->getrect(), mx, my))
+	        && (entry == NULL || !OXTU_point_in_rect(entry->getrect(), mx, my))
 	        && (getstack()->gettool(this) == T_BROWSE
 	            || getstack()->gettool(this) == T_HELP))
 	{
-		message_with_args(MCM_mouse_down, which);
+		message_with_args(OXTM_mouse_down, which);
 		if (menumode == WM_TOP_LEVEL)
 		{
-			if (!MCStringIsEmpty(menustring))
+			if (!OXTStringIsEmpty(menustring))
 			{
 				int2 curx = rect.x + 2;
 				starttab = getmousetab(curx);
@@ -1253,14 +1253,14 @@ Boolean MCButton::mdown(uint2 which)
 				else
 				{
 					uindex_t t_ntabs;
-					t_ntabs = MCArrayGetCount(tabs);
-					MCValueRef t_tab = nil;
-					/* UNCHECKED */ MCArrayFetchValueAtIndex(tabs, starttab + 1, t_tab);
+					t_ntabs = OXTArrayGetCount(tabs);
+					OXTValueRef t_tab = nil;
+					/* UNCHECKED */ OXTArrayFetchValueAtIndex(tabs, starttab + 1, t_tab);
 					if (starttab < t_ntabs && starttab + 1 != menuhistory
-					        && MCStringGetCharAtIndex((MCStringRef)t_tab, 0) != '(')
+					        && OXTStringGetCharAtIndex((OXTStringRef)t_tab, 0) != '(')
 					{
-						MCValueRef t_oldhist = nil;
-						/* UNCHECKED */ MCArrayFetchValueAtIndex(tabs, menuhistory, t_oldhist);
+						OXTValueRef t_oldhist = nil;
+						/* UNCHECKED */ OXTArrayFetchValueAtIndex(tabs, menuhistory, t_oldhist);
 						setmenuhistoryprop(starttab + 1);
 						// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 						layer_redrawall();
@@ -1274,7 +1274,7 @@ Boolean MCButton::mdown(uint2 which)
 			if (findmenu())
 			{
 				openmenu(True);
-				clicktime = MCInputGetEventTime();
+				clicktime = OXTInputGetEventTime();
 			}
 		}
 		return True;
@@ -1284,10 +1284,10 @@ Boolean MCButton::mdown(uint2 which)
 		switch (getstack()->gettool(this))
 		{
 		case T_BROWSE:
-			if (entry != NULL && MCU_point_in_rect(entry->getrect(), mx, my))
+			if (entry != NULL && OXTU_point_in_rect(entry->getrect(), mx, my))
 			{
 				state |= CS_FIELD_GRAB;
-				MCKeptControl(entry)->mdown(which);
+				OXTKeptControl(entry)->mdown(which);
 				if (isdeleted())
 					return True;
 			}
@@ -1295,7 +1295,7 @@ Boolean MCButton::mdown(uint2 which)
 			{
 				if (flags & F_AUTO_HILITE || family != 0)
 				{
-					if (MCThemeGetLook() == LF_MOTIF || flags & F_SHOW_ICON ||
+					if (OXTThemeGetLook() == LF_MOTIF || flags & F_SHOW_ICON ||
 						(getstyleint(flags) != F_RADIO &&
 						 getstyleint(flags) != F_CHECK))
 					{
@@ -1324,8 +1324,8 @@ Boolean MCButton::mdown(uint2 which)
 			}
 			if ((!IsMacLF() || entry != NULL)
 			        && flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED))
-				MCControlGetHost()->SetKeyFocus(getstack(), this);
-			message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
+				OXTControlGetHost()->SetKeyFocus(getstack(), this);
+			message_with_valueref_args(OXTM_mouse_down, OXTSTR("1"));
 			break;
 		case T_POINTER:
 		case T_BUTTON:
@@ -1339,17 +1339,17 @@ Boolean MCButton::mdown(uint2 which)
 	}
 	else
 	{
-		message_with_args(MCM_mouse_down, which);
+		message_with_args(OXTM_mouse_down, which);
 	}
 	return True;
 }
 
 // 2019-11-08 MDW [[ bugfix_195 ]] added t_orig to handle original menu selection
-Boolean MCButton::mup(uint2 which, bool p_release)
+Boolean OXTButton::mup(uint2 which, bool p_release)
 {
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mup(which, p_release);
-	MCAutoStringRef t_pick, t_orig;
+		return OXTObject::mup(which, p_release);
+	OXTAutoStringRef t_pick, t_orig;
     t_orig = getlabeltext();    // store original selection
 	if (state & CS_SUBMENU
 	        && (which == 0 || menubutton == 0 || (uint1)which == menubutton))
@@ -1357,18 +1357,18 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 		MenuObjectKeeper t_keeper(this);
 		
 		// (A handler of what this sends may close the menu, or delete the button)
-		MCControlDragLetGo(which, p_release);
+		OXTControlDragLetGo(which, p_release);
 		if (isdeleted() || !(state & CS_SUBMENU))
 			return True;
 
 		// MW-2012-09-04: [[ Bug 10363 ]] Make sure we munfocus from all parent
 		//   groups if we munfocus ourselves. We need this because menus cause
 		//   mouse events to be funneled in a different way.
-		MCObject *t_parent;
+		OXTObject *t_parent;
 		t_parent = getparent();
 		while(t_parent -> gettype() == CT_GROUP)
 		{
-			((MCGroup *)t_parent) -> clearmfocus();
+			((OXTGroup *)t_parent) -> clearmfocus();
 			t_parent = t_parent -> getparent();
 		}
 
@@ -1383,7 +1383,7 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 			if (state & CS_SUBMENU)
 				menu->mup(which, p_release);
 			else if (entry != NULL)
-				MCKeptControl(entry)->mup(which, p_release);
+				OXTKeptControl(entry)->mup(which, p_release);
 			return True;
 		}
 		if (menudepth > mymenudepth)
@@ -1397,21 +1397,21 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 		}
 		else
 			if ((menumode == WM_OPTION || menumode == WM_COMBO)
-			        && MCInputGetEventTime() - clicktime < OPTION_TIME)
+			        && OXTInputGetEventTime() - clicktime < OPTION_TIME)
 				return True;
 			else
                 // SN-2014-10-02: [[ Bug 13539 ]] Only consider the mouse location if we are
                 //   sure that the coordinates are related to the stack, not the pulldown menu
-				if (menumode == WM_PULLDOWN && MCInputGetMouseStack() == getstack() && MCU_point_in_rect(rect, mx, my))
+				if (menumode == WM_PULLDOWN && OXTInputGetMouseStack() == getstack() && OXTU_point_in_rect(rect, mx, my))
 				{
 					if (state & CS_MOUSE_UP_MENU)
 					{
 						closemenu(True, True);
 						state |= CS_VISITED;
-						message_with_args(MCM_mouse_up, which);
+						message_with_args(OXTM_mouse_up, which);
 						// OXT-Beyond: as for Escape (kdown())
 						if (menudepth == 0)
-							MCMenusSetMenuObject(nil);
+							OXTMenusSetMenuObject(nil);
 					}
 					else
 					{
@@ -1422,17 +1422,17 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 				}
 				else
 					if (menumode == WM_POPUP
-					        && MCU_abs(MCInputGetMouseX() - startx) < MCInterfacePointerSettings() . double_delta
-					        && MCU_abs(MCInputGetMouseY() - starty) < MCInterfacePointerSettings() . double_delta)
+					        && OXTU_abs(OXTInputGetMouseX() - startx) < OXTInterfacePointerSettings() . double_delta
+					        && OXTU_abs(OXTInputGetMouseY() - starty) < OXTInterfacePointerSettings() . double_delta)
 						return True;
 
 		// MW-2005-03-07: With this ordering, the menumup goes into an infinite
 		//   loop, so lets try it the other way round.
 		// MW-2008-03-27; [[ Bug 6225 ]] Make sure we send a mouseUp in this case
 		//   by setting the menupoppedup global.
-		MCMenusSetInMouseUp(true);
+		OXTMenusSetInMouseUp(true);
 		menu->menumup(which, &t_pick, menuhistory);
-		MCMenusSetInMouseUp(false);
+		OXTMenusSetInMouseUp(false);
 		if (isdeleted())
 			return True;
 		if (state & CS_IGNORE_MENU)
@@ -1448,7 +1448,7 @@ Boolean MCButton::mup(uint2 which, bool p_release)
                 
                 if (menumode == WM_OPTION || menumode == WM_COMBO)
 				{
-					MCValueAssign(label, *t_pick);
+					OXTValueAssign(label, *t_pick);
                     // SN-2014-08-05: [[ Bug 13100 ]] An empty label is not an issue,
                     //  we need to rely on the F_LABEL flag
                     flags |= F_LABEL;
@@ -1467,7 +1467,7 @@ Boolean MCButton::mup(uint2 which, bool p_release)
                 // outside of the menu tree.
                 bool t_outside = true;
                 // (The menu can be a stack that its own mouseUp has deleted)
-                MCObject* t_menu = menu.IsValid() ? menu.Get() : nil;
+                OXTObject* t_menu = menu.IsValid() ? menu.Get() : nil;
 
                 // The point the button went up at, in the coordinates of
                 // the menus' rects (the screen's)
@@ -1482,11 +1482,11 @@ Boolean MCButton::mup(uint2 which, bool p_release)
                 // with a submenu could not be tapped open). The mouse's
                 // place on the screen is where its window is plus where it
                 // is in it.
-                if (MCInputGetMouseStack() != nil)
+                if (OXTInputGetMouseStack() != nil)
                 {
-                    MCRectangle t_mouse_rect = MCInputGetMouseStack()->getrect();
-                    t_up_x = MCInputGetMouseX() + t_mouse_rect.x;
-                    t_up_y = MCInputGetMouseY() + t_mouse_rect.y;
+                    OXTRectangle t_mouse_rect = OXTInputGetMouseStack()->getrect();
+                    t_up_x = OXTInputGetMouseX() + t_mouse_rect.x;
+                    t_up_y = OXTInputGetMouseY() + t_mouse_rect.y;
                 }
 #endif
                 while (t_outside && t_menu != NULL)
@@ -1494,8 +1494,8 @@ Boolean MCButton::mup(uint2 which, bool p_release)
                     // Check whether the click was inside the menu (the rect
                     // that we need to check is the rect of the stack containing
                     // the menu).
-                    MCRectangle t_rect = t_menu->getstack()->getrect();
-                    t_outside = !MCU_point_in_rect(t_rect, t_up_x, t_up_y);
+                    OXTRectangle t_rect = t_menu->getstack()->getrect();
+                    t_outside = !OXTU_point_in_rect(t_rect, t_up_x, t_up_y);
                     
                     // Move to the parent menu, if it exists
                     if (t_menu->getstack()->getparent()    // Stack's parent
@@ -1512,7 +1512,7 @@ Boolean MCButton::mup(uint2 which, bool p_release)
                         t_menu = NULL;
                     }
                 }
-                Exec_stat es = message_with_args(MCM_mouse_release, which);
+                Exec_stat es = message_with_args(OXTM_mouse_release, which);
                 if (t_outside || (es != ES_NOT_HANDLED && es != ES_PASS))
                     closemenu(True, True);
             }
@@ -1531,7 +1531,7 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 	//   finishes however it might not so watch out for more bugs...
 	// MW-2008-03-19: [[ Bug 6164 ]] Make sure that it this mup was a result of closing a
 	//   popup, we send a mouseUp message.
-	if (!MCMenusAreInMouseUp() && !(state & CS_MFOCUSED))
+	if (!OXTMenusAreInMouseUp() && !(state & CS_MFOCUSED))
 	{
 		// MW-2008-02-26: [[ Bug 5901 ]] If we auto-hilite then reset the hilite failure
 		//   to do this causes hilite to stick when popup is called from within a mouseDown
@@ -1553,13 +1553,13 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 		reseticon();
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
-		message_with_args(MCM_mouse_up, which);
+		message_with_args(OXTM_mouse_up, which);
 		return False;
 	}
-	if (MCInputGetButtons() == 0 || which == 0) // synthetic mup from popup
+	if (OXTInputGetButtons() == 0 || which == 0) // synthetic mup from popup
 	{
 		state &= ~CS_MFOCUSED;
-		// IM-2008-07-02 [[ Bug 5901 ]] MCPopup calls mup(0) on the target object, use this to
+		// IM-2008-07-02 [[ Bug 5901 ]] OXTPopup calls mup(0) on the target object, use this to
 		// check if this is how mup() has been called and toggle the hilite
 		if (which == 0 && (flags & F_AUTO_HILITE))
 			state ^= CS_HILITED;
@@ -1590,7 +1590,7 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 			{
 				state &= ~CS_FIELD_GRAB;
 				if (entry != NULL)
-					MCKeptControl(entry)->mup(which, p_release);
+					OXTKeptControl(entry)->mup(which, p_release);
 			}
 			else
 			{
@@ -1598,16 +1598,16 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 				        && tabselectonmouseup())
 				{
 					uindex_t t_ntabs;
-					MCValueRef t_tab = nil;
-					t_ntabs = MCArrayGetCount(tabs);
-					/* UNCHECKED */ MCArrayFetchValueAtIndex(tabs, starttab + 1, t_tab);
+					OXTValueRef t_tab = nil;
+					t_ntabs = OXTArrayGetCount(tabs);
+					/* UNCHECKED */ OXTArrayFetchValueAtIndex(tabs, starttab + 1, t_tab);
 					int2 curx = rect.x + 2;
 					if (getmousetab(curx) == starttab && starttab < t_ntabs
 					        && starttab + 1 != menuhistory
-					        && MCStringGetCharAtIndex((MCStringRef)t_tab, 0) != '(')
+					        && OXTStringGetCharAtIndex((OXTStringRef)t_tab, 0) != '(')
 					{
-						MCValueRef t_oldhist = nil;
-						/* UNCHECKED */ MCArrayFetchValueAtIndex(tabs, menuhistory, t_oldhist);
+						OXTValueRef t_oldhist = nil;
+						/* UNCHECKED */ OXTArrayFetchValueAtIndex(tabs, menuhistory, t_oldhist);
 						setmenuhistoryprop(starttab + 1);
 						// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 						layer_redrawall();
@@ -1617,18 +1617,18 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 				else
 				{
 #if defined(_MACOSX) /* OXT-TOM: macOS */
-					if (MCThemeGetLook() != LF_MOTIF && flags & F_AUTO_HILITE
+					if (OXTThemeGetLook() != LF_MOTIF && flags & F_AUTO_HILITE
 				        && !(flags & F_SHOW_ICON) && !(flags & F_AUTO_ARM)
 				        && (getstyleint(flags) == F_RADIO
 				            || getstyleint(flags) == F_CHECK))
 #else /* OXT-TOM: Windows */
-					if (MCThemeGetLook() != LF_MOTIF && flags & F_AUTO_HILITE
+					if (OXTThemeGetLook() != LF_MOTIF && flags & F_AUTO_HILITE
 					        && !(flags & F_SHOW_ICON) && !(flags & F_AUTO_ARM)
 					        && (getstyleint(flags) == F_RADIO
 					            || getstyleint(flags) == F_CHECK))
 #endif /* OXT-TOM */
 					{
-						if (MCU_point_in_rect(rect, mx, my))
+						if (OXTU_point_in_rect(rect, mx, my))
 						{
 							if (getstyleint(flags) == F_CHECK)
 								state ^= CS_HILITED;
@@ -1682,13 +1682,13 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 					if (state & CS_HILITED)
 						radio();
 				}
-				if (!p_release && MCU_point_in_rect(rect, mx, my))
+				if (!p_release && OXTU_point_in_rect(rect, mx, my))
 				{
 					state |= CS_VISITED;
-					message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
+					message_with_valueref_args(OXTM_mouse_up, OXTSTR("1"));
 				}
 				else
-					message_with_valueref_args(MCM_mouse_release, MCSTR("1"));
+					message_with_valueref_args(OXTM_mouse_release, OXTSTR("1"));
 			}
 			break;
 		case T_BUTTON:
@@ -1705,13 +1705,13 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 	}
 	else
 	{
-		if (!p_release && MCU_point_in_rect(rect, mx, my))
+		if (!p_release && OXTU_point_in_rect(rect, mx, my))
 		{
 			state |= CS_VISITED;
-			message_with_args(MCM_mouse_up, which);
+			message_with_args(OXTM_mouse_up, which);
 		}
 		else
-			message_with_args(MCM_mouse_release, which);
+			message_with_args(OXTM_mouse_release, which);
 	}
 	if (state & CS_ARMED)
 	{
@@ -1729,14 +1729,14 @@ Boolean MCButton::mup(uint2 which, bool p_release)
 	return True;
 }
 
-Boolean MCButton::doubledown(uint2 which)
+Boolean OXTButton::doubledown(uint2 which)
 {
 	int2 tx = mx;
 	int2 ty = my;
-	MCStack *sptr = MCInputGetMouseStack();
+	OXTStack *sptr = OXTInputGetMouseStack();
 	if (menu.IsValid() && sptr != nil)
 	{
-		MCRectangle trect = sptr->getrect();
+		OXTRectangle trect = sptr->getrect();
 		tx = mx + trect.x;
 		ty = my + trect.y;
 	}
@@ -1745,22 +1745,22 @@ Boolean MCButton::doubledown(uint2 which)
 	//   This seems to have been caused by messages not being passed to the control.
 	if (getstack()->gettool(this) == T_BROWSE)
 	{
-		if (entry != NULL && MCU_point_in_rect(entry->getrect(), mx, my))
+		if (entry != NULL && OXTU_point_in_rect(entry->getrect(), mx, my))
 		{
 			state |= CS_FIELD_GRAB;
-			return MCKeptControl(entry)->doubledown(which);
+			return OXTKeptControl(entry)->doubledown(which);
 		}
-		else if (state & CS_SUBMENU && menu.IsValid() && MCU_point_in_rect(menu->getrect(), tx, ty))
+		else if (state & CS_SUBMENU && menu.IsValid() && OXTU_point_in_rect(menu->getrect(), tx, ty))
 		{
 			state |= CS_FIELD_GRAB;
 			return menu->doubledown(which);
 		}
 	}
 
-	return MCControl::doubledown(which);
+	return OXTControl::doubledown(which);
 }
 
-Boolean MCButton::doubleup(uint2 which)
+Boolean OXTButton::doubleup(uint2 which)
 {
 	// MW-2007-08-13: [[ Bug 3192 ]] Multiple clicks on a popup menus scrollbar closes it
 	//   This seems to have been caused by messages not being passed to the control.
@@ -1768,30 +1768,30 @@ Boolean MCButton::doubleup(uint2 which)
 	{
 		state &= ~CS_FIELD_GRAB;
 		if (entry != NULL)
-			return MCKeptControl(entry)->doubleup(which);
+			return OXTKeptControl(entry)->doubleup(which);
 		else if (state & CS_SUBMENU && menu.IsValid())
 			return menu -> doubleup(which);
 	}
-	return MCControl::doubleup(which);
+	return OXTControl::doubleup(which);
 }
 
 #ifdef _MAC_DESKTOP
-void MCButton::timer(MCNameRef mptr, MCParameter *params)
+void OXTButton::timer(OXTNameRef mptr, OXTParameter *params)
 {
-	if (MCNameIsEqualToCaseless(mptr, MCM_internal))
+	if (OXTNameIsEqualToCaseless(mptr, OXTM_internal))
 		tick(mptr, THROB_RATE, (state & CS_SHOW_DEFAULT) != 0 && (flags & F_DISABLED) == 0);
 	else
-		MCControl::timer(mptr, params);
+		OXTControl::timer(mptr, params);
 }
 #endif
 
-uint2 MCButton::gettransient() const
+uint2 OXTButton::gettransient() const
 {
 	uint2 b = 0;
 	if (state & CS_SHOW_DEFAULT)
-		b += MCThemeGetLook() == LF_WIN95 ? WIN95_DEFAULT_WIDTH : MOTIF_DEFAULT_WIDTH;
+		b += OXTThemeGetLook() == LF_WIN95 ? WIN95_DEFAULT_WIDTH : MOTIF_DEFAULT_WIDTH;
 	if (needfocus())
-		b += MCfocuswidth;
+		b += OXTfocuswidth;
 	if (IsMacLFAM()
 	        && getstyleint(flags) == F_MENU && menumode == WM_TOP_LEVEL)
 		b += AQUA_FUDGE;
@@ -1799,31 +1799,31 @@ uint2 MCButton::gettransient() const
 }
 
 
-void MCButton::applyrect(const MCRectangle &nrect)
+void OXTButton::applyrect(const OXTRectangle &nrect)
 {	
 	rect = nrect;
-	MCRectangle trect;
+	OXTRectangle trect;
 	if (entry != NULL)
 	{
-		if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_COMBO))
+		if (OXTThemeGetCurrent() && OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_COMBO))
 		{
 			//get rect of comboentry field in combobox
-			MCWidgetInfo winfo;
+			OXTWidgetInfo winfo;
 			winfo.type = WTHEME_TYPE_COMBO;
 			getwidgetthemeinfo(winfo);
-			MCRectangle comboentryrect;
+			OXTRectangle comboentryrect;
 			winfo.part = WTHEME_PART_COMBOTEXT;
-			MCThemeGetCurrent()->getwidgetrect(winfo, WTHEME_METRIC_PARTSIZE,rect,comboentryrect);
+			OXTThemeGetCurrent()->getwidgetrect(winfo, WTHEME_METRIC_PARTSIZE,rect,comboentryrect);
 			//now get contents rect for comboentry rect (to display MC borderless field in)
 			winfo.type = WTHEME_TYPE_COMBOTEXT;
-			MCThemeGetCurrent()->getwidgetrect(winfo, WTHEME_METRIC_CONTENTSIZE,comboentryrect,trect);
+			OXTThemeGetCurrent()->getwidgetrect(winfo, WTHEME_METRIC_CONTENTSIZE,comboentryrect,trect);
 
 			// PM-2015-10-12: [[ Bug 16193 ]] Make sure the label stays always within the combobox when resizing
 			trect.y = nrect.y + nrect.height / 2 - trect.height / 2;
 		}
 		else
 		{
-			trect = MCU_reduce_rect(nrect, borderwidth);
+			trect = OXTU_reduce_rect(nrect, borderwidth);
 			trect.width -= trect.height;
 
 			if (IsMacEmulatedLF())
@@ -1841,10 +1841,10 @@ void MCButton::applyrect(const MCRectangle &nrect)
 	}
 }
 
-void MCButton::closemenu(Boolean kfocus, Boolean disarm)
+void OXTButton::closemenu(Boolean kfocus, Boolean disarm)
 {	
 	if (state & CS_MENU_ATTACHED)
-		MCObject::closemenu(kfocus, True);
+		OXTObject::closemenu(kfocus, True);
 	else
 	{
 		if (!(state & CS_SUBMENU))
@@ -1853,8 +1853,8 @@ void MCButton::closemenu(Boolean kfocus, Boolean disarm)
 			findmenu(true);
 		if (menumode != WM_CASCADE || !(flags & F_AUTO_ARM))
 		{
-			MCscreen->ungrabpointer();
-			MCdispatcher->removemenu();
+			OXTscreen->ungrabpointer();
+			OXTdispatcher->removemenu();
 		}
 		if (disarm)
 		{
@@ -1874,12 +1874,12 @@ void MCButton::closemenu(Boolean kfocus, Boolean disarm)
                 menu->kunfocus();
             }
         
-            MCButton *focused = NULL;
+            OXTButton *focused = NULL;
             if (menu.IsValid())
-                focused = (MCButton *)menu->getcurcard()->getmfocused();
+                focused = (OXTButton *)menu->getcurcard()->getmfocused();
             if (focused != NULL && focused->gettype() == CT_BUTTON
                     && focused->getmenumode() == WM_CASCADE)
-                MCKeptControl(focused)->closemenu(kfocus, disarm);
+                OXTKeptControl(focused)->closemenu(kfocus, disarm);
 
             if (menu.IsValid())
                 menu->close();
@@ -1892,20 +1892,20 @@ void MCButton::closemenu(Boolean kfocus, Boolean disarm)
 		menudepth--;
 		
 		if (menuobjectkeepers == 0)
-			MCMenusForgetMenuObject(this);
+			OXTMenusForgetMenuObject(this);
 	}
 }
 
-MCControl *MCButton::clone(Boolean attach, Object_pos p, bool invisible)
+OXTControl *OXTButton::clone(Boolean attach, Object_pos p, bool invisible)
 {
-	MCButton *newbutton = new (nothrow) MCButton(*this);
+	OXTButton *newbutton = new (nothrow) OXTButton(*this);
 	if (attach)
 		newbutton->attach(p, invisible);
 	return newbutton;
 }
 
 
-MCControl *MCButton::findnum(Chunk_term type, uint2 &num)
+OXTControl *OXTButton::findnum(Chunk_term type, uint2 &num)
 {
 	if ((type == CT_BUTTON || type == CT_LAYER
 	        || (type == CT_MENU && getstyleint(flags) == F_MENU
@@ -1915,18 +1915,18 @@ MCControl *MCButton::findnum(Chunk_term type, uint2 &num)
 		return NULL;
 }
 
-MCControl *MCButton::findname(Chunk_term type, MCNameRef p_name)
+OXTControl *OXTButton::findname(Chunk_term type, OXTNameRef p_name)
 {
     if ((type == gettype() || type == CT_LAYER
             || (type == CT_MENU && getstyleint(flags) == F_MENU
                 && menumode == WM_PULLDOWN))
-            && MCU_matchname(p_name, gettype(), getname()))
+            && OXTU_matchname(p_name, gettype(), getname()))
         return this;
 	else
 		return NULL;
 }
 
-Boolean MCButton::count(Chunk_term type, MCObject *stop, uint2 &num)
+Boolean OXTButton::count(Chunk_term type, OXTObject *stop, uint2 &num)
 {
 	if (type == CT_BUTTON || type == CT_LAYER
 	        || (type == CT_MENU && getstyleint(flags) == F_MENU
@@ -1937,80 +1937,80 @@ Boolean MCButton::count(Chunk_term type, MCObject *stop, uint2 &num)
 	return False;
 }
 
-Boolean MCButton::maskrect(const MCRectangle &srect)
+Boolean OXTButton::maskrect(const OXTRectangle &srect)
 {
 	if (!(flags & F_VISIBLE || showinvisible()))
 		return False;
-	MCRectangle trect = rect;
+	OXTRectangle trect = rect;
 	if (getstyleint(flags) == F_MENU && menumode == WM_TOP_LEVEL)
 	{
 		if (getstack()->gettool(this) != T_POINTER)
-			trect.height = 8 + MCFontGetAscent(m_font);
+			trect.height = 8 + OXTFontGetAscent(m_font);
 	}
-	MCRectangle drect = MCU_intersect_rect(srect, trect);
+	OXTRectangle drect = OXTU_intersect_rect(srect, trect);
 	return drect.width != 0 && drect.height != 0;
 }
 
-void MCButton::installaccels(MCStack *stack)
+void OXTButton::installaccels(OXTStack *stack)
 {
 	if (accelkey != 0)
-		MCMenuKeysAdd(this, stack, accelkey, accelmods);
+		OXTMenuKeysAdd(this, stack, accelkey, accelmods);
 }
 
-void MCButton::removeaccels(MCStack *stack)
+void OXTButton::removeaccels(OXTStack *stack)
 {
 	if (accelkey != 0)
-		MCMenuKeysRemove(this, stack);
+		OXTMenuKeysRemove(this, stack);
 }
 
-MCCdata *MCButton::getdata(uint4 cardid, Boolean clone)
+OXTCdata *OXTButton::getdata(uint4 cardid, Boolean clone)
 {
 	if (bdata != NULL)
 	{
 		if (flags & F_SHARED_HILITE)
 			cardid = 0;
-		MCCdata *bptr = bdata;
+		OXTCdata *bptr = bdata;
 		do
 		{
 			if (bptr->getid() == cardid)
 			{
 				if (clone || cardid == 0)
-					return new MCCdata(*bptr);
+					return new OXTCdata(*bptr);
 				else
-					return (MCCdata *)bptr->remove(bdata);
+					return (OXTCdata *)bptr->remove(bdata);
 			}
-			bptr = (MCCdata *)bptr->next();
+			bptr = (OXTCdata *)bptr->next();
 		}
 		while (bptr != bdata);
 	}
-	return new MCCdata(cardid);
+	return new OXTCdata(cardid);
 }
 
-void MCButton::replacedata(MCCdata *&data, uint4 newid)
+void OXTButton::replacedata(OXTCdata *&data, uint4 newid)
 {
 	if (data == NULL)
 		return;
 	if (flags & F_SHARED_HILITE)
 		newid = 0;
-	MCCdata *foundptr = getbptr(newid);
+	OXTCdata *foundptr = getbptr(newid);
 	foundptr->remove
 	(bdata);
 	delete foundptr;
-	MCCdata *bptr = (MCCdata *)data->remove(data);
+	OXTCdata *bptr = (OXTCdata *)data->remove(data);
 	bptr->setid(newid);
 	bptr->appendto(bdata);
 	if (opened)
 	{
 		switch(gethilite(newid).value)
 		{
-		case kMCTristateTrue:
+		case kOXTTristateTrue:
 			state |= CS_HILITED;
 			state &= ~CS_MIXED;
 			break;
-		case kMCTristateFalse:
+		case kOXTTristateFalse:
 			state &= ~(CS_HILITED | CS_MIXED);
 			break;
-		case kMCTristateMixed:
+		case kOXTTristateMixed:
 			state &= ~CS_HILITED;
 			state |= CS_MIXED;
 			break;
@@ -2020,21 +2020,21 @@ void MCButton::replacedata(MCCdata *&data, uint4 newid)
 	}
 }
 
-void MCButton::compactdata()
+void OXTButton::compactdata()
 {
 	if (bdata != NULL)
 	{
-		MCStack *sptr = getstack();
-		MCCdata *bptr = bdata;
+		OXTStack *sptr = getstack();
+		OXTCdata *bptr = bdata;
 		Boolean check;
-		MCObject *tparent = this;
+		OXTObject *tparent = this;
 		while (tparent->getparent()->gettype() == CT_GROUP)
 			tparent = tparent->getparent();
 		uint4 tid = tparent->getid();
 		do
 		{
 			check = False;
-			MCCdata *nbptr = (MCCdata *)bptr->next();
+			OXTCdata *nbptr = (OXTCdata *)bptr->next();
 			uint4 cid = bptr->getid();
 			if (cid != 0 && (flags & F_SHARED_HILITE || !sptr->checkid(cid, tid)))
 			{
@@ -2051,26 +2051,26 @@ void MCButton::compactdata()
 	}
 }
 
-void MCButton::resetfontindex(MCStack *oldstack)
+void OXTButton::resetfontindex(OXTStack *oldstack)
 {
 	if (bdata != NULL)
 	{
-		MCCdata *bptr = bdata;
-		MCCdata *tptr = (MCCdata *)bptr->remove
+		OXTCdata *bptr = bdata;
+		OXTCdata *tptr = (OXTCdata *)bptr->remove
 		                (bptr);
 		if (!(flags & F_SHARED_TEXT))
 			tptr->setid(getcard()->getid());
 		bdata = tptr;
 		while (bptr != NULL)
 		{
-			tptr = (MCCdata *)bptr->remove(bptr);
+			tptr = (OXTCdata *)bptr->remove(bptr);
 			delete tptr;
 		}
 	}
-	MCControl::resetfontindex(oldstack);
+	OXTControl::resetfontindex(oldstack);
 }
 
-void MCButton::activate(Boolean notify, KeySym p_key)
+void OXTButton::activate(Boolean notify, KeySym p_key)
 {
 	if (flags & F_DISABLED)
 		return;
@@ -2078,15 +2078,15 @@ void MCButton::activate(Boolean notify, KeySym p_key)
 	{
 		bool t_disabled;
         t_disabled = false;
-		MCAutoStringRef t_pick;
+		OXTAutoStringRef t_pick;
 		
 		if (menu.IsValid())
 			menu->findaccel(p_key, &t_pick, t_disabled);
-		if (MCStringIsEmpty(*t_pick))
+		if (OXTStringIsEmpty(*t_pick))
 		{
-			if (MCInputGetModifiers() & MS_MOD1)
+			if (OXTInputGetModifiers() & MS_MOD1)
 			{
-				message_with_args(MCM_mouse_down, menubutton);
+				message_with_args(OXTM_mouse_down, menubutton);
 				if (findmenu())
 					openmenu(True);
 			}
@@ -2107,7 +2107,7 @@ void MCButton::activate(Boolean notify, KeySym p_key)
 				// MH-2007-03-20: [[ Bug 2581 ]] If a radio button is hilited using the keyboard, others in the group are not unhilited (when radioBehavior is set).
 				if (parent->gettype() == CT_GROUP)
 				{
-					MCGroup *gptr = parent.GetAs<MCGroup>();
+					OXTGroup *gptr = parent.GetAs<OXTGroup>();
 					gptr->radio(0, this);
 				}
 				reseticon();
@@ -2116,19 +2116,19 @@ void MCButton::activate(Boolean notify, KeySym p_key)
 			else if (getstyleint(flags) != F_RADIO || !(state & CS_HILITED))
 			{
 				state ^= CS_HILITED;
-				uint2 oldstate = MCInputGetButtons();
-				MCInputSetButtons(Button1);
+				uint2 oldstate = OXTInputGetButtons();
+				OXTInputSetButtons(Button1);
 				reseticon();
 				// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 				layer_redrawall();
-				MCInputSetButtons(oldstate);
+				OXTInputSetButtons(oldstate);
 				if (getstyleint(flags) != F_CHECK)
 				{
 					state ^= CS_HILITED;
 					// MW-2011-08-18: [[ Redraw ]] Force a screen update to
 					//   ensure the hilite is shown.
-					MCRedrawUpdateScreen();
-					MCscreen->wait(HILITE_INTERVAL, False, False);
+					OXTRedrawUpdateScreen();
+					OXTscreen->wait(HILITE_INTERVAL, False, False);
 				}
 				else
 					sethilite(0, (state & CS_HILITED) != 0);
@@ -2138,41 +2138,41 @@ void MCButton::activate(Boolean notify, KeySym p_key)
 			// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 			layer_redrawall();
 		}
-		message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
-		MCdispatcher->closemenus();
+		message_with_valueref_args(OXTM_mouse_up, OXTSTR("1"));
+		OXTdispatcher->closemenus();
 	}
 }
 
-void MCButton::setupmnemonic()
+void OXTButton::setupmnemonic()
 {
 	if (opened && mnemonic != 0)
 	{
-		MCStringRef t_label = getlabeltext();
-		if (!isdisabled() && !MCStringIsEmpty(t_label) && mnemonic <= MCStringGetLength(t_label))
+		OXTStringRef t_label = getlabeltext();
+		if (!isdisabled() && !OXTStringIsEmpty(t_label) && mnemonic <= OXTStringGetLength(t_label))
 		{
-			codepoint_t t_codepoint = MCStringGetCodepointAtIndex(t_label, mnemonic - 1);
+			codepoint_t t_codepoint = OXTStringGetCodepointAtIndex(t_label, mnemonic - 1);
 			getstack()->addmnemonic(this, t_codepoint);
-			if (!MCStringIsEmpty(menustring) || !MCNameIsEmpty(menuname))
-				MCMenuLettersAdd(this, t_codepoint);
+			if (!OXTStringIsEmpty(menustring) || !OXTNameIsEmpty(menuname))
+				OXTMenuLettersAdd(this, t_codepoint);
 		}
 	}
 }
 
-void MCButton::clearmnemonic()
+void OXTButton::clearmnemonic()
 {
 	if (mnemonic != 0)
 	{
 		getstack()->deletemnemonic(this);
-		MCMenuLettersRemove(this);
+		OXTMenuLettersRemove(this);
 	}
 }
 
-MCCdata *MCButton::getbptr(uint4 cardid)
+OXTCdata *OXTButton::getbptr(uint4 cardid)
 {
-	MCCdata *foundptr = NULL;
+	OXTCdata *foundptr = NULL;
 	if (bdata != NULL)
 	{
-		MCCdata *tptr = bdata;
+		OXTCdata *tptr = bdata;
 		do
 		{
 			if (tptr->getid() == cardid)
@@ -2180,36 +2180,36 @@ MCCdata *MCButton::getbptr(uint4 cardid)
 				foundptr = tptr;
 				break;
 			}
-			tptr = (MCCdata *)tptr->next();
+			tptr = (OXTCdata *)tptr->next();
 		}
 		while (tptr != bdata);
 	}
 	if (foundptr == NULL)
 	{
-		foundptr = new (nothrow) MCCdata(cardid);
+		foundptr = new (nothrow) OXTCdata(cardid);
 		foundptr->appendto(bdata);
 	}
 	return foundptr;
 }
 
-uint2 MCButton::getfamily()
+uint2 OXTButton::getfamily()
 {
 	return family;
 }
 
-MCTristate MCButton::gethilite(uint4 parid)
+OXTTristate OXTButton::gethilite(uint4 parid)
 {
 	if (flags & F_SHARED_HILITE)
 		parid = 0;
 	else
 		if (parid == 0)
 			parid = getcard()->getid();
-	MCCdata *foundptr = getbptr(parid);
+	OXTCdata *foundptr = getbptr(parid);
 	foundptr->totop(bdata);
 	return foundptr->getset();
 }
 
-void MCButton::setdefault(Boolean def)
+void OXTButton::setdefault(Boolean def)
 {
 	Boolean cs = (state & CS_SHOW_DEFAULT) != 0;
 	if (def != cs)
@@ -2226,7 +2226,7 @@ void MCButton::setdefault(Boolean def)
 	}
 }
 
-Boolean MCButton::sethilite(uint4 parid, MCTristate hilite)
+Boolean OXTButton::sethilite(uint4 parid, OXTTristate hilite)
 {
 	Boolean set
 		= True;
@@ -2238,24 +2238,24 @@ Boolean MCButton::sethilite(uint4 parid, MCTristate hilite)
 		else
 			set
 				= parid == getcard()->getid();
-	MCCdata *foundptr = getbptr(parid);
+	OXTCdata *foundptr = getbptr(parid);
 	
 	bool t_hilite_changed;
-	t_hilite_changed = hilite != MCTristate(foundptr -> getset());
+	t_hilite_changed = hilite != OXTTristate(foundptr -> getset());
 	
 	foundptr->setset(!hilite.isFalse());
 	uint4 oldstate = state;
 	if (opened && set)
 			switch (hilite.value)
 			{
-			case kMCTristateTrue:
+			case kOXTTristateTrue:
 				state |= CS_HILITED;
 				state &= ~CS_MIXED;
 				break;
-			case kMCTristateFalse:
+			case kOXTTristateFalse:
 				state &= ~(CS_HILITED | CS_MIXED);
 				break;
-			case kMCTristateMixed:
+			case kOXTTristateMixed:
 				state &= ~CS_HILITED;
 				state |= CS_MIXED;
 			}
@@ -2266,7 +2266,7 @@ Boolean MCButton::sethilite(uint4 parid, MCTristate hilite)
 	return state != oldstate;
 }
 
-void MCButton::resethilite(uint4 parid, MCTristate hilite)
+void OXTButton::resethilite(uint4 parid, OXTTristate hilite)
 {
 	if (sethilite(parid, hilite))
 	{
@@ -2276,25 +2276,25 @@ void MCButton::resethilite(uint4 parid, MCTristate hilite)
 	}
 }
 
-void MCButton::getentrytext()
+void OXTButton::getentrytext()
 {
     // MW-2012-02-21: [[ FieldExport ]] Use the new plain text export method.
-    MCAutoStringRef t_label;
+    OXTAutoStringRef t_label;
     if (entry -> exportasplaintext((uinteger_t)0, 0, INT32_MAX, &t_label))
-        MCValueAssign(label, *t_label);
+        OXTValueAssign(label, *t_label);
     
     // SN-2014-08-05: [[ Bug 13100 ]] An empty label is not an issue,
     //  we need to rely on the F_LABEL flag
     flags |= F_LABEL;
 }
 
-void MCButton::createentry()
+void OXTButton::createentry()
 {
 	// MW-2012-02-16: [[ FontRefs ]] Only create the entry if the control is
 	//   open. This is because 'setupentry' requires a fontref to complete.
 	if (opened != 0)
 	{
-		entry = (MCField *)MCTemplatesGetField()->clone(False, OP_NONE, false);
+		entry = (OXTField *)OXTTemplatesGetField()->clone(False, OP_NONE, false);
 		// MW-2005-08-16: [[Bug 2820]] If we can't be selected, let us make sure our field can't either!
 		entry->setextraflag(getextraflag(EF_CANT_SELECT), EF_CANT_SELECT);
 		entry->setupentry(this, label);
@@ -2306,28 +2306,28 @@ void MCButton::createentry()
 // A handler of a message that the field has sent may be what makes it go (it deletes the
 // button, leaves the card or sets the style). So the field stays in memory while one of its
 // functions runs, as an object that a script deletes does.
-void MCButton::deleteentry()
+void OXTButton::deleteentry()
 {
 	getentrytext();
 	entry->close();
-	MCUndoForgetObject(entry);
+	OXTUndoForgetObject(entry);
 	entry->removereferences();
 	entry->scheduledelete();
 	entry = NULL;
 }
 
 //major menustring
-//void MCButton::getmenuptrs(const char *&sptr, const char *&eptr)
-MCRange MCButton::getmenurange()
+//void OXTButton::getmenuptrs(const char *&sptr, const char *&eptr)
+OXTRange OXTButton::getmenurange()
 {
 	uindex_t sptr;
 	uindex_t i = 0;
-	MCRange t_search;
+	OXTRange t_search;
 	uindex_t t_length;
-	t_length = MCStringGetLength(menustring);
-	t_search = MCRangeMake(0, t_length);
-	if (MCStringIsEmpty(menustring))
-		return MCRangeMake(0, 0);
+	t_length = OXTStringGetLength(menustring);
+	t_search = OXTRangeMake(0, t_length);
+	if (OXTStringIsEmpty(menustring))
+		return OXTRangeMake(0, 0);
 
 	do
 	{
@@ -2339,13 +2339,13 @@ MCRange MCButton::getmenurange()
 		// Otherwise, terminate and return.
 			
 		sptr = t_search.offset;
-		MCRange t_temp;
-		if (!MCStringFind(menustring, t_search, MCSTR("\n"), kMCStringOptionCompareExact, &t_temp))
+		OXTRange t_temp;
+		if (!OXTStringFind(menustring, t_search, OXTSTR("\n"), kOXTStringOptionCompareExact, &t_temp))
 		{
 			if (++i == menuhistory)
-				return MCRangeMakeMinMax(sptr, t_length);
+				return OXTRangeMakeMinMax(sptr, t_length);
 			else
-				return MCRangeMake(0, 0);
+				return OXTRangeMake(0, 0);
 			break;
 		}
 			
@@ -2356,22 +2356,22 @@ MCRange MCButton::getmenurange()
 	}
 	while (i < menuhistory);
 		
-	return MCRangeMakeMinMax(sptr, t_search.offset);
+	return OXTRangeMakeMinMax(sptr, t_search.offset);
 }
 
 // OXT-Beyond: menuflags are the flags of the (sub)menu made here, and
 // parentmenuflags those of the menu its cascade item is in: they differ only
 // for a submenu with marks under a menu with none (ButtonMenuCallback::
 // closelevel)
-void MCButton::makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uint2 parentmenuflags, MCFontRef fontref)
+void OXTButton::makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uint2 parentmenuflags, OXTFontRef fontref)
 {
-	Boolean isxp = MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN;
+	Boolean isxp = OXTThemeGetCurrent() && OXTThemeGetCurrent()->getthemeid() == LF_NATIVEWIN;
 	uint2 pwidth = 0;
 	if (stackdepth > 0)
 	{
-		MCStringRef t_lastname = MCNameGetString(bstack[stackdepth].parent->getname());
+		OXTStringRef t_lastname = OXTNameGetString(bstack[stackdepth].parent->getname());
         // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-        pwidth = MCFontMeasureText(fontref, t_lastname, getstack() -> getdevicetransform()) + 16;
+        pwidth = OXTFontMeasureText(fontref, t_lastname, getstack() -> getdevicetransform()) + 16;
 	}
 	sublist *m = &bstack[stackdepth--];
 
@@ -2379,12 +2379,12 @@ void MCButton::makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uint
 
 	uint2 ty;
 	uint2 menuwidth, menuheight;
-	if (isxp && MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0))
+	if (isxp && OXTOSVersionGetCurrent() >= OXTOSVersionMake(6,0,0))
 	{
 		ty = 3;
 		m -> maxwidth += 22 + 4 + 2 + 4 + 17; // Icon - pad - Gutter - pad - ... - Submenu
 
-		MCButton *bptr;
+		OXTButton *bptr;
 		bptr = m -> buttons;
 		do
 		{
@@ -2409,7 +2409,7 @@ void MCButton::makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uint
 				bptr -> bottommargin += 2;
 				bptr -> rightmargin = 17;
 			}
-			bptr = (MCButton *)bptr->next();
+			bptr = (OXTButton *)bptr->next();
 		}
 		while (bptr != m->buttons);
 		menuwidth = m -> maxwidth + 3 + 3;
@@ -2445,7 +2445,7 @@ void MCButton::makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uint
 				&& m->maxwidth < rect.width - rect.height - 12)
 			m->maxwidth = rect.width - rect.height - 12;
 		ty = topmmargin;
-		MCButton *bptr = m->buttons;
+		OXTButton *bptr = m->buttons;
 		do
 		{
 			Boolean isdivider = bptr->rect.height == dividersize;
@@ -2455,7 +2455,7 @@ void MCButton::makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uint
 			if (isxp)
 			{
 				if ((getstyleint(menuflags) == F_CHECK || getstyleint(menuflags) == F_RADIO) && bptr->menumode != WM_CASCADE)
-					bptr->leftmargin = MCU_max(leftmitemmargin - CHECK_SIZE - leftmargin + 2,0);
+					bptr->leftmargin = OXTU_max(leftmitemmargin - CHECK_SIZE - leftmargin + 2,0);
 				else
 					bptr->leftmargin = leftmitemmargin;
 			}
@@ -2464,19 +2464,19 @@ void MCButton::makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uint
 			bptr->rect.width = m->maxwidth;
 			bptr->rect.y = ty + pad;
 			ty += bptr->rect.height + (pad << 1);
-			bptr = (MCButton *)bptr->next();
+			bptr = (OXTButton *)bptr->next();
 		}
 		while (bptr != m->buttons);
 		menuwidth = m->maxwidth + leftmmargin + rightmmargin;
 		menuheight = ty + bottommmargin;
 	}
 
-	/* UNCHECKED */ MCStack *newmenu = static_cast<MCStack *>(MCObjectGetHost()->CreateObject(OT_STACK));
+	/* UNCHECKED */ OXTStack *newmenu = static_cast<OXTStack *>(OXTObjectGetHost()->CreateObject(OT_STACK));
 
 	newmenu->setparent(m->parent);
 	newmenu->createmenu(m->buttons, menuwidth, menuheight);
 	newmenu->menuwindow = True;
-	MCdispatcher->appendpanel(newmenu);
+	OXTdispatcher->appendpanel(newmenu);
 	if (m->parent == this)
     {
 		menu = newmenu->GetHandle();
@@ -2496,15 +2496,15 @@ void MCButton::makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uint
 		bstack[stackdepth].maxwidth = pwidth;
 }
 
-void setmenutagflag(MCButton *p_button, bool p_hastags)
+void setmenutagflag(OXTButton *p_button, bool p_hastags)
 {
-	MCStack *t_menu = p_button->getmenu();
+	OXTStack *t_menu = p_button->getmenu();
 	if (t_menu != NULL)
 	{
-		MCControl *controls = t_menu->getcontrols();
+		OXTControl *controls = t_menu->getcontrols();
 		if (controls != NULL)
 		{
-			MCButton *bptr = (MCButton *)controls;
+			OXTButton *bptr = (OXTButton *)controls;
 			do
 			{
 				bptr->setmenuhasitemtags(p_hastags);
@@ -2512,7 +2512,7 @@ void setmenutagflag(MCButton *p_button, bool p_hastags)
 				{
 					setmenutagflag(bptr, p_hastags);
 				}
-				bptr = (MCButton *)bptr->next();
+				bptr = (OXTButton *)bptr->next();
 
 			}
 			while (bptr != controls);
@@ -2522,26 +2522,26 @@ void setmenutagflag(MCButton *p_button, bool p_hastags)
 
 class ButtonMenuCallback : public IParseMenuCallback
 {
-	MCButton *parent;
+	OXTButton *parent;
 	uint4 menuflags;
 	sublist bstack[MAX_SUBMENU_DEPTH];
 	int2 stackdepth;
 
-	MCFontRef fontref;
+	OXTFontRef fontref;
 	uint2 fheight;
 
 public:
-	ButtonMenuCallback(MCButton *p_parent, uint4 p_menuflags)
+	ButtonMenuCallback(OXTButton *p_parent, uint4 p_menuflags)
 	{
 		parent = p_parent;
 		menuflags = p_menuflags;
 
 		// MW-2012-02-16: [[ FontRefs ]] Menus are built from controls that may be closed.
 		//   Therefore, we create a new fontref from the parent's styling here.
-		MCNameRef fname;
+		OXTNameRef fname;
 		uint2 fsize, fstyle;
 		parent -> getfontattsnew(fname, fsize, fstyle);
-		/* UNCHECKED */ MCFontCreate(fname, MCFontStyleFromTextStyle(fstyle), fsize, fontref);
+		/* UNCHECKED */ OXTFontCreate(fname, OXTFontStyleFromTextStyle(fstyle), fsize, fontref);
 
 		fheight = parent -> gettextheight();
 
@@ -2573,7 +2573,7 @@ public:
 		if (stackdepth > 0 && bstack[stackdepth].marked && getstyleint(menuflags) != F_CHECK && getstyleint(menuflags) != F_RADIO)
 		{
 			t_levelflags = (menuflags & ~F_STYLE) | F_CHECK;
-			MCButton *t_item = bstack[stackdepth].buttons;
+			OXTButton *t_item = bstack[stackdepth].buttons;
 			if (t_item != NULL)
 			{
 				do
@@ -2587,7 +2587,7 @@ public:
 						t_item->leftmargin += CHECK_SIZE + parent->leftmargin;
 					else if (t_item->menucontrol == MENUCONTROL_ITEM && getstyleint(t_item->flags) != F_RADIO)
 						t_item->flags = (t_item->flags & ~F_STYLE) | F_CHECK;
-					t_item = (MCButton *)t_item->next();
+					t_item = (OXTButton *)t_item->next();
 				}
 				while (t_item != bstack[stackdepth].buttons);
 			}
@@ -2595,7 +2595,7 @@ public:
 		parent->makemenu(bstack, stackdepth, t_levelflags, t_parentflags, fontref);
 	}
 
-	virtual bool ProcessItem(MCMenuItem *p_menuitem)
+	virtual bool ProcessItem(OXTMenuItem *p_menuitem)
 	{
 		int2 newdepth = p_menuitem->depth;
 		if (newdepth > 0 && newdepth > stackdepth
@@ -2611,34 +2611,34 @@ public:
 		}
 		while (newdepth < stackdepth)
 			closelevel();
-		MCButton *newbutton = new (nothrow) MCButton;
+		OXTButton *newbutton = new (nothrow) OXTButton;
 		newbutton->appendto(bstack[stackdepth].buttons);
-		MCNameRef t_name = nil;
-		if (!MCStringIsEmpty(p_menuitem->tag))
-			/* UNCHECKED */ MCNameCreate(p_menuitem->tag, t_name);
+		OXTNameRef t_name = nil;
+		if (!OXTStringIsEmpty(p_menuitem->tag))
+			/* UNCHECKED */ OXTNameCreate(p_menuitem->tag, t_name);
 		else
-			/* UNCHECKED */ MCNameCreate(p_menuitem->label, t_name);
+			/* UNCHECKED */ OXTNameCreate(p_menuitem->label, t_name);
 		newbutton->setname(t_name);
-		MCValueRelease(t_name);
+		OXTValueRelease(t_name);
 
 #ifndef TARGET_PLATFORM_MACOS_X
-		MCStringRef t_label;
-		/* UNCHECKED */ MCStringMutableCopy(p_menuitem->label, t_label);
-		/* UNCHECKED */ MCStringFindAndReplaceChar(t_label, '\t', ' ', kMCStringOptionCompareExact);
-		MCValueRelease(p_menuitem->label);
-		/* UNCHECKED */ MCStringCopyAndRelease(t_label, p_menuitem->label);
+		OXTStringRef t_label;
+		/* UNCHECKED */ OXTStringMutableCopy(p_menuitem->label, t_label);
+		/* UNCHECKED */ OXTStringFindAndReplaceChar(t_label, '\t', ' ', kOXTStringOptionCompareExact);
+		OXTValueRelease(p_menuitem->label);
+		/* UNCHECKED */ OXTStringCopyAndRelease(t_label, p_menuitem->label);
 #endif
 
 		newbutton->menubutton = parent->menubutton;
 		newbutton->menucontrol = MENUCONTROL_ITEM;
-        newbutton->m_theme_type = kMCPlatformControlTypeMenu;
-		if (MCStringGetNativeCharAtIndex(MCNameGetString(newbutton->getname()), 0) == '-')
+        newbutton->m_theme_type = kOXTPlatformControlTypeMenu;
+		if (OXTStringGetNativeCharAtIndex(OXTNameGetString(newbutton->getname()), 0) == '-')
 		{
 			newbutton->rect.height = 2;
 			newbutton->flags = DIVIDER_FLAGS;
 			newbutton->menucontrol = MENUCONTROL_SEPARATOR;
-            newbutton->m_theme_type = kMCPlatformControlTypeMenu;
-			if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEWIN)
+            newbutton->m_theme_type = kOXTPlatformControlTypeMenu;
+			if (OXTThemeGetCurrent() && OXTThemeGetCurrent()->getthemeid() == LF_NATIVEWIN)
 			{
 				newbutton->rect.height = 1;
 				newbutton->flags &= ~F_3D;
@@ -2678,34 +2678,34 @@ public:
 				{
 					uint1 t_mods = p_menuitem->modifiers;
 					KeySym t_key = p_menuitem->accelerator;
-					MCStringRef t_keyname = p_menuitem->accelerator_name;
+					OXTStringRef t_keyname = p_menuitem->accelerator_name;
 
 					if ((t_mods & (MS_MAC_CONTROL | MS_CONTROL | MS_ALT)) || t_keyname)
 					{
-						KeySym t_accelkey = MCKeySymToLower(t_key);
-						MCMenuKeysAdd(parent, parent->getstack(), t_accelkey, t_mods);
+						KeySym t_accelkey = OXTKeySymToLower(t_key);
+						OXTMenuKeysAdd(parent, parent->getstack(), t_accelkey, t_mods);
 						newbutton->accelkey = t_accelkey;
 						newbutton->accelmods = t_mods;
 
 						// ******
 						// The following text requires localization
 						// ******
-						MCStringRef t_acceltext = nil;
-						/* UNCHECKED */ MCStringCreateMutable(0, t_acceltext);
+						OXTStringRef t_acceltext = nil;
+						/* UNCHECKED */ OXTStringCreateMutable(0, t_acceltext);
 						if (t_mods & MS_MAC_CONTROL)
-							/* UNCHECKED */ MCStringAppendFormat(t_acceltext, "Ctrl+");
+							/* UNCHECKED */ OXTStringAppendFormat(t_acceltext, "Ctrl+");
 						if (MS_MAC_CONTROL != MS_CONTROL && t_mods & MS_CONTROL)
-							/* UNCHECKED */ MCStringAppendFormat(t_acceltext, "Cmd+");
+							/* UNCHECKED */ OXTStringAppendFormat(t_acceltext, "Cmd+");
 						if (t_mods & MS_ALT)
-							/* UNCHECKED */ MCStringAppendFormat(t_acceltext, "Alt+");
+							/* UNCHECKED */ OXTStringAppendFormat(t_acceltext, "Alt+");
 						if (t_mods & MS_SHIFT)
-							/* UNCHECKED */ MCStringAppendFormat(t_acceltext, "Shift+");
-						if (t_keyname != NULL && !MCStringIsEmpty(t_keyname))
-							/* UNCHECKED */ MCStringAppend(t_acceltext, t_keyname);
+							/* UNCHECKED */ OXTStringAppendFormat(t_acceltext, "Shift+");
+						if (t_keyname != NULL && !OXTStringIsEmpty(t_keyname))
+							/* UNCHECKED */ OXTStringAppend(t_acceltext, t_keyname);
 						else
                         {
 							codepoint_t t_codepoint;
-                            MCAutoStringRef t_key_text;
+                            OXTAutoStringRef t_key_text;
                             
                             if (t_key < 0x7f)
                                 t_codepoint = t_key;
@@ -2714,23 +2714,23 @@ public:
                             else
                                 t_codepoint = 0;    // Shouldn't happen!
                             
-                            /* UNCHECKED */ MCStringCreateWithBytes((const byte_t*)&t_codepoint, 4, kMCStringEncodingUTF32, false, &t_key_text);
-                            /* UNCHECKED */ MCStringAppend(t_acceltext, *t_key_text);
+                            /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t*)&t_codepoint, 4, kOXTStringEncodingUTF32, false, &t_key_text);
+                            /* UNCHECKED */ OXTStringAppend(t_acceltext, *t_key_text);
                         }
 
-						MCValueRelease(newbutton->acceltext);
-						/* UNCHECKED */ MCStringCopyAndRelease(t_acceltext, newbutton->acceltext);
+						OXTValueRelease(newbutton->acceltext);
+						/* UNCHECKED */ OXTStringCopyAndRelease(t_acceltext, newbutton->acceltext);
 					}
 				}
 			}
             // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-            int32_t width = MCFontMeasureText(fontref, p_menuitem->label, parent -> getstack() -> getdevicetransform());
-			if (!MCStringIsEmpty(newbutton->acceltext))
-                bstack[stackdepth].maxaccelwidth = MCU_max(bstack[stackdepth].maxaccelwidth, MCFontMeasureText(fontref, newbutton->acceltext, parent -> getstack() -> getdevicetransform()));
+            int32_t width = OXTFontMeasureText(fontref, p_menuitem->label, parent -> getstack() -> getdevicetransform());
+			if (!OXTStringIsEmpty(newbutton->acceltext))
+                bstack[stackdepth].maxaccelwidth = OXTU_max(bstack[stackdepth].maxaccelwidth, OXTFontMeasureText(fontref, newbutton->acceltext, parent -> getstack() -> getdevicetransform()));
 
 			if (width > bstack[stackdepth].maxwidth)
 				bstack[stackdepth].maxwidth = width;
-			MCValueAssign(newbutton->label, p_menuitem->label);
+			OXTValueAssign(newbutton->label, p_menuitem->label);
 			newbutton -> flags |= F_LABEL;
 		}
 		return false;
@@ -2743,26 +2743,26 @@ public:
 			closelevel();
 		setmenutagflag(parent, true);
 		// MW-2012-02-16: [[ FontRefs ]] Make sure we free the font we created.
-		MCFontRelease(fontref);
+		OXTFontRelease(fontref);
 		return false;
 	}
 };
 
-Boolean MCButton::findmenu(bool p_just_for_accel)
+Boolean OXTButton::findmenu(bool p_just_for_accel)
 {
 	// A script can delete the button in the message that comes before its menu opens. A menu that
 	// is made for it then is taken down too late: when the engine quits, after the list of menus.
 	if (isdeleted())
 		return False;
 	
-	if (!MCNameIsEmpty(menuname))
+	if (!OXTNameIsEmpty(menuname))
 	{
 		if (!(menu.IsValid()))
 		{
-			MCStack * t_stack;
+			OXTStack * t_stack;
 			{
-				MCErrorsLocked t_locked;
-				t_stack = MCObjectGetHost()->FindStack(getstack(), menuname);
+				OXTErrorsLocked t_locked;
+				t_stack = OXTObjectGetHost()->FindStack(getstack(), menuname);
 			}
             if (t_stack != nil)
             {
@@ -2771,24 +2771,24 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
             }
 		}
 	}
-	else if (!MCStringIsEmpty(menustring) && getstyleint(flags) == F_MENU)
+	else if (!OXTStringIsEmpty(menustring) && getstyleint(flags) == F_MENU)
 	{
 		if (menumode == WM_TOP_LEVEL)
 		{
-			MCValueRelease(tabs);
-			/* UNCHECKED */ MCStringSplit(menustring, MCSTR("\n"), nil, kMCStringOptionCompareExact, tabs);
+			OXTValueRelease(tabs);
+			/* UNCHECKED */ OXTStringSplit(menustring, OXTSTR("\n"), nil, kOXTStringOptionCompareExact, tabs);
 		}
 		else if (!(menu.IsValid()))
 		{
 			uint2 fheight;
 			fheight = gettextheight();
-			if (menumode == WM_COMBO || (menumode == WM_OPTION && MCThemeGetLook() == LF_WIN95))
+			if (menumode == WM_COMBO || (menumode == WM_OPTION && OXTThemeGetLook() == LF_WIN95))
 			{
 				uindex_t nlines = 1;
 				//major menustring
-				nlines = MCStringCountChar(menustring, MCRangeMake(0, MCStringGetLength(menustring)), '\n', kMCStringOptionCompareExact) + 1;
+				nlines = OXTStringCountChar(menustring, OXTRangeMake(0, OXTStringGetLength(menustring)), '\n', kOXTStringOptionCompareExact) + 1;
 
-				MCField *fptr = new (nothrow) MCField;
+				OXTField *fptr = new (nothrow) OXTField;
 				uint2 height;
 				if (nlines > menulines)
 				{
@@ -2801,17 +2801,17 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 					height = nlines * fheight;
 					fptr->setupmenu(menustring, fheight, False);
 				}
-				MCRectangle trect;
-				MCU_set_rect(trect, 0, 0, rect.width, height + 4);
-				trect = MCU_reduce_rect(trect, MCThemeGetLook() == LF_MOTIF ? DEFAULT_BORDER : 1);
+				OXTRectangle trect;
+				OXTU_set_rect(trect, 0, 0, rect.width, height + 4);
+				trect = OXTU_reduce_rect(trect, OXTThemeGetLook() == LF_MOTIF ? DEFAULT_BORDER : 1);
 				fptr->setrect(trect);
-                MCStack * t_menu = static_cast<MCStack *>(MCObjectGetHost()->CreateObject(OT_STACK));
+                OXTStack * t_menu = static_cast<OXTStack *>(OXTObjectGetHost()->CreateObject(OT_STACK));
                 if (t_menu == nil)
                     return False;
                 
 				t_menu->setparent(this);
 				t_menu->createmenu(fptr, rect.width, height + 4);
-				MCdispatcher->appendpanel(t_menu);
+				OXTdispatcher->appendpanel(t_menu);
                 menu = t_menu->GetHandle();
                 t_menu -> addneed(this);
 			}
@@ -2822,29 +2822,29 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 				            (menumode == WM_PULLDOWN && flags & F_SHOW_BORDER)))
 				{
 #ifdef _MAC_DESKTOP
-					return MCCardGetHost()->FindSystemMenu(this, p_just_for_accel);
+					return OXTCardGetHost()->FindSystemMenu(this, p_just_for_accel);
 #else
 					return True;
 #endif
 				}
 				else
 				{
-					MCValueRelease(tabs);
-					/* UNCHECKED */ MCStringSplit(menustring, MCSTR("\n"), nil, kMCStringOptionCompareExact, tabs);
+					OXTValueRelease(tabs);
+					/* UNCHECKED */ OXTStringSplit(menustring, OXTSTR("\n"), nil, kOXTStringOptionCompareExact, tabs);
 					uindex_t t_ntabs;
-					t_ntabs = MCArrayGetCount(tabs);
+					t_ntabs = OXTArrayGetCount(tabs);
 					uint4 menuflags = MENU_ITEM_FLAGS;
 					if (flags & F_DISABLED)
 						menuflags |= F_DISABLED;
 					for (uindex_t i = 0 ; i < t_ntabs ; i++)
 					{
-						MCValueRef t_tabval = nil;
-						/* UNCHECKED */ MCArrayFetchValueAtIndex(tabs, i + 1, t_tabval);
-						MCStringRef t_tab;
-						t_tab = (MCStringRef)t_tabval;
-						if (MCStringGetCharAtIndex(t_tab, 0) == '!' ||
-							(MCStringGetCharAtIndex(t_tab, 0) == '(' &&
-							 MCStringGetCharAtIndex(t_tab, 1) == '!'))
+						OXTValueRef t_tabval = nil;
+						/* UNCHECKED */ OXTArrayFetchValueAtIndex(tabs, i + 1, t_tabval);
+						OXTStringRef t_tab;
+						t_tab = (OXTStringRef)t_tabval;
+						if (OXTStringGetCharAtIndex(t_tab, 0) == '!' ||
+							(OXTStringGetCharAtIndex(t_tab, 0) == '(' &&
+							 OXTStringGetCharAtIndex(t_tab, 1) == '!'))
 						{
 							menuflags &= ~F_STYLE;
 							menuflags |= F_CHECK;
@@ -2853,21 +2853,21 @@ Boolean MCButton::findmenu(bool p_just_for_accel)
 					}
 
 					ButtonMenuCallback t_callback(this, menuflags);
-					MCParseMenuString(menustring, &t_callback, menumode);
+					OXTParseMenuString(menustring, &t_callback, menumode);
 				}
 			}
-			MCValueAssign(tabs, kMCEmptyArray);
+			OXTValueAssign(tabs, kOXTEmptyArray);
 		}
 	}
 	return menu.IsValid();
 }
 
-void MCButton::setmenuhandler(MCButtonMenuHandler *p_handler)
+void OXTButton::setmenuhandler(OXTButtonMenuHandler *p_handler)
 {
 	m_menu_handler = p_handler;
 }
 
-Exec_stat MCButton::handlemenupick(MCValueRef p_pick, MCValueRef p_old_pick)
+Exec_stat OXTButton::handlemenupick(OXTValueRef p_pick, OXTValueRef p_old_pick)
 {
 	if (m_menu_handler != nil)
 	{
@@ -2876,16 +2876,16 @@ Exec_stat MCButton::handlemenupick(MCValueRef p_pick, MCValueRef p_old_pick)
 	}
 	
 	if (p_old_pick == nil)
-		return message_with_valueref_args(MCM_menu_pick, p_pick);
+		return message_with_valueref_args(OXTM_menu_pick, p_pick);
 	else
-		return message_with_valueref_args(MCM_menu_pick, p_pick, p_old_pick);
+		return message_with_valueref_args(OXTM_menu_pick, p_pick, p_old_pick);
 }
 
-bool MCSystemPick(MCStringRef p_options, bool p_use_checkmark, uint32_t p_initial_index, uint32_t& r_chosen_index, MCRectangle p_button_rect);
+bool OXTSystemPick(OXTStringRef p_options, bool p_use_checkmark, uint32_t p_initial_index, uint32_t& r_chosen_index, OXTRectangle p_button_rect);
 
-void MCButton::openmenu(Boolean grab)
+void OXTButton::openmenu(Boolean grab)
 {
-	if (!opened || MCInputGetMouseStack() == nil)
+	if (!opened || OXTInputGetMouseStack() == nil)
 		return;
 #ifdef _MOBILE
 	if (menumode == WM_OPTION)
@@ -2897,16 +2897,16 @@ void MCButton::openmenu(Boolean grab)
 
 		// the selected item
 		// get a pointer to this 
-		MCButton *pptr;
+		OXTButton *pptr;
 		pptr = this;
 		
 		// get the label and menu item strings
-		MCStringRef t_menustring;
+		OXTStringRef t_menustring;
 		t_menustring = pptr->getmenustring();
 		
 		// process data using the pick wheel
 		t_selected = menuhistory;
-		t_result = MCSystemPick(t_menustring, false, t_selected, t_chosen_option, rect);
+		t_result = OXTSystemPick(t_menustring, false, t_selected, t_chosen_option, rect);
 		
 		// populate the label with the value returned from the pick wheel if the user changed the selection
 		if (t_result && t_chosen_option > 0)
@@ -2917,14 +2917,14 @@ void MCButton::openmenu(Boolean grab)
             uindex_t t_new_offset = 0;
 			bool t_success = true;
 			
-			MCAutoProperListRef t_options;
+			OXTAutoProperListRef t_options;
 			
 			if (t_success)
-				t_success = MCStringSplitByDelimiter(t_menustring, kMCLineEndString, kMCStringOptionCompareExact, &t_options);
+				t_success = OXTStringSplitByDelimiter(t_menustring, kOXTLineEndString, kOXTStringOptionCompareExact, &t_options);
 			
-			MCStringRef t_label = static_cast<MCStringRef>(MCProperListFetchElementAtIndex(*t_options, t_chosen_option - 1));
+			OXTStringRef t_label = static_cast<OXTStringRef>(OXTProperListFetchElementAtIndex(*t_options, t_chosen_option - 1));
 			
-			MCValueAssign(label, t_label);
+			OXTValueAssign(label, t_label);
 			
 			flags |= F_LABEL;
 			handlemenupick(t_label, nil);
@@ -2932,25 +2932,25 @@ void MCButton::openmenu(Boolean grab)
 		return;
 	}
 #endif
-	MCStack *cascade_sptr = menumode == WM_CASCADE ? getstack() : MCInputGetMouseStack();
+	OXTStack *cascade_sptr = menumode == WM_CASCADE ? getstack() : OXTInputGetMouseStack();
 	if (flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED)
 	        && cascade_sptr->getmode() < WM_PULLDOWN)
 	{
-		MCControlGetHost()->SetKeyFocus(MCInputGetMouseStack(), this);
+		OXTControlGetHost()->SetKeyFocus(OXTInputGetMouseStack(), this);
 
 		// (A handler of what that sends may have closed or deleted the button.
 		// When the stack has been closed and opened again, the mouse is in none,
 		// and a popup menu opens where that is)
 		if (!opened || (!(menu.IsValid()) && !findmenu())
-		        || (menumode == WM_POPUP && MCInputGetMouseStack() == nil))
+		        || (menumode == WM_POPUP && OXTInputGetMouseStack() == nil))
 			return;
 	}
 	if (IsMacLFAM() &&
-		MCNameIsEmpty(menuname) &&
+		OXTNameIsEmpty(menuname) &&
 		(menumode == WM_OPTION || menumode == WM_POPUP || (menumode == WM_PULLDOWN && flags & F_SHOW_BORDER)))
 	{
 #ifdef _MAC_DESKTOP
-		MCCardGetHost()->OpenSystemMenu(this);
+		OXTCardGetHost()->OpenSystemMenu(this);
 #endif
 	}
 	else
@@ -2960,26 +2960,26 @@ void MCButton::openmenu(Boolean grab)
 		// OXT-Beyond: with no other menu open, this is the menuButton. One that
 		//   a key had closed, or a second click on its button, was it still, so
 		//   a stack menu that two buttons show could be told the wrong one.
-		if (MCMenusGetMenuObject() == nil || menudepth == 0)
-			MCMenusSetMenuObject(this);
+		if (OXTMenusGetMenuObject() == nil || menudepth == 0)
+			OXTMenusSetMenuObject(this);
 		mymenudepth = ++menudepth;
-		MCStack *sptr = menumode == WM_POPUP ? MCInputGetMouseStack() : getstack();
+		OXTStack *sptr = menumode == WM_POPUP ? OXTInputGetMouseStack() : getstack();
 
 		if (grab && (menumode != WM_CASCADE || !(flags & F_AUTO_ARM)))
 		{
-			MCscreen->grabpointer(sptr->getw());
-			if (MCInterfaceWindowSettings() . raise_menus)
+			OXTscreen->grabpointer(sptr->getw());
+			if (OXTInterfaceWindowSettings() . raise_menus)
 			{
 				sptr->raise();
-				MCOpenStacksTop(sptr);
+				OXTOpenStacksTop(sptr);
 			}
 
-			MCdispatcher->addmenu(this);
+			OXTdispatcher->addmenu(this);
 		}
-		MCRectangle rel = MCU_recttoroot(sptr, rect);
-		if (MCThemeGetLook() != LF_WIN95 && menumode == WM_OPTION)
+		OXTRectangle rel = OXTU_recttoroot(sptr, rect);
+		if (OXTThemeGetLook() != LF_WIN95 && menumode == WM_OPTION)
 		{
-			if (MCThemeGetLook() == LF_MOTIF)
+			if (OXTThemeGetLook() == LF_MOTIF)
 			{
 				if (rect.width > optionrect.width << 1)
 					rel.width -= optionrect.width << 1;
@@ -2997,22 +2997,22 @@ void MCButton::openmenu(Boolean grab)
 
 		// A stack that is the menu gets the messages of a stack that opens, and then those about the
 		// mouse. A handler of these may close the menu, or delete the stack that the mouse is in.
-		MCStackHandle t_over = sptr->GetHandle();
-		MCCardGetHost()->OpenMenu(menu, rel, (Window_mode)menumode);
+		OXTStackHandle t_over = sptr->GetHandle();
+		OXTCardGetHost()->OpenMenu(menu, rel, (Window_mode)menumode);
 		if (!showsmenu())
 			return;
 
 		// MW-2014-03-11: [[ Bug 11893 ]] Make sure we don't do anything to a stack panel.
-		if (menumode == WM_OPTION && MCNameIsEmpty(menuname))
+		if (menumode == WM_OPTION && OXTNameIsEmpty(menuname))
 		{
-			MCField *t_field = NULL;
-			MCObjptr *t_obj = menu->getcurcard()->getrefs();
-			MCObjptr *t_iter = t_obj;
+			OXTField *t_field = NULL;
+			OXTObjptr *t_obj = menu->getcurcard()->getrefs();
+			OXTObjptr *t_iter = t_obj;
 			do
 			{
 				if (t_iter->getref()->gettype() == CT_FIELD)
 				{
-					t_field = (MCField*)t_iter->getref();
+					t_field = (OXTField*)t_iter->getref();
 					break;
 				}
 				t_iter = t_iter->next();
@@ -3041,19 +3041,19 @@ void MCButton::openmenu(Boolean grab)
 			return;
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
-		startx = MCInputGetMouseX();
-		starty = MCInputGetMouseY();
+		startx = OXTInputGetMouseX();
+		starty = OXTInputGetMouseY();
 	}
 }
 
-void MCButton::freemenu(Boolean force)
+void OXTButton::freemenu(Boolean force)
 {
 #ifdef _MAC_DESKTOP
-	MCCardGetHost()->FreeSystemMenu(this);
+	OXTCardGetHost()->FreeSystemMenu(this);
 #endif
 	if (menu.IsValid() && !(state & CS_SUBMENU))
 	{
-		if (!MCNameIsEmpty(menuname))
+		if (!OXTNameIsEmpty(menuname))
 		{
 			menu->removeaccels(getstack());
 			menu->removeneed(this);
@@ -3061,15 +3061,15 @@ void MCButton::freemenu(Boolean force)
 		}
 		else
 		{
-			if (!MCStringIsEmpty(menustring) || force)
+			if (!OXTStringIsEmpty(menustring) || force)
             {
                 closemenu(False, True);
                 
                 /* In this case the button owns the menu so after removing
                  * any references to it that might exist in the environment
                  * it must be explicitly deleted. */
-				MCdispatcher->removepanel(menu);
-				MCMenuKeysRemoveAll(this);
+				OXTdispatcher->removepanel(menu);
+				OXTMenuKeysRemoveAll(this);
 				menu->removeneed(this);
                 
                 /* Schedule deletion of the menu stack. */
@@ -3082,15 +3082,15 @@ void MCButton::freemenu(Boolean force)
 }
 
 // 2019-11-08 [[ bugfix_195 ]] added second argument to handle original menu selection
-void MCButton::docascade(MCStringRef p_pick, MCStringRef p_orig)
+void OXTButton::docascade(OXTStringRef p_pick, OXTStringRef p_orig)
 {
 	// (It may be deleted by what was sent when its menu closed)
 	if (isdeleted())
 		return;
 
-	MCAutoStringRef t_pick;
-	MCButton *pptr = this;
-	if (MCNameIsEmpty(menuname) && MCStringIsEmpty(menustring))
+	OXTAutoStringRef t_pick;
+	OXTButton *pptr = this;
+	if (OXTNameIsEmpty(menuname) && OXTStringIsEmpty(menustring))
 	{
 		//get tag info
 		bool t_has_tags = getmenuhastags();
@@ -3098,19 +3098,19 @@ void MCButton::docascade(MCStringRef p_pick, MCStringRef p_orig)
 		pptr = this;
 		while(pptr->menumode == WM_CASCADE && pptr->parent->getparent()->getparent()->gettype() == CT_BUTTON)
 		{
-			MCStringRef t_label = nil;
-			if (t_has_tags && !MCNameIsEmpty(pptr->getname()))
-				t_label = MCNameGetString(pptr->getname());
+			OXTStringRef t_label = nil;
+			if (t_has_tags && !OXTNameIsEmpty(pptr->getname()))
+				t_label = OXTNameGetString(pptr->getname());
 			else
 				t_label = pptr->getlabeltext();
 			
             if (*t_pick == nil)
-                /* UNCHECKED */ MCStringMutableCopy(p_pick, &t_pick);
+                /* UNCHECKED */ OXTStringMutableCopy(p_pick, &t_pick);
             
-            /* UNCHECKED */ MCStringPrependNativeChar(*t_pick, '|');
-            /* UNCHECKED */ MCStringPrepend(*t_pick, t_label);
+            /* UNCHECKED */ OXTStringPrependNativeChar(*t_pick, '|');
+            /* UNCHECKED */ OXTStringPrepend(*t_pick, t_label);
 
-			pptr = (MCButton *)pptr->parent->getparent()->getparent();
+			pptr = (OXTButton *)pptr->parent->getparent()->getparent();
 			pptr->state |= CS_IGNORE_MENU;
 		}
 		
@@ -3130,25 +3130,25 @@ void MCButton::docascade(MCStringRef p_pick, MCStringRef p_orig)
 		//    menu button, rather than of this one.
 		if (pptr->m_menu_handler == nil || !pptr->m_menu_handler->OnMenuPick(pptr, *t_pick, nil))
 		{
-			MCParameter *param = new (nothrow) MCParameter;
+			OXTParameter *param = new (nothrow) OXTParameter;
 			param->setvalueref_argument(*t_pick);
-			MCscreen->addmessage(pptr, MCM_menu_pick, MCscreen->clocktime(), param);
+			OXTscreen->addmessage(pptr, OXTM_menu_pick, OXTscreen->clocktime(), param);
 		}
 	}
 	else
 	{
 		Exec_stat es = pptr->handlemenupick(*t_pick, p_orig); // affects combo, option, pulldown
 		if (es == ES_NOT_HANDLED || es == ES_PASS)
-			pptr->message_with_args(MCM_mouse_up, menubutton);
+			pptr->message_with_args(OXTM_mouse_up, menubutton);
 	}
 }
 
-void MCButton::setupmenu()
+void OXTButton::setupmenu()
 {
 	flags = MENU_FLAGS;
 }
 
-bool MCButton::menuisopen()
+bool OXTButton::menuisopen()
 {
 #ifdef _MAC_DESKTOP
 	return m_system_menu != nil;
@@ -3157,49 +3157,49 @@ bool MCButton::menuisopen()
 #endif
 }
 
-bool MCButton::showsmenu(void) const
+bool OXTButton::showsmenu(void) const
 {
 	return !isdeleted() && (state & CS_SUBMENU) != 0 && menu.IsValid();
 }
 
-bool MCButton::selectedchunk(MCStringRef& r_string)
+bool OXTButton::selectedchunk(OXTStringRef& r_string)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	uinteger_t t_number;
 	GetNumber(ctxt, 0, t_number);
 	
-	MCRange t_range;
+	OXTRange t_range;
 	t_range = getmenurange();
-	return MCStringFormat(r_string, "char %d to %d of button %d", t_range.offset, t_range.offset + t_range.length, t_number);
+	return OXTStringFormat(r_string, "char %d to %d of button %d", t_range.offset, t_range.offset + t_range.length, t_number);
 }
 
-bool MCButton::selectedline(MCStringRef& r_string)
+bool OXTButton::selectedline(OXTStringRef& r_string)
 {
-    MCExecContext ctxt(nil, nil, nil);
+    OXTExecContext ctxt(nil, nil, nil);
 	uinteger_t t_number;
 	GetNumber(ctxt, 0, t_number);
 	
-	return MCStringFormat(r_string, "line %d of button %d", menuhistory, t_number);
+	return OXTStringFormat(r_string, "line %d of button %d", menuhistory, t_number);
 }
 
-bool MCButton::selectedtext(MCStringRef& r_string)
+bool OXTButton::selectedtext(OXTStringRef& r_string)
 {
 	if (entry != NULL)
 	{
-		r_string = MCValueRetain(getlabeltext());
+		r_string = OXTValueRetain(getlabeltext());
 		return true;
 	}
 	else
 	{
-		MCRange t_range;
+		OXTRange t_range;
 		t_range = getmenurange();
-		/* UNCHECKED */ MCStringCopySubstring(menustring, t_range, r_string);
+		/* UNCHECKED */ OXTStringCopySubstring(menustring, t_range, r_string);
 		return true;
 	}
 	return false;
 }
 
-MCStringRef MCButton::getlabeltext()
+OXTStringRef OXTButton::getlabeltext()
 {
 	if (entry != nil)
 		getentrytext();
@@ -3208,22 +3208,22 @@ MCStringRef MCButton::getlabeltext()
 	if (flags & F_LABEL)
 		return label;
 	else
-		return MCNameGetString(getname());
+		return OXTNameGetString(getname());
 }
 
-bool MCButton::resetlabel()
+bool OXTButton::resetlabel()
 {
 	bool changed = false;
 	if (menumode == WM_OPTION || menumode == WM_COMBO)
 	{
-		if (MCStringIsEmpty(menustring))
+		if (OXTStringIsEmpty(menustring))
 		{
 			if (entry != NULL)
-				entry->settext(0, kMCEmptyString, False);
+				entry->settext(0, kOXTEmptyString, False);
 
-			if (!MCStringIsEmpty(label))
+			if (!OXTStringIsEmpty(label))
 			{
-				MCValueAssign(label, kMCEmptyString);
+				OXTValueAssign(label, kOXTEmptyString);
 				changed = true;
 			}
             
@@ -3233,17 +3233,17 @@ bool MCButton::resetlabel()
 		}
 		else
 		{
-			MCRange t_range;
+			OXTRange t_range;
 			t_range = getmenurange();
-			MCAutoStringRef t_label;
+			OXTAutoStringRef t_label;
 			if (t_range.length == 0)
 			{
 				setmenuhistoryprop(1);
-				t_label = kMCEmptyString;
+				t_label = kOXTEmptyString;
 			}
 			else
 			{
-				/* UNCHECKED */ MCStringCopySubstring(menustring, t_range, &t_label);
+				/* UNCHECKED */ OXTStringCopySubstring(menustring, t_range, &t_label);
 			}
             
             // AL-2014-08-04: [[ Bug 13089 ]] Set entry text to new label
@@ -3254,9 +3254,9 @@ bool MCButton::resetlabel()
             //  we need to rely on the F_LABEL flag
             flags |= F_LABEL;
 
-			if (!MCStringIsEqualTo(label, *t_label, kMCStringOptionCompareExact))
+			if (!OXTStringIsEqualTo(label, *t_label, kOXTStringOptionCompareExact))
 			{
-				MCValueAssign(label, *t_label);
+				OXTValueAssign(label, *t_label);
 				changed = true;
 			}
 		}
@@ -3264,26 +3264,26 @@ bool MCButton::resetlabel()
 	else
 		if (menumode == WM_TOP_LEVEL)
 		{
-			MCValueRelease(tabs);
-			/* UNCHECKED */ MCStringSplit(menustring, MCSTR("\n"), nil, kMCStringOptionCompareExact, tabs);
+			OXTValueRelease(tabs);
+			/* UNCHECKED */ OXTStringSplit(menustring, OXTSTR("\n"), nil, kOXTStringOptionCompareExact, tabs);
 		}
 	return changed;
 }
 
-void MCButton::reseticon()
+void OXTButton::reseticon()
 {
 	if (!opened || icons == NULL)
 		return;
 	
 	Bool t_is_hovering;
-	t_is_hovering = ishovering && MCU_point_in_rect(rect, mx, my);
+	t_is_hovering = ishovering && OXTU_point_in_rect(rect, mx, my);
 		
 	uint2 i = CI_DEFAULT;
 	if (flags & F_DISABLED)
 		i = CI_DISABLED;
 	else if (state & CS_ARMED)
 	{
-		if (MCInputGetButtons())
+		if (OXTInputGetButtons())
 			i = CI_HILITED;
 		else if (t_is_hovering && icons -> iconids[CI_HOVER] != 0)
 			i = CI_HOVER;
@@ -3318,16 +3318,16 @@ void MCButton::reseticon()
 	}
 }
 
-void MCButton::radio()
+void OXTButton::radio()
 {
 	if (family == 0)
 		return;
 	uint2 i;
-	MCCard *cptr = getcard();
+	OXTCard *cptr = getcard();
 	Chunk_term ptype = parent->gettype() == CT_GROUP ? CT_BACKGROUND : CT_CARD;
 	for (cptr->count(CT_BUTTON, ptype, NULL, i, True) ; i ; i--)
 	{
-		MCButton *bptr = (MCButton *)cptr->getnumberedchild(i, CT_BUTTON, ptype);
+		OXTButton *bptr = (OXTButton *)cptr->getnumberedchild(i, CT_BUTTON, ptype);
 		if (bptr == this)
 			continue;
 		if (bptr->parent == parent && bptr->family == family)
@@ -3335,10 +3335,10 @@ void MCButton::radio()
 	}
 }
 
-class MCMenuPickBuilder: public IParseMenuCallback
+class OXTMenuPickBuilder: public IParseMenuCallback
 {
 public:
-	MCMenuPickBuilder(uint32_t index)
+	OXTMenuPickBuilder(uint32_t index)
 	{
 		m_target_index = index;
 		m_current_index = 0;
@@ -3347,11 +3347,11 @@ public:
 		m_done = false;
 	}
 	
-	~MCMenuPickBuilder(void)
+	~OXTMenuPickBuilder(void)
 	{
 		for (uint32_t i = 0; i < m_tag_count; i++)
-			MCValueRelease(m_tags[i]);
-		MCMemoryDeleteArray(m_tags);
+			OXTValueRelease(m_tags[i]);
+		OXTMemoryDeleteArray(m_tags);
 	}
 	
 	bool Start(void)
@@ -3359,16 +3359,16 @@ public:
 		return false;
 	}
 	
-	bool ProcessItem(MCMenuItem *p_menu_item)
+	bool ProcessItem(OXTMenuItem *p_menu_item)
 	{
 		if (m_done)
 			return true;
 		
-		MCStringRef t_tag = nil;
+		OXTStringRef t_tag = nil;
 		
         // SN-2014-07-29: [[ Bug 12998 ]] has_tag member put back
         //  as it was in 6.x
-		if (!MCStringIsEmpty(p_menu_item->tag))
+		if (!OXTStringIsEmpty(p_menu_item->tag))
         {
             p_menu_item -> has_tag = true;
             t_tag = p_menu_item->tag;
@@ -3380,10 +3380,10 @@ public:
         }
 		
 		for(uint32_t i = p_menu_item -> depth; i < m_tag_count; i++)
-			MCValueRelease(m_tags[i]);
+			OXTValueRelease(m_tags[i]);
 		
-		MCMemoryResizeArray(p_menu_item -> depth + 1, m_tags, m_tag_count);
-		m_tags[p_menu_item -> depth] = MCValueRetain(t_tag);
+		OXTMemoryResizeArray(p_menu_item -> depth + 1, m_tags, m_tag_count);
+		m_tags[p_menu_item -> depth] = OXTValueRetain(t_tag);
 		
 		m_current_index += 1;
 		
@@ -3401,15 +3401,15 @@ public:
 		return false;
 	}
 	
-	void GetPickString(MCStringRef &r_string)
+	void GetPickString(OXTStringRef &r_string)
 	{
-		MCStringRef t_string = nil;
-		/* UNCHECKED */ MCStringMutableCopy(m_tags[0], t_string);
+		OXTStringRef t_string = nil;
+		/* UNCHECKED */ OXTStringMutableCopy(m_tags[0], t_string);
 		for(uint32_t i = 1; i < m_tag_count; i++)
 		{
-            MCStringAppendFormat(t_string, "|%@", m_tags[i]);
+            OXTStringAppendFormat(t_string, "|%@", m_tags[i]);
 		}
-		MCStringCopyAndRelease(t_string, r_string);
+		OXTStringCopyAndRelease(t_string, r_string);
 	}
 	
 	uint32_t GetPickIndex(void)
@@ -3421,11 +3421,11 @@ private:
 	bool m_done;
 	uint32_t m_current_index;
 	uint32_t m_target_index;
-	MCStringRef *m_tags;
+	OXTStringRef *m_tags;
 	uint32_t m_tag_count;
 };
 
-void MCButton::setmenuhistoryprop(int2 newline)
+void OXTButton::setmenuhistoryprop(int2 newline)
 {
 	if (menuhistory == newline)
 		return;
@@ -3435,19 +3435,19 @@ void MCButton::setmenuhistoryprop(int2 newline)
 	signallisteners(P_MENU_HISTORY);
 }
 
-void MCButton::setmenuhistory(int2 newline)
+void OXTButton::setmenuhistory(int2 newline)
 {
 	// I.M. [[bz 9603]] if there is no menu, then return
-	if (MCStringIsEmpty(menustring))
+	if (OXTStringIsEmpty(menustring))
 		return;
 	if (menumode == WM_CASCADE || menumode == WM_POPUP || menumode == WM_PULLDOWN)
 	{
-		MCMenuPickBuilder t_builder(newline);
-		MCParseMenuString(menustring, &t_builder, menumode);
+		OXTMenuPickBuilder t_builder(newline);
+		OXTParseMenuString(menustring, &t_builder, menumode);
 		
 		setmenuhistoryprop(t_builder . GetPickIndex());
 		
-		MCStringRef t_which;
+		OXTStringRef t_which;
 		t_builder.GetPickString(t_which);
 		handlemenupick(t_which, nil);
 		
@@ -3457,37 +3457,37 @@ void MCButton::setmenuhistory(int2 newline)
 	{
 		if (!(getstyleint(flags) == F_MENU && menumode == WM_TOP_LEVEL) || !opened)
 		{
-			MCValueRelease(tabs);
-			/* UNCHECKED */ MCStringSplit(menustring, MCSTR("\n"), nil, kMCStringOptionCompareExact, tabs);
+			OXTValueRelease(tabs);
+			/* UNCHECKED */ OXTStringSplit(menustring, OXTSTR("\n"), nil, kOXTStringOptionCompareExact, tabs);
 		}
 		uindex_t t_ntabs;
-		t_ntabs = MCArrayGetCount(tabs);
+		t_ntabs = OXTArrayGetCount(tabs);
 		uint2 oldline = menuhistory;
-		MCAutoStringRef t_old_label;
+		OXTAutoStringRef t_old_label;
 		t_old_label = label;
-		setmenuhistoryprop(MCU_max(MCU_min(newline, (int2)t_ntabs), 1));
+		setmenuhistoryprop(OXTU_max(OXTU_min(newline, (int2)t_ntabs), 1));
 		
         // SN-2014-09-03: [[ Bug 13328 ]] menupick should no be sent if there is a
         // menuname: the oldline belongs to the panel stack, and certainly doesn't match
         // the menustring of this button. At least, it would set a bad label, at worst,
         // it gives garbage (and crashes in 7.0)
-        if (MCNameIsEmpty(menuname) && menuhistory != oldline && !(state & CS_MFOCUSED) && t_ntabs > 0)
+        if (OXTNameIsEmpty(menuname) && menuhistory != oldline && !(state & CS_MFOCUSED) && t_ntabs > 0)
 		{
-			MCValueRef t_menuhistory = nil;
-			MCValueRef t_oldline = nil;
-			/* UNCHECKED */ MCArrayFetchValueAtIndex(tabs, menuhistory, t_menuhistory);
-			/* UNCHECKED */ MCArrayFetchValueAtIndex(tabs, oldline, t_oldline);
+			OXTValueRef t_menuhistory = nil;
+			OXTValueRef t_oldline = nil;
+			/* UNCHECKED */ OXTArrayFetchValueAtIndex(tabs, menuhistory, t_menuhistory);
+			/* UNCHECKED */ OXTArrayFetchValueAtIndex(tabs, oldline, t_oldline);
 			handlemenupick(t_menuhistory, t_oldline);
 		}
 
 		resetlabel();
 		if (!(getstyleint(flags) == F_MENU && menumode == WM_TOP_LEVEL) || !opened)
 		{
-			MCValueAssign(tabs, kMCEmptyArray);
+			OXTValueAssign(tabs, kOXTEmptyArray);
 		}
 		// OXT-Beyond: the label can be another one than that of the line which was
 		//   chosen before, when a script had set it. The button went on showing it.
-		if (menuhistory != oldline || !MCStringIsEqualTo(label, *t_old_label, kMCStringOptionCompareExact))
+		if (menuhistory != oldline || !OXTStringIsEqualTo(label, *t_old_label, kOXTStringOptionCompareExact))
 		{
 			// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 			layer_redrawall();
@@ -3495,29 +3495,29 @@ void MCButton::setmenuhistory(int2 newline)
 	}
 }
 
-uint2 MCButton::getmousetab(int2 &curx)
+uint2 OXTButton::getmousetab(int2 &curx)
 {
 	uint2 i = 0;
 #ifdef _MAC_DESKTOP
 	if (IsMacLFAM())
 	{
 		int4 totalwidth = 0;
-		for (i = 0 ; i < MCArrayGetCount(tabs) ; i++)
+		for (i = 0 ; i < OXTArrayGetCount(tabs) ; i++)
 		{
-			MCValueRef t_tabval;
-			/* UNCHECKED */ MCArrayFetchValueAtIndex(tabs, i + 1, t_tabval);
-			MCStringRef t_tab;
-			t_tab = (MCStringRef)t_tabval;
+			OXTValueRef t_tabval;
+			/* UNCHECKED */ OXTArrayFetchValueAtIndex(tabs, i + 1, t_tabval);
+			OXTStringRef t_tab;
+			t_tab = (OXTStringRef)t_tabval;
 			
-			MCRange t_range;
-			t_range = MCRangeMake(0, MCStringGetLength(t_tab));
-			if (MCStringGetCharAtIndex(t_tab, t_range.offset) == '(')
+			OXTRange t_range;
+			t_range = OXTRangeMake(0, OXTStringGetLength(t_tab));
+			if (OXTStringGetCharAtIndex(t_tab, t_range.offset) == '(')
 			{
 				t_range.offset++;
 				t_range.length--;
 			}
             // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-            totalwidth += MCFontMeasureTextSubstring(m_font, t_tab, t_range, getstack() -> getdevicetransform()) + 23;
+            totalwidth += OXTFontMeasureTextSubstring(m_font, t_tab, t_range, getstack() -> getdevicetransform()) + 23;
 		}
 		if (totalwidth < rect.width)
 			curx += (rect.width - totalwidth) >> 1;
@@ -3525,48 +3525,48 @@ uint2 MCButton::getmousetab(int2 &curx)
 			return MAXUINT2;
 	}
 #endif
-	MCRectangle tsrect;
-	MCU_set_rect(tsrect, mx, my, 1, 1);
+	OXTRectangle tsrect;
+	OXTU_set_rect(tsrect, mx, my, 1, 1);
 	if (!maskrect(tsrect))
 		return MAXUINT2;
 	int2 tx = curx;
-	uint2 theight = MCFontGetAscent(m_font) + 10;
+	uint2 theight = OXTFontGetAscent(m_font) + 10;
 	int2 taboverlap,tabrightmargin,tableftmargin;
 	taboverlap = tabrightmargin = tableftmargin = 0;
 	//catch the values here
-	if (MCThemeGetCurrent())
+	if (OXTThemeGetCurrent())
 	{
-		taboverlap = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABOVERLAP);
-		tabrightmargin = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABRIGHTMARGIN);
-		tableftmargin = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABLEFTMARGIN);
+		taboverlap = OXTThemeGetCurrent()->getmetric(WTHEME_METRIC_TABOVERLAP);
+		tabrightmargin = OXTThemeGetCurrent()->getmetric(WTHEME_METRIC_TABRIGHTMARGIN);
+		tableftmargin = OXTThemeGetCurrent()->getmetric(WTHEME_METRIC_TABLEFTMARGIN);
 	}
 	uindex_t t_ntabs;
-	t_ntabs = MCArrayGetCount(tabs);
+	t_ntabs = OXTArrayGetCount(tabs);
 	for (i = 0 ; i < t_ntabs ; i++)
 	{
-		MCValueRef t_tabval = nil;
-		/* UNCHECKED */ MCArrayFetchValueAtIndex(tabs, i + 1, t_tabval);
-		MCStringRef t_tab;
-		t_tab = (MCStringRef)t_tabval;
+		OXTValueRef t_tabval = nil;
+		/* UNCHECKED */ OXTArrayFetchValueAtIndex(tabs, i + 1, t_tabval);
+		OXTStringRef t_tab;
+		t_tab = (OXTStringRef)t_tabval;
         
         // AL-2014-09-24: [[ Bug 13528 ]] Measure disabled tab text correctly
-        MCRange t_range;
-        t_range = MCRangeMake(0, MCStringGetLength(t_tab));
-        if (MCStringGetCharAtIndex(t_tab, t_range.offset) == '(')
+        OXTRange t_range;
+        t_range = OXTRangeMake(0, OXTStringGetLength(t_tab));
+        if (OXTStringGetCharAtIndex(t_tab, t_range.offset) == '(')
         {
             t_range.offset++;
             t_range.length--;
         }
         
         // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-		if (MCThemeGetCurrent())
-            tx += MCFontMeasureTextSubstring(m_font, t_tab, t_range, getstack() -> getdevicetransform()) + tabrightmargin + tableftmargin - taboverlap;
+		if (OXTThemeGetCurrent())
+            tx += OXTFontMeasureTextSubstring(m_font, t_tab, t_range, getstack() -> getdevicetransform()) + tabrightmargin + tableftmargin - taboverlap;
 		else
 		{
 			if (IsMacLF())
-                tx += MCFontMeasureTextSubstring(m_font, t_tab, t_range, getstack() -> getdevicetransform()) + theight * 2 / 3 + 7;
+                tx += OXTFontMeasureTextSubstring(m_font, t_tab, t_range, getstack() -> getdevicetransform()) + theight * 2 / 3 + 7;
 			else
-                tx += MCFontMeasureTextSubstring(m_font, t_tab, t_range, getstack() -> getdevicetransform()) + 12;
+                tx += OXTFontMeasureTextSubstring(m_font, t_tab, t_range, getstack() -> getdevicetransform()) + 12;
 
 		}
 		if (mx < tx)
@@ -3576,38 +3576,38 @@ uint2 MCButton::getmousetab(int2 &curx)
 }
 
 // MW-2007-07-05: [[ Bug 2328 ]] - Formatted width of tab buttons incorrect.
-int4 MCButton::formattedtabwidth(void)
+int4 OXTButton::formattedtabwidth(void)
 {
-	uint2 theight = MCFontGetAscent(m_font) + 10;
+	uint2 theight = OXTFontGetAscent(m_font) + 10;
 
 	int2 taboverlap,tabrightmargin,tableftmargin;
 	taboverlap = tabrightmargin = tableftmargin = 0;
-	if (MCThemeGetCurrent())
+	if (OXTThemeGetCurrent())
 	{
-		taboverlap = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABOVERLAP);
-		tabrightmargin = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABRIGHTMARGIN);
-		tableftmargin = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABLEFTMARGIN);
+		taboverlap = OXTThemeGetCurrent()->getmetric(WTHEME_METRIC_TABOVERLAP);
+		tabrightmargin = OXTThemeGetCurrent()->getmetric(WTHEME_METRIC_TABRIGHTMARGIN);
+		tableftmargin = OXTThemeGetCurrent()->getmetric(WTHEME_METRIC_TABLEFTMARGIN);
 	}
 
     int4 tx;
 	tx = 0;
 	uindex_t t_ntabs;
-	t_ntabs = MCArrayGetCount(tabs);
+	t_ntabs = OXTArrayGetCount(tabs);
 	for (uint4 i = 0 ; i < t_ntabs ; i++)
     {
-		MCValueRef t_tabval = nil;
-		/* UNCHECKED */ MCArrayFetchValueAtIndex(tabs, i + 1, t_tabval);
-		MCStringRef t_tab;
-		t_tab = (MCStringRef)t_tabval;
+		OXTValueRef t_tabval = nil;
+		/* UNCHECKED */ OXTArrayFetchValueAtIndex(tabs, i + 1, t_tabval);
+		OXTStringRef t_tab;
+		t_tab = (OXTStringRef)t_tabval;
         // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-		if (MCThemeGetCurrent())
-            tx += MCFontMeasureText(m_font, t_tab, getstack() -> getdevicetransform()) + tabrightmargin + tableftmargin - taboverlap;
+		if (OXTThemeGetCurrent())
+            tx += OXTFontMeasureText(m_font, t_tab, getstack() -> getdevicetransform()) + tabrightmargin + tableftmargin - taboverlap;
 		else
 		{
 			if (IsMacLF())
-                tx += MCFontMeasureText(m_font, t_tab, getstack() -> getdevicetransform()) + theight * 2 / 3 + 7;
+                tx += OXTFontMeasureText(m_font, t_tab, getstack() -> getdevicetransform()) + theight * 2 / 3 + 7;
 			else
-                tx += MCFontMeasureText(m_font, t_tab, getstack() -> getdevicetransform()) + 12;
+                tx += OXTFontMeasureText(m_font, t_tab, getstack() -> getdevicetransform()) + 12;
 		}
 	}
 	if (t_ntabs > 0)
@@ -3617,20 +3617,20 @@ int4 MCButton::formattedtabwidth(void)
 
 #include "icondata.cpp"
 
-static void openicon(MCImage *&icon, uint1 *data, uint4 size)
+static void openicon(OXTImage *&icon, uint1 *data, uint4 size)
 {
 	// MW-2012-02-17: [[ FontRefs ]] Make sure we set a parent on the icon, and also
 	//   make it invisible. If we don't do this we get issues with parent references
 	//   and fontrefs.
-	icon = new (nothrow) MCImage;
-	icon->setparent(MCdispatcher);
+	icon = new (nothrow) OXTImage;
+	icon->setparent(OXTdispatcher);
 	icon->setflag(False, F_VISIBLE);
 	icon->setflag(True, F_I_ALWAYS_BUFFER);
 	icon->set_gif(data, size);
 	icon->open();
 }
 
-void MCButton::allocicons()
+void OXTButton::allocicons()
 {
 	openicon(macrb, macrbdata, sizeof(macrbdata));
 	openicon(macrbtrack, macrbtrackdata, sizeof(macrbtrackdata));
@@ -3639,7 +3639,7 @@ void MCButton::allocicons()
 	         sizeof(macrbhilitetrackdata));
 }
 
-static void closeicon(MCImage *&icon)
+static void closeicon(OXTImage *&icon)
 {
 	if (icon != NULL)
 	{
@@ -3650,7 +3650,7 @@ static void closeicon(MCImage *&icon)
 	}
 }
 
-void MCButton::freeicons()
+void OXTButton::freeicons()
 {
 	closeicon(macrb);
 	closeicon(macrbtrack);
@@ -3660,7 +3660,7 @@ void MCButton::freeicons()
 
 // MW-2012-02-16: [[ IntrinsicUnicode ]] This method switches all the text in
 //   the button to or from unicode (to unicode if 'to_unicode' is set).
-void MCButton::switchunicode(bool p_to_unicode)
+void OXTButton::switchunicode(bool p_to_unicode)
 {
 	if (p_to_unicode)
 		m_font_flags |= FF_HAS_UNICODE;
@@ -3670,7 +3670,7 @@ void MCButton::switchunicode(bool p_to_unicode)
 
 // MW-2012-02-16: [[ IntrinsicUnicode ]] This method attempts to coerce the text in
 //   button to native, but only if no information is lost as a result.
-void MCButton::trytochangetonative(void)
+void OXTButton::trytochangetonative(void)
 {
 	if (!hasunicode())
 		return;
@@ -3678,50 +3678,50 @@ void MCButton::trytochangetonative(void)
 	switchunicode(false);
 }
 
-MCStack * MCButton::getmenu()
+OXTStack * OXTButton::getmenu()
 {
     return menu;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPlatformControlType MCButton::getcontroltype()
+OXTPlatformControlType OXTButton::getcontroltype()
 {
-    MCPlatformControlType t_type;
-    t_type = MCObject::getcontroltype();
+    OXTPlatformControlType t_type;
+    t_type = OXTObject::getcontroltype();
     
-    if (t_type != kMCPlatformControlTypeGeneric)
+    if (t_type != kOXTPlatformControlTypeGeneric)
         return t_type;
     else
-        t_type = kMCPlatformControlTypeButton;
+        t_type = kOXTPlatformControlTypeButton;
     
     if (getstyleint(flags) == F_CHECK)
-        t_type = kMCPlatformControlTypeCheckbox;
+        t_type = kOXTPlatformControlTypeCheckbox;
     else if (getstyleint(flags) == F_RADIO)
-        t_type = kMCPlatformControlTypeRadioButton;
+        t_type = kOXTPlatformControlTypeRadioButton;
     else if (getstyleint(flags) == F_MENU || menucontrol != MENUCONTROL_NONE)
     {
-        t_type = kMCPlatformControlTypeMenu;
+        t_type = kOXTPlatformControlTypeMenu;
         switch (menumode)
         {
             case WM_POPUP:
-                t_type = kMCPlatformControlTypePopupMenu;
+                t_type = kOXTPlatformControlTypePopupMenu;
                 break;
                 
             case WM_OPTION:
-                t_type = kMCPlatformControlTypeOptionMenu;
+                t_type = kOXTPlatformControlTypeOptionMenu;
                 break;
                 
             case WM_COMBO:
-                t_type = kMCPlatformControlTypeComboBox;
+                t_type = kOXTPlatformControlTypeComboBox;
                 break;
                 
             case WM_PULLDOWN:
-                t_type = kMCPlatformControlTypePulldownMenu;
+                t_type = kOXTPlatformControlTypePulldownMenu;
                 break;
                 
             case WM_TOP_LEVEL:
-                t_type = kMCPlatformControlTypeTabPane;
+                t_type = kOXTPlatformControlTypeTabPane;
                 break;
                 
             default:
@@ -3730,40 +3730,40 @@ MCPlatformControlType MCButton::getcontroltype()
     }
     else if (menucontrol != MENUCONTROL_NONE)
     {
-        t_type = kMCPlatformControlTypeMenuItem;
+        t_type = kOXTPlatformControlTypeMenuItem;
     }
     
     return t_type;
 }
 
-MCPlatformControlPart MCButton::getcontrolsubpart()
+OXTPlatformControlPart OXTButton::getcontrolsubpart()
 {
-    return kMCPlatformControlPartNone;
+    return kOXTPlatformControlPartNone;
 }
 
-MCPlatformControlState MCButton::getcontrolstate()
+OXTPlatformControlState OXTButton::getcontrolstate()
 {
     int t_state;
-    t_state = MCControl::getcontrolstate();
+    t_state = OXTControl::getcontrolstate();
     
     if (flags & F_DEFAULT)
-        t_state |= kMCPlatformControlStateDefault;
+        t_state |= kOXTPlatformControlStateDefault;
     
-    if (t_state & kMCPlatformControlStateMouseFocus
-        && MCInputGetButtons() & 1)
-        t_state |= kMCPlatformControlStatePressed;
+    if (t_state & kOXTPlatformControlStateMouseFocus
+        && OXTInputGetButtons() & 1)
+        t_state |= kOXTPlatformControlStatePressed;
     
-    return MCPlatformControlState(t_state);
+    return OXTPlatformControlState(t_state);
 }
 
-bool MCButton::hasmenu(MCStack *p_stack)
+bool OXTButton::hasmenu(OXTStack *p_stack)
 {
-	return menu.IsBoundTo(p_stack) || MCObject::hasmenu(p_stack);
+	return menu.IsBoundTo(p_stack) || OXTObject::hasmenu(p_stack);
 }
 
 // A button is unadorned if it is not a combo-box, is showing an icon, has no border,
 // no name, no shadow, no hilite border, no arm border and no focus border.
-bool MCButton::layer_computeunadorned(void)
+bool OXTButton::layer_computeunadorned(void)
 {
 	return getmenumode() != WM_COMBO && getflag(F_SHOW_ICON) &&
 		!getflag(F_SHOW_BORDER | F_SHOW_NAME | F_SHADOW | F_HILITE_BORDER | F_ARM_BORDER) &&

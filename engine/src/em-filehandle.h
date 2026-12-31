@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EMSCRIPTEN_FILE_HANDLE_H__
-#define __MC_EMSCRIPTEN_FILE_HANDLE_H__
+#ifndef __OXT_EMSCRIPTEN_FILE_HANDLE_H__
+#define __OXT_EMSCRIPTEN_FILE_HANDLE_H__
 
 #include <foundation.h>
 
@@ -29,22 +29,22 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "sysdefs.h"
 #include "system.h"
 
-struct MCEmscriptenFileHandle : public MCSystemFileHandle
+struct OXTEmscriptenFileHandle : public OXTSystemFileHandle
 {
 public:
 	/* Create a new file handle from the specified file descriptor,
 	 * taking ownership of it.*/
-	MCEmscriptenFileHandle(int p_fd);
+	OXTEmscriptenFileHandle(int p_fd);
 
 	/* The same, for a file opened for writing. When it is closed, if it
 	 * has been written to (p_written: it already has been, being
 	 * truncated when it was opened), the page is told that the engine's
-	 * files changed (MCEmscriptenStorageChanged), and a file under
-	 * kMCEmscriptenDownloadsFolder, whose path p_download is (else nil),
+	 * files changed (OXTEmscriptenStorageChanged), and a file under
+	 * kOXTEmscriptenDownloadsFolder, whose path p_download is (else nil),
 	 * is given to the user as a download. */
-	MCEmscriptenFileHandle(int p_fd, MCStringRef p_download, bool p_written);
+	OXTEmscriptenFileHandle(int p_fd, OXTStringRef p_download, bool p_written);
 
-	virtual ~MCEmscriptenFileHandle();
+	virtual ~OXTEmscriptenFileHandle();
 
 	virtual void Close(void);
 
@@ -71,10 +71,10 @@ protected:
 	bool m_eof;
 
 	/* The file's path if it is a download (see above), else nil */
-	MCStringRef m_download;
+	OXTStringRef m_download;
 	/* True if the file has been written to, and if writing failed */
 	bool m_written;
 	bool m_failed;
 };
 
-#endif /* !__MC_EMSCRIPTEN_FILE_HANDLE_H__ */
+#endif /* !__OXT_EMSCRIPTEN_FILE_HANDLE_H__ */

@@ -47,11 +47,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "templateobjects.h"
 #include "exec.h"
 
-Boolean MCAudioClip::supported = False;
+Boolean OXTAudioClip::supported = False;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCAudioClip::MCAudioClip()
+OXTAudioClip::OXTAudioClip()
 {
 	size = 0;
 	samples = NULL;
@@ -63,7 +63,7 @@ MCAudioClip::MCAudioClip()
 	loudness = 100;
 }
 
-MCAudioClip::MCAudioClip(const MCAudioClip &aref) : MCObject(aref)
+OXTAudioClip::OXTAudioClip(const OXTAudioClip &aref) : OXTObject(aref)
 {
 	size = aref.size;
 	samples = NULL;
@@ -80,7 +80,7 @@ MCAudioClip::MCAudioClip(const MCAudioClip &aref) : MCObject(aref)
 	loudness = aref.loudness;
 }
 
-MCAudioClip::~MCAudioClip()
+OXTAudioClip::~OXTAudioClip()
 {
 	if (getplaying() == this)
 	{
@@ -90,40 +90,40 @@ MCAudioClip::~MCAudioClip()
 	delete[] samples;
 }
 
-Chunk_term MCAudioClip::gettype() const
+Chunk_term OXTAudioClip::gettype() const
 {
 	return CT_AUDIO_CLIP;
 }
 
-const char *MCAudioClip::gettypestring()
+const char *OXTAudioClip::gettypestring()
 {
-	return MCaudiostring;
+	return OXTaudiostring;
 }
 
-bool MCAudioClip::visit_self(MCObjectVisitor* p_visitor)
+bool OXTAudioClip::visit_self(OXTObjectVisitor* p_visitor)
 {
     return p_visitor -> OnAudioClip(this);
 }
 
-void MCAudioClip::timer(MCNameRef mptr, MCParameter *params)
+void OXTAudioClip::timer(OXTNameRef mptr, OXTParameter *params)
 {
 	if (play())
-		MCscreen->addtimer(this, MCM_internal, PLAY_RATE);
+		OXTscreen->addtimer(this, OXTM_internal, PLAY_RATE);
 	else
 	{
 		setplaying(nil);
 		// (The script that hears of it may delete the clip)
-		MCAudioClipHandle t_clip;
+		OXTAudioClipHandle t_clip;
 		t_clip = GetHandle();
-		MCStack *t_stack;
+		OXTStack *t_stack;
 		t_stack = getmessagestack();
 		if (t_stack != nil)
 		{
 			if (t_stack->getopened())
 			{
-				MCCard *card = t_stack->getcurcard();
+				OXTCard *card = t_stack->getcurcard();
 				if (card)
-					card->message_with_valueref_args(MCM_play_stopped, getname());
+					card->message_with_valueref_args(OXTM_play_stopped, getname());
 			}
 			setmessagestack(nil);
 		}
@@ -132,14 +132,14 @@ void MCAudioClip::timer(MCNameRef mptr, MCParameter *params)
 	}
 }
 
-Boolean MCAudioClip::del(bool p_check_flag)
+Boolean OXTAudioClip::del(bool p_check_flag)
 {
     if (!isdeletable(p_check_flag))
         return False;
     
     // OXT-Beyond: a handler of the message about it may delete it, or its stack
-    MCObjectKeeper t_keeper(this);
-    MCObjectDeletion t_deletion(this);
+    OXTObjectKeeper t_keeper(this);
+    OXTObjectDeletion t_deletion(this);
     
     getstack()->removeaclip(this);
     if (isdeleted())
@@ -155,39 +155,39 @@ Boolean MCAudioClip::del(bool p_check_flag)
     }
     removereferences();
     
-    // MCObject now does things on del(), so we must make sure we finish by
+    // OXTObject now does things on del(), so we must make sure we finish by
     // calling its implementation.
-	return MCObject::del(p_check_flag);
+	return OXTObject::del(p_check_flag);
 }
 
-void MCAudioClip::paste(void)
+void OXTAudioClip::paste(void)
 {
-	MCDefaultStackGet() -> appendaclip(this);
+	OXTDefaultStackGet() -> appendaclip(this);
 }
 
 // A clip belongs to a stack, not to a card
 
-void MCStack::appendaclip(MCAudioClip *aptr)
+void OXTStack::appendaclip(OXTAudioClip *aptr)
 {
 	aptr->appendto(aclips);
 	aptr->setid(newid());
 	aptr->setparent(this);
     
     // AL-2014-11-27: [[ NewIdeMEssages ]] Send newAudioclip message
-    aptr->message(MCM_new_audioclip);
+    aptr->message(OXTM_new_audioclip);
 }
 
-void MCStack::removeaclip(MCAudioClip *aptr)
+void OXTStack::removeaclip(OXTAudioClip *aptr)
 {
     // AL-2014-11-27: [[ NewIdeMEssages ]] Send deleteAudioclip message
-    if (MCObjectDeletion::sends(aptr, MCM_delete_audioclip))
-        aptr->message(MCM_delete_audioclip);
+    if (OXTObjectDeletion::sends(aptr, OXTM_delete_audioclip))
+        aptr->message(OXTM_delete_audioclip);
     // OXT-Beyond: (a handler of it may have deleted the clip)
     if (!aptr->isdeleted())
         aptr->remove(aclips);
 }
 
-void MCAudioClip::init()
+void OXTAudioClip::init()
 {
 #ifndef _MOBILE
 	supported = True;
@@ -195,11 +195,11 @@ void MCAudioClip::init()
 	if (supported)
 	{
         // AL-2014-08-12: [[ Bug 13161 ]] Set the initial loudness of templateAudioClip to the system loudness
-        loudness = MCS_getplayloudness();
+        loudness = OXTS_getplayloudness();
 	}
 }
 
-bool MCAudioClip::getmono16(int16_t *&r_samples, uint32_t &r_count, uint32_t &r_rate)
+bool OXTAudioClip::getmono16(int16_t *&r_samples, uint32_t &r_count, uint32_t &r_rate)
 {
 	if (samples == NULL || nchannels == 0 || rate == 0)
 		return false;
@@ -219,7 +219,7 @@ bool MCAudioClip::getmono16(int16_t *&r_samples, uint32_t &r_count, uint32_t &r_
 		const uint1 *t_at = &t_bytes[i * t_frame];
 		int16_t t_value;
 		if (format == AF_MULAW)
-			t_value = MCAudioMulawToLinear(t_at[0]);
+			t_value = OXTAudioMulawToLinear(t_at[0]);
 		else if (t_width == 1)
 			t_value = (int16_t)((format == AF_ULINEAR ? (int)t_at[0] - 128 : (int)(int1)t_at[0]) << 8);
 		else if (format == AF_ULINEAR)
@@ -234,7 +234,7 @@ bool MCAudioClip::getmono16(int16_t *&r_samples, uint32_t &r_count, uint32_t &r_
 	return true;
 }
 
-void MCAudioClip::setmono16(const int16_t *p_samples, uint32_t p_count, uint32_t p_rate)
+void OXTAudioClip::setmono16(const int16_t *p_samples, uint32_t p_count, uint32_t p_rate)
 {
 	uint1 *t_bytes = new (nothrow) uint1[p_count * 2 > 0 ? p_count * 2 : 1];
 	if (t_bytes == NULL)
@@ -253,39 +253,39 @@ void MCAudioClip::setmono16(const int16_t *p_samples, uint32_t p_count, uint32_t
 	rate = (uint2)p_rate;
 }
 
-bool MCAudioClip::exportfile(int p_container, uint8_t *&r_file, size_t &r_file_size)
+bool OXTAudioClip::exportfile(int p_container, uint8_t *&r_file, size_t &r_file_size)
 {
-	return MCAudioEncodeFile((MCAudioFileContainer)p_container,
+	return OXTAudioEncodeFile((OXTAudioFileContainer)p_container,
 	                         (const uint8_t *)samples, size,
 	                         format, nchannels, swidth, rate,
 	                         r_file, r_file_size);
 }
 
-Boolean MCAudioClip::issupported()
+Boolean OXTAudioClip::issupported()
 {
 	return supported;
 }
 
-void MCAudioClip::setdisposable()
+void OXTAudioClip::setdisposable()
 {
 	disposable = True;
 }
 
-Boolean MCAudioClip::import(MCStringRef fname, IO_handle stream)
+Boolean OXTAudioClip::import(OXTStringRef fname, IO_handle stream)
 {
-	size = (uint4)MCS_fsize(stream);
+	size = (uint4)OXTS_fsize(stream);
 	if (size == 0)
 		return False;
 	samples = new (nothrow) int1[size];
 	if (samples == NULL || IO_read(samples, size, stream) != IO_NORMAL)
 		return False;
 
-	MCAudioFileSound t_sound;
+	OXTAudioFileSound t_sound;
 	t_sound . format = format;
 	t_sound . channels = nchannels;
 	t_sound . width = swidth;
 	t_sound . rate = rate;
-	if (!MCAudioDecodeFile((const uint8_t *)samples, size, t_sound))
+	if (!OXTAudioDecodeFile((const uint8_t *)samples, size, t_sound))
 		return False;
 	memmove(samples, samples + t_sound . start, t_sound . size);
 	size = (uint4)t_sound . size;
@@ -295,14 +295,14 @@ Boolean MCAudioClip::import(MCStringRef fname, IO_handle stream)
 	rate = t_sound . rate;
 
     uindex_t t_sep;
-    MCStringRef t_fname;
-    if (MCStringLastIndexOfChar(fname, PATH_SEPARATOR, UINDEX_MAX, kMCCompareExact, t_sep))
-        /* UNCHECKED */ MCStringCopySubstring(fname, MCRangeMakeMinMax(t_sep + 1, MCStringGetLength(fname)), t_fname);
+    OXTStringRef t_fname;
+    if (OXTStringLastIndexOfChar(fname, PATH_SEPARATOR, UINDEX_MAX, kOXTCompareExact, t_sep))
+        /* UNCHECKED */ OXTStringCopySubstring(fname, OXTRangeMakeMinMax(t_sep + 1, OXTStringGetLength(fname)), t_fname);
     else
-        t_fname = MCValueRetain(fname);
+        t_fname = OXTValueRetain(fname);
     
-    MCNewAutoNameRef t_name;
-    if (!MCNameCreateAndRelease(t_fname, &t_name))
+    OXTNewAutoNameRef t_name;
+    if (!OXTNameCreateAndRelease(t_fname, &t_name))
         return False;
     setname(*t_name);
     return True;

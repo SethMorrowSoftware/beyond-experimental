@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_LINUX_WINDOW__
-#define __MC_LINUX_WINDOW__
+#ifndef __OXT_LINUX_WINDOW__
+#define __OXT_LINUX_WINDOW__
 
 // The window of a stack on Linux (lnx-window.cpp): what the window manager is told of it and
 // asked for it. The window manager is a program of its own. It does what it is asked for a
@@ -53,16 +53,16 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //   openbox shows its window coming up from there.
 //
 // All rects and sizes are in the screen's pixels, and times are those of
-// MCUIDC::clocktime().
-class MCLinuxWindowRequests
+// OXTUIDC::clocktime().
+class OXTLinuxWindowRequests
 {
 public:
 	// The window has been made with this rect
-	void made(const MCRectangle& p_rect) { m_asked = m_rect = p_rect; }
+	void made(const OXTRectangle& p_rect) { m_asked = m_rect = p_rect; }
 
 	// It is to have p_wanted, and has p_has now. r_move and r_resize say what the window
 	// manager is to be asked for. It is not asked for a place unless p_place is set.
-	void ask(const MCRectangle& p_wanted, const MCRectangle& p_has, bool p_place, real8 p_now, bool& r_move, bool& r_resize);
+	void ask(const OXTRectangle& p_wanted, const OXTRectangle& p_has, bool p_place, real8 p_now, bool& r_move, bool& r_resize);
 
 	// The window comes up on the screen. When it has been there before, it is asked for its
 	// rect first, whatever rect it has: returns_to_screen() says so, once
@@ -78,7 +78,7 @@ public:
 	// - It is said to be where the stack is, and is elsewhere for now.
 	// - It has just come up on the screen, and is still at the top left of that, where it was
 	//   never asked to be.
-	bool configured(const MCRectangle& p_said, const MCRectangle& p_has, real8 p_now, bool& r_move, bool& r_resize);
+	bool configured(const OXTRectangle& p_said, const OXTRectangle& p_has, real8 p_now, bool& r_move, bool& r_resize);
 
 	// When nothing else has come some time after that, the window stays as it is: the window
 	// manager has not done what it was asked for. This is that time (0 if there is none), and
@@ -89,28 +89,28 @@ public:
 	// not have its size, and the window manager has not said a word about it since it was
 	// asked. It is busy with something else.
 	real8 get_believed_at() const { return m_believed_at; }
-	bool believe(const MCRectangle& p_has, real8 p_now);
+	bool believe(const OXTRectangle& p_has, real8 p_now);
 
 	// The rect that the stack has. The window will have it, while that is waited for
 	bool is_waiting() const { return m_is_waiting; }
-	const MCRectangle& get_rect() const { return m_rect; }
+	const OXTRectangle& get_rect() const { return m_rect; }
 
 private:
 	enum { kOldRects = 64 };
 
 	void doubt(real8 p_now);
-	void remember(const MCRectangle& p_rect);
+	void remember(const OXTRectangle& p_rect);
 	void forget();
 	// Is this place, or this size, an old one?
-	bool is_old(const MCRectangle& p_rect, bool p_size) const;
+	bool is_old(const OXTRectangle& p_rect, bool p_size) const;
 
-	MCRectangle m_rect = {0, 0, 0, 0};
+	OXTRectangle m_rect = {0, 0, 0, 0};
 	bool m_is_waiting = false;
 
 	// The rect that was asked for last, and until when the window may still be on its way
 	// there. After that it has the place and the size it seems to have, also when a person
 	// gave it those
-	MCRectangle m_asked = {0, 0, 0, 0};
+	OXTRectangle m_asked = {0, 0, 0, 0};
 	real8 m_asked_until = 0;
 	bool m_is_placed = true;
 
@@ -129,7 +129,7 @@ private:
 
 	// What it had, and was asked for, before the last request. A script that doesn't wait can
 	// ask for more than are kept, and then anything the window manager says can be one of them
-	MCRectangle m_old[kOldRects];
+	OXTRectangle m_old[kOldRects];
 	uindex_t m_old_count = 0;
 	bool m_is_old_full = false;
 	real8 m_believed_at = 0;
@@ -139,13 +139,13 @@ private:
 
 // The same for a window. Its window manager says that it has the rect p_said: true if the stack
 // is to have another one now, r_rect
-bool MCLinuxWindowConfigured(GdkWindow *window, const MCRectangle& p_said, MCRectangle& r_rect);
+bool OXTLinuxWindowConfigured(GdkWindow *window, const OXTRectangle& p_said, OXTRectangle& r_rect);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // What the window manager is told that a stack's window is, and what it is asked to put
 // around it and to let a person do
-struct MCLinuxWindowStyle
+struct OXTLinuxWindowStyle
 {
 	GdkWindowTypeHint type;
 	// The window manager leaves it alone: a menu, for example
@@ -155,7 +155,7 @@ struct MCLinuxWindowStyle
 	int functions;
 };
 
-MCLinuxWindowStyle MCLinuxGetWindowStyle(const MCWindowTraits& p_traits);
+OXTLinuxWindowStyle OXTLinuxGetWindowStyle(const OXTWindowTraits& p_traits);
 
 ////////////////////////////////////////////////////////////////////////////////
 

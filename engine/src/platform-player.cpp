@@ -29,9 +29,9 @@
 
 // Whom the players of the system tell what happens. One that speaks while nobody is there to
 // listen is not heard
-static MCPlatformPlayerHost *s_player_host = nullptr;
+static OXTPlatformPlayerHost *s_player_host = nullptr;
 
-void MCPlatformPlayerSetHost(MCPlatformPlayerHost *p_host)
+void OXTPlatformPlayerSetHost(OXTPlatformPlayerHost *p_host)
 {
 	s_player_host = p_host;
 }
@@ -40,7 +40,7 @@ void MCPlatformPlayerSetHost(MCPlatformPlayerHost *p_host)
 
 #ifdef TARGET_PLATFORM_WINDOWS
 
-#define MCPlatformAssertOnMainThread()
+#define OXTPlatformAssertOnMainThread()
 
 #else
 
@@ -48,50 +48,50 @@ void MCPlatformPlayerSetHost(MCPlatformPlayerHost *p_host)
 #include <pthread.h>
 #endif
 
-#define MCPlatformAssertOnMainThread() do { MCAssert(pthread_main_np() != 0); } while(0)
+#define OXTPlatformAssertOnMainThread() do { OXTAssert(pthread_main_np() != 0); } while(0)
 
 #endif
 
-void MCPlatformCallbackSendPlayerFrameChanged(MCPlatformPlayerRef p_player)
+void OXTPlatformCallbackSendPlayerFrameChanged(OXTPlatformPlayerRef p_player)
 {
-	MCPlatformAssertOnMainThread();
+	OXTPlatformAssertOnMainThread();
 	if (s_player_host != nullptr)
 		s_player_host->FrameChanged(p_player);
 }
 
-void MCPlatformCallbackSendPlayerMarkerChanged(MCPlatformPlayerRef p_player, MCPlatformPlayerDuration p_time)
+void OXTPlatformCallbackSendPlayerMarkerChanged(OXTPlatformPlayerRef p_player, OXTPlatformPlayerDuration p_time)
 {
-	MCPlatformAssertOnMainThread();
-	//MCLog("Player(%p) -> MarkerChanged(%d)", p_player, p_time);
+	OXTPlatformAssertOnMainThread();
+	//OXTLog("Player(%p) -> MarkerChanged(%d)", p_player, p_time);
 	if (s_player_host != nullptr)
 		s_player_host->MarkerChanged(p_player, p_time);
 }
 
-void MCPlatformCallbackSendPlayerCurrentTimeChanged(MCPlatformPlayerRef p_player)
+void OXTPlatformCallbackSendPlayerCurrentTimeChanged(OXTPlatformPlayerRef p_player)
 {
-	MCPlatformAssertOnMainThread();
-	//MCLog("Player(%p) -> CurrentTimeChanged()", p_player);
+	OXTPlatformAssertOnMainThread();
+	//OXTLog("Player(%p) -> CurrentTimeChanged()", p_player);
 	if (s_player_host != nullptr)
 		s_player_host->CurrentTimeChanged(p_player);
 }
 
-void MCPlatformCallbackSendPlayerFinished(MCPlatformPlayerRef p_player)
+void OXTPlatformCallbackSendPlayerFinished(OXTPlatformPlayerRef p_player)
 {
-	MCPlatformAssertOnMainThread();
-	//MCLog("Player(%p) -> Finished()", p_player);
+	OXTPlatformAssertOnMainThread();
+	//OXTLog("Player(%p) -> Finished()", p_player);
 	if (s_player_host != nullptr)
 		s_player_host->Finished(p_player);
 }
 
-void MCPlatformCallbackSendPlayerBufferUpdated(MCPlatformPlayerRef p_player)
+void OXTPlatformCallbackSendPlayerBufferUpdated(OXTPlatformPlayerRef p_player)
 {
-	MCPlatformAssertOnMainThread();
-	// MCLog("Player(%p) -> BufferUpdated()", p_player);
+	OXTPlatformAssertOnMainThread();
+	// OXTLog("Player(%p) -> BufferUpdated()", p_player);
 	if (s_player_host != nullptr)
 		s_player_host->BufferUpdated(p_player);
 }
 
-void MCPlatformPlayerWaitForEvent(void)
+void OXTPlatformPlayerWaitForEvent(void)
 {
 	if (s_player_host != nullptr)
 		s_player_host->WaitForEvent();
@@ -101,22 +101,22 @@ void MCPlatformPlayerWaitForEvent(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPlatformPlayer::MCPlatformPlayer(void)
+OXTPlatformPlayer::OXTPlatformPlayer(void)
 {
 	m_references = 1;
 }
 
-MCPlatformPlayer::~MCPlatformPlayer(void)
+OXTPlatformPlayer::~OXTPlatformPlayer(void)
 {
-	// PM-2014-08-11: [[ Bug 13109 ]] Moved code to MCPlatformPlayer::Release
+	// PM-2014-08-11: [[ Bug 13109 ]] Moved code to OXTPlatformPlayer::Release
 }
 
-void MCPlatformPlayer::Retain(void)
+void OXTPlatformPlayer::Retain(void)
 {
 	m_references += 1;
 }
 
-void MCPlatformPlayer::Release(void)
+void OXTPlatformPlayer::Release(void)
 {
 	m_references -= 1;
 	if (m_references == 0)
@@ -125,17 +125,17 @@ void MCPlatformPlayer::Release(void)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformPlayerRetain(MCPlatformPlayerRef player)
+void OXTPlatformPlayerRetain(OXTPlatformPlayerRef player)
 {
 	player -> Retain();
 }
 
-void MCPlatformPlayerRelease(MCPlatformPlayerRef player)
+void OXTPlatformPlayerRelease(OXTPlatformPlayerRef player)
 {
 	player -> Release();
 }
 
-void *MCPlatformPlayerGetNativeView(MCPlatformPlayerRef player)
+void *OXTPlatformPlayerGetNativeView(OXTPlatformPlayerRef player)
 {
 	void *t_view;
 	if (!player -> GetNativeView(t_view))
@@ -144,118 +144,118 @@ void *MCPlatformPlayerGetNativeView(MCPlatformPlayerRef player)
 	return t_view;
 }
 
-bool MCPlatformPlayerSetNativeParentView(MCPlatformPlayerRef p_player, void *p_parent_view)
+bool OXTPlatformPlayerSetNativeParentView(OXTPlatformPlayerRef p_player, void *p_parent_view)
 {
 	return p_player -> SetNativeParentView(p_parent_view);
 }
 
 
-bool MCPlatformPlayerIsPlaying(MCPlatformPlayerRef player)
+bool OXTPlatformPlayerIsPlaying(OXTPlatformPlayerRef player)
 {
 	return player -> IsPlaying();
 }
 
-void MCPlatformStepPlayer(MCPlatformPlayerRef player, int amount)
+void OXTPlatformStepPlayer(OXTPlatformPlayerRef player, int amount)
 {
 	player -> Step(amount);
 }
 
-void MCPlatformStartPlayer(MCPlatformPlayerRef player, double rate)
+void OXTPlatformStartPlayer(OXTPlatformPlayerRef player, double rate)
 {
 	player -> Start(rate);
 }
 
 /*
-void MCPlatformFastPlayer(MCPlatformPlayerRef player, Boolean forward)
+void OXTPlatformFastPlayer(OXTPlatformPlayerRef player, Boolean forward)
 {
 	player -> Fast(forward);
 }
 
-void MCPlatformFastForwardPlayer(MCPlatformPlayerRef player)
+void OXTPlatformFastForwardPlayer(OXTPlatformPlayerRef player)
 {
 	player -> FastForward();
 }
 
-void MCPlatformFastBackPlayer(MCPlatformPlayerRef player)
+void OXTPlatformFastBackPlayer(OXTPlatformPlayerRef player)
 {
 	player -> FastBack();
 }
 */
 
-void MCPlatformStopPlayer(MCPlatformPlayerRef player)
+void OXTPlatformStopPlayer(OXTPlatformPlayerRef player)
 {
 	player -> Stop();
 }
 
-bool MCPlatformLockPlayerBitmap(MCPlatformPlayerRef player, const MCGIntegerSize &p_size, MCImageBitmap*& r_bitmap)
+bool OXTPlatformLockPlayerBitmap(OXTPlatformPlayerRef player, const OXTGIntegerSize &p_size, OXTImageBitmap*& r_bitmap)
 {
 	return player -> LockBitmap(p_size, r_bitmap);
 }
 
-void MCPlatformUnlockPlayerBitmap(MCPlatformPlayerRef player, MCImageBitmap *bitmap)
+void OXTPlatformUnlockPlayerBitmap(OXTPlatformPlayerRef player, OXTImageBitmap *bitmap)
 {
 	player -> UnlockBitmap(bitmap);
 }
 
-void MCPlatformSetPlayerProperty(MCPlatformPlayerRef player, MCPlatformPlayerProperty property, MCPlatformPropertyType type, void *value)
+void OXTPlatformSetPlayerProperty(OXTPlatformPlayerRef player, OXTPlatformPlayerProperty property, OXTPlatformPropertyType type, void *value)
 {
 	player -> SetProperty(property, type, value);
 }
 
-void MCPlatformGetPlayerProperty(MCPlatformPlayerRef player, MCPlatformPlayerProperty property, MCPlatformPropertyType type, void *value)
+void OXTPlatformGetPlayerProperty(OXTPlatformPlayerRef player, OXTPlatformPlayerProperty property, OXTPlatformPropertyType type, void *value)
 {
 	player -> GetProperty(property, type, value);
 }
 
-void MCPlatformCountPlayerTracks(MCPlatformPlayerRef player, uindex_t& r_track_count)
+void OXTPlatformCountPlayerTracks(OXTPlatformPlayerRef player, uindex_t& r_track_count)
 {
 	player -> CountTracks(r_track_count);
 }
 
-void MCPlatformGetPlayerTrackProperty(MCPlatformPlayerRef player, uindex_t index, MCPlatformPlayerTrackProperty property, MCPlatformPropertyType type, void *value)
+void OXTPlatformGetPlayerTrackProperty(OXTPlatformPlayerRef player, uindex_t index, OXTPlatformPlayerTrackProperty property, OXTPlatformPropertyType type, void *value)
 {
 	player -> GetTrackProperty(index, property, type, value);
 }
 
-void MCPlatformSetPlayerTrackProperty(MCPlatformPlayerRef player, uindex_t index, MCPlatformPlayerTrackProperty property, MCPlatformPropertyType type, void *value)
+void OXTPlatformSetPlayerTrackProperty(OXTPlatformPlayerRef player, uindex_t index, OXTPlatformPlayerTrackProperty property, OXTPlatformPropertyType type, void *value)
 {
 	player -> SetTrackProperty(index, property, type, value);
 }
 
-bool MCPlatformFindPlayerTrackWithId(MCPlatformPlayerRef player, uint32_t id, uindex_t& r_index)
+bool OXTPlatformFindPlayerTrackWithId(OXTPlatformPlayerRef player, uint32_t id, uindex_t& r_index)
 {
 	return player -> FindTrackWithId(id, r_index);
 }
 
-void MCPlatformCountPlayerNodes(MCPlatformPlayerRef player, uindex_t& r_node_count)
+void OXTPlatformCountPlayerNodes(OXTPlatformPlayerRef player, uindex_t& r_node_count)
 {
 }
 
-void MCPlatformGetPlayerNodeProperty(MCPlatformPlayerRef player, uindex_t index, MCPlatformPlayerNodeProperty property, MCPlatformPropertyType type, void *value)
+void OXTPlatformGetPlayerNodeProperty(OXTPlatformPlayerRef player, uindex_t index, OXTPlatformPlayerNodeProperty property, OXTPlatformPropertyType type, void *value)
 {
 }
 
-void MCPlatformSetPlayerNodeProperty(MCPlatformPlayerRef player, uindex_t index, MCPlatformPlayerNodeProperty property, MCPlatformPropertyType type, void *value)
+void OXTPlatformSetPlayerNodeProperty(OXTPlatformPlayerRef player, uindex_t index, OXTPlatformPlayerNodeProperty property, OXTPlatformPropertyType type, void *value)
 {
 }
 
-void MCPlatformFindPlayerNodeWithId(MCPlatformPlayerRef player, uint32_t id, uindex_t& r_index)
+void OXTPlatformFindPlayerNodeWithId(OXTPlatformPlayerRef player, uint32_t id, uindex_t& r_index)
 {
 }
 
-void MCPlatformCountPlayerHotSpots(MCPlatformPlayerRef player, uindex_t& r_node_count)
+void OXTPlatformCountPlayerHotSpots(OXTPlatformPlayerRef player, uindex_t& r_node_count)
 {
 }
 
-void MCPlatformGetPlayerHotSpotProperty(MCPlatformPlayerRef player, uindex_t index, MCPlatformPlayerHotSpotProperty property, MCPlatformPropertyType type, void *value)
+void OXTPlatformGetPlayerHotSpotProperty(OXTPlatformPlayerRef player, uindex_t index, OXTPlatformPlayerHotSpotProperty property, OXTPlatformPropertyType type, void *value)
 {
 }
 
-void MCPlatformSetPlayerHotSpotProperty(MCPlatformPlayerRef player, uindex_t index, MCPlatformPlayerHotSpotProperty property, MCPlatformPropertyType type, void *value)
+void OXTPlatformSetPlayerHotSpotProperty(OXTPlatformPlayerRef player, uindex_t index, OXTPlatformPlayerHotSpotProperty property, OXTPlatformPropertyType type, void *value)
 {
 }
 
-void MCPlatformFindPlayerHotSpotWithId(MCPlatformPlayerRef player, uint32_t id, uindex_t& r_index)
+void OXTPlatformFindPlayerHotSpotWithId(OXTPlatformPlayerRef player, uint32_t id, uindex_t& r_index)
 {
 }
 
@@ -263,18 +263,18 @@ void MCPlatformFindPlayerHotSpotWithId(MCPlatformPlayerRef player, uint32_t id, 
 
 #ifdef TARGET_PLATFORM_MACOS_X
 
-class MCAVFoundationPlayer;
+class OXTAVFoundationPlayer;
 
-extern MCAVFoundationPlayer *MCAVFoundationPlayerCreate(void);
+extern OXTAVFoundationPlayer *OXTAVFoundationPlayerCreate(void);
 
 // PM-2015-06-16: [[ Bug 13820 ]] Take into account the *player* property dontuseqt
-void MCPlatformCreatePlayer(bool dontuseqt, MCPlatformPlayerRef& r_player)
+void OXTPlatformCreatePlayer(bool dontuseqt, OXTPlatformPlayerRef& r_player)
 {
 	// OXT-Beyond: only a 32-bit engine had QuickTime, so a player whose
 	// dontUseQT is false has nothing to play with, as in LiveCode's 64-bit
 	// engine
 	if (dontuseqt)
-		r_player = (MCPlatformPlayerRef)MCAVFoundationPlayerCreate();
+		r_player = (OXTPlatformPlayerRef)OXTAVFoundationPlayerCreate();
 	else
 		r_player = nil;
 }
@@ -282,11 +282,11 @@ void MCPlatformCreatePlayer(bool dontuseqt, MCPlatformPlayerRef& r_player)
 #endif
 
 #ifdef TARGET_PLATFORM_WINDOWS
-class MCWin32DSPlayer;
-extern MCWin32DSPlayer *MCWin32DSPlayerCreate(void);
-void MCPlatformCreatePlayer(bool dontuseqt, MCPlatformPlayerRef &r_player)
+class OXTWin32DSPlayer;
+extern OXTWin32DSPlayer *OXTWin32DSPlayerCreate(void);
+void OXTPlatformCreatePlayer(bool dontuseqt, OXTPlatformPlayerRef &r_player)
 {
-	r_player = (MCPlatformPlayerRef)MCWin32DSPlayerCreate();
+	r_player = (OXTPlatformPlayerRef)OXTWin32DSPlayerCreate();
 }
 #endif
 

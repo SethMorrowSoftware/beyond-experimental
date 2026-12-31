@@ -28,21 +28,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCModeSetupCrashReporting(void)
+void OXTModeSetupCrashReporting(void)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Pixel scaling can be enabled in standalone mode.
-bool MCModeCanEnablePixelScaling()
+bool OXTModeCanEnablePixelScaling()
 {
 	return true;
 }
 
 // IM-2014-08-08: [[ Bug 12372 ]] Only use pixel scaling in the standalone
 // if dpiAwareness has been configured in the application manifest.
-bool MCModeGetPixelScalingEnabled()
+bool OXTModeGetPixelScalingEnabled()
 {
 	bool t_success;
 	t_success = true;
@@ -50,13 +50,13 @@ bool MCModeGetPixelScalingEnabled()
 	unichar_t *t_value;
 	t_value = nil;
 
-	t_success = MCWin32QueryActCtxSettings(L"dpiAware", t_value);
+	t_success = OXTWin32QueryActCtxSettings(L"dpiAware", t_value);
 
 	if (t_success)
 		t_success = 0 == wcscmp(t_value, L"true");
 
 	if (t_value != nil)
-		MCMemoryDeallocate(t_value);
+		OXTMemoryDeallocate(t_value);
 
 	return t_success;
 }

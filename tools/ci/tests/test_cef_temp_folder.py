@@ -60,15 +60,15 @@ static void say(void)
 
 int main(void)
 {
-	static_assert(sizeof(((sockaddr_un *)nullptr)->sun_path) == MCCefLinuxShortTempFolder::kMaxSocketPath + 1,
+	static_assert(sizeof(((sockaddr_un *)nullptr)->sun_path) == OXTCefLinuxShortTempFolder::kMaxSocketPath + 1,
 	              "the length of a socket's path");
 	say();
 	{
-		MCCefLinuxShortTempFolder t_short;
+		OXTCefLinuxShortTempFolder t_short;
 		say();
 	}
 	say();
-	printf("%s\n", MCCefLinuxShortTempFolder::SocketInFolder());
+	printf("%s\n", OXTCefLinuxShortTempFolder::SocketInFolder());
 	return 0;
 }
 '''
@@ -85,15 +85,15 @@ class Sources(unittest.TestCase):
             text = read(*path.split('/'))
             self.assertRegex(text, r'#if defined\(__linux__\)\n(#include "\w+\.h"\n)*'
                                    r'#include "libbrowser_cef_temp_lnx\.h"\n(#include "\w+\.h"\n)*#endif', path)
-            self.assertRegex(text, r'\t\t\tMCCefLinuxShortTempFolder t_short_temp_folder;\n'
+            self.assertRegex(text, r'\t\t\tOXTCefLinuxShortTempFolder t_short_temp_folder;\n'
                                    r'\t\t\tt_success = CefInitialize\(t_args, t_settings, t_app, nil\);\n\t\t\}\n#else', path)
 
     def test_the_profile_s_folder_is_made_before(self):
         # so it is where the program has its temporary files, however long the path
         for path, folder in (('libbrowser/src/libbrowser_cef.cpp', 's_temp_cache.CreateUniqueTempDir()'),
-                             ('revbrowser/src/cefbrowser.cpp', '__MCCefMakeFolder())')):
+                             ('revbrowser/src/cefbrowser.cpp', '__OXTCefMakeFolder())')):
             text = read(*path.split('/'))
-            self.assertLess(text.index(folder), text.index('MCCefLinuxShortTempFolder t_short_temp_folder;'), path)
+            self.assertLess(text.index(folder), text.index('OXTCefLinuxShortTempFolder t_short_temp_folder;'), path)
 
 
 @unittest.skipUnless(sys.platform.startswith('linux') and shutil.which('g++'), 'needs Linux and g++')

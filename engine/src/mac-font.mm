@@ -23,14 +23,14 @@
 
 #include "mac-internal.h"
 
-bool coretext_font_load_from_path(MCStringRef p_path, bool p_globally);
-bool coretext_font_unload(MCStringRef p_path, bool p_globally);
+bool coretext_font_load_from_path(OXTStringRef p_path, bool p_globally);
+bool coretext_font_unload(OXTStringRef p_path, bool p_globally);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // TD-2013-07-01 [[ DynamicFonts ]]
 // MM-2014-06-12: [[ CoreText ]] Updated to use core text routinees.
-bool MCPlatformLoadFont(MCStringRef p_utf8_path, bool p_globally, MCPlatformLoadedFontRef& r_loaded_font)
+bool OXTPlatformLoadFont(OXTStringRef p_utf8_path, bool p_globally, OXTPlatformLoadedFontRef& r_loaded_font)
 {
     if (coretext_font_load_from_path(p_utf8_path, p_globally))
     {
@@ -41,7 +41,7 @@ bool MCPlatformLoadFont(MCStringRef p_utf8_path, bool p_globally, MCPlatformLoad
 }
 
 // MM-2014-06-12: [[ CoreText ]] Updated to use core text routinees.
-bool MCPlatformUnloadFont(MCStringRef utf8path, bool globally, MCPlatformLoadedFontRef p_loaded_font)
+bool OXTPlatformUnloadFont(OXTStringRef utf8path, bool globally, OXTPlatformLoadedFontRef p_loaded_font)
 {
     return coretext_font_unload(utf8path, globally);
 }

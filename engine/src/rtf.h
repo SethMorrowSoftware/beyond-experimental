@@ -210,8 +210,8 @@ public:
 	void SetDestination(RTFDestination p_destination);
 	RTFDestination GetDestination(void) const;
 	
-	void SetTextEncoding(MCTextEncoding p_encoding);
-	MCTextEncoding GetTextEncoding(void) const;
+	void SetTextEncoding(OXTTextEncoding p_encoding);
+	OXTTextEncoding GetTextEncoding(void) const;
 
 	void SetUnicodeSkip(uint4 p_skip);
 	uint4 GetUnicodeSkip(void) const;
@@ -235,22 +235,22 @@ public:
 	uint32_t GetListLevel(void) const;
 	void SetListIndex(uint32_t p_index);
 	uint32_t GetListIndex(void) const;
-	void SetListStyle(MCTextListStyle p_liststyle);
-	MCTextListStyle GetListStyle(void) const;
+	void SetListStyle(OXTTextListStyle p_liststyle);
+	OXTTextListStyle GetListStyle(void) const;
 
-	void SetHyperlink(MCNameRef p_link);
-	MCNameRef GetHyperlink(void);
+	void SetHyperlink(OXTNameRef p_link);
+	OXTNameRef GetHyperlink(void);
 	
-    void SetMetadata(MCStringRef p_metadata);
-    MCStringRef GetMetadata(void);
+    void SetMetadata(OXTStringRef p_metadata);
+    OXTStringRef GetMetadata(void);
 
-    void SetParagraphMetadata(MCStringRef p_metadata);
-    MCStringRef GetParagraphMetadata(void);
+    void SetParagraphMetadata(OXTStringRef p_metadata);
+    OXTStringRef GetParagraphMetadata(void);
 
 	// MW-2012-03-14: [[ RtfParaStyles ]] The collection of setters and getters for
 	//   the paragraph styles.
-	void SetTextAlign(MCTextTextAlign p_align);
-	MCTextTextAlign GetTextAlign(void) const;
+	void SetTextAlign(OXTTextTextAlign p_align);
+	OXTTextTextAlign GetTextAlign(void) const;
 	void SetBorderWidth(uint32_t p_width);
 	uint32_t GetBorderWidth(void) const;
 	void SetPadding(uint32_t p_padding);
@@ -278,7 +278,7 @@ private:
 		Entry *previous;
 		RTFDestination destination;
 
-		MCTextEncoding text_encoding;
+		OXTTextEncoding text_encoding;
 		uint4 unicode_skip;
 
 		const char *font_name;
@@ -289,10 +289,10 @@ private:
 
 		uint32_t list_level;
 		uint32_t list_index;
-		MCTextListStyle list_style;
+		OXTTextListStyle list_style;
 
 		// MW-2012-03-14: [[ RtfParaStyles ]] The paragraph styles state.
-		MCTextTextAlign text_align;
+		OXTTextTextAlign text_align;
 		uint32_t border_width;
 		uint32_t padding;
 		int32_t first_indent;
@@ -303,9 +303,9 @@ private:
 		uint32_t paragraph_background_color;
 		uint32_t border_color;
 
-        MCStringRef metadata;
-        MCStringRef paragraph_metadata;
-		MCNameRef hyperlink;
+        OXTStringRef metadata;
+        OXTStringRef paragraph_metadata;
+		OXTNameRef hyperlink;
 	};
 
 	Entry *m_entries;
@@ -327,15 +327,15 @@ inline RTFDestination RTFState::GetDestination(void) const
 	return m_entries -> destination;
 }
 
-inline MCTextEncoding RTFState::GetTextEncoding(void) const
+inline OXTTextEncoding RTFState::GetTextEncoding(void) const
 {
 	if (m_entries == NULL)
-		return kMCTextEncodingUndefined;
+		return kOXTTextEncodingUndefined;
 		
 	return m_entries -> text_encoding;
 }
 
-inline void RTFState::SetTextEncoding(MCTextEncoding p_text_encoding)
+inline void RTFState::SetTextEncoding(OXTTextEncoding p_text_encoding)
 {
 	if (m_entries == NULL)
 		return;
@@ -471,7 +471,7 @@ inline uint32_t RTFState::GetListIndex(void) const
 	return m_entries -> list_index;
 }
 
-inline void RTFState::SetListStyle(MCTextListStyle p_style)
+inline void RTFState::SetListStyle(OXTTextListStyle p_style)
 {
 	if (m_entries == NULL)
 		return;
@@ -479,26 +479,26 @@ inline void RTFState::SetListStyle(MCTextListStyle p_style)
 	m_entries -> list_style = p_style;
 }
 
-inline MCTextListStyle RTFState::GetListStyle(void) const
+inline OXTTextListStyle RTFState::GetListStyle(void) const
 {
 	if (m_entries == NULL)
-		return kMCTextListStyleNone;
+		return kOXTTextListStyleNone;
 
 	return m_entries -> list_style;
 }
 
 
-inline void RTFState::SetTextAlign(MCTextTextAlign p_align)
+inline void RTFState::SetTextAlign(OXTTextTextAlign p_align)
 {
 	if (m_entries == NULL)
 		return;
 	m_entries -> text_align = p_align;
 }
 
-inline MCTextTextAlign RTFState::GetTextAlign(void) const
+inline OXTTextTextAlign RTFState::GetTextAlign(void) const
 {
 	if (m_entries == nil)
-		return kMCTextTextAlignLeft;
+		return kOXTTextTextAlignLeft;
 	return m_entries -> text_align;
 }
 
@@ -628,45 +628,45 @@ inline uint32_t RTFState::GetBorderColor(void) const
 	return m_entries -> border_color;
 }
 
-inline void RTFState::SetMetadata(MCStringRef p_metadata)
+inline void RTFState::SetMetadata(OXTStringRef p_metadata)
 {
 	if (m_entries == NULL)
 		return;
-    /* UNCHECKED */ MCStringCopy(p_metadata, m_entries -> metadata);
+    /* UNCHECKED */ OXTStringCopy(p_metadata, m_entries -> metadata);
 }
 
-inline MCStringRef RTFState::GetMetadata(void)
+inline OXTStringRef RTFState::GetMetadata(void)
 {
 	if (m_entries == NULL)
-        return kMCEmptyString;
+        return kOXTEmptyString;
 	return m_entries -> metadata;
 }
 
-inline void RTFState::SetParagraphMetadata(MCStringRef p_metadata)
+inline void RTFState::SetParagraphMetadata(OXTStringRef p_metadata)
 {
 	if (m_entries == NULL)
 		return;
-    /* UNCHECKED */ MCStringCopy(p_metadata, m_entries -> paragraph_metadata);
+    /* UNCHECKED */ OXTStringCopy(p_metadata, m_entries -> paragraph_metadata);
 }
 
-inline MCStringRef RTFState::GetParagraphMetadata(void)
+inline OXTStringRef RTFState::GetParagraphMetadata(void)
 {
 	if (m_entries == NULL)
-        return kMCEmptyString;
+        return kOXTEmptyString;
 	return m_entries -> paragraph_metadata;
 }
 
-inline void RTFState::SetHyperlink(MCNameRef p_hyperlink)
+inline void RTFState::SetHyperlink(OXTNameRef p_hyperlink)
 {
 	if (m_entries == NULL)
 		return;
-    m_entries->hyperlink = MCValueRetain(p_hyperlink);
+    m_entries->hyperlink = OXTValueRetain(p_hyperlink);
 }
 
-inline MCNameRef RTFState::GetHyperlink(void)
+inline OXTNameRef RTFState::GetHyperlink(void)
 {
 	if (m_entries == NULL)
-		return kMCEmptyName;
+		return kOXTEmptyName;
 	return m_entries -> hyperlink;
 }
 
@@ -755,15 +755,15 @@ public:
 	
 	RTFStatus Define(void);
 	void SetId(int4 list_id);
-	void SetStyle(uint32_t level, MCTextListStyle list_style);
+	void SetStyle(uint32_t level, OXTTextListStyle list_style);
 	
-	bool Get(int4 list_id, uint32_t level, MCTextListStyle& r_style);
+	bool Get(int4 list_id, uint32_t level, OXTTextListStyle& r_style);
 	
 private:
 	struct Entry
 	{
 		int4 list_id;
-		MCTextListStyle list_styles[10];
+		OXTTextListStyle list_styles[10];
 	};
 	
 	bool Extend(void);
@@ -913,14 +913,14 @@ public:
 	
 	void Clear(void);
 	
-	RTFStatus Output(int p_character, MCTextEncoding p_encoding);
+	RTFStatus Output(int p_character, OXTTextEncoding p_encoding);
 
 	RTFStatus Borrow(const uint2*& r_buffer, uint4& r_length);
 	
 private:
 	bool Flush(void);
 
-	MCTextEncoding m_input_encoding;
+	OXTTextEncoding m_input_encoding;
 	RTFBuffer m_input;
 
 	RTFBuffer m_output;
@@ -928,7 +928,7 @@ private:
 
 inline RTFText::RTFText(void)
 {
-	m_input_encoding = kMCTextEncodingUndefined;
+	m_input_encoding = kOXTTextEncodingUndefined;
 }
 
 inline RTFText::~RTFText(void)
@@ -941,7 +941,7 @@ inline void RTFText::Clear(void)
 	m_output . Clear();
 }
 
-inline RTFStatus RTFText::Output(int p_character, MCTextEncoding p_encoding)
+inline RTFStatus RTFText::Output(int p_character, OXTTextEncoding p_encoding)
 {
 	if (m_input_encoding != p_encoding && m_input . GetLength() > 0)
 		if (!Flush())
@@ -949,12 +949,12 @@ inline RTFStatus RTFText::Output(int p_character, MCTextEncoding p_encoding)
 
 	switch(p_encoding)
 	{
-	case kMCTextEncodingASCII:
+	case kOXTTextEncodingASCII:
 		if (!m_output . AppendShort(p_character & 0xFF))
 			return kRTFStatusNoMemory;
 	break;
 
-	case kMCTextEncodingUTF16:
+	case kOXTTextEncodingUTF16:
 		if (!m_output . AppendShort(p_character & 0xFFFF))
 			return kRTFStatusNoMemory;
 	break;
@@ -989,7 +989,7 @@ public:
 	RTFReader(void);
 	~RTFReader(void);
 	
-	void SetConverter(MCTextConvertCallback p_converter, void *p_context);
+	void SetConverter(OXTTextConvertCallback p_converter, void *p_context);
 
 	RTFStatus Process(const char *p_rtf, uint4 p_length);
 	
@@ -1021,7 +1021,7 @@ private:
 	RTFListTable m_lists;
 	RTFListOverrideTable m_overrides;
 
-	MCTextConvertCallback m_converter;
+	OXTTextConvertCallback m_converter;
 	void *m_converter_context;
 
 	const char *m_input;
@@ -1047,14 +1047,14 @@ private:
 	bool m_table_cell;
 
 	int4 m_default_font;
-	MCTextEncoding m_default_text_encoding;
+	OXTTextEncoding m_default_text_encoding;
 
 	bool m_attributes_changed;
-	MCTextBlock m_attributes;
+	OXTTextBlock m_attributes;
 
 	bool m_needs_paragraph;
 
-	MCTextListStyle m_list_style;
+	OXTTextListStyle m_list_style;
 	uint32_t m_list_level;
 	bool m_list_skip;
 

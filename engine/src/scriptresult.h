@@ -14,47 +14,47 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_SCRIPT_RESULT__
-#define __MC_SCRIPT_RESULT__
+#ifndef __OXT_SCRIPT_RESULT__
+#define __OXT_SCRIPT_RESULT__
 
 #include "exec-value.h"
 
-class MCExecContext;
-class MCVariable;
+class OXTExecContext;
+class OXTVariable;
 
 // The result: what the last command has to say to the script that gave it, or what the
 // last handler has returned. There is one for all scripts.
 //
-// A function that gets an MCExecContext sets it through that
-// (MCExecContext::SetTheResultToEmpty and those after it, which are in scriptresult.cpp
+// A function that gets an OXTExecContext sets it through that
+// (OXTExecContext::SetTheResultToEmpty and those after it, which are in scriptresult.cpp
 // too). These are for the engine's other functions, which do not know which script has
 // asked them: why a file does not open, for example.
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // It is there, and clear, from one of these to the other
-bool MCScriptResultInitialize(void);
-void MCScriptResultFinalize(void);
+bool OXTScriptResultInitialize(void);
+void OXTScriptResultFinalize(void);
 
-void MCScriptResultClear(void);
+void OXTScriptResultClear(void);
 // (in the characters of the system, as text in the engine's sources is)
-void MCScriptResultSet(const MCString& p_text);
-bool MCScriptResultSetValue(MCValueRef p_value);
-void MCScriptResultSetNumber(double p_number);
+void OXTScriptResultSet(const OXTString& p_text);
+bool OXTScriptResultSetValue(OXTValueRef p_value);
+void OXTScriptResultSetNumber(double p_number);
 
 // Whether nobody has set it since it was cleared. A script cannot tell that from an
-// empty text, but it is not the same: MCScriptResultIsEmpty is true for that only
-bool MCScriptResultIsClear(void);
-bool MCScriptResultIsEmpty(void);
+// empty text, but it is not the same: OXTScriptResultIsEmpty is true for that only
+bool OXTScriptResultIsClear(void);
+bool OXTScriptResultIsEmpty(void);
 
 // The value itself, which is gone when the result changes
-MCValueRef MCScriptResultGet(void);
+OXTValueRef OXTScriptResultGet(void);
 // A value to keep. False if there is no result (yet), as before X_open
-bool MCScriptResultCopy(MCValueRef& r_value);
+bool OXTScriptResultCopy(OXTValueRef& r_value);
 
 // For externals, which hold on to the variable itself (externalv1.cpp). It stays the
 // same one as long as there is a result
-MCVariable *MCScriptResultGetVariable(void);
+OXTVariable *OXTScriptResultGetVariable(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -66,25 +66,25 @@ MCVariable *MCScriptResultGetVariable(void);
 //   return x for value  it is x, the result empty    its value is x, the result empty
 //   return x for error  it is empty, the result x    its value is empty, the result x
 
-void MCScriptResultFinishCommand(MCExecContext& ctxt);
-void MCScriptResultFinishFunction(MCExecContext& ctxt, MCExecValue& r_value);
+void OXTScriptResultFinishCommand(OXTExecContext& ctxt);
+void OXTScriptResultFinishFunction(OXTExecContext& ctxt, OXTExecValue& r_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // While there is one of these, others can use the result, which is clear when it is made:
 // a script of the debugger, or a message that comes in while a Mac's window is updated.
 // After it, the result is what it was before.
-class MCScriptResultKeeper
+class OXTScriptResultKeeper
 {
 public:
-	MCScriptResultKeeper(void);
-	~MCScriptResultKeeper(void);
+	OXTScriptResultKeeper(void);
+	~OXTScriptResultKeeper(void);
 
 private:
-	MCScriptResultKeeper(const MCScriptResultKeeper&);
-	MCScriptResultKeeper& operator = (const MCScriptResultKeeper&);
+	OXTScriptResultKeeper(const OXTScriptResultKeeper&);
+	OXTScriptResultKeeper& operator = (const OXTScriptResultKeeper&);
 
-	MCExecValue m_value;
+	OXTExecValue m_value;
 	int m_mode;
 };
 

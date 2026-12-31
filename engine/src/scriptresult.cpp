@@ -34,140 +34,140 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // How the last handler has returned the result. Whatever else sets it leaves this as it
-// is, unless it comes from an MCExecContext
-enum MCExecResultMode
+// is, unless it comes from an OXTExecContext
+enum OXTExecResultMode
 {
-    kMCExecResultModeReturn,
-    kMCExecResultModeReturnValue,
-    kMCExecResultModeReturnError,
+    kOXTExecResultModeReturn,
+    kOXTExecResultModeReturnValue,
+    kOXTExecResultModeReturnError,
 };
 
-static MCVariable *s_result = nil;
-static MCExecResultMode s_mode = kMCExecResultModeReturn;
+static OXTVariable *s_result = nil;
+static OXTExecResultMode s_mode = kOXTExecResultModeReturn;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCScriptResultInitialize(void)
+bool OXTScriptResultInitialize(void)
 {
-	MCScriptResultFinalize();
-	return MCVariable::createwithname(MCNAME("MCresult"), s_result);
+	OXTScriptResultFinalize();
+	return OXTVariable::createwithname(OXTNAME("MCresult"), s_result);
 }
 
-void MCScriptResultFinalize(void)
+void OXTScriptResultFinalize(void)
 {
 	delete s_result;
 	s_result = nil;
-	s_mode = kMCExecResultModeReturn;
+	s_mode = kOXTExecResultModeReturn;
 }
 
-void MCScriptResultClear(void)
+void OXTScriptResultClear(void)
 {
 	s_result->clear();
 }
 
-void MCScriptResultSet(const MCString& p_text)
+void OXTScriptResultSet(const OXTString& p_text)
 {
 	s_result->copysvalue(p_text);
 }
 
-bool MCScriptResultSetValue(MCValueRef p_value)
+bool OXTScriptResultSetValue(OXTValueRef p_value)
 {
 	return s_result->setvalueref(p_value);
 }
 
-void MCScriptResultSetNumber(double p_number)
+void OXTScriptResultSetNumber(double p_number)
 {
 	s_result->setnvalue(p_number);
 }
 
-bool MCScriptResultIsClear(void)
+bool OXTScriptResultIsClear(void)
 {
 	return s_result->isclear();
 }
 
-bool MCScriptResultIsEmpty(void)
+bool OXTScriptResultIsEmpty(void)
 {
 	return s_result->isempty();
 }
 
-MCValueRef MCScriptResultGet(void)
+OXTValueRef OXTScriptResultGet(void)
 {
 	return s_result->getvalueref();
 }
 
-bool MCScriptResultCopy(MCValueRef& r_value)
+bool OXTScriptResultCopy(OXTValueRef& r_value)
 {
 	return s_result != nil && s_result->copyasvalueref(r_value);
 }
 
-MCVariable *MCScriptResultGetVariable(void)
+OXTVariable *OXTScriptResultGetVariable(void)
 {
 	return s_result;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCExecContext::SetTheResultToEmpty(void)
+void OXTExecContext::SetTheResultToEmpty(void)
 {
 	s_result->clear();
-	s_mode = kMCExecResultModeReturn;
+	s_mode = kOXTExecResultModeReturn;
 }
 
-void MCExecContext::SetTheResultToValue(MCValueRef p_value)
+void OXTExecContext::SetTheResultToValue(OXTValueRef p_value)
 {
 	s_result->setvalueref(p_value);
-	s_mode = kMCExecResultModeReturn;
+	s_mode = kOXTExecResultModeReturn;
 }
 
-void MCExecContext::SetTheResultToStaticCString(const char *p_cstring)
+void OXTExecContext::SetTheResultToStaticCString(const char *p_cstring)
 {
 	s_result->copysvalue(p_cstring);
-	s_mode = kMCExecResultModeReturn;
+	s_mode = kOXTExecResultModeReturn;
 }
 
-void MCExecContext::SetTheResultToNumber(real64_t p_value)
+void OXTExecContext::SetTheResultToNumber(real64_t p_value)
 {
 	s_result->setnvalue(p_value);
-	s_mode = kMCExecResultModeReturn;
+	s_mode = kOXTExecResultModeReturn;
 }
 
-void MCExecContext::GiveCStringToResult(char *p_cstring)
+void OXTExecContext::GiveCStringToResult(char *p_cstring)
 {
-	s_result->grab(p_cstring, MCCStringLength(p_cstring));
-	s_mode = kMCExecResultModeReturn;
+	s_result->grab(p_cstring, OXTCStringLength(p_cstring));
+	s_mode = kOXTExecResultModeReturn;
 }
 
-void MCExecContext::SetTheResultToCString(const char *p_string)
+void OXTExecContext::SetTheResultToCString(const char *p_string)
 {
 	s_result->copysvalue(p_string);
-	s_mode = kMCExecResultModeReturn;
+	s_mode = kOXTExecResultModeReturn;
 }
 
-void MCExecContext::SetTheResultToBool(bool p_bool)
+void OXTExecContext::SetTheResultToBool(bool p_bool)
 {
-	s_result->copysvalue(p_bool ? MCtruestring : MCfalsestring);
-	s_mode = kMCExecResultModeReturn;
+	s_result->copysvalue(p_bool ? OXTtruestring : OXTfalsestring);
+	s_mode = kOXTExecResultModeReturn;
 }
 
-void MCExecContext::SetTheReturnError(MCValueRef p_value)
-{
-	s_result->setvalueref(p_value);
-	s_mode = kMCExecResultModeReturnError;
-}
-
-void MCExecContext::SetTheReturnValue(MCValueRef p_value)
+void OXTExecContext::SetTheReturnError(OXTValueRef p_value)
 {
 	s_result->setvalueref(p_value);
-	s_mode = kMCExecResultModeReturnValue;
+	s_mode = kOXTExecResultModeReturnError;
+}
+
+void OXTExecContext::SetTheReturnValue(OXTValueRef p_value)
+{
+	s_result->setvalueref(p_value);
+	s_mode = kOXTExecResultModeReturnValue;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScriptResultFinishCommand(MCExecContext& ctxt)
+void OXTScriptResultFinishCommand(OXTExecContext& ctxt)
 {
-	if (s_mode == kMCExecResultModeReturnValue)
+	if (s_mode == kOXTExecResultModeReturnValue)
 	{
-		MCAutoValueRef t_value;
+		OXTAutoValueRef t_value;
 		if (!s_result->copyasvalueref(&t_value))
 		{
 			ctxt.Throw();
@@ -177,32 +177,32 @@ void MCScriptResultFinishCommand(MCExecContext& ctxt)
 		ctxt.SetItToValue(*t_value);
 		ctxt.SetTheResultToEmpty();
 	}
-	else if (s_mode == kMCExecResultModeReturnError)
+	else if (s_mode == kOXTExecResultModeReturnError)
 	{
 		ctxt.SetItToEmpty();
-		s_mode = kMCExecResultModeReturn;
+		s_mode = kOXTExecResultModeReturn;
 	}
 }
 
-void MCScriptResultFinishFunction(MCExecContext& ctxt, MCExecValue& r_value)
+void OXTScriptResultFinishFunction(OXTExecContext& ctxt, OXTExecValue& r_value)
 {
-	if (s_mode == kMCExecResultModeReturnError)
+	if (s_mode == kOXTExecResultModeReturnError)
 	{
-		MCExecTypeSetValueRef(r_value, MCValueRetain(kMCEmptyString));
-		s_mode = kMCExecResultModeReturn;
+		OXTExecTypeSetValueRef(r_value, OXTValueRetain(kOXTEmptyString));
+		s_mode = kOXTExecResultModeReturn;
 		return;
 	}
 
 	// OXT-Beyond: the compile step's call protocol (OXT_FAST_PATHS). A
-	//   result that holds a number (see MCReturn::exec_ctxt) is the
+	//   result that holds a number (see OXTReturn::exec_ctxt) is the
 	//   function's value as it is, where eval made a number value of it
-	//   (MCNumberCreateWithReal), which is what the caller makes of it
+	//   (OXTNumberCreateWithReal), which is what the caller makes of it
 	//   when it needs a value. Every other result goes through eval.
 	double t_number;
-	if (s_mode == kMCExecResultModeReturn && MCfastpaths && s_result->fetchdouble(t_number))
+	if (s_mode == kOXTExecResultModeReturn && OXTfastpaths && s_result->fetchdouble(t_number))
 	{
 		r_value . double_value = t_number;
-		r_value . type = kMCExecValueTypeDouble;
+		r_value . type = kOXTExecValueTypeDouble;
 		return;
 	}
 
@@ -211,35 +211,35 @@ void MCScriptResultFinishFunction(MCExecContext& ctxt, MCExecValue& r_value)
 		ctxt.Throw();
 		return;
 	}
-	r_value . type = kMCExecValueTypeValueRef;
+	r_value . type = kOXTExecValueTypeValueRef;
 
-	if (s_mode == kMCExecResultModeReturnValue)
+	if (s_mode == kOXTExecResultModeReturnValue)
 		ctxt.SetTheResultToEmpty();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCScriptResultKeeper::MCScriptResultKeeper(void)
+OXTScriptResultKeeper::OXTScriptResultKeeper(void)
 	: m_mode(s_mode)
 {
-	m_value . type = kMCExecValueTypeNone;
+	m_value . type = kOXTExecValueTypeNone;
 	if (s_result == nil)
 		return;
 
 	// (The value is set aside, not the variable: externals are given the result as the
-	// variable it was when the first of them asked, MCExternalContextQuery)
+	// variable it was when the first of them asked, OXTExternalContextQuery)
 	s_result->exchangevalue(m_value);
-	s_mode = kMCExecResultModeReturn;
+	s_mode = kOXTExecResultModeReturn;
 }
 
-MCScriptResultKeeper::~MCScriptResultKeeper(void)
+OXTScriptResultKeeper::~OXTScriptResultKeeper(void)
 {
 	if (s_result != nil)
 	{
 		s_result->exchangevalue(m_value);
-		s_mode = static_cast<MCExecResultMode>(m_mode);
+		s_mode = static_cast<OXTExecResultMode>(m_mode);
 	}
-	MCExecTypeRelease(m_value);
+	OXTExecTypeRelease(m_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

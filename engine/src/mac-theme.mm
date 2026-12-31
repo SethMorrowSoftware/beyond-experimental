@@ -49,19 +49,19 @@
 // Returns the name of the legacy font
 static NSString* get_legacy_font_name()
 {
-    if (MCOSVersionGetCurrent() < MCOSVersionMake(10,10,0))
+    if (OXTOSVersionGetCurrent() < OXTOSVersionMake(10,10,0))
         return @"Lucida Grande";
-    if (MCOSVersionGetCurrent() > MCOSVersionMake(10,11,0))
+    if (OXTOSVersionGetCurrent() > OXTOSVersionMake(10,11,0))
         return @"San Francisco";
     else
         return @"Helvetica Neue";
 }
 
 // Returns the correct font for a control of the given type
-static NSFont* font_for_control(MCPlatformControlType p_type, MCPlatformControlState p_state, MCNameRef* r_name = nil)
+static NSFont* font_for_control(OXTPlatformControlType p_type, OXTPlatformControlState p_state, OXTNameRef* r_name = nil)
 {
     // Always return the same font regardless of control type in legacy mode
-    if (p_state & kMCPlatformControlStateCompatibility)
+    if (p_state & kOXTPlatformControlStateCompatibility)
     {
         static NSFont* s_legacy_font = nil;
         if (nil == s_legacy_font)
@@ -69,7 +69,7 @@ static NSFont* font_for_control(MCPlatformControlType p_type, MCPlatformControlS
         if (nil == s_legacy_font)
             s_legacy_font = [[NSFont systemFontOfSize:11] retain];
 
-        MCAssert(nil != s_legacy_font);
+        OXTAssert(nil != s_legacy_font);
 
         if (r_name)
             *r_name = nil;
@@ -78,55 +78,55 @@ static NSFont* font_for_control(MCPlatformControlType p_type, MCPlatformControlS
     
     switch (p_type)
     {
-        case kMCPlatformControlTypeRichText:
+        case kOXTPlatformControlTypeRichText:
         {
             static NSFont* s_user_font = [[NSFont userFontOfSize:-1.0] retain];
             if (r_name)
-                *r_name = MCValueRetain(MCN_font_usertext);
+                *r_name = OXTValueRetain(OXTN_font_usertext);
             return s_user_font;
         }
             
-        case kMCPlatformControlTypeMenu:
-        case kMCPlatformControlTypeMenuItem:
-        case kMCPlatformControlTypePopupMenu:
-        case kMCPlatformControlTypeOptionMenu:
-        case kMCPlatformControlTypePulldownMenu:
+        case kOXTPlatformControlTypeMenu:
+        case kOXTPlatformControlTypeMenuItem:
+        case kOXTPlatformControlTypePopupMenu:
+        case kOXTPlatformControlTypeOptionMenu:
+        case kOXTPlatformControlTypePulldownMenu:
         {
             static NSFont* s_menu_font = [[NSFont menuFontOfSize:-1.0] retain];
             if (r_name)
-                *r_name = MCValueRetain(MCN_font_menutext);
+                *r_name = OXTValueRetain(OXTN_font_menutext);
             return s_menu_font;
         }
             
-        case kMCPlatformControlTypeInputField:
-        case kMCPlatformControlTypeComboBox:
+        case kOXTPlatformControlTypeInputField:
+        case kOXTPlatformControlTypeComboBox:
         {
             static NSFont* s_content_font = [[NSFont controlContentFontOfSize:-1.0] retain];
             if (r_name)
-                *r_name = MCValueRetain(MCN_font_content);
+                *r_name = OXTValueRetain(OXTN_font_content);
             return s_content_font;
         }
             
-        case kMCPlatformControlTypeButton:
-        case kMCPlatformControlTypeCheckbox:
-        case kMCPlatformControlTypeLabel:
-        case kMCPlatformControlTypeRadioButton:
-        case kMCPlatformControlTypeList:
-        case kMCPlatformControlTypeMessageBox:
-        case kMCPlatformControlTypeTabButton:
-        case kMCPlatformControlTypeTabPane:
+        case kOXTPlatformControlTypeButton:
+        case kOXTPlatformControlTypeCheckbox:
+        case kOXTPlatformControlTypeLabel:
+        case kOXTPlatformControlTypeRadioButton:
+        case kOXTPlatformControlTypeList:
+        case kOXTPlatformControlTypeMessageBox:
+        case kOXTPlatformControlTypeTabButton:
+        case kOXTPlatformControlTypeTabPane:
         {
             static NSFont* s_message_font = [[NSFont messageFontOfSize:-1.0] retain];
             if (r_name)
-                *r_name = MCValueRetain(MCN_font_message);
+                *r_name = OXTValueRetain(OXTN_font_message);
             return s_message_font;
         }
             
-        case kMCPlatformControlTypeTooltip:
+        case kOXTPlatformControlTypeTooltip:
         {
             static NSFont* s_tooltip_font = [[NSFont toolTipsFontOfSize:-1.0] retain];
             if (r_name)
-                *r_name = MCValueRetain(MCN_font_tooltip);
+                *r_name = OXTValueRetain(OXTN_font_tooltip);
             return s_tooltip_font;
         }
             
@@ -134,29 +134,29 @@ static NSFont* font_for_control(MCPlatformControlType p_type, MCPlatformControlS
         {
             static NSFont* s_system_font = [[NSFont systemFontOfSize:[NSFont systemFontSize]] retain];
             if (r_name)
-                *r_name = MCValueRetain(MCN_font_system);
+                *r_name = OXTValueRetain(OXTN_font_system);
             return s_system_font;
         }
     }
 }
 
 
-bool MCPlatformGetControlThemePropBool(MCPlatformControlType p_type, MCPlatformControlPart p_part, MCPlatformControlState p_state, MCPlatformThemeProperty p_which, bool& r_bool)
+bool OXTPlatformGetControlThemePropBool(OXTPlatformControlType p_type, OXTPlatformControlPart p_part, OXTPlatformControlState p_state, OXTPlatformThemeProperty p_which, bool& r_bool)
 {
     return false;
 }
 
-bool MCPlatformGetControlThemePropInteger(MCPlatformControlType p_type, MCPlatformControlPart p_part, MCPlatformControlState p_state, MCPlatformThemeProperty p_which, int& r_int)
+bool OXTPlatformGetControlThemePropInteger(OXTPlatformControlType p_type, OXTPlatformControlPart p_part, OXTPlatformControlState p_state, OXTPlatformThemeProperty p_which, int& r_int)
 {
     bool t_found;
     t_found = false;
     
     switch (p_which)
     {
-        case kMCPlatformThemePropertyTextSize:
+        case kOXTPlatformThemePropertyTextSize:
         {
             // If in backwards-compatibility mode, all text is size 11
-            if (p_state & kMCPlatformControlStateCompatibility)
+            if (p_state & kOXTPlatformControlStateCompatibility)
                 r_int = 11;
             else
                 return [font_for_control(p_type, p_state) pointSize];
@@ -174,7 +174,7 @@ bool MCPlatformGetControlThemePropInteger(MCPlatformControlType p_type, MCPlatfo
 // app's appearance (light or dark) shows it, or nil. It is a dynamic colour,
 // which a conversion outside a drawing appearance may not resolve, so it is
 // converted inside one.
-static NSColor *MCMacResolveWindowBackgroundColor(void)
+static NSColor *OXTMacResolveWindowBackgroundColor(void)
 {
     __block NSColor *t_resolved = nil;
     if (@available(macOS 11.0, *))
@@ -200,17 +200,17 @@ static NSColor *MCMacResolveWindowBackgroundColor(void)
 // compiles this file too but has no app, nor mac-system.mm: its stacks are
 // never in the dark appearance
 #ifdef _SERVER
-static bool MCPlatformGetSystemAppearanceIsDark(void)
+static bool OXTPlatformGetSystemAppearanceIsDark(void)
 {
     return false;
 }
 // (nor does it draw a page in another appearance: platform.h)
-bool MCPlatformLightAppearanceIsForced(void)
+bool OXTPlatformLightAppearanceIsForced(void)
 {
     return false;
 }
 #else
-extern bool MCPlatformGetSystemAppearanceIsDark(void);
+extern bool OXTPlatformGetSystemAppearanceIsDark(void);
 #endif
 
 // OXT-Beyond: p_color, a system colour, as calibrated RGB as the app's
@@ -220,12 +220,12 @@ extern bool MCPlatformGetSystemAppearanceIsDark(void);
 // effective colours of a stack or card after a switch between light and
 // dark got the old ones, or some of each (bwmilby, openxtalk.org p=25665,
 // p=25668). NSApp's effectiveAppearance is the system's, set afresh on
-// every switch (MCMacPlatformUpdateAllWindowAppearances) before the stacks
+// every switch (OXTMacPlatformUpdateAllWindowAppearances) before the stacks
 // are drawn again and systemAppearanceChanged is sent; every window is set
 // to it too, so a colour is drawn as it is read.
 // With p_light, as the light appearance shows it (a stack or card printed
-// in the dark appearance: kMCPlatformControlStateLightAppearance).
-static NSColor *MCMacThemeResolveColor(NSColor *p_color, bool p_light)
+// in the dark appearance: kOXTPlatformControlStateLightAppearance).
+static NSColor *OXTMacThemeResolveColor(NSColor *p_color, bool p_light)
 {
     __block NSColor *t_resolved = nil;
     if (@available(macOS 11.0, *))
@@ -248,14 +248,14 @@ static NSColor *MCMacThemeResolveColor(NSColor *p_color, bool p_light)
     return t_resolved;
 }
 
-bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatformControlPart p_part, MCPlatformControlState p_state, MCPlatformThemeProperty p_which, MCColor& r_color)
+bool OXTPlatformGetControlThemePropColor(OXTPlatformControlType p_type, OXTPlatformControlPart p_part, OXTPlatformControlState p_state, OXTPlatformThemeProperty p_which, OXTColor& r_color)
 {
     // OXT-Beyond: every colour on a page that is printed is the light
-    // appearance's (MCPlatformForceLightAppearance, mac-core.mm). Only a
+    // appearance's (OXTPlatformForceLightAppearance, mac-core.mm). Only a
     // stack's and a card's were: words were white on them in the dark
     // appearance, and fields nearly black
-    if (MCPlatformLightAppearanceIsForced())
-        p_state |= kMCPlatformControlStateLightAppearance;
+    if (OXTPlatformLightAppearanceIsForced())
+        p_state |= kOXTPlatformControlStateLightAppearance;
     
     bool t_found;
     t_found = false;
@@ -268,10 +268,10 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
     
     switch (p_which)
     {
-        case kMCPlatformThemePropertyTextColor:
+        case kOXTPlatformThemePropertyTextColor:
         {
             t_found = true;
-            if (p_state & kMCPlatformControlStateDisabled)
+            if (p_state & kOXTPlatformControlStateDisabled)
             {
                 t_color = [NSColor disabledControlTextColor];
             }
@@ -279,25 +279,25 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
             {
                 switch (p_type)
                 {
-                    case kMCPlatformControlTypeInputField:
+                    case kOXTPlatformControlTypeInputField:
                     {
-                        if (p_state & kMCPlatformControlStateSelected)
+                        if (p_state & kOXTPlatformControlStateSelected)
                             t_color = [NSColor selectedTextColor];
                         else
                             t_color = [NSColor textColor];
                         break;
                     }
                         
-                    case kMCPlatformControlTypeTabPane:
-                    case kMCPlatformControlTypeTabButton:
+                    case kOXTPlatformControlTypeTabPane:
+                    case kOXTPlatformControlTypeTabButton:
                     {
-						if (MCOSVersionGetCurrent() < MCOSVersionMake(10,16,0))
+						if (OXTOSVersionGetCurrent() < OXTOSVersionMake(10,16,0))
 						{
 							// These really should update like the other menu types
 							// do when the window isn't active but we don't have
 							// access to the active-tab-but-inactive-window button
 							// appearance used for "real" tabbed controls.
-							if (p_state & kMCPlatformControlStateSelected)
+							if (p_state & kOXTPlatformControlStateSelected)
 								t_color = [NSColor selectedMenuItemTextColor];
 							else
 								t_color = [NSColor controlTextColor];
@@ -307,16 +307,16 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
                         break;
                     }
                         
-                    case kMCPlatformControlTypeMenu:
-                    case kMCPlatformControlTypeOptionMenu:
-                    case kMCPlatformControlTypePopupMenu:
-                    case kMCPlatformControlTypePulldownMenu:
-                    case kMCPlatformControlTypeList:
+                    case kOXTPlatformControlTypeMenu:
+                    case kOXTPlatformControlTypeOptionMenu:
+                    case kOXTPlatformControlTypePopupMenu:
+                    case kOXTPlatformControlTypePulldownMenu:
+                    case kOXTPlatformControlTypeList:
                     {
-                        if (p_state & kMCPlatformControlStateSelected
-                            && p_state & kMCPlatformControlStateWindowActive)
+                        if (p_state & kOXTPlatformControlStateSelected
+                            && p_state & kOXTPlatformControlStateWindowActive)
                         {
-                            if (p_type == kMCPlatformControlTypeList)
+                            if (p_type == kOXTPlatformControlTypeList)
                                 t_color = [NSColor alternateSelectedControlTextColor];
                             else
                                 t_color = [NSColor selectedMenuItemTextColor];
@@ -334,26 +334,26 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
             break;
         }
             
-        case kMCPlatformThemePropertyBackgroundColor:
+        case kOXTPlatformThemePropertyBackgroundColor:
         {
             t_found = true;
-            if (p_state & kMCPlatformControlStateSelected)
+            if (p_state & kOXTPlatformControlStateSelected)
             {
                 switch (p_type)
                 {
-                    case kMCPlatformControlTypeInputField:
+                    case kOXTPlatformControlTypeInputField:
                         t_color = [NSColor selectedTextBackgroundColor];
                         break;
                         
-                    case kMCPlatformControlTypeMenu:
-                    case kMCPlatformControlTypeOptionMenu:
-                    case kMCPlatformControlTypePopupMenu:
-                    case kMCPlatformControlTypePulldownMenu:
+                    case kOXTPlatformControlTypeMenu:
+                    case kOXTPlatformControlTypeOptionMenu:
+                    case kOXTPlatformControlTypePopupMenu:
+                    case kOXTPlatformControlTypePulldownMenu:
                         t_color = [NSColor selectedMenuItemColor];
                         break;
                         
-                    case kMCPlatformControlTypeList:
-                        if (p_state & kMCPlatformControlStateWindowActive)
+                    case kOXTPlatformControlTypeList:
+                        if (p_state & kOXTPlatformControlStateWindowActive)
                             t_color = [NSColor alternateSelectedControlColor];
                         else
                             t_color = [NSColor secondarySelectedControlColor];
@@ -370,26 +370,26 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
             {
                 switch (p_type)
                 {
-                    case kMCPlatformControlTypeInputField:
-                    case kMCPlatformControlTypeList:
+                    case kOXTPlatformControlTypeInputField:
+                    case kOXTPlatformControlTypeList:
                         t_color = [NSColor textBackgroundColor];
                         break;
                         
-                    case kMCPlatformControlTypeTooltip:
+                    case kOXTPlatformControlTypeTooltip:
                         // Undocumented but it works (and other mac apps use it)
                         t_color = [NSColor toolTipColor];
                         t_found = t_color != nil;
                         break;
                         
-                    case kMCPlatformControlTypeWindow:
+                    case kOXTPlatformControlTypeWindow:
                         // In compatibility mode, handle window colour the old way
-                        if (p_state & kMCPlatformControlStateCompatibility)
+                        if (p_state & kOXTPlatformControlStateCompatibility)
                         {
                             return false;
                         }
                         /* FALLTHROUGH */
                         
-                    case kMCPlatformControlTypeMessageBox:
+                    case kOXTPlatformControlTypeMessageBox:
                         // OXT-Beyond: with the useSystemWindowColor true, the
                         // system's window colour itself (light grey, or dark
                         // in dark mode), resolved in the app's appearance;
@@ -399,16 +399,16 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
                         // choice 1A of 2026-10-31: a stack's and card's
                         // colours follow the Mac's own, live), where the
                         // pattern's stand-in below is a light grey; stacks
-                        // and cards are drawn in it (MCObject::getforecolor)
+                        // and cards are drawn in it (OXTObject::getforecolor)
                         // (not when the light appearance's colours are
                         // asked for: a stack or card printed)
-                        if (MCInterfaceWindowSettings() . use_system_window_color ||
-                            ((p_state & kMCPlatformControlStateLightAppearance) == 0 && MCPlatformGetSystemAppearanceIsDark()))
+                        if (OXTInterfaceWindowSettings() . use_system_window_color ||
+                            ((p_state & kOXTPlatformControlStateLightAppearance) == 0 && OXTPlatformGetSystemAppearanceIsDark()))
                         {
-                            if ((p_state & kMCPlatformControlStateLightAppearance) != 0)
-                                t_color = MCMacThemeResolveColor([NSColor windowBackgroundColor], true);
+                            if ((p_state & kOXTPlatformControlStateLightAppearance) != 0)
+                                t_color = OXTMacThemeResolveColor([NSColor windowBackgroundColor], true);
                             else
-                                t_color = MCMacResolveWindowBackgroundColor();
+                                t_color = OXTMacResolveWindowBackgroundColor();
                             if (t_color != nil)
                                 break;
                         }
@@ -429,40 +429,40 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
             break;
         }
         
-        case kMCPlatformThemePropertyBorderColor:
+        case kOXTPlatformThemePropertyBorderColor:
         {
             t_found = true;
             t_color = [NSColor blackColor];
             break;
         }
             
-        case kMCPlatformThemePropertyShadowColor:
+        case kOXTPlatformThemePropertyShadowColor:
         {
             t_found = true;
-            if (p_type == kMCPlatformControlTypeWindow || p_type == kMCPlatformControlTypeMessageBox)
+            if (p_type == kOXTPlatformControlTypeWindow || p_type == kOXTPlatformControlTypeMessageBox)
                 t_color = [NSColor shadowColor];
             else
                 t_color = [NSColor controlShadowColor];
             break;
         }
             
-        case kMCPlatformThemePropertyFocusColor:
+        case kOXTPlatformThemePropertyFocusColor:
         {
             t_found = true;
             t_color = [NSColor keyboardFocusIndicatorColor];
             break;
         }
             
-        case kMCPlatformThemePropertyTopEdgeColor:
-        case kMCPlatformThemePropertyLeftEdgeColor:
+        case kOXTPlatformThemePropertyTopEdgeColor:
+        case kOXTPlatformThemePropertyLeftEdgeColor:
         {
             t_found = true;
             t_color = [NSColor controlLightHighlightColor];
             break;
         }
             
-        case kMCPlatformThemePropertyBottomEdgeColor:
-        case kMCPlatformThemePropertyRightEdgeColor:
+        case kOXTPlatformThemePropertyBottomEdgeColor:
+        case kOXTPlatformThemePropertyRightEdgeColor:
         {
             t_found = true;
             t_color = [NSColor controlShadowColor];
@@ -477,16 +477,16 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
     if (t_found && t_color != nil)
     {
         // OXT-Beyond: converted in the app's appearance, as it is now
-        // (MCMacThemeResolveColor), not in the one last drawn in
-        bool t_light = (p_state & kMCPlatformControlStateLightAppearance) != 0;
+        // (OXTMacThemeResolveColor), not in the one last drawn in
+        bool t_light = (p_state & kOXTPlatformControlStateLightAppearance) != 0;
         if (t_is_pattern)
         {
             // Patterns not supported at the moment
-            t_color = MCMacThemeResolveColor([NSColor controlHighlightColor], t_light);
+            t_color = OXTMacThemeResolveColor([NSColor controlHighlightColor], t_light);
         }
         else
         {
-            t_color = MCMacThemeResolveColor(t_color, t_light);
+            t_color = OXTMacThemeResolveColor(t_color, t_light);
         }
         
         r_color.red = [t_color redComponent] * 65535;
@@ -497,14 +497,14 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
     return t_found;
 }
 
-bool MCPlatformGetControlThemePropFont(MCPlatformControlType p_type, MCPlatformControlPart p_part, MCPlatformControlState p_state, MCPlatformThemeProperty p_which, MCFontRef& r_font)
+bool OXTPlatformGetControlThemePropFont(OXTPlatformControlType p_type, OXTPlatformControlPart p_part, OXTPlatformControlState p_state, OXTPlatformThemeProperty p_which, OXTFontRef& r_font)
 {
     // Get the font for the given control type
-	MCNewAutoNameRef t_font_name;
+	OXTNewAutoNameRef t_font_name;
     NSFont* t_font = font_for_control(p_type, p_state, &(&t_font_name));
     if (t_font == nil)
         return false;
     
     // Ensure the font is registered and return it
-    return MCFontCreateWithHandle((MCSysFontHandle)t_font, *t_font_name, r_font);
+    return OXTFontCreateWithHandle((OXTSysFontHandle)t_font, *t_font_name, r_font);
 }

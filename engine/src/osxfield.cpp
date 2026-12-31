@@ -29,14 +29,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 #include "util.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 
 #include "globals.h"
 
 #include "text.h"
 
 
-bool MCField::macmatchfontname(const char *p_font_name, char p_derived_font_name[])
+bool OXTField::macmatchfontname(const char *p_font_name, char p_derived_font_name[])
 {
     // Create a CTFont using the given name. It performs fall-back processing of
     // the name (which we had to previously do by hand for ATSUI): it checks for

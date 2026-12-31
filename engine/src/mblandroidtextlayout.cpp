@@ -29,26 +29,26 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCTextLayoutInitialize(void)
+bool OXTTextLayoutInitialize(void)
 {
 	return true;
 }
 
-void MCTextLayoutFinalize(void)
+void OXTTextLayoutFinalize(void)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool make_textlayout_glyphs(const MCGGlyphInfo *p_glyph_infos, uindex_t p_glyph_count, MCGPoint &x_location, MCTextLayoutGlyph *&r_glyphs)
+bool make_textlayout_glyphs(const OXTGGlyphInfo *p_glyph_infos, uindex_t p_glyph_count, OXTGPoint &x_location, OXTTextLayoutGlyph *&r_glyphs)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCTextLayoutGlyph *t_glyphs;
+	OXTTextLayoutGlyph *t_glyphs;
 	t_glyphs = nil;
 	if (t_success)
-		t_success = MCMemoryNewArray(p_glyph_count, t_glyphs);
+		t_success = OXTMemoryNewArray(p_glyph_count, t_glyphs);
 	
 	if (t_success)
 	{
@@ -67,16 +67,16 @@ bool make_textlayout_glyphs(const MCGGlyphInfo *p_glyph_infos, uindex_t p_glyph_
 	else
 	{
 		if (t_glyphs != nil)
-			MCMemoryDeleteArray(t_glyphs);
+			OXTMemoryDeleteArray(t_glyphs);
 	}
 	
 	return t_success;
 }
 
-bool make_textlayout_clusters(const MCGGlyphInfo *p_glyph_infos, uindex_t p_glyph_count, uindex_t p_char_count, uint16_t *&r_clusters)
+bool make_textlayout_clusters(const OXTGGlyphInfo *p_glyph_infos, uindex_t p_glyph_count, uindex_t p_char_count, uint16_t *&r_clusters)
 {
 	uint16_t *t_clusters;
-	if (!MCMemoryNewArray(p_char_count, t_clusters))
+	if (!OXTMemoryNewArray(p_char_count, t_clusters))
 		return false;
 
 	// OXT-Beyond: each character has the number of the first glyph of its cluster. The clusters of a text from
@@ -101,13 +101,13 @@ bool make_textlayout_clusters(const MCGGlyphInfo *p_glyph_infos, uindex_t p_glyp
 
 struct _layout_context_t
 {
-	MCTextLayoutCallback callback;
+	OXTTextLayoutCallback callback;
 	void *context;
-	MCGPoint location;
+	OXTGPoint location;
 	bool success;
 };
 
-static bool _layout_callback(void *p_context, const MCGFont &p_font, const MCGGlyphInfo *p_glyphs, uindex_t p_glyph_count, const unichar_t *p_chars, uindex_t p_char_count)
+static bool _layout_callback(void *p_context, const OXTGFont &p_font, const OXTGGlyphInfo *p_glyphs, uindex_t p_glyph_count, const unichar_t *p_chars, uindex_t p_char_count)
 {
 	_layout_context_t *self;
 	self = (_layout_context_t*)p_context;
@@ -117,7 +117,7 @@ static bool _layout_callback(void *p_context, const MCGFont &p_font, const MCGGl
 	bool t_continue;
 	t_continue = true;
 
-	MCTextLayoutGlyph *t_glyphs;
+	OXTTextLayoutGlyph *t_glyphs;
 	t_glyphs = nil;
 	if (t_success)
 		t_success = make_textlayout_glyphs(p_glyphs, p_glyph_count, self->location, t_glyphs);
@@ -133,7 +133,7 @@ static bool _layout_callback(void *p_context, const MCGFont &p_font, const MCGGl
 		FT_Face t_face;
 		t_face = SkTypeface_GetFTFace((SkTypeface*)p_font.fid);
 
-		MCTextLayoutSpan t_span;
+		OXTTextLayoutSpan t_span;
 		t_span.chars = p_chars;
 		t_span.char_count = p_char_count;
 		t_span.clusters = t_clusters;
@@ -147,34 +147,34 @@ static bool _layout_callback(void *p_context, const MCGFont &p_font, const MCGGl
 	}
 	
 	if (t_glyphs != nil)
-		MCMemoryDeleteArray(t_glyphs);
+		OXTMemoryDeleteArray(t_glyphs);
 	if (t_clusters != nil)
-		MCMemoryDeleteArray(t_clusters);
+		OXTMemoryDeleteArray(t_clusters);
 	
 	self->success = t_success;
 
 	return t_success && t_continue;
 }
 
-bool MCTextLayout(const unichar_t *p_chars, uint32_t p_char_count, MCFontStruct *p_font, bool p_right_to_left, MCTextLayoutCallback p_callback, void *p_context)
+bool OXTTextLayout(const unichar_t *p_chars, uint32_t p_char_count, OXTFontStruct *p_font, bool p_right_to_left, OXTTextLayoutCallback p_callback, void *p_context)
 {
 	_layout_context_t t_context;
 	t_context.callback = p_callback;
 	t_context.context = p_context;
-	t_context.location = MCGPointMake(0.0, 0.0);
+	t_context.location = OXTGPointMake(0.0, 0.0);
 	t_context.success = true;
 
 	// OXT-Beyond: HarfBuzz lays a text out in the one direction that it is told, and was always told from left to
 	//   right, so that Hebrew and Arabic letters were back to front in a PDF. Each part of the text that goes one
-	//   way is laid out on its own, as MCFontDrawTextSubstring draws it on the screen.
-	MCAutoStringRef t_text;
-	MCAutoArray<MCBidiRun> t_runs;
+	//   way is laid out on its own, as OXTFontDrawTextSubstring draws it on the screen.
+	OXTAutoStringRef t_text;
+	OXTAutoArray<OXTBidiRun> t_runs;
 	bool t_success;
-	t_success = MCStringCreateWithChars(p_chars, p_char_count, &t_text) &&
-		MCBidiGetVisualRuns(*t_text, p_right_to_left ? kMCTextDirectionRTL : kMCTextDirectionLTR, t_runs.PtrRef(), t_runs.SizeRef());
+	t_success = OXTStringCreateWithChars(p_chars, p_char_count, &t_text) &&
+		OXTBidiGetVisualRuns(*t_text, p_right_to_left ? kOXTTextDirectionRTL : kOXTTextDirectionLTR, t_runs.PtrRef(), t_runs.SizeRef());
 
 	for (uindex_t i = 0; t_success && t_context.success && i < t_runs.Size(); i++)
-		t_success = MCGFontLayoutText(MCFontStructToMCGFont(p_font), p_chars + t_runs[i].range.offset, t_runs[i].range.length, (t_runs[i].level & 1) != 0, _layout_callback, &t_context);
+		t_success = OXTGFontLayoutText(OXTFontStructToOXTGFont(p_font), p_chars + t_runs[i].range.offset, t_runs[i].range.length, (t_runs[i].level & 1) != 0, _layout_callback, &t_context);
 
 	return t_success && t_context.success;
 }

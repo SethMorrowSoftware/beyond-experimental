@@ -61,40 +61,40 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 /* Create a $<N> variable for a numbered command-line argument
  * string */
 static bool
-/*create_var*/MCEmscriptenCreateArgVar(MCStringRef p_arg, uint32_t p_number)
+/*create_var*/OXTEmscriptenCreateArgVar(OXTStringRef p_arg, uint32_t p_number)
 {
-	MCAutoStringRef t_name_str;
-	MCVariable *t_variable;
-	MCNewAutoNameRef t_name;
+	OXTAutoStringRef t_name_str;
+	OXTVariable *t_variable;
+	OXTNewAutoNameRef t_name;
 
-	if (!MCStringFormat(&t_name_str, "$%d", p_number))
+	if (!OXTStringFormat(&t_name_str, "$%d", p_number))
 	{
 		return false;
 	}
 
-	if (!MCNameCreate(*t_name_str, &t_name))
+	if (!OXTNameCreate(*t_name_str, &t_name))
 	{
 		return false;
 	}
 
-	if (!MCVariable::ensureglobal(*t_name, t_variable))
+	if (!OXTVariable::ensureglobal(*t_name, t_variable))
 	{
 		return false;
 	}
 
 	t_variable->setvalueref(p_arg);
 
-	MCStartupAddStack(p_arg);
+	OXTStartupAddStack(p_arg);
 
 	return true;
 }
 
 /* Create the $# variable (number of command line arguments) */
 static bool
-/*create_var*/MCEmscriptenCreateArgCountVar(uint32_t p_number)
+/*create_var*/OXTEmscriptenCreateArgCountVar(uint32_t p_number)
 {
-	MCVariable *t_variable;
-	if (!MCVariable::ensureglobal(MCNAME("$#"), t_variable))
+	OXTVariable *t_variable;
+	if (!OXTVariable::ensureglobal(OXTNAME("$#"), t_variable))
 	{
 		return false;
 	}
@@ -109,11 +109,11 @@ static bool
 static bool
 X_initialize_mccmd(const X_init_options& p_options)
 {
-    MCAutoStringRef t_path;
-    if (!MCsystem->PathFromNative(p_options.argv[0],
+    OXTAutoStringRef t_path;
+    if (!OXTsystem->PathFromNative(p_options.argv[0],
                                   &t_path))
         return false;
-    MCStartupSetEnginePath(*t_path);
+    OXTStartupSetEnginePath(*t_path);
     return true;
 }
 
@@ -122,16 +122,16 @@ X_initialize_mcappcodepath(const X_init_options& p_options)
 {
     if (p_options.app_code_path != nullptr)
     {
-        MCStartupSetCodePath(p_options.app_code_path);
+        OXTStartupSetCodePath(p_options.app_code_path);
         return true;
     }
     
-    MCAutoStringRef t_folder;
-    if (!MCU_path_split(MCStartupGetEnginePath(),
+    OXTAutoStringRef t_folder;
+    if (!OXTU_path_split(OXTStartupGetEnginePath(),
                         &(&t_folder),
                         nullptr))
         return false;
-    MCStartupSetCodePath(*t_folder);
+    OXTStartupSetCodePath(*t_folder);
     return true;
 }
 
@@ -139,8 +139,8 @@ bool
 X_init(const X_init_options& p_options)
 {
     int argc = p_options.argc;
-    MCStringRef *argv = p_options.argv;
-    MCStringRef *envp = p_options.envp;
+    OXTStringRef *argv = p_options.argv;
+    OXTStringRef *envp = p_options.envp;
 
 	/* ---------- Set up global variables */
 	X_clear_globals();
@@ -149,13 +149,13 @@ X_init(const X_init_options& p_options)
 	 * Workers library's, in a browser) has no page to draw in: it starts
 	 * without a user interface, as "-ui" starts the desktop's. A page's
 	 * engine is never in a worker. */
-	MCStartupSetHasUI(EM_ASM_INT({
+	OXTStartupSetHasUI(EM_ASM_INT({
 		return (typeof WorkerGlobalScope !== 'undefined' &&
 		        self instanceof WorkerGlobalScope) ? 1 : 0;
 	}) == 0);
 
 	/* ---------- Initialise all the things */
-	MCS_init();
+	OXTS_init();
     
     if (!X_initialize_mccmd(p_options))
     {
@@ -169,25 +169,25 @@ X_init(const X_init_options& p_options)
     
 	X_initialize_names();
 
-	if (!MCFontInitialize())
+	if (!OXTFontInitialize())
 	{
 		goto error_cleanup;
 	}
 
-	if (!MCLogicalFontTableInitialize())
+	if (!OXTLogicalFontTableInitialize())
 	{
 		goto error_cleanup;
 	}
 
 	// Initialize the event queue
-	if (!MCEventQueueInitialize())
+	if (!OXTEventQueueInitialize())
 	{
 		goto error_cleanup;
 	}
 	
 	/* ---------- More globals */
 
-	if (!MCStringsInitialize())
+	if (!OXTStringsInitialize())
 	{
 		goto error_cleanup;
 	}
@@ -197,17 +197,17 @@ X_init(const X_init_options& p_options)
 	{
 		if (argv[i] != nil)
 		{
-			MCEmscriptenCreateArgVar(argv[i], i);
+			OXTEmscriptenCreateArgVar(argv[i], i);
 		}
 	}
-	MCEmscriptenCreateArgCountVar(argc);
+	OXTEmscriptenCreateArgCountVar(argc);
 
 	/* ---------- Initialise the filesystem */
 
 	/* We have to unpack the standalone data here rather than in
-	 * MCDispatch::startup() because we have to have font data
+	 * OXTDispatch::startup() because we have to have font data
 	 * available in the VFS before calling X_open(). */
-	if (!MCEmscriptenStandaloneUnpack())
+	if (!OXTEmscriptenStandaloneUnpack())
 	{
 		goto error_cleanup;
 	}
@@ -232,39 +232,39 @@ bool
 X_main_loop_iteration()
 {
 	/* Check if the engine is in a runnable state */
-	if (!MCscreen->hasmessages() &&
-	    MCOpenStacksGetCount() == 0 &&
-	    0 == MCsockets.GetCount())
+	if (!OXTscreen->hasmessages() &&
+	    OXTOpenStacksGetCount() == 0 &&
+	    0 == OXTsockets.GetCount())
 	{
-		MCEngineQuit();
+		OXTEngineQuit();
 		return false;
 	}
 
 	/* Process pending events */
-	MCscreen->wait(kMCMaxWait, true, true);
+	OXTscreen->wait(kOXTMaxWait, true, true);
 
 	/* Since the main loop returned to the top level, make sure to
 	 * reset any locks and perform any pending redraws.  This can only
-	 * be handled here, not in MCScreenDC::wait(). */
-	MCU_resetprops(true);
-	MCRedrawUpdateScreen();
+	 * be handled here, not in OXTScreenDC::wait(). */
+	OXTU_resetprops(true);
+	OXTRedrawUpdateScreen();
 
-	MCEngineEndAbort();
+	OXTEngineEndAbort();
 
 	/* OXT-Beyond: the handler being debugged has ended, as the other
 	 * platforms' main loops say (dskmain.cpp, mblmain.cpp). Without it the
 	 * web IDE's debugger never heard that there was nothing left to
 	 * debug: the Script Editor stayed in its debugging mode after the last
 	 * line, with step buttons that did nothing. */
-	MCDebugger::NoneRuns();
+	OXTDebugger::NoneRuns();
 
-	MCMessagePathClean();
+	OXTMessagePathClean();
 
-	MCscreen->siguser();
+	OXTscreen->siguser();
 
-	MCDefaultStackReset();
+	OXTDefaultStackReset();
 
-	MCS_alarm(0);
+	OXTS_alarm(0);
 
-	return !MCEngineIsQuitting();
+	return !OXTEngineIsQuitting();
 }

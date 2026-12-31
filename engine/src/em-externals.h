@@ -20,7 +20,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 /* Registers the externals linked into the web engine (revXML, revZip, revDB,
  * revDB's SQLite driver and revSpeech) as libraries that the engine can load
  * by name.
- * Called once, after MCSInitialize() and before the standalone is read. */
-void MCEmscriptenRegisterExternals(void);
+ * Called once, after OXTSInitialize() and before the standalone is read. */
+void OXTEmscriptenRegisterExternals(void);
 
 #endif

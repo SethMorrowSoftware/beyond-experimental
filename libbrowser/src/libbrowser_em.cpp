@@ -39,114 +39,114 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // The engine's (engine/src/em-javascript.cpp and libfoundation): the frame
 // as the value that the engine's native layers take, and its release
-extern "C" void *MCEmscriptenJSObjectFromID(uintptr_t p_id);
-extern "C" void MCValueRelease(void *p_value);
+extern "C" void *OXTEmscriptenJSObjectFromID(uintptr_t p_id);
+extern "C" void OXTValueRelease(void *p_value);
 
 // em-browser.js. The strings these return are the caller's, allocated with
 // malloc, or nil.
-extern "C" uintptr_t MCEmscriptenBrowserCreate(uint32_t p_id);
-extern "C" void MCEmscriptenBrowserDestroy(uint32_t p_id);
-extern "C" bool MCEmscriptenBrowserGoToURL(uint32_t p_id, const char *p_url);
-extern "C" bool MCEmscriptenBrowserLoadHTMLText(uint32_t p_id, const char *p_html);
-extern "C" void MCEmscriptenBrowserGoBack(uint32_t p_id);
-extern "C" void MCEmscriptenBrowserGoForward(uint32_t p_id);
-extern "C" void MCEmscriptenBrowserReload(uint32_t p_id);
-extern "C" void MCEmscriptenBrowserStop(uint32_t p_id);
-extern "C" char *MCEmscriptenBrowserEvaluate(uint32_t p_id, const char *p_script);
-extern "C" bool MCEmscriptenBrowserGetBoolean(uint32_t p_id, uint32_t p_property);
-extern "C" void MCEmscriptenBrowserSetBoolean(uint32_t p_id, uint32_t p_property, bool p_value);
-extern "C" char *MCEmscriptenBrowserGetString(uint32_t p_id, uint32_t p_property);
-extern "C" void MCEmscriptenBrowserSetString(uint32_t p_id, uint32_t p_property, const char *p_value);
+extern "C" uintptr_t OXTEmscriptenBrowserCreate(uint32_t p_id);
+extern "C" void OXTEmscriptenBrowserDestroy(uint32_t p_id);
+extern "C" bool OXTEmscriptenBrowserGoToURL(uint32_t p_id, const char *p_url);
+extern "C" bool OXTEmscriptenBrowserLoadHTMLText(uint32_t p_id, const char *p_html);
+extern "C" void OXTEmscriptenBrowserGoBack(uint32_t p_id);
+extern "C" void OXTEmscriptenBrowserGoForward(uint32_t p_id);
+extern "C" void OXTEmscriptenBrowserReload(uint32_t p_id);
+extern "C" void OXTEmscriptenBrowserStop(uint32_t p_id);
+extern "C" char *OXTEmscriptenBrowserEvaluate(uint32_t p_id, const char *p_script);
+extern "C" bool OXTEmscriptenBrowserGetBoolean(uint32_t p_id, uint32_t p_property);
+extern "C" void OXTEmscriptenBrowserSetBoolean(uint32_t p_id, uint32_t p_property, bool p_value);
+extern "C" char *OXTEmscriptenBrowserGetString(uint32_t p_id, uint32_t p_property);
+extern "C" void OXTEmscriptenBrowserSetString(uint32_t p_id, uint32_t p_property, const char *p_value);
 
 // The properties that em-browser.js keeps (LiveCodeBrowser.kVScrollbar, ...)
-enum MCEmscriptenBrowserProperty
+enum OXTEmscriptenBrowserProperty
 {
-	kMCEmscriptenBrowserPropertyNone = 0,
-	kMCEmscriptenBrowserPropertyVScrollbar = 1,
-	kMCEmscriptenBrowserPropertyHScrollbar = 2,
-	kMCEmscriptenBrowserPropertyAllowUserInteraction = 3,
-	kMCEmscriptenBrowserPropertyIsSecure = 4,
-	kMCEmscriptenBrowserPropertyURL = 5,
-	kMCEmscriptenBrowserPropertyHTMLText = 6,
-	kMCEmscriptenBrowserPropertyUserAgent = 7,
-	kMCEmscriptenBrowserPropertyJavaScriptHandlers = 8,
-	kMCEmscriptenBrowserPropertyCanGoBack = 9,
-	kMCEmscriptenBrowserPropertyCanGoForward = 10,
+	kOXTEmscriptenBrowserPropertyNone = 0,
+	kOXTEmscriptenBrowserPropertyVScrollbar = 1,
+	kOXTEmscriptenBrowserPropertyHScrollbar = 2,
+	kOXTEmscriptenBrowserPropertyAllowUserInteraction = 3,
+	kOXTEmscriptenBrowserPropertyIsSecure = 4,
+	kOXTEmscriptenBrowserPropertyURL = 5,
+	kOXTEmscriptenBrowserPropertyHTMLText = 6,
+	kOXTEmscriptenBrowserPropertyUserAgent = 7,
+	kOXTEmscriptenBrowserPropertyJavaScriptHandlers = 8,
+	kOXTEmscriptenBrowserPropertyCanGoBack = 9,
+	kOXTEmscriptenBrowserPropertyCanGoForward = 10,
 };
 
 // The events that em-browser.js tells the engine of
 // (LiveCodeBrowser.kNavigateBegin, ...)
-enum MCEmscriptenBrowserEvent
+enum OXTEmscriptenBrowserEvent
 {
-	kMCEmscriptenBrowserEventNavigateBegin = 1,
-	kMCEmscriptenBrowserEventNavigateComplete = 2,
-	kMCEmscriptenBrowserEventNavigateFailed = 3,
-	kMCEmscriptenBrowserEventDocumentLoadBegin = 4,
-	kMCEmscriptenBrowserEventDocumentLoadComplete = 5,
-	kMCEmscriptenBrowserEventDocumentLoadFailed = 6,
-	kMCEmscriptenBrowserEventUnhandled = 7,
-	kMCEmscriptenBrowserEventProgress = 8,
+	kOXTEmscriptenBrowserEventNavigateBegin = 1,
+	kOXTEmscriptenBrowserEventNavigateComplete = 2,
+	kOXTEmscriptenBrowserEventNavigateFailed = 3,
+	kOXTEmscriptenBrowserEventDocumentLoadBegin = 4,
+	kOXTEmscriptenBrowserEventDocumentLoadComplete = 5,
+	kOXTEmscriptenBrowserEventDocumentLoadFailed = 6,
+	kOXTEmscriptenBrowserEventUnhandled = 7,
+	kOXTEmscriptenBrowserEventProgress = 8,
 };
 
-static uint32_t MCEmscriptenBrowserPropertyFor(MCBrowserProperty p_property)
+static uint32_t OXTEmscriptenBrowserPropertyFor(OXTBrowserProperty p_property)
 {
 	switch (p_property)
 	{
-		case kMCBrowserVerticalScrollbarEnabled:
-			return kMCEmscriptenBrowserPropertyVScrollbar;
-		case kMCBrowserHorizontalScrollbarEnabled:
-			return kMCEmscriptenBrowserPropertyHScrollbar;
-		case kMCBrowserAllowUserInteraction:
-			return kMCEmscriptenBrowserPropertyAllowUserInteraction;
-		case kMCBrowserIsSecure:
-			return kMCEmscriptenBrowserPropertyIsSecure;
-		case kMCBrowserURL:
-			return kMCEmscriptenBrowserPropertyURL;
-		case kMCBrowserHTMLText:
-			return kMCEmscriptenBrowserPropertyHTMLText;
-		case kMCBrowserUserAgent:
-			return kMCEmscriptenBrowserPropertyUserAgent;
-		case kMCBrowserJavaScriptHandlers:
-			return kMCEmscriptenBrowserPropertyJavaScriptHandlers;
-		case kMCBrowserCanGoBack:
-			return kMCEmscriptenBrowserPropertyCanGoBack;
-		case kMCBrowserCanGoForward:
-			return kMCEmscriptenBrowserPropertyCanGoForward;
+		case kOXTBrowserVerticalScrollbarEnabled:
+			return kOXTEmscriptenBrowserPropertyVScrollbar;
+		case kOXTBrowserHorizontalScrollbarEnabled:
+			return kOXTEmscriptenBrowserPropertyHScrollbar;
+		case kOXTBrowserAllowUserInteraction:
+			return kOXTEmscriptenBrowserPropertyAllowUserInteraction;
+		case kOXTBrowserIsSecure:
+			return kOXTEmscriptenBrowserPropertyIsSecure;
+		case kOXTBrowserURL:
+			return kOXTEmscriptenBrowserPropertyURL;
+		case kOXTBrowserHTMLText:
+			return kOXTEmscriptenBrowserPropertyHTMLText;
+		case kOXTBrowserUserAgent:
+			return kOXTEmscriptenBrowserPropertyUserAgent;
+		case kOXTBrowserJavaScriptHandlers:
+			return kOXTEmscriptenBrowserPropertyJavaScriptHandlers;
+		case kOXTBrowserCanGoBack:
+			return kOXTEmscriptenBrowserPropertyCanGoBack;
+		case kOXTBrowserCanGoForward:
+			return kOXTEmscriptenBrowserPropertyCanGoForward;
 		default:
 			// The other platforms' own (data detectors, the iOS
 			// properties, new windows and the context menu): the frame
 			// has none of them
-			return kMCEmscriptenBrowserPropertyNone;
+			return kOXTEmscriptenBrowserPropertyNone;
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCEmscriptenBrowser : public MCBrowserBase
+class OXTEmscriptenBrowser : public OXTBrowserBase
 {
 public:
-	MCEmscriptenBrowser() : m_id(++s_last_id), m_element(nil)
+	OXTEmscriptenBrowser() : m_id(++s_last_id), m_element(nil)
 	{
-		MCBrowserBase::BrowserListAdd(this);
+		OXTBrowserBase::BrowserListAdd(this);
 	}
 
-	~MCEmscriptenBrowser()
+	~OXTEmscriptenBrowser()
 	{
-		MCBrowserBase::BrowserListRemove(this);
+		OXTBrowserBase::BrowserListRemove(this);
 
-		MCEmscriptenBrowserDestroy(m_id);
+		OXTEmscriptenBrowserDestroy(m_id);
 		if (m_element != nil)
-			MCValueRelease(m_element);
+			OXTValueRelease(m_element);
 	}
 
 	bool Init()
 	{
 		uintptr_t t_element_id;
-		t_element_id = MCEmscriptenBrowserCreate(m_id);
+		t_element_id = OXTEmscriptenBrowserCreate(m_id);
 		if (t_element_id == 0)
 			return false;
 
-		m_element = MCEmscriptenJSObjectFromID(t_element_id);
+		m_element = OXTEmscriptenJSObjectFromID(t_element_id);
 		return m_element != nil;
 	}
 
@@ -161,110 +161,110 @@ public:
 	}
 
 	// The native layer places the frame
-	virtual bool GetRect(MCBrowserRect &r_rect)
+	virtual bool GetRect(OXTBrowserRect &r_rect)
 	{
 		return false;
 	}
 
-	virtual bool SetRect(const MCBrowserRect &p_rect)
+	virtual bool SetRect(const OXTBrowserRect &p_rect)
 	{
 		return false;
 	}
 
-	virtual bool GetBoolProperty(MCBrowserProperty p_property, bool &r_value)
+	virtual bool GetBoolProperty(OXTBrowserProperty p_property, bool &r_value)
 	{
 		uint32_t t_property;
-		t_property = MCEmscriptenBrowserPropertyFor(p_property);
+		t_property = OXTEmscriptenBrowserPropertyFor(p_property);
 
-		r_value = t_property != kMCEmscriptenBrowserPropertyNone &&
-			MCEmscriptenBrowserGetBoolean(m_id, t_property);
+		r_value = t_property != kOXTEmscriptenBrowserPropertyNone &&
+			OXTEmscriptenBrowserGetBoolean(m_id, t_property);
 		return true;
 	}
 
-	virtual bool SetBoolProperty(MCBrowserProperty p_property, bool p_value)
+	virtual bool SetBoolProperty(OXTBrowserProperty p_property, bool p_value)
 	{
 		uint32_t t_property;
-		t_property = MCEmscriptenBrowserPropertyFor(p_property);
+		t_property = OXTEmscriptenBrowserPropertyFor(p_property);
 
-		if (t_property != kMCEmscriptenBrowserPropertyNone)
-			MCEmscriptenBrowserSetBoolean(m_id, t_property, p_value);
+		if (t_property != kOXTEmscriptenBrowserPropertyNone)
+			OXTEmscriptenBrowserSetBoolean(m_id, t_property, p_value);
 		return true;
 	}
 
-	virtual bool GetStringProperty(MCBrowserProperty p_property, char *&r_utf8_string)
+	virtual bool GetStringProperty(OXTBrowserProperty p_property, char *&r_utf8_string)
 	{
 		uint32_t t_property;
-		t_property = MCEmscriptenBrowserPropertyFor(p_property);
+		t_property = OXTEmscriptenBrowserPropertyFor(p_property);
 
 		char *t_value;
 		t_value = nil;
-		if (t_property != kMCEmscriptenBrowserPropertyNone)
-			t_value = MCEmscriptenBrowserGetString(m_id, t_property);
+		if (t_property != kOXTEmscriptenBrowserPropertyNone)
+			t_value = OXTEmscriptenBrowserGetString(m_id, t_property);
 
 		if (t_value == nil)
-			return MCCStringClone("", r_utf8_string);
+			return OXTCStringClone("", r_utf8_string);
 
 		r_utf8_string = t_value;
 		return true;
 	}
 
-	virtual bool SetStringProperty(MCBrowserProperty p_property, const char *p_utf8_string)
+	virtual bool SetStringProperty(OXTBrowserProperty p_property, const char *p_utf8_string)
 	{
-		if (p_property == kMCBrowserHTMLText)
+		if (p_property == kOXTBrowserHTMLText)
 			return LoadHTMLText(p_utf8_string, nil);
 
 		uint32_t t_property;
-		t_property = MCEmscriptenBrowserPropertyFor(p_property);
+		t_property = OXTEmscriptenBrowserPropertyFor(p_property);
 
-		if (t_property != kMCEmscriptenBrowserPropertyNone)
-			MCEmscriptenBrowserSetString(m_id, t_property, p_utf8_string != nil ? p_utf8_string : "");
+		if (t_property != kOXTEmscriptenBrowserPropertyNone)
+			OXTEmscriptenBrowserSetString(m_id, t_property, p_utf8_string != nil ? p_utf8_string : "");
 		return true;
 	}
 
-	virtual bool GetIntegerProperty(MCBrowserProperty p_property, int32_t &r_value)
+	virtual bool GetIntegerProperty(OXTBrowserProperty p_property, int32_t &r_value)
 	{
 		r_value = 0;
 		return true;
 	}
 
-	virtual bool SetIntegerProperty(MCBrowserProperty p_property, int32_t p_value)
+	virtual bool SetIntegerProperty(OXTBrowserProperty p_property, int32_t p_value)
 	{
 		return true;
 	}
 
 	virtual bool GoBack()
 	{
-		MCEmscriptenBrowserGoBack(m_id);
+		OXTEmscriptenBrowserGoBack(m_id);
 		return true;
 	}
 
 	virtual bool GoForward()
 	{
-		MCEmscriptenBrowserGoForward(m_id);
+		OXTEmscriptenBrowserGoForward(m_id);
 		return true;
 	}
 
 	virtual bool GoToURL(const char *p_url)
 	{
-		return MCEmscriptenBrowserGoToURL(m_id, p_url != nil ? p_url : "");
+		return OXTEmscriptenBrowserGoToURL(m_id, p_url != nil ? p_url : "");
 	}
 
 	// The page's base URL is the stack's page: the text's relative URLs
 	// are of the stack's site
 	virtual bool LoadHTMLText(const char *p_htmltext, const char *p_base_url)
 	{
-		return MCEmscriptenBrowserLoadHTMLText(m_id, p_htmltext != nil ? p_htmltext : "");
+		return OXTEmscriptenBrowserLoadHTMLText(m_id, p_htmltext != nil ? p_htmltext : "");
 	}
 
 	virtual bool StopLoading()
 	{
-		MCEmscriptenBrowserStop(m_id);
+		OXTEmscriptenBrowserStop(m_id);
 		return true;
 	}
 
 	virtual bool Reload()
 	{
-		MCEmscriptenBrowserReload(m_id);
+		OXTEmscriptenBrowserReload(m_id);
 		return true;
 	}
 
@@ -272,7 +272,7 @@ public:
 	virtual bool EvaluateJavaScript(const char *p_script, char *&r_result)
 	{
 		char *t_result;
-		t_result = MCEmscriptenBrowserEvaluate(m_id, p_script != nil ? p_script : "");
+		t_result = OXTEmscriptenBrowserEvaluate(m_id, p_script != nil ? p_script : "");
 		if (t_result == nil)
 			return false;
 
@@ -287,23 +287,23 @@ private:
 	void *m_element;
 };
 
-uint32_t MCEmscriptenBrowser::s_last_id = 0;
+uint32_t OXTEmscriptenBrowser::s_last_id = 0;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCEmscriptenBrowserFindContext
+struct OXTEmscriptenBrowserFindContext
 {
 	uint32_t id;
-	MCEmscriptenBrowser *browser;
+	OXTEmscriptenBrowser *browser;
 };
 
-static bool MCEmscriptenBrowserFindCallback(MCBrowser *p_browser, void *p_context)
+static bool OXTEmscriptenBrowserFindCallback(OXTBrowser *p_browser, void *p_context)
 {
-	MCEmscriptenBrowserFindContext *t_context;
-	t_context = static_cast<MCEmscriptenBrowserFindContext *>(p_context);
+	OXTEmscriptenBrowserFindContext *t_context;
+	t_context = static_cast<OXTEmscriptenBrowserFindContext *>(p_context);
 
-	MCEmscriptenBrowser *t_browser;
-	t_browser = static_cast<MCEmscriptenBrowser *>(p_browser);
+	OXTEmscriptenBrowser *t_browser;
+	t_browser = static_cast<OXTEmscriptenBrowser *>(p_browser);
 	if (t_browser->GetId() != t_context->id)
 		return true;
 
@@ -312,23 +312,23 @@ static bool MCEmscriptenBrowserFindCallback(MCBrowser *p_browser, void *p_contex
 }
 
 // The browser with <p_id>, if it has not been released
-static MCEmscriptenBrowser *MCEmscriptenBrowserFind(uint32_t p_id)
+static OXTEmscriptenBrowser *OXTEmscriptenBrowserFind(uint32_t p_id)
 {
-	MCEmscriptenBrowserFindContext t_context;
+	OXTEmscriptenBrowserFindContext t_context;
 	t_context.id = p_id;
 	t_context.browser = nil;
-	MCBrowserBase::BrowserListIterate(MCEmscriptenBrowserFindCallback, &t_context);
+	OXTBrowserBase::BrowserListIterate(OXTEmscriptenBrowserFindCallback, &t_context);
 	return t_context.browser;
 }
 
 // em-browser.js tells the engine of what the frame does: the widget sends
 // its messages (browserNavigateBegin, ...). The frame's page is its main
 // frame's.
-extern "C" MC_BROWSER_DLLEXPORT_DEF
-void MCEmscriptenBrowserHandleEvent(uint32_t p_id, uint32_t p_event, const char *p_url, const char *p_error, uint32_t p_progress)
+extern "C" OXT_BROWSER_DLLEXPORT_DEF
+void OXTEmscriptenBrowserHandleEvent(uint32_t p_id, uint32_t p_event, const char *p_url, const char *p_error, uint32_t p_progress)
 {
-	MCEmscriptenBrowser *t_browser;
-	t_browser = MCEmscriptenBrowserFind(p_id);
+	OXTEmscriptenBrowser *t_browser;
+	t_browser = OXTEmscriptenBrowserFind(p_id);
 	if (t_browser == nil)
 		return;
 
@@ -341,28 +341,28 @@ void MCEmscriptenBrowserHandleEvent(uint32_t p_id, uint32_t p_event, const char 
 	t_browser->Retain();
 	switch (p_event)
 	{
-		case kMCEmscriptenBrowserEventNavigateBegin:
+		case kOXTEmscriptenBrowserEventNavigateBegin:
 			t_browser->OnNavigationBegin(false, p_url);
 			break;
-		case kMCEmscriptenBrowserEventNavigateComplete:
+		case kOXTEmscriptenBrowserEventNavigateComplete:
 			t_browser->OnNavigationComplete(false, p_url);
 			break;
-		case kMCEmscriptenBrowserEventNavigateFailed:
+		case kOXTEmscriptenBrowserEventNavigateFailed:
 			t_browser->OnNavigationFailed(false, p_url, p_error);
 			break;
-		case kMCEmscriptenBrowserEventDocumentLoadBegin:
+		case kOXTEmscriptenBrowserEventDocumentLoadBegin:
 			t_browser->OnDocumentLoadBegin(false, p_url);
 			break;
-		case kMCEmscriptenBrowserEventDocumentLoadComplete:
+		case kOXTEmscriptenBrowserEventDocumentLoadComplete:
 			t_browser->OnDocumentLoadComplete(false, p_url);
 			break;
-		case kMCEmscriptenBrowserEventDocumentLoadFailed:
+		case kOXTEmscriptenBrowserEventDocumentLoadFailed:
 			t_browser->OnDocumentLoadFailed(false, p_url, p_error);
 			break;
-		case kMCEmscriptenBrowserEventUnhandled:
+		case kOXTEmscriptenBrowserEventUnhandled:
 			t_browser->OnNavigationRequestUnhandled(false, p_url);
 			break;
-		case kMCEmscriptenBrowserEventProgress:
+		case kOXTEmscriptenBrowserEventProgress:
 			t_browser->OnProgressChanged(p_url, p_progress);
 			break;
 		default:
@@ -372,11 +372,11 @@ void MCEmscriptenBrowserHandleEvent(uint32_t p_id, uint32_t p_event, const char 
 }
 
 // The page called one of the javascriptHandlers, with <p_params>
-extern "C" MC_BROWSER_DLLEXPORT_DEF
-void MCEmscriptenBrowserHandleJavaScriptCall(uint32_t p_id, const char *p_handler, MCBrowserListRef p_params)
+extern "C" OXT_BROWSER_DLLEXPORT_DEF
+void OXTEmscriptenBrowserHandleJavaScriptCall(uint32_t p_id, const char *p_handler, OXTBrowserListRef p_params)
 {
-	MCEmscriptenBrowser *t_browser;
-	t_browser = MCEmscriptenBrowserFind(p_id);
+	OXTEmscriptenBrowser *t_browser;
+	t_browser = OXTEmscriptenBrowserFind(p_id);
 	if (t_browser == nil || p_handler == nil || p_params == nil)
 		return;
 
@@ -387,80 +387,80 @@ void MCEmscriptenBrowserHandleJavaScriptCall(uint32_t p_id, const char *p_handle
 
 // The parameters of a call, as em-browser.js makes them: a list of values,
 // each a boolean, an integer, a number, a string, a list or a dictionary
-// (MCBrowserValueType), as the desktop's browsers convert JavaScript's
+// (OXTBrowserValueType), as the desktop's browsers convert JavaScript's
 // values. A list or dictionary given to another is retained by it.
 
-extern "C" MC_BROWSER_DLLEXPORT_DEF
-MCBrowserListRef MCEmscriptenBrowserListCreate(void)
+extern "C" OXT_BROWSER_DLLEXPORT_DEF
+OXTBrowserListRef OXTEmscriptenBrowserListCreate(void)
 {
-	MCBrowserListRef t_list;
-	if (!MCBrowserListCreate(t_list))
+	OXTBrowserListRef t_list;
+	if (!OXTBrowserListCreate(t_list))
 		return nil;
 	return t_list;
 }
 
-extern "C" MC_BROWSER_DLLEXPORT_DEF
-MCBrowserDictionaryRef MCEmscriptenBrowserDictionaryCreate(void)
+extern "C" OXT_BROWSER_DLLEXPORT_DEF
+OXTBrowserDictionaryRef OXTEmscriptenBrowserDictionaryCreate(void)
 {
-	MCBrowserDictionaryRef t_dict;
-	if (!MCBrowserDictionaryCreate(t_dict))
+	OXTBrowserDictionaryRef t_dict;
+	if (!OXTBrowserDictionaryCreate(t_dict))
 		return nil;
 	return t_dict;
 }
 
-extern "C" MC_BROWSER_DLLEXPORT_DEF
-void MCEmscriptenBrowserValueRelease(uint32_t p_type, void *p_value)
+extern "C" OXT_BROWSER_DLLEXPORT_DEF
+void OXTEmscriptenBrowserValueRelease(uint32_t p_type, void *p_value)
 {
 	if (p_value == nil)
 		return;
-	if (p_type == kMCBrowserValueTypeList)
-		MCBrowserListRelease(static_cast<MCBrowserListRef>(p_value));
-	else if (p_type == kMCBrowserValueTypeDictionary)
-		MCBrowserDictionaryRelease(static_cast<MCBrowserDictionaryRef>(p_value));
+	if (p_type == kOXTBrowserValueTypeList)
+		OXTBrowserListRelease(static_cast<OXTBrowserListRef>(p_value));
+	else if (p_type == kOXTBrowserValueTypeDictionary)
+		OXTBrowserDictionaryRelease(static_cast<OXTBrowserDictionaryRef>(p_value));
 }
 
-extern "C" MC_BROWSER_DLLEXPORT_DEF
-bool MCEmscriptenBrowserListAppend(MCBrowserListRef p_list, uint32_t p_type, double p_number, const char *p_string, void *p_value)
+extern "C" OXT_BROWSER_DLLEXPORT_DEF
+bool OXTEmscriptenBrowserListAppend(OXTBrowserListRef p_list, uint32_t p_type, double p_number, const char *p_string, void *p_value)
 {
 	switch (p_type)
 	{
-		case kMCBrowserValueTypeBoolean:
-			return MCBrowserListAppendBoolean(p_list, p_number != 0);
-		case kMCBrowserValueTypeInteger:
-			return MCBrowserListAppendInteger(p_list, int32_t(p_number));
-		case kMCBrowserValueTypeDouble:
-			return MCBrowserListAppendDouble(p_list, p_number);
-		case kMCBrowserValueTypeUTF8String:
-			return MCBrowserListAppendUTF8String(p_list, p_string != nil ? p_string : "");
-		case kMCBrowserValueTypeList:
-			return MCBrowserListAppendList(p_list, static_cast<MCBrowserListRef>(p_value));
-		case kMCBrowserValueTypeDictionary:
-			return MCBrowserListAppendDictionary(p_list, static_cast<MCBrowserDictionaryRef>(p_value));
+		case kOXTBrowserValueTypeBoolean:
+			return OXTBrowserListAppendBoolean(p_list, p_number != 0);
+		case kOXTBrowserValueTypeInteger:
+			return OXTBrowserListAppendInteger(p_list, int32_t(p_number));
+		case kOXTBrowserValueTypeDouble:
+			return OXTBrowserListAppendDouble(p_list, p_number);
+		case kOXTBrowserValueTypeUTF8String:
+			return OXTBrowserListAppendUTF8String(p_list, p_string != nil ? p_string : "");
+		case kOXTBrowserValueTypeList:
+			return OXTBrowserListAppendList(p_list, static_cast<OXTBrowserListRef>(p_value));
+		case kOXTBrowserValueTypeDictionary:
+			return OXTBrowserListAppendDictionary(p_list, static_cast<OXTBrowserDictionaryRef>(p_value));
 		default:
 			return false;
 	}
 }
 
-extern "C" MC_BROWSER_DLLEXPORT_DEF
-bool MCEmscriptenBrowserDictionarySet(MCBrowserDictionaryRef p_dict, const char *p_key, uint32_t p_type, double p_number, const char *p_string, void *p_value)
+extern "C" OXT_BROWSER_DLLEXPORT_DEF
+bool OXTEmscriptenBrowserDictionarySet(OXTBrowserDictionaryRef p_dict, const char *p_key, uint32_t p_type, double p_number, const char *p_string, void *p_value)
 {
 	if (p_key == nil)
 		return false;
 
 	switch (p_type)
 	{
-		case kMCBrowserValueTypeBoolean:
-			return MCBrowserDictionarySetBoolean(p_dict, p_key, p_number != 0);
-		case kMCBrowserValueTypeInteger:
-			return MCBrowserDictionarySetInteger(p_dict, p_key, int32_t(p_number));
-		case kMCBrowserValueTypeDouble:
-			return MCBrowserDictionarySetDouble(p_dict, p_key, p_number);
-		case kMCBrowserValueTypeUTF8String:
-			return MCBrowserDictionarySetUTF8String(p_dict, p_key, p_string != nil ? p_string : "");
-		case kMCBrowserValueTypeList:
-			return MCBrowserDictionarySetList(p_dict, p_key, static_cast<MCBrowserListRef>(p_value));
-		case kMCBrowserValueTypeDictionary:
-			return MCBrowserDictionarySetDictionary(p_dict, p_key, static_cast<MCBrowserDictionaryRef>(p_value));
+		case kOXTBrowserValueTypeBoolean:
+			return OXTBrowserDictionarySetBoolean(p_dict, p_key, p_number != 0);
+		case kOXTBrowserValueTypeInteger:
+			return OXTBrowserDictionarySetInteger(p_dict, p_key, int32_t(p_number));
+		case kOXTBrowserValueTypeDouble:
+			return OXTBrowserDictionarySetDouble(p_dict, p_key, p_number);
+		case kOXTBrowserValueTypeUTF8String:
+			return OXTBrowserDictionarySetUTF8String(p_dict, p_key, p_string != nil ? p_string : "");
+		case kOXTBrowserValueTypeList:
+			return OXTBrowserDictionarySetList(p_dict, p_key, static_cast<OXTBrowserListRef>(p_value));
+		case kOXTBrowserValueTypeDictionary:
+			return OXTBrowserDictionarySetDictionary(p_dict, p_key, static_cast<OXTBrowserDictionaryRef>(p_value));
 		default:
 			return false;
 	}
@@ -468,12 +468,12 @@ bool MCEmscriptenBrowserDictionarySet(MCBrowserDictionaryRef p_dict, const char 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCEmscriptenBrowserFactory : public MCBrowserFactory
+class OXTEmscriptenBrowserFactory : public OXTBrowserFactory
 {
-	virtual bool CreateBrowser(void *p_display, void *p_parent_view, MCBrowser *&r_browser)
+	virtual bool CreateBrowser(void *p_display, void *p_parent_view, OXTBrowser *&r_browser)
 	{
-		MCEmscriptenBrowser *t_browser;
-		t_browser = new (nothrow) MCEmscriptenBrowser();
+		OXTEmscriptenBrowser *t_browser;
+		t_browser = new (nothrow) OXTEmscriptenBrowser();
 
 		if (t_browser == nil)
 			return false;
@@ -490,9 +490,9 @@ class MCEmscriptenBrowserFactory : public MCBrowserFactory
 	}
 };
 
-bool MCEmscriptenBrowserFactoryCreate(MCBrowserFactoryRef &r_factory)
+bool OXTEmscriptenBrowserFactoryCreate(OXTBrowserFactoryRef &r_factory)
 {
-	MCBrowserFactory *t_factory = new (nothrow) MCEmscriptenBrowserFactory();
+	OXTBrowserFactory *t_factory = new (nothrow) OXTEmscriptenBrowserFactory();
 
 	if (t_factory == nil)
 		return false;

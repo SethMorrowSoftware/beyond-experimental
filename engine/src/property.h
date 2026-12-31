@@ -19,7 +19,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 //
-// MCProperty class declarations
+// OXTProperty class declarations
 //
 #ifndef	PROPERTY_H
 #define	PROPERTY_H
@@ -27,50 +27,50 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "express.h"
 #include "exec-property.h"
 
-class MCChunk;
+class OXTChunk;
 
-struct MCPropertyTable
+struct OXTPropertyTable
 {
 	uindex_t size;
-	MCPropertyInfo *table;
+	OXTPropertyInfo *table;
 };
 
-class MCProperty : public MCExpression
+class OXTProperty : public OXTExpression
 {
 	Chunk_term tocount;
 	Chunk_term ptype;
 	Properties which;
-	MCAutoPointer<MCChunk> target;
+	OXTAutoPointer<OXTChunk> target;
 	Functions function;
-	MCAutoPointer<MCVarref> destvar;
+	OXTAutoPointer<OXTVarref> destvar;
 	Boolean effective;
-	MCNewAutoNameRef customprop;
-	MCAutoPointer<MCExpression> customindex;
+	OXTNewAutoNameRef customprop;
+	OXTAutoPointer<OXTExpression> customindex;
 public:
-	MCProperty();
-	virtual ~MCProperty();
-	virtual Parse_stat parse(MCScriptPoint &sp, Boolean the);
-	//virtual Exec_stat set(MCExecPoint &);
-	//virtual Exec_stat eval(MCExecPoint &);
-    virtual void eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value);
-    virtual void set(MCExecContext& ctxt, MCExecValue p_value);
-    MCObject *getobj(MCExecContext &ctxt);
+	OXTProperty();
+	virtual ~OXTProperty();
+	virtual Parse_stat parse(OXTScriptPoint &sp, Boolean the);
+	//virtual Exec_stat set(OXTExecPoint &);
+	//virtual Exec_stat eval(OXTExecPoint &);
+    virtual void eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value);
+    virtual void set(OXTExecContext& ctxt, OXTExecValue p_value);
+    OXTObject *getobj(OXTExecContext &ctxt);
     
-    const MCPropertyTable *getmodepropertytable(void) const { return &kModePropertyTable; }
+    const OXTPropertyTable *getmodepropertytable(void) const { return &kModePropertyTable; }
 
 private:
-    void eval_variable_ctxt(MCExecContext& ctxt, MCExecValue& r_value);
-    void eval_function_ctxt(MCExecContext& ctxt, MCExecValue& r_value);
-    void eval_global_property_ctxt(MCExecContext& ctxt, MCExecValue& r_value);
-    void eval_object_property_ctxt(MCExecContext& ctxt, MCExecValue& r_value);
-    void eval_count_ctxt(MCExecContext& ctxt, MCExecValue& r_value);
-    void set_variable(MCExecContext& ctxt, MCExecValue p_value);
-	void set_global_property(MCExecContext& ctxt, MCExecValue p_value);
-	void set_object_property(MCExecContext& ctxt, MCExecValue p_value);
+    void eval_variable_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value);
+    void eval_function_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value);
+    void eval_global_property_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value);
+    void eval_object_property_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value);
+    void eval_count_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value);
+    void set_variable(OXTExecContext& ctxt, OXTExecValue p_value);
+	void set_global_property(OXTExecContext& ctxt, OXTExecValue p_value);
+	void set_object_property(OXTExecContext& ctxt, OXTExecValue p_value);
 
-    bool resolveprop(MCExecContext& ctxt, Properties& r_which, MCNameRef& r_prop_name, MCNameRef& r_index_name);
+    bool resolveprop(OXTExecContext& ctxt, Properties& r_which, OXTNameRef& r_prop_name, OXTNameRef& r_index_name);
 
-    static MCPropertyInfo kModeProperties[];
-	static MCPropertyTable kModePropertyTable;
+    static OXTPropertyInfo kModeProperties[];
+	static OXTPropertyTable kModePropertyTable;
 };
 #endif

@@ -19,6 +19,6 @@
 
 #include "foundation.h"
 
-bool MCResourceResolvePath(MCStringRef p_resource_name, MCStringRef &r_resource_path);
+bool OXTResourceResolvePath(OXTStringRef p_resource_name, OXTStringRef &r_resource_path);
 
 #endif//__MODULE_RESOURCES_H__

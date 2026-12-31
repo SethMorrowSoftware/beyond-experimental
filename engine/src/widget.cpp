@@ -66,134 +66,134 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCCanvasPush(MCGContextRef gcontext, uintptr_t& r_cookie);
-void MCCanvasPop(uintptr_t p_cookie);
+void OXTCanvasPush(OXTGContextRef gcontext, uintptr_t& r_cookie);
+void OXTCanvasPop(uintptr_t p_cookie);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCWidget::MCWidget(void)
+OXTWidget::OXTWidget(void)
 {
     m_kind = nil;
     m_rep = nil;
     m_widget = nil;
 }
 
-MCWidget::MCWidget(const MCWidget& p_other) :
-  MCControl(p_other)
+OXTWidget::OXTWidget(const OXTWidget& p_other) :
+  OXTControl(p_other)
 {
     m_kind = nil;
     m_rep = nil;
     m_widget = nil;
 }
 
-MCWidget::~MCWidget(void)
+OXTWidget::~OXTWidget(void)
 {
-    MCValueRelease(m_widget);
-    MCValueRelease(m_kind);
-    MCValueRelease(m_rep);
+    OXTValueRelease(m_widget);
+    OXTValueRelease(m_kind);
+    OXTValueRelease(m_rep);
 }
 
-void MCWidget::bind(MCNameRef p_kind, MCValueRef p_rep)
+void OXTWidget::bind(OXTNameRef p_kind, OXTValueRef p_rep)
 {
     bool t_success;
     t_success = true;
     
     // Make sure we set the widget barrier callbacks - this should be done in
     // module init for 'extension' when we have such a mechanism.
-    MCScriptSetWidgetBarrierCallbacks(MCWidgetEnter, MCWidgetLeave);
+    OXTScriptSetWidgetBarrierCallbacks(OXTWidgetEnter, OXTWidgetLeave);
     
     // Create a new root widget.
     if (t_success)
-        t_success = MCWidgetCreateRoot(this, p_kind, m_widget);
+        t_success = OXTWidgetCreateRoot(this, p_kind, m_widget);
     
     // Load in a previously saved rep (if any)
     if (t_success && p_rep != nil)
-        t_success = MCWidgetOnLoad(m_widget, p_rep);
+        t_success = OXTWidgetOnLoad(m_widget, p_rep);
     
     // Make sure it is in sync with the current state of this object.
     if (t_success && opened != 0)
-        MCWidgetGetEventManager() -> event_open(this);
+        OXTWidgetGetEventManager() -> event_open(this);
     
     // We always record the kind.
-    m_kind = MCValueRetain(p_kind);
+    m_kind = OXTValueRetain(p_kind);
     
     // If we failed then store the rep and destroy the imp.
     if (!t_success)
     {
         // Make sure we swallow the error so that it doesn't affect
         // future execution.
-        MCAutoErrorRef t_error;
-        MCErrorCatch(&t_error);
+        OXTAutoErrorRef t_error;
+        OXTErrorCatch(&t_error);
         
-        MCValueRelease(m_widget);
+        OXTValueRelease(m_widget);
         m_widget = nil;
         
         if (p_rep != nil)
-            m_rep = MCValueRetain(p_rep);
+            m_rep = OXTValueRetain(p_rep);
 	}
 }
 
-Chunk_term MCWidget::gettype(void) const
+Chunk_term OXTWidget::gettype(void) const
 {
 	return CT_WIDGET;
 }
 
-const char *MCWidget::gettypestring(void)
+const char *OXTWidget::gettypestring(void)
 {
-	return MCwidgetstring;
+	return OXTwidgetstring;
 }
 
-bool MCWidget::visit_self(MCObjectVisitor* p_visitor)
+bool OXTWidget::visit_self(OXTObjectVisitor* p_visitor)
 {
     return p_visitor -> OnWidget(this);
 }
 
-void MCWidget::kfocus(void)
+void OXTWidget::kfocus(void)
 {
-	MCControl::kfocus();
+	OXTControl::kfocus();
 	if (getstate(CS_KFOCUSED))
         if (m_widget != nil)
-            MCWidgetGetEventManager()->event_kfocus(this);
+            OXTWidgetGetEventManager()->event_kfocus(this);
 }
 
-void MCWidget::kunfocus(void)
+void OXTWidget::kunfocus(void)
 {
 	if (getstate(CS_KFOCUSED))
         if (m_widget != nil)
-            MCWidgetGetEventManager()->event_kunfocus(this);
-	MCControl::kunfocus();
+            OXTWidgetGetEventManager()->event_kunfocus(this);
+	OXTControl::kunfocus();
 }
 
-Boolean MCWidget::kdown(MCStringRef p_key_string, KeySym p_key)
+Boolean OXTWidget::kdown(OXTStringRef p_key_string, KeySym p_key)
 {
     // Only send the key down event to the widget if in browse mode
     if (m_widget != nil && getstack() -> gettool(this) == T_BROWSE)
-        if (MCWidgetGetEventManager()->event_kdown(this, p_key_string, p_key))
+        if (OXTWidgetGetEventManager()->event_kdown(this, p_key_string, p_key))
             return True;
 
-	return MCControl::kdown(p_key_string, p_key);
+	return OXTControl::kdown(p_key_string, p_key);
 }
 
-Boolean MCWidget::kup(MCStringRef p_key_string, KeySym p_key)
+Boolean OXTWidget::kup(OXTStringRef p_key_string, KeySym p_key)
 {
     // Only send the key up event to the widget if in browse mode
     if (m_widget != nil && getstack() -> gettool(this) == T_BROWSE)
-        if (MCWidgetGetEventManager()->event_kup(this, p_key_string, p_key))
+        if (OXTWidgetGetEventManager()->event_kup(this, p_key_string, p_key))
             return True;
     
-    return MCControl::kup(p_key_string, p_key);
+    return OXTControl::kup(p_key_string, p_key);
 }
 
-Boolean MCWidget::mdown(uint2 p_which)
+Boolean OXTWidget::mdown(uint2 p_which)
 {
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mdown(p_which);
+		return OXTObject::mdown(p_which);
 
 	switch(getstack() -> gettool(this))
 	{
 	case T_BROWSE:
         if (m_widget != nil)
-            MCWidgetGetEventManager()->event_mdown(this, p_which);
+            OXTWidgetGetEventManager()->event_mdown(this, p_which);
 		break;
 
 	case T_POINTER:
@@ -203,27 +203,27 @@ Boolean MCWidget::mdown(uint2 p_which)
 		if (p_which == Button1)
 			start(True);
         else
-            message_with_args(MCM_mouse_down, p_which);
+            message_with_args(OXTM_mouse_down, p_which);
 		break;
 
 	default:
-        message_with_args(MCM_mouse_down, p_which);
+        message_with_args(OXTM_mouse_down, p_which);
 		break;	
 	}
 
 	return True;
 }
 
-Boolean MCWidget::mup(uint2 p_which, bool p_release)
+Boolean OXTWidget::mup(uint2 p_which, bool p_release)
 {
     if (state & CS_MENU_ATTACHED)
-		return MCObject::mup(p_which, p_release);
+		return OXTObject::mup(p_which, p_release);
 	
 	switch(getstack() -> gettool(this))
 	{
 	case T_BROWSE:
         if (m_widget != nil)
-            MCWidgetGetEventManager()->event_mup(this, p_which, p_release);
+            OXTWidgetGetEventManager()->event_mup(this, p_which, p_release);
 		break;
 
 	case T_POINTER:
@@ -242,7 +242,7 @@ Boolean MCWidget::mup(uint2 p_which, bool p_release)
 	return True;
 }
 
-Boolean MCWidget::mfocus(int2 p_x, int2 p_y)
+Boolean OXTWidget::mfocus(int2 p_x, int2 p_y)
 {
 	if (!(getflag(F_VISIBLE) || showinvisible()) ||
 		(getflag(F_DISABLED) && (getstack() -> gettool(this) == T_BROWSE)))
@@ -252,127 +252,127 @@ Boolean MCWidget::mfocus(int2 p_x, int2 p_y)
 #ifdef WIDGETS_HANDLE_DND
         false)
 #else
-        MCDragDropIsTarget())
+        OXTDragDropIsTarget())
 #endif
-		return MCControl::mfocus(p_x, p_y);
+		return OXTControl::mfocus(p_x, p_y);
 	
 	// Update the mouse loc.
 	mx = p_x;
 	my = p_y;
     
     if (m_widget != nil)
-        return MCWidgetGetEventManager()->event_mfocus(this, p_x, p_y);
+        return OXTWidgetGetEventManager()->event_mfocus(this, p_x, p_y);
     
     return False;
 }
 
-void MCWidget::munfocus(void)
+void OXTWidget::munfocus(void)
 {
 	if (getstack() -> gettool(this) != T_BROWSE ||
 #ifdef WIDGETS_HANDLE_DND
         false)
 #else
-        MCDragDropIsTarget())
+        OXTDragDropIsTarget())
 #endif
 	{
-		MCControl::munfocus();
+		OXTControl::munfocus();
 		return;
 	}
 	
     if (m_widget != nil)
-        MCWidgetGetEventManager()->event_munfocus(this);
+        OXTWidgetGetEventManager()->event_munfocus(this);
 }
 
-void MCWidget::mdrag(void)
+void OXTWidget::mdrag(void)
 {
 #ifdef WIDGETS_HANDLE_DND
     if (m_widget != nil)
-        MCWidgetGetEventManager()->event_mdrag(this);
+        OXTWidgetGetEventManager()->event_mdrag(this);
 #else
-	MCControl::mdrag();
+	OXTControl::mdrag();
 #endif
 }
 
-Boolean MCWidget::doubledown(uint2 p_which)
+Boolean OXTWidget::doubledown(uint2 p_which)
 {
     if (m_widget != nil)
-        return MCWidgetGetEventManager()->event_doubledown(this, p_which);
+        return OXTWidgetGetEventManager()->event_doubledown(this, p_which);
     return False;
 }
 
-Boolean MCWidget::doubleup(uint2 p_which)
+Boolean OXTWidget::doubleup(uint2 p_which)
 {
     if (m_widget != nil)
-        return MCWidgetGetEventManager()->event_doubleup(this, p_which);
+        return OXTWidgetGetEventManager()->event_doubleup(this, p_which);
     return False;
 }
 
-MCObject* MCWidget::hittest(int32_t x, int32_t y)
+OXTObject* OXTWidget::hittest(int32_t x, int32_t y)
 {
     if (!(flags & F_VISIBLE || showinvisible()) ||
         (flags & F_DISABLED && getstack()->gettool(this) == T_BROWSE))
         return nil;
     
     if (m_widget != nil)
-        return MCWidgetGetEventManager()->event_hittest(this, x, y);
+        return OXTWidgetGetEventManager()->event_hittest(this, x, y);
     return nil;
 }
 
-void MCWidget::timer(MCNameRef p_message, MCParameter *p_parameters)
+void OXTWidget::timer(OXTNameRef p_message, OXTParameter *p_parameters)
 {
-    if (p_message == MCM_internal)
+    if (p_message == OXTM_internal)
     {
         if (m_widget != nil)
-            MCWidgetGetEventManager()->event_timer(this, p_message, p_parameters);
+            OXTWidgetGetEventManager()->event_timer(this, p_message, p_parameters);
     }
     else
     {
-        MCControl::timer(p_message, p_parameters);
+        OXTControl::timer(p_message, p_parameters);
     }
 }
 
-void MCWidget::recompute(void)
+void OXTWidget::recompute(void)
 {
     if (m_widget != nil)
-        MCWidgetGetEventManager()->event_recompute(this);
+        OXTWidgetGetEventManager()->event_recompute(this);
 }
 
-void MCWidget::toolchanged(Tool p_new_tool)
+void OXTWidget::toolchanged(Tool p_new_tool)
 {
-	MCControl::toolchanged(p_new_tool);
+	OXTControl::toolchanged(p_new_tool);
 
 	if (m_widget != nil)
-		MCWidgetGetEventManager() -> event_toolchanged(this, p_new_tool);
+		OXTWidgetGetEventManager() -> event_toolchanged(this, p_new_tool);
 }
 
-void MCWidget::layerchanged()
+void OXTWidget::layerchanged()
 {
-	MCControl::layerchanged();
+	OXTControl::layerchanged();
 
 	if (m_widget != nil)
-		MCWidgetGetEventManager() -> event_layerchanged(this);
+		OXTWidgetGetEventManager() -> event_layerchanged(this);
 }
 
-void MCWidget::visibilitychanged(bool p_visible)
+void OXTWidget::visibilitychanged(bool p_visible)
 {
-	MCControl::visibilitychanged(p_visible);
+	OXTControl::visibilitychanged(p_visible);
 	
 	if (m_widget != nil)
-		MCWidgetGetEventManager() -> event_visibilitychanged(this, p_visible);
+		OXTWidgetGetEventManager() -> event_visibilitychanged(this, p_visible);
 }
 
-void MCWidget::geometrychanged(const MCRectangle &p_rect)
+void OXTWidget::geometrychanged(const OXTRectangle &p_rect)
 {
-	MCControl::geometrychanged(p_rect);
+	OXTControl::geometrychanged(p_rect);
 
 	if (m_widget != nil)
-		MCWidgetGetEventManager() -> event_setrect(this, p_rect);
+		OXTWidgetGetEventManager() -> event_setrect(this, p_rect);
 }
 
-Boolean MCWidget::del(bool p_check_flag)
+Boolean OXTWidget::del(bool p_check_flag)
 {
-    // MCControl::del will check deletable
-    if (!MCControl::del(p_check_flag))
+    // OXTControl::del will check deletable
+    if (!OXTControl::del(p_check_flag))
         return False;
 
     // Make sure we release the widget ref here. Otherwise its
@@ -380,24 +380,24 @@ Boolean MCWidget::del(bool p_check_flag)
     // are drained.
     if (m_widget != nil)
     {
-        MCValueRelease(m_widget);
+        OXTValueRelease(m_widget);
         m_widget = nil;
     }
     
     return True;
 }
 
-void MCWidget::undo(Ustruct *us)
+void OXTWidget::undo(Ustruct *us)
 {
-    MCControl::undo(us);
+    OXTControl::undo(us);
 
     if (us->type == UT_REPLACE)
     {
-        MCAutoValueRef t_rep;
+        OXTAutoValueRef t_rep;
         t_rep.Give(m_rep);
         m_rep = nullptr;
         
-        MCNewAutoNameRef t_kind;
+        OXTNewAutoNameRef t_kind;
         t_kind.Give(m_kind);
         m_kind = nullptr;
         
@@ -405,20 +405,20 @@ void MCWidget::undo(Ustruct *us)
     }
 }
 
-Boolean MCWidget::delforundo(bool p_check_flag)
+Boolean OXTWidget::delforundo(bool p_check_flag)
 {
-    MCAutoValueRef t_rep;
+    OXTAutoValueRef t_rep;
     // Make the widget generate a rep.
     if (m_rep == nullptr)
     {
         if (m_widget != nullptr)
         {
-            MCWidgetOnSave(m_widget, &t_rep);
+            OXTWidgetOnSave(m_widget, &t_rep);
         }
         
         if (!t_rep.IsSet())
         {
-            t_rep = kMCNull;
+            t_rep = kOXTNull;
         }
     }
     
@@ -434,38 +434,38 @@ Boolean MCWidget::delforundo(bool p_check_flag)
     return true;
 }
 
-void MCWidget::OnOpen()
+void OXTWidget::OnOpen()
 {
 	if (m_widget != nil)
-		MCWidgetGetEventManager() -> event_open(this);
+		OXTWidgetGetEventManager() -> event_open(this);
 	
-	MCControl::OnOpen();
+	OXTControl::OnOpen();
 }
 
-void MCWidget::OnClose()
+void OXTWidget::OnClose()
 {
-	MCControl::OnClose();
+	OXTControl::OnClose();
 	
 	if (m_widget != nil)
-		MCWidgetGetEventManager() -> event_close(this);
+		OXTWidgetGetEventManager() -> event_close(this);
 }
 
-Exec_stat MCWidget::handle(Handler_type p_type, MCNameRef p_method, MCParameter *p_parameters, MCObject *p_passing_object)
+Exec_stat OXTWidget::handle(Handler_type p_type, OXTNameRef p_method, OXTParameter *p_parameters, OXTObject *p_passing_object)
 {
-	return MCControl::handle(p_type, p_method, p_parameters, p_passing_object);
+	return OXTControl::handle(p_type, p_method, p_parameters, p_passing_object);
 }
 
-MCControl *MCWidget::clone(Boolean p_attach, Object_pos p_position, bool invisible)
+OXTControl *OXTWidget::clone(Boolean p_attach, Object_pos p_position, bool invisible)
 {
-	MCWidget *t_new_widget;
-	t_new_widget = new (nothrow) MCWidget(*this);
+	OXTWidget *t_new_widget;
+	t_new_widget = new (nothrow) OXTWidget(*this);
     
-    MCAutoValueRef t_rep;
+    OXTAutoValueRef t_rep;
     // AL-2015-09-08: [[ Bug 15897 ]] Ensure m_widget is not nil before fetching save state
     if (m_widget != nil)
-        MCWidgetOnSave(m_widget, &t_rep);
+        OXTWidgetOnSave(m_widget, &t_rep);
     if (*t_rep == nil)
-        t_rep = kMCNull;
+        t_rep = kOXTNull;
     
     t_new_widget -> bind(m_kind, *t_rep);
 
@@ -477,9 +477,9 @@ MCControl *MCWidget::clone(Boolean p_attach, Object_pos p_position, bool invisib
 	return t_new_widget;
 }
 
-void MCWidget::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p_sprite)
+void OXTWidget::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, bool p_sprite)
 {
-	MCRectangle dirty;
+	OXTRectangle dirty;
 	dirty = p_dirty;
 	
 	if (!p_isolated)
@@ -494,7 +494,7 @@ void MCWidget::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 			dc -> begin(true);
 		else
 		{
-			if (!dc -> begin_with_effects(m_bitmap_effects, MCU_reduce_rect(rect, -gettransient())))
+			if (!dc -> begin_with_effects(m_bitmap_effects, OXTU_reduce_rect(rect, -gettransient())))
 				return;
 			dirty = dc -> getclip();
 		}
@@ -504,9 +504,9 @@ void MCWidget::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
     {
         if (dc -> gettype() != CONTEXT_TYPE_PRINTER)
         {
-            MCGContextRef t_gcontext;
-            t_gcontext = ((MCGraphicsContext *)dc) -> getgcontextref();
-            MCWidgetGetEventManager()->event_paint(this, t_gcontext);
+            OXTGContextRef t_gcontext;
+            t_gcontext = ((OXTGraphicsContext *)dc) -> getgcontextref();
+            OXTWidgetGetEventManager()->event_paint(this, t_gcontext);
         }
         else
         {
@@ -514,58 +514,58 @@ void MCWidget::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
             t_success = true;
             
             // Create a raster to draw into.
-            MCGRaster t_raster;
-            t_raster . format = kMCGRasterFormat_ARGB;
+            OXTGRaster t_raster;
+            t_raster . format = kOXTGRasterFormat_ARGB;
             t_raster . width = dirty . width;
             t_raster . height = dirty . height;
             t_raster . stride = t_raster . width * sizeof(uint32_t);
             if (t_success)
-                t_success = MCMemoryAllocate(t_raster . height * t_raster . stride, t_raster . pixels);
+                t_success = OXTMemoryAllocate(t_raster . height * t_raster . stride, t_raster . pixels);
             
-            MCGContextRef t_gcontext;
+            OXTGContextRef t_gcontext;
             t_gcontext = nil;
             if (t_success)
             {
                 memset(t_raster . pixels, 0, t_raster . height * t_raster . stride);
-                t_success = MCGContextCreateWithRaster(t_raster, t_gcontext);
+                t_success = OXTGContextCreateWithRaster(t_raster, t_gcontext);
             }
             
-            MCGImageRef t_image;
+            OXTGImageRef t_image;
             t_image = nil;
             if (t_success)
             {
-                MCGContextTranslateCTM(t_gcontext, -dirty . x, -dirty . y);
+                OXTGContextTranslateCTM(t_gcontext, -dirty . x, -dirty . y);
                 
-                MCGContextSave(t_gcontext);
-                MCWidgetGetEventManager()->event_paint(this, t_gcontext);
-                MCGContextRestore(t_gcontext);
+                OXTGContextSave(t_gcontext);
+                OXTWidgetGetEventManager()->event_paint(this, t_gcontext);
+                OXTGContextRestore(t_gcontext);
                 
-                t_success = MCGImageCreateWithRasterAndRelease(t_raster, t_image);
+                t_success = OXTGImageCreateWithRasterAndRelease(t_raster, t_image);
                 if (t_success)
                     t_raster . pixels = NULL;
             }
             
             if (t_success)
             {
-                MCImageDescriptor t_descriptor;
-                memset(&t_descriptor, 0, sizeof(MCImageDescriptor));
+                OXTImageDescriptor t_descriptor;
+                memset(&t_descriptor, 0, sizeof(OXTImageDescriptor));
                 t_descriptor . image = t_image;
                 t_descriptor . x_scale = t_descriptor . y_scale = 1.0;
                 dc -> drawimage(t_descriptor, 0, 0, dirty . width, dirty . height, dirty . x, dirty . y);
             }
             
-            MCGContextRelease(t_gcontext);
-            MCGImageRelease(t_image);
-            MCMemoryDeallocate(t_raster . pixels);
+            OXTGContextRelease(t_gcontext);
+            OXTGImageRelease(t_image);
+            OXTMemoryDeallocate(t_raster . pixels);
         }
     }
     else
 	{
         setforeground(dc, DI_BACK, False);
-        dc->setbackground(MCscreen->getwhite());
+        dc->setbackground(OXTscreen->getwhite());
         dc->setfillstyle(FillOpaqueStippled, nil, 0, 0);
         dc->fillrect(dirty);
-        dc->setbackground(MCscreen->zero_pixel);
+        dc->setbackground(OXTscreen->zero_pixel);
         dc->setfillstyle(FillSolid, nil, 0, 0);
     }
     
@@ -575,37 +575,37 @@ void MCWidget::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 	}
 }
 
-Boolean MCWidget::maskrect(const MCRectangle& p_rect)
+Boolean OXTWidget::maskrect(const OXTRectangle& p_rect)
 {
 	if (!(getflag(F_VISIBLE) || showinvisible()))
 		return False;
 
-	MCRectangle drect = MCU_intersect_rect(p_rect, rect);
+	OXTRectangle drect = OXTU_intersect_rect(p_rect, rect);
 
 	return drect.width != 0 && drect.height != 0;
 }
 
-MCWidgetRef MCWidget::getwidget(void) const
+OXTWidgetRef OXTWidget::getwidget(void) const
 {
     return m_widget;
 }
 
-void MCWidget::SendError(void)
+void OXTWidget::SendError(void)
 {
-    MCExecContext ctxt(this, nil, nil);
-    MCExtensionCatchError(ctxt);
-    MCUncaughtErrorLeaves(this);
+    OXTExecContext ctxt(this, nil, nil);
+    OXTExtensionCatchError(ctxt);
+    OXTUncaughtErrorLeaves(this);
     senderror();
 }
 
-void MCWidget::CatchError(MCExecContext& ctxt)
+void OXTWidget::CatchError(OXTExecContext& ctxt)
 {
-    MCExtensionCatchError(ctxt);
+    OXTExtensionCatchError(ctxt);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCWidget::isInRunMode()
+bool OXTWidget::isInRunMode()
 {
     Tool t_tool = getstack() -> gettool(this);
     return t_tool == T_BROWSE || t_tool == T_HELP;
@@ -613,7 +613,7 @@ bool MCWidget::isInRunMode()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCWidget::SetFocused(bool p_setting)
+void OXTWidget::SetFocused(bool p_setting)
 {
     if (p_setting)
         focused = this;

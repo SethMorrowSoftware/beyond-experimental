@@ -31,21 +31,21 @@
 //  Platform Window Class Implementation
 //
 
-MCPlatformWindow::MCPlatformWindow(void)
+OXTPlatformWindow::OXTPlatformWindow(void)
 {
-    //MCLog("Create window %p", this);
+    //OXTLog("Create window %p", this);
 	
 	m_references = 1;
 	
 	m_attachments = nil;
 	m_attachment_count = 0;
 	
-	MCMemoryClear(&m_changes, sizeof(m_changes));
-	m_style = kMCPlatformWindowStyleDocument;
+	OXTMemoryClear(&m_changes, sizeof(m_changes));
+	m_style = kOXTPlatformWindowStyleDocument;
     // SN-2014-06-23: Title updated to StringRef
 	m_title = nil;
 	m_opacity = 1.0f;
-	m_content = MCRectangleMake(0, 0, 0, 0);
+	m_content = OXTRectangleMake(0, 0, 0, 0);
 	m_mask = nil;
 	m_cursor = nil;
 	m_has_title_widget = false;
@@ -63,7 +63,7 @@ MCPlatformWindow::MCPlatformWindow(void)
     // MW-2014-05-02: [[ Bug 12348 ]] Make sure we initialize this value appropriately.
     m_use_text_input = false;
     
-	/* UNCHECKED */ MCRegionCreate(m_dirty_region);
+	/* UNCHECKED */ OXTRegionCreate(m_dirty_region);
 	m_is_visible = false;
 	m_is_focused = false;
 	m_is_iconified = false;
@@ -72,59 +72,59 @@ MCPlatformWindow::MCPlatformWindow(void)
 	m_is_opaque = true;
     
     // MERG-2015-10-11: [[ DocumentFilename ]] documentFilename property
-    m_document_filename = MCValueRetain(kMCEmptyString);
+    m_document_filename = OXTValueRetain(kOXTEmptyString);
 }
 
-MCPlatformWindow::~MCPlatformWindow(void)
+OXTPlatformWindow::~OXTPlatformWindow(void)
 {
-    //MCLog("Destroy window %p", this);
+    //OXTLog("Destroy window %p", this);
 	
     if (m_cursor != nullptr)
     {
-        MCPlatformReleaseCursor(m_cursor);
+        OXTPlatformReleaseCursor(m_cursor);
     }
     
-	MCRegionDestroy(m_dirty_region);
+	OXTRegionDestroy(m_dirty_region);
 	
-	MCPlatformWindowMaskRelease(m_mask);
+	OXTPlatformWindowMaskRelease(m_mask);
     // SN-2014-06-23: Title updated to StringRef
-	MCValueRelease(m_title);
+	OXTValueRelease(m_title);
 	
     // MERG-2015-10-11: [[ DocumentFilename ]] documentFilename property
-    MCValueRelease(m_document_filename);
+    OXTValueRelease(m_document_filename);
     
 	free(m_attachments);
 }
 
-void MCPlatformWindow::Retain(void)
+void OXTPlatformWindow::Retain(void)
 {
 	m_references += 1;
 }
 
-void MCPlatformWindow::Release(void)
+void OXTPlatformWindow::Release(void)
 {
 	m_references -= 1;
 	if (m_references == 0)
 		delete this;
 }
 
-void MCPlatformWindow::Update(void)
+void OXTPlatformWindow::Update(void)
 {
 	// If the window is not visible, there is nothing to do.
 	if (!m_is_visible)
 		return;
 	
 	// If the window dirty region is empty, there is nothing to do.
-	if (MCRegionIsEmpty(m_dirty_region))
+	if (OXTRegionIsEmpty(m_dirty_region))
 		return;
 	
 	DoUpdate();
 
 	// Now that we have updated, make sure we empty the dirty region!
-	MCRegionSetEmpty(m_dirty_region);
+	OXTRegionSetEmpty(m_dirty_region);
 }
 
-void MCPlatformWindow::Invalidate(MCRegionRef p_region)
+void OXTPlatformWindow::Invalidate(OXTRegionRef p_region)
 {
 	// If the window is not visible, there is nothing to do.
 	if (!m_is_visible)
@@ -132,12 +132,12 @@ void MCPlatformWindow::Invalidate(MCRegionRef p_region)
     
 	// Union the dirty region.
     if (p_region == nil)
-        MCRegionIncludeRect(m_dirty_region, m_content);
+        OXTRegionIncludeRect(m_dirty_region, m_content);
     else
-        MCRegionAddRegion(m_dirty_region, p_region);
+        OXTRegionAddRegion(m_dirty_region, p_region);
 }
 
-void MCPlatformWindow::Show(void)
+void OXTPlatformWindow::Show(void)
 {
 	// If the window is already visible, do nothing.
 	if (m_is_visible)
@@ -154,7 +154,7 @@ void MCPlatformWindow::Show(void)
 	DoShow();
 }
 
-void MCPlatformWindow::ShowAsSheet(MCPlatformWindowRef p_parent)
+void OXTPlatformWindow::ShowAsSheet(OXTPlatformWindowRef p_parent)
 {
 	// If the window is already visible, do nothing.
 	if (m_is_visible)
@@ -163,12 +163,12 @@ void MCPlatformWindow::ShowAsSheet(MCPlatformWindowRef p_parent)
 	// If the parent isn't visible, or isn't a suitable parent then
 	// dispatch a close event.
 	if (!p_parent -> m_is_visible ||
-		(p_parent -> m_style != kMCPlatformWindowStyleDocument &&
-		 p_parent -> m_style != kMCPlatformWindowStyleDialog &&
-		 p_parent -> m_style != kMCPlatformWindowStylePalette &&
-		 p_parent -> m_style != kMCPlatformWindowStyleUtility))
+		(p_parent -> m_style != kOXTPlatformWindowStyleDocument &&
+		 p_parent -> m_style != kOXTPlatformWindowStyleDialog &&
+		 p_parent -> m_style != kOXTPlatformWindowStylePalette &&
+		 p_parent -> m_style != kOXTPlatformWindowStyleUtility))
 	{
-		MCPlatformCallbackSendWindowClose(this);
+		OXTPlatformCallbackSendWindowClose(this);
 		return;
 	}
 		
@@ -182,7 +182,7 @@ void MCPlatformWindow::ShowAsSheet(MCPlatformWindowRef p_parent)
 	DoShowAsSheet(p_parent);
 }
 
-void MCPlatformWindow::Hide(void)
+void OXTPlatformWindow::Hide(void)
 {
 	// Do nothing if the window is not visible.
 	if (!m_is_visible)
@@ -198,7 +198,7 @@ void MCPlatformWindow::Hide(void)
 	DoHide();
 }
 
-void MCPlatformWindow::Focus(void)
+void OXTPlatformWindow::Focus(void)
 {
 	// Do nothing if the window is not visible.
 	if (!m_is_visible)
@@ -215,7 +215,7 @@ void MCPlatformWindow::Focus(void)
 	m_is_focused = true;
 }
 
-void MCPlatformWindow::Raise(void)
+void OXTPlatformWindow::Raise(void)
 {
 	// Do nothing if the window is not visible.
 	if (!m_is_visible)
@@ -225,7 +225,7 @@ void MCPlatformWindow::Raise(void)
 	DoRaise();
 }
 
-void MCPlatformWindow::Iconify(void)
+void OXTPlatformWindow::Iconify(void)
 {
 	// Do nothing if the window is not visible.
 	if (!m_is_visible)
@@ -242,7 +242,7 @@ void MCPlatformWindow::Iconify(void)
 	m_is_iconified = true;
 }
 
-void MCPlatformWindow::Uniconify(void)
+void OXTPlatformWindow::Uniconify(void)
 {
 	// Do nothing if the window is not visible.
 	if (!m_is_visible)
@@ -259,12 +259,12 @@ void MCPlatformWindow::Uniconify(void)
 	m_is_iconified = false;
 }
 
-bool MCPlatformWindow::IsTextInputActive(void)
+bool OXTPlatformWindow::IsTextInputActive(void)
 {
 	return m_use_text_input;
 }
 
-void MCPlatformWindow::ConfigureTextInput(bool p_activate)
+void OXTPlatformWindow::ConfigureTextInput(bool p_activate)
 {
 	if (p_activate == m_use_text_input)
 		return;
@@ -274,7 +274,7 @@ void MCPlatformWindow::ConfigureTextInput(bool p_activate)
 	DoConfigureTextInput();
 }
 
-void MCPlatformWindow::ResetTextInput(void)
+void OXTPlatformWindow::ResetTextInput(void)
 {
 	if (!m_use_text_input)
 		return;
@@ -282,12 +282,12 @@ void MCPlatformWindow::ResetTextInput(void)
 	DoResetTextInput();
 }
 
-bool MCPlatformWindow::IsVisible(void)
+bool OXTPlatformWindow::IsVisible(void)
 {
 	return m_is_visible;
 }
 
-void MCPlatformWindow::SetProperty(MCPlatformWindowProperty p_property, MCPlatformPropertyType p_type, const void *p_value)
+void OXTPlatformWindow::SetProperty(OXTPlatformWindowProperty p_property, OXTPlatformPropertyType p_type, const void *p_value)
 {
 	// First see if a descendent wants to manage the property.
 	if (DoSetProperty(p_property, p_type, p_value))
@@ -296,113 +296,113 @@ void MCPlatformWindow::SetProperty(MCPlatformWindowProperty p_property, MCPlatfo
 	// Otherwise perform default handling for the known properties.
 	switch(p_property)
 	{
-		case kMCPlatformWindowPropertyStyle:
-			assert(p_type == kMCPlatformPropertyTypeWindowStyle);
-			m_style = *(MCPlatformWindowStyle *)p_value;
+		case kOXTPlatformWindowPropertyStyle:
+			assert(p_type == kOXTPlatformPropertyTypeWindowStyle);
+			m_style = *(OXTPlatformWindowStyle *)p_value;
 			m_changes . style_changed = true;
 			break;
-		case kMCPlatformWindowPropertyTitle:
-			assert(p_type == kMCPlatformPropertyTypeMCString);
+		case kOXTPlatformWindowPropertyTitle:
+			assert(p_type == kOXTPlatformPropertyTypeOXTString);
             // SN-2014-06-23: Title updated to StringRef
-            MCValueAssign(m_title, *(MCStringRef*)p_value);
+            OXTValueAssign(m_title, *(OXTStringRef*)p_value);
 			m_changes . title_changed = true;
 			break;
-		case kMCPlatformWindowPropertyOpacity:
-			assert(p_type == kMCPlatformPropertyTypeFloat);
+		case kOXTPlatformWindowPropertyOpacity:
+			assert(p_type == kOXTPlatformPropertyTypeFloat);
 			m_opacity = *(float *)p_value;
 			m_changes . opacity_changed = true;
 			break;
-		case kMCPlatformWindowPropertyMask:
-			assert(p_type == kMCPlatformPropertyTypeWindowMask);
+		case kOXTPlatformWindowPropertyMask:
+			assert(p_type == kOXTPlatformPropertyTypeWindowMask);
 			if (m_mask != nil)
-				MCPlatformWindowMaskRelease(m_mask);
-			m_mask = *(MCPlatformWindowMaskRef *)p_value;
+				OXTPlatformWindowMaskRelease(m_mask);
+			m_mask = *(OXTPlatformWindowMaskRef *)p_value;
 			if (m_mask != nil)
-				MCPlatformWindowMaskRetain(m_mask);
+				OXTPlatformWindowMaskRetain(m_mask);
 			m_changes . mask_changed = true;
 			break;
-		case kMCPlatformWindowPropertyIsOpaque:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyIsOpaque:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			m_is_opaque = *(bool *)p_value;
 			m_changes . is_opaque_changed = true;
 			break;
-		case kMCPlatformWindowPropertyContentRect:
-			assert(p_type == kMCPlatformPropertyTypeRectangle);
-			m_content = *(MCRectangle *)p_value;
+		case kOXTPlatformWindowPropertyContentRect:
+			assert(p_type == kOXTPlatformPropertyTypeRectangle);
+			m_content = *(OXTRectangle *)p_value;
 			m_changes . content_changed = true;
 			break;
         // MW-2014-06-11: [[ Bug 12593 ]] No need to be platform-specific as uses
         //   virtual method to compute.
-		case kMCPlatformWindowPropertyFrameRect:
-			assert(p_type == kMCPlatformPropertyTypeRectangle);
-			DoMapFrameRectToContentRect(*(MCRectangle *)p_value, m_content);
+		case kOXTPlatformWindowPropertyFrameRect:
+			assert(p_type == kOXTPlatformPropertyTypeRectangle);
+			DoMapFrameRectToContentRect(*(OXTRectangle *)p_value, m_content);
 			m_changes . content_changed = true;
 			break;
-		case kMCPlatformWindowPropertyHasTitleWidget:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyHasTitleWidget:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			m_has_title_widget = *(bool *)p_value;
 			m_changes . has_title_widget_changed = true;
 			break;
-		case kMCPlatformWindowPropertyHasCloseWidget:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyHasCloseWidget:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			m_has_close_widget = *(bool *)p_value;
 			m_changes . has_close_widget_changed = true;
 			break;
-		case kMCPlatformWindowPropertyHasCollapseWidget:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyHasCollapseWidget:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			m_has_collapse_widget = *(bool *)p_value;
 			m_changes . has_collapse_widget_changed = true;
 			break;
-		case kMCPlatformWindowPropertyHasZoomWidget:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyHasZoomWidget:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			m_has_zoom_widget = *(bool *)p_value;
 			m_changes . has_zoom_widget_changed = true;
 			break;
-		case kMCPlatformWindowPropertyHasSizeWidget:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyHasSizeWidget:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			m_has_size_widget = *(bool *)p_value;
 			m_changes . has_size_widget_changed = true;
 			break;
-		case kMCPlatformWindowPropertyHasShadow:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyHasShadow:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			m_has_shadow = *(bool *)p_value;
 			m_changes . has_shadow_changed = true;
 			break;
-		case kMCPlatformWindowPropertyHasModifiedMark:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyHasModifiedMark:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			m_has_modified_mark = *(bool *)p_value;
 			m_changes . has_modified_mark_changed = true;
 			break;
-		case kMCPlatformWindowPropertyUseLiveResizing:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyUseLiveResizing:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			m_use_live_resizing = *(bool *)p_value;
 			m_changes . use_live_resizing_changed = true;
 			break;
-		case kMCPlatformWindowPropertyCursor:
+		case kOXTPlatformWindowPropertyCursor:
 			if (m_cursor != nil)
-				MCPlatformReleaseCursor(m_cursor);
-			m_cursor = *(MCPlatformCursorRef *)p_value;
+				OXTPlatformReleaseCursor(m_cursor);
+			m_cursor = *(OXTPlatformCursorRef *)p_value;
 			if (m_cursor != nil)
-				MCPlatformRetainCursor(m_cursor);
+				OXTPlatformRetainCursor(m_cursor);
             
             // MW-2014-04-08: [[ Bug 12073 ]] Mark the cursor as changed.
             m_changes . cursor_changed = true;
 			break;
-		case kMCPlatformWindowPropertyHideOnSuspend:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyHideOnSuspend:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			m_hides_on_suspend = *(bool *)p_value;
 			m_changes . hides_on_suspend_changed = true;
 			break;
         // MERG-2014-06-02: [[ IgnoreMouseEvents ]] Handle ignoreMouseEvents.
-        case kMCPlatformWindowPropertyIgnoreMouseEvents:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+        case kOXTPlatformWindowPropertyIgnoreMouseEvents:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			m_ignore_mouse_events = *(bool *)p_value;
 			m_changes . ignore_mouse_events_changed = true;
 			break;
         // MERG-2015-10-11: [[ DocumentFilename ]] Handle document filename
-        case kMCPlatformWindowPropertyDocumentFilename:
-            assert(p_type == kMCPlatformPropertyTypeMCString);
-            MCValueAssign(m_document_filename, *(MCStringRef*)p_value);
+        case kOXTPlatformWindowPropertyDocumentFilename:
+            assert(p_type == kOXTPlatformPropertyTypeOXTString);
+            OXTValueAssign(m_document_filename, *(OXTStringRef*)p_value);
             m_changes . document_filename_changed = true;
             break;
 		default:
@@ -411,75 +411,75 @@ void MCPlatformWindow::SetProperty(MCPlatformWindowProperty p_property, MCPlatfo
 	}
 	
 	DoSynchronize();
-	MCMemoryClear(&m_changes, sizeof(m_changes));
+	OXTMemoryClear(&m_changes, sizeof(m_changes));
 }
 
-void MCPlatformWindow::GetProperty(MCPlatformWindowProperty p_property, MCPlatformPropertyType p_type, void *r_value)
+void OXTPlatformWindow::GetProperty(OXTPlatformWindowProperty p_property, OXTPlatformPropertyType p_type, void *r_value)
 {
 	if (DoGetProperty(p_property, p_type, r_value))
 		return;
 	
 	switch(p_property)
 	{
-		case kMCPlatformWindowPropertyTitle:
-			assert(p_type == kMCPlatformPropertyTypeMCString);
+		case kOXTPlatformWindowPropertyTitle:
+			assert(p_type == kOXTPlatformPropertyTypeOXTString);
             // SN-2014-06-23: Title updated to StringRef
-            *(MCStringRef*)r_value = MCValueRetain(m_title);
+            *(OXTStringRef*)r_value = OXTValueRetain(m_title);
 			break;
-		case kMCPlatformWindowPropertyStyle:
-			assert(p_type == kMCPlatformPropertyTypeWindowStyle);
-			*(MCPlatformWindowStyle *)r_value = m_style;
+		case kOXTPlatformWindowPropertyStyle:
+			assert(p_type == kOXTPlatformPropertyTypeWindowStyle);
+			*(OXTPlatformWindowStyle *)r_value = m_style;
 			break;
-		case kMCPlatformWindowPropertyOpacity:
-			assert(p_type == kMCPlatformPropertyTypeFloat);
+		case kOXTPlatformWindowPropertyOpacity:
+			assert(p_type == kOXTPlatformPropertyTypeFloat);
 			break;
-		case kMCPlatformWindowPropertyMask:
-			assert(p_type == kMCPlatformPropertyTypeWindowMask);
+		case kOXTPlatformWindowPropertyMask:
+			assert(p_type == kOXTPlatformPropertyTypeWindowMask);
 			break;
-		case kMCPlatformWindowPropertyIsOpaque:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyIsOpaque:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			*(bool *)r_value = m_is_opaque;
 			break;
-		case kMCPlatformWindowPropertyFrameRect:
-			assert(p_type == kMCPlatformPropertyTypeRectangle);
-            DoMapContentRectToFrameRect(m_content, *(MCRectangle *)r_value);
+		case kOXTPlatformWindowPropertyFrameRect:
+			assert(p_type == kOXTPlatformPropertyTypeRectangle);
+            DoMapContentRectToFrameRect(m_content, *(OXTRectangle *)r_value);
 			break;
-		case kMCPlatformWindowPropertyContentRect:
-			assert(p_type == kMCPlatformPropertyTypeRectangle);
-			*(MCRectangle *)r_value = m_content;
+		case kOXTPlatformWindowPropertyContentRect:
+			assert(p_type == kOXTPlatformPropertyTypeRectangle);
+			*(OXTRectangle *)r_value = m_content;
 			break;
-		case kMCPlatformWindowPropertyHasTitleWidget:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyHasTitleWidget:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			break;
-		case kMCPlatformWindowPropertyHasCloseWidget:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyHasCloseWidget:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			break;
-		case kMCPlatformWindowPropertyHasCollapseWidget:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyHasCollapseWidget:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			break;
-		case kMCPlatformWindowPropertyHasZoomWidget:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyHasZoomWidget:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			break;
-		case kMCPlatformWindowPropertyHasSizeWidget:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyHasSizeWidget:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
             *(bool *)r_value = m_has_size_widget;
 			break;
-		case kMCPlatformWindowPropertyHasShadow:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyHasShadow:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			break;
-		case kMCPlatformWindowPropertyHasModifiedMark:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyHasModifiedMark:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			break;
-		case kMCPlatformWindowPropertyUseLiveResizing:
-			assert(p_type == kMCPlatformPropertyTypeBool);
+		case kOXTPlatformWindowPropertyUseLiveResizing:
+			assert(p_type == kOXTPlatformPropertyTypeBool);
 			break;
-		case kMCPlatformWindowPropertyCursor:
-			*(MCPlatformCursorRef *)r_value = m_cursor;
+		case kOXTPlatformWindowPropertyCursor:
+			*(OXTPlatformCursorRef *)r_value = m_cursor;
 			break;
         // MERG-2015-10-11: [[ DocumentFilename ]] Handle document filename
-        case kMCPlatformWindowPropertyDocumentFilename:
-            assert(p_type == kMCPlatformPropertyTypeMCString);
-            *(MCStringRef*)r_value = MCValueRetain(m_document_filename);
+        case kOXTPlatformWindowPropertyDocumentFilename:
+            assert(p_type == kOXTPlatformPropertyTypeOXTString);
+            *(OXTStringRef*)r_value = OXTValueRetain(m_document_filename);
             break;
 		default:
 			assert(false);
@@ -489,13 +489,13 @@ void MCPlatformWindow::GetProperty(MCPlatformWindowProperty p_property, MCPlatfo
 
 //////////
 
-void MCPlatformWindow::MapPointFromScreenToWindow(MCPoint p_screen_point, MCPoint& r_window_point)
+void OXTPlatformWindow::MapPointFromScreenToWindow(OXTPoint p_screen_point, OXTPoint& r_window_point)
 {
 	r_window_point . x = p_screen_point . x - m_content . x;
 	r_window_point . y = p_screen_point . y - m_content . y;
 }
 
-void MCPlatformWindow::MapPointFromWindowToScreen(MCPoint p_window_point, MCPoint& r_screen_point)
+void OXTPlatformWindow::MapPointFromWindowToScreen(OXTPoint p_window_point, OXTPoint& r_screen_point)
 {
 	r_screen_point . x = p_window_point . x + m_content . x;
 	r_screen_point . y = p_window_point . y + m_content . y;
@@ -503,9 +503,9 @@ void MCPlatformWindow::MapPointFromWindowToScreen(MCPoint p_window_point, MCPoin
 
 //////////
 
-void MCPlatformWindow::AttachObject(void *p_object, MCPlatformWindowAttachmentCallback p_callback)
+void OXTPlatformWindow::AttachObject(void *p_object, OXTPlatformWindowAttachmentCallback p_callback)
 {
-	/* UNCHECKED */ MCMemoryResizeArray(m_attachment_count + 1, m_attachments, m_attachment_count);
+	/* UNCHECKED */ OXTMemoryResizeArray(m_attachment_count + 1, m_attachments, m_attachment_count);
 	m_attachments[m_attachment_count - 1] . object = p_object;
 	m_attachments[m_attachment_count - 1] . callback = p_callback;
 	
@@ -513,20 +513,20 @@ void MCPlatformWindow::AttachObject(void *p_object, MCPlatformWindowAttachmentCa
 		p_callback(p_object, true);
 }
 
-void MCPlatformWindow::DetachObject(void *p_object)
+void OXTPlatformWindow::DetachObject(void *p_object)
 {
 	for(uindex_t i = 0; i < m_attachment_count; i++)
 		if (m_attachments[i] . object == p_object)
 		{
 			if (m_is_realized)
 				m_attachments[i] . callback(m_attachments[i] . object, false);
-			MCMemoryMove(m_attachments + i, m_attachments + i + 1, (m_attachment_count - i - 1) * sizeof(m_attachments[0]));
+			OXTMemoryMove(m_attachments + i, m_attachments + i + 1, (m_attachment_count - i - 1) * sizeof(m_attachments[0]));
 			m_attachment_count -= 1;
 			return;
 		}
 }
 
-void MCPlatformWindow::RealizeAndNotify(void)
+void OXTPlatformWindow::RealizeAndNotify(void)
 {
     m_is_realized = true;
 	
@@ -538,95 +538,95 @@ void MCPlatformWindow::RealizeAndNotify(void)
 
 //////////
 
-void MCPlatformWindow::HandleCloseRequest(void)
+void OXTPlatformWindow::HandleCloseRequest(void)
 {
-	MCPlatformCallbackSendWindowCloseRequest(this);
+	OXTPlatformCallbackSendWindowCloseRequest(this);
 }
 
-void MCPlatformWindow::HandleRedraw(MCPlatformSurfaceRef p_surface, MCGRegionRef p_region)
+void OXTPlatformWindow::HandleRedraw(OXTPlatformSurfaceRef p_surface, OXTGRegionRef p_region)
 {
-	MCPlatformCallbackSendWindowRedraw(this, p_surface, p_region);
+	OXTPlatformCallbackSendWindowRedraw(this, p_surface, p_region);
 }
 
-void MCPlatformWindow::HandleReshape(MCRectangle p_new_content)
+void OXTPlatformWindow::HandleReshape(OXTRectangle p_new_content)
 {
 	// Update the content rect field and mark it as unchanged.
 	m_content = p_new_content;
 	m_changes . content_changed = false;
 	
 	// Dispatch the callback.
-	MCPlatformCallbackSendWindowReshape(this, m_content);
+	OXTPlatformCallbackSendWindowReshape(this, m_content);
 }
 
-void MCPlatformWindow::HandleIconify(void)
+void OXTPlatformWindow::HandleIconify(void)
 {
 	// Update the iconified state.
 	m_is_iconified = true;
 	
 	// Dispatch the callback.
-	MCPlatformCallbackSendWindowIconify(this);
+	OXTPlatformCallbackSendWindowIconify(this);
 }
 
-void MCPlatformWindow::HandleUniconify(void)
+void OXTPlatformWindow::HandleUniconify(void)
 {
 	// Update the iconified state.
 	m_is_iconified = false;
 	
 	// Dispatch the callback.
-	MCPlatformCallbackSendWindowUniconify(this);
+	OXTPlatformCallbackSendWindowUniconify(this);
 }
 
-void MCPlatformWindow::HandleFocus(void)
+void OXTPlatformWindow::HandleFocus(void)
 {
 	// Update the focused state.
 	m_is_focused = true;
 	
 	// Dispatch the callback.
-	MCPlatformCallbackSendWindowFocus(this);
+	OXTPlatformCallbackSendWindowFocus(this);
 }
 
-void MCPlatformWindow::HandleUnfocus(void)
+void OXTPlatformWindow::HandleUnfocus(void)
 {
 	// Update the focused state.
 	m_is_focused = false;
 	
 	// Dispatch the callback.
-	MCPlatformCallbackSendWindowUnfocus(this);
+	OXTPlatformCallbackSendWindowUnfocus(this);
 }
 
-void MCPlatformWindow::HandleKeyDown(MCPlatformKeyCode p_key_code, codepoint_t p_mapped_char, codepoint_t p_unmapped_char)
+void OXTPlatformWindow::HandleKeyDown(OXTPlatformKeyCode p_key_code, codepoint_t p_mapped_char, codepoint_t p_unmapped_char)
 {
-	MCPlatformCallbackSendKeyDown(this, p_key_code, p_mapped_char, p_unmapped_char);
+	OXTPlatformCallbackSendKeyDown(this, p_key_code, p_mapped_char, p_unmapped_char);
 }
 
-void MCPlatformWindow::HandleKeyUp(MCPlatformKeyCode p_key_code, codepoint_t p_mapped_char, codepoint_t p_unmapped_char)
+void OXTPlatformWindow::HandleKeyUp(OXTPlatformKeyCode p_key_code, codepoint_t p_mapped_char, codepoint_t p_unmapped_char)
 {
-	MCPlatformCallbackSendKeyUp(this, p_key_code, p_mapped_char, p_unmapped_char);
+	OXTPlatformCallbackSendKeyUp(this, p_key_code, p_mapped_char, p_unmapped_char);
 }
 
-void MCPlatformWindow::HandleModifierKey(MCPlatformKeyCode p_key_code, bool p_is_down)
+void OXTPlatformWindow::HandleModifierKey(OXTPlatformKeyCode p_key_code, bool p_is_down)
 {
-	MCPlatformCallbackSendModifierKey(this, p_key_code, p_is_down);
+	OXTPlatformCallbackSendModifierKey(this, p_key_code, p_is_down);
 }
 
-void MCPlatformWindow::HandleDragEnter(MCRawClipboard* p_dragboard, MCPlatformDragOperation& r_operation)
+void OXTPlatformWindow::HandleDragEnter(OXTRawClipboard* p_dragboard, OXTPlatformDragOperation& r_operation)
 {
-	MCPlatformCallbackSendDragEnter(this, p_dragboard, r_operation);
+	OXTPlatformCallbackSendDragEnter(this, p_dragboard, r_operation);
 }
 
-void MCPlatformWindow::HandleDragMove(MCPoint p_location, MCPlatformDragOperation& r_operation)
+void OXTPlatformWindow::HandleDragMove(OXTPoint p_location, OXTPlatformDragOperation& r_operation)
 {
-	MCPlatformCallbackSendDragMove(this, p_location, r_operation);
+	OXTPlatformCallbackSendDragMove(this, p_location, r_operation);
 }
 
-void MCPlatformWindow::HandleDragLeave(void)
+void OXTPlatformWindow::HandleDragLeave(void)
 {
-	MCPlatformCallbackSendDragLeave(this);
+	OXTPlatformCallbackSendDragLeave(this);
 }
 
-void MCPlatformWindow::HandleDragDrop(bool& r_accepted)
+void OXTPlatformWindow::HandleDragDrop(bool& r_accepted)
 {
-	MCPlatformCallbackSendDragDrop(this, r_accepted);
+	OXTPlatformCallbackSendDragDrop(this, r_accepted);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -634,24 +634,24 @@ void MCPlatformWindow::HandleDragDrop(bool& r_accepted)
 //  Platform Window Procedural Wrappers
 //
 
-extern void MCMacPlatformCreateWindow(MCPlatformWindowRef& r_window);
+extern void OXTMacPlatformCreateWindow(OXTPlatformWindowRef& r_window);
 
-void MCPlatformCreateWindow(MCPlatformWindowRef& r_window)
+void OXTPlatformCreateWindow(OXTPlatformWindowRef& r_window)
 {
-	MCMacPlatformCreateWindow(r_window);
+	OXTMacPlatformCreateWindow(r_window);
 }
 
-void MCPlatformRetainWindow(MCPlatformWindowRef p_window)
+void OXTPlatformRetainWindow(OXTPlatformWindowRef p_window)
 {
 	p_window -> Retain();
 }
 
-void MCPlatformReleaseWindow(MCPlatformWindowRef p_window)
+void OXTPlatformReleaseWindow(OXTPlatformWindowRef p_window)
 {
 	p_window -> Release();
 }
 
-void MCPlatformUpdateWindow(MCPlatformWindowRef p_window)
+void OXTPlatformUpdateWindow(OXTPlatformWindowRef p_window)
 {
 	p_window -> Update();
 }
@@ -659,7 +659,7 @@ void MCPlatformUpdateWindow(MCPlatformWindowRef p_window)
 
 #ifndef _MAC_DESKTOP
 // On non-Mac platforms, this is a no-op (Mac implementation is in platform-window-mac.mm)
-void MCPlatformFlushWindowPendingDraws(MCPlatformWindowRef p_window)
+void OXTPlatformFlushWindowPendingDraws(OXTPlatformWindowRef p_window)
 {
 	// No-op on platforms without async draws
 }
@@ -668,113 +668,113 @@ void MCPlatformFlushWindowPendingDraws(MCPlatformWindowRef p_window)
 #else /* OXT-TOM: Windows */
 
 #endif /* OXT-TOM */
-void MCPlatformInvalidateWindow(MCPlatformWindowRef p_window, MCRegionRef p_region)
+void OXTPlatformInvalidateWindow(OXTPlatformWindowRef p_window, OXTRegionRef p_region)
 {
 	p_window -> Invalidate(p_region);
 }
 
-void MCPlatformShowWindow(MCPlatformWindowRef p_window)
+void OXTPlatformShowWindow(OXTPlatformWindowRef p_window)
 {
 	p_window -> Show();
 }
 
-void MCPlatformShowWindowAsSheet(MCPlatformWindowRef p_window, MCPlatformWindowRef p_parent_window)
+void OXTPlatformShowWindowAsSheet(OXTPlatformWindowRef p_window, OXTPlatformWindowRef p_parent_window)
 {
 	p_window -> ShowAsSheet(p_parent_window);
 }
 
-void MCPlatformHideWindow(MCPlatformWindowRef p_window)
+void OXTPlatformHideWindow(OXTPlatformWindowRef p_window)
 {
 	p_window -> Hide();
 }
 
-void MCPlatformFocusWindow(MCPlatformWindowRef p_window)
+void OXTPlatformFocusWindow(OXTPlatformWindowRef p_window)
 {
 	p_window -> Focus();
 }
 
-void MCPlatformRaiseWindow(MCPlatformWindowRef p_window)
+void OXTPlatformRaiseWindow(OXTPlatformWindowRef p_window)
 {
 	p_window -> Raise();
 }
 
-void MCPlatformIconifyWindow(MCPlatformWindowRef p_window)
+void OXTPlatformIconifyWindow(OXTPlatformWindowRef p_window)
 {
 	p_window -> Iconify();
 }
 
-void MCPlatformUniconifyWindow(MCPlatformWindowRef p_window)
+void OXTPlatformUniconifyWindow(OXTPlatformWindowRef p_window)
 {
 	p_window -> Uniconify();
 }
 
-void MCPlatformConfigureTextInputInWindow(MCPlatformWindowRef p_window, bool p_activate)
+void OXTPlatformConfigureTextInputInWindow(OXTPlatformWindowRef p_window, bool p_activate)
 {
 	p_window -> ConfigureTextInput(p_activate);
 }
 
-void MCPlatformResetTextInputInWindow(MCPlatformWindowRef p_window)
+void OXTPlatformResetTextInputInWindow(OXTPlatformWindowRef p_window)
 {
 	p_window -> ResetTextInput();
 }
 
-bool MCPlatformIsWindowVisible(MCPlatformWindowRef p_window)
+bool OXTPlatformIsWindowVisible(OXTPlatformWindowRef p_window)
 {
 	return p_window -> IsVisible();
 }
 
 //////////
 
-void MCPlatformMapPointFromScreenToWindow(MCPlatformWindowRef p_window, MCPoint p_screen_point, MCPoint& r_window_point)
+void OXTPlatformMapPointFromScreenToWindow(OXTPlatformWindowRef p_window, OXTPoint p_screen_point, OXTPoint& r_window_point)
 {
 	p_window -> MapPointFromScreenToWindow(p_screen_point, r_window_point);
 }
 
-void MCPlatformMapPointFromWindowToScreen(MCPlatformWindowRef p_window, MCPoint p_window_point, MCPoint& r_screen_point)
+void OXTPlatformMapPointFromWindowToScreen(OXTPlatformWindowRef p_window, OXTPoint p_window_point, OXTPoint& r_screen_point)
 {
 	p_window -> MapPointFromWindowToScreen(p_window_point, r_screen_point);
 }
 
 //////////
 
-void MCPlatformSetWindowProperty(MCPlatformWindowRef p_window, MCPlatformWindowProperty p_property, MCPlatformPropertyType p_type, const void *p_value)
+void OXTPlatformSetWindowProperty(OXTPlatformWindowRef p_window, OXTPlatformWindowProperty p_property, OXTPlatformPropertyType p_type, const void *p_value)
 {
 	p_window -> SetProperty(p_property, p_type, p_value);
 }
 
-void MCPlatformGetWindowProperty(MCPlatformWindowRef p_window, MCPlatformWindowProperty p_property, MCPlatformPropertyType p_type, void *r_value)
+void OXTPlatformGetWindowProperty(OXTPlatformWindowRef p_window, OXTPlatformWindowProperty p_property, OXTPlatformPropertyType p_type, void *r_value)
 {
 	p_window -> GetProperty(p_property, p_type, r_value);
 }
 
-void MCPlatformSetWindowContentRect(MCPlatformWindowRef p_window, MCRectangle p_content_rect)
+void OXTPlatformSetWindowContentRect(OXTPlatformWindowRef p_window, OXTRectangle p_content_rect)
 {
-	p_window -> SetProperty(kMCPlatformWindowPropertyContentRect, kMCPlatformPropertyTypeRectangle, &p_content_rect);
+	p_window -> SetProperty(kOXTPlatformWindowPropertyContentRect, kOXTPlatformPropertyTypeRectangle, &p_content_rect);
 }
 
-void MCPlatformGetWindowContentRect(MCPlatformWindowRef p_window, MCRectangle& r_content_rect)
+void OXTPlatformGetWindowContentRect(OXTPlatformWindowRef p_window, OXTRectangle& r_content_rect)
 {
-	p_window -> GetProperty(kMCPlatformWindowPropertyContentRect, kMCPlatformPropertyTypeRectangle, &r_content_rect);
+	p_window -> GetProperty(kOXTPlatformWindowPropertyContentRect, kOXTPlatformPropertyTypeRectangle, &r_content_rect);
 }
 
-void MCPlatformSetWindowFrameRect(MCPlatformWindowRef p_window, MCRectangle p_frame_rect)
+void OXTPlatformSetWindowFrameRect(OXTPlatformWindowRef p_window, OXTRectangle p_frame_rect)
 {
-	p_window -> SetProperty(kMCPlatformWindowPropertyFrameRect, kMCPlatformPropertyTypeRectangle, &p_frame_rect);
+	p_window -> SetProperty(kOXTPlatformWindowPropertyFrameRect, kOXTPlatformPropertyTypeRectangle, &p_frame_rect);
 }
 
-void MCPlatformGetWindowFrameRect(MCPlatformWindowRef p_window, MCRectangle& r_frame_rect)
+void OXTPlatformGetWindowFrameRect(OXTPlatformWindowRef p_window, OXTRectangle& r_frame_rect)
 {
-	p_window -> GetProperty(kMCPlatformWindowPropertyFrameRect, kMCPlatformPropertyTypeRectangle, &r_frame_rect);
+	p_window -> GetProperty(kOXTPlatformWindowPropertyFrameRect, kOXTPlatformPropertyTypeRectangle, &r_frame_rect);
 }
 
-void MCPlatformSetWindowBoolProperty(MCPlatformWindowRef p_window, MCPlatformWindowProperty p_property, bool p_value)
+void OXTPlatformSetWindowBoolProperty(OXTPlatformWindowRef p_window, OXTPlatformWindowProperty p_property, bool p_value)
 {
-	p_window -> SetProperty(p_property, kMCPlatformPropertyTypeBool, &p_value);
+	p_window -> SetProperty(p_property, kOXTPlatformPropertyTypeBool, &p_value);
 }
 
-void MCPlatformSetWindowFloatProperty(MCPlatformWindowRef p_window, MCPlatformWindowProperty p_property, float p_value)
+void OXTPlatformSetWindowFloatProperty(OXTPlatformWindowRef p_window, OXTPlatformWindowProperty p_property, float p_value)
 {
-	p_window -> SetProperty(p_property, kMCPlatformPropertyTypeFloat, &p_value);
+	p_window -> SetProperty(p_property, kOXTPlatformPropertyTypeFloat, &p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -45,37 +45,37 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // What toLower, toUpper and what is sorted or compared as "international" go by
-static MCLocaleRef s_locale = nil;
+static OXTLocaleRef s_locale = nil;
 
-bool MCStringsInitialize(void)
+bool OXTStringsInitialize(void)
 {
-	s_locale = MCS_getsystemlocale();
+	s_locale = OXTS_getsystemlocale();
 	return s_locale != nil;
 }
 
-void MCStringsFinalize(void)
+void OXTStringsFinalize(void)
 {
 	if (s_locale != nil)
-		MCLocaleRelease(s_locale);
+		OXTLocaleRelease(s_locale);
 	s_locale = nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStringRef*&r_strings, uindex_t& r_count)
+bool OXTStringsSplit(OXTStringRef p_string, codepoint_t p_separator, OXTStringRef*&r_strings, uindex_t& r_count)
 {
 	uindex_t t_current = 0;
 	uindex_t t_found = 0;
     
-	MCAutoStringRefArray t_strings;
+	OXTAutoStringRefArray t_strings;
     
 	uindex_t t_count = 0;
     
-	while (MCStringFirstIndexOfChar(p_string, p_separator, t_current, kMCStringOptionCompareExact, t_found))
+	while (OXTStringFirstIndexOfChar(p_string, p_separator, t_current, kOXTStringOptionCompareExact, t_found))
 	{
 		if (!t_strings.Extend(t_count + 1))
 			return false;
-		if (!MCStringCopySubstring(p_string, MCRangeMakeMinMax(t_current, t_found), t_strings[t_count++]))
+		if (!OXTStringCopySubstring(p_string, OXTRangeMakeMinMax(t_current, t_found), t_strings[t_count++]))
 			return false;
         
 		t_current = t_found + 1;
@@ -83,35 +83,35 @@ bool MCStringsSplit(MCStringRef p_string, codepoint_t p_separator, MCStringRef*&
     
 	if (!t_strings.Extend(t_count + 1))
 		return false;
-	if (!MCStringCopySubstring(p_string, MCRangeMakeMinMax(t_current, MCStringGetLength(p_string)), t_strings[t_count++]))
+	if (!OXTStringCopySubstring(p_string, OXTRangeMakeMinMax(t_current, OXTStringGetLength(p_string)), t_strings[t_count++]))
 		return false;
     
 	t_strings.Take(r_strings, r_count);
 	return true;
 }
 
-bool MCStringsSplit(MCStringRef p_string, MCStringRef p_separator, MCStringRef*&r_strings, uindex_t& r_count)
+bool OXTStringsSplit(OXTStringRef p_string, OXTStringRef p_separator, OXTStringRef*&r_strings, uindex_t& r_count)
 {
 	uindex_t t_current = 0;
 	uindex_t t_found = 0;
 
-	MCAutoStringRefArray t_strings;
+	OXTAutoStringRefArray t_strings;
 
 	uindex_t t_count = 0;
 
-	while (MCStringFirstIndexOf(p_string, p_separator, t_current, kMCStringOptionCompareExact, t_found))
+	while (OXTStringFirstIndexOf(p_string, p_separator, t_current, kOXTStringOptionCompareExact, t_found))
 	{
 		if (!t_strings.Extend(t_count + 1))
 			return false;
-		if (!MCStringCopySubstring(p_string, MCRangeMakeMinMax(t_current, t_found), t_strings[t_count++]))
+		if (!OXTStringCopySubstring(p_string, OXTRangeMakeMinMax(t_current, t_found), t_strings[t_count++]))
 			return false;
 
-		t_current = t_found + MCStringGetLength(p_separator);
+		t_current = t_found + OXTStringGetLength(p_separator);
 	}
 
 	if (!t_strings.Extend(t_count + 1))
 		return false;
-	if (!MCStringCopySubstring(p_string, MCRangeMakeMinMax(t_current, MCStringGetLength(p_string)), t_strings[t_count++]))
+	if (!OXTStringCopySubstring(p_string, OXTRangeMakeMinMax(t_current, OXTStringGetLength(p_string)), t_strings[t_count++]))
 		return false;
 
 	t_strings.Take(r_strings, r_count);
@@ -120,26 +120,26 @@ bool MCStringsSplit(MCStringRef p_string, MCStringRef p_separator, MCStringRef*&
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStringsEvalToLower(MCExecContext& ctxt, MCStringRef p_string, MCStringRef& r_lower)
+void OXTStringsEvalToLower(OXTExecContext& ctxt, OXTStringRef p_string, OXTStringRef& r_lower)
 {
-	MCStringRef t_string = nil;
-	if (!MCStringMutableCopy(p_string, t_string) ||
-		!MCStringLowercase(t_string, s_locale) ||
-		!MCStringCopyAndRelease(t_string, r_lower))
+	OXTStringRef t_string = nil;
+	if (!OXTStringMutableCopy(p_string, t_string) ||
+		!OXTStringLowercase(t_string, s_locale) ||
+		!OXTStringCopyAndRelease(t_string, r_lower))
 	{
-		MCValueRelease(t_string);
+		OXTValueRelease(t_string);
 		ctxt.Throw();
 	}
 }
 
-void MCStringsEvalToUpper(MCExecContext& ctxt, MCStringRef p_string, MCStringRef& r_upper)
+void OXTStringsEvalToUpper(OXTExecContext& ctxt, OXTStringRef p_string, OXTStringRef& r_upper)
 {
-	MCStringRef t_string = nil;
-	if (!MCStringMutableCopy(p_string, t_string) ||
-		!MCStringUppercase(t_string, s_locale) ||
-		!MCStringCopyAndRelease(t_string, r_upper))
+	OXTStringRef t_string = nil;
+	if (!OXTStringMutableCopy(p_string, t_string) ||
+		!OXTStringUppercase(t_string, s_locale) ||
+		!OXTStringCopyAndRelease(t_string, r_upper))
 	{
-		MCValueRelease(t_string);
+		OXTValueRelease(t_string);
 		ctxt.Throw();
 	}
 }
@@ -147,7 +147,7 @@ void MCStringsEvalToUpper(MCExecContext& ctxt, MCStringRef p_string, MCStringRef
 ////////////////////////////////////////////////////////////////////////////////
 
 // OXT-Beyond: HyperCard's characters. In a stack whose hyperTalkCompatible
-//   is true (MCExecContext::IsHyperTalkCompatible), numToChar and charToNum
+//   is true (OXTExecContext::IsHyperTalkCompatible), numToChar and charToNum
 //   number the characters as HyperCard did, by the Mac's character set
 //   (MacRoman) on every platform, where otherwise they use the platform's,
 //   which is MacRoman only on the Mac: numToChar(165) is a bullet there, as
@@ -157,31 +157,31 @@ void MCStringsEvalToUpper(MCExecContext& ctxt, MCStringRef p_string, MCStringRef
 //   (10): the two change places, so numToChar(13) is the return and
 //   numToChar(10) a carriage return, which this engine does not read as
 //   the end of a line, as HyperCard did not read a linefeed so
-static unichar_t MCStringsHyperTalkCharOfNum(uinteger_t p_number)
+static unichar_t OXTStringsHyperTalkCharOfNum(uinteger_t p_number)
 {
     if (p_number == 13)
         return '\n';
     if (p_number == 10)
         return '\r';
-    return (unichar_t)MCUnicodeMapFromNative_MacRoman((char_t)p_number);
+    return (unichar_t)OXTUnicodeMapFromNative_MacRoman((char_t)p_number);
 }
 
 // The number of p_char in HyperCard's characters (above); one MacRoman
 //   does not have is a question mark, as one the platform's characters
 //   do not have is in other stacks
-static uinteger_t MCStringsHyperTalkNumOfChar(unichar_t p_char)
+static uinteger_t OXTStringsHyperTalkNumOfChar(unichar_t p_char)
 {
     if (p_char == '\n')
         return 13;
     if (p_char == '\r')
         return 10;
     char_t t_number;
-    if (MCUnicodeMapToNative_MacRoman(&p_char, 1, t_number))
+    if (OXTUnicodeMapToNative_MacRoman(&p_char, 1, t_number))
         return t_number;
     return '?';
 }
 
-void MCStringsEvalNumToChar(MCExecContext &ctxt, uinteger_t p_codepoint, MCValueRef& r_character)
+void OXTStringsEvalNumToChar(OXTExecContext &ctxt, uinteger_t p_codepoint, OXTValueRef& r_character)
 {
     // Choose the correct type based on the Unicode setting of the context
     if (ctxt.GetUseUnicode())
@@ -191,45 +191,45 @@ void MCStringsEvalNumToChar(MCExecContext &ctxt, uinteger_t p_codepoint, MCValue
         t_val = p_codepoint;
         
         // To maintain backwards compatibility, this needs to return a dataref
-        MCAutoDataRef t_data;
-        /* UNCHECKED */ MCDataCreateWithBytes((byte_t*)&t_val, 2, &t_data);
-        r_character = MCValueRetain(*t_data);
+        OXTAutoDataRef t_data;
+        /* UNCHECKED */ OXTDataCreateWithBytes((byte_t*)&t_val, 2, &t_data);
+        r_character = OXTValueRetain(*t_data);
     }
     // OXT-Beyond: HyperCard's characters in a HyperCard stack (above)
     else if (ctxt.IsHyperTalkCompatible())
     {
         unichar_t t_char;
-        t_char = MCStringsHyperTalkCharOfNum(p_codepoint % 256);
-        if (!MCStringCreateWithChars(&t_char, 1, (MCStringRef&)r_character))
+        t_char = OXTStringsHyperTalkCharOfNum(p_codepoint % 256);
+        if (!OXTStringCreateWithChars(&t_char, 1, (OXTStringRef&)r_character))
             ctxt . Throw();
     }
     else
         // AL-2014-03-26: [[ Bug 11996 ]] For backwards compatibility, we must
         //  use codepoint % 256 here.
-        MCStringsEvalNumToNativeChar(ctxt, p_codepoint % 256, (MCStringRef&)r_character);
+        OXTStringsEvalNumToNativeChar(ctxt, p_codepoint % 256, (OXTStringRef&)r_character);
 }
 
-void MCStringsEvalNumToNativeChar(MCExecContext& ctxt, uinteger_t p_codepoint, MCStringRef& r_character)
+void OXTStringsEvalNumToNativeChar(OXTExecContext& ctxt, uinteger_t p_codepoint, OXTStringRef& r_character)
 {
     // Is the supplied codepoint valid for a native char?
     if (p_codepoint < 256)
     {
         char_t t_char;
         t_char = p_codepoint;
-        if (MCStringCreateWithNativeChars(&t_char, 1, r_character))
+        if (OXTStringCreateWithNativeChars(&t_char, 1, r_character))
             return;
     }
     else
     {
         // Invalid character number
-        if (MCStringCreateWithNativeChars((char_t*)"?", 1, r_character))
+        if (OXTStringCreateWithNativeChars((char_t*)"?", 1, r_character))
             return;
     }
 
 	ctxt . Throw();
 }
 
-void MCStringsEvalNumToUnicodeChar(MCExecContext &ctxt, uinteger_t p_codepoint, MCStringRef& r_character)
+void OXTStringsEvalNumToUnicodeChar(OXTExecContext &ctxt, uinteger_t p_codepoint, OXTStringRef& r_character)
 {
     // Check that the codepoint is within the encodable range for UTF-16 (values
     // outside this range may be representable in other encodings but are not
@@ -254,14 +254,14 @@ void MCStringsEvalNumToUnicodeChar(MCExecContext &ctxt, uinteger_t p_codepoint, 
         
         // Turn this into a string
         unichar_t t_string[2] = { t_lead, t_trail };
-        if (MCStringCreateWithChars(t_string, 2, r_character))
+        if (OXTStringCreateWithChars(t_string, 2, r_character))
             return;
     }
     else
     {
         // No special encoding is required
         unichar_t t_char = p_codepoint;
-        if (MCStringCreateWithChars(&t_char, 1, r_character))
+        if (OXTStringCreateWithChars(&t_char, 1, r_character))
             return;
     }
     
@@ -269,81 +269,81 @@ void MCStringsEvalNumToUnicodeChar(MCExecContext &ctxt, uinteger_t p_codepoint, 
     ctxt . Throw();
 }
 
-void MCStringsEvalCharToNum(MCExecContext& ctxt, MCValueRef p_character, MCValueRef& r_codepoint)
+void OXTStringsEvalCharToNum(OXTExecContext& ctxt, OXTValueRef p_character, OXTValueRef& r_codepoint)
 {
     // OXT-Beyond: HyperCard's characters in a HyperCard stack (above): the
     //   number of the first character. Bytes (data) keep their numbers
     if (!ctxt.GetUseUnicode() && ctxt.IsHyperTalkCompatible()
-        && MCValueGetTypeCode(p_character) != kMCValueTypeCodeData)
+        && OXTValueGetTypeCode(p_character) != kOXTValueTypeCodeData)
     {
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         if (!ctxt.ConvertToString(p_character, &t_string))
         {
             ctxt . Throw();
             return;
         }
-        if (MCStringIsEmpty(*t_string))
-            r_codepoint = MCValueRetain(kMCEmptyString);
+        if (OXTStringIsEmpty(*t_string))
+            r_codepoint = OXTValueRetain(kOXTEmptyString);
         else
-            /* UNCHECKED */ MCNumberCreateWithUnsignedInteger(MCStringsHyperTalkNumOfChar(MCStringGetCharAtIndex(*t_string, 0)), (MCNumberRef&)r_codepoint);
+            /* UNCHECKED */ OXTNumberCreateWithUnsignedInteger(OXTStringsHyperTalkNumOfChar(OXTStringGetCharAtIndex(*t_string, 0)), (OXTNumberRef&)r_codepoint);
         return;
     }
 
 	// This function has to be backwards compatible and do the broken stuff...
-    MCAutoDataRef t_data;
+    OXTAutoDataRef t_data;
     ctxt.ConvertToData(p_character, &t_data);
     // In case of empty string as input, the result must be empty
-    if (MCDataIsEmpty(*t_data))
+    if (OXTDataIsEmpty(*t_data))
     {
-        r_codepoint = MCValueRetain(kMCEmptyString);
+        r_codepoint = OXTValueRetain(kOXTEmptyString);
         return;
     }
     else if (ctxt.GetUseUnicode())
     {
-        if (MCDataGetLength(*t_data) >= 2)
+        if (OXTDataGetLength(*t_data) >= 2)
         {
             const uint16_t *t_val;
-            t_val = (const uint16_t*)MCDataGetBytePtr(*t_data);
-            /* UNCHECKED */ MCNumberCreateWithUnsignedInteger(*t_val, (MCNumberRef&)r_codepoint);
+            t_val = (const uint16_t*)OXTDataGetBytePtr(*t_data);
+            /* UNCHECKED */ OXTNumberCreateWithUnsignedInteger(*t_val, (OXTNumberRef&)r_codepoint);
             return;
         }
     }
     else
     {
-        /* UNCHECKED */ MCNumberCreateWithUnsignedInteger(MCDataGetByteAtIndex(*t_data, 0), (MCNumberRef&)r_codepoint);
+        /* UNCHECKED */ OXTNumberCreateWithUnsignedInteger(OXTDataGetByteAtIndex(*t_data, 0), (OXTNumberRef&)r_codepoint);
         return;
     }
     
-    /* UNCHECKED */ MCNumberCreateWithUnsignedInteger(~0, (MCNumberRef&)r_codepoint);
+    /* UNCHECKED */ OXTNumberCreateWithUnsignedInteger(~0, (OXTNumberRef&)r_codepoint);
 }
 
-void MCStringsEvalNativeCharToNum(MCExecContext& ctxt, MCStringRef p_character, uinteger_t& r_codepoint)
+void OXTStringsEvalNativeCharToNum(OXTExecContext& ctxt, OXTStringRef p_character, uinteger_t& r_codepoint)
 {
     // An empty string must return 0
-    if (MCStringIsEmpty(p_character))
+    if (OXTStringIsEmpty(p_character))
     {
         r_codepoint = 0;
         return;
     }
     // Otherwise, only accept strings containing a single character
-    if (MCStringGetLength(p_character) == 1)
+    if (OXTStringGetLength(p_character) == 1)
     {
-        r_codepoint = MCStringGetNativeCharAtIndex(p_character, 0);
+        r_codepoint = OXTStringGetNativeCharAtIndex(p_character, 0);
         return;
     }
     
     ctxt.Throw();
 }
 
-void MCStringsEvalUnicodeCharToNum(MCExecContext& ctxt, MCStringRef p_character, uinteger_t& r_codepoint)
+void OXTStringsEvalUnicodeCharToNum(OXTExecContext& ctxt, OXTStringRef p_character, uinteger_t& r_codepoint)
 {
     // If the string has two characters, it must consist of surrogates
-    if (MCStringGetLength(p_character) == 2)
+    if (OXTStringGetLength(p_character) == 2)
     {
         // Check for a valid surrogate pair
         unichar_t t_lead, t_trail;
-        t_lead = MCStringGetCharAtIndex(p_character, 0);
-        t_trail = MCStringGetCharAtIndex(p_character, 1);
+        t_lead = OXTStringGetCharAtIndex(p_character, 0);
+        t_trail = OXTStringGetCharAtIndex(p_character, 1);
         if (0xD800 <= t_lead && t_lead <= 0xDBFF && 0xDC00 <= t_trail && t_trail <= 0xDFFF)
         {
             // Valid surrogate pair
@@ -351,13 +351,13 @@ void MCStringsEvalUnicodeCharToNum(MCExecContext& ctxt, MCStringRef p_character,
             return;
         }
     }
-    else if (MCStringGetLength(p_character) == 1)
+    else if (OXTStringGetLength(p_character) == 1)
     {
         // Just take the value in the string
-        r_codepoint = MCStringGetCodepointAtIndex(p_character, 0);
+        r_codepoint = OXTStringGetCodepointAtIndex(p_character, 0);
         return;
     }
-    else if (MCStringIsEmpty(p_character))
+    else if (OXTStringIsEmpty(p_character))
     {
         // Empty string must return 0
         r_codepoint = 0;
@@ -368,26 +368,26 @@ void MCStringsEvalUnicodeCharToNum(MCExecContext& ctxt, MCStringRef p_character,
 }
 
 // AL-2014-10-21: [[ Bug 13740 ]] numToByte should return a DataRef
-void MCStringsEvalNumToByte(MCExecContext& ctxt, integer_t p_byte, MCDataRef& r_byte)
+void OXTStringsEvalNumToByte(OXTExecContext& ctxt, integer_t p_byte, OXTDataRef& r_byte)
 {
 	byte_t t_byte_as_char;
 	t_byte_as_char = (byte_t)p_byte;
-	if (MCDataCreateWithBytes(&t_byte_as_char, 1, r_byte))
+	if (OXTDataCreateWithBytes(&t_byte_as_char, 1, r_byte))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCStringsEvalByteToNum(MCExecContext& ctxt, MCStringRef p_byte, integer_t& r_codepoint)
+void OXTStringsEvalByteToNum(OXTExecContext& ctxt, OXTStringRef p_byte, integer_t& r_codepoint)
 {
-    if (MCStringIsEmpty(p_byte))
+    if (OXTStringIsEmpty(p_byte))
     {
         r_codepoint = 0;
         return;
     }
-    else if (MCStringGetLength(p_byte) == 1)
+    else if (OXTStringGetLength(p_byte) == 1)
 	{
-		r_codepoint = MCStringGetNativeCharAtIndex(p_byte, 0);
+		r_codepoint = OXTStringGetNativeCharAtIndex(p_byte, 0);
 		return;
 	}
 
@@ -396,40 +396,40 @@ void MCStringsEvalByteToNum(MCExecContext& ctxt, MCStringRef p_byte, integer_t& 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCStringEncodingName
+struct OXTStringEncodingName
 {
     const char *m_name;
-    MCStringEncoding m_encoding;
+    OXTStringEncoding m_encoding;
 };
 
 // These names must match the formatting of character encoding names as output
 // by the algorithm described in section 1.4 of the Unicode Consortium TR22.
-static MCStringEncodingName MCStringEncodingNames[] =
+static OXTStringEncodingName OXTStringEncodingNames[] =
 {
-    {"ascii", kMCStringEncodingASCII},
-    {"iso88591", kMCStringEncodingISO8859_1},
-    {"macroman", kMCStringEncodingMacRoman},
-    {"native", kMCStringEncodingNative},
-    {"utf16", kMCStringEncodingUTF16},
-    {"utf16be", kMCStringEncodingUTF16BE},
-    {"utf16le", kMCStringEncodingUTF16LE},
-    {"utf32", kMCStringEncodingUTF32},
-    {"utf32be", kMCStringEncodingUTF32BE},
-    {"utf32le", kMCStringEncodingUTF32LE},
-    {"utf8", kMCStringEncodingUTF8},
-    {"cp1252", kMCStringEncodingWindows1252},
+    {"ascii", kOXTStringEncodingASCII},
+    {"iso88591", kOXTStringEncodingISO8859_1},
+    {"macroman", kOXTStringEncodingMacRoman},
+    {"native", kOXTStringEncodingNative},
+    {"utf16", kOXTStringEncodingUTF16},
+    {"utf16be", kOXTStringEncodingUTF16BE},
+    {"utf16le", kOXTStringEncodingUTF16LE},
+    {"utf32", kOXTStringEncodingUTF32},
+    {"utf32be", kOXTStringEncodingUTF32BE},
+    {"utf32le", kOXTStringEncodingUTF32LE},
+    {"utf8", kOXTStringEncodingUTF8},
+    {"cp1252", kOXTStringEncodingWindows1252},
     
     {NULL, 0},
 };
 
-bool MCStringsEvalTextEncoding(MCStringRef p_encoding, MCStringEncoding &r_encoding)
+bool OXTStringsEvalTextEncoding(OXTStringRef p_encoding, OXTStringEncoding &r_encoding)
 {
     // First, map the incoming charset name according to the rules in Unicode TR22:
     //  Delete all characters except a-zA-Z0-9
     //  Map A-Z to a-z
     //  From left-to-right, delete each 0 not preceded by a digit
-    MCAutoArray<char_t> t_cleaned;
-    if (!t_cleaned.New(MCStringGetLength(p_encoding) + 1))   // Cannot exceed incoming length
+    OXTAutoArray<char_t> t_cleaned;
+    if (!t_cleaned.New(OXTStringGetLength(p_encoding) + 1))   // Cannot exceed incoming length
         return false;
     
     uindex_t t_cleaned_len;
@@ -437,10 +437,10 @@ bool MCStringsEvalTextEncoding(MCStringRef p_encoding, MCStringEncoding &r_encod
     
     bool t_in_number;
     t_in_number = false;
-    for (uindex_t i = 0; i < MCStringGetLength(p_encoding); i++)
+    for (uindex_t i = 0; i < OXTStringGetLength(p_encoding); i++)
     {
         unichar_t t_char;
-        t_char = MCStringGetCharAtIndex(p_encoding, i);
+        t_char = OXTStringGetCharAtIndex(p_encoding, i);
         
         // All important characters are in the ASCII range (filtering here
         // avoids problems with the subsequent tolower call and non-ASCII chars)
@@ -474,11 +474,11 @@ bool MCStringsEvalTextEncoding(MCStringRef p_encoding, MCStringEncoding &r_encod
     // Search the encoding table
     uindex_t t_index;
     t_index = 0;
-    while (MCStringEncodingNames[t_index].m_name != NULL)
+    while (OXTStringEncodingNames[t_index].m_name != NULL)
     {
-        if (strncmp(MCStringEncodingNames[t_index].m_name, (const char*)&t_cleaned[0], t_cleaned_len) == 0)
+        if (strncmp(OXTStringEncodingNames[t_index].m_name, (const char*)&t_cleaned[0], t_cleaned_len) == 0)
         {
-            r_encoding = MCStringEncodingNames[t_index].m_encoding;
+            r_encoding = OXTStringEncodingNames[t_index].m_encoding;
             return true;
         }
         
@@ -489,58 +489,58 @@ bool MCStringsEvalTextEncoding(MCStringRef p_encoding, MCStringEncoding &r_encod
     return false;
 }
 
-void MCStringsEvalTextDecode(MCExecContext& ctxt, MCStringRef p_encoding, MCDataRef p_data, MCStringRef &r_string)
+void OXTStringsEvalTextDecode(OXTExecContext& ctxt, OXTStringRef p_encoding, OXTDataRef p_data, OXTStringRef &r_string)
 {
-    MCStringEncoding t_encoding;
-    if (!MCStringsEvalTextEncoding(p_encoding, t_encoding))
+    OXTStringEncoding t_encoding;
+    if (!OXTStringsEvalTextEncoding(p_encoding, t_encoding))
     {
         ctxt.LegacyThrow(EE_TEXTDECODE_BADENCODING);
         return;
     }
     
-    MCAutoStringRef t_string;
-    if (!MCStringDecode(p_data, t_encoding, false, r_string))
+    OXTAutoStringRef t_string;
+    if (!OXTStringDecode(p_data, t_encoding, false, r_string))
     {
         ctxt.LegacyThrow(EE_TEXTDECODE_FAILED);
         return;
     }
 }
 
-void MCStringsEvalTextEncode(MCExecContext& ctxt, MCStringRef p_encoding, MCStringRef p_string, MCDataRef &r_data)
+void OXTStringsEvalTextEncode(OXTExecContext& ctxt, OXTStringRef p_encoding, OXTStringRef p_string, OXTDataRef &r_data)
 {
-    MCStringEncoding t_encoding;
-    if (!MCStringsEvalTextEncoding(p_encoding, t_encoding))
+    OXTStringEncoding t_encoding;
+    if (!OXTStringsEvalTextEncoding(p_encoding, t_encoding))
     {
         ctxt.LegacyThrow(EE_TEXTENCODE_BADENCODING);
         return;
     }
     
-    MCAutoDataRef t_data;
-    if (!MCStringEncode(p_string, t_encoding, false, r_data))
+    OXTAutoDataRef t_data;
+    if (!OXTStringEncode(p_string, t_encoding, false, r_data))
     {
         ctxt.LegacyThrow(EE_TEXTENCODE_FAILED);
         return;
     }
 }
 
-void MCStringsEvalNormalizeText(MCExecContext& ctxt, MCStringRef p_text, MCStringRef p_form, MCStringRef &r_string)
+void OXTStringsEvalNormalizeText(OXTExecContext& ctxt, OXTStringRef p_text, OXTStringRef p_form, OXTStringRef &r_string)
 {
     bool t_success;
-    if (MCStringIsEqualToCString(p_form, "NFC", kMCStringOptionCompareCaseless))
+    if (OXTStringIsEqualToCString(p_form, "NFC", kOXTStringOptionCompareCaseless))
     {
-        t_success = MCStringNormalizedCopyNFC(p_text, r_string);
+        t_success = OXTStringNormalizedCopyNFC(p_text, r_string);
     }
-    else if (MCStringIsEqualToCString(p_form, "NFD", kMCStringOptionCompareCaseless))
+    else if (OXTStringIsEqualToCString(p_form, "NFD", kOXTStringOptionCompareCaseless))
     {
-        t_success = MCStringNormalizedCopyNFD(p_text, r_string);
+        t_success = OXTStringNormalizedCopyNFD(p_text, r_string);
     }
-    else if (MCStringIsEqualToCString(p_form, "NFKC", kMCStringOptionCompareCaseless))
+    else if (OXTStringIsEqualToCString(p_form, "NFKC", kOXTStringOptionCompareCaseless))
     {
-        t_success = MCStringNormalizedCopyNFKC(p_text, r_string);
+        t_success = OXTStringNormalizedCopyNFKC(p_text, r_string);
     }
-    else if (MCStringIsEqualToCString(p_form, "NFKD", kMCStringOptionCompareCaseless))
+    else if (OXTStringIsEqualToCString(p_form, "NFKD", kOXTStringOptionCompareCaseless))
     {
-        t_success = MCStringNormalizedCopyNFKD(p_text, r_string);
+        t_success = OXTStringNormalizedCopyNFKD(p_text, r_string);
     }
     else
     {
@@ -552,13 +552,13 @@ void MCStringsEvalNormalizeText(MCExecContext& ctxt, MCStringRef p_text, MCStrin
         ctxt.Throw();
 }
 
-struct MCUnicodePropertyMapping
+struct OXTUnicodePropertyMapping
 {
-    MCUnicodeProperty m_propid;
+    OXTUnicodeProperty m_propid;
     const char *m_name;
 };
 
-const MCUnicodePropertyMapping MCUnicodePropertyMap[] =
+const OXTUnicodePropertyMapping OXTUnicodePropertyMap[] =
 {
     // Missing properties that are present in TR44:
     //  Name Alias
@@ -592,121 +592,121 @@ const MCUnicodePropertyMapping MCUnicodePropertyMap[] =
     //  Trail Canonical Combining Class
     //  General Category Mask
     
-    {kMCUnicodePropertyAlphabetic, "Alphabetic"},
-    {kMCUnicodePropertyASCIIHex, "ASCII Hex Digit"},
-    {kMCUnicodePropertyBidiControl, "Bidi Control"},
-    {kMCUnicodePropertyBidiMirrored, "Bidi Mirrored"},
-    {kMCUnicodePropertyDash, "Dash"},
-    {kMCUnicodePropertyDefaultIgnorable, "Default Ignorable Codepoint"},
-    {kMCUnicodePropertyDeprecated, "Deprecated"},
-    {kMCUnicodePropertyDiacritic, "Diacritic"},
-    {kMCUnicodePropertyExtender, "Extender"},
-    {kMCUnicodePropertyFullCompositionExclusion, "Full Composition Exclusion"},
-    {kMCUnicodePropertyGraphemeBase, "Grapheme Base"},
-    {kMCUnicodePropertyGraphemeExtended, "Grapheme Extend"},
-    {kMCUnicodePropertyGraphemeLink, "Grapheme Link"},
-    {kMCUnicodePropertyHexDigit, "Hex Digit"},
-    {kMCUnicodePropertyHyphen, "Hyphen"},
-    {kMCUnicodePropertyIDContinue, "ID Continue"},
-    {kMCUnicodePropertyIDStart, "ID Start"},
-    {kMCUnicodePropertyIDSBinaryOperator, "IDS Binary Operator"},
-    {kMCUnicodePropertyIDSTrinaryOperator, "IDS Trinary Operator"},
-    {kMCUnicodePropertyJoinControl, "Join Control"},
-    {kMCUnicodePropertyLocalOrderException, "Logical Order Exception"},
-    {kMCUnicodePropertyLowercase, "Lowercase"},
-    {kMCUnicodePropertyMath, "Math"},
-    {kMCUnicodePropertyNoncharacterCodePoint, "Noncharacter Codepoint"},
-    {kMCUnicodePropertyQuotationMark, "Quotation Mark"},
-    {kMCUnicodePropertyRadical, "Radical"},
-    {kMCUnicodePropertySoftDotted, "Soft Dotted"},
-    {kMCUnicodePropertyTerminalPunctuation, "Terminal Punctuation"},
-    {kMCUnicodePropertyUnifiedIdeograph, "Unified Ideograph"},
-    {kMCUnicodePropertyUppercase, "Uppercase"},
-    {kMCUnicodePropertyWhiteSpace, "White Space"},
-    {kMCUnicodePropertyXIDContinue, "XID Continue"},
-    {kMCUnicodePropertyXIDStart, "XID Start"},
-    {kMCUnicodePropertyCaseSensitive, "CASE SENSITIVE"},
-    {kMCUnicodePropertySTerminal, "STerm"},
-    {kMCUnicodePropertyVariationSelector, "Variation Selector"},
-    {kMCUnicodePropertyNFDInert, "NFD INERT"},
-    {kMCUnicodePropertyNFKDInert, "NFKD INERT"},
-    {kMCUnicodePropertyNFCInert, "NFC INERT"},
-    {kMCUnicodePropertyNFKCInert, "NFKC INERT"},
-    {kMCUnicodePropertySegmentStarter, "SEGMENT STARTER"},
-    {kMCUnicodePropertyPatternSyntax, "Pattern Syntax"},
-    {kMCUnicodePropertyPatternWhiteSpace, "Pattern White Space"},
-    {kMCUnicodePropertyPosixAlnum, "POSIX ALNUM"},
-    {kMCUnicodePropertyPosixBlank, "POSIX BLANK"},
-    {kMCUnicodePropertyPosixGraph, "POSIX GRAPH"},
-    {kMCUnicodePropertyPosixPrint, "POSIX PRINT"},
-    {kMCUnicodePropertyPosixHexDigit, "POSIX HEX DIGIT"},
-    {kMCUnicodePropertyCased, "Cased"},
-    {kMCUnicodePropertyCaseIgnorable, "Case Ignorable"},
-    {kMCUnicodePropertyChangesWhenLowercased, "Changes When Lowercased"},
-    {kMCUnicodePropertyChangesWhenUppercased, "Changes When Uppercased"},
-    {kMCUnicodePropertyChangesWhenTitlecased, "Changes When Titlecased"},
-    {kMCUnicodePropertyChangesWhenCaseFolded, "Changes When Casefolded"},
-    {kMCUnicodePropertyChangesWhenCaseMapped, "Changes When Casemapped"},
-    {kMCUnicodePropertyChangesWhenNFKCCaseFolded, "Changes When NFKC Casefolded"},
+    {kOXTUnicodePropertyAlphabetic, "Alphabetic"},
+    {kOXTUnicodePropertyASCIIHex, "ASCII Hex Digit"},
+    {kOXTUnicodePropertyBidiControl, "Bidi Control"},
+    {kOXTUnicodePropertyBidiMirrored, "Bidi Mirrored"},
+    {kOXTUnicodePropertyDash, "Dash"},
+    {kOXTUnicodePropertyDefaultIgnorable, "Default Ignorable Codepoint"},
+    {kOXTUnicodePropertyDeprecated, "Deprecated"},
+    {kOXTUnicodePropertyDiacritic, "Diacritic"},
+    {kOXTUnicodePropertyExtender, "Extender"},
+    {kOXTUnicodePropertyFullCompositionExclusion, "Full Composition Exclusion"},
+    {kOXTUnicodePropertyGraphemeBase, "Grapheme Base"},
+    {kOXTUnicodePropertyGraphemeExtended, "Grapheme Extend"},
+    {kOXTUnicodePropertyGraphemeLink, "Grapheme Link"},
+    {kOXTUnicodePropertyHexDigit, "Hex Digit"},
+    {kOXTUnicodePropertyHyphen, "Hyphen"},
+    {kOXTUnicodePropertyIDContinue, "ID Continue"},
+    {kOXTUnicodePropertyIDStart, "ID Start"},
+    {kOXTUnicodePropertyIDSBinaryOperator, "IDS Binary Operator"},
+    {kOXTUnicodePropertyIDSTrinaryOperator, "IDS Trinary Operator"},
+    {kOXTUnicodePropertyJoinControl, "Join Control"},
+    {kOXTUnicodePropertyLocalOrderException, "Logical Order Exception"},
+    {kOXTUnicodePropertyLowercase, "Lowercase"},
+    {kOXTUnicodePropertyMath, "Math"},
+    {kOXTUnicodePropertyNoncharacterCodePoint, "Noncharacter Codepoint"},
+    {kOXTUnicodePropertyQuotationMark, "Quotation Mark"},
+    {kOXTUnicodePropertyRadical, "Radical"},
+    {kOXTUnicodePropertySoftDotted, "Soft Dotted"},
+    {kOXTUnicodePropertyTerminalPunctuation, "Terminal Punctuation"},
+    {kOXTUnicodePropertyUnifiedIdeograph, "Unified Ideograph"},
+    {kOXTUnicodePropertyUppercase, "Uppercase"},
+    {kOXTUnicodePropertyWhiteSpace, "White Space"},
+    {kOXTUnicodePropertyXIDContinue, "XID Continue"},
+    {kOXTUnicodePropertyXIDStart, "XID Start"},
+    {kOXTUnicodePropertyCaseSensitive, "CASE SENSITIVE"},
+    {kOXTUnicodePropertySTerminal, "STerm"},
+    {kOXTUnicodePropertyVariationSelector, "Variation Selector"},
+    {kOXTUnicodePropertyNFDInert, "NFD INERT"},
+    {kOXTUnicodePropertyNFKDInert, "NFKD INERT"},
+    {kOXTUnicodePropertyNFCInert, "NFC INERT"},
+    {kOXTUnicodePropertyNFKCInert, "NFKC INERT"},
+    {kOXTUnicodePropertySegmentStarter, "SEGMENT STARTER"},
+    {kOXTUnicodePropertyPatternSyntax, "Pattern Syntax"},
+    {kOXTUnicodePropertyPatternWhiteSpace, "Pattern White Space"},
+    {kOXTUnicodePropertyPosixAlnum, "POSIX ALNUM"},
+    {kOXTUnicodePropertyPosixBlank, "POSIX BLANK"},
+    {kOXTUnicodePropertyPosixGraph, "POSIX GRAPH"},
+    {kOXTUnicodePropertyPosixPrint, "POSIX PRINT"},
+    {kOXTUnicodePropertyPosixHexDigit, "POSIX HEX DIGIT"},
+    {kOXTUnicodePropertyCased, "Cased"},
+    {kOXTUnicodePropertyCaseIgnorable, "Case Ignorable"},
+    {kOXTUnicodePropertyChangesWhenLowercased, "Changes When Lowercased"},
+    {kOXTUnicodePropertyChangesWhenUppercased, "Changes When Uppercased"},
+    {kOXTUnicodePropertyChangesWhenTitlecased, "Changes When Titlecased"},
+    {kOXTUnicodePropertyChangesWhenCaseFolded, "Changes When Casefolded"},
+    {kOXTUnicodePropertyChangesWhenCaseMapped, "Changes When Casemapped"},
+    {kOXTUnicodePropertyChangesWhenNFKCCaseFolded, "Changes When NFKC Casefolded"},
     
-    {kMCUnicodePropertyBidiClass, "Bidi Class"},
-    {kMCUnicodePropertyBlock, "Block"},
-    {kMCUnicodePropertyCanonicalCombiningClass, "Canonical Combining Class"},
-    {kMCUnicodePropertyDecompositionType, "Decomposition Type"},
-    {kMCUnicodePropertyEastAsianWidth, "East Asian Width"},
-    {kMCUnicodePropertyGeneralCategory, "General Category"},
-    {kMCUnicodePropertyJoiningGroup, "Joining Group"},
-    {kMCUnicodePropertyJoiningType, "Joining Type"},
-    {kMCUnicodePropertyLineBreak, "Line Break"},
-    {kMCUnicodePropertyNumericType, "Numeric Type"},
-    {kMCUnicodePropertyScript, "Script"},
-    {kMCUnicodePropertyHangulSyllableType, "Hangul Syllable Type"},
-    {kMCUnicodePropertyNFDQuickCheck, "NFD Quick Check"},
-    {kMCUnicodePropertyNFKDQuickCheck, "NFKD Quick Check"},
-    {kMCUnicodePropertyNFCQuickCheck, "NFC Quick Check"},
-    {kMCUnicodePropertyNFKCQuickCheck, "NFKC Quick Check"},
-    {kMCUnicodePropertyLeadCanonicalCombiningClass, "LEAD CANONICAL COMBINING CLASS"},
-    {kMCUnicodePropertyTrailCanonicalCombiningClass, "TRAIL CANONICAL COMBINING CLASS"},
-    {kMCUnicodePropertyGraphemeClusterBreak, "Grapheme Cluster Break"},
-    {kMCUnicodePropertySentenceBreak, "Sentence Break"},
-    {kMCUnicodePropertyWordBreak, "Word Break"},
-    {kMCUnicodePropertyBidiPairedBracketType, "Bidi Paired Bracket Type"},
+    {kOXTUnicodePropertyBidiClass, "Bidi Class"},
+    {kOXTUnicodePropertyBlock, "Block"},
+    {kOXTUnicodePropertyCanonicalCombiningClass, "Canonical Combining Class"},
+    {kOXTUnicodePropertyDecompositionType, "Decomposition Type"},
+    {kOXTUnicodePropertyEastAsianWidth, "East Asian Width"},
+    {kOXTUnicodePropertyGeneralCategory, "General Category"},
+    {kOXTUnicodePropertyJoiningGroup, "Joining Group"},
+    {kOXTUnicodePropertyJoiningType, "Joining Type"},
+    {kOXTUnicodePropertyLineBreak, "Line Break"},
+    {kOXTUnicodePropertyNumericType, "Numeric Type"},
+    {kOXTUnicodePropertyScript, "Script"},
+    {kOXTUnicodePropertyHangulSyllableType, "Hangul Syllable Type"},
+    {kOXTUnicodePropertyNFDQuickCheck, "NFD Quick Check"},
+    {kOXTUnicodePropertyNFKDQuickCheck, "NFKD Quick Check"},
+    {kOXTUnicodePropertyNFCQuickCheck, "NFC Quick Check"},
+    {kOXTUnicodePropertyNFKCQuickCheck, "NFKC Quick Check"},
+    {kOXTUnicodePropertyLeadCanonicalCombiningClass, "LEAD CANONICAL COMBINING CLASS"},
+    {kOXTUnicodePropertyTrailCanonicalCombiningClass, "TRAIL CANONICAL COMBINING CLASS"},
+    {kOXTUnicodePropertyGraphemeClusterBreak, "Grapheme Cluster Break"},
+    {kOXTUnicodePropertySentenceBreak, "Sentence Break"},
+    {kOXTUnicodePropertyWordBreak, "Word Break"},
+    {kOXTUnicodePropertyBidiPairedBracketType, "Bidi Paired Bracket Type"},
     
-    {kMCUnicodePropertyGeneralCategoryMask, "GENERAL CATEGORY MASK"},
+    {kOXTUnicodePropertyGeneralCategoryMask, "GENERAL CATEGORY MASK"},
     
-    {kMCUnicodePropertyNumericValue, "Numeric Value"},
+    {kOXTUnicodePropertyNumericValue, "Numeric Value"},
     
-    {kMCUnicodePropertyBidiMirroringGlyph, "Bidi Mirroring Glyph"},
-    {kMCUnicodePropertySimpleCaseFolding, "Simple Case Folding"},
-    {kMCUnicodePropertySimpleLowercaseMapping, "Simple Lowercase Mapping"},
-    {kMCUnicodePropertySimpleTitlecaseMapping, "Simple Titlecase Mapping"},
-    {kMCUnicodePropertySimpleUppercaseMapping, "Simple Uppercase Mapping"},
-    {kMCUnicodePropertyBidiPairedBracket, "Bidi Paired Bracket"},
+    {kOXTUnicodePropertyBidiMirroringGlyph, "Bidi Mirroring Glyph"},
+    {kOXTUnicodePropertySimpleCaseFolding, "Simple Case Folding"},
+    {kOXTUnicodePropertySimpleLowercaseMapping, "Simple Lowercase Mapping"},
+    {kOXTUnicodePropertySimpleTitlecaseMapping, "Simple Titlecase Mapping"},
+    {kOXTUnicodePropertySimpleUppercaseMapping, "Simple Uppercase Mapping"},
+    {kOXTUnicodePropertyBidiPairedBracket, "Bidi Paired Bracket"},
     
-    {kMCUnicodePropertyAge, "Age"},
-    {kMCUnicodePropertyCaseFolding, "Case Folding"},
-    {kMCUnicodePropertyISOComment, "ISO Comment"},
-    {kMCUnicodePropertyLowercaseMapping, "Lowercase Mapping"},
-    {kMCUnicodePropertyName, "Name"},
-    {kMCUnicodePropertyTitlecaseMapping, "Titlecase Mapping"},
-    {kMCUnicodePropertyUnicode1Name, "Unicode 1 Name"},
-    {kMCUnicodePropertyUppercaseMapping, "Uppercase Mapping"},
+    {kOXTUnicodePropertyAge, "Age"},
+    {kOXTUnicodePropertyCaseFolding, "Case Folding"},
+    {kOXTUnicodePropertyISOComment, "ISO Comment"},
+    {kOXTUnicodePropertyLowercaseMapping, "Lowercase Mapping"},
+    {kOXTUnicodePropertyName, "Name"},
+    {kOXTUnicodePropertyTitlecaseMapping, "Titlecase Mapping"},
+    {kOXTUnicodePropertyUnicode1Name, "Unicode 1 Name"},
+    {kOXTUnicodePropertyUppercaseMapping, "Uppercase Mapping"},
     
-    {MCUnicodeProperty(0), NULL},
+    {OXTUnicodeProperty(0), NULL},
 };
 
-static bool MCStringsMapCodepointPropertyNameToID(MCStringRef p_name, MCUnicodeProperty& r_propid)
+static bool OXTStringsMapCodepointPropertyNameToID(OXTStringRef p_name, OXTUnicodeProperty& r_propid)
 {
     // Treat spaces and underscores as identical (for compatibility with Unicode's official names)
-    MCAutoStringRef t_name;
-    /* UNCHECKED */ MCStringMutableCopy(p_name, &t_name);
-    /* UNCHECKED */ MCStringFindAndReplaceChar(*t_name, '_', ' ', kMCStringOptionCompareExact);
+    OXTAutoStringRef t_name;
+    /* UNCHECKED */ OXTStringMutableCopy(p_name, &t_name);
+    /* UNCHECKED */ OXTStringFindAndReplaceChar(*t_name, '_', ' ', kOXTStringOptionCompareExact);
     
-    const MCUnicodePropertyMapping *t_mapping;
-    t_mapping = MCUnicodePropertyMap;
+    const OXTUnicodePropertyMapping *t_mapping;
+    t_mapping = OXTUnicodePropertyMap;
     while (t_mapping->m_name != NULL)
     {
-        if (MCStringIsEqualToCString(*t_name, t_mapping->m_name, kMCStringOptionCompareCaseless))
+        if (OXTStringIsEqualToCString(*t_name, t_mapping->m_name, kOXTStringOptionCompareCaseless))
         {
             r_propid = t_mapping->m_propid;
             return true;
@@ -718,73 +718,73 @@ static bool MCStringsMapCodepointPropertyNameToID(MCStringRef p_name, MCUnicodeP
     return false;
 }
 
-void MCStringsEvalCodepointProperty(MCExecContext& ctxt, MCStringRef p_codepoint, MCStringRef p_property, MCValueRef &r_value)
+void OXTStringsEvalCodepointProperty(OXTExecContext& ctxt, OXTStringRef p_codepoint, OXTStringRef p_property, OXTValueRef &r_value)
 {
     // Verify that we have a single codepoint
-    if (MCStringGetLength(p_codepoint) != 1
-        && (MCStringGetLength(p_codepoint) != 2 || !MCStringIsValidSurrogatePair(p_codepoint, 0)))
+    if (OXTStringGetLength(p_codepoint) != 1
+        && (OXTStringGetLength(p_codepoint) != 2 || !OXTStringIsValidSurrogatePair(p_codepoint, 0)))
     {
         ctxt.LegacyThrow(EE_CODEPOINTPROPERTY_BADCODEPOINT);
         return;
     }
     
     codepoint_t t_codepoint;
-    t_codepoint = MCStringGetCodepointAtIndex(p_codepoint, 0);
+    t_codepoint = OXTStringGetCodepointAtIndex(p_codepoint, 0);
     
     // Look up the property ID
-    MCUnicodeProperty t_propid;
-    if (!MCStringsMapCodepointPropertyNameToID(p_property, t_propid))
+    OXTUnicodeProperty t_propid;
+    if (!OXTStringsMapCodepointPropertyNameToID(p_property, t_propid))
     {
         ctxt.LegacyThrow(EE_CODEPOINTPROPERTY_BADPROPERTY);
         return;
     }
     
-    if (t_propid <= kMCUnicodePropertyLastBinary)
+    if (t_propid <= kOXTUnicodePropertyLastBinary)
     {
-        if (MCUnicodeGetBinaryProperty(t_codepoint, t_propid))
-            r_value = MCValueRetain(kMCTrue);
+        if (OXTUnicodeGetBinaryProperty(t_codepoint, t_propid))
+            r_value = OXTValueRetain(kOXTTrue);
         else
-            r_value = MCValueRetain(kMCFalse);
+            r_value = OXTValueRetain(kOXTFalse);
     }
-    else if (t_propid <= kMCUnicodePropertyLastBitmask) // Includes integers
+    else if (t_propid <= kOXTUnicodePropertyLastBitmask) // Includes integers
     {
         int32_t t_value;
-        t_value = MCUnicodeGetIntegerProperty(t_codepoint, t_propid);
+        t_value = OXTUnicodeGetIntegerProperty(t_codepoint, t_propid);
         
         // Attempt to map the property value to a string. If it isn't possible,
         // return the property's integer value instead.
         const char *t_prop_string;
-        t_prop_string = MCUnicodeGetPropertyValueName(t_propid, t_value);
+        t_prop_string = OXTUnicodeGetPropertyValueName(t_propid, t_value);
         if (t_prop_string != nil)
-            /* UNCHECKED */ MCStringCreateWithCString(t_prop_string, (MCStringRef&)r_value);
+            /* UNCHECKED */ OXTStringCreateWithCString(t_prop_string, (OXTStringRef&)r_value);
         else
-            /* UNCHECKED */ MCNumberCreateWithInteger(t_value, (MCNumberRef&)r_value);
+            /* UNCHECKED */ OXTNumberCreateWithInteger(t_value, (OXTNumberRef&)r_value);
     }
-    else if (t_propid <= kMCUnicodePropertyLastFloatingPoint)
+    else if (t_propid <= kOXTUnicodePropertyLastFloatingPoint)
     {
         double t_value;
-        t_value = MCUnicodeGetFloatProperty(t_codepoint, t_propid);
-        /* UNCHECKED */ MCNumberCreateWithReal(t_value, (MCNumberRef&)r_value);
+        t_value = OXTUnicodeGetFloatProperty(t_codepoint, t_propid);
+        /* UNCHECKED */ OXTNumberCreateWithReal(t_value, (OXTNumberRef&)r_value);
     }
-    else if (t_propid <= kMCUnicodePropertyLastCharacter)
+    else if (t_propid <= kOXTUnicodePropertyLastCharacter)
     {
         codepoint_t t_value;
-        t_value = MCUnicodeGetCharacterProperty(t_codepoint, t_propid);
-        /* UNCHECKED */ MCStringCreateWithBytes((const byte_t*)&t_value, 4, kMCStringEncodingUTF32, false, (MCStringRef&)r_value);
+        t_value = OXTUnicodeGetCharacterProperty(t_codepoint, t_propid);
+        /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t*)&t_value, 4, kOXTStringEncodingUTF32, false, (OXTStringRef&)r_value);
     }
-    else if (t_propid <= kMCUnicodePropertyLastString)
+    else if (t_propid <= kOXTUnicodePropertyLastString)
     {
         const unichar_t *t_value;
-        t_value = MCUnicodeGetStringProperty(t_codepoint, t_propid);
+        t_value = OXTUnicodeGetStringProperty(t_codepoint, t_propid);
         uindex_t t_length = 0;
         while (t_value && t_value[t_length] != 0)
             t_length++;
-        /* UNCHECKED */ MCStringCreateWithChars(t_value, t_length, (MCStringRef&)r_value);
+        /* UNCHECKED */ OXTStringCreateWithChars(t_value, t_length, (OXTStringRef&)r_value);
     }
     else
     {
         // Shouldn't get here
-        MCAssert(false);
+        OXTAssert(false);
         ctxt.LegacyThrow(EE_CODEPOINTPROPERTY_BADPROPERTY);
         return;
     }
@@ -792,12 +792,12 @@ void MCStringsEvalCodepointProperty(MCExecContext& ctxt, MCStringRef p_codepoint
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStringsEvalLength(MCExecContext& ctxt, MCStringRef p_string, integer_t& r_length)
+void OXTStringsEvalLength(OXTExecContext& ctxt, OXTStringRef p_string, integer_t& r_length)
 {
 	// Ensure that the returned length is in chars
-    MCRange t_cp_range, t_cu_range;
-    t_cu_range = MCRangeMake(0, MCStringGetLength(p_string));
-    /* UNCHECKED */ MCStringUnmapIndices(p_string, kMCCharChunkTypeGrapheme, t_cu_range, t_cp_range);
+    OXTRange t_cp_range, t_cu_range;
+    t_cu_range = OXTRangeMake(0, OXTStringGetLength(p_string));
+    /* UNCHECKED */ OXTStringUnmapIndices(p_string, kOXTCharChunkTypeGrapheme, t_cu_range, t_cp_range);
     
     r_length = t_cp_range . length;
 }
@@ -806,30 +806,30 @@ void MCStringsEvalLength(MCExecContext& ctxt, MCStringRef p_string, integer_t& r
 
 #include "regex.h"
 
-index_t MCregexfrontier = 0;
+index_t OXTregexfrontier = 0;
 
-bool MCStringsCompilePattern(MCStringRef p_pattern, regexp*& r_compiled, bool casesensitive)
+bool OXTStringsCompilePattern(OXTStringRef p_pattern, regexp*& r_compiled, bool casesensitive)
 {
-    r_compiled = MCR_compile(p_pattern, casesensitive);
+    r_compiled = OXTR_compile(p_pattern, casesensitive);
     return r_compiled != nil;    
 }
 
 //////////
 
-void MCStringsEvalMatchText(MCExecContext& ctxt, MCStringRef p_string, MCStringRef p_pattern, MCStringRef* r_results, uindex_t p_result_count, bool& r_match)
+void OXTStringsEvalMatchText(OXTExecContext& ctxt, OXTStringRef p_string, OXTStringRef p_pattern, OXTStringRef* r_results, uindex_t p_result_count, bool& r_match)
 {
     regexp* t_compiled = nil;
 
     // The pattern always matches case, whatever the caseSensitive, as in
     // LiveCode and as the dictionary says: "(?i)" makes it ignore case.
-    if (!MCStringsCompilePattern(p_pattern, t_compiled, true /* casesensitive */))
+    if (!OXTStringsCompilePattern(p_pattern, t_compiled, true /* casesensitive */))
     {
         ctxt.LegacyThrow(EE_MATCH_BADPATTERN);
         return;
     }
     
     bool t_success = true;
-    r_match = 0 != MCR_exec(t_compiled, p_string, MCRangeMake(0, MCStringGetLength(p_string)));
+    r_match = 0 != OXTR_exec(t_compiled, p_string, OXTRangeMake(0, OXTStringGetLength(p_string)));
     uindex_t t_match_index = 1;
     
     for (uindex_t i = 0; t_success && i < p_result_count; i++)
@@ -839,10 +839,10 @@ void MCStringsEvalMatchText(MCExecContext& ctxt, MCStringRef p_string, MCStringR
             uindex_t t_start, t_length;
             t_start = t_compiled->matchinfo[t_match_index].rm_so;
             t_length = t_compiled->matchinfo[t_match_index].rm_eo - t_start;
-            t_success = MCStringCopySubstring(p_string, MCRangeMake(t_start, t_length), r_results[i]);
+            t_success = OXTStringCopySubstring(p_string, OXTRangeMake(t_start, t_length), r_results[i]);
         }
         else
-            r_results[i] = MCValueRetain(kMCEmptyString);
+            r_results[i] = OXTValueRetain(kOXTEmptyString);
         
         // SN-02-06-2014 [[ Bug 12574 ]] REGEX : matchText result not as expected
         // Once a pattern didn't match, the index was stuck on this non-matching index
@@ -856,46 +856,46 @@ void MCStringsEvalMatchText(MCExecContext& ctxt, MCStringRef p_string, MCStringR
         return;
     
     for (uindex_t i = 0; i < p_result_count; i++)
-        MCValueRelease(r_results[i]);
+        OXTValueRelease(r_results[i]);
     
     ctxt.Throw();
 }
 
-void MCStringsEvalMatchChunk(MCExecContext& ctxt, MCStringRef p_string, MCStringRef p_pattern, MCStringRef* r_results, uindex_t p_result_count, bool& r_match)
+void OXTStringsEvalMatchChunk(OXTExecContext& ctxt, OXTStringRef p_string, OXTStringRef p_pattern, OXTStringRef* r_results, uindex_t p_result_count, bool& r_match)
 {
     regexp* t_compiled = nil;
     
     // The pattern always matches case, whatever the caseSensitive, as in
     // LiveCode and as the dictionary says: "(?i)" makes it ignore case.
-    if (!MCStringsCompilePattern(p_pattern, t_compiled, true /* casesensitive */))
+    if (!OXTStringsCompilePattern(p_pattern, t_compiled, true /* casesensitive */))
     {
         ctxt.LegacyThrow(EE_MATCH_BADPATTERN);
         return;
     }
 
     bool t_success = true;
-    r_match = 0 != MCR_exec(t_compiled, p_string, MCRangeMake(0, MCStringGetLength(p_string)));
+    r_match = 0 != OXTR_exec(t_compiled, p_string, OXTRangeMake(0, OXTStringGetLength(p_string)));
     uindex_t t_match_index = 1;
     
     for (uindex_t i = 0; t_success && i + 1 < p_result_count; i += 2)
     {
         if (r_match && t_compiled->matchinfo[t_match_index].rm_so != -1)
         {
-			MCRange t_cu_range, t_char_range;
+			OXTRange t_cu_range, t_char_range;
 			t_cu_range.offset = t_compiled->matchinfo[t_match_index].rm_so;
 			t_cu_range.length = t_compiled->matchinfo[t_match_index].rm_eo - t_compiled->matchinfo[t_match_index].rm_so;
-			MCStringUnmapIndices(p_string,
-								 kMCCharChunkTypeGrapheme,
+			OXTStringUnmapIndices(p_string,
+								 kOXTCharChunkTypeGrapheme,
 								 t_cu_range,
 								 t_char_range);
-            t_success = MCStringFormat(r_results[i], "%d", t_char_range.offset + 1);
+            t_success = OXTStringFormat(r_results[i], "%d", t_char_range.offset + 1);
             if (t_success)
-                t_success = MCStringFormat(r_results[i + 1], "%d", t_char_range.offset + t_char_range.length);
+                t_success = OXTStringFormat(r_results[i + 1], "%d", t_char_range.offset + t_char_range.length);
         }
         else
         {
-            r_results[i] = MCValueRetain(kMCEmptyString);
-            r_results[i + 1] = MCValueRetain(kMCEmptyString);
+            r_results[i] = OXTValueRetain(kOXTEmptyString);
+            r_results[i + 1] = OXTValueRetain(kOXTEmptyString);
         }
         // matchChunk did set empty values of positionVarsList with regex "(a)?(B)" applied on "B"
         // if an optional capture group didn't match (which is valid), index wasn't updated.
@@ -908,35 +908,35 @@ void MCStringsEvalMatchChunk(MCExecContext& ctxt, MCStringRef p_string, MCString
     if (t_success)
     {
         if ((p_result_count & 1) == 1)
-            r_results[p_result_count - 1] = MCValueRetain(kMCEmptyString);
+            r_results[p_result_count - 1] = OXTValueRetain(kOXTEmptyString);
         return;
     }
     
     for (uindex_t i = 0; i < p_result_count; i++)
-        MCValueRelease(r_results[i]);
+        OXTValueRelease(r_results[i]);
     
     ctxt.Throw();
 }
 
 //////////
 
-void MCStringsEvalReplaceText(MCExecContext& ctxt, MCStringRef p_string, MCStringRef p_pattern, MCStringRef p_replacement, MCStringRef& r_result)
+void OXTStringsEvalReplaceText(OXTExecContext& ctxt, OXTStringRef p_string, OXTStringRef p_pattern, OXTStringRef p_replacement, OXTStringRef& r_result)
 {
     regexp* t_compiled = nil;
 
     // The pattern always matches case, whatever the caseSensitive, as in
     // LiveCode and as the dictionary says: "(?i)" makes it ignore case.
-    if (!MCStringsCompilePattern(p_pattern, t_compiled, true /* casesensitive */))
+    if (!OXTStringsCompilePattern(p_pattern, t_compiled, true /* casesensitive */))
     {
         ctxt.LegacyThrow(EE_REPLACETEXT_BADPATTERN);
         return;
     }
     
-    /* MCR_exec needs to use a unicode string as we use PCRE compiled with 16-bit
+    /* OXTR_exec needs to use a unicode string as we use PCRE compiled with 16-bit
      * unit support. We copy the string here so that we aren't re-copying each
-     * call to MCR_exec. */
-    MCAutoStringRef t_unicode_string;
-    if (!MCStringUnicodeCopy(p_string, &t_unicode_string))
+     * call to OXTR_exec. */
+    OXTAutoStringRef t_unicode_string;
+    if (!OXTStringUnicodeCopy(p_string, &t_unicode_string))
     {
 		delete t_compiled;
         ctxt.Throw();
@@ -945,13 +945,13 @@ void MCStringsEvalReplaceText(MCExecContext& ctxt, MCStringRef p_string, MCStrin
 
     bool t_success = true;
     
-    MCAutoStringRef t_result;
-    t_success = MCStringCreateMutable(0, &t_result);
+    OXTAutoStringRef t_result;
+    t_success = OXTStringCreateMutable(0, &t_result);
     
-    uindex_t t_source_length = MCStringGetLength(p_string);
+    uindex_t t_source_length = OXTStringGetLength(p_string);
     uindex_t t_source_offset = 0;
     
-    while (t_success && t_source_offset < t_source_length && MCR_exec(t_compiled, *t_unicode_string, MCRangeMakeMinMax(t_source_offset, MCStringGetLength(p_string))))
+    while (t_success && t_source_offset < t_source_length && OXTR_exec(t_compiled, *t_unicode_string, OXTRangeMakeMinMax(t_source_offset, OXTStringGetLength(p_string))))
     {
         uindex_t t_start = t_compiled->matchinfo[0].rm_so;
         uindex_t t_end = t_compiled->matchinfo[0].rm_eo;
@@ -960,31 +960,31 @@ void MCStringsEvalReplaceText(MCExecContext& ctxt, MCStringRef p_string, MCStrin
             break;
         
         // Copy the bit before the found match into the target buffer
-        MCAutoStringRef t_pre_match;
+        OXTAutoStringRef t_pre_match;
         if (t_success)
-            t_success = MCStringCopySubstring(p_string, MCRangeMake(t_source_offset, t_start), &t_pre_match) &&
-                MCStringAppend(*t_result, *t_pre_match);
+            t_success = OXTStringCopySubstring(p_string, OXTRangeMake(t_source_offset, t_start), &t_pre_match) &&
+                OXTStringAppend(*t_result, *t_pre_match);
         
         // Copy the replacement string into the target buffer where the found match was
         if (t_success)
-            t_success = MCStringAppend(*t_result, p_replacement);
+            t_success = OXTStringAppend(*t_result, p_replacement);
         
         // Begin searching again after the end of the match
         t_source_offset += t_end;
         
-        if (MCStringGetCharAtIndex(p_pattern, 0) == '^')
+        if (OXTStringGetCharAtIndex(p_pattern, 0) == '^')
             break;
     }
     
 	delete t_compiled;
 	
-    MCAutoStringRef t_post_match;
+    OXTAutoStringRef t_post_match;
     if (t_success)
-        t_success = MCStringCopySubstring(p_string, MCRangeMakeMinMax(t_source_offset, t_source_length), &t_post_match) &&
-            MCStringAppend(*t_result, *t_post_match);
+        t_success = OXTStringCopySubstring(p_string, OXTRangeMakeMinMax(t_source_offset, t_source_length), &t_post_match) &&
+            OXTStringAppend(*t_result, *t_post_match);
     
     if (t_success)
-        t_success = MCStringCopy(*t_result, r_result);
+        t_success = OXTStringCopy(*t_result, r_result);
     
     if (t_success)
         return;
@@ -998,7 +998,7 @@ void MCStringsEvalReplaceText(MCExecContext& ctxt, MCStringRef p_string, MCStrin
 #define PTR_VALUE 1
 #define DOUBLE_VALUE 2
 
-bool PopParam(MCValueRef*& x_params, uindex_t& x_count, MCValueRef& r_value)
+bool PopParam(OXTValueRef*& x_params, uindex_t& x_count, OXTValueRef& r_value)
 {
 	if (x_count == 0)
 		return false;
@@ -1010,7 +1010,7 @@ bool PopParam(MCValueRef*& x_params, uindex_t& x_count, MCValueRef& r_value)
 
 // OXT-Beyond: the value of a hexadecimal digit, -1 for any other character.
 //   (isxdigit is not for characters above 255.)
-static int MCStringsFormatHexDigit(unichar_t p_char)
+static int OXTStringsFormatHexDigit(unichar_t p_char)
 {
 	if (p_char >= '0' && p_char <= '9')
 		return p_char - '0';
@@ -1021,21 +1021,21 @@ static int MCStringsFormatHexDigit(unichar_t p_char)
 	return -1;
 }
 
-void MCStringsEvalFormat(MCExecContext& ctxt, MCStringRef p_format, MCValueRef* p_params, uindex_t p_param_count, MCStringRef& r_result)
+void OXTStringsEvalFormat(OXTExecContext& ctxt, OXTStringRef p_format, OXTValueRef* p_params, uindex_t p_param_count, OXTStringRef& r_result)
 {
-	MCAutoStringRef t_result;
+	OXTAutoStringRef t_result;
 	bool t_success = true;
 
-    MCAutoStringRefAsWString t_wide_string;
+    OXTAutoStringRefAsWString t_wide_string;
     t_wide_string . Lock(p_format);
 
     const unichar_t *format = *t_wide_string;
 
-	t_success = MCStringCreateMutable(0, &t_result);
+	t_success = OXTStringCreateMutable(0, &t_result);
 
 	while (t_success && *format != '\0')
 	{
-		MCValueRef t_value = nil;
+		OXTValueRef t_value = nil;
 
         // All the unicode chars must be ignored from the format, and just copied
         const unichar_t* t_start;
@@ -1046,7 +1046,7 @@ void MCStringsEvalFormat(MCExecContext& ctxt, MCStringRef p_format, MCValueRef* 
         // Case in which a copy of unicode characters is needed
         if (format != t_start)
         {
-            t_success = MCStringAppendChars(*t_result, t_start, format - t_start);
+            t_success = OXTStringAppendChars(*t_result, t_start, format - t_start);
             continue;
         }
 
@@ -1093,11 +1093,11 @@ void MCStringsEvalFormat(MCExecContext& ctxt, MCStringRef p_format, MCValueRef* 
 					// OXT-Beyond: one hexadecimal digit or two, as in LiveCode
 					//   6. There had to be two: with one the engine ended.
 					int t_digit;
-					t_digit = MCStringsFormatHexDigit(*++format);
+					t_digit = OXTStringsFormatHexDigit(*++format);
 					if (t_digit >= 0)
 					{
 						t_result_char = t_digit;
-						t_digit = MCStringsFormatHexDigit(format[1]);
+						t_digit = OXTStringsFormatHexDigit(format[1]);
 						if (t_digit >= 0)
 						{
 							t_result_char = (t_result_char << 4) + t_digit;
@@ -1116,7 +1116,7 @@ void MCStringsEvalFormat(MCExecContext& ctxt, MCStringRef p_format, MCValueRef* 
 				}
 				break;
 			}
-            t_success = MCStringAppendNativeChar(*t_result, t_result_char);
+            t_success = OXTStringAppendNativeChar(*t_result, t_result_char);
 			// OXT-Beyond: a format can end in "\" or "\x". It was read on past
 			//   its end, into whatever was in memory there.
 			if (*format != '\0')
@@ -1128,12 +1128,12 @@ void MCStringsEvalFormat(MCExecContext& ctxt, MCStringRef p_format, MCValueRef* 
             const unichar_t *startptr = format;
 			while (*format && *format != '%' && *format != '\\')
 				format++;
-            t_success = MCStringAppendChars(*t_result, startptr, format - startptr);
+            t_success = OXTStringAppendChars(*t_result, startptr, format - startptr);
 			continue;
 		}
 		else if (format[1] == '%')
 		{
-            t_success = MCStringAppendChars(*t_result, format, 1);
+            t_success = OXTStringAppendChars(*t_result, format, 1);
 			format += 2;
 			continue;
 		}
@@ -1147,13 +1147,13 @@ void MCStringsEvalFormat(MCExecContext& ctxt, MCStringRef p_format, MCValueRef* 
             while (*format && *format < 256)
                 format++;
 
-            MCAutoStringRef t_substring;
-            MCAutoStringRefAsNativeChars t_auto_native;
+            OXTAutoStringRef t_substring;
+            OXTAutoStringRefAsNativeChars t_auto_native;
             const char_t* t_native_format;
             uindex_t t_cformat_length;
             const char_t* t_cstart;
 
-            if (!MCStringCreateWithChars(t_unicode_start, format - t_start, &t_substring) ||
+            if (!OXTStringCreateWithChars(t_unicode_start, format - t_start, &t_substring) ||
             			!t_auto_native . Lock(*t_substring, t_native_format, t_cformat_length))
 						{
 							ctxt.LegacyThrow(EE_NO_MEMORY);
@@ -1273,7 +1273,7 @@ void MCStringsEvalFormat(MCExecContext& ctxt, MCStringRef p_format, MCValueRef* 
                     dptr -= 1;
                     dptr[0] = '\0';
                 }
-                // AL-2014-10-30: [[ Bug 13876 ]] Use internal MCStringRef format specifier (%@) when %s is used
+                // AL-2014-10-30: [[ Bug 13876 ]] Use internal OXTStringRef format specifier (%@) when %s is used
                 //  to preserve non-native chars in string.
                 dptr[-1] = '@';
 				break;
@@ -1298,7 +1298,7 @@ void MCStringsEvalFormat(MCExecContext& ctxt, MCStringRef p_format, MCValueRef* 
 					ctxt.LegacyThrow(EE_FORMAT_BADSOURCE, t_value);
 					return;
 				}
-				t_success = MCStringAppendFormat(*t_result, newFormat, t_real);
+				t_success = OXTStringAppendFormat(*t_result, newFormat, t_real);
 				break;
 			case INT_VALUE:
 				integer_t t_integer;
@@ -1322,7 +1322,7 @@ void MCStringsEvalFormat(MCExecContext& ctxt, MCStringRef p_format, MCValueRef* 
 					if (!useShort && t_conversion != 'c' &&
 						ctxt.ConvertToReal(t_value, t_wide_real))
 					{
-						// The same rounding as MCNumberFetchAsInteger.
+						// The same rounding as OXTNumberFetchAsInteger.
 						if (t_signed)
 							t_wide_real = t_wide_real < 0.0 ? t_wide_real - 0.5 : t_wide_real + 0.5;
 						else
@@ -1339,23 +1339,23 @@ void MCStringsEvalFormat(MCExecContext& ctxt, MCStringRef p_format, MCValueRef* 
 							(t_wide_real >= 2147483648.0 || t_wide_real <= -2147483649.0) &&
 							t_wide_real < 9223372036854775808.0 && t_wide_real > -9223372036854775808.0)
 						{
-							t_success = MCStringAppendFormat(*t_result, t_wide_format, (long long)t_wide_real);
+							t_success = OXTStringAppendFormat(*t_result, t_wide_format, (long long)t_wide_real);
 							break;
 						}
 						if (!t_signed && t_wide_real >= 2147483648.0 && t_wide_real < 18446744073709551616.0)
 						{
-							t_success = MCStringAppendFormat(*t_result, t_wide_format, (unsigned long long)t_wide_real);
+							t_success = OXTStringAppendFormat(*t_result, t_wide_format, (unsigned long long)t_wide_real);
 							break;
 						}
 					}
 				}
 				if (useShort)
-					t_success = MCStringAppendFormat(*t_result, newFormat, (short)t_integer);
+					t_success = OXTStringAppendFormat(*t_result, newFormat, (short)t_integer);
 				else
-					t_success = MCStringAppendFormat(*t_result, newFormat, t_integer);
+					t_success = OXTStringAppendFormat(*t_result, newFormat, t_integer);
 				break;
 			default:
-				MCAutoStringRef t_string;
+				OXTAutoStringRef t_string;
 				if (!PopParam(p_params, p_param_count, t_value) || !ctxt.ConvertToString(t_value, &t_string))
 				{
 					ctxt.LegacyThrow(EE_FORMAT_BADSOURCE, t_value);
@@ -1369,11 +1369,11 @@ void MCStringsEvalFormat(MCExecContext& ctxt, MCStringRef p_format, MCValueRef* 
                     //  spaces so that the result has the specified number of graphemes.
                     if (width != 0)
                     {
-                        uindex_t t_length = MCStringGetLength(*t_string);
-                        MCRange t_range;
-                        t_range = MCRangeMake(0, t_length);
+                        uindex_t t_length = OXTStringGetLength(*t_string);
+                        OXTRange t_range;
+                        t_range = OXTRangeMake(0, t_length);
                         // Find the grapheme length of 
-                        MCStringUnmapGraphemeIndices(*t_string, t_range, t_range);
+                        OXTStringUnmapGraphemeIndices(*t_string, t_range, t_range);
                         
                         // If the width sub-specifier is greater than the grapheme length of the string, then pad appropriately
                         if (width > (integer_t) t_range . length)
@@ -1382,24 +1382,24 @@ void MCStringsEvalFormat(MCExecContext& ctxt, MCStringRef p_format, MCValueRef* 
                             if (t_zero_pad)
                             {
                                 if (!t_is_negative)
-                                    t_success = MCStringAppendFormat(*t_result, "%0*s%@", width - t_range . length, "", *t_string);
+                                    t_success = OXTStringAppendFormat(*t_result, "%0*s%@", width - t_range . length, "", *t_string);
                                 else
-                                    t_success = MCStringAppendFormat(*t_result, "%@", *t_string);
+                                    t_success = OXTStringAppendFormat(*t_result, "%@", *t_string);
                             }
                             else
                             {
                                 if (!t_is_negative)
-                                    t_success = MCStringAppendFormat(*t_result, "%*s%@", width - t_range . length, "", *t_string);
+                                    t_success = OXTStringAppendFormat(*t_result, "%*s%@", width - t_range . length, "", *t_string);
                                 else
-                                    t_success = MCStringAppendFormat(*t_result, "%@%*s", *t_string, width - t_range . length, "");
+                                    t_success = OXTStringAppendFormat(*t_result, "%@%*s", *t_string, width - t_range . length, "");
                             }
                         }
                         else
-                            t_success = MCStringAppendFormat(*t_result, "%@", *t_string);
+                            t_success = OXTStringAppendFormat(*t_result, "%@", *t_string);
                     }
                     else
                         // AL-2014-10-30: [[ Bug 13876 ]] Don't convert to cstring for format
-                        t_success = MCStringAppendFormat(*t_result, newFormat, *t_string);
+                        t_success = OXTStringAppendFormat(*t_result, newFormat, *t_string);
                 }
 				break;
 			}
@@ -1410,7 +1410,7 @@ void MCStringsEvalFormat(MCExecContext& ctxt, MCStringRef p_format, MCValueRef* 
 		}
 	}
 
-	if (t_success && MCStringCopy(*t_result, r_result))
+	if (t_success && OXTStringCopy(*t_result, r_result))
 		return;
 
 	ctxt.Throw();
@@ -1418,20 +1418,20 @@ void MCStringsEvalFormat(MCExecContext& ctxt, MCStringRef p_format, MCValueRef* 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCStringsMerge(MCExecContext& ctxt, MCStringRef p_format, MCStringRef& r_string)
+bool OXTStringsMerge(OXTExecContext& ctxt, OXTStringRef p_format, OXTStringRef& r_string)
 {
-	if (MCStringGetLength(p_format) == 0)
+	if (OXTStringGetLength(p_format) == 0)
 	{
-		r_string = MCValueRetain(kMCEmptyString);
+		r_string = OXTValueRetain(kOXTEmptyString);
 		return true;
 	}
 
-	MCAutoStringRef t_merged;
+	OXTAutoStringRef t_merged;
 	uindex_t t_start = 0;
 	uindex_t t_length;
-	t_length = MCStringGetLength(p_format);
+	t_length = OXTStringGetLength(p_format);
 
-	if (!MCStringMutableCopy(p_format, &t_merged))
+	if (!OXTStringMutableCopy(p_format, &t_merged))
 		return false;
 
 	while (t_start + 1 < t_length)
@@ -1441,16 +1441,16 @@ bool MCStringsMerge(MCExecContext& ctxt, MCStringRef p_format, MCStringRef& r_st
 		bool t_match = false;
 		bool t_is_expression = false;
 
-		switch(MCStringGetCharAtIndex(*t_merged, t_start))
+		switch(OXTStringGetCharAtIndex(*t_merged, t_start))
 		{
 		case '<':
-			if (MCStringGetCharAtIndex(*t_merged, t_start + 1) == '?')
+			if (OXTStringGetCharAtIndex(*t_merged, t_start + 1) == '?')
 			{
 				t_expression_end = t_start + 2;
 				while (t_expression_end + 1 < t_length)
 				{
-					if (MCStringGetCharAtIndex(*t_merged, t_expression_end) == '?' &&
-						MCStringGetCharAtIndex(*t_merged, t_expression_end + 1) == '>')
+					if (OXTStringGetCharAtIndex(*t_merged, t_expression_end) == '?' &&
+						OXTStringGetCharAtIndex(*t_merged, t_expression_end + 1) == '>')
 					{
 						t_expression_end += 2;
 						t_match = true;
@@ -1463,7 +1463,7 @@ bool MCStringsMerge(MCExecContext& ctxt, MCStringRef p_format, MCStringRef& r_st
 			}
 			break;
 		case '[':
-			if (MCStringGetCharAtIndex(*t_merged, t_start + 1) == '[')
+			if (OXTStringGetCharAtIndex(*t_merged, t_start + 1) == '[')
 			{
                 // AL-2013-10-15 [[ Bug 11274 ]] Merge function should ignore square bracket if part of inner expression
                 uint4 t_skip;
@@ -1471,13 +1471,13 @@ bool MCStringsMerge(MCExecContext& ctxt, MCStringRef p_format, MCStringRef& r_st
 				t_expression_end = t_start + 2;
 				while (t_expression_end + 1 < t_length)
 				{
-                    if (MCStringGetCharAtIndex(*t_merged, t_expression_end) == '[')
+                    if (OXTStringGetCharAtIndex(*t_merged, t_expression_end) == '[')
                         t_skip++;
-					else if (MCStringGetCharAtIndex(*t_merged, t_expression_end) == ']')
+					else if (OXTStringGetCharAtIndex(*t_merged, t_expression_end) == ']')
                     {
                         if (t_skip > 0)
                             t_skip--;
-						else if (MCStringGetCharAtIndex(*t_merged, t_expression_end + 1) == ']')
+						else if (OXTStringGetCharAtIndex(*t_merged, t_expression_end + 1) == ']')
                         {
                             t_expression_end += 2;
                             t_match = true;
@@ -1496,36 +1496,36 @@ bool MCStringsMerge(MCExecContext& ctxt, MCStringRef p_format, MCStringRef& r_st
 		{
 			bool t_valid = true;
 
-			MCAutoStringRef t_replacement;
+			OXTAutoStringRef t_replacement;
 			uindex_t t_expression_length = t_expression_end - t_start;
 			if (t_expression_length <= 4)
-				t_replacement = kMCEmptyString;
+				t_replacement = kOXTEmptyString;
 			else
 			{
-				MCAutoValueRef t_value;
-				MCAutoStringRef t_expression;
+				OXTAutoValueRef t_value;
+				OXTAutoStringRef t_expression;
 				
-				if (!MCStringCopySubstring(*t_merged, MCRangeMake(t_start + 2, t_expression_length - 4), &t_expression))
+				if (!OXTStringCopySubstring(*t_merged, OXTRangeMake(t_start + 2, t_expression_length - 4), &t_expression))
 					return false;
 
-				MCExecContext t_ctxt(ctxt);
+				OXTExecContext t_ctxt(ctxt);
 
 				{
-					MCErrorsLocked t_locked;
+					OXTErrorsLocked t_locked;
 					if (t_is_expression)
 					{
-                        // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::eval refactored
+                        // SN-2015-06-03: [[ Bug 11277 ]] OXTHandler::eval refactored
                         // OXT-Beyond: as text, with no literal arrays, so that
                         //   one that did not compile before is left as it was
                         ctxt.eval(t_ctxt, *t_expression, &t_value, true);
 					}
 					else
                     {
-                        // SN-2015-06-03: [[ Bug 11277 ]] MCHandler::doscript refactored
+                        // SN-2015-06-03: [[ Bug 11277 ]] OXTHandler::doscript refactored
                         // OXT-Beyond: as text, with no literal arrays (above)
                         ctxt.doscript(t_ctxt, *t_expression, 0, 0, true);
 
-						t_value = MCScriptResultGet();
+						t_value = OXTScriptResultGet();
                         // SN-2014-08-11: [[ Bug 13139 ]] The result must be emptied after a doscript()
                         ctxt . SetTheResultToEmpty();
 					}
@@ -1538,10 +1538,10 @@ bool MCStringsMerge(MCExecContext& ctxt, MCStringRef p_format, MCStringRef& r_st
 
 			if (t_valid)
 			{
-				if (!MCStringReplace(*t_merged, MCRangeMake(t_start, t_expression_length), *t_replacement))
+				if (!OXTStringReplace(*t_merged, OXTRangeMake(t_start, t_expression_length), *t_replacement))
 					return false;
 
-				uindex_t t_replacement_length = MCStringGetLength(*t_replacement);
+				uindex_t t_replacement_length = OXTStringGetLength(*t_replacement);
 				t_length = t_length + t_replacement_length - t_expression_length;
 				t_start += t_replacement_length;
 			}
@@ -1553,12 +1553,12 @@ bool MCStringsMerge(MCExecContext& ctxt, MCStringRef p_format, MCStringRef& r_st
 			t_start++;
 	}
 
-	return MCStringCopy(*t_merged, r_string);
+	return OXTStringCopy(*t_merged, r_string);
 }
 
-void MCStringsEvalMerge(MCExecContext& ctxt, MCStringRef p_format, MCStringRef& r_string)
+void OXTStringsEvalMerge(OXTExecContext& ctxt, OXTStringRef p_format, OXTStringRef& r_string)
 {
-	if (MCStringsMerge(ctxt, p_format, r_string))
+	if (OXTStringsMerge(ctxt, p_format, r_string))
 		return;
 
 	ctxt.Throw();
@@ -1566,92 +1566,92 @@ void MCStringsEvalMerge(MCExecContext& ctxt, MCStringRef p_format, MCStringRef& 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCStringsConcatenate(MCStringRef p_left, MCStringRef p_right, MCStringRef& r_result)
+bool OXTStringsConcatenate(OXTStringRef p_left, OXTStringRef p_right, OXTStringRef& r_result)
 {
-    return MCStringCreateWithStrings(r_result, p_left, p_right);
+    return OXTStringCreateWithStrings(r_result, p_left, p_right);
 }
 
-bool MCStringsConcatenateWithChar(MCStringRef p_left, MCStringRef p_right, unichar_t p_char, MCStringRef& r_result)
+bool OXTStringsConcatenateWithChar(OXTStringRef p_left, OXTStringRef p_right, unichar_t p_char, OXTStringRef& r_result)
 {
-    return MCStringCreateWithStringsAndSeparator(r_result, p_char, p_left, p_right);
+    return OXTStringCreateWithStringsAndSeparator(r_result, p_char, p_left, p_right);
 }
 
-void MCStringsEvalConcatenate(MCExecContext& ctxt, MCStringRef p_left, MCStringRef p_right, MCStringRef& r_result)
+void OXTStringsEvalConcatenate(OXTExecContext& ctxt, OXTStringRef p_left, OXTStringRef p_right, OXTStringRef& r_result)
 {
-	if (MCStringsConcatenate(p_left, p_right, r_result))
+	if (OXTStringsConcatenate(p_left, p_right, r_result))
 		return;
     
     // SN-2015-01-13: [[ Bug 14354 ]] To reproduce the previous behaviour, we want to abort
     // any loop if in case of a memory error.
     ctxt . LegacyThrow(EE_NO_MEMORY);
-    MCEngineAbortScripts();
+    OXTEngineAbortScripts();
 }
 
-bool MCDataConcatenate(MCDataRef p_left, MCDataRef p_right, MCDataRef& r_result)
+bool OXTDataConcatenate(OXTDataRef p_left, OXTDataRef p_right, OXTDataRef& r_result)
 {
-    return MCDataCreateWithData(r_result, p_left, p_right);
+    return OXTDataCreateWithData(r_result, p_left, p_right);
 }
 
-void MCStringsEvalConcatenate(MCExecContext& ctxt, MCDataRef p_left, MCDataRef p_right, MCDataRef& r_result)
+void OXTStringsEvalConcatenate(OXTExecContext& ctxt, OXTDataRef p_left, OXTDataRef p_right, OXTDataRef& r_result)
 {
-	if (MCDataConcatenate(p_left, p_right, r_result))
+	if (OXTDataConcatenate(p_left, p_right, r_result))
 		return;
     
     // SN-2015-01-13: [[ Bug 14354 ]] To reproduce the previous behaviour, we want to abort
     // any loop if in case of a memory error.
     ctxt . LegacyThrow(EE_NO_MEMORY);
-    MCEngineAbortScripts();
+    OXTEngineAbortScripts();
 }
 
-void MCStringsEvalConcatenateWithSpace(MCExecContext& ctxt, MCStringRef p_left, MCStringRef p_right, MCStringRef& r_result)
+void OXTStringsEvalConcatenateWithSpace(OXTExecContext& ctxt, OXTStringRef p_left, OXTStringRef p_right, OXTStringRef& r_result)
 {
-	if (MCStringsConcatenateWithChar(p_left, p_right, ' ', r_result))
+	if (OXTStringsConcatenateWithChar(p_left, p_right, ' ', r_result))
 		return;
     
     // SN-2015-01-13: [[ Bug 14354 ]] To reproduce the previous behaviour, we want to abort
     // any loop if in case of a memory error.
     ctxt . LegacyThrow(EE_NO_MEMORY);
-    MCEngineAbortScripts();
+    OXTEngineAbortScripts();
 }
 
-void MCStringsEvalConcatenateWithComma(MCExecContext& ctxt, MCStringRef p_left, MCStringRef p_right, MCStringRef& r_result)
+void OXTStringsEvalConcatenateWithComma(OXTExecContext& ctxt, OXTStringRef p_left, OXTStringRef p_right, OXTStringRef& r_result)
 {
-	if (MCStringsConcatenateWithChar(p_left, p_right, ',', r_result))
+	if (OXTStringsConcatenateWithChar(p_left, p_right, ',', r_result))
         return;
     
     // SN-2015-01-13: [[ Bug 14354 ]] To reproduce the previous behaviour, we want to abort
     // any loop if in case of a memory error.
     ctxt . LegacyThrow(EE_NO_MEMORY);
-    MCEngineAbortScripts();
+    OXTEngineAbortScripts();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCStringsCheckGraphemeBoundaries(MCStringRef p_string, MCRange p_range)
+static bool OXTStringsCheckGraphemeBoundaries(OXTStringRef p_string, OXTRange p_range)
 {
-    return MCStringIsGraphemeClusterBoundary(p_string, p_range . offset)
-        && MCStringIsGraphemeClusterBoundary(p_string, p_range . offset + p_range . length);
+    return OXTStringIsGraphemeClusterBoundary(p_string, p_range . offset)
+        && OXTStringIsGraphemeClusterBoundary(p_string, p_range . offset + p_range . length);
 }
 
-void MCStringsEvalContains(MCExecContext& ctxt, MCStringRef p_whole, MCStringRef p_part, bool& r_result)
+void OXTStringsEvalContains(OXTExecContext& ctxt, OXTStringRef p_whole, OXTStringRef p_part, bool& r_result)
 {
     // AL-2014-10-23: [[ Bug 13770 ]] Strings don't contain the empty string
-    if (MCStringIsEmpty(p_part))
+    if (OXTStringIsEmpty(p_part))
     {
         r_result = false;
         return;
     }
     
-	MCStringOptions t_compare_option = ctxt.GetStringComparisonType();
+	OXTStringOptions t_compare_option = ctxt.GetStringComparisonType();
     
     // OXT-Beyond: what is found can be a part of a character, such as the first
     //   person of an emoji of two. Only the first place was looked at, so a text
     //   with that emoji did not contain a person who comes on their own behind it.
     uindex_t t_from = 0;
-    MCRange t_range;
-    while (MCStringFind(p_whole, MCRangeMake(t_from, UINDEX_MAX), p_part, t_compare_option, &t_range))
+    OXTRange t_range;
+    while (OXTStringFind(p_whole, OXTRangeMake(t_from, UINDEX_MAX), p_part, t_compare_option, &t_range))
     {
-        if (MCStringsCheckGraphemeBoundaries(p_whole, t_range))
+        if (OXTStringsCheckGraphemeBoundaries(p_whole, t_range))
         {
             r_result = true;
             return;
@@ -1663,39 +1663,39 @@ void MCStringsEvalContains(MCExecContext& ctxt, MCStringRef p_whole, MCStringRef
     r_result = false;
 }
 
-void MCStringsEvalDoesNotContain(MCExecContext& ctxt, MCStringRef p_whole, MCStringRef p_part, bool& r_result)
+void OXTStringsEvalDoesNotContain(OXTExecContext& ctxt, OXTStringRef p_whole, OXTStringRef p_part, bool& r_result)
 {
     bool t_result;
-    MCStringsEvalContains(ctxt, p_whole, p_part, t_result);
+    OXTStringsEvalContains(ctxt, p_whole, p_part, t_result);
     r_result = !t_result;
 }
 
-void MCStringsEvalBeginsWith(MCExecContext& ctxt, MCStringRef p_whole, MCStringRef p_part, bool& r_result)
+void OXTStringsEvalBeginsWith(OXTExecContext& ctxt, OXTStringRef p_whole, OXTStringRef p_part, bool& r_result)
 {
-	MCStringOptions t_compare_option = ctxt.GetStringComparisonType();
+	OXTStringOptions t_compare_option = ctxt.GetStringComparisonType();
     
     bool t_found;
     uindex_t t_self_length;
-    t_found = MCStringBeginsWith(p_whole, p_part, t_compare_option, &t_self_length);
+    t_found = OXTStringBeginsWith(p_whole, p_part, t_compare_option, &t_self_length);
     if (!t_found)
     {
         r_result = false;
         return;
     }
     
-    MCRange t_range;
-    t_range = MCRangeMake(0, t_self_length);
+    OXTRange t_range;
+    t_range = OXTRangeMake(0, t_self_length);
     
-    r_result = MCStringsCheckGraphemeBoundaries(p_whole, t_range);
+    r_result = OXTStringsCheckGraphemeBoundaries(p_whole, t_range);
 }
 
-void MCStringsEvalEndsWith(MCExecContext& ctxt, MCStringRef p_whole, MCStringRef p_part, bool& r_result)
+void OXTStringsEvalEndsWith(OXTExecContext& ctxt, OXTStringRef p_whole, OXTStringRef p_part, bool& r_result)
 {
-	MCStringOptions t_compare_option = ctxt.GetStringComparisonType();
+	OXTStringOptions t_compare_option = ctxt.GetStringComparisonType();
     
     bool t_found;
     uindex_t t_self_length;
-    t_found = MCStringEndsWith(p_whole, p_part, t_compare_option, &t_self_length);
+    t_found = OXTStringEndsWith(p_whole, p_part, t_compare_option, &t_self_length);
     if (!t_found)
     {
         r_result = false;
@@ -1703,21 +1703,21 @@ void MCStringsEvalEndsWith(MCExecContext& ctxt, MCStringRef p_whole, MCStringRef
     }
     
     // MW-2014-10-24: [[ Bug 13787 ]] Make sure we calculate the correct range.
-    MCRange t_range;
-    t_range = MCRangeMake(MCStringGetLength(p_whole) - t_self_length, t_self_length);
+    OXTRange t_range;
+    t_range = OXTRangeMake(OXTStringGetLength(p_whole) - t_self_length, t_self_length);
     
-    r_result = MCStringsCheckGraphemeBoundaries(p_whole, t_range);
+    r_result = OXTStringsCheckGraphemeBoundaries(p_whole, t_range);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCStringsEvalIsAmongTheChunksOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_text, Chunk_term p_chunk_type)
+bool OXTStringsEvalIsAmongTheChunksOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_text, Chunk_term p_chunk_type)
 {
-    MCChunkType t_type;
-    t_type = MCChunkTypeFromChunkTerm(p_chunk_type);
+    OXTChunkType t_type;
+    t_type = OXTChunkTypeFromChunkTerm(p_chunk_type);
     
-    MCAutoPointer<MCTextChunkIterator> tci = 
-            MCStringsTextChunkIteratorCreate(ctxt, p_text, p_chunk_type);
+    OXTAutoPointer<OXTTextChunkIterator> tci = 
+            OXTStringsTextChunkIteratorCreate(ctxt, p_text, p_chunk_type);
 
     bool t_result;
     t_result = tci -> IsAmong(p_chunk);
@@ -1726,135 +1726,135 @@ bool MCStringsEvalIsAmongTheChunksOf(MCExecContext& ctxt, MCStringRef p_chunk, M
 
 }
 
-void MCStringsEvalIsAmongTheLinesOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsAmongTheLinesOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    r_result = MCStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_LINE);
+    r_result = OXTStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_LINE);
 }
 
-void MCStringsEvalIsNotAmongTheLinesOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsNotAmongTheLinesOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    MCStringsEvalIsAmongTheLinesOf(ctxt, p_chunk, p_string, r_result);
+    OXTStringsEvalIsAmongTheLinesOf(ctxt, p_chunk, p_string, r_result);
 	r_result = !r_result;
 }
 
-void MCStringsEvalIsAmongTheParagraphsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsAmongTheParagraphsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    r_result = MCStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_PARAGRAPH);
+    r_result = OXTStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_PARAGRAPH);
 }
 
-void MCStringsEvalIsNotAmongTheParagraphsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsNotAmongTheParagraphsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    MCStringsEvalIsAmongTheParagraphsOf(ctxt, p_chunk, p_string, r_result);
+    OXTStringsEvalIsAmongTheParagraphsOf(ctxt, p_chunk, p_string, r_result);
 	r_result = !r_result;
 }
 
-void MCStringsEvalIsAmongTheSentencesOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsAmongTheSentencesOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    r_result = MCStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_SENTENCE);
+    r_result = OXTStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_SENTENCE);
 }
 
-void MCStringsEvalIsNotAmongTheSentencesOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsNotAmongTheSentencesOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    MCStringsEvalIsAmongTheSentencesOf(ctxt, p_chunk, p_string, r_result);
+    OXTStringsEvalIsAmongTheSentencesOf(ctxt, p_chunk, p_string, r_result);
 	r_result = !r_result;
 }
 
-void MCStringsEvalIsAmongTheItemsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsAmongTheItemsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    r_result = MCStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_ITEM);
+    r_result = OXTStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_ITEM);
 }
 
-void MCStringsEvalIsNotAmongTheItemsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsNotAmongTheItemsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    MCStringsEvalIsAmongTheItemsOf(ctxt, p_chunk, p_string, r_result);
+    OXTStringsEvalIsAmongTheItemsOf(ctxt, p_chunk, p_string, r_result);
 	r_result = !r_result;
 }
 
-void MCStringsEvalIsAmongTheWordsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsAmongTheWordsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    r_result = MCStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_WORD);
+    r_result = OXTStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_WORD);
 }
 
-void MCStringsEvalIsNotAmongTheWordsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsNotAmongTheWordsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    MCStringsEvalIsAmongTheWordsOf(ctxt, p_chunk, p_string, r_result);
+    OXTStringsEvalIsAmongTheWordsOf(ctxt, p_chunk, p_string, r_result);
 	r_result = !r_result;
 }
 
-void MCStringsEvalIsAmongTheTrueWordsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsAmongTheTrueWordsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    r_result = MCStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_TRUEWORD);
+    r_result = OXTStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_TRUEWORD);
 }
 
-void MCStringsEvalIsNotAmongTheTrueWordsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsNotAmongTheTrueWordsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    MCStringsEvalIsAmongTheTrueWordsOf(ctxt, p_chunk, p_string, r_result);
+    OXTStringsEvalIsAmongTheTrueWordsOf(ctxt, p_chunk, p_string, r_result);
 	r_result = !r_result;
 }
 
-void MCStringsEvalIsAmongTheTokensOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsAmongTheTokensOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    r_result = MCStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_TOKEN);
+    r_result = OXTStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_TOKEN);
 }
 
-void MCStringsEvalIsNotAmongTheTokensOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsNotAmongTheTokensOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    MCStringsEvalIsAmongTheTokensOf(ctxt, p_chunk, p_string, r_result);
+    OXTStringsEvalIsAmongTheTokensOf(ctxt, p_chunk, p_string, r_result);
 	r_result = !r_result;
 }
 
-void MCStringsEvalIsAmongTheCodepointsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsAmongTheCodepointsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    r_result = MCStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_CODEPOINT);
+    r_result = OXTStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_CODEPOINT);
 }
 
-void MCStringsEvalIsNotAmongTheCodepointsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsNotAmongTheCodepointsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    MCStringsEvalIsAmongTheCodepointsOf(ctxt, p_chunk, p_string, r_result);
+    OXTStringsEvalIsAmongTheCodepointsOf(ctxt, p_chunk, p_string, r_result);
 	r_result = !r_result;
 }
 
-void MCStringsEvalIsAmongTheCodeunitsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsAmongTheCodeunitsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    r_result = MCStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_CODEUNIT);
+    r_result = OXTStringsEvalIsAmongTheChunksOf(ctxt, p_chunk, p_string, CT_CODEUNIT);
 }
 
-void MCStringsEvalIsNotAmongTheCodeunitsOf(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, bool& r_result)
+void OXTStringsEvalIsNotAmongTheCodeunitsOf(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, bool& r_result)
 {
-    MCStringsEvalIsAmongTheCodeunitsOf(ctxt, p_chunk, p_string, r_result);
+    OXTStringsEvalIsAmongTheCodeunitsOf(ctxt, p_chunk, p_string, r_result);
 	r_result = !r_result;
 }
 
-void MCStringsEvalIsAmongTheBytesOf(MCExecContext& ctxt, MCDataRef p_chunk, MCDataRef p_string, bool& r_result)
+void OXTStringsEvalIsAmongTheBytesOf(OXTExecContext& ctxt, OXTDataRef p_chunk, OXTDataRef p_string, bool& r_result)
 {
-    if (MCDataIsEmpty(p_chunk))
+    if (OXTDataIsEmpty(p_chunk))
     {
         r_result = false;
         return;
     }
-    r_result = MCDataContains(p_string, p_chunk);
+    r_result = OXTDataContains(p_string, p_chunk);
 }
 
-void MCStringsEvalIsNotAmongTheBytesOf(MCExecContext& ctxt, MCDataRef p_chunk, MCDataRef p_string, bool& r_result)
+void OXTStringsEvalIsNotAmongTheBytesOf(OXTExecContext& ctxt, OXTDataRef p_chunk, OXTDataRef p_string, bool& r_result)
 {
-    MCStringsEvalIsAmongTheBytesOf(ctxt, p_chunk, p_string, r_result);
+    OXTStringsEvalIsAmongTheBytesOf(ctxt, p_chunk, p_string, r_result);
 	r_result = !r_result;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 static uindex_t
-__MCStringsEvalChunkOffset(MCExecContext& ctxt,
-                           MCStringRef p_chunk,
-                           MCStringRef p_string,
+__OXTStringsEvalChunkOffset(OXTExecContext& ctxt,
+                           OXTStringRef p_chunk,
+                           OXTStringRef p_string,
                            uindex_t p_start_offset,
                            Chunk_term p_chunk_type)
 {
-    MCChunkType t_type;
-    t_type = MCChunkTypeFromChunkTerm(p_chunk_type);
+    OXTChunkType t_type;
+    t_type = OXTChunkTypeFromChunkTerm(p_chunk_type);
     
-    MCAutoPointer<MCTextChunkIterator> tci =
-            MCStringsTextChunkIteratorCreate(ctxt, p_string, p_chunk_type);
+    OXTAutoPointer<OXTTextChunkIterator> tci =
+            OXTStringsTextChunkIteratorCreate(ctxt, p_string, p_chunk_type);
     
     uindex_t t_offset = tci -> ChunkOffset(p_chunk, p_start_offset, nil, ctxt . GetWholeMatches());
     
@@ -1879,10 +1879,10 @@ __MCStringsEvalChunkOffset(MCExecContext& ctxt,
 // result is 0.
 //
 static void
-__MCStringEvalDelimitedChunkOffset(MCExecContext& ctxt,
-                                   MCStringRef p_needle,
-                                   MCStringRef p_haystack,
-                                   MCStringRef p_delimiter,
+__OXTStringEvalDelimitedChunkOffset(OXTExecContext& ctxt,
+                                   OXTStringRef p_needle,
+                                   OXTStringRef p_haystack,
+                                   OXTStringRef p_delimiter,
                                    uindex_t p_start_offset,
                                    uindex_t& r_result)
 {
@@ -1891,8 +1891,8 @@ __MCStringEvalDelimitedChunkOffset(MCExecContext& ctxt,
     if (!ctxt . GetWholeMatches())
     {
         // If we aren't interested in whole matches, then we just search once.
-        t_present = MCStringDelimitedOffset(p_haystack,
-                                            MCRangeMake(0, MCStringGetLength(p_haystack)),
+        t_present = OXTStringDelimitedOffset(p_haystack,
+                                            OXTRangeMake(0, OXTStringGetLength(p_haystack)),
                                             p_needle,
                                             p_delimiter,
                                             p_start_offset,
@@ -1909,8 +1909,8 @@ __MCStringEvalDelimitedChunkOffset(MCExecContext& ctxt,
         // with a delimiter either side.
         
         // Initialize to search the whole of the haystack.
-        MCRange t_range;
-        t_range = MCRangeMake(0, MCStringGetLength(p_haystack));
+        OXTRange t_range;
+        t_range = OXTRangeMake(0, OXTStringGetLength(p_haystack));
         
         // As we iterate by searching through a decreasing suffix of the haystack
         // we must keep a running count of the index.
@@ -1922,9 +1922,9 @@ __MCStringEvalDelimitedChunkOffset(MCExecContext& ctxt,
         
         for(;;)
         {
-            MCRange t_found, t_before, t_after;
+            OXTRange t_found, t_before, t_after;
             uindex_t t_relative_index;
-            t_present = MCStringDelimitedOffset(p_haystack,
+            t_present = OXTStringDelimitedOffset(p_haystack,
                                                 t_range,
                                                 p_needle,
                                                 p_delimiter,
@@ -1950,8 +1950,8 @@ __MCStringEvalDelimitedChunkOffset(MCExecContext& ctxt,
             
             // We must now update the search range to start after the after
             // delimiter.
-            t_range = MCRangeMakeMinMax(t_after . offset + t_after . length,
-                                        MCStringGetLength(p_haystack));
+            t_range = OXTRangeMakeMinMax(t_after . offset + t_after . length,
+                                        OXTStringGetLength(p_haystack));
             
             // We have just skipped a delimiter (the 'after' one) so increment
             // the index.
@@ -1971,9 +1971,9 @@ __MCStringEvalDelimitedChunkOffset(MCExecContext& ctxt,
     r_result = t_index - p_start_offset + 1;
 }
 
-void MCStringsEvalLineOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
+void OXTStringsEvalLineOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
 {
-    __MCStringEvalDelimitedChunkOffset(ctxt,
+    __OXTStringEvalDelimitedChunkOffset(ctxt,
                                        p_chunk,
                                        p_string,
                                        ctxt . GetLineDelimiter(),
@@ -1981,19 +1981,19 @@ void MCStringsEvalLineOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringR
                                        r_result);
 }
 
-void MCStringsEvalParagraphOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
+void OXTStringsEvalParagraphOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
 {
-    r_result = __MCStringsEvalChunkOffset(ctxt, p_chunk, p_string, p_start_offset, CT_PARAGRAPH);
+    r_result = __OXTStringsEvalChunkOffset(ctxt, p_chunk, p_string, p_start_offset, CT_PARAGRAPH);
 }
 
-void MCStringsEvalSentenceOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
+void OXTStringsEvalSentenceOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
 {
-    r_result = __MCStringsEvalChunkOffset(ctxt, p_chunk, p_string, p_start_offset, CT_SENTENCE);
+    r_result = __OXTStringsEvalChunkOffset(ctxt, p_chunk, p_string, p_start_offset, CT_SENTENCE);
 }
 
-void MCStringsEvalItemOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
+void OXTStringsEvalItemOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
 {
-    __MCStringEvalDelimitedChunkOffset(ctxt,
+    __OXTStringEvalDelimitedChunkOffset(ctxt,
                                        p_chunk,
                                        p_string,
                                        ctxt . GetItemDelimiter(),
@@ -2001,60 +2001,60 @@ void MCStringsEvalItemOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringR
                                        r_result);
 }
 
-void MCStringsEvalWordOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
+void OXTStringsEvalWordOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
 {
-    r_result = __MCStringsEvalChunkOffset(ctxt, p_chunk, p_string, p_start_offset, CT_WORD);
+    r_result = __OXTStringsEvalChunkOffset(ctxt, p_chunk, p_string, p_start_offset, CT_WORD);
 }
 
-void MCStringsEvalTrueWordOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
+void OXTStringsEvalTrueWordOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
 {
-    r_result = __MCStringsEvalChunkOffset(ctxt, p_chunk, p_string, p_start_offset, CT_TRUEWORD);
+    r_result = __OXTStringsEvalChunkOffset(ctxt, p_chunk, p_string, p_start_offset, CT_TRUEWORD);
 }
 
-void MCStringsEvalTokenOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
+void OXTStringsEvalTokenOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
 {
-    r_result = __MCStringsEvalChunkOffset(ctxt, p_chunk, p_string, p_start_offset, CT_TOKEN);
+    r_result = __OXTStringsEvalChunkOffset(ctxt, p_chunk, p_string, p_start_offset, CT_TOKEN);
 }
 
-void MCStringsEvalCodepointOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
+void OXTStringsEvalCodepointOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
 {
-    r_result = __MCStringsEvalChunkOffset(ctxt, p_chunk, p_string, p_start_offset, CT_CODEPOINT);
+    r_result = __OXTStringsEvalChunkOffset(ctxt, p_chunk, p_string, p_start_offset, CT_CODEPOINT);
 }
 
-void MCStringsEvalCodeunitOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
+void OXTStringsEvalCodeunitOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
 {
-    r_result = __MCStringsEvalChunkOffset(ctxt, p_chunk, p_string, p_start_offset, CT_CODEUNIT);
+    r_result = __OXTStringsEvalChunkOffset(ctxt, p_chunk, p_string, p_start_offset, CT_CODEUNIT);
 }
 
-void MCStringsEvalByteOffset(MCExecContext& ctxt, MCDataRef p_chunk, MCDataRef p_string, uindex_t p_start_offset, uindex_t& r_result)
+void OXTStringsEvalByteOffset(OXTExecContext& ctxt, OXTDataRef p_chunk, OXTDataRef p_string, uindex_t p_start_offset, uindex_t& r_result)
 {
     uindex_t t_result;
     t_result = 0;
     // SN-2014-09-05: [[ Bug 13346 ]] byteOffset is 0 if the byte is not found, and 'empty'
     // is by definition not found; getting in the loop ensures at least 1 is returned.
     
-    if (MCDataFirstIndexOf(p_string, p_chunk, MCRangeMake(p_start_offset, UINDEX_MAX), t_result))
+    if (OXTDataFirstIndexOf(p_string, p_chunk, OXTRangeMake(p_start_offset, UINDEX_MAX), t_result))
         t_result++;
     
     r_result = t_result;
 }
 
-void MCStringsEvalOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
+void OXTStringsEvalOffset(OXTExecContext& ctxt, OXTStringRef p_chunk, OXTStringRef p_string, uindex_t p_start_offset, uindex_t& r_result)
 {
-	MCStringOptions t_options = ctxt.GetStringComparisonType();
+	OXTStringOptions t_options = ctxt.GetStringComparisonType();
     uindex_t t_offset;
-    MCRange t_char_range, t_cu_range;
+    OXTRange t_char_range, t_cu_range;
     // AL-2015-05-07: [[ Bug 15327 ]] Start offset is grapheme offset not codeunit, so map to grapheme offset first.
-    MCStringMapIndices(p_string, kMCCharChunkTypeGrapheme, MCRangeMake(0, p_start_offset), t_cu_range);
+    OXTStringMapIndices(p_string, kOXTCharChunkTypeGrapheme, OXTRangeMake(0, p_start_offset), t_cu_range);
 	// AL-2014-05-27: [[ Bug 12517 ]] Offset should be 0 for an empty input string
-	if (MCStringIsEmpty(p_chunk) || !MCStringFirstIndexOf(p_string, p_chunk, t_cu_range.length, t_options, t_offset))
+	if (OXTStringIsEmpty(p_chunk) || !OXTStringFirstIndexOf(p_string, p_chunk, t_cu_range.length, t_options, t_offset))
 		r_result = 0;
 	else
     {
         // We want to get the grapheme length, not the codeunit one
         t_cu_range . offset = 0;
         t_cu_range . length = t_offset;
-        MCStringUnmapIndices(p_string, kMCCharChunkTypeGrapheme, t_cu_range, t_char_range);
+        OXTStringUnmapIndices(p_string, kOXTCharChunkTypeGrapheme, t_cu_range, t_char_range);
         
 		r_result = t_char_range . length - p_start_offset + 1;
     }
@@ -2062,10 +2062,10 @@ void MCStringsEvalOffset(MCExecContext& ctxt, MCStringRef p_chunk, MCStringRef p
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStringsExecReplace(MCExecContext& ctxt, MCStringRef p_pattern, MCStringRef p_replacement, MCStringRef p_target)
+void OXTStringsExecReplace(OXTExecContext& ctxt, OXTStringRef p_pattern, OXTStringRef p_replacement, OXTStringRef p_target)
 {
-	MCStringOptions t_options = ctxt.GetStringComparisonType();
-	if (MCStringFindAndReplace(p_target, p_pattern, p_replacement, t_options))
+	OXTStringOptions t_options = ctxt.GetStringComparisonType();
+	if (OXTStringFindAndReplace(p_target, p_pattern, p_replacement, t_options))
 		return;
 	
 	ctxt . Throw();
@@ -2073,14 +2073,14 @@ void MCStringsExecReplace(MCExecContext& ctxt, MCStringRef p_pattern, MCStringRe
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStringsExecFilterDelimited(MCExecContext& ctxt, MCStringRef p_source, bool p_without, MCStringRef p_delimiter, MCPatternMatcher *p_matcher, MCStringRef &r_result)
+void OXTStringsExecFilterDelimited(OXTExecContext& ctxt, OXTStringRef p_source, bool p_without, OXTStringRef p_delimiter, OXTPatternMatcher *p_matcher, OXTStringRef &r_result)
 {
-	uint32_t t_length = MCStringGetLength(p_source);
+	uint32_t t_length = OXTStringGetLength(p_source);
 	if (t_length == 0)
-        MCStringCopy(kMCEmptyString, r_result);
+        OXTStringCopy(kOXTEmptyString, r_result);
 
-	MCAutoListRef t_output;
-    MCListCreateMutable(p_delimiter, &t_output);
+	OXTAutoListRef t_output;
+    OXTListCreateMutable(p_delimiter, &t_output);
 
 	// OK-2010-01-11: Bug 7649 - Filter command was incorrectly removing empty lines.
 	// Now ignores delimiter for matching but includes it in the append.
@@ -2089,11 +2089,11 @@ void MCStringsExecFilterDelimited(MCExecContext& ctxt, MCStringRef p_source, boo
 	bool t_found = true;
     bool t_success = true;
     
-    MCRange t_chunk_range, t_found_range;
-    MCStringOptions t_options = ctxt . GetStringComparisonType();
+    OXTRange t_chunk_range, t_found_range;
+    OXTStringOptions t_options = ctxt . GetStringComparisonType();
 	while (t_found && t_success)
 	{
-        t_found = MCStringFind(p_source, MCRangeMake(t_last_offset, UINDEX_MAX), p_delimiter, t_options, &t_found_range);
+        t_found = OXTStringFind(p_source, OXTRangeMake(t_last_offset, UINDEX_MAX), p_delimiter, t_options, &t_found_range);
 		if (!t_found) //last line or item
         {
             t_chunk_range . offset = t_last_offset;
@@ -2107,8 +2107,8 @@ void MCStringsExecFilterDelimited(MCExecContext& ctxt, MCStringRef p_source, boo
         
         if (t_success && (p_matcher -> match(ctxt, t_chunk_range) != p_without))
         {
-            MCAutoStringRef t_line;
-            t_success = MCStringCopySubstring(p_source, t_chunk_range, &t_line) && MCListAppend(*t_output, *t_line);
+            OXTAutoStringRef t_line;
+            t_success = OXTStringCopySubstring(p_source, t_chunk_range, &t_line) && OXTListAppend(*t_output, *t_line);
         }
 
 		t_last_offset = t_found_range . offset + t_found_range . length;
@@ -2118,58 +2118,58 @@ void MCStringsExecFilterDelimited(MCExecContext& ctxt, MCStringRef p_source, boo
     {
         // IM-2013-07-26: [[ Bug 10774 ]] if filterlines fails throw a "no memory" error
         ctxt . LegacyThrow(EE_NO_MEMORY);
-        MCStringCopy(kMCEmptyString, r_result);
+        OXTStringCopy(kOXTEmptyString, r_result);
     }
-    else if (!MCListIsEmpty(*t_output))
-        /* UNCHECKED */ MCListCopyAsString(*t_output, r_result);
+    else if (!OXTListIsEmpty(*t_output))
+        /* UNCHECKED */ OXTListCopyAsString(*t_output, r_result);
 	else
-        r_result = MCValueRetain(kMCEmptyString);
+        r_result = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCStringsExecFilterWildcard(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_pattern, bool p_without, bool p_lines, MCStringRef &r_result)
+void OXTStringsExecFilterWildcard(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_pattern, bool p_without, bool p_lines, OXTStringRef &r_result)
 {
     // Create the pattern matcher
-	MCWildcardMatcher t_matcher(p_pattern, p_source, ctxt . GetStringComparisonType());
+	OXTWildcardMatcher t_matcher(p_pattern, p_source, ctxt . GetStringComparisonType());
     
-    MCStringsExecFilterDelimited(ctxt, p_source, p_without, p_lines ? ctxt . GetLineDelimiter() : ctxt . GetItemDelimiter(), &t_matcher, r_result);
+    OXTStringsExecFilterDelimited(ctxt, p_source, p_without, p_lines ? ctxt . GetLineDelimiter() : ctxt . GetItemDelimiter(), &t_matcher, r_result);
 }
 
-void MCStringsExecFilterRegex(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_pattern, bool p_without, bool p_lines, MCStringRef &r_result)
+void OXTStringsExecFilterRegex(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_pattern, bool p_without, bool p_lines, OXTStringRef &r_result)
 {
 	// Create the pattern matcher
-	MCRegexMatcher t_matcher(p_pattern, p_source, ctxt . GetStringComparisonType());
+	OXTRegexMatcher t_matcher(p_pattern, p_source, ctxt . GetStringComparisonType());
     
-    MCAutoStringRef t_regex_error;
+    OXTAutoStringRef t_regex_error;
     if (!t_matcher.compile(&t_regex_error))
     {
         ctxt . LegacyThrow(EE_MATCH_BADPATTERN);
         return;
     }
     
-    MCStringsExecFilterDelimited(ctxt, p_source, p_without, p_lines ? ctxt . GetLineDelimiter() : ctxt . GetItemDelimiter(), &t_matcher, r_result);
+    OXTStringsExecFilterDelimited(ctxt, p_source, p_without, p_lines ? ctxt . GetLineDelimiter() : ctxt . GetItemDelimiter(), &t_matcher, r_result);
 }
 
-void MCStringsExecFilterExpression(MCExecContext& ctxt, MCStringRef p_source, MCExpression* p_expression, bool p_without, bool p_lines, MCStringRef &r_result)
+void OXTStringsExecFilterExpression(OXTExecContext& ctxt, OXTStringRef p_source, OXTExpression* p_expression, bool p_without, bool p_lines, OXTStringRef &r_result)
 {
     // Create the pattern matcher
-    MCExpressionMatcher t_matcher(p_expression, p_source, ctxt . GetStringComparisonType());
+    OXTExpressionMatcher t_matcher(p_expression, p_source, ctxt . GetStringComparisonType());
     
-    MCStringsExecFilterDelimited(ctxt, p_source, p_without, p_lines ? ctxt . GetLineDelimiter() : ctxt . GetItemDelimiter(), &t_matcher, r_result);
+    OXTStringsExecFilterDelimited(ctxt, p_source, p_without, p_lines ? ctxt . GetLineDelimiter() : ctxt . GetItemDelimiter(), &t_matcher, r_result);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStringsEvalIsAscii(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+void OXTStringsEvalIsAscii(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result)
 {
     // SN-2015-11-26: [[ Bug 16500 ]] Arrays will successfully convert to an
     // empty string, which is a valid ASCII string. Cut short in this case
-    if (MCValueIsArray(p_value))
+    if (OXTValueIsArray(p_value))
     {
         r_result = false;
         return;
     }
 
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
 	if (!ctxt . ConvertToString(p_value, &t_string))
     {
         r_result = false;
@@ -2177,18 +2177,18 @@ void MCStringsEvalIsAscii(MCExecContext& ctxt, MCValueRef p_value, bool& r_resul
     }
 
     // SN-2015-11-27: [[ Bug 16504 ]] Empty strings are not a valid ascii string
-    if (MCStringIsEmpty(*t_string))
+    if (OXTStringIsEmpty(*t_string))
     {
         r_result = false;
         return;
     }
 
-    MCAutoMallocPointer<char> temp;
-    /* UNCHECKED */ MCStringConvertToCString(*t_string, &temp);
+    OXTAutoMallocPointer<char> temp;
+    /* UNCHECKED */ OXTStringConvertToCString(*t_string, &temp);
     const char *t_cstring;
     t_cstring = *temp;
     
-    if (!MCStringIsEqualToCString(*t_string, t_cstring, kMCCompareExact))
+    if (!OXTStringIsEqualToCString(*t_string, t_cstring, kOXTCompareExact))
     {
         r_result = false;
         return;
@@ -2198,7 +2198,7 @@ void MCStringsEvalIsAscii(MCExecContext& ctxt, MCValueRef p_value, bool& r_resul
     t_is_ascii = true;
     
     const uint1* t_chars = (const uint1 *) *temp;
-    int t_length = MCStringGetLength(*t_string);
+    int t_length = OXTStringGetLength(*t_string);
     for (int i=0; i < t_length ;i++)
         if (t_chars[i] > 127)
         {
@@ -2209,34 +2209,34 @@ void MCStringsEvalIsAscii(MCExecContext& ctxt, MCValueRef p_value, bool& r_resul
     r_result = t_is_ascii;
 }
 
-void MCStringsEvalIsNotAscii(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+void OXTStringsEvalIsNotAscii(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result)
 {
     bool t_result;
-    MCStringsEvalIsAscii(ctxt, p_value, t_result);
+    OXTStringsEvalIsAscii(ctxt, p_value, t_result);
     r_result = !t_result;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStringsDoSort(MCSortnode *b, uint4 n, MCSortnode *t, Sort_type form, bool reverse, MCStringOptions p_options)
+void OXTStringsDoSort(OXTSortnode *b, uint4 n, OXTSortnode *t, Sort_type form, bool reverse, OXTStringOptions p_options)
 {
     if (n <= 1)
 		return;
     
 	uint4 n1 = n / 2;
 	uint4 n2 = n - n1;
-	MCSortnode *b1 = b;
-	MCSortnode *b2 = b + n1;
+	OXTSortnode *b1 = b;
+	OXTSortnode *b2 = b + n1;
     
-	MCStringsDoSort(b1, n1, t, form, reverse, p_options);
-	MCStringsDoSort(b2, n2, t, form, reverse, p_options);
+	OXTStringsDoSort(b1, n1, t, form, reverse, p_options);
+	OXTStringsDoSort(b2, n2, t, form, reverse, p_options);
     
-	MCSortnode *tmp = t;
+	OXTSortnode *tmp = t;
 	while (n1 > 0 && n2 > 0)
 	{
 		// NOTE:
 		//
-		// This code assumes the types in the MCSortnodes are correct for the
+		// This code assumes the types in the OXTSortnodes are correct for the
 		// requested sort type. Bad things will happen if this isn't true...
 		bool first;
 		switch (form)
@@ -2244,10 +2244,10 @@ void MCStringsDoSort(MCSortnode *b, uint4 n, MCSortnode *t, Sort_type form, bool
             case ST_INTERNATIONAL:
 			{
                 const unichar_t *t1, *t2;
-                t1 = MCStringGetCharPtr(b1->svalue);
-                t2 = MCStringGetCharPtr(b2->svalue);
+                t1 = OXTStringGetCharPtr(b1->svalue);
+                t2 = OXTStringGetCharPtr(b2->svalue);
                 
-                compare_t result = MCUnicodeCollate(s_locale, MCUnicodeCollateOptionFromCompareOption((MCUnicodeCompareOption)p_options), t1, MCStringGetLength(b1->svalue), t2, MCStringGetLength(b2->svalue));
+                compare_t result = OXTUnicodeCollate(s_locale, OXTUnicodeCollateOptionFromCompareOption((OXTUnicodeCompareOption)p_options), t1, OXTStringGetLength(b1->svalue), t2, OXTStringGetLength(b2->svalue));
 				first = reverse ? result >= 0 : result <= 0;
 				break;
 			}
@@ -2257,14 +2257,14 @@ void MCStringsDoSort(MCSortnode *b, uint4 n, MCSortnode *t, Sort_type form, bool
 				// This mode performs the comparison in a locale-independent,
                 // case-sensitive manner. The strings are sorted by order of
                 // codepoint values rather than any lexical sorting order.
-                compare_t result = MCStringCompareTo(b1->svalue, b2->svalue, kMCStringOptionCompareExact);
+                compare_t result = OXTStringCompareTo(b1->svalue, b2->svalue, kOXTStringOptionCompareExact);
                 
 				first = reverse ? result >= 0 : result <= 0;
 				break;
 			}
             case ST_BINARY:
             {
-                compare_t result = MCDataCompareTo(b1->dvalue, b2->dvalue);
+                compare_t result = OXTDataCompareTo(b1->dvalue, b2->dvalue);
                 
 				first = reverse ? result >= 0 : result <= 0;
 				break;
@@ -2272,8 +2272,8 @@ void MCStringsDoSort(MCSortnode *b, uint4 n, MCSortnode *t, Sort_type form, bool
             default:
 			{
 				first = reverse
-                ? MCNumberFetchAsReal(b1->nvalue) >= MCNumberFetchAsReal(b2->nvalue)
-                : MCNumberFetchAsReal(b1->nvalue) <= MCNumberFetchAsReal(b2->nvalue);
+                ? OXTNumberFetchAsReal(b1->nvalue) >= OXTNumberFetchAsReal(b2->nvalue)
+                : OXTNumberFetchAsReal(b1->nvalue) <= OXTNumberFetchAsReal(b2->nvalue);
 				break;
 			}
         }
@@ -2295,33 +2295,33 @@ void MCStringsDoSort(MCSortnode *b, uint4 n, MCSortnode *t, Sort_type form, bool
 		b[i] = t[i];
 }
 
-void MCStringsSort(MCSortnode *p_items, uint4 nitems, Sort_type p_dir, Sort_type p_form, MCStringOptions p_options)
+void OXTStringsSort(OXTSortnode *p_items, uint4 nitems, Sort_type p_dir, Sort_type p_form, OXTStringOptions p_options)
 {
     if (nitems > 1)
     {
-        MCSortnode *tmp = new (nothrow) MCSortnode[nitems];
-        MCStringsDoSort(p_items, nitems, tmp, p_form, p_dir == ST_DESCENDING, p_options);
+        OXTSortnode *tmp = new (nothrow) OXTSortnode[nitems];
+        OXTStringsDoSort(p_items, nitems, tmp, p_form, p_dir == ST_DESCENDING, p_options);
         delete[] tmp;
     }
 }
 
 // QC 24321: a field's sort (fields.cpp) wraps its calls in an
-// MCErrorKeyCapture, so each key here is one Begin/End of it; a sort of
+// OXTErrorKeyCapture, so each key here is one Begin/End of it; a sort of
 // cards (stack3.cpp) has none and ignores a failing key as before.
-void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems, int form, MCValueRef p_input, MCExpression *by, MCErrorKeyCapture *p_capture)
+void OXTStringsSortAddItem(OXTExecContext &ctxt, OXTSortnode *items, uint4 &nitems, int form, OXTValueRef p_input, OXTExpression *by, OXTErrorKeyCapture *p_capture)
 {
     bool t_success;
     t_success = true;
     
-	MCAutoValueRef t_output;
+	OXTAutoValueRef t_output;
 	if (by != NULL)
 	{
         if (p_capture != nil)
             p_capture -> Begin();
 		{
-			MCErrorsLocked t_locked;
+			OXTErrorsLocked t_locked;
             if (p_input != nil)
-                MCGlobalVariablesGetEach()->set(ctxt, p_input);
+                OXTGlobalVariablesGetEach()->set(ctxt, p_input);
             t_success = ctxt . EvalExprAsValueRef(by, EE_UNDEFINED, &t_output);
 		}
         if (p_capture != nil)
@@ -2330,59 +2330,59 @@ void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems,
 	else
         t_output = p_input;
 	
-	MCAutoStringRef t_converted;
+	OXTAutoStringRef t_converted;
 	switch (form)
 	{
         case ST_DATETIME:
-            if (t_success && MCD_convert(ctxt, *t_output, CF_UNDEFINED, CF_UNDEFINED, CF_SECONDS, CF_UNDEFINED, &t_converted))
+            if (t_success && OXTD_convert(ctxt, *t_output, CF_UNDEFINED, CF_UNDEFINED, CF_SECONDS, CF_UNDEFINED, &t_converted))
                 if (ctxt.ConvertToNumber(*t_converted, items[nitems].nvalue))
                     break;
             
-            /* UNCHECKED */ MCNumberCreateWithReal(-MAXREAL8, items[nitems].nvalue);
+            /* UNCHECKED */ OXTNumberCreateWithReal(-MAXREAL8, items[nitems].nvalue);
             break;
 			
         case ST_NUMERIC:
             // AL-2014-07-21: [[ Bug 12847 ]] If output is empty, don't construe as 0 for sorting purposes
-            if (t_success && !MCValueIsEmpty(*t_output))
+            if (t_success && !OXTValueIsEmpty(*t_output))
             {
                 if (ctxt.ConvertToNumber(*t_output, items[nitems].nvalue))
                     break;
                 
                 // AL-2014-10-14: [[ Bug 13664 ]] Try to parse numeric initial segment of string
-                MCAutoStringRef t_string;
+                OXTAutoStringRef t_string;
                 if (ctxt . ConvertToString(*t_output, &t_string))
                 {
                     uindex_t t_start, t_end, t_length;
-                    t_length = MCStringGetLength(*t_string);
+                    t_length = OXTStringGetLength(*t_string);
                     t_start = 0;
                     // if there are consecutive spaces at the beginning, skip them
-                    while (t_start < t_length && MCUnicodeIsWhitespace(MCStringGetCharAtIndex(*t_string, t_start)))
+                    while (t_start < t_length && OXTUnicodeIsWhitespace(OXTStringGetCharAtIndex(*t_string, t_start)))
                         t_start++;
                     
                     t_end = t_start;
                     while (t_end < t_length)
                     {
-                        char_t t_char = MCStringGetNativeCharAtIndex(*t_string, t_end);
+                        char_t t_char = OXTStringGetNativeCharAtIndex(*t_string, t_end);
                         if (!isdigit((uint1)t_char) && t_char != '.' && t_char != '-' && t_char != '+')
                             break;
                         
                         t_end++;
                     }
                     
-                    MCAutoStringRef t_numeric_part;
+                    OXTAutoStringRef t_numeric_part;
                     if (t_end != t_start &&
-                        MCStringCopySubstring(*t_string, MCRangeMakeMinMax(t_start, t_end), &t_numeric_part) &&
+                        OXTStringCopySubstring(*t_string, OXTRangeMakeMinMax(t_start, t_end), &t_numeric_part) &&
                         ctxt . ConvertToNumber(*t_numeric_part, items[nitems].nvalue))
                         break;
                 }
                 
 			}
-            /* UNCHECKED */ MCNumberCreateWithReal(-MAXREAL8, items[nitems].nvalue);
+            /* UNCHECKED */ OXTNumberCreateWithReal(-MAXREAL8, items[nitems].nvalue);
             break;
         case ST_BINARY:
             if (t_success && ctxt.ConvertToData(*t_output, items[nitems].dvalue))
                 break;
-            items[nitems] . dvalue = MCValueRetain(kMCEmptyData);
+            items[nitems] . dvalue = OXTValueRetain(kOXTEmptyData);
         default:
             if (ctxt . GetCaseSensitive())
 			{
@@ -2391,22 +2391,22 @@ void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems,
             }
             else
             {
-                MCStringRef t_fixed, t_mutable;
+                OXTStringRef t_fixed, t_mutable;
                 t_fixed = nil;
                 t_mutable = nil;
                 if (t_success)
                     t_success = ctxt.ConvertToString(*t_output, t_fixed) &&
-                                MCStringMutableCopyAndRelease(t_fixed, t_mutable) &&
-                                MCStringLowercase(t_mutable, s_locale) &&
-                                MCStringCopyAndRelease(t_mutable, items[nitems].svalue);
+                                OXTStringMutableCopyAndRelease(t_fixed, t_mutable) &&
+                                OXTStringLowercase(t_mutable, s_locale) &&
+                                OXTStringCopyAndRelease(t_mutable, items[nitems].svalue);
                 
                 if (t_success)
                     break;
                 
-                MCValueRelease(t_fixed);
-                MCValueRelease(t_mutable);
+                OXTValueRelease(t_fixed);
+                OXTValueRelease(t_mutable);
             }
-            items[nitems].svalue = MCValueRetain(kMCEmptyString);
+            items[nitems].svalue = OXTValueRetain(kOXTEmptyString);
 			
             break;
 	}
@@ -2418,7 +2418,7 @@ void MCStringsSortAddItem(MCExecContext &ctxt, MCSortnode *items, uint4 &nitems,
 typedef bool (*comparator_t)(void *context, uindex_t left, uindex_t right);
 typedef void (*freer_t)(void *keys, uindex_t count);
 
-static void MCStringsDoSortIndirect(uindex_t *b, uint4 n, uindex_t *t, comparator_t is_less_or_equal, void *context)
+static void OXTStringsDoSortIndirect(uindex_t *b, uint4 n, uindex_t *t, comparator_t is_less_or_equal, void *context)
 {
     if (n <= 1)
 		return;
@@ -2428,8 +2428,8 @@ static void MCStringsDoSortIndirect(uindex_t *b, uint4 n, uindex_t *t, comparato
 	uindex_t *b1 = b;
 	uindex_t *b2 = b + n1;
     
-	MCStringsDoSortIndirect(b1, n1, t, is_less_or_equal, context);
-	MCStringsDoSortIndirect(b2, n2, t, is_less_or_equal, context);
+	OXTStringsDoSortIndirect(b1, n1, t, is_less_or_equal, context);
+	OXTStringsDoSortIndirect(b2, n2, t, is_less_or_equal, context);
     
 	uindex_t *tmp = t;
 	while (n1 > 0 && n2 > 0)
@@ -2452,13 +2452,13 @@ static void MCStringsDoSortIndirect(uindex_t *b, uint4 n, uindex_t *t, comparato
 		b[i] = t[i];
 }
 
-static void MCStringsSortIndirect(uindex_t *p_items, uint4 nitems, comparator_t is_less_or_equal, void *context)
+static void OXTStringsSortIndirect(uindex_t *p_items, uint4 nitems, comparator_t is_less_or_equal, void *context)
 {
     if (nitems == 0)
         return;
     
     uindex_t *tmp = new (nothrow) uindex_t[nitems];
-    MCStringsDoSortIndirect(p_items, nitems, tmp, is_less_or_equal, context);
+    OXTStringsDoSortIndirect(p_items, nitems, tmp, is_less_or_equal, context);
     delete[] tmp;
 }
 
@@ -2485,56 +2485,56 @@ static void double_freer(void *keys, uindex_t count)
 
 static bool data_comparator_fwd(void *p_context, uindex_t p_left, uindex_t p_right)
 {
-    MCDataRef *t_keys;
-    t_keys = (MCDataRef *)p_context;
-    return MCDataCompareTo(t_keys[p_left], t_keys[p_right]) <= 0;
+    OXTDataRef *t_keys;
+    t_keys = (OXTDataRef *)p_context;
+    return OXTDataCompareTo(t_keys[p_left], t_keys[p_right]) <= 0;
 }
 
 static bool data_comparator_rev(void *p_context, uindex_t p_left, uindex_t p_right)
 {
-    MCDataRef *t_keys;
-    t_keys = (MCDataRef *)p_context;
-    return MCDataCompareTo(t_keys[p_left], t_keys[p_right]) >= 0;
+    OXTDataRef *t_keys;
+    t_keys = (OXTDataRef *)p_context;
+    return OXTDataCompareTo(t_keys[p_left], t_keys[p_right]) >= 0;
 }
 
 static bool string_comparator_fwd(void *p_context, uindex_t p_left, uindex_t p_right)
 {
-    MCStringRef *t_keys;
-    t_keys = (MCStringRef *)p_context;
-    return MCStringCompareTo(t_keys[p_left], t_keys[p_right], kMCStringOptionCompareExact) <= 0;
+    OXTStringRef *t_keys;
+    t_keys = (OXTStringRef *)p_context;
+    return OXTStringCompareTo(t_keys[p_left], t_keys[p_right], kOXTStringOptionCompareExact) <= 0;
 }
 
 static bool string_comparator_rev(void *p_context, uindex_t p_left, uindex_t p_right)
 {
-    MCStringRef *t_keys;
-    t_keys = (MCStringRef *)p_context;
-    return MCStringCompareTo(t_keys[p_left], t_keys[p_right], kMCStringOptionCompareExact) >= 0;
+    OXTStringRef *t_keys;
+    t_keys = (OXTStringRef *)p_context;
+    return OXTStringCompareTo(t_keys[p_left], t_keys[p_right], kOXTStringOptionCompareExact) >= 0;
 }
 
 static void valueref_freer(void *keys, uindex_t count)
 {
-    MCValueRef *t_values;
-    t_values = (MCValueRef *)keys;
+    OXTValueRef *t_values;
+    t_values = (OXTValueRef *)keys;
     for(uindex_t i = 0; i < count; i++)
-        MCValueRelease(t_values[i]);
+        OXTValueRelease(t_values[i]);
     delete[] t_values;
 }
 
-static bool MCStringCopyFoldedAndRelease(MCStringRef p_string, MCStringOptions p_options, MCStringRef& r_folded_string)
+static bool OXTStringCopyFoldedAndRelease(OXTStringRef p_string, OXTStringOptions p_options, OXTStringRef& r_folded_string)
 {
-    if (p_options == kMCStringOptionCompareExact)
+    if (p_options == kOXTStringOptionCompareExact)
     {
         r_folded_string = p_string;
         return true;
     }
     
-    if (!MCStringMutableCopyAndRelease(p_string, p_string))
+    if (!OXTStringMutableCopyAndRelease(p_string, p_string))
         return false;
     
-    if (!MCStringFold(p_string, p_options))
+    if (!OXTStringFold(p_string, p_options))
         return false;
     
-    if (!MCStringCopyAndRelease(p_string, p_string))
+    if (!OXTStringCopyAndRelease(p_string, p_string))
         return false;
     
     r_folded_string = p_string;
@@ -2542,12 +2542,12 @@ static bool MCStringCopyFoldedAndRelease(MCStringRef p_string, MCStringOptions p
     return true;
 }
 
-// OXT-Beyond: the sort, once MCStringsExecSort has the key of each item
+// OXT-Beyond: the sort, once OXTStringsExecSort has the key of each item
 // (p_keys, the items themselves if there is no 'by'; p_all_strings, whether
 // all are strings). It is not part of it because it takes much of the stack,
 // and the expression that gives the keys can call a handler that sorts again
-// (MC_NOT_DURING_CALLS)
-static MC_NOT_DURING_CALLS void MCStringsSortByKeys(MCExecContext& ctxt, Sort_type p_dir, Sort_type p_form, MCStringRef *p_items, MCValueRef *p_keys, bool p_all_strings, uindex_t p_count, MCStringRef*& r_sorted_array, uindex_t& r_sorted_count)
+// (OXT_NOT_DURING_CALLS)
+static OXT_NOT_DURING_CALLS void OXTStringsSortByKeys(OXTExecContext& ctxt, Sort_type p_dir, Sort_type p_form, OXTStringRef *p_items, OXTValueRef *p_keys, bool p_all_strings, uindex_t p_count, OXTStringRef*& r_sorted_array, uindex_t& r_sorted_count)
 {
     // Build the vector of indicies to sort.
     uindex_t *t_indicies;
@@ -2570,9 +2570,9 @@ static MC_NOT_DURING_CALLS void MCStringsSortByKeys(MCExecContext& ctxt, Sort_ty
             t_seconds = new (nothrow) double[p_count];
             for(uindex_t i = 0; i < p_count; i++)
             {
-                MCDateTime t_datetime;
-                if (!MCD_convert_to_datetime(ctxt, p_keys[i], CF_UNDEFINED, CF_UNDEFINED, t_datetime) ||
-                    !MCS_datetimetoseconds(t_datetime, t_seconds[i]))
+                OXTDateTime t_datetime;
+                if (!OXTD_convert_to_datetime(ctxt, p_keys[i], CF_UNDEFINED, CF_UNDEFINED, t_datetime) ||
+                    !OXTS_datetimetoseconds(t_datetime, t_seconds[i]))
                     t_seconds[i] = -MAXREAL8;
             }
             
@@ -2588,7 +2588,7 @@ static MC_NOT_DURING_CALLS void MCStringsSortByKeys(MCExecContext& ctxt, Sort_ty
             t_numbers = new (nothrow) double[p_count];
             for(uindex_t i = 0; i < p_count; i++)
             {
-                if (MCValueIsEmpty(p_keys[i]))
+                if (OXTValueIsEmpty(p_keys[i]))
                 {
                     t_numbers[i] = -MAXREAL8;
                     continue;
@@ -2596,7 +2596,7 @@ static MC_NOT_DURING_CALLS void MCStringsSortByKeys(MCExecContext& ctxt, Sort_ty
                 
                 if (!ctxt . ConvertToReal(p_keys[i], t_numbers[i]))
                 {
-                    MCAutoStringRef t_string;
+                    OXTAutoStringRef t_string;
                     if (!ctxt . ConvertToString(p_keys[i], &t_string))
                     {
                         t_numbers[i] = -MAXREAL8;
@@ -2604,26 +2604,26 @@ static MC_NOT_DURING_CALLS void MCStringsSortByKeys(MCExecContext& ctxt, Sort_ty
                     }
                     
                     uindex_t t_start, t_end, t_length;
-                    t_length = MCStringGetLength(*t_string);
+                    t_length = OXTStringGetLength(*t_string);
                     t_start = 0;
                     
                     // if there are consecutive spaces at the beginning, skip them
-                    while (t_start < t_length && MCUnicodeIsWhitespace(MCStringGetCharAtIndex(*t_string, t_start)))
+                    while (t_start < t_length && OXTUnicodeIsWhitespace(OXTStringGetCharAtIndex(*t_string, t_start)))
                         t_start++;
                     
                     t_end = t_start;
                     while (t_end < t_length)
                     {
-                        char_t t_char = MCStringGetNativeCharAtIndex(*t_string, t_end);
+                        char_t t_char = OXTStringGetNativeCharAtIndex(*t_string, t_end);
                         if (!isdigit((uint1)t_char) && t_char != '.' && t_char != '-' && t_char != '+')
                             break;
                         
                         t_end++;
                     }
                     
-                    MCAutoStringRef t_numeric_part;
+                    OXTAutoStringRef t_numeric_part;
                     if (t_end == t_start ||
-                        !MCStringCopySubstring(*t_string, MCRangeMakeMinMax(t_start, t_end), &t_numeric_part) ||
+                        !OXTStringCopySubstring(*t_string, OXTRangeMakeMinMax(t_start, t_end), &t_numeric_part) ||
                         !ctxt . ConvertToReal(*t_numeric_part, t_numbers[i]))
                     {
                         t_numbers[i] = -MAXREAL8;
@@ -2640,12 +2640,12 @@ static MC_NOT_DURING_CALLS void MCStringsSortByKeys(MCExecContext& ctxt, Sort_ty
             
         case ST_BINARY:
         {
-            MCDataRef *t_datas;
-            t_datas = new (nothrow) MCDataRef[p_count];
+            OXTDataRef *t_datas;
+            t_datas = new (nothrow) OXTDataRef[p_count];
             for(uindex_t i = 0; i < p_count; i++)
             {
                 if (!ctxt . ConvertToData(p_keys[i], t_datas[i]))
-                    t_datas[i] = MCValueRetain(kMCEmptyData);
+                    t_datas[i] = OXTValueRetain(kOXTEmptyData);
             }
             
             t_sort_keys = t_datas;
@@ -2656,9 +2656,9 @@ static MC_NOT_DURING_CALLS void MCStringsSortByKeys(MCExecContext& ctxt, Sort_ty
         
         case ST_TEXT:
         {
-            MCStringOptions t_options;
+            OXTStringOptions t_options;
             t_options = ctxt . GetStringComparisonType();
-            if (t_options == kMCStringOptionCompareExact &&
+            if (t_options == kOXTStringOptionCompareExact &&
                 p_all_strings)
             {
                 t_sort_keys = p_keys;
@@ -2667,13 +2667,13 @@ static MC_NOT_DURING_CALLS void MCStringsSortByKeys(MCExecContext& ctxt, Sort_ty
             }
             else
             {
-                MCStringRef *t_strings;
-                t_strings = new (nothrow) MCStringRef[p_count];
+                OXTStringRef *t_strings;
+                t_strings = new (nothrow) OXTStringRef[p_count];
                 for(uindex_t i = 0; i < p_count; i++)
                 {
                     if (!ctxt . ConvertToString(p_keys[i], t_strings[i]) ||
-                        !MCStringCopyFoldedAndRelease(t_strings[i], t_options, t_strings[i]))
-                        t_strings[i] = MCValueRetain(kMCEmptyString);
+                        !OXTStringCopyFoldedAndRelease(t_strings[i], t_options, t_strings[i]))
+                        t_strings[i] = OXTValueRetain(kOXTEmptyString);
                 }
                 
                 t_sort_keys = t_strings;
@@ -2685,40 +2685,40 @@ static MC_NOT_DURING_CALLS void MCStringsSortByKeys(MCExecContext& ctxt, Sort_ty
             
         case ST_INTERNATIONAL:
         {
-            MCUnicodeCollateOption t_options;
-            t_options = MCUnicodeCollateOptionFromCompareOption((MCUnicodeCompareOption)ctxt . GetStringComparisonType());
+            OXTUnicodeCollateOption t_options;
+            t_options = OXTUnicodeCollateOptionFromCompareOption((OXTUnicodeCompareOption)ctxt . GetStringComparisonType());
             
-            MCUnicodeCollatorRef t_collator;
-            /* UNCHECKED */ MCUnicodeCreateCollator(s_locale, t_options, t_collator);
+            OXTUnicodeCollatorRef t_collator;
+            /* UNCHECKED */ OXTUnicodeCreateCollator(s_locale, t_options, t_collator);
             
-            MCDataRef *t_datas;
-            t_datas = new (nothrow) MCDataRef[p_count];
+            OXTDataRef *t_datas;
+            t_datas = new (nothrow) OXTDataRef[p_count];
             for(uindex_t i = 0; i < p_count; i++)
             {
-                MCAutoStringRef t_string;
+                OXTAutoStringRef t_string;
                 if (!ctxt . ConvertToString(p_keys[i], &t_string))
                 {
-                    t_datas[i] = MCValueRetain(kMCEmptyData);
+                    t_datas[i] = OXTValueRetain(kOXTEmptyData);
                     continue;
                 }
                 
                 byte_t *t_key;
                 uindex_t t_key_length;
-                if (!MCUnicodeCreateSortKeyWithCollator(t_collator, MCStringGetCharPtr(*t_string), MCStringGetLength(*t_string), t_key, t_key_length))
+                if (!OXTUnicodeCreateSortKeyWithCollator(t_collator, OXTStringGetCharPtr(*t_string), OXTStringGetLength(*t_string), t_key, t_key_length))
                 {
-                    t_datas[i] = MCValueRetain(kMCEmptyData);
+                    t_datas[i] = OXTValueRetain(kOXTEmptyData);
                     continue;
                 }
                 
-                if (!MCDataCreateWithBytesAndRelease(t_key, t_key_length, t_datas[i]))
+                if (!OXTDataCreateWithBytesAndRelease(t_key, t_key_length, t_datas[i]))
                 {
                     free(t_key);
-                    t_datas[i] = MCValueRetain(kMCEmptyData);
+                    t_datas[i] = OXTValueRetain(kOXTEmptyData);
                     continue;
                 }
             }
             
-            MCUnicodeDestroyCollator(t_collator);
+            OXTUnicodeDestroyCollator(t_collator);
             
             t_sort_keys = t_datas;
             t_sort_compare = p_dir == ST_ASCENDING ? data_comparator_fwd : data_comparator_rev;
@@ -2728,23 +2728,23 @@ static MC_NOT_DURING_CALLS void MCStringsSortByKeys(MCExecContext& ctxt, Sort_ty
             
         default:
             delete[] t_indicies;
-            MCUnreachableReturn();
+            OXTUnreachableReturn();
     }
     
-    MCStringsSortIndirect(t_indicies, p_count, t_sort_compare, t_sort_keys);
+    OXTStringsSortIndirect(t_indicies, p_count, t_sort_compare, t_sort_keys);
     
     if (t_sort_freer != nil)
         t_sort_freer(t_sort_keys, p_count);
     
-    MCAutoArray<MCStringRef> t_sorted;
+    OXTAutoArray<OXTStringRef> t_sorted;
     for (uindex_t i = 0; i < p_count; i++)
-        t_sorted . Push((MCStringRef)p_items[t_indicies[i]]);
+        t_sorted . Push((OXTStringRef)p_items[t_indicies[i]]);
     t_sorted . Take(r_sorted_array, r_sorted_count);
     
     delete[] t_indicies;
 }
 
-void MCStringsExecSort(MCExecContext& ctxt, Sort_type p_dir, Sort_type p_form, MCStringRef *p_items, uindex_t p_count, MCExpression *p_by, MCStringRef*& r_sorted_array, uindex_t& r_sorted_count)
+void OXTStringsExecSort(OXTExecContext& ctxt, Sort_type p_dir, Sort_type p_form, OXTStringRef *p_items, uindex_t p_count, OXTExpression *p_by, OXTStringRef*& r_sorted_array, uindex_t& r_sorted_count)
 {
     // If there are no items to sort, do nothing.
     if (p_count == 0)
@@ -2755,28 +2755,28 @@ void MCStringsExecSort(MCExecContext& ctxt, Sort_type p_dir, Sort_type p_form, M
     t_all_strings = true;
     
     // Process the items if there is a 'by'.
-    MCValueRef *t_temp_items;
-    MCValueRef *t_items;
+    OXTValueRef *t_temp_items;
+    OXTValueRef *t_items;
     t_temp_items = nil;
     if (p_by != nil)
     {
-        t_temp_items = new (nothrow) MCValueRef[p_count];
+        t_temp_items = new (nothrow) OXTValueRef[p_count];
         // QC 24321: the keys are evaluated with errors locked, as before;
         // when the sort ends in an error, the first failing key's lines
-        // are added to it (mcerror.h, MCErrorKeyCapture)
-        MCErrorKeyCapture t_capture;
+        // are added to it (mcerror.h, OXTErrorKeyCapture)
+        OXTErrorKeyCapture t_capture;
         {
-            MCErrorsLocked t_locked;
+            OXTErrorsLocked t_locked;
             for(uindex_t i = 0; i < p_count; i++)
             {
-                MCGlobalVariablesGetEach() -> set(ctxt, p_items[i]);
+                OXTGlobalVariablesGetEach() -> set(ctxt, p_items[i]);
                 t_capture . Begin();
                 bool t_key_ok;
                 t_key_ok = ctxt . EvalExprAsValueRef(p_by, EE_UNDEFINED, t_temp_items[i]);
                 t_capture . End(t_key_ok);
                 if (!t_key_ok)
-                    t_temp_items[i] = MCValueRetain(p_items[i]);
-                if (MCValueGetTypeCode(t_temp_items[i]) != kMCValueTypeCodeString)
+                    t_temp_items[i] = OXTValueRetain(p_items[i]);
+                if (OXTValueGetTypeCode(t_temp_items[i]) != kOXTValueTypeCodeString)
                     t_all_strings = false;
             }
         }
@@ -2784,23 +2784,23 @@ void MCStringsExecSort(MCExecContext& ctxt, Sort_type p_dir, Sort_type p_form, M
         t_items = t_temp_items;
     }
     else
-        t_items = (MCValueRef *)p_items;
+        t_items = (OXTValueRef *)p_items;
     
-    MCStringsSortByKeys(ctxt, p_dir, p_form, p_items, t_items, t_all_strings, p_count, r_sorted_array, r_sorted_count);
+    OXTStringsSortByKeys(ctxt, p_dir, p_form, p_items, t_items, t_all_strings, p_count, r_sorted_array, r_sorted_count);
     
     if (t_temp_items != nil)
     {
         for(uindex_t i = 0; i < p_count; i++)
-            MCValueRelease(t_temp_items[i]);
+            OXTValueRelease(t_temp_items[i]);
         delete[] t_temp_items;
     }
 }
 
-bool MCStringsExecSortContainer(MCExecContext &ctxt, MCStringRef p_data, int p_type, Sort_type p_direction, int p_form, MCExpression *p_by, MCStringRef &r_output)
+bool OXTStringsExecSortContainer(OXTExecContext &ctxt, OXTStringRef p_data, int p_type, Sort_type p_direction, int p_form, OXTExpression *p_by, OXTStringRef &r_output)
 {
-	if (MCStringIsEmpty(p_data))
+	if (OXTStringIsEmpty(p_data))
 	{
-		MCStringCopy(kMCEmptyString, r_output);
+		OXTStringCopy(kOXTEmptyString, r_output);
 		return true;
 	}
 
@@ -2808,73 +2808,73 @@ bool MCStringsExecSortContainer(MCExecContext &ctxt, MCStringRef p_data, int p_t
 	// all other forms of search default to the lineDelimiter for now. Note that this is a slight
 	// change of behavior as previously sorting containers by line ignored the lineDelimiter and
 	// always delimited by ascii 10.
-	MCStringRef t_delimiter;
+	OXTStringRef t_delimiter;
 	if (p_type == CT_ITEM)
 		t_delimiter = ctxt . GetItemDelimiter();
 	else
 		t_delimiter = ctxt . GetLineDelimiter();
 
-	if (MCStringIsEqualToCString(t_delimiter, "\0",
-	                             kMCStringOptionCompareExact))
+	if (OXTStringIsEqualToCString(t_delimiter, "\0",
+	                             kOXTStringOptionCompareExact))
 		return false;
 
-    MCAutoStringRefArray t_chunks;
-    if (!MCStringsSplit(p_data, t_delimiter, t_chunks . PtrRef(), t_chunks . CountRef()))
+    OXTAutoStringRefArray t_chunks;
+    if (!OXTStringsSplit(p_data, t_delimiter, t_chunks . PtrRef(), t_chunks . CountRef()))
         return false;
     
     uindex_t t_item_count;
     t_item_count = t_chunks . Count();
     
 	bool t_trailing_delim = false;
-	if (p_type != CT_ITEM && MCStringIsEmpty(t_chunks[t_item_count - 1]))
+	if (p_type != CT_ITEM && OXTStringIsEmpty(t_chunks[t_item_count - 1]))
     {
         t_trailing_delim = true;
         t_item_count--;
 	}
 	
-	// MCStringsExecSort allocates memory for the sorted string array,
+	// OXTStringsExecSort allocates memory for the sorted string array,
 	// but does not retain the string pointers passed to it. Hence we
-	// use an MCAutoArray of MCStringRefs so that only the array is
+	// use an OXTAutoArray of OXTStringRefs so that only the array is
 	// deallocated in the destructor of t_sorted. The strings themselves
 	// need to be released in the destructor of t_chunks, hence its use
- 	// of an MCAutoStringRefArray.
-	MCAutoArray<MCStringRef> t_sorted;
-	MCStringsExecSort(ctxt, p_direction, (Sort_type)p_form,
+ 	// of an OXTAutoStringRefArray.
+	OXTAutoArray<OXTStringRef> t_sorted;
+	OXTStringsExecSort(ctxt, p_direction, (Sort_type)p_form,
 	                  *t_chunks, t_item_count, p_by,
 	                  t_sorted . PtrRef(), t_sorted . SizeRef());
 	
 	// Build the output string
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable(t_delimiter, &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable(t_delimiter, &t_list))
 		return false;
 
     uindex_t i;
     for (i = 0; i < t_sorted . Size(); i++)
 	{
-        if (!MCListAppend(*t_list, t_sorted[i]))
+        if (!OXTListAppend(*t_list, t_sorted[i]))
 			return false;
 	}
 
-    MCAutoStringRef t_list_string;
-	if (!MCListCopyAsString(*t_list, &t_list_string))
+    OXTAutoStringRef t_list_string;
+	if (!OXTListCopyAsString(*t_list, &t_list_string))
 		return false;
 	
     if (t_trailing_delim)
     {
-        return MCStringCreateWithStrings(r_output, *t_list_string, t_delimiter);
+        return OXTStringCreateWithStrings(r_output, *t_list_string, t_delimiter);
     }
     
-    r_output = MCValueRetain(*t_list_string);
+    r_output = OXTValueRetain(*t_list_string);
     return true;
 }
 
-void MCStringsExecSortContainer(MCExecContext &ctxt, MCStringRef& x_target, int p_chunk_type, bool p_ascending, int p_format, MCExpression *p_by)
+void OXTStringsExecSortContainer(OXTExecContext &ctxt, OXTStringRef& x_target, int p_chunk_type, bool p_ascending, int p_format, OXTExpression *p_by)
 {
-	MCAutoStringRef t_sorted_string;
+	OXTAutoStringRef t_sorted_string;
 
-	if (MCStringsExecSortContainer(ctxt, x_target, p_chunk_type, p_ascending ? ST_ASCENDING : ST_DESCENDING, p_format, p_by, &t_sorted_string))
+	if (OXTStringsExecSortContainer(ctxt, x_target, p_chunk_type, p_ascending ? ST_ASCENDING : ST_DESCENDING, p_format, p_by, &t_sorted_string))
 	{
-        MCValueAssign(x_target, *t_sorted_string);
+        OXTValueAssign(x_target, *t_sorted_string);
 		return;
 	}
 	
@@ -2884,12 +2884,12 @@ void MCStringsExecSortContainer(MCExecContext &ctxt, MCStringRef& x_target, int 
 ////////////////////////////////////////////////////////////////////////////////
 
 // AL-2014-10-17: [[ BiDi ]] Returns the result of applying the bi-directional algorithm to text
-void MCStringsEvalBidiDirection(MCExecContext& ctxt, MCStringRef p_string, MCStringRef& r_result)
+void OXTStringsEvalBidiDirection(OXTExecContext& ctxt, OXTStringRef p_string, OXTStringRef& r_result)
 {
     bool t_ltr;
-    t_ltr = MCStringResolvesLeftToRight(p_string);
+    t_ltr = OXTStringResolvesLeftToRight(p_string);
     
-    if (MCStringCreateWithCString(t_ltr ? "ltr" : "rtl", r_result))
+    if (OXTStringCreateWithCString(t_ltr ? "ltr" : "rtl", r_result))
         return;
     
     ctxt . Throw();

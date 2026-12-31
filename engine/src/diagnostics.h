@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_DIAGNOSTICS__
-#define __MC_DIAGNOSTICS__
+#ifndef __OXT_DIAGNOSTICS__
+#define __OXT_DIAGNOSTICS__
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -27,13 +27,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // A script learns nothing of it. What a script is told is an error, the result
 // or a message.
 //
-// p_format is that of MCStringFormat: printf's, and %@ for a value.
+// p_format is that of OXTStringFormat: printf's, and %@ for a value.
 
 // "<p_format>"
-void MCDiagnosticsWriteLine(const char *p_format, ...);
+void OXTDiagnosticsWriteLine(const char *p_format, ...);
 
 // "<path of the engine>: <p_format>"
-void MCDiagnosticsWriteEngineLine(const char *p_format, ...);
+void OXTDiagnosticsWriteEngineLine(const char *p_format, ...);
 
 ////////////////////////////////////////////////////////////////////////////////
 

@@ -70,7 +70,7 @@ struct GError
 
 // A GValue, as gobject/gvalue.h has it (a type and two 64-bit unions), and
 // G_TYPE_INT (G_TYPE_MAKE_FUNDAMENTAL(6))
-struct MCGValue
+struct OXTGValue
 {
 	unsigned long g_type;
 	union
@@ -81,10 +81,10 @@ struct MCGValue
 		gpointer v_pointer;
 	} data[2];
 };
-#define MC_G_TYPE_INT (6UL << 2)
+#define OXT_G_TYPE_INT (6UL << 2)
 
 // An XClientMessageEvent, as X11/Xlib.h has it, in the size of an XEvent
-union MCXEvent
+union OXTXEvent
 {
 	struct
 	{
@@ -136,16 +136,16 @@ enum
 // The errors of a load that was stopped or replaced, which CEF does not
 // report either (ERR_ABORTED): WEBKIT_NETWORK_ERROR_CANCELLED and
 // WEBKIT_POLICY_ERROR_FRAME_LOAD_INTERRUPTED_BY_POLICY_CHANGE
-#define MC_WEBKIT_NETWORK_ERROR_CANCELLED 302
-#define MC_WEBKIT_POLICY_ERROR_FRAME_LOAD_INTERRUPTED 102
+#define OXT_WEBKIT_NETWORK_ERROR_CANCELLED 302
+#define OXT_WEBKIT_POLICY_ERROR_FRAME_LOAD_INTERRUPTED 102
 
 // GDK_FOCUS_CHANGE_MASK
-#define MC_GDK_FOCUS_CHANGE_MASK (1 << 14)
+#define OXT_GDK_FOCUS_CHANGE_MASK (1 << 14)
 
 // X11/X.h's ClientMessage, RevertToParent and CurrentTime
-#define MC_X_CLIENT_MESSAGE 33
-#define MC_X_REVERT_TO_PARENT 2
-#define MC_X_CURRENT_TIME 0
+#define OXT_X_CLIENT_MESSAGE 33
+#define OXT_X_REVERT_TO_PARENT 2
+#define OXT_X_CURRENT_TIME 0
 
 // The messages of XEmbed that say whether what is embedded has the keyboard
 enum
@@ -156,7 +156,7 @@ enum
 	XEMBED_FOCUS_OUT = 5,
 };
 
-#define MC_WEBKIT_FUNCTIONS(F) \
+#define OXT_WEBKIT_FUNCTIONS(F) \
 	/* GLib */ \
 	F(void *, g_main_loop_new, (void *context, gboolean is_running)) \
 	F(void, g_main_loop_run, (void *loop)) \
@@ -170,14 +170,14 @@ enum
 	F(gulong, g_signal_connect_data, (gpointer instance, const gchar *signal, GCallback handler, gpointer data, void *destroy, int flags)) \
 	F(void, g_object_unref, (gpointer object)) \
 	F(void, g_object_set, (gpointer object, const gchar *first_property_name, ...)) \
-	F(MCGValue *, g_value_init, (MCGValue *value, unsigned long type)) \
-	F(int, g_value_get_int, (const MCGValue *value)) \
-	F(void, g_value_unset, (MCGValue *value)) \
+	F(OXTGValue *, g_value_init, (OXTGValue *value, unsigned long type)) \
+	F(int, g_value_get_int, (const OXTGValue *value)) \
+	F(void, g_value_unset, (OXTGValue *value)) \
 	/* GTK 3 */ \
 	F(unsigned int, gtk_get_major_version, (void)) \
 	F(gboolean, gtk_init_check, (int *argc, char ***argv)) \
 	F(void *, gdk_screen_get_default, (void)) \
-	F(gboolean, gdk_screen_get_setting, (void *screen, const gchar *name, MCGValue *value)) \
+	F(gboolean, gdk_screen_get_setting, (void *screen, const gchar *name, OXTGValue *value)) \
 	F(void *, gtk_settings_get_default, (void)) \
 	F(void *, gtk_plug_new, (XID socket_id)) \
 	F(XID, gtk_plug_get_id, (void *plug)) \
@@ -224,21 +224,21 @@ enum
 	/* JavaScriptCore */ \
 	F(gchar *, jsc_value_to_string, (void *value))
 
-#define MC_WEBKIT_DECLARE(ret, name, args) typedef ret (*name##_t) args; static name##_t p_##name = nullptr;
-MC_WEBKIT_FUNCTIONS(MC_WEBKIT_DECLARE)
+#define OXT_WEBKIT_DECLARE(ret, name, args) typedef ret (*name##_t) args; static name##_t p_##name = nullptr;
+OXT_WEBKIT_FUNCTIONS(OXT_WEBKIT_DECLARE)
 
-static const char *const kMCWebKitLibraries[] =
+static const char *const kOXTWebKitLibraries[] =
 {
 	"libwebkit2gtk-4.1.so.0",
 	"libwebkit2gtk-4.0.so.37",
 };
 
 // Loads WebKitGTK and finds every function; on failure, why
-static bool MCWebKitLoad(std::string &r_error)
+static bool OXTWebKitLoad(std::string &r_error)
 {
 	void *t_library = nullptr;
-	for (size_t i = 0; t_library == nullptr && i < sizeof(kMCWebKitLibraries) / sizeof(kMCWebKitLibraries[0]); i++)
-		t_library = dlopen(kMCWebKitLibraries[i], RTLD_NOW | RTLD_GLOBAL);
+	for (size_t i = 0; t_library == nullptr && i < sizeof(kOXTWebKitLibraries) / sizeof(kOXTWebKitLibraries[0]); i++)
+		t_library = dlopen(kOXTWebKitLibraries[i], RTLD_NOW | RTLD_GLOBAL);
 	if (t_library == nullptr)
 	{
 		r_error = "WebKitGTK is not installed (libwebkit2gtk-4.1.so.0 or libwebkit2gtk-4.0.so.37)";
@@ -247,11 +247,11 @@ static bool MCWebKitLoad(std::string &r_error)
 
 	// dlsym on the library's handle searches the libraries it needs too:
 	// GTK 3, GLib, GObject and JavaScriptCore
-#define MC_WEBKIT_RESOLVE(ret, name, args) \
+#define OXT_WEBKIT_RESOLVE(ret, name, args) \
 	p_##name = (name##_t)dlsym(t_library, #name); \
 	if (p_##name == nullptr) { r_error = "WebKitGTK has no " #name; return false; }
-	MC_WEBKIT_FUNCTIONS(MC_WEBKIT_RESOLVE)
-#undef MC_WEBKIT_RESOLVE
+	OXT_WEBKIT_FUNCTIONS(OXT_WEBKIT_RESOLVE)
+#undef OXT_WEBKIT_RESOLVE
 
 	if (p_gtk_get_major_version() != 3)
 	{
@@ -261,7 +261,7 @@ static bool MCWebKitLoad(std::string &r_error)
 	return true;
 }
 
-static void MCSignalConnect(void *p_instance, const char *p_signal, GCallback p_handler, void *p_data = nullptr)
+static void OXTSignalConnect(void *p_instance, const char *p_signal, GCallback p_handler, void *p_data = nullptr)
 {
 	p_g_signal_connect_data(p_instance, p_signal, p_handler, p_data, nullptr, 0);
 }
@@ -271,11 +271,11 @@ static void MCSignalConnect(void *p_instance, const char *p_signal, GCallback p_
 
 static int s_fd = -1;
 static void *s_loop = nullptr;
-static MCWebKitGtkProtocol::LineReader s_reader;
+static OXTWebKitGtkProtocol::LineReader s_reader;
 static std::string s_outgoing;
 static unsigned int s_out_watch = 0;
 
-static void MCQuit()
+static void OXTQuit()
 {
 	if (s_loop != nullptr)
 		p_g_main_loop_quit(s_loop);
@@ -285,7 +285,7 @@ static void MCQuit()
 
 // Writes what it can of what is waiting, without blocking: the engine may
 // be busy sending, and the helper must go on reading, or both would wait
-static gboolean MCFlush(void *p_channel = nullptr, int p_condition = 0, gpointer p_data = nullptr)
+static gboolean OXTFlush(void *p_channel = nullptr, int p_condition = 0, gpointer p_data = nullptr)
 {
 	while (!s_outgoing.empty() && s_fd >= 0)
 	{
@@ -300,11 +300,11 @@ static gboolean MCFlush(void *p_channel = nullptr, int p_condition = 0, gpointer
 		if (t_count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK))
 		{
 			if (s_out_watch == 0 && s_loop != nullptr)
-				s_out_watch = p_g_io_add_watch(p_g_io_channel_unix_new(s_fd), G_IO_OUT, MCFlush, nullptr);
+				s_out_watch = p_g_io_add_watch(p_g_io_channel_unix_new(s_fd), G_IO_OUT, OXTFlush, nullptr);
 			return 1;
 		}
 		// The engine has gone
-		MCQuit();
+		OXTQuit();
 		return 0;
 	}
 	if (s_out_watch != 0 && p_channel != nullptr)
@@ -315,29 +315,29 @@ static gboolean MCFlush(void *p_channel = nullptr, int p_condition = 0, gpointer
 	return 1;
 }
 
-static void MCSend(const std::vector<std::string> &p_fields)
+static void OXTSend(const std::vector<std::string> &p_fields)
 {
-	s_outgoing += MCWebKitGtkProtocol::Encode(p_fields);
+	s_outgoing += OXTWebKitGtkProtocol::Encode(p_fields);
 	if (s_out_watch == 0)
-		MCFlush();
+		OXTFlush();
 }
 
-static void MCSend(const char *p_a, const std::string &p_b = std::string(), const std::string &p_c = std::string(), const std::string &p_d = std::string(), int p_count = 0)
+static void OXTSend(const char *p_a, const std::string &p_b = std::string(), const std::string &p_c = std::string(), const std::string &p_d = std::string(), int p_count = 0)
 {
 	std::vector<std::string> t_fields;
 	t_fields.push_back(p_a);
 	if (p_count >= 2) t_fields.push_back(p_b);
 	if (p_count >= 3) t_fields.push_back(p_c);
 	if (p_count >= 4) t_fields.push_back(p_d);
-	MCSend(t_fields);
+	OXTSend(t_fields);
 }
 
-static void MCReturn(const std::string &p_id, bool p_success, const std::string &p_value = std::string())
+static void OXTReturn(const std::string &p_id, bool p_success, const std::string &p_value = std::string())
 {
-	MCSend("ret", p_id, p_success ? "1" : "0", p_value, 4);
+	OXTSend("ret", p_id, p_success ? "1" : "0", p_value, 4);
 }
 
-static void MCEvent(const char *p_kind, const std::string &p_url, const std::string &p_error = std::string())
+static void OXTEvent(const char *p_kind, const std::string &p_url, const std::string &p_error = std::string())
 {
 	std::vector<std::string> t_fields;
 	t_fields.push_back("ev");
@@ -345,7 +345,7 @@ static void MCEvent(const char *p_kind, const std::string &p_url, const std::str
 	t_fields.push_back(p_url);
 	if (!p_error.empty())
 		t_fields.push_back(p_error);
-	MCSend(t_fields);
+	OXTSend(t_fields);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -366,14 +366,14 @@ static bool s_load_failed = false;
 
 static bool s_context_menu = true;
 
-static std::string MCCurrentURI()
+static std::string OXTCurrentURI()
 {
 	const char *t_uri = p_webkit_web_view_get_uri(s_view);
 	return t_uri != nullptr ? t_uri : "";
 }
 
 // <p_text> as a JavaScript string literal
-static std::string MCQuoteJS(const std::string &p_text)
+static std::string OXTQuoteJS(const std::string &p_text)
 {
 	std::string t_quoted = "\"";
 	for (size_t i = 0; i < p_text.size(); i++)
@@ -412,7 +412,7 @@ static std::string MCQuoteJS(const std::string &p_text)
 // [<name>, [<parameters>]] as JSON to the helper. JSON has no undefined,
 // functions or numbers that are not finite; CEF gives those as
 // String(value), so they are made that text first.
-static std::string MCHandlersScript(const std::string &p_names)
+static std::string OXTHandlersScript(const std::string &p_names)
 {
 	std::string t_array = "[";
 	size_t t_start = 0;
@@ -425,7 +425,7 @@ static std::string MCHandlersScript(const std::string &p_names)
 		std::string t_name = p_names.substr(t_start, t_end - t_start);
 		if (!t_name.empty())
 		{
-			t_array += (t_first ? "" : ",") + MCQuoteJS(t_name);
+			t_array += (t_first ? "" : ",") + OXTQuoteJS(t_name);
 			t_first = false;
 		}
 		t_start = t_end + 1;
@@ -464,7 +464,7 @@ static std::string MCHandlersScript(const std::string &p_names)
 ////////
 // Signals of the web view
 
-static void MCOnLoadChanged(void *p_view, int p_event, gpointer p_data)
+static void OXTOnLoadChanged(void *p_view, int p_event, gpointer p_data)
 {
 	if (p_event == WEBKIT_LOAD_STARTED)
 	{
@@ -473,25 +473,25 @@ static void MCOnLoadChanged(void *p_view, int p_event, gpointer p_data)
 		s_load_failed = false;
 		if (s_showing_source)
 			return;
-		std::string t_url = MCCurrentURI();
-		MCEvent("navigateBegin", t_url);
-		MCEvent("documentLoadBegin", t_url);
+		std::string t_url = OXTCurrentURI();
+		OXTEvent("navigateBegin", t_url);
+		OXTEvent("documentLoadBegin", t_url);
 	}
 	else if (p_event == WEBKIT_LOAD_FINISHED)
 	{
 		if (s_showing_source || s_load_failed)
 			return;
-		std::string t_url = MCCurrentURI();
-		MCEvent("documentLoadComplete", t_url);
-		MCEvent("navigateComplete", t_url);
+		std::string t_url = OXTCurrentURI();
+		OXTEvent("documentLoadComplete", t_url);
+		OXTEvent("navigateComplete", t_url);
 	}
 }
 
-static gboolean MCOnLoadFailed(void *p_view, int p_event, const gchar *p_uri, GError *p_error, gpointer p_data)
+static gboolean OXTOnLoadFailed(void *p_view, int p_event, const gchar *p_uri, GError *p_error, gpointer p_data)
 {
 	if (p_error != nullptr &&
-	    ((p_error->domain == p_g_quark_from_string("WebKitNetworkError") && p_error->code == MC_WEBKIT_NETWORK_ERROR_CANCELLED) ||
-	     (p_error->domain == p_g_quark_from_string("WebKitPolicyError") && p_error->code == MC_WEBKIT_POLICY_ERROR_FRAME_LOAD_INTERRUPTED)))
+	    ((p_error->domain == p_g_quark_from_string("WebKitNetworkError") && p_error->code == OXT_WEBKIT_NETWORK_ERROR_CANCELLED) ||
+	     (p_error->domain == p_g_quark_from_string("WebKitPolicyError") && p_error->code == OXT_WEBKIT_POLICY_ERROR_FRAME_LOAD_INTERRUPTED)))
 	{
 		// Stopped, or replaced by another load: CEF sends nothing either
 		// (ERR_ABORTED), and the page that replaces it sends its own
@@ -503,10 +503,10 @@ static gboolean MCOnLoadFailed(void *p_view, int p_event, const gchar *p_uri, GE
 	if (s_showing_source)
 		return 0;
 
-	std::string t_url = p_uri != nullptr ? p_uri : MCCurrentURI();
+	std::string t_url = p_uri != nullptr ? p_uri : OXTCurrentURI();
 	std::string t_error = p_error != nullptr && p_error->message != nullptr ? p_error->message : "load failed";
-	MCEvent("documentLoadFailed", t_url, t_error);
-	MCEvent("navigateFailed", t_url, t_error);
+	OXTEvent("documentLoadFailed", t_url, t_error);
+	OXTEvent("navigateFailed", t_url, t_error);
 
 	// WebKitGTK's own error page is not shown, as CEF shows none
 	return 1;
@@ -514,7 +514,7 @@ static gboolean MCOnLoadFailed(void *p_view, int p_event, const gchar *p_uri, GE
 
 // The URL schemes WebKitGTK loads itself; any other is the script's
 // (browserUnhandledLoadRequest), as CEF's ERR_UNKNOWN_URL_SCHEME
-static bool MCIsKnownScheme(const char *p_uri)
+static bool OXTIsKnownScheme(const char *p_uri)
 {
 	static const char *const kSchemes[] = { "http:", "https:", "file:", "data:", "about:", "blob:", "javascript:" };
 	for (size_t i = 0; i < sizeof(kSchemes) / sizeof(kSchemes[0]); i++)
@@ -523,7 +523,7 @@ static bool MCIsKnownScheme(const char *p_uri)
 	return false;
 }
 
-static gboolean MCOnDecidePolicy(void *p_view, void *p_decision, int p_type, gpointer p_data)
+static gboolean OXTOnDecidePolicy(void *p_view, void *p_decision, int p_type, gpointer p_data)
 {
 	if (p_type == WEBKIT_POLICY_DECISION_TYPE_NEW_WINDOW_ACTION)
 	{
@@ -538,32 +538,32 @@ static gboolean MCOnDecidePolicy(void *p_view, void *p_decision, int p_type, gpo
 	void *t_action = p_webkit_navigation_policy_decision_get_navigation_action(p_decision);
 	void *t_request = t_action != nullptr ? p_webkit_navigation_action_get_request(t_action) : nullptr;
 	const char *t_uri = t_request != nullptr ? p_webkit_uri_request_get_uri(t_request) : nullptr;
-	if (t_uri == nullptr || MCIsKnownScheme(t_uri))
+	if (t_uri == nullptr || OXTIsKnownScheme(t_uri))
 		return 0;
 
 	p_webkit_policy_decision_ignore(p_decision);
-	MCEvent("unhandled", t_uri);
+	OXTEvent("unhandled", t_uri);
 	return 1;
 }
 
-static void *MCOnCreate(void *p_view, void *p_action, gpointer p_data)
+static void *OXTOnCreate(void *p_view, void *p_action, gpointer p_data)
 {
 	return nullptr;
 }
 
-static gboolean MCOnContextMenu(void *p_view, void *p_menu, void *p_event, void *p_hit, gpointer p_data)
+static gboolean OXTOnContextMenu(void *p_view, void *p_menu, void *p_event, void *p_hit, gpointer p_data)
 {
 	// TRUE: no menu
 	return s_context_menu ? 0 : 1;
 }
 
-static void MCOnScriptMessage(void *p_manager, void *p_result, gpointer p_data)
+static void OXTOnScriptMessage(void *p_manager, void *p_result, gpointer p_data)
 {
 	void *t_value = p_webkit_javascript_result_get_js_value(p_result);
 	gchar *t_json = t_value != nullptr ? p_jsc_value_to_string(t_value) : nullptr;
 	if (t_json != nullptr)
 	{
-		MCSend("js", t_json, std::string(), std::string(), 2);
+		OXTSend("js", t_json, std::string(), std::string(), 2);
 		p_g_free(t_json);
 	}
 }
@@ -571,22 +571,22 @@ static void MCOnScriptMessage(void *p_manager, void *p_result, gpointer p_data)
 ////////
 // Calls that answer later
 
-struct MCPendingCall
+struct OXTPendingCall
 {
 	std::string id;
 };
 
-static void MCOnJavaScriptDone(void *p_view, void *p_result, gpointer p_data)
+static void OXTOnJavaScriptDone(void *p_view, void *p_result, gpointer p_data)
 {
-	MCPendingCall *t_call = (MCPendingCall *)p_data;
+	OXTPendingCall *t_call = (OXTPendingCall *)p_data;
 	GError *t_error = nullptr;
 	void *t_result = p_webkit_web_view_run_javascript_finish(p_view, p_result, &t_error);
 	if (t_result == nullptr)
-		MCReturn(t_call->id, false, t_error != nullptr && t_error->message != nullptr ? t_error->message : "");
+		OXTReturn(t_call->id, false, t_error != nullptr && t_error->message != nullptr ? t_error->message : "");
 	else
 	{
 		gchar *t_text = p_jsc_value_to_string(p_webkit_javascript_result_get_js_value(t_result));
-		MCReturn(t_call->id, t_text != nullptr, t_text != nullptr ? t_text : "");
+		OXTReturn(t_call->id, t_text != nullptr, t_text != nullptr ? t_text : "");
 		if (t_text != nullptr)
 			p_g_free(t_text);
 		p_webkit_javascript_result_unref(t_result);
@@ -594,25 +594,25 @@ static void MCOnJavaScriptDone(void *p_view, void *p_result, gpointer p_data)
 	delete t_call;
 }
 
-static void MCEvaluate(const std::string &p_id, const std::string &p_script)
+static void OXTEvaluate(const std::string &p_id, const std::string &p_script)
 {
 	// As CEF: the value of the script's last statement, as String(value),
 	// which any value has (WebKitGTK cannot hand back a DOM node or a
 	// function itself). A direct eval at the top level runs the script in
 	// the page's global scope, as CEF's.
-	std::string t_script = "String(eval(" + MCQuoteJS(p_script) + "))";
-	MCPendingCall *t_call = new MCPendingCall;
+	std::string t_script = "String(eval(" + OXTQuoteJS(p_script) + "))";
+	OXTPendingCall *t_call = new OXTPendingCall;
 	t_call->id = p_id;
-	p_webkit_web_view_run_javascript(s_view, t_script.c_str(), nullptr, MCOnJavaScriptDone, t_call);
+	p_webkit_web_view_run_javascript(s_view, t_script.c_str(), nullptr, OXTOnJavaScriptDone, t_call);
 }
 
-static void MCGetSource(const std::string &p_id)
+static void OXTGetSource(const std::string &p_id)
 {
 	// As CEF (GetSource, which is Blink's markup of the document): the page
 	// as it is now, as its script left it, with its doctype; for htmlText
 	// too. Text, so whatever encoding the page came in, it reaches the
 	// engine as UTF-8.
-	MCEvaluate(p_id,
+	OXTEvaluate(p_id,
 	           "(function () {"
 	           " var d = document.doctype;"
 	           " return (d ? '<!DOCTYPE ' + d.name +"
@@ -629,9 +629,9 @@ static void MCGetSource(const std::string &p_id)
 // itself and hands none on to what it embeds there, so nothing could be typed
 // into a page. A click into the page gives its window X's input focus now, as
 // one does with CEF (libbrowser_cef_take_focus_lnx.h), and a click into the
-// stack takes it back (MCScreenDC::HandleButtonPress). Only a click: a page
+// stack takes it back (OXTScreenDC::HandleButtonPress). Only a click: a page
 // that focuses one of its fields as it loads does not get the keyboard.
-static gboolean MCOnButtonPress(void *p_view, void *p_event, gpointer p_data)
+static gboolean OXTOnButtonPress(void *p_view, void *p_event, gpointer p_data)
 {
 	void *t_display = p_gdk_display_get_default();
 	// Where a click gives the stack the keyboard too, as each one does under
@@ -640,21 +640,21 @@ static gboolean MCOnButtonPress(void *p_view, void *p_event, gpointer p_data)
 	// counts in milliseconds: so this waits until it is later than the click.
 	usleep(2000);
 	p_gdk_x11_display_error_trap_push(t_display);
-	p_XSetInputFocus(p_gdk_x11_display_get_xdisplay(t_display), p_gtk_plug_get_id(s_plug), MC_X_REVERT_TO_PARENT, MC_X_CURRENT_TIME);
+	p_XSetInputFocus(p_gdk_x11_display_get_xdisplay(t_display), p_gtk_plug_get_id(s_plug), OXT_X_REVERT_TO_PARENT, OXT_X_CURRENT_TIME);
 	p_gdk_x11_display_error_trap_pop_ignored(t_display);
 	return 0;
 }
 
-static void MCTellPlug(long p_message)
+static void OXTTellPlug(long p_message)
 {
 	void *t_display = p_gdk_display_get_default();
-	MCXEvent t_event;
+	OXTXEvent t_event;
 	memset(&t_event, 0, sizeof(t_event));
-	t_event.client.type = MC_X_CLIENT_MESSAGE;
+	t_event.client.type = OXT_X_CLIENT_MESSAGE;
 	t_event.client.window = p_gtk_plug_get_id(s_plug);
 	t_event.client.message_type = p_gdk_x11_get_xatom_by_name_for_display(t_display, "_XEMBED");
 	t_event.client.format = 32;
-	t_event.client.data[0] = MC_X_CURRENT_TIME;
+	t_event.client.data[0] = OXT_X_CURRENT_TIME;
 	t_event.client.data[1] = p_message;
 	p_XSendEvent(p_gdk_x11_display_get_xdisplay(t_display), t_event.client.window, 0, 0, &t_event);
 }
@@ -663,17 +663,17 @@ static void MCTellPlug(long p_message)
 // embeds one says whether it has the keyboard, through XEmbed. The engine
 // does not, so the plug is told here. Without it a page has the keys, but
 // shows no place where the text goes and has no input method.
-static gboolean MCOnPlugFocus(void *p_plug, void *p_event, gpointer p_has_it)
+static gboolean OXTOnPlugFocus(void *p_plug, void *p_event, gpointer p_has_it)
 {
-	MCTellPlug(p_has_it != nullptr ? XEMBED_WINDOW_ACTIVATE : XEMBED_WINDOW_DEACTIVATE);
-	MCTellPlug(p_has_it != nullptr ? XEMBED_FOCUS_IN : XEMBED_FOCUS_OUT);
+	OXTTellPlug(p_has_it != nullptr ? XEMBED_WINDOW_ACTIVATE : XEMBED_WINDOW_DEACTIVATE);
+	OXTTellPlug(p_has_it != nullptr ? XEMBED_FOCUS_IN : XEMBED_FOCUS_OUT);
 	return 0;
 }
 
 ////////
 // The engine's messages
 
-static void MCHandleMessage(const std::vector<std::string> &p_fields)
+static void OXTHandleMessage(const std::vector<std::string> &p_fields)
 {
 	const std::string &t_verb = p_fields[0];
 	std::string t_id = p_fields.size() > 1 ? p_fields[1] : std::string();
@@ -685,13 +685,13 @@ static void MCHandleMessage(const std::vector<std::string> &p_fields)
 	{
 		s_source_pending = false;
 		p_webkit_web_view_load_uri(s_view, t_arg1.c_str());
-		MCReturn(t_id, true);
+		OXTReturn(t_id, true);
 	}
 	else if (t_verb == "html")
 	{
 		s_source_pending = true;
 		p_webkit_web_view_load_html(s_view, t_arg1.c_str(), t_arg2.c_str());
-		MCReturn(t_id, true);
+		OXTReturn(t_id, true);
 	}
 	else if (t_verb == "back" || t_verb == "forward" || t_verb == "reload" || t_verb == "stop")
 	{
@@ -708,26 +708,26 @@ static void MCHandleMessage(const std::vector<std::string> &p_fields)
 		}
 		else
 			p_webkit_web_view_stop_loading(s_view);
-		MCReturn(t_id, true);
+		OXTReturn(t_id, true);
 	}
 	else if (t_verb == "eval")
-		MCEvaluate(t_id, t_arg1);
+		OXTEvaluate(t_id, t_arg1);
 	else if (t_verb == "handlers")
 	{
-		std::string t_script = MCHandlersScript(t_arg1);
+		std::string t_script = OXTHandlersScript(t_arg1);
 		p_webkit_user_content_manager_remove_all_scripts(s_content_manager);
 		void *t_user_script = p_webkit_user_script_new(t_script.c_str(), WEBKIT_USER_CONTENT_INJECT_ALL_FRAMES,
 		                                               WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, nullptr, nullptr);
 		p_webkit_user_content_manager_add_script(s_content_manager, t_user_script);
 		p_webkit_user_script_unref(t_user_script);
 		// The page that shows now gets them too, as with CEF
-		MCEvaluate(t_id, t_script);
+		OXTEvaluate(t_id, t_script);
 	}
 	else if (t_verb == "useragent")
 	{
 		// Empty: WebKitGTK's own
 		p_webkit_settings_set_user_agent(p_webkit_web_view_get_settings(s_view), t_arg1.empty() ? nullptr : t_arg1.c_str());
-		MCReturn(t_id, true);
+		OXTReturn(t_id, true);
 	}
 	else if (t_verb == "set")
 	{
@@ -736,36 +736,36 @@ static void MCHandleMessage(const std::vector<std::string> &p_fields)
 			s_context_menu = t_value;
 		else if (t_arg1 == "interaction")
 			p_gtk_widget_set_sensitive(s_view, t_value);
-		// "newwindows": a page's new windows are never shown (MCOnDecidePolicy)
-		MCReturn(t_id, true);
+		// "newwindows": a page's new windows are never shown (OXTOnDecidePolicy)
+		OXTReturn(t_id, true);
 	}
 	else if (t_verb == "get")
 	{
 		if (t_arg1 == "url")
-			MCReturn(t_id, true, s_showing_source ? std::string() : MCCurrentURI());
+			OXTReturn(t_id, true, s_showing_source ? std::string() : OXTCurrentURI());
 		else if (t_arg1 == "source")
-			MCGetSource(t_id);
+			OXTGetSource(t_id);
 		else if (t_arg1 == "canback")
-			MCReturn(t_id, true, p_webkit_web_view_can_go_back(s_view) ? "1" : "0");
+			OXTReturn(t_id, true, p_webkit_web_view_can_go_back(s_view) ? "1" : "0");
 		else if (t_arg1 == "canforward")
-			MCReturn(t_id, true, p_webkit_web_view_can_go_forward(s_view) ? "1" : "0");
+			OXTReturn(t_id, true, p_webkit_web_view_can_go_forward(s_view) ? "1" : "0");
 		else if (t_arg1 == "secure")
 		{
 			void *t_certificate = nullptr;
 			int t_errors = 0;
 			bool t_secure = p_webkit_web_view_get_tls_info(s_view, &t_certificate, &t_errors) && t_errors == 0;
-			MCReturn(t_id, true, t_secure ? "1" : "0");
+			OXTReturn(t_id, true, t_secure ? "1" : "0");
 		}
 		else
-			MCReturn(t_id, false);
+			OXTReturn(t_id, false);
 	}
 	else if (t_verb == "quit")
-		MCQuit();
+		OXTQuit();
 	else
-		MCReturn(t_id, false);
+		OXTReturn(t_id, false);
 }
 
-static gboolean MCOnInput(void *p_channel, int p_condition, gpointer p_data)
+static gboolean OXTOnInput(void *p_channel, int p_condition, gpointer p_data)
 {
 	char t_buffer[16384];
 	for (;;)
@@ -781,7 +781,7 @@ static gboolean MCOnInput(void *p_channel, int p_condition, gpointer p_data)
 		if (t_count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK))
 			break;
 		// The engine closed its end, or ended: so does the helper
-		MCQuit();
+		OXTQuit();
 		return 0;
 	}
 
@@ -789,8 +789,8 @@ static gboolean MCOnInput(void *p_channel, int p_condition, gpointer p_data)
 	while (s_reader.Next(t_line))
 	{
 		std::vector<std::string> t_fields;
-		if (MCWebKitGtkProtocol::Decode(t_line, t_fields) && !t_fields.empty())
-			MCHandleMessage(t_fields);
+		if (OXTWebKitGtkProtocol::Decode(t_line, t_fields) && !t_fields.empty())
+			OXTHandleMessage(t_fields);
 	}
 	return 1;
 }
@@ -810,16 +810,16 @@ static gboolean MCOnInput(void *p_channel, int p_condition, gpointer p_data)
 // the widget's). The text is given the desktop's unscaled DPI, as it has
 // in any GTK 3 program there. Where the desktop publishes none (the scale
 // is from Xft.dpi alone, or GDK_SCALE), nothing is changed, as before.
-static void MCUseUnscaledFontDpi(void)
+static void OXTUseUnscaledFontDpi(void)
 {
 	void *t_screen = p_gdk_screen_get_default();
 	void *t_settings = p_gtk_settings_get_default();
 	if (t_screen == nullptr || t_settings == nullptr)
 		return;
 
-	MCGValue t_value;
+	OXTGValue t_value;
 	memset(&t_value, 0, sizeof(t_value));
-	p_g_value_init(&t_value, MC_G_TYPE_INT);
+	p_g_value_init(&t_value, OXT_G_TYPE_INT);
 	if (p_gdk_screen_get_setting(t_screen, "gdk-unscaled-dpi", &t_value))
 	{
 		// (in 1024ths of a dot per inch, as gtk-xft-dpi is)
@@ -851,7 +851,7 @@ int main(int argc, char *argv[])
 	std::string t_error;
 	if (t_probe)
 	{
-		bool t_loaded = MCWebKitLoad(t_error);
+		bool t_loaded = OXTWebKitLoad(t_error);
 		if (!t_loaded)
 			fprintf(stderr, "libbrowser-webkitprocess: %s\n", t_error.c_str());
 		return t_loaded ? 0 : 1;
@@ -878,44 +878,44 @@ int main(int argc, char *argv[])
 		setenv("GDK_SCALE", t_scale_text, 1);
 	}
 
-	if (!MCWebKitLoad(t_error))
+	if (!OXTWebKitLoad(t_error))
 	{
-		MCSend("fail", t_error, std::string(), std::string(), 2);
+		OXTSend("fail", t_error, std::string(), std::string(), 2);
 		return 1;
 	}
 	if (!p_gtk_init_check(nullptr, nullptr))
 	{
-		MCSend("fail", "GTK 3 cannot open the display", std::string(), std::string(), 2);
+		OXTSend("fail", "GTK 3 cannot open the display", std::string(), std::string(), 2);
 		return 1;
 	}
 
 	if (t_scale > 1)
-		MCUseUnscaledFontDpi();
+		OXTUseUnscaledFontDpi();
 
 	s_content_manager = p_webkit_user_content_manager_new();
-	MCSignalConnect(s_content_manager, "script-message-received::livecode", (GCallback)MCOnScriptMessage);
+	OXTSignalConnect(s_content_manager, "script-message-received::livecode", (GCallback)OXTOnScriptMessage);
 	p_webkit_user_content_manager_register_script_message_handler(s_content_manager, "livecode");
 
 	s_view = p_webkit_web_view_new_with_user_content_manager(s_content_manager);
-	MCSignalConnect(s_view, "load-changed", (GCallback)MCOnLoadChanged);
-	MCSignalConnect(s_view, "load-failed", (GCallback)MCOnLoadFailed);
-	MCSignalConnect(s_view, "decide-policy", (GCallback)MCOnDecidePolicy);
-	MCSignalConnect(s_view, "create", (GCallback)MCOnCreate);
-	MCSignalConnect(s_view, "context-menu", (GCallback)MCOnContextMenu);
-	MCSignalConnect(s_view, "button-press-event", (GCallback)MCOnButtonPress);
+	OXTSignalConnect(s_view, "load-changed", (GCallback)OXTOnLoadChanged);
+	OXTSignalConnect(s_view, "load-failed", (GCallback)OXTOnLoadFailed);
+	OXTSignalConnect(s_view, "decide-policy", (GCallback)OXTOnDecidePolicy);
+	OXTSignalConnect(s_view, "create", (GCallback)OXTOnCreate);
+	OXTSignalConnect(s_view, "context-menu", (GCallback)OXTOnContextMenu);
+	OXTSignalConnect(s_view, "button-press-event", (GCallback)OXTOnButtonPress);
 
 	s_plug = p_gtk_plug_new(0);
-	p_gtk_widget_add_events(s_plug, MC_GDK_FOCUS_CHANGE_MASK);
-	MCSignalConnect(s_plug, "focus-in-event", (GCallback)MCOnPlugFocus, s_plug);
-	MCSignalConnect(s_plug, "focus-out-event", (GCallback)MCOnPlugFocus);
+	p_gtk_widget_add_events(s_plug, OXT_GDK_FOCUS_CHANGE_MASK);
+	OXTSignalConnect(s_plug, "focus-in-event", (GCallback)OXTOnPlugFocus, s_plug);
+	OXTSignalConnect(s_plug, "focus-out-event", (GCallback)OXTOnPlugFocus);
 	p_gtk_container_add(s_plug, s_view);
 	p_gtk_widget_show_all(s_plug);
 
 	s_loop = p_g_main_loop_new(nullptr, 0);
 	fcntl(s_fd, F_SETFL, fcntl(s_fd, F_GETFL) | O_NONBLOCK);
-	p_g_io_add_watch(p_g_io_channel_unix_new(s_fd), G_IO_IN | G_IO_HUP | G_IO_ERR, MCOnInput, nullptr);
+	p_g_io_add_watch(p_g_io_channel_unix_new(s_fd), G_IO_IN | G_IO_HUP | G_IO_ERR, OXTOnInput, nullptr);
 
-	MCSend("ready", std::to_string(p_gtk_plug_get_id(s_plug)), std::string(), std::string(), 2);
+	OXTSend("ready", std::to_string(p_gtk_plug_get_id(s_plug)), std::string(), std::string(), 2);
 
 	p_g_main_loop_run(s_loop);
 

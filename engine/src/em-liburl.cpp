@@ -16,15 +16,15 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-extern "C" bool MCEmscriptenLibUrlInitializeJS();
-extern "C" void MCEmscriptenLibUrlFinalizeJS();
+extern "C" bool OXTEmscriptenLibUrlInitializeJS();
+extern "C" void OXTEmscriptenLibUrlFinalizeJS();
 
-bool MCEmscriptenLibUrlInitialize()
+bool OXTEmscriptenLibUrlInitialize()
 {
-    return MCEmscriptenLibUrlInitializeJS();
+    return OXTEmscriptenLibUrlInitializeJS();
 }
 
-void MCEmscriptenLibUrlFinalize()
+void OXTEmscriptenLibUrlFinalize()
 {
-    MCEmscriptenLibUrlFinalizeJS();
+    OXTEmscriptenLibUrlFinalizeJS();
 }

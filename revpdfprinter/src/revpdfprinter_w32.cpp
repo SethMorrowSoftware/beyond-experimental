@@ -24,7 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <windows.h>
 
-bool MCPDFPrintingDevice::create_cairo_font_from_custom_printer_font(const MCCustomPrinterFont &p_cp_font, cairo_font_face_t* &r_cairo_font)
+bool OXTPDFPrintingDevice::create_cairo_font_from_custom_printer_font(const OXTCustomPrinterFont &p_cp_font, cairo_font_face_t* &r_cairo_font)
 {
 	bool t_success = true;
 
@@ -37,7 +37,7 @@ bool MCPDFPrintingDevice::create_cairo_font_from_custom_printer_font(const MCCus
 }
 
 // Windows takes no UTF-8 paths. (cairo converts the one that it is given itself.)
-void MCPDFPrinterDeleteFile(const char *p_utf8_path)
+void OXTPDFPrinterDeleteFile(const char *p_utf8_path)
 {
 	int t_length;
 	t_length = MultiByteToWideChar(CP_UTF8, 0, p_utf8_path, -1, NULL, 0);
@@ -45,11 +45,11 @@ void MCPDFPrinterDeleteFile(const char *p_utf8_path)
 		return;
 
 	WCHAR *t_path;
-	if (!MCMemoryNewArray(t_length, t_path))
+	if (!OXTMemoryNewArray(t_length, t_path))
 		return;
 
 	if (MultiByteToWideChar(CP_UTF8, 0, p_utf8_path, -1, t_path, t_length) != 0)
 		DeleteFileW(t_path);
 
-	MCMemoryDeleteArray(t_path);
+	OXTMemoryDeleteArray(t_path);
 }

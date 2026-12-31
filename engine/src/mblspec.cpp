@@ -44,20 +44,20 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 
-bool MCS_put(MCExecContext &ctxt, MCSPutKind p_kind, MCStringRef p_string)
+bool OXTS_put(OXTExecContext &ctxt, OXTSPutKind p_kind, OXTStringRef p_string)
 {
 	bool t_success;
 	switch (p_kind)
 	{
-		case kMCSPutBeforeMessage:
-			t_success = MCGlobalVariablesGetMessageBox() -> set(ctxt, p_string, kMCVariableSetBefore);
+		case kOXTSPutBeforeMessage:
+			t_success = OXTGlobalVariablesGetMessageBox() -> set(ctxt, p_string, kOXTVariableSetBefore);
 			break;
-		case kMCSPutOutput:
-		case kMCSPutIntoMessage:
-			t_success = MCGlobalVariablesGetMessageBox() -> set(ctxt, p_string);
+		case kOXTSPutOutput:
+		case kOXTSPutIntoMessage:
+			t_success = OXTGlobalVariablesGetMessageBox() -> set(ctxt, p_string);
 			break;
-		case kMCSPutAfterMessage:
-			t_success = MCGlobalVariablesGetMessageBox() -> set(ctxt, p_string, kMCVariableSetAfter);
+		case kOXTSPutAfterMessage:
+			t_success = OXTGlobalVariablesGetMessageBox() -> set(ctxt, p_string, kOXTVariableSetAfter);
 			break;
 		default:
 			t_success = false;
@@ -68,126 +68,126 @@ bool MCS_put(MCExecContext &ctxt, MCSPutKind p_kind, MCStringRef p_string)
 }
 
 // Missing implementation. What to write here? Panos.
-bool MCS_put_binary(MCExecContext& ctxt, MCSPutKind p_kind, MCDataRef p_data)
+bool OXTS_put_binary(OXTExecContext& ctxt, OXTSPutKind p_kind, OXTDataRef p_data)
 {
 	return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCS_set_errormode(MCSErrorMode mode)
+void OXTS_set_errormode(OXTSErrorMode mode)
 {
 }
 
-MCSErrorMode MCS_get_errormode(void)
+OXTSErrorMode OXTS_get_errormode(void)
 {
-	return kMCSErrorModeNone;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-void MCS_set_outputtextencoding(MCSOutputTextEncoding encoding)
-{
-}
-
-MCSOutputTextEncoding MCS_get_outputtextencoding(void)
-{
-	return kMCSOutputTextEncodingNative;
-}
-
-void MCS_set_outputlineendings(MCSOutputLineEndings ending)
-{
-}
-
-MCSOutputLineEndings MCS_get_outputlineendings(void)
-{
-	return kMCSOutputLineEndingsNative;
+	return kOXTSErrorModeNone;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCS_set_session_save_path(MCStringRef p_path)
+void OXTS_set_outputtextencoding(OXTSOutputTextEncoding encoding)
+{
+}
+
+OXTSOutputTextEncoding OXTS_get_outputtextencoding(void)
+{
+	return kOXTSOutputTextEncodingNative;
+}
+
+void OXTS_set_outputlineendings(OXTSOutputLineEndings ending)
+{
+}
+
+OXTSOutputLineEndings OXTS_get_outputlineendings(void)
+{
+	return kOXTSOutputLineEndingsNative;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+bool OXTS_set_session_save_path(OXTStringRef p_path)
 {
 	return true;
 }
 
-bool MCS_get_session_save_path(MCStringRef& r_path)
+bool OXTS_get_session_save_path(OXTStringRef& r_path)
 {
-	r_path = MCValueRetain(kMCEmptyString);
+	r_path = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-bool MCS_set_session_lifetime(uint32_t p_lifetime)
+bool OXTS_set_session_lifetime(uint32_t p_lifetime)
 {
 	return true;
 }
 
-uint32_t MCS_get_session_lifetime(void)
+uint32_t OXTS_get_session_lifetime(void)
 {
 	return 0;
 }
 
-bool MCS_set_session_name(MCStringRef p_name)
+bool OXTS_set_session_name(OXTStringRef p_name)
 {
 	return true;
 }
 
-bool MCS_get_session_name(MCStringRef &r_name)
+bool OXTS_get_session_name(OXTStringRef &r_name)
 {
-	r_name = MCValueRetain(kMCEmptyString);
+	r_name = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-bool MCS_set_session_id(MCStringRef p_id)
+bool OXTS_set_session_id(OXTStringRef p_id)
 {
 	return true;
 }
 
-bool MCS_get_session_id(MCStringRef &r_id)
+bool OXTS_get_session_id(OXTStringRef &r_id)
 {
-	r_id = MCValueRetain(kMCEmptyString);
+	r_id = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-int MCA_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_file(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_filter, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
 	return 0;
 }
 
-int MCA_ask_file(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_filter, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_ask_file(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_filter, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
 	return 0;
 }
 
-int MCA_file_with_types(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_file_with_types(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef *p_types, uint4 p_type_count, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
 	return 0;
 }
 
-int MCA_ask_file_with_types(MCStringRef p_title, MCStringRef p_prompt, MCStringRef *p_types, uint4 p_type_count, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_ask_file_with_types(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef *p_types, uint4 p_type_count, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
 	return 0;
 }
 
-int MCA_folder(MCStringRef p_title, MCStringRef p_prompt, MCStringRef p_initial, unsigned int p_options, MCStringRef &r_value, MCStringRef &r_result)
+int OXTA_folder(OXTStringRef p_title, OXTStringRef p_prompt, OXTStringRef p_initial, unsigned int p_options, OXTStringRef &r_value, OXTStringRef &r_result)
 {
 	return 0;
 }
 
-bool MCA_color(MCStringRef title, MCColor initial_color, bool as_sheet, bool& r_chosen, MCColor& r_chosen_color)
+bool OXTA_color(OXTStringRef title, OXTColor initial_color, bool as_sheet, bool& r_chosen, OXTColor& r_chosen_color)
 {
 	return true;
 }
 
 // MERG-2013-08-18: Stubs for colorDialogColors.
-void MCA_setcolordialogcolors(MCColor* p_colors, uindex_t p_count)
+void OXTA_setcolordialogcolors(OXTColor* p_colors, uindex_t p_count)
 {
     
 }
 
-void MCA_getcolordialogcolors(MCColor*& r_colors, uindex_t& r_count)
+void OXTA_getcolordialogcolors(OXTColor*& r_colors, uindex_t& r_count)
 {
 	r_count = 0;
 }

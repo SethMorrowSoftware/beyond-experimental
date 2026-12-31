@@ -18,25 +18,25 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EM_FONT_H__
-#define __MC_EM_FONT_H__
+#ifndef __OXT_EM_FONT_H__
+#define __OXT_EM_FONT_H__
 
-bool MCEmscriptenCustomFontsInitialize();
-void MCEmscriptenCustomFontsFinalize();
+bool OXTEmscriptenCustomFontsInitialize();
+void OXTEmscriptenCustomFontsFinalize();
 
-bool MCEmscriptenCustomFontsLoad();
+bool OXTEmscriptenCustomFontsLoad();
 
 /* OXT-Beyond: "start using font file" and "stop using font file"
  * (em-font.cpp) */
-bool MCEmscriptenCustomFontLoadFile(MCStringRef p_path, void *&r_handle);
-bool MCEmscriptenCustomFontUnloadFile(void *p_handle);
+bool OXTEmscriptenCustomFontLoadFile(OXTStringRef p_path, void *&r_handle);
+bool OXTEmscriptenCustomFontUnloadFile(void *p_handle);
 
-bool MCEmscriptenListFontFamilies(MCListRef& r_names);
-bool MCEmscriptenListFontsForFamily(MCStringRef p_family, uint32_t p_fsize, MCListRef& r_styles);
+bool OXTEmscriptenListFontFamilies(OXTListRef& r_names);
+bool OXTEmscriptenListFontsForFamily(OXTStringRef p_family, uint32_t p_fsize, OXTListRef& r_styles);
 
-void* MCEmscriptenFontCreate(MCStringRef p_name, uint32_t p_size, bool p_bold, bool p_italic);
-void MCEmscriptenFontDestroy(void *p_font);
-void MCEmscriptenFontGetMetrics(void *p_font, float &r_ascent, float &r_descent, float &r_leading, float &r_xheight);
-float MCEmscriptenFontMeasureText(void *p_font, const char *p_text, uint32_t p_text_length, bool p_is_unicode);
+void* OXTEmscriptenFontCreate(OXTStringRef p_name, uint32_t p_size, bool p_bold, bool p_italic);
+void OXTEmscriptenFontDestroy(void *p_font);
+void OXTEmscriptenFontGetMetrics(void *p_font, float &r_ascent, float &r_descent, float &r_leading, float &r_xheight);
+float OXTEmscriptenFontMeasureText(void *p_font, const char *p_text, uint32_t p_text_length, bool p_is_unicode);
 
-#endif // __MC_EM_FONT_H__
+#endif // __OXT_EM_FONT_H__

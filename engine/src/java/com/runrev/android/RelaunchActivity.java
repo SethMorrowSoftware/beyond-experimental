@@ -27,7 +27,7 @@ import android.util.Log;
 // run (LiveCodeActivity.onCreate).
 //
 // The engine runs once in a process. Started a second time in the same one
-// it opens stdin, stdout and stderr again (MCAndroidSystem::Initialize,
+// it opens stdin, stdout and stderr again (OXTAndroidSystem::Initialize,
 // fdopen), which the first run's streams still hold, and Android 11 and
 // newer stop an app that targets API 30 or newer for that (fdsan: "fd 0 is
 // owned by FILE*"). Android makes the activity again in the same process

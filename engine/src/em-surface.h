@@ -20,25 +20,25 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EMSCRIPTEN_STACK_SURFACE_H__
-#define __MC_EMSCRIPTEN_STACK_SURFACE_H__
+#ifndef __OXT_EMSCRIPTEN_STACK_SURFACE_H__
+#define __OXT_EMSCRIPTEN_STACK_SURFACE_H__
 
 #include "stack-surface.h"
 
 /* The part of a window's canvas that is painted. */
-class MCHtmlCanvasStackSurface : public MCRasterStackSurface
+class OXTHtmlCanvasStackSurface : public OXTRasterStackSurface
 {
 public:
-	MCHtmlCanvasStackSurface(uint32_t p_window_id, const MCGIntegerRectangle& p_rect);
-	~MCHtmlCanvasStackSurface();
+	OXTHtmlCanvasStackSurface(uint32_t p_window_id, const OXTGIntegerRectangle& p_rect);
+	~OXTHtmlCanvasStackSurface();
 
 	bool Lock() override;
 	void Unlock() override;
 
 private:
 	uint32_t m_window_id;
-	MCGIntegerRectangle m_rect;
+	OXTGIntegerRectangle m_rect;
 	uint8_t *m_surface;
 };
 
-#endif /* !__MC_EMSCRIPTEN_STACK_SURFACE_H__ */
+#endif /* !__OXT_EMSCRIPTEN_STACK_SURFACE_H__ */

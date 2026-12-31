@@ -28,34 +28,34 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // (It is there until the engine has ended, however it does: a thread that looks up
 // an address, say, can still be running then, and nobody waits for it.)
-static MCNotificationQueue& s_queue = *new MCNotificationQueue(MCWakeUp);
+static OXTNotificationQueue& s_queue = *new OXTNotificationQueue(OXTWakeUp);
 
-bool MCNotifyInitialize(void)
+bool OXTNotifyInitialize(void)
 {
 	if (s_queue.IsOpen())
 		return true;
 	// (an engine that nobody can wake still looks here when it wakes by itself)
-	/* UNCHECKED */ MCWakeUpInitialize();
+	/* UNCHECKED */ OXTWakeUpInitialize();
 	s_queue.Open();
 	return true;
 }
 
-bool MCNotifyIsInitialized(void)
+bool OXTNotifyIsInitialized(void)
 {
 	return s_queue.IsOpen();
 }
 
-void MCNotifyFinalize(void)
+void OXTNotifyFinalize(void)
 {
 	s_queue.Close();
 }
 
-bool MCNotifyPush(void (*p_callback)(void *), void *p_state, bool p_block, bool p_safe, bool p_required)
+bool OXTNotifyPush(void (*p_callback)(void *), void *p_state, bool p_block, bool p_safe, bool p_required)
 {
 	return s_queue.Add(p_callback, p_state, p_block, p_safe, p_required);
 }
 
-bool MCNotifyDispatch(bool p_safe)
+bool OXTNotifyDispatch(bool p_safe)
 {
 	return s_queue.Dispatch(p_safe);
 }

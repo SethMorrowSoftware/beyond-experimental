@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_INTERFACE_FUNCTIONS__
-#define __MC_EXEC_INTERFACE_FUNCTIONS__
+#ifndef __OXT_EXEC_INTERFACE_FUNCTIONS__
+#define __OXT_EXEC_INTERFACE_FUNCTIONS__
 
 // Stacks, cards and controls, the selection, menus, the screen and the mouse. (The
 // values of their properties are in exec-interface.h and exec-interface-types.h.)
@@ -30,639 +30,639 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCInterfaceBackdrop;
-struct MCInterfaceNamedColor;
-struct MCInterfaceImagePaletteSettings;
-struct MCInterfaceVisualEffect;
-struct MCInterfaceVisualEffectArgument;
-struct MCInterfaceStackFileVersion;
+struct OXTInterfaceBackdrop;
+struct OXTInterfaceNamedColor;
+struct OXTInterfaceImagePaletteSettings;
+struct OXTInterfaceVisualEffect;
+struct OXTInterfaceVisualEffectArgument;
+struct OXTInterfaceStackFileVersion;
 
-extern MCExecCustomTypeInfo *kMCInterfaceNamedColorTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfacePaintCompressionTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceLookAndFeelTypeInfo;
-extern MCExecCustomTypeInfo *kMCInterfaceBackdropTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceProcessTypeTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceSelectionModeTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceWindowPositionTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceWindowAlignmentTypeInfo;
-extern MCExecCustomTypeInfo *kMCInterfacePaletteSettingsTypeInfo;
-extern MCExecCustomTypeInfo *kMCInterfaceVisualEffectTypeInfo;
-extern MCExecCustomTypeInfo *kMCInterfaceVisualEffectArgumentTypeInfo;
-extern MCExecCustomTypeInfo *kMCInterfaceButtonIconTypeInfo;
-extern MCExecCustomTypeInfo *kMCInterfaceTriStateTypeInfo;
-extern MCExecCustomTypeInfo *kMCInterfaceStackFileVersionTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceSystemAppearanceTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTInterfaceNamedColorTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfacePaintCompressionTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceLookAndFeelTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTInterfaceBackdropTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceProcessTypeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceSelectionModeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceWindowPositionTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceWindowAlignmentTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTInterfacePaletteSettingsTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTInterfaceVisualEffectTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTInterfaceVisualEffectArgumentTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTInterfaceButtonIconTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTInterfaceTriStateTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTInterfaceStackFileVersionTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceSystemAppearanceTypeInfo;
 
 // The settings of interface-settings.h, as an engine that has not begun has them
-void MCInterfaceInitializeSettings(void);
-void MCInterfaceInitialize(MCExecContext& ctxt);
-void MCInterfaceFinalize(MCExecContext& ctxt);
+void OXTInterfaceInitializeSettings(void);
+void OXTInterfaceInitialize(OXTExecContext& ctxt);
+void OXTInterfaceFinalize(OXTExecContext& ctxt);
 
 // What "reset paint" makes of the paint tools' settings, which is not all as they
 // begin. It leaves the angles, the roundRadius and the dashes as they are
-void MCInterfaceResetPaintToolSettings(void);
+void OXTInterfaceResetPaintToolSettings(void);
 
-void MCInterfaceImagePaletteSettingsFree(MCExecContext& ctxt, MCInterfaceImagePaletteSettings& p_settings);
-void MCInterfaceVisualEffectFree(MCExecContext& ctxt, MCInterfaceVisualEffect& p_effect);
-void MCInterfaceVisualEffectArgumentFree(MCExecContext& ctxt, MCInterfaceVisualEffectArgument& p_arg);
+void OXTInterfaceImagePaletteSettingsFree(OXTExecContext& ctxt, OXTInterfaceImagePaletteSettings& p_settings);
+void OXTInterfaceVisualEffectFree(OXTExecContext& ctxt, OXTInterfaceVisualEffect& p_effect);
+void OXTInterfaceVisualEffectArgumentFree(OXTExecContext& ctxt, OXTInterfaceVisualEffectArgument& p_arg);
 
-bool MCInterfaceTryToResolveObject(MCExecContext& ctxt, MCStringRef long_id, MCObjectPtr& r_object);
+bool OXTInterfaceTryToResolveObject(OXTExecContext& ctxt, OXTStringRef long_id, OXTObjectPtr& r_object);
 
-void MCInterfaceMakeCustomImagePaletteSettings(MCExecContext& ctxt, MCColor *colors, uindex_t color_count, MCInterfaceImagePaletteSettings& r_settings);
-void MCInterfaceMakeOptimalImagePaletteSettings(MCExecContext& ctxt, integer_t *count, MCInterfaceImagePaletteSettings& r_settings);
-void MCInterfaceMakeWebSafeImagePaletteSettings(MCExecContext& ctxt, MCInterfaceImagePaletteSettings& r_settings);
+void OXTInterfaceMakeCustomImagePaletteSettings(OXTExecContext& ctxt, OXTColor *colors, uindex_t color_count, OXTInterfaceImagePaletteSettings& r_settings);
+void OXTInterfaceMakeOptimalImagePaletteSettings(OXTExecContext& ctxt, integer_t *count, OXTInterfaceImagePaletteSettings& r_settings);
+void OXTInterfaceMakeWebSafeImagePaletteSettings(OXTExecContext& ctxt, OXTInterfaceImagePaletteSettings& r_settings);
 
-void MCInterfaceMakeVisualEffect(MCExecContext& ctxt, MCStringRef name, MCStringRef sound, MCInterfaceVisualEffectArgument *effect_args, uindex_t count, Visual_effects type, Visual_effects direction, Visual_effects speed, Visual_effects image, MCInterfaceVisualEffect& r_effect);
-void MCInterfaceMakeVisualEffectArgument(MCExecContext& ctxt, MCStringRef p_value, MCStringRef p_key, bool p_has_id, MCInterfaceVisualEffectArgument& r_arg);
+void OXTInterfaceMakeVisualEffect(OXTExecContext& ctxt, OXTStringRef name, OXTStringRef sound, OXTInterfaceVisualEffectArgument *effect_args, uindex_t count, Visual_effects type, Visual_effects direction, Visual_effects speed, Visual_effects image, OXTInterfaceVisualEffect& r_effect);
+void OXTInterfaceMakeVisualEffectArgument(OXTExecContext& ctxt, OXTStringRef p_value, OXTStringRef p_key, bool p_has_id, OXTInterfaceVisualEffectArgument& r_arg);
 
-void MCInterfaceEvalScreenColors(MCExecContext& ctxt, real64_t& r_colors);
-void MCInterfaceEvalScreenDepth(MCExecContext& ctxt, integer_t& r_depth);
-void MCInterfaceEvalScreenName(MCExecContext& ctxt, MCNameRef& r_name);
-void MCInterfaceEvalScreenRect(MCExecContext& ctxt, bool p_working, bool p_plural, bool p_effective, MCStringRef& r_string);
+void OXTInterfaceEvalScreenColors(OXTExecContext& ctxt, real64_t& r_colors);
+void OXTInterfaceEvalScreenDepth(OXTExecContext& ctxt, integer_t& r_depth);
+void OXTInterfaceEvalScreenName(OXTExecContext& ctxt, OXTNameRef& r_name);
+void OXTInterfaceEvalScreenRect(OXTExecContext& ctxt, bool p_working, bool p_plural, bool p_effective, OXTStringRef& r_string);
 
-void MCInterfaceEvalScreenLoc(MCExecContext& ctxt, MCStringRef& r_string);
+void OXTInterfaceEvalScreenLoc(OXTExecContext& ctxt, OXTStringRef& r_string);
 
-void MCInterfaceEvalClickH(MCExecContext& ctxt, integer_t& r_value);
-void MCInterfaceEvalClickV(MCExecContext& ctxt, integer_t& r_value);
-void MCInterfaceEvalClickLoc(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalClickChar(MCExecContext& ctxt, MCStringRef& r_result);
-void MCInterfaceEvalClickText(MCExecContext& ctxt, MCStringRef& r_result);
-void MCInterfaceEvalClickCharChunk(MCExecContext& ctxt, MCStringRef& r_result);
-void MCInterfaceEvalClickChunk(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalClickLine(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalClickField(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalClickStack(MCExecContext& ctxt, MCStringRef& r_string);
+void OXTInterfaceEvalClickH(OXTExecContext& ctxt, integer_t& r_value);
+void OXTInterfaceEvalClickV(OXTExecContext& ctxt, integer_t& r_value);
+void OXTInterfaceEvalClickLoc(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalClickChar(OXTExecContext& ctxt, OXTStringRef& r_result);
+void OXTInterfaceEvalClickText(OXTExecContext& ctxt, OXTStringRef& r_result);
+void OXTInterfaceEvalClickCharChunk(OXTExecContext& ctxt, OXTStringRef& r_result);
+void OXTInterfaceEvalClickChunk(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalClickLine(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalClickField(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalClickStack(OXTExecContext& ctxt, OXTStringRef& r_string);
 
-void MCInterfaceEvalMouse(MCExecContext& ctxt, integer_t p_which, MCNameRef& r_result);
-void MCInterfaceEvalMouseClick(MCExecContext& ctxt, bool& r_bool);
-void MCInterfaceEvalMouseColor(MCExecContext& ctxt, MCColor& r_color);
+void OXTInterfaceEvalMouse(OXTExecContext& ctxt, integer_t p_which, OXTNameRef& r_result);
+void OXTInterfaceEvalMouseClick(OXTExecContext& ctxt, bool& r_bool);
+void OXTInterfaceEvalMouseColor(OXTExecContext& ctxt, OXTColor& r_color);
 
-void MCInterfaceEvalMouseH(MCExecContext& ctxt, integer_t& r_value);
-void MCInterfaceEvalMouseV(MCExecContext& ctxt, integer_t& r_value);
-void MCInterfaceEvalMouseLoc(MCExecContext& ctxt, MCStringRef& r_loc);
-void MCInterfaceEvalMouseChar(MCExecContext& ctxt, MCStringRef& r_result);
-void MCInterfaceEvalMouseText(MCExecContext& ctxt, MCStringRef& r_result);
-void MCInterfaceEvalMouseCharChunk(MCExecContext& ctxt, MCStringRef& r_result);
-void MCInterfaceEvalMouseChunk(MCExecContext& ctxt, MCStringRef& r_result);
-void MCInterfaceEvalMouseLine(MCExecContext& ctxt, MCStringRef& r_result);
-void MCInterfaceEvalMouseControl(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalMouseStack(MCExecContext& ctxt, MCStringRef& r_string);
+void OXTInterfaceEvalMouseH(OXTExecContext& ctxt, integer_t& r_value);
+void OXTInterfaceEvalMouseV(OXTExecContext& ctxt, integer_t& r_value);
+void OXTInterfaceEvalMouseLoc(OXTExecContext& ctxt, OXTStringRef& r_loc);
+void OXTInterfaceEvalMouseChar(OXTExecContext& ctxt, OXTStringRef& r_result);
+void OXTInterfaceEvalMouseText(OXTExecContext& ctxt, OXTStringRef& r_result);
+void OXTInterfaceEvalMouseCharChunk(OXTExecContext& ctxt, OXTStringRef& r_result);
+void OXTInterfaceEvalMouseChunk(OXTExecContext& ctxt, OXTStringRef& r_result);
+void OXTInterfaceEvalMouseLine(OXTExecContext& ctxt, OXTStringRef& r_result);
+void OXTInterfaceEvalMouseControl(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalMouseStack(OXTExecContext& ctxt, OXTStringRef& r_string);
 
-void MCInterfaceEvalFoundText(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalFoundField(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalFoundChunk(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalFoundLine(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalFoundLoc(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalFoundField(MCExecContext& ctxt, MCStringRef& r_string);
+void OXTInterfaceEvalFoundText(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalFoundField(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalFoundChunk(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalFoundLine(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalFoundLoc(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalFoundField(OXTExecContext& ctxt, OXTStringRef& r_string);
 
-void MCInterfaceEvalSelectedText(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalSelectedTextOf(MCExecContext& ctxt, MCObjectPtr p_target, MCStringRef& r_string);
-void MCInterfaceEvalSelectedChunk(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalSelectedChunkOf(MCExecContext& ctxt, MCObjectPtr p_target, MCStringRef& r_string);
-void MCInterfaceEvalSelectedLine(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalSelectedLineOf(MCExecContext& ctxt, MCObjectPtr p_target, MCStringRef& r_string);
-void MCInterfaceEvalSelectedLoc(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalSelectedLocOf(MCExecContext& ctxt, MCObjectPtr p_target, MCStringRef& r_string);
+void OXTInterfaceEvalSelectedText(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalSelectedTextOf(OXTExecContext& ctxt, OXTObjectPtr p_target, OXTStringRef& r_string);
+void OXTInterfaceEvalSelectedChunk(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalSelectedChunkOf(OXTExecContext& ctxt, OXTObjectPtr p_target, OXTStringRef& r_string);
+void OXTInterfaceEvalSelectedLine(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalSelectedLineOf(OXTExecContext& ctxt, OXTObjectPtr p_target, OXTStringRef& r_string);
+void OXTInterfaceEvalSelectedLoc(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalSelectedLocOf(OXTExecContext& ctxt, OXTObjectPtr p_target, OXTStringRef& r_string);
 
-void MCInterfaceEvalSelectedField(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalSelectedImage(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalSelectedObject(MCExecContext& ctxt, MCStringRef& r_string);
+void OXTInterfaceEvalSelectedField(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalSelectedImage(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalSelectedObject(OXTExecContext& ctxt, OXTStringRef& r_string);
 
-void MCInterfaceEvalCapsLockKey(MCExecContext& ctxt, MCNameRef& r_result);
-void MCInterfaceEvalCommandKey(MCExecContext& ctxt, MCNameRef& r_result);
-void MCInterfaceEvalControlKey(MCExecContext& ctxt, MCNameRef& r_result);
-void MCInterfaceEvalOptionKey(MCExecContext& ctxt, MCNameRef& r_result);
-void MCInterfaceEvalShiftKey(MCExecContext& ctxt, MCNameRef& r_result);
-void MCInterfaceEvalEventCapsLockKey(MCExecContext& ctxt, MCNameRef& r_result);
-void MCInterfaceEvalEventCommandKey(MCExecContext& ctxt, MCNameRef& r_result);
-void MCInterfaceEvalEventControlKey(MCExecContext& ctxt, MCNameRef& r_result);
-void MCInterfaceEvalEventOptionKey(MCExecContext& ctxt, MCNameRef& r_result);
-void MCInterfaceEvalEventShiftKey(MCExecContext& ctxt, MCNameRef& r_result);
-void MCInterfaceEvalKeysDown(MCExecContext& ctxt, MCStringRef& r_string);
+void OXTInterfaceEvalCapsLockKey(OXTExecContext& ctxt, OXTNameRef& r_result);
+void OXTInterfaceEvalCommandKey(OXTExecContext& ctxt, OXTNameRef& r_result);
+void OXTInterfaceEvalControlKey(OXTExecContext& ctxt, OXTNameRef& r_result);
+void OXTInterfaceEvalOptionKey(OXTExecContext& ctxt, OXTNameRef& r_result);
+void OXTInterfaceEvalShiftKey(OXTExecContext& ctxt, OXTNameRef& r_result);
+void OXTInterfaceEvalEventCapsLockKey(OXTExecContext& ctxt, OXTNameRef& r_result);
+void OXTInterfaceEvalEventCommandKey(OXTExecContext& ctxt, OXTNameRef& r_result);
+void OXTInterfaceEvalEventControlKey(OXTExecContext& ctxt, OXTNameRef& r_result);
+void OXTInterfaceEvalEventOptionKey(OXTExecContext& ctxt, OXTNameRef& r_result);
+void OXTInterfaceEvalEventShiftKey(OXTExecContext& ctxt, OXTNameRef& r_result);
+void OXTInterfaceEvalKeysDown(OXTExecContext& ctxt, OXTStringRef& r_string);
 
-void MCInterfaceEvalMainStacks(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalOpenStacks(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalStacks(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalTopStack(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalTopStackOf(MCExecContext& ctxt, integer_t p_stack_number, MCStringRef& r_string);
+void OXTInterfaceEvalMainStacks(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalOpenStacks(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalStacks(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalTopStack(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalTopStackOf(OXTExecContext& ctxt, integer_t p_stack_number, OXTStringRef& r_string);
 
-void MCInterfaceEvalFocusedObject(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalColorNames(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalFlushEvents(MCExecContext& ctxt, MCNameRef p_name, MCStringRef& r_string);
-void MCInterfaceEvalGlobalLoc(MCExecContext& ctxt, MCPoint point, MCPoint& r_global_point);
-void MCInterfaceEvalLocalLoc(MCExecContext& ctxt, MCPoint point, MCPoint& r_local_point);
-void MCInterfaceEvalMovingControls(MCExecContext& ctxt, MCStringRef& r_string);
-void MCInterfaceEvalWaitDepth(MCExecContext& ctxt, integer_t& r_depth);
+void OXTInterfaceEvalFocusedObject(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalColorNames(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalFlushEvents(OXTExecContext& ctxt, OXTNameRef p_name, OXTStringRef& r_string);
+void OXTInterfaceEvalGlobalLoc(OXTExecContext& ctxt, OXTPoint point, OXTPoint& r_global_point);
+void OXTInterfaceEvalLocalLoc(OXTExecContext& ctxt, OXTPoint point, OXTPoint& r_local_point);
+void OXTInterfaceEvalMovingControls(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTInterfaceEvalWaitDepth(OXTExecContext& ctxt, integer_t& r_depth);
 
-void MCInterfaceEvalIntersect(MCExecContext& ctxt, MCObjectPtr p_object_a, MCObjectPtr p_object_b, bool& r_intersect);
-void MCInterfaceEvalIntersectWithThreshold(MCExecContext& ctxt, MCObjectPtr p_object_a, MCObjectPtr p_object_b, MCStringRef p_threshold, bool& r_intersect);
-void MCInterfaceEvalWithin(MCExecContext& ctxt, MCObjectPtr p_object, MCPoint p_point, bool& r_within);
+void OXTInterfaceEvalIntersect(OXTExecContext& ctxt, OXTObjectPtr p_object_a, OXTObjectPtr p_object_b, bool& r_intersect);
+void OXTInterfaceEvalIntersectWithThreshold(OXTExecContext& ctxt, OXTObjectPtr p_object_a, OXTObjectPtr p_object_b, OXTStringRef p_threshold, bool& r_intersect);
+void OXTInterfaceEvalWithin(OXTExecContext& ctxt, OXTObjectPtr p_object, OXTPoint p_point, bool& r_within);
 
-void MCInterfaceEvalThereIsAnObject(MCExecContext& ctxt, MCChunk *p_object, bool& r_exists);
-void MCInterfaceEvalThereIsNotAnObject(MCExecContext& ctxt, MCChunk *p_object, bool& r_not_exists);
+void OXTInterfaceEvalThereIsAnObject(OXTExecContext& ctxt, OXTChunk *p_object, bool& r_exists);
+void OXTInterfaceEvalThereIsNotAnObject(OXTExecContext& ctxt, OXTChunk *p_object, bool& r_not_exists);
 
-void MCInterfaceEvalControlAtLoc(MCExecContext& ctxt, MCPoint p_location, MCStringRef& r_control);
-void MCInterfaceEvalControlAtScreenLoc(MCExecContext& ctxt, MCPoint p_location, MCStringRef& r_control);
+void OXTInterfaceEvalControlAtLoc(OXTExecContext& ctxt, OXTPoint p_location, OXTStringRef& r_control);
+void OXTInterfaceEvalControlAtScreenLoc(OXTExecContext& ctxt, OXTPoint p_location, OXTStringRef& r_control);
 
-void MCInterfaceExecBeep(MCExecContext& ctxt, integer_t p_count);
-void MCInterfaceExecClickCmd(MCExecContext& ctxt, uint2 p_button, MCPoint p_location, uint2 p_modifiers);
+void OXTInterfaceExecBeep(OXTExecContext& ctxt, integer_t p_count);
+void OXTInterfaceExecClickCmd(OXTExecContext& ctxt, uint2 p_button, OXTPoint p_location, uint2 p_modifiers);
 
-void MCInterfaceExecCloseStack(MCExecContext& ctxt, MCStack *p_target);
-void MCInterfaceExecCloseDefaultStack(MCExecContext& ctxt);
+void OXTInterfaceExecCloseStack(OXTExecContext& ctxt, OXTStack *p_target);
+void OXTInterfaceExecCloseDefaultStack(OXTExecContext& ctxt);
 
-void MCInterfaceExecDrag(MCExecContext& ctxt, uint2 p_which, MCPoint p_start, MCPoint p_end, uint2 p_modifiers);
+void OXTInterfaceExecDrag(OXTExecContext& ctxt, uint2 p_which, OXTPoint p_start, OXTPoint p_end, uint2 p_modifiers);
 
-void MCInterfaceExecFocusOnNothing(MCExecContext &ctxt);
-void MCInterfaceExecFocusOn(MCExecContext &ctxt, MCObject *p_object);
+void OXTInterfaceExecFocusOnNothing(OXTExecContext &ctxt);
+void OXTInterfaceExecFocusOn(OXTExecContext &ctxt, OXTObject *p_object);
 
-void MCInterfaceExecGrab(MCExecContext &ctxt, MCControl *control);
+void OXTInterfaceExecGrab(OXTExecContext &ctxt, OXTControl *control);
 
-void MCInterfaceExecGroupControls(MCExecContext& ctxt, MCObjectPtr *p_controls, uindex_t p_control_count);
-void MCInterfaceExecGroupSelection(MCExecContext& ctxt);
+void OXTInterfaceExecGroupControls(OXTExecContext& ctxt, OXTObjectPtr *p_controls, uindex_t p_control_count);
+void OXTInterfaceExecGroupSelection(OXTExecContext& ctxt);
 
-void MCInterfaceExecPopToLast(MCExecContext& ctxt);
-void MCInterfaceExecPop(MCExecContext& ctxt, MCStringRef& r_element);
-void MCInterfaceExecPushRecentCard(MCExecContext& ctxt);
-void MCInterfaceExecPushCurrentCard(MCExecContext& ctxt);
-void MCInterfaceExecPushCard(MCExecContext& ctxt, MCCard *p_target);
+void OXTInterfaceExecPopToLast(OXTExecContext& ctxt);
+void OXTInterfaceExecPop(OXTExecContext& ctxt, OXTStringRef& r_element);
+void OXTInterfaceExecPushRecentCard(OXTExecContext& ctxt);
+void OXTInterfaceExecPushCurrentCard(OXTExecContext& ctxt);
+void OXTInterfaceExecPushCard(OXTExecContext& ctxt, OXTCard *p_target);
 
-void MCInterfaceExecPlaceGroupOnCard(MCExecContext& ctxt, MCObject *p_group, MCCard *p_target);
-void MCInterfaceExecRemoveGroupFromCard(MCExecContext& ctxt, MCObjectPtr p_group, MCCard *p_target);
-void MCInterfaceExecResetCursors(MCExecContext& ctxt);
-void MCInterfaceExecResetTemplate(MCExecContext& ctxt, Reset_type type);
+void OXTInterfaceExecPlaceGroupOnCard(OXTExecContext& ctxt, OXTObject *p_group, OXTCard *p_target);
+void OXTInterfaceExecRemoveGroupFromCard(OXTExecContext& ctxt, OXTObjectPtr p_group, OXTCard *p_target);
+void OXTInterfaceExecResetCursors(OXTExecContext& ctxt);
+void OXTInterfaceExecResetTemplate(OXTExecContext& ctxt, Reset_type type);
 
-void MCInterfaceExecRevert(MCExecContext& ctxt);
-void MCInterfaceExecRevertStack(MCExecContext& ctxt, MCObject *p_stack);
+void OXTInterfaceExecRevert(OXTExecContext& ctxt);
+void OXTInterfaceExecRevertStack(OXTExecContext& ctxt, OXTObject *p_stack);
 
-void MCInterfaceExecSelectEmpty(MCExecContext& ctxt);
-void MCInterfaceExecSelectAllTextOfField(MCExecContext& ctxt, MCObjectPtr target);
-void MCInterfaceExecSelectAllTextOfButton(MCExecContext& ctxt, MCObjectPtr target);
-void MCInterfaceExecSelectTextOfField(MCExecContext& ctxt, Preposition_type preposition, MCObjectChunkPtr target);
-void MCInterfaceExecSelectTextOfButton(MCExecContext& ctxt, Preposition_type preposition, MCObjectChunkPtr target);
-void MCInterfaceExecSelectObjects(MCExecContext& ctxt, MCObjectPtr *p_controls, uindex_t p_control_count);
+void OXTInterfaceExecSelectEmpty(OXTExecContext& ctxt);
+void OXTInterfaceExecSelectAllTextOfField(OXTExecContext& ctxt, OXTObjectPtr target);
+void OXTInterfaceExecSelectAllTextOfButton(OXTExecContext& ctxt, OXTObjectPtr target);
+void OXTInterfaceExecSelectTextOfField(OXTExecContext& ctxt, Preposition_type preposition, OXTObjectChunkPtr target);
+void OXTInterfaceExecSelectTextOfButton(OXTExecContext& ctxt, Preposition_type preposition, OXTObjectChunkPtr target);
+void OXTInterfaceExecSelectObjects(OXTExecContext& ctxt, OXTObjectPtr *p_controls, uindex_t p_control_count);
 
-void MCInterfaceExecStartEditingGroup(MCExecContext& ctxt, MCGroup *p_target);
+void OXTInterfaceExecStartEditingGroup(OXTExecContext& ctxt, OXTGroup *p_target);
 
-void MCInterfaceExecStopEditingDefaultStack(MCExecContext& ctxt);
-void MCInterfaceExecStopEditingGroup(MCExecContext& ctxt, MCGroup *p_target);
-void MCInterfaceExecStopMovingObject(MCExecContext& ctxt, MCObject *p_target);
+void OXTInterfaceExecStopEditingDefaultStack(OXTExecContext& ctxt);
+void OXTInterfaceExecStopEditingGroup(OXTExecContext& ctxt, OXTGroup *p_target);
+void OXTInterfaceExecStopMovingObject(OXTExecContext& ctxt, OXTObject *p_target);
 
-void MCInterfaceExecType(MCExecContext& ctxt, MCStringRef p_typing, uint2 p_modifiers);
+void OXTInterfaceExecType(OXTExecContext& ctxt, OXTStringRef p_typing, uint2 p_modifiers);
 
-void MCInterfaceExecUndo(MCExecContext& ctxt);
+void OXTInterfaceExecUndo(OXTExecContext& ctxt);
 
-void MCInterfaceExecUngroupObject(MCExecContext& ctxt, MCObject *p_group);
-void MCInterfaceExecUngroupSelection(MCExecContext& ctxt);
+void OXTInterfaceExecUngroupObject(OXTExecContext& ctxt, OXTObject *p_group);
+void OXTInterfaceExecUngroupSelection(OXTExecContext& ctxt);
 
-void MCInterfaceExecCopyObjectsToContainer(MCExecContext& ctxt, MCObjectPtr *p_targets, uindex_t p_target_count, MCObjectPtr p_destination);
-void MCInterfaceExecCutObjectsToContainer(MCExecContext& ctxt, MCObjectPtr *p_targets, uindex_t p_target_count, MCObjectPtr p_destination);
+void OXTInterfaceExecCopyObjectsToContainer(OXTExecContext& ctxt, OXTObjectPtr *p_targets, uindex_t p_target_count, OXTObjectPtr p_destination);
+void OXTInterfaceExecCutObjectsToContainer(OXTExecContext& ctxt, OXTObjectPtr *p_targets, uindex_t p_target_count, OXTObjectPtr p_destination);
 
-void MCInterfaceExecDelete(MCExecContext& ctxt);
-void MCInterfaceExecDeleteObjects(MCExecContext& ctxt, MCObjectPtr *objects, uindex_t object_count);
-void MCInterfaceExecDeleteObjectChunks(MCExecContext& ctxt, MCObjectChunkPtr *chunks, uindex_t chunk_count);
+void OXTInterfaceExecDelete(OXTExecContext& ctxt);
+void OXTInterfaceExecDeleteObjects(OXTExecContext& ctxt, OXTObjectPtr *objects, uindex_t object_count);
+void OXTInterfaceExecDeleteObjectChunks(OXTExecContext& ctxt, OXTObjectChunkPtr *chunks, uindex_t chunk_count);
 
-void MCInterfaceExecDisableChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr p_targets);
-void MCInterfaceExecEnableChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr p_targets);
-void MCInterfaceExecUnhiliteChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr p_targets);
-void MCInterfaceExecHiliteChunkOfButton(MCExecContext& ctxt, MCObjectChunkPtr p_targets);
+void OXTInterfaceExecDisableChunkOfButton(OXTExecContext& ctxt, OXTObjectChunkPtr p_targets);
+void OXTInterfaceExecEnableChunkOfButton(OXTExecContext& ctxt, OXTObjectChunkPtr p_targets);
+void OXTInterfaceExecUnhiliteChunkOfButton(OXTExecContext& ctxt, OXTObjectChunkPtr p_targets);
+void OXTInterfaceExecHiliteChunkOfButton(OXTExecContext& ctxt, OXTObjectChunkPtr p_targets);
 
-void MCInterfaceExecDisableObject(MCExecContext& ctxt, MCObjectPtr p_targets);
-void MCInterfaceExecEnableObject(MCExecContext& ctxt, MCObjectPtr p_targets);
-void MCInterfaceExecUnhiliteObject(MCExecContext& ctxt, MCObjectPtr p_targets);
-void MCInterfaceExecHiliteObject(MCExecContext& ctxt, MCObjectPtr p_targets);
+void OXTInterfaceExecDisableObject(OXTExecContext& ctxt, OXTObjectPtr p_targets);
+void OXTInterfaceExecEnableObject(OXTExecContext& ctxt, OXTObjectPtr p_targets);
+void OXTInterfaceExecUnhiliteObject(OXTExecContext& ctxt, OXTObjectPtr p_targets);
+void OXTInterfaceExecHiliteObject(OXTExecContext& ctxt, OXTObjectPtr p_targets);
 
-void MCInterfaceExecSaveStack(MCExecContext& ctxt, MCStack *p_target);
-void MCInterfaceExecSaveStackWithVersion(MCExecContext & ctxt, MCStack *p_target, MCStringRef p_version);
-void MCInterfaceExecSaveStackWithNewestVersion(MCExecContext & ctxt, MCStack *p_target);
-void MCInterfaceExecSaveStackAs(MCExecContext& ctxt, MCStack *p_target, MCStringRef p_new_filename);
-void MCInterfaceExecSaveStackAsWithVersion(MCExecContext& ctxt, MCStack *p_target, MCStringRef p_new_filename, MCStringRef p_version);
-void MCInterfaceExecSaveStackAsWithNewestVersion(MCExecContext& ctxt, MCStack *p_target, MCStringRef p_new_filename);
+void OXTInterfaceExecSaveStack(OXTExecContext& ctxt, OXTStack *p_target);
+void OXTInterfaceExecSaveStackWithVersion(OXTExecContext & ctxt, OXTStack *p_target, OXTStringRef p_version);
+void OXTInterfaceExecSaveStackWithNewestVersion(OXTExecContext & ctxt, OXTStack *p_target);
+void OXTInterfaceExecSaveStackAs(OXTExecContext& ctxt, OXTStack *p_target, OXTStringRef p_new_filename);
+void OXTInterfaceExecSaveStackAsWithVersion(OXTExecContext& ctxt, OXTStack *p_target, OXTStringRef p_new_filename, OXTStringRef p_version);
+void OXTInterfaceExecSaveStackAsWithNewestVersion(OXTExecContext& ctxt, OXTStack *p_target, OXTStringRef p_new_filename);
 
-void MCInterfaceExecMoveObjectBetween(MCExecContext& ctxt, MCObject *p_target, MCPoint p_from, MCPoint p_to, double p_duration, int p_units, bool p_wait, bool p_dispatch);
-void MCInterfaceExecMoveObjectAlong(MCExecContext& ctxt, MCObject *p_target, MCPoint *p_motion, uindex_t p_motion_count, bool p_is_relative, double p_duration, int p_units, bool p_wait, bool p_dispatch);
+void OXTInterfaceExecMoveObjectBetween(OXTExecContext& ctxt, OXTObject *p_target, OXTPoint p_from, OXTPoint p_to, double p_duration, int p_units, bool p_wait, bool p_dispatch);
+void OXTInterfaceExecMoveObjectAlong(OXTExecContext& ctxt, OXTObject *p_target, OXTPoint *p_motion, uindex_t p_motion_count, bool p_is_relative, double p_duration, int p_units, bool p_wait, bool p_dispatch);
 
-void MCInterfaceExecHideGroups(MCExecContext& ctxt);
-void MCInterfaceExecHideObject(MCExecContext& ctxt, MCObjectPtr p_target);
-void MCInterfaceExecHideObjectWithEffect(MCExecContext& ctxt, MCObjectPtr p_target, MCVisualEffect *p_effect);
-void MCInterfaceExecHideMenuBar(MCExecContext& ctxt);
-void MCInterfaceExecHideTaskBar(MCExecContext& ctxt);
+void OXTInterfaceExecHideGroups(OXTExecContext& ctxt);
+void OXTInterfaceExecHideObject(OXTExecContext& ctxt, OXTObjectPtr p_target);
+void OXTInterfaceExecHideObjectWithEffect(OXTExecContext& ctxt, OXTObjectPtr p_target, OXTVisualEffect *p_effect);
+void OXTInterfaceExecHideMenuBar(OXTExecContext& ctxt);
+void OXTInterfaceExecHideTaskBar(OXTExecContext& ctxt);
 
-void MCInterfaceExecShowGroups(MCExecContext& ctxt);
-void MCInterfaceExecShowAllCards(MCExecContext& ctxt);
-void MCInterfaceExecShowMarkedCards(MCExecContext& ctxt);
-void MCInterfaceExecShowCards(MCExecContext& ctxt, uint2 p_count);
-void MCInterfaceExecShowObject(MCExecContext& ctxt, MCObjectPtr p_target, MCPoint *p_at);
-void MCInterfaceExecShowObjectWithEffect(MCExecContext& ctxt, MCObjectPtr p_target, MCPoint *p_at, MCVisualEffect *p_effect);
-void MCInterfaceExecShowMenuBar(MCExecContext& ctxt);
-void MCInterfaceExecShowTaskBar(MCExecContext& ctxt);
+void OXTInterfaceExecShowGroups(OXTExecContext& ctxt);
+void OXTInterfaceExecShowAllCards(OXTExecContext& ctxt);
+void OXTInterfaceExecShowMarkedCards(OXTExecContext& ctxt);
+void OXTInterfaceExecShowCards(OXTExecContext& ctxt, uint2 p_count);
+void OXTInterfaceExecShowObject(OXTExecContext& ctxt, OXTObjectPtr p_target, OXTPoint *p_at);
+void OXTInterfaceExecShowObjectWithEffect(OXTExecContext& ctxt, OXTObjectPtr p_target, OXTPoint *p_at, OXTVisualEffect *p_effect);
+void OXTInterfaceExecShowMenuBar(OXTExecContext& ctxt);
+void OXTInterfaceExecShowTaskBar(OXTExecContext& ctxt);
 
-void MCInterfaceExecPopupWidget(MCExecContext &ctxt, MCNameRef p_kind, MCPoint *p_at, MCArrayRef p_properties);
-void MCInterfaceExecPopupButton(MCExecContext& ctxt, MCButton *p_target, MCPoint *p_at);
-void MCInterfaceExecDrawerStack(MCExecContext& ctxt, MCStack *p_target, MCNameRef parent, bool p_parent_is_thisstack, int p_at, int p_aligned);
-void MCInterfaceExecDrawerStackByName(MCExecContext& ctxt, MCNameRef p_target, MCNameRef parent, bool p_parent_is_thisstack, int p_at, int p_aligned);
-void MCInterfaceExecDrawerStackLegacy(MCExecContext& ctxt, MCStack *p_target, MCNameRef parent, bool p_parent_is_thisstack, intenum_t p_at, intenum_t p_aligned);
-void MCInterfaceExecDrawerStackByNameLegacy(MCExecContext& ctxt, MCNameRef p_target, MCNameRef parent, bool p_parent_is_thisstack, intenum_t p_at, intenum_t p_aligned);
-void MCInterfaceExecSheetStack(MCExecContext& ctxt, MCStack *p_target, MCNameRef parent, bool p_parent_is_thisstack);
-void MCInterfaceExecSheetStackByName(MCExecContext& ctxt, MCNameRef p_target, MCNameRef parent, bool p_parent_is_thisstack);
-void MCInterfaceExecOpenStack(MCExecContext& ctxt, MCStack *p_target, int p_mode);
-void MCInterfaceExecOpenStackByName(MCExecContext& ctxt, MCNameRef p_target, int p_mode);
-void MCInterfaceExecPopupStack(MCExecContext& ctxt, MCStack *p_target, MCPoint *p_at, int p_mode);
-void MCInterfaceExecPopupStackByName(MCExecContext& ctxt, MCNameRef p_target, MCPoint *p_at, int p_mode);
+void OXTInterfaceExecPopupWidget(OXTExecContext &ctxt, OXTNameRef p_kind, OXTPoint *p_at, OXTArrayRef p_properties);
+void OXTInterfaceExecPopupButton(OXTExecContext& ctxt, OXTButton *p_target, OXTPoint *p_at);
+void OXTInterfaceExecDrawerStack(OXTExecContext& ctxt, OXTStack *p_target, OXTNameRef parent, bool p_parent_is_thisstack, int p_at, int p_aligned);
+void OXTInterfaceExecDrawerStackByName(OXTExecContext& ctxt, OXTNameRef p_target, OXTNameRef parent, bool p_parent_is_thisstack, int p_at, int p_aligned);
+void OXTInterfaceExecDrawerStackLegacy(OXTExecContext& ctxt, OXTStack *p_target, OXTNameRef parent, bool p_parent_is_thisstack, intenum_t p_at, intenum_t p_aligned);
+void OXTInterfaceExecDrawerStackByNameLegacy(OXTExecContext& ctxt, OXTNameRef p_target, OXTNameRef parent, bool p_parent_is_thisstack, intenum_t p_at, intenum_t p_aligned);
+void OXTInterfaceExecSheetStack(OXTExecContext& ctxt, OXTStack *p_target, OXTNameRef parent, bool p_parent_is_thisstack);
+void OXTInterfaceExecSheetStackByName(OXTExecContext& ctxt, OXTNameRef p_target, OXTNameRef parent, bool p_parent_is_thisstack);
+void OXTInterfaceExecOpenStack(OXTExecContext& ctxt, OXTStack *p_target, int p_mode);
+void OXTInterfaceExecOpenStackByName(OXTExecContext& ctxt, OXTNameRef p_target, int p_mode);
+void OXTInterfaceExecPopupStack(OXTExecContext& ctxt, OXTStack *p_target, OXTPoint *p_at, int p_mode);
+void OXTInterfaceExecPopupStackByName(OXTExecContext& ctxt, OXTNameRef p_target, OXTPoint *p_at, int p_mode);
 
-void MCInterfaceExecCreateStack(MCExecContext& ctxt, MCStack *p_owner, MCStringRef p_new_name, bool p_force_invisible);
-void MCInterfaceExecCreateScriptOnlyStack(MCExecContext& ctxt, MCStringRef p_new_name);
-void MCInterfaceExecCreateStackWithGroup(MCExecContext& ctxt, MCGroup *p_group_to_copy, MCStringRef p_new_name, bool p_force_invisible);
-void MCInterfaceExecCreateCard(MCExecContext& ctxt, MCStringRef p_new_name, MCStack *p_parent, bool p_force_invisible);
-void MCInterfaceExecCreateControl(MCExecContext& ctxt, MCStringRef p_new_name, int p_type, MCObject *p_container, bool p_force_invisible);
-void MCInterfaceExecCreateWidget(MCExecContext& ctxt, MCStringRef p_new_name, MCNameRef p_kind, MCObject *p_container, bool p_force_invisible);
+void OXTInterfaceExecCreateStack(OXTExecContext& ctxt, OXTStack *p_owner, OXTStringRef p_new_name, bool p_force_invisible);
+void OXTInterfaceExecCreateScriptOnlyStack(OXTExecContext& ctxt, OXTStringRef p_new_name);
+void OXTInterfaceExecCreateStackWithGroup(OXTExecContext& ctxt, OXTGroup *p_group_to_copy, OXTStringRef p_new_name, bool p_force_invisible);
+void OXTInterfaceExecCreateCard(OXTExecContext& ctxt, OXTStringRef p_new_name, OXTStack *p_parent, bool p_force_invisible);
+void OXTInterfaceExecCreateControl(OXTExecContext& ctxt, OXTStringRef p_new_name, int p_type, OXTObject *p_container, bool p_force_invisible);
+void OXTInterfaceExecCreateWidget(OXTExecContext& ctxt, OXTStringRef p_new_name, OXTNameRef p_kind, OXTObject *p_container, bool p_force_invisible);
 
-void MCInterfaceExecClone(MCExecContext& ctxt, MCObject *p_target, MCStringRef p_new_name, bool p_force_invisible);
+void OXTInterfaceExecClone(OXTExecContext& ctxt, OXTObject *p_target, OXTStringRef p_new_name, bool p_force_invisible);
 
-void MCInterfaceExecFind(MCExecContext& ctxt, int p_mode, MCStringRef p_needle, MCChunk *p_target);
+void OXTInterfaceExecFind(OXTExecContext& ctxt, int p_mode, OXTStringRef p_needle, OXTChunk *p_target);
 
-void MCInterfaceExecPutIntoObject(MCExecContext& ctxt, MCStringRef value, int where, MCObjectChunkPtr target);
-void MCInterfaceExecPutIntoObject(MCExecContext& ctxt, MCExecValue value, int where, MCObjectChunkPtr target);
-void MCInterfaceExecPutIntoField(MCExecContext& ctxt, MCStringRef value, int where, MCObjectChunkPtr target);
-void MCInterfaceExecPutUnicodeIntoField(MCExecContext& ctxt, MCDataRef p_data, int p_where, MCObjectChunkPtr p_chunk);
+void OXTInterfaceExecPutIntoObject(OXTExecContext& ctxt, OXTStringRef value, int where, OXTObjectChunkPtr target);
+void OXTInterfaceExecPutIntoObject(OXTExecContext& ctxt, OXTExecValue value, int where, OXTObjectChunkPtr target);
+void OXTInterfaceExecPutIntoField(OXTExecContext& ctxt, OXTStringRef value, int where, OXTObjectChunkPtr target);
+void OXTInterfaceExecPutUnicodeIntoField(OXTExecContext& ctxt, OXTDataRef p_data, int p_where, OXTObjectChunkPtr p_chunk);
 
-void MCInterfaceExecLockCursor(MCExecContext& ctxt);
-void MCInterfaceExecLockMenus(MCExecContext& ctxt);
-void MCInterfaceExecLockMoves(MCExecContext& ctxt);
-void MCInterfaceExecLockRecent(MCExecContext& ctxt);
-void MCInterfaceExecLockScreen(MCExecContext& ctxt);
-void MCInterfaceExecLockScreenForEffect(MCExecContext& ctxt, MCRectangle *region);
+void OXTInterfaceExecLockCursor(OXTExecContext& ctxt);
+void OXTInterfaceExecLockMenus(OXTExecContext& ctxt);
+void OXTInterfaceExecLockMoves(OXTExecContext& ctxt);
+void OXTInterfaceExecLockRecent(OXTExecContext& ctxt);
+void OXTInterfaceExecLockScreen(OXTExecContext& ctxt);
+void OXTInterfaceExecLockScreenForEffect(OXTExecContext& ctxt, OXTRectangle *region);
 
-void MCInterfaceExecUnlockCursor(MCExecContext& ctxt);
-void MCInterfaceExecUnlockMenus(MCExecContext& ctxt);
-void MCInterfaceExecUnlockMoves(MCExecContext& ctxt);
-void MCInterfaceExecUnlockRecent(MCExecContext& ctxt);
-void MCInterfaceExecUnlockScreen(MCExecContext& ctxt);
-void MCInterfaceExecUnlockScreenWithEffect(MCExecContext& ctxt, MCVisualEffect *region);
+void OXTInterfaceExecUnlockCursor(OXTExecContext& ctxt);
+void OXTInterfaceExecUnlockMenus(OXTExecContext& ctxt);
+void OXTInterfaceExecUnlockMoves(OXTExecContext& ctxt);
+void OXTInterfaceExecUnlockRecent(OXTExecContext& ctxt);
+void OXTInterfaceExecUnlockScreen(OXTExecContext& ctxt);
+void OXTInterfaceExecUnlockScreenWithEffect(OXTExecContext& ctxt, OXTVisualEffect *region);
 
-void MCInterfaceExecImportSnapshotOfScreen(MCExecContext& ctxt, MCRectangle *p_region, MCPoint *p_at_size);
-void MCInterfaceExecImportSnapshotOfStack(MCExecContext& ctxt, MCStringRef p_stack, MCStringRef p_display, MCRectangle *p_region, MCPoint *p_at_size);
-void MCInterfaceExecImportSnapshotOfObject(MCExecContext& ctxt, MCObject *p_target, MCRectangle *p_region, bool p_with_effects, MCPoint *p_at_size);
-void MCInterfaceExecImportAudioClip(MCExecContext& ctxt, MCStringRef p_filename);
-void MCInterfaceExecImportVideoClip(MCExecContext& ctxt, MCStringRef p_filename);
-void MCInterfaceExecImportImage(MCExecContext& ctxt, MCStringRef p_filename, MCStringRef p_mask_filename, MCObject *p_container);
-void MCInterfaceExecImportObjectFromArray(MCExecContext& ctxt, MCArrayRef p_array, MCObject *p_container);
+void OXTInterfaceExecImportSnapshotOfScreen(OXTExecContext& ctxt, OXTRectangle *p_region, OXTPoint *p_at_size);
+void OXTInterfaceExecImportSnapshotOfStack(OXTExecContext& ctxt, OXTStringRef p_stack, OXTStringRef p_display, OXTRectangle *p_region, OXTPoint *p_at_size);
+void OXTInterfaceExecImportSnapshotOfObject(OXTExecContext& ctxt, OXTObject *p_target, OXTRectangle *p_region, bool p_with_effects, OXTPoint *p_at_size);
+void OXTInterfaceExecImportAudioClip(OXTExecContext& ctxt, OXTStringRef p_filename);
+void OXTInterfaceExecImportVideoClip(OXTExecContext& ctxt, OXTStringRef p_filename);
+void OXTInterfaceExecImportImage(OXTExecContext& ctxt, OXTStringRef p_filename, OXTStringRef p_mask_filename, OXTObject *p_container);
+void OXTInterfaceExecImportObjectFromArray(OXTExecContext& ctxt, OXTArrayRef p_array, OXTObject *p_container);
 
-void MCInterfaceExecExportSnapshotOfScreen(MCExecContext& ctxt, MCRectangle *p_region, MCPoint *p_size, int format, MCInterfaceImagePaletteSettings *p_palette, MCImageMetadata* p_metadata, MCDataRef &r_data);
-void MCInterfaceExecExportSnapshotOfScreenToFile(MCExecContext& ctxt, MCRectangle *p_region, MCPoint *p_size, int format, MCInterfaceImagePaletteSettings *p_palette, MCImageMetadata* p_metadata, MCStringRef p_filename, MCStringRef p_mask_filename);
-void MCInterfaceExecExportSnapshotOfStack(MCExecContext& ctxt, MCStringRef p_stack, MCStringRef p_display, MCRectangle *p_region, MCPoint *p_size, int format, MCInterfaceImagePaletteSettings *p_palette, MCImageMetadata* p_metadata, MCDataRef &r_data);
-void MCInterfaceExecExportSnapshotOfStackToFile(MCExecContext& ctxt, MCStringRef p_stack, MCStringRef p_display, MCRectangle *p_region, MCPoint *p_size, int format, MCInterfaceImagePaletteSettings *p_palette, MCImageMetadata* p_metadata, MCStringRef p_filename, MCStringRef p_mask_filename);
-void MCInterfaceExecExportSnapshotOfObject(MCExecContext& ctxt, MCObject *p_target, MCRectangle *p_region, bool p_with_effects, MCPoint *p_at_size, int format, MCInterfaceImagePaletteSettings *p_palette, MCImageMetadata* p_metadata, MCDataRef &r_data);
-void MCInterfaceExecExportSnapshotOfObjectToFile(MCExecContext& ctxt, MCObject *p_target, MCRectangle *p_region, bool p_with_effects, MCPoint *p_at_size, int format, MCInterfaceImagePaletteSettings *p_palette, MCImageMetadata* p_metadata, MCStringRef p_filename, MCStringRef p_mask_filename);
-void MCInterfaceExecExportImage(MCExecContext& ctxt, MCImage *p_target, int p_format, MCInterfaceImagePaletteSettings *p_palette, MCImageMetadata* p_metadata, MCDataRef &r_data);
-void MCInterfaceExecExportImageToFile(MCExecContext& ctxt, MCImage *p_target, int p_format, MCInterfaceImagePaletteSettings *p_palette, MCImageMetadata* p_metadata, MCStringRef p_filename, MCStringRef p_mask_filename);
-void MCInterfaceExecExportObjectToArray(MCExecContext& ctxt, MCObject *p_container, MCArrayRef& r_array);
+void OXTInterfaceExecExportSnapshotOfScreen(OXTExecContext& ctxt, OXTRectangle *p_region, OXTPoint *p_size, int format, OXTInterfaceImagePaletteSettings *p_palette, OXTImageMetadata* p_metadata, OXTDataRef &r_data);
+void OXTInterfaceExecExportSnapshotOfScreenToFile(OXTExecContext& ctxt, OXTRectangle *p_region, OXTPoint *p_size, int format, OXTInterfaceImagePaletteSettings *p_palette, OXTImageMetadata* p_metadata, OXTStringRef p_filename, OXTStringRef p_mask_filename);
+void OXTInterfaceExecExportSnapshotOfStack(OXTExecContext& ctxt, OXTStringRef p_stack, OXTStringRef p_display, OXTRectangle *p_region, OXTPoint *p_size, int format, OXTInterfaceImagePaletteSettings *p_palette, OXTImageMetadata* p_metadata, OXTDataRef &r_data);
+void OXTInterfaceExecExportSnapshotOfStackToFile(OXTExecContext& ctxt, OXTStringRef p_stack, OXTStringRef p_display, OXTRectangle *p_region, OXTPoint *p_size, int format, OXTInterfaceImagePaletteSettings *p_palette, OXTImageMetadata* p_metadata, OXTStringRef p_filename, OXTStringRef p_mask_filename);
+void OXTInterfaceExecExportSnapshotOfObject(OXTExecContext& ctxt, OXTObject *p_target, OXTRectangle *p_region, bool p_with_effects, OXTPoint *p_at_size, int format, OXTInterfaceImagePaletteSettings *p_palette, OXTImageMetadata* p_metadata, OXTDataRef &r_data);
+void OXTInterfaceExecExportSnapshotOfObjectToFile(OXTExecContext& ctxt, OXTObject *p_target, OXTRectangle *p_region, bool p_with_effects, OXTPoint *p_at_size, int format, OXTInterfaceImagePaletteSettings *p_palette, OXTImageMetadata* p_metadata, OXTStringRef p_filename, OXTStringRef p_mask_filename);
+void OXTInterfaceExecExportImage(OXTExecContext& ctxt, OXTImage *p_target, int p_format, OXTInterfaceImagePaletteSettings *p_palette, OXTImageMetadata* p_metadata, OXTDataRef &r_data);
+void OXTInterfaceExecExportImageToFile(OXTExecContext& ctxt, OXTImage *p_target, int p_format, OXTInterfaceImagePaletteSettings *p_palette, OXTImageMetadata* p_metadata, OXTStringRef p_filename, OXTStringRef p_mask_filename);
+void OXTInterfaceExecExportObjectToArray(OXTExecContext& ctxt, OXTObject *p_container, OXTArrayRef& r_array);
 
-void MCInterfaceExecSortCardsOfStack(MCExecContext &ctxt, MCStack *p_target, bool p_ascending, int p_format, MCExpression *p_by, bool p_only_marked);
-void MCInterfaceExecSortField(MCExecContext &ctxt, MCObjectPtr p_target, int p_chunk_type, bool p_ascending, int p_format, MCExpression *p_by);
-void MCInterfaceExecReplaceInField(MCExecContext& ctxt, MCStringRef p_pattern, MCStringRef p_replacement, MCObjectChunkPtr& p_container, bool p_preserve_styles);
+void OXTInterfaceExecSortCardsOfStack(OXTExecContext &ctxt, OXTStack *p_target, bool p_ascending, int p_format, OXTExpression *p_by, bool p_only_marked);
+void OXTInterfaceExecSortField(OXTExecContext &ctxt, OXTObjectPtr p_target, int p_chunk_type, bool p_ascending, int p_format, OXTExpression *p_by);
+void OXTInterfaceExecReplaceInField(OXTExecContext& ctxt, OXTStringRef p_pattern, OXTStringRef p_replacement, OXTObjectChunkPtr& p_container, bool p_preserve_styles);
 
-void MCInterfaceExecChooseTool(MCExecContext& ctxt, MCStringRef p_input, int p_tool);
+void OXTInterfaceExecChooseTool(OXTExecContext& ctxt, OXTStringRef p_input, int p_tool);
 
-enum MCInterfaceExecGoVisibility
+enum OXTInterfaceExecGoVisibility
 {
-	kMCInterfaceExecGoVisibilityImplicit,
-	kMCInterfaceExecGoVisibilityExplicitVisible,
-	kMCInterfaceExecGoVisibilityExplicitInvisible
+	kOXTInterfaceExecGoVisibilityImplicit,
+	kOXTInterfaceExecGoVisibilityExplicitVisible,
+	kOXTInterfaceExecGoVisibilityExplicitInvisible
 };
-void MCInterfaceExecGoCardAsMode(MCExecContext& ctxt, MCCard *p_card, int p_mode, MCInterfaceExecGoVisibility p_visibility_type, bool p_this_stack);
-void MCInterfaceExecGoCardInWindow(MCExecContext& ctxt, MCCard *p_card, MCStringRef p_window, MCInterfaceExecGoVisibility p_visibility_type, bool p_this_stack);
-void MCInterfaceExecGoRecentCard(MCExecContext& ctxt);
-void MCInterfaceExecGoCardRelative(MCExecContext& ctxt, bool p_forward, real8 p_amount);
-void MCInterfaceExecGoCardEnd(MCExecContext& ctxt, bool p_is_start);
-void MCInterfaceExecGoHome(MCExecContext& ctxt, MCCard *p_card);
+void OXTInterfaceExecGoCardAsMode(OXTExecContext& ctxt, OXTCard *p_card, int p_mode, OXTInterfaceExecGoVisibility p_visibility_type, bool p_this_stack);
+void OXTInterfaceExecGoCardInWindow(OXTExecContext& ctxt, OXTCard *p_card, OXTStringRef p_window, OXTInterfaceExecGoVisibility p_visibility_type, bool p_this_stack);
+void OXTInterfaceExecGoRecentCard(OXTExecContext& ctxt);
+void OXTInterfaceExecGoCardRelative(OXTExecContext& ctxt, bool p_forward, real8 p_amount);
+void OXTInterfaceExecGoCardEnd(OXTExecContext& ctxt, bool p_is_start);
+void OXTInterfaceExecGoHome(OXTExecContext& ctxt, OXTCard *p_card);
 
-void MCInterfaceExecVisualEffect(MCExecContext& ctxt, MCInterfaceVisualEffect p_effect);
+void OXTInterfaceExecVisualEffect(OXTExecContext& ctxt, OXTInterfaceVisualEffect p_effect);
 
-void MCInterfaceGetDialogData(MCExecContext& ctxt, MCValueRef& r_value);
-void MCInterfaceSetDialogData(MCExecContext& ctxt, MCValueRef p_value);
+void OXTInterfaceGetDialogData(OXTExecContext& ctxt, OXTValueRef& r_value);
+void OXTInterfaceSetDialogData(OXTExecContext& ctxt, OXTValueRef p_value);
 
-void MCInterfaceGetLookAndFeel(MCExecContext& ctxt, intenum_t& r_value);
-void MCInterfaceSetLookAndFeel(MCExecContext& ctxt, intenum_t p_value);
-void MCInterfaceGetScreenMouseLoc(MCExecContext& ctxt, MCPoint& r_value);
-void MCInterfaceSetScreenMouseLoc(MCExecContext& ctxt, MCPoint p_value);
+void OXTInterfaceGetLookAndFeel(OXTExecContext& ctxt, intenum_t& r_value);
+void OXTInterfaceSetLookAndFeel(OXTExecContext& ctxt, intenum_t p_value);
+void OXTInterfaceGetScreenMouseLoc(OXTExecContext& ctxt, OXTPoint& r_value);
+void OXTInterfaceSetScreenMouseLoc(OXTExecContext& ctxt, OXTPoint p_value);
 
-void MCInterfaceGetBackdrop(MCExecContext& ctxt, MCInterfaceBackdrop& r_backdrop);
-void MCInterfaceSetBackdrop(MCExecContext& ctxt, const MCInterfaceBackdrop& p_backdrop);
-void MCInterfaceGetBufferImages(MCExecContext& ctxt, bool &r_value);
-void MCInterfaceSetBufferImages(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetSystemFileSelector(MCExecContext& ctxt, bool &r_value);
-void MCInterfaceSetSystemFileSelector(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetSystemColorSelector(MCExecContext& ctxt, bool &r_value);
-void MCInterfaceSetSystemColorSelector(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetSystemPrintSelector(MCExecContext& ctxt, bool &r_value);
-void MCInterfaceSetSystemPrintSelector(MCExecContext& ctxt, bool p_value);
+void OXTInterfaceGetBackdrop(OXTExecContext& ctxt, OXTInterfaceBackdrop& r_backdrop);
+void OXTInterfaceSetBackdrop(OXTExecContext& ctxt, const OXTInterfaceBackdrop& p_backdrop);
+void OXTInterfaceGetBufferImages(OXTExecContext& ctxt, bool &r_value);
+void OXTInterfaceSetBufferImages(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetSystemFileSelector(OXTExecContext& ctxt, bool &r_value);
+void OXTInterfaceSetSystemFileSelector(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetSystemColorSelector(OXTExecContext& ctxt, bool &r_value);
+void OXTInterfaceSetSystemColorSelector(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetSystemPrintSelector(OXTExecContext& ctxt, bool &r_value);
+void OXTInterfaceSetSystemPrintSelector(OXTExecContext& ctxt, bool p_value);
 
-void MCInterfaceGetPaintCompression(MCExecContext& ctxt, intenum_t& r_value);
-void MCInterfaceSetPaintCompression(MCExecContext& ctxt, intenum_t value);
+void OXTInterfaceGetPaintCompression(OXTExecContext& ctxt, intenum_t& r_value);
+void OXTInterfaceSetPaintCompression(OXTExecContext& ctxt, intenum_t value);
 
-void MCInterfaceGetBrushBackColor(MCExecContext& ctxt, MCValueRef& r_color);
-void MCInterfaceSetBrushBackColor(MCExecContext& ctxt, MCValueRef color);
-void MCInterfaceGetPenBackColor(MCExecContext& ctxt, MCValueRef& r_color);
-void MCInterfaceSetPenBackColor(MCExecContext& ctxt, MCValueRef color);
-void MCInterfaceGetBrushColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-void MCInterfaceSetBrushColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-void MCInterfaceGetPenColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-void MCInterfaceSetPenColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-void MCInterfaceGetBrushPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-void MCInterfaceSetBrushPattern(MCExecContext& ctxt, uinteger_t* pattern);
-void MCInterfaceGetPenPattern(MCExecContext& ctxt, uinteger_t*& r_pattern);
-void MCInterfaceSetPenPattern(MCExecContext& ctxt, uinteger_t* pattern);
-void MCInterfaceGetFilled(MCExecContext& ctxt, bool& r_filled);
-void MCInterfaceSetFilled(MCExecContext& ctxt, bool filled);
-void MCInterfaceGetPolySides(MCExecContext& ctxt, uinteger_t& r_sides);
-void MCInterfaceSetPolySides(MCExecContext& ctxt, uinteger_t sides);
-void MCInterfaceGetLineSize(MCExecContext& ctxt, uinteger_t& r_size);
-void MCInterfaceSetLineSize(MCExecContext& ctxt, uinteger_t size);
-void MCInterfaceGetRoundRadius(MCExecContext& ctxt, uinteger_t& r_radius);
-void MCInterfaceSetRoundRadius(MCExecContext& ctxt, uinteger_t radius);
-void MCInterfaceGetStartAngle(MCExecContext& ctxt, uinteger_t& r_radius);
-void MCInterfaceSetStartAngle(MCExecContext& ctxt, uinteger_t radius);
-void MCInterfaceGetArcAngle(MCExecContext& ctxt, uinteger_t& r_radius);
-void MCInterfaceSetArcAngle(MCExecContext& ctxt, uinteger_t radius);
-void MCInterfaceGetRoundEnds(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetRoundEnds(MCExecContext& ctxt, bool value);
-void MCInterfaceGetDashes(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_points);
-void MCInterfaceSetDashes(MCExecContext& ctxt, uindex_t p_count, uinteger_t* p_points);
+void OXTInterfaceGetBrushBackColor(OXTExecContext& ctxt, OXTValueRef& r_color);
+void OXTInterfaceSetBrushBackColor(OXTExecContext& ctxt, OXTValueRef color);
+void OXTInterfaceGetPenBackColor(OXTExecContext& ctxt, OXTValueRef& r_color);
+void OXTInterfaceSetPenBackColor(OXTExecContext& ctxt, OXTValueRef color);
+void OXTInterfaceGetBrushColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+void OXTInterfaceSetBrushColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+void OXTInterfaceGetPenColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+void OXTInterfaceSetPenColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+void OXTInterfaceGetBrushPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+void OXTInterfaceSetBrushPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+void OXTInterfaceGetPenPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern);
+void OXTInterfaceSetPenPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+void OXTInterfaceGetFilled(OXTExecContext& ctxt, bool& r_filled);
+void OXTInterfaceSetFilled(OXTExecContext& ctxt, bool filled);
+void OXTInterfaceGetPolySides(OXTExecContext& ctxt, uinteger_t& r_sides);
+void OXTInterfaceSetPolySides(OXTExecContext& ctxt, uinteger_t sides);
+void OXTInterfaceGetLineSize(OXTExecContext& ctxt, uinteger_t& r_size);
+void OXTInterfaceSetLineSize(OXTExecContext& ctxt, uinteger_t size);
+void OXTInterfaceGetRoundRadius(OXTExecContext& ctxt, uinteger_t& r_radius);
+void OXTInterfaceSetRoundRadius(OXTExecContext& ctxt, uinteger_t radius);
+void OXTInterfaceGetStartAngle(OXTExecContext& ctxt, uinteger_t& r_radius);
+void OXTInterfaceSetStartAngle(OXTExecContext& ctxt, uinteger_t radius);
+void OXTInterfaceGetArcAngle(OXTExecContext& ctxt, uinteger_t& r_radius);
+void OXTInterfaceSetArcAngle(OXTExecContext& ctxt, uinteger_t radius);
+void OXTInterfaceGetRoundEnds(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetRoundEnds(OXTExecContext& ctxt, bool value);
+void OXTInterfaceGetDashes(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_points);
+void OXTInterfaceSetDashes(OXTExecContext& ctxt, uindex_t p_count, uinteger_t* p_points);
 
-void MCInterfaceGetRecentCards(MCExecContext& ctxt, MCStringRef& r_cards);
-void MCInterfaceGetRecentNames(MCExecContext& ctxt, MCStringRef& r_names);
+void OXTInterfaceGetRecentCards(OXTExecContext& ctxt, OXTStringRef& r_cards);
+void OXTInterfaceGetRecentNames(OXTExecContext& ctxt, OXTStringRef& r_names);
 
-void MCInterfaceGetEditBackground(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetEditBackground(MCExecContext& ctxt, bool value);
+void OXTInterfaceGetEditBackground(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetEditBackground(OXTExecContext& ctxt, bool value);
 
-void MCInterfaceGetLockScreen(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetLockScreen(MCExecContext& ctxt, bool value);
+void OXTInterfaceGetLockScreen(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetLockScreen(OXTExecContext& ctxt, bool value);
 
-void MCInterfaceGetAccentColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-void MCInterfaceSetAccentColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-void MCInterfaceGetHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-void MCInterfaceSetHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-void MCInterfaceGetLinkColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-void MCInterfaceSetLinkColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-void MCInterfaceGetLinkHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-void MCInterfaceSetLinkHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-void MCInterfaceGetLinkVisitedColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-void MCInterfaceSetLinkVisitedColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-void MCInterfaceGetUnderlineLinks(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetUnderlineLinks(MCExecContext& ctxt, bool value);
+void OXTInterfaceGetAccentColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+void OXTInterfaceSetAccentColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+void OXTInterfaceGetHiliteColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+void OXTInterfaceSetHiliteColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+void OXTInterfaceGetLinkColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+void OXTInterfaceSetLinkColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+void OXTInterfaceGetLinkHiliteColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+void OXTInterfaceSetLinkHiliteColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+void OXTInterfaceGetLinkVisitedColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+void OXTInterfaceSetLinkVisitedColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+void OXTInterfaceGetUnderlineLinks(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetUnderlineLinks(OXTExecContext& ctxt, bool value);
 
-void MCInterfaceGetSelectGroupedControls(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetSelectGroupedControls(MCExecContext& ctxt, bool value);
+void OXTInterfaceGetSelectGroupedControls(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetSelectGroupedControls(OXTExecContext& ctxt, bool value);
 
-void MCInterfaceGetIcon(MCExecContext& ctxt, uinteger_t& r_icon);
-void MCInterfaceSetIcon(MCExecContext& ctxt, uinteger_t icon);
+void OXTInterfaceGetIcon(OXTExecContext& ctxt, uinteger_t& r_icon);
+void OXTInterfaceSetIcon(OXTExecContext& ctxt, uinteger_t icon);
 
-void MCInterfaceGetAllowInlineInput(MCExecContext& ctxt, bool &r_value);
-void MCInterfaceSetAllowInlineInput(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetDragDelta(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetDragDelta(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetStackFileType(MCExecContext& ctxt, MCStringRef& r_value);
-void MCInterfaceSetStackFileType(MCExecContext& ctxt, MCStringRef p_value);
-void MCInterfaceGetStackFileVersion(MCExecContext& ctxt, MCInterfaceStackFileVersion& r_value);
-void MCInterfaceSetStackFileVersion(MCExecContext& ctxt, const MCInterfaceStackFileVersion& p_value);
+void OXTInterfaceGetAllowInlineInput(OXTExecContext& ctxt, bool &r_value);
+void OXTInterfaceSetAllowInlineInput(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetDragDelta(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetDragDelta(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetStackFileType(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTInterfaceSetStackFileType(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTInterfaceGetStackFileVersion(OXTExecContext& ctxt, OXTInterfaceStackFileVersion& r_value);
+void OXTInterfaceSetStackFileVersion(OXTExecContext& ctxt, const OXTInterfaceStackFileVersion& p_value);
 
-void MCInterfaceGetIconMenu(MCExecContext& ctxt, MCStringRef& r_menu);
-void MCInterfaceSetIconMenu(MCExecContext& ctxt, MCStringRef menu);
-void MCInterfaceGetStatusIcon(MCExecContext& ctxt, uinteger_t& r_icon);
-void MCInterfaceSetStatusIcon(MCExecContext& ctxt, uinteger_t icon);
-void MCInterfaceGetStatusIconToolTip(MCExecContext& ctxt, MCStringRef& r_tooltip);
-void MCInterfaceSetStatusIconToolTip(MCExecContext& ctxt, MCStringRef tooltip);
-void MCInterfaceGetStatusIconMenu(MCExecContext& ctxt, MCStringRef& r_icon_menu);
-void MCInterfaceSetStatusIconMenu(MCExecContext& ctxt, MCStringRef icon_menu);
+void OXTInterfaceGetIconMenu(OXTExecContext& ctxt, OXTStringRef& r_menu);
+void OXTInterfaceSetIconMenu(OXTExecContext& ctxt, OXTStringRef menu);
+void OXTInterfaceGetStatusIcon(OXTExecContext& ctxt, uinteger_t& r_icon);
+void OXTInterfaceSetStatusIcon(OXTExecContext& ctxt, uinteger_t icon);
+void OXTInterfaceGetStatusIconToolTip(OXTExecContext& ctxt, OXTStringRef& r_tooltip);
+void OXTInterfaceSetStatusIconToolTip(OXTExecContext& ctxt, OXTStringRef tooltip);
+void OXTInterfaceGetStatusIconMenu(OXTExecContext& ctxt, OXTStringRef& r_icon_menu);
+void OXTInterfaceSetStatusIconMenu(OXTExecContext& ctxt, OXTStringRef icon_menu);
 
-void MCInterfaceGetProcessType(MCExecContext& ctxt, intenum_t& r_value);
-void MCInterfaceSetProcessType(MCExecContext& ctxt, intenum_t value);
-void MCInterfaceGetShowInvisibles(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetShowInvisibles(MCExecContext& ctxt, bool p_value);
+void OXTInterfaceGetProcessType(OXTExecContext& ctxt, intenum_t& r_value);
+void OXTInterfaceSetProcessType(OXTExecContext& ctxt, intenum_t value);
+void OXTInterfaceGetShowInvisibles(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetShowInvisibles(OXTExecContext& ctxt, bool p_value);
 
 // SN-2015-07-29: [[ Bug 15649 ]] The cursor can be empty - it is optional
-void MCInterfaceGetCursor(MCExecContext& ctxt, uinteger_t *&r_value);
-void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t* p_value);
-void MCInterfaceGetDefaultCursor(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetDefaultCursor(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetDefaultStack(MCExecContext& ctxt, MCStringRef& r_value);
-void MCInterfaceSetDefaultStack(MCExecContext& ctxt, MCStringRef p_value);
-void MCInterfaceGetDefaultMenubar(MCExecContext& ctxt, MCNameRef& r_value);
-void MCInterfaceSetDefaultMenubar(MCExecContext& ctxt, MCNameRef p_value);
-void MCInterfaceGetDragSpeed(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetDragSpeed(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetMoveSpeed(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetMoveSpeed(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetLockCursor(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetLockCursor(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetLockErrors(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetLockErrors(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetLockMenus(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetLockMenus(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetLockMessages(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetLockMessages(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetLockMoves(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetLockMoves(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetLockRecent(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetLockRecent(MCExecContext& ctxt, bool p_value);
+void OXTInterfaceGetCursor(OXTExecContext& ctxt, uinteger_t *&r_value);
+void OXTInterfaceSetCursor(OXTExecContext& ctxt, uinteger_t* p_value);
+void OXTInterfaceGetDefaultCursor(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetDefaultCursor(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetDefaultStack(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTInterfaceSetDefaultStack(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTInterfaceGetDefaultMenubar(OXTExecContext& ctxt, OXTNameRef& r_value);
+void OXTInterfaceSetDefaultMenubar(OXTExecContext& ctxt, OXTNameRef p_value);
+void OXTInterfaceGetDragSpeed(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetDragSpeed(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetMoveSpeed(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetMoveSpeed(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetLockCursor(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetLockCursor(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetLockErrors(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetLockErrors(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetLockMenus(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetLockMenus(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetLockMessages(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetLockMessages(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetLockMoves(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetLockMoves(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetLockRecent(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetLockRecent(OXTExecContext& ctxt, bool p_value);
 
-void MCInterfaceGetIdleRate(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetIdleRate(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetIdleTicks(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetIdleTicks(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetBlinkRate(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetBlinkRate(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetRepeatRate(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetRepeatRate(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetRepeatDelay(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetRepeatDelay(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetTypeRate(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetTypeRate(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetSyncRate(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetSyncRate(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetEffectRate(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetEffectRate(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetDoubleDelta(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetDoubleDelta(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetDoubleTime(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetDoubleTime(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetTooltipDelay(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetTooltipDelay(MCExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetIdleRate(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetIdleRate(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetIdleTicks(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetIdleTicks(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetBlinkRate(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetBlinkRate(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetRepeatRate(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetRepeatRate(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetRepeatDelay(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetRepeatDelay(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetTypeRate(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetTypeRate(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetSyncRate(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetSyncRate(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetEffectRate(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetEffectRate(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetDoubleDelta(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetDoubleDelta(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetDoubleTime(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetDoubleTime(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetTooltipDelay(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetTooltipDelay(OXTExecContext& ctxt, uinteger_t p_value);
 
-void MCInterfaceGetNavigationArrows(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetNavigationArrows(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetTextArrows(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetTextArrows(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetExtendKey(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetExtendKey(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetPointerFocus(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetPointerFocus(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetEmacsKeyBindings(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetEmacsKeyBindings(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetRaiseMenus(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetRaiseMenus(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetModifierRawKeys(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetModifierRawKeys(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetActivatePalettes(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetActivatePalettes(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetHidePalettes(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetHidePalettes(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetRaisePalettes(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetRaisePalettes(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetRaiseWindows(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetRaiseWindows(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetHideBackdrop(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetHideBackdrop(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetDontUseNavigationServices(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetDontUseNavigationServices(MCExecContext& ctxt, bool p_value);
+void OXTInterfaceGetNavigationArrows(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetNavigationArrows(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetTextArrows(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetTextArrows(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetExtendKey(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetExtendKey(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetPointerFocus(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetPointerFocus(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetEmacsKeyBindings(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetEmacsKeyBindings(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetRaiseMenus(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetRaiseMenus(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetModifierRawKeys(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetModifierRawKeys(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetActivatePalettes(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetActivatePalettes(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetHidePalettes(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetHidePalettes(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetRaisePalettes(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetRaisePalettes(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetRaiseWindows(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetRaiseWindows(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetHideBackdrop(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetHideBackdrop(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetDontUseNavigationServices(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetDontUseNavigationServices(OXTExecContext& ctxt, bool p_value);
 
-void MCInterfaceGetProportionalThumbs(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetProportionalThumbs(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetSharedMemory(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetSharedMemory(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetScreenGamma(MCExecContext& ctxt, double& r_value);
-void MCInterfaceSetScreenGamma(MCExecContext& ctxt, double p_value);
-void MCInterfaceGetSelectionMode(MCExecContext& ctxt, intenum_t& r_value);
-void MCInterfaceSetSelectionMode(MCExecContext& ctxt, intenum_t p_value);
-void MCInterfaceGetSystemAppearance(MCExecContext& ctxt, intenum_t& r_value);
-void MCInterfaceGetUseSystemWindowColor(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetUseSystemWindowColor(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetUseDesktopAppearance(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetUseDesktopAppearance(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetSelectionHandleColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-void MCInterfaceSetSelectionHandleColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color);
-void MCInterfaceGetWindowBoundingRect(MCExecContext& ctxt, MCRectangle& r_value);
-void MCInterfaceSetWindowBoundingRect(MCExecContext& ctxt, MCRectangle p_value);
-void MCInterfaceGetJpegQuality(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetJpegQuality(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetRelayerGroupedControls(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetRelayerGroupedControls(MCExecContext& ctxt, bool p_value);
+void OXTInterfaceGetProportionalThumbs(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetProportionalThumbs(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetSharedMemory(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetSharedMemory(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetScreenGamma(OXTExecContext& ctxt, double& r_value);
+void OXTInterfaceSetScreenGamma(OXTExecContext& ctxt, double p_value);
+void OXTInterfaceGetSelectionMode(OXTExecContext& ctxt, intenum_t& r_value);
+void OXTInterfaceSetSelectionMode(OXTExecContext& ctxt, intenum_t p_value);
+void OXTInterfaceGetSystemAppearance(OXTExecContext& ctxt, intenum_t& r_value);
+void OXTInterfaceGetUseSystemWindowColor(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetUseSystemWindowColor(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetUseDesktopAppearance(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetUseDesktopAppearance(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetSelectionHandleColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+void OXTInterfaceSetSelectionHandleColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color);
+void OXTInterfaceGetWindowBoundingRect(OXTExecContext& ctxt, OXTRectangle& r_value);
+void OXTInterfaceSetWindowBoundingRect(OXTExecContext& ctxt, OXTRectangle p_value);
+void OXTInterfaceGetJpegQuality(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetJpegQuality(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetRelayerGroupedControls(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetRelayerGroupedControls(OXTExecContext& ctxt, bool p_value);
 
-void MCInterfaceGetBrush(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetBrush(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetEraser(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetEraser(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetSpray(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetSpray(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetCentered(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetCentered(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetGrid(MCExecContext& ctxt, bool& r_value);
-void MCInterfaceSetGrid(MCExecContext& ctxt, bool p_value);
-void MCInterfaceGetGridSize(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetGridSize(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetSlices(MCExecContext& ctxt, uinteger_t& r_value);
-void MCInterfaceSetSlices(MCExecContext& ctxt, uinteger_t p_value);
-void MCInterfaceGetBeepLoudness(MCExecContext& ctxt, integer_t& r_value);
-void MCInterfaceSetBeepLoudness(MCExecContext& ctxt, integer_t p_value);
-void MCInterfaceGetBeepPitch(MCExecContext& ctxt, integer_t& r_value);
-void MCInterfaceSetBeepPitch(MCExecContext& ctxt, integer_t p_value);
-void MCInterfaceGetBeepDuration(MCExecContext& ctxt, integer_t& r_value);
-void MCInterfaceSetBeepDuration(MCExecContext& ctxt, integer_t p_value);
-void MCInterfaceGetBeepSound(MCExecContext& ctxt, MCStringRef& r_value);
-void MCInterfaceSetBeepSound(MCExecContext& ctxt, MCStringRef p_value);
-void MCInterfaceGetTool(MCExecContext& ctxt, MCStringRef& r_value);
-void MCInterfaceSetTool(MCExecContext& ctxt, MCStringRef p_value);
+void OXTInterfaceGetBrush(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetBrush(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetEraser(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetEraser(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetSpray(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetSpray(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetCentered(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetCentered(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetGrid(OXTExecContext& ctxt, bool& r_value);
+void OXTInterfaceSetGrid(OXTExecContext& ctxt, bool p_value);
+void OXTInterfaceGetGridSize(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetGridSize(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetSlices(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTInterfaceSetSlices(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTInterfaceGetBeepLoudness(OXTExecContext& ctxt, integer_t& r_value);
+void OXTInterfaceSetBeepLoudness(OXTExecContext& ctxt, integer_t p_value);
+void OXTInterfaceGetBeepPitch(OXTExecContext& ctxt, integer_t& r_value);
+void OXTInterfaceSetBeepPitch(OXTExecContext& ctxt, integer_t p_value);
+void OXTInterfaceGetBeepDuration(OXTExecContext& ctxt, integer_t& r_value);
+void OXTInterfaceSetBeepDuration(OXTExecContext& ctxt, integer_t p_value);
+void OXTInterfaceGetBeepSound(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTInterfaceSetBeepSound(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTInterfaceGetTool(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTInterfaceSetTool(OXTExecContext& ctxt, OXTStringRef p_value);
 
-void MCInterfaceGetScreenRect(MCExecContext& ctxt, bool p_working, bool p_effective, MCRectangle& r_value);
-void MCInterfaceGetScreenRects(MCExecContext& ctxt, bool p_working, bool p_effective, MCStringRef& r_value);
+void OXTInterfaceGetScreenRect(OXTExecContext& ctxt, bool p_working, bool p_effective, OXTRectangle& r_value);
+void OXTInterfaceGetScreenRects(OXTExecContext& ctxt, bool p_working, bool p_effective, OXTStringRef& r_value);
 
-void MCInterfaceEvalHelpStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCInterfaceEvalHomeStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCInterfaceEvalSelectedObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCInterfaceEvalTopStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCInterfaceEvalClickStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
+void OXTInterfaceEvalHelpStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTInterfaceEvalHomeStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTInterfaceEvalSelectedObjectAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTInterfaceEvalTopStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTInterfaceEvalClickStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
 
-MCStack *MCInterfaceTryToEvalStackFromString(MCStringRef p_data);
-bool MCInterfaceStringCouldBeStack(MCStringRef p_string);
+OXTStack *OXTInterfaceTryToEvalStackFromString(OXTStringRef p_data);
+bool OXTInterfaceStringCouldBeStack(OXTStringRef p_string);
 
-void MCInterfaceEvalMouseStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCInterfaceEvalClickFieldAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCInterfaceEvalSelectedFieldAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCInterfaceEvalSelectedImageAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCInterfaceEvalFoundFieldAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCInterfaceEvalMouseControlAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCInterfaceEvalFocusedObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCInterfaceEvalBinaryStackAsObject(MCExecContext& ctxt, MCStringRef p_data, MCObjectPtr& r_object);
-void MCInterfaceEvalDefaultStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCInterfaceEvalStackOfStackByName(MCExecContext& ctxt, MCObjectPtr p_parent, MCNameRef p_name, MCObjectPtr& r_stack);
-void MCInterfaceEvalStackOfStackById(MCExecContext& ctxt, MCObjectPtr p_parent, uinteger_t p_id, MCObjectPtr& r_stack);
-void MCInterfaceEvalStackByValue(MCExecContext& ctxt, MCValueRef p_value, MCObjectPtr& r_stack);
-void MCInterfaceEvalSubstackOfStackByName(MCExecContext& ctxt, MCObjectPtr p_parent, MCNameRef p_name, MCObjectPtr& r_stack);
-void MCInterfaceEvalSubstackOfStackById(MCExecContext& ctxt, MCObjectPtr p_parent, uinteger_t p_id, MCObjectPtr& r_stack);
-void MCInterfaceEvalAudioClipOfStackByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, uinteger_t p_ordinal_type, MCObjectPtr& r_clip);
-void MCInterfaceEvalAudioClipOfStackById(MCExecContext& ctxt, MCObjectPtr p_stack, uinteger_t p_id, MCObjectPtr& r_clip);
-void MCInterfaceEvalAudioClipOfStackByName(MCExecContext& ctxt, MCObjectPtr p_stack, MCNameRef p_name, MCObjectPtr& r_clip);
-void MCInterfaceEvalVideoClipOfStackByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, uinteger_t p_ordinal_type, MCObjectPtr& r_clip);
-void MCInterfaceEvalVideoClipOfStackById(MCExecContext& ctxt, MCObjectPtr p_stack, uinteger_t p_id, MCObjectPtr& r_clip);
-void MCInterfaceEvalVideoClipOfStackByName(MCExecContext& ctxt, MCObjectPtr p_stack, MCNameRef p_name, MCObjectPtr& r_clip);
-void MCInterfaceEvalBackgroundOfStackByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, Chunk_term p_ordinal_type, MCObjectPtr& r_bg);
-void MCInterfaceEvalBackgroundOfStackById(MCExecContext& ctxt, MCObjectPtr p_stack, uinteger_t p_id, MCObjectPtr& r_bg);
-void MCInterfaceEvalBackgroundOfStackByName(MCExecContext& ctxt, MCObjectPtr p_stack, MCNameRef p_name, MCObjectPtr& r_bg);
-void MCInterfaceEvalStackWithBackgroundByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, Chunk_term p_ordinal_type, MCObjectPtr& r_stack);
-void MCInterfaceEvalStackWithBackgroundById(MCExecContext& ctxt, MCObjectPtr p_stack, uinteger_t p_id, MCObjectPtr& r_stack);
-void MCInterfaceEvalStackWithBackgroundByName(MCExecContext& ctxt, MCObjectPtr p_stack, MCNameRef p_name, MCObjectPtr& r_stack);
-void MCInterfaceEvalCardOfStackByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, bool p_marked, Chunk_term p_ordinal_type, MCObjectPtr& r_card);
-void MCInterfaceEvalThisCardOfStack(MCExecContext& ctxt, MCObjectPtr p_stack, MCObjectPtr& r_card);
-void MCInterfaceEvalCardOfStackById(MCExecContext& ctxt, MCObjectPtr p_stack, bool p_marked, uinteger_t p_id, MCObjectPtr& r_card);
-void MCInterfaceEvalCardOfStackByName(MCExecContext& ctxt, MCObjectPtr p_stack, bool p_marked, MCNameRef p_name, MCObjectPtr& r_card);
-void MCInterfaceEvalCardOfBackgroundByOrdinal(MCExecContext& ctxt, MCObjectPtr p_background, bool p_marked, Chunk_term p_ordinal_type, MCObjectPtr& r_card);
-void MCInterfaceEvalCardOfBackgroundById(MCExecContext& ctxt, MCObjectPtr p_background, bool p_marked, uinteger_t p_id, MCObjectPtr& r_card);
-void MCInterfaceEvalCardOfBackgroundByName(MCExecContext& ctxt, MCObjectPtr p_background, bool p_marked, MCNameRef p_name, MCObjectPtr& r_card);
-void MCInterfaceEvalGroupOfCardByOrdinal(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_parent_type, Chunk_term p_ordinal_type, MCObjectPtr& r_group);
-void MCInterfaceEvalGroupOfCardById(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_parent_type, uinteger_t p_id, MCObjectPtr& r_group);
-void MCInterfaceEvalGroupOfCardByName(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_parent_type, MCNameRef p_name, MCObjectPtr& r_group);
-void MCInterfaceEvalGroupOfCardOrStackById(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_parent_type, uinteger_t p_id, MCObjectPtr& r_group);
-void MCInterfaceEvalGroupOfGroupByOrdinal(MCExecContext& ctxt, MCObjectPtr p_group, Chunk_term p_ordinal_type, MCObjectPtr& r_group);
-void MCInterfaceEvalGroupOfGroupById(MCExecContext& ctxt, MCObjectPtr p_group, uinteger_t p_id, MCObjectPtr& r_group);
-void MCInterfaceEvalGroupOfGroupByName(MCExecContext& ctxt, MCObjectPtr p_group, MCNameRef p_name, MCObjectPtr& r_group);
-void MCInterfaceEvalMenubarAsObject(MCExecContext& ctxt, MCObjectPtr& r_menubar);
-void MCInterfaceEvalObjectOfGroupByOrdinal(MCExecContext& ctxt, MCObjectPtr p_group, Chunk_term p_object_type, Chunk_term p_ordinal_type, MCObjectPtr& r_object);
-void MCInterfaceEvalObjectOfGroupById(MCExecContext& ctxt, MCObjectPtr p_group, Chunk_term p_object_type, uinteger_t p_id, MCObjectPtr& r_object);
-void MCInterfaceEvalObjectOfGroupByName(MCExecContext& ctxt, MCObjectPtr p_group, Chunk_term p_object_type, MCNameRef p_name, MCObjectPtr& r_object);
-void MCInterfaceEvalObjectOfCardByOrdinal(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, Chunk_term p_ordinal_type, MCObjectPtr& r_object);
-void MCInterfaceEvalObjectOfCardById(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, uinteger_t p_id, MCObjectPtr& r_object);
-void MCInterfaceEvalObjectOfCardOrStackById(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, uinteger_t p_id, MCObjectPtr& r_object);
-void MCInterfaceEvalObjectOfCardByName(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, MCNameRef p_name, MCObjectPtr& r_object);
+void OXTInterfaceEvalMouseStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTInterfaceEvalClickFieldAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTInterfaceEvalSelectedFieldAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTInterfaceEvalSelectedImageAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTInterfaceEvalFoundFieldAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTInterfaceEvalMouseControlAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTInterfaceEvalFocusedObjectAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTInterfaceEvalBinaryStackAsObject(OXTExecContext& ctxt, OXTStringRef p_data, OXTObjectPtr& r_object);
+void OXTInterfaceEvalDefaultStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTInterfaceEvalStackOfStackByName(OXTExecContext& ctxt, OXTObjectPtr p_parent, OXTNameRef p_name, OXTObjectPtr& r_stack);
+void OXTInterfaceEvalStackOfStackById(OXTExecContext& ctxt, OXTObjectPtr p_parent, uinteger_t p_id, OXTObjectPtr& r_stack);
+void OXTInterfaceEvalStackByValue(OXTExecContext& ctxt, OXTValueRef p_value, OXTObjectPtr& r_stack);
+void OXTInterfaceEvalSubstackOfStackByName(OXTExecContext& ctxt, OXTObjectPtr p_parent, OXTNameRef p_name, OXTObjectPtr& r_stack);
+void OXTInterfaceEvalSubstackOfStackById(OXTExecContext& ctxt, OXTObjectPtr p_parent, uinteger_t p_id, OXTObjectPtr& r_stack);
+void OXTInterfaceEvalAudioClipOfStackByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_stack, uinteger_t p_ordinal_type, OXTObjectPtr& r_clip);
+void OXTInterfaceEvalAudioClipOfStackById(OXTExecContext& ctxt, OXTObjectPtr p_stack, uinteger_t p_id, OXTObjectPtr& r_clip);
+void OXTInterfaceEvalAudioClipOfStackByName(OXTExecContext& ctxt, OXTObjectPtr p_stack, OXTNameRef p_name, OXTObjectPtr& r_clip);
+void OXTInterfaceEvalVideoClipOfStackByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_stack, uinteger_t p_ordinal_type, OXTObjectPtr& r_clip);
+void OXTInterfaceEvalVideoClipOfStackById(OXTExecContext& ctxt, OXTObjectPtr p_stack, uinteger_t p_id, OXTObjectPtr& r_clip);
+void OXTInterfaceEvalVideoClipOfStackByName(OXTExecContext& ctxt, OXTObjectPtr p_stack, OXTNameRef p_name, OXTObjectPtr& r_clip);
+void OXTInterfaceEvalBackgroundOfStackByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_stack, Chunk_term p_ordinal_type, OXTObjectPtr& r_bg);
+void OXTInterfaceEvalBackgroundOfStackById(OXTExecContext& ctxt, OXTObjectPtr p_stack, uinteger_t p_id, OXTObjectPtr& r_bg);
+void OXTInterfaceEvalBackgroundOfStackByName(OXTExecContext& ctxt, OXTObjectPtr p_stack, OXTNameRef p_name, OXTObjectPtr& r_bg);
+void OXTInterfaceEvalStackWithBackgroundByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_stack, Chunk_term p_ordinal_type, OXTObjectPtr& r_stack);
+void OXTInterfaceEvalStackWithBackgroundById(OXTExecContext& ctxt, OXTObjectPtr p_stack, uinteger_t p_id, OXTObjectPtr& r_stack);
+void OXTInterfaceEvalStackWithBackgroundByName(OXTExecContext& ctxt, OXTObjectPtr p_stack, OXTNameRef p_name, OXTObjectPtr& r_stack);
+void OXTInterfaceEvalCardOfStackByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_stack, bool p_marked, Chunk_term p_ordinal_type, OXTObjectPtr& r_card);
+void OXTInterfaceEvalThisCardOfStack(OXTExecContext& ctxt, OXTObjectPtr p_stack, OXTObjectPtr& r_card);
+void OXTInterfaceEvalCardOfStackById(OXTExecContext& ctxt, OXTObjectPtr p_stack, bool p_marked, uinteger_t p_id, OXTObjectPtr& r_card);
+void OXTInterfaceEvalCardOfStackByName(OXTExecContext& ctxt, OXTObjectPtr p_stack, bool p_marked, OXTNameRef p_name, OXTObjectPtr& r_card);
+void OXTInterfaceEvalCardOfBackgroundByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_background, bool p_marked, Chunk_term p_ordinal_type, OXTObjectPtr& r_card);
+void OXTInterfaceEvalCardOfBackgroundById(OXTExecContext& ctxt, OXTObjectPtr p_background, bool p_marked, uinteger_t p_id, OXTObjectPtr& r_card);
+void OXTInterfaceEvalCardOfBackgroundByName(OXTExecContext& ctxt, OXTObjectPtr p_background, bool p_marked, OXTNameRef p_name, OXTObjectPtr& r_card);
+void OXTInterfaceEvalGroupOfCardByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_parent_type, Chunk_term p_ordinal_type, OXTObjectPtr& r_group);
+void OXTInterfaceEvalGroupOfCardById(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_parent_type, uinteger_t p_id, OXTObjectPtr& r_group);
+void OXTInterfaceEvalGroupOfCardByName(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_parent_type, OXTNameRef p_name, OXTObjectPtr& r_group);
+void OXTInterfaceEvalGroupOfCardOrStackById(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_parent_type, uinteger_t p_id, OXTObjectPtr& r_group);
+void OXTInterfaceEvalGroupOfGroupByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_group, Chunk_term p_ordinal_type, OXTObjectPtr& r_group);
+void OXTInterfaceEvalGroupOfGroupById(OXTExecContext& ctxt, OXTObjectPtr p_group, uinteger_t p_id, OXTObjectPtr& r_group);
+void OXTInterfaceEvalGroupOfGroupByName(OXTExecContext& ctxt, OXTObjectPtr p_group, OXTNameRef p_name, OXTObjectPtr& r_group);
+void OXTInterfaceEvalMenubarAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_menubar);
+void OXTInterfaceEvalObjectOfGroupByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_group, Chunk_term p_object_type, Chunk_term p_ordinal_type, OXTObjectPtr& r_object);
+void OXTInterfaceEvalObjectOfGroupById(OXTExecContext& ctxt, OXTObjectPtr p_group, Chunk_term p_object_type, uinteger_t p_id, OXTObjectPtr& r_object);
+void OXTInterfaceEvalObjectOfGroupByName(OXTExecContext& ctxt, OXTObjectPtr p_group, Chunk_term p_object_type, OXTNameRef p_name, OXTObjectPtr& r_object);
+void OXTInterfaceEvalObjectOfCardByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, Chunk_term p_ordinal_type, OXTObjectPtr& r_object);
+void OXTInterfaceEvalObjectOfCardById(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, uinteger_t p_id, OXTObjectPtr& r_object);
+void OXTInterfaceEvalObjectOfCardOrStackById(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, uinteger_t p_id, OXTObjectPtr& r_object);
+void OXTInterfaceEvalObjectOfCardByName(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, OXTNameRef p_name, OXTObjectPtr& r_object);
 
-void MCInterfaceEvalStackOfObject(MCExecContext& ctxt, MCObjectPtr p_object, MCObjectPtr& r_object);
-void MCInterfaceEvalStackWithOptionalBackground(MCExecContext& ctxt, MCObjectPtr p_object, MCObjectPtr& r_object);
+void OXTInterfaceEvalStackOfObject(OXTExecContext& ctxt, OXTObjectPtr p_object, OXTObjectPtr& r_object);
+void OXTInterfaceEvalStackWithOptionalBackground(OXTExecContext& ctxt, OXTObjectPtr p_object, OXTObjectPtr& r_object);
 
-void MCInterfaceMarkObject(MCExecContext& ctxt, MCObjectPtr p_object, Boolean wholechunk, MCMarkedText& r_mark);
-void MCInterfaceMarkContainer(MCExecContext& ctxt, MCObjectPtr p_container, Boolean wholechunk, MCMarkedText& r_mark);
-void MCInterfaceMarkFunction(MCExecContext& ctxt, MCObjectPtr p_object, Functions p_function, bool p_whole_chunk, MCMarkedText& r_mark);
-void MCInterfaceMarkCharsOfField(MCExecContext& ctxt, MCObjectPtr t_field, MCCRef *character, MCMarkedText &x_mark);
+void OXTInterfaceMarkObject(OXTExecContext& ctxt, OXTObjectPtr p_object, Boolean wholechunk, OXTMarkedText& r_mark);
+void OXTInterfaceMarkContainer(OXTExecContext& ctxt, OXTObjectPtr p_container, Boolean wholechunk, OXTMarkedText& r_mark);
+void OXTInterfaceMarkFunction(OXTExecContext& ctxt, OXTObjectPtr p_object, Functions p_function, bool p_whole_chunk, OXTMarkedText& r_mark);
+void OXTInterfaceMarkCharsOfField(OXTExecContext& ctxt, OXTObjectPtr t_field, OXTCRef *character, OXTMarkedText &x_mark);
 
-void MCInterfaceEvalTextOfContainer(MCExecContext& ctxt, MCObjectPtr p_container, MCStringRef &r_text);
+void OXTInterfaceEvalTextOfContainer(OXTExecContext& ctxt, OXTObjectPtr p_container, OXTStringRef &r_text);
 
-void MCInterfaceExecMarkCard(MCExecContext& ctxt, MCObjectPtr t_object);
-void MCInterfaceExecUnmarkCard(MCExecContext& ctxt, MCObjectPtr t_object);
-void MCInterfaceExecMarkCardsConditional(MCExecContext& ctxt, MCExpression *p_where);
-void MCInterfaceExecMarkAllCards(MCExecContext& ctxt);
-void MCInterfaceExecUnmarkCardsConditional(MCExecContext& ctxt, MCExpression *p_where);
-void MCInterfaceExecUnmarkAllCards(MCExecContext& ctxt);
-void MCInterfaceExecMarkFind(MCExecContext& ctxt, Find_mode p_mode, MCStringRef p_needle, MCChunk *p_field);
-void MCInterfaceExecUnmarkFind(MCExecContext& ctxt, Find_mode p_mode, MCStringRef p_needle, MCChunk *p_field);
+void OXTInterfaceExecMarkCard(OXTExecContext& ctxt, OXTObjectPtr t_object);
+void OXTInterfaceExecUnmarkCard(OXTExecContext& ctxt, OXTObjectPtr t_object);
+void OXTInterfaceExecMarkCardsConditional(OXTExecContext& ctxt, OXTExpression *p_where);
+void OXTInterfaceExecMarkAllCards(OXTExecContext& ctxt);
+void OXTInterfaceExecUnmarkCardsConditional(OXTExecContext& ctxt, OXTExpression *p_where);
+void OXTInterfaceExecUnmarkAllCards(OXTExecContext& ctxt);
+void OXTInterfaceExecMarkFind(OXTExecContext& ctxt, Find_mode p_mode, OXTStringRef p_needle, OXTChunk *p_field);
+void OXTInterfaceExecUnmarkFind(OXTExecContext& ctxt, Find_mode p_mode, OXTStringRef p_needle, OXTChunk *p_field);
 
-void MCInterfaceExecRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_source, uinteger_t p_layer);
-void MCInterfaceExecRelayerRelativeToControl(MCExecContext& ctxt, int p_relation, MCObjectPtr p_source, MCObjectPtr p_target);
-void MCInterfaceExecRelayerRelativeToOwner(MCExecContext& ctxt, int p_relation, MCObjectPtr p_source);
+void OXTInterfaceExecRelayer(OXTExecContext& ctxt, int p_relation, OXTObjectPtr p_source, uinteger_t p_layer);
+void OXTInterfaceExecRelayerRelativeToControl(OXTExecContext& ctxt, int p_relation, OXTObjectPtr p_source, OXTObjectPtr p_target);
+void OXTInterfaceExecRelayerRelativeToOwner(OXTExecContext& ctxt, int p_relation, OXTObjectPtr p_source);
 
-void MCInterfaceExecResolveImageById(MCExecContext& ctxt, MCObject *p_object, uinteger_t p_id);
-void MCInterfaceExecResolveImageByName(MCExecContext& ctxt, MCObject *p_object, MCStringRef p_name);
+void OXTInterfaceExecResolveImageById(OXTExecContext& ctxt, OXTObject *p_object, uinteger_t p_id);
+void OXTInterfaceExecResolveImageByName(OXTExecContext& ctxt, OXTObject *p_object, OXTStringRef p_name);
 
-void MCInterfaceGetPixelScale(MCExecContext& ctxt, double &r_scale);
-void MCInterfaceSetPixelScale(MCExecContext& ctxt, double p_scale);
-void MCInterfaceGetSystemPixelScale(MCExecContext& ctxt, double &r_scale);
-void MCInterfaceSetUsePixelScaling(MCExecContext& ctxt, bool p_setting);
-void MCInterfaceGetUsePixelScaling(MCExecContext& ctxt, bool &r_setting);
-void MCInterfaceGetScreenPixelScale(MCExecContext& ctxt, double& r_scale);
-void MCInterfaceGetScreenPixelScales(MCExecContext& ctxt, uindex_t& r_count, double*& r_scale);
+void OXTInterfaceGetPixelScale(OXTExecContext& ctxt, double &r_scale);
+void OXTInterfaceSetPixelScale(OXTExecContext& ctxt, double p_scale);
+void OXTInterfaceGetSystemPixelScale(OXTExecContext& ctxt, double &r_scale);
+void OXTInterfaceSetUsePixelScaling(OXTExecContext& ctxt, bool p_setting);
+void OXTInterfaceGetUsePixelScaling(OXTExecContext& ctxt, bool &r_setting);
+void OXTInterfaceGetScreenPixelScale(OXTExecContext& ctxt, double& r_scale);
+void OXTInterfaceGetScreenPixelScales(OXTExecContext& ctxt, uindex_t& r_count, double*& r_scale);
 
-void MCInterfaceExecGoBackInWidget(MCExecContext& ctxt, MCWidget *p_widget);
-void MCInterfaceExecGoForwardInWidget(MCExecContext& ctxt, MCWidget *p_widget);
-void MCInterfaceExecLaunchUrlInWidget(MCExecContext& ctxt, MCStringRef p_url, MCWidget *p_widget);
-void MCInterfaceExecDoInWidget(MCExecContext& ctxt, MCStringRef p_script, MCWidget *p_widget);
+void OXTInterfaceExecGoBackInWidget(OXTExecContext& ctxt, OXTWidget *p_widget);
+void OXTInterfaceExecGoForwardInWidget(OXTExecContext& ctxt, OXTWidget *p_widget);
+void OXTInterfaceExecLaunchUrlInWidget(OXTExecContext& ctxt, OXTStringRef p_url, OXTWidget *p_widget);
+void OXTInterfaceExecDoInWidget(OXTExecContext& ctxt, OXTStringRef p_script, OXTWidget *p_widget);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_INTERFACE_FUNCTIONS__
+#endif // __OXT_EXEC_INTERFACE_FUNCTIONS__

@@ -33,38 +33,38 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "statemnt.h"
 #endif
 
-class MCAsk : public MCStatement
+class OXTAsk : public OXTStatement
 {
 	Ask_type mode;
-	MCExpression *title;
+	OXTExpression *title;
 	Boolean sheet;
 
 	union
 	{
 		struct
 		{
-			MCExpression *prompt;
-			MCExpression *answer;
+			OXTExpression *prompt;
+			OXTExpression *answer;
 			bool hint : 1;
 		} question;
 		struct
 		{
-			MCExpression *prompt;
-			MCExpression *answer;
+			OXTExpression *prompt;
+			OXTExpression *answer;
 			bool hint : 1;
 		} password;
 		struct
 		{
-			MCExpression *prompt;
-			MCExpression *initial;
-			MCExpression *filter;
-			MCExpression **types;
+			OXTExpression *prompt;
+			OXTExpression *initial;
+			OXTExpression *filter;
+			OXTExpression **types;
 			uint4 type_count;
 		} file;
 	};
 
 public:
-	MCAsk(void)
+	OXTAsk(void)
 	{
 		title = NULL;
 		file . prompt = file . initial = file . filter = NULL;
@@ -73,15 +73,15 @@ public:
 		mode = AT_UNDEFINED;
 		sheet = False;
 	}
-	virtual ~MCAsk(void);
+	virtual ~OXTAsk(void);
 
-	virtual Parse_stat parse(MCScriptPoint &);
-	virtual void exec_ctxt(MCExecContext &);
+	virtual Parse_stat parse(OXTScriptPoint &);
+	virtual void exec_ctxt(OXTExecContext &);
 
 private:
-	Parse_errors parse_question(MCScriptPoint& sp);
-	Parse_errors parse_password(MCScriptPoint& sp);
-	Parse_errors parse_file(MCScriptPoint& sp);
+	Parse_errors parse_question(OXTScriptPoint& sp);
+	Parse_errors parse_password(OXTScriptPoint& sp);
+	Parse_errors parse_file(OXTScriptPoint& sp);
 };
 
 #endif

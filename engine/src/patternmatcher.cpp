@@ -34,133 +34,133 @@
 #include "foundation-chunk.h"
 #include "patternmatcher.h"
 
-MCPatternMatcher::MCPatternMatcher(MCStringRef p_pattern, MCStringRef p_string, MCStringOptions p_options)
+OXTPatternMatcher::OXTPatternMatcher(OXTStringRef p_pattern, OXTStringRef p_string, OXTStringOptions p_options)
 {
     m_pattern = p_pattern;
     if (m_pattern != nil)
-        MCValueRetain(m_pattern);
-    m_string_source = MCValueRetain(p_string);
+        OXTValueRetain(m_pattern);
+    m_string_source = OXTValueRetain(p_string);
     m_options = p_options;
     m_array_source = nil;
 }
-MCPatternMatcher::MCPatternMatcher(MCStringRef p_pattern, MCArrayRef p_array, MCStringOptions p_options)
+OXTPatternMatcher::OXTPatternMatcher(OXTStringRef p_pattern, OXTArrayRef p_array, OXTStringOptions p_options)
 {
     m_pattern = p_pattern;
     if (m_pattern != nil)
-        MCValueRetain(m_pattern);
-    m_array_source = MCValueRetain(p_array);
+        OXTValueRetain(m_pattern);
+    m_array_source = OXTValueRetain(p_array);
     m_options = p_options;
     m_string_source = nil;
 }
 
-MCPatternMatcher::~MCPatternMatcher()
+OXTPatternMatcher::~OXTPatternMatcher()
 {
-    MCValueRelease(m_pattern);
-    MCValueRelease(m_string_source);
-    MCValueRelease(m_array_source);
+    OXTValueRelease(m_pattern);
+    OXTValueRelease(m_string_source);
+    OXTValueRelease(m_array_source);
 }
 
 
-MCRegexMatcher::MCRegexMatcher(MCStringRef p_pattern, MCStringRef p_string, MCStringOptions p_options) : MCPatternMatcher(p_pattern, p_string, p_options)
+OXTRegexMatcher::OXTRegexMatcher(OXTStringRef p_pattern, OXTStringRef p_string, OXTStringOptions p_options) : OXTPatternMatcher(p_pattern, p_string, p_options)
 {
     // if appropriate, normalize the pattern string.
-    if (p_options & kMCStringOptionNormalizeBit)
+    if (p_options & kOXTStringOptionNormalizeBit)
     {
-        MCAutoStringRef normalized_pattern;
-        MCStringNormalizedCopyNFC(m_pattern, &normalized_pattern);
-        MCValueAssign(m_pattern, *normalized_pattern);
+        OXTAutoStringRef normalized_pattern;
+        OXTStringNormalizedCopyNFC(m_pattern, &normalized_pattern);
+        OXTValueAssign(m_pattern, *normalized_pattern);
     }
     
     m_compiled = NULL;
 }
-MCRegexMatcher::MCRegexMatcher(MCStringRef p_pattern, MCArrayRef p_array, MCStringOptions p_options) : MCPatternMatcher(p_pattern, p_array, p_options)
+OXTRegexMatcher::OXTRegexMatcher(OXTStringRef p_pattern, OXTArrayRef p_array, OXTStringOptions p_options) : OXTPatternMatcher(p_pattern, p_array, p_options)
 {
     // if appropriate, normalize the pattern string.
-    if (m_options & kMCStringOptionNormalizeBit)
+    if (m_options & kOXTStringOptionNormalizeBit)
     {
-        MCAutoStringRef t_normalized_pattern;
-        MCStringNormalizedCopyNFC(m_pattern, &t_normalized_pattern);
-        MCValueAssign(m_pattern, *t_normalized_pattern);
+        OXTAutoStringRef t_normalized_pattern;
+        OXTStringNormalizedCopyNFC(m_pattern, &t_normalized_pattern);
+        OXTValueAssign(m_pattern, *t_normalized_pattern);
     }
     
     m_compiled = NULL;
 }
 
-MCRegexMatcher::~MCRegexMatcher()
+OXTRegexMatcher::~OXTRegexMatcher()
 {
     if (m_compiled != NULL)
         delete m_compiled;
 }
 
 // JS-2013-07-01: [[ EnhancedFilter ]] Implementation of pattern matching classes.
-bool MCRegexMatcher::compile(MCStringRef& r_error)
+bool OXTRegexMatcher::compile(OXTStringRef& r_error)
 {
     // MW-2013-07-01: [[ EnhancedFilter ]] Removed 'usecache' parameter as there's
     //   no reason not to use the cache.
     // AL-2014-07-11: [[ Bug 12797 ]] Compare options correctly
-    m_compiled = MCR_compile(m_pattern, (m_options == kMCStringOptionCompareExact || m_options == kMCStringOptionCompareNonliteral));
+    m_compiled = OXTR_compile(m_pattern, (m_options == kOXTStringOptionCompareExact || m_options == kOXTStringOptionCompareNonliteral));
     if (m_compiled == nil)
     {
-        MCR_copyerror(r_error);
+        OXTR_copyerror(r_error);
         return false;
     }
     return true;
 }
 
-bool MCRegexMatcher::match(MCExecContext& ctxt, MCRange p_range)
+bool OXTRegexMatcher::match(OXTExecContext& ctxt, OXTRange p_range)
 {
     // if appropriate, normalize the source string.
     // AL-2014-07-11: [[ Bug 12797 ]] Compare options correctly and normalize the source, not the pattern
-    if (m_options == kMCStringOptionCompareNonliteral || m_options == kMCStringOptionCompareCaseless)
+    if (m_options == kOXTStringOptionCompareNonliteral || m_options == kOXTStringOptionCompareCaseless)
     {
-        MCAutoStringRef t_string, normalized_source;
-        MCStringCopySubstring(m_string_source, p_range, &t_string);
-        MCStringNormalizedCopyNFC(*t_string, &normalized_source);
-        return MCR_exec(m_compiled, *normalized_source, MCRangeMake(0, MCStringGetLength(*normalized_source)));
+        OXTAutoStringRef t_string, normalized_source;
+        OXTStringCopySubstring(m_string_source, p_range, &t_string);
+        OXTStringNormalizedCopyNFC(*t_string, &normalized_source);
+        return OXTR_exec(m_compiled, *normalized_source, OXTRangeMake(0, OXTStringGetLength(*normalized_source)));
     }
     
-    return MCR_exec(m_compiled, m_string_source, p_range);
+    return OXTR_exec(m_compiled, m_string_source, p_range);
     
 }
 
-bool MCRegexMatcher::match(MCExecContext& ctxt, MCNameRef p_key, bool p_match_key)
+bool OXTRegexMatcher::match(OXTExecContext& ctxt, OXTNameRef p_key, bool p_match_key)
 {
-    MCAutoStringRef t_string;
-    MCAutoStringRef t_normalized_source;
+    OXTAutoStringRef t_string;
+    OXTAutoStringRef t_normalized_source;
     if (p_match_key)
-        t_string = MCNameGetString(p_key);
+        t_string = OXTNameGetString(p_key);
     else
     {
-        MCValueRef t_element;
-        if (!MCArrayFetchValue(m_array_source, m_options == kMCStringOptionCompareCaseless, p_key, t_element))
+        OXTValueRef t_element;
+        if (!OXTArrayFetchValue(m_array_source, m_options == kOXTStringOptionCompareCaseless, p_key, t_element))
             return false;
         
         if (!ctxt . ConvertToString(t_element, &t_string))
             return false;
     }
         
-    MCStringNormalizedCopyNFC(*t_string, &t_normalized_source);
-    return MCR_exec(m_compiled, *t_normalized_source, MCRangeMake(0, MCStringGetLength(*t_normalized_source)));
+    OXTStringNormalizedCopyNFC(*t_string, &t_normalized_source);
+    return OXTR_exec(m_compiled, *t_normalized_source, OXTRangeMake(0, OXTStringGetLength(*t_normalized_source)));
 }
 
-MCWildcardMatcher::MCWildcardMatcher(MCStringRef p_pattern, MCStringRef p_string, MCStringOptions p_options) : MCPatternMatcher(p_pattern, p_string, p_options)
+OXTWildcardMatcher::OXTWildcardMatcher(OXTStringRef p_pattern, OXTStringRef p_string, OXTStringOptions p_options) : OXTPatternMatcher(p_pattern, p_string, p_options)
 {
     // OXT-Beyond: the function for native strings minds the case of what is in
     // brackets also when the caseSensitive is false, and the other one doesn't.
     // So how the strings are held decides that, and it stays so.
-    m_native = (MCStringIsNative(p_pattern) && MCStringIsNative(p_string));
+    m_native = (OXTStringIsNative(p_pattern) && OXTStringIsNative(p_string));
 }
 
-MCWildcardMatcher::MCWildcardMatcher(MCStringRef p_pattern, MCArrayRef p_array, MCStringOptions p_options) : MCPatternMatcher(p_pattern, p_array, p_options)
+OXTWildcardMatcher::OXTWildcardMatcher(OXTStringRef p_pattern, OXTArrayRef p_array, OXTStringOptions p_options) : OXTPatternMatcher(p_pattern, p_array, p_options)
 {
     m_native = false;
 }
 
-MCWildcardMatcher::~MCWildcardMatcher()
+OXTWildcardMatcher::~OXTWildcardMatcher()
 {
 }
 
-bool MCWildcardMatcher::compile(MCStringRef& r_error)
+bool OXTWildcardMatcher::compile(OXTStringRef& r_error)
 {
     // wildcard patterns are not compiled
     return true;
@@ -173,17 +173,17 @@ bool MCWildcardMatcher::compile(MCStringRef& r_error)
 // earlier in the pattern has to try again: the more it takes, the less is left. Each
 // "*" tried at every character until now, for each try of the one before it, so that
 // a pattern with six of them took a second for a line of 60 characters.
-enum MCWildcardMatchResult
+enum OXTWildcardMatchResult
 {
-    kMCWildcardMatchNo,
-    kMCWildcardMatchYes,
-    kMCWildcardMatchStringTooShort,
+    kOXTWildcardMatchNo,
+    kOXTWildcardMatchYes,
+    kOXTWildcardMatchStringTooShort,
 };
 
 // OXT-Beyond: the characters are unsigned ones. A "*" looked for the next
 // character of the pattern in signed ones, and so never found an accented letter
 // (or any other from 128 on) with the caseSensitive, where a char is signed.
-static MCWildcardMatchResult MCStringsWildcardMatchNative(const char_t *s, uindex_t s_length, const char_t *p, uindex_t p_length, bool casesensitive)
+static OXTWildcardMatchResult OXTStringsWildcardMatchNative(const char_t *s, uindex_t s_length, const char_t *p, uindex_t p_length, bool casesensitive)
 {
     uindex_t s_index = 0;
     uindex_t p_index = 0;
@@ -214,7 +214,7 @@ static MCWildcardMatchResult MCStringsWildcardMatchNative(const char_t *s, uinde
                     c = *p++;
                     p_index++;
                     if (c == CLOSE_BRACKET && lc >= 0)
-                        return ok ? MCStringsWildcardMatchNative(s, s_length - s_index, p, p_length - p_index, casesensitive) : kMCWildcardMatchNo;
+                        return ok ? OXTStringsWildcardMatchNative(s, s_length - s_index, p, p_length - p_index, casesensitive) : kOXTWildcardMatchNo;
                     else
                         if (c == '-' && lc >= 0 && *p != CLOSE_BRACKET)
                         {
@@ -225,7 +225,7 @@ static MCWildcardMatchResult MCStringsWildcardMatchNative(const char_t *s, uinde
                                 if (lc > scc || scc > c)
                                     ok = true;
                                 else
-                                    return kMCWildcardMatchNo;
+                                    return kOXTWildcardMatchNo;
                             }
                             else
                             {
@@ -240,7 +240,7 @@ static MCWildcardMatchResult MCStringsWildcardMatchNative(const char_t *s, uinde
                                 if (scc != c)
                                     ok = true;
                                 else
-                                    return kMCWildcardMatchNo;
+                                    return kOXTWildcardMatchNo;
                             }
                             else
                                 if (scc == c)
@@ -249,7 +249,7 @@ static MCWildcardMatchResult MCStringsWildcardMatchNative(const char_t *s, uinde
                         }
                 }
             }
-                return kMCWildcardMatchNo;
+                return kOXTWildcardMatchNo;
             case '?':
                 break;
             case '*':
@@ -259,13 +259,13 @@ static MCWildcardMatchResult MCStringsWildcardMatchNative(const char_t *s, uinde
                     p_index++;
                 }
                 if (*p == 0)
-                    return kMCWildcardMatchYes;
+                    return kOXTWildcardMatchYes;
                 --s;
                 --s_index;
                 c = *p;
                 // AL-2014-05-23: [[ Bug 12489 ]] Ensure source string does not overrun length
                 while (s_index < s_length && *s)
-                    if ((casesensitive ? c != *s : MCS_tolower(c) != MCS_tolower(*s))
+                    if ((casesensitive ? c != *s : OXTS_tolower(c) != OXTS_tolower(*s))
                         && *p != '?' && *p != OPEN_BRACKET)
                     {
                         s++;
@@ -273,23 +273,23 @@ static MCWildcardMatchResult MCStringsWildcardMatchNative(const char_t *s, uinde
                     }
                     else
                     {
-                        MCWildcardMatchResult t_rest = MCStringsWildcardMatchNative(s++, s_length - s_index++, p, p_length - p_index, casesensitive);
-                        if (t_rest != kMCWildcardMatchNo)
+                        OXTWildcardMatchResult t_rest = OXTStringsWildcardMatchNative(s++, s_length - s_index++, p, p_length - p_index, casesensitive);
+                        if (t_rest != kOXTWildcardMatchNo)
                             return t_rest;
                     }
                 // (it takes no null character, so behind one there can be more)
-                return s_index < s_length ? kMCWildcardMatchNo : kMCWildcardMatchStringTooShort;
+                return s_index < s_length ? kOXTWildcardMatchNo : kOXTWildcardMatchStringTooShort;
             case 0:
-                return scc == 0 ? kMCWildcardMatchYes : kMCWildcardMatchNo;
+                return scc == 0 ? kOXTWildcardMatchYes : kOXTWildcardMatchNo;
             default:
                 if (casesensitive)
                 {
                     if (c != scc)
-                        return kMCWildcardMatchNo;
+                        return kOXTWildcardMatchNo;
                 }
                 else
-                    if (MCS_tolower(c) != MCS_tolower(scc))
-                        return kMCWildcardMatchNo;
+                    if (OXTS_tolower(c) != OXTS_tolower(scc))
+                        return kOXTWildcardMatchNo;
                 break;
         }
     }
@@ -298,73 +298,73 @@ static MCWildcardMatchResult MCStringsWildcardMatchNative(const char_t *s, uinde
         p++;
         p_index++;
     }
-    return p_index == p_length ? kMCWildcardMatchYes : kMCWildcardMatchStringTooShort;
+    return p_index == p_length ? kOXTWildcardMatchYes : kOXTWildcardMatchStringTooShort;
 }
 
-bool MCWildcardMatcher::match(MCExecContext& ctxt, MCRange p_source_range)
+bool OXTWildcardMatcher::match(OXTExecContext& ctxt, OXTRange p_source_range)
 {
     if (m_native)
     {
-        const char_t *t_source = MCStringGetNativeCharPtr(m_string_source);
-        const char_t *t_pattern = MCStringGetNativeCharPtr(m_pattern);
+        const char_t *t_source = OXTStringGetNativeCharPtr(m_string_source);
+        const char_t *t_pattern = OXTStringGetNativeCharPtr(m_pattern);
         
         // AL-2014-05-23: [[ Bug 12489 ]] Pass through case sensitivity properly
         if (t_source != nil && t_pattern != nil)
-            return kMCWildcardMatchYes == MCStringsWildcardMatchNative(t_source + p_source_range . offset, p_source_range . length, t_pattern, MCStringGetLength(m_pattern), (m_options == kMCStringOptionCompareExact || m_options == kMCStringOptionCompareNonliteral));
+            return kOXTWildcardMatchYes == OXTStringsWildcardMatchNative(t_source + p_source_range . offset, p_source_range . length, t_pattern, OXTStringGetLength(m_pattern), (m_options == kOXTStringOptionCompareExact || m_options == kOXTStringOptionCompareNonliteral));
     }
     
-    return MCStringWildcardMatch(m_string_source, p_source_range, m_pattern, m_options);
+    return OXTStringWildcardMatch(m_string_source, p_source_range, m_pattern, m_options);
 }
 
-bool MCWildcardMatcher::match(MCExecContext& ctxt, MCNameRef p_key, bool p_match_key)
+bool OXTWildcardMatcher::match(OXTExecContext& ctxt, OXTNameRef p_key, bool p_match_key)
 {
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     if (p_match_key)
-        t_string = MCNameGetString(p_key);
+        t_string = OXTNameGetString(p_key);
     else
     {
-        MCValueRef t_element;
-        if (!MCArrayFetchValue(m_array_source, m_options == kMCStringOptionCompareCaseless, p_key, t_element))
+        OXTValueRef t_element;
+        if (!OXTArrayFetchValue(m_array_source, m_options == kOXTStringOptionCompareCaseless, p_key, t_element))
             return false;
         if (!ctxt . ConvertToString(t_element, &t_string))
             return false;
     }
     
-    return MCStringWildcardMatch(*t_string, MCRangeMake(0, MCStringGetLength(*t_string)), m_pattern, m_options);
+    return OXTStringWildcardMatch(*t_string, OXTRangeMake(0, OXTStringGetLength(*t_string)), m_pattern, m_options);
 }
 
 
-MCExpressionMatcher::MCExpressionMatcher(MCExpression* p_expression, MCStringRef p_string, MCStringOptions p_options)
-    : MCPatternMatcher(nil, p_string, p_options)
+OXTExpressionMatcher::OXTExpressionMatcher(OXTExpression* p_expression, OXTStringRef p_string, OXTStringOptions p_options)
+    : OXTPatternMatcher(nil, p_string, p_options)
 {
     m_expression = p_expression;
 }
 
-MCExpressionMatcher::MCExpressionMatcher(MCExpression* p_expression, MCArrayRef p_array, MCStringOptions p_options)
-    : MCPatternMatcher(nil, p_array, p_options)
+OXTExpressionMatcher::OXTExpressionMatcher(OXTExpression* p_expression, OXTArrayRef p_array, OXTStringOptions p_options)
+    : OXTPatternMatcher(nil, p_array, p_options)
 {
     m_expression = p_expression;
 }
 
-MCExpressionMatcher::~MCExpressionMatcher()
+OXTExpressionMatcher::~OXTExpressionMatcher()
 {
 }
 
-bool MCExpressionMatcher::compile(MCStringRef& r_error)
+bool OXTExpressionMatcher::compile(OXTStringRef& r_error)
 {
     // expression patterns are not compiled
     return true;
 }
 
-bool MCExpressionMatcher::match(MCExecContext& ctxt, MCRange p_source_range)
+bool OXTExpressionMatcher::match(OXTExecContext& ctxt, OXTRange p_source_range)
 {
-    MCAutoStringRef t_string;
-    if (!MCStringCopySubstring(m_string_source, p_source_range, &t_string))
+    OXTAutoStringRef t_string;
+    if (!OXTStringCopySubstring(m_string_source, p_source_range, &t_string))
         return false;
     
-    MCGlobalVariablesGetEach()->set(ctxt, *t_string);
+    OXTGlobalVariablesGetEach()->set(ctxt, *t_string);
     
-    MCErrorsLocked t_locked;
+    OXTErrorsLocked t_locked;
     bool t_match, t_success;
     t_success = ctxt . EvalExprAsBool(m_expression, EE_UNDEFINED, t_match);
     
@@ -374,21 +374,21 @@ bool MCExpressionMatcher::match(MCExecContext& ctxt, MCRange p_source_range)
     return t_match;
 }
 
-bool MCExpressionMatcher::match(MCExecContext& ctxt, MCNameRef p_key, bool p_match_key)
+bool OXTExpressionMatcher::match(OXTExecContext& ctxt, OXTNameRef p_key, bool p_match_key)
 {
     if (p_match_key)
     {
-        MCGlobalVariablesGetEach()->set(ctxt, p_key);
+        OXTGlobalVariablesGetEach()->set(ctxt, p_key);
     }
     else
     {
-        MCValueRef t_element;
-        if (!MCArrayFetchValue(m_array_source, m_options == kMCStringOptionCompareCaseless, p_key, t_element))
+        OXTValueRef t_element;
+        if (!OXTArrayFetchValue(m_array_source, m_options == kOXTStringOptionCompareCaseless, p_key, t_element))
             return false;
-        MCGlobalVariablesGetEach()->set(ctxt, t_element);
+        OXTGlobalVariablesGetEach()->set(ctxt, t_element);
     }
     
-    MCErrorsLocked t_locked;
+    OXTErrorsLocked t_locked;
     bool t_match, t_success;
     t_success = ctxt . EvalExprAsBool(m_expression, EE_UNDEFINED, t_match);
     

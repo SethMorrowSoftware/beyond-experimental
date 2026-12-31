@@ -24,7 +24,7 @@
 #include <CoreText/CoreText.h>
 #include <stdio.h>
 
-bool MCPDFPrintingDevice::create_cairo_font_from_custom_printer_font(const MCCustomPrinterFont &p_cp_font, cairo_font_face_t* &r_cairo_font)
+bool OXTPDFPrintingDevice::create_cairo_font_from_custom_printer_font(const OXTCustomPrinterFont &p_cp_font, cairo_font_face_t* &r_cairo_font)
 {
 	bool t_success = true;
 	
@@ -39,7 +39,7 @@ bool MCPDFPrintingDevice::create_cairo_font_from_custom_printer_font(const MCCus
 	return t_success;
 }
 
-void MCPDFPrinterDeleteFile(const char *p_utf8_path)
+void OXTPDFPrinterDeleteFile(const char *p_utf8_path)
 {
 	remove(p_utf8_path);
 }

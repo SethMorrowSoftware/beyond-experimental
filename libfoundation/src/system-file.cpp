@@ -19,10 +19,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <foundation-auto.h>
 
-#define MCS_FILE_CONVERT_PATH(path, native_path)	  \
-	MCAutoStringRef native_path##__auto; \
-	MCStringRef native_path; \
-	do { if (!__MCSFilePathToNative (path, & native_path##__auto)) \
+#define OXTS_FILE_CONVERT_PATH(path, native_path)	  \
+	OXTAutoStringRef native_path##__auto; \
+	OXTStringRef native_path; \
+	do { if (!__OXTSFilePathToNative (path, & native_path##__auto)) \
 			return false; \
 		native_path = * native_path##__auto; \
 	} while (0)
@@ -32,32 +32,32 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * ================================================================ */
 
 bool
-__MCSFileThrowIOErrorWithErrno (MCStringRef p_native_path,
-                                MCStringRef p_message,
+__OXTSFileThrowIOErrorWithErrno (OXTStringRef p_native_path,
+                                OXTStringRef p_message,
                                 int p_errno)
 {
-	MCAutoStringRef t_description;
-	MCAutoNumberRef t_error_code;
+	OXTAutoStringRef t_description;
+	OXTAutoNumberRef t_error_code;
 
 	if (p_errno != 0)
 	{
-		/* UNCHECKED */ MCStringCreateWithCString (strerror (p_errno),
+		/* UNCHECKED */ OXTStringCreateWithCString (strerror (p_errno),
 		                                           &t_description);
-		/* UNCHECKED */ MCNumberCreateWithInteger (p_errno,
+		/* UNCHECKED */ OXTNumberCreateWithInteger (p_errno,
 		                                           &t_error_code);
 	}
 	else
 	{
-		t_description = MCSTR("Unknown error");
-		t_error_code = kMCZero;
+		t_description = OXTSTR("Unknown error");
+		t_error_code = kOXTZero;
 	}
 
-	MCAutoStringRef t_path;
-	/* UNCHECKED */ __MCSFilePathFromNative (p_native_path, &t_path);
+	OXTAutoStringRef t_path;
+	/* UNCHECKED */ __OXTSFilePathFromNative (p_native_path, &t_path);
 
 	if (p_message)
 	{
-		return MCErrorCreateAndThrowWithMessage (kMCSFileIOErrorTypeInfo,
+		return OXTErrorCreateAndThrowWithMessage (kOXTSFileIOErrorTypeInfo,
 		                                         p_message,
 		                                         "path", *t_path,
 		                                         "description", *t_description,
@@ -66,7 +66,7 @@ __MCSFileThrowIOErrorWithErrno (MCStringRef p_native_path,
 	}
 	else
 	{
-		return MCErrorCreateAndThrow (kMCSFileIOErrorTypeInfo,
+		return OXTErrorCreateAndThrow (kOXTSFileIOErrorTypeInfo,
 		                              "path", *t_path,
 		                              "description", *t_description,
 		                              "error_code", *t_error_code,
@@ -75,30 +75,30 @@ __MCSFileThrowIOErrorWithErrno (MCStringRef p_native_path,
 }
 
 bool
-__MCSFileThrowReadErrorWithErrno (MCStringRef p_native_path,
+__OXTSFileThrowReadErrorWithErrno (OXTStringRef p_native_path,
                                   int p_errno)
 {
-	return __MCSFileThrowIOErrorWithErrno (p_native_path, MCSTR("Failed to read from file '%{path}': %{description}"), p_errno);
+	return __OXTSFileThrowIOErrorWithErrno (p_native_path, OXTSTR("Failed to read from file '%{path}': %{description}"), p_errno);
 }
 
 bool
-__MCSFileThrowWriteErrorWithErrno (MCStringRef p_native_path,
+__OXTSFileThrowWriteErrorWithErrno (OXTStringRef p_native_path,
                                    int p_errno)
 {
-	return __MCSFileThrowIOErrorWithErrno (p_native_path, MCSTR("Failed to write to file '%{path}': %{description}"), p_errno);
+	return __OXTSFileThrowIOErrorWithErrno (p_native_path, OXTSTR("Failed to write to file '%{path}': %{description}"), p_errno);
 }
 
 bool
-__MCSFileThrowOpenErrorWithErrno (MCStringRef p_native_path,
+__OXTSFileThrowOpenErrorWithErrno (OXTStringRef p_native_path,
                                   int p_errno)
 {
-	return __MCSFileThrowIOErrorWithErrno (p_native_path, MCSTR("Failed to open file '%{path}': %{description}"), p_errno);
+	return __OXTSFileThrowIOErrorWithErrno (p_native_path, OXTSTR("Failed to open file '%{path}': %{description}"), p_errno);
 }
 
 bool
-__MCSFileThrowInvalidPathError (MCStringRef p_path)
+__OXTSFileThrowInvalidPathError (OXTStringRef p_path)
 {
-	return MCErrorCreateAndThrow (kMCSFileInvalidPathErrorTypeInfo,
+	return OXTErrorCreateAndThrow (kOXTSFileInvalidPathErrorTypeInfo,
 	                              "path", p_path,
 	                              NULL);
 }
@@ -107,96 +107,96 @@ __MCSFileThrowInvalidPathError (MCStringRef p_path)
  * Path manipulation
  * ================================================================ */
 
-MC_DLLEXPORT_DEF bool
-MCSFileGetCurrentDirectory (MCStringRef & r_path)
+OXT_DLLEXPORT_DEF bool
+OXTSFileGetCurrentDirectory (OXTStringRef & r_path)
 {
-	MCAutoStringRef t_native_path;
+	OXTAutoStringRef t_native_path;
 
-	if (!__MCSFileGetCurrentDirectory (&t_native_path))
+	if (!__OXTSFileGetCurrentDirectory (&t_native_path))
 		return false;
 
-	if (!__MCSFilePathFromNative(*t_native_path, r_path))
+	if (!__OXTSFilePathFromNative(*t_native_path, r_path))
 		return false;
 
 	return true;
 }
 
-MC_DLLEXPORT_DEF bool
-MCSFilePathIsAbsolute (MCStringRef p_path)
+OXT_DLLEXPORT_DEF bool
+OXTSFilePathIsAbsolute (OXTStringRef p_path)
 {
-	MCS_FILE_CONVERT_PATH(p_path, t_native_path);
-	return __MCSFilePathIsAbsolute (t_native_path);
+	OXTS_FILE_CONVERT_PATH(p_path, t_native_path);
+	return __OXTSFilePathIsAbsolute (t_native_path);
 }
 
 /* ================================================================
  * Whole-file IO
  * ================================================================ */
 
-MC_DLLEXPORT_DEF bool
-MCSFileGetContents (MCStringRef p_path,
-                    MCDataRef & r_data)
+OXT_DLLEXPORT_DEF bool
+OXTSFileGetContents (OXTStringRef p_path,
+                    OXTDataRef & r_data)
 {
-	MCS_FILE_CONVERT_PATH(p_path, t_native_path);
-	return __MCSFileGetContents (t_native_path, r_data);
+	OXTS_FILE_CONVERT_PATH(p_path, t_native_path);
+	return __OXTSFileGetContents (t_native_path, r_data);
 }
 
-MC_DLLEXPORT_DEF bool
-MCSFileSetContents (MCStringRef p_path,
-                    MCDataRef p_data)
+OXT_DLLEXPORT_DEF bool
+OXTSFileSetContents (OXTStringRef p_path,
+                    OXTDataRef p_data)
 {
-	MCS_FILE_CONVERT_PATH(p_path, t_native_path);
-	return __MCSFileSetContents (t_native_path, p_data);
+	OXTS_FILE_CONVERT_PATH(p_path, t_native_path);
+	return __OXTSFileSetContents (t_native_path, p_data);
 }
 
 /* ================================================================
  * File streams
  * ================================================================ */
 
-MC_DLLEXPORT_DEF bool
-MCSFileCreateStream (MCStringRef p_path,
+OXT_DLLEXPORT_DEF bool
+OXTSFileCreateStream (OXTStringRef p_path,
                      intenum_t p_mode,
-                     MCStreamRef & r_stream)
+                     OXTStreamRef & r_stream)
 {
-	MCS_FILE_CONVERT_PATH(p_path, t_native_path);
-	return __MCSFileCreateStream (t_native_path, p_mode, r_stream);
+	OXTS_FILE_CONVERT_PATH(p_path, t_native_path);
+	return __OXTSFileCreateStream (t_native_path, p_mode, r_stream);
 }
 
 /* ================================================================
  * File system operations
  * ================================================================ */
 
-MC_DLLEXPORT_DEF bool
-MCSFileDelete (MCStringRef p_path)
+OXT_DLLEXPORT_DEF bool
+OXTSFileDelete (OXTStringRef p_path)
 {
-	MCS_FILE_CONVERT_PATH(p_path, t_native_path);
-	return __MCSFileDelete (t_native_path);
+	OXTS_FILE_CONVERT_PATH(p_path, t_native_path);
+	return __OXTSFileDelete (t_native_path);
 }
 
-MC_DLLEXPORT_DEF bool
-MCSFileCreateDirectory (MCStringRef p_path)
+OXT_DLLEXPORT_DEF bool
+OXTSFileCreateDirectory (OXTStringRef p_path)
 {
-	MCS_FILE_CONVERT_PATH(p_path, t_native_path);
-	return __MCSFileCreateDirectory (t_native_path);
+	OXTS_FILE_CONVERT_PATH(p_path, t_native_path);
+	return __OXTSFileCreateDirectory (t_native_path);
 }
 
-MC_DLLEXPORT_DEF bool
-MCSFileDeleteDirectory (MCStringRef p_path)
+OXT_DLLEXPORT_DEF bool
+OXTSFileDeleteDirectory (OXTStringRef p_path)
 {
-	MCS_FILE_CONVERT_PATH(p_path, t_native_path);
-	return __MCSFileDeleteDirectory (t_native_path);
+	OXTS_FILE_CONVERT_PATH(p_path, t_native_path);
+	return __OXTSFileDeleteDirectory (t_native_path);
 }
 
-/* This callback function is used by MCSFileGetDirectoryEntries() to
+/* This callback function is used by OXTSFileGetDirectoryEntries() to
  * convert directory entries from system filename representation to
  * LiveCode's internal representation. */
 static bool
-MCSFileGetDirectoryEntries_MapCallback (void *p_context,
-                                        MCValueRef p_native_path,
-                                        MCValueRef & r_path)
+OXTSFileGetDirectoryEntries_MapCallback (void *p_context,
+                                        OXTValueRef p_native_path,
+                                        OXTValueRef & r_path)
 {
-	MCAssert (kMCStringTypeInfo == MCValueGetTypeInfo (p_native_path));
-	MCStringRef t_path;
-	if (!__MCSFilePathFromNative (static_cast<MCStringRef>(p_native_path),
+	OXTAssert (kOXTStringTypeInfo == OXTValueGetTypeInfo (p_native_path));
+	OXTStringRef t_path;
+	if (!__OXTSFilePathFromNative (static_cast<OXTStringRef>(p_native_path),
 	                              t_path))
 		return false;
 
@@ -204,40 +204,40 @@ MCSFileGetDirectoryEntries_MapCallback (void *p_context,
 	return true;
 }
 
-MC_DLLEXPORT_DEF bool
-MCSFileGetDirectoryEntries (MCStringRef p_path,
-                            MCProperListRef & r_entries)
+OXT_DLLEXPORT_DEF bool
+OXTSFileGetDirectoryEntries (OXTStringRef p_path,
+                            OXTProperListRef & r_entries)
 {
-	MCS_FILE_CONVERT_PATH(p_path, t_native_path);
+	OXTS_FILE_CONVERT_PATH(p_path, t_native_path);
 
-	MCAutoProperListRef t_native_entries;
-	if (!__MCSFileGetDirectoryEntries (t_native_path, &t_native_entries))
+	OXTAutoProperListRef t_native_entries;
+	if (!__OXTSFileGetDirectoryEntries (t_native_path, &t_native_entries))
 		return false;
 
 	/* Convert the returned directory entries to LiveCode path
 	 * representation. */
-	return MCProperListMap (*t_native_entries,
-	                        MCSFileGetDirectoryEntries_MapCallback,
+	return OXTProperListMap (*t_native_entries,
+	                        OXTSFileGetDirectoryEntries_MapCallback,
 	                        r_entries,
 	                        NULL);
 }
 
-MC_DLLEXPORT_DEF bool
-MCSFileGetType (MCStringRef p_path,
+OXT_DLLEXPORT_DEF bool
+OXTSFileGetType (OXTStringRef p_path,
                 bool p_follow_links,
-                MCSFileType & r_type)
+                OXTSFileType & r_type)
 {
-	MCS_FILE_CONVERT_PATH(p_path, t_native_path);
+	OXTS_FILE_CONVERT_PATH(p_path, t_native_path);
 	bool t_success = true;
 
 	if (t_success)
 	{
-		t_success = __MCSFileGetType (t_native_path, p_follow_links, r_type);
+		t_success = __OXTSFileGetType (t_native_path, p_follow_links, r_type);
 	}
 
-	if (t_success && r_type == kMCSFileTypeUnsupported)
+	if (t_success && r_type == kOXTSFileTypeUnsupported)
 	{
-		MCLog ("%s: file '%@' has unrecognised type", __FUNCTION__, p_path);
+		OXTLog ("%s: file '%@' has unrecognised type", __FUNCTION__, p_path);
 	}
 
 	return t_success;
@@ -247,42 +247,42 @@ MCSFileGetType (MCStringRef p_path,
  * Initialization
  * ================================================================ */
 
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCSFileIOErrorTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCSFileEndOfFileErrorTypeInfo;
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCSFileInvalidPathErrorTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTSFileIOErrorTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTSFileEndOfFileErrorTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTSFileInvalidPathErrorTypeInfo;
 
 bool
-__MCSFileInitialize (void)
+__OXTSFileInitialize (void)
 {
 	/* Create error types */
-	if (!MCNamedErrorTypeInfoCreate(
-	        MCNAME("livecode.lang.FileIOError"),
-			MCNAME("file"),
-	        MCSTR("File input/output error for '%{path}': %{description}"),
-	        kMCSFileIOErrorTypeInfo))
+	if (!OXTNamedErrorTypeInfoCreate(
+	        OXTNAME("livecode.lang.FileIOError"),
+			OXTNAME("file"),
+	        OXTSTR("File input/output error for '%{path}': %{description}"),
+	        kOXTSFileIOErrorTypeInfo))
 		return false;
 
-	if (!MCNamedErrorTypeInfoCreate (
-	        MCNAME("livecode.lang.EndOfFileError"),
-			MCNAME("file"),
-	        MCSTR("End of file '%{path}'"),
-	        kMCSFileEndOfFileErrorTypeInfo))
+	if (!OXTNamedErrorTypeInfoCreate (
+	        OXTNAME("livecode.lang.EndOfFileError"),
+			OXTNAME("file"),
+	        OXTSTR("End of file '%{path}'"),
+	        kOXTSFileEndOfFileErrorTypeInfo))
 		return false;
 
-	if (!MCNamedErrorTypeInfoCreate (
-	        MCNAME("livecode.lang.InvalidFilenameError"),
-			MCNAME("file"),
-	        MCSTR("No valid native path representation for path '%{path}'"),
-	        kMCSFileInvalidPathErrorTypeInfo))
+	if (!OXTNamedErrorTypeInfoCreate (
+	        OXTNAME("livecode.lang.InvalidFilenameError"),
+			OXTNAME("file"),
+	        OXTSTR("No valid native path representation for path '%{path}'"),
+	        kOXTSFileInvalidPathErrorTypeInfo))
 		return false;
 
 	return true;
 }
 
 void
-__MCSFileFinalize (void)
+__OXTSFileFinalize (void)
 {
-	MCValueRelease (kMCSFileInvalidPathErrorTypeInfo);
-	MCValueRelease (kMCSFileEndOfFileErrorTypeInfo);
-	MCValueRelease (kMCSFileIOErrorTypeInfo);
+	OXTValueRelease (kOXTSFileInvalidPathErrorTypeInfo);
+	OXTValueRelease (kOXTSFileEndOfFileErrorTypeInfo);
+	OXTValueRelease (kOXTSFileIOErrorTypeInfo);
 }

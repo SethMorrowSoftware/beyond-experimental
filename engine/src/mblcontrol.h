@@ -14,178 +14,178 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_MOBILE_CONTROL__
-#define __MC_MOBILE_CONTROL__
+#ifndef __OXT_MOBILE_CONTROL__
+#define __OXT_MOBILE_CONTROL__
                                                           
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCNativeControlType
+enum OXTNativeControlType
 {
-	kMCNativeControlTypeUnknown,
-	kMCNativeControlTypeBrowser,
-	kMCNativeControlTypeScroller,
-	kMCNativeControlTypePlayer,
-	kMCNativeControlTypeInput,
-	kMCNativeControlTypeMultiLineInput,
-    kMCNativeControlType_Last,
+	kOXTNativeControlTypeUnknown,
+	kOXTNativeControlTypeBrowser,
+	kOXTNativeControlTypeScroller,
+	kOXTNativeControlTypePlayer,
+	kOXTNativeControlTypeInput,
+	kOXTNativeControlTypeMultiLineInput,
+    kOXTNativeControlType_Last,
 };
 
-enum MCNativeControlProperty
+enum OXTNativeControlProperty
 {
-	kMCNativeControlPropertyUnknown,
+	kOXTNativeControlPropertyUnknown,
 	
 	// Built-in properties
-	kMCNativeControlPropertyId,
-	kMCNativeControlPropertyName,
+	kOXTNativeControlPropertyId,
+	kOXTNativeControlPropertyName,
 	
 	// Common UIView properties
-	kMCNativeControlPropertyRectangle,
-	kMCNativeControlPropertyVisible,
-	kMCNativeControlPropertyOpaque,
-	kMCNativeControlPropertyAlpha,
-	kMCNativeControlPropertyBackgroundColor,
-    kMCNativeControlPropertyIgnoreVoiceOverSensitivity,
+	kOXTNativeControlPropertyRectangle,
+	kOXTNativeControlPropertyVisible,
+	kOXTNativeControlPropertyOpaque,
+	kOXTNativeControlPropertyAlpha,
+	kOXTNativeControlPropertyBackgroundColor,
+    kOXTNativeControlPropertyIgnoreVoiceOverSensitivity,
     
 	
 	// Browser / Text view properties
-	kMCNativeControlPropertyDataDetectorTypes,
-	kMCNativeControlPropertyAutoFit,
+	kOXTNativeControlPropertyDataDetectorTypes,
+	kOXTNativeControlPropertyAutoFit,
 	
 	// Browser-specific properties
-	kMCNativeControlPropertyUrl,
-	kMCNativeControlPropertyCanRetreat,
-	kMCNativeControlPropertyCanAdvance,
-	kMCNativeControlPropertyDelayRequests,
-	kMCNativeControlPropertyAllowsInlineMediaPlayback,
-	kMCNativeControlPropertyMediaPlaybackRequiresUserAction,
+	kOXTNativeControlPropertyUrl,
+	kOXTNativeControlPropertyCanRetreat,
+	kOXTNativeControlPropertyCanAdvance,
+	kOXTNativeControlPropertyDelayRequests,
+	kOXTNativeControlPropertyAllowsInlineMediaPlayback,
+	kOXTNativeControlPropertyMediaPlaybackRequiresUserAction,
 	
 	// Scroller-specific properties
-	kMCNativeControlPropertyContentRectangle,
-	kMCNativeControlPropertyCanBounce,
-	kMCNativeControlPropertyVScroll,
-	kMCNativeControlPropertyHScroll,
-	kMCNativeControlPropertyCanScrollToTop,
-	kMCNativeControlPropertyCanCancelTouches,
-	kMCNativeControlPropertyDelayTouches,
-	kMCNativeControlPropertyDecelerationRate,
-	kMCNativeControlPropertyIndicatorStyle,
-	kMCNativeControlPropertyIndicatorInsets,
-	kMCNativeControlPropertyPagingEnabled,
-	kMCNativeControlPropertyScrollingEnabled,
-	kMCNativeControlPropertyShowHorizontalIndicator,
-	kMCNativeControlPropertyShowVerticalIndicator,
-	kMCNativeControlPropertyLockDirection,
-	kMCNativeControlPropertyTracking,
-	kMCNativeControlPropertyDragging,
-	kMCNativeControlPropertyDecelerating,
+	kOXTNativeControlPropertyContentRectangle,
+	kOXTNativeControlPropertyCanBounce,
+	kOXTNativeControlPropertyVScroll,
+	kOXTNativeControlPropertyHScroll,
+	kOXTNativeControlPropertyCanScrollToTop,
+	kOXTNativeControlPropertyCanCancelTouches,
+	kOXTNativeControlPropertyDelayTouches,
+	kOXTNativeControlPropertyDecelerationRate,
+	kOXTNativeControlPropertyIndicatorStyle,
+	kOXTNativeControlPropertyIndicatorInsets,
+	kOXTNativeControlPropertyPagingEnabled,
+	kOXTNativeControlPropertyScrollingEnabled,
+	kOXTNativeControlPropertyShowHorizontalIndicator,
+	kOXTNativeControlPropertyShowVerticalIndicator,
+	kOXTNativeControlPropertyLockDirection,
+	kOXTNativeControlPropertyTracking,
+	kOXTNativeControlPropertyDragging,
+	kOXTNativeControlPropertyDecelerating,
 	
 	// Player-specific properties
-	kMCNativeControlPropertyContent,
-	kMCNativeControlPropertyNaturalSize,
-	kMCNativeControlPropertyFullscreen,
-	kMCNativeControlPropertyPreserveAspect,
-	kMCNativeControlPropertyShowController,
-	kMCNativeControlPropertyUseApplicationAudioSession,
-	kMCNativeControlPropertyDuration,
-	kMCNativeControlPropertyPlayableDuration,
-	kMCNativeControlPropertyLoadState,
-	kMCNativeControlPropertyReadyForDisplay,
-	kMCNativeControlPropertyPlaybackState,
-	kMCNativeControlPropertyStartTime,
-	kMCNativeControlPropertyEndTime,
-	kMCNativeControlPropertyCurrentTime,
-	kMCNativeControlPropertyShouldAutoplay,
-	kMCNativeControlPropertyLooping,
-	kMCNativeControlPropertyAllowsAirPlay,
-	kMCNativeControlPropertyPlayRate,
-	kMCNativeControlPropertyIsPreparedToPlay,
+	kOXTNativeControlPropertyContent,
+	kOXTNativeControlPropertyNaturalSize,
+	kOXTNativeControlPropertyFullscreen,
+	kOXTNativeControlPropertyPreserveAspect,
+	kOXTNativeControlPropertyShowController,
+	kOXTNativeControlPropertyUseApplicationAudioSession,
+	kOXTNativeControlPropertyDuration,
+	kOXTNativeControlPropertyPlayableDuration,
+	kOXTNativeControlPropertyLoadState,
+	kOXTNativeControlPropertyReadyForDisplay,
+	kOXTNativeControlPropertyPlaybackState,
+	kOXTNativeControlPropertyStartTime,
+	kOXTNativeControlPropertyEndTime,
+	kOXTNativeControlPropertyCurrentTime,
+	kOXTNativeControlPropertyShouldAutoplay,
+	kOXTNativeControlPropertyLooping,
+	kOXTNativeControlPropertyAllowsAirPlay,
+	kOXTNativeControlPropertyPlayRate,
+	kOXTNativeControlPropertyIsPreparedToPlay,
 	
 	// Control-specific properties
-	kMCNativeControlPropertyEnabled,
+	kOXTNativeControlPropertyEnabled,
 	
 	// Input-specific properties
-	kMCNativeControlPropertyText,
-	kMCNativeControlPropertyUnicodeText,
-	kMCNativeControlPropertyTextColor,
-	kMCNativeControlPropertyTextAlign,
-	kMCNativeControlPropertyFontName,
-	kMCNativeControlPropertyFontSize,
-	kMCNativeControlPropertyEditing,
+	kOXTNativeControlPropertyText,
+	kOXTNativeControlPropertyUnicodeText,
+	kOXTNativeControlPropertyTextColor,
+	kOXTNativeControlPropertyTextAlign,
+	kOXTNativeControlPropertyFontName,
+	kOXTNativeControlPropertyFontSize,
+	kOXTNativeControlPropertyEditing,
 	
 	// TextField-specific properties
-	kMCNativeControlPropertyMinimumFontSize,
-    kMCNativeControlPropertyMaximumTextLength,
-	kMCNativeControlPropertyAutoClear,
-	kMCNativeControlPropertyClearButtonMode,
-	kMCNativeControlPropertyBorderStyle,
-	kMCNativeControlPropertyVerticalTextAlign,
+	kOXTNativeControlPropertyMinimumFontSize,
+    kOXTNativeControlPropertyMaximumTextLength,
+	kOXTNativeControlPropertyAutoClear,
+	kOXTNativeControlPropertyClearButtonMode,
+	kOXTNativeControlPropertyBorderStyle,
+	kOXTNativeControlPropertyVerticalTextAlign,
 	
 	// TextView-specific properties
-	kMCNativeControlPropertyEditable,
-	kMCNativeControlPropertySelectedRange,
+	kOXTNativeControlPropertyEditable,
+	kOXTNativeControlPropertySelectedRange,
 	
 	// TextInputTraits properties
-	kMCNativeControlPropertyAutoCapitalizationType,
-	kMCNativeControlPropertyAutoCorrectionType,
-	kMCNativeControlPropertyManageReturnKey,
-	kMCNativeControlPropertyKeyboardStyle,
-	kMCNativeControlPropertyKeyboardType,
-	kMCNativeControlPropertyReturnKeyType,
-	kMCNativeControlPropertyContentType,
+	kOXTNativeControlPropertyAutoCapitalizationType,
+	kOXTNativeControlPropertyAutoCorrectionType,
+	kOXTNativeControlPropertyManageReturnKey,
+	kOXTNativeControlPropertyKeyboardStyle,
+	kOXTNativeControlPropertyKeyboardType,
+	kOXTNativeControlPropertyReturnKeyType,
+	kOXTNativeControlPropertyContentType,
     
     // Android specific properties
-    kMCNativeControlPropertyMultiLine,
+    kOXTNativeControlPropertyMultiLine,
     
-    kMCNativeControlProperty_Last,
+    kOXTNativeControlProperty_Last,
 };
 
  
-enum MCNativeControlAction
+enum OXTNativeControlAction
 {
-	kMCNativeControlActionUnknown,
+	kOXTNativeControlActionUnknown,
 	
 	// Common actions
-	kMCNativeControlActionStop,
+	kOXTNativeControlActionStop,
 	
 	// Browser-specific actions
-	kMCNativeControlActionAdvance,
-	kMCNativeControlActionRetreat,
-	kMCNativeControlActionReload,
-	kMCNativeControlActionExecute,
-	kMCNativeControlActionLoad,
+	kOXTNativeControlActionAdvance,
+	kOXTNativeControlActionRetreat,
+	kOXTNativeControlActionReload,
+	kOXTNativeControlActionExecute,
+	kOXTNativeControlActionLoad,
 	
 	// Scroller-specific actions
-	kMCNativeControlActionFlashScrollIndicators,
+	kOXTNativeControlActionFlashScrollIndicators,
 	
 	// Player-specific actions
-	kMCNativeControlActionPlay,
-	kMCNativeControlActionPause,
-	kMCNativeControlActionPrepareToPlay,
-	kMCNativeControlActionBeginSeekingBackward,
-	kMCNativeControlActionBeginSeekingForward,
-	kMCNativeControlActionEndSeeking,
-	kMCNativeControlActionSnapshot,
-	kMCNativeControlActionSnapshotExactly,
+	kOXTNativeControlActionPlay,
+	kOXTNativeControlActionPause,
+	kOXTNativeControlActionPrepareToPlay,
+	kOXTNativeControlActionBeginSeekingBackward,
+	kOXTNativeControlActionBeginSeekingForward,
+	kOXTNativeControlActionEndSeeking,
+	kOXTNativeControlActionSnapshot,
+	kOXTNativeControlActionSnapshotExactly,
 	
 	// Input-specific actions
-	kMCNativeControlActionFocus,
+	kOXTNativeControlActionFocus,
 	
 	// TextView-specific actions
-	kMCNativeControlActionScrollRangeToVisible,
+	kOXTNativeControlActionScrollRangeToVisible,
     
-    kMCNativeControlAction_Last,
+    kOXTNativeControlAction_Last,
 };
 
-class MCNativeControl;
-typedef bool (*MCNativeControlListCallback)(void *context, MCNativeControl *control);
+class OXTNativeControl;
+typedef bool (*OXTNativeControlListCallback)(void *context, OXTNativeControl *control);
 
-struct MCNativeControlEnumEntry
+struct OXTNativeControlEnumEntry
 {
 	const char *key;
 	int32_t value;
 };
 
-struct MCNativeControlColor
+struct OXTNativeControlColor
 {
     uint16_t r;
     uint16_t g;
@@ -193,29 +193,29 @@ struct MCNativeControlColor
     uint16_t a;
 };
 
-void MCNativeControlColorParse(MCExecContext& ctxt, MCStringRef p_input, MCNativeControlColor& r_output);
-void MCNativeControlColorFormat(MCExecContext& ctxt, const MCNativeControlColor& p_input, MCStringRef& r_output);
-void MCNativeControlColorFree(MCExecContext& ctxt, MCNativeControlColor& p_input);
+void OXTNativeControlColorParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTNativeControlColor& r_output);
+void OXTNativeControlColorFormat(OXTExecContext& ctxt, const OXTNativeControlColor& p_input, OXTStringRef& r_output);
+void OXTNativeControlColorFree(OXTExecContext& ctxt, OXTNativeControlColor& p_input);
 
-enum MCNativeControlDecelerationRateType
+enum OXTNativeControlDecelerationRateType
 {
-    kMCNativeControlDecelerationRateNormal,
-    kMCNativeControlDecelerationRateFast,
-    kMCNativeControlDecelerationRateCustom
+    kOXTNativeControlDecelerationRateNormal,
+    kOXTNativeControlDecelerationRateFast,
+    kOXTNativeControlDecelerationRateCustom
 };
 
-struct MCNativeControlDecelerationRate
+struct OXTNativeControlDecelerationRate
 {
-    MCNativeControlDecelerationRateType type;
+    OXTNativeControlDecelerationRateType type;
     double rate;
 };
 
 
-void MCNativeControlDecelerationRateParse(MCExecContext& ctxt, MCStringRef p_input, MCNativeControlDecelerationRate& r_output);
-void MCNativeControlDecelerationRateFormat(MCExecContext& ctxt, const MCNativeControlDecelerationRate& p_input, MCStringRef& r_output);
-void MCNativeControlDecelerationRateFree(MCExecContext& ctxt, MCNativeControlDecelerationRate& p_input);
+void OXTNativeControlDecelerationRateParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTNativeControlDecelerationRate& r_output);
+void OXTNativeControlDecelerationRateFormat(OXTExecContext& ctxt, const OXTNativeControlDecelerationRate& p_input, OXTStringRef& r_output);
+void OXTNativeControlDecelerationRateFree(OXTExecContext& ctxt, OXTNativeControlDecelerationRate& p_input);
 
-struct MCNativeControlIndicatorInsets
+struct OXTNativeControlIndicatorInsets
 {
     bool has_insets;
     int16_t top;
@@ -224,213 +224,213 @@ struct MCNativeControlIndicatorInsets
     int16_t bottom;
 };
 
-void MCNativeControlIndicatorInsetsParse(MCExecContext& ctxt, MCStringRef p_input, MCNativeControlIndicatorInsets& r_output);
-void MCNativeControlIndicatorInsetsFormat(MCExecContext& ctxt, const MCNativeControlIndicatorInsets& p_input, MCStringRef& r_output);
-void MCNativeControlIndicatorInsetsFree(MCExecContext& ctxt, MCNativeControlIndicatorInsets& p_input);
+void OXTNativeControlIndicatorInsetsParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTNativeControlIndicatorInsets& r_output);
+void OXTNativeControlIndicatorInsetsFormat(OXTExecContext& ctxt, const OXTNativeControlIndicatorInsets& p_input, OXTStringRef& r_output);
+void OXTNativeControlIndicatorInsetsFree(OXTExecContext& ctxt, OXTNativeControlIndicatorInsets& p_input);
 
-struct MCNativeControlRange
+struct OXTNativeControlRange
 {
     uint32_t start;
     uint32_t length;
 };
 
-void MCNativeControlRangeParse(MCExecContext& ctxt, MCStringRef p_input, MCNativeControlRange& r_output);
-void MCNativeControlRangeFormat(MCExecContext& ctxt, const MCNativeControlRange& p_input, MCStringRef& r_output);
-void MCNativeControlRangeFree(MCExecContext& ctxt, MCNativeControlRange& p_input);
+void OXTNativeControlRangeParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTNativeControlRange& r_output);
+void OXTNativeControlRangeFormat(OXTExecContext& ctxt, const OXTNativeControlRange& p_input, OXTStringRef& r_output);
+void OXTNativeControlRangeFree(OXTExecContext& ctxt, OXTNativeControlRange& p_input);
 
-enum MCNativeControlIndicatorStyle
+enum OXTNativeControlIndicatorStyle
 {
-    kMCNativeControlIndicatorStyleEmpty = 0,
-    kMCNativeControlIndicatorStyleDefault,
-    kMCNativeControlIndicatorStyleWhite,
-    kMCNativeControlIndicatorStyleBlack
+    kOXTNativeControlIndicatorStyleEmpty = 0,
+    kOXTNativeControlIndicatorStyleDefault,
+    kOXTNativeControlIndicatorStyleWhite,
+    kOXTNativeControlIndicatorStyleBlack
 };
 
-enum MCNativeControlLoadState
+enum OXTNativeControlLoadState
 {
-    kMCNativeControlLoadStateNoneBit,
-    kMCNativeControlLoadStatePlayableBit,
-    kMCNativeControlLoadStatePlaythroughOKBit,
-    kMCNativeControlLoadStateStalledBit,
+    kOXTNativeControlLoadStateNoneBit,
+    kOXTNativeControlLoadStatePlayableBit,
+    kOXTNativeControlLoadStatePlaythroughOKBit,
+    kOXTNativeControlLoadStateStalledBit,
 	
-    kMCNativeControlLoadStateNone = 1 << kMCNativeControlLoadStateNoneBit,
-    kMCNativeControlLoadStatePlayable = 1 << kMCNativeControlLoadStatePlayableBit,
-    kMCNativeControlLoadStatePlaythroughOK = 1 << kMCNativeControlLoadStatePlaythroughOKBit,
-    kMCNativeControlLoadStateStalled = 1 << kMCNativeControlLoadStateStalledBit
+    kOXTNativeControlLoadStateNone = 1 << kOXTNativeControlLoadStateNoneBit,
+    kOXTNativeControlLoadStatePlayable = 1 << kOXTNativeControlLoadStatePlayableBit,
+    kOXTNativeControlLoadStatePlaythroughOK = 1 << kOXTNativeControlLoadStatePlaythroughOKBit,
+    kOXTNativeControlLoadStateStalled = 1 << kOXTNativeControlLoadStateStalledBit
 };
 
-enum MCNativeControlPlaybackState
+enum OXTNativeControlPlaybackState
 {
-    kMCNativeControlPlaybackStateNone,
-    kMCNativeControlPlaybackStateStopped,
-    kMCNativeControlPlaybackStatePlaying,
-    kMCNativeControlPlaybackStatePaused,
-    kMCNativeControlPlaybackStateInterrupted,
-    kMCNativeControlPlaybackStateSeekingForward,
-    kMCNativeControlPlaybackStateSeekingBackward
+    kOXTNativeControlPlaybackStateNone,
+    kOXTNativeControlPlaybackStateStopped,
+    kOXTNativeControlPlaybackStatePlaying,
+    kOXTNativeControlPlaybackStatePaused,
+    kOXTNativeControlPlaybackStateInterrupted,
+    kOXTNativeControlPlaybackStateSeekingForward,
+    kOXTNativeControlPlaybackStateSeekingBackward
 };
 
-enum MCNativeControlInputCapitalizationType
+enum OXTNativeControlInputCapitalizationType
 {
-    kMCNativeControlInputCapitalizeNone,
-    kMCNativeControlInputCapitalizeCharacters,
-    kMCNativeControlInputCapitalizeWords,
-    kMCNativeControlInputCapitalizeSentences
+    kOXTNativeControlInputCapitalizeNone,
+    kOXTNativeControlInputCapitalizeCharacters,
+    kOXTNativeControlInputCapitalizeWords,
+    kOXTNativeControlInputCapitalizeSentences
 };
 
-enum MCNativeControlInputAutocorrectionType
+enum OXTNativeControlInputAutocorrectionType
 {
-    kMCNativeControlInputAutocorrectionDefault,
-    kMCNativeControlInputAutocorrectionNo,
-    kMCNativeControlInputAutocorrectionYes
+    kOXTNativeControlInputAutocorrectionDefault,
+    kOXTNativeControlInputAutocorrectionNo,
+    kOXTNativeControlInputAutocorrectionYes
 };
 
-enum MCNativeControlInputKeyboardType
+enum OXTNativeControlInputKeyboardType
 {
-    kMCNativeControlInputKeyboardTypeDefault,
-    kMCNativeControlInputKeyboardTypeAlphabet,
-    kMCNativeControlInputKeyboardTypeNumeric,
-    kMCNativeControlInputKeyboardTypeURL,
-    kMCNativeControlInputKeyboardTypeNumber,
-    kMCNativeControlInputKeyboardTypePhone,
-    kMCNativeControlInputKeyboardTypeContact,
-    kMCNativeControlInputKeyboardTypeEmail,
-    kMCNativeControlInputKeyboardTypeDecimal,
+    kOXTNativeControlInputKeyboardTypeDefault,
+    kOXTNativeControlInputKeyboardTypeAlphabet,
+    kOXTNativeControlInputKeyboardTypeNumeric,
+    kOXTNativeControlInputKeyboardTypeURL,
+    kOXTNativeControlInputKeyboardTypeNumber,
+    kOXTNativeControlInputKeyboardTypePhone,
+    kOXTNativeControlInputKeyboardTypeContact,
+    kOXTNativeControlInputKeyboardTypeEmail,
+    kOXTNativeControlInputKeyboardTypeDecimal,
 };
 
-enum MCNativeControlInputKeyboardStyle
+enum OXTNativeControlInputKeyboardStyle
 {
-    kMCNativeControlInputKeyboardStyleDefault,
-    kMCNativeControlInputKeyboardStyleAlert
+    kOXTNativeControlInputKeyboardStyleDefault,
+    kOXTNativeControlInputKeyboardStyleAlert
 };
 
-enum MCNativeControlInputReturnKeyType
+enum OXTNativeControlInputReturnKeyType
 {
-    kMCNativeControlInputReturnKeyTypeDefault,
-    kMCNativeControlInputReturnKeyTypeGo,
-    kMCNativeControlInputReturnKeyTypeGoogle,
-    kMCNativeControlInputReturnKeyTypeJoin,
-    kMCNativeControlInputReturnKeyTypeNext,
-    kMCNativeControlInputReturnKeyTypeRoute,
-    kMCNativeControlInputReturnKeyTypeSearch,
-    kMCNativeControlInputReturnKeyTypeSend,
-    kMCNativeControlInputReturnKeyTypeYahoo,
-    kMCNativeControlInputReturnKeyTypeDone,
-    kMCNativeControlInputReturnKeyTypeEmergencyCall
+    kOXTNativeControlInputReturnKeyTypeDefault,
+    kOXTNativeControlInputReturnKeyTypeGo,
+    kOXTNativeControlInputReturnKeyTypeGoogle,
+    kOXTNativeControlInputReturnKeyTypeJoin,
+    kOXTNativeControlInputReturnKeyTypeNext,
+    kOXTNativeControlInputReturnKeyTypeRoute,
+    kOXTNativeControlInputReturnKeyTypeSearch,
+    kOXTNativeControlInputReturnKeyTypeSend,
+    kOXTNativeControlInputReturnKeyTypeYahoo,
+    kOXTNativeControlInputReturnKeyTypeDone,
+    kOXTNativeControlInputReturnKeyTypeEmergencyCall
 };
 
-enum MCNativeControlInputContentType
+enum OXTNativeControlInputContentType
 {
-    kMCNativeControlInputContentTypePlain,
-    kMCNativeControlInputContentTypePassword
+    kOXTNativeControlInputContentTypePlain,
+    kOXTNativeControlInputContentTypePassword
 };
 
-enum MCNativeControlInputDataDetectorType
+enum OXTNativeControlInputDataDetectorType
 {
-    kMCNativeControlInputDataDetectorTypeNoneBit = 0,
-    kMCNativeControlInputDataDetectorTypeWebUrlBit,
-    kMCNativeControlInputDataDetectorTypeEmailAddressBit,
-    kMCNativeControlInputDataDetectorTypePhoneNumberBit,
-    kMCNativeControlInputDataDetectorTypeMapAddressBit,
-    kMCNativeControlInputDataDetectorTypeCalendarEventBit,
-    kMCNativeControlInputDataDetectorTypeAllBit,
+    kOXTNativeControlInputDataDetectorTypeNoneBit = 0,
+    kOXTNativeControlInputDataDetectorTypeWebUrlBit,
+    kOXTNativeControlInputDataDetectorTypeEmailAddressBit,
+    kOXTNativeControlInputDataDetectorTypePhoneNumberBit,
+    kOXTNativeControlInputDataDetectorTypeMapAddressBit,
+    kOXTNativeControlInputDataDetectorTypeCalendarEventBit,
+    kOXTNativeControlInputDataDetectorTypeAllBit,
 	
-	kMCNativeControlInputDataDetectorTypeNone = 1 << kMCNativeControlInputDataDetectorTypeNoneBit,
-    kMCNativeControlInputDataDetectorTypeWebUrl = 1 << kMCNativeControlInputDataDetectorTypeWebUrlBit,
-    kMCNativeControlInputDataDetectorTypeEmailAddress = 1 << kMCNativeControlInputDataDetectorTypeEmailAddressBit,
-    kMCNativeControlInputDataDetectorTypePhoneNumber = 1 << kMCNativeControlInputDataDetectorTypePhoneNumberBit,
-    kMCNativeControlInputDataDetectorTypeMapAddress = 1 << kMCNativeControlInputDataDetectorTypeMapAddressBit,
-    kMCNativeControlInputDataDetectorTypeCalendarEvent = 1 << kMCNativeControlInputDataDetectorTypeCalendarEventBit,
-    kMCNativeControlInputDataDetectorTypeAll = 1 << kMCNativeControlInputDataDetectorTypeAllBit
+	kOXTNativeControlInputDataDetectorTypeNone = 1 << kOXTNativeControlInputDataDetectorTypeNoneBit,
+    kOXTNativeControlInputDataDetectorTypeWebUrl = 1 << kOXTNativeControlInputDataDetectorTypeWebUrlBit,
+    kOXTNativeControlInputDataDetectorTypeEmailAddress = 1 << kOXTNativeControlInputDataDetectorTypeEmailAddressBit,
+    kOXTNativeControlInputDataDetectorTypePhoneNumber = 1 << kOXTNativeControlInputDataDetectorTypePhoneNumberBit,
+    kOXTNativeControlInputDataDetectorTypeMapAddress = 1 << kOXTNativeControlInputDataDetectorTypeMapAddressBit,
+    kOXTNativeControlInputDataDetectorTypeCalendarEvent = 1 << kOXTNativeControlInputDataDetectorTypeCalendarEventBit,
+    kOXTNativeControlInputDataDetectorTypeAll = 1 << kOXTNativeControlInputDataDetectorTypeAllBit
 };
 
-enum MCNativeControlInputTextAlign
+enum OXTNativeControlInputTextAlign
 {
-    kMCNativeControlInputTextAlignCenter,
-    kMCNativeControlInputTextAlignLeft,
-    kMCNativeControlInputTextAlignRight,
+    kOXTNativeControlInputTextAlignCenter,
+    kOXTNativeControlInputTextAlignLeft,
+    kOXTNativeControlInputTextAlignRight,
 };
 
-enum MCNativeControlClearButtonMode
+enum OXTNativeControlClearButtonMode
 {
-    kMCNativeControlClearButtonModeNever,
-    kMCNativeControlClearButtonModeWhileEditing,
-    kMCNativeControlClearButtonModeUnlessEditing,
-    kMCNativeControlClearButtonModeAlways,
+    kOXTNativeControlClearButtonModeNever,
+    kOXTNativeControlClearButtonModeWhileEditing,
+    kOXTNativeControlClearButtonModeUnlessEditing,
+    kOXTNativeControlClearButtonModeAlways,
 };
 
-enum MCNativeControlBorderStyle
+enum OXTNativeControlBorderStyle
 {
-    kMCNativeControlBorderStyleNone,
-    kMCNativeControlBorderStyleLine,
-    kMCNativeControlBorderStyleBezel,
-    kMCNativeControlBorderStyleRoundedRect
+    kOXTNativeControlBorderStyleNone,
+    kOXTNativeControlBorderStyleLine,
+    kOXTNativeControlBorderStyleBezel,
+    kOXTNativeControlBorderStyleRoundedRect
 };
 
-enum MCNativeControlInputVerticalAlign
+enum OXTNativeControlInputVerticalAlign
 {
-    kMCNativeControlInputVerticalAlignCenter,
-    kMCNativeControlInputVerticalAlignTop,
-    kMCNativeControlInputVerticalAlignBottom,
+    kOXTNativeControlInputVerticalAlignCenter,
+    kOXTNativeControlInputVerticalAlignTop,
+    kOXTNativeControlInputVerticalAlignBottom,
 };
 
-enum MCNativeControlActionSignature
+enum OXTNativeControlActionSignature
 {
-    kMCNativeControlActionSignature_Void,
-    kMCNativeControlActionSignature_String,
-    kMCNativeControlActionSignature_OptInteger,
-    kMCNativeControlActionSignature_String_String,
-    kMCNativeControlActionSignature_Integer_Integer,
-    kMCNativeControlActionSignature_Integer_OptInteger_OptInteger,
+    kOXTNativeControlActionSignature_Void,
+    kOXTNativeControlActionSignature_String,
+    kOXTNativeControlActionSignature_OptInteger,
+    kOXTNativeControlActionSignature_String_String,
+    kOXTNativeControlActionSignature_Integer_Integer,
+    kOXTNativeControlActionSignature_Integer_OptInteger_OptInteger,
 };
 
-struct MCNativeControlActionInfo
+struct OXTNativeControlActionInfo
 {
 	bool waitable;
-    MCNativeControlAction action;
-    MCNativeControlActionSignature signature;
+    OXTNativeControlAction action;
+    OXTNativeControlActionSignature signature;
     void *exec_method;
 };
 
-struct MCNativeControlActionTable
+struct OXTNativeControlActionTable
 {
-	MCNativeControlActionTable *parent;
+	OXTNativeControlActionTable *parent;
 	uindex_t size;
-	MCNativeControlActionInfo *table;
+	OXTNativeControlActionInfo *table;
 };
 
-enum MCNativeControlIdentifierType
+enum OXTNativeControlIdentifierType
 {
-    kMCNativeControlIdentifierName,
-    kMCNativeControlIdentifierId,
+    kOXTNativeControlIdentifierName,
+    kOXTNativeControlIdentifierId,
 };
 
-struct MCNativeControlIdentifier
+struct OXTNativeControlIdentifier
 {
-    MCNativeControlIdentifierType type;
+    OXTNativeControlIdentifierType type;
     union
     {
-        MCStringRef name;
+        OXTStringRef name;
         uint32_t id;
     };
 };
 
-void MCNativeControlIdentifierParse(MCExecContext& ctxt, MCStringRef p_input, MCNativeControlIdentifier& r_output);
-void MCNativeControlIdentifierFormat(MCExecContext& ctxt, const MCNativeControlIdentifier& p_input, MCStringRef& r_output);
-void MCNativeControlIdentifierFree(MCExecContext& ctxt, MCNativeControlIdentifier& p_input);
+void OXTNativeControlIdentifierParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTNativeControlIdentifier& r_output);
+void OXTNativeControlIdentifierFormat(OXTExecContext& ctxt, const OXTNativeControlIdentifier& p_input, OXTStringRef& r_output);
+void OXTNativeControlIdentifierFree(OXTExecContext& ctxt, OXTNativeControlIdentifier& p_input);
 
-class MCNativeControl
+class OXTNativeControl
 {
 protected:
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
     
-    static MCNativeControlActionInfo kActions[];
-	static MCNativeControlActionTable kActionTable;
+    static OXTNativeControlActionInfo kActions[];
+	static OXTNativeControlActionTable kActionTable;
 
 public:
 	// Increment/decrement reference count. This count is used to control the
-	// lifetime of the MCNativeControl instance. This prevents an instance
+	// lifetime of the OXTNativeControl instance. This prevents an instance
 	// being deleted while it is being referenced on the stack.
 	void Retain(void);
 	void Release(void);
@@ -442,50 +442,50 @@ public:
 	virtual void Delete(void) = 0;
 	
 	// Get the type of the native control
-	virtual MCNativeControlType GetType(void) = 0;
+	virtual OXTNativeControlType GetType(void) = 0;
 	
 	// Get the native control id of the instance.
 	uint32_t GetId(void);
 	
 	// Get the native control's name (if any)
-	void GetName(MCStringRef &r_name);
+	void GetName(OXTStringRef &r_name);
 	
 	// Set the native control's name
-	bool SetName(MCStringRef name);
+	bool SetName(OXTStringRef name);
 	
 	// Get the owning object of the instance
-	MCObject *GetOwner(void);
+	OXTObject *GetOwner(void);
 	
 	// Set the owning object of the instance
-	void SetOwner(MCObject *owner);
-    virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
-    virtual const MCNativeControlActionTable *getactiontable(void) const { return &kActionTable; }
+	void SetOwner(OXTObject *owner);
+    virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+    virtual const OXTNativeControlActionTable *getactiontable(void) const { return &kActionTable; }
     
-    void GetId(MCExecContext& ctxt, uinteger_t& r_id);
-    void GetName(MCExecContext& ctxt, MCStringRef& r_name);
-    void SetName(MCExecContext& ctxt, MCStringRef p_name);
+    void GetId(OXTExecContext& ctxt, uinteger_t& r_id);
+    void GetName(OXTExecContext& ctxt, OXTStringRef& r_name);
+    void SetName(OXTExecContext& ctxt, OXTStringRef p_name);
     
     
 	// The current target of any message that has been dispatched
-	static MCNativeControl *ChangeTarget(MCNativeControl *target);
-	static MCNativeControl *CurrentTarget(void);
+	static OXTNativeControl *ChangeTarget(OXTNativeControl *target);
+	static OXTNativeControl *CurrentTarget(void);
 	
 	// Tokenization methods
-	static bool LookupProperty(MCStringRef p_property, Properties& r_property);
-	static bool LookupAction(MCStringRef p_action, MCNativeControlAction& r_action);
-	static bool LookupType(MCStringRef p_type, MCNativeControlType& r_type);
+	static bool LookupProperty(OXTStringRef p_property, Properties& r_property);
+	static bool LookupAction(OXTStringRef p_action, OXTNativeControlAction& r_action);
+	static bool LookupType(OXTStringRef p_type, OXTNativeControlType& r_type);
 	
 	// Look for an instance either by name or id
-	static bool FindByNameOrId(MCStringRef p_name_or_id, MCNativeControl*& r_control);
+	static bool FindByNameOrId(OXTStringRef p_name_or_id, OXTNativeControl*& r_control);
 	// Look for an instance with a given id
-	static bool FindById(uint32_t p_id, MCNativeControl*& r_control);
+	static bool FindById(uint32_t p_id, OXTNativeControl*& r_control);
 	
 	// Iterate through all controls
-	static bool List(MCNativeControlListCallback callback, void *context);
-    static bool GetControlList(MCStringRef &r_list);
+	static bool List(OXTNativeControlListCallback callback, void *context);
+    static bool GetControlList(OXTStringRef &r_list);
     
 	// Create an instance with the given type
-	static bool CreateWithType(MCNativeControlType p_type, MCNativeControl*& r_control);
+	static bool CreateWithType(OXTNativeControlType p_type, OXTNativeControl*& r_control);
 
 
 	// Various helper functions
@@ -494,39 +494,39 @@ public:
 
 protected:
 	// Constructor is not available to the outside.
-	MCNativeControl(void);
+	OXTNativeControl(void);
 	// Destructor is not available to the outside.
-	virtual ~MCNativeControl(void);
+	virtual ~OXTNativeControl(void);
     
     // MM-2012-06-12: [[ Bug 10203]] Flag controls as deleted so that they are removed from control lists (but still being retained elsewhere)
     bool m_deleted;
 
 private:
 	// The chain of controls
-	MCNativeControl *m_next;
+	OXTNativeControl *m_next;
 	// The reference count for the instance
 	uint32_t m_references;
 	// The id of the instance
 	uint32_t m_id;
 	// The name of the instance
-	MCStringRef m_name;
+	OXTStringRef m_name;
 	// The instance's owning object (handle)
-	MCObjectHandle m_object;
+	OXTObjectHandle m_object;
 };
 
-void MCNativeControlInitialize(void);
-void MCNativeControlFinalize(void);
+void OXTNativeControlInitialize(void);
+void OXTNativeControlFinalize(void);
 
 // MM-2013-11-26: [[ Bug 11485 ]] Added functions for converting between user and device space.
-MCGAffineTransform MCNativeControlUserToDeviceTransform();
-MCGAffineTransform MCNativeControlUserFromDeviceTransform();
-MCGRectangle MCNativeControlUserRectToDeviceRect(const MCGRectangle &p_user_rect);
-MCGRectangle MCNativeControlUserRectFromDeviceRect(const MCGRectangle &p_device_rect);
-MCGPoint MCNativeControlUserPointToDevicePoint(const MCGPoint &p_user_point);
-MCGPoint MCNativeControlUserPointFromDevicePoint(const MCGPoint &p_device_point);
-int32_t MCNativeControlUserXLocToDeviceXLoc(int32_t p_user_x_loc);
-int32_t MCNativeControlUserXLocFromDeviceXLoc(int32_t p_device_x_loc);
-int32_t MCNativeControlUserYLocToDeviceYLoc(int32_t p_user_y_loc);
-int32_t MCNativeControlUserYLocFromDeviceYLoc(int32_t p_device_y_loc);
+OXTGAffineTransform OXTNativeControlUserToDeviceTransform();
+OXTGAffineTransform OXTNativeControlUserFromDeviceTransform();
+OXTGRectangle OXTNativeControlUserRectToDeviceRect(const OXTGRectangle &p_user_rect);
+OXTGRectangle OXTNativeControlUserRectFromDeviceRect(const OXTGRectangle &p_device_rect);
+OXTGPoint OXTNativeControlUserPointToDevicePoint(const OXTGPoint &p_user_point);
+OXTGPoint OXTNativeControlUserPointFromDevicePoint(const OXTGPoint &p_device_point);
+int32_t OXTNativeControlUserXLocToDeviceXLoc(int32_t p_user_x_loc);
+int32_t OXTNativeControlUserXLocFromDeviceXLoc(int32_t p_device_x_loc);
+int32_t OXTNativeControlUserYLocToDeviceYLoc(int32_t p_user_y_loc);
+int32_t OXTNativeControlUserYLocFromDeviceYLoc(int32_t p_device_y_loc);
 
-#endif // __MC_MOBILE_CONTROL__
+#endif // __OXT_MOBILE_CONTROL__

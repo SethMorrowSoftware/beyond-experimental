@@ -75,16 +75,16 @@ struct export_html_tag_t
 		{
 			bool has_color;
 			bool has_bg_color;
-			MCNameRef name;
+			OXTNameRef name;
 			int32_t size;
 			uint32_t color;
 			uint32_t bg_color;
 		} font;
 		uint32_t shift;
-		MCStringRef metadata;
+		OXTStringRef metadata;
 		struct
 		{
-			MCStringRef target;
+			OXTStringRef target;
 			bool is_href;
 		} link;
 	};
@@ -94,7 +94,7 @@ typedef export_html_tag_t export_html_tag_list_t[kExportHtmlTag_Upper];
 
 struct export_html_t
 {
-	MCStringRef m_text;
+	OXTStringRef m_text;
 	
 	bool effective;
 	
@@ -202,29 +202,29 @@ static const struct { const char *entity; uint32_t codepoint; } s_export_html_un
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static int atoi(MCStringRef p_string)
+static int atoi(OXTStringRef p_string)
 {
-	MCAutoNumberRef t_number;
-	if (!MCNumberParse(p_string, &t_number))
+	OXTAutoNumberRef t_number;
+	if (!OXTNumberParse(p_string, &t_number))
 	{
 		return 0;
 	}
 	
-	return MCNumberFetchAsInteger(*t_number);
+	return OXTNumberFetchAsInteger(*t_number);
 }
 
-static bool MCStringContainsCString(MCStringRef p_haystack,
+static bool OXTStringContainsCString(OXTStringRef p_haystack,
 									const char *p_needle,
-									MCStringOptions p_options)
+									OXTStringOptions p_options)
 {
-	MCAutoStringRef t_needle_str;
-	if (!MCStringCreateWithCString(p_needle,
+	OXTAutoStringRef t_needle_str;
+	if (!OXTStringCreateWithCString(p_needle,
 								   &t_needle_str))
 	{
 		return false;
 	}
 	
-	return MCStringContains(p_haystack,
+	return OXTStringContains(p_haystack,
 							*t_needle_str,
 							p_options);
 }
@@ -283,29 +283,29 @@ static void export_html_emit_char(char *p_output, uint32_t p_char, export_html_e
 		sprintf(p_output, "&#%d;", p_char);
 }
 
-static void export_html_emit_unicode_text(MCStringRef p_buffer, MCStringRef p_input, MCRange p_range, export_html_escape_type_t p_escape)
+static void export_html_emit_unicode_text(OXTStringRef p_buffer, OXTStringRef p_input, OXTRange p_range, export_html_escape_type_t p_escape)
 {
 	uint32_t t_index = p_range.offset;
 	while(t_index < p_range.offset + p_range.length)
 	{
 		unichar_t t_unit =
-			MCStringGetCharAtIndex(p_input,
+			OXTStringGetCharAtIndex(p_input,
 								   t_index);
 		
 		// If the next unit is a low surrogate *and* there is a next unit
 		// *and* it is a high surrogate then map to a codepoint.
 		codepoint_t t_codepoint = t_unit;
-		if (MCUnicodeCodepointIsLeadingSurrogate(t_unit))
+		if (OXTUnicodeCodepointIsLeadingSurrogate(t_unit))
 		{
 			if (t_index + 1 < p_range.offset + p_range.length)
 			{
 				unichar_t t_next_unit =
-					MCStringGetCharAtIndex(p_input,
+					OXTStringGetCharAtIndex(p_input,
 										   t_index + 1);
 				
-				if (MCUnicodeCodepointIsTrailingSurrogate(t_next_unit))
+				if (OXTUnicodeCodepointIsTrailingSurrogate(t_next_unit))
 				{
-					t_codepoint = MCUnicodeCombineSurrogates(t_unit,
+					t_codepoint = OXTUnicodeCombineSurrogates(t_unit,
 															 t_next_unit);
 					
 					t_index += 1;
@@ -315,20 +315,20 @@ static void export_html_emit_unicode_text(MCStringRef p_buffer, MCStringRef p_in
 		
 		char t_output[16];
 		export_html_emit_char(t_output, t_codepoint, p_escape);
-		/* UNCHECKED */ MCStringAppendFormat(p_buffer, "%s", t_output);
+		/* UNCHECKED */ OXTStringAppendFormat(p_buffer, "%s", t_output);
 		
 		t_index += 1;
 	}
 }
 
-static void export_html_emit_text(MCStringRef p_buffer, MCStringRef p_input, MCRange p_range, export_html_escape_type_t p_escape)
+static void export_html_emit_text(OXTStringRef p_buffer, OXTStringRef p_input, OXTRange p_range, export_html_escape_type_t p_escape)
 {
 	export_html_emit_unicode_text(p_buffer, p_input, p_range, p_escape);
 }
 
-static void export_html_emit_cstring(MCStringRef buffer, MCStringRef p_cstring, export_html_escape_type_t p_escape)
+static void export_html_emit_cstring(OXTStringRef buffer, OXTStringRef p_cstring, export_html_escape_type_t p_escape)
 {
-	export_html_emit_text(buffer, p_cstring, MCRangeMake(0, MCStringGetLength(p_cstring)), p_escape);
+	export_html_emit_text(buffer, p_cstring, OXTRangeMake(0, OXTStringGetLength(p_cstring)), p_escape);
 }
 
 static bool export_html_tag_equal(const export_html_tag_t& left, const export_html_tag_t& right)
@@ -336,7 +336,7 @@ static bool export_html_tag_equal(const export_html_tag_t& left, const export_ht
 	return memcmp(&left, &right, sizeof(export_html_tag_t)) == 0;
 }
 
-static void export_html_compute_tags(const MCFieldCharacterStyle& p_style, bool p_effective, export_html_tag_list_t r_tags)
+static void export_html_compute_tags(const OXTFieldCharacterStyle& p_style, bool p_effective, export_html_tag_list_t r_tags)
 {
 	if (p_effective || p_style . has_text_style)
 	{
@@ -413,7 +413,7 @@ static const char *export_html_hexcolor(uint32_t p_pixel)
 {
 	static char s_color[8];
 	uint8_t r, g, b, a;
-	MCGPixelUnpackNative(p_pixel, r, g, b, a);
+	OXTGPixelUnpackNative(p_pixel, r, g, b, a);
 	sprintf(s_color, "#%2.2X%2.2X%2.2X", r, g, b);
 	
 	return s_color;
@@ -431,19 +431,19 @@ static void export_html_add_tag(export_html_t& ctxt, export_html_tag_type_t p_ta
 	{
 	case kExportHtmlTagSuperscript:
 	case kExportHtmlTagSubscript:
-		/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "<%s shift=\"%d\">", s_export_html_tag_strings[p_tag], p_value.shift);
+		/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "<%s shift=\"%d\">", s_export_html_tag_strings[p_tag], p_value.shift);
 		break;
 	case kExportHtmlTagFont:
-		/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "<font");
+		/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "<font");
 		if (p_value . font . name != nil)
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " face=\"%@\"", p_value.font.name);
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " face=\"%@\"", p_value.font.name);
 		if (p_value . font . size != 0)
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " size=\"%d\"", p_value.font.size);
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " size=\"%d\"", p_value.font.size);
 		if (p_value . font . has_color)
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " color=\"%s\"", export_html_hexcolor(p_value . font . color));
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " color=\"%s\"", export_html_hexcolor(p_value . font . color));
 		if (p_value . font . has_bg_color)
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " bgcolor=\"%s\"", export_html_hexcolor(p_value . font . bg_color));
-		/* UNCHECKED */ MCStringAppendChar(ctxt.m_text, '>');
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " bgcolor=\"%s\"", export_html_hexcolor(p_value . font . bg_color));
+		/* UNCHECKED */ OXTStringAppendChar(ctxt.m_text, '>');
 		break;
 	case kExportHtmlTagItalic:
 	case kExportHtmlTagBold:
@@ -453,28 +453,28 @@ static void export_html_add_tag(export_html_t& ctxt, export_html_tag_type_t p_ta
 	case kExportHtmlTagExpanded:
 	case kExportHtmlTagThreeDBox:
 	case kExportHtmlTagBox:
-		/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "<%s>", s_export_html_tag_strings[p_tag]);
+		/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "<%s>", s_export_html_tag_strings[p_tag]);
 		break;
 	case kExportHtmlTagLink:
 		{
 			// MW-2012-03-16: [[ Bug ]] If the linkText is nil, then just output a <a> tag.
 			if (p_value . link . target != nil)
 			{
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "<a %s=\"", p_value.link.is_href ? "href" : "name");
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "<a %s=\"", p_value.link.is_href ? "href" : "name");
 
 				// MW-2012-09-19: [[ Bug 10228 ]] Make sure we generate the string in quote context.
 				export_html_emit_cstring(ctxt.m_text, p_value.link.target, kExportHtmlEscapeTypeAttribute);
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\">");
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\">");
 			}
 			else
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "<a>");
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "<a>");
 		}
 		break;
 	case kExportHtmlTagSpan:
-		/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "<span metadata=\"");
+		/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "<span metadata=\"");
 		// MW-2012-09-19: [[ Bug 10228 ]] Make sure we generate the string in quote context.
 		export_html_emit_cstring(ctxt.m_text, p_value.metadata, kExportHtmlEscapeTypeAttribute);
-		MCStringAppendFormat(ctxt.m_text, "\">");
+		OXTStringAppendFormat(ctxt.m_text, "\">");
 		break;
 	default:
 		break;
@@ -490,7 +490,7 @@ static void export_html_remove_tag(export_html_t& ctxt, export_html_tag_type_t p
 	{
 		ctxt . tag_depth -= 1;
 		memset(&ctxt . tags[ctxt . tag_stack[ctxt . tag_depth]], 0, sizeof(export_html_tag_t));
-		/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "</%s>", s_export_html_tag_strings[ctxt.tag_stack[ctxt.tag_depth]]);
+		/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "</%s>", s_export_html_tag_strings[ctxt.tag_stack[ctxt.tag_depth]]);
 		
 		if (ctxt . tag_stack[ctxt . tag_depth] == p_tag &&
 			(!p_all_above || ctxt . tag_stack[ctxt . tag_depth] > p_tag))
@@ -504,7 +504,7 @@ static void export_html_remove_all_tags(export_html_t& ctxt, bool p_keep_link)
 	{
 		ctxt .  tag_depth -= 1;
 		memset(&ctxt . tags[ctxt . tag_stack[ctxt . tag_depth]], 0, sizeof(export_html_tag_t));
-		/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "</%s>", s_export_html_tag_strings[ctxt.tag_stack[ctxt.tag_depth]]);
+		/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "</%s>", s_export_html_tag_strings[ctxt.tag_stack[ctxt.tag_depth]]);
 		
 		if (ctxt . tag_stack[ctxt . tag_depth] == kExportHtmlTagLink && p_keep_link)
 			break;
@@ -513,13 +513,13 @@ static void export_html_remove_all_tags(export_html_t& ctxt, bool p_keep_link)
 
 static void export_html_end_lists(export_html_t& ctxt, uint32_t p_new_style, uint32_t p_new_depth)
 {
-	if (ctxt . list_depth > 0 && !(p_new_depth == ctxt . list_depth && p_new_style == kMCParagraphListStyleSkip))
-		/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "</li>\n");
+	if (ctxt . list_depth > 0 && !(p_new_depth == ctxt . list_depth && p_new_style == kOXTParagraphListStyleSkip))
+		/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "</li>\n");
 	
 	while(p_new_depth < ctxt . list_depth)
 	{
 		ctxt . list_depth -= 1;
-		MCStringAppendFormat(ctxt.m_text, ctxt.list_styles[ctxt.list_depth] < kMCParagraphListStyleNumeric ? "</ul>" : "</ol>");
+		OXTStringAppendFormat(ctxt.m_text, ctxt.list_styles[ctxt.list_depth] < kOXTParagraphListStyleNumeric ? "</ul>" : "</ol>");
 	}
 }
 
@@ -528,33 +528,33 @@ static void export_html_begin_lists(export_html_t& ctxt, uint32_t p_new_style, u
 	if (p_new_depth == 0)
 		return;
 		
-	if (ctxt . list_depth == p_new_depth && p_new_style != kMCParagraphListStyleSkip && ctxt . list_styles[ctxt . list_depth - 1] != p_new_style)
+	if (ctxt . list_depth == p_new_depth && p_new_style != kOXTParagraphListStyleSkip && ctxt . list_styles[ctxt . list_depth - 1] != p_new_style)
 	{
 		ctxt . list_depth -= 1;
-		/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, ctxt.list_styles[ctxt.list_depth] < kMCParagraphListStyleNumeric ? "</ul>" : "</ol>");
+		/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, ctxt.list_styles[ctxt.list_depth] < kOXTParagraphListStyleNumeric ? "</ul>" : "</ol>");
 	}
 	
 	while(p_new_depth > ctxt . list_depth)
 	{
 		ctxt . list_styles[ctxt . list_depth] = p_new_style;
-		/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, ctxt.list_styles[ctxt.list_depth] < kMCParagraphListStyleNumeric ? "<ul type=\"%s\">\n" : "<ol type=\"%s\">\n", s_export_html_list_types[p_new_style]);
+		/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, ctxt.list_styles[ctxt.list_depth] < kOXTParagraphListStyleNumeric ? "<ul type=\"%s\">\n" : "<ol type=\"%s\">\n", s_export_html_list_types[p_new_style]);
 		ctxt . list_depth += 1;
 	}
 	
-	if (ctxt . list_depth != p_new_depth || p_new_style != kMCParagraphListStyleSkip)
+	if (ctxt . list_depth != p_new_depth || p_new_style != kOXTParagraphListStyleSkip)
 	{
 		if (p_index == 0)
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "<li>\n");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "<li>\n");
 		else
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "<li value=\"%d\">", p_index);
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "<li value=\"%d\">", p_index);
 	}
 }
 
-static bool export_html_emit_paragraphs(void *p_context, MCFieldExportEventType p_event_type, const MCFieldExportEventData& p_event_data)
+static bool export_html_emit_paragraphs(void *p_context, OXTFieldExportEventType p_event_type, const OXTFieldExportEventData& p_event_data)
 {
 	export_html_t& ctxt = *(export_html_t *)p_context;
 	
-	if (p_event_type == kMCFieldExportEventBeginParagraph)
+	if (p_event_type == kOXTFieldExportEventBeginParagraph)
 	{
 		uint32_t t_new_list_style, t_new_list_depth, t_new_list_index;
 		if (p_event_data . has_paragraph_style && p_event_data . paragraph_style . has_list_style)
@@ -564,84 +564,84 @@ static bool export_html_emit_paragraphs(void *p_context, MCFieldExportEventType 
 			t_new_list_index = p_event_data . paragraph_style . has_list_index ? p_event_data . paragraph_style . list_index : 0;
 		}
 		else
-			t_new_list_style = kMCParagraphListStyleNone, t_new_list_depth = 0, t_new_list_index = 0;
+			t_new_list_style = kOXTParagraphListStyleNone, t_new_list_depth = 0, t_new_list_index = 0;
 
 		export_html_end_lists(ctxt, t_new_list_style, t_new_list_depth);
 		export_html_begin_lists(ctxt, t_new_list_style, t_new_list_depth, t_new_list_index);
 		
 		if (ctxt . effective || p_event_data . has_paragraph_style)
 		{
-			const MCFieldParagraphStyle& t_style = p_event_data . paragraph_style;
+			const OXTFieldParagraphStyle& t_style = p_event_data . paragraph_style;
 			
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "<p");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "<p");
 			if (t_style . has_metadata)
 			{
                 // SN-2014-11-24: [[ Bug 14064 ]] Remove the additionnal '`'
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " metadata=\"");
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " metadata=\"");
                 export_html_emit_cstring(ctxt.m_text, t_style.metadata, kExportHtmlEscapeTypeAttribute);
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\"");
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\"");
 			}
 			if (ctxt . effective || t_style . has_text_align)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " align=\"%s\"", MCtextalignstrings[t_style.text_align]);
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " align=\"%s\"", OXTtextalignstrings[t_style.text_align]);
 			if (!t_style . has_list_indent && (t_style . has_first_indent || ctxt . effective))
                 // AL-2014-09-09: [[ Bug 13353 ]] firstindent parameter is integer not string
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " firstindent=\"%d\"", t_style.first_indent);
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " firstindent=\"%d\"", t_style.first_indent);
 			else if (t_style . has_list_indent)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " listindent=\"%d\"", t_style.list_indent);
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " listindent=\"%d\"", t_style.list_indent);
 			if (ctxt . effective || t_style . has_left_indent)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " leftindent=\"%d\"", t_style.left_indent);
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " leftindent=\"%d\"", t_style.left_indent);
 			if (ctxt . effective || t_style . has_right_indent)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " rightindent=\"%d\"", t_style.right_indent);
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " rightindent=\"%d\"", t_style.right_indent);
 			if (ctxt . effective || t_style . has_space_above)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " spaceabove=\"%d\"", t_style.space_above);
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " spaceabove=\"%d\"", t_style.space_above);
 			if (ctxt . effective || t_style . has_space_below)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " spacebelow=\"%d\"", t_style.space_below);
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " spacebelow=\"%d\"", t_style.space_below);
 			if (ctxt . effective || t_style . has_tabs)
 			{
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " tabstops=\"");
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " tabstops=\"");
 				for(uint32_t i = 0; i < t_style . tab_count; i++)
-					/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, i == 0 ? "%d" : ",%d", t_style.tabs[i]);
-				/* UNCHECKED */ MCStringAppendChar(ctxt.m_text, '"');
+					/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, i == 0 ? "%d" : ",%d", t_style.tabs[i]);
+				/* UNCHECKED */ OXTStringAppendChar(ctxt.m_text, '"');
 			}
 			if (ctxt . effective || t_style . has_tab_alignments)
 			{
-				MCAutoStringRef t_formatted_tabalign;
-				/* UNCHECKED */ MCField::formattabalignments(t_style.tab_alignments, t_style.tab_alignment_count, &t_formatted_tabalign);
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " tabalign=\"%@\"", *t_formatted_tabalign);
+				OXTAutoStringRef t_formatted_tabalign;
+				/* UNCHECKED */ OXTField::formattabalignments(t_style.tab_alignments, t_style.tab_alignment_count, &t_formatted_tabalign);
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " tabalign=\"%@\"", *t_formatted_tabalign);
 			}
 			if (t_style . has_background_color)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " bgcolor=\"%s\"", export_html_hexcolor(t_style . background_color));
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " bgcolor=\"%s\"", export_html_hexcolor(t_style . background_color));
 			if (t_style . has_border_width || ctxt . effective)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " borderwidth=\"%d\"", t_style.border_width);
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " borderwidth=\"%d\"", t_style.border_width);
 			if (t_style . has_border_color || ctxt . effective)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " bordercolor=\"%s\"", export_html_hexcolor(t_style . border_color));
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " bordercolor=\"%s\"", export_html_hexcolor(t_style . border_color));
 			if (t_style . has_padding || ctxt . effective)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " padding=\"%d\"", t_style.padding);
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " padding=\"%d\"", t_style.padding);
 			if (t_style . has_hgrid || ctxt . effective)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, t_style.hgrid ? " hgrid" : " nohgrid");
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, t_style.hgrid ? " hgrid" : " nohgrid");
 			if (t_style . has_vgrid || ctxt . effective)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, t_style.vgrid ? " vgrid" : " novgrid");
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, t_style.vgrid ? " vgrid" : " novgrid");
 			if (t_style . has_dont_wrap || ctxt . effective)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, t_style.dont_wrap ? " nowrap" : " wrap");
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, t_style.dont_wrap ? " nowrap" : " wrap");
 			if (t_style . hidden)
-				/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, " hidden");
-			/* UNCHECKED */ MCStringAppendChar(ctxt.m_text, '>');
+				/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, " hidden");
+			/* UNCHECKED */ OXTStringAppendChar(ctxt.m_text, '>');
 		}
 		else
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "<p>");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "<p>");
 	}
-	else if (p_event_type == kMCFieldExportEventEndParagraph)
+	else if (p_event_type == kOXTFieldExportEventEndParagraph)
 	{
 		export_html_remove_all_tags(ctxt, false);
 		
 		// MW-2012-09-18: [[ Bug 10216 ]] If we are the last paragraph, but have non-zero listDepth then
 		//   still emit a newline.
-		/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, p_event_data.is_last_paragraph && ctxt.list_depth == 0 ? "</p>" : "</p>\n");
+		/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, p_event_data.is_last_paragraph && ctxt.list_depth == 0 ? "</p>" : "</p>\n");
 		
 		if (p_event_data . is_last_paragraph)
-			export_html_end_lists(ctxt, kMCParagraphListStyleNone, 0);
+			export_html_end_lists(ctxt, kOXTParagraphListStyleNone, 0);
 	}
-	else if (p_event_type == kMCFieldExportEventUnicodeRun || p_event_type == kMCFieldExportEventNativeRun)
+	else if (p_event_type == kOXTFieldExportEventUnicodeRun || p_event_type == kOXTFieldExportEventNativeRun)
 	{
 		export_html_tag_list_t t_new_tags;
 		memset(t_new_tags, 0, sizeof(export_html_tag_list_t));
@@ -658,13 +658,13 @@ static bool export_html_emit_paragraphs(void *p_context, MCFieldExportEventType 
 
 		if (p_event_data . character_style . has_image_source)
 		{
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "<img src=\"");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "<img src=\"");
 			// MW-2012-09-19: [[ Bug 10228 ]] Make sure we generate the string in quote context.
 			export_html_emit_cstring(ctxt.m_text, p_event_data.character_style.image_source, kExportHtmlEscapeTypeAttribute);
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\" char=\"");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\" char=\"");
 			// MW-2012-09-19: [[ Bug 10228 ]] Make sure we generate the string in quote context.
 			export_html_emit_text(ctxt.m_text, p_event_data.m_text, p_event_data.m_range, kExportHtmlEscapeTypeAttribute);
-			/* UNCHECKED */ MCStringAppendFormat(ctxt.m_text, "\">");
+			/* UNCHECKED */ OXTStringAppendFormat(ctxt.m_text, "\">");
 		}
 		else
 		{
@@ -676,31 +676,31 @@ static bool export_html_emit_paragraphs(void *p_context, MCFieldExportEventType 
 	return true;
 }
 
-bool MCField::exportashtmltext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, bool p_effective, MCDataRef& r_text)
+bool OXTField::exportashtmltext(uint32_t p_part_id, int32_t p_start_index, int32_t p_finish_index, bool p_effective, OXTDataRef& r_text)
 {
 	return exportashtmltext(resolveparagraphs(p_part_id), p_start_index, p_finish_index, p_effective, r_text);
 }
 
-bool MCField::exportashtmltext(MCParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, bool p_effective, MCDataRef& r_text)
+bool OXTField::exportashtmltext(OXTParagraph *p_paragraphs, int32_t p_start_index, int32_t p_finish_index, bool p_effective, OXTDataRef& r_text)
 {
 	export_html_t ctxt;
 	memset(&ctxt, 0, sizeof(export_html_t));
-	/* UNCHECKED */ MCStringCreateMutable(0, ctxt.m_text);
+	/* UNCHECKED */ OXTStringCreateMutable(0, ctxt.m_text);
 	
 	ctxt . effective = p_effective;
 	ctxt . list_depth = 0;
 	
 	// Compute the flags to pass to export.
 	uint32_t t_flags;
-	t_flags = kMCFieldExportParagraphs | kMCFieldExportRuns | kMCFieldExportParagraphStyles | kMCFieldExportCharacterStyles;
+	t_flags = kOXTFieldExportParagraphs | kOXTFieldExportRuns | kOXTFieldExportParagraphStyles | kOXTFieldExportCharacterStyles;
 	if (p_effective)
-		t_flags |= kMCFieldExportFlattenStyles;
+		t_flags |= kOXTFieldExportFlattenStyles;
 	
 	// Now execute the second pass which generates all the paragraph content.
 	doexport(t_flags, p_paragraphs, p_start_index, p_finish_index, export_html_emit_paragraphs, &ctxt);
 
 	// Return the buffer.
-	/* UNCHECKED */ MCStringEncodeAndRelease(ctxt . m_text, kMCStringEncodingNative, false, r_text);
+	/* UNCHECKED */ OXTStringEncodeAndRelease(ctxt . m_text, kOXTStringEncodingNative, false, r_text);
 	return true;
 }
 
@@ -976,7 +976,7 @@ static const struct { const char *entity; uint32_t codepoint; } s_import_html_en
 struct import_html_attr_t
 {
 	import_html_attr_type_t type;
-	MCStringRef value;
+	OXTStringRef value;
 };
 
 struct import_html_tag_t
@@ -990,19 +990,19 @@ struct import_html_tag_t
 struct import_html_stack_entry_t
 {
 	import_html_tag_type_t type;
-	MCFieldCharacterStyle style;
+	OXTFieldCharacterStyle style;
 };
 
 struct import_html_t
 {
 	// The target string.
-	MCField *field;
+	OXTField *field;
 	
 	// The paragraph list we are building.
-	MCParagraph *paragraphs;
+	OXTParagraph *paragraphs;
 	
 	// The last run style.
-	MCFieldCharacterStyle last_used_style;
+	OXTFieldCharacterStyle last_used_style;
 	
 	// The current style stack.
 	import_html_stack_entry_t *styles;
@@ -1029,39 +1029,39 @@ struct import_html_t
 	uint32_t byte_capacity;
 };
 
-static void import_html_copy_style(const MCFieldCharacterStyle& p_src, MCFieldCharacterStyle& r_dst)
+static void import_html_copy_style(const OXTFieldCharacterStyle& p_src, OXTFieldCharacterStyle& r_dst)
 {
 	r_dst = p_src;
 	if (p_src . has_link_text)
-		r_dst . link_text = MCValueRetain(p_src . link_text);
+		r_dst . link_text = OXTValueRetain(p_src . link_text);
 	if (p_src . has_image_source)
-		r_dst . image_source = MCValueRetain(p_src . image_source);
+		r_dst . image_source = OXTValueRetain(p_src . image_source);
 	if (p_src . has_metadata)
-		r_dst . metadata = MCValueRetain(p_src . metadata);
+		r_dst . metadata = OXTValueRetain(p_src . metadata);
 	if (p_src . has_text_font)
-        r_dst.text_font = MCValueRetain(p_src.text_font);
+        r_dst.text_font = OXTValueRetain(p_src.text_font);
 }
 
-static void import_html_free_style(MCFieldCharacterStyle& p_style)
+static void import_html_free_style(OXTFieldCharacterStyle& p_style)
 {
-	MCValueRelease(p_style . link_text);
-	MCValueRelease(p_style . image_source);
-	MCValueRelease(p_style . metadata);
-	MCValueRelease(p_style . text_font);
+	OXTValueRelease(p_style . link_text);
+	OXTValueRelease(p_style . image_source);
+	OXTValueRelease(p_style . metadata);
+	OXTValueRelease(p_style . text_font);
 }
 
-static bool import_html_equal_style(const MCFieldCharacterStyle& left, const MCFieldCharacterStyle& right)
+static bool import_html_equal_style(const OXTFieldCharacterStyle& left, const OXTFieldCharacterStyle& right)
 {
 	// MW-2012-09-19: [[ Bug 10399 ]] If either char style has an imageSource, then they
 	//   are different.
-	return left . image_source == nil && right . image_source == nil && memcmp(&left, &right, sizeof(MCFieldCharacterStyle)) == 0;
+	return left . image_source == nil && right . image_source == nil && memcmp(&left, &right, sizeof(OXTFieldCharacterStyle)) == 0;
 }
 
 static bool import_html_lookup_tag(const char *p_start, const char *p_end, import_html_tag_type_t& r_tag)
 {
 	for(uint32_t i = 0; i < sizeof(s_import_html_tag_strings) / sizeof(s_import_html_tag_strings[0]); i++)
-		if (MCCStringEqualSubstringCaseless(s_import_html_tag_strings[i] . tag, p_start, p_end - p_start) &&
-			MCCStringLength(s_import_html_tag_strings[i] . tag) == p_end - p_start)
+		if (OXTCStringEqualSubstringCaseless(s_import_html_tag_strings[i] . tag, p_start, p_end - p_start) &&
+			OXTCStringLength(s_import_html_tag_strings[i] . tag) == p_end - p_start)
 		{
 			r_tag = s_import_html_tag_strings[i] . type;
 			return true;
@@ -1073,15 +1073,15 @@ static bool import_html_lookup_tag(const char *p_start, const char *p_end, impor
 static void import_html_free_tag(import_html_tag_t& p_tag)
 {
 	for(uint32_t i = 0; i < p_tag . attr_count; i++)
-		MCValueRelease(p_tag . attrs[i] . value);
-	MCMemoryDeleteArray(p_tag . attrs);
+		OXTValueRelease(p_tag . attrs[i] . value);
+	OXTMemoryDeleteArray(p_tag . attrs);
 }
 
 static bool import_html_lookup_attr(const char *p_start, const char *p_end, import_html_attr_type_t& r_attr)
 {
 	for(uint32_t i = 0; i < sizeof(s_import_html_attr_strings) / sizeof(s_import_html_attr_strings[0]); i++)
-		if (MCCStringEqualSubstringCaseless(s_import_html_attr_strings[i] . attr, p_start, p_end - p_start) &&
-			MCCStringLength(s_import_html_attr_strings[i] . attr) == p_end - p_start)
+		if (OXTCStringEqualSubstringCaseless(s_import_html_attr_strings[i] . attr, p_start, p_end - p_start) &&
+			OXTCStringLength(s_import_html_attr_strings[i] . attr) == p_end - p_start)
 		{
 			r_attr = s_import_html_attr_strings[i] . type;
 			return true;
@@ -1146,7 +1146,7 @@ static bool import_html_parse_entity(const char *& x_ptr, const char *p_limit, u
 		// MW-2012-03-23: [[ Bug ]] Interpret entities in the range 128-159 inclusive
 		//   as Windows-1252.
 		if (t_codepoint > 127 && t_codepoint < 160)
-			t_codepoint = MCUnicodeMapFromNative_Windows1252(t_codepoint);
+			t_codepoint = OXTUnicodeMapFromNative_Windows1252(t_codepoint);
 			
 		r_codepoint = t_codepoint;
 		
@@ -1157,8 +1157,8 @@ static bool import_html_parse_entity(const char *& x_ptr, const char *p_limit, u
 		for(uint32_t i = 0; i < sizeof(s_import_html_entities) / sizeof(s_import_html_entities[0]); i++)
 		{
 			// MW-2012-03-10: [[ Bug ]] Compare entities case-sensitively.
-			if (MCCStringEqualSubstring(s_import_html_entities[i] . entity, t_start_ptr, t_end_ptr - t_start_ptr) &&
-				MCCStringLength(s_import_html_entities[i] . entity) == (t_end_ptr - t_start_ptr))
+			if (OXTCStringEqualSubstring(s_import_html_entities[i] . entity, t_start_ptr, t_end_ptr - t_start_ptr) &&
+				OXTCStringLength(s_import_html_entities[i] . entity) == (t_end_ptr - t_start_ptr))
 			{
 				r_codepoint = s_import_html_entities[i] . codepoint;
 				return true;
@@ -1174,12 +1174,12 @@ static bool import_html_parse_entity(const char *& x_ptr, const char *p_limit, u
 
 // This method parses a (CDATA encoded) attribute value and returns it as a native
 // cstring.
-static bool import_html_parse_attr_value(const char *p_start_ptr, const char *p_end_ptr, MCStringRef& r_value)
+static bool import_html_parse_attr_value(const char *p_start_ptr, const char *p_end_ptr, OXTStringRef& r_value)
 {
 	// First allocate room for the value - this is at most the length of the input
 	// string as all entities are strictly longer than what they encode.
-	MCAutoStringRef t_value;
-	if (!MCStringCreateMutable((uindex_t)(p_end_ptr - p_start_ptr),
+	OXTAutoStringRef t_value;
+	if (!OXTStringCreateMutable((uindex_t)(p_end_ptr - p_start_ptr),
 							   &t_value))
 	{
 		return false;
@@ -1204,7 +1204,7 @@ static bool import_html_parse_attr_value(const char *p_start_ptr, const char *p_
 			t_codepoint = *p_start_ptr++;
 		
 		// Append the char to the value string we are accumulating.
-		if (!MCStringAppendCodepoint(*t_value,
+		if (!OXTStringAppendCodepoint(*t_value,
 									 t_codepoint))
 		{
 			return false;
@@ -1241,7 +1241,7 @@ static bool import_html_parse_attr(const char*& x_ptr, const char *p_limit, impo
 	}
 	t_key_end_ptr = x_ptr;
 	
-	MCAutoStringRef t_value;
+	OXTAutoStringRef t_value;
 	if (*x_ptr == '=')
 	{
 		// MW-2014-03-11: [[ Bug 11888 ]] Ensure we consume as much as possible, else
@@ -1342,7 +1342,7 @@ static bool import_html_parse_tag(const char *& x_ptr, const char *p_limit, impo
 		import_html_attr_t t_attr;
 		if (import_html_parse_attr(x_ptr, p_limit, t_attr))
 		{
-			if (MCMemoryResizeArray(t_tag . attr_count + 1, t_tag . attrs, t_tag . attr_count))
+			if (OXTMemoryResizeArray(t_tag . attr_count + 1, t_tag . attrs, t_tag . attr_count))
 				t_tag . attrs[t_tag . attr_count - 1] = t_attr;
 			else
 				t_keep = false;
@@ -1365,11 +1365,11 @@ static bool import_html_parse_tag(const char *& x_ptr, const char *p_limit, impo
 	// MW-2012-03-23: [[ Bug 10117 ]] If keep is false, then we failed to parse a tag.
 	return t_keep;
 }
-static void import_html_begin(import_html_t& ctxt, const MCFieldParagraphStyle *p_style)
+static void import_html_begin(import_html_t& ctxt, const OXTFieldParagraphStyle *p_style)
 {
-	MCFieldParagraphStyle t_style;
+	OXTFieldParagraphStyle t_style;
 	if (p_style == nil)
-		memset(&t_style, 0, sizeof(MCFieldParagraphStyle));
+		memset(&t_style, 0, sizeof(OXTFieldParagraphStyle));
 	else
 		t_style = *p_style;
 	
@@ -1380,7 +1380,7 @@ static void import_html_begin(import_html_t& ctxt, const MCFieldParagraphStyle *
 		if (!ctxt . list_in_li || ctxt . list_paragraph_count == 0)
 			t_style . list_style = ctxt . list_styles[ctxt . list_depth - 1];
 		else
-			t_style . list_style = kMCParagraphListStyleSkip;
+			t_style . list_style = kOXTParagraphListStyleSkip;
 
 		if (ctxt . list_in_li && ctxt . list_index != 0)
 		{
@@ -1432,7 +1432,7 @@ static bool import_html_ensure_bytes(import_html_t& ctxt, uint32_t p_amount)
 	{
 		uint32_t t_new_capacity;
 		t_new_capacity = (ctxt . byte_count + p_amount + 4096) & ~4095;
-		if (!MCMemoryResizeArray(t_new_capacity, ctxt . bytes, ctxt . byte_capacity))
+		if (!OXTMemoryResizeArray(t_new_capacity, ctxt . bytes, ctxt . byte_capacity))
 			return false;
 	}
 	
@@ -1475,7 +1475,7 @@ static void import_html_append_unicode_char(import_html_t& ctxt, uint32_t p_code
 	if (p_codepoint < 65536)
 	{
 		char_t t_native_char;
-		if (MCUnicodeMapToNative(&t_unicode_char, 1, t_native_char))
+		if (OXTUnicodeMapToNative(&t_unicode_char, 1, t_native_char))
 		{
 			import_html_append_native_chars(ctxt, (const char *)&t_native_char, 1);
 			return;
@@ -1508,7 +1508,7 @@ static void import_html_append_unicode_char(import_html_t& ctxt, uint32_t p_code
 	ctxt . byte_count += 2;
 }
 
-static void import_html_append_stringref(import_html_t& ctxt, MCStringRef p_chars)
+static void import_html_append_stringref(import_html_t& ctxt, OXTStringRef p_chars)
 {
 	// If the text is currently native (and there is some) or if the styling has changed
 	// then flush.
@@ -1517,15 +1517,15 @@ static void import_html_append_stringref(import_html_t& ctxt, MCStringRef p_char
 		import_html_flush_chars(ctxt);
 	
 	// Make sure there's enough room in the buffer.
-	if (!import_html_ensure_bytes(ctxt, sizeof(unichar_t) * MCStringGetLength(p_chars)))
+	if (!import_html_ensure_bytes(ctxt, sizeof(unichar_t) * OXTStringGetLength(p_chars)))
 		return;
 	
 	// Append the text to the buffer.
 	ctxt . is_unicode = true;
-	MCStringGetChars(p_chars,
-					 MCRangeMake(0, MCStringGetLength(p_chars)),
+	OXTStringGetChars(p_chars,
+					 OXTRangeMake(0, OXTStringGetLength(p_chars)),
 					 (unichar_t *)(ctxt.bytes + ctxt.byte_count));
-	ctxt.byte_count += sizeof(unichar_t) * MCStringGetLength(p_chars);
+	ctxt.byte_count += sizeof(unichar_t) * OXTStringGetLength(p_chars);
 }
 
 static void import_html_append_utf8_chars(import_html_t& ctxt, const char *p_chars, uint32_t p_char_count)
@@ -1552,14 +1552,14 @@ static void import_html_append_utf8_chars(import_html_t& ctxt, const char *p_cha
 		if (t_next_ptr - p_chars > 0)
 		{
             // Convert UTF8 to UTF16.
-            MCAutoStringRef t_string;
-            /* UNCHECKED */ MCStringCreateWithBytes((const byte_t*)p_chars, t_next_ptr - p_chars, kMCStringEncodingUTF8, false, &t_string);
+            OXTAutoStringRef t_string;
+            /* UNCHECKED */ OXTStringCreateWithBytes((const byte_t*)p_chars, t_next_ptr - p_chars, kOXTStringEncodingUTF8, false, &t_string);
 			
 			// Append the chars one by one.
 			const unichar_t *t_unicode_chars;
 			uindex_t t_unicode_char_count;
-			t_unicode_chars = MCStringGetCharPtr(*t_string);
-			t_unicode_char_count = MCStringGetLength(*t_string);
+			t_unicode_chars = OXTStringGetCharPtr(*t_string);
+			t_unicode_char_count = OXTStringGetLength(*t_string);
 			for(uindex_t i = 0; i < t_unicode_char_count; i++)
 				import_html_append_unicode_char(ctxt, t_unicode_chars[i]);
 		}
@@ -1568,13 +1568,13 @@ static void import_html_append_utf8_chars(import_html_t& ctxt, const char *p_cha
 	}
 }
 
-static void import_html_push_tag(import_html_t& ctxt, import_html_tag_type_t p_tag, MCFieldCharacterStyle& p_style)
+static void import_html_push_tag(import_html_t& ctxt, import_html_tag_type_t p_tag, OXTFieldCharacterStyle& p_style)
 {
     // MW-2014-08-26: [[ Bug 13256 ]] 'styles' has an implicit bottom element, so we need to ensure
     //   capacity is at least 1 greater than index.
 	// Ensure there is room in the stack for a new entry.
 	if (ctxt . style_index + 2 > ctxt . style_capacity)
-		if (!MCMemoryResizeArray(ctxt . style_capacity * 2, ctxt . styles, ctxt . style_capacity))
+		if (!OXTMemoryResizeArray(ctxt . style_capacity * 2, ctxt . styles, ctxt . style_capacity))
 			return;
 			
 	// Push the tag at the top of the stack.
@@ -1646,7 +1646,7 @@ static void import_html_break(import_html_t& ctxt, bool p_keep_block_tag)
 	ctxt . need_paragraph = true;
 }
 
-static void import_html_add_textstyle_to_style(MCFieldCharacterStyle& x_style, uint32_t p_text_style)
+static void import_html_add_textstyle_to_style(OXTFieldCharacterStyle& x_style, uint32_t p_text_style)
 {
 	if (!x_style . has_text_style)
 	{
@@ -1669,7 +1669,7 @@ static void import_html_add_textstyle_to_style(MCFieldCharacterStyle& x_style, u
 static void import_html_change_style(import_html_t& ctxt, const import_html_tag_t& p_tag)
 {
 	// Copy the most recent style.
-	MCFieldCharacterStyle t_style;
+	OXTFieldCharacterStyle t_style;
 	import_html_copy_style(ctxt . styles[ctxt . style_index] . style, t_style);
 	
 	// Now apply the effect of the tag.
@@ -1678,7 +1678,7 @@ static void import_html_change_style(import_html_t& ctxt, const import_html_tag_
 		case kImportHtmlTagAnchor:
 		{
 			bool t_is_link;
-			MCStringRef t_linktext;
+			OXTStringRef t_linktext;
 			t_linktext = nil;
 			t_is_link = false;
 			for(uint32_t i = 0; i < p_tag . attr_count; i++)
@@ -1686,7 +1686,7 @@ static void import_html_change_style(import_html_t& ctxt, const import_html_tag_
 				// MW-2012-03-16: [[ Bug ]] LinkText without link style is encoded with a 'name' attr.
 				if (p_tag . attrs[i] . value != nil && (p_tag . attrs[i] . type == kImportHtmlAttrName || p_tag . attrs[i] . type == kImportHtmlAttrHref))
 				{
-					MCValueAssign(t_linktext, p_tag.attrs[i].value);
+					OXTValueAssign(t_linktext, p_tag.attrs[i].value);
 					t_is_link = p_tag . attrs[i] . type == kImportHtmlAttrHref;
 				}
 			}
@@ -1705,7 +1705,7 @@ static void import_html_change_style(import_html_t& ctxt, const import_html_tag_
 		break;
 		case kImportHtmlTagImage:
 		{
-			MCStringRef t_src;
+			OXTStringRef t_src;
 			t_src = nil;
 			for(uint32_t i = 0; i < p_tag . attr_count; i++)
 				if (p_tag . attrs[i] . type == kImportHtmlAttrSrc)
@@ -1714,7 +1714,7 @@ static void import_html_change_style(import_html_t& ctxt, const import_html_tag_
 					// Nil-check before passing it to strlen
 					if (p_tag . attrs[i] . value != nil)
 					{
-						MCValueAssign(t_src, p_tag.attrs[i].value);
+						OXTValueAssign(t_src, p_tag.attrs[i].value);
 					}
 				}
 			
@@ -1736,8 +1736,8 @@ static void import_html_change_style(import_html_t& ctxt, const import_html_tag_
 						{
 							t_style . has_text_font = true;
 							if (t_style . text_font != nil)
-								MCValueRelease(t_style . text_font);
-							MCNameCreate(p_tag . attrs[i] . value, t_style . text_font);
+								OXTValueRelease(t_style . text_font);
+							OXTNameCreate(p_tag . attrs[i] . value, t_style . text_font);
 						}
 						break;
 					case kImportHtmlAttrSize:
@@ -1748,7 +1748,7 @@ static void import_html_change_style(import_html_t& ctxt, const import_html_tag_
 							if (t_size != 0)
 							{
 								unichar_t t_first_char =
-									MCStringGetCharAtIndex(p_tag.attrs[i].value,
+									OXTStringGetCharAtIndex(p_tag.attrs[i].value,
 														   0);
 								if (t_first_char == '+' || t_first_char == '-')
 								{
@@ -1768,21 +1768,21 @@ static void import_html_change_style(import_html_t& ctxt, const import_html_tag_
 						break;
 					case kImportHtmlAttrColor:
 						{
-							MCColor t_color;
-							if (p_tag . attrs[i] . value != nil && MCscreen -> parsecolor(p_tag . attrs[i] . value, t_color, nil))
+							OXTColor t_color;
+							if (p_tag . attrs[i] . value != nil && OXTscreen -> parsecolor(p_tag . attrs[i] . value, t_color, nil))
 							{
 								t_style . has_text_color = true;
-								t_style . text_color = MCColorGetPixel(t_color);
+								t_style . text_color = OXTColorGetPixel(t_color);
 							}
 						}
 						break;
 					case kImportHtmlAttrBgColor:
 						{
-							MCColor t_color;
-							if (p_tag . attrs[i] . value != nil && MCscreen -> parsecolor(p_tag . attrs[i] . value, t_color, nil))
+							OXTColor t_color;
+							if (p_tag . attrs[i] . value != nil && OXTscreen -> parsecolor(p_tag . attrs[i] . value, t_color, nil))
 							{
 								t_style . has_background_color = true;
-								t_style . background_color = MCColorGetPixel(t_color);
+								t_style . background_color = OXTColorGetPixel(t_color);
 							}
 						}
 						break;
@@ -1815,12 +1815,12 @@ static void import_html_change_style(import_html_t& ctxt, const import_html_tag_
 		// MW-2012-08-31: [[ Bug 10343 ]] Implement support for importing 'span' tags.
 		case kImportHtmlTagSpan:
 		{
-			MCStringRef t_metadata;
+			OXTStringRef t_metadata;
 			t_metadata = nil;
 			for(uint32_t i = 0; i < p_tag . attr_count; i++)
 				if (p_tag . attrs[i] . value != nil && p_tag . attrs[i] . type == kImportHtmlAttrMetadata)
 				{
-					MCValueAssign(t_metadata,
+					OXTValueAssign(t_metadata,
 								  p_tag.attrs[i].value);
 				}
 			
@@ -1869,14 +1869,14 @@ static void import_html_change_style(import_html_t& ctxt, const import_html_tag_
 	import_html_free_style(t_style);
 }
 
-static void import_html_parse_paragraph_attrs(import_html_tag_t& p_tag, MCFieldParagraphStyle& r_style)
+static void import_html_parse_paragraph_attrs(import_html_tag_t& p_tag, OXTFieldParagraphStyle& r_style)
 {
 	for(uint32_t i = 0; i < p_tag . attr_count; i++)
 	{
-		MCStringRef t_value = p_tag.attrs[i].value;
+		OXTStringRef t_value = p_tag.attrs[i].value;
 		if (t_value == nil)
 		{
-			t_value = kMCEmptyString;
+			t_value = kOXTEmptyString;
 		}
 			
 		switch(p_tag . attrs[i] . type)
@@ -1884,14 +1884,14 @@ static void import_html_parse_paragraph_attrs(import_html_tag_t& p_tag, MCFieldP
 			case kImportHtmlAttrMetadata:
 				if (r_style . has_metadata)
 				{
-                    MCValueRelease(r_style . metadata);
+                    OXTValueRelease(r_style . metadata);
 					r_style . metadata = nil;
 					r_style . has_metadata = false;
 				}
 
-				if (!MCStringIsEmpty(t_value))
+				if (!OXTStringIsEmpty(t_value))
 				{
-                    /* UNCHECKED */ MCValueInter(t_value, r_style . metadata);
+                    /* UNCHECKED */ OXTValueInter(t_value, r_style . metadata);
 					r_style . has_metadata = true;
 				}
 				break;
@@ -1899,9 +1899,9 @@ static void import_html_parse_paragraph_attrs(import_html_tag_t& p_tag, MCFieldP
 				// MW-2012-05-01: [[ Bug 10183 ]] Crash and oddness when 'align' attribute is present
 				//   due to using i rather than j (oops!).
 				for(uint32_t j = 0; j < 4; j++)
-					if (MCStringIsEqualToCString(t_value,
-												 MCtextalignstrings[j],
-												 kMCStringOptionCompareCaseless))
+					if (OXTStringIsEqualToCString(t_value,
+												 OXTtextalignstrings[j],
+												 kOXTStringOptionCompareCaseless))
 					{
 						r_style . has_text_align = true;
 						r_style . text_align = j;
@@ -1935,15 +1935,15 @@ static void import_html_parse_paragraph_attrs(import_html_tag_t& p_tag, MCFieldP
 			case kImportHtmlAttrTabStops:
             {
 				// OXT-Beyond: parsetabstops makes the tab stops with
-				//   MCMemoryResizeArray, so they are freed with
-				//   MCMemoryDeleteArray, not delete.
+				//   OXTMemoryResizeArray, so they are freed with
+				//   OXTMemoryDeleteArray, not delete.
 				if (r_style . has_tabs)
 				{
-					MCMemoryDeleteArray(r_style . tabs);
+					OXTMemoryDeleteArray(r_style . tabs);
 					r_style . tabs = nil;
 					r_style . has_tabs = false;
 				}
-				if (MCField::parsetabstops(P_TAB_STOPS, t_value, r_style . tabs, r_style . tab_count))
+				if (OXTField::parsetabstops(P_TAB_STOPS, t_value, r_style . tabs, r_style . tab_count))
                 {
 					r_style . has_tabs = true;
                 }
@@ -1953,11 +1953,11 @@ static void import_html_parse_paragraph_attrs(import_html_tag_t& p_tag, MCFieldP
 			{
 				if (r_style . has_tab_alignments)
 				{
-					MCMemoryDeallocate(r_style . tab_alignments);
+					OXTMemoryDeallocate(r_style . tab_alignments);
 					r_style . tab_alignments = nil;
 					r_style . tab_alignment_count = 0;
 				}
-				if (MCField::parsetabalignments(t_value, r_style . tab_alignments, r_style . tab_alignment_count))
+				if (OXTField::parsetabalignments(t_value, r_style . tab_alignments, r_style . tab_alignment_count))
 				{
 					r_style . has_tab_alignments = true;
 				}
@@ -1965,11 +1965,11 @@ static void import_html_parse_paragraph_attrs(import_html_tag_t& p_tag, MCFieldP
 			break;
 			case kImportHtmlAttrBgColor:
             {
-				MCColor t_color;
-				if (MCscreen -> parsecolor(t_value, t_color, nil))
+				OXTColor t_color;
+				if (OXTscreen -> parsecolor(t_value, t_color, nil))
 				{
 					r_style . has_background_color = true;
-					r_style . background_color = MCColorGetPixel(t_color);
+					r_style . background_color = OXTColorGetPixel(t_color);
 				}
             }
 			break;
@@ -1980,11 +1980,11 @@ static void import_html_parse_paragraph_attrs(import_html_tag_t& p_tag, MCFieldP
 			break;
 			case kImportHtmlAttrBorderColor:
             {
-				MCColor t_color;
-				if (MCscreen -> parsecolor(t_value, t_color, nil))
+				OXTColor t_color;
+				if (OXTscreen -> parsecolor(t_value, t_color, nil))
 				{
 					r_style . has_border_color = true;
-					r_style . border_color = MCColorGetPixel(t_color);
+					r_style . border_color = OXTColorGetPixel(t_color);
 				}
             }
 			break;
@@ -2016,42 +2016,42 @@ static void import_html_parse_paragraph_attrs(import_html_tag_t& p_tag, MCFieldP
 	}
 }
 
-MCParagraph *MCField::importhtmltext(MCValueRef p_text, bool p_is_decoded)
+OXTParagraph *OXTField::importhtmltext(OXTValueRef p_text, bool p_is_decoded)
 {
-    MCAutoMallocPointer<char> t_data;
-    MCAutoStringRefAsCString t_native_string;
+    OXTAutoMallocPointer<char> t_data;
+    OXTAutoStringRefAsCString t_native_string;
     const char *t_ptr, *t_limit;
     bool t_is_unicode_string;
     t_is_unicode_string = false;
     
     
-    MCValueTypeCode t_code = MCValueGetTypeCode(p_text);
+    OXTValueTypeCode t_code = OXTValueGetTypeCode(p_text);
     
-    if (t_code == kMCValueTypeCodeString || t_code == kMCValueTypeCodeName)
+    if (t_code == kOXTValueTypeCodeString || t_code == kOXTValueTypeCodeName)
     {
-        if (t_code == kMCValueTypeCodeName)
-            p_text = MCNameGetString((MCNameRef)p_text);
+        if (t_code == kOXTValueTypeCodeName)
+            p_text = OXTNameGetString((OXTNameRef)p_text);
         
-        if (!MCStringIsNative((MCStringRef)p_text))
+        if (!OXTStringIsNative((OXTStringRef)p_text))
         {
             t_is_unicode_string = true;
             uindex_t t_length;
-            /* UNCHECKED */ MCStringConvertToUTF8((MCStringRef)p_text, &t_data, t_length);
+            /* UNCHECKED */ OXTStringConvertToUTF8((OXTStringRef)p_text, &t_data, t_length);
             t_ptr = *t_data;
             t_limit = t_ptr + t_length;
             
         }
         else
         {
-            t_native_string . Lock((MCStringRef)p_text);
+            t_native_string . Lock((OXTStringRef)p_text);
             t_ptr = *t_native_string;
-            t_limit = t_ptr + MCStringGetLength((MCStringRef)p_text);
+            t_limit = t_ptr + OXTStringGetLength((OXTStringRef)p_text);
         }
     }
-    else if (t_code == kMCValueTypeCodeData)
+    else if (t_code == kOXTValueTypeCodeData)
     {
-        t_ptr = (const char *)MCDataGetBytePtr((MCDataRef)p_text);
-        t_limit = t_ptr + MCDataGetLength((MCDataRef)p_text);
+        t_ptr = (const char *)OXTDataGetBytePtr((OXTDataRef)p_text);
+        t_limit = t_ptr + OXTDataGetLength((OXTDataRef)p_text);
     }
     else
     {
@@ -2063,10 +2063,10 @@ MCParagraph *MCField::importhtmltext(MCValueRef p_text, bool p_is_decoded)
 	memset(&ctxt, 0, sizeof(import_html_t));
 	ctxt . field = this;
 	ctxt . need_paragraph = true;
-	MCMemoryResizeArray(16, ctxt . styles, ctxt . style_capacity);
+	OXTMemoryResizeArray(16, ctxt . styles, ctxt . style_capacity);
 	
-	MCFieldCharacterStyle t_char_style;
-	memset(&t_char_style, 0, sizeof(MCFieldCharacterStyle));
+	OXTFieldCharacterStyle t_char_style;
+	memset(&t_char_style, 0, sizeof(OXTFieldCharacterStyle));
 	import_html_push_tag(ctxt, kImportHtmlTagNone, t_char_style);
 	
     if (t_is_unicode_string)
@@ -2126,15 +2126,15 @@ MCParagraph *MCField::importhtmltext(MCValueRef p_text, bool p_is_decoded)
                             import_html_break(ctxt, true);
                             
                             uint32_t t_style, t_start;
-                            t_style = t_tag . type == kImportHtmlTagUl ? kMCParagraphListStyleDisc : kMCParagraphListStyleNumeric;
+                            t_style = t_tag . type == kImportHtmlTagUl ? kOXTParagraphListStyleDisc : kOXTParagraphListStyleNumeric;
                             t_start = 0;
                             for(uint32_t i = 0; i < t_tag . attr_count; i++)
                                 if (t_tag . attrs[i] . type == kImportHtmlAttrType)
                                 {
                                     for(uint32_t j = 0; s_export_html_list_types[j] != nil; j++)
-                                        if (MCStringIsEqualToCString(t_tag . attrs[i] . value,
+                                        if (OXTStringIsEqualToCString(t_tag . attrs[i] . value,
 																	 s_export_html_list_types[j],
-																	 kMCStringOptionCompareCaseless))
+																	 kOXTStringOptionCompareCaseless))
                                         {
                                             t_style = j;
                                             break;
@@ -2157,9 +2157,9 @@ MCParagraph *MCField::importhtmltext(MCValueRef p_text, bool p_is_decoded)
                             t_is_utf8 = false;
                             for(uint32_t i = 0; i < t_tag . attr_count; i++)
                                 if (t_tag . attrs[i] . type == kImportHtmlAttrContent || t_tag . attrs[i] . type == kImportHtmlAttrCharset)
-                                    if (MCStringContainsCString(t_tag . attrs[i] . value,
+                                    if (OXTStringContainsCString(t_tag . attrs[i] . value,
 																"utf-8",
-																kMCStringOptionCompareCaseless))
+																kOXTStringOptionCompareCaseless))
                                     {
                                         t_is_utf8 = true;
                                         break;
@@ -2201,17 +2201,17 @@ MCParagraph *MCField::importhtmltext(MCValueRef p_text, bool p_is_decoded)
                             //   list depth, or are inside an li tag.
                             if (ctxt . list_depth == 0 || ctxt . list_in_li)
                             {
-                                MCFieldParagraphStyle t_style;
-                                memset(&t_style, 0, sizeof(MCFieldParagraphStyle));
+                                OXTFieldParagraphStyle t_style;
+                                memset(&t_style, 0, sizeof(OXTFieldParagraphStyle));
                                 import_html_parse_paragraph_attrs(t_tag, t_style);
                                 import_html_begin(ctxt, &t_style);
                                 // OXT-Beyond: both are C heap memory
                                 //   (parsetabstops, parsetabalignments), so
-                                //   they are freed with MCMemoryDeleteArray,
+                                //   they are freed with OXTMemoryDeleteArray,
                                 //   not delete.
-                                MCMemoryDeleteArray(t_style . tabs);
-                                MCMemoryDeleteArray(t_style . tab_alignments);
-                                MCValueRelease(t_style . metadata);
+                                OXTMemoryDeleteArray(t_style . tabs);
+                                OXTMemoryDeleteArray(t_style . tab_alignments);
+                                OXTValueRelease(t_style . metadata);
                             }
                         }
                         break;
@@ -2232,11 +2232,11 @@ MCParagraph *MCField::importhtmltext(MCValueRef p_text, bool p_is_decoded)
                             import_html_begin(ctxt, nil);
                             
                             // Get the new paragraph.
-                            MCParagraph *t_new_paragraph;
+                            OXTParagraph *t_new_paragraph;
                             t_new_paragraph = ctxt . paragraphs -> prev();
                             
                             // Get the previous paragraph.
-                            MCParagraph *t_prev_paragraph;
+                            OXTParagraph *t_prev_paragraph;
                             t_prev_paragraph = t_new_paragraph -> prev();
                             
                             // If we aren't the first paragraph, then copy the attrs.
@@ -2246,8 +2246,8 @@ MCParagraph *MCField::importhtmltext(MCValueRef p_text, bool p_is_decoded)
                                 
                                 // If the prev paragraph had a listStyle, then set this one
                                 // to skip.
-                                if (t_prev_paragraph -> getliststyle() != kMCParagraphListStyleNone)
-                                    t_new_paragraph -> setliststyle(kMCParagraphListStyleSkip);
+                                if (t_prev_paragraph -> getliststyle() != kOXTParagraphListStyleNone)
+                                    t_new_paragraph -> setliststyle(kOXTParagraphListStyleSkip);
                                 
                                 // Make sure the list index of the new paragraph is unset.
                                 t_new_paragraph -> setlistindex(0);
@@ -2271,7 +2271,7 @@ MCParagraph *MCField::importhtmltext(MCValueRef p_text, bool p_is_decoded)
                         {
                             import_html_begin(ctxt, nil);
                             
-                            MCFieldCharacterStyle t_tag_style;
+                            OXTFieldCharacterStyle t_tag_style;
                             t_tag_style = ctxt . styles[ctxt . style_index] . style;
                             
                             uint32_t t_font_size, t_font_style;
@@ -2330,7 +2330,7 @@ MCParagraph *MCField::importhtmltext(MCValueRef p_text, bool p_is_decoded)
                         {
                             import_html_change_style(ctxt, t_tag);
 							
-							MCStringRef t_chars = nil;
+							OXTStringRef t_chars = nil;
                             for(uint32_t i = 0; i < t_tag . attr_count; i++)
                                 if (t_tag . attrs[i] . type == kImportHtmlAttrChar)
                                     t_chars = t_tag . attrs[i] . value;
@@ -2444,8 +2444,8 @@ MCParagraph *MCField::importhtmltext(MCValueRef p_text, bool p_is_decoded)
 	
 	import_html_free_style(ctxt . last_used_style);
     
-	MCMemoryDeleteArray(ctxt . bytes);
-	MCMemoryDeleteArray(ctxt . styles);
+	OXTMemoryDeleteArray(ctxt . bytes);
+	OXTMemoryDeleteArray(ctxt . styles);
     
 	// MW-2012-03-09: [[ Bug ]] Make sure we always return at least an empty
 	//   paragraph - in particular if the input string was empty.

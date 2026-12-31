@@ -45,21 +45,21 @@ extern void IreviamDebuggerDisconnect(void);
 extern bool IreviamDebuggerUpdate(uint32_t p_until);
 extern bool IreviamDebuggerRun(const char *p_reason, const char *p_file, uint32_t line, uint32_t pos);
 
-extern void MCVariableViewEnter(MCExecContext &ctxt);
-extern void MCVariableViewLeave(void);
+extern void OXTVariableViewEnter(OXTExecContext &ctxt);
+extern void OXTVariableViewLeave(void);
 
 ////////
 
-enum MCDebugActionTag
+enum OXTDebugActionTag
 {
-	kMCDebugActionNone,
-	kMCDebugActionPause,
-	kMCDebugActionContinue,
-	kMCDebugActionStop,
-	kMCDebugActionStepInto,
-	kMCDebugActionStepOver,
-	kMCDebugActionStepOut,
-	kMCDebugActionBreak
+	kOXTDebugActionNone,
+	kOXTDebugActionPause,
+	kOXTDebugActionContinue,
+	kOXTDebugActionStop,
+	kOXTDebugActionStepInto,
+	kOXTDebugActionStepOver,
+	kOXTDebugActionStepOut,
+	kOXTDebugActionBreak
 };
 
 static bool s_debugging = false;
@@ -68,7 +68,7 @@ static bool s_debugging = false;
 static uint32_t s_interrupts = 0;
 #endif
 
-static MCDebugActionTag s_action = kMCDebugActionNone;
+static OXTDebugActionTag s_action = kOXTDebugActionNone;
 static uint32_t s_current_context = 0;
 
 
@@ -77,13 +77,13 @@ static uint32_t s_current_context = 0;
 //  BREAKPOINT TABLE
 //
 
-struct MCServerBreakpoint
+struct OXTServerBreakpoint
 {
 	uint4 file;
 	uint4 row;
 };
 
-static MCServerBreakpoint *s_breakpoints = NULL;
+static OXTServerBreakpoint *s_breakpoints = NULL;
 static uint4 s_breakpoint_count = 0;
 
 // Search for the given breakpoint, returning either its entry, or
@@ -122,15 +122,15 @@ static uint4 BreakpointsSearch(uint4 p_file, uint4 p_row)
 //  UTILITIES
 //
 
-static bool GetFileForContext(MCExecContext &ctxt, MCStringRef &r_file)
+static bool GetFileForContext(OXTExecContext &ctxt, OXTStringRef &r_file)
 {
-    MCAutoStringRef t_file;
-    if (MCServerGetScript() -> GetFileForContext(ctxt, &t_file))
+    OXTAutoStringRef t_file;
+    if (OXTServerGetScript() -> GetFileForContext(ctxt, &t_file))
     {
-        if (!MCStringBeginsWith(*t_file, cgi_get_document_root(), kMCStringOptionCompareExact))
-            return MCStringCopy(*t_file, r_file);
+        if (!OXTStringBeginsWith(*t_file, cgi_get_document_root(), kOXTStringOptionCompareExact))
+            return OXTStringCopy(*t_file, r_file);
 	
-        return MCStringCopySubstring(*t_file, MCRangeMake(MCStringGetLength(cgi_get_document_root()), UINDEX_MAX), r_file);
+        return OXTStringCopySubstring(*t_file, OXTRangeMake(OXTStringGetLength(cgi_get_document_root()), UINDEX_MAX), r_file);
     }
 
     return false;
@@ -141,21 +141,21 @@ static bool GetFileForContext(MCExecContext &ctxt, MCStringRef &r_file)
 //  INTERFACE TO ENGINE
 //
 
-bool MCServerDebugConnect(MCStringRef p_site, MCStringRef p_url)
+bool OXTServerDebugConnect(OXTStringRef p_site, OXTStringRef p_url)
 {
 #ifdef _IREVIAM
-	s_debugging = IreviamDebuggerConnect(MCStringGetCString(p_site), MCStringGetCString(p_url));
+	s_debugging = IreviamDebuggerConnect(OXTStringGetCString(p_site), OXTStringGetCString(p_url));
 	if (s_debugging)
 	{
-		MCS_set_errormode(kMCSErrorModeDebugger);
-		MCDebugger::SetIsStepping(true);
+		OXTS_set_errormode(kOXTSErrorModeDebugger);
+		OXTDebugger::SetIsStepping(true);
 	}
 #endif
 	
 	return s_debugging;
 }
 
-void MCServerDebugDisconnect(void)
+void OXTServerDebugDisconnect(void)
 {
 #ifdef _IREVIAM
 	if (s_debugging)
@@ -163,7 +163,7 @@ void MCServerDebugDisconnect(void)
 #endif
 }
 
-void MCServerDebugInterrupt(void)
+void OXTServerDebugInterrupt(void)
 {
 #ifdef _IREVIAM
 	if (!s_debugging)
@@ -176,7 +176,7 @@ void MCServerDebugInterrupt(void)
 #endif
 }
 
-void MCServerDebugTrace(MCExecContext &ctxt, uint2 p_row, uint2 p_col)
+void OXTServerDebugTrace(OXTExecContext &ctxt, uint2 p_row, uint2 p_col)
 {
 #ifdef _IREVIAM
 	if (!s_debugging)
@@ -188,21 +188,21 @@ void MCServerDebugTrace(MCExecContext &ctxt, uint2 p_row, uint2 p_col)
 	// Check that we are still debugging, if not terminate
 	if (!s_debugging)
 	{
-		s_action = kMCDebugActionNone;
-		MCExitToTop::SetAsked(true);
-		MCDebugger::SetIsStepping(false);
+		s_action = kOXTDebugActionNone;
+		OXTExitToTop::SetAsked(true);
+		OXTDebugger::SetIsStepping(false);
 		return;
 	}
 		
 	// Check that we are in something we can debug
 	uint4 t_file_index;
-	t_file_index = MCServerGetScript() -> GetFileIndexForContext(ep);
+	t_file_index = OXTServerGetScript() -> GetFileIndexForContext(ep);
 	if (t_file_index == 0)
 		return;
 	
 	// If there is no action, or we are stepping over or out, check breakpoint
 	// list. (The other cases all run the debugger regardless).
-	if (s_action == kMCDebugActionNone || s_action == kMCDebugActionStepOver || s_action == kMCDebugActionStepOut)
+	if (s_action == kOXTDebugActionNone || s_action == kOXTDebugActionStepOver || s_action == kOXTDebugActionStepOut)
 	{
 		// Look for a matching entry
 		uint4 t_index;
@@ -211,88 +211,88 @@ void MCServerDebugTrace(MCExecContext &ctxt, uint2 p_row, uint2 p_col)
 		// If the returned index *is* what we are looking for, change the action to 'break'
 		if (t_index < s_breakpoint_count &&
 			s_breakpoints[t_index] . file == t_file_index && s_breakpoints[t_index] . row == p_row)
-			s_action = kMCDebugActionBreak;
+			s_action = kOXTDebugActionBreak;
 	}
 	
 	// Do the appropriate thing based on the current action.
 	switch(s_action)
 	{
-		case kMCDebugActionNone:
+		case kOXTDebugActionNone:
 			// Nothing to check for, so just carry on with execution
 			break;
 			
-		case kMCDebugActionPause:
+		case kOXTDebugActionPause:
 			// Make sure the debug action is none.
-			s_action = kMCDebugActionNone;
+			s_action = kOXTDebugActionNone;
 			
 			// We are pausing, so run the debugger
-			MCS_flush(IO_stdout);
+			OXTS_flush(IO_stdout);
 			
-			MCVariableViewEnter(ctxt);
+			OXTVariableViewEnter(ctxt);
 			s_debugging = IreviamDebuggerRun("pause", GetFileForContext(ctxt), p_row, p_col);
-			MCVariableViewLeave();
+			OXTVariableViewLeave();
 			break;
 			
-		case kMCDebugActionStepInto:
+		case kOXTDebugActionStepInto:
 			// Stepping into is easy - we just pause!
-			s_action = kMCDebugActionNone;
-			MCS_flush(IO_stdout);
+			s_action = kOXTDebugActionNone;
+			OXTS_flush(IO_stdout);
 			
-			MCVariableViewEnter(ctxt);
+			OXTVariableViewEnter(ctxt);
 			s_debugging = IreviamDebuggerRun("step", GetFileForContext(ctxt), p_row, p_col);
-			MCVariableViewLeave();
+			OXTVariableViewLeave();
 			break;
 			
-		case kMCDebugActionStepOver:
+		case kOXTDebugActionStepOver:
 			// For stepping over, we run until we reach the same context again.
-			if (MCScriptContexts::GetCount() == s_current_context)
+			if (OXTScriptContexts::GetCount() == s_current_context)
 			{
-				s_action = kMCDebugActionNone;
-				MCS_flush(IO_stdout);
+				s_action = kOXTDebugActionNone;
+				OXTS_flush(IO_stdout);
 
-				MCVariableViewEnter(ctxt);
+				OXTVariableViewEnter(ctxt);
 				s_debugging = IreviamDebuggerRun("step", GetFileForContext(ctxt), p_row, p_col);
-				MCVariableViewLeave();
+				OXTVariableViewLeave();
 			}
 			break;
 			
-		case kMCDebugActionStepOut:
+		case kOXTDebugActionStepOut:
 			// For stepping out, we run until we are an earlier context
-			if (MCScriptContexts::GetCount() < s_current_context)
+			if (OXTScriptContexts::GetCount() < s_current_context)
 			{
-				s_action = kMCDebugActionNone;
-				MCS_flush(IO_stdout);
+				s_action = kOXTDebugActionNone;
+				OXTS_flush(IO_stdout);
 				
-				MCVariableViewEnter(ctxt);
+				OXTVariableViewEnter(ctxt);
 				s_debugging = IreviamDebuggerRun("step", GetFileForContext(ctxt), p_row, p_col);
-				MCVariableViewLeave();
+				OXTVariableViewLeave();
 			}
 			break;
 			
-		case kMCDebugActionBreak:
+		case kOXTDebugActionBreak:
 			// We hit an implicit breakpoint
-			s_action = kMCDebugActionNone;
-			MCS_flush(IO_stdout);
+			s_action = kOXTDebugActionNone;
+			OXTS_flush(IO_stdout);
 			
-			MCVariableViewEnter(&ep);
+			OXTVariableViewEnter(&ep);
 			s_debugging = IreviamDebuggerRun("break", GetFileForContext(ctxt), p_row, p_col);
-			MCVariableViewLeave();
+			OXTVariableViewLeave();
 			break;
 	}
 	
 	// Now handle 'stop' - we do this here, because any of the non-trivial
 	// other actions could result in a stop request.
 	// Note we also terminate if debugging stops.
-	if (s_action == kMCDebugActionStop && s_debugging || !s_debugging)
+	if (s_action == kOXTDebugActionStop && s_debugging || !s_debugging)
 	{
-		s_action = kMCDebugActionNone;
-		MCDebugger::SetIsStepping(false);
-		MCExitToTop::SetAsked(true);
+		s_action = kOXTDebugActionNone;
+		OXTDebugger::SetIsStepping(false);
+		OXTExitToTop::SetAsked(true);
 	}
 #endif
 }
 
-void MCServerDebugBreak(MCExecContext &ctxt, uint2 p_row, uint2 p_col)
+void OXTServerDebugBreak(OXTExecContext &ctxt, uint2 p_row, uint2 p_col)
 {
 #ifdef _IREVIAM
 	if (!s_debugging)
@@ -305,27 +305,27 @@ void MCServerDebugBreak(MCExecContext &ctxt, uint2 p_row, uint2 p_col)
 		return;
 
 	// Reset the debug action to none.
-	s_action = kMCDebugActionNone;
+	s_action = kOXTDebugActionNone;
 	
 	// Run the debugger with due to a 'break'
-	MCS_flush(IO_stdout);
+	OXTS_flush(IO_stdout);
 	
-	MCVariableViewEnter(ctxt);
+	OXTVariableViewEnter(ctxt);
 	s_debugging = IreviamDebuggerRun("break", t_file, p_row, p_col);
-	MCVariableViewLeave();
+	OXTVariableViewLeave();
 
 	// Check for stop
 	// Note we also terminate if debugging stops.
-	if (s_action == kMCDebugActionStop && s_debugging || !s_debugging)
+	if (s_action == kOXTDebugActionStop && s_debugging || !s_debugging)
 	{
-		s_action = kMCDebugActionNone;
-		MCDebugger::SetIsStepping(false);
-		MCExitToTop::SetAsked(true);
+		s_action = kOXTDebugActionNone;
+		OXTDebugger::SetIsStepping(false);
+		OXTExitToTop::SetAsked(true);
 	}
 #endif
 }
 
-void MCServerDebugError(MCExecContext& ctxt, uint2 p_row, uint2 p_col, uint2 p_id)
+void OXTServerDebugError(OXTExecContext& ctxt, uint2 p_row, uint2 p_col, uint2 p_id)
 {
 #ifdef _IREVIAM
 	if (!s_debugging)
@@ -338,20 +338,20 @@ void MCServerDebugError(MCExecContext& ctxt, uint2 p_row, uint2 p_col, uint2 p_i
 		return;
 	
 	// Run the debugger due to an error
-	MCS_flush(IO_stdout);
+	OXTS_flush(IO_stdout);
 	
-	MCVariableViewEnter(ctxt);
+	OXTVariableViewEnter(ctxt);
 	s_debugging = IreviamDebuggerRun("error", t_file, p_row, p_col);
-	MCVariableViewLeave();
+	OXTVariableViewLeave();
 	
 	// Exit all
-	s_action = kMCDebugActionNone;
-	MCDebugger::SetIsStepping(false);
-	MCExitToTop::SetAsked(true);
+	s_action = kOXTDebugActionNone;
+	OXTDebugger::SetIsStepping(false);
+	OXTExitToTop::SetAsked(true);
 #endif
 }
 
-void MCServerDebugVariableChanged(MCExecContext& ctxt, MCNameRef p_name)
+void OXTServerDebugVariableChanged(OXTExecContext& ctxt, OXTNameRef p_name)
 {
 }
 
@@ -360,47 +360,47 @@ void MCServerDebugVariableChanged(MCExecContext& ctxt, MCNameRef p_name)
 //  INTERFACE TO DEBUGGER
 //
 
-typedef bool (*MCServerDebugListVariablesCallback)(void *p_context, uint32_t p_index, uint32_t p_depth, bool p_array, bool p_expanded, const char *p_name, const char *p_value);
+typedef bool (*OXTServerDebugListVariablesCallback)(void *p_context, uint32_t p_index, uint32_t p_depth, bool p_array, bool p_expanded, const char *p_name, const char *p_value);
 
-void MCServerDebugAction(MCStringRef p_action)
+void OXTServerDebugAction(OXTStringRef p_action)
 {
-	if (MCStringIsEqualToCString(p_action, "stop", kMCCompareExact))
-		s_action = kMCDebugActionStop;
-	else if (MCStringIsEqualToCString(p_action, "pause", kMCCompareExact))
-		s_action = kMCDebugActionPause;
-	else if (MCStringIsEqualToCString(p_action, "step over", kMCCompareExact))
+	if (OXTStringIsEqualToCString(p_action, "stop", kOXTCompareExact))
+		s_action = kOXTDebugActionStop;
+	else if (OXTStringIsEqualToCString(p_action, "pause", kOXTCompareExact))
+		s_action = kOXTDebugActionPause;
+	else if (OXTStringIsEqualToCString(p_action, "step over", kOXTCompareExact))
 	{
-		s_action = kMCDebugActionStepOver;
-		s_current_context = MCScriptContexts::GetCount();
+		s_action = kOXTDebugActionStepOver;
+		s_current_context = OXTScriptContexts::GetCount();
 	}
-	else if (MCStringIsEqualToCString(p_action, "step into", kMCCompareExact))
+	else if (OXTStringIsEqualToCString(p_action, "step into", kOXTCompareExact))
 	{
-		s_action = kMCDebugActionStepInto;
-		s_current_context = MCScriptContexts::GetCount();
+		s_action = kOXTDebugActionStepInto;
+		s_current_context = OXTScriptContexts::GetCount();
 	}
-	else if (MCStringIsEqualToCString(p_action, "step out", kMCCompareExact))
+	else if (OXTStringIsEqualToCString(p_action, "step out", kOXTCompareExact))
 	{
-		s_action = kMCDebugActionStepOut;
-		s_current_context = MCScriptContexts::GetCount();
+		s_action = kOXTDebugActionStepOut;
+		s_current_context = OXTScriptContexts::GetCount();
 	}
 }
 
-void MCServerDebugBreakpoint(MCStringRef p_action, MCStringRef p_file, uint32_t p_row, uint32_t p_column)
+void OXTServerDebugBreakpoint(OXTStringRef p_action, OXTStringRef p_file, uint32_t p_row, uint32_t p_column)
 {
 	bool t_add;
-	t_add = MCStringIsEqualToCString(p_action, "add", kMCCompareExact);
+	t_add = OXTStringIsEqualToCString(p_action, "add", kOXTCompareExact);
 	
 	// Construct the absolute file path.
-	MCAutoStringRef t_filename;
+	OXTAutoStringRef t_filename;
     
-	if (MCStringGetNativeCharAtIndex(p_file, 0) != '/')
-        /* UNCHECKED */ MCStringFormat(&t_filename, "%@/%@", cgi_get_document_root(), p_file);
+	if (OXTStringGetNativeCharAtIndex(p_file, 0) != '/')
+        /* UNCHECKED */ OXTStringFormat(&t_filename, "%@/%@", cgi_get_document_root(), p_file);
     else
         /* UNCHECKED */ t_filename = p_file;
 		
 	// Lookup the file's index - creating an entry if we are 'adding' a breakpoint.
 	uint4 t_file;
-	t_file = MCServerGetScript() -> FindFileIndex(*t_filename, t_add);
+	t_file = OXTServerGetScript() -> FindFileIndex(*t_filename, t_add);
 	
 	// If we didn't find an entry there can't be a breakpoint on it so exit.
 	if (t_file == 0)
@@ -432,7 +432,7 @@ void MCServerDebugBreakpoint(MCStringRef p_action, MCStringRef p_file, uint32_t 
 			return;
 		
 		// Otherwise insert it
-		s_breakpoints = static_cast<MCServerBreakpoint *>(realloc(s_breakpoints, sizeof(MCServerBreakpoint) * (s_breakpoint_count + 1)));
+		s_breakpoints = static_cast<OXTServerBreakpoint *>(realloc(s_breakpoints, sizeof(OXTServerBreakpoint) * (s_breakpoint_count + 1)));
 		memmove(s_breakpoints + t_entry + 1, s_breakpoints + t_entry, s_breakpoint_count - t_entry);
 		s_breakpoints[t_entry] . file = t_file;
 		s_breakpoints[t_entry] . row = p_row;
@@ -441,22 +441,22 @@ void MCServerDebugBreakpoint(MCStringRef p_action, MCStringRef p_file, uint32_t 
 	
 }
 
-void MCServerDebugGet(MCStringRef p_property, MCStringRef& r_result)
+void OXTServerDebugGet(OXTStringRef p_property, OXTStringRef& r_result)
 {
-    MCStringRef t_error;
+    OXTStringRef t_error;
 	
-	if (MCStringIsEqualToCString(p_property, "execution error", kMCCompareExact))
-        /* UNCHECKED */ MCeerror -> copyasstringref(t_error);
-	else if (MCStringIsEqualToCString(p_property, "parse error", kMCCompareExact))
-        MCperror -> copyasstringref(t_error);
-    else if (MCStringIsEqualToCString(p_property, "files", kMCCompareExact))
-        t_error = MCValueRetain(kMCEmptyString);
+	if (OXTStringIsEqualToCString(p_property, "execution error", kOXTCompareExact))
+        /* UNCHECKED */ OXTeerror -> copyasstringref(t_error);
+	else if (OXTStringIsEqualToCString(p_property, "parse error", kOXTCompareExact))
+        OXTperror -> copyasstringref(t_error);
+    else if (OXTStringIsEqualToCString(p_property, "files", kOXTCompareExact))
+        t_error = OXTValueRetain(kOXTEmptyString);
 	else
-		t_error = MCValueRetain(kMCEmptyString);
+		t_error = OXTValueRetain(kOXTEmptyString);
 
     r_result = t_error;
 }
 
-void MCServerDebugPut(MCStringRef p_property, MCStringRef p_value)
+void OXTServerDebugPut(OXTStringRef p_property, OXTStringRef p_value)
 {
 }

@@ -316,21 +316,21 @@ class OneNameAndValue(unittest.TestCase):
         self.assertIn('document.querySelector(\'meta[name="%s"]\')' % name, js)
         self.assertIn("meta.getAttribute('content') === '%s'" % value, js)
         self.assertIn('LiveCodeDC._readFieldBackground();', js.split('_initialised = true;', 1)[0])
-        self.assertIn('MCEmscriptenGetFieldsLikeCard: function()', js)
+        self.assertIn('OXTEmscriptenGetFieldsLikeCard: function()', js)
 
     def test_the_theme_draws_it(self):
         theme = read('engine', 'src', 'em-theme.cpp')
-        case = theme.split('case kMCPlatformControlTypeInputField:', 1)[1].split('case kMCPlatformControlTypeOptionMenu:', 1)[0]
+        case = theme.split('case kOXTPlatformControlTypeInputField:', 1)[1].split('case kOXTPlatformControlTypeOptionMenu:', 1)[0]
         # in the light appearance only, fields, lists and combo boxes take
         # the card's grey; otherwise what they had
-        self.assertIn('case kMCPlatformControlTypeList:', case)
-        self.assertIn('case kMCPlatformControlTypeComboBox:', case)
-        self.assertIn('if (!t_dark && MCEmscriptenGetFieldsLikeCard() != 0)\n'
-                      '\t\t\t\treturn em_theme_color(kMCWebThemeFace, r_color);', case)
-        self.assertIn('return em_theme_color(t_dark ? kMCWebThemeDarkFace : kMCWebThemeWindow, r_color);', case)
+        self.assertIn('case kOXTPlatformControlTypeList:', case)
+        self.assertIn('case kOXTPlatformControlTypeComboBox:', case)
+        self.assertIn('if (!t_dark && OXTEmscriptenGetFieldsLikeCard() != 0)\n'
+                      '\t\t\t\treturn em_theme_color(kOXTWebThemeFace, r_color);', case)
+        self.assertIn('return em_theme_color(t_dark ? kOXTWebThemeDarkFace : kOXTWebThemeWindow, r_color);', case)
         # menus keep their white
-        menus = theme.split('case kMCPlatformControlTypeOptionMenu:', 1)[1].split('default:', 1)[0]
-        self.assertNotIn('MCEmscriptenGetFieldsLikeCard', menus)
+        menus = theme.split('case kOXTPlatformControlTypeOptionMenu:', 1)[1].split('default:', 1)[0]
+        self.assertNotIn('OXTEmscriptenGetFieldsLikeCard', menus)
 
     def test_the_pane_sets_it(self):
         _, value = self.meta_parts()
@@ -377,9 +377,9 @@ class TheColours(unittest.TestCase):
         size, field, card = self.parts(web_check.COLORS_AS_BUILT)
         self.assertEqual(size, '200x100')
         self.assertEqual(field, '255,255,255')
-        # (kMCWebThemeFace, 0xF0F0F0)
+        # (kOXTWebThemeFace, 0xF0F0F0)
         self.assertEqual(card, '240,240,240')
-        self.assertIn('#define kMCWebThemeFace             0xF0F0F0', read('engine', 'src', 'em-theme.cpp'))
+        self.assertIn('#define kOXTWebThemeFace             0xF0F0F0', read('engine', 'src', 'em-theme.cpp'))
         size2, field2, card2 = self.parts(web_check.COLORS_FIELDS_LIKE_CARD)
         self.assertEqual((size2, card2), (size, card))
         self.assertEqual(field2, card)
@@ -418,31 +418,31 @@ class TheCheckBoxes(unittest.TestCase):
     def test_dark_is_the_dark_face_with_a_white_tick(self):
         size, plain, ticked, tick = self.parts(web_check.CHECKS_DARK)
         self.assertEqual(size, '200x100')
-        # (kMCWebThemeDarkFace, 0x202020), the dark card's colour too
+        # (kOXTWebThemeDarkFace, 0x202020), the dark card's colour too
         self.assertEqual(plain, '32,32,32')
         self.assertEqual(ticked, '32,32,32')
         self.assertEqual(tick, '255,255,255')
-        self.assertIn('#define kMCWebThemeDarkFace         0x202020', read('engine', 'src', 'em-theme.cpp'))
+        self.assertIn('#define kOXTWebThemeDarkFace         0x202020', read('engine', 'src', 'em-theme.cpp'))
 
     def test_the_theme_gives_the_box_its_colour(self):
         theme = read('engine', 'src', 'em-theme.cpp')
-        helper = theme.split('MCEmscriptenThemeGetCheckBoxColor(bool p_pressed, MCColor& r_color)\n{', 1)[1]
+        helper = theme.split('OXTEmscriptenThemeGetCheckBoxColor(bool p_pressed, OXTColor& r_color)\n{', 1)[1]
         helper = helper.split('\n}', 1)[0]
         # only in the dark appearance; the light one keeps its white box
         self.assertIn('if (!em_theme_is_dark())\n\t\treturn false;', helper)
-        self.assertIn('p_pressed ? kMCWebThemeDarkHilightEdge : kMCWebThemeDarkFace', helper)
+        self.assertIn('p_pressed ? kOXTWebThemeDarkHilightEdge : kOXTWebThemeDarkFace', helper)
 
     def test_the_box_takes_it(self):
         draw = read('engine', 'src', 'buttondraw.cpp')
-        check = draw.split('void MCButton::drawcheck(', 1)[1].split('\nvoid MCButton::drawradio(', 1)[0]
+        check = draw.split('void OXTButton::drawcheck(', 1)[1].split('\nvoid OXTButton::drawradio(', 1)[0]
         win95 = check.split('case LF_WIN95:', 1)[1]
         # a box with no colour of its own asks the web theme first, and is
         # white (grey while pressed) only when the theme has none for it
-        asked = win95.index('if (MCEmscriptenThemeGetCheckBoxColor(t_pressed, t_box_color))')
+        asked = win95.index('if (OXTEmscriptenThemeGetCheckBoxColor(t_pressed, t_box_color))')
         self.assertLess(asked, win95.index('t_white_box = true;'))
         self.assertLess(win95.index('t_white_box = true;'), win95.index('dc->setforeground(dc->getwhite());'))
         # and a tick in a white box stays black
-        self.assertIn('if (t_white_box)\n\t\t\t\t\tt_appearance = kMCSystemAppearanceLight;', win95)
+        self.assertIn('if (t_white_box)\n\t\t\t\t\tt_appearance = kOXTSystemAppearanceLight;', win95)
 
     def test_the_probe_reports_them(self):
         probe = read('tools', 'ci', 'web-probe.livecodescript')
@@ -508,7 +508,7 @@ def web_pdf(field, card, made='20261226143438', spot=None, pixels=web_check.PROB
 class ThePrintedPage(unittest.TestCase):
     """A card that sets no colours, printed on a page that follows a browser
     set to dark: the page is drawn in the light appearance, as the desktop
-    engines print it (MCPrinter::DoPrint). Up to 0.2.10 it was as dark as the
+    engines print it (OXTPrinter::DoPrint). Up to 0.2.10 it was as dark as the
     screen: the field and the card 32,32,32 with white words, which this
     check read from 0.2.10's web engine in Chromium (2026-12-26). web_check.py
     has the probe print the stack whose check boxes it has just read, on the
@@ -578,7 +578,7 @@ class ThePrintedPage(unittest.TestCase):
 
 class TheCardColours(unittest.TestCase):
     """A push button and a tab panel on a card with a colour of its own: the
-    web engine has no theme to draw them (em-theme.cpp's MCWebTheme does not
+    web engine has no theme to draw them (em-theme.cpp's OXTWebTheme does not
     load), so they were filled with the card's colour, where Windows, the Mac
     and Linux draw their theme's face (TerryL, openxtalk.org p=25957 and
     p=26095, the web IDE on Windows 11). web_check.py reads them in the
@@ -593,8 +593,8 @@ class TheCardColours(unittest.TestCase):
         self.assertEqual(len(parts), 1 + len(web_check.CARD_COLOR_NAMES))
         size, push, default, rect, own, white, off, pane, tab, effective = parts
         self.assertEqual(size, '400x180')
-        # kMCWebThemeFace, 0xF0F0F0: a card that sets no colour's too
-        self.assertIn('#define kMCWebThemeFace             0xF0F0F0', read('engine', 'src', 'em-theme.cpp'))
+        # kOXTWebThemeFace, 0xF0F0F0: a card that sets no colour's too
+        self.assertIn('#define kOXTWebThemeFace             0xF0F0F0', read('engine', 'src', 'em-theme.cpp'))
         for drawn in (push, default, off, pane, tab):
             self.assertEqual(drawn, '240,240,240')
         # as before: Windows' theme has no rectangle button either, a
@@ -609,7 +609,7 @@ class TheCardColours(unittest.TestCase):
         size, push, default, rect, own, white, off, pane, tab, effective = self.parts(web_check.CARD_COLORS_DARK)
         self.assertEqual(size, '400x180')
         for drawn in (push, default, white, off, pane, tab):
-            # (kMCWebThemeDarkFace, 0x202020): white words read on it
+            # (kOXTWebThemeDarkFace, 0x202020): white words read on it
             self.assertEqual(drawn, '32,32,32')
         self.assertEqual((rect, own, effective), ('120,170,230', '255,200,120', '120,170,230'))
 
@@ -655,16 +655,16 @@ class TheCardColours(unittest.TestCase):
     def test_the_engine_fills_them_with_the_face_on_the_web_only(self):
         draw = read('engine', 'src', 'buttondraw.cpp')
         helper = read('engine', 'src', 'facecolors.cpp').split(
-            'bool MCButton::getwebthemeface(MCContextType p_type, MCColor &r_face)\n{', 1)[1]
+            'bool OXTButton::getwebthemeface(OXTContextType p_type, OXTColor &r_face)\n{', 1)[1]
         helper = helper.split('\n}\n', 1)[0]
         web, other = helper.split('#else', 1)
         self.assertIn('#ifdef __EMSCRIPTEN__', web)
         self.assertEqual(other.strip().splitlines()[0].strip(), 'return false;')
         # only with no theme, no colour or pattern of its own, words that
         # read on the face; a push button or a tab panel
-        self.assertIn('if (MCThemeGetCurrent() != NULL || MCThemeGetLook() == LF_MOTIF || !(flags & F_OPAQUE))', web)
+        self.assertIn('if (OXTThemeGetCurrent() != NULL || OXTThemeGetLook() == LF_MOTIF || !(flags & F_OPAQUE))', web)
         self.assertIn('if (getcindex(DI_BACK, i) || getpindex(DI_BACK, i))', web)
-        self.assertIn('if (MCObjectColorContrast(t_words, t_face) < 4.5)', web)
+        self.assertIn('if (OXTObjectColorContrast(t_words, t_face) < 4.5)', web)
         # the words read are the enabled ones: getforecolor gives a disabled
         # button or group the theme's grey, which does not read on the dark
         # face (the web check's disabled push button in a dark browser,
@@ -673,13 +673,13 @@ class TheCardColours(unittest.TestCase):
         self.assertNotIn('getforecolor(', web)
         self.assertIn('t_object -> getcindex(DI_FORE, i)', web)
         self.assertIn('else if (t_object -> getpindex(DI_FORE, i))', web)
-        self.assertIn('t_state & ~(kMCPlatformControlStateDisabled | kMCPlatformControlStateSelected)', web)
+        self.assertIn('t_state & ~(kOXTPlatformControlStateDisabled | kOXTPlatformControlStateSelected)', web)
         self.assertNotIn('F_DISABLED', web)
         self.assertIn('bool t_tabs = t_style == F_MENU && menumode == WM_TOP_LEVEL;', web)
         self.assertNotIn('F_RECTANGLE', web)
         # the fill takes it unless the button is hilited, and so do the tabs
         self.assertIn('if (!t_fill_rev && !t_fill_hilite && getwebthemeface(dc -> gettype(), t_web_face))', draw)
-        tabs = draw.split('void MCButton::drawtabs(', 1)[1]
+        tabs = draw.split('void OXTButton::drawtabs(', 1)[1]
         self.assertIn('if (getwebthemeface(dc -> gettype(), t_web_face))', tabs)
 
     def test_the_check_reads_them_in_a_dark_browser(self):
@@ -1351,10 +1351,10 @@ class FullscreenFollowsThePage(unittest.TestCase):
     def test_the_engine_fits_fullscreen_stacks_on_a_screen_change(self):
         # the fix itself: the page's resize reaches every fullscreen stack
         source = read('engine', 'src', 'em-dc.cpp')
-        handler = source[source.index('MCEmscriptenHandleScreenChanged()\n{'):]
+        handler = source[source.index('OXTEmscriptenHandleScreenChanged()\n{'):]
         handler = handler[:handler.index('\n}\n')]
-        self.assertIn('MCEmscriptenFitFullscreenStacks();', handler)
-        fit = source[source.index('static void MCEmscriptenFitFullscreenStacks()\n{'):]
+        self.assertIn('OXTEmscriptenFitFullscreenStacks();', handler)
+        fit = source[source.index('static void OXTEmscriptenFitFullscreenStacks()\n{'):]
         fit = fit[:fit.index('\n}\n')]
         self.assertIn('view_getfullscreen()', fit)
         self.assertIn('view_update_transform()', fit)

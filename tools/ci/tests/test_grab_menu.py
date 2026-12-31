@@ -16,7 +16,7 @@
 
 """A group grabbed from the mouseDown of a menu button in it (openxtalk.org
 p=9443, p=9448; LiveCode Community 9.6.3 crashed on the release): read from
-the files without an engine. MCGroup::mup ends the grab without a control
+the files without an engine. OXTGroup::mup ends the grab without a control
 under the mouse instead of calling through a nil one, and
 tools/ci/grab_menu_check.py's verdicts, with made-up lines. The check itself
 presses and releases the system's mouse on a built engine in
@@ -48,15 +48,15 @@ def read(path):
 
 class Engine(unittest.TestCase):
     def test_release_of_a_grab_asks_for_the_control_first(self):
-        mup = re.search(r'Boolean MCGroup::mup\(uint2 which, bool p_release\)\n\{(.*?)\n\}', read(GROUP), re.S).group(1)
+        mup = re.search(r'Boolean OXTGroup::mup\(uint2 which, bool p_release\)\n\{(.*?)\n\}', read(GROUP), re.S).group(1)
         grab = mup[mup.index('if (state & CS_GRAB)'):]
-        grab = grab[:grab.index('return MCKeptControl(mfocused)->mup(which, p_release);')]
+        grab = grab[:grab.index('return OXTKeptControl(mfocused)->mup(which, p_release);')]
         self.assertIn('if (!mfocused.IsValid())\n\t\t\treturn True;', grab)
         # the grab is over before the early return, or the group stays grabbed
         self.assertLess(grab.index('state &= ~(CS_GRAB | CS_MFOCUSED);'), grab.index('if (!mfocused.IsValid())'))
         self.assertLess(grab.index('mgrabbed = False;'), grab.index('if (!mfocused.IsValid())'))
         # and no call goes through it without asking
-        self.assertIn('if (mfocused.IsValid())\n\t\t\tMCKeptControl(mfocused)->mfocus(mx, my);', grab)
+        self.assertIn('if (mfocused.IsValid())\n\t\t\tOXTKeptControl(mfocused)->mfocus(mx, my);', grab)
 
 
 class CheckVerdicts(unittest.TestCase):

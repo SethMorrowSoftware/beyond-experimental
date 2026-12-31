@@ -19,7 +19,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 //
-// MCPlayer class declarations
+// OXTPlayer class declarations
 // This implementation is only made if FEATURE_PLATFORM_PLAYER is not set
 //
 #ifndef	PLAYER_LEGACY_H
@@ -31,22 +31,22 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "player-interface.h"
 #include "exec-interface.h"
 
-typedef MCObjectProxy<MCPlayer>::Handle MCPlayerHandle;
+typedef OXTObjectProxy<OXTPlayer>::Handle OXTPlayerHandle;
 
 #ifdef __EMSCRIPTEN__
 // OXT-Beyond: the web engine's player, a <video> element of the page
 // (em-player.cpp)
-struct MCWebPlayer;
+struct OXTWebPlayer;
 #endif
 
-// SN-2014-07-23: [[ Bug 12893 ]] MCControl must be the first class inherited
-//  since we use &MCControl::kPropertyTable
-class MCPlayer : public MCControl, public MCMixinObjectHandle<MCPlayer>, public MCPlayerInterface
+// SN-2014-07-23: [[ Bug 12893 ]] OXTControl must be the first class inherited
+//  since we use &OXTControl::kPropertyTable
+class OXTPlayer : public OXTControl, public OXTMixinObjectHandle<OXTPlayer>, public OXTPlayerInterface
 {
 public:
     
     enum { kObjectType = CT_PLAYER };
-    using MCMixinObjectHandle<MCPlayer>::GetHandle;
+    using OXTMixinObjectHandle<OXTPlayer>::GetHandle;
     
 private:
     
@@ -62,49 +62,49 @@ private:
 #endif
 	
     // The player that getplayers() gives, and the one after this one
-    static MCPlayerHandle players;
-	MCPlayerHandle nextplayer;
+    static OXTPlayerHandle players;
+	OXTPlayerHandle nextplayer;
 
 #ifdef __EMSCRIPTEN__
-	MCWebPlayer *m_web;
+	OXTWebPlayer *m_web;
 #endif
     
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
 
 public:
-	MCPlayer();
-	MCPlayer(const MCPlayer &sref);
-	virtual ~MCPlayer();
+	OXTPlayer();
+	OXTPlayer(const OXTPlayer &sref);
+	virtual ~OXTPlayer();
     
     // The players that are ready to play, on macOS and Windows all there are. The one that
     // was added last comes first (nil if there is none), and each has the next.
-    static MCPlayer *getplayers(void);
-    MCPlayerHandle getnextplayer()
+    static OXTPlayer *getplayers(void);
+    OXTPlayerHandle getnextplayer()
     {
         return nextplayer;
     }
     
-	// virtual functions from MCObject
-	virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+	// virtual functions from OXTObject
+	virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
     
-    virtual bool visit_self(MCObjectVisitor *p_visitor);
+    virtual bool visit_self(OXTObjectVisitor *p_visitor);
     
 	virtual Chunk_term gettype() const;
 	virtual const char *gettypestring();
     
 	virtual void open();
 	virtual void close();
-	virtual Boolean kdown(MCStringRef p_string, KeySym key);
-	virtual Boolean kup(MCStringRef p_string, KeySym key);
+	virtual Boolean kdown(OXTStringRef p_string, KeySym key);
+	virtual Boolean kup(OXTStringRef p_string, KeySym key);
 	virtual Boolean mfocus(int2 x, int2 y);
 	virtual void munfocus();
 	virtual Boolean mdown(uint2 which);
 	virtual Boolean mup(uint2 which, bool p_release);
 	virtual Boolean doubledown(uint2 which);
 	virtual Boolean doubleup(uint2 which);
-	virtual void applyrect(const MCRectangle &nrect);
-	virtual void timer(MCNameRef mptr, MCParameter *params);
+	virtual void applyrect(const OXTRectangle &nrect);
+	virtual void timer(OXTNameRef mptr, OXTParameter *params);
     
 	// MW-2011-09-23: [[ Bug ]] Implement buffer / unbuffer at the point of
 	//   selection to stop redraw issues.
@@ -112,7 +112,7 @@ public:
 	virtual void deselect(void);
     
 	// MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-	virtual void draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite);
+	virtual void draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated, bool p_sprite);
     
     virtual void removereferences(void);
     void addtoplayers(void);
@@ -121,29 +121,29 @@ public:
     // At the start there is none
     static void initializeplayers(void);
     
-	// virtual functions from MCControl
+	// virtual functions from OXTControl
 	IO_stat load(IO_handle stream, uint32_t version);
-	IO_stat extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length);
+	IO_stat extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length);
 	IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
-	IO_stat extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
+	IO_stat extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
     
-	virtual MCControl *clone(Boolean attach, Object_pos p, bool invisible);
+	virtual OXTControl *clone(Boolean attach, Object_pos p, bool invisible);
     
 	// MW-2005-08-02: Return the rectangle of the player that bounds the active area
-	MCRectangle getactiverect(void);
-    // End MCObjet functions
+	OXTRectangle getactiverect(void);
+    // End OXTObjet functions
 	
 #ifdef _LINUX_DESKTOP
 	Boolean syncxanim();
 #endif
     
-    // virtual function from MCPlayerInterface
-	virtual bool getversion(MCStringRef& r_string);
+    // virtual function from OXTPlayerInterface
+	virtual bool getversion(OXTStringRef& r_string);
 	virtual void freetmp();
-	virtual MCPlayerDuration getduration();    //get movie duration/length
-	virtual MCPlayerDuration gettimescale();  //get movie time scale
-	virtual MCPlayerDuration getmoviecurtime();//get movie current time
-	virtual void setcurtime(MCPlayerDuration curtime, bool notify);
+	virtual OXTPlayerDuration getduration();    //get movie duration/length
+	virtual OXTPlayerDuration gettimescale();  //get movie time scale
+	virtual OXTPlayerDuration getmoviecurtime();//get movie current time
+	virtual void setcurtime(OXTPlayerDuration curtime, bool notify);
 	virtual void setselection(bool notify);                  //set movie selection
 	virtual void setlooping(Boolean loop);        //to loop or not to loop a movie
 	virtual void setplayrate();                   //set the movie playing rate
@@ -152,7 +152,7 @@ public:
 	virtual void editmovie(Boolean edit);
 	virtual void playselection(Boolean play);     //play the selected part of QT moive only
 	virtual Boolean ispaused();
-	virtual MCRectangle getpreferredrect();
+	virtual OXTRectangle getpreferredrect();
     virtual uint2 getloudness();
 	virtual void setloudness();
 	virtual double getleftbalance();
@@ -162,31 +162,31 @@ public:
 	virtual double getaudiopan();
 	virtual void setaudiopan(double p_pan);
 
-	virtual Boolean prepare(MCStringRef options);
-	virtual Boolean playstart(MCStringRef options);
+	virtual Boolean prepare(OXTStringRef options);
+	virtual Boolean playstart(OXTStringRef options);
 	virtual Boolean playpause(Boolean on);
     virtual void playstepforward();
 	virtual void playstepback();
 	virtual Boolean playstop();
 	virtual void setvolume(uint2 tloudness);
-	virtual void setfilename(MCStringRef vcname, MCStringRef fname, Boolean istmp);
+	virtual void setfilename(OXTStringRef vcname, OXTStringRef fname, Boolean istmp);
     
-	virtual void setstarttime(MCPlayerDuration stime)
+	virtual void setstarttime(OXTPlayerDuration stime)
 	{
 		starttime = stime;
 	}
-	virtual void setendtime(MCPlayerDuration etime)
+	virtual void setendtime(OXTPlayerDuration etime)
 	{
 		endtime = etime;
 	}
-	virtual void setlasttime(MCPlayerDuration ltime)
+	virtual void setlasttime(OXTPlayerDuration ltime)
 	{
 		lasttime = ltime;
 	}
     
-    virtual void syncbuffering(MCContext *dc);
+    virtual void syncbuffering(OXTContext *dc);
     
-    virtual void setcallbacks(MCStringRef p_callbacks);
+    virtual void setcallbacks(OXTStringRef p_callbacks);
     
     virtual void setmoviecontrollerid(integer_t p_id);
     virtual integer_t getmoviecontrollerid();
@@ -199,11 +199,11 @@ public:
 	virtual bool changetilt(real8 tilt);
 	virtual real8 getzoom();
 	virtual bool changezoom(real8 zoom);
-    virtual void gettracks(MCStringRef &r_tracks);
+    virtual void gettracks(OXTStringRef &r_tracks);
     virtual uinteger_t gettrackcount();
-    virtual void getnodes(MCStringRef &r_nodes);
-    virtual void gethotspots(MCStringRef &r_nodes);
-    virtual void getconstraints(MCMultimediaQTVRConstraints &r_constraints);
+    virtual void getnodes(OXTStringRef &r_nodes);
+    virtual void gethotspots(OXTStringRef &r_nodes);
+    virtual void getconstraints(OXTMultimediaQTVRConstraints &r_constraints);
     virtual void getenabledtracks(uindex_t &r_count, uint32_t *&r_tracks_id);
     virtual void setenabledtracks(uindex_t p_count, uint32_t *p_tracks_id);
     
@@ -212,18 +212,18 @@ public:
     virtual void updatetraversal();
 
     // SN-2015-01-06: [[ Merge-6.7.2-rc-1 ]]
-    virtual bool resolveplayerfilename(MCStringRef p_filename, MCStringRef &r_filename);
+    virtual bool resolveplayerfilename(OXTStringRef p_filename, OXTStringRef &r_filename);
     
-    // End of virtual functions from MCPlayerInterface
+    // End of virtual functions from OXTPlayerInterface
     
 	//////////////////////////////
 	// QT ACCESSORS
 
 	void getqtvrconstraints(uint1 index, real4& minrange, real4& maxrange);
 	uint2 getnodecount();
-	virtual bool getnode(uindex_t index, uint2 &id, MCMultimediaQTVRNodeType &type);
+	virtual bool getnode(uindex_t index, uint2 &id, OXTMultimediaQTVRNodeType &type);
 	virtual uint2 gethotspotcount();
-	virtual bool gethotspot(uindex_t index, uint2 &id, MCMultimediaQTVRHotSpotType &type);
+	virtual bool gethotspot(uindex_t index, uint2 &id, OXTMultimediaQTVRHotSpotType &type);
     
 	virtual Boolean isbuffering()
 	{
@@ -239,7 +239,7 @@ public:
 	void x11_playstepforward(void) ;
 	void x11_playstepback(void) ;
 	Boolean x11_playstop(void) ;
-	void x11_setrect(const MCRectangle& nrect);
+	void x11_setrect(const OXTRectangle& nrect);
 	uint4 x11_getduration(void);
 	uint4 x11_gettimescale(void);
 	uint4 x11_getmoviecurtime(void);
@@ -255,20 +255,20 @@ public:
 	void x11_showbadge(Boolean show) {}
 	void x11_editmovie(Boolean edit) {}
 	void x11_playselection(Boolean play) {}
-	MCRectangle x11_getpreferredrect(void);
-    void x11_gettracks(MCStringRef &r_tracks) { r_tracks = MCValueRetain(kMCEmptyString); }
+	OXTRectangle x11_getpreferredrect(void);
+    void x11_gettracks(OXTStringRef &r_tracks) { r_tracks = OXTValueRetain(kOXTEmptyString); }
     void x11_getenabledtracks(uindex_t &r_count, uint32_t *&r_tracks_id) { r_count = 0; }
     void x11_setenabledtracks(uindex_t p_count, uint32_t *p_tracks_id) {}
-	void x11_draw(MCDC *dc, const MCRectangle& dirty) {}
+	void x11_draw(OXTDC *dc, const OXTRectangle& dirty) {}
 
 	// OXT-Beyond: mplayer only draws the video, so the engine draws the
 	// controller below it (a play/pause button and a well to seek in)
 	void x11_showcontroller(Boolean show);
 	bool x11_hascontroller(void);
-	MCRectangle x11_getcontrollerrect(void);
-	MCRectangle x11_getcontrollerwellrect(void);
-	MCRectangle x11_getvideorect(void);
-	void x11_drawcontroller(MCDC *dc);
+	OXTRectangle x11_getcontrollerrect(void);
+	OXTRectangle x11_getcontrollerwellrect(void);
+	OXTRectangle x11_getvideorect(void);
+	void x11_drawcontroller(OXTDC *dc);
 	void x11_redrawcontroller(void);
 	bool x11_controllerplaying(void);
 	void x11_synccontroller(void);
@@ -293,11 +293,11 @@ public:
 	Boolean web_playpause(Boolean on);
 	void web_playstep(int p_direction);
 	void web_playstop(void);
-	MCPlayerDuration web_getduration(void);
-	MCPlayerDuration web_gettimescale(void);
-	MCPlayerDuration web_getmoviecurtime(void);
-	MCPlayerDuration web_getloadedtime(void);
-	void web_setcurtime(MCPlayerDuration p_time);
+	OXTPlayerDuration web_getduration(void);
+	OXTPlayerDuration web_gettimescale(void);
+	OXTPlayerDuration web_getmoviecurtime(void);
+	OXTPlayerDuration web_getloadedtime(void);
+	void web_setcurtime(OXTPlayerDuration p_time);
 	void web_setselection(void);
 	void web_setlooping(Boolean p_loop);
 	void web_setplayrate(void);
@@ -305,13 +305,13 @@ public:
 	void web_showcontroller(Boolean p_show);
 	void web_setloudness(uint2 p_loudness);
 	uint2 web_getloudness(void);
-	MCRectangle web_getpreferredrect(void);
+	OXTRectangle web_getpreferredrect(void);
 	void web_synccallbacks(void);
 	void web_handleevent(uint32_t p_event);
-	static MCPlayer *web_find(uint32_t p_id);
+	static OXTPlayer *web_find(uint32_t p_id);
 
 	// The video is inside the player's border
-	virtual MCRectangle GetNativeViewRect(const MCRectangle &p_object_rect);
+	virtual OXTRectangle GetNativeViewRect(const OXTRectangle &p_object_rect);
 #endif
     
 	////////// PROPERTY SUPPORT METHODS
@@ -320,85 +320,85 @@ public:
     
 	////////// PROPERTY ACCESSORS
     
-	virtual void GetFileName(MCExecContext& ctxt, MCStringRef& r_name);
-	virtual void SetFileName(MCExecContext& ctxt, MCStringRef p_name);
-	virtual void GetDontRefresh(MCExecContext& ctxt, bool& r_setting);
-	virtual void SetDontRefresh(MCExecContext& ctxt, bool setting);
-	virtual void GetCurrentTime(MCExecContext& ctxt, double& r_time);
-	virtual void SetCurrentTime(MCExecContext& ctxt, double p_time);
-	virtual void GetDuration(MCExecContext& ctxt, double& r_duration);
-    virtual void GetLoadedTime(MCExecContext& ctxt, double& r_time);
-	virtual void GetLooping(MCExecContext& ctxt, bool& r_setting);
-	virtual void SetLooping(MCExecContext& ctxt, bool setting);
-	virtual void GetPaused(MCExecContext& ctxt, bool& r_setting);
-	virtual void SetPaused(MCExecContext& ctxt, bool setting);
-	virtual void GetAlwaysBuffer(MCExecContext& ctxt, bool& r_setting);
-	virtual void SetAlwaysBuffer(MCExecContext& ctxt, bool setting);
-	virtual void GetPlayRate(MCExecContext& ctxt, double& r_rate);
-	virtual void SetPlayRate(MCExecContext& ctxt, double p_rate);
-	virtual void GetStartTime(MCExecContext& ctxt, double*& r_time);
-	virtual void SetStartTime(MCExecContext& ctxt, double* p_time);
-	virtual void GetEndTime(MCExecContext& ctxt, double*& r_time);
-	virtual void SetEndTime(MCExecContext& ctxt, double* p_time);
-	virtual void GetShowBadge(MCExecContext& ctxt, bool& r_setting);
-	virtual void SetShowBadge(MCExecContext& ctxt, bool setting);
-	virtual void GetShowController(MCExecContext& ctxt, bool& r_setting);
-	virtual void SetShowController(MCExecContext& ctxt, bool setting);
-	virtual void GetPlaySelection(MCExecContext& ctxt, bool& r_setting);
-	virtual void SetPlaySelection(MCExecContext& ctxt, bool setting);
-	virtual void GetShowSelection(MCExecContext& ctxt, bool& r_setting);
-	virtual void SetShowSelection(MCExecContext& ctxt, bool setting);
-	virtual void GetCallbacks(MCExecContext& ctxt, MCStringRef& r_callbacks);
-	virtual void SetCallbacks(MCExecContext& ctxt, MCStringRef p_callbacks);
-	virtual void GetTimeScale(MCExecContext& ctxt, double& r_scale);
-	virtual void GetFormattedHeight(MCExecContext& ctxt, integer_t& r_height);
-	virtual void GetFormattedWidth(MCExecContext& ctxt, integer_t& r_width);
-	virtual void GetMovieControllerId(MCExecContext& ctxt, integer_t& r_id);
-	virtual void SetMovieControllerId(MCExecContext& ctxt, integer_t p_id);
-	virtual void GetPlayLoudness(MCExecContext& ctxt, uinteger_t& r_loudness);
-	virtual void SetPlayLoudness(MCExecContext& ctxt, uinteger_t p_loudness);
-	virtual void GetTrackCount(MCExecContext& ctxt, uinteger_t& r_count);
-	virtual void GetMediaTypes(MCExecContext& ctxt, intset_t& r_types);
-	virtual void GetCurrentNode(MCExecContext& ctxt, uinteger_t& r_node);
-	virtual void SetCurrentNode(MCExecContext& ctxt, uinteger_t p_node);
-	virtual void GetPan(MCExecContext& ctxt, double& r_pan);
-	virtual void SetPan(MCExecContext& ctxt, double p_pan);
-	virtual void GetTilt(MCExecContext& ctxt, double& r_tilt);
-	virtual void SetTilt(MCExecContext& ctxt, double p_tilt);
-	virtual void GetZoom(MCExecContext& ctxt, double& r_zoom);
-	virtual void SetZoom(MCExecContext& ctxt, double p_zoom);
-	virtual void GetLeftBalance(MCExecContext& ctxt, double &r_left_balance);
-	virtual void SetLeftBalance(MCExecContext& ctxt, double p_left_balance);
-	virtual void GetRightBalance(MCExecContext& ctxt, double &r_right_balance);
-	virtual void SetRightBalance(MCExecContext& ctxt, double p_right_balance);
-	virtual void GetAudioPan(MCExecContext& ctxt, double &r_pan);
-	virtual void SetAudioPan(MCExecContext& ctxt, double p_pan);
+	virtual void GetFileName(OXTExecContext& ctxt, OXTStringRef& r_name);
+	virtual void SetFileName(OXTExecContext& ctxt, OXTStringRef p_name);
+	virtual void GetDontRefresh(OXTExecContext& ctxt, bool& r_setting);
+	virtual void SetDontRefresh(OXTExecContext& ctxt, bool setting);
+	virtual void GetCurrentTime(OXTExecContext& ctxt, double& r_time);
+	virtual void SetCurrentTime(OXTExecContext& ctxt, double p_time);
+	virtual void GetDuration(OXTExecContext& ctxt, double& r_duration);
+    virtual void GetLoadedTime(OXTExecContext& ctxt, double& r_time);
+	virtual void GetLooping(OXTExecContext& ctxt, bool& r_setting);
+	virtual void SetLooping(OXTExecContext& ctxt, bool setting);
+	virtual void GetPaused(OXTExecContext& ctxt, bool& r_setting);
+	virtual void SetPaused(OXTExecContext& ctxt, bool setting);
+	virtual void GetAlwaysBuffer(OXTExecContext& ctxt, bool& r_setting);
+	virtual void SetAlwaysBuffer(OXTExecContext& ctxt, bool setting);
+	virtual void GetPlayRate(OXTExecContext& ctxt, double& r_rate);
+	virtual void SetPlayRate(OXTExecContext& ctxt, double p_rate);
+	virtual void GetStartTime(OXTExecContext& ctxt, double*& r_time);
+	virtual void SetStartTime(OXTExecContext& ctxt, double* p_time);
+	virtual void GetEndTime(OXTExecContext& ctxt, double*& r_time);
+	virtual void SetEndTime(OXTExecContext& ctxt, double* p_time);
+	virtual void GetShowBadge(OXTExecContext& ctxt, bool& r_setting);
+	virtual void SetShowBadge(OXTExecContext& ctxt, bool setting);
+	virtual void GetShowController(OXTExecContext& ctxt, bool& r_setting);
+	virtual void SetShowController(OXTExecContext& ctxt, bool setting);
+	virtual void GetPlaySelection(OXTExecContext& ctxt, bool& r_setting);
+	virtual void SetPlaySelection(OXTExecContext& ctxt, bool setting);
+	virtual void GetShowSelection(OXTExecContext& ctxt, bool& r_setting);
+	virtual void SetShowSelection(OXTExecContext& ctxt, bool setting);
+	virtual void GetCallbacks(OXTExecContext& ctxt, OXTStringRef& r_callbacks);
+	virtual void SetCallbacks(OXTExecContext& ctxt, OXTStringRef p_callbacks);
+	virtual void GetTimeScale(OXTExecContext& ctxt, double& r_scale);
+	virtual void GetFormattedHeight(OXTExecContext& ctxt, integer_t& r_height);
+	virtual void GetFormattedWidth(OXTExecContext& ctxt, integer_t& r_width);
+	virtual void GetMovieControllerId(OXTExecContext& ctxt, integer_t& r_id);
+	virtual void SetMovieControllerId(OXTExecContext& ctxt, integer_t p_id);
+	virtual void GetPlayLoudness(OXTExecContext& ctxt, uinteger_t& r_loudness);
+	virtual void SetPlayLoudness(OXTExecContext& ctxt, uinteger_t p_loudness);
+	virtual void GetTrackCount(OXTExecContext& ctxt, uinteger_t& r_count);
+	virtual void GetMediaTypes(OXTExecContext& ctxt, intset_t& r_types);
+	virtual void GetCurrentNode(OXTExecContext& ctxt, uinteger_t& r_node);
+	virtual void SetCurrentNode(OXTExecContext& ctxt, uinteger_t p_node);
+	virtual void GetPan(OXTExecContext& ctxt, double& r_pan);
+	virtual void SetPan(OXTExecContext& ctxt, double p_pan);
+	virtual void GetTilt(OXTExecContext& ctxt, double& r_tilt);
+	virtual void SetTilt(OXTExecContext& ctxt, double p_tilt);
+	virtual void GetZoom(OXTExecContext& ctxt, double& r_zoom);
+	virtual void SetZoom(OXTExecContext& ctxt, double p_zoom);
+	virtual void GetLeftBalance(OXTExecContext& ctxt, double &r_left_balance);
+	virtual void SetLeftBalance(OXTExecContext& ctxt, double p_left_balance);
+	virtual void GetRightBalance(OXTExecContext& ctxt, double &r_right_balance);
+	virtual void SetRightBalance(OXTExecContext& ctxt, double p_right_balance);
+	virtual void GetAudioPan(OXTExecContext& ctxt, double &r_pan);
+	virtual void SetAudioPan(OXTExecContext& ctxt, double p_pan);
 
-	virtual void GetTracks(MCExecContext& ctxt, MCStringRef& r_tracks);
+	virtual void GetTracks(OXTExecContext& ctxt, OXTStringRef& r_tracks);
     
-	virtual void GetConstraints(MCExecContext& ctxt, MCMultimediaQTVRConstraints& r_constraints);
-	virtual void GetNodes(MCExecContext& ctxt, MCStringRef& r_nodes);
-	virtual void GetHotSpots(MCExecContext& ctxt, MCStringRef& r_spots);
+	virtual void GetConstraints(OXTExecContext& ctxt, OXTMultimediaQTVRConstraints& r_constraints);
+	virtual void GetNodes(OXTExecContext& ctxt, OXTStringRef& r_nodes);
+	virtual void GetHotSpots(OXTExecContext& ctxt, OXTStringRef& r_spots);
     
-    virtual void SetShowBorder(MCExecContext& ctxt, bool setting);
-    virtual void SetBorderWidth(MCExecContext& ctxt, uinteger_t width);
-    virtual void SetVisible(MCExecContext& ctxt, uinteger_t part, bool setting);
-    virtual void SetTraversalOn(MCExecContext& ctxt, bool setting);
+    virtual void SetShowBorder(OXTExecContext& ctxt, bool setting);
+    virtual void SetBorderWidth(OXTExecContext& ctxt, uinteger_t width);
+    virtual void SetVisible(OXTExecContext& ctxt, uinteger_t part, bool setting);
+    virtual void SetTraversalOn(OXTExecContext& ctxt, bool setting);
     
-    virtual void GetEnabledTracks(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_tracks);
-    virtual void SetEnabledTracks(MCExecContext& ctxt, uindex_t p_count, uinteger_t* p_tracks);
+    virtual void GetEnabledTracks(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_tracks);
+    virtual void SetEnabledTracks(OXTExecContext& ctxt, uindex_t p_count, uinteger_t* p_tracks);
     
-    virtual void GetDontUseQT(MCExecContext& ctxt, bool &p_dont_use_qt);
-    virtual void SetDontUseQT(MCExecContext& ctxt, bool r_dont_use_qt);
+    virtual void GetDontUseQT(OXTExecContext& ctxt, bool &p_dont_use_qt);
+    virtual void SetDontUseQT(OXTExecContext& ctxt, bool r_dont_use_qt);
     
     // Each of them, or those of one stack
-    static void StopPlayers(MCStack* p_stack);
-    static void SyncPlayers(MCStack* p_stack, MCContext* p_context);
-    static void ClosePlayers(MCStack* p_stack);
+    static void StopPlayers(OXTStack* p_stack);
+    static void SyncPlayers(OXTStack* p_stack, OXTContext* p_context);
+    static void ClosePlayers(OXTStack* p_stack);
     static void SetPlayersVolume(uinteger_t p_volume);
     
-    static MCPlayer* FindPlayerByName(MCNameRef p_name);
-    static MCPlayer* FindPlayerById(uint32_t p_id);
+    static OXTPlayer* FindPlayerByName(OXTNameRef p_name);
+    static OXTPlayer* FindPlayerById(uint32_t p_id);
     
 #endif // FEATURE_PLATFORM_PLAYER
 };

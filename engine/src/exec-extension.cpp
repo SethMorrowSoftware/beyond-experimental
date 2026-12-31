@@ -61,105 +61,105 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCLoadedExtension
+struct OXTLoadedExtension
 {
-    MCLoadedExtension *next;
-    MCNameRef module_name;
-	MCStringRef resource_path;
-    MCScriptModuleRef module;
-    MCScriptInstanceRef instance;
+    OXTLoadedExtension *next;
+    OXTNameRef module_name;
+	OXTStringRef resource_path;
+    OXTScriptModuleRef module;
+    OXTScriptInstanceRef instance;
 };
 
-MCLoadedExtension *MCextensions = nil;
-bool MCextensionschanged = false;
-MCArrayRef MCextensionshandlermap = nil;
+OXTLoadedExtension *OXTextensions = nil;
+bool OXTextensionschanged = false;
+OXTArrayRef OXTextensionshandlermap = nil;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 static void __rebuild_library_handler_list(void)
 {
-    if (MCextensionshandlermap != nil)
-        MCValueRelease(MCextensionshandlermap);
+    if (OXTextensionshandlermap != nil)
+        OXTValueRelease(OXTextensionshandlermap);
     
-    MCArrayCreateMutable(MCextensionshandlermap);
+    OXTArrayCreateMutable(OXTextensionshandlermap);
     
-    for(MCLoadedExtension *t_ext = MCextensions; t_ext != nil; t_ext = t_ext -> next)
-        if (MCScriptIsModuleALibrary(t_ext -> module))
+    for(OXTLoadedExtension *t_ext = OXTextensions; t_ext != nil; t_ext = t_ext -> next)
+        if (OXTScriptIsModuleALibrary(t_ext -> module))
         {
-            MCAutoProperListRef t_handlers;
-            MCScriptListHandlerNamesOfModule(t_ext -> module, &t_handlers);
-            for(uindex_t i = 0; i < MCProperListGetLength(*t_handlers); i++)
+            OXTAutoProperListRef t_handlers;
+            OXTScriptListHandlerNamesOfModule(t_ext -> module, &t_handlers);
+            for(uindex_t i = 0; i < OXTProperListGetLength(*t_handlers); i++)
             {
-                MCNameRef t_name;
-                t_name = (MCNameRef)MCProperListFetchElementAtIndex(*t_handlers, i);
+                OXTNameRef t_name;
+                t_name = (OXTNameRef)OXTProperListFetchElementAtIndex(*t_handlers, i);
                 
-                MCValueRef t_value;
-                if (MCArrayFetchValue(MCextensionshandlermap, false, t_name, t_value))
+                OXTValueRef t_value;
+                if (OXTArrayFetchValue(OXTextensionshandlermap, false, t_name, t_value))
                     continue;
                 
-                MCAutoValueRef t_ptr;
-                MCForeignValueCreate(kMCPointerTypeInfo, &t_ext, (MCForeignValueRef&)t_ptr);
-                MCArrayStoreValue(MCextensionshandlermap, false, t_name, *t_ptr);
+                OXTAutoValueRef t_ptr;
+                OXTForeignValueCreate(kOXTPointerTypeInfo, &t_ext, (OXTForeignValueRef&)t_ptr);
+                OXTArrayStoreValue(OXTextensionshandlermap, false, t_name, *t_ptr);
             }
         }
 }
 
-bool MCEngineAddExtensionFromModule(MCScriptModuleRef p_module)
+bool OXTEngineAddExtensionFromModule(OXTScriptModuleRef p_module)
 {
-    if (!MCScriptEnsureModuleIsUsable(p_module))
+    if (!OXTScriptEnsureModuleIsUsable(p_module))
     {
-        MCAutoErrorRef t_error;
-        if (MCErrorCatch(&t_error))
+        OXTAutoErrorRef t_error;
+        if (OXTErrorCatch(&t_error))
         {
-            MCScriptResultSetValue(MCErrorGetMessage(*t_error));
+            OXTScriptResultSetValue(OXTErrorGetMessage(*t_error));
         }
         else
         {
-            MCScriptResultSet("module is not usable");
+            OXTScriptResultSet("module is not usable");
         }
         return false;
     }
     
-    MCScriptInstanceRef t_instance;
+    OXTScriptInstanceRef t_instance;
     t_instance = nil;
-    if (MCScriptIsModuleALibrary(p_module))
+    if (OXTScriptIsModuleALibrary(p_module))
     {
-        if (!MCScriptCreateInstanceOfModule(p_module, t_instance))
+        if (!OXTScriptCreateInstanceOfModule(p_module, t_instance))
         {
-            MCScriptResultSet("could not instantiate module");
+            OXTScriptResultSet("could not instantiate module");
             return false;
         }
     }
     
-    MCLoadedExtension *t_ext;
-    if (!MCMemoryNew(t_ext))
+    OXTLoadedExtension *t_ext;
+    if (!OXTMemoryNew(t_ext))
     {
       return false;
     }
     
-    t_ext -> module_name = MCValueRetain(MCScriptGetNameOfModule(p_module));
-    t_ext -> module = MCScriptRetainModule(p_module);
+    t_ext -> module_name = OXTValueRetain(OXTScriptGetNameOfModule(p_module));
+    t_ext -> module = OXTScriptRetainModule(p_module);
     t_ext -> instance = t_instance;
     
-    t_ext -> next = MCextensions;
-    MCextensions = t_ext;
+    t_ext -> next = OXTextensions;
+    OXTextensions = t_ext;
     
-    MCextensionschanged = true;
+    OXTextensionschanged = true;
     
     return true;
 }
 
-bool MCEngineAddResourcePathForModule(MCScriptModuleRef p_module, MCStringRef p_resource_path)
+bool OXTEngineAddResourcePathForModule(OXTScriptModuleRef p_module, OXTStringRef p_resource_path)
 {
-	for (MCLoadedExtension *t_ext = MCextensions; t_ext != nil; t_ext = t_ext->next)
+	for (OXTLoadedExtension *t_ext = OXTextensions; t_ext != nil; t_ext = t_ext->next)
 	{
 		if (t_ext->module == p_module)
 		{
-			MCAutoStringRef t_resolved_path;
-			if (!MCS_resolvepath(p_resource_path, &t_resolved_path))
+			OXTAutoStringRef t_resolved_path;
+			if (!OXTS_resolvepath(p_resource_path, &t_resolved_path))
 				return false;
 			
-			MCValueAssign(t_ext->resource_path, *t_resolved_path);
+			OXTValueAssign(t_ext->resource_path, *t_resolved_path);
 			return true;
 		}
 	}
@@ -167,91 +167,91 @@ bool MCEngineAddResourcePathForModule(MCScriptModuleRef p_module, MCStringRef p_
 	return false;
 }
 
-bool MCEngineLookupResourcePathForModule(MCScriptModuleRef p_module, MCStringRef &r_resource_path)
+bool OXTEngineLookupResourcePathForModule(OXTScriptModuleRef p_module, OXTStringRef &r_resource_path)
 {
-	for (const MCLoadedExtension *t_ext = MCextensions; t_ext != nil; t_ext = t_ext->next)
+	for (const OXTLoadedExtension *t_ext = OXTextensions; t_ext != nil; t_ext = t_ext->next)
 	{
 		if (t_ext->module == p_module)
-			return MCStringCopy(t_ext->resource_path != nil ? t_ext->resource_path : kMCEmptyString, r_resource_path);
+			return OXTStringCopy(t_ext->resource_path != nil ? t_ext->resource_path : kOXTEmptyString, r_resource_path);
 	}
 	
 	return false;
 }
 
 static bool
-MCEngineCheckModulesHaveNamePrefix(MCNameRef p_prefix,
-                                   MCSpan<MCScriptModuleRef> p_modules)
+OXTEngineCheckModulesHaveNamePrefix(OXTNameRef p_prefix,
+                                   OXTSpan<OXTScriptModuleRef> p_modules)
 {
-    MCAutoStringRef t_prefix;
-    if (!(MCStringMutableCopy(MCNameGetString(p_prefix), &t_prefix) &&
-          MCStringAppendChar(*t_prefix, '.')))
+    OXTAutoStringRef t_prefix;
+    if (!(OXTStringMutableCopy(OXTNameGetString(p_prefix), &t_prefix) &&
+          OXTStringAppendChar(*t_prefix, '.')))
         return false;
 
-    for (MCScriptModuleRef t_iter : p_modules)
+    for (OXTScriptModuleRef t_iter : p_modules)
     {
-        if (!MCStringBeginsWith(MCNameGetString(MCScriptGetNameOfModule(t_iter)),
-                                *t_prefix, kMCStringOptionCompareCaseless))
+        if (!OXTStringBeginsWith(OXTNameGetString(OXTScriptGetNameOfModule(t_iter)),
+                                *t_prefix, kOXTStringOptionCompareCaseless))
             return false;
     }
     return true;
 }
 
-void MCEngineAddExtensionsFromModulesArray(MCAutoScriptModuleRefArray& p_modules, MCStringRef p_resource_path, MCStringRef& r_error)
+void OXTEngineAddExtensionsFromModulesArray(OXTAutoScriptModuleRefArray& p_modules, OXTStringRef p_resource_path, OXTStringRef& r_error)
 {
-    MCScriptModuleRef t_main = p_modules[0];
+    OXTScriptModuleRef t_main = p_modules[0];
     
     /* Check that the 2nd to Nth modules have names that have the
      * appropriate prefix */
-    if (!MCEngineCheckModulesHaveNamePrefix(MCScriptGetNameOfModule(t_main),
+    if (!OXTEngineCheckModulesHaveNamePrefix(OXTScriptGetNameOfModule(t_main),
                                             p_modules.Span().subspan(1)))
     {
-        MCAutoStringRef t_message;
+        OXTAutoStringRef t_message;
         /* It's probably okay not to check this; failures will be
-         * dealt with by the following MCErrorCatch(). */
-        /*UNCHECKED*/ MCStringFormat(&t_message,
+         * dealt with by the following OXTErrorCatch(). */
+        /*UNCHECKED*/ OXTStringFormat(&t_message,
                                      "failed to load modules: support modules' names did not begin with '%@'",
-                                     MCScriptGetNameOfModule(t_main));
+                                     OXTScriptGetNameOfModule(t_main));
         
-        MCAutoErrorRef t_error;
-        if (MCErrorCatch(&t_error))
+        OXTAutoErrorRef t_error;
+        if (OXTErrorCatch(&t_error))
         {
-            r_error = MCValueRetain(MCErrorGetMessage(*t_error));
+            r_error = OXTValueRetain(OXTErrorGetMessage(*t_error));
         }
         else
         {
-            r_error = MCValueRetain(*t_message);
+            r_error = OXTValueRetain(*t_message);
         }
         return;
     }
     
     /* Only the head module is registered as an extension */
-    MCEngineAddExtensionFromModule(t_main);
+    OXTEngineAddExtensionFromModule(t_main);
     
     if (p_resource_path != nullptr)
-        MCEngineAddResourcePathForModule(t_main, p_resource_path);
+        OXTEngineAddResourcePathForModule(t_main, p_resource_path);
 }
 
-void MCEngineLoadExtensionFromData(MCExecContext& ctxt, MCDataRef p_extension_data, MCStringRef p_resource_path)
+void OXTEngineLoadExtensionFromData(OXTExecContext& ctxt, OXTDataRef p_extension_data, OXTStringRef p_resource_path)
 {
-    if (!MCSecureModeCanAccessExtension())
+    if (!OXTSecureModeCanAccessExtension())
     {
         ctxt . SetTheResultToStaticCString("no permission to load module");
         return;
     }
     
-    MCAutoScriptModuleRefArray t_modules;
-    if (!MCScriptCreateModulesFromData(p_extension_data, t_modules))
+    OXTAutoScriptModuleRefArray t_modules;
+    if (!OXTScriptCreateModulesFromData(p_extension_data, t_modules))
     {
-        MCAutoErrorRef t_error;
-        if (MCErrorCatch(Out(t_error)))
-            ctxt . SetTheResultToValue(MCErrorGetMessage(In(t_error)));
+        OXTAutoErrorRef t_error;
+        if (OXTErrorCatch(Out(t_error)))
+            ctxt . SetTheResultToValue(OXTErrorGetMessage(In(t_error)));
         else
             ctxt . SetTheResultToStaticCString("failed to load module");
         return;
     }
 
-    MCAutoStringRef t_error;
-    MCEngineAddExtensionsFromModulesArray(t_modules, p_resource_path, &t_error);
+    OXTAutoStringRef t_error;
+    OXTEngineAddExtensionsFromModulesArray(t_modules, p_resource_path, &t_error);
     if (*t_error != nullptr)
     {
         ctxt.SetTheResultToValue(*t_error);
@@ -260,39 +260,39 @@ void MCEngineLoadExtensionFromData(MCExecContext& ctxt, MCDataRef p_extension_da
 
 // Throws the reason a library didn't load, if there is one, for libscript to
 // add to its "unable to load foreign library" error.
-static bool MCEngineThrowLoadLibraryFailed(MCStringRef p_reason)
+static bool OXTEngineThrowLoadLibraryFailed(OXTStringRef p_reason)
 {
     if (p_reason == nullptr)
         return false;
     
-    return MCErrorThrowGeneric(p_reason);
+    return OXTErrorThrowGeneric(p_reason);
 }
 
 // This is the callback given to libscript so that it can resolve the absolute
 // path of native code libraries used by foreign handlers in the module.
 
-static bool MCEngineLoadLibrary(MCScriptModuleRef p_module, MCStringRef p_name, MCSLibraryRef& r_library)
+static bool OXTEngineLoadLibrary(OXTScriptModuleRef p_module, OXTStringRef p_name, OXTSLibraryRef& r_library)
 {
     // Extension libraries should be mapped by the IDE or deploy params
     // We first check <module_name>/<lib_name> so that two modules
     // can use distinct code resources with the same name
-    MCNameRef t_module_name = MCScriptGetNameOfModule(p_module);
-    MCAutoStringRef t_module_lib_name;
-    if (!MCStringFormat(&t_module_lib_name, "%@/%@", t_module_name, p_name))
+    OXTNameRef t_module_name = OXTScriptGetNameOfModule(p_module);
+    OXTAutoStringRef t_module_lib_name;
+    if (!OXTStringFormat(&t_module_lib_name, "%@/%@", t_module_name, p_name))
         return false;
     
-    MCAutoStringRef t_map_name;
+    OXTAutoStringRef t_map_name;
     bool t_has_mapping = false;
-    if (MCdispatcher->haslibrarymapping(*t_module_lib_name))
+    if (OXTdispatcher->haslibrarymapping(*t_module_lib_name))
     {
         t_has_mapping = true;
-        if (!MCStringFormat(&t_map_name, "./%@", *t_module_lib_name))
+        if (!OXTStringFormat(&t_map_name, "./%@", *t_module_lib_name))
             return false;
     }
-    else if (MCdispatcher->haslibrarymapping(p_name))
+    else if (OXTdispatcher->haslibrarymapping(p_name))
     {
         t_has_mapping = true;
-        if (!MCStringFormat(&t_map_name, "./%@", p_name))
+        if (!OXTStringFormat(&t_map_name, "./%@", p_name))
             return false;
     }
     else
@@ -300,20 +300,20 @@ static bool MCEngineLoadLibrary(MCScriptModuleRef p_module, MCStringRef p_name, 
         t_map_name = p_name;
     }
     
-    MCAutoStringRef t_reason;
-    MCSLibraryRef t_library = MCU_library_load(*t_map_name,
+    OXTAutoStringRef t_reason;
+    OXTSLibraryRef t_library = OXTU_library_load(*t_map_name,
                                                &(&t_reason));
         
     // there was a mapping and it failed to load
     if (t_has_mapping && t_library == nullptr)
     {
-        return MCEngineThrowLoadLibraryFailed(*t_reason);
+        return OXTEngineThrowLoadLibraryFailed(*t_reason);
     }
     
 
     if (t_library == nullptr)
     {
-        return MCEngineThrowLoadLibraryFailed(*t_reason);
+        return OXTEngineThrowLoadLibraryFailed(*t_reason);
     }
     
     r_library = t_library;
@@ -321,55 +321,55 @@ static bool MCEngineLoadLibrary(MCScriptModuleRef p_module, MCStringRef p_name, 
     return true;
 }
 
-void MCEngineExecLoadExtension(MCExecContext& ctxt, MCStringRef p_filename, MCStringRef p_resource_path)
+void OXTEngineExecLoadExtension(OXTExecContext& ctxt, OXTStringRef p_filename, OXTStringRef p_resource_path)
 {
     ctxt . SetTheResultToEmpty();
     
-    MCAutoStringRef t_resolved_filename;
-    if (!MCS_resolvepath(p_filename, &t_resolved_filename))
+    OXTAutoStringRef t_resolved_filename;
+    if (!OXTS_resolvepath(p_filename, &t_resolved_filename))
         return;
     
-    MCAutoDataRef t_data;
-    if (!MCS_loadbinaryfile(*t_resolved_filename, &t_data))
+    OXTAutoDataRef t_data;
+    if (!OXTS_loadbinaryfile(*t_resolved_filename, &t_data))
         return;
     
-    MCEngineLoadExtensionFromData(ctxt, *t_data, p_resource_path);
+    OXTEngineLoadExtensionFromData(ctxt, *t_data, p_resource_path);
  }
 
 /* This function frees the given loaded extension. It must have already been
- * removed from the global MCextensions lists. */
+ * removed from the global OXTextensions lists. */
 static void
-__MCEngineFreeExtension(MCLoadedExtension *p_extension)
+__OXTEngineFreeExtension(OXTLoadedExtension *p_extension)
 {
     if (p_extension -> instance != nil)
-        MCScriptReleaseInstance(p_extension -> instance);
-    MCScriptReleaseModule(p_extension -> module);
-    MCValueRelease(p_extension -> module_name);
-    MCValueRelease(p_extension -> resource_path);
-    MCMemoryDelete(p_extension);
+        OXTScriptReleaseInstance(p_extension -> instance);
+    OXTScriptReleaseModule(p_extension -> module);
+    OXTValueRelease(p_extension -> module_name);
+    OXTValueRelease(p_extension -> resource_path);
+    OXTMemoryDelete(p_extension);
 }
 
-void MCEngineExecUnloadExtension(MCExecContext& ctxt, MCStringRef p_module_name)
+void OXTEngineExecUnloadExtension(OXTExecContext& ctxt, OXTStringRef p_module_name)
 {
-    MCNewAutoNameRef t_name;
-    if (!MCNameCreate(p_module_name, &t_name))
+    OXTNewAutoNameRef t_name;
+    if (!OXTNameCreate(p_module_name, &t_name))
     {
         ctxt.Throw();
         return;
     }
     
-    for(MCLoadedExtension *t_previous = nil, *t_ext = MCextensions; t_ext != nil; t_previous = t_ext, t_ext = t_ext -> next)
-        if (MCNameIsEqualToCaseless(t_ext -> module_name, *t_name))
+    for(OXTLoadedExtension *t_previous = nil, *t_ext = OXTextensions; t_ext != nil; t_previous = t_ext, t_ext = t_ext -> next)
+        if (OXTNameIsEqualToCaseless(t_ext -> module_name, *t_name))
         {
             bool t_in_use = false;
             
-            if (MCScriptIsModuleALibrary(t_ext -> module))
+            if (OXTScriptIsModuleALibrary(t_ext -> module))
             {
                 // If the module is a library module, then if it is not in
                 // use by another module it will have a reference count of
                 // 2 - one for the module ref in the loaded extensions list
                 // and one for the singleton instance.
-                if (2 != MCScriptGetRetainCountOfModule(t_ext -> module))
+                if (2 != OXTScriptGetRetainCountOfModule(t_ext -> module))
                 {
                     t_in_use = true;
                 }
@@ -379,7 +379,7 @@ void MCEngineExecUnloadExtension(MCExecContext& ctxt, MCStringRef p_module_name)
                 // If the module is a widget or non-public module then it
                 // can only be unloaded if it is not in use in a widget
                 // instance, or used by an instance.
-                if (1 != MCScriptGetRetainCountOfModule(t_ext -> module))
+                if (1 != OXTScriptGetRetainCountOfModule(t_ext -> module))
                 {
                     t_in_use = true;
                 }
@@ -396,13 +396,13 @@ void MCEngineExecUnloadExtension(MCExecContext& ctxt, MCStringRef p_module_name)
             if (t_previous != nil)
                 t_previous -> next = t_ext -> next;
             else
-                MCextensions = t_ext -> next;
+                OXTextensions = t_ext -> next;
             
             /* Makes sure the global handler list is refreshed on next use */
-            MCextensionschanged = true;
+            OXTextensionschanged = true;
             
             /* Free the extension struct and things it owns */
-            __MCEngineFreeExtension(t_ext);
+            __OXTEngineFreeExtension(t_ext);
             
 			return;
         }
@@ -411,78 +411,78 @@ void MCEngineExecUnloadExtension(MCExecContext& ctxt, MCStringRef p_module_name)
 	ctxt . SetTheResultToCString("module not loaded");
 }
 
-void MCEngineGetLoadedExtensions(MCExecContext& ctxt, MCProperListRef& r_list)
+void OXTEngineGetLoadedExtensions(OXTExecContext& ctxt, OXTProperListRef& r_list)
 {
     bool t_success;
     t_success = true;
     
-    MCProperListRef t_list;
+    OXTProperListRef t_list;
     t_list = nil;
     if (t_success)
-        t_success = MCProperListCreateMutable(t_list);
+        t_success = OXTProperListCreateMutable(t_list);
     
-    for(MCLoadedExtension *t_ext = MCextensions; t_success && t_ext != nil; t_ext = t_ext -> next)
-        t_success = MCProperListPushElementOntoBack(t_list, t_ext -> module_name);
+    for(OXTLoadedExtension *t_ext = OXTextensions; t_success && t_ext != nil; t_ext = t_ext -> next)
+        t_success = OXTProperListPushElementOntoBack(t_list, t_ext -> module_name);
     
     if (t_success)
-        t_success = MCProperListCopyAndRelease(t_list, r_list);
+        t_success = OXTProperListCopyAndRelease(t_list, r_list);
     
     if (!t_success)
     {
-        MCValueRelease(t_list);
+        OXTValueRelease(t_list);
         ctxt . Throw();
         return;
     }
 }
 
-Exec_stat MCEngineHandleLibraryMessage(MCNameRef p_message, MCParameter *p_parameters)
+Exec_stat OXTEngineHandleLibraryMessage(OXTNameRef p_message, OXTParameter *p_parameters)
 {
-    if (MCextensionschanged)
+    if (OXTextensionschanged)
 	{
         __rebuild_library_handler_list();
-		MCextensionschanged = false;
+		OXTextensionschanged = false;
 	}
 	
-    if (MCextensionshandlermap == nil)
+    if (OXTextensionshandlermap == nil)
         return ES_NOT_HANDLED;
     
-    MCForeignValueRef t_ptr;
-    if (!MCArrayFetchValue(MCextensionshandlermap, false, p_message, (MCValueRef&)t_ptr))
+    OXTForeignValueRef t_ptr;
+    if (!OXTArrayFetchValue(OXTextensionshandlermap, false, p_message, (OXTValueRef&)t_ptr))
         return ES_NOT_HANDLED;
     
-    MCLoadedExtension *t_ext;
-    t_ext = *(MCLoadedExtension **)MCForeignValueGetContentsPtr(t_ptr);
+    OXTLoadedExtension *t_ext;
+    t_ext = *(OXTLoadedExtension **)OXTForeignValueGetContentsPtr(t_ptr);
     
     // OXT-Beyond: what the handler calls may unload its extension. (The instance holds
     // the module, and that holds the signature)
-    MCAutoScriptInstanceRef t_instance(t_ext -> instance);
-    MCScriptModuleRef t_module = MCScriptGetModuleOfInstance(*t_instance);
+    OXTAutoScriptInstanceRef t_instance(t_ext -> instance);
+    OXTScriptModuleRef t_module = OXTScriptGetModuleOfInstance(*t_instance);
     
-    MCObject *t_target = nil;
-    if (MCMessagePathGetTarget())
-        t_target = MCMessagePathGetTarget();
-    else if (MCDefaultStackGet() != nil)
-        t_target = MCDefaultStackGet();
-    MCMessageCaller t_caller(t_target);
+    OXTObject *t_target = nil;
+    if (OXTMessagePathGetTarget())
+        t_target = OXTMessagePathGetTarget();
+    else if (OXTDefaultStackGet() != nil)
+        t_target = OXTDefaultStackGet();
+    OXTMessageCaller t_caller(t_target);
     
     // OXT-Beyond: what goes wrong here is for whoever has sent the message. The
     // caller may be a script that only waits, and an error that "try" had caught
     // ended that one
-    MCExecContext& ctxt = t_caller.GetContext();
-    MCExecStatOfOthers t_stat_of_others(ctxt);
+    OXTExecContext& ctxt = t_caller.GetContext();
+    OXTExecStatOfOthers t_stat_of_others(ctxt);
     
-    MCTypeInfoRef t_signature;
-    MCScriptQueryHandlerSignatureOfModule(t_module, p_message, t_signature);
+    OXTTypeInfoRef t_signature;
+    OXTScriptQueryHandlerSignatureOfModule(t_module, p_message, t_signature);
     
     uindex_t t_arg_count;
-    t_arg_count = MCHandlerTypeInfoGetParameterCount(t_signature);
+    t_arg_count = OXTHandlerTypeInfoGetParameterCount(t_signature);
     
-    MCAutoArray<MCValueRef> t_arguments;
+    OXTAutoArray<OXTValueRef> t_arguments;
     
     bool t_success;
     t_success = true;
     
-    MCParameter *t_param;
+    OXTParameter *t_param;
     t_param = p_parameters;
     for(uindex_t i = 0; i < t_arg_count && t_success; i++)
     {
@@ -494,29 +494,29 @@ Exec_stat MCEngineHandleLibraryMessage(MCNameRef p_message, MCParameter *p_param
             break;
         }
         
-        if (MCHandlerTypeInfoGetParameterMode(t_signature, i) != kMCHandlerTypeFieldModeOut)
+        if (OXTHandlerTypeInfoGetParameterMode(t_signature, i) != kOXTHandlerTypeFieldModeOut)
         {
-            MCValueRef t_value;
+            OXTValueRef t_value;
             if (!t_param -> eval_argument(ctxt, t_value))
             {
                 t_success = false;
                 break;
             }
             
-            MCTypeInfoRef t_arg_type;
-            t_arg_type = MCHandlerTypeInfoGetParameterType(t_signature, i);
+            OXTTypeInfoRef t_arg_type;
+            t_arg_type = OXTHandlerTypeInfoGetParameterType(t_signature, i);
             
-            if (!MCExtensionConvertFromScriptType(ctxt, t_arg_type, t_value))
+            if (!OXTExtensionConvertFromScriptType(ctxt, t_arg_type, t_value))
             {
                 ctxt . LegacyThrow(EE_INVOKE_TYPEERROR);
-                MCValueRelease(t_value);
+                OXTValueRelease(t_value);
                 t_success = false;
                 break;
             }
             
             if (!t_arguments . Push(t_value))
             {
-                MCValueRelease(t_value);
+                OXTValueRelease(t_value);
                 t_success = false;
                 break;
             }
@@ -538,23 +538,23 @@ Exec_stat MCEngineHandleLibraryMessage(MCNameRef p_message, MCParameter *p_param
 		t_success = false;
 	}
 	
-    MCValueRef t_result;
+    OXTValueRef t_result;
     t_result = nil;
     if (t_success &&
-        MCScriptCallHandlerInInstance(*t_instance, p_message, t_arguments . Ptr(), t_arguments . Size(), t_result))
+        OXTScriptCallHandlerInInstance(*t_instance, p_message, t_arguments . Ptr(), t_arguments . Size(), t_result))
     {
         t_param = p_parameters;
         for(uindex_t i = 0; i < t_arg_count && t_success; i++)
         {
-            MCHandlerTypeFieldMode t_mode;
-            t_mode = MCHandlerTypeInfoGetParameterMode(t_signature, i);
+            OXTHandlerTypeFieldMode t_mode;
+            t_mode = OXTHandlerTypeInfoGetParameterMode(t_signature, i);
             
-            if (t_mode != kMCHandlerTypeFieldModeIn)
+            if (t_mode != kOXTHandlerTypeFieldModeIn)
             {
-                MCContainer t_container;
+                OXTContainer t_container;
                 if (t_param -> evalcontainer(ctxt, t_container))
                 {
-                    if (!MCExtensionConvertToScriptType(ctxt, t_arguments[i]) ||
+                    if (!OXTExtensionConvertToScriptType(ctxt, t_arguments[i]) ||
                         !t_container.set(ctxt, t_arguments[i]))
                         t_success = false;
                 }
@@ -566,25 +566,25 @@ Exec_stat MCEngineHandleLibraryMessage(MCNameRef p_message, MCParameter *p_param
         }
         
         if (t_success &&
-            !MCExtensionConvertToScriptType(ctxt, t_result))
+            !OXTExtensionConvertToScriptType(ctxt, t_result))
         {
             t_success = false;
         }
         
         if (t_success)
-            MCScriptResultSetValue(t_result);
+            OXTScriptResultSetValue(t_result);
         
         if (t_result != nil)
-            MCValueRelease(t_result);
+            OXTValueRelease(t_result);
     }
     else
         t_success = false;
     
     for(uindex_t i = 0; i < t_arguments.Size(); i++)
         if (t_arguments[i] != nil)
-            MCValueRelease(t_arguments[i]);
+            OXTValueRelease(t_arguments[i]);
     
-    // If we failed, then catch the error and create a suitable MCerror unwinding.
+    // If we failed, then catch the error and create a suitable OXTerror unwinding.
     if (t_success)
         return ES_NORMAL;
 	
@@ -594,36 +594,36 @@ Exec_stat MCEngineHandleLibraryMessage(MCNameRef p_message, MCParameter *p_param
 	// and fail with it.
 	if (ctxt . HasError())
 	{
-		MCAutoErrorRef t_pending_error;
-		MCErrorCatch(&t_pending_error);
+		OXTAutoErrorRef t_pending_error;
+		OXTErrorCatch(&t_pending_error);
 		return ES_ERROR;
 	}
 	
-    return MCExtensionCatchError(ctxt);
+    return OXTExtensionCatchError(ctxt);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Exec_stat MCExtensionCatchError(MCExecContext& ctxt)
+Exec_stat OXTExtensionCatchError(OXTExecContext& ctxt)
 {
-    MCAutoErrorRef t_error;
-    if (!MCErrorCatch(&t_error))
+    OXTAutoErrorRef t_error;
+    if (!OXTErrorCatch(&t_error))
     {
-        MCLog("Error state indicated with no error having been thrown");
+        OXTLog("Error state indicated with no error having been thrown");
         return ES_ERROR;
     }
 
-	uindex_t t_num_frames = MCErrorGetDepth(*t_error);
+	uindex_t t_num_frames = OXTErrorGetDepth(*t_error);
 	for (uindex_t t_depth = 0; t_depth < t_num_frames; ++t_depth)
 	{
 		if (t_depth == 0)
 		{
-			ctxt . LegacyThrow(EE_EXTENSION_ERROR_DOMAIN, MCErrorGetDomain(*t_error));
-			ctxt . LegacyThrow(EE_EXTENSION_ERROR_DESCRIPTION, MCErrorGetMessage(*t_error));
+			ctxt . LegacyThrow(EE_EXTENSION_ERROR_DOMAIN, OXTErrorGetDomain(*t_error));
+			ctxt . LegacyThrow(EE_EXTENSION_ERROR_DESCRIPTION, OXTErrorGetMessage(*t_error));
 		}
-		ctxt . LegacyThrow(EE_EXTENSION_ERROR_FILE, MCErrorGetTargetAtLevel(*t_error, t_depth));
-		ctxt . LegacyThrow(EE_EXTENSION_ERROR_LINE, MCErrorGetRowAtLevel(*t_error, t_depth));
-		ctxt . LegacyThrow(EE_EXTENSION_ERROR_COLUMN, MCErrorGetColumnAtLevel(*t_error, t_depth));
+		ctxt . LegacyThrow(EE_EXTENSION_ERROR_FILE, OXTErrorGetTargetAtLevel(*t_error, t_depth));
+		ctxt . LegacyThrow(EE_EXTENSION_ERROR_LINE, OXTErrorGetRowAtLevel(*t_error, t_depth));
+		ctxt . LegacyThrow(EE_EXTENSION_ERROR_COLUMN, OXTErrorGetColumnAtLevel(*t_error, t_depth));
 	}
     
     return ES_ERROR;
@@ -631,25 +631,25 @@ Exec_stat MCExtensionCatchError(MCExecContext& ctxt)
 
 // OXT-Beyond: p_lists is the handler-local sequencesAsLists, under which an
 // array marked as a sequence becomes a List, at any depth below p_input,
-// and p_input itself unless p_keep_array (MCExecContext)
-static bool __script_ensure_names_are_strings(MCValueRef p_input, MCValueRef& r_output, bool p_lists = false, bool p_keep_array = false);
-static bool __script_try_to_convert_to_boolean(MCExecContext& ctxt, bool p_optional, MCValueRef& x_value, bool& r_converted);
-static bool __script_try_to_convert_to_number(MCExecContext& ctxt, bool p_optional, MCValueRef& x_value, bool& r_converted);
-static bool __script_try_to_convert_to_string(MCExecContext& ctxt, MCValueRef& x_value, bool& r_converted);
-static bool __script_try_to_convert_to_data(MCExecContext& ctxt, MCValueRef& x_value, bool& r_converted);
-static bool __script_try_to_convert_to_array(MCExecContext& ctxt, MCValueRef& x_value, bool& r_converted);
-static bool __script_try_to_convert_to_list(MCExecContext& ctxt, MCValueRef& x_value, bool& r_converted);
-static bool __script_try_to_convert_to_record(MCExecContext& ctxt, MCTypeInfoRef p_type, MCValueRef& x_value, bool& r_converted);
-static bool __script_try_to_convert_to_foreign(MCExecContext& ctxt, MCTypeInfoRef p_type, MCValueRef& x_value, bool& r_converted);
+// and p_input itself unless p_keep_array (OXTExecContext)
+static bool __script_ensure_names_are_strings(OXTValueRef p_input, OXTValueRef& r_output, bool p_lists = false, bool p_keep_array = false);
+static bool __script_try_to_convert_to_boolean(OXTExecContext& ctxt, bool p_optional, OXTValueRef& x_value, bool& r_converted);
+static bool __script_try_to_convert_to_number(OXTExecContext& ctxt, bool p_optional, OXTValueRef& x_value, bool& r_converted);
+static bool __script_try_to_convert_to_string(OXTExecContext& ctxt, OXTValueRef& x_value, bool& r_converted);
+static bool __script_try_to_convert_to_data(OXTExecContext& ctxt, OXTValueRef& x_value, bool& r_converted);
+static bool __script_try_to_convert_to_array(OXTExecContext& ctxt, OXTValueRef& x_value, bool& r_converted);
+static bool __script_try_to_convert_to_list(OXTExecContext& ctxt, OXTValueRef& x_value, bool& r_converted);
+static bool __script_try_to_convert_to_record(OXTExecContext& ctxt, OXTTypeInfoRef p_type, OXTValueRef& x_value, bool& r_converted);
+static bool __script_try_to_convert_to_foreign(OXTExecContext& ctxt, OXTTypeInfoRef p_type, OXTValueRef& x_value, bool& r_converted);
 
-static bool MCExtensionThrowUnrepresentableValueError(MCValueRef p_value)
+static bool OXTExtensionThrowUnrepresentableValueError(OXTValueRef p_value)
 {
-    return MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("unrepresentable value"), nil);
+    return OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("unrepresentable value"), nil);
 }
 
-static bool MCExtensionThrowTypeConversionError(MCTypeInfoRef p_type, MCValueRef p_value)
+static bool OXTExtensionThrowTypeConversionError(OXTTypeInfoRef p_type, OXTValueRef p_value)
 {
-    return MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("cannot convert value"), nil);
+    return OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("cannot convert value"), nil);
 }
 
 // This methods translates a value from the extension world to one which is
@@ -663,7 +663,7 @@ static bool MCExtensionThrowTypeConversionError(MCTypeInfoRef p_type, MCValueRef
 //   Name -> Name
 //   Data -> Data
 //   ProperList -> Array with numeric keys starting at 1, marked as a
-//                 sequence (OXT-Beyond: MCArrayKindMark, which "is strictly
+//                 sequence (OXT-Beyond: OXTArrayKindMark, which "is strictly
 //                 a sequence" sees, and which the handler-local
 //                 sequencesAsLists turns back into a List on the way in)
 //   Record -> Array with keys the same as the record's fields
@@ -672,44 +672,44 @@ static bool MCExtensionThrowTypeConversionError(MCTypeInfoRef p_type, MCValueRef
 //   Error -> error
 //   Custom -> error
 //
-// Any conversion errors are thrown using MCErrorThrow.
+// Any conversion errors are thrown using OXTErrorThrow.
 //
-bool MCExtensionConvertToScriptType(MCExecContext& ctxt, MCValueRef& x_value)
+bool OXTExtensionConvertToScriptType(OXTExecContext& ctxt, OXTValueRef& x_value)
 {
     // OXT-Beyond: no room for as many arrays and lists as there are in each other
     char t_here;
-    if (MCCallStackIsNearlyFull(&t_here))
-        return MCErrorThrowOutOfMemory();
+    if (OXTCallStackIsNearlyFull(&t_here))
+        return OXTErrorThrowOutOfMemory();
     
-    switch(MCValueGetTypeCode(x_value))
+    switch(OXTValueGetTypeCode(x_value))
     {
         // These map across with no conversion.
-        case kMCValueTypeCodeNull:
-        case kMCValueTypeCodeBoolean:
-        case kMCValueTypeCodeNumber:
-        case kMCValueTypeCodeString:
-        case kMCValueTypeCodeName:
-        case kMCValueTypeCodeData:
+        case kOXTValueTypeCodeNull:
+        case kOXTValueTypeCodeBoolean:
+        case kOXTValueTypeCodeNumber:
+        case kOXTValueTypeCodeString:
+        case kOXTValueTypeCodeName:
+        case kOXTValueTypeCodeData:
             return true;
         
-        case kMCValueTypeCodeArray:
+        case kOXTValueTypeCodeArray:
         {
             // We start off with no new value - we only create a new array if one
             // of the elements changes.
-            MCAutoArrayRef t_mutated_value;
+            OXTAutoArrayRef t_mutated_value;
             
-            MCNameRef t_key;
-            MCValueRef t_element;
+            OXTNameRef t_key;
+            OXTValueRef t_element;
             uintptr_t t_iterator;
             t_iterator = 0;
-            while(MCArrayIterate((MCArrayRef)x_value, t_iterator, t_key, t_element))
+            while(OXTArrayIterate((OXTArrayRef)x_value, t_iterator, t_key, t_element))
             {
                 // 'Copy' the value (as we don't own it).
-                MCAutoValueRef t_new_element;
+                OXTAutoValueRef t_new_element;
                 t_new_element = t_element;
                 
                 // Attempt to convert it to a script type.
-                if (!MCExtensionConvertToScriptType(ctxt, InOut(t_new_element)))
+                if (!OXTExtensionConvertToScriptType(ctxt, InOut(t_new_element)))
                     return false;
                 
                 // If the value has changed then we must do a store.
@@ -719,12 +719,12 @@ bool MCExtensionConvertToScriptType(MCExecContext& ctxt, MCValueRef& x_value)
                     // array.
                     if (*t_mutated_value == nil)
                     {
-                        if (!MCArrayMutableCopy((MCArrayRef)x_value, Out(t_mutated_value)))
+                        if (!OXTArrayMutableCopy((OXTArrayRef)x_value, Out(t_mutated_value)))
                             return false;
                     }
                     
                     // Store the element in the array.
-                    if (!MCArrayStoreValue(In(t_mutated_value), true, t_key, In(t_new_element)))
+                    if (!OXTArrayStoreValue(In(t_mutated_value), true, t_key, In(t_new_element)))
                         return false;
                     
                     continue;
@@ -741,115 +741,115 @@ bool MCExtensionConvertToScriptType(MCExecContext& ctxt, MCValueRef& x_value)
             // then return it in x_value (after releasing the original value since
             // it is an inout).
             if (*t_mutated_value != nil)
-                MCValueAssignAndRelease(x_value, (MCValueRef)t_mutated_value . Take());
+                OXTValueAssignAndRelease(x_value, (OXTValueRef)t_mutated_value . Take());
         }
         return true;
             
         // ProperLists map to sequences (arrays with numeric keys)
-        case kMCValueTypeCodeProperList:
+        case kOXTValueTypeCodeProperList:
         {
-            MCArrayRef t_array;
-            if (!MCArrayCreateMutable(t_array))
+            OXTArrayRef t_array;
+            if (!OXTArrayCreateMutable(t_array))
                 return false;
             // OXT-Beyond: it was a List, so it is marked as a sequence
             // (an empty List too, which a key-count cannot tell from any
             // other empty array). The mark is invisible to the script
             // that was written before it: "is" ignores it, and nothing
             // that compiled before reads it
-            if (!MCArraySetKindMark(t_array, kMCArrayKindMarkSequence))
+            if (!OXTArraySetKindMark(t_array, kOXTArrayKindMarkSequence))
             {
-                MCValueRelease(t_array);
+                OXTValueRelease(t_array);
                 return false;
             }
-            for(uindex_t i = 0; i < MCProperListGetLength((MCProperListRef)x_value); i++)
+            for(uindex_t i = 0; i < OXTProperListGetLength((OXTProperListRef)x_value); i++)
             {
                 // 'Copy' the value (as we don't own it).
-                MCAutoValueRef t_new_element;
-                t_new_element = MCProperListFetchElementAtIndex((MCProperListRef)x_value, i);
+                OXTAutoValueRef t_new_element;
+                t_new_element = OXTProperListFetchElementAtIndex((OXTProperListRef)x_value, i);
                 
                 // Attempt to convert it to a script type.
-                if (!MCExtensionConvertToScriptType(ctxt, InOut(t_new_element)))
+                if (!OXTExtensionConvertToScriptType(ctxt, InOut(t_new_element)))
                 {
-                    MCValueRelease(t_array);
+                    OXTValueRelease(t_array);
                     return false;
                 }
                 
-                if (!MCArrayStoreValueAtIndex(t_array, i + 1, *t_new_element))
+                if (!OXTArrayStoreValueAtIndex(t_array, i + 1, *t_new_element))
                 {
-                    MCValueRelease(t_array);
+                    OXTValueRelease(t_array);
                     return false;
                 }
             }
-            if (!MCArrayCopyAndRelease(t_array, t_array))
+            if (!OXTArrayCopyAndRelease(t_array, t_array))
             {
-                MCValueRelease(t_array);
+                OXTValueRelease(t_array);
                 return false;
             }
-            MCValueRelease(x_value);
+            OXTValueRelease(x_value);
             x_value = t_array;
         }
         return true;
             
         // Records map to arrays
-        case kMCValueTypeCodeRecord:
+        case kOXTValueTypeCodeRecord:
         {
-            MCArrayRef t_array;
-            if (!MCArrayCreateMutable(t_array))
+            OXTArrayRef t_array;
+            if (!OXTArrayCreateMutable(t_array))
                 return false;
             
-            MCNameRef t_field_name;
-            MCValueRef t_field_value;
+            OXTNameRef t_field_name;
+            OXTValueRef t_field_value;
             uintptr_t t_iterator;
             t_iterator = 0;
-            while(MCRecordIterate((MCRecordRef)x_value, t_iterator, t_field_name, t_field_value))
+            while(OXTRecordIterate((OXTRecordRef)x_value, t_iterator, t_field_name, t_field_value))
             {
-                if (!MCExtensionConvertToScriptType(ctxt, t_field_value))
+                if (!OXTExtensionConvertToScriptType(ctxt, t_field_value))
                 {
                     // TODO: Augment error
-                    MCValueRelease(t_array);
+                    OXTValueRelease(t_array);
                     return false;
                 }
                 
-                if (!MCArrayStoreValue(t_array, false, t_field_name, t_field_value))
+                if (!OXTArrayStoreValue(t_array, false, t_field_name, t_field_value))
                 {
-                    MCValueRelease(t_array);
+                    OXTValueRelease(t_array);
                     return false;
                 }
             }
             
-            if (!MCArrayCopyAndRelease(t_array, t_array))
+            if (!OXTArrayCopyAndRelease(t_array, t_array))
             {
-                MCValueRelease(t_array);
+                OXTValueRelease(t_array);
                 return false;
             }
             
-            MCValueRelease(x_value);
+            OXTValueRelease(x_value);
             x_value = t_array;
         }
         return true;
             
-        case kMCValueTypeCodeForeignValue:
+        case kOXTValueTypeCodeForeignValue:
         {
             // Get the type info for the foreign value so we can find its bridge
             // type
-            MCTypeInfoRef t_foreign_type = MCValueGetTypeInfo(x_value);
-            const MCForeignTypeDescriptor* t_desc = MCForeignTypeInfoGetDescriptor(t_foreign_type);
+            OXTTypeInfoRef t_foreign_type = OXTValueGetTypeInfo(x_value);
+            const OXTForeignTypeDescriptor* t_desc = OXTForeignTypeInfoGetDescriptor(t_foreign_type);
             if (t_desc->bridgetype == nil)
                 break;
 
             // Import the type
-            MCValueRef t_imported;
-            if (!t_desc->doimport(t_desc, MCForeignValueGetContentsPtr(x_value), false, t_imported))
+            OXTValueRef t_imported;
+            if (!t_desc->doimport(t_desc, OXTForeignValueGetContentsPtr(x_value), false, t_imported))
                 return false;
 
             // Recursively convert to a script type
-            if (!MCExtensionConvertToScriptType(ctxt, t_imported))
+            if (!OXTExtensionConvertToScriptType(ctxt, t_imported))
             {
-                MCValueRelease(t_imported);
+                OXTValueRelease(t_imported);
                 return false;
             }
             
-            MCValueAssignAndRelease(x_value, t_imported);
+            OXTValueAssignAndRelease(x_value, t_imported);
         }
         return true;
 
@@ -858,7 +858,7 @@ bool MCExtensionConvertToScriptType(MCExecContext& ctxt, MCValueRef& x_value)
             break;
     }
     
-    return MCExtensionThrowUnrepresentableValueError(x_value);
+    return OXTExtensionThrowUnrepresentableValueError(x_value);
 }
 
 // This method translates a value in the script world to one of a specified type
@@ -868,59 +868,59 @@ bool MCExtensionConvertToScriptType(MCExecContext& ctxt, MCValueRef& x_value)
 // We use our own versions of conversion to ensure error handling is appropriate.
 // (In particular, we must distinguish between not converting because of a type
 // error and not converting because of some other error - i.e. oom).
-bool MCExtensionTryToConvertFromScriptType(MCExecContext& ctxt, MCTypeInfoRef p_as_type, MCValueRef& x_value, bool& r_converted)
+bool OXTExtensionTryToConvertFromScriptType(OXTExecContext& ctxt, OXTTypeInfoRef p_as_type, OXTValueRef& x_value, bool& r_converted)
 {
-    MCResolvedTypeInfo t_resolved_type;
-    if (!MCTypeInfoResolve(p_as_type, t_resolved_type))
+    OXTResolvedTypeInfo t_resolved_type;
+    if (!OXTTypeInfoResolve(p_as_type, t_resolved_type))
 		return false;
     
-    if (t_resolved_type . named_type == kMCAnyTypeInfo)
+    if (t_resolved_type . named_type == kOXTAnyTypeInfo)
     {
-        MCValueRef t_revised_element;
+        OXTValueRef t_revised_element;
         if (!__script_ensure_names_are_strings(x_value, t_revised_element, ctxt . GetSequencesAsLists()))
             return false;
         
         if (t_revised_element != nil)
-            MCValueAssignAndRelease(x_value, t_revised_element);
+            OXTValueAssignAndRelease(x_value, t_revised_element);
         
         r_converted = true;
     }
-    else if (t_resolved_type . named_type == kMCBooleanTypeInfo)
+    else if (t_resolved_type . named_type == kOXTBooleanTypeInfo)
     {
         if (!__script_try_to_convert_to_boolean(ctxt, t_resolved_type . is_optional, x_value, r_converted))
             return false;
     }
-    else if (t_resolved_type . named_type == kMCNumberTypeInfo)
+    else if (t_resolved_type . named_type == kOXTNumberTypeInfo)
     {
         if (!__script_try_to_convert_to_number(ctxt, t_resolved_type . is_optional, x_value, r_converted))
             return false;
     }
-    else if (t_resolved_type . named_type == kMCStringTypeInfo)
+    else if (t_resolved_type . named_type == kOXTStringTypeInfo)
     {
         if (!__script_try_to_convert_to_string(ctxt, x_value, r_converted))
             return false;
     }
-    else if (t_resolved_type . named_type == kMCDataTypeInfo)
+    else if (t_resolved_type . named_type == kOXTDataTypeInfo)
     {
         if (!__script_try_to_convert_to_data(ctxt, x_value, r_converted))
             return false;
     }
-    else if (t_resolved_type . named_type == kMCArrayTypeInfo)
+    else if (t_resolved_type . named_type == kOXTArrayTypeInfo)
     {
         if (!__script_try_to_convert_to_array(ctxt, x_value, r_converted))
             return false;
     }
-    else if (t_resolved_type . named_type == kMCProperListTypeInfo)
+    else if (t_resolved_type . named_type == kOXTProperListTypeInfo)
     {
         if (!__script_try_to_convert_to_list(ctxt, x_value, r_converted))
             return false;
     }
-    else if (MCTypeInfoIsRecord(t_resolved_type . type))
+    else if (OXTTypeInfoIsRecord(t_resolved_type . type))
     {
         if (!__script_try_to_convert_to_record(ctxt, t_resolved_type . named_type, x_value, r_converted))
             return false;
     }
-    else if (MCTypeInfoIsForeign(t_resolved_type . type))
+    else if (OXTTypeInfoIsForeign(t_resolved_type . type))
     {
         if (!__script_try_to_convert_to_foreign(ctxt, t_resolved_type . named_type, x_value, r_converted))
             return false;
@@ -934,16 +934,16 @@ bool MCExtensionTryToConvertFromScriptType(MCExecContext& ctxt, MCTypeInfoRef p_
     return true;
 }
 
-bool MCExtensionConvertFromScriptType(MCExecContext& ctxt, MCTypeInfoRef p_as_type, MCValueRef& x_value)
+bool OXTExtensionConvertFromScriptType(OXTExecContext& ctxt, OXTTypeInfoRef p_as_type, OXTValueRef& x_value)
 {
     bool t_converted;
-    if (!MCExtensionTryToConvertFromScriptType(ctxt, p_as_type, x_value, t_converted))
+    if (!OXTExtensionTryToConvertFromScriptType(ctxt, p_as_type, x_value, t_converted))
         return false;
     
     if (t_converted)
         return true;
     
-    return MCExtensionThrowTypeConversionError(p_as_type, x_value);
+    return OXTExtensionThrowTypeConversionError(p_as_type, x_value);
 }
 
 // Ensure that if the input value is a name it comes out as a string.
@@ -957,61 +957,61 @@ bool MCExtensionConvertFromScriptType(MCExecContext& ctxt, MCTypeInfoRef p_as_ty
 // is p_input and p_keep_array, where an Array is what LCB asked for. An
 // array with no mark, or marked as a dictionary, stays an array, as every
 // array did before; so does one whose keys an edit took out of 1 to N.
-static bool __script_ensure_names_are_strings(MCValueRef p_input, MCValueRef& r_output, bool p_lists, bool p_keep_array)
+static bool __script_ensure_names_are_strings(OXTValueRef p_input, OXTValueRef& r_output, bool p_lists, bool p_keep_array)
 {
     // OXT-Beyond: no room for as many arrays as there are in each other
     char t_here;
-    if (MCCallStackIsNearlyFull(&t_here))
-        return MCErrorThrowOutOfMemory();
+    if (OXTCallStackIsNearlyFull(&t_here))
+        return OXTErrorThrowOutOfMemory();
     
-    if (MCValueGetTypeCode(p_input) == kMCValueTypeCodeName)
+    if (OXTValueGetTypeCode(p_input) == kOXTValueTypeCodeName)
     {
-        r_output = MCValueRetain(MCNameGetString((MCNameRef)p_input));
+        r_output = OXTValueRetain(OXTNameGetString((OXTNameRef)p_input));
         return true;
     }
     
     if (p_lists && !p_keep_array &&
-        MCValueGetTypeCode(p_input) == kMCValueTypeCodeArray &&
-        MCArrayGetKindMark((MCArrayRef)p_input) == kMCArrayKindMarkSequence &&
-        (MCArrayIsEmpty((MCArrayRef)p_input) || MCArrayIsSequence((MCArrayRef)p_input)))
+        OXTValueGetTypeCode(p_input) == kOXTValueTypeCodeArray &&
+        OXTArrayGetKindMark((OXTArrayRef)p_input) == kOXTArrayKindMarkSequence &&
+        (OXTArrayIsEmpty((OXTArrayRef)p_input) || OXTArrayIsSequence((OXTArrayRef)p_input)))
     {
-        MCAutoProperListRef t_list;
-        if (!MCProperListCreateMutable(Out(t_list)))
+        OXTAutoProperListRef t_list;
+        if (!OXTProperListCreateMutable(Out(t_list)))
             return false;
 
-        for(uindex_t i = 1; i <= MCArrayGetCount((MCArrayRef)p_input); i++)
+        for(uindex_t i = 1; i <= OXTArrayGetCount((OXTArrayRef)p_input); i++)
         {
-            MCValueRef t_element;
-            if (!MCArrayFetchValueAtIndex((MCArrayRef)p_input, i, t_element))
-                return MCExtensionThrowTypeConversionError(kMCProperListTypeInfo, p_input);
+            OXTValueRef t_element;
+            if (!OXTArrayFetchValueAtIndex((OXTArrayRef)p_input, i, t_element))
+                return OXTExtensionThrowTypeConversionError(kOXTProperListTypeInfo, p_input);
 
-            MCAutoValueRef t_revised_element;
+            OXTAutoValueRef t_revised_element;
             if (!__script_ensure_names_are_strings(t_element, &t_revised_element, true))
                 return false;
 
-            if (!MCProperListPushElementOntoBack(In(t_list), *t_revised_element == nil ? t_element : In(t_revised_element)))
+            if (!OXTProperListPushElementOntoBack(In(t_list), *t_revised_element == nil ? t_element : In(t_revised_element)))
                 return false;
         }
 
         if (!t_list . MakeImmutable())
             return false;
 
-        r_output = (MCValueRef)t_list . Take();
+        r_output = (OXTValueRef)t_list . Take();
         return true;
     }
 
-    if (MCValueGetTypeCode(p_input) == kMCValueTypeCodeArray)
+    if (OXTValueGetTypeCode(p_input) == kOXTValueTypeCodeArray)
     {
-        MCAutoArrayRef t_mutated_input;
+        OXTAutoArrayRef t_mutated_input;
         
-        MCNameRef t_key;
-        MCValueRef t_element;
+        OXTNameRef t_key;
+        OXTValueRef t_element;
         uintptr_t t_iterator;
         t_iterator = 0;
-        while(MCArrayIterate((MCArrayRef)p_input, t_iterator, t_key, t_element))
+        while(OXTArrayIterate((OXTArrayRef)p_input, t_iterator, t_key, t_element))
         {
             // Ensure the element's names are all strings.
-            MCAutoValueRef t_mutated_element;
+            OXTAutoValueRef t_mutated_element;
             if (!__script_ensure_names_are_strings(t_element, Out(t_mutated_element), p_lists))
                 return false;
             
@@ -1021,12 +1021,12 @@ static bool __script_ensure_names_are_strings(MCValueRef p_input, MCValueRef& r_
                 // First make sure we have a copy of the original to mutate.
                 if (*t_mutated_input == nil)
                 {
-                    if (!MCArrayMutableCopy((MCArrayRef)p_input, Out(t_mutated_input)))
+                    if (!OXTArrayMutableCopy((OXTArrayRef)p_input, Out(t_mutated_input)))
                         return false;
                 }
                 
                 // Now store the value.
-                if (!MCArrayStoreValue(In(t_mutated_input), true, t_key, In(t_mutated_element)))
+                if (!OXTArrayStoreValue(In(t_mutated_input), true, t_key, In(t_mutated_element)))
                     return false;
                 
                 // We are done for this element.
@@ -1053,10 +1053,10 @@ static bool __script_ensure_names_are_strings(MCValueRef p_input, MCValueRef& r_
 }
 
 // Convert a script value to a boolean following standard lax-scripting rules.
-static bool __script_try_to_convert_to_boolean(MCExecContext& ctxt, bool p_optional, MCValueRef& x_value, bool& r_converted)
+static bool __script_try_to_convert_to_boolean(OXTExecContext& ctxt, bool p_optional, OXTValueRef& x_value, bool& r_converted)
 {
     // If it is already a boolean, we are done.
-    if (MCValueGetTypeCode(x_value) == kMCValueTypeCodeBoolean)
+    if (OXTValueGetTypeCode(x_value) == kOXTValueTypeCodeBoolean)
     {
         r_converted = true;
         
@@ -1072,9 +1072,9 @@ static bool __script_try_to_convert_to_boolean(MCExecContext& ctxt, bool p_optio
     if (t_is_string)
     {
         // If the value is the empty string and we are optional, then assign null.
-        if (MCStringIsEmpty((MCStringRef)x_value) && p_optional)
+        if (OXTStringIsEmpty((OXTStringRef)x_value) && p_optional)
         {
-            MCValueAssign((MCNullRef&)x_value, kMCNull);
+            OXTValueAssign((OXTNullRef&)x_value, kOXTNull);
             
             r_converted = true;
             
@@ -1082,9 +1082,9 @@ static bool __script_try_to_convert_to_boolean(MCExecContext& ctxt, bool p_optio
         }
      
         // If the string is 'true', then assign true.
-        if (MCStringIsEqualTo((MCStringRef)x_value, kMCTrueString, kMCStringOptionCompareCaseless))
+        if (OXTStringIsEqualTo((OXTStringRef)x_value, kOXTTrueString, kOXTStringOptionCompareCaseless))
         {
-            MCValueAssign((MCBooleanRef&)x_value, kMCTrue);
+            OXTValueAssign((OXTBooleanRef&)x_value, kOXTTrue);
             
             r_converted = true;
             
@@ -1092,9 +1092,9 @@ static bool __script_try_to_convert_to_boolean(MCExecContext& ctxt, bool p_optio
         }
         
         // If the string is 'false', then assign false.
-        if (MCStringIsEqualTo((MCStringRef)x_value, kMCFalseString, kMCStringOptionCompareCaseless))
+        if (OXTStringIsEqualTo((OXTStringRef)x_value, kOXTFalseString, kOXTStringOptionCompareCaseless))
         {
-            MCValueAssign((MCBooleanRef&)x_value, kMCFalse);
+            OXTValueAssign((OXTBooleanRef&)x_value, kOXTFalse);
             
             r_converted = true;
             
@@ -1109,10 +1109,10 @@ static bool __script_try_to_convert_to_boolean(MCExecContext& ctxt, bool p_optio
 }
 
 // Convert a script value to a number following standard lax-scripting rules.
-static bool __script_try_to_convert_to_number(MCExecContext& ctxt, bool p_optional, MCValueRef& x_value, bool& r_converted)
+static bool __script_try_to_convert_to_number(OXTExecContext& ctxt, bool p_optional, OXTValueRef& x_value, bool& r_converted)
 {
     // If it is already a number, we are done.
-    if (MCValueGetTypeCode(x_value) == kMCValueTypeCodeNumber)
+    if (OXTValueGetTypeCode(x_value) == kOXTValueTypeCodeNumber)
     {
         r_converted = true;
         
@@ -1128,9 +1128,9 @@ static bool __script_try_to_convert_to_number(MCExecContext& ctxt, bool p_option
     if (t_is_string)
     {
         // If the value is the empty string and we are optional, then assign null.
-        if (MCStringIsEmpty((MCStringRef)x_value) && p_optional)
+        if (OXTStringIsEmpty((OXTStringRef)x_value) && p_optional)
         {
-            MCValueAssign((MCNullRef&)x_value, kMCNull);
+            OXTValueAssign((OXTNullRef&)x_value, kOXTNull);
             
             r_converted = true;
             
@@ -1139,13 +1139,13 @@ static bool __script_try_to_convert_to_number(MCExecContext& ctxt, bool p_option
         
         // Now try to convert the string to a number.
         double t_numeric_value;
-        if (MCTypeConvertStringToReal((MCStringRef)x_value, t_numeric_value, ctxt . GetConvertOctals()))
+        if (OXTTypeConvertStringToReal((OXTStringRef)x_value, t_numeric_value, ctxt . GetConvertOctals()))
         {
-            MCValueRef t_number;
-            if (!MCNumberCreateWithReal(t_numeric_value, (MCNumberRef&)t_number))
+            OXTValueRef t_number;
+            if (!OXTNumberCreateWithReal(t_numeric_value, (OXTNumberRef&)t_number))
                 return false;
             
-            MCValueRelease(x_value);
+            OXTValueRelease(x_value);
             x_value = t_number;
             
             r_converted = true;
@@ -1160,10 +1160,10 @@ static bool __script_try_to_convert_to_number(MCExecContext& ctxt, bool p_option
     return true;
 }
 
-static bool __script_try_to_convert_to_string(MCExecContext& ctxt, MCValueRef& x_value, bool& r_converted)
+static bool __script_try_to_convert_to_string(OXTExecContext& ctxt, OXTValueRef& x_value, bool& r_converted)
 {
     // If it is already a string, we are done.
-    if (MCValueGetTypeCode(x_value) == kMCValueTypeCodeString)
+    if (OXTValueGetTypeCode(x_value) == kOXTValueTypeCodeString)
     {
         r_converted = true;
         
@@ -1171,9 +1171,9 @@ static bool __script_try_to_convert_to_string(MCExecContext& ctxt, MCValueRef& x
     }
     
     // If it is a name, then assign the name's string.
-    if (MCValueGetTypeCode(x_value) == kMCValueTypeCodeName)
+    if (OXTValueGetTypeCode(x_value) == kOXTValueTypeCodeName)
     {
-        MCValueAssign((MCStringRef&)x_value, MCNameGetString((MCNameRef)x_value));
+        OXTValueAssign((OXTStringRef&)x_value, OXTNameGetString((OXTNameRef)x_value));
         
         r_converted = true;
         
@@ -1181,9 +1181,9 @@ static bool __script_try_to_convert_to_string(MCExecContext& ctxt, MCValueRef& x
     }
     
     // If it is a binary string, then decode as native.
-    if (MCValueGetTypeCode(x_value) == kMCValueTypeCodeData)
+    if (OXTValueGetTypeCode(x_value) == kOXTValueTypeCodeData)
     {
-        if (!MCStringDecodeAndRelease((MCDataRef)x_value, kMCStringEncodingNative, false, (MCStringRef&)x_value))
+        if (!OXTStringDecodeAndRelease((OXTDataRef)x_value, kOXTStringEncodingNative, false, (OXTStringRef&)x_value))
             return false;
         
         r_converted = true;
@@ -1192,9 +1192,9 @@ static bool __script_try_to_convert_to_string(MCExecContext& ctxt, MCValueRef& x
     }
 
     // If it is a boolean, then return the appropriate string.
-    if (MCValueGetTypeCode(x_value) == kMCValueTypeCodeBoolean)
+    if (OXTValueGetTypeCode(x_value) == kOXTValueTypeCodeBoolean)
     {
-        MCValueAssign((MCStringRef&)x_value, x_value == kMCTrue ? kMCTrueString : kMCFalseString);
+        OXTValueAssign((OXTStringRef&)x_value, x_value == kOXTTrue ? kOXTTrueString : kOXTFalseString);
         
         r_converted = true;
         
@@ -1202,36 +1202,36 @@ static bool __script_try_to_convert_to_string(MCExecContext& ctxt, MCValueRef& x
     }
     
     // If it is a number then, format it as a string.
-    if (MCValueGetTypeCode(x_value) == kMCValueTypeCodeNumber)
+    if (OXTValueGetTypeCode(x_value) == kOXTValueTypeCodeNumber)
     {
-		MCNumberRef t_number = static_cast<MCNumberRef>(x_value);
-		MCAutoStringRef t_string;
-		if (MCNumberIsInteger(t_number))
+		OXTNumberRef t_number = static_cast<OXTNumberRef>(x_value);
+		OXTAutoStringRef t_string;
+		if (OXTNumberIsInteger(t_number))
 		{
-			if (!MCStringFormat(&t_string, "%d", MCNumberFetchAsInteger(t_number)))
+			if (!OXTStringFormat(&t_string, "%d", OXTNumberFetchAsInteger(t_number)))
 				return false;
-			if (!MCStringSetNumericValue(*t_string, MCNumberFetchAsReal(t_number)))
+			if (!OXTStringSetNumericValue(*t_string, OXTNumberFetchAsReal(t_number)))
 				return false;
 		}
 		else
 		{
-			if (!MCU_r8tos(MCNumberFetchAsReal(t_number),
+			if (!OXTU_r8tos(OXTNumberFetchAsReal(t_number),
 			               ctxt.GetNumberFormatWidth(),
 			               ctxt.GetNumberFormatTrailing(),
 			               ctxt.GetNumberFormatForce(),
 			               &t_string))
 				return false;
 		}
-		MCValueRelease(x_value);
-		x_value = MCValueRetain(*t_string);
+		OXTValueRelease(x_value);
+		x_value = OXTValueRetain(*t_string);
 		r_converted = true;
 		return true;
     }
     
     // If it is an array, then decode as the empty string.
-    if (MCValueGetTypeCode(x_value) == kMCValueTypeCodeArray)
+    if (OXTValueGetTypeCode(x_value) == kOXTValueTypeCodeArray)
     {
-        MCValueAssign((MCStringRef&)x_value, kMCEmptyString);
+        OXTValueAssign((OXTStringRef&)x_value, kOXTEmptyString);
         
         r_converted = true;
         
@@ -1239,9 +1239,9 @@ static bool __script_try_to_convert_to_string(MCExecContext& ctxt, MCValueRef& x
     }
     
     // If it is null, then decode as the empty string.
-    if (MCValueGetTypeCode(x_value) == kMCValueTypeCodeNull)
+    if (OXTValueGetTypeCode(x_value) == kOXTValueTypeCodeNull)
     {
-        MCValueAssign((MCStringRef&)x_value, kMCEmptyString);
+        OXTValueAssign((OXTStringRef&)x_value, kOXTEmptyString);
         
         r_converted = true;
         
@@ -1253,10 +1253,10 @@ static bool __script_try_to_convert_to_string(MCExecContext& ctxt, MCValueRef& x
     return true;
 }
 
-static bool __script_try_to_convert_to_data(MCExecContext& ctxt, MCValueRef& x_value, bool& r_converted)
+static bool __script_try_to_convert_to_data(OXTExecContext& ctxt, OXTValueRef& x_value, bool& r_converted)
 {
     // If it is already a data, we are done.
-    if (MCValueGetTypeCode(x_value) == kMCValueTypeCodeData)
+    if (OXTValueGetTypeCode(x_value) == kOXTValueTypeCodeData)
     {
         r_converted = true;
         
@@ -1271,11 +1271,11 @@ static bool __script_try_to_convert_to_data(MCExecContext& ctxt, MCValueRef& x_v
     // If we now have a string, then we can make it data.
     if (t_is_string)
     {
-        MCDataRef t_data;
-        if (!MCDataConvertStringToData((MCStringRef)x_value, t_data))
+        OXTDataRef t_data;
+        if (!OXTDataConvertStringToData((OXTStringRef)x_value, t_data))
             return false;
         
-        MCValueRelease(x_value);
+        OXTValueRelease(x_value);
         x_value = t_data;
         
         r_converted = true;
@@ -1290,17 +1290,17 @@ static bool __script_try_to_convert_to_data(MCExecContext& ctxt, MCValueRef& x_v
     return true;
 }
 
-static bool __script_try_to_convert_to_array(MCExecContext& ctxt, MCValueRef& x_value, bool& r_converted)
+static bool __script_try_to_convert_to_array(OXTExecContext& ctxt, OXTValueRef& x_value, bool& r_converted)
 {
     // If it is already an array, we are done.
-    if (MCValueGetTypeCode(x_value) == kMCValueTypeCodeArray)
+    if (OXTValueGetTypeCode(x_value) == kOXTValueTypeCodeArray)
     {
-        MCValueRef t_mutated_value;
+        OXTValueRef t_mutated_value;
         if (!__script_ensure_names_are_strings(x_value, t_mutated_value, ctxt . GetSequencesAsLists(), true))
             return false;
         
         if (t_mutated_value != nil)
-            MCValueAssignAndRelease(x_value, t_mutated_value);
+            OXTValueAssignAndRelease(x_value, t_mutated_value);
         
         r_converted = true;
         
@@ -1316,7 +1316,7 @@ static bool __script_try_to_convert_to_array(MCExecContext& ctxt, MCValueRef& x_
     // array.
     if (t_is_string)
     {
-        MCValueAssign((MCArrayRef&)x_value, kMCEmptyArray);
+        OXTValueAssign((OXTArrayRef&)x_value, kOXTEmptyArray);
         
         r_converted = true;
         
@@ -1329,12 +1329,12 @@ static bool __script_try_to_convert_to_array(MCExecContext& ctxt, MCValueRef& x_
     return true;
 }
 
-static bool __script_try_to_convert_to_list(MCExecContext& ctxt, MCValueRef& x_value, bool& r_converted)
+static bool __script_try_to_convert_to_list(OXTExecContext& ctxt, OXTValueRef& x_value, bool& r_converted)
 {
     // If we are already a proper list then we are done.
     // (This case should never be hit at the moment as script world doesn't
     // do properlists!).
-    if (MCValueGetTypeCode(x_value) == kMCValueTypeCodeProperList)
+    if (OXTValueGetTypeCode(x_value) == kOXTValueTypeCodeProperList)
     {
         r_converted = true;
         
@@ -1349,45 +1349,45 @@ static bool __script_try_to_convert_to_list(MCExecContext& ctxt, MCValueRef& x_v
 	// If we managed to convert to an array, and the array is empty then we
 	// can convert.
 	if (t_is_array &&
-		MCArrayIsEmpty((MCArrayRef)x_value))
+		OXTArrayIsEmpty((OXTArrayRef)x_value))
 	{
-		MCValueAssign(x_value, (MCValueRef)kMCEmptyProperList);
+		OXTValueAssign(x_value, (OXTValueRef)kOXTEmptyProperList);
 		r_converted = true;
 		return true;
 	}
 	
     // If we managed to convert to an array, and the array is a sequence
     // we can convert.
-    if (t_is_array && MCArrayIsSequence((MCArrayRef)x_value))
+    if (t_is_array && OXTArrayIsSequence((OXTArrayRef)x_value))
     {
-        MCAutoProperListRef t_proper_list;
-        if (!MCProperListCreateMutable(Out(t_proper_list)))
+        OXTAutoProperListRef t_proper_list;
+        if (!OXTProperListCreateMutable(Out(t_proper_list)))
             return false;
         
-        for(uindex_t i = 0; i < MCArrayGetCount((MCArrayRef)x_value); i++)
+        for(uindex_t i = 0; i < OXTArrayGetCount((OXTArrayRef)x_value); i++)
         {
             // The keys are 1 to N, so this finds every element; if it
             // ever does not, the array is not a list.
-            MCValueRef t_element;
-            if (!MCArrayFetchValueAtIndex((MCArrayRef)x_value, i + 1, t_element))
+            OXTValueRef t_element;
+            if (!OXTArrayFetchValueAtIndex((OXTArrayRef)x_value, i + 1, t_element))
             {
                 r_converted = false;
                 return true;
             }
             
             // Deal with the name/string issue.
-            MCAutoValueRef t_revised_element;
+            OXTAutoValueRef t_revised_element;
             if (!__script_ensure_names_are_strings(t_element, &t_revised_element, ctxt . GetSequencesAsLists()))
                 return false;
                 
-            if (!MCProperListPushElementOntoBack(In(t_proper_list), *t_revised_element == nil ? t_element : In(t_revised_element)))
+            if (!OXTProperListPushElementOntoBack(In(t_proper_list), *t_revised_element == nil ? t_element : In(t_revised_element)))
                 return false;
         }
         
         if (!t_proper_list . MakeImmutable())
             return false;
         
-        MCValueAssignAndRelease(x_value, (MCValueRef)t_proper_list . Take());
+        OXTValueAssignAndRelease(x_value, (OXTValueRef)t_proper_list . Take());
         
         r_converted = true;
 
@@ -1400,12 +1400,12 @@ static bool __script_try_to_convert_to_list(MCExecContext& ctxt, MCValueRef& x_v
     return true;
 }
 
-static bool __script_try_to_convert_to_record(MCExecContext& ctxt, MCTypeInfoRef p_type, MCValueRef& x_value, bool& r_converted)
+static bool __script_try_to_convert_to_record(OXTExecContext& ctxt, OXTTypeInfoRef p_type, OXTValueRef& x_value, bool& r_converted)
 {
     // If the value is already of the given type, then we are done.
     // (This case should never be hit at the moment as script world doesn't
     // do records!).
-    if (MCValueGetTypeInfo(x_value) == p_type)
+    if (OXTValueGetTypeInfo(x_value) == p_type)
     {
         r_converted = true;
         
@@ -1422,54 +1422,54 @@ static bool __script_try_to_convert_to_record(MCExecContext& ctxt, MCTypeInfoRef
     if (t_is_array)
     {
         uindex_t t_field_count;
-        t_field_count = MCRecordTypeInfoGetFieldCount(p_type);
+        t_field_count = OXTRecordTypeInfoGetFieldCount(p_type);
         
         // If the number of fields in the array is the same as that in the record
         // then we can continue.
-        if (MCArrayGetCount((MCArrayRef)x_value) == t_field_count)
+        if (OXTArrayGetCount((OXTArrayRef)x_value) == t_field_count)
         {
-            MCRecordRef t_record;
-            if (!MCRecordCreateMutable(p_type, t_record))
+            OXTRecordRef t_record;
+            if (!OXTRecordCreateMutable(p_type, t_record))
                 return false;
             
             for(uindex_t i = 0; i < t_field_count; i++)
             {
-                MCNameRef t_field_name;
-                t_field_name = MCRecordTypeInfoGetFieldName(p_type, i);
+                OXTNameRef t_field_name;
+                t_field_name = OXTRecordTypeInfoGetFieldName(p_type, i);
                 
                 // If the given field isn't in the array, we can't convert.
-                MCValueRef t_field_value;
-                if (!MCArrayFetchValue((MCArrayRef)x_value, false, t_field_name, t_field_value))
+                OXTValueRef t_field_value;
+                if (!OXTArrayFetchValue((OXTArrayRef)x_value, false, t_field_name, t_field_value))
                 {
-                    MCValueRelease(t_record);
+                    OXTValueRelease(t_record);
                     
                     r_converted = false;
                     
                     return true;
                 }
                 
-                MCTypeInfoRef t_field_type;
-                t_field_type = MCRecordTypeInfoGetFieldType(p_type, i);
+                OXTTypeInfoRef t_field_type;
+                t_field_type = OXTRecordTypeInfoGetFieldType(p_type, i);
                 
                 // If the given field's value can't be converted to the target type,
                 // we can't convert. (Note that we retain the field value as TryToConvert
                 // will convert in place if it can).
-                MCValueRetain(t_field_value);
+                OXTValueRetain(t_field_value);
                 
                 // If conversion throws an error, propagate.
                 bool t_is_field_type;
-                if (!MCExtensionTryToConvertFromScriptType(ctxt, t_field_type, t_field_value, t_is_field_type))
+                if (!OXTExtensionTryToConvertFromScriptType(ctxt, t_field_type, t_field_value, t_is_field_type))
                 {
-                    MCValueRelease(t_field_value);
-                    MCValueRelease(t_record);
+                    OXTValueRelease(t_field_value);
+                    OXTValueRelease(t_record);
                     return false;
                 }
                 
                 // If it is not the field type, conversion failed.
                 if (!t_is_field_type)
                 {
-                    MCValueRelease(t_field_value);
-                    MCValueRelease(t_record);
+                    OXTValueRelease(t_field_value);
+                    OXTValueRelease(t_record);
                     
                     r_converted = false;
                     
@@ -1477,23 +1477,23 @@ static bool __script_try_to_convert_to_record(MCExecContext& ctxt, MCTypeInfoRef
                 }
                 
                 // Finally, try to store the value in the record.
-                if (!MCRecordStoreValue(t_record, t_field_name, t_field_value))
+                if (!OXTRecordStoreValue(t_record, t_field_name, t_field_value))
                 {
-                    MCValueRelease(t_field_value);
-                    MCValueRelease(t_record);
+                    OXTValueRelease(t_field_value);
+                    OXTValueRelease(t_record);
                     return false;
                 }
                 
-                MCValueRelease(t_field_value);
+                OXTValueRelease(t_field_value);
             }
             
-            if (!MCRecordCopyAndRelease(t_record, t_record))
+            if (!OXTRecordCopyAndRelease(t_record, t_record))
             {
-                MCValueRelease(t_record);
+                OXTValueRelease(t_record);
                 return false;
             }
             
-            MCValueRelease(x_value);
+            OXTValueRelease(x_value);
             x_value = t_record;
             
             r_converted = true;
@@ -1507,12 +1507,12 @@ static bool __script_try_to_convert_to_record(MCExecContext& ctxt, MCTypeInfoRef
     return true;
 }
 
-static bool __script_try_to_convert_to_foreign(MCExecContext& ctxt, MCTypeInfoRef p_type, MCValueRef& x_value, bool& r_converted)
+static bool __script_try_to_convert_to_foreign(OXTExecContext& ctxt, OXTTypeInfoRef p_type, OXTValueRef& x_value, bool& r_converted)
 {
     // If the value is already of the given type, then we are done.
     // (This case should never be hit at the moment as script world doesn't
     // do foreign values!).
-    if (MCValueGetTypeInfo(x_value) == p_type)
+    if (OXTValueGetTypeInfo(x_value) == p_type)
     {
         r_converted = true;
         
@@ -1520,11 +1520,11 @@ static bool __script_try_to_convert_to_foreign(MCExecContext& ctxt, MCTypeInfoRe
     }
     
     // Fetch the type descriptor so we can check for a bridging type.
-    const MCForeignTypeDescriptor *t_descriptor;
-    t_descriptor = MCForeignTypeInfoGetDescriptor(p_type);
+    const OXTForeignTypeDescriptor *t_descriptor;
+    t_descriptor = OXTForeignTypeInfoGetDescriptor(p_type);
     
     // If the bridging type is null, then there is no bridge.
-    if (t_descriptor -> bridgetype == kMCNullTypeInfo)
+    if (t_descriptor -> bridgetype == kOXTNullTypeInfo)
     {
         r_converted = false;
         
@@ -1533,7 +1533,7 @@ static bool __script_try_to_convert_to_foreign(MCExecContext& ctxt, MCTypeInfoRe
     
     // Otherwise, attempt to conver to the bridging type.
     bool t_is_bridge;
-    if (!MCExtensionTryToConvertFromScriptType(ctxt, t_descriptor -> bridgetype, x_value, t_is_bridge))
+    if (!OXTExtensionTryToConvertFromScriptType(ctxt, t_descriptor -> bridgetype, x_value, t_is_bridge))
         return false;
     
     // If we don't have the bridging type we can't convert.
@@ -1545,12 +1545,12 @@ static bool __script_try_to_convert_to_foreign(MCExecContext& ctxt, MCTypeInfoRe
     }
     
     // Otherwise we can now try to export.
-    MCValueRef t_foreign_value;
-    if (!MCForeignValueExport(p_type, x_value, (MCForeignValueRef&)t_foreign_value))
+    OXTValueRef t_foreign_value;
+    if (!OXTForeignValueExport(p_type, x_value, (OXTForeignValueRef&)t_foreign_value))
         return false;
     
     // If we got this far, we succeeded!
-    MCValueRelease(x_value);
+    OXTValueRelease(x_value);
     x_value = t_foreign_value;
     
     r_converted = true;
@@ -1561,21 +1561,21 @@ static bool __script_try_to_convert_to_foreign(MCExecContext& ctxt, MCTypeInfoRe
 ////////////////////////////////////////////////////////////////////////////////
 
 bool
-MCExtensionInitialize(void)
+OXTExtensionInitialize(void)
 {
 	// Initialize static variables
-	MCextensions = nil;
-	MCextensionschanged = false;
-	MCextensionshandlermap = nil;
+	OXTextensions = nil;
+	OXTextensionschanged = false;
+	OXTextensionshandlermap = nil;
 
-    MCScriptSetLoadLibraryCallback(MCEngineLoadLibrary);
-    MCScriptSetCallStackCallback(MCCallStackIsNearlyFull);
+    OXTScriptSetLoadLibraryCallback(OXTEngineLoadLibrary);
+    OXTScriptSetCallStackCallback(OXTCallStackIsNearlyFull);
     
-    return MCScriptForEachBuiltinModule([](void *p_context, MCScriptModuleRef p_module) {
-        if (MCScriptIsModuleALibrary(p_module) ||
-            MCScriptIsModuleAWidget(p_module))
+    return OXTScriptForEachBuiltinModule([](void *p_context, OXTScriptModuleRef p_module) {
+        if (OXTScriptIsModuleALibrary(p_module) ||
+            OXTScriptIsModuleAWidget(p_module))
         {
-            return MCEngineAddExtensionFromModule(p_module);
+            return OXTEngineAddExtensionFromModule(p_module);
         }
 
         return true;
@@ -1583,21 +1583,21 @@ MCExtensionInitialize(void)
 }
 
 void
-MCExtensionFinalize(void)
+OXTExtensionFinalize(void)
 {
-    while(MCextensions != nullptr)
+    while(OXTextensions != nullptr)
     {
         /* Unlink the extension from the global list */
-        MCLoadedExtension *t_ext = MCextensions;
-        MCextensions = MCextensions->next;
+        OXTLoadedExtension *t_ext = OXTextensions;
+        OXTextensions = OXTextensions->next;
         
         /* Free the extensions */
-        __MCEngineFreeExtension(t_ext);
+        __OXTEngineFreeExtension(t_ext);
     }
     
-    if (MCextensionshandlermap != nil)
-		MCValueRelease(MCextensionshandlermap);
-	MCextensionshandlermap = nil;
+    if (OXTextensionshandlermap != nil)
+		OXTValueRelease(OXTextensionshandlermap);
+	OXTextensionshandlermap = nil;
 }
 
 

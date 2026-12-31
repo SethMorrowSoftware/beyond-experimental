@@ -14,39 +14,39 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_SCRIPT_OBJECT__
-#define __MC_SCRIPT_OBJECT__
+#ifndef __OXT_SCRIPT_OBJECT__
+#define __OXT_SCRIPT_OBJECT__
 
 #include "objecthandle.h"
 
-class MCExecContext;
-class MCHandlerlist;
-class MCParentScriptUse;
-class MCVariable;
-class MCVarref;
+class OXTExecContext;
+class OXTHandlerlist;
+class OXTParentScriptUse;
+class OXTVariable;
+class OXTVarref;
 
 // What the script language asks the object that a script belongs to.
 //
 // To the language an object is only what has a script. What else it is, and which stack it is
-// in, the rest of the engine knows, and answers here (MCScriptObjectHost, below). It is not
+// in, the rest of the engine knows, and answers here (OXTScriptObjectHost, below). It is not
 // much: what a script does with objects, such as reading a field, are commands and chunks, and
 // those are not the language's.
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // To remember an object, which a script may delete meanwhile. (nil: none)
-MCObjectHandle MCScriptObjectGetHandle(MCObject *p_object);
+OXTObjectHandle OXTScriptObjectGetHandle(OXTObject *p_object);
 
 // Its long id
-void MCScriptObjectGetLongId(MCExecContext& ctxt, MCObject *p_object, MCStringRef& r_long_id);
+void OXTScriptObjectGetLongId(OXTExecContext& ctxt, OXTObject *p_object, OXTStringRef& r_long_id);
 
 // Whether it is in a stack whose hyperTalkCompatible is true: numbers are HyperCard's there,
 // and a script may have a handler for doMenu. (Not if there is no object, or no stack)
-bool MCScriptObjectIsHyperTalkCompatible(MCObject *p_object);
+bool OXTScriptObjectIsHyperTalkCompatible(OXTObject *p_object);
 
 // The "it" of what is in no handler, the text between the tags of a server page. nil if the
 // object is no such page
-MCVarref *MCScriptObjectGetIt(MCObject *p_object);
+OXTVarref *OXTScriptObjectGetIt(OXTObject *p_object);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -55,42 +55,42 @@ MCVarref *MCScriptObjectGetIt(MCObject *p_object);
 
 // Whether p_handlers is the script of p_object, and that is a behavior. (A statement that is
 // sent to a behavior is compiled for it too, and is not its script)
-bool MCScriptObjectIsBehavior(MCObject *p_object, MCHandlerlist *p_handlers);
+bool OXTScriptObjectIsBehavior(OXTObject *p_object, OXTHandlerlist *p_handlers);
 
 // The script of p_behavior has other script local variables now. What each object has in the old
 // ones goes to the new ones: p_map has the place of each old one among them
-void MCScriptObjectKeepBehaviorVariables(MCObject *p_behavior, uint32_t *p_map, MCVariable *p_variables, MCValueRef *p_initial_values, uint32_t p_count);
+void OXTScriptObjectKeepBehaviorVariables(OXTObject *p_behavior, uint32_t *p_map, OXTVariable *p_variables, OXTValueRef *p_initial_values, uint32_t p_count);
 // or it is lost
-void MCScriptObjectClearBehaviorVariables(MCObject *p_behavior);
+void OXTScriptObjectClearBehaviorVariables(OXTObject *p_behavior);
 
 // The script local variable at this place, of the object that p_use is about
-// (MCExecContext::GetParentScript) as it runs the script of p_behavior
-MCVariable *MCScriptObjectGetBehaviorVariable(MCParentScriptUse *p_use, MCObject *p_behavior, uint32_t p_index);
+// (OXTExecContext::GetParentScript) as it runs the script of p_behavior
+OXTVariable *OXTScriptObjectGetBehaviorVariable(OXTParentScriptUse *p_use, OXTObject *p_behavior, uint32_t p_index);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Who answers: the same questions as above. The engine's own is in language-host.cpp, and a
 // test can have another.
-class MCScriptObjectHost
+class OXTScriptObjectHost
 {
 public:
-	virtual MCObjectHandle GetHandle(MCObject *p_object) = 0;
-	virtual void GetLongId(MCExecContext& ctxt, MCObject *p_object, MCStringRef& r_long_id) = 0;
-	virtual bool IsHyperTalkCompatible(MCObject *p_object) = 0;
-	virtual MCVarref *GetIt(MCObject *p_object) = 0;
+	virtual OXTObjectHandle GetHandle(OXTObject *p_object) = 0;
+	virtual void GetLongId(OXTExecContext& ctxt, OXTObject *p_object, OXTStringRef& r_long_id) = 0;
+	virtual bool IsHyperTalkCompatible(OXTObject *p_object) = 0;
+	virtual OXTVarref *GetIt(OXTObject *p_object) = 0;
 
-	virtual bool IsBehavior(MCObject *p_object, MCHandlerlist *p_handlers) = 0;
-	virtual void KeepBehaviorVariables(MCObject *p_behavior, uint32_t *p_map, MCVariable *p_variables, MCValueRef *p_initial_values, uint32_t p_count) = 0;
-	virtual void ClearBehaviorVariables(MCObject *p_behavior) = 0;
-	virtual MCVariable *GetBehaviorVariable(MCParentScriptUse *p_use, MCObject *p_behavior, uint32_t p_index) = 0;
+	virtual bool IsBehavior(OXTObject *p_object, OXTHandlerlist *p_handlers) = 0;
+	virtual void KeepBehaviorVariables(OXTObject *p_behavior, uint32_t *p_map, OXTVariable *p_variables, OXTValueRef *p_initial_values, uint32_t p_count) = 0;
+	virtual void ClearBehaviorVariables(OXTObject *p_behavior) = 0;
+	virtual OXTVariable *GetBehaviorVariable(OXTParentScriptUse *p_use, OXTObject *p_behavior, uint32_t p_index) = 0;
 
 protected:
 	// (nobody deletes one)
-	~MCScriptObjectHost(void) = default;
+	~OXTScriptObjectHost(void) = default;
 };
 
 // As long as there is none, no object is known: none has a name, and none is a behavior
-void MCScriptObjectSetHost(MCScriptObjectHost *p_host);
+void OXTScriptObjectSetHost(OXTScriptObjectHost *p_host);
 
 ////////////////////////////////////////////////////////////////////////////////
 

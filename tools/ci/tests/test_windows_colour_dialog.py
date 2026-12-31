@@ -20,14 +20,14 @@ def read(*path):
 
 def color_dialog():
     source = read('engine', 'src', 'w32ans.cpp')
-    return source, source.split('bool MCA_color(', 1)[1].split('\nbool ', 1)[0].split('\nvoid ', 1)[0]
+    return source, source.split('bool OXTA_color(', 1)[1].split('\nbool ', 1)[0].split('\nvoid ', 1)[0]
 
 
 class WindowsColourDialog(unittest.TestCase):
     def test_it_opens_in_full(self):
         _source, body = color_dialog()
         flags = re.search(r'chooseclr\.Flags\s*=\s*([^;]+);', body)
-        self.assertIsNotNone(flags, 'MCA_color sets no Flags')
+        self.assertIsNotNone(flags, 'OXTA_color sets no Flags')
         named = set(re.findall(r'CC_[A-Z]+', flags.group(1)))
         self.assertIn('CC_FULLOPEN', named)
         # the colour the script gives is still the one it opens on

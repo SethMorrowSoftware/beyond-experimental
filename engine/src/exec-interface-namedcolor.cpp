@@ -33,18 +33,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // A color as scripts give and get it: with the name that a script has set it by, if there is one.
 
-void MCInterfaceNamedColorParse(MCExecContext& ctxt, MCStringRef p_input, MCInterfaceNamedColor& r_output)
+void OXTInterfaceNamedColorParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTInterfaceNamedColor& r_output)
 {
-	if (MCStringIsEmpty(p_input))
+	if (OXTStringIsEmpty(p_input))
 	{
-		r_output . name = MCValueRetain(kMCEmptyString);
+		r_output . name = OXTValueRetain(kOXTEmptyString);
 		return;
 	}
 
-	MCColor t_color;
-	MCStringRef t_color_name;
+	OXTColor t_color;
+	OXTStringRef t_color_name;
 	t_color_name = nil;
-	if (!MCscreen -> parsecolor(p_input, t_color, &t_color_name))
+	if (!OXTscreen -> parsecolor(p_input, t_color, &t_color_name))
 	{
 		 ctxt . LegacyThrow(EE_PROPERTY_BADCOLOR);
 		 return;
@@ -54,11 +54,11 @@ void MCInterfaceNamedColorParse(MCExecContext& ctxt, MCStringRef p_input, MCInte
 	r_output . name = t_color_name;
 }
 
-void MCInterfaceNamedColorFormat(MCExecContext& ctxt, const MCInterfaceNamedColor& p_input, MCStringRef& r_output)
+void OXTInterfaceNamedColorFormat(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_input, OXTStringRef& r_output)
 {
 	if (p_input . name != nil)
 	{
-		r_output = (MCStringRef)MCValueRetain(p_input . name);
+		r_output = (OXTStringRef)OXTValueRetain(p_input . name);
 		return;
 	}
 	
@@ -68,30 +68,30 @@ void MCInterfaceNamedColorFormat(MCExecContext& ctxt, const MCInterfaceNamedColo
 	ctxt . Throw();
 }
 
-void MCInterfaceNamedColorInit(MCExecContext& ctxt, MCInterfaceNamedColor& r_output)
+void OXTInterfaceNamedColorInit(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_output)
 {
-	MCMemoryClear(&r_output, sizeof(MCInterfaceNamedColor));
+	OXTMemoryClear(&r_output, sizeof(OXTInterfaceNamedColor));
 }
 
-void MCInterfaceNamedColorFree(MCExecContext& ctxt, MCInterfaceNamedColor& p_input)
+void OXTInterfaceNamedColorFree(OXTExecContext& ctxt, OXTInterfaceNamedColor& p_input)
 {
     if (p_input . name != nil)
-        MCValueRelease(p_input . name);
+        OXTValueRelease(p_input . name);
 }
 
-void MCInterfaceNamedColorCopy(MCExecContext& ctxt, const MCInterfaceNamedColor& p_source, MCInterfaceNamedColor& r_target)
+void OXTInterfaceNamedColorCopy(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_source, OXTInterfaceNamedColor& r_target)
 {
 	r_target . color = p_source . color;
 	if (p_source . name != nil)
-		r_target . name = (MCStringRef)MCValueRetain(p_source . name);
+		r_target . name = (OXTStringRef)OXTValueRetain(p_source . name);
     else
         r_target . name = nil;
 }
 
-bool MCInterfaceNamedColorIsEqualTo(const MCInterfaceNamedColor& p_left, const MCInterfaceNamedColor& p_right)
+bool OXTInterfaceNamedColorIsEqualTo(const OXTInterfaceNamedColor& p_left, const OXTInterfaceNamedColor& p_right)
 {
 	if (p_left . name != nil && p_right . name != nil)
-		return MCStringIsEqualTo(p_left . name, p_right . name, kMCStringOptionCompareCaseless);
+		return OXTStringIsEqualTo(p_left . name, p_right . name, kOXTStringOptionCompareCaseless);
 
 	if (p_left . name != nil || p_right . name != nil)
 		return false;
@@ -101,30 +101,30 @@ bool MCInterfaceNamedColorIsEqualTo(const MCInterfaceNamedColor& p_left, const M
 			p_left . color . blue == p_right . color . blue;
 }
 
-static MCExecCustomTypeInfo _kMCInterfaceNamedColorTypeInfo =
+static OXTExecCustomTypeInfo _kOXTInterfaceNamedColorTypeInfo =
 {
 	"Interface.NamedColor",
-	sizeof(MCInterfaceNamedColor),
-	(void *)MCInterfaceNamedColorParse,
-	(void *)MCInterfaceNamedColorFormat,
-	(void *)MCInterfaceNamedColorFree
+	sizeof(OXTInterfaceNamedColor),
+	(void *)OXTInterfaceNamedColorParse,
+	(void *)OXTInterfaceNamedColorFormat,
+	(void *)OXTInterfaceNamedColorFree
 };
 
-MCExecCustomTypeInfo *kMCInterfaceNamedColorTypeInfo = &_kMCInterfaceNamedColorTypeInfo;
+OXTExecCustomTypeInfo *kOXTInterfaceNamedColorTypeInfo = &_kOXTInterfaceNamedColorTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void get_interface_color(const MCColor& p_color, MCStringRef p_color_name, MCInterfaceNamedColor& r_color)
+void get_interface_color(const OXTColor& p_color, OXTStringRef p_color_name, OXTInterfaceNamedColor& r_color)
 {
-	r_color . name = p_color_name != nil ? (MCStringRef)MCValueRetain(p_color_name) : nil;
+	r_color . name = p_color_name != nil ? (OXTStringRef)OXTValueRetain(p_color_name) : nil;
 	r_color . color = p_color;
 }
 
-void set_interface_color(MCColor& x_color, MCStringRef& x_color_name, const MCInterfaceNamedColor& p_color)
+void set_interface_color(OXTColor& x_color, OXTStringRef& x_color_name, const OXTInterfaceNamedColor& p_color)
 {
 	if (x_color_name != nil)
-		MCValueRelease(x_color_name);
-	x_color_name = p_color . name != nil ? (MCStringRef)MCValueRetain(p_color . name) : nil;
+		OXTValueRelease(x_color_name);
+	x_color_name = p_color . name != nil ? (OXTStringRef)OXTValueRetain(p_color . name) : nil;
 	x_color = p_color . color;
 }
 

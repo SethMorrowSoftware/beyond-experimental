@@ -18,7 +18,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 -- OXT-Beyond: "the foundLine" after a find in a field that was never
 -- opened crashed the engine. Such a field keeps its text only in its card
--- data; MCField::returnline walked the paragraphs of an open field, which
+-- data; OXTField::returnline walked the paragraphs of an open field, which
 -- it does not have. A script can make one: here, a field created on this
 -- test's own stack, a script-only stack that the runner loads and never
 -- opens (its card has id 0). The legacy test

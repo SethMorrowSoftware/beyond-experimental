@@ -17,7 +17,7 @@
 // What a page answers, kept apart for each request
 //
 // The engine asks a page for its html (CefFrame::GetSource) or sends it a
-// script to run (MC_CEFMSG_EXECUTE_SCRIPT), and waits for the answer while
+// script to run (OXT_CEFMSG_EXECUTE_SCRIPT), and waits for the answer while
 // the stacks go on running. A handler that runs meanwhile can ask the page
 // something too, before the first answer is there: the IDE's Dictionary runs
 // a script in its page every half second until the page reports.
@@ -30,10 +30,10 @@
 // while the engine's thread copied it, and the engine ended with an access
 // violation, rarely (the IDE's Dictionary, December 2026).
 //
-// So each request has a result of its own (MCCefMessageResult), with a lock.
+// So each request has a result of its own (OXTCefMessageResult), with a lock.
 // A script goes to the page with a number that its answer brings back
-// (MCCefPendingResults), and the html comes to the visitor that asked for it
-// (MCStringVisitor in libbrowser_cef.cpp).
+// (OXTCefPendingResults), and the html comes to the visitor that asked for it
+// (OXTStringVisitor in libbrowser_cef.cpp).
 //
 // A page that is replaced by one of another site, or crashes or is closed,
 // before it has answered never will. Its requests then end without a value,
@@ -54,7 +54,7 @@
 // The answer to one request. The engine's thread waits until there is one, a
 // thread of CEF's gives it. Only the first counts, so an answer that was seen
 // does not change any more.
-class MCCefMessageResult : public CefBaseRefCounted
+class OXTCefMessageResult : public CefBaseRefCounted
 {
 public:
 	// Both return whether this was the first answer
@@ -118,18 +118,18 @@ private:
 	CefString m_result_string;
 	int m_result_int = 0;
 
-	IMPLEMENT_REFCOUNTING(MCCefMessageResult);
+	IMPLEMENT_REFCOUNTING(OXTCefMessageResult);
 };
 
 // The requests a browser's page was sent by message and has not answered yet,
 // in the order they were sent. The engine's thread adds them, CEF's UI thread
 // takes them off.
-class MCCefPendingResults
+class OXTCefPendingResults
 {
 public:
 	// p_frame is the identifier of the frame the request goes to. Returns the
 	// number to send with it.
-	int Add(const CefString &p_frame, CefRefPtr<MCCefMessageResult> p_result)
+	int Add(const CefString &p_frame, CefRefPtr<OXTCefMessageResult> p_result)
 	{
 		std::list<Request> t_unanswered;
 		int t_number;
@@ -148,9 +148,9 @@ public:
 	// does any more. A page answers in the order it is asked, so a request
 	// from before that one that still waits gets no answer: it ends too, as it
 	// did when all requests shared one.
-	CefRefPtr<MCCefMessageResult> Take(int p_number)
+	CefRefPtr<OXTCefMessageResult> Take(int p_number)
 	{
-		CefRefPtr<MCCefMessageResult> t_result;
+		CefRefPtr<OXTCefMessageResult> t_result;
 		std::list<Request> t_unanswered;
 		{
 			std::lock_guard<std::mutex> t_lock(m_mutex);
@@ -210,7 +210,7 @@ private:
 	{
 		int number;
 		CefString frame;
-		CefRefPtr<MCCefMessageResult> result;
+		CefRefPtr<OXTCefMessageResult> result;
 	};
 
 	bool EndRequests(const CefString &p_frame, bool p_frame_stays)

@@ -48,46 +48,46 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "iquantization.h"
 
-void MCImage::init()
+void OXTImage::init()
 {
 	brush.image = spray.image = eraser.image = nil;
 
-	MCImage *im;
-	if ((im = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, 108)) != NULL)
+	OXTImage *im;
+	if ((im = (OXTImage *)OXTdispatcher->getobjid(CT_IMAGE, 108)) != NULL)
 		im->createbrush(P_BRUSH);
 	else
-		MCTemplatesGetImage()->createbrush(P_BRUSH);
-	if ((im = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, 102)) != NULL)
+		OXTTemplatesGetImage()->createbrush(P_BRUSH);
+	if ((im = (OXTImage *)OXTdispatcher->getobjid(CT_IMAGE, 102)) != NULL)
 		im->createbrush(P_ERASER);
 	else
-		MCTemplatesGetImage()->createbrush(P_ERASER);
-	if ((im = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, 134)) != NULL)
+		OXTTemplatesGetImage()->createbrush(P_ERASER);
+	if ((im = (OXTImage *)OXTdispatcher->getobjid(CT_IMAGE, 134)) != NULL)
 		im->createbrush(P_SPRAY);
 	else
-		MCTemplatesGetImage()->createbrush(P_SPRAY);
+		OXTTemplatesGetImage()->createbrush(P_SPRAY);
 }
 
-void MCImage::shutdown()
+void OXTImage::shutdown()
 {
-	MCGImageRelease(brush.image);
-	MCGImageRelease(spray.image);
-	MCGImageRelease(eraser.image);
+	OXTGImageRelease(brush.image);
+	OXTGImageRelease(spray.image);
+	OXTGImageRelease(eraser.image);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCImageNeed::MCImageNeed(MCObject *p_object) :
+OXTImageNeed::OXTImageNeed(OXTObject *p_object) :
   m_object(p_object->GetHandle()),
   m_prev(nil),
   m_next(nil)
 {
 }
 
-MCImageNeed::~MCImageNeed()
+OXTImageNeed::~OXTImageNeed()
 {
 }
 
-void MCImageNeed::Add(MCImageNeed *&x_head)
+void OXTImageNeed::Add(OXTImageNeed *&x_head)
 {
 	if (x_head != nil)
 		x_head->m_prev = this;
@@ -96,7 +96,7 @@ void MCImageNeed::Add(MCImageNeed *&x_head)
 	x_head = this;
 }
 
-void MCImageNeed::Remove(MCImageNeed *&x_head)
+void OXTImageNeed::Remove(OXTImageNeed *&x_head)
 {
 	if (m_next != nil)
 		m_next->m_prev = m_prev;
@@ -109,7 +109,7 @@ void MCImageNeed::Remove(MCImageNeed *&x_head)
 	m_next = m_prev = nil;
 }
 
-MCObject *MCImageNeed::GetObject()
+OXTObject *OXTImageNeed::GetObject()
 {
 	if (m_object.IsValid())
         return m_object;
@@ -117,21 +117,21 @@ MCObject *MCImageNeed::GetObject()
         return nil;
 }
 
-MCImageNeed *MCImageNeed::GetNext()
+OXTImageNeed *OXTImageNeed::GetNext()
 {
 	return m_next;
 }
 
 //////////
 
-void MCImage::addneed(MCObject *p_object)
+void OXTImage::addneed(OXTObject *p_object)
 {
-	MCImageNeed *t_need = m_needs;
+	OXTImageNeed *t_need = m_needs;
 
 	while (t_need != nil)
 	{
-		MCImageNeed *t_next = t_need->GetNext();
-		MCObject *t_obj = t_need->GetObject();
+		OXTImageNeed *t_next = t_need->GetNext();
+		OXTObject *t_obj = t_need->GetObject();
 		if (t_obj == nil)
 		{
 			// remove from list
@@ -153,17 +153,17 @@ void MCImage::addneed(MCObject *p_object)
 	}
 
 	// not found - create new need & add to list
-	/* UNCHECKED */ t_need = new (nothrow) MCImageNeed(p_object);
+	/* UNCHECKED */ t_need = new (nothrow) OXTImageNeed(p_object);
 	t_need->Add(m_needs);
 }
 
-void MCImage::notifyneeds(bool p_deleting)
+void OXTImage::notifyneeds(bool p_deleting)
 {
-	MCImageNeed *t_need = m_needs;
+	OXTImageNeed *t_need = m_needs;
 	while (t_need != nil)
 	{
-		MCImageNeed *t_next = t_need->GetNext();
-		MCObject *t_obj = t_need->GetObject();
+		OXTImageNeed *t_next = t_need->GetNext();
+		OXTObject *t_obj = t_need->GetObject();
 		if (t_obj == nil || !t_obj->imagechanged(this, p_deleting) || p_deleting)
 		{
 			// remove from list
@@ -176,31 +176,31 @@ void MCImage::notifyneeds(bool p_deleting)
 
 //////////
 
-MCGImageFilter MCImage::resizequalitytoimagefilter(uint8_t p_quality)
+OXTGImageFilter OXTImage::resizequalitytoimagefilter(uint8_t p_quality)
 {
     // MM-2014-05-29: [[ Bug 12382 ]] Temporarily reverted the box filter back to none to improve perfromace on non-Mac platforms.
 	switch (p_quality)
 	{
         case INTERPOLATION_NEAREST:
-            return kMCGImageFilterNone;
+            return kOXTGImageFilterNone;
 
         case INTERPOLATION_BOX:
-            return kMCGImageFilterNone;
+            return kOXTGImageFilterNone;
 
 		case INTERPOLATION_BILINEAR:
-            return kMCGImageFilterMedium;
+            return kOXTGImageFilterMedium;
 
 		case INTERPOLATION_BICUBIC:
-            return kMCGImageFilterHigh;
+            return kOXTGImageFilterHigh;
 
 		default:
-			return kMCGImageFilterNone;
+			return kOXTGImageFilterNone;
 	}
 }
 
 //////////
 
-Boolean MCImage::noblack()
+Boolean OXTImage::noblack()
 {
 	uint4 i = ncolors;
 	while (i--)
@@ -209,36 +209,36 @@ Boolean MCImage::noblack()
 	return True;
 }
 
-void MCImage::cutimage()
+void OXTImage::cutimage()
 {
 	// OXT-Beyond: what is cut has to be on the clipboard before it goes
 	if (!copyimage())
 	{
-		MCScriptResultSet("can't write to clipboard");
+		OXTScriptResultSet("can't write to clipboard");
 		return;
 	}
 	
 	if (convert_to_mutable())
 	{
-		static_cast<MCMutableImageRep*>(m_rep)->cutoutsel();
+		static_cast<OXTMutableImageRep*>(m_rep)->cutoutsel();
 	}
 	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 	layer_redrawall();
 }
 
-bool MCImage::copyimage()
+bool OXTImage::copyimage()
 {
 	bool t_success = true;
 	
-	MCAutoDataRef t_image_data;
+	OXTAutoDataRef t_image_data;
 	
 	if (isediting())
 	{
-		MCImageBitmap *t_bitmap = nil;
-		t_success = static_cast<MCMutableImageRep*>(m_rep)->copy_selection(t_bitmap);
+		OXTImageBitmap *t_bitmap = nil;
+		t_success = static_cast<OXTMutableImageRep*>(m_rep)->copy_selection(t_bitmap);
 		if (t_success)
-			t_success = MCImageCreateClipboardData(t_bitmap, &t_image_data);
-		MCImageFreeBitmap(t_bitmap);
+			t_success = OXTImageCreateClipboardData(t_bitmap, &t_image_data);
+		OXTImageFreeBitmap(t_bitmap);
 	}
 	else
 		getclipboardtext(&t_image_data);
@@ -248,23 +248,23 @@ bool MCImage::copyimage()
 	
     // Clear the clipboard and add the image to it, as one change: other
     // programs can put something else on a clipboard that is empty.
-    MCClipboard::AutoLock t_lock(MCClipboard::GetSystemClipboard(), true);
-    MCClipboard::GetSystemClipboard()->Clear();
-    MCClipboard::GetSystemClipboard()->AddImage(*t_image_data);
+    OXTClipboard::AutoLock t_lock(OXTClipboard::GetSystemClipboard(), true);
+    OXTClipboard::GetSystemClipboard()->Clear();
+    OXTClipboard::GetSystemClipboard()->AddImage(*t_image_data);
     return t_lock.Unlock();
 }
 
-void MCImage::delimage()
+void OXTImage::delimage()
 {
 	if (convert_to_mutable())
 	{
-		static_cast<MCMutableImageRep*>(m_rep)->cutoutsel();
+		static_cast<OXTMutableImageRep*>(m_rep)->cutoutsel();
 	}
 	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 	layer_redrawall();
 }
 
-void MCImage::selimage()
+void OXTImage::selimage()
 {
 	// (The whole picture is selected, at the size that the image has now: what is being
 	// drawn or selected in one of another size ends)
@@ -276,19 +276,19 @@ void MCImage::selimage()
 
 	if (convert_to_mutable())
 	{
-		static_cast<MCMutableImageRep*>(m_rep)->selimage();
+		static_cast<OXTMutableImageRep*>(m_rep)->selimage();
 	}
 }
 
-void MCImage::flipsel(Boolean p_horizontal)
+void OXTImage::flipsel(Boolean p_horizontal)
 {
 	if (convert_to_mutable())
 	{
-		static_cast<MCMutableImageRep*>(m_rep)->flipsel(p_horizontal);
+		static_cast<OXTMutableImageRep*>(m_rep)->flipsel(p_horizontal);
 	}
 }
 
-void MCImage::rotatesel(int16_t p_angle)
+void OXTImage::rotatesel(int16_t p_angle)
 {
 	// (Without a selection it is the whole picture too)
 	if (isediting() && !iseditingtosize())
@@ -296,24 +296,24 @@ void MCImage::rotatesel(int16_t p_angle)
 
 	if (convert_to_mutable())
 	{
-		static_cast<MCMutableImageRep*>(m_rep)->rotatesel(p_angle);
+		static_cast<OXTMutableImageRep*>(m_rep)->rotatesel(p_angle);
 	}
 }
 
-void MCImage::pasteimage(MCImage *clipimage)
+void OXTImage::pasteimage(OXTImage *clipimage)
 {
 	if (convert_to_mutable())
 	{
-		MCImageBitmap *t_bitmap = nil;
+		OXTImageBitmap *t_bitmap = nil;
 		if (clipimage->lockbitmap(t_bitmap, false))
 		{
-			static_cast<MCMutableImageRep*>(m_rep)->pasteimage(t_bitmap);
+			static_cast<OXTMutableImageRep*>(m_rep)->pasteimage(t_bitmap);
 		}
 		clipimage->unlockbitmap(t_bitmap);
 	}
 }
 
-void MCImage::compute_gravity(MCRectangle &trect, int2 &xorigin, int2 &yorigin)
+void OXTImage::compute_gravity(OXTRectangle &trect, int2 &xorigin, int2 &yorigin)
 {
 	uint16_t t_width, t_height;
 	t_width = m_current_width;
@@ -330,7 +330,7 @@ void MCImage::compute_gravity(MCRectangle &trect, int2 &xorigin, int2 &yorigin)
 			else
 				xorigin = t_width - rect.width;
 		}
-		trect.width = MCU_min(t_width, rect.width);
+		trect.width = OXTU_min(t_width, rect.width);
 	}
 	if (rect.height != t_height)
 	{
@@ -341,13 +341,13 @@ void MCImage::compute_gravity(MCRectangle &trect, int2 &xorigin, int2 &yorigin)
 			else
 				yorigin = t_height - rect.height;
 		}
-		trect.height = MCU_min(t_height, rect.height);
+		trect.height = OXTU_min(t_height, rect.height);
 	}
 
-    //MCLog("compute gravity: rect(%d,%d,%d,%d) x(%d) y(%d)", trect.x, trect.y, trect.width, trect.height, xorigin, yorigin);
+    //OXTLog("compute gravity: rect(%d,%d,%d,%d) x(%d) y(%d)", trect.x, trect.y, trect.width, trect.height, xorigin, yorigin);
 }
 
-void MCImage::compute_offset(MCRectangle &p_rect, int16_t &r_xoffset, int16_t &r_yoffset)
+void OXTImage::compute_offset(OXTRectangle &p_rect, int16_t &r_xoffset, int16_t &r_yoffset)
 {
 	uint32_t t_pixwidth, t_pixheight;
 	getgeometry(t_pixwidth, t_pixheight);
@@ -360,20 +360,20 @@ void MCImage::compute_offset(MCRectangle &p_rect, int16_t &r_xoffset, int16_t &r
 	}
 }
 
-void MCImage::crop(MCRectangle *newrect)
+void OXTImage::crop(OXTRectangle *newrect)
 {
-	MCRectangle oldrect;
+	OXTRectangle oldrect;
 	if (newrect != NULL)
 	{
 		oldrect = rect;
-		rect.width = MCU_max(newrect->width, 1);
-		rect.height = MCU_max(newrect->height, 1);
+		rect.width = OXTU_max(newrect->width, 1);
+		rect.height = OXTU_max(newrect->height, 1);
 	}
 
-	if (m_rep == nil || m_rep->GetType() == kMCImageRepVector)
+	if (m_rep == nil || m_rep->GetType() == kOXTImageRepVector)
 		return;
 
-	MCRectangle trect;
+	OXTRectangle trect;
 	int2 xorigin, yorigin;
 	if (!newrect)
 	{
@@ -396,23 +396,23 @@ void MCImage::crop(MCRectangle *newrect)
 		trect.height = newrect->height;
 	}
 
-	MCImageBitmap *t_bitmap = nil;
+	OXTImageBitmap *t_bitmap = nil;
 	/* UNCHECKED */ lockbitmap(t_bitmap, false, false);
 
-	MCImageBitmap *t_cropimage = nil;
-	/* UNCHECKED */ MCImageBitmapCreate(rect.width, rect.height, t_cropimage);
+	OXTImageBitmap *t_cropimage = nil;
+	/* UNCHECKED */ OXTImageBitmapCreate(rect.width, rect.height, t_cropimage);
 
 	if (rect.width > t_bitmap->width || rect.height > t_bitmap->height || newrect)
-		MCImageBitmapClear(t_cropimage);
+		OXTImageBitmapClear(t_cropimage);
 
-	MCImageBitmapCopyRegionToBitmap(t_bitmap, t_cropimage, xorigin, yorigin, trect.x, trect.y, trect.width, trect.height);
+	OXTImageBitmapCopyRegionToBitmap(t_bitmap, t_cropimage, xorigin, yorigin, trect.x, trect.y, trect.width, trect.height);
 
 	unlockbitmap(t_bitmap);
 
 	/* UNCHECKED */ setbitmap(t_cropimage, 1.0);
 	
 	// PM-2015-07-13: [[ Bug 15590 ]] Fix memory leak
-	MCImageFreeBitmap(t_cropimage);
+	OXTImageFreeBitmap(t_cropimage);
 
 	uint32_t t_pixwidth, t_pixheight;
 	getgeometry(t_pixwidth, t_pixheight);
@@ -448,7 +448,7 @@ void MCImage::crop(MCRectangle *newrect)
 //   another way, so when one of the two sizes was odd and the other even the image
 //   ended a pixel beside: one with alwaysBuffer on moved each time its card was
 //   opened, and every one each time that its filename or its text was set.
-void MCCalculateRotatedGeometry(uint32_t p_width, uint32_t p_height, int32_t p_angle, uint32_t &r_width, uint32_t &r_height)
+void OXTCalculateRotatedGeometry(uint32_t p_width, uint32_t p_height, int32_t p_angle, uint32_t &r_width, uint32_t &r_height)
 {
 	real8 t_angle = p_angle * M_PI / 180.0;
 	real8 t_cos = cos(t_angle);
@@ -458,10 +458,10 @@ void MCCalculateRotatedGeometry(uint32_t p_width, uint32_t p_height, int32_t p_a
 	r_height = (uint32_t)ceil(p_width * fabs(t_sin) + p_height * fabs(t_cos));
 }
 
-void MCImage::takepicturesize(uint32_t p_width, uint32_t p_height)
+void OXTImage::takepicturesize(uint32_t p_width, uint32_t p_height)
 {
 	uint32_t t_turned_width, t_turned_height;
-	MCCalculateRotatedGeometry(p_width, p_height, angle, t_turned_width, t_turned_height);
+	OXTCalculateRotatedGeometry(p_width, p_height, angle, t_turned_width, t_turned_height);
 
 	if (angle != 0 && t_turned_width == rect.width && t_turned_height == rect.height)
 	{
@@ -481,7 +481,7 @@ void MCImage::takepicturesize(uint32_t p_width, uint32_t p_height)
 	rect.height = p_height;
 }
 
-void MCImage::rotate_transform(int32_t p_angle)
+void OXTImage::rotate_transform(int32_t p_angle)
 {
 	uint32_t t_src_width = rect.width, t_src_height = rect.height;
 	/* UNCHECKED */ getsourcegeometry(t_src_width, t_src_height);
@@ -499,20 +499,20 @@ void MCImage::rotate_transform(int32_t p_angle)
 	{
 		m_has_transform = true;
 
-		MCCalculateRotatedGeometry(t_src_width, t_src_height, p_angle, t_trans_width, t_trans_height);
+		OXTCalculateRotatedGeometry(t_src_width, t_src_height, p_angle, t_trans_width, t_trans_height);
 
-		MCGAffineTransform t_transform = MCGAffineTransformMakeTranslation(-(int32_t)t_src_width / 2.0, -(int32_t)t_src_height / 2.0);
-		t_transform = MCGAffineTransformPreRotate(t_transform, -p_angle);
+		OXTGAffineTransform t_transform = OXTGAffineTransformMakeTranslation(-(int32_t)t_src_width / 2.0, -(int32_t)t_src_height / 2.0);
+		t_transform = OXTGAffineTransformPreRotate(t_transform, -p_angle);
 		
 		// MW-2013-10-25: [[ Bug 11300 ]] If needed, flip the transform appropriately.
 		if (m_flip_x || m_flip_y)
-			t_transform = MCGAffineTransformPreScale(t_transform, m_flip_x ? -1.0f : 1.0f, m_flip_y ? -1.0f : 1.0f);
+			t_transform = OXTGAffineTransformPreScale(t_transform, m_flip_x ? -1.0f : 1.0f, m_flip_y ? -1.0f : 1.0f);
 		
-		t_transform = MCGAffineTransformPreTranslate(t_transform, t_trans_width / 2.0, t_trans_height / 2.0);
+		t_transform = OXTGAffineTransformPreTranslate(t_transform, t_trans_width / 2.0, t_trans_height / 2.0);
 		
 		if (getflag(F_LOCK_LOCATION))
 		{
-			t_transform = MCGAffineTransformPreScale(t_transform, rect.width / (MCGFloat)t_trans_width, rect.height / (MCGFloat)t_trans_height);
+			t_transform = OXTGAffineTransformPreScale(t_transform, rect.width / (OXTGFloat)t_trans_width, rect.height / (OXTGFloat)t_trans_height);
 			t_trans_width = rect.width;
 			t_trans_height = rect.height;
 		}
@@ -532,7 +532,7 @@ void MCImage::rotate_transform(int32_t p_angle)
 	}
 }
 
-void MCImage::resize_transform()
+void OXTImage::resize_transform()
 {
 	uint32_t t_src_width = rect.width, t_src_height = rect.height;
 	/* UNCHECKED */ getsourcegeometry(t_src_width, t_src_height);
@@ -545,24 +545,24 @@ void MCImage::resize_transform()
 	{
 		m_has_transform = true;
 		
-		MCGAffineTransform t_transform;
+		OXTGAffineTransform t_transform;
 
 		// MW-2013-10-25: [[ Bug 11300 ]] If needed, flip the transform appropriately.
 		if (m_flip_x || m_flip_y)
 		{
-			t_transform = MCGAffineTransformMakeTranslation(-(signed)t_src_width / 2.0f, -(signed)t_src_height / 2.0f);
-			t_transform = MCGAffineTransformPreScale(t_transform, m_flip_x ? -1.0f : 1.0f, m_flip_y ? -1.0f : 1.0f);
-			t_transform = MCGAffineTransformPreTranslate(t_transform, t_src_width / 2.0, t_src_height / 2.0);
+			t_transform = OXTGAffineTransformMakeTranslation(-(signed)t_src_width / 2.0f, -(signed)t_src_height / 2.0f);
+			t_transform = OXTGAffineTransformPreScale(t_transform, m_flip_x ? -1.0f : 1.0f, m_flip_y ? -1.0f : 1.0f);
+			t_transform = OXTGAffineTransformPreTranslate(t_transform, t_src_width / 2.0, t_src_height / 2.0);
 		}
 		else
-			t_transform = MCGAffineTransformMakeIdentity();
+			t_transform = OXTGAffineTransformMakeIdentity();
 		
-		m_transform = MCGAffineTransformPreScale(t_transform, rect.width / (MCGFloat)t_src_width, rect.height / (MCGFloat)t_src_height);
+		m_transform = OXTGAffineTransformPreScale(t_transform, rect.width / (OXTGFloat)t_src_width, rect.height / (OXTGFloat)t_src_height);
 	}
 }
 
 // MW-2013-05-25: [[ Bug 11300 ]] This applies the flip transform if needed.
-void MCImage::flip_transform()
+void OXTImage::flip_transform()
 {
 	uint32_t t_src_width = rect.width, t_src_height = rect.height;
 	/* UNCHECKED */ getsourcegeometry(t_src_width, t_src_height);
@@ -573,17 +573,17 @@ void MCImage::flip_transform()
 	{
 		m_has_transform = true;
 		
-		m_transform = MCGAffineTransformMakeTranslation(-(signed)t_src_width / 2.0, -(signed)t_src_height / 2.0);
-		m_transform = MCGAffineTransformPreScale(m_transform, m_flip_x ? -1.0f : 1.0f, m_flip_y ? -1.0f : 1.0f);
-		m_transform = MCGAffineTransformPreTranslate(m_transform, t_src_width / 2.0, t_src_height / 2.0);
+		m_transform = OXTGAffineTransformMakeTranslation(-(signed)t_src_width / 2.0, -(signed)t_src_height / 2.0);
+		m_transform = OXTGAffineTransformPreScale(m_transform, m_flip_x ? -1.0f : 1.0f, m_flip_y ? -1.0f : 1.0f);
+		m_transform = OXTGAffineTransformPreTranslate(m_transform, t_src_width / 2.0, t_src_height / 2.0);
 	}	
 }
 
-void MCImage::createbrush(Properties which)
+void OXTImage::createbrush(Properties which)
 {
-	MCGImageRef t_image = nil;
+	OXTGImageRef t_image = nil;
 	/* UNCHECKED */ decompressbrush(t_image);
-	MCBrush t_brush;
+	OXTBrush t_brush;
 	t_brush.image = t_image;
 	t_brush.xhot = xhot;
 	t_brush.yhot = yhot;
@@ -592,17 +592,17 @@ void MCImage::createbrush(Properties which)
 	switch (which)
 	{
 	case P_BRUSH:
-		MCGImageRelease(brush.image);
+		OXTGImageRelease(brush.image);
 		brush = t_brush;
 		index = PI_BRUSH;
 		break;
 	case P_SPRAY:
-		MCGImageRelease(spray.image);
+		OXTGImageRelease(spray.image);
 		spray = t_brush;
 		index = PI_SPRAY;
 		break;
 	case P_ERASER:
-		MCGImageRelease(eraser.image);
+		OXTGImageRelease(eraser.image);
 		eraser = t_brush;
 		index = PI_ERASER;
 		break;
@@ -613,12 +613,12 @@ void MCImage::createbrush(Properties which)
 
 	if (t_image)
 	{
-		MCCursorsSetStandard(index, nil);
-		MCCursorsSetStandard(index, createcursor());
+		OXTCursorsSetStandard(index, nil);
+		OXTCursorsSetStandard(index, createcursor());
 	}
 }
 
-MCBrush *MCImage::getbrush(Tool p_which)
+OXTBrush *OXTImage::getbrush(Tool p_which)
 {
 	switch (p_which)
 	{
@@ -648,11 +648,11 @@ MCBrush *MCImage::getbrush(Tool p_which)
 // Finally, any alpha mask is dithered to a 1-bit mask and the resulting image
 // use as the cursor.
 //
-extern bool MCImageDitherAlphaInPlace(MCImageBitmap *p_bitmap);
-MCCursorRef MCImage::createcursor()
+extern bool OXTImageDitherAlphaInPlace(OXTImageBitmap *p_bitmap);
+OXTCursorRef OXTImage::createcursor()
 {
-	MCHiddenImagesAreOpened t_opened;
-	MCCursorRef t_cursor;
+	OXTHiddenImagesAreOpened t_opened;
+	OXTCursorRef t_cursor;
 	int32_t t_xhot, t_yhot;
 	
 	openimage();
@@ -663,13 +663,13 @@ MCCursorRef MCImage::createcursor()
 
 	// if the cursor cannot have color or it cannot have alpha then we need to transform
 	// the original color image
-	const MCCursorSupport& t_support = MCCursorsGetSupport();
+	const OXTCursorSupport& t_support = OXTCursorsGetSupport();
 	bool t_premultiply = t_support . alpha && t_support . color;
 
-	MCImageBitmap *t_bitmap = nil;
-	MCImageBitmap *t_cursor_bitmap = nil;
+	OXTImageBitmap *t_bitmap = nil;
+	OXTImageBitmap *t_cursor_bitmap = nil;
 	/* UNCHECKED */ lockbitmap(t_bitmap, t_premultiply);
-	/* UNCHECKED */ MCImageCopyBitmap(t_bitmap, t_cursor_bitmap);
+	/* UNCHECKED */ OXTImageCopyBitmap(t_bitmap, t_cursor_bitmap);
 	unlockbitmap(t_bitmap);
 
 	closeimage();
@@ -681,7 +681,7 @@ MCCursorRef MCImage::createcursor()
 		return nil;
 	
 	int32_t t_largest_side;
-	t_largest_side = MCMax(t_width, t_height);
+	t_largest_side = OXTMax(t_width, t_height);
 
 	if (t_largest_side > t_support . largest)
 	{
@@ -690,9 +690,9 @@ MCCursorRef MCImage::createcursor()
 		t_xhot = t_support . largest * xhot / t_largest_side;
 		t_yhot = t_support . largest * yhot / t_largest_side;
 
-		MCImageBitmap *t_scaled = nil;
-		/* UNCHECKED */ MCImageScaleBitmap(t_cursor_bitmap, t_width, t_height, INTERPOLATION_NEAREST, t_scaled);
-		MCImageFreeBitmap(t_cursor_bitmap);
+		OXTImageBitmap *t_scaled = nil;
+		/* UNCHECKED */ OXTImageScaleBitmap(t_cursor_bitmap, t_width, t_height, INTERPOLATION_NEAREST, t_scaled);
+		OXTImageFreeBitmap(t_cursor_bitmap);
 		t_cursor_bitmap = t_scaled;
 	}
 	else
@@ -703,25 +703,25 @@ MCCursorRef MCImage::createcursor()
 
 	// IM-2013-11-11: [[ RefactorGraphics ]] Check if image has alpha before dithering
 	bool t_has_mask, t_has_alpha;
-	t_has_mask = MCImageBitmapHasTransparency(t_cursor_bitmap, t_has_alpha);
+	t_has_mask = OXTImageBitmapHasTransparency(t_cursor_bitmap, t_has_alpha);
 
 	// If the alpha mask is present, and cursors cannot have alpha then dither
 	// the mask down.
 	if (t_has_alpha && !t_support . alpha)
 		// IM-2013-11-11: [[ RefactorGraphics ]] Replace copy operation with in-place version
 		// as the bitmap has already been copied from the source image.
-		/* UNCHECKED */ MCImageDitherAlphaInPlace(t_cursor_bitmap);
+		/* UNCHECKED */ OXTImageDitherAlphaInPlace(t_cursor_bitmap);
 
 	// If the cursor cannot be color, then we must reduce the colors of the image.
 	if (!t_support . color)
 	{
-		MCColor t_palette[2];
-		MCColor *t_colors;
+		OXTColor t_palette[2];
+		OXTColor *t_colors;
         // SN-2015-06-02: [[ CID 90611 ]] Initialise t_colors
         t_colors = NULL;
         
 		if (!t_support . black_and_white)
-			MCImageGenerateOptimalPaletteWithWeightedPixels(t_cursor_bitmap, 2, t_colors);
+			OXTImageGenerateOptimalPaletteWithWeightedPixels(t_cursor_bitmap, 2, t_colors);
 		else
 		{
 			t_colors = t_palette;
@@ -729,58 +729,58 @@ MCCursorRef MCImage::createcursor()
 			t_palette[1] . red = t_palette[1] . green = t_palette[1] . blue = 0xffff;
 		}
 
-		MCImageIndexedBitmap *t_indexed = nil;
-		/* UNCHECKED */ MCImageQuantizeImageBitmap(t_cursor_bitmap, t_colors, 2, true, true, t_indexed);
-		MCImageFreeBitmap(t_cursor_bitmap);
+		OXTImageIndexedBitmap *t_indexed = nil;
+		/* UNCHECKED */ OXTImageQuantizeImageBitmap(t_cursor_bitmap, t_colors, 2, true, true, t_indexed);
+		OXTImageFreeBitmap(t_cursor_bitmap);
 		t_cursor_bitmap = nil;
-		/* UNCHECKED */ MCImageConvertIndexedToBitmap(t_indexed, t_cursor_bitmap);
-		MCImageFreeIndexedBitmap(t_indexed);
+		/* UNCHECKED */ OXTImageConvertIndexedToBitmap(t_indexed, t_cursor_bitmap);
+		OXTImageFreeIndexedBitmap(t_indexed);
 
 		if (t_colors != t_palette)
-			MCMemoryDeleteArray(t_colors);
+			OXTMemoryDeleteArray(t_colors);
 	}
 
 	// Create the cursor
-	t_cursor = MCscreen -> createcursor(t_cursor_bitmap, t_xhot, t_yhot);
+	t_cursor = OXTscreen -> createcursor(t_cursor_bitmap, t_xhot, t_yhot);
 
 	// Destroy the transient bitmaps we needed
-	MCImageFreeBitmap(t_cursor_bitmap);
+	OXTImageFreeBitmap(t_cursor_bitmap);
 
 	return t_cursor;
 }
 
-MCCursorRef MCImage::getcursor(bool p_is_default)
+OXTCursorRef OXTImage::getcursor(bool p_is_default)
 {
 	if (p_is_default)
 	{
-		MCCursorsForget(defaultcursor);
+		OXTCursorsForget(defaultcursor);
 
 		if (defaultcursor != nil)
-			MCscreen -> freecursor(defaultcursor);
+			OXTscreen -> freecursor(defaultcursor);
 
 		defaultcursor = createcursor();
 
 		return defaultcursor;
 	}
 
-	MCCursorsForget(cursor);
+	OXTCursorsForget(cursor);
 
 	if (cursor != nil)
-		MCscreen -> freecursor(cursor);
+		OXTscreen -> freecursor(cursor);
 
 	cursor = createcursor();
 	
 	return cursor;
 }
 
-bool MCImage::createpattern(MCPatternRef &r_image)
+bool OXTImage::createpattern(OXTPatternRef &r_image)
 {
 	bool t_success = true;
 
-	MCImageBitmap *t_bitmap = nil;
-	MCImageBitmap *t_blank = nil;
+	OXTImageBitmap *t_bitmap = nil;
+	OXTImageBitmap *t_blank = nil;
 
-	MCPatternRef t_pattern;
+	OXTPatternRef t_pattern;
 	t_pattern = nil;
 
 	openimage();
@@ -788,17 +788,17 @@ bool MCImage::createpattern(MCPatternRef &r_image)
 	if (m_rep == nil)
 	{
 		// create blank bitmap;
-		t_success = MCImageBitmapCreate(rect.width, rect.height, t_blank);
+		t_success = OXTImageBitmapCreate(rect.width, rect.height, t_blank);
 		if (t_success)
 		{
-			MCImageBitmapClear(t_blank);
+			OXTImageBitmapClear(t_blank);
 			t_bitmap = t_blank;
 
-			MCGRaster t_raster;
-			t_raster = MCImageBitmapGetMCGRaster(t_bitmap, true);
+			OXTGRaster t_raster;
+			t_raster = OXTImageBitmapGetOXTGRaster(t_bitmap, true);
 			
-			// IM-2013-08-14: [[ ResIndependence ]] Wrap image in MCPattern with scale factor
-			t_success = MCPatternCreate(t_raster, 1.0, getimagefilter(), t_pattern);
+			// IM-2013-08-14: [[ ResIndependence ]] Wrap image in OXTPattern with scale factor
+			t_success = OXTPatternCreate(t_raster, 1.0, getimagefilter(), t_pattern);
 		}
 	}
 	else
@@ -806,11 +806,11 @@ bool MCImage::createpattern(MCPatternRef &r_image)
 		// IM-2014-05-13: [[ HiResPatterns ]] Rather than create a pattern with a static bitmap image,
 		// we can now supply the source rep and the image transform to enable density-mapped patterns
 		apply_transform();
-		t_success = MCPatternCreate(m_rep, m_has_transform ? m_transform : MCGAffineTransformMakeIdentity(), getimagefilter(), t_pattern);
+		t_success = OXTPatternCreate(m_rep, m_has_transform ? m_transform : OXTGAffineTransformMakeIdentity(), getimagefilter(), t_pattern);
 	}
 
 	if (t_blank != nil)
-		MCImageFreeBitmap(t_blank);
+		OXTImageFreeBitmap(t_blank);
 
 	closeimage();
 	
@@ -822,11 +822,11 @@ bool MCImage::createpattern(MCPatternRef &r_image)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCImage::setframe(int32_t p_newframe)
+void OXTImage::setframe(int32_t p_newframe)
 {
-	// MW-2013-03-12: [[ Bug ]] Make sure we check we have a parent (an MCImage can have its frame set on
+	// MW-2013-03-12: [[ Bug ]] Make sure we check we have a parent (an OXTImage can have its frame set on
 	//   startup via the templateImage which has no parent).
-	MCStack *t_stack;
+	OXTStack *t_stack;
 	t_stack = getstack();
 	if (t_stack != nil && t_stack->getstate(CS_EFFECT))
 		return;
@@ -861,7 +861,7 @@ void MCImage::setframe(int32_t p_newframe)
 		layer_redrawall();
 	}
 
-void MCImage::advanceframe()
+void OXTImage::advanceframe()
 {
 	uindex_t t_framecount = 0;
 	if (m_rep != nil)
@@ -902,13 +902,13 @@ void MCImage::advanceframe()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCImage::resetimage()
+void OXTImage::resetimage()
 {
 	if (m_rep != nil)
 	{
 		uint32_t t_width, t_height;
 		getgeometry(t_width, t_height);
-		MCRectangle t_old_rect;
+		OXTRectangle t_old_rect;
 		t_old_rect = rect;
 		if (t_width != rect.width || t_height != rect.height)
 		{
@@ -917,9 +917,9 @@ void MCImage::resetimage()
 		}
 
 		// MW-2011-09-12: [[ Redraw ]] If the rect has changed then notify the layer.
-		//   (note we have to check 'parent' as at the moment MCImage is used for
+		//   (note we have to check 'parent' as at the moment OXTImage is used for
 		//    the rb* icons which are unowned!).
-		if (parent && !MCU_equal_rect(t_old_rect, rect))
+		if (parent && !OXTU_equal_rect(t_old_rect, rect))
 			layer_rectchanged(t_old_rect, false);
 
 		if (m_rep->GetFrameCount() > 1)
@@ -937,7 +937,7 @@ void MCImage::resetimage()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageCreateClipboardData(MCImageBitmap *p_bitmap, MCDataRef &r_data)
+bool OXTImageCreateClipboardData(OXTImageBitmap *p_bitmap, OXTDataRef &r_data)
 {
 	bool t_success = true;
 	
@@ -946,19 +946,19 @@ bool MCImageCreateClipboardData(MCImageBitmap *p_bitmap, MCDataRef &r_data)
 	void *t_bytes = nil;
 	uindex_t t_byte_count = 0;
 	
-	t_success = nil != (t_stream = MCS_fakeopenwrite());
+	t_success = nil != (t_stream = OXTS_fakeopenwrite());
 	
 	if (t_success)
-		t_success = MCImageEncodePNG(p_bitmap, nil, t_stream, t_byte_count);
+		t_success = OXTImageEncodePNG(p_bitmap, nil, t_stream, t_byte_count);
 	
-	if (t_stream != nil && IO_NORMAL != MCS_closetakingbuffer_uint32(t_stream, t_bytes, t_byte_count))
+	if (t_stream != nil && IO_NORMAL != OXTS_closetakingbuffer_uint32(t_stream, t_bytes, t_byte_count))
 		t_success = false;
 	
 	if (t_success)
-		t_success = MCDataCreateWithBytesAndRelease((char_t*)t_bytes, t_byte_count, r_data);
+		t_success = OXTDataCreateWithBytesAndRelease((char_t*)t_bytes, t_byte_count, r_data);
 	
 	if (!t_success)
-		MCMemoryDeallocate(t_bytes);
+		OXTMemoryDeallocate(t_bytes);
 	
 	return t_success;
 }

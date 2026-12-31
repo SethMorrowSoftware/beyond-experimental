@@ -33,67 +33,67 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecEnumTypeElementInfo _kMCBusyIndicatorElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTBusyIndicatorElementInfo[] =
 {
-	{ "in line", kMCBusyIndicatorInLine, false },
-	{ "square", kMCBusyIndicatorSquare, false },
-	{ "keyboard", kMCBusyIndicatorKeyboard, false },
+	{ "in line", kOXTBusyIndicatorInLine, false },
+	{ "square", kOXTBusyIndicatorSquare, false },
+	{ "keyboard", kOXTBusyIndicatorKeyboard, false },
 };
 
-static MCExecEnumTypeInfo _kMCBusyIndicatorTypeInfo =
+static OXTExecEnumTypeInfo _kOXTBusyIndicatorTypeInfo =
 {
     "BusyIndicator.BusyIndicator",
-    sizeof(_kMCBusyIndicatorElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCBusyIndicatorElementInfo
+    sizeof(_kOXTBusyIndicatorElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTBusyIndicatorElementInfo
 };
 
-MCExecEnumTypeInfo *kMCBusyIndicatorTypeInfo = &_kMCBusyIndicatorTypeInfo;
+OXTExecEnumTypeInfo *kOXTBusyIndicatorTypeInfo = &_kOXTBusyIndicatorTypeInfo;
 
-static MCExecEnumTypeElementInfo _kMCActivityIndicatorElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTActivityIndicatorElementInfo[] =
 {
-	{ "white", kMCActivityIndicatorWhite, false },
-	{ "large white", kMCActivityIndicatorWhiteLarge, false },
-	{ "gray", kMCActivityIndicatorGray, false },
+	{ "white", kOXTActivityIndicatorWhite, false },
+	{ "large white", kOXTActivityIndicatorWhiteLarge, false },
+	{ "gray", kOXTActivityIndicatorGray, false },
 };
 
-static MCExecEnumTypeInfo _kMCActivityIndicatorTypeInfo =
+static OXTExecEnumTypeInfo _kOXTActivityIndicatorTypeInfo =
 {
     "BusyIndicator.ActivityIndicator",
-    sizeof(_kMCActivityIndicatorElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-    _kMCActivityIndicatorElementInfo
+    sizeof(_kOXTActivityIndicatorElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+    _kOXTActivityIndicatorElementInfo
 };
 
-MCExecEnumTypeInfo* kMCActivityIndicatorTypeInfo = &_kMCActivityIndicatorTypeInfo;
+OXTExecEnumTypeInfo* kOXTActivityIndicatorTypeInfo = &_kOXTActivityIndicatorTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // MM-2013-02-04: [[ Bug 10642 ]] Added new optional opacity parameter to busy indicator.
-void MCBusyIndicatorExecStartBusyIndicator(MCExecContext& ctxt, intenum_t p_indicator, MCStringRef p_label, int32_t p_opacity)
+void OXTBusyIndicatorExecStartBusyIndicator(OXTExecContext& ctxt, intenum_t p_indicator, OXTStringRef p_label, int32_t p_opacity)
 {
-    if(MCSystemBusyIndicatorStart(p_indicator, p_label, p_opacity))
+    if(OXTSystemBusyIndicatorStart(p_indicator, p_label, p_opacity))
         return;
     
     ctxt.Throw();
 }
 
-void MCBusyIndicatorExecStopBusyIndicator(MCExecContext& ctxt)
+void OXTBusyIndicatorExecStopBusyIndicator(OXTExecContext& ctxt)
 {
-    if(MCSystemBusyIndicatorStop())
+    if(OXTSystemBusyIndicatorStop())
         return;
     
     ctxt.Throw();
 }
 
-void MCBusyIndicatorExecStartActivityIndicator(MCExecContext& ctxt, intenum_t p_indicator, integer_t* p_location_x, integer_t* p_location_y)
+void OXTBusyIndicatorExecStartActivityIndicator(OXTExecContext& ctxt, intenum_t p_indicator, integer_t* p_location_x, integer_t* p_location_y)
 {
     // Check whether the location is provided
     if (p_location_x == nil || p_location_y == nil)
-        MCSystemActivityIndicatorStart(p_indicator, -1, -1);
+        OXTSystemActivityIndicatorStart(p_indicator, -1, -1);
     else
-        MCSystemActivityIndicatorStart(p_indicator, *p_location_x, *p_location_y);
+        OXTSystemActivityIndicatorStart(p_indicator, *p_location_x, *p_location_y);
 }
 
-void MCBusyIndicatorExecStopActivityIndicator(MCExecContext& ctxt)
+void OXTBusyIndicatorExecStopActivityIndicator(OXTExecContext& ctxt)
 {
-    MCSystemActivityIndicatorStop ();
+    OXTSystemActivityIndicatorStop ();
 }

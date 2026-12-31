@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "imagebitmap.h"
 #include "iquantization.h"
 
-#define MC_COLORCHANNELS (3)
+#define OXT_COLORCHANNELS (3)
 
 typedef struct
 {
@@ -37,12 +37,12 @@ typedef struct
 		uint32_t pixel;
 	};
 	uint32_t count;
-} MCWeightedPixel;
+} OXTWeightedPixel;
 
-class MCWeightedPixelBox
+class OXTWeightedPixelBox
 {
 public:
-	MCWeightedPixelBox(MCWeightedPixel *p_pixels, uint32_t p_first, uint32_t p_last);
+	OXTWeightedPixelBox(OXTWeightedPixel *p_pixels, uint32_t p_first, uint32_t p_last);
 	void shrink_box();
 	void find_volume();
 	uint32_t nth_element(uint32_t p_channel, uint32_t p_midpoint);
@@ -51,16 +51,16 @@ public:
 	uint32_t population;
 	uint32_t pre_count;
 
-	MCWeightedPixel *pixels;
+	OXTWeightedPixel *pixels;
 	uint32_t first, last;
-	uint8_t channel_min[MC_COLORCHANNELS];
-	uint8_t channel_max[MC_COLORCHANNELS];
+	uint8_t channel_min[OXT_COLORCHANNELS];
+	uint8_t channel_max[OXT_COLORCHANNELS];
 	uint8_t longest_dim;
 	uint8_t longest_axis;
 	uint32_t volume;
 };
 
-MCWeightedPixelBox::MCWeightedPixelBox(MCWeightedPixel *p_pixels, uint32_t p_first, uint32_t p_last)
+OXTWeightedPixelBox::OXTWeightedPixelBox(OXTWeightedPixel *p_pixels, uint32_t p_first, uint32_t p_last)
 {
 	pixels = p_pixels;
 	first = p_first;
@@ -70,29 +70,29 @@ MCWeightedPixelBox::MCWeightedPixelBox(MCWeightedPixel *p_pixels, uint32_t p_fir
 	find_volume();
 }
 
-void MCWeightedPixelBox::shrink_box()
+void OXTWeightedPixelBox::shrink_box()
 {
 	population = 0;
-	for (uint32_t c=0; c<MC_COLORCHANNELS; c++)
+	for (uint32_t c=0; c<OXT_COLORCHANNELS; c++)
 		channel_min[c] = channel_max[c] = pixels[first].channel[c];
 	for (uint32_t i=first; i<=last; i++)
 	{
 		population += pixels[i].count;
-		for (uint32_t c=0; c<MC_COLORCHANNELS; c++)
+		for (uint32_t c=0; c<OXT_COLORCHANNELS; c++)
 		{
-			channel_min[c] = MCMin((uint32_t)channel_min[c], (uint32_t)pixels[i].channel[c]);
-			channel_max[c] = MCMax((uint32_t)channel_max[c], (uint32_t)pixels[i].channel[c]);
+			channel_min[c] = OXTMin((uint32_t)channel_min[c], (uint32_t)pixels[i].channel[c]);
+			channel_max[c] = OXTMax((uint32_t)channel_max[c], (uint32_t)pixels[i].channel[c]);
 		}
 	}
 }
 
-void MCWeightedPixelBox::find_volume()
+void OXTWeightedPixelBox::find_volume()
 {
 	longest_dim = 0;
 	longest_axis = 0;
 	uint32_t t_diff;
 	volume = 1;
-	for (uint32_t i=0; i<MC_COLORCHANNELS; i++)
+	for (uint32_t i=0; i<OXT_COLORCHANNELS; i++)
 	{
 		t_diff = channel_max[i] - channel_min[i];
 		volume *= (t_diff + 1);
@@ -104,15 +104,15 @@ void MCWeightedPixelBox::find_volume()
 	}
 }
 
-static inline void swap_pixels(MCWeightedPixel *p_pixels, uint32_t p_a, uint32_t p_b)
+static inline void swap_pixels(OXTWeightedPixel *p_pixels, uint32_t p_a, uint32_t p_b)
 {
-	MCWeightedPixel t_swap;
+	OXTWeightedPixel t_swap;
 	t_swap = p_pixels[p_a];
 	p_pixels[p_a] = p_pixels[p_b];
 	p_pixels[p_b] = t_swap;
 }
 
-static uint32_t pivot_pixels_by_value(MCWeightedPixel *p_pixels, uint32_t p_channel, uint32_t p_left, uint32_t p_right, uint32_t p_pivot_value, uint32_t &r_weight)
+static uint32_t pivot_pixels_by_value(OXTWeightedPixel *p_pixels, uint32_t p_channel, uint32_t p_left, uint32_t p_right, uint32_t p_pivot_value, uint32_t &r_weight)
 {
 	uint32_t t_store_index = p_left;
 
@@ -128,7 +128,7 @@ static uint32_t pivot_pixels_by_value(MCWeightedPixel *p_pixels, uint32_t p_chan
 	return t_store_index;
 }
 
-static uint32_t pivot_pixels(MCWeightedPixel *p_pixels, uint32_t p_channel, uint32_t p_left, uint32_t p_right, uint32_t &r_weight)
+static uint32_t pivot_pixels(OXTWeightedPixel *p_pixels, uint32_t p_channel, uint32_t p_left, uint32_t p_right, uint32_t &r_weight)
 {
 	uint32_t t_pivot_value = p_pixels[p_right].channel[p_channel];
 	uint32_t t_store_index;
@@ -138,7 +138,7 @@ static uint32_t pivot_pixels(MCWeightedPixel *p_pixels, uint32_t p_channel, uint
 	return t_store_index;
 }
 
-static uint32_t nth_vbox_element(MCWeightedPixel *p_pixels, uint32_t p_channel, uint32_t p_start, uint32_t p_end, uint32_t p_midpoint)
+static uint32_t nth_vbox_element(OXTWeightedPixel *p_pixels, uint32_t p_channel, uint32_t p_start, uint32_t p_end, uint32_t p_midpoint)
 {
 	uint32_t t_pivot_point, t_start, t_end;
 	t_pivot_point = p_midpoint;
@@ -184,62 +184,62 @@ static uint32_t nth_vbox_element(MCWeightedPixel *p_pixels, uint32_t p_channel, 
 	return t_pivot_point;
 }
 
-uint32_t MCWeightedPixelBox::nth_element(uint32_t p_channel, uint32_t p_midpoint)
+uint32_t OXTWeightedPixelBox::nth_element(uint32_t p_channel, uint32_t p_midpoint)
 {
 	return nth_vbox_element(pixels, p_channel,first, last, p_midpoint);
 }
 
-uint32_t MCWeightedPixelBox::split_axis(uint32_t p_channel, uint32_t p_left, uint32_t p_right, uint32_t p_pivot_value)
+uint32_t OXTWeightedPixelBox::split_axis(uint32_t p_channel, uint32_t p_left, uint32_t p_right, uint32_t p_pivot_value)
 {
 	uint32_t t_weight;
 	return pivot_pixels_by_value(pixels, p_channel, p_left, p_right, p_pivot_value, t_weight);
 }
 
-static int32_t vbox_compare_population(MCWeightedPixelBox *, MCWeightedPixelBox *) ATTRIBUTE_UNUSED;
-static int32_t vbox_compare_longest_dimension(MCWeightedPixelBox *, MCWeightedPixelBox *) ATTRIBUTE_UNUSED;
-static int32_t vbox_compare_volume(MCWeightedPixelBox *, MCWeightedPixelBox *) ATTRIBUTE_UNUSED;
-static int32_t vbox_compare_volume_population_product(MCWeightedPixelBox *, MCWeightedPixelBox *) ATTRIBUTE_UNUSED;
-static int32_t vbox_compare_null(MCWeightedPixelBox *, MCWeightedPixelBox *) ATTRIBUTE_UNUSED;
+static int32_t vbox_compare_population(OXTWeightedPixelBox *, OXTWeightedPixelBox *) ATTRIBUTE_UNUSED;
+static int32_t vbox_compare_longest_dimension(OXTWeightedPixelBox *, OXTWeightedPixelBox *) ATTRIBUTE_UNUSED;
+static int32_t vbox_compare_volume(OXTWeightedPixelBox *, OXTWeightedPixelBox *) ATTRIBUTE_UNUSED;
+static int32_t vbox_compare_volume_population_product(OXTWeightedPixelBox *, OXTWeightedPixelBox *) ATTRIBUTE_UNUSED;
+static int32_t vbox_compare_null(OXTWeightedPixelBox *, OXTWeightedPixelBox *) ATTRIBUTE_UNUSED;
 
-static int32_t vbox_compare_population(MCWeightedPixelBox *p_a, MCWeightedPixelBox *p_b)
+static int32_t vbox_compare_population(OXTWeightedPixelBox *p_a, OXTWeightedPixelBox *p_b)
 {
 	return p_a->population - p_b->population;
 }
 
-static int32_t vbox_compare_longest_dimension(MCWeightedPixelBox *p_a, MCWeightedPixelBox *p_b)
+static int32_t vbox_compare_longest_dimension(OXTWeightedPixelBox *p_a, OXTWeightedPixelBox *p_b)
 {
 	return p_a->longest_dim - p_b->longest_dim;
 }
 
-static int32_t vbox_compare_volume(MCWeightedPixelBox *p_a, MCWeightedPixelBox *p_b)
+static int32_t vbox_compare_volume(OXTWeightedPixelBox *p_a, OXTWeightedPixelBox *p_b)
 {
 	return p_a->volume - p_b->volume;
 }
 
-static int32_t vbox_compare_volume_population_product(MCWeightedPixelBox *p_a, MCWeightedPixelBox *p_b)
+static int32_t vbox_compare_volume_population_product(OXTWeightedPixelBox *p_a, OXTWeightedPixelBox *p_b)
 {
 	uint32_t t_a_pixel_weight, t_b_pixel_weight;
-	uint32_t t_max_pop = MCU_max(p_a->population, p_b->population);
+	uint32_t t_max_pop = OXTU_max(p_a->population, p_b->population);
 	t_a_pixel_weight = 255 * p_a->population / t_max_pop;
 	t_b_pixel_weight = 255 * p_b->population / t_max_pop;
 	return (int32_t)((p_a->volume * t_a_pixel_weight) >> 8) - (int32_t)((p_b->volume * t_b_pixel_weight) >> 8);
 }
 
-static int32_t vbox_compare_null(MCWeightedPixelBox *p_a, MCWeightedPixelBox *p_b)
+static int32_t vbox_compare_null(OXTWeightedPixelBox *p_a, OXTWeightedPixelBox *p_b)
 {
 	return 0;
 }
 
-bool MCImageMedianCutQuantization(MCWeightedPixel *p_pixels, uint32_t p_pixel_count, uint32_t p_colour_count, MCWeightedPixel *&r_colourmap)
+bool OXTImageMedianCutQuantization(OXTWeightedPixel *p_pixels, uint32_t p_pixel_count, uint32_t p_colour_count, OXTWeightedPixel *&r_colourmap)
 {
 	bool t_success = true;
 
 	// create first box (containing all pixels)
-	MCWeightedPixelBox *t_box = new (nothrow) MCWeightedPixelBox(p_pixels, 0, p_pixel_count - 1);
+	OXTWeightedPixelBox *t_box = new (nothrow) OXTWeightedPixelBox(p_pixels, 0, p_pixel_count - 1);
 
 	// create queue containing the box
-	MCPriorityQueue<MCWeightedPixelBox*> *t_queue = new (nothrow) MCPriorityQueue<MCWeightedPixelBox*>(vbox_compare_volume_population_product);
-	MCPriorityQueue<MCWeightedPixelBox*> *t_finished_queue = new (nothrow) MCPriorityQueue<MCWeightedPixelBox*>(vbox_compare_null);
+	OXTPriorityQueue<OXTWeightedPixelBox*> *t_queue = new (nothrow) OXTPriorityQueue<OXTWeightedPixelBox*>(vbox_compare_volume_population_product);
+	OXTPriorityQueue<OXTWeightedPixelBox*> *t_finished_queue = new (nothrow) OXTPriorityQueue<OXTWeightedPixelBox*>(vbox_compare_null);
 	if (t_box->volume == 1)
 		t_finished_queue->insert_sorted(t_box);
 	else
@@ -251,14 +251,14 @@ bool MCImageMedianCutQuantization(MCWeightedPixel *p_pixels, uint32_t p_pixel_co
 	{
 		if (f && t_count >= f)
 		{
-			MCPriorityQueue<MCWeightedPixelBox*> *t_new_queue = new (nothrow) MCPriorityQueue<MCWeightedPixelBox*>(vbox_compare_volume_population_product);
+			OXTPriorityQueue<OXTWeightedPixelBox*> *t_new_queue = new (nothrow) OXTPriorityQueue<OXTWeightedPixelBox*>(vbox_compare_volume_population_product);
 			while (t_queue->count() > 0)
 				t_new_queue->insert_sorted(t_queue->pop_first());
 			delete t_queue;
 			t_queue = t_new_queue;
 			f = 0;
 		}
-		MCWeightedPixelBox *t_box1, *t_box2;
+		OXTWeightedPixelBox *t_box1, *t_box2;
 		// pop first box from queue
 		t_box = t_queue->pop_first();
 
@@ -278,17 +278,17 @@ bool MCImageMedianCutQuantization(MCWeightedPixel *p_pixels, uint32_t p_pixel_co
 		{
 			uint32_t t_midpoint_value = ( p_pixels[t_median_index].channel[t_box->longest_axis] + t_box->channel_min[t_box->longest_axis] ) / 2;
 			uint32_t t_midpoint_index = t_box->split_axis(t_box->longest_axis, t_box->first, t_median_index, t_midpoint_value) - 1;
-			t_box1 = new (nothrow) MCWeightedPixelBox(p_pixels, t_box->first, t_midpoint_index);
-			t_box2 = new (nothrow) MCWeightedPixelBox(p_pixels, t_midpoint_index + 1, t_box->last);
-            //MCLog("split axis %d by value %d into %d+%d (population %d, first %d)", t_box->longest_axis, t_midpoint_value, t_box1->population, t_box2->population, t_box->population, t_box->first);
+			t_box1 = new (nothrow) OXTWeightedPixelBox(p_pixels, t_box->first, t_midpoint_index);
+			t_box2 = new (nothrow) OXTWeightedPixelBox(p_pixels, t_midpoint_index + 1, t_box->last);
+            //OXTLog("split axis %d by value %d into %d+%d (population %d, first %d)", t_box->longest_axis, t_midpoint_value, t_box1->population, t_box2->population, t_box->population, t_box->first);
 		}
 		else
 		{
 			uint32_t t_midpoint_value = ( p_pixels[t_median_index].channel[t_box->longest_axis] + t_box->channel_max[t_box->longest_axis] ) / 2;
 			uint32_t t_midpoint_index = t_box->split_axis(t_box->longest_axis, t_median_index, t_box->last, t_midpoint_value) - 1;
-			t_box1 = new (nothrow) MCWeightedPixelBox(p_pixels, t_box->first, t_midpoint_index);
-			t_box2 = new (nothrow) MCWeightedPixelBox(p_pixels, t_midpoint_index + 1, t_box->last);
-            //MCLog("split axis %d by value %d into %d+%d (population %d, first %d)", t_box->longest_axis, t_midpoint_value, t_box1->population, t_box2->population, t_box->population, t_box->first);
+			t_box1 = new (nothrow) OXTWeightedPixelBox(p_pixels, t_box->first, t_midpoint_index);
+			t_box2 = new (nothrow) OXTWeightedPixelBox(p_pixels, t_midpoint_index + 1, t_box->last);
+            //OXTLog("split axis %d by value %d into %d+%d (population %d, first %d)", t_box->longest_axis, t_midpoint_value, t_box1->population, t_box2->population, t_box->population, t_box->first);
 		}
 
 		t_box1->pre_count = t_box->pre_count;
@@ -308,9 +308,9 @@ bool MCImageMedianCutQuantization(MCWeightedPixel *p_pixels, uint32_t p_pixel_co
 		delete t_box;
 	}
 	// generate representative pixel for each box by calculating the mean
-	MCWeightedPixel *t_colourmap;
+	OXTWeightedPixel *t_colourmap;
 	if (t_success)
-		t_success = MCMemoryNewArray<MCWeightedPixel>(p_colour_count, t_colourmap);
+		t_success = OXTMemoryNewArray<OXTWeightedPixel>(p_colour_count, t_colourmap);
 	if (t_success)
 	{
 		uint32_t t_cmap_index = 0;
@@ -320,11 +320,11 @@ bool MCImageMedianCutQuantization(MCWeightedPixel *p_pixels, uint32_t p_pixel_co
 		while (t_finished_queue->count() > 0)
 		{
 			t_box = t_finished_queue->pop_first();
-			uint32_t t_sum[MC_COLORCHANNELS] = {0, 0, 0};
+			uint32_t t_sum[OXT_COLORCHANNELS] = {0, 0, 0};
 			for (uint32_t i=t_box->first; i<=t_box->last; i++)
-				for (uint32_t c=0; c<MC_COLORCHANNELS; c++)
+				for (uint32_t c=0; c<OXT_COLORCHANNELS; c++)
 					t_sum[c] += p_pixels[i].channel[c] * p_pixels[i].count;
-			for (uint32_t c=0; c<MC_COLORCHANNELS; c++)
+			for (uint32_t c=0; c<OXT_COLORCHANNELS; c++)
 				t_colourmap[t_cmap_index].channel[c] = (t_sum[c] + t_box->population / 2) / t_box->population;
 			t_cmap_index++;
 			delete t_box;
@@ -338,22 +338,22 @@ bool MCImageMedianCutQuantization(MCWeightedPixel *p_pixels, uint32_t p_pixel_co
 
 int32_t pixel_cmp(const void *a, const void *b)
 {
-	return ((MCWeightedPixel*)a)->pixel - ((MCWeightedPixel*)b)->pixel;
+	return ((OXTWeightedPixel*)a)->pixel - ((OXTWeightedPixel*)b)->pixel;
 }
 
-bool MCImageGenerateOptimalPaletteWithWeightedPixels(MCImageBitmap *p_bitmap, uint32_t p_palette_size, MCColor *&r_colours)
+bool OXTImageGenerateOptimalPaletteWithWeightedPixels(OXTImageBitmap *p_bitmap, uint32_t p_palette_size, OXTColor *&r_colours)
 {
 	bool t_success = true;
 	uint32_t t_pixel_count = 0;
-	MCWeightedPixel *t_pixels = NULL;
+	OXTWeightedPixel *t_pixels = NULL;
 
-	t_success = MCMemoryNewArray<MCWeightedPixel>(p_bitmap->width * p_bitmap->height, t_pixels);
-	MCWeightedPixel *t_colourmap = NULL;
+	t_success = OXTMemoryNewArray<OXTWeightedPixel>(p_bitmap->width * p_bitmap->height, t_pixels);
+	OXTWeightedPixel *t_colourmap = NULL;
 
 	if (t_success)
 	{
 		uint8_t *t_src_ptr = (uint8_t*)p_bitmap->data;
-		MCColor c;
+		OXTColor c;
 		for (uint32_t y=0; y<p_bitmap->height; y++)
 		{
 			uint32_t *t_src_row = (uint32_t*)t_src_ptr;
@@ -361,7 +361,7 @@ bool MCImageGenerateOptimalPaletteWithWeightedPixels(MCImageBitmap *p_bitmap, ui
 			{
 				if ((*t_src_row >> 24) > 0)
 				{
-					MCColorSetPixel(c, *t_src_row);
+					OXTColorSetPixel(c, *t_src_row);
 					t_pixels[t_pixel_count].channel[0] = c.red >> 8;
 					t_pixels[t_pixel_count].channel[1] = c.green >> 8;
 					t_pixels[t_pixel_count].channel[2] = c.blue >> 8;
@@ -374,7 +374,7 @@ bool MCImageGenerateOptimalPaletteWithWeightedPixels(MCImageBitmap *p_bitmap, ui
 		
 		if (t_pixel_count > 1)
 		{
-			qsort(t_pixels, t_pixel_count, sizeof(MCWeightedPixel), pixel_cmp);
+			qsort(t_pixels, t_pixel_count, sizeof(OXTWeightedPixel), pixel_cmp);
 			t_pixels[0].count = 1;
 			uint32_t t_last_pixel = t_pixels[0].pixel;
 			uint32_t t_last_index = 0;
@@ -398,13 +398,13 @@ bool MCImageGenerateOptimalPaletteWithWeightedPixels(MCImageBitmap *p_bitmap, ui
 		}
 		else
 		{
-			t_success = MCImageMedianCutQuantization(t_pixels, t_pixel_count, p_palette_size, t_colourmap);
-			MCMemoryDeleteArray(t_pixels);
+			t_success = OXTImageMedianCutQuantization(t_pixels, t_pixel_count, p_palette_size, t_colourmap);
+			OXTMemoryDeleteArray(t_pixels);
 		}
 	}
 
 	if (t_success && r_colours == NULL)
-		t_success = MCMemoryNewArray<MCColor>(p_palette_size, r_colours);
+		t_success = OXTMemoryNewArray<OXTColor>(p_palette_size, r_colours);
 
 	if (t_success)
 	{
@@ -416,7 +416,7 @@ bool MCImageGenerateOptimalPaletteWithWeightedPixels(MCImageBitmap *p_bitmap, ui
 		}
 	}
 	if (t_colourmap != NULL)
-		MCMemoryDeleteArray(t_colourmap);
+		OXTMemoryDeleteArray(t_colourmap);
 
 	return t_success;
 }

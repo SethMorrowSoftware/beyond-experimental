@@ -65,29 +65,29 @@ DEFINE_GUID_(OXT_FOLDERID_Downloads, 0x374de290, 0x123f, 0x4565, 0x91, 0x64, 0x3
 
 typedef struct
 {
-	MCNameRef *token;
+	OXTNameRef *token;
 	uint4 winfolder;
 }
 sysfolders;
 
 // need to add at least a temp folder and the system folder here
 static sysfolders sysfolderlist[] = {
-    {&MCN_desktop, CSIDL_DESKTOP},
-    {&MCN_fonts, CSIDL_FONTS},
-    {&MCN_documents, CSIDL_PERSONAL},
-    {&MCN_start, CSIDL_STARTMENU},
-    {&MCN_system, CSIDL_WINDOWS},
-    {&MCN_home, CSIDL_PROFILE}, //TS-2007-08-20 Added so that "home" gives something useful across all platforms
-    {&MCN_support, CSIDL_APPDATA},
+    {&OXTN_desktop, CSIDL_DESKTOP},
+    {&OXTN_fonts, CSIDL_FONTS},
+    {&OXTN_documents, CSIDL_PERSONAL},
+    {&OXTN_start, CSIDL_STARTMENU},
+    {&OXTN_system, CSIDL_WINDOWS},
+    {&OXTN_home, CSIDL_PROFILE}, //TS-2007-08-20 Added so that "home" gives something useful across all platforms
+    {&OXTN_support, CSIDL_APPDATA},
 };
 
-bool MCS_specialfolder_to_csidl(MCNameRef p_folder, MCNumberRef& r_csidl)
+bool OXTS_specialfolder_to_csidl(OXTNameRef p_folder, OXTNumberRef& r_csidl)
 {
 	for (uindex_t i = 0 ; i < ELEMENTS(sysfolderlist) ; i++)
 	{
-		if (MCNameIsEqualToCaseless(p_folder, *(sysfolderlist[i].token)))
+		if (OXTNameIsEqualToCaseless(p_folder, *(sysfolderlist[i].token)))
 		{
-			return MCNumberCreateWithUnsignedInteger(sysfolderlist[i].winfolder, r_csidl);
+			return OXTNumberCreateWithUnsignedInteger(sysfolderlist[i].winfolder, r_csidl);
 		}
 	}
     
@@ -96,10 +96,10 @@ bool MCS_specialfolder_to_csidl(MCNameRef p_folder, MCNumberRef& r_csidl)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCMemoryMappedFileHandle: public MCMemoryFileHandle
+struct OXTMemoryMappedFileHandle: public OXTMemoryFileHandle
 {
-	MCMemoryMappedFileHandle(MCWinSysHandle p_handle, const void *p_buffer, size_t p_length):
-		MCMemoryFileHandle(p_buffer, p_length)
+	OXTMemoryMappedFileHandle(OXTWinSysHandle p_handle, const void *p_buffer, size_t p_length):
+		OXTMemoryFileHandle(p_buffer, p_length)
 	{
 		m_handle = p_handle;
 	}
@@ -108,17 +108,17 @@ struct MCMemoryMappedFileHandle: public MCMemoryFileHandle
 	{
 		/* UNCHECKED */ UnmapViewOfFile(m_buffer);
 		CloseHandle((HANDLE)m_handle);
-		MCMemoryFileHandle::Close();
+		OXTMemoryFileHandle::Close();
 	}
 
 private:
-	MCWinSysHandle m_handle;
+	OXTWinSysHandle m_handle;
 };
 
 
-struct MCStdioFileHandle: public MCSystemFileHandle
+struct OXTStdioFileHandle: public OXTSystemFileHandle
 {
-	MCStdioFileHandle(MCWinSysHandle p_handle, bool p_is_pipe = false)
+	OXTStdioFileHandle(OXTWinSysHandle p_handle, bool p_is_pipe = false)
 	{
 		m_handle = p_handle;
 		m_is_eof = false;
@@ -146,7 +146,7 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 		
 		if (m_handle == 0)
 		{
-			MCS_seterrno(GetLastError());
+			OXTS_seterrno(GetLastError());
 			r_read = 0;
 			return false;
 		}
@@ -177,7 +177,7 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 
 				m_is_eof = false;
 
-				MCS_seterrno(GetLastError());
+				OXTS_seterrno(GetLastError());
 				return false;
 			}
 
@@ -191,7 +191,7 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 			// Calculate how many elements we can read, and how much we need to read
 			// to make them.
 			uint32_t t_byte_count;
-			t_byte_count = MCU_min((t_available + t_adjust), p_byte_size);
+			t_byte_count = OXTU_min((t_available + t_adjust), p_byte_size);
 
 			// Now read all the data we can - here we check for EOF also.
 			uint32_t t_amount_read;
@@ -207,7 +207,7 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 					}
 					else
 					{
-						MCS_seterrno(GetLastError());
+						OXTS_seterrno(GetLastError());
 						t_stat = IO_ERROR;
 					}
 				}
@@ -236,7 +236,7 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 			
 			if (!ReadFile(m_handle, (LPVOID)((char *)sptr + t_adjust), (DWORD)p_byte_size - t_adjust, &nread, NULL))
 			{
-				MCS_seterrno(GetLastError());
+				OXTS_seterrno(GetLastError());
 				r_read = (nread + t_adjust);
 				return false;
 			}
@@ -257,13 +257,13 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 			{
 				// Only read up to 4MB at a time.
 				DWORD t_readsize;
-				t_readsize = MCU_min(t_remaining, 0x00400000);
+				t_readsize = OXTU_min(t_remaining, 0x00400000);
 				
 				t_read_success = ReadFile(m_handle, (LPVOID)((char*)sptr + t_offset), t_readsize, &nread, NULL);
 				t_offset += nread;
 				if (!t_read_success)
 				{
-					MCS_seterrno(GetLastError());
+					OXTS_seterrno(GetLastError());
 					r_read = t_offset;
 					return false;
 				}
@@ -311,7 +311,7 @@ struct MCStdioFileHandle: public MCSystemFileHandle
 		if (!WriteFile(m_handle, (LPVOID)p_buffer, (DWORD)p_length,
 					   (LPDWORD)&t_written, NULL))
 		{
-			MCS_seterrno(GetLastError());
+			OXTS_seterrno(GetLastError());
 			return false;
 		}
 		if (t_written != p_length)
@@ -441,7 +441,7 @@ private:
 		Seek(-t_count, 0);
 	}
 
-	MCWinSysHandle m_handle;
+	OXTWinSysHandle m_handle;
 	// OXT-Beyond: what was put back, the byte that is read next last. There was
 	//   room for one, and none for a 255, which stood for nothing at all; a
 	//   char has as many as four (exec-files.cpp).
@@ -452,22 +452,22 @@ private:
 	bool m_is_eof;
 };
 
-MCSystemFileHandle *MCWindowsPipeFileHandleCreate(MCWinSysHandle p_handle)
+OXTSystemFileHandle *OXTWindowsPipeFileHandleCreate(OXTWinSysHandle p_handle)
 {
-	return new (nothrow) MCStdioFileHandle(p_handle, true);
+	return new (nothrow) OXTStdioFileHandle(p_handle, true);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCWindowsFiles::CreateFolder(MCStringRef p_path)
+Boolean OXTWindowsFiles::CreateFolder(OXTStringRef p_path)
 {
 	// OXT-Beyond: Windows makes a folder only where a file of an 8.3 name
 	// fits in it, in MAX_PATH characters, unless its path has the other
 	// form. A path of 248 to 258 characters did not have it.
-	MCAutoStringRef t_nt_path;
-	MCWindowsPathToLongForm(p_path, &t_nt_path, MAX_PATH - 12);
+	OXTAutoStringRef t_nt_path;
+	OXTWindowsPathToLongForm(p_path, &t_nt_path, MAX_PATH - 12);
 
-	MCAutoStringRefAsWString t_path_wstr;
+	OXTAutoStringRefAsWString t_path_wstr;
 	/* UNCHECKED */ t_path_wstr.Lock(*t_nt_path);
 
 	if (!CreateDirectoryW(*t_path_wstr, NULL))
@@ -476,9 +476,9 @@ Boolean MCWindowsFiles::CreateFolder(MCStringRef p_path)
     return True;
 }
 
-Boolean MCWindowsFiles::DeleteFolder(MCStringRef p_path)
+Boolean OXTWindowsFiles::DeleteFolder(OXTStringRef p_path)
 {
-	MCAutoStringRefAsWString t_path_wstr;
+	OXTAutoStringRefAsWString t_path_wstr;
 	/* UNCHECKED */ t_path_wstr.Lock(p_path);
 
     if (!RemoveDirectoryW(*t_path_wstr))
@@ -504,9 +504,9 @@ Boolean MCWindowsFiles::DeleteFolder(MCStringRef p_path)
 //        return done;
 //    }
 
-Boolean MCWindowsFiles::DeleteFile(MCStringRef p_path)
+Boolean OXTWindowsFiles::DeleteFile(OXTStringRef p_path)
 {
-	MCAutoStringRefAsWString t_path_wstr;
+	OXTAutoStringRefAsWString t_path_wstr;
 	/* UNCHECKED */ t_path_wstr.Lock(p_path);
 
 	return DeleteFileW(*t_path_wstr);
@@ -520,16 +520,16 @@ Boolean MCWindowsFiles::DeleteFile(MCStringRef p_path)
 // it is asked to warn first: with FOF_WANTNUKEWARNING it asks the user
 // before anything is deleted for good, so the command never deletes
 // for good without the user's say. The path must be a whole one (a
-// relative path is never recycled), which MCS_resolvepath makes it
-bool MCWindowsFiles::MoveToTrash(MCStringRef p_native_path)
+// relative path is never recycled), which OXTS_resolvepath makes it
+bool OXTWindowsFiles::MoveToTrash(OXTStringRef p_native_path)
 {
-	MCAutoStringRefAsWString t_path_wstr;
+	OXTAutoStringRefAsWString t_path_wstr;
 	if (!t_path_wstr.Lock(p_native_path))
 		return false;
 
 	// SHFileOperationW takes a list of paths that ends with two NULs
 	size_t t_length = wcslen(*t_path_wstr);
-	MCAutoArray<WCHAR> t_from;
+	OXTAutoArray<WCHAR> t_from;
 	if (!t_from.New(t_length + 2))
 		return false;
 	memcpy(t_from.Ptr(), *t_path_wstr, t_length * sizeof(WCHAR));
@@ -548,15 +548,15 @@ bool MCWindowsFiles::MoveToTrash(MCStringRef p_native_path)
 // OXT-Beyond: "show <path> in explorer" (or "in finder"; from
 // HyperXTalk, Emily-Elizabeth Howard, #539): Explorer opens the folder
 // that holds the file or folder, with it selected
-bool MCWindowsFiles::RevealInFileManager(MCStringRef p_native_path)
+bool OXTWindowsFiles::RevealInFileManager(OXTStringRef p_native_path)
 {
-	MCAutoStringRefAsWString t_path_wstr;
+	OXTAutoStringRefAsWString t_path_wstr;
 	if (!t_path_wstr.Lock(p_native_path))
 		return false;
 
 	// The shell wants backslashes
 	size_t t_length = wcslen(*t_path_wstr);
-	MCAutoArray<WCHAR> t_path;
+	OXTAutoArray<WCHAR> t_path;
 	if (!t_path.New(t_length + 1))
 		return false;
 	for (size_t i = 0; i < t_length; i++)
@@ -581,9 +581,9 @@ bool MCWindowsFiles::RevealInFileManager(MCStringRef p_native_path)
 	return t_shown;
 }
 
-Boolean MCWindowsFiles::RenameFileOrFolder(MCStringRef p_old_name, MCStringRef p_new_name)
+Boolean OXTWindowsFiles::RenameFileOrFolder(OXTStringRef p_old_name, OXTStringRef p_new_name)
 {
-	MCAutoStringRefAsWString t_old_wstr, t_new_wstr;
+	OXTAutoStringRefAsWString t_old_wstr, t_new_wstr;
 	/* UNCHECKED */ t_old_wstr.Lock(p_old_name);
 	/* UNCHECKED */ t_new_wstr.Lock(p_new_name);
 
@@ -592,17 +592,17 @@ Boolean MCWindowsFiles::RenameFileOrFolder(MCStringRef p_old_name, MCStringRef p
 	return MoveFileExW(*t_old_wstr, *t_new_wstr, MOVEFILE_COPY_ALLOWED|MOVEFILE_WRITE_THROUGH);
 }
 
-Boolean MCWindowsFiles::BackupFile(MCStringRef p_old_name, MCStringRef p_new_name)
+Boolean OXTWindowsFiles::BackupFile(OXTStringRef p_old_name, OXTStringRef p_new_name)
 {
     return RenameFileOrFolder(p_old_name, p_new_name);
 }
 
-Boolean MCWindowsFiles::UnbackupFile(MCStringRef p_old_name, MCStringRef p_new_name)
+Boolean OXTWindowsFiles::UnbackupFile(OXTStringRef p_old_name, OXTStringRef p_new_name)
 {
-    return MCS_rename(p_old_name, p_new_name);
+    return OXTS_rename(p_old_name, p_new_name);
 }
 
-Boolean MCWindowsFiles::CreateAlias(MCStringRef p_target, MCStringRef p_alias)
+Boolean OXTWindowsFiles::CreateAlias(OXTStringRef p_target, OXTStringRef p_alias)
 {
     HRESULT err;
     IShellLinkW *ISHLNKvar1;
@@ -612,18 +612,18 @@ Boolean MCWindowsFiles::CreateAlias(MCStringRef p_target, MCStringRef p_alias)
     if (SUCCEEDED(err))
     {
         IPersistFile *IPFILEvar1;
-		MCAutoStringRefAsWString t_target_wstr;
+		OXTAutoStringRefAsWString t_target_wstr;
 		/* UNCHECKED */ t_target_wstr.Lock(p_target);
 
         ISHLNKvar1->SetPath(*t_target_wstr);
 
 		// Set the working directory to the leading components of the path
 		uindex_t t_index;
-		if (MCStringLastIndexOfChar(p_target, '\\', UINDEX_MAX, kMCStringOptionCompareExact, t_index))
+		if (OXTStringLastIndexOfChar(p_target, '\\', UINDEX_MAX, kOXTStringOptionCompareExact, t_index))
 		{
-			MCAutoStringRef t_working_dir;
-			MCAutoStringRefAsWString t_working_dir_wstr;
-			/* UNCHECKED */ MCStringCopySubstring(p_target, MCRangeMake(0, t_index), &t_working_dir);
+			OXTAutoStringRef t_working_dir;
+			OXTAutoStringRefAsWString t_working_dir_wstr;
+			/* UNCHECKED */ OXTStringCopySubstring(p_target, OXTRangeMake(0, t_index), &t_working_dir);
 			/* UNCHECKED */ t_working_dir_wstr.Lock(*t_working_dir);
 
 			ISHLNKvar1->SetWorkingDirectory(*t_working_dir_wstr);
@@ -634,7 +634,7 @@ Boolean MCWindowsFiles::CreateAlias(MCStringRef p_target, MCStringRef p_alias)
 		if (SUCCEEDED(err))
 		{
 			// The IPersistFile interface expects a UTF-16 string
-			MCAutoStringRefAsWString t_alias_wstr;
+			OXTAutoStringRefAsWString t_alias_wstr;
 			/* UNCHECKED */ t_alias_wstr.Lock(p_alias);
 
 			err = IPFILEvar1->Save(*t_alias_wstr, TRUE);
@@ -646,9 +646,9 @@ Boolean MCWindowsFiles::CreateAlias(MCStringRef p_target, MCStringRef p_alias)
 }
 
 // NOTE: 'ResolveAlias' returns a standard (not native) path.
-Boolean MCWindowsFiles::ResolveAlias(MCStringRef p_target, MCStringRef& r_dest)
+Boolean OXTWindowsFiles::ResolveAlias(OXTStringRef p_target, OXTStringRef& r_dest)
 {
-    MCAutoStringRef t_resolved_path;
+    OXTAutoStringRef t_resolved_path;
 
     // Can't do anything if the shortcut doesn't exist
 	if (!ResolvePath(p_target, &t_resolved_path))
@@ -657,7 +657,7 @@ Boolean MCWindowsFiles::ResolveAlias(MCStringRef p_target, MCStringRef& r_dest)
     HRESULT hres;
     IShellLinkW* psl;
     WIN32_FIND_DATAW wfd;
-	MCAutoStringRef t_retrieved_path;
+	OXTAutoStringRef t_retrieved_path;
 
 	// Create the shell link object
     hres = CoCreateInstance(CLSID_ShellLink, NULL, CLSCTX_INPROC_SERVER,
@@ -671,7 +671,7 @@ Boolean MCWindowsFiles::ResolveAlias(MCStringRef p_target, MCStringRef& r_dest)
         if (SUCCEEDED(hres))
         {
 			// The IPersistFile interface expects a UTF-16 string
-			MCAutoStringRefAsWString t_alias_wstr;
+			OXTAutoStringRefAsWString t_alias_wstr;
 			/* UNCHECKED */ t_alias_wstr.Lock(p_target);
 
             hres = ppf->Load(*t_alias_wstr, STGM_READ);
@@ -681,7 +681,7 @@ Boolean MCWindowsFiles::ResolveAlias(MCStringRef p_target, MCStringRef& r_dest)
                 if (SUCCEEDED(hres))
                 {
 					// The returned path cannot be longer than MAX_PATH
-					MCAutoArray<unichar_t> t_buffer;
+					OXTAutoArray<unichar_t> t_buffer;
 					/* UNCHECKED */ t_buffer.New(MAX_PATH);
 
 					hres = psl->GetPath(t_buffer.Ptr(), t_buffer.Size(), &wfd, SLGP_SHORTPATH);
@@ -690,7 +690,7 @@ Boolean MCWindowsFiles::ResolveAlias(MCStringRef p_target, MCStringRef& r_dest)
 					size_t t_path_len;
 					/* UNCHECKED */ StringCchLengthW(t_buffer.Ptr(), t_buffer.Size(), &t_path_len);
 
-					/* UNCHECKED */ MCStringCreateWithChars(t_buffer.Ptr(), t_path_len, &t_retrieved_path);
+					/* UNCHECKED */ OXTStringCreateWithChars(t_buffer.Ptr(), t_path_len, &t_retrieved_path);
                 }
             }
             ppf->Release();
@@ -700,25 +700,25 @@ Boolean MCWindowsFiles::ResolveAlias(MCStringRef p_target, MCStringRef& r_dest)
     if (SUCCEEDED(hres))
     {
         // This function needs to return a standard (not native) path
-		return MCS_pathfromnative(*t_retrieved_path, r_dest);
+		return OXTS_pathfromnative(*t_retrieved_path, r_dest);
     }
     else
     {
-        MCS_seterrno(GetLastError());
-        //return MCStringCreateWithCString("can't get", r_error);
-		MCScriptResultSet("can't get");
+        OXTS_seterrno(GetLastError());
+        //return OXTStringCreateWithCString("can't get", r_error);
+		OXTScriptResultSet("can't get");
 		return false;
     }
 }
 
-bool MCWindowsFiles::GetCurrentFolder(MCStringRef& r_path)
+bool OXTWindowsFiles::GetCurrentFolder(OXTStringRef& r_path)
 {
-    return MCS_getcurdir_native(r_path);
+    return OXTS_getcurdir_native(r_path);
 }
 
-Boolean MCWindowsFiles::SetCurrentFolder(MCStringRef p_path)
+Boolean OXTWindowsFiles::SetCurrentFolder(OXTStringRef p_path)
 {
-	MCAutoStringRefAsWString t_path_wstr;
+	OXTAutoStringRefAsWString t_path_wstr;
 	if (!t_path_wstr.Lock(p_path))
 		return false;
 
@@ -729,14 +729,14 @@ Boolean MCWindowsFiles::SetCurrentFolder(MCStringRef p_path)
 }
 
 // NOTE: 'GetStandardFolder' returns a native path.
-Boolean MCWindowsFiles::GetStandardFolder(MCNameRef p_type, MCStringRef& r_folder)
+Boolean OXTWindowsFiles::GetStandardFolder(OXTNameRef p_type, OXTStringRef& r_folder)
 {
     bool t_wasfound = false;
-    MCAutoNumberRef t_special_folder;
-    MCAutoStringRef t_native_path;
-    if (MCNameIsEqualToCaseless(p_type, MCN_temporary))
+    OXTAutoNumberRef t_special_folder;
+    OXTAutoStringRef t_native_path;
+    if (OXTNameIsEqualToCaseless(p_type, OXTN_temporary))
     {
-        MCAutoArray<unichar_t> t_buffer;
+        OXTAutoArray<unichar_t> t_buffer;
         uindex_t t_length;
         t_length = GetTempPathW(0, NULL);
 
@@ -747,23 +747,23 @@ Boolean MCWindowsFiles::GetStandardFolder(MCNameRef p_type, MCStringRef& r_folde
             t_length = GetTempPathW(t_length, t_buffer.Ptr());
             if (t_length != 0)
             {
-                if (!MCStringCreateWithChars(t_buffer.Ptr(), t_length, &t_native_path))
+                if (!OXTStringCreateWithChars(t_buffer.Ptr(), t_length, &t_native_path))
                     return false;
                 t_wasfound = true;
             }
         }
     }
-    else if (MCNameIsEqualToCaseless(p_type, MCN_engine)
-             || MCNameIsEqualToCaseless(p_type, MCN_resources))
+    else if (OXTNameIsEqualToCaseless(p_type, OXTN_engine)
+             || OXTNameIsEqualToCaseless(p_type, OXTN_resources))
     {
-        MCAutoStringRef t_engine_folder;
+        OXTAutoStringRef t_engine_folder;
         uindex_t t_last_slash;
 
-        if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), '/', UINDEX_MAX, kMCStringOptionCompareExact, t_last_slash))
-            t_last_slash = MCStringGetLength(MCStartupGetEnginePath());
+        if (!OXTStringLastIndexOfChar(OXTStartupGetEnginePath(), '/', UINDEX_MAX, kOXTStringOptionCompareExact, t_last_slash))
+            t_last_slash = OXTStringGetLength(OXTStartupGetEnginePath());
 
-        MCAutoStringRef t_livecode_path;
-        if (!MCStringCopySubstring(MCStartupGetEnginePath(), MCRangeMake(0, t_last_slash), &t_livecode_path))
+        OXTAutoStringRef t_livecode_path;
+        if (!OXTStringCopySubstring(OXTStartupGetEnginePath(), OXTRangeMake(0, t_last_slash), &t_livecode_path))
             return False;
 
         if (!PathToNative(*t_livecode_path, &t_native_path))
@@ -772,8 +772,8 @@ Boolean MCWindowsFiles::GetStandardFolder(MCNameRef p_type, MCStringRef& r_folde
         t_wasfound = true;
 
     }
-    else if (MCStringIsEqualToCString(MCNameGetString(p_type), "downloads",
-                                      kMCStringOptionCompareCaseless))
+    else if (OXTStringIsEqualToCString(OXTNameGetString(p_type), "downloads",
+                                      kOXTStringOptionCompareCaseless))
     {
         // OXT-Beyond: the user's downloads folder, as on the web, Mac
         // and Linux, wherever the user moved it. It was empty.
@@ -781,7 +781,7 @@ Boolean MCWindowsFiles::GetStandardFolder(MCNameRef p_type, MCStringRef& r_folde
         if (SHGetKnownFolderPath(OXT_FOLDERID_Downloads, 0, NULL, &t_known_path) == S_OK &&
             t_known_path != NULL)
         {
-            if (!MCStringCreateWithWString((const unichar_t *)t_known_path, &t_native_path))
+            if (!OXTStringCreateWithWString((const unichar_t *)t_known_path, &t_native_path))
             {
                 CoTaskMemFree(t_known_path);
                 return false;
@@ -793,18 +793,18 @@ Boolean MCWindowsFiles::GetStandardFolder(MCNameRef p_type, MCStringRef& r_folde
     }
     else
     {
-		if (MCNumberParseUnicodeChars(MCStringGetCharPtr(MCNameGetString(p_type)), MCStringGetLength(MCNameGetString(p_type)), &t_special_folder) ||
-            MCS_specialfolder_to_csidl(p_type, &t_special_folder))
+		if (OXTNumberParseUnicodeChars(OXTStringGetCharPtr(OXTNameGetString(p_type)), OXTStringGetLength(OXTNameGetString(p_type)), &t_special_folder) ||
+            OXTS_specialfolder_to_csidl(p_type, &t_special_folder))
         {
             t_wasfound = true;
 
 			PIDLIST_ABSOLUTE ppidl;
-			HRESULT hResult = SHGetFolderLocation(NULL, MCNumberFetchAsInteger(*t_special_folder), NULL, 0, &ppidl);
+			HRESULT hResult = SHGetFolderLocation(NULL, OXTNumberFetchAsInteger(*t_special_folder), NULL, 0, &ppidl);
 			if (hResult != S_OK)
 				t_wasfound = false;
 
 			// The SHGetPathFromIDList function won't return paths > MAX_PATH
-			MCAutoArray<unichar_t> t_buffer;
+			OXTAutoArray<unichar_t> t_buffer;
 			if (t_wasfound && !t_buffer.New(MAX_PATH))
 				return false;
 
@@ -817,7 +817,7 @@ Boolean MCWindowsFiles::GetStandardFolder(MCNameRef p_type, MCStringRef& r_folde
 				return false;
 
 			// Path was successfully retrieved
-			if (t_wasfound && !MCStringCreateWithChars(t_buffer.Ptr(), t_pathlen, &t_native_path))
+			if (t_wasfound && !OXTStringCreateWithChars(t_buffer.Ptr(), t_pathlen, &t_native_path))
 				return false;
         }
     }
@@ -827,18 +827,18 @@ Boolean MCWindowsFiles::GetStandardFolder(MCNameRef p_type, MCStringRef& r_folde
         // And call the function to expand the path - if cannot convert to a longfile path,
         // we should return what we already had!
 		if (!LongFilePath(*t_native_path, r_folder))
-			return MCStringCopy(*t_native_path, r_folder);
+			return OXTStringCopy(*t_native_path, r_folder);
 
 		return true;
     }
     else
     {
-        r_folder = MCValueRetain(kMCEmptyString);
+        r_folder = OXTValueRetain(kOXTEmptyString);
         return true;
     }
 }
 
-real8 MCWindowsFiles::GetFreeDiskSpace()
+real8 OXTWindowsFiles::GetFreeDiskSpace()
 {
 	// OXT-Beyond: 0 when Windows cannot tell, as when the disk of the current
 	//   folder is gone. It was made of whatever was in memory here.
@@ -847,18 +847,18 @@ real8 MCWindowsFiles::GetFreeDiskSpace()
 	return ((real8)bs * (real8)sc * (real8)fc);
 }
 
-Boolean MCWindowsFiles::GetDevices(MCStringRef& r_devices)
+Boolean OXTWindowsFiles::GetDevices(OXTStringRef& r_devices)
 {
-	r_devices = MCValueRetain(kMCEmptyString);
+	r_devices = OXTValueRetain(kOXTEmptyString);
 	return true;
 }
 
-Boolean MCWindowsFiles::GetDrives(MCStringRef& r_drives)
+Boolean OXTWindowsFiles::GetDrives(OXTStringRef& r_drives)
 {
-	MCAutoListRef t_list;
-	MCAutoBlock<char_t> t_buffer;
+	OXTAutoListRef t_list;
+	OXTAutoBlock<char_t> t_buffer;
 	DWORD maxsize = GetLogicalDriveStringsA(0, NULL);
-	if (!t_buffer . Allocate(maxsize) || !MCListCreateMutable('\n', &t_list))
+	if (!t_buffer . Allocate(maxsize) || !OXTListCreateMutable('\n', &t_list))
 		return false;
 
 	char_t *sptr = *t_buffer;
@@ -878,23 +878,23 @@ Boolean MCWindowsFiles::GetDrives(MCStringRef& r_drives)
 					*(dptr - 1) = '\n';
 		}
 	}
-	return MCListAppendNativeChars(*t_list, *t_buffer, dptr - 1 - *t_buffer) &&
-		MCListCopyAsString(*t_list, r_drives);
+	return OXTListAppendNativeChars(*t_list, *t_buffer, dptr - 1 - *t_buffer) &&
+		OXTListCopyAsString(*t_list, r_drives);
 }
 
-Boolean MCWindowsFiles::FileExists(MCStringRef p_path)
+Boolean OXTWindowsFiles::FileExists(OXTStringRef p_path)
 {
-    return MCS_path_exists(p_path, True);
+    return OXTS_path_exists(p_path, True);
 }
 
-Boolean MCWindowsFiles::FolderExists(MCStringRef p_path)
+Boolean OXTWindowsFiles::FolderExists(OXTStringRef p_path)
 {
-    return MCS_path_exists(p_path, False);
+    return OXTS_path_exists(p_path, False);
 }
 
-Boolean MCWindowsFiles::FileNotAccessible(MCStringRef p_path)
+Boolean OXTWindowsFiles::FileNotAccessible(OXTStringRef p_path)
 {
-    MCAutoStringRefAsWString t_path_wstr;
+    OXTAutoStringRefAsWString t_path_wstr;
 	if (!t_path_wstr.Lock(p_path))
 		return False;
 
@@ -914,9 +914,9 @@ Boolean MCWindowsFiles::FileNotAccessible(MCStringRef p_path)
 	return False;
 }
 
-Boolean MCWindowsFiles::ChangePermissions(MCStringRef p_path, uint2 p_mask)
+Boolean OXTWindowsFiles::ChangePermissions(OXTStringRef p_path, uint2 p_mask)
 {
-	MCAutoStringRefAsWString t_path_wstr;
+	OXTAutoStringRefAsWString t_path_wstr;
 	if (!t_path_wstr.Lock(p_path))
 		return False;
 
@@ -948,12 +948,12 @@ Boolean MCWindowsFiles::ChangePermissions(MCStringRef p_path, uint2 p_mask)
 	return SetFileAttributesW(*t_path_wstr, t_attrib);
 }
 
-uint2 MCWindowsFiles::UMask(uint2 p_mask)
+uint2 OXTWindowsFiles::UMask(uint2 p_mask)
 {
     return _umask(p_mask);
 }
 
-IO_handle MCWindowsFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean p_map)
+IO_handle OXTWindowsFiles::OpenFile(OXTStringRef p_path, intenum_t p_mode, Boolean p_map)
 {
 	Boolean appendmode = False;
 	DWORD omode = 0;		//file open mode
@@ -966,31 +966,31 @@ IO_handle MCWindowsFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean
 	bool t_device = false;
 	bool t_serial_device = false;
     // SN-2015-04-13: [[ Bug 14696 ]] Close the file handler in case our
-    //  MCStdioFileHandler could not be created.
+    //  OXTStdioFileHandler could not be created.
     bool t_close_file_handler = false;
 
 	// SN-2015-02-26: [[ Bug 14612 ]] Also process the device path
 	//  translation when using <open file>
-	MCAutoStringRef t_devicepath;
-	if (!MCWindowsPathToDevice(p_path, &t_devicepath))
+	OXTAutoStringRef t_devicepath;
+	if (!OXTWindowsPathToDevice(p_path, &t_devicepath))
 		return NULL;
 
 	// Is this a device path?
-	if (MCStringBeginsWithCString(*t_devicepath, (const char_t*)"\\\\.\\", kMCStringOptionCompareExact))
+	if (OXTStringBeginsWithCString(*t_devicepath, (const char_t*)"\\\\.\\", kOXTStringOptionCompareExact))
 	{
 		t_device = true;
 
 		// Is this a path to a serial port?
-		if (MCStringBeginsWithCString(*t_devicepath, (const char_t*)"\\\\.\\COM", kMCStringOptionCompareCaseless))
+		if (OXTStringBeginsWithCString(*t_devicepath, (const char_t*)"\\\\.\\COM", kOXTStringOptionCompareCaseless))
 			t_serial_device = true;
     }
 
-	if (p_mode == kMCOpenFileModeRead)
+	if (p_mode == kOXTOpenFileModeRead)
 	{
 		omode = GENERIC_READ;
 		createmode = OPEN_EXISTING;
 	}
-    if (p_mode== kMCOpenFileModeWrite || p_mode == kMCOpenFileModeCreate)
+    if (p_mode== kOXTOpenFileModeWrite || p_mode == kOXTOpenFileModeCreate)
 	{
 		omode = GENERIC_WRITE;
 		createmode = CREATE_ALWAYS;
@@ -998,11 +998,11 @@ IO_handle MCWindowsFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean
 
 	// SN-2014-05-02 [[ Bug 12061 ]] Can't test app on Android
 	// Issue when reading the deployed file when deploying to Linux/Android
-	if (p_mode == kMCOpenFileModeCreate)
+	if (p_mode == kOXTOpenFileModeCreate)
 		omode |= GENERIC_READ;
-	if (p_mode == kMCOpenFileModeUpdate)
+	if (p_mode == kOXTOpenFileModeUpdate)
 		omode = GENERIC_WRITE | GENERIC_READ;
-	if (p_mode == kMCOpenFileModeAppend)
+	if (p_mode == kOXTOpenFileModeAppend)
 	{
 		omode = GENERIC_WRITE;
 		appendmode = True;
@@ -1017,7 +1017,7 @@ IO_handle MCWindowsFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean
 	else
 		sharemode = FILE_SHARE_READ | FILE_SHARE_WRITE;
 
-	MCAutoStringRefAsWString t_path_wstr;
+	OXTAutoStringRefAsWString t_path_wstr;
 	/* UNCHECKED */ t_path_wstr.Lock(*t_devicepath);
 
 	t_file_handle = CreateFileW(*t_path_wstr, omode, sharemode, NULL,
@@ -1030,17 +1030,17 @@ IO_handle MCWindowsFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean
 
 	if (t_serial_device)
 	{
-		MCAutoStringRefAsWString t_serial_wstr;
-		/* UNCHECKED */ t_serial_wstr.Lock(MCFilesFileSettings() . serial_control);
+		OXTAutoStringRefAsWString t_serial_wstr;
+		/* UNCHECKED */ t_serial_wstr.Lock(OXTFilesFileSettings() . serial_control);
 
 		DCB dcb;
 		dcb . DCBlength = sizeof(DCB);
 		if (!GetCommState(t_file_handle, &dcb) || !BuildCommDCBW(*t_serial_wstr, &dcb)
 				|| !SetCommState(t_file_handle, &dcb))
 		{
-			MCS_seterrno(GetLastError());
+			OXTS_seterrno(GetLastError());
 			CloseHandle(t_file_handle);
-			MCScriptResultSet("SetCommState error");
+			OXTScriptResultSet("SetCommState error");
 			return NULL;
 		}
 		COMMTIMEOUTS timeout;         //set timeout to prevent blocking
@@ -1049,9 +1049,9 @@ IO_handle MCWindowsFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean
 		timeout.WriteTotalTimeoutConstant = 2000;
 		if (!SetCommTimeouts(t_file_handle, (LPCOMMTIMEOUTS)&timeout))
 		{
-			MCS_seterrno(GetLastError());
+			OXTS_seterrno(GetLastError());
 			CloseHandle(t_file_handle);
-			MCScriptResultSet("SetCommTimeouts error");
+			OXTScriptResultSet("SetCommTimeouts error");
 			return NULL;
 		}
 		p_map = False;
@@ -1059,8 +1059,8 @@ IO_handle MCWindowsFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean
 
 	if (p_map && (omode == GENERIC_READ)) //if memory map file
 	{
-		MCWinSysHandle t_file_mapped_handle = 
-			(MCWinSysHandle)CreateFileMappingA(t_file_handle, NULL, PAGE_READONLY,
+		OXTWinSysHandle t_file_mapped_handle = 
+			(OXTWinSysHandle)CreateFileMappingA(t_file_handle, NULL, PAGE_READONLY,
 													0, 0, NULL);
 
 		if (t_file_mapped_handle != NULL)
@@ -1080,12 +1080,12 @@ IO_handle MCWindowsFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean
 			if (t_buffer == NULL)
 			{
 				CloseHandle(t_file_mapped_handle);
-				t_handle = new (nothrow) MCStdioFileHandle((MCWinSysHandle)t_file_handle);
+				t_handle = new (nothrow) OXTStdioFileHandle((OXTWinSysHandle)t_file_handle);
                 t_close_file_handler = t_handle == NULL;
 			}
 			else
 			{
-				t_handle = new (nothrow) MCMemoryMappedFileHandle(t_file_mapped_handle, t_buffer, (size_t)t_size.QuadPart);
+				t_handle = new (nothrow) OXTMemoryMappedFileHandle(t_file_mapped_handle, t_buffer, (size_t)t_size.QuadPart);
                 // SN-2015-04-13: [[ Bug 14696 ]] We don't want to leave a
                 //  file handler open in case the memory mapped file could
                 //  not be allocated. We always close the normal file handle
@@ -1098,25 +1098,25 @@ IO_handle MCWindowsFiles::OpenFile(MCStringRef p_path, intenum_t p_mode, Boolean
 		// (for empty files for instance).
 		else
         {
-			t_handle = new (nothrow) MCStdioFileHandle((MCWinSysHandle)t_file_handle);
+			t_handle = new (nothrow) OXTStdioFileHandle((OXTWinSysHandle)t_file_handle);
             t_close_file_handler = t_handle == NULL;
         }
 	}
 	else
     {
-		t_handle = new (nothrow) MCStdioFileHandle((MCWinSysHandle)t_file_handle);
+		t_handle = new (nothrow) OXTStdioFileHandle((OXTWinSysHandle)t_file_handle);
         t_close_file_handler = t_handle == NULL;
     }
 
     // SN-2015-04-13: [[ Bug 14696 ]] We close the Windows file handle in
-    //  case we did not successfully create an MCStdioFileHandle.
+    //  case we did not successfully create an OXTStdioFileHandle.
     if (t_close_file_handler)
         CloseHandle(t_file_handle);
 
 	return t_handle;
 }
 
-IO_handle MCWindowsFiles::OpenFd(uint32_t p_fd, intenum_t p_mode)
+IO_handle OXTWindowsFiles::OpenFd(uint32_t p_fd, intenum_t p_mode)
 {
 	IO_handle t_stdio_handle;
 	HANDLE t_handle;
@@ -1129,28 +1129,28 @@ IO_handle MCWindowsFiles::OpenFd(uint32_t p_fd, intenum_t p_mode)
 		return nil;
 
 	// Since we can only have an STD fd, we know we have a pipe.
-	t_stdio_handle = new (nothrow) MCStdioFileHandle((MCWinSysHandle)t_handle, true);
+	t_stdio_handle = new (nothrow) OXTStdioFileHandle((OXTWinSysHandle)t_handle, true);
 
 	return t_stdio_handle;
 }
 
-IO_handle MCWindowsFiles::OpenDevice(MCStringRef p_path, intenum_t p_mode)
+IO_handle OXTWindowsFiles::OpenDevice(OXTStringRef p_path, intenum_t p_mode)
 {
 	// For Windows, the path is used to determine whether a file or a device is being opened
 	// SN-2015-02-16: [[ Bug 14612 ]] <open file "COM:"> should do the same as
 	//  <open device "COM:">, so no difference in the path
-	//  translation must exist between MCWindowsDesktop::OpenDevice
-	//  and MCWindowsDesktop::OpenFile
+	//  translation must exist between OXTWindowsDesktop::OpenDevice
+	//  and OXTWindowsDesktop::OpenFile
 	return OpenFile(p_path, p_mode, True);
 }
 
 // NOTE: 'GetTemporaryFileName' returns a non-native path.
-bool MCWindowsFiles::GetTemporaryFileName(MCStringRef& r_tmp_name)
+bool OXTWindowsFiles::GetTemporaryFileName(OXTStringRef& r_tmp_name)
 {
-    MCAutoStringRef t_path;
-    MCAutoStringRef t_stdpath;
-    MCAutoStringRef t_long_path;
-    MCAutoMallocPointer<char> t_fname;
+    OXTAutoStringRef t_path;
+    OXTAutoStringRef t_stdpath;
+    OXTAutoStringRef t_long_path;
+    OXTAutoMallocPointer<char> t_fname;
 
     // _tempnam numbers its names from the same start in every process,
     // and only checks that the file isn't there yet, so two processes
@@ -1161,7 +1161,7 @@ bool MCWindowsFiles::GetTemporaryFileName(MCStringRef& r_tmp_name)
     t_fname = _tempnam("\\tmp", t_prefix);
     if (*t_fname == nil)
     {
-        r_tmp_name = MCValueRetain(kMCEmptyString);
+        r_tmp_name = OXTValueRetain(kOXTEmptyString);
         return true;
     }
     uindex_t t_length;
@@ -1172,26 +1172,26 @@ bool MCWindowsFiles::GetTemporaryFileName(MCStringRef& r_tmp_name)
     else
         t_length = t_ptr - *t_fname;
 
-    if (!MCStringCreateWithNativeChars((const char_t*)*t_fname, t_length, &t_path) ||
-        !MCS_pathfromnative(*t_path, &t_stdpath) ||
+    if (!OXTStringCreateWithNativeChars((const char_t*)*t_fname, t_length, &t_path) ||
+        !OXTS_pathfromnative(*t_path, &t_stdpath) ||
         !LongFilePath(*t_stdpath, &t_long_path))
 	{
-		r_tmp_name = MCValueRetain(kMCEmptyString);
+		r_tmp_name = OXTValueRetain(kOXTEmptyString);
         return true;
 	}
 
     if (t_ptr == nil)
 	{
-		r_tmp_name = MCValueRetain(*t_long_path);
+		r_tmp_name = OXTValueRetain(*t_long_path);
 		return true;
 	}
 
-    MCAutoStringRef t_tmp_name;
-    if (!MCStringMutableCopy(*t_long_path, &t_tmp_name) ||
-		!MCStringAppendFormat(*t_tmp_name, "/%s", t_ptr + 1))
+    OXTAutoStringRef t_tmp_name;
+    if (!OXTStringMutableCopy(*t_long_path, &t_tmp_name) ||
+		!OXTStringAppendFormat(*t_tmp_name, "/%s", t_ptr + 1))
 		return false;
 
-	MCStringCopy(*t_tmp_name, r_tmp_name);
+	OXTStringCopy(*t_tmp_name, r_tmp_name);
 	return true;
 }
 
@@ -1212,32 +1212,32 @@ static uint64_t FiletimeToUnix(const FILETIME& ft)
 	return u64;
 }
 
-bool MCWindowsFiles::ListFolderEntries(MCStringRef p_folder, MCSystemListFolderEntriesCallback p_callback, void *x_context)
+bool OXTWindowsFiles::ListFolderEntries(OXTStringRef p_folder, OXTSystemListFolderEntriesCallback p_callback, void *x_context)
 {
     WIN32_FIND_DATAW data;
     HANDLE ffh;            //find file handle
 
-    MCAutoStringRef t_dir_native;
-    MCAutoStringRef t_search_path;
+    OXTAutoStringRef t_dir_native;
+    OXTAutoStringRef t_search_path;
 
 	// The search is done in the current directory
 	if (p_folder == nil)
-		MCS_getcurdir_native(&t_dir_native);
+		OXTS_getcurdir_native(&t_dir_native);
 	else
-		&t_dir_native = MCValueRetain (p_folder);
+		&t_dir_native = OXTValueRetain (p_folder);
 
 	// Search strings need to have a wild-card added
-	if (MCStringGetCharAtIndex(*t_dir_native, MCStringGetLength(*t_dir_native) - 1) == '\\')
+	if (OXTStringGetCharAtIndex(*t_dir_native, OXTStringGetLength(*t_dir_native) - 1) == '\\')
 	{
-		/* UNCHECKED */ MCStringFormat(&t_search_path, "%@*", *t_dir_native);
+		/* UNCHECKED */ OXTStringFormat(&t_search_path, "%@*", *t_dir_native);
 	}
 	else
 	{
-		/* UNCHECKED */ MCStringFormat(&t_search_path, "%@\\*", *t_dir_native);
+		/* UNCHECKED */ OXTStringFormat(&t_search_path, "%@\\*", *t_dir_native);
 	}
 
 	// Iterate through the contents of the directory
-	MCAutoStringRefAsWString t_search_wstr;
+	OXTAutoStringRefAsWString t_search_wstr;
 	if (!t_search_wstr.Lock(*t_search_path))
 		return false;
 	ffh = FindFirstFileW(*t_search_wstr, &data);
@@ -1253,16 +1253,16 @@ bool MCWindowsFiles::ListFolderEntries(MCStringRef p_folder, MCSystemListFolderE
 			continue;
 
 		// Retrieve as many of the file attributes as Windows supports
-		// The MCSystemFolderEntry::name field is a C string :-(
+		// The OXTSystemFolderEntry::name field is a C string :-(
 		// It's actually an array of wchar, so it allows unicode characters...
-		MCSystemFolderEntry t_entry;
+		OXTSystemFolderEntry t_entry;
 
-		MCStringRef t_unicode_name;
+		OXTStringRef t_unicode_name;
 
-        if (data.cFileName && MCStringCreateWithChars(data.cFileName, wcslen(data.cFileName), t_unicode_name))
-			t_entry.name = t_unicode_name;		// MCStringRef is now in use to handle the unicode chars
+        if (data.cFileName && OXTStringCreateWithChars(data.cFileName, wcslen(data.cFileName), t_unicode_name))
+			t_entry.name = t_unicode_name;		// OXTStringRef is now in use to handle the unicode chars
 		else
-            t_entry.name = kMCEmptyString;
+            t_entry.name = kOXTEmptyString;
 
 		t_entry.data_size = (uint64_t(data.nFileSizeHigh) << 32) | data.nFileSizeLow;
 		t_entry.resource_size = 0;			// Doesn't exist
@@ -1284,7 +1284,7 @@ bool MCWindowsFiles::ListFolderEntries(MCStringRef p_folder, MCSystemListFolderE
 		// Hand the structure to the callback
 		p_callback(x_context, &t_entry);
 
-		MCValueRelease(t_unicode_name);
+		OXTValueRelease(t_unicode_name);
 	}
 	while (FindNextFileW(ffh, &data));
 	FindClose(ffh);
@@ -1292,36 +1292,36 @@ bool MCWindowsFiles::ListFolderEntries(MCStringRef p_folder, MCSystemListFolderE
 	return true;
 }
 
-bool MCWindowsFiles::PathToNative(MCStringRef p_path, MCStringRef& r_native)
+bool OXTWindowsFiles::PathToNative(OXTStringRef p_path, OXTStringRef& r_native)
 {
-	return MCWindowsPathToNative(p_path, r_native);
+	return OXTWindowsPathToNative(p_path, r_native);
 }
 
-bool MCWindowsFiles::PathFromNative(MCStringRef p_native, MCStringRef& r_livecode_path)
+bool OXTWindowsFiles::PathFromNative(OXTStringRef p_native, OXTStringRef& r_livecode_path)
 {
-	return MCWindowsPathFromNative(p_native, r_livecode_path);
+	return OXTWindowsPathFromNative(p_native, r_livecode_path);
 }
 
-bool MCWindowsFiles::ResolvePath(MCStringRef p_path, MCStringRef& r_resolved_path)
+bool OXTWindowsFiles::ResolvePath(OXTStringRef p_path, OXTStringRef& r_resolved_path)
 {
-	// Parameters for MCSystemInterface functions are always native paths
+	// Parameters for OXTSystemInterface functions are always native paths
 	return ResolveNativePath(p_path, r_resolved_path);
 }
 
-bool MCWindowsFiles::ResolveNativePath(MCStringRef p_path, MCStringRef& r_resolved_path)
+bool OXTWindowsFiles::ResolveNativePath(OXTStringRef p_path, OXTStringRef& r_resolved_path)
 {
-	return MCWindowsPathResolve(p_path, r_resolved_path);
+	return OXTWindowsPathResolve(p_path, r_resolved_path);
 }
 
-bool MCWindowsFiles::LongFilePath(MCStringRef p_path, MCStringRef& r_long_path)
+bool OXTWindowsFiles::LongFilePath(OXTStringRef p_path, OXTStringRef& r_long_path)
 {
 	// The path given to longfilepath can't be already resolved - as it remains the same
-	// for UNIX-based OS, resolving it's not done in the MCS_* function like usual
-	MCAutoStringRef t_resolved_path;
+	// for UNIX-based OS, resolving it's not done in the OXTS_* function like usual
+	OXTAutoStringRef t_resolved_path;
 	if (!ResolveNativePath(p_path, &t_resolved_path))
 		return false;
 
-	MCAutoStringRefAsWString t_short_wstr;
+	OXTAutoStringRefAsWString t_short_wstr;
 	if (!t_short_wstr.Lock(*t_resolved_path))
 		return false;
 
@@ -1331,11 +1331,11 @@ bool MCWindowsFiles::LongFilePath(MCStringRef p_path, MCStringRef& r_long_path)
 
 	if (t_length == 0)
 	{
-		MCS_seterrno(GetLastError());
+		OXTS_seterrno(GetLastError());
 		return false;
 	}
 
-	MCAutoArray<unichar_t> t_buffer;
+	OXTAutoArray<unichar_t> t_buffer;
 	if (!t_buffer.New(t_length))
 		return false;
 
@@ -1345,7 +1345,7 @@ bool MCWindowsFiles::LongFilePath(MCStringRef p_path, MCStringRef& r_long_path)
 	// Check that the path was successfully copied
 	if (t_result == 0 || t_result >= t_length)
 	{
-		MCS_seterrno(GetLastError());
+		OXTS_seterrno(GetLastError());
 		return false;
 	}
 
@@ -1354,18 +1354,18 @@ bool MCWindowsFiles::LongFilePath(MCStringRef p_path, MCStringRef& r_long_path)
 	if (t_buffer[t_result - 1] == '\\')
 		--t_result;
 
-	return MCStringCreateWithChars(t_buffer.Ptr(), t_result, r_long_path);
+	return OXTStringCreateWithChars(t_buffer.Ptr(), t_result, r_long_path);
 }
 
-bool MCWindowsFiles::ShortFilePath(MCStringRef p_path, MCStringRef& r_short_path)
+bool OXTWindowsFiles::ShortFilePath(OXTStringRef p_path, OXTStringRef& r_short_path)
 {
 	// The path given to shortfilepath can't be already resolved - as it remains the same
-	// for UNIX-based OS, resolving it's not done in the MCS_* function like usual
-	MCAutoStringRef t_resolved_path;
+	// for UNIX-based OS, resolving it's not done in the OXTS_* function like usual
+	OXTAutoStringRef t_resolved_path;
 	if (!ResolveNativePath(p_path, &t_resolved_path))
 		return false;
 
-	MCAutoStringRefAsWString t_long_wstr;
+	OXTAutoStringRefAsWString t_long_wstr;
 	if (!t_long_wstr.Lock(*t_resolved_path))
 		return false;
 
@@ -1375,11 +1375,11 @@ bool MCWindowsFiles::ShortFilePath(MCStringRef p_path, MCStringRef& r_short_path
 
 	if (t_length == 0)
 	{
-		MCS_seterrno(GetLastError());
+		OXTS_seterrno(GetLastError());
 		return false;
 	}
 
-	MCAutoArray<unichar_t> t_buffer;
+	OXTAutoArray<unichar_t> t_buffer;
 	if (!t_buffer.New(t_length))
 		return false;
 
@@ -1388,11 +1388,11 @@ bool MCWindowsFiles::ShortFilePath(MCStringRef p_path, MCStringRef& r_short_path
 
 	if (t_result == 0 || t_result >= t_length)
 	{
-		MCS_seterrno(GetLastError());
+		OXTS_seterrno(GetLastError());
 		return false;
 	}
 
-	return MCStringCreateWithChars(t_buffer.Ptr(), t_result, r_short_path);
+	return OXTStringCreateWithChars(t_buffer.Ptr(), t_result, r_short_path);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

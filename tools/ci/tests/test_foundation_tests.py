@@ -57,7 +57,7 @@ AddressSanitizer:DEADLYSIGNAL
 =================================================================
 ==6418==ERROR: AddressSanitizer: SEGV on unknown address 0x7fba2c66d45f (pc 0x55982031b17c bp 0x7fff93fac110 sp 0x7fff93fac0b0 T0)
 ==6418==The signal is caused by a WRITE memory access.
-SUMMARY: AddressSanitizer: SEGV libfoundation/src/foundation-name.cpp:183 in __MCNameIndexToNativeChars
+SUMMARY: AddressSanitizer: SEGV libfoundation/src/foundation-name.cpp:183 in __OXTNameIndexToNativeChars
 ==6418==ABORTING
 '''
 

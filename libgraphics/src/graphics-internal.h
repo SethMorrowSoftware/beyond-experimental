@@ -18,8 +18,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_GRAPHICS_INTERNAL__
-#define __MC_GRAPHICS_INTERNAL__
+#ifndef __OXT_GRAPHICS_INTERNAL__
+#define __OXT_GRAPHICS_INTERNAL__
 
 #include "graphics.h"
 #include <SkCanvas.h>
@@ -29,27 +29,27 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include <SkSurface.h>
 
 #ifdef __MOBILE
-#define kMCGTextMeasureCacheTableSize 16384
+#define kOXTGTextMeasureCacheTableSize 16384
 #else
-#define kMCGTextMeasureCacheTableSize 65535
+#define kOXTGTextMeasureCacheTableSize 65535
 #endif
 
-#define kMCGTextMeasureCacheByteSize kMCGTextMeasureCacheTableSize * 256
-#define kMCGTextMeasureCacheMaxOccupancy kMCGTextMeasureCacheTableSize * 0.5
-#define kMCGTextMeasureCacheMaxStringLength 65536
+#define kOXTGTextMeasureCacheByteSize kOXTGTextMeasureCacheTableSize * 256
+#define kOXTGTextMeasureCacheMaxOccupancy kOXTGTextMeasureCacheTableSize * 0.5
+#define kOXTGTextMeasureCacheMaxStringLength 65536
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef class MCGObject *MCGObjectRef;
+typedef class OXTGObject *OXTGObjectRef;
 
-class MCGObject
+class OXTGObject
 {
 public:
 #ifdef _DEBUG
     static size_t s_object_count;
 #endif
 
-    MCGObject(void)
+    OXTGObject(void)
         : m_references(1)
     {
 #ifdef _DEBUG
@@ -58,7 +58,7 @@ public:
     }
 
 protected:
-    virtual ~MCGObject(void)
+    virtual ~OXTGObject(void)
     {
 #ifdef _DEBUG
         s_object_count -= 1;
@@ -81,7 +81,7 @@ private:
     }
     
     template<typename T>
-    friend T MCGRetain(T p_object)
+    friend T OXTGRetain(T p_object)
     {
         if (p_object == nullptr)
         {
@@ -94,7 +94,7 @@ private:
     }
     
     template<typename T>
-    friend void MCGRelease(T p_object)
+    friend void OXTGRelease(T p_object)
     {
         if (p_object == nullptr)
         {
@@ -105,7 +105,7 @@ private:
     }
     
     template<typename T>
-    friend void MCGAssignAndRelease(T& x_target, T p_source)
+    friend void OXTGAssignAndRelease(T& x_target, T p_source)
     {
         if (x_target != nullptr)
         {
@@ -120,9 +120,9 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef class MCGPaint *MCGPaintRef;
+typedef class OXTGPaint *OXTGPaintRef;
 
-class MCGPaint: public MCGObject
+class OXTGPaint: public OXTGObject
 {
 public:
     virtual bool Apply(SkPaint& r_paint) = 0;
@@ -130,52 +130,52 @@ public:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef class MCGSolidColor *MCGSolidColorRef;
+typedef class OXTGSolidColor *OXTGSolidColorRef;
 
-class MCGSolidColor: public MCGPaint
+class OXTGSolidColor: public OXTGPaint
 {
 public:
     virtual bool Apply(SkPaint& r_paint);
     
-    static bool Create(MCGFloat p_red, MCGFloat p_green, MCGFloat p_blue, MCGFloat p_alpha, MCGSolidColorRef& r_solid_color);
+    static bool Create(OXTGFloat p_red, OXTGFloat p_green, OXTGFloat p_blue, OXTGFloat p_alpha, OXTGSolidColorRef& r_solid_color);
     
 private:
-    MCGColor m_color;
+    OXTGColor m_color;
 };
 
-extern MCGSolidColorRef kMCGBlackSolidColor;
+extern OXTGSolidColorRef kOXTGBlackSolidColor;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef class MCGPattern *MCGPatternRef;
+typedef class OXTGPattern *OXTGPatternRef;
 
-class MCGPattern: public MCGPaint
+class OXTGPattern: public OXTGPaint
 {
 public:
-    virtual ~MCGPattern(void);
+    virtual ~OXTGPattern(void);
     
     virtual bool Apply(SkPaint& r_paint);
     
-    static bool Create(MCGImageRef image, MCGAffineTransform transform, MCGImageFilter filter, MCGPatternRef& r_pattern);
+    static bool Create(OXTGImageRef image, OXTGAffineTransform transform, OXTGImageFilter filter, OXTGPatternRef& r_pattern);
     
 private:
-	MCGImageRef			m_image;
-	MCGAffineTransform	m_transform;
-	MCGImageFilter		m_filter;
+	OXTGImageRef			m_image;
+	OXTGAffineTransform	m_transform;
+	OXTGImageFilter		m_filter;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef class MCGRamp *MCGRampRef;
+typedef class OXTGRamp *OXTGRampRef;
 
-class MCGRamp: public MCGObject
+class OXTGRamp: public OXTGObject
 {
 public:
-    virtual ~MCGRamp(void);
+    virtual ~OXTGRamp(void);
 
-    static bool Create(const MCGFloat *p_stops, const MCGColor *p_colors, size_t p_ramp_length, MCGRampRef& r_ramp);
+    static bool Create(const OXTGFloat *p_stops, const OXTGColor *p_colors, size_t p_ramp_length, OXTGRampRef& r_ramp);
 
-    static bool Create4f(const MCGFloat *p_stops, const MCGColor4f *p_colors, size_t p_ramp_length, MCGRampRef& r_ramp);
+    static bool Create4f(const OXTGFloat *p_stops, const OXTGColor4f *p_colors, size_t p_ramp_length, OXTGRampRef& r_ramp);
 
     const SkScalar* GetStops(void) const { return m_stops; }
     const SkColor* GetColors(void) const { return m_colors; }
@@ -187,128 +187,128 @@ private:
     size_t m_ramp_length = 0;
 };
 
-typedef class MCGGradient *MCGGradientRef;
+typedef class OXTGGradient *OXTGGradientRef;
 
-class MCGGradient: public MCGPaint
+class OXTGGradient: public OXTGPaint
 {
 public:
-    virtual ~MCGGradient(void);
+    virtual ~OXTGGradient(void);
 
 protected:
-    MCGRampRef m_ramp = nullptr;
-    MCGGradientSpreadMethod m_spread_method;
-	MCGAffineTransform m_transform;
+    OXTGRampRef m_ramp = nullptr;
+    OXTGGradientSpreadMethod m_spread_method;
+	OXTGAffineTransform m_transform;
 };
 
-typedef class MCGGeneralizedGradient *MCGGeneralizedGradientRef;
+typedef class OXTGGeneralizedGradient *OXTGGeneralizedGradientRef;
 
-class MCGGeneralizedGradient: public MCGGradient
+class OXTGGeneralizedGradient: public OXTGGradient
 {
 public:
     virtual bool Apply(SkPaint& r_paint);
 
-    static bool Create(MCGGradientFunction function, MCGRampRef ramp, bool mirror, bool wrap, uint32_t repeats, MCGAffineTransform transform, MCGImageFilter filter, MCGGradientRef& r_gradient);
+    static bool Create(OXTGGradientFunction function, OXTGRampRef ramp, bool mirror, bool wrap, uint32_t repeats, OXTGAffineTransform transform, OXTGImageFilter filter, OXTGGradientRef& r_gradient);
     
 private:
-	MCGGradientFunction	m_function;
+	OXTGGradientFunction	m_function;
 	uint32_t			m_repeats;
-    MCGImageFilter		m_filter;
+    OXTGImageFilter		m_filter;
     bool m_mirror;
     bool m_wrap;
     
-    friend class MCGGeneralizedGradientShader;
+    friend class OXTGGeneralizedGradientShader;
 };
 
-extern bool MCGGeneralizedGradientShaderApply(MCGGeneralizedGradientRef p_gradient, SkPaint& r_paint);
+extern bool OXTGGeneralizedGradientShaderApply(OXTGGeneralizedGradientRef p_gradient, SkPaint& r_paint);
 
-typedef class MCGLinearGradient *MCGLinearGradientRef;
+typedef class OXTGLinearGradient *OXTGLinearGradientRef;
 
-class MCGLinearGradient: public MCGGradient
+class OXTGLinearGradient: public OXTGGradient
 {
 public:
     virtual bool Apply(SkPaint& r_paint);
     
-    static bool Create(MCGPoint p_from, MCGPoint p_to, MCGRampRef p_ramp, MCGGradientSpreadMethod p_spread_method, MCGAffineTransform p_transform, MCGGradientRef& r_gradient);
+    static bool Create(OXTGPoint p_from, OXTGPoint p_to, OXTGRampRef p_ramp, OXTGGradientSpreadMethod p_spread_method, OXTGAffineTransform p_transform, OXTGGradientRef& r_gradient);
     
 private:
-    MCGPoint m_from;
-    MCGPoint m_to;
+    OXTGPoint m_from;
+    OXTGPoint m_to;
 };
 
-typedef class MCGRadialGradient *MCGRadialGradientRef;
+typedef class OXTGRadialGradient *OXTGRadialGradientRef;
 
-class MCGRadialGradient: public MCGGradient
+class OXTGRadialGradient: public OXTGGradient
 {
 public:
     virtual bool Apply(SkPaint& r_paint);
 
-    static bool Create(MCGPoint p_focal_point, MCGFloat p_radius, MCGRampRef p_ramp, MCGGradientSpreadMethod p_tile_mode, MCGAffineTransform p_transform, MCGGradientRef& r_gradient);
+    static bool Create(OXTGPoint p_focal_point, OXTGFloat p_radius, OXTGRampRef p_ramp, OXTGGradientSpreadMethod p_tile_mode, OXTGAffineTransform p_transform, OXTGGradientRef& r_gradient);
     
 private:
-    MCGPoint m_focal_point;
-    MCGFloat m_radius;
+    OXTGPoint m_focal_point;
+    OXTGFloat m_radius;
 };
 
-typedef class MCGConicalGradient *MCGConicalGradientRef;
+typedef class OXTGConicalGradient *OXTGConicalGradientRef;
 
-class MCGConicalGradient: public MCGGradient
+class OXTGConicalGradient: public OXTGGradient
 {
 public:
     virtual bool Apply(SkPaint& r_paint);
     
-    static bool Create(MCGPoint p_center_point, MCGFloat p_radius, MCGPoint p_focal_point, MCGFloat p_focal_radius, MCGRampRef p_ramp, MCGGradientSpreadMethod p_tile_mode, MCGAffineTransform p_transform, MCGGradientRef& r_gradient);
+    static bool Create(OXTGPoint p_center_point, OXTGFloat p_radius, OXTGPoint p_focal_point, OXTGFloat p_focal_radius, OXTGRampRef p_ramp, OXTGGradientSpreadMethod p_tile_mode, OXTGAffineTransform p_transform, OXTGGradientRef& r_gradient);
     
 private:
-    MCGPoint m_center_point;
-    MCGFloat m_radius;
-    MCGPoint m_focal_point;
-    MCGFloat m_focal_radius;
+    OXTGPoint m_center_point;
+    OXTGFloat m_radius;
+    OXTGPoint m_focal_point;
+    OXTGFloat m_focal_radius;
 };
 
-typedef class MCGSweepGradient *MCGSweepGradientRef;
+typedef class OXTGSweepGradient *OXTGSweepGradientRef;
 
-class MCGSweepGradient: public MCGGradient
+class OXTGSweepGradient: public OXTGGradient
 {
 public:
     virtual bool Apply(SkPaint& r_paint);
 
-    static bool Create(MCGPoint p_center, MCGRampRef p_ramp, MCGGradientSpreadMethod p_tile_mode, MCGAffineTransform p_transform, MCGGradientRef& r_gradient);
+    static bool Create(OXTGPoint p_center, OXTGRampRef p_ramp, OXTGGradientSpreadMethod p_tile_mode, OXTGAffineTransform p_transform, OXTGGradientRef& r_gradient);
     
 private:
-    MCGPoint m_center;
+    OXTGPoint m_center;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef struct __MCGContextState *MCGContextStateRef;
+typedef struct __OXTGContextState *OXTGContextStateRef;
 
-struct __MCGContextState
+struct __OXTGContextState
 {
-    MCGAffineTransform  base_transform;
-    MCGAffineTransform  transform;
+    OXTGAffineTransform  base_transform;
+    OXTGAffineTransform  transform;
 
-	MCGFloat			opacity;
-	MCGBlendMode		blend_mode;
-	MCGFloat			flatness;
+	OXTGFloat			opacity;
+	OXTGBlendMode		blend_mode;
+	OXTGFloat			flatness;
 	bool				should_antialias;
 	
-    MCGPaintRef         fill_paint;
-	MCGFloat			fill_opacity;
-	MCGFillRule			fill_rule;
-	MCGPaintStyle		fill_style;
+    OXTGPaintRef         fill_paint;
+	OXTGFloat			fill_opacity;
+	OXTGFillRule			fill_rule;
+	OXTGPaintStyle		fill_style;
 	
-    MCGPaintRef         stroke_paint;
-	MCGFloat			stroke_opacity;
-	MCGStrokeAttr		stroke_attr;
-	MCGPaintStyle		stroke_style;
+    OXTGPaintRef         stroke_paint;
+	OXTGFloat			stroke_opacity;
+	OXTGStrokeAttr		stroke_attr;
+	OXTGPaintStyle		stroke_style;
 	
 	bool				is_layer_begin_pt;
-	MCGContextStateRef	parent;
+	OXTGContextStateRef	parent;
 };
 
-typedef struct __MCGContextLayer *MCGContextLayerRef;
+typedef struct __OXTGContextLayer *OXTGContextLayerRef;
 
-struct __MCGContextLayer
+struct __OXTGContextLayer
 {
 	SkCanvas *canvas;
 	sk_sp<SkSurface> m_surface;
@@ -318,26 +318,26 @@ struct __MCGContextLayer
 	int32_t origin_x, origin_y;
 	
 	bool has_effects : 1;
-	MCGBitmapEffects effects;
+	OXTGBitmapEffects effects;
 	
-	MCGContextLayerRef parent;
+	OXTGContextLayerRef parent;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct __MCGImage
+struct __OXTGImage
 {
 	SkBitmap	*bitmap;
 	bool		is_valid;
 	uint32_t	references;
 };
 
-struct __MCGMask
+struct __OXTGMask
 {
 	SkMask	mask;
 };
 
-struct __MCGPath
+struct __OXTGPath
 {
 	SkPath		*path;
 	bool		is_valid;
@@ -345,13 +345,13 @@ struct __MCGPath
 	uint32_t	references;
 };
 
-struct __MCGContext
+struct __OXTGContext
 {
 	//uint32_t			width;
 	//uint32_t			height;
-	MCGContextStateRef	state;
-	MCGContextLayerRef  layer;
-	MCGPathRef			path;
+	OXTGContextStateRef	state;
+	OXTGContextLayerRef  layer;
+	OXTGPathRef			path;
 	
 	bool				is_valid;
 	uint32_t			references;
@@ -359,22 +359,22 @@ struct __MCGContext
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct __MCGDashes
+struct __OXTGDashes
 {
-	MCGFloat	phase;
-	MCGFloat	*lengths;
+	OXTGFloat	phase;
+	OXTGFloat	*lengths;
 	uindex_t	count;
 	uint32_t	references;
 };
 
-bool MCGDashesCreate(MCGFloat phase, const MCGFloat *lengths, uindex_t arity, MCGDashesRef& r_dashes);
-MCGDashesRef MCGDashesRetain(MCGDashesRef dashes);
-void MCGDashesRelease(MCGDashesRef dashes);
-bool MCGDashesToSkDashPathEffect(MCGDashesRef dashes, sk_sp<SkPathEffect>& r_path_effect);
+bool OXTGDashesCreate(OXTGFloat phase, const OXTGFloat *lengths, uindex_t arity, OXTGDashesRef& r_dashes);
+OXTGDashesRef OXTGDashesRetain(OXTGDashesRef dashes);
+void OXTGDashesRelease(OXTGDashesRef dashes);
+bool OXTGDashesToSkDashPathEffect(OXTGDashesRef dashes, sk_sp<SkPathEffect>& r_path_effect);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline bool MCGRectangleIntersects(MCGRectangle p_rect_1, MCGRectangle p_rect_2)
+inline bool OXTGRectangleIntersects(OXTGRectangle p_rect_1, OXTGRectangle p_rect_2)
 {
 	return (p_rect_1 . origin . x < (p_rect_2 . origin . x +  p_rect_2 . size . width)) && 
 	(p_rect_2 . origin . x < (p_rect_1 . origin . x +  p_rect_1 . size . width)) &&
@@ -382,7 +382,7 @@ inline bool MCGRectangleIntersects(MCGRectangle p_rect_1, MCGRectangle p_rect_2)
 	(p_rect_2 . origin . y < (p_rect_1 . origin . y +  p_rect_1 . size . height));	
 }
 
-struct MCGIntRectangle
+struct OXTGIntRectangle
 {
 	int32_t x;
 	int32_t y;
@@ -390,9 +390,9 @@ struct MCGIntRectangle
 	int32_t height;
 };
 
-inline MCGIntRectangle MCGRectangleIntegerBounds(const MCGRectangle &p_rect)
+inline OXTGIntRectangle OXTGRectangleIntegerBounds(const OXTGRectangle &p_rect)
 {
-	MCGIntRectangle t_bounds;
+	OXTGIntRectangle t_bounds;
 	t_bounds .  x = floor(p_rect . origin . x);
 	t_bounds .  y = floor(p_rect . origin . y);
 	// IM-2013-09-02: [[ RefactorGraphics ]] don't expand size if width or height is zero
@@ -409,266 +409,266 @@ inline MCGIntRectangle MCGRectangleIntegerBounds(const MCGRectangle &p_rect)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCGPixelOwnershipType
+enum OXTGPixelOwnershipType
 {
-	kMCGPixelOwnershipTypeBorrow,
-	kMCGPixelOwnershipTypeTake,
-	kMCGPixelOwnershipTypeCopy,
+	kOXTGPixelOwnershipTypeBorrow,
+	kOXTGPixelOwnershipTypeTake,
+	kOXTGPixelOwnershipTypeCopy,
 };
 
-bool MCGRasterToSkBitmap(const MCGRaster& raster, MCGPixelOwnershipType p_ownership, SkBitmap& bitmap);
-SkBlendMode MCGBlendModeToSkBlendMode(MCGBlendMode);
-void MCGAffineTransformToSkMatrix(const MCGAffineTransform& transform, SkMatrix& r_matrix);
-void MCGAffineTransformFromSkMatrix(const SkMatrix &matrix, MCGAffineTransform &r_transform);
+bool OXTGRasterToSkBitmap(const OXTGRaster& raster, OXTGPixelOwnershipType p_ownership, SkBitmap& bitmap);
+SkBlendMode OXTGBlendModeToSkBlendMode(OXTGBlendMode);
+void OXTGAffineTransformToSkMatrix(const OXTGAffineTransform& transform, SkMatrix& r_matrix);
+void OXTGAffineTransformFromSkMatrix(const SkMatrix &matrix, OXTGAffineTransform &r_transform);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline SkColor MCGColorToSkColor(MCGColor p_color)
+inline SkColor OXTGColorToSkColor(OXTGColor p_color)
 {
 	return p_color;
 }
 
-inline MCGColor MCGColorFromSkColor(SkColor p_color)
+inline OXTGColor OXTGColorFromSkColor(SkColor p_color)
 {
 	return p_color;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline MCGFloat MCGFloatDegreesToRadians(MCGFloat p_degrees)
+inline OXTGFloat OXTGFloatDegreesToRadians(OXTGFloat p_degrees)
 {
 	return p_degrees * M_PI / 180;
 }
 
-inline MCGFloat MCGFloatDegreesFromRadians(MCGFloat p_radians)
+inline OXTGFloat OXTGFloatDegreesFromRadians(OXTGFloat p_radians)
 {
 	return p_radians * 180 / M_PI;
 }
 
-inline MCGFloat MCGFloatCos(MCGFloat p_angle)
+inline OXTGFloat OXTGFloatCos(OXTGFloat p_angle)
 {
 	return cosf(p_angle);
 }
 
-inline MCGFloat MCGFloatSin(MCGFloat p_angle)
+inline OXTGFloat OXTGFloatSin(OXTGFloat p_angle)
 {
 	return sinf(p_angle);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline SkScalar MCGFloatToSkScalar(MCGFloat p_ploat)
+inline SkScalar OXTGFloatToSkScalar(OXTGFloat p_ploat)
 {
 	return p_ploat;
 }
 
-inline MCGFloat MCGFloatFromSkScalar(SkScalar p_scalar)
+inline OXTGFloat OXTGFloatFromSkScalar(SkScalar p_scalar)
 {
 	return p_scalar;
 }
 
-inline SkScalar MCGCoordToSkCoord(MCGFloat p_coord)
+inline SkScalar OXTGCoordToSkCoord(OXTGFloat p_coord)
 {
 	// TODO: Shift coordinate appropriately 
 	return p_coord;
 }
 
-inline MCGFloat MCGCoordFromSkCoord(SkScalar p_coord)
+inline OXTGFloat OXTGCoordFromSkCoord(SkScalar p_coord)
 {
 	// TODO: Shift coordinate appropriately 
 	return p_coord;
 }
 
-inline SkPaint::Join MCGJoinStyleToSkJoinStyle(MCGJoinStyle p_style)
+inline SkPaint::Join OXTGJoinStyleToSkJoinStyle(OXTGJoinStyle p_style)
 {
 	switch (p_style)
 	{
-		case kMCGJoinStyleBevel:
+		case kOXTGJoinStyleBevel:
 			return SkPaint::kBevel_Join;
-		case kMCGJoinStyleRound:
+		case kOXTGJoinStyleRound:
 			return SkPaint::kRound_Join;
-		case kMCGJoinStyleMiter:
+		case kOXTGJoinStyleMiter:
             return SkPaint::kMiter_Join;
         default:
-            MCUnreachableReturn(SkPaint::kMiter_Join);
+            OXTUnreachableReturn(SkPaint::kMiter_Join);
 	}
 }
 
-inline MCGJoinStyle MCGJoinStyleFromSkJoinStyle(SkPaint::Join p_style)
+inline OXTGJoinStyle OXTGJoinStyleFromSkJoinStyle(SkPaint::Join p_style)
 {
 	switch (p_style)
 	{
 		case SkPaint::kBevel_Join:
-			return kMCGJoinStyleBevel;
+			return kOXTGJoinStyleBevel;
 		case SkPaint::kRound_Join:
-			return kMCGJoinStyleRound;
+			return kOXTGJoinStyleRound;
 		case SkPaint::kMiter_Join:
 		default:
-			return kMCGJoinStyleMiter;
+			return kOXTGJoinStyleMiter;
 	}
 }
 
-inline SkPaint::Cap MCGCapStyleToSkCapStyle(MCGCapStyle p_style)
+inline SkPaint::Cap OXTGCapStyleToSkCapStyle(OXTGCapStyle p_style)
 {
 	switch (p_style)
 	{
-		case kMCGCapStyleButt:
+		case kOXTGCapStyleButt:
 			return SkPaint::kButt_Cap;
-		case kMCGCapStyleRound:
+		case kOXTGCapStyleRound:
 			return SkPaint::kRound_Cap;
-		case kMCGCapStyleSquare:
+		case kOXTGCapStyleSquare:
 			return SkPaint::kSquare_Cap;
         default:
-            MCUnreachableReturn(SkPaint::kButt_Cap);
+            OXTUnreachableReturn(SkPaint::kButt_Cap);
 	}
 }
 
-inline MCGCapStyle MCGCapStyleFromSkCapStyle(SkPaint::Cap p_style)
+inline OXTGCapStyle OXTGCapStyleFromSkCapStyle(SkPaint::Cap p_style)
 {
 	switch (p_style)
 	{
 		case SkPaint::kRound_Cap:
-			return kMCGCapStyleRound;
+			return kOXTGCapStyleRound;
 		case SkPaint::kSquare_Cap:
-			return kMCGCapStyleSquare;
+			return kOXTGCapStyleSquare;
 		default:
 		case SkPaint::kButt_Cap:
-			return kMCGCapStyleButt;			
+			return kOXTGCapStyleButt;			
 	}
 }
 
-inline SkRect MCGRectangleToSkRect(MCGRectangle p_rect)
+inline SkRect OXTGRectangleToSkRect(OXTGRectangle p_rect)
 {
-	return SkRect::MakeXYWH(MCGCoordToSkCoord(p_rect . origin . x), MCGCoordToSkCoord(p_rect . origin . y), MCGFloatToSkScalar(p_rect . size . width), MCGFloatToSkScalar(p_rect . size . height));
+	return SkRect::MakeXYWH(OXTGCoordToSkCoord(p_rect . origin . x), OXTGCoordToSkCoord(p_rect . origin . y), OXTGFloatToSkScalar(p_rect . size . width), OXTGFloatToSkScalar(p_rect . size . height));
 }
 
-inline MCGRectangle MCGRectangleFromSkRect(SkRect p_rect)
+inline OXTGRectangle OXTGRectangleFromSkRect(SkRect p_rect)
 {
-	return MCGRectangleMake(MCGCoordFromSkCoord(p_rect . x()), MCGCoordFromSkCoord(p_rect . y()), p_rect . width(), p_rect . height());
+	return OXTGRectangleMake(OXTGCoordFromSkCoord(p_rect . x()), OXTGCoordFromSkCoord(p_rect . y()), p_rect . width(), p_rect . height());
 }
 
-inline SkPoint MCGPointToSkPoint(MCGPoint p_point)
+inline SkPoint OXTGPointToSkPoint(OXTGPoint p_point)
 {
-	return SkPoint::Make(MCGCoordToSkCoord(p_point . x), MCGCoordToSkCoord(p_point . y));
+	return SkPoint::Make(OXTGCoordToSkCoord(p_point . x), OXTGCoordToSkCoord(p_point . y));
 }
 
-inline MCGPoint MCGPointFromSkPoint(SkPoint p_point)
+inline OXTGPoint OXTGPointFromSkPoint(SkPoint p_point)
 {
-	MCGPoint t_point;
-	t_point . x = MCGCoordFromSkCoord(p_point . x());
-	t_point . y = MCGCoordFromSkCoord(p_point . y());
+	OXTGPoint t_point;
+	t_point . x = OXTGCoordFromSkCoord(p_point . x());
+	t_point . y = OXTGCoordFromSkCoord(p_point . y());
 	return t_point;
 }
 
-inline SkPath::FillType MCGFillRuleToSkFillType(MCGFillRule p_rule)
+inline SkPath::FillType OXTGFillRuleToSkFillType(OXTGFillRule p_rule)
 {
 	switch (p_rule)
 	{
-		case kMCGFillRuleNonZero:
+		case kOXTGFillRuleNonZero:
 			return SkPath::kWinding_FillType;
-		case kMCGFillRuleEvenOdd:
+		case kOXTGFillRuleEvenOdd:
 			return SkPath::kEvenOdd_FillType;
         default:
-            MCUnreachableReturn(SkPath::kEvenOdd_FillType);
+            OXTUnreachableReturn(SkPath::kEvenOdd_FillType);
 	}
 }
 
-inline MCGFillRule MCGFillRuleToSkFillType(SkPath::FillType p_fill_type)
+inline OXTGFillRule OXTGFillRuleToSkFillType(SkPath::FillType p_fill_type)
 {
 	switch (p_fill_type)
 	{
 		case SkPath::kWinding_FillType:
-			return kMCGFillRuleNonZero;
+			return kOXTGFillRuleNonZero;
 		case SkPath::kEvenOdd_FillType:
 		default:
-			return kMCGFillRuleEvenOdd;
+			return kOXTGFillRuleEvenOdd;
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline SkColorType MCGRasterFormatToSkBitmapConfig(MCGRasterFormat p_format)
+inline SkColorType OXTGRasterFormatToSkBitmapConfig(OXTGRasterFormat p_format)
 {
 	switch (p_format)
 	{
-	case kMCGRasterFormat_A:
+	case kOXTGRasterFormat_A:
 		return kAlpha_8_SkColorType;
-	case kMCGRasterFormat_ARGB:
-	case kMCGRasterFormat_U_ARGB:
-	case kMCGRasterFormat_xRGB:
+	case kOXTGRasterFormat_ARGB:
+	case kOXTGRasterFormat_U_ARGB:
+	case kOXTGRasterFormat_xRGB:
 		return kN32_SkColorType;
     default:
-        MCUnreachableReturn(kAlpha_8_SkColorType);
+        OXTUnreachableReturn(kAlpha_8_SkColorType);
 	}
 }
 
 // IM-2014-05-20: [[ GraphicsPerformance ]] Use bitmap opaqueness when determining raster format
-inline MCGRasterFormat MCGRasterFormatFromSkImageInfo(const SkImageInfo& p_config, bool p_opaque)
+inline OXTGRasterFormat OXTGRasterFormatFromSkImageInfo(const SkImageInfo& p_config, bool p_opaque)
 {
 	switch (p_config.colorType())
 	{
 	case kAlpha_8_SkColorType:
-		return kMCGRasterFormat_A;
+		return kOXTGRasterFormat_A;
 	case kBGRA_8888_SkColorType:
 	case kRGBA_8888_SkColorType:
-		return p_opaque ? kMCGRasterFormat_xRGB : kMCGRasterFormat_ARGB;
+		return p_opaque ? kOXTGRasterFormat_xRGB : kOXTGRasterFormat_ARGB;
     default:
-        MCUnreachableReturn(kMCGRasterFormat_A);
+        OXTUnreachableReturn(kOXTGRasterFormat_A);
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCGImageCreateWithSkBitmap(const SkBitmap &p_bitmap, MCGImageRef &r_image);
+bool OXTGImageCreateWithSkBitmap(const SkBitmap &p_bitmap, OXTGImageRef &r_image);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCGBlurType
+enum OXTGBlurType
 {
-	kMCGBlurTypeNormal,
-	kMCGBlurTypeInner,
-	kMCGBlurTypeInvertedInner,
-	kMCGBlurTypeOuter,
+	kOXTGBlurTypeNormal,
+	kOXTGBlurTypeInner,
+	kOXTGBlurTypeInvertedInner,
+	kOXTGBlurTypeOuter,
 };
 
-bool MCGBlurBox(const SkMask& p_src, SkScalar p_x_radius, SkScalar p_y_radius, SkScalar p_x_spread, SkScalar p_y_spread, SkMask& r_dst);
+bool OXTGBlurBox(const SkMask& p_src, SkScalar p_x_radius, SkScalar p_y_radius, SkScalar p_x_spread, SkScalar p_y_spread, SkMask& r_dst);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef struct __MCGCacheTable *MCGCacheTableRef;
+typedef struct __OXTGCacheTable *OXTGCacheTableRef;
 
-bool MCGCacheTableCreate(uindex_t size, uindex_t max_occupancy, uindex_t max_bytes, MCGCacheTableRef &r_cache_table);
-void MCGCacheTableDestroy(MCGCacheTableRef cache_table);
-void MCGCacheTableCompact(MCGCacheTableRef cache_table);
-void MCGCacheTableSet(MCGCacheTableRef cache_table, void *key, uint32_t key_length, void *value, uint32_t value_length);
-void *MCGCacheTableGet(MCGCacheTableRef cache_table, void *key, uint32_t key_length);
+bool OXTGCacheTableCreate(uindex_t size, uindex_t max_occupancy, uindex_t max_bytes, OXTGCacheTableRef &r_cache_table);
+void OXTGCacheTableDestroy(OXTGCacheTableRef cache_table);
+void OXTGCacheTableCompact(OXTGCacheTableRef cache_table);
+void OXTGCacheTableSet(OXTGCacheTableRef cache_table, void *key, uint32_t key_length, void *value, uint32_t value_length);
+void *OXTGCacheTableGet(OXTGCacheTableRef cache_table, void *key, uint32_t key_length);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGContextSetFillPaint(MCGContextRef p_context, MCGPaintRef p_paint);
-void MCGContextSetStrokePaint(MCGContextRef p_context, MCGPaintRef p_paint);
+void OXTGContextSetFillPaint(OXTGContextRef p_context, OXTGPaintRef p_paint);
+void OXTGContextSetStrokePaint(OXTGContextRef p_context, OXTGPaintRef p_paint);
 
 // OXT-Beyond: p_is_path is for a path, whose dots are the same whatever part of it is drawn
-bool MCGContextSetupFill(MCGContextRef p_context, SkPaint& r_paint, bool p_is_path = false);
+bool OXTGContextSetupFill(OXTGContextRef p_context, SkPaint& r_paint, bool p_is_path = false);
 
 // MM-2014-04-16: [[ Bug 11964 ]] Updated prototype to take transform parameter.
-MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont &p_font, const MCGAffineTransform &p_transform);
+OXTGFloat __OXTGContextMeasurePlatformText(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, const OXTGFont &p_font, const OXTGAffineTransform &p_transform);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGPlatformInitialize(void);
-void MCGPlatformFinalize(void);
+void OXTGPlatformInitialize(void);
+void OXTGPlatformFinalize(void);
 
-void MCGTextMeasureCacheInitialize(void);
-void MCGTextMeasureCacheFinalize(void);
-void MCGTextMeasureCacheCompact(void);
+void OXTGTextMeasureCacheInitialize(void);
+void OXTGTextMeasureCacheFinalize(void);
+void OXTGTextMeasureCacheCompact(void);
 
-void MCGBlendModesInitialize(void);
-void MCGBlendModesFinalize(void);
+void OXTGBlendModesInitialize(void);
+void OXTGBlendModesFinalize(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct __MCGRegion
+struct __OXTGRegion
 {
 	SkRegion region;
 };

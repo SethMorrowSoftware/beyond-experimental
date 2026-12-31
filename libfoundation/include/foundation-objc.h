@@ -14,10 +14,10 @@
  You should have received a copy of the GNU General Public License
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_FOUNDATION_OBJC__
-#define __MC_FOUNDATION_OBJC__
+#ifndef __OXT_FOUNDATION_OBJC__
+#define __OXT_FOUNDATION_OBJC__
 
-#ifndef __MC_FOUNDATION__
+#ifndef __OXT_FOUNDATION__
 #include <foundation.h>
 #endif
 
@@ -25,11 +25,11 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSData.h>
 
-NSString *MCStringConvertToAutoreleasedNSString(MCStringRef string);
-NSString *MCNameConvertToAutoreleasedNSString(MCNameRef name);
-NSData *MCDataConvertToAutoreleasedNSData(MCDataRef data);
+NSString *OXTStringConvertToAutoreleasedNSString(OXTStringRef string);
+NSString *OXTNameConvertToAutoreleasedNSString(OXTNameRef name);
+NSData *OXTDataConvertToAutoreleasedNSData(OXTDataRef data);
 #endif
 
-extern MCTypeInfoRef kMCObjcDelegateCallbackSignatureErrorTypeInfo;
-extern MCTypeInfoRef kMCObjcDelegateMappingErrorTypeInfo;
+extern OXTTypeInfoRef kOXTObjcDelegateCallbackSignatureErrorTypeInfo;
+extern OXTTypeInfoRef kOXTObjcDelegateMappingErrorTypeInfo;
 #endif

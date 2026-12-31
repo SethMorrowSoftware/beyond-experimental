@@ -46,14 +46,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCImage::getcurrentcolor(MCGPaintRef& r_paint)
+void OXTImage::getcurrentcolor(OXTGPaintRef& r_paint)
 {
-    MCColor t_color;
-    MCPatternRef t_pattern = nil;
+    OXTColor t_color;
+    OXTPatternRef t_pattern = nil;
     int2 x, y;
     if (getforecolor(DI_BACK, false, false, t_color, t_pattern, x, y, CONTEXT_TYPE_SCREEN, this, false))
     {
-        MCGPaintCreateWithSolidColor(t_color.red / 65535.0f, t_color.green / 65535.0f, t_color.blue / 65535.0f, 1.0f, r_paint);
+        OXTGPaintCreateWithSolidColor(t_color.red / 65535.0f, t_color.green / 65535.0f, t_color.blue / 65535.0f, 1.0f, r_paint);
     }
     else if (t_pattern != nullptr)
     {
@@ -65,11 +65,11 @@ void MCImage::getcurrentcolor(MCGPaintRef& r_paint)
     }
 }
 
-bool MCImage::get_rep_and_transform(MCImageRep *&r_rep, bool &r_has_transform, MCGAffineTransform &r_transform)
+bool OXTImage::get_rep_and_transform(OXTImageRep *&r_rep, bool &r_has_transform, OXTGAffineTransform &r_transform)
 {
 	// IM-2013-11-05: [[ RefactorGraphics ]] Use resampled image rep for best-quality scaling
 	// IM-2014-08-07: [[ Bug 13127 ]] Don't use resampled rep for images with a centerRect
-	if (m_has_transform && MCGAffineTransformIsRectangular(m_transform) && resizequality == INTERPOLATION_BICUBIC && m_center_rect.x == INT16_MIN)
+	if (m_has_transform && OXTGAffineTransformIsRectangular(m_transform) && resizequality == INTERPOLATION_BICUBIC && m_center_rect.x == INT16_MIN)
 	{
 		bool t_h_flip, t_v_flip;
 		t_h_flip = m_transform.a == -1.0;
@@ -84,12 +84,12 @@ bool MCImage::get_rep_and_transform(MCImageRep *&r_rep, bool &r_has_transform, M
 				r_rep = m_resampled_rep;
 			else
 			{
-				if (!MCImageRepGetResampled(rect.width, rect.height, t_h_flip, t_v_flip, m_rep, r_rep))
+				if (!OXTImageRepGetResampled(rect.width, rect.height, t_h_flip, t_v_flip, m_rep, r_rep))
 					return false;
 
 				if (m_resampled_rep != nil)
 					m_resampled_rep->Release();
-				m_resampled_rep = static_cast<MCResampledImageRep*>(r_rep);
+				m_resampled_rep = static_cast<OXTResampledImageRep*>(r_rep);
 			}
 		}
 		
@@ -105,7 +105,7 @@ bool MCImage::get_rep_and_transform(MCImageRep *&r_rep, bool &r_has_transform, M
 	return true;
 }
 
-void MCImage::drawme(MCDC *dc, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, int2 dy, uint2 dw, uint2 dh)
+void OXTImage::drawme(OXTDC *dc, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, int2 dy, uint2 dw, uint2 dh)
 {
 	if (m_rep != nil)
 	{
@@ -115,16 +115,16 @@ void MCImage::drawme(MCDC *dc, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, in
         /* Update the transform - as necessary */
         updaterect();
     
-		if (m_rep->GetType() == kMCImageRepVector)
+		if (m_rep->GetType() == kOXTImageRepVector)
 		{
-            MCGAffineTransform t_transform;
+            OXTGAffineTransform t_transform;
             if (m_has_transform)
             {
                 t_transform = m_transform;
             }
             else
             {
-                t_transform = MCGAffineTransformMakeIdentity();
+                t_transform = OXTGAffineTransformMakeIdentity();
             }
             
             uindex_t t_rep_width, t_rep_height;
@@ -133,42 +133,42 @@ void MCImage::drawme(MCDC *dc, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, in
             // MW-2014-06-19: [[ IconGravity ]] Scale the image appropriately.
             if (dw != sw || dh != sh)
             {
-                t_transform = MCGAffineTransformPreScale(t_transform, dw / (float)sw, dh / (float)sh);
+                t_transform = OXTGAffineTransformPreScale(t_transform, dw / (float)sw, dh / (float)sh);
             }
 
             // MW-2014-06-19: [[ IconGravity ]] Only clip if we are drawing a partial image (we need to double-check, but I don't think sx/sy are ever non-zero).
-            MCRectangle t_old_clip;
+            OXTRectangle t_old_clip;
             t_old_clip = dc->getclip();
             if (sx != 0 && sy != 0)
             {
-                dc->setclip(MCRectangleMake(dx, dy, sw, sh));
+                dc->setclip(OXTRectangleMake(dx, dy, sw, sh));
             }
             
-            t_transform = MCGAffineTransformConcat(t_transform,
-                                                   MCGAffineTransformMakeTranslation(-(dx - sx), -(dy - sy)));
-            t_transform = MCGAffineTransformPreTranslate(t_transform, (dx - sx), (dy - sy));
+            t_transform = OXTGAffineTransformConcat(t_transform,
+                                                   OXTGAffineTransformMakeTranslation(-(dx - sx), -(dy - sy)));
+            t_transform = OXTGAffineTransformPreTranslate(t_transform, (dx - sx), (dy - sy));
             
-            MCGContextRef t_gcontext;
+            OXTGContextRef t_gcontext;
             if (dc->lockgcontext(t_gcontext))
             {
-                MCGContextSave(t_gcontext);
+                OXTGContextSave(t_gcontext);
                 
-                MCGContextConcatCTM(t_gcontext, t_transform);
+                OXTGContextConcatCTM(t_gcontext, t_transform);
                 
-                auto t_vector_rep = static_cast<MCVectorImageRep *>(m_rep);
+                auto t_vector_rep = static_cast<OXTVectorImageRep *>(m_rep);
                 
                 void* t_data;
                 uindex_t t_data_size;
                 t_vector_rep->GetData(t_data, t_data_size);
                 
-                MCGPaintRef t_current_color;
+                OXTGPaintRef t_current_color;
                 getcurrentcolor(t_current_color);
                 
-                MCGContextPlaybackRectOfDrawing(t_gcontext, MCMakeSpan((const byte_t*)t_data, t_data_size), MCGRectangleMake(0, 0, t_rep_width, t_rep_height), MCGRectangleMake(dx - sx, dy - sy, t_rep_width, t_rep_height), t_current_color);
+                OXTGContextPlaybackRectOfDrawing(t_gcontext, OXTMakeSpan((const byte_t*)t_data, t_data_size), OXTGRectangleMake(0, 0, t_rep_width, t_rep_height), OXTGRectangleMake(dx - sx, dy - sy, t_rep_width, t_rep_height), t_current_color);
                 
-                MCGPaintRelease(t_current_color);
+                OXTGPaintRelease(t_current_color);
                 
-                MCGContextRestore(t_gcontext);
+                OXTGContextRestore(t_gcontext);
                 
                 dc->unlockgcontext(t_gcontext);
             }
@@ -183,13 +183,13 @@ void MCImage::drawme(MCDC *dc, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, in
 			// source images from flushing everything else out of the cache.
 			bool t_success = true;
 
-			MCGImageFrame t_frame;
+			OXTGImageFrame t_frame;
 			
 			// IM-2013-11-06: [[ RefactorGraphics ]] Use common method to get image rep & transform
 			// so imagedata & rendered image have the same appearance
-			MCImageRep *t_rep;
+			OXTImageRep *t_rep;
 			bool t_has_transform;
-			MCGAffineTransform t_transform;
+			OXTGAffineTransform t_transform;
 			
 			// MW-2014-03-11: [[ Bug 11608 ]] Make sure we always use the source rep if printing
 			//   (rather than resampled).
@@ -208,31 +208,31 @@ void MCImage::drawme(MCDC *dc, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, in
                 if (!t_has_transform)
                 {
                     t_has_transform = true;
-                    t_transform = MCGAffineTransformMakeIdentity();
+                    t_transform = OXTGAffineTransformMakeIdentity();
                 }
-                t_transform = MCGAffineTransformPreScale(t_transform, dw / (float)sw, dh / (float)sh);
+                t_transform = OXTGAffineTransformPreScale(t_transform, dw / (float)sw, dh / (float)sh);
             }
             
-			MCGFloat t_device_scale;
+			OXTGFloat t_device_scale;
 			t_device_scale = 1.0;
 			
-			MCGAffineTransform t_device_transform;
+			OXTGAffineTransform t_device_transform;
 			t_device_transform = dc->getdevicetransform();
 			
 			// If the image has a transform, combine it with the context device transform
 			if (t_has_transform)
-				t_device_transform = MCGAffineTransformConcat(t_device_transform, t_transform);
+				t_device_transform = OXTGAffineTransformConcat(t_device_transform, t_transform);
 			
 			// get the effective scale from the combined transform
-			t_device_scale = MCGAffineTransformGetEffectiveScale(t_device_transform);
+			t_device_scale = OXTGAffineTransformGetEffectiveScale(t_device_transform);
 			
 			// IM-2014-01-31: [[ HiDPI ]] Get the appropriate image for the combined
 			//   context device & image transforms
 			t_success = t_rep->LockImageFrame(currentframe, t_device_scale, t_frame);
 			if (t_success)
 			{
-				MCImageDescriptor t_image;
-				MCMemoryClear(&t_image, sizeof(MCImageDescriptor));
+				OXTImageDescriptor t_image;
+				OXTMemoryClear(&t_image, sizeof(OXTImageDescriptor));
 
 				t_image.has_transform = t_has_transform;
 				if (t_has_transform)
@@ -248,29 +248,29 @@ void MCImage::drawme(MCDC *dc, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, in
 
 				t_image . image = t_frame.image;
 
-				if (t_printer && m_rep->GetType() == kMCImageRepResident)
+				if (t_printer && m_rep->GetType() == kOXTImageRepResident)
 				{
-					MCResidentImageRep *t_resident = static_cast<MCResidentImageRep*>(m_rep);
+					OXTResidentImageRep *t_resident = static_cast<OXTResidentImageRep*>(m_rep);
 					t_resident->GetData(t_image . data_bits, t_image . data_size);
 					switch(t_resident->GetDataCompression())
 					{
-					case F_GIF: t_image . data_type = kMCImageDataGIF; break;
-					case F_PNG: t_image . data_type = kMCImageDataPNG; break;
-					case F_JPEG: t_image . data_type = kMCImageDataJPEG; break;
+					case F_GIF: t_image . data_type = kOXTImageDataGIF; break;
+					case F_PNG: t_image . data_type = kOXTImageDataPNG; break;
+					case F_JPEG: t_image . data_type = kOXTImageDataJPEG; break;
 					default:
 						t_image . data_bits = nil;
 						t_image . data_size = 0;
-						t_image . data_type = kMCImageDataNone;
+						t_image . data_type = kOXTImageDataNone;
 					}
 				}
 				else
-					t_image . data_type = kMCImageDataNone;
+					t_image . data_type = kOXTImageDataNone;
 
                 if (m_center_rect . x != INT16_MIN)
                 {
                     t_image . has_center = true;
                     // IM-2014-07-10: [[ Bug 12794 ]] Provide unscaled center rect to context
-					t_image . center = MCRectangleToMCGRectangle(m_center_rect);
+					t_image . center = OXTRectangleToOXTGRectangle(m_center_rect);
                 }
                 else
                     t_image . has_center = false;
@@ -305,7 +305,7 @@ void MCImage::drawme(MCDC *dc, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, in
 					/* UNCHECKED */ getplaybackframeduration(currentframe, t_frame_duration);
 					
 					m_animate_posted = true;
-					MCscreen->addtimer(this, MCM_internal, t_frame_duration);
+					OXTscreen->addtimer(this, OXTM_internal, t_frame_duration);
 				}
 			}
 
@@ -313,26 +313,26 @@ void MCImage::drawme(MCDC *dc, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, in
 		}
 	}
     // AL-2014-08-04: [[ Bug 13097 ]] Image filename is never nil; check for emptiness instead
-    else if (!MCStringIsEmpty(filename))
+    else if (!OXTStringIsEmpty(filename))
     {
         // AL-2014-01-15: [[ Bug 11570 ]] Draw stippled background when referenced image file not found
         drawnodata(dc, sw, sh, dx, dy, dw, dh);
     }
 }
 
-void MCImage::drawnodata(MCDC *dc, uint2 sw, uint2 sh, int2 dx, int2 dy, uint2 dw, uint2 dh)
+void OXTImage::drawnodata(OXTDC *dc, uint2 sw, uint2 sh, int2 dx, int2 dy, uint2 dw, uint2 dh)
 {
-    MCRectangle drect;
-    MCU_set_rect(drect, dx, dy, dw, dh);
+    OXTRectangle drect;
+    OXTU_set_rect(drect, dx, dy, dw, dh);
     setforeground(dc, DI_BACK, False);
-    dc->setbackground(MCscreen->getwhite());
+    dc->setbackground(OXTscreen->getwhite());
     dc->setfillstyle(FillOpaqueStippled, nil, 0, 0);
     dc->fillrect(drect);
-    dc->setbackground(MCscreen->zero_pixel);
+    dc->setbackground(OXTscreen->zero_pixel);
     dc->setfillstyle(FillSolid, nil, 0, 0);
 }
 
-void MCImage::drawcentered(MCDC *dc, int2 x, int2 y, Boolean reversed)
+void OXTImage::drawcentered(OXTDC *dc, int2 x, int2 y, Boolean reversed)
 {
 	uint4 oldflags = flags;
 	uint4 oldstate = state;
@@ -354,9 +354,9 @@ void MCImage::drawcentered(MCDC *dc, int2 x, int2 y, Boolean reversed)
 	state = oldstate;
 }
 
-void MCImage::drawwithgravity(MCDC *dc, MCRectangle r, MCGravity p_gravity)
+void OXTImage::drawwithgravity(OXTDC *dc, OXTRectangle r, OXTGravity p_gravity)
 {
-    assert(p_gravity != kMCGravityNone);
+    assert(p_gravity != kOXTGravityNone);
     
 	uint4 oldflags = flags;
 	uint4 oldstate = state;
@@ -376,69 +376,69 @@ void MCImage::drawwithgravity(MCDC *dc, MCRectangle r, MCGravity p_gravity)
     
     switch(p_gravity)
     {
-        case kMCGravityLeft:
-        case kMCGravityBottomLeft:
-        case kMCGravityTopLeft:
+        case kOXTGravityLeft:
+        case kOXTGravityBottomLeft:
+        case kOXTGravityTopLeft:
             dx = r . x;
             dw = rect . width;
             break;
             
-        case kMCGravityRight:
-        case kMCGravityBottomRight:
-        case kMCGravityTopRight:
+        case kOXTGravityRight:
+        case kOXTGravityBottomRight:
+        case kOXTGravityTopRight:
             dx = r . x + r . width - rect . width;
             dw = rect . width;
             break;
             
-        case kMCGravityTop:
-        case kMCGravityCenter:
-        case kMCGravityBottom:
+        case kOXTGravityTop:
+        case kOXTGravityCenter:
+        case kOXTGravityBottom:
             dx = r . x + r . width / 2 - rect . width / 2;
             dw = rect . width;
             break;
             
-        case kMCGravityResize:
-        case kMCGravityResizeAspect:
-        case kMCGravityResizeAspectFill:
+        case kOXTGravityResize:
+        case kOXTGravityResizeAspect:
+        case kOXTGravityResizeAspectFill:
             dx = r . x;
             dw = r . width;
             break;
-		case kMCGravityNone:
-			MCUnreachable();
+		case kOXTGravityNone:
+			OXTUnreachable();
 			break;
     }
     
     switch(p_gravity)
     {
-        case kMCGravityTop:
-        case kMCGravityTopLeft:
-        case kMCGravityTopRight:
+        case kOXTGravityTop:
+        case kOXTGravityTopLeft:
+        case kOXTGravityTopRight:
             dy = r . y;
             dh = rect . height;
             break;
             
-        case kMCGravityBottom:
-        case kMCGravityBottomRight:
-        case kMCGravityBottomLeft:
+        case kOXTGravityBottom:
+        case kOXTGravityBottomRight:
+        case kOXTGravityBottomLeft:
             dy = r . y + r . height - rect . height;
             dh = rect . height;
             break;
             
-        case kMCGravityRight:
-        case kMCGravityLeft:
-        case kMCGravityCenter:
+        case kOXTGravityRight:
+        case kOXTGravityLeft:
+        case kOXTGravityCenter:
             dy = r . y + r . height / 2 - rect . height / 2;
             dh = rect . height;
             break;
             
-        case kMCGravityResize:
-        case kMCGravityResizeAspect:
-        case kMCGravityResizeAspectFill:
+        case kOXTGravityResize:
+        case kOXTGravityResizeAspect:
+        case kOXTGravityResizeAspectFill:
             dy = r . y;
             dh = r . height;
             break;
-		case kMCGravityNone:
-			MCUnreachable();
+		case kOXTGravityNone:
+			OXTUnreachable();
 			break;
     }
     
@@ -450,32 +450,32 @@ void MCImage::drawwithgravity(MCDC *dc, MCRectangle r, MCGravity p_gravity)
 	state = oldstate;
 }
 
-void MCImage::endsel()
+void OXTImage::endsel()
 {
 	if (isediting())
-		static_cast<MCMutableImageRep*>(m_rep)->endsel();
+		static_cast<OXTMutableImageRep*>(m_rep)->endsel();
 }
 
 
-void MCImage::canceldraw(void)
+void OXTImage::canceldraw(void)
 {
 	if (isediting())
-		static_cast<MCMutableImageRep*>(m_rep)->canceldraw();
+		static_cast<OXTMutableImageRep*>(m_rep)->canceldraw();
 }
 
 // How many times as large the Magnify stack shows a picture
 static const uint2 kMagnification = 8;
 
-static MCImageHandle s_magnified;
+static OXTImageHandle s_magnified;
 
-MCImage *MCImage::getmagnified(void)
+OXTImage *OXTImage::getmagnified(void)
 {
 	return s_magnified;
 }
 
-void MCImage::startmag(int2 x, int2 y)
+void OXTImage::startmag(int2 x, int2 y)
 {
-	MCStack *sptr = MCObjectGetHost()->FindStack(getstack(), MCNAME("Magnify"));
+	OXTStack *sptr = OXTObjectGetHost()->FindStack(getstack(), OXTNAME("Magnify"));
 	if (sptr == NULL)
 		return;
 	if (s_magnified)
@@ -483,32 +483,32 @@ void MCImage::startmag(int2 x, int2 y)
 	s_magnified = this;
 	state |= CS_MAGNIFY;
 
-    MCExecContext ctxt(this, nil, nil);
+    OXTExecContext ctxt(this, nil, nil);
     
-	MCImageGetHost()->SetLargestSize(ctxt, sptr, rect.width * kMagnification, rect.height * kMagnification);
+	OXTImageGetHost()->SetLargestSize(ctxt, sptr, rect.width * kMagnification, rect.height * kMagnification);
 
-	uint2 ssize = MCU_min(32, rect.width);
+	uint2 ssize = OXTU_min(32, rect.width);
 	
     sptr->SetWidth(ctxt, ssize * kMagnification);
 
-	ssize = MCU_min(32, rect.height);
+	ssize = OXTU_min(32, rect.height);
 
     sptr->SetHeight(ctxt, ssize * kMagnification);
 
 
-	MCRectangle drect = sptr->getrect();
+	OXTRectangle drect = sptr->getrect();
 	magrect.width = drect.width / kMagnification;
 	magrect.height = drect.height / kMagnification;
 	magrect.x = x - (magrect.width >> 1);
 	magrect.y = y - (magrect.height >> 1);
-	MCRectangle trect = MCU_intersect_rect(rect, getcard()->getrect());
-	magrect = MCU_bound_rect(magrect, trect.x - rect.x, trect.y - rect.y,
+	OXTRectangle trect = OXTU_intersect_rect(rect, getcard()->getrect());
+	magrect = OXTU_bound_rect(magrect, trect.x - rect.x, trect.y - rect.y,
 	                         trect.width, trect.height);
-	MCImageGetHost()->OpenPalette(sptr, getstack());
-	MCscreen->addtimer(this, MCM_internal2, MCInterfaceRateSettings() . move_speed);
+	OXTImageGetHost()->OpenPalette(sptr, getstack());
+	OXTscreen->addtimer(this, OXTM_internal2, OXTInterfaceRateSettings() . move_speed);
 }
 
-void MCImage::endmag(Boolean close)
+void OXTImage::endmag(Boolean close)
 {
 	state &= ~CS_MAGNIFY;
 	if (opened)
@@ -519,18 +519,18 @@ void MCImage::endmag(Boolean close)
 	s_magnified = nil;
 	if (close)
 	{
-		MCStack *sptr = MCObjectGetHost()->FindStack(getstack(), MCNAME("Magnify"));
+		OXTStack *sptr = OXTObjectGetHost()->FindStack(getstack(), OXTNAME("Magnify"));
 		if (sptr != NULL)
 			sptr->close();
 	}
 }
 
-void MCImage::drawmagrect(MCDC *dc)
+void OXTImage::drawmagrect(OXTDC *dc)
 {
-	MCRectangle trect = magrect;
+	OXTRectangle trect = magrect;
 	trect.x += rect.x;
 	trect.y += rect.y;
-	trect = MCU_reduce_rect(trect, -1);
+	trect = OXTU_reduce_rect(trect, -1);
 	uint2 i = MAG_WIDTH;
 	while (i--)
 	{
@@ -540,54 +540,54 @@ void MCImage::drawmagrect(MCDC *dc)
 			dc->setforeground(dc->getwhite());
 		dc->setfillstyle(FillSolid, nil, 0, 0);
 		dc->drawrect(trect);
-		trect = MCU_reduce_rect(trect, -1);
+		trect = OXTU_reduce_rect(trect, -1);
 	}
 }
 
-void MCImage::magredrawdest(const MCRectangle &brect)
+void OXTImage::magredrawdest(const OXTRectangle &brect)
 {
-	MCRectangle mrect = brect;
+	OXTRectangle mrect = brect;
 	mrect.x -= rect.x + magrect.x;
 	mrect.y -= rect.y + magrect.y;
-	mrect = MCU_clip_rect(mrect, 0, 0, magrect.width, magrect.height);
-	mrect = MCU_scale_rect(mrect, kMagnification);
+	mrect = OXTU_clip_rect(mrect, 0, 0, magrect.width, magrect.height);
+	mrect = OXTU_scale_rect(mrect, kMagnification);
 	
 	// MW-2011-01-05: [[ Bug 9895 ]] Trigger a redraw of the magnifier object.
 	// There is none when no stack called Magnify could be opened.
-	MCMagnify *t_magnifier = MCMagnify::getopen();
+	OXTMagnify *t_magnifier = OXTMagnify::getopen();
 	if (t_magnifier != nil)
 		t_magnifier -> layer_redrawrect(mrect);
 }
 
-void MCImage::magredrawrect(MCContext *dest_context, const MCRectangle &drect)
+void OXTImage::magredrawrect(OXTContext *dest_context, const OXTRectangle &drect)
 {
-	if (MCMagnify::getopen() == nil)
+	if (OXTMagnify::getopen() == nil)
 		endmag(False);
 
-	MCRectangle t_mr;
-	t_mr = MCU_offset_rect(magrect, rect.x, rect.y);
+	OXTRectangle t_mr;
+	t_mr = OXTU_offset_rect(magrect, rect.x, rect.y);
 
-	MCImageBitmap *t_magimage = nil;
-	/* UNCHECKED */ MCImageBitmapCreate(magrect.width, magrect.height, t_magimage);
+	OXTImageBitmap *t_magimage = nil;
+	/* UNCHECKED */ OXTImageBitmapCreate(magrect.width, magrect.height, t_magimage);
 
-	MCGContextRef t_context = nil;
-	/* UNCHECKED */ MCGContextCreateWithPixels(t_magimage->width, t_magimage->height, t_magimage->stride, t_magimage->data, true, t_context);
+	OXTGContextRef t_context = nil;
+	/* UNCHECKED */ OXTGContextCreateWithPixels(t_magimage->width, t_magimage->height, t_magimage->stride, t_magimage->data, true, t_context);
 	// IM-2014-04-22: [[ Bug 12239 ]] Previous offset calculation was wrong.
 	// We can use the calculated redraw rect to get the correct offset.
-	MCGContextTranslateCTM(t_context, -t_mr.x, -t_mr.y);
-	MCGContextClipToRect(t_context, MCRectangleToMCGRectangle(t_mr));
+	OXTGContextTranslateCTM(t_context, -t_mr.x, -t_mr.y);
+	OXTGContextClipToRect(t_context, OXTRectangleToOXTGRectangle(t_mr));
 
-	MCContext *t_gfxcontext = nil;
-	/* UNCHECKED */ t_gfxcontext = new (nothrow) MCGraphicsContext(t_context);
+	OXTContext *t_gfxcontext = nil;
+	/* UNCHECKED */ t_gfxcontext = new (nothrow) OXTGraphicsContext(t_context);
 
-	MCImageGetHost()->DrawCard(getstack()->getcurcard(), t_gfxcontext, t_mr);
+	OXTImageGetHost()->DrawCard(getstack()->getcurcard(), t_gfxcontext, t_mr);
 	
 	delete t_gfxcontext;
-	MCGContextRelease(t_context);
+	OXTGContextRelease(t_context);
 
 	uint2 linewidth = magrect.width * kMagnification;
-	MCImageBitmap *t_line = nil;
-	/* UNCHECKED */ MCImageBitmapCreate(linewidth, kMagnification, t_line);
+	OXTImageBitmap *t_line = nil;
+	/* UNCHECKED */ OXTImageBitmapCreate(linewidth, kMagnification, t_line);
 	
 	uint2 dy = drect.y / kMagnification * kMagnification;
 	uint2 sbytes = t_magimage->stride;
@@ -610,14 +610,14 @@ void MCImage::magredrawrect(MCContext *dest_context, const MCRectangle &drect)
 		// OVERHAUL - REVISIT: may be able to use scaling transform with nearest filter
 		// instead of manually scaling image
 
-		MCGImageRef t_line_img;
+		OXTGImageRef t_line_img;
 		t_line_img = nil;
 		
-		/* UNCHECKED */ MCGImageCreateWithRasterNoCopy(MCImageBitmapGetMCGRaster(t_line, true), t_line_img);
+		/* UNCHECKED */ OXTGImageCreateWithRasterNoCopy(OXTImageBitmapGetOXTGRaster(t_line, true), t_line_img);
 		
 		// Render the scanline into the destination context.
-		MCImageDescriptor t_image;
-		memset(&t_image, 0, sizeof(MCImageDescriptor));
+		OXTImageDescriptor t_image;
+		memset(&t_image, 0, sizeof(OXTImageDescriptor));
 		t_image . image = t_line_img;
 
 		dest_context -> drawimage(t_image, 0, 0, linewidth, kMagnification, 0, dy);
@@ -625,14 +625,14 @@ void MCImage::magredrawrect(MCContext *dest_context, const MCRectangle &drect)
 		dy += kMagnification;
 		yoffset += t_magimage->stride;
 		
-		MCGImageRelease(t_line_img);
+		OXTGImageRelease(t_line_img);
 	}
 
-	MCImageFreeBitmap(t_line);
-	MCImageFreeBitmap(t_magimage);
+	OXTImageFreeBitmap(t_line);
+	OXTImageFreeBitmap(t_magimage);
 }
 
-Boolean MCImage::magmfocus(int2 x, int2 y)
+Boolean OXTImage::magmfocus(int2 x, int2 y)
 {
 	mx = x / kMagnification + magrect.x + rect.x;
 	my = y / kMagnification + magrect.y + rect.y;
@@ -640,7 +640,7 @@ Boolean MCImage::magmfocus(int2 x, int2 y)
 	// IM-2014-09-15: [[ Bug 13429 ]] Make sure we're editing before calling mfocus on the
 	// mutable image
 	if (isediting())
-		static_cast<MCMutableImageRep *>(m_rep)->image_mfocus(mx, my);
+		static_cast<OXTMutableImageRep *>(m_rep)->image_mfocus(mx, my);
 		
 	return True;
 }
@@ -663,20 +663,20 @@ static Boolean isEditingTool(Tool p_tool)
     }
 }
 
-Boolean MCImage::magmdown(uint2 which)
+Boolean OXTImage::magmdown(uint2 which)
 {
 	if (state & CS_MFOCUSED)
 		return False;
     
 	if (getstack()->gettool(this) == T_DROPPER)
 	{
-		MCscreen->dropper(MCMagnify::getopen()->getw(),
+		OXTscreen->dropper(OXTMagnify::getopen()->getw(),
 		                  (mx - magrect.x - rect.x) * kMagnification,
 		                  (my - magrect.y - rect.y) * kMagnification, NULL);
-		getcard()->message(MCM_color_changed);
+		getcard()->message(OXTM_color_changed);
 		return True;
 	}
-	if (MCInputGetModifiers() & MS_CONTROL)
+	if (OXTInputGetModifiers() & MS_CONTROL)
 	{
 		endmag(True);
 		return False;
@@ -691,8 +691,8 @@ Boolean MCImage::magmdown(uint2 which)
         if (convert_to_mutable())
         {
             if (!t_editing)
-                static_cast<MCMutableImageRep *>(m_rep)->image_mfocus(mx, my);
-            if (static_cast<MCMutableImageRep *>(m_rep)->image_mdown(which) == True)
+                static_cast<OXTMutableImageRep *>(m_rep)->image_mfocus(mx, my);
+            if (static_cast<OXTMutableImageRep *>(m_rep)->image_mdown(which) == True)
                 return True;
         }
     }
@@ -702,35 +702,35 @@ Boolean MCImage::magmdown(uint2 which)
 	if (which != Button2)
 	{
 		if (getstack()->gettool(this) == T_POLYGON)
-			MCscreen->grabpointer(MCMagnify::getopen()->getw());
+			OXTscreen->grabpointer(OXTMagnify::getopen()->getw());
 		return True;
 	}
 	return False;
 }
 
-Boolean MCImage::magmup(uint2 which)
+Boolean OXTImage::magmup(uint2 which)
 {
 	state &= ~CS_MFOCUSED;
 
 	if (isediting())
 	{
-		if (static_cast<MCMutableImageRep*>(m_rep)->image_mup(which))
+		if (static_cast<OXTMutableImageRep*>(m_rep)->image_mup(which))
 			return True;
 	}
 	return False;
 }
 
-Boolean MCImage::magdoubledown(uint2 which)
+Boolean OXTImage::magdoubledown(uint2 which)
 {
-	if (isediting() && static_cast<MCMutableImageRep*>(m_rep)->image_doubledown(which) == True)
+	if (isediting() && static_cast<OXTMutableImageRep*>(m_rep)->image_doubledown(which) == True)
 		return True;
 
 	return False;
 }
 
-Boolean MCImage::magdoubleup(uint2 which)
+Boolean OXTImage::magdoubleup(uint2 which)
 {
-	if (isediting() && static_cast<MCMutableImageRep*>(m_rep)->image_doubleup(which) == True)
+	if (isediting() && static_cast<OXTMutableImageRep*>(m_rep)->image_doubleup(which) == True)
 		return True;
 	return False;
 }

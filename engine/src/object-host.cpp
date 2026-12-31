@@ -55,24 +55,24 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class EngineObjectHost : public MCObjectHost
+class EngineObjectHost : public OXTObjectHost
 {
 public:
-	bool FindObject(MCExecContext& ctxt, MCStringRef p_text, MCObject*& r_object) override
+	bool FindObject(OXTExecContext& ctxt, OXTStringRef p_text, OXTObject*& r_object) override
 	{
 		// Create a script point with the text as source.
-		MCScriptPoint sp(p_text);
+		OXTScriptPoint sp(p_text);
 
 		// Create a new chunk object to parse the reference into
-		/* UNCHECKED */ MCAutoPointer<MCChunk> t_chunk = new (nothrow) MCChunk(False);
+		/* UNCHECKED */ OXTAutoPointer<OXTChunk> t_chunk = new (nothrow) OXTChunk(False);
 
 		// Attempt to parse a chunk. We also check that there is no 'junk' at
 		// the end of the string - if there is, its an error. Note the errorlock
-		// here - it stops parse errors being pushed onto MCperror.
+		// here - it stops parse errors being pushed onto OXTperror.
 		Symbol_type t_next_type;
 		bool t_success;
 		{
-			MCErrorsLocked t_locked;
+			OXTErrorsLocked t_locked;
 			t_success = (t_chunk -> parse(sp, False) == PS_NORMAL &&
 			             sp.next(t_next_type) == PS_EOF);
 		}
@@ -85,63 +85,63 @@ public:
 		return t_success;
 	}
 
-	MCStack *FindStack(MCStack *p_from, MCNameRef p_name) override
+	OXTStack *FindStack(OXTStack *p_from, OXTNameRef p_name) override
 	{
 		return p_from -> findstackname(p_name);
 	}
 
-	MCObject *FindImage(MCStack *p_from, MCNameRef p_name) override
+	OXTObject *FindImage(OXTStack *p_from, OXTNameRef p_name) override
 	{
 		return p_from -> getobjname(CT_IMAGE, p_name);
 	}
 
-	MCObject *CreateObject(uint1 p_type) override
+	OXTObject *CreateObject(uint1 p_type) override
 	{
 		switch (p_type)
 		{
 		case OT_STACK:
 		case OT_ENCRYPT_STACK:
 			{
-				MCStack *t_stack = nil;
-				/* UNCHECKED */ MCStackSecurityCreateStack(t_stack);
+				OXTStack *t_stack = nil;
+				/* UNCHECKED */ OXTStackSecurityCreateStack(t_stack);
 				return t_stack;
 			}
 		case OT_CARD:
-			return new (nothrow) MCCard;
+			return new (nothrow) OXTCard;
 		case OT_GROUP:
-			return new (nothrow) MCGroup;
+			return new (nothrow) OXTGroup;
 		case OT_BUTTON:
-			return new (nothrow) MCButton;
+			return new (nothrow) OXTButton;
 		case OT_FIELD:
-			return new (nothrow) MCField;
+			return new (nothrow) OXTField;
 		case OT_IMAGE:
-			return new (nothrow) MCImage;
+			return new (nothrow) OXTImage;
 		case OT_SCROLLBAR:
-			return new (nothrow) MCScrollbar;
+			return new (nothrow) OXTScrollbar;
 		case OT_GRAPHIC:
-			return new (nothrow) MCGraphic;
+			return new (nothrow) OXTGraphic;
 		case OT_PLAYER:
-			return new (nothrow) MCPlayer;
-		case OT_MCEPS:
-			return new (nothrow) MCEPS;
+			return new (nothrow) OXTPlayer;
+		case OT_OXTEPS:
+			return new (nothrow) OXTEPS;
 		case OT_WIDGET:
-			return new (nothrow) MCWidget;
+			return new (nothrow) OXTWidget;
 		case OT_MAGNIFY:
-			return new (nothrow) MCMagnify;
+			return new (nothrow) OXTMagnify;
 		case OT_COLORS:
-			return new (nothrow) MCColors;
+			return new (nothrow) OXTColors;
 		case OT_AUDIO_CLIP:
-			return new (nothrow) MCAudioClip;
+			return new (nothrow) OXTAudioClip;
 		case OT_VIDEO_CLIP:
-			return new (nothrow) MCVideoClip;
+			return new (nothrow) OXTVideoClip;
 		case OT_STYLED_TEXT:
-			return new (nothrow) MCStyledText;
+			return new (nothrow) OXTStyledText;
 		default:
 			return nil;
 		}
 	}
 
-	bool CreatePattern(MCImage *p_image, MCPatternRef& r_pattern) override
+	bool CreatePattern(OXTImage *p_image, OXTPatternRef& r_pattern) override
 	{
 		return p_image -> createpattern(r_pattern);
 	}
@@ -149,16 +149,16 @@ public:
 	void WaitForPlayers(double p_seconds) override
 	{
 #ifdef FEATURE_PLATFORM_PLAYER
-		MCPlatformWaitForEvent(p_seconds, true);
+		OXTPlatformWaitForEvent(p_seconds, true);
 #endif
 	}
 
-	MCNativeLayer *CreateNativeLayer(MCObject *p_object, void *p_view) override
+	OXTNativeLayer *CreateNativeLayer(OXTObject *p_object, void *p_view) override
 	{
-		return MCNativeLayer::CreateNativeLayer(p_object, p_view);
+		return OXTNativeLayer::CreateNativeLayer(p_object, p_view);
 	}
 
-	void UpdateMenubar(MCStack *p_stack) override
+	void UpdateMenubar(OXTStack *p_stack) override
 	{
 		p_stack -> updatemenubar();
 	}
@@ -166,10 +166,10 @@ public:
 
 } // namespace
 
-void MCEngineConnectObjects(void)
+void OXTEngineConnectObjects(void)
 {
 	static EngineObjectHost s_objects;
-	MCObjectSetHost(&s_objects);
+	OXTObjectSetHost(&s_objects);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

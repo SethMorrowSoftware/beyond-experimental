@@ -61,8 +61,8 @@ test_createwithpath(const char *p_lib)
 {
     if (p_lib == nullptr)
         return true;
-    MCSAutoLibraryRef t_library;
-    return MCSLibraryCreateWithPath(MCSTR(p_lib),
+    OXTSAutoLibraryRef t_library;
+    return OXTSLibraryCreateWithPath(OXTSTR(p_lib),
                                     &t_library);
 }
 
@@ -72,23 +72,23 @@ test_copypath_roundtrips(const char *p_lib)
     if (p_lib == nullptr)
         return;
     
-    MCSAutoLibraryRef t_library;
+    OXTSAutoLibraryRef t_library;
     ASSERT_TRUE(
-                MCSLibraryCreateWithPath(MCSTR(p_lib),
+                OXTSLibraryCreateWithPath(OXTSTR(p_lib),
                                          &t_library)
                 );
     
-    MCAutoStringRef t_path;
+    OXTAutoStringRef t_path;
     ASSERT_TRUE(
-                MCSLibraryCopyPath(*t_library,
+                OXTSLibraryCopyPath(*t_library,
                                    &t_path));
     
-    MCSAutoLibraryRef t_other_library;
+    OXTSAutoLibraryRef t_other_library;
     ASSERT_TRUE(
-                MCSLibraryCreateWithPath(*t_path,
+                OXTSLibraryCreateWithPath(*t_path,
                                          &t_other_library));
     
-    ASSERT_TRUE(MCValueIsEqualTo(*t_library,
+    ASSERT_TRUE(OXTValueIsEqualTo(*t_library,
                                  *t_other_library));
 }
 
@@ -98,25 +98,25 @@ test_lookup_existing_symbol(const char *p_lib, const char *p_symbol)
     if (p_lib == nullptr)
         return;
     
-    MCSAutoLibraryRef t_library;
+    OXTSAutoLibraryRef t_library;
     ASSERT_TRUE(
-                MCSLibraryCreateWithPath(MCSTR(p_lib),
+                OXTSLibraryCreateWithPath(OXTSTR(p_lib),
                                          &t_library)
                 );
     
     void *t_symbol =
-            MCSLibraryLookupSymbol(*t_library,
-                                   MCSTR(p_symbol));
+            OXTSLibraryLookupSymbol(*t_library,
+                                   OXTSTR(p_symbol));
     ASSERT_NE(t_symbol,
               nullptr);
     
     // The same name with something behind a NUL is not the name of it.
     std::string t_bytes = std::string(p_symbol) + '\0' + "more";
-    MCAutoStringRef t_longer_name;
-    ASSERT_TRUE(MCStringCreateWithNativeChars(reinterpret_cast<const char_t *>(t_bytes.data()),
+    OXTAutoStringRef t_longer_name;
+    ASSERT_TRUE(OXTStringCreateWithNativeChars(reinterpret_cast<const char_t *>(t_bytes.data()),
                                               uindex_t(t_bytes.size()),
                                               &t_longer_name));
-    EXPECT_EQ(MCSLibraryLookupSymbol(*t_library, *t_longer_name),
+    EXPECT_EQ(OXTSLibraryLookupSymbol(*t_library, *t_longer_name),
               nullptr);
 }
 
@@ -127,24 +127,24 @@ test_createwithaddress_roundtrips(const char *p_lib,
     if (p_lib == nullptr)
         return;
     
-    MCSAutoLibraryRef t_library;
+    OXTSAutoLibraryRef t_library;
     ASSERT_TRUE(
-                MCSLibraryCreateWithPath(MCSTR(p_lib),
+                OXTSLibraryCreateWithPath(OXTSTR(p_lib),
                                          &t_library)
                 );
     
     void *t_symbol =
-    MCSLibraryLookupSymbol(*t_library,
-                           MCSTR(p_symbol));
+    OXTSLibraryLookupSymbol(*t_library,
+                           OXTSTR(p_symbol));
     ASSERT_NE(t_symbol,
               nullptr);
     
-    MCSAutoLibraryRef t_other_library;
+    OXTSAutoLibraryRef t_other_library;
     ASSERT_TRUE(
-                MCSLibraryCreateWithAddress(t_symbol,
+                OXTSLibraryCreateWithAddress(t_symbol,
                                             &t_other_library));
     
-    ASSERT_TRUE(MCValueIsEqualTo(*t_library,
+    ASSERT_TRUE(OXTValueIsEqualTo(*t_library,
                                  *t_other_library));
 }
 

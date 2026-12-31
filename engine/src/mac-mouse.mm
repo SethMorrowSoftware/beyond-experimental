@@ -48,7 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //     the mouse is down and the mouse is outside our windows.
 
 // What the engine remembers of the mouse from one event to the next
-struct MCMacMouse
+struct OXTMacMouse
 {
 	// If this is true, then the mouse is currently grabbed so we should defer
 	// switching active window until ungrabbed.
@@ -58,7 +58,7 @@ struct MCMacMouse
 	bool grabbed_explicit = false;
 
 	// This is the currently active window (the one receiving mouse events).
-	MCPlatformWindowRef window = nil;
+	OXTPlatformWindowRef window = nil;
 
 	// This is the current mask of buttons that are pressed.
 	uint32_t buttons = 0;
@@ -68,19 +68,19 @@ struct MCMacMouse
 
 	// Which presses make a double click, and which a triple click. It counts from when
 	// a button is let go to when it is pressed again.
-	MCClickCounter clicks;
+	OXTClickCounter clicks;
 
 	// The button that was pressed last, and where on the screen: once the mouse is
 	// some way from there with a button down, it drags.
 	uint32_t press_button = 0;
-	MCPoint press_screen_position = { 0, 0 };
+	OXTPoint press_screen_position = { 0, 0 };
 
 	// This is the window location in the mouse window that we last posted
 	// a position event for.
-	MCPoint position = { INT16_MIN, INT16_MAX };
+	OXTPoint position = { INT16_MIN, INT16_MAX };
 
 	// This is the last screen location we received a mouse move message for.
-	MCPoint screen_position = { 0, 0 };
+	OXTPoint screen_position = { 0, 0 };
 
 	// Whether the control key was down for a button 0 press.
 	bool was_control_click = false;
@@ -97,7 +97,7 @@ struct MCMacMouse
 	// The last press or drag with the main button, which a drag and drop begins with
 	NSEvent *last_event = nil;
 
-	// (MCMacPlatformSyncMouseAfterModal says what these are for)
+	// (OXTMacPlatformSyncMouseAfterModal says what these are for)
 	NSTimer *resync_timer = nil;
 	uint32_t resync_attempts = 0;
 
@@ -115,9 +115,9 @@ struct MCMacMouse
 	}
 };
 
-static MCMacMouse s_mouse;
+static OXTMacMouse s_mouse;
 
-void MCMacPlatformSetLastMouseEvent(NSEvent *p_event)
+void OXTMacPlatformSetLastMouseEvent(NSEvent *p_event)
 {
 	if (p_event)
 		[p_event retain];
@@ -126,19 +126,19 @@ void MCMacPlatformSetLastMouseEvent(NSEvent *p_event)
 	s_mouse.last_event = p_event;
 }
 
-NSEvent *MCMacPlatformGetLastMouseEvent(void)
+NSEvent *OXTMacPlatformGetLastMouseEvent(void)
 {
 	return s_mouse.last_event;
 }
 
-void MCMacPlatformClearLastMouseEvent(void)
+void OXTMacPlatformClearLastMouseEvent(void)
 {
-	MCMacPlatformSetLastMouseEvent(nil);
+	OXTMacPlatformSetLastMouseEvent(nil);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCPlatformGetMouseButtonState(uindex_t p_button)
+bool OXTPlatformGetMouseButtonState(uindex_t p_button)
 {
 	NSUInteger t_buttons;
 	t_buttons = [NSEvent pressedMouseButtons];
@@ -153,7 +153,7 @@ bool MCPlatformGetMouseButtonState(uindex_t p_button)
 	return (t_buttons & (1 << (p_button - 1))) != 0;
 }
 
-bool MCPlatformGetMouseClick(uindex_t p_button, MCPoint& r_location)
+bool OXTPlatformGetMouseClick(uindex_t p_button, OXTPoint& r_location)
 {
 	// We want to try and remove a whole click from the queue. Which button
 	// is determined by p_button and if zero means any button. So, first
@@ -236,19 +236,19 @@ bool MCPlatformGetMouseClick(uindex_t p_button, MCPoint& r_location)
 	else
 		t_screen_loc = [t_up_event locationInWindow];
 	
-	MCMacPlatformMapScreenNSPointToMCPoint(t_screen_loc, r_location);
+	OXTMacPlatformMapScreenNSPointToOXTPoint(t_screen_loc, r_location);
 	
 	[t_pool release];
 	
 	return true;
 }
 
-void MCPlatformGetMousePosition(MCPoint& r_location)
+void OXTPlatformGetMousePosition(OXTPoint& r_location)
 {
-	MCMacPlatformMapScreenNSPointToMCPoint([NSEvent mouseLocation], r_location);
+	OXTMacPlatformMapScreenNSPointToOXTPoint([NSEvent mouseLocation], r_location);
 }
 
-void MCPlatformSetMousePosition(MCPoint p_location)
+void OXTPlatformSetMousePosition(OXTPoint p_location)
 {
 	CGPoint t_point;
 	t_point . x = p_location . x;
@@ -256,10 +256,10 @@ void MCPlatformSetMousePosition(MCPoint p_location)
 	CGWarpMouseCursorPosition(t_point);
 }
 
-void MCPlatformGetWindowAtPoint(MCPoint p_loc, MCPlatformWindowRef& r_window)
+void OXTPlatformGetWindowAtPoint(OXTPoint p_loc, OXTPlatformWindowRef& r_window)
 {
 	NSPoint t_loc_cocoa;
-	MCMacPlatformMapScreenMCPointToNSPoint(p_loc, t_loc_cocoa);
+	OXTMacPlatformMapScreenOXTPointToNSPoint(p_loc, t_loc_cocoa);
 	
 	NSInteger t_number;
 	t_number = [NSWindow windowNumberAtPoint: t_loc_cocoa belowWindowWithWindowNumber: 0];
@@ -281,31 +281,31 @@ void MCPlatformGetWindowAtPoint(MCPoint p_loc, MCPlatformWindowRef& r_window)
     t_is_in_frame = NSPointInRect(t_loc_cocoa, t_content_rect);
     
 	if (t_window != nil &&
-		[[t_window delegate] isKindOfClass: [MCWindowDelegate class]] &&
+		[[t_window delegate] isKindOfClass: [OXTWindowDelegate class]] &&
 		t_is_in_frame)
-		r_window = [(MCWindowDelegate *)[t_window delegate] platformWindow];
+		r_window = [(OXTWindowDelegate *)[t_window delegate] platformWindow];
 	else
 		r_window = nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMacPlatformLockCursor(void)
+void OXTMacPlatformLockCursor(void)
 {
     s_mouse.cursor_locked = true;
 }
 
-void MCMacPlatformUnlockCursor(void)
+void OXTMacPlatformUnlockCursor(void)
 {
     s_mouse.cursor_locked = false;
     
     if (s_mouse.window == nil)
-        MCMacPlatformResetCursor();
+        OXTMacPlatformResetCursor();
     else
-        MCMacPlatformHandleMouseCursorChange(s_mouse.window);
+        OXTMacPlatformHandleMouseCursorChange(s_mouse.window);
 }
 
-void MCPlatformGrabPointer(MCPlatformWindowRef p_window)
+void OXTPlatformGrabPointer(OXTPlatformWindowRef p_window)
 {
 	// If we are grabbing for the given window already, do nothing.
 	if (s_mouse.grabbed && p_window == s_mouse.window)
@@ -327,7 +327,7 @@ void MCPlatformGrabPointer(MCPlatformWindowRef p_window)
 	//  mouse presses in different windows!).
 }
 
-void MCPlatformUngrabPointer(void)
+void OXTPlatformUngrabPointer(void)
 {
 	// If buttons are down, then ungrab will happen when they are released.
 	if (s_mouse.buttons != 0)
@@ -338,7 +338,7 @@ void MCPlatformUngrabPointer(void)
 	s_mouse.grabbed_explicit = false;
 }
 
-void MCMacPlatformHandleMousePress(uint32_t p_button, bool p_new_state)
+void OXTMacPlatformHandleMousePress(uint32_t p_button, bool p_new_state)
 {
 	bool t_state;
 	t_state = (s_mouse.buttons & (1 << p_button)) != 0;
@@ -378,7 +378,7 @@ void MCMacPlatformHandleMousePress(uint32_t p_button, bool p_new_state)
 	// If the control key is down (which we will see as the command key) and if
 	// the button is 0, then we actually want to dispatch a button 2.
 	if (p_button == 0 &&
-		(MCMacPlatformGetLastModifiers() & kMCPlatformModifierCommand) != 0 &&
+		(OXTMacPlatformGetLastModifiers() & kOXTPlatformModifierCommand) != 0 &&
 		p_new_state)
 	{
 		p_button = 2;
@@ -399,26 +399,26 @@ void MCMacPlatformHandleMousePress(uint32_t p_button, bool p_new_state)
 		
 		// (the engine counts the clicks from 0)
 		uint32_t t_count;
-		t_count = s_mouse.clicks.Press(p_button, s_mouse.screen_position, MCPlatformGetEventTime(), MCInterfacePointerSettings() . double_time, MCInterfacePointerSettings() . double_delta);
-		MCPlatformCallbackSendMouseDown(s_mouse.window, p_button, t_count - 1);
+		t_count = s_mouse.clicks.Press(p_button, s_mouse.screen_position, OXTPlatformGetEventTime(), OXTInterfacePointerSettings() . double_time, OXTInterfacePointerSettings() . double_delta);
+		OXTPlatformCallbackSendMouseDown(s_mouse.window, p_button, t_count - 1);
 	}
 	else
 	{
-		MCPoint t_global_pos;
-		MCPlatformMapPointFromWindowToScreen(s_mouse.window, s_mouse.position, t_global_pos);
+		OXTPoint t_global_pos;
+		OXTPlatformMapPointFromWindowToScreen(s_mouse.window, s_mouse.position, t_global_pos);
 		
 		Window t_new_mouse_window;
-		MCPlatformGetWindowAtPoint(t_global_pos, t_new_mouse_window);
+		OXTPlatformGetWindowAtPoint(t_global_pos, t_new_mouse_window);
 		
 		s_mouse.was_control_click = false;
 		
 		// If the mouse was grabbed explicitly, we send mouseUp not mouseRelease.
 		if (t_new_mouse_window == s_mouse.window || t_grabbed_explicit)
 		{
-			s_mouse.clicks.Release(p_button, MCPlatformGetEventTime());
+			s_mouse.clicks.Release(p_button, OXTPlatformGetEventTime());
 			
 			// (what this button did: another one may have been pressed since)
-			MCPlatformCallbackSendMouseUp(s_mouse.window, p_button, s_mouse.clicks.GetCountOf(p_button) - 1);
+			OXTPlatformCallbackSendMouseUp(s_mouse.window, p_button, s_mouse.clicks.GetCountOf(p_button) - 1);
 		}
 		else
 		{
@@ -426,12 +426,12 @@ void MCMacPlatformHandleMousePress(uint32_t p_button, bool p_new_state)
 			s_mouse.clicks.Reset();
 			
             // MW-2014-06-11: [[ Bug 12339 ]] Only send a mouseRelease message if this wasn't the result of a popup menu.
-			MCPlatformCallbackSendMouseRelease(s_mouse.window, p_button, false);
+			OXTPlatformCallbackSendMouseRelease(s_mouse.window, p_button, false);
 		}
 	}
 }
 
-void MCMacPlatformHandleMouseCursorChange(MCPlatformWindowRef p_window)
+void OXTMacPlatformHandleMouseCursorChange(OXTPlatformWindowRef p_window)
 {
     // If the mouse is not currently over the window whose cursor has
     // changed - do nothing.
@@ -442,8 +442,8 @@ void MCMacPlatformHandleMouseCursorChange(MCPlatformWindowRef p_window)
     if (s_mouse.cursor_locked)
         return;
     
-    MCMacPlatformWindow *t_window;
-    t_window = (MCMacPlatformWindow *)p_window;
+    OXTMacPlatformWindow *t_window;
+    t_window = (OXTMacPlatformWindow *)p_window;
     
     // MW-2014-06-25: [[ Bug 12634 ]] Make sure we only change the cursor if we are not
     //   within a native view.
@@ -454,43 +454,43 @@ void MCMacPlatformHandleMouseCursorChange(MCPlatformWindowRef p_window)
     // resizable stack.  The hitTest below is the correct gate: when the mouse is
     // over a resize handle it sits in the window chrome (outside our view
     // hierarchy), hitTest does not return our view, and we leave the cursor alone.
-    if ([t_window -> GetContainerView() hitTest: [t_window -> GetView() mapMCPointToNSPoint: s_mouse.position]] == t_window -> GetView())
+    if ([t_window -> GetContainerView() hitTest: [t_window -> GetView() mapOXTPointToNSPoint: s_mouse.position]] == t_window -> GetView())
     {
         // Show the cursor attached to the window.
-        MCPlatformCursorRef t_cursor;
-        MCPlatformGetWindowProperty(p_window, kMCPlatformWindowPropertyCursor, kMCPlatformPropertyTypeCursorRef, &t_cursor);
+        OXTPlatformCursorRef t_cursor;
+        OXTPlatformGetWindowProperty(p_window, kOXTPlatformWindowPropertyCursor, kOXTPlatformPropertyTypeCursorRef, &t_cursor);
         
         // PM-2014-04-02: [[ Bug 12082 ]] IDE no longer crashes when changing an applied pattern
         if (t_cursor != nil)
-            MCPlatformSetCursor(t_cursor);
+            OXTPlatformSetCursor(t_cursor);
         // SN-2014-10-01: [[ Bug 13516 ]] Hiding a cursor here is not what we want to happen if a cursor hasn't been found
         else
-            MCMacPlatformResetCursor();
+            OXTMacPlatformResetCursor();
     }
 }
 
-void MCMacPlatformHandleMouseAfterWindowHidden(void)
+void OXTMacPlatformHandleMouseAfterWindowHidden(void)
 {
-	MCMacPlatformHandleMouseMove(s_mouse.screen_position);
+	OXTMacPlatformHandleMouseMove(s_mouse.screen_position);
 }
 
 // MW-2014-06-27: [[ Bug 13284 ]] When live resizing starts, leave the window, and enter it again when it finishes.
-void MCMacPlatformHandleMouseForResizeStart(void)
+void OXTMacPlatformHandleMouseForResizeStart(void)
 {
     if (s_mouse.window != nil)
-        MCPlatformCallbackSendMouseLeave(s_mouse.window);
+        OXTPlatformCallbackSendMouseLeave(s_mouse.window);
 }
 
-void MCMacPlatformHandleMouseForResizeEnd(void)
+void OXTMacPlatformHandleMouseForResizeEnd(void)
 {
     if (s_mouse.window != nil)
-        MCPlatformCallbackSendMouseEnter(s_mouse.window);
+        OXTPlatformCallbackSendMouseEnter(s_mouse.window);
 }
 
 // The mouse is in no window of ours any more
-static void MCMacPlatformLeaveMouseWindow(void)
+static void OXTMacPlatformLeaveMouseWindow(void)
 {
-	MCPlatformWindowRef t_window;
+	OXTPlatformWindowRef t_window;
 	t_window = s_mouse.window;
 	if (t_window == nil)
 		return;
@@ -499,11 +499,11 @@ static void MCMacPlatformLeaveMouseWindow(void)
 	s_mouse.window = nil;
 	s_mouse.changes++;
 	
-	MCPlatformCallbackSendMouseLeave(t_window);
-	MCPlatformReleaseWindow(t_window);
+	OXTPlatformCallbackSendMouseLeave(t_window);
+	OXTPlatformReleaseWindow(t_window);
 }
 
-void MCMacPlatformHandleMouseMove(MCPoint p_screen_loc)
+void OXTMacPlatformHandleMouseMove(OXTPoint p_screen_loc)
 {
 	uint32_t t_changes;
 	t_changes = ++s_mouse.changes;
@@ -512,7 +512,7 @@ void MCMacPlatformHandleMouseMove(MCPoint p_screen_loc)
 	s_mouse.screen_position = p_screen_loc;
 	
 	// First compute the window that should be active now.
-	MCPlatformWindowRef t_new_mouse_window;
+	OXTPlatformWindowRef t_new_mouse_window;
 	if (s_mouse.grabbed)
 	{
 		// If the mouse is grabbed, the mouse window does not change.
@@ -522,7 +522,7 @@ void MCMacPlatformHandleMouseMove(MCPoint p_screen_loc)
 	{
 		// If the mouse is not grabbed, then we must determine which of our
 		// window views we are now over.
-		MCPlatformGetWindowAtPoint(p_screen_loc, t_new_mouse_window);
+		OXTPlatformGetWindowAtPoint(p_screen_loc, t_new_mouse_window);
 	}
 	
 	// If the mouse window has changed, then we must exit/enter.
@@ -530,7 +530,7 @@ void MCMacPlatformHandleMouseMove(MCPoint p_screen_loc)
 	t_window_changed = t_new_mouse_window != s_mouse.window;
 	if (t_window_changed && s_mouse.window != nil)
 	{
-		MCMacPlatformLeaveMouseWindow();
+		OXTMacPlatformLeaveMouseWindow();
 		
 		// If the mouse has gone on while a script had that message, then what is
 		// to be done here has been done, for the place where it is now.
@@ -538,15 +538,15 @@ void MCMacPlatformHandleMouseMove(MCPoint p_screen_loc)
 			return;
 		
 		// (the script may have closed the window, or opened one)
-		MCPlatformGetWindowAtPoint(p_screen_loc, t_new_mouse_window);
+		OXTPlatformGetWindowAtPoint(p_screen_loc, t_new_mouse_window);
 	}
 	
 	if (t_window_changed && t_new_mouse_window != nil)
 	{
 		s_mouse.window = t_new_mouse_window;
-		MCPlatformRetainWindow(s_mouse.window);
+		OXTPlatformRetainWindow(s_mouse.window);
 		
-		MCPlatformCallbackSendMouseEnter(s_mouse.window);
+		OXTPlatformCallbackSendMouseEnter(s_mouse.window);
 		if (t_changes != s_mouse.changes)
 			return;
 	}
@@ -554,13 +554,13 @@ void MCMacPlatformHandleMouseMove(MCPoint p_screen_loc)
 	// If there is no mouse window, reset the cursor to default.
 	// MW-2014-06-11: [[ Bug 12436 ]] If the cursor is locked, do nothing.
 	if (t_window_changed && s_mouse.window == nil && !s_mouse.cursor_locked)
-		MCMacPlatformResetCursor();
+		OXTMacPlatformResetCursor();
 	
 	// If we have a new mouse window, then translate screen loc and update.
 	if (s_mouse.window != nil)
 	{
-		MCPoint t_window_loc;
-		MCPlatformMapPointFromScreenToWindow(s_mouse.window, p_screen_loc, t_window_loc);
+		OXTPoint t_window_loc;
+		OXTPlatformMapPointFromScreenToWindow(s_mouse.window, p_screen_loc, t_window_loc);
 		
 		if (t_window_changed ||
 			t_window_loc . x != s_mouse.position . x ||
@@ -569,37 +569,37 @@ void MCMacPlatformHandleMouseMove(MCPoint p_screen_loc)
 			s_mouse.position = t_window_loc;
 			
 			// Send the mouse move.
-			MCPlatformCallbackSendMouseMove(s_mouse.window, t_window_loc);
+			OXTPlatformCallbackSendMouseMove(s_mouse.window, t_window_loc);
 			
 			// If this is the start of a drag, then send a mouse drag. (Not if a button
 			// was pressed only while a script had the move: it was at another place.)
 			if (t_changes == s_mouse.changes &&
 				s_mouse.buttons != 0 && s_mouse.drag_button == 0xffffffff &&
-				(MCU_abs(p_screen_loc . x - s_mouse.press_screen_position . x) >= MCInterfacePointerSettings() . drag_delta ||
-				 MCU_abs(p_screen_loc . y - s_mouse.press_screen_position . y) >= MCInterfacePointerSettings() . drag_delta))
+				(OXTU_abs(p_screen_loc . x - s_mouse.press_screen_position . x) >= OXTInterfacePointerSettings() . drag_delta ||
+				 OXTU_abs(p_screen_loc . y - s_mouse.press_screen_position . y) >= OXTInterfacePointerSettings() . drag_delta))
 			{
 				s_mouse.drag_button = s_mouse.press_button;
-				MCPlatformCallbackSendMouseDrag(s_mouse.window, s_mouse.drag_button);
+				OXTPlatformCallbackSendMouseDrag(s_mouse.window, s_mouse.drag_button);
 			}
 		}
         
         // MW-2014-04-22: [[ Bug 12253 ]] Ending a drag-drop can cause the mouse window to go.
         // Update the mouse cursor for the mouse window.
         if (s_mouse.window != nil)
-            MCMacPlatformHandleMouseCursorChange(s_mouse.window);
+            OXTMacPlatformHandleMouseCursorChange(s_mouse.window);
 	}
 }
 
-void MCMacPlatformHandleMouseScroll(CGFloat dx, CGFloat dy)
+void OXTMacPlatformHandleMouseScroll(CGFloat dx, CGFloat dy)
 {
 	if (s_mouse.window == nil)
 		return;
 	
 	if (dx != 0.0 || dy != 0.0)
-		MCPlatformCallbackSendMouseScroll(s_mouse.window, dx < 0.0 ? -1 : (dx > 0.0 ? 1 : 0), dy < 0.0 ? -1 : (dy > 0.0 ? 1 : 0));
+		OXTPlatformCallbackSendMouseScroll(s_mouse.window, dx < 0.0 ? -1 : (dx > 0.0 ? 1 : 0), dy < 0.0 ? -1 : (dy > 0.0 ? 1 : 0));
 }
 
-void MCMacPlatformHandleMouseSync(void)
+void OXTMacPlatformHandleMouseSync(void)
 {
 	uint32_t t_buttons;
 	t_buttons = s_mouse.buttons;
@@ -612,15 +612,15 @@ void MCMacPlatformHandleMouseSync(void)
 	// MW-2014-06-11: [[ Bug 12339 ]] Don't send a mouseRelease message in this case.
 	for(uindex_t i = 0; i < 3; i++)
 		if ((t_buttons & (1 << i)) != 0 && s_mouse.window != nil)
-			MCPlatformCallbackSendMouseRelease(s_mouse.window, t_was_control_click && i == 0 ? 2 : i, true);
+			OXTPlatformCallbackSendMouseRelease(s_mouse.window, t_was_control_click && i == 0 ? 2 : i, true);
 
-	MCPoint t_location;
-	MCMacPlatformMapScreenNSPointToMCPoint([NSEvent mouseLocation], t_location);
+	OXTPoint t_location;
+	OXTMacPlatformMapScreenNSPointToOXTPoint([NSEvent mouseLocation], t_location);
 	
-	MCMacPlatformHandleMouseMove(t_location);
+	OXTMacPlatformHandleMouseMove(t_location);
 }
 
-void MCMacPlatformSyncMouseBeforeDragging(void)
+void OXTMacPlatformSyncMouseBeforeDragging(void)
 {
 	// Release the mouse.
 	uindex_t t_button_to_release;
@@ -636,12 +636,12 @@ void MCMacPlatformSyncMouseBeforeDragging(void)
 	
 	// MW-2014-06-11: [[ Bug 12339 ]] Ensure mouseRelease is sent if drag is starting.
 	if (t_button_to_release != 0xffffffff && s_mouse.window != nil)
-		MCPlatformCallbackSendMouseRelease(s_mouse.window, t_button_to_release, false);
+		OXTPlatformCallbackSendMouseRelease(s_mouse.window, t_button_to_release, false);
 	
-	MCMacPlatformLeaveMouseWindow();
+	OXTMacPlatformLeaveMouseWindow();
 }
 
-void MCMacPlatformSyncMouseAfterTracking(void)
+void OXTMacPlatformSyncMouseAfterTracking(void)
 {
 	NSEvent *t_event;
 	t_event = [NSEvent otherEventWithType:NSApplicationDefined
@@ -650,7 +650,7 @@ void MCMacPlatformSyncMouseAfterTracking(void)
 								timestamp:0
 							 windowNumber:0
 								  context:NULL
-								  subtype:kMCMacPlatformMouseSyncEvent
+								  subtype:kOXTMacPlatformMouseSyncEvent
 									data1:0
 									data2:0];
 	[NSApp postEvent: t_event atStart: YES];
@@ -665,10 +665,10 @@ void MCMacPlatformSyncMouseAfterTracking(void)
 //   on how it was dismissed and on how quickly the engine gets back to the
 //   event loop, so we retry for a short period until the mouse window is
 //   re-established.
-static const NSTimeInterval kMCMacPlatformMouseResyncInterval = 0.05;
-static const uint32_t kMCMacPlatformMouseResyncMaxAttempts = 20; // ~1s
+static const NSTimeInterval kOXTMacPlatformMouseResyncInterval = 0.05;
+static const uint32_t kOXTMacPlatformMouseResyncMaxAttempts = 20; // ~1s
 
-static void MCMacPlatformStopMouseResync(void)
+static void OXTMacPlatformStopMouseResync(void)
 {
     if (s_mouse.resync_timer != nil)
     {
@@ -679,7 +679,7 @@ static void MCMacPlatformStopMouseResync(void)
     s_mouse.resync_attempts = 0;
 }
 
-static void MCMacPlatformPostMouseResyncEvent(void)
+static void OXTMacPlatformPostMouseResyncEvent(void)
 {
 	NSEvent *t_event;
 	t_event = [NSEvent otherEventWithType:NSApplicationDefined
@@ -688,53 +688,53 @@ static void MCMacPlatformPostMouseResyncEvent(void)
 								timestamp:0
 							 windowNumber:0
 								  context:NULL
-								  subtype:kMCMacPlatformMouseResyncEvent
+								  subtype:kOXTMacPlatformMouseResyncEvent
 									data1:0
 									data2:0];
 	[NSApp postEvent: t_event atStart: NO];
 }
 
-void MCMacPlatformHandleMouseResync(void)
+void OXTMacPlatformHandleMouseResync(void)
 {
     // Only step in while no mouse window has been established and the user
     // isn't in the middle of a press - a real mouse event has already done
     // the job (or is about to), and we must never disturb button state.
     if (s_mouse.window != nil || s_mouse.buttons != 0 || s_mouse.grabbed)
     {
-        MCMacPlatformStopMouseResync();
+        OXTMacPlatformStopMouseResync();
         return;
     }
 
-	MCPoint t_location;
-	MCMacPlatformMapScreenNSPointToMCPoint([NSEvent mouseLocation], t_location);
+	OXTPoint t_location;
+	OXTMacPlatformMapScreenNSPointToOXTPoint([NSEvent mouseLocation], t_location);
 
     // Force the move to be processed even if the pointer hasn't moved.
-	MCMacPlatformHandleMouseMove(t_location);
+	OXTMacPlatformHandleMouseMove(t_location);
 
     if (s_mouse.window != nil)
-        MCMacPlatformStopMouseResync();
+        OXTMacPlatformStopMouseResync();
 }
 
-void MCMacPlatformSyncMouseAfterModal(void)
+void OXTMacPlatformSyncMouseAfterModal(void)
 {
     // Do the normal (destructive) sync first - this releases any button that
     // was down when the modal started, exactly as after menu tracking.
-    MCMacPlatformSyncMouseAfterTracking();
+    OXTMacPlatformSyncMouseAfterTracking();
 
     // Then keep checking until the panel's window has actually gone.
-    MCMacPlatformStopMouseResync();
-    s_mouse.resync_timer = [[NSTimer timerWithTimeInterval: kMCMacPlatformMouseResyncInterval
+    OXTMacPlatformStopMouseResync();
+    s_mouse.resync_timer = [[NSTimer timerWithTimeInterval: kOXTMacPlatformMouseResyncInterval
                                                    repeats: YES
                                                      block: ^(NSTimer *p_timer) {
         s_mouse.resync_attempts += 1;
-        if (s_mouse.resync_attempts > kMCMacPlatformMouseResyncMaxAttempts)
+        if (s_mouse.resync_attempts > kOXTMacPlatformMouseResyncMaxAttempts)
         {
-            MCMacPlatformStopMouseResync();
+            OXTMacPlatformStopMouseResync();
             return;
         }
         // Post rather than handle directly so the resulting mouseEnter /
         // mouseMove messages are dispatched from the normal event path.
-        MCMacPlatformPostMouseResyncEvent();
+        OXTMacPlatformPostMouseResyncEvent();
     }] retain];
     [[NSRunLoop currentRunLoop] addTimer: s_mouse.resync_timer forMode: NSRunLoopCommonModes];
 }
@@ -746,9 +746,9 @@ void MCMacPlatformSyncMouseAfterModal(void)
 - (void)mouseDown: (NSEvent *)event
 {
 	// Save the mouse event for use when starting drag-drop
-	MCMacPlatformSetLastMouseEvent(event);
+	OXTMacPlatformSetLastMouseEvent(event);
 	
-	if (MCMacPlatformApplicationPseudoModalFor() != nil)
+	if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return;
     
     if ([self useTextInput])
@@ -761,9 +761,9 @@ void MCMacPlatformSyncMouseAfterModal(void)
 - (void)mouseUp: (NSEvent *)event
 {
     // Clear the mouse event used when starting drag-drop
-    MCMacPlatformSetLastMouseEvent(nil);
+    OXTMacPlatformSetLastMouseEvent(nil);
 
-    if (MCMacPlatformApplicationPseudoModalFor() != nil)
+    if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return;
     
     if ([self useTextInput])
@@ -775,7 +775,7 @@ void MCMacPlatformSyncMouseAfterModal(void)
 
 - (void)mouseMoved: (NSEvent *)event
 {
-    if (MCMacPlatformApplicationPseudoModalFor() != nil)
+    if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return;
     
     [self handleMouseMove: event];
@@ -784,9 +784,9 @@ void MCMacPlatformSyncMouseAfterModal(void)
 - (void)mouseDragged: (NSEvent *)event
 {
     // Save the mouse event for use when starting drag-drop
-    MCMacPlatformSetLastMouseEvent(event);
+    OXTMacPlatformSetLastMouseEvent(event);
 
-    if (MCMacPlatformApplicationPseudoModalFor() != nil)
+    if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return;
     
     if ([self useTextInput])
@@ -798,7 +798,7 @@ void MCMacPlatformSyncMouseAfterModal(void)
 
 - (void)rightMouseDown: (NSEvent *)event
 {
-    if (MCMacPlatformApplicationPseudoModalFor() != nil)
+    if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return;
     
     // [[ Bug ]] When a sheet is shown, for some reason we get rightMouseDown events.
@@ -810,7 +810,7 @@ void MCMacPlatformSyncMouseAfterModal(void)
 
 - (void)rightMouseUp: (NSEvent *)event
 {
-    if (MCMacPlatformApplicationPseudoModalFor() != nil)
+    if (OXTMacPlatformApplicationPseudoModalFor() != nil)
     return;
     
     // [[ Bug ]] When a sheet is shown, for some reason we get rightMouseDown events.
@@ -822,7 +822,7 @@ void MCMacPlatformSyncMouseAfterModal(void)
 
 - (void)rightMouseMoved: (NSEvent *)event
 {
-    if (MCMacPlatformApplicationPseudoModalFor() != nil)
+    if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return;
     
     [self handleMouseMove: event];
@@ -830,7 +830,7 @@ void MCMacPlatformSyncMouseAfterModal(void)
 
 - (void)rightMouseDragged: (NSEvent *)event
 {
-    if (MCMacPlatformApplicationPseudoModalFor() != nil)
+    if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return;
     
     [self handleMouseMove: event];
@@ -838,7 +838,7 @@ void MCMacPlatformSyncMouseAfterModal(void)
 
 - (void)otherMouseDown: (NSEvent *)event
 {
-    if (MCMacPlatformApplicationPseudoModalFor() != nil)
+    if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return;
     
     // [[ Bug ]] When a sheet is shown, for some reason we get rightMouseDown events.
@@ -850,7 +850,7 @@ void MCMacPlatformSyncMouseAfterModal(void)
 
 - (void)otherMouseUp: (NSEvent *)event
 {
-    if (MCMacPlatformApplicationPseudoModalFor() != nil)
+    if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return;
     
     // [[ Bug ]] When a sheet is shown, for some reason we get rightMouseDown events.
@@ -862,7 +862,7 @@ void MCMacPlatformSyncMouseAfterModal(void)
 
 - (void)otherMouseMoved: (NSEvent *)event
 {
-    if (MCMacPlatformApplicationPseudoModalFor() != nil)
+    if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return;
     
     [self handleMouseMove: event];
@@ -870,7 +870,7 @@ void MCMacPlatformSyncMouseAfterModal(void)
 
 - (void)otherMouseDragged: (NSEvent *)event
 {
-    if (MCMacPlatformApplicationPseudoModalFor() != nil)
+    if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return;
     
     [self handleMouseMove: event];
@@ -886,7 +886,7 @@ void MCMacPlatformSyncMouseAfterModal(void)
 
 - (void)mouseExited: (NSEvent *)event
 {
-    if (MCMacPlatformApplicationPseudoModalFor() != nil)
+    if (OXTMacPlatformApplicationPseudoModalFor() != nil)
         return;
     
     [self handleMouseMove: event];
@@ -894,9 +894,9 @@ void MCMacPlatformSyncMouseAfterModal(void)
 
 - (void)scrollWheel: (NSEvent *)event
 {
-	MCMacPlatformHandleModifiersChanged(MCMacPlatformMapNSModifiersToModifiers([event modifierFlags]));
+	OXTMacPlatformHandleModifiersChanged(OXTMacPlatformMapNSModifiersToModifiers([event modifierFlags]));
 	
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return;
@@ -908,9 +908,9 @@ void MCMacPlatformSyncMouseAfterModal(void)
 
 - (void)handleMouseMove: (NSEvent *)event
 {
-	MCMacPlatformHandleModifiersChanged(MCMacPlatformMapNSModifiersToModifiers([event modifierFlags]));
+	OXTMacPlatformHandleModifiersChanged(OXTMacPlatformMapNSModifiersToModifiers([event modifierFlags]));
 	
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return;
@@ -927,7 +927,7 @@ void MCMacPlatformSyncMouseAfterModal(void)
 {
 	[self handleMouseMove: event];
 	
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return;
@@ -944,7 +944,7 @@ void MCMacPlatformSyncMouseAfterModal(void)
 	// Before the engine handles it, which may run a script that sets the
 	// backdrop to none
 	if (!pressed)
-		MCMacPlatformBackdropMouseReleased(t_window);
+		OXTMacPlatformBackdropMouseReleased(t_window);
 	
 	t_window -> ProcessMousePress(t_button, pressed == YES);
 }

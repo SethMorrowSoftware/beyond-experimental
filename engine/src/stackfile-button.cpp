@@ -41,12 +41,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #define BUTTON_EXTRA_ICONGRAVITY (1 << 0)
 
-IO_stat MCButton::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTButton::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	// Extended data area for a button consists of:
 	//   uint4 hover_icon;
 	//   tag extension_block (null for now)
-	//   MCObject::extensions
+	//   OXTObject::extensions
 
 	IO_stat t_stat;
 	t_stat = p_stream . WriteU32(icons == NULL ? 0 : icons -> iconids[CI_HOVER]);
@@ -61,7 +61,7 @@ IO_stat MCButton::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uin
     //   Note: we save as a uint32_t even though it only needs 4-bits; this will allow
     //         us to use the same field to save similar properties for label and such, the
     //         defaults being 0 meaning 'legacy behavior'.
-    if (m_icon_gravity != kMCGravityNone)
+    if (m_icon_gravity != kOXTGravityNone)
     {
         t_flags |= BUTTON_EXTRA_ICONGRAVITY;
         t_length += sizeof(uint32_t);
@@ -74,12 +74,12 @@ IO_stat MCButton::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uin
         t_stat = p_stream . WriteU32(m_icon_gravity);
     
 	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedsave(p_stream, p_part, p_version);
+		t_stat = OXTObject::extendedsave(p_stream, p_part, p_version);
 
 	return t_stat;
 }
 
-IO_stat MCButton::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
+IO_stat OXTButton::extendedload(OXTObjectInputStream& p_stream, uint32_t p_version, uint4 p_remaining)
 {
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
@@ -113,7 +113,7 @@ IO_stat MCButton::extendedload(MCObjectInputStream& p_stream, uint32_t p_version
             uint32_t t_value;
             t_stat = checkloadstat(p_stream . ReadU32(t_value));
             if (t_stat == IO_NORMAL)
-                m_icon_gravity = (MCGravity)t_value;
+                m_icon_gravity = (OXTGravity)t_value;
         }
         
         if (t_stat == IO_NORMAL)
@@ -124,7 +124,7 @@ IO_stat MCButton::extendedload(MCObjectInputStream& p_stream, uint32_t p_version
     }
     
 	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedload(p_stream, p_version, p_remaining);
+		t_stat = OXTObject::extendedload(p_stream, p_version, p_remaining);
 
 	return t_stat;
 }
@@ -132,20 +132,20 @@ IO_stat MCButton::extendedload(MCObjectInputStream& p_stream, uint32_t p_version
 // OXT-Beyond: Before 7.0 the label, the text and the accelerator's text of a
 //   button are native ones or UTF-16, all three together. Nothing marked a
 //   button that needs UTF-16, so its letters that are not native became '?'.
-bool MCButton::savesasunicode(uint32_t p_version)
+bool OXTButton::savesasunicode(uint32_t p_version)
 {
-	if (hasunicode() || p_version >= kMCStackFileFormatVersion_7_0)
+	if (hasunicode() || p_version >= kOXTStackFileFormatVersion_7_0)
 		return hasunicode();
 
 	// What is typed into a combo box becomes its label when it is saved.
 	if (entry != NULL)
 		getentrytext();
 
-	const MCStringRef t_texts[] = { label, menustring, acceltext };
+	const OXTStringRef t_texts[] = { label, menustring, acceltext };
 	return IO_needs_unicode_legacy(t_texts, sizeof(t_texts) / sizeof(t_texts[0]));
 }
 
-IO_stat MCButton::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTButton::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 	
@@ -169,10 +169,10 @@ IO_stat MCButton::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 	t_has_extension = icons != NULL && icons -> iconids[CI_HOVER] != 0;
     
     // MW-2014-06-20: [[ IconGravity ]] Force an extension if non-legacy gravity.
-    if (m_icon_gravity != kMCGravityNone)
+    if (m_icon_gravity != kOXTGravityNone)
         t_has_extension = true;
     
-	if ((stat = MCObject::save(stream, p_part, t_has_extension || p_force_ext,
+	if ((stat = OXTObject::save(stream, p_part, t_has_extension || p_force_ext,
 	                           p_version)) != IO_NORMAL)
 		return stat;
 
@@ -189,7 +189,7 @@ IO_stat MCButton::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
     //  we need to rely on the F_LABEL flag
     if (flags & F_LABEL)
 	{
-		if (p_version < kMCStackFileFormatVersion_7_0)
+		if (p_version < kOXTStackFileFormatVersion_7_0)
 		{
 			if ((stat = IO_write_stringref_legacy(label, stream, t_unicode)) != IO_NORMAL)
 				return stat;
@@ -215,13 +215,13 @@ IO_stat MCButton::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 			return stat;
 	}
 	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if ((stat = IO_write_nameref_new(menuname, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+	if ((stat = IO_write_nameref_new(menuname, stream, p_version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 		return stat;
 	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
 	//   legacy unicode output.
     if (flags & F_MENU_STRING)
 	{
-		if (p_version < kMCStackFileFormatVersion_7_0)
+		if (p_version < kOXTStackFileFormatVersion_7_0)
 		{
 			if ((stat = IO_write_stringref_legacy(menustring, stream, t_unicode)) != IO_NORMAL)
 				return stat;
@@ -241,7 +241,7 @@ IO_stat MCButton::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 	// since it wasn't added to the end, we must adjust.
 	if ((stat = IO_write_uint1(menumode > WM_MODAL ? menumode - 1 : menumode, stream)) != IO_NORMAL)
 		return stat;
-	if ((menumode == WM_OPTION || menumode == WM_TOP_LEVEL) && (!MCNameIsEmpty(menuname) || flags & F_MENU_STRING))
+	if ((menumode == WM_OPTION || menumode == WM_TOP_LEVEL) && (!OXTNameIsEmpty(menuname) || flags & F_MENU_STRING))
 		if ((stat = IO_write_uint2(menuhistory, stream)) != IO_NORMAL)
 			return stat;
 	if (flags & F_MENU_LINES)
@@ -250,7 +250,7 @@ IO_stat MCButton::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 	
 	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
 	//   legacy unicode output.
-	if (p_version < kMCStackFileFormatVersion_7_0)
+	if (p_version < kOXTStackFileFormatVersion_7_0)
 	{
 		if ((stat = IO_write_stringref_legacy(acceltext, stream, t_unicode)) != IO_NORMAL)
 			return stat;
@@ -271,32 +271,32 @@ IO_stat MCButton::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_
 	if ((stat = savepropsets(stream, p_version)) != IO_NORMAL)
 		return stat;
 
-	MCCdata *tptr = bdata;
+	OXTCdata *tptr = bdata;
 	if (tptr != NULL && (p_part == 0 || !getflag(F_SHARED_HILITE)))
 	{
 		do
 		{
 			if ((stat = tptr->save(stream, OT_BDATA, p_part, nil, p_version)) != IO_NORMAL)
 				return stat;
-			tptr = (MCCdata *)tptr->next();
+			tptr = (OXTCdata *)tptr->next();
 		}
 		while (tptr != bdata);
 	}
 	return IO_NORMAL;
 }
 
-IO_stat MCButton::load(IO_handle stream, uint32_t version)
+IO_stat OXTButton::load(IO_handle stream, uint32_t version)
 {
 	IO_stat stat;
 
-	if ((stat = MCControl::load(stream, version)) != IO_NORMAL)
+	if ((stat = OXTControl::load(stream, version)) != IO_NORMAL)
 		return checkloadstat(stat);
 
 	// MW-2012-02-17: [[ IntrinsicUnicode ]] If the unicode tag is set, then we are unicode.
 	if ((m_font_flags & FF_HAS_UNICODE_TAG) != 0)
 		m_font_flags |= FF_HAS_UNICODE;
 
-	if (version <= kMCStackFileFormatVersion_2_3)
+	if (version <= kOXTStackFileFormatVersion_2_3)
 	{
 		uint4 iconid;
 		uint4 hiliteiconid = 0;
@@ -339,7 +339,7 @@ IO_stat MCButton::load(IO_handle stream, uint32_t version)
 	//   legacy unicode output.
 	if (flags & F_LABEL)
 	{
-		if (version < kMCStackFileFormatVersion_7_0)
+		if (version < kOXTStackFileFormatVersion_7_0)
 		{
 			if ((stat = IO_read_stringref_legacy(label, stream, hasunicode())) != IO_NORMAL)
 				return checkloadstat(stat);
@@ -373,14 +373,14 @@ IO_stat MCButton::load(IO_handle stream, uint32_t version)
 	}
 	
 	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-	if ((stat = IO_read_nameref_new(menuname, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+	if ((stat = IO_read_nameref_new(menuname, stream, version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 		return checkloadstat(stat);
 	
 	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
 	//   legacy unicode output.
 	if (flags &  F_MENU_STRING)
 	{
-		if (version < kMCStackFileFormatVersion_7_0)
+		if (version < kOXTStackFileFormatVersion_7_0)
 		{
 			if ((stat = IO_read_stringref_legacy(menustring, stream, hasunicode())) != IO_NORMAL)
 				return checkloadstat(stat);
@@ -403,7 +403,7 @@ IO_stat MCButton::load(IO_handle stream, uint32_t version)
 	if (menumode > WM_MODAL)
 		menumode++;
 	if ((menumode == WM_OPTION || menumode == WM_TOP_LEVEL)
-	        && (!MCNameIsEmpty(menuname) || flags & F_MENU_STRING))
+	        && (!OXTNameIsEmpty(menuname) || flags & F_MENU_STRING))
 		if ((stat = IO_read_uint2(&menuhistory, stream)) != IO_NORMAL)
 			return checkloadstat(stat);
 
@@ -413,7 +413,7 @@ IO_stat MCButton::load(IO_handle stream, uint32_t version)
 	
 	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode; otherwise use
 	//   legacy unicode output.
-	if (version < kMCStackFileFormatVersion_7_0)
+	if (version < kOXTStackFileFormatVersion_7_0)
 	{
 		if ((stat = IO_read_stringref_legacy(acceltext, stream, hasunicode())) != IO_NORMAL)
 			return checkloadstat(stat);
@@ -428,23 +428,23 @@ IO_stat MCButton::load(IO_handle stream, uint32_t version)
 		return checkloadstat(stat);
 	if (accelkey < 256)
 #ifdef __MACROMAN__
-		accelkey = MCisotranslations[accelkey];
+		accelkey = OXTisotranslations[accelkey];
 #else
-		accelkey = MCmactranslations[accelkey];
+		accelkey = OXTmactranslations[accelkey];
 #endif
 
 	if ((stat = IO_read_uint1(&accelmods, stream)) != IO_NORMAL)
 		return checkloadstat(stat);
 	if ((stat = IO_read_uint1(&mnemonic, stream)) != IO_NORMAL)
 		return checkloadstat(stat);
-	if (version <= kMCStackFileFormatVersion_2_0)
+	if (version <= kOXTStackFileFormatVersion_2_0)
 	{
 		if (flags & F_DEFAULT)
-			rect = MCU_reduce_rect(rect, MOTIF_DEFAULT_WIDTH);
+			rect = OXTU_reduce_rect(rect, MOTIF_DEFAULT_WIDTH);
 		else
 			if (flags & F_TRAVERSAL_ON && !(flags & F_AUTO_ARM))
-				rect = MCU_reduce_rect(rect, MCfocuswidth);
-		if (!MCNameIsEmpty(menuname))
+				rect = OXTU_reduce_rect(rect, OXTfocuswidth);
+		if (!OXTNameIsEmpty(menuname))
 		{
 			if (menumode != WM_CASCADE)
 				flags &= ~F_AUTO_ARM;
@@ -464,7 +464,7 @@ IO_stat MCButton::load(IO_handle stream, uint32_t version)
 			return checkloadstat(stat);
 		if (type == OT_BDATA)
 		{
-			MCCdata *newbdata = new (nothrow) MCCdata;
+			OXTCdata *newbdata = new (nothrow) OXTCdata;
 			if ((stat = newbdata->load(stream, this, version)) != IO_NORMAL)
 			{
 				delete newbdata;
@@ -474,7 +474,7 @@ IO_stat MCButton::load(IO_handle stream, uint32_t version)
 		}
 		else
 		{
-			MCS_seek_cur(stream, -1);
+			OXTS_seek_cur(stream, -1);
 			break;
 		}
 	}

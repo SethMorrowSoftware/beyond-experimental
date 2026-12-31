@@ -18,50 +18,50 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_IMAGE_REP_H__
-#define __MC_IMAGE_REP_H__
+#ifndef __OXT_IMAGE_REP_H__
+#define __OXT_IMAGE_REP_H__
 
 typedef enum
 {
-	kMCImageRepUnknown,
+	kOXTImageRepUnknown,
 
-	kMCImageRepMutable,
-	kMCImageRepReferenced,
-	kMCImageRepResident,
-	kMCImageRepVector,
-	kMCImageRepCompressed,
-	kMCImageRepPixelData,
-	kMCImageRepGImage,
+	kOXTImageRepMutable,
+	kOXTImageRepReferenced,
+	kOXTImageRepResident,
+	kOXTImageRepVector,
+	kOXTImageRepCompressed,
+	kOXTImageRepPixelData,
+	kOXTImageRepGImage,
 	
-	kMCImageRepResampled,
+	kOXTImageRepResampled,
 
 	// OXT-Beyond: the pixels an image holds uncompressed while the
-	//   paintCompression is "none" (MCUncompressedImageRep).
-	kMCImageRepUncompressed,
-} MCImageRepType;
+	//   paintCompression is "none" (OXTUncompressedImageRep).
+	kOXTImageRepUncompressed,
+} OXTImageRepType;
 
-struct MCGImageFrame
+struct OXTGImageFrame
 {
-	MCGImageRef image;
+	OXTGImageRef image;
 	
 	// IM-2013-10-30: [[ FullscreenMode ]] add density value to image frames
 	// IM-2014-08-07: [[ Bug 13021 ]] Split density into x / y scale components
-	MCGFloat x_scale;
-	MCGFloat y_scale;
+	OXTGFloat x_scale;
+	OXTGFloat y_scale;
 };
 
-void MCGImageFramesFree(MCGImageFrame *p_frames, uindex_t p_count);
+void OXTGImageFramesFree(OXTGImageFrame *p_frames, uindex_t p_count);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Image representation interface
 
-class MCImageRep
+class OXTImageRep
 {
 public:
-	MCImageRep();
-	virtual ~MCImageRep();
+	OXTImageRep();
+	virtual ~OXTImageRep();
 
-	virtual MCImageRepType GetType() = 0;
+	virtual OXTImageRepType GetType() = 0;
 	virtual uint32_t GetDataCompression() = 0;
 	
 	virtual uindex_t GetFrameCount() = 0;
@@ -69,26 +69,26 @@ public:
 	virtual bool GetFrameDuration(uindex_t p_index, uint32_t &r_duration) = 0;
 	
 	// IM-2014-11-25: [[ ImageRep ]] Simplify raster locking by returning just the bitmap rather than all frame info.
-	virtual bool LockBitmap(uindex_t p_index, MCGFloat p_density, MCImageBitmap *&r_bitmap) = 0;
-	virtual void UnlockBitmap(uindex_t p_index, MCImageBitmap *p_bitmap) = 0;
+	virtual bool LockBitmap(uindex_t p_index, OXTGFloat p_density, OXTImageBitmap *&r_bitmap) = 0;
+	virtual void UnlockBitmap(uindex_t p_index, OXTImageBitmap *p_bitmap) = 0;
 
-	virtual bool LockImageFrame(uindex_t p_index, MCGFloat p_density, MCGImageFrame& r_frame) = 0;
-	virtual void UnlockImageFrame(uindex_t p_index, MCGImageFrame& p_frame) = 0;
+	virtual bool LockImageFrame(uindex_t p_index, OXTGFloat p_density, OXTGImageFrame& r_frame) = 0;
+	virtual void UnlockImageFrame(uindex_t p_index, OXTGImageFrame& p_frame) = 0;
 
 	virtual bool GetGeometry(uindex_t &r_width, uindex_t &r_height) = 0;
     
 	//////////
 
-	MCImageRep *Retain();
+	OXTImageRep *Retain();
 	void Release();
     
     // MERG-2014-09-16: [[ ImageMetadata ]] Support for image metadata property
-    virtual bool GetMetadata(MCImageMetadata& r_metadata) = 0;
+    virtual bool GetMetadata(OXTImageMetadata& r_metadata) = 0;
     
     virtual bool IsLocked(void) const;
     
 protected:
-    MCImageMetadata m_metadata;
+    OXTImageMetadata m_metadata;
 
 private:
 	uindex_t m_reference_count;
@@ -97,17 +97,17 @@ private:
 ////////////////////////////////////////////////////////////////////////////////
 // Base ImageRep class for cached images
 
-class MCCachedImageRep : public MCImageRep
+class OXTCachedImageRep : public OXTImageRep
 {
 public:
-	virtual ~MCCachedImageRep();
+	virtual ~OXTCachedImageRep();
 
 	static void init();
-	static void AddRep(MCCachedImageRep *p_rep);
-	static void RemoveRep(MCCachedImageRep *p_rep);
-	static void MoveRepToHead(MCCachedImageRep *p_rep);
+	static void AddRep(OXTCachedImageRep *p_rep);
+	static void RemoveRep(OXTCachedImageRep *p_rep);
+	static void MoveRepToHead(OXTCachedImageRep *p_rep);
 
-	virtual MCStringRef GetSearchKey() { return nil; };
+	virtual OXTStringRef GetSearchKey() { return nil; };
 	
 	//////////
 	
@@ -116,7 +116,7 @@ public:
 	
 	//////////
 	
-	static bool FindWithKey(MCStringRef p_key, MCCachedImageRep *&r_rep);
+	static bool FindWithKey(OXTStringRef p_key, OXTCachedImageRep *&r_rep);
 	
 	static uint32_t GetCacheUsage() { return s_cache_size; }
 	static void SetCacheLimit(uint32_t p_limit)	{ s_cache_limit = p_limit; }
@@ -126,11 +126,11 @@ public:
 	static void FlushCacheToLimit();
     
 protected:
-	MCCachedImageRep *m_next;
-	MCCachedImageRep *m_prev;
+	OXTCachedImageRep *m_next;
+	OXTCachedImageRep *m_prev;
 	
-	static MCCachedImageRep *s_head;
-	static MCCachedImageRep *s_tail;
+	static OXTCachedImageRep *s_head;
+	static OXTCachedImageRep *s_tail;
 
 	//////////
 	
@@ -139,17 +139,17 @@ protected:
 };
 
 // Base CachedImageRep class for loadable image sources
-class MCLoadableImageRep : public MCCachedImageRep
+class OXTLoadableImageRep : public OXTCachedImageRep
 {
 public:
-	MCLoadableImageRep();
-	virtual ~MCLoadableImageRep();
+	OXTLoadableImageRep();
+	virtual ~OXTLoadableImageRep();
 
-	virtual bool LockBitmap(uindex_t p_index, MCGFloat p_density, MCImageBitmap *&r_bitmap);
-	virtual void UnlockBitmap(uindex_t p_index, MCImageBitmap *p_bitmap);
+	virtual bool LockBitmap(uindex_t p_index, OXTGFloat p_density, OXTImageBitmap *&r_bitmap);
+	virtual void UnlockBitmap(uindex_t p_index, OXTImageBitmap *p_bitmap);
 	
-	virtual bool LockImageFrame(uindex_t p_index, MCGFloat p_density, MCGImageFrame& r_frame);
-	virtual void UnlockImageFrame(uindex_t p_index, MCGImageFrame& p_frame);
+	virtual bool LockImageFrame(uindex_t p_index, OXTGFloat p_density, OXTGImageFrame& r_frame);
+	virtual void UnlockImageFrame(uindex_t p_index, OXTGImageFrame& p_frame);
 
 	virtual bool GetGeometry(uindex_t &r_width, uindex_t &r_height);
 	virtual uindex_t GetFrameCount(void);
@@ -161,17 +161,17 @@ public:
 	virtual void ReleaseFrames();
     
     // MERG-2014-09-16: [[ ImageMetadata ]] Support for image metadata property
-    bool GetMetadata(MCImageMetadata& r_metadata);
+    bool GetMetadata(OXTImageMetadata& r_metadata);
     
 protected:
 	// IM-2014-11-25: [[ ImageRep ]] Return some basic info readable from the image header.
 	virtual bool LoadHeader(uint32_t &r_width, uint32_t &r_height, uint32_t &r_frame_count) = 0;
 	// IM-2013-11-05: [[ RefactorGraphics ]] Add return parameter to indicate whether or not
 	// returned frames are premultiplied
-	virtual bool LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied) = 0;
+	virtual bool LoadImageFrames(OXTBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied) = 0;
 
 private:
-	bool ConvertToMCGFrames(MCBitmapFrame *&x_frames, uint32_t p_frame_count, bool p_premultiplied);
+	bool ConvertToOXTGFrames(OXTBitmapFrame *&x_frames, uint32_t p_frame_count, bool p_premultiplied);
 
 	// IM-2014-11-25: [[ ImageRep ]] Try to obtain image header info if not already available.
 	bool EnsureHeader();
@@ -192,8 +192,8 @@ private:
 	
 	uindex_t m_lock_count;
 
-	MCBitmapFrame *m_bitmap_frames;
-	MCGImageFrame *m_frames;
+	OXTBitmapFrame *m_bitmap_frames;
+	OXTGImageFrame *m_frames;
 	uindex_t m_frame_count;
 	bool m_frames_premultiplied;
 };
@@ -201,20 +201,20 @@ private:
 ////////////////////////////////////////////////////////////////////////////////
 // Encoded image representation
 
-class MCImageLoader;
+class OXTImageLoader;
 
-class MCEncodedImageRep : public MCLoadableImageRep
+class OXTEncodedImageRep : public OXTLoadableImageRep
 {
 public:
-	MCEncodedImageRep();
+	OXTEncodedImageRep();
 
-	virtual ~MCEncodedImageRep();
+	virtual ~OXTEncodedImageRep();
 
 	uint32_t GetDataCompression();
     
 protected:
 	// returns the image frames as decoded from the input stream
-	bool LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied);
+	bool LoadImageFrames(OXTBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied);
 	bool LoadHeader(uindex_t &r_width, uindex_t &r_height, uint32_t &r_frame_count);
 
     //////////
@@ -232,29 +232,29 @@ private:
 	bool m_have_compression;
 	uint32_t m_compression;
 	
-	MCImageLoader *m_loader;
+	OXTImageLoader *m_loader;
 	IO_handle m_stream;
 };
 
 //////////
 
-class MCReferencedImageRep : public MCEncodedImageRep
+class OXTReferencedImageRep : public OXTEncodedImageRep
 {
 public:
-	MCReferencedImageRep(MCStringRef p_filename, MCStringRef p_searchkey);
-	~MCReferencedImageRep();
+	OXTReferencedImageRep(OXTStringRef p_filename, OXTStringRef p_searchkey);
+	~OXTReferencedImageRep();
 
 	// What gets the data of an image whose filename is an address: a message to the scripts,
-	// so the rest of the engine does it (MCU_fetchurl, given here as the engine starts). False
+	// so the rest of the engine does it (OXTU_fetchurl, given here as the engine starts). False
 	// when there is none
-	typedef bool (*Fetcher)(MCStringRef p_url, MCDataRef& r_data);
+	typedef bool (*Fetcher)(OXTStringRef p_url, OXTDataRef& r_data);
 	static void SetFetcher(Fetcher p_fetcher);
 
-	MCImageRepType GetType() { return kMCImageRepReferenced; }
+	OXTImageRepType GetType() { return kOXTImageRepReferenced; }
 
 	//////////
 
-	MCStringRef GetSearchKey()
+	OXTStringRef GetSearchKey()
 	{
 		return m_search_key;
 	}
@@ -265,8 +265,8 @@ protected:
 	// open a datastream to the referenced image file
 	bool GetDataStream(IO_handle &r_stream);
 
-	MCStringRef m_file_name;
-	MCStringRef m_search_key;
+	OXTStringRef m_file_name;
+	OXTStringRef m_search_key;
 
 	// hold data from remote image
 	void *m_url_data;
@@ -282,13 +282,13 @@ private:
 
 //////////
 
-class MCResidentImageRep : public MCEncodedImageRep
+class OXTResidentImageRep : public OXTEncodedImageRep
 {
 public:
-	MCResidentImageRep(const void *p_data, uindex_t p_size);
-	~MCResidentImageRep();
+	OXTResidentImageRep(const void *p_data, uindex_t p_size);
+	~OXTResidentImageRep();
 
-	MCImageRepType GetType() { return kMCImageRepResident; }
+	OXTImageRepType GetType() { return kOXTImageRepResident; }
 
 	//////////
 
@@ -308,13 +308,13 @@ protected:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCVectorImageRep : public MCLoadableImageRep
+class OXTVectorImageRep : public OXTLoadableImageRep
 {
 public:
-	MCVectorImageRep(const void *p_data, uindex_t p_size);
-	~MCVectorImageRep();
+	OXTVectorImageRep(const void *p_data, uindex_t p_size);
+	~OXTVectorImageRep();
 
-	MCImageRepType GetType() { return kMCImageRepVector; }
+	OXTImageRepType GetType() { return kOXTImageRepVector; }
 	uint32_t GetDataCompression();
 
 	uindex_t GetFrameCount() { return 1; }
@@ -327,7 +327,7 @@ public:
 	}
 
 protected:
-	bool LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied);
+	bool LoadImageFrames(OXTBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied);
 	bool LoadHeader(uindex_t &r_width, uindex_t &r_height, uint32_t &r_frame_count);
 
 	//////////
@@ -338,31 +338,31 @@ protected:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCCompressedImageRep : public MCLoadableImageRep
+class OXTCompressedImageRep : public OXTLoadableImageRep
 {
 public:
-	MCCompressedImageRep(MCImageCompressedBitmap *p_bitmap);
-	~MCCompressedImageRep();
+	OXTCompressedImageRep(OXTImageCompressedBitmap *p_bitmap);
+	~OXTCompressedImageRep();
 
-	MCImageRepType GetType() { return kMCImageRepCompressed; }
+	OXTImageRepType GetType() { return kOXTImageRepCompressed; }
 	uint32_t GetDataCompression();
 
 	uindex_t GetFrameCount() { return 1; }
 
 	//////////
 
-	MCImageCompressedBitmap *GetCompressed()
+	OXTImageCompressedBitmap *GetCompressed()
 	{
 		return m_compressed;
 	}
     
 protected:
-	bool LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied);
+	bool LoadImageFrames(OXTBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied);
 	bool LoadHeader(uindex_t &r_width, uindex_t &r_height, uint32_t &r_frame_count);
 
 	//////////
 
-	MCImageCompressedBitmap *m_compressed;
+	OXTImageCompressedBitmap *m_compressed;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -371,164 +371,164 @@ protected:
 
 // IM-2014-07-23: [[ Bug 12842 ]] Modify resampled image rep to take a target width & height
 // and explicit flip params instead of scale values.
-class MCResampledImageRep : public MCLoadableImageRep
+class OXTResampledImageRep : public OXTLoadableImageRep
 {
 public:
-	MCResampledImageRep(uint32_t p_width, uint32_t p_height, bool p_flip_horizontal, bool p_flip_vertical, MCImageRep *p_source);
-	~MCResampledImageRep();
+	OXTResampledImageRep(uint32_t p_width, uint32_t p_height, bool p_flip_horizontal, bool p_flip_vertical, OXTImageRep *p_source);
+	~OXTResampledImageRep();
 	
-	MCImageRepType GetType() { return kMCImageRepResampled; }
+	OXTImageRepType GetType() { return kOXTImageRepResampled; }
 	uindex_t GetFrameCount() { return m_source->GetFrameCount(); }
 	uint32_t GetDataCompression() { return m_source->GetDataCompression(); }
 	
 	//////////
 	
-	bool Matches(uint32_t p_width, uint32_t p_height, bool p_flip_horizontal, bool p_flip_vertical, const MCImageRep *p_source);
+	bool Matches(uint32_t p_width, uint32_t p_height, bool p_flip_horizontal, bool p_flip_vertical, const OXTImageRep *p_source);
 	
 protected:
-	bool LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied);
+	bool LoadImageFrames(OXTBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_frames_premultiplied);
 	bool LoadHeader(uindex_t &r_width, uindex_t &r_height, uint32_t &r_frame_count);
 	
 	//////////
 	
 	uint32_t m_target_width, m_target_height;
 	bool m_h_flip, m_v_flip;
-	MCImageRep *m_source;
+	OXTImageRep *m_source;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 // Image representation that can return different images for specific density values
 
-class MCDensityMappedImageRep : public MCCachedImageRep
+class OXTDensityMappedImageRep : public OXTCachedImageRep
 {
 public:
-	MCDensityMappedImageRep(MCStringRef p_filename);
-	~MCDensityMappedImageRep();
+	OXTDensityMappedImageRep(OXTStringRef p_filename);
+	~OXTDensityMappedImageRep();
 	
-	MCImageRepType GetType() { return kMCImageRepReferenced; }
+	OXTImageRepType GetType() { return kOXTImageRepReferenced; }
 	uint32_t GetDataCompression();
 	
 	uindex_t GetFrameCount();
-	bool LockBitmap(uindex_t p_index, MCGFloat p_density, MCImageBitmap *&r_bitmap);
-	void UnlockBitmap(uindex_t p_index, MCImageBitmap *p_bitmap);
+	bool LockBitmap(uindex_t p_index, OXTGFloat p_density, OXTImageBitmap *&r_bitmap);
+	void UnlockBitmap(uindex_t p_index, OXTImageBitmap *p_bitmap);
 	
-	bool LockImageFrame(uindex_t p_index, MCGFloat p_density, MCGImageFrame& r_frame);
-	void UnlockImageFrame(uindex_t p_index, MCGImageFrame& p_frame);
+	bool LockImageFrame(uindex_t p_index, OXTGFloat p_density, OXTGImageFrame& r_frame);
+	void UnlockImageFrame(uindex_t p_index, OXTGImageFrame& p_frame);
 	
 	bool GetGeometry(uindex_t &r_width, uindex_t &r_height);
 	bool GetFrameDuration(uindex_t p_index, uint32_t &r_duration);
 	
     // MERG-2014-09-16: [[ ImageMetadata ]] Support for image metadata property
-    bool GetMetadata(MCImageMetadata& r_metadata);
+    bool GetMetadata(OXTImageMetadata& r_metadata);
     
 	//////////
 
-	MCStringRef GetSearchKey() { return m_filename; }
+	OXTStringRef GetSearchKey() { return m_filename; }
 	
 	uint32_t GetFrameByteCount() { return 0; }
 	void ReleaseFrames() {};
 	
 	//////////
 	
-	bool AddImageSourceWithDensity(MCReferencedImageRep *p_source, MCGFloat p_density);
+	bool AddImageSourceWithDensity(OXTReferencedImageRep *p_source, OXTGFloat p_density);
 	
 	//////////
 	
 protected:
 	
-	bool GetBestMatch(MCGFloat p_density, uindex_t &r_match);
+	bool GetBestMatch(OXTGFloat p_density, uindex_t &r_match);
 	
 	//////////
 	
-	MCReferencedImageRep **m_sources;
-	MCGFloat *m_source_densities;
+	OXTReferencedImageRep **m_sources;
+	OXTGFloat *m_source_densities;
 	uindex_t m_source_count;
 	
 	bool m_locked;
 	uint32_t m_locked_source;
 	
-	MCStringRef m_filename;
+	OXTStringRef m_filename;
 };
 
-class MCPixelDataImageRep : public MCLoadableImageRep
+class OXTPixelDataImageRep : public OXTLoadableImageRep
 {
 public:
-	MCPixelDataImageRep(MCDataRef p_data, uint32_t p_width, uint32_t p_height, MCGPixelFormat p_format, bool p_premultiplied);
-	~MCPixelDataImageRep();
+	OXTPixelDataImageRep(OXTDataRef p_data, uint32_t p_width, uint32_t p_height, OXTGPixelFormat p_format, bool p_premultiplied);
+	~OXTPixelDataImageRep();
 	
-	MCImageRepType GetType() { return kMCImageRepPixelData; }
+	OXTImageRepType GetType() { return kOXTImageRepPixelData; }
 	uint32_t GetDataCompression();
 	uindex_t GetFrameCount();
 	
 protected:
-	bool LoadImageFrames(MCBitmapFrame* &r_frames, uindex_t &r_frame_count, bool &r_premultiplied);
+	bool LoadImageFrames(OXTBitmapFrame* &r_frames, uindex_t &r_frame_count, bool &r_premultiplied);
 	bool LoadHeader(uindex_t &r_width, uindex_t &r_height, uint32_t &r_frame_count);
 	
 	//////////
 	
-	MCDataRef m_pixel_data;
+	OXTDataRef m_pixel_data;
 	uint32_t m_pixel_width;
 	uint32_t m_pixel_height;
-	MCGPixelFormat m_pixel_format;
+	OXTGPixelFormat m_pixel_format;
 	bool m_pixels_premultiplied;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // OXT-Beyond: the pixels an image is given while the paintCompression is
-//   "none" (MCImage::setbitmap), kept as they are rather than compressed:
+//   "none" (OXTImage::setbitmap), kept as they are rather than compressed:
 //   setting the imageData of an image with transparency took 30 ms and more
 //   at 640 x 480, almost all of it in compressing it as PNG, and drawing it
 //   decompressed it again. The image compresses them when their data is
-//   needed (MCImage::ensurecompressed); until then they are what a script
+//   needed (OXTImage::ensurecompressed); until then they are what a script
 //   set, to the byte, and the image's own copy: locking the bitmap gives it
 //   without a copy, and drawing makes its premultiplied frame as the
 //   loadable reps do, in the image cache.
-class MCUncompressedImageRep : public MCLoadableImageRep
+class OXTUncompressedImageRep : public OXTLoadableImageRep
 {
 public:
 	// Takes the bitmap: the rep frees it.
-	MCUncompressedImageRep(MCImageBitmap *p_bitmap);
-	~MCUncompressedImageRep();
+	OXTUncompressedImageRep(OXTImageBitmap *p_bitmap);
+	~OXTUncompressedImageRep();
 
-	MCImageRepType GetType() { return kMCImageRepUncompressed; }
-	// As the other reps of plain pixels (mutable, pixel data, MCGImage) say.
+	OXTImageRepType GetType() { return kOXTImageRepUncompressed; }
+	// As the other reps of plain pixels (mutable, pixel data, OXTGImage) say.
 	uint32_t GetDataCompression();
 	uindex_t GetFrameCount();
 
-	bool LockBitmap(uindex_t p_index, MCGFloat p_density, MCImageBitmap *&r_bitmap);
-	void UnlockBitmap(uindex_t p_index, MCImageBitmap *p_bitmap);
+	bool LockBitmap(uindex_t p_index, OXTGFloat p_density, OXTImageBitmap *&r_bitmap);
+	void UnlockBitmap(uindex_t p_index, OXTImageBitmap *p_bitmap);
 
 	// The pixels themselves, unpremultiplied; the rep owns them.
-	MCImageBitmap *GetBitmap() { return m_bitmap; }
+	OXTImageBitmap *GetBitmap() { return m_bitmap; }
 
 protected:
-	bool LoadImageFrames(MCBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_premultiplied);
+	bool LoadImageFrames(OXTBitmapFrame *&r_frames, uindex_t &r_frame_count, bool &r_premultiplied);
 	bool LoadHeader(uindex_t &r_width, uindex_t &r_height, uint32_t &r_frame_count);
 
-	MCImageBitmap *m_bitmap;
+	OXTImageBitmap *m_bitmap;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCImageRepCreateReferencedWithSearchKey(MCStringRef p_filename, MCStringRef p_searchkey, MCImageRep *&r_rep);
+bool OXTImageRepCreateReferencedWithSearchKey(OXTStringRef p_filename, OXTStringRef p_searchkey, OXTImageRep *&r_rep);
 
-bool MCImageRepGetReferenced(MCStringRef p_filename, MCImageRep *&r_rep);
-bool MCImageRepGetResident(const void *p_data, uindex_t p_size, MCImageRep *&r_rep);
-bool MCImageRepGetVector(const void *p_data, uindex_t p_size, MCImageRep *&r_rep);
-bool MCImageRepGetCompressed(MCImageCompressedBitmap *p_compressed, MCImageRep *&r_rep);
-bool MCImageRepGetDensityMapped(MCStringRef p_filename, MCImageRep *&r_rep);
+bool OXTImageRepGetReferenced(OXTStringRef p_filename, OXTImageRep *&r_rep);
+bool OXTImageRepGetResident(const void *p_data, uindex_t p_size, OXTImageRep *&r_rep);
+bool OXTImageRepGetVector(const void *p_data, uindex_t p_size, OXTImageRep *&r_rep);
+bool OXTImageRepGetCompressed(OXTImageCompressedBitmap *p_compressed, OXTImageRep *&r_rep);
+bool OXTImageRepGetDensityMapped(OXTStringRef p_filename, OXTImageRep *&r_rep);
 
 // IM-2014-07-23: [[ Bug 12842 ]] Modify resampled image rep to take a target width & height
 // and explicit flip params instead of scale values.
-bool MCImageRepGetResampled(uint32_t p_width, uint32_t p_height, bool p_flip_horizontal, bool p_flip_vertical, MCImageRep *p_source, MCImageRep *&r_rep);
+bool OXTImageRepGetResampled(uint32_t p_width, uint32_t p_height, bool p_flip_horizontal, bool p_flip_vertical, OXTImageRep *p_source, OXTImageRep *&r_rep);
 
-// IM-2015-06-25: [[ GImageRep ]] Create image rep using MCGImageRef as source
-bool MCImageRepCreateWithGImage(MCGImageRef p_image, MCImageRep *&r_image_rep);
+// IM-2015-06-25: [[ GImageRep ]] Create image rep using OXTGImageRef as source
+bool OXTImageRepCreateWithGImage(OXTGImageRef p_image, OXTImageRep *&r_image_rep);
 
 // OXT-Beyond: a rep holding a copy of the bitmap, uncompressed.
-bool MCImageRepCreateUncompressed(MCImageBitmap *p_bitmap, MCImageRep *&r_rep);
+bool OXTImageRepCreateUncompressed(OXTImageBitmap *p_bitmap, OXTImageRep *&r_rep);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_IMAGE_REP_H__
+#endif // __OXT_IMAGE_REP_H__

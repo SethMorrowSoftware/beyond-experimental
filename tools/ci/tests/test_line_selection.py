@@ -45,7 +45,7 @@ def read(path):
 
 class Engine(unittest.TestCase):
     def body(self, name):
-        return re.search(r'\nvoid MCField::%s\([^\n]*\)\n\{(.*?)\n\}' % name, read(FIELDF), re.S).group(1)
+        return re.search(r'\nvoid OXTField::%s\([^\n]*\)\n\{(.*?)\n\}' % name, read(FIELDF), re.S).group(1)
 
     def test_shift_readies_a_selection_of_lines_before_it_extends(self):
         for name in ('startselection', 'fmove'):

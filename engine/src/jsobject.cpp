@@ -15,7 +15,7 @@
  along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 /*
- * Implementation of MCJSObjectRef custom value type for containing
+ * Implementation of OXTJSObjectRef custom value type for containing
  * reference to JavaScript objects.
  */
 
@@ -23,91 +23,91 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct __MCJSObjectImpl
+struct __OXTJSObjectImpl
 {
-	MCJSObjectID obj_id;
-	MCJSObjectReleaseCallback release;
+	OXTJSObjectID obj_id;
+	OXTJSObjectReleaseCallback release;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF
-MCTypeInfoRef kMCJSObjectTypeInfo = nil;
+extern "C" OXT_DLLEXPORT_DEF
+OXTTypeInfoRef kOXTJSObjectTypeInfo = nil;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void __MCJSObjectDestroy(MCValueRef p_value)
+static void __OXTJSObjectDestroy(OXTValueRef p_value)
 {
-    __MCJSObjectImpl *self;
-    self = (__MCJSObjectImpl *)MCValueGetExtraBytesPtr(p_value);
+    __OXTJSObjectImpl *self;
+    self = (__OXTJSObjectImpl *)OXTValueGetExtraBytesPtr(p_value);
     
     // release the underlying object reference
     if (self->release)
 		self->release(self->obj_id);
     
-    self->~__MCJSObjectImpl();
+    self->~__OXTJSObjectImpl();
 }
 
-static bool __MCJSObjectCopy(MCValueRef p_value, bool p_release, MCValueRef& r_copy)
+static bool __OXTJSObjectCopy(OXTValueRef p_value, bool p_release, OXTValueRef& r_copy)
 {
     if (p_release)
         r_copy = p_value;
     else
-        r_copy = MCValueRetain(p_value);
+        r_copy = OXTValueRetain(p_value);
     
     return true;
 }
 
-static bool __MCJSObjectEqual(MCValueRef p_left, MCValueRef p_right)
+static bool __OXTJSObjectEqual(OXTValueRef p_left, OXTValueRef p_right)
 {
-	__MCJSObjectImpl *t_left, *t_right;
-	t_left = (__MCJSObjectImpl *)MCValueGetExtraBytesPtr(p_left);
-	t_right = (__MCJSObjectImpl *)MCValueGetExtraBytesPtr(p_right);
+	__OXTJSObjectImpl *t_left, *t_right;
+	t_left = (__OXTJSObjectImpl *)OXTValueGetExtraBytesPtr(p_left);
+	t_right = (__OXTJSObjectImpl *)OXTValueGetExtraBytesPtr(p_right);
 	
 	return t_left->obj_id == t_right->obj_id;
 }
 
-static hash_t __MCJSObjectHash(MCValueRef p_value)
+static hash_t __OXTJSObjectHash(OXTValueRef p_value)
 {
-	__MCJSObjectImpl *self;
-	self = (__MCJSObjectImpl *)MCValueGetExtraBytesPtr(p_value);
+	__OXTJSObjectImpl *self;
+	self = (__OXTJSObjectImpl *)OXTValueGetExtraBytesPtr(p_value);
 
-	return MCHashUInteger(self->obj_id);
+	return OXTHashUInteger(self->obj_id);
 }
 
-static bool __MCJSObjectDescribe(MCValueRef p_value, MCStringRef& r_description)
+static bool __OXTJSObjectDescribe(OXTValueRef p_value, OXTStringRef& r_description)
 {
-	__MCJSObjectImpl *self;
-	self = (__MCJSObjectImpl *)MCValueGetExtraBytesPtr(p_value);
+	__OXTJSObjectImpl *self;
+	self = (__OXTJSObjectImpl *)OXTValueGetExtraBytesPtr(p_value);
     
-    return MCStringFormat(r_description,
+    return OXTStringFormat(r_description,
                           "<javascript object %d>",
                           self->obj_id);
 }
 
-static MCValueCustomCallbacks kMCJSObjectCustomValueCallbacks =
+static OXTValueCustomCallbacks kOXTJSObjectCustomValueCallbacks =
 {
     false,
-    __MCJSObjectDestroy,
-    __MCJSObjectCopy,
-    __MCJSObjectEqual,
-    __MCJSObjectHash,
-    __MCJSObjectDescribe,
+    __OXTJSObjectDestroy,
+    __OXTJSObjectCopy,
+    __OXTJSObjectEqual,
+    __OXTJSObjectHash,
+    __OXTJSObjectDescribe,
     nil,
     nil,
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCJSObjectCreate(MCJSObjectID p_obj_id, MCJSObjectReleaseCallback p_release, MCJSObjectRef& r_js_object)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTJSObjectCreate(OXTJSObjectID p_obj_id, OXTJSObjectReleaseCallback p_release, OXTJSObjectRef& r_js_object)
 {
-    MCJSObjectRef t_js_object;
-    if (!MCValueCreateCustom(kMCJSObjectTypeInfo, sizeof(__MCJSObjectImpl), t_js_object))
+    OXTJSObjectRef t_js_object;
+    if (!OXTValueCreateCustom(kOXTJSObjectTypeInfo, sizeof(__OXTJSObjectImpl), t_js_object))
         return false;
     
-    __MCJSObjectImpl *t_js_object_imp;
-    t_js_object_imp = (__MCJSObjectImpl *)MCValueGetExtraBytesPtr(t_js_object);
+    __OXTJSObjectImpl *t_js_object_imp;
+    t_js_object_imp = (__OXTJSObjectImpl *)OXTValueGetExtraBytesPtr(t_js_object);
     t_js_object_imp->obj_id = p_obj_id;
     t_js_object_imp->release = p_release;
     
@@ -116,23 +116,23 @@ bool MCJSObjectCreate(MCJSObjectID p_obj_id, MCJSObjectReleaseCallback p_release
     return true;
 }
 
-extern "C" MC_DLLEXPORT_DEF
-MCJSObjectID MCJSObjectGetID(MCJSObjectRef p_value)
+extern "C" OXT_DLLEXPORT_DEF
+OXTJSObjectID OXTJSObjectGetID(OXTJSObjectRef p_value)
 {
-	__MCJSObjectImpl *self;
-	self = (__MCJSObjectImpl *)MCValueGetExtraBytesPtr(p_value);
+	__OXTJSObjectImpl *self;
+	self = (__OXTJSObjectImpl *)OXTValueGetExtraBytesPtr(p_value);
 	
 	return self->obj_id;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCJSCreateJSObjectTypeInfo(void)
+bool OXTJSCreateJSObjectTypeInfo(void)
 {
-	if (kMCJSObjectTypeInfo != nil)
+	if (kOXTJSObjectTypeInfo != nil)
 		return true;
 		
-	if (!MCNamedCustomTypeInfoCreate(MCNAME("com.livecode.emscripten.JSObject"), kMCNullTypeInfo, &kMCJSObjectCustomValueCallbacks, kMCJSObjectTypeInfo))
+	if (!OXTNamedCustomTypeInfoCreate(OXTNAME("com.livecode.emscripten.JSObject"), kOXTNullTypeInfo, &kOXTJSObjectCustomValueCallbacks, kOXTJSObjectTypeInfo))
 		return false;
 	
     return true;

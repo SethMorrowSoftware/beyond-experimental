@@ -33,16 +33,16 @@ namespace
 class currentstacks : public EngineWithObjects
 {
 protected:
-	MCStack *m_home = nil;
-	MCStack *m_one = nil;
-	MCStack *m_two = nil;
-	MCStack *m_three = nil;
+	OXTStack *m_home = nil;
+	OXTStack *m_one = nil;
+	OXTStack *m_two = nil;
+	OXTStack *m_three = nil;
 
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		MCMessagesSetLocked(true);
-		MCOpenStacksInitialize();
+		OXTMessagesSetLocked(true);
+		OXTOpenStacksInitialize();
 		m_home = make_main_stack();
 		m_one = make_main_stack();
 		m_two = make_main_stack();
@@ -52,28 +52,28 @@ protected:
 	void TearDown() override
 	{
 		// (So that no stack is looked for while they all go)
-		MCCurrentStacksForgetAll();
-		MCOpenStacksFinalize();
+		OXTCurrentStacksForgetAll();
+		OXTOpenStacksFinalize();
 		EngineWithObjects::TearDown();
 	}
 
 	// (The first is the home stack, and all others are on that)
-	static MCStack *make_main_stack(void)
+	static OXTStack *make_main_stack(void)
 	{
-		MCStack *t_stack = make_stack();
-		if (MCdispatcher -> gethome() == nil)
-			t_stack -> setparent(MCdispatcher);
+		OXTStack *t_stack = make_stack();
+		if (OXTdispatcher -> gethome() == nil)
+			t_stack -> setparent(OXTdispatcher);
 		else
-			t_stack -> setparent(MCdispatcher -> gethome());
-		MCdispatcher -> appendstack(t_stack);
+			t_stack -> setparent(OXTdispatcher -> gethome());
+		OXTdispatcher -> appendstack(t_stack);
 		return t_stack;
 	}
 
-	static void expect_default(MCStack *p_now, MCStack *p_for_good)
+	static void expect_default(OXTStack *p_now, OXTStack *p_for_good)
 	{
-		EXPECT_EQ(p_now, MCDefaultStackGet());
-		MCDefaultStackReset();
-		EXPECT_EQ(p_for_good, MCDefaultStackGet());
+		EXPECT_EQ(p_now, OXTDefaultStackGet());
+		OXTDefaultStackReset();
+		EXPECT_EQ(p_for_good, OXTDefaultStackGet());
 	}
 };
 
@@ -81,78 +81,78 @@ protected:
 
 TEST_F(currentstacks, begins_with_none)
 {
-	EXPECT_EQ(nullptr, MCDefaultStackGet());
-	EXPECT_EQ(nullptr, MCTopStackGet());
-	EXPECT_EQ(nullptr, MCFocusedStackGet());
-	MCDefaultStackReset();
-	EXPECT_EQ(nullptr, MCDefaultStackGet());
+	EXPECT_EQ(nullptr, OXTDefaultStackGet());
+	EXPECT_EQ(nullptr, OXTTopStackGet());
+	EXPECT_EQ(nullptr, OXTFocusedStackGet());
+	OXTDefaultStackReset();
+	EXPECT_EQ(nullptr, OXTDefaultStackGet());
 }
 
 TEST_F(currentstacks, default_for_now_and_for_good)
 {
-	MCDefaultStackSetForGood(m_one);
+	OXTDefaultStackSetForGood(m_one);
 	expect_default(m_one, m_one);
 
-	MCDefaultStackSet(m_two);
+	OXTDefaultStackSet(m_two);
 	expect_default(m_two, m_one);
 
-	MCDefaultStackSetForLater(m_three);
+	OXTDefaultStackSetForLater(m_three);
 	expect_default(m_one, m_three);
 
-	MCDefaultStackSet(nil);
+	OXTDefaultStackSet(nil);
 	expect_default(nil, m_three);
 
-	MCDefaultStackSetForGood(nil);
+	OXTDefaultStackSetForGood(nil);
 	expect_default(nil, nil);
 }
 
 TEST_F(currentstacks, default_is_given_back)
 {
-	MCDefaultStackSetForGood(m_one);
+	OXTDefaultStackSetForGood(m_one);
 	{
-		MCDefaultStackBefore t_before;
-		MCDefaultStackSet(m_two);
-		EXPECT_EQ(m_two, MCDefaultStackGet());
+		OXTDefaultStackBefore t_before;
+		OXTDefaultStackSet(m_two);
+		EXPECT_EQ(m_two, OXTDefaultStackGet());
 		// (A script)
-		MCDefaultStackSetForGood(m_three);
+		OXTDefaultStackSetForGood(m_three);
 		t_before . giveback();
 		expect_default(m_one, m_three);
 	}
 
 	// Not by itself
 	{
-		MCDefaultStackBefore t_before;
-		MCDefaultStackSet(m_two);
+		OXTDefaultStackBefore t_before;
+		OXTDefaultStackSet(m_two);
 	}
 	expect_default(m_two, m_three);
 }
 
 TEST_F(currentstacks, default_that_a_script_sets_stays)
 {
-	MCDefaultStackSetForGood(m_one);
-	MCDefaultStackBefore t_before;
-	MCDefaultStackSet(m_two);
+	OXTDefaultStackSetForGood(m_one);
+	OXTDefaultStackBefore t_before;
+	OXTDefaultStackSet(m_two);
 
-	MCDefaultStackBefore t_inner;
-	MCDefaultStackSet(m_three);
+	OXTDefaultStackBefore t_inner;
+	OXTDefaultStackSet(m_three);
 	t_inner . givebackfrom(m_three);
-	EXPECT_EQ(m_two, MCDefaultStackGet());
+	EXPECT_EQ(m_two, OXTDefaultStackGet());
 
 	// (A script)
-	MCDefaultStackSet(m_home);
+	OXTDefaultStackSet(m_home);
 	t_before . givebackfrom(m_two);
-	EXPECT_EQ(m_home, MCDefaultStackGet());
+	EXPECT_EQ(m_home, OXTDefaultStackGet());
 
-	MCDefaultStackSet(m_two);
+	OXTDefaultStackSet(m_two);
 	t_before . givebackfrom(m_two);
-	EXPECT_EQ(m_one, MCDefaultStackGet());
+	EXPECT_EQ(m_one, OXTDefaultStackGet());
 }
 
 TEST_F(currentstacks, one_that_is_gone_is_not_given_back)
 {
-	MCDefaultStackSetForGood(m_one);
-	MCDefaultStackBefore t_before;
-	MCDefaultStackSetForGood(m_two);
+	OXTDefaultStackSetForGood(m_one);
+	OXTDefaultStackBefore t_before;
+	OXTDefaultStackSetForGood(m_two);
 	remove(m_one);
 	t_before . giveback();
 	expect_default(m_two, m_two);
@@ -163,19 +163,19 @@ TEST_F(currentstacks, one_that_is_gone_is_not_given_back)
 TEST_F(currentstacks, home_follows_the_default_that_is_deleted)
 {
 	// For good as well as for now
-	MCDefaultStackSetForGood(m_one);
+	OXTDefaultStackSetForGood(m_one);
 	remove(m_one);
 	expect_default(m_home, m_home);
 
 	// Only for now: it is the one that is there for good
-	MCDefaultStackSetForGood(m_two);
-	MCDefaultStackSet(m_three);
+	OXTDefaultStackSetForGood(m_two);
+	OXTDefaultStackSet(m_three);
 	remove(m_three);
 	expect_default(m_two, m_two);
 
 	// Only for good
-	MCDefaultStackSetForGood(m_two);
-	MCDefaultStackSet(m_home);
+	OXTDefaultStackSetForGood(m_two);
+	OXTDefaultStackSet(m_home);
 	remove(m_two);
 	expect_default(m_home, m_home);
 
@@ -186,40 +186,40 @@ TEST_F(currentstacks, home_follows_the_default_that_is_deleted)
 
 TEST_F(currentstacks, top_follows_the_default_that_is_deleted)
 {
-	MCTopStackSet(m_two);
-	MCDefaultStackSetForGood(m_one);
+	OXTTopStackSet(m_two);
+	OXTDefaultStackSetForGood(m_one);
 	remove(m_one);
 	expect_default(m_two, m_two);
-	EXPECT_EQ(m_two, MCTopStackGet());
+	EXPECT_EQ(m_two, OXTTopStackGet());
 }
 
 TEST_F(currentstacks, top_that_is_deleted)
 {
 	// (No other is in the list of the open stacks. The script tests are about when there is one)
-	MCTopStackSet(m_one);
-	MCDefaultStackSetForGood(m_one);
+	OXTTopStackSet(m_one);
+	OXTDefaultStackSetForGood(m_one);
 	remove(m_one);
-	EXPECT_EQ(nullptr, MCTopStackGet());
+	EXPECT_EQ(nullptr, OXTTopStackGet());
 	expect_default(m_home, m_home);
 }
 
 TEST_F(currentstacks, focused_that_is_deleted)
 {
-	MCFocusedStackSet(m_one);
-	EXPECT_EQ(m_one, MCFocusedStackGet());
+	OXTFocusedStackSet(m_one);
+	EXPECT_EQ(m_one, OXTFocusedStackGet());
 	remove(m_two);
-	EXPECT_EQ(m_one, MCFocusedStackGet());
+	EXPECT_EQ(m_one, OXTFocusedStackGet());
 	remove(m_one);
-	EXPECT_EQ(nullptr, MCFocusedStackGet());
+	EXPECT_EQ(nullptr, OXTFocusedStackGet());
 }
 
 TEST_F(currentstacks, all_are_forgotten)
 {
-	MCDefaultStackSetForGood(m_one);
-	MCTopStackSet(m_two);
-	MCFocusedStackSet(m_three);
-	MCCurrentStacksForgetAll();
+	OXTDefaultStackSetForGood(m_one);
+	OXTTopStackSet(m_two);
+	OXTFocusedStackSet(m_three);
+	OXTCurrentStacksForgetAll();
 	expect_default(nil, nil);
-	EXPECT_EQ(nullptr, MCTopStackGet());
-	EXPECT_EQ(nullptr, MCFocusedStackGet());
+	EXPECT_EQ(nullptr, OXTTopStackGet());
+	EXPECT_EQ(nullptr, OXTFocusedStackGet());
 }

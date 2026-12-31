@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_CLOSED_STACKS__
-#define __MC_CLOSED_STACKS__
+#ifndef __OXT_CLOSED_STACKS__
+#define __OXT_CLOSED_STACKS__
 
 // The main stacks that are closed and whose destroyStack is true. Each of them leaves the
 // memory, without a message, when no script runs any more: a handler that has closed one
@@ -26,18 +26,18 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCClosedStacksInitialize(void);
-void MCClosedStacksFinalize(void);
+void OXTClosedStacksInitialize(void);
+void OXTClosedStacksFinalize(void);
 
 // It has been closed (again), and is the last one to go
-void MCClosedStacksAdd(MCStack *p_stack);
+void OXTClosedStacksAdd(OXTStack *p_stack);
 // It is open again
-void MCClosedStacksRemove(MCStack *p_stack);
+void OXTClosedStacksRemove(OXTStack *p_stack);
 
 // Whether there are any
-bool MCClosedStacksIsWaiting(void);
+bool OXTClosedStacksIsWaiting(void);
 // They go now. (No script may run, for a stack that runs one cannot go and stays)
-void MCClosedStacksDestroy(void);
+void OXTClosedStacksDestroy(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

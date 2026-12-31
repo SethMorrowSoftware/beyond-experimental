@@ -73,12 +73,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 
-MCChoose::~MCChoose()
+OXTChoose::~OXTChoose()
 {
 	delete etool;
 }
 
-Parse_stat MCChoose::parse(MCScriptPoint &sp)
+Parse_stat OXTChoose::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -111,29 +111,29 @@ Parse_stat MCChoose::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCChoose::exec_ctxt(MCExecContext &ctxt)
+void OXTChoose::exec_ctxt(OXTExecContext &ctxt)
 {
-    MCAutoStringRef t_string;
-    if (!ctxt . EvalOptionalExprAsStringRef(etool, kMCEmptyString, EE_CHOOSE_BADEXP, &t_string))
+    OXTAutoStringRef t_string;
+    if (!ctxt . EvalOptionalExprAsStringRef(etool, kOXTEmptyString, EE_CHOOSE_BADEXP, &t_string))
         return;
     
-    MCInterfaceExecChooseTool(ctxt, *t_string, littool);
+    OXTInterfaceExecChooseTool(ctxt, *t_string, littool);
 }
 
-MCConvert::~MCConvert()
+OXTConvert::~OXTConvert()
 {
 	delete container;
 	delete source;
 }
 
-Parse_stat MCConvert::parse(MCScriptPoint &sp)
+Parse_stat OXTConvert::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
-	container = new (nothrow) MCChunk(True);
-	MCScriptPoint tsp(sp);
+	container = new (nothrow) OXTChunk(True);
+	OXTScriptPoint tsp(sp);
 	bool t_is_container;
 	{
-		MCErrorsLocked t_locked;
+		OXTErrorsLocked t_locked;
 		t_is_container = container->parse(sp, False) == PS_NORMAL;
 	}
 	if (!t_is_container)
@@ -162,7 +162,7 @@ Parse_stat MCConvert::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-Parse_stat MCConvert::parsedtformat(MCScriptPoint &sp, Convert_form &firstform,
+Parse_stat OXTConvert::parsedtformat(OXTScriptPoint &sp, Convert_form &firstform,
                                     Convert_form &secondform)
 {
 	const LT *te;
@@ -262,10 +262,10 @@ Parse_stat MCConvert::parsedtformat(MCScriptPoint &sp, Convert_form &firstform,
 	return PS_NORMAL;
 }
 
-void MCConvert::exec_ctxt(MCExecContext& ctxt)
+void OXTConvert::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCAutoStringRef t_input;
-	MCAutoStringRef t_output;
+    OXTAutoStringRef t_input;
+	OXTAutoStringRef t_output;
 	if (container != NULL)
     {
         if (!ctxt . EvalExprAsStringRef(container, EE_CONVERT_CANTGET, &t_input))
@@ -278,10 +278,10 @@ void MCConvert::exec_ctxt(MCExecContext& ctxt)
     }
 
 	if (container == NULL)
-        MCDateTimeExecConvertIntoIt(ctxt, *t_input, fform, fsform, pform, sform);
+        OXTDateTimeExecConvertIntoIt(ctxt, *t_input, fform, fsform, pform, sform);
 	else
 	{
-		MCDateTimeExecConvert(ctxt, *t_input, fform, fsform, pform, sform, &t_output);
+		OXTDateTimeExecConvert(ctxt, *t_input, fform, fsform, pform, sform, &t_output);
         container -> set(ctxt, PT_INTO, *t_output);
 
         if (ctxt . HasError())
@@ -289,14 +289,14 @@ void MCConvert::exec_ctxt(MCExecContext& ctxt)
 	}
 }
 
-MCDo::~MCDo()
+OXTDo::~OXTDo()
 {
 	delete source;
 	delete alternatelang;
 	delete widget;
 }
 
-Parse_stat MCDo::parse(MCScriptPoint &sp)
+Parse_stat OXTDo::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.parseexp(False, True, &source) != PS_NORMAL)
@@ -313,7 +313,7 @@ Parse_stat MCDo::parse(MCScriptPoint &sp)
 			caller = true;
 		else
 		{
-			widget = new (nothrow) MCChunk(False);
+			widget = new (nothrow) OXTChunk(False);
 			if (widget->parse(sp, False) != PS_NORMAL)
 			{
 				sp.adderror(PE_DO_BADENV);
@@ -335,15 +335,15 @@ Parse_stat MCDo::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCDo::exec_ctxt(MCExecContext& ctxt)
+void OXTDo::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCAutoStringRef t_script;
+    OXTAutoStringRef t_script;
     if (!ctxt . EvalExprAsStringRef(source, EE_DO_BADEXP, &t_script))
         return;
     
 	if (widget)
 	{
-		MCObject *t_object;
+		OXTObject *t_object;
 		uint32_t t_parid;
 		if (!widget->getobj(ctxt, t_object, t_parid, True) || t_object->gettype() != CT_WIDGET)
 		{
@@ -351,48 +351,48 @@ void MCDo::exec_ctxt(MCExecContext& ctxt)
 			return;
 		}
 		
-		MCInterfaceExecDoInWidget(ctxt, *t_script, (MCWidget*)t_object);
+		OXTInterfaceExecDoInWidget(ctxt, *t_script, (OXTWidget*)t_object);
 		return;
 	}
 	
     if (browser)
     {
-        MCLegacyExecDoInBrowser(ctxt, *t_script);
+        OXTLegacyExecDoInBrowser(ctxt, *t_script);
         return;        
     }
     
     if (alternatelang != NULL)
 	{
-        MCAutoStringRef t_language;
+        OXTAutoStringRef t_language;
         if (!ctxt . EvalExprAsStringRef(alternatelang, EE_DO_BADLANG, &t_language))
             return;
         
-        MCScriptingExecDoAsAlternateLanguage(ctxt, *t_script, *t_language);
+        OXTScriptingExecDoAsAlternateLanguage(ctxt, *t_script, *t_language);
         return;
 	}
     
     if (debug)
 	{
-		MCDebuggingExecDebugDo(ctxt, *t_script, line, pos);
+		OXTDebuggingExecDebugDo(ctxt, *t_script, line, pos);
         return;
 	}
     
     // AL-2014-11-17: [[ Bug 14044 ]] Do in caller not implemented
     if (caller)
     {
-        MCEngineExecDoInCaller(ctxt, *t_script, line, pos);
+        OXTEngineExecDoInCaller(ctxt, *t_script, line, pos);
         return;
     }
 
-	MCEngineExecDo(ctxt, *t_script, line, pos);
+	OXTEngineExecDo(ctxt, *t_script, line, pos);
 }
 
-MCDoMenu::~MCDoMenu()
+OXTDoMenu::~OXTDoMenu()
 {
 	delete source;
 }
 
-Parse_stat MCDoMenu::parse(MCScriptPoint &sp)
+Parse_stat OXTDoMenu::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.parseexp(False, True, &source) != PS_NORMAL)
@@ -403,22 +403,22 @@ Parse_stat MCDoMenu::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCDoMenu::exec_ctxt(MCExecContext& ctxt)
+void OXTDoMenu::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCAutoStringRef t_option;
+    OXTAutoStringRef t_option;
     if (!ctxt . EvalExprAsStringRef(source, EE_DOMENU_BADEXP, &t_option))
         return;
     
-    MCLegacyExecDoMenu(ctxt, *t_option);
+    OXTLegacyExecDoMenu(ctxt, *t_option);
 }
 
-MCEdit::~MCEdit()
+OXTEdit::~OXTEdit()
 {
 	delete target;
     delete m_at;
 }
 
-Parse_stat MCEdit::parse(MCScriptPoint &sp)
+Parse_stat OXTEdit::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	sp.skip_token(SP_FACTOR, TT_THE);
@@ -432,7 +432,7 @@ Parse_stat MCEdit::parse(MCScriptPoint &sp)
 		sp.adderror(PE_EDIT_NOOF);
 		return PS_ERROR;
 	}
-	target = new (nothrow) MCChunk(False);
+	target = new (nothrow) OXTChunk(False);
 	if (target->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_EDIT_NOTARGET);
@@ -450,9 +450,9 @@ Parse_stat MCEdit::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCEdit::exec_ctxt(MCExecContext& ctxt)
+void OXTEdit::exec_ctxt(OXTExecContext& ctxt)
 {
-	MCObject *optr;
+	OXTObject *optr;
     uint4 parid;
     if (!target->getobj(ctxt, optr, parid, True))
     {
@@ -461,22 +461,22 @@ void MCEdit::exec_ctxt(MCExecContext& ctxt)
     }
 
     // MERG 2013-9-13: [[ EditScriptChunk ]] Added at expression that's passed through as a second parameter to editScript
-    MCAutoStringRef t_at;
-    MCObjectHandle t_there(optr);
+    OXTAutoStringRef t_at;
+    OXTObjectHandle t_there(optr);
     if (!ctxt . EvalOptionalExprAsNullableStringRef(m_at, EE_EDIT_BADAT, &t_at) ||
         !ctxt . EnsureObjectIsThere(t_there, EE_EDIT_BADTARGET))
         return;
 
-    MCIdeExecEditScriptOfObject(ctxt, optr, *t_at);
+    OXTIdeExecEditScriptOfObject(ctxt, optr, *t_at);
 }
 
-MCFind::~MCFind()
+OXTFind::~OXTFind()
 {
 	delete tofind;
 	delete field;
 }
 
-Parse_stat MCFind::parse(MCScriptPoint &sp)
+Parse_stat OXTFind::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -499,7 +499,7 @@ Parse_stat MCFind::parse(MCScriptPoint &sp)
 	}
 	if (sp.skip_token(SP_FACTOR, TT_IN) == PS_NORMAL)
 	{
-		field = new (nothrow) MCChunk(False);
+		field = new (nothrow) OXTChunk(False);
 		if (field->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_FIND_BADFIELD);
@@ -509,25 +509,25 @@ Parse_stat MCFind::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCFind::exec_ctxt(MCExecContext& ctxt)
+void OXTFind::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCAutoStringRef t_needle;
+    OXTAutoStringRef t_needle;
     if (!ctxt . EvalExprAsStringRef(tofind, EE_FIND_BADSTRING, &t_needle))
         return;
 
-    MCInterfaceExecFind(ctxt, mode, *t_needle, field);
+    OXTInterfaceExecFind(ctxt, mode, *t_needle, field);
     
     // SN-2014-03-21: [[ Bug 11949 ]] 'find' shouldn't throw an error on a failure
-    // but MCInterfaceExecFind would cause the context to be set on error if finding fails
+    // but OXTInterfaceExecFind would cause the context to be set on error if finding fails
     ctxt . IgnoreLastError();
 }
 
-MCGet::~MCGet()
+OXTGet::~OXTGet()
 {
 	delete value;
 }
 
-Parse_stat MCGet::parse(MCScriptPoint &sp)
+Parse_stat OXTGet::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.parseexp(False, True, &value) != PS_NORMAL)
@@ -538,16 +538,16 @@ Parse_stat MCGet::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCGet::exec_ctxt(MCExecContext& ctxt)
+void OXTGet::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCExecValue t_value;
+    OXTExecValue t_value;
     if (!ctxt . EvaluateExpression(value, EE_GET_BADEXP, t_value))
         return;
 
-    MCEngineExecGet(ctxt, t_value);
+    OXTEngineExecGet(ctxt, t_value);
 }
 
-MCMarking::~MCMarking()
+OXTMarking::~OXTMarking()
 {
 	delete where;
 	delete tofind;
@@ -555,7 +555,7 @@ MCMarking::~MCMarking()
 	delete card;
 }
 
-Parse_stat MCMarking::parse(MCScriptPoint &sp)
+Parse_stat OXTMarking::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -570,7 +570,7 @@ Parse_stat MCMarking::parse(MCScriptPoint &sp)
 	if (sp.lookup(SP_MARK, te) != PS_NORMAL)
 	{
 		sp.backup();
-		card = new (nothrow) MCChunk(False);
+		card = new (nothrow) OXTChunk(False);
 		if (card->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_MARK_NOTCARDS);
@@ -578,16 +578,16 @@ Parse_stat MCMarking::parse(MCScriptPoint &sp)
 		}
 		return PS_NORMAL;
 	}
-	if (te->which == MC_ALL)
+	if (te->which == OXT_ALL)
 	{
-		if (sp.skip_token(SP_MARK, TT_UNDEFINED, MC_CARDS) != PS_NORMAL)
+		if (sp.skip_token(SP_MARK, TT_UNDEFINED, OXT_CARDS) != PS_NORMAL)
 		{
 			sp.adderror(PE_MARK_NOCARDS);
 			return PS_ERROR;
 		}
 		return PS_NORMAL;
 	}
-	if (te->which != MC_CARDS)
+	if (te->which != OXT_CARDS)
 	{
 		sp.adderror(PE_MARK_NOCARDS);
 		return PS_ERROR;
@@ -598,12 +598,12 @@ if (sp.next(type) != PS_NORMAL)
 		return PS_ERROR;
 	}
 	if (sp.lookup(SP_MARK,te) != PS_NORMAL
-	    || (te->which != MC_BY && te->which != MC_WHERE))
+	    || (te->which != OXT_BY && te->which != OXT_WHERE))
 	{
 		sp.adderror(PE_MARK_NOTBYORWHERE);
 		return PS_ERROR;
 	}
-	if (te->which == MC_WHERE)
+	if (te->which == OXT_WHERE)
 	{
 		if (sp.parseexp(False, True, &where) != PS_NORMAL)
 		{
@@ -612,7 +612,7 @@ if (sp.next(type) != PS_NORMAL)
 		}
 		return PS_NORMAL;
 	}
-	if (sp.skip_token(SP_MARK, TT_UNDEFINED, MC_FINDING) != PS_NORMAL)
+	if (sp.skip_token(SP_MARK, TT_UNDEFINED, OXT_FINDING) != PS_NORMAL)
 	{
 		sp.adderror(PE_MARK_NOFINDING);
 		return PS_ERROR;
@@ -633,7 +633,7 @@ if (sp.next(type) != PS_NORMAL)
 	}
 	if (sp.skip_token(SP_FACTOR, TT_IN) == PS_NORMAL)
 	{
-		field = new (nothrow) MCChunk(False);
+		field = new (nothrow) OXTChunk(False);
 		if (field->parse(sp, False) != PS_NORMAL)
 		{
 			sp.adderror(PE_MARK_BADFIELD);
@@ -643,11 +643,11 @@ if (sp.next(type) != PS_NORMAL)
 	return PS_NORMAL;
 }
 
-void MCMarking::exec_ctxt(MCExecContext &ctxt)
+void OXTMarking::exec_ctxt(OXTExecContext &ctxt)
 {
     if (card != NULL)
 	{
-        MCObjectPtr t_object;
+        OXTObjectPtr t_object;
         if (!card->getobj(ctxt, t_object, True)
             || t_object . object -> gettype() != CT_CARD)
 		{
@@ -656,9 +656,9 @@ void MCMarking::exec_ctxt(MCExecContext &ctxt)
         }
 
         if (mark)
-            MCInterfaceExecMarkCard(ctxt, t_object);
+            OXTInterfaceExecMarkCard(ctxt, t_object);
         else
-            MCInterfaceExecUnmarkCard(ctxt, t_object);
+            OXTInterfaceExecUnmarkCard(ctxt, t_object);
 	}
     // SN-2014-03-21 [[ Bug 11950 ]]: 'mark' shouldn't throw an error when failing to mark when card is nil
     // Any error set is discarded in the end of this block - unless is was triggered by a bad string.
@@ -669,36 +669,36 @@ void MCMarking::exec_ctxt(MCExecContext &ctxt)
             if (mark)
             {
                 if (where != nil)
-                    MCInterfaceExecMarkCardsConditional(ctxt, where);
+                    OXTInterfaceExecMarkCardsConditional(ctxt, where);
                 else
-                    MCInterfaceExecMarkAllCards(ctxt);
+                    OXTInterfaceExecMarkAllCards(ctxt);
             }
             else
             {
                 if (where != nil)
-                    MCInterfaceExecUnmarkCardsConditional(ctxt, where);
+                    OXTInterfaceExecUnmarkCardsConditional(ctxt, where);
                 else
-                    MCInterfaceExecUnmarkAllCards(ctxt);
+                    OXTInterfaceExecUnmarkAllCards(ctxt);
             }
         }
         else
         {
-            MCAutoStringRef t_needle;
+            OXTAutoStringRef t_needle;
             
             if (!ctxt . EvalExprAsStringRef(tofind, EE_MARK_BADSTRING, &t_needle))
                 return;
             
             if (mark)
-                MCInterfaceExecMarkFind(ctxt, mode, *t_needle, field);
+                OXTInterfaceExecMarkFind(ctxt, mode, *t_needle, field);
             else
-                MCInterfaceExecUnmarkFind(ctxt, mode, *t_needle, field);
+                OXTInterfaceExecUnmarkFind(ctxt, mode, *t_needle, field);
         }
         
         ctxt . IgnoreLastError();
     }
 }
 
-MCPut::~MCPut()
+OXTPut::~OXTPut()
 {
 	delete source;
 	delete dest;
@@ -717,7 +717,7 @@ MCPut::~MCPut()
 // put <expr> ( into | after | before ) message [ box ]
 // put <expr> ( into | after | before ) <chunk>
 //
-Parse_stat MCPut::parse(MCScriptPoint &sp)
+Parse_stat OXTPut::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -854,7 +854,7 @@ Parse_stat MCPut::parse(MCScriptPoint &sp)
 		sp.skip_token(SP_SHOW, TT_UNDEFINED, SO_MESSAGE); // "box"
 		return PS_NORMAL;
 	}
-	dest = new (nothrow) MCChunk(True);
+	dest = new (nothrow) OXTChunk(True);
 	if (dest->parse(sp, False) != PS_NORMAL)
 	{
 		sp.adderror(PE_PUT_BADCHUNK);
@@ -864,17 +864,17 @@ Parse_stat MCPut::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCPut::exec_ctxt(MCExecContext& ctxt)
+void OXTPut::exec_ctxt(OXTExecContext& ctxt)
 {
     
-    MCExecValue t_value;
+    OXTExecValue t_value;
     if (!ctxt . EvaluateExpression(source, EE_PUT_BADEXP, t_value))
         return;
 	
     if (dest != nil)
     {
-//        MCAutoValueRef t_valueref;
-//        MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeValueRef, &(&t_valueref));
+//        OXTAutoValueRef t_valueref;
+//        OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kOXTExecValueTypeValueRef, &(&t_valueref));
 //        dest -> set(ctxt, prep, *t_valueref, is_unicode);
         dest -> set(ctxt, prep, t_value, is_unicode);
 	}
@@ -883,10 +883,10 @@ void MCPut::exec_ctxt(MCExecContext& ctxt)
         if (ctxt . HasError())
             return;
         
-		MCAutoValueRef t_val;
+		OXTAutoValueRef t_val;
 		if (is_unicode && (prep == PT_UNDEFINED || prep == PT_CONTENT || prep == PT_MARKUP))
         {
-            MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeDataRef, &(&t_val));
+            OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kOXTExecValueTypeDataRef, &(&t_val));
 			if (ctxt . HasError())
 			{
                 ctxt . LegacyThrow(EE_CHUNK_CANTSETDEST);
@@ -895,7 +895,7 @@ void MCPut::exec_ctxt(MCExecContext& ctxt)
         }
 		else
         {
-            MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeStringRef, &(&t_val));
+            OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kOXTExecValueTypeStringRef, &(&t_val));
             if (ctxt . HasError())
 			{
                 ctxt . LegacyThrow(EE_CHUNK_CANTSETDEST);
@@ -904,82 +904,82 @@ void MCPut::exec_ctxt(MCExecContext& ctxt)
         }
 		
 		// Defined for convenience
-		MCStringRef t_string = (MCStringRef)*t_val;
-		MCDataRef t_data = (MCDataRef)*t_val;
+		OXTStringRef t_string = (OXTStringRef)*t_val;
+		OXTDataRef t_data = (OXTDataRef)*t_val;
 		
 		if (prep == PT_COOKIE)
 		{
-            MCAutoStringRef t_name;
-            if (!ctxt . EvalOptionalExprAsStringRef(name, kMCEmptyString, EE_PUT_CANTSETINTO, &t_name))
+            OXTAutoStringRef t_name;
+            if (!ctxt . EvalOptionalExprAsStringRef(name, kOXTEmptyString, EE_PUT_CANTSETINTO, &t_name))
                 return;
 						
 			uinteger_t t_expires;
             if (!ctxt . EvalOptionalExprAsUInt(expires, 0, EE_PUT_CANTSETINTO, t_expires))
                 return;
 						
-			MCAutoStringRef t_path;            
-			if (!ctxt . EvalOptionalExprAsStringRef(path, kMCEmptyString, EE_PUT_CANTSETINTO, &t_path))
+			OXTAutoStringRef t_path;            
+			if (!ctxt . EvalOptionalExprAsStringRef(path, kOXTEmptyString, EE_PUT_CANTSETINTO, &t_path))
                 return;			
 			
-			MCAutoStringRef t_domain;
-			if (!ctxt . EvalOptionalExprAsStringRef(domain, kMCEmptyString, EE_PUT_CANTSETINTO, &t_domain))
+			OXTAutoStringRef t_domain;
+			if (!ctxt . EvalOptionalExprAsStringRef(domain, kOXTEmptyString, EE_PUT_CANTSETINTO, &t_domain))
                 return;
 			
-			MCServerExecPutCookie(ctxt, *t_name, t_string, t_expires, *t_path, *t_domain, is_secure, is_httponly);
+			OXTServerExecPutCookie(ctxt, *t_name, t_string, t_expires, *t_path, *t_domain, is_secure, is_httponly);
 		}
 		else if (prep == PT_UNDEFINED)
 		{
 			if (is_unicode)
-				MCEngineExecPutOutputUnicode(ctxt, t_data);
+				OXTEngineExecPutOutputUnicode(ctxt, t_data);
 			else
-				MCEngineExecPutOutput(ctxt, t_string);
+				OXTEngineExecPutOutput(ctxt, t_string);
 		}
 		else if (prep == PT_INTO || prep == PT_AFTER || prep == PT_BEFORE)
-			MCDebuggingExecPutIntoMessage(ctxt, t_string, prep);
+			OXTDebuggingExecPutIntoMessage(ctxt, t_string, prep);
 		else if (prep == PT_HEADER || prep == PT_NEW_HEADER)
-			MCServerExecPutHeader(ctxt, t_string, prep == PT_NEW_HEADER);
+			OXTServerExecPutHeader(ctxt, t_string, prep == PT_NEW_HEADER);
 		else if (prep == PT_CONTENT)
 		{
 			if (is_unicode)
-				MCServerExecPutContentUnicode(ctxt, t_data);
+				OXTServerExecPutContentUnicode(ctxt, t_data);
 			else
-				MCServerExecPutContent(ctxt, t_string);
+				OXTServerExecPutContent(ctxt, t_string);
 		}
 		else if (prep == PT_MARKUP)
 		{
 			if (is_unicode)
-				MCServerExecPutMarkupUnicode(ctxt, t_data);
+				OXTServerExecPutMarkupUnicode(ctxt, t_data);
 			else
-				MCServerExecPutMarkup(ctxt, t_string);
+				OXTServerExecPutMarkup(ctxt, t_string);
 		}
 		else if (prep == PT_BINARY)
-            MCServerExecPutBinaryOutput(ctxt, t_data);
+            OXTServerExecPutBinaryOutput(ctxt, t_data);
 	}
 }
 
-MCQuit::~MCQuit()
+OXTQuit::~OXTQuit()
 {
 	delete retcode;
 }
 
-Parse_stat MCQuit::parse(MCScriptPoint &sp)
+Parse_stat OXTQuit::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
-	MCErrorsLocked t_locked;
+	OXTErrorsLocked t_locked;
 	sp.parseexp(False, True, &retcode);
 	return PS_NORMAL;
 }
 
-void MCQuit::exec_ctxt(MCExecContext& ctxt)
+void OXTQuit::exec_ctxt(OXTExecContext& ctxt)
 {
     integer_t t_retcode;
     if (!ctxt . EvalOptionalExprAsInt(retcode, 0, EE_UNDEFINED, t_retcode))
         return;
     
-    MCEngineExecQuit(ctxt, t_retcode);
+    OXTEngineExecQuit(ctxt, t_retcode);
 }
 
-Parse_stat MCReset::parse(MCScriptPoint &sp)
+Parse_stat OXTReset::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -1000,34 +1000,34 @@ Parse_stat MCReset::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCReset::exec_ctxt(MCExecContext& ctxt)
+void OXTReset::exec_ctxt(OXTExecContext& ctxt)
 {
     switch (which)
 	{
 		case RT_CURSORS:
-			MCInterfaceExecResetCursors(ctxt);
+			OXTInterfaceExecResetCursors(ctxt);
 			break;
 		case RT_PAINT:
-			MCGraphicsExecResetPaint(ctxt);
+			OXTGraphicsExecResetPaint(ctxt);
 			break;
 		case RT_PRINTING:
-			MCPrintingExecResetPrinting(ctxt);
+			OXTPrintingExecResetPrinting(ctxt);
 			break;
 		default:
-			MCInterfaceExecResetTemplate(ctxt, which);
+			OXTInterfaceExecResetTemplate(ctxt, which);
 		break;
 	}
 
 	return;
 }
 
-MCReturn::~MCReturn()
+OXTReturn::~OXTReturn()
 {
 	delete source;
 	delete extra_source;
 }
 
-Parse_stat MCReturn::parse(MCScriptPoint &sp)
+Parse_stat OXTReturn::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
     
@@ -1078,36 +1078,36 @@ Parse_stat MCReturn::parse(MCScriptPoint &sp)
 
 // MW-2007-07-03: [[ Bug 4570 ]] - Using the return command now causes a
 //   RETURN_HANDLER status rather than EXIT_HANDLER. This is used to not
-//   clear the result in this case. (see MCHandler::exec).
-void MCReturn::exec_ctxt(MCExecContext &ctxt)
+//   clear the result in this case. (see OXTHandler::exec).
+void OXTReturn::exec_ctxt(OXTExecContext &ctxt)
 {
     // OXT-Beyond: the compile step's call protocol (OXT_FAST_PATHS). A plain
     //   "return" of a number keeps the number as it is, where it was made
-    //   into a number value (MCNumberCreateWithReal) to be put into the
+    //   into a number value (OXTNumberCreateWithReal) to be put into the
     //   result. The result is a variable, and a variable that holds a number
     //   makes the same number value of it, with the same function, whenever
-    //   a value is asked of it (MCVariable::getvalueref), so whoever reads
+    //   a value is asked of it (OXTVariable::getvalueref), so whoever reads
     //   the result, as text or as a number, gets what it got. Anything else,
     //   and every other form of return, goes the way it went.
-    if (MCfastpaths && kind == kReturn)
+    if (OXTfastpaths && kind == kReturn)
     {
-        MCExecValue t_value;
+        OXTExecValue t_value;
         if (!ctxt . EvaluateExpression(source, EE_RETURN_BADEXP, t_value))
             return;
 
-        if (t_value . type == kMCExecValueTypeDouble)
+        if (t_value . type == kOXTExecValueTypeDouble)
             ctxt . SetTheResultToNumber(t_value . double_value);
         else
         {
             // As EvalExprAsValueRef converts what the expression gave
-            MCAutoValueRef t_value_ref;
-            MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeValueRef, &(&t_value_ref));
+            OXTAutoValueRef t_value_ref;
+            OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kOXTExecValueTypeValueRef, &(&t_value_ref));
             if (ctxt . HasError())
             {
                 ctxt . LegacyThrow(EE_RETURN_BADEXP);
                 return;
             }
-            MCEngineExecReturn(ctxt, *t_value_ref);
+            OXTEngineExecReturn(ctxt, *t_value_ref);
         }
 
         if (!ctxt . HasError())
@@ -1115,53 +1115,53 @@ void MCReturn::exec_ctxt(MCExecContext &ctxt)
         return;
     }
 
-	MCAutoValueRef t_result;
+	OXTAutoValueRef t_result;
 
     if (!ctxt . EvalExprAsValueRef(source, EE_RETURN_BADEXP, &t_result))
         return;
 	
     if (kind == kReturn)
     {
-        MCEngineExecReturn(ctxt, *t_result);
+        OXTEngineExecReturn(ctxt, *t_result);
     }
     else if (kind == kReturnValue)
     {
-        MCEngineExecReturnValue(ctxt, *t_result);
+        OXTEngineExecReturnValue(ctxt, *t_result);
     }
     else if (kind == kReturnError)
     {
-        MCEngineExecReturnError(ctxt, *t_result);
+        OXTEngineExecReturnError(ctxt, *t_result);
     }
     else if (kind == kReturnWithUrlResult)
     {
-        MCAutoValueRef t_extra_result;
+        OXTAutoValueRef t_extra_result;
         if (!ctxt . EvalExprAsValueRef(extra_source, EE_RETURN_BADEXP, &t_extra_result))
             return;
         
-        MCNetworkExecReturnValueAndUrlResult(ctxt, *t_result, *t_extra_result);
+        OXTNetworkExecReturnValueAndUrlResult(ctxt, *t_result, *t_extra_result);
     }
 
 	if (!ctxt . HasError())
         ctxt . SetIsReturnHandler();
 }
 
-uint4 MCReturn::linecount()
+uint4 OXTReturn::linecount()
 {
 	return 0;
 }
 
-Parse_stat MCScriptError::parse(MCScriptPoint &sp)
+Parse_stat OXTScriptError::parse(OXTScriptPoint &sp)
 {
 	return PS_ERROR; // catch on/function/getprop/setprop
 }
 
-MCSet::~MCSet()
+OXTSet::~OXTSet()
 {
 	delete target;
 	delete value;
 }
 
-Parse_stat MCSet::parse(MCScriptPoint &sp)
+Parse_stat OXTSet::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	if (sp.skip_token(SP_FACTOR, TT_THE) == PS_ERROR)
@@ -1169,7 +1169,7 @@ Parse_stat MCSet::parse(MCScriptPoint &sp)
 		sp.adderror(PE_SET_NOTHE);
 		return PS_ERROR;
 	}
-	target = new (nothrow) MCProperty;
+	target = new (nothrow) OXTProperty;
 	if (target->parse(sp, True) != PS_NORMAL)
 	{
 		sp.adderror(PE_SET_NOPROP);
@@ -1188,23 +1188,23 @@ Parse_stat MCSet::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCSet::exec_ctxt(MCExecContext& ctxt)
+void OXTSet::exec_ctxt(OXTExecContext& ctxt)
 {
-    MCAutoValueRef t_value;
+    OXTAutoValueRef t_value;
     if (!ctxt . EvalExprAsValueRef(value, EE_SET_BADEXP, &t_value))
         return;
     
     ctxt . SetTheResultToEmpty();
-    MCEngineExecSet(ctxt, target, *t_value);
+    OXTEngineExecSet(ctxt, target, *t_value);
 }
 
-MCSort::~MCSort()
+OXTSort::~OXTSort()
 {
 	delete of;
 	delete by;
 }
 
-Parse_stat MCSort::parse(MCScriptPoint &sp)
+Parse_stat OXTSort::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -1228,7 +1228,7 @@ Parse_stat MCSort::parse(MCScriptPoint &sp)
 			switch (te->which)
 			{
 			case ST_OF:
-				of = new (nothrow) MCChunk(True);
+				of = new (nothrow) OXTChunk(True);
 				if (of->parse(sp, False) != PS_NORMAL)
 				{
 					sp.adderror(PE_SORT_BADTARGET);
@@ -1280,7 +1280,7 @@ Parse_stat MCSort::parse(MCScriptPoint &sp)
 			sp.backup();
 			if (of == NULL)
 			{
-				of = new (nothrow) MCChunk(True);
+				of = new (nothrow) OXTChunk(True);
 				if (of->parse(sp, False) != PS_NORMAL)
 				{
 					sp.adderror(PE_SORT_BADTARGET);
@@ -1294,11 +1294,11 @@ Parse_stat MCSort::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCSort::exec_ctxt(MCExecContext& ctxt)
+void OXTSort::exec_ctxt(OXTExecContext& ctxt)
 {
     
-    MCObjectPtr t_object;
-    MCAutoStringRef t_target;
+    OXTObjectPtr t_object;
+    OXTAutoStringRef t_target;
     
     // SN-2014-03-21: [[ Bug 11953 ]] sort card does not work
     t_object . object = nil;
@@ -1307,7 +1307,7 @@ void MCSort::exec_ctxt(MCExecContext& ctxt)
 	if (of != NULL)
 	{
 		{
-			MCErrorsLocked t_locked;
+			OXTErrorsLocked t_locked;
 			of->getoptionalobj(ctxt, t_object, False);
 		}
 		if (t_object . object == nil || t_object . object->gettype() == CT_BUTTON)
@@ -1321,7 +1321,7 @@ void MCSort::exec_ctxt(MCExecContext& ctxt)
     // SN-2015-04-01: [[ Bug 14885 ]] Make sure that the default stack is used
     //  if none is specified.
     else
-        t_object . object = MCDefaultStackGet();
+        t_object . object = OXTDefaultStackGet();
     
 	if (chunktype == CT_CARD || chunktype == CT_MARKED)
     {
@@ -1332,22 +1332,22 @@ void MCSort::exec_ctxt(MCExecContext& ctxt)
 			return;
 		}
         
-        MCInterfaceExecSortCardsOfStack(ctxt, (MCStack *)t_object . object, direction == ST_ASCENDING, format, by, chunktype == CT_MARKED);
+        OXTInterfaceExecSortCardsOfStack(ctxt, (OXTStack *)t_object . object, direction == ST_ASCENDING, format, by, chunktype == CT_MARKED);
     }
 	else if (t_object . object == nil || t_object . object->gettype() == CT_BUTTON)
 	{
-        MCStringRef t_sorted_target;
+        OXTStringRef t_sorted_target;
 
         if (*t_target == nil)
-            t_sorted_target = MCValueRetain(kMCEmptyString);
+            t_sorted_target = OXTValueRetain(kOXTEmptyString);
         else
-            t_sorted_target = MCValueRetain(*t_target);
+            t_sorted_target = OXTValueRetain(*t_target);
 
-        MCStringsExecSortContainer(ctxt, t_sorted_target, chunktype, direction == ST_ASCENDING, format, by);
+        OXTStringsExecSortContainer(ctxt, t_sorted_target, chunktype, direction == ST_ASCENDING, format, by);
         if (!ctxt . HasError())
             of -> set(ctxt, PT_INTO, t_sorted_target);
 
-        MCValueRelease(t_sorted_target);
+        OXTValueRelease(t_sorted_target);
 	}
 	else
 	{
@@ -1356,16 +1356,16 @@ void MCSort::exec_ctxt(MCExecContext& ctxt)
             ctxt . LegacyThrow(EE_SORT_CANTSORT);
 			return;
 		}
-		MCInterfaceExecSortField(ctxt, t_object, chunktype, direction == ST_ASCENDING, format, by);
+		OXTInterfaceExecSortField(ctxt, t_object, chunktype, direction == ST_ASCENDING, format, by);
 	}
 }
 
-MCWait::~MCWait()
+OXTWait::~OXTWait()
 {
 	delete duration;
 }
 
-Parse_stat MCWait::parse(MCScriptPoint &sp)
+Parse_stat OXTWait::parse(OXTScriptPoint &sp)
 {
 	Symbol_type type;
 	const LT *te;
@@ -1415,10 +1415,10 @@ Parse_stat MCWait::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCWait::exec_ctxt(MCExecContext& ctxt)
+void OXTWait::exec_ctxt(OXTExecContext& ctxt)
 {
     if (duration == NULL)
-		MCEngineExecWaitFor(ctxt, kMCMaxWait, F_UNDEFINED, messages == True);
+		OXTEngineExecWaitFor(ctxt, kOXTMaxWait, F_UNDEFINED, messages == True);
 
     else
 	{
@@ -1430,14 +1430,14 @@ void MCWait::exec_ctxt(MCExecContext& ctxt)
                 if (!ctxt . EvalExprAsDouble(duration, EE_WAIT_BADEXP, t_delay))
                     return;
                 
-                MCEngineExecWaitFor(ctxt, t_delay, units, messages == True);
+                OXTEngineExecWaitFor(ctxt, t_delay, units, messages == True);
                 break;
             }
             case RF_UNTIL:
-                MCEngineExecWaitUntil(ctxt, duration, messages == True);
+                OXTEngineExecWaitUntil(ctxt, duration, messages == True);
                 break;
             case RF_WHILE:
-                MCEngineExecWaitWhile(ctxt, duration, messages == True);
+                OXTEngineExecWaitWhile(ctxt, duration, messages == True);
                 break;
             default:
                 return;
@@ -1445,12 +1445,12 @@ void MCWait::exec_ctxt(MCExecContext& ctxt)
 	}
 }
 
-MCInclude::~MCInclude(void)
+OXTInclude::~OXTInclude(void)
 {
 	delete filename;
 }
 
-Parse_stat MCInclude::parse(MCScriptPoint& sp)
+Parse_stat OXTInclude::parse(OXTScriptPoint& sp)
 {
 	initpoint(sp);
 	
@@ -1463,41 +1463,41 @@ Parse_stat MCInclude::parse(MCScriptPoint& sp)
 	return PS_NORMAL;
 }
 
-void MCInclude::exec_ctxt(MCExecContext& ctxt)
+void OXTInclude::exec_ctxt(OXTExecContext& ctxt)
 {	
-    MCAutoStringRef t_filename;
+    OXTAutoStringRef t_filename;
     if (!ctxt . EvalExprAsStringRef(filename, EE_INCLUDE_BADFILENAME, &t_filename))
         return;
     
-    MCServerExecInclude(ctxt, *t_filename, is_require);
+    OXTServerExecInclude(ctxt, *t_filename, is_require);
 }
 
-MCEcho::~MCEcho(void)
+OXTEcho::~OXTEcho(void)
 {
 	if (data != nil)
-		MCValueRelease(data);
+		OXTValueRelease(data);
 }
 
-Parse_stat MCEcho::parse(MCScriptPoint& sp)
+Parse_stat OXTEcho::parse(OXTScriptPoint& sp)
 {
 	initpoint(sp);
-	data = MCValueRetain(sp . gettoken_stringref());
+	data = OXTValueRetain(sp . gettoken_stringref());
 	return PS_NORMAL;
 }
 
-void MCEcho::exec_ctxt(MCExecContext& ctxt)
+void OXTEcho::exec_ctxt(OXTExecContext& ctxt)
 {
-	MCServerExecEcho(ctxt, data);
+	OXTServerExecEcho(ctxt, data);
 	return;
 }
 
-MCResolveImage::~MCResolveImage(void)
+OXTResolveImage::~OXTResolveImage(void)
 {
     delete m_relative_object;
     delete m_id_or_name;
 }
 
-Parse_stat MCResolveImage::parse(MCScriptPoint &p_sp)
+Parse_stat OXTResolveImage::parse(OXTScriptPoint &p_sp)
 {
     Parse_stat t_stat;
     t_stat = PS_NORMAL;
@@ -1528,7 +1528,7 @@ Parse_stat MCResolveImage::parse(MCScriptPoint &p_sp)
     // Parse the target object clause
     if (t_stat == PS_NORMAL)
     {
-        m_relative_object = new (nothrow) MCChunk(false);
+        m_relative_object = new (nothrow) OXTChunk(false);
         t_stat = m_relative_object -> parse(p_sp, False);
     }
     else
@@ -1539,11 +1539,11 @@ Parse_stat MCResolveImage::parse(MCScriptPoint &p_sp)
     return t_stat;
 }
 
-void MCResolveImage::exec_ctxt(MCExecContext &ctxt)
+void OXTResolveImage::exec_ctxt(OXTExecContext &ctxt)
 {
     
     uint4 t_part_id;
-    MCObject *t_relative_object;
+    OXTObject *t_relative_object;
 
 
     if (!m_relative_object -> getobj(ctxt, t_relative_object, t_part_id, True))
@@ -1552,7 +1552,7 @@ void MCResolveImage::exec_ctxt(MCExecContext &ctxt)
             return;
     }
 
-    MCObjectHandle t_there(t_relative_object);
+    OXTObjectHandle t_there(t_relative_object);
     if (m_is_id)
     {
         uinteger_t t_id;
@@ -1560,17 +1560,17 @@ void MCResolveImage::exec_ctxt(MCExecContext &ctxt)
             !ctxt . EnsureObjectIsThere(t_there, EE_CHUNK_CANTFINDOBJECT))
         return;
 
-        MCInterfaceExecResolveImageById(ctxt, t_relative_object, t_id);
+        OXTInterfaceExecResolveImageById(ctxt, t_relative_object, t_id);
     }
     else
     {
-        MCAutoStringRef t_name;
+        OXTAutoStringRef t_name;
 
         if (!ctxt . EvalExprAsStringRef(m_id_or_name, EE_RESOLVE_IMG_BADEXP, &t_name) ||
             !ctxt . EnsureObjectIsThere(t_there, EE_CHUNK_CANTFINDOBJECT))
         return;
 
-        MCInterfaceExecResolveImageByName(ctxt, t_relative_object, *t_name);
+        OXTInterfaceExecResolveImageByName(ctxt, t_relative_object, *t_name);
     }
 }
 
@@ -1579,7 +1579,7 @@ void MCResolveImage::exec_ctxt(MCExecContext &ctxt)
 //  MW-2013-11-14: [[ AssertCmd ]] Implementation of 'assert' command.
 //
 
-MCAssertCmd::~MCAssertCmd(void)
+OXTAssertCmd::~OXTAssertCmd(void)
 {
 	delete m_expr;
 }
@@ -1589,12 +1589,12 @@ MCAssertCmd::~MCAssertCmd(void)
 // assert false <expr>
 // assert success <expr>
 // assert failure <expr>
-Parse_stat MCAssertCmd::parse(MCScriptPoint& sp)
+Parse_stat OXTAssertCmd::parse(OXTScriptPoint& sp)
 {
 	initpoint(sp);
 	
 	// See if there is a type token
-	MCScriptPoint temp_sp(sp);
+	OXTScriptPoint temp_sp(sp);
 	if (sp . skip_token(SP_SUGAR, TT_UNDEFINED, SG_TRUE) == PS_NORMAL)
 		m_type = ASSERT_TYPE_TRUE;
 	else if (sp . skip_token(SP_SUGAR, TT_UNDEFINED, SG_FALSE) == PS_NORMAL)
@@ -1614,7 +1614,7 @@ Parse_stat MCAssertCmd::parse(MCScriptPoint& sp)
 	// expression (ASSERT_TYPE_NONE).
 	if (m_type != ASSERT_TYPE_NONE)
 	{
-		MCperror -> clear();
+		OXTperror -> clear();
 		sp = temp_sp;
 	}
 	
@@ -1633,7 +1633,7 @@ Parse_stat MCAssertCmd::parse(MCScriptPoint& sp)
 	return PS_NORMAL;
 }
 
-void MCAssertCmd::exec_ctxt(MCExecContext& ctxt)
+void OXTAssertCmd::exec_ctxt(OXTExecContext& ctxt)
 {
     
 	bool t_success, t_result;
@@ -1642,17 +1642,17 @@ void MCAssertCmd::exec_ctxt(MCExecContext& ctxt)
     if (!t_success)
         ctxt . IgnoreLastError();
     
-    MCDebuggingExecAssert(ctxt, m_type, t_success, t_result);
+    OXTDebuggingExecAssert(ctxt, m_type, t_success, t_result);
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 }
 
-MCMacSetIconCmd::~MCMacSetIconCmd()
+OXTMacSetIconCmd::~OXTMacSetIconCmd()
 {
 	delete m_icon_path;
 	delete m_file_path;
 }
 
-Parse_stat MCMacSetIconCmd::parse(MCScriptPoint &sp)
+Parse_stat OXTMacSetIconCmd::parse(OXTScriptPoint &sp)
 {
 	initpoint(sp);
 	
@@ -1691,19 +1691,19 @@ Parse_stat MCMacSetIconCmd::parse(MCScriptPoint &sp)
 	return PS_NORMAL;
 }
 
-void MCMacSetIconCmd::exec_ctxt(MCExecContext &ctxt)
+void OXTMacSetIconCmd::exec_ctxt(OXTExecContext &ctxt)
 {
-	MCAutoStringRef t_icon_path;
+	OXTAutoStringRef t_icon_path;
 	if (!ctxt . EvalExprAsStringRef(m_icon_path, EE_MACSETICON_BADPARAM, &t_icon_path))
 		return;
 	
-	MCAutoStringRef t_file_path;
+	OXTAutoStringRef t_file_path;
 	if (!ctxt . EvalExprAsStringRef(m_file_path, EE_MACSETICON_BADPARAM, &t_file_path))
 		return;
 	
-	MCStringRef t_result;
-	MCFilesEvalMacSetIcon(ctxt, *t_icon_path, *t_file_path, t_result);
-	MCValueRelease(t_result);
+	OXTStringRef t_result;
+	OXTFilesEvalMacSetIcon(ctxt, *t_icon_path, *t_file_path, t_result);
+	OXTValueRelease(t_result);
 }
 #else /* OXT-TOM: Windows */
 }

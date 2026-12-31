@@ -27,18 +27,18 @@
 // Implemented in em-clipboard.js: gives the browser's clipboard the
 // text, HTML and PNG image of the system clipboard (each nil if it has
 // none)
-extern "C" void MCEmscriptenClipboardSetSystem(const byte_t *p_text, size_t p_text_length,
+extern "C" void OXTEmscriptenClipboardSetSystem(const byte_t *p_text, size_t p_text_length,
                                                const byte_t *p_html, size_t p_html_length,
                                                const byte_t *p_png, size_t p_png_length);
 
 
 // The system clipboard, which em-clipboard.js fills with what the user
 // pastes
-static MCEmscriptenRawClipboard *s_system_clipboard = nil;
+static OXTEmscriptenRawClipboard *s_system_clipboard = nil;
 
 // The types of the representations, as MIME types. The clipboard keeps
 // text as UTF-8 only.
-static const char * const s_formats[kMCRawClipboardKnownTypeLast+1] =
+static const char * const s_formats[kOXTRawClipboardKnownTypeLast+1] =
 {
     "text/plain;charset=utf-8",     // UTF-8 text
     NULL,                           // UTF-16 text
@@ -68,29 +68,29 @@ static const char * const s_formats[kMCRawClipboardKnownTypeLast+1] =
 };
 
 
-MCRawClipboard* MCRawClipboard::CreateSystemClipboard()
+OXTRawClipboard* OXTRawClipboard::CreateSystemClipboard()
 {
-    MCEmscriptenRawClipboard *t_clipboard = new (nothrow) MCEmscriptenRawClipboard(true);
+    OXTEmscriptenRawClipboard *t_clipboard = new (nothrow) OXTEmscriptenRawClipboard(true);
     if (s_system_clipboard == nil)
         s_system_clipboard = t_clipboard;
     return t_clipboard;
 }
 
-MCRawClipboard* MCRawClipboard::CreateSystemSelectionClipboard()
+OXTRawClipboard* OXTRawClipboard::CreateSystemSelectionClipboard()
 {
-    return new (nothrow) MCEmscriptenRawClipboard(false);
+    return new (nothrow) OXTEmscriptenRawClipboard(false);
 }
 
-MCRawClipboard* MCRawClipboard::CreateSystemDragboard()
+OXTRawClipboard* OXTRawClipboard::CreateSystemDragboard()
 {
-    return new (nothrow) MCEmscriptenRawClipboard(false);
+    return new (nothrow) OXTEmscriptenRawClipboard(false);
 }
 
 
 ////////////////////////////////////////////////////////////////////////////////
 
 
-MCEmscriptenRawClipboard::MCEmscriptenRawClipboard(bool p_system) :
+OXTEmscriptenRawClipboard::OXTEmscriptenRawClipboard(bool p_system) :
   m_item(NULL),
   m_system(p_system),
   m_dirty(false),
@@ -98,7 +98,7 @@ MCEmscriptenRawClipboard::MCEmscriptenRawClipboard(bool p_system) :
 {
 }
 
-MCEmscriptenRawClipboard::~MCEmscriptenRawClipboard()
+OXTEmscriptenRawClipboard::~OXTEmscriptenRawClipboard()
 {
     if (s_system_clipboard == this)
         s_system_clipboard = nil;
@@ -106,12 +106,12 @@ MCEmscriptenRawClipboard::~MCEmscriptenRawClipboard()
         m_item->Release();
 }
 
-uindex_t MCEmscriptenRawClipboard::GetItemCount() const
+uindex_t OXTEmscriptenRawClipboard::GetItemCount() const
 {
     return m_item == NULL ? 0 : 1;
 }
 
-const MCEmscriptenRawClipboardItem* MCEmscriptenRawClipboard::GetItemAtIndex(uindex_t p_index) const
+const OXTEmscriptenRawClipboardItem* OXTEmscriptenRawClipboard::GetItemAtIndex(uindex_t p_index) const
 {
     if (p_index > 0 || m_item == NULL)
         return NULL;
@@ -119,7 +119,7 @@ const MCEmscriptenRawClipboardItem* MCEmscriptenRawClipboard::GetItemAtIndex(uin
     return m_item;
 }
 
-MCEmscriptenRawClipboardItem* MCEmscriptenRawClipboard::GetItemAtIndex(uindex_t p_index)
+OXTEmscriptenRawClipboardItem* OXTEmscriptenRawClipboard::GetItemAtIndex(uindex_t p_index)
 {
     if (p_index > 0 || m_item == NULL)
         return NULL;
@@ -127,7 +127,7 @@ MCEmscriptenRawClipboardItem* MCEmscriptenRawClipboard::GetItemAtIndex(uindex_t 
     return m_item;
 }
 
-void MCEmscriptenRawClipboard::Clear()
+void OXTEmscriptenRawClipboard::Clear()
 {
     m_dirty = true;
     m_external_data = false;
@@ -136,31 +136,31 @@ void MCEmscriptenRawClipboard::Clear()
     m_item = NULL;
 }
 
-bool MCEmscriptenRawClipboard::IsOwned() const
+bool OXTEmscriptenRawClipboard::IsOwned() const
 {
     // The data is the engine's unless the user pasted it in
     return !m_external_data;
 }
 
-bool MCEmscriptenRawClipboard::IsExternalData() const
+bool OXTEmscriptenRawClipboard::IsExternalData() const
 {
     return m_external_data;
 }
 
-MCEmscriptenRawClipboardItem* MCEmscriptenRawClipboard::CreateNewItem()
+OXTEmscriptenRawClipboardItem* OXTEmscriptenRawClipboard::CreateNewItem()
 {
     // The clipboard holds one item
     if (m_item != NULL)
         return NULL;
 
-    m_item = new (nothrow) MCEmscriptenRawClipboardItem(this);
+    m_item = new (nothrow) OXTEmscriptenRawClipboardItem(this);
     if (m_item == NULL)
         return NULL;
     m_item->Retain();
     return m_item;
 }
 
-bool MCEmscriptenRawClipboard::AddItem(MCRawClipboardItem* p_item)
+bool OXTEmscriptenRawClipboard::AddItem(OXTRawClipboardItem* p_item)
 {
     // The item was added when it was created
     if (m_item != p_item)
@@ -171,17 +171,17 @@ bool MCEmscriptenRawClipboard::AddItem(MCRawClipboardItem* p_item)
 }
 
 // Fetches the data of a representation of the item, or nil
-static MCDataRef MCEmscriptenClipboardCopyRep(const MCEmscriptenRawClipboardItem *p_item, const char *p_type)
+static OXTDataRef OXTEmscriptenClipboardCopyRep(const OXTEmscriptenRawClipboardItem *p_item, const char *p_type)
 {
     if (p_item == NULL || p_type == NULL)
         return nil;
-    const MCRawClipboardItemRep *t_rep = p_item->FetchRepresentationByType(MCSTR(p_type));
+    const OXTRawClipboardItemRep *t_rep = p_item->FetchRepresentationByType(OXTSTR(p_type));
     if (t_rep == NULL)
         return nil;
     return t_rep->CopyData();
 }
 
-bool MCEmscriptenRawClipboard::PushUpdates()
+bool OXTEmscriptenRawClipboard::PushUpdates()
 {
     if (!m_dirty)
         return true;
@@ -192,94 +192,94 @@ bool MCEmscriptenRawClipboard::PushUpdates()
     if (!m_system || m_external_data)
         return true;
 
-    MCAutoDataRef t_text, t_html, t_png;
-    t_text.Give(MCEmscriptenClipboardCopyRep(m_item, s_formats[kMCRawClipboardKnownTypeUTF8]));
-    t_html.Give(MCEmscriptenClipboardCopyRep(m_item, s_formats[kMCRawClipboardKnownTypeHTML]));
-    t_png.Give(MCEmscriptenClipboardCopyRep(m_item, s_formats[kMCRawClipboardKnownTypePNG]));
+    OXTAutoDataRef t_text, t_html, t_png;
+    t_text.Give(OXTEmscriptenClipboardCopyRep(m_item, s_formats[kOXTRawClipboardKnownTypeUTF8]));
+    t_html.Give(OXTEmscriptenClipboardCopyRep(m_item, s_formats[kOXTRawClipboardKnownTypeHTML]));
+    t_png.Give(OXTEmscriptenClipboardCopyRep(m_item, s_formats[kOXTRawClipboardKnownTypePNG]));
 
-    MCEmscriptenClipboardSetSystem(*t_text != nil ? MCDataGetBytePtr(*t_text) : nil,
-                                   *t_text != nil ? MCDataGetLength(*t_text) : 0,
-                                   *t_html != nil ? MCDataGetBytePtr(*t_html) : nil,
-                                   *t_html != nil ? MCDataGetLength(*t_html) : 0,
-                                   *t_png != nil ? MCDataGetBytePtr(*t_png) : nil,
-                                   *t_png != nil ? MCDataGetLength(*t_png) : 0);
+    OXTEmscriptenClipboardSetSystem(*t_text != nil ? OXTDataGetBytePtr(*t_text) : nil,
+                                   *t_text != nil ? OXTDataGetLength(*t_text) : 0,
+                                   *t_html != nil ? OXTDataGetBytePtr(*t_html) : nil,
+                                   *t_html != nil ? OXTDataGetLength(*t_html) : 0,
+                                   *t_png != nil ? OXTDataGetBytePtr(*t_png) : nil,
+                                   *t_png != nil ? OXTDataGetLength(*t_png) : 0);
     return true;
 }
 
-bool MCEmscriptenRawClipboard::PullUpdates()
+bool OXTEmscriptenRawClipboard::PullUpdates()
 {
     // What the user pastes is put on the clipboard when it is pasted
-    // (MCEmscriptenClipboardAddExternal), so there is nothing to fetch
+    // (OXTEmscriptenClipboardAddExternal), so there is nothing to fetch
     return true;
 }
 
-bool MCEmscriptenRawClipboard::FlushData()
+bool OXTEmscriptenRawClipboard::FlushData()
 {
     return true;
 }
 
-uindex_t MCEmscriptenRawClipboard::GetMaximumItemCount() const
+uindex_t OXTEmscriptenRawClipboard::GetMaximumItemCount() const
 {
     return 1;
 }
 
-MCStringRef MCEmscriptenRawClipboard::GetKnownTypeString(MCRawClipboardKnownType p_type) const
+OXTStringRef OXTEmscriptenRawClipboard::GetKnownTypeString(OXTRawClipboardKnownType p_type) const
 {
-    if (p_type > kMCRawClipboardKnownTypeLast || s_formats[p_type] == NULL)
+    if (p_type > kOXTRawClipboardKnownTypeLast || s_formats[p_type] == NULL)
         return NULL;
-    return MCSTR(s_formats[p_type]);
+    return OXTSTR(s_formats[p_type]);
 }
 
 // OXT-Beyond: a list of files is their paths in the engine's file
 // system, one a line, as UTF-8. It stays in the page: the files that the
 // user drops on a stack are copied into the engine's file system first
-// (MCEmscriptenHandleDrop(), em-dc.cpp), and the browser's clipboard
+// (OXTEmscriptenHandleDrop(), em-dc.cpp), and the browser's clipboard
 // only ever gets the paths as text.
-MCDataRef MCEmscriptenRawClipboard::EncodeFileListForTransfer(MCStringRef p_file_list) const
+OXTDataRef OXTEmscriptenRawClipboard::EncodeFileListForTransfer(OXTStringRef p_file_list) const
 {
-    MCDataRef t_data = nil;
-    if (!MCStringEncode(p_file_list, kMCStringEncodingUTF8, false, t_data))
+    OXTDataRef t_data = nil;
+    if (!OXTStringEncode(p_file_list, kOXTStringEncodingUTF8, false, t_data))
         return NULL;
     return t_data;
 }
 
-MCStringRef MCEmscriptenRawClipboard::DecodeTransferredFileList(MCDataRef p_data) const
+OXTStringRef OXTEmscriptenRawClipboard::DecodeTransferredFileList(OXTDataRef p_data) const
 {
-    MCStringRef t_list = nil;
-    if (!MCStringDecode(p_data, kMCStringEncodingUTF8, false, t_list))
+    OXTStringRef t_list = nil;
+    if (!OXTStringDecode(p_data, kOXTStringEncodingUTF8, false, t_list))
         return NULL;
     return t_list;
 }
 
 // HTML is UTF-8 throughout
-MCDataRef MCEmscriptenRawClipboard::EncodeHTMLFragmentForTransfer(MCDataRef p_html) const
+OXTDataRef OXTEmscriptenRawClipboard::EncodeHTMLFragmentForTransfer(OXTDataRef p_html) const
 {
-	return MCValueRetain(p_html);
+	return OXTValueRetain(p_html);
 }
 
-MCDataRef MCEmscriptenRawClipboard::DecodeTransferredHTML(MCDataRef p_html) const
+OXTDataRef OXTEmscriptenRawClipboard::DecodeTransferredHTML(OXTDataRef p_html) const
 {
-	return MCValueRetain(p_html);
+	return OXTValueRetain(p_html);
 }
 
-void MCEmscriptenRawClipboard::SetDirty()
+void OXTEmscriptenRawClipboard::SetDirty()
 {
     m_dirty = true;
 }
 
-void MCEmscriptenRawClipboard::BeginExternalData()
+void OXTEmscriptenRawClipboard::BeginExternalData()
 {
     Clear();
     m_dirty = false;
     m_external_data = true;
-    m_item = new (nothrow) MCEmscriptenRawClipboardItem(this);
+    m_item = new (nothrow) OXTEmscriptenRawClipboardItem(this);
     if (m_item != NULL)
         m_item->Retain();
 }
 
-bool MCEmscriptenRawClipboard::AddExternalData(MCRawClipboardKnownType p_type, MCDataRef p_bytes)
+bool OXTEmscriptenRawClipboard::AddExternalData(OXTRawClipboardKnownType p_type, OXTDataRef p_bytes)
 {
-    MCStringRef t_type = GetKnownTypeString(p_type);
+    OXTStringRef t_type = GetKnownTypeString(p_type);
     if (m_item == NULL || !m_external_data || t_type == NULL)
         return false;
 
@@ -294,31 +294,31 @@ bool MCEmscriptenRawClipboard::AddExternalData(MCRawClipboardKnownType p_type, M
 ////////////////////////////////////////////////////////////////////////////////
 
 
-MCEmscriptenRawClipboardItem::MCEmscriptenRawClipboardItem(MCEmscriptenRawClipboard* p_clipboard) :
+OXTEmscriptenRawClipboardItem::OXTEmscriptenRawClipboardItem(OXTEmscriptenRawClipboard* p_clipboard) :
   m_clipboard(p_clipboard),
   m_reps()
 {
 }
 
-MCEmscriptenRawClipboardItem::~MCEmscriptenRawClipboardItem()
+OXTEmscriptenRawClipboardItem::~OXTEmscriptenRawClipboardItem()
 {
     for (uindex_t i = 0; i < m_reps.Size(); i++)
         delete m_reps[i];
 }
 
-uindex_t MCEmscriptenRawClipboardItem::GetRepresentationCount() const
+uindex_t OXTEmscriptenRawClipboardItem::GetRepresentationCount() const
 {
     return m_reps.Size();
 }
 
-const MCEmscriptenRawClipboardItemRep* MCEmscriptenRawClipboardItem::FetchRepresentationAtIndex(uindex_t p_index) const
+const OXTEmscriptenRawClipboardItemRep* OXTEmscriptenRawClipboardItem::FetchRepresentationAtIndex(uindex_t p_index) const
 {
     if (p_index >= m_reps.Size())
         return NULL;
     return m_reps[p_index];
 }
 
-bool MCEmscriptenRawClipboardItem::AddRepresentation(MCStringRef p_type, MCDataRef p_bytes)
+bool OXTEmscriptenRawClipboardItem::AddRepresentation(OXTStringRef p_type, OXTDataRef p_bytes)
 {
     if (p_type == NULL || p_bytes == NULL)
         return false;
@@ -328,14 +328,14 @@ bool MCEmscriptenRawClipboardItem::AddRepresentation(MCStringRef p_type, MCDataR
     // Replace the representation of this type, if there is one
     for (uindex_t i = 0; i < m_reps.Size(); i++)
     {
-        if (MCStringIsEqualTo(*m_reps[i]->m_type, p_type, kMCStringOptionCompareExact))
+        if (OXTStringIsEqualTo(*m_reps[i]->m_type, p_type, kOXTStringOptionCompareExact))
         {
             m_reps[i]->m_bytes.Reset(p_bytes);
             return true;
         }
     }
 
-    MCEmscriptenRawClipboardItemRep *t_rep = new (nothrow) MCEmscriptenRawClipboardItemRep(p_type, p_bytes);
+    OXTEmscriptenRawClipboardItemRep *t_rep = new (nothrow) OXTEmscriptenRawClipboardItemRep(p_type, p_bytes);
     if (t_rep == NULL)
         return false;
 
@@ -349,7 +349,7 @@ bool MCEmscriptenRawClipboardItem::AddRepresentation(MCStringRef p_type, MCDataR
     return true;
 }
 
-bool MCEmscriptenRawClipboardItem::AddRepresentation(MCStringRef p_type, render_callback_t p_callback, void* p_context)
+bool OXTEmscriptenRawClipboardItem::AddRepresentation(OXTStringRef p_type, render_callback_t p_callback, void* p_context)
 {
     // Data is never rendered on demand
     return false;
@@ -359,24 +359,24 @@ bool MCEmscriptenRawClipboardItem::AddRepresentation(MCStringRef p_type, render_
 ////////////////////////////////////////////////////////////////////////////////
 
 
-MCEmscriptenRawClipboardItemRep::MCEmscriptenRawClipboardItemRep(MCStringRef p_type, MCDataRef p_bytes) :
+OXTEmscriptenRawClipboardItemRep::OXTEmscriptenRawClipboardItemRep(OXTStringRef p_type, OXTDataRef p_bytes) :
   m_type(p_type),
   m_bytes(p_bytes)
 {
 }
 
-MCEmscriptenRawClipboardItemRep::~MCEmscriptenRawClipboardItemRep()
+OXTEmscriptenRawClipboardItemRep::~OXTEmscriptenRawClipboardItemRep()
 {
 }
 
-MCStringRef MCEmscriptenRawClipboardItemRep::CopyTypeString() const
+OXTStringRef OXTEmscriptenRawClipboardItemRep::CopyTypeString() const
 {
-    return MCValueRetain(*m_type);
+    return OXTValueRetain(*m_type);
 }
 
-MCDataRef MCEmscriptenRawClipboardItemRep::CopyData() const
+OXTDataRef OXTEmscriptenRawClipboardItemRep::CopyData() const
 {
-    return MCValueRetain(*m_bytes);
+    return OXTValueRetain(*m_bytes);
 }
 
 
@@ -384,24 +384,24 @@ MCDataRef MCEmscriptenRawClipboardItemRep::CopyData() const
 
 // Called by em-clipboard.js when the user pastes into the page: the
 // system clipboard's data becomes what was pasted, one representation
-// at a time (p_type is a MCRawClipboardKnownType)
+// at a time (p_type is a OXTRawClipboardKnownType)
 
-extern "C" MC_DLLEXPORT_DEF
-void MCEmscriptenClipboardBeginExternal()
+extern "C" OXT_DLLEXPORT_DEF
+void OXTEmscriptenClipboardBeginExternal()
 {
     if (s_system_clipboard != nil)
         s_system_clipboard->BeginExternalData();
 }
 
-extern "C" MC_DLLEXPORT_DEF
-bool MCEmscriptenClipboardAddExternal(uint32_t p_type, const byte_t *p_bytes, uint32_t p_length)
+extern "C" OXT_DLLEXPORT_DEF
+bool OXTEmscriptenClipboardAddExternal(uint32_t p_type, const byte_t *p_bytes, uint32_t p_length)
 {
-    if (s_system_clipboard == nil || p_type > kMCRawClipboardKnownTypeLast)
+    if (s_system_clipboard == nil || p_type > kOXTRawClipboardKnownTypeLast)
         return false;
 
-    MCAutoDataRef t_data;
-    if (!MCDataCreateWithBytes(p_bytes, p_length, &t_data))
+    OXTAutoDataRef t_data;
+    if (!OXTDataCreateWithBytes(p_bytes, p_length, &t_data))
         return false;
 
-    return s_system_clipboard->AddExternalData(MCRawClipboardKnownType(p_type), *t_data);
+    return s_system_clipboard->AddExternalData(OXTRawClipboardKnownType(p_type), *t_data);
 }

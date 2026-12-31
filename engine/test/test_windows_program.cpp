@@ -39,16 +39,16 @@ namespace
 {
 
 // Starts "cmd.exe /C <command>"
-bool StartCommand(const wchar_t *p_command, MCWindowsProgram& r_program)
+bool StartCommand(const wchar_t *p_command, OXTWindowsProgram& r_program)
 {
 	std::wstring t_line = std::wstring(L"cmd.exe /C ") + p_command;
 	std::vector<wchar_t> t_changed(t_line.begin(), t_line.end());
 	t_changed.push_back(L'\0');
-	return MCWindowsStartProgram(t_changed.data(), true, r_program);
+	return OXTWindowsStartProgram(t_changed.data(), true, r_program);
 }
 
 // The exit code, or -1000 when it goes on for 10 seconds (it is ended then)
-int WaitFor(const MCWindowsProgram& p_program)
+int WaitFor(const OXTWindowsProgram& p_program)
 {
 	DWORD t_code = 0;
 	if (WaitForSingleObject(p_program.process.Get(), 10000) != WAIT_OBJECT_0)
@@ -61,7 +61,7 @@ int WaitFor(const MCWindowsProgram& p_program)
 }
 
 // Whether the reader has read all within the time
-bool IsDoneWithin(const MCWindowsOutputReader& p_reader, DWORD p_milliseconds)
+bool IsDoneWithin(const OXTWindowsOutputReader& p_reader, DWORD p_milliseconds)
 {
 	DWORD t_start = GetTickCount();
 	while (!p_reader.IsDone())
@@ -73,7 +73,7 @@ bool IsDoneWithin(const MCWindowsOutputReader& p_reader, DWORD p_milliseconds)
 	return true;
 }
 
-std::string BytesOf(MCWindowsOutputReader& p_reader)
+std::string BytesOf(OXTWindowsOutputReader& p_reader)
 {
 	return std::string(p_reader.GetOutput().GetBytes(), p_reader.GetOutput().GetLength());
 }
@@ -81,11 +81,11 @@ std::string BytesOf(MCWindowsOutputReader& p_reader)
 // What the command writes. Its exit code is in r_code.
 std::string OutputOf(const wchar_t *p_command, int& r_code)
 {
-	MCWindowsProgram t_program;
+	OXTWindowsProgram t_program;
 	r_code = -1;
 	EXPECT_TRUE(StartCommand(p_command, t_program));
 	t_program.input.Close();
-	MCWindowsOutputReader t_reader;
+	OXTWindowsOutputReader t_reader;
 	EXPECT_TRUE(t_reader.Start(t_program, nullptr));
 	EXPECT_TRUE(IsDoneWithin(t_reader, 20000));
 	t_reader.Stop();
@@ -109,7 +109,7 @@ TEST(windowsprogram, handleIsClosedAtTheEnd)
 	HANDLE t_event = CreateEventW(NULL, TRUE, FALSE, NULL);
 	DWORD t_flags;
 	{
-		MCWindowsHandle t_handle;
+		OXTWindowsHandle t_handle;
 		EXPECT_EQ(t_handle.Get(), HANDLE(NULL));
 		t_handle.Set(t_event);
 		EXPECT_EQ(t_handle.Get(), t_event);
@@ -124,7 +124,7 @@ TEST(windowsprogram, handleThatIsTaken)
 {
 	HANDLE t_event = CreateEventW(NULL, TRUE, FALSE, NULL);
 	{
-		MCWindowsHandle t_handle;
+		OXTWindowsHandle t_handle;
 		t_handle.Set(t_event);
 		EXPECT_EQ(t_handle.Take(), t_event);
 		EXPECT_EQ(t_handle.Get(), HANDLE(NULL));
@@ -168,9 +168,9 @@ TEST(windowsprogram, muchOutput)
 TEST(windowsprogram, programThatIsNotThere)
 {
 	wchar_t t_line[] = L"no-such-program-here.exe with arguments";
-	MCWindowsProgram t_program;
+	OXTWindowsProgram t_program;
 	SetLastError(0);
-	EXPECT_FALSE(MCWindowsStartProgram(t_line, true, t_program));
+	EXPECT_FALSE(OXTWindowsStartProgram(t_line, true, t_program));
 	EXPECT_EQ(GetLastError(), DWORD(ERROR_FILE_NOT_FOUND));
 	EXPECT_EQ(t_program.process.Get(), HANDLE(NULL));
 }
@@ -178,9 +178,9 @@ TEST(windowsprogram, programThatIsNotThere)
 TEST(windowsprogram, input)
 {
 	// (findstr gives each line that has an "o" in it)
-	MCWindowsProgram t_program;
+	OXTWindowsProgram t_program;
 	ASSERT_TRUE(StartCommand(L"findstr o", t_program));
-	MCWindowsOutputReader t_reader;
+	OXTWindowsOutputReader t_reader;
 	ASSERT_TRUE(t_reader.Start(t_program, nullptr));
 
 	DWORD t_written = 0;
@@ -201,7 +201,7 @@ TEST(windowsprogram, input)
 // started later had got the engine's end of that too.
 TEST(windowsprogram, pipesAreNotInherited)
 {
-	MCWindowsProgram t_first, t_second;
+	OXTWindowsProgram t_first, t_second;
 	ASSERT_TRUE(StartCommand(L"findstr o", t_first));
 	ASSERT_TRUE(StartCommand(L"findstr o", t_second));
 	t_first.input.Close();
@@ -215,10 +215,10 @@ TEST(windowsprogram, pipesAreNotInherited)
 // still. The command has ended all the same.
 TEST(windowsprogram, programThatRunsOn)
 {
-	MCWindowsProgram t_program;
+	OXTWindowsProgram t_program;
 	ASSERT_TRUE(StartCommand(L"start /B ping -n 5 127.0.0.1 >&2 & echo started& exit 3", t_program));
 	t_program.input.Close();
-	MCWindowsOutputReader t_reader;
+	OXTWindowsOutputReader t_reader;
 	DWORD t_start = GetTickCount();
 	ASSERT_TRUE(t_reader.Start(t_program, nullptr));
 	EXPECT_TRUE(IsDoneWithin(t_reader, 10000));
@@ -241,9 +241,9 @@ TEST(windowsprogram, lastOutput)
 
 TEST(windowsprogram, stop)
 {
-	MCWindowsProgram t_program;
+	OXTWindowsProgram t_program;
 	ASSERT_TRUE(StartCommand(L"echo first& findstr o", t_program));
-	MCWindowsOutputReader t_reader;
+	OXTWindowsOutputReader t_reader;
 	ASSERT_TRUE(t_reader.Start(t_program, nullptr));
 	EXPECT_FALSE(IsDoneWithin(t_reader, 500));
 
@@ -269,9 +269,9 @@ void Tell(void) { s_told++; }
 TEST(windowsprogram, tellsWhenDone)
 {
 	s_told = 0;
-	MCWindowsProgram t_program;
+	OXTWindowsProgram t_program;
 	ASSERT_TRUE(StartCommand(L"findstr o", t_program));
-	MCWindowsOutputReader t_reader;
+	OXTWindowsOutputReader t_reader;
 	ASSERT_TRUE(t_reader.Start(t_program, Tell));
 	EXPECT_FALSE(IsDoneWithin(t_reader, 200));
 	EXPECT_EQ(s_told, 0);
@@ -286,10 +286,10 @@ TEST(windowsprogram, tellsWhenDone)
 TEST(windowsprogram, readerThatGoesAway)
 {
 	s_told = 0;
-	MCWindowsProgram t_program;
+	OXTWindowsProgram t_program;
 	ASSERT_TRUE(StartCommand(L"findstr o", t_program));
 	{
-		MCWindowsOutputReader t_reader;
+		OXTWindowsOutputReader t_reader;
 		ASSERT_TRUE(t_reader.Start(t_program, Tell));
 		EXPECT_FALSE(IsDoneWithin(t_reader, 100));
 	}
@@ -309,8 +309,8 @@ TEST(windowsprogram, noHandleIsKept)
 		OutputOf(L"exit 0", t_code);
 
 		wchar_t t_line[] = L"no-such-program-here.exe";
-		MCWindowsProgram t_program;
-		EXPECT_FALSE(MCWindowsStartProgram(t_line, true, t_program));
+		OXTWindowsProgram t_program;
+		EXPECT_FALSE(OXTWindowsStartProgram(t_line, true, t_program));
 	}
 	// (Windows opens and closes some of its own now and then)
 	EXPECT_LT(CountHandles(), t_before + 10);

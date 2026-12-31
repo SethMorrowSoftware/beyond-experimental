@@ -24,7 +24,7 @@ is a literal where a script names it, and its value can be a number,
 text, true or false, or an array, where an old constant's was text. The
 compiled tier takes a number or non-empty text as an operand, true or
 false only where a condition is wanted, and leaves an expression with
-any other literal to the tree (MCExpressionCompiler::literal in
+any other literal to the tree (OXTExpressionCompiler::literal in
 engine/src/operator.cpp). Each function c1 to c19 names constants of
 every kind in one shape of expression; runConstants runs every shape
 over every pair of 22 values, then sets scripts whose constants cannot

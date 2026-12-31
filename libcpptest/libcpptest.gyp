@@ -35,7 +35,7 @@
 			[
 				'googletest/googletest/src/gtest-all.cc',
 				'src/gtest_main.cpp',
-				'src/MCTapListener.cpp',
+				'src/OXTTapListener.cpp',
 			],
 
 			'defines':

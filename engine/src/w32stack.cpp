@@ -66,14 +66,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern void MCWin32RegionDestroy(HRGN p_region);
+extern void OXTWin32RegionDestroy(HRGN p_region);
 
-extern bool MCWin32MCGRegionToHRGN(MCGRegionRef p_region, HRGN &r_region);
-extern bool MCWin32HRGNToMCGRegion(HRGN p_region, MCGRegionRef &r_region);
+extern bool OXTWin32OXTGRegionToHRGN(OXTGRegionRef p_region, HRGN &r_region);
+extern bool OXTWin32HRGNToOXTGRegion(HRGN p_region, OXTGRegionRef &r_region);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCWin32GetBitmapSize(HBITMAP p_bitmap, uint32_t &r_width, uint32_t &r_height)
+static bool OXTWin32GetBitmapSize(HBITMAP p_bitmap, uint32_t &r_width, uint32_t &r_height)
 {
 	if (p_bitmap == NULL)
 		return false;
@@ -82,32 +82,32 @@ static bool MCWin32GetBitmapSize(HBITMAP p_bitmap, uint32_t &r_width, uint32_t &
 	GetObjectA(p_bitmap, sizeof(BITMAP), &t_bitmap_struct);
 
 	r_width = t_bitmap_struct.bmWidth;
-	r_height = MCAbs(t_bitmap_struct.bmHeight);
+	r_height = OXTAbs(t_bitmap_struct.bmHeight);
 
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStack *MCStack::findstackd(Window w)
+OXTStack *OXTStack::findstackd(Window w)
 {
     // IM-2014-07-09: [[ Bug 12225 ]] Use window ID to find stack
-    return findstackwindowid(MCscreen->dtouint((Drawable)w));
+    return findstackwindowid(OXTscreen->dtouint((Drawable)w));
 }
 
-void MCStack::applyscroll(void)
+void OXTStack::applyscroll(void)
 {
 }
 
-void MCStack::clearscroll(void)
+void OXTStack::clearscroll(void)
 {
 }
 
-void MCStack::start_externals()
+void OXTStack::start_externals()
 {
 	loadexternals();
 
-	if (MCStartupHasUI() && window != DNULL)
+	if (OXTStartupHasUI() && window != DNULL)
 	{
 		droptarget = new (nothrow) CDropTarget;
 		droptarget->setstack(this);
@@ -116,14 +116,14 @@ void MCStack::start_externals()
 	}
 }
 
-void MCStack::stop_externals()
+void OXTStack::stop_externals()
 {
 	{
-		MCMessagesLocked t_locked;
+		OXTMessagesLocked t_locked;
 
-		MCPlayer::StopPlayers(this);
+		OXTPlayer::StopPlayers(this);
 
-		if (MCStartupHasUI() && window != DNULL)
+		if (OXTStartupHasUI() && window != DNULL)
 		{
 			RevokeDragDrop((HWND)window->handle.window);
 			CoLockObjectExternal(droptarget, FALSE, TRUE);
@@ -144,31 +144,31 @@ void MCStack::stop_externals()
 ////////////////////////////////////////////////////////////////////////////////
 
 // The part of a window that is painted in answer to WM_PAINT
-class MCWindowsStackSurface: public MCRasterStackSurface
+class OXTWindowsStackSurface: public OXTRasterStackSurface
 {
 public:
-	MCWindowsStackSurface(const MCWindowShape *p_shape, MCGRegionRef p_region, HDC p_dc, bool p_is_opaque)
-		: MCRasterStackSurface(p_region), m_shape(p_shape), m_region(p_region), m_dc(p_dc), m_is_opaque(p_is_opaque)
+	OXTWindowsStackSurface(const OXTWindowShape *p_shape, OXTGRegionRef p_region, HDC p_dc, bool p_is_opaque)
+		: OXTRasterStackSurface(p_region), m_shape(p_shape), m_region(p_region), m_dc(p_dc), m_is_opaque(p_is_opaque)
 	{
 	}
 
 	bool Lock(void) override
 	{
-		MCGIntegerRectangle t_area = MCGRegionGetBounds(m_region);
-		if (m_bitmap != nil || MCGIntegerRectangleIsEmpty(t_area))
+		OXTGIntegerRectangle t_area = OXTGRegionGetBounds(m_region);
+		if (m_bitmap != nil || OXTGIntegerRectangleIsEmpty(t_area))
 			return false;
 
 		void *t_bits = nil;
-		if (!MCGRegionCreate(m_drawn))
+		if (!OXTGRegionCreate(m_drawn))
 			return false;
 		if (!create_temporary_dib(m_dc, t_area . size . width, t_area . size . height, m_bitmap, t_bits))
 		{
 			m_bitmap = nil;
-			MCGRegionDestroy(m_drawn);
+			OXTGRegionDestroy(m_drawn);
 			return false;
 		}
 
-		SetPixels(t_bits, t_area . size . width * sizeof(uint32_t), t_area, m_is_opaque ? kMCGRasterFormat_xRGB : kMCGRasterFormat_ARGB);
+		SetPixels(t_bits, t_area . size . width * sizeof(uint32_t), t_area, m_is_opaque ? kOXTGRasterFormat_xRGB : kOXTGRasterFormat_ARGB);
 		return true;
 	}
 
@@ -181,14 +181,14 @@ public:
 
 		// (only what was drawn: the rest of the bitmap has nothing in it)
 		HRGN t_drawn = NULL;
-		/* UNCHECKED */ MCWin32MCGRegionToHRGN(m_drawn, t_drawn);
+		/* UNCHECKED */ OXTWin32OXTGRegionToHRGN(m_drawn, t_drawn);
 		HRGN t_old_clip = CreateRectRgn(0, 0, 0, 0);
 		GetClipRgn(m_dc, t_old_clip);
 		SelectClipRgn(m_dc, t_drawn);
 
-		HDC t_src_dc = ((MCScreenDC *)MCscreen) -> getsrchdc();
+		HDC t_src_dc = ((OXTScreenDC *)OXTscreen) -> getsrchdc();
 		HGDIOBJ t_old_object = SelectObject(t_src_dc, m_bitmap);
-		const MCGIntegerRectangle& t_area = GetArea();
+		const OXTGIntegerRectangle& t_area = GetArea();
 		BitBlt(m_dc, t_area . origin . x, t_area . origin . y, t_area . size . width, t_area . size . height, t_src_dc, 0, 0, SRCCOPY);
 		SelectObject(t_src_dc, t_old_object);
 
@@ -197,35 +197,35 @@ public:
 		DeleteObject(t_drawn);
 
 		TakePixels();
-		MCGRegionDestroy(m_drawn);
+		OXTGRegionDestroy(m_drawn);
 		DeleteObject(m_bitmap);
 		m_bitmap = nil;
 	}
 
 protected:
-	void WillBeDrawnOn(const MCGIntegerRectangle& p_area) override
+	void WillBeDrawnOn(const OXTGIntegerRectangle& p_area) override
 	{
-		/* UNCHECKED */ MCGRegionAddRect(m_drawn, p_area);
+		/* UNCHECKED */ OXTGRegionAddRect(m_drawn, p_area);
 	}
 
 private:
-	const MCWindowShape *m_shape;
-	MCGRegionRef m_region;
-	MCGRegionRef m_drawn = nil;
+	const OXTWindowShape *m_shape;
+	OXTGRegionRef m_region;
+	OXTGRegionRef m_drawn = nil;
 	HDC m_dc;
 	HBITMAP m_bitmap = nil;
 	bool m_is_opaque;
 };
 
-// The part of the picture of a window that is see-through (MCStack::composite shows it)
-class MCWindowsLayeredStackSurface: public MCRasterStackSurface
+// The part of the picture of a window that is see-through (OXTStack::composite shows it)
+class OXTWindowsLayeredStackSurface: public OXTRasterStackSurface
 {
 public:
-	MCWindowsLayeredStackSurface(const BITMAP& p_bitmap, const MCGIntegerRectangle& p_area, const MCWindowShape *p_shape, bool p_is_opaque)
+	OXTWindowsLayeredStackSurface(const BITMAP& p_bitmap, const OXTGIntegerRectangle& p_area, const OXTWindowShape *p_shape, bool p_is_opaque)
 		: m_shape(p_shape)
 	{
 		SetPixels((uint8_t *)p_bitmap . bmBits + p_area . origin . y * p_bitmap . bmWidthBytes + p_area . origin . x * sizeof(uint32_t),
-			p_bitmap . bmWidthBytes, p_area, p_is_opaque ? kMCGRasterFormat_xRGB : kMCGRasterFormat_ARGB);
+			p_bitmap . bmWidthBytes, p_area, p_is_opaque ? kOXTGRasterFormat_xRGB : kOXTGRasterFormat_ARGB);
 	}
 
 	bool Lock(void) override
@@ -240,45 +240,45 @@ public:
 	}
 
 private:
-	const MCWindowShape *m_shape;
+	const OXTWindowShape *m_shape;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStack::view_platform_updatewindow(MCRegionRef p_region)
+void OXTStack::view_platform_updatewindow(OXTRegionRef p_region)
 {
 	// IM-2014-01-28: [[ HiDPI ]] Create surface at the view's backing scale
-	MCGFloat t_surface_scale;
+	OXTGFloat t_surface_scale;
 	t_surface_scale = view_getbackingscale();
 
-	MCGAffineTransform t_surface_transform;
-	t_surface_transform = MCGAffineTransformMakeScale(t_surface_scale, t_surface_scale);
+	OXTGAffineTransform t_surface_transform;
+	t_surface_transform = OXTGAffineTransformMakeScale(t_surface_scale, t_surface_scale);
 
-	MCGRegionRef t_surface_region, t_scaled_region;
+	OXTGRegionRef t_surface_region, t_scaled_region;
 	t_surface_region = t_scaled_region = nil;
 
-	if (MCGAffineTransformIsIdentity(t_surface_transform))
-		t_surface_region = (MCGRegionRef)p_region;
+	if (OXTGAffineTransformIsIdentity(t_surface_transform))
+		t_surface_region = (OXTGRegionRef)p_region;
 	else
 	{
-		/* UNCHECKED */ MCGRegionCopyWithTransform((MCGRegionRef)p_region, t_surface_transform, t_scaled_region);
+		/* UNCHECKED */ OXTGRegionCopyWithTransform((OXTGRegionRef)p_region, t_surface_transform, t_scaled_region);
 		t_surface_region = t_scaled_region;
 	}
 
 	if (isopaque() && (m_window_shape == nil || m_window_shape -> is_sharp))
 	{
 		HRGN t_hrgn;
-		/* UNCHECKED */ MCWin32MCGRegionToHRGN(t_surface_region, t_hrgn);
+		/* UNCHECKED */ OXTWin32OXTGRegionToHRGN(t_surface_region, t_hrgn);
 
 		// TODO - Windows 8.1 per-monitor DPI-awareness may require the update region be in logical coords
 		InvalidateRgn((HWND)window -> handle . window, t_hrgn, FALSE);
 		UpdateWindow((HWND)window -> handle . window);
 
-		MCWin32RegionDestroy(t_hrgn);
+		OXTWin32RegionDestroy(t_hrgn);
 	}
 	else
 	{
-		MCGIntegerRectangle t_region_bounds = MCGRegionGetBounds(t_surface_region);
+		OXTGIntegerRectangle t_region_bounds = OXTGRegionGetBounds(t_surface_region);
 
 		/* UNCHECKED */ configure_window_buffer();
 
@@ -288,9 +288,9 @@ void MCStack::view_platform_updatewindow(MCRegionRef p_region)
 		BITMAP t_bitmap_struct;
 		GetObjectA(t_bitmap, sizeof(BITMAP), &t_bitmap_struct);
 
-		t_region_bounds = MCGIntegerRectangleIntersection(t_region_bounds, MCGIntegerRectangleMake(0, 0, t_bitmap_struct.bmWidth, t_bitmap_struct.bmHeight));
+		t_region_bounds = OXTGIntegerRectangleIntersection(t_region_bounds, OXTGIntegerRectangleMake(0, 0, t_bitmap_struct.bmWidth, t_bitmap_struct.bmHeight));
 
-		MCWindowsLayeredStackSurface t_surface(t_bitmap_struct, t_region_bounds, m_window_shape, isopaque());
+		OXTWindowsLayeredStackSurface t_surface(t_bitmap_struct, t_region_bounds, m_window_shape, isopaque());
 		if (t_surface.Lock())
 		{
 			view_surface_paint(&t_surface, t_surface_region);
@@ -301,31 +301,31 @@ void MCStack::view_platform_updatewindow(MCRegionRef p_region)
 	}
 
 	// IM-2014-03-27: [[ Bug 12010 ]] Free the created surface region once the update is done.
-	MCGRegionDestroy(t_scaled_region);
+	OXTGRegionDestroy(t_scaled_region);
 }
 
-void MCStack::view_platform_updatewindowwithcallback(MCRegionRef p_region, MCStackUpdateCallback p_callback, void *p_context)
+void OXTStack::view_platform_updatewindowwithcallback(OXTRegionRef p_region, OXTStackUpdateCallback p_callback, void *p_context)
 {
-	MCStackPaintedBy t_painter(this, p_callback, p_context);
+	OXTStackPaintedBy t_painter(this, p_callback, p_context);
 	view_platform_updatewindow(p_region);
 }
 
-void MCStack::onpaint(void)
+void OXTStack::onpaint(void)
 {
 	HRGN t_hrgn;
 	t_hrgn = CreateRectRgn(0, 0, 0, 0);
 	GetUpdateRgn((HWND)window -> handle . window, t_hrgn, FALSE);
 
-	MCGRegionRef t_update_region;
+	OXTGRegionRef t_update_region;
 	t_update_region = nil;
 
-	/* UNCHECKED */ MCWin32HRGNToMCGRegion(t_hrgn, t_update_region);
+	/* UNCHECKED */ OXTWin32HRGNToOXTGRegion(t_hrgn, t_update_region);
 	DeleteObject(t_hrgn);
 
 	PAINTSTRUCT t_paint;
 	BeginPaint((HWND)window -> handle . window, &t_paint);
 
-	MCWindowsStackSurface t_surface(getwindowshape(), t_update_region, t_paint . hdc, isopaque());
+	OXTWindowsStackSurface t_surface(getwindowshape(), t_update_region, t_paint . hdc, isopaque());
 	if (t_surface.Lock())
 	{
 		view_surface_paint(&t_surface, t_update_region);
@@ -334,10 +334,10 @@ void MCStack::onpaint(void)
 
 	EndPaint((HWND)window -> handle . window, &t_paint);
 
-	MCGRegionDestroy(t_update_region);
+	OXTGRegionDestroy(t_update_region);
 }
 
-void MCStack::composite(void)
+void OXTStack::composite(void)
 {
 	if (m_window_buffer == nil)
 		return;
@@ -347,22 +347,22 @@ void MCStack::composite(void)
 	SIZE t_size;
 
 	HDC t_dst_dc;
-	t_dst_dc = ((MCScreenDC *)MCscreen) -> getdsthdc();
+	t_dst_dc = ((OXTScreenDC *)OXTscreen) -> getdsthdc();
 
 	HGDIOBJ t_old_dst;
 	HBITMAP t_bitmap;
 	t_bitmap = (HBITMAP)m_window_buffer;
 	t_old_dst = SelectObject(t_dst_dc, t_bitmap);
 
-	MCRectangle t_device_stack_rect;
+	OXTRectangle t_device_stack_rect;
 	// IM-2014-01-28: [[ HiDPI ]] Convert logical to screen coords
-	t_device_stack_rect = MCscreen->logicaltoscreenrect(rect);
+	t_device_stack_rect = OXTscreen->logicaltoscreenrect(rect);
 
 	uint32_t t_width, t_height;
-	/* UNCHECKED */ MCWin32GetBitmapSize(t_bitmap, t_width, t_height);
+	/* UNCHECKED */ OXTWin32GetBitmapSize(t_bitmap, t_width, t_height);
 
-	MCRectangle t_device_shape_rect;
-	t_device_shape_rect = MCRectangleMake(0, 0, t_width, t_height);
+	OXTRectangle t_device_shape_rect;
+	t_device_shape_rect = OXTRectangleMake(0, 0, t_width, t_height);
 
 	t_offset . x = 0;
 	t_offset . y = 0;
@@ -384,7 +384,7 @@ void MCStack::composite(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCStack::configure_window_buffer()
+bool OXTStack::configure_window_buffer()
 {
 	bool t_need_buffer;
 	t_need_buffer = false;
@@ -415,7 +415,7 @@ bool MCStack::configure_window_buffer()
 	if (m_window_buffer != nil)
 	{
 		uint32_t t_buffer_width, t_buffer_height;
-		if (MCWin32GetBitmapSize((HBITMAP)m_window_buffer, t_buffer_width, t_buffer_height) &&
+		if (OXTWin32GetBitmapSize((HBITMAP)m_window_buffer, t_buffer_width, t_buffer_height) &&
 			t_buffer_width == t_width && t_buffer_height == t_height)
 			return true;
 
@@ -426,14 +426,14 @@ bool MCStack::configure_window_buffer()
 	t_bitmap = nil;
 	void *t_bits = nil;
 
-	if (!create_temporary_dib(((MCScreenDC*)MCscreen)->getdsthdc(), t_width, t_height, t_bitmap, t_bits))
+	if (!create_temporary_dib(((OXTScreenDC*)OXTscreen)->getdsthdc(), t_width, t_height, t_bitmap, t_bits))
 		return false;
 
-	m_window_buffer = (MCSysBitmapHandle)t_bitmap;
+	m_window_buffer = (OXTSysBitmapHandle)t_bitmap;
 	return true;
 }
 
-void MCStack::release_window_buffer()
+void OXTStack::release_window_buffer()
 {
 	if (m_window_buffer == NULL)
 		return;

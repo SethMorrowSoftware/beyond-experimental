@@ -18,15 +18,15 @@
 
 #include "libbrowser_internal.h"
 
-extern bool MCWebViewBrowserFactoryCreate(MCBrowserFactoryRef &r_factory);
+extern bool OXTWebViewBrowserFactoryCreate(OXTBrowserFactoryRef &r_factory);
 
 
 // Overcome the tautological error if s_factory_list is a static pointer
-MCBrowserFactoryMap kMCBrowserFactoryMap[] =
+OXTBrowserFactoryMap kOXTBrowserFactoryMap[] =
 {
-	{ "WebView", nil, MCWebViewBrowserFactoryCreate },
+	{ "WebView", nil, OXTWebViewBrowserFactoryCreate },
     { nil, nil, nil },
 };
 
-MCBrowserFactoryMap* s_factory_list = kMCBrowserFactoryMap;
+OXTBrowserFactoryMap* s_factory_list = kOXTBrowserFactoryMap;
 

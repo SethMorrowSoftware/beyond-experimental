@@ -20,7 +20,7 @@ revbrowser and the helper processes, and the engine is not.
 
 Held here: every Windows target that compiles CEF's headers is C++20 and
 nothing else is; the engine does not link the DLL; the engine passes every
-function of MCBrowserCefHost and the DLL forwards each one; and the
+function of OXTBrowserCefHost and the DLL forwards each one; and the
 packages carry the DLL beside libcef.dll. (That one compiler makes them all
 is test_windows_compiler.py's.)
 
@@ -178,7 +178,7 @@ class EngineDoesNotLinkTheDll(unittest.TestCase):
     def test_the_dll_has_the_cef_code(self):
         t = target('libbrowser/libbrowser.gyp', 'libbrowser-cef')
         self.assertEqual(t['type'], 'shared_library')
-        self.assertIn('MCBROWSER_CEF_DLL', t['defines'])
+        self.assertIn('OXTBROWSER_CEF_DLL', t['defines'])
         for name in ('src/libbrowser.cpp', 'src/libbrowser_cef.cpp', 'src/libbrowser_cef_win.cpp',
                      'src/libbrowser_cef_dll_win.cpp', 'src/libbrowser_win.rc'):
             self.assertIn(name, t['sources'])
@@ -189,9 +189,9 @@ class EngineDoesNotLinkTheDll(unittest.TestCase):
 
 def host_members():
     text = read('libbrowser', 'src', 'libbrowser_cef_dll.h')
-    body = re.search(r'struct MCBrowserCefHost\s*\{(.*?)\};', text, re.S).group(1)
+    body = re.search(r'struct OXTBrowserCefHost\s*\{(.*?)\};', text, re.S).group(1)
     names = re.findall(r'\(\*(\w+)\)', body)
-    names += re.findall(r'^\s*MCBrowser\w+ (\w+);', body, re.M)
+    names += re.findall(r'^\s*OXTBrowser\w+ (\w+);', body, re.M)
     return set(names), body
 
 
@@ -210,19 +210,19 @@ class HostTable(unittest.TestCase):
 
     def test_the_dll_checks_the_version_and_size(self):
         dll = read('libbrowser', 'src', 'libbrowser_cef_dll_win.cpp')
-        self.assertIn('p_host->version != kMCBrowserCefHostVersion', dll)
-        self.assertIn('p_host->size != sizeof(MCBrowserCefHost)', dll)
+        self.assertIn('p_host->version != kOXTBrowserCefHostVersion', dll)
+        self.assertIn('p_host->size != sizeof(OXTBrowserCefHost)', dll)
 
     def test_the_dll_forwards_what_the_cef_code_calls(self):
         # Each libbrowser function the CEF code calls that has state of its
         # own in the engine is defined in the DLL, and only there
         dll = read('libbrowser', 'src', 'libbrowser_cef_dll_win.cpp')
         cef = read('libbrowser', 'src', 'libbrowser_cef.cpp') + read('libbrowser', 'src', 'libbrowser_cef_win.cpp')
-        # (MCBrowserListRetain was once missed: Build win-x86 failed to link)
-        names = set(re.findall(r'\b(MCBrowser(?:List|Dictionary)\w+|MCBrowserRunloop\w+|'
-                               r'MCBrowser(?:Add|Remove)RunloopAction|MCBrowserMemory(?:Allocate|Reallocate|Deallocate))\(',
+        # (OXTBrowserListRetain was once missed: Build win-x86 failed to link)
+        names = set(re.findall(r'\b(OXTBrowser(?:List|Dictionary)\w+|OXTBrowserRunloop\w+|'
+                               r'OXTBrowser(?:Add|Remove)RunloopAction|OXTBrowserMemory(?:Allocate|Reallocate|Deallocate))\(',
                                cef))
-        self.assertIn('MCBrowserListRetain', names)
+        self.assertIn('OXTBrowserListRetain', names)
         for name in names:
             self.assertRegex(dll, r'\n\w+ %s\(' % name, name)
 
@@ -232,12 +232,12 @@ class HostTable(unittest.TestCase):
 
     def test_the_library_part_of_libbrowser_is_left_out_of_the_dll(self):
         text = read('libbrowser', 'src', 'libbrowser.cpp')
-        head, sep, tail = text.partition('#if !defined(MCBROWSER_CEF_DLL)')
+        head, sep, tail = text.partition('#if !defined(OXTBROWSER_CEF_DLL)')
         self.assertTrue(sep)
-        self.assertTrue(tail.rstrip().endswith('#endif // !MCBROWSER_CEF_DLL'))
+        self.assertTrue(tail.rstrip().endswith('#endif // !OXTBROWSER_CEF_DLL'))
         # the classes stay; the library's state does not
-        self.assertIn('MCBrowserBase::MCBrowserBase', head)
-        for name in ('MCBrowserAddRunloopAction', 'MCBrowserLibraryInitialize', 'MCBrowserFactoryGet'):
+        self.assertIn('OXTBrowserBase::OXTBrowserBase', head)
+        for name in ('OXTBrowserAddRunloopAction', 'OXTBrowserLibraryInitialize', 'OXTBrowserFactoryGet'):
             self.assertNotIn(name + '(', head)
             self.assertIn(name + '(', tail)
 

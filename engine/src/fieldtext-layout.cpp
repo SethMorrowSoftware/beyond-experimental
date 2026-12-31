@@ -37,7 +37,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "paragraf.h"
 #include "line.h"
 #include "segment.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "util.h"
 #include "font.h"
 #include "mctheme.h"
@@ -46,14 +46,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCField::recompute()
+void OXTField::recompute()
 {
     do_recompute(false);
 }
 
-void MCField::do_recompute(bool p_force_layout)
+void OXTField::do_recompute(bool p_force_layout)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (!opened)
 		return;
@@ -67,7 +67,7 @@ void MCField::do_recompute(bool p_force_layout)
 	bool t_old_leaves_room;
 	t_old_leaves_room = textleavesroom();
 
-	MCParagraph *pgptr = paragraphs;
+	OXTParagraph *pgptr = paragraphs;
 	fixeda = fixedd = 0;
 	textwidth = 0;
 	m_label_overhang = 0;
@@ -123,38 +123,38 @@ void MCField::do_recompute(bool p_force_layout)
 		replacecursor(False, False);
 }
 
-void MCField::textchanged(void)
+void OXTField::textchanged(void)
 {
 	if (isdeleted() || getstate(CS_IN_TEXTCHANGED))
 		return;
 
 	// (A handler of it may delete the field)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	signallisteners(P_TEXT);
 
 	setstate(True, CS_IN_TEXTCHANGED);
-	message(MCM_text_changed);
+	message(OXTM_text_changed);
 	setstate(False, CS_IN_TEXTCHANGED);
 }
 
 // OXT-Beyond: whether the text ends above the bottom of the field, as it is
 //   scrolled. Then the field itself draws the lines of vGrid, from its top
 //   (drawrect).
-bool MCField::textleavesroom(void) const
+bool OXTField::textleavesroom(void) const
 {
-    MCRectangle t_rect;
+    OXTRectangle t_rect;
     t_rect = getfrect();
     return getcontenty() + topmargin - texty + (int32_t)textheight < t_rect . y + t_rect . height;
 }
 
-void MCField::growtextheights(uint2 p_ascent, uint2 p_descent, uint2 p_label_overhang)
+void OXTField::growtextheights(uint2 p_ascent, uint2 p_descent, uint2 p_label_overhang)
 {
-    m_text_ascent = MCMax(m_text_ascent, p_ascent);
-    m_text_descent = MCMax(m_text_descent, p_descent);
-    m_label_overhang = MCMax(m_label_overhang, p_label_overhang);
+    m_text_ascent = OXTMax(m_text_ascent, p_ascent);
+    m_text_descent = OXTMax(m_text_descent, p_descent);
+    m_label_overhang = OXTMax(m_label_overhang, p_label_overhang);
 }
 
-void MCField::gettextoverhang(int32_t& r_above, int32_t& r_below)
+void OXTField::gettextoverhang(int32_t& r_above, int32_t& r_below)
 {
     // (The edge of a box style is a pixel outside of its text, and the place
     // of a baseline is rounded.)
@@ -165,19 +165,19 @@ void MCField::gettextoverhang(int32_t& r_above, int32_t& r_below)
     // when even its descent is higher than the line.)
     if (fixedheight != 0)
     {
-        r_above += MCMax(m_text_ascent - (int2)fixeda, 0);
-        r_below += MCMax(m_text_descent - fixedd, 0);
+        r_above += OXTMax(m_text_ascent - (int2)fixeda, 0);
+        r_below += OXTMax(m_text_descent - fixedd, 0);
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCField::resetparagraphs()
+void OXTField::resetparagraphs()
 {
 	findex_t si = 0;
 	findex_t ei = 0;
 
-    MCAutoArray<uint32_t> t_lines;
+    OXTAutoArray<uint32_t> t_lines;
     
 	// MW-2005-05-13: [[Fix bug 2766]] We always need to retrieve the hilitedLines
 	//   to prevent phantom selections w.r.t. focused paragraph.
@@ -214,7 +214,7 @@ void MCField::resetparagraphs()
 		seltext(si, ei, False);
 }
 
-void MCField::gettabs(uint2 *&t, uint2 &n, Boolean &fixed)
+void OXTField::gettabs(uint2 *&t, uint2 &n, Boolean &fixed)
 {
 	static uint2 ttabs;
 	if (ntabs == 0)
@@ -225,7 +225,7 @@ void MCField::gettabs(uint2 *&t, uint2 &n, Boolean &fixed)
 		// MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
 		int4 t_space_width;
 		if (opened)
-            t_space_width = MCFontMeasureText(m_font, MCSTR(" "), getstack() -> getdevicetransform());
+            t_space_width = OXTFontMeasureText(m_font, OXTSTR(" "), getstack() -> getdevicetransform());
 		else
 			t_space_width = 8;
 		 
@@ -246,13 +246,13 @@ void MCField::gettabs(uint2 *&t, uint2 &n, Boolean &fixed)
 	fixed = (flags & F_VGRID) != 0;
 }
 
-void MCField::gettabaligns(intenum_t *&a, uint16_t &n)
+void OXTField::gettabaligns(intenum_t *&a, uint16_t &n)
 {
     a = alignments;
     n = nalignments;
 }
 
-void MCField::getlisttabs(int32_t& r_first, int32_t& r_second)
+void OXTField::getlisttabs(int32_t& r_first, int32_t& r_second)
 {
 	uint2 *t_tabs;
 	uint2 t_ntabs;
@@ -277,44 +277,44 @@ void MCField::getlisttabs(int32_t& r_first, int32_t& r_second)
 
 // MW-2012-01-25: [[ FieldMetrics ]] Compute the x-offset of the left of the
 //   field content.
-int32_t MCField::getcontentx(void) const
+int32_t OXTField::getcontentx(void) const
 {
 	return rect . x + borderwidth - DEFAULT_BORDER - textx + leftmargin;
 }
 
 // MW-2012-01-25: [[ FieldMetrics ]] Compute the y-offset of the top of the
 //   field content.
-int32_t MCField::getcontenty(void) const
+int32_t OXTField::getcontenty(void) const
 {
 	return rect . y + borderwidth - TEXT_Y_OFFSET;
 }
 
 // MW-2012-01-25: [[ FieldMetrics ]] Compute the optimal layoutwidth for any
 //   given line.
-int32_t MCField::getlayoutwidth(void) const
+int32_t OXTField::getlayoutwidth(void) const
 {
-	return MCU_max(getfwidth() - (leftmargin + rightmargin), 1);
+	return OXTU_max(getfwidth() - (leftmargin + rightmargin), 1);
 }
 
 // MW-2012-01-25: [[ ParaStyles ]] Return the indent set at the field level.
-int32_t MCField::getfirstindent(void) const
+int32_t OXTField::getfirstindent(void) const
 {
 	return indent;
 }
 
-int32_t MCField::gettexty(void) const
+int32_t OXTField::gettexty(void) const
 {
 	return texty;
 }
 
 // MW-2012-01-25: [[ ParaStyles ]] Returns whether the 'leader' lines should
 //   be drawn.
-bool MCField::getshowlines(void) const
+bool OXTField::getshowlines(void) const
 {
 	return getflag(F_SHOW_LINES) || getstate(CS_SIZE);
 }
 
-uint2 MCField::getfwidth() const
+uint2 OXTField::getfwidth() const
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 {
 	// tperry 17-1-2026: Experimental - adjust word wrap width when scrollbar hidden
@@ -346,7 +346,7 @@ uint2 MCField::getfwidth() const
 		return 0;
 }
 
-uint2 MCField::getfheight() const
+uint2 OXTField::getfheight() const
 {
 	int4 height = rect.height;
 	if (borderwidth != 0)
@@ -361,11 +361,11 @@ uint2 MCField::getfheight() const
 		return 0;
 }
 
-MCRectangle MCField::getfrect() const
+OXTRectangle OXTField::getfrect() const
 {
-	MCRectangle trect = rect;
+	OXTRectangle trect = rect;
 	if (borderwidth != 0)
-		trect = MCU_reduce_rect(trect, borderwidth);
+		trect = OXTU_reduce_rect(trect, borderwidth);
 	uint2 soffset = shadowoffset;
 	if (flags & F_SHADOW && trect.width > soffset && trect.height > soffset)
 	{
@@ -405,18 +405,18 @@ MCRectangle MCField::getfrect() const
 	return trect;
 }
 
-MCRectangle MCField::getshownrect() const
+OXTRectangle OXTField::getshownrect() const
 {
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect = getfrect();
 	if ((flags & F_SHOW_BORDER) == 0)
-		t_rect = MCU_reduce_rect(t_rect, -DEFAULT_BORDER);
+		t_rect = OXTU_reduce_rect(t_rect, -DEFAULT_BORDER);
 	return t_rect;
 }
 
-void MCField::updateparagraph(Boolean flow, Boolean all, Boolean dodraw)
+void OXTField::updateparagraph(Boolean flow, Boolean all, Boolean dodraw)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
 	if (flow)
 	{
@@ -461,10 +461,10 @@ void MCField::updateparagraph(Boolean flow, Boolean all, Boolean dodraw)
 ////////////////////////////////////////////////////////////////////////////////
 
 // **** mutate lines
-void MCParagraph::deletelines()
+void OXTParagraph::deletelines()
 {
 	// OXT-Beyond: the blocks keep a pointer to the segment they were in, and
-	//   a legacy save (MCBlock::save) asked it whether the paragraph had more
+	//   a legacy save (OXTBlock::save) asked it whether the paragraph had more
 	//   than one segment even once the segments below were freed: it read
 	//   freed memory when it saved a field of a card that was not open, and
 	//   its answer was whatever the allocator had left there. The answer is
@@ -475,13 +475,13 @@ void MCParagraph::deletelines()
 
 	while (segments != NULL)
     {
-        MCSegment *sptr = segments->remove(segments);
+        OXTSegment *sptr = segments->remove(segments);
         delete sptr;
     }
     
     while (lines != NULL)
 	{
-		MCLine *lptr = lines->remove(lines);
+		OXTLine *lptr = lines->remove(lines);
 		delete lptr;
 	}
 	
@@ -496,7 +496,7 @@ void MCParagraph::deletelines()
 //   on the setting of 'dontWrap'.
 // AL-2014-09-22: [[ Bug 11817 ]] Added cascade parameter to enable conditional r
 //  of subsequent paragraphs if the number of lines changes
-bool MCParagraph::layout(bool p_force, bool p_check_redraw)
+bool OXTParagraph::layout(bool p_force, bool p_check_redraw)
 {
 	// MP-2013-09-02: [[ FasterField ]] If we don't need layout, and layout isn't being forced,
 	//   do nothing.
@@ -524,14 +524,14 @@ bool MCParagraph::layout(bool p_force, bool p_check_redraw)
 	uint2 t_width, t_ascent, t_descent, t_label_overhang;
 	getmaxline(t_width, t_ascent, t_descent);
 	t_label_overhang = 0;
-	if (getliststyle() != kMCParagraphListStyleNone && getliststyle() != kMCParagraphListStyleSkip)
+	if (getliststyle() != kOXTParagraphListStyleNone && getliststyle() != kOXTParagraphListStyleSkip)
 	{
 		coord_t t_label_ascent, t_label_descent;
-		t_label_ascent = MCFontGetAscent(parent -> getfontref());
-		t_label_descent = MCFontGetDescent(parent -> getfontref());
-		t_ascent = MCMax(t_ascent, (uint2)ceilf(t_label_ascent));
-		t_descent = MCMax(t_descent, (uint2)ceilf(t_label_descent));
-		t_label_overhang = (uint2)ceilf(MCMax(0.0f, MCMax(t_label_ascent - lines -> GetAscent(), t_label_descent - lines -> GetDescent())));
+		t_label_ascent = OXTFontGetAscent(parent -> getfontref());
+		t_label_descent = OXTFontGetDescent(parent -> getfontref());
+		t_ascent = OXTMax(t_ascent, (uint2)ceilf(t_label_ascent));
+		t_descent = OXTMax(t_descent, (uint2)ceilf(t_label_descent));
+		t_label_overhang = (uint2)ceilf(OXTMax(0.0f, OXTMax(t_label_ascent - lines -> GetAscent(), t_label_descent - lines -> GetDescent())));
 	}
 	parent -> growtextheights(t_ascent, t_descent, t_label_overhang);
     
@@ -541,9 +541,9 @@ bool MCParagraph::layout(bool p_force, bool p_check_redraw)
     return false;
 }
 
-uindex_t MCParagraph::countlines()
+uindex_t OXTParagraph::countlines()
 {
-    MCLine *t_line = lines;
+    OXTLine *t_line = lines;
     uindex_t t_count = 0;
     do
     {
@@ -555,7 +555,7 @@ uindex_t MCParagraph::countlines()
 }
 
 //reflow paragraph with wrapping
-void MCParagraph::flow(void)
+void OXTParagraph::flow(void)
 {
 	// MW-2008-03-24: [[ Bug 6194 ]] Make sure we clean the paragraph of broken blocks and empty
 	//   blocks before we reflow - failing to do this causes strange effects when wrapping unicode
@@ -569,7 +569,7 @@ void MCParagraph::flow(void)
 
     // SN-2015-01-21: [[ Bug 14229 ]] We want to keep the former lines, to be able
     //  to update the dirtywidth of a newly empty line with the former line length.
-    MCLine *t_old_line;
+    OXTLine *t_old_line;
     t_old_line = lines;
     lines = NULL;
     
@@ -577,7 +577,7 @@ void MCParagraph::flow(void)
     deletelines();
     
     // Initially, add all of the blocks to the one line (this segments them)
-    MCLine *lptr = new (nothrow) MCLine(this);
+    OXTLine *lptr = new (nothrow) OXTLine(this);
     lptr->appendall(blocks, true);
     
     // Do the line wrapping
@@ -591,12 +591,12 @@ void MCParagraph::flow(void)
         
         // SN-2015-01-21: [[ Bug 14229 ]] We update the dirtywidth of the
         // the new line with the former line.
-        MCLine* t_leftover;
+        OXTLine* t_leftover;
         t_leftover = lptr->Fit(twidth);
         
         if (t_old_line != NULL)
         {
-            MCLine *t_line_to_remove;
+            OXTLine *t_line_to_remove;
             t_line_to_remove = t_old_line->remove(t_old_line);
             lptr -> takewidth(t_line_to_remove);
             delete t_line_to_remove;
@@ -614,13 +614,13 @@ void MCParagraph::flow(void)
 }
 
 //flow paragraph and don't wrap
-void MCParagraph::noflow(void)
+void OXTParagraph::noflow(void)
 {
 	// MW-2008-04-01: [[ Bug ]] Calling clearzeros meant styling of empty 
 	// selections didn't work.
 	defrag();
 	deletelines();
-    lines = new (nothrow) MCLine(this);
+    lines = new (nothrow) OXTLine(this);
 	lines->appendall(blocks, false);
     lines->NoFlowLayout();
 
@@ -636,7 +636,7 @@ void MCParagraph::noflow(void)
 
 // OXT-Beyond: this was a rectangle (getdirty), too small for a long paragraph.
 //   Only its top and height were used, and its top was that of the text.
-int32_t MCParagraph::getdirtyheight(uint2 fixedheight)
+int32_t OXTParagraph::getdirtyheight(uint2 fixedheight)
 {
     // If we don't have any lines, do a layout
     if (lines == nil)
@@ -649,7 +649,7 @@ int32_t MCParagraph::getdirtyheight(uint2 fixedheight)
 	int32_t t_height;
 	t_height = 0;
 
-	MCLine *lptr = lines;
+	OXTLine *lptr = lines;
 	do
 	{
 		if (fixedheight == 0)
@@ -675,9 +675,9 @@ int32_t MCParagraph::getdirtyheight(uint2 fixedheight)
 	return t_height;
 }
 
-void MCParagraph::clean()
+void OXTParagraph::clean()
 {
-	MCLine *lptr = lines;
+	OXTLine *lptr = lines;
 	do
 	{
 		lptr->clean();
@@ -686,7 +686,7 @@ void MCParagraph::clean()
 	while (lptr != lines);
 }
 
-void MCParagraph::marklines(findex_t si, findex_t ei)
+void OXTParagraph::marklines(findex_t si, findex_t ei)
 {
 	if (lines == NULL || si == PARAGRAPH_MAX_LEN || ei == PARAGRAPH_MAX_LEN)
 		return;
@@ -694,8 +694,8 @@ void MCParagraph::marklines(findex_t si, findex_t ei)
 	if ((state & PS_LINES_NOT_SYNCHED) != 0)
 		return;
 
-	MCLine *slptr = indextoline(si);
-	MCLine *elptr = indextoline(ei);
+	OXTLine *slptr = indextoline(si);
+	OXTLine *elptr = indextoline(ei);
 	while (slptr != elptr)
 	{
 		slptr->makedirty();
@@ -704,7 +704,7 @@ void MCParagraph::marklines(findex_t si, findex_t ei)
 	slptr->makedirty();
 }
 
-void MCParagraph::getmaxline(uint2 &width, uint2 &aheight, uint2 &dheight)
+void OXTParagraph::getmaxline(uint2 &width, uint2 &aheight, uint2 &dheight)
 {
 	width = aheight = dheight = 0;
 	if (lines != NULL)
@@ -712,7 +712,7 @@ void MCParagraph::getmaxline(uint2 &width, uint2 &aheight, uint2 &dheight)
 		int32_t t_first_indent;
 		t_first_indent = getfirstindent();
 
-		MCLine *lptr = lines;
+		OXTLine *lptr = lines;
 		do
 		{
 			uint2 t_line_width;
@@ -722,13 +722,13 @@ void MCParagraph::getmaxline(uint2 &width, uint2 &aheight, uint2 &dheight)
 			//   account any extra width added by first indent (-ve first indent
 			//   widens non-first lines; +ve first indent widens first line).
 			if (lines == lptr)
-				t_line_width += MCMax(0, t_first_indent);
+				t_line_width += OXTMax(0, t_first_indent);
 			else
-				t_line_width -= MCMin(0, t_first_indent);
+				t_line_width -= OXTMin(0, t_first_indent);
 
-			width = MCU_max(width, t_line_width);
-			aheight = MCU_max(aheight, uint16_t(ceilf(lptr->GetAscent() + lptr->GetLeading())));
-			dheight = MCU_max(dheight, uint16_t(ceilf(lptr->GetDescent())));
+			width = OXTU_max(width, t_line_width);
+			aheight = OXTU_max(aheight, uint16_t(ceilf(lptr->GetAscent() + lptr->GetLeading())));
+			dheight = OXTU_max(dheight, uint16_t(ceilf(lptr->GetDescent())));
 			lptr = lptr->next();
 		}
 		while (lptr != lines);
@@ -737,7 +737,7 @@ void MCParagraph::getmaxline(uint2 &width, uint2 &aheight, uint2 &dheight)
 	width += computeleftmargin() + computerightmargin();
 }
 
-uint2 MCParagraph::getwidth() const
+uint2 OXTParagraph::getwidth() const
 {
 	int32_t t_width = 0;
 
@@ -746,7 +746,7 @@ uint2 MCParagraph::getwidth() const
 		int32_t t_first_indent;
 		t_first_indent = getfirstindent();
 
-		MCLine *lptr = lines;
+		OXTLine *lptr = lines;
 		do
 		{
 			int32_t t_line_width;
@@ -756,11 +756,11 @@ uint2 MCParagraph::getwidth() const
 			//   account any extra width added by first indent (-ve first indent
 			//   widens non-first lines; +ve first indent widens first line).
 			if (lines == lptr)
-				t_line_width += MCMax(0, t_first_indent);
+				t_line_width += OXTMax(0, t_first_indent);
 			else
-				t_line_width -= MCMin(0, t_first_indent);
+				t_line_width -= OXTMin(0, t_first_indent);
 
-			t_width = MCU_max(t_width, t_line_width);
+			t_width = OXTU_max(t_width, t_line_width);
 			lptr = lptr->next();
 		}
 		while (lptr != lines);
@@ -771,7 +771,7 @@ uint2 MCParagraph::getwidth() const
 	return t_width;
 }
 
-uint2 MCParagraph::getheight(uint2 fixedheight) const
+uint2 OXTParagraph::getheight(uint2 fixedheight) const
 {
 	coord_t height = 0;
 
@@ -786,7 +786,7 @@ uint2 MCParagraph::getheight(uint2 fixedheight) const
 
 	if (lines != NULL)
 	{
-		MCLine *lptr = lines;
+		OXTLine *lptr = lines;
 		do
 		{
 			if (fixedheight == 0)
@@ -805,8 +805,8 @@ uint2 MCParagraph::getheight(uint2 fixedheight) const
 	return height;
 }
 
-Boolean MCParagraph::pageheight(uint2 fixedheight, uint2 &theight,
-                                MCLine *&lptr)
+Boolean OXTParagraph::pageheight(uint2 fixedheight, uint2 &theight,
+                                OXTLine *&lptr)
 {
 	if (lptr == NULL)
 		lptr = lines;
@@ -821,7 +821,7 @@ Boolean MCParagraph::pageheight(uint2 fixedheight, uint2 &theight,
     // SN-2014-09-17: [[ Bug 13462 ]] Added the space above and below each paragraph
     // FG-2014-11-03: [[ Bug 11688 ]] Take all of the top margin into account
     if (attrs != nil)
-        theight = MCU_max(((int32_t)theight) - computetopmargin(), 0);
+        theight = OXTU_max(((int32_t)theight) - computetopmargin(), 0);
     
 	do
 	{
@@ -838,15 +838,15 @@ Boolean MCParagraph::pageheight(uint2 fixedheight, uint2 &theight,
     // There is no failure for this paragraph if only the space below does not fit in the field
     // FG-2014-12-03: [[ Bug 11688 ]] Take all of the bottom margin into account
     if (attrs != nil)
-        theight = MCU_max(((int32_t)theight) - computebottommargin(), 0);
+        theight = OXTU_max(((int32_t)theight) - computebottommargin(), 0);
     
 	return True;
 }
 
 // JS-2013-05-15: [[ PageRanges ]] pagerange as variant of pageheight
 // MW-2014-04-11: [[ Bug 12182 ]] Make sure we use uint4 for field indicies.
-Boolean MCParagraph::pagerange(uint2 fixedheight, uint2 &theight,
-                               uint4 &tend, MCLine *&lptr)
+Boolean OXTParagraph::pagerange(uint2 fixedheight, uint2 &theight,
+                               uint4 &tend, OXTLine *&lptr)
 {
 	if (lptr == NULL)
 		lptr = lines;
@@ -861,7 +861,7 @@ Boolean MCParagraph::pagerange(uint2 fixedheight, uint2 &theight,
     
     // FG-2014-11-03: [[ Bug 11688 ]] Take all of the top margin into account
     if (attrs != nil)
-        theight = MCU_max(((int32_t)theight) - computetopmargin(), 0);
+        theight = OXTU_max(((int32_t)theight) - computetopmargin(), 0);
     
 	do
 	{
@@ -881,14 +881,14 @@ Boolean MCParagraph::pagerange(uint2 fixedheight, uint2 &theight,
     // There is no failure for this paragraph if only the space below does not fit in the field
     // FG-2014-12-03: [[ Bug 11688 ]] Take all of the bottom margin into account
     if (attrs != nil)
-        theight = MCU_max(((int32_t)theight) - computebottommargin(), 0);
+        theight = OXTU_max(((int32_t)theight) - computebottommargin(), 0);
     
 	return True;
 }
 
-void MCParagraph::restricttoline(findex_t& si, findex_t& ei)
+void OXTParagraph::restricttoline(findex_t& si, findex_t& ei)
 {
-	MCLine *t_line;
+	OXTLine *t_line;
 	t_line = lines;
 	do
 	{
@@ -907,9 +907,9 @@ void MCParagraph::restricttoline(findex_t& si, findex_t& ei)
 	si = ei = 0;
 }
 
-uint2 MCParagraph::heightoflinewithindex(findex_t si, uint2 fixedheight)
+uint2 OXTParagraph::heightoflinewithindex(findex_t si, uint2 fixedheight)
 {
-	MCLine *t_line;
+	OXTLine *t_line;
 	t_line = lines;
 	do
 	{
@@ -925,31 +925,31 @@ uint2 MCParagraph::heightoflinewithindex(findex_t si, uint2 fixedheight)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-int32_t MCParagraph::getlistindent(void) const
+int32_t OXTParagraph::getlistindent(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_LIST_INDENT) != 0)
-		return MCAbs(attrs -> first_indent);
+		return OXTAbs(attrs -> first_indent);
 
     // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-    return 8 * MCFontMeasureText(parent -> getfontref(), MCSTR(" "), parent -> getstack() -> getdevicetransform());
+    return 8 * OXTFontMeasureText(parent -> getfontref(), OXTSTR(" "), parent -> getstack() -> getdevicetransform());
 }
 
-int32_t MCParagraph::getlistlabelwidth(void) const
+int32_t OXTParagraph::getlistlabelwidth(void) const
 {
 	if (attrs != nil && (attrs -> flags & PA_HAS_FIRST_INDENT) != 0)
-		return MCMax(-attrs -> first_indent, 0);
+		return OXTMax(-attrs -> first_indent, 0);
 
 	return getlistindent();
 }
 
-void MCParagraph::computelayoutwidths(int32_t& r_normal_line, int32_t& r_first_line) const
+void OXTParagraph::computelayoutwidths(int32_t& r_normal_line, int32_t& r_first_line) const
 {
 	int32_t t_left_margin, t_right_margin;
 	t_left_margin = computeleftmargin();
 	t_right_margin = computerightmargin();
-	if (getliststyle() != kMCParagraphListStyleNone)
+	if (getliststyle() != kOXTParagraphListStyleNone)
 	{
-		r_normal_line = MCMax(parent -> getlayoutwidth() - t_left_margin - t_right_margin - getlistlabelwidth(), 1);
+		r_normal_line = OXTMax(parent -> getlayoutwidth() - t_left_margin - t_right_margin - getlistlabelwidth(), 1);
 		r_first_line = r_normal_line;
 	}
 	else
@@ -957,26 +957,26 @@ void MCParagraph::computelayoutwidths(int32_t& r_normal_line, int32_t& r_first_l
 		int32_t t_first_indent;
 		t_first_indent = getfirstindent();
 
-		r_first_line = MCMax(parent -> getlayoutwidth() - t_left_margin - t_right_margin - MCMax(t_first_indent, 0), 1);
-		r_normal_line = MCMax(parent -> getlayoutwidth() - t_left_margin - t_right_margin + MCMin(t_first_indent, 0), 1);
+		r_first_line = OXTMax(parent -> getlayoutwidth() - t_left_margin - t_right_margin - OXTMax(t_first_indent, 0), 1);
+		r_normal_line = OXTMax(parent -> getlayoutwidth() - t_left_margin - t_right_margin + OXTMin(t_first_indent, 0), 1);
 	}
 }
 
-int32_t MCParagraph::computeleftmargin(void) const
+int32_t OXTParagraph::computeleftmargin(void) const
 {
 	int32_t t_left_margin;
-	if (getliststyle() != kMCParagraphListStyleNone)
+	if (getliststyle() != kOXTParagraphListStyleNone)
 	{
 		int32_t t_list_offset;
 		if (attrs != nil && ((attrs -> flags & PA_HAS_FIRST_INDENT) != 0))
-			t_list_offset = MCMin(attrs -> first_indent, 0);
+			t_list_offset = OXTMin(attrs -> first_indent, 0);
 		else
 			t_list_offset = getlistindent() * getlistdepth();
 
 		t_left_margin = getleftindent() + t_list_offset;
 	}
 	else
-		t_left_margin = MCMin(getleftindent(), getleftindent() + getfirstindent());
+		t_left_margin = OXTMin(getleftindent(), getleftindent() + getfirstindent());
 
 	// MW-2012-02-09: [[ ParaStyles ]] Adjust the margin for any padding.
 	// MW-2012-03-19: [[ Bug 10069 ]] Use the horizontal padding here.
@@ -985,28 +985,28 @@ int32_t MCParagraph::computeleftmargin(void) const
 	return t_left_margin;
 }
 
-int32_t MCParagraph::computerightmargin(void) const
+int32_t OXTParagraph::computerightmargin(void) const
 {
 	// MW-2012-02-09: [[ ParaStyles ]] Adjust the margin for any padding.
 	// MW-2012-03-19: [[ Bug 10069 ]] Use the horizontal padding here.
 	return getrightindent() + getborderwidth() + gethpadding();
 }
 
-int32_t MCParagraph::computetopmargin(void) const
+int32_t OXTParagraph::computetopmargin(void) const
 {
 	// MW-2012-02-09: [[ ParaStyles ]] Adjust the margin for any padding.
 	// MW-2012-03-19: [[ Bug 10069 ]] Use the vertical padding here.
 	return getspaceabove() + computetopborder() + getvpadding();
 }
 
-int32_t MCParagraph::computebottommargin(void) const
+int32_t OXTParagraph::computebottommargin(void) const
 {
 	// MW-2012-02-09: [[ ParaStyles ]] Adjust the margin for any padding.
 	// MW-2012-03-19: [[ Bug 10069 ]] Use the vertical padding here.
 	return computebottomborder() + getspacebelow() + getvpadding();
 }
 
-bool MCParagraph::elidetopborder(void) const
+bool OXTParagraph::elidetopborder(void) const
 {
 	if (getspaceabove() == 0 &&
 		this != parent -> getparagraphs() &&
@@ -1018,7 +1018,7 @@ bool MCParagraph::elidetopborder(void) const
 	return false;
 }
 
-bool MCParagraph::elidebottomborder(void) const
+bool OXTParagraph::elidebottomborder(void) const
 {
 	// MW-2012-03-15: [[ Bug 10069 ]] If the next para has hgrid and the parent
 	//   doesn't then we must not elide as otherwise the grid line will not draw.
@@ -1032,7 +1032,7 @@ bool MCParagraph::elidebottomborder(void) const
 	return false;
 }
 
-int32_t MCParagraph::computetopborder(void) const
+int32_t OXTParagraph::computetopborder(void) const
 {
 	int32_t t_border;
 	t_border = getborderwidth();
@@ -1046,13 +1046,13 @@ int32_t MCParagraph::computetopborder(void) const
 		}
 
 		if (!parent -> getflag(F_FIXED_HEIGHT))
-			t_border = MCMax(t_border, 1);
+			t_border = OXTMax(t_border, 1);
 	}
 
 	return t_border;
 }
 
-int32_t MCParagraph::computebottomborder(void) const
+int32_t OXTParagraph::computebottomborder(void) const
 {
 	int32_t t_border;
 	t_border = getborderwidth();
@@ -1062,13 +1062,13 @@ int32_t MCParagraph::computebottomborder(void) const
 			return 0;
 
 		if (!parent -> getflag(F_FIXED_HEIGHT))
-			t_border = MCMax(t_border, 1);
+			t_border = OXTMax(t_border, 1);
 	}
 
 	return t_border;
 }
 
-void MCParagraph::computerects(int32_t x, int32_t y, int32_t p_layout_width, uint2 p_pg_width, uint2 p_pg_height, MCRectangle& r_outer, MCRectangle& r_inner) const
+void OXTParagraph::computerects(int32_t x, int32_t y, int32_t p_layout_width, uint2 p_pg_width, uint2 p_pg_height, OXTRectangle& r_outer, OXTRectangle& r_inner) const
 {
 	int32_t t_left_margin, t_right_margin, t_top_margin, t_bottom_margin;
 	t_left_margin = computeleftmargin();
@@ -1077,7 +1077,7 @@ void MCParagraph::computerects(int32_t x, int32_t y, int32_t p_layout_width, uin
 	t_bottom_margin = computebottommargin();
 
 	r_inner . x = x + t_left_margin;
-	r_inner . width = MCMax(p_layout_width, p_pg_width) - t_left_margin - t_right_margin;
+	r_inner . width = OXTMax(p_layout_width, p_pg_width) - t_left_margin - t_right_margin;
 	r_inner . y = y + t_top_margin;
 	r_inner . height = p_pg_height - t_top_margin - t_bottom_margin;
 
@@ -1110,25 +1110,25 @@ void MCParagraph::computerects(int32_t x, int32_t y, int32_t p_layout_width, uin
 		int32_t t_offset = 0;
 		switch(gettextalign())
 		{
-		case kMCParagraphTextAlignLeft:
-		case kMCParagraphTextAlignJustify:
+		case kOXTParagraphTextAlignLeft:
+		case kOXTParagraphTextAlignJustify:
 			t_offset = 0;
 			break;
-		case kMCParagraphTextAlignCenter:
+		case kOXTParagraphTextAlignCenter:
 			t_offset = (p_layout_width - t_total_width) / 2;
 			break;
-		case kMCParagraphTextAlignRight:
+		case kOXTParagraphTextAlignRight:
 			t_offset = p_layout_width - t_total_width;
 			break;
 		default:
-			MCUnreachableReturn();
+			OXTUnreachableReturn();
 		}
 		r_inner . x += t_offset;
 		r_outer . x += t_offset;
 	}
 }
 
-void MCParagraph::adjustrectsfortable(MCRectangle& x_inner_rect, MCRectangle& x_outer_rect)
+void OXTParagraph::adjustrectsfortable(OXTRectangle& x_inner_rect, OXTRectangle& x_outer_rect)
 {
 	// MW-2012-02-10: [[ FixedTable ]] Check to see if this paragraph is a fixed
 	//   width table.
@@ -1150,7 +1150,7 @@ void MCParagraph::adjustrectsfortable(MCRectangle& x_inner_rect, MCRectangle& x_
 
 // This method computes the offset from the left-hand margin of the field to the left of
 // the paragraph. It also returns the (minimal) textwidth of the paragraph.
-void MCParagraph::computeparaoffsetandwidth(int32_t& r_offset, int32_t& r_width) const
+void OXTParagraph::computeparaoffsetandwidth(int32_t& r_offset, int32_t& r_width) const
 {
 	int32_t t_layout_width, t_para_width;
 	t_layout_width = parent -> getlayoutwidth();
@@ -1161,14 +1161,14 @@ void MCParagraph::computeparaoffsetandwidth(int32_t& r_offset, int32_t& r_width)
 	{
 		switch(gettextalign())
 		{
-		case kMCParagraphTextAlignLeft:
-		case kMCParagraphTextAlignJustify:
+		case kOXTParagraphTextAlignLeft:
+		case kOXTParagraphTextAlignJustify:
 			t_offset = 0;
 			break;
-		case kMCParagraphTextAlignCenter:
+		case kOXTParagraphTextAlignCenter:
 			t_offset = (t_layout_width - t_para_width) / 2;
 			break;
-		case kMCParagraphTextAlignRight:
+		case kOXTParagraphTextAlignRight:
 			t_offset = t_layout_width - t_para_width;
 			break;
 		}
@@ -1182,10 +1182,10 @@ void MCParagraph::computeparaoffsetandwidth(int32_t& r_offset, int32_t& r_width)
 
 // This method computes the offset from the left-hand margin of the field to the
 // left of the inner paragraph box. It also returns the width of the paragraph box.
-void MCParagraph::computeboxoffsetandwidth(int32_t& r_offset, int32_t& r_width) const
+void OXTParagraph::computeboxoffsetandwidth(int32_t& r_offset, int32_t& r_width) const
 {
-	MCRectangle t_outer(kMCEmptyRectangle);
-	MCRectangle t_inner(kMCEmptyRectangle);
+	OXTRectangle t_outer(kOXTEmptyRectangle);
+	OXTRectangle t_inner(kOXTEmptyRectangle);
 	computerects(0, 0, parent -> getlayoutwidth(), getwidth(), 0, t_outer, t_inner);
 	r_offset = t_inner . x;
 	r_width = t_inner . width;
@@ -1193,7 +1193,7 @@ void MCParagraph::computeboxoffsetandwidth(int32_t& r_offset, int32_t& r_width) 
 
 // This method computes the offset from the leftmargin of the given line in this
 // paragraph.
-int32_t MCParagraph::computelineoffset(MCLine *p_line) const
+int32_t OXTParagraph::computelineoffset(OXTLine *p_line) const
 {
 	int32_t t_box_offset, t_box_width;
 	computeboxoffsetandwidth(t_box_offset, t_box_width);
@@ -1202,14 +1202,14 @@ int32_t MCParagraph::computelineoffset(MCLine *p_line) const
 
 // This method computes the offset of the given line from the left (inside) edge
 // of the paragrahp box, assuming the box is layout_width wide.
-int32_t MCParagraph::computelineinneroffset(int32_t p_layout_width, MCLine *p_line) const
+int32_t OXTParagraph::computelineinneroffset(int32_t p_layout_width, OXTLine *p_line) const
 {
 	int32_t t_offset;
 	t_offset = 0;
 
 	int32_t t_line_width;
 	t_line_width = p_line -> getwidth();
-	if (getliststyle() != kMCParagraphListStyleNone)
+	if (getliststyle() != kOXTParagraphListStyleNone)
 	{
 		t_offset += getlistlabelwidth();
 		p_layout_width -= getlistlabelwidth();
@@ -1245,13 +1245,13 @@ int32_t MCParagraph::computelineinneroffset(int32_t p_layout_width, MCLine *p_li
         if (p_layout_width > t_line_width)
             switch(gettextalign())
             {
-            case kMCParagraphTextAlignLeft:
-            case kMCParagraphTextAlignJustify:
+            case kOXTParagraphTextAlignLeft:
+            case kOXTParagraphTextAlignJustify:
                 break;
-            case kMCParagraphTextAlignCenter:
+            case kOXTParagraphTextAlignCenter:
                 t_offset += (p_layout_width - t_line_width) / 2;
                 break;
-            case kMCParagraphTextAlignRight:
+            case kOXTParagraphTextAlignRight:
                 t_offset += p_layout_width - t_line_width;
                 break;
             }
@@ -1264,7 +1264,7 @@ int32_t MCParagraph::computelineinneroffset(int32_t p_layout_width, MCLine *p_li
 	return t_offset;
 }
 
-void MCParagraph::computelistindex(MCParagraph *sentinal, uint32_t& r_index)
+void OXTParagraph::computelistindex(OXTParagraph *sentinal, uint32_t& r_index)
 {
 	// MW-2012-11-13: [[ ParaListIndex ]] If we have a list index, then use that.
 	if (haslistindex())
@@ -1279,18 +1279,18 @@ void MCParagraph::computelistindex(MCParagraph *sentinal, uint32_t& r_index)
 
 	uint32_t t_index;
 	t_index = 1;
-	for(MCParagraph *t_para = prev(); t_para != sentinal; t_para = t_para -> prev())
+	for(OXTParagraph *t_para = prev(); t_para != sentinal; t_para = t_para -> prev())
 	{
 		uint32_t t_other_list_style, t_other_list_depth;
 		t_other_list_style = t_para -> getliststyle();
 		t_other_list_depth = t_para -> getlistdepth();
 
 		// If the other paragraph has no liststyle we are done.
-		if (t_other_list_style == kMCParagraphListStyleNone)
+		if (t_other_list_style == kOXTParagraphListStyleNone)
 			break;
 
 		// If the other list style is skip and of the same depth, continue.
-		if (t_other_list_style == kMCParagraphListStyleSkip && t_other_list_depth == t_list_depth)
+		if (t_other_list_style == kOXTParagraphListStyleSkip && t_other_list_depth == t_list_depth)
 			continue;
 
 		// If other list depth is greater, we skip over.
@@ -1316,7 +1316,7 @@ void MCParagraph::computelistindex(MCParagraph *sentinal, uint32_t& r_index)
 	r_index = t_index;
 }
 
-void MCParagraph::computeliststyleindex(MCParagraph *sentinal, char r_index_buffer[PG_MAX_INDEX_SIZE], const char*& r_string, uint32_t& r_length)
+void OXTParagraph::computeliststyleindex(OXTParagraph *sentinal, char r_index_buffer[PG_MAX_INDEX_SIZE], const char*& r_string, uint32_t& r_length)
 {
 	uint32_t t_list_style;
 	t_list_style = getliststyle();
@@ -1330,10 +1330,10 @@ void MCParagraph::computeliststyleindex(MCParagraph *sentinal, char r_index_buff
 
 // MW-2012-02-21: [[ FieldExport ]] This method returns the appropriate bullet char
 //   for the given style, taking into account whether the target is unicode or not.
-uint32_t MCParagraph::getliststylebullet(uint32_t p_list_style, bool p_as_unicode)
+uint32_t OXTParagraph::getliststylebullet(uint32_t p_list_style, bool p_as_unicode)
 {
 	if (p_as_unicode)
-		return (p_list_style == kMCParagraphListStyleDisc ? 0x2022 : (p_list_style == kMCParagraphListStyleCircle ? 0x25E6 : 0x25AA));
+		return (p_list_style == kOXTParagraphListStyleDisc ? 0x2022 : (p_list_style == kOXTParagraphListStyleCircle ? 0x25E6 : 0x25AA));
 	
 #ifdef _MACOSX
 	return 0xA5;
@@ -1344,18 +1344,18 @@ uint32_t MCParagraph::getliststylebullet(uint32_t p_list_style, bool p_as_unicod
 
 // MW-2012-02-21: [[ FieldExport ]] This method formats a paragarph number based on
 //   the given list style.
-void MCParagraph::formatliststyleindex(uint32_t p_list_style, uint32_t p_index, char r_index_buffer[PG_MAX_INDEX_SIZE], const char*& r_string, uint32_t& r_length)
+void OXTParagraph::formatliststyleindex(uint32_t p_list_style, uint32_t p_index, char r_index_buffer[PG_MAX_INDEX_SIZE], const char*& r_string, uint32_t& r_length)
 {
-	if (p_list_style == kMCParagraphListStyleNumeric)
+	if (p_list_style == kOXTParagraphListStyleNumeric)
 	{
 		sprintf(r_index_buffer, "%d.", p_index);
 		r_string = r_index_buffer;
 	}
-	else if (p_list_style == kMCParagraphListStyleLowerCase || p_list_style == kMCParagraphListStyleUpperCase)
+	else if (p_list_style == kOXTParagraphListStyleLowerCase || p_list_style == kOXTParagraphListStyleUpperCase)
 	{
 		// Base character depends on case
 		char t_base;
-		t_base = (p_list_style == kMCParagraphListStyleLowerCase) ? 'a' : 'A';
+		t_base = (p_list_style == kOXTParagraphListStyleLowerCase) ? 'a' : 'A';
 
 		// Start at the end of the buffer and work backwards.
 		char *t_buffer;
@@ -1389,7 +1389,7 @@ void MCParagraph::formatliststyleindex(uint32_t p_list_style, uint32_t p_index, 
 
 		// Choose the correct case
 		const char **t_numerals;
-		t_numerals = (p_list_style == kMCParagraphListStyleLowerRoman ? s_lcase_numerals : s_ucase_numerals);
+		t_numerals = (p_list_style == kOXTParagraphListStyleLowerRoman ? s_lcase_numerals : s_ucase_numerals);
 
 		// Now build the string
 		char *t_buffer;
@@ -1416,15 +1416,15 @@ void MCParagraph::formatliststyleindex(uint32_t p_list_style, uint32_t p_index, 
 
 #define IMAGE_BLOCK_LEADING  2
 
-static bool MCUnicodeCanBreakBetween(uint2 x, uint2 y)
+static bool OXTUnicodeCanBreakBetween(uint2 x, uint2 y)
 {
 	// MW-2013-12-19: [[ Bug 11606 ]] We only check for breaks between chars and spaces
 	//   where the space follows the char. This is because a break will consume all space
 	//   chars after it thus we want to measure up to but not including the spaces.
 	bool t_x_isspace, t_y_isspace;
     // AL-2014-09-03: [[ Bug 13332 ]] Don't break before a non-breaking space
-    t_x_isspace = MCUnicodeIsWhitespace(x);
-    t_y_isspace = y != 0x00A0 && MCUnicodeIsWhitespace(y);
+    t_x_isspace = OXTUnicodeIsWhitespace(x);
+    t_y_isspace = y != 0x00A0 && OXTUnicodeIsWhitespace(y);
 
 	if (t_x_isspace && t_y_isspace)
 		return false;
@@ -1432,24 +1432,24 @@ static bool MCUnicodeCanBreakBetween(uint2 x, uint2 y)
 		return true;
 
 	bool t_xid;
-	t_xid = MCUnicodeCodepointIsIdeographic(x);
+	t_xid = OXTUnicodeCodepointIsIdeographic(x);
 	
 	bool t_yid;
-	t_yid = MCUnicodeCodepointIsIdeographic(y);
+	t_yid = OXTUnicodeCodepointIsIdeographic(y);
 	
 	if (!t_xid && !t_yid)
 		return false;
 
 	bool t_prohibit_break_after_x;
-	t_prohibit_break_after_x = (MCUnicodeCodepointGetBreakClass(x) & 2) != 0;
+	t_prohibit_break_after_x = (OXTUnicodeCodepointGetBreakClass(x) & 2) != 0;
 	
 	bool t_prohibit_break_before_y;
-	t_prohibit_break_before_y = (MCUnicodeCodepointGetBreakClass(y) & 1) != 0;
+	t_prohibit_break_before_y = (OXTUnicodeCodepointGetBreakClass(y) & 1) != 0;
 	
 	return !t_prohibit_break_after_x && !t_prohibit_break_before_y;
 }
 
-bool MCBlock::fit(coord_t x, coord_t maxwidth, findex_t& r_break_index, bool& r_break_fits)
+bool OXTBlock::fit(coord_t x, coord_t maxwidth, findex_t& r_break_index, bool& r_break_fits)
 {
 	// If the block of zero length, then it can't be broken and must be kept with previous blocks.
 	if (m_size == 0)
@@ -1471,7 +1471,7 @@ bool MCBlock::fit(coord_t x, coord_t maxwidth, findex_t& r_break_index, bool& r_
 
 	// Fetch the first character of the next block
 	codepoint_t t_next_block_char;
-	MCBlock *t_next_block;
+	OXTBlock *t_next_block;
 	t_next_block = next();
 	if (t_next_block != parent -> getblocks())
 	{
@@ -1557,7 +1557,7 @@ bool MCBlock::fit(coord_t x, coord_t maxwidth, findex_t& r_break_index, bool& r_
                 }
                 
                 if (t_next_char == CODEPOINT_NONE ||
-                    MCUnicodeCanBreakBetween(t_this_char, t_next_char))
+                    OXTUnicodeCanBreakBetween(t_this_char, t_next_char))
                 {
                     t_can_break = true;
                     break;
@@ -1572,17 +1572,17 @@ bool MCBlock::fit(coord_t x, coord_t maxwidth, findex_t& r_break_index, bool& r_
 		/*if (t_this_char == '\t')
 		{
 			twidth += gettabwidth(x + twidth, initial_i);
-			twidth_float = (MCGFloat)twidth;
+			twidth_float = (OXTGFloat)twidth;
 
 			t_last_break_width = twidth;
 			t_last_break_i = i;
 		}
 		else*/
         {
-            MCRange t_range;
-            t_range = MCRangeMakeMinMax(initial_i, i);
+            OXTRange t_range;
+            t_range = OXTRangeMakeMinMax(initial_i, i);
             // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-            t_width_float += MCFontMeasureTextSubstringFloat(m_font,  parent->GetInternalStringRef(), t_range, parent -> getparent() -> getstack() -> getdevicetransform());
+            t_width_float += OXTFontMeasureTextSubstringFloat(m_font,  parent->GetInternalStringRef(), t_range, parent -> getparent() -> getstack() -> getdevicetransform());
         }
         
 		if (t_can_fit && t_width_float > maxwidth)
@@ -1614,32 +1614,32 @@ bool MCBlock::fit(coord_t x, coord_t maxwidth, findex_t& r_break_index, bool& r_
     return t_whole_block;
 }
 
-static int32_t MCBlockGetJoining(codepoint_t p_codepoint)
+static int32_t OXTBlockGetJoining(codepoint_t p_codepoint)
 {
 	// (nothing below the first marks is joined)
 	if (p_codepoint < 0x0300)
-		return kMCUnicodeJoiningNone;
-	return MCUnicodeGetIntegerProperty(p_codepoint, kMCUnicodePropertyJoiningType);
+		return kOXTUnicodeJoiningNone;
+	return OXTUnicodeGetIntegerProperty(p_codepoint, kOXTUnicodePropertyJoiningType);
 }
 
-bool MCBlock::isjoinedat(findex_t p_index)
+bool OXTBlock::isjoinedat(findex_t p_index)
 {
 	if (p_index <= m_index || p_index >= m_index + m_size)
 		return false;
 
-	int32_t t_after = kMCUnicodeJoiningTransparent;
-	for (findex_t i = p_index; i < m_index + m_size && t_after == kMCUnicodeJoiningTransparent; i = parent -> IncrementIndex(i))
-		t_after = MCBlockGetJoining(parent -> GetCodepointAtIndex(i));
-	if (t_after != kMCUnicodeJoiningCausing && t_after != kMCUnicodeJoiningDual && t_after != kMCUnicodeJoiningRight)
+	int32_t t_after = kOXTUnicodeJoiningTransparent;
+	for (findex_t i = p_index; i < m_index + m_size && t_after == kOXTUnicodeJoiningTransparent; i = parent -> IncrementIndex(i))
+		t_after = OXTBlockGetJoining(parent -> GetCodepointAtIndex(i));
+	if (t_after != kOXTUnicodeJoiningCausing && t_after != kOXTUnicodeJoiningDual && t_after != kOXTUnicodeJoiningRight)
 		return false;
 
-	int32_t t_before = kMCUnicodeJoiningTransparent;
-	for (findex_t i = p_index; i > m_index && t_before == kMCUnicodeJoiningTransparent; )
+	int32_t t_before = kOXTUnicodeJoiningTransparent;
+	for (findex_t i = p_index; i > m_index && t_before == kOXTUnicodeJoiningTransparent; )
 	{
 		i = parent -> DecrementIndex(i);
-		t_before = MCBlockGetJoining(parent -> GetCodepointAtIndex(i));
+		t_before = OXTBlockGetJoining(parent -> GetCodepointAtIndex(i));
 	}
-	return t_before == kMCUnicodeJoiningCausing || t_before == kMCUnicodeJoiningDual || t_before == kMCUnicodeJoiningLeft;
+	return t_before == kOXTUnicodeJoiningCausing || t_before == kOXTUnicodeJoiningDual || t_before == kOXTUnicodeJoiningLeft;
 }
 
 // OXT-Beyond: A letter that is joined to the next one has another form there than alone, and
@@ -1649,7 +1649,7 @@ bool MCBlock::isjoinedat(findex_t p_index)
 //   A ZERO WIDTH JOINER in the place of the letter on the other side gives each side the
 //   form that it has in the word. Where a font has one sign for both letters, as for lam
 //   and alef, or sets them closer together, each has its share of the width.
-coord_t MCBlock::getjoinedwidth(findex_t p_from, findex_t p_to)
+coord_t OXTBlock::getjoinedwidth(findex_t p_from, findex_t p_to)
 {
 	const codepoint_t kZeroWidthJoiner = 0x200D;
 
@@ -1657,37 +1657,37 @@ coord_t MCBlock::getjoinedwidth(findex_t p_from, findex_t p_to)
 	findex_t t_start, t_end;
 	t_start = parent -> DecrementIndex(p_to);
 	while (t_start > p_from &&
-	       (isjoinedat(t_start) || MCBlockGetJoining(parent -> GetCodepointAtIndex(t_start)) == kMCUnicodeJoiningTransparent))
+	       (isjoinedat(t_start) || OXTBlockGetJoining(parent -> GetCodepointAtIndex(t_start)) == kOXTUnicodeJoiningTransparent))
 		t_start = parent -> DecrementIndex(t_start);
 	t_end = parent -> IncrementIndex(p_to);
 	while (t_end < m_index + m_size &&
-	       (isjoinedat(t_end) || MCBlockGetJoining(parent -> GetCodepointAtIndex(t_end)) == kMCUnicodeJoiningTransparent))
+	       (isjoinedat(t_end) || OXTBlockGetJoining(parent -> GetCodepointAtIndex(t_end)) == kOXTUnicodeJoiningTransparent))
 		t_end = parent -> IncrementIndex(t_end);
 
-	MCStringRef t_text = parent -> GetInternalStringRef();
-	MCGAffineTransform t_transform = parent -> getparent() -> getstack() -> getdevicetransform();
+	OXTStringRef t_text = parent -> GetInternalStringRef();
+	OXTGAffineTransform t_transform = parent -> getparent() -> getstack() -> getdevicetransform();
 	coord_t t_before, t_with;
-	t_before = MCFontMeasureTextSubstringFloat(m_font, t_text, MCRangeMakeMinMax(p_from, t_start), t_transform);
-	t_with = MCFontMeasureTextSubstringFloat(m_font, t_text, MCRangeMakeMinMax(p_from, t_end), t_transform);
+	t_before = OXTFontMeasureTextSubstringFloat(m_font, t_text, OXTRangeMakeMinMax(p_from, t_start), t_transform);
+	t_with = OXTFontMeasureTextSubstringFloat(m_font, t_text, OXTRangeMakeMinMax(p_from, t_end), t_transform);
 
-	MCAutoStringRef t_first_text, t_second_text;
-	if (!MCStringCreateMutable(0, &t_first_text) ||
-	    !MCStringAppendSubstring(*t_first_text, t_text, MCRangeMakeMinMax(t_start, p_to)) ||
-	    !MCStringAppendCodepoint(*t_first_text, kZeroWidthJoiner) ||
-	    !MCStringCreateMutable(0, &t_second_text) ||
-	    !MCStringAppendCodepoint(*t_second_text, kZeroWidthJoiner) ||
-	    !MCStringAppendSubstring(*t_second_text, t_text, MCRangeMakeMinMax(p_to, t_end)))
+	OXTAutoStringRef t_first_text, t_second_text;
+	if (!OXTStringCreateMutable(0, &t_first_text) ||
+	    !OXTStringAppendSubstring(*t_first_text, t_text, OXTRangeMakeMinMax(t_start, p_to)) ||
+	    !OXTStringAppendCodepoint(*t_first_text, kZeroWidthJoiner) ||
+	    !OXTStringCreateMutable(0, &t_second_text) ||
+	    !OXTStringAppendCodepoint(*t_second_text, kZeroWidthJoiner) ||
+	    !OXTStringAppendSubstring(*t_second_text, t_text, OXTRangeMakeMinMax(p_to, t_end)))
 		return t_with;
 
 	coord_t t_first, t_second;
-	t_first = MCFontMeasureTextFloat(m_font, *t_first_text, t_transform);
-	t_second = MCFontMeasureTextFloat(m_font, *t_second_text, t_transform);
+	t_first = OXTFontMeasureTextFloat(m_font, *t_first_text, t_transform);
+	t_second = OXTFontMeasureTextFloat(m_font, *t_second_text, t_transform);
 	if (t_first + t_second <= 0)
 		return t_with;
 	return t_before + (t_with - t_before) * t_first / (t_first + t_second);
 }
 
-coord_t MCBlock::getsubwidth(MCDC *dc, coord_t x /* IGNORED */, findex_t i, findex_t l)
+coord_t OXTBlock::getsubwidth(OXTDC *dc, coord_t x /* IGNORED */, findex_t i, findex_t l)
 {
 	if (l == 0)
 		return 0;
@@ -1715,16 +1715,16 @@ coord_t MCBlock::getsubwidth(MCDC *dc, coord_t x /* IGNORED */, findex_t i, find
 		/*if (flags & F_HAS_TAB)
 		{
 			uindex_t eptr;
-			while (MCStringFirstIndexOfChar(parent->GetInternalStringRef(), '\t', sptr, kMCStringOptionCompareExact, eptr))
+			while (OXTStringFirstIndexOfChar(parent->GetInternalStringRef(), '\t', sptr, kOXTStringOptionCompareExact, eptr))
 			{
 				// Break if we've gone past the end of this block
                 if (eptr >= i + t_length)
 					break;
 				
-				MCRange t_range;
-				t_range = MCRangeMakeMinMax(sptr, eptr);
+				OXTRange t_range;
+				t_range = OXTRangeMakeMinMax(sptr, eptr);
                 // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-                twidth += MCFontMeasureTextSubstringFloat(m_font, parent->GetInternalStringRef(), t_range, parent -> getparent() -> getstack() -> getdevicetransform());
+                twidth += OXTFontMeasureTextSubstringFloat(m_font, parent->GetInternalStringRef(), t_range, parent -> getparent() -> getstack() -> getdevicetransform());
 
 				twidth += gettabwidth(x + twidth, eptr);
 
@@ -1739,14 +1739,14 @@ coord_t MCBlock::getsubwidth(MCDC *dc, coord_t x /* IGNORED */, findex_t i, find
 		if (isjoinedat(sptr + l))
 			return twidth + getjoinedwidth(sptr, sptr + l);
 
-		MCRange t_range;
-		t_range = MCRangeMake(sptr, l);
+		OXTRange t_range;
+		t_range = OXTRangeMake(sptr, l);
         // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-        return twidth + MCFontMeasureTextSubstringFloat(m_font, parent->GetInternalStringRef(), t_range, parent -> getparent() -> getstack() -> getdevicetransform());
+        return twidth + OXTFontMeasureTextSubstringFloat(m_font, parent->GetInternalStringRef(), t_range, parent -> getparent() -> getstack() -> getdevicetransform());
 	}
 }
 
-coord_t MCBlock::getwidth(MCDC *dc, coord_t x)
+coord_t OXTBlock::getwidth(OXTDC *dc, coord_t x)
 {
 	if (flags & F_HAS_IMAGE && atts->image != NULL)
 		return atts->image->getrect().width;
@@ -1764,50 +1764,50 @@ coord_t MCBlock::getwidth(MCDC *dc, coord_t x)
 //   on where only the text's place is asked for: a letter that goes from right to left
 //   was as far off as its block is wide (inherited from LiveCode). So was a picture
 //   between such letters, whose block has the width of the picture and none of its own.
-coord_t MCBlock::gettextwidth()
+coord_t OXTBlock::gettextwidth()
 {
 	return getwidth(NULL, 0);
 }
 
-void MCBlock::reset()
+void OXTBlock::reset()
 {
 	width = 0;
 }
 
-coord_t MCBlock::GetAscent() const
+coord_t OXTBlock::GetAscent() const
 {
    	int2 shift = flags & F_HAS_SHIFT ? atts->shift : 0;
     // MW-2007-07-05: [[ Bug 1943 ]] - Images do not have correct ascent height *MIGHT NEED REVERSION*
     if (flags & F_HAS_IMAGE && atts->image != NULL)
-        return MCU_max(0, atts->image->getrect().height - shift + 2);
+        return OXTU_max(0, atts->image->getrect().height - shift + 2);
     else
-        return MCU_max(0.0f, MCFontGetAscent(m_font) - shift);
+        return OXTU_max(0.0f, OXTFontGetAscent(m_font) - shift);
 }
 
-coord_t MCBlock::GetDescent() const
+coord_t OXTBlock::GetDescent() const
 {
     int2 shift = flags & F_HAS_SHIFT ? atts->shift : 0;
     if (flags & F_HAS_IMAGE && atts->image != NULL)
-        return MCU_max(0, shift);
+        return OXTU_max(0, shift);
     else
-        return MCU_max(0.0f, MCFontGetDescent(m_font) + shift);
+        return OXTU_max(0.0f, OXTFontGetDescent(m_font) + shift);
 }
 
-coord_t MCBlock::GetLeading() const
+coord_t OXTBlock::GetLeading() const
 {
 	// PM-2016-02-15: [[ Bug 16754 ]] Use same value for leading as in pre-LC 8 when an image is present 
     if (flags & F_HAS_IMAGE && atts->image != NULL)
         return IMAGE_BLOCK_LEADING;
     else
-        return MCFontGetLeading(m_font);
+        return OXTFontGetLeading(m_font);
 }
 
-bool MCBlock::GetFirstLineBreak(findex_t& r_index)
+bool OXTBlock::GetFirstLineBreak(findex_t& r_index)
 {
 	uindex_t t_offset;
     // AL-2014-08-21: [[ Bug 13247 ]] Don't repeatedly search to the end of the paragraph to find line break.
     //  The search should only be in the range of the block.
-    if (!MCStringFirstIndexOfCharInRange(parent->GetInternalStringRef(), '\v', MCRangeMake(m_index, m_size), kMCStringOptionCompareExact, t_offset))
+    if (!OXTStringFirstIndexOfCharInRange(parent->GetInternalStringRef(), '\v', OXTRangeMake(m_index, m_size), kOXTStringOptionCompareExact, t_offset))
         return false;
     
     // SN-2014-03-20: [[ bug 11947 ]] ensure the index is incremented to avoid an infinite loop...

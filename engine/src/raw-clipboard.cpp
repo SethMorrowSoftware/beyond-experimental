@@ -20,18 +20,18 @@
 #include "foundation-auto.h"
 
 
-MCRawClipboard::~MCRawClipboard()
+OXTRawClipboard::~OXTRawClipboard()
 {
     ;
 }
 
 
-MCRawClipboardItem::~MCRawClipboardItem()
+OXTRawClipboardItem::~OXTRawClipboardItem()
 {
     ;
 }
 
-bool MCRawClipboardItem::HasRepresentation(MCStringRef p_type) const
+bool OXTRawClipboardItem::HasRepresentation(OXTStringRef p_type) const
 {
     // Check that the representation string is valid
     if (p_type == NULL)
@@ -40,17 +40,17 @@ bool MCRawClipboardItem::HasRepresentation(MCStringRef p_type) const
     // Loop over the representations of this item and test each one
     for (uindex_t i = 0; i < GetRepresentationCount(); i++)
     {
-        MCAutoStringRef t_type;
+        OXTAutoStringRef t_type;
         t_type.Give(FetchRepresentationAtIndex(i)->CopyTypeString());
         if (t_type.IsSet() &&
-            MCStringIsEqualTo(p_type, *t_type, kMCStringOptionCompareExact))
+            OXTStringIsEqualTo(p_type, *t_type, kOXTStringOptionCompareExact))
             return true;
     }
     
     return false;
 }
 
-const MCRawClipboardItemRep* MCRawClipboardItem::FetchRepresentationByType(MCStringRef p_type) const
+const OXTRawClipboardItemRep* OXTRawClipboardItem::FetchRepresentationByType(OXTStringRef p_type) const
 {
     // Check that the representation string is valid
     if (p_type == NULL)
@@ -59,10 +59,10 @@ const MCRawClipboardItemRep* MCRawClipboardItem::FetchRepresentationByType(MCStr
     // Loop over the representations of this item and test each one
     for (uindex_t i = 0; i < GetRepresentationCount(); i++)
     {
-        MCAutoStringRef t_type;
+        OXTAutoStringRef t_type;
         t_type.Give(FetchRepresentationAtIndex(i)->CopyTypeString());
         if (t_type.IsSet() &&
-            MCStringIsEqualTo(p_type, *t_type, kMCStringOptionCompareExact))
+            OXTStringIsEqualTo(p_type, *t_type, kOXTStringOptionCompareExact))
             return FetchRepresentationAtIndex(i);
     }
     
@@ -70,20 +70,20 @@ const MCRawClipboardItemRep* MCRawClipboardItem::FetchRepresentationByType(MCStr
 }
 
 
-MCRawClipboardItemRep::~MCRawClipboardItemRep()
+OXTRawClipboardItemRep::~OXTRawClipboardItemRep()
 {
     ;
 }
 
-MCDataRef MCRawClipboard::EncodeBMPForTransfer(MCDataRef p_bmp) const
+OXTDataRef OXTRawClipboard::EncodeBMPForTransfer(OXTDataRef p_bmp) const
 {
 	// Most platforms transfer BMP files without any further transformations
-	return MCValueRetain(p_bmp);
+	return OXTValueRetain(p_bmp);
 }
 
-MCDataRef MCRawClipboard::DecodeTransferredBMP(MCDataRef p_bmp) const
+OXTDataRef OXTRawClipboard::DecodeTransferredBMP(OXTDataRef p_bmp) const
 {
 	// Most platforms transfer BMP files without any further transformations
-	return MCValueRetain(p_bmp);
+	return OXTValueRetain(p_bmp);
 }
 

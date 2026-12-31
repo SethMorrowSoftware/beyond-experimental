@@ -44,38 +44,38 @@ RtlCaptureStackBackTrace(
     PDWORD BackTraceHash
 );
 
-void __MCAssert(const char *p_file, uint32_t p_line, const char *p_message)
+void __OXTAssert(const char *p_file, uint32_t p_line, const char *p_message)
 {
 	_CrtDbgReport(_CRT_ASSERT, p_file, p_line, NULL, "%s", p_message);
 }
 
-static void MCLogV(const char *p_file,
+static void OXTLogV(const char *p_file,
                      uint32_t p_line,
                      const char *p_format,
                      va_list p_format_args)
 {
-    MCAutoStringRef t_file;
-    MCAutoStringRefAsWString t_file_w;
-    /* UNCHECKED */ MCStringCreateWithCString(p_file, &t_file);
+    OXTAutoStringRef t_file;
+    OXTAutoStringRefAsWString t_file_w;
+    /* UNCHECKED */ OXTStringCreateWithCString(p_file, &t_file);
     /* UNCHECKED */ t_file_w.Lock(*t_file);
-    MCAutoStringRef t_message, t_string;
-    MCAutoStringRefAsWString t_wstring;
-    /* UNCHECKED */ MCStringFormatV(&t_message, p_format, p_format_args);
-    /* UNCHECKED */ MCStringFormat(&t_string, "[%u] %@\n",
+    OXTAutoStringRef t_message, t_string;
+    OXTAutoStringRefAsWString t_wstring;
+    /* UNCHECKED */ OXTStringFormatV(&t_message, p_format, p_format_args);
+    /* UNCHECKED */ OXTStringFormat(&t_string, "[%u] %@\n",
                                    GetCurrentProcessId(), *t_message);
     /* UNCHECKED */ t_wstring.Lock(*t_string);
     _CrtDbgReportW(_CRT_WARN, *t_file_w, p_line, NULL, *t_wstring);
 }
 
-void __MCLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
+void __OXTLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
 {
     va_list t_args;
 	va_start(t_args, p_format);
-    MCLogV(p_file, p_line, p_format, t_args);
+    OXTLogV(p_file, p_line, p_format, t_args);
 	va_end(t_args);
 }
 
-void __MCLogWithTrace(const char *p_file, uint32_t p_line, const char *p_format, ...)
+void __OXTLogWithTrace(const char *p_file, uint32_t p_line, const char *p_format, ...)
 {
 	typedef BOOL (WINAPI *SymFromAddrPtr)(HANDLE, DWORD64, PDWORD64, PSYMBOL_INFO);
 	typedef BOOL (WINAPI *SymGetLineFromAddr64Ptr)(HANDLE, DWORD64, PDWORD64, PIMAGEHLP_LINE64);
@@ -102,7 +102,7 @@ void __MCLogWithTrace(const char *p_file, uint32_t p_line, const char *p_format,
 
     va_list t_args;
     va_start(t_args, p_format);
-    MCLogV(p_file, p_line, p_format, t_args);
+    OXTLogV(p_file, p_line, p_format, t_args);
     va_end(t_args);
 
 	if (s_sym_from_addr != nil)
@@ -130,7 +130,7 @@ void __MCLogWithTrace(const char *p_file, uint32_t p_line, const char *p_format,
 	}
 }
 
-void __MCUnreachable(void)
+void __OXTUnreachable(void)
 {
 	// fprintf(stderr, "**** UNREACHABLE CODE EXECUTED ****\n");
 	abort();
@@ -140,15 +140,15 @@ void __MCUnreachable(void)
 
 #include <unistd.h>
 
-void __MCUnreachable(void)
+void __OXTUnreachable(void)
 {
 	fprintf(stderr, "**** UNREACHABLE CODE EXECUTED ****\n");
 	abort();
 }
 
-void __MCAssert(const char *p_file, uint32_t p_line, const char *p_message)
+void __OXTAssert(const char *p_file, uint32_t p_line, const char *p_message)
 {
-    fprintf(stderr, "MCAssert failed: %s:%u \"%s\"\n", p_file, p_line, p_message);
+    fprintf(stderr, "OXTAssert failed: %s:%u \"%s\"\n", p_file, p_line, p_message);
     abort();
 }
 
@@ -161,64 +161,64 @@ extern "C"
 }
 #endif
 
-static void MCLogV(const char *p_file, uint32_t p_line,
+static void OXTLogV(const char *p_file, uint32_t p_line,
                    const char *p_format, va_list p_args)
 {
-	MCAutoStringRef t_string;
-    /* UNCHECKED */ MCStringFormatV(&t_string, p_format, p_args);
+	OXTAutoStringRef t_string;
+    /* UNCHECKED */ OXTStringFormatV(&t_string, p_format, p_args);
 
 #if defined(_MACOSX)
     CFStringRef t_cf_string;
-    if (MCStringConvertToCFStringRef(*t_string, t_cf_string))
+    if (OXTStringConvertToCFStringRef(*t_string, t_cf_string))
     {
         NSLog(CFSTR("%@"), t_cf_string);
         CFRelease(t_cf_string);
     }
 #else
-    MCAutoStringRefAsSysString t_string_sys;
+    OXTAutoStringRefAsSysString t_string_sys;
     /* UNCHECKED */ t_string_sys.Lock(*t_string);
     fprintf(stderr, "[%d] %s\n", getpid(), *t_string_sys);
 #endif
 }
 
-void __MCLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
+void __OXTLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
 {
     va_list t_args;
     va_start(t_args, p_format);
-    MCLogV(p_file, p_line, p_format, t_args);
+    OXTLogV(p_file, p_line, p_format, t_args);
     va_end(t_args);
 }
 
-void __MCLogWithTrace(const char *p_file, uint32_t p_line, const char *p_format, ...)
+void __OXTLogWithTrace(const char *p_file, uint32_t p_line, const char *p_format, ...)
 {
     va_list t_args;
     va_start(t_args, p_format);
-    MCLogV(p_file, p_line, p_format, t_args);
+    OXTLogV(p_file, p_line, p_format, t_args);
     va_end(t_args);
 }
 
 #elif defined(TARGET_SUBPLATFORM_ANDROID)
 #include <android/log.h>
 
-void __MCAssert(const char *p_file, uint32_t p_line, const char *p_message)
+void __OXTAssert(const char *p_file, uint32_t p_line, const char *p_message)
 {
 }
 
-void __MCLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
+void __OXTLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
 {
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
 
     va_list t_args;
     va_start(t_args, p_format);
-    /* UNCHECKED */ MCStringFormatV(&t_string, p_format, t_args);
+    /* UNCHECKED */ OXTStringFormatV(&t_string, p_format, t_args);
     va_end(t_args);
 
-    MCAutoStringRefAsSysString t_string_sys;
+    OXTAutoStringRefAsSysString t_string_sys;
     /* UNCHECKED */ t_string_sys.Lock(*t_string);
     __android_log_print(ANDROID_LOG_INFO, "revandroid", "%s", *t_string_sys);
 }
 
-void __MCUnreachable(void)
+void __OXTUnreachable(void)
 {
     __android_log_print(ANDROID_LOG_ERROR, "revandroid",
                         "**** UNREACHABLE CODE EXECUTED ****");
@@ -227,42 +227,42 @@ void __MCUnreachable(void)
 
 #elif defined(__EMSCRIPTEN__)
 
-void __MCUnreachable(void)
+void __OXTUnreachable(void)
 {
 	fprintf(stderr, "**** UNREACHABLE CODE EXECUTED ****\n");
 	abort();
 }
 
-void __MCAssert(const char *p_file, uint32_t p_line, const char *p_message)
+void __OXTAssert(const char *p_file, uint32_t p_line, const char *p_message)
 {
-    fprintf(stderr, "MCAssert failed: %s:%u \"%s\"\n", p_file, p_line, p_message);
+    fprintf(stderr, "OXTAssert failed: %s:%u \"%s\"\n", p_file, p_line, p_message);
     abort();
 }
 
-static void MCLogV(const char *p_file, uint32_t p_line,
+static void OXTLogV(const char *p_file, uint32_t p_line,
                    const char *p_format, va_list p_args)
 {
-	MCAutoStringRef t_string;
-    /* UNCHECKED */ MCStringFormatV(&t_string, p_format, p_args);
+	OXTAutoStringRef t_string;
+    /* UNCHECKED */ OXTStringFormatV(&t_string, p_format, p_args);
 
-    MCAutoStringRefAsSysString t_string_sys;
+    OXTAutoStringRefAsSysString t_string_sys;
     /* UNCHECKED */ t_string_sys.Lock(*t_string);
     fprintf(stderr, "%s\n", *t_string_sys);
 }
 
-void __MCLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
+void __OXTLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
 {
     va_list t_args;
     va_start(t_args, p_format);
-    MCLogV(p_file, p_line, p_format, t_args);
+    OXTLogV(p_file, p_line, p_format, t_args);
     va_end(t_args);
 }
 
-void __MCLogWithTrace(const char *p_file, uint32_t p_line, const char *p_format, ...)
+void __OXTLogWithTrace(const char *p_file, uint32_t p_line, const char *p_format, ...)
 {
     va_list t_args;
     va_start(t_args, p_format);
-    MCLogV(p_file, p_line, p_format, t_args);
+    OXTLogV(p_file, p_line, p_format, t_args);
     va_end(t_args);
 }
 

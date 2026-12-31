@@ -17,233 +17,233 @@
 #include <foundation.h>
 #include <foundation-auto.h>
 
-static compare_t MCSortCompareText(void *context, MCValueRef p_left, MCValueRef p_right)
+static compare_t OXTSortCompareText(void *context, OXTValueRef p_left, OXTValueRef p_right)
 {
     // Since there are no default type conversions, sort all strings before anything else.
-    MCStringOptions t_options = *(MCStringOptions *)context;
+    OXTStringOptions t_options = *(OXTStringOptions *)context;
     
-    return MCStringCompareTo((MCStringRef)p_left, (MCStringRef)p_right, t_options);
+    return OXTStringCompareTo((OXTStringRef)p_left, (OXTStringRef)p_right, t_options);
 }
 
-static compare_t MCSortCompareBinary(void *context, MCValueRef p_left, MCValueRef p_right)
+static compare_t OXTSortCompareBinary(void *context, OXTValueRef p_left, OXTValueRef p_right)
 {
-    return MCDataCompareTo((MCDataRef)p_left, (MCDataRef)p_right);
+    return OXTDataCompareTo((OXTDataRef)p_left, (OXTDataRef)p_right);
 }
 
-static compare_t MCSortCompareNumeric(void *context, MCValueRef p_left, MCValueRef p_right)
+static compare_t OXTSortCompareNumeric(void *context, OXTValueRef p_left, OXTValueRef p_right)
 {
-    return (MCNumberFetchAsReal((MCNumberRef)p_left) < MCNumberFetchAsReal((MCNumberRef)p_right)) ? -1 : 1;
+    return (OXTNumberFetchAsReal((OXTNumberRef)p_left) < OXTNumberFetchAsReal((OXTNumberRef)p_right)) ? -1 : 1;
 }
 
-static compare_t MCSortCompareDateTime(void *context, MCValueRef p_left, MCValueRef p_right)
+static compare_t OXTSortCompareDateTime(void *context, OXTValueRef p_left, OXTValueRef p_right)
 {
     // Date time objects not yet implemented
     return 0;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCSortExecSortList(MCProperListRef& x_target, bool p_descending)
+extern "C" OXT_DLLEXPORT_DEF void OXTSortExecSortList(OXTProperListRef& x_target, bool p_descending)
 {
-    MCValueTypeCode t_type;
-    if (!MCProperListIsHomogeneous(x_target, t_type))
+    OXTValueTypeCode t_type;
+    if (!OXTProperListIsHomogeneous(x_target, t_type))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("list elements are not all of the same type"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("list elements are not all of the same type"), nil);
         return;
     }
     
-    MCAutoProperListRef t_mutable_list;
-    if (!MCProperListMutableCopy(x_target, &t_mutable_list))
+    OXTAutoProperListRef t_mutable_list;
+    if (!OXTProperListMutableCopy(x_target, &t_mutable_list))
         return;
     
     switch (t_type)
     {
-        case kMCValueTypeCodeString:
+        case kOXTValueTypeCodeString:
             // AL-2015-02-13: [[ Bug 14599 ]] Use exact comparison here for consistency.
-            MCStringOptions t_option;
-            t_option = kMCStringOptionCompareExact;
-            MCProperListStableSort(*t_mutable_list, p_descending, MCSortCompareText, &t_option);
+            OXTStringOptions t_option;
+            t_option = kOXTStringOptionCompareExact;
+            OXTProperListStableSort(*t_mutable_list, p_descending, OXTSortCompareText, &t_option);
             break;
-        case kMCValueTypeCodeData:
-            MCProperListStableSort(*t_mutable_list, p_descending, MCSortCompareBinary, nil);
+        case kOXTValueTypeCodeData:
+            OXTProperListStableSort(*t_mutable_list, p_descending, OXTSortCompareBinary, nil);
             break;
-        case kMCValueTypeCodeNumber:
-            MCProperListStableSort(*t_mutable_list, p_descending, MCSortCompareNumeric, nil);
+        case kOXTValueTypeCodeNumber:
+            OXTProperListStableSort(*t_mutable_list, p_descending, OXTSortCompareNumeric, nil);
             break;
         default:
-            MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("list type does not have default comparison operator"), nil);
+            OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("list type does not have default comparison operator"), nil);
             return;
     }
     
-    MCAutoProperListRef t_sorted_list;
-    if (!MCProperListCopy(*t_mutable_list, &t_sorted_list))
+    OXTAutoProperListRef t_sorted_list;
+    if (!OXTProperListCopy(*t_mutable_list, &t_sorted_list))
         return;
     
-    MCValueAssign(x_target, *t_sorted_list);
+    OXTValueAssign(x_target, *t_sorted_list);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCSortExecSortListAscending(MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTSortExecSortListAscending(OXTProperListRef& x_target)
 {
-    MCSortExecSortList(x_target, false);
+    OXTSortExecSortList(x_target, false);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCSortExecSortListDescending(MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTSortExecSortListDescending(OXTProperListRef& x_target)
 {
-    MCSortExecSortList(x_target, true);
+    OXTSortExecSortList(x_target, true);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCSortExecSortListText(MCProperListRef& x_target, bool p_descending)
+extern "C" OXT_DLLEXPORT_DEF void OXTSortExecSortListText(OXTProperListRef& x_target, bool p_descending)
 {
-    if (!MCProperListIsListOfType(x_target, kMCValueTypeCodeString))
+    if (!OXTProperListIsListOfType(x_target, kOXTValueTypeCodeString))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("list contains non-string element"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("list contains non-string element"), nil);
         return;
     }
     
-    MCAutoProperListRef t_mutable_list;
-    if (!MCProperListMutableCopy(x_target, &t_mutable_list))
+    OXTAutoProperListRef t_mutable_list;
+    if (!OXTProperListMutableCopy(x_target, &t_mutable_list))
         return;
     
     // AL-2015-02-13: [[ Bug 14599 ]] Use exact comparison here for consistency.
-    MCStringOptions t_option;
-    t_option = kMCStringOptionCompareExact;
-    MCProperListStableSort(*t_mutable_list, p_descending, MCSortCompareText, &t_option);
+    OXTStringOptions t_option;
+    t_option = kOXTStringOptionCompareExact;
+    OXTProperListStableSort(*t_mutable_list, p_descending, OXTSortCompareText, &t_option);
     
-    MCAutoProperListRef t_sorted_list;
-    if (!MCProperListCopy(*t_mutable_list, &t_sorted_list))
+    OXTAutoProperListRef t_sorted_list;
+    if (!OXTProperListCopy(*t_mutable_list, &t_sorted_list))
         return;
     
-    MCValueAssign(x_target, *t_sorted_list);
+    OXTValueAssign(x_target, *t_sorted_list);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCSortExecSortListAscendingText(MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTSortExecSortListAscendingText(OXTProperListRef& x_target)
 {
-    MCSortExecSortListText(x_target, false);
+    OXTSortExecSortListText(x_target, false);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCSortExecSortListDescendingText(MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTSortExecSortListDescendingText(OXTProperListRef& x_target)
 {
-    MCSortExecSortListText(x_target, true);
+    OXTSortExecSortListText(x_target, true);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCSortExecSortListBinary(MCProperListRef& x_target, bool p_descending)
+extern "C" OXT_DLLEXPORT_DEF void OXTSortExecSortListBinary(OXTProperListRef& x_target, bool p_descending)
 {
-    if (!MCProperListIsListOfType(x_target, kMCValueTypeCodeData))
+    if (!OXTProperListIsListOfType(x_target, kOXTValueTypeCodeData))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("list contains non-data element"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("list contains non-data element"), nil);
         return;
     }
     
-    MCAutoProperListRef t_mutable_list;
-    if (!MCProperListMutableCopy(x_target, &t_mutable_list))
+    OXTAutoProperListRef t_mutable_list;
+    if (!OXTProperListMutableCopy(x_target, &t_mutable_list))
         return;
     
-    MCProperListStableSort(*t_mutable_list, p_descending, MCSortCompareBinary, nil);
+    OXTProperListStableSort(*t_mutable_list, p_descending, OXTSortCompareBinary, nil);
     
-    MCAutoProperListRef t_sorted_list;
-    if (!MCProperListCopy(*t_mutable_list, &t_sorted_list))
+    OXTAutoProperListRef t_sorted_list;
+    if (!OXTProperListCopy(*t_mutable_list, &t_sorted_list))
         return;
     
-    MCValueAssign(x_target, *t_sorted_list);
+    OXTValueAssign(x_target, *t_sorted_list);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCSortExecSortListAscendingBinary(MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTSortExecSortListAscendingBinary(OXTProperListRef& x_target)
 {
-    MCSortExecSortListBinary(x_target, false);
+    OXTSortExecSortListBinary(x_target, false);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCSortExecSortListDescendingBinary(MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTSortExecSortListDescendingBinary(OXTProperListRef& x_target)
 {
-    MCSortExecSortListBinary(x_target, true);
+    OXTSortExecSortListBinary(x_target, true);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCSortExecSortListNumeric(MCProperListRef& x_target, bool p_descending)
+extern "C" OXT_DLLEXPORT_DEF void OXTSortExecSortListNumeric(OXTProperListRef& x_target, bool p_descending)
 {
-    if (!MCProperListIsListOfType(x_target, kMCValueTypeCodeNumber))
+    if (!OXTProperListIsListOfType(x_target, kOXTValueTypeCodeNumber))
     {
-        MCErrorCreateAndThrow(kMCGenericErrorTypeInfo, "reason", MCSTR("list contains non-numeric element"), nil);
+        OXTErrorCreateAndThrow(kOXTGenericErrorTypeInfo, "reason", OXTSTR("list contains non-numeric element"), nil);
         return;
     }
     
-    MCAutoProperListRef t_mutable_list;
-    if (!MCProperListMutableCopy(x_target, &t_mutable_list))
+    OXTAutoProperListRef t_mutable_list;
+    if (!OXTProperListMutableCopy(x_target, &t_mutable_list))
         return;
     
-    MCProperListStableSort(*t_mutable_list, p_descending, MCSortCompareNumeric, nil);
+    OXTProperListStableSort(*t_mutable_list, p_descending, OXTSortCompareNumeric, nil);
     
-    MCAutoProperListRef t_sorted_list;
-    if (!MCProperListCopy(*t_mutable_list, &t_sorted_list))
+    OXTAutoProperListRef t_sorted_list;
+    if (!OXTProperListCopy(*t_mutable_list, &t_sorted_list))
         return;
     
-    MCValueAssign(x_target, *t_sorted_list);
+    OXTValueAssign(x_target, *t_sorted_list);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCSortExecSortListAscendingNumeric(MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTSortExecSortListAscendingNumeric(OXTProperListRef& x_target)
 {
-    MCSortExecSortListNumeric(x_target, false);
+    OXTSortExecSortListNumeric(x_target, false);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCSortExecSortListDescendingNumeric(MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTSortExecSortListDescendingNumeric(OXTProperListRef& x_target)
 {
-    MCSortExecSortListNumeric(x_target, true);
+    OXTSortExecSortListNumeric(x_target, true);
 }
 
-static void MCSortExecSortListDateTime(MCProperListRef& x_target, bool p_descending)
+static void OXTSortExecSortListDateTime(OXTProperListRef& x_target, bool p_descending)
 {
-    MCAutoProperListRef t_mutable_list;
-    if (!MCProperListMutableCopy(x_target, &t_mutable_list))
+    OXTAutoProperListRef t_mutable_list;
+    if (!OXTProperListMutableCopy(x_target, &t_mutable_list))
         return;
     
-    MCProperListStableSort(*t_mutable_list, false, MCSortCompareDateTime, nil);
+    OXTProperListStableSort(*t_mutable_list, false, OXTSortCompareDateTime, nil);
     
-    MCAutoProperListRef t_sorted_list;
-    if (!MCProperListCopy(*t_mutable_list, &t_sorted_list))
+    OXTAutoProperListRef t_sorted_list;
+    if (!OXTProperListCopy(*t_mutable_list, &t_sorted_list))
         return;
     
-    MCValueAssign(x_target, *t_sorted_list);
+    OXTValueAssign(x_target, *t_sorted_list);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCSortExecSortListAscendingDateTime(MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTSortExecSortListAscendingDateTime(OXTProperListRef& x_target)
 {
-    MCSortExecSortListDateTime(x_target, false);
+    OXTSortExecSortListDateTime(x_target, false);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCSortExecSortListDescendingDateTime(MCProperListRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTSortExecSortListDescendingDateTime(OXTProperListRef& x_target)
 {
-   MCSortExecSortListDateTime(x_target, true);
+   OXTSortExecSortListDateTime(x_target, true);
 }
 
 ////////////////////////////////////////////////////////////////
 
-static compare_t MCSortCompareUsingHandler(void *context, MCValueRef p_left, MCValueRef p_right)
+static compare_t OXTSortCompareUsingHandler(void *context, OXTValueRef p_left, OXTValueRef p_right)
 {
-    MCHandlerRef t_handler;
-    t_handler = *(MCHandlerRef *)context;
+    OXTHandlerRef t_handler;
+    t_handler = *(OXTHandlerRef *)context;
     
-    MCAutoValueRefArray t_values;
+    OXTAutoValueRefArray t_values;
     t_values.Push(p_left);
     t_values.Push(p_right);
     
-    MCAutoValueRef t_result;
-    MCHandlerInvoke(t_handler, t_values . Ptr(), t_values . Size(), &t_result);
+    OXTAutoValueRef t_result;
+    OXTHandlerInvoke(t_handler, t_values . Ptr(), t_values . Size(), &t_result);
     
-    if (*t_result != nil && MCValueGetTypeCode(*t_result) == kMCValueTypeCodeNumber)
-        return MCNumberFetchAsInteger((MCNumberRef)*t_result);
+    if (*t_result != nil && OXTValueGetTypeCode(*t_result) == kOXTValueTypeCodeNumber)
+        return OXTNumberFetchAsInteger((OXTNumberRef)*t_result);
     
     return 0;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCSortExecSortListUsingHandler(MCProperListRef& x_target, MCHandlerRef p_handler)
+extern "C" OXT_DLLEXPORT_DEF void OXTSortExecSortListUsingHandler(OXTProperListRef& x_target, OXTHandlerRef p_handler)
 {
-    MCAutoProperListRef t_mutable_list;
-    if (!MCProperListMutableCopy(x_target, &t_mutable_list))
+    OXTAutoProperListRef t_mutable_list;
+    if (!OXTProperListMutableCopy(x_target, &t_mutable_list))
         return;
     
-    MCProperListStableSort(*t_mutable_list, false, MCSortCompareUsingHandler, &p_handler);
+    OXTProperListStableSort(*t_mutable_list, false, OXTSortCompareUsingHandler, &p_handler);
     
-    MCAutoProperListRef t_sorted_list;
-    if (!MCProperListCopy(*t_mutable_list, &t_sorted_list))
+    OXTAutoProperListRef t_sorted_list;
+    if (!OXTProperListCopy(*t_mutable_list, &t_sorted_list))
         return;
     
-    MCValueAssign(x_target, *t_sorted_list);
+    OXTValueAssign(x_target, *t_sorted_list);
 }
 
 ////////////////////////////////////////////////////////////////
@@ -262,33 +262,33 @@ extern "C" void com_livecode_sort_Finalize (void)
 #ifdef _TEST
 extern void log(const char *module, const char *test, bool result);
 #define log_result(test, result) log("SORT MODULE", test, result)
-void MCSortRunTests()
+void OXTSortRunTests()
 {
 /*
-     void MCSortExecSortListAscendingText(MCProperListRef& x_target)
-     void MCSortExecSortListDescendingText(MCProperListRef& x_target)
-     void MCSortExecSortListAscendingBinary(MCProperListRef& x_target)
-     void MCSortExecSortListDescendingBinary(MCProperListRef& x_target)
-     void MCSortExecSortListAscendingNumeric(MCProperListRef& x_target)
-     void MCSortExecSortListDescendingNumeric(MCProperListRef& x_target)
-     void MCSortExecSortListAscendingDateTime(MCProperListRef& x_target)
-     void MCSortExecSortListDescendingDateTime(MCProperListRef& x_target)
+     void OXTSortExecSortListAscendingText(OXTProperListRef& x_target)
+     void OXTSortExecSortListDescendingText(OXTProperListRef& x_target)
+     void OXTSortExecSortListAscendingBinary(OXTProperListRef& x_target)
+     void OXTSortExecSortListDescendingBinary(OXTProperListRef& x_target)
+     void OXTSortExecSortListAscendingNumeric(OXTProperListRef& x_target)
+     void OXTSortExecSortListDescendingNumeric(OXTProperListRef& x_target)
+     void OXTSortExecSortListAscendingDateTime(OXTProperListRef& x_target)
+     void OXTSortExecSortListDescendingDateTime(OXTProperListRef& x_target)
 */
     
-    MCAutoNumberRef t_1n, t_2n;
-    MCNumberCreateWithInteger(1, &t_1n);
-    MCNumberCreateWithInteger(2, &t_2n);
+    OXTAutoNumberRef t_1n, t_2n;
+    OXTNumberCreateWithInteger(1, &t_1n);
+    OXTNumberCreateWithInteger(2, &t_2n);
 
-    MCAutoStringRef t_string1, t_string2;
-    MCStringCreateWithNativeChars((const char_t *)"a", 1, &t_string1);
-    MCStringCreateWithNativeChars((const char_t *)"b", 1, &t_string2);
+    OXTAutoStringRef t_string1, t_string2;
+    OXTStringCreateWithNativeChars((const char_t *)"a", 1, &t_string1);
+    OXTStringCreateWithNativeChars((const char_t *)"b", 1, &t_string2);
     
     byte_t t_bytes[2] = { 0x01, 0x02 };
-    MCAutoDataRef t_data1, t_data2;
-    MCDataCreateWithBytes((const byte_t *)t_bytes, 1, &t_data1);
-    MCDataCreateWithBytes((const byte_t *)(t_bytes + 1), 1, &t_data2);
+    OXTAutoDataRef t_data1, t_data2;
+    OXTDataCreateWithBytes((const byte_t *)t_bytes, 1, &t_data1);
+    OXTDataCreateWithBytes((const byte_t *)(t_bytes + 1), 1, &t_data2);
 
-    MCAutoArray<MCValueRef> t_list_elts;
+    OXTAutoArray<OXTValueRef> t_list_elts;
     t_list_elts . Push(*t_2n);
     t_list_elts . Push(*t_string2);
     t_list_elts . Push(*t_data2);
@@ -296,27 +296,27 @@ void MCSortRunTests()
     t_list_elts . Push(*t_string1);
     t_list_elts . Push(*t_data1);
 
-    MCProperListRef t_list;
-    MCProperListCreateMutable(t_list);
-    MCProperListPushElementsOntoBack(t_list, t_list_elts . Ptr(), t_list_elts . Size());
-    MCSortExecSortListAscendingNumeric(t_list);
+    OXTProperListRef t_list;
+    OXTProperListCreateMutable(t_list);
+    OXTProperListPushElementsOntoBack(t_list, t_list_elts . Ptr(), t_list_elts . Size());
+    OXTSortExecSortListAscendingNumeric(t_list);
     // should be 1,2,b,0x02,a,0x01
     
-    log_result("sort numeric", MCNumberFetchAsInteger((MCNumberRef)MCProperListFetchHead(t_list)) == 1);
-    log_result("sort numeric stable", MCDataIsEqualTo((MCDataRef)MCProperListFetchTail(t_list), *t_data1));
+    log_result("sort numeric", OXTNumberFetchAsInteger((OXTNumberRef)OXTProperListFetchHead(t_list)) == 1);
+    log_result("sort numeric stable", OXTDataIsEqualTo((OXTDataRef)OXTProperListFetchTail(t_list), *t_data1));
 
-    MCSortExecSortListAscendingText(t_list);
+    OXTSortExecSortListAscendingText(t_list);
     // should be a,b,1,2,0x02,0x01
     
-    log_result("sort text", MCStringIsEqualTo((MCStringRef)MCProperListFetchHead(t_list), *t_string1, kMCStringOptionCompareCaseless));
-    log_result("sort text stable", MCDataIsEqualTo((MCDataRef)MCProperListFetchTail(t_list), *t_data1));
+    log_result("sort text", OXTStringIsEqualTo((OXTStringRef)OXTProperListFetchHead(t_list), *t_string1, kOXTStringOptionCompareCaseless));
+    log_result("sort text stable", OXTDataIsEqualTo((OXTDataRef)OXTProperListFetchTail(t_list), *t_data1));
     
-    MCSortExecSortListAscendingBinary(t_list);
+    OXTSortExecSortListAscendingBinary(t_list);
     // should be 0x01,0x02,a,b,1,2
     
-    log_result("sort binary", MCDataIsEqualTo((MCDataRef)MCProperListFetchHead(t_list), *t_data1));
-    log_result("sort binary stable", MCNumberFetchAsInteger((MCNumberRef)MCProperListFetchTail(t_list)) == 2);
+    log_result("sort binary", OXTDataIsEqualTo((OXTDataRef)OXTProperListFetchHead(t_list), *t_data1));
+    log_result("sort binary stable", OXTNumberFetchAsInteger((OXTNumberRef)OXTProperListFetchTail(t_list)) == 2);
     
-    MCValueRelease(t_list);
+    OXTValueRelease(t_list);
 }
 #endif

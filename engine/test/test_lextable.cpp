@@ -26,9 +26,9 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "parsedef.h"
 #include "scriptpt.h"
 
-// Whether a token comes before another as MCScriptPoint::lookup's search has
+// Whether a token comes before another as OXTScriptPoint::lookup's search has
 // them: in any case. (macOS's tables have a "macSetIcon", between "machine"
-// and "mactoiso".) Not with MCU_strncasecmp, whose table is made when the
+// and "mactoiso".) Not with OXTU_strncasecmp, whose table is made when the
 // engine starts.
 static bool ComesBefore(const char *p_first, const char *p_second)
 {

@@ -59,7 +59,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "srvdebug.h"
 
 #define HOME_ENV_VAR "REV_HOME"
-#define HOME_FOLDER "/opt/livecode/" MC_BUILD_ENGINE_SHORT_VERSION
+#define HOME_FOLDER "/opt/livecode/" OXT_BUILD_ENGINE_SHORT_VERSION
 #else
 #define HOME_ENV_VAR "LIVECODE_SERVER_HOME"
 #define HOME_FOLDER "/opt/livecode/server"
@@ -68,18 +68,18 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // The server engine installation's home folder.
-static MCStringRef s_server_home = NULL;
+static OXTStringRef s_server_home = NULL;
 
 // If true, the server engine is running in CGI mode
 static bool s_server_cgi = false;
 
 // The path of the main script the server engine will run, nil if it was given none.
-static MCStringRef s_server_script_path = nil;
+static OXTStringRef s_server_script_path = nil;
 
 // The root server script object.
-static MCServerScript *s_server_script = NULL;
+static OXTServerScript *s_server_script = NULL;
 
-MCServerScript *MCServerGetScript(void)
+OXTServerScript *OXTServerGetScript(void)
 {
 	return s_server_script;
 }
@@ -262,38 +262,38 @@ end scriptExecutionError\
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTheme *MCThemeCreateNative(void)
+OXTTheme *OXTThemeCreateNative(void)
 {
 	return nil;
 }
 
-MCUIDC *MCCreateScreenDC(void)
+OXTUIDC *OXTCreateScreenDC(void)
 {
-	return new MCUIDC;
+	return new OXTUIDC;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 static uint2 nvars;
 
-static void create_var(MCStringRef p_var)
+static void create_var(OXTStringRef p_var)
 {
-	MCAutoStringRef t_vname;
-	/* UNCHECKED */ MCStringFormat(&t_vname, "$%d", nvars++);
+	OXTAutoStringRef t_vname;
+	/* UNCHECKED */ OXTStringFormat(&t_vname, "$%d", nvars++);
 	
-	MCVariable *tvar;
-	MCNewAutoNameRef t_name;
-	/* UNCHECKED */ MCNameCreate(*t_vname, &t_name);
-	/* UNCHECKED */ MCVariable::ensureglobal(*t_name, tvar);
+	OXTVariable *tvar;
+	OXTNewAutoNameRef t_name;
+	/* UNCHECKED */ OXTNameCreate(*t_vname, &t_name);
+	/* UNCHECKED */ OXTVariable::ensureglobal(*t_name, tvar);
 	tvar->setvalueref(p_var);
 	
-	MCStartupAddStack(p_var);
+	OXTStartupAddStack(p_var);
 }
 
 static void create_var(uint4 p_v)
 {
-	MCVariable *tvar;
-	/* UNCHECKED */ MCVariable::ensureglobal(MCNAME("$#"), tvar);
+	OXTVariable *tvar;
+	/* UNCHECKED */ OXTVariable::ensureglobal(OXTNAME("$#"), tvar);
 	tvar->setnvalue(p_v);
 }
 
@@ -302,13 +302,13 @@ static void create_var(uint4 p_v)
 static void
 X_initialize_mccmd(const X_init_options& p_options)
 {
-    MCSAutoLibraryRef t_self;
-    MCSLibraryCreateWithAddress(reinterpret_cast<void *>(X_initialize_mccmd),
+    OXTSAutoLibraryRef t_self;
+    OXTSLibraryCreateWithAddress(reinterpret_cast<void *>(X_initialize_mccmd),
                                 &t_self);
-    MCAutoStringRef t_path;
-    if (MCSLibraryCopyPath(*t_self,
+    OXTAutoStringRef t_path;
+    if (OXTSLibraryCopyPath(*t_self,
                            &t_path))
-        MCStartupSetEnginePath(*t_path);
+        OXTStartupSetEnginePath(*t_path);
 }
 
 static void
@@ -316,25 +316,25 @@ X_initialize_mcappcodepath(const X_init_options& p_options)
 {
     if (p_options.app_code_path != nullptr)
     {
-        MCStartupSetCodePath(p_options.app_code_path);
+        OXTStartupSetCodePath(p_options.app_code_path);
         return;
     }
     
-    MCAutoStringRef t_folder;
-    if (MCU_path_split(MCStartupGetEnginePath(),
+    OXTAutoStringRef t_folder;
+    if (OXTU_path_split(OXTStartupGetEnginePath(),
                        &(&t_folder),
                        nullptr))
-        MCStartupSetCodePath(*t_folder);
+        OXTStartupSetCodePath(*t_folder);
 }
 
 bool X_init(const X_init_options& p_options)
 {
     int argc = p_options.argc;
-    MCStringRef *argv = p_options.argv;
-    MCStringRef *envp = p_options.envp;
+    OXTStringRef *argv = p_options.argv;
+    OXTStringRef *envp = p_options.envp;
     
 	int t_bottom;
-	MCCallStackBegin(&t_bottom);
+	OXTCallStackBegin(&t_bottom);
 
     ////
 
@@ -347,8 +347,8 @@ bool X_init(const X_init_options& p_options)
 #ifdef _WINDOWS_SERVER
 	// MW-2011-07-26: Make sure errno pointer is initialized - this won't be
 	//   if the engine is running through the plugin.
-	if (!MCWindowsHasErrno())
-		MCWindowsUseErrnoOfThisThread();
+	if (!OXTWindowsHasErrno())
+		OXTWindowsUseErrnoOfThisThread();
 
 	// Call to _wgetenv needed to initialise the WCHAR environment variables
 	wchar_t *t_dummy;
@@ -357,7 +357,7 @@ bool X_init(const X_init_options& p_options)
 
 	////
     
-	MCS_init();
+	OXTS_init();
 
     /* Set up the path of the engine correctly - this is the path to the
      * loadable object containing this function. */
@@ -372,16 +372,16 @@ bool X_init(const X_init_options& p_options)
 	X_initialize_names();
 	
 	// MW-2012-02-23: [[ FontRefs ]] Initialize the font module.
-	MCFontInitialize();
+	OXTFontInitialize();
 	// MW-2012-02-23: [[ FontRefs ]] Initialize the logical font table module.
-	MCLogicalFontTableInitialize();
+	OXTLogicalFontTableInitialize();
 	
 	// Initialize the event queue
-	MCEventQueueInitialize();
+	OXTEventQueueInitialize();
 	
 	////
     
-    if (!MCStringsInitialize())
+    if (!OXTStringsInitialize())
         return false;
     
     ////
@@ -389,32 +389,32 @@ bool X_init(const X_init_options& p_options)
 	// Fetch the home folder (for resources and such) - this is either that which
 	// is specified by REV_HOME environment variable, or the folder containing the
 	// engine.
-	MCAutoStringRef t_native_home;
+	OXTAutoStringRef t_native_home;
 
-	if (MCS_getenv(MCSTR(HOME_ENV_VAR), &t_native_home))
+	if (OXTS_getenv(OXTSTR(HOME_ENV_VAR), &t_native_home))
 	{
-		MCAutoStringRef t_resolved_home;
-		MCsystem -> ResolvePath(*t_native_home, &t_resolved_home);
-		MCsystem -> PathFromNative(*t_resolved_home, s_server_home);
+		OXTAutoStringRef t_resolved_home;
+		OXTsystem -> ResolvePath(*t_native_home, &t_resolved_home);
+		OXTsystem -> PathFromNative(*t_resolved_home, s_server_home);
 	}
-	else if (MCsystem -> FolderExists(MCSTR(HOME_FOLDER)))
-		s_server_home = MCSTR(HOME_FOLDER);
+	else if (OXTsystem -> FolderExists(OXTSTR(HOME_FOLDER)))
+		s_server_home = OXTSTR(HOME_FOLDER);
 	else
     {
         // SN-2014-12-16: [[ Bug 14001 ]] We can use the path of the engine, no need to copy it into s_server_home
 		uindex_t t_last_separator;
-        MCStringLastIndexOfChar(MCStartupGetEnginePath(), PATH_SEPARATOR, UINDEX_MAX, kMCStringOptionCompareExact, t_last_separator);
+        OXTStringLastIndexOfChar(OXTStartupGetEnginePath(), PATH_SEPARATOR, UINDEX_MAX, kOXTStringOptionCompareExact, t_last_separator);
 
-		MCAutoStringRef tmp_s_server_home;
+		OXTAutoStringRef tmp_s_server_home;
         // SN-2014-12-08: [[ Bug 14001 ]] The path to the externals goes up to the last separator, not one character before.
-        /* UNCHECKED */ MCStringCopySubstring(MCStartupGetEnginePath(), MCRangeMake(0, t_last_separator), &tmp_s_server_home);
-		s_server_home = MCValueRetain(*tmp_s_server_home);
+        /* UNCHECKED */ OXTStringCopySubstring(OXTStartupGetEnginePath(), OXTRangeMake(0, t_last_separator), &tmp_s_server_home);
+		s_server_home = OXTValueRetain(*tmp_s_server_home);
 	}
 
 	// Check for CGI mode.
-    MCAutoStringRef t_env;
+    OXTAutoStringRef t_env;
 	
-	if (MCS_getenv(MCSTR("GATEWAY_INTERFACE"), &t_env))
+	if (OXTS_getenv(OXTSTR("GATEWAY_INTERFACE"), &t_env))
 		s_server_cgi = true;
 	else
         s_server_cgi = false;
@@ -424,7 +424,7 @@ bool X_init(const X_init_options& p_options)
 
     if (s_server_cgi)
     {
-        MCS_set_errormode(kMCSErrorModeInline);
+        OXTS_set_errormode(kOXTSErrorModeInline);
 
         if (!cgi_initialize(s_server_script_path))
             return False;
@@ -435,11 +435,11 @@ bool X_init(const X_init_options& p_options)
     }
     else
 	{
-		MCS_set_errormode(kMCSErrorModeStderr);
+		OXTS_set_errormode(kOXTSErrorModeStderr);
 		
 		// If there isn't at least one argument, we haven't got anything to run.
 		if (argc > 1)
-			MCsystem -> ResolvePath(argv[1], s_server_script_path);
+			OXTsystem -> ResolvePath(argv[1], s_server_script_path);
 		else
 			s_server_script_path = nil;
 		
@@ -455,57 +455,57 @@ bool X_init(const X_init_options& p_options)
 	
 static void IO_printf(IO_handle stream, const char *format, ...)
 {
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
 	va_list args;
 	va_start(args, format);
-    MCStringFormatV(&t_string, format, args);
+    OXTStringFormatV(&t_string, format, args);
 	va_end(args);
     
-    MCAutoStringRefAsSysString t_sys_string;
+    OXTAutoStringRefAsSysString t_sys_string;
     t_sys_string . Lock(*t_string);
-	MCS_write(*t_sys_string, 1, t_sys_string . Size(), stream);
+	OXTS_write(*t_sys_string, 1, t_sys_string . Size(), stream);
 }
 
-static bool load_extension_callback(void *p_context, const MCSystemFolderEntry *p_entry)
+static bool load_extension_callback(void *p_context, const OXTSystemFolderEntry *p_entry)
 {
 	if (p_entry -> is_folder)
 		return true;
 	
-	MCAutoStringRef t_filename;
-    if (!MCStringFormat(&t_filename, "%@/externals/%@", s_server_home, p_entry -> name))
+	OXTAutoStringRef t_filename;
+    if (!OXTStringFormat(&t_filename, "%@/externals/%@", s_server_home, p_entry -> name))
 		return false;
 
-	MCdispatcher -> loadexternal(*t_filename);
+	OXTdispatcher -> loadexternal(*t_filename);
 
 	return true;
 }
 
-static void X_load_extensions(MCServerScript *p_script)
+static void X_load_extensions(OXTServerScript *p_script)
 {
-	MCAutoStringRef t_dir;
-	MCS_getcurdir(&t_dir);
+	OXTAutoStringRef t_dir;
+	OXTS_getcurdir(&t_dir);
 
-	if (MCS_setcurdir(s_server_home) &&
-		MCS_setcurdir(MCSTR("externals")))
-		MCsystem -> ListFolderEntries(nil, load_extension_callback, p_script);
+	if (OXTS_setcurdir(s_server_home) &&
+		OXTS_setcurdir(OXTSTR("externals")))
+		OXTsystem -> ListFolderEntries(nil, load_extension_callback, p_script);
 	
-	MCS_setcurdir(*t_dir);
+	OXTS_setcurdir(*t_dir);
 	
 }
 
 void X_main_loop(void)
 {
 	int i;
-	MCCallStackBegin(&i);
+	OXTCallStackBegin(&i);
 	
 
 	if (s_server_script_path == nil)
 		return;
 	
-	MCperror -> clear();
-	MCeerror -> clear();
+	OXTperror -> clear();
+	OXTeerror -> clear();
 	
-	s_server_script = static_cast<MCServerScript *>(MCdispatcher -> gethome());
+	s_server_script = static_cast<OXTServerScript *>(OXTdispatcher -> gethome());
 	
 	X_load_extensions(s_server_script);
 
@@ -520,10 +520,10 @@ void X_main_loop(void)
 		t_port = getenv("SERVER_PORT");
 		if (t_port != NULL && atoi(t_port) == 7309)
 		{
-			MCAutoStringRef t_server_name, t_request_uri;
-			/* UNCHECKED */ MSC_getenv(MCSTR("SERVER_NAME"), &t_server_name);
-			/* UNCHECKED */ MSC_getenv(MCSTR("REQUEST_URI"), &t_request_uri);
-			if (MCServerDebugConnect(*t_server_name, *t_request_uri))
+			OXTAutoStringRef t_server_name, t_request_uri;
+			/* UNCHECKED */ MSC_getenv(OXTSTR("SERVER_NAME"), &t_server_name);
+			/* UNCHECKED */ MSC_getenv(OXTSTR("REQUEST_URI"), &t_request_uri);
+			if (OXTServerDebugConnect(*t_server_name, *t_request_uri))
 			{
 				t_cpu_time_limit += t_cpu_time_limit / 2;
 				t_data_limit += t_data_limit / 2;
@@ -548,31 +548,31 @@ void X_main_loop(void)
 		return;
 #endif
 	
-	MCExecContext ctxt;
+	OXTExecContext ctxt;
 	if (!s_server_script -> Include(ctxt, s_server_script_path, false) &&
-		MCS_get_errormode() != kMCSErrorModeDebugger)
+		OXTS_get_errormode() != kOXTSErrorModeDebugger)
 	{
-		MCAutoStringRef t_eerror, t_efiles;
-		/* UNCHECKED */ MCeerror->copyasstringref(&t_eerror);
+		OXTAutoStringRef t_eerror, t_efiles;
+		/* UNCHECKED */ OXTeerror->copyasstringref(&t_eerror);
 		s_server_script -> ListFiles(&t_efiles);
-		MCeerror -> clear();
+		OXTeerror -> clear();
 		
-		MCParameter t_exec_stack, t_files;
+		OXTParameter t_exec_stack, t_files;
 		t_exec_stack . setvalueref_argument(*t_eerror);
 		t_exec_stack . setnext(&t_files);
 		t_files . setvalueref_argument(*t_efiles);
 		
 		Exec_stat t_stat;
-		t_stat = s_server_script -> message(MCM_script_execution_error, &t_exec_stack);
-		if (t_stat == ES_NOT_HANDLED && MCS_get_errormode() != kMCSErrorModeQuiet)
+		t_stat = s_server_script -> message(OXTM_script_execution_error, &t_exec_stack);
+		if (t_stat == ES_NOT_HANDLED && OXTS_get_errormode() != kOXTSErrorModeQuiet)
 		{
-			MCHandlerlist *t_handlerlist;
-			t_handlerlist = new (nothrow) MCHandlerlist;
+			OXTHandlerlist *t_handlerlist;
+			t_handlerlist = new (nothrow) OXTHandlerlist;
 			
-			MCHandler *t_handler;
-			t_handler = new (nothrow) MCHandler(HT_MESSAGE, true);
+			OXTHandler *t_handler;
+			t_handler = new (nothrow) OXTHandler(HT_MESSAGE, true);
 			
-			MCScriptPoint sp(s_server_script, t_handlerlist, MCSTR(s_default_error_handler));
+			OXTScriptPoint sp(s_server_script, t_handlerlist, OXTSTR(s_default_error_handler));
 			
 			Parse_stat t_parse_stat;
 			t_parse_stat = t_handler -> parse(sp, false);
@@ -589,7 +589,7 @@ void X_main_loop(void)
 			delete t_handlerlist;
 		}
 		
-		if ((t_stat != ES_NORMAL && t_stat != ES_PASS) && MCS_get_errormode() != kMCSErrorModeQuiet)
+		if ((t_stat != ES_NORMAL && t_stat != ES_PASS) && OXTS_get_errormode() != kOXTSErrorModeQuiet)
 		{
 			IO_printf(IO_stderr, "ERROR:\n%@\n", *t_eerror);
 			IO_printf(IO_stderr, "FILES:\n%@\n", *t_efiles);
@@ -600,7 +600,7 @@ void X_main_loop(void)
 		cgi_finalize();
 #ifdef _IREVIAM
 	if (s_server_cgi)
-		MCServerDebugDisconnect();
+		OXTServerDebugDisconnect();
 #endif
 }
 
@@ -608,24 +608,24 @@ void X_main_loop(void)
 
 int platform_main(int argc, char *argv[], char *envp[])
 {
-	if (!MCInitialize() ||
-        !MCSInitialize() ||
-	    !MCScriptInitialize())
+	if (!OXTInitialize() ||
+        !OXTSInitialize() ||
+	    !OXTScriptInitialize())
 		exit(-1);
     
 // THIS IS MAC SPECIFIC AT THE MOMENT BUT SHOULD WORK ON LINUX
 
 	// On OSX, argv and envp are encoded as UTF8
-	MCStringRef *t_new_argv;
-	/* UNCHECKED */ MCMemoryNewArray(argc, t_new_argv);
+	OXTStringRef *t_new_argv;
+	/* UNCHECKED */ OXTMemoryNewArray(argc, t_new_argv);
 	
 	for (int t_arg = 0; t_arg < argc; t_arg++)
 	{
-		/* UNCHECKED */ MCStringCreateWithBytes((const byte_t *)argv[t_arg], strlen(argv[t_arg]), kMCStringEncodingUTF8, false, t_new_argv[t_arg]);
+		/* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)argv[t_arg], strlen(argv[t_arg]), kOXTStringEncodingUTF8, false, t_new_argv[t_arg]);
 	}
 	
-	MCStringRef *t_new_envp;
-	/* UNCHECKED */ MCMemoryNewArray(1, t_new_envp);
+	OXTStringRef *t_new_envp;
+	/* UNCHECKED */ OXTMemoryNewArray(1, t_new_envp);
 	
 	uindex_t t_env = 0;
 	uindex_t t_envp_count = 0;
@@ -634,12 +634,12 @@ int platform_main(int argc, char *argv[], char *envp[])
 	{
 		t_envp_count++;
 		uindex_t t_count = t_env;
-		/* UNCHECKED */ MCMemoryResizeArray(t_env + 1, t_new_envp, t_count);
-		/* UNCHECKED */ MCStringCreateWithBytes((const byte_t *)envp[t_env], strlen(envp[t_env]), kMCStringEncodingUTF8, false, t_new_envp[t_env]);
+		/* UNCHECKED */ OXTMemoryResizeArray(t_env + 1, t_new_envp, t_count);
+		/* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)envp[t_env], strlen(envp[t_env]), kOXTStringEncodingUTF8, false, t_new_envp[t_env]);
 		t_env++;
 	}
 	
-	/* UNCHECKED */ MCMemoryResizeArray(t_env + 1, t_new_envp, t_envp_count);
+	/* UNCHECKED */ OXTMemoryResizeArray(t_env + 1, t_new_envp, t_envp_count);
 	t_new_envp[t_env] = nil;
 // END MAC SPECIFIC	
 
@@ -658,18 +658,18 @@ int platform_main(int argc, char *argv[], char *envp[])
 
 	for (int t_arg = 0; t_arg < argc; t_arg++)
 	{
-		MCValueRelease(t_new_argv[t_arg]);
+		OXTValueRelease(t_new_argv[t_arg]);
 	}
-	MCMemoryDeleteArray(t_new_argv);
+	OXTMemoryDeleteArray(t_new_argv);
 
 	for (t_env = 0; t_env < t_envp_count; t_env++)
 	{
-		MCValueRelease(t_new_envp[t_env]);
+		OXTValueRelease(t_new_envp[t_env]);
 	}
-	MCMemoryDeleteArray(t_new_envp);
+	OXTMemoryDeleteArray(t_new_envp);
 
-    MCScriptFinalize();
-	MCFinalize();
+    OXTScriptFinalize();
+	OXTFinalize();
 
 	exit(t_exit_code);
 }

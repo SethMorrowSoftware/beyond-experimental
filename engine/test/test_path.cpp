@@ -145,25 +145,25 @@ static const TestData kWin32TestData[] =
 
 TEST(path, split)
 {
-    MCInitialize();
+    OXTInitialize();
 
     for(size_t i = 0; i < sizeof(kUnixTestData) / sizeof(kUnixTestData[0]); i++)
     {
-        MCAutoStringRef t_dir, t_base;
-        ASSERT_TRUE(MCU_path_split(MCSTR(kCommonTestData[i].path), &(&t_dir), &(&t_base)));
-        MCAutoStringRefAsUTF8String t_dir_c, t_base_c;
+        OXTAutoStringRef t_dir, t_base;
+        ASSERT_TRUE(OXTU_path_split(OXTSTR(kCommonTestData[i].path), &(&t_dir), &(&t_base)));
+        OXTAutoStringRefAsUTF8String t_dir_c, t_base_c;
         t_dir_c.Lock(*t_dir);
         t_base_c.Lock(*t_base);
         
-        MCAutoStringRef t_win32_dir, t_win32_base;
-        ASSERT_TRUE(MCU_path_split_win32(MCSTR(kCommonTestData[i].path), &(&t_win32_dir), &(&t_win32_base)));
-        MCAutoStringRefAsUTF8String t_win32_dir_c, t_win32_base_c;
+        OXTAutoStringRef t_win32_dir, t_win32_base;
+        ASSERT_TRUE(OXTU_path_split_win32(OXTSTR(kCommonTestData[i].path), &(&t_win32_dir), &(&t_win32_base)));
+        OXTAutoStringRefAsUTF8String t_win32_dir_c, t_win32_base_c;
         t_win32_dir_c.Lock(*t_dir);
         t_win32_base_c.Lock(*t_base);
         
-        MCAutoStringRef t_unix_dir, t_unix_base;
-        ASSERT_TRUE(MCU_path_split_unix(MCSTR(kCommonTestData[i].path), &(&t_unix_dir), &(&t_unix_base)));
-        MCAutoStringRefAsUTF8String t_unix_dir_c, t_unix_base_c;
+        OXTAutoStringRef t_unix_dir, t_unix_base;
+        ASSERT_TRUE(OXTU_path_split_unix(OXTSTR(kCommonTestData[i].path), &(&t_unix_dir), &(&t_unix_base)));
+        OXTAutoStringRefAsUTF8String t_unix_dir_c, t_unix_base_c;
         t_unix_dir_c.Lock(*t_dir);
         t_unix_base_c.Lock(*t_base);
         
@@ -178,10 +178,10 @@ TEST(path, split)
     
     for(size_t i = 0; i < sizeof(kUnixTestData) / sizeof(kUnixTestData[0]); i++)
     {
-        MCAutoStringRef t_dir, t_base;
-        ASSERT_TRUE(MCU_path_split_unix(MCSTR(kUnixTestData[i].path), &(&t_dir), &(&t_base)));
+        OXTAutoStringRef t_dir, t_base;
+        ASSERT_TRUE(OXTU_path_split_unix(OXTSTR(kUnixTestData[i].path), &(&t_dir), &(&t_base)));
         
-        MCAutoStringRefAsUTF8String t_dir_c, t_base_c;
+        OXTAutoStringRefAsUTF8String t_dir_c, t_base_c;
         t_dir_c.Lock(*t_dir);
         t_base_c.Lock(*t_base);
         EXPECT_STREQ(*t_dir_c, kUnixTestData[i].dir) << "Failed unix dir extraction for " << kUnixTestData[i].path;
@@ -190,19 +190,19 @@ TEST(path, split)
     
     for(size_t i = 0; i < sizeof(kWin32TestData) / sizeof(kWin32TestData[0]); i++)
     {
-        MCAutoStringRef t_dir, t_base;
+        OXTAutoStringRef t_dir, t_base;
 #ifdef __WINDOWS__
-        ASSERT_TRUE(MCU_path_split(MCSTR(kWin32TestData[i].path), &(&t_dir), &(&t_base)));
+        ASSERT_TRUE(OXTU_path_split(OXTSTR(kWin32TestData[i].path), &(&t_dir), &(&t_base)));
 #else
-        ASSERT_TRUE(MCU_path_split_win32(MCSTR(kWin32TestData[i].path), &(&t_dir), &(&t_base)));
+        ASSERT_TRUE(OXTU_path_split_win32(OXTSTR(kWin32TestData[i].path), &(&t_dir), &(&t_base)));
 #endif
         
-        MCAutoStringRefAsUTF8String t_dir_c, t_base_c;
+        OXTAutoStringRefAsUTF8String t_dir_c, t_base_c;
         t_dir_c.Lock(*t_dir);
         t_base_c.Lock(*t_base);
         EXPECT_STREQ(*t_dir_c, kWin32TestData[i].dir) << "Failed win32 dir extraction for " << kWin32TestData[i].path;
         EXPECT_STREQ(*t_base_c, kWin32TestData[i].base) << "Failed win32 base extraction for " << kWin32TestData[i].path;
     }
     
-    MCFinalize();
+    OXTFinalize();
 }

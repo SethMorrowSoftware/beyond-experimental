@@ -19,7 +19,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
    control block, read with DGifOpen and DGifSlurp from memory in pieces
    of at most 1000 bytes, or the error when it cannot be read. With
    "encode" instead of a file, writes indexed pictures as the engine's
-   MCImageEncodeGIF writes them (EGifPutScreenDesc, a graphics control
+   OXTImageEncodeGIF writes them (EGifPutScreenDesc, a graphics control
    extension for the transparent colour, EGifPutImageDesc, EGifPutLine)
    and prints a hash of each file's bytes, then reads each one back.
    Built with the giflib of thirdparty/libgif. */
@@ -153,7 +153,7 @@ static void print_gif(const unsigned char *data, size_t size)
 	DGifCloseFile(gif, &err);
 }
 
-/* MCImageEncodeGIF's sequence (engine/src/igif.cpp), for a picture of
+/* OXTImageEncodeGIF's sequence (engine/src/igif.cpp), for a picture of
    width x height whose pixels are made from seed, with palette_size
    colours and, unless it is -1, a transparent index */
 static void encode(int width, int height, int palette_size, int transparent, unsigned seed)

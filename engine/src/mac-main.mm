@@ -37,7 +37,7 @@
 
 static void display_reconfiguration_callback(CGDirectDisplayID display, CGDisplayChangeSummaryFlags flags, void *userInfo)
 {
-	MCMacPlatformHandleScreensChanged();
+	OXTMacPlatformHandleScreensChanged();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -45,18 +45,18 @@ static void display_reconfiguration_callback(CGDirectDisplayID display, CGDispla
 int platform_main(int argc, char *argv[], char *envp[])
 {
 	// (The system may tell something before the engine has started: a document to open)
-	MCEngineConnectPlatform();
+	OXTEngineConnectPlatform();
 
-	extern bool MCS_mac_elevation_bootstrap_main(int argc, char* argv[]);
+	extern bool OXTS_mac_elevation_bootstrap_main(int argc, char* argv[]);
 	if (argc == 2 && strcmp(argv[1], "-elevated-slave") == 0)
-		if (!MCS_mac_elevation_bootstrap_main(argc, argv))
+		if (!OXTS_mac_elevation_bootstrap_main(argc, argv))
 			return -1;
 	
 	NSAutoreleasePool *t_pool;
 	t_pool = [[NSAutoreleasePool alloc] init];
 	
-	MCMacPlatformInitializeBreakWait();
-	MCMacPlatformAfterMessageDialog(MCMacPlatformSyncMouseAfterModal);
+	OXTMacPlatformInitializeBreakWait();
+	OXTMacPlatformAfterMessageDialog(OXTMacPlatformSyncMouseAfterModal);
     
 	// Create the normal NSApplication object.
 	NSApplication *t_application;
@@ -65,22 +65,22 @@ int platform_main(int argc, char *argv[], char *envp[])
 	// Register for reconfigurations.
 	CGDisplayRegisterReconfigurationCallback(display_reconfiguration_callback, nil);
     
-	if (!MCInitialize() ||
-        !MCSInitialize() ||
-	    !MCScriptInitialize())
+	if (!OXTInitialize() ||
+        !OXTSInitialize() ||
+	    !OXTScriptInitialize())
 		exit(-1);
     
 	// On OSX, argv and envp are encoded as UTF8
-	MCStringRef *t_new_argv;
-	/* UNCHECKED */ MCMemoryNewArray(argc, t_new_argv);
+	OXTStringRef *t_new_argv;
+	/* UNCHECKED */ OXTMemoryNewArray(argc, t_new_argv);
 	
 	for (int i = 0; i < argc; i++)
 	{
-		/* UNCHECKED */ MCStringCreateWithBytes((const byte_t *)argv[i], strlen(argv[i]), kMCStringEncodingUTF8, false, t_new_argv[i]);
+		/* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)argv[i], strlen(argv[i]), kOXTStringEncodingUTF8, false, t_new_argv[i]);
 	}
 	
-	MCStringRef *t_new_envp;
-	/* UNCHECKED */ MCMemoryNewArray(1, t_new_envp);
+	OXTStringRef *t_new_envp;
+	/* UNCHECKED */ OXTMemoryNewArray(1, t_new_envp);
 	
 	int i = 0;
 	uindex_t t_envp_count = 0;
@@ -89,12 +89,12 @@ int platform_main(int argc, char *argv[], char *envp[])
 	{
 		t_envp_count++;
 		uindex_t t_count = i;
-		/* UNCHECKED */ MCMemoryResizeArray(i + 1, t_new_envp, t_count);
-		/* UNCHECKED */ MCStringCreateWithBytes((const byte_t *)envp[i], strlen(envp[i]), kMCStringEncodingUTF8, false, t_new_envp[i]);
+		/* UNCHECKED */ OXTMemoryResizeArray(i + 1, t_new_envp, t_count);
+		/* UNCHECKED */ OXTStringCreateWithBytes((const byte_t *)envp[i], strlen(envp[i]), kOXTStringEncodingUTF8, false, t_new_envp[i]);
 		i++;
 	}
 	
-	/* UNCHECKED */ MCMemoryResizeArray(i + 1, t_new_envp, t_envp_count);
+	/* UNCHECKED */ OXTMemoryResizeArray(i + 1, t_new_envp, t_envp_count);
 	t_new_envp[i] = nil;
 	
 	// Setup our delegate
@@ -108,18 +108,18 @@ int platform_main(int argc, char *argv[], char *envp[])
 	[t_application run];    
 	
 	for (i = 0; i < argc; i++)
-		MCValueRelease(t_new_argv[i]);
+		OXTValueRelease(t_new_argv[i]);
 	for (i = 0; i < t_envp_count; i++)
-		MCValueRelease(t_new_envp[i]);    
+		OXTValueRelease(t_new_envp[i]);    
 	
-	MCMemoryDeleteArray(t_new_argv);
-	MCMemoryDeleteArray(t_new_envp);
+	OXTMemoryDeleteArray(t_new_argv);
+	OXTMemoryDeleteArray(t_new_envp);
 	
 	// Drain the autorelease pool.
 	[t_pool release];
 	
-    MCScriptFinalize();
-	MCFinalize();
+    OXTScriptFinalize();
+	OXTFinalize();
 	
 	return 0;
 }
@@ -127,14 +127,14 @@ int platform_main(int argc, char *argv[], char *envp[])
 ////////////////////////////////////////////////////////////////////////////////
 
 // MM-2014-07-31: [[ ThreadedRendering ]] Helper functions used to create an auto-release pool for each new thread.
-void *MCMacPlatfromCreateAutoReleasePool()
+void *OXTMacPlatfromCreateAutoReleasePool()
 {
     NSAutoreleasePool *t_pool;
     t_pool = [[NSAutoreleasePool alloc] init];
     return (void *) t_pool;
 }
 
-void MCMacPlatformReleaseAutoReleasePool(void *p_pool)
+void OXTMacPlatformReleaseAutoReleasePool(void *p_pool)
 {
     NSAutoreleasePool *t_pool;
     t_pool = (NSAutoreleasePool *) p_pool;

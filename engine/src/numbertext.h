@@ -18,8 +18,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_NUMBER_TEXT__
-#define __MC_NUMBER_TEXT__
+#ifndef __OXT_NUMBER_TEXT__
+#define __OXT_NUMBER_TEXT__
 
 // Numbers written as text, as the numberFormat of a script says: at least "fw" characters, at
 // most "trailing" places after the point, and at least "force" of them, zeros too.
@@ -29,14 +29,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "typedefs.h"
 
 // Takes zeros off the end of a number that has all its places
-extern void MCU_strip(char *sptr, uint2 trailing, uint2 force);
+extern void OXTU_strip(char *sptr, uint2 trailing, uint2 force);
 
 // Into a buffer of "s" bytes, which is made anew if it is too small. Says how long the text is,
 // or 0 when there is no memory for it
-extern uint4 MCU_r8tos(char *&sptr, uint4 &s, real8 n,uint2 fw, uint2 trailing, uint2 force);
+extern uint4 OXTU_r8tos(char *&sptr, uint4 &s, real8 n,uint2 fw, uint2 trailing, uint2 force);
 
 // The string keeps the number that it is of
-extern bool MCU_r8tos(real8 n, uint2 fw, uint2 trailing, uint2 force, MCStringRef &r_string);
+extern bool OXTU_r8tos(real8 n, uint2 fw, uint2 trailing, uint2 force, OXTStringRef &r_string);
 
 ////////////////////////////////////////////////////////////////////////////////
 

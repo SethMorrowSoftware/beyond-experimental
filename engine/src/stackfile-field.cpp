@@ -33,7 +33,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "field.h"
 #include "scrolbar.h"
 #include "paragraf.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "segment.h"
 #include "styledtext.h"
 #include "util.h"
@@ -50,14 +50,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define FIELD_EXTRA_KEYBOARDTYPE    (1 << 2)
 #define FIELD_EXTRA_RETURNKEYTYPE    (1 << 3)
 
-IO_stat MCField::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTField::extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version)
 {
 	uint32_t t_size, t_flags;
 	t_size = 0;
 	t_flags = 0;
     
     // MW-2014-06-20: [[ Bug 13315 ]] Save the textDirection of the field
-    if (text_direction != kMCTextDirectionAuto)
+    if (text_direction != kOXTTextDirectionAuto)
     {
         t_flags |= FIELD_EXTRA_TEXTDIRECTION;
         t_size += sizeof(uint8_t);
@@ -72,13 +72,13 @@ IO_stat MCField::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint
         t_size += sizeof(int8_t) * nalignments;
     }
     
-    if (keyboard_type != kMCInterfaceKeyboardTypeNone)
+    if (keyboard_type != kOXTInterfaceKeyboardTypeNone)
     {
         t_flags |= FIELD_EXTRA_KEYBOARDTYPE;
         t_size += sizeof(int8_t);
     }
     
-    if (return_key_type != kMCInterfaceReturnKeyTypeNone)
+    if (return_key_type != kOXTInterfaceReturnKeyTypeNone)
     {
         t_flags |= FIELD_EXTRA_RETURNKEYTYPE;
         t_size += sizeof(int8_t);
@@ -109,12 +109,12 @@ IO_stat MCField::extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint
     }
     
     if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedsave(p_stream, p_part, p_version);
+		t_stat = OXTObject::extendedsave(p_stream, p_part, p_version);
     
 	return t_stat;
 }
 
-IO_stat MCField::extendedload(MCObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
+IO_stat OXTField::extendedload(OXTObjectInputStream& p_stream, uint32_t p_version, uint4 p_length)
 {
     IO_stat t_stat;
 	t_stat = IO_NORMAL;
@@ -133,7 +133,7 @@ IO_stat MCField::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
             uint8_t t_value;
             t_stat = checkloadstat(p_stream . ReadU8(t_value));
             if (t_stat == IO_NORMAL)
-                text_direction = (MCTextDirection)t_value;
+                text_direction = (OXTTextDirection)t_value;
         }
 
         // SN-2015-04-30: [[ Bug 15175 ]] Read the tablAlign property, if saved
@@ -147,7 +147,7 @@ IO_stat MCField::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
 
             if (t_stat == IO_NORMAL && t_nalign != 0)
             {
-                if (!MCMemoryAllocate(sizeof(intenum_t) * t_nalign, t_alignments))
+                if (!OXTMemoryAllocate(sizeof(intenum_t) * t_nalign, t_alignments))
                     t_stat = checkloadstat(IO_ERROR);
 
                 for (uint2 i = 0; i < t_nalign && t_stat == IO_NORMAL; ++i)
@@ -163,7 +163,7 @@ IO_stat MCField::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
                     alignments = t_alignments;
                 }
                 else
-                    MCMemoryDelete(t_alignments);
+                    OXTMemoryDelete(t_alignments);
             }
         }
         
@@ -173,7 +173,7 @@ IO_stat MCField::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
             t_stat = checkloadstat(p_stream . ReadS8(t_value));
             if (t_stat == IO_NORMAL)
             {
-                keyboard_type = static_cast<MCInterfaceKeyboardType>(t_value);
+                keyboard_type = static_cast<OXTInterfaceKeyboardType>(t_value);
             }
         }
         
@@ -183,7 +183,7 @@ IO_stat MCField::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
             t_stat = checkloadstat(p_stream . ReadS8(t_value));
             if (t_stat == IO_NORMAL)
             {
-                return_key_type =  static_cast<MCInterfaceReturnKeyType>(t_value);
+                return_key_type =  static_cast<OXTInterfaceReturnKeyType>(t_value);
             }
         }
         
@@ -195,12 +195,12 @@ IO_stat MCField::extendedload(MCObjectInputStream& p_stream, uint32_t p_version,
     }
     
 	if (t_stat == IO_NORMAL)
-		t_stat = MCObject::extendedload(p_stream, p_version, p_length);
+		t_stat = OXTObject::extendedload(p_stream, p_version, p_length);
     
 	return t_stat;
 }
 
-IO_stat MCField::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTField::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 	int4 savex = textx;
@@ -212,12 +212,12 @@ IO_stat MCField::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
     // AL-2014-09-12: [[ Bug 13315 ]] Force an extension if field has explicit textDirection.
     // SN-2015-04-30: [[ Bug 15175 ]] Force an extension if field has tabalign.
     bool t_has_extension;
-    t_has_extension = text_direction != kMCTextDirectionAuto ||
+    t_has_extension = text_direction != kOXTTextDirectionAuto ||
                       nalignments != 0 ||
-                      keyboard_type != kMCInterfaceKeyboardTypeNone ||
-                      return_key_type != kMCInterfaceReturnKeyTypeNone;
+                      keyboard_type != kOXTInterfaceKeyboardTypeNone ||
+                      return_key_type != kOXTInterfaceReturnKeyTypeNone;
     
-    if ((stat = MCObject::save(stream, p_part, t_has_extension || p_force_ext, p_version)) != IO_NORMAL)
+    if ((stat = OXTObject::save(stream, p_part, t_has_extension || p_force_ext, p_version)) != IO_NORMAL)
 		return stat;
 
 	if ((stat = IO_write_int2(leftmargin, stream)) != IO_NORMAL)
@@ -252,7 +252,7 @@ IO_stat MCField::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 		// If p_part != 0, and the field is shared, we only want to save the '0' part.
 		if (getflag(F_SHARED_TEXT))
 		{
-			MCCdata *tptr;
+			OXTCdata *tptr;
 			tptr = getcarddata(fdata, 0, False);
 			if (tptr != NULL)
 				if ((stat = tptr -> save(stream, OT_FDATA, 0, this, p_version)) != IO_NORMAL)
@@ -260,7 +260,7 @@ IO_stat MCField::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 		}
 		else
 		{
-			MCCdata *tptr = fdata;
+			OXTCdata *tptr = fdata;
 			do
 			{
 				if ((stat = tptr->save(stream, OT_FDATA, p_part, this, p_version)) != IO_NORMAL)
@@ -294,11 +294,11 @@ IO_stat MCField::save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t
 	return IO_NORMAL;
 }
 
-IO_stat MCField::load(IO_handle stream, uint32_t version)
+IO_stat OXTField::load(IO_handle stream, uint32_t version)
 {
 	IO_stat stat;
 
-	if ((stat = MCObject::load(stream, version)) != IO_NORMAL)
+	if ((stat = OXTObject::load(stream, version)) != IO_NORMAL)
 		return checkloadstat(stat);
 	if ((stat = IO_read_int2(&leftmargin, stream)) != IO_NORMAL)
 		return checkloadstat(stat);
@@ -315,7 +315,7 @@ IO_stat MCField::load(IO_handle stream, uint32_t version)
 		if ((stat = IO_read_uint2(&ntabs, stream)) != IO_NORMAL)
 			return checkloadstat(stat);
 		// OXT-Beyond: C heap memory, as the copy constructor says.
-		if (!MCMemoryNewArray(ntabs, tabs))
+		if (!OXTMemoryNewArray(ntabs, tabs))
 		{
 			ntabs = 0;
 			return checkloadstat(IO_ERROR);
@@ -325,9 +325,9 @@ IO_stat MCField::load(IO_handle stream, uint32_t version)
 			if ((stat = IO_read_uint2(&tabs[i], stream)) != IO_NORMAL)
 				return checkloadstat(stat);
 	}
-	if (version <= kMCStackFileFormatVersion_2_0)
+	if (version <= kOXTStackFileFormatVersion_2_0)
 	{
-		rect = MCU_reduce_rect(rect, MCfocuswidth);
+		rect = OXTU_reduce_rect(rect, OXTfocuswidth);
 		if (flags & F_LIST_BEHAVIOR)
 			flags |= F_TRAVERSAL_ON;
 	}
@@ -342,7 +342,7 @@ IO_stat MCField::load(IO_handle stream, uint32_t version)
 			return checkloadstat(stat);
 		if (type == OT_FDATA)
 		{
-			MCCdata *newfdata = new (nothrow) MCCdata;
+			OXTCdata *newfdata = new (nothrow) OXTCdata;
 			if ((stat = newfdata->load(stream, this, version)) != IO_NORMAL)
 			{
 				delete newfdata;
@@ -355,7 +355,7 @@ IO_stat MCField::load(IO_handle stream, uint32_t version)
 			{
 				if (flags & F_VSCROLLBAR && vscrollbar == NULL)
 				{
-					vscrollbar = new (nothrow) MCScrollbar;
+					vscrollbar = new (nothrow) OXTScrollbar;
 					vscrollbar->setparent(this);
 					if ((stat = vscrollbar->load(stream, version)) != IO_NORMAL)
 						return checkloadstat(stat);
@@ -367,7 +367,7 @@ IO_stat MCField::load(IO_handle stream, uint32_t version)
 				else
 					if (flags & F_HSCROLLBAR && hscrollbar == NULL)
 					{
-						hscrollbar = new (nothrow) MCScrollbar;
+						hscrollbar = new (nothrow) OXTScrollbar;
 						hscrollbar->setparent(this);
 						if ((stat = hscrollbar->load(stream, version)) != IO_NORMAL)
 							return checkloadstat(stat);
@@ -379,13 +379,13 @@ IO_stat MCField::load(IO_handle stream, uint32_t version)
 					}
 					else
 					{
-						MCS_seek_cur(stream, -1);
+						OXTS_seek_cur(stream, -1);
 						break;
 					}
 			}
 			else
 			{
-				MCS_seek_cur(stream, -1);
+				OXTS_seek_cur(stream, -1);
 				break;
 			}
 	}
@@ -394,7 +394,7 @@ IO_stat MCField::load(IO_handle stream, uint32_t version)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat MCCdata::load(IO_handle stream, MCObject *parent, uint32_t version)
+IO_stat OXTCdata::load(IO_handle stream, OXTObject *parent, uint32_t version)
 {
 	IO_stat stat;
 
@@ -420,7 +420,7 @@ IO_stat MCCdata::load(IO_handle stream, MCObject *parent, uint32_t version)
 		}
 		else
 		{
-			MCParagraph *paragraphs = NULL;
+			OXTParagraph *paragraphs = NULL;
 			while (True)
 			{
 				uint1 type;
@@ -433,8 +433,8 @@ IO_stat MCCdata::load(IO_handle stream, MCObject *parent, uint32_t version)
 				case OT_PARAGRAPH:
 				case OT_PARAGRAPH_EXT:
 					{
-						MCParagraph *newpar = new (nothrow) MCParagraph;
-						newpar->setparent((MCField *)parent);
+						OXTParagraph *newpar = new (nothrow) OXTParagraph;
+						newpar->setparent((OXTField *)parent);
 						
 						// MW-2012-03-04: [[ StackFile5500 ]] If the paragraph tab was the extended
 						//   variant, then pass the correct is_ext parameter.
@@ -448,7 +448,7 @@ IO_stat MCCdata::load(IO_handle stream, MCObject *parent, uint32_t version)
 					break;
 				default:
 					data = paragraphs;
-					MCS_seek_cur(stream, -1);
+					OXTS_seek_cur(stream, -1);
 					return IO_NORMAL;
 				}
 			}
@@ -457,7 +457,7 @@ IO_stat MCCdata::load(IO_handle stream, MCObject *parent, uint32_t version)
 	return IO_NORMAL;
 }
 
-IO_stat MCCdata::save(IO_handle stream, Object_type type, uint4 p_part, MCObject *p_parent, uint32_t p_version)
+IO_stat OXTCdata::save(IO_handle stream, Object_type type, uint4 p_part, OXTObject *p_parent, uint32_t p_version)
 {
 	IO_stat stat;
 
@@ -484,16 +484,16 @@ IO_stat MCCdata::save(IO_handle stream, Object_type type, uint4 p_part, MCObject
 		}
 		else
 		{
-			MCParagraph *tptr = (MCParagraph *)data;
+			OXTParagraph *tptr = (OXTParagraph *)data;
 			if (tptr != NULL)
 				do
 				{
-                    // Ensure field's saved MCCdata paragraphs have a parent when needed
+                    // Ensure field's saved OXTCdata paragraphs have a parent when needed
                     if (p_parent != nil)
-                        tptr -> setparent(MCObjectCast<MCField>(p_parent));
+                        tptr -> setparent(OXTObjectCast<OXTField>(p_parent));
 					if ((stat = tptr->save(stream, p_part, p_version)) != IO_NORMAL)
 						return stat;
-					tptr = (MCParagraph *)tptr->next();
+					tptr = (OXTParagraph *)tptr->next();
 				}
 				while (tptr != data);
 		}
@@ -504,31 +504,31 @@ IO_stat MCCdata::save(IO_handle stream, Object_type type, uint4 p_part, MCObject
 
 // MW-2011-01-13: As styledtext is an internal (not published in anyway) format
 //   we can change it to include the paragraph style for now.
-IO_stat MCStyledText::save(IO_handle p_stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
+IO_stat OXTStyledText::save(IO_handle p_stream, uint4 p_part, bool p_force_ext, uint32_t p_version)
 {
 	IO_stat stat;
 
 	if ((stat = IO_write_uint1(OT_STYLED_TEXT, p_stream)) != IO_NORMAL)
 		return stat;
 
-	MCParagraph *tptr = m_paragraphs;
+	OXTParagraph *tptr = m_paragraphs;
 	if (tptr != NULL)
 		do
 		{
 			if ((stat = tptr->save(p_stream, p_part, p_version)) != IO_NORMAL)
 				return stat;
 
-			tptr = (MCParagraph *)tptr->next();
+			tptr = (OXTParagraph *)tptr->next();
 		}
 		while (tptr != m_paragraphs);
 
 	return IO_NORMAL;
 }
 
-IO_stat MCStyledText::load(IO_handle p_stream, uint32_t p_version)
+IO_stat OXTStyledText::load(IO_handle p_stream, uint32_t p_version)
 {
 	IO_stat stat;
-	MCParagraph *paragraphs = NULL;
+	OXTParagraph *paragraphs = NULL;
 	while (True)
 	{
 		uint1 type;
@@ -541,9 +541,9 @@ IO_stat MCStyledText::load(IO_handle p_stream, uint32_t p_version)
 		case OT_PARAGRAPH:
 		case OT_PARAGRAPH_EXT:
 			{
-				MCParagraph *newpar = new (nothrow) MCParagraph;
+				OXTParagraph *newpar = new (nothrow) OXTParagraph;
                 if (parent)
-                    newpar->setparent(parent.GetAs<MCField>());
+                    newpar->setparent(parent.GetAs<OXTField>());
 				
 				// MW-2012-03-04: [[ StackFile5500 ]] If the record is extended then
 				//   pass in 'true' for 'is_ext'.
@@ -558,7 +558,7 @@ IO_stat MCStyledText::load(IO_handle p_stream, uint32_t p_version)
 			break;
 		default:
 			m_paragraphs = paragraphs;
-			MCS_seek_cur(p_stream, -1);
+			OXTS_seek_cur(p_stream, -1);
 			return IO_NORMAL;
 		}
 	}
@@ -568,7 +568,7 @@ IO_stat MCStyledText::load(IO_handle p_stream, uint32_t p_version)
 ////////////////////////////////////////////////////////////////////////////////
 
 // **** mutate blocks
-IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
+IO_stat OXTParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 {
 	IO_stat stat;
 	uint1 type;
@@ -578,17 +578,17 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 
 	// MW-2013-11-20: [[ UnicodeFileFormat ]] Prior to 7.0, paragraphs were mixed runs
 	//   of UTF-16 and native text. 7.0 plus they are just a stringref.
-	if (version < kMCStackFileFormatVersion_7_0)
+	if (version < kOXTStackFileFormatVersion_7_0)
 	{
 		uint32_t t_length;
-		MCAutoCustomPointer<char,MCMemoryDeleteArray> t_text_data;
+		OXTAutoCustomPointer<char,OXTMemoryDeleteArray> t_text_data;
         
 		// This string can contain a mixture of Unicode and native - t_length is the number
         // of bytes.
         if ((stat = IO_read_string_legacy_full(&t_text_data, t_length, stream, 2, true, false)) != IO_NORMAL)
 			return checkloadstat(stat);
 
-        if (!MCStringCreateMutable(0, &m_text))
+        if (!OXTStringCreateMutable(0, &m_text))
 			return checkloadstat(IO_ERROR);
 
         // MW-2012-03-04: [[ StackFile5500 ]] If this is an extended paragraph then
@@ -612,8 +612,8 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 				case OT_BLOCK:
 				case OT_BLOCK_EXT:
 				{
-					/* UNCHECKED */ MCAutoPointer<MCBlock> newblock =
-						new (nothrow) MCBlock;
+					/* UNCHECKED */ OXTAutoPointer<OXTBlock> newblock =
+						new (nothrow) OXTBlock;
 					newblock->setparent(this);
 					
 					// MW-2012-03-04: [[ StackFile5500 ]] If the tag was actually an
@@ -649,7 +649,7 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
                     }
                     
                     uindex_t t_index;
-                    t_index = MCStringGetLength(*m_text);
+                    t_index = OXTStringGetLength(*m_text);
 
 					if (newblock->IsSavedAsUnicode())
 					{
@@ -657,14 +657,14 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 						if (len > 0 && t_length > 0)
 						{
 							// Copy to a new buffer to ensure alignment
-							MCAutoArray<unichar_t> t_unicode_buffer;
+							OXTAutoArray<unichar_t> t_unicode_buffer;
 							if (!t_unicode_buffer.New(len / sizeof(unichar_t)))
 							{
 								return checkloadstat(IO_ERROR);
 							}
 
 							uindex_t t_buffer_len = t_unicode_buffer.Size() * sizeof(unichar_t);
-							MCMemoryCopy(t_unicode_buffer.Ptr(),
+							OXTMemoryCopy(t_unicode_buffer.Ptr(),
 							             *t_text_data + index, t_buffer_len);
                             
 							// Byte swap, if required
@@ -676,7 +676,7 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 							}
 
                             // Append to the paragraph text
-							if (!MCStringAppendChars(*m_text, t_unicode_buffer.Ptr(),
+							if (!OXTStringAppendChars(*m_text, t_unicode_buffer.Ptr(),
 							                         t_unicode_buffer.Size()))
 							{
                                 return checkloadstat(IO_ERROR);
@@ -687,7 +687,7 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 							for (uindex_t i = t_buffer_len; i < uindex_t(len); ++i)
 							{
 								unichar_t t_trailing = (*t_text_data)[index + i];
-								if (!MCStringAppendChar(*m_text, t_trailing))
+								if (!OXTStringAppendChar(*m_text, t_trailing))
 								{
 									return checkloadstat(IO_ERROR);
 								}
@@ -710,7 +710,7 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 							IO_translate_text(*t_text_data + index, len);
 
 						// String is in native format. Append to paragraph text
-                        if (!MCStringAppendNativeChars(*m_text, (const char_t*)(*t_text_data + index), len))
+                        if (!OXTStringAppendNativeChars(*m_text, (const char_t*)(*t_text_data + index), len))
                             return checkloadstat(IO_ERROR);
 
                         // Fix the indices used by the block
@@ -727,7 +727,7 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 					// there were no blocks to say it was unicode, it must be native.
 					if (t_last_added == 0)
 					{
-                        if (!MCStringAppendNativeChars(*m_text, (const char_t*)*t_text_data, t_length))
+                        if (!OXTStringAppendNativeChars(*m_text, (const char_t*)*t_text_data, t_length))
 							return checkloadstat(IO_ERROR);
 						t_last_added = t_length;
 					}
@@ -736,7 +736,7 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 					//if (t_last_added != t_length)
 					//	return IO_ERROR;
 					
-                    MCS_seek_cur(stream, -1);
+                    OXTS_seek_cur(stream, -1);
 					return IO_NORMAL;
 			}
 		}		
@@ -745,12 +745,12 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 	{
 		// MW-2013-11-20: [[ UnicodeFileFormat ]] The text is just a stringref, so no
 		//   magical swizzling to be done.
-        MCAutoStringRef t_read_text;
+        OXTAutoStringRef t_read_text;
 		if ((stat = IO_read_stringref_new(&t_read_text, stream, true)) != IO_NORMAL)
 			return checkloadstat(stat);
         
         // The paragraph text *must* be mutable
-        /* UNCHECKED */ MCStringMutableCopyAndRelease(t_read_text.Take(), &m_text);
+        /* UNCHECKED */ OXTStringMutableCopyAndRelease(t_read_text.Take(), &m_text);
 
         // MW-2012-03-04: [[ StackFile5500 ]] If this is an extended paragraph then
         //   load in the attribute extension record.
@@ -769,7 +769,7 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 				case OT_BLOCK:
 				case OT_BLOCK_EXT:
 				{
-					MCBlock *newblock = new (nothrow) MCBlock;
+					OXTBlock *newblock = new (nothrow) OXTBlock;
 					newblock->setparent(this);
 					
 					// MW-2012-03-04: [[ StackFile5500 ]] If the tag was actually an
@@ -793,7 +793,7 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
                     //   htmlText, read past the end of the string. A block the
                     //   engine wrote is left as it is.
                     findex_t t_text_length, t_start, t_offset, t_length;
-                    t_text_length = findex_t(MCMin(MCStringGetLength(*m_text), uindex_t(INT32_MAX)));
+                    t_text_length = findex_t(OXTMin(OXTStringGetLength(*m_text), uindex_t(INT32_MAX)));
                     t_start = 0;
                     if (blocks != nil)
                         t_start = blocks->prev()->GetOffset() + blocks->prev()->GetLength();
@@ -801,8 +801,8 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
                     if (t_offset < t_start || t_length < 0 || t_offset > t_text_length ||
                         t_length > t_text_length - t_offset)
                     {
-                        t_offset = MCMin(MCMax(t_offset, t_start), t_text_length);
-                        t_length = MCMin(MCMax(t_length, findex_t(0)), t_text_length - t_offset);
+                        t_offset = OXTMin(OXTMax(t_offset, t_start), t_text_length);
+                        t_length = OXTMin(OXTMax(t_length, findex_t(0)), t_text_length - t_offset);
                         newblock->SetRange(t_offset, t_length);
                     }
                     
@@ -810,7 +810,7 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 				}
 				break;
 				default:
-					MCS_seek_cur(stream, -1);
+					OXTS_seek_cur(stream, -1);
 					return IO_NORMAL;
 			}
 		}		
@@ -823,7 +823,7 @@ IO_stat MCParagraph::load(IO_handle stream, uint32_t version, bool is_ext)
 }
 
 // **** require blocks
-IO_stat MCParagraph::save(IO_handle stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTParagraph::save(IO_handle stream, uint4 p_part, uint32_t p_version)
 {
 	IO_stat stat;
 	defrag();
@@ -831,7 +831,7 @@ IO_stat MCParagraph::save(IO_handle stream, uint4 p_part, uint32_t p_version)
 	// MW-2012-03-04: [[ StackFile5500 ]] If the paragraph has attributes and 5.5
 	//   stackfile format has been requested, then output an extended paragraph.
 	bool t_is_ext;
-	if (p_version >= kMCStackFileFormatVersion_5_5 && attrs != nil)
+	if (p_version >= kOXTStackFileFormatVersion_5_5 && attrs != nil)
 		t_is_ext = true;
 	else
 		t_is_ext = false;
@@ -839,16 +839,16 @@ IO_stat MCParagraph::save(IO_handle stream, uint4 p_part, uint32_t p_version)
 	if ((stat = IO_write_uint1(t_is_ext ? OT_PARAGRAPH_EXT : OT_PARAGRAPH, stream)) != IO_NORMAL)
 		return stat;
 	
-	if (p_version < kMCStackFileFormatVersion_7_0)
+	if (p_version < kOXTStackFileFormatVersion_7_0)
 	{
 		// The string data that will get written out. It can't be just done as a
 		// StringRef without breaking file format compatibility.
 		uindex_t t_data_len;
 		const char *t_data;
-		if (MCStringIsNative(*m_text))
+		if (OXTStringIsNative(*m_text))
 		{
-			t_data_len = MCStringGetLength(*m_text);
-			t_data = (const char *)MCStringGetNativeCharPtr(*m_text);
+			t_data_len = OXTStringGetLength(*m_text);
+			t_data = (const char *)OXTStringGetNativeCharPtr(*m_text);
 		}
 		else
 		{
@@ -857,18 +857,18 @@ IO_stat MCParagraph::save(IO_handle stream, uint4 p_part, uint32_t p_version)
 			if (blocks == nil)
 				inittext();
 			
-			t_data_len = MCStringGetLength(*m_text) * sizeof(unichar_t);
-			t_data = (const char *)MCStringGetCharPtr(*m_text);
+			t_data_len = OXTStringGetLength(*m_text) * sizeof(unichar_t);
+			t_data = (const char *)OXTStringGetCharPtr(*m_text);
 		}
 		
-		if (!MCStringIsNative(*m_text))
+		if (!OXTStringIsNative(*m_text))
 		{
 			// For file format compatibility, swap_uint2 must be called on each 
 			// character in the UTF-16 string (Unicodeness is now a paragraph
 			// property, not a block property, so it is done for all the text)
 			unichar_t *t_swapped_data = new (nothrow) unichar_t[t_data_len/sizeof(unichar_t)];
 			memcpy(t_swapped_data, t_data, t_data_len);
-			for (uindex_t i = 0; i < MCStringGetLength(*m_text); i++)
+			for (uindex_t i = 0; i < OXTStringGetLength(*m_text); i++)
 			{
 				swap_uint2((uint2*)&t_swapped_data[i]);
 			}
@@ -877,11 +877,11 @@ IO_stat MCParagraph::save(IO_handle stream, uint4 p_part, uint32_t p_version)
 
         // AL-2014-07-15: [[ Bug 12672 ]] If the data is larger than MAXUINT2,
         //  make sure appropriate size is passed to IO_write_string_legacy_full
-		if ((stat = IO_write_string_legacy_full(MCString(t_data, t_data_len), stream, t_data_len > MAXUINT2 ? 4 : 2, true)) != IO_NORMAL)
+		if ((stat = IO_write_string_legacy_full(OXTString(t_data, t_data_len), stream, t_data_len > MAXUINT2 ? 4 : 2, true)) != IO_NORMAL)
 			return stat;
 
 		// If the string had to be byte swapped, delete the allocated data
-		if (!MCStringIsNative(*m_text))
+		if (!OXTStringIsNative(*m_text))
 			delete[] t_data;
 	}
 	else
@@ -901,7 +901,7 @@ IO_stat MCParagraph::save(IO_handle stream, uint4 p_part, uint32_t p_version)
 	// Write out the blocks
 	if (blocks != NULL)
 	{
-		MCBlock *tptr = blocks;
+		OXTBlock *tptr = blocks;
 		do
 		{
 			if ((stat = tptr->save(stream, p_part, p_version)) != IO_NORMAL)
@@ -917,7 +917,7 @@ IO_stat MCParagraph::save(IO_handle stream, uint4 p_part, uint32_t p_version)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-IO_stat MCParagraph::loadattrs(IO_handle stream, uint32_t version)
+IO_stat OXTParagraph::loadattrs(IO_handle stream, uint32_t version)
 {
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
@@ -934,7 +934,7 @@ IO_stat MCParagraph::loadattrs(IO_handle stream, uint32_t version)
 	// the end of the record.
 	int64_t t_attr_end;
 	if (t_stat == IO_NORMAL)
-		t_attr_end = MCS_tell(stream) + t_size;
+		t_attr_end = OXTS_tell(stream) + t_size;
 
 	// Read the (first) flags word
 	uint2 t_flags;
@@ -944,7 +944,7 @@ IO_stat MCParagraph::loadattrs(IO_handle stream, uint32_t version)
 	// Initialize the paragraph attrs to default values.
     if (t_stat == IO_NORMAL)
     {
-        attrs = new (nothrow) MCParagraphAttrs;
+        attrs = new (nothrow) OXTParagraphAttrs;
         attrs -> flags = t_flags;
     }
 
@@ -983,7 +983,7 @@ IO_stat MCParagraph::loadattrs(IO_handle stream, uint32_t version)
 		// OXT-Beyond: a paragraph's tab stops are C heap memory, as copyattrs
 		//   says.
 		if (t_stat == IO_NORMAL &&
-		    !MCMemoryNewArray(attrs -> tab_count, attrs -> tabs))
+		    !OXTMemoryNewArray(attrs -> tab_count, attrs -> tabs))
 		{
 			attrs -> tab_count = 0;
 			t_stat = checkloadstat(IO_ERROR);
@@ -1004,7 +1004,7 @@ IO_stat MCParagraph::loadattrs(IO_handle stream, uint32_t version)
 
 	// MW-2012-03-19: [[ HiddenText ]] If there is still more to read, we must have
 	//   a second flags word.
-	if (t_stat == IO_NORMAL && MCS_tell(stream) + 2 <= t_attr_end)
+	if (t_stat == IO_NORMAL && OXTS_tell(stream) + 2 <= t_attr_end)
 	{
 		uint2 t_flags_2;
 		if (t_stat == IO_NORMAL)
@@ -1020,7 +1020,7 @@ IO_stat MCParagraph::loadattrs(IO_handle stream, uint32_t version)
 		
 		// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 		if (t_stat == IO_NORMAL && (attrs -> flags & PA_HAS_METADATA) != 0)
-            t_stat = checkloadstat(IO_read_stringref_new(attrs -> metadata, stream, version >= kMCStackFileFormatVersion_7_0));
+            t_stat = checkloadstat(IO_read_stringref_new(attrs -> metadata, stream, version >= kOXTStackFileFormatVersion_7_0));
 
 		if (t_stat == IO_NORMAL && (attrs -> flags & PA_HAS_LIST_INDEX) != 0)
 			t_stat = checkloadstat(IO_read_uint2(&attrs -> list_index, stream));
@@ -1036,7 +1036,7 @@ IO_stat MCParagraph::loadattrs(IO_handle stream, uint32_t version)
             
             if (t_stat == IO_NORMAL)
             {
-                if (!MCMemoryAllocate(sizeof(intenum_t) * t_nalignments, t_alignments))
+                if (!OXTMemoryAllocate(sizeof(intenum_t) * t_nalignments, t_alignments))
                     t_stat = checkloadstat(IO_ERROR);
                 
                 for (uint16_t i = 0; i < t_nalignments && t_stat == IO_NORMAL; ++i)
@@ -1052,19 +1052,19 @@ IO_stat MCParagraph::loadattrs(IO_handle stream, uint32_t version)
                     attrs -> alignments = t_alignments;
                 }
                 else
-                    MCMemoryDeallocate(t_alignments);
+                    OXTMemoryDeallocate(t_alignments);
             }
         }
 	}
 	
 	// Finally skip to the end of the record for future modifications.
 	if (t_stat == IO_NORMAL)
-		t_stat = checkloadstat(MCS_seek_set(stream, t_attr_end));
+		t_stat = checkloadstat(OXTS_seek_set(stream, t_attr_end));
 
 	return checkloadstat(t_stat);
 }
 
-IO_stat MCParagraph::saveattrs(IO_handle stream, uint32_t p_version)
+IO_stat OXTParagraph::saveattrs(IO_handle stream, uint32_t p_version)
 {
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
@@ -1125,7 +1125,7 @@ IO_stat MCParagraph::saveattrs(IO_handle stream, uint32_t p_version)
 	// MW-2012-11-13: [[ ParaMetadata ]] Write out the metadata, if any.
 	// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 	if (t_stat == IO_NORMAL && (attrs -> flags & PA_HAS_METADATA) != 0)
-        t_stat = IO_write_stringref_new(attrs -> metadata, stream, p_version >= kMCStackFileFormatVersion_7_0);
+        t_stat = IO_write_stringref_new(attrs -> metadata, stream, p_version >= kOXTStackFileFormatVersion_7_0);
 
 	// MW-2012-11-13: [[ ParaListIndex ]] Write out the list index, if any.
 	if (t_stat == IO_NORMAL && (attrs -> flags & PA_HAS_LIST_INDEX) != 0)
@@ -1142,7 +1142,7 @@ IO_stat MCParagraph::saveattrs(IO_handle stream, uint32_t p_version)
 	return t_stat;
 }
 
-uint32_t MCParagraph::measureattrs(uint32_t p_version)
+uint32_t OXTParagraph::measureattrs(uint32_t p_version)
 {
 	// If there are no attrs, then the size is 0.
 	if (attrs == nil)
@@ -1193,7 +1193,7 @@ uint32_t MCParagraph::measureattrs(uint32_t p_version)
 		t_size += 2;
 	
 	// MW-2012-11-13: [[ ParaMetadata ]] If the paragraph has metadata then add that on.
-	extern uint32_t measure_stringref(MCStringRef string, uint32_t p_version);
+	extern uint32_t measure_stringref(OXTStringRef string, uint32_t p_version);
 	if ((attrs -> flags & PA_HAS_METADATA) != 0)
 		t_size += measure_stringref(attrs -> metadata, p_version);
 
@@ -1213,7 +1213,7 @@ uint32_t MCParagraph::measureattrs(uint32_t p_version)
 
 // MW-2012-03-04: [[ StackFile5500 ]] If 'is_ext' is true then the record is an extended
 //   record.
-IO_stat MCBlock::load(IO_handle stream, uint32_t version, bool is_ext)
+IO_stat OXTBlock::load(IO_handle stream, uint32_t version, bool is_ext)
 {
 	IO_stat stat;
 
@@ -1228,7 +1228,7 @@ IO_stat MCBlock::load(IO_handle stream, uint32_t version, bool is_ext)
 			return stat;
 		
 		// The end is the current stream position + the size of the attrs.
-		t_attr_end = MCS_tell(stream) + t_size;
+		t_attr_end = OXTS_tell(stream) + t_size;
 	}
 
 	if ((stat = IO_read_uint4(&flags, stream)) != IO_NORMAL)
@@ -1249,7 +1249,7 @@ IO_stat MCBlock::load(IO_handle stream, uint32_t version, bool is_ext)
 	//   is a font record to read.
 	if (flags & F_FONT)
     {
-		if (version > kMCStackFileFormatVersion_1_3)
+		if (version > kOXTStackFileFormatVersion_1_3)
 		{
 			uint2 t_font_index;
 			if ((stat = IO_read_uint2(&t_font_index, stream)) != IO_NORMAL)
@@ -1257,15 +1257,15 @@ IO_stat MCBlock::load(IO_handle stream, uint32_t version, bool is_ext)
 
 			// MW-2012-02-17: [[ LogFonts ]] Map the font index we have to the font attrs.
 			//   Note that we ignore the 'unicode' tag since that is encoded in flags.
-			MCNameRef t_fontname;
+			OXTNameRef t_fontname;
 			uint2 t_fontstyle, t_fontsize;
 			bool t_is_unicode;
-			MCLogicalFontTableLookup(t_font_index, t_fontname, t_fontstyle, t_fontsize, t_is_unicode);
+			OXTLogicalFontTableLookup(t_font_index, t_fontname, t_fontstyle, t_fontsize, t_is_unicode);
 
 			// MW-2012-02-17: [[ SplitTextAttrs ]] Only set the font attrs if they are
 			//   not inherited.
 			if (!getflag(F_INHERIT_FNAME))
-                atts->fontname = MCValueRetain(t_fontname);
+                atts->fontname = OXTValueRetain(t_fontname);
 			if (!getflag(F_INHERIT_FSIZE))
 				atts -> fontsize = t_fontsize;
 			if (!getflag(F_INHERIT_FSTYLE))
@@ -1293,7 +1293,7 @@ IO_stat MCBlock::load(IO_handle stream, uint32_t version, bool is_ext)
     }
 	if (flags & F_HAS_COLOR)
 	{
-		atts->color = new (nothrow) MCColor;
+		atts->color = new (nothrow) OXTColor;
 		if ((stat = IO_read_mccolor(*atts->color, stream)) != IO_NORMAL)
 			return checkloadstat(stat);
 		if (flags & F_HAS_COLOR_NAME)
@@ -1305,16 +1305,16 @@ IO_stat MCBlock::load(IO_handle stream, uint32_t version, bool is_ext)
 			char *colorname;
 			if ((stat = IO_read_cstring_legacy(colorname, stream, 2)) != IO_NORMAL)
 				return checkloadstat(stat);
-			MCCStringFree(colorname);
+			OXTCStringFree(colorname);
 			flags &= ~F_HAS_COLOR_NAME;
 		}
 	}
 	if (flags & F_HAS_BACK_COLOR)
 	{
-		atts->backcolor = new (nothrow) MCColor;
+		atts->backcolor = new (nothrow) OXTColor;
 		if ((stat = IO_read_mccolor(*atts->backcolor, stream)) != IO_NORMAL)
 			return checkloadstat(stat);
-		if (version < kMCStackFileFormatVersion_2_0 || flags & F_HAS_BACK_COLOR_NAME)
+		if (version < kOXTStackFileFormatVersion_2_0 || flags & F_HAS_BACK_COLOR_NAME)
 		{
 			// MW-2012-01-06: [[ Block Changes ]] We no longer use the backcolor name
 			//   so load, delete and unset the flag.
@@ -1334,17 +1334,17 @@ IO_stat MCBlock::load(IO_handle stream, uint32_t version, bool is_ext)
 	if (flags & F_HAS_LINK)
 	{
 		// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		if ((stat = IO_read_stringref_new(atts->linktext, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+		if ((stat = IO_read_stringref_new(atts->linktext, stream, version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 			return checkloadstat(stat);
-		/* UNCHECKED */ MCValueInterAndRelease(atts -> linktext, atts -> linktext);
+		/* UNCHECKED */ OXTValueInterAndRelease(atts -> linktext, atts -> linktext);
 	}
 
 	if (flags & F_HAS_IMAGE)
 	{
 		// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		if ((stat = IO_read_stringref_new(atts->imagesource, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+		if ((stat = IO_read_stringref_new(atts->imagesource, stream, version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 			return checkloadstat(stat);
-		/* UNCHECKED */ MCValueInterAndRelease(atts -> imagesource, atts -> imagesource);
+		/* UNCHECKED */ OXTValueInterAndRelease(atts -> imagesource, atts -> imagesource);
 	}
 
 	// MW-2012-03-04: [[ StackFile5500 ]] If there is a metadata attr then read
@@ -1352,15 +1352,15 @@ IO_stat MCBlock::load(IO_handle stream, uint32_t version, bool is_ext)
 	if (flags & F_HAS_METADATA)
 	{
 		// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
-		if ((stat = IO_read_stringref_new(atts->metadata, stream, version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+		if ((stat = IO_read_stringref_new(atts->metadata, stream, version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 			return checkloadstat(stat);
-		/* UNCHECKED */ MCValueInterAndRelease(atts -> metadata, atts -> metadata);
+		/* UNCHECKED */ OXTValueInterAndRelease(atts -> metadata, atts -> metadata);
 	}
 
 	// MW-2012-03-04: [[ StackFile5500 ]] If this is an extended block, then skip
 	//   to the end of the attrs record.
 	if (is_ext)
-		if ((stat = MCS_seek_set(stream, t_attr_end)) != IO_NORMAL)
+		if ((stat = OXTS_seek_set(stream, t_attr_end)) != IO_NORMAL)
 			return checkloadstat(stat);
 	
 	// ***** IMPORTANT *****
@@ -1376,7 +1376,7 @@ IO_stat MCBlock::load(IO_handle stream, uint32_t version, bool is_ext)
 
 	// IM-2016-07-11: [[ Bug 17690 ]] change storage format for index & size from
 	//   16bit to 32bit in stack file format v8.1.
-	if (version >= kMCStackFileFormatVersion_8_1)
+	if (version >= kOXTStackFileFormatVersion_8_1)
 	{
 		uint32_t t_index, t_size;
 		stat = IO_read_uint4(&t_index, stream);
@@ -1426,19 +1426,19 @@ IO_stat MCBlock::load(IO_handle stream, uint32_t version, bool is_ext)
 // Whether a stack file of a version has the text of a paragraph as unicode: it
 // always has since 7.0, and before that when some of its characters are not
 // native.
-static bool saves_as_unicode(MCParagraph *p_paragraph, uint32_t p_version)
+static bool saves_as_unicode(OXTParagraph *p_paragraph, uint32_t p_version)
 {
-	return p_version >= kMCStackFileFormatVersion_7_0 || !MCStringIsNative(p_paragraph -> GetInternalStringRef());
+	return p_version >= kOXTStackFileFormatVersion_7_0 || !OXTStringIsNative(p_paragraph -> GetInternalStringRef());
 }
 
-IO_stat MCBlock::save(IO_handle stream, uint4 p_part, uint32_t p_version)
+IO_stat OXTBlock::save(IO_handle stream, uint4 p_part, uint32_t p_version)
 {
 	IO_stat stat;
 
 	// MW-2012-03-04: [[ StackFile5500 ]] If the block has metadata and 5.5 stackfile
 	//   format has been requested then this is an extended block.
 	bool t_is_ext;
-	if (p_version >= kMCStackFileFormatVersion_5_5 && getflag(F_HAS_METADATA))
+	if (p_version >= kOXTStackFileFormatVersion_5_5 && getflag(F_HAS_METADATA))
 		t_is_ext = true;
 	else
 		t_is_ext = false;
@@ -1479,7 +1479,7 @@ IO_stat MCBlock::save(IO_handle stream, uint4 p_part, uint32_t p_version)
     //   card that is not open, for one), this read the freed segment, and
     //   the flag was whatever the allocator had left in it; the paragraph
     //   now says whether it had more than one segment when it was laid out.
-    if (p_version < kMCStackFileFormatVersion_7_0)
+    if (p_version < kOXTStackFileFormatVersion_7_0)
     {
         bool t_several_segments;
         if (parent -> getsegments() != nil)
@@ -1516,14 +1516,14 @@ IO_stat MCBlock::save(IO_handle stream, uint4 p_part, uint32_t p_version)
 	if (t_need_font)
 	{
 		// MW-2012-02-17: [[ SplitTextAttrs ]] Compute the attrs to write out.
-		MCNameRef t_fontname;
+		OXTNameRef t_fontname;
 		uint2 t_fontstyle, t_fontsize;
 		getfontattrs(nil, t_fontname, t_fontsize, t_fontstyle);
 
 		// MW-2012-02-17: [[ LogFonts ]] Map the font attrs to the appropriate font
 		//   index and write.
 		uint2 t_font_index;
-		t_font_index = MCLogicalFontTableMap(t_fontname, t_fontstyle, t_fontsize, true);
+		t_font_index = OXTLogicalFontTableMap(t_fontname, t_fontstyle, t_fontsize, true);
 		if ((stat = IO_write_uint2(t_font_index, stream)) != IO_NORMAL)
 			return stat;
 	}
@@ -1541,11 +1541,11 @@ IO_stat MCBlock::save(IO_handle stream, uint4 p_part, uint32_t p_version)
 	//   strings.
 	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
     if (flags & F_HAS_LINK)
-        if ((stat = IO_write_stringref_new(atts->linktext, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+        if ((stat = IO_write_stringref_new(atts->linktext, stream, p_version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 			return stat;
 	// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
     if (flags & F_HAS_IMAGE)
-        if ((stat = IO_write_stringref_new(atts->imagesource, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+        if ((stat = IO_write_stringref_new(atts->imagesource, stream, p_version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 			return stat;
 	
 	// MW-2012-03-04: [[ StackFile5500 ]] If this is an extended block then emit the
@@ -1554,7 +1554,7 @@ IO_stat MCBlock::save(IO_handle stream, uint4 p_part, uint32_t p_version)
 	{
 		// MW-2013-11-19: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
         if (flags & F_HAS_METADATA)
-            if ((stat = IO_write_stringref_new(atts -> metadata, stream, p_version >= kMCStackFileFormatVersion_7_0)) != IO_NORMAL)
+            if ((stat = IO_write_stringref_new(atts -> metadata, stream, p_version >= kOXTStackFileFormatVersion_7_0)) != IO_NORMAL)
 				return stat;
 	}
 	
@@ -1563,7 +1563,7 @@ IO_stat MCBlock::save(IO_handle stream, uint4 p_part, uint32_t p_version)
 	
 	// IM-2016-07-11: [[ Bug 17690 ]] change storage format for index & size from
 	//   16bit to 32bit in stack file format v8.1.
-	if (p_version >= kMCStackFileFormatVersion_8_1)
+	if (p_version >= kOXTStackFileFormatVersion_8_1)
 	{
 		stat = IO_write_uint4(m_index * t_index_size, stream);
 		if (stat != IO_NORMAL)
@@ -1585,24 +1585,24 @@ IO_stat MCBlock::save(IO_handle stream, uint4 p_part, uint32_t p_version)
 }
 
 // SN-2014-10-31: [[ Bug 13879 ]] Update the way the string is measured.
-uint32_t measure_stringref(MCStringRef p_string, uint32_t p_version)
+uint32_t measure_stringref(OXTStringRef p_string, uint32_t p_version)
 {
-    MCStringEncoding t_encoding;
+    OXTStringEncoding t_encoding;
     uint32_t t_additional_bytes = 0;
     
 
-    if (p_version < kMCStackFileFormatVersion_7_0)
-        t_encoding = kMCStringEncodingNative;
+    if (p_version < kOXTStackFileFormatVersion_7_0)
+        t_encoding = kOXTStringEncodingNative;
     else
-        t_encoding = kMCStringEncodingUTF8;
+        t_encoding = kOXTStringEncodingUTF8;
    
     // Encode the string to get the right length
-    MCAutoDataRef t_data;
-    /* UNCHECKED */ MCStringEncode(p_string, t_encoding, false, &t_data);
+    OXTAutoDataRef t_data;
+    /* UNCHECKED */ OXTStringEncode(p_string, t_encoding, false, &t_data);
     uint32_t t_length;
-    t_length = MCDataGetLength(*t_data);
+    t_length = OXTDataGetLength(*t_data);
     
-    if (p_version < kMCStackFileFormatVersion_7_0)
+    if (p_version < kOXTStackFileFormatVersion_7_0)
     {
         // Full string is written in 5.5 format:
         //  - length is written as a uint2
@@ -1610,7 +1610,7 @@ uint32_t measure_stringref(MCStringRef p_string, uint32_t p_version)
         // OXT-Beyond: as IO_write_string_legacy_full writes it: nothing but
         //   the length of an empty one, and no more than fits in that.
         if (t_length != 0)
-            t_length = MCU_min(t_length + 1, MAXUINT2);
+            t_length = OXTU_min(t_length + 1, MAXUINT2);
         t_additional_bytes = 2;
     }
     else
@@ -1627,14 +1627,14 @@ uint32_t measure_stringref(MCStringRef p_string, uint32_t p_version)
 
 // MW-2012-03-04: [[ StackFile5500 ]] Utility routine for computing the length of
 //   a nameref when serialized to disk.
-uint32_t measure_nameref(MCNameRef p_name, uint32_t p_version)
+uint32_t measure_nameref(OXTNameRef p_name, uint32_t p_version)
 {
-	return measure_stringref(MCNameGetString(p_name), p_version);
+	return measure_stringref(OXTNameGetString(p_name), p_version);
 }
 
 // MW-2012-03-04: [[ StackFile5500 ]] Compute the number of bytes the attributes will
 //   take up when serialized.
-uint32_t MCBlock::measureattrs(uint32_t p_version)
+uint32_t OXTBlock::measureattrs(uint32_t p_version)
 {
 	// If there are no attrs, then the size is 0.
 	if (!hasatts())
@@ -1666,7 +1666,7 @@ uint32_t MCBlock::measureattrs(uint32_t p_version)
 	if ((flags & F_HAS_IMAGE) != 0)
 		t_size += measure_stringref(atts -> imagesource, p_version);
 	if ((flags & F_HAS_METADATA) != 0)
-		t_size += measure_stringref((MCStringRef)atts -> metadata, p_version);
+		t_size += measure_stringref((OXTStringRef)atts -> metadata, p_version);
 
 	return t_size;
 }

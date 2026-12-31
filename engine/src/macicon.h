@@ -17,6 +17,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __MACICON_H__
 #define __MACICON_H__
 
-bool MCS_macseticon(MCStringRef p_icon_path, MCStringRef p_file_path, MCStringRef& r_error);
+bool OXTS_macseticon(OXTStringRef p_icon_path, OXTStringRef p_file_path, OXTStringRef& r_error);
 
 #endif

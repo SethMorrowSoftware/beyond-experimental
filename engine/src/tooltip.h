@@ -20,47 +20,47 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    CHANGELOG.md say what changed. */
 
 //
-// MCTooltip class declarations
+// OXTTooltip class declarations
 //
 #ifndef	TOOLTIP_H
 #define	TOOLTIP_H
 
 #include "object.h"
 
-class MCTooltip : public MCStack, public MCMixinObjectHandle<MCTooltip>
+class OXTTooltip : public OXTStack, public OXTMixinObjectHandle<OXTTooltip>
 {
 public:
     
-    enum { kMCObjectType = CT_TOOLTIP };
-    using MCMixinObjectHandle<MCTooltip>::GetHandle;
+    enum { kOXTObjectType = CT_TOOLTIP };
+    using OXTMixinObjectHandle<OXTTooltip>::GetHandle;
     
 private:
     
-	MCStringRef tip;
+	OXTStringRef tip;
 	int2 mx;
 	int2 my;
-	MCCard *card;
+	OXTCard *card;
 
-	MCFontRef m_font;
+	OXTFontRef m_font;
     
 public:
     
-	MCTooltip();
-	virtual ~MCTooltip();
+	OXTTooltip();
+	virtual ~OXTTooltip();
 	virtual void close(void);
-	virtual void timer(MCNameRef mptr, MCParameter *params);
-	virtual void render(MCContext *target, const MCRectangle& dirty);
+	virtual void timer(OXTNameRef mptr, OXTParameter *params);
+	virtual void render(OXTContext *target, const OXTRectangle& dirty);
 
-	void mousemove(int2 x, int2 y, MCCard *c);
-	void clearmatch(MCCard *c);
+	void mousemove(int2 x, int2 y, OXTCard *c);
+	void clearmatch(OXTCard *c);
 	void opentip();
 	void closetip();
 	void cleartip();
-	void settip(MCStringRef p_tip);
+	void settip(OXTStringRef p_tip);
     
 protected:
     
-    virtual MCPlatformControlType getcontroltype();
+    virtual OXTPlatformControlType getcontroltype();
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -68,21 +68,21 @@ protected:
 // There is one tooltip, for all of the engine. It is a transient stack of the
 // dispatcher from the engine's start to its end, and lives on the thread that
 // scripts run on. Before the one and after the other these functions do nothing.
-void MCTooltipInitialize(void);
-void MCTooltipFinalize(void);
+void OXTTooltipInitialize(void);
+void OXTTooltipFinalize(void);
 
 // What the control that the pointer is over has to say. The tooltip opens when
 // the pointer has not moved for the toolTipDelay
-void MCTooltipSetText(MCStringRef p_text);
+void OXTTooltipSetText(OXTStringRef p_text);
 
 // The pointer is over nothing that has a tooltip: it closes
-void MCTooltipClear(void);
+void OXTTooltipClear(void);
 
 // It closes until the pointer moves again
-void MCTooltipClose(void);
+void OXTTooltipClose(void);
 
 // Where the pointer is on a card, and that the card is not open any more
-void MCTooltipPointerMoved(int2 p_x, int2 p_y, MCCard *p_card);
-void MCTooltipForgetCard(MCCard *p_card);
+void OXTTooltipPointerMoved(int2 p_x, int2 p_y, OXTCard *p_card);
+void OXTTooltipForgetCard(OXTCard *p_card);
 
 #endif

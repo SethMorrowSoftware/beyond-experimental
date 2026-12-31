@@ -17,7 +17,7 @@
 """tools/ci/tls_write_check.py: what passes and what fails, from the lines
 the engine logs and what its server saw; that its server puts a client in
 the state the check is for; that the script, the Python and the workflow
-agree; and that MCSocket::write no longer waits for a read (issue #461).
+agree; and that OXTSocket::write no longer waits for a read (issue #461).
 
   python3 -m unittest discover -s tools/ci/tests
 """
@@ -42,7 +42,7 @@ REPO = os.path.dirname(os.path.dirname(CI))
 # saw: the second write never left, and the read had nothing
 OLD_ENGINE = ['OPEN ', 'HELLO ', 'REQ2 socket closed 7007', 'READ ', 'QUIT']
 OLD_SERVER = ['handshake', 'HELLO ok', 'partial 3 of 27 bytes', 'no REQ2 within 8 s']
-# The same engine with the fix (MCSocket::write's test of the retry flags
+# The same engine with the fix (OXTSocket::write's test of the retry flags
 # changed in its code), run the same way
 NEW_ENGINE = ['OPEN ', 'HELLO ', 'REQ2  0', 'READ WORLD', 'QUIT']
 NEW_SERVER = ['handshake', 'HELLO ok', 'partial 3 of 27 bytes', 'REQ2 ok', 'rest']
@@ -197,7 +197,7 @@ class AgreementTest(unittest.TestCase):
 
     def test_a_write_waits_only_for_the_handshake(self):
         source = self.read('engine', 'src', 'opensslsocket.cpp')
-        body = source[source.index('int4 MCSocket::sslwrite('):]
+        body = source[source.index('int4 OXTSocket::sslwrite('):]
         body = body[:body.index('rc = SSL_write(')]
         # The tests that hold a write back, one for each platform: the first
         # two after the line that clears SSTATE_RETRYWRITE

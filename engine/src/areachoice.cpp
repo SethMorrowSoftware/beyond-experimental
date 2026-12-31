@@ -22,7 +22,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // What is smaller than this in both directions is a click
 static const uint16_t kSmallest = 4;
 
-void MCAreaChoice::Press(MCPoint p_place)
+void OXTAreaChoice::Press(OXTPoint p_place)
 {
 	if (IsDone())
 		return;
@@ -33,18 +33,18 @@ void MCAreaChoice::Press(MCPoint p_place)
 
 	m_state = kDrawing;
 	m_start = p_place;
-	m_area = MCU_compute_rect(m_start . x, m_start . y, m_start . x, m_start . y);
+	m_area = OXTU_compute_rect(m_start . x, m_start . y, m_start . x, m_start . y);
 	InvertOutline(m_area);
 }
 
-void MCAreaChoice::Move(MCPoint p_place)
+void OXTAreaChoice::Move(OXTPoint p_place)
 {
 	if (m_state != kDrawing)
 		return;
 
-	MCRectangle t_area;
-	t_area = MCU_compute_rect(m_start . x, m_start . y, p_place . x, p_place . y);
-	if (MCU_equal_rect(t_area, m_area))
+	OXTRectangle t_area;
+	t_area = OXTU_compute_rect(m_start . x, m_start . y, p_place . x, p_place . y);
+	if (OXTU_equal_rect(t_area, m_area))
 		return;
 
 	InvertOutline(m_area);
@@ -52,20 +52,20 @@ void MCAreaChoice::Move(MCPoint p_place)
 	InvertOutline(m_area);
 }
 
-bool MCAreaChoice::Release(MCPoint p_place)
+bool OXTAreaChoice::Release(OXTPoint p_place)
 {
 	if (m_state != kDrawing)
 		return false;
 
 	InvertOutline(m_area);
 	m_state = kDone;
-	m_area = MCU_compute_rect(m_start . x, m_start . y, p_place . x, p_place . y);
+	m_area = OXTU_compute_rect(m_start . x, m_start . y, p_place . x, p_place . y);
 	if (m_area . width < kSmallest && m_area . height < kSmallest)
 		m_area . width = m_area . height = 0;
 	return true;
 }
 
-void MCAreaChoice::Cancel(void)
+void OXTAreaChoice::Cancel(void)
 {
 	if (IsDone())
 		return;

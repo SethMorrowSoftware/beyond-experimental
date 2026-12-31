@@ -222,7 +222,7 @@ class StackShapeInTheEngine(unittest.TestCase):
         for which, order in ('portrait', (UPRIGHT, UPRIGHT, UPSIDE_DOWN, UPSIDE_DOWN)), \
                 ('landscape', (RIGHT, LEFT, LEFT, RIGHT)):
             self.assertRegex(cpp, r's_%s_display_map\[\]=\{%s,?\};' % (
-                which, ','.join('kMCDisplayOrientation' + names[x] for x in order)))
+                which, ','.join('kOXTDisplayOrientation' + names[x] for x in order)))
         self.assertIn('ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, 8, 9, ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, };',
                       ' '.join(re.sub(r'//[^\n]*', '', self.read('engine', 'src', 'java', 'com', 'runrev', 'android',
                                                                  'Engine.java')).split()))

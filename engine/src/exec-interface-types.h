@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_INTERFACE_TYPES__
-#define __MC_EXEC_INTERFACE_TYPES__
+#ifndef __OXT_EXEC_INTERFACE_TYPES__
+#define __OXT_EXEC_INTERFACE_TYPES__
 
 // How a script writes the values of the properties of stacks, cards and controls.
 // (What such a value is in the engine is in exec-interface.h.)
@@ -30,92 +30,92 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCInterfaceLayer;
+struct OXTInterfaceLayer;
 
-extern MCExecCustomTypeInfo *kMCInterfaceLayerTypeInfo;
-extern MCExecCustomTypeInfo *kMCInterfaceShadowTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceTextAlignTypeInfo;
-extern MCExecCustomTypeInfo *kMCInterfaceTextStyleTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceInkNamesTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceEncodingTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceListStyleTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceThemeTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceThemeControlTypeTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceScriptStatusTypeInfo;
-
-///////////
-
-extern MCExecEnumTypeInfo *kMCInterfacePlayDestinationTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTInterfaceLayerTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTInterfaceShadowTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceTextAlignTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTInterfaceTextStyleTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceInkNamesTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceEncodingTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceListStyleTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceThemeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceThemeControlTypeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceScriptStatusTypeInfo;
 
 ///////////
 
-extern MCExecEnumTypeInfo *kMCInterfaceStackStyleTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceCharsetTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceCompositorTypeTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceStackFullscreenModeTypeInfo;
-extern MCExecCustomTypeInfo *kMCInterfaceDecorationTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfacePlayDestinationTypeInfo;
 
 ///////////
 
-extern MCExecCustomTypeInfo *kMCInterfaceMarginsTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceLayerModeTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceBitmapEffectSourceTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceBitmapEffectBlendModeTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceBitmapEffectFilterTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceStackStyleTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceCharsetTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceCompositorTypeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceStackFullscreenModeTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTInterfaceDecorationTypeInfo;
 
 ///////////
 
-extern MCExecEnumTypeInfo *kMCInterfaceButtonStyleTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceButtonMenuModeTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceButtonIconGravityTypeInfo;
-extern MCExecSetTypeInfo *kMCInterfaceButtonAcceleratorModifiersTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTInterfaceMarginsTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceLayerModeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceBitmapEffectSourceTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceBitmapEffectBlendModeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceBitmapEffectFilterTypeInfo;
 
 ///////////
 
-struct MCInterfaceFieldTabAlignments
+extern OXTExecEnumTypeInfo *kOXTInterfaceButtonStyleTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceButtonMenuModeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceButtonIconGravityTypeInfo;
+extern OXTExecSetTypeInfo *kOXTInterfaceButtonAcceleratorModifiersTypeInfo;
+
+///////////
+
+struct OXTInterfaceFieldTabAlignments
 {
     uindex_t m_count;
     intenum_t *m_alignments;
 };
 
-extern MCExecEnumTypeInfo *kMCInterfaceFieldStyleTypeInfo;
-extern MCExecCustomTypeInfo *kMCInterfaceFieldRangesTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceFieldCursorMovementTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceTextDirectionTypeInfo;
-extern MCExecCustomTypeInfo *kMCInterfaceFieldTabAlignmentsTypeInfo;
-extern MCExecEnumTypeInfo* kMCInterfaceKeyboardTypeTypeInfo;
-extern MCExecEnumTypeInfo* kMCInterfaceReturnKeyTypeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceFieldStyleTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTInterfaceFieldRangesTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceFieldCursorMovementTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceTextDirectionTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTInterfaceFieldTabAlignmentsTypeInfo;
+extern OXTExecEnumTypeInfo* kOXTInterfaceKeyboardTypeTypeInfo;
+extern OXTExecEnumTypeInfo* kOXTInterfaceReturnKeyTypeTypeInfo;
 
 ///////////
 
-extern MCExecEnumTypeInfo *kMCInterfaceGraphicFillRuleTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceGraphicEditModeTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceGraphicCapStyleTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceGraphicJoinStyleTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceGraphicStyleTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceGraphicFillRuleTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceGraphicEditModeTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceGraphicCapStyleTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceGraphicJoinStyleTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceGraphicStyleTypeInfo;
 
-extern MCExecEnumTypeInfo *kMCInterfaceGradientFillKindTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceGradientFillQualityTypeInfo;
-
-///////////
-
-extern MCExecEnumTypeInfo *kMCInterfaceImageResizeQualityTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceImagePaintCompressionTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceGradientFillKindTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceGradientFillQualityTypeInfo;
 
 ///////////
 
-extern MCExecEnumTypeInfo *kMCInterfacePlayerStatusTypeInfo;
-extern MCExecSetTypeInfo *kMCInterfaceMediaTypesTypeInfo;
-extern MCExecCustomTypeInfo *kMCMultimediaTrackTypeInfo;
-extern MCExecCustomTypeInfo *kMCMultimediaQTVRConstraintsTypeInfo;
-extern MCExecCustomTypeInfo *kMCMultimediaQTVRNodeTypeInfo;
-extern MCExecCustomTypeInfo *kMCMultimediaQTVRHotSpotTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceImageResizeQualityTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceImagePaintCompressionTypeInfo;
 
 ///////////
 
-extern MCExecEnumTypeInfo *kMCInterfaceScrollbarStyleTypeInfo;
-extern MCExecEnumTypeInfo *kMCInterfaceScrollbarOrientationTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfacePlayerStatusTypeInfo;
+extern OXTExecSetTypeInfo *kOXTInterfaceMediaTypesTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTMultimediaTrackTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTMultimediaQTVRConstraintsTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTMultimediaQTVRNodeTypeInfo;
+extern OXTExecCustomTypeInfo *kOXTMultimediaQTVRHotSpotTypeInfo;
+
+///////////
+
+extern OXTExecEnumTypeInfo *kOXTInterfaceScrollbarStyleTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTInterfaceScrollbarOrientationTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_INTERFACE_TYPES__
+#endif // __OXT_EXEC_INTERFACE_TYPES__

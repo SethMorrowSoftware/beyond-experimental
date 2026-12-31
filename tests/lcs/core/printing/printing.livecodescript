@@ -74,7 +74,7 @@ end TestPDFPrinterDrawsTheCard
 
 -- OXT-Beyond: the PDF printer draws a line, a rectangle, a rounded
 -- rectangle and an oval, filled (a segment) and not (an arc), each through
--- a path it keeps for the next (MCPath's caches, path.cpp). Those paths are
+-- a path it keeps for the next (OXTPath's caches, path.cpp). Those paths are
 -- made with malloc, and the engine deleted the ones it kept when it quit:
 -- under ASan, every engine that had printed a shape ended with a report.
 on TestPDFPrinterDrawsEveryShape

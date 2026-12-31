@@ -25,15 +25,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 /* ---------------------------------------------------------------- */
 
-/* The MCSLibraryRef custom typeinfo. */
-MCTypeInfoRef kMCSLibraryTypeInfo = nullptr;
+/* The OXTSLibraryRef custom typeinfo. */
+OXTTypeInfoRef kOXTSLibraryTypeInfo = nullptr;
 
-/* The MCSLibraryCouldNotLoadError error. */
-MCErrorRef kMCSLibraryCouldNotLoadError = nullptr;
+/* The OXTSLibraryCouldNotLoadError error. */
+OXTErrorRef kOXTSLibraryCouldNotLoadError = nullptr;
 
 /* The native lib path on Android. */
 #if defined(__ANDROID__)
-static MCStringRef sMCSLibraryAndroidNativeLibPath = nullptr;
+static OXTStringRef sOXTSLibraryAndroidNativeLibPath = nullptr;
 #endif
 
 /* ================================================================
@@ -52,20 +52,20 @@ static MCStringRef sMCSLibraryAndroidNativeLibPath = nullptr;
 #include "system-library-emscripten.hpp"
 #endif
 
-class __MCSLibraryImpl
+class __OXTSLibraryImpl
 {
 public:
-    __MCSLibraryImpl(void)
+    __OXTSLibraryImpl(void)
     {
     }
     
-    ~__MCSLibraryImpl(void)
+    ~__OXTSLibraryImpl(void)
     {
     }
     
-    bool operator == (const __MCSLibraryImpl& p_other) const
+    bool operator == (const __OXTSLibraryImpl& p_other) const
     {
-        MCAssert(IsDefined());
+        OXTAssert(IsDefined());
         return m_handle.IsEqualTo(p_other.m_handle);
     }
     
@@ -81,140 +81,140 @@ public:
         return m_handle.Hash();
     }
     
-    bool CreateWithNativePath(MCStringRef p_native_path)
+    bool CreateWithNativePath(OXTStringRef p_native_path)
     {
-        MCAssert(!IsDefined());
+        OXTAssert(!IsDefined());
         return m_handle.CreateWithNativePath(p_native_path);
     }
     
     bool CreateWithAddress(void *p_address)
     {
-        MCAssert(!IsDefined());
+        OXTAssert(!IsDefined());
         return m_handle.CreateWithAddress(p_address);
     }
     
-    bool CopyNativePath(MCStringRef& r_native_path) const
+    bool CopyNativePath(OXTStringRef& r_native_path) const
     {
-        MCAssert(IsDefined());
+        OXTAssert(IsDefined());
         return m_handle.CopyNativePath(r_native_path);
     }
     
-    void *LookupSymbol(MCStringRef p_symbol) const
+    void *LookupSymbol(OXTStringRef p_symbol) const
     {
-        MCAssert(IsDefined());
+        OXTAssert(IsDefined());
         return m_handle.LookupSymbol(p_symbol);
     }
     
 private:
-    __MCSLibraryHandle m_handle;
+    __OXTSLibraryHandle m_handle;
 };
 
-static inline __MCSLibraryImpl&
-__MCSLibraryGetImpl(MCSLibraryRef p_library)
+static inline __OXTSLibraryImpl&
+__OXTSLibraryGetImpl(OXTSLibraryRef p_library)
 {
-    return *(__MCSLibraryImpl *)MCValueGetExtraBytesPtr(p_library);
+    return *(__OXTSLibraryImpl *)OXTValueGetExtraBytesPtr(p_library);
 }
 
-static inline __MCSLibraryImpl&
-__MCSLibraryGetImpl(MCValueRef p_value)
+static inline __OXTSLibraryImpl&
+__OXTSLibraryGetImpl(OXTValueRef p_value)
 {
-    MCAssert(MCValueGetTypeInfo(p_value) == kMCSLibraryTypeInfo);
+    OXTAssert(OXTValueGetTypeInfo(p_value) == kOXTSLibraryTypeInfo);
     
-    return *(__MCSLibraryImpl *)MCValueGetExtraBytesPtr(p_value);
+    return *(__OXTSLibraryImpl *)OXTValueGetExtraBytesPtr(p_value);
 }
 
 static void
-__MCSLibraryDestroy(MCValueRef p_value)
+__OXTSLibraryDestroy(OXTValueRef p_value)
 {
-    __MCSLibraryGetImpl(p_value).~__MCSLibraryImpl();
+    __OXTSLibraryGetImpl(p_value).~__OXTSLibraryImpl();
 }
 
 static bool
-__MCSLibraryCopy(MCValueRef p_value,
+__OXTSLibraryCopy(OXTValueRef p_value,
                  bool p_release,
-                 MCValueRef& r_copied_value)
+                 OXTValueRef& r_copied_value)
 {
     if (p_release)
         r_copied_value = p_value;
     else
-        r_copied_value = MCValueRetain(p_value);
+        r_copied_value = OXTValueRetain(p_value);
     return true;
 }
 
 static bool
-__MCSLibraryEqual(MCValueRef p_left,
-                  MCValueRef p_right)
+__OXTSLibraryEqual(OXTValueRef p_left,
+                  OXTValueRef p_right)
 {
-    return __MCSLibraryGetImpl(p_left) == __MCSLibraryGetImpl(p_right);
+    return __OXTSLibraryGetImpl(p_left) == __OXTSLibraryGetImpl(p_right);
 }
 
 static hash_t
-__MCSLibraryHash(MCValueRef p_value)
+__OXTSLibraryHash(OXTValueRef p_value)
 {
-    return __MCSLibraryGetImpl(p_value).Hash();
+    return __OXTSLibraryGetImpl(p_value).Hash();
 }
 
 static bool
-__MCSLibraryDescribe(MCValueRef p_value,
-                     MCStringRef& r_description)
+__OXTSLibraryDescribe(OXTValueRef p_value,
+                     OXTStringRef& r_description)
 {
     return false;
 }
 
-static MCValueCustomCallbacks
-__kMCSLibraryCallbacks =
+static OXTValueCustomCallbacks
+__kOXTSLibraryCallbacks =
 {
     false,
-    __MCSLibraryDestroy,
-    __MCSLibraryCopy,
-    __MCSLibraryEqual,
-    __MCSLibraryHash,
-    __MCSLibraryDescribe,
+    __OXTSLibraryDestroy,
+    __OXTSLibraryCopy,
+    __OXTSLibraryEqual,
+    __OXTSLibraryHash,
+    __OXTSLibraryDescribe,
     nullptr,
     nullptr,
 };
 
 bool
-__MCSLibraryInitialize(void)
+__OXTSLibraryInitialize(void)
 {
-    if (!MCNamedCustomTypeInfoCreate(MCNAME("livecode.system.Library"),
-                                     kMCNullTypeInfo,
-                                     &__kMCSLibraryCallbacks,
-                                     kMCSLibraryTypeInfo))
+    if (!OXTNamedCustomTypeInfoCreate(OXTNAME("livecode.system.Library"),
+                                     kOXTNullTypeInfo,
+                                     &__kOXTSLibraryCallbacks,
+                                     kOXTSLibraryTypeInfo))
     {
         return false;
     }
     
     #if defined(__ANDROID__)
-    sMCSLibraryAndroidNativeLibPath = nullptr;
+    sOXTSLibraryAndroidNativeLibPath = nullptr;
     #endif
     
     return true;
 }
 
 void
-__MCSLibraryFinalize(void)
+__OXTSLibraryFinalize(void)
 {
 #if defined(__ANDROID__)
-    MCValueRelease(sMCSLibraryAndroidNativeLibPath);
-    sMCSLibraryAndroidNativeLibPath = nil;
+    OXTValueRelease(sOXTSLibraryAndroidNativeLibPath);
+    sOXTSLibraryAndroidNativeLibPath = nil;
 #endif
     
-    MCValueRelease(kMCSLibraryTypeInfo);
+    OXTValueRelease(kOXTSLibraryTypeInfo);
 }
 
 static bool
-__MCSLibraryCreate(MCSLibraryRef& r_library)
+__OXTSLibraryCreate(OXTSLibraryRef& r_library)
 {
-    MCSLibraryRef t_library;
-    if (!MCValueCreateCustom(kMCSLibraryTypeInfo,
-                             sizeof(__MCSLibraryImpl),
+    OXTSLibraryRef t_library;
+    if (!OXTValueCreateCustom(kOXTSLibraryTypeInfo,
+                             sizeof(__OXTSLibraryImpl),
                              t_library))
     {
         return false;
     }
     
-    new (MCValueGetExtraBytesPtr(t_library)) __MCSLibraryImpl();
+    new (OXTValueGetExtraBytesPtr(t_library)) __OXTSLibraryImpl();
     
     r_library = t_library;
     
@@ -229,26 +229,26 @@ __MCSLibraryCreate(MCSLibraryRef& r_library)
  * reason is the system's description of the failure (from dlerror() or
  * GetLastError()), or nullptr if there is none. */
 bool
-__MCSLibraryThrowCreateWithNativePathFailed(MCStringRef p_native_path,
-                                            MCStringRef p_reason)
+__OXTSLibraryThrowCreateWithNativePathFailed(OXTStringRef p_native_path,
+                                            OXTStringRef p_reason)
 {
     if (p_reason == nullptr ||
-        MCStringIsEmpty(p_reason))
+        OXTStringIsEmpty(p_reason))
     {
-        return MCErrorThrowGenericWithMessage(MCSTR("%{path}: not found"),
+        return OXTErrorThrowGenericWithMessage(OXTSTR("%{path}: not found"),
                                               "path", p_native_path,
                                               nullptr);
     }
     
     /* dlerror() names the file itself, GetLastError() doesn't. */
-    if (MCStringContains(p_reason,
+    if (OXTStringContains(p_reason,
                          p_native_path,
-                         kMCStringOptionCompareExact))
+                         kOXTStringOptionCompareExact))
     {
-        return MCErrorThrowGeneric(p_reason);
+        return OXTErrorThrowGeneric(p_reason);
     }
     
-    return MCErrorThrowGenericWithMessage(MCSTR("%{path}: %{reason}"),
+    return OXTErrorThrowGenericWithMessage(OXTSTR("%{path}: %{reason}"),
                                           "path", p_native_path,
                                           "reason", p_reason,
                                           nullptr);
@@ -256,14 +256,14 @@ __MCSLibraryThrowCreateWithNativePathFailed(MCStringRef p_native_path,
 
 /* Thrown if the attempt to load the library at the given address failed. */
 bool
-__MCSLibraryThrowCreateWithAddressFailed(void *p_address)
+__OXTSLibraryThrowCreateWithAddressFailed(void *p_address)
 {
     return false;
 }
 
 /* Thrown if the attempt to compute a library's path failed */
 bool
-__MCSLibraryThrowResolvePathFailed(void)
+__OXTSLibraryThrowResolvePathFailed(void)
 {
     return false;
 }
@@ -272,44 +272,24 @@ __MCSLibraryThrowResolvePathFailed(void)
  * Public API
  * ================================================================ */
 
-MC_DLLEXPORT_DEF bool
-MCSLibraryCreateWithPath(MCStringRef p_path,
-                         MCSLibraryRef& r_library)
+OXT_DLLEXPORT_DEF bool
+OXTSLibraryCreateWithPath(OXTStringRef p_path,
+                         OXTSLibraryRef& r_library)
 {
-    MCAutoStringRef t_native_path;
-    if (!__MCSFilePathToNative(p_path,
+    OXTAutoStringRef t_native_path;
+    if (!__OXTSFilePathToNative(p_path,
                                &t_native_path))
     {
         return false;
     }
     
-    MCSAutoLibraryRef t_new_library;
-    if (!__MCSLibraryCreate(&t_new_library))
+    OXTSAutoLibraryRef t_new_library;
+    if (!__OXTSLibraryCreate(&t_new_library))
     {
         return false;
     }
     
-    if (!__MCSLibraryGetImpl(*t_new_library).CreateWithNativePath(*t_native_path))
-    {
-        return false;
-    }
-    
-    r_library = t_new_library.Take();
-    
-    return true;
-}
-
-MC_DLLEXPORT_DEF bool
-MCSLibraryCreateWithAddress(void *p_address,
-                            MCSLibraryRef& r_library)
-{
-    MCSAutoLibraryRef t_new_library;
-    if (!__MCSLibraryCreate(&t_new_library))
-    {
-        return false;
-    }
-    
-    if (!__MCSLibraryGetImpl(*t_new_library).CreateWithAddress(p_address))
+    if (!__OXTSLibraryGetImpl(*t_new_library).CreateWithNativePath(*t_native_path))
     {
         return false;
     }
@@ -319,44 +299,64 @@ MCSLibraryCreateWithAddress(void *p_address,
     return true;
 }
 
-MC_DLLEXPORT_DEF bool
-MCSLibraryCopyNativePath(MCSLibraryRef p_library,
-                         MCStringRef& r_path)
+OXT_DLLEXPORT_DEF bool
+OXTSLibraryCreateWithAddress(void *p_address,
+                            OXTSLibraryRef& r_library)
 {
-    return __MCSLibraryGetImpl(p_library).CopyNativePath(r_path);
-}
-
-MC_DLLEXPORT_DEF bool
-MCSLibraryCopyPath(MCSLibraryRef p_library,
-                   MCStringRef& r_path)
-{
-    MCAutoStringRef t_native_path;
-    if (!__MCSLibraryGetImpl(p_library).CopyNativePath(&t_native_path))
+    OXTSAutoLibraryRef t_new_library;
+    if (!__OXTSLibraryCreate(&t_new_library))
     {
         return false;
     }
     
-    return __MCSFilePathFromNative(*t_native_path,
+    if (!__OXTSLibraryGetImpl(*t_new_library).CreateWithAddress(p_address))
+    {
+        return false;
+    }
+    
+    r_library = t_new_library.Take();
+    
+    return true;
+}
+
+OXT_DLLEXPORT_DEF bool
+OXTSLibraryCopyNativePath(OXTSLibraryRef p_library,
+                         OXTStringRef& r_path)
+{
+    return __OXTSLibraryGetImpl(p_library).CopyNativePath(r_path);
+}
+
+OXT_DLLEXPORT_DEF bool
+OXTSLibraryCopyPath(OXTSLibraryRef p_library,
+                   OXTStringRef& r_path)
+{
+    OXTAutoStringRef t_native_path;
+    if (!__OXTSLibraryGetImpl(p_library).CopyNativePath(&t_native_path))
+    {
+        return false;
+    }
+    
+    return __OXTSFilePathFromNative(*t_native_path,
                                    r_path);
 }
 
-MC_DLLEXPORT_DEF void *
-MCSLibraryLookupSymbol(MCSLibraryRef p_library,
-                       MCStringRef p_symbol)
+OXT_DLLEXPORT_DEF void *
+OXTSLibraryLookupSymbol(OXTSLibraryRef p_library,
+                       OXTStringRef p_symbol)
 {
     // (The system would stop at a NUL, and find what comes before it)
     uindex_t t_nul_offset;
-    if (MCStringFirstIndexOfChar(p_symbol, '\0', 0, kMCStringOptionCompareExact, t_nul_offset))
+    if (OXTStringFirstIndexOfChar(p_symbol, '\0', 0, kOXTStringOptionCompareExact, t_nul_offset))
         return nil;
     
-    return __MCSLibraryGetImpl(p_library).LookupSymbol(p_symbol);
+    return __OXTSLibraryGetImpl(p_library).LookupSymbol(p_symbol);
 }
 
 #if defined(__ANDROID__)
-MC_DLLEXPORT_DEF void
-MCSLibraryAndroidSetNativeLibPath(MCStringRef p_path)
+OXT_DLLEXPORT_DEF void
+OXTSLibraryAndroidSetNativeLibPath(OXTStringRef p_path)
 {
-    MCValueAssign(sMCSLibraryAndroidNativeLibPath,
+    OXTValueAssign(sOXTSLibraryAndroidNativeLibPath,
                   p_path);
 }
 #endif
@@ -364,15 +364,15 @@ MCSLibraryAndroidSetNativeLibPath(MCStringRef p_path)
 #if defined(__EMSCRIPTEN__)
 /* OXT-Beyond: the libraries the web engine links into itself
  * (system-library-emscripten.hpp) */
-MC_DLLEXPORT_DEF void
-MCSLibraryRegisterStatic(MCSLibraryStaticInfo& p_info)
+OXT_DLLEXPORT_DEF void
+OXTSLibraryRegisterStatic(OXTSLibraryStaticInfo& p_info)
 {
-    __MCSLibraryHandleEmscripten::Register(p_info);
+    __OXTSLibraryHandleEmscripten::Register(p_info);
 }
 
-MC_DLLEXPORT_DEF void
-MCSLibraryRegisterStaticMain(MCSLibraryStaticInfo& p_info)
+OXT_DLLEXPORT_DEF void
+OXTSLibraryRegisterStaticMain(OXTSLibraryStaticInfo& p_info)
 {
-    __MCSLibraryHandleEmscripten::RegisterMain(p_info);
+    __OXTSLibraryHandleEmscripten::RegisterMain(p_info);
 }
 #endif

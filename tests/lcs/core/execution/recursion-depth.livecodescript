@@ -23,7 +23,7 @@ it. How many calls that is depends on how much of the stack the engine's
 functions take for one, so it changes with the engine's source and with the
 compiler that made it: Visual Studio 2022's stopped scripts up to a quarter
 sooner than Visual Studio 2017's, until the functions that a call goes
-through were made to take less (MC_NOT_DURING_CALLS in engine/src/exec.h).
+through were made to take less (OXT_NOT_DURING_CALLS in engine/src/exec.h).
 
 A script that calls itself, to go through folders in folders for example,
 must not stop sooner than it did. These tests run the 40 cases of
@@ -36,8 +36,8 @@ compiler now makes part of the one that runs the script) and move what the
 call does not need while it runs into a function of its own. Two causes are
 Visual C++'s, as C++17: a structure that a call is given by value, beside an
 argument that takes a call of its own to work out (work that one out first,
-as MCChunk::getsetcustomprop does), and a small function that it leaves out of
-its caller (MC_PART_OF_CALLS in engine/src/exec.h). An engine made to be
+as OXTChunk::getsetcustomprop does), and a small function that it leaves out of
+its caller (OXT_PART_OF_CALLS in engine/src/exec.h). An engine made to be
 debugged (BUILDTYPE=Debug) takes more for every function, and fails the first
 test.
 */

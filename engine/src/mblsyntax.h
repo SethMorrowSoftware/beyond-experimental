@@ -21,7 +21,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef __MBL_SYNTAX__
 #define __MBL_SYNTAX__
 
-#ifndef __MC_EXEC__
+#ifndef __OXT_EXEC__
 #include "exec-context.h"
 #endif
 
@@ -32,104 +32,104 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ///////////////////////////////////////////////////////////////////////////////
 // from Camera module
 
-enum MCPhotoSourceType
+enum OXTPhotoSourceType
 {
-	kMCPhotoSourceTypeUnknown,
-	kMCPhotoSourceTypeAlbum,
-	kMCPhotoSourceTypeLibrary,
-    kMCPhotoSourceTypeCamera,
-	kMCPhotoSourceTypeFrontCamera,
-	kMCPhotoSourceTypeRearCamera,
+	kOXTPhotoSourceTypeUnknown,
+	kOXTPhotoSourceTypeAlbum,
+	kOXTPhotoSourceTypeLibrary,
+    kOXTPhotoSourceTypeCamera,
+	kOXTPhotoSourceTypeFrontCamera,
+	kOXTPhotoSourceTypeRearCamera,
 };
 /*
-void MCCameraExecAcquirePhotoAndResize(MCExecContext& ctxt, MCPhotoSourceType p_source, int32_t p_max_width, int32_t p_max_height);
-void MCCameraExecAcquirePhoto(MCExecContext& ctxt, MCPhotoSourceType p_photo);
+void OXTCameraExecAcquirePhotoAndResize(OXTExecContext& ctxt, OXTPhotoSourceType p_source, int32_t p_max_width, int32_t p_max_height);
+void OXTCameraExecAcquirePhoto(OXTExecContext& ctxt, OXTPhotoSourceType p_photo);
 */
-enum MCCameraSourceType
+enum OXTCameraSourceType
 {
-	kMCCameraSourceTypeUnknown,
-	kMCCameraSourceTypeFront,
-	kMCCameraSourceTypeRear,
+	kOXTCameraSourceTypeUnknown,
+	kOXTCameraSourceTypeFront,
+	kOXTCameraSourceTypeRear,
 };
 
 enum
 {
-    kMCCameraFeatureTypePhoto,
-    kMCCameraFeatureTypeVideo,
-    kMCCameraFeatureTypeFlash,
-    kMCCameraFeatureRearShift = 3,
+    kOXTCameraFeatureTypePhoto,
+    kOXTCameraFeatureTypeVideo,
+    kOXTCameraFeatureTypeFlash,
+    kOXTCameraFeatureRearShift = 3,
 };
 
-typedef uint32_t MCCameraFeaturesType;
+typedef uint32_t OXTCameraFeaturesType;
 enum
 {
-	kMCCameraFeaturePhoto = 1 << kMCCameraFeatureTypePhoto,
-	kMCCameraFeatureVideo = 1 << kMCCameraFeatureTypeVideo,
-	kMCCameraFeatureFlash = 1 << kMCCameraFeatureTypeFlash,
+	kOXTCameraFeaturePhoto = 1 << kOXTCameraFeatureTypePhoto,
+	kOXTCameraFeatureVideo = 1 << kOXTCameraFeatureTypeVideo,
+	kOXTCameraFeatureFlash = 1 << kOXTCameraFeatureTypeFlash,
 };
 
-typedef uint32_t MCCamerasFeaturesType;
+typedef uint32_t OXTCamerasFeaturesType;
 enum
 {
-    kMCCamerasFeatureFrontPhoto = 1 << kMCCameraFeatureTypePhoto,
-    kMCCamerasFeatureFrontVideo = 1 << kMCCameraFeatureTypeVideo,
-    kMCCamerasFeatureFrontFlash = 1 << kMCCameraFeatureTypeFlash,
-    kMCCamerasFeatureRearPhoto = 1 << (kMCCameraFeatureTypePhoto + kMCCameraFeatureRearShift),
-    kMCCamerasFeatureRearVideo = 1 << (kMCCameraFeatureTypeVideo + kMCCameraFeatureRearShift),
-    kMCCamerasFeatureRearFlash = 1 << (kMCCameraFeatureTypeFlash + kMCCameraFeatureRearShift),
+    kOXTCamerasFeatureFrontPhoto = 1 << kOXTCameraFeatureTypePhoto,
+    kOXTCamerasFeatureFrontVideo = 1 << kOXTCameraFeatureTypeVideo,
+    kOXTCamerasFeatureFrontFlash = 1 << kOXTCameraFeatureTypeFlash,
+    kOXTCamerasFeatureRearPhoto = 1 << (kOXTCameraFeatureTypePhoto + kOXTCameraFeatureRearShift),
+    kOXTCamerasFeatureRearVideo = 1 << (kOXTCameraFeatureTypeVideo + kOXTCameraFeatureRearShift),
+    kOXTCamerasFeatureRearFlash = 1 << (kOXTCameraFeatureTypeFlash + kOXTCameraFeatureRearShift),
 };
 
-//void MCCameraGetFeatures(MCExecContext& ctxt, MCCameraSourceType p_camera, char*& r_features);
-MCCameraFeaturesType MCSystemGetSpecificCameraFeatures(MCCameraSourceType p_source);
-MCCamerasFeaturesType MCSystemGetAllCameraFeatures();
+//void OXTCameraGetFeatures(OXTExecContext& ctxt, OXTCameraSourceType p_camera, char*& r_features);
+OXTCameraFeaturesType OXTSystemGetSpecificCameraFeatures(OXTCameraSourceType p_source);
+OXTCamerasFeaturesType OXTSystemGetAllCameraFeatures();
 
-bool MCSystemCanAcquirePhoto(MCPhotoSourceType p_source);
-bool MCSystemAcquirePhoto(MCPhotoSourceType p_source, int32_t p_max_width, int32_t p_max_height, void*& r_image_data, size_t& r_image_data_size, MCStringRef& r_result);
+bool OXTSystemCanAcquirePhoto(OXTPhotoSourceType p_source);
+bool OXTSystemAcquirePhoto(OXTPhotoSourceType p_source, int32_t p_max_width, int32_t p_max_height, void*& r_image_data, size_t& r_image_data_size, OXTStringRef& r_result);
 
 ///////////////////////////////////////////////////////////////////////////////
 // from Sensor module
 
-enum MCSensorType
+enum OXTSensorType
 {
-    kMCSensorTypeUnknown,
-    kMCSensorTypeLocation,
-    kMCSensorTypeHeading,
-    kMCSensorTypeAcceleration,
-    kMCSensorTypeRotationRate,
+    kOXTSensorTypeUnknown,
+    kOXTSensorTypeLocation,
+    kOXTSensorTypeHeading,
+    kOXTSensorTypeAcceleration,
+    kOXTSensorTypeRotationRate,
 };
 
 ///////////////////////////////////////////////////////////////////////////////
 // from Busy Indicator
 
-typedef uint32_t MCBusyIndicatorType;
+typedef uint32_t OXTBusyIndicatorType;
 enum
 {
-	kMCBusyIndicatorInLine,     // Provides a spinning wheel to the left with text on the right. The background is 50% translucent with bezeled edges      
-	kMCBusyIndicatorSquare,     // Provides a spinning wheel in the middle top and text underneth. The background is 50% translucent with bezeled edges
-	kMCBusyIndicatorKeyboard,   // Provides a spinning wheel in the middle of the keyboard and text underneth. The background is 50% translucent
+	kOXTBusyIndicatorInLine,     // Provides a spinning wheel to the left with text on the right. The background is 50% translucent with bezeled edges      
+	kOXTBusyIndicatorSquare,     // Provides a spinning wheel in the middle top and text underneth. The background is 50% translucent with bezeled edges
+	kOXTBusyIndicatorKeyboard,   // Provides a spinning wheel in the middle of the keyboard and text underneth. The background is 50% translucent
 };
 
-void MCBusyIndicatorExecStart (MCExecContext& ctxt, MCBusyIndicatorType p_indicator, const char *p_label);
-void MCBusyIndicatorExecStop (MCExecContext& ctxt);
+void OXTBusyIndicatorExecStart (OXTExecContext& ctxt, OXTBusyIndicatorType p_indicator, const char *p_label);
+void OXTBusyIndicatorExecStop (OXTExecContext& ctxt);
 
-struct MCLocation
+struct OXTLocation
 {
 	int32_t x; // The X location
     int32_t y; // The Y location
 };
 
-typedef uint32_t MCActivityIndicatorType;
+typedef uint32_t OXTActivityIndicatorType;
 enum
 {
-	kMCActivityIndicatorWhite,      // This is the default legacy version with no text or background
-	kMCActivityIndicatorWhiteLarge, // This is a legacy version with no text or background
-	kMCActivityIndicatorGray,       // This is a legacy version with no text or background
+	kOXTActivityIndicatorWhite,      // This is the default legacy version with no text or background
+	kOXTActivityIndicatorWhiteLarge, // This is a legacy version with no text or background
+	kOXTActivityIndicatorGray,       // This is a legacy version with no text or background
 };
 
-bool MCSystemBusyIndicatorStart (intenum_t p_indicator, MCStringRef p_label, int32_t p_opacity);
-bool MCSystemBusyIndicatorStop ();
-bool MCSystemActivityIndicatorStart (intenum_t p_indicator, integer_t p_location_x, integer_t p_location_y);
-bool MCSystemActivityIndicatorStop ();
+bool OXTSystemBusyIndicatorStart (intenum_t p_indicator, OXTStringRef p_label, int32_t p_opacity);
+bool OXTSystemBusyIndicatorStop ();
+bool OXTSystemActivityIndicatorStart (intenum_t p_indicator, integer_t p_location_x, integer_t p_location_y);
+bool OXTSystemActivityIndicatorStop ();
 
 ///////////////////////////////////////////////////////////////////////////////
 // from Dialog module
@@ -146,104 +146,104 @@ struct const_cstring_array_t
     uint32_t length;
 };
 
-typedef uint32_t MCMediaType;
+typedef uint32_t OXTMediaType;
 enum
 {
-    kMCUnknownMediaType = 0,
-    kMCMediaTypePodcasts =         1 << 0,
-    kMCMediaTypeSongs =            1 << 1,
-    kMCMediaTypeAudiobooks =       1 << 2,
-    kMCMediaTypeMovies =           1 << 3,
-    kMCMediaTypeMusicVideos =      1 << 4,
-    kMCMediaTypeTv =               1 << 5,
-    kMCMediaTypeVideoPodcasts =    1 << 6,
-    kMCMediaTypeAnyAudio =         kMCMediaTypePodcasts + kMCMediaTypeSongs + kMCMediaTypeAudiobooks,
-    kMCMediaTypeAnyVideo =         kMCMediaTypeMovies + kMCMediaTypeMusicVideos + kMCMediaTypeTv + kMCMediaTypeVideoPodcasts,
+    kOXTUnknownMediaType = 0,
+    kOXTMediaTypePodcasts =         1 << 0,
+    kOXTMediaTypeSongs =            1 << 1,
+    kOXTMediaTypeAudiobooks =       1 << 2,
+    kOXTMediaTypeMovies =           1 << 3,
+    kOXTMediaTypeMusicVideos =      1 << 4,
+    kOXTMediaTypeTv =               1 << 5,
+    kOXTMediaTypeVideoPodcasts =    1 << 6,
+    kOXTMediaTypeAnyAudio =         kOXTMediaTypePodcasts + kOXTMediaTypeSongs + kOXTMediaTypeAudiobooks,
+    kOXTMediaTypeAnyVideo =         kOXTMediaTypeMovies + kOXTMediaTypeMusicVideos + kOXTMediaTypeTv + kOXTMediaTypeVideoPodcasts,
 };
 
-typedef uint32_t MCMediaScope;
+typedef uint32_t OXTMediaScope;
 enum
 {
-    kMCunknownMediaScope,
-    kMCaudio,
-    kMCmedia,
+    kOXTunknownMediaScope,
+    kOXTaudio,
+    kOXTmedia,
 };
 
 ///////////////////////////////////////////////////////////////////////////////
 // from Alert
 
-//void MCBeepExec (MCExecContext& ctxt);
-//void MCVibrateExec (MCExecContext& ctxt);
+//void OXTBeepExec (OXTExecContext& ctxt);
+//void OXTVibrateExec (OXTExecContext& ctxt);
 
 ///////////////////////////////////////////////////////////////////////////////
 // from Local Notification
 
-//void MCLocalNotificationExec (MCExecContext& p_ctxt, const char *p_alert_body, const char *p_alert_action, const char *p_user_info, MCDateTime p_date, bool p_play_sound, int32_t p_badge_value);
-//void MCGetRegisteredNotificationsExec (MCExecContext& p_ctxt);
-//void MCCancelLocalNotificationExec (MCExecContext& p_ctxt, const char *t_alert_descriptor);
-//void MCCancelAllLocalNotificationsExec (MCExecContext& p_ctxt);
-//void MCGetNotificationBadgeValueExec (MCExecContext& p_ctxt);
-//void MCSetNotificationBadgeValueExec (MCExecContext p_ctxt);
+//void OXTLocalNotificationExec (OXTExecContext& p_ctxt, const char *p_alert_body, const char *p_alert_action, const char *p_user_info, OXTDateTime p_date, bool p_play_sound, int32_t p_badge_value);
+//void OXTGetRegisteredNotificationsExec (OXTExecContext& p_ctxt);
+//void OXTCancelLocalNotificationExec (OXTExecContext& p_ctxt, const char *t_alert_descriptor);
+//void OXTCancelAllLocalNotificationsExec (OXTExecContext& p_ctxt);
+//void OXTGetNotificationBadgeValueExec (OXTExecContext& p_ctxt);
+//void OXTSetNotificationBadgeValueExec (OXTExecContext p_ctxt);
 
 ///////////////////////////////////////////////////////////////////////////////
 // from Push Notification
 
-//void MCGetDeviceTokenExec (MCExecContext& p_ctxt);
+//void OXTGetDeviceTokenExec (OXTExecContext& p_ctxt);
 
 ///////////////////////////////////////////////////////////////////////////////
 // from Custom URL Schemes
 
-//void MCGetLaunchUrlExec (MCExecContext& p_ctxt);
+//void OXTGetLaunchUrlExec (OXTExecContext& p_ctxt);
 
 ///////////////////////////////////////////////////////////////////////////////
 // from Text Messaging
 
-bool MCSystemCanSendTextMessage();
-bool MCSystemComposeTextMessage(MCStringRef p_recipients, MCStringRef p_body);
+bool OXTSystemCanSendTextMessage();
+bool OXTSystemComposeTextMessage(OXTStringRef p_recipients, OXTStringRef p_body);
 
 ///////////////////////////////////////////////////////////////////////////////
 // from Sound module
 
-enum MCSoundChannelPlayType
+enum OXTSoundChannelPlayType
 {
-	kMCSoundChannelPlayNow,
-	kMCSoundChannelPlayNext,
-	kMCSoundChannelPlayLooping
+	kOXTSoundChannelPlayNow,
+	kOXTSoundChannelPlayNext,
+	kOXTSoundChannelPlayLooping
 };
 
-enum MCSoundChannelStatus
+enum OXTSoundChannelStatus
 {
-	kMCSoundChannelStatusStopped,
-	kMCSoundChannelStatusPaused,
-	kMCSoundChannelStatusPlaying
+	kOXTSoundChannelStatusStopped,
+	kOXTSoundChannelStatusPaused,
+	kOXTSoundChannelStatusPlaying
 };
 
 // MM-2012-09-07: Added support for setting the category of the current audio session (how mute button is handled etc.
-enum MCSoundAudioCategory
+enum OXTSoundAudioCategory
 {
-    kMCSoundAudioCategoryUnknown,
-    kMCSoundAudioCategoryAmbient,
-    kMCSoundAudioCategorySoloAmbient,
-    kMCSoundAudioCategoryPlayback,
-    kMCSoundAudioCategoryRecord,
-    kMCSoundAudioCategoryPlayAndRecord,
-    kMCSoundAudioCategoryAudioProcessing
+    kOXTSoundAudioCategoryUnknown,
+    kOXTSoundAudioCategoryAmbient,
+    kOXTSoundAudioCategorySoloAmbient,
+    kOXTSoundAudioCategoryPlayback,
+    kOXTSoundAudioCategoryRecord,
+    kOXTSoundAudioCategoryPlayAndRecord,
+    kOXTSoundAudioCategoryAudioProcessing
 };
 
-bool MCSystemSoundInitialize();
-bool MCSystemSoundFinalize();
-bool MCSystemPlaySoundOnChannel(MCStringRef p_channel, MCStringRef p_file, MCSoundChannelPlayType p_type, MCObjectHandle p_object);
-bool MCSystemStopSoundChannel(MCStringRef p_channel);
-bool MCSystemPauseSoundChannel(MCStringRef p_channel);
-bool MCSystemResumeSoundChannel(MCStringRef p_channel);
-bool MCSystemDeleteSoundChannel(MCStringRef p_channel);
-bool MCSystemSetSoundChannelVolume(MCStringRef p_channel, int32_t p_volume);
-bool MCSystemSoundChannelVolume(MCStringRef p_channel, int32_t& r_volume);
-bool MCSystemSoundChannelStatus(MCStringRef p_channel, intenum_t& r_status);
-bool MCSystemSoundOnChannel(MCStringRef p_channel, MCStringRef &r_sound);
-bool MCSystemNextSoundOnChannel(MCStringRef p_channel, MCStringRef &r_sound);
-bool MCSystemListSoundChannels(MCStringRef &r_channels);
-bool MCSystemSetAudioCategory(intenum_t p_category);
+bool OXTSystemSoundInitialize();
+bool OXTSystemSoundFinalize();
+bool OXTSystemPlaySoundOnChannel(OXTStringRef p_channel, OXTStringRef p_file, OXTSoundChannelPlayType p_type, OXTObjectHandle p_object);
+bool OXTSystemStopSoundChannel(OXTStringRef p_channel);
+bool OXTSystemPauseSoundChannel(OXTStringRef p_channel);
+bool OXTSystemResumeSoundChannel(OXTStringRef p_channel);
+bool OXTSystemDeleteSoundChannel(OXTStringRef p_channel);
+bool OXTSystemSetSoundChannelVolume(OXTStringRef p_channel, int32_t p_volume);
+bool OXTSystemSoundChannelVolume(OXTStringRef p_channel, int32_t& r_volume);
+bool OXTSystemSoundChannelStatus(OXTStringRef p_channel, intenum_t& r_status);
+bool OXTSystemSoundOnChannel(OXTStringRef p_channel, OXTStringRef &r_sound);
+bool OXTSystemNextSoundOnChannel(OXTStringRef p_channel, OXTStringRef &r_sound);
+bool OXTSystemListSoundChannels(OXTStringRef &r_channels);
+bool OXTSystemSetAudioCategory(intenum_t p_category);
 
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -251,65 +251,65 @@ bool MCSystemSetAudioCategory(intenum_t p_category);
 
 typedef struct
 {
-    MCStringRef   mceventid;           //
-    MCStringRef   mctitle;             //                                     RW
-    MCStringRef   mcnote;              //                                     RW
-    MCStringRef   mclocation;          //                                     RW
+    OXTStringRef   mceventid;           //
+    OXTStringRef   mctitle;             //                                     RW
+    OXTStringRef   mcnote;              //                                     RW
+    OXTStringRef   mclocation;          //                                     RW
     bool          mcalldayset;         //
     bool          mcallday;            //                                     RW
     bool          mcstartdateset;      //
-    MCDateTime    mcstartdate;         //                                     RW
+    OXTDateTime    mcstartdate;         //                                     RW
     bool          mcenddateset;        //
-    MCDateTime    mcenddate;           //                                     RW
+    OXTDateTime    mcenddate;           //                                     RW
     int           mcalert1;            //                                     RW
     int           mcalert2;            //                                     RW
-    MCStringRef   mcfrequency;         // EKReocurrenceFrequency              RW
+    OXTStringRef   mcfrequency;         // EKReocurrenceFrequency              RW
     int           mcfrequencycount;    //                                     RW
     int           mcfrequencyinterval; //                                     RW
-    MCStringRef   mccalendar;          //
-} MCCalendar;
+    OXTStringRef   mccalendar;          //
+} OXTCalendar;
 
-//bool MCParseParameters(MCParameter*& p_parameters, const char *p_format, ...);
-bool MCCalendarToArrayData (MCExecContext &r_ctxt, MCCalendar p_contact, MCArrayRef &r_result);
-bool MCArrayDataToCalendar (MCArrayRef p_array, MCCalendar& r_calendar);
-bool MCSystemShowEvent(MCStringRef p_event_id, MCStringRef& r_result);
-bool MCSystemCreateEvent(MCStringRef& r_result);
-bool MCSystemUpdateEvent(MCStringRef p_event_id, MCStringRef& r_result);
-bool MCSystemGetEventData(MCExecContext &r_ctxt, MCStringRef p_event_id, MCArrayRef& r_event_data);
-bool MCSystemRemoveEvent(MCStringRef p_event_id, bool p_reocurring, MCStringRef& r_event_id_deleted);
-bool MCSystemAddEvent(MCCalendar p_new_calendar_data, MCStringRef& r_result);
-bool MCSystemGetCalendarsEvent(MCStringRef& r_result);
-bool MCSystemFindEvent(MCDateTime p_start_date, MCDateTime p_end_date, MCStringRef& r_result);
+//bool OXTParseParameters(OXTParameter*& p_parameters, const char *p_format, ...);
+bool OXTCalendarToArrayData (OXTExecContext &r_ctxt, OXTCalendar p_contact, OXTArrayRef &r_result);
+bool OXTArrayDataToCalendar (OXTArrayRef p_array, OXTCalendar& r_calendar);
+bool OXTSystemShowEvent(OXTStringRef p_event_id, OXTStringRef& r_result);
+bool OXTSystemCreateEvent(OXTStringRef& r_result);
+bool OXTSystemUpdateEvent(OXTStringRef p_event_id, OXTStringRef& r_result);
+bool OXTSystemGetEventData(OXTExecContext &r_ctxt, OXTStringRef p_event_id, OXTArrayRef& r_event_data);
+bool OXTSystemRemoveEvent(OXTStringRef p_event_id, bool p_reocurring, OXTStringRef& r_event_id_deleted);
+bool OXTSystemAddEvent(OXTCalendar p_new_calendar_data, OXTStringRef& r_result);
+bool OXTSystemGetCalendarsEvent(OXTStringRef& r_result);
+bool OXTSystemFindEvent(OXTDateTime p_start_date, OXTDateTime p_end_date, OXTStringRef& r_result);
 
 ///////////////////////////////////////////////////////////////////////////////
 // from Ad module
 
-class MCAd;
+class OXTAd;
 
-enum MCAdType {
-    kMCAdTypeUnknown,
-	kMCAdTypeBanner,
-	kMCAdTypeText,
-	kMCAdTypeFullscreen
+enum OXTAdType {
+    kOXTAdTypeUnknown,
+	kOXTAdTypeBanner,
+	kOXTAdTypeText,
+	kOXTAdTypeFullscreen
 };
 
-struct MCAdTopLeft {
+struct OXTAdTopLeft {
     uint32_t x;
     uint32_t y;
 };
 
-bool MCSystemInneractiveAdCreate(MCExecContext &ctxt, MCAd*& r_ad, MCAdType p_type, uint32_t p_top_left_x, uint32_t p_top_left_y, uint32_t p_timeout, MCArrayRef p_meta_data);
+bool OXTSystemInneractiveAdCreate(OXTExecContext &ctxt, OXTAd*& r_ad, OXTAdType p_type, uint32_t p_top_left_x, uint32_t p_top_left_y, uint32_t p_timeout, OXTArrayRef p_meta_data);
 
-//void MCAdExecRegisterWithInneractive(MCExecContext& ctxt, const char *p_key);
-//void MCAdExecCreateAd(MCExecContext& ctxt, const char *p_name, MCAdType p_type, MCAdTopLeft p_top_left, MCVariableValue *p_meta_data);
-//void MCAdExecDeleteAd(MCExecContext& ctxt, const char *p_name);
+//void OXTAdExecRegisterWithInneractive(OXTExecContext& ctxt, const char *p_key);
+//void OXTAdExecCreateAd(OXTExecContext& ctxt, const char *p_name, OXTAdType p_type, OXTAdTopLeft p_top_left, OXTVariableValue *p_meta_data);
+//void OXTAdExecDeleteAd(OXTExecContext& ctxt, const char *p_name);
 //
-//bool MCAdGetTopLeftOfAd(MCExecContext& ctxt, const char *p_name, MCAdTopLeft &r_top_left);
-//bool MCAdGetVisibleOfAd(MCExecContext& ctxt, const char *p_name, bool &r_visible);
-//bool MCAdGetAds(MCExecContext& ctxt, char*& r_ads);
+//bool OXTAdGetTopLeftOfAd(OXTExecContext& ctxt, const char *p_name, OXTAdTopLeft &r_top_left);
+//bool OXTAdGetVisibleOfAd(OXTExecContext& ctxt, const char *p_name, bool &r_visible);
+//bool OXTAdGetAds(OXTExecContext& ctxt, char*& r_ads);
 //
-//void MCAdSetTopLeftOfAd(MCExecContext& ctxt, const char *p_name, MCAdTopLeft p_top_left);
-//void MCAdSetVisibleOfAd(MCExecContext& ctxt, const char *p_name, bool p_visible);
+//void OXTAdSetTopLeftOfAd(OXTExecContext& ctxt, const char *p_name, OXTAdTopLeft p_top_left);
+//void OXTAdSetVisibleOfAd(OXTExecContext& ctxt, const char *p_name, bool p_visible);
 
 ///////////////////////////////////////////////////////////////////////////////
 // from Orientation module
@@ -323,7 +323,7 @@ typedef enum
     ORIENTATION_LANDSCAPE_LEFT_BIT = 4,
     ORIENTATION_FACE_UP_BIT = 5,
     ORIENTATION_FACE_DOWN_BIT = 6,
-} MCOrientation;
+} OXTOrientation;
 
 typedef enum
 {
@@ -334,72 +334,72 @@ typedef enum
 	ORIENTATION_LANDSCAPE_LEFT = 1 << ORIENTATION_LANDSCAPE_LEFT_BIT,
 	ORIENTATION_FACE_UP = 1 << ORIENTATION_FACE_UP_BIT,
 	ORIENTATION_FACE_DOWN = 1 << ORIENTATION_FACE_DOWN_BIT
-} MCOrientationSet;
+} OXTOrientationSet;
 
-void MCSystemGetAllowedOrientations(uint32_t& r_orientations);
-void MCSystemSetAllowedOrientations(uint32_t p_orientations);
-void MCSystemGetOrientation(MCOrientation& r_orientation);
-void MCSystemGetDeviceOrientation(MCOrientation& r_orientation);
-void MCSystemLockOrientation();
-void MCSystemUnlockOrientation();
-void MCSystemGetOrientationLocked(bool &r_locked);
+void OXTSystemGetAllowedOrientations(uint32_t& r_orientations);
+void OXTSystemSetAllowedOrientations(uint32_t p_orientations);
+void OXTSystemGetOrientation(OXTOrientation& r_orientation);
+void OXTSystemGetDeviceOrientation(OXTOrientation& r_orientation);
+void OXTSystemLockOrientation();
+void OXTSystemUnlockOrientation();
+void OXTSystemGetOrientationLocked(bool &r_locked);
 
 ///////////////////////////////////////////////////////////////////////////////
 // from Mail module
 
-enum MCMailType
+enum OXTMailType
 {
-	kMCMailTypePlain,
-	kMCMailTypeUnicode,
-	kMCMailTypeHtml
+	kOXTMailTypePlain,
+	kOXTMailTypeUnicode,
+	kOXTMailTypeHtml
 };
 
-struct MCAttachmentData
+struct OXTAttachmentData
 {
-	MCDataRef data;
-	MCStringRef file;
-	MCStringRef type;
-	MCStringRef name;
+	OXTDataRef data;
+	OXTStringRef file;
+	OXTStringRef type;
+	OXTStringRef name;
 };
 
-void MCSystemMailResult(MCStringRef& r_result);
-void MCSystemSendMail(MCStringRef p_address, MCStringRef p_cc_address, MCStringRef p_subject, MCStringRef p_message_body, MCStringRef& r_result);
-void MCSystemSendMailWithAttachments(MCStringRef p_to, MCStringRef p_cc, MCStringRef p_bcc, MCStringRef p_subject, MCStringRef p_body, MCMailType p_type, MCAttachmentData *p_attachments, uindex_t p_attachment_count, MCStringRef& r_result);
-void MCSystemGetCanSendMail(bool& r_result);
+void OXTSystemMailResult(OXTStringRef& r_result);
+void OXTSystemSendMail(OXTStringRef p_address, OXTStringRef p_cc_address, OXTStringRef p_subject, OXTStringRef p_message_body, OXTStringRef& r_result);
+void OXTSystemSendMailWithAttachments(OXTStringRef p_to, OXTStringRef p_cc, OXTStringRef p_bcc, OXTStringRef p_subject, OXTStringRef p_body, OXTMailType p_type, OXTAttachmentData *p_attachments, uindex_t p_attachment_count, OXTStringRef& r_result);
+void OXTSystemGetCanSendMail(bool& r_result);
 
 
 ////////////////////////////////////////////////////////////////////////////////
 // from Idle Timer
 
-void MCSystemLockIdleTimer();
-void MCSystemUnlockIdleTimer();
-bool MCSystemIdleTimerLocked();
+void OXTSystemLockIdleTimer();
+void OXTSystemUnlockIdleTimer();
+bool OXTSystemIdleTimerLocked();
 
 ///////////////////////////////////////////////////////////////////////////////
 // from Dialog module
 
 typedef enum
 {
-    kMCPickButtonNone,
-    kMCPickButtonCancel,
-    kMCPickButtonDone,
-    kMCPickButtonCancelAndDone
-} MCPickButtonType;
+    kOXTPickButtonNone,
+    kOXTPickButtonCancel,
+    kOXTPickButtonDone,
+    kOXTPickButtonCancelAndDone
+} OXTPickButtonType;
 
-struct MCPickList
+struct OXTPickList
 {
-    MCStringRef *options;
+    OXTStringRef *options;
     uindex_t option_count;
     uindex_t initial;
 };
 
-bool MCSystemPickDate(MCDateTime *p_current, MCDateTime *p_min, MCDateTime *p_max, bool p_use_cancel, bool p_use_done, MCDateTime *r_result, bool &r_canceled, MCRectangle p_button_rect);
-bool MCSystemPickTime(MCDateTime *p_current, MCDateTime *p_min, MCDateTime *p_max, int32_t p_step, bool p_use_cancel, bool p_use_done, MCDateTime *r_result, bool &r_canceled, MCRectangle p_button_rect);
-bool MCSystemPickDateAndTime(MCDateTime *p_current, MCDateTime *p_min, MCDateTime *p_max, int32_t p_step, bool p_use_cancel, bool p_use_done, MCDateTime *r_result, bool &r_canceled, MCRectangle p_button_rect);
+bool OXTSystemPickDate(OXTDateTime *p_current, OXTDateTime *p_min, OXTDateTime *p_max, bool p_use_cancel, bool p_use_done, OXTDateTime *r_result, bool &r_canceled, OXTRectangle p_button_rect);
+bool OXTSystemPickTime(OXTDateTime *p_current, OXTDateTime *p_min, OXTDateTime *p_max, int32_t p_step, bool p_use_cancel, bool p_use_done, OXTDateTime *r_result, bool &r_canceled, OXTRectangle p_button_rect);
+bool OXTSystemPickDateAndTime(OXTDateTime *p_current, OXTDateTime *p_min, OXTDateTime *p_max, int32_t p_step, bool p_use_cancel, bool p_use_done, OXTDateTime *r_result, bool &r_canceled, OXTRectangle p_button_rect);
 
-bool MCSystemPickOption(MCPickList *p_pick_lists, uindex_t p_pick_list_count, uindex_t *&r_result, uindex_t &r_result_count, bool p_use_hilited, bool p_use_picker, bool p_use_cancel, bool p_use_done, bool &r_canceled, MCRectangle p_button_rect);
+bool OXTSystemPickOption(OXTPickList *p_pick_lists, uindex_t p_pick_list_count, uindex_t *&r_result, uindex_t &r_result_count, bool p_use_hilited, bool p_use_picker, bool p_use_cancel, bool p_use_done, bool &r_canceled, OXTRectangle p_button_rect);
 
-bool MCSystemPickMedia(MCMediaType p_media_type, bool p_multiple, MCStringRef& r_result);
+bool OXTSystemPickMedia(OXTMediaType p_media_type, bool p_multiple, OXTStringRef& r_result);
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -407,107 +407,107 @@ bool MCSystemPickMedia(MCMediaType p_media_type, bool p_multiple, MCStringRef& r
 
 typedef struct
 {
-    MCStringRef body;
-    MCStringRef action;
-    MCStringRef user_info;
+    OXTStringRef body;
+    OXTStringRef action;
+    OXTStringRef user_info;
     uint32_t time; // in seconds
     uint32_t badge_value;
     bool play_sound;
-} MCNotification;
+} OXTNotification;
 
-bool MCSystemCreateLocalNotification (MCStringRef p_alert_body, MCStringRef p_alert_action, MCStringRef p_user_info, MCDateTime p_date, bool p_play_sound, int32_t p_badge_value, int32_t &r_id);
-bool MCSystemGetRegisteredNotifications (MCStringRef& r_registered_alerts);
-bool MCSystemGetNotificationDetails(int32_t p_id, MCNotification &r_notification);
-bool MCSystemCancelLocalNotification(uint32_t p_alert_descriptor);
-bool MCSystemCancelAllLocalNotifications ();
-bool MCSystemGetNotificationBadgeValue (uint32_t &r_badge_value);
-bool MCSystemSetNotificationBadgeValue (uint32_t r_badge_value);
+bool OXTSystemCreateLocalNotification (OXTStringRef p_alert_body, OXTStringRef p_alert_action, OXTStringRef p_user_info, OXTDateTime p_date, bool p_play_sound, int32_t p_badge_value, int32_t &r_id);
+bool OXTSystemGetRegisteredNotifications (OXTStringRef& r_registered_alerts);
+bool OXTSystemGetNotificationDetails(int32_t p_id, OXTNotification &r_notification);
+bool OXTSystemCancelLocalNotification(uint32_t p_alert_descriptor);
+bool OXTSystemCancelAllLocalNotifications ();
+bool OXTSystemGetNotificationBadgeValue (uint32_t &r_badge_value);
+bool OXTSystemSetNotificationBadgeValue (uint32_t r_badge_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 // From Misc module
 
-bool MCSystemGetDeviceToken (MCStringRef& r_device_token);
-bool MCSystemGetLaunchUrl (MCStringRef& r_launch_url);
+bool OXTSystemGetDeviceToken (OXTStringRef& r_device_token);
+bool OXTSystemGetLaunchUrl (OXTStringRef& r_launch_url);
 
-bool MCSystemGetTrackingAuthorizationStatus (MCStringRef& r_status);
+bool OXTSystemGetTrackingAuthorizationStatus (OXTStringRef& r_status);
 
-bool MCSystemGetLaunchData(MCArrayRef &r_lauch_data);
+bool OXTSystemGetLaunchData(OXTArrayRef &r_lauch_data);
 
-bool MCSystemBeep(int32_t p_number_of_times);
-bool MCSystemVibrate(int32_t p_number_of_times);
+bool OXTSystemBeep(int32_t p_number_of_times);
+bool OXTSystemVibrate(int32_t p_number_of_times);
 
-bool MCSystemGetDeviceModel(MCStringRef& r_model);
-bool MCSystemGetDeviceResolution(MCStringRef& p_resolution);
-bool MCSystemGetPixelDensity(real64_t& r_density);
-bool MCSystemSetDeviceUseResolution(bool p_use_device_res, bool p_use_control_device_res);
-bool MCSystemGetDeviceScale(real64_t& r_scale);
+bool OXTSystemGetDeviceModel(OXTStringRef& r_model);
+bool OXTSystemGetDeviceResolution(OXTStringRef& p_resolution);
+bool OXTSystemGetPixelDensity(real64_t& r_density);
+bool OXTSystemSetDeviceUseResolution(bool p_use_device_res, bool p_use_control_device_res);
+bool OXTSystemGetDeviceScale(real64_t& r_scale);
 
-bool MCSystemSetStatusBarStyle(intenum_t p_style);
-bool MCSystemShowStatusBar();
-bool MCSystemHideStatusBar();
+bool OXTSystemSetStatusBarStyle(intenum_t p_style);
+bool OXTSystemShowStatusBar();
+bool OXTSystemHideStatusBar();
 
-bool MCSystemSetKeyboardType(intenum_t p_type);
-bool MCSystemSetKeyboardReturnKey(intenum_t p_type);
-bool MCSystemSetKeyboardDisplay(intenum_t p_type);
-bool MCSystemGetKeyboardDisplay(intenum_t& r_type);
+bool OXTSystemSetKeyboardType(intenum_t p_type);
+bool OXTSystemSetKeyboardReturnKey(intenum_t p_type);
+bool OXTSystemSetKeyboardDisplay(intenum_t p_type);
+bool OXTSystemGetKeyboardDisplay(intenum_t& r_type);
 
-bool MCSystemGetPreferredLanguages(MCStringRef& r_preferred_languages);
-bool MCSystemGetCurrentLocale(MCStringRef& r_current_locale);
+bool OXTSystemGetPreferredLanguages(OXTStringRef& r_preferred_languages);
+bool OXTSystemGetCurrentLocale(OXTStringRef& r_current_locale);
 
-bool MCSystemClearTouches();
+bool OXTSystemClearTouches();
 
-bool MCSystemGetSystemIdentifier(MCStringRef& r_identifier);
-bool MCSystemGetApplicationIdentifier(MCStringRef& r_identifier);
-bool MCSystemGetIdentifierForVendor(MCStringRef& r_identifier);
+bool OXTSystemGetSystemIdentifier(OXTStringRef& r_identifier);
+bool OXTSystemGetApplicationIdentifier(OXTStringRef& r_identifier);
+bool OXTSystemGetIdentifierForVendor(OXTStringRef& r_identifier);
 
-bool MCSystemSetReachabilityTarget(MCStringRef p_hostname);
-bool MCSystemGetReachabilityTarget(MCStringRef& r_hostname);
+bool OXTSystemSetReachabilityTarget(OXTStringRef p_hostname);
+bool OXTSystemGetReachabilityTarget(OXTStringRef& r_hostname);
 
 // SN-2014-12-18: [[ Bug 13860 ]] Parameter added in case it's a filename, not raw data, in the DataRef
-bool MCSystemExportImageToAlbum(MCStringRef& r_save_result, MCDataRef p_raw_data, MCStringRef p_file_name, MCStringRef p_file_extension, bool p_is_raw_data = true);
+bool OXTSystemExportImageToAlbum(OXTStringRef& r_save_result, OXTDataRef p_raw_data, OXTStringRef p_file_name, OXTStringRef p_file_extension, bool p_is_raw_data = true);
 
-bool MCSystemSetRedrawInterval(int32_t p_interval);
-bool MCSystemSetAnimateAutorotation(bool p_enabled);
+bool OXTSystemSetRedrawInterval(int32_t p_interval);
+bool OXTSystemSetAnimateAutorotation(bool p_enabled);
 
-bool MCSystemFileSetDoNotBackup(MCStringRef p_path, bool p_no_backup);
-bool MCSystemFileGetDoNotBackup(MCStringRef p_path, bool& r_no_backup);
-bool MCSystemFileSetDataProtection(MCStringRef p_path, MCStringRef p_protection_string, MCStringRef& r_status);
-bool MCSystemFileGetDataProtection(MCStringRef p_path, MCStringRef& r_protection_string);
+bool OXTSystemFileSetDoNotBackup(OXTStringRef p_path, bool p_no_backup);
+bool OXTSystemFileGetDoNotBackup(OXTStringRef p_path, bool& r_no_backup);
+bool OXTSystemFileSetDataProtection(OXTStringRef p_path, OXTStringRef p_protection_string, OXTStringRef& r_status);
+bool OXTSystemFileGetDataProtection(OXTStringRef p_path, OXTStringRef& r_protection_string);
 
-bool MCSystemBuildInfo(MCStringRef p_key, MCStringRef& r_value);
-bool MCSystemRequestPermission(MCStringRef p_permission, bool& r_granted);
-bool MCSystemPermissionExists(MCStringRef p_permission, bool& r_exists);
-bool MCSystemHasPermission(MCStringRef p_permission, bool& r_permission_granted);
+bool OXTSystemBuildInfo(OXTStringRef p_key, OXTStringRef& r_value);
+bool OXTSystemRequestPermission(OXTStringRef p_permission, bool& r_granted);
+bool OXTSystemPermissionExists(OXTStringRef p_permission, bool& r_exists);
+bool OXTSystemHasPermission(OXTStringRef p_permission, bool& r_permission_granted);
 
-bool MCSystemEnableRemoteControl();
-bool MCSystemDisableRemoteControl();
-bool MCSystemGetRemoteControlEnabled(bool& r_enabled);
-bool MCSystemSetRemoteControlDisplayProperties(MCExecContext& ctxt, MCArrayRef p_array);
+bool OXTSystemEnableRemoteControl();
+bool OXTSystemDisableRemoteControl();
+bool OXTSystemGetRemoteControlEnabled(bool& r_enabled);
+bool OXTSystemSetRemoteControlDisplayProperties(OXTExecContext& ctxt, OXTArrayRef p_array);
 
 // SN-2014-12-11: [[ Merge-6.7.1-rc-4 ]]
-bool MCSystemGetIsVoiceOverRunning(bool& r_is_vo_running);
+bool OXTSystemGetIsVoiceOverRunning(bool& r_is_vo_running);
 
-enum MCMiscStatusBarStyle
+enum OXTMiscStatusBarStyle
 {
-    kMCMiscStatusBarStyleDefault,
-    kMCMiscStatusBarStyleTranslucent,
-    kMCMiscStatusBarStyleOpaque,
-    kMCMiscStatusBarStyleSolid
+    kOXTMiscStatusBarStyleDefault,
+    kOXTMiscStatusBarStyleTranslucent,
+    kOXTMiscStatusBarStyleOpaque,
+    kOXTMiscStatusBarStyleSolid
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 // From Url module
 
-bool MCSystemLaunchUrl(MCStringRef p_url);
+bool OXTSystemLaunchUrl(OXTStringRef p_url);
 
 ////////////////////////////////////////////////////////////////////////////////
 // From NFC module
 
-bool MCSystemNFCIsAvailable(void);
-bool MCSystemNFCIsEnabled(void);
+bool OXTSystemNFCIsAvailable(void);
+bool OXTSystemNFCIsEnabled(void);
 
-void MCSystemEnableNFCDispatch(void);
-void MCSystemDisableNFCDispatch(void);
+void OXTSystemEnableNFCDispatch(void);
+void OXTSystemDisableNFCDispatch(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

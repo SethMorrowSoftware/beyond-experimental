@@ -43,16 +43,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPropertyInfo MCAudioClip::kProperties[] =
+OXTPropertyInfo OXTAudioClip::kProperties[] =
 {
-	DEFINE_RO_OBJ_PROPERTY(P_SIZE, UInt16, MCAudioClip, Size)
-	DEFINE_RW_OBJ_ENUM_PROPERTY(P_PLAY_DESTINATION, InterfacePlayDestination, MCAudioClip, PlayDestination)
-	DEFINE_RW_OBJ_PROPERTY(P_PLAY_LOUDNESS, Int16, MCAudioClip, PlayLoudness)
+	DEFINE_RO_OBJ_PROPERTY(P_SIZE, UInt16, OXTAudioClip, Size)
+	DEFINE_RW_OBJ_ENUM_PROPERTY(P_PLAY_DESTINATION, InterfacePlayDestination, OXTAudioClip, PlayDestination)
+	DEFINE_RW_OBJ_PROPERTY(P_PLAY_LOUDNESS, Int16, OXTAudioClip, PlayLoudness)
 };
 
-MCObjectPropertyTable MCAudioClip::kPropertyTable =
+OXTObjectPropertyTable OXTAudioClip::kPropertyTable =
 {
-	&MCObject::kPropertyTable,
+	&OXTObject::kPropertyTable,
 	sizeof(kProperties) / sizeof(kProperties[0]),
 	&kProperties[0],
 	nil,
@@ -60,31 +60,31 @@ MCObjectPropertyTable MCAudioClip::kPropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCExecEnumTypeElementInfo _kMCInterfacePlayDestinationElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfacePlayDestinationElementInfo[] =
 {	
 	{ "external", 0, false },
 	{ "internal", 1, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfacePlayDestinationTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfacePlayDestinationTypeInfo =
 {
 	"Interface.PlayDestination",
-	sizeof(_kMCInterfacePlayDestinationElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfacePlayDestinationElementInfo
+	sizeof(_kOXTInterfacePlayDestinationElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfacePlayDestinationElementInfo
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExecEnumTypeInfo *kMCInterfacePlayDestinationTypeInfo = &_kMCInterfacePlayDestinationTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfacePlayDestinationTypeInfo = &_kOXTInterfacePlayDestinationTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCAudioClip::GetPlayDestination(MCExecContext& ctxt, intenum_t& r_dest)
+void OXTAudioClip::GetPlayDestination(OXTExecContext& ctxt, intenum_t& r_dest)
 {
 	r_dest = (flags & F_EXTERNAL) ? 0 : 1;
 }
 
-void MCAudioClip::SetPlayDestination(MCExecContext& ctxt, intenum_t p_dest)
+void OXTAudioClip::SetPlayDestination(OXTExecContext& ctxt, intenum_t p_dest)
 {
 	if (p_dest == 0)
 		flags |= F_EXTERNAL;
@@ -92,21 +92,21 @@ void MCAudioClip::SetPlayDestination(MCExecContext& ctxt, intenum_t p_dest)
 		flags &= ~F_EXTERNAL;
 }
 
-void MCAudioClip::GetPlayLoudness(MCExecContext& ctxt, integer_t& r_value)
+void OXTAudioClip::GetPlayLoudness(OXTExecContext& ctxt, integer_t& r_value)
 {
 	r_value = loudness;
 }
 
-void MCAudioClip::SetPlayLoudness(MCExecContext& ctxt, integer_t p_value)
+void OXTAudioClip::SetPlayLoudness(OXTExecContext& ctxt, integer_t p_value)
 {
-	loudness = MCU_max(MCU_min(p_value, 100), 0);
+	loudness = OXTU_max(OXTU_min(p_value, 100), 0);
 	if (loudness == 100)
 		flags &= ~F_LOUDNESS;
 	else
 		flags |= F_LOUDNESS;
 }
 
-void MCAudioClip::GetSize(MCExecContext& ctxt, uinteger_t& r_size)
+void OXTAudioClip::GetSize(OXTExecContext& ctxt, uinteger_t& r_size)
 {
 	r_size = size;
 }

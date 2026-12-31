@@ -36,16 +36,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // What is different about the stacks of the development engine
 
-MCPropertyInfo MCStack::kModeProperties[] =
+OXTPropertyInfo OXTStack::kModeProperties[] =
 {
-    DEFINE_RW_OBJ_PROPERTY(P_IDE_OVERRIDE, Bool, MCStack, IdeOverride)
-    DEFINE_RO_OBJ_PROPERTY(P_REFERRING_STACK, String, MCStack, ReferringStack)
-    DEFINE_RO_OBJ_LIST_PROPERTY(P_UNPLACED_GROUP_IDS, LinesOfLooseUInt, MCStack, UnplacedGroupIds)
+    DEFINE_RW_OBJ_PROPERTY(P_IDE_OVERRIDE, Bool, OXTStack, IdeOverride)
+    DEFINE_RO_OBJ_PROPERTY(P_REFERRING_STACK, String, OXTStack, ReferringStack)
+    DEFINE_RO_OBJ_LIST_PROPERTY(P_UNPLACED_GROUP_IDS, LinesOfLooseUInt, OXTStack, UnplacedGroupIds)
 };
 
-MCObjectPropertyTable MCStack::kModePropertyTable =
+OXTObjectPropertyTable OXTStack::kModePropertyTable =
 {
-    &MCObject::kModePropertyTable,
+    &OXTObject::kModePropertyTable,
 	sizeof(kModeProperties) / sizeof(kModeProperties[0]),
 	&kModeProperties[0],
     nil,
@@ -53,47 +53,47 @@ MCObjectPropertyTable MCStack::kModePropertyTable =
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStack::mode_load(void)
+void OXTStack::mode_load(void)
 {
 	// We introduce the notion of an 'IDE' stack - such a stack is set by giving it
 	// a custom property 'ideOverride' with value true.
 	if (props != NULL)
 	{
-        MCMessagesLocked t_locked;
-        MCExecValue t_value;
-        MCExecContext ctxt(nil, nil, nil);
-        getcustomprop(ctxt, kMCEmptyName, MCNAME("ideOverride"), nil, t_value);
+        OXTMessagesLocked t_locked;
+        OXTExecValue t_value;
+        OXTExecContext ctxt(nil, nil, nil);
+        getcustomprop(ctxt, kOXTEmptyName, OXTNAME("ideOverride"), nil, t_value);
 
 		bool t_treat_as_ide;
-        MCExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kMCExecValueTypeBool, &t_treat_as_ide);
+        OXTExecTypeConvertAndReleaseAlways(ctxt, t_value . type, &t_value, kOXTExecValueTypeBool, &t_treat_as_ide);
         if (!ctxt . HasError() && t_treat_as_ide)
 			m_is_ide_stack = true;
 	}
 }
 
-void MCStack::mode_getrealrect(MCRectangle& r_rect)
+void OXTStack::mode_getrealrect(OXTRectangle& r_rect)
 {
-	MCscreen->getwindowgeometry(window, r_rect);
+	OXTscreen->getwindowgeometry(window, r_rect);
 }
 
-void MCStack::mode_takefocus(void)
+void OXTStack::mode_takefocus(void)
 {
-	MCscreen->setinputfocus(window);
+	OXTscreen->setinputfocus(window);
 }
 
-void MCStack::mode_setcursor(void)
+void OXTStack::mode_setcursor(void)
 {
-	MCscreen->setcursor(window, cursor);
+	OXTscreen->setcursor(window, cursor);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCStack::GetReferringStack(MCExecContext& ctxt, MCStringRef& r_id)
+void OXTStack::GetReferringStack(OXTExecContext& ctxt, OXTStringRef& r_id)
 {
-    r_id = MCValueRetain(kMCEmptyString);
+    r_id = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCStack::GetUnplacedGroupIds(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_ids)
+void OXTStack::GetUnplacedGroupIds(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_ids)
 {
     if (controls == nil)
     {
@@ -101,10 +101,10 @@ void MCStack::GetUnplacedGroupIds(MCExecContext& ctxt, uindex_t& r_count, uinteg
         return;
     }
 
-    MCControl *t_control;
+    OXTControl *t_control;
     t_control = controls;
     
-    MCAutoArray<uinteger_t> t_ids;
+    OXTAutoArray<uinteger_t> t_ids;
     
     do
     {
@@ -118,12 +118,12 @@ void MCStack::GetUnplacedGroupIds(MCExecContext& ctxt, uindex_t& r_count, uinteg
     t_ids . Take(r_ids, r_count);
 }
 
-void MCStack::GetIdeOverride(MCExecContext& ctxt, bool& r_value)
+void OXTStack::GetIdeOverride(OXTExecContext& ctxt, bool& r_value)
 {
     r_value = m_is_ide_stack;
 }
 
-void MCStack::SetIdeOverride(MCExecContext& ctxt, bool p_value)
+void OXTStack::SetIdeOverride(OXTExecContext& ctxt, bool p_value)
 {
     m_is_ide_stack = p_value;
 }

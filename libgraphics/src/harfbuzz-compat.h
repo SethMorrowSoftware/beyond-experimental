@@ -42,8 +42,8 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // file and the library and holds the result to 0.9.28's, so this file
 // includes nothing of the engine's: HarfBuzz, FreeType and ICU only.
 
-#ifndef __MC_HARFBUZZ_COMPAT_H__
-#define __MC_HARFBUZZ_COMPAT_H__
+#ifndef __OXT_HARFBUZZ_COMPAT_H__
+#define __OXT_HARFBUZZ_COMPAT_H__
 
 #include <stdlib.h>
 #include <stdint.h>
@@ -77,7 +77,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //  The font functions of 0.9.28's hb-ft.cc
 //
 
-static hb_bool_t MCHarfbuzzCompatNominalGlyph(hb_font_t *, void *p_face, hb_codepoint_t p_unicode, hb_codepoint_t *r_glyph, void *)
+static hb_bool_t OXTHarfbuzzCompatNominalGlyph(hb_font_t *, void *p_face, hb_codepoint_t p_unicode, hb_codepoint_t *r_glyph, void *)
 {
 	*r_glyph = FT_Get_Char_Index((FT_Face)p_face, p_unicode);
 	return *r_glyph != 0;
@@ -86,13 +86,13 @@ static hb_bool_t MCHarfbuzzCompatNominalGlyph(hb_font_t *, void *p_face, hb_code
 // The engine's 0.9.28 was built without HAVE_FT_FACE_GETCHARVARIANTINDEX,
 // so a character with a variation selector got the character's own glyph
 // and the selector was dropped.
-static hb_bool_t MCHarfbuzzCompatVariationGlyph(hb_font_t *, void *p_face, hb_codepoint_t p_unicode, hb_codepoint_t, hb_codepoint_t *r_glyph, void *)
+static hb_bool_t OXTHarfbuzzCompatVariationGlyph(hb_font_t *, void *p_face, hb_codepoint_t p_unicode, hb_codepoint_t, hb_codepoint_t *r_glyph, void *)
 {
 	*r_glyph = FT_Get_Char_Index((FT_Face)p_face, p_unicode);
 	return *r_glyph != 0;
 }
 
-static hb_position_t MCHarfbuzzCompatHAdvance(hb_font_t *, void *p_face, hb_codepoint_t p_glyph, void *)
+static hb_position_t OXTHarfbuzzCompatHAdvance(hb_font_t *, void *p_face, hb_codepoint_t p_glyph, void *)
 {
 	FT_Fixed t_advance;
 	if (FT_Get_Advance((FT_Face)p_face, p_glyph, FT_LOAD_DEFAULT | FT_LOAD_NO_HINTING, &t_advance))
@@ -100,7 +100,7 @@ static hb_position_t MCHarfbuzzCompatHAdvance(hb_font_t *, void *p_face, hb_code
 	return (hb_position_t)((t_advance + (1 << 9)) >> 10);
 }
 
-static hb_position_t MCHarfbuzzCompatVAdvance(hb_font_t *, void *p_face, hb_codepoint_t p_glyph, void *)
+static hb_position_t OXTHarfbuzzCompatVAdvance(hb_font_t *, void *p_face, hb_codepoint_t p_glyph, void *)
 {
 	FT_Fixed t_advance;
 	if (FT_Get_Advance((FT_Face)p_face, p_glyph, FT_LOAD_DEFAULT | FT_LOAD_NO_HINTING | FT_LOAD_VERTICAL_LAYOUT, &t_advance))
@@ -109,13 +109,13 @@ static hb_position_t MCHarfbuzzCompatVAdvance(hb_font_t *, void *p_face, hb_code
 	return (hb_position_t)((-t_advance + (1 << 9)) >> 10);
 }
 
-static hb_bool_t MCHarfbuzzCompatHOrigin(hb_font_t *, void *, hb_codepoint_t, hb_position_t *, hb_position_t *, void *)
+static hb_bool_t OXTHarfbuzzCompatHOrigin(hb_font_t *, void *, hb_codepoint_t, hb_position_t *, hb_position_t *, void *)
 {
 	// always in horizontal coordinates
 	return true;
 }
 
-static hb_bool_t MCHarfbuzzCompatVOrigin(hb_font_t *, void *p_face, hb_codepoint_t p_glyph, hb_position_t *r_x, hb_position_t *r_y, void *)
+static hb_bool_t OXTHarfbuzzCompatVOrigin(hb_font_t *, void *p_face, hb_codepoint_t p_glyph, hb_position_t *r_x, hb_position_t *r_y, void *)
 {
 	FT_Face t_face = (FT_Face)p_face;
 	if (FT_Load_Glyph(t_face, p_glyph, FT_LOAD_DEFAULT))
@@ -125,7 +125,7 @@ static hb_bool_t MCHarfbuzzCompatVOrigin(hb_font_t *, void *p_face, hb_codepoint
 	return true;
 }
 
-static hb_position_t MCHarfbuzzCompatHKerning(hb_font_t *p_font, void *p_face, hb_codepoint_t p_left, hb_codepoint_t p_right, void *)
+static hb_position_t OXTHarfbuzzCompatHKerning(hb_font_t *p_font, void *p_face, hb_codepoint_t p_left, hb_codepoint_t p_right, void *)
 {
 	unsigned int t_x_ppem, t_y_ppem;
 	hb_font_get_ppem(p_font, &t_x_ppem, &t_y_ppem);
@@ -136,7 +136,7 @@ static hb_position_t MCHarfbuzzCompatHKerning(hb_font_t *p_font, void *p_face, h
 	return (hb_position_t)t_kerning.x;
 }
 
-static hb_bool_t MCHarfbuzzCompatExtents(hb_font_t *, void *p_face, hb_codepoint_t p_glyph, hb_glyph_extents_t *r_extents, void *)
+static hb_bool_t OXTHarfbuzzCompatExtents(hb_font_t *, void *p_face, hb_codepoint_t p_glyph, hb_glyph_extents_t *r_extents, void *)
 {
 	FT_Face t_face = (FT_Face)p_face;
 	if (FT_Load_Glyph(t_face, p_glyph, FT_LOAD_DEFAULT))
@@ -148,7 +148,7 @@ static hb_bool_t MCHarfbuzzCompatExtents(hb_font_t *, void *p_face, hb_codepoint
 	return true;
 }
 
-static hb_bool_t MCHarfbuzzCompatContourPoint(hb_font_t *, void *p_face, hb_codepoint_t p_glyph, unsigned int p_index, hb_position_t *r_x, hb_position_t *r_y, void *)
+static hb_bool_t OXTHarfbuzzCompatContourPoint(hb_font_t *, void *p_face, hb_codepoint_t p_glyph, unsigned int p_index, hb_position_t *r_x, hb_position_t *r_y, void *)
 {
 	FT_Face t_face = (FT_Face)p_face;
 	if (FT_Load_Glyph(t_face, p_glyph, FT_LOAD_DEFAULT))
@@ -167,12 +167,12 @@ static hb_bool_t MCHarfbuzzCompatContourPoint(hb_font_t *, void *p_face, hb_code
 //  The face of 0.9.28's hb-ft.cc: the font's tables, through FreeType
 //
 
-static void MCHarfbuzzCompatFree(void *p_block)
+static void OXTHarfbuzzCompatFree(void *p_block)
 {
 	free(p_block);
 }
 
-static hb_blob_t *MCHarfbuzzCompatReferenceTable(hb_face_t *, hb_tag_t p_tag, void *p_face)
+static hb_blob_t *OXTHarfbuzzCompatReferenceTable(hb_face_t *, hb_tag_t p_tag, void *p_face)
 {
 	FT_Face t_face = (FT_Face)p_face;
 	FT_ULong t_length = 0;
@@ -190,14 +190,14 @@ static hb_blob_t *MCHarfbuzzCompatReferenceTable(hb_face_t *, hb_tag_t p_tag, vo
 		return NULL;
 	}
 
-	return hb_blob_create((const char *)t_buffer, (unsigned int)t_length, HB_MEMORY_MODE_WRITABLE, t_buffer, MCHarfbuzzCompatFree);
+	return hb_blob_create((const char *)t_buffer, (unsigned int)t_length, HB_MEMORY_MODE_WRITABLE, t_buffer, OXTHarfbuzzCompatFree);
 }
 
 // A font for the face, which must outlive it, measuring at the size
 // FreeType is set to when text is shaped. The caller sets its scale and
 // ppem (hb_font_set_scale, hb_font_set_ppem), as it did after
 // hb_ft_font_create.
-static hb_font_t *MCHarfbuzzCompatFontCreate(FT_Face p_face)
+static hb_font_t *OXTHarfbuzzCompatFontCreate(FT_Face p_face)
 {
 	hb_face_t *t_hb_face;
 	if (p_face->stream->read == NULL)
@@ -208,7 +208,7 @@ static hb_font_t *MCHarfbuzzCompatFontCreate(FT_Face p_face)
 		hb_blob_destroy(t_blob);
 	}
 	else
-		t_hb_face = hb_face_create_for_tables(MCHarfbuzzCompatReferenceTable, p_face, NULL);
+		t_hb_face = hb_face_create_for_tables(OXTHarfbuzzCompatReferenceTable, p_face, NULL);
 
 	hb_face_set_index(t_hb_face, (unsigned int)p_face->face_index);
 	hb_face_set_upem(t_hb_face, p_face->units_per_EM);
@@ -219,15 +219,15 @@ static hb_font_t *MCHarfbuzzCompatFontCreate(FT_Face p_face)
 
 	hb_font_funcs_t *t_funcs;
 	t_funcs = hb_font_funcs_create();
-	hb_font_funcs_set_nominal_glyph_func(t_funcs, MCHarfbuzzCompatNominalGlyph, NULL, NULL);
-	hb_font_funcs_set_variation_glyph_func(t_funcs, MCHarfbuzzCompatVariationGlyph, NULL, NULL);
-	hb_font_funcs_set_glyph_h_advance_func(t_funcs, MCHarfbuzzCompatHAdvance, NULL, NULL);
-	hb_font_funcs_set_glyph_v_advance_func(t_funcs, MCHarfbuzzCompatVAdvance, NULL, NULL);
-	hb_font_funcs_set_glyph_h_origin_func(t_funcs, MCHarfbuzzCompatHOrigin, NULL, NULL);
-	hb_font_funcs_set_glyph_v_origin_func(t_funcs, MCHarfbuzzCompatVOrigin, NULL, NULL);
-	hb_font_funcs_set_glyph_h_kerning_func(t_funcs, MCHarfbuzzCompatHKerning, NULL, NULL);
-	hb_font_funcs_set_glyph_extents_func(t_funcs, MCHarfbuzzCompatExtents, NULL, NULL);
-	hb_font_funcs_set_glyph_contour_point_func(t_funcs, MCHarfbuzzCompatContourPoint, NULL, NULL);
+	hb_font_funcs_set_nominal_glyph_func(t_funcs, OXTHarfbuzzCompatNominalGlyph, NULL, NULL);
+	hb_font_funcs_set_variation_glyph_func(t_funcs, OXTHarfbuzzCompatVariationGlyph, NULL, NULL);
+	hb_font_funcs_set_glyph_h_advance_func(t_funcs, OXTHarfbuzzCompatHAdvance, NULL, NULL);
+	hb_font_funcs_set_glyph_v_advance_func(t_funcs, OXTHarfbuzzCompatVAdvance, NULL, NULL);
+	hb_font_funcs_set_glyph_h_origin_func(t_funcs, OXTHarfbuzzCompatHOrigin, NULL, NULL);
+	hb_font_funcs_set_glyph_v_origin_func(t_funcs, OXTHarfbuzzCompatVOrigin, NULL, NULL);
+	hb_font_funcs_set_glyph_h_kerning_func(t_funcs, OXTHarfbuzzCompatHKerning, NULL, NULL);
+	hb_font_funcs_set_glyph_extents_func(t_funcs, OXTHarfbuzzCompatExtents, NULL, NULL);
+	hb_font_funcs_set_glyph_contour_point_func(t_funcs, OXTHarfbuzzCompatContourPoint, NULL, NULL);
 	hb_font_funcs_make_immutable(t_funcs);
 	hb_font_set_funcs(t_font, t_funcs, p_face, NULL);
 	hb_font_funcs_destroy(t_funcs);
@@ -248,7 +248,7 @@ static hb_font_t *MCHarfbuzzCompatFontCreate(FT_Face p_face)
 // taken for the end of the text: from its first emoji on, nothing of it was
 // drawn, measured or printed. The widths are taken at the smallest size that is
 // large enough, which is where Skia takes the pictures from.
-static bool MCHarfbuzzCompatSetSize(FT_Face p_face, unsigned int p_size, double *r_scale)
+static bool OXTHarfbuzzCompatSetSize(FT_Face p_face, unsigned int p_size, double *r_scale)
 {
 	*r_scale = 1.0;
 	if (FT_IS_SCALABLE(p_face) || p_face->num_fixed_sizes == 0)
@@ -277,22 +277,22 @@ static bool MCHarfbuzzCompatSetSize(FT_Face p_face, unsigned int p_size, double 
 // 0.9.28 tried a character's canonical decomposition before its
 // compatibility one: whether that gave it glyphs
 // (hb-ot-shape-normalize.cc, decompose).
-static bool MCHarfbuzzCompatDecomposes(FT_Face p_face, hb_codepoint_t p_ab)
+static bool OXTHarfbuzzCompatDecomposes(FT_Face p_face, hb_codepoint_t p_ab)
 {
 	hb_codepoint_t t_a, t_b;
 	if (!hb_unicode_decompose(hb_icu_get_unicode_funcs(), p_ab, &t_a, &t_b))
 		return false;
 	if (t_b != 0 && FT_Get_Char_Index(p_face, t_b) == 0)
 		return false;
-	return FT_Get_Char_Index(p_face, t_a) != 0 || MCHarfbuzzCompatDecomposes(p_face, t_a);
+	return FT_Get_Char_Index(p_face, t_a) != 0 || OXTHarfbuzzCompatDecomposes(p_face, t_a);
 }
 
 // The most characters 0.9.28 took a decomposition of
 // (HB_UNICODE_MAX_DECOMPOSITION_LEN)
-#define kMCHarfbuzzCompatMaxDecomposition 19
+#define kOXTHarfbuzzCompatMaxDecomposition 19
 
 // hb_unicode_funcs_t::is_variation_selector of 0.9.28
-static inline bool MCHarfbuzzCompatIsVariationSelector(hb_codepoint_t p_char)
+static inline bool OXTHarfbuzzCompatIsVariationSelector(hb_codepoint_t p_char)
 {
 	return (p_char >= 0x180B && p_char <= 0x180D) ||
 		(p_char >= 0xFE00 && p_char <= 0xFE0F) ||
@@ -300,7 +300,7 @@ static inline bool MCHarfbuzzCompatIsVariationSelector(hb_codepoint_t p_char)
 }
 
 // Adds UTF-16 text to an empty buffer, in place of hb_buffer_add_utf16.
-static void MCHarfbuzzCompatBufferAddUTF16(hb_buffer_t *p_buffer, FT_Face p_face, const uint16_t *p_text, unsigned int p_length)
+static void OXTHarfbuzzCompatBufferAddUTF16(hb_buffer_t *p_buffer, FT_Face p_face, const uint16_t *p_text, unsigned int p_length)
 {
 	// the clusters given here are kept; only what shaping itself joins
 	// (a ligature, reordered marks) is joined, as it was
@@ -342,7 +342,7 @@ static void MCHarfbuzzCompatBufferAddUTF16(hb_buffer_t *p_buffer, FT_Face p_face
 			// decompose_multi_char_cluster: a cluster with a variation
 			// selector in it went to handle_variation_selector_cluster,
 			// which did no compatibility decomposition
-			t_cluster_has_selector = MCHarfbuzzCompatIsVariationSelector(t_char);
+			t_cluster_has_selector = OXTHarfbuzzCompatIsVariationSelector(t_char);
 			for (unsigned int j = i; !t_cluster_has_selector && j < p_length; )
 			{
 				hb_codepoint_t t_next = p_text[j++];
@@ -352,7 +352,7 @@ static void MCHarfbuzzCompatBufferAddUTF16(hb_buffer_t *p_buffer, FT_Face p_face
 				int8_t t_next_category = u_charType((UChar32)t_next);
 				if (t_next_category != U_NON_SPACING_MARK && t_next_category != U_ENCLOSING_MARK && t_next_category != U_COMBINING_SPACING_MARK)
 					break;
-				t_cluster_has_selector = MCHarfbuzzCompatIsVariationSelector(t_next);
+				t_cluster_has_selector = OXTHarfbuzzCompatIsVariationSelector(t_next);
 			}
 		}
 		t_previous_cluster = t_cluster;
@@ -362,9 +362,9 @@ static void MCHarfbuzzCompatBufferAddUTF16(hb_buffer_t *p_buffer, FT_Face p_face
 		// compatibility decomposition if the font has every part of it
 		if (t_nfkd != NULL && !t_cluster_has_selector &&
 			!(t_sara_am_is_the_shapers && (t_char == 0x0E33 || t_char == 0x0EB3)) &&
-			FT_Get_Char_Index(p_face, t_char) == 0 && !MCHarfbuzzCompatDecomposes(p_face, t_char))
+			FT_Get_Char_Index(p_face, t_char) == 0 && !OXTHarfbuzzCompatDecomposes(p_face, t_char))
 		{
-			UChar t_source[2], t_normalized[2 * kMCHarfbuzzCompatMaxDecomposition + 1];
+			UChar t_source[2], t_normalized[2 * kOXTHarfbuzzCompatMaxDecomposition + 1];
 			int32_t t_source_length = 0;
 			UBool t_bad = 0;
 			U16_APPEND(t_source, t_source_length, 2, t_char, t_bad);
@@ -372,16 +372,16 @@ static void MCHarfbuzzCompatBufferAddUTF16(hb_buffer_t *p_buffer, FT_Face p_face
 			t_error = U_ZERO_ERROR;
 			int32_t t_normalized_length = 0;
 			if (!t_bad)
-				t_normalized_length = unorm2_normalize(t_nfkd, t_source, t_source_length, t_normalized, 2 * kMCHarfbuzzCompatMaxDecomposition + 1, &t_error);
+				t_normalized_length = unorm2_normalize(t_nfkd, t_source, t_source_length, t_normalized, 2 * kOXTHarfbuzzCompatMaxDecomposition + 1, &t_error);
 
-			hb_codepoint_t t_parts[kMCHarfbuzzCompatMaxDecomposition];
+			hb_codepoint_t t_parts[kOXTHarfbuzzCompatMaxDecomposition];
 			unsigned int t_part_count = 0;
 			bool t_use = !t_bad && U_SUCCESS(t_error) && t_error != U_STRING_NOT_TERMINATED_WARNING && t_normalized_length > 0;
 			for (int32_t j = 0; t_use && j < t_normalized_length; )
 			{
 				UChar32 t_part;
 				U16_NEXT(t_normalized, j, t_normalized_length, t_part);
-				if (t_part_count == kMCHarfbuzzCompatMaxDecomposition || FT_Get_Char_Index(p_face, (FT_ULong)t_part) == 0)
+				if (t_part_count == kOXTHarfbuzzCompatMaxDecomposition || FT_Get_Char_Index(p_face, (FT_ULong)t_part) == 0)
 					t_use = false;
 				else
 					t_parts[t_part_count++] = (hb_codepoint_t)t_part;

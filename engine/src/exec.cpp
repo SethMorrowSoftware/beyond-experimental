@@ -55,12 +55,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCExecContext::ForceToString(MCValueRef p_value, MCStringRef& r_string)
+bool OXTExecContext::ForceToString(OXTValueRef p_value, OXTStringRef& r_string)
 {
     return ConvertToString(p_value, r_string);
 }
 
-bool MCExecContext::ForceToBoolean(MCValueRef p_value, MCBooleanRef& r_boolean)
+bool OXTExecContext::ForceToBoolean(OXTValueRef p_value, OXTBooleanRef& r_boolean)
 {
     return ConvertToBoolean(p_value, r_boolean);
 }
@@ -68,12 +68,12 @@ bool MCExecContext::ForceToBoolean(MCValueRef p_value, MCBooleanRef& r_boolean)
 ////////////////////////////////////////////////////////////////////////////////
 
 // OXT-Beyond: whether the object whose script runs is in a stack whose
-//   hyperTalkCompatible is true (MCStack::ishypertalkcompatible), where
-//   numbers follow HyperCard's arithmetic (MCMathHyperTalkResult) and are
-//   shown as HyperCard showed them (MCExecFormatHyperTalkNumber)
-bool MCExecContext::IsHyperTalkCompatible(void) const
+//   hyperTalkCompatible is true (OXTStack::ishypertalkcompatible), where
+//   numbers follow HyperCard's arithmetic (OXTMathHyperTalkResult) and are
+//   shown as HyperCard showed them (OXTExecFormatHyperTalkNumber)
+bool OXTExecContext::IsHyperTalkCompatible(void) const
 {
-	return MCScriptObjectIsHyperTalkCompatible(GetObject());
+	return OXTScriptObjectIsHyperTalkCompatible(GetObject());
 }
 
 // OXT-Beyond: an infinite number or a NAN as HyperCard showed it, where
@@ -83,13 +83,13 @@ bool MCExecContext::IsHyperTalkCompatible(void) const
 //   keeps in the NAN's payload. A NAN with no such code (one read from
 //   text, or made from an infinity) is NAN. The string keeps the number
 //   itself as its numeric value, so that the NAN read back is the same: a
-//   new string, as MCU_r8tos makes, never MCSTR's shared one.
-static bool MCExecFormatHyperTalkNumber(real64_t p_real, MCStringRef& r_string)
+//   new string, as OXTU_r8tos makes, never OXTSTR's shared one.
+static bool OXTExecFormatHyperTalkNumber(real64_t p_real, OXTStringRef& r_string)
 {
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 	bool t_success;
-	if (!MCS_isnan(p_real))
-		t_success = MCStringCreateWithCString(p_real < 0.0 ? "-INF" : "INF", &t_string);
+	if (!OXTS_isnan(p_real))
+		t_success = OXTStringCreateWithCString(p_real < 0.0 ? "-INF" : "INF", &t_string);
 	else
 	{
 		uint64_t t_bits;
@@ -97,13 +97,13 @@ static bool MCExecFormatHyperTalkNumber(real64_t p_real, MCStringRef& r_string)
 		// the payload, below the quiet bit
 		uint64_t t_code = t_bits & 0x0007FFFFFFFFFFFFULL;
 		if (t_code == 0 || t_code > 255)
-			t_success = MCStringCreateWithCString("NAN", &t_string);
+			t_success = OXTStringCreateWithCString("NAN", &t_string);
 		else
-			t_success = MCStringFormat(&t_string, "%sNAN(%03u)", (t_bits >> 63) != 0 ? "-" : "", (unsigned int)t_code);
+			t_success = OXTStringFormat(&t_string, "%sNAN(%03u)", (t_bits >> 63) != 0 ? "-" : "", (unsigned int)t_code);
 	}
 	return t_success &&
-		MCStringSetNumericValue(*t_string, p_real) &&
-		MCStringCopy(*t_string, r_string);
+		OXTStringSetNumericValue(*t_string, p_real) &&
+		OXTStringCopy(*t_string, r_string);
 }
 
 // OXT-Beyond: a NAN read from text as HyperCard read it, in a stack whose
@@ -111,15 +111,15 @@ static bool MCExecFormatHyperTalkNumber(real64_t p_real, MCStringRef& r_string)
 //   where strtod reads the code in octal (30) or in hex (54), or not at
 //   all, as the platform has it. x_number is the NAN strtod read, and is
 //   left so unless the text is a NAN with a code from 1 to 255.
-static void MCExecReadHyperTalkNAN(MCStringRef p_string, real64_t& x_number)
+static void OXTExecReadHyperTalkNAN(OXTStringRef p_string, real64_t& x_number)
 {
-	MCAutoStringRefAsCString t_cstring;
+	OXTAutoStringRefAsCString t_cstring;
 	if (!t_cstring . Lock(p_string))
 		return;
 	const char *t_chars = *t_cstring;
 	uindex_t t_length = t_cstring . Size();
 	uindex_t t_index = 0;
-	// with spaces around it, as MCTypeConvertStringToReal allows
+	// with spaces around it, as OXTTypeConvertStringToReal allows
 	while (t_index < t_length && isspace((uint8_t)t_chars[t_index]))
 		t_index++;
 	bool t_negative = t_index < t_length && t_chars[t_index] == '-';
@@ -147,42 +147,42 @@ static void MCExecReadHyperTalkNAN(MCStringRef p_string, real64_t& x_number)
 	memcpy(&x_number, &t_bits, sizeof(x_number));
 }
 
-bool MCExecContext::ConvertToString(MCValueRef p_value, MCStringRef& r_string)
+bool OXTExecContext::ConvertToString(OXTValueRef p_value, OXTStringRef& r_string)
 {
-    switch(MCValueGetTypeCode(p_value))
+    switch(OXTValueGetTypeCode(p_value))
     {
-    case kMCValueTypeCodeNull:
-    case kMCValueTypeCodeArray:
-        r_string = MCValueRetain(kMCEmptyString);
+    case kOXTValueTypeCodeNull:
+    case kOXTValueTypeCodeArray:
+        r_string = OXTValueRetain(kOXTEmptyString);
         return true;
-    case kMCValueTypeCodeBoolean:
-        r_string = MCValueRetain(p_value == kMCTrue ? kMCTrueString : kMCFalseString);
+    case kOXTValueTypeCodeBoolean:
+        r_string = OXTValueRetain(p_value == kOXTTrue ? kOXTTrueString : kOXTFalseString);
         return true;
-    case kMCValueTypeCodeName:
-        r_string = MCValueRetain(MCNameGetString((MCNameRef)p_value));
+    case kOXTValueTypeCodeName:
+        r_string = OXTValueRetain(OXTNameGetString((OXTNameRef)p_value));
         return true;
-    case kMCValueTypeCodeString:
-        return MCStringCopy((MCStringRef)p_value, r_string);
-    case kMCValueTypeCodeData:
-        return MCStringCreateWithNativeChars((const char_t *)MCDataGetBytePtr((MCDataRef)p_value), MCDataGetLength((MCDataRef)p_value), r_string);
-    case kMCValueTypeCodeList:
-        return MCListCopyAsString((MCListRef)p_value, r_string);
-    case kMCValueTypeCodeNumber:
+    case kOXTValueTypeCodeString:
+        return OXTStringCopy((OXTStringRef)p_value, r_string);
+    case kOXTValueTypeCodeData:
+        return OXTStringCreateWithNativeChars((const char_t *)OXTDataGetBytePtr((OXTDataRef)p_value), OXTDataGetLength((OXTDataRef)p_value), r_string);
+    case kOXTValueTypeCodeList:
+        return OXTListCopyAsString((OXTListRef)p_value, r_string);
+    case kOXTValueTypeCodeNumber:
     {
-	    MCNumberRef t_number = reinterpret_cast<MCNumberRef>(p_value);
-	    if (MCNumberIsInteger(t_number))
+	    OXTNumberRef t_number = reinterpret_cast<OXTNumberRef>(p_value);
+	    if (OXTNumberIsInteger(t_number))
             // SN-2014-04-28 [[ StonCache ]]
             // Stores the numeric value in the string
 		    return
-			    MCStringFormat(r_string, "%d", MCNumberFetchAsInteger(t_number)) &&
-			    MCStringSetNumericValue(r_string, MCNumberFetchAsReal(t_number));
+			    OXTStringFormat(r_string, "%d", OXTNumberFetchAsInteger(t_number)) &&
+			    OXTStringSetNumericValue(r_string, OXTNumberFetchAsReal(t_number));
 	    else
 	    {
-		    // OXT-Beyond: HyperCard's INF and NAN (MCExecFormatHyperTalkNumber)
-		    real64_t t_real = MCNumberFetchAsReal(t_number);
-		    if (!MCS_isfinite(t_real) && IsHyperTalkCompatible())
-			    return MCExecFormatHyperTalkNumber(t_real, r_string);
-		    return MCU_r8tos(t_real,
+		    // OXT-Beyond: HyperCard's INF and NAN (OXTExecFormatHyperTalkNumber)
+		    real64_t t_real = OXTNumberFetchAsReal(t_number);
+		    if (!OXTS_isfinite(t_real) && IsHyperTalkCompatible())
+			    return OXTExecFormatHyperTalkNumber(t_real, r_string);
+		    return OXTU_r8tos(t_real,
 		                     m_nffw, m_nftrailing, m_nfforce, r_string);
 	    }
     }
@@ -199,13 +199,13 @@ bool MCExecContext::ConvertToString(MCValueRef p_value, MCStringRef& r_string)
 // kept with the text when convertOctals is false. ConvertToNumber and
 // ConvertToReal share it, so that they cannot read text differently.
 // r_number is set only on success, as the number made from it was.
-static bool MCExecConvertTextToReal(MCExecContext& ctxt, MCStringRef p_text, real64_t& r_number)
+static bool OXTExecConvertTextToReal(OXTExecContext& ctxt, OXTStringRef p_text, real64_t& r_number)
 {
     double t_number;
     t_number = 0.0;
     // SN-2014-04-28 [[ StonCache ]]
     // Fetches the numeric value in case it exists, or stores the one therefore computed otherwise
-    if (MCStringGetLength(p_text) != 0 && !MCStringGetNumericValue(p_text, t_number))
+    if (OXTStringGetLength(p_text) != 0 && !OXTStringGetNumericValue(p_text, t_number))
     {
         bool t_convert_octals;
         t_convert_octals = ctxt . GetConvertOctals();
@@ -213,65 +213,65 @@ static bool MCExecConvertTextToReal(MCExecContext& ctxt, MCStringRef p_text, rea
         // A string which has already failed to convert is not parsed
         // again. As with the numeric value, this is only relied on
         // when octals are not being converted.
-        if (!t_convert_octals && MCStringIsNotNumeric(p_text))
+        if (!t_convert_octals && OXTStringIsNotNumeric(p_text))
             return false;
         
-        if (!MCTypeConvertStringToReal(p_text, t_number, t_convert_octals))
+        if (!OXTTypeConvertStringToReal(p_text, t_number, t_convert_octals))
         {
             if (!t_convert_octals)
-                MCStringSetIsNotNumeric(p_text);
+                OXTStringSetIsNotNumeric(p_text);
             return false;
         }
 
-        // OXT-Beyond: HyperCard's NAN(036) (MCExecReadHyperTalkNAN)
-        if (MCS_isnan(t_number) && ctxt . IsHyperTalkCompatible())
-            MCExecReadHyperTalkNAN(p_text, t_number);
+        // OXT-Beyond: HyperCard's NAN(036) (OXTExecReadHyperTalkNAN)
+        if (OXTS_isnan(t_number) && ctxt . IsHyperTalkCompatible())
+            OXTExecReadHyperTalkNAN(p_text, t_number);
 
         // Converting to octals doesn't generate the 10-based number stored in the string
         if (!t_convert_octals)
-            MCStringSetNumericValue(p_text, t_number);
+            OXTStringSetNumericValue(p_text, t_number);
     }
     
     r_number = t_number;
     return true;
 }
 
-bool MCExecContext::ConvertToNumber(MCValueRef p_value, MCNumberRef& r_number)
+bool OXTExecContext::ConvertToNumber(OXTValueRef p_value, OXTNumberRef& r_number)
 {
-    switch(MCValueGetTypeCode(p_value))
+    switch(OXTValueGetTypeCode(p_value))
     {
-    case kMCValueTypeCodeNull:
-        return MCNumberCreateWithInteger(0, r_number);
-    case kMCValueTypeCodeBoolean:
-    case kMCValueTypeCodeArray:
-    case kMCValueTypeCodeList:
+    case kOXTValueTypeCodeNull:
+        return OXTNumberCreateWithInteger(0, r_number);
+    case kOXTValueTypeCodeBoolean:
+    case kOXTValueTypeCodeArray:
+    case kOXTValueTypeCodeList:
         break;
-    case kMCValueTypeCodeNumber:
-        return MCValueCopy(p_value, (MCValueRef&)r_number);
-    case kMCValueTypeCodeName:
+    case kOXTValueTypeCodeNumber:
+        return OXTValueCopy(p_value, (OXTValueRef&)r_number);
+    case kOXTValueTypeCodeName:
         {
             double t_number;
-            if (!MCExecConvertTextToReal(*this, MCNameGetString((MCNameRef)p_value), t_number))
+            if (!OXTExecConvertTextToReal(*this, OXTNameGetString((OXTNameRef)p_value), t_number))
                 break;
 
-            return MCNumberCreateWithReal(t_number, r_number);
+            return OXTNumberCreateWithReal(t_number, r_number);
         }
-    case kMCValueTypeCodeString:
+    case kOXTValueTypeCodeString:
         {
             double t_number;
-            if (!MCExecConvertTextToReal(*this, (MCStringRef)p_value, t_number))
+            if (!OXTExecConvertTextToReal(*this, (OXTStringRef)p_value, t_number))
                 break;
 
-            return MCNumberCreateWithReal(t_number, r_number);
+            return OXTNumberCreateWithReal(t_number, r_number);
         }
-    case kMCValueTypeCodeData:
+    case kOXTValueTypeCodeData:
         {
             double t_number;
             t_number = 0.0;
-            if (!MCTypeConvertDataToReal((MCDataRef)p_value, t_number, m_convertoctals))
+            if (!OXTTypeConvertDataToReal((OXTDataRef)p_value, t_number, m_convertoctals))
                 break;
             
-            return MCNumberCreateWithReal(t_number, r_number);
+            return OXTNumberCreateWithReal(t_number, r_number);
         }
     default:
         break;
@@ -284,27 +284,27 @@ bool MCExecContext::ConvertToNumber(MCValueRef p_value, MCNumberRef& r_number)
 // by case as ConvertToNumber does, without making that number only to read
 // it and release it: that cost an allocation and a release every time text
 // was used as a number, a number literal in arithmetic included. Null is
-// the whole number 0, a number is read as MCNumberFetchAsReal reads it, and
+// the whole number 0, a number is read as OXTNumberFetchAsReal reads it, and
 // r_double is set only on success, as before.
-bool MCExecContext::ConvertToReal(MCValueRef p_value, real64_t& r_double)
+bool OXTExecContext::ConvertToReal(OXTValueRef p_value, real64_t& r_double)
 {
-    switch(MCValueGetTypeCode(p_value))
+    switch(OXTValueGetTypeCode(p_value))
     {
-    case kMCValueTypeCodeNull:
+    case kOXTValueTypeCodeNull:
         r_double = 0.0;
         return true;
-    case kMCValueTypeCodeNumber:
-        r_double = MCNumberFetchAsReal((MCNumberRef)p_value);
+    case kOXTValueTypeCodeNumber:
+        r_double = OXTNumberFetchAsReal((OXTNumberRef)p_value);
         return true;
-    case kMCValueTypeCodeName:
-        return MCExecConvertTextToReal(*this, MCNameGetString((MCNameRef)p_value), r_double);
-    case kMCValueTypeCodeString:
-        return MCExecConvertTextToReal(*this, (MCStringRef)p_value, r_double);
-    case kMCValueTypeCodeData:
+    case kOXTValueTypeCodeName:
+        return OXTExecConvertTextToReal(*this, OXTNameGetString((OXTNameRef)p_value), r_double);
+    case kOXTValueTypeCodeString:
+        return OXTExecConvertTextToReal(*this, (OXTStringRef)p_value, r_double);
+    case kOXTValueTypeCodeData:
         {
             double t_number;
             t_number = 0.0;
-            if (!MCTypeConvertDataToReal((MCDataRef)p_value, t_number, m_convertoctals))
+            if (!OXTTypeConvertDataToReal((OXTDataRef)p_value, t_number, m_convertoctals))
                 return false;
             
             r_double = t_number;
@@ -316,95 +316,95 @@ bool MCExecContext::ConvertToReal(MCValueRef p_value, real64_t& r_double)
 }
 
 // SN-2014-12-03: [[ Bug 14147 ]] Array conversion is not always permissive, neither always strict
-bool MCExecContext::ConvertToArray(MCValueRef p_value, MCArrayRef &r_array, bool p_strict)
+bool OXTExecContext::ConvertToArray(OXTValueRef p_value, OXTArrayRef &r_array, bool p_strict)
 {
-    if (MCValueIsEmpty(p_value))
+    if (OXTValueIsEmpty(p_value))
     {
-        r_array = MCValueRetain(kMCEmptyArray);
+        r_array = OXTValueRetain(kOXTEmptyArray);
         return true;
     }
     
-	if (MCValueGetTypeCode(p_value) != kMCValueTypeCodeArray)
+	if (OXTValueGetTypeCode(p_value) != kOXTValueTypeCodeArray)
     {
         // FG-2014-10-21: [[ Bugfix 13724 ]] The legacy behavior requires that
         // anything that can be converted to a string will convert to an empty
         // array (for example, 'the extents of "foo"' should return empty
         // rather than throwing an error).
-        MCAutoStringRef t_ignored;
+        OXTAutoStringRef t_ignored;
         // SN-2014-12-03: [[ Bug 14147 ]] Do not try the string conversion if the
         if (!p_strict && ConvertToString(p_value, &t_ignored))
         {
-            r_array = MCValueRetain(kMCEmptyArray);
+            r_array = OXTValueRetain(kOXTEmptyArray);
             return true;
         }
         
         return false;
     }
     
-    r_array = MCValueRetain((MCArrayRef)p_value);
+    r_array = OXTValueRetain((OXTArrayRef)p_value);
 	return true;
 }
 
-bool MCExecContext::ConvertToInteger(MCValueRef p_value, integer_t& r_integer)
+bool OXTExecContext::ConvertToInteger(OXTValueRef p_value, integer_t& r_integer)
 {
-	MCAutoNumberRef t_number;
+	OXTAutoNumberRef t_number;
     if (!ConvertToNumber(p_value, &t_number))
 		return false;
-	r_integer = MCNumberFetchAsInteger(*t_number);
+	r_integer = OXTNumberFetchAsInteger(*t_number);
 	return true;
 }
 
-bool MCExecContext::ConvertToUnsignedInteger(MCValueRef p_value, uinteger_t& r_integer)
+bool OXTExecContext::ConvertToUnsignedInteger(OXTValueRef p_value, uinteger_t& r_integer)
 {
-	MCAutoNumberRef t_number;
+	OXTAutoNumberRef t_number;
     if (!ConvertToNumber(p_value, &t_number))
 		return false;
-	r_integer = MCNumberFetchAsUnsignedInteger(*t_number);
+	r_integer = OXTNumberFetchAsUnsignedInteger(*t_number);
 	return true;
 }
 
-bool MCExecContext::ConvertToBoolean(MCValueRef p_value, MCBooleanRef &r_boolean)
+bool OXTExecContext::ConvertToBoolean(OXTValueRef p_value, OXTBooleanRef &r_boolean)
 {
-    switch(MCValueGetTypeCode(p_value))
+    switch(OXTValueGetTypeCode(p_value))
     {
-    case kMCValueTypeCodeBoolean:
-        r_boolean = MCValueRetain((MCBooleanRef)p_value);
+    case kOXTValueTypeCodeBoolean:
+        r_boolean = OXTValueRetain((OXTBooleanRef)p_value);
         return true;
-    case kMCValueTypeCodeNull:
-    case kMCValueTypeCodeArray:
-    case kMCValueTypeCodeNumber:
-    case kMCValueTypeCodeList:
+    case kOXTValueTypeCodeNull:
+    case kOXTValueTypeCodeArray:
+    case kOXTValueTypeCodeNumber:
+    case kOXTValueTypeCodeList:
         break;
-    case kMCValueTypeCodeName:
-        if (MCStringIsEqualTo(MCNameGetString((MCNameRef)p_value), kMCTrueString, kMCStringOptionCompareCaseless))
+    case kOXTValueTypeCodeName:
+        if (OXTStringIsEqualTo(OXTNameGetString((OXTNameRef)p_value), kOXTTrueString, kOXTStringOptionCompareCaseless))
         {
-            r_boolean = MCValueRetain(kMCTrue);
+            r_boolean = OXTValueRetain(kOXTTrue);
             return true;
         }
 
-        if (MCStringIsEqualTo(MCNameGetString((MCNameRef)p_value), kMCFalseString, kMCStringOptionCompareCaseless))
+        if (OXTStringIsEqualTo(OXTNameGetString((OXTNameRef)p_value), kOXTFalseString, kOXTStringOptionCompareCaseless))
         {
-            r_boolean = MCValueRetain(kMCFalse);
+            r_boolean = OXTValueRetain(kOXTFalse);
             return true;
         }
         break;
-    case kMCValueTypeCodeString:
-        if (MCStringIsEqualTo((MCStringRef)p_value, kMCTrueString, kMCStringOptionCompareCaseless))
+    case kOXTValueTypeCodeString:
+        if (OXTStringIsEqualTo((OXTStringRef)p_value, kOXTTrueString, kOXTStringOptionCompareCaseless))
         {
-            r_boolean = MCValueRetain(kMCTrue);
+            r_boolean = OXTValueRetain(kOXTTrue);
             return true;
         }
 
-        if (MCStringIsEqualTo((MCStringRef)p_value, kMCFalseString, kMCStringOptionCompareCaseless))
+        if (OXTStringIsEqualTo((OXTStringRef)p_value, kOXTFalseString, kOXTStringOptionCompareCaseless))
         {
-            r_boolean = MCValueRetain(kMCFalse);
+            r_boolean = OXTValueRetain(kOXTFalse);
             return true;
         }
         break;
-    case kMCValueTypeCodeData:
+    case kOXTValueTypeCodeData:
         {
-            MCAutoStringRef t_string;
-            if (MCStringDecode((MCDataRef)p_value, kMCStringEncodingNative, false, &t_string))
+            OXTAutoStringRef t_string;
+            if (OXTStringDecode((OXTDataRef)p_value, kOXTStringEncodingNative, false, &t_string))
                 return ConvertToBoolean(*t_string, r_boolean);
             else
                 break;
@@ -414,118 +414,118 @@ bool MCExecContext::ConvertToBoolean(MCValueRef p_value, MCBooleanRef &r_boolean
     return false;
 }
 
-bool MCExecContext::ConvertToMutableString(MCValueRef p_value, MCStringRef& r_string)
+bool OXTExecContext::ConvertToMutableString(OXTValueRef p_value, OXTStringRef& r_string)
 {
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     if (!ConvertToString(p_value, &t_string))
         return false;
     
-    return MCStringMutableCopy(*t_string, r_string);
+    return OXTStringMutableCopy(*t_string, r_string);
 }
 
-bool MCExecContext::ConvertToNumberOrArray(MCExecValue& x_value)
+bool OXTExecContext::ConvertToNumberOrArray(OXTExecValue& x_value)
 {
     switch(x_value . type)
     {
-    case kMCExecValueTypeNone:
+    case kOXTExecValueTypeNone:
         // Returns 0 - since we are trying to get a number from something non-assigned
-        MCExecTypeRelease(x_value);
+        OXTExecTypeRelease(x_value);
         x_value . double_value = 0.0;
-        x_value . type = kMCExecValueTypeDouble;
+        x_value . type = kOXTExecValueTypeDouble;
         return true;
 
-    case kMCExecValueTypeValueRef:
-    case kMCExecValueTypeBooleanRef:
-    case kMCExecValueTypeStringRef:
-    case kMCExecValueTypeNameRef:
-    case kMCExecValueTypeDataRef:
-    case kMCExecValueTypeNumberRef:
+    case kOXTExecValueTypeValueRef:
+    case kOXTExecValueTypeBooleanRef:
+    case kOXTExecValueTypeStringRef:
+    case kOXTExecValueTypeNameRef:
+    case kOXTExecValueTypeDataRef:
+    case kOXTExecValueTypeNumberRef:
     {
         double t_real;
         if (!ConvertToReal(x_value . valueref_value, t_real))
         {
-            MCAutoArrayRef t_array;
+            OXTAutoArrayRef t_array;
             // SN-2014-12-03: [[ Bug 14147 ]] An array should not be returned if the
             //  value is neither empty or an array.
             if (!ConvertToArray(x_value . valueref_value, &t_array, true))
                 return false;
             
-            MCValueRelease(x_value . valueref_value);
-            MCExecValueTraits<MCArrayRef>::set(x_value, MCValueRetain(*t_array));
+            OXTValueRelease(x_value . valueref_value);
+            OXTExecValueTraits<OXTArrayRef>::set(x_value, OXTValueRetain(*t_array));
             return true;
         }
 
-        MCValueRelease(x_value . valueref_value);
-        MCExecValueTraits<double>::set(x_value, t_real);
+        OXTValueRelease(x_value . valueref_value);
+        OXTExecValueTraits<double>::set(x_value, t_real);
         return true;
     }
 
-    case kMCExecValueTypeUInt:
-        MCExecValueTraits<double>::set(x_value, (double)x_value . uint_value);
+    case kOXTExecValueTypeUInt:
+        OXTExecValueTraits<double>::set(x_value, (double)x_value . uint_value);
         return true;
 
-    case kMCExecValueTypeInt:
-        MCExecValueTraits<double>::set(x_value, (double)x_value . int_value);
+    case kOXTExecValueTypeInt:
+        OXTExecValueTraits<double>::set(x_value, (double)x_value . int_value);
         return true;
 
-    case kMCExecValueTypeFloat:
-        MCExecValueTraits<double>::set(x_value, (double)x_value . float_value);
+    case kOXTExecValueTypeFloat:
+        OXTExecValueTraits<double>::set(x_value, (double)x_value . float_value);
         return true;
 
-    case kMCExecValueTypeArrayRef:
-    case kMCExecValueTypeDouble:
+    case kOXTExecValueTypeArrayRef:
+    case kOXTExecValueTypeDouble:
         return true;
 
-    case kMCExecValueTypeBool:
-    case kMCExecValueTypeChar:
-    case kMCExecValueTypePoint:
-    case kMCExecValueTypeColor:
-    case kMCExecValueTypeRectangle:
+    case kOXTExecValueTypeBool:
+    case kOXTExecValueTypeChar:
+    case kOXTExecValueTypePoint:
+    case kOXTExecValueTypeColor:
+    case kOXTExecValueTypeRectangle:
 	default:
         return false;
     }
 }
 
-bool MCExecContext::ConvertToData(MCValueRef p_value, MCDataRef& r_data)
+bool OXTExecContext::ConvertToData(OXTValueRef p_value, OXTDataRef& r_data)
 {
-    if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeData)
+    if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeData)
     {
-        r_data = MCValueRetain((MCDataRef)p_value);
+        r_data = OXTValueRetain((OXTDataRef)p_value);
         return true;
     }
     
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     if (!ConvertToString(p_value, &t_string))
         return false;
     
     // AL-2014-12-12: [[ Bug 14208 ]] Implement a specific function to aid conversion to data
-    return MCDataConvertStringToData(*t_string, r_data);
+    return OXTDataConvertStringToData(*t_string, r_data);
 }
 
-bool MCExecContext::ConvertToName(MCValueRef p_value, MCNameRef& r_name)
+bool OXTExecContext::ConvertToName(OXTValueRef p_value, OXTNameRef& r_name)
 {
     
-    switch(MCValueGetTypeCode(p_value))
+    switch(OXTValueGetTypeCode(p_value))
     {
-        case kMCValueTypeCodeName:
+        case kOXTValueTypeCodeName:
         {
-            r_name = MCValueRetain((MCNameRef)p_value);
+            r_name = OXTValueRetain((OXTNameRef)p_value);
             return true;
         }
             
-        case kMCValueTypeCodeString:
+        case kOXTValueTypeCodeString:
         {
-            return MCNameCreate((MCStringRef)p_value,
+            return OXTNameCreate((OXTStringRef)p_value,
                                 r_name);
         }
             
-        case kMCValueTypeCodeNumber:
+        case kOXTValueTypeCodeNumber:
         {
             index_t t_index;
-            if (MCNumberStrictFetchAsIndex((MCNumberRef)p_value,
+            if (OXTNumberStrictFetchAsIndex((OXTNumberRef)p_value,
                                            t_index))
             {
-                return MCNameCreateWithIndex(t_index,
+                return OXTNameCreateWithIndex(t_index,
                                              r_name);
             }
             else
@@ -536,65 +536,65 @@ bool MCExecContext::ConvertToName(MCValueRef p_value, MCNameRef& r_name)
             break;
     }
     
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     if (!ConvertToString(p_value, &t_string))
         return false;
     
-    return MCNameCreate(*t_string, r_name);
+    return OXTNameCreate(*t_string, r_name);
 }
 
-bool MCExecContext::ConvertToChar(MCValueRef p_value, char_t& r_char)
+bool OXTExecContext::ConvertToChar(OXTValueRef p_value, char_t& r_char)
 {
-    MCAutoStringRef t_string;
-    if (!ConvertToString(p_value, &t_string) || MCStringGetLength(*t_string) > 1)
+    OXTAutoStringRef t_string;
+    if (!ConvertToString(p_value, &t_string) || OXTStringGetLength(*t_string) > 1)
         return false;
     
-    r_char = MCStringGetNativeCharAtIndex(*t_string, 0);
+    r_char = OXTStringGetNativeCharAtIndex(*t_string, 0);
     return true;
 }
 
-bool MCExecContext::ConvertToLegacyColor(MCValueRef p_value, MCColor& r_color)
+bool OXTExecContext::ConvertToLegacyColor(OXTValueRef p_value, OXTColor& r_color)
 {
-    MCAutoStringRef t_string;
-	return ConvertToString(p_value, &t_string) && MCColorParse(*t_string, r_color, nil);
+    OXTAutoStringRef t_string;
+	return ConvertToString(p_value, &t_string) && OXTColorParse(*t_string, r_color, nil);
 }
 
-bool MCExecContext::ConvertToBool(MCValueRef p_value, bool& r_bool)
+bool OXTExecContext::ConvertToBool(OXTValueRef p_value, bool& r_bool)
 {
-    if ((MCBooleanRef)p_value == kMCTrue)
+    if ((OXTBooleanRef)p_value == kOXTTrue)
     {
         r_bool = true;
         return true;
     }
 
-    MCAutoBooleanRef t_boolean;
+    OXTAutoBooleanRef t_boolean;
     if (ConvertToBoolean(p_value, &t_boolean))
     {
-        r_bool = *t_boolean == kMCTrue;
+        r_bool = *t_boolean == kOXTTrue;
         return true;
     }
 
     return false;
 }
 
-bool MCExecContext::ConvertToLegacyPoint(MCValueRef p_value, MCPoint& r_point)
+bool OXTExecContext::ConvertToLegacyPoint(OXTValueRef p_value, OXTPoint& r_point)
 {
-    MCAutoStringRef t_string;
-	return ConvertToString(p_value, &t_string) && MCU_stoi2x2(*t_string, r_point . x, r_point . y);
+    OXTAutoStringRef t_string;
+	return ConvertToString(p_value, &t_string) && OXTU_stoi2x2(*t_string, r_point . x, r_point . y);
 }
 
-bool MCExecContext::ConvertToLegacyRectangle(MCValueRef p_value, MCRectangle& r_rect)
+bool OXTExecContext::ConvertToLegacyRectangle(OXTValueRef p_value, OXTRectangle& r_rect)
 {
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
 	int16_t t_left, t_top, t_right, t_bottom;
 	if (ConvertToString(p_value, &t_string) &&
-		MCU_stoi2x4(*t_string, t_left, t_top, t_right, t_bottom))
+		OXTU_stoi2x4(*t_string, t_left, t_top, t_right, t_bottom))
 	{
 		r_rect . x = t_left;
 		r_rect . y = t_top;
         // AL-2014-05-13: [[ Bug 12288 ]] Ensure width and height don't underflow.
-		r_rect . width = MCU_max(1, t_right - t_left);
-		r_rect . height = MCU_max(1, t_bottom - t_top);
+		r_rect . width = OXTU_max(1, t_right - t_left);
+		r_rect . height = OXTU_max(1, t_bottom - t_top);
     
 		return true;
 	}
@@ -604,48 +604,48 @@ bool MCExecContext::ConvertToLegacyRectangle(MCValueRef p_value, MCRectangle& r_
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCExecContext::FormatReal(real64_t p_real, MCStringRef& r_value)
+bool OXTExecContext::FormatReal(real64_t p_real, OXTStringRef& r_value)
 {
-	// OXT-Beyond: HyperCard's INF and NAN (MCExecFormatHyperTalkNumber)
-	if (!MCS_isfinite(p_real) && IsHyperTalkCompatible())
-		return MCExecFormatHyperTalkNumber(p_real, r_value);
-	return MCU_r8tos(p_real, GetNumberFormatWidth(), GetNumberFormatTrailing(), GetNumberFormatForce(), r_value);
+	// OXT-Beyond: HyperCard's INF and NAN (OXTExecFormatHyperTalkNumber)
+	if (!OXTS_isfinite(p_real) && IsHyperTalkCompatible())
+		return OXTExecFormatHyperTalkNumber(p_real, r_value);
+	return OXTU_r8tos(p_real, GetNumberFormatWidth(), GetNumberFormatTrailing(), GetNumberFormatForce(), r_value);
 }
 
-bool MCExecContext::FormatInteger(integer_t p_integer, MCStringRef& r_value)
+bool OXTExecContext::FormatInteger(integer_t p_integer, OXTStringRef& r_value)
 {
-	return MCStringFormat(r_value, "%d", p_integer);
+	return OXTStringFormat(r_value, "%d", p_integer);
 }
 
-bool MCExecContext::FormatUnsignedInteger(uinteger_t p_integer, MCStringRef& r_value)
+bool OXTExecContext::FormatUnsignedInteger(uinteger_t p_integer, OXTStringRef& r_value)
 {
-	return MCStringFormat(r_value, "%u", p_integer);
+	return OXTStringFormat(r_value, "%u", p_integer);
 }
 
-bool MCExecContext::FormatLegacyColor(MCColor p_color, MCStringRef& r_value)
+bool OXTExecContext::FormatLegacyColor(OXTColor p_color, OXTStringRef& r_value)
 {
-    return MCU_format_color(p_color, r_value);
+    return OXTU_format_color(p_color, r_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCExecContext::TryToConvertToUnsignedInteger(MCValueRef p_value, bool& r_converted, uinteger_t &r_integer)
+bool OXTExecContext::TryToConvertToUnsignedInteger(OXTValueRef p_value, bool& r_converted, uinteger_t &r_integer)
 {
     r_converted = ConvertToUnsignedInteger(p_value, r_integer);
 	return true;
 }
 
-bool MCExecContext::TryToConvertToReal(MCValueRef p_value, bool& r_converted, real64_t& r_real)
+bool OXTExecContext::TryToConvertToReal(OXTValueRef p_value, bool& r_converted, real64_t& r_real)
 {
     r_converted = ConvertToReal(p_value, r_real);
 	return true;
 }
 
-bool MCExecContext::TryToConvertToLegacyColor(MCValueRef p_value, bool& r_converted, MCColor& r_color)
+bool OXTExecContext::TryToConvertToLegacyColor(OXTValueRef p_value, bool& r_converted, OXTColor& r_color)
 {
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
     if (ConvertToString(p_value, &t_string) &&
-		MCColorParse(*t_string, r_color, nil))
+		OXTColorParse(*t_string, r_color, nil))
 	{
 		r_converted = true;
 		return true;
@@ -656,11 +656,11 @@ bool MCExecContext::TryToConvertToLegacyColor(MCValueRef p_value, bool& r_conver
 	return true;
 }
 
-bool MCExecContext::TryToConvertToLegacyPoint(MCValueRef p_value, bool& r_converted, MCPoint& r_point)
+bool OXTExecContext::TryToConvertToLegacyPoint(OXTValueRef p_value, bool& r_converted, OXTPoint& r_point)
 {
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
     if (ConvertToString(p_value, &t_string) &&
-		MCU_stoi2x2(*t_string, r_point . x, r_point . y))
+		OXTU_stoi2x2(*t_string, r_point . x, r_point . y))
 	{
 		r_converted = true;
 		return true;
@@ -671,12 +671,12 @@ bool MCExecContext::TryToConvertToLegacyPoint(MCValueRef p_value, bool& r_conver
 	return true;
 }
 
-bool MCExecContext::TryToConvertToLegacyRectangle(MCValueRef p_value, bool& r_converted, MCRectangle& r_rect)
+bool OXTExecContext::TryToConvertToLegacyRectangle(OXTValueRef p_value, bool& r_converted, OXTRectangle& r_rect)
 {
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 	int16_t t_left, t_top, t_right, t_bottom;
     if (ConvertToString(p_value, &t_string) &&
-		MCU_stoi2x4(*t_string, t_left, t_top, t_right, t_bottom))
+		OXTU_stoi2x4(*t_string, t_left, t_top, t_right, t_bottom))
 	{
 		r_rect . x = t_left;
 		r_rect . y = t_top;
@@ -695,201 +695,201 @@ bool MCExecContext::TryToConvertToLegacyRectangle(MCValueRef p_value, bool& r_co
 
 ///////////////////////////////////////////////////////////////////////////////
 
-bool MCExecContext::CopyElementAsBoolean(MCArrayRef p_array, MCNameRef p_key, bool p_case_sensitive, MCBooleanRef &r_boolean)
+bool OXTExecContext::CopyElementAsBoolean(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, OXTBooleanRef &r_boolean)
 {
-	MCValueRef t_val = nil;
-	if (!MCArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
+	OXTValueRef t_val = nil;
+	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
 		return false;
 	return (ConvertToBoolean(t_val, r_boolean));
 }
 
-bool MCExecContext::CopyElementAsString(MCArrayRef p_array, MCNameRef p_key, bool p_case_sensitive, MCStringRef &r_string)
+bool OXTExecContext::CopyElementAsString(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, OXTStringRef &r_string)
 {
-	MCValueRef t_val = nil;
-	if (!MCArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
+	OXTValueRef t_val = nil;
+	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
 		return false;
 	return (ConvertToString(t_val, r_string));
 }
 
-bool MCExecContext::CopyElementAsNumber(MCArrayRef p_array, MCNameRef p_key, bool p_case_sensitive, MCNumberRef &r_number)
+bool OXTExecContext::CopyElementAsNumber(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, OXTNumberRef &r_number)
 {
-	MCValueRef t_val = nil;
-	if (!MCArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
+	OXTValueRef t_val = nil;
+	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
 		return false;
 	return (ConvertToNumber(t_val, r_number));
 }
 
-bool MCExecContext::CopyElementAsInteger(MCArrayRef p_array, MCNameRef p_key, bool p_case_sensitive, integer_t &r_integer)
+bool OXTExecContext::CopyElementAsInteger(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, integer_t &r_integer)
 {
-	MCValueRef t_val = nil;
-	if (!MCArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
+	OXTValueRef t_val = nil;
+	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
 		return false;
 	return (ConvertToInteger(t_val, r_integer));
 }
 
-bool MCExecContext::CopyElementAsUnsignedInteger(MCArrayRef p_array, MCNameRef p_key, bool p_case_sensitive, uinteger_t &r_integer)
+bool OXTExecContext::CopyElementAsUnsignedInteger(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, uinteger_t &r_integer)
 {
-	MCValueRef t_val = nil;
-	if (!MCArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
+	OXTValueRef t_val = nil;
+	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
 		return false;
 	return (ConvertToUnsignedInteger(t_val, r_integer));
 }
 
-bool MCExecContext::CopyElementAsReal(MCArrayRef p_array, MCNameRef p_key, bool p_case_sensitive, real64_t &r_real)
+bool OXTExecContext::CopyElementAsReal(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, real64_t &r_real)
 {
-	MCValueRef t_val = nil;
-	if (!MCArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
+	OXTValueRef t_val = nil;
+	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
 		return false;
 	return (ConvertToReal(t_val, r_real));
 }
 
-bool MCExecContext::CopyElementAsArray(MCArrayRef p_array, MCNameRef p_key, bool p_case_sensitive, MCArrayRef &r_array)
+bool OXTExecContext::CopyElementAsArray(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, OXTArrayRef &r_array)
 {
-	MCValueRef t_val = nil;
-	if (!MCArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
+	OXTValueRef t_val = nil;
+	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
 		return false;
 	return (ConvertToArray(t_val, r_array));
 }
 
-bool MCExecContext::CopyElementAsStringArray(MCArrayRef p_array, MCNameRef p_key, bool p_case_sensitive, MCArrayRef &r_string_array)
+bool OXTExecContext::CopyElementAsStringArray(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, OXTArrayRef &r_string_array)
 {
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 	if (!CopyElementAsString(p_array, p_key, p_case_sensitive, &t_string))
 		return false;
 	
-	MCAutoArrayRef t_string_array;
-	if (!MCStringSplit(*t_string, MCSTR("\n"), nil, kMCStringOptionCompareExact, &t_string_array))
+	OXTAutoArrayRef t_string_array;
+	if (!OXTStringSplit(*t_string, OXTSTR("\n"), nil, kOXTStringOptionCompareExact, &t_string_array))
 		return false;
 		
-	r_string_array = MCValueRetain(*t_string_array);
+	r_string_array = OXTValueRetain(*t_string_array);
 	return true;
 }
 
-bool MCExecContext::CopyElementAsFilepath(MCArrayRef p_array, MCNameRef p_key, bool p_case_sensitive, MCStringRef &r_path)
+bool OXTExecContext::CopyElementAsFilepath(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, OXTStringRef &r_path)
 {
-	MCAutoStringRef t_string, t_path;
+	OXTAutoStringRef t_string, t_path;
 	if (!CopyElementAsString(p_array, p_key, p_case_sensitive, &t_string))
 		return false;
 	
-	if (!MCS_resolvepath(*t_string, &t_path))
+	if (!OXTS_resolvepath(*t_string, &t_path))
 		return false;
 	
-	r_path = MCValueRetain(*t_path);
+	r_path = OXTValueRetain(*t_path);
 	return true;
 }
 
-bool MCExecContext::CopyElementAsFilepathArray(MCArrayRef p_array, MCNameRef p_key, bool p_case_sensitive, MCArrayRef &r_path_array)
+bool OXTExecContext::CopyElementAsFilepathArray(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, OXTArrayRef &r_path_array)
 {
-	MCAutoArrayRef t_array;
+	OXTAutoArrayRef t_array;
 	if (!CopyElementAsStringArray(p_array, p_key, p_case_sensitive, &t_array))
 		return false;
 	
-	MCAutoArrayRef t_path_array;
-	if (!MCArrayCreateMutable(&t_path_array))
+	OXTAutoArrayRef t_path_array;
+	if (!OXTArrayCreateMutable(&t_path_array))
 		return false;
 	
-	for (uindex_t i = 0; i < MCArrayGetCount(*t_array); i++)
+	for (uindex_t i = 0; i < OXTArrayGetCount(*t_array); i++)
 	{
-		MCValueRef t_val;
-        if (!MCArrayFetchValueAtIndex(*t_array, i + 1, t_val))
+		OXTValueRef t_val;
+        if (!OXTArrayFetchValueAtIndex(*t_array, i + 1, t_val))
 			return false;
 		
-		MCAutoStringRef t_path;
-		if (!MCS_resolvepath((MCStringRef)t_val, &t_path))
+		OXTAutoStringRef t_path;
+		if (!OXTS_resolvepath((OXTStringRef)t_val, &t_path))
 			return false;
 		
-        if (!MCArrayStoreValueAtIndex(*t_path_array, i + 1, *t_path))
+        if (!OXTArrayStoreValueAtIndex(*t_path_array, i + 1, *t_path))
 			return false;
 	}
 	
-	r_path_array = MCValueRetain(*t_path_array);
+	r_path_array = OXTValueRetain(*t_path_array);
 	return true;
 }
 
 
-bool MCExecContext::CopyElementAsEnum(MCArrayRef p_array, MCNameRef p_key, bool p_case_sensitive, MCExecEnumTypeInfo *p_enum_type_info, intenum_t &r_intenum)
+bool OXTExecContext::CopyElementAsEnum(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, OXTExecEnumTypeInfo *p_enum_type_info, intenum_t &r_intenum)
 {
-	MCValueRef t_val = nil;
-	if (!MCArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
+	OXTValueRef t_val = nil;
+	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
 		return false;
 		
-	MCExecValue t_value;
-	t_value . valueref_value = MCValueRetain(t_val);
-	t_value . type = kMCExecValueTypeValueRef;
+	OXTExecValue t_value;
+	t_value . valueref_value = OXTValueRetain(t_val);
+	t_value . type = kOXTExecValueTypeValueRef;
 	
-	MCExecParseEnum(*this, p_enum_type_info, t_value, r_intenum);
+	OXTExecParseEnum(*this, p_enum_type_info, t_value, r_intenum);
 	return true;
 }
 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCExecContext::CopyOptElementAsBoolean(MCArrayRef p_array, MCNameRef p_name, bool p_case_sensitive, MCBooleanRef &r_boolean)
+bool OXTExecContext::CopyOptElementAsBoolean(OXTArrayRef p_array, OXTNameRef p_name, bool p_case_sensitive, OXTBooleanRef &r_boolean)
 {
-	MCValueRef t_val;
-	if (!MCArrayFetchValue(p_array, p_case_sensitive, p_name, t_val))
+	OXTValueRef t_val;
+	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_name, t_val))
 	{
-		r_boolean = MCValueRetain(kMCFalse);
+		r_boolean = OXTValueRetain(kOXTFalse);
 		return true;
 	}
 	
 	return CopyElementAsBoolean(p_array, p_name, p_case_sensitive, r_boolean);
 }
 
-bool MCExecContext::CopyOptElementAsString(MCArrayRef p_array, MCNameRef p_name, bool p_case_sensitive, MCStringRef &r_string)
+bool OXTExecContext::CopyOptElementAsString(OXTArrayRef p_array, OXTNameRef p_name, bool p_case_sensitive, OXTStringRef &r_string)
 {
-	MCValueRef t_val;
-	if (!MCArrayFetchValue(p_array, p_case_sensitive, p_name, t_val))
+	OXTValueRef t_val;
+	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_name, t_val))
 	{
-		r_string = MCValueRetain(kMCEmptyString);
+		r_string = OXTValueRetain(kOXTEmptyString);
 		return true;
 	}
 	
 	return CopyElementAsString(p_array, p_name, p_case_sensitive, r_string);
 }
 
-bool MCExecContext::CopyOptElementAsStringArray(MCArrayRef p_array, MCNameRef p_name, bool p_case_sensitive, MCArrayRef &r_string_array)
+bool OXTExecContext::CopyOptElementAsStringArray(OXTArrayRef p_array, OXTNameRef p_name, bool p_case_sensitive, OXTArrayRef &r_string_array)
 {
-	MCValueRef t_val;
-	if (!MCArrayFetchValue(p_array, p_case_sensitive, p_name, t_val))
+	OXTValueRef t_val;
+	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_name, t_val))
 	{
-		r_string_array = MCValueRetain(kMCEmptyArray);
+		r_string_array = OXTValueRetain(kOXTEmptyArray);
 		return true;
 	}
 	
 	return CopyElementAsStringArray(p_array, p_name, p_case_sensitive, r_string_array);
 }
 
-bool MCExecContext::CopyOptElementAsFilepath(MCArrayRef p_array, MCNameRef p_name, bool p_case_sensitive, MCStringRef &r_path)
+bool OXTExecContext::CopyOptElementAsFilepath(OXTArrayRef p_array, OXTNameRef p_name, bool p_case_sensitive, OXTStringRef &r_path)
 {
-	MCValueRef t_val;
-	if (!MCArrayFetchValue(p_array, p_case_sensitive, p_name, t_val))
+	OXTValueRef t_val;
+	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_name, t_val))
 	{
-		r_path = MCValueRetain(kMCEmptyString);
+		r_path = OXTValueRetain(kOXTEmptyString);
 		return true;
 	}
 	
 	return CopyElementAsFilepath(p_array, p_name, p_case_sensitive, r_path);
 }
 
-bool MCExecContext::CopyOptElementAsFilepathArray(MCArrayRef p_array, MCNameRef p_name, bool p_case_sensitive, MCArrayRef &r_path_array)
+bool OXTExecContext::CopyOptElementAsFilepathArray(OXTArrayRef p_array, OXTNameRef p_name, bool p_case_sensitive, OXTArrayRef &r_path_array)
 {
-	MCValueRef t_val;
-	if (!MCArrayFetchValue(p_array, p_case_sensitive, p_name, t_val))
+	OXTValueRef t_val;
+	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_name, t_val))
 	{
-		r_path_array = MCValueRetain(kMCEmptyArray);
+		r_path_array = OXTValueRetain(kOXTEmptyArray);
 		return true;
 	}
 	
 	return CopyElementAsFilepathArray(p_array, p_name, p_case_sensitive, r_path_array); 
 }
 
-bool MCExecContext::CopyOptElementAsArray(MCArrayRef p_array, MCNameRef p_key, bool p_case_sensitive, MCArrayRef &r_array)
+bool OXTExecContext::CopyOptElementAsArray(OXTArrayRef p_array, OXTNameRef p_key, bool p_case_sensitive, OXTArrayRef &r_array)
 {
-	MCValueRef t_val = nil;
-	if (!MCArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
+	OXTValueRef t_val = nil;
+	if (!OXTArrayFetchValue(p_array, p_case_sensitive, p_key, t_val))
     {
-        r_array = MCValueRetain(kMCEmptyArray);
+        r_array = OXTValueRetain(kOXTEmptyArray);
         return true;
     }
 	return (ConvertToArray(t_val, r_array));
@@ -897,17 +897,17 @@ bool MCExecContext::CopyOptElementAsArray(MCArrayRef p_array, MCNameRef p_key, b
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool FormatUnsignedInteger(uinteger_t p_integer, MCStringRef& r_output)
+bool FormatUnsignedInteger(uinteger_t p_integer, OXTStringRef& r_output)
 {
-	return MCStringFormat(r_output, "%d", p_integer);
+	return OXTStringFormat(r_output, "%d", p_integer);
 }
 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCExecContext::EvaluateExpression(MCExpression *p_expr, Exec_errors p_error, MCExecValue& r_result)
+bool OXTExecContext::EvaluateExpression(OXTExpression *p_expr, Exec_errors p_error, OXTExecValue& r_result)
 {
-	MCAssert(p_expr != nil);
+	OXTAssert(p_expr != nil);
 	
 	p_expr -> eval_ctxt(*this, r_result);
 	
@@ -920,13 +920,13 @@ bool MCExecContext::EvaluateExpression(MCExpression *p_expr, Exec_errors p_error
 }
 
 // Does what p_try does, and once more for as long as it fails and a debugger
-// goes on from there step by step (MCB_retry): it may have put right what was
+// goes on from there step by step (OXTB_retry): it may have put right what was
 // wrong. What fails in the end is thrown, with p_error.
 template <typename T>
-static bool TryUntilItWorks(MCExecContext& ctxt, uint2 line, uint2 pos, Exec_errors p_error, T p_try)
+static bool TryUntilItWorks(OXTExecContext& ctxt, uint2 line, uint2 pos, Exec_errors p_error, T p_try)
 {
     while (!p_try())
-        if (!MCB_retry(ctxt, line, pos, p_error))
+        if (!OXTB_retry(ctxt, line, pos, p_error))
         {
             ctxt . LegacyThrow(p_error);
             return false;
@@ -935,9 +935,9 @@ static bool TryUntilItWorks(MCExecContext& ctxt, uint2 line, uint2 pos, Exec_err
     return true;
 }
 
-bool MCExecContext::TryToEvaluateExpression(MCExpression *p_expr, uint2 line, uint2 pos, Exec_errors p_error, MCValueRef& r_result)
+bool OXTExecContext::TryToEvaluateExpression(OXTExpression *p_expr, uint2 line, uint2 pos, Exec_errors p_error, OXTValueRef& r_result)
 {
-    MCAssert(p_expr != nil);
+    OXTAssert(p_expr != nil);
 
     return TryUntilItWorks(*this, line, pos, p_error, [&]()
     {
@@ -946,35 +946,35 @@ bool MCExecContext::TryToEvaluateExpression(MCExpression *p_expr, uint2 line, ui
     });
 }
 
-bool MCExecContext::TryToEvaluateExpressionAsDouble(MCExpression *p_expr, uint2 line, uint2 pos, Exec_errors p_error, double& r_result)
+bool OXTExecContext::TryToEvaluateExpressionAsDouble(OXTExpression *p_expr, uint2 line, uint2 pos, Exec_errors p_error, double& r_result)
 {
-    MCAssert(p_expr != nil);
+    OXTAssert(p_expr != nil);
 
     return TryUntilItWorks(*this, line, pos, p_error, [&]()
     {
-        MCExecValue t_value;
+        OXTExecValue t_value;
         p_expr -> eval_ctxt(*this, t_value);
         // SN-2014-12-22: [[ Bug 14277 ]] Check whether the evaluation went well before doing any conversion
         if (HasError())
             return false;
 
-        if (t_value . type == kMCExecValueTypeInt)
+        if (t_value . type == kOXTExecValueTypeInt)
             r_result = t_value . int_value;
-        else if (t_value . type == kMCExecValueTypeUInt)
+        else if (t_value . type == kOXTExecValueTypeUInt)
             r_result = t_value . uint_value;
-        else if (t_value . type == kMCExecValueTypeFloat)
+        else if (t_value . type == kOXTExecValueTypeFloat)
             r_result = t_value . float_value;
-        else if (t_value . type == kMCExecValueTypeDouble)
+        else if (t_value . type == kOXTExecValueTypeDouble)
             r_result = t_value . double_value;
         else
-            MCExecTypeConvertAndReleaseAlways(*this, t_value . type, &t_value, kMCExecValueTypeDouble, &r_result);
+            OXTExecTypeConvertAndReleaseAlways(*this, t_value . type, &t_value, kOXTExecValueTypeDouble, &r_result);
         return !HasError();
     });
 }
 
-bool MCExecContext::TryToEvaluateParameter(MCParameter *p_param, uint2 line, uint2 pos, Exec_errors p_error, MCExecValue& r_result)
+bool OXTExecContext::TryToEvaluateParameter(OXTParameter *p_param, uint2 line, uint2 pos, Exec_errors p_error, OXTExecValue& r_result)
 {
-    MCAssert(p_param != nil);
+    OXTAssert(p_param != nil);
 
     return TryUntilItWorks(*this, line, pos, p_error, [&]()
     {
@@ -982,9 +982,9 @@ bool MCExecContext::TryToEvaluateParameter(MCParameter *p_param, uint2 line, uin
     });
 }
 
-bool MCExecContext::TryToEvaluateExpressionAsNonStrictBool(MCExpression * p_expr, uint2 line, uint2 pos, Exec_errors p_error, bool& r_value)
+bool OXTExecContext::TryToEvaluateExpressionAsNonStrictBool(OXTExpression * p_expr, uint2 line, uint2 pos, Exec_errors p_error, bool& r_value)
 {
-    MCAssert(p_expr != nil);
+    OXTAssert(p_expr != nil);
 
     // As TryUntilItWorks does it, but written out. The condition of an if is on
     // the stack while the handlers run that it calls, and in 32-bit engines
@@ -992,12 +992,12 @@ bool MCExecContext::TryToEvaluateExpressionAsNonStrictBool(MCExpression * p_expr
     for (;;)
     {
         bool t_worked;
-        MC_PART_OF_CALLS
+        OXT_PART_OF_CALLS
         t_worked = EvalExprAsNonStrictBool(p_expr, p_error, r_value);
         if (t_worked)
             return true;
 
-        if (!MCB_retry(*this, line, pos, p_error))
+        if (!OXTB_retry(*this, line, pos, p_error))
         {
             LegacyThrow(p_error);
             return false;
@@ -1005,7 +1005,7 @@ bool MCExecContext::TryToEvaluateExpressionAsNonStrictBool(MCExpression * p_expr
     }
 }
 
-bool MCExecContext::TryToSetVariable(MCVarref *p_var, uint2 line, uint2 pos, Exec_errors p_error, MCExecValue p_value)
+bool OXTExecContext::TryToSetVariable(OXTVarref *p_var, uint2 line, uint2 pos, Exec_errors p_error, OXTExecValue p_value)
 {
     return TryUntilItWorks(*this, line, pos, p_error, [&]()
     {
@@ -1016,9 +1016,9 @@ bool MCExecContext::TryToSetVariable(MCVarref *p_var, uint2 line, uint2 pos, Exe
 //////////
 
 template <typename T>
-static bool EvalExprAs(MCExecContext* self, MCExpression *p_expr, Exec_errors p_error, T& r_value)
+static bool EvalExprAs(OXTExecContext* self, OXTExpression *p_expr, Exec_errors p_error, T& r_value)
 {
-	MCAssert(p_expr != nil);
+	OXTAssert(p_expr != nil);
 	
 	p_expr -> eval(*self, r_value);
 	
@@ -1031,23 +1031,23 @@ static bool EvalExprAs(MCExecContext* self, MCExpression *p_expr, Exec_errors p_
 }
 
 template <typename T>
-static bool EvalExprAsStrictNumber(MCExecContext* self, MCExpression *p_expr, Exec_errors p_error, MCExecValueType p_type, T& r_value)
+static bool EvalExprAsStrictNumber(OXTExecContext* self, OXTExpression *p_expr, Exec_errors p_error, OXTExecValueType p_type, T& r_value)
 {
-	MCAssert(p_expr != nil);
+	OXTAssert(p_expr != nil);
 	
-    MCExecValue t_value;
+    OXTExecValue t_value;
 	
 	p_expr -> eval_ctxt(*self, t_value);
     
-    if (t_value . type == kMCExecValueTypeNone
-        || (MCExecTypeIsValueRef(t_value . type) && MCValueIsEmpty(t_value . valueref_value)))
+    if (t_value . type == kOXTExecValueTypeNone
+        || (OXTExecTypeIsValueRef(t_value . type) && OXTValueIsEmpty(t_value . valueref_value)))
     {
         self -> LegacyThrow(p_error);
         return false;
     }
     
     if (!self -> HasError())
-        MCExecTypeConvertAndReleaseAlways(*self, t_value . type, &t_value, p_type, &r_value);
+        OXTExecTypeConvertAndReleaseAlways(*self, t_value . type, &t_value, p_type, &r_value);
 	
 	if (!self -> HasError())
 		return true;
@@ -1057,21 +1057,21 @@ static bool EvalExprAsStrictNumber(MCExecContext* self, MCExpression *p_expr, Ex
 	return false;
 }
 
-bool MCExecContext::EvalExprAsStrictUInt(MCExpression *p_expr, Exec_errors p_error, uinteger_t& r_value) { return EvalExprAsStrictNumber(this, p_expr, p_error, kMCExecValueTypeUInt, r_value); }
+bool OXTExecContext::EvalExprAsStrictUInt(OXTExpression *p_expr, Exec_errors p_error, uinteger_t& r_value) { return EvalExprAsStrictNumber(this, p_expr, p_error, kOXTExecValueTypeUInt, r_value); }
 
-bool MCExecContext::EvalExprAsStrictInt(MCExpression *p_expr, Exec_errors p_error, integer_t& r_value) { return EvalExprAsStrictNumber(this, p_expr, p_error, kMCExecValueTypeInt, r_value); }
+bool OXTExecContext::EvalExprAsStrictInt(OXTExpression *p_expr, Exec_errors p_error, integer_t& r_value) { return EvalExprAsStrictNumber(this, p_expr, p_error, kOXTExecValueTypeInt, r_value); }
 
 template <typename T>
-static bool EvalExprAsNumber(MCExecContext* self, MCExpression *p_expr, Exec_errors p_error, MCExecValueType p_type, T& r_value)
+static bool EvalExprAsNumber(OXTExecContext* self, OXTExpression *p_expr, Exec_errors p_error, OXTExecValueType p_type, T& r_value)
 {
-	MCAssert(p_expr != nil);
+	OXTAssert(p_expr != nil);
 	
-    MCExecValue t_value;
+    OXTExecValue t_value;
     
 	p_expr -> eval_ctxt(*self, t_value);
     
     if (!self -> HasError())
-        MCExecTypeConvertAndReleaseAlways(*self, t_value . type, &t_value, p_type, &r_value);
+        OXTExecTypeConvertAndReleaseAlways(*self, t_value . type, &t_value, p_type, &r_value);
 	
 	if (!self -> HasError())
 		return true;
@@ -1081,47 +1081,47 @@ static bool EvalExprAsNumber(MCExecContext* self, MCExpression *p_expr, Exec_err
 	return false;
 }
 
-bool MCExecContext::EvalExprAsValueRef(MCExpression *p_expr, Exec_errors p_error, MCValueRef& r_value)     { return EvalExprAs(this, p_expr, p_error, r_value); }
-bool MCExecContext::EvalExprAsBooleanRef(MCExpression *p_expr, Exec_errors p_error, MCBooleanRef& r_value) { return EvalExprAs(this, p_expr, p_error, r_value); }
-bool MCExecContext::EvalExprAsStringRef(MCExpression *p_expr, Exec_errors p_error, MCStringRef& r_value)   { return EvalExprAs(this, p_expr, p_error, r_value); }
-bool MCExecContext::EvalExprAsNameRef(MCExpression *p_expr, Exec_errors p_error, MCNameRef& r_value)       { return EvalExprAs(this, p_expr, p_error, r_value); }
-bool MCExecContext::EvalExprAsDataRef(MCExpression *p_expr, Exec_errors p_error, MCDataRef& r_value)       { return EvalExprAs(this, p_expr, p_error, r_value); }
-bool MCExecContext::EvalExprAsArrayRef(MCExpression *p_expr, Exec_errors p_error, MCArrayRef& r_value)     { return EvalExprAs(this, p_expr, p_error, r_value); }
-bool MCExecContext::EvalExprAsNumberRef(MCExpression *p_expr, Exec_errors p_error, MCNumberRef& r_value)   { return EvalExprAs(this, p_expr, p_error, r_value); }
-bool MCExecContext::EvalExprAsBool(MCExpression *p_expr, Exec_errors p_error, bool& r_value)               { return EvalExprAs(this, p_expr, p_error, r_value); }
-bool MCExecContext::EvalExprAsChar(MCExpression *p_expr, Exec_errors p_error, char_t& r_value)             { return EvalExprAs(this, p_expr, p_error, r_value); }
-bool MCExecContext::EvalExprAsPoint(MCExpression *p_expr, Exec_errors p_error, MCPoint& r_value)           { return EvalExprAs(this, p_expr, p_error, r_value); }
-bool MCExecContext::EvalExprAsColor(MCExpression *p_expr, Exec_errors p_error, MCColor& r_value)           { return EvalExprAs(this, p_expr, p_error, r_value); }
-bool MCExecContext::EvalExprAsRectangle(MCExpression *p_expr, Exec_errors p_error, MCRectangle& r_value)   { return EvalExprAs(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalExprAsValueRef(OXTExpression *p_expr, Exec_errors p_error, OXTValueRef& r_value)     { return EvalExprAs(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalExprAsBooleanRef(OXTExpression *p_expr, Exec_errors p_error, OXTBooleanRef& r_value) { return EvalExprAs(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalExprAsStringRef(OXTExpression *p_expr, Exec_errors p_error, OXTStringRef& r_value)   { return EvalExprAs(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalExprAsNameRef(OXTExpression *p_expr, Exec_errors p_error, OXTNameRef& r_value)       { return EvalExprAs(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalExprAsDataRef(OXTExpression *p_expr, Exec_errors p_error, OXTDataRef& r_value)       { return EvalExprAs(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalExprAsArrayRef(OXTExpression *p_expr, Exec_errors p_error, OXTArrayRef& r_value)     { return EvalExprAs(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalExprAsNumberRef(OXTExpression *p_expr, Exec_errors p_error, OXTNumberRef& r_value)   { return EvalExprAs(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalExprAsBool(OXTExpression *p_expr, Exec_errors p_error, bool& r_value)               { return EvalExprAs(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalExprAsChar(OXTExpression *p_expr, Exec_errors p_error, char_t& r_value)             { return EvalExprAs(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalExprAsPoint(OXTExpression *p_expr, Exec_errors p_error, OXTPoint& r_value)           { return EvalExprAs(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalExprAsColor(OXTExpression *p_expr, Exec_errors p_error, OXTColor& r_value)           { return EvalExprAs(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalExprAsRectangle(OXTExpression *p_expr, Exec_errors p_error, OXTRectangle& r_value)   { return EvalExprAs(this, p_expr, p_error, r_value); }
 
 
 template <typename T>
-static bool EvalOptionalExprAs(MCExecContext* self, MCExpression *p_expr, T p_default, Exec_errors p_error, T& r_value)
+static bool EvalOptionalExprAs(OXTExecContext* self, OXTExpression *p_expr, T p_default, Exec_errors p_error, T& r_value)
 {
 	if (p_expr == nil)
 	{
-		r_value = MCExecValueTraits<T>::retain(p_default);
+		r_value = OXTExecValueTraits<T>::retain(p_default);
 		return true;
 	}
 
     return EvalExprAs(self, p_expr, p_error, r_value);
 }
 
-bool MCExecContext::EvalOptionalExprAsValueRef(MCExpression *p_expr, MCValueRef p_default, Exec_errors p_error, MCValueRef& r_value)       { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsBooleanRef(MCExpression *p_expr, MCBooleanRef p_default, Exec_errors p_error, MCBooleanRef& r_value) { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsStringRef(MCExpression *p_expr, MCStringRef p_default, Exec_errors p_error, MCStringRef& r_value)    { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsNameRef(MCExpression *p_expr, MCNameRef p_default, Exec_errors p_error, MCNameRef& r_value)          { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsDataRef(MCExpression *p_expr, MCDataRef p_default, Exec_errors p_error, MCDataRef& r_value)          { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsArrayRef(MCExpression *p_expr, MCArrayRef p_default, Exec_errors p_error, MCArrayRef& r_value)       { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsNumberRef(MCExpression *p_expr, MCNumberRef p_default, Exec_errors p_error, MCNumberRef& r_value)    { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsUInt(MCExpression *p_expr, uinteger_t p_default, Exec_errors p_error, uinteger_t& r_value)           { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsInt(MCExpression *p_expr, integer_t p_default, Exec_errors p_error, integer_t& r_value)              { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsBool(MCExpression *p_expr, bool p_default, Exec_errors p_error, bool& r_value)                       { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsDouble(MCExpression *p_expr, double p_default, Exec_errors p_error, double& r_value)                 { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsChar(MCExpression *p_expr, char_t p_default, Exec_errors p_error, char_t& r_value)                   { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsValueRef(OXTExpression *p_expr, OXTValueRef p_default, Exec_errors p_error, OXTValueRef& r_value)       { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsBooleanRef(OXTExpression *p_expr, OXTBooleanRef p_default, Exec_errors p_error, OXTBooleanRef& r_value) { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsStringRef(OXTExpression *p_expr, OXTStringRef p_default, Exec_errors p_error, OXTStringRef& r_value)    { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsNameRef(OXTExpression *p_expr, OXTNameRef p_default, Exec_errors p_error, OXTNameRef& r_value)          { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsDataRef(OXTExpression *p_expr, OXTDataRef p_default, Exec_errors p_error, OXTDataRef& r_value)          { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsArrayRef(OXTExpression *p_expr, OXTArrayRef p_default, Exec_errors p_error, OXTArrayRef& r_value)       { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsNumberRef(OXTExpression *p_expr, OXTNumberRef p_default, Exec_errors p_error, OXTNumberRef& r_value)    { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsUInt(OXTExpression *p_expr, uinteger_t p_default, Exec_errors p_error, uinteger_t& r_value)           { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsInt(OXTExpression *p_expr, integer_t p_default, Exec_errors p_error, integer_t& r_value)              { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsBool(OXTExpression *p_expr, bool p_default, Exec_errors p_error, bool& r_value)                       { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsDouble(OXTExpression *p_expr, double p_default, Exec_errors p_error, double& r_value)                 { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsChar(OXTExpression *p_expr, char_t p_default, Exec_errors p_error, char_t& r_value)                   { return EvalOptionalExprAs(this, p_expr, p_default, p_error, r_value); }
 
 template <typename T>
-static bool EvalOptionalExprAsPtr(MCExecContext* self, MCExpression *p_expr, T* p_default, Exec_errors p_error, T*& r_value)
+static bool EvalOptionalExprAsPtr(OXTExecContext* self, OXTExpression *p_expr, T* p_default, Exec_errors p_error, T*& r_value)
 {
 	if (p_expr == nil)
 	{
@@ -1130,18 +1130,18 @@ static bool EvalOptionalExprAsPtr(MCExecContext* self, MCExpression *p_expr, T* 
 	}
 
 	// Makes sure the return parameter isn't a nil pointer
-    MCAssert(r_value != nil);
+    OXTAssert(r_value != nil);
 
     return EvalExprAs(self, p_expr, p_error, *r_value);
 }
 
-bool MCExecContext::EvalOptionalExprAsPoint(MCExpression *p_expr, MCPoint *p_default, Exec_errors p_error, MCPoint*& r_value)              { return EvalOptionalExprAsPtr(this, p_expr, p_default, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsColor(MCExpression *p_expr, MCColor *p_default, Exec_errors p_error, MCColor*& r_value)              { return EvalOptionalExprAsPtr(this, p_expr, p_default, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsRectangle(MCExpression *p_expr, MCRectangle* p_default, Exec_errors p_error, MCRectangle*& r_value)  { return EvalOptionalExprAsPtr(this, p_expr, p_default, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsPoint(OXTExpression *p_expr, OXTPoint *p_default, Exec_errors p_error, OXTPoint*& r_value)              { return EvalOptionalExprAsPtr(this, p_expr, p_default, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsColor(OXTExpression *p_expr, OXTColor *p_default, Exec_errors p_error, OXTColor*& r_value)              { return EvalOptionalExprAsPtr(this, p_expr, p_default, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsRectangle(OXTExpression *p_expr, OXTRectangle* p_default, Exec_errors p_error, OXTRectangle*& r_value)  { return EvalOptionalExprAsPtr(this, p_expr, p_default, p_error, r_value); }
 
 
 template <typename T>
-static bool EvalOptionalExprAsNullable(MCExecContext* self, MCExpression *p_expr, Exec_errors p_error, T& r_value)
+static bool EvalOptionalExprAsNullable(OXTExecContext* self, OXTExpression *p_expr, Exec_errors p_error, T& r_value)
 {
     if (p_expr == nil)
     {
@@ -1152,15 +1152,15 @@ static bool EvalOptionalExprAsNullable(MCExecContext* self, MCExpression *p_expr
     return EvalExprAs(self, p_expr, p_error, r_value);
 }
 
-bool MCExecContext::EvalOptionalExprAsNullableStringRef(MCExpression *p_expr, Exec_errors p_error, MCStringRef &r_value) { return EvalOptionalExprAsNullable(this, p_expr, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsNullableDataRef(MCExpression *p_expr, Exec_errors p_error, MCDataRef &r_value)     { return EvalOptionalExprAsNullable(this, p_expr, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsNullableNameRef(MCExpression *p_expr, Exec_errors p_error, MCNameRef &r_value)     { return EvalOptionalExprAsNullable(this, p_expr, p_error, r_value); }
-bool MCExecContext::EvalOptionalExprAsNullableArrayRef(MCExpression *p_expr, Exec_errors p_error, MCArrayRef &r_value)   { return EvalOptionalExprAsNullable(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsNullableStringRef(OXTExpression *p_expr, Exec_errors p_error, OXTStringRef &r_value) { return EvalOptionalExprAsNullable(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsNullableDataRef(OXTExpression *p_expr, Exec_errors p_error, OXTDataRef &r_value)     { return EvalOptionalExprAsNullable(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsNullableNameRef(OXTExpression *p_expr, Exec_errors p_error, OXTNameRef &r_value)     { return EvalOptionalExprAsNullable(this, p_expr, p_error, r_value); }
+bool OXTExecContext::EvalOptionalExprAsNullableArrayRef(OXTExpression *p_expr, Exec_errors p_error, OXTArrayRef &r_value)   { return EvalOptionalExprAsNullable(this, p_expr, p_error, r_value); }
 
 
-void MCExecContext::TryToEvalExprAsArrayRef(MCExpression *p_expr, Exec_errors p_error, MCArrayRef& r_value)
+void OXTExecContext::TryToEvalExprAsArrayRef(OXTExpression *p_expr, Exec_errors p_error, OXTArrayRef& r_value)
 {
-	MCAssert(p_expr != nil);
+	OXTAssert(p_expr != nil);
 	
 	p_expr -> eval(*this, r_value);
 	
@@ -1168,53 +1168,53 @@ void MCExecContext::TryToEvalExprAsArrayRef(MCExpression *p_expr, Exec_errors p_
 		return;
 	
 	IgnoreLastError();
-	r_value = MCValueRetain(kMCEmptyArray);
+	r_value = OXTValueRetain(kOXTEmptyArray);
 }
 
-bool MCExecContext::EvalExprAsUInt(MCExpression *p_expr, Exec_errors p_error, uinteger_t& r_value) { return EvalExprAsNumber(this, p_expr, p_error, kMCExecValueTypeUInt, r_value); }
-bool MCExecContext::EvalExprAsInt(MCExpression *p_expr, Exec_errors p_error, integer_t& r_value) { return EvalExprAsNumber(this, p_expr, p_error, kMCExecValueTypeInt, r_value); }
-bool MCExecContext::EvalExprAsDouble(MCExpression *p_expr, Exec_errors p_error, double& r_value) { return EvalExprAsNumber(this, p_expr, p_error, kMCExecValueTypeDouble, r_value); }
+bool OXTExecContext::EvalExprAsUInt(OXTExpression *p_expr, Exec_errors p_error, uinteger_t& r_value) { return EvalExprAsNumber(this, p_expr, p_error, kOXTExecValueTypeUInt, r_value); }
+bool OXTExecContext::EvalExprAsInt(OXTExpression *p_expr, Exec_errors p_error, integer_t& r_value) { return EvalExprAsNumber(this, p_expr, p_error, kOXTExecValueTypeInt, r_value); }
+bool OXTExecContext::EvalExprAsDouble(OXTExpression *p_expr, Exec_errors p_error, double& r_value) { return EvalExprAsNumber(this, p_expr, p_error, kOXTExecValueTypeDouble, r_value); }
 
-bool MCExecContext::EvalExprAsNonStrictBool(MCExpression *p_expr, Exec_errors p_error, bool& r_value)
+bool OXTExecContext::EvalExprAsNonStrictBool(OXTExpression *p_expr, Exec_errors p_error, bool& r_value)
 {
-    MCAssert(p_expr != nil);
+    OXTAssert(p_expr != nil);
 
-    // OXT-Beyond: the compile step's fast paths (variable.h, MCfastpaths).
+    // OXT-Beyond: the compile step's fast paths (variable.h, OXTfastpaths).
     //   The code below asks for the expression as text, which is
-    //   eval_ctxt and then MCExecTypeConvertAndReleaseAlways (eval_typed),
+    //   eval_ctxt and then OXTExecTypeConvertAndReleaseAlways (eval_typed),
     //   and compares the text with "true". This does the same two steps,
     //   but for a value that is true or false already: a comparison's, or
     //   a variable's that holds true or false. As text such a value is
-    //   "true" or "false" exactly (MCExecTypeConvertToValueRefAndReleaseAlways
-    //   makes kMCTrue or kMCFalse of a bool, and ConvertToString makes
-    //   kMCTrueString or kMCFalseString of those), so it is its own answer,
+    //   "true" or "false" exactly (OXTExecTypeConvertToValueRefAndReleaseAlways
+    //   makes kOXTTrue or kOXTFalse of a bool, and ConvertToString makes
+    //   kOXTTrueString or kOXTFalseString of those), so it is its own answer,
     //   and it is not made into text only to be compared.
-    if (MCfastpaths)
+    if (OXTfastpaths)
     {
-        MCExecValue t_exec_value;
+        OXTExecValue t_exec_value;
         p_expr -> eval_ctxt(*this, t_exec_value);
         if (!HasError())
         {
-            if (t_exec_value . type == kMCExecValueTypeBool)
+            if (t_exec_value . type == kOXTExecValueTypeBool)
             {
                 r_value = t_exec_value . bool_value;
                 return true;
             }
 
-            if (MCExecTypeIsValueRef(t_exec_value . type) &&
-                (t_exec_value . valueref_value == kMCTrue ||
-                 t_exec_value . valueref_value == kMCFalse))
+            if (OXTExecTypeIsValueRef(t_exec_value . type) &&
+                (t_exec_value . valueref_value == kOXTTrue ||
+                 t_exec_value . valueref_value == kOXTFalse))
             {
-                r_value = t_exec_value . valueref_value == kMCTrue;
-                MCValueRelease(t_exec_value . valueref_value);
+                r_value = t_exec_value . valueref_value == kOXTTrue;
+                OXTValueRelease(t_exec_value . valueref_value);
                 return true;
             }
 
-            MCAutoStringRef t_string;
-            MCExecTypeConvertAndReleaseAlways(*this, t_exec_value . type, &t_exec_value, kMCExecValueTypeStringRef, &(&t_string));
+            OXTAutoStringRef t_string;
+            OXTExecTypeConvertAndReleaseAlways(*this, t_exec_value . type, &t_exec_value, kOXTExecValueTypeStringRef, &(&t_string));
             if (!HasError())
             {
-                r_value = MCStringIsEqualTo(*t_string, kMCTrueString, kMCStringOptionCompareCaseless);
+                r_value = OXTStringIsEqualTo(*t_string, kOXTTrueString, kOXTStringOptionCompareCaseless);
                 return true;
             }
         }
@@ -1223,12 +1223,12 @@ bool MCExecContext::EvalExprAsNonStrictBool(MCExpression *p_expr, Exec_errors p_
         return false;
     }
 
-	MCAutoStringRef t_value;
+	OXTAutoStringRef t_value;
     p_expr -> eval(*this, &t_value);
 
     if (!HasError())
 	{
-		r_value = MCStringIsEqualTo(*t_value, kMCTrueString, kMCStringOptionCompareCaseless);
+		r_value = OXTStringIsEqualTo(*t_value, kOXTTrueString, kOXTStringOptionCompareCaseless);
 		return true;
 	}
 	
@@ -1238,7 +1238,7 @@ bool MCExecContext::EvalExprAsNonStrictBool(MCExpression *p_expr, Exec_errors p_
 }
 
 // AL-2014-04-01: [[ Bug 12071 ]] Need to be able to fail to eval color without throwing an error.
-void MCExecContext::TryToEvalOptionalExprAsColor(MCExpression *p_expr, MCColor *p_default, Exec_errors p_error, MCColor *&r_value)
+void OXTExecContext::TryToEvalOptionalExprAsColor(OXTExpression *p_expr, OXTColor *p_default, Exec_errors p_error, OXTColor *&r_value)
 {
 	if (p_expr == nil)
 	{
@@ -1247,7 +1247,7 @@ void MCExecContext::TryToEvalOptionalExprAsColor(MCExpression *p_expr, MCColor *
     }
     
     // Makes sure the return parameter isn't a nil pointer
-    MCAssert(r_value != nil);
+    OXTAssert(r_value != nil);
     
     if (EvalExprAs(this, p_expr, p_error, *r_value))
         return;
@@ -1257,19 +1257,19 @@ void MCExecContext::TryToEvalOptionalExprAsColor(MCExpression *p_expr, MCColor *
 }
 
 
-bool MCExecContext::EvalExprAsMutableStringRef(MCExpression *p_expr, Exec_errors p_error, MCStringRef& r_mutable_string)
+bool OXTExecContext::EvalExprAsMutableStringRef(OXTExpression *p_expr, Exec_errors p_error, OXTStringRef& r_mutable_string)
 {
-    MCAutoStringRef t_string;
+    OXTAutoStringRef t_string;
     if (!EvalExprAs(this, p_expr, p_error, &t_string))
         return false;
     
-    return MCStringMutableCopy(*t_string, r_mutable_string);
+    return OXTStringMutableCopy(*t_string, r_mutable_string);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 template<bool (&check)(uint2, uint2)>
-static bool EnsureIsAllowed(MCExecContext* self)
+static bool EnsureIsAllowed(OXTExecContext* self)
 {
 	if (check(0, 0))
 		return true;
@@ -1279,55 +1279,55 @@ static bool EnsureIsAllowed(MCExecContext* self)
 	return false;
 }
 
-bool MCExecContext::EnsurePrintingIsAllowed(void)      { return EnsureIsAllowed<MCSecureModeCheckPrinter>(this); }
-bool MCExecContext::EnsureDiskAccessIsAllowed(void)    { return EnsureIsAllowed<MCSecureModeCheckDisk>(this); }
-bool MCExecContext::EnsureProcessIsAllowed(void)       { return EnsureIsAllowed<MCSecureModeCheckProcess>(this); }
-bool MCExecContext::EnsureNetworkAccessIsAllowed(void) { return EnsureIsAllowed<MCSecureModeCheckNetwork>(this); }
-bool MCExecContext::EnsurePrivacyIsAllowed(void)       { return EnsureIsAllowed<MCSecureModeCheckPrivacy>(this); }
+bool OXTExecContext::EnsurePrintingIsAllowed(void)      { return EnsureIsAllowed<OXTSecureModeCheckPrinter>(this); }
+bool OXTExecContext::EnsureDiskAccessIsAllowed(void)    { return EnsureIsAllowed<OXTSecureModeCheckDisk>(this); }
+bool OXTExecContext::EnsureProcessIsAllowed(void)       { return EnsureIsAllowed<OXTSecureModeCheckProcess>(this); }
+bool OXTExecContext::EnsureNetworkAccessIsAllowed(void) { return EnsureIsAllowed<OXTSecureModeCheckNetwork>(this); }
+bool OXTExecContext::EnsurePrivacyIsAllowed(void)       { return EnsureIsAllowed<OXTSecureModeCheckPrivacy>(this); }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // MW-2013-11-08: [[ RefactorIt ]] Returns the it var for the current context.
-// OXT-Beyond: nil if it is of no script (MCMessageCaller)
-MCVarref* MCExecContext::GetIt() const
+// OXT-Beyond: nil if it is of no script (OXTMessageCaller)
+OXTVarref* OXTExecContext::GetIt() const
 {
     // If we have a handler, then get it from there.
     if (m_curhandler != nil)
         return m_curhandler -> getit();
 
     // If we are here it means we must be in global scope, executing in a
-    // MCServerScript object.
+    // OXTServerScript object.
     if (m_hlist != nil)
-        return MCScriptObjectGetIt(m_object . object);
+        return OXTScriptObjectGetIt(m_object . object);
     return nil;
 }
 
-void MCExecContext::SetItToValue(MCValueRef p_value)
+void OXTExecContext::SetItToValue(OXTValueRef p_value)
 {
-    MCVarref *t_it = GetIt();
+    OXTVarref *t_it = GetIt();
     if (t_it != nil)
         t_it -> set(*this, p_value);
 }
 
-void MCExecContext::GiveValueToIt(/* take */ MCExecValue& p_value)
+void OXTExecContext::GiveValueToIt(/* take */ OXTExecValue& p_value)
 {
-    MCVarref *t_it = GetIt();
+    OXTVarref *t_it = GetIt();
     if (t_it != nil)
         t_it -> give_value(*this, p_value);
     else
-        MCExecTypeRelease(p_value);
+        OXTExecTypeRelease(p_value);
 }
 
-void MCExecContext::SetItToEmpty(void)
+void OXTExecContext::SetItToEmpty(void)
 {
-	SetItToValue(kMCEmptyString);
+	SetItToValue(kOXTEmptyString);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // MW-2011-06-22: [[ SERVER ]] Provides augmented functionality for finding
 //   variables if there is no handler (i.e. global server scope).
-Parse_stat MCExecContext::FindVar(MCNameRef p_name, MCVarref **r_var)
+Parse_stat OXTExecContext::FindVar(OXTNameRef p_name, OXTVarref **r_var)
 {
     Parse_stat t_stat;
     t_stat = PS_ERROR;
@@ -1345,54 +1345,54 @@ Parse_stat MCExecContext::FindVar(MCNameRef p_name, MCVarref **r_var)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCExecContext::LegacyThrow(Exec_errors p_error, MCValueRef p_hint)
+void OXTExecContext::LegacyThrow(Exec_errors p_error, OXTValueRef p_hint)
 {
-	MCeerror -> add(p_error, m_line, m_pos, p_hint);
+	OXTeerror -> add(p_error, m_line, m_pos, p_hint);
 	m_stat = ES_ERROR;
 }
 
-void MCExecContext::LegacyThrow(Exec_errors p_error, uint32_t p_hint)
+void OXTExecContext::LegacyThrow(Exec_errors p_error, uint32_t p_hint)
 {
-	MCeerror -> add(p_error, m_line, m_pos, p_hint);
+	OXTeerror -> add(p_error, m_line, m_pos, p_hint);
 	m_stat = ES_ERROR;
 }
 
-bool MCExecContext::EnsureObjectsAreThere(const std::vector<MCObjectHandle>& p_objects, Exec_errors p_error)
+bool OXTExecContext::EnsureObjectsAreThere(const std::vector<OXTObjectHandle>& p_objects, Exec_errors p_error)
 {
-	for (const MCObjectHandle& t_object : p_objects)
+	for (const OXTObjectHandle& t_object : p_objects)
 		if (!EnsureObjectIsThere(t_object, p_error))
 			return false;
 
 	return true;
 }
 
-void MCExecContext::UserThrow(MCStringRef p_error)
+void OXTExecContext::UserThrow(OXTStringRef p_error)
 {
-	MCeerror -> copystringref(p_error, True);
+	OXTeerror -> copystringref(p_error, True);
 	// (Which no script sees: it is for who tells the user, uncaughterror.h)
-	MCeerror -> seterrorloc(m_line, m_pos);
+	OXTeerror -> seterrorloc(m_line, m_pos);
 	m_stat = ES_ERROR;
 }
 
-MCObjectHandle MCExecContext::GetHandleOfCaller(void) const
+OXTObjectHandle OXTExecContext::GetHandleOfCaller(void) const
 {
-	const MCExecContext *t_caller = MCScriptCaller::Get();
+	const OXTExecContext *t_caller = OXTScriptCaller::Get();
 	if (t_caller == nil)
 		t_caller = this;
-	return MCScriptObjectGetHandle(t_caller->GetObject());
+	return OXTScriptObjectGetHandle(t_caller->GetObject());
 }
 
-Exec_stat MCExecContext::Catch(uint2 p_line, uint2 p_pos)
+Exec_stat OXTExecContext::Catch(uint2 p_line, uint2 p_pos)
 {
 	return ES_ERROR;
 }
 
-// SN-2015-06-03: [[ Bug 11277 ]] Refactor MCExecPoint update
-void MCExecContext::deletestatements(MCStatement* p_statements)
+// SN-2015-06-03: [[ Bug 11277 ]] Refactor OXTExecPoint update
+void OXTExecContext::deletestatements(OXTStatement* p_statements)
 {
     while (p_statements != NULL)
     {
-        MCStatement *tsptr = p_statements;
+        OXTStatement *tsptr = p_statements;
         p_statements = p_statements->getnext();
         delete tsptr;
     }
@@ -1400,7 +1400,7 @@ void MCExecContext::deletestatements(MCStatement* p_statements)
 
 // OXT-Beyond: the expression of a "value", whole; false if it does not
 // parse (and r_exp what was parsed of it, for the caller to delete)
-static bool MCExecContextParseWholeExpression(MCScriptPoint &sp, MCExpression *&r_exp)
+static bool OXTExecContextParseWholeExpression(OXTScriptPoint &sp, OXTExpression *&r_exp)
 {
     Symbol_type type;
     r_exp = NULL;
@@ -1410,43 +1410,43 @@ static bool MCExecContextParseWholeExpression(MCScriptPoint &sp, MCExpression *&
 // An expression that parses without the syntax from HyperXTalk parses as
 // it did; only one that does not is read again with it, and one that parses
 // neither way is read as before once more, to fail as it did
-// (MCNewSyntaxRetry)
-static bool MCExecContextParseExpression(MCScriptPoint &sp, MCExpression *&r_exp)
+// (OXTNewSyntaxRetry)
+static bool OXTExecContextParseExpression(OXTScriptPoint &sp, OXTExpression *&r_exp)
 {
-    MCNewSyntaxRetry t_retry(sp);
-    bool t_parsed = MCExecContextParseWholeExpression(sp, r_exp);
+    OXTNewSyntaxRetry t_retry(sp);
+    bool t_parsed = OXTExecContextParseWholeExpression(sp, r_exp);
     if (!t_retry . Failed(t_parsed ? PS_NORMAL : PS_ERROR))
         return true;
     if (!t_retry . Again())
         return t_parsed;
 
     delete r_exp;
-    if (!t_retry . Failed(MCExecContextParseWholeExpression(sp, r_exp) ? PS_NORMAL : PS_ERROR))
+    if (!t_retry . Failed(OXTExecContextParseWholeExpression(sp, r_exp) ? PS_NORMAL : PS_ERROR))
         return true;
 
     delete r_exp;
     t_retry . Undo();
-    return MCExecContextParseWholeExpression(sp, r_exp);
+    return OXTExecContextParseWholeExpression(sp, r_exp);
 }
 
 // The same, for the functions that go on to evaluate the expression. It holds
-// two script points while it parses (MCNewSyntaxRetry), and what is evaluated
+// two script points while it parses (OXTNewSyntaxRetry), and what is evaluated
 // may call a handler that evaluates another
-static MC_NOT_DURING_CALLS bool MCExecContextReadExpression(MCScriptPoint &sp, MCExpression *&r_exp)
+static OXT_NOT_DURING_CALLS bool OXTExecContextReadExpression(OXTScriptPoint &sp, OXTExpression *&r_exp)
 {
-    return MCExecContextParseExpression(sp, r_exp);
+    return OXTExecContextParseExpression(sp, r_exp);
 }
 
-void MCExecContext::eval(MCExecContext &ctxt, MCStringRef p_expression, MCValueRef &r_value, bool p_text)
+void OXTExecContext::eval(OXTExecContext &ctxt, OXTStringRef p_expression, OXTValueRef &r_value, bool p_text)
 {
-    MCScriptPoint sp(ctxt, p_expression);
+    OXTScriptPoint sp(ctxt, p_expression);
     sp.setliteralarrays(!p_text);
     // SN-2015-06-03: [[ Bug 11277 ]] When we are out of handler, then it simply
     //  sets the ScriptPoint handler to NULL (same as post-constructor state).
     sp.sethandler(ctxt . GetHandler());
-    MCExpression *exp = NULL;
+    OXTExpression *exp = NULL;
 
-    if (MCExecContextReadExpression(sp, exp))
+    if (OXTExecContextReadExpression(sp, exp))
         ctxt . EvalExprAsValueRef(exp, EE_HANDLER_BADEXP, r_value);
     else
         ctxt . Throw();
@@ -1454,16 +1454,16 @@ void MCExecContext::eval(MCExecContext &ctxt, MCStringRef p_expression, MCValueR
     delete exp;
 }
 
-void MCExecContext::eval_ctxt(MCExecContext &ctxt, MCStringRef p_expression, MCExecValue& r_value, bool p_text)
+void OXTExecContext::eval_ctxt(OXTExecContext &ctxt, OXTStringRef p_expression, OXTExecValue& r_value, bool p_text)
 {
-    MCScriptPoint sp(ctxt, p_expression);
+    OXTScriptPoint sp(ctxt, p_expression);
     sp.setliteralarrays(!p_text);
     // SN-2015-06-03: [[ Bug 11277 ]] When we are out of handler, then it simply
     //  sets the ScriptPoint handler to NULL (same as post-constructor state).
     sp.sethandler(ctxt . GetHandler());
-    MCExpression *exp = NULL;
+    OXTExpression *exp = NULL;
 
-    if (MCExecContextReadExpression(sp, exp))
+    if (OXTExecContextReadExpression(sp, exp))
         ctxt . EvaluateExpression(exp, EE_HANDLER_BADEXP, r_value);
     else
         ctxt . Throw();
@@ -1473,10 +1473,10 @@ void MCExecContext::eval_ctxt(MCExecContext &ctxt, MCStringRef p_expression, MCE
 
 // OXT-Beyond: the statements of a "do" script, parsed as doscript runs
 // them: ES_PASS when they all parse, ES_ERROR when one does not
-static Exec_stat MCExecContextParseDo(MCScriptPoint &sp, MCStringRef p_script, uinteger_t p_line, uinteger_t p_pos, MCStatement *&statements, uint4 &count)
+static Exec_stat OXTExecContextParseDo(OXTScriptPoint &sp, OXTStringRef p_script, uinteger_t p_line, uinteger_t p_pos, OXTStatement *&statements, uint4 &count)
 {
-    MCStatement *curstatement = NULL;
-    MCStatement *newstatement = NULL;
+    OXTStatement *curstatement = NULL;
+    OXTStatement *newstatement = NULL;
     Symbol_type type;
     const LT *te;
     Exec_stat stat = ES_NORMAL;
@@ -1489,20 +1489,20 @@ static Exec_stat MCExecContextParseDo(MCScriptPoint &sp, MCStringRef p_script, u
         case PS_NORMAL:
             if (type == ST_ID)
                 if (sp.lookup(SP_COMMAND, te) != PS_NORMAL)
-                    newstatement = new (nothrow) MCComref(sp.gettoken_nameref());
+                    newstatement = new (nothrow) OXTComref(sp.gettoken_nameref());
                 else
                 {
                     if (te->type != TT_STATEMENT)
                     {
-                        MCeerror->add(EE_DO_NOTCOMMAND, p_line, p_pos, sp.gettoken_stringref());
+                        OXTeerror->add(EE_DO_NOTCOMMAND, p_line, p_pos, sp.gettoken_stringref());
                         stat = ES_ERROR;
                     }
                     else
-                        newstatement = MCN_new_statement(te->which);
+                        newstatement = OXTN_new_statement(te->which);
                 }
             else
             {
-                MCeerror->add(EE_DO_NOCOMMAND, p_line, p_pos, sp.gettoken_stringref());
+                OXTeerror->add(EE_DO_NOCOMMAND, p_line, p_pos, sp.gettoken_stringref());
                 stat = ES_ERROR;
             }
             if (stat == ES_NORMAL)
@@ -1516,7 +1516,7 @@ static Exec_stat MCExecContextParseDo(MCScriptPoint &sp, MCStringRef p_script, u
                 }
                 if (curstatement->parse(sp) != PS_NORMAL)
                 {
-                    MCeerror->add(EE_DO_BADCOMMAND, p_line, p_pos, p_script);
+                    OXTeerror->add(EE_DO_BADCOMMAND, p_line, p_pos, p_script);
                     stat = ES_ERROR;
                 }
                 count += curstatement->linecount();
@@ -1525,7 +1525,7 @@ static Exec_stat MCExecContextParseDo(MCScriptPoint &sp, MCStringRef p_script, u
         case PS_EOL:
             if (sp.skip_eol() != PS_NORMAL)
             {
-                MCeerror->add(EE_DO_BADLINE, p_line, p_pos, p_script);
+                OXTeerror->add(EE_DO_BADLINE, p_line, p_pos, p_script);
                 stat = ES_ERROR;
             }
             break;
@@ -1542,38 +1542,38 @@ static Exec_stat MCExecContextParseDo(MCScriptPoint &sp, MCStringRef p_script, u
 // The statements of a "do" script: one that parses without the syntax from
 // HyperXTalk parses as it did; only one that does not is read again with it,
 // and one that parses neither way is read as before once more, to fail as it
-// did (MCNewSyntaxRetry). For doscript, which goes on to run them
-static MC_NOT_DURING_CALLS Exec_stat MCExecContextReadDo(MCExecContext &ctxt, MCScriptPoint &sp, MCStringRef p_script, uinteger_t p_line, uinteger_t p_pos, MCStatement *&r_statements, uint4 &r_count)
+// did (OXTNewSyntaxRetry). For doscript, which goes on to run them
+static OXT_NOT_DURING_CALLS Exec_stat OXTExecContextReadDo(OXTExecContext &ctxt, OXTScriptPoint &sp, OXTStringRef p_script, uinteger_t p_line, uinteger_t p_pos, OXTStatement *&r_statements, uint4 &r_count)
 {
-    MCNewSyntaxRetry t_retry(sp);
-    Exec_stat stat = MCExecContextParseDo(sp, p_script, p_line, p_pos, r_statements, r_count);
+    OXTNewSyntaxRetry t_retry(sp);
+    Exec_stat stat = OXTExecContextParseDo(sp, p_script, p_line, p_pos, r_statements, r_count);
     if (t_retry . Failed(stat == ES_ERROR ? PS_ERROR : PS_NORMAL) && t_retry . Again())
     {
         ctxt . deletestatements(r_statements);
-        stat = MCExecContextParseDo(sp, p_script, p_line, p_pos, r_statements, r_count);
+        stat = OXTExecContextParseDo(sp, p_script, p_line, p_pos, r_statements, r_count);
         if (t_retry . Failed(stat == ES_ERROR ? PS_ERROR : PS_NORMAL))
         {
             ctxt . deletestatements(r_statements);
             t_retry . Undo();
-            stat = MCExecContextParseDo(sp, p_script, p_line, p_pos, r_statements, r_count);
+            stat = OXTExecContextParseDo(sp, p_script, p_line, p_pos, r_statements, r_count);
         }
     }
     return stat;
 }
 
-void MCExecContext::doscript(MCExecContext &ctxt, MCStringRef p_script, uinteger_t p_line, uinteger_t p_pos, bool p_text)
+void OXTExecContext::doscript(OXTExecContext &ctxt, OXTStringRef p_script, uinteger_t p_line, uinteger_t p_pos, bool p_text)
 {
-    MCScriptPoint sp(ctxt, p_script);
+    OXTScriptPoint sp(ctxt, p_script);
     sp.setliteralarrays(!p_text);
-    MCStatement *statements = NULL;
+    OXTStatement *statements = NULL;
     Exec_stat stat;
-    bool oldexplicit = MCEngineScriptSettings() . explicit_variables;
-    MCEngineChangeExplicitVariables(false);
+    bool oldexplicit = OXTEngineScriptSettings() . explicit_variables;
+    OXTEngineChangeExplicitVariables(false);
     uint4 count = 0;
     sp.setline(p_line - 1);
 
-    stat = MCExecContextReadDo(ctxt, sp, p_script, p_line, p_pos, statements, count);
-    MCEngineChangeExplicitVariables(oldexplicit);
+    stat = OXTExecContextReadDo(ctxt, sp, p_script, p_line, p_pos, statements, count);
+    OXTEngineChangeExplicitVariables(oldexplicit);
 
     if (stat == ES_ERROR)
     {
@@ -1582,7 +1582,7 @@ void MCExecContext::doscript(MCExecContext &ctxt, MCStringRef p_script, uinteger
         return;
     }
 
-    MCExecContext ctxt2(ctxt);
+    OXTExecContext ctxt2(ctxt);
     while (statements != NULL)
     {
         statements->exec_ctxt(ctxt2);
@@ -1590,11 +1590,11 @@ void MCExecContext::doscript(MCExecContext &ctxt, MCStringRef p_script, uinteger
         if (stat == ES_ERROR)
         {
             deletestatements(statements);
-            MCeerror->add(EE_DO_BADEXEC, p_line, p_pos, p_script);
+            OXTeerror->add(EE_DO_BADEXEC, p_line, p_pos, p_script);
             ctxt.Throw();
             return;
         }
-        if (MCExitToTop::IsAsked() || stat != ES_NORMAL)
+        if (OXTExitToTop::IsAsked() || stat != ES_NORMAL)
         {
             deletestatements(statements);
             if (stat == ES_ERROR)
@@ -1603,14 +1603,14 @@ void MCExecContext::doscript(MCExecContext &ctxt, MCStringRef p_script, uinteger
         }
         else
         {
-            MCStatement *tsptr = statements;
+            OXTStatement *tsptr = statements;
             statements = statements->getnext();
             delete tsptr;
         }
     }
-    if (MCScriptsAreStoppedByUser())
+    if (OXTScriptsAreStoppedByUser())
     {
-        MCeerror->add(EE_DO_ABORT, p_line, p_pos);
+        OXTeerror->add(EE_DO_ABORT, p_line, p_pos);
         ctxt.Throw();
         return;
     }
@@ -1619,65 +1619,65 @@ void MCExecContext::doscript(MCExecContext &ctxt, MCStringRef p_script, uinteger
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCExecTypeConvertToValueRefAndReleaseAlways(MCExecContext& ctxt, MCExecValueType p_from_type, void *p_from_value, MCValueRef& r_value)
+void OXTExecTypeConvertToValueRefAndReleaseAlways(OXTExecContext& ctxt, OXTExecValueType p_from_type, void *p_from_value, OXTValueRef& r_value)
 {
 	switch(p_from_type)
 	{
-		case kMCExecValueTypeValueRef:
-        case kMCExecValueTypeArrayRef:
-        case kMCExecValueTypeDataRef:
-        case kMCExecValueTypeStringRef:
-        case kMCExecValueTypeNameRef:
-        case kMCExecValueTypeBooleanRef:
-        case kMCExecValueTypeNumberRef:
-			r_value = *(MCValueRef *)p_from_value;
+		case kOXTExecValueTypeValueRef:
+        case kOXTExecValueTypeArrayRef:
+        case kOXTExecValueTypeDataRef:
+        case kOXTExecValueTypeStringRef:
+        case kOXTExecValueTypeNameRef:
+        case kOXTExecValueTypeBooleanRef:
+        case kOXTExecValueTypeNumberRef:
+			r_value = *(OXTValueRef *)p_from_value;
 			break;
 			
-        case kMCExecValueTypeUInt:
-			if (!MCNumberCreateWithUnsignedInteger(*(uinteger_t *)p_from_value, (MCNumberRef&)r_value))
+        case kOXTExecValueTypeUInt:
+			if (!OXTNumberCreateWithUnsignedInteger(*(uinteger_t *)p_from_value, (OXTNumberRef&)r_value))
 				ctxt . Throw();
 			break;
 			
-		case kMCExecValueTypeInt:
-			if (!MCNumberCreateWithInteger(*(integer_t *)p_from_value, (MCNumberRef&)r_value))
+		case kOXTExecValueTypeInt:
+			if (!OXTNumberCreateWithInteger(*(integer_t *)p_from_value, (OXTNumberRef&)r_value))
 					ctxt . Throw();
 			break;
             
-        case kMCExecValueTypeDouble:
-			if (!MCNumberCreateWithReal(*(double *)p_from_value, (MCNumberRef&)r_value))
+        case kOXTExecValueTypeDouble:
+			if (!OXTNumberCreateWithReal(*(double *)p_from_value, (OXTNumberRef&)r_value))
 				ctxt . Throw();
 			break;
             
-        case kMCExecValueTypeFloat:
-			if (!MCNumberCreateWithReal(*(float *)p_from_value, (MCNumberRef&)r_value))
+        case kOXTExecValueTypeFloat:
+			if (!OXTNumberCreateWithReal(*(float *)p_from_value, (OXTNumberRef&)r_value))
 				ctxt . Throw();
 			break;
             
-        case kMCExecValueTypeColor:
-            if (!MCU_format_color(*(MCColor *)p_from_value, (MCStringRef &)r_value))
+        case kOXTExecValueTypeColor:
+            if (!OXTU_format_color(*(OXTColor *)p_from_value, (OXTStringRef &)r_value))
                 ctxt . Throw();
 			break;
 			
-        case kMCExecValueTypePoint:
-            if(!MCStringFormat((MCStringRef&)r_value, "%d,%d", ((MCPoint *)p_from_value) -> x, ((MCPoint *)p_from_value) -> y))
+        case kOXTExecValueTypePoint:
+            if(!OXTStringFormat((OXTStringRef&)r_value, "%d,%d", ((OXTPoint *)p_from_value) -> x, ((OXTPoint *)p_from_value) -> y))
                 ctxt . Throw();
             break;
             
-        case kMCExecValueTypeRectangle:
-            if(!MCStringFormat((MCStringRef&)r_value, "%d,%d,%d,%d", ((MCRectangle*)p_from_value) -> x, ((MCRectangle *)p_from_value) -> y, ((MCRectangle*)p_from_value) -> x + ((MCRectangle*)p_from_value) -> width, ((MCRectangle *)p_from_value) -> y + ((MCRectangle *)p_from_value) -> height))
+        case kOXTExecValueTypeRectangle:
+            if(!OXTStringFormat((OXTStringRef&)r_value, "%d,%d,%d,%d", ((OXTRectangle*)p_from_value) -> x, ((OXTRectangle *)p_from_value) -> y, ((OXTRectangle*)p_from_value) -> x + ((OXTRectangle*)p_from_value) -> width, ((OXTRectangle *)p_from_value) -> y + ((OXTRectangle *)p_from_value) -> height))
                 ctxt . Throw();
             break;
         
-        case kMCExecValueTypeBool:
-            r_value = MCValueRetain(*(bool *)p_from_value ? kMCTrue : kMCFalse);
+        case kOXTExecValueTypeBool:
+            r_value = OXTValueRetain(*(bool *)p_from_value ? kOXTTrue : kOXTFalse);
             break;
             
-        case kMCExecValueTypeChar:
-            if (!MCStringCreateWithNativeChars((const char_t *)p_from_value, 1, (MCStringRef&)r_value))
+        case kOXTExecValueTypeChar:
+            if (!OXTStringCreateWithNativeChars((const char_t *)p_from_value, 1, (OXTStringRef&)r_value))
                 ctxt . Throw();
             break;
-        case kMCExecValueTypeNone:
-            r_value = MCValueRetain(kMCNull);
+        case kOXTExecValueTypeNone:
+            r_value = OXTValueRetain(kOXTNull);
             break;
 		default:
 			ctxt . Unimplemented();
@@ -1685,175 +1685,175 @@ void MCExecTypeConvertToValueRefAndReleaseAlways(MCExecContext& ctxt, MCExecValu
 	}
 }
 
-void MCExecTypeConvertFromValueRefAndReleaseAlways(MCExecContext& ctxt, MCValueRef p_from_value, MCExecValueType p_to_type, void *p_to_value)
+void OXTExecTypeConvertFromValueRefAndReleaseAlways(OXTExecContext& ctxt, OXTValueRef p_from_value, OXTExecValueType p_to_type, void *p_to_value)
 {
     bool t_success = true;
 
 	switch(p_to_type)
 	{
-		case kMCExecValueTypeValueRef:
-			*(MCValueRef *)p_to_value = p_from_value;
+		case kOXTExecValueTypeValueRef:
+			*(OXTValueRef *)p_to_value = p_from_value;
 			return;
-		case kMCExecValueTypeArrayRef:
-            t_success = ctxt . ConvertToArray(p_from_value, *(MCArrayRef *)p_to_value);
+		case kOXTExecValueTypeArrayRef:
+            t_success = ctxt . ConvertToArray(p_from_value, *(OXTArrayRef *)p_to_value);
 			break;
-		case kMCExecValueTypeDataRef:
-            t_success = ctxt . ConvertToData(p_from_value, *(MCDataRef *)p_to_value);
+		case kOXTExecValueTypeDataRef:
+            t_success = ctxt . ConvertToData(p_from_value, *(OXTDataRef *)p_to_value);
 			break;
-		case kMCExecValueTypeStringRef:
-            t_success = ctxt . ConvertToString(p_from_value, *(MCStringRef *)p_to_value);
+		case kOXTExecValueTypeStringRef:
+            t_success = ctxt . ConvertToString(p_from_value, *(OXTStringRef *)p_to_value);
 			break;
-		case kMCExecValueTypeNameRef:
-            t_success = ctxt . ConvertToName(p_from_value, *(MCNameRef *)p_to_value);
+		case kOXTExecValueTypeNameRef:
+            t_success = ctxt . ConvertToName(p_from_value, *(OXTNameRef *)p_to_value);
 			break;
-		case kMCExecValueTypeNumberRef:
-            t_success = ctxt . ConvertToNumber(p_from_value, *(MCNumberRef *)p_to_value);
+		case kOXTExecValueTypeNumberRef:
+            t_success = ctxt . ConvertToNumber(p_from_value, *(OXTNumberRef *)p_to_value);
 			break;
-		case kMCExecValueTypeBooleanRef:
-            t_success = ctxt . ConvertToBoolean(p_from_value, *(MCBooleanRef *)p_to_value);
+		case kOXTExecValueTypeBooleanRef:
+            t_success = ctxt . ConvertToBoolean(p_from_value, *(OXTBooleanRef *)p_to_value);
 			break;
-		case kMCExecValueTypeUInt:
+		case kOXTExecValueTypeUInt:
             t_success = ctxt . ConvertToUnsignedInteger(p_from_value, *(uinteger_t *)p_to_value);
 			break;
-		case kMCExecValueTypeInt:
+		case kOXTExecValueTypeInt:
             t_success = ctxt . ConvertToInteger(p_from_value, *(integer_t *)p_to_value);
 			break;
-		case kMCExecValueTypeBool:
+		case kOXTExecValueTypeBool:
             t_success = ctxt . ConvertToBool(p_from_value, *(bool *)p_to_value);
 			break;
-		case kMCExecValueTypeDouble:
+		case kOXTExecValueTypeDouble:
             t_success = ctxt . ConvertToReal(p_from_value, *(double *)p_to_value);
 			break;
-		case kMCExecValueTypePoint:
-            t_success = ctxt . ConvertToLegacyPoint(p_from_value, *(MCPoint *)p_to_value);
+		case kOXTExecValueTypePoint:
+            t_success = ctxt . ConvertToLegacyPoint(p_from_value, *(OXTPoint *)p_to_value);
 			break;
-		case kMCExecValueTypeRectangle:
-            t_success = ctxt . ConvertToLegacyRectangle(p_from_value, *(MCRectangle *)p_to_value);
+		case kOXTExecValueTypeRectangle:
+            t_success = ctxt . ConvertToLegacyRectangle(p_from_value, *(OXTRectangle *)p_to_value);
 			break;
-		case kMCExecValueTypeChar:
+		case kOXTExecValueTypeChar:
             t_success = ctxt . ConvertToChar(p_from_value, *(char_t *)p_to_value);
 			break;
-        case kMCExecValueTypeColor:
-            t_success = ctxt . ConvertToLegacyColor(p_from_value, *(MCColor *)p_to_value);
+        case kOXTExecValueTypeColor:
+            t_success = ctxt . ConvertToLegacyColor(p_from_value, *(OXTColor *)p_to_value);
 			break;
 		default:
 			ctxt . Unimplemented();
 			break;
 	}
 	
-	MCValueRelease(p_from_value);
+	OXTValueRelease(p_from_value);
     if (!t_success)
         ctxt . Throw();
 }
 
-static void MCExecTypeAssign(MCExecContext& ctxt, MCExecValueType p_from_type, void *p_from_value, void *p_to_value)
+static void OXTExecTypeAssign(OXTExecContext& ctxt, OXTExecValueType p_from_type, void *p_from_value, void *p_to_value)
 {
     switch (p_from_type)
     {
-        case kMCExecValueTypeNone:
-            *(MCNullRef *)p_to_value = kMCNull;
+        case kOXTExecValueTypeNone:
+            *(OXTNullRef *)p_to_value = kOXTNull;
             break;
-        case kMCExecValueTypeValueRef:
-            *(MCValueRef *)p_to_value = *(MCValueRef *)p_from_value;
+        case kOXTExecValueTypeValueRef:
+            *(OXTValueRef *)p_to_value = *(OXTValueRef *)p_from_value;
             break;
-        case kMCExecValueTypeBooleanRef:
-            *(MCBooleanRef *)p_to_value = *(MCBooleanRef *)p_from_value;
+        case kOXTExecValueTypeBooleanRef:
+            *(OXTBooleanRef *)p_to_value = *(OXTBooleanRef *)p_from_value;
             break;
-        case kMCExecValueTypeStringRef:
-            *(MCStringRef *)p_to_value = *(MCStringRef *)p_from_value;
+        case kOXTExecValueTypeStringRef:
+            *(OXTStringRef *)p_to_value = *(OXTStringRef *)p_from_value;
             break;
-        case kMCExecValueTypeNameRef:
-            *(MCNameRef *)p_to_value = *(MCNameRef *)p_from_value;
+        case kOXTExecValueTypeNameRef:
+            *(OXTNameRef *)p_to_value = *(OXTNameRef *)p_from_value;
             break;
-        case kMCExecValueTypeDataRef:
-            *(MCDataRef *)p_to_value = *(MCDataRef *)p_from_value;
+        case kOXTExecValueTypeDataRef:
+            *(OXTDataRef *)p_to_value = *(OXTDataRef *)p_from_value;
             break;
-        case kMCExecValueTypeArrayRef:
-            *(MCArrayRef *)p_to_value = *(MCArrayRef *)p_from_value;
+        case kOXTExecValueTypeArrayRef:
+            *(OXTArrayRef *)p_to_value = *(OXTArrayRef *)p_from_value;
             break;
-        case kMCExecValueTypeNumberRef:
-            *(MCNumberRef *)p_to_value = *(MCNumberRef *)p_from_value;
+        case kOXTExecValueTypeNumberRef:
+            *(OXTNumberRef *)p_to_value = *(OXTNumberRef *)p_from_value;
             break;
-        case kMCExecValueTypeUInt:
+        case kOXTExecValueTypeUInt:
             *(uinteger_t *)p_to_value =  *(uinteger_t *)p_from_value;
             break;
-        case kMCExecValueTypeInt:
+        case kOXTExecValueTypeInt:
             *(integer_t *)p_to_value =  *(integer_t *)p_from_value;
             break;
-        case kMCExecValueTypeBool:
+        case kOXTExecValueTypeBool:
             *(bool *)p_to_value =  *(bool *)p_from_value;
             break;
-        case kMCExecValueTypeDouble:
+        case kOXTExecValueTypeDouble:
             *(double *)p_to_value =  *(double *)p_from_value;
             break;
-        case kMCExecValueTypeFloat:
+        case kOXTExecValueTypeFloat:
             *(float *)p_to_value =  *(float *)p_from_value;
             break;
-        case kMCExecValueTypeChar:
+        case kOXTExecValueTypeChar:
             *(char *)p_to_value =  *(char *)p_from_value;
             break;
-        case kMCExecValueTypePoint:
-            *(MCPoint *)p_to_value =  *(MCPoint *)p_from_value;
+        case kOXTExecValueTypePoint:
+            *(OXTPoint *)p_to_value =  *(OXTPoint *)p_from_value;
             break;
-        case kMCExecValueTypeColor:
-            *(MCColor *)p_to_value =  *(MCColor *)p_from_value;
+        case kOXTExecValueTypeColor:
+            *(OXTColor *)p_to_value =  *(OXTColor *)p_from_value;
             break;
-        case kMCExecValueTypeRectangle:
-            *(MCRectangle *)p_to_value =  *(MCRectangle *)p_from_value;
+        case kOXTExecValueTypeRectangle:
+            *(OXTRectangle *)p_to_value =  *(OXTRectangle *)p_from_value;
             break;
     }
 }
 
-void MCExecTypeConvertNumbers(MCExecContext& ctxt, MCExecValueType p_from_type, void *p_from_value, MCExecValueType p_to_type, void *p_to_value)
+void OXTExecTypeConvertNumbers(OXTExecContext& ctxt, OXTExecValueType p_from_type, void *p_from_value, OXTExecValueType p_to_type, void *p_to_value)
 {
-    if (p_from_type == kMCExecValueTypeDouble)
+    if (p_from_type == kOXTExecValueTypeDouble)
     {
         double t_from = *(double*)p_from_value;
         
-        if (p_to_type == kMCExecValueTypeInt)
+        if (p_to_type == kOXTExecValueTypeInt)
             *(integer_t*)p_to_value = (integer_t)(t_from < 0.0 ? t_from - 0.5 : t_from + 0.5);
-        else if (p_to_type == kMCExecValueTypeUInt)
+        else if (p_to_type == kOXTExecValueTypeUInt)
             *(uinteger_t*)p_to_value = (uinteger_t)(t_from < 0.0 ? 0 : t_from + 0.5);
-        else if (p_to_type == kMCExecValueTypeFloat)
+        else if (p_to_type == kOXTExecValueTypeFloat)
             *(float*)p_to_value = (float)t_from;
         else
             ctxt . Throw();
     }
-    else if (p_from_type == kMCExecValueTypeUInt)
+    else if (p_from_type == kOXTExecValueTypeUInt)
     {
         uinteger_t t_from = *(uinteger_t*)p_from_value;
         
-        if (p_to_type == kMCExecValueTypeDouble)
+        if (p_to_type == kOXTExecValueTypeDouble)
             *(double*)p_to_value = (double)t_from;
-        else if (p_to_type == kMCExecValueTypeInt)
+        else if (p_to_type == kOXTExecValueTypeInt)
             *(integer_t*)p_to_value = (integer_t)t_from;
-        else if (p_to_type == kMCExecValueTypeFloat)
+        else if (p_to_type == kOXTExecValueTypeFloat)
             *(float*)p_to_value = (float)t_from;
         else
             ctxt . Throw();
     }
-    else if (p_from_type == kMCExecValueTypeInt)
+    else if (p_from_type == kOXTExecValueTypeInt)
     {
         integer_t t_from = *(integer_t*)p_from_value;
         
-        if (p_to_type == kMCExecValueTypeDouble)
+        if (p_to_type == kOXTExecValueTypeDouble)
             *(double*)p_to_value = (double)t_from;
-        else if (p_to_type == kMCExecValueTypeUInt)
+        else if (p_to_type == kOXTExecValueTypeUInt)
             *(uinteger_t*)p_to_value = (uinteger_t)t_from;
-        else if (p_to_type == kMCExecValueTypeFloat)
+        else if (p_to_type == kOXTExecValueTypeFloat)
             *(float*)p_to_value = (float)t_from;
         else
             ctxt . Throw();
     }
-    else if (p_from_type == kMCExecValueTypeFloat)
+    else if (p_from_type == kOXTExecValueTypeFloat)
     {
         float t_from = *(float*)p_from_value;
         
-        if (p_to_type == kMCExecValueTypeDouble)
+        if (p_to_type == kOXTExecValueTypeDouble)
             *(double*)p_to_value = (double)t_from;
-        else if (p_to_type == kMCExecValueTypeInt)
+        else if (p_to_type == kOXTExecValueTypeInt)
             *(integer_t*)p_to_value = (integer_t)(t_from < 0.0 ? t_from - 0.5 : t_from + 0.5);
-        else if (p_to_type == kMCExecValueTypeUInt)
+        else if (p_to_type == kOXTExecValueTypeUInt)
             *(uinteger_t*)p_to_value = (uinteger_t)(t_from < 0.0 ? 0 : t_from + 0.5);
         else
             ctxt . Throw();
@@ -1862,25 +1862,25 @@ void MCExecTypeConvertNumbers(MCExecContext& ctxt, MCExecValueType p_from_type, 
         ctxt . Throw();
 }
 
-void MCExecTypeConvertStringToNumber(MCExecContext &ctxt, MCStringRef p_from, MCExecValueType p_to_type, void* r_to_value)
+void OXTExecTypeConvertStringToNumber(OXTExecContext &ctxt, OXTStringRef p_from, OXTExecValueType p_to_type, void* r_to_value)
 {
     bool t_success;
     double t_real_value;
-    if (MCStringGetNumericValue(p_from, t_real_value))
+    if (OXTStringGetNumericValue(p_from, t_real_value))
     {
         t_success = true;
         switch (p_to_type)
         {
-        case kMCExecValueTypeDouble:
+        case kOXTExecValueTypeDouble:
             *(double*) r_to_value = t_real_value;
             break;
-        case kMCExecValueTypeInt:
+        case kOXTExecValueTypeInt:
             *(integer_t*) r_to_value = (integer_t)t_real_value;
             break;
-        case kMCExecValueTypeUInt:
+        case kOXTExecValueTypeUInt:
             *(uinteger_t*) r_to_value = (uinteger_t)t_real_value;
             break;
-        case kMCExecValueTypeFloat:
+        case kOXTExecValueTypeFloat:
             *(float*) r_to_value = (float)t_real_value;
             break;
         default:
@@ -1891,46 +1891,46 @@ void MCExecTypeConvertStringToNumber(MCExecContext &ctxt, MCStringRef p_from, MC
     {
         switch (p_to_type)
         {
-        case kMCExecValueTypeInt:
+        case kOXTExecValueTypeInt:
         {
             integer_t t_value;
-            t_success = ctxt . ConvertToInteger((MCValueRef)p_from, t_value);
+            t_success = ctxt . ConvertToInteger((OXTValueRef)p_from, t_value);
             if (t_success)
             {
-                MCStringSetNumericValue(p_from, (double)t_value);
+                OXTStringSetNumericValue(p_from, (double)t_value);
                 *(integer_t*)r_to_value = t_value;
             }
             break;
         }
-        case kMCExecValueTypeUInt:
+        case kOXTExecValueTypeUInt:
         {
             uinteger_t t_value;
-            t_success =  ctxt . ConvertToUnsignedInteger((MCValueRef)p_from, t_value);
+            t_success =  ctxt . ConvertToUnsignedInteger((OXTValueRef)p_from, t_value);
             if (t_success)
             {
-                MCStringSetNumericValue(p_from, (double)t_value);
+                OXTStringSetNumericValue(p_from, (double)t_value);
                 *(uinteger_t*)r_to_value = t_value;
             }
             break;
         }
-        case kMCExecValueTypeFloat:
+        case kOXTExecValueTypeFloat:
         {
             double t_value;
-            t_success = ctxt . ConvertToReal((MCValueRef)p_from, t_value);
+            t_success = ctxt . ConvertToReal((OXTValueRef)p_from, t_value);
             if (t_success)
             {
-                MCStringSetNumericValue(p_from, (double)t_value);
+                OXTStringSetNumericValue(p_from, (double)t_value);
                 *(float*) r_to_value = (float)t_value;
             }
             break;
         }
-        case kMCExecValueTypeDouble:
+        case kOXTExecValueTypeDouble:
         {
             double t_value;
-            t_success = ctxt . ConvertToReal((MCValueRef)p_from, t_value);
+            t_success = ctxt . ConvertToReal((OXTValueRef)p_from, t_value);
             if (t_success)
             {
-                MCStringSetNumericValue(p_from, t_value);
+                OXTStringSetNumericValue(p_from, t_value);
                 *(double*)r_to_value = t_value;
             }
             break;
@@ -1944,84 +1944,84 @@ void MCExecTypeConvertStringToNumber(MCExecContext &ctxt, MCStringRef p_from, MC
         ctxt . Throw();
 }
 
-void MCExecTypeConvertAndReleaseAlways(MCExecContext& ctxt, MCExecValueType p_from_type, void *p_from_value, MCExecValueType p_to_type, void *p_to_value)
+void OXTExecTypeConvertAndReleaseAlways(OXTExecContext& ctxt, OXTExecValueType p_from_type, void *p_from_value, OXTExecValueType p_to_type, void *p_to_value)
 {
     if (p_from_type == p_to_type)
     {
-        MCExecTypeAssign(ctxt, p_from_type, p_from_value, p_to_value);
+        OXTExecTypeAssign(ctxt, p_from_type, p_from_value, p_to_value);
         return;
     }
-    else if(MCExecTypeIsNumber(p_to_type))
+    else if(OXTExecTypeIsNumber(p_to_type))
     {
-        if (MCExecTypeIsNumber(p_from_type))
+        if (OXTExecTypeIsNumber(p_from_type))
         {
-            MCExecTypeConvertNumbers(ctxt, p_from_type, p_from_value, p_to_type, p_to_value);
+            OXTExecTypeConvertNumbers(ctxt, p_from_type, p_from_value, p_to_type, p_to_value);
             return;
         }
-        else if (p_from_type == kMCExecValueTypeStringRef)
+        else if (p_from_type == kOXTExecValueTypeStringRef)
         {
-            MCExecTypeConvertStringToNumber(ctxt, *(MCStringRef*)p_from_value, p_to_type, p_to_value);
-            MCValueRelease(*(MCStringRef*)p_from_value);
+            OXTExecTypeConvertStringToNumber(ctxt, *(OXTStringRef*)p_from_value, p_to_type, p_to_value);
+            OXTValueRelease(*(OXTStringRef*)p_from_value);
             return;
         }
-        else if (p_from_type == kMCExecValueTypeNameRef)
+        else if (p_from_type == kOXTExecValueTypeNameRef)
         {
-            MCExecTypeConvertStringToNumber(ctxt, MCNameGetString(*(MCNameRef*)p_from_value), p_to_type, p_to_value);
-            MCValueRelease(*(MCNameRef*)p_from_value);
+            OXTExecTypeConvertStringToNumber(ctxt, OXTNameGetString(*(OXTNameRef*)p_from_value), p_to_type, p_to_value);
+            OXTValueRelease(*(OXTNameRef*)p_from_value);
             return;
         }
     }
 
-	MCValueRef t_pivot;
-	MCExecTypeConvertToValueRefAndReleaseAlways(ctxt, p_from_type, p_from_value, t_pivot);
+	OXTValueRef t_pivot;
+	OXTExecTypeConvertToValueRefAndReleaseAlways(ctxt, p_from_type, p_from_value, t_pivot);
 	if (ctxt . HasError())
 		return;
-	MCExecTypeConvertFromValueRefAndReleaseAlways(ctxt, t_pivot, p_to_type, p_to_value);
+	OXTExecTypeConvertFromValueRefAndReleaseAlways(ctxt, t_pivot, p_to_type, p_to_value);
 }
 
-void MCExecTypeRelease(MCExecValue &self)
+void OXTExecTypeRelease(OXTExecValue &self)
 {
     switch (self . type)
     {
-    case kMCExecValueTypeNone:
-    case kMCExecValueTypeValueRef:
-    case kMCExecValueTypeBooleanRef:
-    case kMCExecValueTypeStringRef:
-    case kMCExecValueTypeNameRef:
-    case kMCExecValueTypeDataRef:
-    case kMCExecValueTypeArrayRef:
-    case kMCExecValueTypeNumberRef:
-        MCValueRelease(self . valueref_value);
+    case kOXTExecValueTypeNone:
+    case kOXTExecValueTypeValueRef:
+    case kOXTExecValueTypeBooleanRef:
+    case kOXTExecValueTypeStringRef:
+    case kOXTExecValueTypeNameRef:
+    case kOXTExecValueTypeDataRef:
+    case kOXTExecValueTypeArrayRef:
+    case kOXTExecValueTypeNumberRef:
+        OXTValueRelease(self . valueref_value);
         break;
-    case kMCExecValueTypeUInt:
-    case kMCExecValueTypeInt:
-    case kMCExecValueTypeBool:
-    case kMCExecValueTypeDouble:
-    case kMCExecValueTypeFloat:
-    case kMCExecValueTypeChar:
-    case kMCExecValueTypePoint:
-    case kMCExecValueTypeColor:
-    case kMCExecValueTypeRectangle:
+    case kOXTExecValueTypeUInt:
+    case kOXTExecValueTypeInt:
+    case kOXTExecValueTypeBool:
+    case kOXTExecValueTypeDouble:
+    case kOXTExecValueTypeFloat:
+    case kOXTExecValueTypeChar:
+    case kOXTExecValueTypePoint:
+    case kOXTExecValueTypeColor:
+    case kOXTExecValueTypeRectangle:
         break;
     }
-    self . type = kMCExecValueTypeNone;
+    self . type = kOXTExecValueTypeNone;
     self . valueref_value = nil;
 }
 
-bool MCExecIsTooDeep(MCExecContext& ctxt, void *p_here)
+bool OXTExecIsTooDeep(OXTExecContext& ctxt, void *p_here)
 {
-    if (!MCCallStackIsNearlyFull(p_here))
+    if (!OXTCallStackIsNearlyFull(p_here))
         return false;
     ctxt . LegacyThrow(EE_RECURSION_LIMIT);
     return true;
 }
 
-void MCExecTypeCopy(const MCExecValue &self, MCExecValue &r_dest)
+void OXTExecTypeCopy(const OXTExecValue &self, OXTExecValue &r_dest)
 {
     // Retain the value if one is stored
-    if (MCExecTypeIsValueRef(self . type)
-            || (self . type == kMCExecValueTypeNone && self . valueref_value != nil))
-        MCValueCopy(self . valueref_value, r_dest . valueref_value);
+    if (OXTExecTypeIsValueRef(self . type)
+            || (self . type == kOXTExecValueTypeNone && self . valueref_value != nil))
+        OXTValueCopy(self . valueref_value, r_dest . valueref_value);
     else
         r_dest = self;
     
@@ -2029,38 +2029,38 @@ void MCExecTypeCopy(const MCExecValue &self, MCExecValue &r_dest)
 }
 
 // Set a valueref in the exec value, taking in account its type
-void MCExecTypeSetValueRef(MCExecValue &self, MCValueRef p_value)
+void OXTExecTypeSetValueRef(OXTExecValue &self, OXTValueRef p_value)
 {
-    MCExecValueType t_type;
-    switch(MCValueGetTypeCode(p_value))
+    OXTExecValueType t_type;
+    switch(OXTValueGetTypeCode(p_value))
     {
-        case kMCValueTypeCodeArray:
-            t_type = kMCExecValueTypeArrayRef;
+        case kOXTValueTypeCodeArray:
+            t_type = kOXTExecValueTypeArrayRef;
             break;
-        case kMCValueTypeCodeData:
-            t_type = kMCExecValueTypeDataRef;
+        case kOXTValueTypeCodeData:
+            t_type = kOXTExecValueTypeDataRef;
             break;
-        case kMCValueTypeCodeString:
-            t_type = kMCExecValueTypeStringRef;
+        case kOXTValueTypeCodeString:
+            t_type = kOXTExecValueTypeStringRef;
             break;
-        case kMCValueTypeCodeBoolean:
-            t_type = kMCExecValueTypeBooleanRef;
+        case kOXTValueTypeCodeBoolean:
+            t_type = kOXTExecValueTypeBooleanRef;
             break;
-        case kMCValueTypeCodeNumber:
-            t_type = kMCExecValueTypeNumberRef;
+        case kOXTValueTypeCodeNumber:
+            t_type = kOXTExecValueTypeNumberRef;
             break;
-        case kMCValueTypeCodeName:
-            t_type = kMCExecValueTypeNameRef;
+        case kOXTValueTypeCodeName:
+            t_type = kOXTExecValueTypeNameRef;
             break;
-        case kMCValueTypeCodeList:
-        case kMCValueTypeCodeSet:
-            t_type = kMCExecValueTypeValueRef;
+        case kOXTValueTypeCodeList:
+        case kOXTValueTypeCodeSet:
+            t_type = kOXTExecValueTypeValueRef;
             break;
-        case kMCValueTypeCodeNull:
-            t_type = kMCExecValueTypeNone;
+        case kOXTValueTypeCodeNull:
+            t_type = kOXTExecValueTypeNone;
             break;
         default:
-            t_type = kMCExecValueTypeValueRef;
+            t_type = kOXTExecValueTypeValueRef;
             break;
             
     }
@@ -2068,28 +2068,28 @@ void MCExecTypeSetValueRef(MCExecValue &self, MCValueRef p_value)
     self . valueref_value = p_value;
 }
 
-bool MCExecTypeIsNumber(MCExecValueType p_type)
+bool OXTExecTypeIsNumber(OXTExecValueType p_type)
 {
-    return p_type > kMCExecValueTypeNumberRef && p_type < kMCExecValueTypeChar && p_type != kMCExecValueTypeBool;
+    return p_type > kOXTExecValueTypeNumberRef && p_type < kOXTExecValueTypeChar && p_type != kOXTExecValueTypeBool;
 }
 
-bool MCExecTypeFetchKnownNumber(const MCExecValue& p_value, real64_t& r_number)
+bool OXTExecTypeFetchKnownNumber(const OXTExecValue& p_value, real64_t& r_number)
 {
     switch(p_value . type)
     {
-        case kMCExecValueTypeDouble:
+        case kOXTExecValueTypeDouble:
             r_number = p_value . double_value;
             return true;
             
-        case kMCExecValueTypeInt:
+        case kOXTExecValueTypeInt:
             r_number = p_value . int_value;
             return true;
             
-        case kMCExecValueTypeUInt:
+        case kOXTExecValueTypeUInt:
             r_number = p_value . uint_value;
             return true;
             
-        case kMCExecValueTypeFloat:
+        case kOXTExecValueTypeFloat:
             r_number = p_value . float_value;
             return true;
             
@@ -2097,56 +2097,56 @@ bool MCExecTypeFetchKnownNumber(const MCExecValue& p_value, real64_t& r_number)
             break;
     }
     
-    if (!MCExecTypeIsValueRef(p_value . type) ||
+    if (!OXTExecTypeIsValueRef(p_value . type) ||
         p_value . valueref_value == nil)
         return false;
     
-    // The cases here are those for which MCExecContext::ConvertToNumber
+    // The cases here are those for which OXTExecContext::ConvertToNumber
     // produces a number without having to parse anything.
-    MCStringRef t_string;
-    switch(MCValueGetTypeCode(p_value . valueref_value))
+    OXTStringRef t_string;
+    switch(OXTValueGetTypeCode(p_value . valueref_value))
     {
-        case kMCValueTypeCodeNumber:
-            r_number = MCNumberFetchAsReal((MCNumberRef)p_value . valueref_value);
+        case kOXTValueTypeCodeNumber:
+            r_number = OXTNumberFetchAsReal((OXTNumberRef)p_value . valueref_value);
             return true;
             
-        case kMCValueTypeCodeString:
-            t_string = (MCStringRef)p_value . valueref_value;
+        case kOXTValueTypeCodeString:
+            t_string = (OXTStringRef)p_value . valueref_value;
             break;
             
-        case kMCValueTypeCodeName:
-            t_string = MCNameGetString((MCNameRef)p_value . valueref_value);
+        case kOXTValueTypeCodeName:
+            t_string = OXTNameGetString((OXTNameRef)p_value . valueref_value);
             break;
             
         default:
             return false;
     }
     
-    return MCStringGetLength(t_string) != 0 &&
-            MCStringGetNumericValue(t_string, r_number);
+    return OXTStringGetLength(t_string) != 0 &&
+            OXTStringGetNumericValue(t_string, r_number);
 }
 
 
-// OXT-Beyond: the value by reference, so that MCExecStoreProperty, which calls
+// OXT-Beyond: the value by reference, so that OXTExecStoreProperty, which calls
 //   this, keeps no copy of it on the stack
-void MCExecParseSet(MCExecContext& ctxt, MCExecSetTypeInfo *p_info, MCExecValue& x_value, intset_t& r_value)
+void OXTExecParseSet(OXTExecContext& ctxt, OXTExecSetTypeInfo *p_info, OXTExecValue& x_value, intset_t& r_value)
 {
     // AL-2014-04-02: [[ Bug 12097 ]] No need to use c-string array (and indeed delete an unallocated one)
-    MCAutoStringRef t_string;
-    MCExecTypeConvertAndReleaseAlways(ctxt, x_value . type, &x_value, kMCExecValueTypeStringRef, &(&t_string));
+    OXTAutoStringRef t_string;
+    OXTExecTypeConvertAndReleaseAlways(ctxt, x_value . type, &x_value, kOXTExecValueTypeStringRef, &(&t_string));
     
     intset_t t_value = 0;
-    MCAutoArrayRef t_split_strings;
+    OXTAutoArrayRef t_split_strings;
     
-    MCStringSplit(*t_string, MCSTR(","), nil, kMCStringOptionCompareExact, &t_split_strings);
+    OXTStringSplit(*t_string, OXTSTR(","), nil, kOXTStringOptionCompareExact, &t_split_strings);
     
-    for (uindex_t i = 0; i < MCArrayGetCount(*t_split_strings); i++)
+    for (uindex_t i = 0; i < OXTArrayGetCount(*t_split_strings); i++)
     {
         for (uindex_t j = 0; j < p_info -> count; j++)
         {
-            MCValueRef t_current_string;
-            /* UNCHECKED */ MCArrayFetchValueAtIndex(*t_split_strings, i + 1, t_current_string);
-            if (MCStringIsEqualToCString((MCStringRef)t_current_string, p_info -> elements[j] . tag, kMCCompareExact))
+            OXTValueRef t_current_string;
+            /* UNCHECKED */ OXTArrayFetchValueAtIndex(*t_split_strings, i + 1, t_current_string);
+            if (OXTStringIsEqualToCString((OXTStringRef)t_current_string, p_info -> elements[j] . tag, kOXTCompareExact))
             {
                 t_value |= 1 << p_info -> elements[j] . bit;
                 break;
@@ -2157,15 +2157,15 @@ void MCExecParseSet(MCExecContext& ctxt, MCExecSetTypeInfo *p_info, MCExecValue&
     r_value = t_value;
 }
 
-void MCExecParseEnum(MCExecContext& ctxt, MCExecEnumTypeInfo *p_info, MCExecValue p_value, intenum_t& r_value)
+void OXTExecParseEnum(OXTExecContext& ctxt, OXTExecEnumTypeInfo *p_info, OXTExecValue p_value, intenum_t& r_value)
 {
-    MCAutoStringRef t_string;
-    MCExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kMCExecValueTypeStringRef, &(&t_string));
+    OXTAutoStringRef t_string;
+    OXTExecTypeConvertAndReleaseAlways(ctxt, p_value . type, &p_value, kOXTExecValueTypeStringRef, &(&t_string));
     if (!ctxt . HasError())
     {    
         for(uindex_t i = 0; i < p_info -> count; i++)
             if (!p_info -> elements[i] . read_only &&
-                MCStringIsEqualTo(*t_string, MCSTR(p_info -> elements[i] . tag), kMCStringOptionCompareCaseless))
+                OXTStringIsEqualTo(*t_string, OXTSTR(p_info -> elements[i] . tag), kOXTStringOptionCompareCaseless))
             {
                 r_value = p_info -> elements[i] . value;
                 return;
@@ -2175,31 +2175,31 @@ void MCExecParseEnum(MCExecContext& ctxt, MCExecEnumTypeInfo *p_info, MCExecValu
     }
 }
 
-void MCExecFormatSet(MCExecContext& ctxt, MCExecSetTypeInfo *p_info, intset_t t_value, MCExecValue& r_value)
+void OXTExecFormatSet(OXTExecContext& ctxt, OXTExecSetTypeInfo *p_info, intset_t t_value, OXTExecValue& r_value)
 {
-    MCAutoListRef t_list;
-    MCListCreateMutable(',', &t_list);
+    OXTAutoListRef t_list;
+    OXTListCreateMutable(',', &t_list);
     for(uindex_t i = 0; i < p_info -> count; i++)
         if (((1 << p_info -> elements[i] . bit) & t_value) != 0)
-            MCListAppendCString(*t_list, p_info -> elements[i] . tag);
-    if (MCListCopyAsString(*t_list, r_value . stringref_value))
-        r_value . type = kMCExecValueTypeStringRef;
+            OXTListAppendCString(*t_list, p_info -> elements[i] . tag);
+    if (OXTListCopyAsString(*t_list, r_value . stringref_value))
+        r_value . type = kOXTExecValueTypeStringRef;
     else
         ctxt . Throw();
 }
 
-void MCExecFormatEnum(MCExecContext& ctxt, MCExecEnumTypeInfo *p_info, intenum_t p_value, MCExecValue& r_value)
+void OXTExecFormatEnum(OXTExecContext& ctxt, OXTExecEnumTypeInfo *p_info, intenum_t p_value, OXTExecValue& r_value)
 {
     for(uindex_t i = 0; i < p_info -> count; i++)
         if (p_info -> elements[i] . value == p_value)
         {
-            MCStringCreateWithCString(p_info -> elements[i] . tag, r_value . stringref_value);
-            r_value . type = kMCExecValueTypeStringRef;
+            OXTStringCreateWithCString(p_info -> elements[i] . tag, r_value . stringref_value);
+            r_value . type = kOXTExecValueTypeStringRef;
             return;
         }
 
     // GETTING HERE MEANS A METHOD HAS RETURNED AN ILLEGAL VALUE
-    MCAssert(false);
+    OXTAssert(false);
     return;
 }
 

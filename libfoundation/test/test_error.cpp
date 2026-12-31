@@ -14,7 +14,7 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-// Errors (MCErrorRef): what they say, and which one is the last that was thrown.
+// Errors (OXTErrorRef): what they say, and which one is the last that was thrown.
 
 #include "gtest/gtest.h"
 
@@ -23,20 +23,20 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <string>
 
-static std::string Message(MCErrorRef p_error)
+static std::string Message(OXTErrorRef p_error)
 {
-	MCAutoStringRefAsUTF8String t_utf8;
-	EXPECT_TRUE(t_utf8.Lock(MCErrorGetMessage(p_error)));
+	OXTAutoStringRefAsUTF8String t_utf8;
+	EXPECT_TRUE(t_utf8.Lock(OXTErrorGetMessage(p_error)));
 	return std::string(*t_utf8, t_utf8.Size());
 }
 
 static std::string Said(const char *p_format)
 {
-	MCAutoStringRef t_format;
-	MCAutoErrorRef t_error;
-	EXPECT_TRUE(MCStringCreateWithCString(p_format, &t_format));
-	EXPECT_TRUE(MCErrorCreateWithMessageS(&t_error, kMCGenericErrorTypeInfo, *t_format,
-			"what", MCSTR("file"), "count", kMCMinusOne, "none", nullptr, nullptr));
+	OXTAutoStringRef t_format;
+	OXTAutoErrorRef t_error;
+	EXPECT_TRUE(OXTStringCreateWithCString(p_format, &t_format));
+	EXPECT_TRUE(OXTErrorCreateWithMessageS(&t_error, kOXTGenericErrorTypeInfo, *t_format,
+			"what", OXTSTR("file"), "count", kOXTMinusOne, "none", nullptr, nullptr));
 	return Message(*t_error);
 }
 
@@ -51,85 +51,85 @@ TEST(error, says_what_it_was_given)
 	EXPECT_EQ(Said("50% of {what}"), "50% of {what}");
 	EXPECT_EQ(Said("no end: %{what"), "no end: what");
 
-	MCAutoErrorRef t_error, t_plain, t_out_of_memory;
-	ASSERT_TRUE(MCErrorCreateS(&t_error, kMCGenericErrorTypeInfo, "reason", MCSTR("that is why"), nullptr));
+	OXTAutoErrorRef t_error, t_plain, t_out_of_memory;
+	ASSERT_TRUE(OXTErrorCreateS(&t_error, kOXTGenericErrorTypeInfo, "reason", OXTSTR("that is why"), nullptr));
 	EXPECT_EQ(Message(*t_error), "that is why");
-	MCValueRef t_reason;
-	ASSERT_TRUE(MCArrayFetchValue(MCErrorGetInfo(*t_error), false, MCNAME("reason"), t_reason));
-	EXPECT_TRUE(MCValueIsEqualTo(t_reason, MCSTR("that is why")));
-	EXPECT_TRUE(MCNameIsEqualToCaseless(MCErrorGetDomain(*t_error), MCNAME("runtime")));
+	OXTValueRef t_reason;
+	ASSERT_TRUE(OXTArrayFetchValue(OXTErrorGetInfo(*t_error), false, OXTNAME("reason"), t_reason));
+	EXPECT_TRUE(OXTValueIsEqualTo(t_reason, OXTSTR("that is why")));
+	EXPECT_TRUE(OXTNameIsEqualToCaseless(OXTErrorGetDomain(*t_error), OXTNAME("runtime")));
 
-	ASSERT_TRUE(MCErrorCreate(kMCGenericErrorTypeInfo, nullptr, &t_plain));
+	ASSERT_TRUE(OXTErrorCreate(kOXTGenericErrorTypeInfo, nullptr, &t_plain));
 	EXPECT_EQ(Message(*t_plain), "");
-	EXPECT_EQ(MCErrorGetInfo(*t_plain), nullptr);
+	EXPECT_EQ(OXTErrorGetInfo(*t_plain), nullptr);
 
 	// as text it is its message, and it equals the others of its kind
-	MCAutoStringRef t_description;
-	ASSERT_TRUE(MCValueCopyDescription(*t_error, &t_description));
-	EXPECT_TRUE(MCStringIsEqualToCString(*t_description, "that is why", kMCStringOptionCompareExact));
-	EXPECT_TRUE(MCValueIsEqualTo(*t_error, *t_plain));
-	EXPECT_EQ(MCValueHash(*t_error), MCValueHash(*t_plain));
-	ASSERT_TRUE(MCErrorCreate(kMCOutOfMemoryErrorTypeInfo, nullptr, &t_out_of_memory));
-	EXPECT_FALSE(MCValueIsEqualTo(*t_error, *t_out_of_memory));
+	OXTAutoStringRef t_description;
+	ASSERT_TRUE(OXTValueCopyDescription(*t_error, &t_description));
+	EXPECT_TRUE(OXTStringIsEqualToCString(*t_description, "that is why", kOXTStringOptionCompareExact));
+	EXPECT_TRUE(OXTValueIsEqualTo(*t_error, *t_plain));
+	EXPECT_EQ(OXTValueHash(*t_error), OXTValueHash(*t_plain));
+	ASSERT_TRUE(OXTErrorCreate(kOXTOutOfMemoryErrorTypeInfo, nullptr, &t_out_of_memory));
+	EXPECT_FALSE(OXTValueIsEqualTo(*t_error, *t_out_of_memory));
 }
 
 TEST(error, the_last_one)
 {
-	MCErrorReset();
-	EXPECT_FALSE(MCErrorIsPending());
-	EXPECT_EQ(MCErrorPeek(), nullptr);
-	MCAutoErrorRef t_none;
-	EXPECT_FALSE(MCErrorCatch(&t_none));
+	OXTErrorReset();
+	EXPECT_FALSE(OXTErrorIsPending());
+	EXPECT_EQ(OXTErrorPeek(), nullptr);
+	OXTAutoErrorRef t_none;
+	EXPECT_FALSE(OXTErrorCatch(&t_none));
 
-	EXPECT_FALSE(MCErrorThrowGeneric(MCSTR("one")));
-	EXPECT_FALSE(MCErrorThrowGenericWithMessage(MCSTR("%{number}!"), "number", MCSTR("two"), nullptr));
-	ASSERT_TRUE(MCErrorIsPending());
-	EXPECT_EQ(Message(MCErrorPeek()), "two!");
+	EXPECT_FALSE(OXTErrorThrowGeneric(OXTSTR("one")));
+	EXPECT_FALSE(OXTErrorThrowGenericWithMessage(OXTSTR("%{number}!"), "number", OXTSTR("two"), nullptr));
+	ASSERT_TRUE(OXTErrorIsPending());
+	EXPECT_EQ(Message(OXTErrorPeek()), "two!");
 
 	// The same one once more. It was released before it was kept.
-	EXPECT_FALSE(MCErrorThrow(MCErrorPeek()));
-	EXPECT_EQ(Message(MCErrorPeek()), "two!");
+	EXPECT_FALSE(OXTErrorThrow(OXTErrorPeek()));
+	EXPECT_EQ(Message(OXTErrorPeek()), "two!");
 	{
-		MCAutoErrorRef t_error;
-		ASSERT_TRUE(MCErrorCatch(&t_error));
+		OXTAutoErrorRef t_error;
+		ASSERT_TRUE(OXTErrorCatch(&t_error));
 		EXPECT_EQ(Message(*t_error), "two!");
-		EXPECT_FALSE(MCErrorIsPending());
+		EXPECT_FALSE(OXTErrorIsPending());
 	}
 
-	EXPECT_FALSE(MCErrorThrowUnimplemented(MCSTR("not here")));
-	EXPECT_EQ(Message(MCErrorPeek()), "not here");
-	EXPECT_FALSE(MCErrorThrowUnboundType(kMCGenericErrorTypeInfo));
-	EXPECT_EQ(Message(MCErrorPeek()), "attempt to use unbound named type livecode.lang.GenericError");
-	EXPECT_FALSE(MCErrorThrowOutOfMemory());
-	EXPECT_EQ(Message(MCErrorPeek()), "out of memory");
-	MCErrorReset();
-	EXPECT_FALSE(MCErrorIsPending());
+	EXPECT_FALSE(OXTErrorThrowUnimplemented(OXTSTR("not here")));
+	EXPECT_EQ(Message(OXTErrorPeek()), "not here");
+	EXPECT_FALSE(OXTErrorThrowUnboundType(kOXTGenericErrorTypeInfo));
+	EXPECT_EQ(Message(OXTErrorPeek()), "attempt to use unbound named type livecode.lang.GenericError");
+	EXPECT_FALSE(OXTErrorThrowOutOfMemory());
+	EXPECT_EQ(Message(OXTErrorPeek()), "out of memory");
+	OXTErrorReset();
+	EXPECT_FALSE(OXTErrorIsPending());
 }
 
 TEST(error, where_it_was)
 {
-	MCAutoErrorRef t_error;
-	ASSERT_TRUE(MCErrorCreateS(&t_error, kMCGenericErrorTypeInfo, "reason", MCSTR("x"), nullptr));
-	EXPECT_EQ(MCErrorGetDepth(*t_error), 0u);
-	EXPECT_EQ(MCErrorGetTargetAtLevel(*t_error, 0), nullptr);
-	EXPECT_EQ(MCErrorGetRowAtLevel(*t_error, 0), 0u);
+	OXTAutoErrorRef t_error;
+	ASSERT_TRUE(OXTErrorCreateS(&t_error, kOXTGenericErrorTypeInfo, "reason", OXTSTR("x"), nullptr));
+	EXPECT_EQ(OXTErrorGetDepth(*t_error), 0u);
+	EXPECT_EQ(OXTErrorGetTargetAtLevel(*t_error, 0), nullptr);
+	EXPECT_EQ(OXTErrorGetRowAtLevel(*t_error, 0), 0u);
 	for (uindex_t i = 0; i < 4; i++)
 	{
-		MCAutoNumberRef t_target;
-		ASSERT_TRUE(MCNumberCreateWithUnsignedInteger(i, &t_target));
-		ASSERT_TRUE(MCErrorUnwind(*t_error, *t_target, 10 + i, 20 + i));
+		OXTAutoNumberRef t_target;
+		ASSERT_TRUE(OXTNumberCreateWithUnsignedInteger(i, &t_target));
+		ASSERT_TRUE(OXTErrorUnwind(*t_error, *t_target, 10 + i, 20 + i));
 	}
-	EXPECT_EQ(MCErrorGetDepth(*t_error), 4u);
+	EXPECT_EQ(OXTErrorGetDepth(*t_error), 4u);
 	for (uindex_t i = 0; i < 4; i++)
 	{
-		EXPECT_EQ(MCNumberFetchAsUnsignedInteger(static_cast<MCNumberRef>(MCErrorGetTargetAtLevel(*t_error, i))), i);
-		EXPECT_EQ(MCErrorGetRowAtLevel(*t_error, i), 10 + i);
-		EXPECT_EQ(MCErrorGetColumnAtLevel(*t_error, i), 20 + i);
+		EXPECT_EQ(OXTNumberFetchAsUnsignedInteger(static_cast<OXTNumberRef>(OXTErrorGetTargetAtLevel(*t_error, i))), i);
+		EXPECT_EQ(OXTErrorGetRowAtLevel(*t_error, i), 10 + i);
+		EXPECT_EQ(OXTErrorGetColumnAtLevel(*t_error, i), 20 + i);
 	}
 	for (uindex_t t_level : { 4u, 5u, UINDEX_MAX })
 	{
-		EXPECT_EQ(MCErrorGetTargetAtLevel(*t_error, t_level), nullptr);
-		EXPECT_EQ(MCErrorGetRowAtLevel(*t_error, t_level), 0u);
-		EXPECT_EQ(MCErrorGetColumnAtLevel(*t_error, t_level), 0u);
+		EXPECT_EQ(OXTErrorGetTargetAtLevel(*t_error, t_level), nullptr);
+		EXPECT_EQ(OXTErrorGetRowAtLevel(*t_error, t_level), 0u);
+		EXPECT_EQ(OXTErrorGetColumnAtLevel(*t_error, t_level), 0u);
 	}
 }

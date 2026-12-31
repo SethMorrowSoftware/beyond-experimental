@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // How the engine starts and ends, and what is hooked into it. (Its shared variables,
 // 306 of them, were here once. Each has an owner now.)
-#ifndef __MC_GLOBALS__
-#define __MC_GLOBALS__
+#ifndef __OXT_GLOBALS__
+#define __OXT_GLOBALS__
 
 #include "foundation.h"
 #include "foundation-auto.h"
@@ -50,20 +50,20 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // A callback to invoke to fetch the current mainwindow to use for modal dialog
 // parenting.
-typedef void *(*MCMainWindowCallback)(void);
+typedef void *(*OXTMainWindowCallback)(void);
 
 struct X_init_options
 {
     /* Standard argc, argv and envp */
     int argc = 0;
-    MCStringRef *argv = nullptr;
-    MCStringRef *envp = nullptr;
+    OXTStringRef *argv = nullptr;
+    OXTStringRef *envp = nullptr;
     
     /* Specifies the base folder to use to resolve relative library paths */
-    MCStringRef app_code_path = nullptr;
+    OXTStringRef app_code_path = nullptr;
 
     /* Specifies the root main window of the application */
-    MCMainWindowCallback main_window_callback = nullptr;
+    OXTMainWindowCallback main_window_callback = nullptr;
 };
 
 /* What whoever starts a desktop engine, or its command line, asks of the screen.
@@ -79,7 +79,7 @@ struct X_screen_options
 
     /* The main_window_callback of the X_init_options (Windows): it gives the
      * window that the first of the engine's windows is to belong to */
-    MCMainWindowCallback main_window_callback = nullptr;
+    OXTMainWindowCallback main_window_callback = nullptr;
 };
 const X_screen_options& X_get_screen_options(void);
 
@@ -92,14 +92,14 @@ int X_close(void);
 /* Why X_init has failed (desktop only), for main to tell the user in the
  * platform's own way. r_is_told: X_init has said so on the terminal already.
  * There is no reason if it was only asked for its options (-h). */
-void X_get_startup_error(MCStringRef& r_reason, bool& r_is_told);
+void X_get_startup_error(OXTStringRef& r_reason, bool& r_is_told);
 
 // OXT-Beyond: true from the moment X_close starts to take the engine apart.
 // A signal's handler that would send a message to the default stack must
 // not once it is (handle_signal's SIGTERM, dsklnx.cpp).
 bool X_is_closing(void);
 
-bool X_open(int argc, MCStringRef argv[], MCStringRef envp[]);
+bool X_open(int argc, OXTStringRef argv[], OXTStringRef envp[]);
 void X_clear_globals(void);
 void X_initialize_names(void);
 

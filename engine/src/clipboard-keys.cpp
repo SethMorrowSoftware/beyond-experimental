@@ -25,94 +25,94 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCClipboardKeysHost *s_clipboard_host = nil;
+static OXTClipboardKeysHost *s_clipboard_host = nil;
 
-void MCClipboardKeysSetHost(MCClipboardKeysHost *p_host)
+void OXTClipboardKeysSetHost(OXTClipboardKeysHost *p_host)
 {
 	s_clipboard_host = p_host;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardEvalIsAmongTheKeysOfTheClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
+void OXTPasteboardEvalIsAmongTheKeysOfTheClipboardData(OXTExecContext& ctxt, OXTNameRef p_key, bool& r_result)
 {
 	r_result = false;
 	if (s_clipboard_host != nil)
 		s_clipboard_host -> IsAmongTheKeys(ctxt, false, p_key, r_result);
 }
 
-void MCPasteboardEvalIsNotAmongTheKeysOfTheClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
+void OXTPasteboardEvalIsNotAmongTheKeysOfTheClipboardData(OXTExecContext& ctxt, OXTNameRef p_key, bool& r_result)
 {
-	MCPasteboardEvalIsAmongTheKeysOfTheClipboardData(ctxt, p_key, r_result);
+	OXTPasteboardEvalIsAmongTheKeysOfTheClipboardData(ctxt, p_key, r_result);
 	r_result = !r_result;
 }
 
-void MCPasteboardEvalIsAmongTheKeysOfTheDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
+void OXTPasteboardEvalIsAmongTheKeysOfTheDragData(OXTExecContext& ctxt, OXTNameRef p_key, bool& r_result)
 {
 	r_result = false;
 	if (s_clipboard_host != nil)
 		s_clipboard_host -> IsAmongTheKeys(ctxt, true, p_key, r_result);
 }
 
-void MCPasteboardEvalIsNotAmongTheKeysOfTheDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
+void OXTPasteboardEvalIsNotAmongTheKeysOfTheDragData(OXTExecContext& ctxt, OXTNameRef p_key, bool& r_result)
 {
-	MCPasteboardEvalIsAmongTheKeysOfTheDragData(ctxt, p_key, r_result);
+	OXTPasteboardEvalIsAmongTheKeysOfTheDragData(ctxt, p_key, r_result);
 	r_result = !r_result;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
+void OXTPasteboardEvalIsAmongTheKeysOfTheRawClipboardData(OXTExecContext& ctxt, OXTNameRef p_key, bool& r_result)
 {
 	r_result = false;
 	if (s_clipboard_host != nil)
 		s_clipboard_host -> IsAmongTheRawKeys(ctxt, false, p_key, r_result);
 }
 
-void MCPasteboardEvalIsNotAmongTheKeysOfTheRawClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
+void OXTPasteboardEvalIsNotAmongTheKeysOfTheRawClipboardData(OXTExecContext& ctxt, OXTNameRef p_key, bool& r_result)
 {
-	MCPasteboardEvalIsAmongTheKeysOfTheRawClipboardData(ctxt, p_key, r_result);
+	OXTPasteboardEvalIsAmongTheKeysOfTheRawClipboardData(ctxt, p_key, r_result);
 	r_result = !r_result;
 }
 
-void MCPasteboardEvalIsAmongTheKeysOfTheRawDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
+void OXTPasteboardEvalIsAmongTheKeysOfTheRawDragData(OXTExecContext& ctxt, OXTNameRef p_key, bool& r_result)
 {
 	r_result = false;
 	if (s_clipboard_host != nil)
 		s_clipboard_host -> IsAmongTheRawKeys(ctxt, true, p_key, r_result);
 }
 
-void MCPasteboardEvalIsNotAmongTheKeysOfTheRawDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
+void OXTPasteboardEvalIsNotAmongTheKeysOfTheRawDragData(OXTExecContext& ctxt, OXTNameRef p_key, bool& r_result)
 {
-	MCPasteboardEvalIsAmongTheKeysOfTheRawDragData(ctxt, p_key, r_result);
+	OXTPasteboardEvalIsAmongTheKeysOfTheRawDragData(ctxt, p_key, r_result);
 	r_result = !r_result;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
+void OXTPasteboardEvalIsAmongTheKeysOfTheFullClipboardData(OXTExecContext& ctxt, OXTNameRef p_key, bool& r_result)
 {
 	r_result = false;
 	if (s_clipboard_host != nil)
 		s_clipboard_host -> IsAmongTheFullKeys(ctxt, false, p_key, r_result);
 }
 
-void MCPasteboardEvalIsNotAmongTheKeysOfTheFullClipboardData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
+void OXTPasteboardEvalIsNotAmongTheKeysOfTheFullClipboardData(OXTExecContext& ctxt, OXTNameRef p_key, bool& r_result)
 {
-	MCPasteboardEvalIsAmongTheKeysOfTheFullClipboardData(ctxt, p_key, r_result);
+	OXTPasteboardEvalIsAmongTheKeysOfTheFullClipboardData(ctxt, p_key, r_result);
 	r_result = !r_result;
 }
 
-void MCPasteboardEvalIsAmongTheKeysOfTheFullDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
+void OXTPasteboardEvalIsAmongTheKeysOfTheFullDragData(OXTExecContext& ctxt, OXTNameRef p_key, bool& r_result)
 {
 	r_result = false;
 	if (s_clipboard_host != nil)
 		s_clipboard_host -> IsAmongTheFullKeys(ctxt, true, p_key, r_result);
 }
 
-void MCPasteboardEvalIsNotAmongTheKeysOfTheFullDragData(MCExecContext& ctxt, MCNameRef p_key, bool& r_result)
+void OXTPasteboardEvalIsNotAmongTheKeysOfTheFullDragData(OXTExecContext& ctxt, OXTNameRef p_key, bool& r_result)
 {
-	MCPasteboardEvalIsAmongTheKeysOfTheFullDragData(ctxt, p_key, r_result);
+	OXTPasteboardEvalIsAmongTheKeysOfTheFullDragData(ctxt, p_key, r_result);
 	r_result = !r_result;
 }
 

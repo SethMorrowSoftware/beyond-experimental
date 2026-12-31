@@ -37,73 +37,73 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExternalHandlerList::MCExternalHandlerList(void)
+OXTExternalHandlerList::OXTExternalHandlerList(void)
 {
 }
 
-MCExternalHandlerList::~MCExternalHandlerList(void)
+OXTExternalHandlerList::~OXTExternalHandlerList(void)
 {
 	for(uint32_t i = 0; i < m_externals . Count(); i++)
-		MCExternal::Unload(m_externals[i]);
+		OXTExternal::Unload(m_externals[i]);
 
 	for(uint32_t i = 0; i < m_handlers . Count(); i++)
-		MCValueRelease(m_handlers[i] . name);
+		OXTValueRelease(m_handlers[i] . name);
 }
 
-bool MCExternalHandlerList::IsEmpty(void)
+bool OXTExternalHandlerList::IsEmpty(void)
 {
 	return m_handlers . Count() == 0;
 }
 
-bool MCExternalHandlerList::ListExternals(MCStringRef& r_list)
+bool OXTExternalHandlerList::ListExternals(OXTStringRef& r_list)
 {
 	bool t_success;
 	t_success = true;
 
-	MCAutoListRef t_external_list;
+	OXTAutoListRef t_external_list;
 
 	if (t_success)
-		t_success = MCListCreateMutable('\n', &t_external_list);
+		t_success = OXTListCreateMutable('\n', &t_external_list);
 
 	for(uindex_t i = 0; i < m_externals . Count(); i++)
 	{
-		MCAutoStringRef t_name_string;
+		OXTAutoStringRef t_name_string;
 
 		if (t_success)
-			t_success = MCStringCreateWithCString(m_externals[i] -> GetName(), &t_name_string);
+			t_success = OXTStringCreateWithCString(m_externals[i] -> GetName(), &t_name_string);
 		if (t_success)
-			t_success = MCListAppend(*t_external_list, *t_name_string);
+			t_success = OXTListAppend(*t_external_list, *t_name_string);
 	}
 
 	if (t_success)
-		t_success = MCListCopyAsString(*t_external_list, r_list);
+		t_success = OXTListCopyAsString(*t_external_list, r_list);
 
 	return t_success;
 }
 
-bool MCExternalHandlerList::ListHandlers(Handler_type p_type, MCStringRef& r_list)
+bool OXTExternalHandlerList::ListHandlers(Handler_type p_type, OXTStringRef& r_list)
 {
 	bool t_success;
 	t_success = true;
 
-	MCAutoListRef t_handler_list;
+	OXTAutoListRef t_handler_list;
 
 	if (t_success)
-		t_success = MCListCreateMutable('\n', &t_handler_list);
+		t_success = OXTListCreateMutable('\n', &t_handler_list);
 
 	for(uindex_t i = 0; i < m_handlers . Count(); i++)
 	{
 		if (t_success && m_externals[m_handlers[i] . external] -> GetHandlerType(m_handlers[i] . handler) == p_type)
-			t_success = MCListAppend(*t_handler_list, m_handlers[i] . name);
+			t_success = OXTListAppend(*t_handler_list, m_handlers[i] . name);
 	}
 
 	if (t_success)
-		t_success = MCListCopyAsString(*t_handler_list, r_list);
+		t_success = OXTListCopyAsString(*t_handler_list, r_list);
 
 	return t_success;
 }
 
-bool MCExternalHandlerList::Load(MCStringRef p_external)
+bool OXTExternalHandlerList::Load(OXTStringRef p_external)
 {
 	bool t_success;
 	t_success = true;
@@ -111,11 +111,11 @@ bool MCExternalHandlerList::Load(MCStringRef p_external)
 	// MW-2012-08-29: [[ Bug 10314 ]] Return immediately if we fail to
 	//   load the external otherwise handlers get removed that shouldn't.
 	
-	MCExternal *t_external;
+	OXTExternal *t_external;
 	t_external = nil;
 	if (t_success)
 	{
-		t_external = MCExternal::Load(p_external);
+		t_external = OXTExternal::Load(p_external);
 		if (t_external == nil)
 			return false;
 	}
@@ -131,16 +131,16 @@ bool MCExternalHandlerList::Load(MCStringRef p_external)
 		for(uindex_t i = 0; i < m_handlers . Count(); i++)
 			if (m_handlers[i] . external == m_externals . Count() - 1)
 				m_handlers . Remove(i);
-		MCExternal::Unload(t_external);
+		OXTExternal::Unload(t_external);
 	}
 
 	return t_success;
 }
 
-bool MCExternalHandlerList::Lookup(MCNameRef p_name, uindex_t& r_index)
+bool OXTExternalHandlerList::Lookup(OXTNameRef p_name, uindex_t& r_index)
 {
 	uintptr_t t_name_key;
-	t_name_key = MCNameGetCaselessSearchKey(p_name);
+	t_name_key = OXTNameGetCaselessSearchKey(p_name);
 
 	uint32_t t_low, t_high;
 	t_low = 0;
@@ -151,10 +151,10 @@ bool MCExternalHandlerList::Lookup(MCNameRef p_name, uindex_t& r_index)
 		t_mid = t_low + (t_high - t_low) / 2;
 
 		uintptr_t t_mid_key;
-		t_mid_key = MCNameGetCaselessSearchKey(m_handlers[t_mid] . name);
+		t_mid_key = OXTNameGetCaselessSearchKey(m_handlers[t_mid] . name);
 
 		compare_t d;
-		d = MCCompare(t_name_key, t_mid_key);
+		d = OXTCompare(t_name_key, t_mid_key);
 		if (d < 0)
 			t_high = t_mid;
 		else if (d > 0)
@@ -170,14 +170,14 @@ bool MCExternalHandlerList::Lookup(MCNameRef p_name, uindex_t& r_index)
 
 }
 
-bool MCExternalHandlerList::AddHandler(void *state, Handler_type type, const char *p_name_cstring, uint32_t p_index)
+bool OXTExternalHandlerList::AddHandler(void *state, Handler_type type, const char *p_name_cstring, uint32_t p_index)
 {
-	MCExternalHandlerList *self;
-	self = (MCExternalHandlerList *)state;
+	OXTExternalHandlerList *self;
+	self = (OXTExternalHandlerList *)state;
 
 	// Inter the name of the handler.
-	MCNewAutoNameRef t_name;
-    if (!MCNameCreateWithNativeChars((const char_t*)p_name_cstring, strlen(p_name_cstring), &t_name))
+	OXTNewAutoNameRef t_name;
+    if (!OXTNameCreateWithNativeChars((const char_t*)p_name_cstring, strlen(p_name_cstring), &t_name))
     {
         return false;
     }
@@ -189,7 +189,7 @@ bool MCExternalHandlerList::AddHandler(void *state, Handler_type type, const cha
 		return true;
 
 	// Make the entry.
-	MCExternalHandlerListEntry t_entry;
+	OXTExternalHandlerListEntry t_entry;
 	t_entry . name = *t_name;
 	t_entry . external = self -> m_externals . Count();
 	t_entry . handler = p_index;
@@ -201,7 +201,7 @@ bool MCExternalHandlerList::AddHandler(void *state, Handler_type type, const cha
 	return true;
 }
 
-Exec_stat MCExternalHandlerList::Handle(MCObject *p_object, Handler_type p_type, MCNameRef p_message, MCParameter *p_parameters)
+Exec_stat OXTExternalHandlerList::Handle(OXTObject *p_object, Handler_type p_type, OXTNameRef p_message, OXTParameter *p_parameters)
 {
 	// Search for the handler in the handler table, and return not handled
 	// if not found.
@@ -213,7 +213,7 @@ Exec_stat MCExternalHandlerList::Handle(MCObject *p_object, Handler_type p_type,
 	return m_externals[m_handlers[t_index] . external] -> Handle(p_object, p_type, m_handlers[t_index] . handler, p_parameters);
 }
 
-bool MCExternalHandlerList::HasHandler(MCNameRef p_name, Handler_type p_type)
+bool OXTExternalHandlerList::HasHandler(OXTNameRef p_name, Handler_type p_type)
 {
 	uindex_t t_index;
 	if (!Lookup(p_name, t_index))
@@ -225,12 +225,12 @@ bool MCExternalHandlerList::HasHandler(MCNameRef p_name, Handler_type p_type)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExternal *MCExternal::s_externals = nil;
+OXTExternal *OXTExternal::s_externals = nil;
 
-MCExternalCreateCallback MCExternal::s_create_v0 = nil;
-MCExternalCreateCallback MCExternal::s_create_v1 = nil;
+OXTExternalCreateCallback OXTExternal::s_create_v0 = nil;
+OXTExternalCreateCallback OXTExternal::s_create_v1 = nil;
 
-void MCExternal::SetKinds(MCExternalCreateCallback p_create_v0, MCExternalCreateCallback p_create_v1)
+void OXTExternal::SetKinds(OXTExternalCreateCallback p_create_v0, OXTExternalCreateCallback p_create_v1)
 {
 	s_create_v0 = p_create_v0;
 	s_create_v1 = p_create_v1;
@@ -238,34 +238,34 @@ void MCExternal::SetKinds(MCExternalCreateCallback p_create_v0, MCExternalCreate
 
 ///////////////////
 
-MCExternal::MCExternal(void)
+OXTExternal::OXTExternal(void)
 {
 	m_next = nil;
 	m_references = 0;
 	m_name = nil;
 }
 
-MCExternal::~MCExternal(void)
+OXTExternal::~OXTExternal(void)
 {
 }
 
-MCExternal *MCExternal::Load(MCStringRef p_filename)
+OXTExternal *OXTExternal::Load(OXTStringRef p_filename)
 {
 	bool t_success;
 	t_success = true;
 	
 	// Load the referenced module.
-	MCSAutoLibraryRef t_module;
+	OXTSAutoLibraryRef t_module;
 	if (t_success)
 	{
-        &t_module = MCU_library_load(p_filename);
+        &t_module = OXTU_library_load(p_filename);
         if (!t_module.IsSet())
         {
             // try a relative path
-            MCAutoStringRef t_relative_filename;
-            if (MCStringFormat(&t_relative_filename, "./%@", p_filename))
+            OXTAutoStringRef t_relative_filename;
+            if (OXTStringFormat(&t_relative_filename, "./%@", p_filename))
             {
-                &t_module = MCU_library_load(*t_relative_filename);
+                &t_module = OXTU_library_load(*t_relative_filename);
             }
         }
         
@@ -274,11 +274,11 @@ MCExternal *MCExternal::Load(MCStringRef p_filename)
 	}
 
 	// Now loop through the loaded externals to see if we are already loaded.
-	MCExternal *t_external;
+	OXTExternal *t_external;
 	t_external = nil;
 	if (t_success)
 		for(t_external = s_externals; t_external != nil; t_external = t_external -> m_next)
-			if (MCValueIsEqualTo(*t_module,
+			if (OXTValueIsEqualTo(*t_module,
                                  *(t_external->m_module)))
 				break;
 
@@ -287,9 +287,9 @@ MCExternal *MCExternal::Load(MCStringRef p_filename)
 	{
 		// First try and load it as a new style external.
         
-		if (MCU_library_lookup(*t_module, MCSTR("MCExternalDescribe")) != nil)
+		if (OXTU_library_lookup(*t_module, OXTSTR("MCExternalDescribe")) != nil)
 			t_external = s_create_v1();
-		else if (MCU_library_lookup(*t_module, MCSTR("getXtable")) != nil)
+		else if (OXTU_library_lookup(*t_module, OXTSTR("getXtable")) != nil)
 			t_external = s_create_v0();
 		
 		if (t_external != nil)
@@ -319,7 +319,7 @@ MCExternal *MCExternal::Load(MCStringRef p_filename)
 	return t_success ? t_external : nil;
 }
 
-void MCExternal::Unload(MCExternal *p_external)
+void OXTExternal::Unload(OXTExternal *p_external)
 {
 	if (p_external == nil)
 		return;
@@ -334,11 +334,11 @@ void MCExternal::Unload(MCExternal *p_external)
 
 ///////////////////
 
-void MCExternal::Cleanup(void)
+void OXTExternal::Cleanup(void)
 {
 	while(s_externals != NULL)
 	{
-		MCExternal *t_external;
+		OXTExternal *t_external;
 		t_external = s_externals;
 		s_externals = s_externals -> m_next;
 

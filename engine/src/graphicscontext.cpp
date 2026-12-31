@@ -44,67 +44,67 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline MCGBlendMode MCBitmapEffectBlendModeToMCGBlendMode(MCBitmapEffectBlendMode p_blend_mode)
+static inline OXTGBlendMode OXTBitmapEffectBlendModeToOXTGBlendMode(OXTBitmapEffectBlendMode p_blend_mode)
 {
 	switch(p_blend_mode)
 	{
-		case kMCBitmapEffectBlendModeNormal:
-			return kMCGBlendModeSourceOver;
-		case kMCBitmapEffectBlendModeMultiply:
-			return kMCGBlendModeMultiply;
-		case kMCBitmapEffectBlendModeScreen:
-			return kMCGBlendModeScreen;
-		case kMCBitmapEffectBlendModeOverlay:
-			return kMCGBlendModeOverlay;
-		case kMCBitmapEffectBlendModeDarken:
-			return kMCGBlendModeDarken;
-		case kMCBitmapEffectBlendModeLighten:
-			return kMCGBlendModeLighten;
-		case kMCBitmapEffectBlendModeColorDodge:
-			return kMCGBlendModeColorDodge;
-		case kMCBitmapEffectBlendModeColorBurn:
-			return kMCGBlendModeColorBurn;
-		case kMCBitmapEffectBlendModeHardLight:
-			return kMCGBlendModeHardLight;
-		case kMCBitmapEffectBlendModeSoftLight:
-			return kMCGBlendModeSoftLight;
-		case kMCBitmapEffectBlendModeDifference:
-			return kMCGBlendModeDifference;
-		case kMCBitmapEffectBlendModeExclusion:
-			return kMCGBlendModeExclusion;
-		case kMCBitmapEffectBlendModeHue:
-			return kMCGBlendModeHue;
-		case kMCBitmapEffectBlendModeSaturation:
-			return kMCGBlendModeSaturation;
-		case kMCBitmapEffectBlendModeColor:
-			return kMCGBlendModeColor;
-		case kMCBitmapEffectBlendModeLuminosity:
-			return kMCGBlendModeLuminosity;
+		case kOXTBitmapEffectBlendModeNormal:
+			return kOXTGBlendModeSourceOver;
+		case kOXTBitmapEffectBlendModeMultiply:
+			return kOXTGBlendModeMultiply;
+		case kOXTBitmapEffectBlendModeScreen:
+			return kOXTGBlendModeScreen;
+		case kOXTBitmapEffectBlendModeOverlay:
+			return kOXTGBlendModeOverlay;
+		case kOXTBitmapEffectBlendModeDarken:
+			return kOXTGBlendModeDarken;
+		case kOXTBitmapEffectBlendModeLighten:
+			return kOXTGBlendModeLighten;
+		case kOXTBitmapEffectBlendModeColorDodge:
+			return kOXTGBlendModeColorDodge;
+		case kOXTBitmapEffectBlendModeColorBurn:
+			return kOXTGBlendModeColorBurn;
+		case kOXTBitmapEffectBlendModeHardLight:
+			return kOXTGBlendModeHardLight;
+		case kOXTBitmapEffectBlendModeSoftLight:
+			return kOXTGBlendModeSoftLight;
+		case kOXTBitmapEffectBlendModeDifference:
+			return kOXTGBlendModeDifference;
+		case kOXTBitmapEffectBlendModeExclusion:
+			return kOXTGBlendModeExclusion;
+		case kOXTBitmapEffectBlendModeHue:
+			return kOXTGBlendModeHue;
+		case kOXTBitmapEffectBlendModeSaturation:
+			return kOXTGBlendModeSaturation;
+		case kOXTBitmapEffectBlendModeColor:
+			return kOXTGBlendModeColor;
+		case kOXTBitmapEffectBlendModeLuminosity:
+			return kOXTGBlendModeLuminosity;
         default:
-            MCUnreachableReturn(kMCGBlendModeSourceOver);
+            OXTUnreachableReturn(kOXTGBlendModeSourceOver);
 	}
 }
 
-static void MCGraphicsContextAngleAndDistanceToXYOffset(int p_angle, int p_distance, MCGFloat &r_x_offset, MCGFloat &r_y_offset)
+static void OXTGraphicsContextAngleAndDistanceToXYOffset(int p_angle, int p_distance, OXTGFloat &r_x_offset, OXTGFloat &r_y_offset)
 {
 	r_x_offset = floor(0.5f + p_distance * cos(p_angle * M_PI / 180.0));
 	r_y_offset = floor(0.5f + p_distance * sin(p_angle * M_PI / 180.0));
 }
 
-static inline MCGPoint extract_gpoint_from_legacy_path_ordinates(int32_t *&p_ordinates)
+static inline OXTGPoint extract_gpoint_from_legacy_path_ordinates(int32_t *&p_ordinates)
 {
-	MCGFloat x, y;
+	OXTGFloat x, y;
 	x = (*p_ordinates++ >> 7) / 2.0f;
 	y = (*p_ordinates++ >> 7) / 2.0f;
-	return MCGPointMake(x, y);
+	return OXTGPointMake(x, y);
 }
 
-static MCGPathRef MCGPathFromMCPath(MCPath *p_path)
+static OXTGPathRef OXTGPathFromOXTPath(OXTPath *p_path)
 {
-	MCGPathRef t_gpath;
+	OXTGPathRef t_gpath;
 	t_gpath = NULL;
 		
-	if (!MCGPathCreateMutable(t_gpath))
+	if (!OXTGPathCreateMutable(t_gpath))
 		return NULL;
 
 	uindex_t t_command_cnt, t_point_cnt;
@@ -123,20 +123,20 @@ static MCGPathRef MCGPathFromMCPath(MCPath *p_path)
 			case PATH_COMMAND_END:
 				break;
 			case PATH_COMMAND_MOVE_TO:
-				MCGPathMoveTo(t_gpath, extract_gpoint_from_legacy_path_ordinates(t_ordinates));
+				OXTGPathMoveTo(t_gpath, extract_gpoint_from_legacy_path_ordinates(t_ordinates));
 				break;
 			case PATH_COMMAND_LINE_TO:
-				MCGPathLineTo(t_gpath, extract_gpoint_from_legacy_path_ordinates(t_ordinates));
+				OXTGPathLineTo(t_gpath, extract_gpoint_from_legacy_path_ordinates(t_ordinates));
 				break;
 			case PATH_COMMAND_CUBIC_TO:
-				MCGPathCubicTo(t_gpath, extract_gpoint_from_legacy_path_ordinates(t_ordinates), 
+				OXTGPathCubicTo(t_gpath, extract_gpoint_from_legacy_path_ordinates(t_ordinates), 
 							   extract_gpoint_from_legacy_path_ordinates(t_ordinates), extract_gpoint_from_legacy_path_ordinates(t_ordinates));
 				break;
 			case PATH_COMMAND_QUADRATIC_TO:
-				MCGPathQuadraticTo(t_gpath, extract_gpoint_from_legacy_path_ordinates(t_ordinates), extract_gpoint_from_legacy_path_ordinates(t_ordinates));
+				OXTGPathQuadraticTo(t_gpath, extract_gpoint_from_legacy_path_ordinates(t_ordinates), extract_gpoint_from_legacy_path_ordinates(t_ordinates));
 				break;
 			case PATH_COMMAND_CLOSE:
-				MCGPathCloseSubpath(t_gpath);
+				OXTGPathCloseSubpath(t_gpath);
 				break;				
 		}
 	}
@@ -146,26 +146,26 @@ static MCGPathRef MCGPathFromMCPath(MCPath *p_path)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCGFloatIsInteger(MCGFloat p_float)
+bool OXTGFloatIsInteger(OXTGFloat p_float)
 {
 	return floorf(p_float) == p_float;
 }
 
-bool MCGAffineTransformIsInteger(const MCGAffineTransform &p_transform)
+bool OXTGAffineTransformIsInteger(const OXTGAffineTransform &p_transform)
 {
-	return MCGFloatIsInteger(p_transform.a) &&
-		MCGFloatIsInteger(p_transform.b) &&
-		MCGFloatIsInteger(p_transform.c) &&
-		MCGFloatIsInteger(p_transform.d) &&
-		MCGFloatIsInteger(p_transform.tx) &&
-		MCGFloatIsInteger(p_transform.ty);
+	return OXTGFloatIsInteger(p_transform.a) &&
+		OXTGFloatIsInteger(p_transform.b) &&
+		OXTGFloatIsInteger(p_transform.c) &&
+		OXTGFloatIsInteger(p_transform.d) &&
+		OXTGFloatIsInteger(p_transform.tx) &&
+		OXTGFloatIsInteger(p_transform.ty);
 }
 
 //////////
 
-void MCGraphicsContext::init(MCGContextRef p_context)
+void OXTGraphicsContext::init(OXTGContextRef p_context)
 {
-	m_gcontext = MCGContextRetain(p_context);
+	m_gcontext = OXTGContextRetain(p_context);
 	m_pattern = nil;
 	m_pattern_x = 0;
 	m_pattern_y = 0;
@@ -184,96 +184,96 @@ void MCGraphicsContext::init(MCGContextRef p_context)
 	m_dash_count = 0;
 	
 	// IM-2014-06-19: [[ Bug 12557 ]] Force antialiasing if the underlying context has a non-integer transform set
-	m_force_antialiasing = !MCGAffineTransformIsInteger(MCGContextGetDeviceTransform(p_context));
+	m_force_antialiasing = !OXTGAffineTransformIsInteger(OXTGContextGetDeviceTransform(p_context));
 	if (m_force_antialiasing)
-		MCGContextSetShouldAntialias(p_context, true);
+		OXTGContextSetShouldAntialias(p_context, true);
 
-	MCGContextSetFlatness(p_context, 1 / 16.0f);
+	OXTGContextSetFlatness(p_context, 1 / 16.0f);
 }
 
-MCGraphicsContext::MCGraphicsContext(MCGContextRef p_context)
+OXTGraphicsContext::OXTGraphicsContext(OXTGContextRef p_context)
 {
 	init(p_context);
 }
 
-MCGraphicsContext::MCGraphicsContext(uint32_t p_width, uint32_t p_height, bool p_alpha)
+OXTGraphicsContext::OXTGraphicsContext(uint32_t p_width, uint32_t p_height, bool p_alpha)
 {
-	MCGContextRef t_context;
-	/* UNCHECKED */ MCGContextCreate(p_width, p_height, p_alpha, t_context);
+	OXTGContextRef t_context;
+	/* UNCHECKED */ OXTGContextCreate(p_width, p_height, p_alpha, t_context);
 
 	init(t_context);
-	MCGContextRelease(t_context);
+	OXTGContextRelease(t_context);
 }
 
-MCGraphicsContext::MCGraphicsContext(uint32_t p_width, uint32_t p_height, uint32_t p_stride, void *p_pixels, bool p_alpha)
+OXTGraphicsContext::OXTGraphicsContext(uint32_t p_width, uint32_t p_height, uint32_t p_stride, void *p_pixels, bool p_alpha)
 {
-	MCGContextRef t_context;
-	/* UNCHECKED */ MCGContextCreateWithPixels(p_width, p_height, p_stride, p_pixels, p_alpha, t_context);
+	OXTGContextRef t_context;
+	/* UNCHECKED */ OXTGContextCreateWithPixels(p_width, p_height, p_stride, p_pixels, p_alpha, t_context);
 
 	init(t_context);
-	MCGContextRelease(t_context);
+	OXTGContextRelease(t_context);
 }
 
-MCGraphicsContext::~MCGraphicsContext()
+OXTGraphicsContext::~OXTGraphicsContext()
 {
-	MCPatternRelease(m_pattern);
-	MCGContextRelease(m_gcontext);
-	MCMemoryDeleteArray(m_dash_lengths);
+	OXTPatternRelease(m_pattern);
+	OXTGContextRelease(m_gcontext);
+	OXTMemoryDeleteArray(m_dash_lengths);
 }
 
-MCContextType MCGraphicsContext::gettype() const
+OXTContextType OXTGraphicsContext::gettype() const
 {
 	return CONTEXT_TYPE_SCREEN;
 }
 
-MCGContextRef MCGraphicsContext::getgcontextref(void) const
+OXTGContextRef OXTGraphicsContext::getgcontextref(void) const
 {
 	return m_gcontext;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsContext::begin(bool p_group)
+void OXTGraphicsContext::begin(bool p_group)
 {
-	MCGContextBegin(m_gcontext, p_group);
+	OXTGContextBegin(m_gcontext, p_group);
 }
 
-bool MCGraphicsContext::begin_with_effects(MCBitmapEffectsRef p_effects, const MCRectangle &p_shape)
+bool OXTGraphicsContext::begin_with_effects(OXTBitmapEffectsRef p_effects, const OXTRectangle &p_shape)
 {
-	MCGBitmapEffects t_effects = MCGBitmapEffects();
+	OXTGBitmapEffects t_effects = OXTGBitmapEffects();
 
-	if ((p_effects -> mask & kMCBitmapEffectTypeColorOverlayBit) != 0)
+	if ((p_effects -> mask & kOXTBitmapEffectTypeColorOverlayBit) != 0)
 	{
 		t_effects . has_color_overlay = true;
-		t_effects . color_overlay . color = p_effects -> effects[kMCBitmapEffectTypeColorOverlay] . layer . color;
-		t_effects . color_overlay . blend_mode = MCBitmapEffectBlendModeToMCGBlendMode((MCBitmapEffectBlendMode) p_effects -> effects[kMCBitmapEffectTypeColorOverlay] . layer . blend_mode);
+		t_effects . color_overlay . color = p_effects -> effects[kOXTBitmapEffectTypeColorOverlay] . layer . color;
+		t_effects . color_overlay . blend_mode = OXTBitmapEffectBlendModeToOXTGBlendMode((OXTBitmapEffectBlendMode) p_effects -> effects[kOXTBitmapEffectTypeColorOverlay] . layer . blend_mode);
 
 	}
 	else
 		t_effects . has_color_overlay = false;
 	
-	if ((p_effects -> mask & kMCBitmapEffectTypeInnerGlowBit) != 0)
+	if ((p_effects -> mask & kOXTBitmapEffectTypeInnerGlowBit) != 0)
 	{
 		t_effects . has_inner_glow = true;
-		t_effects . inner_glow . color = p_effects -> effects[kMCBitmapEffectTypeInnerGlow] . glow . color;
-		t_effects . inner_glow . blend_mode = MCBitmapEffectBlendModeToMCGBlendMode((MCBitmapEffectBlendMode) p_effects -> effects[kMCBitmapEffectTypeInnerGlow] . glow . blend_mode);
-		t_effects . inner_glow . size = (MCGFloat) p_effects -> effects[kMCBitmapEffectTypeInnerGlow] . glow . size;
-		t_effects . inner_glow . spread = (MCGFloat) p_effects -> effects[kMCBitmapEffectTypeInnerGlow] . glow . spread / 255.0f;
-		t_effects . inner_glow . inverted = p_effects -> effects[kMCBitmapEffectTypeInnerGlow] . glow . source == kMCBitmapEffectSourceEdge;
+		t_effects . inner_glow . color = p_effects -> effects[kOXTBitmapEffectTypeInnerGlow] . glow . color;
+		t_effects . inner_glow . blend_mode = OXTBitmapEffectBlendModeToOXTGBlendMode((OXTBitmapEffectBlendMode) p_effects -> effects[kOXTBitmapEffectTypeInnerGlow] . glow . blend_mode);
+		t_effects . inner_glow . size = (OXTGFloat) p_effects -> effects[kOXTBitmapEffectTypeInnerGlow] . glow . size;
+		t_effects . inner_glow . spread = (OXTGFloat) p_effects -> effects[kOXTBitmapEffectTypeInnerGlow] . glow . spread / 255.0f;
+		t_effects . inner_glow . inverted = p_effects -> effects[kOXTBitmapEffectTypeInnerGlow] . glow . source == kOXTBitmapEffectSourceEdge;
 	}
 	else
 		t_effects . has_inner_glow = false;
 
-	if ((p_effects -> mask & kMCBitmapEffectTypeInnerShadowBit) != 0)
+	if ((p_effects -> mask & kOXTBitmapEffectTypeInnerShadowBit) != 0)
 	{
 		t_effects . has_inner_shadow = true;
-		t_effects . inner_shadow . color = p_effects -> effects[kMCBitmapEffectTypeInnerShadow] . shadow . color;
-		t_effects . inner_shadow . blend_mode = MCBitmapEffectBlendModeToMCGBlendMode((MCBitmapEffectBlendMode) p_effects -> effects[kMCBitmapEffectTypeInnerShadow] . shadow . blend_mode);
-		t_effects . inner_shadow . size = (MCGFloat) p_effects -> effects[kMCBitmapEffectTypeInnerShadow] . shadow . size;
-		t_effects . inner_shadow . spread = (MCGFloat) p_effects -> effects[kMCBitmapEffectTypeInnerShadow] . shadow . spread / 255.0f;
+		t_effects . inner_shadow . color = p_effects -> effects[kOXTBitmapEffectTypeInnerShadow] . shadow . color;
+		t_effects . inner_shadow . blend_mode = OXTBitmapEffectBlendModeToOXTGBlendMode((OXTBitmapEffectBlendMode) p_effects -> effects[kOXTBitmapEffectTypeInnerShadow] . shadow . blend_mode);
+		t_effects . inner_shadow . size = (OXTGFloat) p_effects -> effects[kOXTBitmapEffectTypeInnerShadow] . shadow . size;
+		t_effects . inner_shadow . spread = (OXTGFloat) p_effects -> effects[kOXTBitmapEffectTypeInnerShadow] . shadow . spread / 255.0f;
 		
-		MCGFloat t_x_offset, t_y_offset;
-		MCGraphicsContextAngleAndDistanceToXYOffset(p_effects -> effects[kMCBitmapEffectTypeInnerShadow] . shadow . angle, p_effects -> effects[kMCBitmapEffectTypeInnerShadow] . shadow . distance,
+		OXTGFloat t_x_offset, t_y_offset;
+		OXTGraphicsContextAngleAndDistanceToXYOffset(p_effects -> effects[kOXTBitmapEffectTypeInnerShadow] . shadow . angle, p_effects -> effects[kOXTBitmapEffectTypeInnerShadow] . shadow . distance,
 													t_x_offset, t_y_offset);
 		t_effects . inner_shadow . x_offset = t_x_offset;
 		t_effects . inner_shadow . y_offset = t_y_offset;
@@ -281,286 +281,286 @@ bool MCGraphicsContext::begin_with_effects(MCBitmapEffectsRef p_effects, const M
 	else
 		t_effects . has_inner_shadow = false;	
 	
-	if ((p_effects -> mask & kMCBitmapEffectTypeOuterGlowBit) != 0)
+	if ((p_effects -> mask & kOXTBitmapEffectTypeOuterGlowBit) != 0)
 	{
 		t_effects . has_outer_glow = true;
-		t_effects . outer_glow . color = p_effects -> effects[kMCBitmapEffectTypeOuterGlow] . glow . color;
-		t_effects . outer_glow . blend_mode = MCBitmapEffectBlendModeToMCGBlendMode((MCBitmapEffectBlendMode) p_effects -> effects[kMCBitmapEffectTypeOuterGlow] . glow . blend_mode);
-		t_effects . outer_glow . size = (MCGFloat) p_effects -> effects[kMCBitmapEffectTypeOuterGlow] . glow . size;
-		t_effects . outer_glow . spread = (MCGFloat) p_effects -> effects[kMCBitmapEffectTypeOuterGlow] . glow . spread / 255.0f;
+		t_effects . outer_glow . color = p_effects -> effects[kOXTBitmapEffectTypeOuterGlow] . glow . color;
+		t_effects . outer_glow . blend_mode = OXTBitmapEffectBlendModeToOXTGBlendMode((OXTBitmapEffectBlendMode) p_effects -> effects[kOXTBitmapEffectTypeOuterGlow] . glow . blend_mode);
+		t_effects . outer_glow . size = (OXTGFloat) p_effects -> effects[kOXTBitmapEffectTypeOuterGlow] . glow . size;
+		t_effects . outer_glow . spread = (OXTGFloat) p_effects -> effects[kOXTBitmapEffectTypeOuterGlow] . glow . spread / 255.0f;
 	}
 	else
 		t_effects . has_outer_glow = false;
 	
-	if ((p_effects -> mask & kMCBitmapEffectTypeDropShadowBit) != 0)
+	if ((p_effects -> mask & kOXTBitmapEffectTypeDropShadowBit) != 0)
 	{
 		t_effects . has_drop_shadow = true;
-		t_effects . drop_shadow . color = p_effects -> effects[kMCBitmapEffectTypeDropShadow] . shadow . color;
-		t_effects . drop_shadow . blend_mode = MCBitmapEffectBlendModeToMCGBlendMode((MCBitmapEffectBlendMode) p_effects -> effects[kMCBitmapEffectTypeDropShadow] . shadow . blend_mode);
-		t_effects . drop_shadow . size = (MCGFloat) p_effects -> effects[kMCBitmapEffectTypeDropShadow] . shadow . size;
-		t_effects . drop_shadow . spread = (MCGFloat) p_effects -> effects[kMCBitmapEffectTypeDropShadow] . shadow . spread / 255.0f;
+		t_effects . drop_shadow . color = p_effects -> effects[kOXTBitmapEffectTypeDropShadow] . shadow . color;
+		t_effects . drop_shadow . blend_mode = OXTBitmapEffectBlendModeToOXTGBlendMode((OXTBitmapEffectBlendMode) p_effects -> effects[kOXTBitmapEffectTypeDropShadow] . shadow . blend_mode);
+		t_effects . drop_shadow . size = (OXTGFloat) p_effects -> effects[kOXTBitmapEffectTypeDropShadow] . shadow . size;
+		t_effects . drop_shadow . spread = (OXTGFloat) p_effects -> effects[kOXTBitmapEffectTypeDropShadow] . shadow . spread / 255.0f;
 		
-		MCGFloat t_x_offset, t_y_offset;
-		MCGraphicsContextAngleAndDistanceToXYOffset(p_effects -> effects[kMCBitmapEffectTypeDropShadow] . shadow . angle, p_effects -> effects[kMCBitmapEffectTypeDropShadow] . shadow . distance,
+		OXTGFloat t_x_offset, t_y_offset;
+		OXTGraphicsContextAngleAndDistanceToXYOffset(p_effects -> effects[kOXTBitmapEffectTypeDropShadow] . shadow . angle, p_effects -> effects[kOXTBitmapEffectTypeDropShadow] . shadow . distance,
 													t_x_offset, t_y_offset);
 		t_effects . drop_shadow . x_offset = t_x_offset;
 		t_effects . drop_shadow . y_offset = t_y_offset;
-		t_effects . drop_shadow . knockout = p_effects -> effects[kMCBitmapEffectTypeDropShadow] . shadow . knockout;
+		t_effects . drop_shadow . knockout = p_effects -> effects[kOXTBitmapEffectTypeDropShadow] . shadow . knockout;
 	}
 	else
 		t_effects . has_drop_shadow = false;
 	
-	MCGContextBeginWithEffects(m_gcontext, MCGRectangleMake(p_shape . x, p_shape . y, p_shape . width, p_shape . height), t_effects);
+	OXTGContextBeginWithEffects(m_gcontext, OXTGRectangleMake(p_shape . x, p_shape . y, p_shape . width, p_shape . height), t_effects);
 	return true;
 }
 
-void MCGraphicsContext::end()
+void OXTGraphicsContext::end()
 {
-	MCGContextEnd(m_gcontext);
+	OXTGContextEnd(m_gcontext);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsContext::setprintmode(void)
+void OXTGraphicsContext::setprintmode(void)
 {
 }
 
-bool MCGraphicsContext::changeopaque(bool p_value)
+bool OXTGraphicsContext::changeopaque(bool p_value)
 {
 	return true;
 }
 
-void MCGraphicsContext::save()
+void OXTGraphicsContext::save()
 {
-	MCGContextSave(m_gcontext);
+	OXTGContextSave(m_gcontext);
 }
 
-void MCGraphicsContext::restore()
+void OXTGraphicsContext::restore()
 {
-	MCGContextRestore(m_gcontext);
+	OXTGContextRestore(m_gcontext);
 }
 
-void MCGraphicsContext::cliprect(const MCRectangle &p_rect)
+void OXTGraphicsContext::cliprect(const OXTRectangle &p_rect)
 {
-	MCGContextClipToRect(m_gcontext, MCRectangleToMCGRectangle(p_rect));
+	OXTGContextClipToRect(m_gcontext, OXTRectangleToOXTGRectangle(p_rect));
 }
 
-void MCGraphicsContext::setclip(const MCRectangle& p_clip)
+void OXTGraphicsContext::setclip(const OXTRectangle& p_clip)
 {
-	// IM-2013-09-03: [[ RefactorGraphics ]] use MCGContextSetClipToRect to replace current
-	// clipping rect with p_clip (consistent with old MCContext::setclip functionality)
+	// IM-2013-09-03: [[ RefactorGraphics ]] use OXTGContextSetClipToRect to replace current
+	// clipping rect with p_clip (consistent with old OXTContext::setclip functionality)
     // MW-2014-06-19: [[ Bug 12557 ]] Round clip up to device pixel boundaries to stop compositing error accumulation on fringes.
-    MCGRectangle t_rect;
-    t_rect = MCRectangleToMCGRectangle(p_clip);
+    OXTGRectangle t_rect;
+    t_rect = OXTRectangleToOXTGRectangle(p_clip);
     
-    MCGAffineTransform t_device_transform;
-    t_device_transform = MCGContextGetDeviceTransform(m_gcontext);
+    OXTGAffineTransform t_device_transform;
+    t_device_transform = OXTGContextGetDeviceTransform(m_gcontext);
     
-    MCGRectangle t_device_rect;
-    t_device_rect = MCGRectangleApplyAffineTransform(t_rect, t_device_transform);
+    OXTGRectangle t_device_rect;
+    t_device_rect = OXTGRectangleApplyAffineTransform(t_rect, t_device_transform);
     
-    MCGRectangle t_pixel_device_rect;
+    OXTGRectangle t_pixel_device_rect;
     t_pixel_device_rect . origin . x = floorf(t_device_rect . origin . x);
     t_pixel_device_rect . origin . y = floorf(t_device_rect . origin . y);
     t_pixel_device_rect . size . width = ceilf(t_device_rect . origin . x + t_device_rect . size . width) - t_pixel_device_rect . origin . x;
     t_pixel_device_rect . size . height = ceilf(t_device_rect . origin . y + t_device_rect . size . height) - t_pixel_device_rect . origin . y;
     
-    MCGRectangle t_pixel_rect;
-    t_pixel_rect = MCGRectangleApplyAffineTransform(t_pixel_device_rect, MCGAffineTransformInvert(t_device_transform));
+    OXTGRectangle t_pixel_rect;
+    t_pixel_rect = OXTGRectangleApplyAffineTransform(t_pixel_device_rect, OXTGAffineTransformInvert(t_device_transform));
     
-	MCGContextSetClipToRect(m_gcontext, t_pixel_rect);
+	OXTGContextSetClipToRect(m_gcontext, t_pixel_rect);
 }
 
-MCRectangle MCGraphicsContext::getclip(void) const
+OXTRectangle OXTGraphicsContext::getclip(void) const
 {
-	return MCGRectangleGetIntegerBounds(MCGContextGetClipBounds(m_gcontext));
+	return OXTGRectangleGetIntegerBounds(OXTGContextGetClipBounds(m_gcontext));
 }
 
-void MCGraphicsContext::clearclip(void)
+void OXTGraphicsContext::clearclip(void)
 {
 }
 
-void MCGraphicsContext::setorigin(int2 x, int2 y)
+void OXTGraphicsContext::setorigin(int2 x, int2 y)
 {
-	MCGContextTranslateCTM(m_gcontext, 1.0f * x, 1.0f * y);
+	OXTGContextTranslateCTM(m_gcontext, 1.0f * x, 1.0f * y);
 }
 
-void MCGraphicsContext::clearorigin(void)
+void OXTGraphicsContext::clearorigin(void)
 {
-	MCGContextResetCTM(m_gcontext);
+	OXTGContextResetCTM(m_gcontext);
 }
 
-void MCGraphicsContext::setquality(uint1 p_quality)
+void OXTGraphicsContext::setquality(uint1 p_quality)
 {
 	if (!m_force_antialiasing)
-		MCGContextSetShouldAntialias(m_gcontext, p_quality == QUALITY_SMOOTH);
+		OXTGContextSetShouldAntialias(m_gcontext, p_quality == QUALITY_SMOOTH);
 }
 
-void MCGraphicsContext::setfunction(uint1 p_function)
+void OXTGraphicsContext::setfunction(uint1 p_function)
 {
 	m_function = p_function;
-	MCGBlendMode t_blend_mode;
-	t_blend_mode = kMCGBlendModeSourceOver;
+	OXTGBlendMode t_blend_mode;
+	t_blend_mode = kOXTGBlendModeSourceOver;
 	switch (p_function)
 	{
 		case GXblendClear:
         case GXclear:
-			t_blend_mode = kMCGBlendModeClear;
+			t_blend_mode = kOXTGBlendModeClear;
 			break;
 		case GXblendSrcOver:
 		case GXcopy:
-			t_blend_mode = kMCGBlendModeSourceOver;
+			t_blend_mode = kOXTGBlendModeSourceOver;
 			break;
 		case GXblendDstOver:
-			t_blend_mode = kMCGBlendModeDestinationOver;
+			t_blend_mode = kOXTGBlendModeDestinationOver;
 			break;
 		case GXblendSrcIn:
-			t_blend_mode = kMCGBlendModeSourceIn;
+			t_blend_mode = kOXTGBlendModeSourceIn;
 			break;
 		case GXblendDstIn:
-			t_blend_mode = kMCGBlendModeDestinationIn;
+			t_blend_mode = kOXTGBlendModeDestinationIn;
 			break;
 		case GXblendSrcOut:
-			t_blend_mode = kMCGBlendModeSourceOut;
+			t_blend_mode = kOXTGBlendModeSourceOut;
 			break;
 		case GXblendDstOut:
-			t_blend_mode = kMCGBlendModeDestinationOut;
+			t_blend_mode = kOXTGBlendModeDestinationOut;
 			break;
 		case GXblendSrcAtop:
-			t_blend_mode = kMCGBlendModeSourceAtop;
+			t_blend_mode = kOXTGBlendModeSourceAtop;
 			break;
 		case GXblendDstAtop:
-			t_blend_mode = kMCGBlendModeDestinationAtop;
+			t_blend_mode = kOXTGBlendModeDestinationAtop;
 			break;
 		case GXblendXor:
         case GXxor:
-			t_blend_mode = kMCGBlendModeXor;
+			t_blend_mode = kOXTGBlendModeXor;
 			break;
 		case GXblendPlus:
-			t_blend_mode = kMCGBlendModePlusLighter;
+			t_blend_mode = kOXTGBlendModePlusLighter;
 			break;
 		case GXblendMultiply:
-			t_blend_mode = kMCGBlendModeMultiply;
+			t_blend_mode = kOXTGBlendModeMultiply;
 			break;
 		case GXblendScreen:
-			t_blend_mode = kMCGBlendModeScreen;
+			t_blend_mode = kOXTGBlendModeScreen;
 			break;
 		case GXblendOverlay:
-			t_blend_mode = kMCGBlendModeOverlay;
+			t_blend_mode = kOXTGBlendModeOverlay;
 			break;
 		case GXblendDarken:
-			t_blend_mode = kMCGBlendModeDarken;
+			t_blend_mode = kOXTGBlendModeDarken;
 			break;
 		case GXblendLighten:
-			t_blend_mode = kMCGBlendModeLighten;
+			t_blend_mode = kOXTGBlendModeLighten;
 			break;
 		case GXblendDodge:
-			t_blend_mode = kMCGBlendModeColorDodge;
+			t_blend_mode = kOXTGBlendModeColorDodge;
 			break;
 		case GXblendBurn:
-			t_blend_mode = kMCGBlendModeColorBurn;
+			t_blend_mode = kOXTGBlendModeColorBurn;
 			break;
 		case GXblendHardLight:
-			t_blend_mode = kMCGBlendModeHardLight;
+			t_blend_mode = kOXTGBlendModeHardLight;
 			break;
 		case GXblendSoftLight:
-			t_blend_mode = kMCGBlendModeSoftLight;
+			t_blend_mode = kOXTGBlendModeSoftLight;
 			break;
 		case GXblendDifference:
-			t_blend_mode = kMCGBlendModeDifference;
+			t_blend_mode = kOXTGBlendModeDifference;
 			break;
 		case GXblendExclusion:
-			t_blend_mode = kMCGBlendModeExclusion;
+			t_blend_mode = kOXTGBlendModeExclusion;
 			break;
 			
         // Legacy blend modes with no equivalent in Skia
             
 		case GXand:
-			t_blend_mode = kMCGBlendModeLegacyAnd;
+			t_blend_mode = kOXTGBlendModeLegacyAnd;
 			break;
 		case GXandReverse:
-			t_blend_mode = kMCGBlendModeLegacyAndReverse;
+			t_blend_mode = kOXTGBlendModeLegacyAndReverse;
 			break;
 		case GXandInverted:
-			t_blend_mode = kMCGBlendModeLegacyInverted;
+			t_blend_mode = kOXTGBlendModeLegacyInverted;
 			break;
 		case GXnoop:
-			t_blend_mode = kMCGBlendModeLegacyNoop;
+			t_blend_mode = kOXTGBlendModeLegacyNoop;
 			break;
 		case GXor:
-			t_blend_mode = kMCGBlendModeLegacyOr;
+			t_blend_mode = kOXTGBlendModeLegacyOr;
 			break;
 		case GXnor:
-			t_blend_mode = kMCGBlendModeLegacyNor;
+			t_blend_mode = kOXTGBlendModeLegacyNor;
 			break;
 		case GXequiv:
-			t_blend_mode = kMCGBlendModeLegacyEquiv;
+			t_blend_mode = kOXTGBlendModeLegacyEquiv;
 			break;
 		case GXinvert:
-			t_blend_mode = kMCGBlendModeLegacyInvert;
+			t_blend_mode = kOXTGBlendModeLegacyInvert;
 			break;
 		case GXorReverse:
-			t_blend_mode = kMCGBlendModeLegacyOrReverse;
+			t_blend_mode = kOXTGBlendModeLegacyOrReverse;
 			break;
 		case GXcopyInverted:
-			t_blend_mode = kMCGBlendModeLegacyCopyInverted;
+			t_blend_mode = kOXTGBlendModeLegacyCopyInverted;
 			break;
 		case GXorInverted:
-			t_blend_mode = kMCGBlendModeLegacyOrInverted;
+			t_blend_mode = kOXTGBlendModeLegacyOrInverted;
 			break;
 		case GXnand:
-			t_blend_mode = kMCGBlendModeLegacyNand;
+			t_blend_mode = kOXTGBlendModeLegacyNand;
 			break;
 		case GXset:
-			t_blend_mode = kMCGBlendModeLegacySet;
+			t_blend_mode = kOXTGBlendModeLegacySet;
 			break;
 		case GXblend:
-			t_blend_mode = kMCGBlendModeLegacyBlend;
+			t_blend_mode = kOXTGBlendModeLegacyBlend;
 			break;
 		case GXaddpin:
-			t_blend_mode = kMCGBlendModeLegacyAddPin;
+			t_blend_mode = kOXTGBlendModeLegacyAddPin;
 			break;
 		case GXaddOver:
-			t_blend_mode = kMCGBlendModeLegacyAddOver;
+			t_blend_mode = kOXTGBlendModeLegacyAddOver;
 			break;
 		case GXsubPin:
-			t_blend_mode = kMCGBlendModeLegacySubPin;
+			t_blend_mode = kOXTGBlendModeLegacySubPin;
 			break;
 		case GXtransparent:
-			t_blend_mode = kMCGBlendModeLegacyTransparent;
+			t_blend_mode = kOXTGBlendModeLegacyTransparent;
 			break;
 		case GXaddMax:
-			t_blend_mode = kMCGBlendModeLegacyAdMax;
+			t_blend_mode = kOXTGBlendModeLegacyAdMax;
 			break;
 		case GXsubOver:
-			t_blend_mode = kMCGBlendModeLegacySubOver;
+			t_blend_mode = kOXTGBlendModeLegacySubOver;
 			break;
 		case GXaddMin:
-			t_blend_mode = kMCGBlendModeLegacyAdMin;
+			t_blend_mode = kOXTGBlendModeLegacyAdMin;
 			break;
 		case GXblendSrc:
-			t_blend_mode = kMCGBlendModeLegacyBlendSource;
+			t_blend_mode = kOXTGBlendModeLegacyBlendSource;
 			break;
 		case GXblendDst:
-			t_blend_mode = kMCGBlendModeLegacyBlendDestination;
+			t_blend_mode = kOXTGBlendModeLegacyBlendDestination;
 			break;
 			
 	}
-	MCGContextSetBlendMode(m_gcontext, t_blend_mode);
+	OXTGContextSetBlendMode(m_gcontext, t_blend_mode);
 }
 
-uint1 MCGraphicsContext::getfunction(void)
+uint1 OXTGraphicsContext::getfunction(void)
 {
 	return m_function;
 }
 
-void MCGraphicsContext::setopacity(uint1 p_opacity)
+void OXTGraphicsContext::setopacity(uint1 p_opacity)
 {
 	m_opacity = p_opacity;
-	MCGContextSetOpacity(m_gcontext, p_opacity / 255.0f);
+	OXTGContextSetOpacity(m_gcontext, p_opacity / 255.0f);
 }
 
-uint1 MCGraphicsContext::getopacity(void)
+uint1 OXTGraphicsContext::getopacity(void)
 {
 	/* TODO */
 	return m_opacity;
@@ -568,45 +568,45 @@ uint1 MCGraphicsContext::getopacity(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsContext::setforeground(const MCColor& c)
+void OXTGraphicsContext::setforeground(const OXTColor& c)
 {
-	MCGContextSetFillRGBAColor(m_gcontext, (c . red >> 8) / 255.0f, (c . green >> 8) / 255.0f, (c . blue >> 8) / 255.0f, 1.0f);
-	MCGContextSetStrokeRGBAColor(m_gcontext, (c . red >> 8) / 255.0f, (c . green >> 8) / 255.0f, (c . blue >> 8) / 255.0f, 1.0f);
+	OXTGContextSetFillRGBAColor(m_gcontext, (c . red >> 8) / 255.0f, (c . green >> 8) / 255.0f, (c . blue >> 8) / 255.0f, 1.0f);
+	OXTGContextSetStrokeRGBAColor(m_gcontext, (c . red >> 8) / 255.0f, (c . green >> 8) / 255.0f, (c . blue >> 8) / 255.0f, 1.0f);
 }
 
-void MCGraphicsContext::setbackground(const MCColor& c)
+void OXTGraphicsContext::setbackground(const OXTColor& c)
 {
 	m_background = c;
 }
 
-void MCGraphicsContext::setdashes(uint16_t p_offset, const uint8_t *p_dashes, uint16_t p_length)
+void OXTGraphicsContext::setdashes(uint16_t p_offset, const uint8_t *p_dashes, uint16_t p_length)
 {
-	MCMemoryDeleteArray(m_dash_lengths);
+	OXTMemoryDeleteArray(m_dash_lengths);
 	m_dash_lengths = nil;
 	m_dash_count = 0;
-	m_dash_phase = (MCGFloat)p_offset;
+	m_dash_phase = (OXTGFloat)p_offset;
 	
 	if (p_length > 0)
 	{
 		m_dash_count = p_length;
-		/* UNCHECKED */ MCMemoryNewArray(m_dash_count, m_dash_lengths);
+		/* UNCHECKED */ OXTMemoryNewArray(m_dash_count, m_dash_lengths);
 		for (uint32_t i = 0; i < m_dash_count; i++)
 		{
 			// MM-2014-01-21: [[ Bug 11695 ]] Fudge a dash length of 0 to 0.01 - was used previoulsy as start/end cap.
 			if (p_dashes[i] == 0)
-				m_dash_lengths[i] = (MCGFloat) (p_dashes[i] + 0.01f);
+				m_dash_lengths[i] = (OXTGFloat) (p_dashes[i] + 0.01f);
 			else
-				m_dash_lengths[i] = (MCGFloat) p_dashes[i];
+				m_dash_lengths[i] = (OXTGFloat) p_dashes[i];
 		}
 	}
 	
 	if (m_line_style != LineSolid)
-		MCGContextSetStrokeDashes(m_gcontext, m_dash_phase, m_dash_lengths, m_dash_count);
+		OXTGContextSetStrokeDashes(m_gcontext, m_dash_phase, m_dash_lengths, m_dash_count);
 }
 
-void MCGraphicsContext::setfillstyle(uint2 style, MCPatternRef p, int2 x, int2 y)
+void OXTGraphicsContext::setfillstyle(uint2 style, OXTPatternRef p, int2 x, int2 y)
 {
-	MCPatternRelease(m_pattern);
+	OXTPatternRelease(m_pattern);
 	m_pattern = nil;
 	
 	// MM-2013-09-30: [[ Bug 11221 ]] Retain the fill style (and return in getfillstyle). Breaks backpatterns in fields otherwise.
@@ -615,41 +615,41 @@ void MCGraphicsContext::setfillstyle(uint2 style, MCPatternRef p, int2 x, int2 y
 	// MW-2014-03-11: [[ Bug 11704 ]] Make sure we set both fill and stroke paints.
 	if (style == FillTiled && p != NULL)
 	{
-		MCGImageRef t_image;
-		MCGAffineTransform t_transform;
+		OXTGImageRef t_image;
+		OXTGAffineTransform t_transform;
 		
 		// IM-2014-05-13: [[ HiResPatterns ]] Update pattern access to use lock function
-		if (MCPatternLockForContextTransform(p, MCGContextGetDeviceTransform(m_gcontext), t_image, t_transform))
+		if (OXTPatternLockForContextTransform(p, OXTGContextGetDeviceTransform(m_gcontext), t_image, t_transform))
 		{
-			t_transform = MCGAffineTransformPreTranslate(t_transform, x, y);
+			t_transform = OXTGAffineTransformPreTranslate(t_transform, x, y);
 			// IM-2014-05-21: [[ HiResPatterns ]] Use the pattern filter value
-			MCGImageFilter t_filter;
-			/* UNCHECKED */ MCPatternGetFilter(p, t_filter);
+			OXTGImageFilter t_filter;
+			/* UNCHECKED */ OXTPatternGetFilter(p, t_filter);
 			
 			// MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was nearest).
-			MCGContextSetFillPattern(m_gcontext, t_image, t_transform, t_filter);
-			MCGContextSetStrokePattern(m_gcontext, t_image, t_transform, t_filter);
+			OXTGContextSetFillPattern(m_gcontext, t_image, t_transform, t_filter);
+			OXTGContextSetStrokePattern(m_gcontext, t_image, t_transform, t_filter);
 			
-			MCPatternUnlock(p, t_image);
+			OXTPatternUnlock(p, t_image);
 		}
 		
-		m_pattern = MCPatternRetain(p);
+		m_pattern = OXTPatternRetain(p);
 		m_pattern_x = x;
 		m_pattern_y = y;
 	}
 	else if (style == FillStippled || style == FillOpaqueStippled)
 	{
-		MCGContextSetFillPaintStyle(m_gcontext, kMCGPaintStyleStippled);
-		MCGContextSetStrokePaintStyle(m_gcontext, kMCGPaintStyleStippled);
+		OXTGContextSetFillPaintStyle(m_gcontext, kOXTGPaintStyleStippled);
+		OXTGContextSetStrokePaintStyle(m_gcontext, kOXTGPaintStyleStippled);
 	}
 	else
 	{
-		MCGContextSetFillPaintStyle(m_gcontext, kMCGPaintStyleOpaque);
-		MCGContextSetStrokePaintStyle(m_gcontext, kMCGPaintStyleOpaque);
+		OXTGContextSetFillPaintStyle(m_gcontext, kOXTGPaintStyleOpaque);
+		OXTGContextSetStrokePaintStyle(m_gcontext, kOXTGPaintStyleOpaque);
 	}
 }
 
-void MCGraphicsContext::getfillstyle(uint2& style, MCPatternRef& p, int2& x, int2& y)
+void OXTGraphicsContext::getfillstyle(uint2& style, OXTPatternRef& p, int2& x, int2& y)
 {
 	style = m_fill_style;
 	p = m_pattern;
@@ -657,7 +657,7 @@ void MCGraphicsContext::getfillstyle(uint2& style, MCPatternRef& p, int2& x, int
 	y = m_pattern_y;
 }
 
-void MCGraphicsContext::setlineatts(uint2 linesize, uint2 linestyle, uint2 capstyle, uint2 joinstyle)
+void OXTGraphicsContext::setlineatts(uint2 linesize, uint2 linestyle, uint2 capstyle, uint2 joinstyle)
 {
 	// MM-2014-01-21: [[ Bug 11671 ]]
 	if (capstyle & NoStartCap)
@@ -671,29 +671,29 @@ void MCGraphicsContext::setlineatts(uint2 linesize, uint2 linestyle, uint2 capst
 	m_cap_style = capstyle;
 	m_join_style = joinstyle;
 	
-	MCGContextSetStrokeWidth(m_gcontext, (MCGFloat) linesize);
+	OXTGContextSetStrokeWidth(m_gcontext, (OXTGFloat) linesize);
 	
 	switch (capstyle)
 	{
 		case CapButt:
-			MCGContextSetStrokeCapStyle(m_gcontext, kMCGCapStyleButt);
+			OXTGContextSetStrokeCapStyle(m_gcontext, kOXTGCapStyleButt);
 			break;
 		case CapRound:
-			MCGContextSetStrokeCapStyle(m_gcontext, kMCGCapStyleRound);
+			OXTGContextSetStrokeCapStyle(m_gcontext, kOXTGCapStyleRound);
 			break;
 		case CapProjecting:
-			MCGContextSetStrokeCapStyle(m_gcontext, kMCGCapStyleSquare);
+			OXTGContextSetStrokeCapStyle(m_gcontext, kOXTGCapStyleSquare);
 			break;
 	}
 	
 	switch (linestyle)
 	{
 		case LineSolid:
-			MCGContextSetStrokeDashes(m_gcontext, 0, nil, 0);
+			OXTGContextSetStrokeDashes(m_gcontext, 0, nil, 0);
 			break;
 
 		case LineOnOffDash:
-			MCGContextSetStrokeDashes(m_gcontext, m_dash_phase, m_dash_lengths, m_dash_count);
+			OXTGContextSetStrokeDashes(m_gcontext, m_dash_phase, m_dash_lengths, m_dash_count);
 			break;
 
 		case LineDoubleDash:
@@ -706,18 +706,18 @@ void MCGraphicsContext::setlineatts(uint2 linesize, uint2 linestyle, uint2 capst
 	switch (joinstyle)
 	{
 		case JoinRound:
-			MCGContextSetStrokeJoinStyle(m_gcontext, kMCGJoinStyleRound);
+			OXTGContextSetStrokeJoinStyle(m_gcontext, kOXTGJoinStyleRound);
 			break;
 		case JoinMiter:
-			MCGContextSetStrokeJoinStyle(m_gcontext, kMCGJoinStyleMiter);
+			OXTGContextSetStrokeJoinStyle(m_gcontext, kOXTGJoinStyleMiter);
 			break;
 		case JoinBevel:
-			MCGContextSetStrokeJoinStyle(m_gcontext, kMCGJoinStyleBevel);
+			OXTGContextSetStrokeJoinStyle(m_gcontext, kOXTGJoinStyleBevel);
 			break;
 	}	
 }
 
-void MCGraphicsContext::getlineatts(uint2& linesize, uint2& linestyle, uint2& capstyle, uint2& joinstyle)
+void OXTGraphicsContext::getlineatts(uint2& linesize, uint2& linestyle, uint2& capstyle, uint2& joinstyle)
 {
 	linesize = m_line_width;
 	linestyle = m_line_style;
@@ -725,74 +725,74 @@ void MCGraphicsContext::getlineatts(uint2& linesize, uint2& linestyle, uint2& ca
 	joinstyle = m_join_style;
 }
 
-void MCGraphicsContext::setmiterlimit(real8 p_limit)
+void OXTGraphicsContext::setmiterlimit(real8 p_limit)
 {
 	m_miter_limit = p_limit;
 
-	MCGContextSetStrokeMiterLimit(m_gcontext, (MCGFloat) p_limit);
+	OXTGContextSetStrokeMiterLimit(m_gcontext, (OXTGFloat) p_limit);
 }
 
-void MCGraphicsContext::getmiterlimit(real8 &r_limit)
+void OXTGraphicsContext::getmiterlimit(real8 &r_limit)
 {
 	r_limit = m_miter_limit;
 }
 
-void MCGraphicsContext::setgradient(MCGradientFill *p_gradient)
+void OXTGraphicsContext::setgradient(OXTGradientFill *p_gradient)
 {
 	// MM-2013-10-32: [[ Bug 11367 ]] Added check to make sure ramp lenght isn't 0. Was causing issues with gradient inspector.
-	if (p_gradient != NULL && p_gradient -> kind != kMCGradientKindNone && p_gradient -> ramp_length != 0)
+	if (p_gradient != NULL && p_gradient -> kind != kOXTGradientKindNone && p_gradient -> ramp_length != 0)
 	{	
-		MCGGradientFunction t_function;
-		t_function = kMCGGradientFunctionLinear;
+		OXTGGradientFunction t_function;
+		t_function = kOXTGGradientFunctionLinear;
 		switch (p_gradient -> kind)
 		{
-			case kMCGradientKindLinear:
-				t_function = kMCGGradientFunctionLinear;
+			case kOXTGradientKindLinear:
+				t_function = kOXTGGradientFunctionLinear;
 				break;
-			case kMCGradientKindRadial:
-				t_function = kMCGGradientFunctionRadial;
+			case kOXTGradientKindRadial:
+				t_function = kOXTGGradientFunctionRadial;
 				break;
-			case kMCGradientKindConical:
-				t_function = kMCGGradientFunctionSweep;
+			case kOXTGradientKindConical:
+				t_function = kOXTGGradientFunctionSweep;
 				break;
-			case kMCGradientKindDiamond:
-				t_function = kMCGLegacyGradientDiamond;
+			case kOXTGradientKindDiamond:
+				t_function = kOXTGLegacyGradientDiamond;
 				break;
-			case kMCGradientKindSpiral:
-				t_function = kMCGLegacyGradientSpiral;
+			case kOXTGradientKindSpiral:
+				t_function = kOXTGLegacyGradientSpiral;
 				break;
-			case kMCGradientKindXY:
-				t_function = kMCGLegacyGradientXY;
+			case kOXTGradientKindXY:
+				t_function = kOXTGLegacyGradientXY;
 				break;
-			case kMCGradientKindSqrtXY:
-				t_function = kMCGLegacyGradientSqrtXY;
+			case kOXTGradientKindSqrtXY:
+				t_function = kOXTGLegacyGradientSqrtXY;
 				break;
 		}
 		
         // MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types.
-		MCGImageFilter t_filter;
-		t_filter = kMCGImageFilterNone;
+		OXTGImageFilter t_filter;
+		t_filter = kOXTGImageFilterNone;
 		switch (p_gradient -> quality)
 		{
-			case kMCGradientQualityNormal:
-				t_filter = kMCGImageFilterNone;
+			case kOXTGradientQualityNormal:
+				t_filter = kOXTGImageFilterNone;
 				break;
-			case kMCGradientQualityGood:
-				t_filter = kMCGImageFilterMedium;
+			case kOXTGradientQualityGood:
+				t_filter = kOXTGImageFilterMedium;
 				break;
 		}
 		
-		/* UNCHECKED */ MCAutoPointer<MCGFloat[]> t_stops =
-			new MCGFloat[p_gradient->ramp_length]();
-		/* UNCHECKED */ MCAutoPointer<MCGColor[]> t_colors =
-			new MCGColor[p_gradient->ramp_length]();
+		/* UNCHECKED */ OXTAutoPointer<OXTGFloat[]> t_stops =
+			new OXTGFloat[p_gradient->ramp_length]();
+		/* UNCHECKED */ OXTAutoPointer<OXTGColor[]> t_colors =
+			new OXTGColor[p_gradient->ramp_length]();
 		for (uint32_t i = 0; i < p_gradient -> ramp_length; i++)
 		{
-			t_stops[i] = (MCGFloat) p_gradient -> ramp[i] . offset / STOP_INT_MAX;
+			t_stops[i] = (OXTGFloat) p_gradient -> ramp[i] . offset / STOP_INT_MAX;
 			t_colors[i] = p_gradient -> ramp[i] . color;
 		}
 						
-		MCGAffineTransform t_transform;
+		OXTGAffineTransform t_transform;
 		t_transform . a = p_gradient -> primary . x - p_gradient -> origin . x;
 		t_transform . b = p_gradient -> primary . y - p_gradient -> origin . y;
 		t_transform . c = p_gradient -> secondary . x - p_gradient -> origin . x;
@@ -800,30 +800,30 @@ void MCGraphicsContext::setgradient(MCGradientFill *p_gradient)
 		t_transform . tx = p_gradient -> origin . x;
 		t_transform . ty = p_gradient -> origin . y;
 
-		MCGContextSetFillGradient(m_gcontext, t_function, t_stops.Get(), t_colors.Get(), p_gradient -> ramp_length, p_gradient -> mirror, p_gradient -> wrap, p_gradient -> repeat, t_transform, t_filter);
-		MCGContextSetStrokeGradient(m_gcontext, t_function, t_stops.Get(), t_colors.Get(), p_gradient -> ramp_length, p_gradient -> mirror, p_gradient -> wrap, p_gradient -> repeat, t_transform, t_filter);
+		OXTGContextSetFillGradient(m_gcontext, t_function, t_stops.Get(), t_colors.Get(), p_gradient -> ramp_length, p_gradient -> mirror, p_gradient -> wrap, p_gradient -> repeat, t_transform, t_filter);
+		OXTGContextSetStrokeGradient(m_gcontext, t_function, t_stops.Get(), t_colors.Get(), p_gradient -> ramp_length, p_gradient -> mirror, p_gradient -> wrap, p_gradient -> repeat, t_transform, t_filter);
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // MM-2013-11-06: [[ Bug 11389 ]] Add legacy drawing functions for rounded rects and arcs.
 
-static void add_legacy_move_to(MCGContextRef p_gcontext, int4 x, int4 y)
+static void add_legacy_move_to(OXTGContextRef p_gcontext, int4 x, int4 y)
 {
-	MCGContextMoveTo(p_gcontext, MCGPointMake(x / 2.0f, y / 2.0f));
+	OXTGContextMoveTo(p_gcontext, OXTGPointMake(x / 2.0f, y / 2.0f));
 }
 
-static void add_legacy_line_to(MCGContextRef p_gcontext, int4 x, int4 y)
+static void add_legacy_line_to(OXTGContextRef p_gcontext, int4 x, int4 y)
 {
-	MCGContextLineTo(p_gcontext, MCGPointMake(x / 2.0f, y / 2.0f));
+	OXTGContextLineTo(p_gcontext, OXTGPointMake(x / 2.0f, y / 2.0f));
 }
 
-static void add_legacy_cubic_to(MCGContextRef p_gcontext, int4 ax, int4 ay, int4 bx, int4 by, int4 x, int4 y)
+static void add_legacy_cubic_to(OXTGContextRef p_gcontext, int4 ax, int4 ay, int4 bx, int4 by, int4 x, int4 y)
 {
-	MCGContextCubicTo(p_gcontext, MCGPointMake(ax / 2.0f, ay / 2.0f), MCGPointMake(bx / 2.0f, by / 2.0f), MCGPointMake(x / 2.0f, y / 2.0f));
+	OXTGContextCubicTo(p_gcontext, OXTGPointMake(ax / 2.0f, ay / 2.0f), OXTGPointMake(bx / 2.0f, by / 2.0f), OXTGPointMake(x / 2.0f, y / 2.0f));
 }
 
-static void add_legacy_arc_to(MCGContextRef p_gcontext, int4 cx, int4 cy, int4 hr, int4 vr, int4 s, int4 e, bool first)
+static void add_legacy_arc_to(OXTGContextRef p_gcontext, int4 cx, int4 cy, int4 hr, int4 vr, int4 s, int4 e, bool first)
 {
 	int4 hk, vk;
 	
@@ -854,7 +854,7 @@ static void add_legacy_arc_to(MCGContextRef p_gcontext, int4 cx, int4 cy, int4 h
 	add_legacy_cubic_to(p_gcontext, int4(cx + hr * ca - hk * sa), int4(cy - vr * sa - vk * ca), int4(cx + hr * cb + hk * sb), int4(cy - vr * sb + vk * cb), int4(cx + hr * cb), int4(cy - vr * sb));	
 }
 
-static void add_legacy_rounded_rectangle(MCGContextRef p_gcontext, const MCGRectangle& p_rect, MCGFloat p_radius)
+static void add_legacy_rounded_rectangle(OXTGContextRef p_gcontext, const OXTGRectangle& p_rect, OXTGFloat p_radius)
 {
 	int4 x, y;
 	x = (int4)(p_rect . origin . x * 2);
@@ -865,8 +865,8 @@ static void add_legacy_rounded_rectangle(MCGContextRef p_gcontext, const MCGRect
 	ah = (int4)(p_rect . size . height * 2);
 	
 	int4 hr, vr;
-	hr = MCU_min(aw / 2, (int4)(p_radius * 2));
-	vr = MCU_min(ah / 2, (int4)(p_radius * 2));
+	hr = OXTU_min(aw / 2, (int4)(p_radius * 2));
+	vr = OXTU_min(ah / 2, (int4)(p_radius * 2));
 	
 	int4 h, v;
 	h = aw - hr * 2;
@@ -891,10 +891,10 @@ static void add_legacy_rounded_rectangle(MCGContextRef p_gcontext, const MCGRect
 	add_legacy_line_to(p_gcontext, l - hr, t);
 	add_legacy_cubic_to(p_gcontext, l - hr, t - vk, l - hk, t - vr, l, t - vr);
 	
-	MCGContextCloseSubpath(p_gcontext);
+	OXTGContextCloseSubpath(p_gcontext);
 }
 
-static void add_legacy_arc(MCGContextRef p_gcontext, const MCGRectangle& p_rect, uint2 p_start, uint2 p_angle, bool adjust)
+static void add_legacy_arc(OXTGContextRef p_gcontext, const OXTGRectangle& p_rect, uint2 p_start, uint2 p_angle, bool adjust)
 {
 	if (p_rect . size . width == 0.0f || p_rect . size . height == 0.0f)
 		return;
@@ -923,17 +923,17 @@ static void add_legacy_arc(MCGContextRef p_gcontext, const MCGRectangle& p_rect,
 	
 	while(p_angle > 0)
 	{
-		t_delta = MCU_min(90 - p_start % 90, p_angle);
+		t_delta = OXTU_min(90 - p_start % 90, p_angle);
 		p_angle -= t_delta;
 		add_legacy_arc_to(p_gcontext, cx, cy, hr, vr, p_start, p_start + t_delta, t_first);
 		p_start += t_delta;
 		t_first = false;
 	}
 	if (closed)
-		MCGContextCloseSubpath(p_gcontext);
+		OXTGContextCloseSubpath(p_gcontext);
 }
 
-static void add_legacy_segment(MCGContextRef p_gcontext, const MCGRectangle& p_rect, uint2 p_start, uint2 p_angle, bool adjust)
+static void add_legacy_segment(OXTGContextRef p_gcontext, const OXTGRectangle& p_rect, uint2 p_start, uint2 p_angle, bool adjust)
 {
 	if (p_rect . size . width == 0.0f || p_rect . size . height == 0.0f)
 		return;
@@ -960,86 +960,86 @@ static void add_legacy_segment(MCGContextRef p_gcontext, const MCGRectangle& p_r
 	
 	while(p_angle > 0)
 	{
-		t_delta = MCU_min(90 - p_start % 90, p_angle);
+		t_delta = OXTU_min(90 - p_start % 90, p_angle);
 		p_angle -= t_delta;
 		add_legacy_arc_to(p_gcontext, cx, cy, hr, vr, p_start, p_start + t_delta, t_first);
 		p_start += t_delta;
 		t_first = false;
 	}
 	add_legacy_line_to(p_gcontext, cx, cy);
-	MCGContextCloseSubpath(p_gcontext);
+	OXTGContextCloseSubpath(p_gcontext);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsContext::drawline(int2 x1, int2 y1, int2 x2, int2 y2)
+void OXTGraphicsContext::drawline(int2 x1, int2 y1, int2 x2, int2 y2)
 {
 	// MM-2013-11-14: [[ Bug 11457 ]] Adjust lines and polygons to make sure antialiased lines don't draw across pixels.
-	MCGPoint t_start;
-	t_start . x = (MCGFloat) x1 + 0.5f;
-	t_start . y = (MCGFloat) y1 + 0.5f;
+	OXTGPoint t_start;
+	t_start . x = (OXTGFloat) x1 + 0.5f;
+	t_start . y = (OXTGFloat) y1 + 0.5f;
 	
-	MCGPoint t_finish;
-	t_finish . x = (MCGFloat) x2 + 0.5f;
-	t_finish . y = (MCGFloat) y2 + 0.5f;
+	OXTGPoint t_finish;
+	t_finish . x = (OXTGFloat) x2 + 0.5f;
+	t_finish . y = (OXTGFloat) y2 + 0.5f;
 	
-	MCGContextBeginPath(m_gcontext);
-	MCGContextAddLine(m_gcontext, t_start, t_finish);	
-	MCGContextStroke(m_gcontext);
+	OXTGContextBeginPath(m_gcontext);
+	OXTGContextAddLine(m_gcontext, t_start, t_finish);	
+	OXTGContextStroke(m_gcontext);
 }
 
-void MCGraphicsContext::drawlines(MCPoint *points, uint2 npoints, bool p_closed)
+void OXTGraphicsContext::drawlines(OXTPoint *points, uint2 npoints, bool p_closed)
 {
 	// MM-2013-11-21: [[ Bug 11395 ]] When only 1 point is passed, assume we are drawing a dot.
 	if (npoints == 1)
 	{
 		// MM-2013-11-25: [[ Bug 11395 ]] For consitency with previous versions, make sure the dot has square edges.
-		MCGContextSave(m_gcontext);		
-		MCGContextSetStrokeJoinStyle(m_gcontext, kMCGJoinStyleMiter);
-		MCGContextSetStrokeCapStyle(m_gcontext, kMCGCapStyleButt);
-		MCGContextSetStrokeMiterLimit(m_gcontext, 4.0f);
+		OXTGContextSave(m_gcontext);		
+		OXTGContextSetStrokeJoinStyle(m_gcontext, kOXTGJoinStyleMiter);
+		OXTGContextSetStrokeCapStyle(m_gcontext, kOXTGCapStyleButt);
+		OXTGContextSetStrokeMiterLimit(m_gcontext, 4.0f);
 		
-		MCGContextBeginPath(m_gcontext);
-		MCGContextAddDot(m_gcontext, MCPointToMCGPoint(points[0], 0.5f));
-		MCGContextStroke(m_gcontext);
+		OXTGContextBeginPath(m_gcontext);
+		OXTGContextAddDot(m_gcontext, OXTPointToOXTGPoint(points[0], 0.5f));
+		OXTGContextStroke(m_gcontext);
 		
-		MCGContextRestore(m_gcontext);
+		OXTGContextRestore(m_gcontext);
 	}
 	else
 	{	
 		// MM-2013-11-14: [[ Bug 11457 ]] Adjust lines and polygons to make sure antialiased lines don't draw across pixels.	
-		/* UNCHECKED */ MCAutoPointer<MCGPoint[]> t_points =
-			new MCGPoint[npoints]();
+		/* UNCHECKED */ OXTAutoPointer<OXTGPoint[]> t_points =
+			new OXTGPoint[npoints]();
 		for (uint32_t i = 0; i < npoints; i++)
-			t_points[i] = MCPointToMCGPoint(points[i], 0.5f);
+			t_points[i] = OXTPointToOXTGPoint(points[i], 0.5f);
 		
-		MCGContextBeginPath(m_gcontext);
+		OXTGContextBeginPath(m_gcontext);
 		if (p_closed)
-			MCGContextAddPolygon(m_gcontext, t_points.Get(), npoints);
+			OXTGContextAddPolygon(m_gcontext, t_points.Get(), npoints);
 		else
-			MCGContextAddPolyline(m_gcontext, t_points.Get(), npoints);
-		MCGContextStroke(m_gcontext);
+			OXTGContextAddPolyline(m_gcontext, t_points.Get(), npoints);
+		OXTGContextStroke(m_gcontext);
 	}
 }
 
-void MCGraphicsContext::fillpolygon(MCPoint *points, uint2 npoints)
+void OXTGraphicsContext::fillpolygon(OXTPoint *points, uint2 npoints)
 {
 	// MM-2013-11-26: [[ Bug 11501 ]] Adjust lines and polygons to make sure antialiased lines don't draw across pixels.
 	//  Here the adjust is 0.25 - not the same path as draw lines but appears to solve the issue where the fill interfers with the stroke.
-	/* UNCHECKED */ MCAutoPointer<MCGPoint[]> t_points =
-		new MCGPoint[npoints]();
+	/* UNCHECKED */ OXTAutoPointer<OXTGPoint[]> t_points =
+		new OXTGPoint[npoints]();
 	for (uint32_t i = 0; i < npoints; i++)
-		t_points[i] = MCPointToMCGPoint(points[i], 0.25f);
+		t_points[i] = OXTPointToOXTGPoint(points[i], 0.25f);
 	
-	MCGContextBeginPath(m_gcontext);
-	MCGContextAddPolygon(m_gcontext, t_points.Get(), npoints);
-	MCGContextFill(m_gcontext);
+	OXTGContextBeginPath(m_gcontext);
+	OXTGContextAddPolygon(m_gcontext, t_points.Get(), npoints);
+	OXTGContextFill(m_gcontext);
 }
 
-static MCGRectangle MCGRectangleInset(const MCGRectangle &p_rect, MCGFloat p_inset)
+static OXTGRectangle OXTGRectangleInset(const OXTGRectangle &p_rect, OXTGFloat p_inset)
 {
-	MCGRectangle t_rect;
-	t_rect = MCGRectangleMake(p_rect.origin.x + p_inset, p_rect.origin.y + p_inset, p_rect.size.width - (p_inset * 2.0), p_rect.size.height - (p_inset * 2.0));
+	OXTGRectangle t_rect;
+	t_rect = OXTGRectangleMake(p_rect.origin.x + p_inset, p_rect.origin.y + p_inset, p_rect.size.width - (p_inset * 2.0), p_rect.size.height - (p_inset * 2.0));
 	
 	if (t_rect.size.width < 0.0)
 		t_rect.size.width = 0.0;
@@ -1049,189 +1049,189 @@ static MCGRectangle MCGRectangleInset(const MCGRectangle &p_rect, MCGFloat p_ins
 	return t_rect;
 }
 
-void MCGraphicsContext::drawarc(const MCRectangle& rect, uint2 start, uint2 angle, bool inside)
+void OXTGraphicsContext::drawarc(const OXTRectangle& rect, uint2 start, uint2 angle, bool inside)
 {	
-	MCGRectangle t_rect = MCRectangleToMCGRectangle(rect);	
-	MCGFloat t_adjustment;
+	OXTGRectangle t_rect = OXTRectangleToOXTGRectangle(rect);	
+	OXTGFloat t_adjustment;
 	if (m_line_width == 0.0f || inside)
 		t_adjustment = (m_line_width == 0.0f ? 0.5f : m_line_width / 2.0f);
 	else
 		t_adjustment = 0.0f;	
-	t_rect = MCGRectangleInset(t_rect, t_adjustment);
+	t_rect = OXTGRectangleInset(t_rect, t_adjustment);
 	
-	MCGContextBeginPath(m_gcontext);
+	OXTGContextBeginPath(m_gcontext);
 	add_legacy_arc(m_gcontext, t_rect, start, angle, false);
-	MCGContextStroke(m_gcontext);
+	OXTGContextStroke(m_gcontext);
 }
 
-void MCGraphicsContext::fillarc(const MCRectangle& rect, uint2 start, uint2 angle, bool inside)
+void OXTGraphicsContext::fillarc(const OXTRectangle& rect, uint2 start, uint2 angle, bool inside)
 {	
 	// MM-2013-11-14: [[ Bug 11426 ]] Make sure we take account line width when filling arcs with a border.
-	MCGRectangle t_rect = MCRectangleToMCGRectangle(rect);	
-	MCGFloat t_adjustment;
+	OXTGRectangle t_rect = OXTRectangleToOXTGRectangle(rect);	
+	OXTGFloat t_adjustment;
 	if (inside)
 		t_adjustment = (m_line_width == 0.0f ? 0.5f : m_line_width / 2.0f);
 	else
 		t_adjustment = 0.0f;	
-	t_rect = MCGRectangleInset(t_rect, t_adjustment);	
+	t_rect = OXTGRectangleInset(t_rect, t_adjustment);	
 	
-	MCGContextBeginPath(m_gcontext);
+	OXTGContextBeginPath(m_gcontext);
 	// MM-2013-11-19: [[ Bug 11469 ]] Fill as a segment rather than an arc to make sure path is closed properly.
 	add_legacy_segment(m_gcontext, t_rect, start, angle, false);
-	MCGContextFill(m_gcontext);
+	OXTGContextFill(m_gcontext);
 }
 
-void MCGraphicsContext::drawsegment(const MCRectangle& rect, uint2 start, uint2 angle, bool inside)
+void OXTGraphicsContext::drawsegment(const OXTRectangle& rect, uint2 start, uint2 angle, bool inside)
 {	
-	MCGRectangle t_rect = MCRectangleToMCGRectangle(rect);	
-	MCGFloat t_adjustment;
+	OXTGRectangle t_rect = OXTRectangleToOXTGRectangle(rect);	
+	OXTGFloat t_adjustment;
 	if (m_line_width == 0.0f || inside)
 		t_adjustment = (m_line_width == 0.0f ? 0.5f : m_line_width / 2.0f);
 	else
 		t_adjustment = 0.0f;	
-	t_rect = MCGRectangleInset(t_rect, t_adjustment);	
+	t_rect = OXTGRectangleInset(t_rect, t_adjustment);	
 	
-	MCGContextBeginPath(m_gcontext);
+	OXTGContextBeginPath(m_gcontext);
 	add_legacy_segment(m_gcontext, t_rect, start, angle, false);
-	MCGContextStroke(m_gcontext);
+	OXTGContextStroke(m_gcontext);
 }
 
-void MCGraphicsContext::drawsegments(MCLineSegment *segments, uint2 nsegs)
+void OXTGraphicsContext::drawsegments(OXTLineSegment *segments, uint2 nsegs)
 {
-	MCGContextBeginPath(m_gcontext);
+	OXTGContextBeginPath(m_gcontext);
 	for (uint32_t i = 0; i < nsegs; i++)
 	{
-		MCGPoint t_point;
-		t_point . x = (MCGFloat) segments[i] . x1;
-		t_point . y = (MCGFloat) segments[i] . y1;
-		MCGContextMoveTo(m_gcontext, t_point);		
-		t_point . x = (MCGFloat) segments[i] . x2;
-		t_point . y = (MCGFloat) segments[i] . y2;
-		MCGContextLineTo(m_gcontext, t_point);		
+		OXTGPoint t_point;
+		t_point . x = (OXTGFloat) segments[i] . x1;
+		t_point . y = (OXTGFloat) segments[i] . y1;
+		OXTGContextMoveTo(m_gcontext, t_point);		
+		t_point . x = (OXTGFloat) segments[i] . x2;
+		t_point . y = (OXTGFloat) segments[i] . y2;
+		OXTGContextLineTo(m_gcontext, t_point);		
 	}
-	MCGContextStroke(m_gcontext);
+	OXTGContextStroke(m_gcontext);
 }
 
-void MCGraphicsContext::drawrect(const MCRectangle& rect, bool inside)
+void OXTGraphicsContext::drawrect(const OXTRectangle& rect, bool inside)
 {
-	MCGRectangle t_rect = MCRectangleToMCGRectangle(rect);
+	OXTGRectangle t_rect = OXTRectangleToOXTGRectangle(rect);
 	
-	MCGFloat t_adjustment;
+	OXTGFloat t_adjustment;
 	if (m_line_width == 0.0f || inside)
 		t_adjustment = (m_line_width == 0.0f ? 0.5f : m_line_width / 2.0f);
 	else
 		t_adjustment = 0.0f;
 	
-	t_rect = MCGRectangleInset(t_rect, t_adjustment);
+	t_rect = OXTGRectangleInset(t_rect, t_adjustment);
 	
-	MCGContextBeginPath(m_gcontext);
-	MCGContextAddRectangle(m_gcontext, t_rect);
-	MCGContextStroke(m_gcontext);
+	OXTGContextBeginPath(m_gcontext);
+	OXTGContextAddRectangle(m_gcontext, t_rect);
+	OXTGContextStroke(m_gcontext);
 }
 
-void MCGraphicsContext::fillrect(const MCRectangle& rect, bool inside)
+void OXTGraphicsContext::fillrect(const OXTRectangle& rect, bool inside)
 {
 	// MM-2013-11-14: [[ Bug 11426 ]] Make sure we take account line width when filling rects with a border.
-	MCGRectangle t_rect = MCRectangleToMCGRectangle(rect);	
-	MCGFloat t_adjustment;
+	OXTGRectangle t_rect = OXTRectangleToOXTGRectangle(rect);	
+	OXTGFloat t_adjustment;
 	if (inside)
 		t_adjustment = (m_line_width == 0.0f ? 0.5f : m_line_width / 2.0f);
 	else
 		t_adjustment = 0.0f;	
-	t_rect = MCGRectangleInset(t_rect, t_adjustment);
+	t_rect = OXTGRectangleInset(t_rect, t_adjustment);
 	
-	MCGContextBeginPath(m_gcontext);
-	MCGContextAddRectangle(m_gcontext, t_rect);
-	MCGContextFill(m_gcontext);
+	OXTGContextBeginPath(m_gcontext);
+	OXTGContextAddRectangle(m_gcontext, t_rect);
+	OXTGContextFill(m_gcontext);
 }
 
-void MCGraphicsContext::fillrects(MCRectangle *rects, uint2 nrects)
+void OXTGraphicsContext::fillrects(OXTRectangle *rects, uint2 nrects)
 {
-	MCGContextBeginPath(m_gcontext);
+	OXTGContextBeginPath(m_gcontext);
 	for (uint2 i = 0; i < nrects; i++)
-		MCGContextAddRectangle(m_gcontext, MCRectangleToMCGRectangle(rects[i]));
-	MCGContextFill(m_gcontext);
+		OXTGContextAddRectangle(m_gcontext, OXTRectangleToOXTGRectangle(rects[i]));
+	OXTGContextFill(m_gcontext);
 }
 
-void MCGraphicsContext::drawroundrect(const MCRectangle& rect, uint2 radius, bool inside)
+void OXTGraphicsContext::drawroundrect(const OXTRectangle& rect, uint2 radius, bool inside)
 {
-	MCGRectangle t_rect = MCRectangleToMCGRectangle(rect);
+	OXTGRectangle t_rect = OXTRectangleToOXTGRectangle(rect);
 	
-	MCGFloat t_adjustment;
+	OXTGFloat t_adjustment;
 	if (m_line_width == 0.0f || inside)
 		t_adjustment = (m_line_width == 0.0f ? 0.5f : m_line_width / 2.0f);
 	else
 		t_adjustment = 0.0f;
 	
-	t_rect = MCGRectangleInset(t_rect, t_adjustment);
+	t_rect = OXTGRectangleInset(t_rect, t_adjustment);
 	
-	MCGContextBeginPath(m_gcontext);	
+	OXTGContextBeginPath(m_gcontext);	
 	add_legacy_rounded_rectangle(m_gcontext, t_rect, radius * 0.5);			
-	MCGContextStroke(m_gcontext);
+	OXTGContextStroke(m_gcontext);
 }
 
-void MCGraphicsContext::fillroundrect(const MCRectangle& rect, uint2 radius, bool inside)
+void OXTGraphicsContext::fillroundrect(const OXTRectangle& rect, uint2 radius, bool inside)
 {		
 	// MM-2013-11-14: [[ Bug 11426 ]] Make sure we take account line width when filling rects with a border.
-	MCGRectangle t_rect = MCRectangleToMCGRectangle(rect);	
-	MCGFloat t_adjustment;
+	OXTGRectangle t_rect = OXTRectangleToOXTGRectangle(rect);	
+	OXTGFloat t_adjustment;
 	if (inside)
 		t_adjustment = (m_line_width == 0.0f ? 0.5f : m_line_width / 2.0f);
 	else
 		t_adjustment = 0.0f;	
-	t_rect = MCGRectangleInset(t_rect, t_adjustment);
+	t_rect = OXTGRectangleInset(t_rect, t_adjustment);
 	
-	MCGContextBeginPath(m_gcontext);
+	OXTGContextBeginPath(m_gcontext);
 	add_legacy_rounded_rectangle(m_gcontext, t_rect, radius * 0.5);
-	MCGContextFill(m_gcontext);
+	OXTGContextFill(m_gcontext);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// MM-2014-01-20: [[ Bug 11673 ]] Implement draw and fill path - there are still some cases where MCPath is being used.
+// MM-2014-01-20: [[ Bug 11673 ]] Implement draw and fill path - there are still some cases where OXTPath is being used.
 
-void MCGraphicsContext::drawpath(MCPath *path)
+void OXTGraphicsContext::drawpath(OXTPath *path)
 {
-	MCGPathRef t_path;
-	t_path = MCGPathFromMCPath(path);
+	OXTGPathRef t_path;
+	t_path = OXTGPathFromOXTPath(path);
 	
 	if (t_path != NULL)
 	{
-		MCGContextAddPath(m_gcontext, t_path);
-		MCGContextStroke(m_gcontext);
+		OXTGContextAddPath(m_gcontext, t_path);
+		OXTGContextStroke(m_gcontext);
 	}
 
-	MCGPathRelease (t_path);
+	OXTGPathRelease (t_path);
 }
 
-void MCGraphicsContext::fillpath(MCPath *path, bool p_evenodd)
+void OXTGraphicsContext::fillpath(OXTPath *path, bool p_evenodd)
 {
-	MCGPathRef t_path;
-	t_path = MCGPathFromMCPath(path);
+	OXTGPathRef t_path;
+	t_path = OXTGPathFromOXTPath(path);
 	
 	if (t_path != NULL)
 	{
-		MCGContextSave(m_gcontext);
+		OXTGContextSave(m_gcontext);
 		if (p_evenodd)
-			MCGContextSetFillRule(m_gcontext, kMCGFillRuleEvenOdd);
-		MCGContextAddPath(m_gcontext, t_path);
-		MCGContextFill(m_gcontext);	
-		MCGContextRestore(m_gcontext);
+			OXTGContextSetFillRule(m_gcontext, kOXTGFillRuleEvenOdd);
+		OXTGContextAddPath(m_gcontext, t_path);
+		OXTGContextFill(m_gcontext);	
+		OXTGContextRestore(m_gcontext);
 	}
 
-	MCGPathRelease(t_path);
+	OXTGPathRelease(t_path);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsContext::draweps(real8 sx, real8 sy, int2 angle, real8 xscale, real8 yscale, int2 tx, int2 ty,
+void OXTGraphicsContext::draweps(real8 sx, real8 sy, int2 angle, real8 xscale, real8 yscale, int2 tx, int2 ty,
 								const char *prolog, const char *psprolog, uint4 psprologlength, const char *ps, uint4 length,
-								const char *fontname, uint2 fontsize, uint2 fontstyle, MCFontStruct *font, const MCRectangle& trect)
+								const char *fontname, uint2 fontsize, uint2 fontstyle, OXTFontStruct *font, const OXTRectangle& trect)
 {
 }
 
-static MCGRectangle get_rect_pixel_exterior(MCGRectangle r)
+static OXTGRectangle get_rect_pixel_exterior(OXTGRectangle r)
 {
-    MCGRectangle rr;
+    OXTGRectangle rr;
     rr . origin . x = floorf(r . origin . x);
     rr . origin . y = floorf(r . origin . y);
     rr . size . width = ceilf(r . origin . x + r . size . width) - rr . origin . x;
@@ -1239,59 +1239,59 @@ static MCGRectangle get_rect_pixel_exterior(MCGRectangle r)
     return rr;
 }
 
-static MCGRectangle MCGRectangleMakeLTRB(MCGFloat l, MCGFloat t, MCGFloat r, MCGFloat b)
+static OXTGRectangle OXTGRectangleMakeLTRB(OXTGFloat l, OXTGFloat t, OXTGFloat r, OXTGFloat b)
 {
-    return MCGRectangleMake(l, t, r - l, b - t);
+    return OXTGRectangleMake(l, t, r - l, b - t);
 }
 
-void MCGraphicsContext::drawimage(const MCImageDescriptor& p_image, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, int2 dy)
+void OXTGraphicsContext::drawimage(const OXTImageDescriptor& p_image, int2 sx, int2 sy, uint2 sw, uint2 sh, int2 dx, int2 dy)
 {
 	// IM-2014-08-01: [[ Bug 13021 ]] Set scale values to 1.0 if not set
-	MCGFloat t_x_scale, t_y_scale;
+	OXTGFloat t_x_scale, t_y_scale;
 	t_x_scale = (p_image.x_scale == 0.0) ? 1.0 : p_image.x_scale;
 	t_y_scale = (p_image.y_scale == 0.0) ? 1.0 : p_image.y_scale;
 	
     if (!p_image . has_center || (p_image . transform . b != 0.0f || p_image . transform . c != 0.0f))
     {
-        MCGRectangle t_clip;
+        OXTGRectangle t_clip;
         t_clip . origin . x = dx;
         t_clip . origin . y = dy;
         t_clip . size . width = sw;
         t_clip . size . height = sh;
         
-        MCGRectangle t_dest;
+        OXTGRectangle t_dest;
         t_dest.origin.x = dx - sx;
         t_dest.origin.y = dy - sy;
-        t_dest.size.width = MCGImageGetWidth(p_image.image);
-        t_dest.size.height = MCGImageGetHeight(p_image.image);
+        t_dest.size.width = OXTGImageGetWidth(p_image.image);
+        t_dest.size.height = OXTGImageGetHeight(p_image.image);
 
-        MCGContextSave(m_gcontext);
+        OXTGContextSave(m_gcontext);
         
         // MW-2014-06-19: [[ IconGravity ]] Only clip if we are drawing a partial image (we need to double-check, but I don't think sx/sy are ever non-zero).
         if (sx != 0 || sy != 0)
-            MCGContextClipToRect(m_gcontext, t_clip);
+            OXTGContextClipToRect(m_gcontext, t_clip);
         
         // MM-2013-10-03: [[ Bug ]] Make sure we apply the images transform before taking into account it's scale factor.
         if (p_image.has_transform)
         {
-            MCGAffineTransform t_transform = MCGAffineTransformMakeTranslation(-t_dest.origin.x, -t_dest.origin.y);
-            t_transform = MCGAffineTransformConcat(p_image.transform, t_transform);
-            t_transform = MCGAffineTransformPreTranslate(t_transform, t_dest.origin.x, t_dest.origin.y);
+            OXTGAffineTransform t_transform = OXTGAffineTransformMakeTranslation(-t_dest.origin.x, -t_dest.origin.y);
+            t_transform = OXTGAffineTransformConcat(p_image.transform, t_transform);
+            t_transform = OXTGAffineTransformPreTranslate(t_transform, t_dest.origin.x, t_dest.origin.y);
             
-            MCGContextConcatCTM(m_gcontext, t_transform);
+            OXTGContextConcatCTM(m_gcontext, t_transform);
         }
         
         // IM-2013-07-19: [[ ResIndependence ]] if image has a scale factor then we need to scale the context before drawing
         if (t_x_scale != 1.0 || t_y_scale != 1.0)
         {
-            MCGContextTranslateCTM(m_gcontext, t_dest.origin.x, t_dest.origin.y);
-            MCGContextScaleCTM(m_gcontext, 1.0 / t_x_scale, 1.0 / t_y_scale);
-            MCGContextTranslateCTM(m_gcontext, -t_dest.origin.x, -t_dest.origin.y);
+            OXTGContextTranslateCTM(m_gcontext, t_dest.origin.x, t_dest.origin.y);
+            OXTGContextScaleCTM(m_gcontext, 1.0 / t_x_scale, 1.0 / t_y_scale);
+            OXTGContextTranslateCTM(m_gcontext, -t_dest.origin.x, -t_dest.origin.y);
         }
         
-        MCGContextDrawImage(m_gcontext, p_image.image, t_dest, p_image.filter);
+        OXTGContextDrawImage(m_gcontext, p_image.image, t_dest, p_image.filter);
         
-        MCGContextRestore(m_gcontext);
+        OXTGContextRestore(m_gcontext);
         
         return;
     }
@@ -1300,10 +1300,10 @@ void MCGraphicsContext::drawimage(const MCImageDescriptor& p_image, int2 sx, int
     // no 'fringing' occurs when using a filter, or the transforms result in sub-pixel
     // coverage. The trade-off is a slight non-linearity in rendering nine-way bitmaps.
     
-	MCGContextSave(m_gcontext);
+	OXTGContextSave(m_gcontext);
 	
-    MCGRectangle t_src_center, t_src_rect;
-    t_src_rect = MCGRectangleMake(0, 0, MCGImageGetWidth(p_image . image), MCGImageGetHeight(p_image . image));
+    OXTGRectangle t_src_center, t_src_rect;
+    t_src_rect = OXTGRectangleMake(0, 0, OXTGImageGetWidth(p_image . image), OXTGImageGetHeight(p_image . image));
 	t_src_center = p_image.center;
     
 	// IM-2014-07-10: [[ Bug 12794 ]] Transform the context if the image has a scale factor so we don't need to account for it later
@@ -1313,22 +1313,22 @@ void MCGraphicsContext::drawimage(const MCImageDescriptor& p_image, int2 sx, int
 		t_dx = dx - sx;
 		t_dy = dy - sy;
 		
-		MCGContextTranslateCTM(m_gcontext, t_dx, t_dy);
-		MCGContextScaleCTM(m_gcontext, 1.0 / t_x_scale, 1.0 / t_y_scale);
-		MCGContextTranslateCTM(m_gcontext, -t_dx, -t_dy);
+		OXTGContextTranslateCTM(m_gcontext, t_dx, t_dy);
+		OXTGContextScaleCTM(m_gcontext, 1.0 / t_x_scale, 1.0 / t_y_scale);
+		OXTGContextTranslateCTM(m_gcontext, -t_dx, -t_dy);
 		
 		// IM-2014-07-10: [[ Bug 12794 ]] Scale the center rect to match the image scale
-		t_src_center = MCGRectangleScale(t_src_center, t_x_scale, t_y_scale);
+		t_src_center = OXTGRectangleScale(t_src_center, t_x_scale, t_y_scale);
 	}
 	
     // Align the source center to the pixel grid.
     t_src_center = get_rect_pixel_exterior(t_src_center);
     
-    MCGAffineTransform t_device, t_inv_device;
-    t_device = MCGContextGetDeviceTransform(m_gcontext);
-    t_inv_device = MCGAffineTransformInvert(t_device);
+    OXTGAffineTransform t_device, t_inv_device;
+    t_device = OXTGContextGetDeviceTransform(m_gcontext);
+    t_inv_device = OXTGAffineTransformInvert(t_device);
     
-    MCGFloat t_scale_x, t_scale_y;
+    OXTGFloat t_scale_x, t_scale_y;
     if (p_image . has_transform)
     {
         t_scale_x = p_image . transform . a;
@@ -1337,89 +1337,89 @@ void MCGraphicsContext::drawimage(const MCImageDescriptor& p_image, int2 sx, int
     else
         t_scale_x = t_scale_y = 1.0;
     
-    MCGFloat t_top, t_left, t_right, t_bottom;
-    t_left = MCMax(0.0f, t_src_center . origin . x);
-    t_top = MCMax(0.0f, t_src_center . origin . y);
-    t_right = MCMax(0.0f, t_src_rect . size . width - (t_src_center . origin . x + t_src_center . size . width));
-    t_bottom = MCMax(0.0f, t_src_rect . size . height - (t_src_center . origin . y + t_src_center . size . height));
+    OXTGFloat t_top, t_left, t_right, t_bottom;
+    t_left = OXTMax(0.0f, t_src_center . origin . x);
+    t_top = OXTMax(0.0f, t_src_center . origin . y);
+    t_right = OXTMax(0.0f, t_src_rect . size . width - (t_src_center . origin . x + t_src_center . size . width));
+    t_bottom = OXTMax(0.0f, t_src_rect . size . height - (t_src_center . origin . y + t_src_center . size . height));
     
-    MCGRectangle t_dst_rect, t_dst_center;
-    t_dst_rect = MCGRectangleMake(dx - sx, dy - sy, MCGImageGetWidth(p_image . image) * t_scale_x, MCGImageGetHeight(p_image . image) * t_scale_y);
+    OXTGRectangle t_dst_rect, t_dst_center;
+    t_dst_rect = OXTGRectangleMake(dx - sx, dy - sy, OXTGImageGetWidth(p_image . image) * t_scale_x, OXTGImageGetHeight(p_image . image) * t_scale_y);
     t_dst_center . origin . x = t_dst_rect . origin . x + t_left;
     t_dst_center . origin . y = t_dst_rect . origin . y + t_top;
     t_dst_center . size . width = t_dst_rect . size . width - t_left - t_right;
     t_dst_center . size . height = t_dst_rect . size . height - t_bottom - t_top;
     
     // Align the destination center to the pixel grid.
-    t_dst_center = MCGRectangleApplyAffineTransform(get_rect_pixel_exterior(MCGRectangleApplyAffineTransform(t_dst_center, t_device)), t_inv_device);
+    t_dst_center = OXTGRectangleApplyAffineTransform(get_rect_pixel_exterior(OXTGRectangleApplyAffineTransform(t_dst_center, t_device)), t_inv_device);
 
-    MCGContextDrawRectOfImage(m_gcontext, p_image . image,
-                              MCGRectangleMakeLTRB(t_src_rect . origin . x, t_src_rect . origin . y, t_src_center . origin . x, t_src_center . origin . y),
-                              MCGRectangleMakeLTRB(t_dst_rect . origin . x, t_dst_rect . origin . y, t_dst_center . origin . x, t_dst_center . origin . y),
+    OXTGContextDrawRectOfImage(m_gcontext, p_image . image,
+                              OXTGRectangleMakeLTRB(t_src_rect . origin . x, t_src_rect . origin . y, t_src_center . origin . x, t_src_center . origin . y),
+                              OXTGRectangleMakeLTRB(t_dst_rect . origin . x, t_dst_rect . origin . y, t_dst_center . origin . x, t_dst_center . origin . y),
                               p_image . filter);
-    MCGContextDrawRectOfImage(m_gcontext, p_image . image,
-                              MCGRectangleMakeLTRB(t_src_center . origin . x, t_src_rect . origin . y, t_src_center . origin . x + t_src_center . size . width, t_src_center . origin . y),
-                              MCGRectangleMakeLTRB(t_dst_center . origin . x, t_dst_rect . origin . y, t_dst_center . origin . x + t_dst_center . size . width, t_dst_center . origin . y),
+    OXTGContextDrawRectOfImage(m_gcontext, p_image . image,
+                              OXTGRectangleMakeLTRB(t_src_center . origin . x, t_src_rect . origin . y, t_src_center . origin . x + t_src_center . size . width, t_src_center . origin . y),
+                              OXTGRectangleMakeLTRB(t_dst_center . origin . x, t_dst_rect . origin . y, t_dst_center . origin . x + t_dst_center . size . width, t_dst_center . origin . y),
                               p_image . filter);
-    MCGContextDrawRectOfImage(m_gcontext, p_image . image,
-                              MCGRectangleMakeLTRB(t_src_center . origin . x + t_src_center . size . width, t_src_rect . origin . y, t_src_rect . origin . x + t_src_rect . size . width, t_src_center . origin . y),
-                              MCGRectangleMakeLTRB(t_dst_center . origin . x + t_dst_center . size . width, t_dst_rect . origin . y, t_dst_rect . origin . x + t_dst_rect . size . width, t_dst_center . origin . y),
+    OXTGContextDrawRectOfImage(m_gcontext, p_image . image,
+                              OXTGRectangleMakeLTRB(t_src_center . origin . x + t_src_center . size . width, t_src_rect . origin . y, t_src_rect . origin . x + t_src_rect . size . width, t_src_center . origin . y),
+                              OXTGRectangleMakeLTRB(t_dst_center . origin . x + t_dst_center . size . width, t_dst_rect . origin . y, t_dst_rect . origin . x + t_dst_rect . size . width, t_dst_center . origin . y),
                               p_image . filter);
     
-    MCGContextDrawRectOfImage(m_gcontext, p_image . image,
-                              MCGRectangleMakeLTRB(t_src_rect . origin . x, t_src_center . origin . y, t_src_center . origin . x, t_src_center . origin . y + t_src_center . size . height),
-                              MCGRectangleMakeLTRB(t_dst_rect . origin . x, t_dst_center . origin . y, t_dst_center . origin . x, t_dst_center . origin . y + t_dst_center . size . height),
+    OXTGContextDrawRectOfImage(m_gcontext, p_image . image,
+                              OXTGRectangleMakeLTRB(t_src_rect . origin . x, t_src_center . origin . y, t_src_center . origin . x, t_src_center . origin . y + t_src_center . size . height),
+                              OXTGRectangleMakeLTRB(t_dst_rect . origin . x, t_dst_center . origin . y, t_dst_center . origin . x, t_dst_center . origin . y + t_dst_center . size . height),
                               p_image . filter);
-    MCGContextDrawRectOfImage(m_gcontext, p_image . image,
+    OXTGContextDrawRectOfImage(m_gcontext, p_image . image,
                               t_src_center,
                               t_dst_center,
                               p_image . filter);
-    MCGContextDrawRectOfImage(m_gcontext, p_image . image,
-                              MCGRectangleMakeLTRB(t_src_center . origin . x + t_src_center . size . width, t_src_center . origin . y, t_src_rect . origin . x + t_src_rect . size . width, t_src_center . origin . y + t_src_center . size . height),
-                              MCGRectangleMakeLTRB(t_dst_center . origin . x + t_dst_center . size . width, t_dst_center . origin . y, t_dst_rect . origin . x + t_dst_rect . size . width, t_dst_center . origin . y + t_dst_center . size . height),
+    OXTGContextDrawRectOfImage(m_gcontext, p_image . image,
+                              OXTGRectangleMakeLTRB(t_src_center . origin . x + t_src_center . size . width, t_src_center . origin . y, t_src_rect . origin . x + t_src_rect . size . width, t_src_center . origin . y + t_src_center . size . height),
+                              OXTGRectangleMakeLTRB(t_dst_center . origin . x + t_dst_center . size . width, t_dst_center . origin . y, t_dst_rect . origin . x + t_dst_rect . size . width, t_dst_center . origin . y + t_dst_center . size . height),
                               p_image . filter);
     
-    MCGContextDrawRectOfImage(m_gcontext, p_image . image,
-                              MCGRectangleMakeLTRB(t_src_rect . origin . x, t_src_center . origin . y + t_src_center . size . height, t_src_center . origin . x, t_src_rect . origin . y + t_src_rect . size . height),
-                              MCGRectangleMakeLTRB(t_dst_rect . origin . x, t_dst_center . origin . y + t_dst_center . size . height, t_dst_center . origin . x, t_dst_rect . origin . y + t_dst_rect . size . height),
+    OXTGContextDrawRectOfImage(m_gcontext, p_image . image,
+                              OXTGRectangleMakeLTRB(t_src_rect . origin . x, t_src_center . origin . y + t_src_center . size . height, t_src_center . origin . x, t_src_rect . origin . y + t_src_rect . size . height),
+                              OXTGRectangleMakeLTRB(t_dst_rect . origin . x, t_dst_center . origin . y + t_dst_center . size . height, t_dst_center . origin . x, t_dst_rect . origin . y + t_dst_rect . size . height),
                               p_image . filter);
-    MCGContextDrawRectOfImage(m_gcontext, p_image . image,
-                              MCGRectangleMakeLTRB(t_src_center . origin . x, t_src_center . origin . y + t_src_center . size . height, t_src_center . origin . x + t_src_center . size . width, t_src_rect . origin . y + t_src_rect . size . height),
-                              MCGRectangleMakeLTRB(t_dst_center . origin . x, t_dst_center . origin . y + t_dst_center . size . height, t_dst_center . origin . x + t_dst_center . size . width, t_dst_rect . origin . y + t_dst_rect . size . height),
+    OXTGContextDrawRectOfImage(m_gcontext, p_image . image,
+                              OXTGRectangleMakeLTRB(t_src_center . origin . x, t_src_center . origin . y + t_src_center . size . height, t_src_center . origin . x + t_src_center . size . width, t_src_rect . origin . y + t_src_rect . size . height),
+                              OXTGRectangleMakeLTRB(t_dst_center . origin . x, t_dst_center . origin . y + t_dst_center . size . height, t_dst_center . origin . x + t_dst_center . size . width, t_dst_rect . origin . y + t_dst_rect . size . height),
                               p_image . filter);
-    MCGContextDrawRectOfImage(m_gcontext, p_image . image,
-                              MCGRectangleMakeLTRB(t_src_center . origin . x + t_src_center . size . width, t_src_center . origin . y + t_src_center . size . height, t_src_rect . origin . x + t_src_rect . size . width, t_src_rect . origin . y + t_src_rect . size . height),
-                              MCGRectangleMakeLTRB(t_dst_center . origin . x + t_dst_center . size . width, t_dst_center . origin . y + t_dst_center . size . height, t_dst_rect . origin . x + t_dst_rect . size . width, t_dst_rect . origin . y + t_dst_rect . size . height),
+    OXTGContextDrawRectOfImage(m_gcontext, p_image . image,
+                              OXTGRectangleMakeLTRB(t_src_center . origin . x + t_src_center . size . width, t_src_center . origin . y + t_src_center . size . height, t_src_rect . origin . x + t_src_rect . size . width, t_src_rect . origin . y + t_src_rect . size . height),
+                              OXTGRectangleMakeLTRB(t_dst_center . origin . x + t_dst_center . size . width, t_dst_center . origin . y + t_dst_center . size . height, t_dst_rect . origin . x + t_dst_rect . size . width, t_dst_rect . origin . y + t_dst_rect . size . height),
                               p_image . filter);
 	
-	MCGContextRestore(m_gcontext);
+	OXTGContextRestore(m_gcontext);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsContext::drawtheme(MCThemeDrawType p_type, MCThemeDrawInfo* p_info)
+void OXTGraphicsContext::drawtheme(OXTThemeDrawType p_type, OXTThemeDrawInfo* p_info)
 {
-	MCThemeDraw(m_gcontext, p_type, p_info);
+	OXTThemeDraw(m_gcontext, p_type, p_info);
 }
 
-void MCGraphicsContext::applywindowshape(MCWindowShape *p_mask, uint4 p_u_width, uint4 p_u_height)
+void OXTGraphicsContext::applywindowshape(OXTWindowShape *p_mask, uint4 p_u_width, uint4 p_u_height)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsContext::drawlink(MCStringRef link, const MCRectangle& region)
+void OXTGraphicsContext::drawlink(OXTStringRef link, const OXTRectangle& region)
 {
 }
 
-void MCGraphicsContext::drawtext(coord_t x, int2 y, MCStringRef p_string, MCFontRef p_font, Boolean image, MCDrawTextBreaking p_breaking, MCDrawTextDirection p_direction)
+void OXTGraphicsContext::drawtext(coord_t x, int2 y, OXTStringRef p_string, OXTFontRef p_font, Boolean image, OXTDrawTextBreaking p_breaking, OXTDrawTextDirection p_direction)
 {
-    MCRange t_range;
-    t_range = MCRangeMake(0, MCStringGetLength(p_string));
+    OXTRange t_range;
+    t_range = OXTRangeMake(0, OXTStringGetLength(p_string));
     drawtext_substring(x, y, p_string, t_range, p_font, image, p_breaking, p_direction);
 }	
 
-void MCGraphicsContext::drawtext_substring(coord_t x, int2 y, MCStringRef p_string, MCRange p_range, MCFontRef p_font, Boolean p_image, MCDrawTextBreaking p_break, MCDrawTextDirection p_direction)
+void OXTGraphicsContext::drawtext_substring(coord_t x, int2 y, OXTStringRef p_string, OXTRange p_range, OXTFontRef p_font, Boolean p_image, OXTDrawTextBreaking p_break, OXTDrawTextDirection p_direction)
 {
     // MW-2013-10-29: [[ Bug 11338 ]] If 'image' is true, then render the background
 	//   rect.
@@ -1427,63 +1427,63 @@ void MCGraphicsContext::drawtext_substring(coord_t x, int2 y, MCStringRef p_stri
 	{
 		// MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the context to make sure we measure the width of scaled text correctly.
 		coord_t t_widthf;
-        t_widthf = MCFontMeasureTextSubstring(p_font, p_string, p_range, MCGContextGetDeviceTransform(m_gcontext));
+        t_widthf = OXTFontMeasureTextSubstring(p_font, p_string, p_range, OXTGContextGetDeviceTransform(m_gcontext));
         
         int32_t t_width = int32_t(ceilf(t_widthf));
 		
-		MCGContextSave(m_gcontext);
+		OXTGContextSave(m_gcontext);
 		setforeground(m_background);
-		fillrect(MCU_make_rect(x, y - MCFontGetAscent(p_font), t_width, MCFontGetAscent(p_font) + MCFontGetDescent(p_font)), false);
-		MCGContextRestore(m_gcontext);
+		fillrect(OXTU_make_rect(x, y - OXTFontGetAscent(p_font), t_width, OXTFontGetAscent(p_font) + OXTFontGetDescent(p_font)), false);
+		OXTGContextRestore(m_gcontext);
 	}
     
-	MCFontDrawTextSubstring(m_gcontext, x, y, p_string, p_range, p_font, p_direction == kMCDrawTextDirectionRTL, p_break == kMCDrawTextBreak);
+	OXTFontDrawTextSubstring(m_gcontext, x, y, p_string, p_range, p_font, p_direction == kOXTDrawTextDirectionRTL, p_break == kOXTDrawTextBreak);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCGraphicsContext::lockgcontext(MCGContextRef& r_gcontext)
+bool OXTGraphicsContext::lockgcontext(OXTGContextRef& r_gcontext)
 {
-	MCGContextSave(m_gcontext);
+	OXTGContextSave(m_gcontext);
 	r_gcontext = m_gcontext;
 	return true;
 }
 
-void MCGraphicsContext::unlockgcontext(MCGContextRef p_gcontext)
+void OXTGraphicsContext::unlockgcontext(OXTGContextRef p_gcontext)
 {
-	MCGContextRestore(p_gcontext);
+	OXTGContextRestore(p_gcontext);
 }
 
-MCGAffineTransform MCGraphicsContext::getdevicetransform()
+OXTGAffineTransform OXTGraphicsContext::getdevicetransform()
 {
-	return MCGContextGetDeviceTransform(m_gcontext);
+	return OXTGContextGetDeviceTransform(m_gcontext);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint2 MCGraphicsContext::getdepth(void) const
+uint2 OXTGraphicsContext::getdepth(void) const
 {
 	return 32;
 }
 
-const MCColor& MCGraphicsContext::getblack(void) const
+const OXTColor& OXTGraphicsContext::getblack(void) const
 {
-	return MCscreen->black_pixel;
+	return OXTscreen->black_pixel;
 }
 
-const MCColor& MCGraphicsContext::getwhite(void) const
+const OXTColor& OXTGraphicsContext::getwhite(void) const
 {
-	return MCscreen->white_pixel;
+	return OXTscreen->white_pixel;
 }
 
-const MCColor& MCGraphicsContext::getgray(void) const
+const OXTColor& OXTGraphicsContext::getgray(void) const
 {
-	return MCscreen->gray_pixel;
+	return OXTscreen->gray_pixel;
 }
 
-const MCColor& MCGraphicsContext::getbg(void) const
+const OXTColor& OXTGraphicsContext::getbg(void) const
 {
-	return MCscreen->background_pixel;
+	return OXTscreen->background_pixel;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

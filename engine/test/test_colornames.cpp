@@ -32,11 +32,11 @@ protected:
 	// The color that a text stands for, in sixteen bits each, or "none"
 	std::string color(const char *p_text)
 	{
-		MCAutoStringRef t_text;
-		EXPECT_TRUE(MCStringCreateWithCString(p_text, &t_text));
-		MCColor t_color;
+		OXTAutoStringRef t_text;
+		EXPECT_TRUE(OXTStringCreateWithCString(p_text, &t_text));
+		OXTColor t_color;
 		t_color.red = t_color.green = t_color.blue = 1;
-		if (!MCColorParse(*t_text, t_color, nullptr))
+		if (!OXTColorParse(*t_text, t_color, nullptr))
 			return "none";
 		char t_result[32];
 		sprintf(t_result, "%04x %04x %04x", t_color.red, t_color.green, t_color.blue);
@@ -102,25 +102,25 @@ TEST_F(colornames, gives_the_name_back)
 {
 	// What a script has written, when that was a name. (An object keeps it, and gives it
 	// as the color again)
-	MCStringRef t_name = MCValueRetain(MCSTR("old"));
-	MCColor t_color;
-	EXPECT_TRUE(MCColorParse(MCSTR("Light Sea Green"), t_color, &t_name));
+	OXTStringRef t_name = OXTValueRetain(OXTSTR("old"));
+	OXTColor t_color;
+	EXPECT_TRUE(OXTColorParse(OXTSTR("Light Sea Green"), t_color, &t_name));
 	ASSERT_NE(t_name, nullptr);
 	EXPECT_EQ(text_of(t_name), "Light Sea Green");
-	EXPECT_TRUE(MCColorParse(MCSTR("#f00"), t_color, &t_name));
+	EXPECT_TRUE(OXTColorParse(OXTSTR("#f00"), t_color, &t_name));
 	ASSERT_NE(t_name, nullptr);
 	EXPECT_EQ(text_of(t_name), "#f00");
-	EXPECT_TRUE(MCColorParse(MCSTR("1,2,3"), t_color, &t_name));
+	EXPECT_TRUE(OXTColorParse(OXTSTR("1,2,3"), t_color, &t_name));
 	EXPECT_EQ(t_name, nullptr);
-	t_name = MCValueRetain(MCSTR("old"));
-	EXPECT_FALSE(MCColorParse(MCSTR("none"), t_color, &t_name));
+	t_name = OXTValueRetain(OXTSTR("old"));
+	EXPECT_FALSE(OXTColorParse(OXTSTR("none"), t_color, &t_name));
 	EXPECT_EQ(t_name, nullptr);
 }
 
 TEST_F(colornames, lists_the_names)
 {
-	MCAutoStringRef t_names;
-	ASSERT_TRUE(MCColorListNames(&t_names));
+	OXTAutoStringRef t_names;
+	ASSERT_TRUE(OXTColorListNames(&t_names));
 	std::string t_text = text_of(*t_names);
 	EXPECT_EQ(t_text.substr(0, 23), "AliceBlue\nAntiqueWhite\n");
 	EXPECT_EQ(t_text.substr(t_text.size() - 12), "\nYellowGreen");
@@ -130,29 +130,29 @@ TEST_F(colornames, lists_the_names)
 // The rest of the engine asks the screen, which has no other colors
 TEST_F(colornames, are_the_same_on_a_screen)
 {
-	MCUIDC t_screen;
-	MCAutoStringRef t_names, t_names_of_screen;
-	ASSERT_TRUE(MCColorListNames(&t_names) && t_screen.getcolornames(&t_names_of_screen));
+	OXTUIDC t_screen;
+	OXTAutoStringRef t_names, t_names_of_screen;
+	ASSERT_TRUE(OXTColorListNames(&t_names) && t_screen.getcolornames(&t_names_of_screen));
 	EXPECT_EQ(text_of(*t_names_of_screen), text_of(*t_names));
 
 	for (const char *t_text : { "light sea green", "#20B2AA", "32,178,170", "36", "no color" })
 	{
-		MCAutoStringRef t_string;
-		ASSERT_TRUE(MCStringCreateWithCString(t_text, &t_string));
+		OXTAutoStringRef t_string;
+		ASSERT_TRUE(OXTStringCreateWithCString(t_text, &t_string));
 
-		MCColor t_color = {}, t_color_of_screen = {};
-		MCStringRef t_name = nullptr, t_name_of_screen = nullptr;
-		EXPECT_EQ(MCColorParse(*t_string, t_color, &t_name),
+		OXTColor t_color = {}, t_color_of_screen = {};
+		OXTStringRef t_name = nullptr, t_name_of_screen = nullptr;
+		EXPECT_EQ(OXTColorParse(*t_string, t_color, &t_name),
 				  t_screen.parsecolor(*t_string, t_color_of_screen, &t_name_of_screen)) << t_text;
 		EXPECT_EQ(t_color.red, t_color_of_screen.red) << t_text;
 		EXPECT_EQ(t_color.green, t_color_of_screen.green) << t_text;
 		EXPECT_EQ(t_color.blue, t_color_of_screen.blue) << t_text;
 		EXPECT_EQ(t_name, t_name_of_screen) << t_text;
-		MCValueRelease(t_name);
-		MCValueRelease(t_name_of_screen);
+		OXTValueRelease(t_name);
+		OXTValueRelease(t_name_of_screen);
 
-		MCColor t_found = {}, t_found_by_screen = {};
-		EXPECT_EQ(MCColorLookup(*t_string, &t_found), t_screen.lookupcolor(*t_string, &t_found_by_screen)) << t_text;
+		OXTColor t_found = {}, t_found_by_screen = {};
+		EXPECT_EQ(OXTColorLookup(*t_string, &t_found), t_screen.lookupcolor(*t_string, &t_found_by_screen)) << t_text;
 		EXPECT_EQ(t_found.green, t_found_by_screen.green) << t_text;
 	}
 }

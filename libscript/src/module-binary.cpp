@@ -18,64 +18,64 @@
 #include <foundation-auto.h>
 #include <foundation-chunk.h>
 
-extern "C" MC_DLLEXPORT_DEF void MCBinaryEvalConcatenateBytes(MCDataRef p_left, MCDataRef p_right, MCDataRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTBinaryEvalConcatenateBytes(OXTDataRef p_left, OXTDataRef p_right, OXTDataRef& r_output)
 {
-    MCAutoDataRef t_data;
-    if (!MCDataMutableCopy(p_left, &t_data))
+    OXTAutoDataRef t_data;
+    if (!OXTDataMutableCopy(p_left, &t_data))
         return;
     
-    if (!MCDataAppend(*t_data, p_right))
+    if (!OXTDataAppend(*t_data, p_right))
         return;
     
-    if (!MCDataCopy(*t_data, r_output))
+    if (!OXTDataCopy(*t_data, r_output))
         return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCBinaryExecPutBytesBefore(MCDataRef p_source, MCDataRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTBinaryExecPutBytesBefore(OXTDataRef p_source, OXTDataRef& x_target)
 {
-    MCAutoDataRef t_data;
-    MCBinaryEvalConcatenateBytes(p_source, x_target == (MCDataRef)kMCNull ? kMCEmptyData : x_target, &t_data);
+    OXTAutoDataRef t_data;
+    OXTBinaryEvalConcatenateBytes(p_source, x_target == (OXTDataRef)kOXTNull ? kOXTEmptyData : x_target, &t_data);
     
-    if (MCErrorIsPending())
+    if (OXTErrorIsPending())
         return;
     
-    MCValueAssign(x_target, *t_data);
+    OXTValueAssign(x_target, *t_data);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCBinaryExecPutBytesAfter(MCDataRef p_source, MCDataRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTBinaryExecPutBytesAfter(OXTDataRef p_source, OXTDataRef& x_target)
 {
-    MCAutoDataRef t_data;
-    MCBinaryEvalConcatenateBytes(x_target == (MCDataRef)kMCNull ? kMCEmptyData : x_target, p_source, &t_data);
+    OXTAutoDataRef t_data;
+    OXTBinaryEvalConcatenateBytes(x_target == (OXTDataRef)kOXTNull ? kOXTEmptyData : x_target, p_source, &t_data);
     
-    if (MCErrorIsPending())
+    if (OXTErrorIsPending())
         return;
     
-    MCValueAssign(x_target, *t_data);
+    OXTValueAssign(x_target, *t_data);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCBinaryEvalIsEqualTo(MCDataRef p_left, MCDataRef p_right, bool& r_result)
+extern "C" OXT_DLLEXPORT_DEF void OXTBinaryEvalIsEqualTo(OXTDataRef p_left, OXTDataRef p_right, bool& r_result)
 {
-    r_result = MCDataIsEqualTo(p_left, p_right);
+    r_result = OXTDataIsEqualTo(p_left, p_right);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCBinaryEvalIsNotEqualTo(MCDataRef p_left, MCDataRef p_right, bool& r_result)
+extern "C" OXT_DLLEXPORT_DEF void OXTBinaryEvalIsNotEqualTo(OXTDataRef p_left, OXTDataRef p_right, bool& r_result)
 {
-    r_result = !MCDataIsEqualTo(p_left, p_right);
+    r_result = !OXTDataIsEqualTo(p_left, p_right);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCBinaryEvalIsLessThan(MCDataRef p_left, MCDataRef p_right, bool& r_result)
+extern "C" OXT_DLLEXPORT_DEF void OXTBinaryEvalIsLessThan(OXTDataRef p_left, OXTDataRef p_right, bool& r_result)
 {
-    r_result = MCDataCompareTo(p_left, p_right) < 0;
+    r_result = OXTDataCompareTo(p_left, p_right) < 0;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCBinaryEvalIsGreaterThan(MCDataRef p_left, MCDataRef p_right, bool& r_result)
+extern "C" OXT_DLLEXPORT_DEF void OXTBinaryEvalIsGreaterThan(OXTDataRef p_left, OXTDataRef p_right, bool& r_result)
 {
-    r_result = MCDataCompareTo(p_left, p_right) > 0;
+    r_result = OXTDataCompareTo(p_left, p_right) > 0;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCDataEvalEmpty(MCDataRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTDataEvalEmpty(OXTDataRef& r_output)
 {
-    r_output = MCValueRetain(kMCEmptyData);
+    r_output = OXTValueRetain(kOXTEmptyData);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

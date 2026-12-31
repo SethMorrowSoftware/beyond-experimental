@@ -18,7 +18,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /*
 Handler calls take the storage for their parameters, locals and argument
-containers from a recycled pool (MCFrameAllocate in engine/src/variable.cpp,
+containers from a recycled pool (OXTFrameAllocate in engine/src/variable.cpp,
 from HyperXTalk pull request #628). These tests hold what a call sees to
 what it saw before: parameters by value and by reference, more arguments
 than declared, locals made while a handler runs (by "do"), deep recursion,

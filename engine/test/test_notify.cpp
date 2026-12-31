@@ -48,7 +48,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // What wakes the engine when it waits (wakeup.h): another thread that has
-// something for it (notify.h), and what asks it to look at its events. MCS_poll is
+// something for it (notify.h), and what asks it to look at its events. OXTS_poll is
 // where an engine without windows sleeps meanwhile.
 
 #if defined(FEATURE_NOTIFY)
@@ -68,13 +68,13 @@ typedef std::chrono::steady_clock Clock;
 const double kLongWait = 10;
 
 // The engine's own clock, which counts how often the engine sleeps
-class CountingClock : public MCSystemClock
+class CountingClock : public OXTSystemClock
 {
 public:
 	bool Wait(double p_duration, int p_descriptor) override
 	{
 		sleeps++;
-		return MCSystemClock::Wait(p_duration, p_descriptor);
+		return OXTSystemClock::Wait(p_duration, p_descriptor);
 	}
 
 	int sleeps = 0;
@@ -85,20 +85,20 @@ class wake_up : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
-		ASSERT_TRUE(MCSInitialize());
-		if (MCsystem == nil)
-			MCS_preinit();
+		ASSERT_TRUE(OXTInitialize());
+		ASSERT_TRUE(OXTSInitialize());
+		if (OXTsystem == nil)
+			OXTS_preinit();
 #if defined(_LINUX)
 		initialise_required_weak_link_glib();
 #endif
 
 		// With windows a Mac wakes the application, and there is none here
-		m_has_ui = MCStartupHasUI();
-		MCStartupSetHasUI(false);
-		m_screen = MCscreen;
+		m_has_ui = OXTStartupHasUI();
+		OXTStartupSetHasUI(false);
+		m_screen = OXTscreen;
 		// (The screen makes the queue of notifications and takes it away again)
-		MCScreenReplace(new (nothrow) MCUIDC);
+		OXTScreenReplace(new (nothrow) OXTUIDC);
 		m_count = 0;
 		// (GLib wakes itself once when it starts, that of Ubuntu 20.04 does)
 		turn(0);
@@ -106,20 +106,20 @@ protected:
 
 	void TearDown() override
 	{
-		delete MCscreen;
-		MCScreenReplace(m_screen);
-		MCStartupSetHasUI(m_has_ui);
-		MCSFinalize();
-		MCFinalize();
+		delete OXTscreen;
+		OXTScreenReplace(m_screen);
+		OXTStartupSetHasUI(m_has_ui);
+		OXTSFinalize();
+		OXTFinalize();
 	}
 
 	// What the engine does in each turn of a wait: it looks what there is to do,
 	// and sleeps
 	double turn(double p_wait)
 	{
-		MCNotifyDispatch(true);
+		OXTNotifyDispatch(true);
 		Clock::time_point t_start = Clock::now();
-		MCS_poll(p_wait, -1);
+		OXTS_poll(p_wait, -1);
 		return seconds_since(t_start);
 	}
 
@@ -130,7 +130,7 @@ protected:
 
 	void push(void)
 	{
-		MCNotifyPush([](void *p_self) { static_cast<wake_up *>(p_self)->m_count++; }, this, false, false);
+		OXTNotifyPush([](void *p_self) { static_cast<wake_up *>(p_self)->m_count++; }, this, false, false);
 	}
 
 	// How long a wait takes that another thread ends with a notification
@@ -144,7 +144,7 @@ protected:
 		});
 		double t_time = turn(kLongWait);
 		t_thread.join();
-		MCNotifyDispatch(true);
+		OXTNotifyDispatch(true);
 		EXPECT_EQ(m_count, t_before + 1);
 		return t_time;
 	}
@@ -153,11 +153,11 @@ protected:
 	int sleeps_in_a_wait(double p_seconds)
 	{
 		CountingClock t_clock;
-		MCscreen->setclock(&t_clock);
+		OXTscreen->setclock(&t_clock);
 		Clock::time_point t_start = Clock::now();
-		EXPECT_FALSE(MCscreen->wait(p_seconds, False, False));
+		EXPECT_FALSE(OXTscreen->wait(p_seconds, False, False));
 		EXPECT_GE(seconds_since(t_start), p_seconds - 0.05);
-		MCscreen->setclock(nullptr);
+		OXTscreen->setclock(nullptr);
 		return t_clock.sleeps;
 	}
 
@@ -165,7 +165,7 @@ protected:
 
 private:
 	bool m_has_ui;
-	MCUIDC *m_screen;
+	OXTUIDC *m_screen;
 };
 
 }
@@ -185,22 +185,22 @@ TEST_F(wake_up, a_notification_before_the_wait_ends_it)
 {
 	for (int i = 0; i < 3; i++)
 	{
-		MCNotifyDispatch(true);
+		OXTNotifyDispatch(true);
 		push();
 		Clock::time_point t_start = Clock::now();
-		MCS_poll(kLongWait, -1);
+		OXTS_poll(kLongWait, -1);
 		EXPECT_LT(seconds_since(t_start), kLongWait / 2);
 	}
 }
 
-// As for an event that the engine has posted for itself (MCscreen->pingwait). There
+// As for an event that the engine has posted for itself (OXTscreen->pingwait). There
 // is no notification then, and so nothing said that the engine had been woken: what
 // another thread had for it next did not wake it.
 TEST_F(wake_up, a_notification_ends_a_wait_after_a_ping)
 {
 	for (int i = 0; i < 3; i++)
 	{
-		MCWakeUp();
+		OXTWakeUp();
 		EXPECT_LT(turn(kLongWait), kLongWait / 2);
 		EXPECT_LT(wait_for_a_push(), kLongWait / 2);
 	}
@@ -210,7 +210,7 @@ TEST_F(wake_up, a_ping_ends_a_wait_after_a_ping)
 {
 	for (int i = 0; i < 3; i++)
 	{
-		MCWakeUp();
+		OXTWakeUp();
 		EXPECT_LT(turn(kLongWait), kLongWait / 2);
 	}
 }
@@ -237,7 +237,7 @@ TEST_F(wake_up, an_engine_that_does_not_sleep_does_not_stop_the_other_thread)
 	Clock::time_point t_when = Clock::now();
 	while (m_count < kMany && seconds_since(t_when) < kLongWait)
 	{
-		MCNotifyDispatch(true);
+		OXTNotifyDispatch(true);
 		if (m_count != t_last)
 		{
 			t_last = m_count;
@@ -346,14 +346,14 @@ TEST_F(wake_up, an_engine_sleeps_when_its_standard_input_is_at_its_end)
 	ASSERT_NE(t_nothing, -1);
 	ASSERT_EQ(dup2(t_nothing, STDIN_FILENO), STDIN_FILENO);
 	close(t_nothing);
-	MCStartupSetHasUI(true);
+	OXTStartupSetHasUI(true);
 
 	EXPECT_LT(sleeps_in_a_wait(0.3), 30);
 #if defined(MODE_SERVER)
 	// "wait for messages" is over then, though, as it was in LiveCode. (Nothing
 	// is dispatched here, which needs all of a running engine)
 	Clock::time_point t_start = Clock::now();
-	EXPECT_FALSE(MCscreen->wait(kLongWait, False, True));
+	EXPECT_FALSE(OXTscreen->wait(kLongWait, False, True));
 	EXPECT_LT(seconds_since(t_start), kLongWait / 2);
 #endif
 

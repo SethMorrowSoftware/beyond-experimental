@@ -24,44 +24,44 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCConnectionSettings s_connections;
+static OXTConnectionSettings s_connections;
 
-void MCNetworkInitializeSettings(void)
+void OXTNetworkInitializeSettings(void)
 {
-	s_connections = MCConnectionSettings();
-	s_connections . http_headers = MCValueRetain(kMCEmptyString);
+	s_connections = OXTConnectionSettings();
+	s_connections . http_headers = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCNetworkFinalizeSettings(void)
+void OXTNetworkFinalizeSettings(void)
 {
-	MCValueRelease(s_connections . http_headers);
-	MCMemoryDeallocate(s_connections . default_interface);
-	s_connections = MCConnectionSettings();
+	OXTValueRelease(s_connections . http_headers);
+	OXTMemoryDeallocate(s_connections . default_interface);
+	s_connections = OXTConnectionSettings();
 }
 
-const MCConnectionSettings& MCNetworkConnectionSettings(void)
+const OXTConnectionSettings& OXTNetworkConnectionSettings(void)
 {
 	return s_connections;
 }
 
-void MCNetworkChangeSocketTimeout(real8 p_seconds)
+void OXTNetworkChangeSocketTimeout(real8 p_seconds)
 {
 	s_connections . socket_timeout = p_seconds;
 }
 
-void MCNetworkChangeAllowDatagramBroadcasts(bool p_value)
+void OXTNetworkChangeAllowDatagramBroadcasts(bool p_value)
 {
 	s_connections . allow_datagram_broadcasts = p_value;
 }
 
-void MCNetworkChangeHttpHeaders(MCStringRef p_value)
+void OXTNetworkChangeHttpHeaders(OXTStringRef p_value)
 {
-	MCValueAssign(s_connections . http_headers, p_value);
+	OXTValueAssign(s_connections . http_headers, p_value);
 }
 
-void MCNetworkTakeDefaultInterface(char *p_address)
+void OXTNetworkTakeDefaultInterface(char *p_address)
 {
-	MCMemoryDeallocate(s_connections . default_interface);
+	OXTMemoryDeallocate(s_connections . default_interface);
 	s_connections . default_interface = p_address;
 }
 
@@ -69,14 +69,14 @@ void MCNetworkTakeDefaultInterface(char *p_address)
 
 static char *s_ssl_certificates = nil;
 
-const char *MCSecuritySslCertificates(void)
+const char *OXTSecuritySslCertificates(void)
 {
 	return s_ssl_certificates;
 }
 
-void MCSecurityTakeSslCertificates(char *p_files)
+void OXTSecurityTakeSslCertificates(char *p_files)
 {
-	MCMemoryDeallocate(s_ssl_certificates);
+	OXTMemoryDeallocate(s_ssl_certificates);
 	s_ssl_certificates = p_files;
 }
 

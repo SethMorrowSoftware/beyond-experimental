@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_ARRAY__
-#define __MC_EXEC_ARRAY__
+#ifndef __OXT_EXEC_ARRAY__
+#define __OXT_EXEC_ARRAY__
 
 // Arrays: their keys, split and combine, union and intersect.
 
@@ -29,42 +29,42 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCArraysEvalKeys(MCExecContext& ctxt, MCArrayRef p_array, MCStringRef& r_string);
-void MCArraysEvalExtents(MCExecContext& ctxt, MCArrayRef p_array, MCStringRef& r_string);
-void MCArraysExecCombine(MCExecContext& ctxt, MCArrayRef p_array, MCStringRef p_element_delimiter, MCStringRef p_key_delimiter, MCStringRef& r_string);
+void OXTArraysEvalKeys(OXTExecContext& ctxt, OXTArrayRef p_array, OXTStringRef& r_string);
+void OXTArraysEvalExtents(OXTExecContext& ctxt, OXTArrayRef p_array, OXTStringRef& r_string);
+void OXTArraysExecCombine(OXTExecContext& ctxt, OXTArrayRef p_array, OXTStringRef p_element_delimiter, OXTStringRef p_key_delimiter, OXTStringRef& r_string);
 // SN-2014-09-01: [[ Bug 13297 ]] Combining by column deserves its own function as it is too
 // different from combining by row
-void MCArraysExecCombineByRow(MCExecContext& ctxt, MCArrayRef p_array, MCStringRef &r_string);
-void MCArraysExecCombineByColumn(MCExecContext& ctxt, MCArrayRef p_array, MCStringRef& r_string);
-void MCArraysExecCombineAsSet(MCExecContext& ctxt, MCArrayRef p_array, MCStringRef p_element_delimiter, MCStringRef& r_string);
-void MCArraysExecSplit(MCExecContext& ctxt, MCStringRef p_string, MCStringRef p_element_delimiter, MCStringRef p_key_delimiter, MCArrayRef& r_array);
-void MCArraysExecSplitByColumn(MCExecContext& ctxt, MCStringRef p_string, MCArrayRef& r_array);
-void MCArraysExecSplitAsSet(MCExecContext& ctxt, MCStringRef p_string, MCStringRef p_element_delimiter, MCArrayRef& r_array);
-void MCArraysExecUnion(MCExecContext& ctxt, MCValueRef p_dst, MCValueRef p_src, MCValueRef& r_result);
-void MCArraysExecUnionRecursively(MCExecContext& ctxt, MCValueRef p_dst, MCValueRef p_src, MCValueRef& r_result);
-void MCArraysExecIntersect(MCExecContext& ctxt, MCValueRef p_dst, MCValueRef p_src, MCValueRef& r_result);
-void MCArraysExecIntersectRecursively(MCExecContext& ctxt, MCValueRef p_dst, MCValueRef p_src, MCValueRef& r_result);
-void MCArraysExecDifference(MCExecContext& ctxt, MCValueRef p_dst, MCValueRef p_src, MCValueRef& r_result);
-void MCArraysExecSymmetricDifference(MCExecContext& ctxt, MCValueRef p_dst, MCValueRef p_src, MCValueRef& r_result);
-void MCArraysEvalMatrixMultiply(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, MCArrayRef& r_result);
-void MCArraysEvalTransposeMatrix(MCExecContext& ctxt, MCArrayRef p_matrix, MCArrayRef& r_result);
-void MCArraysEvalVectorDotProduct(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, double& r_result);
+void OXTArraysExecCombineByRow(OXTExecContext& ctxt, OXTArrayRef p_array, OXTStringRef &r_string);
+void OXTArraysExecCombineByColumn(OXTExecContext& ctxt, OXTArrayRef p_array, OXTStringRef& r_string);
+void OXTArraysExecCombineAsSet(OXTExecContext& ctxt, OXTArrayRef p_array, OXTStringRef p_element_delimiter, OXTStringRef& r_string);
+void OXTArraysExecSplit(OXTExecContext& ctxt, OXTStringRef p_string, OXTStringRef p_element_delimiter, OXTStringRef p_key_delimiter, OXTArrayRef& r_array);
+void OXTArraysExecSplitByColumn(OXTExecContext& ctxt, OXTStringRef p_string, OXTArrayRef& r_array);
+void OXTArraysExecSplitAsSet(OXTExecContext& ctxt, OXTStringRef p_string, OXTStringRef p_element_delimiter, OXTArrayRef& r_array);
+void OXTArraysExecUnion(OXTExecContext& ctxt, OXTValueRef p_dst, OXTValueRef p_src, OXTValueRef& r_result);
+void OXTArraysExecUnionRecursively(OXTExecContext& ctxt, OXTValueRef p_dst, OXTValueRef p_src, OXTValueRef& r_result);
+void OXTArraysExecIntersect(OXTExecContext& ctxt, OXTValueRef p_dst, OXTValueRef p_src, OXTValueRef& r_result);
+void OXTArraysExecIntersectRecursively(OXTExecContext& ctxt, OXTValueRef p_dst, OXTValueRef p_src, OXTValueRef& r_result);
+void OXTArraysExecDifference(OXTExecContext& ctxt, OXTValueRef p_dst, OXTValueRef p_src, OXTValueRef& r_result);
+void OXTArraysExecSymmetricDifference(OXTExecContext& ctxt, OXTValueRef p_dst, OXTValueRef p_src, OXTValueRef& r_result);
+void OXTArraysEvalMatrixMultiply(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, OXTArrayRef& r_result);
+void OXTArraysEvalTransposeMatrix(OXTExecContext& ctxt, OXTArrayRef p_matrix, OXTArrayRef& r_result);
+void OXTArraysEvalVectorDotProduct(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, double& r_result);
 
-void MCArraysEvalIsAnArray(MCExecContext& ctxt, MCValueRef p_value, bool& r_result);
-void MCArraysEvalIsNotAnArray(MCExecContext& ctxt, MCValueRef p_value, bool& r_result);
-// OXT-Beyond: LiveCode 11's sequences and dictionaries (MCArrayKindMark)
-void MCArraysEvalIsASequence(MCExecContext& ctxt, MCValueRef p_value, bool& r_result);
-void MCArraysEvalIsADictionary(MCExecContext& ctxt, MCValueRef p_value, bool& r_result);
-void MCArraysEvalIsANumericSequence(MCExecContext& ctxt, MCValueRef p_value, bool& r_result);
-void MCArraysEvalIsStrictlyASequence(MCExecContext& ctxt, MCValueRef p_value, bool& r_result);
-void MCArraysEvalIsStrictlyADictionary(MCExecContext& ctxt, MCValueRef p_value, bool& r_result);
-void MCArraysEvalIsAmongTheKeysOf(MCExecContext& ctxt, MCNameRef p_key, MCArrayRef p_array, bool& r_result);
-void MCArraysEvalIsNotAmongTheKeysOf(MCExecContext& ctxt, MCNameRef p_key, MCArrayRef p_array, bool& r_result);
+void OXTArraysEvalIsAnArray(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result);
+void OXTArraysEvalIsNotAnArray(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result);
+// OXT-Beyond: LiveCode 11's sequences and dictionaries (OXTArrayKindMark)
+void OXTArraysEvalIsASequence(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result);
+void OXTArraysEvalIsADictionary(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result);
+void OXTArraysEvalIsANumericSequence(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result);
+void OXTArraysEvalIsStrictlyASequence(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result);
+void OXTArraysEvalIsStrictlyADictionary(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result);
+void OXTArraysEvalIsAmongTheKeysOf(OXTExecContext& ctxt, OXTNameRef p_key, OXTArrayRef p_array, bool& r_result);
+void OXTArraysEvalIsNotAmongTheKeysOf(OXTExecContext& ctxt, OXTNameRef p_key, OXTArrayRef p_array, bool& r_result);
 
-void MCArraysExecFilterWildcard(MCExecContext& ctxt, MCArrayRef p_source, MCStringRef p_pattern, bool p_without, bool p_lines, MCArrayRef &r_result);
-void MCArraysExecFilterRegex(MCExecContext& ctxt, MCArrayRef p_source, MCStringRef p_pattern, bool p_without, bool p_lines, MCArrayRef &r_result);
-void MCArraysExecFilterExpression(MCExecContext& ctxt, MCArrayRef p_source, MCExpression* p_expression, bool p_without, bool p_lines, MCArrayRef &r_result);
+void OXTArraysExecFilterWildcard(OXTExecContext& ctxt, OXTArrayRef p_source, OXTStringRef p_pattern, bool p_without, bool p_lines, OXTArrayRef &r_result);
+void OXTArraysExecFilterRegex(OXTExecContext& ctxt, OXTArrayRef p_source, OXTStringRef p_pattern, bool p_without, bool p_lines, OXTArrayRef &r_result);
+void OXTArraysExecFilterExpression(OXTExecContext& ctxt, OXTArrayRef p_source, OXTExpression* p_expression, bool p_without, bool p_lines, OXTArrayRef &r_result);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_ARRAY__
+#endif // __OXT_EXEC_ARRAY__

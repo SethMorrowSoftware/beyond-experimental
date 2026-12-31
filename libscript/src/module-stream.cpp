@@ -20,19 +20,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void
-MCStreamExecWriteToStream(MCDataRef p_data,
-                        MCStreamRef p_stream)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTStreamExecWriteToStream(OXTDataRef p_data,
+                        OXTStreamRef p_stream)
 {
-	/* FIXME This check should be handled by MCStreamWrite */
-	if (!MCStreamIsWritable (p_stream))
+	/* FIXME This check should be handled by OXTStreamWrite */
+	if (!OXTStreamIsWritable (p_stream))
 	{
-		MCErrorCreateAndThrow (kMCGenericErrorTypeInfo, "reason", MCSTR("stream is not writable"), NULL);
+		OXTErrorCreateAndThrow (kOXTGenericErrorTypeInfo, "reason", OXTSTR("stream is not writable"), NULL);
 		return;
 	}
 
-	if (!MCStreamWrite (p_stream,
-	                    MCDataGetBytePtr (p_data), MCDataGetLength (p_data)))
+	if (!OXTStreamWrite (p_stream,
+	                    OXTDataGetBytePtr (p_data), OXTDataGetLength (p_data)))
 	{
 		return; /* Error should already have been set */
 	}
@@ -40,16 +40,16 @@ MCStreamExecWriteToStream(MCDataRef p_data,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF void
-MCStreamExecGetStandardOutput (MCStreamRef & r_stream)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTStreamExecGetStandardOutput (OXTStreamRef & r_stream)
 {
-	MCSStreamGetStandardOutput (r_stream);
+	OXTSStreamGetStandardOutput (r_stream);
 }
 
-extern "C" MC_DLLEXPORT_DEF void
-MCStreamExecGetStandardError (MCStreamRef & r_stream)
+extern "C" OXT_DLLEXPORT_DEF void
+OXTStreamExecGetStandardError (OXTStreamRef & r_stream)
 {
-	MCSStreamGetStandardError (r_stream);
+	OXTSStreamGetStandardError (r_stream);
 }
 
 ////////////////////////////////////////////////////////////////

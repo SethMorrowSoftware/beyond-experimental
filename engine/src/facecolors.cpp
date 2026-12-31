@@ -43,7 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // the theme draws for a button, and the fill of a graphic.
 
 /* OXT-Beyond: the web engine has no theme that draws controls: its
- * MCWebTheme (em-theme.cpp) does not load, so MCThemeGetCurrent() is NULL there, and
+ * OXTWebTheme (em-theme.cpp) does not load, so OXTThemeGetCurrent() is NULL there, and
  * a push button or a tab panel with no colour of its own was filled with the
  * colour it inherits, the card's (or its group's or stack's). Windows, the
  * Mac and Linux draw both with their theme, in its own face, whatever the
@@ -63,10 +63,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * colour), a rectangle button (Windows' theme has none either), and every
  * control off the web. Only the drawing changes: the effective
  * backgroundColor is still the inherited one. */
-bool MCButton::getwebthemeface(MCContextType p_type, MCColor &r_face)
+bool OXTButton::getwebthemeface(OXTContextType p_type, OXTColor &r_face)
 {
 #ifdef __EMSCRIPTEN__
-	if (MCThemeGetCurrent() != NULL || MCThemeGetLook() == LF_MOTIF || !(flags & F_OPAQUE))
+	if (OXTThemeGetCurrent() != NULL || OXTThemeGetLook() == LF_MOTIF || !(flags & F_OPAQUE))
 		return false;
 	uint2 t_style = getstyleint(flags);
 	bool t_push = t_style == F_STANDARD && (flags & F_3D) && (flags & F_SHOW_BORDER) &&
@@ -80,14 +80,14 @@ bool MCButton::getwebthemeface(MCContextType p_type, MCColor &r_face)
 	if (!parent.IsValid())
 		return false;
 
-	MCColor t_face;
-	MCPlatformControlType t_type;
-	MCPlatformControlPart t_part;
-	MCPlatformControlState t_state;
-	MCPlatformThemeProperty t_prop;
-	MCPlatformThemePropertyType t_prop_type;
+	OXTColor t_face;
+	OXTPlatformControlType t_type;
+	OXTPlatformControlPart t_part;
+	OXTPlatformControlState t_state;
+	OXTPlatformThemeProperty t_prop;
+	OXTPlatformThemePropertyType t_prop_type;
 	if (!getthemeselectorsforprop(P_BACK_COLOR, t_type, t_part, t_state, t_prop, t_prop_type) ||
-	    !MCPlatformGetControlThemePropColor(t_type, t_part, MCPlatformControlState(t_state & ~kMCPlatformControlStateSelected), t_prop, t_face))
+	    !OXTPlatformGetControlThemePropColor(t_type, t_part, OXTPlatformControlState(t_state & ~kOXTPlatformControlStateSelected), t_prop, t_face))
 		return false;
 
 	// The words, their own colour or the one they inherit: the enabled
@@ -99,7 +99,7 @@ bool MCButton::getwebthemeface(MCContextType p_type, MCColor &r_face)
 	// which reads on the light face (4.53) but not on the dark one (3.15):
 	// until 0.2.7-rc.6.17's web check, a disabled push button on a coloured
 	// card in a dark browser kept the card's colour
-	MCColor t_words;
+	OXTColor t_words;
 	bool t_have_words = false;
 	if (getcindex(DI_FORE, i))
 	{
@@ -108,7 +108,7 @@ bool MCButton::getwebthemeface(MCContextType p_type, MCColor &r_face)
 	}
 	else if (getpindex(DI_FORE, i))
 		return false;
-	for (MCObject *t_object = parent; !t_have_words && t_object != nil && t_object != MCdispatcher; t_object = t_object -> getparent())
+	for (OXTObject *t_object = parent; !t_have_words && t_object != nil && t_object != OXTdispatcher; t_object = t_object -> getparent())
 	{
 		if (t_object -> getcindex(DI_FORE, i))
 		{
@@ -120,9 +120,9 @@ bool MCButton::getwebthemeface(MCContextType p_type, MCColor &r_face)
 	}
 	if (!t_have_words &&
 	    (!getthemeselectorsforprop(P_FORE_COLOR, t_type, t_part, t_state, t_prop, t_prop_type) ||
-	     !MCPlatformGetControlThemePropColor(t_type, t_part, MCPlatformControlState(t_state & ~(kMCPlatformControlStateDisabled | kMCPlatformControlStateSelected)), t_prop, t_words)))
+	     !OXTPlatformGetControlThemePropColor(t_type, t_part, OXTPlatformControlState(t_state & ~(kOXTPlatformControlStateDisabled | kOXTPlatformControlStateSelected)), t_prop, t_words)))
 		return false;
-	if (MCObjectColorContrast(t_words, t_face) < 4.5)
+	if (OXTObjectColorContrast(t_words, t_face) < 4.5)
 		return false;
 
 	r_face = t_face;
@@ -154,7 +154,7 @@ bool MCButton::getwebthemeface(MCContextType p_type, MCColor &r_face)
  * drawn in the accent colour with white words (draw), for every other
  * button, and off the Mac. r_from_owner: whether what is behind a clear one
  * is a colour that the window takes from the stack that owns its own. */
-bool MCButton::getmacface(MCContextType p_type, MCColor &r_face, bool &r_from_owner)
+bool OXTButton::getmacface(OXTContextType p_type, OXTColor &r_face, bool &r_from_owner)
 {
 	r_from_owner = false;
 #if defined(_MACOSX) && !defined(_SERVER)
@@ -176,21 +176,21 @@ bool MCButton::getmacface(MCContextType p_type, MCColor &r_face, bool &r_from_ow
 		return false;
 	else if (getstyleint(flags) != F_STANDARD)
 		t_bevelled = true;
-	else if ((state & CS_SHOW_DEFAULT) && !(flags & F_DISABLED) && MCUIDC::isapplicationactive())
+	else if ((state & CS_SHOW_DEFAULT) && !(flags & F_DISABLED) && OXTUIDC::isapplicationactive())
 		return false;
 
-	extern bool MCPlatformGetSystemAppearanceIsDark(void);
-	bool t_dark = p_type != CONTEXT_TYPE_PRINTER && MCPlatformGetSystemAppearanceIsDark();
+	extern bool OXTPlatformGetSystemAppearanceIsDark(void);
+	bool t_dark = p_type != CONTEXT_TYPE_PRINTER && OXTPlatformGetSystemAppearanceIsDark();
 	if (t_tab)
 	{
-		// (MCMacThemeDrawTab)
+		// (OXTMacThemeDrawTab)
 		r_face . red = r_face . green = r_face . blue = t_dark ? 0x3333 : 0xEDED;
 		return true;
 	}
 	bool t_disabled = (flags & F_DISABLED) != 0;
 	if (!t_dark && (!t_disabled || t_bevelled))
 	{
-		r_face = MCscreen -> getwhite();
+		r_face = OXTscreen -> getwhite();
 		return true;
 	}
 
@@ -203,7 +203,7 @@ bool MCButton::getmacface(MCContextType p_type, MCColor &r_face, bool &r_from_ow
 	else
 		t_share = t_disabled ? 8 : 4;
 
-	MCColor t_behind;
+	OXTColor t_behind;
 	if (!getbehindcolor(p_type, t_behind, &r_from_owner, true))
 		return false;
 	r_face . red = t_behind . red + (0xFFFF - t_behind . red) / t_share;
@@ -219,11 +219,11 @@ bool MCButton::getmacface(MCContextType p_type, MCColor &r_face, bool &r_from_ow
 // a rectangle with round corners (add_legacy_rounded_rectangle in
 // graphicscontext.cpp): 1 when it is all on its fill; 2, 4, 8 or 16 when one
 // of the corners cuts all of it off; and a sum of these when it is on an edge
-static uint4 MCGraphicGetRoundedPart(const MCRectangle &p_rect, uint2 p_round_radius, const MCRectangle &p_part)
+static uint4 OXTGraphicGetRoundedPart(const OXTRectangle &p_rect, uint2 p_round_radius, const OXTRectangle &p_part)
 {
 	// (each corner is a quarter of an ellipse, t_across by t_down)
-	double t_across = MCU_min(p_rect . width, p_round_radius) / 2.0;
-	double t_down = MCU_min(p_rect . height, p_round_radius) / 2.0;
+	double t_across = OXTU_min(p_rect . width, p_round_radius) / 2.0;
+	double t_down = OXTU_min(p_rect . height, p_round_radius) / 2.0;
 	uint4 t_found = 0;
 	for (uint2 i = 0; i < 4; i++)
 	{
@@ -247,19 +247,19 @@ static uint4 MCGraphicGetRoundedPart(const MCRectangle &p_rect, uint2 p_round_ra
 // shape's points: a gradient, a filled shape that is not a rectangle, and a
 // thicker line. A round corner can cut off as much as a circle's does, and
 // words are in the middle of a control, so there the middle of p_part counts
-bool MCGraphic::getfillon(const MCRectangle &p_part, bool &r_filled)
+bool OXTGraphic::getfillon(const OXTRectangle &p_part, bool &r_filled)
 {
 	uint2 t_style = getstyleint(flags);
 	bool t_rectangle = t_style == F_G_RECTANGLE || t_style == F_ROUNDRECT;
 	uint2 t_edge = linesize + ((flags & F_SHOW_BORDER) != 0 ? borderwidth : 0);
-	if (t_edge > 2 && (!t_rectangle || !MCU_rect_in_rect(p_part, MCU_reduce_rect(rect, t_edge))))
+	if (t_edge > 2 && (!t_rectangle || !OXTU_rect_in_rect(p_part, OXTU_reduce_rect(rect, t_edge))))
 		return false;
 	r_filled = (flags & F_OPAQUE) != 0 && t_style != F_LINE;
 	if (r_filled && t_style == F_ROUNDRECT)
 	{
-		uint4 t_where = MCGraphicGetRoundedPart(rect, roundradius, p_part);
+		uint4 t_where = OXTGraphicGetRoundedPart(rect, roundradius, p_part);
 		if (t_where == 1 && t_edge > 2)
-			t_where |= MCGraphicGetRoundedPart(MCU_reduce_rect(rect, t_edge), roundradius, p_part);
+			t_where |= OXTGraphicGetRoundedPart(OXTU_reduce_rect(rect, t_edge), roundradius, p_part);
 		if (t_where != 1)
 		{
 			r_filled = false;

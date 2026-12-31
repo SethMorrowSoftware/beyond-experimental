@@ -38,16 +38,16 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // The pointer tool drags what is selected, or copies of it.
 
-typedef MCSelectedObjectsList Objects;
+typedef OXTSelectedObjectsList Objects;
 
 // The drag: where it began, and where the pointer was last
-static MCPoint s_move_start;
-static MCPoint s_move_last;
+static OXTPoint s_move_start;
+static OXTPoint s_move_last;
 static bool s_move_with_copies;
 
-void MCSelectedObjectsInitializeMove(void)
+void OXTSelectedObjectsInitializeMove(void)
 {
-	s_move_start = s_move_last = MCPointMake(0, 0);
+	s_move_start = s_move_last = OXTPointMake(0, 0);
 	s_move_with_copies = false;
 }
 
@@ -57,8 +57,8 @@ void MCSelectedObjectsInitializeMove(void)
 // them meanwhile
 static Objects controls(void)
 {
-	Objects& t_selected = MCSelectedObjectsGetList();
-	MCSelectedObjectsForgetDeleted();
+	Objects& t_selected = OXTSelectedObjectsGetList();
+	OXTSelectedObjectsForgetDeleted();
 	Objects t_controls;
 	for (size_t i = 0; i < t_selected . size(); i++)
 		if (t_selected[i] -> gettype() >= CT_GROUP)
@@ -68,64 +68,64 @@ static Objects controls(void)
 
 // Makes a copy of each, and the copies are what is selected then. Gives the copy of an object,
 // or nil. (A handler of the messages may delete any of them)
-static MCControl *copyall(MCControl *p_object)
+static OXTControl *copyall(OXTControl *p_object)
 {
-	MCSelectedObjectsSortByLayer();
+	OXTSelectedObjectsSortByLayer();
 	Objects t_objects = controls();
-	MCSelectedObjectsClear(false);
+	OXTSelectedObjectsClear(false);
 
-	MCControlHandle t_copy_of_object;
+	OXTControlHandle t_copy_of_object;
 	for (size_t i = 0; i < t_objects . size(); i++)
 	{
 		if (!t_objects[i] . IsValid())
 			continue;
 
-		MCControl *t_copy = t_objects[i] . GetAs<MCControl>() -> clone(True, OP_NONE, false);
+		OXTControl *t_copy = t_objects[i] . GetAs<OXTControl>() -> clone(True, OP_NONE, false);
 		if (t_copy -> isdeleted() || !t_objects[i] . IsValid())
 			continue;
 		if (t_objects[i] . IsBoundTo(p_object))
 			t_copy_of_object = t_copy -> GetHandle();
 		t_objects[i] -> deselect();
-		MCSelectedObjectsAddQuietly(t_copy);
+		OXTSelectedObjectsAddQuietly(t_copy);
 	}
 
 	if (t_copy_of_object . IsValid())
-		t_copy_of_object -> message(MCM_selected_object_changed);
+		t_copy_of_object -> message(OXTM_selected_object_changed);
 	return t_copy_of_object . IsValid() ? t_copy_of_object . Get() : nil;
 }
 
 // Makes a copy of each, and the pointer drags the copies from here on
-static void dragcopies(MCControl *p_first, int2 p_x, int2 p_y)
+static void dragcopies(OXTControl *p_first, int2 p_x, int2 p_y)
 {
 	// A handler of what the copies send may wait. The pointer goes on then, or the button comes up
-	MCControlDragPause(p_x, p_y);
-	MCControlHandle t_copy(copyall(p_first));
+	OXTControlDragPause(p_x, p_y);
+	OXTControlHandle t_copy(copyall(p_first));
 	if (t_copy . IsValid())
 		t_copy -> setflag(False, F_LOCK_LOCATION);
-	MCControlDragCopy(t_copy);
+	OXTControlDragCopy(t_copy);
 	if (!t_copy . IsValid())
 		return;
 
-	MCPoint t_pointer = MCControlDragGetPointer();
-	MCSelectedObjectsContinueMove(t_pointer . x, t_pointer . y);
-	if (!MCControlDragIsOn())
-		MCControlDragFinish(t_copy, false, false);
+	OXTPoint t_pointer = OXTControlDragGetPointer();
+	OXTSelectedObjectsContinueMove(t_pointer . x, t_pointer . y);
+	if (!OXTControlDragIsOn())
+		OXTControlDragFinish(t_copy, false, false);
 }
 
-void MCSelectedObjectsStartMove(int2 p_x, int2 p_y, bool p_with_copies)
+void OXTSelectedObjectsStartMove(int2 p_x, int2 p_y, bool p_with_copies)
 {
 	s_move_with_copies = p_with_copies;
-	s_move_start = s_move_last = MCPointMake(p_x, p_y);
+	s_move_start = s_move_last = OXTPointMake(p_x, p_y);
 }
 
-void MCSelectedObjectsContinueMove(int2 p_x, int2 p_y)
+void OXTSelectedObjectsContinueMove(int2 p_x, int2 p_y)
 {
 	// (What a widget does as it moves may delete another)
 	Objects t_objects = controls();
 	if (t_objects . empty())
 	{
 		// What a handler selects from here on begins to move here
-		s_move_start = s_move_last = MCPointMake(p_x, p_y);
+		s_move_start = s_move_last = OXTPointMake(p_x, p_y);
 		return;
 	}
 
@@ -136,19 +136,19 @@ void MCSelectedObjectsContinueMove(int2 p_x, int2 p_y)
 		if (!t_objects[i] . IsValid())
 			continue;
 
-		MCControl *t_control = t_objects[i] . GetAs<MCControl>();
-		MCRectangle t_start_rect = t_control -> getrect();
+		OXTControl *t_control = t_objects[i] . GetAs<OXTControl>();
+		OXTRectangle t_start_rect = t_control -> getrect();
 		t_start_rect . x -= t_moved_x;
 		t_start_rect . y -= t_moved_y;
-		MCRectangle t_rect = t_start_rect;
+		OXTRectangle t_rect = t_start_rect;
 		t_rect . x += p_x - s_move_start . x;
 		t_rect . y += p_y - s_move_start . y;
 
 		// The first one snaps to the grid, and the others keep their distance to it
 		if (i == 0)
 		{
-			MCU_snap(t_rect . x);
-			MCU_snap(t_rect . y);
+			OXTU_snap(t_rect . x);
+			OXTU_snap(t_rect . y);
 			if (s_move_with_copies &&
 				(t_rect . x != t_control -> getrect() . x || t_rect . y != t_control -> getrect() . y))
 			{
@@ -167,10 +167,10 @@ void MCSelectedObjectsContinueMove(int2 p_x, int2 p_y)
 				t_control -> resizeparent();
 		}
 	}
-	s_move_last = MCPointMake(p_x, p_y);
+	s_move_last = OXTPointMake(p_x, p_y);
 }
 
-bool MCSelectedObjectsEndMove(void)
+bool OXTSelectedObjectsEndMove(void)
 {
 	int2 t_moved_x = s_move_last . x - s_move_start . x;
 	int2 t_moved_y = s_move_last . y - s_move_start . y;
@@ -180,7 +180,7 @@ bool MCSelectedObjectsEndMove(void)
 	if (t_moved . empty() || (t_moved_x == 0 && t_moved_y == 0))
 		return false;
 
-	MCUndoForget();
+	OXTUndoForget();
 	for (size_t i = 0; i < t_moved . size(); i++)
 	{
 		if (!t_moved[i] . IsValid())
@@ -188,7 +188,7 @@ bool MCSelectedObjectsEndMove(void)
 		Ustruct *t_state = new (nothrow) Ustruct(UT_MOVE);
 		t_state -> ud . deltas . x = t_moved_x;
 		t_state -> ud . deltas . y = t_moved_y;
-		MCUndoSave(t_moved[i], t_state);
+		OXTUndoSave(t_moved[i], t_state);
 	}
 	return true;
 }

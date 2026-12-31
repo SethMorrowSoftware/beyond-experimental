@@ -31,7 +31,7 @@ namespace
 {
 
 // A clip on the "wave mapper", which is the speaker that the user has chosen
-class WindowsClipSound: public MCClipSound
+class WindowsClipSound: public OXTClipSound
 {
 public:
 	WindowsClipSound(void)
@@ -50,7 +50,7 @@ public:
 		waveOutClose(m_out);
 	}
 
-	bool start(const MCClipSamples& p_samples, uint2 p_loudness, bool p_looping);
+	bool start(const OXTClipSamples& p_samples, uint2 p_loudness, bool p_looping);
 
 	virtual bool isplaying(void)
 	{
@@ -60,7 +60,7 @@ public:
 	HWAVEOUT getout(void) const { return m_out; }
 
 private:
-	MCClipFile m_file;
+	OXTClipFile m_file;
 	HWAVEOUT m_out;
 	WAVEHDR m_header;
 	bool m_is_prepared;
@@ -94,19 +94,19 @@ uint2 get_volume(HWAVEOUT p_out)
 	DWORD t_volume;
 	if (p_out == nil || waveOutGetVolume(p_out, &t_volume) != MMSYSERR_NOERROR)
 		return 0;
-	return MCClipSoundGetLoudness((uint2)(t_volume & 0xFFFF));
+	return OXTClipSoundGetLoudness((uint2)(t_volume & 0xFFFF));
 }
 
-bool WindowsClipSound::start(const MCClipSamples& p_samples, uint2 p_loudness, bool p_looping)
+bool WindowsClipSound::start(const OXTClipSamples& p_samples, uint2 p_loudness, bool p_looping)
 {
-	if (!m_file . make(kMCAudioFileWave, p_samples))
+	if (!m_file . make(kOXTAudioFileWave, p_samples))
 		return false;
-	MCClipSamples t_samples = m_file . samples();
+	OXTClipSamples t_samples = m_file . samples();
 	m_out = open(t_samples . channels, t_samples . width, t_samples . rate);
 	if (m_out == nil)
 		return false;
 
-	set_volume(m_out, MCTemplatesGetAudioClip() -> getloudness() * p_loudness * 0xFFFF / 10000);
+	set_volume(m_out, OXTTemplatesGetAudioClip() -> getloudness() * p_loudness * 0xFFFF / 10000);
 
 	m_header . lpData = (LPSTR)t_samples . data;
 	m_header . dwBufferLength = t_samples . size;
@@ -135,7 +135,7 @@ private:
 
 }
 
-MCClipSound *MCClipSound::play(const MCClipSamples& p_samples, uint2 p_loudness, bool p_looping)
+OXTClipSound *OXTClipSound::play(const OXTClipSamples& p_samples, uint2 p_loudness, bool p_looping)
 {
 	WindowsClipSound *t_sound = new (nothrow) WindowsClipSound;
 	if (t_sound != nil && !t_sound -> start(p_samples, p_loudness, p_looping))
@@ -146,7 +146,7 @@ MCClipSound *MCClipSound::play(const MCClipSamples& p_samples, uint2 p_loudness,
 	return t_sound;
 }
 
-uint2 MCClipSound::getplayloudness(MCClipSound *p_playing)
+uint2 OXTClipSound::getplayloudness(OXTClipSound *p_playing)
 {
 	if (p_playing != nil)
 		return get_volume(static_cast<WindowsClipSound *>(p_playing) -> getout());
@@ -154,9 +154,9 @@ uint2 MCClipSound::getplayloudness(MCClipSound *p_playing)
 	return get_volume(t_out . get());
 }
 
-void MCClipSound::setplayloudness(MCClipSound *p_playing, uint2 p_loudness)
+void OXTClipSound::setplayloudness(OXTClipSound *p_playing, uint2 p_loudness)
 {
-	WORD t_volume = MCClipSoundGetVolume(p_loudness);
+	WORD t_volume = OXTClipSoundGetVolume(p_loudness);
 	if (p_playing != nil)
 	{
 		set_volume(static_cast<WindowsClipSound *>(p_playing) -> getout(), t_volume);

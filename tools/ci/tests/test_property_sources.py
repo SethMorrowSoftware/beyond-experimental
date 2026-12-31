@@ -34,8 +34,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCES = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), 'engine', 'src')
 
 # The kinds of objects, and what a field's text is made of
-CLASSES = ('MCObject MCStack MCCard MCGroup MCControl MCButton MCField MCParagraph MCBlock MCGraphic MCImage '
-           'MCEPS MCPlayer MCScrollbar MCMagnify MCColors MCWidget MCAudioClip MCVideoClip MCDispatch').split()
+CLASSES = ('OXTObject OXTStack OXTCard OXTGroup OXTControl OXTButton OXTField OXTParagraph OXTBlock OXTGraphic OXTImage '
+           'OXTEPS OXTPlayer OXTScrollbar OXTMagnify OXTColors OXTWidget OXTAudioClip OXTVideoClip OXTDispatch').split()
 
 # Where else such a table or function may stand
 OTHERS = {
@@ -48,9 +48,9 @@ OTHERS = {
 }
 
 CLASS = r'\b(?:%s)' % '|'.join(CLASSES)
-TABLE = re.compile(r'\bMCPropertyInfo\s+(' + CLASS + r'::k\w+)\s*\[\s*\]\s*=')
+TABLE = re.compile(r'\bOXTPropertyInfo\s+(' + CLASS + r'::k\w+)\s*\[\s*\]\s*=')
 FUNCTION = re.compile(r'^(?:void|bool)\s+(' + CLASS + r'::(?:(?:Do)?[GS]et[A-Z]\w*|[gs]et(?:custom)?prop))'
-                      r'\s*\(\s*MCExecContext\s*&[^;{}()]*\)\s*\{', re.M)
+                      r'\s*\(\s*OXTExecContext\s*&[^;{}()]*\)\s*\{', re.M)
 
 
 def code(text):
@@ -97,7 +97,7 @@ class TheSources(unittest.TestCase):
 
     def test_each_table_is_in_the_file_of_its_kind(self):
         """...and the check above sees nothing where it is blind, too."""
-        files = {'MCScrollbar': 'scrollbar', 'MCAudioClip': 'aclip', 'MCVideoClip': 'vclip'}
+        files = {'OXTScrollbar': 'scrollbar', 'OXTAudioClip': 'aclip', 'OXTVideoClip': 'vclip'}
         tables = [name.split('::')[0] for names in self.found.values() for name in names if '::kProperties' in name]
         self.assertGreater(len(tables), 14)
         self.assertEqual(len(tables), len(set(tables)))
@@ -114,45 +114,45 @@ class TheSources(unittest.TestCase):
                     self.assertEqual(tables_in_conditions(f.read()), [])
 
     def test_a_table_in_a_condition(self):
-        table = 'MCPropertyInfo MCAudioClip::kProperties[] =\n{\n};\n'
+        table = 'OXTPropertyInfo OXTAudioClip::kProperties[] =\n{\n};\n'
         self.assertEqual(tables_in_conditions('#ifdef A\n#endif\n' + table), [])
         self.assertEqual(tables_in_conditions('#ifdef A\n#if B\n#endif\n' + table + '#elif defined(C)\n#endif\n'),
-                         [('MCAudioClip::kProperties', '#ifdef A')])
+                         [('OXTAudioClip::kProperties', '#ifdef A')])
 
     def test_functions_are_seen(self):
-        for name, function in (('exec-interface-field.cpp', 'MCField::SetAutoTab'),
-                               ('exec-interface-object.cpp', 'MCObject::GetId'),
-                               ('exec-interface-widget.cpp', 'MCWidget::getprop'),
-                               ('exec-interface-dispatch.cpp', 'MCDispatch::GetDefaultTextFont')):
+        for name, function in (('exec-interface-field.cpp', 'OXTField::SetAutoTab'),
+                               ('exec-interface-object.cpp', 'OXTObject::GetId'),
+                               ('exec-interface-widget.cpp', 'OXTWidget::getprop'),
+                               ('exec-interface-dispatch.cpp', 'OXTDispatch::GetDefaultTextFont')):
             self.assertIn(function, self.found.get(name, []), name)
 
     def test_a_new_kind_of_object(self):
         text = '''
-MCPropertyInfo MCField::kProperties[] =
+OXTPropertyInfo OXTField::kProperties[] =
 {
-	DEFINE_RW_OBJ_PROPERTY(P_AUTO_TAB, Bool, MCField, AutoTab)
+	DEFINE_RW_OBJ_PROPERTY(P_AUTO_TAB, Bool, OXTField, AutoTab)
 };
 
-// void MCField::GetGone(MCExecContext& ctxt, bool& r_value) {
-void MCField::GetAutoTab(MCExecContext& ctxt, bool& r_value)
+// void OXTField::GetGone(OXTExecContext& ctxt, bool& r_value) {
+void OXTField::GetAutoTab(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = getflag(F_AUTO_TAB);
 }
 
-bool MCWidget::setprop(MCExecContext& ctxt, uint32_t p_part_id, Properties p_which, MCExecValue p_value)
+bool OXTWidget::setprop(OXTExecContext& ctxt, uint32_t p_part_id, Properties p_which, OXTExecValue p_value)
 {
 }
 
-void MCField::settext(uint4 parid, MCStringRef p_text, Boolean formatted)
+void OXTField::settext(uint4 parid, OXTStringRef p_text, Boolean formatted)
 {
 	GetAutoTab(ctxt, t_value);
 }
 
-void MCGraphicSettings::SetSlices(MCExecContext& ctxt, int4 p_slices)
+void OXTGraphicSettings::SetSlices(OXTExecContext& ctxt, int4 p_slices)
 {
 }
 '''
-        self.assertEqual(properties(text), ['MCField::kProperties', 'MCField::GetAutoTab', 'MCWidget::setprop'])
+        self.assertEqual(properties(text), ['OXTField::kProperties', 'OXTField::GetAutoTab', 'OXTWidget::setprop'])
 
 
 if __name__ == '__main__':

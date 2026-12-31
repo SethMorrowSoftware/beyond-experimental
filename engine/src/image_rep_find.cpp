@@ -36,30 +36,30 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // The picture that a filename, an address or the name of a resource means
 
-bool MCImageGetRepForReferenceWithStackContext(MCStringRef p_reference, MCStack *p_stack, MCImageRep *&r_rep)
+bool OXTImageGetRepForReferenceWithStackContext(OXTStringRef p_reference, OXTStack *p_stack, OXTImageRep *&r_rep)
 {
 	bool t_success = true;
 	
-	MCImageRep *t_rep;
+	OXTImageRep *t_rep;
 	t_rep = nil;
 	
-    MCAutoStringRef t_prefixless;
+    OXTAutoStringRef t_prefixless;
 	// skip over any file: / binfile: url prefix
-	if (MCStringBeginsWith(p_reference, MCSTR("file:"), kMCStringOptionCompareCaseless))
+	if (OXTStringBeginsWith(p_reference, OXTSTR("file:"), kOXTStringOptionCompareCaseless))
     {
-		MCStringCopySubstring(p_reference, MCRangeMake(5, UINDEX_MAX), &t_prefixless);
+		OXTStringCopySubstring(p_reference, OXTRangeMake(5, UINDEX_MAX), &t_prefixless);
         p_reference = *t_prefixless;
     }
-	else if (MCStringBeginsWith(p_reference, MCSTR("binfile:"), kMCStringOptionCompareCaseless))
+	else if (OXTStringBeginsWith(p_reference, OXTSTR("binfile:"), kOXTStringOptionCompareCaseless))
     {
-		MCStringCopySubstring(p_reference, MCRangeMake(8, UINDEX_MAX), &t_prefixless);
+		OXTStringCopySubstring(p_reference, OXTRangeMake(8, UINDEX_MAX), &t_prefixless);
         p_reference = *t_prefixless;
     }
 
-	if (MCPathIsRemoteURL(p_reference))
-		t_success = MCImageRepGetReferenced(p_reference, t_rep);
+	if (OXTPathIsRemoteURL(p_reference))
+		t_success = OXTImageRepGetReferenced(p_reference, t_rep);
 	else
-		t_success = MCImageGetRepForFileWithStackContext(p_reference, p_stack, t_rep);
+		t_success = OXTImageGetRepForFileWithStackContext(p_reference, p_stack, t_rep);
 	
 	if (t_success)
 		r_rep = t_rep;
@@ -67,32 +67,32 @@ bool MCImageGetRepForReferenceWithStackContext(MCStringRef p_reference, MCStack 
 	return t_success;
 }
 
-bool MCImageGetRepForFileWithStackContext(MCStringRef p_filename, MCStack *p_stack, MCImageRep *&r_rep)
+bool OXTImageGetRepForFileWithStackContext(OXTStringRef p_filename, OXTStack *p_stack, OXTImageRep *&r_rep)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCImageRep *t_rep;
+	OXTImageRep *t_rep;
 	t_rep = nil;
 	
 	// with local filenames, first check if absolute path
-	if (MCPathIsAbsolute(p_filename))
-		t_success = MCImageRepGetDensityMapped(p_filename, t_rep);
+	if (OXTPathIsAbsolute(p_filename))
+		t_success = OXTImageRepGetDensityMapped(p_filename, t_rep);
 	else
 	{
 		// else try to resolve from stack file location
-		MCAutoStringRef t_path;
+		OXTAutoStringRef t_path;
 		t_success = p_stack->resolve_relative_path(p_filename, &t_path);
-		if (t_success && MCS_exists(*t_path, True))
-			t_success = MCImageRepGetDensityMapped(*t_path, t_rep);
+		if (t_success && OXTS_exists(*t_path, True))
+			t_success = OXTImageRepGetDensityMapped(*t_path, t_rep);
 		
 		// else try to resolve from current folder
 		if (t_success && t_rep == nil)
 		{
-			MCAutoStringRef t_resolved;
-			t_success = MCS_resolvepath(p_filename, &t_resolved);
+			OXTAutoStringRef t_resolved;
+			t_success = OXTS_resolvepath(p_filename, &t_resolved);
 			if (t_success)
-				t_success = MCImageRepGetDensityMapped(*t_resolved, t_rep);
+				t_success = OXTImageRepGetDensityMapped(*t_resolved, t_rep);
 		}
 	}
 	
@@ -102,13 +102,13 @@ bool MCImageGetRepForFileWithStackContext(MCStringRef p_filename, MCStack *p_sta
 	return t_success;
 }
 
-bool MCImageGetRepForResource(MCStringRef p_resource_file, MCImageRep *&r_rep)
+bool OXTImageGetRepForResource(OXTStringRef p_resource_file, OXTImageRep *&r_rep)
 {
-	MCAutoStringRef t_path;
-	if (!MCResourceResolvePath(p_resource_file, &t_path))
+	OXTAutoStringRef t_path;
+	if (!OXTResourceResolvePath(p_resource_file, &t_path))
 		return false;
 	
-	return MCImageRepGetDensityMapped(*t_path, r_rep);
+	return OXTImageRepGetDensityMapped(*t_path, r_rep);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

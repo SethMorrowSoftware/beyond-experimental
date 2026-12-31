@@ -102,17 +102,17 @@ class EngineChoice(unittest.TestCase):
 
     def test_backend_names(self):
         self.assertIn('getenv("OXT_PLAYER_BACKEND")', self.source)
-        self.assertRegex(self.source, r'strcasecmp\(t_choice, "gstreamer"\) == 0\)\s*return kMCPlayerBackendGStreamer')
-        self.assertRegex(self.source, r'strcasecmp\(t_choice, "mplayer"\) == 0\)\s*return kMCPlayerBackendMPlayer')
+        self.assertRegex(self.source, r'strcasecmp\(t_choice, "gstreamer"\) == 0\)\s*return kOXTPlayerBackendGStreamer')
+        self.assertRegex(self.source, r'strcasecmp\(t_choice, "mplayer"\) == 0\)\s*return kOXTPlayerBackendMPlayer')
 
     def test_mplayer_first_when_installed(self):
-        body = self.source[self.source.index('MCPlayerBackendChoice t_choice;'):]
+        body = self.source[self.source.index('OXTPlayerBackendChoice t_choice;'):]
         body = body[:body.index('if ( !t_launched )')]
         # GStreamer only when it is asked for, or mplayer is not there
-        self.assertRegex(body, r't_choice == kMCPlayerBackendAuto && access\(C_PLAYER_CMD, X_OK\) != 0')
+        self.assertRegex(body, r't_choice == kOXTPlayerBackendAuto && access\(C_PLAYER_CMD, X_OK\) != 0')
         # mplayer still, unless GStreamer alone was asked for: a machine with
         # neither ends the movie as before
-        self.assertIn('if (!t_launched && t_choice != kMCPlayerBackendGStreamer)\n\t\tt_launched = launch_player();', body)
+        self.assertIn('if (!t_launched && t_choice != kOXTPlayerBackendGStreamer)\n\t\tt_launched = launch_player();', body)
 
     def test_gstreamer_is_loaded_at_run_time(self):
         gst = read('engine', 'src', 'lnxgstplayer.cpp')
@@ -123,7 +123,7 @@ class EngineChoice(unittest.TestCase):
 
     def test_the_end_reaches_the_event_loop(self):
         dsk = read('engine', 'src', 'dsklnx.cpp')
-        self.assertIn('MCGstPlayer::TakeAnyEnded()', dsk)
+        self.assertIn('OXTGstPlayer::TakeAnyEnded()', dsk)
         self.assertIn('t_player -> takeended()', dsk)
 
     def test_built_into_the_desktop_engine(self):

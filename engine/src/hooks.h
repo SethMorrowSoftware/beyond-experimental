@@ -18,53 +18,53 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_HOOKS__
-#define __MC_HOOKS__
+#ifndef __OXT_HOOKS__
+#define __OXT_HOOKS__
 
 #include "parsedef.h"
 
-class MCParameter;
+class OXTParameter;
 
 // What a part of the engine has that the rest does not know of: handlers with a name that
 // scripts can call (those of the mobile systems, and of the libraries that come with the
 // engine), and native controls. Such a part says so when the engine starts (system-start.cpp).
 
 // (X_clear_globals calls this: there are none)
-void MCHooksInitialize(void);
+void OXTHooksInitialize(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 //
 //  HOOK REGISTRATION
 //
 
-struct MCHookGlobalHandlersDescriptor
+struct OXTHookGlobalHandlersDescriptor
 {
-    bool (*can_handle)(MCNameRef message_name);
-    bool (*handle)(MCNameRef message, MCParameter *parameters, Exec_stat& r_result);
+    bool (*can_handle)(OXTNameRef message_name);
+    bool (*handle)(OXTNameRef message, OXTParameter *parameters, Exec_stat& r_result);
 };
 
-struct MCHookNativeControlsDescriptor
+struct OXTHookNativeControlsDescriptor
 {
-    bool (*lookup_type)(MCStringRef name, intenum_t& r_type);
-    bool (*lookup_property)(MCStringRef name, intenum_t& r_type);
-    bool (*lookup_action)(MCStringRef name, intenum_t& r_type);
+    bool (*lookup_type)(OXTStringRef name, intenum_t& r_type);
+    bool (*lookup_property)(OXTStringRef name, intenum_t& r_type);
+    bool (*lookup_action)(OXTStringRef name, intenum_t& r_type);
     bool (*create)(intenum_t type, void*& r_control);
-    bool (*action)(intenum_t action, void *control, MCValueRef *arguments, uindex_t argument_count);
+    bool (*action)(intenum_t action, void *control, OXTValueRef *arguments, uindex_t argument_count);
 };
 
-enum MCHookType
+enum OXTHookType
 {
-    kMCHookGlobalHandlers,
-    kMCHookNativeControls,
+    kOXTHookGlobalHandlers,
+    kOXTHookNativeControls,
 };
 
-struct MCHook;
+struct OXTHook;
 
-typedef bool (*MCHookForEachCallback)(void *context, void *descriptor);
+typedef bool (*OXTHookForEachCallback)(void *context, void *descriptor);
 
-bool MCHookRegister(MCHookType type, void *descriptor);
-void MCHookUnregister(MCHookType type, void *descriptor);
-bool MCHookForEach(MCHookType type, MCHookForEachCallback callback, void *context);
+bool OXTHookRegister(OXTHookType type, void *descriptor);
+void OXTHookUnregister(OXTHookType type, void *descriptor);
+bool OXTHookForEach(OXTHookType type, OXTHookForEachCallback callback, void *context);
 
 ////////////////////////////////////////////////////////////////////////////////
 //
@@ -72,18 +72,18 @@ bool MCHookForEach(MCHookType type, MCHookForEachCallback callback, void *contex
 //
 
 // (Whether there is one is asked in scriptcalls.h)
-bool MCRunGlobalHandler(MCNameRef message, MCParameter *parameters, Exec_stat& r_result);
+bool OXTRunGlobalHandler(OXTNameRef message, OXTParameter *parameters, Exec_stat& r_result);
 
 ////////////////////////////////////////////////////////////////////////////////
 //
 //  NATIVE CONTROLS
 //
 
-bool MCLookupNativeControlType(MCStringRef p_type_name, intenum_t& r_type);
-bool MCLookupNativeControlProperty(MCStringRef p_name, intenum_t& r_prop);
-bool MCLookupNativeControlAction(MCStringRef p_name, intenum_t& r_action);
-bool MCCreateNativeControl(intenum_t type, void*& r_control);
-bool MCPerformNativeControlAction(intenum_t action, void *control, MCValueRef *arguments, uindex_t argument_count);
+bool OXTLookupNativeControlType(OXTStringRef p_type_name, intenum_t& r_type);
+bool OXTLookupNativeControlProperty(OXTStringRef p_name, intenum_t& r_prop);
+bool OXTLookupNativeControlAction(OXTStringRef p_name, intenum_t& r_action);
+bool OXTCreateNativeControl(intenum_t type, void*& r_control);
+bool OXTPerformNativeControlAction(intenum_t action, void *control, OXTValueRef *arguments, uindex_t argument_count);
 
 ////////////////////////////////////////////////////////////////////////////////
 

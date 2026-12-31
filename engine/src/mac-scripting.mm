@@ -166,18 +166,18 @@ static JSObjectCallAsFunctionPtr JSObjectCallAsFunction;
 
 ///////////////////////////////////////////////////////////////////////////////
 
-class MCPlatformScriptEnvironment
+class OXTPlatformScriptEnvironment
 {
 public:
-	MCPlatformScriptEnvironment(void);
-	~MCPlatformScriptEnvironment(void);
+	OXTPlatformScriptEnvironment(void);
+	~OXTPlatformScriptEnvironment(void);
 	
 	void Retain(void);
 	void Release(void);
 	
-	bool Define(const char *p_function, MCPlatformScriptEnvironmentCallback p_callback);
+	bool Define(const char *p_function, OXTPlatformScriptEnvironmentCallback p_callback);
 	
-	void Run(MCStringRef p_script, MCStringRef &r_result);
+	void Run(OXTStringRef p_script, OXTStringRef &r_result);
 	
 	char *Call(const char *p_method, const char **p_arguments, unsigned int p_argument_count);
 	
@@ -185,7 +185,7 @@ private:
 	struct Function
 	{
 		char *name;
-		MCPlatformScriptEnvironmentCallback callback;
+		OXTPlatformScriptEnvironmentCallback callback;
 	};
 	
 	unsigned int m_references;
@@ -206,9 +206,9 @@ sym = (sym##Ptr)NSAddressOfSymbol(NSLookupSymbolInImage((const mach_header *)Jav
 // SN-2014-12-22: [[ Bug 14278 ]] Parameter added to choose a UTF-8 string.
 extern char *osx_cfstring_to_cstring(CFStringRef p_string, bool p_release, bool p_utf8 = false);
 
-static bool ConvertMCStringToJSString(MCStringRef p_string, JSStringRef &r_js_string)
+static bool ConvertOXTStringToJSString(OXTStringRef p_string, JSStringRef &r_js_string)
 {
-    MCAutoStringRefAsCFString t_cf_string;
+    OXTAutoStringRefAsCFString t_cf_string;
     
     if (!t_cf_string . Lock(p_string))
         return false;
@@ -295,8 +295,8 @@ static bool ConvertJSValueToCString(JSContextRef p_context, JSValueRef p_value, 
 
 static JSValueRef InvokeHostFunction(JSContextRef p_context, JSObjectRef p_function, JSObjectRef p_this, size_t p_argument_count, const JSValueRef p_arguments[], JSValueRef *p_exception)
 {
-	MCPlatformScriptEnvironmentCallback t_callback;
-	t_callback = (MCPlatformScriptEnvironmentCallback)JSObjectGetPrivate(p_function);
+	OXTPlatformScriptEnvironmentCallback t_callback;
+	t_callback = (OXTPlatformScriptEnvironmentCallback)JSObjectGetPrivate(p_function);
 	
 	bool t_success;
 	t_success = true;
@@ -357,7 +357,7 @@ static JSValueRef InvokeHostFunction(JSContextRef p_context, JSObjectRef p_funct
 
 ///////////////////////////////////////////////////////////////////////////////
 
-MCPlatformScriptEnvironment::MCPlatformScriptEnvironment(void)
+OXTPlatformScriptEnvironment::OXTPlatformScriptEnvironment(void)
 {
 	m_references = 1;
 	m_runtime = NULL;
@@ -365,7 +365,7 @@ MCPlatformScriptEnvironment::MCPlatformScriptEnvironment(void)
 	m_function_count = 0;
 }
 
-MCPlatformScriptEnvironment::~MCPlatformScriptEnvironment(void)
+OXTPlatformScriptEnvironment::~OXTPlatformScriptEnvironment(void)
 {
 	for(uint4 i = 0; i < m_function_count; ++i)
 		delete m_functions[i] . name;
@@ -376,19 +376,19 @@ MCPlatformScriptEnvironment::~MCPlatformScriptEnvironment(void)
 		JSGlobalContextRelease(m_runtime);
 }
 
-void MCPlatformScriptEnvironment::Retain(void)
+void OXTPlatformScriptEnvironment::Retain(void)
 {
 	m_references += 1;
 }
 
-void MCPlatformScriptEnvironment::Release(void)
+void OXTPlatformScriptEnvironment::Release(void)
 {
 	m_references -= 1;
 	if (m_references == 0)
 		delete this;
 }
 
-bool MCPlatformScriptEnvironment::Define(const char *p_name, MCPlatformScriptEnvironmentCallback p_callback)
+bool OXTPlatformScriptEnvironment::Define(const char *p_name, OXTPlatformScriptEnvironmentCallback p_callback)
 {
 	Function *t_new_functions;
 	t_new_functions = (Function *)realloc(m_functions, sizeof(Function) * (m_function_count + 1));
@@ -404,7 +404,7 @@ bool MCPlatformScriptEnvironment::Define(const char *p_name, MCPlatformScriptEnv
 	return true;
 }
 
-void MCPlatformScriptEnvironment::Run(MCStringRef p_script, MCStringRef &r_result)
+void OXTPlatformScriptEnvironment::Run(OXTStringRef p_script, OXTStringRef &r_result)
 {
 	bool t_success;
 	t_success = true;
@@ -412,7 +412,7 @@ void MCPlatformScriptEnvironment::Run(MCStringRef p_script, MCStringRef &r_resul
 	JSStringRef t_js_script;
 	t_js_script = NULL;
 	if (t_success)
-		t_success = ConvertMCStringToJSString(p_script, t_js_script);
+		t_success = ConvertOXTStringToJSString(p_script, t_js_script);
 	
 	JSGlobalContextRef t_runtime;
 	t_runtime = NULL;
@@ -490,7 +490,7 @@ void MCPlatformScriptEnvironment::Run(MCStringRef p_script, MCStringRef &r_resul
 	if (t_success)
 	{
 		m_runtime = t_runtime;
-		r_result = MCValueRetain(kMCEmptyString);
+		r_result = OXTValueRetain(kOXTEmptyString);
 	}
 	else
 	{
@@ -499,7 +499,7 @@ void MCPlatformScriptEnvironment::Run(MCStringRef p_script, MCStringRef &r_resul
 	}
 }
 
-char *MCPlatformScriptEnvironment::Call(const char *p_method, const char **p_arguments, unsigned int p_argument_count)
+char *OXTPlatformScriptEnvironment::Call(const char *p_method, const char **p_arguments, unsigned int p_argument_count)
 {
 	if (m_runtime == NULL)
 		return NULL;
@@ -537,7 +537,7 @@ char *MCPlatformScriptEnvironment::Call(const char *p_method, const char **p_arg
 	JSValueRef *t_arguments;
 	t_arguments = NULL;
 	if (t_success)
-		t_success = MCMemoryNewArray(p_argument_count, t_arguments);
+		t_success = OXTMemoryNewArray(p_argument_count, t_arguments);
 	
 	if (t_success)
 		for(uint4 i = 0; i < p_argument_count && t_success; ++i)
@@ -561,7 +561,7 @@ char *MCPlatformScriptEnvironment::Call(const char *p_method, const char **p_arg
 	{
 		for(uindex_t i = 0; i < p_argument_count; i++)
 			JSValueUnprotect(m_runtime, t_arguments[i]);
-		MCMemoryDeleteArray(t_arguments);
+		OXTMemoryDeleteArray(t_arguments);
 	}
 	
 	return t_result;
@@ -570,8 +570,8 @@ char *MCPlatformScriptEnvironment::Call(const char *p_method, const char **p_arg
 ///////////////////////////////////////////////////////////////////////////////
 
 // SN-2014-07-23: [[ Bug 12907 ]]
-//  Update as well MCSreenDC::createscriptenvironment (and callees)
-void MCPlatformScriptEnvironmentCreate(MCStringRef language, MCPlatformScriptEnvironmentRef& r_env)
+//  Update as well OXTSreenDC::createscriptenvironment (and callees)
+void OXTPlatformScriptEnvironmentCreate(OXTStringRef language, OXTPlatformScriptEnvironmentRef& r_env)
 {
 	if (JavaScriptCoreLibrary == NULL)
 	{
@@ -598,30 +598,30 @@ void MCPlatformScriptEnvironmentCreate(MCStringRef language, MCPlatformScriptEnv
 		GET_JSC_SYMBOL(JSObjectCallAsFunction);
 	}
 	
-	r_env = new MCPlatformScriptEnvironment();
+	r_env = new OXTPlatformScriptEnvironment();
 }
 
-void MCPlatformScriptEnvironmentRetain(MCPlatformScriptEnvironmentRef env)
+void OXTPlatformScriptEnvironmentRetain(OXTPlatformScriptEnvironmentRef env)
 {
 	env -> Retain();
 }
 
-void MCPlatformScriptEnvironmentRelease(MCPlatformScriptEnvironmentRef env)
+void OXTPlatformScriptEnvironmentRelease(OXTPlatformScriptEnvironmentRef env)
 {
 	env -> Release();
 }
 
-bool MCPlatformScriptEnvironmentDefine(MCPlatformScriptEnvironmentRef env, const char *function, MCPlatformScriptEnvironmentCallback callback)
+bool OXTPlatformScriptEnvironmentDefine(OXTPlatformScriptEnvironmentRef env, const char *function, OXTPlatformScriptEnvironmentCallback callback)
 {
 	return env -> Define(function, callback);
 }
 
-void MCPlatformScriptEnvironmentRun(MCPlatformScriptEnvironmentRef env, MCStringRef script, MCStringRef& r_result)
+void OXTPlatformScriptEnvironmentRun(OXTPlatformScriptEnvironmentRef env, OXTStringRef script, OXTStringRef& r_result)
 {
     env -> Run(script, r_result);
 }
 
-void MCPlatformScriptEnvironmentCall(MCPlatformScriptEnvironmentRef env, const char *method, const char **arguments, uindex_t argument_count, char*& r_result)
+void OXTPlatformScriptEnvironmentCall(OXTPlatformScriptEnvironmentRef env, const char *method, const char **arguments, uindex_t argument_count, char*& r_result)
 {
 	r_result = env -> Call(method, arguments, argument_count);
 }

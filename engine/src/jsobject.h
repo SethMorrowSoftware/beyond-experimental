@@ -22,24 +22,24 @@
 #include <foundation.h>
 #include <foundation-auto.h>
 
-typedef uintptr_t MCJSObjectID;
-typedef void (*MCJSObjectReleaseCallback)(MCJSObjectID p_id);
+typedef uintptr_t OXTJSObjectID;
+typedef void (*OXTJSObjectReleaseCallback)(OXTJSObjectID p_id);
 
-typedef MCValueRef MCJSObjectRef;
-typedef MCAutoValueRefBase<MCJSObjectRef> MCAutoJSObjectRef;
+typedef OXTValueRef OXTJSObjectRef;
+typedef OXTAutoValueRefBase<OXTJSObjectRef> OXTAutoJSObjectRef;
 
-extern "C" MC_DLLEXPORT
-MCTypeInfoRef kMCJSObjectTypeInfo;
+extern "C" OXT_DLLEXPORT
+OXTTypeInfoRef kOXTJSObjectTypeInfo;
 
-extern "C" MC_DLLEXPORT
-bool MCJSObjectCreate(MCJSObjectID p_id, MCJSObjectReleaseCallback p_release, MCJSObjectRef &r_object);
+extern "C" OXT_DLLEXPORT
+bool OXTJSObjectCreate(OXTJSObjectID p_id, OXTJSObjectReleaseCallback p_release, OXTJSObjectRef &r_object);
 
-extern "C" MC_DLLEXPORT
-MCJSObjectID MCJSObjectGetID(MCJSObjectRef p_object);
+extern "C" OXT_DLLEXPORT
+OXTJSObjectID OXTJSObjectGetID(OXTJSObjectRef p_object);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCJSCreateJSObjectTypeInfo();
+bool OXTJSCreateJSObjectTypeInfo();
 
 ////////////////////////////////////////////////////////////////////////////////
 

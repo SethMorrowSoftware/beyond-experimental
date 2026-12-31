@@ -19,7 +19,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 /*
 The bytes "write ... to process" sends, in each mode a process can be
 opened in. Until rc.6.15 the engine encoded the text twice over
-(MCFilesProcessWriteEncoding in engine/src/exec-files.cpp says how), so on
+(OXTFilesProcessWriteEncoding in engine/src/exec-files.cpp says how), so on
 Linux text and binary writes went out as UTF-16, on macOS binary data went
 out UTF-8 encoded, and "UTF-8" went out as UTF-16LE everywhere.
 
@@ -85,7 +85,7 @@ end __SampleText
 
 -- The hex of the line ending text mode writes: the engine's legacy native
 -- one, which is LF on Linux and, since the classic Mac OS, CR on macOS
--- (kMCStringLineEndingStyleLegacyNative), as before rc.6.15.
+-- (kOXTStringLineEndingStyleLegacyNative), as before rc.6.15.
 private function __NativeEOL
    if the platform is "MacOS" then
       return "0d"

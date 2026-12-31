@@ -65,15 +65,15 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCScreenDC::MCScreenDC(void)
+OXTScreenDC::OXTScreenDC(void)
 {
 }
 
-MCScreenDC::~MCScreenDC(void)
+OXTScreenDC::~OXTScreenDC(void)
 {
 }
 
-bool MCScreenDC::hasfeature(MCPlatformFeature p_feature)
+bool OXTScreenDC::hasfeature(OXTPlatformFeature p_feature)
 {
 	switch(p_feature)
 	{
@@ -96,7 +96,7 @@ bool MCScreenDC::hasfeature(MCPlatformFeature p_feature)
 	return false;
 }
 
-Boolean MCScreenDC::open()
+Boolean OXTScreenDC::open()
 {
 	black_pixel.red = black_pixel.green = black_pixel.blue = 0; //black pixel
 	white_pixel.red = white_pixel.green = white_pixel.blue = 0xFFFF; //white pixel
@@ -105,44 +105,44 @@ Boolean MCScreenDC::open()
 	gray_pixel.red = gray_pixel.green = gray_pixel.blue = 0x8888;
 	background_pixel.red = background_pixel.green = background_pixel.blue = 0xffff;
 
-	MCSystemColorSettings t_colors;
-	t_colors = MCInterfaceSystemColorSettings();
+	OXTSystemColorSettings t_colors;
+	t_colors = OXTInterfaceSystemColorSettings();
 	t_colors . selection_handle_color = black_pixel;
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyHiliteColor, kMCPlatformPropertyTypeColor, &t_colors . hilite_color);
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyAccentColor, kMCPlatformPropertyTypeColor, &t_colors . accent_color);
-	MCInterfaceChangeSystemColors(t_colors);
+	OXTPlatformGetSystemProperty(kOXTPlatformSystemPropertyHiliteColor, kOXTPlatformPropertyTypeColor, &t_colors . hilite_color);
+	OXTPlatformGetSystemProperty(kOXTPlatformSystemPropertyAccentColor, kOXTPlatformPropertyTypeColor, &t_colors . accent_color);
+	OXTInterfaceChangeSystemColors(t_colors);
 	
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 	uint16_t t_double_time;
-	t_double_time = MCInterfacePointerSettings() . double_time;
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyDoubleClickInterval, kMCPlatformPropertyTypeUInt16, &t_double_time);
-	MCInterfaceSetDoubleTime(ctxt, t_double_time);
+	t_double_time = OXTInterfacePointerSettings() . double_time;
+	OXTPlatformGetSystemProperty(kOXTPlatformSystemPropertyDoubleClickInterval, kOXTPlatformPropertyTypeUInt16, &t_double_time);
+	OXTInterfaceSetDoubleTime(ctxt, t_double_time);
 	
-	MCTemplatesGetScrollbar()->alloccolors();
-	MCTemplatesGetButton()->allocicons();
+	OXTTemplatesGetScrollbar()->alloccolors();
+	OXTTemplatesGetButton()->allocicons();
 	
 	uint16_t t_blink_rate;
-	t_blink_rate = MCInterfaceRateSettings() . blink_rate;
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyCaretBlinkInterval, kMCPlatformPropertyTypeUInt16, &t_blink_rate);
-	MCInterfaceSetBlinkRate(ctxt, t_blink_rate);
+	t_blink_rate = OXTInterfaceRateSettings() . blink_rate;
+	OXTPlatformGetSystemProperty(kOXTPlatformSystemPropertyCaretBlinkInterval, kOXTPlatformPropertyTypeUInt16, &t_blink_rate);
+	OXTInterfaceSetBlinkRate(ctxt, t_blink_rate);
 			
-	MCInterfaceChangeWindowBoundingRect(getdisplays() . get_main() . workarea);
+	OXTInterfaceChangeWindowBoundingRect(getdisplays() . get_main() . workarea);
 	
 	backdrop_enabled = false;
 	backdrop_pattern = nil;
-	MCPlatformCreateWindow(backdrop_window);
+	OXTPlatformCreateWindow(backdrop_window);
 	
-	MCPlatformCreateMenu(icon_menu);
-	MCPlatformSetIconMenu(icon_menu);
+	OXTPlatformCreateMenu(icon_menu);
+	OXTPlatformSetIconMenu(icon_menu);
 	
 	return True;
 }
 
-Boolean MCScreenDC::close(Boolean force)
+Boolean OXTScreenDC::close(Boolean force)
 {
-	MCPlatformReleaseMenu(icon_menu);
+	OXTPlatformReleaseMenu(icon_menu);
     
-    MCPlatformReleaseWindow(backdrop_window);
+    OXTPlatformReleaseWindow(backdrop_window);
 	
 	// COCOA-TODO: Is this still needed?
 	if (ncolors != 0)
@@ -151,7 +151,7 @@ Boolean MCScreenDC::close(Boolean force)
 		for (i = 0 ; i < ncolors ; i++)
 		{
 			if (colornames[i] != NULL)
-				MCValueRelease(colornames[i]);
+				OXTValueRelease(colornames[i]);
 		}
 		delete colors;
 		delete colornames;
@@ -161,60 +161,60 @@ Boolean MCScreenDC::close(Boolean force)
 	return True;
 }
 
-MCNameRef MCScreenDC::getdisplayname()
+OXTNameRef OXTScreenDC::getdisplayname()
 {
-	return MCNAME("local Mac");
+	return OXTNAME("local Mac");
 }
 
-uint2 MCScreenDC::getmaxpoints(void)
+uint2 OXTScreenDC::getmaxpoints(void)
 {
 	return 32767;
 }
 
-uint2 MCScreenDC::getvclass(void)
+uint2 OXTScreenDC::getvclass(void)
 {
 	return DirectColor;
 }
 
-uint2 MCScreenDC::getdepth(void)
+uint2 OXTScreenDC::getdepth(void)
 {
 	return 32;
 }
 
-MCNameRef MCScreenDC::getvendorname(void)
+OXTNameRef OXTScreenDC::getvendorname(void)
 {
-	return MCNAME("Mac OS");
+	return OXTNAME("Mac OS");
 }
 
-uint2 MCScreenDC::getpad()
+uint2 OXTScreenDC::getpad()
 {
 	return 32;
 }
 
 // This method is no longer relevant - it only ever worked on Mac and
 // even then only on mac classic.
-MCColor *MCScreenDC::getaccentcolors()
+OXTColor *OXTScreenDC::getaccentcolors()
 {
 	return nil;
 }
 
-void MCScreenDC::bringprogramtofront(void)
+void OXTScreenDC::bringprogramtofront(void)
 {
-	MCPlatformBringProgramToFront();
+	OXTPlatformBringProgramToFront();
 }
 
-void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mode mode, Boolean resizable)
+void OXTScreenDC::platform_boundrect(OXTRectangle &rect, Boolean title, Window_mode mode, Boolean resizable)
 {
-	MCRectangle srect;
+	OXTRectangle srect;
 	
 	if (mode >= WM_MODAL)
 	{
-		MCDisplay t_display;
+		OXTDisplay t_display;
 		/* UNCHECKED */ getnearestdisplay(rect, t_display);
 		srect = t_display . workarea;
 	}
 	else
-		srect = MCInterfaceWindowSettings() . bounding_rect;
+		srect = OXTInterfaceWindowSettings() . bounding_rect;
 	
 	uint2 sr, sw, sb, sh;
 	
@@ -266,170 +266,170 @@ void MCScreenDC::platform_boundrect(MCRectangle &rect, Boolean title, Window_mod
 ////////////////////////////////////////////////////////////////////////////////
 
 // SN-2015-06-16: [[ Bug 14056 ]] PI_NONE should be a valid cursor type
-static MCPlatformStandardCursor theme_cursorlist[PI_NCURSORS] =
+static OXTPlatformStandardCursor theme_cursorlist[PI_NCURSORS] =
 {
-	kMCPlatformStandardCursorNone, kMCPlatformStandardCursorArrow,
-	kMCPlatformStandardCursorArrow, kMCPlatformStandardCursorArrow, kMCPlatformStandardCursorArrow, kMCPlatformStandardCursorWatch, kMCPlatformStandardCursorWatch,
-	kMCPlatformStandardCursorCross, kMCPlatformStandardCursorArrow, kMCPlatformStandardCursorIBeam, kMCPlatformStandardCursorArrow, kMCPlatformStandardCursorArrow,
-	kMCPlatformStandardCursorArrow, kMCPlatformStandardCursorCross, kMCPlatformStandardCursorWatch, kMCPlatformStandardCursorArrow   
+	kOXTPlatformStandardCursorNone, kOXTPlatformStandardCursorArrow,
+	kOXTPlatformStandardCursorArrow, kOXTPlatformStandardCursorArrow, kOXTPlatformStandardCursorArrow, kOXTPlatformStandardCursorWatch, kOXTPlatformStandardCursorWatch,
+	kOXTPlatformStandardCursorCross, kOXTPlatformStandardCursorArrow, kOXTPlatformStandardCursorIBeam, kOXTPlatformStandardCursorArrow, kOXTPlatformStandardCursorArrow,
+	kOXTPlatformStandardCursorArrow, kOXTPlatformStandardCursorCross, kOXTPlatformStandardCursorWatch, kOXTPlatformStandardCursorArrow   
 };
 
-void MCScreenDC::resetcursors()
+void OXTScreenDC::resetcursors()
 {
 	// MW-2010-09-10: Make sure no stacks reference one of the standard cursors.
-	MCdispatcher -> clearcursors();
+	OXTdispatcher -> clearcursors();
 
 	int32_t t_cursor_size;
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyMaximumCursorSize, kMCPlatformPropertyTypeInt32, &t_cursor_size);
-	MCCursorSupport t_support;
+	OXTPlatformGetSystemProperty(kOXTPlatformSystemPropertyMaximumCursorSize, kOXTPlatformPropertyTypeInt32, &t_cursor_size);
+	OXTCursorSupport t_support;
 	t_support . largest = t_cursor_size;
 	
-	MCPlatformCursorImageSupport t_image_support;
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertyCursorImageSupport, kMCPlatformPropertyTypeCursorImageSupport, &t_image_support);
+	OXTPlatformCursorImageSupport t_image_support;
+	OXTPlatformGetSystemProperty(kOXTPlatformSystemPropertyCursorImageSupport, kOXTPlatformPropertyTypeCursorImageSupport, &t_image_support);
 	t_support . black_and_white = false;
 	switch(t_image_support)
 	{
-	case kMCPlatformCursorImageSupportAlpha:
+	case kOXTPlatformCursorImageSupportAlpha:
 		t_support . alpha = true;
-	case kMCPlatformCursorImageSupportColor:
+	case kOXTPlatformCursorImageSupportColor:
 		t_support . color = true;
 		break;
-	case kMCPlatformCursorImageSupportBilevel:
+	case kOXTPlatformCursorImageSupportBilevel:
 		t_support . black_and_white = false;
 		break;
-	case kMCPlatformCursorImageSupportMonochrome:
+	case kOXTPlatformCursorImageSupportMonochrome:
 		t_support . black_and_white = true;
 		break;
 	};
-	MCCursorsSetSupport(t_support);
+	OXTCursorsSetSupport(t_support);
 	
 	for(uindex_t i = 0; i < PI_NCURSORS; i++)
 	{
-		MCCursorsSetStandard(i, nil);
+		OXTCursorsSetStandard(i, nil);
 		
         // SN-2015-06-16: [[ Bug 14056 ]] PI_NONE should be a valid cursor type
-		MCImage *im;
-		MCCursorRef t_cursor = nil;
-		if ((im = (MCImage *)MCdispatcher->getobjid(CT_IMAGE, i)) != NULL)
+		OXTImage *im;
+		OXTCursorRef t_cursor = nil;
+		if ((im = (OXTImage *)OXTdispatcher->getobjid(CT_IMAGE, i)) != NULL)
 			t_cursor = im -> createcursor();
 		else if (i < PI_BUSY1)
-			MCPlatformCreateStandardCursor(theme_cursorlist[i], t_cursor);
+			OXTPlatformCreateStandardCursor(theme_cursorlist[i], t_cursor);
 		else
-			MCPlatformCreateStandardCursor(kMCPlatformStandardCursorWatch, t_cursor);
-		MCCursorsSetStandard(i, t_cursor);
+			OXTPlatformCreateStandardCursor(kOXTPlatformStandardCursorWatch, t_cursor);
+		OXTCursorsSetStandard(i, t_cursor);
 	}
 }
 
-void MCScreenDC::setcursor(Window w, MCCursorRef c)
+void OXTScreenDC::setcursor(Window w, OXTCursorRef c)
 {
 	// Disable cursor setting when we are a drag-target
-	if (MCDragDropIsTarget())
+	if (OXTDragDropIsTarget())
 		return;
 	
-	MCPlatformSetWindowProperty(w, kMCPlatformWindowPropertyCursor, kMCPlatformPropertyTypeCursorRef, &c);
+	OXTPlatformSetWindowProperty(w, kOXTPlatformWindowPropertyCursor, kOXTPlatformPropertyTypeCursorRef, &c);
 }
 
-MCCursorRef MCScreenDC::createcursor(MCImageBitmap *image, int2 xhot, int2 yhot)
+OXTCursorRef OXTScreenDC::createcursor(OXTImageBitmap *image, int2 xhot, int2 yhot)
 {
     if (image == nil)
         return nil;
     
-	MCCursorRef t_cursor;
-	MCPlatformCreateCustomCursor(image, MCPointMake(xhot, yhot), t_cursor);
+	OXTCursorRef t_cursor;
+	OXTPlatformCreateCustomCursor(image, OXTPointMake(xhot, yhot), t_cursor);
 	return t_cursor;
 }
 
-void MCScreenDC::freecursor(MCCursorRef c)
+void OXTScreenDC::freecursor(OXTCursorRef c)
 {
 	if (c == nil)
 		return;
 	
-	MCPlatformReleaseCursor(c);
+	OXTPlatformReleaseCursor(c);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCScreenDC::platform_getwindowgeometry(Window w, MCRectangle &drect)
+bool OXTScreenDC::platform_getwindowgeometry(Window w, OXTRectangle &drect)
 {
 	if (w == nil)
 		return false;
-	MCPlatformGetWindowContentRect(w, drect);
+	OXTPlatformGetWindowContentRect(w, drect);
 	return true;
 }
 
-void MCScreenDC::openwindow(Window w, Boolean override)
+void OXTScreenDC::openwindow(Window w, Boolean override)
 {
-	MCStack *t_stack;
-	t_stack = MCdispatcher -> findstackd(w);
+	OXTStack *t_stack;
+	t_stack = OXTdispatcher -> findstackd(w);
 	if (t_stack == nil)
 		return;
 	
-	MCPlatformWindowRef t_parent;
+	OXTPlatformWindowRef t_parent;
 	if (t_stack != nil)
 		t_parent = t_stack -> getparentwindow();
 		
 	if (t_stack -> getmode() != WM_SHEET)
-		MCPlatformShowWindow(w);
+		OXTPlatformShowWindow(w);
 	else
-		MCPlatformShowWindowAsSheet(w, t_parent);
+		OXTPlatformShowWindowAsSheet(w, t_parent);
 }
 
-void MCScreenDC::closewindow(Window window)
+void OXTScreenDC::closewindow(Window window)
 {
-	MCPlatformHideWindow(window);
+	OXTPlatformHideWindow(window);
 }
 
-void MCScreenDC::destroywindow(Window &window)
+void OXTScreenDC::destroywindow(Window &window)
 {
-	MCPlatformReleaseWindow(window);
+	OXTPlatformReleaseWindow(window);
 	window = nil;
 }
 
-void MCScreenDC::raisewindow(Window window)
+void OXTScreenDC::raisewindow(Window window)
 {
-	MCPlatformRaiseWindow(window);
+	OXTPlatformRaiseWindow(window);
 }
 
-void MCScreenDC::iconifywindow(Window window)
+void OXTScreenDC::iconifywindow(Window window)
 {
-	MCPlatformIconifyWindow(window);
+	OXTPlatformIconifyWindow(window);
 }
 
-void MCScreenDC::uniconifywindow(Window window)
+void OXTScreenDC::uniconifywindow(Window window)
 {
-	MCPlatformUniconifyWindow(window);
+	OXTPlatformUniconifyWindow(window);
 }
 
-void MCScreenDC::setname(Window window, MCStringRef newname)
+void OXTScreenDC::setname(Window window, OXTStringRef newname)
 {
-	MCPlatformSetWindowProperty(window, kMCPlatformWindowPropertyTitle, kMCPlatformPropertyTypeMCString, &newname);
+	OXTPlatformSetWindowProperty(window, kOXTPlatformWindowPropertyTitle, kOXTPlatformPropertyTypeOXTString, &newname);
 }
 
-void MCScreenDC::setinputfocus(Window window)
+void OXTScreenDC::setinputfocus(Window window)
 {
-	MCPlatformFocusWindow(window);
+	OXTPlatformFocusWindow(window);
 }
 
-uintptr_t MCScreenDC::dtouint(Drawable d)
+uintptr_t OXTScreenDC::dtouint(Drawable d)
 {
 	if (d == nil)
 		return 0;
 	
-	MCPlatformWindowRef t_window;
-	t_window = (MCPlatformWindowRef)d;
+	OXTPlatformWindowRef t_window;
+	t_window = (OXTPlatformWindowRef)d;
 	
 	uint32_t t_id;
-	MCPlatformGetWindowProperty(t_window, kMCPlatformWindowPropertySystemId, kMCPlatformPropertyTypeUInt32, &t_id);
+	OXTPlatformGetWindowProperty(t_window, kOXTPlatformWindowPropertySystemId, kOXTPlatformPropertyTypeUInt32, &t_id);
 	
 	return t_id;
 }
 
-Boolean MCScreenDC::uinttowindow(uintptr_t p_id, Window &w)
+Boolean OXTScreenDC::uinttowindow(uintptr_t p_id, Window &w)
 {
     // MW-2014-07-15: [[ Bug 12800 ]] Map the windowId to a platform window if one exists.
-    MCPlatformWindowRef t_window;
+    OXTPlatformWindowRef t_window;
     
-    if (!MCPlatformGetWindowWithId(p_id, t_window))
+    if (!OXTPlatformGetWindowWithId(p_id, t_window))
         return False;
     
     w = (Window)t_window;
@@ -437,23 +437,23 @@ Boolean MCScreenDC::uinttowindow(uintptr_t p_id, Window &w)
 	return True;
 }
 
-void *MCScreenDC::GetNativeWindowHandle(Window p_window)
+void *OXTScreenDC::GetNativeWindowHandle(Window p_window)
 {
 	void *t_window;
 	t_window = nil;
 	
-	MCPlatformGetWindowProperty(p_window, kMCPlatformWindowPropertySystemHandle, kMCPlatformPropertyTypePointer, &t_window);
+	OXTPlatformGetWindowProperty(p_window, kOXTPlatformWindowPropertySystemHandle, kOXTPlatformPropertyTypePointer, &t_window);
 	
 	return t_window;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::seticon(uint4 p_icon)
+void OXTScreenDC::seticon(uint4 p_icon)
 {
 }
 
-void MCScreenDC::configurestatusicon(uint32_t icon_id, MCStringRef menu, MCStringRef tooltip)
+void OXTScreenDC::configurestatusicon(uint32_t icon_id, OXTStringRef menu, OXTStringRef tooltip)
 {
 }
 
@@ -462,69 +462,69 @@ void MCScreenDC::configurestatusicon(uint32_t icon_id, MCStringRef menu, MCStrin
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::grabpointer(Window w)
+void OXTScreenDC::grabpointer(Window w)
 {
-	MCPlatformGrabPointer(w);
+	OXTPlatformGrabPointer(w);
 }
 
-void MCScreenDC::ungrabpointer()
+void OXTScreenDC::ungrabpointer()
 {
-	MCPlatformUngrabPointer();
+	OXTPlatformUngrabPointer();
 }
 
-void MCScreenDC::platform_querymouse(int2 &x, int2 &y)
+void OXTScreenDC::platform_querymouse(int2 &x, int2 &y)
 {
-	MCPoint t_location;
-	MCPlatformGetMousePosition(t_location);
+	OXTPoint t_location;
+	OXTPlatformGetMousePosition(t_location);
 	x = t_location . x;
 	y = t_location . y;
 }
 
-void MCScreenDC::platform_setmouse(int2 x, int2 y)
+void OXTScreenDC::platform_setmouse(int2 x, int2 y)
 {
-	MCPoint t_location;
+	OXTPoint t_location;
 	t_location . x = x;
 	t_location . y = y;
-	MCPlatformSetMousePosition(t_location);
+	OXTPlatformSetMousePosition(t_location);
 }
 
-MCStack *MCScreenDC::platform_getstackatpoint(int32_t x, int32_t y)
+OXTStack *OXTScreenDC::platform_getstackatpoint(int32_t x, int32_t y)
 {
-	MCPlatformWindowRef t_window;
-	MCPlatformGetWindowAtPoint(MCPointMake(x, y), t_window);
+	OXTPlatformWindowRef t_window;
+	OXTPlatformGetWindowAtPoint(OXTPointMake(x, y), t_window);
 	if (t_window == nil)
 		return nil;
 	
-	return MCdispatcher -> findstackd(t_window);
+	return OXTdispatcher -> findstackd(t_window);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCColorTransformRef MCScreenDC::createcolortransform(const MCColorSpaceInfo& info)
+OXTColorTransformRef OXTScreenDC::createcolortransform(const OXTColorSpaceInfo& info)
 {
-	MCPlatformColorTransformRef t_transform;
-	MCPlatformCreateColorTransform(info, t_transform);
+	OXTPlatformColorTransformRef t_transform;
+	OXTPlatformCreateColorTransform(info, t_transform);
 	return t_transform;
 }
 
-void MCScreenDC::destroycolortransform(MCColorTransformRef transform)
+void OXTScreenDC::destroycolortransform(OXTColorTransformRef transform)
 {
-	MCPlatformReleaseColorTransform((MCPlatformColorTransformRef)transform);
+	OXTPlatformReleaseColorTransform((OXTPlatformColorTransformRef)transform);
 }
 
-bool MCScreenDC::transformimagecolors(MCColorTransformRef transform, MCImageBitmap *image)
+bool OXTScreenDC::transformimagecolors(OXTColorTransformRef transform, OXTImageBitmap *image)
 {
-	return MCPlatformApplyColorTransform((MCPlatformColorTransformRef)transform, image);
+	return OXTPlatformApplyColorTransform((OXTPlatformColorTransformRef)transform, image);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::beep()
+void OXTScreenDC::beep()
 {
-    MCPlatformBeep();
+    OXTPlatformBeep();
 }
 
-void MCScreenDC::getbeep(uint4 which, int4& r_value)
+void OXTScreenDC::getbeep(uint4 which, int4& r_value)
 {
 	switch (which)
 	{
@@ -540,104 +540,104 @@ void MCScreenDC::getbeep(uint4 which, int4& r_value)
 	}
 }
 
-void MCScreenDC::setbeep(uint4 which, int4 beep)
+void OXTScreenDC::setbeep(uint4 which, int4 beep)
 {
 }	
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Boolean MCScreenDC::abortkey()
+Boolean OXTScreenDC::abortkey()
 {
-	if (MCEngineAreScriptsAborted())
+	if (OXTEngineAreScriptsAborted())
 		return True;
 	
-	if (MCPlatformGetAbortKeyPressed())
+	if (OXTPlatformGetAbortKeyPressed())
 	{
 		// OK-2010-04-29: [[Bug]] - cantAbort / allowInterrupts not working on OS X
-		return MCEngineInterruptScript();
+		return OXTEngineInterruptScript();
 	}
 	
 	return False;
 }
 
-uint2 MCScreenDC::querymods()
+uint2 OXTScreenDC::querymods()
 {
 	if (lockmods)
-		return MCInputGetModifiers();
+		return OXTInputGetModifiers();
 
-	MCPlatformModifiers t_state;
-	t_state = MCPlatformGetModifiersState();
+	OXTPlatformModifiers t_state;
+	t_state = OXTPlatformGetModifiersState();
 	
 	uint2 state;
 	state = 0;
-	if ((t_state & kMCPlatformModifierShift) != 0)
+	if ((t_state & kOXTPlatformModifierShift) != 0)
 		state |= MS_SHIFT;
-	if ((t_state & kMCPlatformModifierControl) != 0)
+	if ((t_state & kOXTPlatformModifierControl) != 0)
 		state |= MS_CONTROL;
-	if ((t_state & kMCPlatformModifierAlt) != 0)
+	if ((t_state & kOXTPlatformModifierAlt) != 0)
 		state |= MS_MOD1;
-	if ((t_state & kMCPlatformModifierCommand) != 0)
+	if ((t_state & kOXTPlatformModifierCommand) != 0)
 		state |= MS_MOD2;
-	if ((t_state & kMCPlatformModifierCapsLock) != 0)
+	if ((t_state & kOXTPlatformModifierCapsLock) != 0)
 		state |= MS_CAPS_LOCK;
 	
 	return state;
 }
 
-bool MCScreenDC::getkeysdown(MCListRef &r_list)
+bool OXTScreenDC::getkeysdown(OXTListRef &r_list)
 {	
-	MCPlatformKeyCode *t_codes;
+	OXTPlatformKeyCode *t_codes;
 	uindex_t t_code_count;
-	if (!MCPlatformGetKeyState(t_codes, t_code_count))
+	if (!OXTPlatformGetKeyState(t_codes, t_code_count))
 		return false;
 	
     bool t_success;
-    MCAutoListRef t_list;
-    t_success = MCListCreateMutable(',', &t_list);
+    OXTAutoListRef t_list;
+    t_success = OXTListCreateMutable(',', &t_list);
     
 	for(uindex_t i = 0; t_success && i < t_code_count; i++)
-		t_success = MCListAppendUnsignedInteger(*t_list, t_codes[i]);
+		t_success = OXTListAppendUnsignedInteger(*t_list, t_codes[i]);
 	
 	free(t_codes);
     if (t_success)
-        t_success = MCListCopy(*t_list, r_list);
+        t_success = OXTListCopy(*t_list, r_list);
     
     return t_success;
 }
 
-Boolean MCScreenDC::getmouse(uint2 button, Boolean& r_abort)
+Boolean OXTScreenDC::getmouse(uint2 button, Boolean& r_abort)
 {
 	r_abort = False;
-	return MCPlatformGetMouseButtonState(button);
+	return OXTPlatformGetMouseButtonState(button);
 }
 
-Boolean MCScreenDC::getmouseclick(uint2 p_button, Boolean& r_abort)
+Boolean OXTScreenDC::getmouseclick(uint2 p_button, Boolean& r_abort)
 {
 	r_abort = False;
 	
-	MCPoint t_location;
+	OXTPoint t_location;
 	bool t_clicked;
-	t_clicked = MCPlatformGetMouseClick(p_button, t_location);
+	t_clicked = OXTPlatformGetMouseClick(p_button, t_location);
 	
-	MCPoint t_clickloc;
+	OXTPoint t_clickloc;
 	t_clickloc.x = t_location . x;
 	t_clickloc.y = t_location . y;
-	MCscreen->setclickloc(MCInputGetMouseStack(), t_clickloc);
+	OXTscreen->setclickloc(OXTInputGetMouseStack(), t_clickloc);
 	
 	return t_clicked;
 }
 
-Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
+Boolean OXTScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 {
-    MCDeletedObjectsEnterWait(dispatch);
+    OXTDeletedObjectsEnterWait(dispatch);
     
 	// PERFORMANCE FIX: Flush any pending asynchronous screen updates before waiting
 	// This ensures visual consistency when scripts use 'wait'
-	for (uindex_t i = MCOpenStacksGetCount(); i > 0; i--)
+	for (uindex_t i = OXTOpenStacksGetCount(); i > 0; i--)
 	{
-		MCStack *sptr = MCOpenStacksGet(i - 1);
+		OXTStack *sptr = OXTOpenStacksGet(i - 1);
 		if (sptr != nil && sptr->getwindow() != nil)
-			MCPlatformFlushWindowPendingDraws(sptr->getwindow());
+			OXTPlatformFlushWindowPendingDraws(sptr->getwindow());
 	}
     
 	real8 curtime = clocktime();
@@ -665,24 +665,24 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		}
 		
 		// Dispatch any notify events.
-		if (MCNotifyDispatch(dispatch == True))
+		if (OXTNotifyDispatch(dispatch == True))
         {
             if (anyevent)
                 break;
         }
 		
         // MW-2015-01-08: [[ EventQueue ]] Reinstate event queue poking.
-		MCModeQueueEvents();
+		OXTModeQueueEvents();
         
 		// Handle pending events
 		real8 eventtime = exittime;
 		if (handlepending(curtime, eventtime, dispatch) ||
-            (dispatch && MCEventQueueDispatch()))
+            (dispatch && OXTEventQueueDispatch()))
 		{
 			if (anyevent)
 				done = True;
 			
-			if (MCEngineIsQuitting())
+			if (OXTEngineIsQuitting())
 			{
 				abort = True;
 				break;
@@ -692,7 +692,7 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 		//   any engine event handling methods need us to.
 		// OXT-Beyond: at once, whether or not it was due after a statement
-		MCRedrawUpdateScreenForWait();
+		OXTRedrawUpdateScreenForWait();
 		
 		// Get the time now
 		curtime = clocktime();
@@ -704,23 +704,23 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 		t_sleep = 0.0;
 		if (curtime >= exittime)
 			done = True;
-		else if (!done && !MCEngineIsQuitting() && eventtime > curtime)
-			t_sleep = MCMin(eventtime - curtime, exittime - curtime);
+		else if (!done && !OXTEngineIsQuitting() && eventtime > curtime)
+			t_sleep = OXTMin(eventtime - curtime, exittime - curtime);
 		
 		// IM-2014-06-25: [[ Bug 12671 ]] If there are runloop actions then set a timeout instead of waiting for the next event
 		if (HasRunloopActions())
-			t_sleep = MCMin(0.01, t_sleep);
+			t_sleep = OXTMin(0.01, t_sleep);
         
 		// Wait for t_sleep seconds and collect at most one event. If an event
 		// is collected and anyevent is True, then we are done.
-		if (MCPlatformWaitForEvent(t_sleep, dispatch == False))
+		if (OXTPlatformWaitForEvent(t_sleep, dispatch == False))
         {
             if (anyevent)
                 done = True;
         }
 		
 		// If 'quit' has been set then we must have got a finalization request
-		if (MCEngineIsQuitting())
+		if (OXTEngineIsQuitting())
 		{
 			abort = True;
 			break;
@@ -732,114 +732,114 @@ Boolean MCScreenDC::wait(real8 duration, Boolean dispatch, Boolean anyevent)
 	
 	// MW-2012-09-19: [[ Bug 10218 ]] Make sure we update the screen in case
 	//   any engine event handling methods need us to.
-	MCRedrawUpdateScreenForWait();
+	OXTRedrawUpdateScreenForWait();
     
-    MCDeletedObjectsLeaveWait(dispatch);
+    OXTDeletedObjectsLeaveWait(dispatch);
 	
 	return abort;
 }
 
-void MCScreenDC::flushevents(uint2 e)
+void OXTScreenDC::flushevents(uint2 e)
 {
 	// Only really the mouseDown / mouseUp / keyDown / keyUp events make sense to
 	// flush these days, the remaining event types are quite tied to Mac Classic!
-	MCPlatformEventMask t_mask;
+	OXTPlatformEventMask t_mask;
 	t_mask = 0;
 	if (e == FE_MOUSEDOWN)
-		t_mask = kMCPlatformEventMouseDown;
+		t_mask = kOXTPlatformEventMouseDown;
 	else if (e == FE_MOUSEUP)
-		t_mask = kMCPlatformEventMouseUp;
+		t_mask = kOXTPlatformEventMouseUp;
 	else if (e == FE_KEYDOWN)
-		t_mask = kMCPlatformEventKeyDown;
+		t_mask = kOXTPlatformEventKeyDown;
 	else if (e == FE_KEYUP)
-		t_mask = kMCPlatformEventKeyUp;
+		t_mask = kOXTPlatformEventKeyUp;
     else if (e == FE_ALL)
-        t_mask = kMCPlatformEventMouseDown | kMCPlatformEventMouseUp | kMCPlatformEventKeyDown | kMCPlatformEventKeyUp;
+        t_mask = kOXTPlatformEventMouseDown | kOXTPlatformEventMouseUp | kOXTPlatformEventKeyDown | kOXTPlatformEventKeyUp;
     
-    MCPlatformFlushEvents(t_mask);
+    OXTPlatformFlushEvents(t_mask);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::clearIME(Window w)
+void OXTScreenDC::clearIME(Window w)
 {
-	MCField *t_field = MCField::getactive();
+	OXTField *t_field = OXTField::getactive();
 	if (t_field == nil)
 		return;
 	
-	MCPlatformResetTextInputInWindow(t_field -> getstack() -> getwindow());
+	OXTPlatformResetTextInputInWindow(t_field -> getstack() -> getwindow());
 }
 
-void MCScreenDC::activateIME(Boolean activate)
+void OXTScreenDC::activateIME(Boolean activate)
 {
-	MCField *t_field = MCField::getactive();
+	OXTField *t_field = OXTField::getactive();
 	if (t_field == nil)
 		return;
 	
-	MCPlatformConfigureTextInputInWindow(t_field -> getstack() -> getwindow(), activate);
+	OXTPlatformConfigureTextInputInWindow(t_field -> getstack() -> getwindow(), activate);
 }
 
-void MCScreenDC::closeIME()
+void OXTScreenDC::closeIME()
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::getsystemappearance(MCSystemAppearance &r_appearance)
+void OXTScreenDC::getsystemappearance(OXTSystemAppearance &r_appearance)
 {
-	MCPlatformGetSystemProperty(kMCPlatformSystemPropertySystemAppearance, kMCPlatformPropertyTypeInt32, &r_appearance);
+	OXTPlatformGetSystemProperty(kOXTPlatformSystemPropertySystemAppearance, kOXTPlatformPropertyTypeInt32, &r_appearance);
 }
 
 // OXT-Beyond: the light appearance for a page that is printed (mac-core.mm)
-bool MCScreenDC::forcelightappearance(bool p_force)
+bool OXTScreenDC::forcelightappearance(bool p_force)
 {
-	return MCPlatformForceLightAppearance(p_force);
+	return OXTPlatformForceLightAppearance(p_force);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCListSystemPrinters(MCStringRef &);
-extern MCPrinter *MCCreateSystemPrinter(void);
+extern bool OXTListSystemPrinters(OXTStringRef &);
+extern OXTPrinter *OXTCreateSystemPrinter(void);
 
-bool MCScreenDC::listprinters(MCStringRef& r_printers)
+bool OXTScreenDC::listprinters(OXTStringRef& r_printers)
 {
-	return MCListSystemPrinters(r_printers);
+	return OXTListSystemPrinters(r_printers);
 }
 
-MCPrinter *MCScreenDC::createprinter(void)
+OXTPrinter *OXTScreenDC::createprinter(void)
 {
-	return MCCreateSystemPrinter();
+	return OXTCreateSystemPrinter();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // TD-2013-07-01: [[ DynamicFonts ]]
-bool MCScreenDC::loadfont(MCStringRef p_path, bool p_globally, void*& r_loaded_font_handle)
+bool OXTScreenDC::loadfont(OXTStringRef p_path, bool p_globally, void*& r_loaded_font_handle)
 {
-	return MCPlatformLoadFont(p_path, p_globally, (MCPlatformLoadedFontRef&)r_loaded_font_handle);
+	return OXTPlatformLoadFont(p_path, p_globally, (OXTPlatformLoadedFontRef&)r_loaded_font_handle);
 }
 
-bool MCScreenDC::unloadfont(MCStringRef p_path, bool p_globally, void *p_loaded_font_handle)
+bool OXTScreenDC::unloadfont(OXTStringRef p_path, bool p_globally, void *p_loaded_font_handle)
 {
-	return MCPlatformUnloadFont(p_path, p_globally, (MCPlatformLoadedFontRef)p_loaded_font_handle);
+	return OXTPlatformUnloadFont(p_path, p_globally, (OXTPlatformLoadedFontRef)p_loaded_font_handle);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCSystemScriptEnvironment: public MCScriptEnvironment
+class OXTSystemScriptEnvironment: public OXTScriptEnvironment
 {
 public:
     // SN-2014-07-23: [[ Bug 12907 ]]
-    //  Update as well MCSreenDC::createscriptenvironment (and callees)
-	MCSystemScriptEnvironment(MCStringRef p_language)
+    //  Update as well OXTSreenDC::createscriptenvironment (and callees)
+	OXTSystemScriptEnvironment(OXTStringRef p_language)
 	{
 		m_references = 1;
-		MCPlatformScriptEnvironmentCreate(p_language, m_env);
+		OXTPlatformScriptEnvironmentCreate(p_language, m_env);
 	}
 	
-	~MCSystemScriptEnvironment(void)
+	~OXTSystemScriptEnvironment(void)
 	{
-		MCPlatformScriptEnvironmentRelease(m_env);
+		OXTPlatformScriptEnvironmentRelease(m_env);
 	}
 	
 	void Retain(void)
@@ -854,77 +854,77 @@ public:
 			delete this;
 	}
 	
-	bool Define(const char *p_name, MCScriptEnvironmentCallback p_callback)
+	bool Define(const char *p_name, OXTScriptEnvironmentCallback p_callback)
 	{
-		return MCPlatformScriptEnvironmentDefine(m_env, p_name, (MCPlatformScriptEnvironmentCallback)p_callback);
+		return OXTPlatformScriptEnvironmentDefine(m_env, p_name, (OXTPlatformScriptEnvironmentCallback)p_callback);
 	}
 	
-	void Run(MCStringRef p_script, MCStringRef &r_result)
+	void Run(OXTStringRef p_script, OXTStringRef &r_result)
 	{
-		MCPlatformScriptEnvironmentRun(m_env, p_script, r_result);
+		OXTPlatformScriptEnvironmentRun(m_env, p_script, r_result);
 	}
 	
 	char *Call(const char *p_method, const char **p_arguments, uindex_t p_argument_count)
 	{
 		char *t_result;
 		t_result = nil;
-		MCPlatformScriptEnvironmentCall(m_env, p_method, p_arguments, p_argument_count, t_result);
+		OXTPlatformScriptEnvironmentCall(m_env, p_method, p_arguments, p_argument_count, t_result);
 		return t_result;
 	}
 
 private:
 	uint32_t m_references;
-	MCPlatformScriptEnvironmentRef m_env;
+	OXTPlatformScriptEnvironmentRef m_env;
 };
 
 // SN-2014-07-23: [[ Bug 12907 ]]
-//  Update as well MCSreenDC::createscriptenvironment (and callees)
-MCScriptEnvironment *MCScreenDC::createscriptenvironment(MCStringRef p_language)
+//  Update as well OXTSreenDC::createscriptenvironment (and callees)
+OXTScriptEnvironment *OXTScreenDC::createscriptenvironment(OXTStringRef p_language)
 {
-	return new MCSystemScriptEnvironment(p_language);
+	return new OXTSystemScriptEnvironment(p_language);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions, MCImage *p_image, const MCPoint* p_image_offset)
+OXTDragAction OXTScreenDC::dodragdrop(Window w, OXTDragActionSet p_allowed_actions, OXTImage *p_image, const OXTPoint* p_image_offset)
 {
-	MCPlatformAllowedDragOperations t_operations;
-	t_operations = kMCPlatformDragOperationNone;
+	OXTPlatformAllowedDragOperations t_operations;
+	t_operations = kOXTPlatformDragOperationNone;
 	if ((p_allowed_actions & DRAG_ACTION_COPY) != 0)
-		t_operations |= kMCPlatformDragOperationCopy;
+		t_operations |= kOXTPlatformDragOperationCopy;
 	if ((p_allowed_actions & DRAG_ACTION_MOVE) != 0)
-		t_operations |= kMCPlatformDragOperationMove;
+		t_operations |= kOXTPlatformDragOperationMove;
 	if ((p_allowed_actions & DRAG_ACTION_LINK) != 0)
-		t_operations |= kMCPlatformDragOperationLink;
+		t_operations |= kOXTPlatformDragOperationLink;
 	
-	MCImageBitmap *t_image_bitmap;
+	OXTImageBitmap *t_image_bitmap;
 	t_image_bitmap = nil;
 	if (p_image != nil)
 	{
-		MCImageBitmap *t_bitmap = nil;
+		OXTImageBitmap *t_bitmap = nil;
 		/* UNCHECKED */ p_image -> lockbitmap(t_bitmap, true);
-		/* UNCHECKED */ MCImageCopyBitmap(t_bitmap, t_image_bitmap);
+		/* UNCHECKED */ OXTImageCopyBitmap(t_bitmap, t_image_bitmap);
 		p_image -> unlockbitmap(t_bitmap);
 	}
 	
-	MCPlatformDragOperation t_op;
-	MCPlatformDoDragDrop(w, t_operations, t_image_bitmap, p_image_offset, t_op);
+	OXTPlatformDragOperation t_op;
+	OXTPlatformDoDragDrop(w, t_operations, t_image_bitmap, p_image_offset, t_op);
 	
-	MCImageFreeBitmap(t_image_bitmap);
+	OXTImageFreeBitmap(t_image_bitmap);
 	
-	MCDragAction t_action;
+	OXTDragAction t_action;
 	switch(t_op)
 	{
-		case kMCPlatformDragOperationNone:
+		case kOXTPlatformDragOperationNone:
 			t_action = DRAG_ACTION_NONE;
 			break;
-		case kMCPlatformDragOperationCopy:
+		case kOXTPlatformDragOperationCopy:
 			t_action = DRAG_ACTION_COPY;
 			break;
-		case kMCPlatformDragOperationLink:
+		case kOXTPlatformDragOperationLink:
 			t_action = DRAG_ACTION_LINK;
 			break;
-		case kMCPlatformDragOperationMove:
+		case kOXTPlatformDragOperationMove:
 			t_action = DRAG_ACTION_MOVE;
 			break;
 	}
@@ -935,88 +935,88 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
 ////////////////////////////////////////////////////////////////////////////////
 
 // SN-2014-07-23: [[ Bug 12907 ]] File > Import as control > Snapshot from screen
-//  Mismatching types - thus the 'unimplemented' MCUICDC::snapshot was called instead of the MCScreenDC one
-MCImageBitmap *MCScreenDC::snapshot(MCRectangle &p_rect, uint4 p_window, MCStringRef p_display_name, MCPoint *p_size)
+//  Mismatching types - thus the 'unimplemented' OXTUICDC::snapshot was called instead of the OXTScreenDC one
+OXTImageBitmap *OXTScreenDC::snapshot(OXTRectangle &p_rect, uint4 p_window, OXTStringRef p_display_name, OXTPoint *p_size)
 {
-	MCSnapshotOutcome t_outcome;
+	OXTSnapshotOutcome t_outcome;
 	return snapshotforscript(p_rect, p_window, p_display_name, p_size, t_outcome);
 }
 
-MCImageBitmap *MCScreenDC::snapshotforscript(MCRectangle &p_rect, uint4 p_window, MCStringRef p_display_name, MCPoint *p_size, MCSnapshotOutcome& r_outcome)
+OXTImageBitmap *OXTScreenDC::snapshotforscript(OXTRectangle &p_rect, uint4 p_window, OXTStringRef p_display_name, OXTPoint *p_size, OXTSnapshotOutcome& r_outcome)
 {
-	r_outcome = kMCSnapshotOutcomeComplete;
+	r_outcome = kOXTSnapshotOutcomeComplete;
 
 	// The screen as the script has left it: the update for its last
-	// statements may not have been due yet (MCRedrawIsScreenUpdateDue)
-	MCRedrawCatchUpScreen();
+	// statements may not have been due yet (OXTRedrawIsScreenUpdateDue)
+	OXTRedrawCatchUpScreen();
 
-	MCImageBitmap *t_bitmap;
+	OXTImageBitmap *t_bitmap;
 	t_bitmap = nil;
 	if (p_window == 0)
 	{
 		if (p_rect . width == 0 || p_rect . height == 0)
-			MCPlatformScreenSnapshotOfUserArea(p_size, r_outcome, t_bitmap);
+			OXTPlatformScreenSnapshotOfUserArea(p_size, r_outcome, t_bitmap);
 		else
-			MCPlatformScreenSnapshot(p_rect, p_size, r_outcome, t_bitmap);
+			OXTPlatformScreenSnapshot(p_rect, p_size, r_outcome, t_bitmap);
 	}
 	else
 	{
 		if (p_rect.width == 0 || p_rect.height == 0)
-			MCPlatformScreenSnapshotOfWindow(p_window, p_size, t_bitmap);
+			OXTPlatformScreenSnapshotOfWindow(p_window, p_size, t_bitmap);
 		else
 			// IM-2014-04-03: [[ Bug 12115 ]] If window and non-empty rect given then call appropriate snapshot function
-			MCPlatformScreenSnapshotOfWindowArea(p_window, p_rect, p_size, t_bitmap);
+			OXTPlatformScreenSnapshotOfWindowArea(p_window, p_rect, p_size, t_bitmap);
 	}
 	return t_bitmap;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::controlgainedfocus(MCStack *p_stack, uint32_t p_id)
+void OXTScreenDC::controlgainedfocus(OXTStack *p_stack, uint32_t p_id)
 {
-	MCPlatformWindowRef t_window = p_stack -> getwindow();
+	OXTPlatformWindowRef t_window = p_stack -> getwindow();
 	if (t_window != nullptr)
 	{
-		MCPlatformSwitchFocusToView(p_stack -> getwindow(), p_id);
+		OXTPlatformSwitchFocusToView(p_stack -> getwindow(), p_id);
 	}
 }
 
-void MCScreenDC::controllostfocus(MCStack *p_stack, uint32_t p_id)
+void OXTScreenDC::controllostfocus(OXTStack *p_stack, uint32_t p_id)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::hidecursoruntilmousemoves(void)
+void OXTScreenDC::hidecursoruntilmousemoves(void)
 {
-    MCPlatformHideCursorUntilMouseMoves();
+    OXTPlatformHideCursorUntilMouseMoves();
 }
 
-int32_t MCScreenDC::getcursorextentbelowhotspot(void)
+int32_t OXTScreenDC::getcursorextentbelowhotspot(void)
 {
-    return MCPlatformGetCursorExtentBelowHotSpot();
+    return OXTPlatformGetCursorExtentBelowHotSpot();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // MW-2014-04-23: [[ Bug 12080 ]] Make sure the HideOnSuspend property of all
 //   palettes is in sync with hidePalettes.
-void MCOpenStacksHidePalettesChanged(void)
+void OXTOpenStacksHidePalettesChanged(void)
 {
-	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
+	for (uindex_t i = 0; i < OXTOpenStacksGetCount(); i++)
 	{
-		MCStack *t_stack;
-		t_stack = MCOpenStacksGet(i);
+		OXTStack *t_stack;
+		t_stack = OXTOpenStacksGet(i);
 		if (t_stack->getwindow() != nil)
-			MCPlatformSetWindowBoolProperty(t_stack -> getwindow(), kMCPlatformWindowPropertyHideOnSuspend, MCInterfaceWindowSettings() . hide_palettes && t_stack -> getrealmode() == WM_PALETTE);
+			OXTPlatformSetWindowBoolProperty(t_stack -> getwindow(), kOXTPlatformWindowPropertyHideOnSuspend, OXTInterfaceWindowSettings() . hide_palettes && t_stack -> getrealmode() == WM_PALETTE);
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCUIDC *MCCreateScreenDC(void)
+OXTUIDC *OXTCreateScreenDC(void)
 {
-	return new MCScreenDC;
+	return new OXTScreenDC;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

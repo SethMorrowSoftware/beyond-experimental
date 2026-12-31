@@ -18,7 +18,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /*
 On Linux, `launch document` and `launch url` hand what they open to
-xdg-open (MCLinuxOpenWithDesktop, engine/src/dsklnx.cpp). These tests put a
+xdg-open (OXTLinuxOpenWithDesktop, engine/src/dsklnx.cpp). These tests put a
 stand-in xdg-open first on the PATH: it writes the argument it was given to
 a file, after "there" or "absent" (whether a file or folder of that path is
 there, so a path in any encoding is checked), and then stays running for a

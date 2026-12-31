@@ -239,7 +239,7 @@ class Sources(unittest.TestCase):
         engine = ' '.join(read(os.path.join(REPO, 'engine', 'src', 'regex.cpp')).split())
         answers = read(ANSWERS)
         options = 'PCRE2_EXTRA_PCRE1 | PCRE2_EXTRA_ALLOW_LOOKAROUND_BSK'
-        self.assertIn('kMCRegexExtraOptions = %s;' % options, engine)
+        self.assertIn('kOXTRegexExtraOptions = %s;' % options, engine)
         self.assertIn('pcre2_set_compile_extra_options(s_context, %s);' % options, answers)
         self.assertEqual(
             re.search(r'#define NSUBEXP +(\d+)',

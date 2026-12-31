@@ -26,7 +26,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 
 #include "object.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "button.h"
 #include "graphic.h"
 #include "group.h"
@@ -40,14 +40,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCLogicalFontTableEntry
+struct OXTLogicalFontTableEntry
 {
-	MCNameRef textfont;
+	OXTNameRef textfont;
 	uint2 textstyle;
 	uint2 textsize;
 };
 
-inline bool operator== (const MCLogicalFontTableEntry& a, const MCLogicalFontTableEntry& b)
+inline bool operator== (const OXTLogicalFontTableEntry& a, const OXTLogicalFontTableEntry& b)
 {
     return a.textfont == b.textfont
             && a.textstyle == b.textstyle
@@ -56,11 +56,11 @@ inline bool operator== (const MCLogicalFontTableEntry& a, const MCLogicalFontTab
 
 static uint32_t s_logical_font_table_size = 0;
 static uint32_t s_logical_font_table_capacity = 0;
-static MCLogicalFontTableEntry *s_logical_font_table = nil;
+static OXTLogicalFontTableEntry *s_logical_font_table = nil;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCLogicalFontTableGetEntry(uint32_t p_index, MCNameRef& r_textfont, uint2& r_textstyle, uint2& r_textsize, bool& r_unicode)
+static void OXTLogicalFontTableGetEntry(uint32_t p_index, OXTNameRef& r_textfont, uint2& r_textstyle, uint2& r_textsize, bool& r_unicode)
 {
 	r_textfont = s_logical_font_table[p_index] . textfont;
 	r_textstyle = s_logical_font_table[p_index] . textstyle;
@@ -68,7 +68,7 @@ static void MCLogicalFontTableGetEntry(uint32_t p_index, MCNameRef& r_textfont, 
 	r_unicode = (s_logical_font_table[p_index] . textsize & 0x8000) != 0;
 }
 
-static void MCLogicalFontTableSetEntry(uint32_t p_index, MCNameRef p_textfont, uint2 p_textstyle, uint2 p_textsize, bool p_unicode)
+static void OXTLogicalFontTableSetEntry(uint32_t p_index, OXTNameRef p_textfont, uint2 p_textstyle, uint2 p_textsize, bool p_unicode)
 {
     s_logical_font_table[p_index] . textfont = p_textfont;
 	s_logical_font_table[p_index] . textstyle = p_textstyle;
@@ -77,9 +77,9 @@ static void MCLogicalFontTableSetEntry(uint32_t p_index, MCNameRef p_textfont, u
 		s_logical_font_table[p_index] . textsize |= 0x8000;
 }
 
-static uint32_t MCLogicalFontTableLookupEntry(MCNameRef p_textfont, uint2 p_textstyle, uint2 p_textsize, bool p_unicode, bool p_add)
+static uint32_t OXTLogicalFontTableLookupEntry(OXTNameRef p_textfont, uint2 p_textstyle, uint2 p_textsize, bool p_unicode, bool p_add)
 {
-	MCLogicalFontTableEntry t_entry;
+	OXTLogicalFontTableEntry t_entry;
 	t_entry . textfont = p_textfont;
 	t_entry . textstyle = p_textstyle;
 	t_entry . textsize = p_textsize & 0x7fff;
@@ -93,10 +93,10 @@ static uint32_t MCLogicalFontTableLookupEntry(MCNameRef p_textfont, uint2 p_text
 	if (p_add)
 	{
 		if (s_logical_font_table_size == s_logical_font_table_capacity)
-			/* UNCHECKED */ MCMemoryResizeArray(s_logical_font_table_capacity > 0 ? s_logical_font_table_capacity * 2 : 32, s_logical_font_table, s_logical_font_table_capacity);
+			/* UNCHECKED */ OXTMemoryResizeArray(s_logical_font_table_capacity > 0 ? s_logical_font_table_capacity * 2 : 32, s_logical_font_table, s_logical_font_table_capacity);
 		
 		s_logical_font_table[s_logical_font_table_size++] = t_entry;
-        MCValueRetain(t_entry.textfont);
+        OXTValueRetain(t_entry.textfont);
 	}
 
 	return s_logical_font_table_size - 1;
@@ -104,7 +104,7 @@ static uint32_t MCLogicalFontTableLookupEntry(MCNameRef p_textfont, uint2 p_text
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCLogicalFontTableInitialize(void)
+bool OXTLogicalFontTableInitialize(void)
 {
 	s_logical_font_table_size = 0;
 	s_logical_font_table_capacity = 0;
@@ -112,33 +112,33 @@ bool MCLogicalFontTableInitialize(void)
 	return true;
 }
 
-void MCLogicalFontTableFinalize(void)
+void OXTLogicalFontTableFinalize(void)
 {
-	MCLogicalFontTableFinish();
+	OXTLogicalFontTableFinish();
 }
 
-void MCLogicalFontTableFinish(void)
+void OXTLogicalFontTableFinish(void)
 {
 	for(uint32_t i = 0; i < s_logical_font_table_size; i++)
 	{
-		MCNameRef t_textfont;
+		OXTNameRef t_textfont;
 		uint2 t_textstyle;
 		uint2 t_textsize;
 		bool t_unicode;
-		MCLogicalFontTableGetEntry(i, t_textfont, t_textstyle, t_textsize, t_unicode);
-		MCValueRelease(t_textfont);
+		OXTLogicalFontTableGetEntry(i, t_textfont, t_textstyle, t_textsize, t_unicode);
+		OXTValueRelease(t_textfont);
 	}
-	MCMemoryDeleteArray(s_logical_font_table);
+	OXTMemoryDeleteArray(s_logical_font_table);
 
 	s_logical_font_table_size = 0;
 	s_logical_font_table_capacity = 0;
 	s_logical_font_table = nil;
 }
 
-IO_stat MCLogicalFontTableLoad(IO_handle p_stream, uint32_t p_version)
+IO_stat OXTLogicalFontTableLoad(IO_handle p_stream, uint32_t p_version)
 {
 	// Delete any existing font table.
-	MCLogicalFontTableFinish();
+	OXTLogicalFontTableFinish();
 
 	// Keep track of any IO errors.
 	IO_stat t_stat;
@@ -151,7 +151,7 @@ IO_stat MCLogicalFontTableLoad(IO_handle p_stream, uint32_t p_version)
 
 	// Allocate an array big enough to hold all of them.
 	if (t_stat == IO_NORMAL)
-		if (!MCMemoryNewArray(t_count, s_logical_font_table))
+		if (!OXTMemoryNewArray(t_count, s_logical_font_table))
 			t_stat = IO_ERROR;
 
 	if (t_stat == IO_NORMAL)
@@ -162,7 +162,7 @@ IO_stat MCLogicalFontTableLoad(IO_handle p_stream, uint32_t p_version)
 		// Iterate t_count times to load each entry in.
 		for(uint32_t i = 0; i < t_count && t_stat == IO_NORMAL; i++)
 		{
-			MCAutoStringRef t_textfont_string;
+			OXTAutoStringRef t_textfont_string;
 			uint2 t_textsize, t_textstyle;
 
 			// Read in the textSize, textStyle and (original) textFont props.
@@ -172,18 +172,18 @@ IO_stat MCLogicalFontTableLoad(IO_handle p_stream, uint32_t p_version)
 			
 			// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
 			if (t_stat == IO_NORMAL)
-				t_stat = IO_read_stringref_new(&t_textfont_string, p_stream, p_version >= kMCStackFileFormatVersion_7_0);
+				t_stat = IO_read_stringref_new(&t_textfont_string, p_stream, p_version >= kOXTStackFileFormatVersion_7_0);
 
 			// Now convert the textFont string into a name, splitting off the
 			// lang tag (if any).
-			MCAutoStringRef t_textfont;
+			OXTAutoStringRef t_textfont;
 			bool t_is_unicode;
 			if (t_stat == IO_NORMAL)
 			{
 				uindex_t t_offset;
-				if (MCStringFirstIndexOfChar(*t_textfont_string, ',', 0, kMCStringOptionCompareExact, t_offset))
+				if (OXTStringFirstIndexOfChar(*t_textfont_string, ',', 0, kOXTStringOptionCompareExact, t_offset))
 				{
-					if (!MCStringCopySubstring(*t_textfont_string, MCRangeMake(0, t_offset), &t_textfont))
+					if (!OXTStringCopySubstring(*t_textfont_string, OXTRangeMake(0, t_offset), &t_textfont))
 						t_stat = IO_ERROR;
 					t_is_unicode = true;
 				}
@@ -195,21 +195,21 @@ IO_stat MCLogicalFontTableLoad(IO_handle p_stream, uint32_t p_version)
 
 			}
 				
-			MCNameRef t_textfont_name;
+			OXTNameRef t_textfont_name;
 			if (t_stat == IO_NORMAL)
-				if (!MCNameCreate(*t_textfont, t_textfont_name))
+				if (!OXTNameCreate(*t_textfont, t_textfont_name))
 					t_stat = IO_ERROR;
 
 			// Set the appropriate table entry.
 			if (t_stat == IO_NORMAL)
-				MCLogicalFontTableSetEntry(i, t_textfont_name, t_textstyle, t_textsize, t_is_unicode);
+				OXTLogicalFontTableSetEntry(i, t_textfont_name, t_textstyle, t_textsize, t_is_unicode);
 		}
 	}
 
 	return t_stat;
 }
 
-IO_stat MCLogicalFontTableSave(IO_handle p_stream, uint32_t p_version)
+IO_stat OXTLogicalFontTableSave(IO_handle p_stream, uint32_t p_version)
 {
 	IO_stat t_stat;
 	t_stat = IO_NORMAL;
@@ -220,14 +220,14 @@ IO_stat MCLogicalFontTableSave(IO_handle p_stream, uint32_t p_version)
 	if (t_stat == IO_NORMAL)
 		for(uint32_t i = 0; i < s_logical_font_table_size && t_stat == IO_NORMAL; i++)
 		{
-			MCNameRef t_textfont;
+			OXTNameRef t_textfont;
 			uint2 t_textstyle;
 			uint2 t_textsize;
 			bool t_is_unicode;
-			MCLogicalFontTableGetEntry(i, t_textfont, t_textstyle, t_textsize, t_is_unicode);
+			OXTLogicalFontTableGetEntry(i, t_textfont, t_textstyle, t_textsize, t_is_unicode);
 
 			if (t_textfont == nil)
-				t_textfont = kMCEmptyName;
+				t_textfont = kOXTEmptyName;
 
 			t_stat = IO_write_uint2(t_textsize, p_stream);
 			if (t_stat == IO_NORMAL)
@@ -235,47 +235,47 @@ IO_stat MCLogicalFontTableSave(IO_handle p_stream, uint32_t p_version)
 
 			// MW-2012-05-03: [[ Values* ]] Use a stringref and format to build
 			//   the actual font name.
-			MCAutoStringRef t_unicode_textfont;
+			OXTAutoStringRef t_unicode_textfont;
 			if (t_stat == IO_NORMAL)
 			{
 				if (t_is_unicode)
 				{
-                    if (!MCStringFormat(&t_unicode_textfont, "%@,unicode", MCNameGetString(t_textfont)))
+                    if (!OXTStringFormat(&t_unicode_textfont, "%@,unicode", OXTNameGetString(t_textfont)))
 						t_stat = IO_ERROR;
 				}
 				else
-					t_unicode_textfont = MCNameGetString(t_textfont);
+					t_unicode_textfont = OXTNameGetString(t_textfont);
 			}
 			
 			// MW-2013-11-20: [[ UnicodeFileFormat ]] If sfv >= 7000, use unicode.
             if (t_stat == IO_NORMAL)
-                t_stat = IO_write_stringref_new(*t_unicode_textfont, p_stream, p_version >= kMCStackFileFormatVersion_7_0);
+                t_stat = IO_write_stringref_new(*t_unicode_textfont, p_stream, p_version >= kOXTStackFileFormatVersion_7_0);
 		}
 
 	return t_stat;
 }
 
-void MCLogicalFontTableAdd(MCNameRef p_font, uint16_t p_style, uint16_t p_size, bool p_is_unicode)
+void OXTLogicalFontTableAdd(OXTNameRef p_font, uint16_t p_style, uint16_t p_size, bool p_is_unicode)
 {
-	MCLogicalFontTableLookupEntry(p_font, p_style, p_size, p_is_unicode, true);
+	OXTLogicalFontTableLookupEntry(p_font, p_style, p_size, p_is_unicode, true);
 }
 
-uint16_t MCLogicalFontTableMap(MCNameRef p_font, uint16_t p_style, uint16_t p_size, bool p_is_unicode)
+uint16_t OXTLogicalFontTableMap(OXTNameRef p_font, uint16_t p_style, uint16_t p_size, bool p_is_unicode)
 {
-	return MCLogicalFontTableLookupEntry(p_font, p_style, p_size, p_is_unicode, false);
+	return OXTLogicalFontTableLookupEntry(p_font, p_style, p_size, p_is_unicode, false);
 }
 
-void MCLogicalFontTableLookup(uint16_t p_index, MCNameRef& r_font, uint16_t& r_style, uint16_t& r_size, bool& r_is_unicode)
+void OXTLogicalFontTableLookup(uint16_t p_index, OXTNameRef& r_font, uint16_t& r_style, uint16_t& r_size, bool& r_is_unicode)
 {
 	// MW-2012-02-17: [[ LogFonts ]] It appears that it is possible for objects
 	//   to be saved with invalid font indices from previous engines, rather than
 	//   abort we take the previous engines behavior - substitute the default
 	//   font!
 	if (p_index < s_logical_font_table_size)
-		MCLogicalFontTableGetEntry(p_index, r_font, r_style, r_size, r_is_unicode);
+		OXTLogicalFontTableGetEntry(p_index, r_font, r_style, r_size, r_is_unicode);
 	else
 	{
-		r_font = MCN_default_text_font;
+		r_font = OXTN_default_text_font;
 		r_style = FA_DEFAULT_STYLE;
 		r_size = DEFAULT_TEXT_SIZE;
 		r_is_unicode = false;

@@ -18,8 +18,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_SAVE_PROPS__
-#define __MC_SAVE_PROPS__
+#ifndef __OXT_SAVE_PROPS__
+#define __OXT_SAVE_PROPS__
 
 #include "objecthandle.h"
 
@@ -44,19 +44,19 @@ typedef struct
 	bool interrupt;
 	uint2 dragspeed;
 	// (What runs in between can delete any of these)
-	MCObjectProxy<MCCard>::Handle dynamiccard;
-	MCObjectHandle errorptr;
-	MCObjectHandle errorlockptr;
+	OXTObjectProxy<OXTCard>::Handle dynamiccard;
+	OXTObjectHandle errorptr;
+	OXTObjectHandle errorlockptr;
 	bool exitall;
 }
-MCSaveprops;
+OXTSaveprops;
 
 // It is as when no script runs. update: what can be seen of it is shown too
-extern void MCU_resetprops(Boolean update);
+extern void OXTU_resetprops(Boolean update);
 
 // (The cursor is that of no script then)
-extern void MCU_saveprops(MCSaveprops &sp);
-extern void MCU_restoreprops(MCSaveprops &sp);
+extern void OXTU_saveprops(OXTSaveprops &sp);
+extern void OXTU_restoreprops(OXTSaveprops &sp);
 
 ////////////////////////////////////////////////////////////////////////////////
 

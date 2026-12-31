@@ -23,77 +23,77 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "typedefs.h"
 
-enum MCEditMode
+enum OXTEditMode
 {
-	kMCEditModeNone,
-	kMCEditModeFillGradient,
-	kMCEditModeStrokeGradient,
-	kMCEditModePolygon,
+	kOXTEditModeNone,
+	kOXTEditModeFillGradient,
+	kOXTEditModeStrokeGradient,
+	kOXTEditModePolygon,
 };
 
-class MCGraphic;
+class OXTGraphic;
 
-class MCEditTool
+class OXTEditTool
 {
 public:
-	virtual ~MCEditTool(void) {};
+	virtual ~OXTEditTool(void) {};
 	virtual bool mdown(int2 x, int2 y, uint2 which) = 0;
 	virtual bool mfocus(int2 x, int2 y) = 0;
 	virtual bool mup(int2 x, int2 y, uint2 which) = 0;
-	virtual void drawhandles(MCDC *dc) = 0;
+	virtual void drawhandles(OXTDC *dc) = 0;
 	virtual uint4 handle_under_point(int2 x, int2 y) = 0;
-	virtual MCRectangle drawrect() = 0;
-	virtual MCEditMode type() = 0;
+	virtual OXTRectangle drawrect() = 0;
+	virtual OXTEditMode type() = 0;
 };
 
-class MCGradientEditTool : public MCEditTool
+class OXTGradientEditTool : public OXTEditTool
 {
 public:
 	bool mdown(int2 x, int2 y, uint2 which);
 	bool mfocus(int2 x, int2 y);
 	bool mup(int2 x, int2 y, uint2 which);
-	void drawhandles(MCDC *dc);
+	void drawhandles(OXTDC *dc);
 	uint4 handle_under_point(int2 x, int2 y);
-	MCRectangle drawrect();
-	MCEditMode type();
+	OXTRectangle drawrect();
+	OXTEditMode type();
 
-	MCGradientEditTool(MCGraphic *p_graphic, MCEditMode p_mode);
+	OXTGradientEditTool(OXTGraphic *p_graphic, OXTEditMode p_mode);
 private:
-	MCEditMode mode;
-	MCGraphic *graphic;
+	OXTEditMode mode;
+	OXTGraphic *graphic;
 	uint4 m_gradient_edit_point;
 	int4 xoffset, yoffset;
 
 	// OXT-Beyond: where the gradient's "to" and "via" were when the mouse went
 	// down on "to", or when the shift key was last held
-	MCPoint m_old_primary, m_old_secondary;
+	OXTPoint m_old_primary, m_old_secondary;
 
 	// OXT-Beyond: asked of the graphic each time, as a script can give it
 	// another gradient, or none, while its handles are shown and dragged
-	MCGradientFill *getgradient();
+	OXTGradientFill *getgradient();
 
-	void gradient_rects(const MCGradientFill *gradient, MCRectangle *rects);
+	void gradient_rects(const OXTGradientFill *gradient, OXTRectangle *rects);
 };
 
-class MCPolygonEditTool : public MCEditTool
+class OXTPolygonEditTool : public OXTEditTool
 {
 public:
 	bool mdown(int2 x, int2 y, uint2 which);
 	bool mfocus(int2 x, int2 y);
 	bool mup(int2 x, int2 y, uint2 which);
-	void drawhandles(MCDC *dc);
+	void drawhandles(OXTDC *dc);
 	uint4 handle_under_point(int2 x, int2 y);
-	MCRectangle drawrect();
-	MCEditMode type();
+	OXTRectangle drawrect();
+	OXTEditMode type();
 
-	MCPolygonEditTool(MCGraphic *p_graphic);
+	OXTPolygonEditTool(OXTGraphic *p_graphic);
 private:
-	MCGraphic *graphic;
+	OXTGraphic *graphic;
 	uint4 m_polygon_edit_point;
 	uint4 m_path_start_point;
 	int4 xoffset, yoffset;
 
-	void point_rects(MCRectangle *rects);
+	void point_rects(OXTRectangle *rects);
 };
 
 #endif

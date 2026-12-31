@@ -28,7 +28,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCCefCreateApp(CefRefPtr<CefApp> &r_app);
+extern bool OXTCefCreateApp(CefRefPtr<CefApp> &r_app);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -37,7 +37,7 @@ int main(int argc, char *argv[])
 	CefMainArgs t_args(argc, argv);
 	
 	CefRefPtr<CefApp> t_app;
-	if (!MCCefCreateApp(t_app))
+	if (!OXTCefCreateApp(t_app))
 		return -1;
 	
 	// OXT-Beyond: [[ CEF 156 ]] This process does not return from main.

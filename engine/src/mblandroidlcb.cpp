@@ -36,25 +36,25 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern jobject MCJavaPrivateDoNativeListenerCallback(jlong p_handler, jstring p_method_name, jobjectArray p_args);
+extern jobject OXTJavaPrivateDoNativeListenerCallback(jlong p_handler, jstring p_method_name, jobjectArray p_args);
 
 extern "C" JNIEXPORT jobject JNICALL Java_com_runrev_android_LCBInvocationHandler_doNativeListenerCallback(JNIEnv *env, jobject object, jlong handler, jstring p_method, jobjectArray p_args) __attribute__((visibility("default")));
 
 JNIEXPORT jobject JNICALL Java_com_runrev_android_LCBInvocationHandler_doNativeListenerCallback(JNIEnv *env, jobject object, jlong p_handler, jstring p_method_name, jobjectArray p_args)
 {
     jobject t_result =
-            MCJavaPrivateDoNativeListenerCallback(p_handler, p_method_name, p_args);
+            OXTJavaPrivateDoNativeListenerCallback(p_handler, p_method_name, p_args);
 
     // At the moment we have no way of dealing with any errors thrown in
     // the course of handling or attempting to handle the native listener
     // callback, so
-    MCAutoErrorRef t_error;
-    if (MCErrorCatch(&t_error))
+    OXTAutoErrorRef t_error;
+    if (OXTErrorCatch(&t_error))
     {
-        MCAutoStringRef t_string;
-        /* UNCHECKED */ MCStringFormat(&t_string, "%@", *t_error);
+        OXTAutoStringRef t_string;
+        /* UNCHECKED */ OXTStringFormat(&t_string, "%@", *t_error);
         
-        MCsystem->Debug(*t_string);
+        OXTsystem->Debug(*t_string);
     }
     
     return t_result;

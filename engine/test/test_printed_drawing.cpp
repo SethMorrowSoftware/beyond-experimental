@@ -82,7 +82,7 @@ std::string colour(double p_red, double p_green, double p_blue)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class Paper: public MCCustomPrintingDevice
+class Paper: public OXTCustomPrintingDevice
 {
 public:
 	// What it can do beside paths in one colour, and pictures that hide what is behind them
@@ -103,37 +103,37 @@ public:
 	// (It is the test's, and not made with new)
 	void Destroy(void) override { lines . push_back("gone"); }
 
-	bool CanRenderPaint(const MCCustomPrinterPaint& p_paint) override
+	bool CanRenderPaint(const OXTCustomPrinterPaint& p_paint) override
 	{
 		switch(p_paint . type)
 		{
-		case kMCCustomPrinterPaintSolid: return true;
-		case kMCCustomPrinterPaintPattern: return patterns;
-		case kMCCustomPrinterPaintGradient: return gradients && (p_paint . gradient . type == kMCCustomPrinterGradientLinear || p_paint . gradient . type == kMCCustomPrinterGradientRadial);
+		case kOXTCustomPrinterPaintSolid: return true;
+		case kOXTCustomPrinterPaintPattern: return patterns;
+		case kOXTCustomPrinterPaintGradient: return gradients && (p_paint . gradient . type == kOXTCustomPrinterGradientLinear || p_paint . gradient . type == kOXTCustomPrinterGradientRadial);
 		default: return false;
 		}
 	}
 
-	bool CanRenderImage(const MCCustomPrinterImage& p_image) override
+	bool CanRenderImage(const OXTCustomPrinterImage& p_image) override
 	{
 		switch(p_image . type)
 		{
-		case kMCCustomPrinterImageRawXRGB: return true;
-		case kMCCustomPrinterImageRawMRGB: return holes;
-		case kMCCustomPrinterImageRawARGB: return clear_pictures;
-		case kMCCustomPrinterImageJPEG: return jpegs;
+		case kOXTCustomPrinterImageRawXRGB: return true;
+		case kOXTCustomPrinterImageRawMRGB: return holes;
+		case kOXTCustomPrinterImageRawARGB: return clear_pictures;
+		case kOXTCustomPrinterImageJPEG: return jpegs;
 		default: return false;
 		}
 	}
 
-	bool CanRenderGroup(const MCCustomPrinterGroup& p_group) override
+	bool CanRenderGroup(const OXTCustomPrinterGroup& p_group) override
 	{
-		return groups || (p_group . opacity == 1 && p_group . blend_mode == kMCCustomPrinterBlendSrcOver);
+		return groups || (p_group . opacity == 1 && p_group . blend_mode == kOXTCustomPrinterBlendSrcOver);
 	}
 
 	const char *GetError(void) override { return m_failed ? "out of paper" : nullptr; }
 
-	bool BeginDocument(const MCCustomPrinterDocument& p_document) override
+	bool BeginDocument(const OXTCustomPrinterDocument& p_document) override
 	{
 		std::string t_line = std::string("document ") + (p_document . title != nullptr ? p_document . title : "(no title)");
 		if (p_document . filename != nullptr)
@@ -150,30 +150,30 @@ public:
 	void AbortDocument(void) override { Say("cancelled"); }
 	bool EndDocument(void) override { return Say("finished"); }
 
-	bool BeginPage(const MCCustomPrinterPage& p_page) override
+	bool BeginPage(const OXTCustomPrinterPage& p_page) override
 	{
 		return Say("page " + numbers({p_page . width, p_page . height}) + (p_page . scale != 1 ? " scale " + number(p_page . scale) : ""));
 	}
 
 	bool EndPage(void) override { return Say("shown"); }
 
-	bool BeginGroup(const MCCustomPrinterGroup& p_group) override
+	bool BeginGroup(const OXTCustomPrinterGroup& p_group) override
 	{
 		return Say("group ink " + std::to_string(p_group . blend_mode) + " at " + number(p_group . opacity) + Within(p_group . region));
 	}
 
 	bool EndGroup(void) override { return Say("grouped"); }
 
-	bool FillPath(const MCCustomPrinterPath& p_path, MCCustomPrinterFillRule p_rule, const MCCustomPrinterPaint& p_paint, const MCCustomPrinterTransform& p_transform, const MCCustomPrinterRectangle& p_clip) override
+	bool FillPath(const OXTCustomPrinterPath& p_path, OXTCustomPrinterFillRule p_rule, const OXTCustomPrinterPaint& p_paint, const OXTCustomPrinterTransform& p_transform, const OXTCustomPrinterRectangle& p_clip) override
 	{
-		return Say(std::string("fill") + (p_rule == kMCCustomPrinterFillEvenOdd ? " evenodd" : "") + Path(p_path) + "; " + Paint(p_paint) + Transform(p_transform) + Within(p_clip));
+		return Say(std::string("fill") + (p_rule == kOXTCustomPrinterFillEvenOdd ? " evenodd" : "") + Path(p_path) + "; " + Paint(p_paint) + Transform(p_transform) + Within(p_clip));
 	}
 
-	bool StrokePath(const MCCustomPrinterPath& p_path, const MCCustomPrinterStroke& p_stroke, const MCCustomPrinterPaint& p_paint, const MCCustomPrinterTransform& p_transform, const MCCustomPrinterRectangle& p_clip) override
+	bool StrokePath(const OXTCustomPrinterPath& p_path, const OXTCustomPrinterStroke& p_stroke, const OXTCustomPrinterPaint& p_paint, const OXTCustomPrinterTransform& p_transform, const OXTCustomPrinterRectangle& p_clip) override
 	{
 		std::string t_line = "stroke" + Path(p_path) + "; " + Paint(p_paint) + "; " + number(p_stroke . thickness);
-		t_line += p_stroke . cap_style == kMCCustomPrinterCapButt ? " butt" : p_stroke . cap_style == kMCCustomPrinterCapRound ? " round" : " square";
-		t_line += p_stroke . join_style == kMCCustomPrinterJoinBevel ? " bevel" : p_stroke . join_style == kMCCustomPrinterJoinRound ? " round" : " miter " + number(p_stroke . miter_limit);
+		t_line += p_stroke . cap_style == kOXTCustomPrinterCapButt ? " butt" : p_stroke . cap_style == kOXTCustomPrinterCapRound ? " round" : " square";
+		t_line += p_stroke . join_style == kOXTCustomPrinterJoinBevel ? " bevel" : p_stroke . join_style == kOXTCustomPrinterJoinRound ? " round" : " miter " + number(p_stroke . miter_limit);
 		for(uint32_t i = 0; i < p_stroke . dash_count; i++)
 			t_line += (i == 0 ? " dashes " : ",") + number(p_stroke . dashes[i]);
 		if (p_stroke . dash_count != 0)
@@ -181,35 +181,35 @@ public:
 		return Say(t_line + Transform(p_transform) + Within(p_clip));
 	}
 
-	bool DrawImage(const MCCustomPrinterImage& p_image, const MCCustomPrinterTransform& p_transform, const MCCustomPrinterRectangle& p_clip) override
+	bool DrawImage(const OXTCustomPrinterImage& p_image, const OXTCustomPrinterTransform& p_transform, const OXTCustomPrinterRectangle& p_clip) override
 	{
 		std::string t_line = "picture " + numbers({(double)p_image . width, (double)p_image . height});
-		if (p_image . type == kMCCustomPrinterImageJPEG)
+		if (p_image . type == kOXTCustomPrinterImageJPEG)
 			t_line += " jpeg " + std::string((const char *)p_image . data, p_image . data_size);
 		else
 		{
-			t_line += p_image . type == kMCCustomPrinterImageRawXRGB ? "" : p_image . type == kMCCustomPrinterImageRawMRGB ? " with holes" : " clear";
+			t_line += p_image . type == kOXTCustomPrinterImageRawXRGB ? "" : p_image . type == kOXTCustomPrinterImageRawMRGB ? " with holes" : " clear";
 			pictures . push_back(picture(p_image . width, p_image . height, p_image . data));
 		}
 		return Say(t_line + Transform(p_transform) + Within(p_clip));
 	}
 
-	bool DrawText(const MCCustomPrinterGlyph *, uint32_t, const char *p_bytes, uint32_t p_byte_count, const uint32_t *, const MCCustomPrinterFont& p_font, const MCCustomPrinterPaint& p_paint, const MCCustomPrinterTransform& p_transform, const MCCustomPrinterRectangle& p_clip) override
+	bool DrawText(const OXTCustomPrinterGlyph *, uint32_t, const char *p_bytes, uint32_t p_byte_count, const uint32_t *, const OXTCustomPrinterFont& p_font, const OXTCustomPrinterPaint& p_paint, const OXTCustomPrinterTransform& p_transform, const OXTCustomPrinterRectangle& p_clip) override
 	{
 		return Say("text " + std::string(p_bytes, p_byte_count) + "; " + Paint(p_paint) + "; " + number(p_font . size) + Transform(p_transform) + Within(p_clip));
 	}
 
-	bool MakeAnchor(const MCCustomPrinterPoint& p_position, const char *p_name) override
+	bool MakeAnchor(const OXTCustomPrinterPoint& p_position, const char *p_name) override
 	{
 		return Say(std::string("anchor ") + p_name + " at " + numbers({p_position . x, p_position . y}));
 	}
 
-	bool MakeLink(const MCCustomPrinterRectangle& p_area, const char *p_link, MCCustomPrinterLinkType p_type) override
+	bool MakeLink(const OXTCustomPrinterRectangle& p_area, const char *p_link, OXTCustomPrinterLinkType p_type) override
 	{
 		return Say(std::string("link ") + p_link + " of type " + std::to_string(p_type) + Within(p_area));
 	}
 
-	bool MakeBookmark(const MCCustomPrinterPoint& p_position, const char *p_title, uint32_t p_depth, bool p_closed) override
+	bool MakeBookmark(const OXTCustomPrinterPoint& p_position, const char *p_title, uint32_t p_depth, bool p_closed) override
 	{
 		return Say(std::string("bookmark ") + p_title + " at " + numbers({p_position . x, p_position . y}) + " depth " + std::to_string(p_depth) + (p_closed ? " closed" : ""));
 	}
@@ -223,20 +223,20 @@ private:
 		return !m_failed;
 	}
 
-	static std::string Path(const MCCustomPrinterPath& p_path)
+	static std::string Path(const OXTCustomPrinterPath& p_path)
 	{
 		std::string t_text;
-		const MCCustomPrinterPoint *t_point = p_path . coords;
-		for(const MCCustomPrinterPathCommand *t_command = p_path . commands; *t_command != kMCCustomPrinterPathEnd; t_command++)
+		const OXTCustomPrinterPoint *t_point = p_path . coords;
+		for(const OXTCustomPrinterPathCommand *t_command = p_path . commands; *t_command != kOXTCustomPrinterPathEnd; t_command++)
 		{
 			int t_count = 1;
 			switch(*t_command)
 			{
-			case kMCCustomPrinterPathClose: t_text += " close"; t_count = 0; break;
-			case kMCCustomPrinterPathMoveTo: t_text += " from"; break;
-			case kMCCustomPrinterPathLineTo: t_text += " to"; break;
-			case kMCCustomPrinterPathCubicTo: t_text += " curve"; t_count = 3; break;
-			case kMCCustomPrinterPathQuadraticTo: t_text += " bend"; t_count = 2; break;
+			case kOXTCustomPrinterPathClose: t_text += " close"; t_count = 0; break;
+			case kOXTCustomPrinterPathMoveTo: t_text += " from"; break;
+			case kOXTCustomPrinterPathLineTo: t_text += " to"; break;
+			case kOXTCustomPrinterPathCubicTo: t_text += " curve"; t_count = 3; break;
+			case kOXTCustomPrinterPathQuadraticTo: t_text += " bend"; t_count = 2; break;
 			default: return t_text + " (no such command)";
 			}
 			for(; t_count > 0; t_count--, t_point++)
@@ -245,20 +245,20 @@ private:
 		return t_text;
 	}
 
-	static std::string Paint(const MCCustomPrinterPaint& p_paint)
+	static std::string Paint(const OXTCustomPrinterPaint& p_paint)
 	{
 		switch(p_paint . type)
 		{
-		case kMCCustomPrinterPaintSolid:
+		case kOXTCustomPrinterPaintSolid:
 			return colour(p_paint . solid . red, p_paint . solid . green, p_paint . solid . blue);
-		case kMCCustomPrinterPaintPattern:
+		case kOXTCustomPrinterPaintPattern:
 			return "pattern " + numbers({(double)p_paint . pattern . image . width, (double)p_paint . pattern . image . height}) + Transform(p_paint . pattern . transform);
-		case kMCCustomPrinterPaintGradient:
+		case kOXTCustomPrinterPaintGradient:
 		{
-			std::string t_text = p_paint . gradient . type == kMCCustomPrinterGradientLinear ? "linear" : "radial";
+			std::string t_text = p_paint . gradient . type == kOXTCustomPrinterGradientLinear ? "linear" : "radial";
 			for(uint32_t i = 0; i < p_paint . gradient . stop_count; i++)
 			{
-				const MCCustomPrinterGradientStop& t_stop = p_paint . gradient . stops[i];
+				const OXTCustomPrinterGradientStop& t_stop = p_paint . gradient . stops[i];
 				t_text += " " + number(t_stop . offset) + ":" + colour(t_stop . color . red, t_stop . color . green, t_stop . color . blue) + (t_stop . alpha != 1 ? "/" + number(t_stop . alpha) : "");
 			}
 			if (p_paint . gradient . mirror)
@@ -274,7 +274,7 @@ private:
 		}
 	}
 
-	static std::string Transform(const MCCustomPrinterTransform& t)
+	static std::string Transform(const OXTCustomPrinterTransform& t)
 	{
 		std::string t_text;
 		if (t . scale_x != 1 || t . scale_y != 1 || t . skew_x != 0 || t . skew_y != 0)
@@ -285,7 +285,7 @@ private:
 	}
 
 	// (all of the card goes without saying)
-	static std::string Within(const MCCustomPrinterRectangle& p_rect)
+	static std::string Within(const OXTCustomPrinterRectangle& p_rect)
 	{
 		if (p_rect . left == 0 && p_rect . top == 0 && p_rect . right == 40 && p_rect . bottom == 30)
 			return "";
@@ -303,30 +303,30 @@ protected:
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		m_printer = new MCCustomPrinter(MCSTR("paper"), &paper);
+		m_printer = new OXTCustomPrinter(OXTSTR("paper"), &paper);
 		m_printer -> Initialize();
 	}
 
 	void TearDown() override
 	{
 		delete m_printer;
-		MCPrintingFinalize();
+		OXTPrintingFinalize();
 		EngineWithObjects::TearDown();
 	}
 
 	// (The document is at its first line, and the page at its second)
-	MCPrinterDevice *begin(void)
+	OXTPrinterDevice *begin(void)
 	{
-		MCPrinterDevice *t_device = nullptr;
-		EXPECT_EQ(m_printer -> DoBeginPrint(MCSTR("test"), t_device), PRINTER_RESULT_SUCCESS);
+		OXTPrinterDevice *t_device = nullptr;
+		EXPECT_EQ(m_printer -> DoBeginPrint(OXTSTR("test"), t_device), PRINTER_RESULT_SUCCESS);
 		return t_device;
 	}
 
 	// Prints a card of 40 by 30, or another part of it, at the top left of the page
-	MCPrinterResult print(MCPrinterDevice *p_device, const Drawing& p_draw, MCPrinterRectangle p_from = {0, 0, 40, 30}, MCPrinterRectangle p_into = {0, 0, 40, 30})
+	OXTPrinterResult print(OXTPrinterDevice *p_device, const Drawing& p_draw, OXTPrinterRectangle p_from = {0, 0, 40, 30}, OXTPrinterRectangle p_into = {0, 0, 40, 30})
 	{
-		MCContext *t_context = nullptr;
-		MCPrinterResult t_result = p_device -> Begin(p_from, p_into, t_context);
+		OXTContext *t_context = nullptr;
+		OXTPrinterResult t_result = p_device -> Begin(p_from, p_into, t_context);
 		if (t_result != PRINTER_RESULT_SUCCESS)
 			return t_result;
 		p_draw(*t_context);
@@ -334,11 +334,11 @@ protected:
 	}
 
 	// What the paper is told of a card
-	Lines printed(const Drawing& p_draw, MCPrinterRectangle p_from = {0, 0, 40, 30}, MCPrinterRectangle p_into = {0, 0, 40, 30})
+	Lines printed(const Drawing& p_draw, OXTPrinterRectangle p_from = {0, 0, 40, 30}, OXTPrinterRectangle p_into = {0, 0, 40, 30})
 	{
 		paper . lines . clear();
 		paper . pictures . clear();
-		MCPrinterDevice *t_device = begin();
+		OXTPrinterDevice *t_device = begin();
 		EXPECT_EQ(print(t_device, p_draw, p_from, p_into), PRINTER_RESULT_SUCCESS);
 		EXPECT_EQ(m_printer -> DoEndPrint(t_device), PRINTER_RESULT_SUCCESS);
 
@@ -360,7 +360,7 @@ protected:
 	}
 
 	Paper paper;
-	MCCustomPrinter *m_printer = nullptr;
+	OXTCustomPrinter *m_printer = nullptr;
 };
 
 } // namespace
@@ -369,17 +369,17 @@ protected:
 
 TEST_F(printed_drawing, lines_go_from_pixel_to_pixel)
 {
-	EXPECT_EQ(printed([](MCContext& p_card)
+	EXPECT_EQ(printed([](OXTContext& p_card)
 	{
 		p_card . setforeground(k_red);
 		p_card . drawline(2, 3, 20, 13);
 		p_card . setlineatts(5, LineSolid, CapRound, JoinRound);
 		p_card . drawline(2, 3, 20, 3);
-		MCLineSegment t_segments[] = {{1, 2, 3, 4}, {5, 6, 7, 8}};
+		OXTLineSegment t_segments[] = {{1, 2, 3, 4}, {5, 6, 7, 8}};
 		p_card . setlineatts(2, LineSolid, CapProjecting, JoinMiter);
 		p_card . drawsegments(t_segments, 2);
 		p_card . setlineatts(2, LineSolid, CapButt, JoinBevel);
-		MCPoint t_points[] = {{1, 1}, {30, 1}, {30, 20}};
+		OXTPoint t_points[] = {{1, 1}, {30, 1}, {30, 20}};
 		p_card . drawlines(t_points, 3, false);
 		p_card . drawlines(t_points, 3, true);
 	}), Lines({
@@ -396,7 +396,7 @@ TEST_F(printed_drawing, lines_go_from_pixel_to_pixel)
 TEST_F(printed_drawing, dashes)
 {
 	const uint8_t k_dashes[] = {4, 2, 1};
-	EXPECT_EQ(printed([&k_dashes](MCContext& p_card)
+	EXPECT_EQ(printed([&k_dashes](OXTContext& p_card)
 	{
 		p_card . setdashes(3, k_dashes, 3);
 		p_card . setlineatts(2, LineOnOffDash, CapButt, JoinMiter);
@@ -409,7 +409,7 @@ TEST_F(printed_drawing, dashes)
 TEST_F(printed_drawing, lines_stay_as_they_were_set)
 {
 	const uint8_t k_dashes[] = {4, 2};
-	EXPECT_EQ(printed([&k_dashes](MCContext& p_card)
+	EXPECT_EQ(printed([&k_dashes](OXTContext& p_card)
 	{
 		p_card . setlineatts(8, LineSolid, CapRound, JoinMiter);
 		p_card . drawline(0, 0, 20, 0);
@@ -432,7 +432,7 @@ TEST_F(printed_drawing, lines_stay_as_they_were_set)
 // drawing of long ago asked for
 TEST_F(printed_drawing, line_ends_beside_an_arrow)
 {
-	EXPECT_EQ(printed([](MCContext& p_card)
+	EXPECT_EQ(printed([](OXTContext& p_card)
 	{
 		p_card . setlineatts(4, LineSolid, CapRound | NoEndCap, JoinRound);
 		p_card . drawline(2, 2, 20, 2);
@@ -446,23 +446,23 @@ TEST_F(printed_drawing, line_ends_beside_an_arrow)
 
 TEST_F(printed_drawing, rectangles)
 {
-	EXPECT_EQ(printed([](MCContext& p_card)
+	EXPECT_EQ(printed([](OXTContext& p_card)
 	{
 		p_card . setforeground(k_blue);
-		p_card . fillrect(MCRectangleMake(2, 3, 10, 8), false);
-		p_card . drawrect(MCRectangleMake(2, 3, 10, 8), false);
-		MCRectangle t_rects[] = {MCRectangleMake(0, 0, 1, 1), MCRectangleMake(5, 5, 2, 3)};
+		p_card . fillrect(OXTRectangleMake(2, 3, 10, 8), false);
+		p_card . drawrect(OXTRectangleMake(2, 3, 10, 8), false);
+		OXTRectangle t_rects[] = {OXTRectangleMake(0, 0, 1, 1), OXTRectangleMake(5, 5, 2, 3)};
 		p_card . fillrects(t_rects, 2);
 		// (inside of a border)
 		p_card . setlineatts(4, LineSolid, CapButt, JoinMiter);
-		p_card . fillrect(MCRectangleMake(2, 3, 20, 18), true);
-		p_card . drawrect(MCRectangleMake(2, 3, 20, 18), true);
+		p_card . fillrect(OXTRectangleMake(2, 3, 20, 18), true);
+		p_card . drawrect(OXTRectangleMake(2, 3, 20, 18), true);
 		// (as thin as a line)
 		p_card . setlineatts(0, LineSolid, CapButt, JoinMiter);
-		p_card . drawrect(MCRectangleMake(2, 3, 20, 1), false);
-		p_card . drawrect(MCRectangleMake(2, 3, 1, 20), false);
+		p_card . drawrect(OXTRectangleMake(2, 3, 20, 1), false);
+		p_card . drawrect(OXTRectangleMake(2, 3, 1, 20), false);
 		// (nothing at all)
-		p_card . drawrect(MCRectangleMake(2, 3, 0, 20), false);
+		p_card . drawrect(OXTRectangleMake(2, 3, 0, 20), false);
 	}), Lines({
 		"fill from 2,3 to 12,3 to 12,11 to 2,11 close; #0000ff",
 		"stroke from 2.5,3.5 to 11.5,3.5 to 11.5,10.5 to 2.5,10.5 close; #0000ff; 1 butt miter 10",
@@ -478,10 +478,10 @@ TEST_F(printed_drawing, rectangles)
 
 TEST_F(printed_drawing, polygons)
 {
-	EXPECT_EQ(printed([](MCContext& p_card)
+	EXPECT_EQ(printed([](OXTContext& p_card)
 	{
 		p_card . setforeground(k_green);
-		MCPoint t_points[] = {{10, 2}, {30, 25}, {4, 20}};
+		OXTPoint t_points[] = {{10, 2}, {30, 25}, {4, 20}};
 		p_card . fillpolygon(t_points, 3);
 		p_card . setlineatts(0, LineSolid, CapButt, JoinMiter);
 		p_card . drawlines(t_points, 3, true);
@@ -493,22 +493,22 @@ TEST_F(printed_drawing, polygons)
 
 TEST_F(printed_drawing, round_shapes)
 {
-	EXPECT_EQ(printed([](MCContext& p_card)
+	EXPECT_EQ(printed([](OXTContext& p_card)
 	{
-		p_card . fillroundrect(MCRectangleMake(0, 0, 20, 20), 20, false);
-		p_card . drawroundrect(MCRectangleMake(0, 0, 21, 21), 10, false);
-		p_card . fillarc(MCRectangleMake(0, 0, 20, 10), 0, 360, false);
-		p_card . fillarc(MCRectangleMake(0, 0, 20, 10), 90, 90, false);
-		p_card . drawarc(MCRectangleMake(0, 0, 21, 11), 0, 360, false);
-		p_card . drawarc(MCRectangleMake(0, 0, 21, 11), 90, 90, false);
-		p_card . drawsegment(MCRectangleMake(0, 0, 21, 11), 90, 90, false);
+		p_card . fillroundrect(OXTRectangleMake(0, 0, 20, 20), 20, false);
+		p_card . drawroundrect(OXTRectangleMake(0, 0, 21, 21), 10, false);
+		p_card . fillarc(OXTRectangleMake(0, 0, 20, 10), 0, 360, false);
+		p_card . fillarc(OXTRectangleMake(0, 0, 20, 10), 90, 90, false);
+		p_card . drawarc(OXTRectangleMake(0, 0, 21, 11), 0, 360, false);
+		p_card . drawarc(OXTRectangleMake(0, 0, 21, 11), 90, 90, false);
+		p_card . drawsegment(OXTRectangleMake(0, 0, 21, 11), 90, 90, false);
 		// (inside of a border)
 		p_card . setlineatts(4, LineSolid, CapButt, JoinBevel);
-		p_card . fillroundrect(MCRectangleMake(0, 0, 24, 24), 20, true);
-		p_card . drawroundrect(MCRectangleMake(0, 0, 25, 25), 20, true);
-		p_card . fillarc(MCRectangleMake(0, 0, 24, 14), 90, 90, true);
-		p_card . drawarc(MCRectangleMake(0, 0, 25, 15), 90, 90, true);
-		p_card . drawsegment(MCRectangleMake(0, 0, 25, 15), 90, 90, true);
+		p_card . fillroundrect(OXTRectangleMake(0, 0, 24, 24), 20, true);
+		p_card . drawroundrect(OXTRectangleMake(0, 0, 25, 25), 20, true);
+		p_card . fillarc(OXTRectangleMake(0, 0, 24, 14), 90, 90, true);
+		p_card . drawarc(OXTRectangleMake(0, 0, 25, 15), 90, 90, true);
+		p_card . drawsegment(OXTRectangleMake(0, 0, 25, 15), 90, 90, true);
 	}), Lines({
 		"fill from 10,0 curve 15.5,0 20,4.5 20,10 to 20,10 curve 20,15.5 15.5,20 10,20 to 10,20 curve 4.5,20 0,15.5 0,10 to 0,10 curve 0,4.5 4.5,0 10,0 close; #000000",
 		"stroke from 15.5,0.5 curve 18,0.5 20.5,3 20.5,5.5 to 20.5,15.5 curve 20.5,18 18,20.5 15.5,20.5 to 5.5,20.5 curve 3,20.5 0.5,18 0.5,15.5 to 0.5,5.5 curve 0.5,3 3,0.5 5.5,0.5 close; #000000; 1 butt miter 10",
@@ -527,12 +527,12 @@ TEST_F(printed_drawing, round_shapes)
 
 TEST_F(printed_drawing, paths)
 {
-	EXPECT_EQ(printed([](MCContext& p_card)
+	EXPECT_EQ(printed([](OXTContext& p_card)
 	{
 		p_card . setforeground(k_red);
 		// A star, whose middle belongs to it or not as its fill rule says
-		MCPoint t_points[] = {{20, 2}, {28, 28}, {4, 12}, {36, 12}, {12, 28}};
-		MCPath *t_star = MCPath::create_polypolygon(t_points, 5, true);
+		OXTPoint t_points[] = {{20, 2}, {28, 28}, {4, 12}, {36, 12}, {12, 28}};
+		OXTPath *t_star = OXTPath::create_polypolygon(t_points, 5, true);
 		p_card . fillpath(t_star, true);
 		p_card . fillpath(t_star, false);
 		p_card . setlineatts(3, LineSolid, CapButt, JoinRound);
@@ -547,17 +547,17 @@ TEST_F(printed_drawing, paths)
 
 TEST_F(printed_drawing, a_card_goes_to_its_place_on_the_page)
 {
-	Drawing t_draw = [](MCContext& p_card)
+	Drawing t_draw = [](OXTContext& p_card)
 	{
 		p_card . drawline(10, 5, 20, 5);
-		p_card . setclip(MCRectangleMake(12, 0, 4, 100));
+		p_card . setclip(OXTRectangleMake(12, 0, 4, 100));
 		p_card . drawline(10, 6, 20, 6);
-		p_card . cliprect(MCRectangleMake(0, 0, 14, 10));
+		p_card . cliprect(OXTRectangleMake(0, 0, 14, 10));
 		EXPECT_EQ(p_card . getclip() . width, 2);
 		p_card . drawline(10, 7, 20, 7);
 		p_card . clearclip();
 		p_card . save();
-		p_card . cliprect(MCRectangleMake(0, 0, 14, 10));
+		p_card . cliprect(OXTRectangleMake(0, 0, 14, 10));
 		p_card . drawline(10, 8, 20, 8);
 		p_card . restore();
 		p_card . drawline(10, 9, 20, 9);
@@ -571,7 +571,7 @@ TEST_F(printed_drawing, a_card_goes_to_its_place_on_the_page)
 		"stroke from 10.5,9.5 to 20.5,9.5; #000000; 1 butt miter 10 by 2,0,0,2 at 80,190 in 100,200,140,240",
 	}));
 	// (what lies beside the page is left out)
-	EXPECT_EQ(printed([](MCContext& p_card)
+	EXPECT_EQ(printed([](OXTContext& p_card)
 	{
 		p_card . drawline(10, 5, 20, 5);
 	}, {0, 0, 40, 30}, {600, 780, 640, 810}), Lines({
@@ -582,7 +582,7 @@ TEST_F(printed_drawing, a_card_goes_to_its_place_on_the_page)
 TEST_F(printed_drawing, groups)
 {
 	paper . groups = true;
-	EXPECT_EQ(printed([](MCContext& p_card)
+	EXPECT_EQ(printed([](OXTContext& p_card)
 	{
 		// An object that hides what is behind it, and one that is all of one thing, need no group
 		p_card . setopacity(255);
@@ -595,7 +595,7 @@ TEST_F(printed_drawing, groups)
 		p_card . end();
 		// One that is seen through, in a part of the card
 		p_card . save();
-		p_card . setclip(MCRectangleMake(5, 6, 20, 10));
+		p_card . setclip(OXTRectangleMake(5, 6, 20, 10));
 		p_card . setopacity(51);
 		p_card . begin(false);
 		p_card . setopacity(255);
@@ -633,26 +633,26 @@ TEST_F(printed_drawing, groups)
 TEST_F(printed_drawing, gradients)
 {
 	paper . gradients = true;
-	Gradient t_linear(kMCGradientKindLinear);
-	Gradient t_radial(kMCGradientKindRadial, 51);
+	Gradient t_linear(kOXTGradientKindLinear);
+	Gradient t_radial(kOXTGradientKindRadial, 51);
 	t_radial . fill . mirror = true;
 	t_radial . fill . wrap = true;
 	t_radial . fill . repeat = 3;
-	Gradient t_diamond(kMCGradientKindDiamond);
-	EXPECT_EQ(printed([&](MCContext& p_card)
+	Gradient t_diamond(kOXTGradientKindDiamond);
+	EXPECT_EQ(printed([&](OXTContext& p_card)
 	{
 		p_card . setforeground(k_green);
 		p_card . setgradient(&t_linear . fill);
-		p_card . fillrect(MCRectangleMake(5, 6, 20, 20), false);
+		p_card . fillrect(OXTRectangleMake(5, 6, 20, 20), false);
 		p_card . setgradient(&t_radial . fill);
-		p_card . drawrect(MCRectangleMake(5, 6, 20, 20), false);
+		p_card . drawrect(OXTRectangleMake(5, 6, 20, 20), false);
 		p_card . setgradient(nullptr);
 		p_card . setforeground(k_green);
-		p_card . fillrect(MCRectangleMake(5, 6, 1, 1), false);
+		p_card . fillrect(OXTRectangleMake(5, 6, 1, 1), false);
 		// (of a kind that this printer hasn't)
-		p_card . setclip(MCRectangleMake(5, 6, 20, 20));
+		p_card . setclip(OXTRectangleMake(5, 6, 20, 20));
 		p_card . setgradient(&t_diamond . fill);
-		p_card . fillrect(MCRectangleMake(5, 6, 20, 20), false);
+		p_card . fillrect(OXTRectangleMake(5, 6, 20, 20), false);
 		p_card . setgradient(nullptr);
 	}), Lines({
 		"fill from 5,6 to 25,6 to 25,26 to 5,26 close; linear 0:#ff0000 1:#0000ff by 20,0,0,20 at 5,6",
@@ -664,27 +664,27 @@ TEST_F(printed_drawing, gradients)
 
 TEST_F(printed_drawing, patterns)
 {
-	MCGImageRef t_tile = image_of(8, 6);
-	MCGRaster t_raster;
-	ASSERT_TRUE(MCGImageGetRaster(t_tile, t_raster));
-	MCPatternRef t_pattern = nil;
-	ASSERT_TRUE(MCPatternCreate(t_raster, 1, kMCGImageFilterNone, t_pattern));
-	Drawing t_draw = [&](MCContext& p_card)
+	OXTGImageRef t_tile = image_of(8, 6);
+	OXTGRaster t_raster;
+	ASSERT_TRUE(OXTGImageGetRaster(t_tile, t_raster));
+	OXTPatternRef t_pattern = nil;
+	ASSERT_TRUE(OXTPatternCreate(t_raster, 1, kOXTGImageFilterNone, t_pattern));
+	Drawing t_draw = [&](OXTContext& p_card)
 	{
-		p_card . setclip(MCRectangleMake(4, 5, 20, 10));
+		p_card . setclip(OXTRectangleMake(4, 5, 20, 10));
 		p_card . setforeground(k_red);
 		p_card . setfillstyle(FillTiled, t_pattern, 3, 2);
 		uint2 t_style;
-		MCPatternRef t_set;
+		OXTPatternRef t_set;
 		int2 t_x, t_y;
 		p_card . getfillstyle(t_style, t_set, t_x, t_y);
 		EXPECT_EQ(t_style, FillTiled);
 		EXPECT_EQ(t_set, t_pattern);
 		EXPECT_EQ(numbers({(double)t_x, (double)t_y}), "3,2");
-		p_card . fillrect(MCRectangleMake(4, 5, 20, 10), false);
+		p_card . fillrect(OXTRectangleMake(4, 5, 20, 10), false);
 		p_card . setforeground(k_blue);
 		p_card . setfillstyle(FillSolid, nil, 0, 0);
-		p_card . fillrect(MCRectangleMake(4, 5, 1, 1), false);
+		p_card . fillrect(OXTRectangleMake(4, 5, 1, 1), false);
 	};
 	EXPECT_EQ(printed(t_draw), Lines({
 		"picture 80,40 with holes by 0.25,0,0,0.25 at 4,5 in 4,5,24,15",
@@ -696,38 +696,38 @@ TEST_F(printed_drawing, patterns)
 		"fill from 4,5 to 5,5 to 5,6 to 4,6 close; #0000ff in 4,5,24,15",
 	}));
 	ASSERT_EQ(paper . pictures . size(), 0u);
-	MCPatternRelease(t_pattern);
-	MCGImageRelease(t_tile);
+	OXTPatternRelease(t_pattern);
+	OXTGImageRelease(t_tile);
 }
 
 // An object that has a pattern for its background can have a colour for what comes after that
 TEST_F(printed_drawing, a_colour_after_a_pattern)
 {
 	paper . patterns = true;
-	MCGImageRef t_tile = image_of(8, 6);
-	MCGRaster t_raster;
-	ASSERT_TRUE(MCGImageGetRaster(t_tile, t_raster));
-	MCPatternRef t_pattern = nil;
-	ASSERT_TRUE(MCPatternCreate(t_raster, 1, kMCGImageFilterNone, t_pattern));
-	EXPECT_EQ(printed([&](MCContext& p_card)
+	OXTGImageRef t_tile = image_of(8, 6);
+	OXTGRaster t_raster;
+	ASSERT_TRUE(OXTGImageGetRaster(t_tile, t_raster));
+	OXTPatternRef t_pattern = nil;
+	ASSERT_TRUE(OXTPatternCreate(t_raster, 1, kOXTGImageFilterNone, t_pattern));
+	EXPECT_EQ(printed([&](OXTContext& p_card)
 	{
 		p_card . setforeground(k_red);
 		p_card . setfillstyle(FillTiled, t_pattern, 3, 2);
-		p_card . fillrect(MCRectangleMake(4, 5, 20, 10), false);
+		p_card . fillrect(OXTRectangleMake(4, 5, 20, 10), false);
 		p_card . setfillstyle(FillSolid, nil, 0, 0);
-		p_card . fillrect(MCRectangleMake(4, 5, 1, 1), false);
+		p_card . fillrect(OXTRectangleMake(4, 5, 1, 1), false);
 		p_card . setfillstyle(FillTiled, t_pattern, 3, 2);
-		p_card . fillrect(MCRectangleMake(4, 5, 20, 10), false);
+		p_card . fillrect(OXTRectangleMake(4, 5, 20, 10), false);
 		p_card . setforeground(k_red);
-		p_card . fillrect(MCRectangleMake(4, 5, 1, 1), false);
+		p_card . fillrect(OXTRectangleMake(4, 5, 1, 1), false);
 	}), Lines({
 		"fill from 4,5 to 24,5 to 24,15 to 4,15 close; pattern 8,6 at 3,2",
 		"fill from 4,5 to 5,5 to 5,6 to 4,6 close; #ff0000",
 		"fill from 4,5 to 24,5 to 24,15 to 4,15 close; pattern 8,6 at 3,2",
 		"fill from 4,5 to 5,5 to 5,6 to 4,6 close; #ff0000",
 	}));
-	MCPatternRelease(t_pattern);
-	MCGImageRelease(t_tile);
+	OXTPatternRelease(t_pattern);
+	OXTGImageRelease(t_tile);
 }
 
 // Where the printer can't do a thing, the picture that it gets instead is what the screen shows
@@ -743,27 +743,27 @@ TEST_F(printed_drawing, a_picture_of_what_the_screen_shows)
 TEST_F(printed_drawing, a_picture_has_what_lies_under_it)
 {
 	paper . clear_pictures = true;
-	Gradient t_gradient(kMCGradientKindDiamond, 100);
-	Drawing t_draw = [&](MCContext& p_card)
+	Gradient t_gradient(kOXTGradientKindDiamond, 100);
+	Drawing t_draw = [&](OXTContext& p_card)
 	{
-		draw_object(p_card, 255, GXcopy, [](MCContext& c)
+		draw_object(p_card, 255, GXcopy, [](OXTContext& c)
 		{
 			c . setlineatts(4, LineSolid, CapButt, JoinMiter);
 			c . setmiterlimit(10);
 			c . setforeground(k_green);
-			c . fillrect(MCRectangleMake(1, 1, 18, 28), true);
-			c . fillroundrect(MCRectangleMake(20, 1, 18, 13), 8, true);
-			c . fillarc(MCRectangleMake(20, 15, 18, 13), 0, 360, true);
+			c . fillrect(OXTRectangleMake(1, 1, 18, 28), true);
+			c . fillroundrect(OXTRectangleMake(20, 1, 18, 13), 8, true);
+			c . fillarc(OXTRectangleMake(20, 15, 18, 13), 0, 360, true);
 			c . setforeground(k_red);
-			c . drawrect(MCRectangleMake(1, 1, 18, 28), true);
-			c . drawroundrect(MCRectangleMake(20, 1, 18, 13), 8, true);
-			c . drawarc(MCRectangleMake(20, 15, 18, 13), 0, 360, true);
+			c . drawrect(OXTRectangleMake(1, 1, 18, 28), true);
+			c . drawroundrect(OXTRectangleMake(20, 1, 18, 13), 8, true);
+			c . drawarc(OXTRectangleMake(20, 15, 18, 13), 0, 360, true);
 		});
-		draw_object(p_card, 255, GXcopy, [&](MCContext& c)
+		draw_object(p_card, 255, GXcopy, [&](OXTContext& c)
 		{
 			c . setgradient(&t_gradient . fill);
 			c . setquality(QUALITY_SMOOTH);
-			c . fillrect(MCRectangleMake(5, 5, 30, 20), false);
+			c . fillrect(OXTRectangleMake(5, 5, 30, 20), false);
 			c . setgradient(nullptr);
 		});
 	};
@@ -777,21 +777,21 @@ TEST_F(printed_drawing, a_picture_in_a_group)
 	paper . groups = true;
 	paper . holes = true;
 	paper . clear_pictures = true;
-	Gradient t_gradient(kMCGradientKindDiamond);
-	Drawing t_diamond = [&](MCContext& c)
+	Gradient t_gradient(kOXTGradientKindDiamond);
+	Drawing t_diamond = [&](OXTContext& c)
 	{
 		c . setgradient(&t_gradient . fill);
 		c . setquality(QUALITY_SMOOTH);
-		c . fillrect(MCRectangleMake(5, 5, 20, 20), false);
+		c . fillrect(OXTRectangleMake(5, 5, 20, 20), false);
 		c . setgradient(nullptr);
 	};
-	EXPECT_EQ(printed([&](MCContext& p_card)
+	EXPECT_EQ(printed([&](OXTContext& p_card)
 	{
-		draw_object(p_card, 255, GXcopy, [](MCContext& c) { c . setforeground(k_red); c . fillrect(MCRectangleMake(0, 0, 40, 30), false); });
-		draw_object(p_card, 51, GXcopy, [&](MCContext& c)
+		draw_object(p_card, 255, GXcopy, [](OXTContext& c) { c . setforeground(k_red); c . fillrect(OXTRectangleMake(0, 0, 40, 30), false); });
+		draw_object(p_card, 51, GXcopy, [&](OXTContext& c)
 		{
 			c . setforeground(k_blue);
-			c . fillrect(MCRectangleMake(0, 0, 10, 10), false);
+			c . fillrect(OXTRectangleMake(0, 0, 10, 10), false);
 			t_diamond(c);
 		});
 	}), Lines({
@@ -814,31 +814,31 @@ TEST_F(printed_drawing, an_ink_and_an_effect_in_a_group)
 	paper . holes = true;
 	paper . clear_pictures = true;
 
-	MCBitmapEffects t_glow;
+	OXTBitmapEffects t_glow;
 	memset(&t_glow, 0, sizeof(t_glow));
-	t_glow . mask = kMCBitmapEffectTypeOuterGlowBit;
-	MCGlowEffect& t_outer_glow = t_glow . effects[kMCBitmapEffectTypeOuterGlow] . glow;
+	t_glow . mask = kOXTBitmapEffectTypeOuterGlowBit;
+	OXTGlowEffect& t_outer_glow = t_glow . effects[kOXTBitmapEffectTypeOuterGlow] . glow;
 	t_outer_glow . color = 0xFFFFFF00;
 	t_outer_glow . size = 5;
 	t_outer_glow . spread = 80;
 
-	Drawing t_square = [](MCContext& c) { c . setforeground(k_red); c . fillrect(MCRectangleMake(10, 10, 12, 10), false); };
+	Drawing t_square = [](OXTContext& c) { c . setforeground(k_red); c . fillrect(OXTRectangleMake(10, 10, 12, 10), false); };
 	auto t_seen_through = [](const Drawing& p_above) -> Drawing
 	{
-		return [p_above](MCContext& p_card)
+		return [p_above](OXTContext& p_card)
 		{
-			draw_object(p_card, 255, GXcopy, [](MCContext& c) { c . setforeground(k_green); c . fillrect(MCRectangleMake(0, 0, 40, 30), false); });
-			draw_object(p_card, 100, GXcopy, [&](MCContext& c)
+			draw_object(p_card, 255, GXcopy, [](OXTContext& c) { c . setforeground(k_green); c . fillrect(OXTRectangleMake(0, 0, 40, 30), false); });
+			draw_object(p_card, 100, GXcopy, [&](OXTContext& c)
 			{
 				c . setforeground(k_blue);
-				c . fillrect(MCRectangleMake(0, 0, 20, 20), false);
+				c . fillrect(OXTRectangleMake(0, 0, 20, 20), false);
 				p_above(c);
 			});
 		};
 	};
 
 	// (no printer has this ink)
-	Drawing t_with_ink = t_seen_through([&](MCContext& c) { draw_object(c, 255, GXaddOver, t_square); });
+	Drawing t_with_ink = t_seen_through([&](OXTContext& c) { draw_object(c, 255, GXaddOver, t_square); });
 	EXPECT_EQ(printed(t_with_ink), Lines({
 		"fill from 0,0 to 40,0 to 40,30 to 0,30 close; #008000",
 		"picture 160,120 with holes by 0.25,0,0,0.25",
@@ -846,12 +846,12 @@ TEST_F(printed_drawing, an_ink_and_an_effect_in_a_group)
 	ASSERT_EQ(paper . pictures . size(), 1u);
 	EXPECT_EQ(difference(paper . pictures[0], shown(t_with_ink)), "");
 
-	for (auto t_mode : {kMCBitmapEffectBlendModeNormal, kMCBitmapEffectBlendModeMultiply})
+	for (auto t_mode : {kOXTBitmapEffectBlendModeNormal, kOXTBitmapEffectBlendModeMultiply})
 	{
 		t_outer_glow . blend_mode = t_mode;
-		Drawing t_with_glow = [&](MCContext& c)
+		Drawing t_with_glow = [&](OXTContext& c)
 		{
-			if (c . begin_with_effects(&t_glow, MCRectangleMake(10, 10, 12, 10)))
+			if (c . begin_with_effects(&t_glow, OXTRectangleMake(10, 10, 12, 10)))
 			{
 				t_square(c);
 				c . end();
@@ -859,7 +859,7 @@ TEST_F(printed_drawing, an_ink_and_an_effect_in_a_group)
 		};
 		Lines t_lines = printed(t_seen_through(t_with_glow));
 		ASSERT_EQ(paper . pictures . size(), 1u);
-		if (t_mode == kMCBitmapEffectBlendModeNormal)
+		if (t_mode == kOXTBitmapEffectBlendModeNormal)
 		{
 			// it is as it would be on nothing, and the printer lays it over the rest of the group
 			EXPECT_EQ(t_lines . size(), 5u);
@@ -878,13 +878,13 @@ TEST_F(printed_drawing, an_ink_and_an_effect_in_a_group)
 TEST_F(printed_drawing, links_in_a_picture)
 {
 	paper . clear_pictures = true;
-	EXPECT_EQ(printed([](MCContext& p_card)
+	EXPECT_EQ(printed([](OXTContext& p_card)
 	{
-		draw_object(p_card, 200, GXcopy, [](MCContext& c)
+		draw_object(p_card, 200, GXcopy, [](OXTContext& c)
 		{
-			c . drawlink(MCSTR("first"), MCRectangleMake(3, 4, 20, 8));
-			draw_object(c, 200, GXcopy, [](MCContext& d) { d . drawlink(MCSTR("second"), MCRectangleMake(3, 14, 20, 8)); });
-			c . fillrect(MCRectangleMake(0, 0, 40, 30), false);
+			c . drawlink(OXTSTR("first"), OXTRectangleMake(3, 4, 20, 8));
+			draw_object(c, 200, GXcopy, [](OXTContext& d) { d . drawlink(OXTSTR("second"), OXTRectangleMake(3, 14, 20, 8)); });
+			c . fillrect(OXTRectangleMake(0, 0, 40, 30), false);
 		});
 	}), Lines({
 		"picture 160,120 clear by 0.25,0,0,0.25",
@@ -897,8 +897,8 @@ TEST_F(printed_drawing, links_in_a_picture)
 // [[ Bug 11395 ]])
 TEST_F(printed_drawing, a_dot)
 {
-	MCPoint t_point = {10, 12};
-	EXPECT_EQ(printed([&t_point](MCContext& p_card)
+	OXTPoint t_point = {10, 12};
+	EXPECT_EQ(printed([&t_point](OXTContext& p_card)
 	{
 		p_card . setforeground(k_red);
 		p_card . drawlines(&t_point, 1, false);
@@ -914,26 +914,26 @@ TEST_F(printed_drawing, a_dot)
 
 	// (the screen makes it a quarter of a pixel larger)
 	paper . clear_pictures = true;
-	Drawing t_dot = [&t_point](MCContext& c) { c . setlineatts(5, LineSolid, CapRound, JoinRound); c . drawlines(&t_point, 1, false); };
-	Drawing t_square = [](MCContext& c) { c . fillrect(MCRectangleMake(8, 10, 5, 5), false); };
+	Drawing t_dot = [&t_point](OXTContext& c) { c . setlineatts(5, LineSolid, CapRound, JoinRound); c . drawlines(&t_point, 1, false); };
+	Drawing t_square = [](OXTContext& c) { c . fillrect(OXTRectangleMake(8, 10, 5, 5), false); };
 	EXPECT_EQ(difference(mixed(seen_through(t_dot)), shown(seen_through(t_square))), "");
 }
 
 TEST_F(printed_drawing, pictures)
 {
-	MCGImageRef t_opaque = image_of(12, 9);
-	MCGImageRef t_with_holes = image_of(12, 9, [](uint32_t x, uint32_t y) { return (x + y) % 3 == 0 ? 0 : 255; });
-	MCGImageRef t_clear = image_of(12, 9, [](uint32_t x, uint32_t y) { return (uint8_t)(x * y); });
+	OXTGImageRef t_opaque = image_of(12, 9);
+	OXTGImageRef t_with_holes = image_of(12, 9, [](uint32_t x, uint32_t y) { return (x + y) % 3 == 0 ? 0 : 255; });
+	OXTGImageRef t_clear = image_of(12, 9, [](uint32_t x, uint32_t y) { return (uint8_t)(x * y); });
 	char t_data[] = "(its file)";
-	MCImageDescriptor t_jpeg = descriptor_of(t_opaque);
-	t_jpeg . data_type = kMCImageDataJPEG;
+	OXTImageDescriptor t_jpeg = descriptor_of(t_opaque);
+	t_jpeg . data_type = kOXTImageDataJPEG;
 	t_jpeg . data_bits = t_data;
 	t_jpeg . data_size = 10;
-	MCImageDescriptor t_turned = descriptor_of(t_opaque);
+	OXTImageDescriptor t_turned = descriptor_of(t_opaque);
 	t_turned . has_transform = true;
-	t_turned . transform = MCGAffineTransformMake(0, 2, -2, 0, 10, 0);
+	t_turned . transform = OXTGAffineTransformMake(0, 2, -2, 0, 10, 0);
 
-	Drawing t_draw = [&](MCContext& p_card)
+	Drawing t_draw = [&](OXTContext& p_card)
 	{
 		p_card . drawimage(descriptor_of(t_opaque), 0, 0, 12, 9, 3, 4);
 		// (a part of it, that is cut off by the card too)
@@ -967,23 +967,23 @@ TEST_F(printed_drawing, pictures)
 		"picture 48,36 with holes by 0.25,0,0,0.25 at 3,4 in 3,4,15,13",
 		"picture 12,9 jpeg (its file) at 3,4 in 3,4,15,13",
 	}));
-	MCGImageRelease(t_opaque);
-	MCGImageRelease(t_with_holes);
-	MCGImageRelease(t_clear);
+	OXTGImageRelease(t_opaque);
+	OXTGImageRelease(t_with_holes);
+	OXTGImageRelease(t_clear);
 }
 
 // What a widget draws comes as a picture of its own size
 TEST_F(printed_drawing, what_draws_on_a_picture_itself)
 {
 	paper . clear_pictures = true;
-	EXPECT_EQ(printed([](MCContext& p_card)
+	EXPECT_EQ(printed([](OXTContext& p_card)
 	{
-		p_card . setclip(MCRectangleMake(5, 6, 10, 8));
-		MCGContextRef t_context = nil;
+		p_card . setclip(OXTRectangleMake(5, 6, 10, 8));
+		OXTGContextRef t_context = nil;
 		ASSERT_TRUE(p_card . lockgcontext(t_context));
-		MCGContextSetFillRGBAColor(t_context, 1, 0, 0, 0.5);
-		MCGContextAddRectangle(t_context, MCGRectangleMake(6, 7, 100, 100));
-		MCGContextFill(t_context);
+		OXTGContextSetFillRGBAColor(t_context, 1, 0, 0, 0.5);
+		OXTGContextAddRectangle(t_context, OXTGRectangleMake(6, 7, 100, 100));
+		OXTGContextFill(t_context);
 		p_card . unlockgcontext(t_context);
 		EXPECT_EQ(p_card . getclip() . width, 10);
 	}), Lines({"picture 10,8 clear at 5,6 in 5,6,15,14"}));
@@ -997,19 +997,19 @@ TEST_F(printed_drawing, what_draws_on_a_picture_itself)
 // with a centre grows in its centre only
 TEST_F(printed_drawing, pictures_with_a_density_or_a_centre)
 {
-	MCGImageRef t_image = image_of(12, 9);
-	MCImageDescriptor t_dense = descriptor_of(t_image);
+	OXTGImageRef t_image = image_of(12, 9);
+	OXTImageDescriptor t_dense = descriptor_of(t_image);
 	t_dense . x_scale = 2;
 	t_dense . y_scale = 3;
-	MCImageDescriptor t_turned = t_dense;
+	OXTImageDescriptor t_turned = t_dense;
 	t_turned . has_transform = true;
-	t_turned . transform = MCGAffineTransformMake(0, 2, -2, 0, 10, 0);
-	MCImageDescriptor t_centred = descriptor_of(t_image);
+	t_turned . transform = OXTGAffineTransformMake(0, 2, -2, 0, 10, 0);
+	OXTImageDescriptor t_centred = descriptor_of(t_image);
 	t_centred . has_transform = true;
-	t_centred . transform = MCGAffineTransformMake(2, 0, 0, 2, 0, 0);
+	t_centred . transform = OXTGAffineTransformMake(2, 0, 0, 2, 0, 0);
 	t_centred . has_center = true;
-	t_centred . center = MCGRectangleMake(4, 3, 4, 3);
-	EXPECT_EQ(printed([&](MCContext& p_card)
+	t_centred . center = OXTGRectangleMake(4, 3, 4, 3);
+	EXPECT_EQ(printed([&](OXTContext& p_card)
 	{
 		p_card . drawimage(t_dense, 0, 0, 6, 3, 3, 4);
 		p_card . drawimage(t_turned, 0, 0, 20, 20, 3, 4);
@@ -1019,33 +1019,33 @@ TEST_F(printed_drawing, pictures_with_a_density_or_a_centre)
 		"picture 12,9 by 0,-0.666667,1,0 at 13,4 in 3,4,23,24",
 		"picture 96,72 with holes by 0.25,0,0,0.25 at 3,4 in 3,4,27,22",
 	}));
-	MCGImageRelease(t_image);
+	OXTGImageRelease(t_image);
 }
 
 // (where there is nothing to draw on, the widget is passed over)
 TEST_F(printed_drawing, a_widget_beside_the_page)
 {
-	EXPECT_EQ(printed([](MCContext& p_card)
+	EXPECT_EQ(printed([](OXTContext& p_card)
 	{
 		p_card . save();
-		p_card . cliprect(MCRectangleMake(5, 6, 0, 0));
-		MCGContextRef t_context = nil;
+		p_card . cliprect(OXTRectangleMake(5, 6, 0, 0));
+		OXTGContextRef t_context = nil;
 		if (p_card . lockgcontext(t_context))
 			p_card . unlockgcontext(t_context);
 		p_card . restore();
-		p_card . fillrect(MCRectangleMake(1, 2, 3, 4), false);
+		p_card . fillrect(OXTRectangleMake(1, 2, 3, 4), false);
 	}), Lines({"fill from 1,2 to 4,2 to 4,6 to 1,6 close; #000000"}));
 }
 
 TEST_F(printed_drawing, links_of_a_field)
 {
-	EXPECT_EQ(printed([](MCContext& p_card)
+	EXPECT_EQ(printed([](OXTContext& p_card)
 	{
-		p_card . drawlink(MCSTR("https://example.org/"), MCRectangleMake(3, 4, 20, 8));
-		MCAutoStringRef t_name;
+		p_card . drawlink(OXTSTR("https://example.org/"), OXTRectangleMake(3, 4, 20, 8));
+		OXTAutoStringRef t_name;
 		const unichar_t k_name[] = {0x5E9, 0x5DC};
-		ASSERT_TRUE(MCStringCreateWithChars(k_name, 2, &t_name));
-		p_card . drawlink(*t_name, MCRectangleMake(30, 4, 20, 8));
+		ASSERT_TRUE(OXTStringCreateWithChars(k_name, 2, &t_name));
+		p_card . drawlink(*t_name, OXTRectangleMake(30, 4, 20, 8));
 	}), Lines({
 		"link https://example.org/ of type 0 in 3,4,23,12",
 		"link \xD7\xA9\xD7\x9C of type 0 in 30,4,50,12",
@@ -1060,7 +1060,7 @@ TEST_F(printed_drawing, links_of_a_field)
 
 extern "C" int initialise_weak_link_glib();
 extern "C" int initialise_weak_link_gobject();
-extern void MCU_finalize_names();
+extern void OXTU_finalize_names();
 
 class printed_text: public printed_drawing
 {
@@ -1068,47 +1068,47 @@ protected:
 	void SetUp() override
 	{
 		printed_drawing::SetUp();
-		ASSERT_TRUE(MCSInitialize());
+		ASSERT_TRUE(OXTSInitialize());
 		X_initialize_names();
 		// (Pango is loaded with the list of fonts)
 		ASSERT_TRUE(initialise_weak_link_glib() != 0 && initialise_weak_link_gobject() != 0);
-		MCGraphicsInitialize();
-		ASSERT_TRUE(MCFontInitialize());
-		ASSERT_TRUE(MCFontCreate(MCNAME("DejaVu Sans"), kMCFontStyleBold, 9, m_font));
+		OXTGraphicsInitialize();
+		ASSERT_TRUE(OXTFontInitialize());
+		ASSERT_TRUE(OXTFontCreate(OXTNAME("DejaVu Sans"), kOXTFontStyleBold, 9, m_font));
 	}
 
 	void TearDown() override
 	{
-		MCFontRelease(m_font);
-		MCFontFinalize();
-		MCGraphicsFinalize();
-		MCU_finalize_names();
+		OXTFontRelease(m_font);
+		OXTFontFinalize();
+		OXTGraphicsFinalize();
+		OXTU_finalize_names();
 		printed_drawing::TearDown();
 	}
 
-	MCStringRef string(std::initializer_list<unichar_t> p_characters)
+	OXTStringRef string(std::initializer_list<unichar_t> p_characters)
 	{
-		MCStringRef t_string = nil;
-		EXPECT_TRUE(MCStringCreateWithChars(p_characters . begin(), p_characters . size(), t_string));
+		OXTStringRef t_string = nil;
+		EXPECT_TRUE(OXTStringCreateWithChars(p_characters . begin(), p_characters . size(), t_string));
 		return t_string;
 	}
 
-	MCFontRef m_font = nil;
+	OXTFontRef m_font = nil;
 };
 
 TEST_F(printed_text, text)
 {
-	MCAutoStringRef t_hebrew;
+	OXTAutoStringRef t_hebrew;
 	t_hebrew . Give(string({0x5E9, 0x5DC, 0x5D5, 0x5DD, ' ', '1', '2'}));
-	EXPECT_EQ(printed([&](MCContext& p_card)
+	EXPECT_EQ(printed([&](OXTContext& p_card)
 	{
 		p_card . setforeground(k_red);
-		p_card . drawtext(3, 14, MCSTR("Office"), m_font, false, kMCDrawTextNoBreak);
+		p_card . drawtext(3, 14, OXTSTR("Office"), m_font, false, kOXTDrawTextNoBreak);
 		p_card . setforeground(k_blue);
-		p_card . drawtext_substring(3.5, 24, MCSTR("Office"), MCRangeMake(1, 3), m_font, false, kMCDrawTextBreak);
-		p_card . drawtext(3, 28, *t_hebrew, m_font, false, kMCDrawTextNoBreak, kMCDrawTextDirectionRTL);
+		p_card . drawtext_substring(3.5, 24, OXTSTR("Office"), OXTRangeMake(1, 3), m_font, false, kOXTDrawTextBreak);
+		p_card . drawtext(3, 28, *t_hebrew, m_font, false, kOXTDrawTextNoBreak, kOXTDrawTextDirectionRTL);
 		// (nothing at all)
-		p_card . drawtext(3, 14, kMCEmptyString, m_font, false);
+		p_card . drawtext(3, 14, kOXTEmptyString, m_font, false);
 	}), Lines({
 		"text Office; #ff0000; 9 at 3,14",
 		"text ffi; #0000ff; 9 at 3.5,24",
@@ -1120,7 +1120,7 @@ TEST_F(printed_text, text)
 TEST_F(printed_text, a_picture_of_what_the_screen_shows)
 {
 	paper . clear_pictures = true;
-	MCAutoStringRef t_hebrew;
+	OXTAutoStringRef t_hebrew;
 	t_hebrew . Give(string({0x5E9, 0x5DC, 0x5D5, 0x5DD, ' ', '1', '2'}));
 	struct
 	{
@@ -1129,10 +1129,10 @@ TEST_F(printed_text, a_picture_of_what_the_screen_shows)
 	}
 	k_drawings[] =
 	{
-		{"a word", [&](MCContext& c) { c . setforeground(k_red); c . drawtext(3, 14, MCSTR("Office"), m_font, false, kMCDrawTextNoBreak); }},
-		{"a word that begins between two points", [&](MCContext& c) { c . drawtext(3.5, 14, MCSTR("Office"), m_font, false, kMCDrawTextNoBreak); }},
-		{"a word that is written from right to left", [&](MCContext& c) { c . drawtext(3, 14, *t_hebrew, m_font, false, kMCDrawTextNoBreak, kMCDrawTextDirectionRTL); }},
-		{"a word on a colour of its own", [&](MCContext& c) { c . setforeground(k_red); c . setbackground(k_green); c . drawtext(3, 14, MCSTR("Office"), m_font, true, kMCDrawTextNoBreak); }},
+		{"a word", [&](OXTContext& c) { c . setforeground(k_red); c . drawtext(3, 14, OXTSTR("Office"), m_font, false, kOXTDrawTextNoBreak); }},
+		{"a word that begins between two points", [&](OXTContext& c) { c . drawtext(3.5, 14, OXTSTR("Office"), m_font, false, kOXTDrawTextNoBreak); }},
+		{"a word that is written from right to left", [&](OXTContext& c) { c . drawtext(3, 14, *t_hebrew, m_font, false, kOXTDrawTextNoBreak, kOXTDrawTextDirectionRTL); }},
+		{"a word on a colour of its own", [&](OXTContext& c) { c . setforeground(k_red); c . setbackground(k_green); c . drawtext(3, 14, OXTSTR("Office"), m_font, true, kOXTDrawTextNoBreak); }},
 	};
 	for(auto& t_drawing : k_drawings)
 	{
@@ -1153,8 +1153,8 @@ TEST_F(printed_text, a_picture_of_what_the_screen_shows)
 // for them
 TEST_F(printed_drawing, nothing_of_a_card)
 {
-	Drawing t_draw = [](MCContext& p_card) { p_card . fillrect(MCRectangleMake(0, 0, 40, 30), false); p_card . drawline(1, 2, 30, 20); };
-	for(MCPrinterRectangle t_rect : {MCPrinterRectangle{10, 10, 10, 10}, {10, 10, 30, 10}, {10, 10, 10, 30}})
+	Drawing t_draw = [](OXTContext& p_card) { p_card . fillrect(OXTRectangleMake(0, 0, 40, 30), false); p_card . drawline(1, 2, 30, 20); };
+	for(OXTPrinterRectangle t_rect : {OXTPrinterRectangle{10, 10, 10, 10}, {10, 10, 30, 10}, {10, 10, 10, 30}})
 	{
 		EXPECT_EQ(printed(t_draw, t_rect, t_rect), Lines());
 		EXPECT_EQ(printed(t_draw, t_rect), Lines());
@@ -1165,7 +1165,7 @@ TEST_F(printed_drawing, nothing_of_a_card)
 // (Only a damaged stack has such dashes. cairo takes none of them)
 TEST_F(printed_drawing, dashes_without_a_length)
 {
-	EXPECT_EQ(printed([](MCContext& p_card)
+	EXPECT_EQ(printed([](OXTContext& p_card)
 	{
 		uint1 t_dashes[2] = {0, 0};
 		p_card . setlineatts(2, LineOnOffDash, CapRound, JoinMiter);
@@ -1178,17 +1178,17 @@ TEST_F(printed_drawing, dashes_without_a_length)
 
 TEST_F(printed_drawing, pages)
 {
-	Drawing t_line = [](MCContext& p_card) { p_card . drawline(1, 2, 3, 4); };
-	MCPrinterDevice *t_device = begin();
+	Drawing t_line = [](OXTContext& p_card) { p_card . drawline(1, 2, 3, 4); };
+	OXTPrinterDevice *t_device = begin();
 	EXPECT_EQ(paper . lines, Lines({"document test"}));
 	// Two cards on the first page, none on the second, and only a place on the third
 	EXPECT_EQ(print(t_device, t_line), PRINTER_RESULT_SUCCESS);
-	EXPECT_EQ(print(t_device, [](MCContext&) {}), PRINTER_RESULT_SUCCESS);
+	EXPECT_EQ(print(t_device, [](OXTContext&) {}), PRINTER_RESULT_SUCCESS);
 	EXPECT_EQ(print(t_device, t_line), PRINTER_RESULT_SUCCESS);
 	EXPECT_EQ(t_device -> Show(), PRINTER_RESULT_SUCCESS);
 	EXPECT_EQ(t_device -> Show(), PRINTER_RESULT_SUCCESS);
 	EXPECT_EQ(t_device -> Anchor("here", 5.5, 6), PRINTER_RESULT_SUCCESS);
-	EXPECT_EQ(t_device -> Link("there", {1, 2, 3, 4}, kMCPrinterLinkAnchor), PRINTER_RESULT_SUCCESS);
+	EXPECT_EQ(t_device -> Link("there", {1, 2, 3, 4}, kOXTPrinterLinkAnchor), PRINTER_RESULT_SUCCESS);
 	EXPECT_EQ(t_device -> Bookmark("Chapter 1", 7, 8.5, 2, true), PRINTER_RESULT_SUCCESS);
 	EXPECT_EQ(m_printer -> DoEndPrint(t_device), PRINTER_RESULT_SUCCESS);
 	EXPECT_EQ(paper . lines, Lines({
@@ -1219,7 +1219,7 @@ TEST_F(printed_drawing, pages)
 		paper . lines . clear();
 		t_device = begin();
 		if (i == 0)
-			EXPECT_EQ(t_device -> Link("there", {1, 2, 3, 4}, kMCPrinterLinkURI), PRINTER_RESULT_SUCCESS);
+			EXPECT_EQ(t_device -> Link("there", {1, 2, 3, 4}, kOXTPrinterLinkURI), PRINTER_RESULT_SUCCESS);
 		else
 			EXPECT_EQ(t_device -> Bookmark("Chapter 1", 7, 8.5, 0, false), PRINTER_RESULT_SUCCESS);
 		EXPECT_EQ(m_printer -> DoEndPrint(t_device), PRINTER_RESULT_SUCCESS);
@@ -1235,16 +1235,16 @@ TEST_F(printed_drawing, pages)
 
 TEST_F(printed_drawing, a_page_is_as_the_printer_is_set)
 {
-	MCPrinter *t_printer = MCPrintingGetPrinter();
+	OXTPrinter *t_printer = OXTPrintingGetPrinter();
 	t_printer -> SetPageSize(300, 200);
 	t_printer -> SetPageScale(2);
-	MCPrinterDevice *t_device = begin();
+	OXTPrinterDevice *t_device = begin();
 	EXPECT_EQ(t_device -> Show(), PRINTER_RESULT_SUCCESS);
 	t_printer -> SetPageOrientation(PRINTER_ORIENTATION_LANDSCAPE);
 	EXPECT_EQ(t_device -> Show(), PRINTER_RESULT_SUCCESS);
 	t_printer -> SetPageOrientation(PRINTER_ORIENTATION_REVERSE_LANDSCAPE);
 	// (the page is 100 by 150 of the units that a card is placed in)
-	EXPECT_EQ(print(t_device, [](MCContext& p_card) { p_card . drawline(1, 2, 3, 4); }, {0, 0, 400, 300}, {0, 0, 400, 300}), PRINTER_RESULT_SUCCESS);
+	EXPECT_EQ(print(t_device, [](OXTContext& p_card) { p_card . drawline(1, 2, 3, 4); }, {0, 0, 400, 300}, {0, 0, 400, 300}), PRINTER_RESULT_SUCCESS);
 	EXPECT_EQ(m_printer -> DoEndPrint(t_device), PRINTER_RESULT_SUCCESS);
 	EXPECT_EQ(paper . lines, Lines({
 		"document test",
@@ -1263,11 +1263,11 @@ TEST_F(printed_drawing, a_page_is_as_the_printer_is_set)
 // screen's code to do
 TEST_F(printed_drawing, a_pattern_that_is_missing)
 {
-	Drawing t_draw = [](MCContext& p_card)
+	Drawing t_draw = [](OXTContext& p_card)
 	{
 		p_card . setforeground(k_red);
 		p_card . setfillstyle(FillStippled, nil, 0, 0);
-		p_card . fillrect(MCRectangleMake(0, 0, 40, 30), false);
+		p_card . fillrect(OXTRectangleMake(0, 0, 40, 30), false);
 	};
 	EXPECT_EQ(printed(t_draw), Lines({"picture 160,120 with holes by 0.25,0,0,0.25"}));
 	ASSERT_EQ(paper . pictures . size(), 1u);
@@ -1279,8 +1279,8 @@ TEST_F(printed_drawing, a_pattern_that_is_missing)
 // on, and not in that of the object before it.
 TEST_F(printed_drawing, what_is_filled_with_comes_back)
 {
-	auto t_square = [](MCContext& p_card, int2 p_x) { p_card . fillrect(MCRectangleMake(p_x, 0, 5, 5), false); };
-	Drawing t_solid = [&](MCContext& p_card)
+	auto t_square = [](OXTContext& p_card, int2 p_x) { p_card . fillrect(OXTRectangleMake(p_x, 0, 5, 5), false); };
+	Drawing t_solid = [&](OXTContext& p_card)
 	{
 		p_card . save();
 		p_card . setforeground(k_red);
@@ -1304,7 +1304,7 @@ TEST_F(printed_drawing, what_is_filled_with_comes_back)
 		"fill from 30,0 to 35,0 to 35,5 to 30,5 close; #0000ff",
 	}));
 
-	Drawing t_dots = [&](MCContext& p_card)
+	Drawing t_dots = [&](OXTContext& p_card)
 	{
 		p_card . setforeground(k_blue);
 		p_card . save();
@@ -1312,7 +1312,7 @@ TEST_F(printed_drawing, what_is_filled_with_comes_back)
 		p_card . restore();
 		p_card . save();
 		p_card . setfillstyle(FillStippled, nil, 0, 0);
-		p_card . fillrect(MCRectangleMake(0, 0, 40, 30), false);
+		p_card . fillrect(OXTRectangleMake(0, 0, 40, 30), false);
 		p_card . restore();
 	};
 	printed(t_dots);
@@ -1322,24 +1322,24 @@ TEST_F(printed_drawing, what_is_filled_with_comes_back)
 
 TEST_F(printed_drawing, a_job_has_a_file_and_options)
 {
-	MCAutoArrayRef t_options;
-	ASSERT_TRUE(MCArrayCreateMutable(&t_options));
-	MCAutoStringRef t_title;
+	OXTAutoArrayRef t_options;
+	ASSERT_TRUE(OXTArrayCreateMutable(&t_options));
+	OXTAutoStringRef t_title;
 	const unichar_t k_title[] = {'A', 0x3B1};
-	ASSERT_TRUE(MCStringCreateWithChars(k_title, 2, &t_title));
-	ASSERT_TRUE(MCArrayStoreValue(*t_options, false, MCNAME("title"), *t_title));
-	ASSERT_TRUE(MCArrayStoreValue(*t_options, false, MCNAME("author"), MCNAME("Nobody")));
+	ASSERT_TRUE(OXTStringCreateWithChars(k_title, 2, &t_title));
+	ASSERT_TRUE(OXTArrayStoreValue(*t_options, false, OXTNAME("title"), *t_title));
+	ASSERT_TRUE(OXTArrayStoreValue(*t_options, false, OXTNAME("author"), OXTNAME("Nobody")));
 	m_printer -> SetDeviceOptions(*t_options);
-	m_printer -> SetDeviceOutput(PRINTER_OUTPUT_FILE, MCSTR("/tmp/test.pdf"));
+	m_printer -> SetDeviceOutput(PRINTER_OUTPUT_FILE, OXTSTR("/tmp/test.pdf"));
 	EXPECT_EQ(m_printer -> DoEndPrint(begin()), PRINTER_RESULT_SUCCESS);
 	EXPECT_EQ(paper . lines, Lines({"document test to /tmp/test.pdf author=Nobody title=A\xCE\xB1", "finished"}));
 
 	// A value that is no text
 	paper . lines . clear();
-	ASSERT_TRUE(MCArrayStoreValue(*t_options, false, MCNAME("title"), kMCTrue));
+	ASSERT_TRUE(OXTArrayStoreValue(*t_options, false, OXTNAME("title"), kOXTTrue));
 	m_printer -> SetDeviceOptions(*t_options);
-	MCPrinterDevice *t_device = nullptr;
-	EXPECT_EQ(m_printer -> DoBeginPrint(MCSTR("test"), t_device), PRINTER_RESULT_ERROR);
+	OXTPrinterDevice *t_device = nullptr;
+	EXPECT_EQ(m_printer -> DoBeginPrint(OXTSTR("test"), t_device), PRINTER_RESULT_ERROR);
 	EXPECT_EQ(t_device, nullptr);
 	EXPECT_EQ(paper . lines, Lines());
 
@@ -1351,9 +1351,9 @@ TEST_F(printed_drawing, a_job_has_a_file_and_options)
 // Once a job is cancelled, nothing more of it goes to the printer
 TEST_F(printed_drawing, a_job_that_is_cancelled)
 {
-	Drawing t_line = [](MCContext& p_card) { p_card . drawline(1, 2, 3, 4); };
-	MCPrinterDevice *t_device = begin();
-	MCContext *t_context = nullptr;
+	Drawing t_line = [](OXTContext& p_card) { p_card . drawline(1, 2, 3, 4); };
+	OXTPrinterDevice *t_device = begin();
+	OXTContext *t_context = nullptr;
 	ASSERT_EQ(t_device -> Begin({0, 0, 40, 30}, {0, 0, 40, 30}, t_context), PRINTER_RESULT_SUCCESS);
 	t_line(*t_context);
 	EXPECT_EQ(t_device -> Cancel(), PRINTER_RESULT_CANCEL);
@@ -1364,7 +1364,7 @@ TEST_F(printed_drawing, a_job_that_is_cancelled)
 	EXPECT_EQ(print(t_device, t_line), PRINTER_RESULT_CANCEL);
 	EXPECT_EQ(t_device -> Show(), PRINTER_RESULT_CANCEL);
 	EXPECT_EQ(t_device -> Anchor("here", 5.5, 6), PRINTER_RESULT_CANCEL);
-	EXPECT_EQ(t_device -> Link("there", {1, 2, 3, 4}, kMCPrinterLinkAnchor), PRINTER_RESULT_CANCEL);
+	EXPECT_EQ(t_device -> Link("there", {1, 2, 3, 4}, kOXTPrinterLinkAnchor), PRINTER_RESULT_CANCEL);
 	EXPECT_EQ(t_device -> Bookmark("Chapter 1", 7, 8.5, 2, true), PRINTER_RESULT_CANCEL);
 	EXPECT_EQ(m_printer -> DoEndPrint(t_device), PRINTER_RESULT_CANCEL);
 	EXPECT_EQ(paper . lines, t_lines);
@@ -1375,16 +1375,16 @@ TEST_F(printed_drawing, a_printer_that_fails)
 {
 	paper . groups = true;
 	paper . clear_pictures = true;
-	MCGImageRef t_image = image_of(4, 3);
-	Drawing t_draw = [&t_image](MCContext& p_card)
+	OXTGImageRef t_image = image_of(4, 3);
+	Drawing t_draw = [&t_image](OXTContext& p_card)
 	{
-		p_card . fillrect(MCRectangleMake(1, 2, 3, 4), false);
+		p_card . fillrect(OXTRectangleMake(1, 2, 3, 4), false);
 		p_card . setopacity(51);
 		p_card . begin(true);
 		p_card . setopacity(255);
 		p_card . drawimage(descriptor_of(t_image), 0, 0, 4, 3, 0, 0);
 		p_card . end();
-		p_card . drawlink(MCSTR("there"), MCRectangleMake(1, 2, 3, 4));
+		p_card . drawlink(OXTSTR("there"), OXTRectangleMake(1, 2, 3, 4));
 		p_card . drawline(1, 2, 3, 4);
 	};
 	const char *k_calls[] = {"document", "page", "fill", "group", "picture", "grouped", "link", "stroke", "anchor", "bookmark", "shown", "finished"};
@@ -1396,10 +1396,10 @@ TEST_F(printed_drawing, a_printer_that_fails)
 		t_paper . groups = true;
 		t_paper . clear_pictures = true;
 		t_paper . fails_at = t_call;
-		MCCustomPrinter t_printer(MCSTR("paper"), &t_paper);
+		OXTCustomPrinter t_printer(OXTSTR("paper"), &t_paper);
 		t_printer . Initialize();
-		MCPrinterDevice *t_device = nullptr;
-		MCPrinterResult t_result = t_printer . DoBeginPrint(MCSTR("test"), t_device);
+		OXTPrinterDevice *t_device = nullptr;
+		OXTPrinterResult t_result = t_printer . DoBeginPrint(OXTSTR("test"), t_device);
 		if (t_call == k_calls[0])
 		{
 			EXPECT_EQ(t_result, PRINTER_RESULT_ERROR);
@@ -1412,7 +1412,7 @@ TEST_F(printed_drawing, a_printer_that_fails)
 
 		// (each step after the one that fails says so too)
 		bool t_failed = false;
-		auto t_step = [&](std::initializer_list<const char *> p_calls, MCPrinterResult p_result)
+		auto t_step = [&](std::initializer_list<const char *> p_calls, OXTPrinterResult p_result)
 		{
 			for(const char *t_one : p_calls)
 				t_failed = t_failed || strcmp(t_one, t_call) == 0;
@@ -1420,7 +1420,7 @@ TEST_F(printed_drawing, a_printer_that_fails)
 		};
 		t_step({"page", "fill", "group", "picture", "grouped", "link", "stroke"}, print(t_device, t_draw));
 		t_step({"anchor"}, t_device -> Anchor("here", 5.5, 6));
-		t_step({}, t_device -> Link("there", {1, 2, 3, 4}, kMCPrinterLinkAnchor));
+		t_step({}, t_device -> Link("there", {1, 2, 3, 4}, kOXTPrinterLinkAnchor));
 		t_step({"bookmark"}, t_device -> Bookmark("Chapter 1", 7, 8.5, 2, true));
 		t_step({"shown"}, t_device -> Show());
 		if (t_failed)
@@ -1431,7 +1431,7 @@ TEST_F(printed_drawing, a_printer_that_fails)
 		t_step({"finished"}, t_printer . DoEndPrint(t_device));
 		EXPECT_EQ(t_paper . lines . back() . substr(0, strlen(t_call)), t_call);
 	}
-	MCGImageRelease(t_image);
+	OXTGImageRelease(t_image);
 }
 
 #endif  // !MODE_SERVER

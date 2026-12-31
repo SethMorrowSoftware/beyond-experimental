@@ -27,52 +27,52 @@
 #include "foundation-auto.h"
 
 
-class MCEmscriptenRawClipboard;
-class MCEmscriptenRawClipboardItem;
+class OXTEmscriptenRawClipboard;
+class OXTEmscriptenRawClipboardItem;
 
 
 /* A representation of the item on a clipboard: its type and its data */
-class MCEmscriptenRawClipboardItemRep :
-  public MCRawClipboardItemRep
+class OXTEmscriptenRawClipboardItemRep :
+  public OXTRawClipboardItemRep
 {
 public:
 
-    // Inherited from MCRawClipboardItemRep
-    virtual MCStringRef CopyTypeString() const;
-    virtual MCDataRef CopyData() const;
+    // Inherited from OXTRawClipboardItemRep
+    virtual OXTStringRef CopyTypeString() const;
+    virtual OXTDataRef CopyData() const;
 
 private:
 
-    MCAutoStringRef m_type;
-    MCAutoDataRef m_bytes;
+    OXTAutoStringRef m_type;
+    OXTAutoDataRef m_bytes;
 
-    // Controlled by the parent MCEmscriptenRawClipboardItem
-    friend class MCEmscriptenRawClipboardItem;
-    MCEmscriptenRawClipboardItemRep(MCStringRef p_type, MCDataRef p_bytes);
-    ~MCEmscriptenRawClipboardItemRep();
+    // Controlled by the parent OXTEmscriptenRawClipboardItem
+    friend class OXTEmscriptenRawClipboardItem;
+    OXTEmscriptenRawClipboardItemRep(OXTStringRef p_type, OXTDataRef p_bytes);
+    ~OXTEmscriptenRawClipboardItemRep();
 };
 
 
-class MCEmscriptenRawClipboardItem :
-  public MCRawClipboardItem
+class OXTEmscriptenRawClipboardItem :
+  public OXTRawClipboardItem
 {
 public:
 
-    // Inherited from MCRawClipboardItem
+    // Inherited from OXTRawClipboardItem
     virtual uindex_t GetRepresentationCount() const;
-    virtual const MCEmscriptenRawClipboardItemRep* FetchRepresentationAtIndex(uindex_t p_index) const;
-    virtual bool AddRepresentation(MCStringRef p_type, MCDataRef p_bytes);
-    virtual bool AddRepresentation(MCStringRef p_type, render_callback_t, void* p_context);
+    virtual const OXTEmscriptenRawClipboardItemRep* FetchRepresentationAtIndex(uindex_t p_index) const;
+    virtual bool AddRepresentation(OXTStringRef p_type, OXTDataRef p_bytes);
+    virtual bool AddRepresentation(OXTStringRef p_type, render_callback_t, void* p_context);
 
 private:
 
-    MCEmscriptenRawClipboard* m_clipboard;
-    MCAutoArray<MCEmscriptenRawClipboardItemRep*> m_reps;
+    OXTEmscriptenRawClipboard* m_clipboard;
+    OXTAutoArray<OXTEmscriptenRawClipboardItemRep*> m_reps;
 
-    // Lifetime is managed by the parent MCEmscriptenRawClipboard
-    friend class MCEmscriptenRawClipboard;
-    MCEmscriptenRawClipboardItem(MCEmscriptenRawClipboard* p_clipboard);
-    ~MCEmscriptenRawClipboardItem();
+    // Lifetime is managed by the parent OXTEmscriptenRawClipboard
+    friend class OXTEmscriptenRawClipboard;
+    OXTEmscriptenRawClipboardItem(OXTEmscriptenRawClipboard* p_clipboard);
+    ~OXTEmscriptenRawClipboardItem();
 };
 
 
@@ -81,47 +81,47 @@ private:
  * clipboard (the clipboard of the copy, cut and paste commands and of
  * the clipboardData) gives what is copied to the browser's clipboard,
  * and gets what the user pastes from it (em-clipboard.js). */
-class MCEmscriptenRawClipboard :
-  public MCRawClipboard
+class OXTEmscriptenRawClipboard :
+  public OXTRawClipboard
 {
 public:
 
-    // Inherited from MCRawClipboard
+    // Inherited from OXTRawClipboard
     virtual uindex_t GetItemCount() const;
-    virtual const MCEmscriptenRawClipboardItem* GetItemAtIndex(uindex_t p_index) const;
-    virtual MCEmscriptenRawClipboardItem* GetItemAtIndex(uindex_t p_index);
+    virtual const OXTEmscriptenRawClipboardItem* GetItemAtIndex(uindex_t p_index) const;
+    virtual OXTEmscriptenRawClipboardItem* GetItemAtIndex(uindex_t p_index);
     virtual void Clear();
     virtual bool IsOwned() const;
     virtual bool IsExternalData() const;
-    virtual MCEmscriptenRawClipboardItem* CreateNewItem();
-    virtual bool AddItem(MCRawClipboardItem* p_item);
+    virtual OXTEmscriptenRawClipboardItem* CreateNewItem();
+    virtual bool AddItem(OXTRawClipboardItem* p_item);
     virtual bool PushUpdates();
     virtual bool PullUpdates();
     virtual bool FlushData();
     virtual uindex_t GetMaximumItemCount() const;
-    virtual MCStringRef GetKnownTypeString(MCRawClipboardKnownType p_type) const;
-    virtual MCDataRef EncodeFileListForTransfer(MCStringRef p_file_list) const;
-    virtual MCStringRef DecodeTransferredFileList(MCDataRef p_data) const;
-	virtual MCDataRef EncodeHTMLFragmentForTransfer(MCDataRef p_html) const;
-	virtual MCDataRef DecodeTransferredHTML(MCDataRef p_html) const;
+    virtual OXTStringRef GetKnownTypeString(OXTRawClipboardKnownType p_type) const;
+    virtual OXTDataRef EncodeFileListForTransfer(OXTStringRef p_file_list) const;
+    virtual OXTStringRef DecodeTransferredFileList(OXTDataRef p_data) const;
+	virtual OXTDataRef EncodeHTMLFragmentForTransfer(OXTDataRef p_html) const;
+	virtual OXTDataRef DecodeTransferredHTML(OXTDataRef p_html) const;
 
     // Marks the data as changed
     void SetDirty();
 
     // Replaces the data with what the user pasted into the page
     void BeginExternalData();
-    bool AddExternalData(MCRawClipboardKnownType p_type, MCDataRef p_bytes);
+    bool AddExternalData(OXTRawClipboardKnownType p_type, OXTDataRef p_bytes);
 
     // p_system: the system clipboard, which the browser's clipboard
     // follows
-    MCEmscriptenRawClipboard(bool p_system);
+    OXTEmscriptenRawClipboard(bool p_system);
 
 private:
 
-    ~MCEmscriptenRawClipboard();
+    ~OXTEmscriptenRawClipboard();
 
     // The clipboard's one item
-    MCEmscriptenRawClipboardItem* m_item;
+    OXTEmscriptenRawClipboardItem* m_item;
 
     bool m_system;
     bool m_dirty;

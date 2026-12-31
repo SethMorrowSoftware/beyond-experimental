@@ -36,9 +36,9 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-MCWidgetInfo Control(Widget_Type p_type, uint4 p_state = 0, uint4 p_attributes = 0, Widget_Part p_part = WTHEME_PART_UNDEFINED)
+OXTWidgetInfo Control(Widget_Type p_type, uint4 p_state = 0, uint4 p_attributes = 0, Widget_Part p_part = WTHEME_PART_UNDEFINED)
 {
-	MCWidgetInfo t_info;
+	OXTWidgetInfo t_info;
 	memset(&t_info, 0, sizeof(t_info));
 	t_info . type = p_type;
 	t_info . state = p_state;
@@ -48,10 +48,10 @@ MCWidgetInfo Control(Widget_Type p_type, uint4 p_state = 0, uint4 p_attributes =
 }
 
 // The type and the flags, where the state is not of interest
-std::string TypeAndFlags(const MCWidgetInfo& p_info)
+std::string TypeAndFlags(const OXTWidgetInfo& p_info)
 {
-	MCThemeGtkWidget t_widget;
-	t_widget = MCThemeGtkGetWidget(p_info);
+	OXTThemeGtkWidget t_widget;
+	t_widget = OXTThemeGtkGetWidget(p_info);
 	return std::to_string(int(t_widget . type)) + ":" + std::to_string(t_widget . flags);
 }
 
@@ -64,19 +64,19 @@ std::string TypeAndFlags(GtkThemeWidgetType p_type, gint p_flags = 0)
 
 TEST(theme_widgets, the_state_of_a_button)
 {
-	MCThemeGtkWidget t_widget;
-	t_widget = MCThemeGtkGetWidget(Control(WTHEME_TYPE_PUSHBUTTON));
+	OXTThemeGtkWidget t_widget;
+	t_widget = OXTThemeGtkGetWidget(Control(WTHEME_TYPE_PUSHBUTTON));
 	EXPECT_EQ(MOZ_GTK_BUTTON, t_widget . type);
 	EXPECT_EQ(0, t_widget . flags);
 	EXPECT_FALSE(t_widget . state . active || t_widget . state . focused || t_widget . state . inHover ||
 				 t_widget . state . disabled || t_widget . state . isDefault || t_widget . state . canDefault);
 
-	EXPECT_EQ(1, MCThemeGtkGetWidget(Control(WTHEME_TYPE_PUSHBUTTON, WTHEME_STATE_PRESSED)) . state . active);
-	EXPECT_EQ(1, MCThemeGtkGetWidget(Control(WTHEME_TYPE_PUSHBUTTON, WTHEME_STATE_HASFOCUS)) . state . focused);
-	EXPECT_EQ(1, MCThemeGtkGetWidget(Control(WTHEME_TYPE_PUSHBUTTON, WTHEME_STATE_HOVER)) . state . inHover);
-	EXPECT_EQ(1, MCThemeGtkGetWidget(Control(WTHEME_TYPE_PUSHBUTTON, WTHEME_STATE_DISABLED)) . state . disabled);
+	EXPECT_EQ(1, OXTThemeGtkGetWidget(Control(WTHEME_TYPE_PUSHBUTTON, WTHEME_STATE_PRESSED)) . state . active);
+	EXPECT_EQ(1, OXTThemeGtkGetWidget(Control(WTHEME_TYPE_PUSHBUTTON, WTHEME_STATE_HASFOCUS)) . state . focused);
+	EXPECT_EQ(1, OXTThemeGtkGetWidget(Control(WTHEME_TYPE_PUSHBUTTON, WTHEME_STATE_HOVER)) . state . inHover);
+	EXPECT_EQ(1, OXTThemeGtkGetWidget(Control(WTHEME_TYPE_PUSHBUTTON, WTHEME_STATE_DISABLED)) . state . disabled);
 
-	t_widget = MCThemeGtkGetWidget(Control(WTHEME_TYPE_PUSHBUTTON, WTHEME_STATE_HASDEFAULT | WTHEME_STATE_PRESSED | WTHEME_STATE_HOVER));
+	t_widget = OXTThemeGtkGetWidget(Control(WTHEME_TYPE_PUSHBUTTON, WTHEME_STATE_HASDEFAULT | WTHEME_STATE_PRESSED | WTHEME_STATE_HOVER));
 	EXPECT_EQ(1, t_widget . state . isDefault);
 	EXPECT_EQ(1, t_widget . state . canDefault);
 	EXPECT_EQ(1, t_widget . state . active);
@@ -103,23 +103,23 @@ TEST(theme_widgets, tabs)
 	EXPECT_EQ(TypeAndFlags(MOZ_GTK_TAB, MOZ_GTK_TAB_POS_RIGHT), TypeAndFlags(Control(WTHEME_TYPE_TAB, 0, WTHEME_ATT_TABPOSRIGHT)));
 
 	// The chosen one does not look pressed. Another does
-	MCThemeGtkWidget t_widget;
-	t_widget = MCThemeGtkGetWidget(Control(WTHEME_TYPE_TAB, WTHEME_STATE_HILITED | WTHEME_STATE_PRESSED));
+	OXTThemeGtkWidget t_widget;
+	t_widget = OXTThemeGtkGetWidget(Control(WTHEME_TYPE_TAB, WTHEME_STATE_HILITED | WTHEME_STATE_PRESSED));
 	EXPECT_EQ(MOZ_GTK_TAB_POS_TOP | MOZ_GTK_TAB_SELECTED, t_widget . flags);
 	EXPECT_EQ(0, t_widget . state . active);
-	EXPECT_EQ(1, MCThemeGtkGetWidget(Control(WTHEME_TYPE_TAB, WTHEME_STATE_PRESSED)) . state . active);
+	EXPECT_EQ(1, OXTThemeGtkGetWidget(Control(WTHEME_TYPE_TAB, WTHEME_STATE_PRESSED)) . state . active);
 }
 
 TEST(theme_widgets, the_gap_of_a_pane)
 {
-	MCWidgetTabPaneInfo t_gap = { 40, 60 };
-	MCWidgetInfo t_info = Control(WTHEME_TYPE_TABPANE);
+	OXTWidgetTabPaneInfo t_gap = { 40, 60 };
+	OXTWidgetInfo t_info = Control(WTHEME_TYPE_TABPANE);
 	t_info . datatype = WTHEME_DATA_TABPANE;
 	t_info . data = &t_gap;
 
 	// (The tab's own edges are left out as well)
-	MCThemeGtkWidget t_widget;
-	t_widget = MCThemeGtkGetWidget(t_info);
+	OXTThemeGtkWidget t_widget;
+	t_widget = OXTThemeGtkGetWidget(t_info);
 	EXPECT_EQ(MOZ_GTK_TABPANELS, t_widget . type);
 	EXPECT_EQ(39, t_widget . state . curpos);
 	EXPECT_EQ(62, t_widget . state . maxpos);
@@ -143,17 +143,17 @@ TEST(theme_widgets, thumbs)
 {
 	EXPECT_EQ(TypeAndFlags(MOZ_GTK_SCROLLBAR_THUMB_VERTICAL), TypeAndFlags(Control(WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL)));
 
-	MCWidgetScrollBarInfo t_values;
+	OXTWidgetScrollBarInfo t_values;
 	memset(&t_values, 0, sizeof(t_values));
 	t_values . startvalue = 10;
 	t_values . endvalue = 110;
 	t_values . thumbsize = 20;
-	MCWidgetInfo t_info;
+	OXTWidgetInfo t_info;
 	t_info = Control(WTHEME_TYPE_SCROLLBAR_THUMB_HORIZONTAL, WTHEME_STATE_DISABLED);
 	t_info . datatype = WTHEME_DATA_SCROLLBAR;
 	t_info . data = &t_values;
 	EXPECT_EQ(TypeAndFlags(MOZ_GTK_SCROLLBAR_THUMB_HORIZONTAL, 1), TypeAndFlags(t_info));
-	EXPECT_EQ(1, MCThemeGtkGetWidget(t_info) . state . disabled);
+	EXPECT_EQ(1, OXTThemeGtkGetWidget(t_info) . state . disabled);
 	t_info . type = WTHEME_TYPE_SCROLLBAR_THUMB_VERTICAL;
 	EXPECT_EQ(TypeAndFlags(MOZ_GTK_SCROLLBAR_THUMB_VERTICAL, 1), TypeAndFlags(t_info));
 
@@ -184,14 +184,14 @@ TEST(theme_widgets, what_the_theme_does_not_draw)
 
 TEST(theme_appearance, names_of_dark_themes)
 {
-	EXPECT_TRUE(MCLinuxThemeNameSaysDark("Adwaita-dark"));
-	EXPECT_TRUE(MCLinuxThemeNameSaysDark("Yaru-blue-Dark"));
-	EXPECT_TRUE(MCLinuxThemeNameSaysDark("DarkCold"));
-	EXPECT_TRUE(MCLinuxThemeNameSaysDark("Arc-Darker"));
-	EXPECT_FALSE(MCLinuxThemeNameSaysDark("Adwaita"));
-	EXPECT_FALSE(MCLinuxThemeNameSaysDark("Dar"));
-	EXPECT_FALSE(MCLinuxThemeNameSaysDark(""));
-	EXPECT_FALSE(MCLinuxThemeNameSaysDark(NULL));
+	EXPECT_TRUE(OXTLinuxThemeNameSaysDark("Adwaita-dark"));
+	EXPECT_TRUE(OXTLinuxThemeNameSaysDark("Yaru-blue-Dark"));
+	EXPECT_TRUE(OXTLinuxThemeNameSaysDark("DarkCold"));
+	EXPECT_TRUE(OXTLinuxThemeNameSaysDark("Arc-Darker"));
+	EXPECT_FALSE(OXTLinuxThemeNameSaysDark("Adwaita"));
+	EXPECT_FALSE(OXTLinuxThemeNameSaysDark("Dar"));
+	EXPECT_FALSE(OXTLinuxThemeNameSaysDark(""));
+	EXPECT_FALSE(OXTLinuxThemeNameSaysDark(NULL));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -214,11 +214,11 @@ struct TakeAway
 	}
 };
 
-typedef MCThemePictures<std::string, TakeAway> Pictures;
+typedef OXTThemePictures<std::string, TakeAway> Pictures;
 
-MCThemePictureKey Key(int32_t p_width = 100, int32_t p_height = 20)
+OXTThemePictureKey Key(int32_t p_width = 100, int32_t p_height = 20)
 {
-	MCThemePictureKey t_key;
+	OXTThemePictureKey t_key;
 	memset(&t_key, 0, sizeof(t_key));
 	t_key . widget . type = MOZ_GTK_TABPANELS;
 	t_key . width = p_width;
@@ -226,13 +226,13 @@ MCThemePictureKey Key(int32_t p_width = 100, int32_t p_height = 20)
 	return t_key;
 }
 
-void Keep(Pictures& x_pictures, const MCThemePictureKey& p_key, const char *p_name)
+void Keep(Pictures& x_pictures, const OXTThemePictureKey& p_key, const char *p_name)
 {
 	Pictures::PictureRef t_picture(new std::string(p_name));
 	x_pictures . Keep(p_key, t_picture);
 }
 
-std::string Find(Pictures& x_pictures, const MCThemePictureKey& p_key)
+std::string Find(Pictures& x_pictures, const OXTThemePictureKey& p_key)
 {
 	std::string *t_picture;
 	t_picture = x_pictures . Find(p_key);
@@ -259,7 +259,7 @@ TEST(theme_pictures, another_one)
 	Pictures t_pictures;
 	Keep(t_pictures, Key(), "a");
 
-	MCThemePictureKey t_keys[12];
+	OXTThemePictureKey t_keys[12];
 	for (auto& t_key : t_keys)
 		t_key = Key();
 	t_keys[0] . widget . type = MOZ_GTK_BUTTON;

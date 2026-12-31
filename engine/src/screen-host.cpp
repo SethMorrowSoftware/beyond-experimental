@@ -35,53 +35,53 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // The rest of the engine, as a screen knows it (screen-host.h)
 
-class MCNullPrinter: public MCPrinter
+class OXTNullPrinter: public OXTPrinter
 {
 protected:
 	void DoInitialize(void) {}
 	void DoFinalize(void) {}
 
-	bool DoReset(MCStringRef p_name) {return false;}
-	bool DoResetSettings(MCDataRef p_settings) {return false;}
+	bool DoReset(OXTStringRef p_name) {return false;}
+	bool DoResetSettings(OXTDataRef p_settings) {return false;}
 
-	bool DoFetchName(MCStringRef& r_name) {return MCStringCopy(kMCEmptyString, r_name);}
+	bool DoFetchName(OXTStringRef& r_name) {return OXTStringCopy(kOXTEmptyString, r_name);}
 	void DoFetchSettings(void*& r_buffer, uint4& r_length) {r_buffer = NULL; r_length = 0;}
 
 	void DoResync(void) {}
 
-	MCPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner) {return PRINTER_DIALOG_RESULT_ERROR;}
-	MCPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner) {return PRINTER_DIALOG_RESULT_ERROR;}
+	OXTPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner) {return PRINTER_DIALOG_RESULT_ERROR;}
+	OXTPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner) {return PRINTER_DIALOG_RESULT_ERROR;}
 
-	MCPrinterResult DoBeginPrint(MCStringRef p_document, MCPrinterDevice*& r_device) {return PRINTER_RESULT_ERROR;}
-	MCPrinterResult DoEndPrint(MCPrinterDevice* p_device) {return PRINTER_RESULT_ERROR;}
+	OXTPrinterResult DoBeginPrint(OXTStringRef p_document, OXTPrinterDevice*& r_device) {return PRINTER_RESULT_ERROR;}
+	OXTPrinterResult DoEndPrint(OXTPrinterDevice* p_device) {return PRINTER_RESULT_ERROR;}
 };
 
 namespace
 {
 
-class EngineScreenHost : public MCScreenHost
+class EngineScreenHost : public OXTScreenHost
 {
 public:
 	bool DispatchEvent(void) override
 	{
-		return MCEventQueueDispatch();
+		return OXTEventQueueDispatch();
 	}
 
 	void QueueEvents(void) override
 	{
-		MCModeQueueEvents();
+		OXTModeQueueEvents();
 	}
 
-	MCPrinter *CreateNullPrinter(void) override
+	OXTPrinter *CreateNullPrinter(void) override
 	{
-		return new MCNullPrinter;
+		return new OXTNullPrinter;
 	}
 };
 
 }
 
-void MCEngineConnectScreen(void)
+void OXTEngineConnectScreen(void)
 {
 	static EngineScreenHost s_screen_host;
-	MCScreenSetHost(&s_screen_host);
+	OXTScreenSetHost(&s_screen_host);
 }

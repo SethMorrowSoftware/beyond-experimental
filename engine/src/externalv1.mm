@@ -49,25 +49,25 @@
 
 extern "C"
 {
-    MCExternalError MCValueFromObjValue(id, MCValueRef&);
-    MCExternalError MCArrayToObjcArray(MCArrayRef, NSArray*&);
-    MCExternalError MCArrayFromObjcDictionary(NSDictionary*, MCArrayRef&);
-    MCExternalError MCArrayFromObjcArray(NSArray*, MCArrayRef&);
-    MCExternalError MCValueToObjcValue(MCValueRef, id&);
+    OXTExternalError OXTValueFromObjValue(id, OXTValueRef&);
+    OXTExternalError OXTArrayToObjcArray(OXTArrayRef, NSArray*&);
+    OXTExternalError OXTArrayFromObjcDictionary(NSDictionary*, OXTArrayRef&);
+    OXTExternalError OXTArrayFromObjcArray(NSArray*, OXTArrayRef&);
+    OXTExternalError OXTValueToObjcValue(OXTValueRef, id&);
 }
 
-extern "C" MCExternalError MCValueFromObjcValue(id src, MCValueRef &var)
+extern "C" OXTExternalError OXTValueFromObjcValue(id src, OXTValueRef &var)
 {
     if (src == nil || [src isKindOfClass: [NSNull class]])
     {
-        var = MCValueRetain(kMCEmptyString);
+        var = OXTValueRetain(kOXTEmptyString);
     }
     else if ((CFBooleanRef)src == kCFBooleanTrue || (CFBooleanRef)src == kCFBooleanFalse)
     {
         if ((CFBooleanRef)src == kCFBooleanTrue)
-            var = MCValueRetain(kMCTrue);
+            var = OXTValueRetain(kOXTTrue);
         else
-            var = MCValueRetain(kMCFalse);
+            var = OXTValueRetain(kOXTFalse);
     }
     else if ([src isKindOfClass: [NSNumber class]])
     {
@@ -78,98 +78,98 @@ extern "C" MCExternalError MCValueFromObjcValue(id src, MCValueRef &var)
         {
             real64_t t_double;
             if (!CFNumberGetValue(t_number, kCFNumberFloat64Type, &t_double))
-                return kMCExternalErrorNotANumber;
-            else if (!MCNumberCreateWithReal(t_double, (MCNumberRef&)var))
-                return kMCExternalErrorNotANumber;
+                return kOXTExternalErrorNotANumber;
+            else if (!OXTNumberCreateWithReal(t_double, (OXTNumberRef&)var))
+                return kOXTExternalErrorNotANumber;
         }
         else
         {
             int32_t t_integer;
             if (!CFNumberGetValue(t_number, kCFNumberIntType, &t_integer))
-                return kMCExternalErrorNotANumber;
-            else if (!MCNumberCreateWithInteger(t_integer, (MCNumberRef&)var))
-                return kMCExternalErrorNotAnInteger;
+                return kOXTExternalErrorNotANumber;
+            else if (!OXTNumberCreateWithInteger(t_integer, (OXTNumberRef&)var))
+                return kOXTExternalErrorNotAnInteger;
         }
     }
     else if ([src isKindOfClass: [NSString class]])
     {
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         
-        if (!MCStringCreateWithCFStringRef((CFStringRef)src, &t_string))
-            return kMCExternalErrorNotAString;
+        if (!OXTStringCreateWithCFStringRef((CFStringRef)src, &t_string))
+            return kOXTExternalErrorNotAString;
         
-        var = MCValueRetain(*t_string);
+        var = OXTValueRetain(*t_string);
     }
     else if ([src isKindOfClass: [NSData class]])
     {
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         CFDataRef t_data;
         t_data = (CFDataRef)src;
         
-        if (!MCStringCreateWithBytes(CFDataGetBytePtr(t_data), CFDataGetLength(t_data), kMCStringEncodingNative, false, &t_string))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringCreateWithBytes(CFDataGetBytePtr(t_data), CFDataGetLength(t_data), kOXTStringEncodingNative, false, &t_string))
+            return kOXTExternalErrorOutOfMemory;
         
-        var = MCValueRetain(*t_string);
+        var = OXTValueRetain(*t_string);
     }
     else if ([src isKindOfClass: [NSArray class]])
-        return MCArrayFromObjcArray((NSArray*)src, (MCArrayRef&)var);
+        return OXTArrayFromObjcArray((NSArray*)src, (OXTArrayRef&)var);
     
     else if ([src isKindOfClass: [NSDictionary class]])
-        return MCArrayFromObjcDictionary((NSDictionary*)src, (MCArrayRef&)var);
+        return OXTArrayFromObjcDictionary((NSDictionary*)src, (OXTArrayRef&)var);
     else
     {
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         NSString *t_as_string;
         t_as_string = [src description];
-        if (!MCStringCreateWithCFStringRef((CFStringRef)t_as_string, &t_string))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringCreateWithCFStringRef((CFStringRef)t_as_string, &t_string))
+            return kOXTExternalErrorOutOfMemory;
         
-        var = MCValueRetain(*t_string);
+        var = OXTValueRetain(*t_string);
     }
     
-    return kMCExternalErrorNone;
+    return kOXTExternalErrorNone;
 }
 
 // Convert a LiveCode array into an NSArray. The returned NSArray is alloc'd.
-extern "C" MCExternalError MCArrayToObjcArray(MCArrayRef src, NSArray*& r_dst)
+extern "C" OXTExternalError OXTArrayToObjcArray(OXTArrayRef src, NSArray*& r_dst)
 {
-    MCExternalError t_error;
-    t_error = kMCExternalErrorNone;
+    OXTExternalError t_error;
+    t_error = kOXTExternalErrorNone;
     
-    if (t_error == kMCExternalErrorNone)
+    if (t_error == kOXTExternalErrorNone)
     {
         bool t_is_sequence;
-        t_is_sequence = MCArrayIsSequence(src);
-        if (t_error == kMCExternalErrorNone && !t_is_sequence)
-            t_error = kMCExternalErrorNotASequence;
+        t_is_sequence = OXTArrayIsSequence(src);
+        if (t_error == kOXTExternalErrorNone && !t_is_sequence)
+            t_error = kOXTExternalErrorNotASequence;
     }
     
     uint32_t t_count;
     t_count = 0;
-    if (t_error == kMCExternalErrorNone)
-        t_count = MCArrayGetCount(src);
+    if (t_error == kOXTExternalErrorNone)
+        t_count = OXTArrayGetCount(src);
     
     id *t_objects;
     t_objects = nil;
-    if (t_error == kMCExternalErrorNone)
+    if (t_error == kOXTExternalErrorNone)
     {
         t_objects = (id *)calloc(sizeof(id), t_count);
         if (t_objects == nil)
-            t_error = kMCExternalErrorOutOfMemory;
+            t_error = kOXTExternalErrorOutOfMemory;
     }
     
     uintptr_t t_iterator;
     t_iterator = 0;
-    for(uintptr_t i = 0; i < t_count && t_error == kMCExternalErrorNone; ++i)
+    for(uintptr_t i = 0; i < t_count && t_error == kOXTExternalErrorNone; ++i)
     {
         // Fetch the key and value.
-        MCNameRef t_key;
-        MCValueRef t_value;
+        OXTNameRef t_key;
+        OXTValueRef t_value;
         
-        if (t_error == kMCExternalErrorNone)
+        if (t_error == kOXTExternalErrorNone)
         {
-            if (!MCArrayIterate(src, t_iterator, t_key, t_value))
-                t_error = kMCExternalErrorNotAnArray;
+            if (!OXTArrayIterate(src, t_iterator, t_key, t_value))
+                t_error = kOXTExternalErrorNotAnArray;
         }
         
         // Now convert the value - remembering that LC sequences are 1 based, and
@@ -177,24 +177,24 @@ extern "C" MCExternalError MCArrayToObjcArray(MCArrayRef src, NSArray*& r_dst)
         // its guaranteed to be of the correct form as we checked the array was a
         // sequence.
         int4 t_index;
-        if (t_error == kMCExternalErrorNone
-            && !MCU_strtol(MCNameGetString(t_key), t_index))
-            t_error= kMCExternalErrorNotASequence;
+        if (t_error == kOXTExternalErrorNone
+            && !OXTU_strtol(OXTNameGetString(t_key), t_index))
+            t_error= kOXTExternalErrorNotASequence;
         
-        if (t_error == kMCExternalErrorNone)
-            t_error = MCValueToObjcValue(t_value, t_objects[t_index - 1]);
+        if (t_error == kOXTExternalErrorNone)
+            t_error = OXTValueToObjcValue(t_value, t_objects[t_index - 1]);
     }
     
     // If we succeeded, then try to build an NSArray.
     NSArray *t_array;
-    if (t_error == kMCExternalErrorNone)
+    if (t_error == kOXTExternalErrorNone)
     {
         t_array = [[NSArray alloc] initWithObjects: t_objects count: t_count];
         if (t_array == nil)
-            t_error = kMCExternalErrorOutOfMemory;
+            t_error = kOXTExternalErrorOutOfMemory;
     }
     
-    if (t_error == kMCExternalErrorNone)
+    if (t_error == kOXTExternalErrorNone)
         r_dst = t_array;
     
     // We free the objects array since its copied by NSArray.
@@ -205,93 +205,93 @@ extern "C" MCExternalError MCArrayToObjcArray(MCArrayRef src, NSArray*& r_dst)
     return t_error;
 }
 
-extern "C" MCExternalError MCArrayFromObjcArray(NSArray *src, MCArrayRef &r_array)
+extern "C" OXTExternalError OXTArrayFromObjcArray(NSArray *src, OXTArrayRef &r_array)
 {
-    MCExternalError t_error;
-    t_error = kMCExternalErrorNone;
+    OXTExternalError t_error;
+    t_error = kOXTExternalErrorNone;
     
-    MCAutoArrayRef t_array;
+    OXTAutoArrayRef t_array;
     
-    if (!MCArrayCreateMutable(&t_array))
-        return kMCExternalErrorOutOfMemory;
+    if (!OXTArrayCreateMutable(&t_array))
+        return kOXTExternalErrorOutOfMemory;
     
-    for(unsigned int t_index = 0; t_index < [src count] && t_error == kMCExternalErrorNone; t_index++)
+    for(unsigned int t_index = 0; t_index < [src count] && t_error == kOXTExternalErrorNone; t_index++)
     {
         // SN-2014-11-24: [[ Bug 14057 ]] Function rewritten as ExternalVariable are not anymore the values
         //  stored in the arrays.
-        MCAutoValueRef t_value;
-        if (t_error == kMCExternalErrorNone)
-            t_error = MCValueFromObjcValue([src objectAtIndex: t_index], &t_value);
+        OXTAutoValueRef t_value;
+        if (t_error == kOXTExternalErrorNone)
+            t_error = OXTValueFromObjcValue([src objectAtIndex: t_index], &t_value);
         
-        if (t_error == kMCExternalErrorNone)
+        if (t_error == kOXTExternalErrorNone)
         {
-            if (!MCArrayStoreValueAtIndex(*t_array, t_index + 1, *t_value))
-                t_error = kMCExternalErrorOutOfMemory;
+            if (!OXTArrayStoreValueAtIndex(*t_array, t_index + 1, *t_value))
+                t_error = kOXTExternalErrorOutOfMemory;
         }
     }
     
-    if (t_error == kMCExternalErrorNone)
+    if (t_error == kOXTExternalErrorNone)
     {
-        if (!MCArrayCopy(*t_array, r_array))
-            t_error = kMCExternalErrorOutOfMemory;
+        if (!OXTArrayCopy(*t_array, r_array))
+            t_error = kOXTExternalErrorOutOfMemory;
     }
     
     return t_error;
 }
 
-extern "C" MCExternalError MCArrayToObjcDictionary(MCArrayRef p_input, NSDictionary*& r_dst)
+extern "C" OXTExternalError OXTArrayToObjcDictionary(OXTArrayRef p_input, NSDictionary*& r_dst)
 {
-    MCExternalError t_error;
-    t_error = kMCExternalErrorNone;
+    OXTExternalError t_error;
+    t_error = kOXTExternalErrorNone;
     
     uint32_t t_count;
     t_count = 0;
-    if (t_error == kMCExternalErrorNone)
-        t_count = MCArrayGetCount(p_input);
+    if (t_error == kOXTExternalErrorNone)
+        t_count = OXTArrayGetCount(p_input);
     
     id *t_keys, *t_values;
     t_keys = t_values = nil;
-    if (t_error == kMCExternalErrorNone)
+    if (t_error == kOXTExternalErrorNone)
     {
         t_keys = (id *)calloc(sizeof(id), t_count);
         t_values = (id *)calloc(sizeof(id), t_count);
         if (t_keys == nil || t_values == nil)
-            t_error = kMCExternalErrorOutOfMemory;
+            t_error = kOXTExternalErrorOutOfMemory;
     }
     
     uintptr_t t_iterator;
     t_iterator = 0;
-    for(uint32_t i = 0; i < t_count && t_error == kMCExternalErrorNone; ++i)
+    for(uint32_t i = 0; i < t_count && t_error == kOXTExternalErrorNone; ++i)
     {
         // Fetch the key and value.
-        MCNameRef t_key;
-        MCValueRef t_value;
-        if (t_error == kMCExternalErrorNone)
-            if (!MCArrayIterate(p_input, t_iterator, t_key, t_value))
-                t_error = kMCExternalErrorNotAnArray;
+        OXTNameRef t_key;
+        OXTValueRef t_value;
+        if (t_error == kOXTExternalErrorNone)
+            if (!OXTArrayIterate(p_input, t_iterator, t_key, t_value))
+                t_error = kOXTExternalErrorNotAnArray;
         
         // Convert the key.
-        if (t_error == kMCExternalErrorNone)
+        if (t_error == kOXTExternalErrorNone)
         {
-            if (!MCStringConvertToCFStringRef(MCNameGetString(t_key), (CFStringRef&)t_keys[i]))
-                t_error = kMCExternalErrorOutOfMemory;
+            if (!OXTStringConvertToCFStringRef(OXTNameGetString(t_key), (CFStringRef&)t_keys[i]))
+                t_error = kOXTExternalErrorOutOfMemory;
         }
         
         // Now convert the value.
-        if (t_error == kMCExternalErrorNone)
-            t_error = MCValueToObjcValue(t_value, t_values[i]);
+        if (t_error == kOXTExternalErrorNone)
+            t_error = OXTValueToObjcValue(t_value, t_values[i]);
     }
     
     // If we succeeded then build the dictionary.
     NSDictionary *t_dictionary;
-    if (t_error == kMCExternalErrorNone)
+    if (t_error == kOXTExternalErrorNone)
     {
         t_dictionary = [[NSDictionary alloc] initWithObjects: t_values forKeys: t_keys count: t_count];
         if (t_dictionary == nil)
-            t_error = kMCExternalErrorOutOfMemory;
+            t_error = kOXTExternalErrorOutOfMemory;
     }
     
-    if (t_error == kMCExternalErrorNone)
+    if (t_error == kOXTExternalErrorNone)
         r_dst = t_dictionary;
     
     // Only release the created
@@ -306,14 +306,14 @@ extern "C" MCExternalError MCArrayToObjcDictionary(MCArrayRef p_input, NSDiction
     return t_error;
 }
 
-extern "C" MCExternalError MCArrayFromObjcDictionary(NSDictionary *p_src, MCArrayRef &r_array)
+extern "C" OXTExternalError OXTArrayFromObjcDictionary(NSDictionary *p_src, OXTArrayRef &r_array)
 {
-    MCExternalError t_error;
-    t_error = kMCExternalErrorNone;
+    OXTExternalError t_error;
+    t_error = kOXTExternalErrorNone;
     
-    MCAutoArrayRef t_array;
-    if (!MCArrayCreateMutable(&t_array))
-        return kMCExternalErrorOutOfMemory;
+    OXTAutoArrayRef t_array;
+    if (!OXTArrayCreateMutable(&t_array))
+        return kOXTExternalErrorOutOfMemory;
     
     NSAutoreleasePool *t_pool;
     t_pool = [[NSAutoreleasePool alloc] init];
@@ -330,37 +330,37 @@ extern "C" MCExternalError MCArrayFromObjcDictionary(NSDictionary *p_src, MCArra
         for(id t_key in p_src)
         {
 #endif
-            if (t_error == kMCExternalErrorNone && ![t_key isKindOfClass: [NSString class]])
-                t_error = kMCExternalErrorCannotEncodeMap;
+            if (t_error == kOXTExternalErrorNone && ![t_key isKindOfClass: [NSString class]])
+                t_error = kOXTExternalErrorCannotEncodeMap;
             
             // SN-2014-11-24: [[ Bug 14057 ]] Function rewritten as ExternalVariable are not anymore the values
             //  stored in the arrays.
-            MCAutoStringRef t_key_stringref;
-            MCNewAutoNameRef t_key_nameref;
+            OXTAutoStringRef t_key_stringref;
+            OXTNewAutoNameRef t_key_nameref;
             
-            if (t_error == kMCExternalErrorNone)
+            if (t_error == kOXTExternalErrorNone)
             {
-                if (!MCStringCreateWithCFStringRef((CFStringRef)t_key, &t_key_stringref) ||
-                    !MCNameCreate(*t_key_stringref, &t_key_nameref))
-                    t_error = kMCExternalErrorOutOfMemory;
+                if (!OXTStringCreateWithCFStringRef((CFStringRef)t_key, &t_key_stringref) ||
+                    !OXTNameCreate(*t_key_stringref, &t_key_nameref))
+                    t_error = kOXTExternalErrorOutOfMemory;
             }
             
-            MCAutoValueRef t_value;
+            OXTAutoValueRef t_value;
             
-            if (t_error == kMCExternalErrorNone)
-                t_error = MCValueFromObjcValue([p_src objectForKey: t_key], &t_value);
+            if (t_error == kOXTExternalErrorNone)
+                t_error = OXTValueFromObjcValue([p_src objectForKey: t_key], &t_value);
             
-            if (t_error == kMCExternalErrorNone)
+            if (t_error == kOXTExternalErrorNone)
             {
-                if (!MCArrayStoreValue(*t_array, false, *t_key_nameref, *t_value))
-                    t_error = kMCExternalErrorOutOfMemory;
+                if (!OXTArrayStoreValue(*t_array, false, *t_key_nameref, *t_value))
+                    t_error = kOXTExternalErrorOutOfMemory;
             }
         }
         [t_pool release];
         
-        if (t_error == kMCExternalErrorNone
-            && !MCArrayCopy(*t_array, r_array))
-            t_error = kMCExternalErrorOutOfMemory;
+        if (t_error == kOXTExternalErrorNone
+            && !OXTArrayCopy(*t_array, r_array))
+            t_error = kOXTExternalErrorOutOfMemory;
         
         return t_error;
     }
@@ -368,33 +368,33 @@ extern "C" MCExternalError MCArrayFromObjcDictionary(NSDictionary *p_src, MCArra
 // Convert a LiveCode value into an element of an Objc Array/Dictionary. This
 // converts all non-array values to strings, arrays which are sequences to
 // NSArray, and arrays which are maps to NSDictionary.
-extern "C" MCExternalError MCValueToObjcValue(MCValueRef p_input, id& r_dst)
+extern "C" OXTExternalError OXTValueToObjcValue(OXTValueRef p_input, id& r_dst)
 {
-    MCExternalError t_error;
-    t_error = kMCExternalErrorNone;
+    OXTExternalError t_error;
+    t_error = kOXTExternalErrorNone;
     
-    if (MCValueIsEmpty(p_input))
+    if (OXTValueIsEmpty(p_input))
     {
         r_dst = @"";
     }
-    else if (MCValueGetTypeCode(p_input) != kMCValueTypeCodeArray)
+    else if (OXTValueGetTypeCode(p_input) != kOXTValueTypeCodeArray)
     {
-        MCAutoStringRef t_stringref;
+        OXTAutoStringRef t_stringref;
         
-        t_error = MCExternalVariable::ConvertToString(p_input, kMCExternalValueOptionDefaultNumberFormat, &t_stringref);
+        t_error = OXTExternalVariable::ConvertToString(p_input, kOXTExternalValueOptionDefaultNumberFormat, &t_stringref);
         
-        if (t_error != kMCExternalErrorNone)
+        if (t_error != kOXTExternalErrorNone)
             return t_error;
         
-        if (!MCStringConvertToCFStringRef(*t_stringref, (CFStringRef&)r_dst))
-            return kMCExternalErrorOutOfMemory;
+        if (!OXTStringConvertToCFStringRef(*t_stringref, (CFStringRef&)r_dst))
+            return kOXTExternalErrorOutOfMemory;
     }
-    // p_input is an MCArrayRef
-    else if (MCArrayIsSequence((MCArrayRef)p_input))
-        return MCArrayToObjcArray((MCArrayRef)p_input, (NSArray*&)r_dst);
+    // p_input is an OXTArrayRef
+    else if (OXTArrayIsSequence((OXTArrayRef)p_input))
+        return OXTArrayToObjcArray((OXTArrayRef)p_input, (NSArray*&)r_dst);
     else
-        return MCArrayToObjcDictionary((MCArrayRef)p_input, (NSDictionary*&)r_dst);
+        return OXTArrayToObjcDictionary((OXTArrayRef)p_input, (NSDictionary*&)r_dst);
     
-    return (MCExternalError)t_error;
+    return (OXTExternalError)t_error;
 }
     

@@ -47,7 +47,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // Whether the X server has a picture of its screen. The one in a Wayland session (Xwayland)
 // has none: there each window has its own, and only the compositor puts them together
-static bool MCX11HasPictureOfScreen(x11::Display *p_display, x11::Window p_root)
+static bool OXTX11HasPictureOfScreen(x11::Display *p_display, x11::Window p_root)
 {
     gdk_error_trap_push();
     x11::XImage *t_pixel;
@@ -62,12 +62,12 @@ static bool MCX11HasPictureOfScreen(x11::Display *p_display, x11::Window p_root)
 
 // The outline of what the user draws, in the window that shows it: XORed, so that drawing it
 // again takes it away
-class MCLinuxAreaChoice: public MCAreaChoice
+class OXTLinuxAreaChoice: public OXTAreaChoice
 {
 public:
     // The window is the screen itself, whose pixels are inverted, or one that can be seen
     // through and has nothing in it: there the outline is of black and white dashes
-    MCLinuxAreaChoice(GdkDisplay *p_display, GdkWindow *p_window, bool p_is_screen)
+    OXTLinuxAreaChoice(GdkDisplay *p_display, GdkWindow *p_window, bool p_is_screen)
     {
         m_display = x11::gdk_x11_display_get_xdisplay(p_display);
         m_window = x11::gdk_x11_drawable_get_xid(p_window);
@@ -84,13 +84,13 @@ public:
         gdk_window_get_origin(p_window, &m_x, &m_y);
     }
 
-    virtual ~MCLinuxAreaChoice(void)
+    virtual ~OXTLinuxAreaChoice(void)
     {
         x11::XFreeGC(m_display, m_gc);
     }
 
 protected:
-    virtual void InvertOutline(const MCRectangle& p_area)
+    virtual void InvertOutline(const OXTRectangle& p_area)
     {
         x11::XDrawRectangle(m_display, m_window, m_gc, p_area.x - m_x, p_area.y - m_y, p_area.width - 1, p_area.height - 1);
     }
@@ -105,7 +105,7 @@ private:
 
 // Whether that is something the user does with the mouse or the keyboard while drawing. (What
 // has come for another window before is none of that)
-static bool MCLinuxIsForAreaChoice(GdkEvent *p_event, void *p_window)
+static bool OXTLinuxIsForAreaChoice(GdkEvent *p_event, void *p_window)
 {
     switch (p_event->type)
     {
@@ -129,7 +129,7 @@ static bool MCLinuxIsForAreaChoice(GdkEvent *p_event, void *p_window)
 
 // Opens a window that can be seen through over all of the screen. NULL when windows can't be
 // seen through here
-static GdkWindow *MCLinuxOpenWindowOverScreen(GdkDisplay *p_display, GdkWindow *p_root)
+static GdkWindow *OXTLinuxOpenWindowOverScreen(GdkDisplay *p_display, GdkWindow *p_root)
 {
     x11::Display *t_display;
     t_display = x11::gdk_x11_display_get_xdisplay(p_display);
@@ -176,14 +176,14 @@ static GdkWindow *MCLinuxOpenWindowOverScreen(GdkDisplay *p_display, GdkWindow *
     return t_window;
 }
 
-bool MCScreenDC::LetUserDrawArea(GdkDisplay *p_display, GdkWindow *p_root, MCRectangle& r_area)
+bool OXTScreenDC::LetUserDrawArea(GdkDisplay *p_display, GdkWindow *p_root, OXTRectangle& r_area)
 {
     // An X server without a picture of its screen shows nothing of what is drawn on it, and
     // hears of the mouse only where that is over a window. So there is one everywhere then
     GdkWindow *t_over_screen;
     t_over_screen = NULL;
-    if (!MCX11HasPictureOfScreen(x11::gdk_x11_display_get_xdisplay(p_display), x11::gdk_x11_drawable_get_xid(p_root)))
-        t_over_screen = MCLinuxOpenWindowOverScreen(p_display, p_root);
+    if (!OXTX11HasPictureOfScreen(x11::gdk_x11_display_get_xdisplay(p_display), x11::gdk_x11_drawable_get_xid(p_root)))
+        t_over_screen = OXTLinuxOpenWindowOverScreen(p_display, p_root);
 
     bool t_success;
     t_success = LetUserDrawAreaInWindow(p_display, t_over_screen != NULL ? t_over_screen : p_root, t_over_screen == NULL, r_area);
@@ -197,7 +197,7 @@ bool MCScreenDC::LetUserDrawArea(GdkDisplay *p_display, GdkWindow *p_root, MCRec
     return t_success;
 }
 
-bool MCScreenDC::LetUserDrawAreaInWindow(GdkDisplay *p_display, GdkWindow *p_window, bool p_is_screen, MCRectangle& r_area)
+bool OXTScreenDC::LetUserDrawAreaInWindow(GdkDisplay *p_display, GdkWindow *p_window, bool p_is_screen, OXTRectangle& r_area)
 {
     // Switch to a box drawing cursor and take control of the pointer
     // MDW bugfix_17257
@@ -216,17 +216,17 @@ bool MCScreenDC::LetUserDrawAreaInWindow(GdkDisplay *p_display, GdkWindow *p_win
     // (the stack that has the mouse, as far as the engine has heard)
     GdkWindow *t_stack_window;
     t_stack_window = NULL;
-    if (MCInputGetMouseStack() != nil && MCInputGetMouseStack()->getwindow() != NULL)
-        t_stack_window = GDK_WINDOW(g_object_ref(MCInputGetMouseStack()->getwindow()));
+    if (OXTInputGetMouseStack() != nil && OXTInputGetMouseStack()->getwindow() != NULL)
+        t_stack_window = GDK_WINDOW(g_object_ref(OXTInputGetMouseStack()->getwindow()));
 
     // What comes for the stacks meanwhile waits until this is over, but for what is to be
     // painted
-    MCLinuxAreaChoice t_choice(p_display, p_window, p_is_screen);
+    OXTLinuxAreaChoice t_choice(p_display, p_window, p_is_screen);
     while (!t_choice.IsDone())
     {
         gdk_display_sync(p_display);
-        MCS_answerendsignal();
-        if (MCEngineIsQuitting())
+        OXTS_answerendsignal();
+        if (OXTEngineIsQuitting())
         {
             t_choice.Cancel();
             break;
@@ -234,7 +234,7 @@ bool MCScreenDC::LetUserDrawAreaInWindow(GdkDisplay *p_display, GdkWindow *p_win
         expose();
 
         GdkEvent *t_event;
-        if (!GetFilteredEvent(MCLinuxIsForAreaChoice, t_event, p_window, false))
+        if (!GetFilteredEvent(OXTLinuxIsForAreaChoice, t_event, p_window, false))
         {
 #ifdef _LINUX_GTK3
             // GDK 3 keeps the last of a row of mouse moves back until the
@@ -243,7 +243,7 @@ bool MCScreenDC::LetUserDrawAreaInWindow(GdkDisplay *p_display, GdkWindow *p_win
             // the mouse is, before waiting for more.
             gint t_mouse_x, t_mouse_y;
             gdk_display_get_pointer(p_display, NULL, &t_mouse_x, &t_mouse_y, NULL);
-            t_choice.Move(MCPointMake(t_mouse_x, t_mouse_y));
+            t_choice.Move(OXTPointMake(t_mouse_x, t_mouse_y));
             gdk_display_flush(p_display);
 #endif
             EnqueueGdkEvents(true);
@@ -253,24 +253,24 @@ bool MCScreenDC::LetUserDrawAreaInWindow(GdkDisplay *p_display, GdkWindow *p_win
         switch (t_event->type)
         {
             case GDK_KEY_PRESS:
-                MCInputSetEventTime(gdk_event_get_time(t_event));
+                OXTInputSetEventTime(gdk_event_get_time(t_event));
                 if (t_event->key.keyval == GDK_KEY_Escape)
                     t_choice.Cancel();
                 break;
 
             case GDK_MOTION_NOTIFY:
-                MCInputSetEventTime(gdk_event_get_time(t_event));
-                t_choice.Move(MCPointMake(t_event->motion.x_root, t_event->motion.y_root));
+                OXTInputSetEventTime(gdk_event_get_time(t_event));
+                t_choice.Move(OXTPointMake(t_event->motion.x_root, t_event->motion.y_root));
                 break;
 
             case GDK_BUTTON_PRESS:
-                MCInputSetEventTime(gdk_event_get_time(t_event));
-                t_choice.Press(MCPointMake(t_event->button.x_root, t_event->button.y_root));
+                OXTInputSetEventTime(gdk_event_get_time(t_event));
+                t_choice.Press(OXTPointMake(t_event->button.x_root, t_event->button.y_root));
                 break;
 
             case GDK_BUTTON_RELEASE:
-                MCInputSetEventTime(gdk_event_get_time(t_event));
-                if (!t_choice.Release(MCPointMake(t_event->button.x_root, t_event->button.y_root)) && t_stack_window != NULL)
+                OXTInputSetEventTime(gdk_event_get_time(t_event));
+                if (!t_choice.Release(OXTPointMake(t_event->button.x_root, t_event->button.y_root)) && t_stack_window != NULL)
                 {
                     // It went down in a stack before this began, which hears that it
                     // is up when this is over
@@ -308,7 +308,7 @@ bool MCScreenDC::LetUserDrawAreaInWindow(GdkDisplay *p_display, GdkWindow *p_win
 }
 
 // The window at that place of the screen
-static x11::Window MCX11GetWindowAt(GdkDisplay *p_display, GdkWindow *p_root, int p_x, int p_y)
+static x11::Window OXTX11GetWindowAt(GdkDisplay *p_display, GdkWindow *p_root, int p_x, int p_y)
 {
     // This is done using Xlib calls because there are no suitable
     // equivalents in GDK (it can only return windows beloning to this
@@ -337,7 +337,7 @@ static x11::Window MCX11GetWindowAt(GdkDisplay *p_display, GdkWindow *p_root, in
 
     // What is at the top there can be the frame that a window manager has put around a
     // window. Unless the control key is down it is the window in it
-    if (!(MCInputGetModifiers() & MS_CONTROL))
+    if (!(OXTInputGetModifiers() & MS_CONTROL))
     {
         x11::Window t_child;
         x11::XQueryPointer(t_display, t_window, &t_at_root, &t_child, &t_new_x, &t_new_y, &t_window_x, &t_window_y, &t_state);
@@ -354,7 +354,7 @@ static x11::Window MCX11GetWindowAt(GdkDisplay *p_display, GdkWindow *p_root, in
 
 // Where a window is on its screen, without what a window manager puts around it. False when
 // there is no such window
-static bool MCX11GetWindowArea(GdkDisplay *p_display, x11::Window p_window, MCRectangle& r_area)
+static bool OXTX11GetWindowArea(GdkDisplay *p_display, x11::Window p_window, OXTRectangle& r_area)
 {
     GdkWindow *t_window;
     t_window = x11::gdk_x11_window_foreign_new_for_display(p_display, p_window);
@@ -363,7 +363,7 @@ static bool MCX11GetWindowArea(GdkDisplay *p_display, x11::Window p_window, MCRe
 
     gint t_x, t_y;
     gdk_window_get_origin(t_window, &t_x, &t_y);
-    r_area = MCRectangleMake(t_x, t_y, gdk_window_get_width(t_window), gdk_window_get_height(t_window));
+    r_area = OXTRectangleMake(t_x, t_y, gdk_window_get_width(t_window), gdk_window_get_height(t_window));
 
     // Release the reference to the window that we created
     g_object_unref(t_window);
@@ -372,26 +372,26 @@ static bool MCX11GetWindowArea(GdkDisplay *p_display, x11::Window p_window, MCRe
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// In a session where the X server has no picture of its screen (MCX11HasPictureOfScreen) one is
+// In a session where the X server has no picture of its screen (OXTX11HasPictureOfScreen) one is
 // put together from those of the windows. It can't have the desktop in it, nor what programs
 // show that don't use X11
 
 // A window that is directly on the screen, and can be seen there unless others are in front
-struct MCX11WindowOnScreen
+struct OXTX11WindowOnScreen
 {
     x11::Window window;
     int depth;
 
     // Where it is
-    MCRectangle area;
+    OXTRectangle area;
 
     // The window in it that a program has made, and where that is. It is the same one, unless
     // the window manager has put a frame around it
     x11::Window client;
-    MCRectangle client_area;
+    OXTRectangle client_area;
 
     // Where it is with what the window manager shows around it, but for its shadow
-    MCRectangle frame_area;
+    OXTRectangle frame_area;
 
     // Whether that program is this one
     bool is_ours;
@@ -399,7 +399,7 @@ struct MCX11WindowOnScreen
 
 // Looks for the window that a program has made: p_window, or one in it. A window manager keeps
 // on it what state it is in, but not on those that it leaves alone, as menus: there is none then
-static x11::Window MCX11GetClient(x11::Display *p_display, x11::Window p_window, x11::Atom p_state_atom, int p_depth, bool& r_is_iconic)
+static x11::Window OXTX11GetClient(x11::Display *p_display, x11::Window p_window, x11::Atom p_state_atom, int p_depth, bool& r_is_iconic)
 {
     x11::Atom t_type;
     int t_format;
@@ -425,7 +425,7 @@ static x11::Window MCX11GetClient(x11::Display *p_display, x11::Window p_window,
     if (p_depth > 1 && x11::XQueryTree(p_display, p_window, &t_root, &t_parent, &t_children, &t_child_count) && t_children != NULL)
     {
         for (unsigned int i = 0; i < t_child_count && t_client == None; i++)
-            t_client = MCX11GetClient(p_display, t_children[i], p_state_atom, p_depth - 1, r_is_iconic);
+            t_client = OXTX11GetClient(p_display, t_children[i], p_state_atom, p_depth - 1, r_is_iconic);
         x11::XFree(t_children);
     }
     return t_client;
@@ -433,14 +433,14 @@ static x11::Window MCX11GetClient(x11::Display *p_display, x11::Window p_window,
 
 // Where a window that is at p_area is with what the window manager shows around it. The frame
 // can be larger, when it has the shadow in it
-static MCRectangle MCX11GetFrameArea(GdkDisplay *p_display, x11::Window p_client, const MCRectangle& p_area)
+static OXTRectangle OXTX11GetFrameArea(GdkDisplay *p_display, x11::Window p_client, const OXTRectangle& p_area)
 {
     x11::Atom t_type;
     int t_format;
     unsigned long t_count, t_rest;
     unsigned char *t_property;
     t_property = NULL;
-    MCRectangle t_area;
+    OXTRectangle t_area;
     t_area = p_area;
     if (x11::XGetWindowProperty(x11::gdk_x11_display_get_xdisplay(p_display), p_client,
                                 x11::gdk_x11_atom_to_xatom_for_display(p_display, gdk_atom_intern_static_string("_NET_FRAME_EXTENTS")),
@@ -451,7 +451,7 @@ static MCRectangle MCX11GetFrameArea(GdkDisplay *p_display, x11::Window p_client
         const long *t_extents;
         t_extents = reinterpret_cast<const long *>(t_property);
         if (t_format == 32 && t_count == 4)
-            t_area = MCRectangleMake(p_area.x - t_extents[0], p_area.y - t_extents[2],
+            t_area = OXTRectangleMake(p_area.x - t_extents[0], p_area.y - t_extents[2],
                                      p_area.width + t_extents[0] + t_extents[1], p_area.height + t_extents[2] + t_extents[3]);
         x11::XFree(t_property);
     }
@@ -459,7 +459,7 @@ static MCRectangle MCX11GetFrameArea(GdkDisplay *p_display, x11::Window p_client
 }
 
 // Looks at a window, for a picture of it. False when it has none
-static bool MCX11GetWindowWithPicture(x11::Display *p_display, x11::Window p_window, MCX11WindowOnScreen& r_window)
+static bool OXTX11GetWindowWithPicture(x11::Display *p_display, x11::Window p_window, OXTX11WindowOnScreen& r_window)
 {
     x11::XWindowAttributes t_attributes;
     if (!x11::XGetWindowAttributes(p_display, p_window, &t_attributes) || t_attributes.map_state != IsViewable || t_attributes.c_class != InputOutput)
@@ -467,7 +467,7 @@ static bool MCX11GetWindowWithPicture(x11::Display *p_display, x11::Window p_win
 
     r_window.window = p_window;
     r_window.depth = t_attributes.depth;
-    r_window.area = MCRectangleMake(t_attributes.x + t_attributes.border_width, t_attributes.y + t_attributes.border_width,
+    r_window.area = OXTRectangleMake(t_attributes.x + t_attributes.border_width, t_attributes.y + t_attributes.border_width,
                                     t_attributes.width, t_attributes.height);
     r_window.client = p_window;
     r_window.client_area = r_window.area;
@@ -477,11 +477,11 @@ static bool MCX11GetWindowWithPicture(x11::Display *p_display, x11::Window p_win
 }
 
 // Looks at a window that is directly on the screen. False when it can't be seen there
-static bool MCX11GetWindowOnScreen(GdkDisplay *p_display, x11::Window p_window, MCX11WindowOnScreen& r_window)
+static bool OXTX11GetWindowOnScreen(GdkDisplay *p_display, x11::Window p_window, OXTX11WindowOnScreen& r_window)
 {
     x11::Display *t_display;
     t_display = x11::gdk_x11_display_get_xdisplay(p_display);
-    if (!MCX11GetWindowWithPicture(t_display, p_window, r_window))
+    if (!OXTX11GetWindowWithPicture(t_display, p_window, r_window))
         return false;
 
     x11::Atom t_state_atom;
@@ -490,7 +490,7 @@ static bool MCX11GetWindowOnScreen(GdkDisplay *p_display, x11::Window p_window, 
     x11::Window t_client;
     bool t_is_iconic;
     t_is_iconic = false;
-    t_client = MCX11GetClient(t_display, p_window, t_state_atom, 3, t_is_iconic);
+    t_client = OXTX11GetClient(t_display, p_window, t_state_atom, 3, t_is_iconic);
 
     // (GNOME and KDE leave the windows that are minimized, or on another workspace, where they
     // were, as far as the X server knows)
@@ -499,15 +499,15 @@ static bool MCX11GetWindowOnScreen(GdkDisplay *p_display, x11::Window p_window, 
 
     if (t_client != None && t_client != p_window)
     {
-        MCX11WindowOnScreen t_inner;
+        OXTX11WindowOnScreen t_inner;
         int t_x, t_y;
         x11::Window t_child;
-        if (!MCX11GetWindowWithPicture(t_display, t_client, t_inner) ||
+        if (!OXTX11GetWindowWithPicture(t_display, t_client, t_inner) ||
             !x11::XTranslateCoordinates(t_display, t_client, p_window, 0, 0, &t_x, &t_y, &t_child))
             return false;
         r_window.client = t_client;
-        r_window.client_area = MCRectangleMake(r_window.area.x + t_x, r_window.area.y + t_y, t_inner.area.width, t_inner.area.height);
-        r_window.frame_area = MCU_intersect_rect(MCX11GetFrameArea(p_display, t_client, r_window.client_area), r_window.area);
+        r_window.client_area = OXTRectangleMake(r_window.area.x + t_x, r_window.area.y + t_y, t_inner.area.width, t_inner.area.height);
+        r_window.frame_area = OXTU_intersect_rect(OXTX11GetFrameArea(p_display, t_client, r_window.client_area), r_window.area);
     }
 
     // (GDK also knows windows of other programs, while they are looked at)
@@ -518,7 +518,7 @@ static bool MCX11GetWindowOnScreen(GdkDisplay *p_display, x11::Window p_window, 
 }
 
 // The windows that can be seen on the screen, from the one at the bottom to the one in front
-static void MCX11GetWindowsOnScreen(GdkDisplay *p_display, x11::Window p_root, MCAutoArray<MCX11WindowOnScreen>& r_windows)
+static void OXTX11GetWindowsOnScreen(GdkDisplay *p_display, x11::Window p_root, OXTAutoArray<OXTX11WindowOnScreen>& r_windows)
 {
     x11::Window t_root, t_parent, *t_windows;
     unsigned int t_count;
@@ -527,8 +527,8 @@ static void MCX11GetWindowsOnScreen(GdkDisplay *p_display, x11::Window p_root, M
 
     for (unsigned int i = 0; i < t_count; i++)
     {
-        MCX11WindowOnScreen t_window;
-        if (MCX11GetWindowOnScreen(p_display, t_windows[i], t_window))
+        OXTX11WindowOnScreen t_window;
+        if (OXTX11GetWindowOnScreen(p_display, t_windows[i], t_window))
             /* UNCHECKED */ r_windows.Push(t_window);
     }
     x11::XFree(t_windows);
@@ -537,10 +537,10 @@ static void MCX11GetWindowsOnScreen(GdkDisplay *p_display, x11::Window p_root, M
 // A pixel of a window over what is below it. The colors of the window are multiplied by its
 // alpha already. In what comes out the alpha says whose it is: 255 when it is a window of this
 // program that is seen there, and 0 when it is not
-static uint32_t MCX11PutPixelOver(uint32_t p_pixel, uint32_t p_below, bool p_is_ours, bool p_is_others)
+static uint32_t OXTX11PutPixelOver(uint32_t p_pixel, uint32_t p_below, bool p_is_ours, bool p_is_others)
 {
     uint8_t t_red, t_green, t_blue, t_ours;
-    MCGPixelUnpackNative(p_below, t_red, t_green, t_blue, t_ours);
+    OXTGPixelUnpackNative(p_below, t_red, t_green, t_blue, t_ours);
 
     // (With less the window only casts its shadow there)
     uint32_t t_alpha;
@@ -552,20 +552,20 @@ static uint32_t MCX11PutPixelOver(uint32_t p_pixel, uint32_t p_below, bool p_is_
 
     uint32_t t_rest;
     t_rest = 255 - t_alpha;
-    return MCGPixelPackNative(MCU_min(((p_pixel >> 16) & 0xFF) + t_red * t_rest / 255, 255U),
-                              MCU_min(((p_pixel >> 8) & 0xFF) + t_green * t_rest / 255, 255U),
-                              MCU_min((p_pixel & 0xFF) + t_blue * t_rest / 255, 255U),
+    return OXTGPixelPackNative(OXTU_min(((p_pixel >> 16) & 0xFF) + t_red * t_rest / 255, 255U),
+                              OXTU_min(((p_pixel >> 8) & 0xFF) + t_green * t_rest / 255, 255U),
+                              OXTU_min((p_pixel & 0xFF) + t_blue * t_rest / 255, 255U),
                               t_ours);
 }
 
 // Draws what a window shows into the image of an area
-static void MCX11DrawWindow(x11::Display *p_display, const MCX11WindowOnScreen& p_window, const MCRectangle& p_area, MCImageBitmap *x_image)
+static void OXTX11DrawWindow(x11::Display *p_display, const OXTX11WindowOnScreen& p_window, const OXTRectangle& p_area, OXTImageBitmap *x_image)
 {
     if (p_window.depth != 24 && p_window.depth != 32)
         return;
 
-    MCRectangle t_part;
-    t_part = MCU_intersect_rect(p_area, p_window.area);
+    OXTRectangle t_part;
+    t_part = OXTU_intersect_rect(p_area, p_window.area);
     if (t_part.width == 0 || t_part.height == 0)
         return;
 
@@ -587,33 +587,33 @@ static void MCX11DrawWindow(x11::Display *p_display, const MCX11WindowOnScreen& 
             uint32_t t_pixel;
             t_pixel = XGetPixel(t_picture, x, y);
             if (p_window.depth == 24)
-                t_pixel = (t_pixel & 0xFFFFFF) != 0 || MCU_point_in_rect(p_window.client_area, t_x, t_y) ? t_pixel | 0xFF000000 : 0;
+                t_pixel = (t_pixel & 0xFFFFFF) != 0 || OXTU_point_in_rect(p_window.client_area, t_x, t_y) ? t_pixel | 0xFF000000 : 0;
 
-            MCImageBitmapSetPixel(x_image, t_x - p_area.x, t_y - p_area.y,
-                                  MCX11PutPixelOver(t_pixel, MCImageBitmapGetPixel(x_image, t_x - p_area.x, t_y - p_area.y),
-                                                    p_window.is_ours && MCU_point_in_rect(p_window.frame_area, t_x, t_y), !p_window.is_ours));
+            OXTImageBitmapSetPixel(x_image, t_x - p_area.x, t_y - p_area.y,
+                                  OXTX11PutPixelOver(t_pixel, OXTImageBitmapGetPixel(x_image, t_x - p_area.x, t_y - p_area.y),
+                                                    p_window.is_ours && OXTU_point_in_rect(p_window.frame_area, t_x, t_y), !p_window.is_ours));
         }
 
     XDestroyImage(t_picture);
 }
 
-// The window in front at that place of the screen, as MCX11GetWindowAt finds it where the X
+// The window in front at that place of the screen, as OXTX11GetWindowAt finds it where the X
 // server knows of the mouse everywhere and can move it. Of what the window manager shows around
 // a window the window itself need not have a picture: then it is the root, and x_area becomes
 // where to find it there
-static x11::Window MCX11FindWindowAt(GdkDisplay *p_display, x11::Window p_root, MCRectangle& x_area)
+static x11::Window OXTX11FindWindowAt(GdkDisplay *p_display, x11::Window p_root, OXTRectangle& x_area)
 {
-    MCAutoArray<MCX11WindowOnScreen> t_windows;
+    OXTAutoArray<OXTX11WindowOnScreen> t_windows;
     gdk_error_trap_push();
-    MCX11GetWindowsOnScreen(p_display, p_root, t_windows);
+    OXTX11GetWindowsOnScreen(p_display, p_root, t_windows);
     gdk_error_trap_pop();
 
     for (uindex_t i = t_windows.Size(); i > 0; i--)
     {
-        const MCX11WindowOnScreen& t_window = t_windows[i - 1];
-        if (!MCU_point_in_rect(t_window.frame_area, x_area.x, x_area.y))
+        const OXTX11WindowOnScreen& t_window = t_windows[i - 1];
+        if (!OXTU_point_in_rect(t_window.frame_area, x_area.x, x_area.y))
             continue;
-        if (!(MCInputGetModifiers() & MS_CONTROL) && MCU_point_in_rect(t_window.client_area, x_area.x, x_area.y))
+        if (!(OXTInputGetModifiers() & MS_CONTROL) && OXTU_point_in_rect(t_window.client_area, x_area.x, x_area.y))
             return t_window.client;
         x_area = t_window.frame_area;
         break;
@@ -624,21 +624,21 @@ static x11::Window MCX11FindWindowAt(GdkDisplay *p_display, x11::Window p_root, 
 // An image of what windows show in an area of the screen: the one that is at p_window_area, or
 // all of them if p_window is the root. Black is where there is none. r_is_ours says whether
 // nothing but windows of this program is there
-static MCImageBitmap *MCX11GetImageOfWindows(GdkDisplay *p_display, x11::Window p_root, x11::Window p_window, const MCRectangle& p_window_area, const MCRectangle& p_area, bool& r_is_ours)
+static OXTImageBitmap *OXTX11GetImageOfWindows(GdkDisplay *p_display, x11::Window p_root, x11::Window p_window, const OXTRectangle& p_window_area, const OXTRectangle& p_area, bool& r_is_ours)
 {
-    MCImageBitmap *t_image;
-    if (!MCImageBitmapCreate(p_area.width, p_area.height, t_image))
+    OXTImageBitmap *t_image;
+    if (!OXTImageBitmapCreate(p_area.width, p_area.height, t_image))
         return nil;
-    MCImageBitmapSet(t_image, MCGPixelPackNative(0, 0, 0, 0));
+    OXTImageBitmapSet(t_image, OXTGPixelPackNative(0, 0, 0, 0));
 
     // (a window can go away at any time)
     gdk_error_trap_push();
 
-    MCAutoArray<MCX11WindowOnScreen> t_windows;
-    MCX11WindowOnScreen t_window;
+    OXTAutoArray<OXTX11WindowOnScreen> t_windows;
+    OXTX11WindowOnScreen t_window;
     if (p_window == p_root)
-        MCX11GetWindowsOnScreen(p_display, p_root, t_windows);
-    else if (MCX11GetWindowWithPicture(x11::gdk_x11_display_get_xdisplay(p_display), p_window, t_window))
+        OXTX11GetWindowsOnScreen(p_display, p_root, t_windows);
+    else if (OXTX11GetWindowWithPicture(x11::gdk_x11_display_get_xdisplay(p_display), p_window, t_window))
     {
         t_window.area = p_window_area;
         t_window.client_area = p_window_area;
@@ -646,7 +646,7 @@ static MCImageBitmap *MCX11GetImageOfWindows(GdkDisplay *p_display, x11::Window 
     }
 
     for (uindex_t i = 0; i < t_windows.Size(); i++)
-        MCX11DrawWindow(x11::gdk_x11_display_get_xdisplay(p_display), t_windows[i], p_area, t_image);
+        OXTX11DrawWindow(x11::gdk_x11_display_get_xdisplay(p_display), t_windows[i], p_area, t_image);
 
     gdk_error_trap_pop();
 
@@ -656,10 +656,10 @@ static MCImageBitmap *MCX11GetImageOfWindows(GdkDisplay *p_display, x11::Window 
         for (uindex_t x = 0; x < t_image->width; x++)
         {
             uint8_t t_red, t_green, t_blue, t_ours;
-            MCGPixelUnpackNative(MCImageBitmapGetPixel(t_image, x, y), t_red, t_green, t_blue, t_ours);
+            OXTGPixelUnpackNative(OXTImageBitmapGetPixel(t_image, x, y), t_red, t_green, t_blue, t_ours);
             if (t_ours == 0)
                 r_is_ours = false;
-            MCImageBitmapSetPixel(t_image, x, y, MCGPixelPackNative(t_red, t_green, t_blue, 255));
+            OXTImageBitmapSetPixel(t_image, x, y, OXTGPixelPackNative(t_red, t_green, t_blue, 255));
         }
     return t_image;
 }
@@ -667,7 +667,7 @@ static MCImageBitmap *MCX11GetImageOfWindows(GdkDisplay *p_display, x11::Window 
 ////////////////////////////////////////////////////////////////////////////////
 
 // An image of what is in an area of the screen. Nil when it can't be made
-static MCImageBitmap *MCLinuxGetImageOfScreen(GdkWindow *p_root, const MCRectangle& p_area)
+static OXTImageBitmap *OXTLinuxGetImageOfScreen(GdkWindow *p_root, const OXTRectangle& p_area)
 {
     // FG-2014-08-05: [[ Bugfix 13032 ]]
     // We need to pre-create the pixbuf to ensure we get one with alpha.
@@ -689,16 +689,16 @@ static MCImageBitmap *MCLinuxGetImageOfScreen(GdkWindow *p_root, const MCRectang
     if (t_picture == NULL)
         return nil;
 
-    MCImageBitmap *t_image;
+    OXTImageBitmap *t_image;
     t_image = nil;
-    /* UNCHECKED */ MCImageBitmapCreateWithGdkPixbuf(t_picture, t_image);
+    /* UNCHECKED */ OXTImageBitmapCreateWithGdkPixbuf(t_picture, t_image);
     g_object_unref(t_picture);
     return t_image;
 }
 
 // The image of an area of the screen, from a picture of all of it that the desktop has made.
 // Nil when it is not one of this screen
-static MCImageBitmap *MCLinuxGetImageOfPicture(MCImageBitmap *p_picture, GdkScreen *p_screen, const MCRectangle& p_area)
+static OXTImageBitmap *OXTLinuxGetImageOfPicture(OXTImageBitmap *p_picture, GdkScreen *p_screen, const OXTRectangle& p_area)
 {
     int t_width, t_height;
     t_width = gdk_screen_get_width(p_screen);
@@ -709,43 +709,43 @@ static MCImageBitmap *MCLinuxGetImageOfPicture(MCImageBitmap *p_picture, GdkScre
     if (fabs(p_picture->width / (double)t_width - p_picture->height / (double)t_height) > 0.01)
         return nil;
 
-    MCImageBitmap *t_image;
-    if (!MCImageBitmapCreate(p_area.width, p_area.height, t_image))
+    OXTImageBitmap *t_image;
+    if (!OXTImageBitmapCreate(p_area.width, p_area.height, t_image))
         return nil;
 
     // Black is where the picture has nothing, as beside a screen that is smaller than another
-    MCImageBitmapSet(t_image, MCGPixelPackNative(0, 0, 0, 255));
+    OXTImageBitmapSet(t_image, OXTGPixelPackNative(0, 0, 0, 255));
 
     bool t_is_scaled;
     t_is_scaled = p_picture->width != (uindex_t)t_width || p_picture->height != (uindex_t)t_height;
 
-    MCGContextRef t_context;
-    MCGImageRef t_picture;
-    if (MCGContextCreateWithRaster(MCImageBitmapGetMCGRaster(t_image, true), t_context))
+    OXTGContextRef t_context;
+    OXTGImageRef t_picture;
+    if (OXTGContextCreateWithRaster(OXTImageBitmapGetOXTGRaster(t_image, true), t_context))
     {
-        if (MCGImageCreateWithRasterNoCopy(MCImageBitmapGetMCGRaster(p_picture, true), t_picture))
+        if (OXTGImageCreateWithRasterNoCopy(OXTImageBitmapGetOXTGRaster(p_picture, true), t_picture))
         {
-            MCGContextDrawImage(t_context, t_picture, MCGRectangleMake(-p_area.x, -p_area.y, t_width, t_height),
-                                t_is_scaled ? kMCGImageFilterHigh : kMCGImageFilterNone);
-            MCGImageRelease(t_picture);
+            OXTGContextDrawImage(t_context, t_picture, OXTGRectangleMake(-p_area.x, -p_area.y, t_width, t_height),
+                                t_is_scaled ? kOXTGImageFilterHigh : kOXTGImageFilterNone);
+            OXTGImageRelease(t_picture);
         }
-        MCGContextRelease(t_context);
+        OXTGContextRelease(t_context);
     }
     return t_image;
 }
 
-MCImageBitmap *MCScreenDC::snapshot(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size)
+OXTImageBitmap *OXTScreenDC::snapshot(OXTRectangle &r, uint4 window, OXTStringRef displayname, OXTPoint *size)
 {
     return Snapshot(r, window, displayname, size, nil);
 }
 
-MCImageBitmap *MCScreenDC::snapshotforscript(MCRectangle &r, uint4 window, MCStringRef displayname, MCPoint *size, MCSnapshotOutcome& r_outcome)
+OXTImageBitmap *OXTScreenDC::snapshotforscript(OXTRectangle &r, uint4 window, OXTStringRef displayname, OXTPoint *size, OXTSnapshotOutcome& r_outcome)
 {
-    r_outcome = kMCSnapshotOutcomeComplete;
+    r_outcome = kOXTSnapshotOutcomeComplete;
     return Snapshot(r, window, displayname, size, &r_outcome);
 }
 
-MCImageBitmap *MCScreenDC::Snapshot(MCRectangle& x_area, uint32_t p_window, MCStringRef p_display_name, const MCPoint *p_size, MCSnapshotOutcome *r_outcome)
+OXTImageBitmap *OXTScreenDC::Snapshot(OXTRectangle& x_area, uint32_t p_window, OXTStringRef p_display_name, const OXTPoint *p_size, OXTSnapshotOutcome *r_outcome)
 {
     GdkDisplay *t_display;
     t_display = dpy;
@@ -753,14 +753,14 @@ MCImageBitmap *MCScreenDC::Snapshot(MCRectangle& x_area, uint32_t p_window, MCSt
     // Are we connecting to a different display?
     if (p_display_name != nil)
     {
-        MCAutoStringRefAsSysString t_displayname;
+        OXTAutoStringRefAsSysString t_displayname;
         t_displayname.Lock(p_display_name);
-        t_display = MCLinuxOpenDisplay(*t_displayname);
+        t_display = OXTLinuxOpenDisplay(*t_displayname);
         if (t_display == NULL)
             return nil;
     }
 
-    MCImageBitmap *t_image;
+    OXTImageBitmap *t_image;
     t_image = SnapshotOfDisplay(t_display, x_area, p_window, r_outcome);
 
     // Close the connection to the display
@@ -771,17 +771,17 @@ MCImageBitmap *MCScreenDC::Snapshot(MCRectangle& x_area, uint32_t p_window, MCSt
     if (t_image != nil && p_size != nil &&
         ((uint32_t)p_size->x != t_image->width || (uint32_t)p_size->y != t_image->height))
     {
-        MCImageBitmap *t_scaled;
+        OXTImageBitmap *t_scaled;
         t_scaled = nil;
-        /* UNCHECKED */ MCImageScaleBitmap(t_image, p_size->x, p_size->y, INTERPOLATION_BILINEAR, t_scaled);
-        MCImageFreeBitmap(t_image);
+        /* UNCHECKED */ OXTImageScaleBitmap(t_image, p_size->x, p_size->y, INTERPOLATION_BILINEAR, t_scaled);
+        OXTImageFreeBitmap(t_image);
         t_image = t_scaled;
     }
 
     return t_image;
 }
 
-MCImageBitmap *MCScreenDC::SnapshotOfDisplay(GdkDisplay *p_display, MCRectangle& x_area, uint32_t p_window, MCSnapshotOutcome *r_outcome)
+OXTImageBitmap *OXTScreenDC::SnapshotOfDisplay(GdkDisplay *p_display, OXTRectangle& x_area, uint32_t p_window, OXTSnapshotOutcome *r_outcome)
 {
     GdkScreen *t_screen;
     t_screen = gdk_display_get_default_screen(p_display);
@@ -797,7 +797,7 @@ MCImageBitmap *MCScreenDC::SnapshotOfDisplay(GdkDisplay *p_display, MCRectangle&
     if (x_area.x != -32768)
         x_area = logicaltoscreenrect(x_area);
     else if (p_window != 0)
-        x_area = kMCEmptyRectangle;
+        x_area = kOXTEmptyRectangle;
     else if (!LetUserDrawArea(p_display, t_root, x_area))
         return nil;
 
@@ -806,42 +806,42 @@ MCImageBitmap *MCScreenDC::SnapshotOfDisplay(GdkDisplay *p_display, MCRectangle&
     t_window = t_root_window;
 
     bool t_has_picture;
-    t_has_picture = MCX11HasPictureOfScreen(x11::gdk_x11_display_get_xdisplay(p_display), t_root_window);
+    t_has_picture = OXTX11HasPictureOfScreen(x11::gdk_x11_display_get_xdisplay(p_display), t_root_window);
 
-    MCRectangle t_window_area;
-    t_window_area = kMCEmptyRectangle;
+    OXTRectangle t_window_area;
+    t_window_area = kOXTEmptyRectangle;
 
     // A window as a whole, the one that the user has clicked on, or an area of one
     if (p_window != 0 || x_area.width == 0 || x_area.height == 0)
     {
         t_window = p_window;
         if (t_window == 0 && t_has_picture)
-            t_window = MCX11GetWindowAt(p_display, t_root, x_area.x, x_area.y);
+            t_window = OXTX11GetWindowAt(p_display, t_root, x_area.x, x_area.y);
         else if (t_window == 0)
-            t_window = MCX11FindWindowAt(p_display, t_root_window, x_area);
+            t_window = OXTX11FindWindowAt(p_display, t_root_window, x_area);
 
-        if (!MCX11GetWindowArea(p_display, t_window, t_window_area))
+        if (!OXTX11GetWindowArea(p_display, t_window, t_window_area))
             return nil;
 
         if (x_area.width == 0 || x_area.height == 0)
-            x_area = MCU_clip_rect(t_window_area, 0, 0, gdk_screen_get_width(t_screen), gdk_screen_get_height(t_screen));
+            x_area = OXTU_clip_rect(t_window_area, 0, 0, gdk_screen_get_width(t_screen), gdk_screen_get_height(t_screen));
         else
-            x_area = MCRectangleOffset(x_area, t_window_area.x, t_window_area.y);
+            x_area = OXTRectangleOffset(x_area, t_window_area.x, t_window_area.y);
     }
 
     // Clip to the device boundaries
-    x_area = MCU_clip_rect(x_area, 0, 0, device_getwidth(), device_getheight());
+    x_area = OXTU_clip_rect(x_area, 0, 0, device_getwidth(), device_getheight());
 
     // Nothing more to do if the rectangle is degenerate
     if (x_area.width == 0 || x_area.height == 0)
         return nil;
 
     if (t_has_picture)
-        return MCLinuxGetImageOfScreen(t_root, x_area);
+        return OXTLinuxGetImageOfScreen(t_root, x_area);
 
-    MCImageBitmap *t_image;
+    OXTImageBitmap *t_image;
     bool t_is_ours;
-    t_image = MCX11GetImageOfWindows(p_display, t_root_window, t_window, t_window_area, x_area, t_is_ours);
+    t_image = OXTX11GetImageOfWindows(p_display, t_root_window, t_window, t_window_area, x_area, t_is_ours);
     if (t_image == nil || r_outcome == nil || p_display != dpy)
         return t_image;
 
@@ -851,23 +851,23 @@ MCImageBitmap *MCScreenDC::SnapshotOfDisplay(GdkDisplay *p_display, MCRectangle&
         return t_image;
 
     // The desktop has the rest, and asks the user whether it may be seen
-    MCImageBitmap *t_picture, *t_part;
+    OXTImageBitmap *t_picture, *t_part;
     t_picture = nil;
     t_part = nil;
-    MCLinuxPortalAnswer t_answer;
-    t_answer = MCLinuxPortalTakePictureOfScreen(t_picture);
-    if (t_answer == kMCLinuxPortalAnswerYes)
+    OXTLinuxPortalAnswer t_answer;
+    t_answer = OXTLinuxPortalTakePictureOfScreen(t_picture);
+    if (t_answer == kOXTLinuxPortalAnswerYes)
     {
-        t_part = MCLinuxGetImageOfPicture(t_picture, t_screen, x_area);
-        MCImageFreeBitmap(t_picture);
+        t_part = OXTLinuxGetImageOfPicture(t_picture, t_screen, x_area);
+        OXTImageFreeBitmap(t_picture);
     }
 
     if (t_part != nil)
     {
-        MCImageFreeBitmap(t_image);
+        OXTImageFreeBitmap(t_image);
         return t_part;
     }
 
-    *r_outcome = t_answer == kMCLinuxPortalAnswerNo ? kMCSnapshotOutcomeNotAllowed : kMCSnapshotOutcomeNotAvailable;
+    *r_outcome = t_answer == kOXTLinuxPortalAnswerNo ? kOXTSnapshotOutcomeNotAllowed : kOXTSnapshotOutcomeNotAvailable;
     return t_image;
 }

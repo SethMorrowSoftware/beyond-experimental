@@ -47,31 +47,31 @@ TEST(string, creation)
 // Checks string creation.
 //
 {
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 
 	const char* t_c_string = "Hello";
 	ASSERT_TRUE(
-		MCStringCreateWithBytes(
+		OXTStringCreateWithBytes(
 			reinterpret_cast<const byte_t*>(t_c_string),
 			5,
-			kMCStringEncodingASCII,
+			kOXTStringEncodingASCII,
 			false,
 			&t_string
 		)
 	);
 
-	ASSERT_STREQ(t_c_string, MCStringGetCString(*t_string));
+	ASSERT_STREQ(t_c_string, OXTStringGetCString(*t_string));
 }
 
 TEST(string, format_int)
 //
-// Checks that basic integer formatting using MCStringFormat works
+// Checks that basic integer formatting using OXTStringFormat works
 //
 {
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 
-	ASSERT_TRUE(MCStringFormat(&t_string, "%i %i", 1, 2));
-	ASSERT_STREQ(MCStringGetCString(*t_string), "1 2");
+	ASSERT_TRUE(OXTStringFormat(&t_string, "%i %i", 1, 2));
+	ASSERT_STREQ(OXTStringGetCString(*t_string), "1 2");
 }
 
 TEST(string, format_double_f)
@@ -79,10 +79,10 @@ TEST(string, format_double_f)
 // Checks that floating-point formatting using %f works
 //
 {
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 
-	ASSERT_TRUE(MCStringFormat(&t_string, "%.2f %.2f", 1.0, 2.0));
-	ASSERT_STREQ(MCStringGetCString(*t_string), "1.00 2.00");
+	ASSERT_TRUE(OXTStringFormat(&t_string, "%.2f %.2f", 1.0, 2.0));
+	ASSERT_STREQ(OXTStringGetCString(*t_string), "1.00 2.00");
 }
 
 TEST(string, format_double_g)
@@ -90,21 +90,21 @@ TEST(string, format_double_g)
 // Checks that floating-point formatting using %g works
 //
 {
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 
-	ASSERT_TRUE(MCStringFormat(&t_string, "%g %g", 1.0, 2.0));
-	ASSERT_STREQ(MCStringGetCString(*t_string), "1 2");
+	ASSERT_TRUE(OXTStringFormat(&t_string, "%g %g", 1.0, 2.0));
+	ASSERT_STREQ(OXTStringGetCString(*t_string), "1 2");
 }
 
 TEST(string, format_int_and_float)
 //
-// Checks that combinations of integer and floating-point parameters to MCStringFormat work
+// Checks that combinations of integer and floating-point parameters to OXTStringFormat work
 //
 {
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 
-	ASSERT_TRUE(MCStringFormat(&t_string, "%i %.2f %u %g", 1, 2.0, 3, 4.0));
-	ASSERT_STREQ(MCStringGetCString(*t_string), "1 2.00 3 4");
+	ASSERT_TRUE(OXTStringFormat(&t_string, "%i %.2f %u %g", 1, 2.0, 3, 4.0));
+	ASSERT_STREQ(OXTStringGetCString(*t_string), "1 2.00 3 4");
 }
 
 TEST(string, format_string)
@@ -112,46 +112,46 @@ TEST(string, format_string)
 // Checks that C-string formats work
 //
 {
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 
 	const char* t_cstring = "abcdef";
-	ASSERT_TRUE(MCStringFormat(&t_string, "%.3s %s", t_cstring, t_cstring));
-	ASSERT_STREQ(MCStringGetCString(*t_string), "abc abcdef");
+	ASSERT_TRUE(OXTStringFormat(&t_string, "%.3s %s", t_cstring, t_cstring));
+	ASSERT_STREQ(OXTStringGetCString(*t_string), "abc abcdef");
 }
 
 TEST(string, format_stringref)
 //
-// Checks that stringref arguments to MCStringFormat work
+// Checks that stringref arguments to OXTStringFormat work
 //
 {
-	MCAutoStringRef t_string;
-	MCStringRef kTestString = MCSTR("hello, world");
+	OXTAutoStringRef t_string;
+	OXTStringRef kTestString = OXTSTR("hello, world");
 
-	ASSERT_TRUE(MCStringFormat(&t_string, "%@", kTestString));
-	ASSERT_STREQ(MCStringGetCString(*t_string), MCStringGetCString(kTestString));
+	ASSERT_TRUE(OXTStringFormat(&t_string, "%@", kTestString));
+	ASSERT_STREQ(OXTStringGetCString(*t_string), OXTStringGetCString(kTestString));
 }
 
 TEST(string, format_stringref_with_range)
 //
-// Checks that stringref subrange arguments to MCStringFormat work
+// Checks that stringref subrange arguments to OXTStringFormat work
 //
 {
-	MCAutoStringRef t_string;
-	MCStringRef kTestString = MCSTR("hello, world");
+	OXTAutoStringRef t_string;
+	OXTStringRef kTestString = OXTSTR("hello, world");
 
-	MCRange t_range = MCRangeMake(0, 5);
-	ASSERT_TRUE(MCStringFormat(&t_string, "%*@", &t_range, kTestString));
-	ASSERT_STREQ(MCStringGetCString(*t_string), "hello");
+	OXTRange t_range = OXTRangeMake(0, 5);
+	ASSERT_TRUE(OXTStringFormat(&t_string, "%*@", &t_range, kTestString));
+	ASSERT_STREQ(OXTStringGetCString(*t_string), "hello");
 }
 
 TEST(string, format_null_valueref)
 //
 // Checks that a nullptr valueref maps to (null) [ Bug 19866 ]
 //
-{	MCAutoStringRef t_string;
+{	OXTAutoStringRef t_string;
 
-	ASSERT_TRUE(MCStringFormat(&t_string, "%@", nullptr));
-	ASSERT_STREQ(MCStringGetCString(*t_string), "(null)");
+	ASSERT_TRUE(OXTStringFormat(&t_string, "%@", nullptr));
+	ASSERT_STREQ(OXTStringGetCString(*t_string), "(null)");
 }
 
 TEST(string, format_everything)
@@ -159,42 +159,42 @@ TEST(string, format_everything)
 // Checks formatting with lots of different options
 //
 {
-	MCAutoStringRef t_string;
-	MCStringRef kTestString = MCSTR("hello, world!");
+	OXTAutoStringRef t_string;
+	OXTStringRef kTestString = OXTSTR("hello, world!");
 
-	MCRange t_range1 = MCRangeMake(0, 5);
-	MCRange t_range2 = MCRangeMake(12, 1);
+	OXTRange t_range1 = OXTRangeMake(0, 5);
+	OXTRange t_range2 = OXTRangeMake(12, 1);
 
-	ASSERT_TRUE(MCStringFormat(&t_string, "Test: %*@%s%*@ %u%g %i%i%i %.3f", &t_range1, kTestString,
+	ASSERT_TRUE(OXTStringFormat(&t_string, "Test: %*@%s%*@ %u%g %i%i%i %.3f", &t_range1, kTestString,
 		"?", &t_range2, kTestString, 4, 2.0, 0, 1, 2, 0.007));
-	ASSERT_STREQ(MCStringGetCString(*t_string), "Test: hello?! 42 012 0.007");
+	ASSERT_STREQ(OXTStringGetCString(*t_string), "Test: hello?! 42 012 0.007");
 }
 
 static void check_bidi_of_surrogate_range(int p_lower, int p_upper)
 {
     int t_size = p_upper - p_lower;
 
-		MCAutoArray<unichar_t> t_pua_chars;
+		OXTAutoArray<unichar_t> t_pua_chars;
 		ASSERT_TRUE(t_pua_chars.Resize(t_size * 2));
     for(int i = 0; i < t_size; i++)
     {
-        MCUnicodeCodepointToSurrogates(i + p_lower,
+        OXTUnicodeCodepointToSurrogates(i + p_lower,
                                        t_pua_chars[i*2], t_pua_chars[i*2 + 1]);
     }
 
-		MCAutoArray<uint8_t> t_props;
+		OXTAutoArray<uint8_t> t_props;
 		ASSERT_TRUE(t_props.Resize(t_size));
-    MCUnicodeGetProperty(t_pua_chars.Ptr(), t_size, kMCUnicodePropertyBidiClass, kMCUnicodePropertyTypeUint8, t_props.Ptr());
+    OXTUnicodeGetProperty(t_pua_chars.Ptr(), t_size, kOXTUnicodePropertyBidiClass, kOXTUnicodePropertyTypeUint8, t_props.Ptr());
 
     for(int i = 0; i < t_size; i++)
     {
-            ASSERT_TRUE(t_props[i] == kMCUnicodeDirectionLeftToRight);
+            ASSERT_TRUE(t_props[i] == kOXTUnicodeDirectionLeftToRight);
     }
 }
 
 TEST(string, surrogate_unicode_props)
 //
-// Checks that MCUnicodeGetProperty correctly deals with surrogates
+// Checks that OXTUnicodeGetProperty correctly deals with surrogates
 // (Regression test for Bug 19045)
 //
 {
@@ -209,125 +209,125 @@ TEST(string, surrogate_unicode_props)
 
 TEST(string, not_numeric_mark)
 //
-// MCStringSetIsNotNumeric marks only an immutable string, and the mark goes
+// OXTStringSetIsNotNumeric marks only an immutable string, and the mark goes
 // with any change to the string's contents (HyperXTalk pull request #628).
 //
 {
-    MCAutoStringRef t_string;
-    ASSERT_TRUE(MCStringCreateWithCString("apple", &t_string));
-    ASSERT_FALSE(MCStringIsNotNumeric(*t_string));
-    ASSERT_TRUE(MCStringSetIsNotNumeric(*t_string));
-    ASSERT_TRUE(MCStringIsNotNumeric(*t_string));
+    OXTAutoStringRef t_string;
+    ASSERT_TRUE(OXTStringCreateWithCString("apple", &t_string));
+    ASSERT_FALSE(OXTStringIsNotNumeric(*t_string));
+    ASSERT_TRUE(OXTStringSetIsNotNumeric(*t_string));
+    ASSERT_TRUE(OXTStringIsNotNumeric(*t_string));
 
     // A mutable string cannot be marked.
-    MCAutoStringRef t_mutable;
-    ASSERT_TRUE(MCStringCreateMutable(0, &t_mutable));
-    ASSERT_TRUE(MCStringAppend(*t_mutable, *t_string));
-    ASSERT_FALSE(MCStringSetIsNotNumeric(*t_mutable));
-    ASSERT_FALSE(MCStringIsNotNumeric(*t_mutable));
+    OXTAutoStringRef t_mutable;
+    ASSERT_TRUE(OXTStringCreateMutable(0, &t_mutable));
+    ASSERT_TRUE(OXTStringAppend(*t_mutable, *t_string));
+    ASSERT_FALSE(OXTStringSetIsNotNumeric(*t_mutable));
+    ASSERT_FALSE(OXTStringIsNotNumeric(*t_mutable));
 }
 
 // Make an immutable string with one reference, give it a number or the
-// not-numeric mark, turn it mutable in place (as MCStringMutableCopyAndRelease
+// not-numeric mark, turn it mutable in place (as OXTStringMutableCopyAndRelease
 // does when it holds the only reference), change it with p_change and make it
 // immutable again.
 template<typename Change>
-static MCStringRef change_in_place(const char *p_text, bool p_numeric, double p_number, Change p_change)
+static OXTStringRef change_in_place(const char *p_text, bool p_numeric, double p_number, Change p_change)
 {
-    MCStringRef t_string = nullptr;
-    EXPECT_TRUE(MCStringCreateWithCString(p_text, t_string));
+    OXTStringRef t_string = nullptr;
+    EXPECT_TRUE(OXTStringCreateWithCString(p_text, t_string));
     if (p_numeric)
-        EXPECT_TRUE(MCStringSetNumericValue(t_string, p_number));
+        EXPECT_TRUE(OXTStringSetNumericValue(t_string, p_number));
     else
-        EXPECT_TRUE(MCStringSetIsNotNumeric(t_string));
+        EXPECT_TRUE(OXTStringSetIsNotNumeric(t_string));
 
-    MCStringRef t_mutable = nullptr;
-    EXPECT_TRUE(MCStringMutableCopyAndRelease(t_string, t_mutable));
+    OXTStringRef t_mutable = nullptr;
+    EXPECT_TRUE(OXTStringMutableCopyAndRelease(t_string, t_mutable));
     // The same string, now mutable: this is the case the flags survive.
     EXPECT_EQ(t_mutable, t_string);
     p_change(t_mutable);
 
-    MCStringRef t_immutable = nullptr;
-    EXPECT_TRUE(MCStringCopyAndRelease(t_mutable, t_immutable));
+    OXTStringRef t_immutable = nullptr;
+    EXPECT_TRUE(OXTStringCopyAndRelease(t_mutable, t_immutable));
     return t_immutable;
 }
 
 TEST(string, number_forgotten_after_substring)
 //
 // A string whose number was known, then cut down in place by
-// MCStringSubstring, must not give the old number back.
+// OXTStringSubstring, must not give the old number back.
 //
 {
-    MCStringRef t_string = change_in_place("123x", true, 123, [](MCStringRef s) {
-        ASSERT_TRUE(MCStringSubstring(s, MCRangeMake(3, 1)));
+    OXTStringRef t_string = change_in_place("123x", true, 123, [](OXTStringRef s) {
+        ASSERT_TRUE(OXTStringSubstring(s, OXTRangeMake(3, 1)));
     });
     double t_number;
-    EXPECT_FALSE(MCStringGetNumericValue(t_string, t_number));
-    EXPECT_FALSE(MCStringIsNotNumeric(t_string));
-    EXPECT_TRUE(MCStringIsEqualToCString(t_string, "x", kMCStringOptionCompareExact));
-    MCValueRelease(t_string);
+    EXPECT_FALSE(OXTStringGetNumericValue(t_string, t_number));
+    EXPECT_FALSE(OXTStringIsNotNumeric(t_string));
+    EXPECT_TRUE(OXTStringIsEqualToCString(t_string, "x", kOXTStringOptionCompareExact));
+    OXTValueRelease(t_string);
 
-    t_string = change_in_place("12abc", false, 0, [](MCStringRef s) {
-        ASSERT_TRUE(MCStringSubstring(s, MCRangeMake(0, 2)));
+    t_string = change_in_place("12abc", false, 0, [](OXTStringRef s) {
+        ASSERT_TRUE(OXTStringSubstring(s, OXTRangeMake(0, 2)));
     });
-    EXPECT_FALSE(MCStringIsNotNumeric(t_string));
-    EXPECT_TRUE(MCStringIsEqualToCString(t_string, "12", kMCStringOptionCompareExact));
-    MCValueRelease(t_string);
+    EXPECT_FALSE(OXTStringIsNotNumeric(t_string));
+    EXPECT_TRUE(OXTStringIsEqualToCString(t_string, "12", kOXTStringOptionCompareExact));
+    OXTValueRelease(t_string);
 }
 
 TEST(string, number_forgotten_after_find_and_replace_char)
 //
-// The same for MCStringFindAndReplaceChar (which hands a native string to
+// The same for OXTStringFindAndReplaceChar (which hands a native string to
 // its native form).
 //
 {
-    MCStringRef t_string = change_in_place("1x", false, 0, [](MCStringRef s) {
-        ASSERT_TRUE(MCStringFindAndReplaceChar(s, (codepoint_t)'x', (codepoint_t)'2', kMCStringOptionCompareExact));
+    OXTStringRef t_string = change_in_place("1x", false, 0, [](OXTStringRef s) {
+        ASSERT_TRUE(OXTStringFindAndReplaceChar(s, (codepoint_t)'x', (codepoint_t)'2', kOXTStringOptionCompareExact));
     });
-    EXPECT_FALSE(MCStringIsNotNumeric(t_string));
-    EXPECT_TRUE(MCStringIsEqualToCString(t_string, "12", kMCStringOptionCompareExact));
-    MCValueRelease(t_string);
+    EXPECT_FALSE(OXTStringIsNotNumeric(t_string));
+    EXPECT_TRUE(OXTStringIsEqualToCString(t_string, "12", kOXTStringOptionCompareExact));
+    OXTValueRelease(t_string);
 
-    t_string = change_in_place("15", true, 15, [](MCStringRef s) {
-        ASSERT_TRUE(MCStringFindAndReplaceChar(s, (codepoint_t)'5', (codepoint_t)'6', kMCStringOptionCompareExact));
+    t_string = change_in_place("15", true, 15, [](OXTStringRef s) {
+        ASSERT_TRUE(OXTStringFindAndReplaceChar(s, (codepoint_t)'5', (codepoint_t)'6', kOXTStringOptionCompareExact));
     });
     double t_number;
-    EXPECT_FALSE(MCStringGetNumericValue(t_string, t_number));
-    EXPECT_TRUE(MCStringIsEqualToCString(t_string, "16", kMCStringOptionCompareExact));
-    MCValueRelease(t_string);
+    EXPECT_FALSE(OXTStringGetNumericValue(t_string, t_number));
+    EXPECT_TRUE(OXTStringIsEqualToCString(t_string, "16", kOXTStringOptionCompareExact));
+    OXTValueRelease(t_string);
 }
 
 TEST(string, number_forgotten_after_append)
 //
-// And for a change that goes through __MCStringChanged.
+// And for a change that goes through __OXTStringChanged.
 //
 {
-    MCStringRef t_string = change_in_place("abc", false, 0, [](MCStringRef s) {
-        ASSERT_TRUE(MCStringAppendNativeChars(s, (const char_t *)"1", 1));
+    OXTStringRef t_string = change_in_place("abc", false, 0, [](OXTStringRef s) {
+        ASSERT_TRUE(OXTStringAppendNativeChars(s, (const char_t *)"1", 1));
     });
-    EXPECT_FALSE(MCStringIsNotNumeric(t_string));
-    MCValueRelease(t_string);
+    EXPECT_FALSE(OXTStringIsNotNumeric(t_string));
+    OXTValueRelease(t_string);
 }
 
 TEST(string, whitespace_below_0x100_matches_icu)
 //
-// MCUnicodeIsWhitespace answers for the code points below U+0100 itself
+// OXTUnicodeIsWhitespace answers for the code points below U+0100 itself
 // (HyperXTalk pull request #628); it must agree with ICU's White_Space
 // property, which it asks for every other code point.
 //
 {
     for (codepoint_t i = 0; i < 0x100; i++)
-        EXPECT_EQ(MCUnicodeIsWhitespace(i), !!u_hasBinaryProperty(i, UCHAR_WHITE_SPACE)) << "U+" << std::hex << i;
+        EXPECT_EQ(OXTUnicodeIsWhitespace(i), !!u_hasBinaryProperty(i, UCHAR_WHITE_SPACE)) << "U+" << std::hex << i;
 }
 
 // The native character set's "e acute" (U+00E9), whichever set it is.
 static char_t native_e_acute()
 {
     const unichar_t t_char = 0x00E9;
-    MCAutoStringRef t_string;
-    if (!MCStringCreateWithChars(&t_char, 1, &t_string) || !MCStringIsNative(*t_string))
+    OXTAutoStringRef t_string;
+    if (!OXTStringCreateWithChars(&t_char, 1, &t_string) || !OXTStringIsNative(*t_string))
         return 0;
-    return MCStringGetNativeCharAtIndex(*t_string, 0);
+    return OXTStringGetNativeCharAtIndex(*t_string, 0);
 }
 
 TEST(string, nativize_after_composing)
@@ -339,11 +339,11 @@ TEST(string, nativize_after_composing)
 //
 {
     const unichar_t t_decomposed[] = {'C', 'a', 'f', 'e', 0x0301, ' ', 'a', 'u', ' ', 'l', 'a', 'i', 't'};
-    MCAutoStringRef t_string;
-    ASSERT_TRUE(MCStringCreateWithChars(t_decomposed, sizeof(t_decomposed) / sizeof(t_decomposed[0]), &t_string));
+    OXTAutoStringRef t_string;
+    ASSERT_TRUE(OXTStringCreateWithChars(t_decomposed, sizeof(t_decomposed) / sizeof(t_decomposed[0]), &t_string));
 
     uindex_t t_length = 0;
-    const char_t *t_native = MCStringGetNativeCharPtrAndLength(*t_string, t_length);
+    const char_t *t_native = OXTStringGetNativeCharPtrAndLength(*t_string, t_length);
     ASSERT_NE(t_native, nullptr);
     ASSERT_EQ(t_length, 12u);
     char_t t_e_acute = native_e_acute();
@@ -360,11 +360,11 @@ TEST(string, nativize_after_composing_with_unmappable)
 //
 {
     const unichar_t t_chars[] = {'e', 0x0301, 0xD83D, 0xDE00, 'x'};
-    MCAutoStringRef t_string;
-    ASSERT_TRUE(MCStringCreateWithChars(t_chars, 5, &t_string));
+    OXTAutoStringRef t_string;
+    ASSERT_TRUE(OXTStringCreateWithChars(t_chars, 5, &t_string));
 
     uindex_t t_length = 0;
-    const char_t *t_native = MCStringGetNativeCharPtrAndLength(*t_string, t_length);
+    const char_t *t_native = OXTStringGetNativeCharPtrAndLength(*t_string, t_length);
     ASSERT_NE(t_native, nullptr);
     ASSERT_EQ(t_length, 3u);
     char_t t_e_acute = native_e_acute();
@@ -388,7 +388,7 @@ TEST(string, codepoints_of_two_units_one_by_one)
 	{
 		uinteger_t t_index = 0;
 		for (uinteger_t i = t_from; i < sizeof(kCodepoints) / sizeof(kCodepoints[0]); i++)
-			EXPECT_EQ(kCodepoints[i], MCUnicodeCodepointAdvance(kText + t_from, sizeof(kText) / sizeof(kText[0]) - t_from, t_index)) << t_from << ", " << i;
+			EXPECT_EQ(kCodepoints[i], OXTUnicodeCodepointAdvance(kText + t_from, sizeof(kText) / sizeof(kText[0]) - t_from, t_index)) << t_from << ", " << i;
 		EXPECT_EQ(sizeof(kText) / sizeof(kText[0]) - t_from, t_index);
 	}
 }
@@ -401,29 +401,29 @@ TEST(string, map_codepoint_indices_after_surrogate_pair)
 {
     // "a", U+1F600, "b", U+1F601, "c"
     const unichar_t t_chars[] = {'a', 0xD83D, 0xDE00, 'b', 0xD83D, 0xDE01, 'c'};
-    MCAutoStringRef t_string;
-    ASSERT_TRUE(MCStringCreateWithChars(t_chars, 7, &t_string));
+    OXTAutoStringRef t_string;
+    ASSERT_TRUE(OXTStringCreateWithChars(t_chars, 7, &t_string));
 
     const uindex_t t_expected[][2] = {{0, 1}, {1, 2}, {3, 1}, {4, 2}, {6, 1}, {7, 0}};
     for (uindex_t i = 0; i < 6; i++)
     {
-        MCRange t_units;
-        ASSERT_TRUE(MCStringMapCodepointIndices(*t_string, MCRangeMake(i, 1), t_units));
+        OXTRange t_units;
+        ASSERT_TRUE(OXTStringMapCodepointIndices(*t_string, OXTRangeMake(i, 1), t_units));
         EXPECT_EQ(t_units.offset, t_expected[i][0]) << "codepoint " << i + 1;
         EXPECT_EQ(t_units.length, t_expected[i][1]) << "codepoint " << i + 1;
     }
 
-    MCRange t_units;
-    ASSERT_TRUE(MCStringMapCodepointIndices(*t_string, MCRangeMake(1, 3), t_units));
+    OXTRange t_units;
+    ASSERT_TRUE(OXTStringMapCodepointIndices(*t_string, OXTRangeMake(1, 3), t_units));
     EXPECT_EQ(t_units.offset, 1u);
     EXPECT_EQ(t_units.length, 5u);
-    ASSERT_TRUE(MCStringMapCodepointIndices(*t_string, MCRangeMake(0, UINDEX_MAX), t_units));
+    ASSERT_TRUE(OXTStringMapCodepointIndices(*t_string, OXTRangeMake(0, UINDEX_MAX), t_units));
     EXPECT_EQ(t_units.offset, 0u);
     EXPECT_EQ(t_units.length, 7u);
 
     // and back
-    MCRange t_codepoints;
-    ASSERT_TRUE(MCStringUnmapCodepointIndices(*t_string, MCRangeMake(3, 3), t_codepoints));
+    OXTRange t_codepoints;
+    ASSERT_TRUE(OXTStringUnmapCodepointIndices(*t_string, OXTRangeMake(3, 3), t_codepoints));
     EXPECT_EQ(t_codepoints.offset, 2u);
     EXPECT_EQ(t_codepoints.length, 2u);
 }
@@ -432,7 +432,7 @@ TEST(string, find_one_ascii_char_in_unicode_text)
 //
 // The search for one character below 0x41 in a UTF-16 string (the line,
 // item and column delimiters) scans its code units (from HyperXTalk pull
-// request #645). It finds what MCUnicodeFind, the search it replaces, finds:
+// request #645). It finds what OXTUnicodeFind, the search it replaces, finds:
 // the same first match, one code unit long, or none, in the whole string
 // and in a range of it, with surrogate pairs, combining marks and
 // characters that fold or normalise to others all about.
@@ -476,35 +476,35 @@ TEST(string, find_one_ascii_char_in_unicode_text)
             }
         }
 
-        MCAutoStringRef t_string;
-        ASSERT_TRUE(MCStringCreateWithChars(t_chars, t_length, &t_string));
-        ASSERT_FALSE(MCStringIsNative(*t_string));
+        OXTAutoStringRef t_string;
+        ASSERT_TRUE(OXTStringCreateWithChars(t_chars, t_length, &t_string));
+        ASSERT_FALSE(OXTStringIsNative(*t_string));
 
         t_seed = t_seed * 1103515245 + 12345;
         uindex_t t_start = (t_seed >> 16) % t_length;
         t_seed = t_seed * 1103515245 + 12345;
         uindex_t t_count = (t_seed >> 16) % (t_length - t_start + 1);
-        MCRange t_ranges[] = {MCRangeMake(0, t_length), MCRangeMake(t_start, t_count)};
+        OXTRange t_ranges[] = {OXTRangeMake(0, t_length), OXTRangeMake(t_start, t_count)};
 
         for (codepoint_t t_needle_char : t_needles)
         {
             unichar_t t_needle_unit = (unichar_t)t_needle_char;
-            MCAutoStringRef t_needle;
-            ASSERT_TRUE(MCStringCreateWithChars(&t_needle_unit, 1, &t_needle));
+            OXTAutoStringRef t_needle;
+            ASSERT_TRUE(OXTStringCreateWithChars(&t_needle_unit, 1, &t_needle));
 
-            for (const MCRange &t_range : t_ranges)
+            for (const OXTRange &t_range : t_ranges)
             {
-                for (MCStringOptions t_options : {kMCStringOptionCompareExact, kMCStringOptionCompareCaseless})
+                for (OXTStringOptions t_options : {kOXTStringOptionCompareExact, kOXTStringOptionCompareCaseless})
                 {
-                    MCRange t_expected = MCRangeMake(0, 0);
-                    bool t_expected_found = MCUnicodeFind(t_chars + t_range.offset, t_range.length, false,
+                    OXTRange t_expected = OXTRangeMake(0, 0);
+                    bool t_expected_found = OXTUnicodeFind(t_chars + t_range.offset, t_range.length, false,
                                                           &t_needle_unit, 1, false,
-                                                          kMCUnicodeCompareOptionExact, t_expected);
+                                                          kOXTUnicodeCompareOptionExact, t_expected);
                     if (t_expected_found)
                         t_expected.offset += t_range.offset;
 
-                    MCRange t_found = MCRangeMake(0, 0);
-                    bool t_did_find = MCStringFind(*t_string, t_range, *t_needle, t_options, &t_found);
+                    OXTRange t_found = OXTRangeMake(0, 0);
+                    bool t_did_find = OXTStringFind(*t_string, t_range, *t_needle, t_options, &t_found);
                     EXPECT_EQ(t_did_find, t_expected_found)
                         << "case " << t_case << " needle " << t_needle_char;
                     if (t_did_find && t_expected_found)
@@ -516,7 +516,7 @@ TEST(string, find_one_ascii_char_in_unicode_text)
                     }
 
                     // and with no range asked for
-                    EXPECT_EQ(MCStringFind(*t_string, t_range, *t_needle, t_options, nil), t_expected_found);
+                    EXPECT_EQ(OXTStringFind(*t_string, t_range, *t_needle, t_options, nil), t_expected_found);
                 }
             }
         }
@@ -525,45 +525,45 @@ TEST(string, find_one_ascii_char_in_unicode_text)
 
 TEST(string, lines_of_unicode_text_by_their_delimiter)
 //
-// The searches the fast path serves, through MCStringDelimitedOffset and
-// MCStringFind as the engine's chunks use them.
+// The searches the fast path serves, through OXTStringDelimitedOffset and
+// OXTStringFind as the engine's chunks use them.
 //
 {
     // "a,b☺\nć,d\n\n😀,e" (the smiley keeps it UTF-16)
     const unichar_t t_chars[] = {'a', ',', 'b', 0x263A, '\n', 'c', 0x0301, ',', 'd', '\n', '\n',
                                  0xD83D, 0xDE00, ',', 'e'};
     const uindex_t t_length = sizeof(t_chars) / sizeof(t_chars[0]);
-    MCAutoStringRef t_string;
-    ASSERT_TRUE(MCStringCreateWithChars(t_chars, t_length, &t_string));
-    ASSERT_FALSE(MCStringIsNative(*t_string));
+    OXTAutoStringRef t_string;
+    ASSERT_TRUE(OXTStringCreateWithChars(t_chars, t_length, &t_string));
+    ASSERT_FALSE(OXTStringIsNative(*t_string));
 
-    MCRange t_found;
-    ASSERT_TRUE(MCStringFind(*t_string, MCRangeMake(0, t_length), kMCLineEndString,
-                             kMCStringOptionCompareExact, &t_found));
+    OXTRange t_found;
+    ASSERT_TRUE(OXTStringFind(*t_string, OXTRangeMake(0, t_length), kOXTLineEndString,
+                             kOXTStringOptionCompareExact, &t_found));
     EXPECT_EQ(t_found.offset, 4u);
     EXPECT_EQ(t_found.length, 1u);
-    ASSERT_TRUE(MCStringFind(*t_string, MCRangeMake(5, t_length - 5), kMCLineEndString,
-                             kMCStringOptionCompareExact, &t_found));
+    ASSERT_TRUE(OXTStringFind(*t_string, OXTRangeMake(5, t_length - 5), kOXTLineEndString,
+                             kOXTStringOptionCompareExact, &t_found));
     EXPECT_EQ(t_found.offset, 9u);
-    ASSERT_TRUE(MCStringFind(*t_string, MCRangeMake(10, t_length - 10), kMCLineEndString,
-                             kMCStringOptionCompareExact, &t_found));
+    ASSERT_TRUE(OXTStringFind(*t_string, OXTRangeMake(10, t_length - 10), kOXTLineEndString,
+                             kOXTStringOptionCompareExact, &t_found));
     EXPECT_EQ(t_found.offset, 10u);
-    EXPECT_FALSE(MCStringFind(*t_string, MCRangeMake(11, t_length - 11), kMCLineEndString,
-                              kMCStringOptionCompareExact, &t_found));
+    EXPECT_FALSE(OXTStringFind(*t_string, OXTRangeMake(11, t_length - 11), kOXTLineEndString,
+                              kOXTStringOptionCompareExact, &t_found));
     // a comma after a combining mark is still a comma
-    ASSERT_TRUE(MCStringFind(*t_string, MCRangeMake(5, t_length - 5), kMCCommaString,
-                             kMCStringOptionCompareCaseless, &t_found));
+    ASSERT_TRUE(OXTStringFind(*t_string, OXTRangeMake(5, t_length - 5), kOXTCommaString,
+                             kOXTStringOptionCompareCaseless, &t_found));
     EXPECT_EQ(t_found.offset, 7u);
     // a comma after a surrogate pair
-    ASSERT_TRUE(MCStringFind(*t_string, MCRangeMake(11, t_length - 11), kMCCommaString,
-                             kMCStringOptionCompareCaseless, &t_found));
+    ASSERT_TRUE(OXTStringFind(*t_string, OXTRangeMake(11, t_length - 11), kOXTCommaString,
+                             kOXTStringOptionCompareCaseless, &t_found));
     EXPECT_EQ(t_found.offset, 13u);
 
     // the third line ("") and its delimiter, found through the delimited offset
     uindex_t t_index;
-    MCRange t_line, t_before, t_after;
-    ASSERT_TRUE(MCStringDelimitedOffset(*t_string, MCRangeMake(0, t_length), kMCCommaString,
-                                        kMCLineEndString, 0, kMCStringOptionCompareExact,
+    OXTRange t_line, t_before, t_after;
+    ASSERT_TRUE(OXTStringDelimitedOffset(*t_string, OXTRangeMake(0, t_length), kOXTCommaString,
+                                        kOXTLineEndString, 0, kOXTStringOptionCompareExact,
                                         t_index, &t_line, &t_before, &t_after));
     EXPECT_EQ(t_index, 0u);
     EXPECT_EQ(t_line.offset, 1u);
@@ -574,53 +574,53 @@ TEST(string, lines_of_unicode_text_by_their_delimiter)
 // no locale too): each byte that is none becomes U+FFFD
 // The options of a comparison, as the caseSensitive and the formSensitive
 // give them
-static const MCStringOptions kAllOptions[] = {
-    kMCStringOptionCompareExact,
-    kMCStringOptionCompareNonliteral,
-    kMCStringOptionCompareFolded,
-    kMCStringOptionCompareCaseless,
+static const OXTStringOptions kAllOptions[] = {
+    kOXTStringOptionCompareExact,
+    kOXTStringOptionCompareNonliteral,
+    kOXTStringOptionCompareFolded,
+    kOXTStringOptionCompareCaseless,
 };
 
-static bool composes(MCStringOptions p_options)
+static bool composes(OXTStringOptions p_options)
 {
-    return p_options == kMCStringOptionCompareNonliteral || p_options == kMCStringOptionCompareCaseless;
+    return p_options == kOXTStringOptionCompareNonliteral || p_options == kOXTStringOptionCompareCaseless;
 }
 
 // The string of these characters, held in 16 bits each even if all of them are
 // native: one that is not native is put in at p_at and taken out again. With
 // p_look its characters are counted while it is in, and again afterwards.
-static MCStringRef string_in_16_bits(const std::vector<unichar_t>& p_chars, uindex_t p_at = 0, bool p_look = false)
+static OXTStringRef string_in_16_bits(const std::vector<unichar_t>& p_chars, uindex_t p_at = 0, bool p_look = false)
 {
-    MCAutoStringRef t_string;
-    MCStringRef t_mutable;
-    if (!MCStringCreateWithChars(p_chars.data(), uindex_t(p_chars.size()), &t_string) ||
-        !MCStringMutableCopy(*t_string, t_mutable))
+    OXTAutoStringRef t_string;
+    OXTStringRef t_mutable;
+    if (!OXTStringCreateWithChars(p_chars.data(), uindex_t(p_chars.size()), &t_string) ||
+        !OXTStringMutableCopy(*t_string, t_mutable))
         return nullptr;
     
     const unichar_t t_snowman = 0x2603;
-    EXPECT_TRUE(MCStringInsertChars(t_mutable, p_at, &t_snowman, 1));
-    MCRange t_ignored;
+    EXPECT_TRUE(OXTStringInsertChars(t_mutable, p_at, &t_snowman, 1));
+    OXTRange t_ignored;
     if (p_look)
-        MCStringMapGraphemeIndices(t_mutable, MCRangeMake(0, 1), t_ignored);
-    EXPECT_TRUE(MCStringRemove(t_mutable, MCRangeMake(p_at, 1)));
+        OXTStringMapGraphemeIndices(t_mutable, OXTRangeMake(0, 1), t_ignored);
+    EXPECT_TRUE(OXTStringRemove(t_mutable, OXTRangeMake(p_at, 1)));
     if (p_look)
-        MCStringMapGraphemeIndices(t_mutable, MCRangeMake(0, 1), t_ignored);
-    EXPECT_FALSE(MCStringIsNative(t_mutable));
+        OXTStringMapGraphemeIndices(t_mutable, OXTRangeMake(0, 1), t_ignored);
+    EXPECT_FALSE(OXTStringIsNative(t_mutable));
     return t_mutable;
 }
 
 // The platform's own characters but for the NUL, in their order, and a string
 // of them that is held as such
-static std::vector<unichar_t> native_chars(MCStringRef& r_string)
+static std::vector<unichar_t> native_chars(OXTStringRef& r_string)
 {
     std::vector<unichar_t> t_chars;
     char_t t_native[255];
     for (int i = 0; i < 255; i++)
         t_native[i] = char_t(i + 1);
-    if (MCStringCreateWithNativeChars(t_native, 255, r_string))
+    if (OXTStringCreateWithNativeChars(t_native, 255, r_string))
         for (uindex_t i = 0; i < 255; i++)
-            t_chars.push_back(MCStringGetCharAtIndex(r_string, i));
-    EXPECT_TRUE(MCStringIsNative(r_string));
+            t_chars.push_back(OXTStringGetCharAtIndex(r_string, i));
+    EXPECT_TRUE(OXTStringIsNative(r_string));
     return t_chars;
 }
 
@@ -631,63 +631,63 @@ TEST(string, same_text_in_16_bits)
 // it, nor found in it, with some of the options.)
 //
 {
-    MCAutoStringRef t_native;
-    ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)"abcab", 5, &t_native));
+    OXTAutoStringRef t_native;
+    ASSERT_TRUE(OXTStringCreateWithNativeChars((const char_t *)"abcab", 5, &t_native));
     const std::vector<unichar_t> t_chars = {'a', 'b', 'c', 'a', 'b'};
     
-    for (MCStringOptions t_options : kAllOptions)
+    for (OXTStringOptions t_options : kAllOptions)
         for (uindex_t t_at : {0, 2, 5})
             for (bool t_look : {false, true})
             {
                 SCOPED_TRACE(::testing::Message() << "options " << t_options << " at " << t_at << " look " << t_look);
-                MCAutoStringRef t_same, t_part, t_last, t_other;
+                OXTAutoStringRef t_same, t_part, t_last, t_other;
                 t_same.Give(string_in_16_bits(t_chars, t_at, t_look));
                 t_part.Give(string_in_16_bits({'a', 'b'}, t_at == 5 ? 2 : 0, t_look));
                 t_last.Give(string_in_16_bits({'b'}, 0, t_look));
                 t_other.Give(string_in_16_bits({'a', 'b', 'c', 'a', 'c'}, t_at, t_look));
                 
-                EXPECT_TRUE(MCStringIsEqualTo(*t_same, *t_native, t_options));
-                EXPECT_TRUE(MCStringIsEqualTo(*t_native, *t_same, t_options));
-                EXPECT_FALSE(MCStringIsEqualTo(*t_other, *t_native, t_options));
-                EXPECT_FALSE(MCStringIsEqualTo(*t_native, *t_other, t_options));
-                EXPECT_FALSE(MCStringIsEqualTo(*t_native, *t_part, t_options));
-                EXPECT_TRUE(MCStringSubstringIsEqualTo(*t_native, MCRangeMake(3, 2), *t_part, t_options));
-                EXPECT_FALSE(MCStringSubstringIsEqualTo(*t_native, MCRangeMake(2, 2), *t_part, t_options));
+                EXPECT_TRUE(OXTStringIsEqualTo(*t_same, *t_native, t_options));
+                EXPECT_TRUE(OXTStringIsEqualTo(*t_native, *t_same, t_options));
+                EXPECT_FALSE(OXTStringIsEqualTo(*t_other, *t_native, t_options));
+                EXPECT_FALSE(OXTStringIsEqualTo(*t_native, *t_other, t_options));
+                EXPECT_FALSE(OXTStringIsEqualTo(*t_native, *t_part, t_options));
+                EXPECT_TRUE(OXTStringSubstringIsEqualTo(*t_native, OXTRangeMake(3, 2), *t_part, t_options));
+                EXPECT_FALSE(OXTStringSubstringIsEqualTo(*t_native, OXTRangeMake(2, 2), *t_part, t_options));
                 
-                EXPECT_TRUE(MCStringBeginsWith(*t_native, *t_part, t_options));
-                EXPECT_TRUE(MCStringEndsWith(*t_native, *t_part, t_options));
-                EXPECT_FALSE(MCStringBeginsWith(*t_native, *t_last, t_options));
+                EXPECT_TRUE(OXTStringBeginsWith(*t_native, *t_part, t_options));
+                EXPECT_TRUE(OXTStringEndsWith(*t_native, *t_part, t_options));
+                EXPECT_FALSE(OXTStringBeginsWith(*t_native, *t_last, t_options));
                 uindex_t t_length;
-                EXPECT_TRUE(MCStringSharedPrefix(*t_native, MCRangeMake(0, 5), *t_part, t_options, t_length));
+                EXPECT_TRUE(OXTStringSharedPrefix(*t_native, OXTRangeMake(0, 5), *t_part, t_options, t_length));
                 EXPECT_EQ(t_length, 2u);
-                EXPECT_TRUE(MCStringSharedSuffix(*t_native, MCRangeMake(0, 5), *t_part, t_options, t_length));
+                EXPECT_TRUE(OXTStringSharedSuffix(*t_native, OXTRangeMake(0, 5), *t_part, t_options, t_length));
                 EXPECT_EQ(t_length, 2u);
                 
-                EXPECT_TRUE(MCStringContains(*t_native, *t_part, t_options));
-                EXPECT_FALSE(MCStringContains(*t_native, *t_other, t_options));
-                EXPECT_TRUE(MCStringSubstringContains(*t_native, MCRangeMake(2, 3), *t_part, t_options));
-                EXPECT_FALSE(MCStringSubstringContains(*t_native, MCRangeMake(1, 3), *t_part, t_options));
-                EXPECT_EQ(MCStringCount(*t_native, MCRangeMake(0, 5), *t_part, t_options), 2u);
-                MCRange t_found;
-                EXPECT_TRUE(MCStringFind(*t_native, MCRangeMake(1, 4), *t_part, t_options, &t_found));
+                EXPECT_TRUE(OXTStringContains(*t_native, *t_part, t_options));
+                EXPECT_FALSE(OXTStringContains(*t_native, *t_other, t_options));
+                EXPECT_TRUE(OXTStringSubstringContains(*t_native, OXTRangeMake(2, 3), *t_part, t_options));
+                EXPECT_FALSE(OXTStringSubstringContains(*t_native, OXTRangeMake(1, 3), *t_part, t_options));
+                EXPECT_EQ(OXTStringCount(*t_native, OXTRangeMake(0, 5), *t_part, t_options), 2u);
+                OXTRange t_found;
+                EXPECT_TRUE(OXTStringFind(*t_native, OXTRangeMake(1, 4), *t_part, t_options, &t_found));
                 EXPECT_EQ(t_found.offset, 3u);
                 EXPECT_EQ(t_found.length, 2u);
                 
                 uindex_t t_offset;
-                EXPECT_TRUE(MCStringFirstIndexOf(*t_native, *t_part, 1, t_options, t_offset));
+                EXPECT_TRUE(OXTStringFirstIndexOf(*t_native, *t_part, 1, t_options, t_offset));
                 EXPECT_EQ(t_offset, 3u);
-                EXPECT_TRUE(MCStringLastIndexOf(*t_native, *t_part, 4, t_options, t_offset));
+                EXPECT_TRUE(OXTStringLastIndexOf(*t_native, *t_part, 4, t_options, t_offset));
                 EXPECT_EQ(t_offset, 0u);
                 
-                MCAutoStringRef t_replaced;
-                MCStringRef t_mutable;
-                ASSERT_TRUE(MCStringMutableCopy(*t_native, t_mutable));
-                EXPECT_TRUE(MCStringFindAndReplace(t_mutable, *t_part, *t_last, t_options));
-                EXPECT_TRUE(MCStringCopyAndRelease(t_mutable, &t_replaced));
-                EXPECT_TRUE(MCStringIsEqualToCString(*t_replaced, "bcb", kMCStringOptionCompareExact));
+                OXTAutoStringRef t_replaced;
+                OXTStringRef t_mutable;
+                ASSERT_TRUE(OXTStringMutableCopy(*t_native, t_mutable));
+                EXPECT_TRUE(OXTStringFindAndReplace(t_mutable, *t_part, *t_last, t_options));
+                EXPECT_TRUE(OXTStringCopyAndRelease(t_mutable, &t_replaced));
+                EXPECT_TRUE(OXTStringIsEqualToCString(*t_replaced, "bcb", kOXTStringOptionCompareExact));
                 
-                EXPECT_TRUE(MCStringCanBeNative(*t_same));
-                EXPECT_TRUE(MCStringCanBeNative(*t_part));
+                EXPECT_TRUE(OXTStringCanBeNative(*t_same));
+                EXPECT_TRUE(OXTStringCanBeNative(*t_part));
             }
 }
 
@@ -698,34 +698,34 @@ TEST(string, one_char_in_native_text)
 // was the 4th character of "abcdefs", and a Chinese character the 1st of "ba".
 //
 {
-    MCAutoStringRef t_text, t_s, t_newline, t_chinese, t_lines;
-    ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)"abcdefs", 7, &t_text));
-    ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)"ab\ncd\nef", 8, &t_lines));
+    OXTAutoStringRef t_text, t_s, t_newline, t_chinese, t_lines;
+    ASSERT_TRUE(OXTStringCreateWithNativeChars((const char_t *)"abcdefs", 7, &t_text));
+    ASSERT_TRUE(OXTStringCreateWithNativeChars((const char_t *)"ab\ncd\nef", 8, &t_lines));
     t_s.Give(string_in_16_bits({'s'}));
     t_newline.Give(string_in_16_bits({'\n'}));
     const unichar_t t_char = 'b' | ('a' << 8);
-    ASSERT_TRUE(MCStringCreateWithChars(&t_char, 1, &t_chinese));
+    ASSERT_TRUE(OXTStringCreateWithChars(&t_char, 1, &t_chinese));
     
-    for (MCStringOptions t_options : kAllOptions)
+    for (OXTStringOptions t_options : kAllOptions)
     {
         SCOPED_TRACE(t_options);
         uindex_t t_offset = 0;
-        EXPECT_TRUE(MCStringFirstIndexOf(*t_text, *t_s, 0, t_options, t_offset));
+        EXPECT_TRUE(OXTStringFirstIndexOf(*t_text, *t_s, 0, t_options, t_offset));
         EXPECT_EQ(t_offset, 6u);
-        EXPECT_TRUE(MCStringLastIndexOf(*t_text, *t_s, UINDEX_MAX, t_options, t_offset));
+        EXPECT_TRUE(OXTStringLastIndexOf(*t_text, *t_s, UINDEX_MAX, t_options, t_offset));
         EXPECT_EQ(t_offset, 6u);
-        EXPECT_TRUE(MCStringFirstIndexOf(*t_lines, *t_newline, 0, t_options, t_offset));
+        EXPECT_TRUE(OXTStringFirstIndexOf(*t_lines, *t_newline, 0, t_options, t_offset));
         EXPECT_EQ(t_offset, 2u);
-        EXPECT_TRUE(MCStringLastIndexOf(*t_lines, *t_newline, UINDEX_MAX, t_options, t_offset));
+        EXPECT_TRUE(OXTStringLastIndexOf(*t_lines, *t_newline, UINDEX_MAX, t_options, t_offset));
         EXPECT_EQ(t_offset, 5u);
-        EXPECT_FALSE(MCStringFirstIndexOf(*t_text, *t_newline, 0, t_options, t_offset));
-        EXPECT_FALSE(MCStringLastIndexOf(*t_text, *t_newline, UINDEX_MAX, t_options, t_offset));
+        EXPECT_FALSE(OXTStringFirstIndexOf(*t_text, *t_newline, 0, t_options, t_offset));
+        EXPECT_FALSE(OXTStringLastIndexOf(*t_text, *t_newline, UINDEX_MAX, t_options, t_offset));
         
-        MCAutoStringRef t_back;
-        ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)"back", 4, &t_back));
-        EXPECT_FALSE(MCStringFirstIndexOf(*t_back, *t_chinese, 0, t_options, t_offset));
-        EXPECT_FALSE(MCStringLastIndexOf(*t_back, *t_chinese, UINDEX_MAX, t_options, t_offset));
-        EXPECT_FALSE(MCStringContains(*t_back, *t_chinese, t_options));
+        OXTAutoStringRef t_back;
+        ASSERT_TRUE(OXTStringCreateWithNativeChars((const char_t *)"back", 4, &t_back));
+        EXPECT_FALSE(OXTStringFirstIndexOf(*t_back, *t_chinese, 0, t_options, t_offset));
+        EXPECT_FALSE(OXTStringLastIndexOf(*t_back, *t_chinese, UINDEX_MAX, t_options, t_offset));
+        EXPECT_FALSE(OXTStringContains(*t_back, *t_chinese, t_options));
     }
 }
 
@@ -736,25 +736,25 @@ TEST(string, last_index_in_range)
 //
 {
     const std::vector<unichar_t> t_chars = {'x', '.', 'a', 'x', '.', 'x', '.', 'b'};
-    MCAutoStringRef t_native, t_in_16_bits, t_dot, t_dot_in_16_bits;
-    ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)"x.ax.x.b", 8, &t_native));
-    ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)"x.", 2, &t_dot));
+    OXTAutoStringRef t_native, t_in_16_bits, t_dot, t_dot_in_16_bits;
+    ASSERT_TRUE(OXTStringCreateWithNativeChars((const char_t *)"x.ax.x.b", 8, &t_native));
+    ASSERT_TRUE(OXTStringCreateWithNativeChars((const char_t *)"x.", 2, &t_dot));
     t_in_16_bits.Give(string_in_16_bits(t_chars));
     t_dot_in_16_bits.Give(string_in_16_bits({'x', '.'}));
     
-    for (MCStringOptions t_options : kAllOptions)
-        for (MCStringRef t_string : {*t_native, *t_in_16_bits})
-            for (MCStringRef t_needle : {*t_dot, *t_dot_in_16_bits})
+    for (OXTStringOptions t_options : kAllOptions)
+        for (OXTStringRef t_string : {*t_native, *t_in_16_bits})
+            for (OXTStringRef t_needle : {*t_dot, *t_dot_in_16_bits})
             {
                 SCOPED_TRACE(::testing::Message() << "options " << t_options << " native "
-                             << MCStringIsNative(t_string) << MCStringIsNative(t_needle));
+                             << OXTStringIsNative(t_string) << OXTStringIsNative(t_needle));
                 uindex_t t_offset = 0;
-                EXPECT_TRUE(MCStringLastIndexOfStringInRange(t_string, t_needle, MCRangeMake(2, 6), t_options, t_offset));
+                EXPECT_TRUE(OXTStringLastIndexOfStringInRange(t_string, t_needle, OXTRangeMake(2, 6), t_options, t_offset));
                 EXPECT_EQ(t_offset, 5u);
-                EXPECT_TRUE(MCStringLastIndexOfStringInRange(t_string, t_needle, MCRangeMake(2, 4), t_options, t_offset));
+                EXPECT_TRUE(OXTStringLastIndexOfStringInRange(t_string, t_needle, OXTRangeMake(2, 4), t_options, t_offset));
                 EXPECT_EQ(t_offset, 3u);
-                EXPECT_FALSE(MCStringLastIndexOfStringInRange(t_string, t_needle, MCRangeMake(6, 2), t_options, t_offset));
-                EXPECT_TRUE(MCStringFirstIndexOfStringInRange(t_string, t_needle, MCRangeMake(2, 6), t_options, t_offset));
+                EXPECT_FALSE(OXTStringLastIndexOfStringInRange(t_string, t_needle, OXTRangeMake(6, 2), t_options, t_offset));
+                EXPECT_TRUE(OXTStringFirstIndexOfStringInRange(t_string, t_needle, OXTRangeMake(2, 6), t_options, t_offset));
                 EXPECT_EQ(t_offset, 3u);
             }
 }
@@ -767,27 +767,27 @@ TEST(string, count_in_range)
 //
 {
     const std::vector<unichar_t> t_chars = {'x', '.', 'a', 'x', '.', 'x', '.', 'b'};
-    MCAutoStringRef t_native, t_in_16_bits, t_two, t_two_in_16_bits, t_one, t_one_in_16_bits;
-    ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)"x.ax.x.b", 8, &t_native));
-    ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)"x.", 2, &t_two));
-    ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)"x", 1, &t_one));
+    OXTAutoStringRef t_native, t_in_16_bits, t_two, t_two_in_16_bits, t_one, t_one_in_16_bits;
+    ASSERT_TRUE(OXTStringCreateWithNativeChars((const char_t *)"x.ax.x.b", 8, &t_native));
+    ASSERT_TRUE(OXTStringCreateWithNativeChars((const char_t *)"x.", 2, &t_two));
+    ASSERT_TRUE(OXTStringCreateWithNativeChars((const char_t *)"x", 1, &t_one));
     t_in_16_bits.Give(string_in_16_bits(t_chars));
     t_two_in_16_bits.Give(string_in_16_bits({'x', '.'}));
     t_one_in_16_bits.Give(string_in_16_bits({'x'}));
     
-    for (MCStringOptions t_options : kAllOptions)
-        for (MCStringRef t_string : {*t_native, *t_in_16_bits})
-            for (MCStringRef t_needle : {*t_two, *t_two_in_16_bits, *t_one, *t_one_in_16_bits})
+    for (OXTStringOptions t_options : kAllOptions)
+        for (OXTStringRef t_string : {*t_native, *t_in_16_bits})
+            for (OXTStringRef t_needle : {*t_two, *t_two_in_16_bits, *t_one, *t_one_in_16_bits})
             {
                 SCOPED_TRACE(::testing::Message() << "options " << t_options << " native "
-                             << MCStringIsNative(t_string) << MCStringIsNative(t_needle)
-                             << " length " << MCStringGetLength(t_needle));
-                EXPECT_EQ(MCStringCount(t_string, MCRangeMake(0, 8), t_needle, t_options), 3u);
-                EXPECT_EQ(MCStringCount(t_string, MCRangeMake(1, 7), t_needle, t_options), 2u);
-                EXPECT_EQ(MCStringCount(t_string, MCRangeMake(2, 3), t_needle, t_options), 1u);
-                EXPECT_EQ(MCStringCount(t_string, MCRangeMake(4, 4), t_needle, t_options), 1u);
-                EXPECT_EQ(MCStringCount(t_string, MCRangeMake(6, 2), t_needle, t_options), 0u);
-                EXPECT_EQ(MCStringCount(t_string, MCRangeMake(8, 0), t_needle, t_options), 0u);
+                             << OXTStringIsNative(t_string) << OXTStringIsNative(t_needle)
+                             << " length " << OXTStringGetLength(t_needle));
+                EXPECT_EQ(OXTStringCount(t_string, OXTRangeMake(0, 8), t_needle, t_options), 3u);
+                EXPECT_EQ(OXTStringCount(t_string, OXTRangeMake(1, 7), t_needle, t_options), 2u);
+                EXPECT_EQ(OXTStringCount(t_string, OXTRangeMake(2, 3), t_needle, t_options), 1u);
+                EXPECT_EQ(OXTStringCount(t_string, OXTRangeMake(4, 4), t_needle, t_options), 1u);
+                EXPECT_EQ(OXTStringCount(t_string, OXTRangeMake(6, 2), t_needle, t_options), 0u);
+                EXPECT_EQ(OXTStringCount(t_string, OXTRangeMake(8, 0), t_needle, t_options), 0u);
             }
 }
 
@@ -802,18 +802,18 @@ TEST(string, chars_that_are_native_ones_otherwise)
 // which saves comparing each with each.)
 //
 {
-    MCAutoStringRef t_native;
+    OXTAutoStringRef t_native;
     const std::vector<unichar_t> t_native_chars = native_chars(&t_native);
     ASSERT_EQ(t_native_chars.size(), 255u);
     
     std::set<unichar_t> t_bases;
     for (unichar_t t_char : t_native_chars)
     {
-        MCAutoStringRef t_string, t_decomposed;
-        ASSERT_TRUE(MCStringCreateWithChars(&t_char, 1, &t_string));
-        ASSERT_TRUE(MCStringNormalizedCopyNFD(*t_string, &t_decomposed));
-        if (MCStringGetLength(*t_decomposed) > 1)
-            t_bases.insert(MCStringGetCharAtIndex(*t_decomposed, 0));
+        OXTAutoStringRef t_string, t_decomposed;
+        ASSERT_TRUE(OXTStringCreateWithChars(&t_char, 1, &t_string));
+        ASSERT_TRUE(OXTStringNormalizedCopyNFD(*t_string, &t_decomposed));
+        if (OXTStringGetLength(*t_decomposed) > 1)
+            t_bases.insert(OXTStringGetCharAtIndex(*t_decomposed, 0));
     }
     
     std::vector<std::vector<unichar_t>> t_candidates;
@@ -829,51 +829,51 @@ TEST(string, chars_that_are_native_ones_otherwise)
                 t_candidates.push_back({t_base, t_char});
     }
     
-    for (MCStringOptions t_options : {kMCStringOptionCompareNonliteral, kMCStringOptionCompareCaseless})
+    for (OXTStringOptions t_options : {kOXTStringOptionCompareNonliteral, kOXTStringOptionCompareCaseless})
     {
         std::map<hash_t, unichar_t> t_hashes;
         for (unichar_t t_char : t_native_chars)
         {
-            MCAutoStringRef t_string;
+            OXTAutoStringRef t_string;
             t_string.Give(string_in_16_bits({t_char}));
-            t_hashes[MCStringHash(*t_string, t_options)] = t_char;
+            t_hashes[OXTStringHash(*t_string, t_options)] = t_char;
         }
         
         uindex_t t_singles = 0, t_pairs = 0;
         for (const auto& t_chars : t_candidates)
         {
-            MCAutoStringRef t_string;
-            ASSERT_TRUE(MCStringCreateWithChars(t_chars.data(), uindex_t(t_chars.size()), &t_string));
-            auto t_same = t_hashes.find(MCStringHash(*t_string, t_options));
+            OXTAutoStringRef t_string;
+            ASSERT_TRUE(OXTStringCreateWithChars(t_chars.data(), uindex_t(t_chars.size()), &t_string));
+            auto t_same = t_hashes.find(OXTStringHash(*t_string, t_options));
             if (t_same == t_hashes.end())
                 continue;
             
             SCOPED_TRACE(::testing::Message() << "options " << t_options << std::hex << " U+" << t_chars.front()
                          << " U+" << t_chars.back() << " is U+" << t_same->second);
-            MCAutoStringRef t_in_16_bits, t_one;
+            OXTAutoStringRef t_in_16_bits, t_one;
             t_in_16_bits.Give(string_in_16_bits({t_same->second}));
-            ASSERT_TRUE(MCStringIsEqualTo(*t_string, *t_in_16_bits, t_options));
+            ASSERT_TRUE(OXTStringIsEqualTo(*t_string, *t_in_16_bits, t_options));
             
-            ASSERT_TRUE(MCStringCreateWithChars(&t_same->second, 1, &t_one));
-            ASSERT_TRUE(MCStringIsNative(*t_one));
-            EXPECT_TRUE(MCStringIsEqualTo(*t_string, *t_one, t_options));
-            EXPECT_TRUE(MCStringIsEqualTo(*t_one, *t_string, t_options));
-            EXPECT_TRUE(MCStringContains(*t_native, *t_string, t_options));
+            ASSERT_TRUE(OXTStringCreateWithChars(&t_same->second, 1, &t_one));
+            ASSERT_TRUE(OXTStringIsNative(*t_one));
+            EXPECT_TRUE(OXTStringIsEqualTo(*t_string, *t_one, t_options));
+            EXPECT_TRUE(OXTStringIsEqualTo(*t_one, *t_string, t_options));
+            EXPECT_TRUE(OXTStringContains(*t_native, *t_string, t_options));
             uindex_t t_place = 0;
-            EXPECT_TRUE(MCStringFirstIndexOf(*t_native, *t_string, 0, t_options, t_place));
-            EXPECT_TRUE(MCStringSubstringIsEqualTo(*t_native, MCRangeMake(t_place, 1), *t_string, t_options));
-            EXPECT_TRUE(MCStringLastIndexOf(*t_native, *t_string, UINDEX_MAX, t_options, t_place));
-            EXPECT_TRUE(MCStringSubstringIsEqualTo(*t_native, MCRangeMake(t_place, 1), *t_string, t_options));
+            EXPECT_TRUE(OXTStringFirstIndexOf(*t_native, *t_string, 0, t_options, t_place));
+            EXPECT_TRUE(OXTStringSubstringIsEqualTo(*t_native, OXTRangeMake(t_place, 1), *t_string, t_options));
+            EXPECT_TRUE(OXTStringLastIndexOf(*t_native, *t_string, UINDEX_MAX, t_options, t_place));
+            EXPECT_TRUE(OXTStringSubstringIsEqualTo(*t_native, OXTRangeMake(t_place, 1), *t_string, t_options));
             
             // With the formSensitive it is no native one
-            for (MCStringOptions t_form : {kMCStringOptionCompareExact, kMCStringOptionCompareFolded})
+            for (OXTStringOptions t_form : {kOXTStringOptionCompareExact, kOXTStringOptionCompareFolded})
             {
-                EXPECT_FALSE(MCStringIsEqualTo(*t_string, *t_one, t_form));
-                EXPECT_FALSE(MCStringIsEqualTo(*t_one, *t_string, t_form));
-                EXPECT_FALSE(MCStringSubstringIsEqualTo(*t_one, MCRangeMake(0, 1), *t_string, t_form));
-                EXPECT_FALSE(MCStringContains(*t_native, *t_string, t_form));
+                EXPECT_FALSE(OXTStringIsEqualTo(*t_string, *t_one, t_form));
+                EXPECT_FALSE(OXTStringIsEqualTo(*t_one, *t_string, t_form));
+                EXPECT_FALSE(OXTStringSubstringIsEqualTo(*t_one, OXTRangeMake(0, 1), *t_string, t_form));
+                EXPECT_FALSE(OXTStringContains(*t_native, *t_string, t_form));
             }
-            EXPECT_FALSE(MCStringCanBeNative(*t_string));
+            EXPECT_FALSE(OXTStringCanBeNative(*t_string));
             (t_chars.size() == 1 ? t_singles : t_pairs)++;
         }
         
@@ -893,18 +893,18 @@ TEST(string, letter_that_is_two_when_normalized)
     const std::vector<unichar_t> t_chars = {'a', 0x092C, 0x095C, 0x093E};
     const unichar_t t_rra = 0x095C;
     const unichar_t t_parts[] = {0x0921, 0x093C};
-    MCAutoStringRef t_text, t_one, t_two;
-    ASSERT_TRUE(MCStringCreateWithChars(t_chars.data(), 4, &t_text));
-    ASSERT_TRUE(MCStringCreateWithChars(&t_rra, 1, &t_one));
-    ASSERT_TRUE(MCStringCreateWithChars(t_parts, 2, &t_two));
+    OXTAutoStringRef t_text, t_one, t_two;
+    ASSERT_TRUE(OXTStringCreateWithChars(t_chars.data(), 4, &t_text));
+    ASSERT_TRUE(OXTStringCreateWithChars(&t_rra, 1, &t_one));
+    ASSERT_TRUE(OXTStringCreateWithChars(t_parts, 2, &t_two));
     
-    for (MCStringOptions t_options : kAllOptions)
+    for (OXTStringOptions t_options : kAllOptions)
     {
         SCOPED_TRACE(t_options);
         uindex_t t_offset = 0;
-        EXPECT_TRUE(MCStringFirstIndexOf(*t_text, *t_one, 0, t_options, t_offset));
+        EXPECT_TRUE(OXTStringFirstIndexOf(*t_text, *t_one, 0, t_options, t_offset));
         EXPECT_EQ(t_offset, 2u);
-        EXPECT_EQ(MCStringFirstIndexOf(*t_text, *t_two, 0, t_options, t_offset), composes(t_options));
+        EXPECT_EQ(OXTStringFirstIndexOf(*t_text, *t_two, 0, t_options, t_offset), composes(t_options));
         EXPECT_EQ(t_offset, 2u);
     }
 }
@@ -923,11 +923,11 @@ TEST(string, sys_string_lossy)
     };
     for (uindex_t i = 0; i < sizeof(t_names) / sizeof(t_names[0]); i++)
     {
-        MCAutoStringRef t_string, t_expected;
-        ASSERT_TRUE(MCStringCreateWithSysStringLossy(t_names[i].bytes, &t_string)) << i;
-        ASSERT_TRUE(MCStringCreateWithBytes((const byte_t *)t_names[i].utf8, strlen(t_names[i].utf8),
-                                            kMCStringEncodingUTF8, false, &t_expected));
-        EXPECT_TRUE(MCStringIsEqualTo(*t_string, *t_expected, kMCStringOptionCompareExact)) << i;
+        OXTAutoStringRef t_string, t_expected;
+        ASSERT_TRUE(OXTStringCreateWithSysStringLossy(t_names[i].bytes, &t_string)) << i;
+        ASSERT_TRUE(OXTStringCreateWithBytes((const byte_t *)t_names[i].utf8, strlen(t_names[i].utf8),
+                                            kOXTStringEncodingUTF8, false, &t_expected));
+        EXPECT_TRUE(OXTStringIsEqualTo(*t_string, *t_expected, kOXTStringOptionCompareExact)) << i;
     }
 }
 #endif
@@ -938,24 +938,24 @@ TEST(string, sys_string_lossy)
 // capacity that is too large, the last characters or the NUL land behind the
 // block, which the sanitizers report (tools/ci/foundation_tests.py).
 
-static void fill_room(MCStringRef p_string)
+static void fill_room(OXTStringRef p_string)
 {
-    uindex_t t_length = MCStringGetLength(p_string);
+    uindex_t t_length = OXTStringGetLength(p_string);
     uindex_t t_more = p_string -> capacity > t_length ? p_string -> capacity - t_length : 1;
     for (uindex_t i = 0; i < t_more; i++)
-        ASSERT_TRUE(MCStringAppendNativeChars(p_string, (const char_t *)"x", 1));
-    ASSERT_EQ(t_length + t_more, MCStringGetLength(p_string));
-    EXPECT_EQ('x', MCStringGetCharAtIndex(p_string, t_length + t_more - 1));
-    EXPECT_EQ(0, MCStringGetCharAtIndex(p_string, t_length + t_more));
+        ASSERT_TRUE(OXTStringAppendNativeChars(p_string, (const char_t *)"x", 1));
+    ASSERT_EQ(t_length + t_more, OXTStringGetLength(p_string));
+    EXPECT_EQ('x', OXTStringGetCharAtIndex(p_string, t_length + t_more - 1));
+    EXPECT_EQ(0, OXTStringGetCharAtIndex(p_string, t_length + t_more));
 }
 
 // A mutable string with room for p_room characters that holds p_times p_chars
-static MCStringRef mutable_with_room(const unichar_t *p_chars, uindex_t p_char_count, uindex_t p_times, uindex_t p_room)
+static OXTStringRef mutable_with_room(const unichar_t *p_chars, uindex_t p_char_count, uindex_t p_times, uindex_t p_room)
 {
-    MCStringRef t_string = nullptr;
-    EXPECT_TRUE(MCStringCreateMutable(p_room, t_string));
+    OXTStringRef t_string = nullptr;
+    EXPECT_TRUE(OXTStringCreateMutable(p_room, t_string));
     for (uindex_t i = 0; i < p_times; i++)
-        EXPECT_TRUE(MCStringAppendChars(t_string, p_chars, p_char_count));
+        EXPECT_TRUE(OXTStringAppendChars(t_string, p_chars, p_char_count));
     EXPECT_GE(t_string -> capacity, p_room);
     return t_string;
 }
@@ -965,12 +965,12 @@ TEST(string, room_after_replace)
     const unichar_t t_letters[] = { 'a', 0x4E00 };
     for (uindex_t i = 0; i < 2; i++)
     {
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         t_string.Give(mutable_with_room(&t_letters[i], 1, 100, 0));
-        MCAutoStringRef t_pattern;
-        ASSERT_TRUE(MCStringCreateWithChars(&t_letters[i], 1, &t_pattern));
-        ASSERT_TRUE(MCStringFindAndReplace(*t_string, *t_pattern, MCSTR("bc"), kMCStringOptionCompareExact));
-        ASSERT_EQ(200u, MCStringGetLength(*t_string));
+        OXTAutoStringRef t_pattern;
+        ASSERT_TRUE(OXTStringCreateWithChars(&t_letters[i], 1, &t_pattern));
+        ASSERT_TRUE(OXTStringFindAndReplace(*t_string, *t_pattern, OXTSTR("bc"), kOXTStringOptionCompareExact));
+        ASSERT_EQ(200u, OXTStringGetLength(*t_string));
         fill_room(*t_string);
     }
 }
@@ -985,13 +985,13 @@ TEST(string, room_after_nativize)
     const unichar_t *t_texts[] = { t_plain, t_composing, t_unmappable };
     for (uindex_t i = 0; i < 3; i++)
     {
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         t_string.Give(mutable_with_room(t_texts[i], 2, 20, 1000));
         // (Unicode, whatever it holds)
-        ASSERT_NE(nullptr, MCStringGetCharPtr(*t_string));
-        ASSERT_FALSE(MCStringIsNative(*t_string));
-        MCStringNativize(*t_string);
-        ASSERT_TRUE(MCStringIsNative(*t_string));
+        ASSERT_NE(nullptr, OXTStringGetCharPtr(*t_string));
+        ASSERT_FALSE(OXTStringIsNative(*t_string));
+        OXTStringNativize(*t_string);
+        ASSERT_TRUE(OXTStringIsNative(*t_string));
         fill_room(*t_string);
     }
 }
@@ -999,24 +999,24 @@ TEST(string, room_after_nativize)
 TEST(string, room_after_case_change)
 {
     const unichar_t t_letters[] = { 0x0416, 0x0436 };
-    MCLocaleRef t_locale = nullptr;
-    ASSERT_TRUE(MCLocaleCreateWithName(MCSTR("en_US"), t_locale));
+    OXTLocaleRef t_locale = nullptr;
+    ASSERT_TRUE(OXTLocaleCreateWithName(OXTSTR("en_US"), t_locale));
     for (uindex_t i = 0; i < 3; i++)
     {
-        MCAutoStringRef t_string;
+        OXTAutoStringRef t_string;
         t_string.Give(mutable_with_room(t_letters, 2, 20, 1000));
         if (i == 0)
-            ASSERT_TRUE(MCStringLowercase(*t_string, t_locale));
+            ASSERT_TRUE(OXTStringLowercase(*t_string, t_locale));
         else if (i == 1)
-            ASSERT_TRUE(MCStringUppercase(*t_string, t_locale));
+            ASSERT_TRUE(OXTStringUppercase(*t_string, t_locale));
         else
-            ASSERT_TRUE(MCStringFold(*t_string, kMCStringOptionCompareCaseless));
-        ASSERT_EQ(40u, MCStringGetLength(*t_string));
-        EXPECT_EQ(t_letters[i == 1 ? 0 : 1], MCStringGetCharAtIndex(*t_string, 0));
-        EXPECT_EQ(0, MCStringGetCharAtIndex(*t_string, 40));
+            ASSERT_TRUE(OXTStringFold(*t_string, kOXTStringOptionCompareCaseless));
+        ASSERT_EQ(40u, OXTStringGetLength(*t_string));
+        EXPECT_EQ(t_letters[i == 1 ? 0 : 1], OXTStringGetCharAtIndex(*t_string, 0));
+        EXPECT_EQ(0, OXTStringGetCharAtIndex(*t_string, 40));
         fill_room(*t_string);
     }
-    MCLocaleRelease(t_locale);
+    OXTLocaleRelease(t_locale);
 }
 
 TEST(string, room_of_a_block_taken_over)
@@ -1026,12 +1026,12 @@ TEST(string, room_of_a_block_taken_over)
     for (uindex_t i = 0; i < 3; i++)
     {
         char_t *t_block;
-        ASSERT_TRUE(MCMemoryNewArray(t_sizes[i], t_block));
-        MCMemoryCopy(t_block, "0123456789", 10);
-        MCStringRef t_string = nullptr;
-        ASSERT_TRUE(MCStringCreateWithNativeCharBufferAndRelease(t_block, 10, t_sizes[i], t_string));
-        MCAutoStringRef t_mutable;
-        ASSERT_TRUE(MCStringMutableCopyAndRelease(t_string, &t_mutable));
+        ASSERT_TRUE(OXTMemoryNewArray(t_sizes[i], t_block));
+        OXTMemoryCopy(t_block, "0123456789", 10);
+        OXTStringRef t_string = nullptr;
+        ASSERT_TRUE(OXTStringCreateWithNativeCharBufferAndRelease(t_block, 10, t_sizes[i], t_string));
+        OXTAutoStringRef t_mutable;
+        ASSERT_TRUE(OXTStringMutableCopyAndRelease(t_string, &t_mutable));
         fill_room(*t_mutable);
     }
 }
@@ -1043,24 +1043,24 @@ TEST(string, room_of_a_converted_copy)
     const unichar_t t_composing[] = { 'e', 0x0301 };
     for (uindex_t i = 0; i < 2; i++)
     {
-        MCStringRef t_text = nullptr;
-        ASSERT_TRUE(MCStringCopyAndRelease(mutable_with_room(t_composing, i == 0 ? 2 : 1, 40, 0), t_text));
-        MCStringRef t_copy = nullptr;
-        ASSERT_TRUE(i == 0 ? MCStringNativeCopy(t_text, t_copy) : MCStringUnicodeCopy(t_text, t_copy));
-        ASSERT_EQ(40u, MCStringGetLength(t_copy));
-        MCAutoStringRef t_mutable;
-        ASSERT_TRUE(MCStringMutableCopyAndRelease(t_copy, &t_mutable));
+        OXTStringRef t_text = nullptr;
+        ASSERT_TRUE(OXTStringCopyAndRelease(mutable_with_room(t_composing, i == 0 ? 2 : 1, 40, 0), t_text));
+        OXTStringRef t_copy = nullptr;
+        ASSERT_TRUE(i == 0 ? OXTStringNativeCopy(t_text, t_copy) : OXTStringUnicodeCopy(t_text, t_copy));
+        ASSERT_EQ(40u, OXTStringGetLength(t_copy));
+        OXTAutoStringRef t_mutable;
+        ASSERT_TRUE(OXTStringMutableCopyAndRelease(t_copy, &t_mutable));
         fill_room(*t_mutable);
-        MCValueRelease(t_text);
+        OXTValueRelease(t_text);
     }
 }
 
-// How the block of a string that is added to gets larger (__MCMemoryGrow)
+// How the block of a string that is added to gets larger (__OXTMemoryGrow)
 
 // Puts p_times p_chars after p_string and returns how often its block became
 // too small. With p_look, an immutable copy of the string is made and let go
 // of after each piece, as when a script looks at a variable it adds to.
-static uindex_t grow(MCStringRef p_string, const unichar_t *p_chars, uindex_t p_char_count, uindex_t p_times, bool p_look, uindex_t& r_copied)
+static uindex_t grow(OXTStringRef p_string, const unichar_t *p_chars, uindex_t p_char_count, uindex_t p_times, bool p_look, uindex_t& r_copied)
 {
     uindex_t t_changes = 0;
     const void *t_block = p_string -> chars;
@@ -1068,8 +1068,8 @@ static uindex_t grow(MCStringRef p_string, const unichar_t *p_chars, uindex_t p_
     r_copied = 0;
     for (uindex_t i = 0; i < p_times; i++)
     {
-        uindex_t t_length = MCStringGetLength(p_string);
-        if (!MCStringAppendChars(p_string, p_chars, p_char_count))
+        uindex_t t_length = OXTStringGetLength(p_string);
+        if (!OXTStringAppendChars(p_string, p_chars, p_char_count))
         {
             ADD_FAILURE() << "piece " << i;
             break;
@@ -1083,20 +1083,20 @@ static uindex_t grow(MCStringRef p_string, const unichar_t *p_chars, uindex_t p_
         }
         if (p_look)
         {
-            MCAutoStringRef t_copy;
-            EXPECT_TRUE(MCStringCopy(p_string, &t_copy));
-            EXPECT_FALSE(MCStringIsMutable(*t_copy));
+            OXTAutoStringRef t_copy;
+            EXPECT_TRUE(OXTStringCopy(p_string, &t_copy));
+            EXPECT_FALSE(OXTStringIsMutable(*t_copy));
         }
     }
     return t_changes;
 }
 
-static void expect_pieces(MCStringRef p_string, const unichar_t *p_chars, uindex_t p_char_count, uindex_t p_times)
+static void expect_pieces(OXTStringRef p_string, const unichar_t *p_chars, uindex_t p_char_count, uindex_t p_times)
 {
-    ASSERT_EQ(p_char_count * p_times, MCStringGetLength(p_string));
+    ASSERT_EQ(p_char_count * p_times, OXTStringGetLength(p_string));
     for (uindex_t i = 0; i < p_char_count * p_times; i++)
-        ASSERT_EQ(p_chars[i % p_char_count], MCStringGetCharAtIndex(p_string, i)) << i;
-    EXPECT_EQ(0, MCStringGetCharAtIndex(p_string, p_char_count * p_times));
+        ASSERT_EQ(p_chars[i % p_char_count], OXTStringGetCharAtIndex(p_string, i)) << i;
+    EXPECT_EQ(0, OXTStringGetCharAtIndex(p_string, p_char_count * p_times));
 }
 
 static const unichar_t kNativePiece[] = { 'a', 'b', 'c', 'd', 'e', 'f', 'g' };
@@ -1107,8 +1107,8 @@ TEST(string, many_pieces_are_copied_few_times)
     const unichar_t *t_pieces[] = { kNativePiece, kUnicodePiece };
     for (uindex_t i = 0; i < 2; i++)
     {
-        MCAutoStringRef t_string;
-        ASSERT_TRUE(MCStringCreateMutable(0, &t_string));
+        OXTAutoStringRef t_string;
+        ASSERT_TRUE(OXTStringCreateMutable(0, &t_string));
         uindex_t t_copied;
         uindex_t t_changes = grow(*t_string, t_pieces[i], 7, 100000, false, t_copied);
         // Every 64 characters, that would be more than 10,000 times
@@ -1124,8 +1124,8 @@ TEST(string, looking_at_a_long_string_takes_no_room)
     const unichar_t *t_pieces[] = { kNativePiece, kUnicodePiece };
     for (uindex_t i = 0; i < 2; i++)
     {
-        MCAutoStringRef t_string;
-        ASSERT_TRUE(MCStringCreateMutable(0, &t_string));
+        OXTAutoStringRef t_string;
+        ASSERT_TRUE(OXTStringCreateMutable(0, &t_string));
         uindex_t t_copied;
         // (each copy of a short one is cut to size)
         grow(*t_string, t_pieces[i], 7, 3000, true, t_copied);
@@ -1137,41 +1137,41 @@ TEST(string, looking_at_a_long_string_takes_no_room)
 
 TEST(string, first_pieces_get_what_they_need)
 {
-    MCAutoStringRef t_text;
+    OXTAutoStringRef t_text;
     {
-        MCAutoStringRef t_string;
-        ASSERT_TRUE(MCStringCreateMutable(0, &t_string));
+        OXTAutoStringRef t_string;
+        ASSERT_TRUE(OXTStringCreateMutable(0, &t_string));
         uindex_t t_copied;
         grow(*t_string, kNativePiece, 7, 10000, false, t_copied);
-        ASSERT_TRUE(MCStringCopyAndRelease(t_string.Take(), &t_text));
+        ASSERT_TRUE(OXTStringCopyAndRelease(t_string.Take(), &t_text));
     }
     // A copy of a block that another string has, so one of its own
-    MCAutoStringRef t_copy;
-    ASSERT_TRUE(MCStringMutableCopy(*t_text, &t_copy));
+    OXTAutoStringRef t_copy;
+    ASSERT_TRUE(OXTStringMutableCopy(*t_text, &t_copy));
     // (each larger than the room that can be left, 63 characters)
-    MCAutoStringRef t_piece;
-    ASSERT_TRUE(MCStringCopySubstring(*t_text, MCRangeMake(0, 70), &t_piece));
+    OXTAutoStringRef t_piece;
+    ASSERT_TRUE(OXTStringCopySubstring(*t_text, OXTRangeMake(0, 70), &t_piece));
     for (uindex_t i = 1; i <= 2; i++)
     {
-        ASSERT_TRUE(MCStringAppend(*t_copy, *t_piece));
-        EXPECT_LT((*t_copy) -> capacity - MCStringGetLength(*t_copy), 64u) << i;
+        ASSERT_TRUE(OXTStringAppend(*t_copy, *t_piece));
+        EXPECT_LT((*t_copy) -> capacity - OXTStringGetLength(*t_copy), 64u) << i;
     }
     // The third time, it is a string that is added to again and again
-    ASSERT_TRUE(MCStringAppend(*t_copy, *t_piece));
-    EXPECT_GT((*t_copy) -> capacity - MCStringGetLength(*t_copy), 8000u);
+    ASSERT_TRUE(OXTStringAppend(*t_copy, *t_piece));
+    EXPECT_GT((*t_copy) -> capacity - OXTStringGetLength(*t_copy), 8000u);
     expect_pieces(*t_copy, kNativePiece, 7, 10030);
     expect_pieces(*t_text, kNativePiece, 7, 10000);
 }
 
 TEST(string, a_large_piece_gets_what_it_needs)
 {
-    MCAutoStringRef t_string;
-    ASSERT_TRUE(MCStringCreateMutable(0, &t_string));
+    OXTAutoStringRef t_string;
+    ASSERT_TRUE(OXTStringCreateMutable(0, &t_string));
     uindex_t t_copied;
     grow(*t_string, kNativePiece, 7, 10000, false, t_copied);
-    MCAutoStringRef t_piece;
-    ASSERT_TRUE(MCStringCopy(*t_string, &t_piece));
-    ASSERT_TRUE(MCStringAppend(*t_string, *t_piece));
+    OXTAutoStringRef t_piece;
+    ASSERT_TRUE(OXTStringCopy(*t_string, &t_piece));
+    ASSERT_TRUE(OXTStringAppend(*t_string, *t_piece));
     EXPECT_LT((*t_string) -> capacity - 140000, 64u);
     expect_pieces(*t_string, kNativePiece, 7, 20000);
 }
@@ -1186,13 +1186,13 @@ static int fill_memory(void)
     memset(t_piece, 'x', sizeof(t_piece));
     
     // Up to a block that has just been given its room
-    MCStringRef t_string;
-    if (!MCStringCreateMutable(0, t_string))
+    OXTStringRef t_string;
+    if (!OXTStringCreateMutable(0, t_string))
         return 1;
     uindex_t t_capacity = 0;
     while (t_capacity < 64 * 1024 * 1024)
     {
-        if (!MCStringAppendNativeChars(t_string, t_piece, sizeof(t_piece)))
+        if (!OXTStringAppendNativeChars(t_string, t_piece, sizeof(t_piece)))
             return 2;
         t_capacity = t_string -> capacity;
     }
@@ -1208,13 +1208,13 @@ static int fill_memory(void)
     if (setrlimit(RLIMIT_AS, &t_limit) != 0)
         return 4;
     
-    while (MCStringAppendNativeChars(t_string, t_piece, sizeof(t_piece)))
+    while (OXTStringAppendNativeChars(t_string, t_piece, sizeof(t_piece)))
         if (t_string -> capacity > t_capacity + t_capacity / 16)
             return 5;
-    if (!MCErrorIsPending())
+    if (!OXTErrorIsPending())
         return 6;
     
-    uindex_t t_length = MCStringGetLength(t_string);
+    uindex_t t_length = OXTStringGetLength(t_string);
     if (t_length < t_capacity + t_capacity / 16 - 4 * sizeof(t_piece))
         return 7;
     for (uindex_t i = 0; i < t_length; i++)
@@ -1231,25 +1231,25 @@ TEST(string, without_memory_for_the_room_there_is_none)
 
 TEST(string, copies_do_not_share_the_room)
 {
-    MCAutoStringRef t_string;
-    ASSERT_TRUE(MCStringCreateMutable(0, &t_string));
+    OXTAutoStringRef t_string;
+    ASSERT_TRUE(OXTStringCreateMutable(0, &t_string));
     uindex_t t_copied;
     grow(*t_string, kNativePiece, 7, 10000, false, t_copied);
-    while ((*t_string) -> capacity - MCStringGetLength(*t_string) < 1000)
-        ASSERT_TRUE(MCStringAppendChars(*t_string, kNativePiece, 7));
-    uindex_t t_times = MCStringGetLength(*t_string) / 7;
+    while ((*t_string) -> capacity - OXTStringGetLength(*t_string) < 1000)
+        ASSERT_TRUE(OXTStringAppendChars(*t_string, kNativePiece, 7));
+    uindex_t t_times = OXTStringGetLength(*t_string) / 7;
 
-    MCStringRef t_copy = nullptr;
-    ASSERT_TRUE(MCStringCopy(*t_string, t_copy));
-    ASSERT_TRUE(MCStringAppendNativeChars(*t_string, (const char_t *)"xyz", 3));
-    ASSERT_EQ(t_times * 7 + 3, MCStringGetLength(*t_string));
-    EXPECT_EQ('x', MCStringGetCharAtIndex(*t_string, t_times * 7));
+    OXTStringRef t_copy = nullptr;
+    ASSERT_TRUE(OXTStringCopy(*t_string, t_copy));
+    ASSERT_TRUE(OXTStringAppendNativeChars(*t_string, (const char_t *)"xyz", 3));
+    ASSERT_EQ(t_times * 7 + 3, OXTStringGetLength(*t_string));
+    EXPECT_EQ('x', OXTStringGetCharAtIndex(*t_string, t_times * 7));
     expect_pieces(t_copy, kNativePiece, 7, t_times);
 
     // The copy has the block now, and the room in it is its own
-    MCAutoStringRef t_other;
-    ASSERT_TRUE(MCStringMutableCopyAndRelease(t_copy, &t_other));
+    OXTAutoStringRef t_other;
+    ASSERT_TRUE(OXTStringMutableCopyAndRelease(t_copy, &t_other));
     fill_room(*t_other);
-    EXPECT_EQ('x', MCStringGetCharAtIndex(*t_string, t_times * 7));
-    EXPECT_EQ('y', MCStringGetCharAtIndex(*t_string, t_times * 7 + 1));
+    EXPECT_EQ('x', OXTStringGetCharAtIndex(*t_string, t_times * 7));
+    EXPECT_EQ('y', OXTStringGetCharAtIndex(*t_string, t_times * 7 + 1));
 }

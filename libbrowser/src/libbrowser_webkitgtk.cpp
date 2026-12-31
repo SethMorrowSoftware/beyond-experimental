@@ -19,7 +19,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
  *
  * CEF stays the browser wherever it loads; it comes first in the factory
  * list (libbrowser_lnx_factories.cpp), and the default browser is the first
- * one that loads (MCBrowserFactoryGet). CEF does not load where the package
+ * one that loads (OXTBrowserFactoryGet). CEF does not load where the package
  * has no Externals/CEF/libcef.so (Linux arm64 and x86, whose packages
  * carry no CEF), or where a library it needs is missing: there, until now, there
  * was no browser at all.
@@ -29,7 +29,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
  * is a WebKitWebView in a GtkPlug of a helper process of its own
  * (libbrowser-webkitprocess, next to the engine;
  * libbrowser_webkitprocess_lnx.cpp), whose window the engine's native layer
- * embeds through XEmbed (MCNativeLayerX11, gtk_socket_add_id), as it embeds
+ * embeds through XEmbed (OXTNativeLayerX11, gtk_socket_add_id), as it embeds
  * CEF's. The browser here talks to it over a socket
  * (libbrowser_webkitgtk_protocol.h). The helper loads WebKitGTK with dlopen,
  * so neither the engine nor the helper needs it to start: without it (or
@@ -78,22 +78,22 @@ extern char **environ;
 
 // CEF's base URL for htmlText (CEF_DUMMY_URL, libbrowser_cef.cpp): a page's
 // relative URLs resolve against the same base with either browser
-#define MC_WEBKITGTK_HTMLTEXT_BASE_URL "http://libbrowser_dummy_url/"
+#define OXT_WEBKITGTK_HTMLTEXT_BASE_URL "http://libbrowser_dummy_url/"
 
 // The helper's name, next to the engine (the IDE's, a standalone's)
-#define MC_WEBKITGTK_HELPER_NAME "libbrowser-webkitprocess"
+#define OXT_WEBKITGTK_HELPER_NAME "libbrowser-webkitprocess"
 
 // How long to wait for the helper: to start and show its first page (a cold
 // WebKitGTK takes a second or two), and to answer a call that waits for it
-#define MC_WEBKITGTK_START_TIMEOUT 30.0
-#define MC_WEBKITGTK_CALL_TIMEOUT 30.0
+#define OXT_WEBKITGTK_START_TIMEOUT 30.0
+#define OXT_WEBKITGTK_CALL_TIMEOUT 30.0
 
 // OXT-Beyond: [[ HiDPI ]] The engine's scale from points to the screen's
 // pixels (lnxdc.cpp), weak so that a program without the engine's display
 // code (the server engine, the check) still links: the helper's GDK_SCALE.
-extern "C" double MCLinuxGetBrowserDeviceScale(void) __attribute__((weak));
+extern "C" double OXTLinuxGetBrowserDeviceScale(void) __attribute__((weak));
 
-static double MCWebKitGtkNow()
+static double OXTWebKitGtkNow()
 {
 	struct timespec t_now;
 	clock_gettime(CLOCK_MONOTONIC, &t_now);
@@ -101,7 +101,7 @@ static double MCWebKitGtkNow()
 }
 
 // OXT_BROWSER_WEBKIT_HELPER, or the helper next to the running program
-static bool MCWebKitGtkGetHelperPath(std::string &r_path)
+static bool OXTWebKitGtkGetHelperPath(std::string &r_path)
 {
 	const char *t_override = getenv("OXT_BROWSER_WEBKIT_HELPER");
 	if (t_override != nil && *t_override != '\0')
@@ -121,25 +121,25 @@ static bool MCWebKitGtkGetHelperPath(std::string &r_path)
 		return false;
 	*t_slash = '\0';
 
-	r_path = std::string(t_exe) + "/" MC_WEBKITGTK_HELPER_NAME;
+	r_path = std::string(t_exe) + "/" OXT_WEBKITGTK_HELPER_NAME;
 	return true;
 }
 
 // Waits for <p_pid> to end, for up to <p_seconds>, then ends it: the
 // engine's SIGCHLD handler waits only for the processes it started itself
-// (MCS_handlechildexits), so the helper is this file's to wait for
-static void MCWebKitGtkReap(pid_t p_pid, double p_seconds)
+// (OXTS_handlechildexits), so the helper is this file's to wait for
+static void OXTWebKitGtkReap(pid_t p_pid, double p_seconds)
 {
 	if (p_pid <= 0)
 		return;
 
-	double t_end = MCWebKitGtkNow() + p_seconds;
+	double t_end = OXTWebKitGtkNow() + p_seconds;
 	for (;;)
 	{
 		pid_t t_result = waitpid(p_pid, nil, WNOHANG);
 		if (t_result == p_pid || (t_result < 0 && errno != EINTR))
 			return;
-		if (MCWebKitGtkNow() >= t_end)
+		if (OXTWebKitGtkNow() >= t_end)
 			break;
 		usleep(10000);
 	}
@@ -150,7 +150,7 @@ static void MCWebKitGtkReap(pid_t p_pid, double p_seconds)
 }
 
 // Starts the helper with <p_args>, its end of a socket as its fd 3
-static bool MCWebKitGtkSpawnHelper(const std::string &p_helper, const std::vector<std::string> &p_args, int &r_fd, pid_t &r_pid)
+static bool OXTWebKitGtkSpawnHelper(const std::string &p_helper, const std::vector<std::string> &p_args, int &r_fd, pid_t &r_pid)
 {
 	int t_sockets[2];
 	if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, t_sockets) != 0)
@@ -213,20 +213,20 @@ static bool MCWebKitGtkSpawnHelper(const std::string &p_helper, const std::vecto
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCWebKitGtkBrowser;
-static std::vector<MCWebKitGtkBrowser *> s_webkitgtk_browsers;
+class OXTWebKitGtkBrowser;
+static std::vector<OXTWebKitGtkBrowser *> s_webkitgtk_browsers;
 
-class MCWebKitGtkBrowser : public MCBrowserBase
+class OXTWebKitGtkBrowser : public OXTBrowserBase
 {
 public:
-	MCWebKitGtkBrowser()
+	OXTWebKitGtkBrowser()
 		: m_fd(-1), m_pid(0), m_xid(0), m_next_id(1),
 		  m_allow_new_windows(false), m_enable_context_menu(true), m_allow_user_interaction(true)
 	{
 		s_webkitgtk_browsers.push_back(this);
 	}
 
-	virtual ~MCWebKitGtkBrowser()
+	virtual ~OXTWebKitGtkBrowser()
 	{
 		for (size_t i = 0; i < s_webkitgtk_browsers.size(); i++)
 			if (s_webkitgtk_browsers[i] == this)
@@ -243,7 +243,7 @@ public:
 			close(m_fd);
 			m_fd = -1;
 		}
-		MCWebKitGtkReap(m_pid, 5.0);
+		OXTWebKitGtkReap(m_pid, 5.0);
 	}
 
 	bool Init(const std::string &p_helper, Display *p_display)
@@ -257,10 +257,10 @@ public:
 			t_args.push_back("--display");
 			t_args.push_back(DisplayString(p_display));
 		}
-		if (MCLinuxGetBrowserDeviceScale != nullptr && getenv("GDK_SCALE") == nil)
+		if (OXTLinuxGetBrowserDeviceScale != nullptr && getenv("GDK_SCALE") == nil)
 		{
 			// [[ HiDPI ]] GDK scales by whole numbers only
-			int t_scale = int(MCLinuxGetBrowserDeviceScale() + 0.5);
+			int t_scale = int(OXTLinuxGetBrowserDeviceScale() + 0.5);
 			if (t_scale > 1)
 			{
 				t_args.push_back("--scale");
@@ -268,13 +268,13 @@ public:
 			}
 		}
 
-		if (!MCWebKitGtkSpawnHelper(p_helper, t_args, m_fd, m_pid))
+		if (!OXTWebKitGtkSpawnHelper(p_helper, t_args, m_fd, m_pid))
 			return false;
 
 		fcntl(m_fd, F_SETFL, fcntl(m_fd, F_GETFL) | O_NONBLOCK);
 
 		// The helper's first line: its window, or why it cannot run
-		double t_end = MCWebKitGtkNow() + MC_WEBKITGTK_START_TIMEOUT;
+		double t_end = OXTWebKitGtkNow() + OXT_WEBKITGTK_START_TIMEOUT;
 		for (;;)
 		{
 			std::vector<std::string> t_fields;
@@ -314,42 +314,42 @@ public:
 	}
 
 	// The native layer places and sizes the browser's window, as CEF's
-	virtual bool GetRect(MCBrowserRect &r_rect)
+	virtual bool GetRect(OXTBrowserRect &r_rect)
 	{
 		return false;
 	}
 
-	virtual bool SetRect(const MCBrowserRect &p_rect)
+	virtual bool SetRect(const OXTBrowserRect &p_rect)
 	{
 		return false;
 	}
 
-	virtual bool GetBoolProperty(MCBrowserProperty p_property, bool &r_value)
+	virtual bool GetBoolProperty(OXTBrowserProperty p_property, bool &r_value)
 	{
 		switch (p_property)
 		{
-			case kMCBrowserAllowNewWindows:
+			case kOXTBrowserAllowNewWindows:
 				r_value = m_allow_new_windows;
 				return true;
-			case kMCBrowserEnableContextMenu:
+			case kOXTBrowserEnableContextMenu:
 				r_value = m_enable_context_menu;
 				return true;
-			case kMCBrowserAllowUserInteraction:
+			case kOXTBrowserAllowUserInteraction:
 				r_value = m_allow_user_interaction;
 				return true;
-			case kMCBrowserVerticalScrollbarEnabled:
+			case kOXTBrowserVerticalScrollbarEnabled:
 				r_value = !GetOverflowHidden("document.body.style.overflowY");
 				return true;
-			case kMCBrowserHorizontalScrollbarEnabled:
+			case kOXTBrowserHorizontalScrollbarEnabled:
 				r_value = !GetOverflowHidden("document.body.style.overflowX");
 				return true;
-			case kMCBrowserIsSecure:
+			case kOXTBrowserIsSecure:
 				r_value = CallFor("get", "secure") == "1";
 				return true;
-			case kMCBrowserCanGoBack:
+			case kOXTBrowserCanGoBack:
 				r_value = CallFor("get", "canback") == "1";
 				return true;
-			case kMCBrowserCanGoForward:
+			case kOXTBrowserCanGoForward:
 				r_value = CallFor("get", "canforward") == "1";
 				return true;
 			default:
@@ -357,26 +357,26 @@ public:
 		}
 	}
 
-	virtual bool SetBoolProperty(MCBrowserProperty p_property, bool p_value)
+	virtual bool SetBoolProperty(OXTBrowserProperty p_property, bool p_value)
 	{
 		switch (p_property)
 		{
-			case kMCBrowserAllowNewWindows:
+			case kOXTBrowserAllowNewWindows:
 				m_allow_new_windows = p_value;
 				Send("set", "newwindows", p_value ? "1" : "0");
 				return true;
-			case kMCBrowserEnableContextMenu:
+			case kOXTBrowserEnableContextMenu:
 				m_enable_context_menu = p_value;
 				Send("set", "contextmenu", p_value ? "1" : "0");
 				return true;
-			case kMCBrowserAllowUserInteraction:
+			case kOXTBrowserAllowUserInteraction:
 				m_allow_user_interaction = p_value;
 				Send("set", "interaction", p_value ? "1" : "0");
 				return true;
-			case kMCBrowserVerticalScrollbarEnabled:
+			case kOXTBrowserVerticalScrollbarEnabled:
 				SetOverflowHidden("document.body.style.overflowY", !p_value);
 				return true;
-			case kMCBrowserHorizontalScrollbarEnabled:
+			case kOXTBrowserHorizontalScrollbarEnabled:
 				SetOverflowHidden("document.body.style.overflowX", !p_value);
 				return true;
 			default:
@@ -384,41 +384,41 @@ public:
 		}
 	}
 
-	virtual bool GetStringProperty(MCBrowserProperty p_property, char *&r_utf8_string)
+	virtual bool GetStringProperty(OXTBrowserProperty p_property, char *&r_utf8_string)
 	{
 		std::string t_value;
 		switch (p_property)
 		{
-			case kMCBrowserURL:
+			case kOXTBrowserURL:
 				t_value = CallFor("get", "url");
 				break;
-			case kMCBrowserHTMLText:
+			case kOXTBrowserHTMLText:
 				t_value = CallFor("get", "source");
 				break;
-			case kMCBrowserUserAgent:
+			case kOXTBrowserUserAgent:
 				// As CEF: the one the script set, empty for the browser's own
 				t_value = m_user_agent;
 				break;
-			case kMCBrowserJavaScriptHandlers:
+			case kOXTBrowserJavaScriptHandlers:
 				t_value = m_javascript_handlers;
 				break;
 			default:
 				break;
 		}
-		return MCCStringClone(t_value.c_str(), r_utf8_string);
+		return OXTCStringClone(t_value.c_str(), r_utf8_string);
 	}
 
-	virtual bool SetStringProperty(MCBrowserProperty p_property, const char *p_utf8_string)
+	virtual bool SetStringProperty(OXTBrowserProperty p_property, const char *p_utf8_string)
 	{
 		const char *t_value = p_utf8_string != nil ? p_utf8_string : "";
 		switch (p_property)
 		{
-			case kMCBrowserHTMLText:
-				return LoadHTMLText(t_value, MC_WEBKITGTK_HTMLTEXT_BASE_URL);
-			case kMCBrowserJavaScriptHandlers:
+			case kOXTBrowserHTMLText:
+				return LoadHTMLText(t_value, OXT_WEBKITGTK_HTMLTEXT_BASE_URL);
+			case kOXTBrowserJavaScriptHandlers:
 				m_javascript_handlers = t_value;
 				return Send("handlers", t_value);
-			case kMCBrowserUserAgent:
+			case kOXTBrowserUserAgent:
 				m_user_agent = t_value;
 				return Send("useragent", t_value);
 			default:
@@ -426,12 +426,12 @@ public:
 		}
 	}
 
-	virtual bool GetIntegerProperty(MCBrowserProperty p_property, int32_t &r_value)
+	virtual bool GetIntegerProperty(OXTBrowserProperty p_property, int32_t &r_value)
 	{
 		return true;
 	}
 
-	virtual bool SetIntegerProperty(MCBrowserProperty p_property, int32_t p_value)
+	virtual bool SetIntegerProperty(OXTBrowserProperty p_property, int32_t p_value)
 	{
 		return true;
 	}
@@ -456,7 +456,7 @@ public:
 		// As CEF (Bug 12701): an empty page for empty text
 		if (p_htmltext == nil || *p_htmltext == '\0')
 			p_htmltext = "<html><head></head><body></body></html>";
-		return Send("html", p_htmltext, p_base_url != nil ? p_base_url : MC_WEBKITGTK_HTMLTEXT_BASE_URL);
+		return Send("html", p_htmltext, p_base_url != nil ? p_base_url : OXT_WEBKITGTK_HTMLTEXT_BASE_URL);
 	}
 
 	virtual bool StopLoading()
@@ -474,7 +474,7 @@ public:
 		std::string t_result;
 		if (!Call("eval", p_script != nil ? p_script : "", nil, t_result))
 			return false;
-		return MCCStringClone(t_result.c_str(), r_result);
+		return OXTCStringClone(t_result.c_str(), r_result);
 	}
 
 private:
@@ -483,7 +483,7 @@ private:
 	unsigned long m_xid;
 	uint32_t m_next_id;
 
-	MCWebKitGtkProtocol::LineReader m_reader;
+	OXTWebKitGtkProtocol::LineReader m_reader;
 	// Messages read while waiting for an answer, handed on by Poll
 	std::deque<std::vector<std::string> > m_queue;
 
@@ -510,7 +510,7 @@ private:
 		if (p_arg2 != nil)
 			t_fields.push_back(p_arg2);
 
-		std::string t_line = MCWebKitGtkProtocol::Encode(t_fields);
+		std::string t_line = OXTWebKitGtkProtocol::Encode(t_fields);
 		size_t t_sent = 0;
 		while (t_sent < t_line.size())
 		{
@@ -547,7 +547,7 @@ private:
 			return false;
 
 		std::string t_id_text = std::to_string(t_id);
-		double t_end = MCWebKitGtkNow() + MC_WEBKITGTK_CALL_TIMEOUT;
+		double t_end = OXTWebKitGtkNow() + OXT_WEBKITGTK_CALL_TIMEOUT;
 		std::vector<std::string> t_fields;
 		while (ReadMessage(t_fields, t_end))
 		{
@@ -583,7 +583,7 @@ private:
 			{
 				std::vector<std::string> t_fields;
 				// A line the helper could not have written is dropped
-				if (MCWebKitGtkProtocol::Decode(t_line, t_fields) && !t_fields.empty() && !t_fields[0].empty())
+				if (OXTWebKitGtkProtocol::Decode(t_line, t_fields) && !t_fields.empty() && !t_fields[0].empty())
 				{
 					r_fields.swap(t_fields);
 					return true;
@@ -606,14 +606,14 @@ private:
 				// every call fails, without blocking the engine
 				close(m_fd);
 				m_fd = -1;
-				MCWebKitGtkReap(m_pid, 1.0);
+				OXTWebKitGtkReap(m_pid, 1.0);
 				m_pid = 0;
 				return false;
 			}
 			if (errno == EINTR)
 				continue;
 
-			double t_now = MCWebKitGtkNow();
+			double t_now = OXTWebKitGtkNow();
 			if (p_end <= 0 || t_now >= p_end)
 				return false;
 			struct pollfd t_poll = { m_fd, POLLIN, 0 };
@@ -648,24 +648,24 @@ private:
 		else if (p_fields[0] == "js" && p_fields.size() >= 2)
 		{
 			// [<handler>, [<parameters>]]
-			MCBrowserListRef t_call = nil;
-			if (!MCBrowserListCreateFromJSON(p_fields[1].c_str(), t_call))
+			OXTBrowserListRef t_call = nil;
+			if (!OXTBrowserListCreateFromJSON(p_fields[1].c_str(), t_call))
 				return;
 
 			char *t_handler = nil;
-			MCBrowserListRef t_params = nil;
+			OXTBrowserListRef t_params = nil;
 			uint32_t t_size = 0;
-			if (MCBrowserListGetSize(t_call, t_size) && t_size == 2 &&
-			    MCBrowserListGetUTF8String(t_call, 0, t_handler) &&
-			    MCBrowserListGetList(t_call, 1, t_params) &&
+			if (OXTBrowserListGetSize(t_call, t_size) && t_size == 2 &&
+			    OXTBrowserListGetUTF8String(t_call, 0, t_handler) &&
+			    OXTBrowserListGetList(t_call, 1, t_params) &&
 			    IsJavaScriptHandler(t_handler))
 				OnJavaScriptCall(t_handler, t_params);
 
-			// The name is a copy (MCBrowserValueGetUTF8String), as CEF's
+			// The name is a copy (OXTBrowserValueGetUTF8String), as CEF's
 			// (libbrowser_cef.cpp), whether the call was taken or not
 			if (t_handler != nil)
-				MCCStringFree(t_handler);
-			MCBrowserListRelease(t_call);
+				OXTCStringFree(t_handler);
+			OXTBrowserListRelease(t_call);
 		}
 	}
 
@@ -706,10 +706,10 @@ private:
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCWebKitGtkBrowserRunloopAction(void *p_context)
+static void OXTWebKitGtkBrowserRunloopAction(void *p_context)
 {
 	// A browser may be released by a handler of another's message
-	std::vector<MCWebKitGtkBrowser *> t_browsers(s_webkitgtk_browsers);
+	std::vector<OXTWebKitGtkBrowser *> t_browsers(s_webkitgtk_browsers);
 	for (size_t i = 0; i < t_browsers.size(); i++)
 		t_browsers[i]->Retain();
 	for (size_t i = 0; i < t_browsers.size(); i++)
@@ -719,21 +719,21 @@ static void MCWebKitGtkBrowserRunloopAction(void *p_context)
 	}
 }
 
-class MCWebKitGtkBrowserFactory : public MCBrowserFactory
+class OXTWebKitGtkBrowserFactory : public OXTBrowserFactory
 {
 public:
-	MCWebKitGtkBrowserFactory() : m_runloop_action(false) {}
+	OXTWebKitGtkBrowserFactory() : m_runloop_action(false) {}
 
-	virtual ~MCWebKitGtkBrowserFactory()
+	virtual ~OXTWebKitGtkBrowserFactory()
 	{
 		if (m_runloop_action)
-			MCBrowserRemoveRunloopAction(MCWebKitGtkBrowserRunloopAction, nil);
+			OXTBrowserRemoveRunloopAction(OXTWebKitGtkBrowserRunloopAction, nil);
 	}
 
 	// The helper is there, and finds WebKitGTK and GTK 3
 	bool Initialize()
 	{
-		if (!MCWebKitGtkGetHelperPath(m_helper))
+		if (!OXTWebKitGtkGetHelperPath(m_helper))
 			return false;
 
 		struct stat t_stat;
@@ -743,30 +743,30 @@ public:
 		std::vector<std::string> t_args(1, "--probe");
 		int t_fd;
 		pid_t t_pid;
-		if (!MCWebKitGtkSpawnHelper(m_helper, t_args, t_fd, t_pid))
+		if (!OXTWebKitGtkSpawnHelper(m_helper, t_args, t_fd, t_pid))
 			return false;
 		close(t_fd);
 
 		int t_status = 0;
-		double t_end = MCWebKitGtkNow() + 10.0;
+		double t_end = OXTWebKitGtkNow() + 10.0;
 		pid_t t_result;
-		while ((t_result = waitpid(t_pid, &t_status, WNOHANG)) == 0 && MCWebKitGtkNow() < t_end)
+		while ((t_result = waitpid(t_pid, &t_status, WNOHANG)) == 0 && OXTWebKitGtkNow() < t_end)
 			usleep(5000);
 		if (t_result != t_pid)
 		{
-			MCWebKitGtkReap(t_pid, 0.0);
+			OXTWebKitGtkReap(t_pid, 0.0);
 			return false;
 		}
 		if (!WIFEXITED(t_status) || WEXITSTATUS(t_status) != 0)
 			return false;
 
-		m_runloop_action = MCBrowserAddRunloopAction(MCWebKitGtkBrowserRunloopAction, nil);
+		m_runloop_action = OXTBrowserAddRunloopAction(OXTWebKitGtkBrowserRunloopAction, nil);
 		return m_runloop_action;
 	}
 
-	virtual bool CreateBrowser(void *p_display, void *p_parent_view, MCBrowser *&r_browser)
+	virtual bool CreateBrowser(void *p_display, void *p_parent_view, OXTBrowser *&r_browser)
 	{
-		MCWebKitGtkBrowser *t_browser = new (nothrow) MCWebKitGtkBrowser();
+		OXTWebKitGtkBrowser *t_browser = new (nothrow) OXTWebKitGtkBrowser();
 		if (t_browser == nil)
 			return false;
 
@@ -785,9 +785,9 @@ private:
 	bool m_runloop_action;
 };
 
-bool MCWebKitGtkBrowserFactoryCreate(MCBrowserFactoryRef &r_factory)
+bool OXTWebKitGtkBrowserFactoryCreate(OXTBrowserFactoryRef &r_factory)
 {
-	MCWebKitGtkBrowserFactory *t_factory = new (nothrow) MCWebKitGtkBrowserFactory();
+	OXTWebKitGtkBrowserFactory *t_factory = new (nothrow) OXTWebKitGtkBrowserFactory();
 	if (t_factory == nil)
 		return false;
 

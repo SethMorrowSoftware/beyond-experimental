@@ -21,7 +21,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- field holds no custom property of that name (and uses its default custom
 -- property set), so a stack that kept a custom property "markdownText"
 -- keeps it, and every other object's custom property of that name is what
--- it was (engine/src/chunk.cpp, MCChunk::getsetmarkdowntext). Before, the
+-- it was (engine/src/chunk.cpp, OXTChunk::getsetmarkdowntext). Before, the
 -- markdownText of a field with no such custom property was empty, and
 -- setting it made one: that is the one change, listed in the pull request.
 

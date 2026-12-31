@@ -9,21 +9,21 @@ Software Foundation. */
 #ifndef __RESPRING_H__
 #define __RESPRING_H__
 
-class MCInternalRespring : public MCStatement
+class OXTInternalRespring : public OXTStatement
 {
 public:
-    MCInternalRespring(void);
-    virtual ~MCInternalRespring(void);
+    OXTInternalRespring(void);
+    virtual ~OXTInternalRespring(void);
 
-    virtual Parse_stat parse(MCScriptPoint& sp);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+    virtual Parse_stat parse(OXTScriptPoint& sp);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
 // Check whether a respring has been requested (flag set by exec_ctxt)
-extern Boolean MCRespringIsPending(void);
+extern Boolean OXTRespringIsPending(void);
 
 // Perform the actual respring (teardown + reload). Call only after the
 // handler chain has fully unwound. Returns True on success.
-extern Boolean MCRespringDoRespring(void);
+extern Boolean OXTRespringDoRespring(void);
 
 #endif

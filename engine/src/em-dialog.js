@@ -85,7 +85,7 @@ mergeInto(LibraryManager.library, {
         // The page's dialogs
         // ----------------------------------------------------------------
 
-        // The kinds of dialog (enum MCEmscriptenDialogKind in em-dc.h)
+        // The kinds of dialog (enum OXTEmscriptenDialogKind in em-dc.h)
         kAnswer: 0,
         kAsk: 1,
         kPassword: 2,
@@ -94,7 +94,7 @@ mergeInto(LibraryManager.library, {
         kSave: 5,
 
         // The icons of an answer dialog by its type (0: none, then
-        // kMCAnswerDialogType* plus one): information (U+2139), question,
+        // kOXTAnswerDialogType* plus one): information (U+2139), question,
         // warning and error (U+2716)
         _icons: ['', '\u2139', '?', '!', '\u2716'],
 
@@ -875,24 +875,24 @@ mergeInto(LibraryManager.library, {
         },
     },
 
-    MCEmscriptenDialogShowAlert__deps: ['$LiveCodeDialog'],
-    MCEmscriptenDialogShowAlert: function(message, message_length) {
+    OXTEmscriptenDialogShowAlert__deps: ['$LiveCodeDialog'],
+    OXTEmscriptenDialogShowAlert: function(message, message_length) {
         return LiveCodeDialog.showAlert(message, message_length);
     },
 
-    MCEmscriptenDialogShowConfirm__deps: ['$LiveCodeDialog'],
-    MCEmscriptenDialogShowConfirm: function(message, message_length) {
+    OXTEmscriptenDialogShowConfirm__deps: ['$LiveCodeDialog'],
+    OXTEmscriptenDialogShowConfirm: function(message, message_length) {
         return LiveCodeDialog.showConfirm(message, message_length);
     },
 
-    MCEmscriptenDialogShowPrompt__deps: ['$LiveCodeDialog'],
-    MCEmscriptenDialogShowPrompt: function(message_buffer, message_length, default_buffer, default_length, return_buffer, return_length) {
+    OXTEmscriptenDialogShowPrompt__deps: ['$LiveCodeDialog'],
+    OXTEmscriptenDialogShowPrompt: function(message_buffer, message_length, default_buffer, default_length, return_buffer, return_length) {
         return LiveCodeDialog.showPrompt(message_buffer, message_length, default_buffer, default_length, return_buffer, return_length);
     },
 
     // Opens a dialog of the page; <buttons> is the labels, one per line
-    MCEmscriptenDialogOpen__deps: ['$LiveCodeDialog', '$LiveCodeUtil'],
-    MCEmscriptenDialogOpen: function(kind, type, title, title_length, message, message_length, buttons, buttons_length, text, text_length) {
+    OXTEmscriptenDialogOpen__deps: ['$LiveCodeDialog', '$LiveCodeUtil'],
+    OXTEmscriptenDialogOpen: function(kind, type, title, title_length, message, message_length, buttons, buttons_length, text, text_length) {
         var labels = LiveCodeUtil.stringFromUTF16(buttons, buttons_length);
         return LiveCodeDialog.open(kind, type,
                                    LiveCodeUtil.stringFromUTF16(title, title_length),
@@ -903,8 +903,8 @@ mergeInto(LibraryManager.library, {
     },
 
     // Opens the browser's file picker (see pickFiles)
-    MCEmscriptenDialogPickFiles__deps: ['$LiveCodeDialog', '$LiveCodeUtil'],
-    MCEmscriptenDialogPickFiles: function(title, title_length, message, message_length, multiple, folder, accept, accept_length, labels, labels_length) {
+    OXTEmscriptenDialogPickFiles__deps: ['$LiveCodeDialog', '$LiveCodeUtil'],
+    OXTEmscriptenDialogPickFiles: function(title, title_length, message, message_length, multiple, folder, accept, accept_length, labels, labels_length) {
         var buttons = LiveCodeUtil.stringFromUTF16(labels, labels_length).split('\n');
         return LiveCodeDialog.pickFiles(LiveCodeUtil.stringFromUTF16(title, title_length),
                                         LiveCodeUtil.stringFromUTF16(message, message_length),
@@ -913,19 +913,19 @@ mergeInto(LibraryManager.library, {
                                         buttons[1], buttons[0]);
     },
 
-    MCEmscriptenDialogIsOpen__deps: ['$LiveCodeDialog'],
-    MCEmscriptenDialogIsOpen: function(id) {
+    OXTEmscriptenDialogIsOpen__deps: ['$LiveCodeDialog'],
+    OXTEmscriptenDialogIsOpen: function(id) {
         return LiveCodeDialog.isOpen(id);
     },
 
-    MCEmscriptenDialogGetButton__deps: ['$LiveCodeDialog'],
-    MCEmscriptenDialogGetButton: function(id) {
+    OXTEmscriptenDialogGetButton__deps: ['$LiveCodeDialog'],
+    OXTEmscriptenDialogGetButton: function(id) {
         return LiveCodeDialog.button(id);
     },
 
     // The dialog's text, as UTF-16 that the engine frees
-    MCEmscriptenDialogGetText__deps: ['$LiveCodeDialog', '$LiveCodeUtil'],
-    MCEmscriptenDialogGetText: function(id, r_buffer, r_length) {
+    OXTEmscriptenDialogGetText__deps: ['$LiveCodeDialog', '$LiveCodeUtil'],
+    OXTEmscriptenDialogGetText: function(id, r_buffer, r_length) {
         var text = LiveCodeDialog.text(id);
         var buffer = LiveCodeUtil.stringToUTF16(text);
         {{{ makeSetValue('r_buffer', '0', 'buffer', 'i32') }}};
@@ -933,18 +933,18 @@ mergeInto(LibraryManager.library, {
         return true;
     },
 
-    MCEmscriptenDialogRelease__deps: ['$LiveCodeDialog'],
-    MCEmscriptenDialogRelease: function(id) {
+    OXTEmscriptenDialogRelease__deps: ['$LiveCodeDialog'],
+    OXTEmscriptenDialogRelease: function(id) {
         LiveCodeDialog.release(id);
     },
 
-    MCEmscriptenOfferDownload__deps: ['$LiveCodeDialog', '$LiveCodeUtil'],
-    MCEmscriptenOfferDownload: function(path, path_length) {
+    OXTEmscriptenOfferDownload__deps: ['$LiveCodeDialog', '$LiveCodeUtil'],
+    OXTEmscriptenOfferDownload: function(path, path_length) {
         return LiveCodeDialog.offerDownload(LiveCodeUtil.stringFromUTF16(path, path_length));
     },
 
-    MCEmscriptenOpenDocument__deps: ['$LiveCodeDialog', '$LiveCodeUtil'],
-    MCEmscriptenOpenDocument: function(path, path_length) {
+    OXTEmscriptenOpenDocument__deps: ['$LiveCodeDialog', '$LiveCodeUtil'],
+    OXTEmscriptenOpenDocument: function(path, path_length) {
         return LiveCodeDialog.openDocument(LiveCodeUtil.stringFromUTF16(path, path_length));
     },
 });

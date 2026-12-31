@@ -85,29 +85,29 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCInterfaceBackdropType
+enum OXTInterfaceBackdropType
 {
-	kMCInterfaceBackdropTypeNone,
-	kMCInterfaceBackdropTypeColor,
-	kMCInterfaceBackdropTypePattern,
+	kOXTInterfaceBackdropTypeNone,
+	kOXTInterfaceBackdropTypeColor,
+	kOXTInterfaceBackdropTypePattern,
 };
 
-struct MCInterfaceBackdrop
+struct OXTInterfaceBackdrop
 {
-	MCInterfaceBackdropType type;
+	OXTInterfaceBackdropType type;
 	union
 	{
-		MCInterfaceNamedColor named_color;
+		OXTInterfaceNamedColor named_color;
 		uinteger_t pattern;
 	};
 };
 
-static void MCInterfaceBackdropParse(MCExecContext& ctxt, MCStringRef p_input, MCInterfaceBackdrop& r_backdrop)
+static void OXTInterfaceBackdropParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTInterfaceBackdrop& r_backdrop)
 {
-	if (MCValueIsEmpty(p_input) ||
-		MCStringIsEqualToCString(p_input, "none", kMCCompareCaseless))
+	if (OXTValueIsEmpty(p_input) ||
+		OXTStringIsEqualToCString(p_input, "none", kOXTCompareCaseless))
 	{
-		r_backdrop . type = kMCInterfaceBackdropTypeNone;
+		r_backdrop . type = kOXTInterfaceBackdropTypeNone;
 		return;
 	}
 
@@ -121,10 +121,10 @@ static void MCInterfaceBackdropParse(MCExecContext& ctxt, MCStringRef p_input, M
 	if (t_converted)
 	{
 		if (r_backdrop . pattern == 0)
-			r_backdrop . type = kMCInterfaceBackdropTypeNone;
+			r_backdrop . type = kOXTInterfaceBackdropTypeNone;
 		else
         {
-			r_backdrop . type = kMCInterfaceBackdropTypePattern;
+			r_backdrop . type = kOXTInterfaceBackdropTypePattern;
             
             if (r_backdrop . pattern <= PI_END - PI_PATTERNS)
                 r_backdrop . pattern += PI_PATTERNS;
@@ -133,28 +133,28 @@ static void MCInterfaceBackdropParse(MCExecContext& ctxt, MCStringRef p_input, M
 		return;
 	}
 
-	MCInterfaceNamedColorParse(ctxt, p_input, r_backdrop . named_color);
+	OXTInterfaceNamedColorParse(ctxt, p_input, r_backdrop . named_color);
 	if (ctxt . HasError())
 	{
 		// Should EE_BACKDROP_BADVALUE (?)
 		return;
 	}
 
-	r_backdrop . type = kMCInterfaceBackdropTypeColor;
+	r_backdrop . type = kOXTInterfaceBackdropTypeColor;
 }
 
-static void MCInterfaceBackdropFormat(MCExecContext& ctxt, const MCInterfaceBackdrop& p_backdrop, MCStringRef& r_output)
+static void OXTInterfaceBackdropFormat(OXTExecContext& ctxt, const OXTInterfaceBackdrop& p_backdrop, OXTStringRef& r_output)
 {
 	switch(p_backdrop . type)
 	{
-	case kMCInterfaceBackdropTypeNone:
-		if (MCStringCreateWithCString("none", r_output))
+	case kOXTInterfaceBackdropTypeNone:
+		if (OXTStringCreateWithCString("none", r_output))
 			return;
 		break;
-	case kMCInterfaceBackdropTypeColor:
-		MCInterfaceNamedColorFormat(ctxt, p_backdrop . named_color, r_output);
+	case kOXTInterfaceBackdropTypeColor:
+		OXTInterfaceNamedColorFormat(ctxt, p_backdrop . named_color, r_output);
 		return;
-	case kMCInterfaceBackdropTypePattern:
+	case kOXTInterfaceBackdropTypePattern:
         uinteger_t t_backdrop;
         t_backdrop = p_backdrop . pattern;
         
@@ -169,86 +169,86 @@ static void MCInterfaceBackdropFormat(MCExecContext& ctxt, const MCInterfaceBack
 	ctxt . Throw();
 }
 
-static void MCInterfaceBackdropInit(MCExecContext& ctxt, MCInterfaceBackdrop& r_backdrop)
+static void OXTInterfaceBackdropInit(OXTExecContext& ctxt, OXTInterfaceBackdrop& r_backdrop)
 {
-	MCMemoryClear(&r_backdrop, sizeof(MCInterfaceBackdrop));
+	OXTMemoryClear(&r_backdrop, sizeof(OXTInterfaceBackdrop));
 }
 
-static void MCInterfaceBackdropFree(MCExecContext& ctxt, MCInterfaceBackdrop& p_backdrop)
+static void OXTInterfaceBackdropFree(OXTExecContext& ctxt, OXTInterfaceBackdrop& p_backdrop)
 {
-	if (p_backdrop . type == kMCInterfaceBackdropTypeColor)
-		MCInterfaceNamedColorFree(ctxt, p_backdrop . named_color);
+	if (p_backdrop . type == kOXTInterfaceBackdropTypeColor)
+		OXTInterfaceNamedColorFree(ctxt, p_backdrop . named_color);
 }
 
-static void MCInterfaceBackdropCopy(MCExecContext& ctxt, const MCInterfaceBackdrop& p_source, MCInterfaceBackdrop& r_target)
+static void OXTInterfaceBackdropCopy(OXTExecContext& ctxt, const OXTInterfaceBackdrop& p_source, OXTInterfaceBackdrop& r_target)
 {
 	r_target . type = p_source . type;
-	if (r_target . type == kMCInterfaceBackdropTypePattern)
+	if (r_target . type == kOXTInterfaceBackdropTypePattern)
 		r_target . pattern = p_source . pattern;
-	else if (r_target . type == kMCInterfaceBackdropTypeColor)
-		MCInterfaceNamedColorCopy(ctxt, p_source . named_color, r_target . named_color);
+	else if (r_target . type == kOXTInterfaceBackdropTypeColor)
+		OXTInterfaceNamedColorCopy(ctxt, p_source . named_color, r_target . named_color);
 }
 
-static bool MCInterfaceBackdropIsEqualTo(const MCInterfaceBackdrop& p_left, const MCInterfaceBackdrop& p_right)
+static bool OXTInterfaceBackdropIsEqualTo(const OXTInterfaceBackdrop& p_left, const OXTInterfaceBackdrop& p_right)
 {
 	if (p_left . type != p_right . type)
 		return false;
 
-	if (p_left . type == kMCInterfaceBackdropTypeNone)
+	if (p_left . type == kOXTInterfaceBackdropTypeNone)
 		return true;
 
-	if (p_left . type == kMCInterfaceBackdropTypePattern)
+	if (p_left . type == kOXTInterfaceBackdropTypePattern)
 		return p_left . pattern == p_right . pattern;
 
-	return MCInterfaceNamedColorIsEqualTo(p_left . named_color, p_right . named_color);
+	return OXTInterfaceNamedColorIsEqualTo(p_left . named_color, p_right . named_color);
 }
 
-static MCExecCustomTypeInfo _kMCInterfaceBackdropTypeInfo =
+static OXTExecCustomTypeInfo _kOXTInterfaceBackdropTypeInfo =
 {
 	"Interface.Backdrop",
-	sizeof(MCInterfaceBackdrop),
-	(void *)MCInterfaceBackdropParse,
-	(void *)MCInterfaceBackdropFormat,
-	(void *)MCInterfaceBackdropFree,
+	sizeof(OXTInterfaceBackdrop),
+	(void *)OXTInterfaceBackdropParse,
+	(void *)OXTInterfaceBackdropFormat,
+	(void *)OXTInterfaceBackdropFree,
 };
 
 //////////
 
-void MCInterfaceStackFileVersionFormat(MCExecContext& ctxt, const MCInterfaceStackFileVersion& p_version, MCStringRef& r_output)
+void OXTInterfaceStackFileVersionFormat(OXTExecContext& ctxt, const OXTInterfaceStackFileVersion& p_version, OXTStringRef& r_output)
 {
 	if (p_version . version % 100 == 0)
 	{
-		if (MCStringFormat(r_output, "%d.%d", p_version . version / 1000, (p_version . version % 1000) / 100))
+		if (OXTStringFormat(r_output, "%d.%d", p_version . version / 1000, (p_version . version % 1000) / 100))
 			return;
 	}
 	else
 	{
-		if (MCStringFormat(r_output, "%d.%d.%d", p_version . version / 1000, (p_version . version % 1000) / 100, (p_version . version % 100) / 10))
+		if (OXTStringFormat(r_output, "%d.%d.%d", p_version . version / 1000, (p_version . version % 1000) / 100, (p_version . version % 100) / 10))
 			return;
 	}
     
 	ctxt . Throw();
 }
 
-void MCInterfaceStackFileVersionFree(MCExecContext& ctxt, MCInterfaceStackFileVersion& p_version)
+void OXTInterfaceStackFileVersionFree(OXTExecContext& ctxt, OXTInterfaceStackFileVersion& p_version)
 {
 
 }
 
-static MCExecCustomTypeInfo _kMCInterfaceStackFileVersionTypeInfo =
+static OXTExecCustomTypeInfo _kOXTInterfaceStackFileVersionTypeInfo =
 {
 	"Interface.StackFileVersion",
-	sizeof(MCInterfaceStackFileVersion),
-	(void *)MCInterfaceStackFileVersionParse,
-	(void *)MCInterfaceStackFileVersionFormat,
-	(void *)MCInterfaceStackFileVersionFree,
+	sizeof(OXTInterfaceStackFileVersion),
+	(void *)OXTInterfaceStackFileVersionParse,
+	(void *)OXTInterfaceStackFileVersionFormat,
+	(void *)OXTInterfaceStackFileVersionFree,
 };
 
 //////////
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceLookAndFeelElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceLookAndFeelElementInfo[] =
 {	
 	{ "Appearance Manager", LF_AM, false },
 	{ "Motif", LF_MOTIF, false },
@@ -256,111 +256,111 @@ static MCExecEnumTypeElementInfo _kMCInterfaceLookAndFeelElementInfo[] =
 	{ "Windows 95", LF_WIN95, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceLookAndFeelTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceLookAndFeelTypeInfo =
 {
 	"Interface.LookAndFeel",
-	sizeof(_kMCInterfaceLookAndFeelElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceLookAndFeelElementInfo
+	sizeof(_kOXTInterfaceLookAndFeelElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceLookAndFeelElementInfo
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCInterfacePaintCompressionElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfacePaintCompressionElementInfo[] =
 {
 	{ "png", EX_PNG, false },
 	{ "jpeg", EX_JPEG, false },
 	{ "gif", EX_GIF, false },
 	{ "rle", EX_PBM, false },
 	// OXT-Beyond: changed images hold their pixels uncompressed until their
-	//   data is needed (MCImage::setbitmap). EX_RAW, the export format of
+	//   data is needed (OXTImage::setbitmap). EX_RAW, the export format of
 	//   plain pixels, is what nothing else sets this property to.
 	{ "none", EX_RAW, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfacePaintCompressionTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfacePaintCompressionTypeInfo =
 {
 	"Interface.PaintCompression",
-	sizeof(_kMCInterfacePaintCompressionElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfacePaintCompressionElementInfo,
+	sizeof(_kOXTInterfacePaintCompressionElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfacePaintCompressionElementInfo,
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceProcessTypeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceProcessTypeElementInfo[] =
 {
 	{ "background", 0, false },
 	{ "foreground", 1, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceProcessTypeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceProcessTypeTypeInfo =
 {
 	"Interface.ProcessType",
-	sizeof(_kMCInterfaceProcessTypeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceProcessTypeElementInfo,
+	sizeof(_kOXTInterfaceProcessTypeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceProcessTypeElementInfo,
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceSelectionModeElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceSelectionModeElementInfo[] =
 {
 	{ "surround", 0, false },
 	{ "intersect", 1, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceSelectionModeTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceSelectionModeTypeInfo =
 {
 	"Interface.ProcessType",
-	sizeof(_kMCInterfaceSelectionModeElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceSelectionModeElementInfo,
+	sizeof(_kOXTInterfaceSelectionModeElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceSelectionModeElementInfo,
 };
 
 //////////
 
-static MCExecEnumTypeElementInfo _kMCInterfaceSystemAppearanceElementInfo[] =
+static OXTExecEnumTypeElementInfo _kOXTInterfaceSystemAppearanceElementInfo[] =
 {
 	{ "light", 0, false },
 	{ "dark", 1, false },
 };
 
-static MCExecEnumTypeInfo _kMCInterfaceSystemAppearanceTypeInfo =
+static OXTExecEnumTypeInfo _kOXTInterfaceSystemAppearanceTypeInfo =
 {
 	"Interface.ProcessType",
-	sizeof(_kMCInterfaceSystemAppearanceElementInfo) / sizeof(MCExecEnumTypeElementInfo),
-	_kMCInterfaceSystemAppearanceElementInfo,
+	sizeof(_kOXTInterfaceSystemAppearanceElementInfo) / sizeof(OXTExecEnumTypeElementInfo),
+	_kOXTInterfaceSystemAppearanceElementInfo,
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExecEnumTypeInfo *kMCInterfaceLookAndFeelTypeInfo = &_kMCInterfaceLookAndFeelTypeInfo;
-MCExecCustomTypeInfo *kMCInterfaceBackdropTypeInfo = &_kMCInterfaceBackdropTypeInfo;
-MCExecEnumTypeInfo *kMCInterfacePaintCompressionTypeInfo = &_kMCInterfacePaintCompressionTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceProcessTypeTypeInfo = &_kMCInterfaceProcessTypeTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceSelectionModeTypeInfo = &_kMCInterfaceSelectionModeTypeInfo;
-MCExecCustomTypeInfo *kMCInterfaceStackFileVersionTypeInfo = &_kMCInterfaceStackFileVersionTypeInfo;
-MCExecEnumTypeInfo *kMCInterfaceSystemAppearanceTypeInfo = &_kMCInterfaceSystemAppearanceTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceLookAndFeelTypeInfo = &_kOXTInterfaceLookAndFeelTypeInfo;
+OXTExecCustomTypeInfo *kOXTInterfaceBackdropTypeInfo = &_kOXTInterfaceBackdropTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfacePaintCompressionTypeInfo = &_kOXTInterfacePaintCompressionTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceProcessTypeTypeInfo = &_kOXTInterfaceProcessTypeTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceSelectionModeTypeInfo = &_kOXTInterfaceSelectionModeTypeInfo;
+OXTExecCustomTypeInfo *kOXTInterfaceStackFileVersionTypeInfo = &_kOXTInterfaceStackFileVersionTypeInfo;
+OXTExecEnumTypeInfo *kOXTInterfaceSystemAppearanceTypeInfo = &_kOXTInterfaceSystemAppearanceTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCInterfaceBackdrop MCbackdrop;
-static MCPatternRef MCbackdroppattern;
-static uint4 MCiconid;
-static MCStringRef MCiconmenu;
-static uint4 MCstatusiconid;
-static MCStringRef MCstatusiconmenu;
-static MCStringRef MCstatusicontooltip;
+static OXTInterfaceBackdrop OXTbackdrop;
+static OXTPatternRef OXTbackdroppattern;
+static uint4 OXTiconid;
+static OXTStringRef OXTiconmenu;
+static uint4 OXTstatusiconid;
+static OXTStringRef OXTstatusiconmenu;
+static OXTStringRef OXTstatusicontooltip;
 
 // OXT-Beyond: what the properties below keep, and nothing outside this file
-// reads. As with the variables above, MCInterfaceInitialize makes them as the
-// engine starts, MCInterfaceFinalize frees them as it ends, and the thread
+// reads. As with the variables above, OXTInterfaceInitialize makes them as the
+// engine starts, OXTInterfaceFinalize frees them as it ends, and the thread
 // that runs scripts is the only one that uses them.
-struct MCInterfaceSettings
+struct OXTInterfaceSettings
 {
 	// The names that scripts gave the colors
-	MCStringRef pen_color_name = nil;
-	MCStringRef brush_color_name = nil;
-	MCStringRef accent_color_name = nil;
-	MCStringRef hilite_color_name = nil;
-	MCStringRef selection_handle_color_name = nil;
+	OXTStringRef pen_color_name = nil;
+	OXTStringRef brush_color_name = nil;
+	OXTStringRef accent_color_name = nil;
+	OXTStringRef hilite_color_name = nil;
+	OXTStringRef selection_handle_color_name = nil;
 
 	// The ids of the pictures that the paint tools use
 	uint4 pen_pattern = PI_PATTERNS;
@@ -372,7 +372,7 @@ struct MCInterfaceSettings
 	// The dialogData, any value. The answer and ask commands pass it to their
 	// dialogs, and take the answer from it (exec-dialog.cpp). It is nil, which
 	// is nothing to a script, until there is one
-	MCValueRef dialog_data = nil;
+	OXTValueRef dialog_data = nil;
 
 	// Which of its eight pictures the busy cursor shows next
 	uint2 next_busy_cursor = 0;
@@ -384,11 +384,11 @@ struct MCInterfaceSettings
 	uint2 extend_key = 5;
 };
 
-static MCInterfaceSettings s_settings;
+static OXTInterfaceSettings s_settings;
 
-void MCInterfaceResetPaintToolSettings(void)
+void OXTInterfaceResetPaintToolSettings(void)
 {
-	MCPaintToolSettings& t_tools = MCInterfaceChangeSettings() . paint_tools;
+	OXTPaintToolSettings& t_tools = OXTInterfaceChangeSettings() . paint_tools;
 	t_tools . centered = false;
 	t_tools . filled = false;
 	t_tools . grid = false;
@@ -397,272 +397,272 @@ void MCInterfaceResetPaintToolSettings(void)
 	t_tools . poly_sides = 4;
 	t_tools . round_ends = false;
 	t_tools . slices = 16;
-	MCInterfacePickPenColor(MCPaintToolSettings() . pen_color);
-	MCInterfacePickBrushColor(MCPaintToolSettings() . brush_color);
+	OXTInterfacePickPenColor(OXTPaintToolSettings() . pen_color);
+	OXTInterfacePickBrushColor(OXTPaintToolSettings() . brush_color);
 }
 
 static void set_dashes(const uint1 *p_dashes, uint2 p_count)
 {
-	MCMemoryDeleteArray(const_cast<uint1 *>(MCInterfacePaintToolSettings() . dashes));
-	MCInterfaceChangeSettings() . paint_tools . dashes = p_dashes;
-	MCInterfaceChangeSettings() . paint_tools . dash_count = p_count;
+	OXTMemoryDeleteArray(const_cast<uint1 *>(OXTInterfacePaintToolSettings() . dashes));
+	OXTInterfaceChangeSettings() . paint_tools . dashes = p_dashes;
+	OXTInterfaceChangeSettings() . paint_tools . dash_count = p_count;
 }
 
 // The stackFileType that an engine begins with: one whose own file has a name that
 // begins with "rev" makes MetaCard's
-static MCStringRef default_stack_file_type(void)
+static OXTStringRef default_stack_file_type(void)
 {
 	uindex_t t_name;
-	if (!MCStringLastIndexOfChar(MCStartupGetEnginePath(), PATH_SEPARATOR, MCStringGetLength(MCStartupGetEnginePath()), kMCStringOptionCompareExact, t_name))
+	if (!OXTStringLastIndexOfChar(OXTStartupGetEnginePath(), PATH_SEPARATOR, OXTStringGetLength(OXTStartupGetEnginePath()), kOXTStringOptionCompareExact, t_name))
 		t_name = 0;
 	else
 		t_name++;
 	
-	if (MCStringFind(MCStartupGetEnginePath(), MCRangeMake(t_name, 3), MCSTR("rev"), kMCStringOptionCompareExact, nil))
-		return MCSTR("MCRDMSTK");
-	return MCSTR("RevoRSTK");
+	if (OXTStringFind(OXTStartupGetEnginePath(), OXTRangeMake(t_name, 3), OXTSTR("rev"), kOXTStringOptionCompareExact, nil))
+		return OXTSTR("MCRDMSTK");
+	return OXTSTR("RevoRSTK");
 }
 
-void MCInterfaceInitialize(MCExecContext& ctxt)
+void OXTInterfaceInitialize(OXTExecContext& ctxt)
 {
-	s_settings = MCInterfaceSettings();
-	MCInterfaceChangeSettings() . formats . stack_file_type = MCValueRetain(default_stack_file_type());
-	MCInterfaceChangeSettings() . windows . system_file_selector = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS);
-	MCInterfaceChangeSettings() . windows . system_color_selector = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_COLOR_DIALOGS);
-	MCInterfaceChangeSettings() . windows . system_print_selector = MCscreen -> hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS);
-	MCInterfaceBackdropInit(ctxt, MCbackdrop);
-	MCbackdroppattern = nil;
-	MCiconid = 0;
-	MCiconmenu = (MCStringRef)MCValueRetain(kMCEmptyString);
-	MCstatusiconid = 0;
-	MCstatusiconmenu = (MCStringRef)MCValueRetain(kMCEmptyString);
-	MCstatusicontooltip = (MCStringRef)MCValueRetain(kMCEmptyString);
+	s_settings = OXTInterfaceSettings();
+	OXTInterfaceChangeSettings() . formats . stack_file_type = OXTValueRetain(default_stack_file_type());
+	OXTInterfaceChangeSettings() . windows . system_file_selector = OXTscreen -> hasfeature(PLATFORM_FEATURE_OS_FILE_DIALOGS);
+	OXTInterfaceChangeSettings() . windows . system_color_selector = OXTscreen -> hasfeature(PLATFORM_FEATURE_OS_COLOR_DIALOGS);
+	OXTInterfaceChangeSettings() . windows . system_print_selector = OXTscreen -> hasfeature(PLATFORM_FEATURE_OS_PRINT_DIALOGS);
+	OXTInterfaceBackdropInit(ctxt, OXTbackdrop);
+	OXTbackdroppattern = nil;
+	OXTiconid = 0;
+	OXTiconmenu = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
+	OXTstatusiconid = 0;
+	OXTstatusiconmenu = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
+	OXTstatusicontooltip = (OXTStringRef)OXTValueRetain(kOXTEmptyString);
 }
 
-void MCInterfaceFinalize(MCExecContext& ctxt)
+void OXTInterfaceFinalize(OXTExecContext& ctxt)
 {
-	MCValueRelease(s_settings . pen_color_name);
-	MCValueRelease(s_settings . brush_color_name);
-	MCValueRelease(s_settings . accent_color_name);
-	MCValueRelease(s_settings . hilite_color_name);
-	MCValueRelease(s_settings . selection_handle_color_name);
-	MCValueRelease(s_settings . dialog_data);
-	s_settings = MCInterfaceSettings();
-	MCInterfaceFinalizeSettings();
+	OXTValueRelease(s_settings . pen_color_name);
+	OXTValueRelease(s_settings . brush_color_name);
+	OXTValueRelease(s_settings . accent_color_name);
+	OXTValueRelease(s_settings . hilite_color_name);
+	OXTValueRelease(s_settings . selection_handle_color_name);
+	OXTValueRelease(s_settings . dialog_data);
+	s_settings = OXTInterfaceSettings();
+	OXTInterfaceFinalizeSettings();
 	set_dashes(nil, 0);
-	MCInterfaceBackdropFree(ctxt, MCbackdrop);
-	MCValueRelease(MCiconmenu);
-	MCValueRelease(MCstatusiconmenu);
-	MCValueRelease(MCstatusicontooltip);
+	OXTInterfaceBackdropFree(ctxt, OXTbackdrop);
+	OXTValueRelease(OXTiconmenu);
+	OXTValueRelease(OXTstatusiconmenu);
+	OXTValueRelease(OXTstatusicontooltip);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceGetDialogData(MCExecContext& ctxt, MCValueRef& r_value)
+void OXTInterfaceGetDialogData(OXTExecContext& ctxt, OXTValueRef& r_value)
 {
-	r_value = MCValueRetain(s_settings . dialog_data != nil ? s_settings . dialog_data : kMCNull);
+	r_value = OXTValueRetain(s_settings . dialog_data != nil ? s_settings . dialog_data : kOXTNull);
 }
 
-void MCInterfaceSetDialogData(MCExecContext& ctxt, MCValueRef p_value)
+void OXTInterfaceSetDialogData(OXTExecContext& ctxt, OXTValueRef p_value)
 {
-	MCValueRef t_value;
-	if (!MCValueCopy(p_value, t_value))
+	OXTValueRef t_value;
+	if (!OXTValueCopy(p_value, t_value))
 	{
 		ctxt . Throw();
 		return;
 	}
-	MCValueRelease(s_settings . dialog_data);
+	OXTValueRelease(s_settings . dialog_data);
 	s_settings . dialog_data = t_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceGetLookAndFeel(MCExecContext& ctxt, intenum_t& r_value)
+void OXTInterfaceGetLookAndFeel(OXTExecContext& ctxt, intenum_t& r_value)
 {
-	if (MCThemeGetCurrent() != nil)
+	if (OXTThemeGetCurrent() != nil)
 		r_value = LF_AM;
 	else
-		r_value = MCThemeGetLook();
+		r_value = OXTThemeGetLook();
 }
 
-void MCInterfaceSetLookAndFeel(MCExecContext& ctxt, intenum_t p_value)
+void OXTInterfaceSetLookAndFeel(OXTExecContext& ctxt, intenum_t p_value)
 {
 	// (A handler of the messages about the focus may delete the field)
-	MCFieldHandle oldactive(MCField::getactive());
+	OXTFieldHandle oldactive(OXTField::getactive());
 	if (oldactive)
 		oldactive->kunfocus();
-	if (MCThemeSetLook(p_value))
+	if (OXTThemeSetLook(p_value))
 	{
 		if (IsMacEmulatedLF())
 		{
-			MCTemplatesGetScrollbar()->alloccolors();
-			MCTemplatesGetButton()->allocicons();
+			OXTTemplatesGetScrollbar()->alloccolors();
+			OXTTemplatesGetButton()->allocicons();
 		}
 
 		// MW-2011-08-17: [[ Redraw ]] Changing theme means we must dirty
 		//   everything.
-		MCRedrawDirtyScreen();
+		OXTRedrawDirtyScreen();
 	}
 	if (oldactive)
 		oldactive->kfocus();
 }
 
-void MCInterfaceGetScreenMouseLoc(MCExecContext& ctxt, MCPoint& r_value)
+void OXTInterfaceGetScreenMouseLoc(OXTExecContext& ctxt, OXTPoint& r_value)
 {
 	int2 mx, my;
-	MCscreen->querymouse(mx, my);
+	OXTscreen->querymouse(mx, my);
 	r_value . x = mx;
 	r_value . y = my;
 }
 
-void MCInterfaceSetScreenMouseLoc(MCExecContext& ctxt, MCPoint p_value)
+void OXTInterfaceSetScreenMouseLoc(OXTExecContext& ctxt, OXTPoint p_value)
 {
-	MCscreen->setmouse(p_value . x, p_value . y);
+	OXTscreen->setmouse(p_value . x, p_value . y);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceGetBackdrop(MCExecContext& ctxt, MCInterfaceBackdrop& r_backdrop)
+void OXTInterfaceGetBackdrop(OXTExecContext& ctxt, OXTInterfaceBackdrop& r_backdrop)
 {
-	MCInterfaceBackdropCopy(ctxt, MCbackdrop, r_backdrop);
+	OXTInterfaceBackdropCopy(ctxt, OXTbackdrop, r_backdrop);
 }
 
-void MCInterfaceSetBackdrop(MCExecContext& ctxt, const MCInterfaceBackdrop& p_backdrop)
+void OXTInterfaceSetBackdrop(OXTExecContext& ctxt, const OXTInterfaceBackdrop& p_backdrop)
 {
-	if (MCInterfaceBackdropIsEqualTo(p_backdrop, MCbackdrop))
+	if (OXTInterfaceBackdropIsEqualTo(p_backdrop, OXTbackdrop))
 		return;
 	
-	MCInterfaceBackdropFree(ctxt, MCbackdrop);
-	MCInterfaceBackdropCopy(ctxt, p_backdrop, MCbackdrop);
+	OXTInterfaceBackdropFree(ctxt, OXTbackdrop);
+	OXTInterfaceBackdropCopy(ctxt, p_backdrop, OXTbackdrop);
 	if (ctxt . HasError())
 		return;
 
-	if (MCbackdroppattern != nil)
+	if (OXTbackdroppattern != nil)
 	{
-		MCPatternFree(MCbackdroppattern);
-		MCbackdroppattern = nil;
+		OXTPatternFree(OXTbackdroppattern);
+		OXTbackdroppattern = nil;
 	}
 
 	switch (p_backdrop . type)
 	{
-	case kMCInterfaceBackdropTypeNone:
-		MCscreen -> disablebackdrop();
-		MCscreen -> configurebackdrop(MCscreen -> getwhite(), nil);
+	case kOXTInterfaceBackdropTypeNone:
+		OXTscreen -> disablebackdrop();
+		OXTscreen -> configurebackdrop(OXTscreen -> getwhite(), nil);
 		return;
-	case kMCInterfaceBackdropTypeColor:
-		MCscreen -> configurebackdrop(MCbackdrop . named_color . color, nil);
-		MCscreen -> enablebackdrop();
+	case kOXTInterfaceBackdropTypeColor:
+		OXTscreen -> configurebackdrop(OXTbackdrop . named_color . color, nil);
+		OXTscreen -> enablebackdrop();
 		break;
-	case kMCInterfaceBackdropTypePattern:
-		MCbackdroppattern = MCPatternAllocate(p_backdrop . pattern, ctxt . GetObject());
-		MCscreen -> configurebackdrop(MCbackdrop . named_color . color, MCbackdroppattern);
-		MCscreen -> enablebackdrop();
+	case kOXTInterfaceBackdropTypePattern:
+		OXTbackdroppattern = OXTPatternAllocate(p_backdrop . pattern, ctxt . GetObject());
+		OXTscreen -> configurebackdrop(OXTbackdrop . named_color . color, OXTbackdroppattern);
+		OXTscreen -> enablebackdrop();
 		break;
 	}
 }
 
-void MCInterfaceGetBufferImages(MCExecContext& ctxt, bool &r_value)
+void OXTInterfaceGetBufferImages(OXTExecContext& ctxt, bool &r_value)
 {
-	r_value = MCInterfaceControlSettings() . buffer_hidden_images;
+	r_value = OXTInterfaceControlSettings() . buffer_hidden_images;
 }
 
-void MCInterfaceSetBufferImages(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetBufferImages(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . controls . buffer_hidden_images = p_value;
+	OXTInterfaceChangeSettings() . controls . buffer_hidden_images = p_value;
 }
 
-void MCInterfaceGetSystemFileSelector(MCExecContext& ctxt, bool &r_value)
+void OXTInterfaceGetSystemFileSelector(OXTExecContext& ctxt, bool &r_value)
 {
-	r_value = MCInterfaceWindowSettings() . system_file_selector;
+	r_value = OXTInterfaceWindowSettings() . system_file_selector;
 }
 
-void MCInterfaceSetSystemFileSelector(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetSystemFileSelector(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . windows . system_file_selector = p_value;
+	OXTInterfaceChangeSettings() . windows . system_file_selector = p_value;
 }
 
-void MCInterfaceGetSystemColorSelector(MCExecContext& ctxt, bool &r_value)
+void OXTInterfaceGetSystemColorSelector(OXTExecContext& ctxt, bool &r_value)
 {
-	r_value = MCInterfaceWindowSettings() . system_color_selector;
+	r_value = OXTInterfaceWindowSettings() . system_color_selector;
 }
 
-void MCInterfaceSetSystemColorSelector(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetSystemColorSelector(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . windows . system_color_selector = p_value;
+	OXTInterfaceChangeSettings() . windows . system_color_selector = p_value;
 }
 
-void MCInterfaceGetSystemPrintSelector(MCExecContext& ctxt, bool &r_value)
+void OXTInterfaceGetSystemPrintSelector(OXTExecContext& ctxt, bool &r_value)
 {
-	r_value = MCInterfaceWindowSettings() . system_print_selector;
+	r_value = OXTInterfaceWindowSettings() . system_print_selector;
 }
 
-void MCInterfaceSetSystemPrintSelector(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetSystemPrintSelector(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . windows . system_print_selector = p_value;
+	OXTInterfaceChangeSettings() . windows . system_print_selector = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceGetPaintCompression(MCExecContext& ctxt, intenum_t& r_value)
+void OXTInterfaceGetPaintCompression(OXTExecContext& ctxt, intenum_t& r_value)
 {
-	r_value = MCInterfaceFormatSettings() . paint_compression;
+	r_value = OXTInterfaceFormatSettings() . paint_compression;
 }
 
-void MCInterfaceSetPaintCompression(MCExecContext& ctxt, intenum_t p_value)
+void OXTInterfaceSetPaintCompression(OXTExecContext& ctxt, intenum_t p_value)
 {
-	MCInterfaceChangeSettings() . formats . paint_compression = (Export_format)p_value;
-}
-
-//////////
-
-void MCInterfaceGetBrushBackColor(MCExecContext& ctxt, MCValueRef& r_color)
-{
-	r_color = MCValueRetain(kMCEmptyString);
-}
-
-void MCInterfaceSetBrushBackColor(MCExecContext& ctxt, MCValueRef color)
-{
-	// NO-OP
-}
-
-void MCInterfaceGetPenBackColor(MCExecContext& ctxt, MCValueRef& r_color)
-{
-	r_color = MCValueRetain(kMCEmptyString);
-}
-
-void MCInterfaceSetPenBackColor(MCExecContext& ctxt, MCValueRef color)
-{
-	// NO-OP
+	OXTInterfaceChangeSettings() . formats . paint_compression = (Export_format)p_value;
 }
 
 //////////
 
-void MCInterfaceGetBrushColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTInterfaceGetBrushBackColor(OXTExecContext& ctxt, OXTValueRef& r_color)
 {
-	get_interface_color(MCInterfacePaintToolSettings() . brush_color, s_settings . brush_color_name, r_color);
+	r_color = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCInterfaceSetBrushColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
+void OXTInterfaceSetBrushBackColor(OXTExecContext& ctxt, OXTValueRef color)
 {
-	MCImage::forgetedited();
-	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . brush_pattern);
-	set_interface_color(MCInterfaceChangeSettings() . paint_tools . brush_color, s_settings . brush_color_name, p_color);
+	// NO-OP
 }
 
-void MCInterfaceGetPenColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTInterfaceGetPenBackColor(OXTExecContext& ctxt, OXTValueRef& r_color)
 {
-	get_interface_color(MCInterfacePaintToolSettings() . pen_color, s_settings . pen_color_name, r_color);
+	r_color = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCInterfaceSetPenColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
+void OXTInterfaceSetPenBackColor(OXTExecContext& ctxt, OXTValueRef color)
 {
-	MCImage::forgetedited();
-	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . pen_pattern);
-	set_interface_color(MCInterfaceChangeSettings() . paint_tools . pen_color, s_settings . pen_color_name, p_color);
+	// NO-OP
 }
 
-void MCInterfaceGetBrushPattern(MCExecContext& ctxt, uinteger_t*& r_pattern)
+//////////
+
+void OXTInterfaceGetBrushColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
+{
+	get_interface_color(OXTInterfacePaintToolSettings() . brush_color, s_settings . brush_color_name, r_color);
+}
+
+void OXTInterfaceSetBrushColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color)
+{
+	OXTImage::forgetedited();
+	OXTPatternFree(OXTInterfaceChangeSettings() . paint_tools . brush_pattern);
+	set_interface_color(OXTInterfaceChangeSettings() . paint_tools . brush_color, s_settings . brush_color_name, p_color);
+}
+
+void OXTInterfaceGetPenColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
+{
+	get_interface_color(OXTInterfacePaintToolSettings() . pen_color, s_settings . pen_color_name, r_color);
+}
+
+void OXTInterfaceSetPenColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color)
+{
+	OXTImage::forgetedited();
+	OXTPatternFree(OXTInterfaceChangeSettings() . paint_tools . pen_pattern);
+	set_interface_color(OXTInterfaceChangeSettings() . paint_tools . pen_color, s_settings . pen_color_name, p_color);
+}
+
+void OXTInterfaceGetBrushPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern)
 {
     // PI_PATTERNS should return empty
     if (s_settings . brush_pattern == PI_PATTERNS)
@@ -673,9 +673,9 @@ void MCInterfaceGetBrushPattern(MCExecContext& ctxt, uinteger_t*& r_pattern)
         *r_pattern = s_settings . brush_pattern;
 }
 
-void MCInterfaceSetBrushPattern(MCExecContext& ctxt, uinteger_t* pattern)
+void OXTInterfaceSetBrushPattern(OXTExecContext& ctxt, uinteger_t* pattern)
 {
-    MCPatternRef newpm;
+    OXTPatternRef newpm;
     newpm = nil;
     
     // Setting to 0 should clear
@@ -684,7 +684,7 @@ void MCInterfaceSetBrushPattern(MCExecContext& ctxt, uinteger_t* pattern)
         if (*pattern <= PI_END - PI_PATTERNS)
             *pattern += PI_PATTERNS;
         
-        newpm = MCPatternAllocate(*pattern, ctxt . GetObject());
+        newpm = OXTPatternAllocate(*pattern, ctxt . GetObject());
         if (newpm == None)
         {
             ctxt . LegacyThrow(EE_PROPERTY_BRUSHPATNOIMAGE);
@@ -695,12 +695,12 @@ void MCInterfaceSetBrushPattern(MCExecContext& ctxt, uinteger_t* pattern)
     else
         s_settings . brush_pattern = PI_PATTERNS;
     
-	MCImage::forgetedited();
-	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . brush_pattern);
-	MCInterfaceChangeSettings() . paint_tools . brush_pattern = newpm;
+	OXTImage::forgetedited();
+	OXTPatternFree(OXTInterfaceChangeSettings() . paint_tools . brush_pattern);
+	OXTInterfaceChangeSettings() . paint_tools . brush_pattern = newpm;
 }
 
-void MCInterfaceGetPenPattern(MCExecContext& ctxt, uinteger_t*& r_pattern)
+void OXTInterfaceGetPenPattern(OXTExecContext& ctxt, uinteger_t*& r_pattern)
 {
     // PI_PATTERNS should return empty
     if (s_settings . pen_pattern == PI_PATTERNS)
@@ -711,9 +711,9 @@ void MCInterfaceGetPenPattern(MCExecContext& ctxt, uinteger_t*& r_pattern)
         *r_pattern = s_settings . pen_pattern;
 }
 
-void MCInterfaceSetPenPattern(MCExecContext& ctxt, uinteger_t* pattern)
+void OXTInterfaceSetPenPattern(OXTExecContext& ctxt, uinteger_t* pattern)
 {
-    MCPatternRef newpm;
+    OXTPatternRef newpm;
     newpm = nil;
     
     // Setting to 0 should clear
@@ -722,7 +722,7 @@ void MCInterfaceSetPenPattern(MCExecContext& ctxt, uinteger_t* pattern)
         if (*pattern <= PI_END - PI_PATTERNS)
             *pattern += PI_PATTERNS;
         
-        newpm = MCPatternAllocate(*pattern, ctxt . GetObject());
+        newpm = OXTPatternAllocate(*pattern, ctxt . GetObject());
         if (newpm == nil)
         {
             ctxt . LegacyThrow(EE_PROPERTY_PENPATNOIMAGE);
@@ -733,94 +733,94 @@ void MCInterfaceSetPenPattern(MCExecContext& ctxt, uinteger_t* pattern)
     else
         s_settings . pen_pattern = PI_PATTERNS;
     
-	MCImage::forgetedited();
-	MCPatternFree(MCInterfaceChangeSettings() . paint_tools . pen_pattern);
-	MCInterfaceChangeSettings() . paint_tools . pen_pattern = newpm;
+	OXTImage::forgetedited();
+	OXTPatternFree(OXTInterfaceChangeSettings() . paint_tools . pen_pattern);
+	OXTInterfaceChangeSettings() . paint_tools . pen_pattern = newpm;
 }
 
-void MCInterfaceGetFilled(MCExecContext& ctxt, bool& r_filled)
+void OXTInterfaceGetFilled(OXTExecContext& ctxt, bool& r_filled)
 {
-	r_filled = MCInterfacePaintToolSettings() . filled;
+	r_filled = OXTInterfacePaintToolSettings() . filled;
 }
 
-void MCInterfaceSetFilled(MCExecContext& ctxt, bool p_filled)
+void OXTInterfaceSetFilled(OXTExecContext& ctxt, bool p_filled)
 {
-	MCInterfaceChangeSettings() . paint_tools . filled = p_filled;
+	OXTInterfaceChangeSettings() . paint_tools . filled = p_filled;
 }
 
-void MCInterfaceGetPolySides(MCExecContext& ctxt, uinteger_t& r_sides)
+void OXTInterfaceGetPolySides(OXTExecContext& ctxt, uinteger_t& r_sides)
 {
-	r_sides = MCInterfacePaintToolSettings() . poly_sides;
+	r_sides = OXTInterfacePaintToolSettings() . poly_sides;
 }
 
-void MCInterfaceSetPolySides(MCExecContext& ctxt, uinteger_t p_sides)
+void OXTInterfaceSetPolySides(OXTExecContext& ctxt, uinteger_t p_sides)
 {
-	MCInterfaceChangeSettings() . paint_tools . poly_sides = MCU_max(3U, MCU_min(p_sides, (uinteger_t)MCscreen->getmaxpoints()));
+	OXTInterfaceChangeSettings() . paint_tools . poly_sides = OXTU_max(3U, OXTU_min(p_sides, (uinteger_t)OXTscreen->getmaxpoints()));
 }
 
-void MCInterfaceGetLineSize(MCExecContext& ctxt, uinteger_t& r_size)
+void OXTInterfaceGetLineSize(OXTExecContext& ctxt, uinteger_t& r_size)
 {
-	r_size = MCInterfacePaintToolSettings() . line_size;
+	r_size = OXTInterfacePaintToolSettings() . line_size;
 }
 
-void MCInterfaceSetLineSize(MCExecContext& ctxt, uinteger_t p_size)
+void OXTInterfaceSetLineSize(OXTExecContext& ctxt, uinteger_t p_size)
 {
-	MCInterfaceChangeSettings() . paint_tools . line_size = p_size;
+	OXTInterfaceChangeSettings() . paint_tools . line_size = p_size;
 }
 
-void MCInterfaceGetRoundRadius(MCExecContext& ctxt, uinteger_t& r_radius)
+void OXTInterfaceGetRoundRadius(OXTExecContext& ctxt, uinteger_t& r_radius)
 {
-	r_radius = MCInterfacePaintToolSettings() . round_radius;
+	r_radius = OXTInterfacePaintToolSettings() . round_radius;
 }
 
-void MCInterfaceSetRoundRadius(MCExecContext& ctxt, uinteger_t p_radius)
+void OXTInterfaceSetRoundRadius(OXTExecContext& ctxt, uinteger_t p_radius)
 {
-	MCInterfaceChangeSettings() . paint_tools . round_radius = p_radius;
+	OXTInterfaceChangeSettings() . paint_tools . round_radius = p_radius;
 }
 
-void MCInterfaceGetStartAngle(MCExecContext& ctxt, uinteger_t& r_angle)
+void OXTInterfaceGetStartAngle(OXTExecContext& ctxt, uinteger_t& r_angle)
 {
-	r_angle = MCInterfacePaintToolSettings() . start_angle;
+	r_angle = OXTInterfacePaintToolSettings() . start_angle;
 }
 
-void MCInterfaceSetStartAngle(MCExecContext& ctxt, uinteger_t p_angle)
+void OXTInterfaceSetStartAngle(OXTExecContext& ctxt, uinteger_t p_angle)
 {
-	MCInterfaceChangeSettings() . paint_tools . start_angle = p_angle % 360;
+	OXTInterfaceChangeSettings() . paint_tools . start_angle = p_angle % 360;
 }
 
-void MCInterfaceGetArcAngle(MCExecContext& ctxt, uinteger_t& r_angle)
+void OXTInterfaceGetArcAngle(OXTExecContext& ctxt, uinteger_t& r_angle)
 {
-	r_angle = MCInterfacePaintToolSettings() . arc_angle;
+	r_angle = OXTInterfacePaintToolSettings() . arc_angle;
 }
 
-void MCInterfaceSetArcAngle(MCExecContext& ctxt, uinteger_t p_angle)
+void OXTInterfaceSetArcAngle(OXTExecContext& ctxt, uinteger_t p_angle)
 {
-	MCInterfaceChangeSettings() . paint_tools . arc_angle = p_angle % 361;
+	OXTInterfaceChangeSettings() . paint_tools . arc_angle = p_angle % 361;
 }
 
-void MCInterfaceGetRoundEnds(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetRoundEnds(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfacePaintToolSettings() . round_ends;
+	r_value = OXTInterfacePaintToolSettings() . round_ends;
 }
 
-void MCInterfaceSetRoundEnds(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetRoundEnds(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . paint_tools . round_ends = p_value;
+	OXTInterfaceChangeSettings() . paint_tools . round_ends = p_value;
 }
 
-void MCInterfaceGetDashes(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_dashes)
+void OXTInterfaceGetDashes(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_dashes)
 {
-    MCAutoArray<uinteger_t> t_dashes;
+    OXTAutoArray<uinteger_t> t_dashes;
     
-    for (uindex_t i = 0; i < MCInterfacePaintToolSettings() . dash_count; i++)
-        t_dashes . Push(MCInterfacePaintToolSettings() . dashes[i]);
+    for (uindex_t i = 0; i < OXTInterfacePaintToolSettings() . dash_count; i++)
+        t_dashes . Push(OXTInterfacePaintToolSettings() . dashes[i]);
     
     t_dashes . Take(r_dashes, r_count);
 }
 
-void MCInterfaceSetDashes(MCExecContext& ctxt, uindex_t p_count, uinteger_t* p_dashes)
+void OXTInterfaceSetDashes(OXTExecContext& ctxt, uindex_t p_count, uinteger_t* p_dashes)
 {
-    MCAutoArray<uint1> t_dashes;
+    OXTAutoArray<uint1> t_dashes;
     
     uint1 *newdashes = nil;
     uint2 newndashes = 0;
@@ -841,11 +841,11 @@ void MCInterfaceSetDashes(MCExecContext& ctxt, uindex_t p_count, uinteger_t* p_d
     t_dashes . Take(newdashes, t_new_count);
     newndashes = t_new_count;
     
-    // OXT-Beyond: the dashes are C heap memory (MCAutoArray made them), so
-    //   they are freed with MCMemoryDeleteArray, not delete.
+    // OXT-Beyond: the dashes are C heap memory (OXTAutoArray made them), so
+    //   they are freed with OXTMemoryDeleteArray, not delete.
     if (newndashes > 0 && t_dash_length == 0)
     {
-        MCMemoryDeleteArray(newdashes);
+        OXTMemoryDeleteArray(newdashes);
         newdashes = nil;
         newndashes = 0;
     }
@@ -855,244 +855,244 @@ void MCInterfaceSetDashes(MCExecContext& ctxt, uindex_t p_count, uinteger_t* p_d
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceGetRecentCards(MCExecContext& ctxt, MCStringRef& r_cards)
+void OXTInterfaceGetRecentCards(OXTExecContext& ctxt, OXTStringRef& r_cards)
 {
-	if (MCRecentCardsCopyList(ctxt, nil, P_LONG_ID, r_cards))
+	if (OXTRecentCardsCopyList(ctxt, nil, P_LONG_ID, r_cards))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCInterfaceGetRecentNames(MCExecContext& ctxt, MCStringRef& r_names)
+void OXTInterfaceGetRecentNames(OXTExecContext& ctxt, OXTStringRef& r_names)
 {
-	if (MCRecentCardsCopyList(ctxt, nil, P_SHORT_NAME, r_names))
+	if (OXTRecentCardsCopyList(ctxt, nil, P_SHORT_NAME, r_names))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCInterfaceGetEditBackground(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetEditBackground(OXTExecContext& ctxt, bool& r_value)
 {
-	MCDefaultStackGet() -> getboolprop(ctxt, 0, P_EDIT_BACKGROUND, False, r_value);
+	OXTDefaultStackGet() -> getboolprop(ctxt, 0, P_EDIT_BACKGROUND, False, r_value);
 }
 
-void MCInterfaceSetEditBackground(MCExecContext& ctxt, bool p_new_value)
+void OXTInterfaceSetEditBackground(OXTExecContext& ctxt, bool p_new_value)
 {
-	MCDefaultStackGet() -> setboolprop(ctxt, 0, P_EDIT_BACKGROUND, False, p_new_value);
+	OXTDefaultStackGet() -> setboolprop(ctxt, 0, P_EDIT_BACKGROUND, False, p_new_value);
 }
 
-void MCInterfaceGetLockScreen(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetLockScreen(OXTExecContext& ctxt, bool& r_value)
 {
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw.
-	r_value = MCRedrawIsScreenLocked();
+	r_value = OXTRedrawIsScreenLocked();
 }
 
-void MCInterfaceSetLockScreen(MCExecContext& ctxt, bool p_new_lock)
+void OXTInterfaceSetLockScreen(OXTExecContext& ctxt, bool p_new_lock)
 {
 	// MW-2011-08-18: [[ Redraw ]] Update to use redraw methods.
 	if (p_new_lock)
-		MCRedrawLockScreen();
+		OXTRedrawLockScreen();
 	else
-		MCRedrawUnlockScreenWithEffects();
+		OXTRedrawUnlockScreenWithEffects();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceGetAccentColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTInterfaceGetAccentColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
 {
-	get_interface_color(MCInterfaceSystemColorSettings() . accent_color, s_settings . accent_color_name, r_color);
+	get_interface_color(OXTInterfaceSystemColorSettings() . accent_color, s_settings . accent_color_name, r_color);
 }
 
-void MCInterfaceSetAccentColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
+void OXTInterfaceSetAccentColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color)
 {
-	set_interface_color(MCInterfaceChangeSettings() . system_colors . accent_color, s_settings . accent_color_name, p_color);
+	set_interface_color(OXTInterfaceChangeSettings() . system_colors . accent_color, s_settings . accent_color_name, p_color);
 }
 
-void MCInterfaceGetHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTInterfaceGetHiliteColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
 {
-	get_interface_color(MCInterfaceSystemColorSettings() . hilite_color, s_settings . hilite_color_name, r_color);
+	get_interface_color(OXTInterfaceSystemColorSettings() . hilite_color, s_settings . hilite_color_name, r_color);
 }
 
-void MCInterfaceSetHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
+void OXTInterfaceSetHiliteColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color)
 {
-	set_interface_color(MCInterfaceChangeSettings() . system_colors . hilite_color, s_settings . hilite_color_name, p_color);
+	set_interface_color(OXTInterfaceChangeSettings() . system_colors . hilite_color, s_settings . hilite_color_name, p_color);
 }
 
-void MCInterfaceGetLinkColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTInterfaceGetLinkColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
 {
-	get_interface_color(MCInterfaceLinkSettings() . color, MCInterfaceLinkSettings() . colorname, r_color);
+	get_interface_color(OXTInterfaceLinkSettings() . color, OXTInterfaceLinkSettings() . colorname, r_color);
 }
 
-void MCInterfaceSetLinkColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
+void OXTInterfaceSetLinkColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color)
 {
-	set_interface_color(MCInterfaceChangeSettings() . links . color, MCInterfaceChangeSettings() . links . colorname, p_color);
+	set_interface_color(OXTInterfaceChangeSettings() . links . color, OXTInterfaceChangeSettings() . links . colorname, p_color);
 	
 	// MW-2011-08-17: [[ Redraw ]] Global property could affect anything so dirty screen.
-	MCRedrawDirtyScreen();
+	OXTRedrawDirtyScreen();
 }
 
-void MCInterfaceGetLinkHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTInterfaceGetLinkHiliteColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
 {
 	// PM-2015-10-26: [[ Bug 16280 ]] Make sure the correct color is returned
-	get_interface_color(MCInterfaceLinkSettings() . hilitecolor, MCInterfaceLinkSettings() . hilitecolorname, r_color);
+	get_interface_color(OXTInterfaceLinkSettings() . hilitecolor, OXTInterfaceLinkSettings() . hilitecolorname, r_color);
 }
 
-void MCInterfaceSetLinkHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
+void OXTInterfaceSetLinkHiliteColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color)
 {
-	set_interface_color(MCInterfaceChangeSettings() . links . hilitecolor, MCInterfaceChangeSettings() . links . hilitecolorname, p_color);
+	set_interface_color(OXTInterfaceChangeSettings() . links . hilitecolor, OXTInterfaceChangeSettings() . links . hilitecolorname, p_color);
 	
 	// MW-2011-08-17: [[ Redraw ]] Global property could affect anything so dirty screen.
-	MCRedrawDirtyScreen();
+	OXTRedrawDirtyScreen();
 }
 
-void MCInterfaceGetLinkVisitedColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTInterfaceGetLinkVisitedColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
 {
-	get_interface_color(MCInterfaceLinkSettings() . visitedcolor, MCInterfaceLinkSettings() . visitedcolorname, r_color);
+	get_interface_color(OXTInterfaceLinkSettings() . visitedcolor, OXTInterfaceLinkSettings() . visitedcolorname, r_color);
 }
 
-void MCInterfaceSetLinkVisitedColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
+void OXTInterfaceSetLinkVisitedColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color)
 {
-	set_interface_color(MCInterfaceChangeSettings() . links . visitedcolor, MCInterfaceChangeSettings() . links . visitedcolorname, p_color);
+	set_interface_color(OXTInterfaceChangeSettings() . links . visitedcolor, OXTInterfaceChangeSettings() . links . visitedcolorname, p_color);
 	
 	// MW-2011-08-17: [[ Redraw ]] Global property could affect anything so dirty screen.
-	MCRedrawDirtyScreen();
+	OXTRedrawDirtyScreen();
 }
 
-void MCInterfaceGetUnderlineLinks(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetUnderlineLinks(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceLinkSettings() . underline == True;
+	r_value = OXTInterfaceLinkSettings() . underline == True;
 }
 
-void MCInterfaceSetUnderlineLinks(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetUnderlineLinks(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeUnderlineLinks(p_value);
+	OXTInterfaceChangeUnderlineLinks(p_value);
 	
 	// MW-2011-08-17: [[ Redraw ]] Global property could affect anything so dirty screen.
-	MCRedrawDirtyScreen();
+	OXTRedrawDirtyScreen();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceGetSelectGroupedControls(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetSelectGroupedControls(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceControlSettings() . select_grouped_controls;
+	r_value = OXTInterfaceControlSettings() . select_grouped_controls;
 }
 
-void MCInterfaceSetSelectGroupedControls(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetSelectGroupedControls(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . controls . select_grouped_controls = p_value;
+	OXTInterfaceChangeSettings() . controls . select_grouped_controls = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceGetIcon(MCExecContext& ctxt, uinteger_t& r_icon)
+void OXTInterfaceGetIcon(OXTExecContext& ctxt, uinteger_t& r_icon)
 {
-	r_icon = MCiconid;
+	r_icon = OXTiconid;
 }
 
-void MCInterfaceSetIcon(MCExecContext& ctxt, uinteger_t p_icon)
+void OXTInterfaceSetIcon(OXTExecContext& ctxt, uinteger_t p_icon)
 {
-	MCiconid = p_icon;
-	MCscreen -> seticon(MCiconid);
+	OXTiconid = p_icon;
+	OXTscreen -> seticon(OXTiconid);
 }
 
-void MCInterfaceGetIconMenu(MCExecContext& ctxt, MCStringRef& r_menu)
+void OXTInterfaceGetIconMenu(OXTExecContext& ctxt, OXTStringRef& r_menu)
 {
-	r_menu = (MCStringRef)MCValueRetain(MCiconmenu);
+	r_menu = (OXTStringRef)OXTValueRetain(OXTiconmenu);
 }
 
-void MCInterfaceSetIconMenu(MCExecContext& ctxt, MCStringRef p_menu)
+void OXTInterfaceSetIconMenu(OXTExecContext& ctxt, OXTStringRef p_menu)
 {
-	MCValueAssign(MCiconmenu, p_menu);
-	MCscreen -> seticonmenu(MCiconmenu);
+	OXTValueAssign(OXTiconmenu, p_menu);
+	OXTscreen -> seticonmenu(OXTiconmenu);
 }
 
-void MCInterfaceGetStatusIcon(MCExecContext& ctxt, uinteger_t& r_icon)
+void OXTInterfaceGetStatusIcon(OXTExecContext& ctxt, uinteger_t& r_icon)
 {
-	r_icon = MCstatusiconid;
+	r_icon = OXTstatusiconid;
 }
 
-void MCInterfaceSetStatusIcon(MCExecContext& ctxt, uinteger_t p_icon)
+void OXTInterfaceSetStatusIcon(OXTExecContext& ctxt, uinteger_t p_icon)
 {
-	if (MCstatusiconid == p_icon)
+	if (OXTstatusiconid == p_icon)
 		return;
 		
-	MCstatusiconid = p_icon;
-	MCscreen -> configurestatusicon(MCstatusiconid, MCstatusiconmenu, MCstatusicontooltip);
+	OXTstatusiconid = p_icon;
+	OXTscreen -> configurestatusicon(OXTstatusiconid, OXTstatusiconmenu, OXTstatusicontooltip);
 }
 
-void MCInterfaceGetStatusIconToolTip(MCExecContext& ctxt, MCStringRef& r_tooltip)
+void OXTInterfaceGetStatusIconToolTip(OXTExecContext& ctxt, OXTStringRef& r_tooltip)
 {
-	r_tooltip = (MCStringRef)MCValueRetain(MCstatusicontooltip);
+	r_tooltip = (OXTStringRef)OXTValueRetain(OXTstatusicontooltip);
 }
 
-void MCInterfaceSetStatusIconToolTip(MCExecContext& ctxt, MCStringRef p_tooltip)
+void OXTInterfaceSetStatusIconToolTip(OXTExecContext& ctxt, OXTStringRef p_tooltip)
 {
-	MCValueAssign(MCstatusicontooltip, p_tooltip);
-	MCscreen -> configurestatusicon(MCstatusiconid, MCstatusiconmenu, MCstatusicontooltip);
+	OXTValueAssign(OXTstatusicontooltip, p_tooltip);
+	OXTscreen -> configurestatusicon(OXTstatusiconid, OXTstatusiconmenu, OXTstatusicontooltip);
 }
 
-void MCInterfaceGetStatusIconMenu(MCExecContext& ctxt, MCStringRef& r_icon_menu)
+void OXTInterfaceGetStatusIconMenu(OXTExecContext& ctxt, OXTStringRef& r_icon_menu)
 {
-	r_icon_menu = (MCStringRef)MCValueRetain(MCstatusiconmenu);
+	r_icon_menu = (OXTStringRef)OXTValueRetain(OXTstatusiconmenu);
 }
 
-void MCInterfaceSetStatusIconMenu(MCExecContext& ctxt, MCStringRef p_icon_menu)
+void OXTInterfaceSetStatusIconMenu(OXTExecContext& ctxt, OXTStringRef p_icon_menu)
 {
-	MCValueAssign(MCstatusiconmenu, p_icon_menu);
-	MCscreen -> configurestatusicon(MCstatusiconid, MCstatusiconmenu, MCstatusicontooltip);
+	OXTValueAssign(OXTstatusiconmenu, p_icon_menu);
+	OXTscreen -> configurestatusicon(OXTstatusiconid, OXTstatusiconmenu, OXTstatusicontooltip);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceGetAllowInlineInput(MCExecContext& ctxt, bool &r_value)
+void OXTInterfaceGetAllowInlineInput(OXTExecContext& ctxt, bool &r_value)
 {
-	r_value = MCInterfaceControlSettings() . allow_inline_input;
+	r_value = OXTInterfaceControlSettings() . allow_inline_input;
 }
 
-void MCInterfaceSetAllowInlineInput(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetAllowInlineInput(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . controls . allow_inline_input = p_value;
+	OXTInterfaceChangeSettings() . controls . allow_inline_input = p_value;
 }
 
-void MCInterfaceGetDragDelta(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetDragDelta(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfacePointerSettings() . drag_delta;
+	r_value = OXTInterfacePointerSettings() . drag_delta;
 }
 
-void MCInterfaceSetDragDelta(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetDragDelta(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceChangeSettings() . pointer . drag_delta = p_value;
+	OXTInterfaceChangeSettings() . pointer . drag_delta = p_value;
 }
 
-void MCInterfaceGetStackFileType(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTInterfaceGetStackFileType(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	r_value = MCValueRetain(MCInterfaceFormatSettings() . stack_file_type);
+	r_value = OXTValueRetain(OXTInterfaceFormatSettings() . stack_file_type);
 }
 
-void MCInterfaceSetStackFileType(MCExecContext& ctxt, MCStringRef p_value)
+void OXTInterfaceSetStackFileType(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-	MCValueAssign(MCInterfaceChangeSettings() . formats . stack_file_type, p_value);
+	OXTValueAssign(OXTInterfaceChangeSettings() . formats . stack_file_type, p_value);
 }
 
-void MCInterfaceGetStackFileVersion(MCExecContext& ctxt, MCInterfaceStackFileVersion& r_value)
+void OXTInterfaceGetStackFileVersion(OXTExecContext& ctxt, OXTInterfaceStackFileVersion& r_value)
 {
-    r_value . version = MCInterfaceFormatSettings() . stack_file_version;
+    r_value . version = OXTInterfaceFormatSettings() . stack_file_version;
 }
 
-void MCInterfaceSetStackFileVersion(MCExecContext& ctxt, const MCInterfaceStackFileVersion& p_version)
+void OXTInterfaceSetStackFileVersion(OXTExecContext& ctxt, const OXTInterfaceStackFileVersion& p_version)
 {
-	MCInterfaceChangeSettings() . formats . stack_file_version = p_version . version;
+	OXTInterfaceChangeSettings() . formats . stack_file_version = p_version . version;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceGetProcessType(MCExecContext& ctxt, intenum_t& r_value)
+void OXTInterfaceGetProcessType(OXTExecContext& ctxt, intenum_t& r_value)
 {
-	r_value = MCS_processtypeisforeground() ? 1 : 0;
+	r_value = OXTS_processtypeisforeground() ? 1 : 0;
 }
 
-void MCInterfaceSetProcessType(MCExecContext& ctxt, intenum_t p_value)
+void OXTInterfaceSetProcessType(OXTExecContext& ctxt, intenum_t p_value)
 {
 	bool t_wants_foreground;
 	if (p_value == 0)
@@ -1100,7 +1100,7 @@ void MCInterfaceSetProcessType(MCExecContext& ctxt, intenum_t p_value)
 	else
 		t_wants_foreground = true;
 		
-	if (MCS_changeprocesstype(t_wants_foreground))
+	if (OXTS_changeprocesstype(t_wants_foreground))
 		return;
 		
 	ctxt . LegacyThrow(EE_PROCESSTYPE_NOTPOSSIBLE);
@@ -1108,20 +1108,20 @@ void MCInterfaceSetProcessType(MCExecContext& ctxt, intenum_t p_value)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceGetShowInvisibles(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetShowInvisibles(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceControlSettings() . show_invisibles;
+	r_value = OXTInterfaceControlSettings() . show_invisibles;
 }
 
-void MCInterfaceSetShowInvisibles(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetShowInvisibles(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . controls . show_invisibles = p_value;
+	OXTInterfaceChangeSettings() . controls . show_invisibles = p_value;
 	
 	// MW-2011-08-17: [[ Redraw ]] Things are now visible that weren't before so dirty the screen.
-	MCRedrawDirtyScreen();
+	OXTRedrawDirtyScreen();
 }
 
-void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t& r_id, bool p_is_default, MCCursorRef& r_cursor)
+void OXTInterfaceSetCursor(OXTExecContext& ctxt, uinteger_t& r_id, bool p_is_default, OXTCursorRef& r_cursor)
 {
 	if (r_id < PI_NCURSORS)
 	{
@@ -1130,7 +1130,7 @@ void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t& r_id, bool p_is_defau
 			r_id = PI_BUSY1 + s_settings . next_busy_cursor;
 			s_settings . next_busy_cursor = (s_settings . next_busy_cursor + 1) & 0x7;
 		}
-		r_cursor = MCCursorsGetStandard(r_id);
+		r_cursor = OXTCursorsGetStandard(r_id);
 	}
 	else
 	{
@@ -1138,15 +1138,15 @@ void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t& r_id, bool p_is_defau
 		// Search for the appropriate image object using the standard method - note
 		// here we use the object attached to the execution context rather than the
 		// 'parent' - this ensures that the search follows the use of behavior.
-		MCImage *newim;
+		OXTImage *newim;
 		newim = ctxt . GetObject() -> resolveimageid(r_id);
 		
 		if (newim == nil)
 		{
 			if (r_id == 28)
-				r_cursor = MCCursorsGetStandard(PI_HAND);
+				r_cursor = OXTCursorsGetStandard(PI_HAND);
 			else if (r_id == 29)
-				r_cursor = MCCursorsGetStandard(PI_ARROW);
+				r_cursor = OXTCursorsGetStandard(PI_ARROW);
 			else
 			{
 				ctxt . LegacyThrow(EE_PROPERTY_CURSORNOIMAGE);
@@ -1159,15 +1159,15 @@ void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t& r_id, bool p_is_defau
 }
 
 // SN-2015-07-29: [[ Bug 15649 ]] The cursor can be empty - it is optional
-void MCInterfaceGetCursor(MCExecContext& ctxt, uinteger_t*& r_value)
+void OXTInterfaceGetCursor(OXTExecContext& ctxt, uinteger_t*& r_value)
 {
-    if (!MCCursorsGetForScript(*r_value))
+    if (!OXTCursorsGetForScript(*r_value))
         r_value = NULL;
 }
 
-void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t* p_value)
+void OXTInterfaceSetCursor(OXTExecContext& ctxt, uinteger_t* p_value)
 {
-	MCCursorRef t_cursor = nullptr;
+	OXTCursorRef t_cursor = nullptr;
 
     uinteger_t t_cursor_id;
     if (p_value == NULL)
@@ -1175,52 +1175,52 @@ void MCInterfaceSetCursor(MCExecContext& ctxt, uinteger_t* p_value)
     else
         t_cursor_id = *p_value;
 
-    MCInterfaceSetCursor(ctxt, t_cursor_id, false, t_cursor);
+    OXTInterfaceSetCursor(ctxt, t_cursor_id, false, t_cursor);
     // PM-2015-03-17: [[ Bug 14965 ]] Error check to prevent a crash if cursor image not found
 	if (t_cursor != nil && !ctxt.HasError())
 	{
-		MCCursorsSetForScript(t_cursor, t_cursor_id);
-		if (MCInputGetMouseStack() != nil)
-			MCInputGetMouseStack()->resetcursor(True);
+		OXTCursorsSetForScript(t_cursor, t_cursor_id);
+		if (OXTInputGetMouseStack() != nil)
+			OXTInputGetMouseStack()->resetcursor(True);
 		else
-			MCDefaultStackGet()->resetcursor(True);
+			OXTDefaultStackGet()->resetcursor(True);
 	}
 }
 
-void MCInterfaceGetDefaultCursor(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetDefaultCursor(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCCursorsGetDefaultId();
+	r_value = OXTCursorsGetDefaultId();
 }
 
-void MCInterfaceSetDefaultCursor(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetDefaultCursor(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCCursorRef t_cursor = nullptr;
-	MCInterfaceSetCursor(ctxt, p_value, true, t_cursor);
+	OXTCursorRef t_cursor = nullptr;
+	OXTInterfaceSetCursor(ctxt, p_value, true, t_cursor);
 	
     // PM-2015-06-17: [[ Bug 15200 ]] Default cursor should reset when set to empty, thus t_cursor *can* be nil
-    MCCursorsSetDefault(t_cursor, p_value);
-    if (MCInputGetMouseStack() != nil)
-        MCInputGetMouseStack()->resetcursor(True);
+    OXTCursorsSetDefault(t_cursor, p_value);
+    if (OXTInputGetMouseStack() != nil)
+        OXTInputGetMouseStack()->resetcursor(True);
     else
-        MCDefaultStackGet()->resetcursor(True);
+        OXTDefaultStackGet()->resetcursor(True);
 
 }
-void MCInterfaceGetDefaultStack(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTInterfaceGetDefaultStack(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	MCAutoValueRef t_value;
-	if (MCDefaultStackGet() -> names(P_NAME, &t_value))
+	OXTAutoValueRef t_value;
+	if (OXTDefaultStackGet() -> names(P_NAME, &t_value))
 		if (ctxt.ConvertToString(*t_value, r_value))
 			return;
 	
 	ctxt.Throw();
 }
 
-void MCInterfaceSetDefaultStack(MCExecContext& ctxt, MCStringRef p_value)
+void OXTInterfaceSetDefaultStack(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-    MCNewAutoNameRef t_name;
-    MCNameCreate(p_value, &t_name);
-	MCStack *sptr;
-	sptr = MCDefaultStackGet()->findstackname(*t_name);
+    OXTNewAutoNameRef t_name;
+    OXTNameCreate(p_value, &t_name);
+	OXTStack *sptr;
+	sptr = OXTDefaultStackGet()->findstackname(*t_name);
 	
 	if (sptr == nil)
 	{
@@ -1228,308 +1228,308 @@ void MCInterfaceSetDefaultStack(MCExecContext& ctxt, MCStringRef p_value)
 		return;
 	}
 
-	MCDefaultStackSetForGood(sptr);
+	OXTDefaultStackSetForGood(sptr);
 }
 
-void MCInterfaceGetDefaultMenubar(MCExecContext& ctxt, MCNameRef& r_value)
+void OXTInterfaceGetDefaultMenubar(OXTExecContext& ctxt, OXTNameRef& r_value)
 {	
-	MCGroup *t_menubar;
-	t_menubar = MCMenusGetDefaultMenubar();
+	OXTGroup *t_menubar;
+	t_menubar = OXTMenusGetDefaultMenubar();
 	if (t_menubar == nil)
 	{
-		r_value = MCValueRetain(kMCEmptyName);
+		r_value = OXTValueRetain(kOXTEmptyName);
 		return;
 	}
 	else
 	{
-		MCAutoValueRef t_value;
-		MCAutoStringRef t_string;
+		OXTAutoValueRef t_value;
+		OXTAutoStringRef t_string;
 		if (t_menubar->names(P_LONG_NAME, &t_value))
 			if (ctxt.ConvertToString(*t_value, &t_string))
-				if (MCNameCreate(*t_string, r_value))
+				if (OXTNameCreate(*t_string, r_value))
 					return;
 	}
 
 	ctxt . Throw();
 }
 
-void MCInterfaceSetDefaultMenubar(MCExecContext& ctxt, MCNameRef p_value)
+void OXTInterfaceSetDefaultMenubar(OXTExecContext& ctxt, OXTNameRef p_value)
 {
-	MCGroup *gptr = (MCGroup *)MCDefaultStackGet()->getobjname(CT_GROUP, p_value);
+	OXTGroup *gptr = (OXTGroup *)OXTDefaultStackGet()->getobjname(CT_GROUP, p_value);
 																	 
 	if (gptr == NULL)
 	{
         // AL-2014-10-31: [[ Bug 13884 ]] Resolve chunk properly if the name is not found
         //  so that setting the defaultMenubar by the long id of a group works.
-        MCObjectPtr t_object;
-        if (!MCInterfaceTryToResolveObject(ctxt, MCNameGetString(p_value), t_object) ||
+        OXTObjectPtr t_object;
+        if (!OXTInterfaceTryToResolveObject(ctxt, OXTNameGetString(p_value), t_object) ||
             t_object . object -> gettype() != CT_GROUP)
         {
             ctxt . LegacyThrow(EE_PROPERTY_NODEFAULTMENUBAR);
             return;
         }
-        gptr = (MCGroup *)t_object . object;
+        gptr = (OXTGroup *)t_object . object;
 	}
 	
-	MCMenusSetDefaultMenubar(gptr);
-	MCscreen->updatemenubar(False);
+	OXTMenusSetDefaultMenubar(gptr);
+	OXTscreen->updatemenubar(False);
 }
-void MCInterfaceGetDragSpeed(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetDragSpeed(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfaceRateSettings() . drag_speed;
-}
-
-void MCInterfaceSetDragSpeed(MCExecContext& ctxt, uinteger_t p_value)
-{
-	MCInterfaceChangeDragSpeed(p_value);
+	r_value = OXTInterfaceRateSettings() . drag_speed;
 }
 
-void MCInterfaceGetMoveSpeed(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceSetDragSpeed(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	r_value = MCInterfaceRateSettings() . move_speed;
+	OXTInterfaceChangeDragSpeed(p_value);
 }
 
-void MCInterfaceSetMoveSpeed(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceGetMoveSpeed(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	MCInterfaceChangeSettings() . rates . move_speed = p_value;
+	r_value = OXTInterfaceRateSettings() . move_speed;
 }
 
-void MCInterfaceGetLockCursor(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceSetMoveSpeed(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	r_value = MCCursorsAreLocked();
+	OXTInterfaceChangeSettings() . rates . move_speed = p_value;
 }
 
-void MCInterfaceSetLockCursor(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceGetLockCursor(OXTExecContext& ctxt, bool& r_value)
 {
-	MCCursorsSetLocked(p_value);
+	r_value = OXTCursorsAreLocked();
+}
+
+void OXTInterfaceSetLockCursor(OXTExecContext& ctxt, bool p_value)
+{
+	OXTCursorsSetLocked(p_value);
 	if (!p_value)
 		ctxt . GetObject()->getstack()->resetcursor(True);
 }
 
-void MCInterfaceGetLockErrors(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetLockErrors(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCErrorDialogsAreLocked();
+	r_value = OXTErrorDialogsAreLocked();
 }
 
-void MCInterfaceSetLockErrors(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetLockErrors(OXTExecContext& ctxt, bool p_value)
 {			
-	MCErrorDialogsSetReceiver(MCObjectHandle(ctxt . GetObject()));
-	MCErrorDialogsSetLocked(p_value);
+	OXTErrorDialogsSetReceiver(OXTObjectHandle(ctxt . GetObject()));
+	OXTErrorDialogsSetLocked(p_value);
 }
 
-void MCInterfaceGetLockMenus(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetLockMenus(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCMenusAreLocked();
+	r_value = OXTMenusAreLocked();
 }
 
-void MCInterfaceSetLockMenus(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetLockMenus(OXTExecContext& ctxt, bool p_value)
 {
-	MCMenusSetLocked(p_value);
-	MCscreen->updatemenubar(True);
+	OXTMenusSetLocked(p_value);
+	OXTscreen->updatemenubar(True);
 }
 
-void MCInterfaceGetLockMessages(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetLockMessages(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCMessagesAreLocked();
+	r_value = OXTMessagesAreLocked();
 }
 
-void MCInterfaceSetLockMessages(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetLockMessages(OXTExecContext& ctxt, bool p_value)
 {
-	MCMessagesSetLocked(p_value);
+	OXTMessagesSetLocked(p_value);
 }
 
-void MCInterfaceGetLockMoves(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetLockMoves(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCscreen->getlockmoves() == True;
+	r_value = OXTscreen->getlockmoves() == True;
 }
 
-void MCInterfaceSetLockMoves(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetLockMoves(OXTExecContext& ctxt, bool p_value)
 {
-	MCscreen -> setlockmoves(p_value ? True : False);
+	OXTscreen -> setlockmoves(p_value ? True : False);
 }
 
-void MCInterfaceGetLockRecent(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetLockRecent(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCRecentCardsIsLocked();
+	r_value = OXTRecentCardsIsLocked();
 }
 
-void MCInterfaceSetLockRecent(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetLockRecent(OXTExecContext& ctxt, bool p_value)
 {
-	MCRecentCardsSetLocked(p_value);
+	OXTRecentCardsSetLocked(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceGetIdleRate(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetIdleRate(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfaceRateSettings() . idle_rate;
+	r_value = OXTInterfaceRateSettings() . idle_rate;
 }
 
-void MCInterfaceSetIdleRate(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetIdleRate(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceChangeIdleRate(MCU_max(p_value, (uint4)1));
+	OXTInterfaceChangeIdleRate(OXTU_max(p_value, (uint4)1));
 }
 
-void MCInterfaceGetIdleTicks(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetIdleTicks(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfaceRateSettings() . idle_rate * 60 / 1000;
+	r_value = OXTInterfaceRateSettings() . idle_rate * 60 / 1000;
 }
 
-void MCInterfaceSetIdleTicks(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetIdleTicks(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceChangeIdleRate(MCU_max(p_value * 1000 / 60, (uint4)1));
+	OXTInterfaceChangeIdleRate(OXTU_max(p_value * 1000 / 60, (uint4)1));
 }
 
-void MCInterfaceGetBlinkRate(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetBlinkRate(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfaceRateSettings() . blink_rate;
+	r_value = OXTInterfaceRateSettings() . blink_rate;
 }
 
-void MCInterfaceSetBlinkRate(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetBlinkRate(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceChangeSettings() . rates . blink_rate = MCU_max(p_value, (uint4)1);
+	OXTInterfaceChangeSettings() . rates . blink_rate = OXTU_max(p_value, (uint4)1);
 }
 
-void MCInterfaceGetRepeatRate(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetRepeatRate(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfaceRateSettings() . repeat_rate;
+	r_value = OXTInterfaceRateSettings() . repeat_rate;
 }
 
-void MCInterfaceSetRepeatRate(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetRepeatRate(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceChangeSettings() . rates . repeat_rate = MCU_max(p_value, (uint4)1);
+	OXTInterfaceChangeSettings() . rates . repeat_rate = OXTU_max(p_value, (uint4)1);
 }
 
-void MCInterfaceGetRepeatDelay(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetRepeatDelay(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfaceRateSettings() . repeat_delay;
+	r_value = OXTInterfaceRateSettings() . repeat_delay;
 }
 
-void MCInterfaceSetRepeatDelay(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetRepeatDelay(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceChangeSettings() . rates . repeat_delay = p_value;
+	OXTInterfaceChangeSettings() . rates . repeat_delay = p_value;
 }
 
-void MCInterfaceGetTypeRate(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetTypeRate(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfaceRateSettings() . typing_rate;
+	r_value = OXTInterfaceRateSettings() . typing_rate;
 }
 
-void MCInterfaceSetTypeRate(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetTypeRate(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceChangeSettings() . rates . typing_rate = p_value;
+	OXTInterfaceChangeSettings() . rates . typing_rate = p_value;
 }
 
-void MCInterfaceGetSyncRate(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetSyncRate(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfaceRateSettings() . sync_rate;
+	r_value = OXTInterfaceRateSettings() . sync_rate;
 }
 
-void MCInterfaceSetSyncRate(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetSyncRate(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceChangeSettings() . rates . sync_rate = MCU_max(p_value, (uint4)1);
+	OXTInterfaceChangeSettings() . rates . sync_rate = OXTU_max(p_value, (uint4)1);
 }
 
-void MCInterfaceGetEffectRate(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetEffectRate(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfaceRateSettings() . effect_rate;
+	r_value = OXTInterfaceRateSettings() . effect_rate;
 }
 
-void MCInterfaceSetEffectRate(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetEffectRate(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceChangeSettings() . rates . effect_rate = p_value;
+	OXTInterfaceChangeSettings() . rates . effect_rate = p_value;
 }
 
-void MCInterfaceGetDoubleDelta(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetDoubleDelta(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfacePointerSettings() . double_delta;
+	r_value = OXTInterfacePointerSettings() . double_delta;
 }
 
-void MCInterfaceSetDoubleDelta(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetDoubleDelta(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceChangeSettings() . pointer . double_delta = p_value;
+	OXTInterfaceChangeSettings() . pointer . double_delta = p_value;
 }
 
-void MCInterfaceGetDoubleTime(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetDoubleTime(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfacePointerSettings() . double_time;
+	r_value = OXTInterfacePointerSettings() . double_time;
 }
 
-void MCInterfaceSetDoubleTime(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetDoubleTime(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceChangeSettings() . pointer . double_time = p_value;
+	OXTInterfaceChangeSettings() . pointer . double_time = p_value;
 }
 
-void MCInterfaceGetTooltipDelay(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetTooltipDelay(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfaceRateSettings() . tool_tip_delay;
+	r_value = OXTInterfaceRateSettings() . tool_tip_delay;
 }
 
-void MCInterfaceSetTooltipDelay(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetTooltipDelay(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceChangeSettings() . rates . tool_tip_delay = p_value;
+	OXTInterfaceChangeSettings() . rates . tool_tip_delay = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceGetNavigationArrows(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetNavigationArrows(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceControlSettings() . navigation_arrows;
+	r_value = OXTInterfaceControlSettings() . navigation_arrows;
 }
 
-void MCInterfaceSetNavigationArrows(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetNavigationArrows(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . controls . navigation_arrows = p_value;
+	OXTInterfaceChangeSettings() . controls . navigation_arrows = p_value;
 }
 
-void MCInterfaceGetTextArrows(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetTextArrows(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceControlSettings() . text_arrows;
+	r_value = OXTInterfaceControlSettings() . text_arrows;
 }
 
-void MCInterfaceSetTextArrows(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetTextArrows(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . controls . text_arrows = p_value;
+	OXTInterfaceChangeSettings() . controls . text_arrows = p_value;
 }
 
-void MCInterfaceGetExtendKey(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetExtendKey(OXTExecContext& ctxt, uinteger_t& r_value)
 {
 	r_value = s_settings . extend_key;
 }
 
-void MCInterfaceSetExtendKey(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetExtendKey(OXTExecContext& ctxt, uinteger_t p_value)
 {
 	s_settings . extend_key = p_value;
 }
 
-void MCInterfaceGetPointerFocus(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetPointerFocus(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = s_settings . pointer_focus;
 }
 
-void MCInterfaceSetPointerFocus(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetPointerFocus(OXTExecContext& ctxt, bool p_value)
 {
 	s_settings . pointer_focus = p_value;
 }
 
-void MCInterfaceGetEmacsKeyBindings(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetEmacsKeyBindings(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceControlSettings() . emacs_key_bindings;
+	r_value = OXTInterfaceControlSettings() . emacs_key_bindings;
 }
 
-void MCInterfaceSetEmacsKeyBindings(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetEmacsKeyBindings(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . controls . emacs_key_bindings = p_value;
+	OXTInterfaceChangeSettings() . controls . emacs_key_bindings = p_value;
 }
 
-void MCInterfaceGetRaiseMenus(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetRaiseMenus(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceWindowSettings() . raise_menus;
+	r_value = OXTInterfaceWindowSettings() . raise_menus;
 }
 
-void MCInterfaceSetRaiseMenus(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetRaiseMenus(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . windows . raise_menus = p_value;
+	OXTInterfaceChangeSettings() . windows . raise_menus = p_value;
 }
 
 // OXT-Beyond: the modifierRawKeys, false by default. When it is true, on
@@ -1539,138 +1539,138 @@ void MCInterfaceSetRaiseMenus(MCExecContext& ctxt, bool p_value)
 // event for them, only a change of the modifiers, so stacks there have
 // never had these messages, and may not expect them: opt-in. It changes
 // nothing on other platforms, where they are always sent.
-void MCInterfaceGetModifierRawKeys(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetModifierRawKeys(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceControlSettings() . modifier_raw_keys;
+	r_value = OXTInterfaceControlSettings() . modifier_raw_keys;
 }
 
-void MCInterfaceSetModifierRawKeys(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetModifierRawKeys(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . controls . modifier_raw_keys = p_value;
+	OXTInterfaceChangeSettings() . controls . modifier_raw_keys = p_value;
 }
 
-void MCInterfaceGetActivatePalettes(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetActivatePalettes(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceWindowSettings() . activate_palettes;
+	r_value = OXTInterfaceWindowSettings() . activate_palettes;
 }
 
-void MCInterfaceSetActivatePalettes(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetActivatePalettes(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . windows . activate_palettes = p_value;
+	OXTInterfaceChangeSettings() . windows . activate_palettes = p_value;
 }
 
-void MCInterfaceGetHidePalettes(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetHidePalettes(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceWindowSettings() . hide_palettes;
+	r_value = OXTInterfaceWindowSettings() . hide_palettes;
 }
 
-void MCInterfaceSetHidePalettes(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetHidePalettes(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . windows . hide_palettes = p_value;
+	OXTInterfaceChangeSettings() . windows . hide_palettes = p_value;
     // MW-2014-04-23: [[ Bug 12080 ]] Make sure we update the hidesOnSuspend of all palettes.
 #ifdef _MAC_DESKTOP
-    MCOpenStacksHidePalettesChanged();
+    OXTOpenStacksHidePalettesChanged();
 #endif
 }
 
 
-void MCInterfaceGetRaisePalettes(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetRaisePalettes(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceWindowSettings() . raise_palettes;
+	r_value = OXTInterfaceWindowSettings() . raise_palettes;
 }
 
-void MCInterfaceSetRaisePalettes(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetRaisePalettes(OXTExecContext& ctxt, bool p_value)
 {
 	// MW-2004-11-17: On Linux, effect a restack if 'raisepalettes' is changed
-	MCInterfaceChangeSettings() . windows . raise_palettes = p_value;
+	OXTInterfaceChangeSettings() . windows . raise_palettes = p_value;
 #ifdef LINUX
-	MCOpenStacksRaisePalettes(nil);
+	OXTOpenStacksRaisePalettes(nil);
 #endif
 }
 
-void MCInterfaceGetRaiseWindows(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetRaiseWindows(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceWindowSettings() . raise_windows;
+	r_value = OXTInterfaceWindowSettings() . raise_windows;
 }
 
-void MCInterfaceSetRaiseWindows(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetRaiseWindows(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . windows . raise_windows = p_value;
-	MCscreen -> enactraisewindows();
+	OXTInterfaceChangeSettings() . windows . raise_windows = p_value;
+	OXTscreen -> enactraisewindows();
 }
 
-void MCInterfaceGetHideBackdrop(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetHideBackdrop(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceWindowSettings() . hide_backdrop;
+	r_value = OXTInterfaceWindowSettings() . hide_backdrop;
 }
 
-void MCInterfaceSetHideBackdrop(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetHideBackdrop(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . windows . hide_backdrop = p_value;
+	OXTInterfaceChangeSettings() . windows . hide_backdrop = p_value;
 }
 
-void MCInterfaceGetDontUseNavigationServices(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetDontUseNavigationServices(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = s_settings . dont_use_navigation_services;
 }
 
-void MCInterfaceSetDontUseNavigationServices(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetDontUseNavigationServices(OXTExecContext& ctxt, bool p_value)
 {
 	s_settings . dont_use_navigation_services = p_value;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceGetProportionalThumbs(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetProportionalThumbs(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceControlSettings() . proportional_thumbs;
+	r_value = OXTInterfaceControlSettings() . proportional_thumbs;
 }
 
-void MCInterfaceSetProportionalThumbs(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetProportionalThumbs(OXTExecContext& ctxt, bool p_value)
 {
 	if (IsMacLFAM())
 		return;
 
-	MCInterfaceChangeSettings() . controls . proportional_thumbs = p_value;
+	OXTInterfaceChangeSettings() . controls . proportional_thumbs = p_value;
 	
 	// MW-2011-08-17: [[ Redraw ]] This affects the redraw of any scrollbar so dirty everything.
-	MCRedrawDirtyScreen();
+	OXTRedrawDirtyScreen();
 }
 
-void MCInterfaceGetSharedMemory(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetSharedMemory(OXTExecContext& ctxt, bool& r_value)
 {
 	r_value = s_settings . shared_memory;
 }
 
-void MCInterfaceSetSharedMemory(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetSharedMemory(OXTExecContext& ctxt, bool p_value)
 {
 	s_settings . shared_memory = p_value;
 }
 
-void MCInterfaceGetScreenGamma(MCExecContext& ctxt, double& r_value)
+void OXTInterfaceGetScreenGamma(OXTExecContext& ctxt, double& r_value)
 {
-	r_value = MCInterfaceFormatSettings() . screen_gamma;
+	r_value = OXTInterfaceFormatSettings() . screen_gamma;
 }
 
-void MCInterfaceSetScreenGamma(MCExecContext& ctxt, double p_value)
+void OXTInterfaceSetScreenGamma(OXTExecContext& ctxt, double p_value)
 {
-	MCInterfaceChangeSettings() . formats . screen_gamma = p_value;
+	OXTInterfaceChangeSettings() . formats . screen_gamma = p_value;
 }
 
-void MCInterfaceGetSelectionMode(MCExecContext& ctxt, intenum_t& r_value)
+void OXTInterfaceGetSelectionMode(OXTExecContext& ctxt, intenum_t& r_value)
 {
-	r_value = MCInterfaceControlSettings() . select_intersecting ? 1 : 0;
+	r_value = OXTInterfaceControlSettings() . select_intersecting ? 1 : 0;
 }
 
-void MCInterfaceSetSelectionMode(MCExecContext& ctxt, intenum_t p_value)
+void OXTInterfaceSetSelectionMode(OXTExecContext& ctxt, intenum_t p_value)
 {
-	MCInterfaceChangeSettings() . controls . select_intersecting = p_value != 0;
+	OXTInterfaceChangeSettings() . controls . select_intersecting = p_value != 0;
 }
 
-void MCInterfaceGetSystemAppearance(MCExecContext& ctxt, intenum_t& r_value)
+void OXTInterfaceGetSystemAppearance(OXTExecContext& ctxt, intenum_t& r_value)
 {
-	MCSystemAppearance t_appearance;
-	MCscreen->getsystemappearance(t_appearance);
+	OXTSystemAppearance t_appearance;
+	OXTscreen->getsystemappearance(t_appearance);
 	r_value = (intenum_t)t_appearance;
 }
 
@@ -1680,18 +1680,18 @@ void MCInterfaceGetSystemAppearance(MCExecContext& ctxt, intenum_t& r_value)
 // there (mac-theme.mm). False by default, so that existing stacks look as
 // they did; Windows and Linux use the system's window colour already, so it
 // changes nothing there. Every open stack is redrawn when it changes.
-void MCInterfaceGetUseSystemWindowColor(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetUseSystemWindowColor(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceWindowSettings() . use_system_window_color;
+	r_value = OXTInterfaceWindowSettings() . use_system_window_color;
 }
 
-void MCInterfaceSetUseSystemWindowColor(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetUseSystemWindowColor(OXTExecContext& ctxt, bool p_value)
 {
-	if (p_value == MCInterfaceWindowSettings() . use_system_window_color)
+	if (p_value == OXTInterfaceWindowSettings() . use_system_window_color)
 		return;
-	MCInterfaceChangeSettings() . windows . use_system_window_color = p_value;
+	OXTInterfaceChangeSettings() . windows . use_system_window_color = p_value;
 	
-	MCRedrawDirtyScreen();
+	OXTRedrawDirtyScreen();
 }
 
 // OXT-Beyond: the useDesktopAppearance (seth's decision, 2026-10-31). On
@@ -1702,71 +1702,71 @@ void MCInterfaceSetUseSystemWindowColor(MCExecContext& ctxt, bool p_value)
 // so that existing stacks read what they always did. macOS and Windows
 // follow their systems already, so it changes nothing there. When setting
 // it changes the systemAppearance, scripts are told as for a switch.
-void MCInterfaceGetUseDesktopAppearance(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetUseDesktopAppearance(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceWindowSettings() . use_desktop_appearance;
+	r_value = OXTInterfaceWindowSettings() . use_desktop_appearance;
 }
 
-void MCInterfaceSetUseDesktopAppearance(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetUseDesktopAppearance(OXTExecContext& ctxt, bool p_value)
 {
-	if (p_value == MCInterfaceWindowSettings() . use_desktop_appearance)
+	if (p_value == OXTInterfaceWindowSettings() . use_desktop_appearance)
 		return;
 	
-	MCSystemAppearance t_before, t_after;
-	MCscreen->getsystemappearance(t_before);
-	MCInterfaceChangeSettings() . windows . use_desktop_appearance = p_value;
-	MCscreen->getsystemappearance(t_after);
+	OXTSystemAppearance t_before, t_after;
+	OXTscreen->getsystemappearance(t_before);
+	OXTInterfaceChangeSettings() . windows . use_desktop_appearance = p_value;
+	OXTscreen->getsystemappearance(t_after);
 	
-	if (t_before != t_after && MCDefaultStackGet() != nil)
-		MCscreen -> delaymessage(MCDefaultStackGet() -> getcurcard(), MCM_system_appearance_changed);
+	if (t_before != t_after && OXTDefaultStackGet() != nil)
+		OXTscreen -> delaymessage(OXTDefaultStackGet() -> getcurcard(), OXTM_system_appearance_changed);
 }
 
-void MCInterfaceGetSelectionHandleColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color)
+void OXTInterfaceGetSelectionHandleColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color)
 {
-	get_interface_color(MCInterfaceSystemColorSettings() . selection_handle_color, s_settings . selection_handle_color_name, r_color);
+	get_interface_color(OXTInterfaceSystemColorSettings() . selection_handle_color, s_settings . selection_handle_color_name, r_color);
 }
 
-void MCInterfaceSetSelectionHandleColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color)
+void OXTInterfaceSetSelectionHandleColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color)
 {
-	set_interface_color(MCInterfaceChangeSettings() . system_colors . selection_handle_color, s_settings . selection_handle_color_name, p_color);
+	set_interface_color(OXTInterfaceChangeSettings() . system_colors . selection_handle_color, s_settings . selection_handle_color_name, p_color);
 
 	// OXT-Beyond: (a graphic with an editMode has such handles without being selected)
-	MCRedrawDirtyScreen();
+	OXTRedrawDirtyScreen();
 }
 
-void MCInterfaceGetWindowBoundingRect(MCExecContext& ctxt, MCRectangle& r_value)
+void OXTInterfaceGetWindowBoundingRect(OXTExecContext& ctxt, OXTRectangle& r_value)
 {
-	r_value = MCInterfaceWindowSettings() . bounding_rect;
+	r_value = OXTInterfaceWindowSettings() . bounding_rect;
 }
 
-void MCInterfaceSetWindowBoundingRect(MCExecContext& ctxt, MCRectangle p_value)
+void OXTInterfaceSetWindowBoundingRect(OXTExecContext& ctxt, OXTRectangle p_value)
 {
-	MCInterfaceChangeSettings() . windows . bounding_rect = p_value;
+	OXTInterfaceChangeSettings() . windows . bounding_rect = p_value;
 }
 
-void MCInterfaceGetJpegQuality(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetJpegQuality(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfaceFormatSettings() . jpeg_quality;
+	r_value = OXTInterfaceFormatSettings() . jpeg_quality;
 }
 
-void MCInterfaceSetJpegQuality(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetJpegQuality(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceChangeSettings() . formats . jpeg_quality = MCU_min(p_value, (uint4)100);
+	OXTInterfaceChangeSettings() . formats . jpeg_quality = OXTU_min(p_value, (uint4)100);
 }
 
-void MCInterfaceGetRelayerGroupedControls(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetRelayerGroupedControls(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfaceControlSettings() . relayer_grouped_controls;
+	r_value = OXTInterfaceControlSettings() . relayer_grouped_controls;
 }
 
-void MCInterfaceSetRelayerGroupedControls(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetRelayerGroupedControls(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeRelayerGroupedControls(p_value);
+	OXTInterfaceChangeRelayerGroupedControls(p_value);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceSetBrush(MCExecContext& ctxt, Properties p_which, uinteger_t p_value)
+void OXTInterfaceSetBrush(OXTExecContext& ctxt, Properties p_which, uinteger_t p_value)
 {
 	uint4 t_newbrush = p_value;
 	if (t_newbrush <= (PI_PATTERNS-PI_BRUSHES))
@@ -1776,7 +1776,7 @@ void MCInterfaceSetBrush(MCExecContext& ctxt, Properties p_which, uinteger_t p_v
 	// Search for the appropriate image object using the standard method - note
 	// here we use the object attached to the execution context rather than the
 	// 'parent' - this ensures that the search follows the use of behavior.
-	MCImage *newim;
+	OXTImage *newim;
 	newim = ctxt . GetObject() -> resolveimageid(t_newbrush);
 
 	if (newim == NULL)
@@ -1804,160 +1804,160 @@ void MCInterfaceSetBrush(MCExecContext& ctxt, Properties p_which, uinteger_t p_v
 	ctxt . GetObject() -> getstack() -> resetcursor(True);
 }
 
-void MCInterfaceGetBrush(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetBrush(OXTExecContext& ctxt, uinteger_t& r_value)
 {
 	r_value = s_settings . brush > PI_BRUSHES && s_settings . brush <= PI_PATTERNS ? s_settings . brush - PI_BRUSHES : s_settings . brush;
 }
 
-void MCInterfaceSetBrush(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetBrush(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceSetBrush(ctxt, P_BRUSH, p_value);
+	OXTInterfaceSetBrush(ctxt, P_BRUSH, p_value);
 }
 
-void MCInterfaceGetEraser(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetEraser(OXTExecContext& ctxt, uinteger_t& r_value)
 {
 	r_value = s_settings . eraser > PI_BRUSHES && s_settings . eraser <= PI_PATTERNS ? s_settings . eraser - PI_BRUSHES : s_settings . eraser;
 }
 
-void MCInterfaceSetEraser(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetEraser(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceSetBrush(ctxt, P_ERASER, p_value);
+	OXTInterfaceSetBrush(ctxt, P_ERASER, p_value);
 }
 
-void MCInterfaceGetSpray(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetSpray(OXTExecContext& ctxt, uinteger_t& r_value)
 {
 	r_value = s_settings . spray > PI_BRUSHES && s_settings . spray <= PI_PATTERNS ? s_settings . spray - PI_BRUSHES : s_settings . spray;
 }
 
-void MCInterfaceSetSpray(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetSpray(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceSetBrush(ctxt, P_SPRAY, p_value);
+	OXTInterfaceSetBrush(ctxt, P_SPRAY, p_value);
 }
 
-void MCInterfaceGetCentered(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetCentered(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfacePaintToolSettings() . centered;
+	r_value = OXTInterfacePaintToolSettings() . centered;
 }
 
-void MCInterfaceSetCentered(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetCentered(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . paint_tools . centered = p_value;
+	OXTInterfaceChangeSettings() . paint_tools . centered = p_value;
 }
 
-void MCInterfaceGetGrid(MCExecContext& ctxt, bool& r_value)
+void OXTInterfaceGetGrid(OXTExecContext& ctxt, bool& r_value)
 {
-	r_value = MCInterfacePaintToolSettings() . grid;
+	r_value = OXTInterfacePaintToolSettings() . grid;
 }
 
-void MCInterfaceSetGrid(MCExecContext& ctxt, bool p_value)
+void OXTInterfaceSetGrid(OXTExecContext& ctxt, bool p_value)
 {
-	MCInterfaceChangeSettings() . paint_tools . grid = p_value;
+	OXTInterfaceChangeSettings() . paint_tools . grid = p_value;
 }
 
-void MCInterfaceGetGridSize(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetGridSize(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfacePaintToolSettings() . grid_size;
+	r_value = OXTInterfacePaintToolSettings() . grid_size;
 }
 
-void MCInterfaceSetGridSize(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetGridSize(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceChangeSettings() . paint_tools . grid_size = MCU_max(p_value, (uint4)1);
+	OXTInterfaceChangeSettings() . paint_tools . grid_size = OXTU_max(p_value, (uint4)1);
 }
 
-void MCInterfaceGetSlices(MCExecContext& ctxt, uinteger_t& r_value)
+void OXTInterfaceGetSlices(OXTExecContext& ctxt, uinteger_t& r_value)
 {
-	r_value = MCInterfacePaintToolSettings() . slices;
+	r_value = OXTInterfacePaintToolSettings() . slices;
 }
 
-void MCInterfaceSetSlices(MCExecContext& ctxt, uinteger_t p_value)
+void OXTInterfaceSetSlices(OXTExecContext& ctxt, uinteger_t p_value)
 {
-	MCInterfaceChangeSettings() . paint_tools . slices = p_value < 2 ? 2 : p_value;
+	OXTInterfaceChangeSettings() . paint_tools . slices = p_value < 2 ? 2 : p_value;
 }
 
-void MCInterfaceGetBeepLoudness(MCExecContext& ctxt, integer_t& r_value)
+void OXTInterfaceGetBeepLoudness(OXTExecContext& ctxt, integer_t& r_value)
 {
-	MCscreen -> getbeep(P_BEEP_LOUDNESS, r_value);
+	OXTscreen -> getbeep(P_BEEP_LOUDNESS, r_value);
 }
 
-void MCInterfaceSetBeepLoudness(MCExecContext& ctxt, integer_t p_value)
+void OXTInterfaceSetBeepLoudness(OXTExecContext& ctxt, integer_t p_value)
 {
-	MCscreen -> setbeep(P_BEEP_LOUDNESS, p_value);
+	OXTscreen -> setbeep(P_BEEP_LOUDNESS, p_value);
 }
 
-void MCInterfaceGetBeepPitch(MCExecContext& ctxt, integer_t& r_value)
+void OXTInterfaceGetBeepPitch(OXTExecContext& ctxt, integer_t& r_value)
 {
-	MCscreen -> getbeep(P_BEEP_PITCH, r_value);
+	OXTscreen -> getbeep(P_BEEP_PITCH, r_value);
 }
 
-void MCInterfaceSetBeepPitch(MCExecContext& ctxt, integer_t p_value)
+void OXTInterfaceSetBeepPitch(OXTExecContext& ctxt, integer_t p_value)
 {
-	MCscreen -> setbeep(P_BEEP_PITCH, p_value);
+	OXTscreen -> setbeep(P_BEEP_PITCH, p_value);
 }
 
-void MCInterfaceGetBeepDuration(MCExecContext& ctxt, integer_t& r_value)
+void OXTInterfaceGetBeepDuration(OXTExecContext& ctxt, integer_t& r_value)
 {
-	MCscreen -> getbeep(P_BEEP_DURATION, r_value);
+	OXTscreen -> getbeep(P_BEEP_DURATION, r_value);
 }
 
-void MCInterfaceSetBeepDuration(MCExecContext& ctxt, integer_t p_value)
+void OXTInterfaceSetBeepDuration(OXTExecContext& ctxt, integer_t p_value)
 {
-	MCscreen -> setbeep(P_BEEP_DURATION, p_value);
+	OXTscreen -> setbeep(P_BEEP_DURATION, p_value);
 }
 
-void MCInterfaceGetBeepSound(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTInterfaceGetBeepSound(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	if (!MCscreen -> getbeepsound(r_value))
-		r_value = MCValueRetain(kMCEmptyString);
+	if (!OXTscreen -> getbeepsound(r_value))
+		r_value = OXTValueRetain(kOXTEmptyString);
 }
 
-void MCInterfaceSetBeepSound(MCExecContext& ctxt, MCStringRef p_value)
+void OXTInterfaceSetBeepSound(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-	if (MCscreen -> setbeepsound(p_value))
+	if (OXTscreen -> setbeepsound(p_value))
 		return;
 
 	ctxt . Throw();
 }
-void MCInterfaceGetTool(MCExecContext& ctxt, MCStringRef& r_value)
+void OXTInterfaceGetTool(OXTExecContext& ctxt, OXTStringRef& r_value)
 {
-	MCStringFormat(r_value, "%s tool", MCtoolnames[MCToolsGetCurrent()]);
+	OXTStringFormat(r_value, "%s tool", OXTtoolnames[OXTToolsGetCurrent()]);
 }
 
-void MCInterfaceSetTool(MCExecContext& ctxt, MCStringRef p_value)
+void OXTInterfaceSetTool(OXTExecContext& ctxt, OXTStringRef p_value)
 {
-	MCToolsChoose(ctxt, p_value, T_UNDEFINED);
+	OXTToolsChoose(ctxt, p_value, T_UNDEFINED);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceGetScreenRect(MCExecContext& ctxt, bool p_working, bool p_effective, MCRectangle& r_value)
+void OXTInterfaceGetScreenRect(OXTExecContext& ctxt, bool p_working, bool p_effective, OXTRectangle& r_value)
 {
 	// (Without windows there is no screen, and it is 0,0,0,0)
-	MCDisplay t_display = MCscreen -> getdisplays(p_effective) . get_main();
+	OXTDisplay t_display = OXTscreen -> getdisplays(p_effective) . get_main();
 	r_value = p_working ? t_display . workarea : t_display . viewport;
 }
 
-void MCInterfaceGetScreenRects(MCExecContext& ctxt, bool p_working, bool p_effective, MCStringRef& r_value)
+void OXTInterfaceGetScreenRects(OXTExecContext& ctxt, bool p_working, bool p_effective, OXTStringRef& r_value)
 {
-	MCAutoListRef t_list;
+	OXTAutoListRef t_list;
 	bool t_success = true;
 
-	t_success = MCListCreateMutable('\n', &t_list);
+	t_success = OXTListCreateMutable('\n', &t_list);
 
-	const MCDisplayList& t_displays = MCscreen->getdisplays(p_effective);
+	const OXTDisplayList& t_displays = OXTscreen->getdisplays(p_effective);
 
 	for (uindex_t i = 0; t_success && i < t_displays . get_count(); i++)
 	{
-		MCAutoStringRef t_string;
-		MCRectangle t_rect;
+		OXTAutoStringRef t_string;
+		OXTRectangle t_rect;
 
 		t_rect = p_working ? t_displays[i].workarea : t_displays[i].viewport;
-		t_success = MCStringFormat(&t_string, "%d,%d,%d,%d", t_rect.x, t_rect.y,
+		t_success = OXTStringFormat(&t_string, "%d,%d,%d,%d", t_rect.x, t_rect.y,
 			t_rect.x + t_rect.width, t_rect.y + t_rect.height) &&
-			MCListAppend(*t_list, *t_string);
+			OXTListAppend(*t_list, *t_string);
 	}
 
 	if (t_success)
-		t_success = MCListCopyAsString(*t_list, r_value);
+		t_success = OXTListCopyAsString(*t_list, r_value);
 
 	if (t_success)
 		return;
@@ -1967,10 +1967,10 @@ void MCInterfaceGetScreenRects(MCExecContext& ctxt, bool p_working, bool p_effec
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceEvalHelpStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTInterfaceEvalHelpStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
-    MCStack *t_stack;
-    t_stack = MCDefaultStackGet()->findstackname(MCM_help);
+    OXTStack *t_stack;
+    t_stack = OXTDefaultStackGet()->findstackname(OXTM_help);
     
     if (t_stack != nil)
     {
@@ -1982,10 +1982,10 @@ void MCInterfaceEvalHelpStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object
     ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
 }
 
-void MCInterfaceEvalHomeStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTInterfaceEvalHomeStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
-    MCStack *t_stack;
-    t_stack = MCdispatcher -> gethome();
+    OXTStack *t_stack;
+    t_stack = OXTdispatcher -> gethome();
     
     if (t_stack != nil)
     {
@@ -1997,10 +1997,10 @@ void MCInterfaceEvalHomeStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object
     ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
 }
 
-void MCInterfaceEvalSelectedObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTInterfaceEvalSelectedObjectAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
-    MCObject *t_object;
-    t_object = MCSelectedObjectsGetFirst();
+    OXTObject *t_object;
+    t_object = OXTSelectedObjectsGetFirst();
     
     if (t_object != nil)
     {
@@ -2012,11 +2012,11 @@ void MCInterfaceEvalSelectedObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_o
     ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
 }
 
-void MCInterfaceEvalTopStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTInterfaceEvalTopStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
-    if (MCTopStackGet() != nil)
+    if (OXTTopStackGet() != nil)
     {
-        r_object . object = MCTopStackGet();
+        r_object . object = OXTTopStackGet();
         r_object . part_id = 0;
         return;
     }
@@ -2024,11 +2024,11 @@ void MCInterfaceEvalTopStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
     ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
 }
 
-void MCInterfaceEvalClickStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTInterfaceEvalClickStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
-    if (MCInputGetClickStack() != nil)
+    if (OXTInputGetClickStack() != nil)
     {
-        r_object . object = MCInputGetClickStack();
+        r_object . object = OXTInputGetClickStack();
         r_object . part_id = 0;
         return;
     }
@@ -2036,11 +2036,11 @@ void MCInterfaceEvalClickStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_objec
     ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
 }
 
-void MCInterfaceEvalMouseStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTInterfaceEvalMouseStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
-    if (MCInputGetMouseStack() != nil)
+    if (OXTInputGetMouseStack() != nil)
     {
-        r_object . object = MCInputGetMouseStack();
+        r_object . object = OXTInputGetMouseStack();
         r_object . part_id = 0;
         return;
     }
@@ -2048,9 +2048,9 @@ void MCInterfaceEvalMouseStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_objec
     ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
 }
 
-void MCInterfaceEvalClickFieldAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTInterfaceEvalClickFieldAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
-    if (MCField *t_field = MCField::getclicked())
+    if (OXTField *t_field = OXTField::getclicked())
     {
         r_object . object = t_field;
         r_object . part_id = 0;
@@ -2060,9 +2060,9 @@ void MCInterfaceEvalClickFieldAsObject(MCExecContext& ctxt, MCObjectPtr& r_objec
     ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
 }
 
-void MCInterfaceEvalSelectedFieldAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTInterfaceEvalSelectedFieldAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
-    if (MCField *t_field = MCField::getactive())
+    if (OXTField *t_field = OXTField::getactive())
     {
         r_object . object = t_field;
         r_object . part_id = 0;
@@ -2071,9 +2071,9 @@ void MCInterfaceEvalSelectedFieldAsObject(MCExecContext& ctxt, MCObjectPtr& r_ob
     
     ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
 }
-void MCInterfaceEvalSelectedImageAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTInterfaceEvalSelectedImageAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
-    if (MCImage *t_image = MCImage::getactive())
+    if (OXTImage *t_image = OXTImage::getactive())
     {
         r_object . object = t_image;
         r_object . part_id = 0;
@@ -2082,9 +2082,9 @@ void MCInterfaceEvalSelectedImageAsObject(MCExecContext& ctxt, MCObjectPtr& r_ob
     
     ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
 }
-void MCInterfaceEvalFoundFieldAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTInterfaceEvalFoundFieldAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
-    if (MCField *t_field = MCField::getfound())
+    if (OXTField *t_field = OXTField::getfound())
     {
         r_object . object = t_field;
         r_object . part_id = 0;
@@ -2094,12 +2094,12 @@ void MCInterfaceEvalFoundFieldAsObject(MCExecContext& ctxt, MCObjectPtr& r_objec
     ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
 }
 
-void MCInterfaceEvalMouseControlAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTInterfaceEvalMouseControlAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
     // OK-2009-01-19: Refactored to ensure behaviour is the same as the mouseControl.
-    if (MCInputGetMouseStack() != nil)
+    if (OXTInputGetMouseStack() != nil)
     {
-        r_object . object = MCInputGetMouseStack()->getcard()->getmousecontrol();
+        r_object . object = OXTInputGetMouseStack()->getcard()->getmousecontrol();
         r_object . part_id = 0;
         return;
     }
@@ -2107,13 +2107,13 @@ void MCInterfaceEvalMouseControlAsObject(MCExecContext& ctxt, MCObjectPtr& r_obj
     ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
 }
 
-void MCInterfaceEvalFocusedObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTInterfaceEvalFocusedObjectAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
-    MCObject *t_object;
-    t_object = MCDefaultStackGet()->getcard()->getkfocused();
+    OXTObject *t_object;
+    t_object = OXTDefaultStackGet()->getcard()->getkfocused();
     
     if (t_object == nil)
-        t_object = MCDefaultStackGet()->getcard();
+        t_object = OXTDefaultStackGet()->getcard();
     
     if (t_object != nil)
     {
@@ -2125,26 +2125,26 @@ void MCInterfaceEvalFocusedObjectAsObject(MCExecContext& ctxt, MCObjectPtr& r_ob
     ctxt . LegacyThrow(EE_CHUNK_NOTARGET);
 }
 
-MCStack *MCInterfaceTryToEvalStackFromString(MCStringRef p_data)
+OXTStack *OXTInterfaceTryToEvalStackFromString(OXTStringRef p_data)
 {
-    MCAutoStringRefAsNativeChars t_native_string;
+    OXTAutoStringRefAsNativeChars t_native_string;
     const char_t* t_string = nullptr;
     uindex_t t_length = 0;
     if (!t_native_string.Lock(p_data, t_string, t_length))
         return nullptr;
  
-    MCStack *t_stack = nullptr;
-    IO_handle stream = MCS_fakeopen(t_string, t_length);
-    /* UNCHECKED */ MCdispatcher->readfile(nullptr, nullptr, stream, t_stack);
-    MCS_close(stream);
+    OXTStack *t_stack = nullptr;
+    IO_handle stream = OXTS_fakeopen(t_string, t_length);
+    /* UNCHECKED */ OXTdispatcher->readfile(nullptr, nullptr, stream, t_stack);
+    OXTS_close(stream);
     
     return t_stack;
 }
                                            
-void MCInterfaceEvalBinaryStackAsObject(MCExecContext& ctxt, MCStringRef p_data, MCObjectPtr& r_object)
+void OXTInterfaceEvalBinaryStackAsObject(OXTExecContext& ctxt, OXTStringRef p_data, OXTObjectPtr& r_object)
 {
-    MCStack *t_stack;
-    t_stack = MCInterfaceTryToEvalStackFromString(p_data);
+    OXTStack *t_stack;
+    t_stack = OXTInterfaceTryToEvalStackFromString(p_data);
     
     if (t_stack != nil)
     {
@@ -2156,11 +2156,11 @@ void MCInterfaceEvalBinaryStackAsObject(MCExecContext& ctxt, MCStringRef p_data,
     ctxt . LegacyThrow(EE_CHUNK_NOSTACK);
 }
 
-void MCInterfaceEvalDefaultStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_object)
+void OXTInterfaceEvalDefaultStackAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object)
 {
-    if (MCDefaultStackGet() != nil)
+    if (OXTDefaultStackGet() != nil)
     {
-        r_object . object = MCDefaultStackGet();
+        r_object . object = OXTDefaultStackGet();
         r_object . part_id = 0;
         return;
     }
@@ -2168,10 +2168,10 @@ void MCInterfaceEvalDefaultStackAsObject(MCExecContext& ctxt, MCObjectPtr& r_obj
     ctxt . LegacyThrow(EE_CHUNK_NOSTACK);
 }
 
-void MCInterfaceEvalStackOfStackByName(MCExecContext& ctxt, MCObjectPtr p_parent, MCNameRef p_name, MCObjectPtr& r_stack)
+void OXTInterfaceEvalStackOfStackByName(OXTExecContext& ctxt, OXTObjectPtr p_parent, OXTNameRef p_name, OXTObjectPtr& r_stack)
 {
-    MCStack *t_stack;
-    t_stack = static_cast<MCStack *>(p_parent . object) -> findstackname(p_name);
+    OXTStack *t_stack;
+    t_stack = static_cast<OXTStack *>(p_parent . object) -> findstackname(p_name);
     if (t_stack != nil)
     {
         r_stack . object = t_stack;
@@ -2182,10 +2182,10 @@ void MCInterfaceEvalStackOfStackByName(MCExecContext& ctxt, MCObjectPtr p_parent
     ctxt . LegacyThrow(EE_CHUNK_NOSTACK);
 }
 
-void MCInterfaceEvalStackOfStackById(MCExecContext& ctxt, MCObjectPtr p_parent, uinteger_t p_id, MCObjectPtr& r_stack)
+void OXTInterfaceEvalStackOfStackById(OXTExecContext& ctxt, OXTObjectPtr p_parent, uinteger_t p_id, OXTObjectPtr& r_stack)
 {
-    MCStack *t_stack;
-    t_stack = static_cast<MCStack *>(p_parent . object) -> findstackid(p_id);
+    OXTStack *t_stack;
+    t_stack = static_cast<OXTStack *>(p_parent . object) -> findstackid(p_id);
     
     if (t_stack != nil)
     {
@@ -2197,16 +2197,16 @@ void MCInterfaceEvalStackOfStackById(MCExecContext& ctxt, MCObjectPtr p_parent, 
     ctxt . LegacyThrow(EE_CHUNK_NOSTACK);
 }
 
-bool MCInterfaceStringCouldBeStack(MCStringRef p_string)
+bool OXTInterfaceStringCouldBeStack(OXTStringRef p_string)
 {
     // Check if it could be a binary stack
     uindex_t t_offset;
-    if (MCStringFirstIndexOf(p_string,
-                             MCSTR(kMCStackFileMetaCardSignature), 0,
-                             kMCCompareExact, t_offset) ||
-        (MCStringGetLength(p_string) > 8 &&
-         MCStringBeginsWithCString(p_string, (const char_t *)"REVO",
-                                  kMCCompareExact)))
+    if (OXTStringFirstIndexOf(p_string,
+                             OXTSTR(kOXTStackFileMetaCardSignature), 0,
+                             kOXTCompareExact, t_offset) ||
+        (OXTStringGetLength(p_string) > 8 &&
+         OXTStringBeginsWithCString(p_string, (const char_t *)"REVO",
+                                  kOXTCompareExact)))
         return true;
 
     //Here we check whether it is very likely that the string is a UTF-8
@@ -2215,12 +2215,12 @@ bool MCInterfaceStringCouldBeStack(MCStringRef p_string)
     //BOM prefix and then 'script "'.
     const char_t k_utf8bom[] = { 0xEF, 0xBB, 0xBF, 's', 'c', 'r', 'i', 'p',
                                  't', ' ', '"', 0x00 };
-    if (MCStringGetLength(p_string) > 12 &&
-        MCStringBeginsWithCString(p_string, k_utf8bom, kMCCompareExact))
+    if (OXTStringGetLength(p_string) > 12 &&
+        OXTStringBeginsWithCString(p_string, k_utf8bom, kOXTCompareExact))
         return true;
 
     // Check if it could be a script-only stack without BOM
-    MCScriptPoint sp(p_string);
+    OXTScriptPoint sp(p_string);
     // Parse 'script' token.
     if (sp . skip_token(SP_FACTOR, TT_PROPERTY, P_SCRIPT) != PS_NORMAL)
         return false;
@@ -2235,20 +2235,20 @@ bool MCInterfaceStringCouldBeStack(MCStringRef p_string)
     return (t_stat == PS_EOL || t_stat == PS_EOF);
 }
 
-void MCInterfaceEvalStackByValue(MCExecContext& ctxt, MCValueRef p_value, MCObjectPtr& r_stack)
+void OXTInterfaceEvalStackByValue(OXTExecContext& ctxt, OXTValueRef p_value, OXTObjectPtr& r_stack)
 {
-    if (MCInterfaceStringCouldBeStack((MCStringRef)p_value))
+    if (OXTInterfaceStringCouldBeStack((OXTStringRef)p_value))
     {
-        MCInterfaceEvalBinaryStackAsObject(ctxt, (MCStringRef)p_value, r_stack);
+        OXTInterfaceEvalBinaryStackAsObject(ctxt, (OXTStringRef)p_value, r_stack);
         return;
     }
     
-    MCStack *t_stack;
+    OXTStack *t_stack;
     
     integer_t t_id;                            
-    if (MCU_stoi4((MCStringRef)p_value, t_id))
+    if (OXTU_stoi4((OXTStringRef)p_value, t_id))
     {
-        t_stack = MCDefaultStackGet() -> findstackid(t_id);
+        t_stack = OXTDefaultStackGet() -> findstackid(t_id);
         if (t_stack != nil)
         {
             r_stack . object = t_stack;
@@ -2257,7 +2257,7 @@ void MCInterfaceEvalStackByValue(MCExecContext& ctxt, MCValueRef p_value, MCObje
         }
     }
     
-	t_stack = MCDefaultStackGet() -> findstackname((MCNameRef)p_value);
+	t_stack = OXTDefaultStackGet() -> findstackname((OXTNameRef)p_value);
 	if (t_stack != nil)
     {
         r_stack . object = t_stack;
@@ -2265,13 +2265,13 @@ void MCInterfaceEvalStackByValue(MCExecContext& ctxt, MCValueRef p_value, MCObje
         return;
     }
 
-    MCEngineEvalValueAsObject(ctxt, p_value, r_stack);
+    OXTEngineEvalValueAsObject(ctxt, p_value, r_stack);
 }
 
-void MCInterfaceEvalSubstackOfStackByName(MCExecContext& ctxt, MCObjectPtr p_parent, MCNameRef p_name, MCObjectPtr& r_stack)
+void OXTInterfaceEvalSubstackOfStackByName(OXTExecContext& ctxt, OXTObjectPtr p_parent, OXTNameRef p_name, OXTObjectPtr& r_stack)
 {
-    MCStack *t_stack;
-	t_stack = static_cast<MCStack *>(p_parent . object) -> findsubstackname(p_name);
+    OXTStack *t_stack;
+	t_stack = static_cast<OXTStack *>(p_parent . object) -> findsubstackname(p_name);
     if (t_stack != nil)
     {
         r_stack . object = t_stack;
@@ -2282,10 +2282,10 @@ void MCInterfaceEvalSubstackOfStackByName(MCExecContext& ctxt, MCObjectPtr p_par
     ctxt . LegacyThrow(EE_CHUNK_NOSTACK);
 }
 
-void MCInterfaceEvalSubstackOfStackById(MCExecContext& ctxt, MCObjectPtr p_parent, uinteger_t p_id, MCObjectPtr& r_stack)
+void OXTInterfaceEvalSubstackOfStackById(OXTExecContext& ctxt, OXTObjectPtr p_parent, uinteger_t p_id, OXTObjectPtr& r_stack)
 {
-    MCStack *t_stack;
-    t_stack = static_cast<MCStack *>(p_parent . object) -> findsubstackid(p_id);
+    OXTStack *t_stack;
+    t_stack = static_cast<OXTStack *>(p_parent . object) -> findsubstackid(p_id);
     
     if (t_stack != nil)
     {
@@ -2297,10 +2297,10 @@ void MCInterfaceEvalSubstackOfStackById(MCExecContext& ctxt, MCObjectPtr p_paren
     ctxt . LegacyThrow(EE_CHUNK_NOSTACK);
 }
 
-void MCInterfaceEvalAudioClipOfStackByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, uinteger_t p_ordinal_type, MCObjectPtr& r_clip)
+void OXTInterfaceEvalAudioClipOfStackByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_stack, uinteger_t p_ordinal_type, OXTObjectPtr& r_clip)
 {
-    MCObject *t_clip;
-    t_clip = static_cast<MCStack *>(p_stack . object) -> getAV((Chunk_term)p_ordinal_type, kMCEmptyString, CT_AUDIO_CLIP);
+    OXTObject *t_clip;
+    t_clip = static_cast<OXTStack *>(p_stack . object) -> getAV((Chunk_term)p_ordinal_type, kOXTEmptyString, CT_AUDIO_CLIP);
     
     if (t_clip != nil)
     {
@@ -2312,12 +2312,12 @@ void MCInterfaceEvalAudioClipOfStackByOrdinal(MCExecContext& ctxt, MCObjectPtr p
     ctxt . LegacyThrow(EE_CHUNK_NOOBJECT);
 }
 
-void MCInterfaceEvalAudioClipOfStackById(MCExecContext& ctxt, MCObjectPtr p_stack, uinteger_t p_id, MCObjectPtr& r_clip)
+void OXTInterfaceEvalAudioClipOfStackById(OXTExecContext& ctxt, OXTObjectPtr p_stack, uinteger_t p_id, OXTObjectPtr& r_clip)
 {
-    MCObject *t_clip;
-    MCStack *t_stack;
+    OXTObject *t_clip;
+    OXTStack *t_stack;
     
-    t_stack = static_cast<MCStack *>(p_stack . object);
+    t_stack = static_cast<OXTStack *>(p_stack . object);
     t_clip = t_stack -> getAVid(CT_AUDIO_CLIP, p_id);
     
     // AL-2014-10-21: [[ Bug 13738 ]] Search for audio clip by id if it wasn't attached to the current stack
@@ -2336,14 +2336,14 @@ void MCInterfaceEvalAudioClipOfStackById(MCExecContext& ctxt, MCObjectPtr p_stac
     ctxt . LegacyThrow(EE_CHUNK_NOOBJECT);
 }
 
-void MCInterfaceEvalAudioClipOfStackByName(MCExecContext& ctxt, MCObjectPtr p_stack, MCNameRef p_name, MCObjectPtr& r_clip)
+void OXTInterfaceEvalAudioClipOfStackByName(OXTExecContext& ctxt, OXTObjectPtr p_stack, OXTNameRef p_name, OXTObjectPtr& r_clip)
 {
-    MCObject *t_clip;
+    OXTObject *t_clip;
     t_clip = nil;
     
-    MCAudioClip *t_playing;
-    t_playing = MCAudioClip::getplaying();
-    if (!static_cast<MCStack *>(p_stack . object) -> getAVname(CT_AUDIO_CLIP, p_name, t_clip) &&
+    OXTAudioClip *t_playing;
+    t_playing = OXTAudioClip::getplaying();
+    if (!static_cast<OXTStack *>(p_stack . object) -> getAVname(CT_AUDIO_CLIP, p_name, t_clip) &&
         (t_playing != nil && t_playing -> hasname(p_name)))
             t_clip = t_playing;
     
@@ -2357,10 +2357,10 @@ void MCInterfaceEvalAudioClipOfStackByName(MCExecContext& ctxt, MCObjectPtr p_st
     ctxt . LegacyThrow(EE_CHUNK_NOOBJECT);
 }
 
-void MCInterfaceEvalVideoClipOfStackByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, uinteger_t p_ordinal_type, MCObjectPtr& r_clip)
+void OXTInterfaceEvalVideoClipOfStackByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_stack, uinteger_t p_ordinal_type, OXTObjectPtr& r_clip)
 {
-    MCObject *t_clip;
-    t_clip = static_cast<MCStack *>(p_stack . object) -> getAV((Chunk_term)p_ordinal_type, kMCEmptyString, CT_VIDEO_CLIP);
+    OXTObject *t_clip;
+    t_clip = static_cast<OXTStack *>(p_stack . object) -> getAV((Chunk_term)p_ordinal_type, kOXTEmptyString, CT_VIDEO_CLIP);
     
     if (t_clip != nil)
     {
@@ -2372,12 +2372,12 @@ void MCInterfaceEvalVideoClipOfStackByOrdinal(MCExecContext& ctxt, MCObjectPtr p
     ctxt . LegacyThrow(EE_CHUNK_NOOBJECT);
 }
 
-void MCInterfaceEvalVideoClipOfStackById(MCExecContext& ctxt, MCObjectPtr p_stack, uinteger_t p_id, MCObjectPtr& r_clip)
+void OXTInterfaceEvalVideoClipOfStackById(OXTExecContext& ctxt, OXTObjectPtr p_stack, uinteger_t p_id, OXTObjectPtr& r_clip)
 {
-    MCObject *t_clip;
-    MCStack *t_stack;
+    OXTObject *t_clip;
+    OXTStack *t_stack;
     
-    t_stack = static_cast<MCStack *>(p_stack . object);
+    t_stack = static_cast<OXTStack *>(p_stack . object);
     t_clip = t_stack -> getAVid(CT_VIDEO_CLIP, p_id);
     
     // AL-2014-10-21: [[ Bug 13738 ]] Search for video clip by id if it wasn't attached to the current stack
@@ -2394,16 +2394,16 @@ void MCInterfaceEvalVideoClipOfStackById(MCExecContext& ctxt, MCObjectPtr p_stac
     ctxt . LegacyThrow(EE_CHUNK_NOOBJECT);
 }
 
-void MCInterfaceEvalVideoClipOfStackByName(MCExecContext& ctxt, MCObjectPtr p_stack, MCNameRef p_name, MCObjectPtr& r_clip)
+void OXTInterfaceEvalVideoClipOfStackByName(OXTExecContext& ctxt, OXTObjectPtr p_stack, OXTNameRef p_name, OXTObjectPtr& r_clip)
 {
-    MCObject *t_clip;
+    OXTObject *t_clip;
     // AL-2014-05-27: [[ Bug 12517 ]] Set t_clip to nil otherwise it causes crash
     t_clip = nil;
     
-    if (!static_cast<MCStack *>(p_stack . object) -> getAVname(CT_VIDEO_CLIP, p_name, t_clip))
+    if (!static_cast<OXTStack *>(p_stack . object) -> getAVname(CT_VIDEO_CLIP, p_name, t_clip))
     {
         IO_cleanprocesses();
-        t_clip = MCPlayer::FindPlayerByName(p_name);
+        t_clip = OXTPlayer::FindPlayerByName(p_name);
     }
     
     if (t_clip != nil)
@@ -2416,10 +2416,10 @@ void MCInterfaceEvalVideoClipOfStackByName(MCExecContext& ctxt, MCObjectPtr p_st
     ctxt . LegacyThrow(EE_CHUNK_NOOBJECT);
 }
 
-void MCInterfaceEvalBackgroundOfStackByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, Chunk_term p_ordinal_type, MCObjectPtr& r_bg)
+void OXTInterfaceEvalBackgroundOfStackByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_stack, Chunk_term p_ordinal_type, OXTObjectPtr& r_bg)
 {
-    MCGroup *t_background;
-    t_background = static_cast<MCStack *>(p_stack . object) -> getbackgroundbyordinal(p_ordinal_type);
+    OXTGroup *t_background;
+    t_background = static_cast<OXTStack *>(p_stack . object) -> getbackgroundbyordinal(p_ordinal_type);
     
     if (t_background != nil)
     {
@@ -2431,10 +2431,10 @@ void MCInterfaceEvalBackgroundOfStackByOrdinal(MCExecContext& ctxt, MCObjectPtr 
     ctxt . LegacyThrow(EE_CHUNK_NOBACKGROUND);
 }
 
-void MCInterfaceEvalBackgroundOfStackById(MCExecContext& ctxt, MCObjectPtr p_stack, uinteger_t p_id, MCObjectPtr& r_bg)
+void OXTInterfaceEvalBackgroundOfStackById(OXTExecContext& ctxt, OXTObjectPtr p_stack, uinteger_t p_id, OXTObjectPtr& r_bg)
 {
-    MCGroup *t_background;
-    t_background =  static_cast<MCStack *>(p_stack . object) -> getbackgroundbyid(p_id);
+    OXTGroup *t_background;
+    t_background =  static_cast<OXTStack *>(p_stack . object) -> getbackgroundbyid(p_id);
     
     if (t_background != nil)
     {
@@ -2446,10 +2446,10 @@ void MCInterfaceEvalBackgroundOfStackById(MCExecContext& ctxt, MCObjectPtr p_sta
     ctxt . LegacyThrow(EE_CHUNK_NOBACKGROUND);
 }
 
-void MCInterfaceEvalBackgroundOfStackByName(MCExecContext& ctxt, MCObjectPtr p_stack, MCNameRef p_name, MCObjectPtr& r_bg)
+void OXTInterfaceEvalBackgroundOfStackByName(OXTExecContext& ctxt, OXTObjectPtr p_stack, OXTNameRef p_name, OXTObjectPtr& r_bg)
 {
-    MCGroup *t_background;
-    t_background = static_cast<MCStack *>(p_stack . object) -> getbackgroundbyname(p_name);
+    OXTGroup *t_background;
+    t_background = static_cast<OXTStack *>(p_stack . object) -> getbackgroundbyname(p_name);
     
     if (t_background != nil)
     {
@@ -2464,54 +2464,54 @@ void MCInterfaceEvalBackgroundOfStackByName(MCExecContext& ctxt, MCObjectPtr p_s
 // OXT-Beyond: the stack of "card ... of background ...", with the id of the
 // background as its part_id (0, for all cards, when it has no such background).
 // The stack itself is told only while it looks for the card, in
-// MCInterfaceEvalCardOfBackground...: a function in the rest of the chunk counts
+// OXTInterfaceEvalCardOfBackground...: a function in the rest of the chunk counts
 // cards too, and when it ends in an error nobody looks for the card any more.
-void MCInterfaceEvalStackWithBackgroundByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, Chunk_term p_ordinal_type, MCObjectPtr& r_stack)
+void OXTInterfaceEvalStackWithBackgroundByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_stack, Chunk_term p_ordinal_type, OXTObjectPtr& r_stack)
 {
-    MCGroup *t_background;
-    MCStack *t_stack;
-    t_stack =  static_cast<MCStack *>(p_stack . object);
+    OXTGroup *t_background;
+    OXTStack *t_stack;
+    t_stack =  static_cast<OXTStack *>(p_stack . object);
     t_background = t_stack -> getbackgroundbyordinal(p_ordinal_type);
     
     r_stack . object = t_stack;
     r_stack . part_id = t_background != nil ? t_background -> getid() : 0;
 }
 
-void MCInterfaceEvalStackWithBackgroundById(MCExecContext& ctxt, MCObjectPtr p_stack, uinteger_t p_id, MCObjectPtr& r_stack)
+void OXTInterfaceEvalStackWithBackgroundById(OXTExecContext& ctxt, OXTObjectPtr p_stack, uinteger_t p_id, OXTObjectPtr& r_stack)
 {
-    MCGroup *t_background;
-    MCStack *t_stack;
-    t_stack =  static_cast<MCStack *>(p_stack . object);
+    OXTGroup *t_background;
+    OXTStack *t_stack;
+    t_stack =  static_cast<OXTStack *>(p_stack . object);
     t_background = t_stack -> getbackgroundbyid(p_id);
     
     r_stack . object = t_stack;
     r_stack . part_id = t_background != nil ? t_background -> getid() : 0;
 }
 
-void MCInterfaceEvalStackWithBackgroundByName(MCExecContext& ctxt, MCObjectPtr p_stack, MCNameRef p_name, MCObjectPtr& r_stack)
+void OXTInterfaceEvalStackWithBackgroundByName(OXTExecContext& ctxt, OXTObjectPtr p_stack, OXTNameRef p_name, OXTObjectPtr& r_stack)
 {
-    MCGroup *t_background;
-    MCStack *t_stack;
-    t_stack =  static_cast<MCStack *>(p_stack . object);
+    OXTGroup *t_background;
+    OXTStack *t_stack;
+    t_stack =  static_cast<OXTStack *>(p_stack . object);
     t_background = t_stack -> getbackgroundbyname(p_name);
     
     r_stack . object = t_stack;
     r_stack . part_id = t_background != nil ? t_background -> getid() : 0;
 }
 
-void MCInterfaceEvalCardOfStackByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack, bool p_marked, Chunk_term p_ordinal_type, MCObjectPtr& r_card)
+void OXTInterfaceEvalCardOfStackByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_stack, bool p_marked, Chunk_term p_ordinal_type, OXTObjectPtr& r_card)
 {
-    MCCard *t_card;
+    OXTCard *t_card;
     
     if (p_ordinal_type == CT_RECENT)
-        t_card = MCRecentCardsGetPrevious();
+        t_card = OXTRecentCardsGetPrevious();
     else
     {
-        MCStack *t_stack;
-        t_stack = static_cast<MCStack *>(p_stack . object);
+        OXTStack *t_stack;
+        t_stack = static_cast<OXTStack *>(p_stack . object);
         if (p_marked)
             t_stack -> setmark();
-        t_card = t_stack -> getchild(p_ordinal_type, kMCEmptyString, CT_CARD);
+        t_card = t_stack -> getchild(p_ordinal_type, kOXTEmptyString, CT_CARD);
         t_stack -> clearmark();
     }
     
@@ -2525,7 +2525,7 @@ void MCInterfaceEvalCardOfStackByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stac
     ctxt . LegacyThrow(EE_CHUNK_NOCARD);
 }
 
-void MCInterfaceEvalThisCardOfStack(MCExecContext& ctxt, MCObjectPtr p_stack, MCObjectPtr& r_card)
+void OXTInterfaceEvalThisCardOfStack(OXTExecContext& ctxt, OXTObjectPtr p_stack, OXTObjectPtr& r_card)
 {
     // if a target object has been evaluated, then this method should not be called.
     // Since this is run-time information, instead we call the method but return the
@@ -2537,14 +2537,14 @@ void MCInterfaceEvalThisCardOfStack(MCExecContext& ctxt, MCObjectPtr p_stack, MC
         return;
     }
     
-    MCInterfaceEvalCardOfStackByOrdinal(ctxt, p_stack, false, CT_THIS, r_card);
+    OXTInterfaceEvalCardOfStackByOrdinal(ctxt, p_stack, false, CT_THIS, r_card);
 }
 
-void MCInterfaceEvalCardOfStackById(MCExecContext& ctxt, MCObjectPtr p_stack, bool p_marked, uinteger_t p_id, MCObjectPtr& r_card)
+void OXTInterfaceEvalCardOfStackById(OXTExecContext& ctxt, OXTObjectPtr p_stack, bool p_marked, uinteger_t p_id, OXTObjectPtr& r_card)
 {
-    MCCard *t_card;
-    MCStack *t_stack;
-    t_stack = static_cast<MCStack *>(p_stack . object);
+    OXTCard *t_card;
+    OXTStack *t_stack;
+    t_stack = static_cast<OXTStack *>(p_stack . object);
     
     if (p_marked)
         t_stack -> setmark();
@@ -2561,17 +2561,17 @@ void MCInterfaceEvalCardOfStackById(MCExecContext& ctxt, MCObjectPtr p_stack, bo
     ctxt . LegacyThrow(EE_CHUNK_NOCARD);
 }
 
-void MCInterfaceEvalCardOfStackByName(MCExecContext& ctxt, MCObjectPtr p_stack, bool p_marked, MCNameRef p_name, MCObjectPtr& r_card)
+void OXTInterfaceEvalCardOfStackByName(OXTExecContext& ctxt, OXTObjectPtr p_stack, bool p_marked, OXTNameRef p_name, OXTObjectPtr& r_card)
 {
-    if (MCStringIsEqualToCString(MCNameGetString(p_name), "window", kMCCompareExact))
+    if (OXTStringIsEqualToCString(OXTNameGetString(p_name), "window", kOXTCompareExact))
     {
-        MCInterfaceEvalThisCardOfStack(ctxt, p_stack, r_card);
+        OXTInterfaceEvalThisCardOfStack(ctxt, p_stack, r_card);
         return;
     }
     
-    MCCard *t_card;
-    MCStack *t_stack;
-    t_stack = static_cast<MCStack *>(p_stack . object);
+    OXTCard *t_card;
+    OXTStack *t_stack;
+    t_stack = static_cast<OXTStack *>(p_stack . object);
     
     if (p_marked)
         t_stack -> setmark();
@@ -2588,25 +2588,25 @@ void MCInterfaceEvalCardOfStackByName(MCExecContext& ctxt, MCObjectPtr p_stack, 
     ctxt . LegacyThrow(EE_CHUNK_NOCARD);
 }
 
-void MCInterfaceEvalCardOfBackgroundByOrdinal(MCExecContext& ctxt, MCObjectPtr p_stack_with_background, bool p_marked, Chunk_term p_ordinal_type, MCObjectPtr& r_card)
+void OXTInterfaceEvalCardOfBackgroundByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_stack_with_background, bool p_marked, Chunk_term p_ordinal_type, OXTObjectPtr& r_card)
 {
-    MCCard *t_card;
+    OXTCard *t_card;
     t_card = nil;
     
     if (p_ordinal_type == CT_RECENT)
-        t_card = MCRecentCardsGetPrevious();
+        t_card = OXTRecentCardsGetPrevious();
     else
     {
-        MCStack *t_stack;
-        t_stack = static_cast<MCStack *>(p_stack_with_background . object);
+        OXTStack *t_stack;
+        t_stack = static_cast<OXTStack *>(p_stack_with_background . object);
         
         if (t_stack != nil)
         {
-            MCObjectPtr t_objptr;
+            OXTObjectPtr t_objptr;
             t_objptr . object = t_stack;
             t_objptr . part_id = 0;
             t_stack -> setbackground(p_stack_with_background . part_id);
-            MCInterfaceEvalCardOfStackByOrdinal(ctxt, t_objptr, p_marked, p_ordinal_type, r_card);
+            OXTInterfaceEvalCardOfStackByOrdinal(ctxt, t_objptr, p_marked, p_ordinal_type, r_card);
             t_stack -> clearbackground();
             return;
         }
@@ -2622,18 +2622,18 @@ void MCInterfaceEvalCardOfBackgroundByOrdinal(MCExecContext& ctxt, MCObjectPtr p
     ctxt . LegacyThrow(EE_CHUNK_NOCARD);
 }
 
-void MCInterfaceEvalCardOfBackgroundById(MCExecContext& ctxt, MCObjectPtr p_stack_with_background, bool p_marked, uinteger_t p_id, MCObjectPtr& r_card)
+void OXTInterfaceEvalCardOfBackgroundById(OXTExecContext& ctxt, OXTObjectPtr p_stack_with_background, bool p_marked, uinteger_t p_id, OXTObjectPtr& r_card)
 {
-    MCStack *t_stack;
-    t_stack = static_cast<MCStack *>(p_stack_with_background . object);
+    OXTStack *t_stack;
+    t_stack = static_cast<OXTStack *>(p_stack_with_background . object);
     
     if (t_stack != nil)
     {
-        MCObjectPtr t_objptr;
+        OXTObjectPtr t_objptr;
         t_objptr . object = t_stack;
         t_objptr . part_id = 0;
         t_stack -> setbackground(p_stack_with_background . part_id);
-        MCInterfaceEvalCardOfStackById(ctxt, t_objptr, p_marked, p_id, r_card);
+        OXTInterfaceEvalCardOfStackById(ctxt, t_objptr, p_marked, p_id, r_card);
         t_stack -> clearbackground();
         return;
     }
@@ -2641,18 +2641,18 @@ void MCInterfaceEvalCardOfBackgroundById(MCExecContext& ctxt, MCObjectPtr p_stac
     ctxt . LegacyThrow(EE_CHUNK_NOCARD);
 }
 
-void MCInterfaceEvalCardOfBackgroundByName(MCExecContext& ctxt, MCObjectPtr p_stack_with_background, bool p_marked, MCNameRef p_name, MCObjectPtr& r_card)
+void OXTInterfaceEvalCardOfBackgroundByName(OXTExecContext& ctxt, OXTObjectPtr p_stack_with_background, bool p_marked, OXTNameRef p_name, OXTObjectPtr& r_card)
 {
-    MCStack *t_stack;
-    t_stack = static_cast<MCStack *>(p_stack_with_background . object);
+    OXTStack *t_stack;
+    t_stack = static_cast<OXTStack *>(p_stack_with_background . object);
     
     if (t_stack != nil)
     {
-        MCObjectPtr t_objptr;
+        OXTObjectPtr t_objptr;
         t_objptr . object = t_stack;
         t_objptr . part_id = 0;
         t_stack -> setbackground(p_stack_with_background . part_id);
-        MCInterfaceEvalCardOfStackByName(ctxt, t_objptr, p_marked, p_name, r_card);
+        OXTInterfaceEvalCardOfStackByName(ctxt, t_objptr, p_marked, p_name, r_card);
         t_stack -> clearbackground();
         return;
     }
@@ -2660,10 +2660,10 @@ void MCInterfaceEvalCardOfBackgroundByName(MCExecContext& ctxt, MCObjectPtr p_st
     ctxt . LegacyThrow(EE_CHUNK_NOCARD);
 }
 
-void MCInterfaceEvalGroupOfCardByOrdinal(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_parent_type, Chunk_term p_ordinal_type, MCObjectPtr& r_group)
+void OXTInterfaceEvalGroupOfCardByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_parent_type, Chunk_term p_ordinal_type, OXTObjectPtr& r_group)
 {
-    MCControl *t_group;
-    t_group = static_cast<MCCard *>(p_card . object) -> getchildbyordinal(p_ordinal_type, CT_GROUP, p_parent_type);
+    OXTControl *t_group;
+    t_group = static_cast<OXTCard *>(p_card . object) -> getchildbyordinal(p_ordinal_type, CT_GROUP, p_parent_type);
     
     if (t_group != nil)
     {
@@ -2675,10 +2675,10 @@ void MCInterfaceEvalGroupOfCardByOrdinal(MCExecContext& ctxt, MCObjectPtr p_card
     ctxt . LegacyThrow(EE_CHUNK_NOBACKGROUND);
 }
 
-void MCInterfaceEvalGroupOfCardById(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_parent_type, uinteger_t p_id, MCObjectPtr& r_group)
+void OXTInterfaceEvalGroupOfCardById(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_parent_type, uinteger_t p_id, OXTObjectPtr& r_group)
 {
-    MCControl *t_group;
-    t_group = static_cast<MCCard *>(p_card . object) -> getchildbyid(p_id, CT_GROUP, p_parent_type);
+    OXTControl *t_group;
+    t_group = static_cast<OXTCard *>(p_card . object) -> getchildbyid(p_id, CT_GROUP, p_parent_type);
     
     if (t_group != nil)
     {
@@ -2691,10 +2691,10 @@ void MCInterfaceEvalGroupOfCardById(MCExecContext& ctxt, MCObjectPtr p_card, Chu
 }
 
 
-void MCInterfaceEvalGroupOfCardByName(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_parent_type, MCNameRef p_name, MCObjectPtr& r_group)
+void OXTInterfaceEvalGroupOfCardByName(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_parent_type, OXTNameRef p_name, OXTObjectPtr& r_group)
 {
-    MCControl *t_group;
-    t_group = static_cast<MCCard *>(p_card . object) -> getchildbyname(p_name, CT_GROUP, p_parent_type);
+    OXTControl *t_group;
+    t_group = static_cast<OXTCard *>(p_card . object) -> getchildbyname(p_name, CT_GROUP, p_parent_type);
     
     if (t_group != nil)
     {
@@ -2706,18 +2706,18 @@ void MCInterfaceEvalGroupOfCardByName(MCExecContext& ctxt, MCObjectPtr p_card, C
     ctxt . LegacyThrow(EE_CHUNK_NOBACKGROUND);
 }
 
-void MCInterfaceEvalGroupOfCardOrStackById(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_parent_type, uinteger_t p_id, MCObjectPtr& r_group)
+void OXTInterfaceEvalGroupOfCardOrStackById(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_parent_type, uinteger_t p_id, OXTObjectPtr& r_group)
 {
-    MCControl *t_group;
+    OXTControl *t_group;
     uinteger_t t_part_id;
-    MCCard *t_card;
-    t_card = static_cast<MCCard *>(p_card . object);
+    OXTCard *t_card;
+    t_card = static_cast<OXTCard *>(p_card . object);
     
     t_group = t_card -> getchildbyid(p_id, CT_GROUP, p_parent_type);
     
     if (t_group == nil)
     {
-        MCStack *t_stack;
+        OXTStack *t_stack;
         t_stack = t_card -> getstack();
         if (t_stack != nil)
             t_group = t_stack -> getcontrolid(CT_GROUP, p_id, true);
@@ -2741,20 +2741,20 @@ void MCInterfaceEvalGroupOfCardOrStackById(MCExecContext& ctxt, MCObjectPtr p_ca
 // OXT-Beyond: the group in which another one is looked for. For "last group of
 //   card 99" it is the stack that comes here, when there is no such card. That was
 //   taken for a group, and the engine crashed, or it found a group of another card.
-static MCGroup *MCInterfaceGetParentGroup(MCObjectPtr p_group)
+static OXTGroup *OXTInterfaceGetParentGroup(OXTObjectPtr p_group)
 {
     if (p_group . object -> gettype() != CT_GROUP)
         return nil;
     
-    return static_cast<MCGroup *>(p_group . object);
+    return static_cast<OXTGroup *>(p_group . object);
 }
 
-void MCInterfaceEvalGroupOfGroupByOrdinal(MCExecContext& ctxt, MCObjectPtr p_group, Chunk_term p_ordinal_type, MCObjectPtr& r_group)
+void OXTInterfaceEvalGroupOfGroupByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_group, Chunk_term p_ordinal_type, OXTObjectPtr& r_group)
 {
-    MCGroup *t_parent;
-    t_parent = MCInterfaceGetParentGroup(p_group);
+    OXTGroup *t_parent;
+    t_parent = OXTInterfaceGetParentGroup(p_group);
     
-    MCControl *t_group;
+    OXTControl *t_group;
     t_group = t_parent != nil ? t_parent -> getchildbyordinal(p_ordinal_type, CT_GROUP) : nil;
     
     if (t_group != nil)
@@ -2767,12 +2767,12 @@ void MCInterfaceEvalGroupOfGroupByOrdinal(MCExecContext& ctxt, MCObjectPtr p_gro
     ctxt . LegacyThrow(EE_CHUNK_NOBACKGROUND);
 }
 
-void MCInterfaceEvalGroupOfGroupById(MCExecContext& ctxt, MCObjectPtr p_group, uinteger_t p_id, MCObjectPtr& r_group)
+void OXTInterfaceEvalGroupOfGroupById(OXTExecContext& ctxt, OXTObjectPtr p_group, uinteger_t p_id, OXTObjectPtr& r_group)
 {
-    MCGroup *t_parent;
-    t_parent = MCInterfaceGetParentGroup(p_group);
+    OXTGroup *t_parent;
+    t_parent = OXTInterfaceGetParentGroup(p_group);
     
-    MCControl *t_group;
+    OXTControl *t_group;
     t_group = t_parent != nil ? t_parent -> getchildbyid(p_id, CT_GROUP) : nil;
     
     if (t_group != nil)
@@ -2785,12 +2785,12 @@ void MCInterfaceEvalGroupOfGroupById(MCExecContext& ctxt, MCObjectPtr p_group, u
     ctxt . LegacyThrow(EE_CHUNK_NOBACKGROUND);
 }
 
-void MCInterfaceEvalGroupOfGroupByName(MCExecContext& ctxt, MCObjectPtr p_group, MCNameRef p_name, MCObjectPtr& r_group)
+void OXTInterfaceEvalGroupOfGroupByName(OXTExecContext& ctxt, OXTObjectPtr p_group, OXTNameRef p_name, OXTObjectPtr& r_group)
 {
-    MCGroup *t_parent;
-    t_parent = MCInterfaceGetParentGroup(p_group);
+    OXTGroup *t_parent;
+    t_parent = OXTInterfaceGetParentGroup(p_group);
     
-    MCControl *t_group;
+    OXTControl *t_group;
     t_group = t_parent != nil ? t_parent -> getchildbyname(p_name, CT_GROUP) : nil;
     
     if (t_group != nil)
@@ -2803,10 +2803,10 @@ void MCInterfaceEvalGroupOfGroupByName(MCExecContext& ctxt, MCObjectPtr p_group,
     ctxt . LegacyThrow(EE_CHUNK_NOBACKGROUND);
 }
 
-void MCInterfaceEvalMenubarAsObject(MCExecContext& ctxt, MCObjectPtr& r_menubar)
+void OXTInterfaceEvalMenubarAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_menubar)
 {
-    MCGroup *t_menubar;
-    t_menubar = MCMenusGetMenubarInUse();
+    OXTGroup *t_menubar;
+    t_menubar = OXTMenusGetMenubarInUse();
     if (t_menubar != nil)
     {
         r_menubar . object = t_menubar;
@@ -2817,10 +2817,10 @@ void MCInterfaceEvalMenubarAsObject(MCExecContext& ctxt, MCObjectPtr& r_menubar)
     ctxt . LegacyThrow(EE_CHUNK_NOBACKGROUND);
 }
 
-void MCInterfaceEvalObjectOfGroupByOrdinal(MCExecContext& ctxt, MCObjectPtr p_group, Chunk_term p_object_type, Chunk_term p_ordinal_type, MCObjectPtr& r_object)
+void OXTInterfaceEvalObjectOfGroupByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_group, Chunk_term p_object_type, Chunk_term p_ordinal_type, OXTObjectPtr& r_object)
 {
-    MCObject *t_object;
-    t_object = static_cast<MCGroup *>(p_group.  object) -> getchildbyordinal(p_ordinal_type, p_object_type);
+    OXTObject *t_object;
+    t_object = static_cast<OXTGroup *>(p_group.  object) -> getchildbyordinal(p_ordinal_type, p_object_type);
     
     if (t_object != nil)
     {
@@ -2832,10 +2832,10 @@ void MCInterfaceEvalObjectOfGroupByOrdinal(MCExecContext& ctxt, MCObjectPtr p_gr
     ctxt . LegacyThrow(EE_CHUNK_NOOBJECT);
 }
 
-void MCInterfaceEvalObjectOfGroupById(MCExecContext& ctxt, MCObjectPtr p_group, Chunk_term p_object_type, uinteger_t p_id, MCObjectPtr& r_object)
+void OXTInterfaceEvalObjectOfGroupById(OXTExecContext& ctxt, OXTObjectPtr p_group, Chunk_term p_object_type, uinteger_t p_id, OXTObjectPtr& r_object)
 {
-    MCObject *t_object;
-    t_object = static_cast<MCGroup *>(p_group.  object) -> getchildbyid(p_id, p_object_type);
+    OXTObject *t_object;
+    t_object = static_cast<OXTGroup *>(p_group.  object) -> getchildbyid(p_id, p_object_type);
     
     if (t_object != nil)
     {
@@ -2847,10 +2847,10 @@ void MCInterfaceEvalObjectOfGroupById(MCExecContext& ctxt, MCObjectPtr p_group, 
     ctxt . LegacyThrow(EE_CHUNK_NOOBJECT);
 }
 
-void MCInterfaceEvalObjectOfGroupByName(MCExecContext& ctxt, MCObjectPtr p_group, Chunk_term p_object_type, MCNameRef p_name, MCObjectPtr& r_object)
+void OXTInterfaceEvalObjectOfGroupByName(OXTExecContext& ctxt, OXTObjectPtr p_group, Chunk_term p_object_type, OXTNameRef p_name, OXTObjectPtr& r_object)
 {
-    MCObject *t_object;
-    t_object = static_cast<MCGroup *>(p_group.  object) -> getchildbyname(p_name, p_object_type);
+    OXTObject *t_object;
+    t_object = static_cast<OXTGroup *>(p_group.  object) -> getchildbyname(p_name, p_object_type);
     
     if (t_object != nil)
     {
@@ -2862,10 +2862,10 @@ void MCInterfaceEvalObjectOfGroupByName(MCExecContext& ctxt, MCObjectPtr p_group
     ctxt . LegacyThrow(EE_CHUNK_NOOBJECT);
 }
 
-void MCInterfaceEvalObjectOfCardByOrdinal(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, Chunk_term p_ordinal_type, MCObjectPtr& r_object)
+void OXTInterfaceEvalObjectOfCardByOrdinal(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, Chunk_term p_ordinal_type, OXTObjectPtr& r_object)
 {
-    MCObject *t_object;
-    t_object = static_cast<MCCard *>(p_card . object) -> getchildbyordinal(p_ordinal_type, p_object_type, p_parent_type);
+    OXTObject *t_object;
+    t_object = static_cast<OXTCard *>(p_card . object) -> getchildbyordinal(p_ordinal_type, p_object_type, p_parent_type);
     
     if (t_object != nil)
     {
@@ -2877,10 +2877,10 @@ void MCInterfaceEvalObjectOfCardByOrdinal(MCExecContext& ctxt, MCObjectPtr p_car
     ctxt . LegacyThrow(EE_CHUNK_NOOBJECT);
 }
 
-void MCInterfaceEvalObjectOfCardById(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, uinteger_t p_id, MCObjectPtr& r_object)
+void OXTInterfaceEvalObjectOfCardById(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, uinteger_t p_id, OXTObjectPtr& r_object)
 {
-    MCObject *t_object;
-    t_object = static_cast<MCCard *>(p_card . object) -> getchildbyid(p_id, p_object_type, p_parent_type);
+    OXTObject *t_object;
+    t_object = static_cast<OXTCard *>(p_card . object) -> getchildbyid(p_id, p_object_type, p_parent_type);
     
     if (t_object != nil)
     {
@@ -2892,18 +2892,18 @@ void MCInterfaceEvalObjectOfCardById(MCExecContext& ctxt, MCObjectPtr p_card, Ch
     ctxt . LegacyThrow(EE_CHUNK_NOOBJECT);
 }
 
-void MCInterfaceEvalObjectOfCardOrStackById(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, uinteger_t p_id, MCObjectPtr& r_object)
+void OXTInterfaceEvalObjectOfCardOrStackById(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, uinteger_t p_id, OXTObjectPtr& r_object)
 {
-    MCObject *t_object;
+    OXTObject *t_object;
     uinteger_t t_part_id;
-    MCCard *t_card;
-    t_card = static_cast<MCCard *>(p_card . object);
+    OXTCard *t_card;
+    t_card = static_cast<OXTCard *>(p_card . object);
     
     t_object = t_card -> getchildbyid(p_id, p_object_type, p_parent_type);
     
     if (t_object == nil)
     {
-        MCStack *t_stack;
+        OXTStack *t_stack;
         t_stack = t_card -> getstack();
         if (t_stack != nil)
             t_object = t_stack -> getcontrolid(p_object_type, p_id, true);
@@ -2924,10 +2924,10 @@ void MCInterfaceEvalObjectOfCardOrStackById(MCExecContext& ctxt, MCObjectPtr p_c
     ctxt . LegacyThrow(EE_CHUNK_NOOBJECT);
 }
 
-void MCInterfaceEvalObjectOfCardByName(MCExecContext& ctxt, MCObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, MCNameRef p_name, MCObjectPtr& r_object)
+void OXTInterfaceEvalObjectOfCardByName(OXTExecContext& ctxt, OXTObjectPtr p_card, Chunk_term p_object_type, Chunk_term p_parent_type, OXTNameRef p_name, OXTObjectPtr& r_object)
 {
-    MCObject *t_object;
-    t_object = static_cast<MCCard *>(p_card . object) -> getchildbyname(p_name, p_object_type, p_parent_type);
+    OXTObject *t_object;
+    t_object = static_cast<OXTCard *>(p_card . object) -> getchildbyname(p_name, p_object_type, p_parent_type);
     
     if (t_object != nil)
     {
@@ -2939,7 +2939,7 @@ void MCInterfaceEvalObjectOfCardByName(MCExecContext& ctxt, MCObjectPtr p_card, 
     ctxt . LegacyThrow(EE_CHUNK_NOOBJECT);
 }
 
-void MCInterfaceEvalStackOfObject(MCExecContext& ctxt, MCObjectPtr p_object, MCObjectPtr& r_object)
+void OXTInterfaceEvalStackOfObject(OXTExecContext& ctxt, OXTObjectPtr p_object, OXTObjectPtr& r_object)
 {
     if (p_object . object -> gettype() == CT_STACK)
     {
@@ -2948,7 +2948,7 @@ void MCInterfaceEvalStackOfObject(MCExecContext& ctxt, MCObjectPtr p_object, MCO
         return;
     }
     
-    MCCard *t_card;
+    OXTCard *t_card;
     t_card = p_object . object -> getcard();
     
     r_object . object = t_card -> getstack();
@@ -2956,13 +2956,13 @@ void MCInterfaceEvalStackOfObject(MCExecContext& ctxt, MCObjectPtr p_object, MCO
 }
 
 // OXT-Beyond: the same for an object that a chunk starts with ("card 1 of tGroup")
-void MCInterfaceEvalStackWithOptionalBackground(MCExecContext& ctxt, MCObjectPtr p_object, MCObjectPtr& r_object)
+void OXTInterfaceEvalStackWithOptionalBackground(OXTExecContext& ctxt, OXTObjectPtr p_object, OXTObjectPtr& r_object)
 {
     if (p_object . object -> gettype() == CT_GROUP)
     {
-        MCStack *sptr;
-        MCGroup *bptr;
-        bptr = static_cast<MCGroup *>(p_object . object);
+        OXTStack *sptr;
+        OXTGroup *bptr;
+        bptr = static_cast<OXTGroup *>(p_object . object);
         sptr = bptr -> getcard() -> getstack();
         r_object . object = sptr;
         r_object . part_id = bptr -> getid();
@@ -2981,64 +2981,64 @@ void MCInterfaceEvalStackWithOptionalBackground(MCExecContext& ctxt, MCObjectPtr
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceMarkObject(MCExecContext& ctxt, MCObjectPtr p_object, Boolean wholechunk, MCMarkedText& r_mark)
+void OXTInterfaceMarkObject(OXTExecContext& ctxt, OXTObjectPtr p_object, Boolean wholechunk, OXTMarkedText& r_mark)
 {
     if (p_object . object -> gettype() == CT_FIELD || p_object . object -> gettype() == CT_BUTTON)
     {
-        p_object . object -> getstringprop(ctxt, p_object . part_id, P_TEXT, False, (MCStringRef &)r_mark . text);
+        p_object . object -> getstringprop(ctxt, p_object . part_id, P_TEXT, False, (OXTStringRef &)r_mark . text);
         
         r_mark . start = 0;
-        r_mark . finish = MCStringGetLength((MCStringRef)r_mark . text);
-        // SN-2014-09-03: [[ Bug 13314 ]] MCMarkedText::changed updated to store the number of chars appended
+        r_mark . finish = OXTStringGetLength((OXTStringRef)r_mark . text);
+        // SN-2014-09-03: [[ Bug 13314 ]] OXTMarkedText::changed updated to store the number of chars appended
         r_mark . changed = 0;
     	return;
     }
     // AL-2014-08-04: [[ Bug 13081 ]] Prevent crash when evaluating non-container chunk
-    r_mark . text = MCValueRetain(kMCEmptyString);
+    r_mark . text = OXTValueRetain(kOXTEmptyString);
     r_mark . start = r_mark . finish = 0;
 }
 
-void MCInterfaceMarkContainer(MCExecContext& ctxt, MCObjectPtr p_container, Boolean wholechunk, MCMarkedText& r_mark)
+void OXTInterfaceMarkContainer(OXTExecContext& ctxt, OXTObjectPtr p_container, Boolean wholechunk, OXTMarkedText& r_mark)
 {
     switch (p_container . object -> gettype())
     {
         case CT_FIELD:
         case CT_BUTTON:
-            MCInterfaceMarkObject(ctxt, p_container, wholechunk, r_mark);
+            OXTInterfaceMarkObject(ctxt, p_container, wholechunk, r_mark);
             return;
         case CT_IMAGE:
         case CT_AUDIO_CLIP:
         case CT_VIDEO_CLIP:
-            p_container . object -> getstringprop(ctxt, p_container . part_id, P_TEXT, False, (MCStringRef &)r_mark . text);
+            p_container . object -> getstringprop(ctxt, p_container . part_id, P_TEXT, False, (OXTStringRef &)r_mark . text);
             // (a clip has no text)
             if (ctxt . HasError())
-                r_mark . text = MCValueRetain(kMCEmptyString);
+                r_mark . text = OXTValueRetain(kOXTEmptyString);
             r_mark . start = 0;
-            r_mark . finish = MCStringGetLength((MCStringRef)r_mark . text);
+            r_mark . finish = OXTStringGetLength((OXTStringRef)r_mark . text);
             return;
         default:
             break;
     }
     
     // AL-2014-08-04: [[ Bug 13081 ]] Prevent crash when evaluating non-container chunk
-    r_mark . text = MCValueRetain(kMCEmptyString);
+    r_mark . text = OXTValueRetain(kOXTEmptyString);
     r_mark . start = r_mark . finish = 0;
     ctxt . LegacyThrow(EE_CHUNK_OBJECTNOTCONTAINER);
 }
 
-void MCInterfaceMarkFunction(MCExecContext& ctxt, MCObjectPtr p_object, Functions p_function, bool p_whole_chunk, MCMarkedText& r_mark)
+void OXTInterfaceMarkFunction(OXTExecContext& ctxt, OXTObjectPtr p_object, Functions p_function, bool p_whole_chunk, OXTMarkedText& r_mark)
 {
     if (p_object . object -> gettype() != CT_FIELD)
     {
         // AL-2014-08-04: [[ Bug 13081 ]] Prevent crash when evaluating non-container chunk
-        r_mark . text = MCValueRetain(kMCEmptyString);
+        r_mark . text = OXTValueRetain(kOXTEmptyString);
         return;
     }
     
-    MCInterfaceMarkObject(ctxt, p_object, p_whole_chunk, r_mark);
+    OXTInterfaceMarkObject(ctxt, p_object, p_whole_chunk, r_mark);
     
-    MCField *t_field;
-    t_field = (MCField *)p_object . object;
+    OXTField *t_field;
+    t_field = (OXTField *)p_object . object;
     // MW-2012-12-13: [[ Bug 10592 ]] If wholechunk is False then we don't expand
     //   line chunks to include the CR at the end.
     
@@ -3083,7 +3083,7 @@ void MCInterfaceMarkFunction(MCExecContext& ctxt, MCObjectPtr p_object, Function
                 start = end = 0;
             break;
         case F_DROP_CHUNK:
-            start = end = MCDragDropGetDropIndex();
+            start = end = OXTDragDropGetDropIndex();
             break;
         default:
             start = 0;
@@ -3095,7 +3095,7 @@ void MCInterfaceMarkFunction(MCExecContext& ctxt, MCObjectPtr p_object, Function
     r_mark . finish = end;
 }
 
-void MCInterfaceEvalTextOfContainer(MCExecContext& ctxt, MCObjectPtr p_container, MCStringRef &r_text)
+void OXTInterfaceEvalTextOfContainer(OXTExecContext& ctxt, OXTObjectPtr p_container, OXTStringRef &r_text)
 {
     switch (p_container . object -> gettype())
     {
@@ -3112,96 +3112,96 @@ void MCInterfaceEvalTextOfContainer(MCExecContext& ctxt, MCObjectPtr p_container
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCInterfaceExecMarkCard(MCExecContext& ctxt, MCObjectPtr t_object)
+void OXTInterfaceExecMarkCard(OXTExecContext& ctxt, OXTObjectPtr t_object)
 {
     t_object . object -> setboolprop(ctxt, t_object . part_id, P_MARKED, false, true);
 }
 
-void MCInterfaceExecUnmarkCard(MCExecContext& ctxt, MCObjectPtr t_object)
+void OXTInterfaceExecUnmarkCard(OXTExecContext& ctxt, OXTObjectPtr t_object)
 {
     t_object . object -> setboolprop(ctxt, t_object . part_id, P_MARKED, false, false);
 }
 
-void MCInterfaceExecMarkCardsConditional(MCExecContext& ctxt, MCExpression *p_where)
+void OXTInterfaceExecMarkCardsConditional(OXTExecContext& ctxt, OXTExpression *p_where)
 {
-    MCDefaultStackGet() -> mark(ctxt, p_where, true);
+    OXTDefaultStackGet() -> mark(ctxt, p_where, true);
 }
 
-void MCInterfaceExecMarkAllCards(MCExecContext& ctxt)
+void OXTInterfaceExecMarkAllCards(OXTExecContext& ctxt)
 {
-    MCDefaultStackGet() -> mark(ctxt, nil, true);
+    OXTDefaultStackGet() -> mark(ctxt, nil, true);
 }
 
-void MCInterfaceExecUnmarkCardsConditional(MCExecContext& ctxt, MCExpression *p_where)
+void OXTInterfaceExecUnmarkCardsConditional(OXTExecContext& ctxt, OXTExpression *p_where)
 {
-    MCDefaultStackGet() -> mark(ctxt, p_where, false);
+    OXTDefaultStackGet() -> mark(ctxt, p_where, false);
 }
 
-void MCInterfaceExecUnmarkAllCards(MCExecContext& ctxt)
+void OXTInterfaceExecUnmarkAllCards(OXTExecContext& ctxt)
 {
-    MCDefaultStackGet() -> mark(ctxt, nil, false);
+    OXTDefaultStackGet() -> mark(ctxt, nil, false);
 }
 
-void MCInterfaceExecMarkFind(MCExecContext& ctxt, Find_mode p_mode, MCStringRef p_needle, MCChunk *p_field)
+void OXTInterfaceExecMarkFind(OXTExecContext& ctxt, Find_mode p_mode, OXTStringRef p_needle, OXTChunk *p_field)
 {
-    MCDefaultStackGet() -> markfind(ctxt, p_mode, p_needle, p_field, true);
+    OXTDefaultStackGet() -> markfind(ctxt, p_mode, p_needle, p_field, true);
 }
 
-void MCInterfaceExecUnmarkFind(MCExecContext& ctxt, Find_mode p_mode, MCStringRef p_needle, MCChunk *p_field)
+void OXTInterfaceExecUnmarkFind(OXTExecContext& ctxt, Find_mode p_mode, OXTStringRef p_needle, OXTChunk *p_field)
 {
-    MCDefaultStackGet() -> markfind(ctxt, p_mode, p_needle, p_field, false);
+    OXTDefaultStackGet() -> markfind(ctxt, p_mode, p_needle, p_field, false);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The card of what a chunk has found. While a group is edited, the card that shows what
 // is in it has the id of the card that was there before
-static MCCard *MCInterfaceGetCardOf(const MCObjectPtr& p_object)
+static OXTCard *OXTInterfaceGetCardOf(const OXTObjectPtr& p_object)
 {
-	MCStack *t_stack;
+	OXTStack *t_stack;
 	t_stack = p_object . object -> getstack();
-	MCCard *t_card;
+	OXTCard *t_card;
 	t_card = t_stack -> getcard(p_object . part_id);
 	if (t_stack -> isediting() && t_card == t_stack -> getcurcard())
 	{
-		MCObject *t_owner;
+		OXTObject *t_owner;
 		t_owner = p_object . object;
 		while (t_owner != nil && t_owner -> gettype() >= CT_GROUP)
 			t_owner = t_owner -> getparent();
 		if (t_owner != nil && t_owner -> gettype() == CT_CARD && t_owner -> getid() == t_card -> getid())
-			return static_cast<MCCard *>(t_owner);
+			return static_cast<OXTCard *>(t_owner);
 	}
 	return t_card;
 }
 
 // What a control is in, on a card. A group that several cards share has the card that
 // shows it for its parent, or the stack, also when it is in another group
-static MCObject *MCInterfaceGetOwnerOnCard(MCObject *p_control, MCCard *p_card)
+static OXTObject *OXTInterfaceGetOwnerOnCard(OXTObject *p_control, OXTCard *p_card)
 {
-	if (p_card -> getobjptrforcontrol(static_cast<MCControl *>(p_control)) != nil)
+	if (p_card -> getobjptrforcontrol(static_cast<OXTControl *>(p_control)) != nil)
 		return p_card;
-	if (p_control -> gettype() == CT_GROUP && static_cast<MCGroup *>(p_control) -> isshared())
+	if (p_control -> gettype() == CT_GROUP && static_cast<OXTGroup *>(p_control) -> isshared())
 	{
-		MCGroup *t_group;
-		t_group = p_control -> getstack() -> getgroupwith(static_cast<MCControl *>(p_control));
+		OXTGroup *t_group;
+		t_group = p_control -> getstack() -> getgroupwith(static_cast<OXTControl *>(p_control));
 		if (t_group != nil)
 			return t_group;
 	}
 	return p_control -> getparent();
 }
 
-void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_source, MCObjectPtr p_target)
+void OXTInterfaceDoRelayer(OXTExecContext& ctxt, int p_relation, OXTObjectPtr p_source, OXTObjectPtr p_target)
 {
     // Fetch the card of the source.
-	MCCard *t_card;
-	t_card = MCInterfaceGetCardOf(p_source);
+	OXTCard *t_card;
+	t_card = OXTInterfaceGetCardOf(p_source);
     
     
 	// Ensure the source object is a control (group etc.). It has to be on
 	// something, as a target that is a control has: a template object is not, nor
 	// is a group that a function in the statement has ungrouped
 	if (p_source . object -> gettype() < CT_GROUP || p_source . object -> getparent() == nil ||
-		(p_source . object -> gettype() == CT_GROUP && static_cast<MCGroup *>(p_source . object) -> isungrouped()))
+		(p_source . object -> gettype() == CT_GROUP && static_cast<OXTGroup *>(p_source . object) -> isungrouped()))
 	{
 		ctxt . LegacyThrow(EE_RELAYER_SOURCENOTCONTROL);
 		return;
@@ -3227,15 +3227,15 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
     
 	// Make sure source and target objects are on the same card, and it is there.
 	if (p_source . object -> getstack() != p_target . object -> getstack() ||
-		t_card == nil || t_card != MCInterfaceGetCardOf(p_target))
+		t_card == nil || t_card != OXTInterfaceGetCardOf(p_target))
 	{
 		ctxt . LegacyThrow(EE_RELAYER_CARDNOTSAME);
 		return;
 	}
     
 	// Next resolve everything in terms of before.
-	MCObject *t_new_owner;
-	MCControl *t_new_target;
+	OXTObject *t_new_owner;
+	OXTControl *t_new_target;
 	if (p_relation == RR_FRONT || p_relation == RR_BACK)
 	{
 		// The new owner is just the target.
@@ -3243,8 +3243,8 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
         
 		if (t_new_owner -> gettype() == CT_CARD)
 		{
-			MCObjptr *t_ptrs;
-			t_ptrs = static_cast<MCCard *>(t_new_owner) -> getobjptrs();
+			OXTObjptr *t_ptrs;
+			t_ptrs = static_cast<OXTCard *>(t_new_owner) -> getobjptrs();
 			if (t_ptrs != nil && p_relation == RR_BACK)
 				t_new_target = t_ptrs -> getref();
 			else
@@ -3252,8 +3252,8 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 		}
 		else
 		{
-			MCControl *t_controls;
-			t_controls = static_cast<MCGroup *>(t_new_owner) -> getcontrols();
+			OXTControl *t_controls;
+			t_controls = static_cast<OXTGroup *>(t_new_owner) -> getcontrols();
 			if (t_controls != nil && p_relation == RR_BACK)
 				t_new_target = t_controls;
 			else
@@ -3263,28 +3263,28 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 	else
 	{
 		// The new owner is the owner of the target.
-		t_new_owner = MCInterfaceGetOwnerOnCard(p_target . object, t_card);
+		t_new_owner = OXTInterfaceGetOwnerOnCard(p_target . object, t_card);
         
 		if (t_new_owner -> gettype() == CT_CARD)
 		{
-			MCObjptr *t_target_objptr;
-			t_target_objptr = t_card -> getobjptrforcontrol(static_cast<MCControl *>(p_target . object));
+			OXTObjptr *t_target_objptr;
+			t_target_objptr = t_card -> getobjptrforcontrol(static_cast<OXTControl *>(p_target . object));
             
-			MCObjptr *t_ptrs;
-			t_ptrs = static_cast<MCCard *>(t_new_owner) -> getobjptrs();
+			OXTObjptr *t_ptrs;
+			t_ptrs = static_cast<OXTCard *>(t_new_owner) -> getobjptrs();
 			if (p_relation == RR_AFTER)
 				t_new_target = t_target_objptr -> next() != t_ptrs ? t_target_objptr -> next() -> getref() : nil;
 			else
-				t_new_target = static_cast<MCControl *>(p_target . object);
+				t_new_target = static_cast<OXTControl *>(p_target . object);
 		}
 		else
 		{
-			MCControl *t_controls;
-			t_controls = static_cast<MCGroup *>(t_new_owner) -> getcontrols();
+			OXTControl *t_controls;
+			t_controls = static_cast<OXTGroup *>(t_new_owner) -> getcontrols();
 			if (p_relation == RR_AFTER)
-				t_new_target = p_target . object -> next() != t_controls ? static_cast<MCControl *>(p_target . object -> next()) : nil;
+				t_new_target = p_target . object -> next() != t_controls ? static_cast<OXTControl *>(p_target . object -> next()) : nil;
 			else
-				t_new_target = static_cast<MCControl *>(p_target . object);
+				t_new_target = static_cast<OXTControl *>(p_target . object);
 		}
 	}
     
@@ -3301,24 +3301,24 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 	// Perform the relayering.
 	bool t_success;
 	t_success = true;
-	MCObject *t_owner;
-	t_owner = MCInterfaceGetOwnerOnCard(p_source . object, t_card);
+	OXTObject *t_owner;
+	t_owner = OXTInterfaceGetOwnerOnCard(p_source . object, t_card);
 	if (t_new_owner == t_owner)
 	{
-		t_new_owner -> relayercontrol(static_cast<MCControl *>(p_source . object), t_new_target);
+		t_new_owner -> relayercontrol(static_cast<OXTControl *>(p_source . object), t_new_target);
         
 		// MW-2013-04-29: [[ Bug 10861 ]] Make sure we trigger a property update as 'layer'
 		//   is changing.
 		p_source . object -> signallisteners(P_LAYER);
         
-		if (t_card -> getstack() == MCInputGetMouseStack() && MCU_point_in_rect(p_source . object->getrect(), MCInputGetMouseX(), MCInputGetMouseY()))
-			t_card -> mfocus(MCInputGetMouseX(), MCInputGetMouseY());
+		if (t_card -> getstack() == OXTInputGetMouseStack() && OXTU_point_in_rect(p_source . object->getrect(), OXTInputGetMouseX(), OXTInputGetMouseY()))
+			t_card -> mfocus(OXTInputGetMouseX(), OXTInputGetMouseY());
 	}
 	else
 	{
 		// As we call handlers that might invoke messages, we need to take
 		// object handles here.
-		MCObjectHandle t_source_handle, t_new_owner_handle, t_new_target_handle;
+		OXTObjectHandle t_source_handle, t_new_owner_handle, t_new_target_handle;
 		t_source_handle = p_source . object -> GetHandle();
 		t_new_owner_handle = t_new_owner -> GetHandle();
 		t_new_target_handle = t_new_target != nil ? t_new_target : nil;
@@ -3326,7 +3326,7 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 		// Make sure we remove focus from the control.
 		// Note: Unlike KFOCUSED, the MFOCUSED flag is only set on the focused
 		// control and its (control) ancestors *not* the card.
-		MCObjectHandle t_kfocused_handle = nil;
+		OXTObjectHandle t_kfocused_handle = nil;
 		bool t_was_mfocused, t_was_kfocused;
 		t_was_mfocused = t_source_handle -> getstate(CS_MFOCUSED) == True;
 		t_was_kfocused = t_card -> getstate(CS_KFOCUSED) == True;
@@ -3335,7 +3335,7 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 		if (t_was_kfocused)
 		{
 			// keep note of which object had key focus before the relayering
-			MCControl *t_kfocused = t_card->getkfocused();
+			OXTControl *t_kfocused = t_card->getkfocused();
 			if (t_kfocused != nil)
 				t_kfocused_handle = t_kfocused->GetHandle();
 			t_card -> kunfocus();
@@ -3347,11 +3347,11 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 			t_new_owner_handle.IsValid() &&
 		    (t_new_target == nil ||
 		     (t_new_target_handle.IsValid() &&
-		      MCInterfaceGetOwnerOnCard(t_new_target, t_card) == t_new_owner)))
+		      OXTInterfaceGetOwnerOnCard(t_new_target, t_card) == t_new_owner)))
 		{
-			t_owner = MCInterfaceGetOwnerOnCard(p_source . object, t_card);
-			t_owner -> relayercontrol_remove(static_cast<MCControl *>(p_source . object));
-			t_new_owner -> relayercontrol_insert(static_cast<MCControl *>(p_source . object), t_new_target);
+			t_owner = OXTInterfaceGetOwnerOnCard(p_source . object, t_card);
+			t_owner -> relayercontrol_remove(static_cast<OXTControl *>(p_source . object));
+			t_new_owner -> relayercontrol_insert(static_cast<OXTControl *>(p_source . object), t_new_target);
 
 			// (On a card that is not open, one of the two can be a group that the
 			// open card shows as well)
@@ -3372,9 +3372,9 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
 		}
         
 		if (t_was_kfocused && t_kfocused_handle.IsValid())
-			t_card->kfocusset(static_cast<MCControl*>(t_kfocused_handle.Get()));
+			t_card->kfocusset(static_cast<OXTControl*>(t_kfocused_handle.Get()));
 		if (t_was_mfocused)
-			t_card -> mfocus(MCInputGetMouseX(), MCInputGetMouseY());
+			t_card -> mfocus(OXTInputGetMouseX(), OXTInputGetMouseY());
 	}
     
 	if (t_success)
@@ -3383,10 +3383,10 @@ void MCInterfaceDoRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_sou
     ctxt . Throw();
 }
 
-void MCInterfaceExecRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_source, uinteger_t p_layer)
+void OXTInterfaceExecRelayer(OXTExecContext& ctxt, int p_relation, OXTObjectPtr p_source, uinteger_t p_layer)
 {
-    MCObjectPtr t_target;
-    MCCard *t_card = p_source . object -> getstack() -> getcard(p_source . part_id);
+    OXTObjectPtr t_target;
+    OXTCard *t_card = p_source . object -> getstack() -> getcard(p_source . part_id);
     if (t_card != nil)
         t_target . object = t_card -> getobjbylayer(p_layer);
     if (t_target . object == nil)
@@ -3396,29 +3396,29 @@ void MCInterfaceExecRelayer(MCExecContext& ctxt, int p_relation, MCObjectPtr p_s
     }
     t_target. part_id = p_source . part_id;
     
-    MCInterfaceDoRelayer(ctxt, p_relation, p_source, t_target);
+    OXTInterfaceDoRelayer(ctxt, p_relation, p_source, t_target);
 }
 
-void MCInterfaceExecRelayerRelativeToControl(MCExecContext& ctxt, int p_relation, MCObjectPtr p_source, MCObjectPtr p_target)
+void OXTInterfaceExecRelayerRelativeToControl(OXTExecContext& ctxt, int p_relation, OXTObjectPtr p_source, OXTObjectPtr p_target)
 {
-    MCInterfaceDoRelayer(ctxt, p_relation, p_source, p_target);
+    OXTInterfaceDoRelayer(ctxt, p_relation, p_source, p_target);
 }
 
-void MCInterfaceExecRelayerRelativeToOwner(MCExecContext& ctxt, int p_relation, MCObjectPtr p_source)
+void OXTInterfaceExecRelayerRelativeToOwner(OXTExecContext& ctxt, int p_relation, OXTObjectPtr p_source)
 {
-    MCObjectPtr t_target;
+    OXTObjectPtr t_target;
     t_target . object = p_source . object -> getparent();
     t_target . part_id = p_source . part_id;
     
-    MCInterfaceDoRelayer(ctxt, p_relation, p_source, t_target);
+    OXTInterfaceDoRelayer(ctxt, p_relation, p_source, t_target);
 }
 
-void MCInterfaceExecResolveImageById(MCExecContext& ctxt, MCObject *p_object, uinteger_t p_id)
+void OXTInterfaceExecResolveImageById(OXTExecContext& ctxt, OXTObject *p_object, uinteger_t p_id)
 {
-    MCImage *t_found_image;
+    OXTImage *t_found_image;
     t_found_image = p_object -> resolveimageid(p_id);
     
-    MCAutoStringRef t_long_id;
+    OXTAutoStringRef t_long_id;
     
     if (t_found_image != nil)
     {
@@ -3432,12 +3432,12 @@ void MCInterfaceExecResolveImageById(MCExecContext& ctxt, MCObject *p_object, ui
 }
 
 
-void MCInterfaceExecResolveImageByName(MCExecContext& ctxt, MCObject *p_object, MCStringRef p_name)
+void OXTInterfaceExecResolveImageByName(OXTExecContext& ctxt, OXTObject *p_object, OXTStringRef p_name)
 {
-    MCImage *t_found_image;
+    OXTImage *t_found_image;
     t_found_image = p_object -> resolveimagename(p_name);
     
-    MCAutoStringRef t_long_id;
+    OXTAutoStringRef t_long_id;
     
     if (t_found_image != nil)
     {
@@ -3449,13 +3449,13 @@ void MCInterfaceExecResolveImageByName(MCExecContext& ctxt, MCObject *p_object, 
         ctxt . SetItToEmpty();
 }
 
-void MCInterfaceGetPixelScale(MCExecContext& ctxt, double &r_scale)
+void OXTInterfaceGetPixelScale(OXTExecContext& ctxt, double &r_scale)
 {
     // IM-2013-12-04: [[ PixelScale ]] Global property pixelScale returns the current pixel scale
-    r_scale = MCResGetPixelScale();
+    r_scale = OXTResGetPixelScale();
 }
 
-void MCInterfaceSetPixelScale(MCExecContext& ctxt, double p_scale)
+void OXTInterfaceSetPixelScale(OXTExecContext& ctxt, double p_scale)
 {
 	// IM-2013-12-04: [[ PixelScale ]] Enable setting of pixelScale to override default system value
 	// IM-2013-12-06: [[ PixelScale ]] Remove handling of empty pixelScale - should always have a numeric value
@@ -3466,49 +3466,49 @@ void MCInterfaceSetPixelScale(MCExecContext& ctxt, double p_scale)
     }
     
     // IM-2014-01-30: [[ HiDPI ]] It is an error to set the pixelScale on platforms that do not support this
-    if (!MCResPlatformCanSetPixelScale())
+    if (!OXTResPlatformCanSetPixelScale())
     {
         ctxt . LegacyThrow(EE_PROPERTY_PIXELSCALENOTSUPPORTED);
         return;
     }
     
-    if (MCResGetUsePixelScaling())
-        MCResSetPixelScale(p_scale);
+    if (OXTResGetUsePixelScaling())
+        OXTResSetPixelScale(p_scale);
 }
 
-void MCInterfaceGetSystemPixelScale(MCExecContext& ctxt, double &r_scale)
+void OXTInterfaceGetSystemPixelScale(OXTExecContext& ctxt, double &r_scale)
 {
     // IM-2014-01-24: [[ HiDPI ]] systemPixelScale now returns the maximum scale on all displays
-    r_scale = MCscreen->getdisplays() . get_largest_scale();
+    r_scale = OXTscreen->getdisplays() . get_largest_scale();
 }
 
-void MCInterfaceSetUsePixelScaling(MCExecContext& ctxt, bool p_setting)
+void OXTInterfaceSetUsePixelScaling(OXTExecContext& ctxt, bool p_setting)
 {
     // IM-2014-01-30: [[ HiDPI ]] It is an error to set the usePixelScale on platforms that do not support this
-    if (!MCResPlatformCanChangePixelScaling())
+    if (!OXTResPlatformCanChangePixelScaling())
     {
         ctxt . LegacyThrow(EE_PROPERTY_USEPIXELSCALENOTSUPPORTED);
         return;
     }
     
-    MCResSetUsePixelScaling(p_setting);
+    OXTResSetUsePixelScaling(p_setting);
 }
 
-void MCInterfaceGetUsePixelScaling(MCExecContext& ctxt, bool& r_setting)
+void OXTInterfaceGetUsePixelScaling(OXTExecContext& ctxt, bool& r_setting)
 {
-    r_setting = MCResGetUsePixelScaling();
+    r_setting = OXTResGetUsePixelScaling();
 }
 
-void MCInterfaceGetScreenPixelScale(MCExecContext& ctxt, double& r_scale)
+void OXTInterfaceGetScreenPixelScale(OXTExecContext& ctxt, double& r_scale)
 {
     double *t_scale;
     uindex_t t_count;
-    MCResListScreenPixelScales(false, t_count, t_scale);
+    OXTResListScreenPixelScales(false, t_count, t_scale);
     r_scale = *t_scale;
-	MCMemoryDeleteArray(t_scale);
+	OXTMemoryDeleteArray(t_scale);
 }
 
-void MCInterfaceGetScreenPixelScales(MCExecContext& ctxt, uindex_t& r_count, double*& r_scale)
+void OXTInterfaceGetScreenPixelScales(OXTExecContext& ctxt, uindex_t& r_count, double*& r_scale)
 {
-    MCResListScreenPixelScales(true, r_count, r_scale);
+    OXTResListScreenPixelScales(true, r_count, r_scale);
 }

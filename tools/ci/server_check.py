@@ -153,7 +153,7 @@ PAGES = collections.OrderedDict([
     ('lib.lc', '<?lc\nfunction oxtLib pWho\n  return "from the library to" && pWho\nend oxtLib\n?>'),
     # Files that end where the start of a comment or of a tag may have been
     # met: nothing behind a file's last character is read for the rest of it
-    # (scriptpt.cpp, MCScriptPoint::next)
+    # (scriptpt.cpp, OXTScriptPoint::next)
     ('ends-text.lc', '<?lc put 1 ?>ab'),
     ('ends-comment.lc', 'a <!-'),
     ('ends-tag.lc', 'b <?'),

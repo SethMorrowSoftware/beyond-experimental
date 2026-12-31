@@ -48,20 +48,20 @@
 #include <jni.h>
 
 
-void MCSystemLockIdleTimer(void)
+void OXTSystemLockIdleTimer(void)
 {
-	MCAndroidEngineCall("doLockIdleTimer", "v", nil);
+	OXTAndroidEngineCall("doLockIdleTimer", "v", nil);
 }
 
-void MCSystemUnlockIdleTimer(void)
+void OXTSystemUnlockIdleTimer(void)
 {
-	MCAndroidEngineCall("doUnlockIdleTimer", "v", nil);
+	OXTAndroidEngineCall("doUnlockIdleTimer", "v", nil);
 }
 
-bool MCSystemIdleTimerLocked(void)
+bool OXTSystemIdleTimerLocked(void)
 {
     bool r_idle_timer_locked = false;
-	MCAndroidEngineCall("getLockIdleTimerLocked", "b", &r_idle_timer_locked);
+	OXTAndroidEngineCall("getLockIdleTimerLocked", "b", &r_idle_timer_locked);
         
 	return r_idle_timer_locked;
 }

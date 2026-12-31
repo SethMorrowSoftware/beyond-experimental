@@ -74,7 +74,7 @@ public:
 	{
 	}
 
-	simple_string(const MCString& p_string)
+	simple_string(const OXTString& p_string)
 		: f_data(p_string . getstring()), f_length(p_string . getlength())
 	{
 	}
@@ -96,7 +96,7 @@ public:
 		return *this;
 	}
 
-	simple_string& operator = (const MCString& p_other)
+	simple_string& operator = (const OXTString& p_other)
 	{
 		assign(p_other . getstring(), p_other . getlength());
 		return *this;
@@ -117,9 +117,9 @@ public:
 		return f_data;
 	}
 
-	operator MCString(void) const
+	operator OXTString(void) const
 	{
-		return MCString(f_data, uint4(f_length));
+		return OXTString(f_data, uint4(f_length));
 	}
 
 private:

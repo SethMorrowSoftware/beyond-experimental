@@ -47,7 +47,7 @@ bool CoderStart(const char *p_filename, CoderRef& r_coder)
 	CoderRef self;
 	self = nil;
 	if (t_success)
-		t_success = MCMemoryNew(self);
+		t_success = OXTMemoryNew(self);
 		
 	if (t_success)
 	{
@@ -62,7 +62,7 @@ bool CoderStart(const char *p_filename, CoderRef& r_coder)
 		r_coder = self;
 	}
 	else
-		MCMemoryDelete(self);
+		OXTMemoryDelete(self);
 		
 	return t_success;
 }
@@ -70,7 +70,7 @@ bool CoderStart(const char *p_filename, CoderRef& r_coder)
 bool CoderFinish(CoderRef self)
 {
 	fclose(self -> stream);
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 	return true;
 }
 

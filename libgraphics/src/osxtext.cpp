@@ -19,7 +19,7 @@
 
 #import <ApplicationServices/ApplicationServices.h>
 
-#define kMCGMeasureTextFudge 3
+#define kOXTGMeasureTextFudge 3
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -28,7 +28,7 @@ static ATSUTextLayout s_layout = NULL;
 static CGColorSpaceRef s_colour_space = NULL;
 static CGColorRef s_colour = NULL;
 
-static bool osx_prepare_text(const void *p_text, uindex_t p_length, const MCGFont &p_font, bool p_skip_bidi)
+static bool osx_prepare_text(const void *p_text, uindex_t p_length, const OXTGFont &p_font, bool p_skip_bidi)
 {
     OSStatus t_err;
 	t_err = noErr;
@@ -120,7 +120,7 @@ static bool osx_prepare_text(const void *p_text, uindex_t p_length, const MCGFon
 	return t_err == noErr;
 }
 
-static bool osx_measure_text_substring_width(uindex_t p_length, MCGFloat &r_width, bool p_skip_bidi)
+static bool osx_measure_text_substring_width(uindex_t p_length, OXTGFloat &r_width, bool p_skip_bidi)
 {
 	if (s_layout == NULL || s_style == NULL)
 		return false;
@@ -128,7 +128,7 @@ static bool osx_measure_text_substring_width(uindex_t p_length, MCGFloat &r_widt
     OSStatus t_err;
 	t_err = noErr;
     
-	MCGFloat t_width;	
+	OXTGFloat t_width;	
 	if (t_err == noErr)
 	{
 		uindex_t t_offset = 0;
@@ -150,7 +150,7 @@ static bool osx_measure_text_substring_width(uindex_t p_length, MCGFloat &r_widt
 
 // MM-2013-10-23: [[ RefactorGraphics ]] Move over to using (a fudged) ATSUMeasureTextImage when calculating the bounds.
 //   Using the ATSUGetUnjustifiedBounds for the width and the fonts ascent/descent for the height was causing clipping issues for certain fonts.
-static bool osx_measure_text_substring_bounds(uindex_t p_length, MCGIntRectangle &r_bounds, bool p_skip_bidi)
+static bool osx_measure_text_substring_bounds(uindex_t p_length, OXTGIntRectangle &r_bounds, bool p_skip_bidi)
 {
 	if (s_layout == NULL || s_style == NULL)
 		return false;
@@ -169,16 +169,16 @@ static bool osx_measure_text_substring_bounds(uindex_t p_length, MCGIntRectangle
 	
     if (t_err == noErr)
 	{
-		r_bounds . x = t_bounds . left - kMCGMeasureTextFudge;
-		r_bounds . y = t_bounds . top - kMCGMeasureTextFudge;
-		r_bounds . width = t_bounds . right - t_bounds . left + 2 * kMCGMeasureTextFudge;
-		r_bounds . height = t_bounds . bottom - t_bounds . top + 2 * kMCGMeasureTextFudge;
+		r_bounds . x = t_bounds . left - kOXTGMeasureTextFudge;
+		r_bounds . y = t_bounds . top - kOXTGMeasureTextFudge;
+		r_bounds . width = t_bounds . right - t_bounds . left + 2 * kOXTGMeasureTextFudge;
+		r_bounds . height = t_bounds . bottom - t_bounds . top + 2 * kOXTGMeasureTextFudge;
 	}
     
     return t_err == noErr;
 }
 
-static bool osx_draw_text_substring_to_cgcontext_at_location(uindex_t p_length, CGContextRef p_cgcontext, MCGPoint p_location, bool p_rtl, bool p_skip_bidi)
+static bool osx_draw_text_substring_to_cgcontext_at_location(uindex_t p_length, CGContextRef p_cgcontext, OXTGPoint p_location, bool p_rtl, bool p_skip_bidi)
 {
 	if (s_layout == NULL || s_style == NULL)
 		return false;
@@ -221,7 +221,7 @@ static bool osx_draw_text_substring_to_cgcontext_at_location(uindex_t p_length, 
 ////////////////////////////////////////////////////////////////////////////////
 
 #ifdef NOT_USED
-static bool osx_draw_text_to_cgcontext_at_location(const void *p_text, uindex_t p_length, MCGPoint p_location, const MCGFont &p_font, CGContextRef p_cgcontext, MCGIntRectangle &r_bounds)
+static bool osx_draw_text_to_cgcontext_at_location(const void *p_text, uindex_t p_length, OXTGPoint p_location, const OXTGFont &p_font, CGContextRef p_cgcontext, OXTGIntRectangle &r_bounds)
 {	
 	OSStatus t_err;
 	t_err = noErr;	
@@ -293,7 +293,7 @@ static bool osx_draw_text_to_cgcontext_at_location(const void *p_text, uindex_t 
 		t_err = ATSUSetLayoutControls(t_layout, sizeof(t_layout_tags) / sizeof(ATSUAttributeTag), t_layout_tags, t_layout_sizes, t_layout_attrs);
 	}	
 	
-	MCGIntRectangle t_bounds;
+	OXTGIntRectangle t_bounds;
 	if (p_cgcontext == NULL)
 	{
 		ATSUTextMeasurement t_before, t_after, t_ascent, t_descent;
@@ -330,11 +330,11 @@ static bool osx_draw_text_to_cgcontext_at_location(const void *p_text, uindex_t 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGPlatformInitialize(void)
+void OXTGPlatformInitialize(void)
 {
 }
 
-void MCGPlatformFinalize(void)
+void OXTGPlatformFinalize(void)
 {
     if (s_colour != NULL)
         CGColorRelease(s_colour);
@@ -344,9 +344,9 @@ void MCGPlatformFinalize(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, MCGPoint p_location, const MCGFont &p_font, bool p_rtl)
+void OXTGContextDrawPlatformText(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, OXTGPoint p_location, const OXTGFont &p_font, bool p_rtl)
 {
-    if (!MCGContextIsValid(self))
+    if (!OXTGContextIsValid(self))
 		return;	
 	
 	bool t_success;
@@ -360,31 +360,31 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
     if (t_success)
         t_success = osx_prepare_text(p_text, p_length, p_font, t_skip_bidi);
     
-	MCGIntRectangle t_text_bounds;
+	OXTGIntRectangle t_text_bounds;
 	if (t_success)
 		t_success = osx_measure_text_substring_bounds(p_length, t_text_bounds, t_skip_bidi);
 	
-	MCGIntRectangle t_clipped_bounds;
-	MCGAffineTransform t_transform;
-	MCGPoint t_device_location;
+	OXTGIntRectangle t_clipped_bounds;
+	OXTGAffineTransform t_transform;
+	OXTGPoint t_device_location;
 	if (t_success)
 	{
-		t_transform = MCGContextGetDeviceTransform(self);
-		t_device_location = MCGPointApplyAffineTransform(p_location, t_transform);		
+		t_transform = OXTGContextGetDeviceTransform(self);
+		t_device_location = OXTGPointApplyAffineTransform(p_location, t_transform);		
 		t_transform . tx = modff(t_device_location . x, &t_device_location . x);
 		t_transform . ty = modff(t_device_location . y, &t_device_location . y);
 		
-		MCGRectangle t_device_clip;
-		t_device_clip = MCGContextGetDeviceClipBounds(self);
+		OXTGRectangle t_device_clip;
+		t_device_clip = OXTGContextGetDeviceClipBounds(self);
 		t_device_clip . origin . x -= t_device_location . x;
 		t_device_clip . origin . y -= t_device_location . y;
 		
-		MCGRectangle t_float_text_bounds, t_float_clipped_bounds;
-		t_float_text_bounds = MCGRectangleApplyAffineTransform(MCGRectangleMake(t_text_bounds . x, t_text_bounds . y, t_text_bounds . width, t_text_bounds . height), t_transform);		
-		t_float_clipped_bounds = MCGRectangleIntersection(t_float_text_bounds, t_device_clip);
+		OXTGRectangle t_float_text_bounds, t_float_clipped_bounds;
+		t_float_text_bounds = OXTGRectangleApplyAffineTransform(OXTGRectangleMake(t_text_bounds . x, t_text_bounds . y, t_text_bounds . width, t_text_bounds . height), t_transform);		
+		t_float_clipped_bounds = OXTGRectangleIntersection(t_float_text_bounds, t_device_clip);
 		
-		t_text_bounds = MCGRectangleIntegerBounds(t_float_text_bounds);
-		t_clipped_bounds = MCGRectangleIntegerBounds(t_float_clipped_bounds);
+		t_text_bounds = OXTGRectangleIntegerBounds(t_float_text_bounds);
+		t_clipped_bounds = OXTGRectangleIntegerBounds(t_float_clipped_bounds);
 		
 		if (t_clipped_bounds . width == 0 || t_clipped_bounds . height == 0)
 			return;
@@ -393,7 +393,7 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 	void *t_data;
 	t_data = NULL;
 	if (t_success)
-		t_success = MCMemoryNew(t_clipped_bounds . width * t_clipped_bounds . height * 1, t_data);
+		t_success = OXTMemoryNew(t_clipped_bounds . width * t_clipped_bounds . height * 1, t_data);
 
 	CGContextRef t_cgcontext;
 	t_cgcontext = NULL;
@@ -408,7 +408,7 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
         CGContextTranslateCTM(t_cgcontext, -t_clipped_bounds . x, t_clipped_bounds . height + t_clipped_bounds . y);
 		CGContextConcatCTM(t_cgcontext, CGAffineTransformMake(t_transform . a, t_transform . b, t_transform . c, t_transform . d, t_transform . tx, t_transform . ty));
 		CGContextSetFillColorWithColor(t_cgcontext, s_colour);
-		t_success = osx_draw_text_substring_to_cgcontext_at_location(p_length, t_cgcontext, MCGPointMake(0.0, 0.0), p_rtl, t_skip_bidi);
+		t_success = osx_draw_text_substring_to_cgcontext_at_location(p_length, t_cgcontext, OXTGPointMake(0.0, 0.0), p_rtl, t_skip_bidi);
 	}
 	
 	if (t_success)
@@ -418,10 +418,10 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 		SkPaint t_paint;
 		t_paint . setStyle(SkPaint::kFill_Style);	
 		t_paint . setAntiAlias(self -> state -> should_antialias);
-		t_paint . setColor(MCGColorToSkColor(self -> state -> fill_color));
+		t_paint . setColor(OXTGColorToSkColor(self -> state -> fill_color));
 		
 		SkXfermode *t_blend_mode;
-		t_blend_mode = MCGBlendModeToSkXfermode(self -> state -> blend_mode);
+		t_blend_mode = OXTGBlendModeToSkXfermode(self -> state -> blend_mode);
 		t_paint . setXfermode(t_blend_mode);
 		if (t_blend_mode != NULL)
 			t_blend_mode -> unref();		
@@ -434,12 +434,12 @@ void MCGContextDrawPlatformText(MCGContextRef self, const unichar_t *p_text, uin
 											  t_clipped_bounds . y + t_device_location . y, &t_paint);		
 	}
 	
-	MCMemoryDelete(t_data);	
+	OXTMemoryDelete(t_data);	
 	CGContextRelease(t_cgcontext);	
 	self -> is_valid = t_success;
 }
 
-MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_text, uindex_t p_length, const MCGFont &p_font, const MCGAffineTransform &p_transform)
+OXTGFloat __OXTGContextMeasurePlatformText(OXTGContextRef self, const unichar_t *p_text, uindex_t p_length, const OXTGFont &p_font, const OXTGAffineTransform &p_transform)
 {	
 	bool t_success;
 	t_success = true;
@@ -451,12 +451,12 @@ MCGFloat __MCGContextMeasurePlatformText(MCGContextRef self, const unichar_t *p_
     if (t_success)
         t_success = osx_prepare_text(p_text, p_length, p_font, t_skip_bidi);
 	
-    MCGFloat t_width;
+    OXTGFloat t_width;
     t_width = 0;
     if (t_success)
         t_success = osx_measure_text_substring_width(p_length, t_width, t_skip_bidi);
 	
-    return (MCGFloat) t_width;
+    return (OXTGFloat) t_width;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -81,36 +81,36 @@ static void s_ensure_dwmapi(void)
 // when Windows said the appearance had changed (WM_SETTINGCHANGE
 // "ImmersiveColorSet"), but that notice was never acted on (its name was
 // read as a wide string in a window that gets an ANSI one:
-// MCWin32SystemSettingChanged). So once the appearance changed while the engine ran, the
+// OXTWin32SystemSettingChanged). So once the appearance changed while the engine ran, the
 // two disagreed until it was started again: a push button and an option
 // menu, which the dark appearance fills with the kept background
-// (MCNativeTheme::drawwidget), stayed light grey under the dark
+// (OXTNativeTheme::drawwidget), stayed light grey under the dark
 // appearance's white words, a white button with white text (richmond62,
 // Windows 10, openxtalk.org p=26224; measured in 0.2.7 by
 // tools/ci/dark_switch_check.py), in windows whose title bars stayed
 // light. Now the notice is read as it comes, and the colours remember the
 // appearance they were set for besides: whoever reads the appearance tells
-// them what it found (MCWin32FollowSystemAppearance), and when it is the
+// them what it found (OXTWin32FollowSystemAppearance), and when it is the
 // other one they are set again at once, and the windows are brought up to
 // date from the message loop (CWM_APPEARANCE_CHANGED), which also sends
 // systemAppearanceChanged. Whichever of the two comes first does the work,
-// once for each change (MCWin32SystemAppearanceIsStale).
+// once for each change (OXTWin32SystemAppearanceIsStale).
 static bool s_system_colors_set = false;
 static bool s_system_colors_dark = false;
-// (true while MCWin32UpdateSystemColors itself asks for the appearance)
+// (true while OXTWin32UpdateSystemColors itself asks for the appearance)
 static bool s_system_colors_updating = false;
 // (true from the moment CWM_APPEARANCE_CHANGED is posted until the colours
 // are next updated)
 static bool s_system_appearance_pending = false;
-// (true while a page is printed: MCScreenDC::forcelightappearance)
+// (true while a page is printed: OXTScreenDC::forcelightappearance)
 static bool s_light_appearance_forced = false;
 
 // OXT-Beyond: the kept colours that things are drawn in: the background, and
 // the grey of frames and of what is disabled. They are the light ones while a
 // page is printed, whichever appearance the colours were set for
-static void MCWin32SetDrawingColors(bool p_is_dark)
+static void OXTWin32SetDrawingColors(bool p_is_dark)
 {
-	MCScreenDC *t_screen = (MCScreenDC *)MCscreen;
+	OXTScreenDC *t_screen = (OXTScreenDC *)OXTscreen;
 	
 	if (p_is_dark && !s_light_appearance_forced)
 	{
@@ -131,47 +131,47 @@ static void MCWin32SetDrawingColors(bool p_is_dark)
 	t_screen->zero_pixel = t_screen->background_pixel;
 }
 
-static void MCWin32SetSystemColors(bool p_is_dark)
+static void OXTWin32SetSystemColors(bool p_is_dark)
 {
-	MCScreenDC *t_screen = (MCScreenDC *)MCscreen;
+	OXTScreenDC *t_screen = (OXTScreenDC *)OXTscreen;
 	
-	MCWin32SetDrawingColors(p_is_dark);
+	OXTWin32SetDrawingColors(p_is_dark);
 	
 	// And those that are a script's to change (the brushColor, the penColor
 	// and the selectionHandleColor), which a page leaves as they are: the
 	// background again, and a foreground that is white in dark mode, black
 	// in light mode
-	MCColor t_background;
+	OXTColor t_background;
 	t_background.red = t_background.green = t_background.blue = p_is_dark ? 0x2020 : 0xF0F0;
-	const MCColor& t_foreground = p_is_dark ? t_screen->white_pixel : t_screen->black_pixel;
-	MCInterfaceChangePaintColors(t_foreground, t_background);
+	const OXTColor& t_foreground = p_is_dark ? t_screen->white_pixel : t_screen->black_pixel;
+	OXTInterfaceChangePaintColors(t_foreground, t_background);
 	
-	MCSystemColorSettings t_colors;
-	t_colors = MCInterfaceSystemColorSettings();
+	OXTSystemColorSettings t_colors;
+	t_colors = OXTInterfaceSystemColorSettings();
 	t_colors . selection_handle_color = t_foreground;
-	MCInterfaceChangeSystemColors(t_colors);
+	OXTInterfaceChangeSystemColors(t_colors);
 	s_system_colors_set = true;
 	s_system_colors_dark = p_is_dark;
 }
 
-void MCWin32UpdateSystemColors(void)
+void OXTWin32UpdateSystemColors(void)
 {
 	// Use the same function that 'the systemAppearance' uses
-	MCSystemAppearance t_appearance;
+	OXTSystemAppearance t_appearance;
 	s_system_colors_updating = true;
-	MCscreen->getsystemappearance(t_appearance);
+	OXTscreen->getsystemappearance(t_appearance);
 	s_system_colors_updating = false;
 	
-	MCWin32SetSystemColors(t_appearance == kMCSystemAppearanceDark);
+	OXTWin32SetSystemColors(t_appearance == kOXTSystemAppearanceDark);
 	s_system_appearance_pending = false;
 }
 
 // OXT-Beyond: a page that is printed is drawn in the light appearance
-// (MCPrinter::DoPrint). Whoever asks for the appearance is told it is light
+// (OXTPrinter::DoPrint). Whoever asks for the appearance is told it is light
 // (getsystemappearance), and the kept colours are the light ones; what was
 // kept for the screen comes back with them. Nothing here is a change of
 // Windows' appearance: no window is drawn again and no message is sent
-bool MCScreenDC::forcelightappearance(bool p_force)
+bool OXTScreenDC::forcelightappearance(bool p_force)
 {
 	bool t_was_forced;
 	t_was_forced = s_light_appearance_forced;
@@ -179,7 +179,7 @@ bool MCScreenDC::forcelightappearance(bool p_force)
 	{
 		s_light_appearance_forced = p_force;
 		if (s_system_colors_set)
-			MCWin32SetDrawingColors(s_system_colors_dark);
+			OXTWin32SetDrawingColors(s_system_colors_dark);
 	}
 	return t_was_forced;
 }
@@ -187,29 +187,29 @@ bool MCScreenDC::forcelightappearance(bool p_force)
 // OXT-Beyond: whether getsystemappearance is to say light whatever Windows
 // has. Not to the two functions here that keep the colours in step with
 // Windows, which are to have what it has
-static bool MCWin32LightAppearanceIsForced(void)
+static bool OXTWin32LightAppearanceIsForced(void)
 {
 	return s_light_appearance_forced && !s_system_colors_updating;
 }
 
 // OXT-Beyond: called with the appearance Windows has now, by whoever has
-// just read it (MCScreenDC::getsystemappearance, 'the systemAppearance').
+// just read it (OXTScreenDC::getsystemappearance, 'the systemAppearance').
 // Does nothing until the colours have been set once, or while they are for
 // that appearance, which is every time but the first after a change that
 // the engine has not been told of.
-static void MCWin32FollowSystemAppearance(bool p_is_dark)
+static void OXTWin32FollowSystemAppearance(bool p_is_dark)
 {
 	if (s_system_colors_updating || !s_system_colors_set || s_system_colors_dark == p_is_dark)
 		return;
 	
 	// What is being drawn now takes the right colours
-	MCWin32SetSystemColors(p_is_dark);
+	OXTWin32SetSystemColors(p_is_dark);
 	
 	// The title bars, what the windows already show and the message to the
 	// scripts wait for the message loop: this may be the middle of a redraw
 	if (s_system_appearance_pending)
 		return;
-	HWND t_window = ((MCScreenDC *)MCscreen)->getinvisiblewindow();
+	HWND t_window = ((OXTScreenDC *)OXTscreen)->getinvisiblewindow();
 	if (t_window != NULL && PostMessageW(t_window, CWM_APPEARANCE_CHANGED, 0, 0))
 		s_system_appearance_pending = true;
 }
@@ -220,19 +220,19 @@ static void MCWin32FollowSystemAppearance(bool p_is_dark)
 // than once for one change, and the windows and the scripts are to hear of
 // each change once. (When the engine found the change first, the colours
 // are already set and CWM_APPEARANCE_CHANGED is on its way to do the rest.)
-static bool MCWin32SystemAppearanceIsStale(void)
+static bool OXTWin32SystemAppearanceIsStale(void)
 {
-	MCSystemAppearance t_appearance;
+	OXTSystemAppearance t_appearance;
 	s_system_colors_updating = true;
-	MCscreen->getsystemappearance(t_appearance);
+	OXTscreen->getsystemappearance(t_appearance);
 	s_system_colors_updating = false;
 	
-	return !s_system_colors_set || s_system_colors_dark != (t_appearance == kMCSystemAppearanceDark);
+	return !s_system_colors_set || s_system_colors_dark != (t_appearance == kOXTSystemAppearanceDark);
 }
 
 //-- tperry 4th November 2025
 // Set dark mode attribute on window title bar
-void MCWin32SetWindowDarkMode(HWND hwnd, bool dark_mode)
+void OXTWin32SetWindowDarkMode(HWND hwnd, bool dark_mode)
 {
 	s_ensure_dwmapi();
 	if (s_dwm_set_window_attribute == NULL)
@@ -251,12 +251,12 @@ void MCWin32SetWindowDarkMode(HWND hwnd, bool dark_mode)
 
 //-- tperry 11th October 2025
 // Windows implementation of getsystemappearance - detect dark mode from registry
-void MCScreenDC::getsystemappearance(MCSystemAppearance &r_appearance)
+void OXTScreenDC::getsystemappearance(OXTSystemAppearance &r_appearance)
 {
 	// OXT-Beyond: light while a page is printed (forcelightappearance)
-	if (MCWin32LightAppearanceIsForced())
+	if (OXTWin32LightAppearanceIsForced())
 	{
-		r_appearance = kMCSystemAppearanceLight;
+		r_appearance = kOXTSystemAppearanceLight;
 		return;
 	}
 
@@ -284,10 +284,10 @@ void MCScreenDC::getsystemappearance(MCSystemAppearance &r_appearance)
 	
 	// OXT-Beyond: the colours the engine keeps for the appearance follow
 	// what is read here, so that they cannot be for the other one while
-	// something is drawn (MCWin32FollowSystemAppearance)
-	MCWin32FollowSystemAppearance(t_is_dark);
+	// something is drawn (OXTWin32FollowSystemAppearance)
+	OXTWin32FollowSystemAppearance(t_is_dark);
 	
-	r_appearance = t_is_dark ? kMCSystemAppearanceDark : kMCSystemAppearanceLight;
+	r_appearance = t_is_dark ? kOXTSystemAppearanceDark : kOXTSystemAppearanceLight;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -296,30 +296,30 @@ void MCScreenDC::getsystemappearance(MCSystemAppearance &r_appearance)
 // has changed: the colours it keeps for the appearance are set again,
 // every stack's title bar follows and the stack is drawn again, and the
 // scripts are told (systemAppearanceChanged). It was the body of the
-// WM_SETTINGCHANGE "ImmersiveColorSet" case of MCWindowProc
+// WM_SETTINGCHANGE "ImmersiveColorSet" case of OXTWindowProc
 // (w32dcw32.cpp). It is done when Windows' notice finds the appearance
-// changed (MCWin32SystemSettingChanged), and when the engine itself found
+// changed (OXTWin32SystemSettingChanged), and when the engine itself found
 // it changed and no notice has brought it up to date since
-// (MCWin32SystemAppearanceWasFound).
-static void MCWin32SystemAppearanceChanged(void)
+// (OXTWin32SystemAppearanceWasFound).
+static void OXTWin32SystemAppearanceChanged(void)
 {
 	// Dark mode changed - update system colors for unset objects
-	MCWin32UpdateSystemColors();
+	OXTWin32UpdateSystemColors();
 	
 	// Update all stack window title bars
-	MCSystemAppearance t_appearance;
-	MCscreen->getsystemappearance(t_appearance);
-	bool t_dark_mode = (t_appearance == kMCSystemAppearanceDark);
+	OXTSystemAppearance t_appearance;
+	OXTscreen->getsystemappearance(t_appearance);
+	bool t_dark_mode = (t_appearance == kOXTSystemAppearanceDark);
 	
-	for (uindex_t i = 0; i < MCOpenStacksGetCount(); i++)
+	for (uindex_t i = 0; i < OXTOpenStacksGetCount(); i++)
 	{
-		MCStack *t_stack = MCOpenStacksGet(i);
+		OXTStack *t_stack = OXTOpenStacksGet(i);
 		if (t_stack->getwindow() != NULL)
 		{
 			HWND t_hwnd = (HWND)t_stack->getwindow()->handle.window;
 			if (t_hwnd != NULL)
 			{
-				MCWin32SetWindowDarkMode(t_hwnd, t_dark_mode);
+				OXTWin32SetWindowDarkMode(t_hwnd, t_dark_mode);
 				// Force title bar redraw
 				SetWindowPos(t_hwnd, NULL, 0, 0, 0, 0,
 					SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
@@ -333,7 +333,7 @@ static void MCWin32SystemAppearanceChanged(void)
 	
 	// Notify the engine that system appearance has changed
 	// This will trigger systemAppearanceChanged message
-	MCPlatformCallbackSendSystemAppearanceChanged();
+	OXTPlatformCallbackSendSystemAppearanceChanged();
 }
 
 //-- tperry 11th October 2025
@@ -341,14 +341,14 @@ static void MCWin32SystemAppearanceChanged(void)
 //
 // OXT-Beyond: the setting's name comes as the window takes its strings, and
 // the engine's own window, the only one that is told here, is an ANSI one
-// (MCdummy: CreateWindowA of a class made with RegisterClassA). Up to 0.2.7
+// (OXTdummy: CreateWindowA of a class made with RegisterClassA). Up to 0.2.7
 // the name was always read as a wide string, which an ANSI
 // "ImmersiveColorSet" never equals, so the notice was never acted on: no
 // colours, no title bars and no systemAppearanceChanged when Windows was
 // switched while the engine ran. The notice is also sent for more than the
 // appearance and may come more than once, so the work is done when the
 // appearance is no longer the one the colours were set for.
-void MCWin32SystemSettingChanged(HWND p_window, const void *p_setting)
+void OXTWin32SystemSettingChanged(HWND p_window, const void *p_setting)
 {
 	if (p_setting == NULL)
 		return;
@@ -357,13 +357,13 @@ void MCWin32SystemSettingChanged(HWND p_window, const void *p_setting)
 		t_color_set = wcscmp((LPCWSTR)p_setting, L"ImmersiveColorSet") == 0;
 	else
 		t_color_set = strcmp((LPCSTR)p_setting, "ImmersiveColorSet") == 0;
-	if (t_color_set && MCWin32SystemAppearanceIsStale())
-		MCWin32SystemAppearanceChanged();
+	if (t_color_set && OXTWin32SystemAppearanceIsStale())
+		OXTWin32SystemAppearanceChanged();
 }
 
-void MCWin32SystemAppearanceWasFound(void)
+void OXTWin32SystemAppearanceWasFound(void)
 {
 	// (the colours may have been updated since it was posted)
 	if (s_system_appearance_pending)
-		MCWin32SystemAppearanceChanged();
+		OXTWin32SystemAppearanceChanged();
 }

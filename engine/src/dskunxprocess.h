@@ -40,11 +40,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 //
 // The arguments are parts of x_line, which is changed. r_arguments has nullptr
 // after the last one, and is for delete[].
-bool MCUnixSplitCommandLine(char *x_line, char **&r_arguments, uint32_t &r_count);
+bool OXTUnixSplitCommandLine(char *x_line, char **&r_arguments, uint32_t &r_count);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCUnixProgram
+struct OXTUnixProgram
 {
 	const char *path = nullptr;
 	// Whether a path without a "/" is looked for in PATH
@@ -54,25 +54,25 @@ struct MCUnixProgram
 	// The same, or nullptr for the environment of this process
 	char **environment = nullptr;
 	// What the program reads, and what it writes to, its errors too: above 2,
-	// as the ends of a MCUnixPipe are. With -1 it has none.
+	// as the ends of a OXTUnixPipe are. With -1 it has none.
 	int input = -1;
 	int output = -1;
 };
 
 // Starts a program. Gives its process ID, or -1 with errno set. When there is no
 // such program there is a process all the same, which ends with the code 255.
-pid_t MCUnixStartProgram(const MCUnixProgram& p_program);
+pid_t OXTUnixStartProgram(const OXTUnixProgram& p_program);
 
 // The same, with x_input made for what the program reads and x_output for what
 // it writes. Either can be nullptr. The program's ends are closed here after it
 // was started.
 //
 // False with errno set when there can be no pipe; then nothing was started.
-bool MCUnixStartProgramWithPipes(const MCUnixProgram& p_program, MCUnixPipe *x_input, MCUnixPipe *x_output, pid_t& r_pid);
+bool OXTUnixStartProgramWithPipes(const OXTUnixProgram& p_program, OXTUnixPipe *x_input, OXTUnixPipe *x_output, pid_t& r_pid);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCUnixOutput: public MCProcessOutput
+class OXTUnixOutput: public OXTProcessOutput
 {
 public:
 	enum Result
@@ -86,7 +86,7 @@ public:
 		kTooMuch,
 	};
 
-	// Reads some of what is there. p_fd must not wait (MCUnixSetNonBlocking).
+	// Reads some of what is there. p_fd must not wait (OXTUnixSetNonBlocking).
 	Result Read(int p_fd);
 };
 
@@ -97,7 +97,7 @@ public:
 // It is no failure when the program reads no more: then the rest is not
 // written. False when there is no memory left. Neither p_input nor p_output
 // waits after this.
-bool MCUnixWriteAll(int p_input, const char *p_bytes, size_t p_count, int p_output, MCUnixOutput& x_output);
+bool OXTUnixWriteAll(int p_input, const char *p_bytes, size_t p_count, int p_output, OXTUnixOutput& x_output);
 
 ////////////////////////////////////////////////////////////////////////////////
 

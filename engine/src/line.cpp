@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "field.h"
 #include "paragraf.h"
-#include "MCBlock.h"
+#include "OXTBlock.h"
 #include "segment.h"
 #include "line.h"
 #include "context.h"
@@ -35,7 +35,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "foundation-bidi.h"
 
-MCLine::MCLine(MCParagraph *paragraph)
+OXTLine::OXTLine(OXTParagraph *paragraph)
 {
 	parent = paragraph;
 	firstblock = lastblock = NULL;
@@ -46,32 +46,32 @@ MCLine::MCLine(MCParagraph *paragraph)
     m_offset = 0;
 }
 
-MCLine::~MCLine()
+OXTLine::~OXTLine()
 {
 }
 
 // SN-2015-01-21: [[ Bug 14229 ]] We want to get the length of the line we replace
-void MCLine::takewidth(MCLine *lptr)
+void OXTLine::takewidth(OXTLine *lptr)
 {
     if (width != lptr -> width)
-        dirtywidth = MCU_max(width, lptr->width);
+        dirtywidth = OXTU_max(width, lptr->width);
 }
 
-/*void MCLine::takebreaks(MCLine *lptr)
+/*void OXTLine::takebreaks(OXTLine *lptr)
 {
 	if (firstblock != lptr->firstblock)
 	{
-		dirtywidth = MCU_max(width, lptr->width);
+		dirtywidth = OXTU_max(width, lptr->width);
 		firstblock = lptr->firstblock;
 	}
 	if (lastblock != lptr->lastblock)
 	{
-		dirtywidth = MCU_max(width, lptr->width);
+		dirtywidth = OXTU_max(width, lptr->width);
 		lastblock = lptr->lastblock;
 	}
 	if (width != lptr->width)
 	{
-		dirtywidth = MCU_max(width, lptr->width);
+		dirtywidth = OXTU_max(width, lptr->width);
 		width = lptr->width;
 	}
 	ascent = lptr->ascent;
@@ -85,15 +85,15 @@ void MCLine::takewidth(MCLine *lptr)
 	lptr->width = 0;
 }*/
 
-/*MCBlock *MCLine::fitblocks(MCBlock* p_first, MCBlock* p_sentinal, uint2 p_max_width)
+/*OXTBlock *OXTLine::fitblocks(OXTBlock* p_first, OXTBlock* p_sentinal, uint2 p_max_width)
 {
-	MCBlock *t_block;
+	OXTBlock *t_block;
 	t_block = p_first;
 	
 	coord_t t_frontier_width;
 	t_frontier_width = 0;
 
-	MCBlock *t_break_block;
+	OXTBlock *t_break_block;
 	t_break_block = NULL;
 
 	findex_t t_break_index;
@@ -209,7 +209,7 @@ void MCLine::takewidth(MCLine *lptr)
 			break;
 
         // Get the next non empty block.
-        MCBlock *t_next_block;
+        OXTBlock *t_next_block;
         t_next_block = t_break_block -> next();
         while(t_next_block -> GetLength() == 0 && t_next_block != p_sentinal)
             t_next_block = t_next_block -> next();
@@ -270,10 +270,10 @@ void MCLine::takewidth(MCLine *lptr)
 	return lastblock -> next();
 }*/
 
-void MCLine::appendall(MCBlock *bptr, bool p_flow)
+void OXTLine::appendall(OXTBlock *bptr, bool p_flow)
 {
 	firstblock = bptr;
-	lastblock = (MCBlock *)bptr->prev();
+	lastblock = (OXTBlock *)bptr->prev();
 	coord_t oldwidth = width;
 	width = 0;
 	bptr = lastblock;
@@ -286,11 +286,11 @@ void MCLine::appendall(MCBlock *bptr, bool p_flow)
         ResolveDisplayOrder();
     }
 	
-    dirtywidth = MCU_max(width, oldwidth);
+    dirtywidth = OXTU_max(width, oldwidth);
     m_ascent = m_descent = m_leading = 0;
 }
 
-void MCLine::appendsegments(MCSegment *first, MCSegment *last)
+void OXTLine::appendsegments(OXTSegment *first, OXTSegment *last)
 {
     firstblock = first->GetFirstBlock();
     lastblock = last->GetLastBlock();
@@ -302,10 +302,10 @@ void MCLine::appendsegments(MCSegment *first, MCSegment *last)
     
     coord_t oldwidth = width;
     width = 0;
-    dirtywidth = MCU_max(width, oldwidth);
+    dirtywidth = OXTU_max(width, oldwidth);
     
     // Take ownership of the segments
-    MCSegment *sgptr = firstsegment;
+    OXTSegment *sgptr = firstsegment;
     do
     {
         sgptr->SetParent(this);
@@ -314,7 +314,7 @@ void MCLine::appendsegments(MCSegment *first, MCSegment *last)
     while (sgptr->prev() != lastsegment);
 }
 
-void MCLine::setscents(MCBlock *bptr)
+void OXTLine::setscents(OXTBlock *bptr)
 {
     coord_t t_aheight, t_dheight, t_leading;
     t_aheight = bptr->GetAscent();
@@ -328,22 +328,22 @@ void MCLine::setscents(MCBlock *bptr)
         m_leading = t_leading;
 }
 
-uint2 MCLine::getdirtywidth()
+uint2 OXTLine::getdirtywidth()
 {
 	return dirtywidth;
 }
 
-void MCLine::clean()
+void OXTLine::clean()
 {
 	dirtywidth = 0;
 }
 
-void MCLine::makedirty()
+void OXTLine::makedirty()
 {
-	dirtywidth = MCU_max(width, 1.0f);
+	dirtywidth = OXTU_max(width, 1.0f);
 }
 
-void MCLine::GetRange(findex_t &i, findex_t &l)
+void OXTLine::GetRange(findex_t &i, findex_t &l)
 {
 	firstblock->GetRange(i, l);
 	findex_t j;
@@ -351,43 +351,43 @@ void MCLine::GetRange(findex_t &i, findex_t &l)
 	l = j + l - i;
 }
 
-uint2 MCLine::getwidth()
+uint2 OXTLine::getwidth()
 {
     // AL-2014-10-21: [[ Bug 13403 ]] Returned line width as integer needs to be rounded up
 	return ceil(width);
 }
 
-coord_t MCLine::GetAscent() const
+coord_t OXTLine::GetAscent() const
 {
     return m_ascent;
 }
 
-coord_t MCLine::GetDescent() const
+coord_t OXTLine::GetDescent() const
 {
     return m_descent;
 }
 
-coord_t MCLine::GetLeading() const
+coord_t OXTLine::GetLeading() const
 {
     return m_leading;
 }
 
-coord_t MCLine::GetHeight() const
+coord_t OXTLine::GetHeight() const
 {
     return GetAscent() + GetDescent() + GetLeading();
 }
 
 // MW-2012-02-10: [[ FixedTable ]] In fixed-width table mode the paragraph needs to
 //   explicitly set the width of the table.
-void MCLine::setwidth(uint2 p_new_width)
+void OXTLine::setwidth(uint2 p_new_width)
 {
 	width = p_new_width;
 }
 
-void MCLine::ResolveDisplayOrder()
+void OXTLine::ResolveDisplayOrder()
 {
     // Resolve the display order of each of the segments in turn
-    MCSegment *sgptr = firstsegment;
+    OXTSegment *sgptr = firstsegment;
     do
     {
         sgptr->ResolveDisplayOrder();
@@ -396,11 +396,11 @@ void MCLine::ResolveDisplayOrder()
     while (sgptr->prev() != lastsegment);
 }
 
-void MCLine::SegmentLine()
+void OXTLine::SegmentLine()
 {
     // Scan through each block on this line, looking for tab characters
-    MCBlock *bptr = firstblock;
-    MCBlock *segment_start = firstblock;
+    OXTBlock *bptr = firstblock;
+    OXTBlock *segment_start = firstblock;
     uindex_t t_segment_length = 0;
     do
     {
@@ -408,7 +408,7 @@ void MCLine::SegmentLine()
         uindex_t t_offset;
         // AL-2014-08-21: [[ Bug 13247 ]] Don't repeatedly search to the end of the paragraph to find tab chars.
         //  The search should only be in the range of the block.
-        if (MCStringFirstIndexOfCharInRange(parent->GetInternalStringRef(), '\t', MCRangeMake(bptr -> GetOffset(), bptr -> GetLength()), kMCStringOptionCompareExact, t_offset))
+        if (OXTStringFirstIndexOfCharInRange(parent->GetInternalStringRef(), '\t', OXTRangeMake(bptr -> GetOffset(), bptr -> GetLength()), kOXTStringOptionCompareExact, t_offset))
         {
             // Split the block at the tab unless it would create an empty block
             // FG-2014-10-31: [[ Bugfix 13887 ]]
@@ -430,7 +430,7 @@ void MCLine::SegmentLine()
             }
             
             // Create a segment covering the text up to this tab character
-            MCSegment *new_segment = new (nothrow) MCSegment(this);
+            OXTSegment *new_segment = new (nothrow) OXTSegment(this);
             new_segment->AddBlockRange(segment_start, bptr);
             if (firstsegment == NULL)
             {
@@ -460,7 +460,7 @@ void MCLine::SegmentLine()
     // Create a segment covering the remaining text
     if (t_segment_length > 0)
     {
-        MCSegment *new_segment = new (nothrow) MCSegment(this);
+        OXTSegment *new_segment = new (nothrow) OXTSegment(this);
         new_segment->AddBlockRange(segment_start, lastblock);
         if (firstsegment == NULL)
         {
@@ -476,7 +476,7 @@ void MCLine::SegmentLine()
     }
 }
 
-int16_t MCLine::CalculateTabPosition(uindex_t p_which_tab, int16_t p_from_position)
+int16_t OXTLine::CalculateTabPosition(uindex_t p_which_tab, int16_t p_from_position)
 {
     // No tabs means the beginning of the line
     if (p_which_tab == 0)
@@ -560,14 +560,14 @@ int16_t MCLine::CalculateTabPosition(uindex_t p_which_tab, int16_t p_from_positi
     return t_segment_pos;
 }
 
-intenum_t MCLine::CalculateTabAlignment(uindex_t p_which_tab)
+intenum_t OXTLine::CalculateTabAlignment(uindex_t p_which_tab)
 {
     intenum_t *t_alignments;
     uint16_t t_count;
     parent -> gettabaligns(t_alignments, t_count);
     
     if (t_count == 0)
-        return parent->getbasetextdirection() == kMCTextDirectionRTL ? kMCSegmentTextHAlignRight : kMCSegmentTextHAlignLeft;
+        return parent->getbasetextdirection() == kOXTTextDirectionRTL ? kOXTSegmentTextHAlignRight : kOXTSegmentTextHAlignLeft;
     
     if (p_which_tab < t_count)
         return t_alignments[p_which_tab];
@@ -575,18 +575,18 @@ intenum_t MCLine::CalculateTabAlignment(uindex_t p_which_tab)
         return t_alignments[t_count - 1];
 }
 
-void MCLine::NoFlowLayout()
+void OXTLine::NoFlowLayout()
 {
-    MCLine *test = DoLayout(false, 0);
-    MCAssert(test == NULL);
+    OXTLine *test = DoLayout(false, 0);
+    OXTAssert(test == NULL);
 }
 
-MCLine *MCLine::Fit(int16_t p_linewidth)
+OXTLine *OXTLine::Fit(int16_t p_linewidth)
 {
     return DoLayout(true, p_linewidth);
 }
 
-MCLine *MCLine::DoLayout(bool p_flow, int16_t p_linewidth)
+OXTLine *OXTLine::DoLayout(bool p_flow, int16_t p_linewidth)
 {
     // A count of fitted segments is required so that the correct tab can be
     // chosen when fitting segments.
@@ -604,8 +604,8 @@ MCLine *MCLine::DoLayout(bool p_flow, int16_t p_linewidth)
     parent->gettabs(t_tab_positions, t_num_tabs, t_fixed_tabs);
     
     // Try to fit each segment into the line
-    MCSegment *sgptr = firstsegment;
-    MCLine *t_remaining = NULL;
+    OXTSegment *sgptr = firstsegment;
+    OXTLine *t_remaining = NULL;
     do
     {
         // Get the starting position for this segment
@@ -615,7 +615,7 @@ MCLine *MCLine::DoLayout(bool p_flow, int16_t p_linewidth)
         // Set the alignment of the segment.
         // This is done early to ensure all segments have an alignment set.
         sgptr->SetHorizontalAlignment(CalculateTabAlignment(t_segments));
-        sgptr->SetVerticalAlignment(kMCSegmentTextVAlignTop);
+        sgptr->SetVerticalAlignment(kOXTSegmentTextVAlignTop);
         
         // We now know where the segment will be placed and therefore how much
         // room remains in the line for the segment. Tell it to do block fitting
@@ -642,8 +642,8 @@ MCLine *MCLine::DoLayout(bool p_flow, int16_t p_linewidth)
         // terminates with a tab character.
         if (!t_fixed_tabs
             && (sgptr == lastsegment && !sgptr->GetLastBlock()->HasTrailingTab())
-            && ((parent->getbasetextdirection() != kMCTextDirectionRTL && sgptr->GetHorizontalAlignment() != kMCSegmentTextHAlignRight)
-            ||  (parent->getbasetextdirection() == kMCTextDirectionRTL && sgptr->GetHorizontalAlignment() != kMCSegmentTextHAlignLeft)))
+            && ((parent->getbasetextdirection() != kOXTTextDirectionRTL && sgptr->GetHorizontalAlignment() != kOXTSegmentTextHAlignRight)
+            ||  (parent->getbasetextdirection() == kOXTTextDirectionRTL && sgptr->GetHorizontalAlignment() != kOXTSegmentTextHAlignLeft)))
         {
             t_next_segment_pos = t_segment_pos + t_segment_width;
         }
@@ -672,7 +672,7 @@ MCLine *MCLine::DoLayout(bool p_flow, int16_t p_linewidth)
     while (sgptr->prev() != lastsegment);
     
     // Fix the segment boundaries for right-to-left lines
-    if (parent->getbasetextdirection() == kMCTextDirectionRTL)
+    if (parent->getbasetextdirection() == kOXTTextDirectionRTL)
     {
         sgptr = firstsegment;
         do
@@ -695,16 +695,16 @@ MCLine *MCLine::DoLayout(bool p_flow, int16_t p_linewidth)
     {
         switch (parent->gettextalign())
         {
-            case kMCParagraphTextAlignLeft:
-            case kMCParagraphTextAlignJustify:
+            case kOXTParagraphTextAlignLeft:
+            case kOXTParagraphTextAlignJustify:
                 m_offset = 0;
                 break;
                 
-            case kMCParagraphTextAlignCenter:
+            case kOXTParagraphTextAlignCenter:
                 m_offset = (p_linewidth - width) / 2;
                 break;
                 
-            case kMCParagraphTextAlignRight:
+            case kOXTParagraphTextAlignRight:
                 m_offset = p_linewidth - width;
                 break;
         }

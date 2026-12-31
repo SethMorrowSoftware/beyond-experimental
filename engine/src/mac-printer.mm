@@ -37,15 +37,15 @@
 
 @end
 
-@compatibility_alias MCPrintDialogDelegate com_runrev_livecode_MCPrintDialogDelegate;
+@compatibility_alias OXTPrintDialogDelegate com_runrev_livecode_MCPrintDialogDelegate;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCMacPlatformPrintDialogNest
+struct OXTMacPlatformPrintDialogNest
 {
-	MCMacPlatformPrintDialogNest *next;
-	MCPlatformPrintDialogResult result;
-	MCPlatformWindowRef owner;
+	OXTMacPlatformPrintDialogNest *next;
+	OXTPlatformPrintDialogResult result;
+	OXTPlatformWindowRef owner;
     
     // MW-2014-07-29: [[ Bug 12961 ]] Make sure we store the objects we need to
     //   apply settings as sheets end after the end of BeginDialog.
@@ -61,23 +61,23 @@ struct MCMacPlatformPrintDialogNest
 
 - (void)printDialogDidEnd:(id)printDialog returnCode:(NSInteger)returnCode contextInfo:(void *)contextInfo
 {
-	MCMacPlatformPrintDialogNest *t_nest;
-	t_nest = (MCMacPlatformPrintDialogNest *)contextInfo;
+	OXTMacPlatformPrintDialogNest *t_nest;
+	t_nest = (OXTMacPlatformPrintDialogNest *)contextInfo;
 	
 	if (returnCode == NSOKButton)
-		t_nest -> result = kMCPlatformPrintDialogResultSuccess;
+		t_nest -> result = kOXTPlatformPrintDialogResultSuccess;
 	else
-		t_nest -> result = kMCPlatformPrintDialogResultCancel;
+		t_nest -> result = kOXTPlatformPrintDialogResultCancel;
 }
 
 @end
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCMacPlatformPrintDialogNest *s_print_dialog_nesting = nil;
-static MCPrintDialogDelegate *s_print_dialog_delegate = nil;
+static OXTMacPlatformPrintDialogNest *s_print_dialog_nesting = nil;
+static OXTPrintDialogDelegate *s_print_dialog_delegate = nil;
 
-static void MCPlatformStartPrintInfo(void *p_session, void *p_settings, void *p_page_format, NSPrintInfo*& r_info)
+static void OXTPlatformStartPrintInfo(void *p_session, void *p_settings, void *p_page_format, NSPrintInfo*& r_info)
 {
 	PMPrintSession t_session;
 	PMPrintSettings t_settings;
@@ -102,7 +102,7 @@ static void MCPlatformStartPrintInfo(void *p_session, void *p_settings, void *p_
 	r_info = t_info;
 }
 
-static void MCPlatformEndPrintInfo(NSPrintInfo *p_info, void *p_session, void *p_settings, void *p_page_format)
+static void OXTPlatformEndPrintInfo(NSPrintInfo *p_info, void *p_session, void *p_settings, void *p_page_format)
 {
 	PMPrintSession t_session;
 	PMPrintSettings t_settings;
@@ -136,16 +136,16 @@ static void MCPlatformEndPrintInfo(NSPrintInfo *p_info, void *p_session, void *p
 	[p_info release];
 }
 
-static void MCPlatformBeginPrintDialog(MCPlatformWindowRef p_owner, void *p_session, void *p_settings, void *p_page_format, id p_dialog)
+static void OXTPlatformBeginPrintDialog(OXTPlatformWindowRef p_owner, void *p_session, void *p_settings, void *p_page_format, id p_dialog)
 {
 	NSPrintInfo *t_info;
-	MCPlatformStartPrintInfo(p_session, p_settings, p_page_format, t_info);
+	OXTPlatformStartPrintInfo(p_session, p_settings, p_page_format, t_info);
 	
 	if (s_print_dialog_delegate == nil)
-		s_print_dialog_delegate = [[MCPrintDialogDelegate alloc] init];
+		s_print_dialog_delegate = [[OXTPrintDialogDelegate alloc] init];
 	
-	MCMacPlatformPrintDialogNest *t_nest;
-	/* UNCHECKED */ MCMemoryNew(t_nest);
+	OXTMacPlatformPrintDialogNest *t_nest;
+	/* UNCHECKED */ OXTMemoryNew(t_nest);
     
     t_nest -> info = t_info;
     t_nest -> session = p_session;
@@ -153,7 +153,7 @@ static void MCPlatformBeginPrintDialog(MCPlatformWindowRef p_owner, void *p_sess
     t_nest -> page_format = p_page_format;
     
 	t_nest -> next = s_print_dialog_nesting;
-	t_nest -> result = kMCPlatformPrintDialogResultContinue;
+	t_nest -> result = kOXTPlatformPrintDialogResultContinue;
 	s_print_dialog_nesting = t_nest;
 	
 	if (p_owner == nil)
@@ -161,9 +161,9 @@ static void MCPlatformBeginPrintDialog(MCPlatformWindowRef p_owner, void *p_sess
 		t_nest -> owner = nil;
 		
 		if ([p_dialog runModalWithPrintInfo: t_info] == NSOKButton)
-			t_nest -> result = kMCPlatformPrintDialogResultSuccess;
+			t_nest -> result = kOXTPlatformPrintDialogResultSuccess;
 		else
-			t_nest -> result = kMCPlatformPrintDialogResultCancel;
+			t_nest -> result = kOXTPlatformPrintDialogResultCancel;
 	}
 	else
 	{
@@ -172,63 +172,63 @@ static void MCPlatformBeginPrintDialog(MCPlatformWindowRef p_owner, void *p_sess
 		
 		bool t_exists;
 		t_exists = false;
-		for(MCMacPlatformPrintDialogNest *t_other_nest = t_nest; t_other_nest != nil; t_other_nest = t_other_nest -> next)
+		for(OXTMacPlatformPrintDialogNest *t_other_nest = t_nest; t_other_nest != nil; t_other_nest = t_other_nest -> next)
 			if (t_other_nest -> owner == p_owner)
 				t_exists = true;
 		
 		if (!t_exists)
 		{
 			t_nest -> owner = p_owner;
-			MCPlatformRetainWindow(p_owner);
+			OXTPlatformRetainWindow(p_owner);
 		
 			[p_dialog beginSheetWithPrintInfo:t_info
-							   modalForWindow:((MCMacPlatformWindow *)p_owner) -> GetHandle()
+							   modalForWindow:((OXTMacPlatformWindow *)p_owner) -> GetHandle()
 									 delegate:s_print_dialog_delegate
 							   didEndSelector:@selector(printDialogDidEnd:returnCode:contextInfo:)
 								  contextInfo:t_nest];
 		}
 		else
-			t_nest -> result = kMCPlatformPrintDialogResultCancel;
+			t_nest -> result = kOXTPlatformPrintDialogResultCancel;
 	}
 }
 
-void MCPlatformBeginPageSetupDialog(MCPlatformWindowRef p_owner, void *p_session, void *p_settings, void *p_page_format)
+void OXTPlatformBeginPageSetupDialog(OXTPlatformWindowRef p_owner, void *p_session, void *p_settings, void *p_page_format)
 {
-	MCPlatformBeginPrintDialog(p_owner, p_session, p_settings, p_page_format, [NSPageLayout pageLayout]);
+	OXTPlatformBeginPrintDialog(p_owner, p_session, p_settings, p_page_format, [NSPageLayout pageLayout]);
 }
 
-void MCPlatformBeginPrintSettingsDialog(MCPlatformWindowRef p_owner, void *p_session, void *p_settings, void *p_page_format)
+void OXTPlatformBeginPrintSettingsDialog(OXTPlatformWindowRef p_owner, void *p_session, void *p_settings, void *p_page_format)
 {
-	MCPlatformBeginPrintDialog(p_owner, p_session, p_settings, p_page_format, [NSPrintPanel printPanel]);
+	OXTPlatformBeginPrintDialog(p_owner, p_session, p_settings, p_page_format, [NSPrintPanel printPanel]);
 }
 
-MCPlatformPrintDialogResult MCPlatformEndPrintDialog(void)
+OXTPlatformPrintDialogResult OXTPlatformEndPrintDialog(void)
 {
-	MCMacPlatformPrintDialogNest *t_nest;
+	OXTMacPlatformPrintDialogNest *t_nest;
 	t_nest = s_print_dialog_nesting;
 
-	if (t_nest -> result == kMCPlatformPrintDialogResultContinue)
-		return kMCPlatformPrintDialogResultContinue;
+	if (t_nest -> result == kOXTPlatformPrintDialogResultContinue)
+		return kOXTPlatformPrintDialogResultContinue;
 
 	s_print_dialog_nesting = s_print_dialog_nesting -> next;
 	
-	MCPlatformPrintDialogResult t_result;
+	OXTPlatformPrintDialogResult t_result;
 	t_result = t_nest -> result;
 	
 	if (t_nest -> owner != nil)
-		MCPlatformReleaseWindow(t_nest -> owner);
+		OXTPlatformReleaseWindow(t_nest -> owner);
 	
     // MW-2014-07-29: [[ Bug 12961 ]] Write back the print settings.
-	MCPlatformEndPrintInfo(t_nest -> info, t_nest -> session, t_nest -> settings, t_nest -> page_format);
+	OXTPlatformEndPrintInfo(t_nest -> info, t_nest -> session, t_nest -> settings, t_nest -> page_format);
     
-	MCMemoryDelete(t_nest);
+	OXTMemoryDelete(t_nest);
 	
-    // [[ Bug 525 ]] See MCPlatformEndOpenSaveDialog. While a native modal panel is up the mouse window receives
+    // [[ Bug 525 ]] See OXTPlatformEndOpenSaveDialog. While a native modal panel is up the mouse window receives
     //   mouseExited (so s_mouse_window is cleared and mouseLeave sent), but when
     //   the panel closes nothing re-enters it until the pointer moves, since
     //   mouseEntered is deliberately ignored. Resync so the mouseControl, cursor
     //   and scroll-wheel routing are restored immediately.
-    MCMacPlatformSyncMouseAfterModal();
+    OXTMacPlatformSyncMouseAfterModal();
 
 	return t_result;
 }

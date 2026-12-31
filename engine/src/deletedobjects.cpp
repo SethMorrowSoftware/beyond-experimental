@@ -46,22 +46,22 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // What happens when an object is deleted: whoever knows it forgets it, and its memory is given
 // back when nothing can use it any more.
 
-void MCObject::removereferences()
+void OXTObject::removereferences()
 {
     if (m_in_id_cache)
         getstack()->uncacheobjectbyid(this);
     
-    MCscreen->cancelmessageobject(this, NULL);
-    MCMessagePathForgetObject(this);
+    OXTscreen->cancelmessageobject(this, NULL);
+    OXTMessagePathForgetObject(this);
     
     // MW-2009-11-03: Clear all current breakpoints for this object
-    MCDebugger::ForgetObject(this);
+    OXTDebugger::ForgetObject(this);
     
     // If the object is marked as being used as a parentScript, flush the parentScript
     // table so we don't get any dangling pointers.
     if (m_script . IsBehavior())
     {
-        MCParentScript::FlushObject(this);
+        OXTParentScript::FlushObject(this);
         m_script . SetIsBehavior(false);
     }
     
@@ -83,35 +83,35 @@ void MCObject::removereferences()
 // which is older than the current wait, then its deletion must be deferred because
 // it might be the target or events being handled in the current wait.
 
-struct MCDeletedObjectPool
+struct OXTDeletedObjectPool
 {
     uindex_t references;
-    MCDeletedObjectPool *parent;
-    MCObject *to_delete;
+    OXTDeletedObjectPool *parent;
+    OXTObject *to_delete;
     bool defunct : 1;
 };
 
-static MCDeletedObjectPool *MCsparedeletedobjectpool = nil;
-static MCDeletedObjectPool *MCdeletedobjectpool = nil;
-static MCDeletedObjectPool *MCrootdeletedobjectpool = nil;
-static uint32_t MCdeletedobjectpoolfreezedepth = 0;
+static OXTDeletedObjectPool *OXTsparedeletedobjectpool = nil;
+static OXTDeletedObjectPool *OXTdeletedobjectpool = nil;
+static OXTDeletedObjectPool *OXTrootdeletedobjectpool = nil;
+static uint32_t OXTdeletedobjectpoolfreezedepth = 0;
 
-static void MCDeletedObjectsDrainPool(bool p_force);
+static void OXTDeletedObjectsDrainPool(bool p_force);
 
-static bool MCDeletedObjectPoolCreate(MCDeletedObjectPool*& r_pool)
+static bool OXTDeletedObjectPoolCreate(OXTDeletedObjectPool*& r_pool)
 {
-    MCDeletedObjectPool *t_pool;
-    if (MCsparedeletedobjectpool != nil)
+    OXTDeletedObjectPool *t_pool;
+    if (OXTsparedeletedobjectpool != nil)
     {
-        t_pool = MCsparedeletedobjectpool;
-        MCsparedeletedobjectpool = nil;
+        t_pool = OXTsparedeletedobjectpool;
+        OXTsparedeletedobjectpool = nil;
         
         t_pool -> references = 0;
         t_pool -> parent = nil;
         t_pool -> to_delete = nil;
         t_pool -> defunct = false;
     }
-    else if (!MCMemoryNew(t_pool))
+    else if (!OXTMemoryNew(t_pool))
         return false;
     
     r_pool = t_pool;
@@ -119,26 +119,26 @@ static bool MCDeletedObjectPoolCreate(MCDeletedObjectPool*& r_pool)
     return true;
 }
 
-static void MCDeletedObjectPoolDestroy(MCDeletedObjectPool *p_pool)
+static void OXTDeletedObjectPoolDestroy(OXTDeletedObjectPool *p_pool)
 {
     p_pool -> parent -> references -= 1;
 
-    if (MCsparedeletedobjectpool == nil)
+    if (OXTsparedeletedobjectpool == nil)
     {
-        MCsparedeletedobjectpool = p_pool;
+        OXTsparedeletedobjectpool = p_pool;
         return;
     }
     
-    MCMemoryDelete(p_pool);
+    OXTMemoryDelete(p_pool);
 }
 
-static MCDeletedObjectPool* MCDeletedObjectPoolCleanup(MCDeletedObjectPool *p_pool)
+static OXTDeletedObjectPool* OXTDeletedObjectPoolCleanup(OXTDeletedObjectPool *p_pool)
 {
 	while (p_pool != nil && p_pool->defunct && p_pool->references == 0)
 	{
-		MCDeletedObjectPool *t_this_pool = p_pool;
+		OXTDeletedObjectPool *t_this_pool = p_pool;
 		p_pool = p_pool->parent;
-		MCDeletedObjectPoolDestroy(t_this_pool);
+		OXTDeletedObjectPoolDestroy(t_this_pool);
 	}
 	
 	return p_pool;
@@ -146,38 +146,38 @@ static MCDeletedObjectPool* MCDeletedObjectPoolCleanup(MCDeletedObjectPool *p_po
 
 /* Release the given pool. If the pool becomes unreferenced as a result,
  * it and any defunct unreferenced ancestors are destroyed. */
-static void MCDeletedObjectPoolRelease(MCDeletedObjectPool *p_pool)
+static void OXTDeletedObjectPoolRelease(OXTDeletedObjectPool *p_pool)
 {
 	if (p_pool == nil)
 		return;
 	
 	p_pool->references -= 1;
 	
-	MCDeletedObjectPoolCleanup(p_pool);
+	OXTDeletedObjectPoolCleanup(p_pool);
 }
 
 /* Mark the given pool as defunct, destroying it (and any defunct, unreferenced
  * ancestors) if it is unreferenced. */
-static void MCDeletedObjectPoolMakeDefunct(MCDeletedObjectPool* p_pool)
+static void OXTDeletedObjectPoolMakeDefunct(OXTDeletedObjectPool* p_pool)
 {
 	if (p_pool == nil)
 		return;
 	
 	p_pool->defunct = true;
 	
-	MCDeletedObjectPoolCleanup(p_pool);
+	OXTDeletedObjectPoolCleanup(p_pool);
 }
 
 /* Release the given object pool, and return the nearest non-defunct ancestor.
  * Any intermediate, unreferenced, defunct pools are destroyed. */
-static MCDeletedObjectPool* MCDeletedObjectPoolUnwind(MCDeletedObjectPool *p_pool)
+static OXTDeletedObjectPool* OXTDeletedObjectPoolUnwind(OXTDeletedObjectPool *p_pool)
 {
 	if (p_pool == nil)
 		return nil;
 	
 	p_pool->references -= 1;
 	
-	p_pool = MCDeletedObjectPoolCleanup(p_pool);
+	p_pool = OXTDeletedObjectPoolCleanup(p_pool);
 	
 	while (p_pool != nil && p_pool->defunct)
 		p_pool = p_pool->parent;
@@ -185,77 +185,77 @@ static MCDeletedObjectPool* MCDeletedObjectPoolUnwind(MCDeletedObjectPool *p_poo
 	return p_pool;
 }
 
-void MCDeletedObjectsSetup(void)
+void OXTDeletedObjectsSetup(void)
 {
     // Setup occurs before the outer wait loop so if we get here we should not
     // have a deletedobjectpool.
-    MCAssert(MCdeletedobjectpool == nil);
+    OXTAssert(OXTdeletedobjectpool == nil);
 	
 	// First create the root object pool - this is only drained right at the end
 	// and will only ever temporarily contain objects which have deletion suspended
 	// whilst they are executing.
-    if (!MCMemoryNew(MCrootdeletedobjectpool))
+    if (!OXTMemoryNew(OXTrootdeletedobjectpool))
         return;
 	
 	// Now create the root object pool which is drained during the top-level
 	// event loop.
-	if (!MCMemoryNew(MCdeletedobjectpool))
+	if (!OXTMemoryNew(OXTdeletedobjectpool))
 		return;
 	
 	// Set the references to 2 - this is the reference from the active deleted object
-	// pool list, and the reference from the MCrootdeletedobjectpool var. This stops
+	// pool list, and the reference from the OXTrootdeletedobjectpool var. This stops
 	// the root pool getting flushed.
-	MCrootdeletedobjectpool -> references = 2;
-	MCdeletedobjectpool -> parent = MCrootdeletedobjectpool;
+	OXTrootdeletedobjectpool -> references = 2;
+	OXTdeletedobjectpool -> parent = OXTrootdeletedobjectpool;
 }
 
 // OXT-Beyond: every object that was deleted goes, as nothing runs any more that may still use
 // one. The pool stays: what has not been deleted counts in it.
-void MCDeletedObjectsDrainAll(void)
+void OXTDeletedObjectsDrainAll(void)
 {
 	// This occurs in X_close and can occur whilst inside a nested wait.
 	// In particular, on Mac the NSApp willTerminate method will never return
 	// meaning there are inbalanced waits on the stack. Therefore, we must
-	// 'LeaveWait' until the MCdeletedobjetpool is the root pool.
-	while(MCdeletedobjectpool -> parent != nil)
-		MCDeletedObjectsLeaveWait(true);
+	// 'LeaveWait' until the OXTdeletedobjetpool is the root pool.
+	while(OXTdeletedobjectpool -> parent != nil)
+		OXTDeletedObjectsLeaveWait(true);
 	
     // Ensure all objects in the pool are deleted.
-    MCDeletedObjectsDrainPool(true);
+    OXTDeletedObjectsDrainPool(true);
 }
 
-void MCDeletedObjectsTeardown(void)
+void OXTDeletedObjectsTeardown(void)
 {
 	// Teardown should always happen (at some point) after Setup so we
 	// should always have a pool to deal with.
-	MCAssert(MCdeletedobjectpool != nil);
+	OXTAssert(OXTdeletedobjectpool != nil);
 	
-	MCDeletedObjectsDrainAll();
+	OXTDeletedObjectsDrainAll();
     
-    MCMemoryDelete(MCrootdeletedobjectpool);
-    MCrootdeletedobjectpool = nil;
+    OXTMemoryDelete(OXTrootdeletedobjectpool);
+    OXTrootdeletedobjectpool = nil;
     
-    if (MCsparedeletedobjectpool != nil)
+    if (OXTsparedeletedobjectpool != nil)
     {
-        MCMemoryDelete(MCsparedeletedobjectpool);
-        MCsparedeletedobjectpool = nil;
+        OXTMemoryDelete(OXTsparedeletedobjectpool);
+        OXTsparedeletedobjectpool = nil;
     }
 }
 
-void MCDeletedObjectsFreezePool(void)
+void OXTDeletedObjectsFreezePool(void)
 {
-    MCdeletedobjectpoolfreezedepth += 1;
+    OXTdeletedobjectpoolfreezedepth += 1;
 }
 
-void MCDeletedObjectsThawPool(void)
+void OXTDeletedObjectsThawPool(void)
 {    
-    MCdeletedobjectpoolfreezedepth -= 1;
+    OXTdeletedobjectpoolfreezedepth -= 1;
 }
 
-void MCDeletedObjectsEnterWait(bool p_dispatching)
+void OXTDeletedObjectsEnterWait(bool p_dispatching)
 {
     // If the current pool is frozen, do nothing
-    if (MCdeletedobjectpoolfreezedepth > 0)
+    if (OXTdeletedobjectpoolfreezedepth > 0)
         return;
     
     // If this isn't a dispatching wait, then no objects can be created.
@@ -263,14 +263,14 @@ void MCDeletedObjectsEnterWait(bool p_dispatching)
         return;
     
     // First drain any objects in the current pool.
-    MCDeletedObjectsDoDrain();
+    OXTDeletedObjectsDoDrain();
     
     // Fetch the spare object pool if there is one, otherwise allocate a new
     // one.
-    MCDeletedObjectPool *t_pool;
-    if (!MCDeletedObjectPoolCreate(t_pool))
+    OXTDeletedObjectPool *t_pool;
+    if (!OXTDeletedObjectPoolCreate(t_pool))
         return;
-    t_pool -> parent = MCdeletedobjectpool;
+    t_pool -> parent = OXTdeletedobjectpool;
     t_pool -> references = 0;
     t_pool -> to_delete = nil;
     t_pool -> defunct = false;
@@ -279,13 +279,13 @@ void MCDeletedObjectsEnterWait(bool p_dispatching)
     t_pool -> parent -> references += 1;
     
     // Reference the new pool.
-    MCdeletedobjectpool = t_pool;
+    OXTdeletedobjectpool = t_pool;
 }
 
-void MCDeletedObjectsLeaveWait(bool p_dispatching)
+void OXTDeletedObjectsLeaveWait(bool p_dispatching)
 {
     // If the current pool is frozen, do nothing
-    if (MCdeletedobjectpoolfreezedepth > 0)
+    if (OXTdeletedobjectpoolfreezedepth > 0)
         return;
     
     // If this isn't a dispatching wait, then no objects can be created.
@@ -293,43 +293,43 @@ void MCDeletedObjectsLeaveWait(bool p_dispatching)
         return;
     
     // Drain any objects in the pool.
-    MCDeletedObjectsDoDrain();
+    OXTDeletedObjectsDoDrain();
     
     // Make the parent pool the current one.
-    MCDeletedObjectPool *t_pool;
-    t_pool = MCdeletedobjectpool;
-    MCdeletedobjectpool = MCdeletedobjectpool -> parent;
+    OXTDeletedObjectPool *t_pool;
+    t_pool = OXTdeletedobjectpool;
+    OXTdeletedobjectpool = OXTdeletedobjectpool -> parent;
     
     // OXT-Beyond: objects still in use stay to be deleted; they go to the
     // pool that is current now, because a defunct pool is destroyed
     // without its objects.
     while (t_pool -> to_delete != nil)
     {
-        MCObject *t_object;
+        OXTObject *t_object;
         t_object = t_pool -> to_delete -> remove(t_pool -> to_delete);
-        t_object -> appendto(MCdeletedobjectpool -> to_delete);
+        t_object -> appendto(OXTdeletedobjectpool -> to_delete);
     }
     
     // The previous pool is now defunct.
-    MCDeletedObjectPoolMakeDefunct(t_pool);
+    OXTDeletedObjectPoolMakeDefunct(t_pool);
     
     // Now drain any objects which have accumulated in this pool.
-    MCDeletedObjectsDoDrain();
+    OXTDeletedObjectsDoDrain();
 }
 
 // OXT-Beyond: true if an object of the list (a group's controls, or a
 // stack's cards, controls, clips or substacks), or one that it would destroy
-// with it, is in use (see MCDeletedObjectIsInUse).
-static bool MCDeletedObjectIsInUse(MCObject *p_object);
+// with it, is in use (see OXTDeletedObjectIsInUse).
+static bool OXTDeletedObjectIsInUse(OXTObject *p_object);
 template<typename T>
-static bool MCDeletedObjectListIsInUse(T *p_list)
+static bool OXTDeletedObjectListIsInUse(T *p_list)
 {
     if (p_list == nil)
         return false;
     T *t_object = p_list;
     do
     {
-        if (MCDeletedObjectIsInUse(t_object))
+        if (OXTDeletedObjectIsInUse(t_object))
             return true;
         t_object = t_object -> next();
     }
@@ -338,7 +338,7 @@ static bool MCDeletedObjectListIsInUse(T *p_list)
 }
 
 // OXT-Beyond: true if the object, or one that its destructor destroys with
-// it, is handling a message: MCObject::message suspends the deletion of its
+// it, is handling a message: OXTObject::message suspends the deletion of its
 // object until the message is done. The object itself is safe already
 // (suspending moves it to its pool's parent, which is not drained until
 // the wait that holds the message ends), but a group's destructor deletes
@@ -352,10 +352,10 @@ static bool MCDeletedObjectListIsInUse(T *p_list)
 // controls are all in the current one).
 //
 // And an audio or a video clip can delete the stack that it is in while a
-// handler of its own runs: MCStack::isdeletable refuses that for a card and a
+// handler of its own runs: OXTStack::isdeletable refuses that for a card and a
 // control, but has never looked at the clips. The clip is in use then, however
 // its handler was called.
-static bool MCDeletedObjectIsInUse(MCObject *p_object)
+static bool OXTDeletedObjectIsInUse(OXTObject *p_object)
 {
     if (p_object -> getdeletionissuspended() || p_object -> getscriptdepth() != 0)
         return true;
@@ -363,16 +363,16 @@ static bool MCDeletedObjectIsInUse(MCObject *p_object)
     switch (p_object -> gettype())
     {
         case CT_GROUP:
-            return MCDeletedObjectListIsInUse(static_cast<MCGroup *>(p_object) -> getfirstcontrol());
+            return OXTDeletedObjectListIsInUse(static_cast<OXTGroup *>(p_object) -> getfirstcontrol());
 
         case CT_STACK:
         {
-            MCStack *t_stack = static_cast<MCStack *>(p_object);
-            return MCDeletedObjectListIsInUse(t_stack -> getcards()) ||
-                   MCDeletedObjectListIsInUse(t_stack -> getcontrols()) ||
-                   MCDeletedObjectListIsInUse(t_stack -> getaudioclips()) ||
-                   MCDeletedObjectListIsInUse(t_stack -> getvideoclips()) ||
-                   MCDeletedObjectListIsInUse(t_stack -> getsubstacks());
+            OXTStack *t_stack = static_cast<OXTStack *>(p_object);
+            return OXTDeletedObjectListIsInUse(t_stack -> getcards()) ||
+                   OXTDeletedObjectListIsInUse(t_stack -> getcontrols()) ||
+                   OXTDeletedObjectListIsInUse(t_stack -> getaudioclips()) ||
+                   OXTDeletedObjectListIsInUse(t_stack -> getvideoclips()) ||
+                   OXTDeletedObjectListIsInUse(t_stack -> getsubstacks());
         }
 
         default:
@@ -383,85 +383,85 @@ static bool MCDeletedObjectIsInUse(MCObject *p_object)
 // OXT-Beyond: an object that would be destroyed now, if it were not in use or
 // kept. For scripts it is gone, so what they can still see of it must go: go
 // back and pop card would count the cards of such a stack.
-static void MCDeletedObjectIsKept(MCObject *p_object)
+static void OXTDeletedObjectIsKept(OXTObject *p_object)
 {
     if (p_object -> gettype() == CT_STACK)
-        MCRecentCardsForgetStack(static_cast<MCStack *>(p_object));
+        OXTRecentCardsForgetStack(static_cast<OXTStack *>(p_object));
 }
 
 // Delete the objects in the current pool. An object in use (see above)
 // stays in the pool, to be deleted by a drain after its message is done
-// (MCDeletedObjectsOnObjectResumeDeletion schedules one), unless p_force:
+// (OXTDeletedObjectsOnObjectResumeDeletion schedules one), unless p_force:
 // the engine is shutting down, and deletes everything, as it always did.
-static void MCDeletedObjectsDrainPool(bool p_force)
+static void OXTDeletedObjectsDrainPool(bool p_force)
 {
-    if (MCdeletedobjectpool -> to_delete == nil)
+    if (OXTdeletedobjectpool -> to_delete == nil)
         return;
     
     // Actually delete all objects from the pool.
-    MCObject *t_in_use = nil;
-    while(MCdeletedobjectpool -> to_delete != nil)
+    OXTObject *t_in_use = nil;
+    while(OXTdeletedobjectpool -> to_delete != nil)
     {
-        MCObject *t_object;
-        t_object = MCdeletedobjectpool -> to_delete -> remove(MCdeletedobjectpool -> to_delete);
-        if (!p_force && MCDeletedObjectIsInUse(t_object))
+        OXTObject *t_object;
+        t_object = OXTdeletedobjectpool -> to_delete -> remove(OXTdeletedobjectpool -> to_delete);
+        if (!p_force && OXTDeletedObjectIsInUse(t_object))
         {
-            MCDeletedObjectIsKept(t_object);
+            OXTDeletedObjectIsKept(t_object);
             t_object -> appendto(t_in_use);
         }
         else
             delete t_object;
     }
-    MCdeletedobjectpool -> to_delete = t_in_use;
+    OXTdeletedobjectpool -> to_delete = t_in_use;
 }
 
-void MCDeletedObjectsDoDrain(void)
+void OXTDeletedObjectsDoDrain(void)
 {
-    MCDeletedObjectsDrainPool(false);
+    OXTDeletedObjectsDrainPool(false);
 }
 
-void MCDeletedObjectsOnObjectCreated(MCObject *p_object)
+void OXTDeletedObjectsOnObjectCreated(OXTObject *p_object)
 {
-    MCdeletedobjectpool -> references += 1;
-    p_object -> setdeletedobjectpool(MCdeletedobjectpool);
+    OXTdeletedobjectpool -> references += 1;
+    p_object -> setdeletedobjectpool(OXTdeletedobjectpool);
 	p_object -> setdeletionissuspended(false);
 }
 
-void MCDeletedObjectsOnObjectDeleted(MCObject *p_object)
+void OXTDeletedObjectsOnObjectDeleted(OXTObject *p_object)
 {
-    MCDeletedObjectPool *t_pool;
+    OXTDeletedObjectPool *t_pool;
     t_pool = p_object -> getdeletedobjectpool();
     if (t_pool == nil)
         return;
     
     // Unreference the pool.
     p_object -> setdeletedobjectpool(nil);
-    t_pool = MCDeletedObjectPoolUnwind(t_pool);
+    t_pool = OXTDeletedObjectPoolUnwind(t_pool);
     
     // We now have a pool in which to place the object.
     p_object -> appendto(t_pool -> to_delete);
     
     // If the pool is the current one, then schedule a drain.
-    if (t_pool == MCdeletedobjectpool)
-        MCActionsSchedule(kMCActionsDrainDeletedObjects);
+    if (t_pool == OXTdeletedobjectpool)
+        OXTActionsSchedule(kOXTActionsDrainDeletedObjects);
     
-    // OXT-Beyond: but for what keeps it (MCObjectKeeper), this one would be in
+    // OXT-Beyond: but for what keeps it (OXTObjectKeeper), this one would be in
     // the current pool
-    else if (p_object -> getdeletionissuspended() && t_pool == MCdeletedobjectpool -> parent)
-        MCDeletedObjectIsKept(p_object);
+    else if (p_object -> getdeletionissuspended() && t_pool == OXTdeletedobjectpool -> parent)
+        OXTDeletedObjectIsKept(p_object);
 }
 
-void MCDeletedObjectsOnObjectDestroyed(MCObject *p_object)
+void OXTDeletedObjectsOnObjectDestroyed(OXTObject *p_object)
 {
-    MCDeletedObjectPool *t_pool;
+    OXTDeletedObjectPool *t_pool;
     t_pool = p_object -> getdeletedobjectpool();
     if (t_pool == nil)
         return;
     
-    MCDeletedObjectPoolRelease(t_pool);
+    OXTDeletedObjectPoolRelease(t_pool);
 }
 
-void MCDeletedObjectsOnObjectSuspendDeletion(MCObject *p_object, void*& r_deletion_cookie)
+void OXTDeletedObjectsOnObjectSuspendDeletion(OXTObject *p_object, void*& r_deletion_cookie)
 {
 	if (p_object -> getdeletionissuspended())
 	{
@@ -469,10 +469,10 @@ void MCDeletedObjectsOnObjectSuspendDeletion(MCObject *p_object, void*& r_deleti
 		return;
 	}
 	
-	MCDeletedObjectPool *t_pool;
+	OXTDeletedObjectPool *t_pool;
 	t_pool = p_object -> getdeletedobjectpool();
 	
-	MCAssert(t_pool != nil && t_pool -> parent != nil);
+	OXTAssert(t_pool != nil && t_pool -> parent != nil);
 	
 	// Reference parent pool to prevent deletion.
 	t_pool->parent->references += 1;
@@ -482,32 +482,32 @@ void MCDeletedObjectsOnObjectSuspendDeletion(MCObject *p_object, void*& r_deleti
 	p_object -> setdeletionissuspended(true);
 }
 
-void MCDeletedObjectsOnObjectResumeDeletion(MCObject *p_object, void *p_deletion_cookie, bool p_free_now)
+void OXTDeletedObjectsOnObjectResumeDeletion(OXTObject *p_object, void *p_deletion_cookie, bool p_free_now)
 {
 	if (p_deletion_cookie == nil)
 		return;
 	
-	MCDeletedObjectPool *t_pool = (MCDeletedObjectPool*)p_deletion_cookie;
-	MCDeletedObjectPool *t_current_pool = p_object->getdeletedobjectpool();
+	OXTDeletedObjectPool *t_pool = (OXTDeletedObjectPool*)p_deletion_cookie;
+	OXTDeletedObjectPool *t_current_pool = p_object->getdeletedobjectpool();
 	
 	if (t_current_pool != nil)
 	{
 		// Restore the link to the saved deleted object pool, removing any reference
 		//    to the pool currently set on the object.
-		MCDeletedObjectPoolRelease(t_current_pool);
+		OXTDeletedObjectPoolRelease(t_current_pool);
 
 		p_object -> setdeletedobjectpool(t_pool);
 	}
 	else
 	{
-		// OXT-Beyond: this is where it was put (MCDeletedObjectsOnObjectDeleted)
-		MCDeletedObjectPool *t_put_into = t_pool->parent;
+		// OXT-Beyond: this is where it was put (OXTDeletedObjectsOnObjectDeleted)
+		OXTDeletedObjectPool *t_put_into = t_pool->parent;
 		while (t_put_into->defunct)
 			t_put_into = t_put_into->parent;
 
 		// If the current pool is nil then the object must have been deleted, so
 		//    remove the reference to the saved deleted object pool.
-		t_pool = MCDeletedObjectPoolUnwind(t_pool);
+		t_pool = OXTDeletedObjectPoolUnwind(t_pool);
 
 		if (p_free_now && t_pool != t_put_into)
 		{
@@ -518,32 +518,32 @@ void MCDeletedObjectsOnObjectResumeDeletion(MCObject *p_object, void *p_deletion
 	
 	p_object -> setdeletionissuspended(false);
 	
-	MCDeletedObjectsOnObjectNoLongerInUse();
+	OXTDeletedObjectsOnObjectNoLongerInUse();
 }
 
 // OXT-Beyond: a deleted object may have been left in the pool while another
-// one was handling its message, or ran a handler (MCDeletedObjectIsInUse);
+// one was handling its message, or ran a handler (OXTDeletedObjectIsInUse);
 // delete it now.
-void MCDeletedObjectsOnObjectNoLongerInUse(void)
+void OXTDeletedObjectsOnObjectNoLongerInUse(void)
 {
-	if (MCdeletedobjectpool -> to_delete != nil)
-		MCActionsSchedule(kMCActionsDrainDeletedObjects);
+	if (OXTdeletedobjectpool -> to_delete != nil)
+		OXTActionsSchedule(kOXTActionsDrainDeletedObjects);
 }
 
-MCObjectDeletion *MCObjectDeletion::s_innermost = nullptr;
+OXTObjectDeletion *OXTObjectDeletion::s_innermost = nullptr;
 
-MCObjectDeletion::MCObjectDeletion(MCObject *p_object)
+OXTObjectDeletion::OXTObjectDeletion(OXTObject *p_object)
 	: m_object(p_object), m_count(0), m_takes(false), m_outer(s_innermost)
 {
 	s_innermost = this;
 }
 
-MCObjectDeletion::~MCObjectDeletion(void)
+OXTObjectDeletion::~OXTObjectDeletion(void)
 {
 	s_innermost = m_outer;
 }
 
-bool MCObjectDeletion::hassent(MCNameRef p_message) const
+bool OXTObjectDeletion::hassent(OXTNameRef p_message) const
 {
 	for (uindex_t i = 0; i < m_count; i++)
 		if (m_sent[i] == p_message)
@@ -551,38 +551,38 @@ bool MCObjectDeletion::hassent(MCNameRef p_message) const
 	return false;
 }
 
-bool MCObjectDeletion::sends(MCObject *p_object, MCNameRef p_message)
+bool OXTObjectDeletion::sends(OXTObject *p_object, OXTNameRef p_message)
 {
-	MCObjectDeletion *t_deletion = s_innermost;
+	OXTObjectDeletion *t_deletion = s_innermost;
 	while (t_deletion != nullptr && t_deletion->m_object != p_object)
 		t_deletion = t_deletion->m_outer;
 	if (t_deletion == nullptr)
 		return true;
 
-	for (const MCObjectDeletion *t_outer = t_deletion->m_outer; t_outer != nullptr; t_outer = t_outer->m_outer)
+	for (const OXTObjectDeletion *t_outer = t_deletion->m_outer; t_outer != nullptr; t_outer = t_outer->m_outer)
 		if (t_outer->m_object == p_object && t_outer->hassent(p_message))
 			return false;
 
 	if (!t_deletion->hassent(p_message))
 	{
-		MCAssert(t_deletion->m_count < kMaxMessages);
+		OXTAssert(t_deletion->m_count < kMaxMessages);
 		t_deletion->m_sent[t_deletion->m_count++] = p_message;
 	}
 	return true;
 }
 
-void MCObjectDeletion::message(MCNameRef p_message)
+void OXTObjectDeletion::message(OXTNameRef p_message)
 {
 	if (sends(m_object, p_message))
 		m_object->message(p_message);
 }
 
-bool MCObjectDeletion::takes(void)
+bool OXTObjectDeletion::takes(void)
 {
 	if (m_object->isdeleted())
 		return false;
 
-	for (const MCObjectDeletion *t_outer = m_outer; t_outer != nullptr; t_outer = t_outer->m_outer)
+	for (const OXTObjectDeletion *t_outer = m_outer; t_outer != nullptr; t_outer = t_outer->m_outer)
 		if (t_outer->m_object == m_object && t_outer->m_takes)
 			return false;
 
@@ -590,20 +590,20 @@ bool MCObjectDeletion::takes(void)
 	return true;
 }
 
-void MCObjectKeeper::keep(MCObject *p_object, Deleted p_deleted)
+void OXTObjectKeeper::keep(OXTObject *p_object, Deleted p_deleted)
 {
 	if (p_object == nullptr || p_object->isdeleted())
 		return;
 
 	void *t_cookie;
-	MCDeletedObjectsOnObjectSuspendDeletion(p_object, t_cookie);
+	OXTDeletedObjectsOnObjectSuspendDeletion(p_object, t_cookie);
 	if (t_cookie == nullptr)
 		return;
 
 	Kept *t_kept = new (nothrow) Kept;
 	if (t_kept == nullptr)
 	{
-		MCDeletedObjectsOnObjectResumeDeletion(p_object, t_cookie);
+		OXTDeletedObjectsOnObjectResumeDeletion(p_object, t_cookie);
 		return;
 	}
 	t_kept->object = p_object;
@@ -613,21 +613,21 @@ void MCObjectKeeper::keep(MCObject *p_object, Deleted p_deleted)
 	m_kept = t_kept;
 }
 
-MCObjectKeeper::~MCObjectKeeper(void)
+OXTObjectKeeper::~OXTObjectKeeper(void)
 {
 	while (m_kept != nullptr)
 	{
 		Kept *t_kept = m_kept;
 		m_kept = t_kept->next;
-		MCDeletedObjectsOnObjectResumeDeletion(t_kept->object, t_kept->cookie, t_kept->deleted == kIsFreed);
+		OXTDeletedObjectsOnObjectResumeDeletion(t_kept->object, t_kept->cookie, t_kept->deleted == kIsFreed);
 		delete t_kept;
 	}
 }
 
-MCOwnersKeeper::MCOwnersKeeper(MCObject *p_object)
-	: MCObjectKeeper(nullptr)
+OXTOwnersKeeper::OXTOwnersKeeper(OXTObject *p_object)
+	: OXTObjectKeeper(nullptr)
 {
-	MCObject *t_object = p_object;
+	OXTObject *t_object = p_object;
 	while (t_object->gettype() != CT_STACK
 	        && (t_object = t_object->getparent()) != nullptr)
 		keep(t_object);

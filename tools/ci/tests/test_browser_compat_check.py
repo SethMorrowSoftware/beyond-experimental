@@ -148,7 +148,7 @@ class CrashTrace(unittest.TestCase):
                     'echo "CALL cef_do_message_loop_work"\necho "CALL cef_do_message_loop_work"\n'
                     'echo "CALL cef_browser_host_create_browser_sync"\n'
                     'echo "Thread 1 \\"x\\" received signal SIGSEGV, Segmentation fault."\n'
-                    'echo "#0  0x1 in ?? () from libcef.so"\necho "#1  0x2 in MCCefInitialise ()"\n'
+                    'echo "#0  0x1 in ?? () from libcef.so"\necho "#1  0x2 in OXTCefInitialise ()"\n'
                     'echo "=> 0x7fffe650dc39:\tmov (%%rax),%%rdx"\necho "rip            0x7fffe650dc39      0x7fffe650dc39"\n'
                     'echo "0x00007fffd0000000  0x00007fffe8000000  Yes (*)     /x/Externals/CEF/libcef.so"\n'
                     'echo "unrelated"\n' % os.path.join(self.dir, 'args.txt'))
@@ -166,7 +166,7 @@ class CrashTrace(unittest.TestCase):
                                  '  CALL cef_browser_host_create_browser_sync',
                                  '  Thread 1 "x" received signal SIGSEGV, Segmentation fault.',
                                  '  #0  0x1 in ?? () from libcef.so',
-                                 '  #1  0x2 in MCCefInitialise ()',
+                                 '  #1  0x2 in OXTCefInitialise ()',
                                  '  => 0x7fffe650dc39:\tmov (%rax),%rdx',
                                  '  rip            0x7fffe650dc39      0x7fffe650dc39',
                                  '  0x00007fffd0000000  0x00007fffe8000000  Yes (*)     /x/Externals/CEF/libcef.so'])

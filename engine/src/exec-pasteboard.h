@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_PASTEBOARD__
-#define __MC_EXEC_PASTEBOARD__
+#ifndef __OXT_EXEC_PASTEBOARD__
+#define __OXT_EXEC_PASTEBOARD__
 
 // Copy, paste, and drag and drop.
 
@@ -30,76 +30,76 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern MCExecEnumTypeInfo *kMCPasteboardDragActionTypeInfo;
-extern MCExecSetTypeInfo *kMCPasteboardAllowableDragActionsTypeInfo;
+extern OXTExecEnumTypeInfo *kOXTPasteboardDragActionTypeInfo;
+extern OXTExecSetTypeInfo *kOXTPasteboardAllowableDragActionsTypeInfo;
 
-void MCPasteboardEvalClipboard(MCExecContext& ctxt, MCNameRef& r_string);
-void MCPasteboardEvalClipboardKeys(MCExecContext& ctxt, MCStringRef& r_string);
-void MCPasteboardEvalDropChunk(MCExecContext& ctxt, MCStringRef& r_string);
-void MCPasteboardEvalDragDestination(MCExecContext& ctxt, MCStringRef& r_string);
-void MCPasteboardEvalDragSource(MCExecContext& ctxt, MCStringRef& r_string);
-void MCPasteboardEvalDragDropKeys(MCExecContext& ctxt, MCStringRef& r_string);
+void OXTPasteboardEvalClipboard(OXTExecContext& ctxt, OXTNameRef& r_string);
+void OXTPasteboardEvalClipboardKeys(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTPasteboardEvalDropChunk(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTPasteboardEvalDragDestination(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTPasteboardEvalDragSource(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTPasteboardEvalDragDropKeys(OXTExecContext& ctxt, OXTStringRef& r_string);
 
-void MCPasteboardEvalRawClipboardKeys(MCExecContext& ctxt, MCStringRef& r_string);
-void MCPasteboardEvalRawDragKeys(MCExecContext& ctxt, MCStringRef& r_string);
-void MCPasteboardEvalFullClipboardKeys(MCExecContext& ctxt, MCStringRef& r_string);
-void MCPasteboardEvalFullDragKeys(MCExecContext& ctxt, MCStringRef& r_string);
+void OXTPasteboardEvalRawClipboardKeys(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTPasteboardEvalRawDragKeys(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTPasteboardEvalFullClipboardKeys(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTPasteboardEvalFullDragKeys(OXTExecContext& ctxt, OXTStringRef& r_string);
 
-void MCPasteboardEvalDragSourceAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCPasteboardEvalDragDestinationAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
-void MCPasteboardEvalDropChunkAsObject(MCExecContext& ctxt, MCObjectPtr& r_object);
+void OXTPasteboardEvalDragSourceAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTPasteboardEvalDragDestinationAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
+void OXTPasteboardEvalDropChunkAsObject(OXTExecContext& ctxt, OXTObjectPtr& r_object);
 
-void MCPasteboardExecPaste(MCExecContext& ctxt);
+void OXTPasteboardExecPaste(OXTExecContext& ctxt);
 
-void MCPasteboardExecCopy(MCExecContext& ctxt);
-void MCPasteboardExecCopyTextToClipboard(MCExecContext& ctxt, MCObjectChunkPtr p_target);
-void MCPasteboardExecCopyObjectsToClipboard(MCExecContext& ctxt, MCObjectPtr *p_targets, uindex_t p_target_count);
-void MCPasteboardExecCut(MCExecContext& ctxt);
-void MCPasteboardExecCutTextToClipboard(MCExecContext& ctxt, MCObjectChunkPtr p_target);
-void MCPasteboardExecCutObjectsToClipboard(MCExecContext& ctxt, MCObjectPtr *p_targets, uindex_t p_target_count);
+void OXTPasteboardExecCopy(OXTExecContext& ctxt);
+void OXTPasteboardExecCopyTextToClipboard(OXTExecContext& ctxt, OXTObjectChunkPtr p_target);
+void OXTPasteboardExecCopyObjectsToClipboard(OXTExecContext& ctxt, OXTObjectPtr *p_targets, uindex_t p_target_count);
+void OXTPasteboardExecCut(OXTExecContext& ctxt);
+void OXTPasteboardExecCutTextToClipboard(OXTExecContext& ctxt, OXTObjectChunkPtr p_target);
+void OXTPasteboardExecCutObjectsToClipboard(OXTExecContext& ctxt, OXTObjectPtr *p_targets, uindex_t p_target_count);
 
-void MCPasteboardInitialize(void);
+void OXTPasteboardInitialize(void);
 // Ends all the locks that scripts have made
-void MCPasteboardUnlockClipboardFully(void);
-void MCPasteboardExecLockClipboard(MCExecContext& ctxt);
-void MCPasteboardExecUnlockClipboard(MCExecContext& ctxt);
+void OXTPasteboardUnlockClipboardFully(void);
+void OXTPasteboardExecLockClipboard(OXTExecContext& ctxt);
+void OXTPasteboardExecUnlockClipboard(OXTExecContext& ctxt);
 
-void MCPasteboardGetAcceptDrop(MCExecContext& ctxt, bool& r_value);
-void MCPasteboardSetAcceptDrop(MCExecContext& ctxt, bool p_value);
-void MCPasteboardGetDragAction(MCExecContext& ctxt, intenum_t& r_value);
-void MCPasteboardSetDragAction(MCExecContext& ctxt, intenum_t p_value);
-void MCPasteboardGetDragImage(MCExecContext& ctxt, uinteger_t& r_value);
-void MCPasteboardSetDragImage(MCExecContext& ctxt, uinteger_t p_value);
-void MCPasteboardGetDragImageOffset(MCExecContext& ctxt, MCPoint*& r_value);
-void MCPasteboardSetDragImageOffset(MCExecContext& ctxt, MCPoint *p_value);
-void MCPasteboardGetAllowableDragActions(MCExecContext& ctxt, intset_t& r_value);
-void MCPasteboardSetAllowableDragActions(MCExecContext& ctxt, intset_t p_value);
+void OXTPasteboardGetAcceptDrop(OXTExecContext& ctxt, bool& r_value);
+void OXTPasteboardSetAcceptDrop(OXTExecContext& ctxt, bool p_value);
+void OXTPasteboardGetDragAction(OXTExecContext& ctxt, intenum_t& r_value);
+void OXTPasteboardSetDragAction(OXTExecContext& ctxt, intenum_t p_value);
+void OXTPasteboardGetDragImage(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTPasteboardSetDragImage(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTPasteboardGetDragImageOffset(OXTExecContext& ctxt, OXTPoint*& r_value);
+void OXTPasteboardSetDragImageOffset(OXTExecContext& ctxt, OXTPoint *p_value);
+void OXTPasteboardGetAllowableDragActions(OXTExecContext& ctxt, intset_t& r_value);
+void OXTPasteboardSetAllowableDragActions(OXTExecContext& ctxt, intset_t p_value);
 
-void MCPasteboardGetClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_data);
-void MCPasteboardSetClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_data);
-void MCPasteboardGetRawClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_data);
-void MCPasteboardSetRawClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_data);
-void MCPasteboardGetRawDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_data);
-void MCPasteboardSetRawDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_data);
-void MCPasteboardGetFullClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_data);
-void MCPasteboardSetFullClipboardData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_data);
-void MCPasteboardGetFullDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_data);
-void MCPasteboardSetFullDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_data);
-void MCPasteboardGetDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef& r_data);
-void MCPasteboardSetDragData(MCExecContext& ctxt, MCNameRef p_index, MCValueRef p_data);
-void MCPasteboardGetClipboardTextData(MCExecContext& ctxt, MCValueRef& r_data);
-void MCPasteboardSetClipboardTextData(MCExecContext& ctxt, MCValueRef p_data);
-void MCPasteboardGetRawClipboardTextData(MCExecContext& ctxt, MCValueRef& r_data);
-void MCPasteboardSetRawClipboardTextData(MCExecContext& ctxt, MCValueRef p_data);
-void MCPasteboardGetRawDragTextData(MCExecContext& ctxt, MCValueRef& r_data);
-void MCPasteboardSetRawDragTextData(MCExecContext& ctxt, MCValueRef p_data);
-void MCPasteboardGetFullClipboardTextData(MCExecContext& ctxt, MCValueRef& r_data);
-void MCPasteboardSetFullClipboardTextData(MCExecContext& ctxt, MCValueRef p_data);
-void MCPasteboardGetFullDragTextData(MCExecContext& ctxt, MCValueRef& r_data);
-void MCPasteboardSetFullDragTextData(MCExecContext& ctxt, MCValueRef p_data);
-void MCPasteboardGetDragTextData(MCExecContext& ctxt, MCValueRef& r_data);
-void MCPasteboardSetDragTextData(MCExecContext& ctxt, MCValueRef p_data);
+void OXTPasteboardGetClipboardData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef& r_data);
+void OXTPasteboardSetClipboardData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef p_data);
+void OXTPasteboardGetRawClipboardData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef& r_data);
+void OXTPasteboardSetRawClipboardData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef p_data);
+void OXTPasteboardGetRawDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef& r_data);
+void OXTPasteboardSetRawDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef p_data);
+void OXTPasteboardGetFullClipboardData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef& r_data);
+void OXTPasteboardSetFullClipboardData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef p_data);
+void OXTPasteboardGetFullDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef& r_data);
+void OXTPasteboardSetFullDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef p_data);
+void OXTPasteboardGetDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef& r_data);
+void OXTPasteboardSetDragData(OXTExecContext& ctxt, OXTNameRef p_index, OXTValueRef p_data);
+void OXTPasteboardGetClipboardTextData(OXTExecContext& ctxt, OXTValueRef& r_data);
+void OXTPasteboardSetClipboardTextData(OXTExecContext& ctxt, OXTValueRef p_data);
+void OXTPasteboardGetRawClipboardTextData(OXTExecContext& ctxt, OXTValueRef& r_data);
+void OXTPasteboardSetRawClipboardTextData(OXTExecContext& ctxt, OXTValueRef p_data);
+void OXTPasteboardGetRawDragTextData(OXTExecContext& ctxt, OXTValueRef& r_data);
+void OXTPasteboardSetRawDragTextData(OXTExecContext& ctxt, OXTValueRef p_data);
+void OXTPasteboardGetFullClipboardTextData(OXTExecContext& ctxt, OXTValueRef& r_data);
+void OXTPasteboardSetFullClipboardTextData(OXTExecContext& ctxt, OXTValueRef p_data);
+void OXTPasteboardGetFullDragTextData(OXTExecContext& ctxt, OXTValueRef& r_data);
+void OXTPasteboardSetFullDragTextData(OXTExecContext& ctxt, OXTValueRef p_data);
+void OXTPasteboardGetDragTextData(OXTExecContext& ctxt, OXTValueRef& r_data);
+void OXTPasteboardSetDragTextData(OXTExecContext& ctxt, OXTValueRef p_data);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_PASTEBOARD__
+#endif // __OXT_EXEC_PASTEBOARD__

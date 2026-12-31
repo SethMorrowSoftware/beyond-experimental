@@ -44,7 +44,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace printed_card
 {
 
-typedef std::function<void(MCContext&)> Drawing;
+typedef std::function<void(OXTContext&)> Drawing;
 
 // The pixels of a picture, a word for each
 struct CardPicture
@@ -88,55 +88,55 @@ inline std::string difference(const CardPicture& p_paper, const CardPicture& p_s
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline MCColor colour_of(uint8_t p_red, uint8_t p_green, uint8_t p_blue)
+inline OXTColor colour_of(uint8_t p_red, uint8_t p_green, uint8_t p_blue)
 {
-	MCColor t_color;
+	OXTColor t_color;
 	t_color . red = (uint16_t)(p_red * 257);
 	t_color . green = (uint16_t)(p_green * 257);
 	t_color . blue = (uint16_t)(p_blue * 257);
 	return t_color;
 }
 
-inline const MCColor k_red = colour_of(255, 0, 0);
-inline const MCColor k_green = colour_of(0, 128, 0);
-inline const MCColor k_blue = colour_of(0, 0, 255);
+inline const OXTColor k_red = colour_of(255, 0, 0);
+inline const OXTColor k_green = colour_of(0, 128, 0);
+inline const OXTColor k_blue = colour_of(0, 0, 255);
 
 // A picture in which every pixel is of another colour. p_cover says how clear each is not
-inline MCGImageRef image_of(uint32_t p_width, uint32_t p_height, std::function<uint8_t(uint32_t x, uint32_t y)> p_cover = nullptr)
+inline OXTGImageRef image_of(uint32_t p_width, uint32_t p_height, std::function<uint8_t(uint32_t x, uint32_t y)> p_cover = nullptr)
 {
-	MCGRaster t_raster;
-	t_raster . format = p_cover ? kMCGRasterFormat_ARGB : kMCGRasterFormat_xRGB;
+	OXTGRaster t_raster;
+	t_raster . format = p_cover ? kOXTGRasterFormat_ARGB : kOXTGRasterFormat_xRGB;
 	t_raster . width = p_width;
 	t_raster . height = p_height;
 	t_raster . stride = p_width * 4;
 	std::vector<uint32_t> t_pixels;
 	for(uint32_t y = 0; y < p_height; y++)
 		for(uint32_t x = 0; x < p_width; x++)
-			t_pixels . push_back(MCGPixelPackNative((uint8_t)(x * 20), (uint8_t)(y * 25), (uint8_t)(x * y), p_cover ? p_cover(x, y) : 255));
+			t_pixels . push_back(OXTGPixelPackNative((uint8_t)(x * 20), (uint8_t)(y * 25), (uint8_t)(x * y), p_cover ? p_cover(x, y) : 255));
 	if (p_cover)
 		for(uint32_t& t_pixel : t_pixels)
-			t_pixel = MCGPixelPreMultiplyNative(t_pixel);
+			t_pixel = OXTGPixelPreMultiplyNative(t_pixel);
 	t_raster . pixels = &t_pixels[0];
 
-	MCGImageRef t_image = nil;
-	EXPECT_TRUE(MCGImageCreateWithRaster(t_raster, t_image));
+	OXTGImageRef t_image = nil;
+	EXPECT_TRUE(OXTGImageCreateWithRaster(t_raster, t_image));
 	return t_image;
 }
 
-inline MCImageDescriptor descriptor_of(MCGImageRef p_image)
+inline OXTImageDescriptor descriptor_of(OXTGImageRef p_image)
 {
-	MCImageDescriptor t_descriptor = MCImageDescriptor();
-	t_descriptor . filter = kMCGImageFilterNone;
+	OXTImageDescriptor t_descriptor = OXTImageDescriptor();
+	t_descriptor . filter = kOXTGImageFilterNone;
 	t_descriptor . x_scale = t_descriptor . y_scale = 1;
 	t_descriptor . image = p_image;
-	t_descriptor . data_type = kMCImageDataNone;
+	t_descriptor . data_type = kOXTImageDataNone;
 	return t_descriptor;
 }
 
 // A gradient from red to blue, that is as clear as p_alpha says at its end
 struct Gradient
 {
-	explicit Gradient(MCGradientFillKind p_kind, uint8_t p_alpha = 255)
+	explicit Gradient(OXTGradientFillKind p_kind, uint8_t p_alpha = 255)
 	{
 		memset(&fill, 0, sizeof(fill));
 		stops[0] . offset = 0;
@@ -144,7 +144,7 @@ struct Gradient
 		stops[1] . offset = STOP_INT_MAX;
 		stops[1] . color = p_alpha << 24 | 0x0000FF;
 		fill . kind = p_kind;
-		fill . quality = kMCGradientQualityNormal;
+		fill . quality = kOXTGradientQualityNormal;
 		fill . repeat = 1;
 		fill . ramp = stops;
 		fill . ramp_length = 2;
@@ -153,14 +153,14 @@ struct Gradient
 		fill . secondary . x = 5, fill . secondary . y = 26;
 	}
 
-	MCGradientFill fill;
-	MCGradientFillStop stops[2];
+	OXTGradientFill fill;
+	OXTGradientFillStop stops[2];
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // Draws an object with nothing set yet
-inline void draw_with_defaults(MCContext& x_card, const Drawing& p_draw)
+inline void draw_with_defaults(OXTContext& x_card, const Drawing& p_draw)
 {
 	x_card . setopacity(255);
 	x_card . setfunction(GXcopy);
@@ -172,7 +172,7 @@ inline void draw_with_defaults(MCContext& x_card, const Drawing& p_draw)
 }
 
 // Draws an object with an opacity and an ink of its own
-inline void draw_object(MCContext& x_card, uint8_t p_opacity, uint8_t p_ink, const Drawing& p_draw)
+inline void draw_object(OXTContext& x_card, uint8_t p_opacity, uint8_t p_ink, const Drawing& p_draw)
 {
 	x_card . setopacity(p_opacity);
 	x_card . setfunction(p_ink);
@@ -184,30 +184,30 @@ inline void draw_object(MCContext& x_card, uint8_t p_opacity, uint8_t p_ink, con
 // The same as one that is seen through a little, so that this is no printer for it
 inline Drawing seen_through(const Drawing& p_draw)
 {
-	return [p_draw](MCContext& x_card) { draw_object(x_card, 254, GXcopy, p_draw); };
+	return [p_draw](OXTContext& x_card) { draw_object(x_card, 254, GXcopy, p_draw); };
 }
 
 // The picture that the screen's code makes of the card
 inline CardPicture shown(const Drawing& p_draw)
 {
 	CardPicture t_picture;
-	MCGContextRef t_pixels = nil;
-	EXPECT_TRUE(MCGContextCreate(160, 120, true, t_pixels));
-	MCGContextScaleCTM(t_pixels, 4, 4);
+	OXTGContextRef t_pixels = nil;
+	EXPECT_TRUE(OXTGContextCreate(160, 120, true, t_pixels));
+	OXTGContextScaleCTM(t_pixels, 4, 4);
 	{
-		MCGraphicsContext t_screen(t_pixels);
-		t_screen . setclip(MCRectangleMake(0, 0, 40, 30));
+		OXTGraphicsContext t_screen(t_pixels);
+		t_screen . setclip(OXTRectangleMake(0, 0, 40, 30));
 		p_draw(t_screen);
 	}
-	MCGImageRef t_image = nil;
-	MCGRaster t_raster;
-	EXPECT_TRUE(MCGContextCopyImage(t_pixels, t_image));
-	EXPECT_TRUE(MCGImageGetRaster(t_image, t_raster));
+	OXTGImageRef t_image = nil;
+	OXTGRaster t_raster;
+	EXPECT_TRUE(OXTGContextCopyImage(t_pixels, t_image));
+	EXPECT_TRUE(OXTGImageGetRaster(t_image, t_raster));
 	t_picture = picture(t_raster . width, t_raster . height, t_raster . pixels);
 	for(uint32_t& t_pixel : t_picture . pixels)
-		t_pixel = MCGPixelFromNative(kMCCustomPrinterImagePixelFormat, t_pixel);
-	MCGImageRelease(t_image);
-	MCGContextRelease(t_pixels);
+		t_pixel = OXTGPixelFromNative(kOXTCustomPrinterImagePixelFormat, t_pixel);
+	OXTGImageRelease(t_image);
+	OXTGContextRelease(t_pixels);
 	return t_picture;
 }
 
@@ -240,22 +240,22 @@ public:
 
 private:
 	uint8_t m_dashes[3] = {5, 3, 1};
-	MCPoint m_corner[3] = {{3, 4}, {30, 6}, {4, 10}};
-	MCPoint m_star[5] = {{20, 2}, {28, 28}, {4, 12}, {36, 12}, {12, 28}};
+	OXTPoint m_corner[3] = {{3, 4}, {30, 6}, {4, 10}};
+	OXTPoint m_star[5] = {{20, 2}, {28, 28}, {4, 12}, {36, 12}, {12, 28}};
 
-	MCGImageRef m_opaque = nil;
-	MCGImageRef m_with_holes = nil;
-	MCGImageRef m_clear = nil;
-	MCImageDescriptor m_plain;
-	MCImageDescriptor m_turned;
-	MCImageDescriptor m_small;
-	MCPatternRef m_pattern = nil;
+	OXTGImageRef m_opaque = nil;
+	OXTGImageRef m_with_holes = nil;
+	OXTGImageRef m_clear = nil;
+	OXTImageDescriptor m_plain;
+	OXTImageDescriptor m_turned;
+	OXTImageDescriptor m_small;
+	OXTPatternRef m_pattern = nil;
 	Gradient m_gradients[7] =
 	{
-		Gradient(kMCGradientKindLinear, 100), Gradient(kMCGradientKindRadial), Gradient(kMCGradientKindConical), Gradient(kMCGradientKindDiamond),
-		Gradient(kMCGradientKindSpiral), Gradient(kMCGradientKindXY), Gradient(kMCGradientKindSqrtXY),
+		Gradient(kOXTGradientKindLinear, 100), Gradient(kOXTGradientKindRadial), Gradient(kOXTGradientKindConical), Gradient(kOXTGradientKindDiamond),
+		Gradient(kOXTGradientKindSpiral), Gradient(kOXTGradientKindXY), Gradient(kOXTGradientKindSqrtXY),
 	};
-	MCBitmapEffects m_shadow;
+	OXTBitmapEffects m_shadow;
 };
 
 inline CardDrawings::CardDrawings(void)
@@ -266,23 +266,23 @@ inline CardDrawings::CardDrawings(void)
 	m_plain = descriptor_of(m_opaque);
 	m_turned = descriptor_of(m_clear);
 	m_turned . has_transform = true;
-	m_turned . transform = MCGAffineTransformMake(1.5f, 0.5f, -0.5f, 1.5f, 6, 1);
+	m_turned . transform = OXTGAffineTransformMake(1.5f, 0.5f, -0.5f, 1.5f, 6, 1);
 	m_small = descriptor_of(m_opaque);
 	m_small . x_scale = 2;
 	m_small . y_scale = 3;
 
-	MCGRaster t_raster;
-	EXPECT_TRUE(MCGImageGetRaster(m_opaque, t_raster));
-	EXPECT_TRUE(MCPatternCreate(t_raster, 1, kMCGImageFilterNone, m_pattern));
+	OXTGRaster t_raster;
+	EXPECT_TRUE(OXTGImageGetRaster(m_opaque, t_raster));
+	EXPECT_TRUE(OXTPatternCreate(t_raster, 1, kOXTGImageFilterNone, m_pattern));
 
 	for(Gradient& t_gradient : m_gradients)
 		t_gradient . fill . ramp = t_gradient . stops;
 
 	memset(&m_shadow, 0, sizeof(m_shadow));
-	m_shadow . mask = kMCBitmapEffectTypeDropShadowBit;
-	MCShadowEffect& t_drop = m_shadow . effects[kMCBitmapEffectTypeDropShadow] . shadow;
+	m_shadow . mask = kOXTBitmapEffectTypeDropShadowBit;
+	OXTShadowEffect& t_drop = m_shadow . effects[kOXTBitmapEffectTypeDropShadow] . shadow;
 	t_drop . color = 0xC0000000;
-	t_drop . blend_mode = kMCBitmapEffectBlendModeNormal;
+	t_drop . blend_mode = kOXTBitmapEffectBlendModeNormal;
 	t_drop . size = 3;
 	t_drop . spread = 0;
 	t_drop . angle = 60;
@@ -291,77 +291,77 @@ inline CardDrawings::CardDrawings(void)
 
 	drawings =
 	{
-		{"thin lines", [this](MCContext& c) { c . setforeground(k_red); c . drawline(2, 3, 30, 20); c . setforeground(k_blue); c . drawlines(m_corner, 3, false); }},
-		{"line ends", [](MCContext& c)
+		{"thin lines", [this](OXTContext& c) { c . setforeground(k_red); c . drawline(2, 3, 30, 20); c . setforeground(k_blue); c . drawlines(m_corner, 3, false); }},
+		{"line ends", [](OXTContext& c)
 		{
 			c . setlineatts(6, LineSolid, CapRound, JoinBevel); c . drawline(8, 6, 30, 6);
 			c . setlineatts(6, LineSolid, CapProjecting, JoinBevel); c . drawline(8, 14, 30, 14);
 			c . setlineatts(6, LineSolid, CapButt, JoinBevel); c . drawline(8, 22, 30, 22);
 		}},
-		{"line ends beside arrows", [](MCContext& c)
+		{"line ends beside arrows", [](OXTContext& c)
 		{
 			c . setlineatts(6, LineSolid, CapRound | NoEndCap, JoinBevel); c . drawline(8, 6, 30, 6);
 			c . setlineatts(6, LineSolid, CapButt | NoStartCap, JoinBevel); c . drawline(8, 14, 30, 14);
 		}},
-		{"dashes, and then none", [this](MCContext& c)
+		{"dashes, and then none", [this](OXTContext& c)
 		{
 			c . setdashes(2, m_dashes, 3); c . setlineatts(3, LineOnOffDash, CapButt, JoinRound); c . drawline(2, 5, 36, 5);
 			c . setlineatts(3, LineSolid, CapButt, JoinRound); c . drawline(2, 15, 36, 15);
 		}},
-		{"round corners", [this](MCContext& c) { c . setlineatts(6, LineSolid, CapButt, JoinRound); c . drawlines(m_corner, 3, false); }},
-		{"a corner that is as long as it can be", [this](MCContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinMiter); c . setmiterlimit(20); c . drawlines(m_corner, 3, false); }},
-		{"a corner that is too long", [this](MCContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinMiter); c . setmiterlimit(2); c . drawlines(m_corner, 3, false); }},
-		{"a closed polygon", [this](MCContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinRound); c . drawlines(m_corner, 3, true); }},
-		{"a filled polygon", [this](MCContext& c) { c . setforeground(k_green); c . fillpolygon(m_corner, 3); }},
-		{"rectangles", [](MCContext& c)
+		{"round corners", [this](OXTContext& c) { c . setlineatts(6, LineSolid, CapButt, JoinRound); c . drawlines(m_corner, 3, false); }},
+		{"a corner that is as long as it can be", [this](OXTContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinMiter); c . setmiterlimit(20); c . drawlines(m_corner, 3, false); }},
+		{"a corner that is too long", [this](OXTContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinMiter); c . setmiterlimit(2); c . drawlines(m_corner, 3, false); }},
+		{"a closed polygon", [this](OXTContext& c) { c . setlineatts(3, LineSolid, CapButt, JoinRound); c . drawlines(m_corner, 3, true); }},
+		{"a filled polygon", [this](OXTContext& c) { c . setforeground(k_green); c . fillpolygon(m_corner, 3); }},
+		{"rectangles", [](OXTContext& c)
 		{
 			c . setlineatts(4, LineSolid, CapButt, JoinMiter);
 			c . setmiterlimit(10);
-			c . setforeground(k_green); c . fillrect(MCRectangleMake(3, 3, 15, 20), false);
-			c . setforeground(k_red); c . drawrect(MCRectangleMake(3, 3, 15, 20), false);
-			c . setforeground(k_green); c . fillrect(MCRectangleMake(21, 3, 15, 20), true);
-			c . setforeground(k_red); c . drawrect(MCRectangleMake(21, 3, 15, 20), true);
+			c . setforeground(k_green); c . fillrect(OXTRectangleMake(3, 3, 15, 20), false);
+			c . setforeground(k_red); c . drawrect(OXTRectangleMake(3, 3, 15, 20), false);
+			c . setforeground(k_green); c . fillrect(OXTRectangleMake(21, 3, 15, 20), true);
+			c . setforeground(k_red); c . drawrect(OXTRectangleMake(21, 3, 15, 20), true);
 		}},
-		{"what is inside of a border", [](MCContext& c) { c . setlineatts(9, LineSolid, CapButt, JoinMiter); c . fillrect(MCRectangleMake(3, 3, 30, 20), true); }},
-		{"several rectangles", [](MCContext& c) { MCRectangle t[] = {MCRectangleMake(1, 2, 3, 4), MCRectangleMake(10, 12, 13, 4)}; c . fillrects(t, 2); }},
-		{"round rectangles", [](MCContext& c)
+		{"what is inside of a border", [](OXTContext& c) { c . setlineatts(9, LineSolid, CapButt, JoinMiter); c . fillrect(OXTRectangleMake(3, 3, 30, 20), true); }},
+		{"several rectangles", [](OXTContext& c) { OXTRectangle t[] = {OXTRectangleMake(1, 2, 3, 4), OXTRectangleMake(10, 12, 13, 4)}; c . fillrects(t, 2); }},
+		{"round rectangles", [](OXTContext& c)
 		{
 			c . setlineatts(4, LineSolid, CapButt, JoinBevel);
-			c . setforeground(k_green); c . fillroundrect(MCRectangleMake(3, 3, 15, 20), 9, false);
-			c . setforeground(k_red); c . drawroundrect(MCRectangleMake(3, 3, 15, 20), 9, false);
-			c . setforeground(k_green); c . fillroundrect(MCRectangleMake(21, 3, 15, 20), 9, true);
-			c . setforeground(k_red); c . drawroundrect(MCRectangleMake(21, 3, 15, 20), 9, true);
+			c . setforeground(k_green); c . fillroundrect(OXTRectangleMake(3, 3, 15, 20), 9, false);
+			c . setforeground(k_red); c . drawroundrect(OXTRectangleMake(3, 3, 15, 20), 9, false);
+			c . setforeground(k_green); c . fillroundrect(OXTRectangleMake(21, 3, 15, 20), 9, true);
+			c . setforeground(k_red); c . drawroundrect(OXTRectangleMake(21, 3, 15, 20), 9, true);
 		}},
-		{"what is inside of a round border", [](MCContext& c) { c . setlineatts(9, LineSolid, CapButt, JoinMiter); c . fillroundrect(MCRectangleMake(3, 3, 30, 20), 12, true); }},
-		{"arcs", [](MCContext& c)
+		{"what is inside of a round border", [](OXTContext& c) { c . setlineatts(9, LineSolid, CapButt, JoinMiter); c . fillroundrect(OXTRectangleMake(3, 3, 30, 20), 12, true); }},
+		{"arcs", [](OXTContext& c)
 		{
 			c . setlineatts(4, LineSolid, CapButt, JoinBevel);
-			c . setforeground(k_green); c . fillarc(MCRectangleMake(3, 3, 15, 20), 30, 200, false);
-			c . setforeground(k_red); c . drawarc(MCRectangleMake(3, 3, 15, 20), 30, 200, false);
-			c . setforeground(k_green); c . fillarc(MCRectangleMake(21, 3, 15, 20), 30, 200, true);
-			c . setforeground(k_red); c . drawsegment(MCRectangleMake(21, 3, 15, 20), 30, 200, true);
+			c . setforeground(k_green); c . fillarc(OXTRectangleMake(3, 3, 15, 20), 30, 200, false);
+			c . setforeground(k_red); c . drawarc(OXTRectangleMake(3, 3, 15, 20), 30, 200, false);
+			c . setforeground(k_green); c . fillarc(OXTRectangleMake(21, 3, 15, 20), 30, 200, true);
+			c . setforeground(k_red); c . drawsegment(OXTRectangleMake(21, 3, 15, 20), 30, 200, true);
 		}},
-		{"what is inside of an oval's border", [](MCContext& c) { c . setlineatts(9, LineSolid, CapButt, JoinMiter); c . fillarc(MCRectangleMake(3, 3, 30, 20), 0, 360, true); }},
-		{"a star with a hole", [this](MCContext& c) { MCPath *t = MCPath::create_polypolygon(m_star, 5, true); c . setforeground(k_red); c . fillpath(t, true); t -> release(); }},
-		{"a star without one", [this](MCContext& c) { MCPath *t = MCPath::create_polypolygon(m_star, 5, true); c . setforeground(k_red); c . fillpath(t, false); t -> release(); }},
-		{"the line of a star", [this](MCContext& c) { MCPath *t = MCPath::create_polypolygon(m_star, 5, true); c . setlineatts(2, LineSolid, CapButt, JoinMiter); c . setmiterlimit(10); c . drawpath(t); t -> release(); }},
-		{"pictures", [this](MCContext& c)
+		{"what is inside of an oval's border", [](OXTContext& c) { c . setlineatts(9, LineSolid, CapButt, JoinMiter); c . fillarc(OXTRectangleMake(3, 3, 30, 20), 0, 360, true); }},
+		{"a star with a hole", [this](OXTContext& c) { OXTPath *t = OXTPath::create_polypolygon(m_star, 5, true); c . setforeground(k_red); c . fillpath(t, true); t -> release(); }},
+		{"a star without one", [this](OXTContext& c) { OXTPath *t = OXTPath::create_polypolygon(m_star, 5, true); c . setforeground(k_red); c . fillpath(t, false); t -> release(); }},
+		{"the line of a star", [this](OXTContext& c) { OXTPath *t = OXTPath::create_polypolygon(m_star, 5, true); c . setlineatts(2, LineSolid, CapButt, JoinMiter); c . setmiterlimit(10); c . drawpath(t); t -> release(); }},
+		{"pictures", [this](OXTContext& c)
 		{
 			c . drawimage(m_plain, 0, 0, 12, 9, 2, 3);
 			c . drawimage(descriptor_of(m_with_holes), 0, 0, 12, 9, 6, 8);
 			c . drawimage(descriptor_of(m_clear), 0, 0, 12, 9, 20, 3);
 			c . drawimage(m_plain, 3, 2, 5, 4, 20, 20);
 		}},
-		{"a picture that is turned", [this](MCContext& c) { c . drawimage(m_turned, 0, 0, 40, 30, 0, 0); }},
-		{"a picture with more pixels than it is large", [this](MCContext& c) { c . drawimage(m_small, 0, 0, 6, 3, 5, 6); }},
-		{"a pattern", [this](MCContext& c) { c . setforeground(k_red); c . setfillstyle(FillTiled, m_pattern, 3, 2); c . fillrect(MCRectangleMake(4, 5, 30, 20), false); }},
-		{"a pattern, and then a colour", [this](MCContext& c)
+		{"a picture that is turned", [this](OXTContext& c) { c . drawimage(m_turned, 0, 0, 40, 30, 0, 0); }},
+		{"a picture with more pixels than it is large", [this](OXTContext& c) { c . drawimage(m_small, 0, 0, 6, 3, 5, 6); }},
+		{"a pattern", [this](OXTContext& c) { c . setforeground(k_red); c . setfillstyle(FillTiled, m_pattern, 3, 2); c . fillrect(OXTRectangleMake(4, 5, 30, 20), false); }},
+		{"a pattern, and then a colour", [this](OXTContext& c)
 		{
-			c . setforeground(k_red); c . setfillstyle(FillTiled, m_pattern, 3, 2); c . fillrect(MCRectangleMake(4, 5, 30, 10), false);
-			c . setforeground(k_red); c . setfillstyle(FillSolid, nil, 0, 0); c . fillrect(MCRectangleMake(4, 18, 30, 10), false);
+			c . setforeground(k_red); c . setfillstyle(FillTiled, m_pattern, 3, 2); c . fillrect(OXTRectangleMake(4, 5, 30, 10), false);
+			c . setforeground(k_red); c . setfillstyle(FillSolid, nil, 0, 0); c . fillrect(OXTRectangleMake(4, 18, 30, 10), false);
 		}},
-		{"a pattern that is missing", [](MCContext& c) { c . setforeground(k_red); c . setfillstyle(FillStippled, nil, 0, 0); c . fillrect(MCRectangleMake(4, 5, 30, 20), false); }},
-		{"gradients", [this](MCContext& c)
+		{"a pattern that is missing", [](OXTContext& c) { c . setforeground(k_red); c . setfillstyle(FillStippled, nil, 0, 0); c . fillrect(OXTRectangleMake(4, 5, 30, 20), false); }},
+		{"gradients", [this](OXTContext& c)
 		{
 			c . setquality(QUALITY_SMOOTH);
 			for(Gradient& t_gradient : m_gradients)
@@ -369,55 +369,55 @@ inline CardDrawings::CardDrawings(void)
 				int i = (int)(&t_gradient - m_gradients);
 				c . setforeground(k_red);
 				c . setgradient(&t_gradient . fill);
-				c . fillrect(MCRectangleMake((int16_t)(i * 5), 5, 5, 20), false);
+				c . fillrect(OXTRectangleMake((int16_t)(i * 5), 5, 5, 20), false);
 				c . setgradient(nullptr);
 			}
 		}},
-		{"what is seen through", [](MCContext& c)
+		{"what is seen through", [](OXTContext& c)
 		{
-			c . setforeground(k_red); c . fillrect(MCRectangleMake(4, 5, 20, 20), false);
+			c . setforeground(k_red); c . fillrect(OXTRectangleMake(4, 5, 20, 20), false);
 			c . setopacity(100); c . begin(true); c . setopacity(255);
-			c . setforeground(k_blue); c . fillrect(MCRectangleMake(14, 8, 20, 10), false);
+			c . setforeground(k_blue); c . fillrect(OXTRectangleMake(14, 8, 20, 10), false);
 			c . end();
 		}},
-		{"what comes after that", [](MCContext& c)
+		{"what comes after that", [](OXTContext& c)
 		{
 			c . setopacity(100); c . setfunction(GXblendDifference); c . begin(true); c . setopacity(255); c . setfunction(GXcopy);
-			c . setforeground(k_blue); c . fillrect(MCRectangleMake(4, 5, 20, 10), false);
+			c . setforeground(k_blue); c . fillrect(OXTRectangleMake(4, 5, 20, 10), false);
 			c . end();
 			c . setopacity(255); c . setfunction(GXcopy);
-			c . setforeground(k_red); c . fillrect(MCRectangleMake(14, 8, 20, 10), false);
+			c . setforeground(k_red); c . fillrect(OXTRectangleMake(14, 8, 20, 10), false);
 		}},
-		{"inks", [](MCContext& c)
+		{"inks", [](OXTContext& c)
 		{
-			c . setforeground(k_red); c . fillrect(MCRectangleMake(4, 5, 20, 20), false);
+			c . setforeground(k_red); c . fillrect(OXTRectangleMake(4, 5, 20, 20), false);
 			c . setfunction(GXblendDifference); c . begin(true); c . setfunction(GXblendSrcOver);
-			c . setforeground(colour_of(200, 90, 40)); c . fillrect(MCRectangleMake(14, 8, 20, 10), false);
+			c . setforeground(colour_of(200, 90, 40)); c . fillrect(OXTRectangleMake(14, 8, 20, 10), false);
 			c . end();
 		}},
-		{"a shadow", [this](MCContext& c)
+		{"a shadow", [this](OXTContext& c)
 		{
-			c . setforeground(k_green); c . fillrect(MCRectangleMake(0, 0, 20, 30), false);
-			if (c . begin_with_effects(&m_shadow, MCRectangleMake(8, 8, 16, 12)))
+			c . setforeground(k_green); c . fillrect(OXTRectangleMake(0, 0, 20, 30), false);
+			if (c . begin_with_effects(&m_shadow, OXTRectangleMake(8, 8, 16, 12)))
 			{
-				c . setforeground(k_red); c . fillrect(MCRectangleMake(8, 8, 16, 12), false);
+				c . setforeground(k_red); c . fillrect(OXTRectangleMake(8, 8, 16, 12), false);
 				c . end();
 			}
 		}},
-		{"a part of the card", [](MCContext& c)
+		{"a part of the card", [](OXTContext& c)
 		{
-			c . save(); c . cliprect(MCRectangleMake(5, 6, 10, 10)); c . fillrect(MCRectangleMake(0, 0, 40, 30), false); c . restore();
-			c . setforeground(k_red); c . fillrect(MCRectangleMake(20, 20, 40, 30), false);
+			c . save(); c . cliprect(OXTRectangleMake(5, 6, 10, 10)); c . fillrect(OXTRectangleMake(0, 0, 40, 30), false); c . restore();
+			c . setforeground(k_red); c . fillrect(OXTRectangleMake(20, 20, 40, 30), false);
 		}},
 	};
 }
 
 inline CardDrawings::~CardDrawings(void)
 {
-	MCPatternRelease(m_pattern);
-	MCGImageRelease(m_opaque);
-	MCGImageRelease(m_with_holes);
-	MCGImageRelease(m_clear);
+	OXTPatternRelease(m_pattern);
+	OXTGImageRelease(m_opaque);
+	OXTGImageRelease(m_with_holes);
+	OXTGImageRelease(m_clear);
 }
 
 }

@@ -26,132 +26,132 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCDragDropState
+struct OXTDragDropState
 {
-	MCDragDropOptions options;
-	MCDragAction action = DRAG_ACTION_NONE;
+	OXTDragDropOptions options;
+	OXTDragAction action = DRAG_ACTION_NONE;
 
 	bool is_source = false;
 	bool is_target = false;
 
-	MCObjectHandle candidate;
-	MCObjectHandle source;
-	MCObjectHandle destination;
+	OXTObjectHandle candidate;
+	OXTObjectHandle source;
+	OXTObjectHandle destination;
 
-	MCFieldHandle drop_field;
+	OXTFieldHandle drop_field;
 	findex_t drop_index = 0;
 };
 
-static MCDragDropState s_drag;
+static OXTDragDropState s_drag;
 
-void MCDragDropInitialize(void)
+void OXTDragDropInitialize(void)
 {
-	s_drag = MCDragDropState();
+	s_drag = OXTDragDropState();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-const MCDragDropOptions& MCDragDropGetOptions(void)
+const OXTDragDropOptions& OXTDragDropGetOptions(void)
 {
 	return s_drag . options;
 }
 
-void MCDragDropSetAllowedActions(MCDragActionSet p_actions)
+void OXTDragDropSetAllowedActions(OXTDragActionSet p_actions)
 {
 	s_drag . options . allowed_actions = p_actions;
 }
 
-void MCDragDropSetImageId(uint32_t p_id)
+void OXTDragDropSetImageId(uint32_t p_id)
 {
 	s_drag . options . image_id = p_id;
 }
 
-void MCDragDropSetImageOffset(const MCPoint& p_offset)
+void OXTDragDropSetImageOffset(const OXTPoint& p_offset)
 {
 	s_drag . options . image_offset = p_offset;
 }
 
-MCDragAction MCDragDropGetAction(void)
+OXTDragAction OXTDragDropGetAction(void)
 {
 	return s_drag . action;
 }
 
-void MCDragDropSetAction(MCDragAction p_action)
+void OXTDragDropSetAction(OXTDragAction p_action)
 {
 	s_drag . action = p_action;
 }
 
-bool MCDragDropIsSource(void)
+bool OXTDragDropIsSource(void)
 {
 	return s_drag . is_source;
 }
 
-void MCDragDropSetIsSource(bool p_is_source)
+void OXTDragDropSetIsSource(bool p_is_source)
 {
 	s_drag . is_source = p_is_source;
 }
 
-bool MCDragDropIsTarget(void)
+bool OXTDragDropIsTarget(void)
 {
 	return s_drag . is_target;
 }
 
-void MCDragDropSetIsTarget(bool p_is_target)
+void OXTDragDropSetIsTarget(bool p_is_target)
 {
 	s_drag . is_target = p_is_target;
 }
 
-void MCDragDropPrepare(void)
+void OXTDragDropPrepare(void)
 {
-	s_drag . options = MCDragDropOptions();
+	s_drag . options = OXTDragDropOptions();
 	s_drag . options . allowed_actions = DRAG_ACTION_COPY;
 	s_drag . action = DRAG_ACTION_NONE;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-const MCObjectHandle& MCDragDropGetCandidate(void)
+const OXTObjectHandle& OXTDragDropGetCandidate(void)
 {
 	return s_drag . candidate;
 }
 
-void MCDragDropSetCandidate(MCObject *p_object)
+void OXTDragDropSetCandidate(OXTObject *p_object)
 {
 	// (A handler of dragStart may have deleted it)
 	s_drag . candidate = p_object != nil && !p_object -> isdeleted() ? p_object : nil;
 }
 
-const MCObjectHandle& MCDragDropGetSource(void)
+const OXTObjectHandle& OXTDragDropGetSource(void)
 {
 	return s_drag . source;
 }
 
-void MCDragDropSetSource(MCObject *p_object)
+void OXTDragDropSetSource(OXTObject *p_object)
 {
 	s_drag . source = p_object;
 }
 
-const MCObjectHandle& MCDragDropGetDestination(void)
+const OXTObjectHandle& OXTDragDropGetDestination(void)
 {
 	return s_drag . destination;
 }
 
-void MCDragDropSetDestination(MCObject *p_object)
+void OXTDragDropSetDestination(OXTObject *p_object)
 {
 	s_drag . destination = p_object;
 }
 
-const MCFieldHandle& MCDragDropGetDropField(void)
+const OXTFieldHandle& OXTDragDropGetDropField(void)
 {
 	return s_drag . drop_field;
 }
 
-findex_t MCDragDropGetDropIndex(void)
+findex_t OXTDragDropGetDropIndex(void)
 {
 	return s_drag . drop_index;
 }
 
-void MCDragDropSetDropField(MCField *p_field, findex_t p_index)
+void OXTDragDropSetDropField(OXTField *p_field, findex_t p_index)
 {
 	s_drag . drop_field = p_field;
 	s_drag . drop_index = p_index;
@@ -159,7 +159,7 @@ void MCDragDropSetDropField(MCField *p_field, findex_t p_index)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCDragDropEnd(void)
+void OXTDragDropEnd(void)
 {
 	s_drag . candidate = nil;
 	s_drag . source = nil;
@@ -167,14 +167,14 @@ void MCDragDropEnd(void)
 	s_drag . drop_field = nil;
 }
 
-void MCDragDropForgetObject(MCObject *p_object, bool p_deleted)
+void OXTDragDropForgetObject(OXTObject *p_object, bool p_deleted)
 {
 	if (s_drag . source . IsBoundTo(p_object))
 		s_drag . source = nil;
 	if (s_drag . destination . IsBoundTo(p_object))
 		s_drag . destination = nil;
 
-	MCObject *t_drop_field = s_drag . drop_field;
+	OXTObject *t_drop_field = s_drag . drop_field;
 	if (p_deleted && t_drop_field == p_object)
 		s_drag . drop_field = nil;
 }

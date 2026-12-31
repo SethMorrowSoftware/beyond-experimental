@@ -27,27 +27,27 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "metacontext.h"
 #include "printer.h"
 
-class MCGDIMetaContext: public MCMetaContext
+class OXTGDIMetaContext: public OXTMetaContext
 {
 public:
-	MCGDIMetaContext(const MCRectangle& p_page);
-	~MCGDIMetaContext(void);
+	OXTGDIMetaContext(const OXTRectangle& p_page);
+	~OXTGDIMetaContext(void);
 
-	void render(HDC p_dc, const MCPrinterRectangle& p_src_rect, const MCPrinterRectangle& p_dst_rect);
+	void render(HDC p_dc, const OXTPrinterRectangle& p_src_rect, const OXTPrinterRectangle& p_dst_rect);
 
 protected:
-	bool candomark(MCMark *mark);
-	void domark(MCMark *mark);
+	bool candomark(OXTMark *mark);
+	void domark(OXTMark *mark);
 
-	bool begincomposite(const MCRectangle& p_region, MCGContextRef &r_context);
+	bool begincomposite(const OXTRectangle& p_region, OXTGContextRef &r_context);
 	void endcomposite(void);
 	bool cancompositeclear(void);
 
 private:
 	HDC m_dc;
-	MCRectangle m_composite_rect;
+	OXTRectangle m_composite_rect;
 	HBITMAP m_composite_bitmap;
-	MCGContextRef m_composite_context;
+	OXTGContextRef m_composite_context;
 };
 
 #endif

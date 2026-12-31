@@ -22,11 +22,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #ifndef	STACK_H
 #define	STACK_H
 
-#ifndef __MC_OBJECT__
+#ifndef __OXT_OBJECT__
 #include "object.h"
 #endif
 
-#ifndef __MC_UIDC__
+#ifndef __OXT_UIDC__
 #include "uidc.h"
 #endif
 
@@ -38,7 +38,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 typedef struct
 {
-	MCFontStruct *font;
+	OXTFontStruct *font;
 	char *name;
 	uint2 size;
 	uint2 style;
@@ -47,163 +47,163 @@ Fontcache;
 
 typedef struct
 {
-	MCStringRef stackname;
-	MCStringRef filename;
+	OXTStringRef stackname;
+	OXTStringRef filename;
 }
-MCStackfile;
+OXTStackfile;
 
 // The letter that is underlined in the name of a button
 struct Mnemonic
 {
 	KeySym key;
-	MCButton *button;
+	OXTButton *button;
 };
 
-struct MCStackModeData;
-struct MCWindowTraits;
+struct OXTStackModeData;
+struct OXTWindowTraits;
 
-class MCStackIdCache;
+class OXTStackIdCache;
 
-// MCStackSurface is an interim abstraction that should be rolled into the Window
+// OXTStackSurface is an interim abstraction that should be rolled into the Window
 // abstraction at some point - it represents a display rendering target.
 
-enum MCStackSurfaceTargetType
+enum OXTStackSurfaceTargetType
 {
-	kMCStackSurfaceTargetNone,
-	kMCStackSurfaceTargetWindowsDC,
-	kMCStackSurfaceTargetQuickDraw,
-	kMCStackSurfaceTargetCoreGraphics,
-	kMCStackSurfaceTargetEAGLContext,
-	kMCStackSurfaceTargetPixmap,
+	kOXTStackSurfaceTargetNone,
+	kOXTStackSurfaceTargetWindowsDC,
+	kOXTStackSurfaceTargetQuickDraw,
+	kOXTStackSurfaceTargetCoreGraphics,
+	kOXTStackSurfaceTargetEAGLContext,
+	kOXTStackSurfaceTargetPixmap,
 };
 
-struct MCInterfaceDecoration;
+struct OXTInterfaceDecoration;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2013-09-23: [[ FullscreenMode ]] Available fullscreen modes
 // IM-2013-12-16: [[ ShowAll ]] Add showAll mode to fullscreen modes
-enum MCStackFullscreenMode
+enum OXTStackFullscreenMode
 {
-	kMCStackFullscreenModeNone,
+	kOXTStackFullscreenModeNone,
 
-	kMCStackFullscreenResize,		// ""			stack is resized to fill screen without scaling
-	kMCStackFullscreenExactFit,		// "exactFit"	stack is stretched to fill screen
-	kMCStackFullscreenLetterbox,	// "letterbox"	whole stack is shown, scaled to take up as much screen space as possible. Both full width and height are visible
-	kMCStackFullscreenNoBorder,		// "noBorder"	scaled to cover whole screen, top+bottom or left+right of stack may be clipped
-	kMCStackFullscreenNoScale,		// "noScale"	stack is centered on screen with no scaling
-	kMCStackFullscreenShowAll,		// "showAll"	whole stack is shown, scaled to take up as much screen space as possible. Visible areas outside the stack rect will be drawn.
+	kOXTStackFullscreenResize,		// ""			stack is resized to fill screen without scaling
+	kOXTStackFullscreenExactFit,		// "exactFit"	stack is stretched to fill screen
+	kOXTStackFullscreenLetterbox,	// "letterbox"	whole stack is shown, scaled to take up as much screen space as possible. Both full width and height are visible
+	kOXTStackFullscreenNoBorder,		// "noBorder"	scaled to cover whole screen, top+bottom or left+right of stack may be clipped
+	kOXTStackFullscreenNoScale,		// "noScale"	stack is centered on screen with no scaling
+	kOXTStackFullscreenShowAll,		// "showAll"	whole stack is shown, scaled to take up as much screen space as possible. Visible areas outside the stack rect will be drawn.
 };
 
-extern const char *MCStackFullscreenModeToString(MCStackFullscreenMode p_mode);
-extern bool MCStackFullscreenModeFromString(const char *p_string, MCStackFullscreenMode &r_mode);
+extern const char *OXTStackFullscreenModeToString(OXTStackFullscreenMode p_mode);
+extern bool OXTStackFullscreenModeFromString(const char *p_string, OXTStackFullscreenMode &r_mode);
 
-#define kMCStackFullscreenModeDefault (kMCStackFullscreenResize)
+#define kOXTStackFullscreenModeDefault (kOXTStackFullscreenResize)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCStackObjectVisibility
+enum OXTStackObjectVisibility
 {
-	kMCStackObjectVisibilityDefault,
+	kOXTStackObjectVisibilityDefault,
 	
-	kMCStackObjectVisibilityShow,
-	kMCStackObjectVisibilityHide,
+	kOXTStackObjectVisibilityShow,
+	kOXTStackObjectVisibilityHide,
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // MM-2014-07-31: [[ ThreadedRendering ]] Updated the API so you can now lock multiple areas of the surface.
 //  The context and raster for the locked area must now be stored locally rather than directly in the surface.
-class MCStackSurface
+class OXTStackSurface
 {
 public:
-	// Lock the surface for access with an MCGContextRef
-	virtual bool LockGraphics(MCGIntegerRectangle area, MCGContextRef& r_context, MCGRaster &r_raster) = 0;
+	// Lock the surface for access with an OXTGContextRef
+	virtual bool LockGraphics(OXTGIntegerRectangle area, OXTGContextRef& r_context, OXTGRaster &r_raster) = 0;
 	// Unlock the surface.
-	virtual void UnlockGraphics(MCGIntegerRectangle area, MCGContextRef context, MCGRaster &raster) = 0;
+	virtual void UnlockGraphics(OXTGIntegerRectangle area, OXTGContextRef context, OXTGRaster &raster) = 0;
 	
 	// Lock the pixels within the given region. The bits are returned relative
 	// to the top-left of the region.
 	// IM-2014-08-26: [[ Bug 13261 ]] Return the actual locked area covered by the pixels
-	virtual bool LockPixels(MCGIntegerRectangle area, MCGRaster& r_raster, MCGIntegerRectangle &r_locked_area) = 0;
+	virtual bool LockPixels(OXTGIntegerRectangle area, OXTGRaster& r_raster, OXTGIntegerRectangle &r_locked_area) = 0;
 	// Unlock the surface.
-	virtual void UnlockPixels(MCGIntegerRectangle area, MCGRaster& raster) = 0;
+	virtual void UnlockPixels(OXTGIntegerRectangle area, OXTGRaster& raster) = 0;
 	
 	// Lock the surface for direct access via the underlying system resource.
-	virtual bool LockTarget(MCStackSurfaceTargetType type, void*& r_context) = 0;
+	virtual bool LockTarget(OXTStackSurfaceTargetType type, void*& r_context) = 0;
 	// Unlock the target.
 	virtual void UnlockTarget(void) = 0;
 	
 	// Composite the source image onto the surface using the given blend mode & opacity
-	virtual bool Composite(MCGRectangle p_dst_rect, MCGImageRef p_source, MCGRectangle p_src_rect, MCGFloat p_alpha, MCGBlendMode p_blend) = 0;
+	virtual bool Composite(OXTGRectangle p_dst_rect, OXTGImageRef p_source, OXTGRectangle p_src_rect, OXTGFloat p_alpha, OXTGBlendMode p_blend) = 0;
 
-	/* OVERHAUL - REVISIT: ideally, these methods should not be part of the public MCStackSurface interface */
+	/* OVERHAUL - REVISIT: ideally, these methods should not be part of the public OXTStackSurface interface */
 	// Prepare surface for use - do not call from within drawing code
 	virtual bool Lock(void) = 0;
 	// Atomically update target surface with drawn image - do not call from within drawing code
 	virtual void Unlock(void) = 0;
 };
 
-typedef bool (*MCStackUpdateCallback)(MCStackSurface *p_surface, MCRegionRef p_region, void *p_context);
+typedef bool (*OXTStackUpdateCallback)(OXTStackSurface *p_surface, OXTRegionRef p_region, void *p_context);
 
-typedef bool (*MCStackForEachCallback)(MCStack *p_stack, void *p_context);
+typedef bool (*OXTStackForEachCallback)(OXTStack *p_stack, void *p_context);
 
-enum MCStackAttachmentEvent
+enum OXTStackAttachmentEvent
 {
-    kMCStackAttachmentEventDeleting,
-    kMCStackAttachmentEventRealizing,
-    kMCStackAttachmentEventUnrealizing,
-    kMCStackAttachmentEventToolChanged,
+    kOXTStackAttachmentEventDeleting,
+    kOXTStackAttachmentEventRealizing,
+    kOXTStackAttachmentEventUnrealizing,
+    kOXTStackAttachmentEventToolChanged,
 };
-typedef void (*MCStackAttachmentCallback)(void *context, MCStack *stack, MCStackAttachmentEvent event);
-struct MCStackAttachment
+typedef void (*OXTStackAttachmentCallback)(void *context, OXTStack *stack, OXTStackAttachmentEvent event);
+struct OXTStackAttachment
 {
-    MCStackAttachment *next;
+    OXTStackAttachment *next;
     void *context;
-    MCStackAttachmentCallback callback;
+    OXTStackAttachmentCallback callback;
 };
 
-typedef MCObjectProxy<MCStack>::Handle MCStackHandle;
+typedef OXTObjectProxy<OXTStack>::Handle OXTStackHandle;
 
-class MCStack : public MCObject, public MCMixinObjectHandle<MCStack>
+class OXTStack : public OXTObject, public OXTMixinObjectHandle<OXTStack>
 {
 public:
     
     enum { kObjectType = CT_STACK };
-    using MCMixinObjectHandle<MCStack>::GetHandle;
+    using OXTMixinObjectHandle<OXTStack>::GetHandle;
 
 protected:
     
-    friend class MCHcstak;
-    friend class MCHccard;
-    friend class MCHcplte;
-    friend class MCStackCardsWalk;
+    friend class OXTHcstak;
+    friend class OXTHccard;
+    friend class OXTHcplte;
+    friend class OXTStackCardsWalk;
     
 	Window window;
-	MCCursorRef cursor;
-	MCStack *substacks;
-	MCCard *cards;
-	MCCard *curcard;
+	OXTCursorRef cursor;
+	OXTStack *substacks;
+	OXTCard *cards;
+	OXTCard *curcard;
 	// OXT-Beyond: the card that the stack is at, while curcard is one that it
-	//   only looks at (MCStackCardsWalk); nil when it is at curcard
-	MCCard *m_own_card;
-	MCControl *controls;
-	MCGroup *editing;
-	MCCard *savecard;
-	MCCard *savecards;
-	MCControl *savecontrols;
-	MCAudioClip *aclips;
-	MCVideoClip *vclips;
+	//   only looks at (OXTStackCardsWalk); nil when it is at curcard
+	OXTCard *m_own_card;
+	OXTControl *controls;
+	OXTGroup *editing;
+	OXTCard *savecard;
+	OXTCard *savecards;
+	OXTControl *savecontrols;
+	OXTAudioClip *aclips;
+	OXTVideoClip *vclips;
 	uint4 backgroundid;
 	Window_mode mode;
 	Window_position wposition;
 	Object_pos walignment;
 	Mnemonic *mnemonics;
-	MCButton **needs;
+	OXTButton **needs;
 
 	// These fields are now UTF8
-	MCStringRef title;
-	MCStringRef titlestring;
+	OXTStringRef title;
+	OXTStringRef titlestring;
 	
 	uint4 iconid;
 	uint4 windowshapeid;
@@ -221,11 +221,11 @@ protected:
 	uint2 menuheight;
 	uint1 scrollmode;
 	uint1 old_blendlevel;
-	MCStackfile *stackfiles;
+	OXTStackfile *stackfiles;
 	Linkatts *linkatts;
-	MCStringRef externalfiles;
-	MCStringRef filename;
-	MCNameRef _menubar;
+	OXTStringRef externalfiles;
+	OXTStringRef filename;
+	OXTNameRef _menubar;
 	void (*idlefunc)();
 	
 	uint4 f_extended_state;
@@ -235,35 +235,35 @@ protected:
 #endif
 
 	// IM-2014-07-23: [[ Bug 12930 ]] The stack whose window is parent to this stack
-	MCStackHandle m_parent_stack;
+	OXTStackHandle m_parent_stack;
 	
-	MCExternalHandlerList *m_externals;
+	OXTExternalHandlerList *m_externals;
 
 	// MW-2011-09-12: [[ MacScroll ]] The current y-scroll setting of the stack.
 	int32_t m_scroll;
 	
 	// MW-2011-09-13: [[ Effects ]] The temporary snapshot of a rect of the
 	//  window.
-	MCGImageRef m_snapshot;
+	OXTGImageRef m_snapshot;
 	
 	// MW-2011-09-13: [[ Masks ]] The window mask for the stack.
-	MCWindowShape *m_window_shape;
-	MCSysBitmapHandle m_window_buffer;
+	OXTWindowShape *m_window_shape;
+	OXTSysBitmapHandle m_window_buffer;
 
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
     
-    static MCPropertyInfo kModeProperties[];
-	static MCObjectPropertyTable kModePropertyTable;
+    static OXTPropertyInfo kModeProperties[];
+	static OXTObjectPropertyTable kModePropertyTable;
 	
 	// MW-2012-10-10: [[ IdCache ]]
-	MCStackIdCache *m_id_cache;
+	OXTStackIdCache *m_id_cache;
 	
 	// MW-2011-11-24: [[ UpdateScreen ]] If true, then updates to this stack should only
 	//   be flushed at the next updateScreen point.
 	bool m_defer_updates : 1;
 
-	MCRectangle old_rect ; 	// The rectangle of the stack before it was "fullscreened"
+	OXTRectangle old_rect ; 	// The rectangle of the stack before it was "fullscreened"
 	
 	static uint2 ibeam;
 
@@ -271,15 +271,15 @@ protected:
 
 	// Stack view properties
 	bool m_view_fullscreen;
-	MCStackFullscreenMode m_view_fullscreenmode;
+	OXTStackFullscreenMode m_view_fullscreenmode;
 
 	// IM-2014-01-16: [[ StackScale ]] Store the requested stack rect here rather than reset
 	// to the old_rect held by the stack
-	MCRectangle m_view_requested_stack_rect;
-	MCRectangle m_view_adjusted_stack_rect;
-	MCRectangle m_view_rect;
+	OXTRectangle m_view_requested_stack_rect;
+	OXTRectangle m_view_adjusted_stack_rect;
+	OXTRectangle m_view_rect;
 	// IM-2013-12-20: [[ ShowAll ]] The visible area of the stack
-	MCRectangle m_view_stack_visible_rect;
+	OXTRectangle m_view_stack_visible_rect;
 
 	// IM-2013-10-14: [[ FullscreenMode ]] Indicates whether the view needs to be redrawn
 	bool m_view_need_redraw;
@@ -292,25 +292,25 @@ protected:
 	// OXT-Beyond: Whether the stack leaves full screen in the window that it has
 	bool m_view_keeps_window;
 	
-	MCGAffineTransform m_view_transform;
+	OXTGAffineTransform m_view_transform;
 
 	// MW-2011-08-26: [[ TileCache ]] The stack's tilecache renderer - if any.
-	MCTileCacheRef m_view_tilecache;
+	OXTTileCacheRef m_view_tilecache;
 
 	// IM-2013-10-14: [[ FullscreenMode ]] The tilecache layer ID of the view background
 	uint32_t m_view_bg_layer_id;
 	
 	// MW-2011-08-19: [[ Redraw ]] The region of the view that needs to be
 	//   drawn to the screen on the next update.
-	MCRegionRef m_view_update_region;
+	OXTRegionRef m_view_update_region;
 	
 	// IM-2014-01-07: [[ StackScale ]] the drawing scale of the stack
 	// IM-2014-01-16: [[ StackScale ]] Move stack scale factor to view abstraction
-	MCGFloat m_view_content_scale;
+	OXTGFloat m_view_content_scale;
 
 	// IM-2014-01-23: [[ HiDPI ]] The backing scale of the surface onto which this view is drawn
     
-	MCGFloat m_view_backing_scale;
+	OXTGFloat m_view_backing_scale;
     
 	// MW-2014-03-12: [[ Bug 11914 ]] If this is true then the stack is an engine menu.
 	bool m_is_menu : 1;
@@ -319,7 +319,7 @@ protected:
     bool m_is_script_only : 1;
     
     // BWM-2017-08-16: [[ Bug 17810 ]] Line endings for imported script-only-stack.
-    MCStringLineEndingStyle m_line_encoding_style : 3;
+    OXTStringLineEndingStyle m_line_encoding_style : 3;
 	
 	bool m_is_ide_stack : 1;
 
@@ -330,32 +330,32 @@ protected:
 	bool m_purge_fonts;
     
     // MERG-2015-10-11: [[ DocumentFilename ]] The filename the stack represnts
-    MCStringRef m_document_filename;
+    OXTStringRef m_document_filename;
     
-    virtual MCPlatformControlType getcontroltype();
-    virtual MCPlatformControlPart getcontrolsubpart();
+    virtual OXTPlatformControlType getcontroltype();
+    virtual OXTPlatformControlPart getcontrolsubpart();
 
-    MCStackAttachment *m_attachments;
+    OXTStackAttachment *m_attachments;
 	
 	// IM-2016-02-26: [[ Bug 16244 ]] Determines whether or not to show hidden objects.
-	MCStackObjectVisibility m_hidden_object_visibility;
+	OXTStackObjectVisibility m_hidden_object_visibility;
     
 public:
     
 	Boolean menuwindow;
 
-	MCStack(void);
-	MCStack(const MCStack &sref);
-	// virtual functions from MCObject
-	virtual ~MCStack();
+	OXTStack(void);
+	OXTStack(const OXTStack &sref);
+	// virtual functions from OXTObject
+	virtual ~OXTStack();
 	virtual Chunk_term gettype() const;
 	virtual const char *gettypestring();
 
-	virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
-    virtual const MCObjectPropertyTable *getmodepropertytable(void) const { return &kModePropertyTable; }
+	virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+    virtual const OXTObjectPropertyTable *getmodepropertytable(void) const { return &kModePropertyTable; }
 	
-	virtual bool visit_self(MCObjectVisitor *p_visitor);
-	virtual bool visit_children(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor* p_visitor);
+	virtual bool visit_self(OXTObjectVisitor *p_visitor);
+	virtual bool visit_children(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor);
 	
 	virtual void open();
 	virtual void close();
@@ -363,18 +363,18 @@ public:
 	virtual Boolean kfocusnext(Boolean top);
 	virtual Boolean kfocusprev(Boolean bottom);
 	virtual void kunfocus();
-	virtual Boolean kdown(MCStringRef p_string, KeySym key);
-	virtual Boolean kup(MCStringRef p_string, KeySym key);
+	virtual Boolean kdown(OXTStringRef p_string, KeySym key);
+	virtual Boolean kup(OXTStringRef p_string, KeySym key);
 	virtual Boolean mfocus(int2 x, int2 y);
-	virtual void mfocustake(MCControl *target);
+	virtual void mfocustake(OXTControl *target);
 	virtual void munfocus(void);
 	virtual void mdrag(void);
 	virtual Boolean mdown(uint2 which);
 	virtual Boolean mup(uint2 which, bool p_release);
 	virtual Boolean doubledown(uint2 which);
 	virtual Boolean doubleup(uint2 which);
-	virtual void timer(MCNameRef mptr, MCParameter *params);
-	virtual void applyrect(const MCRectangle &nrect);
+	virtual void timer(OXTNameRef mptr, OXTParameter *params);
+	virtual void applyrect(const OXTRectangle &nrect);
 
     virtual void removereferences(void);
 	// What close() does after its messages
@@ -385,8 +385,8 @@ public:
     
 	virtual void paste(void);
 
-	virtual MCStackHandle getstack();
-	virtual Exec_stat handle(Handler_type, MCNameRef, MCParameter *, MCObject *pass_from);
+	virtual OXTStackHandle getstack();
+	virtual Exec_stat handle(Handler_type, OXTNameRef, OXTParameter *, OXTObject *pass_from);
 	virtual void recompute();
 	
     virtual void toolchanged(Tool p_new_tool);
@@ -397,27 +397,27 @@ public:
 	virtual void OnDetach();
     
 	// MW-2011-09-20: [[ Collision ]] Compute shape of stack.
-	virtual bool lockshape(MCObjectShape& r_shape);
-	virtual void unlockshape(MCObjectShape& shape);
+	virtual bool lockshape(OXTObjectShape& r_shape);
+	virtual void unlockshape(OXTObjectShape& shape);
 	
 	// IM-2015-02-23: [[ WidgetPopup ]] Return true if the contents of this stack are competely opaque.
 	// By default, stacks are opaque.
 	virtual bool isopaque(void) { return true; }
 	
 	// What decides the style of its window, on a desktop (dskstack.h)
-	MCWindowTraits getwindowtraits();
+	OXTWindowTraits getwindowtraits();
 	
 	// MW-2011-08-17: [[ Redraw ]] Render the stack into the given context 'dirty' is the
 	//   hull of the clipping region.
-    virtual void render(MCContext *dc, const MCRectangle& dirty);
-	void render(MCGContextRef p_context, const MCRectangle &p_dirty);
+    virtual void render(OXTContext *dc, const OXTRectangle& dirty);
+	void render(OXTGContextRef p_context, const OXTRectangle &p_dirty);
 
 	// MW-2012-02-14: [[ FontRefs ]] Recompute the font inheritence hierarchy.
-	virtual bool recomputefonts(MCFontRef parent_font, bool force);
+	virtual bool recomputefonts(OXTFontRef parent_font, bool force);
 	
 	// IM-2016-02-26: [[ Bug 16244 ]] Return visibility of hidden objects - show, hide, or inherited from the showInvisibles that belongs to no stack.
-	MCStackObjectVisibility gethiddenobjectvisibility();
-	void sethiddenobjectvisibility(MCStackObjectVisibility p_visibility);
+	OXTStackObjectVisibility gethiddenobjectvisibility();
+	void sethiddenobjectvisibility(OXTStackObjectVisibility p_visibility);
 
 	// IM-2016-03-01: [[ Bug 16244 ]] Return true if invisible objects on this stack should be drawn.
 	bool geteffectiveshowinvisibleobjects();
@@ -430,21 +430,21 @@ public:
 	//////////
 	// platform-specific view methods
 	
-	MCRectangle view_platform_getwindowrect(MCGAffineTransform& x_transform) const;
-	void view_platform_setgeom(const MCRectangle &p_rect);
+	OXTRectangle view_platform_getwindowrect(OXTGAffineTransform& x_transform) const;
+	void view_platform_setgeom(const OXTRectangle &p_rect);
 #if defined(_DESKTOP)
 	// The rects of the window as the system has it now, without and with its frame
-	void view_platform_getframe(MCRectangle& r_content, MCRectangle& r_frame) const;
+	void view_platform_getframe(OXTRectangle& r_content, OXTRectangle& r_frame) const;
 #endif
 
 	// Request an immediate update of the given region of the window.
 	// IM-2014-01-24: [[ HiDPI ]] The request region is specified in logical coordinates.
-	void view_platform_updatewindow(MCRegionRef p_region);
+	void view_platform_updatewindow(OXTRegionRef p_region);
 
 	// IM-2014-01-24: [[ Redraw ]] Request an immediate update of the given region of the
 	//   window using the given callback to perform the drawing.
 	// IM-2014-01-24: [[ HiDPI ]] The request region is specified in logical coordinates.
-	void view_platform_updatewindowwithcallback(MCRegionRef p_region, MCStackUpdateCallback p_callback, void *p_context);
+	void view_platform_updatewindowwithcallback(OXTRegionRef p_region, OXTStackUpdateCallback p_callback, void *p_context);
 	
 	// Some platforms require the entire window to be redrawn when resized.
 	// This method indicates whether or not to mark the entire view as dirty
@@ -456,39 +456,39 @@ public:
 	// MW-2011-09-10: [[ Redraw ]] Perform a redraw of the window's content to the given surface.
 	// IM-2014-01-24: [[ HiDPI ]] Update region is given in surface coordinates.
 	// (virtual: the surface of a window needs the class of the stack only)
-	virtual void view_surface_redrawwindow(MCStackSurface *surface, MCGRegionRef region);
+	virtual void view_surface_redrawwindow(OXTStackSurface *surface, OXTGRegionRef region);
 
 	// The platform's window asks for this: it is view_surface_redrawwindow, but for a
-	// picture of a visual effect (MCStackPaintedBy, stack-surface.h)
-	void view_surface_paint(MCStackSurface *surface, MCGRegionRef region);
+	// picture of a visual effect (OXTStackPaintedBy, stack-surface.h)
+	void view_surface_paint(OXTStackSurface *surface, OXTGRegionRef region);
 	
 	//////////
 
 	void view_init(void);
-	void view_copy(const MCStack &p_view);
+	void view_copy(const OXTStack &p_view);
 	void view_destroy(void);
 
 	// Get visible stack region
-	MCRectangle view_getstackviewport(void);
+	OXTRectangle view_getstackviewport(void);
 	// Set the visible stack region. Returns modified rect if constrained by fullscreen mode
-	MCRectangle view_setstackviewport(const MCRectangle &p_viewport);
+	OXTRectangle view_setstackviewport(const OXTRectangle &p_viewport);
 
 	// IM-2013-12-19: [[ ShowAll ]] Return the visible area of the view into which the stack will be rendered
-	MCRectangle view_getstackvisiblerect(void);
+	OXTRectangle view_getstackvisiblerect(void);
 
 	// Return the visible stack region constrained by the fullscreen settings
-	// IM-2014-02-13: [[ StackScale ]] Update to work with MCGRectangles
-	MCGRectangle view_constrainstackviewport(const MCGRectangle &p_viewport) const;
+	// IM-2014-02-13: [[ StackScale ]] Update to work with OXTGRectangles
+	OXTGRectangle view_constrainstackviewport(const OXTGRectangle &p_viewport) const;
 	
 	// IM-2014-01-16: [[ StackScale ]] Ensure the view rect & transform are in sync with the configured view properties
 	// (stack viewport, fullscreen mode, fullscreen, scale factor)
 	void view_update_transform(bool p_ensure_onscreen = false);
 	
 	// IM-2014-01-16: [[ StackScale ]] Calculate the new view rect, transform, and adjusted stack rect for the given stack rect
-	void view_calculate_viewports(const MCRectangle &p_stack_rect, MCRectangle &r_adjusted_stack_rect, MCRectangle &r_view_rect, MCGAffineTransform &r_transform) const;
+	void view_calculate_viewports(const OXTRectangle &p_stack_rect, OXTRectangle &r_adjusted_stack_rect, OXTRectangle &r_view_rect, OXTGAffineTransform &r_transform) const;
 	
 	// Return the rect of the view in logical screen coords.
-	MCRectangle view_getrect(void) const;
+	OXTRectangle view_getrect(void) const;
 
 	// Set view to fullscreen 
 	void view_setfullscreen(bool p_fullscreen);
@@ -496,25 +496,25 @@ public:
 	bool view_getfullscreen(void) const;
 
 	// Set scaling mode when fullscreen
-	void view_setfullscreenmode(MCStackFullscreenMode p_mode);
+	void view_setfullscreenmode(OXTStackFullscreenMode p_mode);
 	// Get the fullscreen scaling mode
-	MCStackFullscreenMode view_getfullscreenmode(void) const;
+	OXTStackFullscreenMode view_getfullscreenmode(void) const;
 
 	// Request update of the given stack region
-	void view_updatestack(MCRegionRef p_region);
+	void view_updatestack(OXTRegionRef p_region);
 	// Redraw the given view rect
-	void view_render(MCGContextRef p_target, MCRectangle p_rect);
+	void view_render(OXTGContextRef p_target, OXTRectangle p_rect);
 	
 	// Translate local stack coords to view space
-	MCPoint view_viewtostackloc(const MCPoint &p_loc) const;
+	OXTPoint view_viewtostackloc(const OXTPoint &p_loc) const;
 	// Translate view coords to local stack space
-	MCPoint view_stacktoviewloc(const MCPoint &p_loc) const;
+	OXTPoint view_stacktoviewloc(const OXTPoint &p_loc) const;
 
 	// Return the stack -> view coordinates transform
-	MCGAffineTransform view_getviewtransform(void) const;
+	OXTGAffineTransform view_getviewtransform(void) const;
 	
 	// IM-2013-10-17: [[ FullscreenMode ]] Return the view -> root window transform
-	MCGAffineTransform view_getroottransform(void) const;
+	OXTGAffineTransform view_getroottransform(void) const;
 	
 	//////////
 	
@@ -525,8 +525,8 @@ public:
 	void view_setacceleratedrendering(bool value);
 	
 	// IM-2013-01-03: [[ FullscreenMode ]] Set / get the compositor type
-	MCTileCacheCompositorType view_getcompositortype(void);
-	void view_setcompositortype(MCTileCacheCompositorType p_type);
+	OXTTileCacheCompositorType view_getcompositortype(void);
+	void view_setcompositortype(OXTTileCacheCompositorType p_type);
 	
 	// IM-2013-01-03: [[ FullscreenMode ]] Set / get the compositor cache limit
 	uint32_t view_getcompositorcachelimit(void);
@@ -539,11 +539,11 @@ public:
 	bool view_isvalidcompositortilesize(uint32_t p_size);
 	
 	// MW-2011-08-26: [[ TileCache ]] Fetch the stack's tilecache.
-	MCTileCacheRef view_gettilecache(void) { return m_view_tilecache; }
+	OXTTileCacheRef view_gettilecache(void) { return m_view_tilecache; }
 	
 	void view_updatetilecache(void);
 	void view_deactivatetilecache(void);
-	bool view_snapshottilecache(const MCRectangle &p_stack_rect, MCGImageRef &r_image);
+	bool view_snapshottilecache(const OXTRectangle &p_stack_rect, OXTGImageRef &r_image);
 	
 	void view_flushtilecache(void);
 	void view_activatetilecache(void);
@@ -554,10 +554,10 @@ public:
 	
 	// IM-2013-10-10: [[ FullscreenMode ]] Reconfigure view after window rect changes
 	void view_configure(bool p_user);
-	void view_configure_with_rect(bool p_user, const MCRectangle& p_view_rect);
+	void view_configure_with_rect(bool p_user, const OXTRectangle& p_view_rect);
 	
 	// IM-2013-10-10: [[ FullscreenMode ]] Update the on-screen bounds of the view
-	void view_setrect(const MCRectangle &p_new_rect);
+	void view_setrect(const OXTRectangle &p_new_rect);
 	// IM-2013-10-10: [[ FullscreenMode ]] Notify view of changes to its bounds
 	void view_on_rect_changed(void);
 	
@@ -566,7 +566,7 @@ public:
 	// IM-2013-10-14: [[ FullscreenMode ]] Clear any pending updates of the view
 	void view_reset_updates(void);
 	// IM-2013-10-14: [[ FullscreenMode ]] Mark the given view region as needing redrawn
-	void view_dirty_rect(const MCRectangle &p_rect);
+	void view_dirty_rect(const OXTRectangle &p_rect);
 	// IM-2013-10-14: [[ FullscreenMode ]] Request a redraw of the marked areas
 	void view_updatewindow(void);
 	// IM-2013-10-14: [[ FullscreenMode ]] Ensure the view content is up to date
@@ -577,64 +577,64 @@ public:
 	
 	// IM-2014-01-07: [[ StackScale ]] Get / Set the content scale of the stack
 	// IM-2014-01-16: [[ StackScale ]] Move stack scale factor to view abstraction
-	MCGFloat view_get_content_scale() const;
-	void view_set_content_scale(MCGFloat p_scale);
+	OXTGFloat view_get_content_scale() const;
+	void view_set_content_scale(OXTGFloat p_scale);
 
 	// IM_2014-01-24: [[ HiDPI ]] Return the view window rect in logical coords
 	// OXT-Beyond: with the transform of the stack that belongs to it, which is
 	// another one than the view's while a locked screen holds back a change
-	MCRectangle view_getwindowrect(MCGAffineTransform& r_transform) const;
+	OXTRectangle view_getwindowrect(OXTGAffineTransform& r_transform) const;
 
 	// IM-2014-01-24: [[ HiDPI ]] Set the view window rect in logical coords
-	void view_setgeom(const MCRectangle &p_rect);
+	void view_setgeom(const OXTRectangle &p_rect);
 	
 	// IM-2014-09-23: [[ Bug 13349 ]] Perform any deferred view window resizing needed
 	void view_update_geometry(void);
 	
 	// IM-2014-01-24: [[ HiDPI ]] Return the scale factor from logical to pixel coords for the surface onto which the view is drawn
-	MCGFloat view_getbackingscale(void) const;
+	OXTGFloat view_getbackingscale(void) const;
 
 	// IM-2014-01-24: [[ HiDPI ]] Called to update the view's backing scale to match the target surface before drawing
-	void view_setbackingscale(MCGFloat p_scale);
+	void view_setbackingscale(OXTGFloat p_scale);
 	
 	//////////
 	
 	// IM-2013-10-14: [[ FullscreenMode ]] Return the stack -> stack viewport coordinate transform (Currently only applies the stack vertical scroll)
-	MCGAffineTransform gettransform(void) const;
+	OXTGAffineTransform gettransform(void) const;
 	// IM-2013-10-14: [[ FullscreenMode ]] Return the stack -> view coordinate transform
-	MCGAffineTransform getviewtransform(void) const;
+	OXTGAffineTransform getviewtransform(void) const;
 	// IM-2013-10-14: [[ FullscreenMode ]] Return the stack -> device coordinate transform
-	MCGAffineTransform getdevicetransform(void) const;
+	OXTGAffineTransform getdevicetransform(void) const;
 	// IM-2013-10-17: [[ FullscreenMode ]] Return the stack -> root window transform
-	MCGAffineTransform getroottransform(void) const;
+	OXTGAffineTransform getroottransform(void) const;
 	
 	// IM-2013-10-30: [[ FullscreenMode ]] Return the maximum horizontal / vertical scaling
 	// factor of the stack -> device coordinate transform
-	MCGFloat getdevicescale(void) const;
+	OXTGFloat getdevicescale(void) const;
 	
 	// IM-2013-12-20: [[ ShowAll ]] Return the visible area of the stack contents
-	MCRectangle getvisiblerect(void);
+	OXTRectangle getvisiblerect(void);
 	
 	//////////
 	
 	// IM-2013-10-08: [[ FullscreenMode ]] Ensure rect of resizable stacks is within min/max width & height
-	MCRectangle constrainstackrect(const MCRectangle &p_rect) const;
+	OXTRectangle constrainstackrect(const OXTRectangle &p_rect) const;
 	
     // IM-2012-05-15: [[ Effective Rect ]] get the rect of the window (including decorations)
-    MCRectangle getwindowrect() const;
+    OXTRectangle getwindowrect() const;
 	
 	// IM-2013-10-08: [[ FullscreenMode ]] transform to / from stack & window coords, taking stack scroll into account
-	MCPoint stacktowindowloc(const MCPoint &p_stackloc) const;
-	MCPoint windowtostackloc(const MCPoint &p_windowloc) const;
+	OXTPoint stacktowindowloc(const OXTPoint &p_stackloc) const;
+	OXTPoint windowtostackloc(const OXTPoint &p_windowloc) const;
 	
 	// IM-2013-10-09: [[ FullscreenMode ]] transform to / from stack & global coords, taking stack scroll into account
-	MCPoint stacktogloballoc(const MCPoint &p_stackloc) const;
-	MCPoint globaltostackloc(const MCPoint &p_globalloc) const;
+	OXTPoint stacktogloballoc(const OXTPoint &p_stackloc) const;
+	OXTPoint globaltostackloc(const OXTPoint &p_globalloc) const;
 
 	//////////
 	
 	// IM-2014-01-07: [[ StackScale ]] Return the card rect after scale adjustment
-	MCRectangle getcardrect() const;
+	OXTRectangle getcardrect() const;
 	// IM-2014-01-07: [[ StackScale ]] Update the rect of the current card to fit the stack
 	void updatecardsize();
     
@@ -644,16 +644,16 @@ public:
 	
 	//////////
 	
-    virtual MCRectangle getrectangle(bool p_effective) const;
+    virtual OXTRectangle getrectangle(bool p_effective) const;
     
 	void external_idle();
 	void loadwindowshape();
 	void setidlefunc(void (*newfunc)());
     // MW-2014-10-24: [[ Bug 13796 ]] Separate script setting from commandline from other cases.
-	Boolean setscript_from_commandline(MCStringRef newscript);
+	Boolean setscript_from_commandline(OXTStringRef newscript);
 	void checkdestroy();
-	IO_stat print(Print_mode mode, uint2 num, MCCard *card,
-	              const MCRectangle *srect, const MCRectangle *drect);
+	IO_stat print(Print_mode mode, uint2 num, OXTCard *card,
+	              const OXTRectangle *srect, const OXTRectangle *drect);
 	void resize(uint2 oldw, uint2 oldh);
 	void configure(Boolean user);
 	void iconify();
@@ -674,18 +674,18 @@ public:
 	
 	virtual bool haspassword() { return false; }
 	virtual bool iskeyed() { return true; }
-	virtual void securescript(MCObject *) { }
-	virtual void unsecurescript(MCObject *) { }
-    virtual void startparsingscript(MCObject*, MCDataRef&);
-    virtual void stopparsingscript(MCObject*, MCDataRef);
+	virtual void securescript(OXTObject *) { }
+	virtual void unsecurescript(OXTObject *) { }
+    virtual void startparsingscript(OXTObject*, OXTDataRef&);
+    virtual void stopparsingscript(OXTObject*, OXTDataRef);
 	
 	Boolean islocked();
 	Boolean isiconic();
 	Boolean isediting();
-	Tool gettool(MCObject *optr) const;
+	Tool gettool(OXTObject *optr) const;
 	void hidecursor();
-	void setcursor(MCCursorRef newcursor, Boolean force);
-	MCCursorRef getcursor();
+	void setcursor(OXTCursorRef newcursor, Boolean force);
+	OXTCursorRef getcursor();
 	// (virtual: a script that ends asks for it with the class of the stack only)
 	virtual void resetcursor(Boolean force);
 	void clearcursor(void);
@@ -694,14 +694,14 @@ public:
 	void extraopen(bool p_force);
 	void extraclose(bool p_force);
 
-	bool resolve_filename(MCStringRef filename, MCStringRef& r_resolved);
+	bool resolve_filename(OXTStringRef filename, OXTStringRef& r_resolved);
 	
 	// IM-2013-10-30: [[ FullscreenMode ]] Resolve the given path relative to the location of the stack file
     // - Will return a path regardless of whether or not the file exists.
-    bool resolve_relative_path(MCStringRef p_path, MCStringRef& r_resolved);
+    bool resolve_relative_path(OXTStringRef p_path, OXTStringRef& r_resolved);
     
     // PM-2015-01-26: [[ Bug 14435 ]] Make possible to set the filename using a relative path to the default folder
-    bool resolve_relative_path_to_default_folder(MCStringRef p_path, MCStringRef &r_resolved);
+    bool resolve_relative_path_to_default_folder(OXTStringRef p_path, OXTStringRef &r_resolved);
 
 	void setopacity(uint1 p_value);
 	
@@ -729,8 +729,8 @@ public:
     Window getwindowalways() { return window; }
 	
 	// IM-2014-07-23: [[ Bug 12930 ]] Set the stack whose window is parent to this stack
-	void setparentstack(MCStack *p_parent);
-	MCStack *getparentstack(void);
+	void setparentstack(OXTStack *p_parent);
+	OXTStack *getparentstack(void);
 
 	void redrawicon();
 
@@ -751,29 +751,29 @@ public:
 		return ( getextendedstate(ECS_FULLSCREEN) ) ;
 	}
 
-	Boolean takewindow(MCStack *sptr);
+	Boolean takewindow(OXTStack *sptr);
 	Boolean setwindow(Window w);
 
-	void kfocusset(MCControl *target);
-	MCStack *clone();
+	void kfocusset(OXTControl *target);
+	OXTStack *clone();
 	void compact();
 	Boolean checkid(uint4 cardid, uint4 controlid);
-	IO_stat saveas(const MCStringRef, uint32_t p_version = UINT32_MAX);
-	MCStack *findname(Chunk_term type, MCNameRef);
-	MCStack *findid(Chunk_term type, uint4 inid, Boolean alt);
+	IO_stat saveas(const OXTStringRef, uint32_t p_version = UINT32_MAX);
+	OXTStack *findname(Chunk_term type, OXTNameRef);
+	OXTStack *findid(Chunk_term type, uint4 inid, Boolean alt);
 	void setmark();
 	void clearmark();
 	void setbackground(uint4 p_id);
 	void clearbackground();
-	void ungroup(MCGroup *source);
-	void startedit(MCGroup *group);
+	void ungroup(OXTGroup *source);
+	void startedit(OXTGroup *group);
 	void stopedit();
 	// For what changes, saves or copies the cards: when a handler of the last messages
 	// begins it again, it ends once more, without messages
 	void leaveedit();
 	// Stops it when an object is about to go that it can't do without: the group, one
 	// that it is in, its card, or the card that is shown again afterwards
-	void stopeditof(MCObject *p_object);
+	void stopeditof(OXTObject *p_object);
 	void updatemenubar();
 	
 	// MW-2011-09-12: [[ MacScroll ]] The 'next' scroll setting (i.e. what it should be with
@@ -793,27 +793,27 @@ public:
 	
 	void scrollintoview();
 	void scrollmenu(int2 offset, Boolean draw);
-	void clipmenu(MCContext *context, MCRectangle &crect);
-	Boolean count(Chunk_term otype, Chunk_term ptype, MCObject *, uint2 &num);
-	void renumber(MCCard *card, uint4 newnumber);
-	MCObject *getAV(Chunk_term etype, MCStringRef, Chunk_term otype);
-	MCCard *getchild(Chunk_term etype, MCStringRef p_expression, Chunk_term otype);
-    MCCard *getchildbyordinal(Chunk_term p_ordinal);
-    MCCard *getchildbyid(uinteger_t p_id);
-    MCCard *getchildbyname(MCNameRef p_name);
+	void clipmenu(OXTContext *context, OXTRectangle &crect);
+	Boolean count(Chunk_term otype, Chunk_term ptype, OXTObject *, uint2 &num);
+	void renumber(OXTCard *card, uint4 newnumber);
+	OXTObject *getAV(Chunk_term etype, OXTStringRef, Chunk_term otype);
+	OXTCard *getchild(Chunk_term etype, OXTStringRef p_expression, Chunk_term otype);
+    OXTCard *getchildbyordinal(Chunk_term p_ordinal);
+    OXTCard *getchildbyid(uinteger_t p_id);
+    OXTCard *getchildbyname(OXTNameRef p_name);
     
-	/* LEGACY */ MCGroup *getbackground(Chunk_term etype, MCStringRef, Chunk_term otype);
+	/* LEGACY */ OXTGroup *getbackground(Chunk_term etype, OXTStringRef, Chunk_term otype);
     
-    MCGroup *getbackgroundbyordinal(Chunk_term otype);
-    MCGroup *getbackgroundbyid(uinteger_t p_id);
-    MCGroup *getbackgroundbyname(MCNameRef p_name);
-	void addneed(MCButton *bptr);
-	void removeneed(MCButton *bptr);
-	void addmnemonic(MCButton *button, KeySym p_key);
-	void deletemnemonic(MCButton *button);
-	MCButton *findmnemonic(KeySym p_key);
-	void installaccels(MCStack *stack);
-	void removeaccels(MCStack *stack);
+    OXTGroup *getbackgroundbyordinal(Chunk_term otype);
+    OXTGroup *getbackgroundbyid(uinteger_t p_id);
+    OXTGroup *getbackgroundbyname(OXTNameRef p_name);
+	void addneed(OXTButton *bptr);
+	void removeneed(OXTButton *bptr);
+	void addmnemonic(OXTButton *button, KeySym p_key);
+	void deletemnemonic(OXTButton *button);
+	OXTButton *findmnemonic(KeySym p_key);
+	void installaccels(OXTStack *stack);
+	void removeaccels(OXTStack *stack);
 	void setwindowname();
 	
 	// (virtual: a palette that comes back with the application needs the class of the stack only)
@@ -824,161 +824,161 @@ public:
 	// (virtual: the list of the open stacks needs the class of the stack only)
 	virtual void reopenwindow();
 	void remakewindow();
-	Exec_stat openrect(const MCRectangle &rel, Window_mode wm, MCStack *parentwindow,
+	Exec_stat openrect(const OXTRectangle &rel, Window_mode wm, OXTStack *parentwindow,
 	                   Window_position wpos,  Object_pos walign);
 
-	bool getstackfiles(MCStringRef& r_sf);
-	bool stringtostackfiles(MCStringRef d, MCStackfile **sf, uint2 &nf);
-	void setstackfiles(MCStringRef);
-	void getstackfile(MCStringRef p_name, MCStringRef &r_name);
-	void setfilename(MCStringRef f);
+	bool getstackfiles(OXTStringRef& r_sf);
+	bool stringtostackfiles(OXTStringRef d, OXTStackfile **sf, uint2 &nf);
+	void setstackfiles(OXTStringRef);
+	void getstackfile(OXTStringRef p_name, OXTStringRef &r_name);
+	void setfilename(OXTStringRef f);
 
 	virtual IO_stat load(IO_handle stream, uint32_t version); /* Don't use this */
 	virtual IO_stat load(IO_handle stream, uint32_t version, uint1 type);
 	IO_stat load_stack(IO_handle stream, uint32_t version);
-	IO_stat extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length);
+	IO_stat extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length);
 	virtual IO_stat load_substacks(IO_handle stream, uint32_t version);
 	
 	virtual IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
 	IO_stat save_stack(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
-	IO_stat extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
+	IO_stat extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
 
-	Exec_stat resubstack(MCStringRef p_data);
-	MCCard *getcardid(uint4 inid);
-	MCCard *findcardbyid(uint4 p_id);
+	Exec_stat resubstack(OXTStringRef p_data);
+	OXTCard *getcardid(uint4 inid);
+	OXTCard *findcardbyid(uint4 p_id);
 
-	MCControl *getcontrolid(Chunk_term type, uint4 inid, bool p_recurse = false);
-	MCControl *getcontrolname(Chunk_term type, MCNameRef);
-	MCObject *getAVid(Chunk_term type, uint4 inid);
-    bool getAVname(Chunk_term type, MCNameRef p_name, MCObject*& r_object);
-	Exec_stat setcard(MCCard *card, Boolean recent, Boolean dynamic);
-	MCStack *findstackname_string(MCStringRef name);
-	MCStack *findstackfile(MCNameRef name);
-	MCStack *findstackname(MCNameRef name);
-	MCStack *findsubstackname(MCNameRef name);
-	MCStack *findstackid(uint4 fid);
-	MCStack *findsubstackid(uint4 fid);
-	void translatecoords(MCStack *dest, int2 &x, int2 &y);
+	OXTControl *getcontrolid(Chunk_term type, uint4 inid, bool p_recurse = false);
+	OXTControl *getcontrolname(Chunk_term type, OXTNameRef);
+	OXTObject *getAVid(Chunk_term type, uint4 inid);
+    bool getAVname(Chunk_term type, OXTNameRef p_name, OXTObject*& r_object);
+	Exec_stat setcard(OXTCard *card, Boolean recent, Boolean dynamic);
+	OXTStack *findstackname_string(OXTStringRef name);
+	OXTStack *findstackfile(OXTNameRef name);
+	OXTStack *findstackname(OXTNameRef name);
+	OXTStack *findsubstackname(OXTNameRef name);
+	OXTStack *findstackid(uint4 fid);
+	OXTStack *findsubstackid(uint4 fid);
+	void translatecoords(OXTStack *dest, int2 &x, int2 &y);
 	uint4 newid();
-	void appendaclip(MCAudioClip *aptr);
-	void removeaclip(MCAudioClip *aptr);
-	void appendvclip(MCVideoClip *vptr);
-	void removevclip(MCVideoClip *vptr);
-	void appendcontrol(MCControl *cptr);
-	void removecontrol(MCControl *cptr);
-	virtual void takecontrol(MCControl *p_control);
-	virtual bool dropcontrol(MCControl *p_control);
+	void appendaclip(OXTAudioClip *aptr);
+	void removeaclip(OXTAudioClip *aptr);
+	void appendvclip(OXTVideoClip *vptr);
+	void removevclip(OXTVideoClip *vptr);
+	void appendcontrol(OXTControl *cptr);
+	void removecontrol(OXTControl *cptr);
+	virtual void takecontrol(OXTControl *p_control);
+	virtual bool dropcontrol(OXTControl *p_control);
 	// The group that a control is in, if it is in one. The parent of a shared group
 	// does not tell: it is the card that shows it, also when relayer has put it into
 	// another group
-	MCGroup *getgroupwith(MCControl *p_control);
+	OXTGroup *getgroupwith(OXTControl *p_control);
 	// Whether one of the cards names a group
-	bool isoncards(MCGroup *p_group);
+	bool isoncards(OXTGroup *p_group);
 	// Whether an object is this group, or in it at any depth
-	bool isingroup(MCObject *p_object, MCObject *p_group);
+	bool isingroup(OXTObject *p_object, OXTObject *p_group);
 	// Takes a shared group off all the cards, but for one that takes it off itself
-	void removefromcards(MCGroup *p_group, MCCard *p_except = nullptr);
+	void removefromcards(OXTGroup *p_group, OXTCard *p_except = nullptr);
 	// Does so with the shared groups that are in a group, also on a card that is not one
 	// of the stack's any more
-	void removecontentsfromcards(MCGroup *p_group, MCCard *p_other = nullptr);
-	void appendcard(MCCard *cptr);
-	void removecard(MCCard *cptr);
-	MCObject *getsubstackobjid(Chunk_term type, uint4 inid);
-	MCObject *getobjid(Chunk_term type, uint4 inid);
-	MCObject *getsubstackobjname(Chunk_term type, MCNameRef);
-	MCObject *getobjname(Chunk_term type, MCNameRef);
-	void createmenu(MCControl *nc, uint2 width, uint2 height);
+	void removecontentsfromcards(OXTGroup *p_group, OXTCard *p_other = nullptr);
+	void appendcard(OXTCard *cptr);
+	void removecard(OXTCard *cptr);
+	OXTObject *getsubstackobjid(Chunk_term type, uint4 inid);
+	OXTObject *getobjid(Chunk_term type, uint4 inid);
+	OXTObject *getsubstackobjname(Chunk_term type, OXTNameRef);
+	OXTObject *getobjname(Chunk_term type, OXTNameRef);
+	void createmenu(OXTControl *nc, uint2 width, uint2 height);
 	void menuset(uint2 button, uint2 defy);
-	void menumup(uint2 which, MCStringRef &r_string, uint2 &selline);
-	void menukdown(MCStringRef p_string, KeySym key, MCStringRef &r_string, uint2 &selline);
-	void findaccel(uint2 key, MCStringRef &r_pick, bool &r_disabled);
+	void menumup(uint2 which, OXTStringRef &r_string, uint2 &selline);
+	void menukdown(OXTStringRef p_string, KeySym key, OXTStringRef &r_string, uint2 &selline);
+	void findaccel(uint2 key, OXTStringRef &r_pick, bool &r_disabled);
 	void raise();
 	void enter();
 	void flip(uint2 count);
-	bool sort(MCExecContext &ctxt, Sort_type dir, Sort_type form,
-	               MCExpression *by, Boolean marked);
-	void breakstring(MCStringRef, MCStringRef*& dest, uindex_t &nstrings,
+	bool sort(OXTExecContext &ctxt, Sort_type dir, Sort_type form,
+	               OXTExpression *by, Boolean marked);
+	void breakstring(OXTStringRef, OXTStringRef*& dest, uindex_t &nstrings,
 	                 Find_mode fmode);
-	Boolean findone(MCExecContext &ctxt, Find_mode mode, MCStringRef *strings,
-	                uint2 nstrings, MCChunk *field, Boolean firstcard);
-	void find(MCExecContext &ctxt, Find_mode mode, MCStringRef, MCChunk *field);
-	void markfind(MCExecContext &ctxt, Find_mode mode, MCStringRef,
-	              MCChunk *, Boolean mark);
-    void mark(MCExecContext& ctxt, MCExpression *p_where, bool p_mark);
-	// Its own, or those that all stacks have (MCInterfaceLinkSettings)
+	Boolean findone(OXTExecContext &ctxt, Find_mode mode, OXTStringRef *strings,
+	                uint2 nstrings, OXTChunk *field, Boolean firstcard);
+	void find(OXTExecContext &ctxt, Find_mode mode, OXTStringRef, OXTChunk *field);
+	void markfind(OXTExecContext &ctxt, Find_mode mode, OXTStringRef,
+	              OXTChunk *, Boolean mark);
+    void mark(OXTExecContext& ctxt, OXTExpression *p_where, bool p_mark);
+	// Its own, or those that all stacks have (OXTInterfaceLinkSettings)
 	const Linkatts *getlinkatts();
 	Boolean cantabort()
 	{
 		return (flags & F_CANT_ABORT) != 0;
 	}
-	MCStringRef getfilename(void)
+	OXTStringRef getfilename(void)
 	{
 		return filename;
 	}
-	MCStringRef gettitletext(void)
+	OXTStringRef gettitletext(void)
 	{
-		if (!MCStringIsEmpty(title))
+		if (!OXTStringIsEmpty(title))
 			return title;
-		return MCNameGetString(getname());
+		return OXTNameGetString(getname());
 	}
-	MCControl *getcontrols()
+	OXTControl *getcontrols()
 	{
 		return controls;
 	}
-	MCAudioClip *getaudioclips(void) const { return aclips; }
-	MCVideoClip *getvideoclips(void) const { return vclips; }
+	OXTAudioClip *getaudioclips(void) const { return aclips; }
+	OXTVideoClip *getvideoclips(void) const { return vclips; }
 	// OXT-Beyond: the card that is open when the stack is, also while the stack
 	//   looks at another one (see m_own_card)
-	MCCard *getowncard(void) const { return m_own_card != nil ? m_own_card : curcard; }
+	OXTCard *getowncard(void) const { return m_own_card != nil ? m_own_card : curcard; }
 	// Look at a card as if the stack was at it, without opening it
-	void lookatcard(MCCard *p_card);
+	void lookatcard(OXTCard *p_card);
 	// Have the stack's own card be the current one again
 	void stoplooking(void);
-	MCCard *getcurcard()
+	OXTCard *getcurcard()
 	{
 		return curcard;
 	}
-	MCCard *getcards()
+	OXTCard *getcards()
 	{
 		return cards;
 	}
 
 	bool hasmenubar(void)
 	{
-		return !MCNameIsEmpty(_menubar);
+		return !OXTNameIsEmpty(_menubar);
 	}
-	MCNameRef getmenubar(void)
+	OXTNameRef getmenubar(void)
 	{
 		return _menubar;
 	}
 
 	// Whether a card is the one that is there only while a group is edited
-	bool iscardofediting(MCObject *p_card);
-	MCGroup *getediting(void)
+	bool iscardofediting(OXTObject *p_card);
+	OXTGroup *getediting(void)
 	{
 		return editing;
 	}
 	// (when the group that it edits is the templateGroup, and that is made new)
-	void setediting(MCGroup *p_group)
+	void setediting(OXTGroup *p_group)
 	{
 		editing = p_group;
 	}
 
-	MCStack *getsubstacks(void)
+	OXTStack *getsubstacks(void)
 	{
 		return substacks;
 	}
 
-	void effectrect(const MCRectangle &drect, Boolean &abort);
+	void effectrect(const OXTRectangle &drect, Boolean &abort);
 	
 	// IM-2014-07-09: [[ Bug 12225 ]] Find the stack by window ID
-	MCStack *findstackwindowid(uintptr_t p_win_id);
-	MCStack *findstackd(Window w);
+	OXTStack *findstackwindowid(uintptr_t p_win_id);
+	OXTStack *findstackd(Window w);
 	
 	// IM-2014-07-23: [[ Bug 12930 ]] Replace findchildstack method with iterating method
-	bool foreachchildstack(MCStackForEachCallback p_callback, void *p_context);
+	bool foreachchildstack(OXTStackForEachCallback p_callback, void *p_context);
     
-	bool foreachstack(MCStackForEachCallback p_callback, void *p_context);
+	bool foreachstack(OXTStackForEachCallback p_callback, void *p_context);
 	
 	void realize();
 	void sethints();
@@ -989,12 +989,12 @@ public:
 	void destroywindow();
 	
 	void destroywindowshape();
-    void updatewindowshape(MCWindowShape *shape);
+    void updatewindowshape(OXTWindowShape *shape);
 
 	// MW-2011-08-17: [[ Redraw ]] Mark the whole content area as needing redrawn.
 	void dirtyall(void);
 	// MW-2011-08-17: [[ Redraw ]] Mark a region of the content area as needing redrawn.
-	void dirtyrect(const MCRectangle& rect);
+	void dirtyrect(const OXTRectangle& rect);
 	// MW-2011-08-17: [[ Redraw ]] Mark the title as needing reset
 	void dirtywindowname(void);
 
@@ -1004,7 +1004,7 @@ public:
 	// MW-2011-09-10: [[ Redraw ]] Request an immediate update of the given region of the
 	//   window. This is a platform-specific method which causes 'redrawwindow' to be
 	//   invoked.
-	void updatewindow(MCRegionRef region);
+	void updatewindow(OXTRegionRef region);
 	
 	bool configure_window_buffer();
 	void release_window_buffer();
@@ -1013,25 +1013,25 @@ public:
 	//   frame.
 	void updatetilecache(void);
 	// MW-2013-01-08: Snapshot the contents of the tilecache (if any).
-	bool snapshottilecache(MCRectangle area, MCGImageRef& r_image);
+	bool snapshottilecache(OXTRectangle area, OXTGImageRef& r_image);
 	// MW-2013-06-26: [[ Bug 10990 ]] Deactivate the tilecache.
     void deactivatetilecache(void);
     
 	// MW-2011-09-08: [[ Redraw ]] Capture the contents of the given rect of the window
 	//   into a temporary buffer. The buffer is ditched at the next update.
-	void snapshotwindow(const MCRectangle& rect);
+	void snapshotwindow(const OXTRectangle& rect);
 	// MW-2011-10-01: [[ Redraw ]] Take the given pixmap as the window's own snapshot. Used
 	//   to do 'go stack' with effect on mobile.
-	void takewindowsnapshot(MCStack *other);
+	void takewindowsnapshot(OXTStack *other);
 	
 	// MW-2012-12-09: [[ Bug 9901 ]] Preserve the contents of the android bitmap view before
 	//   locking screen for a visual effect.
-	void preservescreenforvisualeffect(const MCRectangle& p_rect);
+	void preservescreenforvisualeffect(const OXTRectangle& p_rect);
 
 	// MW-2012-10-10: [[ IdCache ]] Add and remove an object from the id cache.
-	void cacheobjectbyid(MCObject *object);
-	void uncacheobjectbyid(MCObject *object);
-	MCObject *findobjectbyid(uint32_t object);
+	void cacheobjectbyid(OXTObject *object);
+	void uncacheobjectbyid(OXTObject *object);
+	OXTObject *findobjectbyid(uint32_t object);
 	void freeobjectidcache(void);
 
 	// MW-2013-11-07: [[ Bug 11393 ]] This returns true if the stack should use device-independent
@@ -1041,15 +1041,15 @@ public:
     // MW-2014-09-30: [[ ScriptOnlyStack ]] Set the stack as a 'script stack'. The script for
     //   the stack is taken from ep.
     bool isscriptonly(void) const { return m_is_script_only; }
-    void setasscriptonly(MCStringRef p_script);
+    void setasscriptonly(OXTStringRef p_script);
     
     // BWM-2017-08-16: [[ Bug 17810 ]] Get/set line endings for imported script-only-stack.
-    MCStringLineEndingStyle getlineencodingstyle(void) const
+    OXTStringLineEndingStyle getlineencodingstyle(void) const
     {
         return m_line_encoding_style;
     }
     
-    void setlineencodingstyle(MCStringLineEndingStyle p_line_encoding_style)
+    void setlineencodingstyle(OXTStringLineEndingStyle p_line_encoding_style)
     {
         m_line_encoding_style = p_line_encoding_style;
     }
@@ -1069,7 +1069,7 @@ public:
 
 	bool changeextendedstate(bool setting, uint32_t mask);
 
-	MCExternalHandlerList *getexternalhandlers(void)
+	OXTExternalHandlerList *getexternalhandlers(void)
 	{
 		return m_externals;
 	}
@@ -1081,12 +1081,12 @@ public:
 		return getflag(F_DECORATIONS) && (getdecorations() & WD_METAL) != 0;
 	}
 	
-	MCWindowShape *getwindowshape(void) { return m_window_shape; }
+	OXTWindowShape *getwindowshape(void) { return m_window_shape; }
 
-	void constrain(MCPoint p_size, MCPoint& r_out_size);
+	void constrain(OXTPoint p_size, OXTPoint& r_out_size);
 	
 #if defined(_WINDOWS_DESKTOP) || defined(_WINDOWS_SERVER)
-	MCSysWindowHandle getrealwindow();
+	OXTSysWindowHandle getrealwindow();
 #ifdef _WINDOWS_DESKTOP
 	// MW-2011-09-14: [[ Redraw ]] The 'onpaint()' method is called when a WM_PAINT
 	//   event is called.
@@ -1106,19 +1106,19 @@ public:
 
 	// MW-201-09-15: [[ Redraw ]] The 'onexpose()' method is called when a sequence
 	//   of Expose events are recevied.
-	void onexpose(MCRegionRef dirty);
+	void onexpose(OXTRegionRef dirty);
 
 	// IM-2014-01-29: [[ HiDPI ]] platform-specific view device methods
 
-	void view_device_setgeom(const MCRectangle &p_rect,
+	void view_device_setgeom(const OXTRectangle &p_rect,
 		uint32_t p_minwidth, uint32_t p_minheight,
 		uint32_t p_maxwidth, uint32_t p_maxheight);
-	void view_device_updatewindow(MCRegionRef p_region);
+	void view_device_updatewindow(OXTRegionRef p_region);
 #elif defined(_MOBILE) || defined(__EMSCRIPTEN__)
 
 	// IM-2014-01-30: [[ HiDPI ]] platform-specific view device methods
 	
-	void view_device_updatewindow(MCRegionRef p_region);
+	void view_device_updatewindow(OXTRegionRef p_region);
 #endif
 	
 	bool cursoroverride ;
@@ -1131,273 +1131,273 @@ public:
     uint2 getminheight() const { return minheight; }
     uint2 getmaxheight() const { return maxheight; }
 
-	MCStack *next()
+	OXTStack *next()
 	{
-		return (MCStack *)MCDLlist::next();
+		return (OXTStack *)OXTDLlist::next();
 	}
-	MCStack *prev()
+	OXTStack *prev()
 	{
-		return (MCStack *)MCDLlist::prev();
+		return (OXTStack *)OXTDLlist::prev();
 	}
-	void totop(MCStack *&list)
+	void totop(OXTStack *&list)
 	{
-		MCDLlist::totop((MCDLlist *&)list);
+		OXTDLlist::totop((OXTDLlist *&)list);
 	}
-	void insertto(MCStack *&list)
+	void insertto(OXTStack *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
-	void appendto(MCStack *&list)
+	void appendto(OXTStack *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	void append(MCStack *node)
+	void append(OXTStack *node)
 	{
-		MCDLlist::append((MCDLlist *)node);
+		OXTDLlist::append((OXTDLlist *)node);
 	}
-	void splitat(MCStack *node)
+	void splitat(OXTStack *node)
 	{
-		MCDLlist::splitat((MCDLlist *)node) ;
+		OXTDLlist::splitat((OXTDLlist *)node) ;
 	}
-	MCStack *remove(MCStack *&list)
+	OXTStack *remove(OXTStack *&list)
 	{
-		return (MCStack *)MCDLlist::remove((MCDLlist *&)list);
+		return (OXTStack *)OXTDLlist::remove((OXTDLlist *&)list);
 	}
 	
-	MCRectangle recttoroot(const MCRectangle& orect);
-	MCRectangle rectfromroot(const MCRectangle& rrect);
+	OXTRectangle recttoroot(const OXTRectangle& orect);
+	OXTRectangle rectfromroot(const OXTRectangle& rrect);
 	
 	virtual void enablewindow(bool p_enable);
 	bool haswindow(void);
 
-    bool attach(void *ctxt, MCStackAttachmentCallback callback);
-    void detach(void *ctxt, MCStackAttachmentCallback callback);
-    void notifyattachments(MCStackAttachmentEvent event);
+    bool attach(void *ctxt, OXTStackAttachmentCallback callback);
+    void detach(void *ctxt, OXTStackAttachmentCallback callback);
+    void notifyattachments(OXTStackAttachmentEvent event);
     
     ////////// PROPERTY SUPPORT METHODS
 
 	void SetDecoration(Properties which, bool setting);
-	void GetGroupProps(MCExecContext& ctxt, Properties which, MCStringRef& r_props);
-	void GetCardProps(MCExecContext& ctxt, Properties which, MCStringRef& r_props);
-	void SetLinkAtt(MCExecContext& ctxt, Properties which, MCInterfaceNamedColor p_color);
+	void GetGroupProps(OXTExecContext& ctxt, Properties which, OXTStringRef& r_props);
+	void GetCardProps(OXTExecContext& ctxt, Properties which, OXTStringRef& r_props);
+	void SetLinkAtt(OXTExecContext& ctxt, Properties which, OXTInterfaceNamedColor p_color);
 
 	////////// PROPERTY ACCESSORS
 
-	void GetFullscreen(MCExecContext& ctxt, bool &r_flag);
-	void SetFullscreen(MCExecContext& ctxt, bool setting);
-    void GetFullscreenMode(MCExecContext& ctxt, intenum_t& r_mode);
-    void SetFullscreenMode(MCExecContext& ctxt, intenum_t p_mode);
-    void GetScaleFactor(MCExecContext& ctxt, double& r_scale);
-    void SetScaleFactor(MCExecContext& ctxt, double p_scale);
-	virtual void SetName(MCExecContext& ctxt, MCStringRef p_name);
-	virtual void SetId(MCExecContext& ctxt, uinteger_t p_new_id);
-	virtual void SetVisible(MCExecContext& ctxt, uint32_t part, bool setting);
-	void GetNumber(MCExecContext& ctxt, uinteger_t& r_number);
-	void GetLayer(MCExecContext& ctxt, integer_t& r_layer);
-	void GetFileName(MCExecContext& ctxt, MCStringRef& r_file_name);
-	void SetFileName(MCExecContext& ctxt, MCStringRef p_file_name);
-	void GetEffectiveFileName(MCExecContext& ctxt, MCStringRef& r_file_name);
-	void GetSaveCompressed(MCExecContext& ctxt, bool& r_setting);
-	void SetSaveCompressed(MCExecContext& ctxt, bool setting);
-	void GetCantAbort(MCExecContext& ctxt, bool& r_setting);
-	void SetCantAbort(MCExecContext& ctxt, bool setting);
-	void GetCantDelete(MCExecContext& ctxt, bool& r_setting);
-	void SetCantDelete(MCExecContext& ctxt, bool setting);
-	void GetStyle(MCExecContext& ctxt, intenum_t& r_style);
-	void SetStyle(MCExecContext& ctxt, intenum_t p_style);
-	void GetCantModify(MCExecContext& ctxt, bool& r_setting);
-	void SetCantModify(MCExecContext& ctxt, bool setting);
-	void GetCantPeek(MCExecContext& ctxt, bool& r_setting);
-	void SetCantPeek(MCExecContext& ctxt, bool setting);
-	void GetDynamicPaths(MCExecContext& ctxt, bool& r_setting);
-	void SetDynamicPaths(MCExecContext& ctxt, bool setting);
-	void GetDestroyStack(MCExecContext& ctxt, bool& r_setting);
-	void SetDestroyStack(MCExecContext& ctxt, bool setting);
-	void GetDestroyWindow(MCExecContext& ctxt, bool& r_setting);
-	void SetDestroyWindow(MCExecContext& ctxt, bool setting);
-	void GetAlwaysBuffer(MCExecContext& ctxt, bool& r_setting);
-	void SetAlwaysBuffer(MCExecContext& ctxt, bool setting);
-	void GetLabel(MCExecContext& ctxt, MCStringRef& r_label);
-	void SetLabel(MCExecContext& ctxt, MCStringRef p_label);
-	void GetUnicodeLabel(MCExecContext& ctxt, MCDataRef& r_label);
-	void SetUnicodeLabel(MCExecContext& ctxt, MCDataRef p_label);
-	void GetCloseBox(MCExecContext& ctxt, bool& r_setting);
-	void SetCloseBox(MCExecContext& ctxt, bool setting);
-	void GetZoomBox(MCExecContext& ctxt, bool& r_setting);
-	void SetZoomBox(MCExecContext& ctxt, bool setting);
-	void GetDraggable(MCExecContext& ctxt, bool& r_setting);
-	void SetDraggable(MCExecContext& ctxt, bool setting);
-	void GetCollapseBox(MCExecContext& ctxt, bool& r_setting);
-	void SetCollapseBox(MCExecContext& ctxt, bool setting);
-	void GetLiveResizing(MCExecContext& ctxt, bool& r_setting);
-	void SetLiveResizing(MCExecContext& ctxt, bool setting);
-	void GetSystemWindow(MCExecContext& ctxt, bool& r_setting);
-	void SetSystemWindow(MCExecContext& ctxt, bool setting);
-	void GetMetal(MCExecContext& ctxt, bool& r_setting);
-	void SetMetal(MCExecContext& ctxt, bool setting);
-	void GetWindowShadow(MCExecContext& ctxt, bool& r_setting);
-	void SetWindowShadow(MCExecContext& ctxt, bool setting);
-	void GetResizable(MCExecContext& ctxt, bool& r_setting);
-	void SetResizable(MCExecContext& ctxt, bool setting);
-	void GetMinWidth(MCExecContext& ctxt, uinteger_t& r_width);
-	void SetMinWidth(MCExecContext& ctxt, uinteger_t p_width);
-	void GetMaxWidth(MCExecContext& ctxt, uinteger_t& r_width);
-	void SetMaxWidth(MCExecContext& ctxt, uinteger_t p_width);
-	void GetMinHeight(MCExecContext& ctxt, uinteger_t& r_height);
-	void SetMinHeight(MCExecContext& ctxt, uinteger_t p_height);
-	void GetMaxHeight(MCExecContext& ctxt, uinteger_t& r_height);
-	void SetMaxHeight(MCExecContext& ctxt, uinteger_t p_height);
-	void GetRecentNames(MCExecContext& ctxt, MCStringRef& r_names);
-	void GetRecentCards(MCExecContext& ctxt, MCStringRef& r_cards);
-	void GetIconic(MCExecContext& ctxt, bool& r_setting);
-	void SetIconic(MCExecContext& ctxt, bool setting);
-	void GetStartUpIconic(MCExecContext& ctxt, bool& r_setting);
-	void SetStartUpIconic(MCExecContext& ctxt, bool setting);
-	void GetIcon(MCExecContext& ctxt, uinteger_t& r_id);
-	void SetIcon(MCExecContext& ctxt, uinteger_t p_id);
-	void GetOwner(MCExecContext& ctxt, MCStringRef& r_owner);
-	void GetMainStack(MCExecContext& ctxt, MCStringRef& r_main_stack);
-	void SetMainStack(MCExecContext& ctxt, MCStringRef p_main_stack);
-	void GetSubstacks(MCExecContext& ctxt, MCStringRef& r_substacks);
-	void SetSubstacks(MCExecContext& ctxt, MCStringRef p_substacks);
-	void GetBackgroundNames(MCExecContext& ctxt, MCStringRef& r_names);
-	void GetBackgroundIds(MCExecContext& ctxt, MCStringRef& r_ids);
-	void GetSharedGroupNames(MCExecContext& ctxt, MCStringRef& r_names);
-	void GetSharedGroupIds(MCExecContext& ctxt, MCStringRef& r_ids);
-    void GetCardIds(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_ids);
-    void GetCardNames(MCExecContext& ctxt, uindex_t& r_count, MCStringRef*& r_names);
-	void GetEditBackground(MCExecContext& ctxt, bool& r_value);
-	void SetEditBackground(MCExecContext& ctxt, bool p_value);
-	void GetExternals(MCExecContext& ctxt, MCStringRef& r_externals);
-	void SetExternals(MCExecContext& ctxt, MCStringRef p_externals);
-	void GetExternalCommands(MCExecContext& ctxt, MCStringRef& r_commands);
-	void GetExternalFunctions(MCExecContext& ctxt, MCStringRef& r_functions);
-	void GetExternalPackages(MCExecContext& ctxt, MCStringRef& r_externals);
-	void GetMode(MCExecContext& ctxt, integer_t& r_mode);
-	void GetWmPlace(MCExecContext& ctxt, bool& r_setting);
-	void SetWmPlace(MCExecContext& ctxt, bool setting);
-	void GetWindowId(MCExecContext& ctxt, uinteger_t& r_id);
-	void GetPixmapId(MCExecContext& ctxt, uinteger_t& r_id);
-	void GetHcAddressing(MCExecContext& ctxt, bool& r_setting);
-	void SetHcAddressing(MCExecContext& ctxt, bool setting);
-	void GetHcStack(MCExecContext& ctxt, bool& r_setting);
-	void GetSize(MCExecContext& ctxt, uinteger_t& r_size);
-	void GetFreeSize(MCExecContext& ctxt, uinteger_t& r_size);
-	void GetLockScreen(MCExecContext& ctxt, bool& r_locked);
-	void SetLockScreen(MCExecContext& ctxt, bool lock);
-	void GetStackFiles(MCExecContext& ctxt, MCStringRef& r_files);
-	void SetStackFiles(MCExecContext& ctxt, MCStringRef p_files);
-	void GetMenuBar(MCExecContext& ctxt, MCStringRef& r_menubar);
-	void SetMenuBar(MCExecContext& ctxt, MCStringRef p_menubar);
-	void GetEditMenus(MCExecContext& ctxt, bool& r_setting);
-	void SetEditMenus(MCExecContext& ctxt, bool setting);
-	void GetVScroll(MCExecContext& ctxt, integer_t& r_scroll);
-	void GetCharset(MCExecContext& ctxt, intenum_t& r_charset);
-	void GetFormatForPrinting(MCExecContext& ctxt, bool& r_setting);
-	void SetFormatForPrinting(MCExecContext& ctxt, bool setting);
-	void GetLinkColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	void SetLinkColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color);
-	void GetEffectiveLinkColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	void GetLinkHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	void SetLinkHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color);
-	void GetEffectiveLinkHiliteColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	void GetLinkVisitedColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	void SetLinkVisitedColor(MCExecContext& ctxt, const MCInterfaceNamedColor& p_color);
-	void GetEffectiveLinkVisitedColor(MCExecContext& ctxt, MCInterfaceNamedColor& r_color);
-	void GetUnderlineLinks(MCExecContext& ctxt, bool*& r_value);
-	void SetUnderlineLinks(MCExecContext& ctxt, bool* p_value);
-	void GetEffectiveUnderlineLinks(MCExecContext& ctxt, bool& r_value);
-	void GetWindowShape(MCExecContext& ctxt, uinteger_t& r_shape);
-	void SetWindowShape(MCExecContext& ctxt, uinteger_t p_shape);
-	virtual void SetBlendLevel(MCExecContext& ctxt, uinteger_t p_level);
-	void GetScreen(MCExecContext& ctxt, integer_t& r_screen);
-	void GetCurrentCard(MCExecContext& ctxt, MCStringRef& r_card);
-	void SetCurrentCard(MCExecContext& ctxt, MCStringRef p_card);
-	void GetModifiedMark(MCExecContext& ctxt, bool& r_setting);
-	void SetModifiedMark(MCExecContext& ctxt, bool setting);
-	void GetAcceleratedRendering(MCExecContext& ctxt, bool& r_value);
-	void SetAcceleratedRendering(MCExecContext& ctxt, bool p_value);
-	void GetCompositorType(MCExecContext& ctxt, intenum_t& r_type);
-	void SetCompositorType(MCExecContext& ctxt, intenum_t p_type);
-	void GetDeferScreenUpdates(MCExecContext& ctxt, bool& r_value);
-	void SetDeferScreenUpdates(MCExecContext& ctxt, bool p_value);
-	void GetEffectiveDeferScreenUpdates(MCExecContext& ctxt, bool& r_value);
-    void SetDecorations(MCExecContext& ctxt, const MCInterfaceDecoration& p_value);
-    void GetDecorations(MCExecContext& ctxt, MCInterfaceDecoration& r_value);
+	void GetFullscreen(OXTExecContext& ctxt, bool &r_flag);
+	void SetFullscreen(OXTExecContext& ctxt, bool setting);
+    void GetFullscreenMode(OXTExecContext& ctxt, intenum_t& r_mode);
+    void SetFullscreenMode(OXTExecContext& ctxt, intenum_t p_mode);
+    void GetScaleFactor(OXTExecContext& ctxt, double& r_scale);
+    void SetScaleFactor(OXTExecContext& ctxt, double p_scale);
+	virtual void SetName(OXTExecContext& ctxt, OXTStringRef p_name);
+	virtual void SetId(OXTExecContext& ctxt, uinteger_t p_new_id);
+	virtual void SetVisible(OXTExecContext& ctxt, uint32_t part, bool setting);
+	void GetNumber(OXTExecContext& ctxt, uinteger_t& r_number);
+	void GetLayer(OXTExecContext& ctxt, integer_t& r_layer);
+	void GetFileName(OXTExecContext& ctxt, OXTStringRef& r_file_name);
+	void SetFileName(OXTExecContext& ctxt, OXTStringRef p_file_name);
+	void GetEffectiveFileName(OXTExecContext& ctxt, OXTStringRef& r_file_name);
+	void GetSaveCompressed(OXTExecContext& ctxt, bool& r_setting);
+	void SetSaveCompressed(OXTExecContext& ctxt, bool setting);
+	void GetCantAbort(OXTExecContext& ctxt, bool& r_setting);
+	void SetCantAbort(OXTExecContext& ctxt, bool setting);
+	void GetCantDelete(OXTExecContext& ctxt, bool& r_setting);
+	void SetCantDelete(OXTExecContext& ctxt, bool setting);
+	void GetStyle(OXTExecContext& ctxt, intenum_t& r_style);
+	void SetStyle(OXTExecContext& ctxt, intenum_t p_style);
+	void GetCantModify(OXTExecContext& ctxt, bool& r_setting);
+	void SetCantModify(OXTExecContext& ctxt, bool setting);
+	void GetCantPeek(OXTExecContext& ctxt, bool& r_setting);
+	void SetCantPeek(OXTExecContext& ctxt, bool setting);
+	void GetDynamicPaths(OXTExecContext& ctxt, bool& r_setting);
+	void SetDynamicPaths(OXTExecContext& ctxt, bool setting);
+	void GetDestroyStack(OXTExecContext& ctxt, bool& r_setting);
+	void SetDestroyStack(OXTExecContext& ctxt, bool setting);
+	void GetDestroyWindow(OXTExecContext& ctxt, bool& r_setting);
+	void SetDestroyWindow(OXTExecContext& ctxt, bool setting);
+	void GetAlwaysBuffer(OXTExecContext& ctxt, bool& r_setting);
+	void SetAlwaysBuffer(OXTExecContext& ctxt, bool setting);
+	void GetLabel(OXTExecContext& ctxt, OXTStringRef& r_label);
+	void SetLabel(OXTExecContext& ctxt, OXTStringRef p_label);
+	void GetUnicodeLabel(OXTExecContext& ctxt, OXTDataRef& r_label);
+	void SetUnicodeLabel(OXTExecContext& ctxt, OXTDataRef p_label);
+	void GetCloseBox(OXTExecContext& ctxt, bool& r_setting);
+	void SetCloseBox(OXTExecContext& ctxt, bool setting);
+	void GetZoomBox(OXTExecContext& ctxt, bool& r_setting);
+	void SetZoomBox(OXTExecContext& ctxt, bool setting);
+	void GetDraggable(OXTExecContext& ctxt, bool& r_setting);
+	void SetDraggable(OXTExecContext& ctxt, bool setting);
+	void GetCollapseBox(OXTExecContext& ctxt, bool& r_setting);
+	void SetCollapseBox(OXTExecContext& ctxt, bool setting);
+	void GetLiveResizing(OXTExecContext& ctxt, bool& r_setting);
+	void SetLiveResizing(OXTExecContext& ctxt, bool setting);
+	void GetSystemWindow(OXTExecContext& ctxt, bool& r_setting);
+	void SetSystemWindow(OXTExecContext& ctxt, bool setting);
+	void GetMetal(OXTExecContext& ctxt, bool& r_setting);
+	void SetMetal(OXTExecContext& ctxt, bool setting);
+	void GetWindowShadow(OXTExecContext& ctxt, bool& r_setting);
+	void SetWindowShadow(OXTExecContext& ctxt, bool setting);
+	void GetResizable(OXTExecContext& ctxt, bool& r_setting);
+	void SetResizable(OXTExecContext& ctxt, bool setting);
+	void GetMinWidth(OXTExecContext& ctxt, uinteger_t& r_width);
+	void SetMinWidth(OXTExecContext& ctxt, uinteger_t p_width);
+	void GetMaxWidth(OXTExecContext& ctxt, uinteger_t& r_width);
+	void SetMaxWidth(OXTExecContext& ctxt, uinteger_t p_width);
+	void GetMinHeight(OXTExecContext& ctxt, uinteger_t& r_height);
+	void SetMinHeight(OXTExecContext& ctxt, uinteger_t p_height);
+	void GetMaxHeight(OXTExecContext& ctxt, uinteger_t& r_height);
+	void SetMaxHeight(OXTExecContext& ctxt, uinteger_t p_height);
+	void GetRecentNames(OXTExecContext& ctxt, OXTStringRef& r_names);
+	void GetRecentCards(OXTExecContext& ctxt, OXTStringRef& r_cards);
+	void GetIconic(OXTExecContext& ctxt, bool& r_setting);
+	void SetIconic(OXTExecContext& ctxt, bool setting);
+	void GetStartUpIconic(OXTExecContext& ctxt, bool& r_setting);
+	void SetStartUpIconic(OXTExecContext& ctxt, bool setting);
+	void GetIcon(OXTExecContext& ctxt, uinteger_t& r_id);
+	void SetIcon(OXTExecContext& ctxt, uinteger_t p_id);
+	void GetOwner(OXTExecContext& ctxt, OXTStringRef& r_owner);
+	void GetMainStack(OXTExecContext& ctxt, OXTStringRef& r_main_stack);
+	void SetMainStack(OXTExecContext& ctxt, OXTStringRef p_main_stack);
+	void GetSubstacks(OXTExecContext& ctxt, OXTStringRef& r_substacks);
+	void SetSubstacks(OXTExecContext& ctxt, OXTStringRef p_substacks);
+	void GetBackgroundNames(OXTExecContext& ctxt, OXTStringRef& r_names);
+	void GetBackgroundIds(OXTExecContext& ctxt, OXTStringRef& r_ids);
+	void GetSharedGroupNames(OXTExecContext& ctxt, OXTStringRef& r_names);
+	void GetSharedGroupIds(OXTExecContext& ctxt, OXTStringRef& r_ids);
+    void GetCardIds(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_ids);
+    void GetCardNames(OXTExecContext& ctxt, uindex_t& r_count, OXTStringRef*& r_names);
+	void GetEditBackground(OXTExecContext& ctxt, bool& r_value);
+	void SetEditBackground(OXTExecContext& ctxt, bool p_value);
+	void GetExternals(OXTExecContext& ctxt, OXTStringRef& r_externals);
+	void SetExternals(OXTExecContext& ctxt, OXTStringRef p_externals);
+	void GetExternalCommands(OXTExecContext& ctxt, OXTStringRef& r_commands);
+	void GetExternalFunctions(OXTExecContext& ctxt, OXTStringRef& r_functions);
+	void GetExternalPackages(OXTExecContext& ctxt, OXTStringRef& r_externals);
+	void GetMode(OXTExecContext& ctxt, integer_t& r_mode);
+	void GetWmPlace(OXTExecContext& ctxt, bool& r_setting);
+	void SetWmPlace(OXTExecContext& ctxt, bool setting);
+	void GetWindowId(OXTExecContext& ctxt, uinteger_t& r_id);
+	void GetPixmapId(OXTExecContext& ctxt, uinteger_t& r_id);
+	void GetHcAddressing(OXTExecContext& ctxt, bool& r_setting);
+	void SetHcAddressing(OXTExecContext& ctxt, bool setting);
+	void GetHcStack(OXTExecContext& ctxt, bool& r_setting);
+	void GetSize(OXTExecContext& ctxt, uinteger_t& r_size);
+	void GetFreeSize(OXTExecContext& ctxt, uinteger_t& r_size);
+	void GetLockScreen(OXTExecContext& ctxt, bool& r_locked);
+	void SetLockScreen(OXTExecContext& ctxt, bool lock);
+	void GetStackFiles(OXTExecContext& ctxt, OXTStringRef& r_files);
+	void SetStackFiles(OXTExecContext& ctxt, OXTStringRef p_files);
+	void GetMenuBar(OXTExecContext& ctxt, OXTStringRef& r_menubar);
+	void SetMenuBar(OXTExecContext& ctxt, OXTStringRef p_menubar);
+	void GetEditMenus(OXTExecContext& ctxt, bool& r_setting);
+	void SetEditMenus(OXTExecContext& ctxt, bool setting);
+	void GetVScroll(OXTExecContext& ctxt, integer_t& r_scroll);
+	void GetCharset(OXTExecContext& ctxt, intenum_t& r_charset);
+	void GetFormatForPrinting(OXTExecContext& ctxt, bool& r_setting);
+	void SetFormatForPrinting(OXTExecContext& ctxt, bool setting);
+	void GetLinkColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	void SetLinkColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color);
+	void GetEffectiveLinkColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	void GetLinkHiliteColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	void SetLinkHiliteColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color);
+	void GetEffectiveLinkHiliteColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	void GetLinkVisitedColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	void SetLinkVisitedColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& p_color);
+	void GetEffectiveLinkVisitedColor(OXTExecContext& ctxt, OXTInterfaceNamedColor& r_color);
+	void GetUnderlineLinks(OXTExecContext& ctxt, bool*& r_value);
+	void SetUnderlineLinks(OXTExecContext& ctxt, bool* p_value);
+	void GetEffectiveUnderlineLinks(OXTExecContext& ctxt, bool& r_value);
+	void GetWindowShape(OXTExecContext& ctxt, uinteger_t& r_shape);
+	void SetWindowShape(OXTExecContext& ctxt, uinteger_t p_shape);
+	virtual void SetBlendLevel(OXTExecContext& ctxt, uinteger_t p_level);
+	void GetScreen(OXTExecContext& ctxt, integer_t& r_screen);
+	void GetCurrentCard(OXTExecContext& ctxt, OXTStringRef& r_card);
+	void SetCurrentCard(OXTExecContext& ctxt, OXTStringRef p_card);
+	void GetModifiedMark(OXTExecContext& ctxt, bool& r_setting);
+	void SetModifiedMark(OXTExecContext& ctxt, bool setting);
+	void GetAcceleratedRendering(OXTExecContext& ctxt, bool& r_value);
+	void SetAcceleratedRendering(OXTExecContext& ctxt, bool p_value);
+	void GetCompositorType(OXTExecContext& ctxt, intenum_t& r_type);
+	void SetCompositorType(OXTExecContext& ctxt, intenum_t p_type);
+	void GetDeferScreenUpdates(OXTExecContext& ctxt, bool& r_value);
+	void SetDeferScreenUpdates(OXTExecContext& ctxt, bool p_value);
+	void GetEffectiveDeferScreenUpdates(OXTExecContext& ctxt, bool& r_value);
+    void SetDecorations(OXTExecContext& ctxt, const OXTInterfaceDecoration& p_value);
+    void GetDecorations(OXTExecContext& ctxt, OXTInterfaceDecoration& r_value);
     
-	void GetCompositorTileSize(MCExecContext& ctxt, uinteger_t*& p_size);
-	void SetCompositorTileSize(MCExecContext& ctxt, uinteger_t* p_size);
-	void GetCompositorCacheLimit(MCExecContext& ctxt, uinteger_t*& p_size);
-	void SetCompositorCacheLimit(MCExecContext& ctxt, uinteger_t* p_size);
+	void GetCompositorTileSize(OXTExecContext& ctxt, uinteger_t*& p_size);
+	void SetCompositorTileSize(OXTExecContext& ctxt, uinteger_t* p_size);
+	void GetCompositorCacheLimit(OXTExecContext& ctxt, uinteger_t*& p_size);
+	void SetCompositorCacheLimit(OXTExecContext& ctxt, uinteger_t* p_size);
 
-	void GetPassword(MCExecContext& ctxt, MCValueRef& r_value);
-    void SetPassword(MCExecContext &ctxt, MCValueRef p_password);
-    void GetKey(MCExecContext& ctxt, MCValueRef& r_value);
-    void SetKey(MCExecContext &ctxt, MCValueRef p_password);
+	void GetPassword(OXTExecContext& ctxt, OXTValueRef& r_value);
+    void SetPassword(OXTExecContext &ctxt, OXTValueRef p_password);
+    void GetKey(OXTExecContext& ctxt, OXTValueRef& r_value);
+    void SetKey(OXTExecContext &ctxt, OXTValueRef p_password);
     
     // SN-2014-06-25: [[ IgnoreMouseEvents ]] Setter and getter added
-    void SetIgnoreMouseEvents(MCExecContext &ctxt, bool p_ignore);
-    void GetIgnoreMouseEvents(MCExecContext &ctxt, bool &r_ignored);
+    void SetIgnoreMouseEvents(OXTExecContext &ctxt, bool p_ignore);
+    void GetIgnoreMouseEvents(OXTExecContext &ctxt, bool &r_ignored);
 
     // OXT-Beyond: the stack's hyperTalkCompatible
-    void SetHyperTalkCompatible(MCExecContext &ctxt, bool p_compatible);
-    void GetHyperTalkCompatible(MCExecContext &ctxt, bool &r_compatible);
+    void SetHyperTalkCompatible(OXTExecContext &ctxt, bool p_compatible);
+    void GetHyperTalkCompatible(OXTExecContext &ctxt, bool &r_compatible);
     
     // MERG-2015-08-31: [[ ScriptOnly ]] Setter and getter added
-    void GetScriptOnly(MCExecContext &ctxt, bool &r_script_only);
-    void SetScriptOnly(MCExecContext &ctxt, bool p_script_only);
+    void GetScriptOnly(OXTExecContext &ctxt, bool &r_script_only);
+    void SetScriptOnly(OXTExecContext &ctxt, bool p_script_only);
     
     // MERG-2015-10-11: [[ DocumentFilename ]] Add stack documentFilename property
-    void GetDocumentFilename(MCExecContext &ctxt, MCStringRef& r_document_filename);
-    void SetDocumentFilename(MCExecContext &ctxt, MCStringRef p_document_filename);
+    void GetDocumentFilename(OXTExecContext &ctxt, OXTStringRef& r_document_filename);
+    void SetDocumentFilename(OXTExecContext &ctxt, OXTStringRef p_document_filename);
 	
 	// IM-2016-02-26: [[ Bug 16244 ]] Add stack showInvisibles property
-	void GetShowInvisibleObjects(MCExecContext &ctxt, bool *&r_show_invisibles);
-	void SetShowInvisibleObjects(MCExecContext &ctxt, bool *p_show_invisibles);
-	void GetEffectiveShowInvisibleObjects(MCExecContext &ctxt, bool &r_show_invisibles);
+	void GetShowInvisibleObjects(OXTExecContext &ctxt, bool *&r_show_invisibles);
+	void SetShowInvisibleObjects(OXTExecContext &ctxt, bool *p_show_invisibles);
+	void GetEffectiveShowInvisibleObjects(OXTExecContext &ctxt, bool &r_show_invisibles);
     
-    void GetMinStackFileVersion(MCExecContext &ctxt, MCStringRef& r_stack_file_version);
+    void GetMinStackFileVersion(OXTExecContext &ctxt, OXTStringRef& r_stack_file_version);
     
-    virtual void SetForePixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetBackPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetHilitePixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetBorderPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetTopPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetBottomPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetShadowPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetFocusPixel(MCExecContext& ctxt, uinteger_t* pixel);
-	virtual void SetForeColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetBackColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetHiliteColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetBorderColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetTopColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetBottomColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetShadowColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetFocusColor(MCExecContext& ctxt, const MCInterfaceNamedColor& color);
-	virtual void SetForePattern(MCExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetBackPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetHilitePattern(MCExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetBorderPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetTopPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetBottomPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetShadowPattern(MCExecContext& ctxt, uinteger_t* pattern);
-	virtual void SetFocusPattern(MCExecContext& ctxt, uinteger_t* pattern);
-    virtual void SetTextHeight(MCExecContext& ctxt, uinteger_t* height);
-    virtual void SetTextFont(MCExecContext& ctxt, MCStringRef font);
-    virtual void SetTextSize(MCExecContext& ctxt, uinteger_t* size);
-    virtual void SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_style);
-    virtual void SetTheme(MCExecContext& ctxt, intenum_t p_theme);
+    virtual void SetForePixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetBackPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetHilitePixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetBorderPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetTopPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetBottomPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetShadowPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetFocusPixel(OXTExecContext& ctxt, uinteger_t* pixel);
+	virtual void SetForeColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetBackColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetHiliteColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetBorderColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetTopColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetBottomColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetShadowColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetFocusColor(OXTExecContext& ctxt, const OXTInterfaceNamedColor& color);
+	virtual void SetForePattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	virtual void SetBackPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	virtual void SetHilitePattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	virtual void SetBorderPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	virtual void SetTopPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	virtual void SetBottomPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	virtual void SetShadowPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+	virtual void SetFocusPattern(OXTExecContext& ctxt, uinteger_t* pattern);
+    virtual void SetTextHeight(OXTExecContext& ctxt, uinteger_t* height);
+    virtual void SetTextFont(OXTExecContext& ctxt, OXTStringRef font);
+    virtual void SetTextSize(OXTExecContext& ctxt, uinteger_t* size);
+    virtual void SetTextStyle(OXTExecContext& ctxt, const OXTInterfaceTextStyle& p_style);
+    virtual void SetTheme(OXTExecContext& ctxt, intenum_t p_theme);
     
 #ifdef MODE_DEVELOPMENT
-    void GetReferringStack(MCExecContext& ctxt, MCStringRef& r_id);
-    void GetUnplacedGroupIds(MCExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_ids);
-    void GetIdeOverride(MCExecContext& ctxt, bool& r_value);
-    void SetIdeOverride(MCExecContext& ctxt, bool p_value);
+    void GetReferringStack(OXTExecContext& ctxt, OXTStringRef& r_id);
+    void GetUnplacedGroupIds(OXTExecContext& ctxt, uindex_t& r_count, uinteger_t*& r_ids);
+    void GetIdeOverride(OXTExecContext& ctxt, bool& r_value);
+    void SetIdeOverride(OXTExecContext& ctxt, bool p_value);
 #endif
     
 private:
     /* Explicitly forbid use of the base class's load() method */
-	using MCObject::load;
+	using OXTObject::load;
 
 	void loadexternals(void);
 	void unloadexternals(void);
@@ -1407,7 +1407,7 @@ private:
 
 	void mode_load(void);
 
-	void mode_getrealrect(MCRectangle& r_rect);
+	void mode_getrealrect(OXTRectangle& r_rect);
 	void mode_takefocus(void);
 	void mode_setcursor(void);
 };

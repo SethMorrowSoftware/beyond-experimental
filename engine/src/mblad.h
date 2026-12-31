@@ -14,23 +14,23 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_MOBILE_AD__
-#define __MC_MOBILE_AD__
+#ifndef __OXT_MOBILE_AD__
+#define __OXT_MOBILE_AD__
 
 #include "mblsyntax.h"
 
-enum MCAdEventType {
-    kMCAdEventTypeReceive,
-	kMCAdEventTypeReceiveDefault,
-	kMCAdEventTypeReceiveFailed,
-	kMCAdEventTypeClick,
-    kMCAdEventTypeResizeStart,
-    kMCAdEventTypeResizeEnd,
-    kMCAdEventTypeExpandStart,
-    kMCAdEventTypeExpandEnd
+enum OXTAdEventType {
+    kOXTAdEventTypeReceive,
+	kOXTAdEventTypeReceiveDefault,
+	kOXTAdEventTypeReceiveFailed,
+	kOXTAdEventTypeClick,
+    kOXTAdEventTypeResizeStart,
+    kOXTAdEventTypeResizeEnd,
+    kOXTAdEventTypeExpandStart,
+    kOXTAdEventTypeExpandEnd
 };
 
-class MCAd
+class OXTAd
 {
 public:
 	// Increment/decrement reference count. This count is used to control the
@@ -50,70 +50,70 @@ public:
 	uint32_t GetId(void);
 	
 	// Get the ad's name (if any)
-	MCStringRef GetName();
+	OXTStringRef GetName();
 	
 	// Set the native ad's name
-	bool SetName(MCStringRef name);
+	bool SetName(OXTStringRef name);
 	
 	// Get the owning object of the instance
-	MCObjectHandle GetOwner(void);
+	OXTObjectHandle GetOwner(void);
 	
 	// Set the owning object of the instance
-	void SetOwner(MCObjectHandle owner);
+	void SetOwner(OXTObjectHandle owner);
         
     // Return a pointer to the next ad
-    MCAd *GetNext();
+    OXTAd *GetNext();
     
     // Set the next ad
-    void SetNext(MCAd *p_next);
+    void SetNext(OXTAd *p_next);
     
 	// Look for an instance either by name or id
-	static bool FindByNameOrId(MCStringRef name_or_id, MCAd *&r_ad);
+	static bool FindByNameOrId(OXTStringRef name_or_id, OXTAd *&r_ad);
     
 	// Look for an instance with a given id
-	static bool FindById(uint32_t p_id, MCAd *&r_ad);
+	static bool FindById(uint32_t p_id, OXTAd *&r_ad);
 
     // Return first add in list
-    static MCAd *GetFirst();
+    static OXTAd *GetFirst();
     
     // Clean up all ads
     static void Finalize(void);
     
     virtual bool GetVisible(void) = 0;
     virtual void SetVisible(bool p_visible) = 0;
-    virtual MCAdTopLeft GetTopLeft() = 0;
-    virtual void SetTopLeft(MCAdTopLeft p_top_left) = 0;
+    virtual OXTAdTopLeft GetTopLeft() = 0;
+    virtual void SetTopLeft(OXTAdTopLeft p_top_left) = 0;
     
 protected:
 	// Constructor is not available to the outside.
-	MCAd(void);
+	OXTAd(void);
 	// Destructor is not available to the outside.
-	virtual ~MCAd(void);
+	virtual ~OXTAd(void);
     
 private:
 	// The chain of controls
-	MCAd *m_next;
+	OXTAd *m_next;
 	// The reference count for the instance
 	uint32_t m_references;
 	// The id of the instance
 	uint32_t m_id;
 	// The name of the instance
-	MCStringRef m_name;
+	OXTStringRef m_name;
 	// The instance's owning object (handle)
-	MCObjectHandle m_object;
+	OXTObjectHandle m_object;
 };
 
-void MCAdInitialize(void);
-void MCAdFinalize(void);
+void OXTAdInitialize(void);
+void OXTAdFinalize(void);
 
-MCStringRef MCAdGetInneractiveKey(void);
-bool MCAdInneractiveKeyIsNil(void);
-bool MCAdSetInneractiveKey(MCStringRef p_new_key);
+OXTStringRef OXTAdGetInneractiveKey(void);
+bool OXTAdInneractiveKeyIsNil(void);
+bool OXTAdSetInneractiveKey(OXTStringRef p_new_key);
 
-MCAd* MCAdGetStaticAdsPtr();
-void MCAdSetStaticAdsPtr(MCAd* p_ads_ptr);
+OXTAd* OXTAdGetStaticAdsPtr();
+void OXTAdSetStaticAdsPtr(OXTAd* p_ads_ptr);
 
-void MCAdPostMessage(MCAd *, MCAdEventType);
-MCAdType MCAdTypeFromString(MCStringRef p_string);
+void OXTAdPostMessage(OXTAd *, OXTAdEventType);
+OXTAdType OXTAdTypeFromString(OXTStringRef p_string);
 
-#endif //__MC_MOBILE_AD__
+#endif //__OXT_MOBILE_AD__

@@ -3730,16 +3730,16 @@ jobs:
       # dark mode a menu's ticks were black, seen only when the item was
       # hilited (openxtalk.org p=25972). The engine draws them
       # white when the colour behind the item is dark (buttondraw.cpp,
-      # MCButtonMenuItemIsOnDarkTheme); the step fails when a mark differs
+      # OXTButtonMenuItemIsOnDarkTheme); the step fails when a mark differs
       # from its menu by too little to be seen, on the theme's colour and on
       # a window's own colours. The menu-words step after it holds the
       # items' words the same way: on a window's own colour that the
       # theme's text cannot be read on, they are drawn black or white by
-      # that colour (MCButtonMenuItemTextInkOnOwnColour; until rc.6.16 they
+      # that colour (OXTButtonMenuItemTextInkOnOwnColour; until rc.6.16 they
       # were the theme's whatever the colour). The menu-armed-words step
       # holds the words of the item a menu opens with hilited: on the
       # theme's hilite they must be on the same side of it as the theme's
-      # own hilited words (MCButton::getmenuitemarmedink; until rc.6.17 they
+      # own hilited words (OXTButton::getmenuitemarmedink; until rc.6.17 they
       # were a window's own colour, dark on the selection blue).
       # (MATE's BlackMATE draws them white too, but
       # its menus' letters break into pieces that the step's comparison of

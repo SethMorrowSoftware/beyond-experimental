@@ -9,21 +9,21 @@ Software Foundation. */
 #ifndef __BUILD_MACARM_H__
 #define __BUILD_MACARM_H__
 
-// MCStatement, MCExpression, MCScriptPoint, MCExecContext etc. are
+// OXTStatement, OXTExpression, OXTScriptPoint, OXTExecContext etc. are
 // already available via prefix.h -> globdefs.h and the other standard
 // engine headers included before this file.
 
-class MCInternalBuildMacARM : public MCStatement
+class OXTInternalBuildMacARM : public OXTStatement
 {
 public:
-    MCInternalBuildMacARM(void);
-    virtual ~MCInternalBuildMacARM(void);
+    OXTInternalBuildMacARM(void);
+    virtual ~OXTInternalBuildMacARM(void);
 
-    virtual Parse_stat parse(MCScriptPoint& sp);
-    virtual void exec_ctxt(MCExecContext &ctxt);
+    virtual Parse_stat parse(OXTScriptPoint& sp);
+    virtual void exec_ctxt(OXTExecContext &ctxt);
 
 private:
-    MCExpression *m_folder_name;
+    OXTExpression *m_folder_name;
 };
 
 #endif

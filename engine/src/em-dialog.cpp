@@ -31,14 +31,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * dialog waits with is the screen's. */
 
 /* These functions are implemented in javascript (em-dialog.js) */
-extern "C" uint32_t MCEmscriptenDialogOpen(uint32_t p_kind, uint32_t p_type, const unichar_t *p_title, size_t p_title_length, const unichar_t *p_message, size_t p_message_length, const unichar_t *p_buttons, size_t p_buttons_length, const unichar_t *p_text, size_t p_text_length);
-extern "C" uint32_t MCEmscriptenDialogPickFiles(const unichar_t *p_title, size_t p_title_length, const unichar_t *p_message, size_t p_message_length, bool p_multiple, bool p_folder, const unichar_t *p_accept, size_t p_accept_length, const unichar_t *p_labels, size_t p_labels_length);
-extern "C" bool MCEmscriptenDialogIsOpen(uint32_t p_id);
-extern "C" int32_t MCEmscriptenDialogGetButton(uint32_t p_id);
-extern "C" bool MCEmscriptenDialogGetText(uint32_t p_id, unichar_t **r_text, size_t *r_text_length);
-extern "C" void MCEmscriptenDialogRelease(uint32_t p_id);
-extern "C" bool MCEmscriptenOfferDownload(const unichar_t *p_path, size_t p_path_length);
-extern "C" bool MCEmscriptenOpenDocument(const unichar_t *p_path, size_t p_path_length);
+extern "C" uint32_t OXTEmscriptenDialogOpen(uint32_t p_kind, uint32_t p_type, const unichar_t *p_title, size_t p_title_length, const unichar_t *p_message, size_t p_message_length, const unichar_t *p_buttons, size_t p_buttons_length, const unichar_t *p_text, size_t p_text_length);
+extern "C" uint32_t OXTEmscriptenDialogPickFiles(const unichar_t *p_title, size_t p_title_length, const unichar_t *p_message, size_t p_message_length, bool p_multiple, bool p_folder, const unichar_t *p_accept, size_t p_accept_length, const unichar_t *p_labels, size_t p_labels_length);
+extern "C" bool OXTEmscriptenDialogIsOpen(uint32_t p_id);
+extern "C" int32_t OXTEmscriptenDialogGetButton(uint32_t p_id);
+extern "C" bool OXTEmscriptenDialogGetText(uint32_t p_id, unichar_t **r_text, size_t *r_text_length);
+extern "C" void OXTEmscriptenDialogRelease(uint32_t p_id);
+extern "C" bool OXTEmscriptenOfferDownload(const unichar_t *p_path, size_t p_path_length);
+extern "C" bool OXTEmscriptenOpenDocument(const unichar_t *p_path, size_t p_path_length);
 
 /* Waits until the dialog <p_id> of the page is closed, then reads what
  * it returned and forgets it. The engine goes on running its timers
@@ -46,98 +46,98 @@ extern "C" bool MCEmscriptenOpenDocument(const unichar_t *p_path, size_t p_path_
  * desktop dialog; the dialog covers the stacks' windows, so they get
  * no clicks. A click on one of its buttons resumes the engine. */
 static void
-MCEmscriptenDialogWait(uint32_t p_id, int32_t &r_button, MCStringRef *r_text)
+OXTEmscriptenDialogWait(uint32_t p_id, int32_t &r_button, OXTStringRef *r_text)
 {
-	while (!MCEngineIsQuitting() && MCEmscriptenDialogIsOpen(p_id))
+	while (!OXTEngineIsQuitting() && OXTEmscriptenDialogIsOpen(p_id))
 	{
-		if (MCscreen->wait(60.0, True, True))
+		if (OXTscreen->wait(60.0, True, True))
 			break;
 	}
 
 	/* Closed by quitting (or a wait that could not yield): cancelled */
-	if (MCEmscriptenDialogIsOpen(p_id))
+	if (OXTEmscriptenDialogIsOpen(p_id))
 		r_button = -1;
 	else
-		r_button = MCEmscriptenDialogGetButton(p_id);
+		r_button = OXTEmscriptenDialogGetButton(p_id);
 
 	if (r_text != nil)
 	{
 		unichar_t *t_chars = nil;
 		size_t t_length = 0;
 		if (r_button < 0 ||
-		    !MCEmscriptenDialogGetText(p_id, &t_chars, &t_length) ||
-		    !MCStringCreateWithCharsAndRelease(t_chars, t_length, *r_text))
+		    !OXTEmscriptenDialogGetText(p_id, &t_chars, &t_length) ||
+		    !OXTStringCreateWithCharsAndRelease(t_chars, t_length, *r_text))
 		{
-			*r_text = MCValueRetain(kMCEmptyString);
+			*r_text = OXTValueRetain(kOXTEmptyString);
 		}
 	}
 
-	MCEmscriptenDialogRelease(p_id);
+	OXTEmscriptenDialogRelease(p_id);
 }
 
 /* Converts nil to empty and locks the string as UTF-16 */
 static bool
-MCEmscriptenDialogLock(MCAutoStringRefAsUTF16String &x_u16, MCStringRef p_string)
+OXTEmscriptenDialogLock(OXTAutoStringRefAsUTF16String &x_u16, OXTStringRef p_string)
 {
-	return x_u16.Lock(p_string != nil ? p_string : kMCEmptyString);
+	return x_u16.Lock(p_string != nil ? p_string : kOXTEmptyString);
 }
 
 bool
-MCEmscriptenShowDialog(MCEmscriptenDialogKind p_kind,
+OXTEmscriptenShowDialog(OXTEmscriptenDialogKind p_kind,
                        uint32_t p_type,
-                       MCStringRef p_title,
-                       MCStringRef p_message,
-                       MCStringRef *p_buttons,
+                       OXTStringRef p_title,
+                       OXTStringRef p_message,
+                       OXTStringRef *p_buttons,
                        uindex_t p_button_count,
-                       MCStringRef p_text,
+                       OXTStringRef p_text,
                        int32_t &r_button,
-                       MCStringRef *r_text)
+                       OXTStringRef *r_text)
 {
-	if (!MCEmscriptenAsyncCanYield())
+	if (!OXTEmscriptenAsyncCanYield())
 		return false;
 
 	/* The buttons' labels, one per line */
-	MCAutoListRef t_list;
-	MCAutoStringRef t_labels;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	OXTAutoStringRef t_labels;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 	for (uindex_t i = 0; i < p_button_count; i++)
 	{
-		MCAutoStringRef t_label;
-		if (!MCStringMutableCopy(p_buttons[i], &t_label) ||
-		    !MCStringFindAndReplaceChar(*t_label, '\n', ' ', kMCStringOptionCompareExact) ||
-		    !MCListAppend(*t_list, *t_label))
+		OXTAutoStringRef t_label;
+		if (!OXTStringMutableCopy(p_buttons[i], &t_label) ||
+		    !OXTStringFindAndReplaceChar(*t_label, '\n', ' ', kOXTStringOptionCompareExact) ||
+		    !OXTListAppend(*t_list, *t_label))
 			return false;
 	}
-	if (!MCListCopyAsString(*t_list, &t_labels))
+	if (!OXTListCopyAsString(*t_list, &t_labels))
 		return false;
 
-	MCAutoStringRefAsUTF16String t_title_u16, t_message_u16, t_labels_u16, t_text_u16;
-	if (!MCEmscriptenDialogLock(t_title_u16, p_title) ||
-	    !MCEmscriptenDialogLock(t_message_u16, p_message) ||
-	    !MCEmscriptenDialogLock(t_labels_u16, *t_labels) ||
-	    !MCEmscriptenDialogLock(t_text_u16, p_text))
+	OXTAutoStringRefAsUTF16String t_title_u16, t_message_u16, t_labels_u16, t_text_u16;
+	if (!OXTEmscriptenDialogLock(t_title_u16, p_title) ||
+	    !OXTEmscriptenDialogLock(t_message_u16, p_message) ||
+	    !OXTEmscriptenDialogLock(t_labels_u16, *t_labels) ||
+	    !OXTEmscriptenDialogLock(t_text_u16, p_text))
 		return false;
 
-	uint32_t t_id = MCEmscriptenDialogOpen(p_kind, p_type,
+	uint32_t t_id = OXTEmscriptenDialogOpen(p_kind, p_type,
 	                                       t_title_u16.Ptr(), t_title_u16.Size(),
 	                                       t_message_u16.Ptr(), t_message_u16.Size(),
 	                                       t_labels_u16.Ptr(), t_labels_u16.Size(),
 	                                       t_text_u16.Ptr(), t_text_u16.Size());
 
-	MCEmscriptenDialogWait(t_id, r_button, r_text);
+	OXTEmscriptenDialogWait(t_id, r_button, r_text);
 	return true;
 }
 
 bool
-MCEmscriptenPickFiles(MCStringRef p_title,
-                      MCStringRef p_message,
+OXTEmscriptenPickFiles(OXTStringRef p_title,
+                      OXTStringRef p_message,
                       bool p_multiple,
                       bool p_folder,
-                      MCStringRef p_accept,
-                      MCStringRef &r_paths)
+                      OXTStringRef p_accept,
+                      OXTStringRef &r_paths)
 {
-	if (!MCEmscriptenAsyncCanYield())
+	if (!OXTEmscriptenAsyncCanYield())
 		return false;
 
 	/* The labels of the buttons of the dialog that asks for a click to
@@ -150,47 +150,47 @@ MCEmscriptenPickFiles(MCStringRef p_title,
 		t_labels_utf8 = "Cancel\nChoose Files\u2026";
 	else
 		t_labels_utf8 = "Cancel\nChoose File\u2026";
-	MCAutoStringRef t_labels;
-	if (!MCStringCreateWithBytes(reinterpret_cast<const byte_t *>(t_labels_utf8), strlen(t_labels_utf8),
-	                             kMCStringEncodingUTF8, false, &t_labels))
+	OXTAutoStringRef t_labels;
+	if (!OXTStringCreateWithBytes(reinterpret_cast<const byte_t *>(t_labels_utf8), strlen(t_labels_utf8),
+	                             kOXTStringEncodingUTF8, false, &t_labels))
 		return false;
 
-	MCAutoStringRefAsUTF16String t_title_u16, t_message_u16, t_accept_u16, t_labels_u16;
-	if (!MCEmscriptenDialogLock(t_title_u16, p_title) ||
-	    !MCEmscriptenDialogLock(t_message_u16, p_message) ||
-	    !MCEmscriptenDialogLock(t_accept_u16, p_accept) ||
-	    !MCEmscriptenDialogLock(t_labels_u16, *t_labels))
+	OXTAutoStringRefAsUTF16String t_title_u16, t_message_u16, t_accept_u16, t_labels_u16;
+	if (!OXTEmscriptenDialogLock(t_title_u16, p_title) ||
+	    !OXTEmscriptenDialogLock(t_message_u16, p_message) ||
+	    !OXTEmscriptenDialogLock(t_accept_u16, p_accept) ||
+	    !OXTEmscriptenDialogLock(t_labels_u16, *t_labels))
 		return false;
 
-	uint32_t t_id = MCEmscriptenDialogPickFiles(t_title_u16.Ptr(), t_title_u16.Size(),
+	uint32_t t_id = OXTEmscriptenDialogPickFiles(t_title_u16.Ptr(), t_title_u16.Size(),
 	                                            t_message_u16.Ptr(), t_message_u16.Size(),
 	                                            p_multiple, p_folder,
 	                                            t_accept_u16.Ptr(), t_accept_u16.Size(),
 	                                            t_labels_u16.Ptr(), t_labels_u16.Size());
 
 	int32_t t_button;
-	MCAutoStringRef t_paths;
-	MCEmscriptenDialogWait(t_id, t_button, &(&t_paths));
+	OXTAutoStringRef t_paths;
+	OXTEmscriptenDialogWait(t_id, t_button, &(&t_paths));
 
-	if (t_button >= 0 && !MCStringIsEmpty(*t_paths))
-		r_paths = MCValueRetain(*t_paths);
+	if (t_button >= 0 && !OXTStringIsEmpty(*t_paths))
+		r_paths = OXTValueRetain(*t_paths);
 	else
 		r_paths = nil;
 	return true;
 }
 
 bool
-MCEmscriptenDownloadFile(MCStringRef p_path)
+OXTEmscriptenDownloadFile(OXTStringRef p_path)
 {
-	MCAutoStringRefAsUTF16String t_path_u16;
+	OXTAutoStringRefAsUTF16String t_path_u16;
 	return t_path_u16.Lock(p_path) &&
-		MCEmscriptenOfferDownload(t_path_u16.Ptr(), t_path_u16.Size());
+		OXTEmscriptenOfferDownload(t_path_u16.Ptr(), t_path_u16.Size());
 }
 
 bool
-MCEmscriptenShowDocument(MCStringRef p_path)
+OXTEmscriptenShowDocument(OXTStringRef p_path)
 {
-	MCAutoStringRefAsUTF16String t_path_u16;
+	OXTAutoStringRefAsUTF16String t_path_u16;
 	return t_path_u16.Lock(p_path) &&
-		MCEmscriptenOpenDocument(t_path_u16.Ptr(), t_path_u16.Size());
+		OXTEmscriptenOpenDocument(t_path_u16.Ptr(), t_path_u16.Size());
 }

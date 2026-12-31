@@ -15,7 +15,7 @@
    page", RELRO ended inside the page that .data starts on, and Android's
    loader makes RELRO's last page read-only whole: .data with it. The
    engine then died loading, at its first static constructor that writes
-   .data (SIGSEGV, SEGV_ACCERR, in MCScriptRegisterBuiltinModule from
+   .data (SIGSEGV, SEGV_ACCERR, in OXTScriptRegisterBuiltinModule from
    engine_lcb_modules.cpp, on Android 13 x86_64, android-engine.yml's
    first emulator run). With .got before it, RELRO ends with .got and
    .data starts on the next page. tools/ci/android_engine.py check refuses

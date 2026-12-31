@@ -46,17 +46,17 @@ TEST(name, index_equal_string)
             
             // fprintf(stderr, "%lld, %d\n", t_full_index, t_index);
             
-            MCNewAutoNameRef t_index_name, t_string_name;
-            ASSERT_TRUE(MCNameCreateWithIndex(t_index, &t_index_name));
-            ASSERT_TRUE(MCNameCreateWithNativeChars(t_index_str, strlen((char *)t_index_str), &t_string_name));
-            // fprintf(stderr, "%s, %s\n", MCStringGetCString(MCNameGetString(*t_index_name)), MCStringGetCString(MCNameGetString(*t_string_name)));
+            OXTNewAutoNameRef t_index_name, t_string_name;
+            ASSERT_TRUE(OXTNameCreateWithIndex(t_index, &t_index_name));
+            ASSERT_TRUE(OXTNameCreateWithNativeChars(t_index_str, strlen((char *)t_index_str), &t_string_name));
+            // fprintf(stderr, "%s, %s\n", OXTStringGetCString(OXTNameGetString(*t_index_name)), OXTStringGetCString(OXTNameGetString(*t_string_name)));
             ASSERT_EQ(*t_index_name, *t_string_name);
         }
     }
 }
 
 // OXT-Beyond: the name of a number of every length, positive and negative,
-// reads as the number does. __MCNameIndexToNativeChars counts the digits,
+// reads as the number does. __OXTNameIndexToNativeChars counts the digits,
 // then writes them, from one magnitude, which is negated as an unsigned
 // value (its old negation of INT32_MIN was undefined behaviour, 2026-12-05).
 TEST(name, index_every_length)
@@ -75,9 +75,9 @@ TEST(name, index_every_length)
                 char t_chars[32];
                 snprintf(t_chars, sizeof(t_chars), "%lld", (long long)t_signed);
 
-                MCNewAutoNameRef t_name;
-                ASSERT_TRUE(MCNameCreateWithIndex(index_t(t_signed), &t_name));
-                EXPECT_TRUE(MCStringIsEqualToCString(MCNameGetString(*t_name), t_chars, kMCStringOptionCompareExact)) << t_chars;
+                OXTNewAutoNameRef t_name;
+                ASSERT_TRUE(OXTNameCreateWithIndex(index_t(t_signed), &t_name));
+                EXPECT_TRUE(OXTStringIsEqualToCString(OXTNameGetString(*t_name), t_chars, kOXTStringOptionCompareExact)) << t_chars;
             }
         }
     }
@@ -88,9 +88,9 @@ TEST(name, index_every_length)
         char t_chars[32];
         snprintf(t_chars, sizeof(t_chars), "%d", int(t_end));
 
-        MCNewAutoNameRef t_name;
-        ASSERT_TRUE(MCNameCreateWithIndex(t_end, &t_name));
-        EXPECT_TRUE(MCStringIsEqualToCString(MCNameGetString(*t_name), t_chars, kMCStringOptionCompareExact)) << t_chars;
+        OXTNewAutoNameRef t_name;
+        ASSERT_TRUE(OXTNameCreateWithIndex(t_end, &t_name));
+        EXPECT_TRUE(OXTStringIsEqualToCString(OXTNameGetString(*t_name), t_chars, kOXTStringOptionCompareExact)) << t_chars;
     }
 }
 
@@ -107,10 +107,10 @@ TEST(name, distinct_string)
     };
     static constexpr size_t s_test_name_count = sizeof(s_test_names) / sizeof(s_test_names[0]);
     
-    MCNewAutoNameRef t_names[s_test_name_count];
+    OXTNewAutoNameRef t_names[s_test_name_count];
     for(size_t i = 0; i < s_test_name_count; i++)
     {
-        ASSERT_TRUE(MCNameCreateWithNativeChars((const char_t *)s_test_names[i], strlen(s_test_names[i]), &t_names[i]));
+        ASSERT_TRUE(OXTNameCreateWithNativeChars((const char_t *)s_test_names[i], strlen(s_test_names[i]), &t_names[i]));
         for(size_t j = 0; j < i; j++)
             ASSERT_NE(*t_names[i], *t_names[j]);
     }
@@ -129,10 +129,10 @@ TEST(name, equal_string)
     };
     static constexpr size_t s_test_name_count = sizeof(s_test_names) / sizeof(s_test_names[0]);
     
-    MCNewAutoNameRef t_names[s_test_name_count];
+    OXTNewAutoNameRef t_names[s_test_name_count];
     for(size_t i = 0; i < s_test_name_count; i++)
     {
-        ASSERT_TRUE(MCNameCreateWithNativeChars((const char_t *)s_test_names[i], strlen(s_test_names[i]), &t_names[i]));
+        ASSERT_TRUE(OXTNameCreateWithNativeChars((const char_t *)s_test_names[i], strlen(s_test_names[i]), &t_names[i]));
     }
     for(size_t i = 0; i < s_test_name_count / 2; i++)
     {
@@ -153,15 +153,15 @@ TEST(name, equiv_string)
     };
     static constexpr size_t s_test_name_count = sizeof(s_test_names) / sizeof(s_test_names[0]);
     
-    MCNewAutoNameRef t_names[s_test_name_count];
+    OXTNewAutoNameRef t_names[s_test_name_count];
     for(size_t i = 0; i < s_test_name_count; i++)
     {
-        ASSERT_TRUE(MCNameCreateWithNativeChars((const char_t *)s_test_names[i], strlen(s_test_names[i]), &t_names[i]));
+        ASSERT_TRUE(OXTNameCreateWithNativeChars((const char_t *)s_test_names[i], strlen(s_test_names[i]), &t_names[i]));
     }
     for(size_t i = 0; i < s_test_name_count / 2; i++)
     {
-        fprintf(stderr, "%s, %s\n", MCStringGetCString(MCNameGetString(*t_names[i * 2])), MCStringGetCString(MCNameGetString(*t_names[i * 2 + 1])));
-        ASSERT_TRUE(MCNameIsEqualToCaseless(*t_names[i * 2], *t_names[i * 2 + 1]));
+        fprintf(stderr, "%s, %s\n", OXTStringGetCString(OXTNameGetString(*t_names[i * 2])), OXTStringGetCString(OXTNameGetString(*t_names[i * 2 + 1])));
+        ASSERT_TRUE(OXTNameIsEqualToCaseless(*t_names[i * 2], *t_names[i * 2 + 1]));
     }
 }
 
@@ -175,16 +175,16 @@ TEST(name, index_kept_range)
     static const index_t s_indices[] = { 0, 1, 9, 10, 4094, 4095, 4096, 4097, -1, 65536 };
     for (index_t t_index : s_indices)
     {
-        MCNewAutoNameRef t_first, t_second, t_text;
-        ASSERT_TRUE(MCNameCreateWithIndex(t_index, &t_first));
-        ASSERT_TRUE(MCNameCreateWithIndex(t_index, &t_second));
+        OXTNewAutoNameRef t_first, t_second, t_text;
+        ASSERT_TRUE(OXTNameCreateWithIndex(t_index, &t_first));
+        ASSERT_TRUE(OXTNameCreateWithIndex(t_index, &t_second));
         char t_chars[16];
         snprintf(t_chars, sizeof(t_chars), "%d", (int)t_index);
-        MCAutoStringRef t_string;
-        ASSERT_TRUE(MCStringCreateWithCString(t_chars, &t_string));
-        ASSERT_TRUE(MCNameCreate(*t_string, &t_text));
+        OXTAutoStringRef t_string;
+        ASSERT_TRUE(OXTStringCreateWithCString(t_chars, &t_string));
+        ASSERT_TRUE(OXTNameCreate(*t_string, &t_text));
         EXPECT_EQ(*t_first, *t_second) << t_index;
         EXPECT_EQ(*t_first, *t_text) << t_index;
-        EXPECT_TRUE(MCStringIsEqualToCString(MCNameGetString(*t_first), t_chars, kMCStringOptionCompareExact)) << t_index;
+        EXPECT_TRUE(OXTStringIsEqualToCString(OXTNameGetString(*t_first), t_chars, kOXTStringOptionCompareExact)) << t_index;
     }
 }

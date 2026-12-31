@@ -49,16 +49,16 @@ extern void gtk_init(void);
 #ifdef _LINUX_GTK3
 // GTK 3 has no GtkStyle with a theme's colours for each state: this is what
 // the code below reads of one, asked of the theme (lnxgtk3themedrawing.cpp)
-struct MCControlStyle
+struct OXTControlStyle
 {
     // Each gives a control's colour of one kind for a state
     struct Colors
     {
-        MCGtk3ColorKind kind;
+        OXTGtk3ColorKind kind;
         
         GdkColor operator [] (GtkStateType p_state) const
         {
-            MCGtk3Color t_from;
+            OXTGtk3Color t_from;
             moz_gtk3_get_color(kind, p_state, t_from);
             GdkColor t_color;
             t_color.pixel = 0;
@@ -72,7 +72,7 @@ struct MCControlStyle
     Colors text, base, bg, light, dark;
     PangoFontDescription *font_desc;
     
-    ~MCControlStyle(void)
+    ~OXTControlStyle(void)
     {
         pango_font_description_free(font_desc);
     }
@@ -81,44 +81,44 @@ struct MCControlStyle
 // Whether the control has a style: the ones that getWidgetForControlType, below,
 // makes a widget for in the GTK 2 build. For the others (a tool tip among them)
 // the engine uses its own colours and font.
-static bool controlTypeHasStyle(MCPlatformControlType p_type)
+static bool controlTypeHasStyle(OXTPlatformControlType p_type)
 {
     switch (p_type)
     {
-        case kMCPlatformControlTypeGeneric:
-        case kMCPlatformControlTypeButton:
-        case kMCPlatformControlTypeCheckbox:
-        case kMCPlatformControlTypeRadioButton:
-        case kMCPlatformControlTypeTabButton:
-        case kMCPlatformControlTypeTabPane:
-        case kMCPlatformControlTypeLabel:
-        case kMCPlatformControlTypeInputField:
-        case kMCPlatformControlTypeList:
-        case kMCPlatformControlTypeMenu:
-        case kMCPlatformControlTypeMenuItem:
-        case kMCPlatformControlTypeOptionMenu:
-        case kMCPlatformControlTypePulldownMenu:
-        case kMCPlatformControlTypeComboBox:
-        case kMCPlatformControlTypePopupMenu:
-        case kMCPlatformControlTypeProgressBar:
-        case kMCPlatformControlTypeScrollBar:
-        case kMCPlatformControlTypeWindow:
+        case kOXTPlatformControlTypeGeneric:
+        case kOXTPlatformControlTypeButton:
+        case kOXTPlatformControlTypeCheckbox:
+        case kOXTPlatformControlTypeRadioButton:
+        case kOXTPlatformControlTypeTabButton:
+        case kOXTPlatformControlTypeTabPane:
+        case kOXTPlatformControlTypeLabel:
+        case kOXTPlatformControlTypeInputField:
+        case kOXTPlatformControlTypeList:
+        case kOXTPlatformControlTypeMenu:
+        case kOXTPlatformControlTypeMenuItem:
+        case kOXTPlatformControlTypeOptionMenu:
+        case kOXTPlatformControlTypePulldownMenu:
+        case kOXTPlatformControlTypeComboBox:
+        case kOXTPlatformControlTypePopupMenu:
+        case kOXTPlatformControlTypeProgressBar:
+        case kOXTPlatformControlTypeScrollBar:
+        case kOXTPlatformControlTypeWindow:
             return true;
         default:
             return false;
     }
 }
 
-class MCControlStyleRef
+class OXTControlStyleRef
 {
 public:
-    MCControlStyleRef(void) : m_style(NULL) {}
-    ~MCControlStyleRef(void) { delete m_style; }
+    OXTControlStyleRef(void) : m_style(NULL) {}
+    ~OXTControlStyleRef(void) { delete m_style; }
     
     bool operator == (const void *p_null) const { return m_style == p_null; }
-    const MCControlStyle *operator -> (void) const { return m_style; }
+    const OXTControlStyle *operator -> (void) const { return m_style; }
     
-    MCControlStyleRef& operator = (MCControlStyle *p_style)
+    OXTControlStyleRef& operator = (OXTControlStyle *p_style)
     {
         delete m_style;
         m_style = p_style;
@@ -126,13 +126,13 @@ public:
     }
     
 private:
-    MCControlStyleRef(const MCControlStyleRef&);
-    MCControlStyle *m_style;
+    OXTControlStyleRef(const OXTControlStyleRef&);
+    OXTControlStyle *m_style;
 };
 
-static MCControlStyle *getStyleForControlType(MCPlatformControlType p_type, MCPlatformControlPart p_part)
+static OXTControlStyle *getStyleForControlType(OXTPlatformControlType p_type, OXTPlatformControlPart p_part)
 {
-    if (!MCStartupHasUI() || !controlTypeHasStyle(p_type) || !MCscreen -> hasfeature(PLATFORM_FEATURE_NATIVE_THEMES))
+    if (!OXTStartupHasUI() || !controlTypeHasStyle(p_type) || !OXTscreen -> hasfeature(PLATFORM_FEATURE_NATIVE_THEMES))
         return NULL;
     
     gtk_init();
@@ -141,17 +141,17 @@ static MCControlStyle *getStyleForControlType(MCPlatformControlType p_type, MCPl
     bool t_menu = false;
     switch (p_type)
     {
-        case kMCPlatformControlTypeMenu:
-        case kMCPlatformControlTypeMenuItem:
-        case kMCPlatformControlTypePulldownMenu:
-        case kMCPlatformControlTypePopupMenu:
+        case kOXTPlatformControlTypeMenu:
+        case kOXTPlatformControlTypeMenuItem:
+        case kOXTPlatformControlTypePulldownMenu:
+        case kOXTPlatformControlTypePopupMenu:
             t_menu = true;
             break;
         default:
             break;
     }
     
-    MCControlStyle *t_style = new (nothrow) MCControlStyle;
+    OXTControlStyle *t_style = new (nothrow) OXTControlStyle;
     if (t_style == NULL)
         return NULL;
     t_style->text.kind = t_menu ? MOZ_GTK3_COLOR_MENU_TEXT : MOZ_GTK3_COLOR_TEXT;
@@ -163,10 +163,10 @@ static MCControlStyle *getStyleForControlType(MCPlatformControlType p_type, MCPl
     return t_style;
 }
 #else
-typedef GtkStyle* MCControlStyleRef;
+typedef GtkStyle* OXTControlStyleRef;
 
 // Cached widgets (for style updates)
-static GtkWidget* s_widgets[kMCPlatformControlTypeMessageBox+1];
+static GtkWidget* s_widgets[kOXTPlatformControlTypeMessageBox+1];
 
 // Container for widgets
 static GtkWidget* s_widget_container = NULL;
@@ -175,16 +175,16 @@ extern "C" int initialise_weak_link_gtk(void);
 extern "C" int initialise_weak_link_X11(void);
 
 // Creates a GtkWidget corresponding to the requested control type
-static GtkWidget* getWidgetForControlType(MCPlatformControlType p_type, MCPlatformControlPart p_part)
+static GtkWidget* getWidgetForControlType(OXTPlatformControlType p_type, OXTPlatformControlPart p_part)
 {
     // Do nothing if running in no-UI mode
-    if (!MCStartupHasUI())
+    if (!OXTStartupHasUI())
         return NULL;
     
     // Ensure that our container widget exists
     if (s_widget_container == NULL)
     {
-        if (!MCscreen -> hasfeature(PLATFORM_FEATURE_NATIVE_THEMES))
+        if (!OXTscreen -> hasfeature(PLATFORM_FEATURE_NATIVE_THEMES))
             return NULL;
         
         gtk_init(NULL, NULL);
@@ -192,7 +192,7 @@ static GtkWidget* getWidgetForControlType(MCPlatformControlType p_type, MCPlatfo
         // Create a new window
         GtkWidget* t_window;
         t_window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
-        s_widgets[kMCPlatformControlTypeGeneric] = t_window;
+        s_widgets[kOXTPlatformControlTypeGeneric] = t_window;
         
         // Ensure it actually exists
         gtk_widget_realize(t_window);
@@ -218,85 +218,85 @@ static GtkWidget* getWidgetForControlType(MCPlatformControlType p_type, MCPlatfo
     
     switch (p_type)
     {
-        case kMCPlatformControlTypeGeneric:
-            t_the_widget = s_widgets[kMCPlatformControlTypeGeneric];
+        case kOXTPlatformControlTypeGeneric:
+            t_the_widget = s_widgets[kOXTPlatformControlTypeGeneric];
             t_suppress_add = true;
             break;
             
-        case kMCPlatformControlTypeButton:
+        case kOXTPlatformControlTypeButton:
             t_the_widget = gtk_button_new();
             break;
             
-        case kMCPlatformControlTypeCheckbox:
+        case kOXTPlatformControlTypeCheckbox:
             t_the_widget = gtk_check_button_new();
             break;
             
-        case kMCPlatformControlTypeRadioButton:
+        case kOXTPlatformControlTypeRadioButton:
             t_the_widget = gtk_radio_button_new(NULL);
             break;
             
-        case kMCPlatformControlTypeTabButton:
-        case kMCPlatformControlTypeTabPane:
+        case kOXTPlatformControlTypeTabButton:
+        case kOXTPlatformControlTypeTabPane:
             t_the_widget = gtk_notebook_new();
             break;
             
-        case kMCPlatformControlTypeLabel:
+        case kOXTPlatformControlTypeLabel:
             t_the_widget = gtk_label_new("LiveCode");
             break;
             
-        case kMCPlatformControlTypeInputField:
+        case kOXTPlatformControlTypeInputField:
             t_the_widget = gtk_entry_new();
             break;
             
-        case kMCPlatformControlTypeList:
+        case kOXTPlatformControlTypeList:
             t_the_widget = gtk_tree_view_new();
             break;
             
-        case kMCPlatformControlTypeMenu:
+        case kOXTPlatformControlTypeMenu:
             t_the_widget = gtk_menu_item_new();
             break;
             
-        case kMCPlatformControlTypeMenuItem:
+        case kOXTPlatformControlTypeMenuItem:
             t_the_widget = gtk_menu_item_new();
             break;
             
-        case kMCPlatformControlTypeOptionMenu:
+        case kOXTPlatformControlTypeOptionMenu:
             t_the_widget = gtk_combo_box_new();
             break;
             
-        case kMCPlatformControlTypePulldownMenu:
+        case kOXTPlatformControlTypePulldownMenu:
             t_the_widget = gtk_menu_item_new();
             break;
             
-        case kMCPlatformControlTypeComboBox:
+        case kOXTPlatformControlTypeComboBox:
             t_the_widget = gtk_combo_box_new_with_entry();
             break;
             
-        case kMCPlatformControlTypePopupMenu:
+        case kOXTPlatformControlTypePopupMenu:
             t_the_widget = gtk_menu_item_new();
             break;
             
-        case kMCPlatformControlTypeProgressBar:
+        case kOXTPlatformControlTypeProgressBar:
             t_the_widget = gtk_progress_bar_new();
             break;
             
-        case kMCPlatformControlTypeScrollBar:
+        case kOXTPlatformControlTypeScrollBar:
             t_the_widget = gtk_vscrollbar_new(NULL);
             break;
             
-        case kMCPlatformControlTypeSlider:
+        case kOXTPlatformControlTypeSlider:
             break;
             
-        case kMCPlatformControlTypeSpinArrows:
+        case kOXTPlatformControlTypeSpinArrows:
             break;
             
-        case kMCPlatformControlTypeWindow:
-            t_the_widget = s_widgets[kMCPlatformControlTypeGeneric];
+        case kOXTPlatformControlTypeWindow:
+            t_the_widget = s_widgets[kOXTPlatformControlTypeGeneric];
             g_object_ref(t_the_widget);
             t_suppress_add = true;
             break;
             
-        case kMCPlatformControlTypeMessageBox:
+        case kOXTPlatformControlTypeMessageBox:
             break;
     }
     
@@ -323,7 +323,7 @@ static GtkWidget* getWidgetForControlType(MCPlatformControlType p_type, MCPlatfo
 // theme before the last change, or from freed memory, so that menu text
 // and other themed colours went wrong after a second switch until the
 // IDE was restarted.
-static GtkStyle* getStyleForControlType(MCPlatformControlType p_type, MCPlatformControlPart p_part)
+static GtkStyle* getStyleForControlType(OXTPlatformControlType p_type, OXTPlatformControlPart p_part)
 {
     GtkWidget* t_widget;
     t_widget = getWidgetForControlType(p_type, p_part);
@@ -339,9 +339,9 @@ static GtkStyle* getStyleForControlType(MCPlatformControlType p_type, MCPlatform
 #endif
 
 
-bool MCPlatformGetControlThemePropInteger(MCPlatformControlType p_type, MCPlatformControlPart p_part, MCPlatformControlState p_state, MCPlatformThemeProperty p_prop, int& r_int)
+bool OXTPlatformGetControlThemePropInteger(OXTPlatformControlType p_type, OXTPlatformControlPart p_part, OXTPlatformControlState p_state, OXTPlatformThemeProperty p_prop, int& r_int)
 {
-    MCControlStyleRef t_style;
+    OXTControlStyleRef t_style;
     t_style = getStyleForControlType(p_type, p_part);
     if (t_style == NULL)
         return false;
@@ -351,12 +351,12 @@ bool MCPlatformGetControlThemePropInteger(MCPlatformControlType p_type, MCPlatfo
     
     switch (p_prop)
     {
-        case kMCPlatformThemePropertyTextSize:
+        case kOXTPlatformThemePropertyTextSize:
         {
             t_found = true;
             
             // We use 12-point Helvetica on Linux traditionally
-            if (p_state & kMCPlatformControlStateCompatibility)
+            if (p_state & kOXTPlatformControlStateCompatibility)
             {
                 r_int = 12;
                 break;
@@ -374,9 +374,9 @@ bool MCPlatformGetControlThemePropInteger(MCPlatformControlType p_type, MCPlatfo
     return t_found;
 }
 
-bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatformControlPart p_part, MCPlatformControlState p_state, MCPlatformThemeProperty p_prop, MCColor& r_color)
+bool OXTPlatformGetControlThemePropColor(OXTPlatformControlType p_type, OXTPlatformControlPart p_part, OXTPlatformControlState p_state, OXTPlatformThemeProperty p_prop, OXTColor& r_color)
 {
-    MCControlStyleRef t_style;
+    OXTControlStyleRef t_style;
     t_style = getStyleForControlType(p_type, p_part);
     if (t_style == NULL)
         return false;
@@ -385,13 +385,13 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
     t_found = false;
     
     GtkStateType t_gtk_state;
-    if (p_state & kMCPlatformControlStateDisabled)
+    if (p_state & kOXTPlatformControlStateDisabled)
         t_gtk_state = GTK_STATE_INSENSITIVE;
-    else if (p_state & kMCPlatformControlStateSelected)
+    else if (p_state & kOXTPlatformControlStateSelected)
         t_gtk_state = GTK_STATE_SELECTED;
-    else if (p_state & kMCPlatformControlStatePressed)
+    else if (p_state & kOXTPlatformControlStatePressed)
         t_gtk_state = GTK_STATE_ACTIVE;
-    else if (p_state & kMCPlatformControlStateMouseOver)
+    else if (p_state & kOXTPlatformControlStateMouseOver)
         t_gtk_state = GTK_STATE_PRELIGHT;
     else
         t_gtk_state = GTK_STATE_NORMAL;
@@ -400,27 +400,27 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
     
     switch (p_prop)
     {
-        case kMCPlatformThemePropertyTextColor:
+        case kOXTPlatformThemePropertyTextColor:
             t_found = true;
             t_color = t_style->text[t_gtk_state];
             break;
             
-        case kMCPlatformThemePropertyBackgroundColor:
+        case kOXTPlatformThemePropertyBackgroundColor:
         {
             t_found = true;
             switch (p_type)
             {
                 // We want the base colour, not background, for fields
-                case kMCPlatformControlTypeInputField:
-                case kMCPlatformControlTypeList:
+                case kOXTPlatformControlTypeInputField:
+                case kOXTPlatformControlTypeList:
                     t_color = t_style->base[t_gtk_state];
                     break;
                     
                 // Suppress the disabled state to avoid some weird-looking menus
-                case kMCPlatformControlTypeMenu:
-                case kMCPlatformControlTypeOptionMenu:
-                case kMCPlatformControlTypePopupMenu:
-                case kMCPlatformControlTypeMenuItem:
+                case kOXTPlatformControlTypeMenu:
+                case kOXTPlatformControlTypeOptionMenu:
+                case kOXTPlatformControlTypePopupMenu:
+                case kOXTPlatformControlTypeMenuItem:
                     if (t_gtk_state == GTK_STATE_INSENSITIVE)
                         t_gtk_state = GTK_STATE_NORMAL;
                     /* FALLTHROUGH */
@@ -432,27 +432,27 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
             break;
         }
             
-        case kMCPlatformThemePropertyShadowColor:
+        case kOXTPlatformThemePropertyShadowColor:
             t_found =  true;
             t_color = t_style->dark[t_gtk_state];
             break;
             
-        case kMCPlatformThemePropertyBorderColor:
+        case kOXTPlatformThemePropertyBorderColor:
             t_found = true;
             t_color = t_style->dark[t_gtk_state];
             break;
             
-        case kMCPlatformThemePropertyFocusColor:
+        case kOXTPlatformThemePropertyFocusColor:
             break;
             
-        case kMCPlatformThemePropertyTopEdgeColor:
-        case kMCPlatformThemePropertyLeftEdgeColor:
+        case kOXTPlatformThemePropertyTopEdgeColor:
+        case kOXTPlatformThemePropertyLeftEdgeColor:
             t_found = true;
             t_color = t_style->light[t_gtk_state];
             break;
         
-        case kMCPlatformThemePropertyBottomEdgeColor:
-        case kMCPlatformThemePropertyRightEdgeColor:
+        case kOXTPlatformThemePropertyBottomEdgeColor:
+        case kOXTPlatformThemePropertyRightEdgeColor:
             t_found = true;
             t_color = t_style->dark[t_gtk_state];
             break;
@@ -470,26 +470,26 @@ bool MCPlatformGetControlThemePropColor(MCPlatformControlType p_type, MCPlatform
 
 // Utility function needed by the Linux font code. Gets the family name of the
 // font for the given control type.
-bool MCPlatformGetControlThemePropString(MCPlatformControlType p_type, MCPlatformControlPart p_part, MCPlatformControlState, MCPlatformThemeProperty p_prop, MCStringRef& r_string)
+bool OXTPlatformGetControlThemePropString(OXTPlatformControlType p_type, OXTPlatformControlPart p_part, OXTPlatformControlState, OXTPlatformThemeProperty p_prop, OXTStringRef& r_string)
 {
-    if (p_prop != kMCPlatformThemePropertyTextFont)
+    if (p_prop != kOXTPlatformThemePropertyTextFont)
         return false;
     
-    MCControlStyleRef t_style;
+    OXTControlStyleRef t_style;
     t_style = getStyleForControlType(p_type, p_part);
     if (t_style == NULL)
         return false;
     
     const PangoFontDescription* t_pango = t_style->font_desc;
-    return MCStringCreateWithCString(pango_font_description_get_family(t_pango), r_string);
+    return OXTStringCreateWithCString(pango_font_description_get_family(t_pango), r_string);
 }
 
-bool MCPlatformGetControlThemePropFont(MCPlatformControlType p_type, MCPlatformControlPart p_part, MCPlatformControlState p_state, MCPlatformThemeProperty p_prop, MCFontRef& r_font)
+bool OXTPlatformGetControlThemePropFont(OXTPlatformControlType p_type, OXTPlatformControlPart p_part, OXTPlatformControlState p_state, OXTPlatformThemeProperty p_prop, OXTFontRef& r_font)
 {
-    MCControlStyleRef t_style;
+    OXTControlStyleRef t_style;
     t_style = getStyleForControlType(p_type, p_part);
     if (t_style == NULL)
-        return MCFontCreate(MCNAME(DEFAULT_TEXT_FONT), 0, 12, r_font);
+        return OXTFontCreate(OXTNAME(DEFAULT_TEXT_FONT), 0, 12, r_font);
     
     bool t_found;
     t_found = false;
@@ -499,7 +499,7 @@ bool MCPlatformGetControlThemePropFont(MCPlatformControlType p_type, MCPlatformC
     
     switch (p_prop)
     {
-        case kMCPlatformThemePropertyTextFont:
+        case kOXTPlatformThemePropertyTextFont:
             t_found = true;
             t_pango = t_style->font_desc;
             break;
@@ -511,13 +511,13 @@ bool MCPlatformGetControlThemePropFont(MCPlatformControlType p_type, MCPlatformC
     if (!t_found)
         return false;
     
-    MCFontRef t_font_ref;
-    MCNameRef t_font_name;
+    OXTFontRef t_font_ref;
+    OXTNameRef t_font_name;
     int t_font_size;
     
     // We use 12-point Helvetica on Linux, traditionally
     const char *t_font_name_cstr = nullptr;
-    if (p_state & kMCPlatformControlStateCompatibility)
+    if (p_state & kOXTPlatformControlStateCompatibility)
     {
         t_font_name_cstr = DEFAULT_TEXT_FONT;
         t_font_size = 12;
@@ -526,15 +526,15 @@ bool MCPlatformGetControlThemePropFont(MCPlatformControlType p_type, MCPlatformC
     {
         t_font_name_cstr = pango_font_description_get_family(t_pango);
         t_font_size = pango_font_description_get_size(t_pango)/PANGO_SCALE;
-        /* UNCHECKED */ MCPlatformGetControlThemePropInteger(p_type, p_part, p_state, kMCPlatformThemePropertyTextSize, t_font_size);
+        /* UNCHECKED */ OXTPlatformGetControlThemePropInteger(p_type, p_part, p_state, kOXTPlatformThemePropertyTextSize, t_font_size);
     }
-    MCNameCreateWithNativeChars((const char_t*)t_font_name_cstr, strlen(t_font_name_cstr), t_font_name);
+    OXTNameCreateWithNativeChars((const char_t*)t_font_name_cstr, strlen(t_font_name_cstr), t_font_name);
     
     if (t_found)
-        t_found = MCFontCreate(t_font_name, 0, t_font_size, t_font_ref);
+        t_found = OXTFontCreate(t_font_name, 0, t_font_size, t_font_ref);
     if (t_found)
         r_font = t_font_ref;
-    MCValueRelease(t_font_name);
+    OXTValueRelease(t_font_name);
     
     return t_found;
 }

@@ -33,14 +33,14 @@ namespace
 class menustate : public EngineWithObjects
 {
 protected:
-	MCGroup *m_one = nil;
-	MCGroup *m_two = nil;
+	OXTGroup *m_one = nil;
+	OXTGroup *m_two = nil;
 
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		m_one = new MCGroup;
-		m_two = new MCGroup;
+		m_one = new OXTGroup;
+		m_two = new OXTGroup;
 	}
 
 	void TearDown() override
@@ -52,11 +52,11 @@ protected:
 		EngineWithObjects::TearDown();
 	}
 
-	static void expect_menubars(MCGroup *p_menubar, MCGroup *p_default, MCGroup *p_in_use)
+	static void expect_menubars(OXTGroup *p_menubar, OXTGroup *p_default, OXTGroup *p_in_use)
 	{
-		EXPECT_EQ(p_menubar, MCMenusGetMenubar());
-		EXPECT_EQ(p_default, MCMenusGetDefaultMenubar());
-		EXPECT_EQ(p_in_use, MCMenusGetMenubarInUse());
+		EXPECT_EQ(p_menubar, OXTMenusGetMenubar());
+		EXPECT_EQ(p_default, OXTMenusGetDefaultMenubar());
+		EXPECT_EQ(p_in_use, OXTMenusGetMenubarInUse());
 	}
 };
 
@@ -65,83 +65,83 @@ protected:
 TEST_F(menustate, nothing_at_the_start)
 {
 	expect_menubars(nil, nil, nil);
-	EXPECT_FALSE(MCMenusAreLocked());
-	EXPECT_EQ(nullptr, MCMenusGetMenuObject());
+	EXPECT_FALSE(OXTMenusAreLocked());
+	EXPECT_EQ(nullptr, OXTMenusGetMenuObject());
 
-	MCMenusSetMenubar(m_one);
-	MCMenusSetDefaultMenubar(m_two);
-	MCMenusSetLocked(true);
-	MCMenusSetMenuObject(m_one);
+	OXTMenusSetMenubar(m_one);
+	OXTMenusSetDefaultMenubar(m_two);
+	OXTMenusSetLocked(true);
+	OXTMenusSetMenuObject(m_one);
 	expect_menubars(m_one, m_two, m_one);
-	EXPECT_TRUE(MCMenusAreLocked());
-	EXPECT_EQ(m_one, MCMenusGetMenuObject());
+	EXPECT_TRUE(OXTMenusAreLocked());
+	EXPECT_EQ(m_one, OXTMenusGetMenuObject());
 
 	// (Android starts the engine again in the same process)
-	MCMenusInitialize();
+	OXTMenusInitialize();
 	expect_menubars(nil, nil, nil);
-	EXPECT_FALSE(MCMenusAreLocked());
-	EXPECT_EQ(nullptr, MCMenusGetMenuObject());
+	EXPECT_FALSE(OXTMenusAreLocked());
+	EXPECT_EQ(nullptr, OXTMenusGetMenuObject());
 }
 
 TEST_F(menustate, menubar_in_use)
 {
-	EXPECT_FALSE(MCMenusIsMenubar(nil));
-	EXPECT_FALSE(MCMenusIsMenubar(m_one));
+	EXPECT_FALSE(OXTMenusIsMenubar(nil));
+	EXPECT_FALSE(OXTMenusIsMenubar(m_one));
 
-	MCMenusSetDefaultMenubar(m_two);
+	OXTMenusSetDefaultMenubar(m_two);
 	expect_menubars(nil, m_two, m_two);
-	EXPECT_FALSE(MCMenusIsMenubar(nil));
-	EXPECT_FALSE(MCMenusIsMenubar(m_one));
-	EXPECT_TRUE(MCMenusIsMenubar(m_two));
+	EXPECT_FALSE(OXTMenusIsMenubar(nil));
+	EXPECT_FALSE(OXTMenusIsMenubar(m_one));
+	EXPECT_TRUE(OXTMenusIsMenubar(m_two));
 
-	MCMenusSetMenubar(m_one);
+	OXTMenusSetMenubar(m_one);
 	expect_menubars(m_one, m_two, m_one);
-	EXPECT_TRUE(MCMenusIsMenubar(m_one));
-	EXPECT_TRUE(MCMenusIsMenubar(m_two));
+	EXPECT_TRUE(OXTMenusIsMenubar(m_one));
+	EXPECT_TRUE(OXTMenusIsMenubar(m_two));
 
-	MCMenusSetDefaultMenubar(nil);
+	OXTMenusSetDefaultMenubar(nil);
 	expect_menubars(m_one, nil, m_one);
-	EXPECT_FALSE(MCMenusIsMenubar(nil));
+	EXPECT_FALSE(OXTMenusIsMenubar(nil));
 }
 
 TEST_F(menustate, first_one_becomes_the_default_one)
 {
-	EXPECT_EQ(nullptr, MCMenusTakeMenubarToShow());
+	EXPECT_EQ(nullptr, OXTMenusTakeMenubarToShow());
 	expect_menubars(nil, nil, nil);
 
 	// (it only does when it is shown)
-	MCMenusSetMenubar(m_one);
+	OXTMenusSetMenubar(m_one);
 	expect_menubars(m_one, nil, m_one);
-	EXPECT_EQ(m_one, MCMenusTakeMenubarToShow());
+	EXPECT_EQ(m_one, OXTMenusTakeMenubarToShow());
 	expect_menubars(m_one, m_one, m_one);
 
-	MCMenusSetMenubar(m_two);
-	EXPECT_EQ(m_two, MCMenusTakeMenubarToShow());
+	OXTMenusSetMenubar(m_two);
+	EXPECT_EQ(m_two, OXTMenusTakeMenubarToShow());
 	expect_menubars(m_two, m_one, m_two);
 
-	MCMenusSetMenubar(nil);
-	EXPECT_EQ(m_one, MCMenusTakeMenubarToShow());
+	OXTMenusSetMenubar(nil);
+	EXPECT_EQ(m_one, OXTMenusTakeMenubarToShow());
 	expect_menubars(nil, m_one, m_one);
 }
 
 TEST_F(menustate, group_that_is_deleted_is_no_menubar)
 {
-	MCMenusSetMenubar(m_one);
-	MCMenusSetDefaultMenubar(m_two);
+	OXTMenusSetMenubar(m_one);
+	OXTMenusSetDefaultMenubar(m_two);
 	delete m_one;
 	m_one = nil;
 	expect_menubars(nil, m_two, m_two);
 	delete m_two;
 	m_two = nil;
 	expect_menubars(nil, nil, nil);
-	EXPECT_EQ(nullptr, MCMenusTakeMenubarToShow());
+	EXPECT_EQ(nullptr, OXTMenusTakeMenubarToShow());
 }
 
 // As the delete command does: the groups tell of it themselves
 TEST_F(menustate, group_that_is_removed_is_no_menubar)
 {
-	MCMenusSetMenubar(m_one);
-	MCMenusSetDefaultMenubar(m_one);
+	OXTMenusSetMenubar(m_one);
+	OXTMenusSetDefaultMenubar(m_one);
 	m_two -> removereferences();
 	expect_menubars(m_one, m_one, m_one);
 	m_one -> removereferences();
@@ -152,11 +152,11 @@ TEST_F(menustate, group_that_is_removed_is_no_menubar)
 // then would stay in the list of all menus, which is gone before the button is.
 TEST_F(menustate, deleted_button_has_no_menu)
 {
-	MCExecContext ctxt;
-	MCStack *t_stack = make_stack();
-	MCButton *t_button = new MCButton;
+	OXTExecContext ctxt;
+	OXTStack *t_stack = make_stack();
+	OXTButton *t_button = new OXTButton;
 	t_button -> setparent(t_stack);
-	t_button -> SetText(ctxt, MCSTR("First\nSecond"));
+	t_button -> SetText(ctxt, OXTSTR("First\nSecond"));
 	t_button -> SetStyle(ctxt, F_MENU);
 	t_button -> setmenumode(WM_POPUP);
 	remove(t_button);
@@ -167,19 +167,19 @@ TEST_F(menustate, deleted_button_has_no_menu)
 
 TEST_F(menustate, menu_object)
 {
-	MCButton *t_button = new MCButton;
-	MCMenusSetMenuObject(t_button);
-	EXPECT_EQ(t_button, MCMenusGetMenuObject());
-	MCMenusForgetMenuObject(m_one);
-	EXPECT_EQ(t_button, MCMenusGetMenuObject());
-	MCMenusForgetMenuObject(t_button);
-	EXPECT_EQ(nullptr, MCMenusGetMenuObject());
+	OXTButton *t_button = new OXTButton;
+	OXTMenusSetMenuObject(t_button);
+	EXPECT_EQ(t_button, OXTMenusGetMenuObject());
+	OXTMenusForgetMenuObject(m_one);
+	EXPECT_EQ(t_button, OXTMenusGetMenuObject());
+	OXTMenusForgetMenuObject(t_button);
+	EXPECT_EQ(nullptr, OXTMenusGetMenuObject());
 
-	MCMenusSetMenuObject(t_button);
+	OXTMenusSetMenuObject(t_button);
 	delete t_button;
-	EXPECT_EQ(nullptr, MCMenusGetMenuObject());
-	MCMenusSetMenuObject(m_one);
-	EXPECT_EQ(m_one, MCMenusGetMenuObject());
-	MCMenusSetMenuObject(nil);
-	EXPECT_EQ(nullptr, MCMenusGetMenuObject());
+	EXPECT_EQ(nullptr, OXTMenusGetMenuObject());
+	OXTMenusSetMenuObject(m_one);
+	EXPECT_EQ(m_one, OXTMenusGetMenuObject());
+	OXTMenusSetMenuObject(nil);
+	EXPECT_EQ(nullptr, OXTMenusGetMenuObject());
 }

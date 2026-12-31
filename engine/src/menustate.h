@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_MENU_STATE__
-#define __MC_MENU_STATE__
+#ifndef __OXT_MENU_STATE__
+#define __OXT_MENU_STATE__
 
 // Which menu bar is in use, whether a script holds the menus back, and whose menu is open
 // (menustate.cpp).
@@ -29,49 +29,49 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCMenusInitialize(void);
+void OXTMenusInitialize(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The menu bar of the stack that has the keyboard (the menubar). It is nil where that stack has
 // none, and where its own is edited in the window.
-MCGroup *MCMenusGetMenubar(void);
-void MCMenusSetMenubar(MCGroup *p_group);
+OXTGroup *OXTMenusGetMenubar(void);
+void OXTMenusSetMenubar(OXTGroup *p_group);
 
 // The one for the stacks that have none (the defaultMenubar)
-MCGroup *MCMenusGetDefaultMenubar(void);
-void MCMenusSetDefaultMenubar(MCGroup *p_group);
+OXTGroup *OXTMenusGetDefaultMenubar(void);
+void OXTMenusSetDefaultMenubar(OXTGroup *p_group);
 
 // The one in use: that of the stack with the keyboard, or else the default one
-MCGroup *MCMenusGetMenubarInUse(void);
+OXTGroup *OXTMenusGetMenubarInUse(void);
 
 // The same, for a screen that is about to show it: where there is no default one yet, the first
 // that a stack brings becomes it
-MCGroup *MCMenusTakeMenubarToShow(void);
+OXTGroup *OXTMenusTakeMenubarToShow(void);
 
 // Whether the group is one of the two
-bool MCMenusIsMenubar(MCGroup *p_group);
+bool OXTMenusIsMenubar(OXTGroup *p_group);
 
 // While they are locked, no change of a menu, or of the stack that has the keyboard, changes the
 // menu bar (the lockMenus). The end of all handlers unlocks them.
-bool MCMenusAreLocked(void);
-void MCMenusSetLocked(bool p_locked);
+bool OXTMenusAreLocked(void);
+void OXTMenusSetLocked(bool p_locked);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The object whose menu is open (the menuObject): the first one, where that menu opens others.
 // It stays so for the message that says what was picked, which is sent once the menu has closed
-// (MCButton::MenuObjectKeeper). It cannot be deleted meanwhile.
-MCObject *MCMenusGetMenuObject(void);
-void MCMenusSetMenuObject(MCObject *p_object);
+// (OXTButton::MenuObjectKeeper). It cannot be deleted meanwhile.
+OXTObject *OXTMenusGetMenuObject(void);
+void OXTMenusSetMenuObject(OXTObject *p_object);
 
 // The menu of the object is closed: does nothing where another object is the one
-void MCMenusForgetMenuObject(MCObject *p_object);
+void OXTMenusForgetMenuObject(OXTObject *p_object);
 
 // Whether an open menu is being told that the mouse went up. A button in it hears of it then
 // (its mouseUp), though the mouse was not pressed on it but on what opened the menu.
-bool MCMenusAreInMouseUp(void);
-void MCMenusSetInMouseUp(bool p_in_mouse_up);
+bool OXTMenusAreInMouseUp(void);
+void OXTMenusSetInMouseUp(bool p_in_mouse_up);
 
 ////////////////////////////////////////////////////////////////////////////////
 

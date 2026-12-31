@@ -28,32 +28,32 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCGPathDestroy(MCGPathRef self)
+static void OXTGPathDestroy(OXTGPathRef self)
 {
 	if (self != NULL)
 	{
 		if (self -> path != NULL)
 			delete self -> path;
 	}
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 }
 
-bool MCGPathCreate(const MCGPathCommand *commands, const MCGFloat *parameters, MCGPathRef& r_path)
+bool OXTGPathCreate(const OXTGPathCommand *commands, const OXTGFloat *parameters, OXTGPathRef& r_path)
 {
 	// TODO: Implement
 	return false;
 }
 
-bool MCGPathCreateMutable(MCGPathRef& r_path)
+bool OXTGPathCreateMutable(OXTGPathRef& r_path)
 {
 	bool t_success;
 	t_success = true;
 	
-	__MCGPath *t_path;
+	__OXTGPath *t_path;
 	t_path = NULL;
 	
 	if (t_success)
-		t_success = MCMemoryNew(t_path);
+		t_success = OXTMemoryNew(t_path);
 	
 	if (t_success)
 	{
@@ -72,82 +72,82 @@ bool MCGPathCreateMutable(MCGPathRef& r_path)
 		r_path = t_path;
 	else
 	{
-		MCGPathDestroy(t_path);
+		OXTGPathDestroy(t_path);
 		r_path = NULL;
 	}
 	
 	return t_success;
 }
 
-MCGPathRef MCGPathRetain(MCGPathRef self)
+OXTGPathRef OXTGPathRetain(OXTGPathRef self)
 {
 	if (self != NULL)
 		self -> references++;
 	return self;
 }
 
-void MCGPathRelease(MCGPathRef self)
+void OXTGPathRelease(OXTGPathRef self)
 {
 	if (self != NULL)
 	{
 		self -> references--;
 		if (self -> references <= 0)
-			MCGPathDestroy(self);
+			OXTGPathDestroy(self);
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCGPathIsValid(MCGPathRef self)
+bool OXTGPathIsValid(OXTGPathRef self)
 {
 	return self != NULL && 	self -> is_valid;
 }
 
-bool MCGPathIsMutable(MCGPathRef self)
+bool OXTGPathIsMutable(OXTGPathRef self)
 {
 	return self -> is_mutable;
 }
 
-bool MCGPathIsEmpty(MCGPathRef self)
+bool OXTGPathIsEmpty(OXTGPathRef self)
 {
 	return self -> path -> isEmpty();
 }
 
-bool MCGPathIsEqualTo(MCGPathRef a, MCGPathRef b)
+bool OXTGPathIsEqualTo(OXTGPathRef a, OXTGPathRef b)
 {
 	return *a->path == *b->path;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGPathCopy(MCGPathRef self, MCGPathRef& r_new_path)
+void OXTGPathCopy(OXTGPathRef self, OXTGPathRef& r_new_path)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		r_new_path = nil;
 	else if(!self -> is_mutable)
-		r_new_path = MCGPathRetain(self);
+		r_new_path = OXTGPathRetain(self);
 	else
 	{
-		MCGPathRef t_new_path;
-		MCGPathCreateMutable(t_new_path);
-		if (MCGPathIsValid(t_new_path))
-			MCGPathAddPath(t_new_path, self);
-		if (MCGPathIsValid(t_new_path))
+		OXTGPathRef t_new_path;
+		OXTGPathCreateMutable(t_new_path);
+		if (OXTGPathIsValid(t_new_path))
+			OXTGPathAddPath(t_new_path, self);
+		if (OXTGPathIsValid(t_new_path))
 		{	
 			t_new_path -> is_mutable = false;
 			r_new_path = t_new_path;
 		}
 		else
 		{
-			MCGPathDestroy(t_new_path);
+			OXTGPathDestroy(t_new_path);
 			r_new_path = nil;
 		}
 	}
 }
 
-void MCGPathCopyAndRelease(MCGPathRef self, MCGPathRef& r_new_path)
+void OXTGPathCopyAndRelease(OXTGPathRef self, OXTGPathRef& r_new_path)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		r_new_path = nil;
 	else if (!self -> is_mutable)
 		r_new_path = self;
@@ -158,58 +158,58 @@ void MCGPathCopyAndRelease(MCGPathRef self, MCGPathRef& r_new_path)
 	}
 	else
 	{
-		MCGPathCopy(self, r_new_path);
-		if (MCGPathIsValid(r_new_path))
-			MCGPathRelease(self);
+		OXTGPathCopy(self, r_new_path);
+		if (OXTGPathIsValid(r_new_path))
+			OXTGPathRelease(self);
 	}
 }
 
-void MCGPathMutableCopy(MCGPathRef self, MCGPathRef& r_new_path)
+void OXTGPathMutableCopy(OXTGPathRef self, OXTGPathRef& r_new_path)
 {
-	MCGPathRef t_new_path;
+	OXTGPathRef t_new_path;
 	t_new_path = nil;
 	
-	if (MCGPathIsValid(self))
+	if (OXTGPathIsValid(self))
 	{
-		MCGPathCreateMutable(t_new_path);
-		MCGPathAddPath(t_new_path, self);
+		OXTGPathCreateMutable(t_new_path);
+		OXTGPathAddPath(t_new_path, self);
 	}
 	
-	if (MCGPathIsValid(t_new_path))
+	if (OXTGPathIsValid(t_new_path))
 		r_new_path = t_new_path;
 	else
 	{
-		MCGPathDestroy(t_new_path);
+		OXTGPathDestroy(t_new_path);
 		r_new_path = nil;
 	}
 }
 
-void MCGPathMutableCopyAndRelease(MCGPathRef self, MCGPathRef& r_new_path)
+void OXTGPathMutableCopyAndRelease(OXTGPathRef self, OXTGPathRef& r_new_path)
 {
-	MCGPathMutableCopy(self, r_new_path);
-	if (MCGPathIsValid(r_new_path))	
-		MCGPathRelease(self);
+	OXTGPathMutableCopy(self, r_new_path);
+	if (OXTGPathIsValid(r_new_path))	
+		OXTGPathRelease(self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCGPathMutableCopySubpathsContext
+struct OXTGPathMutableCopySubpathsContext
 {
 	int32_t first_subpath;
 	int32_t last_subpath;
 	int32_t current_subpath;
 	
-	MCGPathRef path;
+	OXTGPathRef path;
 	
 	bool done;
 };
 
-bool MCGPathMutableCopySubpathsCallback(void *p_context, MCGPathCommand p_command, MCGPoint *p_points, uint32_t p_point_count)
+bool OXTGPathMutableCopySubpathsCallback(void *p_context, OXTGPathCommand p_command, OXTGPoint *p_points, uint32_t p_point_count)
 {
-	MCGPathMutableCopySubpathsContext *t_context;
-	t_context = static_cast<MCGPathMutableCopySubpathsContext*>(p_context);
+	OXTGPathMutableCopySubpathsContext *t_context;
+	t_context = static_cast<OXTGPathMutableCopySubpathsContext*>(p_context);
 	
-	if (p_command == kMCGPathCommandMoveTo)
+	if (p_command == kOXTGPathCommandMoveTo)
 		t_context->current_subpath++;
 
 	// skip processing if subpath outside the requested range
@@ -224,52 +224,52 @@ bool MCGPathMutableCopySubpathsCallback(void *p_context, MCGPathCommand p_comman
 	
 	switch (p_command)
 	{
-		case kMCGPathCommandMoveTo:
-			MCGPathMoveTo(t_context->path, p_points[0]);
+		case kOXTGPathCommandMoveTo:
+			OXTGPathMoveTo(t_context->path, p_points[0]);
 			break;
 			
-		case kMCGPathCommandLineTo:
-			MCGPathLineTo(t_context->path, p_points[0]);
+		case kOXTGPathCommandLineTo:
+			OXTGPathLineTo(t_context->path, p_points[0]);
 			break;
 			
-		case kMCGPathCommandQuadCurveTo:
-			MCGPathQuadraticTo(t_context->path, p_points[0], p_points[1]);
+		case kOXTGPathCommandQuadCurveTo:
+			OXTGPathQuadraticTo(t_context->path, p_points[0], p_points[1]);
 			break;
 			
-		case kMCGPathCommandCubicCurveTo:
-			MCGPathCubicTo(t_context->path, p_points[0], p_points[1], p_points[2]);
+		case kOXTGPathCommandCubicCurveTo:
+			OXTGPathCubicTo(t_context->path, p_points[0], p_points[1], p_points[2]);
 			break;
 
-		case kMCGPathCommandCloseSubpath:
-			MCGPathCloseSubpath(t_context->path);
+		case kOXTGPathCommandCloseSubpath:
+			OXTGPathCloseSubpath(t_context->path);
 			break;
 			
-		case kMCGPathCommandEnd:
+		case kOXTGPathCommandEnd:
 			t_context->done = true;
 			break;
 			
 		default:
-			MCAssert(false);
+			OXTAssert(false);
 	}
 	
-	return MCGPathIsValid(t_context->path);
+	return OXTGPathIsValid(t_context->path);
 }
 
-bool MCGPathMutableCopySubpaths(MCGPathRef self, uint32_t p_first, uint32_t p_last, MCGPathRef &r_subpaths)
+bool OXTGPathMutableCopySubpaths(OXTGPathRef self, uint32_t p_first, uint32_t p_last, OXTGPathRef &r_subpaths)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return false;
 	
 	bool t_success;
 	t_success = true;
 	
-	MCGPathRef t_path;
+	OXTGPathRef t_path;
 	t_path = nil;
 	
 	if (t_success)
-		t_success = MCGPathCreateMutable(t_path);
+		t_success = OXTGPathCreateMutable(t_path);
 	
-	MCGPathMutableCopySubpathsContext t_context;
+	OXTGPathMutableCopySubpathsContext t_context;
 	if (t_success)
 	{
 		t_context.first_subpath = p_first;
@@ -278,95 +278,95 @@ bool MCGPathMutableCopySubpaths(MCGPathRef self, uint32_t p_first, uint32_t p_la
 		t_context.path = t_path;
 		t_context.done = false;
 		
-		t_success = MCGPathIterate(self, MCGPathMutableCopySubpathsCallback, &t_context) || t_context.done;
+		t_success = OXTGPathIterate(self, OXTGPathMutableCopySubpathsCallback, &t_context) || t_context.done;
 	}
 	
 	if (t_success)
 		r_subpaths = t_path;
 	else
-		MCGPathRelease(t_path);
+		OXTGPathRelease(t_path);
 	
 	return t_success;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline MCGSize MCGSizeScale(const MCGSize &p_size, MCGFloat p_scale)
+static inline OXTGSize OXTGSizeScale(const OXTGSize &p_size, OXTGFloat p_scale)
 {
-	return MCGSizeMake(p_size.width * p_scale, p_size.height * p_scale);
+	return OXTGSizeMake(p_size.width * p_scale, p_size.height * p_scale);
 }
 
-static inline MCGPoint MCGPointRotate(const MCGPoint &p_point, MCGFloat p_angle)
+static inline OXTGPoint OXTGPointRotate(const OXTGPoint &p_point, OXTGFloat p_angle)
 {
-	MCGFloat t_sin, t_cos;
+	OXTGFloat t_sin, t_cos;
 	t_sin = sinf(p_angle);
 	t_cos = cosf(p_angle);
 	
-	return MCGPointMake(p_point.x * t_cos - p_point.y * t_sin, p_point.y * t_cos + p_point.x * t_sin);
+	return OXTGPointMake(p_point.x * t_cos - p_point.y * t_sin, p_point.y * t_cos + p_point.x * t_sin);
 }
 
-static inline MCGFloat MCGDegreesToRadians(MCGFloat p_degrees)
+static inline OXTGFloat OXTGDegreesToRadians(OXTGFloat p_degrees)
 {
 	return p_degrees * M_PI / 180;
 }
 
-enum MCGPathArcBeginStyle
+enum OXTGPathArcBeginStyle
 {
-	kMCGPathArcContinue,
-	kMCGPathArcBeginWithMove,
-	kMCGPathArcBeginWithLine,
+	kOXTGPathArcContinue,
+	kOXTGPathArcBeginWithMove,
+	kOXTGPathArcBeginWithLine,
 };
 
 // Approximate arc with angle <= 90 using Bezier curve
-static void _MCGPathAcuteArcTo(MCGPathRef self, MCGPathArcBeginStyle p_begin, const MCGPoint &p_center, const MCGSize p_radii, MCGFloat p_start_angle, MCGFloat p_sweep, MCGFloat p_x_angle)
+static void _OXTGPathAcuteArcTo(OXTGPathRef self, OXTGPathArcBeginStyle p_begin, const OXTGPoint &p_center, const OXTGSize p_radii, OXTGFloat p_start_angle, OXTGFloat p_sweep, OXTGFloat p_x_angle)
 {
 #define RIGHT_ANGLE_SCALE 0.551784
-	MCGSize t_k;
+	OXTGSize t_k;
 	
 	if (p_sweep == M_PI_2)
-		t_k = MCGSizeScale(p_radii, RIGHT_ANGLE_SCALE);
+		t_k = OXTGSizeScale(p_radii, RIGHT_ANGLE_SCALE);
 	else if (p_sweep == -M_PI_2)
-		t_k = MCGSizeScale(p_radii, -RIGHT_ANGLE_SCALE);
+		t_k = OXTGSizeScale(p_radii, -RIGHT_ANGLE_SCALE);
 	else
 	{
-		MCGFloat t_h;
+		OXTGFloat t_h;
 		t_h = tanf(p_sweep / 4);
-		t_k = MCGSizeScale(p_radii, 4 * t_h / 3);
+		t_k = OXTGSizeScale(p_radii, 4 * t_h / 3);
 	}
 	
-	MCGFloat t_cos_a, t_sin_a, t_cos_b, t_sin_b;
+	OXTGFloat t_cos_a, t_sin_a, t_cos_b, t_sin_b;
 	
 	t_cos_a = cosf(p_start_angle);
 	t_sin_a = sinf(p_start_angle);
 	t_cos_b = cosf(p_start_angle + p_sweep);
 	t_sin_b = sinf(p_start_angle + p_sweep);
 	
-	if (p_begin != kMCGPathArcContinue)
+	if (p_begin != kOXTGPathArcContinue)
 	{
 		// move to start point of arc
-		MCGPoint t_p0;
-		t_p0 = MCGPointMake(p_radii.width * t_cos_a, p_radii.height * t_sin_a);
-		t_p0 = MCGPointTranslate(MCGPointRotate(t_p0, p_x_angle), p_center.x, p_center.y);
+		OXTGPoint t_p0;
+		t_p0 = OXTGPointMake(p_radii.width * t_cos_a, p_radii.height * t_sin_a);
+		t_p0 = OXTGPointTranslate(OXTGPointRotate(t_p0, p_x_angle), p_center.x, p_center.y);
 		
-		if (p_begin == kMCGPathArcBeginWithMove)
-			MCGPathMoveTo(self, t_p0);
-		else if (p_begin == kMCGPathArcBeginWithLine)
-			MCGPathLineTo(self, t_p0);
+		if (p_begin == kOXTGPathArcBeginWithMove)
+			OXTGPathMoveTo(self, t_p0);
+		else if (p_begin == kOXTGPathArcBeginWithLine)
+			OXTGPathLineTo(self, t_p0);
 	}
 	
-	MCGPoint t_p1, t_p2, t_p3;
-	t_p1 = MCGPointMake(p_radii.width * t_cos_a - t_k.width * t_sin_a, p_radii.height * t_sin_a + t_k.height * t_cos_a);
-	t_p2 = MCGPointMake(p_radii.width * t_cos_b + t_k.width * t_sin_b, p_radii.height * t_sin_b - t_k.height * t_cos_b);
-	t_p3 = MCGPointMake(p_radii.width * t_cos_b, p_radii.height * t_sin_b);
+	OXTGPoint t_p1, t_p2, t_p3;
+	t_p1 = OXTGPointMake(p_radii.width * t_cos_a - t_k.width * t_sin_a, p_radii.height * t_sin_a + t_k.height * t_cos_a);
+	t_p2 = OXTGPointMake(p_radii.width * t_cos_b + t_k.width * t_sin_b, p_radii.height * t_sin_b - t_k.height * t_cos_b);
+	t_p3 = OXTGPointMake(p_radii.width * t_cos_b, p_radii.height * t_sin_b);
 	
-	t_p1 = MCGPointTranslate(MCGPointRotate(t_p1, p_x_angle), p_center.x, p_center.y);
-	t_p2 = MCGPointTranslate(MCGPointRotate(t_p2, p_x_angle), p_center.x, p_center.y);
-	t_p3 = MCGPointTranslate(MCGPointRotate(t_p3, p_x_angle), p_center.x, p_center.y);
+	t_p1 = OXTGPointTranslate(OXTGPointRotate(t_p1, p_x_angle), p_center.x, p_center.y);
+	t_p2 = OXTGPointTranslate(OXTGPointRotate(t_p2, p_x_angle), p_center.x, p_center.y);
+	t_p3 = OXTGPointTranslate(OXTGPointRotate(t_p3, p_x_angle), p_center.x, p_center.y);
 	
-	MCGPathCubicTo(self, t_p1, t_p2, t_p3);
+	OXTGPathCubicTo(self, t_p1, t_p2, t_p3);
 }
 
-static void _MCGPathArcTo(MCGPathRef self, MCGPathArcBeginStyle p_begin, const MCGPoint &p_center, MCGSize &p_radii, MCGFloat p_start_angle, MCGFloat p_sweep, MCGFloat p_x_angle)
+static void _OXTGPathArcTo(OXTGPathRef self, OXTGPathArcBeginStyle p_begin, const OXTGPoint &p_center, OXTGSize &p_radii, OXTGFloat p_start_angle, OXTGFloat p_sweep, OXTGFloat p_x_angle)
 {
 	p_start_angle = fmodf(p_start_angle, 2 * M_PI);
 	
@@ -383,36 +383,36 @@ static void _MCGPathArcTo(MCGPathRef self, MCGPathArcBeginStyle p_begin, const M
 			return;
 	}
 	else if (fabsf(p_sweep) >= 33554432.0f)
-		p_sweep = fmodf(p_sweep, 4 * (MCGFloat)M_PI);
+		p_sweep = fmodf(p_sweep, 4 * (OXTGFloat)M_PI);
 	
-	MCGFloat t_delta;
+	OXTGFloat t_delta;
 	if (p_sweep > 0)
 		while (p_sweep > 0)
 		{
-			t_delta = MCMin(p_sweep, M_PI_2);
+			t_delta = OXTMin(p_sweep, M_PI_2);
 			p_sweep -= t_delta;
 			
-			_MCGPathAcuteArcTo(self, p_begin, p_center, p_radii, p_start_angle, t_delta, p_x_angle);
-			p_begin = kMCGPathArcContinue;
+			_OXTGPathAcuteArcTo(self, p_begin, p_center, p_radii, p_start_angle, t_delta, p_x_angle);
+			p_begin = kOXTGPathArcContinue;
 			p_start_angle += t_delta;
 		}
 	else
 		while (p_sweep < 0)
 		{
-			t_delta = MCMin(-p_sweep, M_PI_2);
+			t_delta = OXTMin(-p_sweep, M_PI_2);
 			p_sweep += t_delta;
 			
-			_MCGPathAcuteArcTo(self, p_begin, p_center, p_radii, p_start_angle, -t_delta, p_x_angle);
-			p_begin = kMCGPathArcContinue;
+			_OXTGPathAcuteArcTo(self, p_begin, p_center, p_radii, p_start_angle, -t_delta, p_x_angle);
+			p_begin = kOXTGPathArcContinue;
 			p_start_angle -= t_delta;
 		}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGPathAddRectangle(MCGPathRef self, MCGRectangle p_bounds)
+void OXTGPathAddRectangle(OXTGPathRef self, OXTGRectangle p_bounds)
 {	
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -424,16 +424,16 @@ void MCGPathAddRectangle(MCGPathRef self, MCGRectangle p_bounds)
 	if (t_success)
 	{
 		SkRect t_bounds;
-		t_bounds = MCGRectangleToSkRect(p_bounds);
+		t_bounds = OXTGRectangleToSkRect(p_bounds);
 		self -> path -> addRect(t_bounds);
 	}
 	
 	self -> is_valid = t_success;
 }
 
-void MCGPathAddRoundedRectangle(MCGPathRef self, MCGRectangle p_bounds, MCGSize p_corner_radii)
+void OXTGPathAddRoundedRectangle(OXTGPathRef self, OXTGRectangle p_bounds, OXTGSize p_corner_radii)
 {	
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -445,16 +445,16 @@ void MCGPathAddRoundedRectangle(MCGPathRef self, MCGRectangle p_bounds, MCGSize 
 	if (t_success)
 	{
 		SkRect t_bounds;
-		t_bounds = MCGRectangleToSkRect(p_bounds);
-		self -> path -> addRoundRect(t_bounds, MCGFloatToSkScalar(p_corner_radii . width), MCGFloatToSkScalar(p_corner_radii . height));
+		t_bounds = OXTGRectangleToSkRect(p_bounds);
+		self -> path -> addRoundRect(t_bounds, OXTGFloatToSkScalar(p_corner_radii . width), OXTGFloatToSkScalar(p_corner_radii . height));
 	}
 	
 	self -> is_valid = t_success;
 }
 
-void MCGPathAddEllipse(MCGPathRef self, MCGPoint p_center, MCGSize p_radii, MCGFloat p_rotation)
+void OXTGPathAddEllipse(OXTGPathRef self, OXTGPoint p_center, OXTGSize p_radii, OXTGFloat p_rotation)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -468,15 +468,15 @@ void MCGPathAddEllipse(MCGPathRef self, MCGPoint p_center, MCGSize p_radii, MCGF
 		if (p_rotation != 0)
 		{
 			// Use Bezier curve approximation
-			_MCGPathArcTo(self, kMCGPathArcBeginWithMove, p_center, p_radii, 0, 2 * M_PI, MCGDegreesToRadians(p_rotation));
+			_OXTGPathArcTo(self, kOXTGPathArcBeginWithMove, p_center, p_radii, 0, 2 * M_PI, OXTGDegreesToRadians(p_rotation));
 			
 		}
 		else
 		{
 			// Use Skia implementation
 			SkRect t_bounds;
-			t_bounds = SkRect::MakeXYWH(MCGCoordToSkCoord(p_center . x - p_radii . width), MCGCoordToSkCoord(p_center . y - p_radii . height),
-										MCGFloatToSkScalar(p_radii . width * 2), MCGFloatToSkScalar(p_radii . height * 2));
+			t_bounds = SkRect::MakeXYWH(OXTGCoordToSkCoord(p_center . x - p_radii . width), OXTGCoordToSkCoord(p_center . y - p_radii . height),
+										OXTGFloatToSkScalar(p_radii . width * 2), OXTGFloatToSkScalar(p_radii . height * 2));
 			self -> path -> addOval(t_bounds);
 		}
 	}
@@ -484,9 +484,9 @@ void MCGPathAddEllipse(MCGPathRef self, MCGPoint p_center, MCGSize p_radii, MCGF
 	self -> is_valid = t_success;
 }
 
-void MCGPathAddArc(MCGPathRef self, MCGPoint p_center, MCGSize p_radii, MCGFloat p_rotation, MCGFloat p_start_angle, MCGFloat p_finish_angle)
+void OXTGPathAddArc(OXTGPathRef self, OXTGPoint p_center, OXTGSize p_radii, OXTGFloat p_rotation, OXTGFloat p_start_angle, OXTGFloat p_finish_angle)
 {	
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -500,24 +500,24 @@ void MCGPathAddArc(MCGPathRef self, MCGPoint p_center, MCGSize p_radii, MCGFloat
 		if (p_rotation != 0)
 		{
 			// Use Bezier curve approximation
-			_MCGPathArcTo(self, kMCGPathArcBeginWithMove, p_center, p_radii, MCGDegreesToRadians(p_start_angle), MCGDegreesToRadians(p_finish_angle - p_start_angle), MCGDegreesToRadians(p_rotation));
+			_OXTGPathArcTo(self, kOXTGPathArcBeginWithMove, p_center, p_radii, OXTGDegreesToRadians(p_start_angle), OXTGDegreesToRadians(p_finish_angle - p_start_angle), OXTGDegreesToRadians(p_rotation));
 		}
 		else
 		{
 			// Use Skia implementation
 			SkRect t_bounds;
-			t_bounds = SkRect::MakeXYWH(MCGCoordToSkCoord(p_center . x - p_radii . width), MCGCoordToSkCoord(p_center . y - p_radii . height),
-			                            MCGFloatToSkScalar(p_radii . width * 2.0), MCGFloatToSkScalar(p_radii . height * 2.0));
-			self -> path -> addArc(t_bounds, MCGFloatToSkScalar(p_start_angle), MCGFloatToSkScalar(p_finish_angle - p_start_angle));
+			t_bounds = SkRect::MakeXYWH(OXTGCoordToSkCoord(p_center . x - p_radii . width), OXTGCoordToSkCoord(p_center . y - p_radii . height),
+			                            OXTGFloatToSkScalar(p_radii . width * 2.0), OXTGFloatToSkScalar(p_radii . height * 2.0));
+			self -> path -> addArc(t_bounds, OXTGFloatToSkScalar(p_start_angle), OXTGFloatToSkScalar(p_finish_angle - p_start_angle));
 		}
 	}
 	
 	self -> is_valid = t_success;
 }
 
-void MCGPathAddSegment(MCGPathRef self, MCGPoint p_center, MCGSize p_radii, MCGFloat p_rotation, MCGFloat p_start_angle, MCGFloat p_finish_angle)
+void OXTGPathAddSegment(OXTGPathRef self, OXTGPoint p_center, OXTGSize p_radii, OXTGFloat p_rotation, OXTGFloat p_start_angle, OXTGFloat p_finish_angle)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -531,17 +531,17 @@ void MCGPathAddSegment(MCGPathRef self, MCGPoint p_center, MCGSize p_radii, MCGF
 		if (p_rotation != 0)
 		{
 			// Use Bezier curve approximation
-			_MCGPathArcTo(self, kMCGPathArcBeginWithMove, p_center, p_radii, MCGDegreesToRadians(p_start_angle), MCGDegreesToRadians(p_finish_angle - p_start_angle), MCGDegreesToRadians(p_rotation));
+			_OXTGPathArcTo(self, kOXTGPathArcBeginWithMove, p_center, p_radii, OXTGDegreesToRadians(p_start_angle), OXTGDegreesToRadians(p_finish_angle - p_start_angle), OXTGDegreesToRadians(p_rotation));
 			self -> path -> close();
 		}
 		else
 		{
 			// Use Skia implementation
 			SkRect t_bounds;
-			t_bounds = SkRect::MakeXYWH(MCGCoordToSkCoord(p_center . x - (p_radii . width * 0.5f)), MCGCoordToSkCoord(p_center . y - (p_radii . height * 0.5f)),
-										MCGFloatToSkScalar(p_radii . width), MCGFloatToSkScalar(p_radii . height));
+			t_bounds = SkRect::MakeXYWH(OXTGCoordToSkCoord(p_center . x - (p_radii . width * 0.5f)), OXTGCoordToSkCoord(p_center . y - (p_radii . height * 0.5f)),
+										OXTGFloatToSkScalar(p_radii . width), OXTGFloatToSkScalar(p_radii . height));
 			
-			self -> path -> arcTo(t_bounds, MCGFloatToSkScalar(p_start_angle), MCGFloatToSkScalar(p_finish_angle - p_start_angle), false);		
+			self -> path -> arcTo(t_bounds, OXTGFloatToSkScalar(p_start_angle), OXTGFloatToSkScalar(p_finish_angle - p_start_angle), false);		
 			self -> path -> close();
 		}
 	}
@@ -549,9 +549,9 @@ void MCGPathAddSegment(MCGPathRef self, MCGPoint p_center, MCGSize p_radii, MCGF
 	self -> is_valid = t_success;
 }
 
-void MCGPathAddSector(MCGPathRef self, MCGPoint p_center, MCGSize p_radii, MCGFloat p_rotation, MCGFloat p_start_angle, MCGFloat p_finish_angle)
+void OXTGPathAddSector(OXTGPathRef self, OXTGPoint p_center, OXTGSize p_radii, OXTGFloat p_rotation, OXTGFloat p_start_angle, OXTGFloat p_finish_angle)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -565,19 +565,19 @@ void MCGPathAddSector(MCGPathRef self, MCGPoint p_center, MCGSize p_radii, MCGFl
 		if (p_rotation != 0)
 		{
 			// Use Bezier curve approximation
-			self -> path -> moveTo(MCGCoordToSkCoord(p_center . x), MCGCoordToSkCoord(p_center . y));
-			_MCGPathArcTo(self, kMCGPathArcBeginWithLine, p_center, p_radii, MCGDegreesToRadians(p_start_angle), MCGDegreesToRadians(p_finish_angle - p_start_angle), MCGDegreesToRadians(p_rotation));
+			self -> path -> moveTo(OXTGCoordToSkCoord(p_center . x), OXTGCoordToSkCoord(p_center . y));
+			_OXTGPathArcTo(self, kOXTGPathArcBeginWithLine, p_center, p_radii, OXTGDegreesToRadians(p_start_angle), OXTGDegreesToRadians(p_finish_angle - p_start_angle), OXTGDegreesToRadians(p_rotation));
 			self -> path -> close();
 		}
 		else
 		{
 			// Use Skia implementation
 			SkRect t_bounds;
-			t_bounds = SkRect::MakeXYWH(MCGCoordToSkCoord(p_center . x - (p_radii . width * 0.5f)), MCGCoordToSkCoord(p_center . y - (p_radii . height * 0.5f)),
-										MCGFloatToSkScalar(p_radii . width), MCGFloatToSkScalar(p_radii . height));
+			t_bounds = SkRect::MakeXYWH(OXTGCoordToSkCoord(p_center . x - (p_radii . width * 0.5f)), OXTGCoordToSkCoord(p_center . y - (p_radii . height * 0.5f)),
+										OXTGFloatToSkScalar(p_radii . width), OXTGFloatToSkScalar(p_radii . height));
 			
-			self -> path -> moveTo(MCGCoordToSkCoord(p_center . x), MCGCoordToSkCoord(p_center . y));		
-			self -> path -> arcTo(t_bounds, MCGFloatToSkScalar(p_start_angle), MCGFloatToSkScalar(p_finish_angle - p_start_angle), false);		
+			self -> path -> moveTo(OXTGCoordToSkCoord(p_center . x), OXTGCoordToSkCoord(p_center . y));		
+			self -> path -> arcTo(t_bounds, OXTGFloatToSkScalar(p_start_angle), OXTGFloatToSkScalar(p_finish_angle - p_start_angle), false);		
 			self -> path -> close();
 		}
 	}
@@ -585,9 +585,9 @@ void MCGPathAddSector(MCGPathRef self, MCGPoint p_center, MCGSize p_radii, MCGFl
 	self -> is_valid = t_success;	
 }
 
-void MCGPathAddLine(MCGPathRef self, MCGPoint p_start, MCGPoint p_finish)
+void OXTGPathAddLine(OXTGPathRef self, OXTGPoint p_start, OXTGPoint p_finish)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -598,16 +598,16 @@ void MCGPathAddLine(MCGPathRef self, MCGPoint p_start, MCGPoint p_finish)
 	
 	if (t_success)
 	{
-		self -> path -> moveTo(MCGCoordToSkCoord(p_start . x), MCGCoordToSkCoord(p_start . y));
-		self -> path -> lineTo(MCGCoordToSkCoord(p_finish . x), MCGCoordToSkCoord(p_finish . y));
+		self -> path -> moveTo(OXTGCoordToSkCoord(p_start . x), OXTGCoordToSkCoord(p_start . y));
+		self -> path -> lineTo(OXTGCoordToSkCoord(p_finish . x), OXTGCoordToSkCoord(p_finish . y));
 	}	
 	
 	self -> is_valid = t_success;
 }
 
-void MCGPathAddPolygon(MCGPathRef self, const MCGPoint *p_points, uindex_t p_arity)
+void OXTGPathAddPolygon(OXTGPathRef self, const OXTGPoint *p_points, uindex_t p_arity)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -618,23 +618,23 @@ void MCGPathAddPolygon(MCGPathRef self, const MCGPoint *p_points, uindex_t p_ari
 	
 	SkPoint *t_points = NULL;
 	if (t_success)
-		t_success = MCMemoryNewArray(p_arity, t_points);
+		t_success = OXTMemoryNewArray(p_arity, t_points);
 	
 	if (t_success)
 		for (uint32_t i = 0; i < p_arity; i++)
-			t_points[i] = MCGPointToSkPoint(p_points[i]);
+			t_points[i] = OXTGPointToSkPoint(p_points[i]);
 	
 	if (t_success)
 		self -> path -> addPoly(t_points, p_arity, true);
 	
-	MCMemoryDeleteArray(t_points);
+	OXTMemoryDeleteArray(t_points);
 	
 	self -> is_valid = t_success;
 }
 
-void MCGPathAddPolyline(MCGPathRef self, const MCGPoint *p_points, uindex_t p_arity)
+void OXTGPathAddPolyline(OXTGPathRef self, const OXTGPoint *p_points, uindex_t p_arity)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -645,30 +645,30 @@ void MCGPathAddPolyline(MCGPathRef self, const MCGPoint *p_points, uindex_t p_ar
 	
 	SkPoint *t_points = NULL;
 	if (t_success)
-		t_success = MCMemoryNewArray(p_arity, t_points);
+		t_success = OXTMemoryNewArray(p_arity, t_points);
 	
 	if (t_success)
 		for (uint32_t i = 0; i < p_arity; i++)
-			t_points[i] = MCGPointToSkPoint(p_points[i]);
+			t_points[i] = OXTGPointToSkPoint(p_points[i]);
 	
 	if (t_success)
 		self -> path -> addPoly(t_points, p_arity, false);
 	
-	MCMemoryDeleteArray(t_points);
+	OXTMemoryDeleteArray(t_points);
 	
 	self -> is_valid = t_success;	
 }
 
-void MCGPathAddPath(MCGPathRef self, MCGPathRef p_path_to_add)
+void OXTGPathAddPath(OXTGPathRef self, OXTGPathRef p_path_to_add)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
 	t_success = true;	
 	
 	if (t_success)
-		t_success = self -> is_mutable && MCGPathIsValid(p_path_to_add);
+		t_success = self -> is_mutable && OXTGPathIsValid(p_path_to_add);
 	
 	if (t_success)
 		self -> path -> addPath(*p_path_to_add -> path);
@@ -678,9 +678,9 @@ void MCGPathAddPath(MCGPathRef self, MCGPathRef p_path_to_add)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGPathMoveTo(MCGPathRef self, MCGPoint p_end_point)
+void OXTGPathMoveTo(OXTGPathRef self, OXTGPoint p_end_point)
 {	
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -690,28 +690,28 @@ void MCGPathMoveTo(MCGPathRef self, MCGPoint p_end_point)
 		t_success = self -> is_mutable;
 	
 	if (t_success)
-		self -> path -> moveTo(MCGPointToSkPoint(p_end_point));
+		self -> path -> moveTo(OXTGPointToSkPoint(p_end_point));
 	
 	self -> is_valid = t_success;
 }
 
-void MCGPathLineTo(MCGPathRef self, MCGPoint p_end_point)
+void OXTGPathLineTo(OXTGPathRef self, OXTGPoint p_end_point)
 {
 	bool t_success;
 	t_success = true;	
 	
 	if (t_success)
-		t_success = MCGPathIsValid(self) && self -> is_mutable;
+		t_success = OXTGPathIsValid(self) && self -> is_mutable;
 	
 	if (t_success)
-		self -> path -> lineTo(MCGPointToSkPoint(p_end_point));	
+		self -> path -> lineTo(OXTGPointToSkPoint(p_end_point));	
 	
 	self -> is_valid = t_success;
 }
 
-void MCGPathQuadraticTo(MCGPathRef self, MCGPoint p_control_point, MCGPoint p_end_point)
+void OXTGPathQuadraticTo(OXTGPathRef self, OXTGPoint p_control_point, OXTGPoint p_end_point)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -721,14 +721,14 @@ void MCGPathQuadraticTo(MCGPathRef self, MCGPoint p_control_point, MCGPoint p_en
 		t_success = self -> is_mutable;
 	
 	if (t_success)
-		self -> path -> quadTo(MCGPointToSkPoint(p_control_point), MCGPointToSkPoint(p_end_point));	
+		self -> path -> quadTo(OXTGPointToSkPoint(p_control_point), OXTGPointToSkPoint(p_end_point));	
 	
 	self -> is_valid = t_success;
 }
 
-void MCGPathCubicTo(MCGPathRef self, MCGPoint p_first_control_point, MCGPoint p_second_control_point, MCGPoint p_end_point)
+void OXTGPathCubicTo(OXTGPathRef self, OXTGPoint p_first_control_point, OXTGPoint p_second_control_point, OXTGPoint p_end_point)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -738,111 +738,111 @@ void MCGPathCubicTo(MCGPathRef self, MCGPoint p_first_control_point, MCGPoint p_
 		t_success = self -> is_mutable;
 	
 	if (t_success)
-		self -> path -> cubicTo(MCGPointToSkPoint(p_first_control_point), MCGPointToSkPoint(p_second_control_point), MCGPointToSkPoint(p_end_point));	
+		self -> path -> cubicTo(OXTGPointToSkPoint(p_first_control_point), OXTGPointToSkPoint(p_second_control_point), OXTGPointToSkPoint(p_end_point));	
 	
 	self -> is_valid = t_success;	
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline MCGFloat _sqr(MCGFloat p_val)
+static inline OXTGFloat _sqr(OXTGFloat p_val)
 {
 	return p_val * p_val;
 }
 
-static inline MCGFloat MCGVectorMagnitude(const MCGPoint &v)
+static inline OXTGFloat OXTGVectorMagnitude(const OXTGPoint &v)
 {
 	return sqrtf(_sqr(v.x) + _sqr(v.y));
 }
 
-static inline MCGFloat MCGVectorDotProduct(const MCGPoint &u, const MCGPoint &v)
+static inline OXTGFloat OXTGVectorDotProduct(const OXTGPoint &u, const OXTGPoint &v)
 {
 	return u.x * v.x + u.y * v.y;
 }
 
-static inline MCGFloat MCGAngleBetweenVectors(const MCGPoint &u, const MCGPoint &v)
+static inline OXTGFloat OXTGAngleBetweenVectors(const OXTGPoint &u, const OXTGPoint &v)
 {
 	compare_t t_s;
-	t_s = MCSgn(u.x * v.y - u.y * v.x);
+	t_s = OXTSgn(u.x * v.y - u.y * v.x);
 	if (t_s == 0)
 		t_s = 1;
 	
-	return t_s * acosf(MCClamp(MCGVectorDotProduct(u, v) / (MCGVectorMagnitude(u) * MCGVectorMagnitude(v)), -1, 1));
+	return t_s * acosf(OXTClamp(OXTGVectorDotProduct(u, v) / (OXTGVectorMagnitude(u) * OXTGVectorMagnitude(v)), -1, 1));
 }
 
-static inline MCGPoint MCGVectorMake(const MCGPoint p_start, MCGPoint p_end)
+static inline OXTGPoint OXTGVectorMake(const OXTGPoint p_start, OXTGPoint p_end)
 {
-	return MCGPointMake(p_end.x - p_start.x, p_end.y - p_start.y);
+	return OXTGPointMake(p_end.x - p_start.x, p_end.y - p_start.y);
 }
 
-static inline MCGPoint MCGVectorNormalize(const MCGPoint p_vector)
+static inline OXTGPoint OXTGVectorNormalize(const OXTGPoint p_vector)
 {
-	return MCGPointScale(p_vector, 1 / MCGVectorMagnitude(p_vector));
+	return OXTGPointScale(p_vector, 1 / OXTGVectorMagnitude(p_vector));
 }
 
-static inline MCGPoint MCGVectorAdd(const MCGPoint &p_left, const MCGPoint &p_right)
+static inline OXTGPoint OXTGVectorAdd(const OXTGPoint &p_left, const OXTGPoint &p_right)
 {
-	return MCGPointMake(p_left.x + p_right.x, p_left.y + p_right.y);
+	return OXTGPointMake(p_left.x + p_right.x, p_left.y + p_right.y);
 }
 
-static inline MCGPoint MCGVectorScale(const MCGPoint &p_vector, MCGFloat p_scale)
+static inline OXTGPoint OXTGVectorScale(const OXTGPoint &p_vector, OXTGFloat p_scale)
 {
-	return MCGPointMake(p_vector.x * p_scale, p_vector.y * p_scale);
+	return OXTGPointMake(p_vector.x * p_scale, p_vector.y * p_scale);
 }
 
-static inline MCGPoint MCGVectorRotate90(const MCGPoint &p_vector)
+static inline OXTGPoint OXTGVectorRotate90(const OXTGPoint &p_vector)
 {
-	return MCGPointMake(-p_vector.y, p_vector.x);
+	return OXTGPointMake(-p_vector.y, p_vector.x);
 }
 
 //////////
 
-static inline MCGPoint MCGPointGetMidPoint(const MCGPoint &p_a, const MCGPoint &p_b)
+static inline OXTGPoint OXTGPointGetMidPoint(const OXTGPoint &p_a, const OXTGPoint &p_b)
 {
-	return MCGPointMake((p_a.x + p_b.x) / 2, (p_a.y + p_b.y) / 2);
+	return OXTGPointMake((p_a.x + p_b.x) / 2, (p_a.y + p_b.y) / 2);
 }
 
-static void _MCGPathEllipticArc(MCGPathRef self, const MCGSize &p_radii, MCGFloat p_angle, bool p_large_arc, bool p_sweep, const MCGPoint &p_end_point)
+static void _OXTGPathEllipticArc(OXTGPathRef self, const OXTGSize &p_radii, OXTGFloat p_angle, bool p_large_arc, bool p_sweep, const OXTGPoint &p_end_point)
 {
 	if (p_radii.width == 0 || p_radii.height == 0)
 	{
-		MCGPathLineTo(self, p_end_point);
+		OXTGPathLineTo(self, p_end_point);
 		return;
 	}
 	
-	MCGPoint t_current;
-	if (!MCGPathGetCurrentPoint(self, t_current))
-		t_current = MCGPointMake(0, 0);
+	OXTGPoint t_current;
+	if (!OXTGPathGetCurrentPoint(self, t_current))
+		t_current = OXTGPointMake(0, 0);
 	
-	if (MCGPointIsEqual(t_current, p_end_point))
+	if (OXTGPointIsEqual(t_current, p_end_point))
 		return;
 	
-	MCGPoint t_mid;
-	t_mid = MCGPointGetMidPoint(t_current, p_end_point);
+	OXTGPoint t_mid;
+	t_mid = OXTGPointGetMidPoint(t_current, p_end_point);
 	
-	MCGPoint t_p;
-	t_p = MCGPointRotate(MCGPointTranslate(t_current, -t_mid.x, -t_mid.y), -p_angle);
+	OXTGPoint t_p;
+	t_p = OXTGPointRotate(OXTGPointTranslate(t_current, -t_mid.x, -t_mid.y), -p_angle);
 	
-	MCGSize t_radii;
-	t_radii = MCGSizeMake(MCAbs(p_radii.width), MCAbs(p_radii.height));
+	OXTGSize t_radii;
+	t_radii = OXTGSizeMake(OXTAbs(p_radii.width), OXTAbs(p_radii.height));
 	
-	MCGFloat t_rx2, t_ry2, t_x2, t_y2;
+	OXTGFloat t_rx2, t_ry2, t_x2, t_y2;
 	t_rx2 = _sqr(t_radii.width);
 	t_ry2 = _sqr(t_radii.height);
 	t_x2 = _sqr(t_p.x);
 	t_y2 = _sqr(t_p.y);
 	
-	MCGFloat t_a;
+	OXTGFloat t_a;
 	t_a = (t_x2 / t_rx2) + (t_y2 / t_ry2);
 	
-	MCGPoint t_c;
+	OXTGPoint t_c;
 	
 	// Adjust if radii are too small
 	if (t_a > 1)
 	{
-		t_radii = MCGSizeScale(t_radii, sqrtf(t_a));
+		t_radii = OXTGSizeScale(t_radii, sqrtf(t_a));
 		
-		t_c = MCGPointMake(0, 0);
+		t_c = OXTGPointMake(0, 0);
 	}
 	else
 	{
@@ -852,29 +852,29 @@ static void _MCGPathEllipticArc(MCGPathRef self, const MCGSize &p_radii, MCGFloa
 		// sliver or not at all (an SVG half circle, such as the Korean
 		// flag's). It is zero there: the centre is the mid point
 		// (OXT-Beyond).
-		MCGFloat t_numerator;
+		OXTGFloat t_numerator;
 		t_numerator = t_rx2 * t_ry2 - t_rx2 * t_y2 - t_ry2 * t_x2;
 		if (t_numerator < 0)
 			t_numerator = 0;
-		MCGFloat t_scale;
+		OXTGFloat t_scale;
 		t_scale = sqrtf(t_numerator / (t_rx2 * t_y2 + t_ry2 * t_x2));
 		if (p_large_arc == p_sweep)
 			t_scale *= -1;
 		
-		t_c = MCGPointMake(t_scale * t_radii.width * t_p.y / t_radii.height, t_scale * -t_radii.height * t_p.x / t_radii.width);
+		t_c = OXTGPointMake(t_scale * t_radii.width * t_p.y / t_radii.height, t_scale * -t_radii.height * t_p.x / t_radii.width);
 	}
 	
-	MCGPoint t_center;
-	t_center = MCGPointTranslate(MCGPointRotate(t_c, p_angle), t_mid.x, t_mid.y);
+	OXTGPoint t_center;
+	t_center = OXTGPointTranslate(OXTGPointRotate(t_c, p_angle), t_mid.x, t_mid.y);
 	
-	MCGPoint t_v0, t_v1, t_v2;
-	t_v0 = MCGPointMake(1, 0);
-	t_v1 = MCGPointMake((t_p.x - t_c.x) / t_radii.width, (t_p.y - t_c.y) / t_radii.height);
-	t_v2 = MCGPointMake((-t_p.x - t_c.x) / t_radii.width, (-t_p.y - t_c.y) / t_radii.height);
+	OXTGPoint t_v0, t_v1, t_v2;
+	t_v0 = OXTGPointMake(1, 0);
+	t_v1 = OXTGPointMake((t_p.x - t_c.x) / t_radii.width, (t_p.y - t_c.y) / t_radii.height);
+	t_v2 = OXTGPointMake((-t_p.x - t_c.x) / t_radii.width, (-t_p.y - t_c.y) / t_radii.height);
 	
-	MCGFloat t_start_angle, t_sweep;
-	t_start_angle = MCGAngleBetweenVectors(t_v0, t_v1);
-	t_sweep = MCGAngleBetweenVectors(t_v1, t_v2);
+	OXTGFloat t_start_angle, t_sweep;
+	t_start_angle = OXTGAngleBetweenVectors(t_v0, t_v1);
+	t_sweep = OXTGAngleBetweenVectors(t_v1, t_v2);
 	t_sweep = fmodf(t_sweep, 2 * M_PI);
 	
 	if (!p_sweep && t_sweep > 0)
@@ -882,65 +882,65 @@ static void _MCGPathEllipticArc(MCGPathRef self, const MCGSize &p_radii, MCGFloa
 	else if (p_sweep && t_sweep < 0)
 		t_sweep += 2 * M_PI;
 	
-	_MCGPathArcTo(self, kMCGPathArcContinue, t_center, t_radii, t_start_angle, t_sweep, p_angle);
+	_OXTGPathArcTo(self, kOXTGPathArcContinue, t_center, t_radii, t_start_angle, t_sweep, p_angle);
 }
 
-static MCGPoint _MCGEllipseTangentLineVector(const MCGPoint &p_center, const MCGSize &p_radii, const MCGPoint &p_tangent_point)
+static OXTGPoint _OXTGEllipseTangentLineVector(const OXTGPoint &p_center, const OXTGSize &p_radii, const OXTGPoint &p_tangent_point)
 {
-	MCGPoint t_tangent_a;
-	t_tangent_a = MCGPointScale(MCGPointTranslate(p_tangent_point, -p_center.x, -p_center.y), 1 / p_radii.width, 1 / p_radii.height);
+	OXTGPoint t_tangent_a;
+	t_tangent_a = OXTGPointScale(OXTGPointTranslate(p_tangent_point, -p_center.x, -p_center.y), 1 / p_radii.width, 1 / p_radii.height);
 	
-	MCGPoint t_tangent_vector;
-	t_tangent_vector = MCGVectorRotate90(MCGVectorMake(t_tangent_a, MCGPointMake(0,0)));
+	OXTGPoint t_tangent_vector;
+	t_tangent_vector = OXTGVectorRotate90(OXTGVectorMake(t_tangent_a, OXTGPointMake(0,0)));
 	
-	MCGPoint t_tangent_b;
-	t_tangent_b = MCGPointTranslate(t_tangent_a, t_tangent_vector.x, t_tangent_vector.y);
-	t_tangent_b = MCGPointTranslate(MCGPointScale(t_tangent_b, p_radii.width, p_radii.height), p_center.x, p_center.y);
+	OXTGPoint t_tangent_b;
+	t_tangent_b = OXTGPointTranslate(t_tangent_a, t_tangent_vector.x, t_tangent_vector.y);
+	t_tangent_b = OXTGPointTranslate(OXTGPointScale(t_tangent_b, p_radii.width, p_radii.height), p_center.x, p_center.y);
 	
-	return MCGVectorMake(p_tangent_point, t_tangent_b);
+	return OXTGVectorMake(p_tangent_point, t_tangent_b);
 }
 
-static void _MCGPathEllipticArc(MCGPathRef self, const MCGSize &p_radii, MCGFloat p_angle, const MCGPoint &p_end_point)
+static void _OXTGPathEllipticArc(OXTGPathRef self, const OXTGSize &p_radii, OXTGFloat p_angle, const OXTGPoint &p_end_point)
 {
 	if (p_radii.width == 0 || p_radii.height == 0)
 	{
-		MCGPathLineTo(self, p_end_point);
+		OXTGPathLineTo(self, p_end_point);
 		return;
 	}
 	
-	MCGPoint t_current;
-	if (!MCGPathGetCurrentPoint(self, t_current))
-		t_current = MCGPointMake(0, 0);
+	OXTGPoint t_current;
+	if (!OXTGPathGetCurrentPoint(self, t_current))
+		t_current = OXTGPointMake(0, 0);
 	
-	if (MCGPointIsEqual(t_current, p_end_point))
+	if (OXTGPointIsEqual(t_current, p_end_point))
 		return;
 	
-	MCGPoint t_mid;
-	t_mid = MCGPointGetMidPoint(t_current, p_end_point);
+	OXTGPoint t_mid;
+	t_mid = OXTGPointGetMidPoint(t_current, p_end_point);
 	
-	MCGPoint t_p;
-	t_p = MCGPointRotate(MCGPointTranslate(t_current, -t_mid.x, -t_mid.y), -p_angle);
+	OXTGPoint t_p;
+	t_p = OXTGPointRotate(OXTGPointTranslate(t_current, -t_mid.x, -t_mid.y), -p_angle);
 	
-	MCGSize t_radii;
-	t_radii = MCGSizeMake(MCAbs(p_radii.width), MCAbs(p_radii.height));
+	OXTGSize t_radii;
+	t_radii = OXTGSizeMake(OXTAbs(p_radii.width), OXTAbs(p_radii.height));
 	
-	MCGFloat t_rx2, t_ry2, t_x2, t_y2;
+	OXTGFloat t_rx2, t_ry2, t_x2, t_y2;
 	t_rx2 = _sqr(t_radii.width);
 	t_ry2 = _sqr(t_radii.height);
 	t_x2 = _sqr(t_p.x);
 	t_y2 = _sqr(t_p.y);
 	
-	MCGFloat t_a;
+	OXTGFloat t_a;
 	t_a = (t_x2 / t_rx2) + (t_y2 / t_ry2);
 	
-	MCGPoint t_c;
+	OXTGPoint t_c;
 	
 	// Adjust if radii are too small
 	if (t_a > 1)
 	{
-		t_radii = MCGSizeScale(t_radii, sqrtf(t_a));
+		t_radii = OXTGSizeScale(t_radii, sqrtf(t_a));
 		
-		t_c = MCGPointMake(0, 0);
+		t_c = OXTGPointMake(0, 0);
 	}
 	else
 	{
@@ -950,42 +950,42 @@ static void _MCGPathEllipticArc(MCGPathRef self, const MCGSize &p_radii, MCGFloa
 		// sliver or not at all (an SVG half circle, such as the Korean
 		// flag's). It is zero there: the centre is the mid point
 		// (OXT-Beyond).
-		MCGFloat t_numerator;
+		OXTGFloat t_numerator;
 		t_numerator = t_rx2 * t_ry2 - t_rx2 * t_y2 - t_ry2 * t_x2;
 		if (t_numerator < 0)
 			t_numerator = 0;
-		MCGFloat t_scale;
+		OXTGFloat t_scale;
 		t_scale = sqrtf(t_numerator / (t_rx2 * t_y2 + t_ry2 * t_x2));
 		
-		t_c = MCGPointMake(t_scale * t_radii.width * t_p.y / t_radii.height, t_scale * -t_radii.height * t_p.x / t_radii.width);
+		t_c = OXTGPointMake(t_scale * t_radii.width * t_p.y / t_radii.height, t_scale * -t_radii.height * t_p.x / t_radii.width);
 	}
 	
-	MCGPoint t_previous;
-	if (!MCGPathGetPreviousPoint(self, t_previous))
-		t_previous = MCGPointMake(0, 0);
+	OXTGPoint t_previous;
+	if (!OXTGPathGetPreviousPoint(self, t_previous))
+		t_previous = OXTGPointMake(0, 0);
 	
 	bool t_large, t_sweep;
-	if (MCGPointIsEqual(t_current, t_previous))
+	if (OXTGPointIsEqual(t_current, t_previous))
 	{
 		t_large = false;
 		t_sweep = true;
 	}
 	else
 	{
-		MCGPoint t_current_vector;
-		t_current_vector = MCGVectorMake(MCGPointRotate(MCGPointTranslate(t_previous, -t_mid.x, -t_mid.y), -p_angle), t_p);
+		OXTGPoint t_current_vector;
+		t_current_vector = OXTGVectorMake(OXTGPointRotate(OXTGPointTranslate(t_previous, -t_mid.x, -t_mid.y), -p_angle), t_p);
 		
-		MCGPoint t_tangent_vector_a, t_tangent_vector_b;
-		t_tangent_vector_a = _MCGEllipseTangentLineVector(t_c, t_radii, t_p);
-		t_tangent_vector_b = _MCGEllipseTangentLineVector(MCGPointScale(t_c, -1), t_radii, t_p);
+		OXTGPoint t_tangent_vector_a, t_tangent_vector_b;
+		t_tangent_vector_a = _OXTGEllipseTangentLineVector(t_c, t_radii, t_p);
+		t_tangent_vector_b = _OXTGEllipseTangentLineVector(OXTGPointScale(t_c, -1), t_radii, t_p);
 		
-		MCGFloat t_a_positive, t_a_negative, t_b_positive, t_b_negative;
-		t_a_positive = MCAbs(MCGAngleBetweenVectors(t_current_vector, t_tangent_vector_a));
+		OXTGFloat t_a_positive, t_a_negative, t_b_positive, t_b_negative;
+		t_a_positive = OXTAbs(OXTGAngleBetweenVectors(t_current_vector, t_tangent_vector_a));
 		t_a_negative = M_PI - t_a_positive;
-		t_b_positive = MCAbs(MCGAngleBetweenVectors(t_current_vector, t_tangent_vector_b));
+		t_b_positive = OXTAbs(OXTGAngleBetweenVectors(t_current_vector, t_tangent_vector_b));
 		t_b_negative = M_PI - t_b_positive;
 		
-		if (MCMin(t_a_positive, t_a_negative) <= MCMin(t_b_positive, t_b_negative))
+		if (OXTMin(t_a_positive, t_a_negative) <= OXTMin(t_b_positive, t_b_negative))
 		{
 			t_sweep = t_a_positive > t_a_negative;
 			t_large = !t_sweep;
@@ -998,19 +998,19 @@ static void _MCGPathEllipticArc(MCGPathRef self, const MCGSize &p_radii, MCGFloa
 	}
 	
 	if (t_large == t_sweep)
-		t_c = MCGPointScale(t_c, -1);
+		t_c = OXTGPointScale(t_c, -1);
 	
-	MCGPoint t_center;
-	t_center = MCGPointTranslate(MCGPointRotate(t_c, p_angle), t_mid.x, t_mid.y);
+	OXTGPoint t_center;
+	t_center = OXTGPointTranslate(OXTGPointRotate(t_c, p_angle), t_mid.x, t_mid.y);
 	
-	MCGPoint t_v0, t_v1, t_v2;
-	t_v0 = MCGPointMake(1, 0);
-	t_v1 = MCGPointMake((t_p.x - t_c.x) / t_radii.width, (t_p.y - t_c.y) / t_radii.height);
-	t_v2 = MCGPointMake((-t_p.x - t_c.x) / t_radii.width, (-t_p.y - t_c.y) / t_radii.height);
+	OXTGPoint t_v0, t_v1, t_v2;
+	t_v0 = OXTGPointMake(1, 0);
+	t_v1 = OXTGPointMake((t_p.x - t_c.x) / t_radii.width, (t_p.y - t_c.y) / t_radii.height);
+	t_v2 = OXTGPointMake((-t_p.x - t_c.x) / t_radii.width, (-t_p.y - t_c.y) / t_radii.height);
 	
-	MCGFloat t_start_angle, t_sweep_angle;
-	t_start_angle = MCGAngleBetweenVectors(t_v0, t_v1);
-	t_sweep_angle = MCGAngleBetweenVectors(t_v1, t_v2);
+	OXTGFloat t_start_angle, t_sweep_angle;
+	t_start_angle = OXTGAngleBetweenVectors(t_v0, t_v1);
+	t_sweep_angle = OXTGAngleBetweenVectors(t_v1, t_v2);
 	t_sweep_angle = fmodf(t_sweep_angle, 2 * M_PI);
 	
 	if (!t_sweep && t_sweep_angle > 0)
@@ -1018,14 +1018,14 @@ static void _MCGPathEllipticArc(MCGPathRef self, const MCGSize &p_radii, MCGFloa
 	else if (t_sweep && t_sweep_angle < 0)
 		t_sweep_angle += 2 * M_PI;
 	
-	_MCGPathArcTo(self, kMCGPathArcContinue, t_center, t_radii, t_start_angle, t_sweep_angle, p_angle);
+	_OXTGPathArcTo(self, kOXTGPathArcContinue, t_center, t_radii, t_start_angle, t_sweep_angle, p_angle);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGPathArcTo(MCGPathRef self, MCGSize p_radii, MCGFloat p_rotation, bool p_large_arc, bool p_sweep, MCGPoint p_end_point)
+void OXTGPathArcTo(OXTGPathRef self, OXTGSize p_radii, OXTGFloat p_rotation, bool p_large_arc, bool p_sweep, OXTGPoint p_end_point)
 {	
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1035,14 +1035,14 @@ void MCGPathArcTo(MCGPathRef self, MCGSize p_radii, MCGFloat p_rotation, bool p_
 		t_success = self -> is_mutable;
 	
 	if (t_success)
-		_MCGPathEllipticArc(self, p_radii, p_rotation * M_PI / 180, p_large_arc, p_sweep, p_end_point);
+		_OXTGPathEllipticArc(self, p_radii, p_rotation * M_PI / 180, p_large_arc, p_sweep, p_end_point);
 	
 	self -> is_valid = t_success;	
 }
 
-void MCGPathArcToBestFit(MCGPathRef self, MCGSize p_radii, MCGFloat p_rotation, MCGPoint p_end_point)
+void OXTGPathArcToBestFit(OXTGPathRef self, OXTGSize p_radii, OXTGFloat p_rotation, OXTGPoint p_end_point)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1052,14 +1052,14 @@ void MCGPathArcToBestFit(MCGPathRef self, MCGSize p_radii, MCGFloat p_rotation, 
 		t_success = self -> is_mutable;
 	
 	if (t_success)
-		_MCGPathEllipticArc(self, p_radii, p_rotation * M_PI / 180, p_end_point);
+		_OXTGPathEllipticArc(self, p_radii, p_rotation * M_PI / 180, p_end_point);
 	
 	self -> is_valid = t_success;
 }
 
-void MCGPathArcToTangent(MCGPathRef self, const MCGPoint &p_tangent, const MCGPoint &p_end, MCGFloat p_radius)
+void OXTGPathArcToTangent(OXTGPathRef self, const OXTGPoint &p_tangent, const OXTGPoint &p_end, OXTGFloat p_radius)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1070,42 +1070,42 @@ void MCGPathArcToTangent(MCGPathRef self, const MCGPoint &p_tangent, const MCGPo
 	
 	if (t_success)
 	{
-		MCGPoint t_start;
-		if (!MCGPathGetCurrentPoint(self, t_start))
-			t_start = MCGPointMake(0, 0);
+		OXTGPoint t_start;
+		if (!OXTGPathGetCurrentPoint(self, t_start))
+			t_start = OXTGPointMake(0, 0);
 		
-		t_success = !MCGPointIsEqual(t_start, p_tangent) && !MCGPointIsEqual(p_tangent, p_end) && !MCGPointIsEqual(p_end, t_start);
+		t_success = !OXTGPointIsEqual(t_start, p_tangent) && !OXTGPointIsEqual(p_tangent, p_end) && !OXTGPointIsEqual(p_end, t_start);
 		
-		MCGPoint t_vec1, t_vec2;
-		t_vec1 = MCGVectorMake(p_tangent, t_start);
-		t_vec2 = MCGVectorMake(p_tangent, p_end);
+		OXTGPoint t_vec1, t_vec2;
+		t_vec1 = OXTGVectorMake(p_tangent, t_start);
+		t_vec2 = OXTGVectorMake(p_tangent, p_end);
 		
-		MCGFloat t_angle;
-		t_angle = MCGAngleBetweenVectors(t_vec1, t_vec2);
+		OXTGFloat t_angle;
+		t_angle = OXTGAngleBetweenVectors(t_vec1, t_vec2);
 		
-		MCGFloat t_dist;
-		t_dist = MCAbs(p_radius / tanf(t_angle / 2));
+		OXTGFloat t_dist;
+		t_dist = OXTAbs(p_radius / tanf(t_angle / 2));
 		
-		MCGPoint t_start_tangent, t_end_tangent;
-		if (MCGVectorMagnitude(t_vec1) > t_dist)
-			t_start_tangent = MCGVectorAdd(p_tangent, MCGVectorScale(MCGVectorNormalize(t_vec1), t_dist));
+		OXTGPoint t_start_tangent, t_end_tangent;
+		if (OXTGVectorMagnitude(t_vec1) > t_dist)
+			t_start_tangent = OXTGVectorAdd(p_tangent, OXTGVectorScale(OXTGVectorNormalize(t_vec1), t_dist));
 		else
 			t_start_tangent = t_start;
 		
-		if (MCGVectorMagnitude(t_vec2) > t_dist)
-			t_end_tangent = MCGVectorAdd(p_tangent, MCGVectorScale(MCGVectorNormalize(t_vec2), t_dist));
+		if (OXTGVectorMagnitude(t_vec2) > t_dist)
+			t_end_tangent = OXTGVectorAdd(p_tangent, OXTGVectorScale(OXTGVectorNormalize(t_vec2), t_dist));
 		else
 			t_end_tangent = p_end;
 		
-		MCGPathLineTo(self, t_start_tangent);
-		MCGPathArcTo(self, MCGSizeMake(p_radius, p_radius), 0, false, t_angle < 0, t_end_tangent);
-		MCGPathLineTo(self, p_end);
+		OXTGPathLineTo(self, t_start_tangent);
+		OXTGPathArcTo(self, OXTGSizeMake(p_radius, p_radius), 0, false, t_angle < 0, t_end_tangent);
+		OXTGPathLineTo(self, p_end);
 	}
 }
 
-void MCGPathCloseSubpath(MCGPathRef self)
+void OXTGPathCloseSubpath(OXTGPathRef self)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return;
 	
 	bool t_success;
@@ -1122,49 +1122,49 @@ void MCGPathCloseSubpath(MCGPathRef self)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCGPathGetBoundingBox(MCGPathRef self, MCGRectangle &r_bounds)
+bool OXTGPathGetBoundingBox(OXTGPathRef self, OXTGRectangle &r_bounds)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return false;
 	
-	r_bounds = MCGRectangleFromSkRect(self->path->getBounds());
+	r_bounds = OXTGRectangleFromSkRect(self->path->getBounds());
 	
 	return true;
 }
 
-bool MCGPathGetCurrentPoint(MCGPathRef self, MCGPoint &r_current)
+bool OXTGPathGetCurrentPoint(OXTGPathRef self, OXTGPoint &r_current)
 {
 	SkPoint t_point;
 	if (!self->path->getLastPt(&t_point))
 		return false;
 	
-	r_current = MCGPointFromSkPoint(t_point);
+	r_current = OXTGPointFromSkPoint(t_point);
 	return true;
 }
 
-bool MCGPathGetPreviousPoint(MCGPathRef self, MCGPoint &r_last)
+bool OXTGPathGetPreviousPoint(OXTGPathRef self, OXTGPoint &r_last)
 {
 	int t_count;
 	t_count = self->path->countPoints();
 	if (t_count < 2)
 		return false;
 	
-	r_last = MCGPointFromSkPoint(self->path->getPoint(t_count - 2));
+	r_last = OXTGPointFromSkPoint(self->path->getPoint(t_count - 2));
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCGPathTransform(MCGPathRef self, const MCGAffineTransform &p_transform)
+bool OXTGPathTransform(OXTGPathRef self, const OXTGAffineTransform &p_transform)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return false;
 	
-	if (!MCGPathIsMutable(self))
+	if (!OXTGPathIsMutable(self))
 		return false;
 	
 	SkMatrix t_matrix;
-	MCGAffineTransformToSkMatrix(p_transform, t_matrix);
+	OXTGAffineTransformToSkMatrix(p_transform, t_matrix);
 	self->path->transform(t_matrix);
 	
 	return true;
@@ -1172,14 +1172,14 @@ bool MCGPathTransform(MCGPathRef self, const MCGAffineTransform &p_transform)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCGPathIterate(MCGPathRef self, MCGPathIterateCallback p_callback, void *p_context)
+bool OXTGPathIterate(OXTGPathRef self, OXTGPathIterateCallback p_callback, void *p_context)
 {
-	if (!MCGPathIsValid(self))
+	if (!OXTGPathIsValid(self))
 		return false;
 
-	MCGPoint t_points[3];
+	OXTGPoint t_points[3];
 	uint32_t t_point_count = 0;
-	MCGPathCommand t_command = kMCGPathCommandEnd;
+	OXTGPathCommand t_command = kOXTGPathCommandEnd;
 	
 	SkPath::Iter t_iter(*self->path, false);
 	SkPath::Verb t_verb;
@@ -1193,8 +1193,8 @@ bool MCGPathIterate(MCGPathRef self, MCGPathIterateCallback p_callback, void *p_
 		switch(t_verb)
 		{
 			case SkPath::kMove_Verb:
-				t_command = kMCGPathCommandMoveTo;
-				t_points[0] = MCGPointFromSkPoint(t_sk_points[0]);
+				t_command = kOXTGPathCommandMoveTo;
+				t_points[0] = OXTGPointFromSkPoint(t_sk_points[0]);
 				t_point_count = 1;
 				break;
 				
@@ -1203,28 +1203,28 @@ bool MCGPathIterate(MCGPathRef self, MCGPathIterateCallback p_callback, void *p_
 				if (t_iter.isCloseLine())
 					continue;
 				
-				t_command = kMCGPathCommandLineTo;
-				t_points[0] = MCGPointFromSkPoint(t_sk_points[1]);
+				t_command = kOXTGPathCommandLineTo;
+				t_points[0] = OXTGPointFromSkPoint(t_sk_points[1]);
 				t_point_count = 1;
 				break;
 				
 			case SkPath::kQuad_Verb:
-				t_command = kMCGPathCommandQuadCurveTo;
-				t_points[0] = MCGPointFromSkPoint(t_sk_points[1]);
-				t_points[1] = MCGPointFromSkPoint(t_sk_points[2]);
+				t_command = kOXTGPathCommandQuadCurveTo;
+				t_points[0] = OXTGPointFromSkPoint(t_sk_points[1]);
+				t_points[1] = OXTGPointFromSkPoint(t_sk_points[2]);
 				t_point_count = 2;
 				break;
 				
 			case SkPath::kCubic_Verb:
-				t_command = kMCGPathCommandCubicCurveTo;
-				t_points[0] = MCGPointFromSkPoint(t_sk_points[1]);
-				t_points[1] = MCGPointFromSkPoint(t_sk_points[2]);
-				t_points[2] = MCGPointFromSkPoint(t_sk_points[3]);
+				t_command = kOXTGPathCommandCubicCurveTo;
+				t_points[0] = OXTGPointFromSkPoint(t_sk_points[1]);
+				t_points[1] = OXTGPointFromSkPoint(t_sk_points[2]);
+				t_points[2] = OXTGPointFromSkPoint(t_sk_points[3]);
 				t_point_count = 3;
 				break;
 				
 			case SkPath::kClose_Verb:
-				t_command = kMCGPathCommandCloseSubpath;
+				t_command = kOXTGPathCommandCloseSubpath;
 				t_point_count = 0;
 				break;
 				
@@ -1236,5 +1236,5 @@ bool MCGPathIterate(MCGPathRef self, MCGPathIterateCallback p_callback, void *p_
 			return false;
 	}
 	
-	return p_callback(p_context, kMCGPathCommandEnd, nil, 0);
+	return p_callback(p_context, kOXTGPathCommandEnd, nil, 0);
 }

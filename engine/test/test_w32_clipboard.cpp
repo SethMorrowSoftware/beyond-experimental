@@ -44,7 +44,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // Windows' clipboard, and what is dragged there: what this engine gives to other
-// programs (MCWin32DataObject), and what it takes from them. The other program is
+// programs (OXTWin32DataObject), and what it takes from them. The other program is
 // an object of this test's, which does what programs were seen to do.
 //
 // The tests at the end use the clipboard of the computer. They run only where
@@ -86,9 +86,9 @@ std::string BytesOf(HGLOBAL p_memory)
 
 UINT AtomFor(const char *p_type)
 {
-	MCAutoStringRef t_type;
-	EXPECT_TRUE(MCStringCreateWithCString(p_type, &t_type));
-	return MCWin32RawClipboardCommon::CopyAtomForType(*t_type);
+	OXTAutoStringRef t_type;
+	EXPECT_TRUE(OXTStringCreateWithCString(p_type, &t_type));
+	return OXTWin32RawClipboardCommon::CopyAtomForType(*t_type);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -259,31 +259,31 @@ public:
 ////////////////////////////////////////////////////////////////////////////////
 
 // The bytes that the engine finds for a type
-std::string Read(const MCRawClipboard *p_clipboard, const char *p_type)
+std::string Read(const OXTRawClipboard *p_clipboard, const char *p_type)
 {
-	MCAutoRefcounted<const MCRawClipboardItem> t_item = p_clipboard->GetItemAtIndex(0);
+	OXTAutoRefcounted<const OXTRawClipboardItem> t_item = p_clipboard->GetItemAtIndex(0);
 	if (t_item == NULL)
 		return kNothing;
 
-	MCAutoStringRef t_type;
-	EXPECT_TRUE(MCStringCreateWithCString(p_type, &t_type));
-	const MCRawClipboardItemRep *t_rep = t_item->FetchRepresentationByType(*t_type);
+	OXTAutoStringRef t_type;
+	EXPECT_TRUE(OXTStringCreateWithCString(p_type, &t_type));
+	const OXTRawClipboardItemRep *t_rep = t_item->FetchRepresentationByType(*t_type);
 	if (t_rep == NULL)
 		return kNothing;
 
-	MCAutoDataRef t_data;
+	OXTAutoDataRef t_data;
 	t_data.Give(t_rep->CopyData());
 	if (!t_data.IsSet())
 		return kNothing;
-	return std::string((const char *)MCDataGetBytePtr(*t_data), MCDataGetLength(*t_data));
+	return std::string((const char *)OXTDataGetBytePtr(*t_data), OXTDataGetLength(*t_data));
 }
 
-bool Add(MCRawClipboardItem *p_item, const char *p_type, const std::string& p_data)
+bool Add(OXTRawClipboardItem *p_item, const char *p_type, const std::string& p_data)
 {
-	MCAutoStringRef t_type;
-	MCAutoDataRef t_data;
-	return MCStringCreateWithCString(p_type, &t_type)
-		&& MCDataCreateWithBytes((const byte_t *)p_data.data(), uindex_t(p_data.size()), &t_data)
+	OXTAutoStringRef t_type;
+	OXTAutoDataRef t_data;
+	return OXTStringCreateWithCString(p_type, &t_type)
+		&& OXTDataCreateWithBytes((const byte_t *)p_data.data(), uindex_t(p_data.size()), &t_data)
 		&& p_item->AddRepresentation(*t_type, *t_data);
 }
 
@@ -292,12 +292,12 @@ class Foundation : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 	}
 
 	void TearDown() override
 	{
-		MCFinalize();
+		OXTFinalize();
 	}
 };
 
@@ -308,7 +308,7 @@ protected:
 	void SetUp() override
 	{
 		Foundation::SetUp();
-		m_dragboard = static_cast<MCWin32RawClipboardCommon *>(MCRawClipboard::CreateSystemDragboard());
+		m_dragboard = static_cast<OXTWin32RawClipboardCommon *>(OXTRawClipboard::CreateSystemDragboard());
 		ASSERT_NE(nullptr, m_dragboard);
 	}
 
@@ -342,7 +342,7 @@ protected:
 		return t_found;
 	}
 
-	MCWin32RawClipboardCommon *m_dragboard = nullptr;
+	OXTWin32RawClipboardCommon *m_dragboard = nullptr;
 	OtherObject m_other;
 };
 
@@ -447,7 +447,7 @@ TEST_F(w32_dragboard, takes_an_object_without_a_list_for_an_empty_one)
 	m_other.has_list = false;
 	ASSERT_TRUE(m_dragboard->SetToIDataObject(&m_other));
 	{
-		MCAutoRefcounted<const MCRawClipboardItem> t_item = m_dragboard->GetItemAtIndex(0);
+		OXTAutoRefcounted<const OXTRawClipboardItem> t_item = m_dragboard->GetItemAtIndex(0);
 		ASSERT_TRUE(t_item != NULL);
 		EXPECT_EQ(0u, t_item->GetRepresentationCount());
 		// (This one is used once more: the item was freed here)
@@ -471,7 +471,7 @@ TEST_F(w32_dragboard, is_empty_without_an_object)
 // engine's, and when it leaves that
 TEST_F(w32_dragboard, keeps_what_is_its_own)
 {
-	MCAutoRefcounted<MCWin32RawClipboardItem> t_item = m_dragboard->CreateNewItem();
+	OXTAutoRefcounted<OXTWin32RawClipboardItem> t_item = m_dragboard->CreateNewItem();
 	ASSERT_TRUE(t_item != NULL);
 	ASSERT_TRUE(Add(t_item, "CF_UNICODETEXT", Text(L"mine", false)));
 
@@ -494,7 +494,7 @@ protected:
 	void SetUp() override
 	{
 		Foundation::SetUp();
-		m_object = new MCWin32DataObject;
+		m_object = new OXTWin32DataObject;
 	}
 
 	void TearDown() override
@@ -506,10 +506,10 @@ protected:
 
 	void Give(const char *p_type, const std::string& p_data)
 	{
-		MCAutoStringRef t_type;
-		MCAutoDataRef t_data;
-		ASSERT_TRUE(MCStringCreateWithCString(p_type, &t_type));
-		ASSERT_TRUE(MCDataCreateWithBytes((const byte_t *)p_data.data(), uindex_t(p_data.size()), &t_data));
+		OXTAutoStringRef t_type;
+		OXTAutoDataRef t_data;
+		ASSERT_TRUE(OXTStringCreateWithCString(p_type, &t_type));
+		ASSERT_TRUE(OXTDataCreateWithBytes((const byte_t *)p_data.data(), uindex_t(p_data.size()), &t_data));
 		ASSERT_TRUE(m_object->AddRepresentation(*t_type, *t_data));
 	}
 
@@ -542,7 +542,7 @@ protected:
 		return t_all;
 	}
 
-	MCWin32DataObject *m_object = nullptr;
+	OXTWin32DataObject *m_object = nullptr;
 };
 
 } // namespace
@@ -752,23 +752,23 @@ TEST_F(w32_data_object, does_not_keep_itself)
 // it had moved
 TEST(w32_drag_action, is_what_the_other_program_did)
 {
-	EXPECT_EQ(MCDragAction(DRAG_ACTION_NONE), MCWin32DragActionFromEffect(DROPEFFECT_NONE));
-	EXPECT_EQ(MCDragAction(DRAG_ACTION_COPY), MCWin32DragActionFromEffect(DROPEFFECT_COPY));
-	EXPECT_EQ(MCDragAction(DRAG_ACTION_MOVE), MCWin32DragActionFromEffect(DROPEFFECT_MOVE));
-	EXPECT_EQ(MCDragAction(DRAG_ACTION_LINK), MCWin32DragActionFromEffect(DROPEFFECT_LINK));
-	EXPECT_EQ(MCDragAction(DRAG_ACTION_COPY), MCWin32DragActionFromEffect(DROPEFFECT_COPY | DROPEFFECT_SCROLL));
-	EXPECT_EQ(MCDragAction(DRAG_ACTION_NONE), MCWin32DragActionFromEffect(DROPEFFECT_SCROLL));
+	EXPECT_EQ(OXTDragAction(DRAG_ACTION_NONE), OXTWin32DragActionFromEffect(DROPEFFECT_NONE));
+	EXPECT_EQ(OXTDragAction(DRAG_ACTION_COPY), OXTWin32DragActionFromEffect(DROPEFFECT_COPY));
+	EXPECT_EQ(OXTDragAction(DRAG_ACTION_MOVE), OXTWin32DragActionFromEffect(DROPEFFECT_MOVE));
+	EXPECT_EQ(OXTDragAction(DRAG_ACTION_LINK), OXTWin32DragActionFromEffect(DROPEFFECT_LINK));
+	EXPECT_EQ(OXTDragAction(DRAG_ACTION_COPY), OXTWin32DragActionFromEffect(DROPEFFECT_COPY | DROPEFFECT_SCROLL));
+	EXPECT_EQ(OXTDragAction(DRAG_ACTION_NONE), OXTWin32DragActionFromEffect(DROPEFFECT_SCROLL));
 }
 
 TEST(w32_drag_action, is_one_that_the_source_allows)
 {
 	const DWORD t_all = DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK;
-	EXPECT_EQ(DWORD(DROPEFFECT_NONE), MCWin32DragEffectFromAction(DRAG_ACTION_NONE, t_all));
-	EXPECT_EQ(DWORD(DROPEFFECT_COPY), MCWin32DragEffectFromAction(DRAG_ACTION_COPY, t_all));
-	EXPECT_EQ(DWORD(DROPEFFECT_MOVE), MCWin32DragEffectFromAction(DRAG_ACTION_MOVE, t_all));
-	EXPECT_EQ(DWORD(DROPEFFECT_LINK), MCWin32DragEffectFromAction(DRAG_ACTION_LINK, t_all));
-	EXPECT_EQ(DWORD(DROPEFFECT_COPY), MCWin32DragEffectFromAction(DRAG_ACTION_MOVE, DROPEFFECT_COPY));
-	EXPECT_EQ(DWORD(DROPEFFECT_COPY), MCWin32DragEffectFromAction(DRAG_ACTION_LINK, DROPEFFECT_COPY | DROPEFFECT_MOVE));
+	EXPECT_EQ(DWORD(DROPEFFECT_NONE), OXTWin32DragEffectFromAction(DRAG_ACTION_NONE, t_all));
+	EXPECT_EQ(DWORD(DROPEFFECT_COPY), OXTWin32DragEffectFromAction(DRAG_ACTION_COPY, t_all));
+	EXPECT_EQ(DWORD(DROPEFFECT_MOVE), OXTWin32DragEffectFromAction(DRAG_ACTION_MOVE, t_all));
+	EXPECT_EQ(DWORD(DROPEFFECT_LINK), OXTWin32DragEffectFromAction(DRAG_ACTION_LINK, t_all));
+	EXPECT_EQ(DWORD(DROPEFFECT_COPY), OXTWin32DragEffectFromAction(DRAG_ACTION_MOVE, DROPEFFECT_COPY));
+	EXPECT_EQ(DWORD(DROPEFFECT_COPY), OXTWin32DragEffectFromAction(DRAG_ACTION_LINK, DROPEFFECT_COPY | DROPEFFECT_MOVE));
 }
 
 #endif
@@ -791,7 +791,7 @@ protected:
 		m_turn = CreateMutexW(NULL, FALSE, L"OXT-Beyond: tests of the clipboard");
 		WaitForSingleObject(m_turn, INFINITE);
 		m_is_open = CreateEventW(NULL, TRUE, FALSE, NULL);
-		m_clipboard = MCRawClipboard::CreateSystemClipboard();
+		m_clipboard = OXTRawClipboard::CreateSystemClipboard();
 	}
 
 	void TearDown() override
@@ -878,14 +878,14 @@ protected:
 	bool Copy(const wchar_t *p_text)
 	{
 		m_clipboard->Clear();
-		MCAutoRefcounted<MCRawClipboardItem> t_item = m_clipboard->CreateNewItem();
+		OXTAutoRefcounted<OXTRawClipboardItem> t_item = m_clipboard->CreateNewItem();
 		return t_item != NULL
 			&& Add(t_item, "CF_UNICODETEXT", Text(p_text, false))
 			&& m_clipboard->AddItem(t_item)
 			&& m_clipboard->PushUpdates();
 	}
 
-	MCRawClipboard *m_clipboard = nullptr;
+	OXTRawClipboard *m_clipboard = nullptr;
 	HANDLE m_is_open = NULL;
 
 private:
@@ -927,7 +927,7 @@ TEST_F(w32_clipboard, stays_when_the_engine_has_gone)
 	ASSERT_TRUE(Copy(L"stays"));
 	EXPECT_TRUE(m_clipboard->FlushData());
 	m_clipboard->Release();
-	m_clipboard = MCRawClipboard::CreateSystemClipboard();
+	m_clipboard = OXTRawClipboard::CreateSystemClipboard();
 	EXPECT_EQ(Text(L"stays", true), OtherReads(CF_UNICODETEXT));
 }
 
@@ -1010,7 +1010,7 @@ TEST_F(w32_clipboard, is_owned_when_nothing_can_be_read_by_others)
 
 	m_clipboard->Clear();
 	{
-		MCAutoRefcounted<MCRawClipboardItem> t_item = m_clipboard->CreateNewItem();
+		OXTAutoRefcounted<OXTRawClipboardItem> t_item = m_clipboard->CreateNewItem();
 		ASSERT_TRUE(t_item != NULL);
 		ASSERT_TRUE(m_clipboard->AddItem(t_item));
 	}

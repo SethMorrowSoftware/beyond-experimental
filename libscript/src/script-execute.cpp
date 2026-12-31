@@ -38,36 +38,36 @@
 
 #include "script-execute.hpp"
 
-size_t MCScriptExecuteContext::s_frames_size = 0;
+size_t OXTScriptExecuteContext::s_frames_size = 0;
 
-typedef void (*__MCScriptValueDrop)(void *);
+typedef void (*__OXTScriptValueDrop)(void *);
 
-static void __MCScriptDropValueRef(void *p_value)
+static void __OXTScriptDropValueRef(void *p_value)
 {
-	MCValueRelease(*(MCValueRef *)p_value);
+	OXTValueRelease(*(OXTValueRef *)p_value);
 }
 
-class MCScriptForeignInvocation
+class OXTScriptForeignInvocation
 {
 public:
     struct CallTrampolineContext
     {
-        MCScriptForeignInvocation* invocation;
-        MCScriptForeignHandlerDefinition *handler;
-        MCTypeInfoRef signature;
+        OXTScriptForeignInvocation* invocation;
+        OXTScriptForeignHandlerDefinition *handler;
+        OXTTypeInfoRef signature;
         void *result_slot_ptr;
         bool return_value;
     };
     
     /**/
 
-	MCScriptForeignInvocation(void)
+	OXTScriptForeignInvocation(void)
 		: m_argument_count(0),
 		  m_storage_frontier(0)
 	{
 	}
 	
-	~MCScriptForeignInvocation(void)
+	~OXTScriptForeignInvocation(void)
 	{
 		// Drop any slots which have a drop method (those whose
 		// value have been taken will have had their drop reset
@@ -98,7 +98,7 @@ public:
 		// If there is not enough space then throw.
 		if (sizeof(m_stack_storage) - m_storage_frontier < p_amount + t_align_delta)
 		{
-			return MCErrorThrowOutOfMemory();
+			return OXTErrorThrowOutOfMemory();
 		}
 		
 		// Round the frontier up to the required alignment.
@@ -115,12 +115,12 @@ public:
 	
 	// Append a non-reference argument - this takes contents_ptr
 	bool Argument(void *p_slot_ptr,
-				  __MCScriptValueDrop p_slot_drop,
+				  __OXTScriptValueDrop p_slot_drop,
                   ffi_type* p_type)
 	{
 		if (m_argument_count >= kMaxArguments)
 		{
-			return MCErrorThrowOutOfMemory();
+			return OXTErrorThrowOutOfMemory();
 		}
 		
 		// For normal arguments, the slot is passed directly.
@@ -141,14 +141,14 @@ public:
 	
 	// Append a reference argument - this takes contents_ptr
 	bool ReferenceArgument(void *p_slot_ptr,
-						   __MCScriptValueDrop p_slot_drop)
+						   __OXTScriptValueDrop p_slot_drop)
 	{
 		if (m_argument_count >= kMaxArguments ||
 			!Allocate(sizeof(void *),
 					  alignof(void *),
 					  m_argument_values[m_argument_count]))
 		{
-			return MCErrorThrowOutOfMemory();
+			return OXTErrorThrowOutOfMemory();
 		}
 		
 		// Store the slot into the reference slot we just created.
@@ -169,17 +169,17 @@ public:
 	
     /**/
     
-    bool CallJava(MCScriptForeignHandlerDefinition *p_handler,
-                  MCTypeInfoRef p_handler_signature,
+    bool CallJava(OXTScriptForeignHandlerDefinition *p_handler,
+                  OXTTypeInfoRef p_handler_signature,
                   void *p_result_slot_ptr)
     {
-        if (p_handler->thread_affinity != kMCScriptThreadAffinityDefault)
+        if (p_handler->thread_affinity != kOXTScriptThreadAffinityDefault)
         {
 #if defined(TARGET_SUBPLATFORM_ANDROID) && !defined(CROSS_COMPILE_HOST)
-            extern void *MCAndroidGetSystemJavaEnv();
-            extern bool MCJavaPrivateCallJNIMethodOnEnv(void *p_env, MCNameRef p_class, void *p_method_id, int p_call_type, MCTypeInfoRef p_signature, void *r_return, void **p_args, uindex_t p_arg_count);
+            extern void *OXTAndroidGetSystemJavaEnv();
+            extern bool OXTJavaPrivateCallJNIMethodOnEnv(void *p_env, OXTNameRef p_class, void *p_method_id, int p_call_type, OXTTypeInfoRef p_signature, void *r_return, void **p_args, uindex_t p_arg_count);
             
-            return MCJavaPrivateCallJNIMethodOnEnv(MCAndroidGetSystemJavaEnv(),
+            return OXTJavaPrivateCallJNIMethodOnEnv(OXTAndroidGetSystemJavaEnv(),
                                                    p_handler->java.class_name,
                                                    p_handler->java.method_id,
                                                    p_handler->java.call_type,
@@ -190,7 +190,7 @@ public:
 #endif
         }
         
-        return MCJavaCallJNIMethod(p_handler->java.class_name,
+        return OXTJavaCallJNIMethod(p_handler->java.class_name,
                                    p_handler->java.method_id,
                                    p_handler->java.call_type,
                                    p_handler_signature,
@@ -201,13 +201,13 @@ public:
     
     /**/
     
-    bool CallC(MCScriptForeignHandlerDefinition *p_handler,
-			   MCTypeInfoRef p_handler_signature,
+    bool CallC(OXTScriptForeignHandlerDefinition *p_handler,
+			   OXTTypeInfoRef p_handler_signature,
 			   void *p_result_slot_ptr)
     {
-        MCAssert(p_handler->language == kMCScriptForeignHandlerLanguageC);
+        OXTAssert(p_handler->language == kOXTScriptForeignHandlerLanguageC);
         
-        if (!MCHandlerTypeInfoIsVariadic(p_handler_signature))
+        if (!OXTHandlerTypeInfoIsVariadic(p_handler_signature))
         {
             ffi_call((ffi_cif *)p_handler ->c.function_cif,
                      (void(*)())p_handler ->c.function,
@@ -225,7 +225,7 @@ public:
                                  t_fixed_cif->rtype,
                                  m_argument_types) != FFI_OK)
             {
-                return MCErrorThrowGeneric(MCSTR("unexpected libffi failure"));
+                return OXTErrorThrowGeneric(OXTSTR("unexpected libffi failure"));
             }
             
             ffi_call(&t_cif,
@@ -239,8 +239,8 @@ public:
 
     /**/
     
-    bool CallObjC(MCScriptForeignHandlerDefinition *p_handler,
-                  MCTypeInfoRef p_handler_signature,
+    bool CallObjC(OXTScriptForeignHandlerDefinition *p_handler,
+                  OXTTypeInfoRef p_handler_signature,
                   void *p_result_slot_ptr)
     {
 #if defined(_MACOSX)
@@ -248,26 +248,26 @@ public:
          * the LCB signature - depending on the call type we need to modify
          * it. */
         void *t_objc_values[kMaxArguments];
-        if (p_handler->objc.call_type == kMCScriptForeignHandlerObjcCallTypeInstanceMethod)
+        if (p_handler->objc.call_type == kOXTScriptForeignHandlerObjcCallTypeInstanceMethod)
         {
             /* In the case of an instance method call, we need to insert
              * the method pointer as the second argument. */
             if (m_argument_count + 1 >= kMaxArguments)
             {
-                return MCErrorThrowOutOfMemory();
+                return OXTErrorThrowOutOfMemory();
             }
             t_objc_values[0] = m_argument_values[0];
             t_objc_values[1] = &p_handler->objc.objc_selector;
             for(uindex_t i = 1; i < m_argument_count; i++)
                 t_objc_values[i + 1] = m_argument_values[i];
         }
-        else if (p_handler->objc.call_type == kMCScriptForeignHandlerObjcCallTypeClassMethod)
+        else if (p_handler->objc.call_type == kOXTScriptForeignHandlerObjcCallTypeClassMethod)
         {
             /* In the case of a class method call, we need to insert both
              * the class, and method pointer as the first two arguments. */
             if (m_argument_count + 2 >= kMaxArguments)
             {
-                return MCErrorThrowOutOfMemory();
+                return OXTErrorThrowOutOfMemory();
             }
             
             t_objc_values[0] = &p_handler->objc.objc_class;
@@ -339,8 +339,8 @@ public:
 #endif
         /* We must use a wrapper function written in an obj-c++ source file so that
          * we can capture any obj-c exceptions. */
-        extern bool MCScriptCallObjCCatchingErrors(ffi_cif*, void (*)(), void *, void **);
-        return MCScriptCallObjCCatchingErrors(t_cif,
+        extern bool OXTScriptCallObjCCatchingErrors(ffi_cif*, void (*)(), void *, void **);
+        return OXTScriptCallObjCCatchingErrors(t_cif,
                                               t_objc_msgSend,
                                               p_result_slot_ptr,
                                               t_objc_values);
@@ -349,29 +349,29 @@ public:
 #endif
     }
 
-    bool CallAny(MCScriptForeignHandlerDefinition *p_handler,
-                 MCTypeInfoRef p_handler_signature,
+    bool CallAny(OXTScriptForeignHandlerDefinition *p_handler,
+                 OXTTypeInfoRef p_handler_signature,
                  void *p_result_slot_ptr)
     {
         switch(p_handler->language)
         {
-            case kMCScriptForeignHandlerLanguageJava:
+            case kOXTScriptForeignHandlerLanguageJava:
             
                 return CallJava(p_handler, p_handler_signature, p_result_slot_ptr);
             
-            case kMCScriptForeignHandlerLanguageC:
+            case kOXTScriptForeignHandlerLanguageC:
                 return CallC(p_handler, p_handler_signature, p_result_slot_ptr);
                 
-            case kMCScriptForeignHandlerLanguageBuiltinC:
+            case kOXTScriptForeignHandlerLanguageBuiltinC:
                 ((void(*)(void*, void**))p_handler->builtin_c.function)(p_result_slot_ptr,
                                                                         m_argument_values);
                 return true;
                 
-            case kMCScriptForeignHandlerLanguageObjC:
+            case kOXTScriptForeignHandlerLanguageObjC:
                 return CallObjC(p_handler, p_handler_signature, p_result_slot_ptr);
             
-            case kMCScriptForeignHandlerLanguageUnknown:
-                MCUnreachableReturn(false);
+            case kOXTScriptForeignHandlerLanguageUnknown:
+                OXTUnreachableReturn(false);
         }
         
         return false;
@@ -387,14 +387,14 @@ public:
     
 	// Call the foreign handler, taking into account which thread it must run
     // on.
-	bool Call(MCScriptForeignHandlerDefinition *p_handler,
-			  MCTypeInfoRef p_handler_signature,
+	bool Call(OXTScriptForeignHandlerDefinition *p_handler,
+			  OXTTypeInfoRef p_handler_signature,
 			  void *p_result_slot_ptr)
     {
         /* If the handler has a thread affinity which is non-default, then on split
          * thread engines (android / ios) we must do the actual call on the other
          * thread. */
-        if (p_handler->thread_affinity != kMCScriptThreadAffinityDefault)
+        if (p_handler->thread_affinity != kOXTScriptThreadAffinityDefault)
         {
 #if defined(TARGET_SUBPLATFORM_ANDROID) && !defined(CROSS_COMPILE_HOST)
             typedef void (*co_yield_callback_t)(void *);
@@ -438,7 +438,7 @@ private:
 	// parameters.
 	void *m_argument_values[kMaxArguments];
 	// The drops for the slot values in m_argument_slots.
-	__MCScriptValueDrop m_argument_drops[kMaxArguments];
+	__OXTScriptValueDrop m_argument_drops[kMaxArguments];
 	// The actual values in the slots (not indirected for references).
 	void *m_argument_slots[kMaxArguments];
     // The ffi_types of the arguments (used for var-args)
@@ -450,24 +450,24 @@ private:
 
 // OXT-Beyond: how a number of a structure lies in memory
 static size_t
-__MCScriptAlignmentOfPrimitive(MCForeignPrimitiveType p_type)
+__OXTScriptAlignmentOfPrimitive(OXTForeignPrimitiveType p_type)
 {
 	switch(p_type)
 	{
-	case kMCForeignPrimitiveTypeUInt16:
-	case kMCForeignPrimitiveTypeSInt16:
+	case kOXTForeignPrimitiveTypeUInt16:
+	case kOXTForeignPrimitiveTypeSInt16:
 		return alignof(uint16_t);
-	case kMCForeignPrimitiveTypeUInt32:
-	case kMCForeignPrimitiveTypeSInt32:
+	case kOXTForeignPrimitiveTypeUInt32:
+	case kOXTForeignPrimitiveTypeSInt32:
 		return alignof(uint32_t);
-	case kMCForeignPrimitiveTypeUInt64:
-	case kMCForeignPrimitiveTypeSInt64:
+	case kOXTForeignPrimitiveTypeUInt64:
+	case kOXTForeignPrimitiveTypeSInt64:
 		return alignof(uint64_t);
-	case kMCForeignPrimitiveTypeFloat32:
+	case kOXTForeignPrimitiveTypeFloat32:
 		return alignof(float);
-	case kMCForeignPrimitiveTypeFloat64:
+	case kOXTForeignPrimitiveTypeFloat64:
 		return alignof(double);
-	case kMCForeignPrimitiveTypePointer:
+	case kOXTForeignPrimitiveTypePointer:
 		return alignof(void *);
 	default:
 		return 1;
@@ -475,16 +475,16 @@ __MCScriptAlignmentOfPrimitive(MCForeignPrimitiveType p_type)
 }
 
 inline void
-__MCScriptComputeSlotAttributes(MCTypeInfoRef p_slot_type,
+__OXTScriptComputeSlotAttributes(OXTTypeInfoRef p_slot_type,
 								size_t& r_slot_size,
 								size_t& r_slot_align,
-								__MCScriptValueDrop& r_slot_drop)
+								__OXTScriptValueDrop& r_slot_drop)
 {
 	// If the slot is foreign then we interrogate the foreign descriptor.
-	if (MCTypeInfoIsForeign(p_slot_type))
+	if (OXTTypeInfoIsForeign(p_slot_type))
 	{
-		const MCForeignTypeDescriptor *t_desc =
-				MCForeignTypeInfoGetDescriptor(p_slot_type);
+		const OXTForeignTypeDescriptor *t_desc =
+				OXTForeignTypeInfoGetDescriptor(p_slot_type);
 		
 		r_slot_size = t_desc->size;
 		r_slot_align = t_desc->size;
@@ -496,7 +496,7 @@ __MCScriptComputeSlotAttributes(MCTypeInfoRef p_slot_type,
 		{
 			r_slot_align = 1;
 			for(uindex_t i = 0; i < t_desc->layout_size; i++)
-				r_slot_align = MCMax(r_slot_align, __MCScriptAlignmentOfPrimitive(t_desc->layout[i]));
+				r_slot_align = OXTMax(r_slot_align, __OXTScriptAlignmentOfPrimitive(t_desc->layout[i]));
 			r_slot_size = (r_slot_size + r_slot_align - 1) / r_slot_align * r_slot_align;
 		}
 		
@@ -504,8 +504,8 @@ __MCScriptComputeSlotAttributes(MCTypeInfoRef p_slot_type,
 	}
 	
 	// If the slot is a foreign handler then it is pointer sized.
-	if (MCTypeInfoIsHandler(p_slot_type) &&
-		MCHandlerTypeInfoIsForeign(p_slot_type))
+	if (OXTTypeInfoIsHandler(p_slot_type) &&
+		OXTHandlerTypeInfoIsForeign(p_slot_type))
 	{
 		r_slot_size = sizeof(void*);
 		r_slot_align = alignof(void*);
@@ -515,18 +515,18 @@ __MCScriptComputeSlotAttributes(MCTypeInfoRef p_slot_type,
 
 	r_slot_size = sizeof(void*);
 	r_slot_align = alignof(void*);
-	r_slot_drop = __MCScriptDropValueRef;
+	r_slot_drop = __OXTScriptDropValueRef;
 }
 
 bool
-MCScriptExecuteContext::InvokeForeignVarArgument(MCScriptForeignInvocation& p_invocation,
-                                                 MCScriptInstanceRef p_instance,
-                                                 MCScriptForeignHandlerDefinition *p_handler_def,
+OXTScriptExecuteContext::InvokeForeignVarArgument(OXTScriptForeignInvocation& p_invocation,
+                                                 OXTScriptInstanceRef p_instance,
+                                                 OXTScriptForeignHandlerDefinition *p_handler_def,
                                                  uindex_t p_arg_index,
                                                  uindex_t p_arg_reg)
 {
     // Get the value in the register, this determines the type.
-    MCValueRef t_arg_value =
+    OXTValueRef t_arg_value =
             CheckedFetchRegister(p_arg_reg);
     if (t_arg_value == nil)
     {
@@ -534,30 +534,30 @@ MCScriptExecuteContext::InvokeForeignVarArgument(MCScriptForeignInvocation& p_in
     }
 
     // Resolve the type of the value.
-	MCResolvedTypeInfo t_resolved_type;
-	if (!ResolveTypeInfo(MCValueGetTypeInfo(t_arg_value),
+	OXTResolvedTypeInfo t_resolved_type;
+	if (!ResolveTypeInfo(OXTValueGetTypeInfo(t_arg_value),
 						 t_resolved_type))
 	{
 		return false;
 	}
     
     // Store the actual type of the value.
-    MCTypeInfoRef t_actual_type = t_resolved_type.type;
+    OXTTypeInfoRef t_actual_type = t_resolved_type.type;
     
     // Fetch the promoted type of arg type (sub ints promote to int, and float
     // promotes to double) - but only if the actual type is foreign.
-    const MCForeignTypeDescriptor *t_desc = nullptr;
-    if (MCTypeInfoIsForeign(t_actual_type))
+    const OXTForeignTypeDescriptor *t_desc = nullptr;
+    if (OXTTypeInfoIsForeign(t_actual_type))
     {
-        t_desc = MCForeignTypeInfoGetDescriptor(t_actual_type);
+        t_desc = OXTForeignTypeInfoGetDescriptor(t_actual_type);
     }
     
-    MCTypeInfoRef t_arg_type = t_actual_type;
+    OXTTypeInfoRef t_arg_type = t_actual_type;
     if (t_desc != nullptr)
     {
         if (t_desc->promote != nullptr)
         {
-            MCResolvedTypeInfo t_resolved_arg_type;
+            OXTResolvedTypeInfo t_resolved_arg_type;
             if (!ResolveTypeInfo(t_desc->promotedtype,
                                  t_resolved_arg_type))
             {
@@ -571,8 +571,8 @@ MCScriptExecuteContext::InvokeForeignVarArgument(MCScriptForeignInvocation& p_in
     // Compute the slot attributes - using the (potentially) promoted type.
     size_t t_slot_size = 0;
     size_t t_slot_align = 0;
-    __MCScriptValueDrop t_slot_drop = nil;
-    __MCScriptComputeSlotAttributes(t_arg_type,
+    __OXTScriptValueDrop t_slot_drop = nil;
+    __OXTScriptComputeSlotAttributes(t_arg_type,
                                     t_slot_size,
                                     t_slot_align,
                                     t_slot_drop);
@@ -619,7 +619,7 @@ MCScriptExecuteContext::InvokeForeignVarArgument(MCScriptForeignInvocation& p_in
     ffi_type *t_type = nullptr;
     if (t_desc != nullptr)
     {
-        t_type = (ffi_type *)MCForeignTypeInfoGetLayoutType(t_arg_type);
+        t_type = (ffi_type *)OXTForeignTypeInfoGetLayoutType(t_arg_type);
     }
     else
     {
@@ -638,16 +638,16 @@ MCScriptExecuteContext::InvokeForeignVarArgument(MCScriptForeignInvocation& p_in
 }
 
 bool
-MCScriptExecuteContext::InvokeForeignArgument(MCScriptForeignInvocation& p_invocation,
-                                              MCScriptInstanceRef p_instance,
-                                              MCScriptForeignHandlerDefinition *p_handler_def,
+OXTScriptExecuteContext::InvokeForeignArgument(OXTScriptForeignInvocation& p_invocation,
+                                              OXTScriptInstanceRef p_instance,
+                                              OXTScriptForeignHandlerDefinition *p_handler_def,
                                               uindex_t p_arg_index,
-                                              MCHandlerTypeFieldMode p_mode,
-                                              MCTypeInfoRef p_param_type,
+                                              OXTHandlerTypeFieldMode p_mode,
+                                              OXTTypeInfoRef p_param_type,
                                               uindex_t p_arg_reg)
 {
     // Compute the parameter's slot size and allocate storage for it
-    MCResolvedTypeInfo t_resolved_param_type;
+    OXTResolvedTypeInfo t_resolved_param_type;
     if (!ResolveTypeInfo(p_param_type,
                          t_resolved_param_type))
     {
@@ -656,8 +656,8 @@ MCScriptExecuteContext::InvokeForeignArgument(MCScriptForeignInvocation& p_invoc
     
     size_t t_slot_size = 0;
     size_t t_slot_align = 0;
-    __MCScriptValueDrop t_slot_drop = nil;
-    __MCScriptComputeSlotAttributes(t_resolved_param_type.type,
+    __OXTScriptValueDrop t_slot_drop = nil;
+    __OXTScriptComputeSlotAttributes(t_resolved_param_type.type,
                                     t_slot_size,
                                     t_slot_align,
                                     t_slot_drop);
@@ -673,8 +673,8 @@ MCScriptExecuteContext::InvokeForeignArgument(MCScriptForeignInvocation& p_invoc
     
     // If the mode is not out, then we have an initial value to initialize
     // it with; otherwise we must initialize it directly.
-    MCValueRef t_arg_value = nil;
-    if (p_mode != kMCHandlerTypeFieldModeOut)
+    OXTValueRef t_arg_value = nil;
+    if (p_mode != kOXTHandlerTypeFieldModeOut)
     {
         t_arg_value = CheckedFetchRegister(p_arg_reg);
         
@@ -701,12 +701,12 @@ MCScriptExecuteContext::InvokeForeignArgument(MCScriptForeignInvocation& p_invoc
         return false;
     }
     
-    if (p_mode == kMCHandlerTypeFieldModeIn)
+    if (p_mode == kOXTHandlerTypeFieldModeIn)
     {
         ffi_type *t_type = nullptr;
-        if (MCTypeInfoIsForeign(t_resolved_param_type.type))
+        if (OXTTypeInfoIsForeign(t_resolved_param_type.type))
         {
-            t_type = (ffi_type *)MCForeignTypeInfoGetLayoutType(t_resolved_param_type.type);
+            t_type = (ffi_type *)OXTForeignTypeInfoGetLayoutType(t_resolved_param_type.type);
         }
         else
         {
@@ -735,19 +735,19 @@ MCScriptExecuteContext::InvokeForeignArgument(MCScriptForeignInvocation& p_invoc
 }
 
 void
-MCScriptExecuteContext::InvokeForeign(MCScriptInstanceRef p_instance,
-									  MCScriptForeignHandlerDefinition *p_handler_def,
+OXTScriptExecuteContext::InvokeForeign(OXTScriptInstanceRef p_instance,
+									  OXTScriptForeignHandlerDefinition *p_handler_def,
 									  uindex_t p_result_reg,
-                                      MCSpan<const uindex_t> p_argument_regs)
+                                      OXTSpan<const uindex_t> p_argument_regs)
 {
 	if (m_error)
 	{
 		return;
 	}
 	
-	if (p_handler_def->language == kMCScriptForeignHandlerLanguageUnknown)
+	if (p_handler_def->language == kOXTScriptForeignHandlerLanguageUnknown)
 	{
-		if (!MCScriptBindForeignHandlerInInstanceInternal(p_instance,
+		if (!OXTScriptBindForeignHandlerInInstanceInternal(p_instance,
 														  p_handler_def))
 		{
 			Rethrow();
@@ -757,21 +757,21 @@ MCScriptExecuteContext::InvokeForeign(MCScriptInstanceRef p_instance,
 	
     /* If we get here then then handler *must* have been bound successfully, and
      * so have a non 'unknown' language. */
-    MCAssert(p_handler_def->language != kMCScriptForeignHandlerLanguageUnknown);
+    OXTAssert(p_handler_def->language != kOXTScriptForeignHandlerLanguageUnknown);
     
 	// Fetch the handler signature.
-	MCTypeInfoRef t_signature =
+	OXTTypeInfoRef t_signature =
 			GetSignatureOfHandler(p_instance,
 								  p_handler_def);
     
     // Determine whether the handler is variadic
     bool t_is_variadic =
-            MCHandlerTypeInfoIsVariadic(t_signature);
+            OXTHandlerTypeInfoIsVariadic(t_signature);
 	
     // Fetch the minimum parameter count (the fixed arg count for variadiac
     // handlers).
     uindex_t t_fixed_arg_count =
-            MCHandlerTypeInfoGetParameterCount(t_signature);
+            OXTHandlerTypeInfoGetParameterCount(t_signature);
     
 	// Check the parameter count.
     if ((!t_is_variadic && t_fixed_arg_count != p_argument_regs.size()) ||
@@ -784,16 +784,16 @@ MCScriptExecuteContext::InvokeForeign(MCScriptInstanceRef p_instance,
     }
 	
     // Process the fixed arguments
-	MCScriptForeignInvocation t_invocation;
+	OXTScriptForeignInvocation t_invocation;
 	for(uindex_t i = 0; i < t_fixed_arg_count; ++i)
 	{
 		// Fetch the parameter mode and type
-		MCHandlerTypeFieldMode t_param_mode =
-				MCHandlerTypeInfoGetParameterMode(t_signature,
+		OXTHandlerTypeFieldMode t_param_mode =
+				OXTHandlerTypeInfoGetParameterMode(t_signature,
 												  i);
 		
-		MCTypeInfoRef t_param_type =
-				MCHandlerTypeInfoGetParameterType(t_signature,
+		OXTTypeInfoRef t_param_type =
+				OXTHandlerTypeInfoGetParameterType(t_signature,
 												  i);
 		
         // Process the argument
@@ -826,8 +826,8 @@ MCScriptExecuteContext::InvokeForeign(MCScriptInstanceRef p_instance,
     }
     
 	// Fetch the return value type.
-	MCResolvedTypeInfo t_return_value_type;
-	if (!ResolveTypeInfo(MCHandlerTypeInfoGetReturnType(t_signature),
+	OXTResolvedTypeInfo t_return_value_type;
+	if (!ResolveTypeInfo(OXTHandlerTypeInfoGetReturnType(t_signature),
 						 t_return_value_type))
 	{
 		return;
@@ -837,11 +837,11 @@ MCScriptExecuteContext::InvokeForeign(MCScriptInstanceRef p_instance,
 	// nothing.
 	size_t t_return_value_slot_size = 0;
 	size_t t_return_value_slot_align = 0;
-	__MCScriptValueDrop t_return_value_slot_drop = nil;
+	__OXTScriptValueDrop t_return_value_slot_drop = nil;
 	void *t_return_value_slot_ptr = nil;
-	if (t_return_value_type.named_type != kMCNullTypeInfo)
+	if (t_return_value_type.named_type != kOXTNullTypeInfo)
 	{
-		__MCScriptComputeSlotAttributes(t_return_value_type.type,
+		__OXTScriptComputeSlotAttributes(t_return_value_type.type,
 										t_return_value_slot_size,
 										t_return_value_slot_align,
 										t_return_value_slot_drop);
@@ -863,7 +863,7 @@ MCScriptExecuteContext::InvokeForeign(MCScriptInstanceRef p_instance,
 	if (!t_invocation.Call(p_handler_def,
 						   t_signature,
 						   t_return_value_slot_ptr) ||
-		MCErrorIsPending())
+		OXTErrorIsPending())
 	{
 		Rethrow();
 		return;
@@ -871,7 +871,7 @@ MCScriptExecuteContext::InvokeForeign(MCScriptInstanceRef p_instance,
 	
 	// Box the return value - this operation 'releases' the contents of
 	// the slot (i.e. the value is taken by the box).
-	MCAutoValueRef t_return_value;
+	OXTAutoValueRef t_return_value;
 	if (!BoxingConvert(t_return_value_type,
 					   t_return_value_slot_ptr,
 					   &t_return_value))
@@ -889,25 +889,25 @@ MCScriptExecuteContext::InvokeForeign(MCScriptInstanceRef p_instance,
 		}
 	}
 	
-	for(uindex_t i = 0; i < MCHandlerTypeInfoGetParameterCount(t_signature); ++i)
+	for(uindex_t i = 0; i < OXTHandlerTypeInfoGetParameterCount(t_signature); ++i)
 	{
 		// Fetch the parameter mode and type
 		
-		MCHandlerTypeFieldMode t_param_mode =
-				MCHandlerTypeInfoGetParameterMode(t_signature,
+		OXTHandlerTypeFieldMode t_param_mode =
+				OXTHandlerTypeInfoGetParameterMode(t_signature,
 												  i);
 		
-		MCTypeInfoRef t_param_type =
-				MCHandlerTypeInfoGetParameterType(t_signature,
+		OXTTypeInfoRef t_param_type =
+				OXTHandlerTypeInfoGetParameterType(t_signature,
 												  i);
 		
 		// If the mode is in, there is nothing to do for this parameter.
-		if (t_param_mode == kMCHandlerTypeFieldModeIn)
+		if (t_param_mode == kOXTHandlerTypeFieldModeIn)
 		{
 			continue;
 		}
 		
-		MCResolvedTypeInfo t_resolved_param_type;
+		OXTResolvedTypeInfo t_resolved_param_type;
 		if (!ResolveTypeInfo(t_param_type,
 							 t_resolved_param_type))
 		{
@@ -916,7 +916,7 @@ MCScriptExecuteContext::InvokeForeign(MCScriptInstanceRef p_instance,
 		
 		// Do a boxing convert - note that we take the slot value from the
 		// invocation as BoxingConvert will release regardless of successs.
-		MCAutoValueRef t_arg_value;
+		OXTAutoValueRef t_arg_value;
 		if (!BoxingConvert(t_resolved_param_type,
 						   t_invocation.TakeArgument(i),
 						   &t_arg_value))
@@ -934,22 +934,22 @@ MCScriptExecuteContext::InvokeForeign(MCScriptInstanceRef p_instance,
 }
 
 bool
-MCScriptExecuteContext::Bridge(MCValueRef p_value,
-                               MCValueRef& r_output_value)
+OXTScriptExecuteContext::Bridge(OXTValueRef p_value,
+                               OXTValueRef& r_output_value)
 {
     // Get resolved typeinfo for the value.
-    MCResolvedTypeInfo t_resolved_type;
-    if (!ResolveTypeInfo(MCValueGetTypeInfo(p_value),
+    OXTResolvedTypeInfo t_resolved_type;
+    if (!ResolveTypeInfo(OXTValueGetTypeInfo(p_value),
                          t_resolved_type))
     {
         return false;
     }
  
     // Get the foreign type descriptor for the value's type, if any.
-    const MCForeignTypeDescriptor *t_desc = nullptr;
-    if (MCTypeInfoIsForeign(t_resolved_type.type))
+    const OXTForeignTypeDescriptor *t_desc = nullptr;
+    if (OXTTypeInfoIsForeign(t_resolved_type.type))
     {
-        t_desc = MCForeignTypeInfoGetDescriptor(t_resolved_type.type);
+        t_desc = OXTForeignTypeInfoGetDescriptor(t_resolved_type.type);
     }
     
     // If the type is not foreign or is not bridgeable foreign, just retain;
@@ -957,12 +957,12 @@ MCScriptExecuteContext::Bridge(MCValueRef p_value,
     if (t_desc == nullptr ||
         t_desc->doimport == nullptr)
     {
-        r_output_value = MCValueRetain(p_value);
+        r_output_value = OXTValueRetain(p_value);
     }
     else
     {
         if (!t_desc->doimport(t_desc,
-                              MCForeignValueGetContentsPtr(p_value),
+                              OXTForeignValueGetContentsPtr(p_value),
                               false,
                               r_output_value))
         {
@@ -975,17 +975,17 @@ MCScriptExecuteContext::Bridge(MCValueRef p_value,
 }
 
 bool
-MCScriptExecuteContext::Convert(MCValueRef p_value,
-								MCTypeInfoRef p_to_type,
-								MCValueRef& r_new_value)
+OXTScriptExecuteContext::Convert(OXTValueRef p_value,
+								OXTTypeInfoRef p_to_type,
+								OXTValueRef& r_new_value)
 {
 	if (p_to_type == nil)
 	{
-		r_new_value = MCValueRetain(p_value);
+		r_new_value = OXTValueRetain(p_value);
 		return true;
 	}
 	
-	MCResolvedTypeInfo t_resolved_to_type;
+	OXTResolvedTypeInfo t_resolved_to_type;
 	if (!ResolveTypeInfo(p_to_type,
 						 t_resolved_to_type))
 	{
@@ -998,20 +998,20 @@ MCScriptExecuteContext::Convert(MCValueRef p_value,
 }
 
 bool
-MCScriptExecuteContext::ConvertToResolvedType(MCValueRef p_value,
-											  const MCResolvedTypeInfo& p_to_type,
-											  MCValueRef& r_new_value)
+OXTScriptExecuteContext::ConvertToResolvedType(OXTValueRef p_value,
+											  const OXTResolvedTypeInfo& p_to_type,
+											  OXTValueRef& r_new_value)
 {
 	// Get resolved typeinfos.
-	MCResolvedTypeInfo t_resolved_from_type;
-	if (!ResolveTypeInfo(MCValueGetTypeInfo(p_value),
+	OXTResolvedTypeInfo t_resolved_from_type;
+	if (!ResolveTypeInfo(OXTValueGetTypeInfo(p_value),
 						 t_resolved_from_type))
 	{
 		return false;
 	}
 	
 	// Check conformance - if this fails, then there is no conversion.
-	if (!MCResolvedTypeInfoConforms(t_resolved_from_type,
+	if (!OXTResolvedTypeInfoConforms(t_resolved_from_type,
 									p_to_type))
 	{
 		r_new_value = nil;
@@ -1023,23 +1023,23 @@ MCScriptExecuteContext::ConvertToResolvedType(MCValueRef p_value,
 	// other cases, it is a cast towards root which doesn't require
 	// a value conversion.
 	
-	const MCForeignTypeDescriptor *t_from_desc = nil;
-	if (MCTypeInfoIsForeign(t_resolved_from_type.type))
+	const OXTForeignTypeDescriptor *t_from_desc = nil;
+	if (OXTTypeInfoIsForeign(t_resolved_from_type.type))
 	{
-		t_from_desc = MCForeignTypeInfoGetDescriptor(t_resolved_from_type.type);
+		t_from_desc = OXTForeignTypeInfoGetDescriptor(t_resolved_from_type.type);
 	}
 	
-	const MCForeignTypeDescriptor *t_to_desc = nil;
-	if (MCTypeInfoIsForeign(p_to_type.type))
+	const OXTForeignTypeDescriptor *t_to_desc = nil;
+	if (OXTTypeInfoIsForeign(p_to_type.type))
 	{
-		t_to_desc = MCForeignTypeInfoGetDescriptor(p_to_type.type);
+		t_to_desc = OXTForeignTypeInfoGetDescriptor(p_to_type.type);
 	}
 	
     if (t_from_desc == t_to_desc)
     {
         // The two types are the same or are both non-foreign - no conversion is
         // needed at this stage.
-        r_new_value = MCValueRetain(p_value);
+        r_new_value = OXTValueRetain(p_value);
     }
 	else if (t_from_desc != nil)
 	{
@@ -1047,7 +1047,7 @@ MCScriptExecuteContext::ConvertToResolvedType(MCValueRef p_value,
         // that not all types can be imported (i.e there is no bridging type)
 		if (t_from_desc->doimport == nil ||
             !t_from_desc->doimport(t_from_desc,
-                                   MCForeignValueGetContentsPtr(p_value),
+                                   OXTForeignValueGetContentsPtr(p_value),
 								   false,
 								   r_new_value))
 		{
@@ -1062,16 +1062,16 @@ MCScriptExecuteContext::ConvertToResolvedType(MCValueRef p_value,
         // undefined when the type has no bridging type; without this, it is not
         // possible to set these slots to undefined!
         if (p_to_type.is_optional &&
-            p_value == kMCNull)
+            p_value == kOXTNull)
         {
-            r_new_value = MCValueRetain(kMCNull);
+            r_new_value = OXTValueRetain(kOXTNull);
         }
         else
         {
             // Export the foreign value
-            if (!MCForeignValueExport(p_to_type.GetTypeForValue(),
+            if (!OXTForeignValueExport(p_to_type.GetTypeForValue(),
                                       p_value,
-                                      (MCForeignValueRef&)r_new_value))
+                                      (OXTForeignValueRef&)r_new_value))
             {
                 Rethrow();
                 return false;
@@ -1083,60 +1083,60 @@ MCScriptExecuteContext::ConvertToResolvedType(MCValueRef p_value,
 }
 
 bool
-MCScriptExecuteContext::BoxingConvert(const MCResolvedTypeInfo& p_slot_type,
+OXTScriptExecuteContext::BoxingConvert(const OXTResolvedTypeInfo& p_slot_type,
 									  void *p_slot_ptr,
-									  MCValueRef& r_new_value)
+									  OXTValueRef& r_new_value)
 {
-	if (MCTypeInfoIsForeign(p_slot_type.type))
+	if (OXTTypeInfoIsForeign(p_slot_type.type))
 	{
 		// This is a foreign slot type. If the foreign value has the notion
 		// of 'defined', then we map to Null if it is not defined.
 		
-		const MCForeignTypeDescriptor *t_desc =
-				MCForeignTypeInfoGetDescriptor(p_slot_type.type);
+		const OXTForeignTypeDescriptor *t_desc =
+				OXTForeignTypeInfoGetDescriptor(p_slot_type.type);
 		
 		if (t_desc->defined != nil &&
 			!t_desc->defined(p_slot_ptr))
 		{
-			r_new_value = MCValueRetain(kMCNull);
+			r_new_value = OXTValueRetain(kOXTNull);
 		}
-		else if (!MCForeignValueCreateAndRelease(p_slot_type.GetTypeForValue(),
+		else if (!OXTForeignValueCreateAndRelease(p_slot_type.GetTypeForValue(),
 												 p_slot_ptr,
-												 (MCForeignValueRef&)r_new_value))
+												 (OXTForeignValueRef&)r_new_value))
 		{
 			Rethrow();
 			return false;
 		}
 	}
-	else if (p_slot_type.named_type == kMCNullTypeInfo)
+	else if (p_slot_type.named_type == kOXTNullTypeInfo)
 	{
-		r_new_value = MCValueRetain(kMCNull);
+		r_new_value = OXTValueRetain(kOXTNull);
 	}
-	else if (MCTypeInfoIsHandler(p_slot_type.type) &&
-			 MCHandlerTypeInfoIsForeign(p_slot_type.type))
+	else if (OXTTypeInfoIsHandler(p_slot_type.type) &&
+			 OXTHandlerTypeInfoIsForeign(p_slot_type.type))
 	{
 		// This is the address of a function, and there is no handler value for
 		// one that isn't a handler's.
 		if (*(void **)p_slot_ptr != nil)
 		{
-			MCErrorThrowGeneric(MCSTR("a function of a library cannot be used as a handler"));
+			OXTErrorThrowGeneric(OXTSTR("a function of a library cannot be used as a handler"));
 			Rethrow();
 			return false;
 		}
 		
-		r_new_value = MCValueRetain(kMCNull);
+		r_new_value = OXTValueRetain(kOXTNull);
 	}
 	else
 	{
 		// This is not a foreign slot type, so we just take the valueref value.
 		// Since we bridge null to nil, we need to check that here.
-		if (*(MCValueRef *)p_slot_ptr != nil)
+		if (*(OXTValueRef *)p_slot_ptr != nil)
 		{
-			r_new_value = *(MCValueRef *)p_slot_ptr;
+			r_new_value = *(OXTValueRef *)p_slot_ptr;
 		}
 		else
 		{
-			r_new_value = MCValueRetain(kMCNull);
+			r_new_value = OXTValueRetain(kOXTNull);
 		}
 	}
 	
@@ -1144,21 +1144,21 @@ MCScriptExecuteContext::BoxingConvert(const MCResolvedTypeInfo& p_slot_type,
 }
 
 bool
-MCScriptExecuteContext::UnboxingConvert(MCValueRef p_value,
-										const MCResolvedTypeInfo& p_slot_type,
+OXTScriptExecuteContext::UnboxingConvert(OXTValueRef p_value,
+										const OXTResolvedTypeInfo& p_slot_type,
 										void*& x_slot_ptr)
 {
 	// If the input value is nil then this is a slot init.
 	if (p_value == nil)
 	{
-		if (MCTypeInfoIsForeign(p_slot_type.type))
+		if (OXTTypeInfoIsForeign(p_slot_type.type))
 		{
 			// The value is foreign, so if it has an initializer - use it. If it
 			// has none it is zero, should the function not set it.
-			const MCForeignTypeDescriptor *t_desc =
-					MCForeignTypeInfoGetDescriptor(p_slot_type.type);
+			const OXTForeignTypeDescriptor *t_desc =
+					OXTForeignTypeInfoGetDescriptor(p_slot_type.type);
 			
-			MCMemoryClear(x_slot_ptr,
+			OXTMemoryClear(x_slot_ptr,
 						  t_desc->size);
 			
 			if (t_desc->initialize != nil)
@@ -1174,44 +1174,44 @@ MCScriptExecuteContext::UnboxingConvert(MCValueRef p_value,
 		{
 			// If it is not foreign, then it is a valueref which always
 			// initialize to unassigned.
-			*(MCValueRef *)x_slot_ptr = nil;
+			*(OXTValueRef *)x_slot_ptr = nil;
 		}
 		
 		return true;
 	}
 	
-	MCResolvedTypeInfo t_resolved_from_type;
-	if (!ResolveTypeInfo(MCValueGetTypeInfo(p_value),
+	OXTResolvedTypeInfo t_resolved_from_type;
+	if (!ResolveTypeInfo(OXTValueGetTypeInfo(p_value),
 						 t_resolved_from_type))
 	{
 		return false;
 	}
 	
 	// Check conformance - if this fails, then there is no conversion.
-	if (!MCResolvedTypeInfoConforms(t_resolved_from_type,
+	if (!OXTResolvedTypeInfoConforms(t_resolved_from_type,
 									p_slot_type))
 	{
 		x_slot_ptr = nil;
 		return true;
 	}
 	
-	if (MCTypeInfoIsForeign(p_slot_type.type))
+	if (OXTTypeInfoIsForeign(p_slot_type.type))
 	{
-		const MCForeignTypeDescriptor *t_slot_desc =
-				MCForeignTypeInfoGetDescriptor(p_slot_type.type);
+		const OXTForeignTypeDescriptor *t_slot_desc =
+				OXTForeignTypeInfoGetDescriptor(p_slot_type.type);
 		
 		// If the source is foreign then we just copy the contents, otherwise
 		// it is a bridging conversion so we must export.
-		if (MCTypeInfoIsForeign(t_resolved_from_type.type))
+		if (OXTTypeInfoIsForeign(t_resolved_from_type.type))
 		{
-            const MCForeignTypeDescriptor *t_from_desc =
-                MCForeignTypeInfoGetDescriptor(t_resolved_from_type.type);
+            const OXTForeignTypeDescriptor *t_from_desc =
+                OXTForeignTypeInfoGetDescriptor(t_resolved_from_type.type);
             
             // If the two foreign types are the same, copy the contents
             if (t_slot_desc == t_from_desc)
             {
                 if (!t_slot_desc->copy(t_slot_desc,
-                                       MCForeignValueGetContentsPtr(p_value),
+                                       OXTForeignValueGetContentsPtr(p_value),
                                        x_slot_ptr))
                 {
                     Rethrow();
@@ -1223,10 +1223,10 @@ MCScriptExecuteContext::UnboxingConvert(MCValueRef p_value,
                 // Bridging to the common bridging type and back again is required
                 // Note that we can only get here if the bridging type is common
                 // (otherwise the types wouldn't conform).
-                MCAssert(t_slot_desc->bridgetype == t_from_desc->bridgetype);
+                OXTAssert(t_slot_desc->bridgetype == t_from_desc->bridgetype);
                 
-                MCAutoValueRef t_bridged_value;
-                if (!t_from_desc->doimport(t_from_desc, MCForeignValueGetContentsPtr(p_value), false, &t_bridged_value) ||
+                OXTAutoValueRef t_bridged_value;
+                if (!t_from_desc->doimport(t_from_desc, OXTForeignValueGetContentsPtr(p_value), false, &t_bridged_value) ||
                     !t_slot_desc->doexport(t_slot_desc, *t_bridged_value, false, x_slot_ptr))
                 {
                     Rethrow();
@@ -1238,7 +1238,7 @@ MCScriptExecuteContext::UnboxingConvert(MCValueRef p_value,
 		{
 			// If the source value is null, then it must mean the target type
 			// is nullable. (A C number is not, though it can be 'optional')
-			if (p_value == kMCNull)
+			if (p_value == kOXTNull)
 			{
 				if (t_slot_desc->initialize == nil)
 				{
@@ -1260,19 +1260,19 @@ MCScriptExecuteContext::UnboxingConvert(MCValueRef p_value,
 			}
 		}
 	}
-	else if (MCTypeInfoIsForeign(t_resolved_from_type.type))
+	else if (OXTTypeInfoIsForeign(t_resolved_from_type.type))
 	{
-		const MCForeignTypeDescriptor *t_from_desc =
-				MCForeignTypeInfoGetDescriptor(t_resolved_from_type.type);
+		const OXTForeignTypeDescriptor *t_from_desc =
+				OXTForeignTypeInfoGetDescriptor(t_resolved_from_type.type);
 		
         // If the type of the destination slot is not exactly the foreign type,
         // import as the bridge type.
-        if (t_from_desc->bridgetype != kMCNullTypeInfo &&
+        if (t_from_desc->bridgetype != kOXTNullTypeInfo &&
             t_resolved_from_type.type != p_slot_type.type)
         {
-            MCValueRef t_bridged_value;
+            OXTValueRef t_bridged_value;
             if (!t_from_desc->doimport(t_from_desc,
-                                       MCForeignValueGetContentsPtr(p_value),
+                                       OXTForeignValueGetContentsPtr(p_value),
                                        false,
                                        t_bridged_value))
             {
@@ -1280,21 +1280,21 @@ MCScriptExecuteContext::UnboxingConvert(MCValueRef p_value,
                 return false;
             }
             
-            *(MCValueRef *)x_slot_ptr = t_bridged_value;
+            *(OXTValueRef *)x_slot_ptr = t_bridged_value;
         }
 		else
         {
-            *(MCValueRef *)x_slot_ptr = MCValueRetain(p_value);
+            *(OXTValueRef *)x_slot_ptr = OXTValueRetain(p_value);
         }
 	}
-	else if (MCTypeInfoIsHandler(p_slot_type.type) &&
-			 MCHandlerTypeInfoIsForeign(p_slot_type.type) &&
-             p_value != kMCNull)
+	else if (OXTTypeInfoIsHandler(p_slot_type.type) &&
+			 OXTHandlerTypeInfoIsForeign(p_slot_type.type) &&
+             p_value != kOXTNull)
 	{
 		// If the slot type is a foreign handler, then we fetch a closure
 		// from the handler value.
 		void *t_function_ptr;
-		if (!MCHandlerGetFunctionPtr((MCHandlerRef)p_value,
+		if (!OXTHandlerGetFunctionPtr((OXTHandlerRef)p_value,
 									 t_function_ptr))
 		{
 			Rethrow();
@@ -1306,13 +1306,13 @@ MCScriptExecuteContext::UnboxingConvert(MCValueRef p_value,
 	else
 	{
 		// If the valueref is Null, then we map to nil.
-		if (p_value != kMCNull)
+		if (p_value != kOXTNull)
 		{
-			*(MCValueRef *)x_slot_ptr = MCValueRetain(p_value);
+			*(OXTValueRef *)x_slot_ptr = OXTValueRetain(p_value);
 		}
 		else
 		{
-			*(MCValueRef *)x_slot_ptr = nil;
+			*(OXTValueRef *)x_slot_ptr = nil;
 		}
 	}
 	

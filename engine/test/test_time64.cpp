@@ -67,7 +67,7 @@ static int64_t NextSeconds(uint64_t& x_state, int64_t p_from, int64_t p_to)
 
 static int64_t SecondsOf(int p_year, int p_month, int p_day)
 {
-	return MCTime64::DaysFromCivil(p_year, p_month, p_day) * 86400;
+	return OXTTime64::DaysFromCivil(p_year, p_month, p_day) * 86400;
 }
 
 class SetZone
@@ -119,18 +119,18 @@ static const char *kZones[] =
 
 TEST(time64, days_and_weekdays)
 {
-	EXPECT_EQ(MCTime64::DaysFromCivil(1970, 1, 1), 0);
-	EXPECT_EQ(MCTime64::DaysFromCivil(2000, 3, 1), 11017);
-	EXPECT_EQ(MCTime64::DaysFromCivil(1776, 7, 4), -70672);
-	EXPECT_EQ(MCTime64::WeekdayFromDays(0), 4);                                   // Thursday
-	EXPECT_EQ(MCTime64::WeekdayFromDays(MCTime64::DaysFromCivil(1776, 7, 4)), 4);  // Thursday
-	EXPECT_EQ(MCTime64::WeekdayFromDays(MCTime64::DaysFromCivil(2038, 1, 19)), 2); // Tuesday
+	EXPECT_EQ(OXTTime64::DaysFromCivil(1970, 1, 1), 0);
+	EXPECT_EQ(OXTTime64::DaysFromCivil(2000, 3, 1), 11017);
+	EXPECT_EQ(OXTTime64::DaysFromCivil(1776, 7, 4), -70672);
+	EXPECT_EQ(OXTTime64::WeekdayFromDays(0), 4);                                   // Thursday
+	EXPECT_EQ(OXTTime64::WeekdayFromDays(OXTTime64::DaysFromCivil(1776, 7, 4)), 4);  // Thursday
+	EXPECT_EQ(OXTTime64::WeekdayFromDays(OXTTime64::DaysFromCivil(2038, 1, 19)), 2); // Tuesday
 	for (int64_t z = -800000; z <= 800000; z += 997)
 	{
 		int64_t y;
 		int m, d;
-		MCTime64::CivilFromDays(z, y, m, d);
-		EXPECT_EQ(MCTime64::DaysFromCivil(y, m, d), z);
+		OXTTime64::CivilFromDays(z, y, m, d);
+		EXPECT_EQ(OXTTime64::DaysFromCivil(y, m, d), z);
 	}
 }
 
@@ -145,7 +145,7 @@ TEST(time64, gmtime_is_the_host_s)
 		time_t t_native = (time_t)t;
 		struct tm t_host, t_ours;
 		ASSERT_TRUE(gmtime_r(&t_native, &t_host) != NULL);
-		ASSERT_TRUE(MCTime64::GmTime(t, t_ours));
+		ASSERT_TRUE(OXTTime64::GmTime(t, t_ours));
 		ExpectSameTm(t_host, t_ours, t);
 	}
 }
@@ -176,7 +176,7 @@ TEST(time64, timegm_is_the_host_s)
 		struct tm t_ours = t_host;
 		time_t t_expected = timegm(&t_host);
 		int64_t t;
-		ASSERT_TRUE(MCTime64::TimeGm(t_ours, t)) << "case " << i;
+		ASSERT_TRUE(OXTTime64::TimeGm(t_ours, t)) << "case " << i;
 		EXPECT_EQ((int64_t)t_expected, t) << "case " << i;
 		ExpectSameTm(t_host, t_ours, t);
 	}
@@ -197,7 +197,7 @@ TEST(time64, inside_the_range_the_c_library_answers)
 			time_t t_native = (time_t)t;
 			struct tm t_host, t_ours;
 			ASSERT_TRUE(localtime_r(&t_native, &t_host) != NULL);
-			ASSERT_TRUE(MCTime64::LocalTime(t, t_ours, kMin32, kMax32));
+			ASSERT_TRUE(OXTTime64::LocalTime(t, t_ours, kMin32, kMax32));
 			ExpectSameTm(t_host, t_ours, t);
 		}
 	}
@@ -220,7 +220,7 @@ TEST(time64, after_2038_local_time_is_the_64_bit_one)
 			time_t t_native = (time_t)t;
 			struct tm t_host, t_ours;
 			ASSERT_TRUE(localtime_r(&t_native, &t_host) != NULL);
-			ASSERT_TRUE(MCTime64::LocalTime(t, t_ours, kMin32, kMax32));
+			ASSERT_TRUE(OXTTime64::LocalTime(t, t_ours, kMin32, kMax32));
 			ExpectSameTm(t_host, t_ours, t);
 			if (HasFailure())
 				return;
@@ -241,7 +241,7 @@ static void ExpectMkTimeIsTheHosts(int64_t p_from, int64_t p_to)
 			// a wall clock time, as a date and time a script converts
 			struct tm t_wall;
 			int64_t t_seconds = NextSeconds(t_state, p_from, p_to);
-			ASSERT_TRUE(MCTime64::GmTime(t_seconds, t_wall));
+			ASSERT_TRUE(OXTTime64::GmTime(t_seconds, t_wall));
 			t_wall.tm_isdst = -1;
 
 			struct tm t_host = t_wall, t_ours = t_wall;
@@ -249,7 +249,7 @@ static void ExpectMkTimeIsTheHosts(int64_t p_from, int64_t p_to)
 			time_t t_expected = mktime(&t_host);
 			ASSERT_FALSE(t_expected == (time_t)-1 && t_host.tm_wday == -1);
 			int64_t t;
-			ASSERT_TRUE(MCTime64::MkTime(t_ours, t, kMin32, kMax32));
+			ASSERT_TRUE(OXTTime64::MkTime(t_ours, t, kMin32, kMax32));
 			if ((int64_t)t_expected != t)
 			{
 				// The hour a clock is put back through comes twice, and
@@ -297,10 +297,10 @@ TEST(time64, before_1902_local_time_goes_round)
 		{
 			int64_t t = NextSeconds(t_state, SecondsOf(1, 1, 1), kMin32 + 86400 * 3);
 			struct tm t_local;
-			ASSERT_TRUE(MCTime64::LocalTime(t, t_local, kMin32, kMax32));
+			ASSERT_TRUE(OXTTime64::LocalTime(t, t_local, kMin32, kMax32));
 			struct tm t_again = t_local;
 			int64_t t_back;
-			ASSERT_TRUE(MCTime64::MkTime(t_again, t_back, kMin32, kMax32));
+			ASSERT_TRUE(OXTTime64::MkTime(t_again, t_back, kMin32, kMax32));
 			EXPECT_EQ(t, t_back) << kZones[z];
 			if (HasFailure())
 				return;
@@ -316,8 +316,8 @@ TEST(time64, utc_local_time_is_universal_time_everywhere)
 	{
 		int64_t t = NextSeconds(t_state, SecondsOf(1, 1, 1), SecondsOf(9999, 12, 31));
 		struct tm t_local, t_utc;
-		ASSERT_TRUE(MCTime64::LocalTime(t, t_local, kMin32, kMax32));
-		ASSERT_TRUE(MCTime64::GmTime(t, t_utc));
+		ASSERT_TRUE(OXTTime64::LocalTime(t, t_local, kMin32, kMax32));
+		ASSERT_TRUE(OXTTime64::GmTime(t, t_utc));
 		t_utc.tm_zone = t_local.tm_zone;	// "UTC" for the zone, "GMT" for gmtime
 		ExpectSameTm(t_utc, t_local, t);
 		if (HasFailure())
@@ -375,7 +375,7 @@ TEST(time64, an_hour_that_comes_twice_or_not_at_all)
 				struct tm t_ours = t_wall;
 				t_ours.tm_isdst = -1;
 				int64_t t;
-				ASSERT_TRUE(MCTime64::MkTime(t_ours, t, t_bits == 32 ? kMin32 : INT64_MIN, t_bits == 32 ? kMax32 : INT64_MAX));
+				ASSERT_TRUE(OXTTime64::MkTime(t_ours, t, t_bits == 32 ? kMin32 : INT64_MIN, t_bits == 32 ? kMax32 : INT64_MAX));
 				EXPECT_EQ(t_expected, t) << "case " << i << " after month " << t_month << ", " << t_bits << " bits";
 				ExpectSameTm(t_host, t_ours, t);
 			}
@@ -425,14 +425,14 @@ TEST(time64, pinned_answers_of_a_64_bit_c_library)
 		t_tm.tm_min = kPins[i].mi;
 		t_tm.tm_isdst = -1;
 		int64_t t;
-		ASSERT_TRUE(MCTime64::MkTime(t_tm, t, kMin32, kMax32)) << i;
+		ASSERT_TRUE(OXTTime64::MkTime(t_tm, t, kMin32, kMax32)) << i;
 		EXPECT_EQ(t, kPins[i].t) << i;
 		EXPECT_EQ(t_tm.tm_hour, kPins[i].hour) << i;
 		EXPECT_EQ(t_tm.tm_isdst, kPins[i].isdst) << i;
 		EXPECT_EQ(t_tm.tm_gmtoff, kPins[i].gmtoff) << i;
 
 		struct tm t_local;
-		ASSERT_TRUE(MCTime64::LocalTime(kPins[i].t, t_local, kMin32, kMax32)) << i;
+		ASSERT_TRUE(OXTTime64::LocalTime(kPins[i].t, t_local, kMin32, kMax32)) << i;
 		EXPECT_EQ(t_local.tm_gmtoff, kPins[i].gmtoff) << i;
 		EXPECT_EQ(t_local.tm_hour, kPins[i].hour) << i;
 	}

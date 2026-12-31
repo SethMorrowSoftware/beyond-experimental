@@ -14,18 +14,18 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_TAP_LISTENER__
-#define __MC_TAP_LISTENER__
+#ifndef __OXT_TAP_LISTENER__
+#define __OXT_TAP_LISTENER__
 
 #include <fstream>
 #include "gtest/gtest.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCTapListener : public ::testing::TestEventListener {
+class OXTTapListener : public ::testing::TestEventListener {
 public:
-	MCTapListener(const char* log_file);
-	virtual ~MCTapListener();
+	OXTTapListener(const char* log_file);
+	virtual ~OXTTapListener();
 
 	// Fired before any test activity starts.
 	virtual void OnTestProgramStart(const ::testing::UnitTest& unit_test);

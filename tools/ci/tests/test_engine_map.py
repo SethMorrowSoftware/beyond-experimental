@@ -158,13 +158,13 @@ class SmallTree(unittest.TestCase):
 
     def test_globals(self):
         found = self.make(
-            {'src/globals.h': 'extern int MCa;\nextern const char *MCb[4];\n'
+            {'src/globals.h': 'extern int OXTa;\nextern const char *OXTb[4];\n'
                               'extern "C" int f(void);\nextern int g(int);\n'
-                              '// extern int MCold;\n',
-             'src/a.cpp': 'x = MCa; s = "MCb"; /* MCb */\n'}, ['src/a.cpp'])
+                              '// extern int OXTold;\n',
+             'src/a.cpp': 'x = OXTa; s = "OXTb"; /* OXTb */\n'}, ['src/a.cpp'])
         self.assertEqual(found['globals'],
-                         {'MCa': {'type': 'int', 'files': ['src/a.cpp']},
-                          'MCb': {'type': 'const char *[4]', 'files': []}})
+                         {'OXTa': {'type': 'int', 'files': ['src/a.cpp']},
+                          'OXTb': {'type': 'const char *[4]', 'files': []}})
 
 
 class WhereItRuns(unittest.TestCase):
@@ -224,11 +224,11 @@ class Ratchet(unittest.TestCase):
 
     def test_new_fails_and_gone_does_not(self):
         now = dict((part, []) for part in engine_map.WHY)
-        now['globals'] = ['MCkept', 'MCnew']
-        new, gone = engine_map.compare(now, {'globals': ['MCkept', 'MCold']})
+        now['globals'] = ['OXTkept', 'OXTnew']
+        new, gone = engine_map.compare(now, {'globals': ['OXTkept', 'OXTold']})
         self.assertEqual(len(new), 1)
-        self.assertIn('globals: MCnew', new[0])
-        self.assertEqual(gone, ['globals: MCold'])
+        self.assertIn('globals: OXTnew', new[0])
+        self.assertEqual(gone, ['globals: OXTold'])
 
 
 if __name__ == '__main__':

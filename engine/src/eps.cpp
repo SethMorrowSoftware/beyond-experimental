@@ -39,23 +39,23 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "context.h"
 
 
-real8 MCEPS::xf;
-real8 MCEPS::yf;
+real8 OXTEPS::xf;
+real8 OXTEPS::yf;
 
-MCEPS::MCEPS()
+OXTEPS::OXTEPS()
 {
 	flags |= F_RETAIN_POSTSCRIPT;
 	size = 0;
-	postscript = MCU_empty();
-	prolog = MCU_empty();
+	postscript = OXTU_empty();
+	prolog = OXTU_empty();
 	tx = 0;
 	ty = 0;
 	ex = 612;
 	ey = 792;
 	angle = 0;
 	xscale = yscale = 0.5;
-	xf = (MCscreen->getwidthmm() * 72.0) / (MCscreen->getwidth() * 25.4);
-	yf = (MCscreen->getheightmm() * 72.0)  / (MCscreen->getheight() * 25.4);
+	xf = (OXTscreen->getwidthmm() * 72.0) / (OXTscreen->getwidth() * 25.4);
+	yf = (OXTscreen->getheightmm() * 72.0)  / (OXTscreen->getheight() * 25.4);
 	rect.width = (uint2)(ex * xscale / xf);
 	rect.height = (uint2)(ey * yscale / yf);
 	if (flags & F_SHOW_BORDER)
@@ -69,7 +69,7 @@ MCEPS::MCEPS()
 	pageIndex = NULL;
 }
 
-MCEPS::MCEPS(const MCEPS &sref) : MCControl(sref)
+OXTEPS::OXTEPS(const OXTEPS &sref) : OXTControl(sref)
 {
 	size = sref.size;
 	postscript = strclone(sref.postscript);
@@ -96,35 +96,35 @@ MCEPS::MCEPS(const MCEPS &sref) : MCControl(sref)
 		image = NULL;
 	else
 	{
-		image = new (nothrow) MCImage(*sref.image);
+		image = new (nothrow) OXTImage(*sref.image);
 		image->setparent(this);
 	}
 }
 
-MCEPS::~MCEPS()
+OXTEPS::~OXTEPS()
 {
 	delete[] postscript; /* Allocated with new[] */
 	delete[] prolog; /* Allocated with new [] */
-	delete[] pageIndex; /* Allocated with new[] (and MCU_realloc) */
+	delete[] pageIndex; /* Allocated with new[] (and OXTU_realloc) */
 	delete image;
 }
 
-Chunk_term MCEPS::gettype() const
+Chunk_term OXTEPS::gettype() const
 {
 	return CT_EPS;
 }
 
-const char *MCEPS::gettypestring()
+const char *OXTEPS::gettypestring()
 {
-	return MCepsstring;
+	return OXTepsstring;
 }
 
-bool MCEPS::visit_self(MCObjectVisitor* p_visitor)
+bool OXTEPS::visit_self(OXTObjectVisitor* p_visitor)
 {
     return p_visitor -> OnEps(this);
 }
 
-Boolean MCEPS::mdown(uint2 which)
+Boolean OXTEPS::mdown(uint2 which)
 {
 	if (state & CS_MFOCUSED)
 		return False;
@@ -135,7 +135,7 @@ Boolean MCEPS::mdown(uint2 which)
 		switch (getstack()->gettool(this))
 		{
 		case T_BROWSE:
-			message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
+			message_with_valueref_args(OXTM_mouse_down, OXTSTR("1"));
 			break;
 		case T_POINTER:
 			start(True);
@@ -148,13 +148,13 @@ Boolean MCEPS::mdown(uint2 which)
 		break;
 	case Button2:
 	case Button3:
-		message_with_args(MCM_mouse_down, which);
+		message_with_args(OXTM_mouse_down, which);
 		break;
 	}
 	return True;
 }
 
-Boolean MCEPS::mup(uint2 which, bool p_release)
+Boolean OXTEPS::mup(uint2 which, bool p_release)
 {
 	if (!(state & CS_MFOCUSED))
 		return False;
@@ -165,10 +165,10 @@ Boolean MCEPS::mup(uint2 which, bool p_release)
 		switch (getstack()->gettool(this))
 		{
 		case T_BROWSE:
-			if (!p_release && MCU_point_in_rect(rect, mx, my))
-                message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
+			if (!p_release && OXTU_point_in_rect(rect, mx, my))
+                message_with_valueref_args(OXTM_mouse_up, OXTSTR("1"));
             else
-                message_with_valueref_args(MCM_mouse_release, MCSTR("1"));
+                message_with_valueref_args(OXTM_mouse_release, OXTSTR("1"));
 			break;
 		case T_POINTER:
 			end(true, p_release);
@@ -182,16 +182,16 @@ Boolean MCEPS::mup(uint2 which, bool p_release)
 		break;
 	case Button2:
 	case Button3:
-		if (!p_release && MCU_point_in_rect(rect, mx, my))
-			message_with_args(MCM_mouse_up, which);
+		if (!p_release && OXTU_point_in_rect(rect, mx, my))
+			message_with_args(OXTM_mouse_up, which);
         else
-            message_with_args(MCM_mouse_release, which);
+            message_with_args(OXTM_mouse_release, which);
 		break;
 	}
 	return True;
 }
 
-void MCEPS::applyrect(const MCRectangle &nrect)
+void OXTEPS::applyrect(const OXTRectangle &nrect)
 {
 	if (rect.width != nrect.width || rect.height != nrect.height)
 	{
@@ -202,20 +202,20 @@ void MCEPS::applyrect(const MCRectangle &nrect)
 		rect = nrect;
 }
 
-MCControl *MCEPS::clone(Boolean attach, Object_pos p, bool invisible)
+OXTControl *OXTEPS::clone(Boolean attach, Object_pos p, bool invisible)
 {
-	MCEPS *neweps = new (nothrow) MCEPS(*this);
+	OXTEPS *neweps = new (nothrow) OXTEPS(*this);
 	if (attach)
 		neweps->attach(p, invisible);
 	return neweps;
 }
 
 // MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-void MCEPS::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite)
+void OXTEPS::draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated, bool p_sprite)
 {
-	MCRectangle trect = rect;
+	OXTRectangle trect = rect;
 	if (flags & F_SHOW_BORDER)
-		trect = MCU_reduce_rect(trect, borderwidth);
+		trect = OXTU_reduce_rect(trect, borderwidth);
 
 	if (flags & F_OPAQUE)
 	{
@@ -229,14 +229,14 @@ void MCEPS::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_spr
 		dc->setbackground(dc->getwhite());
 		dc->setfillstyle(FillSolid, nil, 0, 0);
 		dc->setdashes(0, dashlist, 2);
-		MCLineSegment segs[2];
+		OXTLineSegment segs[2];
 		segs[0].x1 = segs[1].x1 = trect.x;
 		segs[0].x2 = segs[1].x2 = trect.x + trect.width;
 		segs[0].y1 = segs[1].y2 = trect.y;
 		segs[0].y2 = segs[1].y1 = trect.y + trect.height;
 		dc->drawsegments(segs, 2);
 		dc->setlineatts(0, LineSolid, CapButt, JoinBevel);
-		dc->setbackground(MCscreen->zero_pixel);
+		dc->setbackground(OXTscreen->zero_pixel);
 	}
 
 #ifdef HAVE_EPS
@@ -263,7 +263,7 @@ void MCEPS::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_spr
 		setforeground(dc, DI_FORE, False);
 		const char *fontname;
 		uint2 fheight, fontsize, fontstyle;
-		MCFontStruct *font;
+		OXTFontStruct *font;
 		getfontatts(fontname, fheight, fontsize, fontstyle, font);
 		dc->draweps(trect.x * xf, -(trect.y * yf), angle, xscale, yscale,
 		            tx, ty, prolog, psprolog, psprologlength, ps, length,
@@ -272,7 +272,7 @@ void MCEPS::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_spr
 #endif
 
 	if (flags & F_SHOW_BORDER)
-		trect = MCU_reduce_rect(trect, -borderwidth);
+		trect = OXTU_reduce_rect(trect, -borderwidth);
 	if (flags & F_SHOW_BORDER)
     {
 		if (flags & F_3D)
@@ -284,7 +284,7 @@ void MCEPS::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_spr
 		drawfocus(dc, dirty);
 }
 
-void MCEPS::setextents()
+void OXTEPS::setextents()
 {
 	tx = 0;
 	ty = 0;
@@ -296,29 +296,29 @@ void MCEPS::setextents()
 	if (*bptr == 0xC5)
 	{
 		uint4 *uint4ptr = (uint4 *)postscript;
-		uint4 t_offset = MCSwapIntLittleToHost(uint4ptr[1]);
-		size = MCSwapIntLittleToHost(uint4ptr[2]);
+		uint4 t_offset = OXTSwapIntLittleToHost(uint4ptr[1]);
+		size = OXTSwapIntLittleToHost(uint4ptr[2]);
 		char *newps = new (nothrow) char[size];
 		memcpy(newps, &postscript[t_offset], size);
 		delete[] postscript;
 		postscript = newps;
 	}
-	if (MCU_offset("\n%%BeginPreview:", postscript, offset))
+	if (OXTU_offset("\n%%BeginPreview:", postscript, offset))
 	{
 		uint4 eoffset;
-		if (MCU_offset("\n%%EndPreview", postscript, eoffset))
+		if (OXTU_offset("\n%%EndPreview", postscript, eoffset))
 		{
 			eoffset += 13;
 			memmove(&postscript[offset], &postscript[eoffset], size - eoffset);
 			size -= eoffset - offset;
 		}
 	}
-	if (MCU_offset("\n%%BoundingBox:", postscript, offset))
+	if (OXTU_offset("\n%%BoundingBox:", postscript, offset))
 	{
 		if (strnequal(&postscript[offset + 16], "(atend)", 7))
 		{
 			uint4 newoffset;
-			MCU_offset("\n%%BoundingBox:", &postscript[offset + 24], newoffset);
+			OXTU_offset("\n%%BoundingBox:", &postscript[offset + 24], newoffset);
 			offset += newoffset + 24;
 		}
 		real8 llx, lly, urx, ury;
@@ -353,20 +353,20 @@ void MCEPS::setextents()
 	offset = 0;
 	uint4 newoffset = 0;
 	pagecount = 0;
-	while (MCU_offset("\n%%Page:", &postscript[offset], newoffset))
+	while (OXTU_offset("\n%%Page:", &postscript[offset], newoffset))
 	{
-		MCU_realloc((char **)&pageIndex, pagecount, pagecount + 1, sizeof(uint4));
+		OXTU_realloc((char **)&pageIndex, pagecount, pagecount + 1, sizeof(uint4));
 		offset += newoffset + 1;
 		pageIndex[pagecount] = offset;
 		pagecount++;
 	}
 }
 
-void MCEPS::resetscale()
+void OXTEPS::resetscale()
 {
-	MCRectangle trect = rect;
+	OXTRectangle trect = rect;
 	if (flags & F_SHOW_BORDER)
-		trect = MCU_reduce_rect(trect, borderwidth);
+		trect = OXTU_reduce_rect(trect, borderwidth);
 	if (flags & F_SCALE_INDEPENDENTLY)
 	{
 		xscale = trect.width * xf / ex;
@@ -382,23 +382,23 @@ void MCEPS::resetscale()
 	}
 }
 
-Boolean MCEPS::import(MCStringRef fname, IO_handle stream)
+Boolean OXTEPS::import(OXTStringRef fname, IO_handle stream)
 {
-	size = (uint4)MCS_fsize(stream);
+	size = (uint4)OXTS_fsize(stream);
 	delete[] postscript;
 	postscript = new (nothrow) char[size + 1];
 	if (IO_read(postscript, size, stream) != IO_NORMAL)
 		return False;
 	postscript[size] = '\0';
 	uindex_t t_sep;
-    MCStringRef t_fname;
-    if (MCStringLastIndexOfChar(fname, PATH_SEPARATOR, UINDEX_MAX, kMCCompareExact, t_sep))
-        /* UNCHECKED */ MCStringCopySubstring(fname, MCRangeMakeMinMax(t_sep + 1, MCStringGetLength(fname)), t_fname);
+    OXTStringRef t_fname;
+    if (OXTStringLastIndexOfChar(fname, PATH_SEPARATOR, UINDEX_MAX, kOXTCompareExact, t_sep))
+        /* UNCHECKED */ OXTStringCopySubstring(fname, OXTRangeMakeMinMax(t_sep + 1, OXTStringGetLength(fname)), t_fname);
     else
-        t_fname = MCValueRetain(fname);
+        t_fname = OXTValueRetain(fname);
     
-    MCNewAutoNameRef t_name;
-    if (!MCNameCreateAndRelease(t_fname, &t_name))
+    OXTNewAutoNameRef t_name;
+    if (!OXTNameCreateAndRelease(t_fname, &t_name))
         return False;
     setname(*t_name);
 	setextents();

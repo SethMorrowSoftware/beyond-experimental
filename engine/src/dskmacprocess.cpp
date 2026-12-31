@@ -66,7 +66,7 @@
 static int4 curpid = MINIMUM_FAKE_PID;
 
 // (in dskmac.cpp)
-extern OSStatus MCS_mac_pathtoref(MCStringRef p_path, FSRef& r_ref);
+extern OSStatus OXTS_mac_pathtoref(OXTStringRef p_path, FSRef& r_ref);
 
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -103,7 +103,7 @@ static bool same_var(const char *p_left, const char *p_right)
 // The list is for free(). nullptr stands for environ as it is.
 static char **fix_environ(void)
 {
-    if (MCOSVersionGetCurrent() <= MCOSVersionMake(10,9,0))
+    if (OXTOSVersionGetCurrent() <= OXTOSVersionMake(10,9,0))
         return nullptr;
 
     // Build a new environ, making sure that each var only takes the
@@ -142,35 +142,35 @@ static char **fix_environ(void)
 ///////////////////////////////////////////////////////////////////////////////
 
 // MW-2005-08-15: We have two types of process starting in MacOS X it seems:
-//   MCS_startprocess is called by MCLaunch with a docname
-//   MCS_startprocess is called by MCOpen without a docname
-// Thus, we will fork two methods - and dispatch from MCS_startprocess
-static void MCS_startprocess_unix(MCNameRef name, Open_mode mode, Boolean elevated);
-static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mode mode);
+//   OXTS_startprocess is called by OXTLaunch with a docname
+//   OXTS_startprocess is called by OXTOpen without a docname
+// Thus, we will fork two methods - and dispatch from OXTS_startprocess
+static void OXTS_startprocess_unix(OXTNameRef name, Open_mode mode, Boolean elevated);
+static void OXTS_startprocess_launch(OXTNameRef name, OXTStringRef docname, Open_mode mode);
 
 ///////////////////////////////////////////////////////////////////////////////
 
-Boolean MCS_mac_nodelay(int4 p_fd)
+Boolean OXTS_mac_nodelay(int4 p_fd)
 {
 	return fcntl(p_fd, F_SETFL, (fcntl(p_fd, F_GETFL, 0) & O_APPEND) | O_NONBLOCK)
     >= 0;
 }
 
 // Reads what a shell command still has to write
-static IO_stat MCS_mac_shellread(int fd, MCUnixOutput& x_output)
+static IO_stat OXTS_mac_shellread(int fd, OXTUnixOutput& x_output)
 {
-	MCUnixWaitAlsoFor t_wait_for_it(fd);
+	OXTUnixWaitAlsoFor t_wait_for_it(fd);
 	while (True)
 	{
-		MCUnixOutput::Result t_read = x_output.Read(fd);
-		if (t_read == MCUnixOutput::kEnd)
+		OXTUnixOutput::Result t_read = x_output.Read(fd);
+		if (t_read == OXTUnixOutput::kEnd)
 			break;
-		if (t_read == MCUnixOutput::kTooMuch)
+		if (t_read == OXTUnixOutput::kTooMuch)
 			return IO_ERROR;
-		if (t_read == MCUnixOutput::kNothingYet)
+		if (t_read == OXTUnixOutput::kNothingYet)
 		{
-			if (!MCS_poll(SHELL_INTERVAL, -1))
-				if (MCStartupHasUI() && MCprocesses.GetHost()->Wait(SHELL_INTERVAL, true))
+			if (!OXTS_poll(SHELL_INTERVAL, -1))
+				if (OXTStartupHasUI() && OXTprocesses.GetHost()->Wait(SHELL_INTERVAL, true))
 					return IO_ERROR;
 		}
 	}
@@ -179,61 +179,61 @@ static IO_stat MCS_mac_shellread(int fd, MCUnixOutput& x_output)
 
 ///////////////////////////////////////////////////////////////////////////////
 
-void MCMacProcesses::CheckProcesses(void)
+void OXTMacProcesses::CheckProcesses(void)
 {
-    MCUnixCheckProcesses();
+    OXTUnixCheckProcesses();
 }
 
-bool MCMacProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_retcode)
+bool OXTMacProcesses::Shell(OXTStringRef p_command, OXTDataRef& r_data, int& r_retcode)
 {
     IO_cleanprocesses();
 
-    MCAutoStringRefAsUTF8String t_shellcmd;
-    /* UNCHECKED */ t_shellcmd . Lock(MCFilesProcessSettings() . shell_command);
+    OXTAutoStringRefAsUTF8String t_shellcmd;
+    /* UNCHECKED */ t_shellcmd . Lock(OXTFilesProcessSettings() . shell_command);
 
     // [[ Bug 13622 ]] Make sure environ is appropriate (on Yosemite it can
     //    be borked).
     char **t_environment = fix_environ();
 
     const char *t_arguments[] = { *t_shellcmd, "-s", NULL };
-    MCUnixProgram t_shell;
+    OXTUnixProgram t_shell;
     t_shell.path = *t_shellcmd;
     t_shell.arguments = (char *const *)t_arguments;
     t_shell.environment = t_environment;
 
-    MCUnixPipe t_to_shell, t_from_shell;
+    OXTUnixPipe t_to_shell, t_from_shell;
     pid_t t_shell_pid = -1;
-    bool t_started = MCUnixStartProgramWithPipes(t_shell, &t_to_shell, &t_from_shell, t_shell_pid);
+    bool t_started = OXTUnixStartProgramWithPipes(t_shell, &t_to_shell, &t_from_shell, t_shell_pid);
     free(t_environment);
 
     uindex_t index;
-    if (!t_started || t_shell_pid == -1 || !MCprocesses.Add(MCM_shell, OM_NEITHER, index))
+    if (!t_started || t_shell_pid == -1 || !OXTprocesses.Add(OXTM_shell, OM_NEITHER, index))
     {
-        MCeerror->add(EE_SHELL_BADCOMMAND, 0, 0, p_command);
+        OXTeerror->add(EE_SHELL_BADCOMMAND, 0, 0, p_command);
         return false;
     }
-    MCprocesses[index].pid = t_shell_pid;
+    OXTprocesses[index].pid = t_shell_pid;
     CheckProcesses();
 
-    MCAutoStringRefAsUTF8String t_utf_path;
+    OXTAutoStringRefAsUTF8String t_utf_path;
     /* UNCHECKED */ t_utf_path . Lock(p_command);
 
     // The shell reads the command as it comes to each line of it, and what
     // it runs may write meanwhile
-    MCUnixOutput t_output;
-    bool t_success = MCUnixWriteAll(t_to_shell.GetWriteEnd(), *t_utf_path, t_utf_path . Size(), t_from_shell.GetReadEnd(), t_output) &&
-                     MCUnixWriteAll(t_to_shell.GetWriteEnd(), "\n", 1, t_from_shell.GetReadEnd(), t_output);
+    OXTUnixOutput t_output;
+    bool t_success = OXTUnixWriteAll(t_to_shell.GetWriteEnd(), *t_utf_path, t_utf_path . Size(), t_from_shell.GetReadEnd(), t_output) &&
+                     OXTUnixWriteAll(t_to_shell.GetWriteEnd(), "\n", 1, t_from_shell.GetReadEnd(), t_output);
     t_to_shell.CloseWriteEnd();
 
     if (t_success)
-        t_success = MCS_mac_shellread(t_from_shell.GetReadEnd(), t_output) == IO_NORMAL;
+        t_success = OXTS_mac_shellread(t_from_shell.GetReadEnd(), t_output) == IO_NORMAL;
     t_from_shell.CloseReadEnd();
 
     if (!t_success)
     {
-        MCeerror->add(EE_SHELL_ABORT, 0, 0);
-        if (MCprocesses[index].pid != 0)
-            Kill(MCprocesses[index].pid, SIGKILL);
+        OXTeerror->add(EE_SHELL_ABORT, 0, 0);
+        if (OXTprocesses[index].pid != 0)
+            Kill(OXTprocesses[index].pid, SIGKILL);
         return false;
     }
 
@@ -241,69 +241,69 @@ bool MCMacProcesses::Shell(MCStringRef p_command, MCDataRef& r_data, int& r_retc
     //  to take ownership of it - and ensure to free it in any case.
     size_t t_length = 0;
     byte_t *t_bytes = (byte_t *)t_output.Take(t_length);
-    if (t_bytes == NULL || !MCDataCreateWithBytesAndRelease(t_bytes, t_length, r_data))
+    if (t_bytes == NULL || !OXTDataCreateWithBytesAndRelease(t_bytes, t_length, r_data))
         free(t_bytes);
 
     CheckProcesses();
-    if (MCprocesses[index].pid != 0)
+    if (OXTprocesses[index].pid != 0)
     {
         uint2 count = SHELL_COUNT;
         while (count--)
         {
-            if (MCprocesses.GetHost()->Wait(SHELL_INTERVAL, false))
+            if (OXTprocesses.GetHost()->Wait(SHELL_INTERVAL, false))
             {
-                if (MCprocesses[index].pid != 0)
-                    Kill(MCprocesses[index].pid, SIGKILL);
+                if (OXTprocesses[index].pid != 0)
+                    Kill(OXTprocesses[index].pid, SIGKILL);
                 // SN-2015-01-29: [[ Bug 14462 ]] Should return a boolean
                 return false;
             }
-            if (MCprocesses[index].pid == 0)
+            if (OXTprocesses[index].pid == 0)
                 break;
         }
-        if (MCprocesses[index].pid != 0)
+        if (OXTprocesses[index].pid != 0)
         {
             // (Not the code in the table: that is the one it ends with now,
             // as soon as its end is noticed)
-            Kill(MCprocesses[index].pid, SIGKILL);
+            Kill(OXTprocesses[index].pid, SIGKILL);
             r_retcode = -1;
             return true;
         }
     }
     
-    r_retcode = MCprocesses[index].retcode;        
+    r_retcode = OXTprocesses[index].retcode;        
     
     return true;
 }
 
-bool MCMacProcesses::StartProcess(MCNameRef p_name, MCStringRef p_doc, intenum_t p_mode, Boolean p_elevated)
+bool OXTMacProcesses::StartProcess(OXTNameRef p_name, OXTStringRef p_doc, intenum_t p_mode, Boolean p_elevated)
 {
     // SN-2014-04-22 [[ Bug 11979 ]] IDE fails to launch when installed on a Unicode path
     // p_doc might be empty when startprocess_launch is targetted
-    if (MCStringEndsWithCString(MCNameGetString(p_name), (const char_t *)".app", kMCStringOptionCompareCaseless) || (p_doc != nil))
-        MCS_startprocess_launch(p_name, p_doc, (Open_mode)p_mode);
+    if (OXTStringEndsWithCString(OXTNameGetString(p_name), (const char_t *)".app", kOXTStringOptionCompareCaseless) || (p_doc != nil))
+        OXTS_startprocess_launch(p_name, p_doc, (Open_mode)p_mode);
     else
-        MCS_startprocess_unix(p_name, (Open_mode)p_mode, p_elevated);
+        OXTS_startprocess_unix(p_name, (Open_mode)p_mode, p_elevated);
     
     return true;
 }
 
-void MCMacProcesses::CloseProcess(uint2 p_index)
+void OXTMacProcesses::CloseProcess(uint2 p_index)
 {
-    MCUnixCloseProcess(p_index);
+    OXTUnixCloseProcess(p_index);
 }
 
-void MCMacProcesses::Kill(int4 p_pid, int4 p_sig)
+void OXTMacProcesses::Kill(int4 p_pid, int4 p_sig)
 {
     // (0 is a process that has ended; below it are groups of processes)
     if (p_pid <= 0)
         return;
     
-    for (uindex_t i = 0 ; i < MCprocesses.GetCount() ; i++)
-        if (p_pid == MCprocesses[i].pid && (MCprocesses[i].sn.highLongOfPSN != 0 || MCprocesses[i].sn.lowLongOfPSN != 0))
+    for (uindex_t i = 0 ; i < OXTprocesses.GetCount() ; i++)
+        if (p_pid == OXTprocesses[i].pid && (OXTprocesses[i].sn.highLongOfPSN != 0 || OXTprocesses[i].sn.lowLongOfPSN != 0))
         {
             AppleEvent ae = { typeNull, NULL }, answer = { typeNull, NULL };
             AEDesc pdesc = { typeNull, NULL };
-            AECreateDesc(typeProcessSerialNumber, &MCprocesses[i].sn,
+            AECreateDesc(typeProcessSerialNumber, &OXTprocesses[i].sn,
                          sizeof(ProcessSerialNumber), &pdesc);
             AECreateAppleEvent('aevt', 'quit', &pdesc, kAutoGenerateReturnID,
                                kAnyTransactionID, &ae);
@@ -318,16 +318,16 @@ void MCMacProcesses::Kill(int4 p_pid, int4 p_sig)
     kill(p_pid, p_sig);
 }
 
-void MCMacProcesses::KillAll(void)
+void OXTMacProcesses::KillAll(void)
 {
-    MCUnixKillAllProcesses();
+    OXTUnixKillAllProcesses();
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
 static bool startprocess_write_uint32_to_fd(int fd, uint32_t value)
 {
-	value = MCSwapInt32HostToNetwork(value);
+	value = OXTSwapInt32HostToNetwork(value);
 	if (write(fd, &value, sizeof(uint32_t)) != sizeof(uint32_t))
 		return false;
 	return true;
@@ -347,7 +347,7 @@ static bool startprocess_read_uint32_t_from_fd(int fd, uint32_t& r_value)
 	uint32_t value;
 	if (read(fd, &value, sizeof(uint32_t)) != sizeof(uint32_t))
 		return false;
-	r_value = MCSwapInt32NetworkToHost(value);
+	r_value = OXTSwapInt32NetworkToHost(value);
 	return true;
 }
 
@@ -370,7 +370,7 @@ static bool startprocess_read_cstring_from_fd(int fd, char*& r_cstring)
 	return true;
 }
 
-bool MCS_mac_elevation_bootstrap_main(int argc, char *argv[])
+bool OXTS_mac_elevation_bootstrap_main(int argc, char *argv[])
 {
 	// Read the argument count
 	uint32_t t_arg_count;
@@ -398,7 +398,7 @@ bool MCS_mac_elevation_bootstrap_main(int argc, char *argv[])
 	return false;
 }
 
-static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mode mode)
+static void OXTS_startprocess_launch(OXTNameRef name, OXTStringRef docname, Open_mode mode)
 {
 	LaunchParamBlockRec launchParms;
 	launchParms.launchBlockID = extendedBlock;
@@ -413,7 +413,7 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 	AppleEvent ae = { typeNull, NULL };
 	
 	FSRef t_app_fsref;
-	errno = MCS_mac_pathtoref(MCNameGetString(name), t_app_fsref);
+	errno = OXTS_mac_pathtoref(OXTNameGetString(name), t_app_fsref);
 	
 	uindex_t i;
     
@@ -421,7 +421,7 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 	{
 		if (errno != noErr)
 		{
-			MCprocesses.GetHost()->SetResult("no such program");
+			OXTprocesses.GetHost()->SetResult("no such program");
 			return;
 		}
         
@@ -431,11 +431,11 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 		FSRef launchedapp;
 		inLaunchSpec.numDocs = 0;
 		inLaunchSpec.itemRefs = NULL;
-		if (!MCStringIsEmpty(docname))
+		if (!OXTStringIsEmpty(docname))
 		{
-			if (MCS_mac_pathtoref(docname, t_doc_fsref) != noErr)
+			if (OXTS_mac_pathtoref(docname, t_doc_fsref) != noErr)
 			{
-				MCprocesses.GetHost()->SetResult("no such document");
+				OXTprocesses.GetHost()->SetResult("no such document");
 				return;
 			}
 			inLaunchSpec.numDocs = 1;
@@ -450,19 +450,19 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 	}
     
 	errno = connectionInvalid;
-	if (!MCStringIsEmpty(docname))
+	if (!OXTStringIsEmpty(docname))
 	{
-		for (i = 0 ; i < MCprocesses.GetCount() ; i++)
-			if (MCNameIsEqualTo(name, MCprocesses[i].name, kMCStringOptionCompareExact))
+		for (i = 0 ; i < OXTprocesses.GetCount() ; i++)
+			if (OXTNameIsEqualTo(name, OXTprocesses[i].name, kOXTStringOptionCompareExact))
 				break;
-		if (i == MCprocesses.GetCount())
+		if (i == OXTprocesses.GetCount())
 		{
             // To get the creator code, we need to get the catalog info for the
             // app that was launched. The code itself lives in the Finder info.
             FSCatalogInfo t_catalog_info;
             if ((errno = FSGetCatalogInfo(&t_app_fsref, kFSCatInfoFinderInfo, &t_catalog_info, NULL, NULL, NULL)) != noErr)
             {
-                MCprocesses.GetHost()->SetResult("no such program");
+                OXTprocesses.GetHost()->SetResult("no such program");
                 return;
             }
             
@@ -472,12 +472,12 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 			AECreateDesc(typeApplSignature, (Ptr)&creator, sizeof(OSType), &target);
 		}
 		else
-			AECreateDesc(typeProcessSerialNumber, &MCprocesses[i].sn,
+			AECreateDesc(typeProcessSerialNumber, &OXTprocesses[i].sn,
 			             sizeof(ProcessSerialNumber), &target);
 		AECreateAppleEvent('aevt', 'odoc', &target, kAutoGenerateReturnID,
 		                   kAnyTransactionID, &ae);
 		FSRef t_tmp_fsref;
-		if (MCS_mac_pathtoref(docname, t_tmp_fsref) == noErr)
+		if (OXTS_mac_pathtoref(docname, t_tmp_fsref) == noErr)
 		{
 			AECreateList(NULL, 0, false, &files_list);
 			FSNewAlias(NULL, &t_tmp_fsref, &the_alias);
@@ -517,22 +517,22 @@ static void MCS_startprocess_launch(MCNameRef name, MCStringRef docname, Open_mo
 		{
 			char buffer[7 + I2L];
 			sprintf(buffer, "error %d", errno);
-			MCprocesses.GetHost()->SetResult(buffer);
+			OXTprocesses.GetHost()->SetResult(buffer);
 		}
 		else
 		{
-			MCprocesses.GetHost()->ClearResult();
-			for (i = 0 ; i < MCprocesses.GetCount() ; i++)
+			OXTprocesses.GetHost()->ClearResult();
+			for (i = 0 ; i < OXTprocesses.GetCount() ; i++)
 			{
 				Boolean result;
-				SameProcess((ProcessSerialNumber *)&MCprocesses[i].sn, &launchParms.launchProcessSN, &result);
+				SameProcess((ProcessSerialNumber *)&OXTprocesses[i].sn, &launchParms.launchProcessSN, &result);
 				if (result)
 					break;
 			}
-			if (i == MCprocesses.GetCount() && MCprocesses.Add(name, OM_NEITHER, i))
+			if (i == OXTprocesses.GetCount() && OXTprocesses.Add(name, OM_NEITHER, i))
 			{
-				MCprocesses[i].pid = ++curpid;
-				memcpy(&MCprocesses[i].sn, &launchParms.launchProcessSN, sizeof(MCMacProcessSerialNumber));
+				OXTprocesses[i].pid = ++curpid;
+				memcpy(&OXTprocesses[i].sn, &launchParms.launchProcessSN, sizeof(OXTMacProcessSerialNumber));
 			}
 		}
 	}
@@ -588,10 +588,10 @@ static bool startprocess_elevated(char **p_arguments, uint32_t p_argument_count,
 			nil
 		};
 		
-		MCAutoMallocPointer<char> t_cmd;
+		OXTAutoMallocPointer<char> t_cmd;
 		uindex_t t_ignored;
 		
-		/* UNCHECKED */ MCStringConvertToUTF8(MCStartupGetEnginePath(), &t_cmd, t_ignored);
+		/* UNCHECKED */ OXTStringConvertToUTF8(OXTStartupGetEnginePath(), &t_cmd, t_ignored);
 		
 		t_status = AuthorizationExecuteWithPrivileges(t_auth, *t_cmd, kAuthorizationFlagDefaults, t_arguments, &t_stream);
 	}
@@ -623,13 +623,13 @@ static bool startprocess_elevated(char **p_arguments, uint32_t p_argument_count,
 	return t_status == noErr;
 }
 
-static void MCS_startprocess_unix(MCNameRef name, Open_mode mode, Boolean elevated)
+static void OXTS_startprocess_unix(OXTNameRef name, Open_mode mode, Boolean elevated)
 {
 	bool t_reading = mode == OM_READ || mode == OM_UPDATE;
 	bool t_writing = mode == OM_APPEND || mode == OM_WRITE || mode == OM_UPDATE;
 
-	MCAutoStringRefAsUTF8String t_name;
-	/* UNCHECKED */ t_name . Lock(MCNameGetString(name));
+	OXTAutoStringRefAsUTF8String t_name;
+	/* UNCHECKED */ t_name . Lock(OXTNameGetString(name));
 
 	// What we read from the program, and what we write to it
 	int t_from_program = -1;
@@ -639,7 +639,7 @@ static void MCS_startprocess_unix(MCNameRef name, Open_mode mode, Boolean elevat
 
 	char **t_arguments;
 	uint32_t t_argument_count;
-	if (MCUnixSplitCommandLine((char *)*t_name, t_arguments, t_argument_count))
+	if (OXTUnixSplitCommandLine((char *)*t_name, t_arguments, t_argument_count))
 	{
 		if (elevated)
 			t_started = startprocess_elevated(t_arguments, t_argument_count, t_pid, t_from_program, t_to_program);
@@ -649,14 +649,14 @@ static void MCS_startprocess_unix(MCNameRef name, Open_mode mode, Boolean elevat
 			//    be borked).
 			char **t_environment = fix_environ();
 
-			MCUnixProgram t_program;
+			OXTUnixProgram t_program;
 			t_program.path = t_arguments[0];
 			t_program.search_path = true;
 			t_program.arguments = t_arguments;
 			t_program.environment = t_environment;
 
-			MCUnixPipe t_input, t_output;
-			t_started = MCUnixStartProgramWithPipes(t_program, t_writing ? &t_input : nullptr, t_reading ? &t_output : nullptr, t_pid);
+			OXTUnixPipe t_input, t_output;
+			t_started = OXTUnixStartProgramWithPipes(t_program, t_writing ? &t_input : nullptr, t_reading ? &t_output : nullptr, t_pid);
 			t_to_program = t_input.TakeWriteEnd();
 			t_from_program = t_output.TakeReadEnd();
 			free(t_environment);
@@ -665,41 +665,41 @@ static void MCS_startprocess_unix(MCNameRef name, Open_mode mode, Boolean elevat
 	}
 
 	uindex_t index;
-	if (!t_started || !MCprocesses.Add(name, mode, index))
+	if (!t_started || !OXTprocesses.Add(name, mode, index))
 	{
-		MCprocesses.GetHost()->SetResult("not opened");
+		OXTprocesses.GetHost()->SetResult("not opened");
 		return;
 	}
 	
 	// (-1 when there could be no process: it is in the list all the same, as
 	// one that has ended)
-	MCprocesses[index].pid = t_pid == -1 ? 0 : t_pid;
-	MCS_checkprocesses();
+	OXTprocesses[index].pid = t_pid == -1 ? 0 : t_pid;
+	OXTS_checkprocesses();
 
 	if (t_reading)
 	{
-		MCS_mac_nodelay(t_from_program);
-		MCprocesses[index].ihandle = MCsystem -> OpenFd(t_from_program, kMCOpenFileModeRead);
+		OXTS_mac_nodelay(t_from_program);
+		OXTprocesses[index].ihandle = OXTsystem -> OpenFd(t_from_program, kOXTOpenFileModeRead);
 	}
 	else if (t_from_program != -1)
 		close(t_from_program);
 	if (t_writing)
-		MCprocesses[index].ohandle = MCsystem -> OpenFd(t_to_program, kMCOpenFileModeWrite);
+		OXTprocesses[index].ohandle = OXTsystem -> OpenFd(t_to_program, kOXTOpenFileModeWrite);
 	else if (t_to_program != -1)
 		close(t_to_program);
 
 	// (A program that has ended by now was opened all the same)
 	if (t_pid == -1 || t_pid == 0)
-		MCprocesses.GetHost()->SetResult("not opened");
+		OXTprocesses.GetHost()->SetResult("not opened");
 	else
-		MCprocesses.GetHost()->ClearResult();
+		OXTprocesses.GetHost()->ClearResult();
 }
 
 ///////////////////////////////////////////////////////////////////////////////
 
-void MCMacProcesses::SetEnv(MCStringRef p_name, MCStringRef p_value)
+void OXTMacProcesses::SetEnv(OXTStringRef p_name, OXTStringRef p_value)
 {
-    MCAutoStringRefAsUTF8String t_name, t_value;
+    OXTAutoStringRefAsUTF8String t_name, t_value;
     /* UNCHECKED */ t_name . Lock(p_name);
 
     if (p_value == NULL)
@@ -711,9 +711,9 @@ void MCMacProcesses::SetEnv(MCStringRef p_name, MCStringRef p_value)
     }
 }
 
-bool MCMacProcesses::GetEnv(MCStringRef p_name, MCStringRef& r_value)
+bool OXTMacProcesses::GetEnv(OXTStringRef p_name, OXTStringRef& r_value)
 {
-    MCAutoStringRefAsUTF8String t_name;
+    OXTAutoStringRefAsUTF8String t_name;
     if (!t_name . Lock(p_name))
         return false;
 
@@ -722,5 +722,5 @@ bool MCMacProcesses::GetEnv(MCStringRef p_name, MCStringRef& r_value)
 
     // We want to avoid returning something in case there was the environment variable
     // doesn't exist
-    return t_env != nil && MCStringCreateWithBytes((byte_t*)t_env, strlen(t_env), kMCStringEncodingUTF8, false, r_value); //always returns NULL under CodeWarrier env.
+    return t_env != nil && OXTStringCreateWithBytes((byte_t*)t_env, strlen(t_env), kOXTStringEncodingUTF8, false, r_value); //always returns NULL under CodeWarrier env.
 }

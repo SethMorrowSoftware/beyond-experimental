@@ -979,7 +979,7 @@ def harfbuzz_corpus():
 
 
 def as_the_engine_uses(line, right_to_left):
-    """A line of harfbuzz_shape's output as MCHarfbuzzShape uses it. A
+    """A line of harfbuzz_shape's output as OXTHarfbuzzShape uses it. A
     cluster with a missing glyph (glyph 0) is shaped again in another
     font, with every such cluster that follows it, as one piece of the
     text; all that is used of them is where the piece starts, which is
@@ -1298,8 +1298,8 @@ class Sources(unittest.TestCase):
         hb_buffer_add_utf16 would join whole graphemes."""
         text = read(os.path.join(REPO, 'libgraphics', 'src', 'harfbuzztext.cpp'))
         self.assertIn('#include "harfbuzz-compat.h"', text)
-        self.assertIn('MCHarfbuzzCompatFontCreate(t_ft_face)', text)
-        self.assertIn('MCHarfbuzzCompatBufferAddUTF16(buffer, t_hb_sk_face->ft_face, p_text, p_char_count)', text)
+        self.assertIn('OXTHarfbuzzCompatFontCreate(t_ft_face)', text)
+        self.assertIn('OXTHarfbuzzCompatBufferAddUTF16(buffer, t_hb_sk_face->ft_face, p_text, p_char_count)', text)
         self.assertIn('hb_font_set_scale(p_face->hb_font, HB_SCALE_FACTOR, HB_SCALE_FACTOR)', text)
         self.assertIn('#define HB_SCALE_FACTOR 64', text)
         for call in ('hb_ft_font_create', 'hb_buffer_add_utf16', 'hb_buffer_add_utf8', 'hb-ft.h',
@@ -1324,7 +1324,7 @@ class Sources(unittest.TestCase):
         self.assertLess(text.index('#include "harfbuzz-compat.h"'), first)
         program = read(os.path.join(FIXTURES, 'harfbuzz_shape.cpp'))
         self.assertIn('#define HB_SCALE_FACTOR 64', program)
-        self.assertIn('MCHarfbuzzCompatBufferAddUTF16(buffer, face, s_text, length)', program)
+        self.assertIn('OXTHarfbuzzCompatBufferAddUTF16(buffer, face, s_text, length)', program)
 
     def test_fonts_without_layout_tables_get_what_0_9_28_gave(self):
         shaper = read(os.path.join(THIRDPARTY, 'libharfbuzz', 'src', 'hb-ot-shaper-thai.cc'))
@@ -1359,7 +1359,7 @@ class Sources(unittest.TestCase):
         for path in (os.path.join(REPO, 'libgraphics', 'src', 'harfbuzztext.cpp'),
                      os.path.join(FIXTURES, 'harfbuzz_shape.cpp')):
             text = read(path)
-            self.assertLess(text.index('hb_buffer_set_script('), text.index('MCHarfbuzzCompatBufferAddUTF16(buffer'), path)
+            self.assertLess(text.index('hb_buffer_set_script('), text.index('OXTHarfbuzzCompatBufferAddUTF16(buffer'), path)
 
     def test_the_harfbuzz_corpus_is_what_was_pinned(self):
         corpus = harfbuzz_corpus()

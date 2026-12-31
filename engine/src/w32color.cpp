@@ -27,7 +27,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCWindowsColorTransform
+struct OXTWindowsColorTransform
 {
 	HTRANSFORM transform;
 	bool is_cmyk;
@@ -38,7 +38,7 @@ static inline uint32_t float_to_fixed2_30(float p_value)
 	return (uint32_t)((1 << 30) * p_value);
 }
 
-static inline CIEXYZ CIEXYZMake(MCGFloat x, MCGFloat y, MCGFloat z)
+static inline CIEXYZ CIEXYZMake(OXTGFloat x, OXTGFloat y, OXTGFloat z)
 {
 	CIEXYZ t_cie;
 	t_cie.ciexyzX = float_to_fixed2_30(x);
@@ -48,7 +48,7 @@ static inline CIEXYZ CIEXYZMake(MCGFloat x, MCGFloat y, MCGFloat z)
 	return t_cie;
 }
 
-MCColorTransformRef MCScreenDC::createcolortransform(const MCColorSpaceInfo& p_info)
+OXTColorTransformRef OXTScreenDC::createcolortransform(const OXTColorSpaceInfo& p_info)
 {
 	bool t_success;
 	t_success = true;
@@ -57,17 +57,17 @@ MCColorTransformRef MCScreenDC::createcolortransform(const MCColorSpaceInfo& p_i
 	t_transform = nil;
 	bool t_is_cmyk;
 	t_is_cmyk = false;
-	if (p_info . type == kMCColorSpaceCalibratedRGB)
+	if (p_info . type == kOXTColorSpaceCalibratedRGB)
 	{
 		// IM-2014-09-26: [[ Bug 13208 ]] Convert RGB xy endpoints to XYZ transform matrix
-		MCColorVector3 t_white;
-		MCColorMatrix3x3 t_matrix;
+		OXTColorVector3 t_white;
+		OXTColorMatrix3x3 t_matrix;
 
-		t_success = MCColorTransformLinearRGBToXYZ(
-			MCColorVector2Make(p_info.calibrated.white_x, p_info.calibrated.white_y),
-			MCColorVector2Make(p_info.calibrated.red_x, p_info.calibrated.red_y),
-			MCColorVector2Make(p_info.calibrated.green_x, p_info.calibrated.green_y),
-			MCColorVector2Make(p_info.calibrated.blue_x, p_info.calibrated.blue_y),
+		t_success = OXTColorTransformLinearRGBToXYZ(
+			OXTColorVector2Make(p_info.calibrated.white_x, p_info.calibrated.white_y),
+			OXTColorVector2Make(p_info.calibrated.red_x, p_info.calibrated.red_y),
+			OXTColorVector2Make(p_info.calibrated.green_x, p_info.calibrated.green_y),
+			OXTColorVector2Make(p_info.calibrated.blue_x, p_info.calibrated.blue_y),
 			t_white, t_matrix);
 
 		if (t_success)
@@ -97,7 +97,7 @@ MCColorTransformRef MCScreenDC::createcolortransform(const MCColorSpaceInfo& p_i
 			t_success = t_transform != nil;
 		}
 	}
-	else if (p_info . type == kMCColorSpaceStandardRGB)
+	else if (p_info . type == kOXTColorSpaceStandardRGB)
 	{
 		// TODO - This isn't quite right, disable for now
 #if WIN32_COLOR_PROFILE_FIX_ME
@@ -113,7 +113,7 @@ MCColorTransformRef MCScreenDC::createcolortransform(const MCColorSpaceInfo& p_i
 
 		t_transform = nil;
 	}
-	else if (p_info . type == kMCColorSpaceEmbedded)
+	else if (p_info . type == kOXTColorSpaceEmbedded)
 	{
 		PROFILE t_profile_info;
 		t_profile_info . dwType = PROFILE_MEMBUFFER;
@@ -151,10 +151,10 @@ MCColorTransformRef MCScreenDC::createcolortransform(const MCColorSpaceInfo& p_i
 	}
 
 
-	MCWindowsColorTransform *t_colorxform;
+	OXTWindowsColorTransform *t_colorxform;
 	t_colorxform = nil;
 	if (t_success)
-		t_success = MCMemoryNew(t_colorxform);
+		t_success = OXTMemoryNew(t_colorxform);
 
 	if (t_success)
 	{
@@ -170,10 +170,10 @@ MCColorTransformRef MCScreenDC::createcolortransform(const MCColorSpaceInfo& p_i
 	return t_colorxform;
 }
 
-void MCScreenDC::destroycolortransform(MCColorTransformRef transform)
+void OXTScreenDC::destroycolortransform(OXTColorTransformRef transform)
 {
-	MCWindowsColorTransform *t_transform;
-	t_transform = (MCWindowsColorTransform *)transform;
+	OXTWindowsColorTransform *t_transform;
+	t_transform = (OXTWindowsColorTransform *)transform;
 
 	if (t_transform == nil)
 		return;
@@ -181,13 +181,13 @@ void MCScreenDC::destroycolortransform(MCColorTransformRef transform)
 	if (t_transform -> transform != nil)
 		DeleteColorTransform(t_transform -> transform);
 
-	MCMemoryDelete(t_transform);
+	OXTMemoryDelete(t_transform);
 }
 
-bool MCScreenDC::transformimagecolors(MCColorTransformRef transform, MCImageBitmap *p_image)
+bool OXTScreenDC::transformimagecolors(OXTColorTransformRef transform, OXTImageBitmap *p_image)
 {
-	MCWindowsColorTransform *t_transform;
-	t_transform = (MCWindowsColorTransform *)transform;
+	OXTWindowsColorTransform *t_transform;
+	t_transform = (OXTWindowsColorTransform *)transform;
 
 	bool t_success;
 	t_success = true;

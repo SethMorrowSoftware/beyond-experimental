@@ -28,45 +28,45 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCSyntaxFactory *s_factory = nil;
+static OXTSyntaxFactory *s_factory = nil;
 
-void MCSyntaxSetFactory(MCSyntaxFactory *p_factory)
+void OXTSyntaxSetFactory(OXTSyntaxFactory *p_factory)
 {
 	s_factory = p_factory;
 }
 
-MCStatement *MCN_new_statement(int2 which)
+OXTStatement *OXTN_new_statement(int2 which)
 {
 	if (s_factory == nil)
-		return new MCStatement;
+		return new OXTStatement;
 	return s_factory -> NewStatement(which);
 }
 
-MCExpression *MCN_new_function(int2 which)
+OXTExpression *OXTN_new_function(int2 which)
 {
 	if (s_factory == nil)
 		return nil;
 	return s_factory -> NewFunction(which);
 }
 
-MCExpression *MCN_new_operator(int2 which)
+OXTExpression *OXTN_new_operator(int2 which)
 {
 	if (s_factory == nil)
-		return new MCExpression;
+		return new OXTExpression;
 	return s_factory -> NewOperator(which);
 }
 
-MCExpression *MCN_new_chunk(void)
+OXTExpression *OXTN_new_chunk(void)
 {
 	if (s_factory == nil)
-		return new MCExpression;
+		return new OXTExpression;
 	return s_factory -> NewChunk();
 }
 
-MCExpression *MCN_new_property(void)
+OXTExpression *OXTN_new_property(void)
 {
 	if (s_factory == nil)
-		return new MCExpression;
+		return new OXTExpression;
 	return s_factory -> NewProperty();
 }
 

@@ -36,11 +36,11 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNotificationExecCreateLocalNotification(MCExecContext& ctxt, MCStringRef p_alert_body, MCStringRef p_alert_action, MCStringRef p_user_info, MCDateTime p_date, bool p_play_sound, int32_t p_badge_value)
+void OXTNotificationExecCreateLocalNotification(OXTExecContext& ctxt, OXTStringRef p_alert_body, OXTStringRef p_alert_action, OXTStringRef p_user_info, OXTDateTime p_date, bool p_play_sound, int32_t p_badge_value)
 {
     bool t_success;
     int32_t t_id = -1;
-    t_success = MCSystemCreateLocalNotification (p_alert_body, p_alert_action, p_user_info, p_date, p_play_sound, p_badge_value, t_id);
+    t_success = OXTSystemCreateLocalNotification (p_alert_body, p_alert_action, p_user_info, p_date, p_play_sound, p_badge_value, t_id);
     
     if (t_success)
         ctxt.SetTheResultToNumber(t_id);
@@ -48,11 +48,11 @@ void MCNotificationExecCreateLocalNotification(MCExecContext& ctxt, MCStringRef 
         ctxt.SetTheResultToEmpty();
 }
 
-void MCNotificationGetRegisteredNotifications(MCExecContext& ctxt)
+void OXTNotificationGetRegisteredNotifications(OXTExecContext& ctxt)
 {
-    MCAutoStringRef t_registered_alerts;
+    OXTAutoStringRef t_registered_alerts;
     bool t_success;
-    t_success = MCSystemGetRegisteredNotifications (&t_registered_alerts);
+    t_success = OXTSystemGetRegisteredNotifications (&t_registered_alerts);
     
     if (t_success)
         ctxt.SetTheResultToValue(*t_registered_alerts);
@@ -60,30 +60,30 @@ void MCNotificationGetRegisteredNotifications(MCExecContext& ctxt)
         ctxt.SetTheResultToEmpty();
 }
 
-void MCNotificationGetDetails(MCExecContext& ctxt, int32_t p_id, MCArrayRef& r_details)
+void OXTNotificationGetDetails(OXTExecContext& ctxt, int32_t p_id, OXTArrayRef& r_details)
 {
     
-    MCNotification t_notification;
-    if (MCSystemGetNotificationDetails(p_id, t_notification))
+    OXTNotification t_notification;
+    if (OXTSystemGetNotificationDetails(p_id, t_notification))
     {
-        MCAutoArrayRef t_details;
-        /* UNCHECKED */ MCArrayCreateMutable(&t_details);
+        OXTAutoArrayRef t_details;
+        /* UNCHECKED */ OXTArrayCreateMutable(&t_details);
         
-        MCArrayStoreValue(*t_details, false, MCNAME("body"), t_notification.body);
-        MCArrayStoreValue(*t_details, false, MCNAME("title"), t_notification.action);
-        MCArrayStoreValue(*t_details, false, MCNAME("payload"), t_notification.user_info);
+        OXTArrayStoreValue(*t_details, false, OXTNAME("body"), t_notification.body);
+        OXTArrayStoreValue(*t_details, false, OXTNAME("title"), t_notification.action);
+        OXTArrayStoreValue(*t_details, false, OXTNAME("payload"), t_notification.user_info);
         
-        MCAutoNumberRef t_notification_time;
-        MCNumberCreateWithUnsignedInteger(t_notification.time, &t_notification_time);
-        MCArrayStoreValue(*t_details, false, MCNAME("time"), *t_notification_time);
+        OXTAutoNumberRef t_notification_time;
+        OXTNumberCreateWithUnsignedInteger(t_notification.time, &t_notification_time);
+        OXTArrayStoreValue(*t_details, false, OXTNAME("time"), *t_notification_time);
         
-        MCAutoNumberRef t_notification_badge_value;
-        MCNumberCreateWithUnsignedInteger(t_notification.badge_value, &t_notification_badge_value);
-        MCArrayStoreValue(*t_details, false, MCNAME("badge value"), *t_notification_badge_value);
+        OXTAutoNumberRef t_notification_badge_value;
+        OXTNumberCreateWithUnsignedInteger(t_notification.badge_value, &t_notification_badge_value);
+        OXTArrayStoreValue(*t_details, false, OXTNAME("badge value"), *t_notification_badge_value);
         
-        MCArrayStoreValue(*t_details, false, MCNAME("play sound"), t_notification.play_sound ? kMCTrue : kMCFalse);
+        OXTArrayStoreValue(*t_details, false, OXTNAME("play sound"), t_notification.play_sound ? kOXTTrue : kOXTFalse);
         
-        MCArrayCopy(*t_details, r_details);
+        OXTArrayCopy(*t_details, r_details);
         
         return;
     }
@@ -91,34 +91,34 @@ void MCNotificationGetDetails(MCExecContext& ctxt, int32_t p_id, MCArrayRef& r_d
     ctxt.Throw();
 }
 
-void MCNotificationExecCancelLocalNotification(MCExecContext& ctxt, int32_t p_id)
+void OXTNotificationExecCancelLocalNotification(OXTExecContext& ctxt, int32_t p_id)
 {
     bool t_success;
-    t_success = MCSystemCancelLocalNotification (p_id);
+    t_success = OXTSystemCancelLocalNotification (p_id);
     ctxt.SetTheResultToEmpty();
 }
 
-void MCNotificationExecCancelAllLocalNotifications(MCExecContext& ctxt)
+void OXTNotificationExecCancelAllLocalNotifications(OXTExecContext& ctxt)
 {
     bool t_success;
-    t_success = MCSystemCancelAllLocalNotifications ();
+    t_success = OXTSystemCancelAllLocalNotifications ();
     ctxt.SetTheResultToEmpty();
 }
 
-void MCNotificationGetNotificationBadgeValue(MCExecContext& ctxt)
+void OXTNotificationGetNotificationBadgeValue(OXTExecContext& ctxt)
 {
     uint32_t r_badge_value = 0;
     bool t_success;
-    t_success = MCSystemGetNotificationBadgeValue (r_badge_value);
+    t_success = OXTSystemGetNotificationBadgeValue (r_badge_value);
     if (t_success)
         ctxt.SetTheResultToNumber(r_badge_value);
     else
         ctxt.SetTheResultToEmpty();
 }
 
-void MCNotificationSetNotificationBadgeValue(MCExecContext& ctxt, uint32_t p_badge_value)
+void OXTNotificationSetNotificationBadgeValue(OXTExecContext& ctxt, uint32_t p_badge_value)
 {
     bool t_success;
-    t_success = MCSystemSetNotificationBadgeValue (p_badge_value);
+    t_success = OXTSystemSetNotificationBadgeValue (p_badge_value);
     ctxt.SetTheResultToEmpty();
 }

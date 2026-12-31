@@ -36,20 +36,20 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // The controls that are in a group, and how large they make it.
 
-MCControl *MCGroup::getcontrols()
+OXTControl *OXTGroup::getcontrols()
 {
 	savenumber();
 	return controls;
 }
 
-void MCGroup::savenumber(void)
+void OXTGroup::savenumber(void)
 {
 	getcard()->count(CT_LAYER, CT_UNDEFINED, this, number, True);
 }
 
-MCRectangle MCGroup::getgrect()
+OXTRectangle OXTGroup::getgrect()
 {
-	MCRectangle grect = rect;
+	OXTRectangle grect = rect;
 	if (flags & F_SHOW_NAME)
 	{
 		// MW-2012-03-06: [[ Bug 10053 ]] The grect() can be requested when we don't have
@@ -58,8 +58,8 @@ MCRectangle MCGroup::getgrect()
 		//   closed *and* has no font since hscroll/vscroll set opened to 0 temporarily.
 		// MW-2013-08-23: [[ MeasureText ]] Update to use measuretext() method for
 		//   better encapsulation.
-		MCRectangle t_font_metrics;
-		t_font_metrics = measuretext(kMCEmptyString, false);
+		OXTRectangle t_font_metrics;
+		t_font_metrics = measuretext(kOXTEmptyString, false);
 		
 		int32_t fascent;
 		fascent = -t_font_metrics . y;
@@ -72,18 +72,18 @@ MCRectangle MCGroup::getgrect()
 	if (flags & F_VSCROLLBAR)
 		grect.width -= scrollbarwidth;
 	if (flags & F_SHOW_BORDER)
-		grect = MCU_reduce_rect(grect, borderwidth);
+		grect = OXTU_reduce_rect(grect, borderwidth);
 	return grect;
 }
 
-void MCGroup::computecrect()
+void OXTGroup::computecrect()
 {
 	minrect.x = rect.x + leftmargin;
 	minrect.y = rect.y + topmargin;
 	minrect.width = minrect.height = 0;
 	if (controls != NULL)
 	{
-		MCControl *cptr = controls;
+		OXTControl *cptr = controls;
 		do
 		{
 			if (cptr->getflag(F_VISIBLE))
@@ -91,7 +91,7 @@ void MCGroup::computecrect()
 				if (minrect.width == 0)
 					minrect = cptr->getrect();
 				else
-					minrect = MCU_union_rect(cptr->getrect(), minrect);
+					minrect = OXTU_union_rect(cptr->getrect(), minrect);
 			}
 			cptr = cptr->next();
 		}
@@ -99,12 +99,12 @@ void MCGroup::computecrect()
 	}
 }
 
-bool MCGroup::computeminrect(Boolean scrolling)
+bool OXTGroup::computeminrect(Boolean scrolling)
 {
-	MCScrollMessagesWait t_wait;
+	OXTScrollMessagesWait t_wait;
 
-	MCRectangle oldrect = rect;
-	MCRectangle oldmin = minrect;
+	OXTRectangle oldrect = rect;
+	OXTRectangle oldmin = minrect;
 	if (!(flags & F_BOUNDING_RECT))
 	{
 		computecrect();
@@ -113,7 +113,7 @@ bool MCGroup::computeminrect(Boolean scrolling)
 		minrect.width += leftmargin + rightmargin;
 		minrect.height += topmargin + bottommargin;
 		if (flags & F_SHOW_BORDER)
-			minrect = MCU_reduce_rect(minrect, -borderwidth);
+			minrect = OXTU_reduce_rect(minrect, -borderwidth);
 	}
 
 	// MW-2011-10-03: [[ Layers ]] If the distance between the old content
@@ -131,7 +131,7 @@ bool MCGroup::computeminrect(Boolean scrolling)
 		boundcontrols();
 		if (scrolling && flags & F_BOUNDING_RECT)
 		{
-			MCRectangle grect = getgrect();
+			OXTRectangle grect = getgrect();
 			if (mx < grect.x)
 				hscroll((mx - grect.x) >> 1, False);
 			else
@@ -153,8 +153,8 @@ bool MCGroup::computeminrect(Boolean scrolling)
 			// MW-2012-03-16: [[ Bug ]] Make sure we have a font to use to
 			//   calculate the label height.
 			// MW-2013-08-22: [[ MeasureText ]] Update to use new object method.
-			MCRectangle t_font_metrics;
-			t_font_metrics = measuretext(kMCEmptyString, false);
+			OXTRectangle t_font_metrics;
+			t_font_metrics = measuretext(kOXTEmptyString, false);
 			
 			int32_t fheight;
 			fheight = t_font_metrics . height;
@@ -218,7 +218,7 @@ bool MCGroup::computeminrect(Boolean scrolling)
 	return false;
 }
 
-void MCGroup::boundcontrols()
+void OXTGroup::boundcontrols()
 {
 	if ((flags & F_HSCROLLBAR || flags & F_VSCROLLBAR)
 	        && !(flags & F_BOUNDING_RECT))
@@ -227,12 +227,12 @@ void MCGroup::boundcontrols()
 		int2 dy = minrect.y > rect.y ? minrect.y - rect.y : 0;
 		if (dx != 0 || dy != 0)
 		{
-			MCControl *cptr = controls;
+			OXTControl *cptr = controls;
 			if (controls)
 			{
 				do
 				{
-					MCRectangle trect = cptr->getrect();
+					OXTRectangle trect = cptr->getrect();
 					trect.x -= dx;
 					trect.y -= dy;
 					cptr->setrect(trect);

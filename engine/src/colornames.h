@@ -14,8 +14,8 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_COLOR_NAMES__
-#define __MC_COLOR_NAMES__
+#ifndef __OXT_COLOR_NAMES__
+#define __OXT_COLOR_NAMES__
 
 // The color that a text of a script stands for. It is the same on every screen, and when
 // there is none:
@@ -26,13 +26,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 // - one number, "36": a place in the colors that a screen of 256 had, from 1
 
 // The first two of these. False if it is neither, and then color is not to be used
-Boolean MCColorLookup(MCStringRef s, MCColor *color);
+Boolean OXTColorLookup(OXTStringRef s, OXTColor *color);
 
 // Any of them. If cname is given, what it has is released, and it gets the text if that
 // was one of the first two, or nil
-Boolean MCColorParse(MCStringRef s, MCColor& color, MCStringRef *cname);
+Boolean OXTColorParse(OXTStringRef s, OXTColor& color, OXTStringRef *cname);
 
 // All the names ("the colorNames"), a line for each
-bool MCColorListNames(MCStringRef& r_string);
+bool OXTColorListNames(OXTStringRef& r_string);
 
 #endif

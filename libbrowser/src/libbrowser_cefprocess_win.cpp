@@ -20,13 +20,13 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern bool MCCefCreateApp(CefRefPtr<CefApp> &r_app);
+extern bool OXTCefCreateApp(CefRefPtr<CefApp> &r_app);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-08-08: [[ Bug 12372 ]] Weak-linked SetProcessDPIAware function
 typedef BOOL (WINAPI *SetProcessDPIAwarePtr)(VOID);
-bool MCCefWin32SetProcessDPIAware(BOOL &r_result)
+bool OXTCefWin32SetProcessDPIAware(BOOL &r_result)
 {
 	static SetProcessDPIAwarePtr s_SetProcessDPIAware = NULL;
 	static bool s_init = true;
@@ -45,10 +45,10 @@ bool MCCefWin32SetProcessDPIAware(BOOL &r_result)
 	return true;
 }
 
-bool MCCefPlatformEnableHiDPI()
+bool OXTCefPlatformEnableHiDPI()
 {
 	BOOL t_result;
-	if (!MCCefWin32SetProcessDPIAware(t_result))
+	if (!OXTCefWin32SetProcessDPIAware(t_result))
 		return false;
 
 	return t_result;
@@ -61,7 +61,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	CefMainArgs t_args(hInstance);
 	
 	CefRefPtr<CefApp> t_app;
-	if (!MCCefCreateApp(t_app))
+	if (!OXTCefCreateApp(t_app))
 		return -1;
 	
 	return CefExecuteProcess(t_args, t_app, NULL);

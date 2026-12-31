@@ -33,8 +33,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // Two numbers are equal if they are the same, or differ by less than
-// MC_EPSILON relative to the smaller of them.
-static inline bool MCLogicNumbersAreEqual(real64_t p_left, real64_t p_right)
+// OXT_EPSILON relative to the smaller of them.
+static inline bool OXTLogicNumbersAreEqual(real64_t p_left, real64_t p_right)
 {
     if (p_left == p_right)
         return true;
@@ -44,102 +44,102 @@ static inline bool MCLogicNumbersAreEqual(real64_t p_left, real64_t p_right)
     t_dright = fabs(p_right);
     
     real64_t t_min;
-    t_min = MCMin(t_dleft, t_dright);
+    t_min = OXTMin(t_dleft, t_dright);
     
-    if (t_min < MC_EPSILON)
-        return fabs(p_left - p_right) < MC_EPSILON;
+    if (t_min < OXT_EPSILON)
+        return fabs(p_left - p_right) < OXT_EPSILON;
     
-    return fabs(p_left - p_right) / t_min < MC_EPSILON;
+    return fabs(p_left - p_right) / t_min < OXT_EPSILON;
 }
 
 // Order two numbers, treating them as the same if they are equal in the
 // sense above.
-static inline compare_t MCLogicCompareNumbers(real64_t p_left, real64_t p_right)
+static inline compare_t OXTLogicCompareNumbers(real64_t p_left, real64_t p_right)
 {
-    if (MCLogicNumbersAreEqual(p_left, p_right))
+    if (OXTLogicNumbersAreEqual(p_left, p_right))
         return 0;
     
     return p_left < p_right ? -1 : 1;
 }
 
-bool MCLogicIsNumberEqualTo(real64_t p_left, real64_t p_right)
+bool OXTLogicIsNumberEqualTo(real64_t p_left, real64_t p_right)
 {
-    return MCLogicNumbersAreEqual(p_left, p_right);
+    return OXTLogicNumbersAreEqual(p_left, p_right);
 }
 
-bool MCLogicIsNumberNotEqualTo(real64_t p_left, real64_t p_right)
+bool OXTLogicIsNumberNotEqualTo(real64_t p_left, real64_t p_right)
 {
-    return !MCLogicNumbersAreEqual(p_left, p_right);
+    return !OXTLogicNumbersAreEqual(p_left, p_right);
 }
 
-bool MCLogicIsNumberGreaterThan(real64_t p_left, real64_t p_right)
+bool OXTLogicIsNumberGreaterThan(real64_t p_left, real64_t p_right)
 {
-    return MCLogicCompareNumbers(p_left, p_right) > 0;
+    return OXTLogicCompareNumbers(p_left, p_right) > 0;
 }
 
-bool MCLogicIsNumberGreaterThanOrEqualTo(real64_t p_left, real64_t p_right)
+bool OXTLogicIsNumberGreaterThanOrEqualTo(real64_t p_left, real64_t p_right)
 {
-    return MCLogicCompareNumbers(p_left, p_right) >= 0;
+    return OXTLogicCompareNumbers(p_left, p_right) >= 0;
 }
 
-bool MCLogicIsNumberLessThan(real64_t p_left, real64_t p_right)
+bool OXTLogicIsNumberLessThan(real64_t p_left, real64_t p_right)
 {
-    return MCLogicCompareNumbers(p_left, p_right) < 0;
+    return OXTLogicCompareNumbers(p_left, p_right) < 0;
 }
 
-bool MCLogicIsNumberLessThanOrEqualTo(real64_t p_left, real64_t p_right)
+bool OXTLogicIsNumberLessThanOrEqualTo(real64_t p_left, real64_t p_right)
 {
-    return MCLogicCompareNumbers(p_left, p_right) <= 0;
+    return OXTLogicCompareNumbers(p_left, p_right) <= 0;
 }
 
-static bool MCLogicIsEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef p_right, bool& r_result);
+static bool OXTLogicIsEqualTo(OXTExecContext& ctxt, OXTValueRef p_left, OXTValueRef p_right, bool& r_result);
 
-static bool MCLogicIsFilledArray(MCValueRef p_value)
+static bool OXTLogicIsFilledArray(OXTValueRef p_value)
 {
-	return MCValueGetTypeCode(p_value) == kMCValueTypeCodeArray && !MCArrayIsEmpty((MCArrayRef)p_value);
+	return OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeArray && !OXTArrayIsEmpty((OXTArrayRef)p_value);
 }
 
 // OXT-Beyond: Arrays in two arrays are compared after them, not while they are: arrays in each
 //   other can be more than fit on the stack one in the other.
-static bool MCLogicArraysAreEqual(MCExecContext& ctxt, MCArrayRef p_left, MCArrayRef p_right, bool& r_result)
+static bool OXTLogicArraysAreEqual(OXTExecContext& ctxt, OXTArrayRef p_left, OXTArrayRef p_right, bool& r_result)
 {
 	struct Pair
 	{
-		MCArrayRef left;
-		MCArrayRef right;
+		OXTArrayRef left;
+		OXTArrayRef right;
 	};
-	MCAutoArray<Pair> t_nested;
+	OXTAutoArray<Pair> t_nested;
 
 	Pair t_pair = {p_left, p_right};
 	do
 	{
-		if (MCArrayGetCount(t_pair . left) != MCArrayGetCount(t_pair . right))
+		if (OXTArrayGetCount(t_pair . left) != OXTArrayGetCount(t_pair . right))
 		{
 			r_result = false;
 			return true;
 		}
 
-		MCNameRef t_key;
-		MCValueRef t_value;
+		OXTNameRef t_key;
+		OXTValueRef t_value;
 		uintptr_t t_iterator;
 		t_iterator = 0;
-		while(MCArrayIterate(t_pair . left, t_iterator, t_key, t_value))
+		while(OXTArrayIterate(t_pair . left, t_iterator, t_key, t_value))
 		{
 			bool t_result;
 			t_result = false;
 
-			MCValueRef t_other_value;
-			if (MCArrayFetchValue(t_pair . right, ctxt . GetCaseSensitive(), t_key, t_other_value))
+			OXTValueRef t_other_value;
+			if (OXTArrayFetchValue(t_pair . right, ctxt . GetCaseSensitive(), t_key, t_other_value))
 			{
-				if (t_value != t_other_value && MCLogicIsFilledArray(t_value) && MCLogicIsFilledArray(t_other_value))
+				if (t_value != t_other_value && OXTLogicIsFilledArray(t_value) && OXTLogicIsFilledArray(t_other_value))
 				{
-					Pair t_other_pair = {(MCArrayRef)t_value, (MCArrayRef)t_other_value};
+					Pair t_other_pair = {(OXTArrayRef)t_value, (OXTArrayRef)t_other_value};
 					if (!t_nested . Push(t_other_pair))
 						return false;
 					continue;
 				}
 
-				if (!MCLogicIsEqualTo(ctxt, t_value, t_other_value, t_result))
+				if (!OXTLogicIsEqualTo(ctxt, t_value, t_other_value, t_result))
 					t_result = false;
 			}
 
@@ -156,7 +156,7 @@ static bool MCLogicArraysAreEqual(MCExecContext& ctxt, MCArrayRef p_left, MCArra
 	return true;
 }
 
-static bool MCLogicIsEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef p_right, bool& r_result)
+static bool OXTLogicIsEqualTo(OXTExecContext& ctxt, OXTValueRef p_left, OXTValueRef p_right, bool& r_result)
 {    
 	// If the two value ptrs are the same, we are done.
 	if (p_left == p_right)
@@ -166,8 +166,8 @@ static bool MCLogicIsEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef 
 	}
     
 	bool t_left_array, t_right_array;
-	t_left_array = MCLogicIsFilledArray(p_left);
-	t_right_array = MCLogicIsFilledArray(p_right);
+	t_left_array = OXTLogicIsFilledArray(p_left);
+	t_right_array = OXTLogicIsFilledArray(p_right);
 	
 	// MW-2012-12-11: [[ ArrayComp ]] If both are arrays and non-empty then
 	//   compare as arrays; otherwise if either is an array they become empty
@@ -182,17 +182,17 @@ static bool MCLogicIsEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef 
 	// If both are arrays, then compare them as that.
 	if (t_left_array)
 	{
-		return MCLogicArraysAreEqual(ctxt, (MCArrayRef)p_left, (MCArrayRef)p_right, r_result);
+		return OXTLogicArraysAreEqual(ctxt, (OXTArrayRef)p_left, (OXTArrayRef)p_right, r_result);
 	}
     
 	// MW-2014-01-28: Only compare as numbers if both values are non-empty.
 	bool t_left_is_empty, t_right_is_empty;
-	t_left_is_empty = MCValueIsEmpty(p_left);
-	t_right_is_empty = MCValueIsEmpty(p_right);
+	t_left_is_empty = OXTValueIsEmpty(p_left);
+	t_right_is_empty = OXTValueIsEmpty(p_right);
     
     bool t_left_converted;
     real64_t t_left_num;
-    if (p_left == kMCNull || !t_left_is_empty)
+    if (p_left == kOXTNull || !t_left_is_empty)
     {
         if (!ctxt . TryToConvertToReal(p_left, t_left_converted, t_left_num))
             return false;
@@ -202,7 +202,7 @@ static bool MCLogicIsEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef 
     
     bool t_right_converted;
     real64_t t_right_num;
-    if (p_right == kMCNull || !t_right_is_empty)
+    if (p_right == kOXTNull || !t_right_is_empty)
     {
         if (!ctxt . TryToConvertToReal(p_right, t_right_converted, t_right_num))
             return false;
@@ -213,16 +213,16 @@ static bool MCLogicIsEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef 
     // OXT-Beyond: in a stack whose hyperTalkCompatible is true, a NAN is
     //   compared as text, as HyperCard compared it, so that x is
     //   "NAN(037)" is true when x is the NAN that (-8)^(1/3) gives there
-    //   (exec-math.cpp, MCMathHyperTalkResult). As a number, a NAN is
+    //   (exec-math.cpp, OXTMathHyperTalkResult). As a number, a NAN is
     //   equal to nothing, itself included.
     if (t_left_converted && t_right_converted &&
-            (MCS_isnan(t_left_num) || MCS_isnan(t_right_num)) &&
+            (OXTS_isnan(t_left_num) || OXTS_isnan(t_right_num)) &&
             ctxt . IsHyperTalkCompatible())
         t_left_converted = t_right_converted = false;
 
     if (t_left_converted && t_right_converted)
     {
-        r_result = MCLogicNumbersAreEqual(t_left_num, t_right_num);
+        r_result = OXTLogicNumbersAreEqual(t_left_num, t_right_num);
         return true;
     }
     
@@ -235,26 +235,26 @@ static bool MCLogicIsEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef 
     }
     
     // AL-2014-06-12: [[ Bug 12195 ]] If left and right are data, compare as data
-    if (MCValueGetTypeCode(p_left) == kMCValueTypeCodeData &&
-        MCValueGetTypeCode(p_right) == kMCValueTypeCodeData)
+    if (OXTValueGetTypeCode(p_left) == kOXTValueTypeCodeData &&
+        OXTValueGetTypeCode(p_right) == kOXTValueTypeCodeData)
     {
-        r_result = MCDataIsEqualTo((MCDataRef)p_left, (MCDataRef)p_right);
+        r_result = OXTDataIsEqualTo((OXTDataRef)p_left, (OXTDataRef)p_right);
         return true;
     }
     
 	// Otherwise, convert both to strings and compare.
-	MCAutoStringRef t_left_str, t_right_str;
+	OXTAutoStringRef t_left_str, t_right_str;
 	if (ctxt . ForceToString(p_left, &t_left_str) &&
 		ctxt . ForceToString(p_right, &t_right_str))
 	{
-		r_result = MCStringIsEqualTo(*t_left_str, *t_right_str, ctxt . GetStringComparisonType());
+		r_result = OXTStringIsEqualTo(*t_left_str, *t_right_str, ctxt . GetStringComparisonType());
 		return true;
 	}
 
 	return false;
 }
 
-static bool MCLogicCompareTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef p_right, compare_t& r_result)
+static bool OXTLogicCompareTo(OXTExecContext& ctxt, OXTValueRef p_left, OXTValueRef p_right, compare_t& r_result)
 {
 	// If both can be numbers, then compare them as that.
 	bool t_left_converted, t_right_converted;
@@ -265,33 +265,33 @@ static bool MCLogicCompareTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef 
 		
 	if (t_left_converted && t_right_converted)
 	{
-		r_result = MCLogicCompareNumbers(t_left_num, t_right_num);
+		r_result = OXTLogicCompareNumbers(t_left_num, t_right_num);
 		return true;
 	}
 
 	// Otherwise, convert both to strings and compare.
-	MCAutoStringRef t_left_str, t_right_str;
+	OXTAutoStringRef t_left_str, t_right_str;
 	if (ctxt . ForceToString(p_left, &t_left_str) &&
 		ctxt . ForceToString(p_right, &t_right_str))
 	{
-		r_result = MCStringCompareTo(*t_left_str, *t_right_str, ctxt . GetStringComparisonType());
+		r_result = OXTStringCompareTo(*t_left_str, *t_right_str, ctxt . GetStringComparisonType());
 		return true;
 	}
 
 	return false;
 }
 
-void MCLogicEvalIsEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef p_right, bool& r_result)
+void OXTLogicEvalIsEqualTo(OXTExecContext& ctxt, OXTValueRef p_left, OXTValueRef p_right, bool& r_result)
 {
-	if (MCLogicIsEqualTo(ctxt, p_left, p_right, r_result))
+	if (OXTLogicIsEqualTo(ctxt, p_left, p_right, r_result))
 		return;
 
 	ctxt . Throw();
 }
 
-void MCLogicEvalIsNotEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef p_right, bool& r_result)
+void OXTLogicEvalIsNotEqualTo(OXTExecContext& ctxt, OXTValueRef p_left, OXTValueRef p_right, bool& r_result)
 {
-	if (MCLogicIsEqualTo(ctxt, p_left, p_right, r_result))
+	if (OXTLogicIsEqualTo(ctxt, p_left, p_right, r_result))
 	{
 		r_result = !r_result;
 		return;
@@ -300,10 +300,10 @@ void MCLogicEvalIsNotEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef 
 	ctxt . Throw();
 }
 
-void MCLogicEvalIsGreaterThan(MCExecContext& ctxt, MCValueRef p_left, MCValueRef p_right, bool& r_result)
+void OXTLogicEvalIsGreaterThan(OXTExecContext& ctxt, OXTValueRef p_left, OXTValueRef p_right, bool& r_result)
 {
 	compare_t t_order;
-	if (MCLogicCompareTo(ctxt, p_left, p_right, t_order))
+	if (OXTLogicCompareTo(ctxt, p_left, p_right, t_order))
 	{
 		r_result = t_order > 0;
 		return;
@@ -312,10 +312,10 @@ void MCLogicEvalIsGreaterThan(MCExecContext& ctxt, MCValueRef p_left, MCValueRef
 	ctxt . Throw();
 }
 
-void MCLogicEvalIsGreaterThanOrEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef p_right, bool& r_result)
+void OXTLogicEvalIsGreaterThanOrEqualTo(OXTExecContext& ctxt, OXTValueRef p_left, OXTValueRef p_right, bool& r_result)
 {
 	compare_t t_order;
-	if (MCLogicCompareTo(ctxt, p_left, p_right, t_order))
+	if (OXTLogicCompareTo(ctxt, p_left, p_right, t_order))
 	{
 		r_result = t_order >= 0;
 		return;
@@ -324,10 +324,10 @@ void MCLogicEvalIsGreaterThanOrEqualTo(MCExecContext& ctxt, MCValueRef p_left, M
 	ctxt . Throw();
 }
 
-void MCLogicEvalIsLessThan(MCExecContext& ctxt, MCValueRef p_left, MCValueRef p_right, bool& r_result)
+void OXTLogicEvalIsLessThan(OXTExecContext& ctxt, OXTValueRef p_left, OXTValueRef p_right, bool& r_result)
 {
 	compare_t t_order;
-	if (MCLogicCompareTo(ctxt, p_left, p_right, t_order))
+	if (OXTLogicCompareTo(ctxt, p_left, p_right, t_order))
 	{
 		r_result = t_order < 0;
 		return;
@@ -336,10 +336,10 @@ void MCLogicEvalIsLessThan(MCExecContext& ctxt, MCValueRef p_left, MCValueRef p_
 	ctxt . Throw();
 }
 
-void MCLogicEvalIsLessThanOrEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCValueRef p_right, bool& r_result)
+void OXTLogicEvalIsLessThanOrEqualTo(OXTExecContext& ctxt, OXTValueRef p_left, OXTValueRef p_right, bool& r_result)
 {
 	compare_t t_order;
-	if (MCLogicCompareTo(ctxt, p_left, p_right, t_order))
+	if (OXTLogicCompareTo(ctxt, p_left, p_right, t_order))
 	{
 		r_result = t_order <= 0;
 		return;
@@ -350,185 +350,185 @@ void MCLogicEvalIsLessThanOrEqualTo(MCExecContext& ctxt, MCValueRef p_left, MCVa
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLogicEvalAnd(MCExecContext& ctxt, bool p_a, bool p_b, bool& r_result)
+void OXTLogicEvalAnd(OXTExecContext& ctxt, bool p_a, bool p_b, bool& r_result)
 {
 	r_result = p_a && p_b;
 }
 
-void MCLogicEvalOr(MCExecContext& ctxt, bool p_a, bool p_b, bool& r_result)
+void OXTLogicEvalOr(OXTExecContext& ctxt, bool p_a, bool p_b, bool& r_result)
 {
 	r_result = p_a || p_b;
 }
 
-void MCLogicEvalNot(MCExecContext& ctxt, bool p_bool, bool& r_result)
+void OXTLogicEvalNot(OXTExecContext& ctxt, bool p_bool, bool& r_result)
 {
 	r_result = !p_bool;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCLogicEvalIsABoolean(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+void OXTLogicEvalIsABoolean(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result)
 {
-	MCAutoBooleanRef t_boolean;
+	OXTAutoBooleanRef t_boolean;
 	r_result = ctxt.ConvertToBoolean(p_value, &t_boolean);
 }
 
-void MCLogicEvalIsNotABoolean(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+void OXTLogicEvalIsNotABoolean(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result)
 {
-	MCLogicEvalIsABoolean(ctxt, p_value, r_result);
+	OXTLogicEvalIsABoolean(ctxt, p_value, r_result);
 	r_result = !r_result;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsEvalIsAColor(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+void OXTGraphicsEvalIsAColor(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result)
 {
-	MCColor t_color;
+	OXTColor t_color;
 	if (ctxt . TryToConvertToLegacyColor(p_value, r_result, t_color))
 		return;
 		
 	ctxt . Throw();
 	
-	/*MCAutoStringRef t_string;
-	MCColor t_color;
-	r_result = ctxt.ConvertToString(p_value, &t_string) && MCStringGetLength(*t_string) > 0 &&
-		MCscreen->parsecolor(*t_string, t_color);*/
+	/*OXTAutoStringRef t_string;
+	OXTColor t_color;
+	r_result = ctxt.ConvertToString(p_value, &t_string) && OXTStringGetLength(*t_string) > 0 &&
+		OXTscreen->parsecolor(*t_string, t_color);*/
 }
 
-void MCGraphicsEvalIsNotAColor(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+void OXTGraphicsEvalIsNotAColor(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result)
 {
-	MCGraphicsEvalIsAColor(ctxt, p_value, r_result);
+	OXTGraphicsEvalIsAColor(ctxt, p_value, r_result);
 	r_result = !r_result;
 }
 
-void MCGraphicsEvalIsAPoint(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+void OXTGraphicsEvalIsAPoint(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result)
 {
-	MCPoint t_point;
+	OXTPoint t_point;
 	if (ctxt . TryToConvertToLegacyPoint(p_value, r_result, t_point))
 		return;
 		
 	ctxt . Throw();
 	
-	/*MCAutoStringRef t_string;
+	/*OXTAutoStringRef t_string;
 	int16_t t_int16;
-	r_result = ctxt.ConvertToString(p_value, &t_string) && MCU_stoi2x2(*t_string, t_int16, t_int16);*/
+	r_result = ctxt.ConvertToString(p_value, &t_string) && OXTU_stoi2x2(*t_string, t_int16, t_int16);*/
 }
 
-void MCGraphicsEvalIsNotAPoint(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+void OXTGraphicsEvalIsNotAPoint(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result)
 {
-	MCGraphicsEvalIsAPoint(ctxt, p_value, r_result);
+	OXTGraphicsEvalIsAPoint(ctxt, p_value, r_result);
 	r_result = !r_result;
 }
 
-void MCGraphicsEvalIsARectangle(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+void OXTGraphicsEvalIsARectangle(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result)
 {
-	MCRectangle t_rectangle;
+	OXTRectangle t_rectangle;
 	if (ctxt . TryToConvertToLegacyRectangle(p_value, r_result, t_rectangle))
 		return;
 		
 	ctxt . Throw();
 
-	/*MCAutoStringRef t_string;
+	/*OXTAutoStringRef t_string;
 	int16_t t_int16;
-	r_result = ctxt.ConvertToString(p_value, &t_string) && MCU_stoi2x4(*t_string, t_int16, t_int16, t_int16, t_int16);*/
+	r_result = ctxt.ConvertToString(p_value, &t_string) && OXTU_stoi2x4(*t_string, t_int16, t_int16, t_int16, t_int16);*/
 }
 
-void MCGraphicsEvalIsNotARectangle(MCExecContext& ctxt, MCValueRef p_value, bool& r_result)
+void OXTGraphicsEvalIsNotARectangle(OXTExecContext& ctxt, OXTValueRef p_value, bool& r_result)
 {
-	MCGraphicsEvalIsARectangle(ctxt, p_value, r_result);
+	OXTGraphicsEvalIsARectangle(ctxt, p_value, r_result);
 	r_result = !r_result;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCGraphicsEvalIsWithin(MCExecContext& ctxt, MCPoint p_point, MCRectangle p_rect, bool& r_result)
+void OXTGraphicsEvalIsWithin(OXTExecContext& ctxt, OXTPoint p_point, OXTRectangle p_rect, bool& r_result)
 {
 	r_result = p_point . x >= p_rect . x && p_point . x < p_rect . x + p_rect . width &&
 		p_point . y >= p_rect . y && p_point . y < p_rect . y + p_rect . height;
 }
 
-void MCGraphicsEvalIsNotWithin(MCExecContext& ctxt, MCPoint p_point, MCRectangle p_rect, bool& r_result)
+void OXTGraphicsEvalIsNotWithin(OXTExecContext& ctxt, OXTPoint p_point, OXTRectangle p_rect, bool& r_result)
 {
-	MCGraphicsEvalIsWithin(ctxt, p_point, p_rect, r_result);
+	OXTGraphicsEvalIsWithin(ctxt, p_point, p_rect, r_result);
 	r_result = !r_result;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCEngineEvalIsStrictlyNothing(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+void OXTEngineEvalIsStrictlyNothing(OXTExecContext& ctxt, OXTValueRef value, bool& r_result)
 {
-    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeNull;
+    r_result = OXTValueGetTypeCode(value) == kOXTValueTypeCodeNull;
 }
 
-void MCEngineEvalIsNotStrictlyNothing(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+void OXTEngineEvalIsNotStrictlyNothing(OXTExecContext& ctxt, OXTValueRef value, bool& r_result)
 {
-    r_result = MCValueGetTypeCode(value) != kMCValueTypeCodeNull;
+    r_result = OXTValueGetTypeCode(value) != kOXTValueTypeCodeNull;
 }
 
-void MCEngineEvalIsStrictlyABoolean(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+void OXTEngineEvalIsStrictlyABoolean(OXTExecContext& ctxt, OXTValueRef value, bool& r_result)
 {
-    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeBoolean;
+    r_result = OXTValueGetTypeCode(value) == kOXTValueTypeCodeBoolean;
 }
 
-void MCEngineEvalIsNotStrictlyABoolean(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+void OXTEngineEvalIsNotStrictlyABoolean(OXTExecContext& ctxt, OXTValueRef value, bool& r_result)
 {
-    r_result = MCValueGetTypeCode(value) != kMCValueTypeCodeBoolean;
+    r_result = OXTValueGetTypeCode(value) != kOXTValueTypeCodeBoolean;
 }
 
-void MCEngineEvalIsStrictlyAnInteger(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+void OXTEngineEvalIsStrictlyAnInteger(OXTExecContext& ctxt, OXTValueRef value, bool& r_result)
 {
-    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeNumber &&
-                MCNumberIsInteger((MCNumberRef)value);
+    r_result = OXTValueGetTypeCode(value) == kOXTValueTypeCodeNumber &&
+                OXTNumberIsInteger((OXTNumberRef)value);
 }
 
-void MCEngineEvalIsNotStrictlyAnInteger(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+void OXTEngineEvalIsNotStrictlyAnInteger(OXTExecContext& ctxt, OXTValueRef value, bool& r_result)
 {
-    r_result = !(MCValueGetTypeCode(value) == kMCValueTypeCodeNumber &&
-                 MCNumberIsInteger((MCNumberRef)value));
+    r_result = !(OXTValueGetTypeCode(value) == kOXTValueTypeCodeNumber &&
+                 OXTNumberIsInteger((OXTNumberRef)value));
 }
 
-void MCEngineEvalIsStrictlyAReal(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+void OXTEngineEvalIsStrictlyAReal(OXTExecContext& ctxt, OXTValueRef value, bool& r_result)
 {
-    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeNumber &&
-                MCNumberIsReal((MCNumberRef)value);
+    r_result = OXTValueGetTypeCode(value) == kOXTValueTypeCodeNumber &&
+                OXTNumberIsReal((OXTNumberRef)value);
 }
 
-void MCEngineEvalIsNotStrictlyAReal(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+void OXTEngineEvalIsNotStrictlyAReal(OXTExecContext& ctxt, OXTValueRef value, bool& r_result)
 {
-    r_result = !(MCValueGetTypeCode(value) == kMCValueTypeCodeNumber &&
-                 MCNumberIsReal((MCNumberRef)value));
+    r_result = !(OXTValueGetTypeCode(value) == kOXTValueTypeCodeNumber &&
+                 OXTNumberIsReal((OXTNumberRef)value));
 }
 
-void MCEngineEvalIsStrictlyAString(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+void OXTEngineEvalIsStrictlyAString(OXTExecContext& ctxt, OXTValueRef value, bool& r_result)
 {
-    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeString ||
-                MCValueGetTypeCode(value) == kMCValueTypeCodeName;
+    r_result = OXTValueGetTypeCode(value) == kOXTValueTypeCodeString ||
+                OXTValueGetTypeCode(value) == kOXTValueTypeCodeName;
 }
 
-void MCEngineEvalIsNotStrictlyAString(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+void OXTEngineEvalIsNotStrictlyAString(OXTExecContext& ctxt, OXTValueRef value, bool& r_result)
 {
-    r_result = !(MCValueGetTypeCode(value) == kMCValueTypeCodeString ||
-                 MCValueGetTypeCode(value) == kMCValueTypeCodeName);
+    r_result = !(OXTValueGetTypeCode(value) == kOXTValueTypeCodeString ||
+                 OXTValueGetTypeCode(value) == kOXTValueTypeCodeName);
 }
 
-void MCEngineEvalIsStrictlyABinaryString(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+void OXTEngineEvalIsStrictlyABinaryString(OXTExecContext& ctxt, OXTValueRef value, bool& r_result)
 {
-    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeData;
+    r_result = OXTValueGetTypeCode(value) == kOXTValueTypeCodeData;
 }
 
-void MCEngineEvalIsNotStrictlyABinaryString(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+void OXTEngineEvalIsNotStrictlyABinaryString(OXTExecContext& ctxt, OXTValueRef value, bool& r_result)
 {
-    r_result = MCValueGetTypeCode(value) != kMCValueTypeCodeData;
+    r_result = OXTValueGetTypeCode(value) != kOXTValueTypeCodeData;
 }
 
-void MCEngineEvalIsStrictlyAnArray(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+void OXTEngineEvalIsStrictlyAnArray(OXTExecContext& ctxt, OXTValueRef value, bool& r_result)
 {
-    r_result = MCValueGetTypeCode(value) == kMCValueTypeCodeArray;
+    r_result = OXTValueGetTypeCode(value) == kOXTValueTypeCodeArray;
 }
 
-void MCEngineEvalIsNotStrictlyAnArray(MCExecContext& ctxt, MCValueRef value, bool& r_result)
+void OXTEngineEvalIsNotStrictlyAnArray(OXTExecContext& ctxt, OXTValueRef value, bool& r_result)
 {
-    r_result = MCValueGetTypeCode(value) != kMCValueTypeCodeArray;
+    r_result = OXTValueGetTypeCode(value) != kOXTValueTypeCodeArray;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

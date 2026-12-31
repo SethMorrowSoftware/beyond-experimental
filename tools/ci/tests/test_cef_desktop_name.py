@@ -70,8 +70,8 @@ static const char *value(const char *p_name)
 static void say(const char *p_when)
 {
 	printf("%s", p_when);
-	for (int i = 0; i < MCCefLinuxDesktopNameHider::kCount; i++)
-		printf(" %s=%s", MCCefLinuxDesktopNameHider::Name(i), value(MCCefLinuxDesktopNameHider::Name(i)));
+	for (int i = 0; i < OXTCefLinuxDesktopNameHider::kCount; i++)
+		printf(" %s=%s", OXTCefLinuxDesktopNameHider::Name(i), value(OXTCefLinuxDesktopNameHider::Name(i)));
 	printf(" OTHER=%s\n", value("OXT_TEST_OTHER"));
 }
 
@@ -79,7 +79,7 @@ int main(void)
 {
 	say("before");
 	{
-		MCCefLinuxDesktopNameHider t_hider;
+		OXTCefLinuxDesktopNameHider t_hider;
 		say("during");
 	}
 	say("after");
@@ -109,8 +109,8 @@ class Sources(unittest.TestCase):
             text = code(read(*path.split('/')))
             self.assertRegex(text, r'#if defined\(__linux__\)\n(#include "\w+\.h"\n)*'
                                    r'#include "libbrowser_cef_desktop_lnx\.h"\n(#include "\w+\.h"\n)*#endif', path)
-            block = ('#if defined(__linux__)\n\t\t{\n\t\t\tMCCefLinuxDesktopNameHider t_no_desktop_name;\n'
-                     '\t\t\tMCCefLinuxShortTempFolder t_short_temp_folder;\n'
+            block = ('#if defined(__linux__)\n\t\t{\n\t\t\tOXTCefLinuxDesktopNameHider t_no_desktop_name;\n'
+                     '\t\t\tOXTCefLinuxShortTempFolder t_short_temp_folder;\n'
                      '\t\t\tt_success = CefInitialize(t_args, t_settings, t_app, nil);\n\t\t}\n'
                      '#else\n\t\tt_success = CefInitialize(t_args, t_settings, t_app, nil);\n#endif')
             self.assertIn(block, text, path)

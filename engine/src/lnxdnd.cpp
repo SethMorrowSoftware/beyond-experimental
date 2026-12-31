@@ -61,23 +61,23 @@ static void dnd_finished(GdkDragContext *p_context, gpointer p_dc)
 {
     GdkEvent *t_event = gdk_event_new(GDK_DROP_FINISHED);
     t_event->dnd.context = (GdkDragContext*)g_object_ref(p_context);
-    static_cast<MCScreenDC*>(p_dc)->EnqueueEvent(t_event);
+    static_cast<OXTScreenDC*>(p_dc)->EnqueueEvent(t_event);
 }
 #endif
 
 // SN-2014-07-11: [[ Bug 12769 ]] Update the signature - the non-implemented UIDC dodragdrop was called otherwise
-MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions, MCImage *p_image, const MCPoint* p_image_offset)
+OXTDragAction OXTScreenDC::dodragdrop(Window w, OXTDragActionSet p_allowed_actions, OXTImage *p_image, const OXTPoint* p_image_offset)
 {
     //fprintf(stderr, "DND: dodragdrop\n");
     // Ensure that the DnD mechanisms are ready for use
-    MCLinuxDragAndDropInitialize(dpy);
+    OXTLinuxDragAndDropInitialize(dpy);
     
     // The source window for the drag and drop operation
     GdkWindow *t_source;
     t_source = last_window;
     
     // Preserve the modifier state
-    uint16_t t_old_modstate = MCInputGetModifiers();
+    uint16_t t_old_modstate = OXTInputGetModifiers();
     
     // Translate the allowed actions into a set of GDK actions
     gint t_possible_actions = 0;
@@ -98,17 +98,17 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
         t_suggested_action = GDK_ACTION_COPY;
     
     // Get the list of supported targets
-    MCLinuxRawClipboard* t_dragboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemDragboard()->GetRawClipboard());
-    MCAutoDataRef t_targets;
+    OXTLinuxRawClipboard* t_dragboard = static_cast<OXTLinuxRawClipboard*> (OXTClipboard::GetSystemDragboard()->GetRawClipboard());
+    OXTAutoDataRef t_targets;
     t_targets.Give(t_dragboard->CopyTargets());
     if (*t_targets == NULL)
         return DRAG_ACTION_NONE;
     
     // Turn it into a GList
     GList* t_target_list = NULL;
-    for (uindex_t i = 0; i < MCDataGetLength(*t_targets)/sizeof(gulong); i++)
+    for (uindex_t i = 0; i < OXTDataGetLength(*t_targets)/sizeof(gulong); i++)
     {
-        gulong t_atom = reinterpret_cast<const gulong*>(MCDataGetBytePtr(*t_targets))[i];
+        gulong t_atom = reinterpret_cast<const gulong*>(OXTDataGetBytePtr(*t_targets))[i];
         t_target_list = g_list_append(t_target_list, gpointer(t_atom));
     }
     if (t_target_list == NULL)
@@ -128,11 +128,11 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
     // Take ownership of the mouse so that nothing interferes with the drag
     GdkGrabStatus t_grab = gdk_pointer_grab(w, FALSE,
                                             GdkEventMask(GDK_POINTER_MOTION_MASK|GDK_BUTTON_PRESS_MASK|GDK_BUTTON_RELEASE_MASK),
-                                            NULL, NULL, MCInputGetEventTime());
+                                            NULL, NULL, OXTInputGetEventTime());
     
     // We need to know what action was selected so we know whether to delete
     // the data afterwards (as done for move actions)
-    MCDragAction t_action = DRAG_ACTION_NONE;
+    OXTDragAction t_action = DRAG_ACTION_NONE;
     
     // Whether it was dropped on something that said it takes it
     bool t_dropped = false;
@@ -147,7 +147,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
     modalLoopStart(t_modal_loop);
     
     // Set the cursor
-    MCLinuxDragAndDropSetCursorDragStart(w, p_image);
+    OXTLinuxDragAndDropSetCursorDragStart(w, p_image);
     
     // Take ownership of the drag-and-drop selection
     t_dragboard->SetClipboardWindow(w);
@@ -172,7 +172,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
         {
             // Get the next event from the queue
             t_event = gdk_event_copy(pendingevents->event);
-            MCEventnode *tptr = (MCEventnode *)pendingevents->remove(pendingevents);
+            OXTEventnode *tptr = (OXTEventnode *)pendingevents->remove(pendingevents);
             delete tptr;
         }
         else
@@ -190,7 +190,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
             // OXT-Beyond: that stack's window gets the release of the button,
             // and the answers of the program that the drag is over. If it is
             // gone, there is nothing to wait for.
-            if (MCdispatcher->findstackd(w) == NULL)
+            if (OXTdispatcher->findstackd(w) == NULL)
             {
                 t_action = DRAG_ACTION_NONE;
                 break;
@@ -208,7 +208,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
             {
                 //fprintf(stderr, "DND: key event\n");
                 // Update the modifier state with the asynchronous state
-                MCInputSetModifiers(MCscreen->querymods());
+                OXTInputSetModifiers(OXTscreen->querymods());
                 break;
             }
                 
@@ -232,7 +232,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
                 if (t_dest_window == NULL)
                 {
                     t_action = DRAG_ACTION_NONE;
-                    MCLinuxDragAndDropSetCursorForAction(w, DRAG_ACTION_NONE, p_image);
+                    OXTLinuxDragAndDropSetCursorForAction(w, DRAG_ACTION_NONE, p_image);
                 }
 
                 // Send a drag motion event
@@ -257,7 +257,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
                     // OXT-Beyond: another program can want the pointer now, for
                     // a menu that asks what to do with it. (A stack of ours
                     // gets it below)
-                    if (!MCDragDropIsTarget())
+                    if (!OXTDragDropIsTarget())
                         gdk_display_pointer_ungrab(dpy, t_event->button.time);
                 }
                 else
@@ -317,7 +317,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
                     t_action = DRAG_ACTION_NONE;
                 
                 // Update the cursor
-                MCLinuxDragAndDropSetCursorForAction(w, t_action, p_image);
+                OXTLinuxDragAndDropSetCursorForAction(w, t_action, p_image);
                 
                 break;
             }
@@ -362,8 +362,8 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
         gdk_event_free(t_event);
         
         // Unlock the screen, perform redraw and other cleanup tasks
-        MCU_resetprops(True);
-        MCRedrawUpdateScreen();
+        OXTU_resetprops(True);
+        OXTRedrawUpdateScreen();
         siguser();
     }
     
@@ -371,7 +371,7 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
     
     // OXT-Beyond: nothing took it, so the drag leaves what it is over. (A stack
     // of ours gets its dragLeave after the source's dragEnd, as it always did
-    // here: MCScreenDC::handle. It was not told that the drag was over, and
+    // here: OXTScreenDC::handle. It was not told that the drag was over, and
     // took the pointer's moves for those of a drag until the next one)
     if (!t_dropped)
     {
@@ -395,14 +395,14 @@ MCDragAction MCScreenDC::dodragdrop(Window w, MCDragActionSet p_allowed_actions,
     g_object_unref(w);
     
     // Restore the original modifier key state
-    MCInputSetModifiers(t_old_modstate);
+    OXTInputSetModifiers(t_old_modstate);
     
     return t_action;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
+void OXTScreenDC::DnDClientEvent(GdkEvent* p_event)
 {
     switch (p_event->type)
     {
@@ -420,12 +420,12 @@ void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
         {
             //fprintf(stderr, "DND: drag enter\n");
             // Temporarily set the modifier state to the asynchronous state
-            uint16_t t_old_modstate = MCInputGetModifiers();
-            MCInputSetModifiers(MCscreen->querymods());
+            uint16_t t_old_modstate = OXTInputGetModifiers();
+            OXTInputSetModifiers(OXTscreen->querymods());
             
             // Ensure our dragboard ownership info is up-to-date
-            MCLinuxRawClipboard* t_dragboard = static_cast<MCLinuxRawClipboard*>(MCClipboard::GetSystemDragboard()->GetRawClipboard());
-            if (!MCDragDropIsSource())
+            OXTLinuxRawClipboard* t_dragboard = static_cast<OXTLinuxRawClipboard*>(OXTClipboard::GetSystemDragboard()->GetRawClipboard());
+            if (!OXTDragDropIsSource())
                t_dragboard->LostSelection();
             t_dragboard->SetDragContext(p_event->dnd.context);
             
@@ -433,11 +433,11 @@ void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
             // and-drop operations from outside LiveCode as some sources get
             // confused when the window requesting the data != the drag target
             // window.
-            if (!MCDragDropIsSource())
+            if (!OXTDragDropIsSource())
                 t_dragboard->SetClipboardWindow(p_event->dnd.window);
             
             // Handle the event
-            MCdispatcher->wmdragenter(p_event->dnd.window);
+            OXTdispatcher->wmdragenter(p_event->dnd.window);
             
             // Also perform a motion so that we have some status to return. If
             // we don't do this, some drag sources will get confused.
@@ -456,8 +456,8 @@ void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
             wy = p_event->dnd.y_root - oy;
             
             // OXT-Beyond: [[ HiDPI ]] in logical coords
-            MCGFloat t_scale;
-            t_scale = MCLinuxGetLogicalToScreenScale();
+            OXTGFloat t_scale;
+            t_scale = OXTLinuxGetLogicalToScreenScale();
             if (t_scale != 1.0)
             {
                 wx = uint32_t(int32_t(wx) / t_scale);
@@ -465,15 +465,15 @@ void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
             }
             
             // Temporarily adopt the asynchronous modifier state
-            uint16_t t_old_modstate = MCInputGetModifiers();
-            MCInputSetModifiers(MCscreen->querymods());
+            uint16_t t_old_modstate = OXTInputGetModifiers();
+            OXTInputSetModifiers(OXTscreen->querymods());
             
             // Handle the event
-            MCDragActionSet t_action;
-            t_action = MCdispatcher->wmdragmove(p_event->dnd.window, wx, wy);
+            OXTDragActionSet t_action;
+            t_action = OXTdispatcher->wmdragmove(p_event->dnd.window, wx, wy);
             
             // Restore modifier state
-            MCInputSetModifiers(t_old_modstate);
+            OXTInputSetModifiers(t_old_modstate);
             
             // Convert the selected drag action to the corresponding GDK value
             GdkDragAction t_gdk_action = GdkDragAction(0);
@@ -493,9 +493,9 @@ void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
         {
             //fprintf(stderr, "DND: drag leave\n");
             // The drag is no longer relevant to us
-            MCdispatcher->wmdragleave(p_event->dnd.window);
-            static_cast<MCLinuxRawClipboard*>(MCClipboard::GetSystemDragboard()->GetRawClipboard())->SetDragContext(NULL);
-            MCClipboard::GetSystemDragboard()->FlushData();
+            OXTdispatcher->wmdragleave(p_event->dnd.window);
+            static_cast<OXTLinuxRawClipboard*>(OXTClipboard::GetSystemDragboard()->GetRawClipboard())->SetDragContext(NULL);
+            OXTClipboard::GetSystemDragboard()->FlushData();
             break;
         }
             
@@ -507,14 +507,14 @@ void MCScreenDC::DnDClientEvent(GdkEvent* p_event)
         {
             //fprintf(stderr, "DND: drop start\n");
             // Temporarily adopt the asynchronous modifier state
-            uint16_t t_old_modstate = MCInputGetModifiers();
-            MCInputSetModifiers(MCscreen->querymods());
+            uint16_t t_old_modstate = OXTInputGetModifiers();
+            OXTInputSetModifiers(OXTscreen->querymods());
             
             // Something was dropped on us
-            MCdispatcher->wmdragdrop(p_event->dnd.window);
+            OXTdispatcher->wmdragdrop(p_event->dnd.window);
             
             // Restore the modifier state
-            MCInputSetModifiers(t_old_modstate);
+            OXTInputSetModifiers(t_old_modstate);
             
             // Tell the source that we are now finished with it
             gdk_drop_finish(p_event->dnd.context, TRUE, p_event->dnd.time);

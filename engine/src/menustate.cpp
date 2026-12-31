@@ -26,101 +26,101 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCMenuState
+struct OXTMenuState
 {
-	MCGroupHandle menubar;
-	MCGroupHandle default_menubar;
+	OXTGroupHandle menubar;
+	OXTGroupHandle default_menubar;
 	bool locked = false;
 
-	MCObjectHandle menu_object;
+	OXTObjectHandle menu_object;
 	bool in_mouse_up = false;
 };
 
-static MCMenuState s_menus;
+static OXTMenuState s_menus;
 
-void MCMenusInitialize(void)
+void OXTMenusInitialize(void)
 {
-	s_menus = MCMenuState();
+	s_menus = OXTMenuState();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCGroup *MCMenusGetMenubar(void)
+OXTGroup *OXTMenusGetMenubar(void)
 {
 	return s_menus . menubar . IsValid() ? s_menus . menubar . Get() : nil;
 }
 
-void MCMenusSetMenubar(MCGroup *p_group)
+void OXTMenusSetMenubar(OXTGroup *p_group)
 {
 	s_menus . menubar = p_group;
 }
 
-MCGroup *MCMenusGetDefaultMenubar(void)
+OXTGroup *OXTMenusGetDefaultMenubar(void)
 {
 	return s_menus . default_menubar . IsValid() ? s_menus . default_menubar . Get() : nil;
 }
 
-void MCMenusSetDefaultMenubar(MCGroup *p_group)
+void OXTMenusSetDefaultMenubar(OXTGroup *p_group)
 {
 	s_menus . default_menubar = p_group;
 }
 
-MCGroup *MCMenusGetMenubarInUse(void)
+OXTGroup *OXTMenusGetMenubarInUse(void)
 {
-	MCGroup *t_menubar;
-	t_menubar = MCMenusGetMenubar();
-	return t_menubar != nil ? t_menubar : MCMenusGetDefaultMenubar();
+	OXTGroup *t_menubar;
+	t_menubar = OXTMenusGetMenubar();
+	return t_menubar != nil ? t_menubar : OXTMenusGetDefaultMenubar();
 }
 
-MCGroup *MCMenusTakeMenubarToShow(void)
+OXTGroup *OXTMenusTakeMenubarToShow(void)
 {
-	if (MCMenusGetDefaultMenubar() == nil)
-		MCMenusSetDefaultMenubar(MCMenusGetMenubar());
-	return MCMenusGetMenubarInUse();
+	if (OXTMenusGetDefaultMenubar() == nil)
+		OXTMenusSetDefaultMenubar(OXTMenusGetMenubar());
+	return OXTMenusGetMenubarInUse();
 }
 
-bool MCMenusIsMenubar(MCGroup *p_group)
+bool OXTMenusIsMenubar(OXTGroup *p_group)
 {
 	return p_group != nil &&
-	       (p_group == MCMenusGetMenubar() || p_group == MCMenusGetDefaultMenubar());
+	       (p_group == OXTMenusGetMenubar() || p_group == OXTMenusGetDefaultMenubar());
 }
 
-bool MCMenusAreLocked(void)
+bool OXTMenusAreLocked(void)
 {
 	return s_menus . locked;
 }
 
-void MCMenusSetLocked(bool p_locked)
+void OXTMenusSetLocked(bool p_locked)
 {
 	s_menus . locked = p_locked;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCObject *MCMenusGetMenuObject(void)
+OXTObject *OXTMenusGetMenuObject(void)
 {
 	return s_menus . menu_object . IsValid() ? s_menus . menu_object . Get() : nil;
 }
 
-void MCMenusSetMenuObject(MCObject *p_object)
+void OXTMenusSetMenuObject(OXTObject *p_object)
 {
 	s_menus . menu_object = p_object;
 }
 
-void MCMenusForgetMenuObject(MCObject *p_object)
+void OXTMenusForgetMenuObject(OXTObject *p_object)
 {
-	if (MCMenusGetMenuObject() == p_object)
+	if (OXTMenusGetMenuObject() == p_object)
 		s_menus . menu_object = nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCMenusAreInMouseUp(void)
+bool OXTMenusAreInMouseUp(void)
 {
 	return s_menus . in_mouse_up;
 }
 
-void MCMenusSetInMouseUp(bool p_in_mouse_up)
+void OXTMenusSetInMouseUp(bool p_in_mouse_up)
 {
 	s_menus . in_mouse_up = p_in_mouse_up;
 }

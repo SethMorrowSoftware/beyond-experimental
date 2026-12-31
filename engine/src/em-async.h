@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EMSCRIPTEN_ASYNC_H__
-#define __MC_EMSCRIPTEN_ASYNC_H__
+#ifndef __OXT_EMSCRIPTEN_ASYNC_H__
+#define __OXT_EMSCRIPTEN_ASYNC_H__
 
 #include <foundation.h>
 
@@ -34,13 +34,13 @@ extern "C" {
  * If an event does not occur within the specified p_timeout_s,
  * returns zero.  Otherwise, returns non-zero.
  *
- * If p_timeout_s is negative or infinite, MCEmscriptenAsyncYield()
+ * If p_timeout_s is negative or infinite, OXTEmscriptenAsyncYield()
  * will always wait for an event to occur.  p_timeout_s is a duration
  * in seconds.
  *
  * Defined in em-async.js
  */
-int MCEmscriptenAsyncYield(real64_t p_timeout_s = -1);
+int OXTEmscriptenAsyncYield(real64_t p_timeout_s = -1);
 
 /* Test whether the engine can yield to the browser now.
  *
@@ -50,30 +50,30 @@ int MCEmscriptenAsyncYield(real64_t p_timeout_s = -1);
  *
  * Defined in em-async.js
  */
-bool MCEmscriptenAsyncCanYield(void);
+bool OXTEmscriptenAsyncCanYield(void);
 
 /* Say that the engine has yielded and runs again: how much of the browser's
  * stack is left has to be tried again.
  *
  * Defined in em-callstack.cpp
  */
-void MCEmscriptenAsyncYielded(void);
+void OXTEmscriptenAsyncYielded(void);
 
 /* Continue running the engine's main loop on receipt of an event.
  *
  * Returns when the engine next yields.
  */
-void MCEmscriptenAsyncResume(void);
+void OXTEmscriptenAsyncResume(void);
 
-/* Call MCEmscriptenAsyncFillStack(p_calls), and catch what the browser throws
+/* Call OXTEmscriptenAsyncFillStack(p_calls), and catch what the browser throws
  * if its stack is full before that.
  *
  * Defined in em-async.js
  */
-void MCEmscriptenAsyncTryStack(uint32_t p_calls);
+void OXTEmscriptenAsyncTryStack(uint32_t p_calls);
 
 #if defined(__cplusplus)
 }
 #endif
 
-#endif /* !__MC_EMSCRIPTEN_ASYNC_H__ */
+#endif /* !__OXT_EMSCRIPTEN_ASYNC_H__ */

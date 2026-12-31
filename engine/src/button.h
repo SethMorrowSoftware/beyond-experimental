@@ -30,19 +30,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
 
-#define needfocus() (MCThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED \
+#define needfocus() (OXTThemeGetLook() == LF_MOTIF && state & CS_KFOCUSED \
 		     && (flags & F_SHOW_BORDER || !(flags & F_AUTO_ARM)) \
 		     && !(extraflags & EF_NO_FOCUS_BORDER) \
                      && (getstyleint(flags) != F_MENU \
 			 || menumode != WM_TOP_LEVEL))
 
 
-#define standardbtn() ((IsMacEmulatedLF() || MCThemeGetCurrent()!=NULL) && flags & F_3D \
+#define standardbtn() ((IsMacEmulatedLF() || OXTThemeGetCurrent()!=NULL) && flags & F_3D \
 		  && !(flags & F_AUTO_ARM) && flags & F_SHOW_BORDER \
 		  && ((IsMacEmulatedLF() && getstyleint(flags) == F_STANDARD) || \
-			  (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_PUSHBUTTON) && \
+			  (OXTThemeGetCurrent() && OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_PUSHBUTTON) && \
 			   getstyleint(flags) == F_STANDARD) || \
-			  (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_BEVELBUTTON) && \
+			  (OXTThemeGetCurrent() && OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_BEVELBUTTON) && \
 			   getstyleint(flags) == F_RECTANGLE)) \
 		   && !(flags & F_SHADOW) && flags & F_OPAQUE)
 
@@ -64,19 +64,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define WIN95_DEFAULT_WIDTH 1
 #define MAX_CASCADE 5
 
-// How often a default button ticks on a Mac, in milliseconds (MCControl::tick)
+// How often a default button ticks on a Mac, in milliseconds (OXTControl::tick)
 #define THROB_RATE 80
 
 #define MAX_SUBMENU_DEPTH 31
 typedef struct
 {
-	MCButton *parent;
-	MCButton *buttons;
+	OXTButton *parent;
+	OXTButton *buttons;
 	uint2 f;
 	uint2 maxwidth;
 	uint2 maxaccelwidth;
 	// OXT-Beyond: whether an item of this (sub)menu has a mark (!c, !n,
-	// !r, !u: MCMenuItem::has_mark)
+	// !r, !u: OXTMenuItem::has_mark)
 	bool marked;
 }
 sublist;
@@ -94,48 +94,48 @@ enum Current_icon {
 
 typedef struct
 {
-	MCImage *curicon;
+	OXTImage *curicon;
 	uint4 iconids[CI_NICONS];
 }
 iconlist;
 
-struct MCInterfaceButtonIcon;
+struct OXTInterfaceButtonIcon;
 
 #define MENUCONTROL_NONE 0
 #define MENUCONTROL_ITEM 1
 #define MENUCONTROL_SEPARATOR 2
 
-class MCButtonMenuHandler
+class OXTButtonMenuHandler
 {
 public:
-	virtual bool OnMenuPick(MCButton *p_button, MCValueRef p_pick, MCValueRef p_old_pick) = 0;
+	virtual bool OnMenuPick(OXTButton *p_button, OXTValueRef p_pick, OXTValueRef p_old_pick) = 0;
 };
 
 class ButtonMenuCallback;
 
-typedef MCObjectProxy<MCButton>::Handle MCButtonHandle;
+typedef OXTObjectProxy<OXTButton>::Handle OXTButtonHandle;
 
-class MCButton : public MCControl, public MCMixinObjectHandle<MCButton>
+class OXTButton : public OXTControl, public OXTMixinObjectHandle<OXTButton>
 {
 public:
     
     enum { kObjectType = CT_BUTTON };
-    using MCMixinObjectHandle<MCButton>::GetHandle;
+    using OXTMixinObjectHandle<OXTButton>::GetHandle;
     
 private:
     
-	friend class MCHcbutton;
-	friend class MCHcplte;
-	MCCdata *bdata;
+	friend class OXTHcbutton;
+	friend class OXTHcplte;
+	OXTCdata *bdata;
 	iconlist *icons;
-	MCStringRef label;
-	MCNameRef menuname;
-	MCStringRef menustring;
-	MCField *entry;
-	MCStackHandle menu;
-	MCStringRef acceltext;
-	MCArrayRef tabs;
-	MCPlatformMenuRef m_system_menu;
+	OXTStringRef label;
+	OXTNameRef menuname;
+	OXTStringRef menustring;
+	OXTField *entry;
+	OXTStackHandle menu;
+	OXTStringRef acceltext;
+	OXTArrayRef tabs;
+	OXTPlatformMenuRef m_system_menu;
 	uint2 menuhistory;
 	uint2 menulines;
 	uint2 accelkey;
@@ -150,47 +150,47 @@ private:
 	uint1 menuobjectkeepers;
 	// SN-2015-01-06: [[ Bug 14306 ]] The type of an enum is implementation-defined,
 	// and forcing the size to 4 boils down to a 4-bit int, not a 4-byte int on Windows.
-	// A 5-bit signed int is enough though to handle the 12 values of the MCGravity enum.
-	MCGravity m_icon_gravity : 5;
+	// A 5-bit signed int is enough though to handle the 12 values of the OXTGravity enum.
+	OXTGravity m_icon_gravity : 5;
 	bool menuhasitemtags : 1;
 
 	Boolean ishovering;
 	static uint2 focusedtab;
 	static uint2 mnemonicoffset;
-	static MCRectangle optionrect;
+	static OXTRectangle optionrect;
 	static const Keynames button_keys[];
 	static uint4 clicktime;
 	static uint2 menubuttonheight;
 	static Boolean starthilite;
 	static uint2 starttab;
-	static MCImage *macrb;
-	static MCImage *macrbtrack;
-	static MCImage *macrbhilite;
-	static MCImage *macrbhilitetrack;
+	static OXTImage *macrb;
+	static OXTImage *macrbtrack;
+	static OXTImage *macrbhilite;
+	static OXTImage *macrbhilitetrack;
 
-	static MCPropertyInfo kProperties[];
-	static MCObjectPropertyTable kPropertyTable;
+	static OXTPropertyInfo kProperties[];
+	static OXTObjectPropertyTable kPropertyTable;
     
-	MCButtonMenuHandler *m_menu_handler;
+	OXTButtonMenuHandler *m_menu_handler;
 	
 	class MenuObjectKeeper;
 	
 public:
     
-	MCButton();
-	MCButton(const MCButton &bref);
-	// virtual functions from MCDLlist
-	void removelink(MCObject *optr);
-	bool imagechanged(MCImage *p_image, bool p_deleting);
+	OXTButton();
+	OXTButton(const OXTButton &bref);
+	// virtual functions from OXTDLlist
+	void removelink(OXTObject *optr);
+	bool imagechanged(OXTImage *p_image, bool p_deleting);
 
-	// virtual functions from MCObject
-	virtual ~MCButton();
+	// virtual functions from OXTObject
+	virtual ~OXTButton();
 	virtual Chunk_term gettype() const;
 	virtual const char *gettypestring();
 
-	virtual const MCObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
+	virtual const OXTObjectPropertyTable *getpropertytable(void) const { return &kPropertyTable; }
 
-	virtual bool visit_self(MCObjectVisitor *p_visitor);
+	virtual bool visit_self(OXTObjectVisitor *p_visitor);
 
 	virtual void open();
 	virtual void close();
@@ -198,8 +198,8 @@ public:
 	virtual Boolean kfocusnext(Boolean top);
 	virtual Boolean kfocusprev(Boolean bottom);
 	virtual void kunfocus();
-	virtual Boolean kdown(MCStringRef p_string, KeySym key);
-	virtual Boolean kup(MCStringRef p_string, KeySym key);
+	virtual Boolean kdown(OXTStringRef p_string, KeySym key);
+	virtual Boolean kup(OXTStringRef p_string, KeySym key);
 	virtual Boolean mfocus(int2 x, int2 y);
 	virtual void munfocus();
 	virtual Boolean mdown(uint2 which);
@@ -207,50 +207,50 @@ public:
 	virtual Boolean doubledown(uint2 which);
 	virtual Boolean doubleup(uint2 which);
 #ifdef _MAC_DESKTOP
-	virtual void timer(MCNameRef mptr, MCParameter *params);
+	virtual void timer(OXTNameRef mptr, OXTParameter *params);
 #endif
 
 	virtual uint2 gettransient() const;
-	virtual void applyrect(const MCRectangle &nrect);
+	virtual void applyrect(const OXTRectangle &nrect);
 
 	virtual void closemenu(Boolean kfocus, Boolean disarm);
 	
 	// MW-2011-09-20: [[ Collision ]] Compute shape of button - will use mask of icon if possible.
-	virtual bool lockshape(MCObjectShape& r_shape);
-	virtual void unlockshape(MCObjectShape& shape);
+	virtual bool lockshape(OXTObjectShape& r_shape);
+	virtual void unlockshape(OXTObjectShape& shape);
 
-	// virtual functions from MCControl
+	// virtual functions from OXTControl
 	virtual IO_stat save(IO_handle stream, uint4 p_part, bool p_force_ext, uint32_t p_version);
-	virtual IO_stat extendedsave(MCObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
+	virtual IO_stat extendedsave(OXTObjectOutputStream& p_stream, uint4 p_part, uint32_t p_version);
 	virtual IO_stat load(IO_handle stream, uint32_t version);
-	virtual IO_stat extendedload(MCObjectInputStream& p_stream, uint32_t version, uint4 p_length);
+	virtual IO_stat extendedload(OXTObjectInputStream& p_stream, uint32_t version, uint4 p_length);
 	virtual bool savesasunicode(uint32_t p_version);
 
-	virtual MCControl *clone(Boolean attach, Object_pos p, bool invisible);
-	virtual MCControl *findnum(Chunk_term type, uint2 &num);
-    virtual MCControl *findname(Chunk_term type, MCNameRef p_name);
-	virtual Boolean count(Chunk_term type, MCObject *stop, uint2 &num);
-	virtual Boolean maskrect(const MCRectangle &srect);
-	virtual void installaccels(MCStack *stack);
-	virtual void removeaccels(MCStack *stack);
-	virtual MCCdata *getdata(uint4 cardid, Boolean clone);
+	virtual OXTControl *clone(Boolean attach, Object_pos p, bool invisible);
+	virtual OXTControl *findnum(Chunk_term type, uint2 &num);
+    virtual OXTControl *findname(Chunk_term type, OXTNameRef p_name);
+	virtual Boolean count(Chunk_term type, OXTObject *stop, uint2 &num);
+	virtual Boolean maskrect(const OXTRectangle &srect);
+	virtual void installaccels(OXTStack *stack);
+	virtual void removeaccels(OXTStack *stack);
+	virtual OXTCdata *getdata(uint4 cardid, Boolean clone);
 	virtual bool layer_computeunadorned(void);
-	virtual void replacedata(MCCdata *&data, uint4 newid);
+	virtual void replacedata(OXTCdata *&data, uint4 newid);
 	virtual void compactdata();
-	virtual void resetfontindex(MCStack *oldstack);
-	virtual void getwidgetthemeinfo(MCWidgetInfo &widgetinfo);
+	virtual void resetfontindex(OXTStack *oldstack);
+	virtual void getwidgetthemeinfo(OXTWidgetInfo &widgetinfo);
 	
-	// MCButton functions
+	// OXTButton functions
 	// (virtual: the keys of the menus and a new menu bar need the class of the button only)
 	virtual void activate(Boolean notify, KeySym p_key);
 	void clearmnemonic();
 	void setupmnemonic();
-	MCCdata *getbptr(uint4 cardid);
+	OXTCdata *getbptr(uint4 cardid);
 	uint2 getfamily();
-	MCTristate gethilite(uint4 parid);
+	OXTTristate gethilite(uint4 parid);
 	void setdefault(Boolean def);
-	Boolean sethilite(uint4 parid, MCTristate hilite);
-	void resethilite(uint4 parid, MCTristate hilite);
+	Boolean sethilite(uint4 parid, OXTTristate hilite);
+	void resethilite(uint4 parid, OXTTristate hilite);
 
 	// MW-2011-09-30: [[ Redraw ]] This function conditionally does a redraw all
 	//   if flags means it might need to be.
@@ -271,14 +271,14 @@ public:
 		menucontrol = p_control;
 	}
 
-	MCField *getentry()
+	OXTField *getentry()
 	{
 		return entry;
 	}
 	
-	MCStringRef getlabeltext();
+	OXTStringRef getlabeltext();
 
-	MCStringRef getmenustring()
+	OXTStringRef getmenustring()
 	{
 		return menustring;
 	}
@@ -298,8 +298,8 @@ public:
 	{
 		menuhasitemtags = p_hastags;
 	}
-    MCStack *getmenu();
-	virtual bool hasmenu(MCStack *p_stack);
+    OXTStack *getmenu();
+	virtual bool hasmenu(OXTStack *p_stack);
     
     uint2 getaccelkey()
 	{
@@ -312,20 +312,20 @@ public:
 	void getentrytext();
 	void createentry();
 	void deleteentry();
-	void makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uint2 parentmenuflags, MCFontRef fontref);
+	void makemenu(sublist *bstack, int2 &stackdepth, uint2 menuflags, uint2 parentmenuflags, OXTFontRef fontref);
 	
 	// MW-2011-02-08: [[ Bug 9384 ]] If 'just for accel' is true, then findmenu won't create
 	//   a Mac menu as its assumed its not needed.
 	virtual Boolean findmenu(bool p_just_for_accel = false);
 	
-	void setmenuhandler(MCButtonMenuHandler *p_handler);
-	Exec_stat handlemenupick(MCValueRef p_pick, MCValueRef p_old_pick);
+	void setmenuhandler(OXTButtonMenuHandler *p_handler);
+	Exec_stat handlemenupick(OXTValueRef p_pick, OXTValueRef p_old_pick);
 	
 	void openmenu(Boolean grab);
 	void freemenu(Boolean force);
-	MCRange getmenurange();
+	OXTRange getmenurange();
     // 2019-11-08 MDW [[ bugfix_195 ]] add second argument to report original and new selections
-	void docascade(MCStringRef t_pick, MCStringRef t_orig);
+	void docascade(OXTStringRef t_pick, OXTStringRef t_orig);
 	void setupmenu();
 	
 	bool menuisopen();
@@ -334,9 +334,9 @@ public:
 	// may close it (with the card or the stack of the button) or delete the button.
 	bool showsmenu(void) const;
 	
-	bool selectedchunk(MCStringRef& r_string);
-	bool selectedline(MCStringRef& r_string);
-	bool selectedtext(MCStringRef& r_string);
+	bool selectedchunk(OXTStringRef& r_string);
+	bool selectedline(OXTStringRef& r_string);
+	bool selectedtext(OXTStringRef& r_string);
 	bool resetlabel();
 	void reseticon();
 	void radio();
@@ -347,28 +347,28 @@ public:
 	void freeicons();
 	bool tabselectonmouseup();
 	// MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-	virtual void draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite);
-	void drawlabel(MCDC *dc, int2 sx, int sy, uint2 t, const MCRectangle &srect, MCStringRef p_label, uint2 fstyle, uindex_t p_mnemonic);
-	void drawcheck(MCDC *dc, MCRectangle &srect, Boolean white);
-	void drawradio(MCDC *dc, MCRectangle &srect, Boolean white);
-	void drawoption(MCDC *dc, MCRectangle &srect, MCRectangle& r_content_rect);
-	void drawpulldown(MCDC *dc, MCRectangle &srect);
-	void drawcascade(MCDC *dc, MCRectangle &srect);
-	void drawcombo(MCDC *dc, MCRectangle &srect);
-	void drawtabs(MCDC *dc, MCRectangle &srect);
+	virtual void draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated, bool p_sprite);
+	void drawlabel(OXTDC *dc, int2 sx, int sy, uint2 t, const OXTRectangle &srect, OXTStringRef p_label, uint2 fstyle, uindex_t p_mnemonic);
+	void drawcheck(OXTDC *dc, OXTRectangle &srect, Boolean white);
+	void drawradio(OXTDC *dc, OXTRectangle &srect, Boolean white);
+	void drawoption(OXTDC *dc, OXTRectangle &srect, OXTRectangle& r_content_rect);
+	void drawpulldown(OXTDC *dc, OXTRectangle &srect);
+	void drawcascade(OXTDC *dc, OXTRectangle &srect);
+	void drawcombo(OXTDC *dc, OXTRectangle &srect);
+	void drawtabs(OXTDC *dc, OXTRectangle &srect);
 	// OXT-Beyond: the web theme's face for a push button or a tab panel
 	// that would take its colour from the card (buttondraw.cpp)
-	bool getwebthemeface(MCContextType p_type, MCColor &r_face);
+	bool getwebthemeface(OXTContextType p_type, OXTColor &r_face);
 	// OXT-Beyond: the face a Mac draws under the words of a push button, a
 	// menu button or a tab (buttondraw.cpp)
-	bool getmacface(MCContextType p_type, MCColor &r_face, bool &r_from_owner);
+	bool getmacface(OXTContextType p_type, OXTColor &r_face, bool &r_from_owner);
 	// OXT-Beyond: the theme's words for a menu item hilited on its hilite
 	// when the ones it would take cannot be read there (buttondraw.cpp)
-	bool getmenuitemarmedink(MCDC *dc, MCColor &r_ink);
-	void drawstandardbutton(MCDC *dc, MCRectangle &srect);
-	void drawmacdefault(MCDC *dc, const MCRectangle &srect);
-	void drawmacborder(MCDC *dc, MCRectangle &srect);
-	void drawmacpopup(MCDC *dc, MCRectangle &srect);
+	bool getmenuitemarmedink(OXTDC *dc, OXTColor &r_ink);
+	void drawstandardbutton(OXTDC *dc, OXTRectangle &srect);
+	void drawmacdefault(OXTDC *dc, const OXTRectangle &srect);
+	void drawmacborder(OXTDC *dc, OXTRectangle &srect);
+	void drawmacpopup(OXTDC *dc, OXTRectangle &srect);
 
 #ifdef _MAC_DESKTOP
 	Bool macfindmenu(bool p_just_for_accel);
@@ -376,148 +376,148 @@ public:
 	void macfreemenu(void);
 #endif
 
-	MCCdata *getcdata(void) {return bdata;}
+	OXTCdata *getcdata(void) {return bdata;}
 
-	MCButton *next()
+	OXTButton *next()
 	{
-		return (MCButton *)MCDLlist::next();
+		return (OXTButton *)OXTDLlist::next();
 	}
-	MCButton *prev()
+	OXTButton *prev()
 	{
-		return (MCButton *)MCDLlist::prev();
+		return (OXTButton *)OXTDLlist::prev();
 	}
-	void totop(MCButton *&list)
+	void totop(OXTButton *&list)
 	{
-		MCDLlist::totop((MCDLlist *&)list);
+		OXTDLlist::totop((OXTDLlist *&)list);
 	}
-	void insertto(MCButton *&list)
+	void insertto(OXTButton *&list)
 	{
-		MCDLlist::insertto((MCDLlist *&)list);
+		OXTDLlist::insertto((OXTDLlist *&)list);
 	}
-	void appendto(MCButton *&list)
+	void appendto(OXTButton *&list)
 	{
-		MCDLlist::appendto((MCDLlist *&)list);
+		OXTDLlist::appendto((OXTDLlist *&)list);
 	}
-	void append(MCButton *node)
+	void append(OXTButton *node)
 	{
-		MCDLlist::append((MCDLlist *)node);
+		OXTDLlist::append((OXTDLlist *)node);
 	}
-	void splitat(MCButton *node)
+	void splitat(OXTButton *node)
 	{
-		MCDLlist::splitat((MCDLlist *)node) ;
+		OXTDLlist::splitat((OXTDLlist *)node) ;
 	}
-	MCButton *remove(MCButton *&list)
+	OXTButton *remove(OXTButton *&list)
 	{
-		return (MCButton *)MCDLlist::remove((MCDLlist *&)list);
+		return (OXTButton *)OXTDLlist::remove((OXTDLlist *&)list);
 	}
 
 	////////// PROPERTY SUPPORT METHODS
 
-	void GetIcon(MCExecContext& ctxt, Properties which, uinteger_t& r_icon);
-	void SetIcon(MCExecContext& ctxt, Properties which, uinteger_t p_icon);
-    void DoGetIcon(MCExecContext& ctxt, Current_icon which, MCInterfaceButtonIcon& r_icon);
-    void DoSetIcon(MCExecContext& ctxt, Current_icon which, const MCInterfaceButtonIcon& p_icon);
-    void SetChunkProp(MCExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, Properties which, bool setting);
+	void GetIcon(OXTExecContext& ctxt, Properties which, uinteger_t& r_icon);
+	void SetIcon(OXTExecContext& ctxt, Properties which, uinteger_t p_icon);
+    void DoGetIcon(OXTExecContext& ctxt, Current_icon which, OXTInterfaceButtonIcon& r_icon);
+    void DoSetIcon(OXTExecContext& ctxt, Current_icon which, const OXTInterfaceButtonIcon& p_icon);
+    void SetChunkProp(OXTExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, Properties which, bool setting);
     
 	void UpdateIconAndMenus(void);
 
 	////////// PROPERTY ACCESSORS
 
-	virtual void SetName(MCExecContext& ctxt, MCStringRef p_name);
-	void GetStyle(MCExecContext& ctxt, intenum_t& r_style);
-	void SetStyle(MCExecContext& ctxt, intenum_t p_style);
-	void GetAutoArm(MCExecContext& ctxt, bool& r_setting);
-	void SetAutoArm(MCExecContext& ctxt, bool setting);
-	void GetAutoHilite(MCExecContext& ctxt, bool& r_setting);
-	void SetAutoHilite(MCExecContext& ctxt, bool setting);
-	void GetArmBorder(MCExecContext& ctxt, bool& r_setting);
-	void SetArmBorder(MCExecContext& ctxt, bool setting);
-	void GetArmFill(MCExecContext& ctxt, bool& r_setting);
-	void SetArmFill(MCExecContext& ctxt, bool setting);
-	void GetHiliteBorder(MCExecContext& ctxt, bool& r_setting);
-	void SetHiliteBorder(MCExecContext& ctxt, bool setting);
-	void GetHiliteFill(MCExecContext& ctxt, bool& r_setting);
-	void SetHiliteFill(MCExecContext& ctxt, bool setting);
-	void GetShowHilite(MCExecContext& ctxt, bool& r_setting);
-	void SetShowHilite(MCExecContext& ctxt, bool setting);
-	void GetArm(MCExecContext& ctxt, bool& r_setting);
-	void SetArm(MCExecContext& ctxt, bool setting);
-	void GetSharedHilite(MCExecContext& ctxt, bool& r_setting);
-	void SetSharedHilite(MCExecContext& ctxt, bool setting);
-	void GetShowIcon(MCExecContext& ctxt, bool& r_setting);
-	void SetShowIcon(MCExecContext& ctxt, bool setting);
-	void GetShowName(MCExecContext& ctxt, bool& r_setting);
-	void SetShowName(MCExecContext& ctxt, bool setting);
-	void GetLabel(MCExecContext& ctxt, MCStringRef& r_label);
-	void SetLabel(MCExecContext& ctxt, MCStringRef p_label);
-	void GetUnicodeLabel(MCExecContext& ctxt, MCDataRef& r_label);
-	void SetUnicodeLabel(MCExecContext& ctxt, MCDataRef p_label);
-	void GetEffectiveLabel(MCExecContext& ctxt, MCStringRef& r_label);
-	void GetEffectiveUnicodeLabel(MCExecContext& ctxt, MCDataRef& r_label);
-	void GetLabelWidth(MCExecContext& ctxt, uinteger_t& r_width);
-	void SetLabelWidth(MCExecContext& ctxt, uinteger_t p_width);
-	void GetFamily(MCExecContext& ctxt, uinteger_t& r_family);
-	void SetFamily(MCExecContext& ctxt, uinteger_t p_family);
-	void GetVisited(MCExecContext& ctxt, bool& r_setting);
-	void SetVisited(MCExecContext& ctxt, bool setting);
-	void GetMenuHistory(MCExecContext& ctxt, uinteger_t& r_history);
-	void SetMenuHistory(MCExecContext& ctxt, uinteger_t p_history);
-	void GetMenuLines(MCExecContext& ctxt, uinteger_t*& r_lines);
-	void SetMenuLines(MCExecContext& ctxt, uinteger_t* p_lines);
-	void GetMenuButton(MCExecContext& ctxt, uinteger_t& r_button);
-	void SetMenuButton(MCExecContext& ctxt, uinteger_t p_button);
-	void GetMenuMode(MCExecContext& ctxt, intenum_t& r_mode);
-	void SetMenuMode(MCExecContext& ctxt, intenum_t p_mode);
-	void GetMenuName(MCExecContext& ctxt, MCNameRef& r_name);
-	void SetMenuName(MCExecContext& ctxt, MCNameRef p_name);
-	virtual void SetShowBorder(MCExecContext& ctxt, bool setting);
-	void GetAcceleratorText(MCExecContext& ctxt, MCStringRef& r_text);
-	void SetAcceleratorText(MCExecContext& ctxt, MCStringRef p_text);
-	void GetUnicodeAcceleratorText(MCExecContext& ctxt, MCDataRef& r_text);
-	void GetAcceleratorKey(MCExecContext& ctxt, MCStringRef& r_text);
-	void SetAcceleratorKey(MCExecContext& ctxt, MCStringRef p_text);
-	void GetAcceleratorModifiers(MCExecContext& ctxt, intset_t& r_mods);
-	void SetAcceleratorModifiers(MCExecContext& ctxt, intset_t p_mods);
-	void GetMnemonic(MCExecContext& ctxt, uinteger_t& r_mnemonic);
-	void SetMnemonic(MCExecContext& ctxt, uinteger_t p_mnemonic);
-	void GetFormattedWidth(MCExecContext& ctxt, integer_t& r_width);
-	void GetFormattedHeight(MCExecContext& ctxt, integer_t& r_height);
-	void GetDefault(MCExecContext& ctxt, bool& r_setting);
-	void SetDefault(MCExecContext& ctxt, bool setting);
-	virtual void SetTextFont(MCExecContext& ctxt, MCStringRef p_font);
-	virtual void SetTextHeight(MCExecContext& ctxt, uinteger_t* p_height);
-	virtual void SetTextSize(MCExecContext& ctxt, uinteger_t* p_size);
-	virtual void SetTextStyle(MCExecContext& ctxt, const MCInterfaceTextStyle& p_style);
-	virtual void SetEnabled(MCExecContext& ctxt, uint32_t part, bool setting);
-	virtual void SetDisabled(MCExecContext& ctxt, uint32_t part, bool setting);
-	void GetText(MCExecContext& ctxt, MCStringRef& r_text);
-	void SetText(MCExecContext& ctxt, MCStringRef p_text);
-	void GetUnicodeText(MCExecContext& ctxt, MCDataRef& r_text);
-	void SetUnicodeText(MCExecContext& ctxt, MCDataRef p_text);
-	virtual void SetCantSelect(MCExecContext& ctxt, bool setting);
-    void SetArmedIcon(MCExecContext& ctxt, const MCInterfaceButtonIcon& p_icon);
-    void GetArmedIcon(MCExecContext& ctxt, MCInterfaceButtonIcon& r_icon);
-    void SetDisabledIcon(MCExecContext& ctxt, const MCInterfaceButtonIcon& p_icon);
-    void GetDisabledIcon(MCExecContext& ctxt, MCInterfaceButtonIcon& r_icon);
-    void SetIcon(MCExecContext& ctxt, const MCInterfaceButtonIcon& p_icon);
-    void GetIcon(MCExecContext& ctxt, MCInterfaceButtonIcon& r_icon);
+	virtual void SetName(OXTExecContext& ctxt, OXTStringRef p_name);
+	void GetStyle(OXTExecContext& ctxt, intenum_t& r_style);
+	void SetStyle(OXTExecContext& ctxt, intenum_t p_style);
+	void GetAutoArm(OXTExecContext& ctxt, bool& r_setting);
+	void SetAutoArm(OXTExecContext& ctxt, bool setting);
+	void GetAutoHilite(OXTExecContext& ctxt, bool& r_setting);
+	void SetAutoHilite(OXTExecContext& ctxt, bool setting);
+	void GetArmBorder(OXTExecContext& ctxt, bool& r_setting);
+	void SetArmBorder(OXTExecContext& ctxt, bool setting);
+	void GetArmFill(OXTExecContext& ctxt, bool& r_setting);
+	void SetArmFill(OXTExecContext& ctxt, bool setting);
+	void GetHiliteBorder(OXTExecContext& ctxt, bool& r_setting);
+	void SetHiliteBorder(OXTExecContext& ctxt, bool setting);
+	void GetHiliteFill(OXTExecContext& ctxt, bool& r_setting);
+	void SetHiliteFill(OXTExecContext& ctxt, bool setting);
+	void GetShowHilite(OXTExecContext& ctxt, bool& r_setting);
+	void SetShowHilite(OXTExecContext& ctxt, bool setting);
+	void GetArm(OXTExecContext& ctxt, bool& r_setting);
+	void SetArm(OXTExecContext& ctxt, bool setting);
+	void GetSharedHilite(OXTExecContext& ctxt, bool& r_setting);
+	void SetSharedHilite(OXTExecContext& ctxt, bool setting);
+	void GetShowIcon(OXTExecContext& ctxt, bool& r_setting);
+	void SetShowIcon(OXTExecContext& ctxt, bool setting);
+	void GetShowName(OXTExecContext& ctxt, bool& r_setting);
+	void SetShowName(OXTExecContext& ctxt, bool setting);
+	void GetLabel(OXTExecContext& ctxt, OXTStringRef& r_label);
+	void SetLabel(OXTExecContext& ctxt, OXTStringRef p_label);
+	void GetUnicodeLabel(OXTExecContext& ctxt, OXTDataRef& r_label);
+	void SetUnicodeLabel(OXTExecContext& ctxt, OXTDataRef p_label);
+	void GetEffectiveLabel(OXTExecContext& ctxt, OXTStringRef& r_label);
+	void GetEffectiveUnicodeLabel(OXTExecContext& ctxt, OXTDataRef& r_label);
+	void GetLabelWidth(OXTExecContext& ctxt, uinteger_t& r_width);
+	void SetLabelWidth(OXTExecContext& ctxt, uinteger_t p_width);
+	void GetFamily(OXTExecContext& ctxt, uinteger_t& r_family);
+	void SetFamily(OXTExecContext& ctxt, uinteger_t p_family);
+	void GetVisited(OXTExecContext& ctxt, bool& r_setting);
+	void SetVisited(OXTExecContext& ctxt, bool setting);
+	void GetMenuHistory(OXTExecContext& ctxt, uinteger_t& r_history);
+	void SetMenuHistory(OXTExecContext& ctxt, uinteger_t p_history);
+	void GetMenuLines(OXTExecContext& ctxt, uinteger_t*& r_lines);
+	void SetMenuLines(OXTExecContext& ctxt, uinteger_t* p_lines);
+	void GetMenuButton(OXTExecContext& ctxt, uinteger_t& r_button);
+	void SetMenuButton(OXTExecContext& ctxt, uinteger_t p_button);
+	void GetMenuMode(OXTExecContext& ctxt, intenum_t& r_mode);
+	void SetMenuMode(OXTExecContext& ctxt, intenum_t p_mode);
+	void GetMenuName(OXTExecContext& ctxt, OXTNameRef& r_name);
+	void SetMenuName(OXTExecContext& ctxt, OXTNameRef p_name);
+	virtual void SetShowBorder(OXTExecContext& ctxt, bool setting);
+	void GetAcceleratorText(OXTExecContext& ctxt, OXTStringRef& r_text);
+	void SetAcceleratorText(OXTExecContext& ctxt, OXTStringRef p_text);
+	void GetUnicodeAcceleratorText(OXTExecContext& ctxt, OXTDataRef& r_text);
+	void GetAcceleratorKey(OXTExecContext& ctxt, OXTStringRef& r_text);
+	void SetAcceleratorKey(OXTExecContext& ctxt, OXTStringRef p_text);
+	void GetAcceleratorModifiers(OXTExecContext& ctxt, intset_t& r_mods);
+	void SetAcceleratorModifiers(OXTExecContext& ctxt, intset_t p_mods);
+	void GetMnemonic(OXTExecContext& ctxt, uinteger_t& r_mnemonic);
+	void SetMnemonic(OXTExecContext& ctxt, uinteger_t p_mnemonic);
+	void GetFormattedWidth(OXTExecContext& ctxt, integer_t& r_width);
+	void GetFormattedHeight(OXTExecContext& ctxt, integer_t& r_height);
+	void GetDefault(OXTExecContext& ctxt, bool& r_setting);
+	void SetDefault(OXTExecContext& ctxt, bool setting);
+	virtual void SetTextFont(OXTExecContext& ctxt, OXTStringRef p_font);
+	virtual void SetTextHeight(OXTExecContext& ctxt, uinteger_t* p_height);
+	virtual void SetTextSize(OXTExecContext& ctxt, uinteger_t* p_size);
+	virtual void SetTextStyle(OXTExecContext& ctxt, const OXTInterfaceTextStyle& p_style);
+	virtual void SetEnabled(OXTExecContext& ctxt, uint32_t part, bool setting);
+	virtual void SetDisabled(OXTExecContext& ctxt, uint32_t part, bool setting);
+	void GetText(OXTExecContext& ctxt, OXTStringRef& r_text);
+	void SetText(OXTExecContext& ctxt, OXTStringRef p_text);
+	void GetUnicodeText(OXTExecContext& ctxt, OXTDataRef& r_text);
+	void SetUnicodeText(OXTExecContext& ctxt, OXTDataRef p_text);
+	virtual void SetCantSelect(OXTExecContext& ctxt, bool setting);
+    void SetArmedIcon(OXTExecContext& ctxt, const OXTInterfaceButtonIcon& p_icon);
+    void GetArmedIcon(OXTExecContext& ctxt, OXTInterfaceButtonIcon& r_icon);
+    void SetDisabledIcon(OXTExecContext& ctxt, const OXTInterfaceButtonIcon& p_icon);
+    void GetDisabledIcon(OXTExecContext& ctxt, OXTInterfaceButtonIcon& r_icon);
+    void SetIcon(OXTExecContext& ctxt, const OXTInterfaceButtonIcon& p_icon);
+    void GetIcon(OXTExecContext& ctxt, OXTInterfaceButtonIcon& r_icon);
     // SN-2014-06-25 [[ IconGravity ]]
-    void GetIconGravity(MCExecContext &ctxt, intenum_t &r_gravity);
-    void SetIconGravity(MCExecContext &ctxt, intenum_t p_gravity);
-    void SetHiliteIcon(MCExecContext& ctxt, const MCInterfaceButtonIcon& p_icon);
-    void GetHiliteIcon(MCExecContext& ctxt, MCInterfaceButtonIcon& r_icon);
-    void SetVisitedIcon(MCExecContext& ctxt, const MCInterfaceButtonIcon& p_icon);
-    void GetVisitedIcon(MCExecContext& ctxt, MCInterfaceButtonIcon& r_icon);
-    void SetHoverIcon(MCExecContext& ctxt, const MCInterfaceButtonIcon& p_icon);
-    void GetHoverIcon(MCExecContext& ctxt, MCInterfaceButtonIcon& r_icon);
-    virtual void SetMargins(MCExecContext& ctxt, const MCInterfaceMargins& p_margins);
-    void GetHilite(MCExecContext& ctxt, uint32_t p_part, MCInterfaceTriState& r_hilite);
-    void SetHilite(MCExecContext& ctxt, uint32_t p_part, const MCInterfaceTriState& p_hilite);
+    void GetIconGravity(OXTExecContext &ctxt, intenum_t &r_gravity);
+    void SetIconGravity(OXTExecContext &ctxt, intenum_t p_gravity);
+    void SetHiliteIcon(OXTExecContext& ctxt, const OXTInterfaceButtonIcon& p_icon);
+    void GetHiliteIcon(OXTExecContext& ctxt, OXTInterfaceButtonIcon& r_icon);
+    void SetVisitedIcon(OXTExecContext& ctxt, const OXTInterfaceButtonIcon& p_icon);
+    void GetVisitedIcon(OXTExecContext& ctxt, OXTInterfaceButtonIcon& r_icon);
+    void SetHoverIcon(OXTExecContext& ctxt, const OXTInterfaceButtonIcon& p_icon);
+    void GetHoverIcon(OXTExecContext& ctxt, OXTInterfaceButtonIcon& r_icon);
+    virtual void SetMargins(OXTExecContext& ctxt, const OXTInterfaceMargins& p_margins);
+    void GetHilite(OXTExecContext& ctxt, uint32_t p_part, OXTInterfaceTriState& r_hilite);
+    void SetHilite(OXTExecContext& ctxt, uint32_t p_part, const OXTInterfaceTriState& p_hilite);
     
-    void SetDisabledOfCharChunk(MCExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting);
-    void SetEnabledOfCharChunk(MCExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting);
-    void SetHiliteOfCharChunk(MCExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting);
-    void SetUnhiliteOfCharChunk(MCExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting);
+    void SetDisabledOfCharChunk(OXTExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting);
+    void SetEnabledOfCharChunk(OXTExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting);
+    void SetHiliteOfCharChunk(OXTExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting);
+    void SetUnhiliteOfCharChunk(OXTExecContext& ctxt, uint32_t p_part, int32_t p_start, int32_t p_finish, bool setting);
     
 private:
 	int4 formattedtabwidth(void);
@@ -532,9 +532,9 @@ private:
 protected:
     
     // FG-2014-11-11: [[ Better theming ]] Fetch the control type/state for theming purposes
-    virtual MCPlatformControlType getcontroltype();
-    virtual MCPlatformControlPart getcontrolsubpart();
-    virtual MCPlatformControlState getcontrolstate();
+    virtual OXTPlatformControlType getcontroltype();
+    virtual OXTPlatformControlPart getcontrolsubpart();
+    virtual OXTPlatformControlState getcontrolstate();
     
     // Returns the size that check-marks should be drawn at
     int16_t GetCheckSize() const;

@@ -27,8 +27,8 @@
 #include "util.h"
 
 
-// Table mapping MCRawClipboardKnownType constants to UTIs
-const char* const MCMacRawClipboard::s_clipboard_types[] =
+// Table mapping OXTRawClipboardKnownType constants to UTIs
+const char* const OXTMacRawClipboard::s_clipboard_types[] =
 {
     "public.utf8-plain-text",
     "public.utf16-external-plain-text",
@@ -58,27 +58,27 @@ const char* const MCMacRawClipboard::s_clipboard_types[] =
 };
 
 
-MCRawClipboard* MCRawClipboard::CreateSystemClipboard()
+OXTRawClipboard* OXTRawClipboard::CreateSystemClipboard()
 {
-    return new MCMacRawClipboard([NSPasteboard generalPasteboard]);
+    return new OXTMacRawClipboard([NSPasteboard generalPasteboard]);
 }
 
-MCRawClipboard* MCRawClipboard::CreateSystemSelectionClipboard()
+OXTRawClipboard* OXTRawClipboard::CreateSystemSelectionClipboard()
 {
     // Create a pasteboard internal to LiveCode. Pasteboards created in this
     // manner must be released using 'releaseGlobally'.
-    return new MCMacRawClipboard([NSPasteboard pasteboardWithUniqueName], true);
+    return new OXTMacRawClipboard([NSPasteboard pasteboardWithUniqueName], true);
 }
 
-MCRawClipboard* MCRawClipboard::CreateSystemDragboard()
+OXTRawClipboard* OXTRawClipboard::CreateSystemDragboard()
 {
-    return new MCMacRawClipboard([NSPasteboard pasteboardWithName:NSDragPboard]);
+    return new OXTMacRawClipboard([NSPasteboard pasteboardWithName:NSDragPboard]);
 }
 
 
-MCMacRawClipboard::MCMacRawClipboard(NSPasteboard* p_pasteboard,
+OXTMacRawClipboard::OXTMacRawClipboard(NSPasteboard* p_pasteboard,
                                      bool p_release_globally) :
-  MCRawClipboard(),
+  OXTRawClipboard(),
   m_pasteboard(p_pasteboard),
   m_last_changecount(0),
   m_items(nil),
@@ -89,7 +89,7 @@ MCMacRawClipboard::MCMacRawClipboard(NSPasteboard* p_pasteboard,
     [m_pasteboard retain];
 }
 
-MCMacRawClipboard::~MCMacRawClipboard()
+OXTMacRawClipboard::~OXTMacRawClipboard()
 {
     [m_items release];
     
@@ -103,12 +103,12 @@ MCMacRawClipboard::~MCMacRawClipboard()
     [m_pasteboard release];
 }
 
-uindex_t MCMacRawClipboard::GetItemCount() const
+uindex_t OXTMacRawClipboard::GetItemCount() const
 {
     return [m_items count];
 }
 
-const MCMacRawClipboardItem* MCMacRawClipboard::GetItemAtIndex(uindex_t p_index) const
+const OXTMacRawClipboardItem* OXTMacRawClipboard::GetItemAtIndex(uindex_t p_index) const
 {
 #if UINDEX_MAX > NSUIntegerMax
     if (p_index > NSUIntegerMax)
@@ -126,17 +126,17 @@ const MCMacRawClipboardItem* MCMacRawClipboard::GetItemAtIndex(uindex_t p_index)
         return NULL;
     
     // (The item changes its clipboard only when it is changed itself)
-    return new MCMacRawClipboardItem(const_cast<MCMacRawClipboard*> (this), t_item);
+    return new OXTMacRawClipboardItem(const_cast<OXTMacRawClipboard*> (this), t_item);
 }
 
-MCMacRawClipboardItem* MCMacRawClipboard::GetItemAtIndex(uindex_t p_index)
+OXTMacRawClipboardItem* OXTMacRawClipboard::GetItemAtIndex(uindex_t p_index)
 {
     // Call the const-version of this method and cast away the constness. This
     // is safe as we know the underlying object is non-const.
-    return const_cast<MCMacRawClipboardItem*> ((const_cast<const MCMacRawClipboard*> (this))->GetItemAtIndex(p_index));
+    return const_cast<OXTMacRawClipboardItem*> ((const_cast<const OXTMacRawClipboard*> (this))->GetItemAtIndex(p_index));
 }
 
-void MCMacRawClipboard::Clear()
+void OXTMacRawClipboard::Clear()
 {
     // Discard any contents that we might already have
     m_dirty = true;
@@ -145,28 +145,28 @@ void MCMacRawClipboard::Clear()
     m_items = nil;
 }
 
-bool MCMacRawClipboard::IsOwned() const
+bool OXTMacRawClipboard::IsOwned() const
 {
     // We own the clipboard if it hasn't been changed since we last asserted
     // ownership.
     return [m_pasteboard changeCount] == m_last_changecount;
 }
 
-bool MCMacRawClipboard::IsExternalData() const
+bool OXTMacRawClipboard::IsExternalData() const
 {
     return m_external_data;
 }
 
-MCMacRawClipboardItem* MCMacRawClipboard::CreateNewItem()
+OXTMacRawClipboardItem* OXTMacRawClipboard::CreateNewItem()
 {
-    return new MCMacRawClipboardItem(this);
+    return new OXTMacRawClipboardItem(this);
 }
 
-bool MCMacRawClipboard::AddItem(MCRawClipboardItem* p_item)
+bool OXTMacRawClipboard::AddItem(OXTRawClipboardItem* p_item)
 {
     // Assume that the user of this class has read the documentation and is only
-    // passing MCMacRawClipboardItem instances to us.
-    MCMacRawClipboardItem* t_item = static_cast<MCMacRawClipboardItem*>(p_item);
+    // passing OXTMacRawClipboardItem instances to us.
+    OXTMacRawClipboardItem* t_item = static_cast<OXTMacRawClipboardItem*>(p_item);
     
     // If we haven't already done so, create the items array
     if (m_items == nil)
@@ -184,7 +184,7 @@ bool MCMacRawClipboard::AddItem(MCRawClipboardItem* p_item)
     return true;
 }
 
-bool MCMacRawClipboard::PushUpdates()
+bool OXTMacRawClipboard::PushUpdates()
 {
     // Do nothing if no changes have been made
     if (!m_dirty)
@@ -220,7 +220,7 @@ bool MCMacRawClipboard::PushUpdates()
     return (t_success != NO);
 }
 
-bool MCMacRawClipboard::PullUpdates()
+bool OXTMacRawClipboard::PullUpdates()
 {
     // If we're still the owner of the clipboard, do nothing
     if (IsOwned())
@@ -236,77 +236,77 @@ bool MCMacRawClipboard::PullUpdates()
     return (m_items != NULL);
 }
 
-bool MCMacRawClipboard::FlushData()
+bool OXTMacRawClipboard::FlushData()
 {
     // Automatically handled by the system.
     return true;
 }
 
-uindex_t MCMacRawClipboard::GetMaximumItemCount() const
+uindex_t OXTMacRawClipboard::GetMaximumItemCount() const
 {
     // As many items as an NSArray can handle
     return NSUIntegerMax;
 }
 
-MCStringRef MCMacRawClipboard::GetKnownTypeString(MCRawClipboardKnownType p_type) const
+OXTStringRef OXTMacRawClipboard::GetKnownTypeString(OXTRawClipboardKnownType p_type) const
 {
     // Index into the mapping table
     if (s_clipboard_types[p_type] != NULL)
-        return MCSTR(s_clipboard_types[p_type]);
+        return OXTSTR(s_clipboard_types[p_type]);
     
     return NULL;
 }
 
-MCDataRef MCMacRawClipboard::EncodeFileListForTransfer(MCStringRef p_file_path) const
+OXTDataRef OXTMacRawClipboard::EncodeFileListForTransfer(OXTStringRef p_file_path) const
 {
-    MCDataRef t_url = NULL;
-    return MCClipboardFileToURL(p_file_path, t_url) ? t_url : NULL;
+    OXTDataRef t_url = NULL;
+    return OXTClipboardFileToURL(p_file_path, t_url) ? t_url : NULL;
 }
 
-MCStringRef MCMacRawClipboard::DecodeTransferredFileList(MCDataRef p_encoded_path) const
+OXTStringRef OXTMacRawClipboard::DecodeTransferredFileList(OXTDataRef p_encoded_path) const
 {
     // (What another program has copied is a path here, which CopyData made of
     // its URL. OXT-Beyond: it was decoded once more, which made "a+b%20.txt"
     // "a b .txt".)
-    MCStringRef t_path = NULL;
-    return MCClipboardFileFromURL(p_encoded_path, t_path) ? t_path : NULL;
+    OXTStringRef t_path = NULL;
+    return OXTClipboardFileFromURL(p_encoded_path, t_path) ? t_path : NULL;
 }
 
-MCDataRef MCMacRawClipboard::EncodeHTMLFragmentForTransfer(MCDataRef p_html) const
+OXTDataRef OXTMacRawClipboard::EncodeHTMLFragmentForTransfer(OXTDataRef p_html) const
 {
-	return MCValueRetain(p_html);
+	return OXTValueRetain(p_html);
 }
 
-MCDataRef MCMacRawClipboard::DecodeTransferredHTML(MCDataRef p_html) const
+OXTDataRef OXTMacRawClipboard::DecodeTransferredHTML(OXTDataRef p_html) const
 {
-    MCDataRef t_html = NULL;
-    return MCClipboardHTMLToUTF8(p_html, t_html) ? t_html : NULL;
+    OXTDataRef t_html = NULL;
+    return OXTClipboardHTMLToUTF8(p_html, t_html) ? t_html : NULL;
 }
 
-void MCMacRawClipboard::SetDirty()
+void OXTMacRawClipboard::SetDirty()
 {
     m_dirty = true;
 }
 
-MCStringRef MCMacRawClipboard::CopyAsUTI(MCStringRef p_key)
+OXTStringRef OXTMacRawClipboard::CopyAsUTI(OXTStringRef p_key)
 {
     // If the key is already in UTI form, just pass it out
     uindex_t t_index;
-    if (!MCStringFirstIndexOfChar(p_key, ':', 0, kMCStringOptionCompareExact, t_index))
-        return MCValueRetain(p_key);
+    if (!OXTStringFirstIndexOfChar(p_key, ':', 0, kOXTStringOptionCompareExact, t_index))
+        return OXTValueRetain(p_key);
     
     // Split the string into a prefix and a suffix
-    MCAutoStringRef t_prefix, t_suffix;
-    if (!MCStringCopySubstring(p_key, MCRangeMake(0, t_index), &t_prefix))
+    OXTAutoStringRef t_prefix, t_suffix;
+    if (!OXTStringCopySubstring(p_key, OXTRangeMake(0, t_index), &t_prefix))
         return NULL;
-    if (!MCStringCopySubstring(p_key, MCRangeMake(t_index + 1, MCStringGetLength(p_key) - t_index - 1), &t_suffix))
+    if (!OXTStringCopySubstring(p_key, OXTRangeMake(t_index + 1, OXTStringGetLength(p_key) - t_index - 1), &t_suffix))
         return NULL;
     
     // Create the UTI for this class and type
     CFStringRef t_class, t_tag;
-    if (!MCStringConvertToCFStringRef(*t_prefix, t_class))
+    if (!OXTStringConvertToCFStringRef(*t_prefix, t_class))
         return NULL;
-    if (!MCStringConvertToCFStringRef(*t_suffix, t_tag))
+    if (!OXTStringConvertToCFStringRef(*t_suffix, t_tag))
     {
         CFRelease(t_class);
         return NULL;
@@ -318,15 +318,15 @@ MCStringRef MCMacRawClipboard::CopyAsUTI(MCStringRef p_key)
         return NULL;
     
     // Convert the UTI to a StringRef
-    MCStringRef t_return = NULL;
-    MCStringCreateWithCFStringRef(t_uti, t_return);
+    OXTStringRef t_return = NULL;
+    OXTStringCreateWithCFStringRef(t_uti, t_return);
     CFRelease(t_uti);
     return t_return;
 }
 
 
-MCMacRawClipboardItem::MCMacRawClipboardItem(MCMacRawClipboard* p_clipboard) :
-  MCRawClipboardItem(),
+OXTMacRawClipboardItem::OXTMacRawClipboardItem(OXTMacRawClipboard* p_clipboard) :
+  OXTRawClipboardItem(),
   m_clipboard(p_clipboard),
   m_item([[NSPasteboardItem alloc] init]),
   m_rep_cache()
@@ -335,8 +335,8 @@ MCMacRawClipboardItem::MCMacRawClipboardItem(MCMacRawClipboard* p_clipboard) :
 }
 
 
-MCMacRawClipboardItem::MCMacRawClipboardItem(MCMacRawClipboard* p_clipboard, id p_item) :
-  MCRawClipboardItem(),
+OXTMacRawClipboardItem::OXTMacRawClipboardItem(OXTMacRawClipboard* p_clipboard, id p_item) :
+  OXTRawClipboardItem(),
   m_clipboard(p_clipboard),
   m_item(p_item),
   m_rep_cache()
@@ -369,7 +369,7 @@ MCMacRawClipboardItem::MCMacRawClipboardItem(MCMacRawClipboard* p_clipboard, id 
     /* UNCHECKED */ m_rep_cache.Resize(t_rep_count);
 }
 
-MCMacRawClipboardItem::~MCMacRawClipboardItem()
+OXTMacRawClipboardItem::~OXTMacRawClipboardItem()
 {
     [m_item release];
     
@@ -380,14 +380,14 @@ MCMacRawClipboardItem::~MCMacRawClipboardItem()
     }
 }
 
-uindex_t MCMacRawClipboardItem::GetRepresentationCount() const
+uindex_t OXTMacRawClipboardItem::GetRepresentationCount() const
 {
     // The number of representations was grabbed in the constructor and is equal
     // to the number of items in the representation cache array.
     return m_rep_cache.Size();
 }
 
-const MCMacRawClipboardItemRep* MCMacRawClipboardItem::FetchRepresentationAtIndex(uindex_t p_index) const
+const OXTMacRawClipboardItemRep* OXTMacRawClipboardItem::FetchRepresentationAtIndex(uindex_t p_index) const
 {
     // Is the index valid?
     if (p_index >= GetRepresentationCount())
@@ -396,29 +396,29 @@ const MCMacRawClipboardItemRep* MCMacRawClipboardItem::FetchRepresentationAtInde
     // If there isn't a representation object for this index yet, create it now
     if (m_rep_cache[p_index] == NULL)
     {
-        m_rep_cache[p_index] = new MCMacRawClipboardItemRep(m_item, p_index);
+        m_rep_cache[p_index] = new OXTMacRawClipboardItemRep(m_item, p_index);
     }
     
     return m_rep_cache[p_index];
 }
 
-bool MCMacRawClipboardItem::AddRepresentation(MCStringRef p_type, MCDataRef p_bytes)
+bool OXTMacRawClipboardItem::AddRepresentation(OXTStringRef p_type, OXTDataRef p_bytes)
 {
     // Mark the clipboard as dirty
     m_clipboard->SetDirty();
     
     // Look for an existing representation with this type
-    MCMacRawClipboardItemRep* t_rep = NULL;
+    OXTMacRawClipboardItemRep* t_rep = NULL;
     for (uindex_t i = 0; i < GetRepresentationCount(); i++)
     {
         // Calling this method forces the rep object to be generated
         if (!FetchRepresentationAtIndex(i))
             return false;
         
-        MCAutoStringRef t_type;
+        OXTAutoStringRef t_type;
         t_type.Give(m_rep_cache[i]->CopyTypeString());
         if (t_type.IsSet() &&
-            MCStringIsEqualTo(*t_type, p_type, kMCStringOptionCompareExact))
+            OXTStringIsEqualTo(*t_type, p_type, kOXTStringOptionCompareExact))
         {
             // This is the rep we're looking for
             t_rep = m_rep_cache[i];
@@ -442,12 +442,12 @@ bool MCMacRawClipboardItem::AddRepresentation(MCStringRef p_type, MCDataRef p_by
         // If this fails to allocate a new item, we ignore the failure. This is safe
         // as the cache can be re-generated on demand from the data stored in the
         // NSPasteboardItem itself.
-        m_rep_cache[t_index] = t_rep = new MCMacRawClipboardItemRep(m_item, t_index, p_type, p_bytes);
+        m_rep_cache[t_index] = t_rep = new OXTMacRawClipboardItemRep(m_item, t_index, p_type, p_bytes);
     }
     
     // Convert the RawClipboardData-style key into a UTI
-    MCAutoStringRef t_uti;
-    t_uti.Give(MCMacRawClipboard::CopyAsUTI(p_type));
+    OXTAutoStringRef t_uti;
+    t_uti.Give(OXTMacRawClipboard::CopyAsUTI(p_type));
     if (!t_uti.IsSet())
         return false;
     
@@ -455,9 +455,9 @@ bool MCMacRawClipboardItem::AddRepresentation(MCStringRef p_type, MCDataRef p_by
     // Note that the NSData is auto-released when we get it.
     NSString* t_type;
     NSData* t_data;
-    if (!MCStringConvertToCFStringRef(*t_uti, (CFStringRef&)t_type))
+    if (!OXTStringConvertToCFStringRef(*t_uti, (CFStringRef&)t_type))
         return false;
-    t_data = [NSData dataWithBytes:MCDataGetBytePtr(p_bytes) length:MCDataGetLength(p_bytes)];
+    t_data = [NSData dataWithBytes:OXTDataGetBytePtr(p_bytes) length:OXTDataGetLength(p_bytes)];
     if (t_data == nil)
     {
         [t_type release];
@@ -470,25 +470,25 @@ bool MCMacRawClipboardItem::AddRepresentation(MCStringRef p_type, MCDataRef p_by
     return t_result;
 }
 
-bool MCMacRawClipboardItem::AddRepresentation(MCStringRef p_type, render_callback_t p_render, void* p_context)
+bool OXTMacRawClipboardItem::AddRepresentation(OXTStringRef p_type, render_callback_t p_render, void* p_context)
 {
     return false;
 }
 
 
-MCMacRawClipboardItemRep::MCMacRawClipboardItemRep(id p_item, NSUInteger p_index) :
-  MCRawClipboardItemRep(),
+OXTMacRawClipboardItemRep::OXTMacRawClipboardItemRep(id p_item, NSUInteger p_index) :
+  OXTRawClipboardItemRep(),
   m_item(p_item),
   m_index(p_index),
   m_type(),
   m_data()
 {
-    // m_item is not retained as the parent MCMacRawClipboardItem holds the
+    // m_item is not retained as the parent OXTMacRawClipboardItem holds the
     // reference for us.
 }
 
-MCMacRawClipboardItemRep::MCMacRawClipboardItemRep(id p_item, NSUInteger p_index, MCStringRef p_type, MCDataRef p_data) :
-  MCRawClipboardItemRep(),
+OXTMacRawClipboardItemRep::OXTMacRawClipboardItemRep(id p_item, NSUInteger p_index, OXTStringRef p_type, OXTDataRef p_data) :
+  OXTRawClipboardItemRep(),
   m_item(p_item),
   m_index(p_index),
   m_type(),
@@ -498,22 +498,22 @@ MCMacRawClipboardItemRep::MCMacRawClipboardItemRep(id p_item, NSUInteger p_index
     m_type = p_type;
     m_data = p_data;
     
-    // m_item is not retained as the parent MCMacRawClipboardItem holds the
+    // m_item is not retained as the parent OXTMacRawClipboardItem holds the
     // reference for us.
 }
 
-MCMacRawClipboardItemRep::~MCMacRawClipboardItemRep()
+OXTMacRawClipboardItemRep::~OXTMacRawClipboardItemRep()
 {
-    // m_item is not released as the parent MCMacRawClipboardItem holds the
+    // m_item is not released as the parent OXTMacRawClipboardItem holds the
     // refernce for us.
 }
 
-MCStringRef MCMacRawClipboardItemRep::CopyTypeString() const
+OXTStringRef OXTMacRawClipboardItemRep::CopyTypeString() const
 {
     // If the type string has already been fetched, just return it
     if (*m_type != NULL)
     {
-        return MCValueRetain(*m_type);
+        return OXTValueRetain(*m_type);
     }
     
     // The type string
@@ -587,27 +587,27 @@ MCStringRef MCMacRawClipboardItemRep::CopyTypeString() const
     }
     
     // Convert the NSString into a StringRef
-    MCStringRef t_type_string;
-    if (!MCStringCreateWithCFStringRef((CFStringRef)t_type, t_type_string))
+    OXTStringRef t_type_string;
+    if (!OXTStringCreateWithCFStringRef((CFStringRef)t_type, t_type_string))
         return NULL;
     
     m_type = t_type_string;
     return t_type_string;
 }
 
-MCDataRef MCMacRawClipboardItemRep::CopyData() const
+OXTDataRef OXTMacRawClipboardItemRep::CopyData() const
 {
     // If the data has already been fetched, just return it
     if (*m_data != NULL)
     {
-        return MCValueRetain(*m_data);
+        return OXTValueRetain(*m_data);
     }
     
     // An arbitrary Objective-C object: there is nothing to be had from it
     if (![m_item isKindOfClass:[NSPasteboardItem class]])
     {
-        m_data = kMCEmptyData;
-        return MCValueRetain(*m_data);
+        m_data = kOXTEmptyData;
+        return OXTValueRetain(*m_data);
     }
     
     // (By the name that the item itself has for it: the one that CopyTypeString
@@ -639,32 +639,32 @@ MCDataRef MCMacRawClipboardItemRep::CopyData() const
             return NULL;
         
         // Turn this path into a LiveCode string
-        MCAutoStringRef t_path_string;
-        if (!MCStringCreateWithCFStringRef((CFStringRef)t_path, &t_path_string))
+        OXTAutoStringRef t_path_string;
+        if (!OXTStringCreateWithCFStringRef((CFStringRef)t_path, &t_path_string))
             return NULL;
         
         // Because this needs to return data, UTF-8 encode the result
-        if (!MCStringEncode(*t_path_string, kMCStringEncodingUTF8, false, &m_data))
+        if (!OXTStringEncode(*t_path_string, kOXTStringEncodingUTF8, false, &m_data))
             return NULL;
         
-        return MCValueRetain(*m_data);
+        return OXTValueRetain(*m_data);
     }
     
     // Convert the data to a DataRef
-    if (!MCDataCreateWithBytes((const byte_t*)[t_bytes bytes], [t_bytes length], &m_data))
+    if (!OXTDataCreateWithBytes((const byte_t*)[t_bytes bytes], [t_bytes length], &m_data))
         return NULL;
     
-    return MCValueRetain(*m_data);
+    return OXTValueRetain(*m_data);
 }
 
 // A picture that another program gave as TIFF, as a PNG
-bool MCMacPasteboardConvertTIFFToPNG(MCDataRef p_in_data, MCDataRef& r_out_data)
+bool OXTMacPasteboardConvertTIFFToPNG(OXTDataRef p_in_data, OXTDataRef& r_out_data)
 {
 	// Check the data is actually TIFF, it is actually a PNG then do nothing
 	// (some versions of SnagIt! put PNG data masquerading as TIFF).
-    if (MCDataGetLength(p_in_data) >= 4 && memcmp(MCDataGetBytePtr(p_in_data), "\211PNG", 4) == 0)
+    if (OXTDataGetLength(p_in_data) >= 4 && memcmp(OXTDataGetBytePtr(p_in_data), "\211PNG", 4) == 0)
     {
-        r_out_data = MCValueRetain(p_in_data);
+        r_out_data = OXTValueRetain(p_in_data);
         return true;
     }
 
@@ -673,7 +673,7 @@ bool MCMacPasteboardConvertTIFFToPNG(MCDataRef p_in_data, MCDataRef& r_out_data)
 	
 	// Now we know it isn't PNG data, do the conversion!
 	NSData *t_data;
-	t_data = [[NSData alloc] initWithBytesNoCopy: (void *)MCDataGetBytePtr(p_in_data) length: MCDataGetLength(p_in_data) freeWhenDone: NO];
+	t_data = [[NSData alloc] initWithBytesNoCopy: (void *)OXTDataGetBytePtr(p_in_data) length: OXTDataGetLength(p_in_data) freeWhenDone: NO];
 	
 	NSBitmapImageRep *t_rep;
 	t_rep =[[NSBitmapImageRep alloc] initWithData: t_data];
@@ -685,7 +685,7 @@ bool MCMacPasteboardConvertTIFFToPNG(MCDataRef p_in_data, MCDataRef& r_out_data)
 
     bool t_success = true;
     
-    t_success = MCDataCreateWithBytes((const byte_t*)[t_out_data bytes], [t_out_data length], r_out_data);
+    t_success = OXTDataCreateWithBytes((const byte_t*)[t_out_data bytes], [t_out_data length], r_out_data);
     
 	[t_pool release];
 	

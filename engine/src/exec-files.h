@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_FILES__
-#define __MC_EXEC_FILES__
+#ifndef __OXT_EXEC_FILES__
+#define __OXT_EXEC_FILES__
 
 // Files, folders, processes and the registry.
 
@@ -29,135 +29,135 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCFilesEvalFileItemsOfDirectory(MCExecContext& ctxt, MCStringRef p_directory, bool p_files, bool p_detailed, bool p_utf8, MCStringRef& r_string);
-void MCFilesEvalDiskSpace(MCExecContext& ctxt, real64_t& r_result);
-void MCFilesEvalDriverNames(MCExecContext& ctxt, MCStringRef& r_string);
-void MCFilesEvalDrives(MCExecContext& ctxt, MCStringRef& r_string);
-void MCFilesEvalOpenFiles(MCExecContext& ctxt, MCStringRef& r_string);
-void MCFilesEvalTempName(MCExecContext& ctxt, MCStringRef& r_string);
-void MCFilesEvalSpecialFolderPath(MCExecContext& ctxt, MCStringRef p_folder, MCStringRef& r_path);
-void MCFilesEvalLongFilePath(MCExecContext& ctxt, MCStringRef p_path, MCStringRef& r_long_path);
-void MCFilesEvalShortFilePath(MCExecContext& ctxt, MCStringRef p_path, MCStringRef& r_short_path);
-void MCFilesEvalOpenProcesses(MCExecContext& ctxt, MCStringRef& r_string);
-void MCFilesEvalOpenProcessesIds(MCExecContext& ctxt, MCStringRef& r_string);
-void MCFilesEvalProcessId(MCExecContext& ctxt, integer_t& r_pid);
-void MCFilesEvalDeleteRegistry(MCExecContext& ctxt, MCStringRef p_key, bool& r_deleted);
-void MCFilesEvalListRegistry(MCExecContext& ctxt, MCStringRef p_key, MCStringRef& p_list);
-void MCFilesEvalQueryRegistry(MCExecContext& ctxt, MCStringRef p_key, MCValueRef& r_value);
-void MCFilesEvalQueryRegistryWithType(MCExecContext& ctxt, MCStringRef p_key, MCStringRef& r_type, MCValueRef& r_value);
-void MCFilesEvalSetRegistry(MCExecContext& ctxt, MCStringRef p_key, MCValueRef p_value, bool& r_set);
-void MCFilesEvalSetRegistryWithType(MCExecContext& ctxt, MCStringRef p_key, MCValueRef p_value, MCStringRef p_type, bool& r_set);
-void MCFilesEvalCopyResourceWithNewId(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_dest, MCStringRef p_type, MCStringRef p_name, MCStringRef p_newid, MCStringRef& r_result);
-void MCFilesEvalCopyResource(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_dest, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_result);
-void MCFilesEvalDeleteResource(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_result);
-void MCFilesEvalGetResource(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef p_name, MCStringRef& r_result);
-void MCFilesEvalGetResourcesWithType(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef& r_string);
-void MCFilesEvalGetResources(MCExecContext& ctxt, MCStringRef p_source, MCStringRef& r_string);
-void MCFilesEvalSetResource(MCExecContext& ctxt, MCStringRef p_source, MCStringRef p_type, MCStringRef p_id, MCStringRef p_name, MCStringRef p_flags, MCStringRef p_value, MCStringRef& r_result);
-void MCFilesEvalMacSetIcon(MCExecContext& ctxt, MCStringRef p_icon_path, MCStringRef p_file_path, MCStringRef& r_result);
-void MCFilesEvalAliasReference(MCExecContext& ctxt, MCStringRef p_path, MCStringRef& r_reference);
+void OXTFilesEvalFileItemsOfDirectory(OXTExecContext& ctxt, OXTStringRef p_directory, bool p_files, bool p_detailed, bool p_utf8, OXTStringRef& r_string);
+void OXTFilesEvalDiskSpace(OXTExecContext& ctxt, real64_t& r_result);
+void OXTFilesEvalDriverNames(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTFilesEvalDrives(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTFilesEvalOpenFiles(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTFilesEvalTempName(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTFilesEvalSpecialFolderPath(OXTExecContext& ctxt, OXTStringRef p_folder, OXTStringRef& r_path);
+void OXTFilesEvalLongFilePath(OXTExecContext& ctxt, OXTStringRef p_path, OXTStringRef& r_long_path);
+void OXTFilesEvalShortFilePath(OXTExecContext& ctxt, OXTStringRef p_path, OXTStringRef& r_short_path);
+void OXTFilesEvalOpenProcesses(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTFilesEvalOpenProcessesIds(OXTExecContext& ctxt, OXTStringRef& r_string);
+void OXTFilesEvalProcessId(OXTExecContext& ctxt, integer_t& r_pid);
+void OXTFilesEvalDeleteRegistry(OXTExecContext& ctxt, OXTStringRef p_key, bool& r_deleted);
+void OXTFilesEvalListRegistry(OXTExecContext& ctxt, OXTStringRef p_key, OXTStringRef& p_list);
+void OXTFilesEvalQueryRegistry(OXTExecContext& ctxt, OXTStringRef p_key, OXTValueRef& r_value);
+void OXTFilesEvalQueryRegistryWithType(OXTExecContext& ctxt, OXTStringRef p_key, OXTStringRef& r_type, OXTValueRef& r_value);
+void OXTFilesEvalSetRegistry(OXTExecContext& ctxt, OXTStringRef p_key, OXTValueRef p_value, bool& r_set);
+void OXTFilesEvalSetRegistryWithType(OXTExecContext& ctxt, OXTStringRef p_key, OXTValueRef p_value, OXTStringRef p_type, bool& r_set);
+void OXTFilesEvalCopyResourceWithNewId(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_dest, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef p_newid, OXTStringRef& r_result);
+void OXTFilesEvalCopyResource(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_dest, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef& r_result);
+void OXTFilesEvalDeleteResource(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef& r_result);
+void OXTFilesEvalGetResource(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_name, OXTStringRef& r_result);
+void OXTFilesEvalGetResourcesWithType(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_type, OXTStringRef& r_string);
+void OXTFilesEvalGetResources(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef& r_string);
+void OXTFilesEvalSetResource(OXTExecContext& ctxt, OXTStringRef p_source, OXTStringRef p_type, OXTStringRef p_id, OXTStringRef p_name, OXTStringRef p_flags, OXTStringRef p_value, OXTStringRef& r_result);
+void OXTFilesEvalMacSetIcon(OXTExecContext& ctxt, OXTStringRef p_icon_path, OXTStringRef p_file_path, OXTStringRef& r_result);
+void OXTFilesEvalAliasReference(OXTExecContext& ctxt, OXTStringRef p_path, OXTStringRef& r_reference);
 
-void MCFilesEvalThereIsAFile(MCExecContext& ctxt, MCStringRef p_path, bool& r_result);
-void MCFilesEvalThereIsNotAFile(MCExecContext& ctxt, MCStringRef p_path, bool& r_result);
-void MCFilesEvalThereIsAFolder(MCExecContext& ctxt, MCStringRef p_path, bool& r_result);
-void MCFilesEvalThereIsNotAFolder(MCExecContext& ctxt, MCStringRef p_path, bool& r_result);
-void MCFilesEvalThereIsAProcess(MCExecContext& ctxt, MCStringRef p_path, bool& r_result);
-void MCFilesEvalThereIsNotAProcess(MCExecContext& ctxt, MCStringRef p_path, bool& r_result);
+void OXTFilesEvalThereIsAFile(OXTExecContext& ctxt, OXTStringRef p_path, bool& r_result);
+void OXTFilesEvalThereIsNotAFile(OXTExecContext& ctxt, OXTStringRef p_path, bool& r_result);
+void OXTFilesEvalThereIsAFolder(OXTExecContext& ctxt, OXTStringRef p_path, bool& r_result);
+void OXTFilesEvalThereIsNotAFolder(OXTExecContext& ctxt, OXTStringRef p_path, bool& r_result);
+void OXTFilesEvalThereIsAProcess(OXTExecContext& ctxt, OXTStringRef p_path, bool& r_result);
+void OXTFilesEvalThereIsNotAProcess(OXTExecContext& ctxt, OXTStringRef p_path, bool& r_result);
 
-void MCFilesEvalShell(MCExecContext& ctxt, MCStringRef command, MCStringRef& r_output);
+void OXTFilesEvalShell(OXTExecContext& ctxt, OXTStringRef command, OXTStringRef& r_output);
 
-void MCFilesExecDeleteFile(MCExecContext& ctxt, MCStringRef p_target);
+void OXTFilesExecDeleteFile(OXTExecContext& ctxt, OXTStringRef p_target);
 // OXT-Beyond: "move file|folder <path> to trash" and "show <path> in
 // finder|explorer" (from HyperXTalk)
-void MCFilesExecMoveToTrash(MCExecContext& ctxt, MCStringRef p_target);
-void MCFilesExecRevealFile(MCExecContext& ctxt, MCStringRef p_target);
+void OXTFilesExecMoveToTrash(OXTExecContext& ctxt, OXTStringRef p_target);
+void OXTFilesExecRevealFile(OXTExecContext& ctxt, OXTStringRef p_target);
 
-void MCFilesExecCloseFile(MCExecContext& ctxt, MCNameRef p_filename);
-void MCFilesExecCloseDriver(MCExecContext& ctxt, MCNameRef p_device);
-void MCFilesExecCloseProcess(MCExecContext& ctxt, MCNameRef p_process);
+void OXTFilesExecCloseFile(OXTExecContext& ctxt, OXTNameRef p_filename);
+void OXTFilesExecCloseDriver(OXTExecContext& ctxt, OXTNameRef p_device);
+void OXTFilesExecCloseProcess(OXTExecContext& ctxt, OXTNameRef p_process);
 
-void MCFilesExecLaunchUrl(MCExecContext& ctxt, MCStringRef p_url);
-void MCFilesExecLaunchDocument(MCExecContext& ctxt, MCStringRef p_document);
-void MCFilesExecLaunchApp(MCExecContext& ctxt, MCNameRef p_app, MCStringRef p_document);
+void OXTFilesExecLaunchUrl(OXTExecContext& ctxt, OXTStringRef p_url);
+void OXTFilesExecLaunchDocument(OXTExecContext& ctxt, OXTStringRef p_document);
+void OXTFilesExecLaunchApp(OXTExecContext& ctxt, OXTNameRef p_app, OXTStringRef p_document);
 
-void MCFilesExecOpenFile(MCExecContext& ctxt, MCNameRef p_filename, int p_mode, intenum_t p_encoding);
-void MCFilesExecOpenDriver(MCExecContext& ctxt, MCNameRef p_device, int p_mode, intenum_t p_encoding);
-void MCFilesExecOpenProcess(MCExecContext& ctxt, MCNameRef p_process, int p_mode, intenum_t p_encoding);
-void MCFilesExecOpenElevatedProcess(MCExecContext& ctxt, MCNameRef p_process, int p_mode, intenum_t p_encoding);
-//void MCFilesExecOpenFile(MCExecContext& ctxt, MCNameRef p_filename, int p_mode, bool p_text_mode);
-//void MCFilesExecOpenDriver(MCExecContext& ctxt, MCNameRef p_device, int p_mode, bool p_text_mode);
-void MCFilesExecOpenProcess(MCExecContext& ctxt, MCNameRef p_process, int p_mode, bool p_text_mode);
-void MCFilesExecOpenElevatedProcess(MCExecContext& ctxt, MCNameRef p_process, int p_mode, bool p_text_mode);
+void OXTFilesExecOpenFile(OXTExecContext& ctxt, OXTNameRef p_filename, int p_mode, intenum_t p_encoding);
+void OXTFilesExecOpenDriver(OXTExecContext& ctxt, OXTNameRef p_device, int p_mode, intenum_t p_encoding);
+void OXTFilesExecOpenProcess(OXTExecContext& ctxt, OXTNameRef p_process, int p_mode, intenum_t p_encoding);
+void OXTFilesExecOpenElevatedProcess(OXTExecContext& ctxt, OXTNameRef p_process, int p_mode, intenum_t p_encoding);
+//void OXTFilesExecOpenFile(OXTExecContext& ctxt, OXTNameRef p_filename, int p_mode, bool p_text_mode);
+//void OXTFilesExecOpenDriver(OXTExecContext& ctxt, OXTNameRef p_device, int p_mode, bool p_text_mode);
+void OXTFilesExecOpenProcess(OXTExecContext& ctxt, OXTNameRef p_process, int p_mode, bool p_text_mode);
+void OXTFilesExecOpenElevatedProcess(OXTExecContext& ctxt, OXTNameRef p_process, int p_mode, bool p_text_mode);
 
-void MCFilesExecRename(MCExecContext& ctxt, MCStringRef from, MCStringRef to);
+void OXTFilesExecRename(OXTExecContext& ctxt, OXTStringRef from, OXTStringRef to);
 
-void MCFilesExecReadFromStdinFor(MCExecContext& ctxt, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units);
-void MCFilesExecReadFromStdinUntil(MCExecContext& ctxt, MCStringRef p_sentinel, double p_max_wait, int p_time_units);
-void MCFilesExecReadFromFileOrDriverFor(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units);
-void MCFilesExecReadFromFileOrDriverUntil(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, MCStringRef p_sentinel, double p_max_wait, int p_time_units);
-void MCFilesExecReadFromFileOrDriverAtFor(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, int64_t p_at, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units);
-void MCFilesExecReadFromFileOrDriverAtUntil(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, int64_t p_at, MCStringRef p_sentinel, double p_max_wait, int p_time_units);
-void MCFilesExecReadFromFileOrDriverAtEndFor(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, int64_t p_at, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units);
-void MCFilesExecReadFromFileOrDriverAtEndUntil(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, int64_t p_at, MCStringRef p_sentinel, double p_max_wait, int p_time_units);
-void MCFilesExecReadFromProcessFor(MCExecContext& ctxt, MCNameRef p_process, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units);
-void MCFilesExecReadFromProcessUntil(MCExecContext& ctxt, MCNameRef p_process, MCStringRef p_sentinel, double p_max_wait, int p_time_units);
+void OXTFilesExecReadFromStdinFor(OXTExecContext& ctxt, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units);
+void OXTFilesExecReadFromStdinUntil(OXTExecContext& ctxt, OXTStringRef p_sentinel, double p_max_wait, int p_time_units);
+void OXTFilesExecReadFromFileOrDriverFor(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units);
+void OXTFilesExecReadFromFileOrDriverUntil(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, OXTStringRef p_sentinel, double p_max_wait, int p_time_units);
+void OXTFilesExecReadFromFileOrDriverAtFor(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, int64_t p_at, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units);
+void OXTFilesExecReadFromFileOrDriverAtUntil(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, int64_t p_at, OXTStringRef p_sentinel, double p_max_wait, int p_time_units);
+void OXTFilesExecReadFromFileOrDriverAtEndFor(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, int64_t p_at, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units);
+void OXTFilesExecReadFromFileOrDriverAtEndUntil(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, int64_t p_at, OXTStringRef p_sentinel, double p_max_wait, int p_time_units);
+void OXTFilesExecReadFromProcessFor(OXTExecContext& ctxt, OXTNameRef p_process, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units);
+void OXTFilesExecReadFromProcessUntil(OXTExecContext& ctxt, OXTNameRef p_process, OXTStringRef p_sentinel, double p_max_wait, int p_time_units);
 
-void MCFilesExecWriteToStdout(MCExecContext& ctxt, MCStringRef p_data, int p_unit_type);
-void MCFilesExecWriteToStderr(MCExecContext& ctxt, MCStringRef p_data, int p_unit_type);
-void MCFilesExecWriteToFileOrDriver(MCExecContext& ctxt, MCNameRef p_file, MCStringRef p_data, int p_unit_type);
-void MCFilesExecWriteToFileOrDriverAt(MCExecContext& ctxt, MCNameRef p_file, MCStringRef p_data, int p_unit_type, int64_t p_at);
-void MCFilesExecWriteToFileOrDriverAtEnd(MCExecContext& ctxt, MCNameRef p_file, MCStringRef p_data, int p_unit_type);
-void MCFilesExecWriteToProcess(MCExecContext& ctxt, MCNameRef p_process, MCStringRef p_data, int p_unit_type);
+void OXTFilesExecWriteToStdout(OXTExecContext& ctxt, OXTStringRef p_data, int p_unit_type);
+void OXTFilesExecWriteToStderr(OXTExecContext& ctxt, OXTStringRef p_data, int p_unit_type);
+void OXTFilesExecWriteToFileOrDriver(OXTExecContext& ctxt, OXTNameRef p_file, OXTStringRef p_data, int p_unit_type);
+void OXTFilesExecWriteToFileOrDriverAt(OXTExecContext& ctxt, OXTNameRef p_file, OXTStringRef p_data, int p_unit_type, int64_t p_at);
+void OXTFilesExecWriteToFileOrDriverAtEnd(OXTExecContext& ctxt, OXTNameRef p_file, OXTStringRef p_data, int p_unit_type);
+void OXTFilesExecWriteToProcess(OXTExecContext& ctxt, OXTNameRef p_process, OXTStringRef p_data, int p_unit_type);
 
-void MCFilesExecSeekToEofInFile(MCExecContext& ctxt, MCNameRef p_file);
-void MCFilesExecSeekAbsoluteInFile(MCExecContext& ctxt, int64_t p_to, MCNameRef p_file);
-void MCFilesExecSeekRelativeInFile(MCExecContext& ctxt, int64_t p_by, MCNameRef p_file);
+void OXTFilesExecSeekToEofInFile(OXTExecContext& ctxt, OXTNameRef p_file);
+void OXTFilesExecSeekAbsoluteInFile(OXTExecContext& ctxt, int64_t p_to, OXTNameRef p_file);
+void OXTFilesExecSeekRelativeInFile(OXTExecContext& ctxt, int64_t p_by, OXTNameRef p_file);
 
-void MCFilesExecReadFromFileOrDriverAtEndForLegacy(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, intenum_t p_eof, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units);
-void MCFilesExecReadFromFileOrDriverAtEndUntilLegacy(MCExecContext& ctxt, bool p_driver, MCNameRef p_file, intenum_t p_eof, MCStringRef p_sentinel, double p_max_wait, int p_time_units);
-void MCFilesExecSeekToEofInFileLegacy(MCExecContext& ctxt, intenum_t p_eof);
-void MCFilesExecWriteToFileOrDriverAtEndLegacy(MCExecContext& ctxt, MCNameRef p_file, MCStringRef p_data, int p_unit_type, intenum_t p_eof);
+void OXTFilesExecReadFromFileOrDriverAtEndForLegacy(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, intenum_t p_eof, uint4 p_count, int p_unit_type, double p_max_wait, int p_time_units);
+void OXTFilesExecReadFromFileOrDriverAtEndUntilLegacy(OXTExecContext& ctxt, bool p_driver, OXTNameRef p_file, intenum_t p_eof, OXTStringRef p_sentinel, double p_max_wait, int p_time_units);
+void OXTFilesExecSeekToEofInFileLegacy(OXTExecContext& ctxt, intenum_t p_eof);
+void OXTFilesExecWriteToFileOrDriverAtEndLegacy(OXTExecContext& ctxt, OXTNameRef p_file, OXTStringRef p_data, int p_unit_type, intenum_t p_eof);
 
-void MCFilesExecCreateFolder(MCExecContext& ctxt, MCStringRef p_filename);
-void MCFilesExecCreateAlias(MCExecContext& ctxt, MCStringRef p_target_filename, MCStringRef p_alias_filename);
+void OXTFilesExecCreateFolder(OXTExecContext& ctxt, OXTStringRef p_filename);
+void OXTFilesExecCreateAlias(OXTExecContext& ctxt, OXTStringRef p_target_filename, OXTStringRef p_alias_filename);
 
-void MCFilesExecKillProcess(MCExecContext& ctxt, MCStringRef p_process, MCStringRef p_signal);
+void OXTFilesExecKillProcess(OXTExecContext& ctxt, OXTStringRef p_process, OXTStringRef p_signal);
 
-void MCFilesInitialize(void);
-void MCFilesFinalize(void);
+void OXTFilesInitialize(void);
+void OXTFilesFinalize(void);
 // Closes the files that scripts left open
-void MCFilesCloseAll(void);
+void OXTFilesCloseAll(void);
 
-void MCFilesGetUMask(MCExecContext& ctxt, uinteger_t& r_value);
-void MCFilesSetUMask(MCExecContext& ctxt, uinteger_t p_value);
-void MCFilesGetFileType(MCExecContext& ctxt, MCStringRef& r_value);
-void MCFilesSetFileType(MCExecContext& ctxt, MCStringRef p_value);
+void OXTFilesGetUMask(OXTExecContext& ctxt, uinteger_t& r_value);
+void OXTFilesSetUMask(OXTExecContext& ctxt, uinteger_t p_value);
+void OXTFilesGetFileType(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTFilesSetFileType(OXTExecContext& ctxt, OXTStringRef p_value);
 
-void MCFilesGetSerialControlString(MCExecContext& ctxt, MCStringRef& r_value);
-void MCFilesSetSerialControlString(MCExecContext& ctxt, MCStringRef p_value);
-void MCFilesGetHideConsoleWindows(MCExecContext& ctxt, bool& r_value);
-void MCFilesSetHideConsoleWindows(MCExecContext& ctxt, bool p_value);
-void MCFilesGetCloseEndedProcesses(MCExecContext& ctxt, bool& r_value);
-void MCFilesSetCloseEndedProcesses(MCExecContext& ctxt, bool p_value);
-extern MCExecEnumTypeInfo *kMCFilesTextLineEndingsTypeInfo;
-void MCFilesGetTextLineEndings(MCExecContext& ctxt, intenum_t& r_value);
-void MCFilesSetTextLineEndings(MCExecContext& ctxt, intenum_t p_value);
+void OXTFilesGetSerialControlString(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTFilesSetSerialControlString(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTFilesGetHideConsoleWindows(OXTExecContext& ctxt, bool& r_value);
+void OXTFilesSetHideConsoleWindows(OXTExecContext& ctxt, bool p_value);
+void OXTFilesGetCloseEndedProcesses(OXTExecContext& ctxt, bool& r_value);
+void OXTFilesSetCloseEndedProcesses(OXTExecContext& ctxt, bool p_value);
+extern OXTExecEnumTypeInfo *kOXTFilesTextLineEndingsTypeInfo;
+void OXTFilesGetTextLineEndings(OXTExecContext& ctxt, intenum_t& r_value);
+void OXTFilesSetTextLineEndings(OXTExecContext& ctxt, intenum_t p_value);
 
-void MCFilesGetShellCommand(MCExecContext& ctxt, MCStringRef& r_value);
-void MCFilesSetShellCommand(MCExecContext& ctxt, MCStringRef p_value);
-void MCFilesGetCurrentFolder(MCExecContext& ctxt, MCStringRef& r_value);
-void MCFilesSetCurrentFolder(MCExecContext& ctxt, MCStringRef p_value);
-void MCFilesGetEngineFolder(MCExecContext& ctxt, MCStringRef& r_value);
-void MCFilesGetHomeFolder(MCExecContext& ctxt, MCStringRef& r_value);
-void MCFilesGetDocumentsFolder(MCExecContext& ctxt, MCStringRef& r_value);
-void MCFilesGetDesktopFolder(MCExecContext& ctxt, MCStringRef& r_value);
-void MCFilesGetTemporaryFolder(MCExecContext& ctxt, MCStringRef& r_value);
+void OXTFilesGetShellCommand(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTFilesSetShellCommand(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTFilesGetCurrentFolder(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTFilesSetCurrentFolder(OXTExecContext& ctxt, OXTStringRef p_value);
+void OXTFilesGetEngineFolder(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTFilesGetHomeFolder(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTFilesGetDocumentsFolder(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTFilesGetDesktopFolder(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTFilesGetTemporaryFolder(OXTExecContext& ctxt, OXTStringRef& r_value);
 
-void MCFilesGetFiles(MCExecContext& ctxt, MCStringRef& r_value);
-void MCFilesGetDetailedFiles(MCExecContext& ctxt, MCStringRef& r_value);
-void MCFilesGetFolders(MCExecContext& ctxt, MCStringRef& r_value);
-void MCFilesGetDetailedFolders(MCExecContext& ctxt, MCStringRef& r_value);
+void OXTFilesGetFiles(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTFilesGetDetailedFiles(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTFilesGetFolders(OXTExecContext& ctxt, OXTStringRef& r_value);
+void OXTFilesGetDetailedFolders(OXTExecContext& ctxt, OXTStringRef& r_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_FILES__
+#endif // __OXT_EXEC_FILES__

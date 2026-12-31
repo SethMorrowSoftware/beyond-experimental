@@ -71,17 +71,17 @@ extern "C"
 		{ nullptr, nullptr }, \
 	}
 
-static const MCSLibraryStaticExport kMCEmscriptenRevXMLExports[] =
+static const OXTSLibraryStaticExport kOXTEmscriptenRevXMLExports[] =
 		EM_EXTERNAL_EXPORTS(revxml);
-static const MCSLibraryStaticExport kMCEmscriptenRevZipExports[] =
+static const OXTSLibraryStaticExport kOXTEmscriptenRevZipExports[] =
 		EM_EXTERNAL_EXPORTS(revzip);
-static const MCSLibraryStaticExport kMCEmscriptenRevDBExports[] =
+static const OXTSLibraryStaticExport kOXTEmscriptenRevDBExports[] =
 		EM_EXTERNAL_EXPORTS(revdb);
-static const MCSLibraryStaticExport kMCEmscriptenRevSpeechExports[] =
+static const OXTSLibraryStaticExport kOXTEmscriptenRevSpeechExports[] =
 		EM_EXTERNAL_EXPORTS(revspeech);
 
 /* What revDB looks up in a driver (LoadDatabaseDriverFromName) */
-static const MCSLibraryStaticExport kMCEmscriptenDBSQLiteExports[] =
+static const OXTSLibraryStaticExport kOXTEmscriptenDBSQLiteExports[] =
 {
 	{ "newdbconnectionref", reinterpret_cast<void *>(dbsqlite_newdbconnectionref) },
 	{ "releasedbconnectionref", reinterpret_cast<void *>(dbsqlite_releasedbconnectionref) },
@@ -93,64 +93,64 @@ static const MCSLibraryStaticExport kMCEmscriptenDBSQLiteExports[] =
 /* The engine's own functions that extensions bind to with "<builtin>",
  * which a desktop engine finds by name in its executable: the xTalk suite's
  * libraries make and read Data with them, the tree view widget decodes
- * text with MCStringDecode, the Background Jobs library starts its jobs
- * with the MCAsyncJobs functions, and an extension with native code has the
- * MCAsyncNative functions (async.cpp). The tests of callbacks have
- * MCProperListApply call a handler. Each address is taken as the
+ * text with OXTStringDecode, the Background Jobs library starts its jobs
+ * with the OXTAsyncJobs functions, and an extension with native code has the
+ * OXTAsyncNative functions (async.cpp). The tests of callbacks have
+ * OXTProperListApply call a handler. Each address is taken as the
  * function's own type, so that it is the function the definition is (an
  * overload or a template of the same name is not). */
-static const MCSLibraryStaticExport kMCEmscriptenEngineExports[] =
+static const OXTSLibraryStaticExport kOXTEmscriptenEngineExports[] =
 {
-	{ "MCMemoryAllocate", reinterpret_cast<void *>(static_cast<bool (*)(size_t, void *&)>(MCMemoryAllocate)) },
-	{ "MCMemoryDeallocate", reinterpret_cast<void *>(static_cast<void (*)(void *)>(MCMemoryDeallocate)) },
-	{ "MCDataGetBytePtr", reinterpret_cast<void *>(MCDataGetBytePtr) },
-	{ "MCDataGetLength", reinterpret_cast<void *>(MCDataGetLength) },
-	{ "MCDataCreateWithBytes", reinterpret_cast<void *>(MCDataCreateWithBytes) },
-	{ "MCStringCreateWithBytes", reinterpret_cast<void *>(MCStringCreateWithBytes) },
-	{ "MCStringDecode", reinterpret_cast<void *>(MCStringDecode) },
-	{ "MCStringEncode", reinterpret_cast<void *>(MCStringEncode) },
-	{ "MCHandlerGetFunctionPtr", reinterpret_cast<void *>(MCHandlerGetFunctionPtr) },
-	{ "MCProperListApply", reinterpret_cast<void *>(MCProperListApply) },
-	{ "MCAsyncJobsReadFile", reinterpret_cast<void *>(MCAsyncJobsReadFile) },
-	{ "MCAsyncJobsWriteFile", reinterpret_cast<void *>(MCAsyncJobsWriteFile) },
-	{ "MCAsyncJobsCopyFile", reinterpret_cast<void *>(MCAsyncJobsCopyFile) },
-	{ "MCAsyncJobsListFolder", reinterpret_cast<void *>(MCAsyncJobsListFolder) },
-	{ "MCAsyncJobsShell", reinterpret_cast<void *>(MCAsyncJobsShell) },
-	{ "MCAsyncJobsProcessOpen", reinterpret_cast<void *>(MCAsyncJobsProcessOpen) },
-	{ "MCAsyncJobsProcessWrite", reinterpret_cast<void *>(MCAsyncJobsProcessWrite) },
-	{ "MCAsyncJobsProcessCloseInput", reinterpret_cast<void *>(MCAsyncJobsProcessCloseInput) },
-	{ "MCAsyncJobsCancel", reinterpret_cast<void *>(MCAsyncJobsCancel) },
-	{ "MCAsyncJobsStatus", reinterpret_cast<void *>(MCAsyncJobsStatus) },
-	{ "MCAsyncJobsProgress", reinterpret_cast<void *>(MCAsyncJobsProgress) },
-	{ "MCAsyncJobsList", reinterpret_cast<void *>(MCAsyncJobsList) },
-	{ "MCAsyncJobsEndWithParent", reinterpret_cast<void *>(MCAsyncJobsEndWithParent) },
-	{ "MCAsyncNativeCall", reinterpret_cast<void *>(MCAsyncNativeCall) },
-	{ "MCAsyncNativeWakeCreate", reinterpret_cast<void *>(MCAsyncNativeWakeCreate) },
-	{ "MCAsyncNativeWakeDelete", reinterpret_cast<void *>(MCAsyncNativeWakeDelete) },
-	{ "MCAsyncNativeWakeSignal", reinterpret_cast<void *>(MCAsyncNativeWakeSignal) },
-	{ "MCAsyncNativeWakeFunction", reinterpret_cast<void *>(MCAsyncNativeWakeFunction) },
-	{ "MCAsyncNativeWakeContext", reinterpret_cast<void *>(MCAsyncNativeWakeContext) },
+	{ "MCMemoryAllocate", reinterpret_cast<void *>(static_cast<bool (*)(size_t, void *&)>(OXTMemoryAllocate)) },
+	{ "MCMemoryDeallocate", reinterpret_cast<void *>(static_cast<void (*)(void *)>(OXTMemoryDeallocate)) },
+	{ "MCDataGetBytePtr", reinterpret_cast<void *>(OXTDataGetBytePtr) },
+	{ "MCDataGetLength", reinterpret_cast<void *>(OXTDataGetLength) },
+	{ "MCDataCreateWithBytes", reinterpret_cast<void *>(OXTDataCreateWithBytes) },
+	{ "MCStringCreateWithBytes", reinterpret_cast<void *>(OXTStringCreateWithBytes) },
+	{ "MCStringDecode", reinterpret_cast<void *>(OXTStringDecode) },
+	{ "MCStringEncode", reinterpret_cast<void *>(OXTStringEncode) },
+	{ "MCHandlerGetFunctionPtr", reinterpret_cast<void *>(OXTHandlerGetFunctionPtr) },
+	{ "MCProperListApply", reinterpret_cast<void *>(OXTProperListApply) },
+	{ "MCAsyncJobsReadFile", reinterpret_cast<void *>(OXTAsyncJobsReadFile) },
+	{ "MCAsyncJobsWriteFile", reinterpret_cast<void *>(OXTAsyncJobsWriteFile) },
+	{ "MCAsyncJobsCopyFile", reinterpret_cast<void *>(OXTAsyncJobsCopyFile) },
+	{ "MCAsyncJobsListFolder", reinterpret_cast<void *>(OXTAsyncJobsListFolder) },
+	{ "MCAsyncJobsShell", reinterpret_cast<void *>(OXTAsyncJobsShell) },
+	{ "MCAsyncJobsProcessOpen", reinterpret_cast<void *>(OXTAsyncJobsProcessOpen) },
+	{ "MCAsyncJobsProcessWrite", reinterpret_cast<void *>(OXTAsyncJobsProcessWrite) },
+	{ "MCAsyncJobsProcessCloseInput", reinterpret_cast<void *>(OXTAsyncJobsProcessCloseInput) },
+	{ "MCAsyncJobsCancel", reinterpret_cast<void *>(OXTAsyncJobsCancel) },
+	{ "MCAsyncJobsStatus", reinterpret_cast<void *>(OXTAsyncJobsStatus) },
+	{ "MCAsyncJobsProgress", reinterpret_cast<void *>(OXTAsyncJobsProgress) },
+	{ "MCAsyncJobsList", reinterpret_cast<void *>(OXTAsyncJobsList) },
+	{ "MCAsyncJobsEndWithParent", reinterpret_cast<void *>(OXTAsyncJobsEndWithParent) },
+	{ "MCAsyncNativeCall", reinterpret_cast<void *>(OXTAsyncNativeCall) },
+	{ "MCAsyncNativeWakeCreate", reinterpret_cast<void *>(OXTAsyncNativeWakeCreate) },
+	{ "MCAsyncNativeWakeDelete", reinterpret_cast<void *>(OXTAsyncNativeWakeDelete) },
+	{ "MCAsyncNativeWakeSignal", reinterpret_cast<void *>(OXTAsyncNativeWakeSignal) },
+	{ "MCAsyncNativeWakeFunction", reinterpret_cast<void *>(OXTAsyncNativeWakeFunction) },
+	{ "MCAsyncNativeWakeContext", reinterpret_cast<void *>(OXTAsyncNativeWakeContext) },
 	{ nullptr, nullptr },
 };
 
-static MCSLibraryStaticInfo s_mc_emscripten_engine = { nullptr, "<engine>", kMCEmscriptenEngineExports };
+static OXTSLibraryStaticInfo s_mc_emscripten_engine = { nullptr, "<engine>", kOXTEmscriptenEngineExports };
 
 /* The names are those of the libraries' files, without the extension */
-static MCSLibraryStaticInfo s_mc_emscripten_externals[] =
+static OXTSLibraryStaticInfo s_mc_emscripten_externals[] =
 {
-	{ nullptr, "revxml", kMCEmscriptenRevXMLExports },
-	{ nullptr, "revzip", kMCEmscriptenRevZipExports },
-	{ nullptr, "revdb", kMCEmscriptenRevDBExports },
-	{ nullptr, "dbsqlite", kMCEmscriptenDBSQLiteExports },
-	{ nullptr, "revspeech", kMCEmscriptenRevSpeechExports },
+	{ nullptr, "revxml", kOXTEmscriptenRevXMLExports },
+	{ nullptr, "revzip", kOXTEmscriptenRevZipExports },
+	{ nullptr, "revdb", kOXTEmscriptenRevDBExports },
+	{ nullptr, "dbsqlite", kOXTEmscriptenDBSQLiteExports },
+	{ nullptr, "revspeech", kOXTEmscriptenRevSpeechExports },
 };
 
 void
-MCEmscriptenRegisterExternals(void)
+OXTEmscriptenRegisterExternals(void)
 {
-	for (MCSLibraryStaticInfo &t_info : s_mc_emscripten_externals)
+	for (OXTSLibraryStaticInfo &t_info : s_mc_emscripten_externals)
 	{
-		MCSLibraryRegisterStatic(t_info);
+		OXTSLibraryRegisterStatic(t_info);
 	}
-	MCSLibraryRegisterStaticMain(s_mc_emscripten_engine);
+	OXTSLibraryRegisterStaticMain(s_mc_emscripten_engine);
 }

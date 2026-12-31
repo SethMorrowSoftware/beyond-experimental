@@ -51,7 +51,7 @@ LINUX = sys.platform.startswith('linux')
 # A stand-in for the standalone engine, called as the fuzzer calls it
 # (-ui LOADER KIND PATH): it crashes, hangs or ends as the case's file says,
 # and crashes when a stack case has a resource fork beside it, which the
-# importer would read with the stack (MCHcstak::readsidecarresources)
+# importer would read with the stack (OXTHcstak::readsidecarresources)
 FAKE_ENGINE = '''#!/bin/sh
 if [ "$3" = stack ] && { [ -e "$4.rsrc" ] || [ -e "$(dirname "$4")/._$(basename "$4")" ]; }; then
   echo "a fork beside the stack: exiting on signal 11"; exit 255
@@ -201,7 +201,7 @@ class WriteCase(unittest.TestCase):
 
     def test_a_stack_after_a_fork_has_no_fork_beside_it(self):
         # The importer reads a bare stack's fork from beside it
-        # (MCHcstak::readsidecarresources), so a fork an earlier case left
+        # (OXTHcstak::readsidecarresources), so a fork an earlier case left
         # would be read with this stack, and a crash kept without it
         for fork in ('forks/Names.rsrc', 'forks/AddColor.appledouble'):
             fuzz_import.write_case(self.folder, 'fork', fork, b'fork', self.stacks)

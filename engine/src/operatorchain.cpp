@@ -24,58 +24,58 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 ////////////////////////////////////////////////////////////////////////////////
 
 // The side of an operator whose value is there already
-class MCKnownValue: public MCExpression
+class OXTKnownValue: public OXTExpression
 {
 public:
-	MCKnownValue(void)
+	OXTKnownValue(void)
 	{
-		m_value . type = kMCExecValueTypeNone;
+		m_value . type = kOXTExecValueTypeNone;
 		m_value . valueref_value = nil;
 	}
 
-	~MCKnownValue(void)
+	~OXTKnownValue(void)
 	{
-		MCExecTypeRelease(m_value);
+		OXTExecTypeRelease(m_value);
 	}
 
 	// Where to put the value that comes next
-	MCExecValue& next(void)
+	OXTExecValue& next(void)
 	{
-		MCExecTypeRelease(m_value);
+		OXTExecTypeRelease(m_value);
 		return m_value;
 	}
 
-	virtual void eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+	virtual void eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
 	{
 		// (If it could not be worked out, the error is there too, and the operator
 		// adds its own to it.)
 		if (!ctxt . HasError())
-			MCExecTypeCopy(m_value, r_value);
+			OXTExecTypeCopy(m_value, r_value);
 	}
 
 private:
-	MCExecValue m_value;
+	OXTExecValue m_value;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCOperatorChain::Shorten(MCExpression *&x_expression)
+void OXTOperatorChain::Shorten(OXTExpression *&x_expression)
 {
 	// The parts that have not been looked at yet: where the pointer to each is
-	MCAutoArray<MCExpression **> t_parts;
+	OXTAutoArray<OXTExpression **> t_parts;
 	if (!t_parts . Push(&x_expression))
 		return;
 
-	MCExpression **t_part;
+	OXTExpression **t_part;
 	while (t_parts . Pop(t_part))
 	{
 		uindex_t t_count = 0;
-		MCExpression *t_operator = *t_part;
-		MCExpression **t_first;
+		OXTExpression *t_operator = *t_part;
+		OXTExpression **t_first;
 		while ((t_first = t_operator -> getfirst()) != nil && *t_first != nil)
 		{
 			// (A right side that has no sides itself is no part to look at.)
-			MCExpression *t_right = t_operator -> right;
+			OXTExpression *t_right = t_operator -> right;
 			if (t_first != &t_operator -> right && t_right != nil &&
 				(t_right -> left != nil || t_right -> right != nil) &&
 				!t_parts . Push(&t_operator -> right))
@@ -87,7 +87,7 @@ void MCOperatorChain::Shorten(MCExpression *&x_expression)
 
 		if (t_count > kMostOnStack)
 		{
-			MCOperatorChain *t_chain = new (nothrow) MCOperatorChain;
+			OXTOperatorChain *t_chain = new (nothrow) OXTOperatorChain;
 			if (t_chain == nil)
 				return;
 			if (!t_chain -> Take(*t_part, t_count))
@@ -100,7 +100,7 @@ void MCOperatorChain::Shorten(MCExpression *&x_expression)
 	}
 }
 
-bool MCOperatorChain::Take(MCExpression *p_last, uindex_t p_count)
+bool OXTOperatorChain::Take(OXTExpression *p_last, uindex_t p_count)
 {
 	if (!m_steps . New(p_count))
 		return false;
@@ -109,10 +109,10 @@ bool MCOperatorChain::Take(MCExpression *p_last, uindex_t p_count)
 	pos = p_last -> pos;
 	rank = p_last -> rank;
 
-	MCExpression *t_operator = p_last;
+	OXTExpression *t_operator = p_last;
 	for (uindex_t i = p_count; i > 0; i--)
 	{
-		MCExpression **t_first = t_operator -> getfirst();
+		OXTExpression **t_first = t_operator -> getfirst();
 		m_steps[i - 1] . expression = t_operator;
 		m_steps[i - 1] . first = t_first;
 
@@ -124,26 +124,26 @@ bool MCOperatorChain::Take(MCExpression *p_last, uindex_t p_count)
 	return true;
 }
 
-MCOperatorChain::~MCOperatorChain(void)
+OXTOperatorChain::~OXTOperatorChain(void)
 {
 	delete m_start;
 	for (uindex_t i = 0; i < m_steps . Size(); i++)
 		delete m_steps[i] . expression;
 }
 
-void MCOperatorChain::eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
+void OXTOperatorChain::eval_ctxt(OXTExecContext& ctxt, OXTExecValue& r_value)
 {
-	MCExecValue t_value;
+	OXTExecValue t_value;
 	m_start -> eval_ctxt(ctxt, t_value);
 
 	for (uindex_t i = 0; i < m_steps . Size(); i++)
 	{
-		MCKnownValue t_first;
+		OXTKnownValue t_first;
 		if (!ctxt . HasError())
 			t_first . next() = t_value;
 
 		// (A part of the expression can be a function that works out this one again.)
-		MCExpression *t_was_first = *m_steps[i] . first;
+		OXTExpression *t_was_first = *m_steps[i] . first;
 		*m_steps[i] . first = &t_first;
 		m_steps[i] . expression -> eval_ctxt(ctxt, t_value);
 		*m_steps[i] . first = t_was_first;
@@ -153,9 +153,9 @@ void MCOperatorChain::eval_ctxt(MCExecContext& ctxt, MCExecValue& r_value)
 		r_value = t_value;
 }
 
-MCExpression *MCOperatorChain::findnonstatic(void)
+OXTExpression *OXTOperatorChain::findnonstatic(void)
 {
-	MCExpression *t_part = m_start -> findnonstatic();
+	OXTExpression *t_part = m_start -> findnonstatic();
 	for (uindex_t i = 0; t_part == nil && i < m_steps . Size(); i++)
 		t_part = m_steps[i] . expression -> findnonstatic();
 	return t_part;

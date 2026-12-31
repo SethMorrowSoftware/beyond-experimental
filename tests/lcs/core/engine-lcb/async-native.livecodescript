@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 -- What an extension with native code has for work off the main thread
--- (engine/src/async.cpp, the MCAsyncNative functions): a function of its
+-- (engine/src/async.cpp, the OXTAsyncNative functions): a function of its
 -- native code called on another thread, with a message when it has
 -- returned, and a wake, which a thread of its own signals when it has
 -- something for the script, and which comes to the script as a message.

@@ -27,7 +27,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCToolState
+struct OXTToolState
 {
 	Tool current = T_BROWSE;
 	Tool remembered = T_BROWSE;
@@ -36,33 +36,33 @@ struct MCToolState
 	Tool before_select = T_UNDEFINED;
 };
 
-static MCToolState s_tools;
+static OXTToolState s_tools;
 
-void MCToolsInitialize(void)
+void OXTToolsInitialize(void)
 {
-	s_tools = MCToolState();
+	s_tools = OXTToolState();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-Tool MCToolsGetCurrent(void)
+Tool OXTToolsGetCurrent(void)
 {
 	return s_tools . current;
 }
 
-void MCToolsSetCurrent(Tool p_tool)
+void OXTToolsSetCurrent(Tool p_tool)
 {
 	s_tools . current = p_tool;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCObject::isselectable(bool p_only_object) const
+bool OXTObject::isselectable(bool p_only_object) const
 {
 	if (p_only_object)
 		return getextraflag(EF_CANT_SELECT) == False;
 
-	const MCObject *t_object;
+	const OXTObject *t_object;
 	t_object = this;
 	do
 	{
@@ -75,9 +75,9 @@ bool MCObject::isselectable(bool p_only_object) const
 	return true;
 }
 
-Tool MCStack::gettool(MCObject *optr) const
+Tool OXTStack::gettool(OXTObject *optr) const
 {
-	if (MCToolsGetCurrent() == T_HELP)
+	if (OXTToolsGetCurrent() == T_HELP)
 		return T_HELP;
 
 	// MW-2008-01-30: [[ Bug 5749 ]] Recurse up the object tree to see if any
@@ -85,27 +85,27 @@ Tool MCStack::gettool(MCObject *optr) const
 	//   force browse mode.
     // AL-2014-01-14: [[ Bug 11419 ]] Allow graphic drawing to begin in non-selectable regions.
     // AL-2014-01-23: [[ Bug 11702 ]] Change in cantSelect behavior makes it possible to create graphics on IDE stacks.
-	if (mode == WM_TOP_LEVEL && (MCToolsGetCurrent() != T_POINTER || optr -> isselectable()))
-		return MCToolsGetCurrent();
+	if (mode == WM_TOP_LEVEL && (OXTToolsGetCurrent() != T_POINTER || optr -> isselectable()))
+		return OXTToolsGetCurrent();
 
 	return T_BROWSE;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCToolsRemember(void)
+void OXTToolsRemember(void)
 {
 	s_tools . remembered = s_tools . current;
 }
 
-void MCToolsGoBack(void)
+void OXTToolsGoBack(void)
 {
 	s_tools . current = s_tools . remembered;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCToolsBorrowSelect(void)
+void OXTToolsBorrowSelect(void)
 {
 	if (s_tools . current == T_SELECT)
 		return;
@@ -114,7 +114,7 @@ void MCToolsBorrowSelect(void)
 	s_tools . current = T_SELECT;
 }
 
-bool MCToolsReturnSelect(void)
+bool OXTToolsReturnSelect(void)
 {
 	if (s_tools . before_select == T_UNDEFINED)
 		return false;
@@ -123,7 +123,7 @@ bool MCToolsReturnSelect(void)
 	return true;
 }
 
-void MCToolsKeepSelect(void)
+void OXTToolsKeepSelect(void)
 {
 	s_tools . before_select = T_UNDEFINED;
 }

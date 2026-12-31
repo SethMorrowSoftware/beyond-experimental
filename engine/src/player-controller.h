@@ -18,8 +18,8 @@
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_PLAYER_CONTROLLER__
-#define __MC_PLAYER_CONTROLLER__
+#ifndef __OXT_PLAYER_CONTROLLER__
+#define __OXT_PLAYER_CONTROLLER__
 
 // What the controller of a player on macOS and Windows is drawn with, below its film
 // (player-platform.cpp) and in the windows that open from it (player-popups.cpp)
@@ -30,30 +30,30 @@
 #define MIN_RATE -3
 #define MAX_RATE 3
 
-inline void MCGraphicsContextAngleAndDistanceToXYOffset(int p_angle, int p_distance, MCGFloat &r_x_offset, MCGFloat &r_y_offset)
+inline void OXTGraphicsContextAngleAndDistanceToXYOffset(int p_angle, int p_distance, OXTGFloat &r_x_offset, OXTGFloat &r_y_offset)
 {
 	r_x_offset = floor(0.5f + p_distance * cos(p_angle * M_PI / 180.0));
 	r_y_offset = floor(0.5f + p_distance * sin(p_angle * M_PI / 180.0));
 }
 
-inline void setRamp(MCGColor *&r_colors, MCGFloat *&r_stops)
+inline void setRamp(OXTGColor *&r_colors, OXTGFloat *&r_stops)
 {
     if (r_colors == nil)
-    /* UNCHECKED */ MCMemoryNewArray(3, r_colors);
-    r_colors[0] = MCGColorMakeRGBA(183 / 255.0, 183 / 255.0, 183 / 255.0, 1.0f);
-    r_colors[1] = MCGColorMakeRGBA(1.0f, 1.0f, 1.0f, 1.0f);
-    r_colors[2] = MCGColorMakeRGBA(183 / 255.0, 183 / 255.0, 183 / 255.0, 1.0f);
+    /* UNCHECKED */ OXTMemoryNewArray(3, r_colors);
+    r_colors[0] = OXTGColorMakeRGBA(183 / 255.0, 183 / 255.0, 183 / 255.0, 1.0f);
+    r_colors[1] = OXTGColorMakeRGBA(1.0f, 1.0f, 1.0f, 1.0f);
+    r_colors[2] = OXTGColorMakeRGBA(183 / 255.0, 183 / 255.0, 183 / 255.0, 1.0f);
     
     if (r_stops == nil)
-    /* UNCHECKED */ MCMemoryNewArray(3, r_stops);
-    r_stops[0] = (MCGFloat)0.00000;
-    r_stops[1] = (MCGFloat)0.50000;
-    r_stops[2] = (MCGFloat)1.00000;
+    /* UNCHECKED */ OXTMemoryNewArray(3, r_stops);
+    r_stops[0] = (OXTGFloat)0.00000;
+    r_stops[1] = (OXTGFloat)0.50000;
+    r_stops[2] = (OXTGFloat)1.00000;
 }
 
-inline void setTransform(MCGAffineTransform &r_transform, MCGFloat origin_x, MCGFloat origin_y, MCGFloat primary_x, MCGFloat primary_y, MCGFloat secondary_x, MCGFloat secondary_y)
+inline void setTransform(OXTGAffineTransform &r_transform, OXTGFloat origin_x, OXTGFloat origin_y, OXTGFloat primary_x, OXTGFloat primary_y, OXTGFloat secondary_x, OXTGFloat secondary_y)
 {
-    MCGAffineTransform t_transform;
+    OXTGAffineTransform t_transform;
     t_transform . a = primary_x - origin_x;
     t_transform . b = primary_y - origin_y;
     t_transform . c = secondary_x - origin_x;
@@ -64,9 +64,9 @@ inline void setTransform(MCGAffineTransform &r_transform, MCGFloat origin_x, MCG
     r_transform = t_transform;
 }
 
-inline MCGPoint MCRectangleScalePoints(MCRectangle p_rect, MCGFloat p_x, MCGFloat p_y)
+inline OXTGPoint OXTRectangleScalePoints(OXTRectangle p_rect, OXTGFloat p_x, OXTGFloat p_y)
 {
-    return MCGPointMake(p_rect . x + p_x * p_rect . width, p_rect . y + p_y * p_rect . height);
+    return OXTGPointMake(p_rect . x + p_x * p_rect . width, p_rect . y + p_y * p_rect . height);
 }
 
 #endif

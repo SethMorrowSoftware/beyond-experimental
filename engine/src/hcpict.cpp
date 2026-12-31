@@ -1091,7 +1091,7 @@ int64_t reserved_length(Reader &r, uint16_t op)
 
 } // namespace
 
-bool MCHcPictDecode(const uint8_t *p_data, uint32_t p_size,
+bool OXTHcPictDecode(const uint8_t *p_data, uint32_t p_size,
                     uint32_t *&r_pixels, uint32_t &r_width, uint32_t &r_height,
                     uint32_t &r_skipped)
 {

@@ -32,26 +32,26 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class EngineImageHost : public MCImageHost
+class EngineImageHost : public OXTImageHost
 {
 public:
-	void SetLargestSize(MCExecContext& ctxt, MCStack *p_stack, uinteger_t p_width, uinteger_t p_height) override
+	void SetLargestSize(OXTExecContext& ctxt, OXTStack *p_stack, uinteger_t p_width, uinteger_t p_height) override
 	{
 		p_stack -> SetMaxWidth(ctxt, p_width);
 		p_stack -> SetMaxHeight(ctxt, p_height);
 	}
 
-	void OpenPalette(MCStack *p_stack, MCStack *p_beside) override
+	void OpenPalette(OXTStack *p_stack, OXTStack *p_beside) override
 	{
 		p_stack -> openrect(p_beside -> getrect(), WM_PALETTE, NULL, WP_DEFAULT, OP_NONE);
 	}
 
-	void DrawCard(MCCard *p_card, MCContext *p_context, const MCRectangle& p_part) override
+	void DrawCard(OXTCard *p_card, OXTContext *p_context, const OXTRectangle& p_part) override
 	{
 		p_card -> draw(p_context, p_part, false);
 	}
 
-	void ShareCursor(MCStack *p_stack, MCStack *p_other) override
+	void ShareCursor(OXTStack *p_stack, OXTStack *p_other) override
 	{
 		p_stack -> setcursor(p_other -> getcursor(), True);
 	}
@@ -59,10 +59,10 @@ public:
 
 } // namespace
 
-void MCEngineConnectImages(void)
+void OXTEngineConnectImages(void)
 {
 	static EngineImageHost s_images;
-	MCImageSetHost(&s_images);
+	OXTImageSetHost(&s_images);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

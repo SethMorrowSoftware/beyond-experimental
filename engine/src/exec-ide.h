@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_IDE__
-#define __MC_EXEC_IDE__
+#ifndef __OXT_EXEC_IDE__
+#define __OXT_EXEC_IDE__
 
 // What an IDE does for a script: edit script, the message box.
 
@@ -29,10 +29,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCIdeExecEditScriptOfObject(MCExecContext& ctxt, MCObject *p_object, MCStringRef p_at);
-void MCIdeExecHideMessageBox(MCExecContext& ctxt);
-void MCIdeExecShowMessageBox(MCExecContext& ctxt);
+void OXTIdeExecEditScriptOfObject(OXTExecContext& ctxt, OXTObject *p_object, OXTStringRef p_at);
+void OXTIdeExecHideMessageBox(OXTExecContext& ctxt);
+void OXTIdeExecShowMessageBox(OXTExecContext& ctxt);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_IDE__
+#endif // __OXT_EXEC_IDE__

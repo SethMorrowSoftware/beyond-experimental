@@ -51,7 +51,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCNativeLayer::MCNativeLayer() :
+OXTNativeLayer::OXTNativeLayer() :
 	m_object(nil),
 	m_attached(false),
 	m_visible(false),
@@ -60,29 +60,29 @@ MCNativeLayer::MCNativeLayer() :
 	m_defer_geometry_changes(true)
 {
 	m_rect = m_viewport_rect = m_deferred_rect = m_deferred_viewport_rect =
-		MCRectangleMake(0, 0, 0, 0);
+		OXTRectangleMake(0, 0, 0, 0);
 }
 
-MCNativeLayer::~MCNativeLayer()
+OXTNativeLayer::~OXTNativeLayer()
 {
     ;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNativeLayer::OnAttach()
+void OXTNativeLayer::OnAttach()
 {
 	m_attached = true;
 	doAttach();
 }
 
-void MCNativeLayer::OnDetach()
+void OXTNativeLayer::OnDetach()
 {
 	m_attached = false;
 	doDetach();
 }
 
-bool MCNativeLayer::OnPaint(MCGContextRef p_context)
+bool OXTNativeLayer::OnPaint(OXTGContextRef p_context)
 {
     /* We must make sure that any geometry changes are in sync if we are
      * rendering to context, but are not visible */
@@ -97,12 +97,12 @@ bool MCNativeLayer::OnPaint(MCGContextRef p_context)
 	return doPaint(p_context);
 }
 
-void MCNativeLayer::OnViewTransformChanged()
+void OXTNativeLayer::OnViewTransformChanged()
 {
 	doSetGeometry(m_rect);
 }
 
-void MCNativeLayer::OnGeometryChanged(const MCRectangle &p_new_rect)
+void OXTNativeLayer::OnGeometryChanged(const OXTRectangle &p_new_rect)
 {
 	if (!m_defer_geometry_changes)
 	{
@@ -113,7 +113,7 @@ void MCNativeLayer::OnGeometryChanged(const MCRectangle &p_new_rect)
 		m_deferred_rect = p_new_rect;
 }
 
-void MCNativeLayer::OnViewportGeometryChanged(const MCRectangle &p_rect)
+void OXTNativeLayer::OnViewportGeometryChanged(const OXTRectangle &p_rect)
 {
 	if (!m_defer_geometry_changes)
 	{
@@ -124,7 +124,7 @@ void MCNativeLayer::OnViewportGeometryChanged(const MCRectangle &p_rect)
 		m_deferred_viewport_rect = p_rect;
 }
 
-void MCNativeLayer::OnToolChanged(Tool p_new_tool)
+void OXTNativeLayer::OnToolChanged(Tool p_new_tool)
 {
 	bool t_showing;
 	t_showing = ShouldShowLayer();
@@ -141,7 +141,7 @@ void MCNativeLayer::OnToolChanged(Tool p_new_tool)
 	m_object->Redraw();
 }
 
-void MCNativeLayer::OnVisibilityChanged(bool p_visible)
+void OXTNativeLayer::OnVisibilityChanged(bool p_visible)
 {
 	bool t_showing;
 	t_showing = ShouldShowLayer();
@@ -152,7 +152,7 @@ void MCNativeLayer::OnVisibilityChanged(bool p_visible)
 		UpdateVisibility();
 }
 
-void MCNativeLayer::UpdateVisibility()
+void OXTNativeLayer::UpdateVisibility()
 {
 	// IM-2016-03-16: [[ Bug 17138 ]] Always defer updates if the layer is not shown, and can't be drawn to the context.
 	if (ShouldShowLayer() || m_can_render_to_context)
@@ -179,32 +179,32 @@ void MCNativeLayer::UpdateVisibility()
 	doSetVisible(ShouldShowLayer());
 }
 
-void MCNativeLayer::OnLayerChanged()
+void OXTNativeLayer::OnLayerChanged()
 {
 	doRelayer();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCNativeLayer::isAttached() const
+bool OXTNativeLayer::isAttached() const
 {
     return m_attached;
 }
 
-bool MCNativeLayer::ShouldShowLayer()
+bool OXTNativeLayer::ShouldShowLayer()
 {
 	return m_show_for_tool && m_visible;
 }
 
-struct MCNativeLayerFindObjectVisitor: public MCObjectVisitor
+struct OXTNativeLayerFindObjectVisitor: public OXTObjectVisitor
 {
-	MCObject *current_object;
-	MCObject *found_object;
+	OXTObject *current_object;
+	OXTObject *found_object;
 	
 	bool find_above;
 	bool reached_current;
 	
-	bool OnObject(MCObject *p_object)
+	bool OnObject(OXTObject *p_object)
 	{
 		// We are only looking for objects with a native layer
 		if (p_object->getNativeLayer() != nil)
@@ -213,7 +213,7 @@ struct MCNativeLayerFindObjectVisitor: public MCObjectVisitor
 		return true;
 	}
 	
-	bool OnNativeLayerObject(MCObject *p_object)
+	bool OnNativeLayerObject(OXTObject *p_object)
 	{
 		if (find_above)
 		{
@@ -246,9 +246,9 @@ struct MCNativeLayerFindObjectVisitor: public MCObjectVisitor
 };
 
 
-MCObject* MCNativeLayer::findNextLayerAbove(MCObject* p_object)
+OXTObject* OXTNativeLayer::findNextLayerAbove(OXTObject* p_object)
 {
-	MCNativeLayerFindObjectVisitor t_visitor;
+	OXTNativeLayerFindObjectVisitor t_visitor;
 	t_visitor.current_object = p_object;
 	t_visitor.found_object = nil;
 	t_visitor.reached_current = false;
@@ -259,9 +259,9 @@ MCObject* MCNativeLayer::findNextLayerAbove(MCObject* p_object)
 	return t_visitor.found_object;
 }
 
-MCObject* MCNativeLayer::findNextLayerBelow(MCObject* p_object)
+OXTObject* OXTNativeLayer::findNextLayerBelow(OXTObject* p_object)
 {
-	MCNativeLayerFindObjectVisitor t_visitor;
+	OXTNativeLayerFindObjectVisitor t_visitor;
 	t_visitor.current_object = p_object;
 	t_visitor.found_object = nil;
 	t_visitor.reached_current = false;
@@ -274,7 +274,7 @@ MCObject* MCNativeLayer::findNextLayerBelow(MCObject* p_object)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCNativeLayer::SetCanRenderToContext(bool p_can_render)
+void OXTNativeLayer::SetCanRenderToContext(bool p_can_render)
 {
 	bool t_update;
 	t_update = m_can_render_to_context != p_can_render;
@@ -287,13 +287,13 @@ void MCNativeLayer::SetCanRenderToContext(bool p_can_render)
 		UpdateVisibility();
 }
 
-bool MCNativeLayer::GetCanRenderToContext()
+bool OXTNativeLayer::GetCanRenderToContext()
 {
 	return m_can_render_to_context;
 }
 
 // The one that an object has, or nil
-MCNativeLayer* MCObject::getNativeLayer() const
+OXTNativeLayer* OXTObject::getNativeLayer() const
 {
 	return m_native_layer;
 }

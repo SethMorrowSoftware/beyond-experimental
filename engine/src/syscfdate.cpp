@@ -36,11 +36,11 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void datetime_to_time(bool p_local, const MCDateTime& p_datetime, CFAbsoluteTime& r_time);
-static void time_to_datetime(bool p_local, CFAbsoluteTime p_time, MCDateTime& r_datetime);
-static const MCDateTimeLocale *do_cache_locale(void);
+static void datetime_to_time(bool p_local, const OXTDateTime& p_datetime, CFAbsoluteTime& r_time);
+static void time_to_datetime(bool p_local, CFAbsoluteTime p_time, OXTDateTime& r_datetime);
+static const OXTDateTimeLocale *do_cache_locale(void);
 
-void MCS_getlocaldatetime(MCDateTime& r_datetime)
+void OXTS_getlocaldatetime(OXTDateTime& r_datetime)
 {
 	CFAbsoluteTime t_system_time;
 	t_system_time = CFAbsoluteTimeGetCurrent();
@@ -49,16 +49,16 @@ void MCS_getlocaldatetime(MCDateTime& r_datetime)
 }
 
 // OXT-Beyond: for "the microseconds" (osspec.h). The clock the engine's own
-// (MCS_time, in dskmac.cpp) reads, so that "the microseconds" and "the
+// (OXTS_time, in dskmac.cpp) reads, so that "the microseconds" and "the
 // milliseconds" agree
-real8 MCS_microseconds(void)
+real8 OXTS_microseconds(void)
 {
 	struct timeval t_time;
 	gettimeofday(&t_time, NULL);
 	return t_time.tv_sec * 1000000.0 + t_time.tv_usec;
 }
 
-bool MCS_datetimetouniversal(MCDateTime& x_datetime)
+bool OXTS_datetimetouniversal(OXTDateTime& x_datetime)
 {
 	CFAbsoluteTime t_time;
 	datetime_to_time(true, x_datetime, t_time);
@@ -66,7 +66,7 @@ bool MCS_datetimetouniversal(MCDateTime& x_datetime)
 	return true;
 }
 
-bool MCS_datetimetolocal(MCDateTime& x_datetime)
+bool OXTS_datetimetolocal(OXTDateTime& x_datetime)
 {
 	CFAbsoluteTime t_time;
 	datetime_to_time(false, x_datetime, t_time);
@@ -74,7 +74,7 @@ bool MCS_datetimetolocal(MCDateTime& x_datetime)
 	return true;
 }
 
-bool MCS_datetimetoseconds(const MCDateTime& p_datetime, double& r_seconds)
+bool OXTS_datetimetoseconds(const OXTDateTime& p_datetime, double& r_seconds)
 {
 	CFAbsoluteTime t_time;
 	datetime_to_time(false, p_datetime, t_time); 
@@ -82,7 +82,7 @@ bool MCS_datetimetoseconds(const MCDateTime& p_datetime, double& r_seconds)
 	return true;
 }
 
-bool MCS_secondstodatetime(double p_seconds, MCDateTime& r_datetime)
+bool OXTS_secondstodatetime(double p_seconds, OXTDateTime& r_datetime)
 {
 	CFAbsoluteTime t_time;
 	t_time = p_seconds - kCFAbsoluteTimeIntervalSince1970;
@@ -91,12 +91,12 @@ bool MCS_secondstodatetime(double p_seconds, MCDateTime& r_datetime)
 }
 
 // REMOVE ME
-const MCDateTimeLocale *MCS_getdatetimelocale(void)
+const OXTDateTimeLocale *OXTS_getdatetimelocale(void)
 {
 	return do_cache_locale();
 }
 
-MCLocaleRef MCS_getsystemlocale()
+OXTLocaleRef OXTS_getsystemlocale()
 {
     // Get the system locale
     CFLocaleRef t_cf_locale;
@@ -107,9 +107,9 @@ MCLocaleRef MCS_getsystemlocale()
     t_cf_locale_id = CFLocaleGetIdentifier(t_cf_locale);
     
     // And turn this into a StringRef
-    MCAutoStringRef t_locale_id;
+    OXTAutoStringRef t_locale_id;
     bool t_success;
-    t_success = MCStringCreateWithCFStringRef(t_cf_locale_id, &t_locale_id);
+    t_success = OXTStringCreateWithCFStringRef(t_cf_locale_id, &t_locale_id);
     
     // (the identifier belongs to the locale)
     CFRelease(t_cf_locale);
@@ -117,8 +117,8 @@ MCLocaleRef MCS_getsystemlocale()
         return nil;
     
     // Finally, construct a Locale object using this name
-    MCLocaleRef t_locale;
-    if (!MCLocaleCreateWithName(*t_locale_id, t_locale))
+    OXTLocaleRef t_locale;
+    if (!OXTLocaleCreateWithName(*t_locale_id, t_locale))
         return nil;
     
     // Done
@@ -127,7 +127,7 @@ MCLocaleRef MCS_getsystemlocale()
 	
 ////////////////////////////////////////////////////////////////////////////////
 
-static const MCDateTimeLocale *s_locale_info = NULL;
+static const OXTDateTimeLocale *s_locale_info = NULL;
 static CFTimeZoneRef s_locale_timezone = NULL;
 
 // SN-2014-12-22: [[ Bug 14278 ]] Parameter added to choose a UTF-8 string.
@@ -185,7 +185,7 @@ char *osx_cfstring_to_cstring(CFStringRef p_string, bool p_release = true, bool 
 	return t_cstring;
 }
 
-static bool osx_cf_format_time(CFLocaleRef p_locale, CFStringRef p_format, CFAbsoluteTime p_time, MCStringRef &r_string)
+static bool osx_cf_format_time(CFLocaleRef p_locale, CFStringRef p_format, CFAbsoluteTime p_time, OXTStringRef &r_string)
 {
 	bool t_success;
 	t_success = true;
@@ -211,12 +211,12 @@ static bool osx_cf_format_time(CFLocaleRef p_locale, CFStringRef p_format, CFAbs
 	if (t_success)
 		CFDateFormatterSetProperty(t_formatter, kCFDateFormatterTimeZone, t_gmt_timezone);
 	
-	MCStringRef t_formatted_time;
+	OXTStringRef t_formatted_time;
 	if (t_success)
 	{
 		CFDateFormatterSetFormat(t_formatter, p_format);
 		CFStringRef cfstr = CFDateFormatterCreateStringWithAbsoluteTime(NULL, t_formatter, p_time);
-		if (!MCStringCreateWithCFStringRef(cfstr, t_formatted_time))
+		if (!OXTStringCreateWithCFStringRef(cfstr, t_formatted_time))
 			t_success = false;
 		CFRelease(cfstr);
 	}
@@ -227,7 +227,7 @@ static bool osx_cf_format_time(CFLocaleRef p_locale, CFStringRef p_format, CFAbs
 	if (t_formatter != NULL)
 		CFRelease(t_formatter);
 	
-	return t_success && MCStringCopyAndRelease(t_formatted_time, r_string);
+	return t_success && OXTStringCopyAndRelease(t_formatted_time, r_string);
 }
 
 // How the user's Mac writes a date or a time, by a letter for each part. NULL if that is in
@@ -252,14 +252,14 @@ static CFStringRef osx_cf_copy_pattern(CFLocaleRef p_locale, CFDateFormatterStyl
 }
 
 // The engine's form that says the same (dateformat.cpp)
-static bool osx_cf_fetch_format(CFLocaleRef p_locale, CFDateFormatterStyle p_date_style, CFDateFormatterStyle p_time_style, MCStringRef &r_string)
+static bool osx_cf_fetch_format(CFLocaleRef p_locale, CFDateFormatterStyle p_date_style, CFDateFormatterStyle p_time_style, OXTStringRef &r_string)
 {
 	CFStringRef t_pattern = osx_cf_copy_pattern(p_locale, p_date_style, p_time_style);
 	if (t_pattern == NULL)
 		return false;
 
-	MCAutoStringRef t_text;
-	bool t_success = MCStringCreateWithCFStringRef(t_pattern, &t_text);
+	OXTAutoStringRef t_text;
+	bool t_success = OXTStringCreateWithCFStringRef(t_pattern, &t_text);
 	CFRelease(t_pattern);
 
 	const char *t_exact = "";
@@ -267,7 +267,7 @@ static bool osx_cf_fetch_format(CFLocaleRef p_locale, CFDateFormatterStyle p_dat
 		t_exact = "^";
 	else if (p_time_style != kCFDateFormatterNoStyle)
 		t_exact = "!";
-	return t_success && MCDateTimeFormatFromPattern(MCDateTimePattern::kUnicode, *t_text, t_exact, r_string);
+	return t_success && OXTDateTimeFormatFromPattern(OXTDateTimePattern::kUnicode, *t_text, t_exact, r_string);
 }
 
 static CFAbsoluteTime osx_cf_datetime_to_time(int p_year, int p_month, int p_day, int p_hour, int p_minute, int p_second)
@@ -286,7 +286,7 @@ static CFAbsoluteTime osx_cf_datetime_to_time(int p_year, int p_month, int p_day
 	return t_time;
 }
 
-static bool osx_cf_fetch_locale(CFLocaleRef p_locale, MCDateTimeLocale& r_locale)
+static bool osx_cf_fetch_locale(CFLocaleRef p_locale, OXTDateTimeLocale& r_locale)
 {
 	if (!osx_cf_fetch_format(p_locale, kCFDateFormatterNoStyle, kCFDateFormatterShortStyle, &r_locale . time_formats[0]) ||
 		!osx_cf_fetch_format(p_locale, kCFDateFormatterNoStyle, kCFDateFormatterMediumStyle, &r_locale . time_formats[1]) ||
@@ -322,18 +322,18 @@ static bool osx_cf_fetch_locale(CFLocaleRef p_locale, MCDateTimeLocale& r_locale
 	}
 
 	// The abbreviated date is the long one with the abbreviated names
-	MCAutoStringRef t_abbreviated;
-	if (MCStringMutableCopy(*r_locale . date_formats[2], &t_abbreviated))
+	OXTAutoStringRef t_abbreviated;
+	if (OXTStringMutableCopy(*r_locale . date_formats[2], &t_abbreviated))
 	{
-		/* UNCHECKED */ MCStringFindAndReplace(*t_abbreviated, MCSTR("%A"), MCSTR("%a"), kMCStringOptionCompareExact);
-		/* UNCHECKED */ MCStringFindAndReplace(*t_abbreviated, MCSTR("%B"), MCSTR("%b"), kMCStringOptionCompareExact);
-		/* UNCHECKED */ MCStringCopy(*t_abbreviated, &r_locale . date_formats[1]);
+		/* UNCHECKED */ OXTStringFindAndReplace(*t_abbreviated, OXTSTR("%A"), OXTSTR("%a"), kOXTStringOptionCompareExact);
+		/* UNCHECKED */ OXTStringFindAndReplace(*t_abbreviated, OXTSTR("%B"), OXTSTR("%b"), kOXTStringOptionCompareExact);
+		/* UNCHECKED */ OXTStringCopy(*t_abbreviated, &r_locale . date_formats[1]);
 	}
 
 	// Without the twelveHourTime a language that has AM and PM is written as Linux does it
-	bool t_has_words = MCStringContains(*r_locale . time_formats[0], MCSTR("%p"), kMCStringOptionCompareExact);
-	r_locale . time24_formats[0] = t_has_words ? MCSTR("!%H:%M") : *r_locale . time_formats[0];
-	r_locale . time24_formats[1] = t_has_words ? MCSTR("!%H:%M:%S") : *r_locale . time_formats[1];
+	bool t_has_words = OXTStringContains(*r_locale . time_formats[0], OXTSTR("%p"), kOXTStringOptionCompareExact);
+	r_locale . time24_formats[0] = t_has_words ? OXTSTR("!%H:%M") : *r_locale . time_formats[0];
+	r_locale . time24_formats[1] = t_has_words ? OXTSTR("!%H:%M:%S") : *r_locale . time_formats[1];
 
 	/* UNCHECKED */ osx_cf_format_time(p_locale, CFSTR("a"), osx_cf_datetime_to_time(2001, 1, 1, 6, 0, 0), &r_locale . time_morning_suffix);
 	/* UNCHECKED */ osx_cf_format_time(p_locale, CFSTR("a"), osx_cf_datetime_to_time(2001, 1, 1, 18, 0, 0), &r_locale . time_evening_suffix);
@@ -376,7 +376,7 @@ static CFLocaleRef osx_cf_copy_locale_in_users_language(CFLocaleRef p_current)
 	return t_locale;
 }
 
-static const MCDateTimeLocale *do_cache_locale(void)
+static const OXTDateTimeLocale *do_cache_locale(void)
 {
 	if (s_locale_info != nil)
 		return s_locale_info;
@@ -391,7 +391,7 @@ static const MCDateTimeLocale *do_cache_locale(void)
 	{
 		if (t_cf_locale == NULL || s_locale_info != nil)
 			continue;
-		MCDateTimeLocale *t_locale = new (nothrow) MCDateTimeLocale;
+		OXTDateTimeLocale *t_locale = new (nothrow) OXTDateTimeLocale;
 		if (t_locale != nil && osx_cf_fetch_locale(t_cf_locale, *t_locale))
 			s_locale_info = t_locale;
 		else
@@ -400,7 +400,7 @@ static const MCDateTimeLocale *do_cache_locale(void)
 
 	// MM-2011-09-14: [[ BZ 9721 ]] Make sure a value is returned
 	if (s_locale_info == nil)
-		s_locale_info = MCDateTimeGetEnglishLocale();
+		s_locale_info = OXTDateTimeGetEnglishLocale();
 
 	if (t_users != NULL)
 		CFRelease(t_users);
@@ -410,7 +410,7 @@ static const MCDateTimeLocale *do_cache_locale(void)
 	return s_locale_info;
 }
 
-static void time_to_datetime(bool p_local, CFAbsoluteTime p_time, MCDateTime& r_datetime)
+static void time_to_datetime(bool p_local, CFAbsoluteTime p_time, OXTDateTime& r_datetime)
 {
 	do_cache_locale();
 	
@@ -430,7 +430,7 @@ static void time_to_datetime(bool p_local, CFAbsoluteTime p_time, MCDateTime& r_
 		r_datetime . bias = 0;
 }
 
-static void datetime_to_time(bool p_local, const MCDateTime& p_datetime, CFAbsoluteTime& r_time)
+static void datetime_to_time(bool p_local, const OXTDateTime& p_datetime, CFAbsoluteTime& r_time)
 {
 	do_cache_locale();
 	

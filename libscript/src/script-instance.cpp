@@ -38,16 +38,16 @@
 // This is the module of themost recent LCB stack frame on the current thread's
 // stack. It is set before and after a foreign handler call so that the native
 // code can get some element of context.
-static MCScriptModuleRef s_current_module = nil;
+static OXTScriptModuleRef s_current_module = nil;
 
-static void __MCScriptInternalHandlerDetach(MCHandlerRef p_handler);
+static void __OXTScriptInternalHandlerDetach(OXTHandlerRef p_handler);
 
-static MCScriptWidgetEnterCallback s_widget_enter_callback = nullptr;
-static MCScriptWidgetLeaveCallback s_widget_leave_callback = nullptr;
+static OXTScriptWidgetEnterCallback s_widget_enter_callback = nullptr;
+static OXTScriptWidgetLeaveCallback s_widget_leave_callback = nullptr;
 
 void
-MCScriptSetWidgetBarrierCallbacks(MCScriptWidgetEnterCallback p_entry,
-                                  MCScriptWidgetLeaveCallback p_leave)
+OXTScriptSetWidgetBarrierCallbacks(OXTScriptWidgetEnterCallback p_entry,
+                                  OXTScriptWidgetLeaveCallback p_leave)
 {
     s_widget_enter_callback = p_entry;
     s_widget_leave_callback = p_leave;
@@ -56,13 +56,13 @@ MCScriptSetWidgetBarrierCallbacks(MCScriptWidgetEnterCallback p_entry,
 ////////////////////////////////////////////////////////////////////////////////
 
 bool
-MCScriptCreateInstanceOfModule(MCScriptModuleRef p_module,
-							   MCScriptInstanceRef& r_instance)
+OXTScriptCreateInstanceOfModule(OXTScriptModuleRef p_module,
+							   OXTScriptInstanceRef& r_instance)
 {
     bool t_success;
     t_success = true;
     
-    MCScriptInstanceRef t_instance;
+    OXTScriptInstanceRef t_instance;
     t_instance = nil;
     
     // If the module is not usable, then we cannot create an instance.
@@ -72,26 +72,26 @@ MCScriptCreateInstanceOfModule(MCScriptModuleRef p_module,
     
     // If this is a module which shares a single instance, then return that if we have
     // one.
-    if (p_module -> module_kind != kMCScriptModuleKindWidget &&
+    if (p_module -> module_kind != kOXTScriptModuleKindWidget &&
         p_module -> shared_instance != nil)
     {
-        r_instance = MCScriptRetainInstance(p_module -> shared_instance);
+        r_instance = OXTScriptRetainInstance(p_module -> shared_instance);
         return true;
     }
     
     // Attempt to create a script object.
     if (t_success)
-        t_success = MCScriptCreateObject(kMCScriptObjectKindInstance, t_instance);
+        t_success = OXTScriptCreateObject(kOXTScriptObjectKindInstance, t_instance);
 
     // Now associate the script object with the module (so the 'slots' field make sense).
     if (t_success)
     {
-        t_instance -> module = MCScriptRetainModule(p_module);
+        t_instance -> module = OXTScriptRetainModule(p_module);
     }
     
     // Now allocate the slots field.
     if (t_success)
-        t_success = MCMemoryNewArray(p_module -> slot_count, t_instance -> slots);
+        t_success = OXTMemoryNewArray(p_module -> slot_count, t_instance -> slots);
     
     if (t_success)
     {
@@ -100,62 +100,62 @@ MCScriptCreateInstanceOfModule(MCScriptModuleRef p_module,
          * appropriate type, if available. */
 	    for (uindex_t i = 0; i < p_module->definition_count; ++i)
 	    {
-		    if (p_module->definitions[i]->kind != kMCScriptDefinitionKindVariable)
+		    if (p_module->definitions[i]->kind != kOXTScriptDefinitionKindVariable)
 			    continue; /* Not a variable */
 
-		    MCScriptVariableDefinition *t_variable =
-			    static_cast<MCScriptVariableDefinition *>(p_module->definitions[i]);
+		    OXTScriptVariableDefinition *t_variable =
+			    static_cast<OXTScriptVariableDefinition *>(p_module->definitions[i]);
 
 		    uindex_t t_slot_index = t_variable->slot_index;
-		    /* COMPUTE CHECK */ __MCScriptAssert__(t_slot_index < p_module->slot_count,
+		    /* COMPUTE CHECK */ __OXTScriptAssert__(t_slot_index < p_module->slot_count,
 		                                           "computed variable slot out of range");
 
-		    MCTypeInfoRef t_type = p_module->types[t_variable->type]->typeinfo;
+		    OXTTypeInfoRef t_type = p_module->types[t_variable->type]->typeinfo;
 		    if (nil == t_type)
 			    continue; /* Variable is untyped */
 
-		    MCValueRef t_default = MCTypeInfoGetDefault(t_type);
+		    OXTValueRef t_default = OXTTypeInfoGetDefault(t_type);
 		    if (nil == t_default)
 			    continue; /* Type has no default value */
 
-		    t_instance->slots[t_slot_index] = MCValueRetain(t_default);
+		    t_instance->slots[t_slot_index] = OXTValueRetain(t_default);
 	    }
 
         // If this is a module which shares its instance, then add a link to it.
         // (Note this is weak reference - we don't retain, otherwise we would have
         //  a cycle!).
-        if (p_module -> module_kind != kMCScriptModuleKindWidget)
+        if (p_module -> module_kind != kOXTScriptModuleKindWidget)
             p_module -> shared_instance = t_instance;
         
         r_instance = t_instance;
     }
     else
-        MCScriptDestroyObject(t_instance);
+        OXTScriptDestroyObject(t_instance);
     
     return t_success;
 }
 
 void
-MCScriptDestroyInstance(MCScriptInstanceRef self)
+OXTScriptDestroyInstance(OXTScriptInstanceRef self)
 {
-    __MCScriptValidateObjectAndKind__(self, kMCScriptObjectKindInstance);
+    __OXTScriptValidateObjectAndKind__(self, kOXTScriptObjectKindInstance);
     
     // If the object had slots initialized, then free them.
     if (self -> slots != nil)
     {
         for(uindex_t i = 0; i < self -> module -> slot_count; i++)
-            MCValueRelease(self -> slots[i]);
-        MCMemoryDeleteArray(self -> slots);
+            OXTValueRelease(self -> slots[i]);
+        OXTMemoryDeleteArray(self -> slots);
     }
     
     // If the instance has handler-refs, then free them. Another module may have kept
     // one of them: it can no longer be called then.
     for(uindex_t i = 0; i < self -> handler_count; i++)
     {
-        __MCScriptInternalHandlerDetach(self -> handlers[i] . value);
-        MCValueRelease(self -> handlers[i] . value);
+        __OXTScriptInternalHandlerDetach(self -> handlers[i] . value);
+        OXTValueRelease(self -> handlers[i] . value);
     }
-    MCMemoryDeleteArray(self -> handlers);
+    OXTMemoryDeleteArray(self -> handlers);
     
     // If the instance has a module, and this is the shared instance then set
     // the shared instance field to nil.
@@ -165,50 +165,50 @@ MCScriptDestroyInstance(MCScriptInstanceRef self)
     
     // If the instance was associated with its module, then release it.
     if (self -> module != nil)
-        MCScriptReleaseModule(self -> module);
+        OXTScriptReleaseModule(self -> module);
     
-    // The rest of the deallocation is handled by MCScriptDestroyObject.
+    // The rest of the deallocation is handled by OXTScriptDestroyObject.
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCScriptInstanceRef
-MCScriptRetainInstance(MCScriptInstanceRef self)
+OXTScriptInstanceRef
+OXTScriptRetainInstance(OXTScriptInstanceRef self)
 {
-    __MCScriptValidateObjectAndKind__(self, kMCScriptObjectKindInstance);
+    __OXTScriptValidateObjectAndKind__(self, kOXTScriptObjectKindInstance);
     
-    return (MCScriptInstanceRef)MCScriptRetainObject(self);
+    return (OXTScriptInstanceRef)OXTScriptRetainObject(self);
 }
 
 void
-MCScriptReleaseInstance(MCScriptInstanceRef self)
+OXTScriptReleaseInstance(OXTScriptInstanceRef self)
 {
 	if (nil == self)
 		return;
 
-    __MCScriptValidateObjectAndKind__(self, kMCScriptObjectKindInstance);
+    __OXTScriptValidateObjectAndKind__(self, kOXTScriptObjectKindInstance);
     
-    MCScriptReleaseObject(self);
+    OXTScriptReleaseObject(self);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void
-MCScriptSetInstanceHostPtr(MCScriptInstanceRef self, void *p_host_ptr)
+OXTScriptSetInstanceHostPtr(OXTScriptInstanceRef self, void *p_host_ptr)
 {
     self->host_ptr = p_host_ptr;
 }
 
 void *
-MCScriptGetInstanceHostPtr(MCScriptInstanceRef self)
+OXTScriptGetInstanceHostPtr(OXTScriptInstanceRef self)
 {
     return self->host_ptr;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCScriptModuleRef
-MCScriptGetModuleOfInstance(MCScriptInstanceRef self)
+OXTScriptModuleRef
+OXTScriptGetModuleOfInstance(OXTScriptInstanceRef self)
 {
     return self -> module;
 }
@@ -216,47 +216,47 @@ MCScriptGetModuleOfInstance(MCScriptInstanceRef self)
 ////////////////////////////////////////////////////////////////////////////////
 
 static bool
-__MCHandlerTypeInfoConformsToPropertyGetter(MCTypeInfoRef p_typeinfo)
+__OXTHandlerTypeInfoConformsToPropertyGetter(OXTTypeInfoRef p_typeinfo)
 {
-	return MCHandlerTypeInfoGetParameterCount(p_typeinfo) == 0 &&
-			MCHandlerTypeInfoGetReturnType(p_typeinfo) != kMCNullTypeInfo;
+	return OXTHandlerTypeInfoGetParameterCount(p_typeinfo) == 0 &&
+			OXTHandlerTypeInfoGetReturnType(p_typeinfo) != kOXTNullTypeInfo;
 }
 
 static bool
-__MCHandlerTypeInfoConformsToPropertySetter(MCTypeInfoRef p_typeinfo)
+__OXTHandlerTypeInfoConformsToPropertySetter(OXTTypeInfoRef p_typeinfo)
 {
-	return MCHandlerTypeInfoGetParameterCount(p_typeinfo) == 1 &&
-			MCHandlerTypeInfoGetParameterMode(p_typeinfo, 0) == kMCHandlerTypeFieldModeIn;
+	return OXTHandlerTypeInfoGetParameterCount(p_typeinfo) == 1 &&
+			OXTHandlerTypeInfoGetParameterMode(p_typeinfo, 0) == kOXTHandlerTypeFieldModeIn;
 }
 
 // The error for a property whose getter or setter is none of its module's variables, nor
 // a handler of it that can be one. (The module comes from another compiler, or is damaged)
 static bool
-__MCScriptThrowPropertyNotUsableError(MCScriptInstanceRef p_instance,
-									  MCNameRef p_property)
+__OXTScriptThrowPropertyNotUsableError(OXTScriptInstanceRef p_instance,
+									  OXTNameRef p_property)
 {
-	return MCErrorThrowGenericWithMessage(MCSTR("property %{module}.%{property} is not usable"),
+	return OXTErrorThrowGenericWithMessage(OXTSTR("property %{module}.%{property} is not usable"),
 										  "module", p_instance->module->name,
 										  "property", p_property,
 										  nil);
 }
 
 static bool
-__MCScriptCallHandlerDefinitionInInstance(MCScriptInstanceRef self,
-										  MCScriptHandlerDefinition *p_handler_def,
-										  MCValueRef *p_arguments,
+__OXTScriptCallHandlerDefinitionInInstance(OXTScriptInstanceRef self,
+										  OXTScriptHandlerDefinition *p_handler_def,
+										  OXTValueRef *p_arguments,
 										  uindex_t p_argument_count,
-										  MCValueRef* r_value)
+										  OXTValueRef* r_value)
 {
     // The handler may unload its extension, or delete the widget that it is of.
-    MCAutoScriptInstanceRef t_held(self);
+    OXTAutoScriptInstanceRef t_held(self);
     
     if (!self->module->licensed)
-        return MCErrorThrowGeneric(MCSTR("extension not licensed"));
+        return OXTErrorThrowGeneric(OXTSTR("extension not licensed"));
     
     void *t_cookie = nullptr;
     
-    if (self->module->module_kind == kMCScriptModuleKindWidget)
+    if (self->module->module_kind == kOXTScriptModuleKindWidget)
     {
         if (s_widget_enter_callback != nullptr)
         {
@@ -265,20 +265,20 @@ __MCScriptCallHandlerDefinitionInInstance(MCScriptInstanceRef self,
         }
     }
 
-    MCScriptModuleRef t_previous = MCScriptSetCurrentModule(self->module);
+    OXTScriptModuleRef t_previous = OXTScriptSetCurrentModule(self->module);
 	
-    MCScriptExecuteContext t_execute_ctxt;
+    OXTScriptExecuteContext t_execute_ctxt;
 	t_execute_ctxt.Enter(self,
 						 p_handler_def,
-	                     MCMakeSpan(p_arguments, p_argument_count),
+	                     OXTMakeSpan(p_arguments, p_argument_count),
 						 r_value);
 	
 	while(t_execute_ctxt.Step())
 	{
-		MCScriptBytecodeExecute(t_execute_ctxt);
+		OXTScriptBytecodeExecute(t_execute_ctxt);
 	}
 	
-    if (self->module->module_kind == kMCScriptModuleKindWidget)
+    if (self->module->module_kind == kOXTScriptModuleKindWidget)
     {
         if (s_widget_leave_callback != nullptr)
         {
@@ -288,7 +288,7 @@ __MCScriptCallHandlerDefinitionInInstance(MCScriptInstanceRef self,
         }
     }
     
-    MCScriptSetCurrentModule(t_previous);
+    OXTScriptSetCurrentModule(t_previous);
 
 	if (!t_execute_ctxt.Leave())
 	{
@@ -299,25 +299,25 @@ __MCScriptCallHandlerDefinitionInInstance(MCScriptInstanceRef self,
 }
 
 static bool
-__MCScriptGetVariablePropertyInInstance(MCScriptInstanceRef self,
-										MCScriptVariableDefinition *p_variable_def,
-										MCValueRef& r_value)
+__OXTScriptGetVariablePropertyInInstance(OXTScriptInstanceRef self,
+										OXTScriptVariableDefinition *p_variable_def,
+										OXTValueRef& r_value)
 {
-	MCValueRef t_value =
+	OXTValueRef t_value =
 		self->slots[p_variable_def->slot_index];
 	
-	r_value = t_value != nil ? MCValueRetain(t_value)
+	r_value = t_value != nil ? OXTValueRetain(t_value)
 						     : t_value;
 	
 	return true;
 }
 
 static bool
-__MCScriptGetHandlerPropertyInInstance(MCScriptInstanceRef self,
-									   MCScriptHandlerDefinition *p_handler_def,
-									   MCValueRef& r_value)
+__OXTScriptGetHandlerPropertyInInstance(OXTScriptInstanceRef self,
+									   OXTScriptHandlerDefinition *p_handler_def,
+									   OXTValueRef& r_value)
 {
-	return __MCScriptCallHandlerDefinitionInInstance(self,
+	return __OXTScriptCallHandlerDefinitionInInstance(self,
 													 p_handler_def,
 													 nil,
 													 0,
@@ -325,23 +325,23 @@ __MCScriptGetHandlerPropertyInInstance(MCScriptInstanceRef self,
 }
 
 static bool
-__MCScriptSetVariablePropertyInInstance(MCScriptInstanceRef self,
-										MCScriptVariableDefinition *p_variable_def,
-										MCValueRef p_value)
+__OXTScriptSetVariablePropertyInInstance(OXTScriptInstanceRef self,
+										OXTScriptVariableDefinition *p_variable_def,
+										OXTValueRef p_value)
 {
 	// BRIDGE: This should bridge (convert) the type if necessary.
-	MCValueAssign(self->slots[p_variable_def->slot_index],
+	OXTValueAssign(self->slots[p_variable_def->slot_index],
 				  p_value);
 	
 	return true;
 }
 
 static bool
-__MCScriptSetHandlerPropertyInInstance(MCScriptInstanceRef self,
-									   MCScriptHandlerDefinition *p_handler_def,
-									   MCValueRef p_value)
+__OXTScriptSetHandlerPropertyInInstance(OXTScriptInstanceRef self,
+									   OXTScriptHandlerDefinition *p_handler_def,
+									   OXTValueRef p_value)
 {
-	return __MCScriptCallHandlerDefinitionInInstance(self,
+	return __OXTScriptCallHandlerDefinitionInInstance(self,
 													 p_handler_def,
 													 &p_value,
 													 1,
@@ -349,40 +349,40 @@ __MCScriptSetHandlerPropertyInInstance(MCScriptInstanceRef self,
 }
 
 bool
-MCScriptGetPropertyInInstance(MCScriptInstanceRef self,
-							  MCNameRef p_property,
-							  MCValueRef& r_value)
+OXTScriptGetPropertyInInstance(OXTScriptInstanceRef self,
+							  OXTNameRef p_property,
+							  OXTValueRef& r_value)
 {
-	__MCScriptValidateObjectAndKind__(self,
-									  kMCScriptObjectKindInstance);
+	__OXTScriptValidateObjectAndKind__(self,
+									  kOXTScriptObjectKindInstance);
 	
 	// Lookup the definition (throws if not found).
-	MCScriptPropertyDefinition *t_property_def;
-	if (!MCScriptLookupPropertyDefinitionInModule(self->module,
+	OXTScriptPropertyDefinition *t_property_def;
+	if (!OXTScriptLookupPropertyDefinitionInModule(self->module,
 												  p_property,
 												  t_property_def))
 		
 	{
-		return MCScriptThrowPropertyNotFoundError(self,
+		return OXTScriptThrowPropertyNotFoundError(self,
 												  p_property);
 	}
 	
-	MCScriptDefinition *t_getter;
+	OXTScriptDefinition *t_getter;
 	t_getter = t_property_def->getter != 0 ? self->module->definitions[t_property_def->getter - 1] : nil;
 	
 	if (t_getter == nil)
 	{
-		return __MCScriptThrowPropertyNotUsableError(self,
+		return __OXTScriptThrowPropertyNotUsableError(self,
 													 p_property);
 	}
 	
 	switch(t_getter->kind)
 	{
-		case kMCScriptDefinitionKindVariable:
+		case kOXTScriptDefinitionKindVariable:
 		{
-			MCValueRef t_value;
-			if (!__MCScriptGetVariablePropertyInInstance(self,
-														 static_cast<MCScriptVariableDefinition *>(t_getter),
+			OXTValueRef t_value;
+			if (!__OXTScriptGetVariablePropertyInInstance(self,
+														 static_cast<OXTScriptVariableDefinition *>(t_getter),
 														 t_value))
 			{
 				return false;
@@ -390,7 +390,7 @@ MCScriptGetPropertyInInstance(MCScriptInstanceRef self,
 			
 			if (t_value == nil)
 			{
-				return MCScriptThrowPropertyUsedBeforeAssignedError(self,
+				return OXTScriptThrowPropertyUsedBeforeAssignedError(self,
 																	t_property_def);
 			}
 			
@@ -398,18 +398,18 @@ MCScriptGetPropertyInInstance(MCScriptInstanceRef self,
 		}
 		break;
 				
-		case kMCScriptDefinitionKindHandler:
+		case kOXTScriptDefinitionKindHandler:
 		{
-			MCTypeInfoRef t_getter_signature =
-				self->module->types[static_cast<MCScriptHandlerDefinition*>(t_getter)->type]->typeinfo;
-			if (!__MCHandlerTypeInfoConformsToPropertyGetter(t_getter_signature))
+			OXTTypeInfoRef t_getter_signature =
+				self->module->types[static_cast<OXTScriptHandlerDefinition*>(t_getter)->type]->typeinfo;
+			if (!__OXTHandlerTypeInfoConformsToPropertyGetter(t_getter_signature))
 			{
-				return __MCScriptThrowPropertyNotUsableError(self,
+				return __OXTScriptThrowPropertyNotUsableError(self,
 															 p_property);
 			}
 			
-			if (!__MCScriptGetHandlerPropertyInInstance(self,
-														static_cast<MCScriptHandlerDefinition *>(t_getter),
+			if (!__OXTScriptGetHandlerPropertyInInstance(self,
+														static_cast<OXTScriptHandlerDefinition *>(t_getter),
 														r_value))
 			{
 				return false;
@@ -418,7 +418,7 @@ MCScriptGetPropertyInInstance(MCScriptInstanceRef self,
 		break;
 				
 		default:
-			return __MCScriptThrowPropertyNotUsableError(self,
+			return __OXTScriptThrowPropertyNotUsableError(self,
 														 p_property);
 	}
 				
@@ -426,67 +426,67 @@ MCScriptGetPropertyInInstance(MCScriptInstanceRef self,
 }
 
 bool
-MCScriptSetPropertyInInstance(MCScriptInstanceRef self,
-							  MCNameRef p_property,
-							  MCValueRef p_value)
+OXTScriptSetPropertyInInstance(OXTScriptInstanceRef self,
+							  OXTNameRef p_property,
+							  OXTValueRef p_value)
 {
-	__MCScriptValidateObjectAndKind__(self,
-									  kMCScriptObjectKindInstance);
+	__OXTScriptValidateObjectAndKind__(self,
+									  kOXTScriptObjectKindInstance);
 	
 	// Lookup the definition (throws if not found).
-	MCScriptPropertyDefinition *t_property_def;
-	if (!MCScriptLookupPropertyDefinitionInModule(self->module,
+	OXTScriptPropertyDefinition *t_property_def;
+	if (!OXTScriptLookupPropertyDefinitionInModule(self->module,
 												  p_property,
 												  t_property_def))
 		
 	{
-		return MCScriptThrowPropertyNotFoundError(self,
+		return OXTScriptThrowPropertyNotFoundError(self,
 												  p_property);
 	}
 	
-	MCScriptDefinition *t_setter;
+	OXTScriptDefinition *t_setter;
 	t_setter = t_property_def->setter != 0 ? self->module->definitions[t_property_def->setter - 1] : nil;
 	
     // If there is no setter for the property then this is an error.
     if (t_setter == nil)
-        return MCScriptThrowCannotSetReadOnlyPropertyError(self, p_property);
+        return OXTScriptThrowCannotSetReadOnlyPropertyError(self, p_property);
     
-	MCTypeInfoRef t_property_type;
+	OXTTypeInfoRef t_property_type;
 	switch(t_setter->kind)
 	{
-		case kMCScriptDefinitionKindVariable:
+		case kOXTScriptDefinitionKindVariable:
 		{
-			t_property_type = self->module->types[static_cast<MCScriptVariableDefinition*>(t_setter)->type]->typeinfo;
+			t_property_type = self->module->types[static_cast<OXTScriptVariableDefinition*>(t_setter)->type]->typeinfo;
 		}
 		break;
 			
-		case kMCScriptDefinitionKindHandler:
+		case kOXTScriptDefinitionKindHandler:
 		{
-			MCTypeInfoRef t_setter_signature =
-				self->module->types[static_cast<MCScriptHandlerDefinition*>(t_setter)->type]->typeinfo;
+			OXTTypeInfoRef t_setter_signature =
+				self->module->types[static_cast<OXTScriptHandlerDefinition*>(t_setter)->type]->typeinfo;
 			
-			if (!__MCHandlerTypeInfoConformsToPropertySetter(t_setter_signature))
+			if (!__OXTHandlerTypeInfoConformsToPropertySetter(t_setter_signature))
 			{
-				return __MCScriptThrowPropertyNotUsableError(self,
+				return __OXTScriptThrowPropertyNotUsableError(self,
 															 p_property);
 			}
 			
-			t_property_type = MCHandlerTypeInfoGetParameterType(t_setter_signature,
+			t_property_type = OXTHandlerTypeInfoGetParameterType(t_setter_signature,
 																0);
 		}
 		break;
 			
 		default:
-			return __MCScriptThrowPropertyNotUsableError(self,
+			return __OXTScriptThrowPropertyNotUsableError(self,
 														 p_property);
 	}
 	
 	// Check the type passed in conforms to the required type of the
 	// property here so that it generates a more useful error message.
-	if (!MCTypeInfoConforms(MCValueGetTypeInfo(p_value),
+	if (!OXTTypeInfoConforms(OXTValueGetTypeInfo(p_value),
 							t_property_type))
 	{
-		return MCScriptThrowInvalidValueForPropertyError(self,
+		return OXTScriptThrowInvalidValueForPropertyError(self,
 														 t_property_def,
 		                                                 t_property_type,
 														 p_value);
@@ -494,10 +494,10 @@ MCScriptSetPropertyInInstance(MCScriptInstanceRef self,
 	
 	switch(t_setter->kind)
 	{
-		case kMCScriptDefinitionKindVariable:
+		case kOXTScriptDefinitionKindVariable:
 		{
-			if (!__MCScriptSetVariablePropertyInInstance(self,
-														 static_cast<MCScriptVariableDefinition *>(t_setter),
+			if (!__OXTScriptSetVariablePropertyInInstance(self,
+														 static_cast<OXTScriptVariableDefinition *>(t_setter),
 														 p_value))
 			{
 				return false;
@@ -505,10 +505,10 @@ MCScriptSetPropertyInInstance(MCScriptInstanceRef self,
 		}
 		break;
 			
-		case kMCScriptDefinitionKindHandler:
+		case kOXTScriptDefinitionKindHandler:
 		{
-			if (!__MCScriptSetHandlerPropertyInInstance(self,
-														static_cast<MCScriptHandlerDefinition *>(t_setter),
+			if (!__OXTScriptSetHandlerPropertyInInstance(self,
+														static_cast<OXTScriptHandlerDefinition *>(t_setter),
 														p_value))
 			{
 				return false;
@@ -518,7 +518,7 @@ MCScriptSetPropertyInInstance(MCScriptInstanceRef self,
 			
 		default:
 		{
-			__MCScriptUnreachable__("inconsistency with definition kind in property setting");
+			__OXTScriptUnreachable__("inconsistency with definition kind in property setting");
 			return false;
 		}
 		break;
@@ -529,13 +529,13 @@ MCScriptSetPropertyInInstance(MCScriptInstanceRef self,
 }
 
 bool
-MCScriptCallHandlerInInstanceInternal(MCScriptInstanceRef self,
-									  MCScriptHandlerDefinition *p_handler_def,
-									  MCValueRef *p_arguments,
+OXTScriptCallHandlerInInstanceInternal(OXTScriptInstanceRef self,
+									  OXTScriptHandlerDefinition *p_handler_def,
+									  OXTValueRef *p_arguments,
 									  uindex_t p_argument_count,
-									  MCValueRef& r_value)
+									  OXTValueRef& r_value)
 {
-	return __MCScriptCallHandlerDefinitionInInstance(self,
+	return __OXTScriptCallHandlerDefinitionInInstance(self,
 													 p_handler_def,
 													 p_arguments,
 													 p_argument_count,
@@ -543,25 +543,25 @@ MCScriptCallHandlerInInstanceInternal(MCScriptInstanceRef self,
 }
 
 bool
-MCScriptCallHandlerInInstance(MCScriptInstanceRef self,
-							  MCNameRef p_handler,
-							  MCValueRef *p_arguments,
+OXTScriptCallHandlerInInstance(OXTScriptInstanceRef self,
+							  OXTNameRef p_handler,
+							  OXTValueRef *p_arguments,
 							  uindex_t p_argument_count,
-							  MCValueRef& r_value)
+							  OXTValueRef& r_value)
 {
-	__MCScriptValidateObjectAndKind__(self,
-									  kMCScriptObjectKindInstance);
+	__OXTScriptValidateObjectAndKind__(self,
+									  kOXTScriptObjectKindInstance);
 	
-	MCScriptHandlerDefinition *t_handler_def;
-	if (!MCScriptLookupHandlerDefinitionInModule(self->module,
+	OXTScriptHandlerDefinition *t_handler_def;
+	if (!OXTScriptLookupHandlerDefinitionInModule(self->module,
 												 p_handler,
 												 t_handler_def))
 	{
-		return MCScriptThrowHandlerNotFoundError(self,
+		return OXTScriptThrowHandlerNotFoundError(self,
 												 p_handler);
 	}
 	
-	return MCScriptCallHandlerInInstanceInternal(self,
+	return OXTScriptCallHandlerInInstanceInternal(self,
 												 t_handler_def,
 												 p_arguments,
 												 p_argument_count,
@@ -569,25 +569,25 @@ MCScriptCallHandlerInInstance(MCScriptInstanceRef self,
 }
 
 bool
-MCScriptCallHandlerInInstanceIfFound(MCScriptInstanceRef self,
-									 MCNameRef p_handler,
-									 MCValueRef *p_arguments,
+OXTScriptCallHandlerInInstanceIfFound(OXTScriptInstanceRef self,
+									 OXTNameRef p_handler,
+									 OXTValueRef *p_arguments,
 									 uindex_t p_argument_count,
-									 MCValueRef& r_value)
+									 OXTValueRef& r_value)
 {
-	__MCScriptValidateObjectAndKind__(self,
-									  kMCScriptObjectKindInstance);
+	__OXTScriptValidateObjectAndKind__(self,
+									  kOXTScriptObjectKindInstance);
 	
-	MCScriptHandlerDefinition *t_handler_def;
-	if (!MCScriptLookupHandlerDefinitionInModule(self->module,
+	OXTScriptHandlerDefinition *t_handler_def;
+	if (!OXTScriptLookupHandlerDefinitionInModule(self->module,
 												 p_handler,
 												 t_handler_def))
 	{
-		r_value = MCValueRetain(kMCNull);
+		r_value = OXTValueRetain(kOXTNull);
 		return true;
 	}
 
-	return MCScriptCallHandlerInInstanceInternal(self,
+	return OXTScriptCallHandlerInInstanceInternal(self,
 												 t_handler_def,
 												 p_arguments,
 												 p_argument_count,
@@ -625,22 +625,22 @@ MCScriptCallHandlerInInstanceIfFound(MCScriptInstanceRef self,
 //        x_string = "bar", r_field = "foo"
 //
 static bool
-__MCScriptSplitForeignBindingString(MCStringRef& x_string,
+__OXTScriptSplitForeignBindingString(OXTStringRef& x_string,
 									codepoint_t p_char,
-									MCStringRef& r_field)
+									OXTStringRef& r_field)
 {
-	MCStringRef t_head, t_tail;
-	if (!MCStringDivideAtChar(x_string,
+	OXTStringRef t_head, t_tail;
+	if (!OXTStringDivideAtChar(x_string,
 							  p_char,
-							  kMCStringOptionCompareExact,
+							  kOXTStringOptionCompareExact,
 							  t_head,
 							  t_tail))
 	{
 		return false;
 	}
 	
-    MCValueRelease(x_string);
-    if (!MCStringIsEmpty(t_tail))
+    OXTValueRelease(x_string);
+    if (!OXTStringIsEmpty(t_tail))
 	{
 		r_field = t_head;
 		x_string = t_tail;
@@ -654,115 +654,115 @@ __MCScriptSplitForeignBindingString(MCStringRef& x_string,
 	return true;
 }
 
-static bool __split_function_signature(MCStringRef p_string, MCStringRef& r_function, MCStringRef& r_arguments, MCStringRef& r_return)
+static bool __split_function_signature(OXTStringRef p_string, OXTStringRef& r_function, OXTStringRef& r_arguments, OXTStringRef& r_return)
 {
-	MCAutoStringRef t_head, t_args, t_return;
+	OXTAutoStringRef t_head, t_args, t_return;
 	uindex_t t_open_bracket_offset, t_close_bracket_offset;
-	if (!MCStringFirstIndexOfChar(p_string, '(', 0, kMCStringOptionCompareExact, t_open_bracket_offset) ||
-		!MCStringFirstIndexOfChar(p_string, ')', 0, kMCStringOptionCompareExact, t_close_bracket_offset))
+	if (!OXTStringFirstIndexOfChar(p_string, '(', 0, kOXTStringOptionCompareExact, t_open_bracket_offset) ||
+		!OXTStringFirstIndexOfChar(p_string, ')', 0, kOXTStringOptionCompareExact, t_close_bracket_offset))
 	{
-		r_function = MCValueRetain(p_string);
-		r_arguments = MCValueRetain(kMCEmptyString);
-		r_return = MCValueRetain(kMCEmptyString);
+		r_function = OXTValueRetain(p_string);
+		r_arguments = OXTValueRetain(kOXTEmptyString);
+		r_return = OXTValueRetain(kOXTEmptyString);
 		return true;
 	}
 	
-	if (!MCStringCopySubstring(p_string, MCRangeMakeMinMax(t_open_bracket_offset, t_close_bracket_offset + 1), &t_args))
+	if (!OXTStringCopySubstring(p_string, OXTRangeMakeMinMax(t_open_bracket_offset, t_close_bracket_offset + 1), &t_args))
 		return false;
 	
-	if (!MCStringCopySubstring(p_string, MCRangeMake(t_close_bracket_offset + 1, UINDEX_MAX), &t_return))
+	if (!OXTStringCopySubstring(p_string, OXTRangeMake(t_close_bracket_offset + 1, UINDEX_MAX), &t_return))
 		return false;
 	
-	if (!MCStringCopySubstring(p_string, MCRangeMake(0, t_open_bracket_offset), &t_head))
+	if (!OXTStringCopySubstring(p_string, OXTRangeMake(0, t_open_bracket_offset), &t_head))
 		return false;
 	
-	r_arguments = MCValueRetain(*t_args);
-	r_return = MCValueRetain(*t_return);
-	r_function = MCValueRetain(*t_head);
+	r_arguments = OXTValueRetain(*t_args);
+	r_return = OXTValueRetain(*t_return);
+	r_function = OXTValueRetain(*t_head);
 	return true;
 }
 
 // Resolve the call type
-static MCJavaCallType __MCScriptGetJavaCallType(MCStringRef p_class, MCStringRef p_function, MCStringRef p_calling)
+static OXTJavaCallType __OXTScriptGetJavaCallType(OXTStringRef p_class, OXTStringRef p_function, OXTStringRef p_calling)
 {
-    if (MCStringIsEqualToCString(p_function, "new", kMCStringOptionCompareExact))
-        return MCJavaCallTypeConstructor;
+    if (OXTStringIsEqualToCString(p_function, "new", kOXTStringOptionCompareExact))
+        return OXTJavaCallTypeConstructor;
     
-    if (MCStringIsEqualToCString(p_function, "interface", kMCStringOptionCompareExact))
-        return MCJavaCallTypeInterfaceProxy;
+    if (OXTStringIsEqualToCString(p_function, "interface", kOXTStringOptionCompareExact))
+        return OXTJavaCallTypeInterfaceProxy;
     
     bool t_is_static =
-        MCStringIsEqualToCString(p_calling, "static", kMCStringOptionCompareCaseless);
+        OXTStringIsEqualToCString(p_calling, "static", kOXTStringOptionCompareCaseless);
     
     // If the 'class' is get or set, then the binding is for a field
     if (p_class != nullptr &&
-        MCStringIsEqualToCString(p_class, "get", kMCStringOptionCompareExact))
+        OXTStringIsEqualToCString(p_class, "get", kOXTStringOptionCompareExact))
     {
         if (t_is_static)
-            return MCJavaCallTypeStaticGetter;
+            return OXTJavaCallTypeStaticGetter;
         
-        return MCJavaCallTypeGetter;
+        return OXTJavaCallTypeGetter;
     }
 
     if (p_class != nullptr &&
-        MCStringIsEqualToCString(p_class, "set", kMCStringOptionCompareExact))
+        OXTStringIsEqualToCString(p_class, "set", kOXTStringOptionCompareExact))
     {
         if (t_is_static)
-            return MCJavaCallTypeStaticSetter;
+            return OXTJavaCallTypeStaticSetter;
         
-        return MCJavaCallTypeSetter;
+        return OXTJavaCallTypeSetter;
     }
     
     if (t_is_static)
-        return MCJavaCallTypeStatic;
+        return OXTJavaCallTypeStatic;
 
-    if (MCStringIsEqualToCString(p_calling, "nonvirtual", kMCStringOptionCompareCaseless))
-        return MCJavaCallTypeNonVirtual;
+    if (OXTStringIsEqualToCString(p_calling, "nonvirtual", kOXTStringOptionCompareCaseless))
+        return OXTJavaCallTypeNonVirtual;
     
-    if (MCStringIsEmpty(p_calling) ||
-        MCStringIsEqualToCString(p_calling, "instance", kMCStringOptionCompareCaseless))
-        return MCJavaCallTypeInstance;
+    if (OXTStringIsEmpty(p_calling) ||
+        OXTStringIsEqualToCString(p_calling, "instance", kOXTStringOptionCompareCaseless))
+        return OXTJavaCallTypeInstance;
 
-    return MCJavaCallTypeUnknown;
+    return OXTJavaCallTypeUnknown;
 }
 
 // Resolve the call type
-static bool __MCScriptGetThreadAffinity(MCStringRef p_thread, MCScriptThreadAffinity &r_thread)
+static bool __OXTScriptGetThreadAffinity(OXTStringRef p_thread, OXTScriptThreadAffinity &r_thread)
 {
-    if (MCStringIsEmpty(p_thread))
+    if (OXTStringIsEmpty(p_thread))
     {
-        r_thread = kMCScriptThreadAffinityDefault;
+        r_thread = kOXTScriptThreadAffinityDefault;
         return true;
     }
     
-    if (MCStringIsEqualToCString(p_thread, "ui", kMCStringOptionCompareCaseless))
+    if (OXTStringIsEqualToCString(p_thread, "ui", kOXTStringOptionCompareCaseless))
     {
-        r_thread = kMCScriptThreadAffinityUI;
+        r_thread = kOXTScriptThreadAffinityUI;
         return true;
     }
     
-    return MCScriptThrowUnknownThreadAffinityError();
+    return OXTScriptThrowUnknownThreadAffinityError();
 }
 
 static bool
-__MCScriptResolveForeignFunctionBindingForC(MCScriptInstanceRef p_instance,
-                                            MCScriptForeignHandlerDefinition *p_handler,
-                                            MCScriptForeignHandlerInfoRef p_info,
+__OXTScriptResolveForeignFunctionBindingForC(OXTScriptInstanceRef p_instance,
+                                            OXTScriptForeignHandlerDefinition *p_handler,
+                                            OXTScriptForeignHandlerInfoRef p_info,
                                             bool* r_bound)
 {
-    MCSLibraryRef t_module;
-    if (!MCScriptLoadModuleLibrary(MCScriptGetModuleOfInstance(p_instance),
+    OXTSLibraryRef t_module;
+    if (!OXTScriptLoadModuleLibrary(OXTScriptGetModuleOfInstance(p_instance),
                                    p_info->c.library,
                                    t_module))
     {
         if (r_bound == nil)
         {
-            return MCScriptThrowUnableToLoadForiegnLibraryError(p_info->c.library);
+            return OXTScriptThrowUnableToLoadForiegnLibraryError(p_info->c.library);
         }
         
         /* An optional binding fails silently, so drop the loader's
          * reason. */
-        MCErrorReset();
+        OXTErrorReset();
         
         *r_bound = false;
         
@@ -771,7 +771,7 @@ __MCScriptResolveForeignFunctionBindingForC(MCScriptInstanceRef p_instance,
     
     /* Resolve the symbol from the module which we've loaded */
     void *t_pointer =
-            MCSLibraryLookupSymbol(t_module,
+            OXTSLibraryLookupSymbol(t_module,
                                    p_info->c.function);
     
     /* A nullptr pointer means that the symbol doesn't exist, so we either
@@ -782,7 +782,7 @@ __MCScriptResolveForeignFunctionBindingForC(MCScriptInstanceRef p_instance,
     {
         if (r_bound == nullptr)
         {
-            return MCScriptThrowUnableToResolveForeignHandlerError(p_instance,
+            return OXTScriptThrowUnableToResolveForeignHandlerError(p_instance,
                                                                    p_handler);
         }
         
@@ -794,7 +794,7 @@ __MCScriptResolveForeignFunctionBindingForC(MCScriptInstanceRef p_instance,
     /* Now we must compute the libffi CIF for this C language handler. If
      * this fails, it is an error - not a failure to bind - as it indicates
      * OOM or something went wrong in libffi. */
-    if (!MCHandlerTypeInfoGetLayoutType(p_instance->module->types[p_handler->type]->typeinfo,
+    if (!OXTHandlerTypeInfoGetLayoutType(p_instance->module->types[p_handler->type]->typeinfo,
                                         p_info->c.call_type,
                                         p_handler->c.function_cif))
     {
@@ -816,40 +816,40 @@ __MCScriptResolveForeignFunctionBindingForC(MCScriptInstanceRef p_instance,
 #if defined(_MACOSX)
 /* objc:library>class.method[?thread] */
 static bool
-__MCScriptResolveForeignFunctionBindingForObjC(MCScriptInstanceRef p_instance,
-                                               MCScriptForeignHandlerDefinition *p_handler,
-                                               MCScriptForeignHandlerInfoRef p_info,
+__OXTScriptResolveForeignFunctionBindingForObjC(OXTScriptInstanceRef p_instance,
+                                               OXTScriptForeignHandlerDefinition *p_handler,
+                                               OXTScriptForeignHandlerInfoRef p_info,
                                                bool* r_bound)
 {
-    MCSLibraryRef t_module;
-    if (!MCScriptLoadModuleLibrary(MCScriptGetModuleOfInstance(p_instance),
+    OXTSLibraryRef t_module;
+    if (!OXTScriptLoadModuleLibrary(OXTScriptGetModuleOfInstance(p_instance),
                                    p_info->objc.library,
                                    t_module))
     {
         if (r_bound == nil)
         {
-            return MCScriptThrowUnableToLoadForiegnLibraryError(p_info->objc.library);
+            return OXTScriptThrowUnableToLoadForiegnLibraryError(p_info->objc.library);
         }
         
         /* An optional binding fails silently, so drop the loader's
          * reason. */
-        MCErrorReset();
+        OXTErrorReset();
         
         *r_bound = false;
         
         return true;
     }
     
-    MCAutoStringRefAsUTF8String t_selector_name_cstring;
+    OXTAutoStringRefAsUTF8String t_selector_name_cstring;
     if (!t_selector_name_cstring.Lock(p_info->objc.method_name))
     {
         return false;
     }
 
     bool t_valid = true;
-    bool t_is_dynamic = MCStringIsEmpty(p_info->objc.class_name);
+    bool t_is_dynamic = OXTStringIsEmpty(p_info->objc.class_name);
     
-    bool t_is_class = p_info->objc.call_type == kMCScriptForeignHandlerObjcCallTypeClassMethod;
+    bool t_is_class = p_info->objc.call_type == kOXTScriptForeignHandlerObjcCallTypeClassMethod;
     
     /* Lookup the class, to make sure it exists. */
     Class t_objc_class = nullptr;
@@ -865,7 +865,7 @@ __MCScriptResolveForeignFunctionBindingForObjC(MCScriptInstanceRef p_instance,
         }
         else
         {
-            MCAutoStringRefAsUTF8String t_class_cstring;
+            OXTAutoStringRefAsUTF8String t_class_cstring;
             if (!t_class_cstring.Lock(p_info->objc.class_name))
             {
                 return false;
@@ -911,10 +911,10 @@ __MCScriptResolveForeignFunctionBindingForObjC(MCScriptInstanceRef p_instance,
              * which means that the methods aren't present until runtime, but
              * the prop definitions are. */
             if (!t_valid &&
-                MCStringBeginsWithCString(p_info->objc.method_name, (const char_t *)"set", kMCStringOptionCompareExact) &&
-                MCStringEndsWithCString(p_info->objc.method_name, (const char_t *)":", kMCStringOptionCompareExact))
+                OXTStringBeginsWithCString(p_info->objc.method_name, (const char_t *)"set", kOXTStringOptionCompareExact) &&
+                OXTStringEndsWithCString(p_info->objc.method_name, (const char_t *)":", kOXTStringOptionCompareExact))
             {
-                if (MCStringGetLength(p_info->objc.method_name) < 255)
+                if (OXTStringGetLength(p_info->objc.method_name) < 255)
                 {
                     char t_prop_name[256];
                     strncpy(t_prop_name, *t_selector_name_cstring + 3, strlen(*t_selector_name_cstring) - 4);
@@ -929,7 +929,7 @@ __MCScriptResolveForeignFunctionBindingForObjC(MCScriptInstanceRef p_instance,
                 t_required_args = 3;
             }
             else if (!t_valid &&
-                     MCStringCountChar(p_info->objc.method_name, MCRangeMake(0, MCStringGetLength(p_info->objc.method_name)), ':', kMCStringOptionCompareExact) == 0)
+                     OXTStringCountChar(p_info->objc.method_name, OXTRangeMake(0, OXTStringGetLength(p_info->objc.method_name)), ':', kOXTStringOptionCompareExact) == 0)
             {
                 objc_property_t t_property = class_getProperty(t_objc_class, *t_selector_name_cstring);
                 if (t_property != nullptr)
@@ -954,44 +954,44 @@ __MCScriptResolveForeignFunctionBindingForObjC(MCScriptInstanceRef p_instance,
     }
     
     /* Next we must compute the cif. */
-    MCAutoCustomPointer<void, MCMemoryDeallocate> t_layout_cif;
+    OXTAutoCustomPointer<void, OXTMemoryDeallocate> t_layout_cif;
     ffi_cif *t_cif = nullptr;
     ffi_type *t_cif_return_type = nullptr;
     ffi_type **t_cif_arg_types = nullptr;
     unsigned int t_arg_count = 0;
     if (t_valid)
     {
-        MCTypeInfoRef t_signature = p_instance->module->types[p_handler->type]->typeinfo;
+        OXTTypeInfoRef t_signature = p_instance->module->types[p_handler->type]->typeinfo;
         
         /* The number of arguments used to call the bound handler */
         uindex_t t_user_arg_count =
-                MCHandlerTypeInfoGetParameterCount(t_signature);
+                OXTHandlerTypeInfoGetParameterCount(t_signature);
         
         /* The number of arguments used to pass to objc_msgSend. This is 1 more
          * if an instance method (the selector); but is 2 more if a class method
          * (the class object and the selector). */
         t_arg_count = t_user_arg_count + (t_is_class ? 2 : 1);
         
-        MCTypeInfoRef t_return_type =
-                MCHandlerTypeInfoGetReturnType(t_signature);
+        OXTTypeInfoRef t_return_type =
+                OXTHandlerTypeInfoGetReturnType(t_signature);
         
         t_valid = t_arg_count == t_required_args || t_is_dynamic;
         
-        MCResolvedTypeInfo t_resolved_return_type;
-        if (!MCTypeInfoResolve(t_return_type,
+        OXTResolvedTypeInfo t_resolved_return_type;
+        if (!OXTTypeInfoResolve(t_return_type,
                                t_resolved_return_type))
         {
             t_valid = false;
         }
         else if (t_valid)
         {
-            if (t_resolved_return_type.named_type == kMCNullTypeInfo)
+            if (t_resolved_return_type.named_type == kOXTNullTypeInfo)
             {
                 t_cif_return_type = &ffi_type_void;
             }
-            else if (MCTypeInfoIsForeign(t_resolved_return_type.type))
+            else if (OXTTypeInfoIsForeign(t_resolved_return_type.type))
             {
-                t_cif_return_type = (ffi_type *)MCForeignTypeInfoGetLayoutType(t_resolved_return_type.type);
+                t_cif_return_type = (ffi_type *)OXTForeignTypeInfoGetLayoutType(t_resolved_return_type.type);
             }
             else
             {
@@ -1007,7 +1007,7 @@ __MCScriptResolveForeignFunctionBindingForObjC(MCScriptInstanceRef p_instance,
          * by the type array. */
         if (t_valid)
         {
-            if (!MCMemoryAllocate(sizeof(ffi_type*) * t_arg_count + sizeof(ffi_cif),
+            if (!OXTMemoryAllocate(sizeof(ffi_type*) * t_arg_count + sizeof(ffi_cif),
                                   &t_layout_cif))
             {
                 /* ERROR: OOM */
@@ -1036,32 +1036,32 @@ __MCScriptResolveForeignFunctionBindingForObjC(MCScriptInstanceRef p_instance,
         
         while(t_user_arg_index < t_user_arg_count && t_valid)
         {
-            MCHandlerTypeFieldMode t_mode =
-                    MCHandlerTypeInfoGetParameterMode(t_signature,
+            OXTHandlerTypeFieldMode t_mode =
+                    OXTHandlerTypeInfoGetParameterMode(t_signature,
                                                       t_user_arg_index);
 
-            if (t_mode != kMCHandlerTypeFieldModeIn)
+            if (t_mode != kOXTHandlerTypeFieldModeIn)
             {
                 /* 'out' and 'inout' parameters are always pointers */
                 t_cif_arg_types[t_arg_index] = &ffi_type_pointer;
             }
             else
             {
-                MCTypeInfoRef t_type =
-                        MCHandlerTypeInfoGetParameterType(t_signature,
+                OXTTypeInfoRef t_type =
+                        OXTHandlerTypeInfoGetParameterType(t_signature,
                                                           t_user_arg_index);
             
-                MCResolvedTypeInfo t_resolved_type;
-                if (!MCTypeInfoResolve(t_type,
+                OXTResolvedTypeInfo t_resolved_type;
+                if (!OXTTypeInfoResolve(t_type,
                                        t_resolved_type))
                 {
                     t_valid = false;
                     break;
                 }
                 
-                if (MCTypeInfoIsForeign(t_resolved_type.type))
+                if (OXTTypeInfoIsForeign(t_resolved_type.type))
                 {
-                    t_cif_arg_types[t_arg_index] = (ffi_type *)MCForeignTypeInfoGetLayoutType(t_resolved_type.type);
+                    t_cif_arg_types[t_arg_index] = (ffi_type *)OXTForeignTypeInfoGetLayoutType(t_resolved_type.type);
                 }
                 else
                 {
@@ -1097,16 +1097,16 @@ __MCScriptResolveForeignFunctionBindingForObjC(MCScriptInstanceRef p_instance,
             return true;
         }
         
-        return MCScriptThrowUnableToResolveForeignHandlerError(p_instance, p_handler);
+        return OXTScriptThrowUnableToResolveForeignHandlerError(p_instance, p_handler);
     }
 
     if (t_is_class)
     {
-        p_handler->objc.call_type = kMCScriptForeignHandlerObjcCallTypeClassMethod;
+        p_handler->objc.call_type = kOXTScriptForeignHandlerObjcCallTypeClassMethod;
     }
     else
     {
-        p_handler->objc.call_type = kMCScriptForeignHandlerObjcCallTypeInstanceMethod;
+        p_handler->objc.call_type = kOXTScriptForeignHandlerObjcCallTypeInstanceMethod;
     }
     p_handler->objc.objc_class = t_objc_class;
     p_handler->objc.objc_selector = t_objc_sel;
@@ -1122,43 +1122,43 @@ __MCScriptResolveForeignFunctionBindingForObjC(MCScriptInstanceRef p_instance,
 #endif
 
 static bool
-__MCScriptResolveForeignFunctionBindingForJava(MCScriptInstanceRef p_instance,
-                                               MCScriptForeignHandlerDefinition *p_handler,
-                                               MCScriptForeignHandlerInfoRef p_info,
+__OXTScriptResolveForeignFunctionBindingForJava(OXTScriptInstanceRef p_instance,
+                                               OXTScriptForeignHandlerDefinition *p_handler,
+                                               OXTScriptForeignHandlerInfoRef p_info,
                                                bool* r_bound)
 {
 	
-    MCNewAutoNameRef t_class_name;
-    if (!MCNameCreate(p_info->java.class_name, &t_class_name))
+    OXTNewAutoNameRef t_class_name;
+    if (!OXTNameCreate(p_info->java.class_name, &t_class_name))
         return false;
     
-    p_handler->java.class_name = MCValueRetain(*t_class_name);
+    p_handler->java.class_name = OXTValueRetain(*t_class_name);
     
-    MCTypeInfoRef t_signature = p_instance -> module -> types[p_handler -> type] -> typeinfo;
+    OXTTypeInfoRef t_signature = p_instance -> module -> types[p_handler -> type] -> typeinfo;
     
     p_handler->java.call_type = p_info->java.call_type;
     
     // Check that the java signature in the binding string is
     // compatible with the types of the foreign handler
-    if (!MCJavaCheckSignature(t_signature,
+    if (!OXTJavaCheckSignature(t_signature,
                               p_info->java.arguments,
                               p_info->java.return_type,
                               p_info->java.call_type) ||
-        !MCJavaVMInitialize())
+        !OXTJavaVMInitialize())
     {
         if (r_bound == nullptr)
         {
             return false;
         }
         
-        MCErrorReset();
+        OXTErrorReset();
     
         *r_bound = false;
     
         return true;
     }
     
-    void *t_method_id = MCJavaGetMethodId(*t_class_name, p_info->java.method_name, p_info->java.arguments, p_info->java.return_type, p_handler -> java . call_type);
+    void *t_method_id = OXTJavaGetMethodId(*t_class_name, p_info->java.method_name, p_info->java.arguments, p_info->java.return_type, p_handler -> java . call_type);
     
     if (t_method_id != nullptr)
     {
@@ -1168,11 +1168,11 @@ __MCScriptResolveForeignFunctionBindingForJava(MCScriptInstanceRef p_instance,
     {
         if (r_bound == nullptr)
         {
-            return MCScriptThrowUnableToResolveForeignHandlerError(p_instance,
+            return OXTScriptThrowUnableToResolveForeignHandlerError(p_instance,
                                                                    p_handler);
         }
         
-        MCErrorReset();
+        OXTErrorReset();
         
         *r_bound = false;
         
@@ -1187,19 +1187,19 @@ __MCScriptResolveForeignFunctionBindingForJava(MCScriptInstanceRef p_instance,
     return true;
 }
 
-bool MCScriptForeignHandlerInfoParse(MCStringRef p_binding, MCScriptForeignHandlerInfoRef& r_self)
+bool OXTScriptForeignHandlerInfoParse(OXTStringRef p_binding, OXTScriptForeignHandlerInfoRef& r_self)
 {
-    MCAutoCustomPointer<struct MCScriptForeignHandlerInfo, MCScriptForeignHandlerInfoRelease> t_info;
-    t_info = new (nothrow) MCScriptForeignHandlerInfo;
+    OXTAutoCustomPointer<struct OXTScriptForeignHandlerInfo, OXTScriptForeignHandlerInfoRelease> t_info;
+    t_info = new (nothrow) OXTScriptForeignHandlerInfo;
     
-    t_info->language = kMCScriptForeignHandlerLanguageUnknown;
-    t_info->thread_affinity = kMCScriptThreadAffinityDefault;
+    t_info->language = kOXTScriptForeignHandlerLanguageUnknown;
+    t_info->thread_affinity = kOXTScriptThreadAffinityDefault;
     
-    if (MCStringIsEqualToCString(p_binding,
+    if (OXTStringIsEqualToCString(p_binding,
                              "<builtin>",
-                             kMCStringOptionCompareExact))
+                             kOXTStringOptionCompareExact))
     {
-        t_info->language = kMCScriptForeignHandlerLanguageBuiltinC;
+        t_info->language = kOXTScriptForeignHandlerLanguageBuiltinC;
         t_info.ReleaseTo(r_self);
         
         return true;
@@ -1207,52 +1207,52 @@ bool MCScriptForeignHandlerInfoParse(MCStringRef p_binding, MCScriptForeignHandl
     
     bool t_success = true;
     
-    MCAutoStringRef t_rest;
-    t_success = MCStringCopy(p_binding, &t_rest);
+    OXTAutoStringRef t_rest;
+    t_success = OXTStringCopy(p_binding, &t_rest);
     
-    MCAutoStringRef t_language;
+    OXTAutoStringRef t_language;
     
     if (t_success)
     {
-        t_success = __MCScriptSplitForeignBindingString(InOut(t_rest),
+        t_success = __OXTScriptSplitForeignBindingString(InOut(t_rest),
                                                  ':',
                                                   &t_language);
     }
     
-    if (MCStringIsEmpty(*t_language) ||
-        MCStringIsEqualToCString(*t_language,
+    if (OXTStringIsEmpty(*t_language) ||
+        OXTStringIsEqualToCString(*t_language,
                                  "c",
-                                 kMCStringOptionCompareExact))
+                                 kOXTStringOptionCompareExact))
     {
-        MCAutoStringRef t_library;
-        MCAutoStringRef t_function;
-        MCAutoStringRef t_calling;
-        MCAutoStringRef t_thread;
-        t_success = __MCScriptSplitForeignBindingString(InOut(t_rest),
+        OXTAutoStringRef t_library;
+        OXTAutoStringRef t_function;
+        OXTAutoStringRef t_calling;
+        OXTAutoStringRef t_thread;
+        t_success = __OXTScriptSplitForeignBindingString(InOut(t_rest),
                                                  '>',
                                                  &t_library) &&
-                    __MCScriptSplitForeignBindingString(InOut(t_rest),
+                    __OXTScriptSplitForeignBindingString(InOut(t_rest),
                                                  '!',
                                                  &t_function) &&
-                    MCStringDivideAtChar(*t_rest,
+                    OXTStringDivideAtChar(*t_rest,
                                   '?',
-                                  kMCStringOptionCompareExact,
+                                  kOXTStringOptionCompareExact,
                                   &t_calling,
                                   &t_thread);
         
         /* If the function is empty, but calling is not, then there must have
          * been no ! part. */
-        if (t_success && MCStringIsEmpty(*t_function) &&
-            !MCStringIsEmpty(*t_calling))
+        if (t_success && OXTStringIsEmpty(*t_function) &&
+            !OXTStringIsEmpty(*t_calling))
         {
             t_function.Reset(*t_calling);
-            t_calling.Reset(kMCEmptyString);
+            t_calling.Reset(kOXTEmptyString);
         }
         
         int t_cc;
-        if (t_success && !MCStringIsEmpty(*t_calling))
+        if (t_success && !OXTStringIsEmpty(*t_calling))
         {
-            MCLog("%@", *t_calling);
+            OXTLog("%@", *t_calling);
             static const char *s_callconvs[] =
             {
                 "default",
@@ -1267,27 +1267,27 @@ bool MCScriptForeignHandlerInfoParse(MCStringRef p_binding, MCScriptForeignHandl
             };
             for(t_cc = 0; s_callconvs[t_cc] != nil; t_cc++)
             {
-                if (MCStringIsEqualToCString(*t_calling,
+                if (OXTStringIsEqualToCString(*t_calling,
                                              s_callconvs[t_cc],
-                                             kMCStringOptionCompareCaseless))
+                                             kOXTStringOptionCompareCaseless))
                     break;
             }
             
             if (s_callconvs[t_cc] == nil)
             {
-                return MCScriptThrowUnknownForeignCallingConventionError();
+                return OXTScriptThrowUnknownForeignCallingConventionError();
             }
         }
         else
             t_cc = 0;
         
-        if (t_success && MCStringIsEmpty(*t_function))
+        if (t_success && OXTStringIsEmpty(*t_function))
         {
-            return MCScriptThrowMissingFunctionInForeignBindingError();
+            return OXTScriptThrowMissingFunctionInForeignBindingError();
         }
         
-        MCScriptThreadAffinity t_thread_affinity;
-        t_success = t_success && __MCScriptGetThreadAffinity(*t_thread, t_thread_affinity);
+        OXTScriptThreadAffinity t_thread_affinity;
+        t_success = t_success && __OXTScriptGetThreadAffinity(*t_thread, t_thread_affinity);
         
         if (t_success)
         {
@@ -1302,59 +1302,59 @@ bool MCScriptForeignHandlerInfoParse(MCStringRef p_binding, MCScriptForeignHandl
             t_info->c.function = t_function.Take();
             t_info->c.library = t_library.Take();
             
-            t_info->language = kMCScriptForeignHandlerLanguageC;
+            t_info->language = kOXTScriptForeignHandlerLanguageC;
         }
         
     }
-    else if (MCStringIsEqualToCString(*t_language,
+    else if (OXTStringIsEqualToCString(*t_language,
                                       "objc",
-                                      kMCStringOptionCompareExact))
+                                      kOXTStringOptionCompareExact))
     {
-        MCAutoStringRef t_library;
-        MCAutoStringRef t_class;
-        MCAutoStringRef t_method;
-        MCAutoStringRef t_thread;
+        OXTAutoStringRef t_library;
+        OXTAutoStringRef t_class;
+        OXTAutoStringRef t_method;
+        OXTAutoStringRef t_thread;
         
         if (t_success)
         {
             
-            t_success = __MCScriptSplitForeignBindingString(InOut(t_rest),
+            t_success = __OXTScriptSplitForeignBindingString(InOut(t_rest),
                                                      '>',
                                                      &t_library) &&
-                        __MCScriptSplitForeignBindingString(InOut(t_rest),
+                        __OXTScriptSplitForeignBindingString(InOut(t_rest),
                                                      '.',
                                                      &t_class) &&
-                        __MCScriptSplitForeignBindingString(InOut(t_rest),
+                        __OXTScriptSplitForeignBindingString(InOut(t_rest),
                                                      '?',
                                                      &t_method) &&
-                        MCStringCopy(*t_rest,
+                        OXTStringCopy(*t_rest,
                                      &t_thread);
         }
         
         /* If method is empty, then there must have been no '?' part. */
-        if (t_success && MCStringIsEmpty(*t_method))
+        if (t_success && OXTStringIsEmpty(*t_method))
         {
             t_method.Reset(*t_thread);
-            t_thread.Reset(kMCEmptyString);
+            t_thread.Reset(kOXTEmptyString);
         }
         
         if (t_success && (*t_method == nullptr ||
-            MCStringIsEmpty(*t_method)))
+            OXTStringIsEmpty(*t_method)))
         {
-            return MCScriptThrowMissingFunctionInForeignBindingError();
+            return OXTScriptThrowMissingFunctionInForeignBindingError();
         }
         
         uindex_t t_selector_start = 0;
         bool t_is_class = false;
         if (t_success)
         {
-            if (MCStringGetCharAtIndex(*t_method,
+            if (OXTStringGetCharAtIndex(*t_method,
                                        0) == '+')
             {
                 t_is_class = true;
                 t_selector_start = 1;
             }
-            else if (MCStringGetCharAtIndex(*t_method,
+            else if (OXTStringGetCharAtIndex(*t_method,
                                             0) == '-')
             {
                 t_is_class = false;
@@ -1362,13 +1362,13 @@ bool MCScriptForeignHandlerInfoParse(MCStringRef p_binding, MCScriptForeignHandl
             }
         }
         
-        MCAutoStringRef t_selector_name;
-        t_success = t_success && MCStringCopySubstring(*t_method,
-                                   MCRangeMake(t_selector_start, UINDEX_MAX),
+        OXTAutoStringRef t_selector_name;
+        t_success = t_success && OXTStringCopySubstring(*t_method,
+                                   OXTRangeMake(t_selector_start, UINDEX_MAX),
                                                        &t_selector_name);
         
-        MCScriptThreadAffinity t_thread_affinity;
-        t_success = t_success && __MCScriptGetThreadAffinity(*t_thread, t_thread_affinity);
+        OXTScriptThreadAffinity t_thread_affinity;
+        t_success = t_success && __OXTScriptGetThreadAffinity(*t_thread, t_thread_affinity);
         
         if (t_success)
         {
@@ -1376,78 +1376,78 @@ bool MCScriptForeignHandlerInfoParse(MCStringRef p_binding, MCScriptForeignHandl
             
             if (t_is_class)
             {
-                t_info->objc.call_type = kMCScriptForeignHandlerObjcCallTypeClassMethod;
+                t_info->objc.call_type = kOXTScriptForeignHandlerObjcCallTypeClassMethod;
             }
             else
             {
-                t_info->objc.call_type = kMCScriptForeignHandlerObjcCallTypeInstanceMethod;
+                t_info->objc.call_type = kOXTScriptForeignHandlerObjcCallTypeInstanceMethod;
             }
             
             t_info->objc.method_name = t_selector_name.Take();
             t_info->objc.class_name = t_class.Take();
             t_info->objc.library = t_library.Take();
             
-            t_info->language = kMCScriptForeignHandlerLanguageObjC;
+            t_info->language = kOXTScriptForeignHandlerLanguageObjC;
         }
     }
-    else if (MCStringIsEqualToCString(*t_language, "java", kMCStringOptionCompareExact))
+    else if (OXTStringIsEqualToCString(*t_language, "java", kOXTStringOptionCompareExact))
     {
-        MCAutoStringRef t_library;
-        MCAutoStringRef t_class;
-        MCAutoStringRef t_function_string;
-        MCAutoStringRef t_calling;
-        MCAutoStringRef t_thread;
+        OXTAutoStringRef t_library;
+        OXTAutoStringRef t_class;
+        OXTAutoStringRef t_function_string;
+        OXTAutoStringRef t_calling;
+        OXTAutoStringRef t_thread;
         
         t_success =
-                __MCScriptSplitForeignBindingString(InOut(t_rest),
+                __OXTScriptSplitForeignBindingString(InOut(t_rest),
                                                     '>',
                                                     &t_library) &&
-                __MCScriptSplitForeignBindingString(InOut(t_rest),
+                __OXTScriptSplitForeignBindingString(InOut(t_rest),
                                                     '.',
                                                     &t_class) &&
-                __MCScriptSplitForeignBindingString(InOut(t_rest),
+                __OXTScriptSplitForeignBindingString(InOut(t_rest),
                                                     '!',
                                                     &t_function_string);
         
-        MCAutoStringRef t_to_divide;
-        if (t_success && !MCStringIsEmpty(*t_function_string))
+        OXTAutoStringRef t_to_divide;
+        if (t_success && !OXTStringIsEmpty(*t_function_string))
         {
             // Calling convention is not empty
-            t_success = MCStringDivideAtChar(*t_rest,
+            t_success = OXTStringDivideAtChar(*t_rest,
                                              '?',
-                                             kMCStringOptionCompareExact,
+                                             kOXTStringOptionCompareExact,
                                              &t_calling,
                                              &t_thread);
         }
         else if (t_success)
         {
-            MCAutoStringRef t_real_function;
+            OXTAutoStringRef t_real_function;
             // Calling convention is empty
-            t_success = MCStringDivideAtChar(*t_rest,
+            t_success = OXTStringDivideAtChar(*t_rest,
                                              '?',
-                                             kMCStringOptionCompareExact,
+                                             kOXTStringOptionCompareExact,
                                              &t_real_function,
                                              &t_thread);
             t_function_string.Reset(*t_real_function);
-            t_calling = kMCEmptyString;
+            t_calling = kOXTEmptyString;
         }
         
-        MCAutoStringRef t_arguments, t_return, t_function;
+        OXTAutoStringRef t_arguments, t_return, t_function;
         t_success = t_success &&
                     __split_function_signature(*t_function_string, &t_function, &t_arguments, &t_return);
         
-        MCScriptThreadAffinity t_thread_affinity;
-        t_success = t_success && __MCScriptGetThreadAffinity(*t_thread, t_thread_affinity);
+        OXTScriptThreadAffinity t_thread_affinity;
+        t_success = t_success && __OXTScriptGetThreadAffinity(*t_thread, t_thread_affinity);
         
         if (t_success)
         {
-            t_info->java.call_type = __MCScriptGetJavaCallType(*t_class,
+            t_info->java.call_type = __OXTScriptGetJavaCallType(*t_class,
                                                                *t_function,
                                                                *t_calling);
             
-            if (t_info->java.call_type == MCJavaCallTypeUnknown)
+            if (t_info->java.call_type == OXTJavaCallTypeUnknown)
             {
-                return MCScriptThrowUnknownForeignCallingConventionError();
+                return OXTScriptThrowUnknownForeignCallingConventionError();
             }
             
             t_info->thread_affinity = t_thread_affinity;
@@ -1457,7 +1457,7 @@ bool MCScriptForeignHandlerInfoParse(MCStringRef p_binding, MCScriptForeignHandl
             t_info->java.method_name = t_function.Take();
             t_info->java.class_name = t_library.Take();
             
-            t_info->language = kMCScriptForeignHandlerLanguageJava;
+            t_info->language = kOXTScriptForeignHandlerLanguageJava;
         }
     }
     
@@ -1469,7 +1469,7 @@ bool MCScriptForeignHandlerInfoParse(MCStringRef p_binding, MCScriptForeignHandl
     return t_success;
 }
 
-void MCScriptForeignHandlerInfoRelease(MCScriptForeignHandlerInfoRef self)
+void OXTScriptForeignHandlerInfoRelease(OXTScriptForeignHandlerInfoRef self)
 {
     if (self == nullptr)
     {
@@ -1478,23 +1478,23 @@ void MCScriptForeignHandlerInfoRelease(MCScriptForeignHandlerInfoRef self)
     
     switch (self->language)
     {
-        case kMCScriptForeignHandlerLanguageC:
-            MCValueRelease(self->c.function);
-            MCValueRelease(self->c.library);
+        case kOXTScriptForeignHandlerLanguageC:
+            OXTValueRelease(self->c.function);
+            OXTValueRelease(self->c.library);
             break;
-        case kMCScriptForeignHandlerLanguageObjC:
-            MCValueRelease(self->objc.class_name);
-            MCValueRelease(self->objc.method_name);
-            MCValueRelease(self->objc.library);
+        case kOXTScriptForeignHandlerLanguageObjC:
+            OXTValueRelease(self->objc.class_name);
+            OXTValueRelease(self->objc.method_name);
+            OXTValueRelease(self->objc.library);
             break;
-        case kMCScriptForeignHandlerLanguageJava:
-            MCValueRelease(self->java.class_name);
-            MCValueRelease(self->java.method_name);
-            MCValueRelease(self->java.arguments);
-            MCValueRelease(self->java.return_type);
+        case kOXTScriptForeignHandlerLanguageJava:
+            OXTValueRelease(self->java.class_name);
+            OXTValueRelease(self->java.method_name);
+            OXTValueRelease(self->java.arguments);
+            OXTValueRelease(self->java.return_type);
             break;
-        case kMCScriptForeignHandlerLanguageBuiltinC:
-        case kMCScriptForeignHandlerLanguageUnknown:
+        case kOXTScriptForeignHandlerLanguageBuiltinC:
+        case kOXTScriptForeignHandlerLanguageUnknown:
             break;
     }
     
@@ -1502,8 +1502,8 @@ void MCScriptForeignHandlerInfoRelease(MCScriptForeignHandlerInfoRef self)
 }
 
 static bool
-__MCScriptResolveForeignFunctionBinding(MCScriptInstanceRef p_instance,
-                                        MCScriptForeignHandlerDefinition *p_handler,
+__OXTScriptResolveForeignFunctionBinding(OXTScriptInstanceRef p_instance,
+                                        OXTScriptForeignHandlerDefinition *p_handler,
 										bool* r_bound)
 {
     /* If the binding string is an integer, then it is a 'builtin-c' handler -
@@ -1511,9 +1511,9 @@ __MCScriptResolveForeignFunctionBinding(MCScriptInstanceRef p_instance,
      * compiled into the engine. */
     integer_t t_ordinal = 0;
     if (p_instance->module->builtins != nullptr &&
-        MCTypeConvertStringToLongInteger(p_handler->binding, t_ordinal))
+        OXTTypeConvertStringToLongInteger(p_handler->binding, t_ordinal))
     {
-        p_handler->language = kMCScriptForeignHandlerLanguageBuiltinC;
+        p_handler->language = kOXTScriptForeignHandlerLanguageBuiltinC;
         p_handler->builtin_c.function = p_instance->module->builtins[t_ordinal];
         if (r_bound != nullptr)
         {
@@ -1522,8 +1522,8 @@ __MCScriptResolveForeignFunctionBinding(MCScriptInstanceRef p_instance,
         return true;
     }
     
-    MCAutoCustomPointer<struct MCScriptForeignHandlerInfo, MCScriptForeignHandlerInfoRelease> t_info;
-    if (!MCScriptForeignHandlerInfoParse(p_handler->binding, &t_info))
+    OXTAutoCustomPointer<struct OXTScriptForeignHandlerInfo, OXTScriptForeignHandlerInfoRelease> t_info;
+    if (!OXTScriptForeignHandlerInfoParse(p_handler->binding, &t_info))
     {
         return false;
     }
@@ -1532,18 +1532,18 @@ __MCScriptResolveForeignFunctionBinding(MCScriptInstanceRef p_instance,
     
     switch (t_info->language)
     {
-        case kMCScriptForeignHandlerLanguageC:
-            t_status = __MCScriptResolveForeignFunctionBindingForC(p_instance,
+        case kOXTScriptForeignHandlerLanguageC:
+            t_status = __OXTScriptResolveForeignFunctionBindingForC(p_instance,
                                                                p_handler,
                                                                *t_info,
                                                                r_bound);
             break;
-        case kMCScriptForeignHandlerLanguageObjC:
+        case kOXTScriptForeignHandlerLanguageObjC:
 #if !defined(_MACOSX)
             
             if (r_bound == nil)
             {
-                t_status = MCScriptThrowObjCBindingNotSupported();
+                t_status = OXTScriptThrowObjCBindingNotSupported();
             }
             else
             {
@@ -1552,24 +1552,24 @@ __MCScriptResolveForeignFunctionBinding(MCScriptInstanceRef p_instance,
                 t_status = true;
             }
 #else
-            t_status =  __MCScriptResolveForeignFunctionBindingForObjC(p_instance,
+            t_status =  __OXTScriptResolveForeignFunctionBindingForObjC(p_instance,
                                                                   p_handler,
                                                                   *t_info,
                                                                   r_bound);
 #endif
             break;
-        case kMCScriptForeignHandlerLanguageJava:
-            t_status = __MCScriptResolveForeignFunctionBindingForJava(p_instance,
+        case kOXTScriptForeignHandlerLanguageJava:
+            t_status = __OXTScriptResolveForeignFunctionBindingForJava(p_instance,
                                                                   p_handler,
                                                                   *t_info,
                                                                   r_bound);
             break;
-        case kMCScriptForeignHandlerLanguageBuiltinC:
+        case kOXTScriptForeignHandlerLanguageBuiltinC:
             // should have been ordinal binding
             t_status = false;
             break;
-        case kMCScriptForeignHandlerLanguageUnknown:
-            t_status = MCScriptThrowUnknownForeignLanguageError();
+        case kOXTScriptForeignHandlerLanguageUnknown:
+            t_status = OXTScriptThrowUnknownForeignLanguageError();
             break;
     }
     
@@ -1593,12 +1593,12 @@ __MCScriptResolveForeignFunctionBinding(MCScriptInstanceRef p_instance,
 // present / usable will be indicated via a true return value in that out
 // parameter.
 static bool
-__MCScriptPrepareForeignFunction(MCScriptInstanceRef p_instance,
-								 MCScriptForeignHandlerDefinition *p_handler,
+__OXTScriptPrepareForeignFunction(OXTScriptInstanceRef p_instance,
+								 OXTScriptForeignHandlerDefinition *p_handler,
 								 bool *r_bound)
 {
     // If the handler is already bound, then do nothing.
-    if (p_handler->language != kMCScriptForeignHandlerLanguageUnknown)
+    if (p_handler->language != kOXTScriptForeignHandlerLanguageUnknown)
     {
         if (r_bound != nullptr)
         {
@@ -1611,7 +1611,7 @@ __MCScriptPrepareForeignFunction(MCScriptInstanceRef p_instance,
     // Attempt to resolve the foreign function binding. If r_bound == nullptr,
     // then this will fail if binding fails. If r_bound != nullptr, then *r_bound
     // will indicate whether the function was bound or not.
-    if (!__MCScriptResolveForeignFunctionBinding(p_instance,
+    if (!__OXTScriptResolveForeignFunctionBinding(p_instance,
                                                  p_handler,
                                                  r_bound))
     {
@@ -1630,20 +1630,20 @@ __MCScriptPrepareForeignFunction(MCScriptInstanceRef p_instance,
 }
 
 bool
-MCScriptTryToBindForeignHandlerInInstanceInternal(MCScriptInstanceRef p_instance,
-												  MCScriptForeignHandlerDefinition *p_handler,
+OXTScriptTryToBindForeignHandlerInInstanceInternal(OXTScriptInstanceRef p_instance,
+												  OXTScriptForeignHandlerDefinition *p_handler,
 												  bool& r_bound)
 {
-	return __MCScriptPrepareForeignFunction(p_instance,
+	return __OXTScriptPrepareForeignFunction(p_instance,
 											p_handler,
 											&r_bound);
 }
 
 bool
-MCScriptBindForeignHandlerInInstanceInternal(MCScriptInstanceRef p_instance,
-											 MCScriptForeignHandlerDefinition *p_handler)
+OXTScriptBindForeignHandlerInInstanceInternal(OXTScriptInstanceRef p_instance,
+											 OXTScriptForeignHandlerDefinition *p_handler)
 {
-	return __MCScriptPrepareForeignFunction(p_instance,
+	return __OXTScriptPrepareForeignFunction(p_instance,
 											p_handler,
 											nil);
 }
@@ -1651,100 +1651,100 @@ MCScriptBindForeignHandlerInInstanceInternal(MCScriptInstanceRef p_instance,
 ////////////////////////////////////////////////////////////////////////////////
 
 // This context struct, callbacks and associated functions provide an implementation
-// of MCHandler for handlers coming from libscript. It enables an MCHandlerRef
+// of OXTHandler for handlers coming from libscript. It enables an OXTHandlerRef
 // created from within LCB to be used 'out-of-frame' - i.e. not just from direct
 // invocation within the LCB VM.
 
 //
 // The instance has the handler values of its handlers for as long as it exists
-// (MCScriptEvaluateHandlerInInstanceInternal), so they don't retain it. When it
+// (OXTScriptEvaluateHandlerInInstanceInternal), so they don't retain it. When it
 // is destroyed, those that something else still has lose their instance.
 
-struct __MCScriptInternalHandlerContext
+struct __OXTScriptInternalHandlerContext
 {
 	// (nil once the instance is gone, and then the definition may be, too)
-	MCScriptInstanceRef instance;
-	MCScriptCommonHandlerDefinition *definition;
+	OXTScriptInstanceRef instance;
+	OXTScriptCommonHandlerDefinition *definition;
 };
 
 static void
-__MCScriptInternalHandlerDetach(MCHandlerRef p_handler)
+__OXTScriptInternalHandlerDetach(OXTHandlerRef p_handler)
 {
-	__MCScriptInternalHandlerContext *context =
-		(__MCScriptInternalHandlerContext *)MCHandlerGetContext(p_handler);
+	__OXTScriptInternalHandlerContext *context =
+		(__OXTScriptInternalHandlerContext *)OXTHandlerGetContext(p_handler);
 	
 	context->instance = nil;
 	context->definition = nil;
 }
 
 static bool
-__MCScriptInternalHandlerInvoke(void *p_context,
-								MCValueRef *p_arguments,
+__OXTScriptInternalHandlerInvoke(void *p_context,
+								OXTValueRef *p_arguments,
 								uindex_t p_argument_count,
-								MCValueRef& r_return_value)
+								OXTValueRef& r_return_value)
 {
-	__MCScriptInternalHandlerContext *context =
-		(__MCScriptInternalHandlerContext *)p_context;
+	__OXTScriptInternalHandlerContext *context =
+		(__OXTScriptInternalHandlerContext *)p_context;
 	
 	if (context->instance == nil)
-		return MCScriptThrowHandlerIsGoneError();
+		return OXTScriptThrowHandlerIsGoneError();
 	
-	if (context->definition->kind != kMCScriptDefinitionKindHandler)
-		return MCErrorThrowGeneric(MCSTR("out-of-frame indirect foreign handler calls not yet supported"));
+	if (context->definition->kind != kOXTScriptDefinitionKindHandler)
+		return OXTErrorThrowGeneric(OXTSTR("out-of-frame indirect foreign handler calls not yet supported"));
 
-	return MCScriptCallHandlerInInstanceInternal(context->instance,
-												 static_cast<MCScriptHandlerDefinition *>(context->definition),
+	return OXTScriptCallHandlerInInstanceInternal(context->instance,
+												 static_cast<OXTScriptHandlerDefinition *>(context->definition),
 												 p_arguments,
 												 p_argument_count,
 												 r_return_value);
 }
 
 static bool
-__MCScriptInternalHandlerDescribe(void *p_context,
-								  MCStringRef& r_description)
+__OXTScriptInternalHandlerDescribe(void *p_context,
+								  OXTStringRef& r_description)
 {
-	__MCScriptInternalHandlerContext *context =
-		(__MCScriptInternalHandlerContext *)p_context;
+	__OXTScriptInternalHandlerContext *context =
+		(__OXTScriptInternalHandlerContext *)p_context;
 	
 	if (context->instance == nil)
-		return MCStringCopy(MCSTR("<handler>"), r_description);
+		return OXTStringCopy(OXTSTR("<handler>"), r_description);
 	
-	MCScriptModuleRef t_module;
-	t_module = MCScriptGetModuleOfInstance (context->instance);
+	OXTScriptModuleRef t_module;
+	t_module = OXTScriptGetModuleOfInstance (context->instance);
 	
-	MCNameRef t_module_name;
-	t_module_name = MCScriptGetNameOfModule (t_module);
+	OXTNameRef t_module_name;
+	t_module_name = OXTScriptGetNameOfModule (t_module);
 	
-	MCNameRef t_handler_name;
-	t_handler_name = MCScriptGetNameOfDefinitionInModule(t_module,
+	OXTNameRef t_handler_name;
+	t_handler_name = OXTScriptGetNameOfDefinitionInModule(t_module,
 														 context->definition);
 	
-	return MCStringFormat(r_description, "%@.%@()", t_module_name, t_handler_name);
+	return OXTStringFormat(r_description, "%@.%@()", t_module_name, t_handler_name);
 }
 
 static bool
-__MCScriptInternalHandlerQuery(void *p_context,
-                               MCHandlerQueryType p_query,
+__OXTScriptInternalHandlerQuery(void *p_context,
+                               OXTHandlerQueryType p_query,
                                void *r_info)
 {
-    if (p_query != kMCHandlerQueryTypeObjcSelector)
+    if (p_query != kOXTHandlerQueryTypeObjcSelector)
     {
         return false;
     }
  
-    __MCScriptInternalHandlerContext *context =
-        (__MCScriptInternalHandlerContext *)p_context;
+    __OXTScriptInternalHandlerContext *context =
+        (__OXTScriptInternalHandlerContext *)p_context;
     
     if (context->instance == nil ||
-        context->definition->kind != kMCScriptDefinitionKindForeignHandler)
+        context->definition->kind != kOXTScriptDefinitionKindForeignHandler)
     {
         return false;
     }
     
     auto t_definition =
-        static_cast<MCScriptForeignHandlerDefinition *>(context->definition);
+        static_cast<OXTScriptForeignHandlerDefinition *>(context->definition);
     
-    if (t_definition->language != kMCScriptForeignHandlerLanguageObjC)
+    if (t_definition->language != kOXTScriptForeignHandlerLanguageObjC)
     {
         return false;
     }
@@ -1754,58 +1754,58 @@ __MCScriptInternalHandlerQuery(void *p_context,
     return true;
 }
 
-static MCHandlerCallbacks __kMCScriptInternalHandlerCallbacks =
+static OXTHandlerCallbacks __kOXTScriptInternalHandlerCallbacks =
 {
-	sizeof(__MCScriptInternalHandlerContext),
+	sizeof(__OXTScriptInternalHandlerContext),
 	nil,
-	__MCScriptInternalHandlerInvoke,
-	__MCScriptInternalHandlerDescribe,
-    __MCScriptInternalHandlerQuery,
+	__OXTScriptInternalHandlerInvoke,
+	__OXTScriptInternalHandlerDescribe,
+    __OXTScriptInternalHandlerQuery,
 };
 
 static bool
-__MCScriptInternalHandlerCreate(MCScriptInstanceRef p_instance,
-								MCScriptCommonHandlerDefinition *p_handler_def,
-								MCHandlerRef& r_handler)
+__OXTScriptInternalHandlerCreate(OXTScriptInstanceRef p_instance,
+								OXTScriptCommonHandlerDefinition *p_handler_def,
+								OXTHandlerRef& r_handler)
 {
-	MCTypeInfoRef t_signature;
+	OXTTypeInfoRef t_signature;
 	t_signature = p_instance->module->types[p_handler_def->type]->typeinfo;
 	
 	// The context struct is 'moved' into the handlerref.
-	__MCScriptInternalHandlerContext t_context;
+	__OXTScriptInternalHandlerContext t_context;
 	t_context . instance = p_instance;
 	t_context . definition = p_handler_def;
 	
-	return MCHandlerCreate(t_signature,
-						   &__kMCScriptInternalHandlerCallbacks,
+	return OXTHandlerCreate(t_signature,
+						   &__kOXTScriptInternalHandlerCallbacks,
 						   &t_context,
 						   r_handler);
 }
 
 bool
-MCScriptHandlerIsInternal(MCHandlerRef p_handler)
+OXTScriptHandlerIsInternal(OXTHandlerRef p_handler)
 {
-	return MCHandlerGetCallbacks(p_handler) == &__kMCScriptInternalHandlerCallbacks;
+	return OXTHandlerGetCallbacks(p_handler) == &__kOXTScriptInternalHandlerCallbacks;
 }
 
 void
-MCScriptInternalHandlerQuery(MCHandlerRef p_handler,
-							 MCScriptInstanceRef& r_instance,
-							 MCScriptCommonHandlerDefinition*& r_handler_def)
+OXTScriptInternalHandlerQuery(OXTHandlerRef p_handler,
+							 OXTScriptInstanceRef& r_instance,
+							 OXTScriptCommonHandlerDefinition*& r_handler_def)
 {
-	__MCScriptAssert__(MCScriptHandlerIsInternal(p_handler),
+	__OXTScriptAssert__(OXTScriptHandlerIsInternal(p_handler),
 					   "passed handlerref is not an script internal handler ref");
 	
-	__MCScriptInternalHandlerContext *t_context =
-		static_cast<__MCScriptInternalHandlerContext *>(MCHandlerGetContext(p_handler));
+	__OXTScriptInternalHandlerContext *t_context =
+		static_cast<__OXTScriptInternalHandlerContext *>(OXTHandlerGetContext(p_handler));
 	
 	r_instance = t_context->instance;
 	r_handler_def = t_context->definition;
 }
 
 static uindex_t
-__MCScriptComputeHandlerIndexInInstance(MCScriptInstanceRef p_instance,
-										MCScriptCommonHandlerDefinition *p_handler)
+__OXTScriptComputeHandlerIndexInInstance(OXTScriptInstanceRef p_instance,
+										OXTScriptCommonHandlerDefinition *p_handler)
 {
 	uindex_t t_min, t_max;
 	t_min = 0;
@@ -1825,14 +1825,14 @@ __MCScriptComputeHandlerIndexInInstance(MCScriptInstanceRef p_instance,
 }
 
 bool
-MCScriptEvaluateHandlerInInstanceInternal(MCScriptInstanceRef p_instance,
-										  MCScriptCommonHandlerDefinition *p_handler_def,
-										  MCHandlerRef& r_handler)
+OXTScriptEvaluateHandlerInInstanceInternal(OXTScriptInstanceRef p_instance,
+										  OXTScriptCommonHandlerDefinition *p_handler_def,
+										  OXTHandlerRef& r_handler)
 {
 	// Compute the index in the handler table of p_handler; then, if it is the
 	// definition we are looking for, return its previously computed value.
 	uindex_t t_index;
-	t_index = __MCScriptComputeHandlerIndexInInstance(p_instance,
+	t_index = __OXTScriptComputeHandlerIndexInInstance(p_instance,
 													  p_handler_def);
 	if (t_index < p_instance->handler_count &&
 		p_instance->handlers[t_index].definition == p_handler_def)
@@ -1841,11 +1841,11 @@ MCScriptEvaluateHandlerInInstanceInternal(MCScriptInstanceRef p_instance,
 		return true;
 	}
 	
-	MCTypeInfoRef t_signature;
+	OXTTypeInfoRef t_signature;
 	t_signature = p_instance->module->types[p_handler_def->type]->typeinfo;
 	
-	MCAutoValueRefBase<MCHandlerRef> t_handler;
-	if (!__MCScriptInternalHandlerCreate(p_instance,
+	OXTAutoValueRefBase<OXTHandlerRef> t_handler;
+	if (!__OXTScriptInternalHandlerCreate(p_instance,
 										 p_handler_def,
 										 &t_handler))
 	{
@@ -1855,16 +1855,16 @@ MCScriptEvaluateHandlerInInstanceInternal(MCScriptInstanceRef p_instance,
 	// Now put the handler value into the instance's handler list. First we make
 	// space in the array, then insert the value at the index we computed at the
 	// start.
-	if (!MCMemoryResizeArray(p_instance->handler_count + 1,
+	if (!OXTMemoryResizeArray(p_instance->handler_count + 1,
 							 p_instance->handlers,
 							 p_instance->handler_count))
 	{
 		return false;
 	}
 	
-	MCMemoryMove(p_instance->handlers + t_index + 1,
+	OXTMemoryMove(p_instance->handlers + t_index + 1,
 				 p_instance->handlers + t_index,
-				 (p_instance->handler_count - t_index - 1) * sizeof(MCScriptHandlerValue));
+				 (p_instance->handler_count - t_index - 1) * sizeof(OXTScriptHandlerValue));
 	
 	p_instance->handlers[t_index].definition = p_handler_def;
 	p_instance->handlers[t_index].value = t_handler.Take();
@@ -1876,21 +1876,21 @@ MCScriptEvaluateHandlerInInstanceInternal(MCScriptInstanceRef p_instance,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCScriptModuleRef MCScriptGetCurrentModule(void)
+OXTScriptModuleRef OXTScriptGetCurrentModule(void)
 {
 	return s_current_module;
 }
 
-MCScriptModuleRef MCScriptSetCurrentModule(MCScriptModuleRef p_module)
+OXTScriptModuleRef OXTScriptSetCurrentModule(OXTScriptModuleRef p_module)
 {
-    MCScriptModuleRef t_previous = s_current_module;
+    OXTScriptModuleRef t_previous = s_current_module;
     s_current_module = p_module;
     return t_previous;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" bool MC_DLLEXPORT_DEF MCScriptBuiltinRepeatCounted(uinteger_t *x_count)
+extern "C" bool OXT_DLLEXPORT_DEF OXTScriptBuiltinRepeatCounted(uinteger_t *x_count)
 {
     if (*x_count == 0)
         return false;
@@ -1899,29 +1899,29 @@ extern "C" bool MC_DLLEXPORT_DEF MCScriptBuiltinRepeatCounted(uinteger_t *x_coun
     return true;
 }
 
-extern "C" bool MC_DLLEXPORT_DEF MCScriptBuiltinRepeatUpToCondition(double p_counter, double p_limit)
+extern "C" bool OXT_DLLEXPORT_DEF OXTScriptBuiltinRepeatUpToCondition(double p_counter, double p_limit)
 {
     return p_counter <= p_limit;
 }
 
-extern "C" double MC_DLLEXPORT_DEF MCScriptBuiltinRepeatUpToIterate(double p_counter, double p_step)
+extern "C" double OXT_DLLEXPORT_DEF OXTScriptBuiltinRepeatUpToIterate(double p_counter, double p_step)
 {
     return p_counter + p_step;
 }
 
-extern "C" bool MC_DLLEXPORT_DEF MCScriptBuiltinRepeatDownToCondition(double p_counter, double p_limit)
+extern "C" bool OXT_DLLEXPORT_DEF OXTScriptBuiltinRepeatDownToCondition(double p_counter, double p_limit)
 {
     return p_counter >= p_limit;
 }
 
-extern "C" double MC_DLLEXPORT_DEF MCScriptBuiltinRepeatDownToIterate(double p_counter, double p_step)
+extern "C" double OXT_DLLEXPORT_DEF OXTScriptBuiltinRepeatDownToIterate(double p_counter, double p_step)
 {
     return p_counter + p_step;
 }
 
-extern "C" void MC_DLLEXPORT_DEF MCScriptBuiltinThrow(MCStringRef p_reason)
+extern "C" void OXT_DLLEXPORT_DEF OXTScriptBuiltinThrow(OXTStringRef p_reason)
 {
-    MCErrorThrowGeneric(p_reason);
+    OXTErrorThrowGeneric(p_reason);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

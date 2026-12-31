@@ -14,7 +14,7 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
-// OXT-Beyond: MCObjectLookupProperty (objectprops.cpp) finds an object's
+// OXT-Beyond: OXTObjectLookupProperty (objectprops.cpp) finds an object's
 // property through an index of each property table instead of walking the
 // table from the start. It must find the very entry the walk found, for
 // every property and every way of asking (effective or not, an array
@@ -34,7 +34,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include "object.h"
 
 // The lookup as it was: the table from its first entry, then each parent's
-static MCPropertyInfo *walk_lookup(const MCObjectPropertyTable *p_table, Properties p_which, bool p_effective, bool p_array_prop, MCPropertyInfoChunkType p_chunk_type)
+static OXTPropertyInfo *walk_lookup(const OXTObjectPropertyTable *p_table, Properties p_which, bool p_effective, bool p_array_prop, OXTPropertyInfoChunkType p_chunk_type)
 {
 	for(uindex_t i = 0; i < p_table -> size; i++)
 		if (p_table -> table[i] . property == p_which && (!p_table -> table[i] . has_effective || p_table -> table[i] . effective == p_effective) &&
@@ -48,12 +48,12 @@ static MCPropertyInfo *walk_lookup(const MCObjectPropertyTable *p_table, Propert
 	return nil;
 }
 
-static MCPropertyInfo entry(Properties p_which, bool p_has_effective, bool p_effective, bool p_array, MCPropertyInfoChunkType p_chunk)
+static OXTPropertyInfo entry(Properties p_which, bool p_has_effective, bool p_effective, bool p_array, OXTPropertyInfoChunkType p_chunk)
 {
-	MCPropertyInfo t_info;
+	OXTPropertyInfo t_info;
 	t_info . property = p_which;
 	t_info . effective = p_effective;
-	t_info . type = kMCPropertyTypeAny;
+	t_info . type = kOXTPropertyTypeAny;
 	t_info . type_info = nil;
 	t_info . getter = nil;
 	t_info . setter = nil;
@@ -63,12 +63,12 @@ static MCPropertyInfo entry(Properties p_which, bool p_has_effective, bool p_eff
 	return t_info;
 }
 
-static const MCPropertyInfoChunkType kNone = kMCPropertyInfoChunkTypeNone;
-static const MCPropertyInfoChunkType kChar = kMCPropertyInfoChunkTypeChar;
-static const MCPropertyInfoChunkType kLine = kMCPropertyInfoChunkTypeLine;
+static const OXTPropertyInfoChunkType kNone = kOXTPropertyInfoChunkTypeNone;
+static const OXTPropertyInfoChunkType kChar = kOXTPropertyInfoChunkTypeChar;
+static const OXTPropertyInfoChunkType kLine = kOXTPropertyInfoChunkTypeLine;
 
-// Like MCObject's table: the parent of all
-static MCPropertyInfo s_grand_entries[] =
+// Like OXTObject's table: the parent of all
+static OXTPropertyInfo s_grand_entries[] =
 {
 	entry(P_NAME, false, false, false, kNone),
 	entry(P_WIDTH, false, false, false, kNone),
@@ -82,8 +82,8 @@ static MCPropertyInfo s_grand_entries[] =
 	entry(P_LAYER, false, false, false, kNone),
 };
 
-// Like MCControl's: hides some of the parent's
-static MCPropertyInfo s_parent_entries[] =
+// Like OXTControl's: hides some of the parent's
+static OXTPropertyInfo s_parent_entries[] =
 {
 	entry(P_TEXT_FONT, true, true, false, kNone),
 	entry(P_WIDTH, false, false, false, kNone),
@@ -93,9 +93,9 @@ static MCPropertyInfo s_parent_entries[] =
 	entry(P_TEXT_SIZE, true, true, false, kNone),
 };
 
-// Like MCField's: chunks of text, entries of one property far apart, and
+// Like OXTField's: chunks of text, entries of one property far apart, and
 // the last property there is
-static MCPropertyInfo s_child_entries[] =
+static OXTPropertyInfo s_child_entries[] =
 {
 	entry(P_TEXT_STYLE, false, false, false, kLine),
 	entry(P_TEXT_FONT, false, false, false, kChar),
@@ -109,7 +109,7 @@ static MCPropertyInfo s_child_entries[] =
 	entry(P_TEXT_STYLE, false, false, true, kLine),
 };
 
-static MCObjectPropertyTable s_grand =
+static OXTObjectPropertyTable s_grand =
 {
 	nil,
 	sizeof(s_grand_entries) / sizeof(s_grand_entries[0]),
@@ -117,7 +117,7 @@ static MCObjectPropertyTable s_grand =
 	nil,
 };
 
-static MCObjectPropertyTable s_parent =
+static OXTObjectPropertyTable s_parent =
 {
 	&s_grand,
 	sizeof(s_parent_entries) / sizeof(s_parent_entries[0]),
@@ -125,7 +125,7 @@ static MCObjectPropertyTable s_parent =
 	nil,
 };
 
-static MCObjectPropertyTable s_child =
+static OXTObjectPropertyTable s_child =
 {
 	&s_parent,
 	sizeof(s_child_entries) / sizeof(s_child_entries[0]),
@@ -134,12 +134,12 @@ static MCObjectPropertyTable s_child =
 };
 
 // A table with no entries, as a parent and as the one asked
-static MCPropertyInfo s_one_entry[] =
+static OXTPropertyInfo s_one_entry[] =
 {
 	entry(P_HEIGHT, false, false, false, kNone),
 };
 
-static MCObjectPropertyTable s_empty =
+static OXTObjectPropertyTable s_empty =
 {
 	nil,
 	0,
@@ -147,7 +147,7 @@ static MCObjectPropertyTable s_empty =
 	nil,
 };
 
-static MCObjectPropertyTable s_over_empty =
+static OXTObjectPropertyTable s_over_empty =
 {
 	&s_empty,
 	1,
@@ -155,18 +155,18 @@ static MCObjectPropertyTable s_over_empty =
 	nil,
 };
 
-static void expect_same_everywhere(const MCObjectPropertyTable *p_table, const char *p_name)
+static void expect_same_everywhere(const OXTObjectPropertyTable *p_table, const char *p_name)
 {
-	static const MCPropertyInfoChunkType kChunks[] = { kNone, kChar, kLine };
+	static const OXTPropertyInfoChunkType kChunks[] = { kNone, kChar, kLine };
 	int t_found = 0;
 	// Past the last property too: no table has those
 	for (int t_which = 0; t_which < int(__P_LAST) + 4; t_which++)
 		for (int t_effective = 0; t_effective < 2; t_effective++)
 			for (int t_array = 0; t_array < 2; t_array++)
-				for (MCPropertyInfoChunkType t_chunk : kChunks)
+				for (OXTPropertyInfoChunkType t_chunk : kChunks)
 				{
-					MCPropertyInfo *t_walked = walk_lookup(p_table, Properties(t_which), t_effective != 0, t_array != 0, t_chunk);
-					MCPropertyInfo *t_looked_up = MCObjectLookupProperty(p_table, Properties(t_which), t_effective != 0, t_array != 0, t_chunk);
+					OXTPropertyInfo *t_walked = walk_lookup(p_table, Properties(t_which), t_effective != 0, t_array != 0, t_chunk);
+					OXTPropertyInfo *t_looked_up = OXTObjectLookupProperty(p_table, Properties(t_which), t_effective != 0, t_array != 0, t_chunk);
 					EXPECT_EQ(t_walked, t_looked_up)
 						<< p_name << ": property " << t_which << ", effective " << t_effective
 						<< ", array " << t_array << ", chunk " << int(t_chunk);
@@ -191,10 +191,10 @@ TEST(property_lookup, same_entry_as_the_walk)
 TEST(property_lookup, asked_again_the_same)
 // The second time a table is asked, its index is there already
 {
-	MCPropertyInfo *t_first = MCObjectLookupProperty(&s_child, P_TEXT_STYLE, false, false, kLine);
+	OXTPropertyInfo *t_first = OXTObjectLookupProperty(&s_child, P_TEXT_STYLE, false, false, kLine);
 	EXPECT_EQ(&s_child_entries[0], t_first);
 	EXPECT_NE(nullptr, s_child . index);
-	EXPECT_EQ(t_first, MCObjectLookupProperty(&s_child, P_TEXT_STYLE, false, false, kLine));
+	EXPECT_EQ(t_first, OXTObjectLookupProperty(&s_child, P_TEXT_STYLE, false, false, kLine));
 }
 
 TEST(property_lookup, which_entry)
@@ -202,26 +202,26 @@ TEST(property_lookup, which_entry)
 {
 	// The child hides its parent's entry; the grandparent's is found where
 	// nothing nearer has the property
-	EXPECT_EQ(&s_parent_entries[1], MCObjectLookupProperty(&s_child, P_WIDTH, false, false, kNone));
-	EXPECT_EQ(&s_grand_entries[0], MCObjectLookupProperty(&s_child, P_NAME, false, false, kNone));
+	EXPECT_EQ(&s_parent_entries[1], OXTObjectLookupProperty(&s_child, P_WIDTH, false, false, kNone));
+	EXPECT_EQ(&s_grand_entries[0], OXTObjectLookupProperty(&s_child, P_NAME, false, false, kNone));
 	// Effective and not: the parent has only the effective text font
-	EXPECT_EQ(&s_parent_entries[0], MCObjectLookupProperty(&s_child, P_TEXT_FONT, true, false, kNone));
-	EXPECT_EQ(&s_grand_entries[2], MCObjectLookupProperty(&s_child, P_TEXT_FONT, false, false, kNone));
+	EXPECT_EQ(&s_parent_entries[0], OXTObjectLookupProperty(&s_child, P_TEXT_FONT, true, false, kNone));
+	EXPECT_EQ(&s_grand_entries[2], OXTObjectLookupProperty(&s_child, P_TEXT_FONT, false, false, kNone));
 	// An entry without an effective form answers both
-	EXPECT_EQ(&s_parent_entries[2], MCObjectLookupProperty(&s_child, P_VISIBLE, true, false, kNone));
-	EXPECT_EQ(&s_parent_entries[2], MCObjectLookupProperty(&s_child, P_VISIBLE, false, false, kNone));
+	EXPECT_EQ(&s_parent_entries[2], OXTObjectLookupProperty(&s_child, P_VISIBLE, true, false, kNone));
+	EXPECT_EQ(&s_parent_entries[2], OXTObjectLookupProperty(&s_child, P_VISIBLE, false, false, kNone));
 	// Of two entries that match, the first
-	EXPECT_EQ(&s_grand_entries[7], MCObjectLookupProperty(&s_child, P_LAYER, false, false, kNone));
+	EXPECT_EQ(&s_grand_entries[7], OXTObjectLookupProperty(&s_child, P_LAYER, false, false, kNone));
 	// Chunks of text and arrays
-	EXPECT_EQ(&s_child_entries[3], MCObjectLookupProperty(&s_child, P_TEXT_STYLE, false, false, kChar));
-	EXPECT_EQ(&s_child_entries[2], MCObjectLookupProperty(&s_child, P_TEXT_STYLE, true, true, kChar));
-	EXPECT_EQ(&s_child_entries[9], MCObjectLookupProperty(&s_child, P_TEXT_STYLE, false, true, kLine));
-	EXPECT_EQ(&s_grand_entries[5], MCObjectLookupProperty(&s_child, P_TEXT_STYLE, false, true, kNone));
-	EXPECT_EQ(nullptr, MCObjectLookupProperty(&s_child, P_TEXT_SIZE, false, false, kChar));
+	EXPECT_EQ(&s_child_entries[3], OXTObjectLookupProperty(&s_child, P_TEXT_STYLE, false, false, kChar));
+	EXPECT_EQ(&s_child_entries[2], OXTObjectLookupProperty(&s_child, P_TEXT_STYLE, true, true, kChar));
+	EXPECT_EQ(&s_child_entries[9], OXTObjectLookupProperty(&s_child, P_TEXT_STYLE, false, true, kLine));
+	EXPECT_EQ(&s_grand_entries[5], OXTObjectLookupProperty(&s_child, P_TEXT_STYLE, false, true, kNone));
+	EXPECT_EQ(nullptr, OXTObjectLookupProperty(&s_child, P_TEXT_SIZE, false, false, kChar));
 	// The last property there is, and one past it
-	EXPECT_EQ(&s_child_entries[4], MCObjectLookupProperty(&s_child, Properties(__P_LAST - 1), false, false, kNone));
-	EXPECT_EQ(nullptr, MCObjectLookupProperty(&s_child, __P_LAST, false, false, kNone));
+	EXPECT_EQ(&s_child_entries[4], OXTObjectLookupProperty(&s_child, Properties(__P_LAST - 1), false, false, kNone));
+	EXPECT_EQ(nullptr, OXTObjectLookupProperty(&s_child, __P_LAST, false, false, kNone));
 	// No entries at all
-	EXPECT_EQ(nullptr, MCObjectLookupProperty(&s_empty, P_HEIGHT, false, false, kNone));
-	EXPECT_EQ(&s_one_entry[0], MCObjectLookupProperty(&s_over_empty, P_HEIGHT, false, false, kNone));
+	EXPECT_EQ(nullptr, OXTObjectLookupProperty(&s_empty, P_HEIGHT, false, false, kNone));
+	EXPECT_EQ(&s_one_entry[0], OXTObjectLookupProperty(&s_over_empty, P_HEIGHT, false, false, kNone));
 }

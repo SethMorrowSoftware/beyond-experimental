@@ -79,18 +79,18 @@ std::string au(void)
 
 // The file as the engine has it: a block of its size and no byte more, so that
 // a memory checker sees each read beyond it
-bool find(const std::string& p_file, MCAudioFileSound& r_sound)
+bool find(const std::string& p_file, OXTAudioFileSound& r_sound)
 {
 	std::unique_ptr<uint8_t[]> t_file(new uint8_t[p_file . size()]);
 	memcpy(t_file . get(), p_file . data(), p_file . size());
-	r_sound = {0, 0, kMCAudioSampleSignedLinear, 1, 1, 8000};
-	return MCAudioDecodeFile(t_file . get(), p_file . size(), r_sound);
+	r_sound = {0, 0, kOXTAudioSampleSignedLinear, 1, 1, 8000};
+	return OXTAudioDecodeFile(t_file . get(), p_file . size(), r_sound);
 }
 
 // What is found, in words
 std::string found(const std::string& p_file)
 {
-	MCAudioFileSound t_sound;
+	OXTAudioFileSound t_sound;
 	if (!find(p_file, t_sound))
 		return "nothing";
 	EXPECT_LE(t_sound . start, p_file . size());
@@ -110,27 +110,27 @@ TEST(audio_files, whole)
 	EXPECT_EQ("2 x 1 at 22050: 0123456789", found(au()));
 	EXPECT_EQ("1 x 1 at 11000: 0123456789", found(kSamples));
 
-	MCAudioFileSound t_sound;
+	OXTAudioFileSound t_sound;
 	EXPECT_TRUE(find(wave(), t_sound));
-	EXPECT_EQ(kMCAudioSampleUnsignedLinear, t_sound . format);
+	EXPECT_EQ(kOXTAudioSampleUnsignedLinear, t_sound . format);
 	EXPECT_TRUE(find(aiff(), t_sound));
-	EXPECT_EQ(kMCAudioSampleSignedLinear, t_sound . format);
+	EXPECT_EQ(kOXTAudioSampleSignedLinear, t_sound . format);
 }
 
 TEST(audio_files, kinds_of_au_samples)
 {
 	static const struct { uint32_t encoding; int format; int width; } kKinds[] = {
-		{0, kMCAudioSampleMulaw, 1}, {1, kMCAudioSampleMulaw, 1},
-		{2, kMCAudioSampleSignedLinear, 1}, {3, kMCAudioSampleSignedLinear, 2},
-		{4, kMCAudioSampleSignedLinear, 3}, {5, kMCAudioSampleSignedLinear, 3},
+		{0, kOXTAudioSampleMulaw, 1}, {1, kOXTAudioSampleMulaw, 1},
+		{2, kOXTAudioSampleSignedLinear, 1}, {3, kOXTAudioSampleSignedLinear, 2},
+		{4, kOXTAudioSampleSignedLinear, 3}, {5, kOXTAudioSampleSignedLinear, 3},
 		// (of which the engine knows nothing)
-		{6, kMCAudioSampleSignedLinear, 1},
+		{6, kOXTAudioSampleSignedLinear, 1},
 	};
 	for (const auto& t_kind : kKinds)
 	{
 		std::string t_file = au();
 		t_file . replace(12, 4, big(t_kind . encoding));
-		MCAudioFileSound t_sound;
+		OXTAudioFileSound t_sound;
 		EXPECT_TRUE(find(t_file, t_sound));
 		EXPECT_EQ(t_kind . format, t_sound . format) << t_kind . encoding;
 		EXPECT_EQ(t_kind . width, t_sound . width) << t_kind . encoding;
@@ -155,7 +155,7 @@ TEST(audio_files, rates_of_aiff_files)
 		std::string t_file = aiff();
 		size_t t_at = t_file . find("COMM") + 16;
 		t_file . replace(t_at, 6, big(t_rate . exponent, 2) + big(t_rate . mantissa));
-		MCAudioFileSound t_sound;
+		OXTAudioFileSound t_sound;
 		EXPECT_TRUE(find(t_file, t_sound));
 		EXPECT_EQ(t_rate . rate, t_sound . rate) << std::hex << t_rate . exponent;
 	}
@@ -207,14 +207,14 @@ TEST(audio_files, damaged)
 TEST(audio_files, that_the_engine_writes)
 {
 	const uint8_t *t_samples = (const uint8_t *)kSamples . data();
-	for (int t_kind : {kMCAudioFileWave, kMCAudioFileAiff, kMCAudioFileAu})
+	for (int t_kind : {kOXTAudioFileWave, kOXTAudioFileAiff, kOXTAudioFileAu})
 		for (uint32_t t_width = 1; t_width <= 3; t_width++)
 		{
 			uint32_t t_size = (uint32_t)kSamples . size() / t_width * t_width;
-			int t_format = t_kind == kMCAudioFileWave ? kMCAudioSampleUnsignedLinear : kMCAudioSampleSignedLinear;
+			int t_format = t_kind == kOXTAudioFileWave ? kOXTAudioSampleUnsignedLinear : kOXTAudioSampleSignedLinear;
 			uint8_t *t_file;
 			size_t t_file_size;
-			ASSERT_TRUE(MCAudioEncodeFile((MCAudioFileContainer)t_kind, t_samples, t_size,
+			ASSERT_TRUE(OXTAudioEncodeFile((OXTAudioFileContainer)t_kind, t_samples, t_size,
 			                              t_format, 1, t_width, 44100, t_file, t_file_size));
 			EXPECT_EQ("1 x " + std::to_string(t_width) + " at 44100: " + kSamples . substr(0, t_size),
 			          found(std::string((const char *)t_file, t_file_size)));

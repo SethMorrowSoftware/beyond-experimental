@@ -65,46 +65,46 @@ class TheTheme(unittest.TestCase):
 
     def setUp(self):
         self.theme = read('engine', 'src', 'mac-theme.mm')
-        self.colour = between(self.theme, 'bool MCPlatformGetControlThemePropColor(',
-                              '\nbool MCPlatformGetControlThemePropFont(')
+        self.colour = between(self.theme, 'bool OXTPlatformGetControlThemePropColor(',
+                              '\nbool OXTPlatformGetControlThemePropFont(')
 
     def test_every_colour_is_resolved_in_the_apps_appearance(self):
-        resolve = between(self.theme, 'static NSColor *MCMacThemeResolveColor(', '\n}\n')
+        resolve = between(self.theme, 'static NSColor *OXTMacThemeResolveColor(', '\n}\n')
         self.assertIn('[NSApp effectiveAppearance]', resolve)
         self.assertIn('performAsCurrentDrawingAppearance', resolve)
         self.assertIn('[NSAppearance appearanceNamed: NSAppearanceNameAqua]', resolve)
         # no conversion outside it, which took the appearance last drawn in
         self.assertNotIn('colorUsingColorSpaceName', self.colour)
-        self.assertIn('MCMacThemeResolveColor([NSColor controlHighlightColor], t_light)', self.colour)
-        self.assertIn('MCMacThemeResolveColor(t_color, t_light)', self.colour)
+        self.assertIn('OXTMacThemeResolveColor([NSColor controlHighlightColor], t_light)', self.colour)
+        self.assertIn('OXTMacThemeResolveColor(t_color, t_light)', self.colour)
 
     def test_a_window_in_the_dark_is_the_macs_window_colour(self):
-        window = between(self.colour, 'case kMCPlatformControlTypeMessageBox:', 'default:')
-        self.assertIn('if (MCInterfaceWindowSettings() . use_system_window_color ||\n'
-                      '                            ((p_state & kMCPlatformControlStateLightAppearance) == 0'
-                      ' && MCPlatformGetSystemAppearanceIsDark()))', window)
-        self.assertIn('t_color = MCMacResolveWindowBackgroundColor();', window)
+        window = between(self.colour, 'case kOXTPlatformControlTypeMessageBox:', 'default:')
+        self.assertIn('if (OXTInterfaceWindowSettings() . use_system_window_color ||\n'
+                      '                            ((p_state & kOXTPlatformControlStateLightAppearance) == 0'
+                      ' && OXTPlatformGetSystemAppearanceIsDark()))', window)
+        self.assertIn('t_color = OXTMacResolveWindowBackgroundColor();', window)
         # otherwise (the light appearance) the white stacks always were
         self.assertIn('t_is_pattern = true;\n                        t_color = [NSColor windowBackgroundColor];', window)
 
     def test_the_server_engine_links(self):
         # mac-theme.mm is one of the engine's common files, so the server
         # engine compiles it too, without mac-system.mm, which defines the
-        # desktop's MCPlatformGetSystemAppearanceIsDark: its link failed
-        # ("Undefined symbols ... MCPlatformGetSystemAppearanceIsDark()")
-        guard = between(self.theme, '#ifdef _SERVER\nstatic bool MCPlatformGetSystemAppearanceIsDark(void)\n',
+        # desktop's OXTPlatformGetSystemAppearanceIsDark: its link failed
+        # ("Undefined symbols ... OXTPlatformGetSystemAppearanceIsDark()")
+        guard = between(self.theme, '#ifdef _SERVER\nstatic bool OXTPlatformGetSystemAppearanceIsDark(void)\n',
                         '#endif')
         self.assertIn('return false;', guard)
-        self.assertIn('#else\nextern bool MCPlatformGetSystemAppearanceIsDark(void);\n', guard)
-        self.assertEqual(self.theme.count('extern bool MCPlatformGetSystemAppearanceIsDark'), 1)
+        self.assertIn('#else\nextern bool OXTPlatformGetSystemAppearanceIsDark(void);\n', guard)
+        self.assertEqual(self.theme.count('extern bool OXTPlatformGetSystemAppearanceIsDark'), 1)
         self.assertIn("'src/mac-theme.mm'", between(read('engine', 'engine-sources.gypi'),
                                                    "'engine_common_source_files':", "\n\t\t],"))
 
     def test_the_light_state_is_a_bit_of_its_own(self):
         platform = read('engine', 'src', 'platform.h')
         states = dict((m.group(1), int(m.group(2))) for m in
-                      re.finditer(r'(kMCPlatformControlState\w+)\s*=\s*\(1<<(\d+)\)', platform))
-        self.assertIn('kMCPlatformControlStateLightAppearance', states)
+                      re.finditer(r'(kOXTPlatformControlState\w+)\s*=\s*\(1<<(\d+)\)', platform))
+        self.assertIn('kOXTPlatformControlStateLightAppearance', states)
         bits = list(states.values())
         self.assertEqual(len(bits), len(set(bits)), states)
 
@@ -131,7 +131,7 @@ class TheDrawing(unittest.TestCase):
         self.assertEqual(self.obj.count(exempt), 1)
         # inside getforecolor, after the theme is ruled out and before it is
         # asked for the colour of the field that inherits (o)
-        drawing = between(self.obj, '\nBoolean MCObject::getforecolor(', '\n}\n')
+        drawing = between(self.obj, '\nBoolean OXTObject::getforecolor(', '\n}\n')
         i = drawing.index(exempt)
         self.assertLess(drawing.index('bool t_skip_theme = t_use_dark_mode'), i)
         self.assertLess(i, drawing.index('if (!t_skip_theme &&'))
@@ -144,13 +144,13 @@ class TheDrawing(unittest.TestCase):
         self.assertIn('if (dc_type == CONTEXT_TYPE_PRINTER &&\n'
                       '            (o->gettype() == CT_STACK || o->gettype() == CT_CARD ||\n'
                       '             (p_di == DI_PSEUDO_BUTTON_TEXT_SEL && o->gettype() == CT_BUTTON && '
-                      'static_cast<MCButton *>(o)->getmenumode() == WM_TOP_LEVEL)))\n'
-                      '            t_control_state |= kMCPlatformControlStateLightAppearance;', self.obj)
+                      'static_cast<OXTButton *>(o)->getmenumode() == WM_TOP_LEVEL)))\n'
+                      '            t_control_state |= kOXTPlatformControlStateLightAppearance;', self.obj)
 
     def test_the_effective_colours_ask_the_same_theme(self):
         getter = between(read('engine', 'src', 'exec-interface-object.cpp'),
-                         'bool MCObject::GetColor(', '\nvoid MCObject::GetForeColor(')
-        self.assertIn('MCPlatformGetControlThemePropColor(t_control_type, t_control_part, t_control_state, '
+                         'bool OXTObject::GetColor(', '\nvoid OXTObject::GetForeColor(')
+        self.assertIn('OXTPlatformGetControlThemePropColor(t_control_type, t_control_part, t_control_state, '
                       't_control_prop, t_color)', getter)
 
 

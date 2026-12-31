@@ -53,7 +53,7 @@ jni checks the two ways the native engine and the Java layer meet:
     every native method of the jar has its Java_* function in every
     engine, apart from UNEXPORTED (natives the engine never had);
   - every Java method that the engine's C++ sources look up by name and
-    signature (MCAndroid*Call, GetMethodID, GetStaticMethodID; the
+    signature (OXTAndroid*Call, GetMethodID, GetStaticMethodID; the
     sources in NATIVE_SOURCES) is there with that signature, in the class
     the call names or, for calls on an object, in a class of the jar or one
     of its Android superclasses (--android-jar, the SDK's android.jar);
@@ -207,7 +207,7 @@ RELAUNCH_GUARDS = {
 }
 
 # compare: a wait that another thread asked to break is not put off
-# (Engine.breakWait, which MCAndroidBreakWait calls), with the reason: a
+# (Engine.breakWait, which OXTAndroidBreakWait calls), with the reason: a
 # difference from LiveCode 9.6.3's Classes and from every one built here
 # before it alike
 BREAK_WAIT_REASON = (
@@ -595,7 +595,7 @@ EXPECTED = {
     # oxt-runtimes-0.2.8-dp.1's Runtime/Android/Classes (android-java.yml
     # compared against it with ADDITIONS_ONLY until the keyboard change).
     # Since it, also added: Engine.getDNSServers, the dnsServers on Android
-    # (MCAndroidSystem::GetDNSservers), which 9.6.3's engine and dp.1's did
+    # (OXTAndroidSystem::GetDNSservers), which 9.6.3's engine and dp.1's did
     # not have (the function threw there), and LiveCodeActivity's
     # laysOutByInsets
     '21d7e424af1d19470144f84382ba0ec0a2792e49ee513997dfd3f1c1cb306abe': {
@@ -1470,7 +1470,7 @@ def check_exports(classes, engines):
 # ---------------------------------------------------------------------------
 # jni: the engine's calls into Java
 
-# MCAndroid*Call's signature letters (mblandroidjava.cpp,
+# OXTAndroid*Call's signature letters (mblandroidjava.cpp,
 # native_sigchar_to_returntype and return_type_to_java_sig). '@' is a
 # value whose Java type is chosen when it is called
 SIGCHARS = {'v': 'V', 's': 'Ljava/lang/String;', 't': 'Ljava/lang/String;', 'S': 'Ljava/lang/String;',
@@ -1481,7 +1481,7 @@ ANY_TYPE = r'\[*(?:L[^;]+;|[ZBCSIJFD])'
 
 
 def signature_pattern(sig):
-    """A regular expression for the descriptors that MCAndroid*Call's
+    """A regular expression for the descriptors that OXTAndroid*Call's
     signature letters can ask for (the first letter is the return type)."""
     def one(ch, is_return):
         if ch not in SIGCHARS:
@@ -1522,13 +1522,13 @@ def strip_comments(text):
 
 STR = r'"((?:[^"\\]|\\.)*)"'
 CALL_PATTERNS = (
-    ('engine', re.compile(r'\bMCAndroidEngine(?:Remote)?Call\s*\(\s*' + STR + r'\s*,\s*' + STR)),
-    ('object', re.compile(r'\bMCAndroidObject(?:Remote)?Call\s*\(\s*[^,()]+(?:\([^()]*\))?\s*,\s*' + STR
+    ('engine', re.compile(r'\bOXTAndroidEngine(?:Remote)?Call\s*\(\s*' + STR + r'\s*,\s*' + STR)),
+    ('object', re.compile(r'\bOXTAndroidObject(?:Remote)?Call\s*\(\s*[^,()]+(?:\([^()]*\))?\s*,\s*' + STR
                           + r'\s*,\s*' + STR)),
-    ('static', re.compile(r'\bMCAndroidStatic(?:Remote)?Call\s*\(\s*' + STR + r'\s*,\s*' + STR + r'\s*,\s*' + STR)),
+    ('static', re.compile(r'\bOXTAndroidStatic(?:Remote)?Call\s*\(\s*' + STR + r'\s*,\s*' + STR + r'\s*,\s*' + STR)),
     ('jni', re.compile(r'\b(Get(?:Static)?MethodID)\s*\(\s*([^,]+?)\s*,\s*' + STR + r'\s*,\s*' + STR)),
 )
-FIND_CLASS = re.compile(r'(\w+)\s*=\s*[^;]*?FindClass\s*\(\s*(?:MCNAME\s*\(\s*)?"([^"]+)"')
+FIND_CLASS = re.compile(r'(\w+)\s*=\s*[^;]*?FindClass\s*\(\s*(?:OXTNAME\s*\(\s*)?"([^"]+)"')
 GLOBAL_REF = re.compile(r'(\w+)\s*=\s*(?:\(\s*jclass\s*\)\s*)?\w+\s*->\s*NewGlobalRef\s*\(\s*(\w+)\s*\)')
 ENGINE_CLASS = 'com/runrev/android/Engine'
 
@@ -1585,7 +1585,7 @@ def source_calls(paths):
                     calls.append(Call(where, kind, cls.replace('.', '/'), name, signature_pattern(sig), True, sig))
                 else:
                     func, target, name, desc = m.groups()
-                    lit = re.search(r'FindClass\s*\(\s*(?:MCNAME\s*\(\s*)?"([^"]+)"', target)
+                    lit = re.search(r'FindClass\s*\(\s*(?:OXTNAME\s*\(\s*)?"([^"]+)"', target)
                     var = re.match(r'^(?:\(\s*\w+\s*\))?\s*(\w+)$', target)
                     cls = None
                     if lit:
@@ -1813,7 +1813,7 @@ def check_named(named, classes, looked_for=()):
 # OpenGLView must make for it. One Java layer serves two engines: LiveCode
 # 9.6.3's, which the runtime carries, loads libGLESv1_CM and calls start();
 # one built from this tree loads a later OpenGL ES library and calls what
-# its source says, startGLES(kMCAndroidOpenGLESVersion)
+# its source says, startGLES(kOXTAndroidOpenGLESVersion)
 GLES_LIBRARIES = {'libGLESv1_CM.so': 1, 'libGLESv2.so': 2, 'libGLESv3.so': 3}
 GLES_CLASS = 'com/runrev/android/OpenGLView'
 GLES_SOURCE = 'engine/src/mblandroiddc.cpp'
@@ -1879,7 +1879,7 @@ def gles_version(classes):
 
 def source_gles_version(text=None):
     """The OpenGL ES version the engine's source asks OpenGLView for: None
-    when it calls start(), kMCAndroidOpenGLESVersion when it calls
+    when it calls start(), kOXTAndroidOpenGLESVersion when it calls
     startGLES with it, 0 when this check cannot tell."""
     if text is None:
         with open(os.path.join(REPO, GLES_SOURCE), encoding='utf-8', errors='replace') as f:
@@ -1888,9 +1888,9 @@ def source_gles_version(text=None):
         return None
     if not re.search(r'GetMethodID\(\s*\w+\s*,\s*"%s"\s*,\s*"\(I\)V"\s*\)' % GLES_WITH_VERSION, text):
         return 0
-    m = re.search(r'static const jint kMCAndroidOpenGLESVersion = (\d+);', text)
+    m = re.search(r'static const jint kOXTAndroidOpenGLESVersion = (\d+);', text)
     if not m or not re.search(r'CallVoidMethod\(\s*s_android_opengl_view\s*,\s*s_openglview_start_method\s*,'
-                              r'\s*kMCAndroidOpenGLESVersion\s*\)', text):
+                              r'\s*kOXTAndroidOpenGLESVersion\s*\)', text):
         return 0
     return int(m.group(1))
 

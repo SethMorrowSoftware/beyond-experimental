@@ -138,7 +138,7 @@ static bool CStringFormat(char*& r_string, const char *p_format, ...)
 	t_count = vsnprintf(nil, 0, p_format, t_args);
 	va_end(t_args);
 #else
-#error "Implement MCCStringFormat"
+#error "Implement OXTCStringFormat"
 #endif
 	
 	char *t_new_string;

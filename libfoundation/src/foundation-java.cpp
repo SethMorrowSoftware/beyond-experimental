@@ -24,19 +24,19 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "foundation-private.h"
 #include "foundation-java-private.h"
 
-bool __MCJavaInitialize()
+bool __OXTJavaInitialize()
 {
-    return MCJavaPrivateErrorsInitialize();
+    return OXTJavaPrivateErrorsInitialize();
 }
 
-void __MCJavaFinalize()
+void __OXTJavaFinalize()
 {
-    MCJavaPrivateErrorsFinalize();
+    OXTJavaPrivateErrorsFinalize();
 }
 
 static bool s_java_initialised = false;
-MC_DLLEXPORT_DEF
-bool MCJavaVMInitialize()
+OXT_DLLEXPORT_DEF
+bool OXTJavaVMInitialize()
 {
     if (s_java_initialised)
         return true;
@@ -47,196 +47,196 @@ bool MCJavaVMInitialize()
     {
         // OXT-Beyond: say what was tried and why it failed, after the
         // message the error always had, which stays its first words
-        MCStringRef t_failure = MCJavaPrivateInitialiseFailure();
-        if (t_failure != nullptr && !MCStringIsEmpty(t_failure))
+        OXTStringRef t_failure = OXTJavaPrivateInitialiseFailure();
+        if (t_failure != nullptr && !OXTStringIsEmpty(t_failure))
         {
-            MCAutoArrayRef t_info;
-            MCAutoErrorRef t_error;
-            if (MCArrayCreateMutable(&t_info) &&
-                MCArrayStoreValue(*t_info, false, MCNAME("reason"), t_failure) &&
-                MCErrorCreateWithMessage(kMCJavaCouldNotInitialiseJREErrorTypeInfo,
-                                         MCSTR("Could not initialise Java Runtime Environment: %{reason}"),
+            OXTAutoArrayRef t_info;
+            OXTAutoErrorRef t_error;
+            if (OXTArrayCreateMutable(&t_info) &&
+                OXTArrayStoreValue(*t_info, false, OXTNAME("reason"), t_failure) &&
+                OXTErrorCreateWithMessage(kOXTJavaCouldNotInitialiseJREErrorTypeInfo,
+                                         OXTSTR("Could not initialise Java Runtime Environment: %{reason}"),
                                          *t_info, &t_error))
-                return MCErrorThrow(*t_error);
+                return OXTErrorThrow(*t_error);
         }
-        return MCJavaPrivateErrorThrow(kMCJavaCouldNotInitialiseJREErrorTypeInfo);
+        return OXTJavaPrivateErrorThrow(kOXTJavaCouldNotInitialiseJREErrorTypeInfo);
     }
     
     return s_java_initialised;
 }
 
-MC_DLLEXPORT_DEF
-void MCJavaVMFinalize()
+OXT_DLLEXPORT_DEF
+void OXTJavaVMFinalize()
 {
     finalise_jvm();
 }
 
-MC_DLLEXPORT_DEF MCTypeInfoRef kMCJavaObjectTypeInfo;
+OXT_DLLEXPORT_DEF OXTTypeInfoRef kOXTJavaObjectTypeInfo;
 
-MC_DLLEXPORT_DEF MCTypeInfoRef MCJavaGetObjectTypeInfo() { return kMCJavaObjectTypeInfo; }
+OXT_DLLEXPORT_DEF OXTTypeInfoRef OXTJavaGetObjectTypeInfo() { return kOXTJavaObjectTypeInfo; }
 
-struct __MCJavaObjectImpl
+struct __OXTJavaObjectImpl
 {
     void *object;
 };
 
-__MCJavaObjectImpl *MCJavaObjectGet(MCJavaObjectRef p_obj)
+__OXTJavaObjectImpl *OXTJavaObjectGet(OXTJavaObjectRef p_obj)
 {
-    return static_cast<__MCJavaObjectImpl *>(MCValueGetExtraBytesPtr(p_obj));
+    return static_cast<__OXTJavaObjectImpl *>(OXTValueGetExtraBytesPtr(p_obj));
 }
 
-static inline __MCJavaObjectImpl MCJavaObjectImplMake(void* p_obj)
+static inline __OXTJavaObjectImpl OXTJavaObjectImplMake(void* p_obj)
 {
-    __MCJavaObjectImpl t_obj;
+    __OXTJavaObjectImpl t_obj;
     t_obj.object = p_obj;
     return t_obj;
 }
 
-static void __MCJavaObjectDestroy(MCValueRef p_value)
+static void __OXTJavaObjectDestroy(OXTValueRef p_value)
 {
-    MCJavaObjectRef t_obj = static_cast<MCJavaObjectRef>(p_value);
-    MCJavaPrivateDestroyObject(t_obj);
+    OXTJavaObjectRef t_obj = static_cast<OXTJavaObjectRef>(p_value);
+    OXTJavaPrivateDestroyObject(t_obj);
 }
 
-static bool __MCJavaObjectCopy(MCValueRef p_value, bool p_release, MCValueRef &r_copy)
+static bool __OXTJavaObjectCopy(OXTValueRef p_value, bool p_release, OXTValueRef &r_copy)
 {
     if (p_release)
         r_copy = p_value;
     else
-        r_copy = MCValueRetain(p_value);
+        r_copy = OXTValueRetain(p_value);
     return true;
 }
 
-static bool __MCJavaObjectEqual(MCValueRef p_left, MCValueRef p_right)
+static bool __OXTJavaObjectEqual(OXTValueRef p_left, OXTValueRef p_right)
 {
     if (p_left == p_right)
         return true;
     
-    return MCMemoryCompare(MCValueGetExtraBytesPtr(p_left), MCValueGetExtraBytesPtr(p_right), sizeof(__MCJavaObjectImpl)) == 0;
+    return OXTMemoryCompare(OXTValueGetExtraBytesPtr(p_left), OXTValueGetExtraBytesPtr(p_right), sizeof(__OXTJavaObjectImpl)) == 0;
 }
 
-static hash_t __MCJavaObjectHash(MCValueRef p_value)
+static hash_t __OXTJavaObjectHash(OXTValueRef p_value)
 {
-    return MCHashBytes(MCValueGetExtraBytesPtr(p_value), sizeof(__MCJavaObjectImpl));
+    return OXTHashBytes(OXTValueGetExtraBytesPtr(p_value), sizeof(__OXTJavaObjectImpl));
 }
 
-bool __MCJavaObjectDescribe(MCValueRef p_value, MCStringRef &r_desc)
+bool __OXTJavaObjectDescribe(OXTValueRef p_value, OXTStringRef &r_desc)
 {
     if (!s_java_initialised)
         return false;
 
-    return MCJavaPrivateObjectDescribe(p_value, r_desc);
+    return OXTJavaPrivateObjectDescribe(p_value, r_desc);
 }
 
-static MCValueCustomCallbacks kMCJavaObjectCustomValueCallbacks =
+static OXTValueCustomCallbacks kOXTJavaObjectCustomValueCallbacks =
 {
     false,
-    __MCJavaObjectDestroy,
-    __MCJavaObjectCopy,
-    __MCJavaObjectEqual,
-    __MCJavaObjectHash,
-    __MCJavaObjectDescribe,
+    __OXTJavaObjectDestroy,
+    __OXTJavaObjectCopy,
+    __OXTJavaObjectEqual,
+    __OXTJavaObjectHash,
+    __OXTJavaObjectDescribe,
     
     nullptr,
     nullptr,
 };
 
-MC_DLLEXPORT_DEF bool MCJavaObjectCreate(void *p_object, MCJavaObjectRef &r_object)
+OXT_DLLEXPORT_DEF bool OXTJavaObjectCreate(void *p_object, OXTJavaObjectRef &r_object)
 {
 
-    MCJavaObjectRef t_obj;
-    if (!MCValueCreateCustom(kMCJavaObjectTypeInfo,
-                             sizeof(__MCJavaObjectImpl), t_obj))
+    OXTJavaObjectRef t_obj;
+    if (!OXTValueCreateCustom(kOXTJavaObjectTypeInfo,
+                             sizeof(__OXTJavaObjectImpl), t_obj))
         return false;
     
     void *t_global_ref = nullptr;
     if (p_object != nullptr)
-        t_global_ref = MCJavaPrivateGlobalRef(p_object);
+        t_global_ref = OXTJavaPrivateGlobalRef(p_object);
     
-    *MCJavaObjectGet(t_obj) = MCJavaObjectImplMake(t_global_ref);
+    *OXTJavaObjectGet(t_obj) = OXTJavaObjectImplMake(t_global_ref);
     r_object = t_obj;
 
     return true;
 }
 
-bool MCJavaCreateJavaObjectTypeInfo()
+bool OXTJavaCreateJavaObjectTypeInfo()
 {
-    return MCNamedCustomTypeInfoCreate(MCNAME("com.livecode.java.JavaObject"), kMCNullTypeInfo, &kMCJavaObjectCustomValueCallbacks, kMCJavaObjectTypeInfo);
+    return OXTNamedCustomTypeInfoCreate(OXTNAME("com.livecode.java.JavaObject"), kOXTNullTypeInfo, &kOXTJavaObjectCustomValueCallbacks, kOXTJavaObjectTypeInfo);
 }
 
-MC_DLLEXPORT_DEF void *MCJavaObjectGetObject(const MCJavaObjectRef p_obj)
+OXT_DLLEXPORT_DEF void *OXTJavaObjectGetObject(const OXTJavaObjectRef p_obj)
 {
-    __MCJavaObjectImpl *t_impl = MCJavaObjectGet(p_obj);
+    __OXTJavaObjectImpl *t_impl = OXTJavaObjectGet(p_obj);
     return t_impl -> object;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MC_DLLEXPORT_DEF
-bool MCJavaCheckSignature(MCTypeInfoRef p_signature, MCStringRef p_args, MCStringRef p_return, int p_call_type)
+OXT_DLLEXPORT_DEF
+bool OXTJavaCheckSignature(OXTTypeInfoRef p_signature, OXTStringRef p_args, OXTStringRef p_return, int p_call_type)
 {
-    if (!MCJavaPrivateCheckSignature(p_signature, p_args, p_return, p_call_type))
-        return MCJavaPrivateErrorThrow(kMCJavaBindingStringSignatureErrorTypeInfo);
+    if (!OXTJavaPrivateCheckSignature(p_signature, p_args, p_return, p_call_type))
+        return OXTJavaPrivateErrorThrow(kOXTJavaBindingStringSignatureErrorTypeInfo);
     
     return true;
 }
 
-MC_DLLEXPORT_DEF
-bool MCJavaCallJNIMethod(MCNameRef p_class_name, void *p_method_id, int p_call_type, MCTypeInfoRef p_signature, void *r_return, void **p_args, uindex_t p_arg_count)
+OXT_DLLEXPORT_DEF
+bool OXTJavaCallJNIMethod(OXTNameRef p_class_name, void *p_method_id, int p_call_type, OXTTypeInfoRef p_signature, void *r_return, void **p_args, uindex_t p_arg_count)
 {
     if (!s_java_initialised)
-        return MCJavaPrivateErrorThrow(kMCJavaJRENotSupportedErrorTypeInfo);
+        return OXTJavaPrivateErrorThrow(kOXTJavaJRENotSupportedErrorTypeInfo);
     
-    return MCJavaPrivateCallJNIMethod(p_class_name, p_method_id, p_call_type,  p_signature, r_return, p_args, p_arg_count);
+    return OXTJavaPrivateCallJNIMethod(p_class_name, p_method_id, p_call_type,  p_signature, r_return, p_args, p_arg_count);
 }
 
-MC_DLLEXPORT_DEF bool MCJavaConvertJStringToStringRef(MCJavaObjectRef p_object, MCStringRef &r_string)
+OXT_DLLEXPORT_DEF bool OXTJavaConvertJStringToStringRef(OXTJavaObjectRef p_object, OXTStringRef &r_string)
 {
     if (!s_java_initialised)
-        return MCJavaPrivateErrorThrow(kMCJavaJRENotSupportedErrorTypeInfo);
+        return OXTJavaPrivateErrorThrow(kOXTJavaJRENotSupportedErrorTypeInfo);
     
-    return MCJavaPrivateConvertJStringToStringRef(p_object, r_string);
+    return OXTJavaPrivateConvertJStringToStringRef(p_object, r_string);
 }
 
-MC_DLLEXPORT_DEF bool MCJavaConvertStringRefToJString(MCStringRef p_string, MCJavaObjectRef &r_object)
+OXT_DLLEXPORT_DEF bool OXTJavaConvertStringRefToJString(OXTStringRef p_string, OXTJavaObjectRef &r_object)
 {
     if (!s_java_initialised)
-        return MCJavaPrivateErrorThrow(kMCJavaJRENotSupportedErrorTypeInfo);
+        return OXTJavaPrivateErrorThrow(kOXTJavaJRENotSupportedErrorTypeInfo);
     
-    return MCJavaPrivateConvertStringRefToJString(p_string, r_object);
+    return OXTJavaPrivateConvertStringRefToJString(p_string, r_object);
 }
 
-MC_DLLEXPORT_DEF bool MCJavaConvertJByteArrayToDataRef(MCJavaObjectRef p_object, MCDataRef &r_data)
+OXT_DLLEXPORT_DEF bool OXTJavaConvertJByteArrayToDataRef(OXTJavaObjectRef p_object, OXTDataRef &r_data)
 {
     if (!s_java_initialised)
-        return MCJavaPrivateErrorThrow(kMCJavaJRENotSupportedErrorTypeInfo);
+        return OXTJavaPrivateErrorThrow(kOXTJavaJRENotSupportedErrorTypeInfo);
     
-    return MCJavaPrivateConvertJByteArrayToDataRef(p_object, r_data);
+    return OXTJavaPrivateConvertJByteArrayToDataRef(p_object, r_data);
 }
 
-MC_DLLEXPORT_DEF bool MCJavaConvertDataRefToJByteArray(MCDataRef p_data, MCJavaObjectRef &r_object)
+OXT_DLLEXPORT_DEF bool OXTJavaConvertDataRefToJByteArray(OXTDataRef p_data, OXTJavaObjectRef &r_object)
 {
     if (!s_java_initialised)
-        return MCJavaPrivateErrorThrow(kMCJavaJRENotSupportedErrorTypeInfo);
+        return OXTJavaPrivateErrorThrow(kOXTJavaJRENotSupportedErrorTypeInfo);
     
-    return MCJavaPrivateConvertDataRefToJByteArray(p_data, r_object);
+    return OXTJavaPrivateConvertDataRefToJByteArray(p_data, r_object);
 }
 
-MC_DLLEXPORT_DEF void *MCJavaGetMethodId(MCNameRef p_class_name, MCStringRef p_method_name, MCStringRef p_arguments, MCStringRef p_return, int p_call_type)
+OXT_DLLEXPORT_DEF void *OXTJavaGetMethodId(OXTNameRef p_class_name, OXTStringRef p_method_name, OXTStringRef p_arguments, OXTStringRef p_return, int p_call_type)
 {
     if (!s_java_initialised)
     {
-        MCJavaPrivateErrorThrow(kMCJavaJRENotSupportedErrorTypeInfo);
+        OXTJavaPrivateErrorThrow(kOXTJavaJRENotSupportedErrorTypeInfo);
         return nullptr;
     }
 
-    return MCJavaPrivateGetMethodId(p_class_name, p_method_name, p_arguments, p_return, p_call_type);
+    return OXTJavaPrivateGetMethodId(p_class_name, p_method_name, p_arguments, p_return, p_call_type);
 }
 
-MC_DLLEXPORT bool MCJavaGetJObjectClassName(MCJavaObjectRef p_object, MCStringRef &r_name)
+OXT_DLLEXPORT bool OXTJavaGetJObjectClassName(OXTJavaObjectRef p_object, OXTStringRef &r_name)
 {
     if (!s_java_initialised)
-        return MCJavaPrivateErrorThrow(kMCJavaJRENotSupportedErrorTypeInfo);
+        return OXTJavaPrivateErrorThrow(kOXTJavaJRENotSupportedErrorTypeInfo);
     
-    return MCJavaPrivateGetJObjectClassName(p_object, r_name);
+    return OXTJavaPrivateGetJObjectClassName(p_object, r_name);
 }

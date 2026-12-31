@@ -90,20 +90,20 @@ static void Ask(const char *p_what, const char *p_text)
 	{
 		/* As text, in the script's own number format */
 		double t_number = 2.0 / 3.0;
-		MCVariableRef t_value = NULL;
-		t_error = (LCError)MCVariableCreate(&t_value);
+		OXTVariableRef t_value = NULL;
+		t_error = (LCError)OXTVariableCreate(&t_value);
 		if (t_error == kLCErrorNone)
 			t_error = LCValueStore(t_value, kLCValueOptionAsReal, &t_number);
 		if (t_error == kLCErrorNone)
 			t_error = LCValueFetch(t_value, kLCValueOptionAsCString, &t_text);
 		if (t_value != NULL)
-			MCVariableRelease(t_value);
+			OXTVariableRelease(t_value);
 		Found(t_error, t_text);
 	}
 	else if (Is(p_what, "setIt"))
 	{
-		MCVariableRef t_it = NULL;
-		t_error = (LCError)s_interface->context_query_legacy(kMCExternalContextVarIt, &t_it);
+		OXTVariableRef t_it = NULL;
+		t_error = (LCError)s_interface->context_query_legacy(kOXTExternalContextVarIt, &t_it);
 		if (t_error == kLCErrorNone && t_it != NULL)
 			t_error = LCValueStore(t_it, kLCValueOptionAsCString, (void *)&p_text);
 		Found(t_error, t_it != NULL ? "done" : "(nothing)");
@@ -115,7 +115,7 @@ static void Ask(const char *p_what, const char *p_text)
 }
 
 /* The two parameters of xtAsk and xtLater. The second may be missing */
-static bool Fetch(MCVariableRef *argv, uint32_t argc, char *&r_what, char *&r_text)
+static bool Fetch(OXTVariableRef *argv, uint32_t argc, char *&r_what, char *&r_text)
 {
 	r_what = r_text = NULL;
 	if (argc > 0 && LCValueFetch(argv[0], kLCValueOptionAsCString, &r_what) == kLCErrorNone &&
@@ -128,7 +128,7 @@ static bool Fetch(MCVariableRef *argv, uint32_t argc, char *&r_what, char *&r_te
 
 /* xtAsk pWhat [, pText]: asks what an external can ask. The result has it too. With no pWhat
  * the external says that something is wrong, which is an error of the script */
-static bool handler__xtAsk(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+static bool handler__xtAsk(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	char *t_what, *t_text;
 	if (!Fetch(argv, argc, t_what, t_text))
@@ -163,7 +163,7 @@ static void AskNow(void *p_question, unsigned int p_flags)
 	delete t_question;
 }
 
-static bool handler__xtLater(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+static bool handler__xtLater(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	Question *t_question = new Question;
 	if (Fetch(argv, argc, t_question->what, t_question->text))
@@ -173,7 +173,7 @@ static bool handler__xtLater(MCVariableRef *argv, uint32_t argc, MCVariableRef r
 }
 
 /* xtSet pVariable, pValue: a parameter that is given by its name */
-static bool handler__xtSet(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+static bool handler__xtSet(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	char *t_text = NULL;
 	if (argc == 2 && LCValueFetch(argv[1], kLCValueOptionAsCString, &t_text) == kLCErrorNone)
@@ -182,7 +182,7 @@ static bool handler__xtSet(MCVariableRef *argv, uint32_t argc, MCVariableRef res
 	return true;
 }
 
-static bool handler__xtFound(MCVariableRef *argv, uint32_t argc, MCVariableRef result)
+static bool handler__xtFound(OXTVariableRef *argv, uint32_t argc, OXTVariableRef result)
 {
 	const char *t_found = s_found;
 	LCValueStore(result, kLCValueOptionAsCString, &t_found);
@@ -190,7 +190,7 @@ static bool handler__xtFound(MCVariableRef *argv, uint32_t argc, MCVariableRef r
 	return true;
 }
 
-static MCExternalHandler s_handlers[] =
+static OXTExternalHandler s_handlers[] =
 {
 	{ 1, "xtAsk", handler__xtAsk },
 	{ 1, "xtLater", handler__xtLater },
@@ -206,13 +206,13 @@ static MCExternalHandler s_handlers[] =
 #define EXPORT extern "C" __attribute__((visibility("default")))
 #endif
 
-EXPORT MCExternalInfo *MCExternalDescribe(void)
+EXPORT OXTExternalInfo *MCExternalDescribe(void)
 {
-	static MCExternalInfo s_info = { 1, 0, "externalcontext", s_handlers };
+	static OXTExternalInfo s_info = { 1, 0, "externalcontext", s_handlers };
 	return &s_info;
 }
 
-EXPORT bool MCExternalInitialize(MCExternalInterface *p_interface)
+EXPORT bool MCExternalInitialize(OXTExternalInterface *p_interface)
 {
 	s_interface = p_interface;
 	return s_interface->version >= 3;

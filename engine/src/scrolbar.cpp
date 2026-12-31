@@ -50,12 +50,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include <float.h>
 
-real8 MCScrollbar::markpos;
-uint2 MCScrollbar::mode = SM_CLEARED;
+real8 OXTScrollbar::markpos;
+uint2 OXTScrollbar::mode = SM_CLEARED;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCScrollbar::MCScrollbar()
+OXTScrollbar::OXTScrollbar()
 {
 	flags |= F_HORIZONTAL | F_TRAVERSAL_ON;
 	rect.width = rect.height = DEFAULT_SB_WIDTH;
@@ -63,9 +63,9 @@ MCScrollbar::MCScrollbar()
 	thumbsize = 8192.0;
 	pageinc = thumbsize;
 	lineinc = 512.0;
-	// MW-2013-08-27: [[ UnicodifyScrollbar ]] Initialize the members to kMCEmptyString.
-	startstring = MCValueRetain(kMCEmptyString);
-	endstring = MCValueRetain(kMCEmptyString);
+	// MW-2013-08-27: [[ UnicodifyScrollbar ]] Initialize the members to kOXTEmptyString.
+	startstring = OXTValueRetain(kOXTEmptyString);
+	endstring = OXTValueRetain(kOXTEmptyString);
 	startvalue = 0.0;
 	endvalue = 65535.0;
 	nffw = 0;
@@ -79,15 +79,15 @@ MCScrollbar::MCScrollbar()
 	m_embedded = false;
 }
 
-MCScrollbar::MCScrollbar(const MCScrollbar &sref) : MCControl(sref)
+OXTScrollbar::OXTScrollbar(const OXTScrollbar &sref) : OXTControl(sref)
 {
 	thumbpos = sref.thumbpos;
 	thumbsize = sref.thumbsize;
 	pageinc = sref.pageinc;
 	lineinc = sref.lineinc;
 	// MW-2013-08-27: [[ UnicodifyScrollbar ]] Initialize the members to the other scrollbars values
-	startstring = MCValueRetain(sref . startstring);
-	endstring = MCValueRetain(sref . endstring);
+	startstring = OXTValueRetain(sref . startstring);
+	endstring = OXTValueRetain(sref . endstring);
 	startvalue = sref.startvalue;
 	endvalue = sref.endvalue;
 	nffw = sref.nffw;
@@ -101,33 +101,33 @@ MCScrollbar::MCScrollbar(const MCScrollbar &sref) : MCControl(sref)
 	m_embedded = false;
 }
 
-MCScrollbar::~MCScrollbar()
+OXTScrollbar::~OXTScrollbar()
 {
 	if (linked_control != NULL)
 		linked_control -> unlink(this);
 	// MW-2013-08-27: [[ UnicodifyScrollbar ]] Release the string members.
-	MCValueRelease(startstring);
-	MCValueRelease(endstring);
+	OXTValueRelease(startstring);
+	OXTValueRelease(endstring);
 }
 
-Chunk_term MCScrollbar::gettype() const
+Chunk_term OXTScrollbar::gettype() const
 {
 	return CT_SCROLLBAR;
 }
 
-const char *MCScrollbar::gettypestring()
+const char *OXTScrollbar::gettypestring()
 {
-	return MCscrollbarstring;
+	return OXTscrollbarstring;
 }
 
-bool MCScrollbar::visit_self(MCObjectVisitor* p_visitor)
+bool OXTScrollbar::visit_self(OXTObjectVisitor* p_visitor)
 {
     return p_visitor -> OnScrollbar(this);
 }
 
-void MCScrollbar::open()
+void OXTScrollbar::open()
 {
-	MCControl::open();
+	OXTControl::open();
 
 	// MW-2011-02-03: [[ Bug 7861 ]] Should make working with large Mac progress bars better.
 	if (opened == 1 && !getflag(F_SB_STYLE))
@@ -149,13 +149,13 @@ void MCScrollbar::open()
 	compute_barsize();
 }
 
-Boolean MCScrollbar::kdown(MCStringRef p_string, KeySym key)
+Boolean OXTScrollbar::kdown(OXTStringRef p_string, KeySym key)
 {
 	// OXT-Beyond: the messages of what follows can delete it (isgone)
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 
 	if (!(state & CS_NO_MESSAGES))
-		if (MCObject::kdown(p_string, key))
+		if (OXTObject::kdown(p_string, key))
 			return True;
 	Boolean done = False;
 	switch (key)
@@ -163,40 +163,40 @@ Boolean MCScrollbar::kdown(MCStringRef p_string, KeySym key)
 	case XK_Home:
 		// OXT-Beyond: to where the scrollbar begins. That was taken to be at 0, so
 		//   one from -100 to 100 went to its middle, and one from 100 to 0 to its end
-		update(startvalue, MCM_scrollbar_line_inc);
+		update(startvalue, OXTM_scrollbar_line_inc);
 		done = True;
 		break;
 	case XK_End:
-		update(endvalue, MCM_scrollbar_end);
+		update(endvalue, OXTM_scrollbar_end);
 		done = True;
 		break;
 	case XK_Right:
 	case XK_Down:
-		update(thumbpos + getstep(lineinc), MCM_scrollbar_line_inc);
+		update(thumbpos + getstep(lineinc), OXTM_scrollbar_line_inc);
 		done = True;
 		break;
 	case XK_Left:
 	case XK_Up:
-		update(thumbpos - getstep(lineinc), MCM_scrollbar_line_dec);
+		update(thumbpos - getstep(lineinc), OXTM_scrollbar_line_dec);
 		done = True;
 		break;
 	case XK_Prior:
-		update(thumbpos - getstep(pageinc), MCM_scrollbar_page_dec);
+		update(thumbpos - getstep(pageinc), OXTM_scrollbar_page_dec);
 		done = True;
 		break;
 	case XK_Next:
-		update(thumbpos + getstep(pageinc), MCM_scrollbar_page_inc);
+		update(thumbpos + getstep(pageinc), OXTM_scrollbar_page_inc);
 		done = True;
 		break;
 	default:
 		break;
 	}
 	if (done)
-		message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
+		message_with_valueref_args(OXTM_mouse_up, OXTSTR("1"));
 	return done;
 }
 
-Boolean MCScrollbar::mfocus(int2 x, int2 y)
+Boolean OXTScrollbar::mfocus(int2 x, int2 y)
 {
 	// MW-2007-09-18: [[ Bug 1650 ]] Disabled state linked to thumb size
 	if (!(flags & F_VISIBLE || showinvisible())
@@ -204,7 +204,7 @@ Boolean MCScrollbar::mfocus(int2 x, int2 y)
 		return False;
 	if (state & CS_SCROLL)
 	{
-		MCObjectKeeper t_keeper(this);
+		OXTObjectKeeper t_keeper(this);
 
 		// I.M. [[bz 9559]] disable scrolling where start value & end value are the same
 		if (startvalue == endvalue)
@@ -220,7 +220,7 @@ Boolean MCScrollbar::mfocus(int2 x, int2 y)
 
 		bool t_forward;
 		t_forward = (endvalue > startvalue);
-		MCRectangle t_bar_rect, t_thumb_rect, t_thumb_start_rect, t_thumb_end_rect;
+		OXTRectangle t_bar_rect, t_thumb_rect, t_thumb_start_rect, t_thumb_end_rect;
 		t_bar_rect = compute_bar();
 		t_thumb_rect = compute_thumb(markpos);
 		t_thumb_start_rect = compute_thumb(startvalue);
@@ -257,28 +257,28 @@ Boolean MCScrollbar::mfocus(int2 x, int2 y)
         
 		int32_t t_new_position;
 		t_new_position = t_thumb_start + t_thumb_length / 2 + t_movement;
-		t_new_position = MCU_min(t_bar_start + t_bar_length, MCU_max(t_bar_start, t_new_position));
+		t_new_position = OXTU_min(t_bar_start + t_bar_length, OXTU_max(t_bar_start, t_new_position));
 		
 		if (t_forward)
 			newpos = startvalue + ((t_new_position - t_bar_start) / (double)t_bar_length) * (fabs(endvalue - startvalue) - t_thumbsize);
 		else
 			newpos = startvalue - ((t_new_position - t_bar_start) / (double)t_bar_length) * (fabs(endvalue - startvalue) - t_thumbsize);
 
-		update(newpos, MCM_scrollbar_drag);
+		update(newpos, OXTM_scrollbar_drag);
 		return True;
 	}
-	else if (!MCDragDropIsTarget() && MCThemeGetCurrent() && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING)
-	         && MCU_point_in_rect(rect, x, y) )
+	else if (!OXTDragDropIsTarget() && OXTThemeGetCurrent() && OXTThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING)
+	         && OXTU_point_in_rect(rect, x, y) )
 	{
 		if (!(state & CS_MFOCUSED) && !getstate(CS_SELECTED))
 		{
-			MCWidgetInfo winfo;
+			OXTWidgetInfo winfo;
 			winfo.type = (Widget_Type)getwidgetthemetype();
-			if (MCThemeGetCurrent()->iswidgetsupported(winfo.type))
+			if (OXTThemeGetCurrent()->iswidgetsupported(winfo.type))
 			{
 				getwidgetthemeinfo(winfo);
 				// OXT-Beyond: where the mouse is now (mx, my is where it was before)
-				Widget_Part wpart = MCThemeGetCurrent()->hittest(winfo,x,y,rect);
+				Widget_Part wpart = OXTThemeGetCurrent()->hittest(winfo,x,y,rect);
 				if (wpart != hover_part)
 				{
 					hover_part = wpart;
@@ -288,30 +288,30 @@ Boolean MCScrollbar::mfocus(int2 x, int2 y)
 			}
 		}
 	}
-	return MCControl::mfocus(x, y);
+	return OXTControl::mfocus(x, y);
 }
 
-void MCScrollbar::munfocus()
+void OXTScrollbar::munfocus()
 {
-	if (MCThemeGetCurrent() && hover_part != WTHEME_PART_UNDEFINED && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING))
+	if (OXTThemeGetCurrent() && hover_part != WTHEME_PART_UNDEFINED && OXTThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING))
 	{
 		hover_part = WTHEME_PART_UNDEFINED;
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		redrawall();
 	}
-	MCControl::munfocus();
+	OXTControl::munfocus();
 }
 
-Boolean MCScrollbar::mdown(uint2 which)
+Boolean OXTScrollbar::mdown(uint2 which)
 {
 	if (state & CS_MFOCUSED)
 		return False;
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mdown(which);
-	MCObjectKeeper t_keeper(this);
+		return OXTObject::mdown(which);
+	OXTObjectKeeper t_keeper(this);
 	state |= CS_MFOCUSED;
 	if (!IsMacEmulatedLF() && flags & F_TRAVERSAL_ON && !(state & CS_KFOCUSED))
-		MCControlGetHost()->SetKeyFocus(getstack(), this);
+		OXTControlGetHost()->SetKeyFocus(getstack(), this);
 	Tool tool = state & CS_NO_MESSAGES ? T_BROWSE : getstack()->gettool(this);
 	switch (which)
 	{
@@ -319,7 +319,7 @@ Boolean MCScrollbar::mdown(uint2 which)
 		switch (tool)
 		{
 		case T_BROWSE:
-			message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
+			message_with_valueref_args(OXTM_mouse_down, OXTSTR("1"));
 			// (A handler of this, or of focusIn, may delete it or leave its card)
 			if (isgone() || !opened)
 			{
@@ -332,26 +332,26 @@ Boolean MCScrollbar::mdown(uint2 which)
 			switch (mode)
 			{
 			case SM_BEGINNING:
-				update(startvalue, MCM_scrollbar_beginning);
+				update(startvalue, OXTM_scrollbar_beginning);
 				break;
 			case SM_END:
-				update(endvalue, MCM_scrollbar_end);
+				update(endvalue, OXTM_scrollbar_end);
 				break;
 			case SM_LINEDEC:
 			case SM_LINEINC:
-				timer(MCM_internal, NULL);
+				timer(OXTM_internal, NULL);
 				redrawarrow(mode);
 				break;
 			case SM_PAGEDEC:
 			case SM_PAGEINC:
-				timer(MCM_internal, NULL);
+				timer(OXTM_internal, NULL);
 				break;
 			default:
 				state |= CS_SCROLL;
 				markpos = thumbpos;
 				if (IsMacEmulatedLF())
 					movethumb(thumbpos--);
-				else if (MCThemeGetCurrent())
+				else if (OXTThemeGetCurrent())
 				{
 					// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 					redrawall();
@@ -369,11 +369,11 @@ Boolean MCScrollbar::mdown(uint2 which)
 		}
 		break;
 	case Button2:
-		if (message_with_valueref_args(MCM_mouse_down, MCSTR("2")) == ES_NORMAL)
+		if (message_with_valueref_args(OXTM_mouse_down, OXTSTR("2")) == ES_NORMAL)
 			return True;
 		state |= CS_SCROLL;
 		{
-			MCRectangle brect = compute_bar();
+			OXTRectangle brect = compute_bar();
 			uint2 margin;
 			margin = flags & F_SCALE ? 0 : barthickness(brect) - 1;
 			real8 newpos;
@@ -392,42 +392,42 @@ Boolean MCScrollbar::mdown(uint2 which)
 			else if (flags & F_SCALE)
 				margin = MOTIF_SCALE_THUMB_SIZE >> 1;
 			else
-				if (MCInterfaceControlSettings() . proportional_thumbs)
+				if (OXTInterfaceControlSettings() . proportional_thumbs)
 					if (startvalue > endvalue)
 						offset += thumbsize / 2.0;
 					else
 						offset -= thumbsize / 2.0;
 				else
-					margin = kMCThemeFixedThumbLength >> 1;
+					margin = kOXTThemeFixedThumbLength >> 1;
 			if (getstyleint(flags) == F_VERTICAL)
 				newpos = (my - brect.y - margin) * range
 				         / (brect.height - (margin << 1)) + offset;
 			else
 				newpos = (mx - brect.x - margin) * range
 				         / (brect.width - (margin << 1)) + offset;
-			update(newpos, MCM_scrollbar_drag);
+			update(newpos, OXTM_scrollbar_drag);
 			markpos = thumbpos;
 		}
 		break;
 	case Button3:
-		message_with_valueref_args(MCM_mouse_down, MCSTR("3"));
+		message_with_valueref_args(OXTM_mouse_down, OXTSTR("3"));
 		break;
 	}
 	return True;
 }
 
 // What a press at a place does (SM_CLEARED: it takes the thumb)
-uint2 MCScrollbar::getpressmode(int2 p_x, int2 p_y)
+uint2 OXTScrollbar::getpressmode(int2 p_x, int2 p_y)
 {
 	Widget_Part t_part;
 	t_part = WTHEME_PART_THUMB;
 
-	MCWidgetInfo winfo;
+	OXTWidgetInfo winfo;
 	winfo.type = (Widget_Type)getwidgetthemetype();
-	if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(winfo.type))
+	if (OXTThemeGetCurrent() && OXTThemeGetCurrent()->iswidgetsupported(winfo.type))
 	{
 		getwidgetthemeinfo(winfo);
-		t_part = MCThemeGetCurrent()->hittest(winfo, p_x, p_y, rect);
+		t_part = OXTThemeGetCurrent()->hittest(winfo, p_x, p_y, rect);
 	}
 	else
 	{
@@ -436,7 +436,7 @@ uint2 MCScrollbar::getpressmode(int2 p_x, int2 p_y)
 		bool t_vertical;
 		t_vertical = getstyleint(flags) == F_VERTICAL;
 
-		MCRectangle t_bar, t_thumb;
+		OXTRectangle t_bar, t_thumb;
 		t_bar = compute_bar();
 		t_thumb = compute_thumb(thumbpos);
 
@@ -461,7 +461,7 @@ uint2 MCScrollbar::getpressmode(int2 p_x, int2 p_y)
 	}
 
 	bool t_shift;
-	t_shift = (MCInputGetModifiers() & MS_SHIFT) != 0;
+	t_shift = (OXTInputGetModifiers() & MS_SHIFT) != 0;
 	switch (t_part)
 	{
 	case WTHEME_PART_ARROW_DEC:
@@ -478,25 +478,25 @@ uint2 MCScrollbar::getpressmode(int2 p_x, int2 p_y)
 }
 
 // How thick a bar is: its size across
-uint2 MCScrollbar::barthickness(const MCRectangle& p_bar) const
+uint2 OXTScrollbar::barthickness(const OXTRectangle& p_bar) const
 {
 	return getstyleint(flags) == F_VERTICAL ? p_bar.width : p_bar.height;
 }
 
 // Whether it has been deleted, or what it is in has. A handler of any message that it
 // sends, or that its control sends when it scrolls, can do that. What goes on after such a
-// message keeps it in memory (MCObjectKeeper), but it has no parent any more
-bool MCScrollbar::isgone(void) const
+// message keeps it in memory (OXTObjectKeeper), but it has no parent any more
+bool OXTScrollbar::isgone(void) const
 {
 	return isdeleted() || !parent.IsValid();
 }
 
-Boolean MCScrollbar::mup(uint2 which, bool p_release)
+Boolean OXTScrollbar::mup(uint2 which, bool p_release)
 {
 	if (!(state & CS_MFOCUSED))
 		return False;
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mup(which, p_release);
+		return OXTObject::mup(which, p_release);
 	state &= ~CS_MFOCUSED;
 	if (state & CS_GRAB)
 	{
@@ -515,7 +515,7 @@ Boolean MCScrollbar::mup(uint2 which, bool p_release)
 				state &= ~CS_SCROLL;
 				if (IsMacEmulatedLF())
 					movethumb(thumbpos--);
-				else if (MCThemeGetCurrent())
+				else if (OXTThemeGetCurrent())
 				{
 					// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 					redrawall();
@@ -525,7 +525,7 @@ Boolean MCScrollbar::mup(uint2 which, bool p_release)
 			{
 				uint2 oldmode = mode;
 				mode = SM_CLEARED;
-				if (MCThemeGetCurrent())
+				if (OXTThemeGetCurrent())
 				{
 					// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 					redrawall();
@@ -533,10 +533,10 @@ Boolean MCScrollbar::mup(uint2 which, bool p_release)
 				else if (oldmode == SM_LINEDEC || oldmode == SM_LINEINC)
 					redrawarrow(oldmode);
 			}
-			if (!p_release && MCU_point_in_rect(rect, mx, my))
-				message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
+			if (!p_release && OXTU_point_in_rect(rect, mx, my))
+				message_with_valueref_args(OXTM_mouse_up, OXTSTR("1"));
 			else
-				message_with_valueref_args(MCM_mouse_release, MCSTR("1"));
+				message_with_valueref_args(OXTM_mouse_release, OXTSTR("1"));
 			break;
 		case T_SCROLLBAR:
 		case T_POINTER:
@@ -557,40 +557,40 @@ Boolean MCScrollbar::mup(uint2 which, bool p_release)
 			redrawall();
 		}
 	case Button3:
-		if (!p_release && MCU_point_in_rect(rect, mx, my))
-			message_with_args(MCM_mouse_up, which);
+		if (!p_release && OXTU_point_in_rect(rect, mx, my))
+			message_with_args(OXTM_mouse_up, which);
 		else
-			message_with_args(MCM_mouse_release, which);
+			message_with_args(OXTM_mouse_release, which);
 		break;
 	}
 	return True;
 }
 
-Boolean MCScrollbar::doubledown(uint2 which)
+Boolean OXTScrollbar::doubledown(uint2 which)
 {
 	if (which == Button1 && getstack()->gettool(this) == T_BROWSE)
 		return mdown(which);
-	return MCControl::doubledown(which);
+	return OXTControl::doubledown(which);
 }
 
-Boolean MCScrollbar::doubleup(uint2 which)
+Boolean OXTScrollbar::doubleup(uint2 which)
 {
 	if (which == Button1 && getstack()->gettool(this) == T_BROWSE)
 		return mup(which, false);
-	return MCControl::doubleup(which);
+	return OXTControl::doubleup(which);
 }
 
-void MCScrollbar::applyrect(const MCRectangle &nrect)
+void OXTScrollbar::applyrect(const OXTRectangle &nrect)
 {
 	rect = nrect;
 	compute_barsize();
 }
 
 
-void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
+void OXTScrollbar::timer(OXTNameRef mptr, OXTParameter *params)
 {
-	if (MCNameIsEqualToCaseless(mptr, MCM_internal) ||
-		MCNameIsEqualToCaseless(mptr, MCM_internal2))
+	if (OXTNameIsEqualToCaseless(mptr, OXTM_internal) ||
+		OXTNameIsEqualToCaseless(mptr, OXTM_internal2))
 	{
 		// MW-2009-06-16: [[ Bug ]] Previously this was only waiting for one
 		//   one event (anyevent == True) this meant that it was possible for
@@ -603,8 +603,8 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
         //   sense. It seems to be so that a mouseUp in a short space of time
         //   stops the scrollbar from moving. This isn't how things should be I
         //   don't think - so commenting it out for now.
-        // MCscreen->wait(MCInterfaceRateSettings() . sync_rate / 1000.0, True, False); // dispatch mup
-		if (state & CS_MFOCUSED && !MCInputGetButtons())
+        // OXTscreen->wait(OXTInterfaceRateSettings() . sync_rate / 1000.0, True, False); // dispatch mup
+		if (state & CS_MFOCUSED && !OXTInputGetButtons())
 		{
 			mup(Button1, false);
 			return;
@@ -612,24 +612,24 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
 
 		if (mode != SM_CLEARED)
 		{
-			MCObjectKeeper t_keeper(this);
+			OXTObjectKeeper t_keeper(this);
 
-			const MCRateSettings& t_rates = MCInterfaceRateSettings();
-			uint2 delay = MCNameIsEqualToCaseless(mptr, MCM_internal) ? t_rates . repeat_delay : t_rates . repeat_rate;
-			MCscreen->addtimer(this, MCM_internal2, delay);
+			const OXTRateSettings& t_rates = OXTInterfaceRateSettings();
+			uint2 delay = OXTNameIsEqualToCaseless(mptr, OXTM_internal) ? t_rates . repeat_delay : t_rates . repeat_rate;
+			OXTscreen->addtimer(this, OXTM_internal2, delay);
 			switch (mode)
 			{
 			case SM_LINEDEC:
-				update(thumbpos - getstep(lineinc), MCM_scrollbar_line_dec);
+				update(thumbpos - getstep(lineinc), OXTM_scrollbar_line_dec);
 				break;
 			case SM_LINEINC:
-				update(thumbpos + getstep(lineinc), MCM_scrollbar_line_inc);
+				update(thumbpos + getstep(lineinc), OXTM_scrollbar_line_inc);
 				break;
 			case SM_PAGEDEC:
-				update(thumbpos - getpresspage(), MCM_scrollbar_page_dec);
+				update(thumbpos - getpresspage(), OXTM_scrollbar_page_dec);
 				break;
 			case SM_PAGEINC:
-				update(thumbpos + getpresspage(), MCM_scrollbar_page_inc);
+				update(thumbpos + getpresspage(), OXTM_scrollbar_page_inc);
 				break;
 			}
 			// OXT-Beyond: a handler of these messages can have deleted it. That ended
@@ -640,7 +640,7 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
 			{
 				// It goes on for as long as the button is down, until the thumb is
 				// where the mouse is. OXT-Beyond: most often it went a page too far
-				MCRectangle t_thumb;
+				OXTRectangle t_thumb;
 				t_thumb = compute_thumb(thumbpos);
 				bool t_vertical, t_goes_on;
 				t_vertical = getstyleint(flags) == F_VERTICAL;
@@ -655,17 +655,17 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
 			// sent leaves its card, its owner is the stack)
 			if (parent->gettype() != CT_CARD && parent->gettype() != CT_STACK)
 			{
-				MCControl *cptr = parent.GetAs<MCControl>();
+				OXTControl *cptr = parent.GetAs<OXTControl>();
 				cptr->readscrollbars();
 			}
 		}
 	}
 #ifdef _MAC_DESKTOP
-	else if (MCNameIsEqualToCaseless(mptr, MCM_internal3))
+	else if (OXTNameIsEqualToCaseless(mptr, OXTM_internal3))
 		tick(mptr, kProgressTickRate, getflag(F_PROGRESS));
 #endif
 	else
-		MCControl::timer(mptr, params);
+		OXTControl::timer(mptr, params);
 }
 
 // OXT-Beyond: a line or a page (lineinc, pageinc) as a step towards the end of the
@@ -673,7 +673,7 @@ void MCScrollbar::timer(MCNameRef mptr, MCParameter *params)
 // the pageIncrement gives those two that sign. In a new slider from 100 to 0, or in one
 // whose thumbSize was set, a press on one side of the thumb took it to the other side, or
 // did nothing at the end, and so did the keys (inherited from LiveCode)
-real8 MCScrollbar::getstep(real8 p_increment) const
+real8 OXTScrollbar::getstep(real8 p_increment) const
 {
 	if (startvalue < endvalue)
 		return fabs(p_increment);
@@ -683,7 +683,7 @@ real8 MCScrollbar::getstep(real8 p_increment) const
 }
 
 // How far a press beside the thumb takes it
-real8 MCScrollbar::getpresspage(void) const
+real8 OXTScrollbar::getpresspage(void) const
 {
 	if (flags & F_SCALE)
 		return getstep(pageinc);
@@ -693,32 +693,32 @@ real8 MCScrollbar::getpresspage(void) const
 	return getstep(pageinc) - getstep(lineinc);
 }
 
-MCControl *MCScrollbar::clone(Boolean attach, Object_pos p, bool invisible)
+OXTControl *OXTScrollbar::clone(Boolean attach, Object_pos p, bool invisible)
 {
-	MCScrollbar *newscrollbar = new (nothrow) MCScrollbar(*this);
+	OXTScrollbar *newscrollbar = new (nothrow) OXTScrollbar(*this);
 	if (attach)
 		newscrollbar->attach(p, invisible);
 	return newscrollbar;
 }
 
-void MCScrollbar::compute_barsize()
+void OXTScrollbar::compute_barsize()
 {
-	if (flags & F_SHOW_VALUE && (MCThemeGetLook() == LF_MOTIF
+	if (flags & F_SHOW_VALUE && (OXTThemeGetLook() == LF_MOTIF
 	                             || getstyleint(flags) == F_VERTICAL))
 	{
 		if (getstyleint(flags) == F_VERTICAL)
 		{
 			uint2 twidth = rect.width != 0 ? rect.width : 1;
-			barsize = MCU_max(nffw, 1);
-			// MW-2013-08-27: [[ UnicodifyScrollbar ]] Use MCString primitives.
-			if (MCStringGetLength(startstring) > barsize)
-				barsize = MCStringGetLength(startstring);
-			if (MCStringIsEmpty(endstring))
-				barsize = MCU_max(barsize, 5);
+			barsize = OXTU_max(nffw, 1);
+			// MW-2013-08-27: [[ UnicodifyScrollbar ]] Use OXTString primitives.
+			if (OXTStringGetLength(startstring) > barsize)
+				barsize = OXTStringGetLength(startstring);
+			if (OXTStringIsEmpty(endstring))
+				barsize = OXTU_max(barsize, 5);
 			else
-                barsize = MCU_max((uindex_t)barsize, MCStringGetLength(endstring));
+                barsize = OXTU_max((uindex_t)barsize, OXTStringGetLength(endstring));
             // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-            barsize *= MCFontMeasureText(m_font, MCSTR("0"), getstack() -> getdevicetransform());
+            barsize *= OXTFontMeasureText(m_font, OXTSTR("0"), getstack() -> getdevicetransform());
 			barsize = twidth - (barsize + barsize * (twidth - barsize) / twidth);
 		}
 		else
@@ -734,10 +734,10 @@ void MCScrollbar::compute_barsize()
 			barsize = rect.height;
 }
 
-MCRectangle MCScrollbar::compute_bar()
+OXTRectangle OXTScrollbar::compute_bar()
 {
-	MCRectangle brect = rect;
-	if (flags & F_SHOW_VALUE && (MCThemeGetLook() == LF_MOTIF
+	OXTRectangle brect = rect;
+	if (flags & F_SHOW_VALUE && (OXTThemeGetLook() == LF_MOTIF
 	                             || getstyleint(flags) == F_VERTICAL))
 	{
 		if (getstyleint(flags) == F_VERTICAL)
@@ -751,39 +751,39 @@ MCRectangle MCScrollbar::compute_bar()
 	return brect;
 }
 
-MCRectangle MCScrollbar::compute_thumb(real8 pos)
+OXTRectangle OXTScrollbar::compute_thumb(real8 pos)
 {
-	MCWidgetInfo winfo;
+	OXTWidgetInfo winfo;
 	winfo.type = (Widget_Type)getwidgetthemetype();
 	getwidgetthemeinfo(winfo);
 
-	MCWidgetScrollBarInfo *t_values;
-	t_values = (MCWidgetScrollBarInfo *)winfo.data;
+	OXTWidgetScrollBarInfo *t_values;
+	t_values = (OXTWidgetScrollBarInfo *)winfo.data;
 	t_values->thumbpos = pos;
 
-	if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(winfo.type))
+	if (OXTThemeGetCurrent() && OXTThemeGetCurrent()->iswidgetsupported(winfo.type))
 	{
-		MCRectangle thumb;
-		thumb = kMCEmptyRectangle;
+		OXTRectangle thumb;
+		thumb = kOXTEmptyRectangle;
 		winfo.part = WTHEME_PART_THUMB;
-		MCThemeGetCurrent()->getwidgetrect(winfo,WTHEME_METRIC_PARTSIZE,rect,thumb);
+		OXTThemeGetCurrent()->getwidgetrect(winfo,WTHEME_METRIC_PARTSIZE,rect,thumb);
 		return thumb;
 	}
 
 	bool t_vertical;
 	t_vertical = getstyleint(flags) == F_VERTICAL;
 
-	MCRectangle trect = compute_bar();
+	OXTRectangle trect = compute_bar();
 	// OXT-Beyond: a vertical scale in the Windows look has no border,
 	//   as a horizontal one has none
-	if (flags & F_SHOW_BORDER && (MCThemeGetLook() == LF_MOTIF || !(flags & F_SCALE)
+	if (flags & F_SHOW_BORDER && (OXTThemeGetLook() == LF_MOTIF || !(flags & F_SCALE)
 	                              || t_vertical)
 	    && !iswinverticalscale())
 	{
 		if (IsMacEmulatedLF())
-			trect = MCU_reduce_rect(trect, 1);
+			trect = OXTU_reduce_rect(trect, 1);
 		else
-			trect = MCU_reduce_rect(trect, borderwidth);
+			trect = OXTU_reduce_rect(trect, borderwidth);
 	}
 
 	uint2 t_thickness;
@@ -793,11 +793,11 @@ MCRectangle MCScrollbar::compute_thumb(real8 pos)
 	{
 		// (A short one has none)
 		if (thumbsize == 0 || (t_vertical ? rect.height <= rect.width * 3 : rect.width <= rect.height * 3))
-			return kMCEmptyRectangle;
-		return MCThemeLookScrollbarGetThumb(trect, t_vertical, *t_values, IsMacEmulatedLF() ? t_thickness : MIN_THUMB_SIZE, MCInterfaceControlSettings() . proportional_thumbs);
+			return kOXTEmptyRectangle;
+		return OXTThemeLookScrollbarGetThumb(trect, t_vertical, *t_values, IsMacEmulatedLF() ? t_thickness : MIN_THUMB_SIZE, OXTInterfaceControlSettings() . proportional_thumbs);
 	}
 
-	if (iswinverticalscale() || (!t_vertical && MCThemeGetLook() == LF_WIN95))
+	if (iswinverticalscale() || (!t_vertical && OXTThemeGetLook() == LF_WIN95))
 	{
 		// Win95's thumb gets shorter with the bar: beside it there is place for the ticks
 		uint2 t_length;
@@ -805,27 +805,27 @@ MCRectangle MCScrollbar::compute_thumb(real8 pos)
 			t_length = t_thickness * WIN_SCALE_THUMB_WIDTH / WIN_SCALE_HEIGHT;
 		else
 			t_length = WIN_SCALE_THUMB_WIDTH;
-		t_thickness = MCU_min(WIN_SCALE_HEIGHT, t_thickness);
+		t_thickness = OXTU_min(WIN_SCALE_HEIGHT, t_thickness);
 		// OXT-Beyond: a bar too narrow for it has a thumb a pixel across, not one
 		//   that wraps round
 		if (t_vertical)
 			t_thickness = t_thickness > 6 ? t_thickness - 6 : 1;
 		else
 			t_thickness -= 6;
-		return MCThemeLookScaleGetThumb(trect, t_vertical, *t_values, t_length, t_thickness);
+		return OXTThemeLookScaleGetThumb(trect, t_vertical, *t_values, t_length, t_thickness);
 	}
 
-	if (!t_vertical && MCThemeGetLook() == LF_MAC)
+	if (!t_vertical && OXTThemeGetLook() == LF_MAC)
 	{
 		trect.x += 7;
 		trect.width -= 11;
-		return MCThemeLookScaleGetThumb(trect, t_vertical, *t_values, MAC_SCALE_THUMB_SIZE, 16);
+		return OXTThemeLookScaleGetThumb(trect, t_vertical, *t_values, MAC_SCALE_THUMB_SIZE, 16);
 	}
 
-	return MCThemeLookScaleGetThumb(trect, t_vertical, *t_values, MOTIF_SCALE_THUMB_SIZE, t_thickness);
+	return OXTThemeLookScaleGetThumb(trect, t_vertical, *t_values, MOTIF_SCALE_THUMB_SIZE, t_thickness);
 }
 
-void MCScrollbar::update(real8 newpos, MCNameRef mess)
+void OXTScrollbar::update(real8 newpos, OXTNameRef mess)
 {
 	real8 oldpos = thumbpos;
 	real8 ts = thumbsize;
@@ -861,14 +861,14 @@ void MCScrollbar::update(real8 newpos, MCNameRef mess)
 			// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 			redrawall();
 		}
-		MCAutoStringRef t_data;
-		MCU_r8tos(thumbpos, nffw, nftrailing, nfforce, &t_data);
+		OXTAutoStringRef t_data;
+		OXTU_r8tos(thumbpos, nffw, nftrailing, nfforce, &t_data);
 		switch (message_with_valueref_args(mess, *t_data))
 		{
 		case ES_NOT_HANDLED:
 		case ES_PASS:
-			if (!MCNameIsEqualToCaseless(mess, MCM_scrollbar_drag))
-				message_with_valueref_args(MCM_scrollbar_drag, *t_data);
+			if (!OXTNameIsEqualToCaseless(mess, OXTM_scrollbar_drag))
+				message_with_valueref_args(OXTM_scrollbar_drag, *t_data);
 		default:
 			break;
 		}
@@ -878,12 +878,12 @@ void MCScrollbar::update(real8 newpos, MCNameRef mess)
 	}
 }
 
-void MCScrollbar::getthumb(real8 &pos)
+void OXTScrollbar::getthumb(real8 &pos)
 {
 	pos = thumbpos;
 }
 
-void MCScrollbar::setthumb(real8 pos, real8 size, real8 linc, real8 ev)
+void OXTScrollbar::setthumb(real8 pos, real8 size, real8 linc, real8 ev)
 {
 	// OXT-Beyond: a thumb that is at another place, or has another size, is drawn
 	//   anew here, as in movethumb. It was left to the control, and a field
@@ -907,7 +907,7 @@ void MCScrollbar::setthumb(real8 pos, real8 size, real8 linc, real8 ev)
 		redrawall();
 }
 
-void MCScrollbar::movethumb(real8 pos)
+void OXTScrollbar::movethumb(real8 pos)
 {
 	if (thumbpos != pos)
 	{
@@ -917,7 +917,7 @@ void MCScrollbar::movethumb(real8 pos)
 	}
 }
 
-void MCScrollbar::setborderwidth(uint1 nw)
+void OXTScrollbar::setborderwidth(uint1 nw)
 {
 	int2 d = nw - borderwidth;
 	if (rect.width <= rect.height)
@@ -933,23 +933,23 @@ void MCScrollbar::setborderwidth(uint1 nw)
 	borderwidth = nw;
 }
 
-void MCScrollbar::reset()
+void OXTScrollbar::reset()
 {
 	flags &= ~F_HAS_VALUES;
 	startvalue = 0.0;
 	endvalue = 65535.0;
 	// MW-2013-08-27: [[ UnicodifyScrollbar ]] Reset the string values to the empty string.
-	MCValueAssign(startstring, kMCEmptyString);
-	MCValueAssign(endstring, kMCEmptyString);
+	OXTValueAssign(startstring, kOXTEmptyString);
+	OXTValueAssign(endstring, kOXTEmptyString);
 }
 
-void MCScrollbar::redrawarrow(uint2 oldmode)
+void OXTScrollbar::redrawarrow(uint2 oldmode)
 {
 	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 	redrawall();
 }
 
-bool MCScrollbar::issbdisabled(void) const
+bool OXTScrollbar::issbdisabled(void) const
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 {
 	// Scrollbar is disabled if:
@@ -972,7 +972,7 @@ bool MCScrollbar::issbdisabled(void) const
 #else /* OXT-TOM: Windows */
 {
 	bool ret; 
-	ret = getflag(F_DISABLED) || (MCThemeGetLook() != LF_MOTIF && !(flags & F_SB_STYLE) && fabs(endvalue - startvalue) == thumbsize);
+	ret = getflag(F_DISABLED) || (OXTThemeGetLook() != LF_MOTIF && !(flags & F_SB_STYLE) && fabs(endvalue - startvalue) == thumbsize);
 	return ret;
 #endif /* OXT-TOM */
 }
@@ -986,10 +986,10 @@ bool MCScrollbar::issbdisabled(void) const
 // side, only in the web engine: on the desktop a theme draws sliders, and
 // a look that the engine draws (the lookAndFeel set to "Windows 95") draws
 // them as before.
-bool MCScrollbar::iswinverticalscale(void) const
+bool OXTScrollbar::iswinverticalscale(void) const
 {
 #if defined(__EMSCRIPTEN__)
-	return MCThemeGetCurrent() == nil && MCThemeGetLook() == LF_WIN95
+	return OXTThemeGetCurrent() == nil && OXTThemeGetLook() == LF_WIN95
 	       && (flags & F_SB_STYLE) == F_SCALE
 	       && getstyleint(flags) == F_VERTICAL;
 #else
@@ -997,14 +997,14 @@ bool MCScrollbar::iswinverticalscale(void) const
 #endif
 }
 
-void MCScrollbar::link(MCControl *p_control)
+void OXTScrollbar::link(OXTControl *p_control)
 {
 	linked_control = p_control;
 }
 
 // MW-2012-09-20: [[ Bug 10395 ]] This method is invoked rather than layer_redrawall()
 //   to ensure that in the embedded case, the parent's layer is updated.
-void MCScrollbar::redrawall(void)
+void OXTScrollbar::redrawall(void)
 {
 	if (!m_embedded)
 	{
@@ -1016,12 +1016,12 @@ void MCScrollbar::redrawall(void)
 	if (isgone())
 		return;
 
-	parent.GetAs<MCControl>()->layer_redrawrect(getrect());
+	parent.GetAs<OXTControl>()->layer_redrawrect(getrect());
 }
 
 // MW-2012-09-20: [[ Bug 10395 ]] This method marks the control as embedded
 //   thus causing it to redraw through its parent.
-void MCScrollbar::setembedded(void)
+void OXTScrollbar::setembedded(void)
 {
 	m_embedded = true;
 }

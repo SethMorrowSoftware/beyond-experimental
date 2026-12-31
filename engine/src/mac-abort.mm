@@ -86,7 +86,7 @@ static unsigned int s_abort_key_disabled = 0;
 
 @end;
 
-@compatibility_alias MCAbortKeyThread com_runrev_livecode_MCAbortKeyThread;
+@compatibility_alias OXTAbortKeyThread com_runrev_livecode_MCAbortKeyThread;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -241,7 +241,7 @@ static void abort_key_timer_callback(CFRunLoopTimerRef p_timer, void *p_info)
 		//
 		s_abort_key_pressed = true;
         
-		MCPlatformBreakWait();
+		OXTPlatformBreakWait();
 	}
 }
 
@@ -312,21 +312,21 @@ static void abort_key_timer_callback(CFRunLoopTimerRef p_timer, void *p_info)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPlatformDisableAbortKey(void)
+void OXTPlatformDisableAbortKey(void)
 {
     s_abort_key_disabled += 1;
 }
 
-void MCPlatformEnableAbortKey(void)
+void OXTPlatformEnableAbortKey(void)
 {
     s_abort_key_disabled -= 1;
 }
 
-bool MCPlatformGetAbortKeyPressed(void)
+bool OXTPlatformGetAbortKeyPressed(void)
 {
     // MW-2014-04-23: [[ Bug 12163 ]] If the abortKey hasn't been checked
     //   recently, then tickle the event queue so that we suppress the SPOD.
-	if (!s_abort_key_checked && MCMacPlatformIsEventCheckingEnabled())
+	if (!s_abort_key_checked && OXTMacPlatformIsEventCheckingEnabled())
 	{
 		NSDisableScreenUpdates();
 		[NSApp nextEventMatchingMask: 0
@@ -347,9 +347,9 @@ bool MCPlatformGetAbortKeyPressed(void)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCAbortKeyThread *s_abort_key_thread = nil;
+static OXTAbortKeyThread *s_abort_key_thread = nil;
 
-bool MCPlatformInitializeAbortKey(void)
+bool OXTPlatformInitializeAbortKey(void)
 {
 #ifdef USE_EVENTTAP
 	if (!AXAPIEnabled())
@@ -365,12 +365,12 @@ bool MCPlatformInitializeAbortKey(void)
                                 nullptr,
                                 CFNotificationSuspensionBehaviorDeliverImmediately);
 	
-	s_abort_key_thread = [[MCAbortKeyThread alloc] init];
+	s_abort_key_thread = [[OXTAbortKeyThread alloc] init];
 	[s_abort_key_thread start];
 	return true;
 }
 
-void MCPlatformFinalizeAbortKey(void)
+void OXTPlatformFinalizeAbortKey(void)
 {
     CFNotificationCenterRemoveObserver(CFNotificationCenterGetDistributedCenter(),
                                   nullptr,

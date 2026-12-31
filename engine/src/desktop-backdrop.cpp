@@ -42,7 +42,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScreenDC::enactraisewindows(void)
+void OXTScreenDC::enactraisewindows(void)
 {
 	// If the backdrop is already enabled, there is nothing to do.
 	if (backdrop_enabled)
@@ -50,22 +50,22 @@ void MCScreenDC::enactraisewindows(void)
 	
 	// If raiseWindows mode is active and there is no backdrop then resize the
 	// backdrop window and set it.
-	if (MCInterfaceWindowSettings() . raise_windows)
+	if (OXTInterfaceWindowSettings() . raise_windows)
 	{
-		MCRectangle t_rect;
-		t_rect = MCRectangleMake(0, 0, 0, 0);
-		MCPlatformSetWindowProperty(backdrop_window, kMCPlatformWindowPropertyFrameRect, kMCPlatformPropertyTypeRectangle, &t_rect);
-        MCPlatformConfigureBackdrop(backdrop_window);
-		MCPlatformShowWindow(backdrop_window);
+		OXTRectangle t_rect;
+		t_rect = OXTRectangleMake(0, 0, 0, 0);
+		OXTPlatformSetWindowProperty(backdrop_window, kOXTPlatformWindowPropertyFrameRect, kOXTPlatformPropertyTypeRectangle, &t_rect);
+        OXTPlatformConfigureBackdrop(backdrop_window);
+		OXTPlatformShowWindow(backdrop_window);
 	}
 	else
 	{
-		MCPlatformHideWindow(backdrop_window);
-        MCPlatformConfigureBackdrop(nil);
+		OXTPlatformHideWindow(backdrop_window);
+        OXTPlatformConfigureBackdrop(nil);
 	}
 }
 
-void MCScreenDC::enablebackdrop(void)
+void OXTScreenDC::enablebackdrop(void)
 {
 	if (backdrop_enabled)
 		return;
@@ -75,45 +75,45 @@ void MCScreenDC::enablebackdrop(void)
 	showbackdrop();
 }
 
-void MCScreenDC::showbackdrop(void)
+void OXTScreenDC::showbackdrop(void)
 {
 	placebackdrop();
-	MCPlatformConfigureBackdrop(backdrop_window);
-	MCPlatformShowWindow(backdrop_window);
+	OXTPlatformConfigureBackdrop(backdrop_window);
+	OXTPlatformShowWindow(backdrop_window);
 }
 
 // It covers the main screen, also when that has another size than before
-void MCScreenDC::placebackdrop(void)
+void OXTScreenDC::placebackdrop(void)
 {
 	if (!backdrop_enabled)
 		return;
 
-	MCRectangle t_rect;
-	MCPlatformGetScreenViewport(0, t_rect);
-	MCPlatformSetWindowProperty(backdrop_window, kMCPlatformWindowPropertyContentRect, kMCPlatformPropertyTypeRectangle, &t_rect);
+	OXTRectangle t_rect;
+	OXTPlatformGetScreenViewport(0, t_rect);
+	OXTPlatformSetWindowProperty(backdrop_window, kOXTPlatformWindowPropertyContentRect, kOXTPlatformPropertyTypeRectangle, &t_rect);
 }
 
 // Another program comes to the front, or this one does again
-void MCScreenDC::hidebackdrop(bool p_hide)
+void OXTScreenDC::hidebackdrop(bool p_hide)
 {
 	if (!backdrop_enabled || p_hide == m_backdrop_away)
 		return;
 
-	if (p_hide && !MCInterfaceWindowSettings() . hide_backdrop)
+	if (p_hide && !OXTInterfaceWindowSettings() . hide_backdrop)
 		return;
 
 	m_backdrop_away = p_hide;
 	if (p_hide)
 	{
-		MCPlatformHideWindow(backdrop_window);
+		OXTPlatformHideWindow(backdrop_window);
 		return;
 	}
 
 	showbackdrop();
-	MCPlatformRaiseWindowsWithBackdrop();
+	OXTPlatformRaiseWindowsWithBackdrop();
 }
 
-void MCScreenDC::disablebackdrop(void)
+void OXTScreenDC::disablebackdrop(void)
 {
 	if (!backdrop_enabled)
 		return;
@@ -123,59 +123,59 @@ void MCScreenDC::disablebackdrop(void)
 	enactraisewindows();
 }
 
-void MCScreenDC::configurebackdrop(const MCColor& p_colour, MCPatternRef p_pattern)
+void OXTScreenDC::configurebackdrop(const OXTColor& p_colour, OXTPatternRef p_pattern)
 {
 	backdrop_pattern = p_pattern;
 	backdrop_colour = p_colour;
 	
-	MCPlatformInvalidateWindow(backdrop_window, nil);
-    MCPlatformUpdateWindow(backdrop_window);
+	OXTPlatformInvalidateWindow(backdrop_window, nil);
+    OXTPlatformUpdateWindow(backdrop_window);
 }
 
-void MCScreenDC::assignbackdrop(Window_mode p_mode, Window p_window)
+void OXTScreenDC::assignbackdrop(Window_mode p_mode, Window p_window)
 {
 }
 
 //////////
 
-bool MCScreenDC::isbackdrop(MCPlatformWindowRef p_window)
+bool OXTScreenDC::isbackdrop(OXTPlatformWindowRef p_window)
 {
 	return backdrop_window == p_window;
 }
 
-void MCScreenDC::redrawbackdrop(MCPlatformSurfaceRef p_surface, MCGRegionRef p_region)
+void OXTScreenDC::redrawbackdrop(OXTPlatformSurfaceRef p_surface, OXTGRegionRef p_region)
 {
     // MM-2014-07-31: [[ ThreadedRendering ]] Updated to use new platform surface API.
-	MCGContextRef t_context;
-    MCGRaster t_raster;
-    MCGIntegerRectangle t_bounds;
-    t_bounds = MCGRegionGetBounds(p_region);
-	if (MCPlatformSurfaceLockGraphics(p_surface, t_bounds, t_context, t_raster))
+	OXTGContextRef t_context;
+    OXTGRaster t_raster;
+    OXTGIntegerRectangle t_bounds;
+    t_bounds = OXTGRegionGetBounds(p_region);
+	if (OXTPlatformSurfaceLockGraphics(p_surface, t_bounds, t_context, t_raster))
 	{
-		MCGraphicsContext *t_gfxcontext;
-		/* UNCHECKED */ t_gfxcontext = new (nothrow) MCGraphicsContext(t_context);
+		OXTGraphicsContext *t_gfxcontext;
+		/* UNCHECKED */ t_gfxcontext = new (nothrow) OXTGraphicsContext(t_context);
 		t_gfxcontext -> setforeground(backdrop_colour);
 		if (backdrop_pattern != NULL)
 			t_gfxcontext -> setfillstyle(FillTiled, backdrop_pattern, 0, 0);
 		else
 			t_gfxcontext -> setfillstyle(FillSolid, NULL, 0, 0);
-		t_gfxcontext -> fillrect(MCRectangleFromMCGIntegerRectangle(MCGRegionGetBounds(p_region)), false);
+		t_gfxcontext -> fillrect(OXTRectangleFromOXTGIntegerRectangle(OXTGRegionGetBounds(p_region)), false);
 		delete t_gfxcontext;
 		
-		MCPlatformSurfaceUnlockGraphics(p_surface, t_bounds, t_context, t_raster);
+		OXTPlatformSurfaceUnlockGraphics(p_surface, t_bounds, t_context, t_raster);
 	}
 }
 
-void MCScreenDC::mousedowninbackdrop(uint32_t p_button, uint32_t p_count)
+void OXTScreenDC::mousedowninbackdrop(uint32_t p_button, uint32_t p_count)
 {
-	MCDefaultStackGet() -> getcard() -> message_with_args(MCM_mouse_down_in_backdrop, p_button + 1);
+	OXTDefaultStackGet() -> getcard() -> message_with_args(OXTM_mouse_down_in_backdrop, p_button + 1);
 }
 
-void MCScreenDC::mouseupinbackdrop(uint32_t p_button, uint32_t p_count)
+void OXTScreenDC::mouseupinbackdrop(uint32_t p_button, uint32_t p_count)
 {
-	MCDefaultStackGet() -> getcard() -> message_with_args(MCM_mouse_up_in_backdrop, p_button + 1);
+	OXTDefaultStackGet() -> getcard() -> message_with_args(OXTM_mouse_up_in_backdrop, p_button + 1);
 }
 
-void MCScreenDC::mousereleaseinbackdrop(uint32_t p_button)
+void OXTScreenDC::mousereleaseinbackdrop(uint32_t p_button)
 {
 }

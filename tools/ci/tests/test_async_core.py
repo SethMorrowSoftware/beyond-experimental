@@ -100,7 +100,7 @@ class TheCore(unittest.TestCase):
         # nothing itself
         for text, own in ((self.source, ['unixthread.h', 'async-core.h']), (self.header, []), (self.thread, [])):
             self.assertEqual(re.findall(r'#\s*include\s+"([^"]+)"', text), own)
-        for name in ('foundation', 'globdefs', 'MCValue', 'MCStringRef', 'MCDataRef', 'MCNameRef'):
+        for name in ('foundation', 'globdefs', 'OXTValue', 'OXTStringRef', 'OXTDataRef', 'OXTNameRef'):
             self.assertNotIn(name, self.source)
             self.assertNotIn(name, self.thread)
 

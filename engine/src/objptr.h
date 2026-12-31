@@ -19,7 +19,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 //
-// MCObject pointer class declarations
+// OXTObject pointer class declarations
 //
 #ifndef	OBJPTR_H
 #define	OBJPTR_H
@@ -29,32 +29,32 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "mccontrol.h"
 #include "group.h"
 
-class MCObjptr : public MCDLlist
+class OXTObjptr : public OXTDLlist
 {
 private:
     
 	uint32_t            m_id;
-	MCObjectHandle      m_objptr;
-	MCObjectHandle      m_parent;
+	OXTObjectHandle      m_objptr;
+	OXTObjectHandle      m_parent;
     
 	// Looks for the control by its id
 	void find();
     
 public:
     
-    MCDLlistAdaptorFunctions(MCObjptr)
+    OXTDLlistAdaptorFunctions(OXTObjptr)
     
-	MCObjptr();
-	~MCObjptr();
+	OXTObjptr();
+	~OXTObjptr();
 
-	bool visit(MCObjectVisitorOptions p_options, uint32_t p_part, MCObjectVisitor* p_visitor);
+	bool visit(OXTObjectVisitorOptions p_options, uint32_t p_part, OXTObjectVisitor* p_visitor);
 
 	IO_stat load(IO_handle stream);
 	IO_stat save(IO_handle stream, uint4 p_part);
-	void setparent(MCObject *newparent);
+	void setparent(OXTObject *newparent);
 
 	// A handle to the control, which is not valid when there is no such control
-	const MCObjectHandle& Get()
+	const OXTObjectHandle& Get()
 	{
 		// If the object pointer hasn't yet been bound, resolve it using the ID
 		if (!m_objptr.IsBound())
@@ -63,27 +63,27 @@ public:
 		return m_objptr;
 	}
 	
-	MCControl *getref()
+	OXTControl *getref()
 	{
 		// A number of callers expect this method to return null when not valid
-		const MCObjectHandle& t_handle = Get();
-		return t_handle.IsValid() ? t_handle.GetAs<MCControl>() : nullptr;
+		const OXTObjectHandle& t_handle = Get();
+		return t_handle.IsValid() ? t_handle.GetAs<OXTControl>() : nullptr;
 	}
 	
-	void setref(MCControl *optr);
+	void setref(OXTControl *optr);
 	void clearref();
 	uint32_t getid();
 	void setid(uint32_t id);
 
-	// MW-2011-08-08: [[ Groups ]] Returns the referenced object as an MCGroup
+	// MW-2011-08-08: [[ Groups ]] Returns the referenced object as an OXTGroup
 	//   or nil, if it isn't a group.
-	MCGroup *getrefasgroup(void)
+	OXTGroup *getrefasgroup(void)
 	{
-		MCControl* t_ref = getref();
+		OXTControl* t_ref = getref();
         if (t_ref == nil || t_ref->gettype() != CT_GROUP)
             return nil;
         
-        return static_cast<MCGroup*>(t_ref);
+        return static_cast<OXTGroup*>(t_ref);
 	}
 };
 #endif

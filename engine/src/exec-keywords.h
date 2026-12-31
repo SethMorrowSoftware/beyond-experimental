@@ -20,38 +20,38 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_KEYWORDS__
-#define __MC_EXEC_KEYWORDS__
+#ifndef __OXT_EXEC_KEYWORDS__
+#define __OXT_EXEC_KEYWORDS__
 
 // if, repeat, switch and try, and how a handler is called.
 
 #include "exec-context.h"
 #include "scriptcalls.h"
 
-struct MCSwitchCase;
+struct OXTSwitchCase;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCKeywordsExecSwitch(MCExecContext& ctxt, MCExpression *condition, const MCSwitchCase *cases, uindex_t case_count, index_t default_case, MCStatement *statements, uint2 line, uint2 pos);
-void MCKeywordsExecIf(MCExecContext& ctxt, MCExpression *condition, MCStatement *thenstatements, MCStatement *elsestatements, uint2 line, uint2 pos);
-void MCKeywordsExecRepeatCount(MCExecContext& ctxt, MCStatement *statements, MCExpression *endcond, uint2 line, uint2 pos);
-void MCKeywordsExecRepeatFor(MCExecContext& ctxt, MCStatement *statements, MCExpression *endcond, MCVarref *loopvar, File_unit each, uint2 line, uint2 pos);
-// OXT-Beyond: p_fast_counter, the compile step's choice (MCRepeat::parse;
-// variable.h, MCfastpaths): loopvar is a whole local of the handler.
-void MCKeywordsExecRepeatWith(MCExecContext& ctxt, MCStatement *statements, MCExpression *step, MCExpression *startcond, MCExpression *endcond, MCVarref *loopvar, real8 stepval, uint2 line, uint2 pos, bool p_fast_counter);
-void MCKeywordsExecRepeatForever(MCExecContext& ctxt, MCStatement *statements, uint2 line, uint2 pos);
-void MCKeywordsExecRepeatUntil(MCExecContext& ctxt, MCStatement *statements, MCExpression *endcond, uint2 line, uint2 pos);
-void MCKeywordsExecRepeatWhile(MCExecContext& ctxt, MCStatement *statements, MCExpression *endcond, uint2 line, uint2 pos);
-void MCKeywordsExecTry(MCExecContext& ctxt, MCStatement *trystatements, MCStatement *catchstatements, MCStatement *finallystatements, MCVarref *errorvar, uint2 line, uint2 pos);
-void MCKeywordsExecExit(MCExecContext& ctxt, Exec_stat stat);
-void MCKeywordsExecBreak(MCExecContext& ctxt);
-void MCKeywordsExecNext(MCExecContext& ctxt);
-void MCKeywordsExecPass(MCExecContext& ctxt);
-void MCKeywordsExecPassAll(MCExecContext& ctxt);
-void MCKeywordsExecThrow(MCExecContext& ctxt, MCStringRef string);
-bool MCKeywordsExecSetupCommandOrFunction(MCExecContext& ctxt, MCParameter *params, MCContainer *containers, uint2 line, uint2 pos, bool is_function);
-void MCKeywordsExecTeardownCommandOrFunction(MCParameter *params);
+void OXTKeywordsExecSwitch(OXTExecContext& ctxt, OXTExpression *condition, const OXTSwitchCase *cases, uindex_t case_count, index_t default_case, OXTStatement *statements, uint2 line, uint2 pos);
+void OXTKeywordsExecIf(OXTExecContext& ctxt, OXTExpression *condition, OXTStatement *thenstatements, OXTStatement *elsestatements, uint2 line, uint2 pos);
+void OXTKeywordsExecRepeatCount(OXTExecContext& ctxt, OXTStatement *statements, OXTExpression *endcond, uint2 line, uint2 pos);
+void OXTKeywordsExecRepeatFor(OXTExecContext& ctxt, OXTStatement *statements, OXTExpression *endcond, OXTVarref *loopvar, File_unit each, uint2 line, uint2 pos);
+// OXT-Beyond: p_fast_counter, the compile step's choice (OXTRepeat::parse;
+// variable.h, OXTfastpaths): loopvar is a whole local of the handler.
+void OXTKeywordsExecRepeatWith(OXTExecContext& ctxt, OXTStatement *statements, OXTExpression *step, OXTExpression *startcond, OXTExpression *endcond, OXTVarref *loopvar, real8 stepval, uint2 line, uint2 pos, bool p_fast_counter);
+void OXTKeywordsExecRepeatForever(OXTExecContext& ctxt, OXTStatement *statements, uint2 line, uint2 pos);
+void OXTKeywordsExecRepeatUntil(OXTExecContext& ctxt, OXTStatement *statements, OXTExpression *endcond, uint2 line, uint2 pos);
+void OXTKeywordsExecRepeatWhile(OXTExecContext& ctxt, OXTStatement *statements, OXTExpression *endcond, uint2 line, uint2 pos);
+void OXTKeywordsExecTry(OXTExecContext& ctxt, OXTStatement *trystatements, OXTStatement *catchstatements, OXTStatement *finallystatements, OXTVarref *errorvar, uint2 line, uint2 pos);
+void OXTKeywordsExecExit(OXTExecContext& ctxt, Exec_stat stat);
+void OXTKeywordsExecBreak(OXTExecContext& ctxt);
+void OXTKeywordsExecNext(OXTExecContext& ctxt);
+void OXTKeywordsExecPass(OXTExecContext& ctxt);
+void OXTKeywordsExecPassAll(OXTExecContext& ctxt);
+void OXTKeywordsExecThrow(OXTExecContext& ctxt, OXTStringRef string);
+bool OXTKeywordsExecSetupCommandOrFunction(OXTExecContext& ctxt, OXTParameter *params, OXTContainer *containers, uint2 line, uint2 pos, bool is_function);
+void OXTKeywordsExecTeardownCommandOrFunction(OXTParameter *params);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_KEYWORDS__
+#endif // __OXT_EXEC_KEYWORDS__

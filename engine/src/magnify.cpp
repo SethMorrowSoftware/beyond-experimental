@@ -34,66 +34,66 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "image-host.h"
 #include "magnify.h"
 
-MCMagnify::MCMagnify()
+OXTMagnify::OXTMagnify()
 {}
 
-MCMagnify::MCMagnify(const MCMagnify &mref) : MCControl(mref)
+OXTMagnify::OXTMagnify(const OXTMagnify &mref) : OXTControl(mref)
 {}
 
-MCMagnify::~MCMagnify()
+OXTMagnify::~OXTMagnify()
 {}
 
-static MCMagnifyHandle s_open_magnifier;
+static OXTMagnifyHandle s_open_magnifier;
 
-MCMagnify *MCMagnify::getopen(void)
+OXTMagnify *OXTMagnify::getopen(void)
 {
 	return s_open_magnifier;
 }
 
-Chunk_term MCMagnify::gettype() const
+Chunk_term OXTMagnify::gettype() const
 {
 	return CT_MAGNIFY;
 }
 
-bool MCMagnify::visit_self(MCObjectVisitor* p_visitor)
+bool OXTMagnify::visit_self(OXTObjectVisitor* p_visitor)
 {
     return p_visitor -> OnControl(this);
 }
 
-void MCMagnify::open()
+void OXTMagnify::open()
 {
-	MCObject::open();
+	OXTObject::open();
 	s_open_magnifier = this;
 	inside = False;
 }
 
-void MCMagnify::close()
+void OXTMagnify::close()
 {
-	MCObject::close();
-	MCImage *t_image = MCImage::getmagnified();
+	OXTObject::close();
+	OXTImage *t_image = OXTImage::getmagnified();
 	if (t_image != nil)
 		t_image->endmag(False);
 	s_open_magnifier = nil;
 }
 
-Boolean MCMagnify::kfocusnext(Boolean top)
+Boolean OXTMagnify::kfocusnext(Boolean top)
 {
 	return False;
 }
 
-Boolean MCMagnify::kfocusprev(Boolean bottom)
+Boolean OXTMagnify::kfocusprev(Boolean bottom)
 {
 	return False;
 }
 
-Boolean MCMagnify::mfocus(int2 x, int2 y)
+Boolean OXTMagnify::mfocus(int2 x, int2 y)
 {
-	MCImage *t_image = MCImage::getmagnified();
+	OXTImage *t_image = OXTImage::getmagnified();
 	if (t_image != nil)
 	{
 		if (!inside)
 		{
-			MCImageGetHost()->ShareCursor(getstack(), t_image->getstack());
+			OXTImageGetHost()->ShareCursor(getstack(), t_image->getstack());
 			inside = True;
 		}
 		return t_image->magmfocus(x, y);
@@ -101,55 +101,55 @@ Boolean MCMagnify::mfocus(int2 x, int2 y)
 	return False;
 }
 
-void MCMagnify::munfocus()
+void OXTMagnify::munfocus()
 {
 	inside = False;
 }
 
-Boolean MCMagnify::mdown(uint2 which)
+Boolean OXTMagnify::mdown(uint2 which)
 {
-	MCImage *t_image = MCImage::getmagnified();
+	OXTImage *t_image = OXTImage::getmagnified();
 	if (t_image != nil)
 		return t_image->magmdown(which);
 	return False;
 }
 
-Boolean MCMagnify::mup(uint2 which, bool p_release)
+Boolean OXTMagnify::mup(uint2 which, bool p_release)
 {
-	MCImage *t_image = MCImage::getmagnified();
+	OXTImage *t_image = OXTImage::getmagnified();
 	if (t_image != nil)
 		return t_image->magmup(which);
 	return False;
 }
 
-Boolean MCMagnify::doubledown(uint2 which)
+Boolean OXTMagnify::doubledown(uint2 which)
 {
-	MCImage *t_image = MCImage::getmagnified();
+	OXTImage *t_image = OXTImage::getmagnified();
 	if (t_image != nil)
 		return t_image->magdoubledown(which);
 	return False;
 }
 
-Boolean MCMagnify::doubleup(uint2 which)
+Boolean OXTMagnify::doubleup(uint2 which)
 {
-	MCImage *t_image = MCImage::getmagnified();
+	OXTImage *t_image = OXTImage::getmagnified();
 	if (t_image != nil)
 		return t_image->magdoubleup(which);
 	return False;
 }
 
-MCControl *MCMagnify::clone(Boolean attach, Object_pos p, bool invisible)
+OXTControl *OXTMagnify::clone(Boolean attach, Object_pos p, bool invisible)
 {
-	MCMagnify *newmagnify = new (nothrow) MCMagnify(*this);
+	OXTMagnify *newmagnify = new (nothrow) OXTMagnify(*this);
 	if (attach)
 		newmagnify->attach(p, invisible);
 	return newmagnify;
 }
 
 // MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-void MCMagnify::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite)
+void OXTMagnify::draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated, bool p_sprite)
 {
-	MCImage *t_image = MCImage::getmagnified();
+	OXTImage *t_image = OXTImage::getmagnified();
 	if (t_image != nil)
 		t_image->magredrawrect(dc, dirty);
 }

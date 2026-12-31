@@ -41,10 +41,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ///////////////////////////////////////////////////////////////////////////////
 //
-//  The MCPickleContext structure is an opaque type used by the state-based
+//  The OXTPickleContext structure is an opaque type used by the state-based
 //  pickling operations. It records the current output stream and error state.
 //
-struct MCPickleContext
+struct OXTPickleContext
 {
 	IO_handle stream;
 	bool error;
@@ -65,16 +65,16 @@ struct MCPickleContext
 //  versions of the engine which will only read as far as the correct version.
 //
 
-MCPickleContext *MCObject::startpickling(bool p_include_legacy)
+OXTPickleContext *OXTObject::startpickling(bool p_include_legacy)
 {
 	bool t_success;
 	t_success = true;
 
-	MCPickleContext *t_context;
+	OXTPickleContext *t_context;
 	t_context = NULL;
 	if (t_success)
 	{
-		t_context = new (nothrow) MCPickleContext;
+		t_context = new (nothrow) OXTPickleContext;
 		if (t_context == NULL)
 			t_success = false;
 	}
@@ -83,7 +83,7 @@ MCPickleContext *MCObject::startpickling(bool p_include_legacy)
 	t_stream = NULL;
 	if (t_success)
 	{
-		t_stream = MCS_fakeopenwrite();
+		t_stream = OXTS_fakeopenwrite();
 		if (t_stream == NULL)
 			t_success = false;
 	}
@@ -109,9 +109,9 @@ MCPickleContext *MCObject::startpickling(bool p_include_legacy)
 ///////////////////////////////////////////////////////////////////////////////
 //
 //  stoppickling is used to end a sequence of pickling operations. It returns
-//  an MCSharedString containing the serialized object data.
+//  an OXTSharedString containing the serialized object data.
 //
-void MCObject::stoppickling(MCPickleContext *p_context, MCDataRef& r_string)
+void OXTObject::stoppickling(OXTPickleContext *p_context, OXTDataRef& r_string)
 {
 	// Since we can use the start, continue and stop pickling methods without
 	// checking for errors, exit if the context is NULL.
@@ -129,12 +129,12 @@ void MCObject::stoppickling(MCPickleContext *p_context, MCDataRef& r_string)
 	t_size = 0;
 	if (t_success)
 	{
-		if (MCS_closetakingbuffer(p_context -> stream, t_buffer, t_size) != IO_NORMAL)
+		if (OXTS_closetakingbuffer(p_context -> stream, t_buffer, t_size) != IO_NORMAL)
 			t_success = false;
 	}
 
 	if (t_success)
-		t_success = MCDataCreateWithBytesAndRelease((char_t *)t_buffer, t_size, r_string);
+		t_success = OXTDataCreateWithBytesAndRelease((char_t *)t_buffer, t_size, r_string);
 
 	if (!t_success)
 	{
@@ -146,7 +146,7 @@ void MCObject::stoppickling(MCPickleContext *p_context, MCDataRef& r_string)
 }
 
 // AL-2014-02-14: [[ UnicodeFileFormat ]] Write an object to the given stream
-static IO_stat pickle_object_to_stream(IO_handle p_stream, uint32_t p_version, MCObject* p_object, uint4 p_part)
+static IO_stat pickle_object_to_stream(IO_handle p_stream, uint32_t p_version, OXTObject* p_object, uint4 p_part)
 {
     IO_stat t_stat;
     t_stat = IO_NORMAL;
@@ -160,10 +160,10 @@ static IO_stat pickle_object_to_stream(IO_handle p_stream, uint32_t p_version, M
 	if (t_stat == IO_NORMAL)
 	{
 		// Build the logical font table for the object.
-		MCLogicalFontTableBuild(p_object, p_part, p_version);
+		OXTLogicalFontTableBuild(p_object, p_part, p_version);
         
 		// Write out the font table to the stream.
-		MCLogicalFontTableSave(p_stream, p_version);
+		OXTLogicalFontTableSave(p_stream, p_version);
 	}
     
 	// Write the object
@@ -204,7 +204,7 @@ static IO_stat pickle_object_to_stream(IO_handle p_stream, uint32_t p_version, M
 //     Bytes: 'Length' bytes the last is '\0' if the string
 //       was not truncated.
 //
-void MCObject::continuepickling(MCPickleContext *p_context, MCObject *p_object, uint4 p_part)
+void OXTObject::continuepickling(OXTPickleContext *p_context, OXTObject *p_object, uint4 p_part)
 {
 	if (p_context == NULL)
 		return;
@@ -217,7 +217,7 @@ void MCObject::continuepickling(MCPickleContext *p_context, MCObject *p_object, 
 	
 	// MW-2012-02-22; [[ NoScrollSave ]] Initialize the grouped object offset
 	//   to zero.
-	MCGroupSaveOffset t_offset;
+	OXTGroupSaveOffset t_offset;
 	
     // MW-2014-12-17: [[ Widgets ]] If the object is or contains widgets, we can
     //   only produce 8.0 version data.
@@ -230,7 +230,7 @@ void MCObject::continuepickling(MCPickleContext *p_context, MCObject *p_object, 
 	t_min_version = p_object->geteffectiveminimumstackfileversion();
 	
 	// Cut off point for legacy versions
-	if (t_min_version > kMCStackFileFormatVersion_7_0)
+	if (t_min_version > kOXTStackFileFormatVersion_7_0)
 		t_include_legacy = false;
 	
     if (!t_include_legacy)
@@ -238,7 +238,7 @@ void MCObject::continuepickling(MCPickleContext *p_context, MCObject *p_object, 
 		const char *t_header;
 		uint32_t t_header_size;
 		
-		MCStackFileGetHeaderForVersion(kMCStackFileFormatCurrentVersion, t_header, t_header_size);
+		OXTStackFileGetHeaderForVersion(kOXTStackFileFormatCurrentVersion, t_header, t_header_size);
 		
         if (t_stat == IO_NORMAL)
             t_stat = IO_write(t_header, t_header_size, 1, t_stream);
@@ -249,16 +249,16 @@ void MCObject::continuepickling(MCPickleContext *p_context, MCObject *p_object, 
         
         // Record where we are now in the stream
         if (t_stat == IO_NORMAL)
-            t_chunk_start = MCS_tell(t_stream);
+            t_chunk_start = OXTS_tell(t_stream);
         
         if (t_stat == IO_NORMAL)
-            t_stat = pickle_object_to_stream(t_stream, kMCStackFileFormatCurrentVersion, p_object, p_part);
+            t_stat = pickle_object_to_stream(t_stream, kOXTStackFileFormatCurrentVersion, p_object, p_part);
     }
     else
     {
 		// Legacy - write version header for 2.7
         if (t_stat == IO_NORMAL)
-            t_stat = IO_write(kMCStackFileVersionString_2_7, kMCStackFileVersionStringLength, 1, t_stream);
+            t_stat = IO_write(kOXTStackFileVersionString_2_7, kOXTStackFileVersionStringLength, 1, t_stream);
 
         // Write the space for the chunk size field
         if (t_stat == IO_NORMAL)
@@ -266,19 +266,19 @@ void MCObject::continuepickling(MCPickleContext *p_context, MCObject *p_object, 
 
         // Record where we are now in the stream
         if (t_stat == IO_NORMAL)
-            t_chunk_start = MCS_tell(t_stream);
+            t_chunk_start = OXTS_tell(t_stream);
 
         if (t_stat == IO_NORMAL)
-            t_stat = pickle_object_to_stream(t_stream, kMCStackFileFormatVersion_2_7, p_object, p_part);
+            t_stat = pickle_object_to_stream(t_stream, kOXTStackFileFormatVersion_2_7, p_object, p_part);
 
         // MW-2012-03-04: [[ UnicodeFileFormat ]] If we are including 2.7, 5.5 and 7.0, now write
         //   out the 5.5 and 7.0 versions.
         if (t_stat == IO_NORMAL)
         {
-            t_stat = pickle_object_to_stream(t_stream, kMCStackFileFormatVersion_5_5, p_object, p_part);
+            t_stat = pickle_object_to_stream(t_stream, kOXTStackFileFormatVersion_5_5, p_object, p_part);
             
             if (t_stat == IO_NORMAL)
-                pickle_object_to_stream(t_stream, kMCStackFileFormatVersion_7_0, p_object, p_part);
+                pickle_object_to_stream(t_stream, kOXTStackFileFormatVersion_7_0, p_object, p_part);
         }
     }
     
@@ -286,22 +286,22 @@ void MCObject::continuepickling(MCPickleContext *p_context, MCObject *p_object, 
 	if (t_stat == IO_NORMAL)
 	{
 		uint4 t_chunk_size;
-		t_chunk_size = MCS_tell(t_stream) - t_chunk_start;
+		t_chunk_size = OXTS_tell(t_stream) - t_chunk_start;
 		swap_uint4(&t_chunk_size);
-		t_stat = MCS_writeat(&t_chunk_size, 4, t_chunk_start - 4, t_stream);
+		t_stat = OXTS_writeat(&t_chunk_size, 4, t_chunk_start - 4, t_stream);
 	}
 
 	if (t_stat != IO_NORMAL)
 		p_context -> error = true;
 
 	// MW-2012-02-17: [[ LogFonts ]] Clean up the font table.
-	MCLogicalFontTableFinish();
+	OXTLogicalFontTableFinish();
 }
 
 // Do a start/continue/stop pickling call all in one.
-void MCObject::pickle(MCObject *p_object, uint4 p_part, MCDataRef& r_data)
+void OXTObject::pickle(OXTObject *p_object, uint4 p_part, OXTDataRef& r_data)
 {
-	MCPickleContext *t_context;
+	OXTPickleContext *t_context;
 	// AL-2014-02-14: [[ UnicodeFileFormat ]] The pickle method is only used for
 	//   internal purposes, and we don't want to include 2.7 or 5.5 versions in this
 	//   case - so pass 'false' for include_legacy.
@@ -313,7 +313,7 @@ void MCObject::pickle(MCObject *p_object, uint4 p_part, MCDataRef& r_data)
 // This visitor iterates over all objects and does the follows:
 //   - ensures that non-shared data has the right id
 //
-struct UnpickleVisitor: public MCObjectVisitor
+struct UnpickleVisitor: public OXTObjectVisitor
 {
 	unsigned int card;
 
@@ -322,11 +322,11 @@ struct UnpickleVisitor: public MCObjectVisitor
 	{
 	}
 
-	bool OnField(MCField *p_field)
+	bool OnField(OXTField *p_field)
 	{
 		if (!p_field -> getflag(F_SHARED_TEXT))
 		{
-			MCCdata *t_data;
+			OXTCdata *t_data;
 			t_data = p_field -> getcarddata(0);
 			if (t_data != NULL)
 				t_data -> setid(card);
@@ -335,11 +335,11 @@ struct UnpickleVisitor: public MCObjectVisitor
 		return true;
 	}
 
-	bool OnButton(MCButton *p_button)
+	bool OnButton(OXTButton *p_button)
 	{
 		if (!p_button -> getflag(F_SHARED_HILITE))
 		{
-			MCCdata *t_data;
+			OXTCdata *t_data;
 			t_data = p_button -> getdata(0, False);
 			if (t_data != NULL)
 				t_data -> setid(card);
@@ -351,7 +351,7 @@ struct UnpickleVisitor: public MCObjectVisitor
 
 // MW-2012-03-04: [[ StackFile5500 ]] Read in an object from the given stream - it
 //   will be prepared to be attached to the given stack.
-static bool unpickle_object_from_stream(IO_handle p_stream, uint32_t p_version, MCStack *p_stack, MCObject*& r_object)
+static bool unpickle_object_from_stream(IO_handle p_stream, uint32_t p_version, OXTStack *p_stack, OXTObject*& r_object)
 {
 	bool t_success;
 	t_success = true;
@@ -369,7 +369,7 @@ static bool unpickle_object_from_stream(IO_handle p_stream, uint32_t p_version, 
 	// MW-2012-02-17: [[ LogFonts ]] Load the font table for the object.
 	if (t_success)
 	{
-		if (MCLogicalFontTableLoad(p_stream, p_version) != IO_NORMAL)
+		if (OXTLogicalFontTableLoad(p_stream, p_version) != IO_NORMAL)
 			t_success = false;
 	}
 
@@ -380,11 +380,11 @@ static bool unpickle_object_from_stream(IO_handle p_stream, uint32_t p_version, 
 			t_success = false;
 	}
 
-	MCObject *t_object;
+	OXTObject *t_object;
 	t_object = NULL;
 	if (t_success)
 	{
-		t_object = MCObjectGetHost() -> CreateObject(t_object_type);
+		t_object = OXTObjectGetHost() -> CreateObject(t_object_type);
 		t_success = t_object != NULL;
 	}
 
@@ -393,7 +393,7 @@ static bool unpickle_object_from_stream(IO_handle p_stream, uint32_t p_version, 
 		// MW-2007-12-11: [[ Bug 5671 ]] Make sure stack objects are unpickled correctly
 		if (t_object -> gettype() == CT_STACK)
 		{
-			if (static_cast<MCStack *>(t_object) -> load(p_stream, p_version, t_object_type) != IO_NORMAL)
+			if (static_cast<OXTStack *>(t_object) -> load(p_stream, p_version, t_object_type) != IO_NORMAL)
 				t_success = false;
 		}
 		else if (t_object -> load(p_stream, p_version) != IO_NORMAL)
@@ -439,17 +439,17 @@ static bool unpickle_object_from_stream(IO_handle p_stream, uint32_t p_version, 
 
 // Unpickle a byte-stream into a linked-list of objects.
 //
-MCObject *MCObject::unpickle(MCDataRef p_data, MCStack *p_stack)
+OXTObject *OXTObject::unpickle(OXTDataRef p_data, OXTStack *p_stack)
 {
 	bool t_success;
 	t_success = true;
 
 	const char *t_buffer;
 	uint4 t_length;
-	t_buffer = (const char *)MCDataGetBytePtr(p_data);
-	t_length = MCDataGetLength(p_data);
+	t_buffer = (const char *)OXTDataGetBytePtr(p_data);
+	t_length = OXTDataGetLength(p_data);
 
-	MCObject *t_result;
+	OXTObject *t_result;
 	t_result = NULL;
 
 	while(t_length > 0 && t_success)
@@ -460,15 +460,15 @@ MCObject *MCObject::unpickle(MCDataRef p_data, MCStack *p_stack)
 		uint32_t t_version;
 		t_version = 0;
 		if (t_success)
-			t_success = MCStackFileParseVersionNumber(t_buffer, t_version);
+			t_success = OXTStackFileParseVersionNumber(t_buffer, t_version);
 		
 		// version should be 2.7 or greater
 		if (t_success)
 		{
-			t_success = t_version >= kMCStackFileFormatVersion_2_7 && t_version <= kMCStackFileFormatCurrentVersion;
+			t_success = t_version >= kOXTStackFileFormatVersion_2_7 && t_version <= kOXTStackFileFormatCurrentVersion;
 			
-			t_buffer += kMCStackFileVersionStringLength;
-			t_length -= kMCStackFileVersionStringLength;
+			t_buffer += kOXTStackFileVersionStringLength;
+			t_length -= kOXTStackFileVersionStringLength;
 		}
 		
 		uint4 t_chunk_length;
@@ -488,7 +488,7 @@ MCObject *MCObject::unpickle(MCDataRef p_data, MCStack *p_stack)
         
 		if (t_success)
 		{
-            t_stream = MCS_fakeopen((const char *)t_buffer, t_chunk_length);
+            t_stream = OXTS_fakeopen((const char *)t_buffer, t_chunk_length);
 			if (t_stream == NULL)
 				t_success = false;
 		}
@@ -496,7 +496,7 @@ MCObject *MCObject::unpickle(MCDataRef p_data, MCStack *p_stack)
         // AL-2014-02-14: [[ UnicodeFileFormat ]] Unpickle the first version in the chunk.
 		//   If there is no 2.7, then there will be a single version; otherwise it is the
 		//   2.7 version preceeding the 5.5 and 7.0 ones.
-		MCObject *t_object;
+		OXTObject *t_object;
 		t_object = nil;
 		if (t_success)
 			t_success = unpickle_object_from_stream(t_stream, t_version, p_stack, t_object);
@@ -504,16 +504,16 @@ MCObject *MCObject::unpickle(MCDataRef p_data, MCStack *p_stack)
         // AL-2014-02-14: [[ UnicodeFileFormat ]] If the header was 2.7, then there could
 		//   be 5.5 and 7.0 versions following it. So attempt to unpickle second and third
 		//   versions, and use them if present.
-		if (t_success && t_version == kMCStackFileFormatVersion_2_7)
+		if (t_success && t_version == kOXTStackFileFormatVersion_2_7)
 		{
-			MCObject *t_5500_object;
-			if (unpickle_object_from_stream(t_stream, kMCStackFileFormatVersion_5_5, p_stack, t_5500_object))
+			OXTObject *t_5500_object;
+			if (unpickle_object_from_stream(t_stream, kOXTStackFileFormatVersion_5_5, p_stack, t_5500_object))
 			{
 				delete t_object;
 				t_object = t_5500_object;
 			}
-            MCObject *t_7000_object;
-			if (unpickle_object_from_stream(t_stream, kMCStackFileFormatVersion_7_0, p_stack, t_7000_object))
+            OXTObject *t_7000_object;
+			if (unpickle_object_from_stream(t_stream, kOXTStackFileFormatVersion_7_0, p_stack, t_7000_object))
 			{
 				delete t_object;
 				t_object = t_7000_object;
@@ -529,17 +529,17 @@ MCObject *MCObject::unpickle(MCDataRef p_data, MCStack *p_stack)
 		}
 
 		// MW-2012-02-17: [[ LogFonts ]] Cleanup the font table.
-		MCLogicalFontTableFinish();
+		OXTLogicalFontTableFinish();
 
 		if (t_stream != NULL)
-			MCS_close(t_stream);
+			OXTS_close(t_stream);
 	}
 
 	if (!t_success)
 	{
 		while(t_result != NULL)
 		{
-			MCObject *t_object;
+			OXTObject *t_object;
 			t_object = t_result -> remove(t_result);
 			delete t_object;
 		}

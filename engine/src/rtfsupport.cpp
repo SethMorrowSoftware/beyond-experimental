@@ -82,26 +82,26 @@ RTFStatus RTFState::Save(void)
 			t_new_entry -> paragraph_background_color = m_entries -> paragraph_background_color;
 			t_new_entry -> border_color = m_entries -> border_color;
 
-            /* UNCHECKED */ MCStringCopy(m_entries -> metadata, t_new_entry -> metadata);
-            /* UNCHECKED */ MCStringCopy(m_entries -> paragraph_metadata, t_new_entry -> paragraph_metadata);
-            t_new_entry->hyperlink = MCValueRetain(m_entries -> hyperlink);
+            /* UNCHECKED */ OXTStringCopy(m_entries -> metadata, t_new_entry -> metadata);
+            /* UNCHECKED */ OXTStringCopy(m_entries -> paragraph_metadata, t_new_entry -> paragraph_metadata);
+            t_new_entry->hyperlink = OXTValueRetain(m_entries -> hyperlink);
 		}
 		else
 		{
 			t_new_entry -> destination = kRTFDestinationNormal;
-			t_new_entry -> text_encoding = kMCTextEncodingUndefined;
+			t_new_entry -> text_encoding = kOXTTextEncodingUndefined;
 			t_new_entry -> font_name = NULL;
 			t_new_entry -> font_style = 0;
 			t_new_entry -> font_size = 0;
 			t_new_entry -> foreground_color = 0xffffffff;
 			t_new_entry -> background_color = 0xffffffff;
 			t_new_entry -> unicode_skip = 1;
-			t_new_entry -> list_style = kMCTextListStyleNone;
+			t_new_entry -> list_style = kOXTTextListStyleNone;
 			t_new_entry -> list_level = 0;
 			t_new_entry -> list_index = 0;
 
 			// MW-2012-03-14: [[ RtfParaStyles ]] Set all the paragraph styling to defaults.
-			t_new_entry -> text_align = kMCTextTextAlignLeft;
+			t_new_entry -> text_align = kOXTTextTextAlignLeft;
 			t_new_entry -> border_width = 0;
 			t_new_entry -> padding = 0;
 			t_new_entry -> first_indent = 0;
@@ -112,9 +112,9 @@ RTFStatus RTFState::Save(void)
 			t_new_entry -> paragraph_background_color = 0xffffffff;
 			t_new_entry -> border_color = 0xffffffff;
 
-            t_new_entry -> metadata = MCValueRetain(kMCEmptyString);
-            t_new_entry -> paragraph_metadata = MCValueRetain(kMCEmptyString);
-            t_new_entry -> hyperlink = MCValueRetain(kMCEmptyName);
+            t_new_entry -> metadata = OXTValueRetain(kOXTEmptyString);
+            t_new_entry -> paragraph_metadata = OXTValueRetain(kOXTEmptyString);
+            t_new_entry -> hyperlink = OXTValueRetain(kOXTEmptyName);
 		}
 		
 		m_entries = t_new_entry;
@@ -140,9 +140,9 @@ RTFStatus RTFState::Restore(void)
 		t_entry = m_entries;
 		m_entries = t_entry -> previous;
 		
-        MCValueRelease(t_entry -> metadata);
-        MCValueRelease(t_entry -> paragraph_metadata);
-		MCValueRelease(t_entry -> hyperlink);
+        OXTValueRelease(t_entry -> metadata);
+        OXTValueRelease(t_entry -> paragraph_metadata);
+		OXTValueRelease(t_entry -> hyperlink);
 
 		delete t_entry;
 	}
@@ -160,13 +160,13 @@ bool RTFState::HasParagraphChanged(void) const
 	
 	if (m_entries -> previous == nil)
 		return
-			m_entries -> list_style != kMCTextListStyleNone || m_entries -> list_level != 0 || m_entries -> list_index != 0 ||
-			m_entries -> text_align != kMCTextTextAlignLeft || m_entries -> border_width != 0 || m_entries -> padding != 0 ||
+			m_entries -> list_style != kOXTTextListStyleNone || m_entries -> list_level != 0 || m_entries -> list_index != 0 ||
+			m_entries -> text_align != kOXTTextTextAlignLeft || m_entries -> border_width != 0 || m_entries -> padding != 0 ||
 			m_entries -> first_indent != 0 || m_entries -> left_indent != 0 || m_entries -> right_indent != 0 ||
 			m_entries -> space_above != 0 || m_entries -> space_below != 0 ||
 			m_entries -> paragraph_background_color != 0xffffffff ||
 			m_entries -> border_color !=0xffffffff ||
-			m_entries -> paragraph_metadata != kMCEmptyString;
+			m_entries -> paragraph_metadata != kOXTEmptyString;
 	
 	return m_entries -> list_style != m_entries -> previous -> list_style ||
 			m_entries -> list_level != m_entries -> previous -> list_level ||
@@ -266,7 +266,7 @@ RTFStatus RTFListTable::Define(void)
 		
 	m_lists[m_list_count] . list_id = -1;
 	for(uint32_t i = 0; i < 10; i++)
-		m_lists[m_list_count] . list_styles[i]= kMCTextListStyleNone;
+		m_lists[m_list_count] . list_styles[i]= kOXTTextListStyleNone;
 	m_list_count += 1;
 	
 	return kRTFStatusSuccess;
@@ -280,20 +280,20 @@ void RTFListTable::SetId(int4 p_id)
 	m_lists[m_list_count - 1] . list_id = p_id;
 }
 
-void RTFListTable::SetStyle(uint32_t p_level, MCTextListStyle p_style)
+void RTFListTable::SetStyle(uint32_t p_level, OXTTextListStyle p_style)
 {
 	if (m_list_count == 0)
 		return;
 	
-	p_level = MCU_min(MCU_max(p_level, 1U), 9U);
+	p_level = OXTU_min(OXTU_max(p_level, 1U), 9U);
 
-	if (m_lists[m_list_count - 1] . list_styles[p_level - 1] == kMCTextListStyleNone)
+	if (m_lists[m_list_count - 1] . list_styles[p_level - 1] == kOXTTextListStyleNone)
 		m_lists[m_list_count - 1] . list_styles[p_level - 1] = p_style;
 }
 
-bool RTFListTable::Get(int4 p_id, uint32_t p_level, MCTextListStyle& r_style)
+bool RTFListTable::Get(int4 p_id, uint32_t p_level, OXTTextListStyle& r_style)
 {
-	p_level = MCU_min(MCU_max(p_level, 1U), 9U);
+	p_level = OXTU_min(OXTU_max(p_level, 1U), 9U);
 
 	for(uint32_t i = 0; i < m_list_count; i++)
 		if (m_lists[i] . list_id == p_id)
@@ -427,7 +427,7 @@ bool RTFText::Flush(void)
 	m_output . Borrow(t_output, t_output_limit);
 
 	uint4 t_used;
-	if (!MCTextEncodeToUnicode(m_input_encoding, m_input . GetBase(), m_input . GetLength(), t_output, t_output_limit, t_used))
+	if (!OXTTextEncodeToUnicode(m_input_encoding, m_input . GetBase(), m_input . GetLength(), t_output, t_output_limit, t_used))
 	{
 		if (!m_output . Ensure(t_used))
 			return false;
@@ -436,7 +436,7 @@ bool RTFText::Flush(void)
 		
 		// OXT-Beyond: with room enough, what fails is the text, and t_used is
 		// how much room it asked for. What was in memory there became text.
-		if (!MCTextEncodeToUnicode(m_input_encoding, m_input . GetBase(), m_input . GetLength(), t_output, t_output_limit, t_used))
+		if (!OXTTextEncodeToUnicode(m_input_encoding, m_input . GetBase(), m_input . GetLength(), t_output, t_output_limit, t_used))
 			t_used = 0;
 	}
 

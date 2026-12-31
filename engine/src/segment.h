@@ -27,40 +27,40 @@
 
 
 // Forward declarations
-class MCLine;
-class MCBlock;
+class OXTLine;
+class OXTBlock;
 
 
 enum
 {
-    kMCSegmentTextHAlignLeft,
-    kMCSegmentTextHAlignCenter,
-    kMCSegmentTextHAlignRight,
-    kMCSegmentTextHAlignJustify
+    kOXTSegmentTextHAlignLeft,
+    kOXTSegmentTextHAlignCenter,
+    kOXTSegmentTextHAlignRight,
+    kOXTSegmentTextHAlignJustify
 };
 
 enum
 {
-    kMCSegmentTextVAlignTop,
-    kMCSegmentTextVAlignCenter,
-    kMCSegmentTextVAlignRight,
+    kOXTSegmentTextVAlignTop,
+    kOXTSegmentTextVAlignCenter,
+    kOXTSegmentTextVAlignRight,
 };
 
 
-class MCSegment : public MCDLlist
+class OXTSegment : public OXTDLlist
 {
 private:
     
     // Line to which this segment belongs
-    MCLine *m_Parent;
+    OXTLine *m_Parent;
     
     // Blocks belonging to this segment
-    MCBlock *m_FirstBlock;
-    MCBlock *m_LastBlock;
+    OXTBlock *m_FirstBlock;
+    OXTBlock *m_LastBlock;
     
     // First and last blocks in the visual order
-    MCBlock *m_FirstVisualBlock;
-    MCBlock *m_LastVisualBlock;
+    OXTBlock *m_FirstVisualBlock;
+    OXTBlock *m_LastVisualBlock;
     
     // Boundaries within the line of this segment
     int16_t m_LeftEdge;     // Also serves as x coordinate
@@ -80,39 +80,39 @@ private:
     
 public:
     
-    MCSegment(MCLine *p_parent);
-    MCSegment(const MCSegment*);
-    ~MCSegment();
+    OXTSegment(OXTLine *p_parent);
+    OXTSegment(const OXTSegment*);
+    ~OXTSegment();
     
-    MCLine* GetParent() const
+    OXTLine* GetParent() const
     {
         return m_Parent;
     }
-    MCBlock* GetFirstBlock() const
+    OXTBlock* GetFirstBlock() const
     {
         return m_FirstBlock;
     }
-    MCBlock* GetLastBlock() const
+    OXTBlock* GetLastBlock() const
     {
         return m_LastBlock;
     }
     
-    MCBlock* GetFirstVisualBlock() const
+    OXTBlock* GetFirstVisualBlock() const
     {
         return m_FirstVisualBlock;
     }
-    MCBlock* GetLastVisualBlock() const
+    OXTBlock* GetLastVisualBlock() const
     {
         return m_LastVisualBlock;
     }
     
-    void SetParent(MCLine *parent)
+    void SetParent(OXTLine *parent)
     {
         m_Parent = parent;
     }
     
     // Adds a range of blocks to the segment
-    void AddBlockRange(MCBlock *first, MCBlock *last);
+    void AddBlockRange(OXTBlock *first, OXTBlock *last);
     
     // Segment boundaries
     void SetBoundaries(int16_t p_left, int16_t p_right, int16_t p_top, int16_t p_bottom)
@@ -168,7 +168,7 @@ public:
     // Does block fitting within the segment; using the given width, as many
     // blocks as possible will be retained by the segment and those that do not
     // fit will be returned in a new line. If all fit, NULL is returned.
-    MCLine *Fit(coord_t p_available_width);
+    OXTLine *Fit(coord_t p_available_width);
     
     // Horizontal and vertical alignment
     void SetHorizontalAlignment(uint8_t p_halign)
@@ -189,7 +189,7 @@ public:
     }
     
     // Draws the contents of the segment
-    void Draw(MCDC *dc, coord_t line_origin_x, int16_t line_origin_y, findex_t si, findex_t ei, MCStringRef p_text, uint16_t p_style, bool p_links);
+    void Draw(OXTDC *dc, coord_t line_origin_x, int16_t line_origin_y, findex_t si, findex_t ei, OXTStringRef p_text, uint16_t p_style, bool p_links);
     
     // Arranges the blocks of this segment into visual order for display
     void ResolveDisplayOrder();
@@ -200,37 +200,37 @@ public:
     coord_t GetRightEdge();
     
     // Linked list management
-    MCSegment *next()
+    OXTSegment *next()
     {
-        return (MCSegment *)MCDLlist::next();
+        return (OXTSegment *)OXTDLlist::next();
     }
-    MCSegment *prev()
+    OXTSegment *prev()
     {
-        return (MCSegment *)MCDLlist::prev();
+        return (OXTSegment *)OXTDLlist::prev();
     }
-    void totop(MCSegment *&list)
+    void totop(OXTSegment *&list)
     {
-        MCDLlist::totop((MCDLlist *&)list);
+        OXTDLlist::totop((OXTDLlist *&)list);
     }
-    void insertto(MCSegment *&list)
+    void insertto(OXTSegment *&list)
     {
-        MCDLlist::insertto((MCDLlist *&)list);
+        OXTDLlist::insertto((OXTDLlist *&)list);
     }
-    void appendto(MCSegment *&list)
+    void appendto(OXTSegment *&list)
     {
-        MCDLlist::appendto((MCDLlist *&)list);
+        OXTDLlist::appendto((OXTDLlist *&)list);
     }
-    void append(MCSegment *node)
+    void append(OXTSegment *node)
     {
-        MCDLlist::append((MCDLlist *)node);
+        OXTDLlist::append((OXTDLlist *)node);
     }
-    void splitat(MCSegment *node)
+    void splitat(OXTSegment *node)
     {
-        MCDLlist::splitat((MCDLlist*)node);
+        OXTDLlist::splitat((OXTDLlist*)node);
     }
-    MCSegment *remove(MCSegment *&list)
+    OXTSegment *remove(OXTSegment *&list)
     {
-        return (MCSegment *)MCDLlist::remove((MCDLlist *&)list);
+        return (OXTSegment *)OXTDLlist::remove((OXTDLlist *&)list);
     }
 };
 

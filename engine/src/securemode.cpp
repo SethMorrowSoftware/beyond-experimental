@@ -38,153 +38,153 @@ static struct
 	bool is_helper;
 } s_secure_mode;
 
-void MCSecureModeInitialize(void)
+void OXTSecureModeInitialize(void)
 {
 	s_secure_mode . removed = 0;
 	s_secure_mode . is_helper = false;
 }
 
-void MCSecureModeRemove(uint32_t p_what)
+void OXTSecureModeRemove(uint32_t p_what)
 {
-	s_secure_mode . removed |= p_what & MC_SECUREMODE_ALL;
+	s_secure_mode . removed |= p_what & OXT_SECUREMODE_ALL;
 }
 
-void MCSecureModeRemoveAll(void)
+void OXTSecureModeRemoveAll(void)
 {
-	MCSecureModeRemove(MC_SECUREMODE_ALL);
+	OXTSecureModeRemove(OXT_SECUREMODE_ALL);
 	s_secure_mode . is_helper = true;
 }
 
-uint32_t MCSecureModeGetRemoved(void)
+uint32_t OXTSecureModeGetRemoved(void)
 {
 	return s_secure_mode . removed;
 }
 
-bool MCSecureModeIsHelper(void)
+bool OXTSecureModeIsHelper(void)
 {
 	return s_secure_mode . is_helper;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSecureModeCanAccessDisk(void)
+bool OXTSecureModeCanAccessDisk(void)
 {
-	return ((s_secure_mode . removed & MC_SECUREMODE_DISK) == 0);
+	return ((s_secure_mode . removed & OXT_SECUREMODE_DISK) == 0);
 }
 
-bool MCSecureModeCheckDisk(uint2 line, uint2 pos)
+bool OXTSecureModeCheckDisk(uint2 line, uint2 pos)
 {
-	if ((s_secure_mode . removed & MC_SECUREMODE_DISK) == 0)
+	if ((s_secure_mode . removed & OXT_SECUREMODE_DISK) == 0)
 		return true;
 
-	MCeerror -> add(EE_DISK_NOPERM, line, pos);
+	OXTeerror -> add(EE_DISK_NOPERM, line, pos);
 
 	return false;
 }
 
-bool MCSecureModeCanAccessPrinter(void)
+bool OXTSecureModeCanAccessPrinter(void)
 {
-	return ((s_secure_mode . removed & MC_SECUREMODE_PRINT) == 0);
+	return ((s_secure_mode . removed & OXT_SECUREMODE_PRINT) == 0);
 }
 
 // MW-2013-08-07: [[ Bug 10865 ]] New check method for whether AppleScript is
 //   enabled.
-bool MCSecureModeCanAccessAppleScript(void)
+bool OXTSecureModeCanAccessAppleScript(void)
 {
-	return ((s_secure_mode . removed & MC_SECUREMODE_APPLESCRIPT) == 0);
+	return ((s_secure_mode . removed & OXT_SECUREMODE_APPLESCRIPT) == 0);
 }
 
-bool MCSecureModeCheckPrinter(uint2 line, uint2 pos)
+bool OXTSecureModeCheckPrinter(uint2 line, uint2 pos)
 {
-	if ((s_secure_mode . removed & MC_SECUREMODE_PRINT) == 0)
+	if ((s_secure_mode . removed & OXT_SECUREMODE_PRINT) == 0)
 		return true;
 
-	MCeerror -> add(EE_PRINT_NOPERM, line, pos);
+	OXTeerror -> add(EE_PRINT_NOPERM, line, pos);
 
 	return false;
 }
 
-bool MCSecureModeCanAccessNetwork(void)
+bool OXTSecureModeCanAccessNetwork(void)
 {
-	return ((s_secure_mode . removed & MC_SECUREMODE_NETWORK) == 0);
+	return ((s_secure_mode . removed & OXT_SECUREMODE_NETWORK) == 0);
 }
 
-bool MCSecureModeCheckNetwork(uint2 line, uint2 pos)
+bool OXTSecureModeCheckNetwork(uint2 line, uint2 pos)
 {
-	if ((s_secure_mode . removed & MC_SECUREMODE_NETWORK) == 0)
+	if ((s_secure_mode . removed & OXT_SECUREMODE_NETWORK) == 0)
 		return true;
 
-	MCeerror -> add(EE_NETWORK_NOPERM, line, pos);
+	OXTeerror -> add(EE_NETWORK_NOPERM, line, pos);
 
 	return false;
 }
 
-bool MCSecureModeCheckProcess(uint2 line, uint2 pos)
+bool OXTSecureModeCheckProcess(uint2 line, uint2 pos)
 {
-	if ((s_secure_mode . removed & MC_SECUREMODE_PROCESS) == 0)
+	if ((s_secure_mode . removed & OXT_SECUREMODE_PROCESS) == 0)
 		return true;
 
-	MCeerror -> add(EE_PROCESS_NOPERM, line, pos);
+	OXTeerror -> add(EE_PROCESS_NOPERM, line, pos);
 
 	return false;
 }
 
-bool MCSecureModeCheckAppleScript(uint2 line, uint2 pos)
+bool OXTSecureModeCheckAppleScript(uint2 line, uint2 pos)
 {
-	if ((s_secure_mode . removed & MC_SECUREMODE_APPLESCRIPT) == 0)
+	if ((s_secure_mode . removed & OXT_SECUREMODE_APPLESCRIPT) == 0)
 		return true;
 		
-	MCeerror -> add(EE_SECUREMODE_APPLESCRIPT_NOPERM, line, pos);
+	OXTeerror -> add(EE_SECUREMODE_APPLESCRIPT_NOPERM, line, pos);
 	
 	return false;
 }
 
-bool MCSecureModeCanAccessDoAlternate(void)
+bool OXTSecureModeCanAccessDoAlternate(void)
 {
-	return ((s_secure_mode . removed & MC_SECUREMODE_DOALTERNATE) == 0);
+	return ((s_secure_mode . removed & OXT_SECUREMODE_DOALTERNATE) == 0);
 }
 
-bool MCSecureModeCheckDoAlternate(uint2 line, uint2 pos)
+bool OXTSecureModeCheckDoAlternate(uint2 line, uint2 pos)
 {
-	if ((s_secure_mode . removed & MC_SECUREMODE_DOALTERNATE) == 0)
+	if ((s_secure_mode . removed & OXT_SECUREMODE_DOALTERNATE) == 0)
 		return true;
 		
-	MCeerror -> add(EE_SECUREMODE_DOALTERNATE_NOPERM, line, pos);
+	OXTeerror -> add(EE_SECUREMODE_DOALTERNATE_NOPERM, line, pos);
 	
 	return false;
 }
 
-bool MCSecureModeCanStartProcesses(void)
+bool OXTSecureModeCanStartProcesses(void)
 {
-	return ((s_secure_mode . removed & MC_SECUREMODE_PROCESS) == 0);
+	return ((s_secure_mode . removed & OXT_SECUREMODE_PROCESS) == 0);
 }
 
-bool MCSecureModeCanReadRegistry(void)
+bool OXTSecureModeCanReadRegistry(void)
 {
-	return ((s_secure_mode . removed & MC_SECUREMODE_REGISTRY_READ) == 0);
+	return ((s_secure_mode . removed & OXT_SECUREMODE_REGISTRY_READ) == 0);
 }
 
-bool MCSecureModeCanWriteRegistry(void)
+bool OXTSecureModeCanWriteRegistry(void)
 {
-	return ((s_secure_mode . removed & MC_SECUREMODE_REGISTRY_WRITE) == 0);
+	return ((s_secure_mode . removed & OXT_SECUREMODE_REGISTRY_WRITE) == 0);
 }
 
-bool MCSecureModeCanAccessExternal(void)
+bool OXTSecureModeCanAccessExternal(void)
 {
-	return ((s_secure_mode . removed & MC_SECUREMODE_EXTERNAL) == 0);
+	return ((s_secure_mode . removed & OXT_SECUREMODE_EXTERNAL) == 0);
 }
 
-bool MCSecureModeCanAccessExtension(void)
+bool OXTSecureModeCanAccessExtension(void)
 {
-    return ((s_secure_mode . removed & MC_SECUREMODE_EXTENSION) == 0);
+    return ((s_secure_mode . removed & OXT_SECUREMODE_EXTENSION) == 0);
 }
 
-bool MCSecureModeCheckPrivacy(uint2 line, uint2 pos)
+bool OXTSecureModeCheckPrivacy(uint2 line, uint2 pos)
 {
-	if ((s_secure_mode . removed & MC_SECUREMODE_PRIVACY) == 0)
+	if ((s_secure_mode . removed & OXT_SECUREMODE_PRIVACY) == 0)
 		return true;
 
-	MCeerror -> add(EE_PRIVACY_NOPERM, line, pos);
+	OXTeerror -> add(EE_PRIVACY_NOPERM, line, pos);
 
 	return false;
 }

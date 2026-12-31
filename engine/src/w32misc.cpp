@@ -39,7 +39,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 //  REFACTORED FROM STACKLST.CPP
 //
 
-void MCOpenStacksShowPalette(MCStack *p_palette, bool p_show)
+void OXTOpenStacksShowPalette(OXTStack *p_palette, bool p_show)
 {
 	// OK-2007-04-19: Bug 4728, When hiding a palette with a windowShape
 	// sptr->getw() can return null, causing crash here. (One that is minimized has none here,
@@ -48,7 +48,7 @@ void MCOpenStacksShowPalette(MCStack *p_palette, bool p_show)
 		return;
 
 	HWND t_window = (HWND)p_palette -> getw() -> handle . window;
-	if (MCInterfaceWindowSettings() . hide_palettes)
+	if (OXTInterfaceWindowSettings() . hide_palettes)
 	{
 		// Show the window non-active (to avoid messing with the focus),
 		// then send a synthetic activate event to force a title-bar redraw
@@ -64,7 +64,7 @@ void MCOpenStacksShowPalette(MCStack *p_palette, bool p_show)
 //  REFACTORED FROM CUSTOMPRINTER.CPP
 //
 
-int32_t MCCustomPrinterComputeFontSize(double p_size, void *p_font)
+int32_t OXTCustomPrinterComputeFontSize(double p_size, void *p_font)
 {
 	// MW-2013-11-07: [[ Bug 10508 ]] We now do layout at 256px scale, so must
 	//   scale down the font sizes.
@@ -79,7 +79,7 @@ int32_t MCCustomPrinterComputeFontSize(double p_size, void *p_font)
 //  REFACTORED FROM TEXT.CPP
 //
 
-//bool MCSTextConvertToUnicode(MCTextEncoding p_input_encoding, const void *p_input, uint4 p_input_length, void *p_output, uint4 p_output_length, uint4& r_used)
+//bool OXTSTextConvertToUnicode(OXTTextEncoding p_input_encoding, const void *p_input, uint4 p_input_length, void *p_output, uint4 p_output_length, uint4& r_used)
 //{
 //	if (p_input_length == 0)
 //	{
@@ -88,10 +88,10 @@ int32_t MCCustomPrinterComputeFontSize(double p_size, void *p_font)
 //	}
 //
 //	UINT t_codepage;
-//	if (p_input_encoding >= kMCTextEncodingWindowsNative)
-//		t_codepage = p_input_encoding - kMCTextEncodingWindowsNative;
-//	else if (p_input_encoding >= kMCTextEncodingMacNative)
-//		t_codepage = 10000 + p_input_encoding - kMCTextEncodingMacNative;
+//	if (p_input_encoding >= kOXTTextEncodingWindowsNative)
+//		t_codepage = p_input_encoding - kOXTTextEncodingWindowsNative;
+//	else if (p_input_encoding >= kOXTTextEncodingMacNative)
+//		t_codepage = 10000 + p_input_encoding - kOXTTextEncodingMacNative;
 //	else
 //	{
 //		r_used = 0;
@@ -176,7 +176,7 @@ bool create_temporary_dib(HDC p_dc, uint4 p_width, uint4 p_height, HBITMAP& r_bi
 static bool s_theme_dc_initialized = false;
 static HDC s_theme_dc = NULL;
 
-static void MCThemeDCIntialize()
+static void OXTThemeDCIntialize()
 {
 	if (s_theme_dc_initialized)
 		return;
@@ -185,7 +185,7 @@ static void MCThemeDCIntialize()
 	s_theme_dc = CreateCompatibleDC(NULL);
 }
 
-static void MCThemeDCFinalize()
+static void OXTThemeDCFinalize()
 {
 	if (!s_theme_dc_initialized)
 		return;
@@ -194,13 +194,13 @@ static void MCThemeDCFinalize()
 	s_theme_dc_initialized = false;
 }
 
-typedef void (*MCGDIDrawFunc)(HDC p_hdc, void *p_context);
+typedef void (*OXTGDIDrawFunc)(HDC p_hdc, void *p_context);
 
-bool MCGDIDrawAlpha(uint32_t p_width, uint32_t p_height, MCGDIDrawFunc p_draw, void *p_context, MCImageBitmap *&r_bitmap)
+bool OXTGDIDrawAlpha(uint32_t p_width, uint32_t p_height, OXTGDIDrawFunc p_draw, void *p_context, OXTImageBitmap *&r_bitmap)
 {
 	bool t_success = true;
 
-	MCThemeDCIntialize();
+	OXTThemeDCIntialize();
 
 	HDC t_dc;
 	t_dc = s_theme_dc;
@@ -219,9 +219,9 @@ bool MCGDIDrawAlpha(uint32_t p_width, uint32_t p_height, MCGDIDrawFunc p_draw, v
 	if (t_success)
 		t_success = create_temporary_dib(t_dc, p_width, p_height, t_white_bitmap, t_white_bits);
 
-	MCImageBitmap *t_bitmap = nil;
+	OXTImageBitmap *t_bitmap = nil;
 	if (t_success)
-		t_success = MCImageBitmapCreate(p_width, p_height, t_bitmap);
+		t_success = OXTImageBitmapCreate(p_width, p_height, t_bitmap);
 
 	if (t_success)
 	{
@@ -252,7 +252,7 @@ bool MCGDIDrawAlpha(uint32_t p_width, uint32_t p_height, MCGDIDrawFunc p_draw, v
 				t_ar = 255 - ((t_white_pixel >> 16) & 0xFF) + ((t_black_pixel >> 16) & 0xFF);
 				//t_ag = 255 - ((t_white_pixel >> 8) & 0xFF) + ((t_black_pixel >> 8) & 0xFF);
 				//t_ab = 255 - ((t_white_pixel >> 0) & 0xFF) + ((t_black_pixel >> 0) & 0xFF);
-				//MCAssert(t_ar == t_ag && t_ar == t_ab);
+				//OXTAssert(t_ar == t_ag && t_ar == t_ab);
 
 				t_trans = t_trans || t_ar != 0xFF;
 				t_alpha = t_alpha || (t_ar > 0 && t_ar < 255);
@@ -280,7 +280,7 @@ bool MCGDIDrawAlpha(uint32_t p_width, uint32_t p_height, MCGDIDrawFunc p_draw, v
 		t_bitmap->has_transparency = t_alpha;
 	}
 	else
-		MCImageFreeBitmap(t_bitmap);
+		OXTImageFreeBitmap(t_bitmap);
 
 	return t_success;
 }
@@ -314,7 +314,7 @@ bool create_temporary_mask_dib(HDC p_dc, uint4 p_width, uint4 p_height, HBITMAP&
 	return true;
 }
 
-bool MCImageBitmapSplitHBITMAPWithMask(HDC p_dc, MCImageBitmap *p_bitmap, HBITMAP &r_bitmap, HBITMAP &r_mask)
+bool OXTImageBitmapSplitHBITMAPWithMask(HDC p_dc, OXTImageBitmap *p_bitmap, HBITMAP &r_bitmap, HBITMAP &r_mask)
 {
 	bool t_success = true;
 
@@ -328,7 +328,7 @@ bool MCImageBitmapSplitHBITMAPWithMask(HDC p_dc, MCImageBitmap *p_bitmap, HBITMA
 	bool t_trans, t_alpha;
 
 	t_mask_stride = (((p_bitmap->width + 7) / 8) + 3) & ~3;
-	t_trans = MCImageBitmapHasTransparency(p_bitmap, t_alpha);
+	t_trans = OXTImageBitmapHasTransparency(p_bitmap, t_alpha);
 
 	t_success = create_temporary_dib(p_dc, p_bitmap->width, p_bitmap->height, t_bitmap, t_bitmap_bits);
 	if (t_success && t_trans)
@@ -336,9 +336,9 @@ bool MCImageBitmapSplitHBITMAPWithMask(HDC p_dc, MCImageBitmap *p_bitmap, HBITMA
 
 	if (t_success)
 	{
-		MCMemoryCopy(t_bitmap_bits, p_bitmap->data, p_bitmap->stride * p_bitmap->height);
+		OXTMemoryCopy(t_bitmap_bits, p_bitmap->data, p_bitmap->stride * p_bitmap->height);
 		if (t_trans)
-			MCImageBitmapExtractMask(p_bitmap, t_mask_bits, t_mask_stride, 0);
+			OXTImageBitmapExtractMask(p_bitmap, t_mask_bits, t_mask_stride, 0);
 
 		// If there's an alpha-channel we composite the color bits against a white
 		// backdrop as this gives a slightly more pleasant effect generally than
@@ -376,16 +376,16 @@ bool MCImageBitmapSplitHBITMAPWithMask(HDC p_dc, MCImageBitmap *p_bitmap, HBITMA
 	return false;
 }
 
-bool MCGImageSplitHBITMAPWithMask(HDC p_dc, MCGImageRef p_image, HBITMAP &r_bitmap, HBITMAP &r_mask)
+bool OXTGImageSplitHBITMAPWithMask(HDC p_dc, OXTGImageRef p_image, HBITMAP &r_bitmap, HBITMAP &r_mask)
 {
-	MCGRaster t_raster;
-	if (!MCGImageGetRaster(p_image, t_raster))
+	OXTGRaster t_raster;
+	if (!OXTGImageGetRaster(p_image, t_raster))
 		return false;
 
-	MCImageBitmap t_bitmap;
-	t_bitmap = MCImageBitmapFromMCGRaster(t_raster);
+	OXTImageBitmap t_bitmap;
+	t_bitmap = OXTImageBitmapFromOXTGRaster(t_raster);
 
-	MCImageBitmapCheckTransparency(&t_bitmap);
+	OXTImageBitmapCheckTransparency(&t_bitmap);
 
-	return MCImageBitmapSplitHBITMAPWithMask(p_dc, &t_bitmap, r_bitmap, r_mask);
+	return OXTImageBitmapSplitHBITMAPWithMask(p_dc, &t_bitmap, r_bitmap, r_mask);
 }

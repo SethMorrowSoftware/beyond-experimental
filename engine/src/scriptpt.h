@@ -96,20 +96,20 @@ struct Cvalue
     };
 };
 
-class MCScriptPoint
+class OXTScriptPoint
 {
-    MCDataRef utf16_script;
+    OXTDataRef utf16_script;
     uint32_t length;
 
-	MCObject *curobj;
-	MCHandlerlist *curhlist;
-	MCHandler *curhandler;
+	OXTObject *curobj;
+	OXTHandlerlist *curhlist;
+	OXTHandler *curhandler;
 	const unichar_t *curptr;
 	const unichar_t *tokenptr;
 	const unichar_t *backupptr;
     const unichar_t *endptr;
-	MCString token;
-	MCNameRef token_nameref;
+	OXTString token;
+	OXTNameRef token_nameref;
 	uint2 line;
 	uint2 pos;
 	Boolean escapes;
@@ -127,17 +127,17 @@ class MCScriptPoint
 	Boolean was_in_tag;
 
 	// OXT-Beyond: true while the key of an element of a literal array of
-	// keys and values is read (MCArrayLiteral): a colon is then a token by
+	// keys and values is read (OXTArrayLiteral): a colon is then a token by
 	// itself, and ends the key's expression
 	bool m_key_colon;
 
 	// OXT-Beyond: false where a "[" or "{" begins no literal array
-	// (MCArrayLiteral): in text that is worked out only if it compiles,
-	// and left as text otherwise (MCExecContext::eval's p_text)
+	// (OXTArrayLiteral): in text that is worked out only if it compiles,
+	// and left as text otherwise (OXTExecContext::eval's p_text)
 	bool m_literal_arrays;
 
 	// OXT-Beyond: true while the expression of a constant is read
-	// (MCLocaltoken::parse): a script-level constant is then found by its
+	// (OXTLocaltoken::parse): a script-level constant is then found by its
 	// name outside a handler too (lookupconstant)
 	bool m_constant_expression;
 
@@ -148,7 +148,7 @@ class MCScriptPoint
 	// backup() puts back: how many lines the token crossed (0 for any other
 	// token) and the line and position it starts at, for the token now read
 	// and the one before it (tokenptr, backupptr)
-	MCStringRef m_text_value;
+	OXTStringRef m_text_value;
 	uint2 m_text_lines;
 	uint2 m_text_line;
 	uint2 m_text_pos;
@@ -161,34 +161,34 @@ class MCScriptPoint
 	bool opensText(void);
 	Parse_stat readtext(const unichar_t *p_startptr);
 	void inittext(void);
-	void copytext(const MCScriptPoint &sp);
+	void copytext(const OXTScriptPoint &sp);
 
 public:
-	MCScriptPoint(MCScriptPoint &sp);
-    MCScriptPoint(MCObject *, MCHandlerlist *, MCDataRef utf8_script);
-    MCScriptPoint(MCObject *, MCHandlerlist *, MCStringRef utf8_script);
-    MCScriptPoint(MCExecContext &ctxt);
-    MCScriptPoint(MCExecContext &ctxt, MCStringRef p_string);
-	MCScriptPoint(MCStringRef p_string);
+	OXTScriptPoint(OXTScriptPoint &sp);
+    OXTScriptPoint(OXTObject *, OXTHandlerlist *, OXTDataRef utf8_script);
+    OXTScriptPoint(OXTObject *, OXTHandlerlist *, OXTStringRef utf8_script);
+    OXTScriptPoint(OXTExecContext &ctxt);
+    OXTScriptPoint(OXTExecContext &ctxt, OXTStringRef p_string);
+	OXTScriptPoint(OXTStringRef p_string);
 
-	~MCScriptPoint();
-	MCScriptPoint& operator=(const MCScriptPoint& sp);
+	~OXTScriptPoint();
+	OXTScriptPoint& operator=(const OXTScriptPoint& sp);
 
 	// OXT-Beyond: puts this script point exactly where sp is, as the copy
 	// constructor and operator= do not quite (they leave out length, and
 	// the copy constructor the token's name; operator= leaves out escapes
-	// and the tag state). MCNewSyntaxRetry reads a script again from here
-	void restore(const MCScriptPoint &sp);
+	// and the tag state). OXTNewSyntaxRetry reads a script again from here
+	void restore(const OXTScriptPoint &sp);
 
 	// OXT-Beyond: writes down why the script does not compile: at the token that was
 	// read last, or at another place
 	void adderror(uint2 p_error)
 	{
-		MCperror->add(p_error, *this);
+		OXTperror->add(p_error, *this);
 	}
 	void adderror(uint2 p_error, uint2 p_line, uint2 p_pos)
 	{
-		MCperror->add(p_error, p_line, p_pos);
+		OXTperror->add(p_error, p_line, p_pos);
 	}
 
 	void allowescapes(Boolean which)
@@ -250,31 +250,31 @@ public:
 	bool token_is_cstring(const char *p_cstring);
 
 	// Whether the token it has just read is one of the names of "the
-	// microseconds" (MCMicrosecs): microseconds, microsecond, microsecs or
+	// microseconds" (OXTMicrosecs): microseconds, microsecond, microsecs or
 	// microsec, as "the milliseconds" has four. They are no keywords, so
 	// that variables, handlers and custom properties keep them: parseexp
-	// ("the microseconds") and MCProperty::parse ("the long microseconds")
+	// ("the microseconds") and OXTProperty::parse ("the long microseconds")
 	// read them only after "the", where the expression failed to parse
 	// before, and only where what holds them did not compile without them
-	// (MCNewSyntax)
+	// (OXTNewSyntax)
 	bool token_is_microseconds(void);
 
-	MCNameRef gettoken_nameref(void);
-	MCStringRef gettoken_stringref(void);
+	OXTNameRef gettoken_nameref(void);
+	OXTStringRef gettoken_stringref(void);
 
-	MCObject *getobj()
+	OXTObject *getobj()
 	{
 		return curobj;
 	}
-	void sethandler(MCHandler *h)
+	void sethandler(OXTHandler *h)
 	{
 		curhandler = h;
 	}
-	MCHandler *gethandler()
+	OXTHandler *gethandler()
 	{
 		return curhandler;
 	}
-	MCHandlerlist *gethlist()
+	OXTHandlerlist *gethlist()
 	{
 		return curhlist;
 	}
@@ -289,7 +289,7 @@ public:
         // Warning: explicitly truncated to a uindex_t
         // This imposes a limit of 4GB on scripts
         size_t index = (const unichar_t *)token . getstring() + length - endptr;
-        MCAssert(uindex_t(index) == index);
+        OXTAssert(uindex_t(index) == index);
         
         return uindex_t(index);
     }
@@ -310,35 +310,35 @@ public:
 	void cleartoken(void);
 	Parse_stat lookup(Script_point, const LT *&);
     bool constantnameconvertstoconstantvalue();
-	Parse_stat lookupconstant(MCExpression **);
+	Parse_stat lookupconstant(OXTExpression **);
 	Parse_stat skip_token(Script_point, Token_type, uint2 n = 0);
-	MCExpression *insertfactor(MCExpression *nfact, MCExpression *&cfact,
-	                           MCExpression **top);
-	MCExpression *insertbinop(MCExpression *nfact, MCExpression *&cfact,
-	                          MCExpression **top);
-	Parse_stat parseexp(Boolean single, Boolean items, MCExpression **);
+	OXTExpression *insertfactor(OXTExpression *nfact, OXTExpression *&cfact,
+	                           OXTExpression **top);
+	OXTExpression *insertbinop(OXTExpression *nfact, OXTExpression *&cfact,
+	                          OXTExpression **top);
+	Parse_stat parseexp(Boolean single, Boolean items, OXTExpression **);
 	
 	// OXT-Beyond: Whether there is no room on the stack to read one more thing in a thing
 	// (an expression in an expression, a "try" in a "try"). Then the error is added too.
-	MC_CALL_STACK_MARKED bool istoodeep(void)
+	OXT_CALL_STACK_MARKED bool istoodeep(void)
 	{
-		MCCallStackMark t_here;
+		OXTCallStackMark t_here;
 		return istoodeep(&t_here);
 	}
 	bool istoodeep(void *p_here);
 	
 	// Search for an existing variable in scope, returning an error if it
 	// doesn't exist.
-	Parse_stat findvar(MCNameRef name, MCVarref** r_var);
+	Parse_stat findvar(OXTNameRef name, OXTVarref** r_var);
 
 	// Search for an existing variable in scope, creating one if it doesn't
 	// exist.
-	Parse_stat findnewvar(MCNameRef name, MCNameRef init, MCVarref** r_var);
+	Parse_stat findnewvar(OXTNameRef name, OXTNameRef init, OXTVarref** r_var);
 
 	// Search for an existing variable in scope, creating a uql-var if it
 	// doesn't exist. A uql-var starts off with the same content as its
 	// name, but as soon as its used as a container becomes empty.
-	Parse_stat finduqlvar(MCNameRef name, MCVarref** r_var);
+	Parse_stat finduqlvar(OXTNameRef name, OXTVarref** r_var);
     
     Symbol_type gettype(codepoint_t p_codepoint);
     
@@ -369,7 +369,7 @@ private:
 // else: "the url" of a widget, where "url" begins a chunk. Which property such a word is, and
 // the word of such a property. (False if it is none of them)
 extern bool lookup_property_override(const LT& p_lt, Properties &r_property);
-extern bool lookup_property_override_name(uint16_t p_property, MCNameRef &r_name);
+extern bool lookup_property_override_name(uint16_t p_property, OXTNameRef &r_name);
 
 // OXT-Beyond: the syntax from HyperXTalk ("the microseconds", and the
 // "matches wildcard" and "matches regex" operator) uses no reserved word,
@@ -380,14 +380,14 @@ extern bool lookup_property_override_name(uint16_t p_property, MCNameRef &r_name
 // script that compiled before compiles as it did, the parser reads each
 // handler, "do" script, "value" expression and line at a server script's
 // top level without that syntax first, and with it only if that failed
-// after meeting it (MCNewSyntaxRetry). Where the parser meets it, Read
+// after meeting it (OXTNewSyntaxRetry). Where the parser meets it, Read
 // says whether it may read it there.
-class MCNewSyntax
+class OXTNewSyntax
 {
 public:
 	// Whether the parser may read the syntax from HyperXTalk at the place
 	// it has reached. When it may not, this is noted, so that a failed
-	// reading is tried again with the syntax (MCNewSyntaxRetry::Again)
+	// reading is tried again with the syntax (OXTNewSyntaxRetry::Again)
 	static bool Read(void);
 
 	// Notes that the reading met three quotes that open multi-line text
@@ -395,17 +395,17 @@ public:
 	// line ends inside, but one the parse of an expression stops before
 	// and so goes on from: "return """" compiled, with that error
 	// reported, as "return empty". A reading that met it is tried again
-	// with the syntax (MCNewSyntaxRetry::Failed)
+	// with the syntax (OXTNewSyntaxRetry::Failed)
 	static void MetText(void);
 
 	// Notes that a reading with the syntax could not read multi-line text
 	// (no closing line, or a line indented less than it): the parse of an
 	// expression stops before that error too, so the reading fails, and is
-	// read as before once more (MCNewSyntaxRetry::Failed)
+	// read as before once more (OXTNewSyntaxRetry::Failed)
 	static void TextFailed(void);
 
 private:
-	friend class MCNewSyntaxRetry;
+	friend class OXTNewSyntaxRetry;
 
 	// Whether the syntax may be read: only in a second reading
 	static bool s_read;
@@ -417,7 +417,7 @@ private:
 };
 
 // One reading of a part of a script, a handler for example, which is read
-// again with the syntax MCNewSyntax gates when it fails after meeting that
+// again with the syntax OXTNewSyntax gates when it fails after meeting that
 // syntax. Each reading starts where the first did, as if none had been
 // before it: at the same place in the script, with the parse and execution
 // errors there were, and with only what was declared there (so that a
@@ -427,7 +427,7 @@ private:
 // place, with the same declarations. Make one where the first reading
 // starts:
 //
-//   MCNewSyntaxRetry t_retry(sp);
+//   OXTNewSyntaxRetry t_retry(sp);
 //   <first reading>
 //   if (<it failed> && t_retry . Again())
 //   {
@@ -438,16 +438,16 @@ private:
 //
 // The parse does not run script, so one reading is never inside another;
 // if one were, it would read the inner part without the syntax first too.
-class MCNewSyntaxRetry
+class OXTNewSyntaxRetry
 {
 public:
-	MCNewSyntaxRetry(MCScriptPoint &sp);
-	~MCNewSyntaxRetry(void);
+	OXTNewSyntaxRetry(OXTScriptPoint &sp);
+	~OXTNewSyntaxRetry(void);
 
 	// Whether a reading failed, p_stat being what it gave: it did not
 	// compile, or (the first) it met multi-line text, which it read as an
-	// error (MCNewSyntax::MetText), or (the second) it met multi-line text
-	// it could not read (MCNewSyntax::TextFailed). The second reading
+	// error (OXTNewSyntax::MetText), or (the second) it met multi-line text
+	// it could not read (OXTNewSyntax::TextFailed). The second reading
 	// starts with "if Failed(...) and Again()", the third with "if
 	// Failed(...)" and Undo()
 	bool Failed(Parse_stat p_stat) const;
@@ -475,36 +475,36 @@ private:
 	// first reading started
 	void Rollback(void);
 
-	MCScriptPoint &m_sp;
+	OXTScriptPoint &m_sp;
 
 	// Where the first reading starts
-	MCScriptPoint m_start;
+	OXTScriptPoint m_start;
 
-	// The errors there: MCperror and MCeerror, each nil if it held nothing
-	// (MCNewSyntaxKeepError)
-	MCError *m_errors[2];
+	// The errors there: OXTperror and OXTeerror, each nil if it held nothing
+	// (OXTNewSyntaxKeepError)
+	OXTError *m_errors[2];
 
 	// What was declared there: the newest global, and the
 	// counts of the variables, constants and globals of the handler and the
 	// handler list sp declares them in
-	MCVariable *m_globals;
-	MCHandler *m_handler;
+	OXTVariable *m_globals;
+	OXTHandler *m_handler;
 	uindex_t m_handler_declarations[3];
-	MCHandlerlist *m_hlist;
+	OXTHandlerlist *m_hlist;
 	uindex_t m_hlist_declarations[3];
 
-	// MCNewSyntax's state outside this reading
+	// OXTNewSyntax's state outside this reading
 	bool m_outer_read;
 	bool m_outer_passed;
 	bool m_outer_text;
 
-	// Whether the first reading met multi-line text (MCNewSyntax::MetText),
+	// Whether the first reading met multi-line text (OXTNewSyntax::MetText),
 	// and, if so, the errors the second reading left and where it stopped
 	// (Undo, Finish)
 	bool m_first_text;
 	bool m_have_second;
-	MCError *m_second_errors;
-	MCScriptPoint m_second;
+	OXTError *m_second_errors;
+	OXTScriptPoint m_second;
 };
 #endif
 

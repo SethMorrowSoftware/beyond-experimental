@@ -45,7 +45,7 @@ ERROR = re.compile(r'^==\d+==ERROR: (\w+Sanitizer): (.*)$', re.M)
 SUMMARY = re.compile(r'^SUMMARY: (\w+Sanitizer: .*)$', re.M)
 FRAME = re.compile(r'^\s*#\d+ 0x[0-9a-f]+ in .*$', re.M)
 # A frame's function and where it is, the frame's last word: "#2 0xc4c869
-# in MCAsyncJobsShell ../../engine/src/async.cpp:1208" (a C++ function's
+# in OXTAsyncJobsShell ../../engine/src/async.cpp:1208" (a C++ function's
 # parameters have spaces in them)
 FRAME_PARTS = re.compile(r'#\d+ 0x[0-9a-f]+ in (.*) (\S+)$')
 # Frames that say where the error was seen, not where it is: the

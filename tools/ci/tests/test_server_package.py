@@ -535,7 +535,7 @@ class ServerCheckTest(unittest.TestCase):
     VALGRIND = (b'==12== Memcheck, a memory error detector\n'
                 b'==12== \n'
                 b'==12== Invalid read of size 1\n'
-                b'==12==    at 0x6B9694: MCDataGetByteAtIndex (in /x/livecode-community-server)\n'
+                b'==12==    at 0x6B9694: OXTDataGetByteAtIndex (in /x/livecode-community-server)\n'
                 b'==12==    by 0x6700D2: ??? (in /x/livecode-community-server)\n'
                 b'==12==    by 0x6702A1: ??? (in /x/livecode-community-server)\n'
                 b'==12== \n'
@@ -545,7 +545,7 @@ class ServerCheckTest(unittest.TestCase):
     def test_memcheck_names_every_report(self):
         errors = server_check.memcheck_errors(b'the engine\'s own words\n' + self.VALGRIND.partition(b'\n')[2])
         self.assertEqual(errors, [
-            'Invalid read of size 1 / at 0x6B9694: MCDataGetByteAtIndex (in /x/livecode-community-server) / '
+            'Invalid read of size 1 / at 0x6B9694: OXTDataGetByteAtIndex (in /x/livecode-community-server) / '
             'by 0x6700D2: ??? (in /x/livecode-community-server)',
             'Mismatched free() / delete / delete [] / at 0x484A164: operator delete(void*)'])
         self.assertEqual(server_check.memcheck_errors(b'the engine\'s own words\n'), [])
@@ -607,7 +607,7 @@ class ServerCheckTest(unittest.TestCase):
                          + len(server_check.MEMCHECK_FORMS) + len(server_check.MEMCHECK_PAGES))
         self.assertEqual(len(results.rows), len(asked))
         self.assertEqual(results.failed, len(asked))
-        self.assertIn('MCDataGetByteAtIndex', results.rows[0][3])
+        self.assertIn('OXTDataGetByteAtIndex', results.rows[0][3])
         self.assertEqual(run(b'').failed, 0)
         for page in set(a[0] for a in asked):
             self.assertIn(page, server_check.PAGES)

@@ -23,7 +23,7 @@
 
 #include <float.h>
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecAddIntegerToInteger(integer_t p_number, integer_t& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticExecAddIntegerToInteger(integer_t p_number, integer_t& x_target)
 {
     if (p_number > 0 && INTEGER_MAX - p_number < x_target)
         // overflow
@@ -35,26 +35,26 @@ extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecAddIntegerToInteger(integer_t p
         x_target += p_number;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecAddRealToReal(double p_number, double& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticExecAddRealToReal(double p_number, double& x_target)
 {
     x_target += p_number;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecAddNumberToNumber(MCNumberRef p_number, MCNumberRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticExecAddNumberToNumber(OXTNumberRef p_number, OXTNumberRef& x_target)
 {    
     double t_target, t_number;
-    t_target = MCNumberFetchAsReal(x_target);
-    t_number = MCNumberFetchAsReal(p_number);
+    t_target = OXTNumberFetchAsReal(x_target);
+    t_number = OXTNumberFetchAsReal(p_number);
     
-    MCArithmeticExecAddRealToReal(t_number, t_target);
+    OXTArithmeticExecAddRealToReal(t_number, t_target);
     
-    MCAutoNumberRef t_new_number;
-    MCNumberCreateWithReal(t_target, &t_new_number);
+    OXTAutoNumberRef t_new_number;
+    OXTNumberCreateWithReal(t_target, &t_new_number);
     
-    MCValueAssign(x_target, *t_new_number);
+    OXTValueAssign(x_target, *t_new_number);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecSubtractIntegerFromInteger(integer_t p_number, integer_t& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticExecSubtractIntegerFromInteger(integer_t p_number, integer_t& x_target)
 {
     if (p_number > 0 && INTEGER_MIN + p_number > x_target)
         // overflow
@@ -66,26 +66,26 @@ extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecSubtractIntegerFromInteger(inte
         x_target -= p_number;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecSubtractRealFromReal(double p_number, double& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticExecSubtractRealFromReal(double p_number, double& x_target)
 {
     x_target -= p_number;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecSubtractNumberFromNumber(MCNumberRef p_number, MCNumberRef& x_target)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticExecSubtractNumberFromNumber(OXTNumberRef p_number, OXTNumberRef& x_target)
 {
     double t_target, t_number;
-    t_target = MCNumberFetchAsReal(x_target);
-    t_number = MCNumberFetchAsReal(p_number);
+    t_target = OXTNumberFetchAsReal(x_target);
+    t_number = OXTNumberFetchAsReal(p_number);
     
-    MCArithmeticExecSubtractRealFromReal(t_number, t_target);
+    OXTArithmeticExecSubtractRealFromReal(t_number, t_target);
     
-    MCAutoNumberRef t_new_number;
-    MCNumberCreateWithReal(t_target, &t_new_number);
+    OXTAutoNumberRef t_new_number;
+    OXTNumberCreateWithReal(t_target, &t_new_number);
     
-    MCValueAssign(x_target, *t_new_number);
+    OXTValueAssign(x_target, *t_new_number);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecMultiplyIntegerByInteger(integer_t& x_target, integer_t p_number)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticExecMultiplyIntegerByInteger(integer_t& x_target, integer_t p_number)
 {
     // (Those that don't fit leave it as it is, as in the functions above)
     int64_t t_product = int64_t(x_target) * p_number;
@@ -93,30 +93,30 @@ extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecMultiplyIntegerByInteger(intege
         x_target = integer_t(t_product);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecMultiplyRealByReal(double& x_target, double p_number)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticExecMultiplyRealByReal(double& x_target, double p_number)
 {
     x_target *= p_number;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecMultiplyNumberByNumber(MCNumberRef& x_target, MCNumberRef p_number)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticExecMultiplyNumberByNumber(OXTNumberRef& x_target, OXTNumberRef p_number)
 {
     double t_target, t_number;
-    t_target = MCNumberFetchAsReal(x_target);
-    t_number = MCNumberFetchAsReal(p_number);
+    t_target = OXTNumberFetchAsReal(x_target);
+    t_number = OXTNumberFetchAsReal(p_number);
     
-    MCArithmeticExecMultiplyRealByReal(t_target, t_number);
+    OXTArithmeticExecMultiplyRealByReal(t_target, t_number);
     
-    MCAutoNumberRef t_new_number;
-    MCNumberCreateWithReal(t_target, &t_new_number);
+    OXTAutoNumberRef t_new_number;
+    OXTNumberCreateWithReal(t_target, &t_new_number);
     
-    MCValueAssign(x_target, *t_new_number);
+    OXTValueAssign(x_target, *t_new_number);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecDivideIntegerByInteger(integer_t& x_target, integer_t p_number)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticExecDivideIntegerByInteger(integer_t& x_target, integer_t p_number)
 {
     if (p_number == 0)
     {
-        MCErrorThrowGeneric(MCSTR("division by zero"));
+        OXTErrorThrowGeneric(OXTSTR("division by zero"));
         return;
     }
     
@@ -126,130 +126,130 @@ extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecDivideIntegerByInteger(integer_
         x_target = integer_t(t_quotient);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecDivideRealByReal(double& x_target, double p_number)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticExecDivideRealByReal(double& x_target, double p_number)
 {
     x_target /= p_number;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticExecDivideNumberByNumber(MCNumberRef& x_target, MCNumberRef p_number)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticExecDivideNumberByNumber(OXTNumberRef& x_target, OXTNumberRef p_number)
 {
     double t_target, t_number;
-    t_target = MCNumberFetchAsReal(x_target);
-    t_number = MCNumberFetchAsReal(p_number);
+    t_target = OXTNumberFetchAsReal(x_target);
+    t_number = OXTNumberFetchAsReal(p_number);
     
-    MCArithmeticExecDivideRealByReal(t_target, t_number);
+    OXTArithmeticExecDivideRealByReal(t_target, t_number);
     
-    MCAutoNumberRef t_new_number;
-    MCNumberCreateWithReal(t_target, &t_new_number);
+    OXTAutoNumberRef t_new_number;
+    OXTNumberCreateWithReal(t_target, &t_new_number);
     
-    MCValueAssign(x_target, *t_new_number);
+    OXTValueAssign(x_target, *t_new_number);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalIntegerPlusInteger(integer_t p_left, integer_t p_right, integer_t& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalIntegerPlusInteger(integer_t p_left, integer_t p_right, integer_t& r_output)
 {
-    MCArithmeticExecAddIntegerToInteger(p_left, p_right);
+    OXTArithmeticExecAddIntegerToInteger(p_left, p_right);
     
     //if no error
     r_output = p_right;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalRealPlusReal(double p_left, double p_right, double& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalRealPlusReal(double p_left, double p_right, double& r_output)
 {
-    MCArithmeticExecAddRealToReal(p_left, p_right);
+    OXTArithmeticExecAddRealToReal(p_left, p_right);
     
     //if no error
     r_output = p_right;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalNumberPlusNumber(MCNumberRef p_left, MCNumberRef p_right, MCNumberRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalNumberPlusNumber(OXTNumberRef p_left, OXTNumberRef p_right, OXTNumberRef& r_output)
 {
-    MCNumberRef t_number;
-    MCNumberCreateWithReal(MCNumberFetchAsReal(p_right), t_number);
-    MCArithmeticExecAddNumberToNumber(p_left, t_number);
+    OXTNumberRef t_number;
+    OXTNumberCreateWithReal(OXTNumberFetchAsReal(p_right), t_number);
+    OXTArithmeticExecAddNumberToNumber(p_left, t_number);
     
     r_output = t_number;
     return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalIntegerMinusInteger(integer_t p_left, integer_t p_right, integer_t& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalIntegerMinusInteger(integer_t p_left, integer_t p_right, integer_t& r_output)
 {
-    MCArithmeticExecSubtractIntegerFromInteger(p_right, p_left);
+    OXTArithmeticExecSubtractIntegerFromInteger(p_right, p_left);
     
     //if no error
     r_output = p_left;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalRealMinusReal(double p_left, double p_right, double& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalRealMinusReal(double p_left, double p_right, double& r_output)
 {
-    MCArithmeticExecSubtractRealFromReal(p_right, p_left);
+    OXTArithmeticExecSubtractRealFromReal(p_right, p_left);
     
     //if no error
     r_output = p_left;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalNumberMinusNumber(MCNumberRef p_left, MCNumberRef p_right, MCNumberRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalNumberMinusNumber(OXTNumberRef p_left, OXTNumberRef p_right, OXTNumberRef& r_output)
 {
-    MCNumberRef t_number;
-    MCNumberCreateWithReal(MCNumberFetchAsReal(p_left), t_number);
-    MCArithmeticExecSubtractNumberFromNumber(p_right, t_number);
+    OXTNumberRef t_number;
+    OXTNumberCreateWithReal(OXTNumberFetchAsReal(p_left), t_number);
+    OXTArithmeticExecSubtractNumberFromNumber(p_right, t_number);
     
     r_output = t_number;
     return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalIntegerTimesInteger(integer_t p_left, integer_t p_right, integer_t& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalIntegerTimesInteger(integer_t p_left, integer_t p_right, integer_t& r_output)
 {
-    MCArithmeticExecMultiplyIntegerByInteger(p_left, p_right);
+    OXTArithmeticExecMultiplyIntegerByInteger(p_left, p_right);
     
     //if no error
     r_output = p_left;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalRealTimesReal(double p_left, double p_right, double& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalRealTimesReal(double p_left, double p_right, double& r_output)
 {
-    MCArithmeticExecMultiplyRealByReal(p_left, p_right);
+    OXTArithmeticExecMultiplyRealByReal(p_left, p_right);
     
     //if no error
     r_output = p_left;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalNumberTimesNumber(MCNumberRef p_left, MCNumberRef p_right, MCNumberRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalNumberTimesNumber(OXTNumberRef p_left, OXTNumberRef p_right, OXTNumberRef& r_output)
 {
-    MCNumberRef t_number;
-    MCNumberCreateWithReal(MCNumberFetchAsReal(p_right), t_number);
-    MCArithmeticExecMultiplyNumberByNumber(t_number, p_left);
+    OXTNumberRef t_number;
+    OXTNumberCreateWithReal(OXTNumberFetchAsReal(p_right), t_number);
+    OXTArithmeticExecMultiplyNumberByNumber(t_number, p_left);
     
     r_output = t_number;
     return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalIntegerOverInteger(integer_t p_left, integer_t p_right, integer_t& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalIntegerOverInteger(integer_t p_left, integer_t p_right, integer_t& r_output)
 {
-    MCArithmeticExecDivideIntegerByInteger(p_left, p_right);
+    OXTArithmeticExecDivideIntegerByInteger(p_left, p_right);
     
     //if no error
     r_output = p_left;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalRealOverReal(double p_left, double p_right, double& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalRealOverReal(double p_left, double p_right, double& r_output)
 {
-    MCArithmeticExecDivideRealByReal(p_left, p_right);
+    OXTArithmeticExecDivideRealByReal(p_left, p_right);
     
     //if no error
     r_output = p_left;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalNumberOverNumber(MCNumberRef p_left, MCNumberRef p_right, MCNumberRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalNumberOverNumber(OXTNumberRef p_left, OXTNumberRef p_right, OXTNumberRef& r_output)
 {
-    MCNumberRef t_number;
-    MCNumberCreateWithReal(MCNumberFetchAsReal(p_left), t_number);
-    MCArithmeticExecDivideNumberByNumber(t_number, p_right);
+    OXTNumberRef t_number;
+    OXTNumberCreateWithReal(OXTNumberFetchAsReal(p_left), t_number);
+    OXTArithmeticExecDivideNumberByNumber(t_number, p_right);
     
     r_output = t_number;
     return;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalIntegerModInteger(integer_t p_left, integer_t p_right, integer_t& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalIntegerModInteger(integer_t p_left, integer_t p_right, integer_t& r_output)
 {
     if (p_right == 0)
         return;
@@ -257,28 +257,28 @@ extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalIntegerModInteger(integer_t p_l
     r_output = fmod(double(p_left), double(p_right));
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalRealModReal(double p_left, double p_right, double& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalRealModReal(double p_left, double p_right, double& r_output)
 {
     double n = 0.0;
     n = p_left / p_right;
-    //if (n == MCinfinity)
+    //if (n == OXTinfinity)
     
     r_output = fmod(p_left, p_right);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalNumberModNumber(MCNumberRef p_left, MCNumberRef p_right, MCNumberRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalNumberModNumber(OXTNumberRef p_left, OXTNumberRef p_right, OXTNumberRef& r_output)
 {
     double t_left, t_right;
-    t_left = MCNumberFetchAsReal(p_left);
-    t_right = MCNumberFetchAsReal(p_right);
+    t_left = OXTNumberFetchAsReal(p_left);
+    t_right = OXTNumberFetchAsReal(p_right);
     
     double t_result;
-    MCArithmeticEvalRealModReal(t_left, t_right, t_result);
+    OXTArithmeticEvalRealModReal(t_left, t_right, t_result);
     
-    MCNumberCreateWithReal(t_result, r_output);
+    OXTNumberCreateWithReal(t_result, r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalIntegerWrapInteger(integer_t p_left, integer_t p_right, integer_t& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalIntegerWrapInteger(integer_t p_left, integer_t p_right, integer_t& r_output)
 {
     if (p_right == 0)
         return;
@@ -291,11 +291,11 @@ extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalIntegerWrapInteger(integer_t p_
 		r_output = -(fmod(double(-p_left - 1), double(t_y)) + 1);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalRealWrapReal(double p_left, double p_right, double& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalRealWrapReal(double p_left, double p_right, double& r_output)
 {
     double n = 0.0;
     n = p_left / p_right;
-    //if (n == MCinfinity)
+    //if (n == OXTinfinity)
     
     double t_y;
 	t_y = p_left > 0 ? p_right : -p_right;
@@ -305,221 +305,221 @@ extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalRealWrapReal(double p_left, dou
 		r_output = -(fmod(-p_left - 1, t_y) + 1);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalNumberWrapNumber(MCNumberRef p_left, MCNumberRef p_right, MCNumberRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalNumberWrapNumber(OXTNumberRef p_left, OXTNumberRef p_right, OXTNumberRef& r_output)
 {
     double t_left, t_right;
-    t_left = MCNumberFetchAsReal(p_left);
-    t_right = MCNumberFetchAsReal(p_right);
+    t_left = OXTNumberFetchAsReal(p_left);
+    t_right = OXTNumberFetchAsReal(p_right);
     
     double t_result;
-    MCArithmeticEvalRealWrapReal(t_left, t_right, t_result);
+    OXTArithmeticEvalRealWrapReal(t_left, t_right, t_result);
     
-    MCNumberCreateWithReal(t_result, r_output);
+    OXTNumberCreateWithReal(t_result, r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalIntegerIsGreaterThanInteger(integer_t p_left, integer_t p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalIntegerIsGreaterThanInteger(integer_t p_left, integer_t p_right, bool& r_output)
 {
     r_output = (p_left > p_right);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalRealIsGreaterThanReal(double p_left, double p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalRealIsGreaterThanReal(double p_left, double p_right, bool& r_output)
 {
     r_output = (p_left > p_right);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalNumberIsGreaterThanNumber(MCNumberRef p_left, MCNumberRef p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalNumberIsGreaterThanNumber(OXTNumberRef p_left, OXTNumberRef p_right, bool& r_output)
 {
-    r_output = (MCNumberFetchAsReal(p_left) > MCNumberFetchAsReal(p_right));
+    r_output = (OXTNumberFetchAsReal(p_left) > OXTNumberFetchAsReal(p_right));
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalIntegerIsGreaterThanOrEqualToInteger(integer_t p_left, integer_t p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalIntegerIsGreaterThanOrEqualToInteger(integer_t p_left, integer_t p_right, bool& r_output)
 {
     r_output = (p_left >= p_right);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalRealIsGreaterThanOrEqualToReal(double p_left, double p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalRealIsGreaterThanOrEqualToReal(double p_left, double p_right, bool& r_output)
 {
     r_output = (p_left >= p_right);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalNumberIsGreaterThanOrEqualToNumber(MCNumberRef p_left, MCNumberRef p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalNumberIsGreaterThanOrEqualToNumber(OXTNumberRef p_left, OXTNumberRef p_right, bool& r_output)
 {
-    r_output = (MCNumberFetchAsReal(p_left) >= MCNumberFetchAsReal(p_right));
+    r_output = (OXTNumberFetchAsReal(p_left) >= OXTNumberFetchAsReal(p_right));
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalIntegerIsLessThanInteger(integer_t p_left, integer_t p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalIntegerIsLessThanInteger(integer_t p_left, integer_t p_right, bool& r_output)
 {
     r_output = (p_left < p_right);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalRealIsLessThanReal(double p_left, double p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalRealIsLessThanReal(double p_left, double p_right, bool& r_output)
 {
     r_output = (p_left < p_right);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalNumberIsLessThanNumber(MCNumberRef p_left, MCNumberRef p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalNumberIsLessThanNumber(OXTNumberRef p_left, OXTNumberRef p_right, bool& r_output)
 {
-    r_output = (MCNumberFetchAsReal(p_left) < MCNumberFetchAsReal(p_right));
+    r_output = (OXTNumberFetchAsReal(p_left) < OXTNumberFetchAsReal(p_right));
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalIntegerIsLessThanOrEqualToInteger(integer_t p_left, integer_t p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalIntegerIsLessThanOrEqualToInteger(integer_t p_left, integer_t p_right, bool& r_output)
 {
     r_output = (p_left <= p_right);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalRealIsLessThanOrEqualToReal(double p_left, double p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalRealIsLessThanOrEqualToReal(double p_left, double p_right, bool& r_output)
 {
     r_output = (p_left <= p_right);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalNumberIsLessThanOrEqualToNumber(MCNumberRef p_left, MCNumberRef p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalNumberIsLessThanOrEqualToNumber(OXTNumberRef p_left, OXTNumberRef p_right, bool& r_output)
 {
-    r_output = (MCNumberFetchAsReal(p_left) <= MCNumberFetchAsReal(p_right));
+    r_output = (OXTNumberFetchAsReal(p_left) <= OXTNumberFetchAsReal(p_right));
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalPlusInteger(integer_t p_operand, integer_t& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalPlusInteger(integer_t p_operand, integer_t& r_output)
 {
     r_output = p_operand;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalPlusReal(double p_operand, double& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalPlusReal(double p_operand, double& r_output)
 {
     r_output = p_operand;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalPlusNumber(MCNumberRef p_operand, MCNumberRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalPlusNumber(OXTNumberRef p_operand, OXTNumberRef& r_output)
 {
-    r_output = MCValueRetain(p_operand);
+    r_output = OXTValueRetain(p_operand);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalMinusInteger(integer_t p_operand, integer_t& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalMinusInteger(integer_t p_operand, integer_t& r_output)
 {
     r_output = -p_operand;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalMinusReal(double p_operand, double& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalMinusReal(double p_operand, double& r_output)
 {
     r_output = -p_operand;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalMinusNumber(MCNumberRef p_operand, MCNumberRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalMinusNumber(OXTNumberRef p_operand, OXTNumberRef& r_output)
 {
-    if (MCNumberIsInteger(p_operand))
-        MCNumberCreateWithInteger(-MCNumberFetchAsInteger(p_operand), r_output);
+    if (OXTNumberIsInteger(p_operand))
+        OXTNumberCreateWithInteger(-OXTNumberFetchAsInteger(p_operand), r_output);
     else
-        MCNumberCreateWithReal(-MCNumberFetchAsReal(p_operand), r_output);
+        OXTNumberCreateWithReal(-OXTNumberFetchAsReal(p_operand), r_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalEqualToInteger(integer_t p_left, integer_t p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalEqualToInteger(integer_t p_left, integer_t p_right, bool& r_output)
 {
     r_output = p_left == p_right;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalEqualToReal(double p_left, double p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalEqualToReal(double p_left, double p_right, bool& r_output)
 {
     r_output = p_left == p_right;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalEqualToNumber(MCNumberRef p_left, MCNumberRef p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalEqualToNumber(OXTNumberRef p_left, OXTNumberRef p_right, bool& r_output)
 {
-    r_output = MCNumberFetchAsReal(p_left) == MCNumberFetchAsReal(p_right);
+    r_output = OXTNumberFetchAsReal(p_left) == OXTNumberFetchAsReal(p_right);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalNotEqualToInteger(integer_t p_left, integer_t p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalNotEqualToInteger(integer_t p_left, integer_t p_right, bool& r_output)
 {
     r_output = p_left != p_right;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalNotEqualToReal(double p_left, double p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalNotEqualToReal(double p_left, double p_right, bool& r_output)
 {
     r_output = p_left != p_right;
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalNotEqualToNumber(MCNumberRef p_left, MCNumberRef p_right, bool& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalNotEqualToNumber(OXTNumberRef p_left, OXTNumberRef p_right, bool& r_output)
 {
-    r_output = MCNumberFetchAsReal(p_left) != MCNumberFetchAsReal(p_right);
+    r_output = OXTNumberFetchAsReal(p_left) != OXTNumberFetchAsReal(p_right);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF MCStringRef MCArithmeticExecFormatNumberAsString(MCNumberRef p_operand)
+extern "C" OXT_DLLEXPORT_DEF OXTStringRef OXTArithmeticExecFormatNumberAsString(OXTNumberRef p_operand)
 {
-    MCAutoStringRef t_output;
-	if (MCNumberIsInteger(p_operand))
+    OXTAutoStringRef t_output;
+	if (OXTNumberIsInteger(p_operand))
 	{
-		if (!MCStringFormat(&t_output, "%i", MCNumberFetchAsInteger(p_operand)))
+		if (!OXTStringFormat(&t_output, "%i", OXTNumberFetchAsInteger(p_operand)))
 		{
 			return nil;
 		}
 	}
 	else
 	{
-		double t_real = MCNumberFetchAsReal(p_operand);
-		if (!MCStringFormat(&t_output, "%g", t_real))
+		double t_real = OXTNumberFetchAsReal(p_operand);
+		if (!OXTStringFormat(&t_output, "%g", t_real))
 		{
 			return nil;
 		}
-		MCStringSetNumericValue(*t_output, t_real);
+		OXTStringSetNumericValue(*t_output, t_real);
 	}
 
-    return MCValueRetain(*t_output);
+    return OXTValueRetain(*t_output);
 }
 
-extern "C" MC_DLLEXPORT_DEF MCValueRef MCArithmeticExecParseStringAsNumber(MCStringRef p_operand)
+extern "C" OXT_DLLEXPORT_DEF OXTValueRef OXTArithmeticExecParseStringAsNumber(OXTStringRef p_operand)
 {
     double t_converted;
 
-    if (!(MCStringGetNumericValue(p_operand, t_converted) ||
-          MCTypeConvertStringToReal(p_operand, t_converted)))
-        return MCValueRetain(kMCNull);
+    if (!(OXTStringGetNumericValue(p_operand, t_converted) ||
+          OXTTypeConvertStringToReal(p_operand, t_converted)))
+        return OXTValueRetain(kOXTNull);
 
-    MCAutoNumberRef t_number;
-    if (!MCNumberCreateWithReal(t_converted, &t_number))
-        return MCValueRetain(kMCNull);
+    OXTAutoNumberRef t_number;
+    if (!OXTNumberCreateWithReal(t_converted, &t_number))
+        return OXTValueRetain(kOXTNull);
     
-    return MCValueRetain(*t_number);
+    return OXTValueRetain(*t_number);
 }
 
-extern "C" MC_DLLEXPORT_DEF MCValueRef MCArithmeticExecParseListOfStringAsListOfNumber(MCProperListRef p_list_of_string)
+extern "C" OXT_DLLEXPORT_DEF OXTValueRef OXTArithmeticExecParseListOfStringAsListOfNumber(OXTProperListRef p_list_of_string)
 {
-    MCAutoProperListRef t_output;
-    if (!MCProperListCreateMutable(&t_output))
-        return MCValueRetain(kMCNull);
+    OXTAutoProperListRef t_output;
+    if (!OXTProperListCreateMutable(&t_output))
+        return OXTValueRetain(kOXTNull);
     
-    for(uindex_t i = 0; i < MCProperListGetLength(p_list_of_string); i++)
+    for(uindex_t i = 0; i < OXTProperListGetLength(p_list_of_string); i++)
     {
-        MCValueRef t_element;
-        t_element = MCProperListFetchElementAtIndex(p_list_of_string, i);
-        if (MCValueGetTypeCode(t_element) != kMCValueTypeCodeString)
+        OXTValueRef t_element;
+        t_element = OXTProperListFetchElementAtIndex(p_list_of_string, i);
+        if (OXTValueGetTypeCode(t_element) != kOXTValueTypeCodeString)
         {
-            MCErrorThrowGeneric(MCSTR("not a list of string"));
-            return MCValueRetain(kMCNull);
+            OXTErrorThrowGeneric(OXTSTR("not a list of string"));
+            return OXTValueRetain(kOXTNull);
         }
         
-        if (!MCProperListPushElementOntoBack(*t_output, MCArithmeticExecParseStringAsNumber((MCStringRef)t_element)))
-            return MCValueRetain(kMCNull);
+        if (!OXTProperListPushElementOntoBack(*t_output, OXTArithmeticExecParseStringAsNumber((OXTStringRef)t_element)))
+            return OXTValueRetain(kOXTNull);
     }
     
-    MCAutoProperListRef t_list;
-    if (!MCProperListCopy(*t_output, &t_list))
-        return MCValueRetain(kMCNull);
+    OXTAutoProperListRef t_list;
+    if (!OXTProperListCopy(*t_output, &t_list))
+        return OXTValueRetain(kOXTNull);
     
-    return MCValueRetain(*t_list);
+    return OXTValueRetain(*t_list);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalNumberFormattedAsString(MCNumberRef p_operand, MCStringRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalNumberFormattedAsString(OXTNumberRef p_operand, OXTStringRef& r_output)
 {
-    r_output = MCArithmeticExecFormatNumberAsString(p_operand);
+    r_output = OXTArithmeticExecFormatNumberAsString(p_operand);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalStringParsedAsNumber(MCStringRef p_operand, MCValueRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalStringParsedAsNumber(OXTStringRef p_operand, OXTValueRef& r_output)
 {
-    r_output = MCArithmeticExecParseStringAsNumber(p_operand);
+    r_output = OXTArithmeticExecParseStringAsNumber(p_operand);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCArithmeticEvalListOfStringParsedAsListOfNumber(MCProperListRef p_list_of_string, MCValueRef& r_output)
+extern "C" OXT_DLLEXPORT_DEF void OXTArithmeticEvalListOfStringParsedAsListOfNumber(OXTProperListRef p_list_of_string, OXTValueRef& r_output)
 {
-    r_output = MCArithmeticExecParseListOfStringAsListOfNumber(p_list_of_string);
+    r_output = OXTArithmeticExecParseListOfStringAsListOfNumber(p_list_of_string);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

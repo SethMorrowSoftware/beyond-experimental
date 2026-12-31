@@ -96,8 +96,8 @@ function page(withMeta) {
   var performance = {now: function() { return 1; }};
   var Module = {ccall: function(name, ret, types, args) {
     told.push(name);
-    if (name == 'MCEmscriptenStackIsMenu') return 0;
-    if (name == 'MCEmscriptenGetStackForWindow') return 7;
+    if (name == 'OXTEmscriptenStackIsMenu') return 0;
+    if (name == 'OXTEmscriptenGetStackForWindow') return 7;
     return 1;
   }};
   var LiveCodeDC = {getWindowIDForCanvas: function(c) { return c === canvas ? 1 : 0; },
@@ -143,7 +143,7 @@ function page(withMeta) {
 }
 
 function posted(names) {
-  return names.filter(function(n) { return n.indexOf('MCEventQueuePost') == 0 || n.indexOf('MCEmscriptenHandleMouse') == 0; });
+  return names.filter(function(n) { return n.indexOf('OXTEventQueuePost') == 0 || n.indexOf('OXTEmscriptenHandleMouse') == 0; });
 }
 
 var out = {};
@@ -237,7 +237,7 @@ class KeysAndMouse(unittest.TestCase):
         self.assertTrue(self.out['ideBodySave'])
         # (the key goes to the window; the hidden input takes the
         # keyboard again, for the keys after it)
-        self.assertIn('MCEventQueuePostKeyPress', self.out['ideBodySaveTold'])
+        self.assertIn('OXTEventQueuePostKeyPress', self.out['ideBodySaveTold'])
         self.assertEqual(self.out['ideBodySaveFocus'], 'input')
         self.assertTrue(self.out['ideBodyNine'])
         self.assertFalse(self.out['ideBodyW'])
@@ -247,17 +247,17 @@ class KeysAndMouse(unittest.TestCase):
 
     def test_a_move_where_the_engine_did_not_know_the_mouse_tells_it_first(self):
         self.assertEqual(self.out['firstMove'][:2],
-                         ['MCEventQueuePostMouseFocus', 'MCEmscriptenHandleMousePosition'])
-        self.assertNotIn('MCEventQueuePostMouseFocus', self.out['secondMove'])
+                         ['OXTEventQueuePostMouseFocus', 'OXTEmscriptenHandleMousePosition'])
+        self.assertNotIn('OXTEventQueuePostMouseFocus', self.out['secondMove'])
 
     def test_a_press_after_the_mouse_left_tells_the_engine_it_is_back(self):
         told = self.out['pressAfterLeave']
-        self.assertIn('MCEventQueuePostMouseFocus', told)
-        self.assertLess(told.index('MCEventQueuePostMouseFocus'), told.index('MCEmscriptenHandleMousePress'))
+        self.assertIn('OXTEventQueuePostMouseFocus', told)
+        self.assertLess(told.index('OXTEventQueuePostMouseFocus'), told.index('OXTEmscriptenHandleMousePress'))
 
     def test_a_dialog_that_closes_gives_the_mouse_back(self):
         self.assertEqual(self.out['pointerBack'],
-                         ['MCEventQueuePostMouseFocus', 'MCEmscriptenHandleMousePosition'])
+                         ['OXTEventQueuePostMouseFocus', 'OXTEmscriptenHandleMousePosition'])
         self.assertEqual(self.out['pointerBackAgain'], [])
 
 
@@ -308,7 +308,7 @@ class ThePieces(unittest.TestCase):
 
     def test_the_engine_says_that_debugging_ended(self):
         # as the desktop's and the mobile engines' main loops do
-        said = 'MCDebugger::NoneRuns();'
+        said = 'OXTDebugger::NoneRuns();'
         for name in ('dskmain.cpp', 'mblmain.cpp', 'em-dc-mainloop.cpp'):
             loop = read('engine', 'src', name).split('X_main_loop_iteration(', 1)[1]
             self.assertIn(said, loop, name)

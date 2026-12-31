@@ -19,7 +19,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 /*
 "put x after tArray[k]" and "put x before tArray[k]" now add to the
 element's string or data where it is, instead of copying all of it first
-(MCVariable::modify_string and modify_data): a buffer built in an element
+(OXTVariable::modify_string and modify_data): a buffer built in an element
 from many pieces took the square of its length. These tests hold every
 kind of element to what it gave before: text and data, before and after,
 nested keys, an element that is not there yet, a number, an array, a

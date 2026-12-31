@@ -33,12 +33,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// What is called at each turn of the engine's wait (MCUIDC::wait of each platform): an external
+// What is called at each turn of the engine's wait (OXTUIDC::wait of each platform): an external
 // or the browser gives a function for it, and can wait itself, or end the wait that is on.
 
-bool MCUIDC::FindRunloopAction(MCRunloopActionCallback p_callback, void *p_context, MCRunloopActionRef &r_action)
+bool OXTUIDC::FindRunloopAction(OXTRunloopActionCallback p_callback, void *p_context, OXTRunloopActionRef &r_action)
 {
-	for (MCRunloopAction *t_action = m_runloop_actions; t_action != nil; t_action = t_action->next)
+	for (OXTRunloopAction *t_action = m_runloop_actions; t_action != nil; t_action = t_action->next)
 	{
 		if (t_action->callback == p_callback && t_action->context == p_context)
 		{
@@ -51,9 +51,9 @@ bool MCUIDC::FindRunloopAction(MCRunloopActionCallback p_callback, void *p_conte
 }
 
 // IM-2014-03-06: [[ revBrowserCEF ]] Add callback & context to runloop action list
-bool MCUIDC::AddRunloopAction(MCRunloopActionCallback p_callback, void *p_context, MCRunloopActionRef &r_action)
+bool OXTUIDC::AddRunloopAction(OXTRunloopActionCallback p_callback, void *p_context, OXTRunloopActionRef &r_action)
 {
-	MCRunloopAction *t_action;
+	OXTRunloopAction *t_action;
 	t_action = nil;
 
 	if (FindRunloopAction(p_callback, p_context, t_action))
@@ -64,7 +64,7 @@ bool MCUIDC::AddRunloopAction(MCRunloopActionCallback p_callback, void *p_contex
 		return true;
 	}
 	
-	if (!MCMemoryNew(t_action))
+	if (!OXTMemoryNew(t_action))
 		return false;
 
 	t_action->callback = p_callback;
@@ -81,7 +81,7 @@ bool MCUIDC::AddRunloopAction(MCRunloopActionCallback p_callback, void *p_contex
 }
 
 // IM-2014-03-06: [[ revBrowserCEF ]] Remove action from runloop action list
-void MCUIDC::RemoveRunloopAction(MCRunloopActionRef p_action)
+void OXTUIDC::RemoveRunloopAction(OXTRunloopActionRef p_action)
 {
 	if (p_action == nil)
 		return;
@@ -92,7 +92,7 @@ void MCUIDC::RemoveRunloopAction(MCRunloopActionRef p_action)
 		return;
 	}
 	
-	MCRunloopAction *t_remove_action;
+	OXTRunloopAction *t_remove_action;
 	t_remove_action = nil;
 
 	if (p_action == m_runloop_actions)
@@ -102,7 +102,7 @@ void MCUIDC::RemoveRunloopAction(MCRunloopActionRef p_action)
 	}
 	else
 	{
-		MCRunloopAction *t_action;
+		OXTRunloopAction *t_action;
 		t_action = m_runloop_actions;
 
 		while (t_action != nil && t_remove_action == nil)
@@ -118,19 +118,19 @@ void MCUIDC::RemoveRunloopAction(MCRunloopActionRef p_action)
 	}
 
 	if (t_remove_action != nil)
-		MCMemoryDelete(t_remove_action);
+		OXTMemoryDelete(t_remove_action);
 }
 
 // IM-2014-03-06: [[ revBrowserCEF ]] Call runloop action callbacks
-void MCUIDC::DoRunloopActions(void)
+void OXTUIDC::DoRunloopActions(void)
 {
-	MCRunloopAction *t_action;
+	OXTRunloopAction *t_action;
 	t_action = m_runloop_actions;
 
 	while (t_action != nil)
 	{
 		// IM-2014-05-06: [[ Bug 12364 ]] Guard against runloop action deletion within callback
-		MCRunloopAction *t_next;
+		OXTRunloopAction *t_next;
 		t_next = t_action->next;
 
 		t_action->callback(t_action->context);
@@ -138,26 +138,26 @@ void MCUIDC::DoRunloopActions(void)
 	}
 }
 
-bool MCUIDC::HasRunloopActions()
+bool OXTUIDC::HasRunloopActions()
 {
 	return m_runloop_actions != nil;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-extern "C" MC_DLLEXPORT_DEF bool MCEngineAddRunloopAction(MCRunloopActionCallback p_callback, void *p_context, MCRunloopActionRef &r_action)
+extern "C" OXT_DLLEXPORT_DEF bool OXTEngineAddRunloopAction(OXTRunloopActionCallback p_callback, void *p_context, OXTRunloopActionRef &r_action)
 {
-	return MCscreen->AddRunloopAction(p_callback, p_context, r_action);
+	return OXTscreen->AddRunloopAction(p_callback, p_context, r_action);
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCEngineRemoveRunloopAction(MCRunloopActionRef p_action)
+extern "C" OXT_DLLEXPORT_DEF void OXTEngineRemoveRunloopAction(OXTRunloopActionRef p_action)
 {
-	MCscreen->RemoveRunloopAction(p_action);
+	OXTscreen->RemoveRunloopAction(p_action);
 }
 
-extern "C" MC_DLLEXPORT_DEF bool MCEngineRunloopWait()
+extern "C" OXT_DLLEXPORT_DEF bool OXTEngineRunloopWait()
 {
-	MCscreen->wait(60.0, True, True);
+	OXTscreen->wait(60.0, True, True);
 	return true;
 }
 
@@ -165,12 +165,12 @@ static void break_no_op(void*)
 {
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCEngineRunloopBreakWait()
+extern "C" OXT_DLLEXPORT_DEF void OXTEngineRunloopBreakWait()
 {
 #if defined(FEATURE_NOTIFY)
 	// IM-2016-07-21: [[ Bug 17633 ]] Need to give notify dispatch something
 	//    to do as just pinging the queue doesn't break out of the wait loop.
-	MCNotifyPush(break_no_op, nil, false, true);
+	OXTNotifyPush(break_no_op, nil, false, true);
 #endif
 }
 

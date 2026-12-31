@@ -29,30 +29,30 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "exec.h"
 
-char *MCS_getcurdir(void)
+char *OXTS_getcurdir(void)
 {
-	MCAutoStringRef t_current;
+	OXTAutoStringRef t_current;
 	char *t_cstring;
-    MCS_getcurdir(&t_current);
-	if (MCStringGetLength(*t_current) &&
-        MCStringConvertToCString(*t_current, t_cstring))
+    OXTS_getcurdir(&t_current);
+	if (OXTStringGetLength(*t_current) &&
+        OXTStringConvertToCString(*t_current, t_cstring))
 		return t_cstring;
 	return NULL;
 }
 
-char *MCS_resolvepath(const char* p_path)
+char *OXTS_resolvepath(const char* p_path)
 {
-	MCAutoStringRef t_path;
-	MCAutoStringRef t_resolved;
+	OXTAutoStringRef t_path;
+	OXTAutoStringRef t_resolved;
 	char *t_cstring;
 
-	if (MCStringCreateWithCString(p_path, &t_path) && MCS_resolvepath(*t_path, &t_resolved) && MCStringConvertToCString(*t_resolved, t_cstring))
+	if (OXTStringCreateWithCString(p_path, &t_path) && OXTS_resolvepath(*t_path, &t_resolved) && OXTStringConvertToCString(*t_resolved, t_cstring))
 		return t_cstring;
 
 	return NULL;
 }
 
-const char *MCS_tmpnam()
+const char *OXTS_tmpnam()
 {
 	// MW-2008-06-19: Make sure fname is stored in a static to keep the (rather
 	//   unpleasant) current semantics of the call.
@@ -63,33 +63,33 @@ const char *MCS_tmpnam()
 		fname = NULL;
 	}
 
-	MCAutoStringRef t_tmpname;
-	MCS_tmpnam(&t_tmpname);
-    /* UNCHECKED */ MCStringConvertToCString(*t_tmpname, fname);
+	OXTAutoStringRef t_tmpname;
+	OXTS_tmpnam(&t_tmpname);
+    /* UNCHECKED */ OXTStringConvertToCString(*t_tmpname, fname);
 
 	return fname;
 }
 
 #ifdef LEGACY_SPEC
-void MCS_getspecialfolder(MCExecPoint &ep)
+void OXTS_getspecialfolder(OXTExecPoint &ep)
 {
-	MCExecContext ctxt(ep);
-	MCNewAutoNameRef t_path;
-	MCAutoStringRef t_special_folder_path;
+	OXTExecContext ctxt(ep);
+	OXTNewAutoNameRef t_path;
+	OXTAutoStringRef t_special_folder_path;
 	/* UNCHECKED */ ep.copyasnameref(&t_path);
-	if (!MCS_getspecialfolder(*t_path, &t_special_folder_path))
+	if (!OXTS_getspecialfolder(*t_path, &t_special_folder_path))
 	{
-		MCScriptResultSet("folder not found");
+		OXTScriptResultSet("folder not found");
 		ep.clear();
 	}
 	/* UNCHECKED */ ep.setvalueref(*t_special_folder_path);
 }
 #endif
 
-Boolean MCS_exists(const char *path, Boolean file)
+Boolean OXTS_exists(const char *path, Boolean file)
 {
-	MCAutoStringRef t_string;
-	/* UNCHECKED */ MCStringCreateWithCString(path, &t_string);
+	OXTAutoStringRef t_string;
+	/* UNCHECKED */ OXTStringCreateWithCString(path, &t_string);
 
-	return MCS_exists(*t_string, file == True);
+	return OXTS_exists(*t_string, file == True);
 }

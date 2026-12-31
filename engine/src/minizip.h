@@ -15,45 +15,45 @@ You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 
-#ifndef __MC_MINIZIP__
-#define __MC_MINIZIP__
+#ifndef __OXT_MINIZIP__
+#define __OXT_MINIZIP__
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum MCMiniZipError
+enum OXTMiniZipError
 {
-	kMCMiniZipErrorNone,
+	kOXTMiniZipErrorNone,
 
-	kMCMiniZipErrorNoMemory,
+	kOXTMiniZipErrorNoMemory,
 
-	kMCMiniZipErrorNoArchive,
-	kMCMiniZipErrorNoFooter,
-	kMCMiniZipErrorMissingHeaders,
-	kMCMiniZipErrorHeaderNotFound,
-	kMCMiniZipErrorIncompleteHeader,
-	kMCMiniZipErrorMalformedHeader,
+	kOXTMiniZipErrorNoArchive,
+	kOXTMiniZipErrorNoFooter,
+	kOXTMiniZipErrorMissingHeaders,
+	kOXTMiniZipErrorHeaderNotFound,
+	kOXTMiniZipErrorIncompleteHeader,
+	kOXTMiniZipErrorMalformedHeader,
 
-	kMCMiniZipErrorItemNotFound,
-	kMCMiniZipErrorItemMismatch,
-	kMCMiniZipErrorIncompleteItem,
+	kOXTMiniZipErrorItemNotFound,
+	kOXTMiniZipErrorItemMismatch,
+	kOXTMiniZipErrorIncompleteItem,
 
-	kMCMiniZipErrorChecksumFailed,
-	kMCMiniZipErrorInflateFailed,
+	kOXTMiniZipErrorChecksumFailed,
+	kOXTMiniZipErrorInflateFailed,
 };
 
-bool MCMiniZipThrow(MCMiniZipError status);
-MCMiniZipError MCMiniZipCatch(void);
+bool OXTMiniZipThrow(OXTMiniZipError status);
+OXTMiniZipError OXTMiniZipCatch(void);
 
-const char *MCMiniZipErrorToString(MCMiniZipError p_error);
+const char *OXTMiniZipErrorToString(OXTMiniZipError p_error);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef struct MCMiniZip *MCMiniZipRef;
+typedef struct OXTMiniZip *OXTMiniZipRef;
 
-typedef bool (*MCMiniZipListItemsCallback)(void *r_list, MCStringRef name);
-typedef bool (*MCMiniZipExtractItemCallback)(void *context, const void *data, uint32_t data_length, uint32_t data_offset, uint32_t data_total);
+typedef bool (*OXTMiniZipListItemsCallback)(void *r_list, OXTStringRef name);
+typedef bool (*OXTMiniZipExtractItemCallback)(void *context, const void *data, uint32_t data_length, uint32_t data_offset, uint32_t data_total);
 
-struct MCMiniZipItemInfo
+struct OXTMiniZipItemInfo
 {
 	uint32_t checksum;
 	uint32_t compressed_size;
@@ -61,13 +61,13 @@ struct MCMiniZipItemInfo
 	uint32_t compression;
 };
 
-bool MCMiniZipOpen(const void *p_data, uint32_t p_data_length, MCMiniZipRef& r_minizip);
-void MCMiniZipClose(MCMiniZipRef self);
+bool OXTMiniZipOpen(const void *p_data, uint32_t p_data_length, OXTMiniZipRef& r_minizip);
+void OXTMiniZipClose(OXTMiniZipRef self);
 
-bool MCMiniZipListItems(MCMiniZipRef self, MCMiniZipListItemsCallback callback, void *context);
-bool MCMiniZipDescribeItem(MCMiniZipRef self, MCStringRef p_item, MCMiniZipItemInfo& r_infO);
-bool MCMiniZipExtractItem(MCMiniZipRef self, MCStringRef p_item, MCMiniZipExtractItemCallback callback, void *context);
-bool MCMiniZipExtractItemToMemory(MCMiniZipRef self, MCStringRef p_item, void*& r_bytes, uint32_t& r_byte_count);
+bool OXTMiniZipListItems(OXTMiniZipRef self, OXTMiniZipListItemsCallback callback, void *context);
+bool OXTMiniZipDescribeItem(OXTMiniZipRef self, OXTStringRef p_item, OXTMiniZipItemInfo& r_infO);
+bool OXTMiniZipExtractItem(OXTMiniZipRef self, OXTStringRef p_item, OXTMiniZipExtractItemCallback callback, void *context);
+bool OXTMiniZipExtractItemToMemory(OXTMiniZipRef self, OXTStringRef p_item, void*& r_bytes, uint32_t& r_byte_count);
 
 ////////////////////////////////////////////////////////////////////////////////
 

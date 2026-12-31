@@ -57,30 +57,30 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 static uint2 nvars;
 
-static void create_var(MCStringRef p_var)
+static void create_var(OXTStringRef p_var)
 {
-	MCAutoStringRef t_vname;
-	/* UNCHECKED */ MCStringFormat(&t_vname, "$%d", nvars++);
+	OXTAutoStringRef t_vname;
+	/* UNCHECKED */ OXTStringFormat(&t_vname, "$%d", nvars++);
 	
-	MCVariable *tvar;
-	MCNewAutoNameRef t_name;
-	/* UNCHECKED */ MCNameCreate(*t_vname, &t_name);
-	/* UNCHECKED */ MCVariable::ensureglobal(*t_name, tvar);
+	OXTVariable *tvar;
+	OXTNewAutoNameRef t_name;
+	/* UNCHECKED */ OXTNameCreate(*t_vname, &t_name);
+	/* UNCHECKED */ OXTVariable::ensureglobal(*t_name, tvar);
 	tvar->setvalueref(p_var);
 	
-	MCStartupAddStack(p_var);
+	OXTStartupAddStack(p_var);
 }
 
 static void create_var(uint4 p_v)
 {
-	MCVariable *tvar;
-	/* UNCHECKED */ MCVariable::ensureglobal(MCNAME("$#"), tvar);
+	OXTVariable *tvar;
+	/* UNCHECKED */ OXTVariable::ensureglobal(OXTNAME("$#"), tvar);
 	tvar->setnvalue(p_v);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCTheme *MCThemeCreateNative(void)
+OXTTheme *OXTThemeCreateNative(void)
 {
 	return nil;
 }
@@ -88,11 +88,11 @@ MCTheme *MCThemeCreateNative(void)
 static bool
 X_initialize_mccmd(const X_init_options& p_options)
 {
-    MCAutoStringRef t_path;
-    if (!MCsystem->PathFromNative(p_options.argv[0],
+    OXTAutoStringRef t_path;
+    if (!OXTsystem->PathFromNative(p_options.argv[0],
                                   &t_path))
         return false;
-    MCStartupSetEnginePath(*t_path);
+    OXTStartupSetEnginePath(*t_path);
     return true;
 }
 
@@ -101,32 +101,32 @@ X_initialize_mccmd(const X_init_options& p_options)
 static bool
 X_initialize_mcappcodepath(const X_init_options& p_options)
 {
-    MCSAutoLibraryRef t_self;
-    MCAutoStringRef t_lib_path;
-    MCAutoStringRef t_folder;
-    if (!MCSLibraryCreateWithAddress(reinterpret_cast<void *>(X_initialize_mcappcodepath),
+    OXTSAutoLibraryRef t_self;
+    OXTAutoStringRef t_lib_path;
+    OXTAutoStringRef t_folder;
+    if (!OXTSLibraryCreateWithAddress(reinterpret_cast<void *>(X_initialize_mcappcodepath),
                                      &t_self) ||
-        !MCSLibraryCopyPath(*t_self,
+        !OXTSLibraryCopyPath(*t_self,
                             &t_lib_path) ||
-        !MCU_path_split(*t_lib_path,
+        !OXTU_path_split(*t_lib_path,
                         &(&t_folder),
                         nullptr))
         return false;
-    MCStartupSetCodePath(*t_folder);
+    OXTStartupSetCodePath(*t_folder);
     return true;
 }
 
 bool X_init(const X_init_options& p_options)
 {
     int argc = p_options.argc;
-    MCStringRef *argv = p_options.argv;
-    MCStringRef *envp = p_options.envp;
+    OXTStringRef *argv = p_options.argv;
+    OXTStringRef *envp = p_options.envp;
 
 	X_clear_globals();
 	
 	////	
 	
-	MCS_init();
+	OXTS_init();
 	
     X_initialize_mccmd(p_options);
     
@@ -137,23 +137,23 @@ bool X_init(const X_init_options& p_options)
 	X_initialize_names();
 	
 	// MW-2012-02-23: [[ FontRefs ]] Initialize the font module.
-	MCFontInitialize();
+	OXTFontInitialize();
 	// MW-2012-02-23: [[ FontRefs ]] Initialize the logical font table module.
-	MCLogicalFontTableInitialize();
+	OXTLogicalFontTableInitialize();
 
 	// Initialize the event queue
-	MCEventQueueInitialize();
+	OXTEventQueueInitialize();
 
     // MM-2014-02-10: [[ LipOpenSSL 1.0.1e ]] Attempt load revsecurity library on Java side.
 #if defined(TARGET_SUBPLATFORM_ANDROID)
-	extern bool revandroid_loadExternalLibrary(MCStringRef p_external, MCStringRef& r_filename);
-    MCAutoStringRef t_filename;
-    revandroid_loadExternalLibrary(MCSTR("revsecurity"), &t_filename);
+	extern bool revandroid_loadExternalLibrary(OXTStringRef p_external, OXTStringRef& r_filename);
+    OXTAutoStringRef t_filename;
+    revandroid_loadExternalLibrary(OXTSTR("revsecurity"), &t_filename);
 #endif
     
 	////
 	
-    if (!MCStringsInitialize())
+    if (!OXTStringsInitialize())
         return false;
     
 	// Create the $<n> variables.
@@ -169,28 +169,28 @@ bool X_init(const X_init_options& p_options)
 
 bool X_main_loop_iteration(void)
 {
-	if (!MCscreen->hasmessages() && MCOpenStacksGetCount() == 0 && MCsockets.GetCount() == 0)
+	if (!OXTscreen->hasmessages() && OXTOpenStacksGetCount() == 0 && OXTsockets.GetCount() == 0)
 	{
-		MCEngineQuit();
+		OXTEngineQuit();
 		return false;
 	}
-	MCscreen->wait(kMCMaxWait, True, True);
-	MCU_resetprops(True);
+	OXTscreen->wait(kOXTMaxWait, True, True);
+	OXTU_resetprops(True);
 	// MW-2011-08-26: [[ Redraw ]] Make sure we flush any updates.
-	MCRedrawUpdateScreen();
-	MCEngineEndAbort();
-	MCDebugger::NoneRuns();
-	if (MCClosedStacksIsWaiting())
+	OXTRedrawUpdateScreen();
+	OXTEngineEndAbort();
+	OXTDebugger::NoneRuns();
+	if (OXTClosedStacksIsWaiting())
     {
-        MCTooltipClear();
-        MCClosedStacksDestroy();
+        OXTTooltipClear();
+        OXTClosedStacksDestroy();
     }
-	MCMessagePathClean();
-	MCscreen->siguser();
-	MCDefaultStackReset();
-	MCS_alarm(0.0);
+	OXTMessagePathClean();
+	OXTscreen->siguser();
+	OXTDefaultStackReset();
+	OXTS_alarm(0.0);
 	
-	if (MCEngineIsQuitting())
+	if (OXTEngineIsQuitting())
 		return false;
 	
 	return true;

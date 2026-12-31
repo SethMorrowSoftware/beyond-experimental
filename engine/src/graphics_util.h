@@ -23,9 +23,9 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline MCRectangle MCRectangleMake(int16_t x, int16_t y, uint16_t width, uint16_t height)
+inline OXTRectangle OXTRectangleMake(int16_t x, int16_t y, uint16_t width, uint16_t height)
 {
-	MCRectangle t_rect;
+	OXTRectangle t_rect;
 	t_rect.x = x;
 	t_rect.y = y;
 	t_rect.width = width;
@@ -34,15 +34,15 @@ inline MCRectangle MCRectangleMake(int16_t x, int16_t y, uint16_t width, uint16_
 	return t_rect;
 }
 
-inline MCRectangle MCRectangleOffset(const MCRectangle &p_rect, int16_t p_dx, int16_t p_dy)
+inline OXTRectangle OXTRectangleOffset(const OXTRectangle &p_rect, int16_t p_dx, int16_t p_dy)
 {
-	return MCRectangleMake(p_rect.x + p_dx, p_rect.y + p_dy, p_rect.width, p_rect.height);
+	return OXTRectangleMake(p_rect.x + p_dx, p_rect.y + p_dy, p_rect.width, p_rect.height);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// MCRectangle32 Utility Functions
+// OXTRectangle32 Utility Functions
 
-inline void MCRectangle32Set(MCRectangle32 &x_rect, int32_t x, int32_t y, int32_t width, int32_t height)
+inline void OXTRectangle32Set(OXTRectangle32 &x_rect, int32_t x, int32_t y, int32_t width, int32_t height)
 {
 	x_rect.x = x;
 	x_rect.y = y;
@@ -50,103 +50,103 @@ inline void MCRectangle32Set(MCRectangle32 &x_rect, int32_t x, int32_t y, int32_
 	x_rect.height = height;
 }
 
-inline MCRectangle32 MCRectangle32Make(int32_t x, int32_t y, int32_t width, int32_t height)
+inline OXTRectangle32 OXTRectangle32Make(int32_t x, int32_t y, int32_t width, int32_t height)
 {
-	MCRectangle32 t_rect;
-	MCRectangle32Set(t_rect, x, y, width, height);
+	OXTRectangle32 t_rect;
+	OXTRectangle32Set(t_rect, x, y, width, height);
 	
 	return t_rect;
 }
 
-inline MCRectangle32 MCRectangle32Offset(const MCRectangle32 &p_rect, int32_t x_off, int32_t y_off)
+inline OXTRectangle32 OXTRectangle32Offset(const OXTRectangle32 &p_rect, int32_t x_off, int32_t y_off)
 {
-	return MCRectangle32Make(p_rect.x + x_off, p_rect.y + y_off, p_rect.width, p_rect.height);
+	return OXTRectangle32Make(p_rect.x + x_off, p_rect.y + y_off, p_rect.width, p_rect.height);
 }
 
-inline MCRectangle32 MCRectangle32Intersect(const MCRectangle32 &a, const MCRectangle32 &b)
+inline OXTRectangle32 OXTRectangle32Intersect(const OXTRectangle32 &a, const OXTRectangle32 &b)
 {
 	int32_t t_left, t_top, t_right, t_bottom;
-	t_left = MCMax(a.x, b.x);
-	t_top = MCMax(a.y, b.y);
-	t_right = MCMin(a.x + a.width, b.x + b.width);
-	t_bottom = MCMin(a.y + a.height, b.y + b.height);
+	t_left = OXTMax(a.x, b.x);
+	t_top = OXTMax(a.y, b.y);
+	t_right = OXTMin(a.x + a.width, b.x + b.width);
+	t_bottom = OXTMin(a.y + a.height, b.y + b.height);
 	
 	int32_t t_width, t_height;
-	t_width = MCMax(0, t_right - t_left);
-	t_height = MCMax(0, t_bottom - t_top);
+	t_width = OXTMax(0, t_right - t_left);
+	t_height = OXTMax(0, t_bottom - t_top);
 	
-	return MCRectangle32Make(t_left, t_top, t_width, t_height);
+	return OXTRectangle32Make(t_left, t_top, t_width, t_height);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Rectangle conversion functions
 
-inline MCRectangle32 MCRectangle32FromMCRectangle(const MCRectangle &p_rect)
+inline OXTRectangle32 OXTRectangle32FromOXTRectangle(const OXTRectangle &p_rect)
 {
-	return MCRectangle32Make(p_rect.x, p_rect.y, p_rect.width, p_rect.height);
+	return OXTRectangle32Make(p_rect.x, p_rect.y, p_rect.width, p_rect.height);
 }
 
-inline MCRectangle MCRectangle32ToMCRectangle(const MCRectangle32 &p_rect)
+inline OXTRectangle OXTRectangle32ToOXTRectangle(const OXTRectangle32 &p_rect)
 {
-	return MCRectangleMake(int16_t(MCClamp(p_rect.x, INT16_MIN, INT16_MAX)),
-                           int16_t(MCClamp(p_rect.y, INT16_MIN, INT16_MAX)),
-                           uint16_t(MCClamp(p_rect.width, 0, UINT16_MAX)),
-                           uint16_t(MCClamp(p_rect.height, 0, UINT16_MAX)));
+	return OXTRectangleMake(int16_t(OXTClamp(p_rect.x, INT16_MIN, INT16_MAX)),
+                           int16_t(OXTClamp(p_rect.y, INT16_MIN, INT16_MAX)),
+                           uint16_t(OXTClamp(p_rect.width, 0, UINT16_MAX)),
+                           uint16_t(OXTClamp(p_rect.height, 0, UINT16_MAX)));
 }
 
-inline MCGRectangle MCRectangleToMCGRectangle(const MCRectangle &p_rect)
+inline OXTGRectangle OXTRectangleToOXTGRectangle(const OXTRectangle &p_rect)
 {
-	return MCGRectangleMake(p_rect.x, p_rect.y, p_rect.width, p_rect.height);
+	return OXTGRectangleMake(p_rect.x, p_rect.y, p_rect.width, p_rect.height);
 }
 
-inline MCGRectangle MCRectangle32ToMCGRectangle(const MCRectangle32 &p_rect)
+inline OXTGRectangle OXTRectangle32ToOXTGRectangle(const OXTRectangle32 &p_rect)
 {
 	/* Possible loss of precision */
-	return MCGRectangleMake(MCGFloat(p_rect.x),
-	                        MCGFloat(p_rect.y),
-	                        MCGFloat(p_rect.width),
-	                        MCGFloat(p_rect.height));
+	return OXTGRectangleMake(OXTGFloat(p_rect.x),
+	                        OXTGFloat(p_rect.y),
+	                        OXTGFloat(p_rect.width),
+	                        OXTGFloat(p_rect.height));
 }
 
-inline MCRectangle32 MCRectangle32FromMCGIntegerRectangle(const MCGIntegerRectangle &p_rect)
+inline OXTRectangle32 OXTRectangle32FromOXTGIntegerRectangle(const OXTGIntegerRectangle &p_rect)
 {
-	return MCRectangle32Make(p_rect.origin.x, p_rect.origin.y,
-	                         int32_t(MCMin(p_rect.size.width, uint32_t(INT32_MAX))),
-	                         int32_t(MCMin(p_rect.size.height, uint32_t(INT32_MAX))));
+	return OXTRectangle32Make(p_rect.origin.x, p_rect.origin.y,
+	                         int32_t(OXTMin(p_rect.size.width, uint32_t(INT32_MAX))),
+	                         int32_t(OXTMin(p_rect.size.height, uint32_t(INT32_MAX))));
 }
 
-inline MCGIntegerRectangle MCRectangle32ToMCGIntegerRectangle(const MCRectangle32 &p_rect)
+inline OXTGIntegerRectangle OXTRectangle32ToOXTGIntegerRectangle(const OXTRectangle32 &p_rect)
 {
-	return MCGIntegerRectangleMake(p_rect.x, p_rect.y,
-                                   uint32_t(MCMax(p_rect.width, 0)),
-                                   uint32_t(MCMax(p_rect.height, 0)));
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-inline MCGIntegerRectangle MCRectangleToMCGIntegerRectangle(const MCRectangle &p_rect)
-{
-	return MCGIntegerRectangleMake(p_rect.x, p_rect.y, p_rect.width, p_rect.height);
-}
-
-inline MCRectangle MCRectangleFromMCGIntegerRectangle(const MCGIntegerRectangle &p_rect)
-{
-	return MCRectangleMake(int16_t(MCClamp(p_rect.origin.x,     INT16_MIN, INT16_MAX)),
-                           int16_t(MCClamp(p_rect.origin.y,     INT16_MIN, INT16_MAX)),
-	                       uint16_t(MCClamp(p_rect.size.width,  0U, uint32_t(UINT16_MAX))),
-	                       uint16_t(MCClamp(p_rect.size.height, 0U, uint32_t(UINT16_MAX))));
+	return OXTGIntegerRectangleMake(p_rect.x, p_rect.y,
+                                   uint32_t(OXTMax(p_rect.width, 0)),
+                                   uint32_t(OXTMax(p_rect.height, 0)));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline MCRectangle32 MCGRectangleGetInt32Bounds(const MCGRectangle &p_rect)
+inline OXTGIntegerRectangle OXTRectangleToOXTGIntegerRectangle(const OXTRectangle &p_rect)
 {
-	return MCRectangle32FromMCGIntegerRectangle(MCGRectangleGetBounds(p_rect));
+	return OXTGIntegerRectangleMake(p_rect.x, p_rect.y, p_rect.width, p_rect.height);
 }
 
-inline MCRectangle MCGRectangleGetIntegerBounds(MCGRectangle p_rect)
+inline OXTRectangle OXTRectangleFromOXTGIntegerRectangle(const OXTGIntegerRectangle &p_rect)
 {
-	return MCRectangleFromMCGIntegerRectangle(MCGRectangleGetBounds(p_rect));
+	return OXTRectangleMake(int16_t(OXTClamp(p_rect.origin.x,     INT16_MIN, INT16_MAX)),
+                           int16_t(OXTClamp(p_rect.origin.y,     INT16_MIN, INT16_MAX)),
+	                       uint16_t(OXTClamp(p_rect.size.width,  0U, uint32_t(UINT16_MAX))),
+	                       uint16_t(OXTClamp(p_rect.size.height, 0U, uint32_t(UINT16_MAX))));
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+inline OXTRectangle32 OXTGRectangleGetInt32Bounds(const OXTGRectangle &p_rect)
+{
+	return OXTRectangle32FromOXTGIntegerRectangle(OXTGRectangleGetBounds(p_rect));
+}
+
+inline OXTRectangle OXTGRectangleGetIntegerBounds(OXTGRectangle p_rect)
+{
+	return OXTRectangleFromOXTGIntegerRectangle(OXTGRectangleGetBounds(p_rect));
 }
 
 /* There are a number of "correct" ways to convert a rectangle on the
@@ -164,13 +164,13 @@ inline MCRectangle MCGRectangleGetIntegerBounds(MCGRectangle p_rect)
  * Finally, the resulting rectangle is clamped to the extents of the
  * target integer plane.
  */
-template<MCGFloat (UpperAdjust)(MCGFloat),
-         MCGFloat (LowerAdjust)(MCGFloat),
+template<OXTGFloat (UpperAdjust)(OXTGFloat),
+         OXTGFloat (LowerAdjust)(OXTGFloat),
          bool AdjustPerimeter>
-inline MCRectangle
-MCGRectangleGetIntegerRect(const MCGRectangle &p_rect)
+inline OXTRectangle
+OXTGRectangleGetIntegerRect(const OXTGRectangle &p_rect)
 {
-	MCGFloat t_left, t_top, t_width, t_height;
+	OXTGFloat t_left, t_top, t_width, t_height;
 	t_left = UpperAdjust(p_rect.origin.x);
 	t_top = UpperAdjust(p_rect.origin.y);
 
@@ -185,168 +185,168 @@ MCGRectangleGetIntegerRect(const MCGRectangle &p_rect)
 		t_height = LowerAdjust(p_rect.size.height);
 	}
 
-	return MCRectangleMake( int16_t(MCClamp(t_left,   INT16_MIN,  INT16_MAX)),
-	                        int16_t(MCClamp(t_top,    INT16_MIN,  INT16_MAX)),
-	                       uint16_t(MCClamp(t_width,  0,         UINT16_MAX)),
-	                       uint16_t(MCClamp(t_height, 0,         UINT16_MAX)));
+	return OXTRectangleMake( int16_t(OXTClamp(t_left,   INT16_MIN,  INT16_MAX)),
+	                        int16_t(OXTClamp(t_top,    INT16_MIN,  INT16_MAX)),
+	                       uint16_t(OXTClamp(t_width,  0,         UINT16_MAX)),
+	                       uint16_t(OXTClamp(t_height, 0,         UINT16_MAX)));
 }
 
-inline MCRectangle MCGRectangleGetIntegerInterior(MCGRectangle p_rect)
+inline OXTRectangle OXTGRectangleGetIntegerInterior(OXTGRectangle p_rect)
 {
-	return MCGRectangleGetIntegerRect<ceilf, floorf, true>(p_rect);
+	return OXTGRectangleGetIntegerRect<ceilf, floorf, true>(p_rect);
 }
 
-inline MCRectangle MCGRectangleGetIntegerExterior(const MCGRectangle& p_rect)
+inline OXTRectangle OXTGRectangleGetIntegerExterior(const OXTGRectangle& p_rect)
 {
-	return MCGRectangleGetIntegerRect<floorf, ceilf, true>(p_rect);
+	return OXTGRectangleGetIntegerRect<floorf, ceilf, true>(p_rect);
 }
 
-inline MCRectangle MCGRectangleGetIntegerRect(const MCGRectangle &p_rect)
+inline OXTRectangle OXTGRectangleGetIntegerRect(const OXTGRectangle &p_rect)
 {
-	return MCGRectangleGetIntegerRect<roundf, roundf, true>(p_rect);
+	return OXTGRectangleGetIntegerRect<roundf, roundf, true>(p_rect);
 }
 
-inline MCRectangle MCGRectangleGetIntegerFloorRect(const MCGRectangle &p_rect)
+inline OXTRectangle OXTGRectangleGetIntegerFloorRect(const OXTGRectangle &p_rect)
 {
-	return MCGRectangleGetIntegerRect<floorf, floorf, false>(p_rect);
+	return OXTGRectangleGetIntegerRect<floorf, floorf, false>(p_rect);
 }
 
-inline MCRectangle MCGRectangleGetIntegerCeilingRect(const MCGRectangle &p_rect)
+inline OXTRectangle OXTGRectangleGetIntegerCeilingRect(const OXTGRectangle &p_rect)
 {
-	return MCGRectangleGetIntegerRect<ceilf, ceilf, false>(p_rect);
+	return OXTGRectangleGetIntegerRect<ceilf, ceilf, false>(p_rect);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline MCPoint MCPointMake(int16_t x, int16_t y)
+static inline OXTPoint OXTPointMake(int16_t x, int16_t y)
 {
-	MCPoint t_point;
+	OXTPoint t_point;
 	t_point.x = x;
 	t_point.y = y;
 
 	return t_point;
 }
 
-static inline bool MCPointIsEqual(const MCPoint &a, const MCPoint &b)
+static inline bool OXTPointIsEqual(const OXTPoint &a, const OXTPoint &b)
 {
 	return a.x == b.x && a.y == b.y;
 }
 
-static inline MCPoint MCGPointToMCPoint(const MCGPoint &p_point)
+static inline OXTPoint OXTGPointToOXTPoint(const OXTGPoint &p_point)
 {
-	return MCPointMake(int16_t(MCClamp(p_point.x, INT16_MIN, INT16_MAX)),
-	                   int16_t(MCClamp(p_point.y, INT16_MIN, INT16_MAX)));
+	return OXTPointMake(int16_t(OXTClamp(p_point.x, INT16_MIN, INT16_MAX)),
+	                   int16_t(OXTClamp(p_point.y, INT16_MIN, INT16_MAX)));
 }
 
-inline MCGPoint MCPointToMCGPoint(MCPoint p_point, MCGFloat p_adjustment = 0.0f)
+inline OXTGPoint OXTPointToOXTGPoint(OXTPoint p_point, OXTGFloat p_adjustment = 0.0f)
 {
-	MCGPoint t_point;
-	t_point . x = (MCGFloat) p_point . x + p_adjustment;
-	t_point . y = (MCGFloat) p_point . y + p_adjustment;
+	OXTGPoint t_point;
+	t_point . x = (OXTGFloat) p_point . x + p_adjustment;
+	t_point . y = (OXTGFloat) p_point . y + p_adjustment;
 	return t_point;
 }
 
-static inline MCPoint MCPointOffset(const MCPoint &p_point, int16_t p_x, int16_t p_y)
+static inline OXTPoint OXTPointOffset(const OXTPoint &p_point, int16_t p_x, int16_t p_y)
 {
-	return MCPointMake(MCClamp(p_point.x + p_x, INT16_MIN, INT16_MAX), MCClamp(p_point.y + p_y, INT16_MIN, INT16_MAX));
+	return OXTPointMake(OXTClamp(p_point.x + p_x, INT16_MIN, INT16_MAX), OXTClamp(p_point.y + p_y, INT16_MIN, INT16_MAX));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline MCRectangle32 MCRectangle32GetTransformedBounds(const MCRectangle32 &p_rect, const MCGAffineTransform &p_transform)
+inline OXTRectangle32 OXTRectangle32GetTransformedBounds(const OXTRectangle32 &p_rect, const OXTGAffineTransform &p_transform)
 {
-	return MCGRectangleGetInt32Bounds(MCGRectangleApplyAffineTransform(MCRectangle32ToMCGRectangle(p_rect), p_transform));
+	return OXTGRectangleGetInt32Bounds(OXTGRectangleApplyAffineTransform(OXTRectangle32ToOXTGRectangle(p_rect), p_transform));
 }
 
-inline MCRectangle32 MCRectangle32GetTransformedBounds(const MCRectangle &p_rect, const MCGAffineTransform &p_transform)
+inline OXTRectangle32 OXTRectangle32GetTransformedBounds(const OXTRectangle &p_rect, const OXTGAffineTransform &p_transform)
 {
-	return MCRectangle32GetTransformedBounds(MCRectangle32FromMCRectangle(p_rect), p_transform);
+	return OXTRectangle32GetTransformedBounds(OXTRectangle32FromOXTRectangle(p_rect), p_transform);
 }
 
-inline MCRectangle MCRectangleGetTransformedBounds(const MCRectangle &p_rect, const MCGAffineTransform &p_transform)
+inline OXTRectangle OXTRectangleGetTransformedBounds(const OXTRectangle &p_rect, const OXTGAffineTransform &p_transform)
 {
-	return MCGRectangleGetIntegerBounds(MCGRectangleApplyAffineTransform(MCRectangleToMCGRectangle(p_rect), p_transform));
+	return OXTGRectangleGetIntegerBounds(OXTGRectangleApplyAffineTransform(OXTRectangleToOXTGRectangle(p_rect), p_transform));
 }
 
-inline MCRectangle MCRectangleGetTransformedBounds(const MCRectangle32 &p_rect, const MCGAffineTransform &p_transform)
+inline OXTRectangle OXTRectangleGetTransformedBounds(const OXTRectangle32 &p_rect, const OXTGAffineTransform &p_transform)
 {
-	return MCGRectangleGetIntegerBounds(MCGRectangleApplyAffineTransform(MCRectangle32ToMCGRectangle(p_rect), p_transform));
+	return OXTGRectangleGetIntegerBounds(OXTGRectangleApplyAffineTransform(OXTRectangle32ToOXTGRectangle(p_rect), p_transform));
 }
 
-inline MCRectangle MCRectangleGetTransformedInterior(const MCRectangle &p_rect, const MCGAffineTransform &p_transform)
+inline OXTRectangle OXTRectangleGetTransformedInterior(const OXTRectangle &p_rect, const OXTGAffineTransform &p_transform)
 {
-	return MCGRectangleGetIntegerInterior(MCGRectangleApplyAffineTransform(MCRectangleToMCGRectangle(p_rect), p_transform));
+	return OXTGRectangleGetIntegerInterior(OXTGRectangleApplyAffineTransform(OXTRectangleToOXTGRectangle(p_rect), p_transform));
 }
 
-inline MCRectangle MCRectangleGetTransformedRect(const MCRectangle &p_rect, const MCGAffineTransform &p_transform)
+inline OXTRectangle OXTRectangleGetTransformedRect(const OXTRectangle &p_rect, const OXTGAffineTransform &p_transform)
 {
-	return MCGRectangleGetIntegerRect(MCGRectangleApplyAffineTransform(MCRectangleToMCGRectangle(p_rect), p_transform));
+	return OXTGRectangleGetIntegerRect(OXTGRectangleApplyAffineTransform(OXTRectangleToOXTGRectangle(p_rect), p_transform));
 }
 
-inline MCRectangle MCRectangleGetTransformedFloorRect(const MCRectangle &p_rect, const MCGAffineTransform &p_transform)
+inline OXTRectangle OXTRectangleGetTransformedFloorRect(const OXTRectangle &p_rect, const OXTGAffineTransform &p_transform)
 {
-	return MCGRectangleGetIntegerFloorRect(MCGRectangleApplyAffineTransform(MCRectangleToMCGRectangle(p_rect), p_transform));
+	return OXTGRectangleGetIntegerFloorRect(OXTGRectangleApplyAffineTransform(OXTRectangleToOXTGRectangle(p_rect), p_transform));
 }
 
-inline MCRectangle MCRectangleGetTransformedCeilingRect(const MCRectangle &p_rect, const MCGAffineTransform &p_transform)
+inline OXTRectangle OXTRectangleGetTransformedCeilingRect(const OXTRectangle &p_rect, const OXTGAffineTransform &p_transform)
 {
-	return MCGRectangleGetIntegerCeilingRect(MCGRectangleApplyAffineTransform(MCRectangleToMCGRectangle(p_rect), p_transform));
+	return OXTGRectangleGetIntegerCeilingRect(OXTGRectangleApplyAffineTransform(OXTRectangleToOXTGRectangle(p_rect), p_transform));
 }
 
-static inline MCRectangle MCRectangleGetScaledBounds(const MCRectangle &p_rect, MCGFloat p_scale)
+static inline OXTRectangle OXTRectangleGetScaledBounds(const OXTRectangle &p_rect, OXTGFloat p_scale)
 {
-	return MCRectangleGetTransformedBounds(p_rect, MCGAffineTransformMakeScale(p_scale, p_scale));
+	return OXTRectangleGetTransformedBounds(p_rect, OXTGAffineTransformMakeScale(p_scale, p_scale));
 }
 
-static inline MCRectangle MCRectangleGetScaledInterior(const MCRectangle &p_rect, MCGFloat p_scale)
+static inline OXTRectangle OXTRectangleGetScaledInterior(const OXTRectangle &p_rect, OXTGFloat p_scale)
 {
-	return MCRectangleGetTransformedInterior(p_rect, MCGAffineTransformMakeScale(p_scale, p_scale));
+	return OXTRectangleGetTransformedInterior(p_rect, OXTGAffineTransformMakeScale(p_scale, p_scale));
 }
 
-static inline MCRectangle MCRectangleGetScaledFloorRect(const MCRectangle &p_rect, MCGFloat p_scale)
+static inline OXTRectangle OXTRectangleGetScaledFloorRect(const OXTRectangle &p_rect, OXTGFloat p_scale)
 {
-	return MCRectangleGetTransformedFloorRect(p_rect, MCGAffineTransformMakeScale(p_scale, p_scale));
+	return OXTRectangleGetTransformedFloorRect(p_rect, OXTGAffineTransformMakeScale(p_scale, p_scale));
 }
 
-static inline MCRectangle MCRectangleGetScaledCeilingRect(const MCRectangle &p_rect, MCGFloat p_scale)
+static inline OXTRectangle OXTRectangleGetScaledCeilingRect(const OXTRectangle &p_rect, OXTGFloat p_scale)
 {
-	return MCRectangleGetTransformedCeilingRect(p_rect, MCGAffineTransformMakeScale(p_scale, p_scale));
+	return OXTRectangleGetTransformedCeilingRect(p_rect, OXTGAffineTransformMakeScale(p_scale, p_scale));
 }
 
-inline MCPoint MCPointTransform(const MCPoint &p_point, const MCGAffineTransform &p_transform)
+inline OXTPoint OXTPointTransform(const OXTPoint &p_point, const OXTGAffineTransform &p_transform)
 {
-	return MCGPointToMCPoint(MCGPointApplyAffineTransform(MCPointToMCGPoint(p_point), p_transform));
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-inline MCGFloat MCGAffineTransformGetEffectiveScale(const MCGAffineTransform &p_transform)
-{
-	return MCMax(MCAbs(p_transform.a) + MCAbs(p_transform.c), MCAbs(p_transform.d) + MCAbs(p_transform.b));
+	return OXTGPointToOXTPoint(OXTGPointApplyAffineTransform(OXTPointToOXTGPoint(p_point), p_transform));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-inline MCGPoint MCGRectangleGetCenter(const MCGRectangle &p_rect)
+inline OXTGFloat OXTGAffineTransformGetEffectiveScale(const OXTGAffineTransform &p_transform)
 {
-	return MCGPointMake(p_rect.origin.x + p_rect.size.width / 2.0f, p_rect.origin.y + p_rect.size.height / 2.0f);
+	return OXTMax(OXTAbs(p_transform.a) + OXTAbs(p_transform.c), OXTAbs(p_transform.d) + OXTAbs(p_transform.b));
 }
 
-inline MCGRectangle MCGRectangleCenterOnPoint(const MCGRectangle &p_rect, const MCGPoint &p_point)
+////////////////////////////////////////////////////////////////////////////////
+
+inline OXTGPoint OXTGRectangleGetCenter(const OXTGRectangle &p_rect)
 {
-	return MCGRectangleMake(p_point.x - p_rect.size.width / 2.0f, p_point.y - p_rect.size.height / 2.0f, p_rect.size.width, p_rect.size.height);
+	return OXTGPointMake(p_rect.origin.x + p_rect.size.width / 2.0f, p_rect.origin.y + p_rect.size.height / 2.0f);
 }
 
-inline MCGRectangle MCGRectangleCenterOnRect(const MCGRectangle &p_rect_a, const MCGRectangle &p_rect_b)
+inline OXTGRectangle OXTGRectangleCenterOnPoint(const OXTGRectangle &p_rect, const OXTGPoint &p_point)
 {
-	return MCGRectangleCenterOnPoint(p_rect_a, MCGRectangleGetCenter(p_rect_b));
+	return OXTGRectangleMake(p_point.x - p_rect.size.width / 2.0f, p_point.y - p_rect.size.height / 2.0f, p_rect.size.width, p_rect.size.height);
+}
+
+inline OXTGRectangle OXTGRectangleCenterOnRect(const OXTGRectangle &p_rect_a, const OXTGRectangle &p_rect_b)
+{
+	return OXTGRectangleCenterOnPoint(p_rect_a, OXTGRectangleGetCenter(p_rect_b));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // The font as libgraphics takes it, or an empty one if there is none
-static inline MCGFont MCFontStructToMCGFont(const MCFontStruct *p_font)
+static inline OXTGFont OXTFontStructToOXTGFont(const OXTFontStruct *p_font)
 {
-	MCGFont t_font;
+	OXTGFont t_font;
 	if (p_font == nil)
 		return t_font;
 	
@@ -363,7 +363,7 @@ static inline MCGFont MCFontStructToMCGFont(const MCFontStruct *p_font)
 ////////////////////////////////////////////////////////////////////////////////
 
 // IM-2014-10-22: [[ Bug 13746 ]] Raster modifying utility functions
-void MCGRasterClearRect(MCGRaster &x_raster, const MCGIntegerRectangle &p_rect);
-void MCGRasterApplyAlpha(MCGRaster &x_raster, const MCGRaster &p_alpha, const MCGIntegerPoint &p_offset);
+void OXTGRasterClearRect(OXTGRaster &x_raster, const OXTGIntegerRectangle &p_rect);
+void OXTGRasterApplyAlpha(OXTGRaster &x_raster, const OXTGRaster &p_alpha, const OXTGIntegerPoint &p_offset);
 
 #endif // __GRAPHICS_UTIL_H_

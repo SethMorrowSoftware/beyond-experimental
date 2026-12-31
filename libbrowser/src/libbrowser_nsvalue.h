@@ -20,13 +20,13 @@
 #include "libbrowser.h"
 #include "libbrowser_internal.h"
 
-typedef bool (*MCCustomNSObjectConverter)(id p_obj, MCBrowserValue &r_value);
+typedef bool (*OXTCustomNSObjectConverter)(id p_obj, OXTBrowserValue &r_value);
 
-bool MCNSArrayToBrowserList(NSArray *p_array, MCBrowserListRef &r_list, MCCustomNSObjectConverter p_converter = nil);
+bool OXTNSArrayToBrowserList(NSArray *p_array, OXTBrowserListRef &r_list, OXTCustomNSObjectConverter p_converter = nil);
 
-bool MCNSNumberToBrowserValue(NSNumber *p_number, MCBrowserValue &r_value);
-bool MCNSObjectToBrowserValue(id p_obj, MCBrowserValue &r_value, MCCustomNSObjectConverter p_converter = nil);
-bool MCNSDictionaryToBrowserValue(NSDictionary *p_dictionary, MCBrowserValue &r_value, MCCustomNSObjectConverter p_converter = nil);
-bool MCNSArrayToBrowserValue(NSArray * p_array, MCBrowserValue &r_value, MCCustomNSObjectConverter p_converter = nil);
+bool OXTNSNumberToBrowserValue(NSNumber *p_number, OXTBrowserValue &r_value);
+bool OXTNSObjectToBrowserValue(id p_obj, OXTBrowserValue &r_value, OXTCustomNSObjectConverter p_converter = nil);
+bool OXTNSDictionaryToBrowserValue(NSDictionary *p_dictionary, OXTBrowserValue &r_value, OXTCustomNSObjectConverter p_converter = nil);
+bool OXTNSArrayToBrowserValue(NSArray * p_array, OXTBrowserValue &r_value, OXTCustomNSObjectConverter p_converter = nil);
 
 #endif // __LIBBROWSER_NSVALUE_H__

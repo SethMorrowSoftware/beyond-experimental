@@ -22,49 +22,49 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint32_t MCActionsRequired::s_mask = 0;
+uint32_t OXTActionsRequired::s_mask = 0;
 
-static MCActionsHost *s_actions_host = nil;
+static OXTActionsHost *s_actions_host = nil;
 
-void MCActionsInitialize(void)
+void OXTActionsInitialize(void)
 {
-    MCActionsRequired::s_mask = 0;
+    OXTActionsRequired::s_mask = 0;
 }
 
-void MCActionsSetHost(MCActionsHost *p_host)
+void OXTActionsSetHost(OXTActionsHost *p_host)
 {
     s_actions_host = p_host;
 }
 
-bool MCActionsIsScreenUpdateDue(void)
+bool OXTActionsIsScreenUpdateDue(void)
 {
     return s_actions_host != nil && s_actions_host -> IsScreenUpdateDue();
 }
 
-void MCActionsDoRunSome(uint32_t p_mask)
+void OXTActionsDoRunSome(uint32_t p_mask)
 {
     if (s_actions_host == nil)
         return;
 
     uint32_t t_actions;
-    t_actions = MCActionsRequired::s_mask & p_mask;
+    t_actions = OXTActionsRequired::s_mask & p_mask;
     
-    if ((t_actions & kMCActionsDrainDeletedObjects) != 0)
+    if ((t_actions & kOXTActionsDrainDeletedObjects) != 0)
     {
-        MCActionsRequired::s_mask &= ~kMCActionsDrainDeletedObjects;
+        OXTActionsRequired::s_mask &= ~kOXTActionsDrainDeletedObjects;
         s_actions_host -> DrainDeletedObjects();
     }
     
-    if ((t_actions & kMCActionsUpdateScreen) != 0)
+    if ((t_actions & kOXTActionsUpdateScreen) != 0)
     {
-        MCActionsRequired::s_mask &= ~kMCActionsUpdateScreen;
+        OXTActionsRequired::s_mask &= ~kOXTActionsUpdateScreen;
         s_actions_host -> UpdateScreen();
     }
 
     // (last: it can end the engine)
-    if ((t_actions & kMCActionsAnswerEndSignal) != 0)
+    if ((t_actions & kOXTActionsAnswerEndSignal) != 0)
     {
-        MCActionsRequired::s_mask &= ~kMCActionsAnswerEndSignal;
+        OXTActionsRequired::s_mask &= ~kOXTActionsAnswerEndSignal;
         s_actions_host -> AnswerEndSignal();
     }
 }

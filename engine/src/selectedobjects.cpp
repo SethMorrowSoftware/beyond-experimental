@@ -36,7 +36,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef MCSelectedObjectsList Objects;
+typedef OXTSelectedObjectsList Objects;
 
 static Objects s_objects;
 static bool s_kept;
@@ -45,7 +45,7 @@ static bool s_kept;
 static uindex_t s_closing;
 static Objects s_closed;
 
-void MCSelectedObjectsInitialize(void)
+void OXTSelectedObjectsInitialize(void)
 {
 	s_objects . clear();
 	s_kept = false;
@@ -53,36 +53,36 @@ void MCSelectedObjectsInitialize(void)
 	s_closed . clear();
 }
 
-void MCSelectedObjectsFinalize(void)
+void OXTSelectedObjectsFinalize(void)
 {
 	s_kept = false;
-	MCSelectedObjectsClear(false);
+	OXTSelectedObjectsClear(false);
 	s_closed . clear();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCSelectedObjectsList& MCSelectedObjectsGetList(void)
+OXTSelectedObjectsList& OXTSelectedObjectsGetList(void)
 {
 	return s_objects;
 }
 
-void MCSelectedObjectsForgetDeleted(void)
+void OXTSelectedObjectsForgetDeleted(void)
 {
 	s_objects . erase(std::remove_if(s_objects . begin(), s_objects . end(),
-	                                 [](const MCObjectHandle& p_object) { return !p_object . IsValid(); }),
+	                                 [](const OXTObjectHandle& p_object) { return !p_object . IsValid(); }),
 	                  s_objects . end());
 }
 
-void MCSelectedObjectsSortByLayer(void)
+void OXTSelectedObjectsSortByLayer(void)
 {
-	Objects& t_selected = MCSelectedObjectsGetList();
-	MCSelectedObjectsForgetDeleted();
+	Objects& t_selected = OXTSelectedObjectsGetList();
+	OXTSelectedObjectsForgetDeleted();
 	if (t_selected . empty())
 		return;
 
-	MCCard *t_card = t_selected . front() -> getcard();
-	std::vector< std::pair<uint2, MCObjectHandle> > t_sorted;
+	OXTCard *t_card = t_selected . front() -> getcard();
+	std::vector< std::pair<uint2, OXTObjectHandle> > t_sorted;
 	for (size_t i = 0; i < t_selected . size(); i++)
 	{
 		uint2 t_layer = 0;
@@ -91,7 +91,7 @@ void MCSelectedObjectsSortByLayer(void)
 	}
 
 	std::stable_sort(t_sorted . begin(), t_sorted . end(),
-	                 [](const std::pair<uint2, MCObjectHandle>& p_left, const std::pair<uint2, MCObjectHandle>& p_right)
+	                 [](const std::pair<uint2, OXTObjectHandle>& p_left, const std::pair<uint2, OXTObjectHandle>& p_right)
 	                 { return p_left . first < p_right . first; });
 
 	for (size_t i = 0; i < t_selected . size(); i++)
@@ -99,90 +99,90 @@ void MCSelectedObjectsSortByLayer(void)
 }
 
 // Where an object is the first time, or the end
-static Objects::iterator find(MCObject *p_object)
+static Objects::iterator find(OXTObject *p_object)
 {
 	return std::find_if(s_objects . begin(), s_objects . end(),
-	                    [=](const MCObjectHandle& p_other) { return p_other . IsBoundTo(p_object); });
+	                    [=](const OXTObjectHandle& p_other) { return p_other . IsBoundTo(p_object); });
 }
 
-static size_t count(MCObject *p_object)
+static size_t count(OXTObject *p_object)
 {
 	return std::count_if(s_objects . begin(), s_objects . end(),
-	                     [=](const MCObjectHandle& p_other) { return p_other . IsBoundTo(p_object); });
+	                     [=](const OXTObjectHandle& p_other) { return p_other . IsBoundTo(p_object); });
 }
 
-MCObjectHandle MCSelectedObjectsTakeFirst(void)
+OXTObjectHandle OXTSelectedObjectsTakeFirst(void)
 {
-	MCObjectHandle t_object = s_objects . front();
+	OXTObjectHandle t_object = s_objects . front();
 	s_objects . erase(s_objects . begin());
 	return t_object;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCObject *MCSelectedObjectsGetFirst(void)
+OXTObject *OXTSelectedObjectsGetFirst(void)
 {
-	MCSelectedObjectsForgetDeleted();
+	OXTSelectedObjectsForgetDeleted();
 	return s_objects . empty() ? nil : s_objects . front() . Get();
 }
 
-bool MCSelectedObjectsGetIds(MCListRef& r_ids)
+bool OXTSelectedObjectsGetIds(OXTListRef& r_ids)
 {
-	MCAutoListRef t_list;
-	if (!MCListCreateMutable('\n', &t_list))
+	OXTAutoListRef t_list;
+	if (!OXTListCreateMutable('\n', &t_list))
 		return false;
 
-	MCSelectedObjectsForgetDeleted();
+	OXTSelectedObjectsForgetDeleted();
 	for (size_t i = 0; i < s_objects . size(); i++)
 	{
-		MCAutoValueRef t_id;
+		OXTAutoValueRef t_id;
 		if (!s_objects[i] -> names(P_LONG_ID, &t_id) ||
-			!MCListAppend(*t_list, *t_id))
+			!OXTListAppend(*t_list, *t_id))
 			return false;
 	}
 
-	return MCListCopy(*t_list, r_ids);
+	return OXTListCopy(*t_list, r_ids);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCSelectedObjectsClear(bool p_send_message)
+void OXTSelectedObjectsClear(bool p_send_message)
 {
 	if (s_kept)
 		return;
 
-	MCObjectHandle t_object;
+	OXTObjectHandle t_object;
 	while (!s_objects . empty())
 	{
-		t_object = MCSelectedObjectsTakeFirst();
+		t_object = OXTSelectedObjectsTakeFirst();
 		if (t_object . IsValid())
 			t_object -> deselect();
 	}
 
 	if (p_send_message && t_object . IsValid())
-		t_object -> message(MCM_selected_object_changed);
+		t_object -> message(OXTM_selected_object_changed);
 }
 
-void MCSelectedObjectsReplace(MCObject *p_object)
+void OXTSelectedObjectsReplace(OXTObject *p_object)
 {
-	MCSelectedObjectsClear(false);
-	MCSelectedObjectsAdd(p_object);
+	OXTSelectedObjectsClear(false);
+	OXTSelectedObjectsAdd(p_object);
 }
 
-static void add(MCObject *p_object, bool p_send_message)
+static void add(OXTObject *p_object, bool p_send_message)
 {
 	if (p_object -> isdeleted())
 		return;
 
-	MCSelectedObjectsForgetDeleted();
+	OXTSelectedObjectsForgetDeleted();
 	if (!s_objects . empty() &&
 		(p_object -> getstack() != s_objects . front() -> getstack() ||
 		 s_objects . front() -> gettype() < CT_GROUP))
-		MCSelectedObjectsClear(false);
+		OXTSelectedObjectsClear(false);
 
 	// (A handler of what these send may delete the object)
-	MCObjectHandle t_object = p_object -> GetHandle();
-	if (MCField *t_field = MCField::getactive())
+	OXTObjectHandle t_object = p_object -> GetHandle();
+	if (OXTField *t_field = OXTField::getactive())
 		t_field -> unselect(True, True);
 	if (t_object . IsValid())
 		t_object -> select();
@@ -192,55 +192,55 @@ static void add(MCObject *p_object, bool p_send_message)
 	s_objects . push_back(t_object);
 
 	if (p_send_message)
-		t_object -> message(MCM_selected_object_changed);
+		t_object -> message(OXTM_selected_object_changed);
 }
 
-void MCSelectedObjectsAdd(MCObject *p_object)
+void OXTSelectedObjectsAdd(OXTObject *p_object)
 {
 	add(p_object, true);
 }
 
-void MCSelectedObjectsAddQuietly(MCObject *p_object)
+void OXTSelectedObjectsAddQuietly(OXTObject *p_object)
 {
 	add(p_object, false);
 }
 
-void MCSelectedObjectsRemove(MCObject *p_object)
+void OXTSelectedObjectsRemove(OXTObject *p_object)
 {
-	MCSelectedObjectsForgetDeleted();
+	OXTSelectedObjectsForgetDeleted();
 
 	Objects::iterator t_place = find(p_object);
 	if (t_place == s_objects . end())
 		return;
 
-	MCObjectHandle t_object = *t_place;
+	OXTObjectHandle t_object = *t_place;
 	s_objects . erase(t_place);
 
 	// It still says that it is selected while it is told. (A handler may select it
 	// again, and then it is)
 	size_t t_times = count(p_object);
-	t_object -> message(MCM_selected_object_changed);
+	t_object -> message(OXTM_selected_object_changed);
 	if (t_object . IsValid() && count(p_object) <= t_times)
 		t_object -> deselect();
 }
 
-void MCSelectedObjectsBringToFront(MCObject *p_object)
+void OXTSelectedObjectsBringToFront(OXTObject *p_object)
 {
-	MCSelectedObjectsForgetDeleted();
+	OXTSelectedObjectsForgetDeleted();
 
 	Objects::iterator t_place = find(p_object);
 	if (t_place != s_objects . end())
 		std::rotate(s_objects . begin(), t_place, t_place + 1);
 }
 
-void MCSelectedObjectsSetKept(bool p_kept)
+void OXTSelectedObjectsSetKept(bool p_kept)
 {
 	s_kept = p_kept;
 }
 
-void MCSelectedObjectsRedraw(void)
+void OXTSelectedObjectsRedraw(void)
 {
-	MCSelectedObjectsForgetDeleted();
+	OXTSelectedObjectsForgetDeleted();
 	for (size_t i = 0; i < s_objects . size(); i++)
 	{
 		// MW-2012-09-19: [[ Bug 10182 ]] Cards and stacks can be in the list
@@ -248,26 +248,26 @@ void MCSelectedObjectsRedraw(void)
 		if (s_objects[i] -> gettype() <= CT_CARD)
 			s_objects[i] -> getstack() -> dirtyall();
 		else
-			s_objects[i] . GetAs<MCControl>() -> layer_redrawall();
+			s_objects[i] . GetAs<OXTControl>() -> layer_redrawall();
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCSelectedObjectsRemoveClosed(MCObject *p_object)
+void OXTSelectedObjectsRemoveClosed(OXTObject *p_object)
 {
 	if (s_closing == 0 || p_object -> isdeleted())
-		MCSelectedObjectsRemove(p_object);
+		OXTSelectedObjectsRemove(p_object);
 	else
 		s_closed . push_back(p_object -> GetHandle());
 }
 
-MCSelectedObjectsClosing::MCSelectedObjectsClosing(void)
+OXTSelectedObjectsClosing::OXTSelectedObjectsClosing(void)
 {
 	s_closing++;
 }
 
-MCSelectedObjectsClosing::~MCSelectedObjectsClosing(void)
+OXTSelectedObjectsClosing::~OXTSelectedObjectsClosing(void)
 {
 	if (--s_closing > 0 || s_closed . empty())
 		return;
@@ -277,7 +277,7 @@ MCSelectedObjectsClosing::~MCSelectedObjectsClosing(void)
 	t_closed . swap(s_closed);
 	for (size_t i = 0; i < t_closed . size(); i++)
 		if (t_closed[i] . IsValid())
-			MCSelectedObjectsRemove(t_closed[i] . Get());
+			OXTSelectedObjectsRemove(t_closed[i] . Get());
 }
 
 ////////////////////////////////////////////////////////////////////////////////

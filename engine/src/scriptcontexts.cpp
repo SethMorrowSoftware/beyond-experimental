@@ -25,41 +25,41 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExecContext *MCScriptContexts::s_contexts[MCScriptContexts::kMost];
-uindex_t MCScriptContexts::s_count = 0;
-uindex_t MCScriptContexts::s_debugged = UINDEX_MAX;
+OXTExecContext *OXTScriptContexts::s_contexts[OXTScriptContexts::kMost];
+uindex_t OXTScriptContexts::s_count = 0;
+uindex_t OXTScriptContexts::s_debugged = UINDEX_MAX;
 
-MCExecContext *MCScriptCaller::s_caller = nullptr;
+OXTExecContext *OXTScriptCaller::s_caller = nullptr;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExecContext *MCScriptContexts::GetDebugged(void)
+OXTExecContext *OXTScriptContexts::GetDebugged(void)
 {
 	return s_debugged < s_count ? s_contexts[s_debugged] : nullptr;
 }
 
-void MCScriptContexts::SetDebugged(uindex_t p_index)
+void OXTScriptContexts::SetDebugged(uindex_t p_index)
 {
 	s_debugged = p_index;
 }
 
-void MCScriptContexts::SetNoneDebugged(void)
+void OXTScriptContexts::SetNoneDebugged(void)
 {
 	s_debugged = UINDEX_MAX;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCScriptCaller::IsScript(void)
+bool OXTScriptCaller::IsScript(void)
 {
 	// (A page of the server's has no handler, but it has a list of them)
 	return s_caller != nullptr &&
 			(s_caller->GetHandler() != nullptr || s_caller->GetHandlerList() != nullptr);
 }
 
-MCMessageCaller::MCMessageCaller(MCObject *p_target)
-	: m_target(MCScriptCaller::Get() == nullptr ? new MCExecContext(p_target, nullptr, nullptr) : nullptr),
-	  m_ctxt(m_target ? **m_target : *MCScriptCaller::Get()),
+OXTMessageCaller::OXTMessageCaller(OXTObject *p_target)
+	: m_target(OXTScriptCaller::Get() == nullptr ? new OXTExecContext(p_target, nullptr, nullptr) : nullptr),
+	  m_ctxt(m_target ? **m_target : *OXTScriptCaller::Get()),
 	  m_caller(m_ctxt)
 {
 }

@@ -37,10 +37,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 struct dotextmark_callback_state
 {
-	MCCustomPrintingDevice *device;
-	MCCustomPrinterPaint paint;
-	MCCustomPrinterTransform transform;
-	MCCustomPrinterRectangle clip;
+	OXTCustomPrintingDevice *device;
+	OXTCustomPrinterPaint paint;
+	OXTCustomPrinterTransform transform;
+	OXTCustomPrinterRectangle clip;
 	double font_size;
 };
 
@@ -77,7 +77,7 @@ static void dotextmark_replace_invalid(unichar_t *x_chars, uint32_t p_count)
 // before (some vowels of Hindi are drawn in front of the consonant that they
 // are written behind), or more than one for the first character of a text, and
 // cairo prints nothing at all of a document with such clusters.
-void MCTextLayoutSortClusters(uint16_t *x_clusters, uint32_t p_char_count)
+void OXTTextLayoutSortClusters(uint16_t *x_clusters, uint32_t p_char_count)
 {
 	if (p_char_count == 0)
 		return;
@@ -86,7 +86,7 @@ void MCTextLayoutSortClusters(uint16_t *x_clusters, uint32_t p_char_count)
 	if (x_clusters[p_char_count - 1] >= x_clusters[0])
 	{
 		for(uint32_t i = p_char_count - 1; i > 0; i--)
-			x_clusters[i - 1] = MCMin(x_clusters[i - 1], x_clusters[i]);
+			x_clusters[i - 1] = OXTMin(x_clusters[i - 1], x_clusters[i]);
 		for(uint32_t i = p_char_count; i > 0; i--)
 			if (x_clusters[i - 1] == x_clusters[0])
 				x_clusters[i - 1] = 0;
@@ -94,41 +94,41 @@ void MCTextLayoutSortClusters(uint16_t *x_clusters, uint32_t p_char_count)
 	else
 	{
 		for(uint32_t i = 1; i < p_char_count; i++)
-			x_clusters[i] = MCMin(x_clusters[i], x_clusters[i - 1]);
+			x_clusters[i] = OXTMin(x_clusters[i], x_clusters[i - 1]);
 		for(uint32_t i = 0; i < p_char_count; i++)
 			if (x_clusters[i] == x_clusters[p_char_count - 1])
 				x_clusters[i] = 0;
 	}
 }
 
-static bool dotextmark_callback(void *p_context, const MCTextLayoutSpan *p_span)
+static bool dotextmark_callback(void *p_context, const OXTTextLayoutSpan *p_span)
 {
 	dotextmark_callback_state *context;
 	context = (dotextmark_callback_state *)p_context;
 	
-	MCAutoArray<unichar_t> t_chars;
-	MCAutoArray<uint16_t> t_char_clusters;
+	OXTAutoArray<unichar_t> t_chars;
+	OXTAutoArray<uint16_t> t_char_clusters;
 	if (!t_chars . New(p_span -> char_count) || !t_char_clusters . New(p_span -> char_count))
 		return false;
-	MCMemoryCopy(t_chars . Ptr(), p_span -> chars, p_span -> char_count * sizeof(unichar_t));
-	MCMemoryCopy(t_char_clusters . Ptr(), p_span -> clusters, p_span -> char_count * sizeof(uint16_t));
+	OXTMemoryCopy(t_chars . Ptr(), p_span -> chars, p_span -> char_count * sizeof(unichar_t));
+	OXTMemoryCopy(t_char_clusters . Ptr(), p_span -> clusters, p_span -> char_count * sizeof(uint16_t));
 	dotextmark_replace_invalid(t_chars . Ptr(), p_span -> char_count);
-	MCTextLayoutSortClusters(t_char_clusters . Ptr(), p_span -> char_count);
+	OXTTextLayoutSortClusters(t_char_clusters . Ptr(), p_span -> char_count);
 
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
     // SN-2014-06-17 [[ Bug 12595 ]] Not properly causing the bug, but it never hurts to get to use the right encoding
-    MCStringCreateWithBytes((byte_t*)t_chars . Ptr(), p_span->char_count * 2, kMCStringEncodingUTF16, false, &t_string);
+    OXTStringCreateWithBytes((byte_t*)t_chars . Ptr(), p_span->char_count * 2, kOXTStringEncodingUTF16, false, &t_string);
     
 	byte_t *t_bytes;
 	uindex_t t_byte_count;
-	/* UNCHECKED */ MCStringConvertToBytes(*t_string, kMCStringEncodingUTF8, false, t_bytes, t_byte_count);
+	/* UNCHECKED */ OXTStringConvertToBytes(*t_string, kOXTStringEncodingUTF8, false, t_bytes, t_byte_count);
 	
 	// Allocate a cluster index for every UTF-8 byte
 	uint32_t *t_clusters;
 	t_clusters = nil;
-	if (!MCMemoryNewArray(t_byte_count, t_clusters))
+	if (!OXTMemoryNewArray(t_byte_count, t_clusters))
     {
-        MCMemoryDeleteArray(t_bytes);
+        OXTMemoryDeleteArray(t_bytes);
 		return false;
     }
 	
@@ -168,8 +168,8 @@ static bool dotextmark_callback(void *p_context, const MCTextLayoutSpan *p_span)
 #if defined(_WINDOWS_DESKTOP)
 	// MW-2013-11-07: [[ Bug 10508 ]] Pass the font size into computefontsize so it can
 	//   be scaled (layout uses 256px fonts).
-	extern int32_t MCCustomPrinterComputeFontSize(double size, void *font);
-	t_font_size = MCCustomPrinterComputeFontSize(context -> font_size, p_span -> font);
+	extern int32_t OXTCustomPrinterComputeFontSize(double size, void *font);
+	t_font_size = OXTCustomPrinterComputeFontSize(context -> font_size, p_span -> font);
 	t_font_handle = p_span -> font;
 #elif defined(_MAC_DESKTOP)
 	t_font_size = context -> font_size;
@@ -186,37 +186,37 @@ static bool dotextmark_callback(void *p_context, const MCTextLayoutSpan *p_span)
 	t_font_handle = NULL;
 #endif
 
-	MCCustomPrinterFont t_font;
+	OXTCustomPrinterFont t_font;
 	t_font . size = t_font_size;
 	t_font . handle = t_font_handle;
 
 	bool t_success;
-	t_success = context -> device -> DrawText((const MCCustomPrinterGlyph *)p_span -> glyphs, p_span -> glyph_count, (const char *)t_bytes, t_byte_count, t_clusters, t_font, context -> paint, context -> transform, context -> clip);
+	t_success = context -> device -> DrawText((const OXTCustomPrinterGlyph *)p_span -> glyphs, p_span -> glyph_count, (const char *)t_bytes, t_byte_count, t_clusters, t_font, context -> paint, context -> transform, context -> clip);
 
-	MCMemoryDeleteArray(t_clusters);
-    MCMemoryDeleteArray(t_bytes);
+	OXTMemoryDeleteArray(t_clusters);
+    OXTMemoryDeleteArray(t_bytes);
 	
 	return t_success;
 }
 
-void MCCustomMetaContext::dotextmark(MCMark *p_mark)
+void OXTCustomMetaContext::dotextmark(OXTMark *p_mark)
 {
-    MCFontStruct *f = MCFontGetFontStruct(p_mark -> text . font);
+    OXTFontStruct *f = OXTFontGetFontStruct(p_mark -> text . font);
     
-	MCAutoStringRef t_text_str;
+	OXTAutoStringRef t_text_str;
     if (p_mark -> text . unicode_override)
-        /* UNCHECKED */ MCStringCreateWithChars((const unichar_t*)p_mark -> text . data, p_mark -> text . length, &t_text_str);
+        /* UNCHECKED */ OXTStringCreateWithChars((const unichar_t*)p_mark -> text . data, p_mark -> text . length, &t_text_str);
     else
-        /* UNCHECKED */ MCStringCreateWithNativeChars((const char_t*)p_mark -> text . data, p_mark -> text . length, &t_text_str);
+        /* UNCHECKED */ OXTStringCreateWithNativeChars((const char_t*)p_mark -> text . data, p_mark -> text . length, &t_text_str);
 
 	unichar_t *t_chars = nil;
 	uindex_t t_char_count = 0;
-	/* UNCHECKED */ MCStringConvertToUnicode(*t_text_str, t_chars, t_char_count);
+	/* UNCHECKED */ OXTStringConvertToUnicode(*t_text_str, t_chars, t_char_count);
 	
 	dotextmark_callback_state t_state;
 	t_state . device = m_device;
 
-	t_state . paint . type = kMCCustomPrinterPaintSolid;
+	t_state . paint . type = kOXTCustomPrinterPaintSolid;
 	t_state . paint . solid . red = p_mark -> fill -> colour . red / 65535.0;
 	t_state . paint . solid . green = p_mark -> fill -> colour . green / 65535.0;
 	t_state . paint . solid . blue = p_mark -> fill -> colour . blue / 65535.0;
@@ -232,8 +232,8 @@ void MCCustomMetaContext::dotextmark(MCMark *p_mark)
 
 	compute_clip(p_mark -> clip, t_state . clip);
 
-	if (!MCTextLayout(t_chars, t_char_count, f, p_mark -> text . right_to_left, dotextmark_callback, &t_state))
+	if (!OXTTextLayout(t_chars, t_char_count, f, p_mark -> text . right_to_left, dotextmark_callback, &t_state))
 		m_execute_error = true;
 
-	MCMemoryDeleteArray(t_chars);
+	OXTMemoryDeleteArray(t_chars);
 }

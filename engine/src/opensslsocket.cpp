@@ -43,7 +43,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "socket_list.h"
 #include "system.h"
 
-#ifdef MCSSL
+#ifdef OXTSSL
 
 #include "socket_system.h"
 
@@ -58,7 +58,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 static long post_connection_check(SSL *ssl, char *host, bool p_is_client = false);
 static int verify_callback(int ok, X509_STORE_CTX *store);
 
-Boolean MCSocket::sslinited = False;
+Boolean OXTSocket::sslinited = False;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -72,7 +72,7 @@ Boolean MCSocket::sslinited = False;
 
 // Keeps what OpenSSL says of the call that has just failed. The first error is
 // the reason of those after it, so that one stays.
-void MCSocket::sslkeeperror()
+void OXTSocket::sslkeeperror()
 {
 	unsigned long t_code;
 	t_code = ERR_get_error();
@@ -81,16 +81,16 @@ void MCSocket::sslkeeperror()
 
 	char t_text[256];
 	ERR_error_string_n(t_code, t_text, sizeof(t_text));
-	/* UNCHECKED */ MCStringCreateWithCString(t_text, &sslerror);
+	/* UNCHECKED */ OXTStringCreateWithCString(t_text, &sslerror);
 }
 
-// What MCSocket::write does when the write is to be encrypted.
-int4 MCSocket::sslwrite(const char *buffer, uint4 towrite)
+// What OXTSocket::write does when the write is to be encrypted.
+int4 OXTSocket::sslwrite(const char *buffer, uint4 towrite)
 {
 	int4 rc = 0;
 	// OXT-Beyond: a connection whose handshake failed (the peer's
 	// certificate or its host name was refused) carries nothing more,
-	// whoever asks. See MCSocket::readsome.
+	// whoever asks. See OXTSocket::readsome.
 	if (sslstate & SSTATE_FATALERROR)
 	{
 		errno = EPIPE;
@@ -165,10 +165,10 @@ int4 MCSocket::sslwrite(const char *buffer, uint4 towrite)
 	return rc;
 }
 
-// What MCSocket::read does when the read is encrypted.
-int4 MCSocket::sslread(char *buffer, uint4 toread)
+// What OXTSocket::read does when the read is encrypted.
+int4 OXTSocket::sslread(char *buffer, uint4 toread)
 {
-	// OXT-Beyond: as in MCSocket::sslwrite, nothing is read from a
+	// OXT-Beyond: as in OXTSocket::sslwrite, nothing is read from a
 	// connection whose handshake failed.
 	if (sslstate & SSTATE_FATALERROR)
 	{
@@ -235,20 +235,20 @@ int4 MCSocket::sslread(char *buffer, uint4 toread)
 }
 
 // What the script is told, or NULL when there was no error.
-char *MCSocket::sslgraberror()
+char *OXTSocket::sslgraberror()
 {
 	if (!sslinited)
 		return strclone("cannot load SSL library");
 	if (!sslerror.IsSet())
 		return NULL;
 
-	MCAutoStringRefAsCString t_error;
+	OXTAutoStringRefAsCString t_error;
 	/* UNCHECKED */ t_error.Lock(*sslerror);
 	sslerror.Reset();
 	return strclone(*t_error);
 }
 
-Boolean MCSocket::sslinit()
+Boolean OXTSocket::sslinit()
 {
 
 	if (!sslinited)
@@ -262,7 +262,7 @@ Boolean MCSocket::sslinit()
 	return sslinited;
 }
 
-Boolean MCSocket::initsslcontext()
+Boolean OXTSocket::initsslcontext()
 {
 	if (!sslinit())
 		return False;
@@ -275,7 +275,7 @@ Boolean MCSocket::initsslcontext()
 	t_success = NULL != (_ssl_context = SSL_CTX_new(TLS_method()));
 	
 	if (t_success)
-		t_success = MCSSLContextLoadCertificates(_ssl_context, &(&sslerror));
+		t_success = OXTSSLContextLoadCertificates(_ssl_context, &(&sslerror));
 	
 	if (t_success)
 	{
@@ -293,7 +293,7 @@ Boolean MCSocket::initsslcontext()
 	return t_success;
 }
 
-Boolean MCSocket::sslconnect()
+Boolean OXTSocket::sslconnect()
 {
 	sslstate &= ~(SSTATE_RETRYCONNECT | SSTATE_AWAITANSWER);
 	if (!initsslcontext())
@@ -318,22 +318,22 @@ Boolean MCSocket::sslconnect()
 		SSL_set_app_data(_ssl_conn, this); // for verify_callback
 	}
 
-    MCAutoStringRef t_hostname;
+    OXTAutoStringRef t_hostname;
     // MM-2014-06-13: [[ Bug 12567 ]] If an end host has been specified, verify against that.
     //   Otherwise, use the socket name as before.
-    if (!MCNameIsEmpty(endhostname))
-        /* UNCHECKED */ MCStringMutableCopy(MCNameGetString(endhostname), &t_hostname);
+    if (!OXTNameIsEmpty(endhostname))
+        /* UNCHECKED */ OXTStringMutableCopy(OXTNameGetString(endhostname), &t_hostname);
     else
-        /* UNCHECKED */ MCStringMutableCopy(MCNameGetString(name), &t_hostname);
+        /* UNCHECKED */ OXTStringMutableCopy(OXTNameGetString(name), &t_hostname);
 
     uindex_t t_pos;
-    if (MCStringFirstIndexOfChar(*t_hostname, ':', 0, kMCCompareExact, t_pos))
-        /* UNCHECKED */ MCStringRemove(*t_hostname, MCRangeMakeMinMax(t_pos, MCStringGetLength(*t_hostname)));
-    else if (MCStringFirstIndexOfChar(*t_hostname, '|', 0, kMCCompareExact, t_pos))
-        /* UNCHECKED */ MCStringRemove(*t_hostname, MCRangeMakeMinMax(t_pos, MCStringGetLength(*t_hostname)));
+    if (OXTStringFirstIndexOfChar(*t_hostname, ':', 0, kOXTCompareExact, t_pos))
+        /* UNCHECKED */ OXTStringRemove(*t_hostname, OXTRangeMakeMinMax(t_pos, OXTStringGetLength(*t_hostname)));
+    else if (OXTStringFirstIndexOfChar(*t_hostname, '|', 0, kOXTCompareExact, t_pos))
+        /* UNCHECKED */ OXTStringRemove(*t_hostname, OXTRangeMakeMinMax(t_pos, OXTStringGetLength(*t_hostname)));
 
-    MCAutoMallocPointer<char> t_host;
-    /* UNCHECKED */ MCStringConvertToCString(*t_hostname, &t_host);
+    OXTAutoMallocPointer<char> t_host;
+    /* UNCHECKED */ OXTStringConvertToCString(*t_hostname, &t_host);
 
     // Let the SSL lib know the host we are trying to connect to, ensuring any SNI servers
     // send the correct certificate during the handshake
@@ -352,7 +352,7 @@ Boolean MCSocket::sslconnect()
 		{
 #if defined(TARGET_SUBPLATFORM_ANDROID)
             // MM-2015-06-04: [[ MobileSockets ]] On the mobile platforms we verify the certificate ourselves rather than using OpenSSL
-            if (!MCSSLVerifyCertificate(_ssl_conn, *t_hostname, &sslerror))
+            if (!OXTSSLVerifyCertificate(_ssl_conn, *t_hostname, &sslerror))
             {
                 sslstate |= SSTATE_FATALERROR;
                 errno = EPIPE;
@@ -363,10 +363,10 @@ Boolean MCSocket::sslconnect()
             
             if (rc != X509_V_OK)
             {
-                /* UNCHECKED */ MCStringCreateWithCString(X509_verify_cert_error_string(rc), &sslerror);
+                /* UNCHECKED */ OXTStringCreateWithCString(X509_verify_cert_error_string(rc), &sslerror);
                 // OXT-Beyond: SSL_connect has finished, so the connection
                 // would carry data if anything read or wrote it again; the
-                // flag makes the refusal final (MCSocket::readsome).
+                // flag makes the refusal final (OXTSocket::readsome).
                 sslstate |= SSTATE_FATALERROR;
                 errno = EPIPE;
                 return False;
@@ -566,7 +566,7 @@ static long post_connection_check(SSL *ssl, char *host, bool p_is_client)
 	return t_ok ? SSL_get_verify_result(ssl) : X509_V_ERR_APPLICATION_VERIFICATION;
 }
 
-Boolean MCSocket::sslaccept()
+Boolean OXTSocket::sslaccept()
 {
 	if (!initsslcontext())
 	{
@@ -598,25 +598,25 @@ Boolean MCSocket::sslaccept()
 	{
 		if (sslverify)
 		{
-			MCAutoStringRef t_hostname;
-            /* UNCHECKED */ MCStringMutableCopy(MCNameGetString(name), &t_hostname);
+			OXTAutoStringRef t_hostname;
+            /* UNCHECKED */ OXTStringMutableCopy(OXTNameGetString(name), &t_hostname);
             uindex_t t_pos;
-            if (MCStringFirstIndexOfChar(*t_hostname, ':', 0, kMCCompareExact, t_pos))
-                /* UNCHECKED */ MCStringRemove(*t_hostname, MCRangeMakeMinMax(t_pos, MCStringGetLength(*t_hostname)));
-            else if (MCStringFirstIndexOfChar(*t_hostname, '|', 0, kMCCompareExact, t_pos))
-                /* UNCHECKED */ MCStringRemove(*t_hostname, MCRangeMakeMinMax(t_pos, MCStringGetLength(*t_hostname)));
+            if (OXTStringFirstIndexOfChar(*t_hostname, ':', 0, kOXTCompareExact, t_pos))
+                /* UNCHECKED */ OXTStringRemove(*t_hostname, OXTRangeMakeMinMax(t_pos, OXTStringGetLength(*t_hostname)));
+            else if (OXTStringFirstIndexOfChar(*t_hostname, '|', 0, kOXTCompareExact, t_pos))
+                /* UNCHECKED */ OXTStringRemove(*t_hostname, OXTRangeMakeMinMax(t_pos, OXTStringGetLength(*t_hostname)));
 			
 #if defined(TARGET_SUBPLATFORM_ANDROID)
             // MM-2015-06-04: [[ MobileSockets ]] On the mobile platforms we verify the certificate ourselves rather than using OpenSSL
-            if (!MCSSLVerifyCertificate(_ssl_conn, *t_hostname, &sslerror))
+            if (!OXTSSLVerifyCertificate(_ssl_conn, *t_hostname, &sslerror))
             {
                 sslstate |= SSTATE_FATALERROR;
                 errno = EPIPE;
                 return False;
             }
 #else
-            MCAutoMallocPointer<char> t_host;
-            /* UNCHECKED */ MCStringConvertToCString(*t_hostname, &t_host);
+            OXTAutoMallocPointer<char> t_host;
+            /* UNCHECKED */ OXTStringConvertToCString(*t_hostname, &t_host);
 			rc = post_connection_check(_ssl_conn, *t_host, true);
 
 			if (rc != X509_V_OK)
@@ -654,7 +654,7 @@ Boolean MCSocket::sslaccept()
 	}
 }
 
-void MCSocket::sslclose()
+void OXTSocket::sslclose()
 {
 	if (_ssl_context)
 	{
@@ -683,7 +683,7 @@ static int verify_callback(int ok, X509_STORE_CTX *store)
 	if (!ok)
 	{
 		SSL *t_connection = (SSL *)X509_STORE_CTX_get_ex_data(store, SSL_get_ex_data_X509_STORE_CTX_idx());
-		MCSocket *t_socket = (MCSocket *)SSL_get_app_data(t_connection);
+		OXTSocket *t_socket = (OXTSocket *)SSL_get_app_data(t_connection);
 		if (!t_socket->sslverify)
 			return ok;
 
@@ -691,16 +691,16 @@ static int verify_callback(int ok, X509_STORE_CTX *store)
 		int  depth = X509_STORE_CTX_get_error_depth(store);
 		int  err = X509_STORE_CTX_get_error(store);
 		
-		MCAutoStringRef t_message;
-		/* UNCHECKED */ MCStringCreateMutable(0, &t_message);
-		/* UNCHECKED */ MCStringAppendFormat(*t_message, "-Error with certificate at depth: %i\n", depth);
+		OXTAutoStringRef t_message;
+		/* UNCHECKED */ OXTStringCreateMutable(0, &t_message);
+		/* UNCHECKED */ OXTStringAppendFormat(*t_message, "-Error with certificate at depth: %i\n", depth);
 		X509_NAME_oneline(X509_get_issuer_name(cert), data, 256);
 		
-		/* UNCHECKED */ MCStringAppendFormat(*t_message, "  issuer   = %s\n", data);
+		/* UNCHECKED */ OXTStringAppendFormat(*t_message, "  issuer   = %s\n", data);
 		X509_NAME_oneline(X509_get_subject_name(cert), data, 256);
 		
-		/* UNCHECKED */ MCStringAppendFormat(*t_message, "  subject  = %s\n", data);
-		/* UNCHECKED */ MCStringAppendFormat(*t_message, "  err %i:%s\n", err, X509_verify_cert_error_string(err));
+		/* UNCHECKED */ OXTStringAppendFormat(*t_message, "  subject  = %s\n", data);
+		/* UNCHECKED */ OXTStringAppendFormat(*t_message, "  err %i:%s\n", err, X509_verify_cert_error_string(err));
 		
 		/* UNCHECKED */ t_message.MakeImmutable();
 		t_socket->sslerror.Reset(*t_message);

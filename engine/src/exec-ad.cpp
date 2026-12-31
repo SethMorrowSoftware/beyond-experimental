@@ -39,9 +39,9 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCAdTopLeftParse(MCExecContext& ctxt, MCStringRef p_input, MCAdTopLeft& r_output)
+static void OXTAdTopLeftParse(OXTExecContext& ctxt, OXTStringRef p_input, OXTAdTopLeft& r_output)
 {
-    MCAutoStringRefAsUTF8String t_input_utf8;
+    OXTAutoStringRefAsUTF8String t_input_utf8;
     /* UNCHECKED */ t_input_utf8 . Lock(p_input);
     if (sscanf(*t_input_utf8, "%u,%u", &r_output.x, &r_output.y))
         return;
@@ -49,57 +49,57 @@ static void MCAdTopLeftParse(MCExecContext& ctxt, MCStringRef p_input, MCAdTopLe
     ctxt . Throw();
 }
 
-static void MCAdTopLeftFormat(MCExecContext& ctxt, const MCAdTopLeft& p_input, MCStringRef& r_output)
+static void OXTAdTopLeftFormat(OXTExecContext& ctxt, const OXTAdTopLeft& p_input, OXTStringRef& r_output)
 {
-    if (MCStringFormat(r_output, "%u,%u", p_input . x, p_input . y))
+    if (OXTStringFormat(r_output, "%u,%u", p_input . x, p_input . y))
         return;
     
     ctxt . Throw();
 }
 
-static void MCAdTopLeftFree(MCExecContext& ctxt, MCAdTopLeft& p_input)
+static void OXTAdTopLeftFree(OXTExecContext& ctxt, OXTAdTopLeft& p_input)
 {
 }
 
-static MCExecCustomTypeInfo _kMCAdTopLeftTypeInfo =
+static OXTExecCustomTypeInfo _kOXTAdTopLeftTypeInfo =
 {
 	"Ad.TopLeft",
-	sizeof(MCAdTopLeft),
-	(void *)MCAdTopLeftParse,
-	(void *)MCAdTopLeftFormat,
-	(void *)MCAdTopLeftFree
+	sizeof(OXTAdTopLeft),
+	(void *)OXTAdTopLeftParse,
+	(void *)OXTAdTopLeftFormat,
+	(void *)OXTAdTopLeftFree
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCExecCustomTypeInfo *kMCAdTopLeftTypeInfo = &_kMCAdTopLeftTypeInfo;
+OXTExecCustomTypeInfo *kOXTAdTopLeftTypeInfo = &_kOXTAdTopLeftTypeInfo;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCAdExecRegisterWithInneractive(MCExecContext& ctxt, MCStringRef p_key)
+void OXTAdExecRegisterWithInneractive(OXTExecContext& ctxt, OXTStringRef p_key)
 {
-    if (MCAdSetInneractiveKey(p_key))
+    if (OXTAdSetInneractiveKey(p_key))
         return;
     
     ctxt.Throw();
 }
 
-void MCAdExecCreateAd(MCExecContext& ctxt, MCStringRef p_name, MCStringRef p_type, MCAdTopLeft p_topleft, MCArrayRef p_metadata)
+void OXTAdExecCreateAd(OXTExecContext& ctxt, OXTStringRef p_name, OXTStringRef p_type, OXTAdTopLeft p_topleft, OXTArrayRef p_metadata)
 {
     bool t_success;
     t_success = true;
     
-    if (MCAdInneractiveKeyIsNil())
+    if (OXTAdInneractiveKeyIsNil())
     {
         ctxt.SetTheResultToStaticCString("not registered with ad service");
         t_success = false;;
     }
     
-    MCAd *t_ad;
+    OXTAd *t_ad;
     t_ad = nil;
     
     if (t_success)
-        if (MCAd::FindByNameOrId(p_name, t_ad))
+        if (OXTAd::FindByNameOrId(p_name, t_ad))
         {
             ctxt.SetTheResultToStaticCString("ad already exists");            
             t_success = false;
@@ -108,35 +108,35 @@ void MCAdExecCreateAd(MCExecContext& ctxt, MCStringRef p_name, MCStringRef p_typ
     if (t_success)
     {
         uint32_t t_timeout;
-        MCAdType t_type;
-        t_type = MCAdTypeFromString(p_type);
+        OXTAdType t_type;
+        t_type = OXTAdTypeFromString(p_type);
         
         if (t_success)
         {
             t_timeout = 0;
             
-            MCValueRef t_value;
+            OXTValueRef t_value;
             
-            if (p_metadata != nil && MCArrayFetchValue(p_metadata, false, MCNAME("refresh"), t_value))
-                t_timeout = MCNumberFetchAsUnsignedInteger((MCNumberRef)t_value);
-            if (t_type == kMCAdTypeFullscreen)
+            if (p_metadata != nil && OXTArrayFetchValue(p_metadata, false, OXTNAME("refresh"), t_value))
+                t_timeout = OXTNumberFetchAsUnsignedInteger((OXTNumberRef)t_value);
+            if (t_type == kOXTAdTypeFullscreen)
                 t_timeout = 0;
             else if (t_timeout < 30 || t_timeout > 500)
                 t_timeout = 120;
         }
         
         if (t_success)
-            t_success = MCSystemInneractiveAdCreate(ctxt, t_ad, t_type, p_topleft.x, p_topleft.y, t_timeout, p_metadata);
+            t_success = OXTSystemInneractiveAdCreate(ctxt, t_ad, t_type, p_topleft.x, p_topleft.y, t_timeout, p_metadata);
         
         if (t_success)
             t_success = t_ad->Create();
         
         if (t_success)
         {
-            t_ad->SetNext(MCAdGetStaticAdsPtr());
+            t_ad->SetNext(OXTAdGetStaticAdsPtr());
             t_ad->SetName(p_name);
             t_ad->SetOwner(ctxt.GetHandleOfCaller());
-            MCAdSetStaticAdsPtr(t_ad);
+            OXTAdSetStaticAdsPtr(t_ad);
             
             return;
         }
@@ -149,17 +149,17 @@ void MCAdExecCreateAd(MCExecContext& ctxt, MCStringRef p_name, MCStringRef p_typ
     ctxt.Throw();
 }
 
-void MCAdExecDeleteAd(MCExecContext& ctxt, MCStringRef p_name)
+void OXTAdExecDeleteAd(OXTExecContext& ctxt, OXTStringRef p_name)
 {
-    if (MCAdInneractiveKeyIsNil())
+    if (OXTAdInneractiveKeyIsNil())
     {
         ctxt.SetTheResultToStaticCString("not registered with ad service");
         return;
     }
     
-    MCAd *t_ad;
+    OXTAd *t_ad;
     t_ad = nil;
-    if (MCAd::FindByNameOrId(p_name, t_ad))
+    if (OXTAd::FindByNameOrId(p_name, t_ad))
     {
         t_ad->Release();
         return;
@@ -169,17 +169,17 @@ void MCAdExecDeleteAd(MCExecContext& ctxt, MCStringRef p_name)
     ctxt.Throw();
 }
 
-void MCAdGetTopLeftOfAd(MCExecContext& ctxt, MCStringRef p_name, MCAdTopLeft& r_topleft)
+void OXTAdGetTopLeftOfAd(OXTExecContext& ctxt, OXTStringRef p_name, OXTAdTopLeft& r_topleft)
 {
-    if (MCAdInneractiveKeyIsNil())
+    if (OXTAdInneractiveKeyIsNil())
     {
         ctxt.SetTheResultToStaticCString("not registered with ad service");
         ctxt.Throw();
     }
     
-    MCAd *t_ad;
+    OXTAd *t_ad;
     t_ad = nil;
-    if (MCAd::FindByNameOrId(p_name, t_ad))
+    if (OXTAd::FindByNameOrId(p_name, t_ad))
     {
         r_topleft = t_ad->GetTopLeft();
         return;
@@ -189,17 +189,17 @@ void MCAdGetTopLeftOfAd(MCExecContext& ctxt, MCStringRef p_name, MCAdTopLeft& r_
     ctxt.Throw();
 }
 
-void MCAdSetTopLeftOfAd(MCExecContext& ctxt, MCStringRef p_name, const MCAdTopLeft& p_topleft)
+void OXTAdSetTopLeftOfAd(OXTExecContext& ctxt, OXTStringRef p_name, const OXTAdTopLeft& p_topleft)
 {
-    if (MCAdInneractiveKeyIsNil())
+    if (OXTAdInneractiveKeyIsNil())
     {
         ctxt.SetTheResultToStaticCString("not registered with ad service");
         return;
     }
     
-    MCAd *t_ad;
+    OXTAd *t_ad;
     t_ad = nil;
-    if (MCAd::FindByNameOrId(p_name, t_ad))
+    if (OXTAd::FindByNameOrId(p_name, t_ad))
     {
         t_ad->SetTopLeft(p_topleft);
         
@@ -210,17 +210,17 @@ void MCAdSetTopLeftOfAd(MCExecContext& ctxt, MCStringRef p_name, const MCAdTopLe
     ctxt.Throw();
 }
 
-void MCAdGetVisibleOfAd(MCExecContext& ctxt,  MCStringRef p_name, bool &r_visible)
+void OXTAdGetVisibleOfAd(OXTExecContext& ctxt,  OXTStringRef p_name, bool &r_visible)
 {
-    if (MCAdInneractiveKeyIsNil())
+    if (OXTAdInneractiveKeyIsNil())
     {
         ctxt.SetTheResultToStaticCString("not registered with ad service");
         ctxt.Throw();
     }
     
-    MCAd *t_ad;
+    OXTAd *t_ad;
     t_ad = nil;
-    if (MCAd::FindByNameOrId(p_name, t_ad))
+    if (OXTAd::FindByNameOrId(p_name, t_ad))
     {
         r_visible = t_ad->GetVisible();
         return;
@@ -230,18 +230,18 @@ void MCAdGetVisibleOfAd(MCExecContext& ctxt,  MCStringRef p_name, bool &r_visibl
     ctxt.Throw();
 }
 
-void MCAdSetVisibleOfAd(MCExecContext& ctxt, MCStringRef p_name, bool p_visible)
+void OXTAdSetVisibleOfAd(OXTExecContext& ctxt, OXTStringRef p_name, bool p_visible)
 {
-    if (MCAdInneractiveKeyIsNil())
+    if (OXTAdInneractiveKeyIsNil())
     {
         ctxt.SetTheResultToStaticCString("not registered with ad service");
         ctxt.Throw();
         return;
     }
     
-    MCAd *t_ad;
+    OXTAd *t_ad;
     t_ad = nil;
-    if (!MCAd::FindByNameOrId(p_name, t_ad))
+    if (!OXTAd::FindByNameOrId(p_name, t_ad))
     {
         t_ad->SetVisible(p_visible);
         return;
@@ -251,17 +251,17 @@ void MCAdSetVisibleOfAd(MCExecContext& ctxt, MCStringRef p_name, bool p_visible)
     ctxt.Throw();
 }
 
-void MCAdGetAds(MCExecContext& ctxt, MCStringRef& r_ads)
+void OXTAdGetAds(OXTExecContext& ctxt, OXTStringRef& r_ads)
 {
-    MCAutoListRef t_ads;
-    bool t_success = MCListCreateMutable('\n', &t_ads);
+    OXTAutoListRef t_ads;
+    bool t_success = OXTListCreateMutable('\n', &t_ads);
 	
-	for(MCAd *t_ad = MCAdGetStaticAdsPtr(); t_ad != nil && t_success; t_ad = t_ad->GetNext())
+	for(OXTAd *t_ad = OXTAdGetStaticAdsPtr(); t_ad != nil && t_success; t_ad = t_ad->GetNext())
     {
-		t_success = MCListAppend(*t_ads, t_ad->GetName());
+		t_success = OXTListAppend(*t_ads, t_ad->GetName());
     }
     
-    if (t_success && MCListCopyAsString(*t_ads, r_ads))
+    if (t_success && OXTListCopyAsString(*t_ads, r_ads))
 	{
         return;
     }

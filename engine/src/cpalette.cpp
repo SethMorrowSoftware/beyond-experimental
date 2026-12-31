@@ -38,37 +38,37 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "context.h"
 
-MCColors::MCColors()
+OXTColors::OXTColors()
 {
 	selectedcolor = 0;
 }
 
-MCColors::MCColors(const MCColors &cref) : MCControl(cref)
+OXTColors::OXTColors(const OXTColors &cref) : OXTControl(cref)
 {
 	selectedcolor = 0;
 }
 
-MCColors::~MCColors()
+OXTColors::~OXTColors()
 {}
 
-Chunk_term MCColors::gettype() const
+Chunk_term OXTColors::gettype() const
 {
 	return CT_COLOR_PALETTE;
 }
 
-const char *MCColors::gettypestring()
+const char *OXTColors::gettypestring()
 {
-	return MCcolorstring;
+	return OXTcolorstring;
 }
 
-bool MCColors::visit_self(MCObjectVisitor* p_visitor)
+bool OXTColors::visit_self(OXTObjectVisitor* p_visitor)
 {
     return p_visitor -> OnControl(this);
 }
 
 static void getcells(uint2 &xcells, uint2 &ycells)
 {
-	switch (MCscreen->getdepth())
+	switch (OXTscreen->getdepth())
 	{
 	case 1:
 		xcells = 2;
@@ -93,15 +93,15 @@ static void getcells(uint2 &xcells, uint2 &ycells)
 	}
 }
 
-Boolean MCColors::mfocus(int2 x, int2 y)
+Boolean OXTColors::mfocus(int2 x, int2 y)
 {
 	if (!(flags & F_VISIBLE || showinvisible()))
 		return False;
 	if (state & CS_MOVE || state & CS_SIZE)
-		return MCControl::mfocus(x, y);
+		return OXTControl::mfocus(x, y);
 	mx = x;
 	my = y;
-	if (MCU_point_in_rect(rect, x, y))
+	if (OXTU_point_in_rect(rect, x, y))
 	{
 		switch (getstack()->gettool(this))
 		{
@@ -119,12 +119,12 @@ Boolean MCColors::mfocus(int2 x, int2 y)
 			return False;
 }
 
-Boolean MCColors::mdown(uint2 which)
+Boolean OXTColors::mdown(uint2 which)
 {
 	if (state & CS_MFOCUSED)
 		return False;
 	state |= CS_MFOCUSED;
-	MCColor color;
+	OXTColor color;
 	switch (which)
 	{
 	case Button1:
@@ -134,12 +134,12 @@ Boolean MCColors::mdown(uint2 which)
 			uint2 xcells;
 			uint2 ycells;
 			getcells(xcells, ycells);
-			MCImageGetStandardPaletteColor((my - rect.y) * ycells / rect.height * xcells
+			OXTImageGetStandardPaletteColor((my - rect.y) * ycells / rect.height * xcells
 			                               + (mx - rect.x) * xcells / rect.width, color);
-			selectedcolor = MCColorGetPixel(color);
+			selectedcolor = OXTColorGetPixel(color);
 			// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 			layer_redrawall();
-			message_with_valueref_args(MCM_mouse_down, MCSTR("1"));
+			message_with_valueref_args(OXTM_mouse_down, OXTSTR("1"));
 			break;
 		case T_POINTER:
 			start(True);
@@ -150,13 +150,13 @@ Boolean MCColors::mdown(uint2 which)
 		break;
 	case Button2:
 	case Button3:
-		message_with_args(MCM_mouse_down, which);
+		message_with_args(OXTM_mouse_down, which);
 		break;
 	}
 	return True;
 }
 
-Boolean MCColors::mup(uint2 which, bool p_release)
+Boolean OXTColors::mup(uint2 which, bool p_release)
 {
 	if (!(state & CS_MFOCUSED))
 		return False;
@@ -167,7 +167,7 @@ Boolean MCColors::mup(uint2 which, bool p_release)
 		switch (getstack()->gettool(this))
 		{
 		case T_BROWSE:
-			message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
+			message_with_valueref_args(OXTM_mouse_up, OXTSTR("1"));
 			break;
 		case T_POINTER:
 			end(true, p_release);
@@ -178,13 +178,13 @@ Boolean MCColors::mup(uint2 which, bool p_release)
 		break;
 	case Button2:
 	case Button3:
-		message_with_args(MCM_mouse_up, which);
+		message_with_args(OXTM_mouse_up, which);
 		break;
 	}
 	return True;
 }
 
-Boolean MCColors::count(Chunk_term type, MCObject *stop, uint2 &num)
+Boolean OXTColors::count(Chunk_term type, OXTObject *stop, uint2 &num)
 {
 	if (type == CT_COLOR_PALETTE || type == CT_LAYER)
 		num++;
@@ -193,16 +193,16 @@ Boolean MCColors::count(Chunk_term type, MCObject *stop, uint2 &num)
 	return False;
 }
 
-MCControl *MCColors::clone(Boolean attach, Object_pos p, bool invisible)
+OXTControl *OXTColors::clone(Boolean attach, Object_pos p, bool invisible)
 {
-	MCColors *newcolors = new (nothrow) MCColors(*this);
+	OXTColors *newcolors = new (nothrow) OXTColors(*this);
 	if (attach)
 		newcolors->attach(p, invisible);
 	return newcolors;
 }
 
 // MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-void MCColors::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite)
+void OXTColors::draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated, bool p_sprite)
 {
 	uint2 xcells;
 	uint2 ycells;
@@ -210,9 +210,9 @@ void MCColors::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_
 
 	uint2 i;
 	uint2 j;
-	MCRectangle rrect = MCU_reduce_rect(rect, borderwidth);
-	MCRectangle trect;
-	MCColor c;
+	OXTRectangle rrect = OXTU_reduce_rect(rect, borderwidth);
+	OXTRectangle trect;
+	OXTColor c;
 
 	c = dc->getwhite();
 	dc->setfillstyle(FillSolid, nil, 0, 0);
@@ -225,10 +225,10 @@ void MCColors::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_
 			trect.height = (i + 1) * rrect.height / ycells - trect.y;
 			trect.x += rrect.x;
 			trect.y += rrect.y;
-			MCImageGetStandardPaletteColor(i * xcells + j, c);
+			OXTImageGetStandardPaletteColor(i * xcells + j, c);
 			dc->setforeground(c);
 			dc->fillrect(trect);
-			if (MCColorGetPixel(c) == selectedcolor)
+			if (OXTColorGetPixel(c) == selectedcolor)
 				draw3d(dc, trect, ETCH_SUNKEN, borderwidth);
 		}
 	if (flags & F_SHOW_BORDER)

@@ -86,12 +86,12 @@ public:
 	// with it, so that is done before
 	void make(const Text& p_text, Form p_form, bool p_looked_at)
 	{
-		MCAutoStringRef t_plain;
-		ASSERT_TRUE(MCStringCreateWithChars(p_text.data(), uindex_t(p_text.size()), &t_plain));
+		OXTAutoStringRef t_plain;
+		ASSERT_TRUE(OXTStringCreateWithChars(p_text.data(), uindex_t(p_text.size()), &t_plain));
 		if (p_form & 1)
 		{
-			MCAutoStringRef t_wide;
-			ASSERT_TRUE(MCStringUnicodeCopy(*t_plain, &t_wide));
+			OXTAutoStringRef t_wide;
+			ASSERT_TRUE(OXTStringUnicodeCopy(*t_plain, &t_wide));
 			t_plain.Reset(*t_wide);
 		}
 		
@@ -99,40 +99,40 @@ public:
 			m_string.Reset(*t_plain);
 		else
 		{
-			ASSERT_TRUE(MCStringMutableCopy(*t_plain, &m_string));
+			ASSERT_TRUE(OXTStringMutableCopy(*t_plain, &m_string));
 			// One more character and away again: from here on it has characters
 			// of its own
-			ASSERT_TRUE(MCStringAppendNativeChar(*m_string, 'x'));
-			ASSERT_TRUE(MCStringRemove(*m_string, MCRangeMake(uindex_t(p_text.size()), 1)));
+			ASSERT_TRUE(OXTStringAppendNativeChar(*m_string, 'x'));
+			ASSERT_TRUE(OXTStringRemove(*m_string, OXTRangeMake(uindex_t(p_text.size()), 1)));
 		}
 		
 		if (p_looked_at)
 		{
 			real64_t t_number;
-			MCStringIsTrivial(*m_string);
-			MCStringCanBeNative(*m_string);
+			OXTStringIsTrivial(*m_string);
+			OXTStringCanBeNative(*m_string);
 			// (The engine notes which number a text is. It does that with one that
 			// doesn't change; the others say no.)
-			if (MCTypeConvertStringToReal(*m_string, t_number))
-				MCStringSetNumericValue(*m_string, t_number);
+			if (OXTTypeConvertStringToReal(*m_string, t_number))
+				OXTStringSetNumericValue(*m_string, t_number);
 			else
-				MCStringSetIsNotNumeric(*m_string);
+				OXTStringSetIsNotNumeric(*m_string);
 		}
 		
 		if (p_form >= kFormNativeShared)
 		{
-			ASSERT_TRUE(MCStringCopy(*m_string, &m_copy));
+			ASSERT_TRUE(OXTStringCopy(*m_string, &m_copy));
 		}
 		if (p_form >= kFormNativeLeft)
 			m_copy.Reset();
 	}
 	
-	MCStringRef string(void) const { return *m_string; }
-	MCStringRef copy(void) const { return *m_copy; }
+	OXTStringRef string(void) const { return *m_string; }
+	OXTStringRef copy(void) const { return *m_copy; }
 	
 private:
-	MCAutoStringRef m_string;
-	MCAutoStringRef m_copy;
+	OXTAutoStringRef m_string;
+	OXTAutoStringRef m_copy;
 };
 
 // Characters that make the functions find something: few of them, so that they
@@ -181,7 +181,7 @@ unichar_t AnyNative(Numbers& x_numbers)
 #else
 	while (false);
 #endif
-	return MCUnicodeCharMapFromNative(t_char);
+	return OXTUnicodeCharMapFromNative(t_char);
 }
 
 Text SomeText(Numbers& x_numbers, uindex_t p_kind, uindex_t p_longest)
@@ -214,8 +214,8 @@ public:
 	void add(const char *p_what) { m_text += p_what; m_text += ' '; }
 	void add(uint64_t p_number) { add(std::to_string(p_number).c_str()); }
 	void add(bool p_value) { add(p_value ? "true" : "false"); }
-	void add(const MCRange& p_range) { add((std::to_string(p_range.offset) + "+" + std::to_string(p_range.length)).c_str()); }
-	void add_number(MCNumberRef p_number) { add(std::to_string(MCNumberFetchAsReal(p_number)).c_str()); }
+	void add(const OXTRange& p_range) { add((std::to_string(p_range.offset) + "+" + std::to_string(p_range.length)).c_str()); }
+	void add_number(OXTNumberRef p_number) { add(std::to_string(OXTNumberFetchAsReal(p_number)).c_str()); }
 	
 	void add(const unichar_t *p_chars, uindex_t p_count)
 	{
@@ -236,56 +236,56 @@ public:
 	
 	void add(const Text& p_text) { add(p_text.data(), uindex_t(p_text.size())); }
 	
-	void add(MCStringRef p_string)
+	void add(OXTStringRef p_string)
 	{
 		if (p_string == nil)
 		{
 			add("none");
 			return;
 		}
-		std::vector<unichar_t> t_chars(MCStringGetLength(p_string) + 1);
+		std::vector<unichar_t> t_chars(OXTStringGetLength(p_string) + 1);
 		uindex_t t_count;
-		t_count = MCStringGetChars(p_string, MCRangeMake(0, MCStringGetLength(p_string)), &t_chars[0]);
+		t_count = OXTStringGetChars(p_string, OXTRangeMake(0, OXTStringGetLength(p_string)), &t_chars[0]);
 		add(&t_chars[0], t_count);
 		
 		// What a string says of its characters, and which number they are, is what
 		// a new one with the same characters finds out.
-		MCAutoStringRef t_new;
-		if (!MCStringCreateWithChars(&t_chars[0], t_count, &t_new) ||
-		    MCStringIsBasic(p_string) != MCStringIsBasic(*t_new) ||
-		    MCStringIsTrivial(p_string) != MCStringIsTrivial(*t_new) ||
-		    MCStringCanBeNative(p_string) != MCStringCanBeNative(*t_new))
+		OXTAutoStringRef t_new;
+		if (!OXTStringCreateWithChars(&t_chars[0], t_count, &t_new) ||
+		    OXTStringIsBasic(p_string) != OXTStringIsBasic(*t_new) ||
+		    OXTStringIsTrivial(p_string) != OXTStringIsTrivial(*t_new) ||
+		    OXTStringCanBeNative(p_string) != OXTStringCanBeNative(*t_new))
 			m_is_mistaken = true;
 		
 		real64_t t_noted_number, t_number;
 		bool t_has_number, t_is_number;
-		t_has_number = MCStringGetNumericValue(p_string, t_noted_number);
-		t_is_number = MCTypeConvertStringToReal(*t_new, t_number);
+		t_has_number = OXTStringGetNumericValue(p_string, t_noted_number);
+		t_is_number = OXTTypeConvertStringToReal(*t_new, t_number);
 		if ((t_has_number && !(t_is_number && t_noted_number == t_number)) ||
-		    (MCStringIsNotNumeric(p_string) && t_is_number))
+		    (OXTStringIsNotNumeric(p_string) && t_is_number))
 			m_is_mistaken = true;
 	}
 	
-	void add(MCValueRef p_value)
+	void add(OXTValueRef p_value)
 	{
-		if (p_value != nil && MCValueGetTypeCode(p_value) == kMCValueTypeCodeString)
-			add(static_cast<MCStringRef>(p_value));
+		if (p_value != nil && OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeString)
+			add(static_cast<OXTStringRef>(p_value));
 		else
 			add("not a string");
 	}
 	
 	// The keys and elements in an order that doesn't change
-	void add(MCArrayRef p_array)
+	void add(OXTArrayRef p_array)
 	{
 		std::map<std::string, std::string> t_sorted;
-		MCNameRef t_key;
-		MCValueRef t_value;
+		OXTNameRef t_key;
+		OXTValueRef t_value;
 		uintptr_t t_iterator;
 		t_iterator = 0;
-		while (MCArrayIterate(p_array, t_iterator, t_key, t_value))
+		while (OXTArrayIterate(p_array, t_iterator, t_key, t_value))
 		{
 			Told t_told_key, t_told_value;
-			t_told_key.add(MCNameGetString(t_key));
+			t_told_key.add(OXTNameGetString(t_key));
 			t_told_value.add(t_value);
 			t_sorted[t_told_key.text()] = t_told_value.text();
 			m_is_mistaken = m_is_mistaken || t_told_key.is_mistaken() || t_told_value.is_mistaken();
@@ -326,15 +326,15 @@ private:
 // What a function is given: up to three texts, and numbers
 struct Given
 {
-	MCStringRef text[3];
+	OXTStringRef text[3];
 	uindex_t n[4];          // small numbers, some of them behind the end of a text
-	MCStringOptions options;
+	OXTStringOptions options;
 	
-	uindex_t length(int i) const { return MCStringGetLength(text[i]); }
-	MCRange range(void) const { return MCRangeMake(n[0], n[1]); }
+	uindex_t length(int i) const { return OXTStringGetLength(text[i]); }
+	OXTRange range(void) const { return OXTRangeMake(n[0], n[1]); }
 	// A place in the first text, and a range of it
 	uindex_t index(void) const { return n[0] % (length(0) + 1); }
-	MCRange inside(void) const { return MCRangeMake(index(), n[1] % (length(0) - index() + 1)); }
+	OXTRange inside(void) const { return OXTRangeMake(index(), n[1] % (length(0) - index() + 1)); }
 };
 
 struct Function
@@ -347,13 +347,13 @@ struct Function
 
 // A few functions give one answer for a string that is held as native characters
 // and another for the same one held with two bytes for each, and always have.
-// MCStringUppercase is one, for a letter whose capital is not a native
+// OXTStringUppercase is one, for a letter whose capital is not a native
 // character. Scripts may count on either answer, so both stay. The comparison
 // leaves out what has a character with two answers; the tests
 // letters_with_no_native_capital and compatibility_forms say what they are.
-typedef bool (*CopyChanged)(MCStringRef p_string, MCStringRef& r_changed);
+typedef bool (*CopyChanged)(OXTStringRef p_string, OXTStringRef& r_changed);
 
-bool HasTwoAnswers(MCStringRef p_text, CopyChanged p_function)
+bool HasTwoAnswers(OXTStringRef p_text, CopyChanged p_function)
 {
 	static std::map<CopyChanged, std::vector<bool>> s_chars;
 	std::vector<bool>& t_chars = s_chars[p_function];
@@ -361,31 +361,31 @@ bool HasTwoAnswers(MCStringRef p_text, CopyChanged p_function)
 	{
 		char_t t_char;
 		t_char = char_t(i);
-		MCAutoStringRef t_native, t_wide, t_from_native, t_from_wide;
-		if (!MCStringCreateWithNativeChars(&t_char, 1, &t_native) ||
-			!MCStringUnicodeCopy(*t_native, &t_wide) ||
+		OXTAutoStringRef t_native, t_wide, t_from_native, t_from_wide;
+		if (!OXTStringCreateWithNativeChars(&t_char, 1, &t_native) ||
+			!OXTStringUnicodeCopy(*t_native, &t_wide) ||
 			!p_function(*t_native, &t_from_native) ||
 			!p_function(*t_wide, &t_from_wide))
 			abort();
-		t_chars.push_back(!MCStringIsEqualTo(*t_from_native, *t_from_wide, kMCStringOptionCompareExact));
+		t_chars.push_back(!OXTStringIsEqualTo(*t_from_native, *t_from_wide, kOXTStringOptionCompareExact));
 	}
 	
-	if (!MCStringCanBeNative(p_text))
+	if (!OXTStringCanBeNative(p_text))
 		return false;
-	for (uindex_t i = 0; i < MCStringGetLength(p_text); i++)
-		if (t_chars[MCStringGetNativeCharAtIndex(p_text, i)])
+	for (uindex_t i = 0; i < OXTStringGetLength(p_text); i++)
+		if (t_chars[OXTStringGetNativeCharAtIndex(p_text, i)])
 			return true;
 	return false;
 }
 
-bool CopyInLowercase(MCStringRef p_string, MCStringRef& r_changed)
+bool CopyInLowercase(OXTStringRef p_string, OXTStringRef& r_changed)
 {
-	return MCStringMutableCopy(p_string, r_changed) && MCStringLowercase(r_changed, kMCLocaleBasic);
+	return OXTStringMutableCopy(p_string, r_changed) && OXTStringLowercase(r_changed, kOXTLocaleBasic);
 }
 
-bool CopyInUppercase(MCStringRef p_string, MCStringRef& r_changed)
+bool CopyInUppercase(OXTStringRef p_string, OXTStringRef& r_changed)
 {
-	return MCStringMutableCopy(p_string, r_changed) && MCStringUppercase(r_changed, kMCLocaleBasic);
+	return OXTStringMutableCopy(p_string, r_changed) && OXTStringUppercase(r_changed, kOXTLocaleBasic);
 }
 
 const codepoint_t kSomeChars[] = { 'a', 'B', ',', '\n', 0xE9, 0xC9, 0x3A9, 0x1F600, 0x301, 'e' };
@@ -396,168 +396,168 @@ std::vector<Function> AllFunctions(void)
 	
 #define READS(m_name, m_texts, ...) f.push_back(Function{m_name, m_texts, false, [](const Given& g, Told& t) __VA_ARGS__});
 #define CHANGES(m_name, m_texts, ...) f.push_back(Function{m_name, m_texts, true, [](const Given& g, Told& t) __VA_ARGS__});
-	READS("GetLength", 1, { t.add(uint64_t(MCStringGetLength(g.text[0]))); })
-	READS("IsEmpty", 1, { t.add(MCStringIsEmpty(g.text[0])); })
-	READS("IsInteger", 1, { t.add(MCStringIsInteger(g.text[0])); })
-	READS("CanBeNative", 1, { t.add(MCStringCanBeNative(g.text[0])); })
-	READS("CantBeEqualToNative", 1, { t.add(MCStringCantBeEqualToNative(g.text[0], g.options)); })
-	READS("ResolvesLeftToRight", 1, { t.add(MCStringResolvesLeftToRight(g.text[0])); })
-	READS("CopySubstring", 1, { MCAutoStringRef s; t.add(MCStringCopySubstring(g.text[0], g.range(), &s)); t.add(*s); })
-	READS("MutableCopySubstring", 1, { MCAutoStringRef s; t.add(MCStringMutableCopySubstring(g.text[0], g.range(), &s)); t.add(*s); })
-	READS("CopyReversed", 1, { MCAutoStringRef s; t.add(MCStringCopyReversed(g.text[0], &s)); t.add(*s); })
-	READS("MutableCopy", 1, { MCAutoStringRef s; t.add(MCStringMutableCopy(g.text[0], &s)); t.add(*s); })
-	READS("NativeCopy", 1, { MCAutoStringRef s; if (MCStringCanBeNative(g.text[0])) { t.add(MCStringNativeCopy(g.text[0], &s)); t.add(*s); } })
-	READS("UnicodeCopy", 1, { MCAutoStringRef s; t.add(MCStringUnicodeCopy(g.text[0], &s)); t.add(*s); })
-	READS("GetCodepointAtIndex", 1, { for (uindex_t i = 0; i < g.length(0); i++) t.add(uint64_t(MCStringGetCodepointAtIndex(g.text[0], i))); })
-	READS("GetCharPtr", 1, { t.add(MCStringGetCharPtr(g.text[0]), g.length(0)); })
-	READS("GetCharAtIndex", 1, { for (uindex_t i = 0; i < g.length(0); i++) t.add(uint64_t(MCStringGetCharAtIndex(g.text[0], i))); })
-	READS("GetNativeCharAtIndex", 1, { for (uindex_t i = 0; i < g.length(0); i++) t.add(uint64_t(MCStringGetNativeCharAtIndex(g.text[0], i))); })
-	READS("GetChars", 1, { std::vector<unichar_t> c(g.n[1] + 1); uindex_t n = MCStringGetChars(g.text[0], g.range(), &c[0]); t.add(&c[0], n); })
-	READS("GetNativeChars", 1, { std::vector<char_t> c(g.n[1] + 1); uindex_t n = MCStringGetNativeChars(g.text[0], g.range(), &c[0]); t.add_bytes(&c[0], n); })
-#define INDICES(m_name, m_call) READS(m_name, 1, { MCRange r = MCRangeMake(0, 0); bool ok = m_call; t.add(ok); if (ok) t.add(r); })
-	INDICES("MapCodepointIndices", MCStringMapCodepointIndices(g.text[0], g.range(), r))
-	INDICES("UnmapCodepointIndices", MCStringUnmapCodepointIndices(g.text[0], g.inside(), r))
-	INDICES("MapGraphemeIndices", MCStringMapGraphemeIndices(g.text[0], g.range(), r))
-	INDICES("UnmapGraphemeIndices", MCStringUnmapGraphemeIndices(g.text[0], g.inside(), r))
-	INDICES("MapTrueWordIndices", MCStringMapTrueWordIndices(g.text[0], kMCLocaleBasic, g.range(), r))
-	INDICES("UnmapTrueWordIndices", MCStringUnmapTrueWordIndices(g.text[0], kMCLocaleBasic, g.inside(), r))
-	INDICES("MapSentenceIndices", MCStringMapSentenceIndices(g.text[0], kMCLocaleBasic, g.range(), r))
-	INDICES("UnmapSentenceIndices", MCStringUnmapSentenceIndices(g.text[0], kMCLocaleBasic, g.inside(), r))
-	INDICES("MapIndices codeunit", MCStringMapIndices(g.text[0], kMCCharChunkTypeCodeunit, g.inside(), r))
-	INDICES("MapIndices codepoint", MCStringMapIndices(g.text[0], kMCCharChunkTypeCodepoint, g.inside(), r))
-	INDICES("MapIndices grapheme", MCStringMapIndices(g.text[0], kMCCharChunkTypeGrapheme, g.inside(), r))
-	INDICES("UnmapIndices codeunit", MCStringUnmapIndices(g.text[0], kMCCharChunkTypeCodeunit, g.inside(), r))
-	INDICES("UnmapIndices codepoint", MCStringUnmapIndices(g.text[0], kMCCharChunkTypeCodepoint, g.inside(), r))
-	INDICES("UnmapIndices grapheme", MCStringUnmapIndices(g.text[0], kMCCharChunkTypeGrapheme, g.inside(), r))
-#define ENCODES(m_name, m_encoding) READS("Encode " m_name, 1, { MCAutoDataRef d; bool ok = MCStringEncode(g.text[0], m_encoding, false, &d); t.add(ok); if (ok) t.add_bytes(MCDataGetBytePtr(*d), MCDataGetLength(*d)); })
-	ENCODES("ASCII", kMCStringEncodingASCII)
-	ENCODES("Windows1252", kMCStringEncodingWindows1252)
-	ENCODES("MacRoman", kMCStringEncodingMacRoman)
-	ENCODES("ISO8859_1", kMCStringEncodingISO8859_1)
-	ENCODES("UTF8", kMCStringEncodingUTF8)
-	ENCODES("UTF16", kMCStringEncodingUTF16)
-	ENCODES("UTF16BE", kMCStringEncodingUTF16BE)
-	ENCODES("UTF16LE", kMCStringEncodingUTF16LE)
-	ENCODES("UTF32", kMCStringEncodingUTF32)
-	ENCODES("UTF32BE", kMCStringEncodingUTF32BE)
-	ENCODES("UTF32LE", kMCStringEncodingUTF32LE)
-#define CONVERTS(m_name, m_type, m_count, m_call) READS(m_name, 1, { m_type *c = nil; m_count n = 0; bool ok = m_call(g.text[0], c, n); t.add(ok); if (ok) t.add_bytes(c, n * sizeof(m_type)); MCMemoryDeleteArray(c); })
-	CONVERTS("ConvertToAscii", char_t, uindex_t, MCStringConvertToAscii)
-	CONVERTS("ConvertToUnicode", unichar_t, uindex_t, MCStringConvertToUnicode)
-	CONVERTS("ConvertToNative", char_t, uindex_t, MCStringConvertToNative)
-	CONVERTS("NormalizeAndConvertToNative", char_t, uindex_t, MCStringNormalizeAndConvertToNative)
-	CONVERTS("ConvertToUTF8", char, uindex_t, MCStringConvertToUTF8)
-	CONVERTS("ConvertToSysString", char, size_t, MCStringConvertToSysString)
-	READS("ConvertToUTF32", 1, { uint32_t *c = nil; uinteger_t n = 0; bool ok = MCStringConvertToUTF32(g.text[0], c, n); t.add(ok); if (ok) t.add_bytes(c, n * 4); MCMemoryDeallocate(c); })
-	READS("Hash", 1, { t.add(uint64_t(MCStringHash(g.text[0], g.options))); })
-	READS("IsGraphemeClusterBoundary", 1, { for (uindex_t i = 0; i <= g.length(0); i++) t.add(MCStringIsGraphemeClusterBoundary(g.text[0], i)); })
-	READS("IsValidSurrogatePair", 1, { for (uindex_t i = 0; i < g.length(0); i++) t.add(MCStringIsValidSurrogatePair(g.text[0], i)); })
-#define NORMALIZES(m_name, m_call) READS(m_name, 1, { MCAutoStringRef s; if (!HasTwoAnswers(g.text[0], m_call)) { t.add(m_call(g.text[0], &s)); t.add(*s); } })
-	NORMALIZES("NormalizedCopyNFC", MCStringNormalizedCopyNFC)
-	NORMALIZES("NormalizedCopyNFD", MCStringNormalizedCopyNFD)
-	NORMALIZES("NormalizedCopyNFKC", MCStringNormalizedCopyNFKC)
-	NORMALIZES("NormalizedCopyNFKD", MCStringNormalizedCopyNFKD)
-	READS("BreakIntoChunks", 1, { MCRange *r = nil; uindex_t n = 0; t.add(MCStringBreakIntoChunks(g.text[0], kSomeChars[g.n[2] % 4], g.options, r, n)); for (uindex_t i = 0; i < n; i++) t.add(r[i]); MCMemoryDeleteArray(r); })
-	READS("CountChar", 1, { t.add(uint64_t(MCStringCountChar(g.text[0], g.range(), kSomeChars[g.n[2] % 10], g.options))); })
-	READS("FirstIndexOfChar", 1, { uindex_t o = 0; bool ok = MCStringFirstIndexOfChar(g.text[0], kSomeChars[g.n[2] % 10], g.n[0], g.options, o); t.add(ok); if (ok) t.add(uint64_t(o)); })
-	READS("FirstIndexOfCharInRange", 1, { uindex_t o = 0; bool ok = MCStringFirstIndexOfCharInRange(g.text[0], kSomeChars[g.n[2] % 10], g.range(), g.options, o); t.add(ok); if (ok) t.add(uint64_t(o)); })
-	READS("LastIndexOfChar", 1, { uindex_t o = 0; bool ok = MCStringLastIndexOfChar(g.text[0], kSomeChars[g.n[2] % 10], g.n[0], g.options, o); t.add(ok); if (ok) t.add(uint64_t(o)); })
-	READS("DivideAtChar", 1, { MCAutoStringRef a; MCAutoStringRef b; bool ok = MCStringDivideAtChar(g.text[0], kSomeChars[g.n[2] % 10], g.options, &a, &b); t.add(ok); t.add(*a); t.add(*b); })
-	READS("DivideAtIndex", 1, { MCAutoStringRef a; MCAutoStringRef b; bool ok = MCStringDivideAtIndex(g.text[0], g.index(), &a, &b); t.add(ok); t.add(*a); t.add(*b); })
-	READS("Format", 1, { MCAutoStringRef s; t.add(MCStringFormat(&s, "<%@>", g.text[0])); t.add(*s); })
-	READS("Name", 1, { MCNewAutoNameRef a; t.add(MCNameCreate(g.text[0], &a)); t.add(MCNameGetString(*a)); })
-	READS("NameLookupCaseless", 1, { MCNewAutoNameRef a; if (MCNameCreate(g.text[0], &a)) t.add(MCNameLookupCaseless(g.text[0]) != nil); })
-	READS("NumberParseInteger", 1, { MCAutoNumberRef a; bool ok = MCNumberParseInteger(g.text[0], &a); t.add(ok); if (ok) t.add(std::to_string(MCNumberFetchAsReal(*a)).c_str()); })
-	READS("NumberParseOffset", 1, { MCAutoNumberRef a; MCRange r = g.inside(); bool ok = MCNumberParseOffset(g.text[0], r.offset, r.length, &a); t.add(ok); if (ok) t.add(std::to_string(MCNumberFetchAsReal(*a)).c_str()); })
-	READS("NumberParseOffsetPartial", 1, { MCAutoNumberRef a; uindex_t n = 0; bool ok = MCNumberParseOffsetPartial(g.text[0], g.index(), n, &a); t.add(ok); if (ok) { t.add(uint64_t(n)); t.add(std::to_string(MCNumberFetchAsReal(*a)).c_str()); } })
-	READS("DataConvertStringToData", 1, { MCAutoDataRef d; bool ok = MCDataConvertStringToData(g.text[0], &d); t.add(ok); if (ok) t.add_bytes(MCDataGetBytePtr(*d), MCDataGetLength(*d)); })
-	READS("NumberParse", 1, { MCAutoNumberRef a; bool ok = MCNumberParse(g.text[0], &a); t.add(ok); if (ok) t.add(std::to_string(MCNumberFetchAsReal(*a)).c_str()); })
-	READS("ConvertStringToReal", 1, { real64_t a = 0; bool ok = MCTypeConvertStringToReal(g.text[0], a); t.add(ok); if (ok) t.add(std::to_string(a).c_str()); })
-	READS("ConvertStringToLongInteger", 1, { integer_t a = 0; bool ok = MCTypeConvertStringToLongInteger(g.text[0], a); t.add(ok); if (ok) t.add(std::to_string(a).c_str()); })
-	READS("ConvertStringToBool", 1, { bool a = false; bool ok = MCTypeConvertStringToBool(g.text[0], a); t.add(ok); if (ok) t.add(a); })
-	READS("IsEqualToNativeChars", 1, { static const char_t c[] = { 'a', 0xE9, 'B', ',' }; uindex_t n = g.n[2] % 5; t.add(MCStringIsEqualToNativeChars(g.text[0], c, n, g.options)); t.add(MCStringSubstringIsEqualToNativeChars(g.text[0], g.range(), c, n, g.options)); })
-	READS("BeginsWithCString", 1, { static const char *const c[] = { "", "a", "B", "1", "ab", ",", "e" }; t.add(MCStringBeginsWithCString(g.text[0], (const char_t *)c[g.n[2] % 7], g.options)); })
-	READS("EndsWithCString", 1, { static const char *const c[] = { "", "a", "B", "1", "ab", ",", "e" }; t.add(MCStringEndsWithCString(g.text[0], (const char_t *)c[g.n[2] % 7], g.options)); })
-	READS("IsEqualToCString", 1, { static const char *const c[] = { "", "a", "B", "1", "ab", ",", "e" }; t.add(MCStringIsEqualToCString(g.text[0], c[g.n[2] % 7], g.options)); t.add(MCStringSubstringIsEqualToCString(g.text[0], g.range(), c[g.n[2] % 7], g.options)); })
-	READS("ListAppend", 1, { MCAutoListRef l; MCAutoStringRef s; if (MCListCreateMutable(',', &l) && MCListAppend(*l, g.text[0]) && MCListAppendSubstring(*l, g.text[0], g.inside()) && MCListCopyAsString(*l, &s)) t.add(*s); })
+	READS("GetLength", 1, { t.add(uint64_t(OXTStringGetLength(g.text[0]))); })
+	READS("IsEmpty", 1, { t.add(OXTStringIsEmpty(g.text[0])); })
+	READS("IsInteger", 1, { t.add(OXTStringIsInteger(g.text[0])); })
+	READS("CanBeNative", 1, { t.add(OXTStringCanBeNative(g.text[0])); })
+	READS("CantBeEqualToNative", 1, { t.add(OXTStringCantBeEqualToNative(g.text[0], g.options)); })
+	READS("ResolvesLeftToRight", 1, { t.add(OXTStringResolvesLeftToRight(g.text[0])); })
+	READS("CopySubstring", 1, { OXTAutoStringRef s; t.add(OXTStringCopySubstring(g.text[0], g.range(), &s)); t.add(*s); })
+	READS("MutableCopySubstring", 1, { OXTAutoStringRef s; t.add(OXTStringMutableCopySubstring(g.text[0], g.range(), &s)); t.add(*s); })
+	READS("CopyReversed", 1, { OXTAutoStringRef s; t.add(OXTStringCopyReversed(g.text[0], &s)); t.add(*s); })
+	READS("MutableCopy", 1, { OXTAutoStringRef s; t.add(OXTStringMutableCopy(g.text[0], &s)); t.add(*s); })
+	READS("NativeCopy", 1, { OXTAutoStringRef s; if (OXTStringCanBeNative(g.text[0])) { t.add(OXTStringNativeCopy(g.text[0], &s)); t.add(*s); } })
+	READS("UnicodeCopy", 1, { OXTAutoStringRef s; t.add(OXTStringUnicodeCopy(g.text[0], &s)); t.add(*s); })
+	READS("GetCodepointAtIndex", 1, { for (uindex_t i = 0; i < g.length(0); i++) t.add(uint64_t(OXTStringGetCodepointAtIndex(g.text[0], i))); })
+	READS("GetCharPtr", 1, { t.add(OXTStringGetCharPtr(g.text[0]), g.length(0)); })
+	READS("GetCharAtIndex", 1, { for (uindex_t i = 0; i < g.length(0); i++) t.add(uint64_t(OXTStringGetCharAtIndex(g.text[0], i))); })
+	READS("GetNativeCharAtIndex", 1, { for (uindex_t i = 0; i < g.length(0); i++) t.add(uint64_t(OXTStringGetNativeCharAtIndex(g.text[0], i))); })
+	READS("GetChars", 1, { std::vector<unichar_t> c(g.n[1] + 1); uindex_t n = OXTStringGetChars(g.text[0], g.range(), &c[0]); t.add(&c[0], n); })
+	READS("GetNativeChars", 1, { std::vector<char_t> c(g.n[1] + 1); uindex_t n = OXTStringGetNativeChars(g.text[0], g.range(), &c[0]); t.add_bytes(&c[0], n); })
+#define INDICES(m_name, m_call) READS(m_name, 1, { OXTRange r = OXTRangeMake(0, 0); bool ok = m_call; t.add(ok); if (ok) t.add(r); })
+	INDICES("MapCodepointIndices", OXTStringMapCodepointIndices(g.text[0], g.range(), r))
+	INDICES("UnmapCodepointIndices", OXTStringUnmapCodepointIndices(g.text[0], g.inside(), r))
+	INDICES("MapGraphemeIndices", OXTStringMapGraphemeIndices(g.text[0], g.range(), r))
+	INDICES("UnmapGraphemeIndices", OXTStringUnmapGraphemeIndices(g.text[0], g.inside(), r))
+	INDICES("MapTrueWordIndices", OXTStringMapTrueWordIndices(g.text[0], kOXTLocaleBasic, g.range(), r))
+	INDICES("UnmapTrueWordIndices", OXTStringUnmapTrueWordIndices(g.text[0], kOXTLocaleBasic, g.inside(), r))
+	INDICES("MapSentenceIndices", OXTStringMapSentenceIndices(g.text[0], kOXTLocaleBasic, g.range(), r))
+	INDICES("UnmapSentenceIndices", OXTStringUnmapSentenceIndices(g.text[0], kOXTLocaleBasic, g.inside(), r))
+	INDICES("MapIndices codeunit", OXTStringMapIndices(g.text[0], kOXTCharChunkTypeCodeunit, g.inside(), r))
+	INDICES("MapIndices codepoint", OXTStringMapIndices(g.text[0], kOXTCharChunkTypeCodepoint, g.inside(), r))
+	INDICES("MapIndices grapheme", OXTStringMapIndices(g.text[0], kOXTCharChunkTypeGrapheme, g.inside(), r))
+	INDICES("UnmapIndices codeunit", OXTStringUnmapIndices(g.text[0], kOXTCharChunkTypeCodeunit, g.inside(), r))
+	INDICES("UnmapIndices codepoint", OXTStringUnmapIndices(g.text[0], kOXTCharChunkTypeCodepoint, g.inside(), r))
+	INDICES("UnmapIndices grapheme", OXTStringUnmapIndices(g.text[0], kOXTCharChunkTypeGrapheme, g.inside(), r))
+#define ENCODES(m_name, m_encoding) READS("Encode " m_name, 1, { OXTAutoDataRef d; bool ok = OXTStringEncode(g.text[0], m_encoding, false, &d); t.add(ok); if (ok) t.add_bytes(OXTDataGetBytePtr(*d), OXTDataGetLength(*d)); })
+	ENCODES("ASCII", kOXTStringEncodingASCII)
+	ENCODES("Windows1252", kOXTStringEncodingWindows1252)
+	ENCODES("MacRoman", kOXTStringEncodingMacRoman)
+	ENCODES("ISO8859_1", kOXTStringEncodingISO8859_1)
+	ENCODES("UTF8", kOXTStringEncodingUTF8)
+	ENCODES("UTF16", kOXTStringEncodingUTF16)
+	ENCODES("UTF16BE", kOXTStringEncodingUTF16BE)
+	ENCODES("UTF16LE", kOXTStringEncodingUTF16LE)
+	ENCODES("UTF32", kOXTStringEncodingUTF32)
+	ENCODES("UTF32BE", kOXTStringEncodingUTF32BE)
+	ENCODES("UTF32LE", kOXTStringEncodingUTF32LE)
+#define CONVERTS(m_name, m_type, m_count, m_call) READS(m_name, 1, { m_type *c = nil; m_count n = 0; bool ok = m_call(g.text[0], c, n); t.add(ok); if (ok) t.add_bytes(c, n * sizeof(m_type)); OXTMemoryDeleteArray(c); })
+	CONVERTS("ConvertToAscii", char_t, uindex_t, OXTStringConvertToAscii)
+	CONVERTS("ConvertToUnicode", unichar_t, uindex_t, OXTStringConvertToUnicode)
+	CONVERTS("ConvertToNative", char_t, uindex_t, OXTStringConvertToNative)
+	CONVERTS("NormalizeAndConvertToNative", char_t, uindex_t, OXTStringNormalizeAndConvertToNative)
+	CONVERTS("ConvertToUTF8", char, uindex_t, OXTStringConvertToUTF8)
+	CONVERTS("ConvertToSysString", char, size_t, OXTStringConvertToSysString)
+	READS("ConvertToUTF32", 1, { uint32_t *c = nil; uinteger_t n = 0; bool ok = OXTStringConvertToUTF32(g.text[0], c, n); t.add(ok); if (ok) t.add_bytes(c, n * 4); OXTMemoryDeallocate(c); })
+	READS("Hash", 1, { t.add(uint64_t(OXTStringHash(g.text[0], g.options))); })
+	READS("IsGraphemeClusterBoundary", 1, { for (uindex_t i = 0; i <= g.length(0); i++) t.add(OXTStringIsGraphemeClusterBoundary(g.text[0], i)); })
+	READS("IsValidSurrogatePair", 1, { for (uindex_t i = 0; i < g.length(0); i++) t.add(OXTStringIsValidSurrogatePair(g.text[0], i)); })
+#define NORMALIZES(m_name, m_call) READS(m_name, 1, { OXTAutoStringRef s; if (!HasTwoAnswers(g.text[0], m_call)) { t.add(m_call(g.text[0], &s)); t.add(*s); } })
+	NORMALIZES("NormalizedCopyNFC", OXTStringNormalizedCopyNFC)
+	NORMALIZES("NormalizedCopyNFD", OXTStringNormalizedCopyNFD)
+	NORMALIZES("NormalizedCopyNFKC", OXTStringNormalizedCopyNFKC)
+	NORMALIZES("NormalizedCopyNFKD", OXTStringNormalizedCopyNFKD)
+	READS("BreakIntoChunks", 1, { OXTRange *r = nil; uindex_t n = 0; t.add(OXTStringBreakIntoChunks(g.text[0], kSomeChars[g.n[2] % 4], g.options, r, n)); for (uindex_t i = 0; i < n; i++) t.add(r[i]); OXTMemoryDeleteArray(r); })
+	READS("CountChar", 1, { t.add(uint64_t(OXTStringCountChar(g.text[0], g.range(), kSomeChars[g.n[2] % 10], g.options))); })
+	READS("FirstIndexOfChar", 1, { uindex_t o = 0; bool ok = OXTStringFirstIndexOfChar(g.text[0], kSomeChars[g.n[2] % 10], g.n[0], g.options, o); t.add(ok); if (ok) t.add(uint64_t(o)); })
+	READS("FirstIndexOfCharInRange", 1, { uindex_t o = 0; bool ok = OXTStringFirstIndexOfCharInRange(g.text[0], kSomeChars[g.n[2] % 10], g.range(), g.options, o); t.add(ok); if (ok) t.add(uint64_t(o)); })
+	READS("LastIndexOfChar", 1, { uindex_t o = 0; bool ok = OXTStringLastIndexOfChar(g.text[0], kSomeChars[g.n[2] % 10], g.n[0], g.options, o); t.add(ok); if (ok) t.add(uint64_t(o)); })
+	READS("DivideAtChar", 1, { OXTAutoStringRef a; OXTAutoStringRef b; bool ok = OXTStringDivideAtChar(g.text[0], kSomeChars[g.n[2] % 10], g.options, &a, &b); t.add(ok); t.add(*a); t.add(*b); })
+	READS("DivideAtIndex", 1, { OXTAutoStringRef a; OXTAutoStringRef b; bool ok = OXTStringDivideAtIndex(g.text[0], g.index(), &a, &b); t.add(ok); t.add(*a); t.add(*b); })
+	READS("Format", 1, { OXTAutoStringRef s; t.add(OXTStringFormat(&s, "<%@>", g.text[0])); t.add(*s); })
+	READS("Name", 1, { OXTNewAutoNameRef a; t.add(OXTNameCreate(g.text[0], &a)); t.add(OXTNameGetString(*a)); })
+	READS("NameLookupCaseless", 1, { OXTNewAutoNameRef a; if (OXTNameCreate(g.text[0], &a)) t.add(OXTNameLookupCaseless(g.text[0]) != nil); })
+	READS("NumberParseInteger", 1, { OXTAutoNumberRef a; bool ok = OXTNumberParseInteger(g.text[0], &a); t.add(ok); if (ok) t.add(std::to_string(OXTNumberFetchAsReal(*a)).c_str()); })
+	READS("NumberParseOffset", 1, { OXTAutoNumberRef a; OXTRange r = g.inside(); bool ok = OXTNumberParseOffset(g.text[0], r.offset, r.length, &a); t.add(ok); if (ok) t.add(std::to_string(OXTNumberFetchAsReal(*a)).c_str()); })
+	READS("NumberParseOffsetPartial", 1, { OXTAutoNumberRef a; uindex_t n = 0; bool ok = OXTNumberParseOffsetPartial(g.text[0], g.index(), n, &a); t.add(ok); if (ok) { t.add(uint64_t(n)); t.add(std::to_string(OXTNumberFetchAsReal(*a)).c_str()); } })
+	READS("DataConvertStringToData", 1, { OXTAutoDataRef d; bool ok = OXTDataConvertStringToData(g.text[0], &d); t.add(ok); if (ok) t.add_bytes(OXTDataGetBytePtr(*d), OXTDataGetLength(*d)); })
+	READS("NumberParse", 1, { OXTAutoNumberRef a; bool ok = OXTNumberParse(g.text[0], &a); t.add(ok); if (ok) t.add(std::to_string(OXTNumberFetchAsReal(*a)).c_str()); })
+	READS("ConvertStringToReal", 1, { real64_t a = 0; bool ok = OXTTypeConvertStringToReal(g.text[0], a); t.add(ok); if (ok) t.add(std::to_string(a).c_str()); })
+	READS("ConvertStringToLongInteger", 1, { integer_t a = 0; bool ok = OXTTypeConvertStringToLongInteger(g.text[0], a); t.add(ok); if (ok) t.add(std::to_string(a).c_str()); })
+	READS("ConvertStringToBool", 1, { bool a = false; bool ok = OXTTypeConvertStringToBool(g.text[0], a); t.add(ok); if (ok) t.add(a); })
+	READS("IsEqualToNativeChars", 1, { static const char_t c[] = { 'a', 0xE9, 'B', ',' }; uindex_t n = g.n[2] % 5; t.add(OXTStringIsEqualToNativeChars(g.text[0], c, n, g.options)); t.add(OXTStringSubstringIsEqualToNativeChars(g.text[0], g.range(), c, n, g.options)); })
+	READS("BeginsWithCString", 1, { static const char *const c[] = { "", "a", "B", "1", "ab", ",", "e" }; t.add(OXTStringBeginsWithCString(g.text[0], (const char_t *)c[g.n[2] % 7], g.options)); })
+	READS("EndsWithCString", 1, { static const char *const c[] = { "", "a", "B", "1", "ab", ",", "e" }; t.add(OXTStringEndsWithCString(g.text[0], (const char_t *)c[g.n[2] % 7], g.options)); })
+	READS("IsEqualToCString", 1, { static const char *const c[] = { "", "a", "B", "1", "ab", ",", "e" }; t.add(OXTStringIsEqualToCString(g.text[0], c[g.n[2] % 7], g.options)); t.add(OXTStringSubstringIsEqualToCString(g.text[0], g.range(), c[g.n[2] % 7], g.options)); })
+	READS("ListAppend", 1, { OXTAutoListRef l; OXTAutoStringRef s; if (OXTListCreateMutable(',', &l) && OXTListAppend(*l, g.text[0]) && OXTListAppendSubstring(*l, g.text[0], g.inside()) && OXTListCopyAsString(*l, &s)) t.add(*s); })
 
 	// These take the text over, whoever else has it
-	READS("CopyAndRelease", 1, { MCStringRef s = nil; bool ok = MCStringCopyAndRelease(MCValueRetain(g.text[0]), s); t.add(ok); if (ok) { t.add(s); MCValueRelease(s); } })
-	READS("CopySubstringAndRelease", 1, { MCStringRef s = nil; bool ok = MCStringCopySubstringAndRelease(MCValueRetain(g.text[0]), g.range(), s); t.add(ok); if (ok) { t.add(s); MCValueRelease(s); } })
-	READS("MutableCopyAndRelease", 1, { MCStringRef s = nil; bool ok = MCStringMutableCopyAndRelease(MCValueRetain(g.text[0]), s); t.add(ok); if (ok) { t.add(MCStringAppendNativeChar(s, 'z')); t.add(s); MCValueRelease(s); } })
-	READS("MutableCopySubstringAndRelease", 1, { MCStringRef s = nil; bool ok = MCStringMutableCopySubstringAndRelease(MCValueRetain(g.text[0]), g.range(), s); t.add(ok); if (ok) { t.add(MCStringPrependNativeChar(s, 'z')); t.add(s); MCValueRelease(s); } })
-	READS("EncodeAndRelease", 1, { MCDataRef d = nil; bool ok = MCStringEncodeAndRelease(MCValueRetain(g.text[0]), kMCStringEncodingUTF8, false, d); t.add(ok); if (ok) { t.add_bytes(MCDataGetBytePtr(d), MCDataGetLength(d)); MCValueRelease(d); } })
-	READS("NameCreateAndRelease", 1, { MCNewAutoNameRef a; bool ok = MCNameCreateAndRelease(MCValueRetain(g.text[0]), &a); t.add(ok); if (ok) t.add(MCNameGetString(*a)); })
-	READS("ValueInter", 1, { MCStringRef s = nil; bool ok = MCValueInter(g.text[0], s); t.add(ok); if (ok) { t.add(s); MCValueRelease(s); } })
+	READS("CopyAndRelease", 1, { OXTStringRef s = nil; bool ok = OXTStringCopyAndRelease(OXTValueRetain(g.text[0]), s); t.add(ok); if (ok) { t.add(s); OXTValueRelease(s); } })
+	READS("CopySubstringAndRelease", 1, { OXTStringRef s = nil; bool ok = OXTStringCopySubstringAndRelease(OXTValueRetain(g.text[0]), g.range(), s); t.add(ok); if (ok) { t.add(s); OXTValueRelease(s); } })
+	READS("MutableCopyAndRelease", 1, { OXTStringRef s = nil; bool ok = OXTStringMutableCopyAndRelease(OXTValueRetain(g.text[0]), s); t.add(ok); if (ok) { t.add(OXTStringAppendNativeChar(s, 'z')); t.add(s); OXTValueRelease(s); } })
+	READS("MutableCopySubstringAndRelease", 1, { OXTStringRef s = nil; bool ok = OXTStringMutableCopySubstringAndRelease(OXTValueRetain(g.text[0]), g.range(), s); t.add(ok); if (ok) { t.add(OXTStringPrependNativeChar(s, 'z')); t.add(s); OXTValueRelease(s); } })
+	READS("EncodeAndRelease", 1, { OXTDataRef d = nil; bool ok = OXTStringEncodeAndRelease(OXTValueRetain(g.text[0]), kOXTStringEncodingUTF8, false, d); t.add(ok); if (ok) { t.add_bytes(OXTDataGetBytePtr(d), OXTDataGetLength(d)); OXTValueRelease(d); } })
+	READS("NameCreateAndRelease", 1, { OXTNewAutoNameRef a; bool ok = OXTNameCreateAndRelease(OXTValueRetain(g.text[0]), &a); t.add(ok); if (ok) t.add(OXTNameGetString(*a)); })
+	READS("ValueInter", 1, { OXTStringRef s = nil; bool ok = OXTValueInter(g.text[0], s); t.add(ok); if (ok) { t.add(s); OXTValueRelease(s); } })
 
-	READS("IsEqualTo", 2, { t.add(MCStringIsEqualTo(g.text[0], g.text[1], g.options)); })
-	READS("SubstringIsEqualTo", 2, { t.add(MCStringSubstringIsEqualTo(g.text[0], g.range(), g.text[1], g.options)); })
-	READS("SubstringIsEqualToSubstring", 2, { t.add(MCStringSubstringIsEqualToSubstring(g.text[0], g.range(), g.text[1], MCRangeMake(g.n[2], g.n[1]), g.options)); })
-	READS("CompareTo", 2, { compare_t c = MCStringCompareTo(g.text[0], g.text[1], g.options); t.add(c < 0 ? "less" : c > 0 ? "more" : "equal"); })
-	READS("NameIsEqualTo", 2, { MCNewAutoNameRef a; MCNewAutoNameRef b; if (MCNameCreate(g.text[0], &a) && MCNameCreate(g.text[1], &b)) t.add(MCNameIsEqualTo(*a, *b, g.options)); })
-	READS("BeginsWith", 2, { uindex_t n = 0; bool ok = MCStringBeginsWith(g.text[0], g.text[1], g.options, &n); t.add(ok); if (ok) t.add(uint64_t(n)); })
-	READS("SharedPrefix", 2, { uindex_t n = 0; bool ok = MCStringSharedPrefix(g.text[0], g.range(), g.text[1], g.options, n); t.add(ok); if (ok) t.add(uint64_t(n)); })
-	READS("EndsWith", 2, { uindex_t n = 0; bool ok = MCStringEndsWith(g.text[0], g.text[1], g.options, &n); t.add(ok); if (ok) t.add(uint64_t(n)); })
-	READS("SharedSuffix", 2, { uindex_t n = 0; bool ok = MCStringSharedSuffix(g.text[0], g.range(), g.text[1], g.options, n); t.add(ok); if (ok) t.add(uint64_t(n)); })
-	READS("Contains", 2, { t.add(MCStringContains(g.text[0], g.text[1], g.options)); })
-	READS("SubstringContains", 2, { t.add(MCStringSubstringContains(g.text[0], g.range(), g.text[1], g.options)); })
-	READS("FirstIndexOf", 2, { uindex_t o = 0; bool ok = MCStringFirstIndexOf(g.text[0], g.text[1], g.n[0], g.options, o); t.add(ok); if (ok) t.add(uint64_t(o)); })
-	READS("FirstIndexOfStringInRange", 2, { uindex_t o = 0; bool ok = MCStringFirstIndexOfStringInRange(g.text[0], g.text[1], g.range(), g.options, o); t.add(ok); if (ok) t.add(uint64_t(o)); })
-	READS("LastIndexOf", 2, { uindex_t o = 0; bool ok = MCStringLastIndexOf(g.text[0], g.text[1], g.n[0], g.options, o); t.add(ok); if (ok) t.add(uint64_t(o)); })
-	READS("LastIndexOfStringInRange", 2, { uindex_t o = 0; bool ok = MCStringLastIndexOfStringInRange(g.text[0], g.text[1], g.range(), g.options, o); t.add(ok); if (ok) t.add(uint64_t(o)); })
-	READS("Find", 2, { MCRange r = MCRangeMake(0, 0); bool ok = MCStringFind(g.text[0], g.range(), g.text[1], g.options, &r); t.add(ok); if (ok) t.add(r); })
-	READS("Count", 2, { t.add(uint64_t(MCStringCount(g.text[0], g.range(), g.text[1], g.options))); })
-	READS("WildcardMatch", 2, { t.add(MCStringWildcardMatch(g.text[0], g.range(), g.text[1], g.options)); })
-	READS("SplitByDelimiter", 2, { MCAutoProperListRef l; bool ok = MCStringSplitByDelimiter(g.text[0], g.text[1], g.options, &l); t.add(ok); if (ok) for (uindex_t i = 0; i < MCProperListGetLength(*l); i++) t.add(MCProperListFetchElementAtIndex(*l, i)); })
-	READS("Split", 2, { MCAutoArrayRef a; bool ok = MCStringSplit(g.text[0], g.text[1], nil, g.options, &a); t.add(ok); if (ok) t.add(*a); })
-	READS("CreateWithStrings", 2, { MCAutoStringRef s; t.add(MCStringCreateWithStrings(&s, g.text[0], g.text[1])); t.add(*s); })
-	READS("CreateWithStringsAndSeparator", 2, { MCAutoStringRef s; t.add(MCStringCreateWithStringsAndSeparator(&s, g.n[2] % 2 ? ',' : 0x3A9, g.text[0], g.text[1])); t.add(*s); })
-	READS("Format %*s", 2, { MCAutoStringRef s; t.add(MCStringFormat(&s, "%@%*s%@", g.text[0], int(g.n[2] % 5), "", g.text[1])); t.add(*s); })
+	READS("IsEqualTo", 2, { t.add(OXTStringIsEqualTo(g.text[0], g.text[1], g.options)); })
+	READS("SubstringIsEqualTo", 2, { t.add(OXTStringSubstringIsEqualTo(g.text[0], g.range(), g.text[1], g.options)); })
+	READS("SubstringIsEqualToSubstring", 2, { t.add(OXTStringSubstringIsEqualToSubstring(g.text[0], g.range(), g.text[1], OXTRangeMake(g.n[2], g.n[1]), g.options)); })
+	READS("CompareTo", 2, { compare_t c = OXTStringCompareTo(g.text[0], g.text[1], g.options); t.add(c < 0 ? "less" : c > 0 ? "more" : "equal"); })
+	READS("NameIsEqualTo", 2, { OXTNewAutoNameRef a; OXTNewAutoNameRef b; if (OXTNameCreate(g.text[0], &a) && OXTNameCreate(g.text[1], &b)) t.add(OXTNameIsEqualTo(*a, *b, g.options)); })
+	READS("BeginsWith", 2, { uindex_t n = 0; bool ok = OXTStringBeginsWith(g.text[0], g.text[1], g.options, &n); t.add(ok); if (ok) t.add(uint64_t(n)); })
+	READS("SharedPrefix", 2, { uindex_t n = 0; bool ok = OXTStringSharedPrefix(g.text[0], g.range(), g.text[1], g.options, n); t.add(ok); if (ok) t.add(uint64_t(n)); })
+	READS("EndsWith", 2, { uindex_t n = 0; bool ok = OXTStringEndsWith(g.text[0], g.text[1], g.options, &n); t.add(ok); if (ok) t.add(uint64_t(n)); })
+	READS("SharedSuffix", 2, { uindex_t n = 0; bool ok = OXTStringSharedSuffix(g.text[0], g.range(), g.text[1], g.options, n); t.add(ok); if (ok) t.add(uint64_t(n)); })
+	READS("Contains", 2, { t.add(OXTStringContains(g.text[0], g.text[1], g.options)); })
+	READS("SubstringContains", 2, { t.add(OXTStringSubstringContains(g.text[0], g.range(), g.text[1], g.options)); })
+	READS("FirstIndexOf", 2, { uindex_t o = 0; bool ok = OXTStringFirstIndexOf(g.text[0], g.text[1], g.n[0], g.options, o); t.add(ok); if (ok) t.add(uint64_t(o)); })
+	READS("FirstIndexOfStringInRange", 2, { uindex_t o = 0; bool ok = OXTStringFirstIndexOfStringInRange(g.text[0], g.text[1], g.range(), g.options, o); t.add(ok); if (ok) t.add(uint64_t(o)); })
+	READS("LastIndexOf", 2, { uindex_t o = 0; bool ok = OXTStringLastIndexOf(g.text[0], g.text[1], g.n[0], g.options, o); t.add(ok); if (ok) t.add(uint64_t(o)); })
+	READS("LastIndexOfStringInRange", 2, { uindex_t o = 0; bool ok = OXTStringLastIndexOfStringInRange(g.text[0], g.text[1], g.range(), g.options, o); t.add(ok); if (ok) t.add(uint64_t(o)); })
+	READS("Find", 2, { OXTRange r = OXTRangeMake(0, 0); bool ok = OXTStringFind(g.text[0], g.range(), g.text[1], g.options, &r); t.add(ok); if (ok) t.add(r); })
+	READS("Count", 2, { t.add(uint64_t(OXTStringCount(g.text[0], g.range(), g.text[1], g.options))); })
+	READS("WildcardMatch", 2, { t.add(OXTStringWildcardMatch(g.text[0], g.range(), g.text[1], g.options)); })
+	READS("SplitByDelimiter", 2, { OXTAutoProperListRef l; bool ok = OXTStringSplitByDelimiter(g.text[0], g.text[1], g.options, &l); t.add(ok); if (ok) for (uindex_t i = 0; i < OXTProperListGetLength(*l); i++) t.add(OXTProperListFetchElementAtIndex(*l, i)); })
+	READS("Split", 2, { OXTAutoArrayRef a; bool ok = OXTStringSplit(g.text[0], g.text[1], nil, g.options, &a); t.add(ok); if (ok) t.add(*a); })
+	READS("CreateWithStrings", 2, { OXTAutoStringRef s; t.add(OXTStringCreateWithStrings(&s, g.text[0], g.text[1])); t.add(*s); })
+	READS("CreateWithStringsAndSeparator", 2, { OXTAutoStringRef s; t.add(OXTStringCreateWithStringsAndSeparator(&s, g.n[2] % 2 ? ',' : 0x3A9, g.text[0], g.text[1])); t.add(*s); })
+	READS("Format %*s", 2, { OXTAutoStringRef s; t.add(OXTStringFormat(&s, "%@%*s%@", g.text[0], int(g.n[2] % 5), "", g.text[1])); t.add(*s); })
 
-	READS("Split with keys", 3, { MCAutoArrayRef a; bool ok = MCStringSplit(g.text[0], g.text[1], g.text[2], g.options, &a); t.add(ok); if (ok) t.add(*a); })
-	READS("DelimitedOffset", 3, { uindex_t i = 0; MCRange a = MCRangeMake(0, 0); MCRange b = a; MCRange c = a; bool ok = MCStringDelimitedOffset(g.text[0], g.range(), g.text[1], g.text[2], g.n[2] % 3, g.options, i, &a, &b, &c); t.add(ok); if (ok) { t.add(uint64_t(i)); t.add(a); t.add(b); t.add(c); } })
-	READS("ForwardDelimitedRegion", 2, { MCRange r = MCRangeMake(0, 0); bool ok = MCStringForwardDelimitedRegion(g.text[0], g.range(), g.text[1], MCRangeMake(g.n[2] % 4, g.n[3] % 4), g.options, r); t.add(ok); if (ok) t.add(r); })
+	READS("Split with keys", 3, { OXTAutoArrayRef a; bool ok = OXTStringSplit(g.text[0], g.text[1], g.text[2], g.options, &a); t.add(ok); if (ok) t.add(*a); })
+	READS("DelimitedOffset", 3, { uindex_t i = 0; OXTRange a = OXTRangeMake(0, 0); OXTRange b = a; OXTRange c = a; bool ok = OXTStringDelimitedOffset(g.text[0], g.range(), g.text[1], g.text[2], g.n[2] % 3, g.options, i, &a, &b, &c); t.add(ok); if (ok) { t.add(uint64_t(i)); t.add(a); t.add(b); t.add(c); } })
+	READS("ForwardDelimitedRegion", 2, { OXTRange r = OXTRangeMake(0, 0); bool ok = OXTStringForwardDelimitedRegion(g.text[0], g.range(), g.text[1], OXTRangeMake(g.n[2] % 4, g.n[3] % 4), g.options, r); t.add(ok); if (ok) t.add(r); })
 
-	CHANGES("Lowercase", 1, { if (!HasTwoAnswers(g.text[0], CopyInLowercase)) t.add(MCStringLowercase(g.text[0], kMCLocaleBasic)); })
-	CHANGES("Uppercase", 1, { if (!HasTwoAnswers(g.text[0], CopyInUppercase)) t.add(MCStringUppercase(g.text[0], kMCLocaleBasic)); })
-	CHANGES("Fold", 1, { t.add(MCStringFold(g.text[0], g.options)); })
-	CHANGES("Nativize", 1, { if (MCStringCanBeNative(g.text[0])) MCStringNativize(g.text[0]); })
-	CHANGES("Remove", 1, { t.add(MCStringRemove(g.text[0], g.range())); })
-	CHANGES("Substring", 1, { t.add(MCStringSubstring(g.text[0], g.range())); })
-	CHANGES("AppendChar", 1, { t.add(MCStringAppendChar(g.text[0], unichar_t(kSomeChars[g.n[2] % 7]))); })
-	CHANGES("AppendNativeChar", 1, { t.add(MCStringAppendNativeChar(g.text[0], char_t(kSomeChars[g.n[2] % 6]))); })
-	CHANGES("AppendCodepoint", 1, { t.add(MCStringAppendCodepoint(g.text[0], kSomeChars[g.n[2] % 10])); })
-	CHANGES("AppendChars", 1, { static const unichar_t c[] = { 'q', 0xE9, 0x3A9 }; t.add(MCStringAppendChars(g.text[0], c, g.n[2] % 4)); })
-	CHANGES("AppendNativeChars", 1, { static const char_t c[] = { 'q', 0xE9, 'z' }; t.add(MCStringAppendNativeChars(g.text[0], c, g.n[2] % 4)); })
-	CHANGES("PrependChar", 1, { t.add(MCStringPrependChar(g.text[0], unichar_t(kSomeChars[g.n[2] % 7]))); })
-	CHANGES("PrependNativeChar", 1, { t.add(MCStringPrependNativeChar(g.text[0], char_t(kSomeChars[g.n[2] % 6]))); })
-	CHANGES("PrependCodepoint", 1, { t.add(MCStringPrependCodepoint(g.text[0], kSomeChars[g.n[2] % 10])); })
-	CHANGES("PrependChars", 1, { static const unichar_t c[] = { 'q', 0xE9, 0x3A9 }; t.add(MCStringPrependChars(g.text[0], c, g.n[2] % 4)); })
-	CHANGES("PrependNativeChars", 1, { static const char_t c[] = { 'q', 0xE9, 'z' }; t.add(MCStringPrependNativeChars(g.text[0], c, g.n[2] % 4)); })
-	CHANGES("InsertChar", 1, { t.add(MCStringInsertChar(g.text[0], g.n[0], unichar_t(kSomeChars[g.n[2] % 7]))); })
-	CHANGES("InsertNativeChar", 1, { t.add(MCStringInsertNativeChar(g.text[0], g.n[0], char_t(kSomeChars[g.n[2] % 6]))); })
-	CHANGES("InsertChars", 1, { static const unichar_t c[] = { 'q', 0xE9, 0x3A9 }; t.add(MCStringInsertChars(g.text[0], g.n[0], c, g.n[2] % 4)); })
-	CHANGES("InsertNativeChars", 1, { static const char_t c[] = { 'q', 0xE9, 'z' }; t.add(MCStringInsertNativeChars(g.text[0], g.n[0], c, g.n[2] % 4)); })
-	CHANGES("InsertCodepoint", 1, { t.add(MCStringInsertCodepoint(g.text[0], g.n[0], kSomeChars[g.n[3] % 10])); })
-	CHANGES("FindAndReplaceChar", 1, { t.add(MCStringFindAndReplaceChar(g.text[0], kSomeChars[g.n[2] % 7], kSomeChars[g.n[3] % 7], g.options)); })
-	CHANGES("AppendFormat", 1, { t.add(MCStringAppendFormat(g.text[0], "%d", int(g.n[2]))); })
-	CHANGES("Append", 2, { t.add(MCStringAppend(g.text[0], g.text[1])); })
-	CHANGES("AppendSubstring", 2, { t.add(MCStringAppendSubstring(g.text[0], g.text[1], g.range())); })
-	CHANGES("Prepend", 2, { t.add(MCStringPrepend(g.text[0], g.text[1])); })
-	CHANGES("PrependSubstring", 2, { t.add(MCStringPrependSubstring(g.text[0], g.text[1], g.range())); })
-	CHANGES("Insert", 2, { t.add(MCStringInsert(g.text[0], g.n[2], g.text[1])); })
-	CHANGES("InsertSubstring", 2, { t.add(MCStringInsertSubstring(g.text[0], g.n[2], g.text[1], g.range())); })
-	CHANGES("Replace", 2, { t.add(MCStringReplace(g.text[0], g.range(), g.text[1])); })
-	CHANGES("Pad", 2, { t.add(MCStringPad(g.text[0], g.index(), g.n[2] % 4, g.text[1])); })
-	CHANGES("FindAndReplace", 3, { t.add(MCStringFindAndReplace(g.text[0], g.text[1], g.text[2], g.options)); })
+	CHANGES("Lowercase", 1, { if (!HasTwoAnswers(g.text[0], CopyInLowercase)) t.add(OXTStringLowercase(g.text[0], kOXTLocaleBasic)); })
+	CHANGES("Uppercase", 1, { if (!HasTwoAnswers(g.text[0], CopyInUppercase)) t.add(OXTStringUppercase(g.text[0], kOXTLocaleBasic)); })
+	CHANGES("Fold", 1, { t.add(OXTStringFold(g.text[0], g.options)); })
+	CHANGES("Nativize", 1, { if (OXTStringCanBeNative(g.text[0])) OXTStringNativize(g.text[0]); })
+	CHANGES("Remove", 1, { t.add(OXTStringRemove(g.text[0], g.range())); })
+	CHANGES("Substring", 1, { t.add(OXTStringSubstring(g.text[0], g.range())); })
+	CHANGES("AppendChar", 1, { t.add(OXTStringAppendChar(g.text[0], unichar_t(kSomeChars[g.n[2] % 7]))); })
+	CHANGES("AppendNativeChar", 1, { t.add(OXTStringAppendNativeChar(g.text[0], char_t(kSomeChars[g.n[2] % 6]))); })
+	CHANGES("AppendCodepoint", 1, { t.add(OXTStringAppendCodepoint(g.text[0], kSomeChars[g.n[2] % 10])); })
+	CHANGES("AppendChars", 1, { static const unichar_t c[] = { 'q', 0xE9, 0x3A9 }; t.add(OXTStringAppendChars(g.text[0], c, g.n[2] % 4)); })
+	CHANGES("AppendNativeChars", 1, { static const char_t c[] = { 'q', 0xE9, 'z' }; t.add(OXTStringAppendNativeChars(g.text[0], c, g.n[2] % 4)); })
+	CHANGES("PrependChar", 1, { t.add(OXTStringPrependChar(g.text[0], unichar_t(kSomeChars[g.n[2] % 7]))); })
+	CHANGES("PrependNativeChar", 1, { t.add(OXTStringPrependNativeChar(g.text[0], char_t(kSomeChars[g.n[2] % 6]))); })
+	CHANGES("PrependCodepoint", 1, { t.add(OXTStringPrependCodepoint(g.text[0], kSomeChars[g.n[2] % 10])); })
+	CHANGES("PrependChars", 1, { static const unichar_t c[] = { 'q', 0xE9, 0x3A9 }; t.add(OXTStringPrependChars(g.text[0], c, g.n[2] % 4)); })
+	CHANGES("PrependNativeChars", 1, { static const char_t c[] = { 'q', 0xE9, 'z' }; t.add(OXTStringPrependNativeChars(g.text[0], c, g.n[2] % 4)); })
+	CHANGES("InsertChar", 1, { t.add(OXTStringInsertChar(g.text[0], g.n[0], unichar_t(kSomeChars[g.n[2] % 7]))); })
+	CHANGES("InsertNativeChar", 1, { t.add(OXTStringInsertNativeChar(g.text[0], g.n[0], char_t(kSomeChars[g.n[2] % 6]))); })
+	CHANGES("InsertChars", 1, { static const unichar_t c[] = { 'q', 0xE9, 0x3A9 }; t.add(OXTStringInsertChars(g.text[0], g.n[0], c, g.n[2] % 4)); })
+	CHANGES("InsertNativeChars", 1, { static const char_t c[] = { 'q', 0xE9, 'z' }; t.add(OXTStringInsertNativeChars(g.text[0], g.n[0], c, g.n[2] % 4)); })
+	CHANGES("InsertCodepoint", 1, { t.add(OXTStringInsertCodepoint(g.text[0], g.n[0], kSomeChars[g.n[3] % 10])); })
+	CHANGES("FindAndReplaceChar", 1, { t.add(OXTStringFindAndReplaceChar(g.text[0], kSomeChars[g.n[2] % 7], kSomeChars[g.n[3] % 7], g.options)); })
+	CHANGES("AppendFormat", 1, { t.add(OXTStringAppendFormat(g.text[0], "%d", int(g.n[2]))); })
+	CHANGES("Append", 2, { t.add(OXTStringAppend(g.text[0], g.text[1])); })
+	CHANGES("AppendSubstring", 2, { t.add(OXTStringAppendSubstring(g.text[0], g.text[1], g.range())); })
+	CHANGES("Prepend", 2, { t.add(OXTStringPrepend(g.text[0], g.text[1])); })
+	CHANGES("PrependSubstring", 2, { t.add(OXTStringPrependSubstring(g.text[0], g.text[1], g.range())); })
+	CHANGES("Insert", 2, { t.add(OXTStringInsert(g.text[0], g.n[2], g.text[1])); })
+	CHANGES("InsertSubstring", 2, { t.add(OXTStringInsertSubstring(g.text[0], g.n[2], g.text[1], g.range())); })
+	CHANGES("Replace", 2, { t.add(OXTStringReplace(g.text[0], g.range(), g.text[1])); })
+	CHANGES("Pad", 2, { t.add(OXTStringPad(g.text[0], g.index(), g.n[2] % 4, g.text[1])); })
+	CHANGES("FindAndReplace", 3, { t.add(OXTStringFindAndReplace(g.text[0], g.text[1], g.text[2], g.options)); })
 	// A text that is changed by itself
-	CHANGES("Append to itself", 1, { t.add(MCStringAppend(g.text[0], g.text[0])); })
-	CHANGES("Prepend to itself", 1, { t.add(MCStringPrepend(g.text[0], g.text[0])); })
-	CHANGES("Insert in itself", 1, { t.add(MCStringInsert(g.text[0], g.n[2], g.text[0])); })
-	CHANGES("Replace by itself", 1, { t.add(MCStringReplace(g.text[0], g.range(), g.text[0])); })
-	CHANGES("Append a part of itself", 1, { t.add(MCStringAppendSubstring(g.text[0], g.text[0], g.range())); })
-	CHANGES("Prepend a part of itself", 1, { t.add(MCStringPrependSubstring(g.text[0], g.text[0], g.range())); })
-	CHANGES("Insert a part of itself", 1, { t.add(MCStringInsertSubstring(g.text[0], g.n[2], g.text[0], g.range())); })
+	CHANGES("Append to itself", 1, { t.add(OXTStringAppend(g.text[0], g.text[0])); })
+	CHANGES("Prepend to itself", 1, { t.add(OXTStringPrepend(g.text[0], g.text[0])); })
+	CHANGES("Insert in itself", 1, { t.add(OXTStringInsert(g.text[0], g.n[2], g.text[0])); })
+	CHANGES("Replace by itself", 1, { t.add(OXTStringReplace(g.text[0], g.range(), g.text[0])); })
+	CHANGES("Append a part of itself", 1, { t.add(OXTStringAppendSubstring(g.text[0], g.text[0], g.range())); })
+	CHANGES("Prepend a part of itself", 1, { t.add(OXTStringPrependSubstring(g.text[0], g.text[0], g.range())); })
+	CHANGES("Insert a part of itself", 1, { t.add(OXTStringInsertSubstring(g.text[0], g.n[2], g.text[0], g.range())); })
 	return f;
 }
 
@@ -589,16 +589,16 @@ void RunCase(uint64_t p_case, const std::vector<Function>& p_functions, uindex_t
 	// With the formSensitive alone, the Kelvin sign is no k for a native text,
 	// but it is one for a text with a special character. That is so on purpose
 	// (chars_that_are_native_ones_otherwise in test_string.cpp).
-	if (t_has_folding && g.options == kMCStringOptionCompareFolded)
-		g.options = kMCStringOptionCompareCaseless;
+	if (t_has_folding && g.options == kOXTStringOptionCompareFolded)
+		g.options = kOXTStringOptionCompareCaseless;
 	
 	// Some texts have characters that need two bytes
 	bool t_can_be_native[3];
 	for (int i = 0; i < 3; i++)
 	{
-		MCAutoStringRef t_string;
-		ASSERT_TRUE(MCStringCreateWithChars(t_texts[i].data(), uindex_t(t_texts[i].size()), &t_string));
-		t_can_be_native[i] = MCStringIsNative(*t_string);
+		OXTAutoStringRef t_string;
+		ASSERT_TRUE(OXTStringCreateWithChars(t_texts[i].data(), uindex_t(t_texts[i].size()), &t_string));
+		t_can_be_native[i] = OXTStringIsNative(*t_string);
 	}
 	
 	for (const Function& f : p_functions)
@@ -632,7 +632,7 @@ void RunCase(uint64_t p_case, const std::vector<Function>& p_functions, uindex_t
 			}
 			
 			bool t_was_native;
-			t_was_native = f.changes && MCStringIsNative(g.text[0]);
+			t_was_native = f.changes && OXTStringIsNative(g.text[0]);
 			
 			x_calls++;
 			Told t;
@@ -644,13 +644,13 @@ void RunCase(uint64_t p_case, const std::vector<Function>& p_functions, uindex_t
 			
 			// Whether a native text is still one afterwards depends on what was
 			// put into it, and not on how that was held. (Bytes that a script
-			// puts behind a native text make bytes of it.) MCStringFindAndReplace
+			// puts behind a native text make bytes of it.) OXTStringFindAndReplace
 			// makes Unicode of all three if one of them is, and always has.
 			if (t_was_native && strcmp(f.name, "FindAndReplace") != 0)
 			{
 				if (t_way == 0)
-					t_first_stays_native = MCStringIsNative(g.text[0]);
-				else if (t_first_stays_native != MCStringIsNative(g.text[0]))
+					t_first_stays_native = OXTStringIsNative(g.text[0]);
+				else if (t_first_stays_native != OXTStringIsNative(g.text[0]))
 					t.add(t_first_stays_native ? "IS NATIVE NO LONGER" : "IS STILL NATIVE");
 			}
 			
@@ -667,7 +667,7 @@ void RunCase(uint64_t p_case, const std::vector<Function>& p_functions, uindex_t
 					t.add("A COPY HAS CHANGED");
 			}
 			// Nor may the empty string, which is one for everybody.
-			ASSERT_TRUE(MCStringIsNative(kMCEmptyString)) << f.name << " has changed the empty string";
+			ASSERT_TRUE(OXTStringIsNative(kOXTEmptyString)) << f.name << " has changed the empty string";
 			
 			if (t_way == 0)
 			{
@@ -729,15 +729,15 @@ const uindex_t kNowhere = UINDEX_MAX;
 unichar_t Folded(unichar_t p_char)
 {
 	char_t t_native;
-	if (!MCUnicodeCharMapToNative(p_char, t_native))
+	if (!OXTUnicodeCharMapToNative(p_char, t_native))
 		return p_char;
-	return MCUnicodeCharMapFromNative(MCNativeCharFold(t_native));
+	return OXTUnicodeCharMapFromNative(OXTNativeCharFold(t_native));
 }
 
 class SimpleSearch
 {
 public:
-	SimpleSearch(const Text& p_text, MCStringOptions p_options) : m_text(p_text), m_folds((p_options & kMCStringOptionFoldBit) != 0) {}
+	SimpleSearch(const Text& p_text, OXTStringOptions p_options) : m_text(p_text), m_folds((p_options & kOXTStringOptionFoldBit) != 0) {}
 	
 	bool is_at(uindex_t p_place, uindex_t p_end, const Text& p_needle) const
 	{
@@ -835,7 +835,7 @@ void SearchCase(uint64_t p_case)
 	else if (n.below(3) == 0)
 		t_other += t_text.substr(n.below(uindex_t(t_text.size()) + 1));
 	
-	MCStringOptions t_options;
+	OXTStringOptions t_options;
 	t_options = n.below(4);
 	uindex_t t_length, t_start, t_end, t_skip;
 	t_length = uindex_t(t_text.size());
@@ -848,7 +848,7 @@ void SearchCase(uint64_t p_case)
 	t_with.add(t_needle);
 	t_with.add(t_key);
 	t_with.add(t_other);
-	t_with.add(MCRangeMakeMinMax(t_start, t_end));
+	t_with.add(OXTRangeMakeMinMax(t_start, t_end));
 	t_with.add(uint64_t(t_skip));
 	t_with.add("options");
 	t_with.add(uint64_t(t_options));
@@ -859,33 +859,33 @@ void SearchCase(uint64_t p_case)
 	ASSERT_NO_FATAL_FAILURE(t_held_needle.make(t_needle, Form(n.below(kFormCount)), n.below(2) == 0));
 	ASSERT_NO_FATAL_FAILURE(t_held_key.make(t_key, Form(n.below(kFormCount)), n.below(2) == 0));
 	ASSERT_NO_FATAL_FAILURE(t_held_other.make(t_other, Form(n.below(kFormCount)), n.below(2) == 0));
-	MCStringRef t_string, t_needle_string, t_key_string, t_other_string;
+	OXTStringRef t_string, t_needle_string, t_key_string, t_other_string;
 	t_string = t_held.string();
 	t_needle_string = t_held_needle.string();
 	t_key_string = t_held_key.string();
 	t_other_string = t_held_other.string();
 	
 	SimpleSearch t_simple(t_text, t_options);
-	MCRange t_range;
-	t_range = MCRangeMakeMinMax(t_start, t_end);
+	OXTRange t_range;
+	t_range = OXTRangeMakeMinMax(t_start, t_end);
 	std::vector<uindex_t> t_all, t_all_in_range;
 	t_all = t_simple.all(t_needle, 0, t_length);
 	t_all_in_range = t_simple.all(t_needle, t_start, t_end);
 	
 	// Where it is
-	EXPECT_PLACE(t_simple.first(t_needle, t_start, t_length), MCStringFirstIndexOf(t_string, t_needle_string, t_start, t_options, t_place));
-	EXPECT_PLACE(t_simple.first(t_needle, t_start, t_end), MCStringFirstIndexOfStringInRange(t_string, t_needle_string, t_range, t_options, t_place));
-	EXPECT_PLACE(t_simple.last(t_needle, 0, t_end), MCStringLastIndexOf(t_string, t_needle_string, t_end, t_options, t_place));
-	EXPECT_PLACE(t_simple.last(t_needle, t_start, t_end), MCStringLastIndexOfStringInRange(t_string, t_needle_string, t_range, t_options, t_place));
+	EXPECT_PLACE(t_simple.first(t_needle, t_start, t_length), OXTStringFirstIndexOf(t_string, t_needle_string, t_start, t_options, t_place));
+	EXPECT_PLACE(t_simple.first(t_needle, t_start, t_end), OXTStringFirstIndexOfStringInRange(t_string, t_needle_string, t_range, t_options, t_place));
+	EXPECT_PLACE(t_simple.last(t_needle, 0, t_end), OXTStringLastIndexOf(t_string, t_needle_string, t_end, t_options, t_place));
+	EXPECT_PLACE(t_simple.last(t_needle, t_start, t_end), OXTStringLastIndexOfStringInRange(t_string, t_needle_string, t_range, t_options, t_place));
 	
 	Text t_char(1, t_needle[0]);
-	EXPECT_PLACE(t_simple.first(t_char, t_start, t_length), MCStringFirstIndexOfChar(t_string, t_char[0], t_start, t_options, t_place));
-	EXPECT_PLACE(t_simple.first(t_char, t_start, t_end), MCStringFirstIndexOfCharInRange(t_string, t_char[0], t_range, t_options, t_place));
-	EXPECT_PLACE(t_simple.last(t_char, 0, t_end), MCStringLastIndexOfChar(t_string, t_char[0], t_end, t_options, t_place));
+	EXPECT_PLACE(t_simple.first(t_char, t_start, t_length), OXTStringFirstIndexOfChar(t_string, t_char[0], t_start, t_options, t_place));
+	EXPECT_PLACE(t_simple.first(t_char, t_start, t_end), OXTStringFirstIndexOfCharInRange(t_string, t_char[0], t_range, t_options, t_place));
+	EXPECT_PLACE(t_simple.last(t_char, 0, t_end), OXTStringLastIndexOfChar(t_string, t_char[0], t_end, t_options, t_place));
 	
-	MCRange t_found;
-	t_found = MCRangeMake(kNowhere, 0);
-	EXPECT_EQ(!t_all_in_range.empty(), MCStringFind(t_string, t_range, t_needle_string, t_options, &t_found));
+	OXTRange t_found;
+	t_found = OXTRangeMake(kNowhere, 0);
+	EXPECT_EQ(!t_all_in_range.empty(), OXTStringFind(t_string, t_range, t_needle_string, t_options, &t_found));
 	if (!t_all_in_range.empty())
 	{
 		EXPECT_EQ(t_all_in_range[0], t_found.offset);
@@ -893,24 +893,24 @@ void SearchCase(uint64_t p_case)
 	}
 	
 	// Whether it is there, and how often
-	EXPECT_EQ(!t_all.empty(), MCStringContains(t_string, t_needle_string, t_options));
-	EXPECT_EQ(!t_all_in_range.empty(), MCStringSubstringContains(t_string, t_range, t_needle_string, t_options));
-	EXPECT_EQ(t_all_in_range.size(), MCStringCount(t_string, t_range, t_needle_string, t_options));
-	EXPECT_EQ(t_simple.all(t_char, t_start, t_end).size(), MCStringCountChar(t_string, t_range, t_char[0], t_options));
+	EXPECT_EQ(!t_all.empty(), OXTStringContains(t_string, t_needle_string, t_options));
+	EXPECT_EQ(!t_all_in_range.empty(), OXTStringSubstringContains(t_string, t_range, t_needle_string, t_options));
+	EXPECT_EQ(t_all_in_range.size(), OXTStringCount(t_string, t_range, t_needle_string, t_options));
+	EXPECT_EQ(t_simple.all(t_char, t_start, t_end).size(), OXTStringCountChar(t_string, t_range, t_char[0], t_options));
 	
 	// The start, the end and the whole
 	uindex_t t_prefix, t_suffix, t_match;
 	t_prefix = t_simple.prefix(t_other);
 	t_suffix = t_simple.suffix(t_other);
-	EXPECT_EQ(t_prefix == t_other.size(), MCStringBeginsWith(t_string, t_other_string, t_options, &t_match));
-	EXPECT_EQ(t_suffix == t_other.size(), MCStringEndsWith(t_string, t_other_string, t_options, &t_match));
-	EXPECT_EQ(t_prefix == t_other.size() && t_prefix == t_length, MCStringIsEqualTo(t_string, t_other_string, t_options));
+	EXPECT_EQ(t_prefix == t_other.size(), OXTStringBeginsWith(t_string, t_other_string, t_options, &t_match));
+	EXPECT_EQ(t_suffix == t_other.size(), OXTStringEndsWith(t_string, t_other_string, t_options, &t_match));
+	EXPECT_EQ(t_prefix == t_other.size() && t_prefix == t_length, OXTStringIsEqualTo(t_string, t_other_string, t_options));
 	
 	int t_order;
 	if (t_prefix < t_length && t_prefix < t_other.size())
 	{
 		bool t_folds;
-		t_folds = (t_options & kMCStringOptionFoldBit) != 0;
+		t_folds = (t_options & kOXTStringOptionFoldBit) != 0;
 		unichar_t t_left, t_right;
 		t_left = t_folds ? Folded(t_text[t_prefix]) : t_text[t_prefix];
 		t_right = t_folds ? Folded(t_other[t_prefix]) : t_other[t_prefix];
@@ -919,7 +919,7 @@ void SearchCase(uint64_t p_case)
 	else
 		t_order = t_length < t_other.size() ? -1 : t_length > t_other.size() ? 1 : 0;
 	compare_t t_compared;
-	t_compared = MCStringCompareTo(t_string, t_other_string, t_options);
+	t_compared = OXTStringCompareTo(t_string, t_other_string, t_options);
 	EXPECT_EQ(t_order, t_compared < 0 ? -1 : t_compared > 0 ? 1 : 0);
 	
 	// Between the places: replace, split and the offset of an item
@@ -934,9 +934,9 @@ void SearchCase(uint64_t p_case)
 		}
 		t_expected += t_text.substr(t_from);
 		
-		MCAutoStringRef t_replaced;
-		ASSERT_TRUE(MCStringMutableCopy(t_string, &t_replaced));
-		ASSERT_TRUE(MCStringFindAndReplace(*t_replaced, t_needle_string, t_other_string, t_options));
+		OXTAutoStringRef t_replaced;
+		ASSERT_TRUE(OXTStringMutableCopy(t_string, &t_replaced));
+		ASSERT_TRUE(OXTStringFindAndReplace(*t_replaced, t_needle_string, t_other_string, t_options));
 		Told t_is, t_should_be;
 		t_is.add(*t_replaced);
 		t_should_be.add(t_expected);
@@ -985,39 +985,39 @@ void SearchCase(uint64_t p_case)
 			t_from = t_to + uindex_t(t_needle.size());
 		}
 		
-		MCAutoProperListRef t_list;
-		ASSERT_TRUE(MCStringSplitByDelimiter(t_string, t_needle_string, t_options, &t_list));
+		OXTAutoProperListRef t_list;
+		ASSERT_TRUE(OXTStringSplitByDelimiter(t_string, t_needle_string, t_options, &t_list));
 		Told t_is;
-		for (uindex_t i = 0; i < MCProperListGetLength(*t_list); i++)
-			t_is.add(MCProperListFetchElementAtIndex(*t_list, i));
+		for (uindex_t i = 0; i < OXTProperListGetLength(*t_list); i++)
+			t_is.add(OXTProperListFetchElementAtIndex(*t_list, i));
 		EXPECT_EQ(t_expected.text(), t_is.text()) << "MCStringSplitByDelimiter";
 		
-		MCAutoArrayRef t_array;
-		ASSERT_TRUE(MCStringSplit(t_string, t_needle_string, nil, t_options, &t_array));
+		OXTAutoArrayRef t_array;
+		ASSERT_TRUE(OXTStringSplit(t_string, t_needle_string, nil, t_options, &t_array));
 		Told t_array_is;
-		for (uindex_t i = 1; i <= MCArrayGetCount(*t_array); i++)
+		for (uindex_t i = 1; i <= OXTArrayGetCount(*t_array); i++)
 		{
-			MCValueRef t_value;
-			ASSERT_TRUE(MCArrayFetchValueAtIndex(*t_array, i, t_value));
+			OXTValueRef t_value;
+			ASSERT_TRUE(OXTArrayFetchValueAtIndex(*t_array, i, t_value));
 			t_array_is.add(t_value);
 		}
 		EXPECT_EQ(t_expected.text(), t_array_is.text()) << "MCStringSplit";
 		
-		MCAutoArrayRef t_keyed;
-		ASSERT_TRUE(MCStringSplit(t_string, t_needle_string, t_key_string, t_options, &t_keyed));
+		OXTAutoArrayRef t_keyed;
+		ASSERT_TRUE(OXTStringSplit(t_string, t_needle_string, t_key_string, t_options, &t_keyed));
 		std::map<std::string, std::string> t_keyed_is;
-		MCNameRef t_name;
-		MCValueRef t_value;
+		OXTNameRef t_name;
+		OXTValueRef t_value;
 		uintptr_t t_iterator;
 		t_iterator = 0;
-		while (MCArrayIterate(*t_keyed, t_iterator, t_name, t_value))
+		while (OXTArrayIterate(*t_keyed, t_iterator, t_name, t_value))
 		{
 			Told t_told_key, t_told_value;
-			t_told_key.add(MCNameGetString(t_name));
+			t_told_key.add(OXTNameGetString(t_name));
 			t_told_value.add(t_value);
 			t_keyed_is[t_told_key.text()] = t_told_value.text();
 		}
-		EXPECT_EQ(t_elements, t_keyed_is) << "MCStringSplit, with keys";
+		EXPECT_EQ(t_elements, t_keyed_is) << "OXTStringSplit, with keys";
 	}
 	{
 		// The place of the other delimiter's text behind some of the needles
@@ -1034,9 +1034,9 @@ void SearchCase(uint64_t p_case)
 		}
 		
 		uindex_t t_index;
-		MCRange t_at, t_before, t_after;
+		OXTRange t_at, t_before, t_after;
 		bool t_is_there;
-		t_is_there = MCStringDelimitedOffset(t_string, t_range, t_key_string, t_needle_string, t_skip, t_options, t_index, &t_at, &t_before, &t_after);
+		t_is_there = OXTStringDelimitedOffset(t_string, t_range, t_key_string, t_needle_string, t_skip, t_options, t_index, &t_at, &t_before, &t_after);
 		ASSERT_EQ(t_place != kNowhere, t_is_there) << "MCStringDelimitedOffset";
 		if (t_is_there)
 		{
@@ -1046,19 +1046,19 @@ void SearchCase(uint64_t p_case)
 			EXPECT_EQ(t_key.size(), t_at.length);
 			EXPECT_EQ(t_skip + t_between.size(), t_index);
 			
-			MCRange t_expected;
+			OXTRange t_expected;
 			if (!t_between.empty())
-				t_expected = MCRangeMake(t_between.back(), uindex_t(t_needle.size()));
+				t_expected = OXTRangeMake(t_between.back(), uindex_t(t_needle.size()));
 			else if (t_skip > 0)
-				t_expected = MCRangeMake(t_delimiters[t_skip - 1], uindex_t(t_needle.size()));
+				t_expected = OXTRangeMake(t_delimiters[t_skip - 1], uindex_t(t_needle.size()));
 			else
-				t_expected = MCRangeMake(t_start, 0);
+				t_expected = OXTRangeMake(t_start, 0);
 			EXPECT_EQ(t_expected.offset, t_before.offset) << "the delimiter before";
 			EXPECT_EQ(t_expected.length, t_before.length) << "the delimiter before";
 			
 			uindex_t t_next;
 			t_next = t_simple.first(t_needle, t_place + uindex_t(t_key.size()), t_end);
-			t_expected = t_next == kNowhere ? MCRangeMake(t_end, 0) : MCRangeMake(t_next, uindex_t(t_needle.size()));
+			t_expected = t_next == kNowhere ? OXTRangeMake(t_end, 0) : OXTRangeMake(t_next, uindex_t(t_needle.size()));
 			EXPECT_EQ(t_expected.offset, t_after.offset) << "the delimiter after";
 			EXPECT_EQ(t_expected.length, t_after.length) << "the delimiter after";
 		}
@@ -1087,7 +1087,7 @@ Text FromCodepoints(std::initializer_list<codepoint_t> p_codepoints)
 	for (codepoint_t t_codepoint : p_codepoints)
 	{
 		unichar_t t_units[2];
-		t_text.append(t_units, MCStringCodepointToSurrogates(t_codepoint, t_units));
+		t_text.append(t_units, OXTStringCodepointToSurrogates(t_codepoint, t_units));
 	}
 	return t_text;
 }
@@ -1100,7 +1100,7 @@ Text FromAscii(const char *p_ascii)
 	return t_text;
 }
 
-std::string Read(MCStringRef p_string)
+std::string Read(OXTStringRef p_string)
 {
 	Told t_told;
 	t_told.add(p_string);
@@ -1126,13 +1126,13 @@ protected:
 	}
 	void Make(const char *p_ascii) { Make(FromAscii(p_ascii)); }
 	
-	MCStringRef Get(uindex_t p_index = 0) const { return m_held[p_index]->string(); }
+	OXTStringRef Get(uindex_t p_index = 0) const { return m_held[p_index]->string(); }
 	
 	// Another one of the same text that can change, whose characters the first
 	// one shares
-	void GetMutable(MCAutoStringRef& r_string, uindex_t p_index = 0) const
+	void GetMutable(OXTAutoStringRef& r_string, uindex_t p_index = 0) const
 	{
-		ASSERT_TRUE(MCStringMutableCopy(Get(p_index), &r_string));
+		ASSERT_TRUE(OXTStringMutableCopy(Get(p_index), &r_string));
 	}
 	
 private:
@@ -1151,10 +1151,10 @@ std::string FormName(const ::testing::TestParamInfo<int>& p_info)
 
 INSTANTIATE_TEST_SUITE_P(string_forms, StringInEachForm, ::testing::Range(0, int(kFormCount)), FormName);
 
-std::string ReadSplit(MCStringRef p_text, MCStringRef p_element, MCStringRef p_key)
+std::string ReadSplit(OXTStringRef p_text, OXTStringRef p_element, OXTStringRef p_key)
 {
-	MCAutoArrayRef t_array;
-	if (!MCStringSplit(p_text, p_element, p_key, kMCStringOptionCompareExact, &t_array))
+	OXTAutoArrayRef t_array;
+	if (!OXTStringSplit(p_text, p_element, p_key, kOXTStringOptionCompareExact, &t_array))
 		return "false";
 	Told t_told;
 	t_told.add(*t_array);
@@ -1212,11 +1212,11 @@ TEST_P(StringInEachForm, last_index_at_the_very_end)
 	Make("ab");
 	uindex_t t_place;
 	t_place = 99;
-	EXPECT_TRUE(MCStringLastIndexOf(Get(0), Get(1), 4, kMCStringOptionCompareExact, t_place));
+	EXPECT_TRUE(OXTStringLastIndexOf(Get(0), Get(1), 4, kOXTStringOptionCompareExact, t_place));
 	EXPECT_EQ(2u, t_place);
-	EXPECT_TRUE(MCStringLastIndexOf(Get(1), Get(1), 2, kMCStringOptionCompareExact, t_place));
+	EXPECT_TRUE(OXTStringLastIndexOf(Get(1), Get(1), 2, kOXTStringOptionCompareExact, t_place));
 	EXPECT_EQ(0u, t_place);
-	EXPECT_FALSE(MCStringLastIndexOf(Get(1), Get(0), 2, kMCStringOptionCompareExact, t_place));
+	EXPECT_FALSE(OXTStringLastIndexOf(Get(1), Get(0), 2, kOXTStringOptionCompareExact, t_place));
 }
 
 // itemOffset("c", "a,b,c,d", 2) with the wholeMatches asks whether there is a
@@ -1227,8 +1227,8 @@ TEST_P(StringInEachForm, delimiter_before_that_was_skipped)
 	Make("c");
 	Make(",");
 	uindex_t t_index;
-	MCRange t_found, t_before, t_after;
-	ASSERT_TRUE(MCStringDelimitedOffset(Get(0), MCRangeMake(0, 7), Get(1), Get(2), 2, kMCStringOptionCompareExact, t_index, &t_found, &t_before, &t_after));
+	OXTRange t_found, t_before, t_after;
+	ASSERT_TRUE(OXTStringDelimitedOffset(Get(0), OXTRangeMake(0, 7), Get(1), Get(2), 2, kOXTStringOptionCompareExact, t_index, &t_found, &t_before, &t_after));
 	EXPECT_EQ(2u, t_index);
 	EXPECT_EQ(4u, t_found.offset);
 	EXPECT_EQ(3u, t_before.offset);
@@ -1236,13 +1236,13 @@ TEST_P(StringInEachForm, delimiter_before_that_was_skipped)
 	EXPECT_EQ(5u, t_after.offset);
 }
 
-std::string ReadEncoded(MCStringRef p_string, MCStringEncoding p_encoding)
+std::string ReadEncoded(OXTStringRef p_string, OXTStringEncoding p_encoding)
 {
-	MCAutoDataRef t_data;
-	if (!MCStringEncode(p_string, p_encoding, false, &t_data))
+	OXTAutoDataRef t_data;
+	if (!OXTStringEncode(p_string, p_encoding, false, &t_data))
 		return "false";
 	Told t_told;
-	t_told.add_bytes(MCDataGetBytePtr(*t_data), MCDataGetLength(*t_data));
+	t_told.add_bytes(OXTDataGetBytePtr(*t_data), OXTDataGetLength(*t_data));
 	return t_told.text();
 }
 
@@ -1252,14 +1252,14 @@ std::string ReadEncoded(MCStringRef p_string, MCStringEncoding p_encoding)
 TEST_P(StringInEachForm, to_utf32)
 {
 	Make(FromCodepoints({ 'a', 0xE9 }));
-	EXPECT_EQ("<61000000e9000000> ", ReadEncoded(Get(0), kMCStringEncodingUTF32LE));
-	EXPECT_EQ("<00000061000000e9> ", ReadEncoded(Get(0), kMCStringEncodingUTF32BE));
+	EXPECT_EQ("<61000000e9000000> ", ReadEncoded(Get(0), kOXTStringEncodingUTF32LE));
+	EXPECT_EQ("<00000061000000e9> ", ReadEncoded(Get(0), kOXTStringEncodingUTF32BE));
 	Make("");
-	EXPECT_EQ("<> ", ReadEncoded(Get(1), kMCStringEncodingUTF32LE));
+	EXPECT_EQ("<> ", ReadEncoded(Get(1), kOXTStringEncodingUTF32LE));
 	if ((GetParam() & 1) != 0)
 	{
 		Make(FromCodepoints({ 0x1F600, 0x5D0 }));
-		EXPECT_EQ("<00f60100d0050000> ", ReadEncoded(Get(2), kMCStringEncodingUTF32LE));
+		EXPECT_EQ("<00f60100d0050000> ", ReadEncoded(Get(2), kOXTStringEncodingUTF32LE));
 	}
 }
 
@@ -1269,12 +1269,12 @@ TEST(string_forms, from_utf32_with_bytes_missing)
 	// would not see that something behind it is read.)
 	for (uindex_t t_count = 0; t_count <= 9; t_count++)
 	{
-		MCAutoArray<byte_t> t_bytes;
+		OXTAutoArray<byte_t> t_bytes;
 		ASSERT_TRUE(t_bytes.New(t_count));
 		for (uindex_t i = 0; i < t_count; i++)
 			t_bytes[i] = i % 4 == 0 ? byte_t('a' + i / 4) : 0;
-		MCAutoStringRef t_string;
-		ASSERT_TRUE(MCStringCreateWithBytes(t_bytes.Ptr(), t_count, kMCStringEncodingUTF32LE, false, &t_string));
+		OXTAutoStringRef t_string;
+		ASSERT_TRUE(OXTStringCreateWithBytes(t_bytes.Ptr(), t_count, kOXTStringEncodingUTF32LE, false, &t_string));
 		EXPECT_EQ(Read(FromAscii("abc").substr(0, (t_count + 3) / 4)), Read(*t_string)) << t_count << " bytes";
 	}
 }
@@ -1284,31 +1284,31 @@ TEST_P(StringInEachForm, changed_with_its_own_copy)
 {
 	Make("abc");
 	
-	typedef bool (*Change)(MCStringRef x_string, MCStringRef p_copy);
+	typedef bool (*Change)(OXTStringRef x_string, OXTStringRef p_copy);
 	struct { const char *expected; Change change; } t_changes[] =
 	{
-		{ "abcabc", [](MCStringRef x, MCStringRef c) { return MCStringAppend(x, c); } },
-		{ "abcbc", [](MCStringRef x, MCStringRef c) { return MCStringAppendSubstring(x, c, MCRangeMake(1, 9)); } },
-		{ "abcabc", [](MCStringRef x, MCStringRef c) { return MCStringPrepend(x, c); } },
-		{ "bcabc", [](MCStringRef x, MCStringRef c) { return MCStringPrependSubstring(x, c, MCRangeMake(1, 9)); } },
-		{ "aabcbc", [](MCStringRef x, MCStringRef c) { return MCStringInsert(x, 1, c); } },
-		{ "abcbc", [](MCStringRef x, MCStringRef c) { return MCStringInsertSubstring(x, 1, c, MCRangeMake(1, 9)); } },
-		{ "aabcc", [](MCStringRef x, MCStringRef c) { return MCStringReplace(x, MCRangeMake(1, 1), c); } },
-		{ "aabcabcbc", [](MCStringRef x, MCStringRef c) { return MCStringPad(x, 1, 2, c); } },
-		{ "abc", [](MCStringRef x, MCStringRef c) { return MCStringFindAndReplace(x, c, c, kMCStringOptionCompareExact); } },
+		{ "abcabc", [](OXTStringRef x, OXTStringRef c) { return OXTStringAppend(x, c); } },
+		{ "abcbc", [](OXTStringRef x, OXTStringRef c) { return OXTStringAppendSubstring(x, c, OXTRangeMake(1, 9)); } },
+		{ "abcabc", [](OXTStringRef x, OXTStringRef c) { return OXTStringPrepend(x, c); } },
+		{ "bcabc", [](OXTStringRef x, OXTStringRef c) { return OXTStringPrependSubstring(x, c, OXTRangeMake(1, 9)); } },
+		{ "aabcbc", [](OXTStringRef x, OXTStringRef c) { return OXTStringInsert(x, 1, c); } },
+		{ "abcbc", [](OXTStringRef x, OXTStringRef c) { return OXTStringInsertSubstring(x, 1, c, OXTRangeMake(1, 9)); } },
+		{ "aabcc", [](OXTStringRef x, OXTStringRef c) { return OXTStringReplace(x, OXTRangeMake(1, 1), c); } },
+		{ "aabcabcbc", [](OXTStringRef x, OXTStringRef c) { return OXTStringPad(x, 1, 2, c); } },
+		{ "abc", [](OXTStringRef x, OXTStringRef c) { return OXTStringFindAndReplace(x, c, c, kOXTStringOptionCompareExact); } },
 	};
 	for (const auto& t_one : t_changes)
 	{
 		// With a copy that something else has too, and with one that only this
 		// change has
-		MCAutoStringRef t_string, t_copy;
+		OXTAutoStringRef t_string, t_copy;
 		GetMutable(t_string);
-		ASSERT_TRUE(MCStringCopy(*t_string, &t_copy));
+		ASSERT_TRUE(OXTStringCopy(*t_string, &t_copy));
 		EXPECT_TRUE(t_one.change(*t_string, *t_copy));
 		EXPECT_EQ(Read(FromAscii(t_one.expected)), Read(*t_string));
 		EXPECT_EQ(Read(FromAscii("abc")), Read(*t_copy));
 		
-		MCAutoStringRef t_itself;
+		OXTAutoStringRef t_itself;
 		GetMutable(t_itself);
 		EXPECT_TRUE(t_one.change(*t_itself, *t_itself));
 		EXPECT_EQ(Read(FromAscii(t_one.expected)), Read(*t_itself));
@@ -1320,13 +1320,13 @@ TEST_P(StringInEachForm, changed_with_its_own_copy)
 TEST_P(StringInEachForm, replace_one_char_by_one_that_needs_two_bytes)
 {
 	Make("a-b");
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 	GetMutable(t_string);
-	EXPECT_TRUE(MCStringFindAndReplaceChar(*t_string, 0x5D0, '+', kMCStringOptionCompareExact));
+	EXPECT_TRUE(OXTStringFindAndReplaceChar(*t_string, 0x5D0, '+', kOXTStringOptionCompareExact));
 	EXPECT_EQ(Read(FromAscii("a-b")), Read(*t_string));
-	EXPECT_TRUE(MCStringFindAndReplaceChar(*t_string, '-', 0x5D0, kMCStringOptionCompareExact));
+	EXPECT_TRUE(OXTStringFindAndReplaceChar(*t_string, '-', 0x5D0, kOXTStringOptionCompareExact));
 	EXPECT_EQ(Read(FromCodepoints({ 'a', 0x5D0, 'b' })), Read(*t_string));
-	EXPECT_TRUE(MCStringFindAndReplaceChar(*t_string, 0x5D0, 0xE9, kMCStringOptionCompareExact));
+	EXPECT_TRUE(OXTStringFindAndReplaceChar(*t_string, 0x5D0, 0xE9, kOXTStringOptionCompareExact));
 	EXPECT_EQ(Read(FromCodepoints({ 'a', 0xE9, 'b' })), Read(*t_string));
 }
 
@@ -1334,21 +1334,21 @@ TEST_P(StringInEachForm, pad)
 {
 	Make("ab");
 	Make("-");
-	MCAutoStringRef t_string;
+	OXTAutoStringRef t_string;
 	GetMutable(t_string);
-	EXPECT_TRUE(MCStringPad(*t_string, 1, 3, Get(1)));
-	EXPECT_TRUE(MCStringPad(*t_string, 0, 0, Get(1)));
+	EXPECT_TRUE(OXTStringPad(*t_string, 1, 3, Get(1)));
+	EXPECT_TRUE(OXTStringPad(*t_string, 0, 0, Get(1)));
 	EXPECT_EQ(Read(FromAscii("a---b")), Read(*t_string));
 	
 	// (Behind the end is at the end.)
 	Held t_wide;
 	ASSERT_NO_FATAL_FAILURE(t_wide.make(FromCodepoints({ 0x5D0 }), kFormWide, false));
-	EXPECT_TRUE(MCStringPad(*t_string, 99, 2, t_wide.string()));
+	EXPECT_TRUE(OXTStringPad(*t_string, 99, 2, t_wide.string()));
 	EXPECT_EQ(Read(FromCodepoints({ 'a', '-', '-', '-', 'b', 0x5D0, 0x5D0 })), Read(*t_string));
 	
 	// More than a text can have
-	EXPECT_FALSE(MCStringPad(*t_string, 0, INDEX_MAX, *t_string));
-	MCErrorReset();
+	EXPECT_FALSE(OXTStringPad(*t_string, 0, INDEX_MAX, *t_string));
+	OXTErrorReset();
 }
 
 // A native text that is padded with native characters stays one, however these
@@ -1357,13 +1357,13 @@ TEST(string_forms, pad_a_native_text)
 {
 	Held t_wide;
 	ASSERT_NO_FATAL_FAILURE(t_wide.make(FromAscii("-"), kFormWide, false));
-	ASSERT_FALSE(MCStringIsNative(t_wide.string()));
-	MCAutoStringRef t_string;
-	ASSERT_TRUE(MCStringCreateMutable(0, &t_string));
-	ASSERT_TRUE(MCStringAppendNativeChars(*t_string, (const char_t *)"ab", 2));
-	EXPECT_TRUE(MCStringPad(*t_string, 1, 3, t_wide.string()));
+	ASSERT_FALSE(OXTStringIsNative(t_wide.string()));
+	OXTAutoStringRef t_string;
+	ASSERT_TRUE(OXTStringCreateMutable(0, &t_string));
+	ASSERT_TRUE(OXTStringAppendNativeChars(*t_string, (const char_t *)"ab", 2));
+	EXPECT_TRUE(OXTStringPad(*t_string, 1, 3, t_wide.string()));
 	EXPECT_EQ(Read(FromAscii("a---b")), Read(*t_string));
-	EXPECT_TRUE(MCStringIsNative(*t_string));
+	EXPECT_TRUE(OXTStringIsNative(*t_string));
 }
 
 // NFKC changes some native characters, but not in a string that is held as
@@ -1375,18 +1375,18 @@ TEST_P(StringInEachForm, compatibility_forms)
 	Make(t_native);
 	Make(t_other);
 	
-	MCAutoStringRef t_nfkc, t_nfkd, t_nfd;
-	EXPECT_TRUE(MCStringNormalizedCopyNFKC(Get(0), &t_nfkc));
+	OXTAutoStringRef t_nfkc, t_nfkd, t_nfd;
+	EXPECT_TRUE(OXTStringNormalizedCopyNFKC(Get(0), &t_nfkc));
 	EXPECT_EQ(Read((GetParam() & 1) == 0 ? t_native : FromCodepoints({ 'x', 'a', 0xE9 })), Read(*t_nfkc));
-	EXPECT_TRUE(MCStringNormalizedCopyNFKD(Get(0), &t_nfkd));
+	EXPECT_TRUE(OXTStringNormalizedCopyNFKD(Get(0), &t_nfkd));
 	EXPECT_EQ(Read(t_native), Read(*t_nfkd));
-	EXPECT_TRUE(MCStringNormalizedCopyNFD(Get(0), &t_nfd));
+	EXPECT_TRUE(OXTStringNormalizedCopyNFD(Get(0), &t_nfd));
 	EXPECT_EQ(Read(FromCodepoints({ 'x', 0xAA, 'e', 0x301 })), Read(*t_nfd));
 	
-	MCAutoStringRef t_other_nfkc, t_other_nfkd;
-	EXPECT_TRUE(MCStringNormalizedCopyNFKC(Get(1), &t_other_nfkc));
+	OXTAutoStringRef t_other_nfkc, t_other_nfkd;
+	EXPECT_TRUE(OXTStringNormalizedCopyNFKC(Get(1), &t_other_nfkc));
 	EXPECT_EQ(Read(FromCodepoints({ 'f', 'i', 0xE9 })), Read(*t_other_nfkc));
-	EXPECT_TRUE(MCStringNormalizedCopyNFKD(Get(1), &t_other_nfkd));
+	EXPECT_TRUE(OXTStringNormalizedCopyNFKD(Get(1), &t_other_nfkd));
 	EXPECT_EQ(Read(FromCodepoints({ 0xFB01, 0xE9 })), Read(*t_other_nfkd));
 	
 	// The texts themselves stay as they were.
@@ -1400,18 +1400,18 @@ TEST_P(StringInEachForm, compatibility_forms)
 // had some.
 TEST(string_forms, looking_for_words)
 {
-	MCRange t_range;
-	EXPECT_TRUE(MCStringUnmapTrueWordIndices(kMCEmptyString, kMCLocaleBasic, MCRangeMake(0, 0), t_range));
-	EXPECT_TRUE(MCStringIsNative(kMCEmptyString));
+	OXTRange t_range;
+	EXPECT_TRUE(OXTStringUnmapTrueWordIndices(kOXTEmptyString, kOXTLocaleBasic, OXTRangeMake(0, 0), t_range));
+	EXPECT_TRUE(OXTStringIsNative(kOXTEmptyString));
 	
-	MCAutoStringRef t_native;
-	ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)"two words", 9, &t_native));
-	EXPECT_TRUE(MCStringMapTrueWordIndices(*t_native, kMCLocaleBasic, MCRangeMake(1, 1), t_range));
+	OXTAutoStringRef t_native;
+	ASSERT_TRUE(OXTStringCreateWithNativeChars((const char_t *)"two words", 9, &t_native));
+	EXPECT_TRUE(OXTStringMapTrueWordIndices(*t_native, kOXTLocaleBasic, OXTRangeMake(1, 1), t_range));
 	EXPECT_EQ(4u, t_range.offset);
 	EXPECT_EQ(5u, t_range.length);
 	// (A few functions give another answer from here on, and scripts may count on it:
 	// see TestTwoAnswersAfterALook in held-in-different-ways.livecodescript.)
-	EXPECT_FALSE(MCStringIsNative(*t_native));
+	EXPECT_FALSE(OXTStringIsNative(*t_native));
 }
 
 // A string is held as Unicode once somebody has asked for its characters like that.
@@ -1420,20 +1420,20 @@ TEST(string_forms, looking_for_words)
 TEST(string_forms, the_empty_string_stays_native)
 {
 	const unichar_t *t_chars;
-	t_chars = MCStringGetCharPtr(kMCEmptyString);
+	t_chars = OXTStringGetCharPtr(kOXTEmptyString);
 	ASSERT_NE(nullptr, t_chars);
 	EXPECT_EQ(0, t_chars[0]);
-	EXPECT_TRUE(MCStringIsNative(kMCEmptyString));
+	EXPECT_TRUE(OXTStringIsNative(kOXTEmptyString));
 	
 	// Any other one is, also when it is empty: a script can ask for the encoding
 	// of a field without text, and that is "unicode".
-	MCAutoStringRef t_own;
-	ASSERT_TRUE(MCStringCreateMutable(0, &t_own));
-	EXPECT_TRUE(MCStringIsNative(*t_own));
-	t_chars = MCStringGetCharPtr(*t_own);
+	OXTAutoStringRef t_own;
+	ASSERT_TRUE(OXTStringCreateMutable(0, &t_own));
+	EXPECT_TRUE(OXTStringIsNative(*t_own));
+	t_chars = OXTStringGetCharPtr(*t_own);
 	ASSERT_NE(nullptr, t_chars);
 	EXPECT_EQ(0, t_chars[0]);
-	EXPECT_FALSE(MCStringIsNative(*t_own));
+	EXPECT_FALSE(OXTStringIsNative(*t_own));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1449,16 +1449,16 @@ TEST(string_forms, emoji_before_a_joiner)
 	ASSERT_NO_FATAL_FAILURE(t_needle.make(t_man, kFormWide, false));
 	ASSERT_NO_FATAL_FAILURE(t_text.make(Text(1, 'x') + t_couple, kFormWide, false));
 	
-	MCAutoStringRef t_string;
-	ASSERT_TRUE(MCStringMutableCopy(t_text.string(), &t_string));
-	EXPECT_TRUE(MCStringFindAndReplace(*t_string, t_needle.string(), kMCEmptyString, kMCStringOptionCompareCaseless));
+	OXTAutoStringRef t_string;
+	ASSERT_TRUE(OXTStringMutableCopy(t_text.string(), &t_string));
+	EXPECT_TRUE(OXTStringFindAndReplace(*t_string, t_needle.string(), kOXTEmptyString, kOXTStringOptionCompareCaseless));
 	EXPECT_EQ(Read(Text(1, 'x') + FromCodepoints({ 0x200D, 0x1F469 })), Read(*t_string));
 	
 	uindex_t t_place;
-	MCRange t_found;
-	EXPECT_TRUE(MCStringFirstIndexOf(t_text.string(), t_needle.string(), 0, kMCStringOptionCompareCaseless, t_place));
+	OXTRange t_found;
+	EXPECT_TRUE(OXTStringFirstIndexOf(t_text.string(), t_needle.string(), 0, kOXTStringOptionCompareCaseless, t_place));
 	EXPECT_EQ(1u, t_place);
-	EXPECT_TRUE(MCStringFind(t_text.string(), MCRangeMake(0, 6), t_needle.string(), kMCStringOptionCompareCaseless, &t_found));
+	EXPECT_TRUE(OXTStringFind(t_text.string(), OXTRangeMake(0, 6), t_needle.string(), kOXTStringOptionCompareCaseless, &t_found));
 	EXPECT_EQ(1u, t_found.offset);
 	EXPECT_EQ(2u, t_found.length);
 }
@@ -1483,16 +1483,16 @@ TEST(string_forms, many_marks)
 			ASSERT_NO_FATAL_FAILURE(t_same.make(t_text, kFormWideMutable, false));
 			ASSERT_NO_FATAL_FAILURE(t_end.make(Text(1, 'E') + t_marks + FromAscii("Z"), kFormWide, false));
 			ASSERT_NO_FATAL_FAILURE(t_other.make(t_text + FromAscii("z"), kFormWide, false));
-			for (MCStringOptions t_options = 0; t_options < 4; t_options++)
+			for (OXTStringOptions t_options = 0; t_options < 4; t_options++)
 			{
 				bool t_folds;
-				t_folds = (t_options & kMCStringOptionFoldBit) != 0;
-				EXPECT_TRUE(MCStringIsEqualTo(t_held.string(), t_same.string(), t_options));
-				EXPECT_FALSE(MCStringIsEqualTo(t_held.string(), t_other.string(), t_options));
-				EXPECT_TRUE(MCStringBeginsWith(t_other.string(), t_held.string(), t_options));
-				EXPECT_EQ(t_folds, MCStringEndsWith(t_held.string(), t_end.string(), t_options));
-				EXPECT_EQ(t_folds, MCStringContains(t_held.string(), t_end.string(), t_options));
-				EXPECT_EQ(MCStringHash(t_held.string(), t_options), MCStringHash(t_same.string(), t_options));
+				t_folds = (t_options & kOXTStringOptionFoldBit) != 0;
+				EXPECT_TRUE(OXTStringIsEqualTo(t_held.string(), t_same.string(), t_options));
+				EXPECT_FALSE(OXTStringIsEqualTo(t_held.string(), t_other.string(), t_options));
+				EXPECT_TRUE(OXTStringBeginsWith(t_other.string(), t_held.string(), t_options));
+				EXPECT_EQ(t_folds, OXTStringEndsWith(t_held.string(), t_end.string(), t_options));
+				EXPECT_EQ(t_folds, OXTStringContains(t_held.string(), t_end.string(), t_options));
+				EXPECT_EQ(OXTStringHash(t_held.string(), t_options), OXTStringHash(t_same.string(), t_options));
 			}
 		}
 	}
@@ -1522,13 +1522,13 @@ TEST(string_forms, letters_with_no_native_capital)
 		Held t_held;
 		ASSERT_NO_FATAL_FAILURE(t_held.make(t_small, Form(t_form), false));
 		
-		MCAutoStringRef t_string;
-		ASSERT_TRUE(MCStringMutableCopy(t_held.string(), &t_string));
-		EXPECT_TRUE(MCStringUppercase(*t_string, kMCLocaleBasic));
+		OXTAutoStringRef t_string;
+		ASSERT_TRUE(OXTStringMutableCopy(t_held.string(), &t_string));
+		EXPECT_TRUE(OXTStringUppercase(*t_string, kOXTLocaleBasic));
 		EXPECT_EQ(Read(t_native ? t_native_capitals : t_unicode_capitals), Read(*t_string));
-		EXPECT_TRUE(MCStringAppendNativeChar(*t_string, '!'));
+		EXPECT_TRUE(OXTStringAppendNativeChar(*t_string, '!'));
 		EXPECT_EQ(Read((t_native ? t_native_capitals : t_unicode_capitals) + FromAscii("!")), Read(*t_string));
-		EXPECT_TRUE(MCStringLowercase(*t_string, kMCLocaleBasic));
+		EXPECT_TRUE(OXTStringLowercase(*t_string, kOXTLocaleBasic));
 		EXPECT_EQ(Read((t_native ? t_small : t_unicode_small) + FromAscii("!")), Read(*t_string));
 		EXPECT_EQ(Read(t_small), Read(t_held.string()));
 	}
@@ -1547,11 +1547,11 @@ TEST(string_forms, micro_sign_folded)
 		Held t_held;
 		ASSERT_NO_FATAL_FAILURE(t_held.make(t_text, Form(t_form), false));
 		
-		MCAutoStringRef t_string;
-		ASSERT_TRUE(MCStringMutableCopy(t_held.string(), &t_string));
-		EXPECT_TRUE(MCStringFold(*t_string, kMCStringOptionCompareCaseless));
+		OXTAutoStringRef t_string;
+		ASSERT_TRUE(OXTStringMutableCopy(t_held.string(), &t_string));
+		EXPECT_TRUE(OXTStringFold(*t_string, kOXTStringOptionCompareCaseless));
 		EXPECT_EQ(Read(t_folded), Read(*t_string));
-		EXPECT_TRUE(MCStringAppendNativeChar(*t_string, '!'));
+		EXPECT_TRUE(OXTStringAppendNativeChar(*t_string, '!'));
 		EXPECT_EQ(Read(t_folded + FromAscii("!")), Read(*t_string));
 		EXPECT_EQ(Read(t_text), Read(t_held.string()));
 	}
@@ -1568,18 +1568,18 @@ TEST(string_forms, micro_sign_in_a_key)
 		ASSERT_NO_FATAL_FAILURE(t_stored.make(t_key, Form(t_form / kFormCount), false));
 		ASSERT_NO_FATAL_FAILURE(t_asked.make(t_key, Form(t_form % kFormCount), false));
 		
-		MCAutoArrayRef t_array;
-		MCNewAutoNameRef t_name;
-		MCValueRef t_value;
-		ASSERT_TRUE(MCArrayCreateMutable(&t_array));
-		ASSERT_TRUE(MCNameCreate(t_stored.string(), &t_name));
-		EXPECT_TRUE(MCArrayStoreValue(*t_array, false, *t_name, kMCTrue));
+		OXTAutoArrayRef t_array;
+		OXTNewAutoNameRef t_name;
+		OXTValueRef t_value;
+		ASSERT_TRUE(OXTArrayCreateMutable(&t_array));
+		ASSERT_TRUE(OXTNameCreate(t_stored.string(), &t_name));
+		EXPECT_TRUE(OXTArrayStoreValue(*t_array, false, *t_name, kOXTTrue));
 		
 		t_name.Reset();
-		ASSERT_TRUE(MCNameCreate(t_asked.string(), &t_name));
-		EXPECT_TRUE(MCArrayFetchValue(*t_array, false, *t_name, t_value));
-		EXPECT_TRUE(MCArrayStoreValue(*t_array, false, *t_name, kMCFalse));
-		EXPECT_EQ(1u, MCArrayGetCount(*t_array));
+		ASSERT_TRUE(OXTNameCreate(t_asked.string(), &t_name));
+		EXPECT_TRUE(OXTArrayFetchValue(*t_array, false, *t_name, t_value));
+		EXPECT_TRUE(OXTArrayStoreValue(*t_array, false, *t_name, kOXTFalse));
+		EXPECT_EQ(1u, OXTArrayGetCount(*t_array));
 	}
 }
 
@@ -1594,11 +1594,11 @@ TEST(string_forms, order_of_the_micro_sign)
 		ASSERT_NO_FATAL_FAILURE(t_micro.make(FromCodepoints({ 'a', 0xB5 }), Form(t_form / kFormCount), false));
 		ASSERT_NO_FATAL_FAILURE(t_sharp.make(FromCodepoints({ 'A', 0xDF }), Form(t_form % kFormCount), false));
 		ASSERT_NO_FATAL_FAILURE(t_longer.make(FromCodepoints({ 'A', 0xB5, 'x' }), Form(t_form % kFormCount), false));
-		EXPECT_GT(0, MCStringCompareTo(t_micro.string(), t_sharp.string(), kMCStringOptionCompareCaseless));
-		EXPECT_LT(0, MCStringCompareTo(t_sharp.string(), t_micro.string(), kMCStringOptionCompareCaseless));
-		EXPECT_GT(0, MCStringCompareTo(t_micro.string(), t_longer.string(), kMCStringOptionCompareCaseless));
-		EXPECT_LT(0, MCStringCompareTo(t_longer.string(), t_micro.string(), kMCStringOptionCompareCaseless));
-		EXPECT_EQ(0, MCStringCompareTo(t_micro.string(), t_micro.string(), kMCStringOptionCompareCaseless));
+		EXPECT_GT(0, OXTStringCompareTo(t_micro.string(), t_sharp.string(), kOXTStringOptionCompareCaseless));
+		EXPECT_LT(0, OXTStringCompareTo(t_sharp.string(), t_micro.string(), kOXTStringOptionCompareCaseless));
+		EXPECT_GT(0, OXTStringCompareTo(t_micro.string(), t_longer.string(), kOXTStringOptionCompareCaseless));
+		EXPECT_LT(0, OXTStringCompareTo(t_longer.string(), t_micro.string(), kOXTStringOptionCompareCaseless));
+		EXPECT_EQ(0, OXTStringCompareTo(t_micro.string(), t_micro.string(), kOXTStringOptionCompareCaseless));
 	}
 }
 
@@ -1621,7 +1621,7 @@ T OneToChange(T p_unique, int p_how, bool (*p_copy)(T, T&), bool (*p_copy_and_re
 	else
 	{
 		EXPECT_TRUE(p_copy(p_unique, t_value));
-		MCValueRelease(p_unique);
+		OXTValueRelease(p_unique);
 	}
 	return t_value;
 }
@@ -1631,22 +1631,22 @@ TEST(string_forms, unique_string_is_not_changed)
 	const Text t_text = FromAscii("one that is only here");
 	for (int i = 0; i < 2; i++)
 	{
-		// (not MCSTR, whose texts are kept for ever)
-		MCStringRef t_plain, t_unique, t_string, t_again;
-		ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)"one that is only here", 21, t_plain));
-		ASSERT_TRUE(MCValueInterAndRelease(t_plain, t_unique));
+		// (not OXTSTR, whose texts are kept for ever)
+		OXTStringRef t_plain, t_unique, t_string, t_again;
+		ASSERT_TRUE(OXTStringCreateWithNativeChars((const char_t *)"one that is only here", 21, t_plain));
+		ASSERT_TRUE(OXTValueInterAndRelease(t_plain, t_unique));
 		
-		t_string = OneToChange(t_unique, i, MCStringMutableCopy, MCStringMutableCopyAndRelease);
-		EXPECT_TRUE(MCStringAppendNativeChar(t_string, '!'));
-		EXPECT_TRUE(MCStringRemove(t_string, MCRangeMake(21, 1)));
+		t_string = OneToChange(t_unique, i, OXTStringMutableCopy, OXTStringMutableCopyAndRelease);
+		EXPECT_TRUE(OXTStringAppendNativeChar(t_string, '!'));
+		EXPECT_TRUE(OXTStringRemove(t_string, OXTRangeMake(21, 1)));
 		
-		ASSERT_TRUE(MCStringCreateWithNativeChars((const char_t *)"one that is only here", 21, t_plain));
-		ASSERT_TRUE(MCValueInterAndRelease(t_plain, t_again));
-		EXPECT_TRUE(MCStringAppendNativeChar(t_string, '!'));
+		ASSERT_TRUE(OXTStringCreateWithNativeChars((const char_t *)"one that is only here", 21, t_plain));
+		ASSERT_TRUE(OXTValueInterAndRelease(t_plain, t_again));
+		EXPECT_TRUE(OXTStringAppendNativeChar(t_string, '!'));
 		EXPECT_EQ(Read(t_text), Read(t_again));
 		EXPECT_EQ(Read(t_text + FromAscii("!")), Read(t_string));
-		MCValueRelease(t_again);
-		MCValueRelease(t_string);
+		OXTValueRelease(t_again);
+		OXTValueRelease(t_string);
 	}
 }
 
@@ -1655,106 +1655,106 @@ TEST(string_forms, unique_data_is_not_changed)
 	const byte_t kBytes[] = { 1, 2, 3, 250 };
 	for (int i = 0; i < 2; i++)
 	{
-		MCDataRef t_plain, t_unique, t_data, t_again;
-		ASSERT_TRUE(MCDataCreateWithBytes(kBytes, 4, t_plain));
-		ASSERT_TRUE(MCValueInterAndRelease(t_plain, t_unique));
+		OXTDataRef t_plain, t_unique, t_data, t_again;
+		ASSERT_TRUE(OXTDataCreateWithBytes(kBytes, 4, t_plain));
+		ASSERT_TRUE(OXTValueInterAndRelease(t_plain, t_unique));
 		
-		t_data = OneToChange(t_unique, i, MCDataMutableCopy, MCDataMutableCopyAndRelease);
-		EXPECT_TRUE(MCDataAppendByte(t_data, 4));
-		EXPECT_TRUE(MCDataRemove(t_data, MCRangeMake(4, 1)));
+		t_data = OneToChange(t_unique, i, OXTDataMutableCopy, OXTDataMutableCopyAndRelease);
+		EXPECT_TRUE(OXTDataAppendByte(t_data, 4));
+		EXPECT_TRUE(OXTDataRemove(t_data, OXTRangeMake(4, 1)));
 		
-		ASSERT_TRUE(MCDataCreateWithBytes(kBytes, 4, t_plain));
-		ASSERT_TRUE(MCValueInterAndRelease(t_plain, t_again));
-		EXPECT_TRUE(MCDataAppendByte(t_data, 4));
-		EXPECT_EQ(4u, MCDataGetLength(t_again));
-		EXPECT_EQ(5u, MCDataGetLength(t_data));
-		MCValueRelease(t_again);
-		MCValueRelease(t_data);
+		ASSERT_TRUE(OXTDataCreateWithBytes(kBytes, 4, t_plain));
+		ASSERT_TRUE(OXTValueInterAndRelease(t_plain, t_again));
+		EXPECT_TRUE(OXTDataAppendByte(t_data, 4));
+		EXPECT_EQ(4u, OXTDataGetLength(t_again));
+		EXPECT_EQ(5u, OXTDataGetLength(t_data));
+		OXTValueRelease(t_again);
+		OXTValueRelease(t_data);
 	}
 }
 
 TEST(string_forms, unique_array_is_not_changed)
 {
-	auto t_get_unique = [](MCArrayRef& r_array)
+	auto t_get_unique = [](OXTArrayRef& r_array)
 	{
-		MCArrayRef t_array;
-		ASSERT_TRUE(MCArrayCreateMutable(t_array));
-		ASSERT_TRUE(MCArrayStoreValueAtIndex(t_array, 1, MCSTR("one that is only here")));
-		ASSERT_TRUE(MCArrayCopyAndRelease(t_array, t_array));
-		ASSERT_TRUE(MCValueInterAndRelease(t_array, r_array));
+		OXTArrayRef t_array;
+		ASSERT_TRUE(OXTArrayCreateMutable(t_array));
+		ASSERT_TRUE(OXTArrayStoreValueAtIndex(t_array, 1, OXTSTR("one that is only here")));
+		ASSERT_TRUE(OXTArrayCopyAndRelease(t_array, t_array));
+		ASSERT_TRUE(OXTValueInterAndRelease(t_array, r_array));
 	};
 	for (int i = 0; i < 2; i++)
 	{
-		MCArrayRef t_unique, t_array, t_again;
+		OXTArrayRef t_unique, t_array, t_again;
 		ASSERT_NO_FATAL_FAILURE(t_get_unique(t_unique));
 		
-		t_array = OneToChange(t_unique, i, MCArrayMutableCopy, MCArrayMutableCopyAndRelease);
-		EXPECT_TRUE(MCArrayStoreValueAtIndex(t_array, 2, kMCEmptyString));
-		EXPECT_TRUE(MCArrayRemoveValueAtIndex(t_array, 2));
+		t_array = OneToChange(t_unique, i, OXTArrayMutableCopy, OXTArrayMutableCopyAndRelease);
+		EXPECT_TRUE(OXTArrayStoreValueAtIndex(t_array, 2, kOXTEmptyString));
+		EXPECT_TRUE(OXTArrayRemoveValueAtIndex(t_array, 2));
 		
 		ASSERT_NO_FATAL_FAILURE(t_get_unique(t_again));
-		EXPECT_TRUE(MCArrayStoreValueAtIndex(t_array, 2, kMCEmptyString));
-		EXPECT_EQ(1u, MCArrayGetCount(t_again));
-		EXPECT_EQ(2u, MCArrayGetCount(t_array));
-		MCValueRelease(t_again);
-		MCValueRelease(t_array);
+		EXPECT_TRUE(OXTArrayStoreValueAtIndex(t_array, 2, kOXTEmptyString));
+		EXPECT_EQ(1u, OXTArrayGetCount(t_again));
+		EXPECT_EQ(2u, OXTArrayGetCount(t_array));
+		OXTValueRelease(t_again);
+		OXTValueRelease(t_array);
 	}
 }
 
 TEST(string_forms, unique_list_is_not_changed)
 {
-	auto t_get_unique = [](MCProperListRef& r_list)
+	auto t_get_unique = [](OXTProperListRef& r_list)
 	{
-		MCProperListRef t_list;
-		ASSERT_TRUE(MCProperListCreateMutable(t_list));
-		ASSERT_TRUE(MCProperListPushElementOntoBack(t_list, MCSTR("one that is only here")));
-		ASSERT_TRUE(MCProperListCopyAndRelease(t_list, t_list));
-		ASSERT_TRUE(MCValueInterAndRelease(t_list, r_list));
+		OXTProperListRef t_list;
+		ASSERT_TRUE(OXTProperListCreateMutable(t_list));
+		ASSERT_TRUE(OXTProperListPushElementOntoBack(t_list, OXTSTR("one that is only here")));
+		ASSERT_TRUE(OXTProperListCopyAndRelease(t_list, t_list));
+		ASSERT_TRUE(OXTValueInterAndRelease(t_list, r_list));
 	};
 	for (int i = 0; i < 2; i++)
 	{
-		MCProperListRef t_unique, t_list, t_again;
+		OXTProperListRef t_unique, t_list, t_again;
 		ASSERT_NO_FATAL_FAILURE(t_get_unique(t_unique));
 		
-		t_list = OneToChange(t_unique, i, MCProperListMutableCopy, MCProperListMutableCopyAndRelease);
-		EXPECT_TRUE(MCProperListPushElementOntoBack(t_list, kMCEmptyString));
-		EXPECT_TRUE(MCProperListRemoveElement(t_list, 1));
+		t_list = OneToChange(t_unique, i, OXTProperListMutableCopy, OXTProperListMutableCopyAndRelease);
+		EXPECT_TRUE(OXTProperListPushElementOntoBack(t_list, kOXTEmptyString));
+		EXPECT_TRUE(OXTProperListRemoveElement(t_list, 1));
 		
 		ASSERT_NO_FATAL_FAILURE(t_get_unique(t_again));
-		EXPECT_TRUE(MCProperListPushElementOntoBack(t_list, kMCEmptyString));
-		EXPECT_EQ(1u, MCProperListGetLength(t_again));
-		EXPECT_EQ(2u, MCProperListGetLength(t_list));
-		MCValueRelease(t_again);
-		MCValueRelease(t_list);
+		EXPECT_TRUE(OXTProperListPushElementOntoBack(t_list, kOXTEmptyString));
+		EXPECT_EQ(1u, OXTProperListGetLength(t_again));
+		EXPECT_EQ(2u, OXTProperListGetLength(t_list));
+		OXTValueRelease(t_again);
+		OXTValueRelease(t_list);
 	}
 }
 
 TEST(string_forms, unique_set_is_not_changed)
 {
-	auto t_get_unique = [](MCSetRef& r_set)
+	auto t_get_unique = [](OXTSetRef& r_set)
 	{
-		MCSetRef t_set;
-		ASSERT_TRUE(MCSetCreateMutable(t_set));
-		ASSERT_TRUE(MCSetIncludeIndex(t_set, 77));
-		ASSERT_TRUE(MCSetCopyAndRelease(t_set, t_set));
-		ASSERT_TRUE(MCValueInterAndRelease(t_set, r_set));
+		OXTSetRef t_set;
+		ASSERT_TRUE(OXTSetCreateMutable(t_set));
+		ASSERT_TRUE(OXTSetIncludeIndex(t_set, 77));
+		ASSERT_TRUE(OXTSetCopyAndRelease(t_set, t_set));
+		ASSERT_TRUE(OXTValueInterAndRelease(t_set, r_set));
 	};
 	for (int i = 0; i < 2; i++)
 	{
-		MCSetRef t_unique, t_set, t_again;
+		OXTSetRef t_unique, t_set, t_again;
 		ASSERT_NO_FATAL_FAILURE(t_get_unique(t_unique));
 		
-		t_set = OneToChange(t_unique, i, MCSetMutableCopy, MCSetMutableCopyAndRelease);
-		EXPECT_TRUE(MCSetIncludeIndex(t_set, 5));
-		EXPECT_TRUE(MCSetExcludeIndex(t_set, 5));
+		t_set = OneToChange(t_unique, i, OXTSetMutableCopy, OXTSetMutableCopyAndRelease);
+		EXPECT_TRUE(OXTSetIncludeIndex(t_set, 5));
+		EXPECT_TRUE(OXTSetExcludeIndex(t_set, 5));
 		
 		ASSERT_NO_FATAL_FAILURE(t_get_unique(t_again));
-		EXPECT_TRUE(MCSetIncludeIndex(t_set, 5));
-		EXPECT_FALSE(MCSetContainsIndex(t_again, 5));
-		EXPECT_TRUE(MCSetContainsIndex(t_again, 77));
-		EXPECT_TRUE(MCSetContainsIndex(t_set, 5));
-		MCValueRelease(t_again);
-		MCValueRelease(t_set);
+		EXPECT_TRUE(OXTSetIncludeIndex(t_set, 5));
+		EXPECT_FALSE(OXTSetContainsIndex(t_again, 5));
+		EXPECT_TRUE(OXTSetContainsIndex(t_again, 77));
+		EXPECT_TRUE(OXTSetContainsIndex(t_set, 5));
+		OXTValueRelease(t_again);
+		OXTValueRelease(t_set);
 	}
 }
 

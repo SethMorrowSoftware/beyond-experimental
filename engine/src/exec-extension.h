@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_EXTENSION__
-#define __MC_EXEC_EXTENSION__
+#ifndef __OXT_EXEC_EXTENSION__
+#define __OXT_EXEC_EXTENSION__
 
 // Libraries and widgets written in xTalk Builder.
 
@@ -29,14 +29,14 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCExtensionInitialize(void);
-void MCExtensionFinalize(void);
+bool OXTExtensionInitialize(void);
+void OXTExtensionFinalize(void);
 
-bool MCExtensionConvertToScriptType(MCExecContext& ctxt, MCValueRef& x_value);
-bool MCExtensionConvertFromScriptType(MCExecContext& ctxt, MCTypeInfoRef p_type, MCValueRef& x_value);
+bool OXTExtensionConvertToScriptType(OXTExecContext& ctxt, OXTValueRef& x_value);
+bool OXTExtensionConvertFromScriptType(OXTExecContext& ctxt, OXTTypeInfoRef p_type, OXTValueRef& x_value);
 
-Exec_stat MCExtensionCatchError(MCExecContext& ctxt);
+Exec_stat OXTExtensionCatchError(OXTExecContext& ctxt);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_EXTENSION__
+#endif // __OXT_EXEC_EXTENSION__

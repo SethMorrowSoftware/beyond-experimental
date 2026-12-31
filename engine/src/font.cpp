@@ -40,37 +40,37 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#define kMCFontBreakTextCharLimit   64
+#define kOXTFontBreakTextCharLimit   64
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCFont
+struct OXTFont
 {
 	uint32_t references;
 
-	MCFont *next;
+	OXTFont *next;
 
-	MCNameRef name;
-	MCFontStyle style;
+	OXTNameRef name;
+	OXTFontStyle style;
 	int32_t size;
 	
 	// MW-2013-12-05: [[ Bug 11535 ]] If non-zero, then each glyph will have the
 	//   given fixed advance width (used for monospaced fonts).
 	int32_t fixed_advance;
 	
-	MCFontStruct *fontstruct;
+	OXTFontStruct *fontstruct;
 };
 
-static MCFont *s_fonts = nil;
+static OXTFont *s_fonts = nil;
 
-void MCFontForgetAll(void)
+void OXTFontForgetAll(void)
 {
 	s_fonts = nil;
 }
 
-bool MCFontCreate(MCNameRef p_name, MCFontStyle p_style, int32_t p_size, MCFontRef& r_font)
+bool OXTFontCreate(OXTNameRef p_name, OXTFontStyle p_style, int32_t p_size, OXTFontRef& r_font)
 {
-	for(MCFont *t_font = s_fonts; t_font != nil; t_font = t_font -> next)
+	for(OXTFont *t_font = s_fonts; t_font != nil; t_font = t_font -> next)
 	{
 		if (p_name == t_font -> name &&
 			p_style == t_font -> style &&
@@ -82,15 +82,15 @@ bool MCFontCreate(MCNameRef p_name, MCFontStyle p_style, int32_t p_size, MCFontR
 		}
 	}
     
-    MCFontStruct* t_font_struct;
-    t_font_struct = MCdispatcher -> loadfont(p_name, p_size, MCFontStyleToTextStyle(p_style), (p_style & kMCFontStylePrinterMetrics) != 0);
+    OXTFontStruct* t_font_struct;
+    t_font_struct = OXTdispatcher -> loadfont(p_name, p_size, OXTFontStyleToTextStyle(p_style), (p_style & kOXTFontStylePrinterMetrics) != 0);
     
-    return MCFontCreateWithFontStruct(p_name, p_style, p_size, t_font_struct, r_font);
+    return OXTFontCreateWithFontStruct(p_name, p_style, p_size, t_font_struct, r_font);
 }
 
-bool MCFontCreateWithFontStruct(MCNameRef p_name, MCFontStyle p_style, int32_t p_size, MCFontStruct* p_font_struct, MCFontRef& r_font)
+bool OXTFontCreateWithFontStruct(OXTNameRef p_name, OXTFontStyle p_style, int32_t p_size, OXTFontStruct* p_font_struct, OXTFontRef& r_font)
 {
-    for(MCFont *t_font = s_fonts; t_font != nil; t_font = t_font -> next)
+    for(OXTFont *t_font = s_fonts; t_font != nil; t_font = t_font -> next)
     {
         if (p_font_struct == t_font->fontstruct)
         {
@@ -100,12 +100,12 @@ bool MCFontCreateWithFontStruct(MCNameRef p_name, MCFontStyle p_style, int32_t p
         }
     }
     
-    MCFontRef self;
-	if (!MCMemoryNew(self))
+    OXTFontRef self;
+	if (!OXTMemoryNew(self))
 		return false;
 
 	self -> references = 1;
-    self->name = MCValueRetain(p_name);
+    self->name = OXTValueRetain(p_name);
 	self -> style = p_style;
 	self -> size = p_size;
 
@@ -113,21 +113,21 @@ bool MCFontCreateWithFontStruct(MCNameRef p_name, MCFontStyle p_style, int32_t p
 
 	// MW-2013-12-04: [[ Bug 11535 ]] Test to see if the font is fixed-width, at least for
 	//   Roman script.
-    MCGFont t_gfont;
-	t_gfont = MCFontStructToMCGFont(self -> fontstruct);
+    OXTGFont t_gfont;
+	t_gfont = OXTFontStructToOXTGFont(self -> fontstruct);
 	t_gfont . fixed_advance = 0;
 
 	// We check the width of ' ', i, l, m and w. If they are all the same width
 	// we assume the font is monospaced and subsequently set the fixed_advance
 	// field to a suitable value.
-    MCGAffineTransform t_id = MCGAffineTransformMakeIdentity();
+    OXTGAffineTransform t_id = OXTGAffineTransformMakeIdentity();
     auto t_measure_char_func =
-        [&t_gfont, &t_id](unichar_t p_char) -> MCGFloat {
-        return MCGContextMeasurePlatformText(nullptr, &p_char, 1*sizeof(p_char),
+        [&t_gfont, &t_id](unichar_t p_char) -> OXTGFloat {
+        return OXTGContextMeasurePlatformText(nullptr, &p_char, 1*sizeof(p_char),
                                              t_gfont, t_id);
     };
 
-    MCGFloat t_space_width = MCMax(t_measure_char_func(' '), 0.0f);
+    OXTGFloat t_space_width = OXTMax(t_measure_char_func(' '), 0.0f);
     if (t_space_width != 0)
     {
         static const unichar_t k_check_chars[] = {'i', 'l', 'm', 'w'};
@@ -154,32 +154,32 @@ bool MCFontCreateWithFontStruct(MCNameRef p_name, MCFontStyle p_style, int32_t p
 	return true;
 }
 
-bool MCFontCreateWithHandle(MCSysFontHandle p_handle, MCNameRef p_name, MCFontRef& r_font)
+bool OXTFontCreateWithHandle(OXTSysFontHandle p_handle, OXTNameRef p_name, OXTFontRef& r_font)
 {
-    MCFontStruct* t_font_struct;
-    t_font_struct = MCdispatcher->loadfontwithhandle(p_handle, p_name);
+    OXTFontStruct* t_font_struct;
+    t_font_struct = OXTdispatcher->loadfontwithhandle(p_handle, p_name);
     if (t_font_struct == nil)
         return false;
     
-    MCNameRef t_name;
+    OXTNameRef t_name;
     uint2 t_size, t_style;
     Boolean t_printer;
-    if (!MCdispatcher->getfontlist()->getfontstructinfo(t_name, t_size, t_style, t_printer, t_font_struct))
+    if (!OXTdispatcher->getfontlist()->getfontstructinfo(t_name, t_size, t_style, t_printer, t_font_struct))
         return false;
     
-    // The returned style is not the same as the MCFont* style values
+    // The returned style is not the same as the OXTFont* style values
     t_style = 0;
     
-    return MCFontCreateWithFontStruct(t_name, t_style, t_size, t_font_struct, r_font);
+    return OXTFontCreateWithFontStruct(t_name, t_style, t_size, t_font_struct, r_font);
 }
 
-MCFontRef MCFontRetain(MCFontRef self)
+OXTFontRef OXTFontRetain(OXTFontRef self)
 {
 	self -> references += 1;
 	return self;
 }
 
-void MCFontRelease(MCFontRef self)
+void OXTFontRelease(OXTFontRef self)
 {
 	if (self == nil)
 		return;
@@ -190,7 +190,7 @@ void MCFontRelease(MCFontRef self)
 
 	if (s_fonts != self)
 	{
-		MCFont *t_previous_font;
+		OXTFont *t_previous_font;
 		for(t_previous_font = s_fonts; t_previous_font -> next != self; t_previous_font = t_previous_font -> next)
 			;
 		t_previous_font -> next = self -> next;
@@ -198,48 +198,48 @@ void MCFontRelease(MCFontRef self)
 	else
 		s_fonts = self -> next;
 
-	MCValueRelease(self -> name);
-	MCMemoryDelete(self);
+	OXTValueRelease(self -> name);
+	OXTMemoryDelete(self);
 }
 
-MCNameRef MCFontGetName(MCFontRef self)
+OXTNameRef OXTFontGetName(OXTFontRef self)
 {
 	return self->name;
 }
 
-MCFontStyle MCFontGetStyle(MCFontRef self)
+OXTFontStyle OXTFontGetStyle(OXTFontRef self)
 {
 	return self->style;
 }
 
-int32_t MCFontGetSize(MCFontRef self)
+int32_t OXTFontGetSize(OXTFontRef self)
 {
 	return self->size;
 }
 
-void *MCFontGetHandle(MCFontRef self)
+void *OXTFontGetHandle(OXTFontRef self)
 {
 #ifdef TARGET_SUBPLATFORM_ANDROID
-    extern void* MCAndroidCustomFontCreateTypeface(MCStringRef, bool, bool);
-    return MCAndroidCustomFontCreateTypeface(MCNameGetString(self->name),
-                                             self->style & kMCFontStyleBold,
-                                             self->style & kMCFontStyleItalic);
+    extern void* OXTAndroidCustomFontCreateTypeface(OXTStringRef, bool, bool);
+    return OXTAndroidCustomFontCreateTypeface(OXTNameGetString(self->name),
+                                             self->style & kOXTFontStyleBold,
+                                             self->style & kOXTFontStyleItalic);
 #else
     return self->fontstruct->fid;
 #endif
 }
 
-bool MCFontHasPrinterMetrics(MCFontRef self)
+bool OXTFontHasPrinterMetrics(OXTFontRef self)
 {
 	// MW-2013-12-19: [[ Bug 11559 ]] If the font has a nil font, do nothing.
     // PM-2015-04-16: [[ Bug 14244 ]] If the font is nil, do nothing
 	if (self == nil || self -> fontstruct == nil)
 		return false;
 	
-	return (self -> style & kMCFontStylePrinterMetrics) != 0;
+	return (self -> style & kOXTFontStylePrinterMetrics) != 0;
 }
 
-coord_t MCFontGetAscent(MCFontRef self)
+coord_t OXTFontGetAscent(OXTFontRef self)
 {
 	// MW-2013-12-19: [[ Bug 11559 ]] If the font has a nil font, do nothing.
     // PM-2015-04-16: [[ Bug 14244 ]] If the font is nil, do nothing
@@ -249,7 +249,7 @@ coord_t MCFontGetAscent(MCFontRef self)
 	return self -> fontstruct -> m_ascent;
 }
 
-coord_t MCFontGetDescent(MCFontRef self)
+coord_t OXTFontGetDescent(OXTFontRef self)
 {
 	// MW-2013-12-19: [[ Bug 11559 ]] If the font has a nil font, do nothing.
     // PM-2015-04-16: [[ Bug 14244 ]] If the font is nil, do nothing
@@ -259,7 +259,7 @@ coord_t MCFontGetDescent(MCFontRef self)
 	return self -> fontstruct -> m_descent;
 }
 
-coord_t MCFontGetLeading(MCFontRef self)
+coord_t OXTFontGetLeading(OXTFontRef self)
 {
     // PM-2015-06-02: [[ Bug 14244 ]] If the font is nil, do nothing
     if (self == nil || self -> fontstruct == nil)
@@ -268,7 +268,7 @@ coord_t MCFontGetLeading(MCFontRef self)
     return self -> fontstruct -> m_leading;
 }
 
-coord_t MCFontGetXHeight(MCFontRef self)
+coord_t OXTFontGetXHeight(OXTFontRef self)
 {
     // PM-2015-06-02: [[ Bug 14244 ]] If the font is nil, do nothing
     if (self == nil || self -> fontstruct == nil)
@@ -278,15 +278,15 @@ coord_t MCFontGetXHeight(MCFontRef self)
 }
 
 #if !defined(_WIN32)
-static bool MCFontTextIsJoined(MCStringRef p_text, MCRange p_range)
+static bool OXTFontTextIsJoined(OXTStringRef p_text, OXTRange p_range)
 {
     codepoint_t t_letter;
-    return !MCStringIsNative(p_text) &&
-            MCUnicodeFindJoiningLetter(MCStringGetCharPtr(p_text) + p_range.offset, p_range.length, t_letter);
+    return !OXTStringIsNative(p_text) &&
+            OXTUnicodeFindJoiningLetter(OXTStringGetCharPtr(p_text) + p_range.offset, p_range.length, t_letter);
 }
 #endif
 
-void MCFontBreakText(MCFontRef p_font, MCStringRef p_text, MCRange p_range, MCFontBreakTextCallback p_callback, void *p_callback_data, bool p_rtl, bool p_measure)
+void OXTFontBreakText(OXTFontRef p_font, OXTStringRef p_text, OXTRange p_range, OXTFontBreakTextCallback p_callback, void *p_callback_data, bool p_rtl, bool p_measure)
 {
 	// MW-2013-12-19: [[ Bug 11559 ]] If the font has a nil font, do nothing.
     // PM-2015-04-16: [[ Bug 14244 ]] If the font is nil, do nothing
@@ -294,7 +294,7 @@ void MCFontBreakText(MCFontRef p_font, MCStringRef p_text, MCRange p_range, MCFo
 		return;
 
     // If the text is small enough, don't bother trying to break it
-    /*if (p_length <= (kMCFontBreakTextCharLimit * (p_is_unicode ? 2 : 1)))
+    /*if (p_length <= (kOXTFontBreakTextCharLimit * (p_is_unicode ? 2 : 1)))
     {
         p_callback(p_font, p_text, p_length, p_is_unicode, p_callback_data);
         return;
@@ -315,7 +315,7 @@ void MCFontBreakText(MCFontRef p_font, MCStringRef p_text, MCRange p_range, MCFo
     // This isn't a particularly good algorithm but should suffice until full
     // Unicode support is added and a proper breaking algorithm implemented.
     uint32_t t_stride;
-    t_stride = kMCFontBreakTextCharLimit;
+    t_stride = kOXTFontBreakTextCharLimit;
     
     uindex_t t_end = p_range.offset + p_range.length;
     
@@ -339,17 +339,17 @@ void MCFontBreakText(MCFontRef p_font, MCStringRef p_text, MCRange p_range, MCFo
             uindex_t t_advance;
             
             if (p_rtl)
-                t_char = MCStringGetCharAtIndex(p_text, t_end - t_index - t_offset);
+                t_char = OXTStringGetCharAtIndex(p_text, t_end - t_index - t_offset);
             else
-                t_char = MCStringGetCharAtIndex(p_text, t_offset + t_index);
+                t_char = OXTStringGetCharAtIndex(p_text, t_offset + t_index);
             
-            if (MCUnicodeCodepointIsHighSurrogate(t_char))
+            if (OXTUnicodeCodepointIsHighSurrogate(t_char))
             {
                 // Surrogate pair
                 if (p_rtl)
-                    t_char = MCUnicodeSurrogatesToCodepoint(t_char, MCStringGetCharAtIndex(p_text, t_end - t_index - t_offset - 1));
+                    t_char = OXTUnicodeSurrogatesToCodepoint(t_char, OXTStringGetCharAtIndex(p_text, t_end - t_index - t_offset - 1));
                 else
-                    t_char = MCUnicodeSurrogatesToCodepoint(t_char, MCStringGetCharAtIndex(p_text, t_offset + t_index + 1));
+                    t_char = OXTUnicodeSurrogatesToCodepoint(t_char, OXTStringGetCharAtIndex(p_text, t_offset + t_index + 1));
                 
                 t_advance = 2;
             }
@@ -375,7 +375,7 @@ void MCFontBreakText(MCFontRef p_font, MCStringRef p_text, MCRange p_range, MCFo
                 t_break_point = t_index;
                 t_break_quality = 2;
             }
-            else if (t_break_quality < 2 && MCUnicodeCodepointIsBase(t_char))
+            else if (t_break_quality < 2 && OXTUnicodeCodepointIsBase(t_char))
             {
                 t_break_point = t_index;
                 t_break_quality = 1;
@@ -399,7 +399,7 @@ void MCFontBreakText(MCFontRef p_font, MCStringRef p_text, MCRange p_range, MCFo
         // If no word break was found and the whole of the remaining text was
         // searched and the remaining text is smaller than the break size then
         // don't attempt a break just for the sake of it.
-        if (t_break_quality < 3 && t_length < kMCFontBreakTextCharLimit)
+        if (t_break_quality < 3 && t_length < kOXTFontBreakTextCharLimit)
             t_break_point = t_length;
         
         // If no break point was found, just process the whole line
@@ -407,18 +407,18 @@ void MCFontBreakText(MCFontRef p_font, MCStringRef p_text, MCRange p_range, MCFo
             t_break_point = t_length;
         
         // Process this chunk of text
-        MCRange t_range;
+        OXTRange t_range;
         if (p_rtl)
-            t_range = MCRangeMake(t_end - t_offset - t_break_point, t_break_point);
+            t_range = OXTRangeMake(t_end - t_offset - t_break_point, t_break_point);
         else
-            t_range = MCRangeMake(t_offset, t_break_point);
+            t_range = OXTRangeMake(t_offset, t_break_point);
 
 #if !defined(_WIN32) && !defined(_ANDROID_MOBILE) && !defined(__EMSCRIPTEN__)
         // This is a really ugly hack to get LTR/RTL overrides working correctly -
         // ATSUI and Pango think they know better than us and won't let us suppress
         // the BiDi algorithm they uses for text layout. So instead, we need to add
         // an LRO or RLO character in front of every single bit of text :-(
-        MCAutoStringRef t_temp;
+        OXTAutoStringRef t_temp;
         unichar_t t_override;
         if (p_rtl)
             t_override = 0x202E;
@@ -429,26 +429,26 @@ void MCFontBreakText(MCFontRef p_font, MCStringRef p_text, MCRange p_range, MCFo
         //  right each has the form that it would have beside the letter on its other side, so a word was measured
         //  with letters that it isn't drawn with (inherited from LiveCode). Such text goes its own way.
         bool t_own_way;
-        t_own_way = p_measure && MCFontTextIsJoined(p_text, t_range);
-        /* UNCHECKED */ MCStringCreateMutable(0, &t_temp);
+        t_own_way = p_measure && OXTFontTextIsJoined(p_text, t_range);
+        /* UNCHECKED */ OXTStringCreateMutable(0, &t_temp);
         if (!t_own_way)
-            /* UNCHECKED */ MCStringAppendChar(*t_temp, t_override);
-        /* UNCHECKED */ MCStringAppendSubstring(*t_temp, p_text, t_range);
+            /* UNCHECKED */ OXTStringAppendChar(*t_temp, t_override);
+        /* UNCHECKED */ OXTStringAppendSubstring(*t_temp, p_text, t_range);
         if (!t_own_way)
-            /* UNCHECKED */ MCStringAppendChar(*t_temp, 0x202C);
+            /* UNCHECKED */ OXTStringAppendChar(*t_temp, 0x202C);
         
-        p_callback(p_font, *t_temp, MCRangeMake(0, MCStringGetLength(*t_temp)), p_callback_data);
+        p_callback(p_font, *t_temp, OXTRangeMake(0, OXTStringGetLength(*t_temp)), p_callback_data);
 #else
         // Another ugly hack - this time, to avoid incoming strings being coerced
         // into Unicode strings needlessly (because the drawing code uses unichars).
         // Do a mutable copy (to ensure an actual copy) before drawing.
-        MCAutoStringRef t_temp;
-        /* UNCHECKED */ MCStringMutableCopySubstring(p_text, t_range, &t_temp);
-        p_callback(p_font, *t_temp, MCRangeMake(0, t_range.length), p_callback_data);
+        OXTAutoStringRef t_temp;
+        /* UNCHECKED */ OXTStringMutableCopySubstring(p_text, t_range, &t_temp);
+        p_callback(p_font, *t_temp, OXTRangeMake(0, t_range.length), p_callback_data);
 #endif
         
         // Explicitly show breaking points
-        //p_callback(p_font, MCSTR("|"), MCRangeMake(0, 1), p_callback_data);
+        //p_callback(p_font, OXTSTR("|"), OXTRangeMake(0, 1), p_callback_data);
         
         // Move on to the next chunk
         t_offset += t_break_point;
@@ -464,109 +464,109 @@ void MCFontBreakText(MCFontRef p_font, MCStringRef p_text, MCRange p_range, MCFo
 struct font_measure_text_context
 {
 	// MW-2013-12-19: [[ Bug 11606 ]] Make sure we use a float to accumulate the width.
-    MCGFloat m_width;
+    OXTGFloat m_width;
 
 	// MM-2014-04-16: [[ Bug 11964 ]] Store the transform that effects the measurement.
-	MCGAffineTransform m_transform;
+	OXTGAffineTransform m_transform;
 };
 
-static void MCFontMeasureTextCallback(MCFontRef p_font, MCStringRef p_string, MCRange p_range, font_measure_text_context *ctxt)
+static void OXTFontMeasureTextCallback(OXTFontRef p_font, OXTStringRef p_string, OXTRange p_range, font_measure_text_context *ctxt)
 {
-    if (MCStringIsEmpty(p_string) || p_range.length == 0)
+    if (OXTStringIsEmpty(p_string) || p_range.length == 0)
         return;
 	
-    MCGFont t_font;
-	t_font = MCFontStructToMCGFont(p_font->fontstruct);
+    OXTGFont t_font;
+	t_font = OXTFontStructToOXTGFont(p_font->fontstruct);
 	
 	// MW-2013-12-04: [[ Bug 11535 ]] Pass through the fixed advance.
 	t_font . fixed_advance = p_font -> fixed_advance;
 	
-    ctxt -> m_width += MCGContextMeasurePlatformText(NULL, MCStringGetCharPtr(p_string) + p_range.offset, p_range.length*2, t_font, ctxt -> m_transform);
+    ctxt -> m_width += OXTGContextMeasurePlatformText(NULL, OXTStringGetCharPtr(p_string) + p_range.offset, p_range.length*2, t_font, ctxt -> m_transform);
 }
 
-int32_t MCFontMeasureTextSubstring(MCFontRef p_font, MCStringRef p_text, MCRange p_range, const MCGAffineTransform &p_transform)
+int32_t OXTFontMeasureTextSubstring(OXTFontRef p_font, OXTStringRef p_text, OXTRange p_range, const OXTGAffineTransform &p_transform)
 {
-    return (int32_t)floorf(MCFontMeasureTextSubstringFloat(p_font, p_text, p_range, p_transform));
+    return (int32_t)floorf(OXTFontMeasureTextSubstringFloat(p_font, p_text, p_range, p_transform));
 }
 
-int32_t MCFontMeasureText(MCFontRef p_font, MCStringRef p_text, const MCGAffineTransform &p_transform)
+int32_t OXTFontMeasureText(OXTFontRef p_font, OXTStringRef p_text, const OXTGAffineTransform &p_transform)
 {
-	MCRange t_range = MCRangeMake(0, MCStringGetLength(p_text));
-    return MCFontMeasureTextSubstring(p_font, p_text, t_range, p_transform);
+	OXTRange t_range = OXTRangeMake(0, OXTStringGetLength(p_text));
+    return OXTFontMeasureTextSubstring(p_font, p_text, t_range, p_transform);
 }
 
-MCGFloat MCFontMeasureTextFloat(MCFontRef p_font, MCStringRef p_text, const MCGAffineTransform &p_transform)
+OXTGFloat OXTFontMeasureTextFloat(OXTFontRef p_font, OXTStringRef p_text, const OXTGAffineTransform &p_transform)
 {
-    MCRange t_range = MCRangeMake(0, MCStringGetLength(p_text));
-    return MCFontMeasureTextSubstringFloat(p_font, p_text, t_range, p_transform);
+    OXTRange t_range = OXTRangeMake(0, OXTStringGetLength(p_text));
+    return OXTFontMeasureTextSubstringFloat(p_font, p_text, t_range, p_transform);
 }
 
-MCGFloat MCFontMeasureTextSubstringFloat(MCFontRef p_font, MCStringRef p_string, MCRange p_range, const MCGAffineTransform &p_transform)
+OXTGFloat OXTFontMeasureTextSubstringFloat(OXTFontRef p_font, OXTStringRef p_string, OXTRange p_range, const OXTGAffineTransform &p_transform)
 {
     font_measure_text_context ctxt;
     ctxt.m_width = 0;
     ctxt.m_transform = p_transform;
     
-    MCFontBreakText(p_font, p_string, p_range, (MCFontBreakTextCallback)MCFontMeasureTextCallback, &ctxt, false, true);
+    OXTFontBreakText(p_font, p_string, p_range, (OXTFontBreakTextCallback)OXTFontMeasureTextCallback, &ctxt, false, true);
     
     return ctxt . m_width;
 }
 
 struct font_measure_text_image_bounds_context
 {
-	MCGRectangle m_bounds;
+	OXTGRectangle m_bounds;
 	
 	// MM-2014-04-16: [[ Bug 11964 ]] Store the transform that effects the measurement.
-	MCGAffineTransform m_transform;
+	OXTGAffineTransform m_transform;
 };
 
-static void MCFontMeasureTextImageBoundsCallback(MCFontRef p_font, MCStringRef p_string, MCRange p_range, void *p_ctxt)
+static void OXTFontMeasureTextImageBoundsCallback(OXTFontRef p_font, OXTStringRef p_string, OXTRange p_range, void *p_ctxt)
 {
 	font_measure_text_image_bounds_context *ctxt;
 	ctxt = static_cast<font_measure_text_image_bounds_context*>(p_ctxt);
 	
-	if (MCStringIsEmpty(p_string) || p_range.length == 0)
+	if (OXTStringIsEmpty(p_string) || p_range.length == 0)
 		return;
 	
-	MCGFont t_font;
-	t_font = MCFontStructToMCGFont(p_font->fontstruct);
+	OXTGFont t_font;
+	t_font = OXTFontStructToOXTGFont(p_font->fontstruct);
 	
 	// MW-2013-12-04: [[ Bug 11535 ]] Pass through the fixed advance.
 	t_font . fixed_advance = p_font -> fixed_advance;
 	
-	MCGRectangle t_bounds;
-	if (MCGContextMeasurePlatformTextImageBounds(NULL, MCStringGetCharPtr(p_string) + p_range.offset, p_range.length*2, t_font, ctxt -> m_transform, t_bounds))
+	OXTGRectangle t_bounds;
+	if (OXTGContextMeasurePlatformTextImageBounds(NULL, OXTStringGetCharPtr(p_string) + p_range.offset, p_range.length*2, t_font, ctxt -> m_transform, t_bounds))
 	{
 #if !defined(_WIN32)
-		// OXT-Beyond: letters that are joined go their own way here too (MCFontBreakText), and where that is
+		// OXT-Beyond: letters that are joined go their own way here too (OXTFontBreakText), and where that is
 		//   from right to left, a space before them is at their right. The pieces of the text are put side by
 		//   side from the left, with the space between them: so the picture is taken from the other side of
 		//   the piece.
-		if (MCUnicodeIsWhitespace(MCStringGetCharAtIndex(p_string, p_range.offset)) &&
-			MCFontTextIsJoined(p_string, p_range) && MCBidiFirstStrongIsolate(p_string, p_range.offset) != 0)
+		if (OXTUnicodeIsWhitespace(OXTStringGetCharAtIndex(p_string, p_range.offset)) &&
+			OXTFontTextIsJoined(p_string, p_range) && OXTBidiFirstStrongIsolate(p_string, p_range.offset) != 0)
 		{
-			MCGFloat t_width;
-			t_width = MCGContextMeasurePlatformText(NULL, MCStringGetCharPtr(p_string) + p_range.offset, p_range.length*2, t_font, ctxt -> m_transform);
+			OXTGFloat t_width;
+			t_width = OXTGContextMeasurePlatformText(NULL, OXTStringGetCharPtr(p_string) + p_range.offset, p_range.length*2, t_font, ctxt -> m_transform);
 			t_bounds.origin.x = t_width - (t_bounds.origin.x + t_bounds.size.width);
 		}
 #endif
 		t_bounds.origin.x += ctxt->m_bounds.size.width;
-		ctxt->m_bounds = MCGRectangleUnion(ctxt->m_bounds, t_bounds);
+		ctxt->m_bounds = OXTGRectangleUnion(ctxt->m_bounds, t_bounds);
 	}
 }
 
-bool MCFontMeasureTextImageBounds(MCFontRef p_font, MCStringRef p_string, const MCGAffineTransform &p_transform, MCGRectangle &r_bounds)
+bool OXTFontMeasureTextImageBounds(OXTFontRef p_font, OXTStringRef p_string, const OXTGAffineTransform &p_transform, OXTGRectangle &r_bounds)
 {
-	return MCFontMeasureTextSubstringImageBounds(p_font, p_string, MCRangeMake(0, MCStringGetLength(p_string)), p_transform, r_bounds);
+	return OXTFontMeasureTextSubstringImageBounds(p_font, p_string, OXTRangeMake(0, OXTStringGetLength(p_string)), p_transform, r_bounds);
 }
 
-bool MCFontMeasureTextSubstringImageBounds(MCFontRef p_font, MCStringRef p_string, MCRange p_range, const MCGAffineTransform &p_transform, MCGRectangle &r_bounds)
+bool OXTFontMeasureTextSubstringImageBounds(OXTFontRef p_font, OXTStringRef p_string, OXTRange p_range, const OXTGAffineTransform &p_transform, OXTGRectangle &r_bounds)
 {
 	font_measure_text_image_bounds_context ctxt;
 	ctxt.m_transform = p_transform;
-	ctxt.m_bounds = MCGRectangleMake(0, 0, 0, 0);
+	ctxt.m_bounds = OXTGRectangleMake(0, 0, 0, 0);
 	
-	MCFontBreakText(p_font, p_string, p_range, MCFontMeasureTextImageBoundsCallback, &ctxt, false, true);
+	OXTFontBreakText(p_font, p_string, p_range, OXTFontMeasureTextImageBoundsCallback, &ctxt, false, true);
 	
 	r_bounds = ctxt.m_bounds;
 	
@@ -575,36 +575,36 @@ bool MCFontMeasureTextSubstringImageBounds(MCFontRef p_font, MCStringRef p_strin
 
 struct font_draw_text_context
 {
-    MCGContextRef m_gcontext;
+    OXTGContextRef m_gcontext;
 	// MW-2013-12-19: [[ Bug 11606 ]] Make sure we use a float to accumulate the x-offset.
-    MCGFloat x;
-    MCGFloat y;
+    OXTGFloat x;
+    OXTGFloat y;
     bool rtl;
 };
 
-static void MCFontDrawTextCallback(MCFontRef p_font, MCStringRef p_text, MCRange p_range, font_draw_text_context *ctxt)
+static void OXTFontDrawTextCallback(OXTFontRef p_font, OXTStringRef p_text, OXTRange p_range, font_draw_text_context *ctxt)
 {
-    MCGFont t_font;
-	t_font = MCFontStructToMCGFont(p_font->fontstruct);
+    OXTGFont t_font;
+	t_font = OXTFontStructToOXTGFont(p_font->fontstruct);
 
     // MW-2013-12-04: [[ Bug 11535 ]] Pass through the fixed advance.
 	t_font . fixed_advance = p_font -> fixed_advance;
     
 	// The drawing is done on the UTF-16 form of the text
-	MCGContextDrawPlatformText(ctxt->m_gcontext, MCStringGetCharPtr(p_text) + p_range.offset, p_range.length*2, MCGPointMake(ctxt->x, ctxt->y), t_font, ctxt->rtl);
+	OXTGContextDrawPlatformText(ctxt->m_gcontext, OXTStringGetCharPtr(p_text) + p_range.offset, p_range.length*2, OXTGPointMake(ctxt->x, ctxt->y), t_font, ctxt->rtl);
 
     // The draw position needs to be advanced
     // MM-2014-04-16: [[ Bug 11964 ]] Pass through the scale of the context to make sure the measurment is correct.
-    ctxt -> x += MCGContextMeasurePlatformText(NULL, MCStringGetCharPtr(p_text) + p_range.offset, p_range.length*2, t_font, MCGContextGetDeviceTransform(ctxt->m_gcontext));
+    ctxt -> x += OXTGContextMeasurePlatformText(NULL, OXTStringGetCharPtr(p_text) + p_range.offset, p_range.length*2, t_font, OXTGContextGetDeviceTransform(ctxt->m_gcontext));
 }
 
-void MCFontDrawText(MCGContextRef p_gcontext, coord_t x, coord_t y, MCStringRef p_text, MCFontRef font, bool p_rtl, bool p_can_break)
+void OXTFontDrawText(OXTGContextRef p_gcontext, coord_t x, coord_t y, OXTStringRef p_text, OXTFontRef font, bool p_rtl, bool p_can_break)
 {
-	MCRange t_range = MCRangeMake(0, MCStringGetLength(p_text));
-	return MCFontDrawTextSubstring(p_gcontext, x, y, p_text, t_range, font, p_rtl, p_can_break);
+	OXTRange t_range = OXTRangeMake(0, OXTStringGetLength(p_text));
+	return OXTFontDrawTextSubstring(p_gcontext, x, y, p_text, t_range, font, p_rtl, p_can_break);
 }
 
-void MCFontDrawTextSubstring(MCGContextRef p_gcontext, coord_t x, coord_t y, MCStringRef p_text, MCRange p_range, MCFontRef p_font, bool p_rtl, bool p_can_break)
+void OXTFontDrawTextSubstring(OXTGContextRef p_gcontext, coord_t x, coord_t y, OXTStringRef p_text, OXTRange p_range, OXTFontRef p_font, bool p_rtl, bool p_can_break)
 {
     font_draw_text_context ctxt;
     ctxt.x = x;
@@ -613,7 +613,7 @@ void MCFontDrawTextSubstring(MCGContextRef p_gcontext, coord_t x, coord_t y, MCS
     ctxt.rtl = p_rtl;
     
     if (p_can_break)
-        MCFontBreakText(p_font, p_text, p_range, (MCFontBreakTextCallback)MCFontDrawTextCallback, &ctxt, p_rtl, false);
+        OXTFontBreakText(p_font, p_text, p_range, (OXTFontBreakTextCallback)OXTFontDrawTextCallback, &ctxt, p_rtl, false);
     else
     {
 #if defined(TARGET_SUBPLATFORM_ANDROID) || defined(__EMSCRIPTEN__)
@@ -622,17 +622,17 @@ void MCFontDrawTextSubstring(MCGContextRef p_gcontext, coord_t x, coord_t y, MCS
         //  each, and can break. What can't is all of a control's label, or of what a widget draws, which was
         //  back to front as far as it goes from right to left: the labels of groups and tabs, and in a browser
         //  a number in any Hebrew label. It is drawn in such pieces too. (Native text has nothing of the kind.)
-        if (p_rtl || !MCStringIsNative(p_text))
+        if (p_rtl || !OXTStringIsNative(p_text))
         {
-            MCAutoStringRef t_text;
-            MCAutoArray<MCBidiRun> t_runs;
-            if (MCStringMutableCopySubstring(p_text, p_range, &t_text) &&
-                MCBidiGetVisualRuns(*t_text, p_rtl ? kMCTextDirectionRTL : kMCTextDirectionLTR, t_runs . PtrRef(), t_runs . SizeRef()))
+            OXTAutoStringRef t_text;
+            OXTAutoArray<OXTBidiRun> t_runs;
+            if (OXTStringMutableCopySubstring(p_text, p_range, &t_text) &&
+                OXTBidiGetVisualRuns(*t_text, p_rtl ? kOXTTextDirectionRTL : kOXTTextDirectionLTR, t_runs . PtrRef(), t_runs . SizeRef()))
             {
                 for (uindex_t i = 0; i < t_runs . Size(); i++)
                 {
                     ctxt . rtl = (t_runs[i] . level & 1) != 0;
-                    MCFontDrawTextCallback(p_font, *t_text, t_runs[i] . range, &ctxt);
+                    OXTFontDrawTextCallback(p_font, *t_text, t_runs[i] . range, &ctxt);
                 }
                 return;
             }
@@ -640,59 +640,59 @@ void MCFontDrawTextSubstring(MCGContextRef p_gcontext, coord_t x, coord_t y, MCS
 #endif
         // AL-2014-08-20: [[ Bug 13186 ]] Ensure strings which skip go through the breaking algorithm
         //  don't get permanently converted to UTF-16 when drawn
-        MCAutoStringRef t_temp;
-        /* UNCHECKED */ MCStringMutableCopy(p_text, &t_temp);
-        MCFontDrawTextCallback(p_font, *t_temp, p_range, &ctxt);
+        OXTAutoStringRef t_temp;
+        /* UNCHECKED */ OXTStringMutableCopy(p_text, &t_temp);
+        OXTFontDrawTextCallback(p_font, *t_temp, p_range, &ctxt);
     }
 }
 
-MCFontStyle MCFontStyleFromTextStyle(uint2 p_text_style)
+OXTFontStyle OXTFontStyleFromTextStyle(uint2 p_text_style)
 {
-	MCFontStyle t_style;
+	OXTFontStyle t_style;
 	t_style = 0;
 
 	if ((p_text_style & FA_ITALIC) != 0)
-		t_style |= kMCFontStyleItalic;
+		t_style |= kOXTFontStyleItalic;
 	if ((p_text_style & FA_OBLIQUE) != 0)
-		t_style |= kMCFontStyleOblique;
+		t_style |= kOXTFontStyleOblique;
 	if ((p_text_style & FA_WEIGHT) > 0x05)
-		t_style |= kMCFontStyleBold;
+		t_style |= kOXTFontStyleBold;
 	if ((p_text_style & FA_EXPAND) > 0x50)
-		t_style |= kMCFontStyleExpanded;
+		t_style |= kOXTFontStyleExpanded;
 	if ((p_text_style & FA_EXPAND) < 0x50)
-		t_style |= kMCFontStyleCondensed;
+		t_style |= kOXTFontStyleCondensed;
 
 	return t_style;
 }
 
-uint16_t MCFontStyleToTextStyle(MCFontStyle p_font_style)
+uint16_t OXTFontStyleToTextStyle(OXTFontStyle p_font_style)
 {
 	uint16_t t_style;
 	t_style = FA_DEFAULT_STYLE;
-	if ((p_font_style & kMCFontStyleItalic) != 0)
+	if ((p_font_style & kOXTFontStyleItalic) != 0)
 		t_style |= FA_ITALIC;
-	if ((p_font_style & kMCFontStyleOblique) != 0)
+	if ((p_font_style & kOXTFontStyleOblique) != 0)
 		t_style |= FA_OBLIQUE;
-	if ((p_font_style & kMCFontStyleBold) != 0)
+	if ((p_font_style & kOXTFontStyleBold) != 0)
 		t_style = (t_style & ~FA_WEIGHT) | 0x07;
-	if ((p_font_style & kMCFontStyleExpanded) != 0)
+	if ((p_font_style & kOXTFontStyleExpanded) != 0)
 		t_style = (t_style & ~FA_EXPAND) | 0x70;
-	if ((p_font_style & kMCFontStyleCondensed) != 0)
+	if ((p_font_style & kOXTFontStyleCondensed) != 0)
 		t_style = (t_style & ~FA_EXPAND) | 0x30;
 	return t_style;
 }
 
-void MCFontRemap(void)
+void OXTFontRemap(void)
 {
 	// Make sure the fontlist is flushed (deletes all fontstructs).
-	MCdispatcher -> flushfonts();
+	OXTdispatcher -> flushfonts();
 	
 	// Now reload the new fontstruct for each font.
-	for(MCFont *t_font = s_fonts; t_font != nil; t_font = t_font -> next)
+	for(OXTFont *t_font = s_fonts; t_font != nil; t_font = t_font -> next)
 	{
 		uint2 t_temp_size;
 		t_temp_size = t_font -> size;
-		t_font -> fontstruct = MCdispatcher -> loadfont(t_font -> name, t_temp_size, MCFontStyleToTextStyle(t_font -> style), (t_font -> style & kMCFontStylePrinterMetrics) != 0);
+		t_font -> fontstruct = OXTdispatcher -> loadfont(t_font -> name, t_temp_size, OXTFontStyleToTextStyle(t_font -> style), (t_font -> style & kOXTFontStylePrinterMetrics) != 0);
 	}
 }
 
@@ -726,34 +726,34 @@ static const char *expandstrings[] =
         "ultraexpanded",
     };
 
-uint2 MCF_getweightint(uint2 style)
+uint2 OXTF_getweightint(uint2 style)
 {
 	return style & FA_WEIGHT;
 }
 
-const char *MCF_getweightstring(uint2 style)
+const char *OXTF_getweightstring(uint2 style)
 {
-	uint2 weight = MCF_getweightint(style);
-	if (weight > MCFW_ULTRABOLD)
-		weight = MCFW_UNDEFINED;
+	uint2 weight = OXTF_getweightint(style);
+	if (weight > OXTFW_ULTRABOLD)
+		weight = OXTFW_UNDEFINED;
 	return weightstrings[weight];
 }
 
-Boolean MCF_setweightstring(uint2 &style, MCStringRef data)
+Boolean OXTF_setweightstring(uint2 &style, OXTStringRef data)
 {
-	// Handle "semibold" as an alias for "demibold" (MCFW_SEMIBOLD)
-	if (MCStringIsEqualToCString(data, "semibold", kMCCompareCaseless))
+	// Handle "semibold" as an alias for "demibold" (OXTFW_SEMIBOLD)
+	if (OXTStringIsEqualToCString(data, "semibold", kOXTCompareCaseless))
 	{
 		style &= ~FA_WEIGHT;
-		style |= MCFW_SEMIBOLD;
+		style |= OXTFW_SEMIBOLD;
 		return True;
 	}
 	
 	uint2 w;
-	for (w = MCFW_UNDEFINED ; w <= MCFW_ULTRABOLD ; w++)
-		if (MCStringIsEqualToCString(data, weightstrings[w], kMCCompareCaseless))
+	for (w = OXTFW_UNDEFINED ; w <= OXTFW_ULTRABOLD ; w++)
+		if (OXTStringIsEqualToCString(data, weightstrings[w], kOXTCompareCaseless))
 			break;
-	if (w <= MCFW_ULTRABOLD)
+	if (w <= OXTFW_ULTRABOLD)
 	{
 		style &= ~FA_WEIGHT;
 		style |= w;
@@ -762,24 +762,24 @@ Boolean MCF_setweightstring(uint2 &style, MCStringRef data)
 	return False;
 }
 
-uint2 MCF_getexpandint(uint2 style)
+uint2 OXTF_getexpandint(uint2 style)
 {
 	return (style >> 4) & 0x0f;
 }
 
-const char *MCF_getexpandstring(uint2 style)
+const char *OXTF_getexpandstring(uint2 style)
 {
-	uint2 expand = MCF_getexpandint(style);
+	uint2 expand = OXTF_getexpandint(style);
 	if (expand > FE_ULTRAEXPANDED)
 		expand = FE_UNDEFINED;
 	return expandstrings[expand];
 }
 
-Boolean MCF_setexpandstring(uint2 &style, MCStringRef data)
+Boolean OXTF_setexpandstring(uint2 &style, OXTStringRef data)
 {
 	uint2 w;
 	for (w = FE_UNDEFINED ; w <= FE_ULTRAEXPANDED ; w++)
-		if (MCStringIsEqualToCString(data, expandstrings[w], kMCCompareCaseless))
+		if (OXTStringIsEqualToCString(data, expandstrings[w], kOXTCompareCaseless))
 			break;
 	if (w <= FE_ULTRAEXPANDED)
 	{
@@ -790,7 +790,7 @@ Boolean MCF_setexpandstring(uint2 &style, MCStringRef data)
 	return False;
 }
 
-const char *MCF_getslantshortstring(uint2 style)
+const char *OXTF_getslantshortstring(uint2 style)
 {
 	if (style & FA_ITALIC)
 		return "i";
@@ -799,7 +799,7 @@ const char *MCF_getslantshortstring(uint2 style)
 	return "r";
 }
 
-const char *MCF_getslantlongstring(uint2 style)
+const char *OXTF_getslantlongstring(uint2 style)
 {
 	if (style & FA_ITALIC)
 		return "italic";
@@ -808,14 +808,14 @@ const char *MCF_getslantlongstring(uint2 style)
 	return "";
 }
 
-Boolean MCF_setslantlongstring(uint2 &style, MCStringRef data)
+Boolean OXTF_setslantlongstring(uint2 &style, OXTStringRef data)
 {
-	if (MCStringIsEqualToCString(data, "oblique", kMCCompareCaseless))
+	if (OXTStringIsEqualToCString(data, "oblique", kOXTCompareCaseless))
 	{
 		style |= FA_OBLIQUE;
 		return True;
 	}
-	if (MCStringIsEqualToCString(data, "italic", kMCCompareCaseless))
+	if (OXTStringIsEqualToCString(data, "italic", kOXTCompareCaseless))
 	{
 		style |= FA_ITALIC;
 		return True;
@@ -823,8 +823,8 @@ Boolean MCF_setslantlongstring(uint2 &style, MCStringRef data)
 	return False;
 }
 
-Exec_stat MCF_parsetextatts(Properties which, MCStringRef data,
-                            uint4 &flags, MCStringRef &fname, uint2 &height,
+Exec_stat OXTF_parsetextatts(Properties which, OXTStringRef data,
+                            uint4 &flags, OXTStringRef &fname, uint2 &height,
                             uint2 &size, uint2 &style)
 {
 	int2 i1;
@@ -832,20 +832,20 @@ Exec_stat MCF_parsetextatts(Properties which, MCStringRef data,
 	{
 	case P_TEXT_ALIGN:
 		flags &= ~F_ALIGNMENT;
-		if (MCStringIsEqualToCString(data, MCleftstring, kMCCompareCaseless) || MCStringIsEmpty(data))
+		if (OXTStringIsEqualToCString(data, OXTleftstring, kOXTCompareCaseless) || OXTStringIsEmpty(data))
 			flags |= F_ALIGN_LEFT;
 		else
-			if (MCStringIsEqualToCString(data, MCcenterstring, kMCCompareCaseless))
+			if (OXTStringIsEqualToCString(data, OXTcenterstring, kOXTCompareCaseless))
 				flags |= F_ALIGN_CENTER;
 			else
-				if (MCStringIsEqualToCString(data, MCrightstring, kMCCompareCaseless))
+				if (OXTStringIsEqualToCString(data, OXTrightstring, kOXTCompareCaseless))
 					flags |= F_ALIGN_RIGHT;
 				else
-					if (MCStringIsEqualToCString(data, MCjustifystring, kMCCompareCaseless))
+					if (OXTStringIsEqualToCString(data, OXTjustifystring, kOXTCompareCaseless))
 						flags |= F_ALIGN_JUSTIFY;
 					else
 					{
-						MCeerror->add(EE_OBJECT_BADALIGN, 0, 0, data);
+						OXTeerror->add(EE_OBJECT_BADALIGN, 0, 0, data);
 						return ES_ERROR;
 					}
 		break;
@@ -853,28 +853,28 @@ Exec_stat MCF_parsetextatts(Properties which, MCStringRef data,
 		{// MW-2012-02-17: [[ IntrinsicUnicode ]] Strip any lang tag from the
 			//   fontname.
 			uindex_t t_offset;
-			if (MCStringFirstIndexOfChar(data, ',', 0, kMCCompareExact, t_offset))
-				/* UNCHECKED */ MCStringCopySubstring(data, MCRangeMakeMinMax(t_offset + 1, MCStringGetLength(data)), fname);
+			if (OXTStringFirstIndexOfChar(data, ',', 0, kOXTCompareExact, t_offset))
+				/* UNCHECKED */ OXTStringCopySubstring(data, OXTRangeMakeMinMax(t_offset + 1, OXTStringGetLength(data)), fname);
 			else
-				fname = MCValueRetain(data);
+				fname = OXTValueRetain(data);
 		}
 		break;
 	case P_TEXT_HEIGHT:
-		if (!MCU_stoi2(data, i1))
+		if (!OXTU_stoi2(data, i1))
 		{
-			MCeerror->add
+			OXTeerror->add
 			(EE_OBJECT_TEXTHEIGHTNAN, 0, 0, data);
 			return ES_ERROR;
 		}
 		height = i1;
 		break;
 	case P_TEXT_SIZE:
-		if (MCStringIsEmpty(data))
+		if (OXTStringIsEmpty(data))
 			i1 = 0;
 		else
-			if (!MCU_stoi2(data, i1))
+			if (!OXTU_stoi2(data, i1))
 			{
-				MCeerror->add
+				OXTeerror->add
 				(EE_OBJECT_TEXTSIZENAN, 0, 0, data);
 				return ES_ERROR;
 			}
@@ -884,7 +884,7 @@ Exec_stat MCF_parsetextatts(Properties which, MCStringRef data,
 		{
 			// MW-2012-02-17: [[ SplitTextAttrs ]] If the string is empty, then
 			//   return 0 for the style - indicating to unset the property.
-            if (MCStringIsEmpty(data))
+            if (OXTStringIsEmpty(data))
 				style = 0;
 			else
             {
@@ -892,66 +892,66 @@ Exec_stat MCF_parsetextatts(Properties which, MCStringRef data,
                 uindex_t t_start_pos, t_end_pos;
                 t_end_pos = 0;
                 
-                while (t_end_pos < MCStringGetLength(data))
+                while (t_end_pos < OXTStringGetLength(data))
                 {
                     t_start_pos = t_end_pos;
                     // skip spaces at the beginning or after a comma (if any)
-                    MCU_skip_spaces(data, t_start_pos);
+                    OXTU_skip_spaces(data, t_start_pos);
                     
                     uindex_t t_comma;
-                    if (!MCStringFirstIndexOfChar(data, ',', t_start_pos, kMCCompareExact, t_comma))
-                        t_end_pos = MCStringGetLength(data);
+                    if (!OXTStringFirstIndexOfChar(data, ',', t_start_pos, kOXTCompareExact, t_comma))
+                        t_end_pos = OXTStringGetLength(data);
                     else
                         t_end_pos = t_comma;
                     
-                    MCAutoStringRef tdata;
-                    /* UNCHECKED */ MCStringCopySubstring(data, MCRangeMakeMinMax(t_start_pos, t_end_pos), &tdata);
+                    OXTAutoStringRef tdata;
+                    /* UNCHECKED */ OXTStringCopySubstring(data, OXTRangeMakeMinMax(t_start_pos, t_end_pos), &tdata);
                     t_end_pos++;
-                    if (MCF_setweightstring(style, *tdata))
+                    if (OXTF_setweightstring(style, *tdata))
 						continue;
-					if (MCF_setexpandstring(style, *tdata))
+					if (OXTF_setexpandstring(style, *tdata))
 						continue;
-					if (MCF_setslantlongstring(style, *tdata))
+					if (OXTF_setslantlongstring(style, *tdata))
 						continue;
-					if (MCStringIsEqualToCString(*tdata, MCplainstring, kMCCompareCaseless))
+					if (OXTStringIsEqualToCString(*tdata, OXTplainstring, kOXTCompareCaseless))
 					{
 						style = FA_DEFAULT_STYLE;
 						continue;
 					}
-					if (MCStringIsEqualToCString(*tdata, MCmixedstring, kMCCompareCaseless))
+					if (OXTStringIsEqualToCString(*tdata, OXTmixedstring, kOXTCompareCaseless))
 					{
 						style = FA_DEFAULT_STYLE;
 						continue;
 					}
-					if (MCStringIsEqualToCString(*tdata, MCboxstring, kMCCompareCaseless))
+					if (OXTStringIsEqualToCString(*tdata, OXTboxstring, kOXTCompareCaseless))
 					{
 						style &= ~FA_3D_BOX;
 						style |= FA_BOX;
 						continue;
                     }
                 
-					if (MCStringIsEqualToCString(*tdata, MCthreedboxstring, kMCCompareCaseless))
+					if (OXTStringIsEqualToCString(*tdata, OXTthreedboxstring, kOXTCompareCaseless))
 					{
 						style &= ~FA_BOX;
 						style |= FA_3D_BOX;
 						continue;
 					}
-					if (MCStringIsEqualToCString(*tdata, MCunderlinestring, kMCCompareCaseless))
+					if (OXTStringIsEqualToCString(*tdata, OXTunderlinestring, kOXTCompareCaseless))
 					{
 						style |= FA_UNDERLINE;
 						continue;
 					}
-					if (MCStringIsEqualToCString(*tdata, MCstrikeoutstring, kMCCompareCaseless))
+					if (OXTStringIsEqualToCString(*tdata, OXTstrikeoutstring, kOXTCompareCaseless))
 					{
 						style |= FA_STRIKEOUT;
 						continue;
 					}
-					if (MCStringIsEqualToCString(*tdata, MCgroupstring, kMCCompareCaseless) || MCStringIsEqualToCString(*tdata, MClinkstring, kMCCompareCaseless))
+					if (OXTStringIsEqualToCString(*tdata, OXTgroupstring, kOXTCompareCaseless) || OXTStringIsEqualToCString(*tdata, OXTlinkstring, kOXTCompareCaseless))
 					{
 						style |= FA_LINK;
 						continue;
 					}
-					MCeerror->add(EE_OBJECT_BADSTYLE, 0, 0, data);
+					OXTeerror->add(EE_OBJECT_BADSTYLE, 0, 0, data);
 					return ES_ERROR;
 				}
 			}
@@ -964,7 +964,7 @@ Exec_stat MCF_parsetextatts(Properties which, MCStringRef data,
 }
 
     
-Exec_stat MCF_unparsetextatts(Properties which, uint4 flags, MCStringRef name, uint2 height, uint2 size, uint2 style, MCValueRef &r_result)
+Exec_stat OXTF_unparsetextatts(Properties which, uint4 flags, OXTStringRef name, uint2 height, uint2 size, uint2 style, OXTValueRef &r_result)
 {
 	switch (which)
 	{
@@ -972,68 +972,68 @@ Exec_stat MCF_unparsetextatts(Properties which, uint4 flags, MCStringRef name, u
 		switch (flags & F_ALIGNMENT)
 		{
 		case F_ALIGN_LEFT:
-            r_result = MCSTR(MCleftstring);
+            r_result = OXTSTR(OXTleftstring);
             break;
 		case F_ALIGN_CENTER:
-			r_result = MCSTR(MCcenterstring);
+			r_result = OXTSTR(OXTcenterstring);
 			break;
 		case F_ALIGN_RIGHT:
-			r_result = MCSTR(MCrightstring);
+			r_result = OXTSTR(OXTrightstring);
 			break;
 		case F_ALIGN_JUSTIFY:
-			r_result = MCSTR(MCjustifystring);
+			r_result = OXTSTR(OXTjustifystring);
             break;
 		}
 		break;
 	case P_TEXT_FONT:
-        r_result = MCValueRetain(name);
+        r_result = OXTValueRetain(name);
 		break;
 	case P_TEXT_HEIGHT:
         {
-        MCAutoNumberRef t_height;
-        /* UNCHECKED */ MCNumberCreateWithUnsignedInteger(height, &t_height);
-        r_result = MCValueRetain(*t_height);
+        OXTAutoNumberRef t_height;
+        /* UNCHECKED */ OXTNumberCreateWithUnsignedInteger(height, &t_height);
+        r_result = OXTValueRetain(*t_height);
 		break;
         }
 	case P_TEXT_SIZE:
         {
-        MCAutoNumberRef t_size;
-        /* UNCHECKED */ MCNumberCreateWithUnsignedInteger(size, &t_size);
-            r_result = MCValueRetain(*t_size);
+        OXTAutoNumberRef t_size;
+        /* UNCHECKED */ OXTNumberCreateWithUnsignedInteger(size, &t_size);
+            r_result = OXTValueRetain(*t_size);
 		break;
         }
 	case P_TEXT_STYLE:
 		{
 			if (style == FA_DEFAULT_STYLE)
 			{
-                r_result = MCSTR(MCplainstring);
+                r_result = OXTSTR(OXTplainstring);
 				return ES_NORMAL;
 			}
 
 			if (r_result != nil)
-                MCValueRelease(r_result);
-            MCAutoListRef t_list;
-            /* UNCHECKED */ MCListCreateMutable(',', &t_list);
-			if (MCF_getweightint(style) != MCFW_MEDIUM)
-                MCListAppendCString(*t_list, MCF_getweightstring(style));
+                OXTValueRelease(r_result);
+            OXTAutoListRef t_list;
+            /* UNCHECKED */ OXTListCreateMutable(',', &t_list);
+			if (OXTF_getweightint(style) != OXTFW_MEDIUM)
+                OXTListAppendCString(*t_list, OXTF_getweightstring(style));
 			if (style & FA_ITALIC || style & FA_OBLIQUE)
-                MCListAppendCString(*t_list, MCF_getslantlongstring(style));
+                OXTListAppendCString(*t_list, OXTF_getslantlongstring(style));
 			if (style & FA_BOX)
-                MCListAppendCString(*t_list, MCboxstring);
+                OXTListAppendCString(*t_list, OXTboxstring);
 			if (style & FA_3D_BOX)
-                MCListAppendCString(*t_list, MCthreedboxstring);
+                OXTListAppendCString(*t_list, OXTthreedboxstring);
 			if (style & FA_UNDERLINE)
-                MCListAppendCString(*t_list, MCunderlinestring);
+                OXTListAppendCString(*t_list, OXTunderlinestring);
 			if (style & FA_STRIKEOUT)
-                MCListAppendCString(*t_list, MCstrikeoutstring);
+                OXTListAppendCString(*t_list, OXTstrikeoutstring);
 			if (style & FA_LINK)
-                MCListAppendCString(*t_list, MClinkstring);
-			if (MCF_getexpandint(style) != FE_NORMAL)
-                MCListAppendCString(*t_list, MCF_getexpandstring(style));
+                OXTListAppendCString(*t_list, OXTlinkstring);
+			if (OXTF_getexpandint(style) != FE_NORMAL)
+                OXTListAppendCString(*t_list, OXTF_getexpandstring(style));
             
-            MCAutoStringRef t_string;
-            /* UNCHECKED */ MCListCopyAsString(*t_list, &t_string);
-            r_result = MCValueRetain(*t_string);
+            OXTAutoStringRef t_string;
+            /* UNCHECKED */ OXTListCopyAsString(*t_list, &t_string);
+            r_result = OXTValueRetain(*t_string);
 		}
 		break;
 	default:
@@ -1043,31 +1043,31 @@ Exec_stat MCF_unparsetextatts(Properties which, uint4 flags, MCStringRef name, u
 }
 
 // MW-2011-11-23: [[ Array TextStyle ]] Convert a textStyle name into the enum.
-Exec_stat MCF_parsetextstyle(MCStringRef data, Font_textstyle &style)
+Exec_stat OXTF_parsetextstyle(OXTStringRef data, Font_textstyle &style)
 {
-	if (MCStringIsEqualToCString(data, "bold", kMCCompareCaseless))
+	if (OXTStringIsEqualToCString(data, "bold", kOXTCompareCaseless))
 		style = FTS_BOLD;
-	else if (MCStringIsEqualToCString(data, "condensed", kMCCompareCaseless))
+	else if (OXTStringIsEqualToCString(data, "condensed", kOXTCompareCaseless))
 		style = FTS_CONDENSED;
-	else if (MCStringIsEqualToCString(data, "expanded", kMCCompareCaseless))
+	else if (OXTStringIsEqualToCString(data, "expanded", kOXTCompareCaseless))
 		style = FTS_EXPANDED;
-	else if (MCStringIsEqualToCString(data, "italic", kMCCompareCaseless))
+	else if (OXTStringIsEqualToCString(data, "italic", kOXTCompareCaseless))
 		style = FTS_ITALIC;
-	else if (MCStringIsEqualToCString(data, "oblique", kMCCompareCaseless))
+	else if (OXTStringIsEqualToCString(data, "oblique", kOXTCompareCaseless))
 		style = FTS_OBLIQUE;
-	else if (MCStringIsEqualToCString(data, MCboxstring, kMCCompareCaseless))
+	else if (OXTStringIsEqualToCString(data, OXTboxstring, kOXTCompareCaseless))
 		style = FTS_BOX;
-	else if (MCStringIsEqualToCString(data, MCthreedboxstring, kMCCompareCaseless))
+	else if (OXTStringIsEqualToCString(data, OXTthreedboxstring, kOXTCompareCaseless))
 		style = FTS_3D_BOX;
-	else if (MCStringIsEqualToCString(data, MCunderlinestring, kMCCompareCaseless))
+	else if (OXTStringIsEqualToCString(data, OXTunderlinestring, kOXTCompareCaseless))
 		style = FTS_UNDERLINE;
-	else if (MCStringIsEqualToCString(data, MCstrikeoutstring, kMCCompareCaseless))
+	else if (OXTStringIsEqualToCString(data, OXTstrikeoutstring, kOXTCompareCaseless))
 		style = FTS_STRIKEOUT;
-	else if (MCStringIsEqualToCString(data, MCgroupstring, kMCCompareCaseless) || MCStringIsEqualToCString(data, MClinkstring, kMCCompareCaseless))
+	else if (OXTStringIsEqualToCString(data, OXTgroupstring, kOXTCompareCaseless) || OXTStringIsEqualToCString(data, OXTlinkstring, kOXTCompareCaseless))
 		style = FTS_LINK;
 	else
 	{
-		MCeerror->add(EE_OBJECT_BADSTYLE, 0, 0, data);
+		OXTeerror->add(EE_OBJECT_BADSTYLE, 0, 0, data);
 		return ES_ERROR;
 	}
 
@@ -1075,7 +1075,7 @@ Exec_stat MCF_parsetextstyle(MCStringRef data, Font_textstyle &style)
 }
 
 // MW-2011-11-23: [[ Array TextStyle ]] Convert a textStyle enum into a string.
-const char *MCF_unparsetextstyle(Font_textstyle style)
+const char *OXTF_unparsetextstyle(Font_textstyle style)
 {
 	switch(style)
 	{
@@ -1097,7 +1097,7 @@ const char *MCF_unparsetextstyle(Font_textstyle style)
 
 // MW-2011-11-23: [[ Array TextStyle ]] Check to see if the given style set contains the
 //   given style.
-bool MCF_istextstyleset(uint2 p_style, Font_textstyle style)
+bool OXTF_istextstyleset(uint2 p_style, Font_textstyle style)
 {
 	switch(style)
 	{
@@ -1119,20 +1119,20 @@ bool MCF_istextstyleset(uint2 p_style, Font_textstyle style)
 
 // MW-2011-11-23: [[ Array TextStyle ]] Turn the given style on or off in the style
 //   set.
-void MCF_changetextstyle(uint2& x_style_set, Font_textstyle p_style, bool p_new_state)
+void OXTF_changetextstyle(uint2& x_style_set, Font_textstyle p_style, bool p_new_state)
 {
 	uint2 t_flag;
 	t_flag = 0;
 	switch(p_style)
 	{
 	case FTS_BOLD:
-		MCF_setweightstring(x_style_set, p_new_state ? MCSTR("bold") : MCSTR("medium"));
+		OXTF_setweightstring(x_style_set, p_new_state ? OXTSTR("bold") : OXTSTR("medium"));
 		return;
 	case FTS_CONDENSED:
-		MCF_setexpandstring(x_style_set, p_new_state ? MCSTR("condensed") : MCSTR("normal"));
+		OXTF_setexpandstring(x_style_set, p_new_state ? OXTSTR("condensed") : OXTSTR("normal"));
 		return;
 	case FTS_EXPANDED:
-		MCF_setexpandstring(x_style_set, p_new_state ? MCSTR("expanded") : MCSTR("normal"));
+		OXTF_setexpandstring(x_style_set, p_new_state ? OXTSTR("expanded") : OXTSTR("normal"));
 		return;
 	case FTS_ITALIC:
 		t_flag = FA_ITALIC;
@@ -1165,7 +1165,7 @@ void MCF_changetextstyle(uint2& x_style_set, Font_textstyle p_style, bool p_new_
 }
 
 /* LEGACY */
-MCFontStruct* MCFontGetFontStruct(MCFontRef font)
+OXTFontStruct* OXTFontGetFontStruct(OXTFontRef font)
 {
     return font->fontstruct;
 }

@@ -35,15 +35,15 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCSystemCreateEvent(MCStringRef& r_result);
+bool OXTSystemCreateEvent(OXTStringRef& r_result);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 
-void MCCalendarExecShowEvent(MCExecContext& ctxt, MCStringRef p_id)
+void OXTCalendarExecShowEvent(OXTExecContext& ctxt, OXTStringRef p_id)
 {
-    MCAutoStringRef t_result;
-    if(MCSystemShowEvent(p_id, &t_result))
+    OXTAutoStringRef t_result;
+    if(OXTSystemShowEvent(p_id, &t_result))
     {
         ctxt.SetTheResultToValue(*t_result);
         return;
@@ -53,11 +53,11 @@ void MCCalendarExecShowEvent(MCExecContext& ctxt, MCStringRef p_id)
     ctxt.Throw();
 }
 
-void MCCalendarExecCreateEvent(MCExecContext& ctxt)
+void OXTCalendarExecCreateEvent(OXTExecContext& ctxt)
 {
-    MCAutoStringRef t_result;
+    OXTAutoStringRef t_result;
     
-    bool t = MCSystemCreateEvent(&t_result);
+    bool t = OXTSystemCreateEvent(&t_result);
 
     if (t)
     {
@@ -69,11 +69,11 @@ void MCCalendarExecCreateEvent(MCExecContext& ctxt)
     ctxt.Throw();
 }
 
-void MCCalendarExecUpdateEvent(MCExecContext& ctxt, MCStringRef p_id)
+void OXTCalendarExecUpdateEvent(OXTExecContext& ctxt, OXTStringRef p_id)
 {
-    MCAutoStringRef t_result;
+    OXTAutoStringRef t_result;
     
-    if(MCSystemUpdateEvent(p_id, &t_result))
+    if(OXTSystemUpdateEvent(p_id, &t_result))
     {
         ctxt.SetTheResultToValue(*t_result);
         return;
@@ -83,20 +83,20 @@ void MCCalendarExecUpdateEvent(MCExecContext& ctxt, MCStringRef p_id)
     return;
 }
 
-void MCCalendarGetEventData(MCExecContext& ctxt, MCStringRef p_id, MCArrayRef& r_data)
+void OXTCalendarGetEventData(OXTExecContext& ctxt, OXTStringRef p_id, OXTArrayRef& r_data)
 {
-    MCSystemGetEventData(ctxt, p_id, r_data);
+    OXTSystemGetEventData(ctxt, p_id, r_data);
     if (r_data == nil)
         ctxt.SetTheResultToEmpty();
     else
         ctxt.SetTheResultToValue(r_data);
 }
 
-void MCCalendarExecRemoveEvent(MCExecContext& ctxt, MCStringRef p_id, bool p_reocurring)
+void OXTCalendarExecRemoveEvent(OXTExecContext& ctxt, OXTStringRef p_id, bool p_reocurring)
 {
-    MCAutoStringRef t_event_id_deleted;
+    OXTAutoStringRef t_event_id_deleted;
     
-    if(MCSystemRemoveEvent (p_id, p_reocurring, &t_event_id_deleted))
+    if(OXTSystemRemoveEvent (p_id, p_reocurring, &t_event_id_deleted))
     {
         ctxt.SetTheResultToValue(*t_event_id_deleted);
         return;
@@ -106,17 +106,17 @@ void MCCalendarExecRemoveEvent(MCExecContext& ctxt, MCStringRef p_id, bool p_reo
     ctxt.Throw();
 }
 
-void MCCalendarExecAddEvent(MCExecContext& ctxt, MCArrayRef p_data)
+void OXTCalendarExecAddEvent(OXTExecContext& ctxt, OXTArrayRef p_data)
 {
-    MCAutoStringRef t_result;
-    MCCalendar t_new_event_data;
+    OXTAutoStringRef t_result;
+    OXTCalendar t_new_event_data;
     bool t_success;
     
-    t_success = MCArrayDataToCalendar(p_data, t_new_event_data);
+    t_success = OXTArrayDataToCalendar(p_data, t_new_event_data);
     
     if (t_success)
     {
-        if (MCSystemAddEvent(t_new_event_data, &t_result))
+        if (OXTSystemAddEvent(t_new_event_data, &t_result))
         {
             ctxt.SetTheResultToValue(*t_result);
             return;
@@ -127,11 +127,11 @@ void MCCalendarExecAddEvent(MCExecContext& ctxt, MCArrayRef p_data)
     ctxt.Throw();
 }
 
-void MCCalendarGetCalendars(MCExecContext& ctxt)
+void OXTCalendarGetCalendars(OXTExecContext& ctxt)
 {
-    MCAutoStringRef t_result;
+    OXTAutoStringRef t_result;
     
-    if (MCSystemGetCalendarsEvent(&t_result))
+    if (OXTSystemGetCalendarsEvent(&t_result))
     {
         ctxt.SetTheResultToValue(*t_result);
         return;
@@ -141,11 +141,11 @@ void MCCalendarGetCalendars(MCExecContext& ctxt)
     ctxt.Throw();
 }
 
-void MCCalendarExecFindEvent(MCExecContext& ctxt, MCDateTime p_start_date, MCDateTime p_end_date)
+void OXTCalendarExecFindEvent(OXTExecContext& ctxt, OXTDateTime p_start_date, OXTDateTime p_end_date)
 {
-    MCAutoStringRef t_result;
+    OXTAutoStringRef t_result;
     
-    if (MCSystemFindEvent(p_start_date, p_end_date, &t_result))
+    if (OXTSystemFindEvent(p_start_date, p_end_date, &t_result))
     {
         ctxt.SetTheResultToValue(*t_result);
         return;

@@ -37,10 +37,10 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-class Thing : public MCObject
+class Thing : public OXTObject
 {
 public:
-	bool visit_self(MCObjectVisitor *) override
+	bool visit_self(OXTObjectVisitor *) override
 	{
 		return true;
 	}
@@ -51,15 +51,15 @@ class dragdrop : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 		// (what an object that goes away asks for)
-		if (MCsystem == nil)
-			MCS_preinit();
-		MCUndoInitialize();
-		m_screen = MCscreen;
-		MCScreenReplace(new MCUIDC);
-		MCDeletedObjectsSetup();
-		MCDragDropInitialize();
+		if (OXTsystem == nil)
+			OXTS_preinit();
+		OXTUndoInitialize();
+		m_screen = OXTscreen;
+		OXTScreenReplace(new OXTUIDC);
+		OXTDeletedObjectsSetup();
+		OXTDragDropInitialize();
 		m_one = new Thing;
 		m_two = new Thing;
 	}
@@ -68,27 +68,27 @@ protected:
 	{
 		delete m_one;
 		delete m_two;
-		MCDragDropInitialize();
-		MCDeletedObjectsTeardown();
-		delete MCscreen;
-		MCScreenReplace(m_screen);
-		MCUndoFinalize();
-		MCFinalize();
+		OXTDragDropInitialize();
+		OXTDeletedObjectsTeardown();
+		delete OXTscreen;
+		OXTScreenReplace(m_screen);
+		OXTUndoFinalize();
+		OXTFinalize();
 	}
 
 	void expect_no_objects(void)
 	{
-		EXPECT_FALSE(MCDragDropGetCandidate() . IsValid());
-		EXPECT_FALSE(MCDragDropGetSource() . IsValid());
-		EXPECT_FALSE(MCDragDropGetDestination() . IsValid());
-		EXPECT_FALSE(MCDragDropGetDropField() . IsValid());
+		EXPECT_FALSE(OXTDragDropGetCandidate() . IsValid());
+		EXPECT_FALSE(OXTDragDropGetSource() . IsValid());
+		EXPECT_FALSE(OXTDragDropGetDestination() . IsValid());
+		EXPECT_FALSE(OXTDragDropGetDropField() . IsValid());
 	}
 
 	Thing *m_one = nullptr;
 	Thing *m_two = nullptr;
 
 private:
-	MCUIDC *m_screen;
+	OXTUIDC *m_screen;
 };
 
 } // namespace
@@ -96,81 +96,81 @@ private:
 TEST_F(dragdrop, nothing_is_dragged_when_the_engine_starts)
 {
 	expect_no_objects();
-	EXPECT_EQ(DRAG_ACTION_NONE, MCDragDropGetAction());
-	EXPECT_EQ(DRAG_ACTION_NONE, MCDragDropGetOptions() . allowed_actions);
-	EXPECT_EQ(0u, MCDragDropGetOptions() . image_id);
+	EXPECT_EQ(DRAG_ACTION_NONE, OXTDragDropGetAction());
+	EXPECT_EQ(DRAG_ACTION_NONE, OXTDragDropGetOptions() . allowed_actions);
+	EXPECT_EQ(0u, OXTDragDropGetOptions() . image_id);
 
 	// ...nor when it starts again in the same process
-	MCDragDropSetCandidate(m_one);
-	MCDragDropSetSource(m_one);
-	MCDragDropSetDestination(m_two);
-	MCDragDropSetAction(DRAG_ACTION_LINK);
-	MCDragDropSetAllowedActions(DRAG_ACTION_MOVE | DRAG_ACTION_LINK);
-	MCDragDropSetImageId(1234);
-	MCDragDropInitialize();
+	OXTDragDropSetCandidate(m_one);
+	OXTDragDropSetSource(m_one);
+	OXTDragDropSetDestination(m_two);
+	OXTDragDropSetAction(DRAG_ACTION_LINK);
+	OXTDragDropSetAllowedActions(DRAG_ACTION_MOVE | DRAG_ACTION_LINK);
+	OXTDragDropSetImageId(1234);
+	OXTDragDropInitialize();
 	expect_no_objects();
-	EXPECT_EQ(DRAG_ACTION_NONE, MCDragDropGetAction());
-	EXPECT_EQ(DRAG_ACTION_NONE, MCDragDropGetOptions() . allowed_actions);
-	EXPECT_EQ(0u, MCDragDropGetOptions() . image_id);
+	EXPECT_EQ(DRAG_ACTION_NONE, OXTDragDropGetAction());
+	EXPECT_EQ(DRAG_ACTION_NONE, OXTDragDropGetOptions() . allowed_actions);
+	EXPECT_EQ(0u, OXTDragDropGetOptions() . image_id);
 }
 
 TEST_F(dragdrop, a_press_of_the_mouse_forgets_what_was_said_of_the_last_drag)
 {
-	MCPoint t_offset = {3, 4};
-	MCDragDropSetAllowedActions(DRAG_ACTION_MOVE | DRAG_ACTION_LINK);
-	MCDragDropSetImageId(1234);
-	MCDragDropSetImageOffset(t_offset);
-	MCDragDropSetAction(DRAG_ACTION_MOVE);
-	EXPECT_EQ(DRAG_ACTION_MOVE | DRAG_ACTION_LINK, MCDragDropGetOptions() . allowed_actions);
-	EXPECT_EQ(1234u, MCDragDropGetOptions() . image_id);
-	EXPECT_EQ(3, MCDragDropGetOptions() . image_offset . x);
-	EXPECT_EQ(4, MCDragDropGetOptions() . image_offset . y);
-	EXPECT_EQ(DRAG_ACTION_MOVE, MCDragDropGetAction());
+	OXTPoint t_offset = {3, 4};
+	OXTDragDropSetAllowedActions(DRAG_ACTION_MOVE | DRAG_ACTION_LINK);
+	OXTDragDropSetImageId(1234);
+	OXTDragDropSetImageOffset(t_offset);
+	OXTDragDropSetAction(DRAG_ACTION_MOVE);
+	EXPECT_EQ(DRAG_ACTION_MOVE | DRAG_ACTION_LINK, OXTDragDropGetOptions() . allowed_actions);
+	EXPECT_EQ(1234u, OXTDragDropGetOptions() . image_id);
+	EXPECT_EQ(3, OXTDragDropGetOptions() . image_offset . x);
+	EXPECT_EQ(4, OXTDragDropGetOptions() . image_offset . y);
+	EXPECT_EQ(DRAG_ACTION_MOVE, OXTDragDropGetAction());
 
-	MCDragDropPrepare();
-	EXPECT_EQ(DRAG_ACTION_COPY, MCDragDropGetOptions() . allowed_actions);
-	EXPECT_EQ(0u, MCDragDropGetOptions() . image_id);
-	EXPECT_EQ(0, MCDragDropGetOptions() . image_offset . x);
-	EXPECT_EQ(0, MCDragDropGetOptions() . image_offset . y);
-	EXPECT_EQ(DRAG_ACTION_NONE, MCDragDropGetAction());
+	OXTDragDropPrepare();
+	EXPECT_EQ(DRAG_ACTION_COPY, OXTDragDropGetOptions() . allowed_actions);
+	EXPECT_EQ(0u, OXTDragDropGetOptions() . image_id);
+	EXPECT_EQ(0, OXTDragDropGetOptions() . image_offset . x);
+	EXPECT_EQ(0, OXTDragDropGetOptions() . image_offset . y);
+	EXPECT_EQ(DRAG_ACTION_NONE, OXTDragDropGetAction());
 }
 
 TEST_F(dragdrop, an_object_that_is_not_on_the_screen_any_more_is_in_no_drag)
 {
-	MCDragDropSetSource(m_one);
-	MCDragDropSetDestination(m_two);
+	OXTDragDropSetSource(m_one);
+	OXTDragDropSetDestination(m_two);
 
-	MCDragDropForgetObject(m_two, false);
-	EXPECT_TRUE(MCDragDropGetSource() . IsBoundTo(m_one));
-	EXPECT_FALSE(MCDragDropGetDestination() . IsValid());
+	OXTDragDropForgetObject(m_two, false);
+	EXPECT_TRUE(OXTDragDropGetSource() . IsBoundTo(m_one));
+	EXPECT_FALSE(OXTDragDropGetDestination() . IsValid());
 
 	// (what is dragged can be over itself)
-	MCDragDropSetDestination(m_one);
-	MCDragDropForgetObject(m_two, true);
-	EXPECT_TRUE(MCDragDropGetSource() . IsBoundTo(m_one));
-	EXPECT_TRUE(MCDragDropGetDestination() . IsBoundTo(m_one));
-	MCDragDropForgetObject(m_one, true);
+	OXTDragDropSetDestination(m_one);
+	OXTDragDropForgetObject(m_two, true);
+	EXPECT_TRUE(OXTDragDropGetSource() . IsBoundTo(m_one));
+	EXPECT_TRUE(OXTDragDropGetDestination() . IsBoundTo(m_one));
+	OXTDragDropForgetObject(m_one, true);
 	expect_no_objects();
 }
 
 TEST_F(dragdrop, a_deleted_object_is_in_no_drag)
 {
 	Thing *t_thing = new Thing;
-	MCDragDropSetCandidate(t_thing);
-	MCDragDropSetSource(t_thing);
-	MCDragDropSetDestination(t_thing);
+	OXTDragDropSetCandidate(t_thing);
+	OXTDragDropSetSource(t_thing);
+	OXTDragDropSetDestination(t_thing);
 	delete t_thing;
 	expect_no_objects();
 }
 
 TEST_F(dragdrop, nothing_is_dragged_after_the_end)
 {
-	MCDragDropSetCandidate(m_one);
-	MCDragDropSetSource(m_one);
-	MCDragDropSetDestination(m_two);
-	MCDragDropSetAction(DRAG_ACTION_COPY);
-	MCDragDropEnd();
+	OXTDragDropSetCandidate(m_one);
+	OXTDragDropSetSource(m_one);
+	OXTDragDropSetDestination(m_two);
+	OXTDragDropSetAction(DRAG_ACTION_COPY);
+	OXTDragDropEnd();
 	expect_no_objects();
 	// What was done with it is still there to ask for
-	EXPECT_EQ(DRAG_ACTION_COPY, MCDragDropGetAction());
+	EXPECT_EQ(DRAG_ACTION_COPY, OXTDragDropGetAction());
 }

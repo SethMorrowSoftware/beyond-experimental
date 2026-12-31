@@ -28,7 +28,7 @@ private command _TestObjectIsObjectName pType
 	end switch
 	put it into tObj
 	
-	-- force obj resolution to use MCU_matchname
+	-- force obj resolution to use OXTU_matchname
 	local tName, tResult
 	put the name of tObj into tName
 	do "get there is a" && pType && "tName"

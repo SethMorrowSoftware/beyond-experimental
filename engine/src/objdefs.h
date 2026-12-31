@@ -48,15 +48,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define MAX_BORDER 255
 
 // In pixels. The width of a scrollbar that a field, a group or a menu has
-const uint2 MCscrollbarwidth = DEFAULT_SB_WIDTH;
+const uint2 OXTscrollbarwidth = DEFAULT_SB_WIDTH;
 // and of the border around the control with the focus
-const uint2 MCfocuswidth = 2;
+const uint2 OXTfocuswidth = 2;
 // The width and height of a handle of a selected control
-const uint2 MCsizewidth = 8;
+const uint2 OXTsizewidth = 8;
 // What the first size of a new control or stack is a multiple of
-const uint2 MCminsize = 8;
+const uint2 OXTminsize = 8;
 // How far a copy of a control or stack is from the first one, both ways
-const uint2 MCcloneoffset = 32;
+const uint2 OXTcloneoffset = 32;
 
 #define TEXT_Y_OFFSET 6
 #define MAX_PLANES 8
@@ -92,10 +92,10 @@ const uint2 MCcloneoffset = 32;
 
 #define F_CLEAR                0
 #define F_STYLE                0x7
-// MCScrollbar styles
+// OXTScrollbar styles
 #define F_VERTICAL             0
 #define F_HORIZONTAL           1
-// MCButton styles
+// OXTButton styles
 #define F_STANDARD             0
 #define F_ROUNDRECT            1
 #define F_CHECK                3
@@ -103,7 +103,7 @@ const uint2 MCcloneoffset = 32;
 #define F_MENU                 5
 #define F_OVAL_BUTTON          6
 #define F_RECTANGLE            7
-// MCGraphic styles
+// OXTGraphic styles
 #define F_G_RECTANGLE          0
 #define F_ROUNDRECT            1
 #define F_POLYGON              2
@@ -132,11 +132,11 @@ const uint2 MCcloneoffset = 32;
 #define F_LOCK_LOCATION         (1UL << 27)
 // General behavior attributes
 #define F_TRAVERSAL_ON          (1UL << 13)
-// MCDispatch attributes
+// OXTDispatch attributes
 #define F_WAS_LICENSED          (1UL << 14)
 /* #define F_HOME                  (1UL << 15) -- no longer used as of 4.6.3-dp-1 */
 #define F_PENDING               (1UL << 16)
-// MCButton attributes
+// OXTButton attributes
 #define F_AUTO_ARM              (1UL << 14)
 #define F_AUTO_HILITE           (1UL << 15)
 #define F_SHARED_HILITE         (1UL << 16)
@@ -150,7 +150,7 @@ const uint2 MCcloneoffset = 32;
 #define F_LABEL_WIDTH           (1UL << 24)
 #define F_HAS_ICONS             (1UL << 25) // was F_HILITE_ICON
 #define F_MENU_LINES            (1UL << 26)
-// MCButton behaviors
+// OXTButton behaviors
 #define F_ARM_MODE              (3UL << 28)
 #define F_ARM_NONE               0
 #define F_ARM_BORDER            (2UL << 28)
@@ -160,7 +160,7 @@ const uint2 MCcloneoffset = 32;
 #define F_HILITE_NONE            0
 #define F_HILITE_BORDER         (2UL << 30)
 #define F_HILITE_FILL           (1UL << 30)
-// MCField attributes
+// OXTField attributes
 #define F_VGRID                 (1UL << 0)
 #define F_HGRID                 (1UL << 1)
 #define F_AUTO_TAB              (1UL << 14)
@@ -181,7 +181,7 @@ const uint2 MCcloneoffset = 32;
 #define F_TOGGLE_HILITE         (1UL << 29)
 #define F_3D_HILITE             (1UL << 30)
 #define F_F_AUTO_ARM            (1UL << 31)
-// MCImage attributes
+// OXTImage attributes
 #define F_DONT_DITHER           (1UL << 14)
 #define F_TRUE_COLOR            (1UL << 15)
 #define F_HAS_FILENAME          (1UL << 16)
@@ -198,7 +198,7 @@ const uint2 MCcloneoffset = 32;
 #define F_I_ALWAYS_BUFFER       (1UL << 24)
 #define F_CONSTANT_MASK         (1UL << 25)
 #define F_ANGLE                 (1UL << 26)
-// MCGraphic attributes
+// OXTGraphic attributes
 #define F_CAPROUND              (1UL << 14)
 #define F_JOINSTYLE             (3UL << 15)
 #define F_JOINROUND             (1UL << 15)
@@ -222,7 +222,7 @@ const uint2 MCcloneoffset = 32;
 #define F_FILLRULENONZERO		(2UL << 28)
 #define F_FILLRULEEVENODD		(3UL << 28)
 
-// MCPlayer attributes
+// OXTPlayer attributes
 #define F_FRAME_RATE            (1UL << 14)
 //#define F_ALWAYS_BUFFER         (1UL << 15)
 #define F_DONT_REFRESH          (1UL << 16)
@@ -233,28 +233,28 @@ const uint2 MCcloneoffset = 32;
 #define F_SHOW_SELECTION        (1UL << 21)
 #define F_SHOW_VOLUME           (1UL << 22)
 #define F_MIRRORED              (1UL << 23)
-// MCVideoClip attributes, scale is for backward compatibility
+// OXTVideoClip attributes, scale is for backward compatibility
 #define F_SCALE_FACTOR          (1UL << 15)
-// MCEPS attributes
+// OXTEPS attributes
 #define F_RETAIN_IMAGE          (1UL << 14)
 #define F_RETAIN_POSTSCRIPT     (1UL << 15)
 #define F_SCALE_INDEPENDENTLY (  1UL << 16)
-// MCAudioClip attributes
+// OXTAudioClip attributes
 #define F_LOUDNESS              (1UL << 14)
 #define F_EXTERNAL              (1UL << 15)
 #define F_UNSIGNED              (1UL << 16)
-// MCScrollbar attributes
+// OXTScrollbar attributes
 #define F_SAVE_ATTS             (1UL << 14)
 #define F_SCALE                 (1UL << 15)
 #define F_HAS_VALUES            (1UL << 16)
 #define F_SHOW_VALUE            (1UL << 17)
 #define F_PROGRESS              (1UL << 18)
 #define F_SB_STYLE              (F_SCALE | F_PROGRESS)
-// MCCard attributes
+// OXTCard attributes
 #define F_C_CANT_DELETE         (1UL << 14)
 #define F_MARKED                (1UL << 15)
 #define F_C_DONT_SEARCH         (1UL << 16)
-// MCGroup attributes
+// OXTGroup attributes
 #define F_RADIO_BEHAVIOR        (1UL << 14)
 #define F_TAB_GROUP_BEHAVIOR    (1UL << 15)
 #define F_G_CANT_DELETE         (1UL << 16)
@@ -283,7 +283,7 @@ const uint2 MCcloneoffset = 32;
 //   multiple cards, or is allowed to be placed on multiple cards.
 #define F_GROUP_SHARED			(1UL << 30)
 
-// MCStack attributes
+// OXTStack attributes
 #define F_LINK_ATTS             (1UL << 5)
 #define F_S_CANT_DELETE         (1UL << 14)
 #define F_ALWAYS_BUFFER         (1UL << 15)
@@ -309,7 +309,7 @@ const uint2 MCcloneoffset = 32;
 #define F_STACK_FILES           (1UL << 31)
 #define F_TAKE_FLAGS            (F_STYLE | F_RESIZABLE | F_DECORATIONS \
 				 | F_CANT_MODIFY | F_ALWAYS_BUFFER)
-// MCBlock attributes
+// OXTBlock attributes
 #define F_HAS_COLOR             (1UL << 14)
 // MW-2012-01-06: [[ Block Metadata ]] Flag that indicates the metadata field is used.
 #define F_HAS_METADATA          (1UL << 15)
@@ -371,7 +371,7 @@ const uint2 MCcloneoffset = 32;
 #define EF_LINK_COLORS          (1UL << 1)
 #define EF_NO_FOCUS_BORDER      (1UL << 2)
 
-// MW-2012-02-16: [[ LogFonts ]] The logical font flags - recorded in MCObject::m_font_flags.
+// MW-2012-02-16: [[ LogFonts ]] The logical font flags - recorded in OXTObject::m_font_flags.
 
 // If 'unicode-tag' is set then it means the object's textFont had a ,unicode
 // tag when it was loaded. (This is used in individual objects to set the unicode
@@ -389,7 +389,7 @@ const uint2 MCcloneoffset = 32;
 #define FF_HAS_TEXTSIZE			(1UL << 2)
 #define FF_HAS_ALL_FATTR		(FF_HAS_TEXTFONT | FF_HAS_TEXTSTYLE | FF_HAS_TEXTSIZE)
 
-// MCControl state
+// OXTControl state
 #define CS_CLEAR                0
 #define CS_NO_MESSAGES          (1UL << 0)
 #define CS_NO_FILE              (1UL << 1)
@@ -411,7 +411,7 @@ const uint2 MCcloneoffset = 32;
 
 #define CS_GRAB                 (1UL << 30)
 #define CS_MENU_ATTACHED        (1UL << 31)
-// MCButton state
+// OXTButton state
 #define CS_ARMED                (1UL << 13)
 #define CS_SUBMENU              (1UL << 14)
 //#define CS_SUBMENU_CLOSED       (1UL << 15)
@@ -423,7 +423,7 @@ const uint2 MCcloneoffset = 32;
 #define CS_MOUSE_UP_MENU        (1UL << 21)
 #define CS_VISITED              (1UL << 22)
 
-// MCImage state
+// OXTImage state
 #define CS_BEEN_MOVED           (1UL << 13)
 
 #define CS_MAGNIFY              (1UL << 14)
@@ -439,9 +439,9 @@ const uint2 MCcloneoffset = 32;
 #define CS_REVERSE              (1UL << 24)
 #define CS_DO_START             (1UL << 25)
 //#define CS_LOADING				(1UL << 26) /* OBSOLETE */
-// MCScrollbar state
+// OXTScrollbar state
 #define CS_SCROLL               (1UL << 13)
-// MCField state
+// OXTField state
 #define CS_SELECTING            (1UL << 13)
 #define CS_HSCROLL              (1UL << 14)
 #define CS_VSCROLL              (1UL << 15)
@@ -457,23 +457,23 @@ const uint2 MCcloneoffset = 32;
 #define CS_MENUFIELD			(1UL << 24)
 #define CS_MOUSEDOWN			(1UL << 25)
 #define CS_IN_TEXTCHANGED		(1UL << 26)
-// MCGraphic state
+// OXTGraphic state
 #define CS_CREATE_POINTS        (1UL << 13)
-// MCPlayer state
+// OXTPlayer state
 #define CS_PREPARED             (1UL << 13)
 #define CS_PLAYING              (1UL << 14)
 #define CS_PAUSED               (1UL << 15)
 #define CS_CLOSING              (1UL << 16)
 #define CS_EXTERNAL_CONTROLLER	(1UL << 17)
 #define CS_CTC_PENDING          (1UL << 18)
-// MCGroup state
+// OXTGroup state
 #define CS_NEED_UPDATE          (1UL << 13)
 // Uses CS_HSCROLL 14
 // Uses CS_VSCROLL 15
 #define CS_SENDING_RESIZE		(1UL << 16)
-// MCCard state
+// OXTCard state
 #define CS_INSIDE               (1UL << 15)
-// MCStack state
+// OXTStack state
 #define CS_BEEN_MOVED           (1UL << 13)
 #define CS_LOCK_SCREEN			(1UL << 14)
 #define CS_NO_FOCUS             (1UL << 15)
@@ -530,13 +530,13 @@ const uint2 MCcloneoffset = 32;
 #define HH_RESIZE_CONTROL		(1UL << 5)
 #define HH_CLOSE_CONTROL		(1UL << 6)
 
-// MCParagraph state
+// OXTParagraph state
 #define PS_FRONT                (1UL << 0)
 #define PS_BACK                 (1UL << 1)
 #define PS_HILITED              (PS_FRONT | PS_BACK)
 #define PS_LINES_NOT_SYNCHED		(1UL << 2)
 
-// MCStack decorations
+// OXTStack decorations
 #define DECORATION_LENGTH     64
 
 #define DECORATION_MINIMIZE_WIDTH 96
@@ -600,12 +600,12 @@ Keynames;
 
 typedef struct _Linkatts
 {
-	MCColor color;
-	MCStringRef colorname;
-	MCColor hilitecolor;
-	MCStringRef hilitecolorname;
-	MCColor visitedcolor;
-	MCStringRef visitedcolorname;
+	OXTColor color;
+	OXTStringRef colorname;
+	OXTColor hilitecolor;
+	OXTStringRef hilitecolorname;
+	OXTColor visitedcolor;
+	OXTStringRef visitedcolorname;
 	Boolean underline;
 }
 Linkatts;
@@ -796,44 +796,44 @@ enum Lang_charset
 	LCH_DEFAULT = 255
 };
 
-enum MCImagePaletteType
+enum OXTImagePaletteType
 {
-	kMCImagePaletteTypeEmpty,
-	kMCImagePaletteTypeWebSafe,
-	kMCImagePaletteTypeOptimal,
-	kMCImagePaletteTypeCustom,
+	kOXTImagePaletteTypeEmpty,
+	kOXTImagePaletteTypeWebSafe,
+	kOXTImagePaletteTypeOptimal,
+	kOXTImagePaletteTypeCustom,
 };
 
-typedef struct _MCImagePaletteSettings
+typedef struct _OXTImagePaletteSettings
 {
-	MCImagePaletteType type;
-	MCColor *colors;
+	OXTImagePaletteType type;
+	OXTColor *colors;
 	uint32_t ncolors;
-} MCImagePaletteSettings;
+} OXTImagePaletteSettings;
 
 // MW-2014-07-17: [[ ImageMetadata ]] Struct representing image metadata contents - at
 //   some point (post-7.0) this would be better as an opaque type, but this will do for now.
-struct MCImageMetadata
+struct OXTImageMetadata
 {
     bool has_density : 1;
     double density;
 };
 
-enum MCGravity
+enum OXTGravity
 {
-    kMCGravityNone,
-    kMCGravityLeft,
-    kMCGravityTop,
-    kMCGravityRight,
-    kMCGravityBottom,
-    kMCGravityTopLeft,
-    kMCGravityTopRight,
-    kMCGravityBottomLeft,
-    kMCGravityBottomRight,
-    kMCGravityCenter,
-    kMCGravityResize,
-    kMCGravityResizeAspect,
-    kMCGravityResizeAspectFill,
+    kOXTGravityNone,
+    kOXTGravityLeft,
+    kOXTGravityTop,
+    kOXTGravityRight,
+    kOXTGravityBottom,
+    kOXTGravityTopLeft,
+    kOXTGravityTopRight,
+    kOXTGravityBottomLeft,
+    kOXTGravityBottomRight,
+    kOXTGravityCenter,
+    kOXTGravityResize,
+    kOXTGravityResizeAspect,
+    kOXTGravityResizeAspectFill,
 };
 
 #endif

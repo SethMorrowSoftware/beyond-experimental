@@ -22,34 +22,34 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCGRegionCreate(MCGRegionRef &r_region)
+bool OXTGRegionCreate(OXTGRegionRef &r_region)
 {
 	bool t_success;
 	t_success = true;
 	
-	MCGRegionRef t_region;
+	OXTGRegionRef t_region;
 	t_region = nil;
 	
 	if (t_success)
-		t_success = MCMemoryCreate(t_region);
+		t_success = OXTMemoryCreate(t_region);
 
 	if (t_success)
 		r_region = t_region;
 	else
-		MCGRegionDestroy(t_region);
+		OXTGRegionDestroy(t_region);
 	
 	return t_success;
 }
 
-void MCGRegionDestroy(MCGRegionRef p_region)
+void OXTGRegionDestroy(OXTGRegionRef p_region)
 {
 	if (p_region == nil)
 		return;
 	
-	MCMemoryDestroy(p_region);
+	OXTMemoryDestroy(p_region);
 }
 
-bool MCGRegionCopy(MCGRegionRef p_region, MCGRegionRef &r_copy)
+bool OXTGRegionCopy(OXTGRegionRef p_region, OXTGRegionRef &r_copy)
 {
 	if (p_region == nil)
 		return false;
@@ -57,43 +57,43 @@ bool MCGRegionCopy(MCGRegionRef p_region, MCGRegionRef &r_copy)
 	bool t_success;
 	t_success = true;
 	
-	MCGRegionRef t_copy;
+	OXTGRegionRef t_copy;
 	t_copy = nil;
 	
 	if (t_success)
-		t_success = MCGRegionCreate(t_copy) && MCGRegionSetRegion(t_copy, p_region);
+		t_success = OXTGRegionCreate(t_copy) && OXTGRegionSetRegion(t_copy, p_region);
 	
 	if (t_success)
 		r_copy = t_copy;
 	else
-		MCGRegionDestroy(t_copy);
+		OXTGRegionDestroy(t_copy);
 	
 	return t_success;
 }
 
 //////////
 
-bool MCGRegionIsEmpty(MCGRegionRef p_region)
+bool OXTGRegionIsEmpty(OXTGRegionRef p_region)
 {
 	return p_region == nil || p_region->region.isEmpty();
 }
 
 //////////
 
-MCGIntegerRectangle MCGRegionGetBounds(MCGRegionRef p_region)
+OXTGIntegerRectangle OXTGRegionGetBounds(OXTGRegionRef p_region)
 {
 	if (p_region == nil)
-		return MCGIntegerRectangleMake(0, 0, 0, 0);
+		return OXTGIntegerRectangleMake(0, 0, 0, 0);
 	
 	SkIRect t_irect;
 	t_irect = p_region->region.getBounds();
 	
-	return MCGIntegerRectangleMake(t_irect.x(), t_irect.y(), t_irect.width(), t_irect.height());
+	return OXTGIntegerRectangleMake(t_irect.x(), t_irect.y(), t_irect.width(), t_irect.height());
 }
 
 //////////
 
-bool MCGRegionSetEmpty(MCGRegionRef p_region)
+bool OXTGRegionSetEmpty(OXTGRegionRef p_region)
 {
 	if (p_region == nil)
 		return false;
@@ -103,7 +103,7 @@ bool MCGRegionSetEmpty(MCGRegionRef p_region)
 	return true;
 }
 
-bool MCGRegionSetRect(MCGRegionRef p_region, const MCGIntegerRectangle &p_rect)
+bool OXTGRegionSetRect(OXTGRegionRef p_region, const OXTGIntegerRectangle &p_rect)
 {
 	if (p_region == nil)
 		return false;
@@ -113,7 +113,7 @@ bool MCGRegionSetRect(MCGRegionRef p_region, const MCGIntegerRectangle &p_rect)
 	return true;
 }
 
-bool MCGRegionSetRegion(MCGRegionRef p_region, MCGRegionRef p_other)
+bool OXTGRegionSetRegion(OXTGRegionRef p_region, OXTGRegionRef p_other)
 {
 	if (p_region == nil || p_other == nil)
 		return false;
@@ -125,7 +125,7 @@ bool MCGRegionSetRegion(MCGRegionRef p_region, MCGRegionRef p_other)
 
 //////////
 
-bool MCGRegionAddRect(MCGRegionRef p_region, const MCGIntegerRectangle &p_rect)
+bool OXTGRegionAddRect(OXTGRegionRef p_region, const OXTGIntegerRectangle &p_rect)
 {
 	if (p_region == nil)
 		return false;
@@ -135,7 +135,7 @@ bool MCGRegionAddRect(MCGRegionRef p_region, const MCGIntegerRectangle &p_rect)
 	return true;
 }
 
-bool MCGRegionAddRegion(MCGRegionRef p_region, MCGRegionRef p_other)
+bool OXTGRegionAddRegion(OXTGRegionRef p_region, OXTGRegionRef p_other)
 {
 	if (p_region == nil || p_other == nil)
 		return false;
@@ -145,7 +145,7 @@ bool MCGRegionAddRegion(MCGRegionRef p_region, MCGRegionRef p_other)
 	return true;
 }
 
-bool MCGRegionIntersectRect(MCGRegionRef p_region, const MCGIntegerRectangle &p_rect)
+bool OXTGRegionIntersectRect(OXTGRegionRef p_region, const OXTGIntegerRectangle &p_rect)
 {
 	if (p_region == nil)
 		return false;
@@ -155,7 +155,7 @@ bool MCGRegionIntersectRect(MCGRegionRef p_region, const MCGIntegerRectangle &p_
 	return true;
 }
 
-bool MCGRegionIntersectRegion(MCGRegionRef p_region, MCGRegionRef p_other)
+bool OXTGRegionIntersectRegion(OXTGRegionRef p_region, OXTGRegionRef p_other)
 {
 	if (p_region == nil || p_other == nil)
 		return false;
@@ -167,7 +167,7 @@ bool MCGRegionIntersectRegion(MCGRegionRef p_region, MCGRegionRef p_other)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCGRegionTranslate(MCGRegionRef p_region, int32_t p_dx, int32_t p_dy)
+bool OXTGRegionTranslate(OXTGRegionRef p_region, int32_t p_dx, int32_t p_dy)
 {
 	if (p_region == nil)
 		return false;
@@ -179,7 +179,7 @@ bool MCGRegionTranslate(MCGRegionRef p_region, int32_t p_dx, int32_t p_dy)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCGRegionIterate(MCGRegionRef p_region, MCGRegionIterateCallback p_callback, void *p_context)
+bool OXTGRegionIterate(OXTGRegionRef p_region, OXTGRegionIterateCallback p_callback, void *p_context)
 {
 	if (p_region == nil)
 		return false;
@@ -192,7 +192,7 @@ bool MCGRegionIterate(MCGRegionRef p_region, MCGRegionIterateCallback p_callback
 	while (t_success && !t_iterator.done())
 	{
 		const SkIRect &t_rect = t_iterator.rect();
-		t_success = p_callback(p_context, MCGIntegerRectangleMake(t_rect.x(), t_rect.y(), t_rect.width(), t_rect.height()));
+		t_success = p_callback(p_context, OXTGIntegerRectangleMake(t_rect.x(), t_rect.y(), t_rect.width(), t_rect.height()));
 		t_iterator.next();
 	}
 	
@@ -201,52 +201,52 @@ bool MCGRegionIterate(MCGRegionRef p_region, MCGRegionIterateCallback p_callback
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCGRegionCopyWithTransformIterateContext
+struct OXTGRegionCopyWithTransformIterateContext
 {
-	MCGRegionRef region;
-	MCGAffineTransform transform;
+	OXTGRegionRef region;
+	OXTGAffineTransform transform;
 };
 
-bool MCGRegionCopyWithTransformIterateCallback(void *p_context, const MCGIntegerRectangle &p_rect)
+bool OXTGRegionCopyWithTransformIterateCallback(void *p_context, const OXTGIntegerRectangle &p_rect)
 {
-	MCGRegionCopyWithTransformIterateContext *t_context;
-	t_context = static_cast<MCGRegionCopyWithTransformIterateContext*>(p_context);
+	OXTGRegionCopyWithTransformIterateContext *t_context;
+	t_context = static_cast<OXTGRegionCopyWithTransformIterateContext*>(p_context);
 	
-	return MCGRegionAddRect(t_context->region, MCGIntegerRectangleGetTransformedBounds(p_rect, t_context->transform));
+	return OXTGRegionAddRect(t_context->region, OXTGIntegerRectangleGetTransformedBounds(p_rect, t_context->transform));
 }
 
-bool MCGRegionCopyWithTransform(MCGRegionRef p_region, const MCGAffineTransform &p_transform, MCGRegionRef &r_copy)
+bool OXTGRegionCopyWithTransform(OXTGRegionRef p_region, const OXTGAffineTransform &p_transform, OXTGRegionRef &r_copy)
 {
 	if (p_region == nil)
 		return false;
 	
-	MCGRegionRef t_copy;
+	OXTGRegionRef t_copy;
 	t_copy = nil;
 	
-	if (!MCGRegionCreate(t_copy))
+	if (!OXTGRegionCreate(t_copy))
 		return false;
 	
-	if (MCGAffineTransformIsRectangular(p_transform))
+	if (OXTGAffineTransformIsRectangular(p_transform))
 	{
-		MCGRegionCopyWithTransformIterateContext t_context;
+		OXTGRegionCopyWithTransformIterateContext t_context;
 		t_context.region = t_copy;
 		t_context.transform = p_transform;
 		
-		if (MCGRegionIterate(p_region, MCGRegionCopyWithTransformIterateCallback, &t_context))
+		if (OXTGRegionIterate(p_region, OXTGRegionCopyWithTransformIterateCallback, &t_context))
 		{
 			r_copy = t_copy;
 			return true;
 		}
 		else
 		{
-			MCGRegionDestroy(t_copy);
+			OXTGRegionDestroy(t_copy);
 			return false;
 		}
 	}
 	else
 	{
 		SkMatrix t_matrix;
-		MCGAffineTransformToSkMatrix(p_transform, t_matrix);
+		OXTGAffineTransformToSkMatrix(p_transform, t_matrix);
 		
 		SkPath t_path;
 		p_region->region.getBoundaryPath(&t_path);

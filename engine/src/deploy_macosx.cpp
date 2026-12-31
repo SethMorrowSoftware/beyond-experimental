@@ -957,37 +957,37 @@ struct mach_64bit
 
 static void swap_uint32(bool p_to_network, uint32_t& x)
 {
-	MCDeployByteSwapRecord(p_to_network, "l", &x, sizeof(uint32_t));
+	OXTDeployByteSwapRecord(p_to_network, "l", &x, sizeof(uint32_t));
 }
 
 static void swap_fat_header(bool p_to_network, fat_header& x)
 {
-	MCDeployByteSwapRecord(p_to_network, "ll", &x, sizeof(fat_header));
+	OXTDeployByteSwapRecord(p_to_network, "ll", &x, sizeof(fat_header));
 }
 
 static void swap_fat_arch(bool p_to_network, fat_arch& x)
 {
-	MCDeployByteSwapRecord(p_to_network, "lllll", &x, sizeof(fat_arch));
+	OXTDeployByteSwapRecord(p_to_network, "lllll", &x, sizeof(fat_arch));
 }
 
 static void swap_mach_header(bool p_to_network, mach_header& x)
 {
-	MCDeployByteSwapRecord(p_to_network, "lllllll", &x, sizeof(mach_header));
+	OXTDeployByteSwapRecord(p_to_network, "lllllll", &x, sizeof(mach_header));
 }
 
 static void swap_load_command_hdr(bool p_to_network, load_command& x)
 {
-	MCDeployByteSwapRecord(p_to_network, "ll", &x, sizeof(load_command));
+	OXTDeployByteSwapRecord(p_to_network, "ll", &x, sizeof(load_command));
 }
 
 static void swap_segment_command(bool p_to_network, segment_command& x)
 {
-	MCDeployByteSwapRecord(p_to_network, "llbbbbbbbbbbbbbbbbllllllll", &x, sizeof(segment_command));
+	OXTDeployByteSwapRecord(p_to_network, "llbbbbbbbbbbbbbbbbllllllll", &x, sizeof(segment_command));
 	for(uint32_t i = 0; i < x . nsects; i++)
 	{
 		section *t_section;
 		t_section = (section *)(&x + 1);
-		MCDeployByteSwapRecord(p_to_network, "lllllllll", &t_section -> addr, sizeof(section) - 32);
+		OXTDeployByteSwapRecord(p_to_network, "lllllllll", &t_section -> addr, sizeof(section) - 32);
 	}
 }
 
@@ -997,44 +997,44 @@ static void unswap_segment_command(bool p_to_network, segment_command& x)
 	{
 		section *t_section;
 		t_section = (section *)(&x + 1);
-		MCDeployByteSwapRecord(p_to_network, "lllllllll", &t_section -> addr, sizeof(section) - 32);
+		OXTDeployByteSwapRecord(p_to_network, "lllllllll", &t_section -> addr, sizeof(section) - 32);
 	}
-	MCDeployByteSwapRecord(p_to_network, "llbbbbbbbbbbbbbbbbllllllll", &x, sizeof(segment_command));
+	OXTDeployByteSwapRecord(p_to_network, "llbbbbbbbbbbbbbbbbllllllll", &x, sizeof(segment_command));
 }
 
 static void swap_twolevel_hints_command(bool p_to_network, twolevel_hints_command& x)
 {
-	MCDeployByteSwapRecord(p_to_network, "llll", &x, sizeof(twolevel_hints_command));
+	OXTDeployByteSwapRecord(p_to_network, "llll", &x, sizeof(twolevel_hints_command));
 }
 
 static void swap_symtab_command(bool p_to_network, symtab_command& x)
 {
-	MCDeployByteSwapRecord(p_to_network, "llllll", &x, sizeof(symtab_command));
+	OXTDeployByteSwapRecord(p_to_network, "llllll", &x, sizeof(symtab_command));
 }
 
 static void swap_dysymtab_command(bool p_to_network, dysymtab_command& x)
 {
-	MCDeployByteSwapRecord(p_to_network, "llllllllllllllllllll", &x, sizeof(dysymtab_command));
+	OXTDeployByteSwapRecord(p_to_network, "llllllllllllllllllll", &x, sizeof(dysymtab_command));
 }
 
 static void swap_dylib_command(bool p_to_network, dylib_command& x)
 {
-	MCDeployByteSwapRecord(p_to_network, "llllll", &x, sizeof(dylib_command));
+	OXTDeployByteSwapRecord(p_to_network, "llllll", &x, sizeof(dylib_command));
 }
 
 static void swap_nlist(bool p_to_network, nlist& x)
 {
-	MCDeployByteSwapRecord(p_to_network, "lbbsl", &x, sizeof(nlist));
+	OXTDeployByteSwapRecord(p_to_network, "lbbsl", &x, sizeof(nlist));
 }
 
 static void swap_relocation_info(bool p_to_network, relocation_info& x)
 {
-	MCDeployByteSwapRecord(p_to_network, "ll", &x, sizeof(relocation_info));
+	OXTDeployByteSwapRecord(p_to_network, "ll", &x, sizeof(relocation_info));
 }
 
 static void swap_version_min_command(bool p_to_network, version_min_command& x)
 {
-    MCDeployByteSwapRecord(p_to_network, "llll", &x, sizeof(version_min_command));
+    OXTDeployByteSwapRecord(p_to_network, "llll", &x, sizeof(version_min_command));
 }
 
 static void swap_load_command(bool p_to_network, uint32_t p_type, load_command* x)
@@ -1168,36 +1168,36 @@ static void relocate_function_starts_command(linkedit_data_command *x, int32_t p
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static MCDeployArchitecture MCDeployMachArchToDeployArchitecture(cpu_type_t p_type, cpu_subtype_t p_subtype)
+static OXTDeployArchitecture OXTDeployMachArchToDeployArchitecture(cpu_type_t p_type, cpu_subtype_t p_subtype)
 {
-    MCDeployArchitecture t_arch;
+    OXTDeployArchitecture t_arch;
     if (p_type == CPU_TYPE_X86)
-        t_arch = kMCDeployArchitecture_I386;
+        t_arch = kOXTDeployArchitecture_I386;
     else if (p_type == CPU_TYPE_X86_64)
-        t_arch = kMCDeployArchitecture_X86_64;
+        t_arch = kOXTDeployArchitecture_X86_64;
     else if (p_type == CPU_TYPE_ARM && p_subtype == CPU_SUBTYPE_ARM_V6)
-        t_arch = kMCDeployArchitecture_ARMV6;
+        t_arch = kOXTDeployArchitecture_ARMV6;
     else if (p_type == CPU_TYPE_ARM && p_subtype == CPU_SUBTYPE_ARM_V7)
-        t_arch = kMCDeployArchitecture_ARMV7;
+        t_arch = kOXTDeployArchitecture_ARMV7;
     else if (p_type == CPU_TYPE_ARM && p_subtype == CPU_SUBTYPE_ARM_V7S)
-        t_arch = kMCDeployArchitecture_ARMV7S;
+        t_arch = kOXTDeployArchitecture_ARMV7S;
     else if (p_type == CPU_TYPE_ARM64)
-        t_arch = kMCDeployArchitecture_ARM64;
+        t_arch = kOXTDeployArchitecture_ARM64;
     else if (p_type == CPU_TYPE_POWERPC)
-        t_arch = kMCDeployArchitecture_PPC;
+        t_arch = kOXTDeployArchitecture_PPC;
     else if (p_type == CPU_TYPE_POWERPC64)
-        t_arch = kMCDeployArchitecture_PPC64;
+        t_arch = kOXTDeployArchitecture_PPC64;
     else
-        t_arch = kMCDeployArchitecture_Unknown;
+        t_arch = kOXTDeployArchitecture_Unknown;
     
     return t_arch;
 }
 
-static bool MCDeployToMacOSXFetchMinOSVersion(const MCDeployParameters& p_params, mach_header& p_header, uint32_t& r_version)
+static bool OXTDeployToMacOSXFetchMinOSVersion(const OXTDeployParameters& p_params, mach_header& p_header, uint32_t& r_version)
 {
     // First work out what DeployArchitecture to look for.
-    MCDeployArchitecture t_arch;
-    t_arch = MCDeployMachArchToDeployArchitecture(p_header.cputype, p_header.cpusubtype);
+    OXTDeployArchitecture t_arch;
+    t_arch = OXTDeployMachArchToDeployArchitecture(p_header.cputype, p_header.cpusubtype);
     
     // Search for both the architecture in the mach header and for the 'unknown'
     // architecture. If the real arch is found, then we use that version; otherwise
@@ -1210,7 +1210,7 @@ static bool MCDeployToMacOSXFetchMinOSVersion(const MCDeployParameters& p_params
         if (p_params . min_os_versions[i] . architecture == t_arch &&
             t_found_index < 0)
             t_found_index = (signed)i;
-        else if (p_params . min_os_versions[i] . architecture == kMCDeployArchitecture_Unknown &&
+        else if (p_params . min_os_versions[i] . architecture == kOXTDeployArchitecture_Unknown &&
                  t_unknown_index < 0)
             t_unknown_index = (signed)i;
     
@@ -1227,7 +1227,7 @@ static bool MCDeployToMacOSXFetchMinOSVersion(const MCDeployParameters& p_params
     return true;
 }
 
-template<typename T> bool MCDeployToMacOSXMainBody(const MCDeployParameters& p_params, bool p_big_endian, MCDeployFileRef p_engine, uint32_t p_engine_offset, uint32_t t_engine_size, uint32_t& x_offset, MCDeployFileRef p_output, mach_header& t_header, load_command **t_commands, uint32_t t_command_count)
+template<typename T> bool OXTDeployToMacOSXMainBody(const OXTDeployParameters& p_params, bool p_big_endian, OXTDeployFileRef p_engine, uint32_t p_engine_offset, uint32_t t_engine_size, uint32_t& x_offset, OXTDeployFileRef p_output, mach_header& t_header, load_command **t_commands, uint32_t t_command_count)
 {
     bool t_success;
     t_success = true;
@@ -1267,11 +1267,11 @@ template<typename T> bool MCDeployToMacOSXMainBody(const MCDeployParameters& p_p
     
 	// Make sure we have both segments we think should be there
 	if (t_success && t_linkedit_segment == NULL)
-		t_success = MCDeployThrow(kMCDeployErrorMacOSXNoLinkEditSegment);
+		t_success = OXTDeployThrow(kOXTDeployErrorMacOSXNoLinkEditSegment);
 	if (t_success && t_project_segment == NULL)
-		t_success = MCDeployThrow(kMCDeployErrorMacOSXNoProjectSegment);
-	if (t_success && !(MCStringIsEmpty(p_params . payload)) && t_payload_segment == NULL)
-		t_success = MCDeployThrow(kMCDeployErrorMacOSXNoPayloadSegment);
+		t_success = OXTDeployThrow(kOXTDeployErrorMacOSXNoProjectSegment);
+	if (t_success && !(OXTStringIsEmpty(p_params . payload)) && t_payload_segment == NULL)
+		t_success = OXTDeployThrow(kOXTDeployErrorMacOSXNoPayloadSegment);
 	
 	// MW-2013-05-04: [[ iOSDeployMisc ]] If 'misc' segment is present but not between
 	//   linkedit and project, then all is well.
@@ -1285,17 +1285,17 @@ template<typename T> bool MCDeployToMacOSXMainBody(const MCDeployParameters& p_p
 	if (t_success &&
 		(t_linkedit_index != t_project_index + 1) &&
 		(t_misc_segment != nil && (t_linkedit_index != t_misc_index + 1 || t_misc_index != t_project_index + 1)))
-		t_success = MCDeployThrow(kMCDeployErrorMacOSXBadSegmentOrder);
+		t_success = OXTDeployThrow(kOXTDeployErrorMacOSXBadSegmentOrder);
     
 	// Make sure project follows payload (if required)
 	if (t_success && t_payload_segment != NULL && t_project_index != t_payload_index + 1)
-		t_success = MCDeployThrow(kMCDeployErrorMacOSXBadSegmentOrder);
+		t_success = OXTDeployThrow(kOXTDeployErrorMacOSXBadSegmentOrder);
     
 	// Make sure no segments follow linkedit
 	if (t_success)
 		for(uint32_t i = t_linkedit_index + 1; i < t_header . ncmds && t_success; i++)
 			if (t_commands[i] -> cmd == T::seg_load_command)
-				t_success = MCDeployThrow(kMCDeployErrorMacOSXBadSegmentOrder);
+				t_success = OXTDeployThrow(kOXTDeployErrorMacOSXBadSegmentOrder);
     
 	// Next we write out everything up to the beginning of the project (or payload)
 	// segment, followed by our new segments themselves. This gives us the info we
@@ -1313,7 +1313,7 @@ template<typename T> bool MCDeployToMacOSXMainBody(const MCDeployParameters& p_p
     
 	// Write out the original data up to the beginning of the project section.
 	if (t_success)
-		t_success = MCDeployFileCopy(p_output, x_offset, p_engine, p_engine_offset, t_output_offset);
+		t_success = OXTDeployFileCopy(p_output, x_offset, p_engine, p_engine_offset, t_output_offset);
     
 	// Write out the payload segment (if necessary)
 	typename T::field t_payload_offset;
@@ -1323,8 +1323,8 @@ template<typename T> bool MCDeployToMacOSXMainBody(const MCDeployParameters& p_p
 	if (t_success && t_payload_segment != NULL)
 	{
 		t_payload_offset = x_offset + t_output_offset;
-		if (!MCStringIsEmpty(p_params . payload))
-			t_success = MCDeployWritePayload(p_params, p_big_endian, p_output, t_payload_offset, t_payload_size);
+		if (!OXTStringIsEmpty(p_params . payload))
+			t_success = OXTDeployWritePayload(p_params, p_big_endian, p_output, t_payload_offset, t_payload_size);
         // MW-2014-10-02: [[ Bug 13536 ]] Use macro to align to required alignment.
 		if (t_success)
 			t_output_offset += MACHO_ALIGN(t_payload_size);
@@ -1338,7 +1338,7 @@ template<typename T> bool MCDeployToMacOSXMainBody(const MCDeployParameters& p_p
 	if (t_success)
 	{
 		t_project_offset = x_offset + t_output_offset;
-		t_success = MCDeployWriteProject(p_params, p_big_endian, p_output, t_project_offset, t_project_size);
+		t_success = OXTDeployWriteProject(p_params, p_big_endian, p_output, t_project_offset, t_project_size);
 	}
     
 	// Now we update the relevant pieces of the header and command table.
@@ -1413,18 +1413,18 @@ template<typename T> bool MCDeployToMacOSXMainBody(const MCDeployParameters& p_p
                     
                 // Update the uuid, if one has been provided.
                 case LC_UUID:
-                    if (!MCStringIsEmpty(p_params.uuid))
+                    if (!OXTStringIsEmpty(p_params.uuid))
                     {
-                        MCAutoStringRefAsCString t_uuid_cstring;
-                        MCUuid t_uuid;
+                        OXTAutoStringRefAsCString t_uuid_cstring;
+                        OXTUuid t_uuid;
                         if (t_uuid_cstring.Lock(p_params.uuid) &&
-                            MCUuidFromCString(*t_uuid_cstring, t_uuid))
+                            OXTUuidFromCString(*t_uuid_cstring, t_uuid))
                         {
                             uuid_command *t_uuid_cmd = (uuid_command *)t_commands[i];
-                            MCUuidToBytes(t_uuid, t_uuid_cmd->uuid);
+                            OXTUuidToBytes(t_uuid, t_uuid_cmd->uuid);
                         }
                         else
-                            t_success = MCDeployThrow(kMCDeployErrorInvalidUuid);
+                            t_success = OXTDeployThrow(kOXTDeployErrorInvalidUuid);
                     }
                     break;
                     
@@ -1449,7 +1449,7 @@ template<typename T> bool MCDeployToMacOSXMainBody(const MCDeployParameters& p_p
                     // Notice that we leave the SDK version alone - this is tied
                     // to linkage and so is probably unwise to adjust.
                     uint32_t t_version;
-                    if (MCDeployToMacOSXFetchMinOSVersion(p_params, t_header, t_version))
+                    if (OXTDeployToMacOSXFetchMinOSVersion(p_params, t_header, t_version))
                         ((version_min_command *)t_commands[i]) -> version = t_version;
                 }
                 break;
@@ -1457,7 +1457,7 @@ template<typename T> bool MCDeployToMacOSXMainBody(const MCDeployParameters& p_p
                 // Any others that are present are an error since we don't know
                 // what to do with them.
                 default:
-                    t_success = MCDeployThrow(kMCDeployErrorMacOSXUnknownLoadCommand);
+                    t_success = OXTDeployThrow(kOXTDeployErrorMacOSXUnknownLoadCommand);
                     break;
 			}
 		}
@@ -1473,7 +1473,7 @@ template<typename T> bool MCDeployToMacOSXMainBody(const MCDeployParameters& p_p
         memset(&t_actual_header, 0, sizeof(t_actual_header));
         memcpy(&t_actual_header, &t_header, sizeof(t_header));
         
-		t_success = MCDeployFileWriteAt(p_output, &t_actual_header, sizeof(t_actual_header), x_offset);
+		t_success = OXTDeployFileWriteAt(p_output, &t_actual_header, sizeof(t_actual_header), x_offset);
 	}
     
 	// Overwrite the load commands array
@@ -1486,7 +1486,7 @@ template<typename T> bool MCDeployToMacOSXMainBody(const MCDeployParameters& p_p
 			typename T::field t_size;
 			t_size = t_commands[i] -> cmdsize;
 			swap_load_command(p_big_endian, t_commands[i] -> cmd, t_commands[i]);
-			t_success = MCDeployFileWriteAt(p_output, t_commands[i], t_size, t_offset);
+			t_success = OXTDeployFileWriteAt(p_output, t_commands[i], t_size, t_offset);
 			if (t_success)
 				t_offset += t_size;
 		}
@@ -1494,7 +1494,7 @@ template<typename T> bool MCDeployToMacOSXMainBody(const MCDeployParameters& p_p
     
 	// Output the linkedit segment and beyond.
 	if (t_success)
-		t_success = MCDeployFileCopy(p_output, t_project_offset + t_project_size, p_engine, p_engine_offset + t_old_linkedit_offset, t_engine_size - t_old_linkedit_offset);
+		t_success = OXTDeployFileCopy(p_output, t_project_offset + t_project_size, p_engine, p_engine_offset + t_old_linkedit_offset, t_engine_size - t_old_linkedit_offset);
     
 	// Update the offset in case we are producing a fat binary.
 	if (t_success)
@@ -1505,19 +1505,19 @@ template<typename T> bool MCDeployToMacOSXMainBody(const MCDeployParameters& p_p
 	{
 		for(uint32_t i = 0; i < t_command_count; i++)
 			free(t_commands[i]);
-		MCMemoryDeleteArray(t_commands);
+		OXTMemoryDeleteArray(t_commands);
 	}
     
 	return t_success;
 }
 
-typedef bool (*MCDeployValidateHeaderCallback)(const MCDeployParameters& params, mach_header& header, load_command **commands);
+typedef bool (*OXTDeployValidateHeaderCallback)(const OXTDeployParameters& params, mach_header& header, load_command **commands);
 
-static bool MCDeployToMacOSXReadHeader(bool p_big_endian, MCDeployFileRef p_engine, uint32_t p_offset, mach_header& r_header, load_command**& r_commands)
+static bool OXTDeployToMacOSXReadHeader(bool p_big_endian, OXTDeployFileRef p_engine, uint32_t p_offset, mach_header& r_header, load_command**& r_commands)
 {
 	// Read the mach-o header.
-	if (!MCDeployFileReadAt(p_engine, &r_header, sizeof(mach_header), p_offset))
-		return MCDeployThrow(kMCDeployErrorMacOSXNoHeader);
+	if (!OXTDeployFileReadAt(p_engine, &r_header, sizeof(mach_header), p_offset))
+		return OXTDeployThrow(kOXTDeployErrorMacOSXNoHeader);
 
     if (p_big_endian)
         swap_mach_header(p_big_endian, r_header);
@@ -1525,12 +1525,12 @@ static bool MCDeployToMacOSXReadHeader(bool p_big_endian, MCDeployFileRef p_engi
 	// Validate the header
 	if ((r_header . magic != MH_MAGIC && r_header . magic != MH_MAGIC_64) ||
 		(r_header . filetype != MH_EXECUTE && r_header . filetype != MH_BUNDLE && r_header . filetype != MH_OBJECT))
-		return MCDeployThrow(kMCDeployErrorMacOSXBadHeader);
+		return OXTDeployThrow(kOXTDeployErrorMacOSXBadHeader);
 
 	// Allocate memory for the load commands
-	MCAutoCustomPointerArray<load_command*, MCMemoryDelete> t_commands;
+	OXTAutoCustomPointerArray<load_command*, OXTMemoryDelete> t_commands;
 	if (!t_commands.New(r_header . ncmds))
-		return MCDeployThrow(kMCDeployErrorNoMemory);
+		return OXTDeployThrow(kOXTDeployErrorNoMemory);
 
 	// And read them in
 	uint32_t t_offset;
@@ -1542,18 +1542,18 @@ static bool MCDeployToMacOSXReadHeader(bool p_big_endian, MCDeployFileRef p_engi
 	{
 		// First read the command header
 		load_command t_command;
-		if (!MCDeployFileReadAt(p_engine, &t_command, sizeof(load_command), t_offset))
-			return MCDeployThrow(kMCDeployErrorMacOSXBadCommand);
+		if (!OXTDeployFileReadAt(p_engine, &t_command, sizeof(load_command), t_offset))
+			return OXTDeployThrow(kOXTDeployErrorMacOSXBadCommand);
         if (p_big_endian)
             swap_load_command_hdr(p_big_endian, t_command);
 
 		// Now allocate memory for the full command record
-		if (!MCMemoryAllocate(t_command . cmdsize, t_commands[i]))
-			return MCDeployThrow(kMCDeployErrorNoMemory);
+		if (!OXTMemoryAllocate(t_command . cmdsize, t_commands[i]))
+			return OXTDeployThrow(kOXTDeployErrorNoMemory);
 
 		// Read in all of it
-		if (!MCDeployFileReadAt(p_engine, t_commands[i], t_command . cmdsize, t_offset))
-			return MCDeployThrow(kMCDeployErrorMacOSXBadCommand);
+		if (!OXTDeployFileReadAt(p_engine, t_commands[i], t_command . cmdsize, t_offset))
+			return OXTDeployThrow(kOXTDeployErrorMacOSXBadCommand);
 
 		// And swap if we are actually interested in the contents otherwise
 		// just swap the header.
@@ -1605,7 +1605,7 @@ static bool MCDeployToMacOSXReadHeader(bool p_big_endian, MCDeployFileRef p_engi
 
 // MW-2011-09-19: Updated to take an engine size/offset to support universal
 //   binary building on iOS.
-static bool MCDeployToMacOSXMain(const MCDeployParameters& p_params, bool p_big_endian, MCDeployFileRef p_engine, uint32_t p_engine_offset, uint32_t p_engine_size, uint32_t& x_offset, MCDeployFileRef p_output, MCDeployValidateHeaderCallback p_validate_header_callback)
+static bool OXTDeployToMacOSXMain(const OXTDeployParameters& p_params, bool p_big_endian, OXTDeployFileRef p_engine, uint32_t p_engine_offset, uint32_t p_engine_size, uint32_t& x_offset, OXTDeployFileRef p_output, OXTDeployValidateHeaderCallback p_validate_header_callback)
 {
 	bool t_success;
 	t_success = true;
@@ -1615,8 +1615,8 @@ static bool MCDeployToMacOSXMain(const MCDeployParameters& p_params, bool p_big_
 	uint32_t t_engine_size;
 	if (p_engine_size != 0)
 		t_engine_size = p_engine_size;
-	else if (t_success && !MCDeployFileMeasure(p_engine, t_engine_size))
-		t_success = MCDeployThrow(kMCDeployErrorBadFile);
+	else if (t_success && !OXTDeployFileMeasure(p_engine, t_engine_size))
+		t_success = OXTDeployThrow(kOXTDeployErrorBadFile);
 
 	// Read in the header and load command list
     mach_header t_header;
@@ -1625,7 +1625,7 @@ static bool MCDeployToMacOSXMain(const MCDeployParameters& p_params, bool p_big_
 	t_commands = NULL;
 	if (t_success)
 	{
-		t_success = MCDeployToMacOSXReadHeader(p_big_endian, p_engine, p_engine_offset, t_header, t_commands);
+		t_success = OXTDeployToMacOSXReadHeader(p_big_endian, p_engine, p_engine_offset, t_header, t_commands);
 		t_command_count = t_header . ncmds;
 	}
 
@@ -1635,16 +1635,16 @@ static bool MCDeployToMacOSXMain(const MCDeployParameters& p_params, bool p_big_
     if (t_success)
     {
         if ((t_header . cputype & CPU_ARCH_ABI64) == 0)
-            t_success = MCDeployToMacOSXMainBody<mach_32bit>(p_params, p_big_endian, p_engine, p_engine_offset, t_engine_size, x_offset, p_output, t_header, t_commands, t_command_count);
+            t_success = OXTDeployToMacOSXMainBody<mach_32bit>(p_params, p_big_endian, p_engine, p_engine_offset, t_engine_size, x_offset, p_output, t_header, t_commands, t_command_count);
         else
-            t_success = MCDeployToMacOSXMainBody<mach_64bit>(p_params, p_big_endian, p_engine, p_engine_offset, t_engine_size, x_offset, p_output, t_header, t_commands, t_command_count);
+            t_success = OXTDeployToMacOSXMainBody<mach_64bit>(p_params, p_big_endian, p_engine, p_engine_offset, t_engine_size, x_offset, p_output, t_header, t_commands, t_command_count);
     }
     
     return t_success;
 }
 
 #if LEGACY_EMBEDDED_DEPLOY
-static bool MCDeployToMacOSXEmbedded(const MCDeployParameters& p_params, bool p_big_endian, MCDeployFileRef p_engine, uint32_t p_engine_offset, uint32_t p_engine_size, uint32_t& x_offset, MCDeployFileRef p_output)
+static bool OXTDeployToMacOSXEmbedded(const OXTDeployParameters& p_params, bool p_big_endian, OXTDeployFileRef p_engine, uint32_t p_engine_offset, uint32_t p_engine_size, uint32_t& x_offset, OXTDeployFileRef p_output)
 {
 	bool t_success;
 	t_success = true;
@@ -1654,8 +1654,8 @@ static bool MCDeployToMacOSXEmbedded(const MCDeployParameters& p_params, bool p_
 	uint32_t t_engine_size;
 	if (p_engine_size != 0)
 		t_engine_size = p_engine_size;
-	else if (t_success && !MCDeployFileMeasure(p_engine, t_engine_size))
-		t_success = MCDeployThrow(kMCDeployErrorBadFile);
+	else if (t_success && !OXTDeployFileMeasure(p_engine, t_engine_size))
+		t_success = OXTDeployThrow(kOXTDeployErrorBadFile);
 	
 	// Read in the header and load command list
 	mach_header t_header;
@@ -1664,12 +1664,12 @@ static bool MCDeployToMacOSXEmbedded(const MCDeployParameters& p_params, bool p_
 	t_commands = NULL;
 	if (t_success)
 	{
-		t_success = MCDeployToMacOSXReadHeader(p_big_endian, p_engine, p_engine_offset, t_header, t_commands);
+		t_success = OXTDeployToMacOSXReadHeader(p_big_endian, p_engine, p_engine_offset, t_header, t_commands);
 		t_command_count = t_header . ncmds;
 	}
 	
 	if (t_header . filetype != MH_OBJECT)
-		t_success = MCDeployThrow(kMCDeployErrorBadFile);
+		t_success = OXTDeployThrow(kOXTDeployErrorBadFile);
 	
 	// Next check that the object file is in a form we can work with
 	segment_command *t_main_segment, *t_last_segment;
@@ -1709,11 +1709,11 @@ static bool MCDeployToMacOSXEmbedded(const MCDeployParameters& p_params, bool p_
 
 	// Make sure we have found a project section.
 	if (t_success && t_project_section == NULL)
-		t_success = MCDeployThrow(kMCDeployErrorMacOSXNoProjectSegment);
+		t_success = OXTDeployThrow(kOXTDeployErrorMacOSXNoProjectSegment);
 	
 	// Make sure the last segment is the main segment.
 	if (t_success && (t_last_segment != t_main_segment))
-		t_success = MCDeployThrow(kMCDeployErrorMacOSXBadSegmentOrder);
+		t_success = OXTDeployThrow(kOXTDeployErrorMacOSXBadSegmentOrder);
 	
 	// Next we write out everything up to the beginning of the project (or payload)
 	// segment, followed by our new segments themselves. This gives us the info we
@@ -1726,7 +1726,7 @@ static bool MCDeployToMacOSXEmbedded(const MCDeployParameters& p_params, bool p_
 	
 	// Write out the original data up to the beginning of the project section.
 	if (t_success)
-		t_success = MCDeployFileCopy(p_output, x_offset, p_engine, p_engine_offset, t_output_offset);
+		t_success = OXTDeployFileCopy(p_output, x_offset, p_engine, p_engine_offset, t_output_offset);
 	
 	// Write out the project info struct
 	uint32_t t_project_size, t_project_offset;
@@ -1735,7 +1735,7 @@ static bool MCDeployToMacOSXEmbedded(const MCDeployParameters& p_params, bool p_
 	if (t_success)
 	{
 		t_project_offset = x_offset + t_output_offset;
-		t_success = MCDeployWriteProject(p_params, p_big_endian, p_output, t_project_offset, t_project_size);
+		t_success = OXTDeployWriteProject(p_params, p_big_endian, p_output, t_project_offset, t_project_size);
 	}
 	
 	// Now we update the relevant pieces of the header and command table.
@@ -1813,7 +1813,7 @@ static bool MCDeployToMacOSXEmbedded(const MCDeployParameters& p_params, bool p_
 					// Any others that are present are an error since we don't know
 					// what to do with them.
 				default:
-					t_success = MCDeployThrow(kMCDeployErrorMacOSXUnknownLoadCommand);
+					t_success = OXTDeployThrow(kOXTDeployErrorMacOSXUnknownLoadCommand);
 					break;
 			}
 		}
@@ -1841,7 +1841,7 @@ static bool MCDeployToMacOSXEmbedded(const MCDeployParameters& p_params, bool p_
 	if (t_success)
 	{
 		swap_mach_header(p_big_endian, t_header);
-		t_success = MCDeployFileWriteAt(p_output, &t_header, sizeof(mach_header), x_offset);
+		t_success = OXTDeployFileWriteAt(p_output, &t_header, sizeof(mach_header), x_offset);
 	}
 	
 	// Overwrite the load commands array
@@ -1854,7 +1854,7 @@ static bool MCDeployToMacOSXEmbedded(const MCDeployParameters& p_params, bool p_
 			uint32_t t_size;
 			t_size = t_commands[i] -> cmdsize;
 			swap_load_command(p_big_endian, t_commands[i] -> cmd, t_commands[i]);
-			t_success = MCDeployFileWriteAt(p_output, t_commands[i], t_size, t_offset);
+			t_success = OXTDeployFileWriteAt(p_output, t_commands[i], t_size, t_offset);
 			if (t_success)
 				t_offset += t_size;
 		}
@@ -1862,7 +1862,7 @@ static bool MCDeployToMacOSXEmbedded(const MCDeployParameters& p_params, bool p_
 	
 	// Output the linkedit segment and beyond.
 	if (t_success)
-		t_success = MCDeployFileCopy(p_output, t_project_offset + t_project_size, p_engine, p_engine_offset + t_old_project_end_offset, t_engine_size - t_old_project_end_offset);
+		t_success = OXTDeployFileCopy(p_output, t_project_offset + t_project_size, p_engine, p_engine_offset + t_old_project_end_offset, t_engine_size - t_old_project_end_offset);
 	
 	// Update the offset in case we are producing a fat binary.
 	if (t_success)
@@ -1873,7 +1873,7 @@ static bool MCDeployToMacOSXEmbedded(const MCDeployParameters& p_params, bool p_
 	{
 		for(uint32_t i = 0; i < t_command_count; i++)
 			free(t_commands[i]);
-		MCMemoryDeleteArray(t_commands);
+		OXTMemoryDeleteArray(t_commands);
 	}
 	
 	return t_success;
@@ -1881,15 +1881,15 @@ static bool MCDeployToMacOSXEmbedded(const MCDeployParameters& p_params, bool p_
 #endif
 
 // MW-2013-06-13: This method builds a capsule into each part of a (potentially) fat binary.
-static bool MCDeployToMacOSXFat(const MCDeployParameters& p_params, bool p_embedded, MCDeployFileRef p_engine, MCDeployFileRef p_output, MCDeployValidateHeaderCallback p_validate_header_callback)
+static bool OXTDeployToMacOSXFat(const OXTDeployParameters& p_params, bool p_embedded, OXTDeployFileRef p_engine, OXTDeployFileRef p_output, OXTDeployValidateHeaderCallback p_validate_header_callback)
 {
 	bool t_success;
 	t_success = true;
 	
 	// Next read in the fat header.
 	fat_header t_fat_header;
-	if (t_success && !MCDeployFileReadAt(p_engine, &t_fat_header, sizeof(fat_header), 0))
-		t_success = MCDeployThrow(kMCDeployErrorMacOSXNoHeader);
+	if (t_success && !OXTDeployFileReadAt(p_engine, &t_fat_header, sizeof(fat_header), 0))
+		t_success = OXTDeployThrow(kOXTDeployErrorMacOSXNoHeader);
 	
 	// Swap the header - note that the 'fat_*' structures are always in network
 	// byte-order.
@@ -1902,10 +1902,10 @@ static bool MCDeployToMacOSXFat(const MCDeployParameters& p_params, bool p_embed
 		uint32_t t_output_offset;
 		t_output_offset = 0;
 		if (!p_embedded)
-            t_success = MCDeployToMacOSXMain(p_params, false, p_engine, 0, 0, t_output_offset, p_output, p_validate_header_callback);
+            t_success = OXTDeployToMacOSXMain(p_params, false, p_engine, 0, 0, t_output_offset, p_output, p_validate_header_callback);
 #if LEGACY_EMBEDDED_DEPLOY
 		else
-			t_success = MCDeployToMacOSXEmbedded(p_params, false, p_engine, 0, 0, t_output_offset, p_output);
+			t_success = OXTDeployToMacOSXEmbedded(p_params, false, p_engine, 0, 0, t_output_offset, p_output);
 #endif
 	}
 	else
@@ -1924,8 +1924,8 @@ static bool MCDeployToMacOSXFat(const MCDeployParameters& p_params, bool p_embed
 		for(uint32_t i = 0; i < t_fat_header . nfat_arch && t_success; i++)
 		{
 			fat_arch t_fat_arch;
-			if (!MCDeployFileReadAt(p_engine, &t_fat_arch, sizeof(fat_arch), t_header_read_offset))
-				t_success = MCDeployThrow(kMCDeployErrorMacOSXBadHeader);
+			if (!OXTDeployFileReadAt(p_engine, &t_fat_arch, sizeof(fat_arch), t_header_read_offset))
+				t_success = OXTDeployThrow(kOXTDeployErrorMacOSXBadHeader);
 			
             // Ensure the header has the appropriate byte order
             if (t_success)
@@ -1938,7 +1938,7 @@ static bool MCDeployToMacOSXFat(const MCDeployParameters& p_params, bool p_embed
                 // Get the architecture for this slice and check whether it is
                 // in the list of desired slices or not
                 t_want_slice = false;
-                MCDeployArchitecture t_arch = MCDeployMachArchToDeployArchitecture(t_fat_arch.cputype, t_fat_arch.cpusubtype);
+                OXTDeployArchitecture t_arch = OXTDeployMachArchToDeployArchitecture(t_fat_arch.cputype, t_fat_arch.cpusubtype);
                 for (uindex_t j = 0; j < p_params.architectures.Size(); j++)
                 {
                     if (p_params.architectures[j] == t_arch)
@@ -1967,10 +1967,10 @@ static bool MCDeployToMacOSXFat(const MCDeployParameters& p_params, bool p_embed
                     
                     // Write out this arch's portion.
                     if (!p_embedded)
-                        t_success = MCDeployToMacOSXMain(p_params, false, p_engine, t_fat_arch . offset, t_fat_arch . size, t_output_offset, p_output, p_validate_header_callback);
+                        t_success = OXTDeployToMacOSXMain(p_params, false, p_engine, t_fat_arch . offset, t_fat_arch . size, t_output_offset, p_output, p_validate_header_callback);
     #if LEGACY_EMBEDDED_DEPLOY
                     else
-                        t_success = MCDeployToMacOSXEmbedded(p_params, false, p_engine, 0, 0, t_output_offset, p_output);
+                        t_success = OXTDeployToMacOSXEmbedded(p_params, false, p_engine, 0, 0, t_output_offset, p_output);
     #endif
                 }
                 
@@ -1984,7 +1984,7 @@ static bool MCDeployToMacOSXFat(const MCDeployParameters& p_params, bool p_embed
                     swap_fat_arch(true, t_fat_arch);
                     
                     // Write out the header.
-                    t_success = MCDeployFileWriteAt(p_output, &t_fat_arch, sizeof(t_fat_arch), t_header_write_offset);
+                    t_success = OXTDeployFileWriteAt(p_output, &t_fat_arch, sizeof(t_fat_arch), t_header_write_offset);
                 }
                 
                 // We've written another slice
@@ -2000,7 +2000,7 @@ static bool MCDeployToMacOSXFat(const MCDeployParameters& p_params, bool p_embed
 		{
             t_fat_header.nfat_arch = t_slice_count;
             swap_fat_header(true, t_fat_header);
-			t_success = MCDeployFileWriteAt(p_output, &t_fat_header, sizeof(t_fat_header), 0);
+			t_success = OXTDeployFileWriteAt(p_output, &t_fat_header, sizeof(t_fat_header), 0);
 		}
 	}
 	
@@ -2009,14 +2009,14 @@ static bool MCDeployToMacOSXFat(const MCDeployParameters& p_params, bool p_embed
 
 // This method verifies that the given engine is for Mac. It checks the CPU is
 // is either PPC or x86, and that the executable loads Cocoa.
-static bool MCDeployValidateMacEngine(const MCDeployParameters& p_params, mach_header& p_header, load_command **p_commands)
+static bool OXTDeployValidateMacEngine(const OXTDeployParameters& p_params, mach_header& p_header, load_command **p_commands)
 {
 	// Check the CPU type is PowerPC, X86, or ARM64
 	if (p_header . cputype != CPU_TYPE_POWERPC &&
 		p_header . cputype != CPU_TYPE_X86 &&
         p_header . cputype != CPU_TYPE_X86_64 &&
         p_header . cputype != CPU_TYPE_ARM64)
-		return MCDeployThrow(kMCDeployErrorMacOSXBadCpuType);
+		return OXTDeployThrow(kOXTDeployErrorMacOSXBadCpuType);
 
 	// Check that Cocoa is one of the libraries linked to
 	bool t_found_cocoa;
@@ -2029,12 +2029,12 @@ static bool MCDeployValidateMacEngine(const MCDeployParameters& p_params, mach_h
 
 			const char *t_name;
 			t_name = (const char *)t_command + t_command -> dylib . name . offset;
-			if (MCCStringBeginsWith(t_name, "/System/Library/Frameworks/Cocoa.framework"))
+			if (OXTCStringBeginsWith(t_name, "/System/Library/Frameworks/Cocoa.framework"))
 				t_found_cocoa = true;
 		}
 
 	if (!t_found_cocoa)
-		return MCDeployThrow(kMCDeployErrorMacOSXBadTarget);
+		return OXTDeployThrow(kOXTDeployErrorMacOSXBadTarget);
 
 	return true;
 }
@@ -2042,38 +2042,38 @@ static bool MCDeployValidateMacEngine(const MCDeployParameters& p_params, mach_h
 // This method attempts to build a Mac OS X standalone using the given deployment
 // parameters.
 //
-Exec_stat MCDeployToMacOSX(const MCDeployParameters& p_params)
+Exec_stat OXTDeployToMacOSX(const OXTDeployParameters& p_params)
 {
 	bool t_success;
 	t_success = true;
 
 	// MW-2013-06-13: First check that we either have 'engine' or (ppc and/or x86).
 	if (t_success &&
-		(!MCStringIsEmpty(p_params . engine) && (!MCStringIsEmpty(p_params . engine_ppc) || !MCStringIsEmpty(p_params . engine_x86))))
-		t_success = MCDeployThrow(kMCDeployErrorNoEngine);
+		(!OXTStringIsEmpty(p_params . engine) && (!OXTStringIsEmpty(p_params . engine_ppc) || !OXTStringIsEmpty(p_params . engine_x86))))
+		t_success = OXTDeployThrow(kOXTDeployErrorNoEngine);
 	
 	// MW-2013-06-13: Next check that we have at least one engine.
 	if (t_success &&
-		(MCStringIsEmpty(p_params . engine) && MCStringIsEmpty(p_params . engine_ppc) && MCStringIsEmpty(p_params . engine_x86)))
-		t_success = MCDeployThrow(kMCDeployErrorNoEngine);
+		(OXTStringIsEmpty(p_params . engine) && OXTStringIsEmpty(p_params . engine_ppc) && OXTStringIsEmpty(p_params . engine_x86)))
+		t_success = OXTDeployThrow(kOXTDeployErrorNoEngine);
 	
 	// Now open the files.
-	MCDeployFileRef t_engine, t_engine_ppc, t_engine_x86, t_output;
+	OXTDeployFileRef t_engine, t_engine_ppc, t_engine_x86, t_output;
 	t_engine = t_engine_ppc = t_engine_x86 = t_output = NULL;
     if (t_success &&
-		((!MCStringIsEmpty(p_params . engine) && !MCDeployFileOpen(p_params . engine, kMCOpenFileModeRead, t_engine)) ||
-		 (!MCStringIsEmpty(p_params . engine_ppc) && !MCDeployFileOpen(p_params . engine_ppc, kMCOpenFileModeRead, t_engine_ppc)) ||
-		 (!MCStringIsEmpty(p_params . engine_x86) && !MCDeployFileOpen(p_params . engine_x86, kMCOpenFileModeRead, t_engine_x86))))
-		t_success = MCDeployThrow(kMCDeployErrorNoEngine);
+		((!OXTStringIsEmpty(p_params . engine) && !OXTDeployFileOpen(p_params . engine, kOXTOpenFileModeRead, t_engine)) ||
+		 (!OXTStringIsEmpty(p_params . engine_ppc) && !OXTDeployFileOpen(p_params . engine_ppc, kOXTOpenFileModeRead, t_engine_ppc)) ||
+		 (!OXTStringIsEmpty(p_params . engine_x86) && !OXTDeployFileOpen(p_params . engine_x86, kOXTOpenFileModeRead, t_engine_x86))))
+		t_success = OXTDeployThrow(kOXTDeployErrorNoEngine);
 	
-	if (t_success && !MCDeployFileOpen(p_params . output, kMCOpenFileModeCreate, t_output))
-		t_success = MCDeployThrow(kMCDeployErrorNoOutput);
+	if (t_success && !OXTDeployFileOpen(p_params . output, kOXTOpenFileModeCreate, t_output))
+		t_success = OXTDeployThrow(kOXTDeployErrorNoOutput);
 
 	// MW-2013-06-13:  If we have a single engine, process that in the appropriate
 	//   architecture (or for all archs if fat). Otherwise, use the specific ppc or
 	//   x86 engines.
 	if (t_success && t_engine != NULL)
-		t_success = MCDeployToMacOSXFat(p_params, false, t_engine, t_output, MCDeployValidateMacEngine);
+		t_success = OXTDeployToMacOSXFat(p_params, false, t_engine, t_output, OXTDeployValidateMacEngine);
 	else if (t_success)
 	{
 		uint32_t t_offset;
@@ -2086,7 +2086,7 @@ Exec_stat MCDeployToMacOSX(const MCDeployParameters& p_params)
 			if (t_success)
 			{
 				t_offset = t_ppc_offset = 4096;
-				t_success = MCDeployToMacOSXMain(p_params, true, t_engine_ppc, 0, 0, t_offset, t_output, MCDeployValidateMacEngine);
+				t_success = OXTDeployToMacOSXMain(p_params, true, t_engine_ppc, 0, 0, t_offset, t_output, OXTDeployValidateMacEngine);
 				t_ppc_size = t_offset - t_ppc_offset;
 			}
 
@@ -2094,7 +2094,7 @@ Exec_stat MCDeployToMacOSX(const MCDeployParameters& p_params)
 			if (t_success)
 			{
 				t_x86_offset = t_offset = (t_offset + 4095) & ~4095;
-				t_success = MCDeployToMacOSXMain(p_params, false, t_engine_x86, 0, 0, t_offset, t_output, MCDeployValidateMacEngine);
+				t_success = OXTDeployToMacOSXMain(p_params, false, t_engine_x86, 0, 0, t_offset, t_output, OXTDeployValidateMacEngine);
 				t_x86_size = t_offset - t_x86_offset;
 			}
 
@@ -2127,31 +2127,31 @@ Exec_stat MCDeployToMacOSX(const MCDeployParameters& p_params)
 				swap_fat_arch(true, t_x86_arch);
 
 				t_success =
-					MCDeployFileWriteAt(t_output, &t_header, sizeof(fat_header), 0) &&
-					MCDeployFileWriteAt(t_output, &t_ppc_arch, sizeof(fat_arch), sizeof(fat_header)) &&
-					MCDeployFileWriteAt(t_output, &t_x86_arch, sizeof(fat_arch), sizeof(fat_header) + sizeof(fat_arch));
+					OXTDeployFileWriteAt(t_output, &t_header, sizeof(fat_header), 0) &&
+					OXTDeployFileWriteAt(t_output, &t_ppc_arch, sizeof(fat_arch), sizeof(fat_header)) &&
+					OXTDeployFileWriteAt(t_output, &t_x86_arch, sizeof(fat_arch), sizeof(fat_header) + sizeof(fat_arch));
 			}
 		}
 		else if (t_engine_ppc != NULL)
-			t_success = MCDeployToMacOSXMain(p_params, true, t_engine_ppc, 0, 0, t_offset, t_output, MCDeployValidateMacEngine);
+			t_success = OXTDeployToMacOSXMain(p_params, true, t_engine_ppc, 0, 0, t_offset, t_output, OXTDeployValidateMacEngine);
 		else if (t_engine_x86 != NULL)
-			t_success = MCDeployToMacOSXMain(p_params, false, t_engine_x86, 0, 0, t_offset, t_output, MCDeployValidateMacEngine);
+			t_success = OXTDeployToMacOSXMain(p_params, false, t_engine_x86, 0, 0, t_offset, t_output, OXTDeployValidateMacEngine);
 	}
 
-	MCDeployFileClose(t_output);
-	MCDeployFileClose(t_engine);
-	MCDeployFileClose(t_engine_x86);
-	MCDeployFileClose(t_engine_ppc);
+	OXTDeployFileClose(t_output);
+	OXTDeployFileClose(t_engine);
+	OXTDeployFileClose(t_engine_x86);
+	OXTDeployFileClose(t_engine_ppc);
 	
 	// OK-2010-02-22: [[Bug 8624]] - Standalones not being made executable if they contain accented chars in path.
-	MCStringRef t_path;
+	OXTStringRef t_path;
 	t_path = p_params.output;
 	
 	// If on Mac OS X or Linux, make the file executable
 #if defined(_MACOSX) || defined(_LINUX)
 	if (t_success)
     {
-        MCAutoStringRefAsUTF8String t_utf8_path;
+        OXTAutoStringRefAsUTF8String t_utf8_path;
         /* UNCHECKED */ t_utf8_path . Lock(t_path);
 		chmod(*t_utf8_path, 0755);
     }
@@ -2162,12 +2162,12 @@ Exec_stat MCDeployToMacOSX(const MCDeployParameters& p_params)
 
 // This method verifies that the given engine is for iOS. It checks the CPU is
 // is either ARM or x86, and that the executable loads Cocoa.
-static bool MCDeployValidateIOSEngine(const MCDeployParameters& p_params, mach_header& p_header, load_command **p_commands)
+static bool OXTDeployValidateIOSEngine(const OXTDeployParameters& p_params, mach_header& p_header, load_command **p_commands)
 {
 	// Check the CPU type is ARM or X86
 	if ((p_header . cputype & ~CPU_ARCH_ABI64) != CPU_TYPE_ARM &&
 		(p_header . cputype & ~CPU_ARCH_ABI64)  != CPU_TYPE_X86)
-		return MCDeployThrow(kMCDeployErrorMacOSXBadCpuType);
+		return OXTDeployThrow(kOXTDeployErrorMacOSXBadCpuType);
 
 	// Check that UIKit is one of the libraries linked to
 	bool t_found_uikit;
@@ -2180,12 +2180,12 @@ static bool MCDeployValidateIOSEngine(const MCDeployParameters& p_params, mach_h
 
 			const char *t_name;
 			t_name = (const char *)t_command + t_command -> dylib . name . offset;
-			if (MCCStringBeginsWith(t_name, "/System/Library/Frameworks/UIKit.framework"))
+			if (OXTCStringBeginsWith(t_name, "/System/Library/Frameworks/UIKit.framework"))
 				t_found_uikit = true;
 		}
 
 	if (!t_found_uikit)
-		return MCDeployThrow(kMCDeployErrorMacOSXBadTarget);
+		return OXTDeployThrow(kOXTDeployErrorMacOSXBadTarget);
 
 	return true;
 }
@@ -2193,38 +2193,38 @@ static bool MCDeployValidateIOSEngine(const MCDeployParameters& p_params, mach_h
 // This method attempts to build an iOS standalone using the given deployment
 // parameters.
 //
-Exec_stat MCDeployToIOS(const MCDeployParameters& p_params, bool p_embedded)
+Exec_stat OXTDeployToIOS(const OXTDeployParameters& p_params, bool p_embedded)
 {
 	bool t_success;
 	t_success = true;
 	
 	// First thing we do is open the input engine.
-	MCDeployFileRef t_engine, t_output;
+	OXTDeployFileRef t_engine, t_output;
 	t_engine = t_output = NULL;
 	if (t_success &&
-		((MCStringIsEmpty(p_params . engine)) || !MCDeployFileOpen(p_params . engine, kMCOpenFileModeRead, t_engine)))
-		t_success = MCDeployThrow(kMCDeployErrorNoEngine);
+		((OXTStringIsEmpty(p_params . engine)) || !OXTDeployFileOpen(p_params . engine, kOXTOpenFileModeRead, t_engine)))
+		t_success = OXTDeployThrow(kOXTDeployErrorNoEngine);
 	
 	// Make sure we can open the output file.
-	if (t_success && !MCDeployFileOpen(p_params . output, kMCOpenFileModeCreate, t_output))
-		t_success = MCDeployThrow(kMCDeployErrorNoOutput);
+	if (t_success && !OXTDeployFileOpen(p_params . output, kOXTOpenFileModeCreate, t_output))
+		t_success = OXTDeployThrow(kOXTDeployErrorNoOutput);
 	
 	// Generate the binary.
 	if (t_success)
-		t_success = MCDeployToMacOSXFat(p_params, p_embedded, t_engine, t_output, MCDeployValidateIOSEngine);
+		t_success = OXTDeployToMacOSXFat(p_params, p_embedded, t_engine, t_output, OXTDeployValidateIOSEngine);
 
-	MCDeployFileClose(t_output);
-	MCDeployFileClose(t_engine);
+	OXTDeployFileClose(t_output);
+	OXTDeployFileClose(t_engine);
 	
 	// OK-2010-02-22: [[Bug 8624]] - Standalones not being made executable if they contain accented chars in path.
-	MCStringRef t_path;
+	OXTStringRef t_path;
 	t_path = p_params.output;
 	
 	// If on Mac OS X or Linux, make the file executable
 #if defined(_MACOSX) || defined(_LINUX)
 	if (t_success)
     {
-		MCAutoStringRefAsUTF8String t_utf8_path;
+		OXTAutoStringRefAsUTF8String t_utf8_path;
         /* UNCHECKED */ t_utf8_path . Lock(t_path);
 		chmod(*t_utf8_path, 0755);
     }
@@ -2235,7 +2235,7 @@ Exec_stat MCDeployToIOS(const MCDeployParameters& p_params, bool p_embedded)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-typedef bool (*MCDeployMacOSXArchitectureCallback)(void *context, MCDeployFileRef p_exe, const fat_arch& p_arch);
+typedef bool (*OXTDeployMacOSXArchitectureCallback)(void *context, OXTDeployFileRef p_exe, const fat_arch& p_arch);
 
 // Mach-O fat executables consist are constructed thus:
 //   fat_header
@@ -2254,12 +2254,12 @@ typedef bool (*MCDeployMacOSXArchitectureCallback)(void *context, MCDeployFileRe
 //     ...
 //  The 'mach_header' structures are always page-aligned.
 //
-static bool MCDeployForEachMacOSXArchitecture(MCDeployFileRef p_exe, MCDeployMacOSXArchitectureCallback p_callback, void *p_context)
+static bool OXTDeployForEachMacOSXArchitecture(OXTDeployFileRef p_exe, OXTDeployMacOSXArchitectureCallback p_callback, void *p_context)
 {
 	// First see if we have a fat header.
 	fat_header t_fat_header;
-	if (!MCDeployFileReadAt(p_exe, &t_fat_header, sizeof(fat_header), 0))
-		return MCDeployThrow(kMCDeployErrorMacOSXNoHeader);
+	if (!OXTDeployFileReadAt(p_exe, &t_fat_header, sizeof(fat_header), 0))
+		return OXTDeployThrow(kOXTDeployErrorMacOSXNoHeader);
 
 	// Swap the header - note that the 'fat_*' structures are always in network
 	// byte-order.
@@ -2277,8 +2277,8 @@ static bool MCDeployForEachMacOSXArchitecture(MCDeployFileRef p_exe, MCDeployMac
 		for(uint32_t i = 0; i < t_fat_header . nfat_arch; i++)
 		{
 			fat_arch t_fat_arch;
-			if (!MCDeployFileReadAt(p_exe, &t_fat_arch, sizeof(fat_arch), t_offset))
-				return MCDeployThrow(kMCDeployErrorMacOSXBadHeader);
+			if (!OXTDeployFileReadAt(p_exe, &t_fat_arch, sizeof(fat_arch), t_offset))
+				return OXTDeployThrow(kOXTDeployErrorMacOSXBadHeader);
 
             swap_fat_arch(t_fat_header . magic == FAT_MAGIC, t_fat_arch);
 
@@ -2293,8 +2293,8 @@ static bool MCDeployForEachMacOSXArchitecture(MCDeployFileRef p_exe, MCDeployMac
 		// This is a single arch binary, so read the mach-header and construct a fat
 		// arch structure to pass to the callback.
 		mach_header t_mach_header;
-		if (!MCDeployFileReadAt(p_exe, &t_mach_header, sizeof(mach_header), 0))
-			return MCDeployThrow(kMCDeployErrorMacOSXNoHeader);
+		if (!OXTDeployFileReadAt(p_exe, &t_mach_header, sizeof(mach_header), 0))
+			return OXTDeployThrow(kOXTDeployErrorMacOSXNoHeader);
 
 		// The mach-O structures are in the byte-order of the target architecture,
 		// we can detect this by looking at the 'magic' field.
@@ -2307,12 +2307,12 @@ static bool MCDeployForEachMacOSXArchitecture(MCDeployFileRef p_exe, MCDeployMac
             // MW-2015-01-06: [[ ARM64 ]] No need to byteswap 64-bit (we don't support PPC64)
         }
         else
-			return MCDeployThrow(kMCDeployErrorMacOSXBadHeader);
+			return OXTDeployThrow(kOXTDeployErrorMacOSXBadHeader);
 
 		// Fetch the size of the file
 		uint32_t t_size;
-		if (!MCDeployFileMeasure(p_exe, t_size))
-			return MCDeployThrow(kMCDeployErrorBadFile);
+		if (!OXTDeployFileMeasure(p_exe, t_size))
+			return OXTDeployThrow(kOXTDeployErrorBadFile);
 
 		// We can now build the fat_arch structure
 		fat_arch t_fat_arch;
@@ -2330,10 +2330,10 @@ static bool MCDeployForEachMacOSXArchitecture(MCDeployFileRef p_exe, MCDeployMac
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCDeployDietContext
+struct OXTDeployDietContext
 {
 	// The original input parameters to the diet command
-	const MCDeployDietParameters *params;
+	const OXTDeployDietParameters *params;
 
 	// The number of architectures that will be present in the output file
 	uint32_t arch_count;
@@ -2345,10 +2345,10 @@ struct MCDeployDietContext
 	uint32_t macho_header_offset;
 
 	// The file to write the output to
-	MCDeployFileRef output;
+	OXTDeployFileRef output;
 };
 
-static bool diet_include_arch(const MCDeployDietParameters *p_params, uint32_t p_cputype)
+static bool diet_include_arch(const OXTDeployDietParameters *p_params, uint32_t p_cputype)
 {
 	switch(p_cputype)
 	{
@@ -2370,10 +2370,10 @@ static bool diet_include_arch(const MCDeployDietParameters *p_params, uint32_t p
 
 // This callback methods checks to see if the architecture presented to it 
 // will be included in the output file, based on the provided 'params'.
-static bool diet_count_archs(void *p_context, MCDeployFileRef p_exe, const fat_arch& p_header)
+static bool diet_count_archs(void *p_context, OXTDeployFileRef p_exe, const fat_arch& p_header)
 {
-	MCDeployDietContext *context;
-	context = (MCDeployDietContext *)p_context;
+	OXTDeployDietContext *context;
+	context = (OXTDeployDietContext *)p_context;
 
 	if (diet_include_arch(context -> params, p_header . cputype))
 		context -> arch_count += 1;
@@ -2385,7 +2385,7 @@ static bool diet_count_archs(void *p_context, MCDeployFileRef p_exe, const fat_a
 static bool diet_add_symbol_string(const char *p_string, char*& x_table, uint32_t& x_size, int32_t& r_offset)
 {
 	uint32_t t_length;
-	t_length = MCCStringLength(p_string) + 1;
+	t_length = OXTCStringLength(p_string) + 1;
 
 	int32_t t_offset;
 	t_offset = 0;
@@ -2393,7 +2393,7 @@ static bool diet_add_symbol_string(const char *p_string, char*& x_table, uint32_
 		while(t_offset + t_length <= x_size)
 		{
 			uint32_t t_next_length;
-			t_next_length = MCCStringLength(x_table + t_offset) + 1;
+			t_next_length = OXTCStringLength(x_table + t_offset) + 1;
 			
 			if (t_next_length < t_length)
 			{
@@ -2404,7 +2404,7 @@ static bool diet_add_symbol_string(const char *p_string, char*& x_table, uint32_
 			if (t_next_length > t_length)
 				t_offset += t_next_length - t_length;
 
-			if (MCMemoryEqual(p_string, x_table + t_offset, t_length))
+			if (OXTMemoryEqual(p_string, x_table + t_offset, t_length))
 			{
 				r_offset = t_offset;
 				return true;
@@ -2413,10 +2413,10 @@ static bool diet_add_symbol_string(const char *p_string, char*& x_table, uint32_
 			t_offset += t_length;
 		}
 
-	if (!MCMemoryReallocate(x_table, x_size + t_length, x_table))
+	if (!OXTMemoryReallocate(x_table, x_size + t_length, x_table))
 		return false;
 
-	MCMemoryCopy(x_table + x_size, p_string, t_length);
+	OXTMemoryCopy(x_table + x_size, p_string, t_length);
 	r_offset = x_size;
 	x_size += t_length;
 
@@ -2425,7 +2425,7 @@ static bool diet_add_symbol_string(const char *p_string, char*& x_table, uint32_
 
 // This method processes the given executable, stripping out symbols as specified
 // in the 'params'.
-static bool diet_strip_symbols(MCDeployDietContext& context, bool p_big_endian, MCDeployFileRef p_input, uint32_t p_input_offset, uint32_t p_input_size, uint32_t& r_output_size)
+static bool diet_strip_symbols(OXTDeployDietContext& context, bool p_big_endian, OXTDeployFileRef p_input, uint32_t p_input_offset, uint32_t p_input_size, uint32_t& r_output_size)
 {
 	bool t_success;
 	t_success = true;
@@ -2435,7 +2435,7 @@ static bool diet_strip_symbols(MCDeployDietContext& context, bool p_big_endian, 
 	load_command **t_commands;
 	t_commands = NULL;
 	if (t_success)
-		t_success = MCDeployToMacOSXReadHeader(p_big_endian, p_input, p_input_offset, t_header, t_commands);
+		t_success = OXTDeployToMacOSXReadHeader(p_big_endian, p_input, p_input_offset, t_header, t_commands);
 
 	uint32_t t_command_count;
 	if (t_success)
@@ -2486,16 +2486,16 @@ static bool diet_strip_symbols(MCDeployDietContext& context, bool p_big_endian, 
 		(t_dysymtab_command -> ntoc != 0 ||
 			t_dysymtab_command -> nmodtab != 0 ||
 			t_dysymtab_command -> nextrefsyms != 0))
-		t_success = MCDeployThrow(kMCDeployErrorCannotDiet);
+		t_success = OXTDeployThrow(kOXTDeployErrorCannotDiet);
 
 	// So next we load the symbol table - this is a list of 'nlist' structures. The
 	// table starts at the offset symoff (relative to input offset).
 	nlist *t_symbols;
 	t_symbols = nil;
 	if (t_success)
-		t_success = MCMemoryNewArray(t_symtab_command -> nsyms, t_symbols);
+		t_success = OXTMemoryNewArray(t_symtab_command -> nsyms, t_symbols);
 	if (t_success)
-		t_success = MCDeployFileReadAt(p_input, t_symbols, sizeof(nlist) * t_symtab_command -> nsyms, p_input_offset + t_symtab_command -> symoff);
+		t_success = OXTDeployFileReadAt(p_input, t_symbols, sizeof(nlist) * t_symtab_command -> nsyms, p_input_offset + t_symtab_command -> symoff);
 	if (t_success)
 		for(uint32_t i = 0; i < t_symtab_command -> nsyms; i++)
 			swap_nlist(p_big_endian, t_symbols[i]);
@@ -2505,14 +2505,14 @@ static bool diet_strip_symbols(MCDeployDietContext& context, bool p_big_endian, 
 	t_strings = nil;
 	if (t_success)
 		t_success =
-			MCMemoryNewArray(t_symtab_command -> strsize, t_strings) &&
-			MCDeployFileReadAt(p_input, t_strings, t_symtab_command -> strsize, p_input_offset + t_symtab_command -> stroff);
+			OXTMemoryNewArray(t_symtab_command -> strsize, t_strings) &&
+			OXTDeployFileReadAt(p_input, t_strings, t_symtab_command -> strsize, p_input_offset + t_symtab_command -> stroff);
 	
 	// The symbol map, is used to map old symbol indices to new ones.
 	uint32_t *t_symbol_map;
 	t_symbol_map = nil;
 	if (t_success)
-		t_success = MCMemoryNewArray(t_symtab_command -> nsyms, t_symbol_map);
+		t_success = OXTMemoryNewArray(t_symtab_command -> nsyms, t_symbol_map);
 	
 	// Now loop through the symbol table, removing any N_STAB entries. This is
 	// equivalent to doing 'strip -S'.
@@ -2556,7 +2556,7 @@ static bool diet_strip_symbols(MCDeployDietContext& context, bool p_big_endian, 
 	// Everything before the LINK-EDIT segment
 	if (t_success)
 	{
-		t_success = MCDeployFileCopy(context . output, t_offset, p_input, p_input_offset, t_linkedit_segment -> fileoff);
+		t_success = OXTDeployFileCopy(context . output, t_offset, p_input, p_input_offset, t_linkedit_segment -> fileoff);
 		t_offset += t_linkedit_segment -> fileoff;
 	}
 
@@ -2564,7 +2564,7 @@ static bool diet_strip_symbols(MCDeployDietContext& context, bool p_big_endian, 
 	if (t_success)
 	{
 		if (t_dysymtab_command -> nlocrel != 0)
-			t_success = MCDeployFileCopy(context . output, t_offset, p_input, p_input_offset + t_dysymtab_command -> locreloff, t_dysymtab_command -> nlocrel * sizeof(relocation_info));
+			t_success = OXTDeployFileCopy(context . output, t_offset, p_input, p_input_offset + t_dysymtab_command -> locreloff, t_dysymtab_command -> nlocrel * sizeof(relocation_info));
 
 		t_dysymtab_command -> locreloff = t_dysymtab_command -> nlocrel != 0 ? t_offset : 0;
 		t_offset += t_dysymtab_command -> nlocrel * sizeof(relocation_info);
@@ -2578,7 +2578,7 @@ static bool diet_strip_symbols(MCDeployDietContext& context, bool p_big_endian, 
 			swap_nlist(p_big_endian, t_symbols[i]);
 
 		// Append the symtab
-		t_success = MCDeployFileWriteAt(context . output, t_symbols, sizeof(nlist) * t_new_symbol_count, t_offset);
+		t_success = OXTDeployFileWriteAt(context . output, t_symbols, sizeof(nlist) * t_new_symbol_count, t_offset);
 
 		t_symtab_command -> symoff = t_offset;
 		t_offset += sizeof(nlist) * t_new_symbol_count;
@@ -2593,14 +2593,14 @@ static bool diet_strip_symbols(MCDeployDietContext& context, bool p_big_endian, 
 		for(uint32_t i = 0; i < t_dysymtab_command -> nextrel && t_success; i++)
 		{
 			relocation_info t_info;
-			t_success = MCDeployFileReadAt(p_input, &t_info, sizeof(relocation_info), p_input_offset + t_dysymtab_command -> extreloff + sizeof(relocation_info) * i);
+			t_success = OXTDeployFileReadAt(p_input, &t_info, sizeof(relocation_info), p_input_offset + t_dysymtab_command -> extreloff + sizeof(relocation_info) * i);
 			if (t_success)
 			{
 				swap_relocation_info(p_big_endian, t_info);
 				if (t_info . r_extern)
 					t_info . r_symbolnum = t_symbol_map[t_info . r_symbolnum];
 				swap_relocation_info(p_big_endian, t_info);
-				t_success = MCDeployFileWriteAt(context . output, &t_info, sizeof(relocation_info), t_offset);
+				t_success = OXTDeployFileWriteAt(context . output, &t_info, sizeof(relocation_info), t_offset);
 				t_offset += sizeof(relocation_info);
 			}
 		}
@@ -2617,14 +2617,14 @@ static bool diet_strip_symbols(MCDeployDietContext& context, bool p_big_endian, 
 		for(uint32_t i = 0; i < t_dysymtab_command -> nindirectsyms && t_success; i++)
 		{
 			uint32_t t_indsym;
-			t_success = MCDeployFileReadAt(p_input, &t_indsym, sizeof(uint32_t), p_input_offset + t_dysymtab_command -> indirectsymoff + sizeof(uint32_t) * i);
+			t_success = OXTDeployFileReadAt(p_input, &t_indsym, sizeof(uint32_t), p_input_offset + t_dysymtab_command -> indirectsymoff + sizeof(uint32_t) * i);
 			if (t_success)
 			{
 				swap_uint32(p_big_endian, t_indsym);
 				if (t_indsym != INDIRECT_SYMBOL_LOCAL && t_indsym != (INDIRECT_SYMBOL_LOCAL | INDIRECT_SYMBOL_ABS))
 					t_indsym = t_symbol_map[t_indsym];
 				swap_uint32(p_big_endian, t_indsym);
-				t_success = MCDeployFileWriteAt(context . output, &t_indsym, sizeof(uint32_t), t_offset);
+				t_success = OXTDeployFileWriteAt(context . output, &t_indsym, sizeof(uint32_t), t_offset);
 				t_offset += sizeof(uint32_t);
 			}
 		}
@@ -2635,7 +2635,7 @@ static bool diet_strip_symbols(MCDeployDietContext& context, bool p_big_endian, 
 	// The new strings table
 	if (t_success)
 	{
-		t_success = MCDeployFileWriteAt(context . output, t_new_strings, t_new_strings_size, t_offset);
+		t_success = OXTDeployFileWriteAt(context . output, t_new_strings, t_new_strings_size, t_offset);
 
 		t_symtab_command -> stroff = t_offset;
 		t_offset += t_new_strings_size;
@@ -2665,7 +2665,7 @@ static bool diet_strip_symbols(MCDeployDietContext& context, bool p_big_endian, 
 			uint32_t t_size;
 			t_size = t_commands[i] -> cmdsize;
 			swap_load_command(p_big_endian, t_commands[i] -> cmd, t_commands[i]);
-			t_success = MCDeployFileWriteAt(context . output, t_commands[i], t_size, t_hdr_offset);
+			t_success = OXTDeployFileWriteAt(context . output, t_commands[i], t_size, t_hdr_offset);
 			if (t_success)
 				t_hdr_offset += t_size;
 		}
@@ -2675,15 +2675,15 @@ static bool diet_strip_symbols(MCDeployDietContext& context, bool p_big_endian, 
 		r_output_size = t_offset;
 
 	// Free the temporary data structures we needed.
-	MCMemoryDeallocate(t_new_strings);
-	MCMemoryDeleteArray(t_symbol_map);
-	MCMemoryDeleteArray(t_strings);
-	MCMemoryDeleteArray(t_symbols);
+	OXTMemoryDeallocate(t_new_strings);
+	OXTMemoryDeleteArray(t_symbol_map);
+	OXTMemoryDeleteArray(t_strings);
+	OXTMemoryDeleteArray(t_symbols);
 	if (t_commands != NULL)
 	{
 		for(uint32_t i = 0; i < t_command_count; i++)
 			free(t_commands[i]);
-		MCMemoryDeleteArray(t_commands);
+		OXTMemoryDeleteArray(t_commands);
 	}
 
 	return t_success;
@@ -2691,10 +2691,10 @@ static bool diet_strip_symbols(MCDeployDietContext& context, bool p_big_endian, 
 
 // This callback processes the given arch and includes it in the output file
 // but only if it should be included, based on the 'params'.
-static bool diet_process_archs(void *p_context, MCDeployFileRef p_exe, const fat_arch& p_header)
+static bool diet_process_archs(void *p_context, OXTDeployFileRef p_exe, const fat_arch& p_header)
 {
-	MCDeployDietContext *context;
-	context = (MCDeployDietContext *)p_context;
+	OXTDeployDietContext *context;
+	context = (OXTDeployDietContext *)p_context;
 
 	// Ignore any architectures that we don't want.
 	if (!diet_include_arch(context -> params, p_header . cputype))
@@ -2715,7 +2715,7 @@ static bool diet_process_archs(void *p_context, MCDeployFileRef p_exe, const fat
 		t_arch . size = t_size;
 		t_arch . align = 12;
 		swap_fat_arch(true, t_arch);
-		if (!MCDeployFileWriteAt(context -> output, &t_arch, sizeof(fat_arch), context -> fat_arch_offset))
+		if (!OXTDeployFileWriteAt(context -> output, &t_arch, sizeof(fat_arch), context -> fat_arch_offset))
 			return false;
 
 		context -> fat_arch_offset += sizeof(fat_arch);
@@ -2730,23 +2730,23 @@ static bool diet_process_archs(void *p_context, MCDeployFileRef p_exe, const fat
 
 // This method strips a Mac OS X executable, optionally thinning it at the same
 // time.
-Exec_stat MCDeployDietMacOSX(const MCDeployDietParameters& p_params)
+Exec_stat OXTDeployDietMacOSX(const OXTDeployDietParameters& p_params)
 {
 	bool t_success;
 	t_success = true;
 
 	// First thing we do is open the files.
-	MCDeployFileRef t_engine, t_output;
+	OXTDeployFileRef t_engine, t_output;
 	t_engine = t_output = NULL;
-	if (t_success && !MCDeployFileOpen(p_params . input, kMCOpenFileModeRead, t_engine))
-		t_success = MCDeployThrow(kMCDeployErrorNoEngine);
+	if (t_success && !OXTDeployFileOpen(p_params . input, kOXTOpenFileModeRead, t_engine))
+		t_success = OXTDeployThrow(kOXTDeployErrorNoEngine);
 	
-	if (t_success && !MCDeployFileOpen(p_params . output, kMCOpenFileModeWrite, t_output))
-		t_success = MCDeployThrow(kMCDeployErrorNoOutput);
+	if (t_success && !OXTDeployFileOpen(p_params . output, kOXTOpenFileModeWrite, t_output))
+		t_success = OXTDeployThrow(kOXTDeployErrorNoOutput);
 
 	// Next we count the number of architectures that we will be including in
 	// the output file - this determines if need a fat header or not.
-	MCDeployDietContext t_context;
+	OXTDeployDietContext t_context;
 	if (t_success)
 	{
 		t_context . params = &p_params;
@@ -2754,12 +2754,12 @@ Exec_stat MCDeployDietMacOSX(const MCDeployDietParameters& p_params)
 		t_context . fat_arch_offset = 0;
 		t_context . macho_header_offset = 0;
 		t_context . output = nil;
-		t_success = MCDeployForEachMacOSXArchitecture(t_engine, diet_count_archs, &t_context);
+		t_success = OXTDeployForEachMacOSXArchitecture(t_engine, diet_count_archs, &t_context);
 	}
 
 	// If we got zero output architectures its an error
 	if (t_success && t_context . arch_count == 0)
-		t_success = MCDeployThrow(kMCDeployErrorNoArchs);
+		t_success = OXTDeployThrow(kOXTDeployErrorNoArchs);
 
 	// Next, if we have more than one output arch, write out a fat header and
 	// set the offsets appropriately.
@@ -2771,7 +2771,7 @@ Exec_stat MCDeployDietMacOSX(const MCDeployDietParameters& p_params)
 			t_fat_header . magic = FAT_MAGIC;
 			t_fat_header . nfat_arch = t_context . arch_count;
 			swap_fat_header(true, t_fat_header);
-			t_success = MCDeployFileWriteAt(t_output, &t_fat_header, sizeof(fat_header), 0);
+			t_success = OXTDeployFileWriteAt(t_output, &t_fat_header, sizeof(fat_header), 0);
 		}
 		
 		if (t_success)
@@ -2788,18 +2788,18 @@ Exec_stat MCDeployDietMacOSX(const MCDeployDietParameters& p_params)
 	if (t_success)
 	{
 		t_context . output = t_output;
-		t_success = MCDeployForEachMacOSXArchitecture(t_engine, diet_process_archs, &t_context);
+		t_success = OXTDeployForEachMacOSXArchitecture(t_engine, diet_process_archs, &t_context);
 	}
 
-	MCDeployFileClose(t_engine);
-	MCDeployFileClose(t_output);
+	OXTDeployFileClose(t_engine);
+	OXTDeployFileClose(t_output);
 
 	return t_success ? ES_NORMAL : ES_ERROR;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCDeployExtractContext
+struct OXTDeployExtractContext
 {
 	const char *segment;
 	const char *section;
@@ -2808,7 +2808,7 @@ struct MCDeployExtractContext
 	bool error;
 };
 
-template<typename T> static bool MCDeployExtractArchCallbackBody(MCDeployExtractContext *context, MCDeployFileRef, const fat_arch& p_header, mach_header& t_header, load_command **t_commands, uint32_t t_command_count)
+template<typename T> static bool OXTDeployExtractArchCallbackBody(OXTDeployExtractContext *context, OXTDeployFileRef, const fat_arch& p_header, mach_header& t_header, load_command **t_commands, uint32_t t_command_count)
 {
 	typename T::section *t_section;
 	t_section = nil;
@@ -2824,10 +2824,10 @@ template<typename T> static bool MCDeployExtractArchCallbackBody(MCDeployExtract
 		{
 			typename T::section *t_next_section;
 			t_next_section = &((typename T::section *)(t_segment + 1))[j];
-			if (memcmp(t_next_section -> segname, context -> segment, MCMin(16U, MCCStringLength(context -> segment))) != 0)
+			if (memcmp(t_next_section -> segname, context -> segment, OXTMin(16U, OXTCStringLength(context -> segment))) != 0)
 				continue;
 			
-			if (memcmp(t_next_section -> sectname, context -> section, MCMin(16U, MCCStringLength(context -> section))) != 0)
+			if (memcmp(t_next_section -> sectname, context -> section, OXTMin(16U, OXTCStringLength(context -> section))) != 0)
 				continue;
 			
 			t_section = t_next_section;
@@ -2848,22 +2848,22 @@ template<typename T> static bool MCDeployExtractArchCallbackBody(MCDeployExtract
 	{
 		for(uint32_t i = 0; i < t_command_count; i++)
 			free(t_commands[i]);
-		MCMemoryDeleteArray(t_commands);
+		OXTMemoryDeleteArray(t_commands);
 	}
 	
 	return context -> offset == 0;
 }
 
-static bool MCDeployExtractArchCallback(void *p_context, MCDeployFileRef p_exe, const fat_arch& p_header)
+static bool OXTDeployExtractArchCallback(void *p_context, OXTDeployFileRef p_exe, const fat_arch& p_header)
 {
-	MCDeployExtractContext *context;
-	context = (MCDeployExtractContext *)p_context;
+	OXTDeployExtractContext *context;
+	context = (OXTDeployExtractContext *)p_context;
 	
 	// First read the Mach-O header.
 	mach_header t_header;
 	load_command **t_commands;
 	t_commands = NULL;
-	if (!MCDeployToMacOSXReadHeader(false, p_exe, p_header . offset, t_header, t_commands))
+	if (!OXTDeployToMacOSXReadHeader(false, p_exe, p_header . offset, t_header, t_commands))
 	{
 		context -> error = true;
 		return false;
@@ -2873,29 +2873,29 @@ static bool MCDeployExtractArchCallback(void *p_context, MCDeployFileRef p_exe, 
 	t_command_count = t_header . ncmds;
 	
     if ((t_header . cputype & CPU_ARCH_ABI64) == 0)
-        return MCDeployExtractArchCallbackBody<mach_32bit>(context, p_exe, p_header, t_header, t_commands, t_command_count);
+        return OXTDeployExtractArchCallbackBody<mach_32bit>(context, p_exe, p_header, t_header, t_commands, t_command_count);
     
-    return MCDeployExtractArchCallbackBody<mach_64bit>(context, p_exe, p_header, t_header, t_commands, t_command_count);
+    return OXTDeployExtractArchCallbackBody<mach_64bit>(context, p_exe, p_header, t_header, t_commands, t_command_count);
 }
 
 // This method extracts a segment from a Mach-O file - if the file is a fat
 // binary, it uses the first image in the file.
-Exec_stat MCDeployExtractMacOSX(MCStringRef p_filename, MCStringRef p_segment, MCStringRef p_section, void*& r_data, uint32_t& r_data_size)
+Exec_stat OXTDeployExtractMacOSX(OXTStringRef p_filename, OXTStringRef p_segment, OXTStringRef p_section, void*& r_data, uint32_t& r_data_size)
 {
 	bool t_success;
 	t_success = true;
 	
 	// First thing we do is open the input file.
-	MCDeployFileRef t_input;
+	OXTDeployFileRef t_input;
 	t_input = NULL;
-	if (t_success && !MCDeployFileOpen(p_filename, kMCOpenFileModeRead, t_input))
-		t_success = MCDeployThrow(kMCDeployErrorNoEngine);
+	if (t_success && !OXTDeployFileOpen(p_filename, kOXTOpenFileModeRead, t_input))
+		t_success = OXTDeployThrow(kOXTDeployErrorNoEngine);
 	
 	// Next just run the callback to get the offset of the section within the
 	// file.
-	MCDeployExtractContext t_context;
-    MCAutoStringRefAsCString t_section;
-    MCAutoStringRefAsCString t_segment;
+	OXTDeployExtractContext t_context;
+    OXTAutoStringRefAsCString t_section;
+    OXTAutoStringRefAsCString t_segment;
     
 	if (t_success)
         t_success = t_section . Lock(p_section) && t_segment . Lock(p_segment);
@@ -2907,19 +2907,19 @@ Exec_stat MCDeployExtractMacOSX(MCStringRef p_filename, MCStringRef p_segment, M
 		t_context . offset = 0;
 		t_context . size = 0;
 		t_context . error = false;
-		if (!MCDeployForEachMacOSXArchitecture(t_input, MCDeployExtractArchCallback, &t_context))
+		if (!OXTDeployForEachMacOSXArchitecture(t_input, OXTDeployExtractArchCallback, &t_context))
 			t_success = t_context . offset != 0 && !t_context . error;
 	}
 	
 	void *t_data;
 	t_data = nil;
 	if (t_success)
-		t_success = MCMemoryAllocate(t_context . size, t_data);
+		t_success = OXTMemoryAllocate(t_context . size, t_data);
 	
 	if (t_success)
-		t_success = MCDeployFileReadAt(t_input, t_data, t_context . size, t_context . offset);
+		t_success = OXTDeployFileReadAt(t_input, t_data, t_context . size, t_context . offset);
 	
-	MCDeployFileClose(t_input);
+	OXTDeployFileClose(t_input);
 	
 	if (t_success)
 	{
@@ -2927,7 +2927,7 @@ Exec_stat MCDeployExtractMacOSX(MCStringRef p_filename, MCStringRef p_segment, M
 		r_data_size = t_context . size;
 	}
 	else
-		MCMemoryDeallocate(t_data);
+		OXTMemoryDeallocate(t_data);
 
 	return t_success ? ES_NORMAL : ES_ERROR;
 }

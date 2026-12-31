@@ -27,15 +27,15 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
  * does to the engine is to set a flag and post a notification (notify.cpp),
  * from the core's wake callback. The notification wakes the main thread's
  * wait, and it is on the main thread that each event of the core becomes a
- * pending message (MCAsyncDrain): where the notification is dispatched, and
- * at the top of every pass of a wait (MCAsyncPostPending, which
- * MCUIDC::handlepending calls before it looks for the messages that are
+ * pending message (OXTAsyncDrain): where the notification is dispatched, and
+ * at the top of every pass of a wait (OXTAsyncPostPending, which
+ * OXTUIDC::handlepending calls before it looks for the messages that are
  * due). So a job's message arrives where a message sent "in 0 seconds"
  * would: when the handlers that are running have finished, or while one of
  * them waits "with messages".
  *
  * An extension with native code of its own has two more things here, which
- * it binds to by name as the library does (the MCAsyncNative functions): it
+ * it binds to by name as the library does (the OXTAsyncNative functions): it
  * can have a function of its native code called on one of the jobs'
  * threads, and it can make a wake, which its own threads signal when they
  * have something for the script. The signal is all that such a thread does
@@ -87,17 +87,17 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 /* How long the engine waits, as it quits, for the files that scripts gave
  * it to write: a write that is cut short loses what only memory had. A
  * disk that takes longer than this for what is left is not answering. */
-static const unsigned int kMCAsyncQuitWriteWaitMs = 120 * 1000;
+static const unsigned int kOXTAsyncQuitWriteWaitMs = 120 * 1000;
 
 /* And then for the threads to end, once every job has been told to stop
  * and every process has been killed */
-static const unsigned int kMCAsyncQuitThreadWaitMs = 2 * 1000;
+static const unsigned int kOXTAsyncQuitThreadWaitMs = 2 * 1000;
 
 /* CreateProcess's CREATE_NEW_CONSOLE, which shell() and "open process"
  * start their programs with (dskw32.cpp); windows.h is not included here.
  * Only Windows uses it: clang refuses a constant that nothing uses. */
 #if defined(_WINDOWS)
-static const uint32_t kMCAsyncCreateNewConsole = 0x00000010;
+static const uint32_t kOXTAsyncCreateNewConsole = 0x00000010;
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -105,43 +105,43 @@ static const uint32_t kMCAsyncCreateNewConsole = 0x00000010;
 //  THE JOBS THAT ARE RUNNING
 //
 
-enum MCAsyncJobKind
+enum OXTAsyncJobKind
 {
-	kMCAsyncJobKindRead,
-	kMCAsyncJobKindWrite,
-	kMCAsyncJobKindCopy,
-	kMCAsyncJobKindList,
+	kOXTAsyncJobKindRead,
+	kOXTAsyncJobKindWrite,
+	kOXTAsyncJobKindCopy,
+	kOXTAsyncJobKindList,
 	/* A command given to the shell: its output comes whole, as text */
-	kMCAsyncJobKindShell,
+	kOXTAsyncJobKindShell,
 	/* A program that is talked to: its output comes as it is written */
-	kMCAsyncJobKindProcess,
+	kOXTAsyncJobKindProcess,
 	/* A function of an extension's native code */
-	kMCAsyncJobKindCall,
+	kOXTAsyncJobKindCall,
 };
 
 /* What the engine keeps for a job from its start to its last event. The
  * core is given the record's address as the job's context. */
-struct MCAsyncJobRecord
+struct OXTAsyncJobRecord
 {
-	MCAsyncJobRecord *next = nullptr;
-	MCAsyncJobRecord *previous = nullptr;
+	OXTAsyncJobRecord *next = nullptr;
+	OXTAsyncJobRecord *previous = nullptr;
 
-	MCAsyncJobId job = 0;
-	MCAsyncJobKind kind = kMCAsyncJobKindRead;
+	OXTAsyncJobId job = 0;
+	OXTAsyncJobKind kind = kOXTAsyncJobKindRead;
 
 	/* The object whose script started the job, which gets its messages,
 	 * and the name of the message */
-	MCObjectHandle target;
-	MCNameRef message = nullptr;
+	OXTObjectHandle target;
+	OXTNameRef message = nullptr;
 
 	/* The bytes of a write, which the core reads on its thread without a
 	 * copy: kept until the job is over */
-	MCDataRef borrowed = nullptr;
+	OXTDataRef borrowed = nullptr;
 };
 
 /* Every job that has not had its last event, newest first. The main
- * thread's, as is everything in this file but MCAsyncWake. */
-static MCAsyncJobRecord *s_jobs = nullptr;
+ * thread's, as is everything in this file but OXTAsyncWake. */
+static OXTAsyncJobRecord *s_jobs = nullptr;
 
 /* Set by the wake: the core has events to drain. It is what tells the
  * engine where no notification can be posted (in a browser, or while the
@@ -154,10 +154,10 @@ static std::atomic<bool> s_drain_wanted(false);
 static real8 s_message_time = 0.0;
 
 /* When the messages of the last drain that brought any are due: no later
- * drain's are due before them (MCAsyncDrainAt) */
+ * drain's are due before them (OXTAsyncDrainAt) */
 static real8 s_last_message_time = 0.0;
 
-static void MCAsyncRecordLink(MCAsyncJobRecord *p_record)
+static void OXTAsyncRecordLink(OXTAsyncJobRecord *p_record)
 {
 	p_record->next = s_jobs;
 	p_record->previous = nullptr;
@@ -166,7 +166,7 @@ static void MCAsyncRecordLink(MCAsyncJobRecord *p_record)
 	s_jobs = p_record;
 }
 
-static void MCAsyncRecordUnlink(MCAsyncJobRecord *p_record)
+static void OXTAsyncRecordUnlink(OXTAsyncJobRecord *p_record)
 {
 	if (p_record->previous != nullptr)
 		p_record->previous->next = p_record->next;
@@ -177,36 +177,36 @@ static void MCAsyncRecordUnlink(MCAsyncJobRecord *p_record)
 	p_record->next = p_record->previous = nullptr;
 }
 
-static void MCAsyncRecordDestroy(MCAsyncJobRecord *p_record)
+static void OXTAsyncRecordDestroy(OXTAsyncJobRecord *p_record)
 {
 	if (p_record == nullptr)
 		return;
-	MCValueRelease(p_record->message);
-	MCValueRelease(p_record->borrowed);
+	OXTValueRelease(p_record->message);
+	OXTValueRelease(p_record->borrowed);
 	delete p_record;
 }
 
 /* What the engine keeps for a wake while it exists. The core is given the
  * record's address as the wake's context. */
-struct MCAsyncWakeRecord
+struct OXTAsyncWakeRecord
 {
-	MCAsyncWakeRecord *next = nullptr;
+	OXTAsyncWakeRecord *next = nullptr;
 
-	MCAsyncWakeId wake = 0;
+	OXTAsyncWakeId wake = 0;
 
 	/* The object whose script made the wake, which gets its message */
-	MCObjectHandle target;
-	MCNameRef message = nullptr;
+	OXTObjectHandle target;
+	OXTNameRef message = nullptr;
 };
 
 /* Every wake there is, newest first. The main thread's. */
-static MCAsyncWakeRecord *s_wakes = nullptr;
+static OXTAsyncWakeRecord *s_wakes = nullptr;
 
-static MCAsyncWakeRecord *MCAsyncWakeRecordFind(MCAsyncWakeId p_wake)
+static OXTAsyncWakeRecord *OXTAsyncWakeRecordFind(OXTAsyncWakeId p_wake)
 {
 	if (p_wake == 0)
 		return nullptr;
-	for (MCAsyncWakeRecord *t_record = s_wakes; t_record != nullptr;
+	for (OXTAsyncWakeRecord *t_record = s_wakes; t_record != nullptr;
 	     t_record = t_record->next)
 		if (t_record->wake == p_wake)
 			return t_record;
@@ -215,11 +215,11 @@ static MCAsyncWakeRecord *MCAsyncWakeRecordFind(MCAsyncWakeId p_wake)
 
 /* End a wake: its record, and the core's wake if that is still there (a
  * signal that comes later, with the number it had, does nothing) */
-static void MCAsyncWakeRecordDestroy(MCAsyncWakeRecord *p_record)
+static void OXTAsyncWakeRecordDestroy(OXTAsyncWakeRecord *p_record)
 {
 	if (p_record == nullptr)
 		return;
-	for (MCAsyncWakeRecord **t_link = &s_wakes; *t_link != nullptr;
+	for (OXTAsyncWakeRecord **t_link = &s_wakes; *t_link != nullptr;
 	     t_link = &(*t_link)->next)
 		if (*t_link == p_record)
 		{
@@ -227,8 +227,8 @@ static void MCAsyncWakeRecordDestroy(MCAsyncWakeRecord *p_record)
 			break;
 		}
 	if (p_record->wake != 0)
-		MCAsyncCoreWakeDestroy(p_record->wake);
-	MCValueRelease(p_record->message);
+		OXTAsyncCoreWakeDestroy(p_record->wake);
+	OXTValueRelease(p_record->message);
 	delete p_record;
 }
 
@@ -239,45 +239,45 @@ static void MCAsyncWakeRecordDestroy(MCAsyncWakeRecord *p_record)
 
 /* What a script is told went wrong, in the words the engine's own file
  * commands put in the result where it has them */
-static MCStringRef MCAsyncErrorText(MCAsyncError p_error, MCAsyncJobKind p_kind)
+static OXTStringRef OXTAsyncErrorText(OXTAsyncError p_error, OXTAsyncJobKind p_kind)
 {
 	switch (p_error)
 	{
-	case kMCAsyncErrorNone:
-		return kMCEmptyString;
-	case kMCAsyncErrorCancelled:
-		return MCSTR("cancelled");
-	case kMCAsyncErrorOutOfMemory:
-		return MCSTR("out of memory");
-	case kMCAsyncErrorNotSupported:
-		return MCSTR("not supported");
-	case kMCAsyncErrorOpen:
-		return MCSTR("can't open file");
-	case kMCAsyncErrorRead:
-		return MCSTR("error reading file");
-	case kMCAsyncErrorWrite:
-		return MCSTR("error writing file");
-	case kMCAsyncErrorList:
-		return MCSTR("can't open folder");
-	case kMCAsyncErrorSpawn:
-		return p_kind == kMCAsyncJobKindShell ? MCSTR("can't run shell")
-		                                      : MCSTR("can't run program");
-	case kMCAsyncErrorTooLarge:
-		return MCSTR("file too large");
+	case kOXTAsyncErrorNone:
+		return kOXTEmptyString;
+	case kOXTAsyncErrorCancelled:
+		return OXTSTR("cancelled");
+	case kOXTAsyncErrorOutOfMemory:
+		return OXTSTR("out of memory");
+	case kOXTAsyncErrorNotSupported:
+		return OXTSTR("not supported");
+	case kOXTAsyncErrorOpen:
+		return OXTSTR("can't open file");
+	case kOXTAsyncErrorRead:
+		return OXTSTR("error reading file");
+	case kOXTAsyncErrorWrite:
+		return OXTSTR("error writing file");
+	case kOXTAsyncErrorList:
+		return OXTSTR("can't open folder");
+	case kOXTAsyncErrorSpawn:
+		return p_kind == kOXTAsyncJobKindShell ? OXTSTR("can't run shell")
+		                                      : OXTSTR("can't run program");
+	case kOXTAsyncErrorTooLarge:
+		return OXTSTR("file too large");
 	}
-	return MCSTR("error");
+	return OXTSTR("error");
 }
 
 /* The event's bytes as a Data value, which takes them where it can (the
  * core allocates with malloc, as the engine's values do) */
-static bool MCAsyncEventData(MCAsyncEvent& x_event, MCDataRef& r_data)
+static bool OXTAsyncEventData(OXTAsyncEvent& x_event, OXTDataRef& r_data)
 {
 	if (x_event.length == 0 || x_event.data == nullptr)
 	{
-		r_data = MCValueRetain(kMCEmptyData);
+		r_data = OXTValueRetain(kOXTEmptyData);
 		return true;
 	}
-	if (!MCDataCreateWithBytesAndRelease(
+	if (!OXTDataCreateWithBytesAndRelease(
 				reinterpret_cast<byte_t *>(x_event.data),
 				(uindex_t)x_event.length, r_data))
 		return false;
@@ -285,31 +285,31 @@ static bool MCAsyncEventData(MCAsyncEvent& x_event, MCDataRef& r_data)
 	return true;
 }
 
-/* The output of a shell command as shell() gives it (MCS_runcmd): the
+/* The output of a shell command as shell() gives it (OXTS_runcmd): the
  * bytes as native text, with line endings made line feeds where shell()
  * makes them so */
-static bool MCAsyncEventShellText(const MCAsyncEvent& p_event, MCStringRef& r_text)
+static bool OXTAsyncEventShellText(const OXTAsyncEvent& p_event, OXTStringRef& r_text)
 {
 	if (p_event.length == 0 || p_event.data == nullptr)
 	{
-		r_text = MCValueRetain(kMCEmptyString);
+		r_text = OXTValueRetain(kOXTEmptyString);
 		return true;
 	}
 
-	MCAutoStringRef t_text;
-	if (!MCStringCreateWithNativeChars(
+	OXTAutoStringRef t_text;
+	if (!OXTStringCreateWithNativeChars(
 				reinterpret_cast<const char_t *>(p_event.data),
 				(uindex_t)p_event.length, &t_text))
 		return false;
 
 #if defined(_SERVER) || defined(_WINDOWS)
-	return MCStringNormalizeLineEndings(
-			*t_text, kMCStringLineEndingStyleLF,
-			kMCStringLineEndingOptionNormalizePSToLineEnding |
-					kMCStringLineEndingOptionNormalizeLSToVT,
+	return OXTStringNormalizeLineEndings(
+			*t_text, kOXTStringLineEndingStyleLF,
+			kOXTStringLineEndingOptionNormalizePSToLineEnding |
+					kOXTStringLineEndingOptionNormalizeLSToVT,
 			r_text, nullptr);
 #else
-	r_text = MCValueRetain(*t_text);
+	r_text = OXTValueRetain(*t_text);
 	return true;
 #endif
 }
@@ -317,11 +317,11 @@ static bool MCAsyncEventShellText(const MCAsyncEvent& p_event, MCStringRef& r_te
 /* A folder's listing as text. The names are as the system gave them:
  * UTF-8, but on Linux, where they are in the encoding of the locale, as
  * the engine's own listings take them. */
-static bool MCAsyncEventListingText(MCAsyncEvent& x_event, MCStringRef& r_text)
+static bool OXTAsyncEventListingText(OXTAsyncEvent& x_event, OXTStringRef& r_text)
 {
 	if (x_event.length == 0 || x_event.data == nullptr)
 	{
-		r_text = MCValueRetain(kMCEmptyString);
+		r_text = OXTValueRetain(kOXTEmptyString);
 		return true;
 	}
 
@@ -337,15 +337,15 @@ static bool MCAsyncEventListingText(MCAsyncEvent& x_event, MCStringRef& r_text)
 		return false;
 
 	t_bytes[t_length - 1] = '\0';
-	MCAutoStringRef t_whole;
+	OXTAutoStringRef t_whole;
 	bool t_converted = strlen(t_bytes) == t_length - 1 &&
-			MCStringCreateWithSysString(t_bytes, &t_whole);
+			OXTStringCreateWithSysString(t_bytes, &t_whole);
 	t_bytes[t_length - 1] = '\n';
 	if (t_converted)
-		return MCStringFormat(r_text, "%@\n", *t_whole);
+		return OXTStringFormat(r_text, "%@\n", *t_whole);
 
-	MCAutoStringRef t_text;
-	if (!MCStringCreateMutable(0, &t_text))
+	OXTAutoStringRef t_text;
+	if (!OXTStringCreateMutable(0, &t_text))
 		return false;
 	for (size_t t_start = 0; t_start < t_length;)
 	{
@@ -354,46 +354,46 @@ static bool MCAsyncEventListingText(MCAsyncEvent& x_event, MCStringRef& r_text)
 			t_end += 1;
 
 		t_bytes[t_end] = '\0';
-		MCAutoStringRef t_line;
+		OXTAutoStringRef t_line;
 		bool t_line_converted =
 				strlen(t_bytes + t_start) == t_end - t_start &&
-				MCStringCreateWithSysString(t_bytes + t_start, &t_line);
+				OXTStringCreateWithSysString(t_bytes + t_start, &t_line);
 		t_bytes[t_end] = '\n';
 		if (!t_line_converted &&
-		    !MCStringCreateWithNativeChars(
+		    !OXTStringCreateWithNativeChars(
 					reinterpret_cast<const char_t *>(t_bytes + t_start),
 					(uindex_t)(t_end - t_start), &t_line))
 			return false;
 
-		if (!MCStringAppend(*t_text, *t_line) ||
-		    !MCStringAppendChar(*t_text, '\n'))
+		if (!OXTStringAppend(*t_text, *t_line) ||
+		    !OXTStringAppendChar(*t_text, '\n'))
 			return false;
 		t_start = t_end + 1;
 	}
-	return MCStringCopy(*t_text, r_text);
+	return OXTStringCopy(*t_text, r_text);
 #else
-	return MCStringCreateWithBytes(
+	return OXTStringCreateWithBytes(
 			reinterpret_cast<const byte_t *>(x_event.data),
-			(uindex_t)x_event.length, kMCStringEncodingUTF8, false, r_text);
+			(uindex_t)x_event.length, kOXTStringEncodingUTF8, false, r_text);
 #endif
 }
 
 /* Queue a message for an object with these parameters, as a socket's
  * message is queued: it is delivered in its turn among the pending
  * messages. False if there is no memory. */
-static bool MCAsyncQueueMessage(MCObject *p_target, MCNameRef p_message,
-                                MCValueRef *p_values, unsigned int p_count)
+static bool OXTAsyncQueueMessage(OXTObject *p_target, OXTNameRef p_message,
+                                OXTValueRef *p_values, unsigned int p_count)
 {
-	MCParameter *t_first = nullptr;
-	MCParameter *t_last = nullptr;
+	OXTParameter *t_first = nullptr;
+	OXTParameter *t_last = nullptr;
 	for (unsigned int i = 0; i < p_count; i++)
 	{
-		MCParameter *t_parameter = new (nothrow) MCParameter;
+		OXTParameter *t_parameter = new (nothrow) OXTParameter;
 		if (t_parameter == nullptr)
 		{
 			while (t_first != nullptr)
 			{
-				MCParameter *t_next = t_first->getnext();
+				OXTParameter *t_next = t_first->getnext();
 				delete t_first;
 				t_first = t_next;
 			}
@@ -408,168 +408,168 @@ static bool MCAsyncQueueMessage(MCObject *p_target, MCNameRef p_message,
 	}
 
 	/* The queue owns the parameters from here */
-	MCscreen->addmessage(p_target, p_message, s_message_time, t_first);
+	OXTscreen->addmessage(p_target, p_message, s_message_time, t_first);
 	return true;
 }
 
 /* The job's message, with the job's number and three more parameters */
-static bool MCAsyncPostMessage(MCAsyncJobRecord *p_record, MCValueRef p_second,
-                               MCValueRef p_third, MCValueRef p_fourth)
+static bool OXTAsyncPostMessage(OXTAsyncJobRecord *p_record, OXTValueRef p_second,
+                               OXTValueRef p_third, OXTValueRef p_fourth)
 {
-	MCAutoNumberRef t_job;
-	if (!MCNumberCreateWithUnsignedInteger(p_record->job, &t_job))
+	OXTAutoNumberRef t_job;
+	if (!OXTNumberCreateWithUnsignedInteger(p_record->job, &t_job))
 		return false;
 
-	MCValueRef t_values[4] = {*t_job, p_second, p_third, p_fourth};
-	return MCAsyncQueueMessage(p_record->target.Get(), p_record->message,
+	OXTValueRef t_values[4] = {*t_job, p_second, p_third, p_fourth};
+	return OXTAsyncQueueMessage(p_record->target.Get(), p_record->message,
 	                           t_values, 4);
 }
 
 /* A wake's message: <message> pWake */
-static bool MCAsyncPostWake(MCAsyncWakeRecord *p_record)
+static bool OXTAsyncPostWake(OXTAsyncWakeRecord *p_record)
 {
-	MCAutoNumberRef t_wake;
-	if (!MCNumberCreateWithUnsignedInteger(p_record->wake, &t_wake))
+	OXTAutoNumberRef t_wake;
+	if (!OXTNumberCreateWithUnsignedInteger(p_record->wake, &t_wake))
 		return false;
 
-	MCValueRef t_values[1] = {*t_wake};
-	return MCAsyncQueueMessage(p_record->target.Get(), p_record->message,
+	OXTValueRef t_values[1] = {*t_wake};
+	return OXTAsyncQueueMessage(p_record->target.Get(), p_record->message,
 	                           t_values, 1);
 }
 
 /* An event's message. p_event's data may be taken. */
-static bool MCAsyncPostEvent(MCAsyncJobRecord *p_record, MCAsyncEvent& x_event)
+static bool OXTAsyncPostEvent(OXTAsyncJobRecord *p_record, OXTAsyncEvent& x_event)
 {
-	MCAutoNumberRef t_code;
-	if (!MCNumberCreateWithUnsignedInteger(x_event.code, &t_code))
+	OXTAutoNumberRef t_code;
+	if (!OXTNumberCreateWithUnsignedInteger(x_event.code, &t_code))
 		return false;
 
-	if (p_record->kind == kMCAsyncJobKindProcess)
+	if (p_record->kind == kOXTAsyncJobKindProcess)
 	{
 		/* <message> pJob, pEvent, pData, pCode */
-		if (x_event.kind == kMCAsyncEventData)
+		if (x_event.kind == kOXTAsyncEventData)
 		{
-			MCAutoDataRef t_data;
-			if (!MCAsyncEventData(x_event, &t_data))
+			OXTAutoDataRef t_data;
+			if (!OXTAsyncEventData(x_event, &t_data))
 				return false;
-			return MCAsyncPostMessage(
+			return OXTAsyncPostMessage(
 					p_record,
-					x_event.stream == 2 ? MCSTR("error") : MCSTR("output"),
-					*t_data, kMCZero);
+					x_event.stream == 2 ? OXTSTR("error") : OXTSTR("output"),
+					*t_data, kOXTZero);
 		}
 
 		switch (x_event.error)
 		{
-		case kMCAsyncErrorNone:
-			return MCAsyncPostMessage(p_record, MCSTR("exit"), kMCEmptyString,
+		case kOXTAsyncErrorNone:
+			return OXTAsyncPostMessage(p_record, OXTSTR("exit"), kOXTEmptyString,
 			                          *t_code);
-		case kMCAsyncErrorCancelled:
-			return MCAsyncPostMessage(p_record, MCSTR("cancelled"),
-			                          kMCEmptyString, kMCZero);
+		case kOXTAsyncErrorCancelled:
+			return OXTAsyncPostMessage(p_record, OXTSTR("cancelled"),
+			                          kOXTEmptyString, kOXTZero);
 		default:
-			return MCAsyncPostMessage(
-					p_record, MCSTR("failed"),
-					MCAsyncErrorText(x_event.error, p_record->kind), *t_code);
+			return OXTAsyncPostMessage(
+					p_record, OXTSTR("failed"),
+					OXTAsyncErrorText(x_event.error, p_record->kind), *t_code);
 		}
 	}
 
 	/* <message> pJob, pResult, pError, pCode. A job of these kinds has one
 	 * event, its last. */
-	if (x_event.kind != kMCAsyncEventDone)
+	if (x_event.kind != kOXTAsyncEventDone)
 		return true;
 
-	MCAutoValueRef t_result;
+	OXTAutoValueRef t_result;
 	switch (p_record->kind)
 	{
-	case kMCAsyncJobKindRead:
+	case kOXTAsyncJobKindRead:
 	{
-		MCAutoDataRef t_data;
-		if (!MCAsyncEventData(x_event, &t_data))
+		OXTAutoDataRef t_data;
+		if (!OXTAsyncEventData(x_event, &t_data))
 			return false;
 		t_result = *t_data;
 		break;
 	}
-	case kMCAsyncJobKindList:
+	case kOXTAsyncJobKindList:
 	{
-		MCAutoStringRef t_text;
-		if (!MCAsyncEventListingText(x_event, &t_text))
+		OXTAutoStringRef t_text;
+		if (!OXTAsyncEventListingText(x_event, &t_text))
 			return false;
 		t_result = *t_text;
 		break;
 	}
-	case kMCAsyncJobKindShell:
+	case kOXTAsyncJobKindShell:
 	{
-		MCAutoStringRef t_text;
-		if (!MCAsyncEventShellText(x_event, &t_text))
+		OXTAutoStringRef t_text;
+		if (!OXTAsyncEventShellText(x_event, &t_text))
 			return false;
 		t_result = *t_text;
 		break;
 	}
 	default:
-		t_result = kMCEmptyString;
+		t_result = kOXTEmptyString;
 		break;
 	}
 
-	return MCAsyncPostMessage(p_record, *t_result,
-	                          MCAsyncErrorText(x_event.error, p_record->kind),
+	return OXTAsyncPostMessage(p_record, *t_result,
+	                          OXTAsyncErrorText(x_event.error, p_record->kind),
 	                          *t_code);
 }
 
 /* One event of the core, on the main thread */
-static void MCAsyncHandleEvent(void *p_context, MCAsyncEvent& x_event)
+static void OXTAsyncHandleEvent(void *p_context, OXTAsyncEvent& x_event)
 {
 	bool *t_posted = static_cast<bool *>(p_context);
 
-	if (x_event.kind == kMCAsyncEventWake)
+	if (x_event.kind == kOXTAsyncEventWake)
 	{
-		MCAsyncWakeRecord *t_wake =
-				static_cast<MCAsyncWakeRecord *>(x_event.context);
+		OXTAsyncWakeRecord *t_wake =
+				static_cast<OXTAsyncWakeRecord *>(x_event.context);
 		if (t_wake == nullptr)
 			return;
 
 		/* An object that has been deleted has no use for its wakes: the
 		 * first signal after that ends the wake */
 		if (!t_wake->target.IsValid())
-			MCAsyncWakeRecordDestroy(t_wake);
-		else if (MCscreen != nullptr)
+			OXTAsyncWakeRecordDestroy(t_wake);
+		else if (OXTscreen != nullptr)
 		{
-			if (MCAsyncPostWake(t_wake))
+			if (OXTAsyncPostWake(t_wake))
 				*t_posted = true;
 			else
-				MCErrorReset();
+				OXTErrorReset();
 		}
 		return;
 	}
 
-	MCAsyncJobRecord *t_record =
-			static_cast<MCAsyncJobRecord *>(x_event.context);
+	OXTAsyncJobRecord *t_record =
+			static_cast<OXTAsyncJobRecord *>(x_event.context);
 	if (t_record == nullptr)
 		return;
 
 	/* An object that has been deleted has no messages coming: what its
 	 * jobs still give is dropped, as its pending messages were */
-	if (t_record->target.IsValid() && MCscreen != nullptr)
+	if (t_record->target.IsValid() && OXTscreen != nullptr)
 	{
 		/* Not having the memory for a message means it is not sent: there
 		 * is no one to tell. The error that says so must not stay for the
 		 * next handler to trip over. */
-		if (MCAsyncPostEvent(t_record, x_event))
+		if (OXTAsyncPostEvent(t_record, x_event))
 			*t_posted = true;
 		else
-			MCErrorReset();
+			OXTErrorReset();
 	}
 
-	if (x_event.kind == kMCAsyncEventDone)
+	if (x_event.kind == kOXTAsyncEventDone)
 	{
-		MCAsyncRecordUnlink(t_record);
-		MCAsyncRecordDestroy(t_record);
+		OXTAsyncRecordUnlink(t_record);
+		OXTAsyncRecordDestroy(t_record);
 	}
 }
 
 /* The time the pending messages go by */
-static real8 MCAsyncNow(void)
+static real8 OXTAsyncNow(void)
 {
-	return MCscreen != nullptr ? MCscreen->clocktime() : MCS_time();
+	return OXTscreen != nullptr ? OXTscreen->clocktime() : OXTS_time();
 }
 
 /* Turn what the core has queued into pending messages, due at p_time.
@@ -578,9 +578,9 @@ static real8 MCAsyncNow(void)
  * Never due before the messages of the drain before this one. The pending
  * messages are kept in order of their time, and a job's events must reach
  * the script in the order they came. A pass of a wait drains at the time it
- * read before it began (MCAsyncPostPending), which can be earlier than the
+ * read before it began (OXTAsyncPostPending), which can be earlier than the
  * "now" of a drain made since, where a notification was dispatched
- * (MCAsyncDrain): the events this one brought were put before the ones
+ * (OXTAsyncDrain): the events this one brought were put before the ones
  * that came before them. A program's output that came in many pieces was
  * then put together in the wrong order now and then (the Background
  * Workers library's reply of 3 MB, its test TestALotOfData), and its
@@ -588,78 +588,78 @@ static real8 MCAsyncNow(void)
  * pass instead, as one sent "in 0 seconds" would. Unless the clock has
  * gone back past that time: then p_time is used, as before, rather than
  * every message being held until the clock is there again. */
-static bool MCAsyncDrainAt(real8 p_time)
+static bool OXTAsyncDrainAt(real8 p_time)
 {
 	/* Before the drain: a wake that comes during it sets it again */
 	s_drain_wanted.store(false);
 
-	if (p_time < s_last_message_time && s_last_message_time <= MCAsyncNow())
+	if (p_time < s_last_message_time && s_last_message_time <= OXTAsyncNow())
 		p_time = s_last_message_time;
 
 	bool t_posted = false;
 	s_message_time = p_time;
-	MCAsyncCoreDrain(MCAsyncHandleEvent, &t_posted);
+	OXTAsyncCoreDrain(OXTAsyncHandleEvent, &t_posted);
 	if (t_posted)
 		s_last_message_time = p_time;
 	return t_posted;
 }
 
 /* The same, outside a wait's own pass: the messages are due now */
-static void MCAsyncDrain(void)
+static void OXTAsyncDrain(void)
 {
 	/* A wait that is under way has worked out how long to sleep without
 	 * these messages: have it look again (what LCB's "post" does) */
-	if (MCAsyncDrainAt(MCAsyncNow()))
-		MCEngineRunloopBreakWait();
+	if (OXTAsyncDrainAt(OXTAsyncNow()))
+		OXTEngineRunloopBreakWait();
 }
 
 /* Each pass of a wait, before it handles the pending messages that are due
  * at p_time: what the jobs have ended with since the last pass joins them.
  * One read of a flag when there is nothing, which is nearly always. The
  * wait works out how long to sleep after this, so it needs no waking. */
-void MCAsyncPostPending(double p_time)
+void OXTAsyncPostPending(double p_time)
 {
 	if (s_drain_wanted.load(std::memory_order_relaxed))
-		MCAsyncDrainAt(p_time);
+		OXTAsyncDrainAt(p_time);
 }
 
 #if defined(FEATURE_NOTIFY)
-static void MCAsyncDrainNotification(void *)
+static void OXTAsyncDrainNotification(void *)
 {
-	MCAsyncDrain();
+	OXTAsyncDrain();
 }
 #endif
 
 /* The core's wake. ON ANY THREAD, with the core's lock held: only what is
  * safe there. Posting a notification is (it is how a socket's thread
- * reaches the engine), while the notifications exist: MCAsyncFinalize ends
+ * reaches the engine), while the notifications exist: OXTAsyncFinalize ends
  * the wakes before they are finalized. "Safe": it runs where a script may. */
-static void MCAsyncWake(void *)
+static void OXTAsyncWake(void *)
 {
 	s_drain_wanted.store(true);
 #if defined(_ANDROID_MOBILE)
 	/* The notification wakes the engine through Java, which a thread Java
 	 * does not know cannot call. The jobs' threads are known to it, and
-	 * MCAsyncNativeWakeSignal sees that an extension's is; if it could not,
+	 * OXTAsyncNativeWakeSignal sees that an extension's is; if it could not,
 	 * the flag is left for the engine to find when it next looks. */
-	if (MCJavaGetThreadEnv() == nil)
+	if (OXTJavaGetThreadEnv() == nil)
 		return;
 #endif
 #if defined(FEATURE_NOTIFY)
-	if (MCNotifyIsInitialized())
-		MCNotifyPush(MCAsyncDrainNotification, nullptr, false, true);
+	if (OXTNotifyIsInitialized())
+		OXTNotifyPush(OXTAsyncDrainNotification, nullptr, false, true);
 #endif
 }
 
 #if defined(_ANDROID_MOBILE)
 /* A thread that posts a notification on Android wakes the engine through
  * Java, so it has to be known to the Java machine while it runs */
-static void MCAsyncThreadStartedOrEnding(bool p_starting)
+static void OXTAsyncThreadStartedOrEnding(bool p_starting)
 {
 	if (p_starting)
-		MCJavaAttachCurrentThread();
+		OXTJavaAttachCurrentThread();
 	else
-		MCJavaDetachCurrentThread();
+		OXTJavaDetachCurrentThread();
 }
 #endif
 
@@ -668,125 +668,125 @@ static void MCAsyncThreadStartedOrEnding(bool p_starting)
 //  STARTING AND STOPPING
 //
 
-static bool MCAsyncThrow(const char *p_handler, const char *p_reason)
+static bool OXTAsyncThrow(const char *p_handler, const char *p_reason)
 {
-	MCAutoStringRef t_message;
-	if (!MCStringFormat(&t_message, "%s: %s", p_handler, p_reason))
+	OXTAutoStringRef t_message;
+	if (!OXTStringFormat(&t_message, "%s: %s", p_handler, p_reason))
 		return false;
-	return MCErrorThrowGeneric(*t_message);
+	return OXTErrorThrowGeneric(*t_message);
 }
 
-static bool MCAsyncEnsureStarted(void)
+static bool OXTAsyncEnsureStarted(void)
 {
-	if (MCAsyncCoreIsInitialized())
+	if (OXTAsyncCoreIsInitialized())
 		return true;
 
-	MCAsyncThreadCallback t_thread_callback = nullptr;
+	OXTAsyncThreadCallback t_thread_callback = nullptr;
 #if defined(_ANDROID_MOBILE)
-	t_thread_callback = MCAsyncThreadStartedOrEnding;
+	t_thread_callback = OXTAsyncThreadStartedOrEnding;
 #endif
-	return MCAsyncCoreInitialize(MCAsyncWake, nullptr, t_thread_callback);
+	return OXTAsyncCoreInitialize(OXTAsyncWake, nullptr, t_thread_callback);
 }
 
 /* What a call of the library does once its own work is done: where no
  * notification brings the events (see s_drain_wanted), they are fetched
  * here. In a browser a file job has run inside the call that started it,
  * so its message is queued before that call returns. */
-static void MCAsyncDrainIfWanted(void)
+static void OXTAsyncDrainIfWanted(void)
 {
 	if (s_drain_wanted.load())
-		MCAsyncDrain();
+		OXTAsyncDrain();
 }
 
-void MCAsyncFinalize(void)
+void OXTAsyncFinalize(void)
 {
-	if (!MCAsyncCoreIsInitialized())
+	if (!OXTAsyncCoreIsInitialized())
 		return;
 
 	/* What scripts gave to be written is written; the rest is dropped */
-	MCAsyncCoreFinishWrites(kMCAsyncQuitWriteWaitMs);
-	bool t_ended = MCAsyncCoreFinalize(kMCAsyncQuitThreadWaitMs);
+	OXTAsyncCoreFinishWrites(kOXTAsyncQuitWriteWaitMs);
+	bool t_ended = OXTAsyncCoreFinalize(kOXTAsyncQuitThreadWaitMs);
 	s_drain_wanted.store(false);
 
 	while (s_jobs != nullptr)
 	{
-		MCAsyncJobRecord *t_record = s_jobs;
-		MCAsyncRecordUnlink(t_record);
+		OXTAsyncJobRecord *t_record = s_jobs;
+		OXTAsyncRecordUnlink(t_record);
 		/* A thread the system has not let go may still be reading the
 		 * bytes it was given: they stay, for the little time that is left */
 		if (!t_ended)
 			t_record->borrowed = nullptr;
-		MCAsyncRecordDestroy(t_record);
+		OXTAsyncRecordDestroy(t_record);
 	}
 
 	/* The core has destroyed its wakes: a thread that signals one now, or
 	 * at any time after, does nothing */
 	while (s_wakes != nullptr)
-		MCAsyncWakeRecordDestroy(s_wakes);
+		OXTAsyncWakeRecordDestroy(s_wakes);
 }
 
 /* The object that gets the messages of a job started now: the one whose
  * script is running ("me" in the handler that called the library) */
-static MCObject *MCAsyncCallerObject(void)
+static OXTObject *OXTAsyncCallerObject(void)
 {
-	if (MCScriptCaller::IsScript() && MCScriptCaller::Get()->GetObject() != nullptr)
-		return MCScriptCaller::Get()->GetObject();
+	if (OXTScriptCaller::IsScript() && OXTScriptCaller::Get()->GetObject() != nullptr)
+		return OXTScriptCaller::Get()->GetObject();
 
 	/* Not from a script (a widget's own code, or a message that none has
 	 * sent): as LCB's "post" chooses. Throws if there is none. */
-	return MCEngineCurrentContextObject();
+	return OXTEngineCurrentContextObject();
 }
 
-enum MCAsyncAccess
+enum OXTAsyncAccess
 {
-	kMCAsyncAccessDisk,
-	kMCAsyncAccessProcess,
+	kOXTAsyncAccessDisk,
+	kOXTAsyncAccessProcess,
 	/* Nothing a secure mode refuses: a function of code already loaded */
-	kMCAsyncAccessNone,
+	kOXTAsyncAccessNone,
 };
 
 /* The first half of starting a job: the checks, and the record. nullptr
  * with an error thrown. */
-static MCAsyncJobRecord *MCAsyncBegin(const char *p_handler,
-                                      MCAsyncJobKind p_kind,
-                                      MCAsyncAccess p_access,
-                                      MCStringRef p_message)
+static OXTAsyncJobRecord *OXTAsyncBegin(const char *p_handler,
+                                      OXTAsyncJobKind p_kind,
+                                      OXTAsyncAccess p_access,
+                                      OXTStringRef p_message)
 {
 	/* As the engine's own commands are refused in a secure mode */
-	if (p_access == kMCAsyncAccessDisk && !MCSecureModeCanAccessDisk())
+	if (p_access == kOXTAsyncAccessDisk && !OXTSecureModeCanAccessDisk())
 	{
-		MCAsyncThrow(p_handler, "disk access is not allowed");
+		OXTAsyncThrow(p_handler, "disk access is not allowed");
 		return nullptr;
 	}
-	if (p_access == kMCAsyncAccessProcess &&
-	    !MCSecureModeCanStartProcesses())
+	if (p_access == kOXTAsyncAccessProcess &&
+	    !OXTSecureModeCanStartProcesses())
 	{
-		MCAsyncThrow(p_handler, "running a process is not allowed");
-		return nullptr;
-	}
-
-	if (MCStringIsEmpty(p_message))
-	{
-		MCAsyncThrow(p_handler, "no message to send when the job is done");
+		OXTAsyncThrow(p_handler, "running a process is not allowed");
 		return nullptr;
 	}
 
-	MCObject *t_target = MCAsyncCallerObject();
+	if (OXTStringIsEmpty(p_message))
+	{
+		OXTAsyncThrow(p_handler, "no message to send when the job is done");
+		return nullptr;
+	}
+
+	OXTObject *t_target = OXTAsyncCallerObject();
 	if (t_target == nullptr)
 		return nullptr;
 
-	if (!MCAsyncEnsureStarted())
+	if (!OXTAsyncEnsureStarted())
 	{
-		MCAsyncThrow(p_handler, "out of memory");
+		OXTAsyncThrow(p_handler, "out of memory");
 		return nullptr;
 	}
 
-	MCAsyncJobRecord *t_record = new (nothrow) MCAsyncJobRecord;
-	if (t_record == nullptr || !MCNameCreate(p_message, t_record->message))
+	OXTAsyncJobRecord *t_record = new (nothrow) OXTAsyncJobRecord;
+	if (t_record == nullptr || !OXTNameCreate(p_message, t_record->message))
 	{
-		MCAsyncRecordDestroy(t_record);
-		MCErrorReset();
-		MCAsyncThrow(p_handler, "out of memory");
+		OXTAsyncRecordDestroy(t_record);
+		OXTErrorReset();
+		OXTAsyncThrow(p_handler, "out of memory");
 		return nullptr;
 	}
 	t_record->kind = p_kind;
@@ -795,25 +795,25 @@ static MCAsyncJobRecord *MCAsyncBegin(const char *p_handler,
 }
 
 /* Give up a job that was begun and not started, with an error thrown */
-static uint32_t MCAsyncAbandon(MCAsyncJobRecord *p_record, const char *p_handler,
+static uint32_t OXTAsyncAbandon(OXTAsyncJobRecord *p_record, const char *p_handler,
                                const char *p_reason)
 {
-	MCAsyncRecordDestroy(p_record);
-	MCErrorReset();
-	MCAsyncThrow(p_handler, p_reason);
+	OXTAsyncRecordDestroy(p_record);
+	OXTErrorReset();
+	OXTAsyncThrow(p_handler, p_reason);
 	return 0;
 }
 
 /* The second half: p_job is what the core returned for the job */
-static uint32_t MCAsyncStarted(MCAsyncJobRecord *p_record, const char *p_handler,
-                               MCAsyncJobId p_job)
+static uint32_t OXTAsyncStarted(OXTAsyncJobRecord *p_record, const char *p_handler,
+                               OXTAsyncJobId p_job)
 {
 	if (p_job == 0)
-		return MCAsyncAbandon(p_record, p_handler, "out of memory");
+		return OXTAsyncAbandon(p_record, p_handler, "out of memory");
 
 	p_record->job = p_job;
-	MCAsyncRecordLink(p_record);
-	MCAsyncDrainIfWanted();
+	OXTAsyncRecordLink(p_record);
+	OXTAsyncDrainIfWanted();
 	return p_job;
 }
 
@@ -826,72 +826,72 @@ static uint32_t MCAsyncStarted(MCAsyncJobRecord *p_record, const char *p_handler
  * them), on macOS and on Android, and the encoding of the locale elsewhere;
  * as the engine's own file code gives the system its paths on each. */
 #if defined(_WINDOWS) || defined(_MACOSX) || defined(_ANDROID_MOBILE)
-typedef MCAutoStringRefAsUTF8String MCAsyncSystemString;
+typedef OXTAutoStringRefAsUTF8String OXTAsyncSystemString;
 #else
-typedef MCAutoStringRefAsSysString MCAsyncSystemString;
+typedef OXTAutoStringRefAsSysString OXTAsyncSystemString;
 #endif
 
-enum MCAsyncPathUse
+enum OXTAsyncPathUse
 {
-	kMCAsyncPathRead,
-	kMCAsyncPathWrite,
-	kMCAsyncPathFolder,
+	kOXTAsyncPathRead,
+	kOXTAsyncPathWrite,
+	kOXTAsyncPathFolder,
 };
 
-/* A path of a script as the system takes it, as MCS_loadbinaryfile makes
+/* A path of a script as the system takes it, as OXTS_loadbinaryfile makes
  * one: absolute (the job runs later, when the defaultFolder may be
  * another), and in the system's own form */
-static bool MCAsyncResolvePath(MCStringRef p_path, MCAsyncPathUse p_use,
-                               MCStringRef& r_native)
+static bool OXTAsyncResolvePath(OXTStringRef p_path, OXTAsyncPathUse p_use,
+                               OXTStringRef& r_native)
 {
-	MCAutoStringRef t_resolved;
-	MCAutoStringRef t_native;
-	if (!MCS_resolvepath(p_path, &t_resolved) ||
-	    !MCS_pathtonative(*t_resolved, &t_native))
+	OXTAutoStringRef t_resolved;
+	OXTAutoStringRef t_native;
+	if (!OXTS_resolvepath(p_path, &t_resolved) ||
+	    !OXTS_pathtonative(*t_resolved, &t_native))
 		return false;
 
 #if defined(_MACOSX)
 	/* A file that an application's script looks for beside its engine is
 	 * in the bundle's Resources/_MacOS (dskmac.cpp): reading finds it
 	 * there, as opening a file to read does */
-	extern bool MCS_apply_redirect(MCStringRef p_path, bool p_is_file,
-	                               MCStringRef& r_redirected);
-	MCAutoStringRef t_redirected;
-	if (p_use == kMCAsyncPathRead &&
-	    MCS_apply_redirect(*t_native, true, &t_redirected))
+	extern bool OXTS_apply_redirect(OXTStringRef p_path, bool p_is_file,
+	                               OXTStringRef& r_redirected);
+	OXTAutoStringRef t_redirected;
+	if (p_use == kOXTAsyncPathRead &&
+	    OXTS_apply_redirect(*t_native, true, &t_redirected))
 	{
-		r_native = MCValueRetain(*t_redirected);
+		r_native = OXTValueRetain(*t_redirected);
 		return true;
 	}
 #endif
 
-	r_native = MCValueRetain(*t_native);
+	r_native = OXTValueRetain(*t_native);
 	return true;
 }
 
 /* A list of strings for the system, ended by nullptr: a program's
  * arguments */
-class MCAsyncArguments
+class OXTAsyncArguments
 {
 public:
-	MCAsyncArguments() = default;
+	OXTAsyncArguments() = default;
 
-	~MCAsyncArguments()
+	~OXTAsyncArguments()
 	{
 		for (uindex_t i = 0; i < m_count; i++)
 			free(m_strings[i]);
 		free(m_strings);
 	}
 
-	bool Append(MCStringRef p_string)
+	bool Append(OXTStringRef p_string)
 	{
 		/* (An empty string has no bytes to lock) */
 		char *t_copy;
-		if (MCStringIsEmpty(p_string))
+		if (OXTStringIsEmpty(p_string))
 			t_copy = strdup("");
 		else
 		{
-			MCAsyncSystemString t_bytes;
+			OXTAsyncSystemString t_bytes;
 			if (!t_bytes.Lock(p_string))
 				return false;
 			t_copy = strdup(*t_bytes);
@@ -925,47 +925,47 @@ private:
 /* The arguments a script gave for a program, as a list of strings: an
  * array with the keys 1 to N (or the List that such an array arrives as),
  * or text with an argument on each line. Empty is none. */
-static bool MCAsyncArgumentList(MCValueRef p_arguments, MCProperListRef& r_list,
+static bool OXTAsyncArgumentList(OXTValueRef p_arguments, OXTProperListRef& r_list,
                                 const char *& r_wrong)
 {
-	MCAutoProperListRef t_list;
-	if (!MCProperListCreateMutable(&t_list))
+	OXTAutoProperListRef t_list;
+	if (!OXTProperListCreateMutable(&t_list))
 		return false;
 
-	MCExecContext ctxt(nil, nil, nil);
+	OXTExecContext ctxt(nil, nil, nil);
 
 	if (p_arguments == nullptr ||
-	    MCValueGetTypeCode(p_arguments) == kMCValueTypeCodeNull)
+	    OXTValueGetTypeCode(p_arguments) == kOXTValueTypeCodeNull)
 	{
 		/* none */
 	}
-	else if (MCValueGetTypeCode(p_arguments) == kMCValueTypeCodeArray ||
-	         MCValueGetTypeCode(p_arguments) == kMCValueTypeCodeProperList)
+	else if (OXTValueGetTypeCode(p_arguments) == kOXTValueTypeCodeArray ||
+	         OXTValueGetTypeCode(p_arguments) == kOXTValueTypeCodeProperList)
 	{
 		bool t_is_array =
-				MCValueGetTypeCode(p_arguments) == kMCValueTypeCodeArray;
+				OXTValueGetTypeCode(p_arguments) == kOXTValueTypeCodeArray;
 		uindex_t t_count;
 		if (t_is_array)
 		{
-			MCArrayRef t_array = static_cast<MCArrayRef>(p_arguments);
-			t_count = MCArrayGetCount(t_array);
-			if (t_count != 0 && !MCArrayIsSequence(t_array))
+			OXTArrayRef t_array = static_cast<OXTArrayRef>(p_arguments);
+			t_count = OXTArrayGetCount(t_array);
+			if (t_count != 0 && !OXTArrayIsSequence(t_array))
 			{
 				r_wrong = "the arguments are not an array with the keys 1 to N";
 				return false;
 			}
 		}
 		else
-			t_count = MCProperListGetLength(
-					static_cast<MCProperListRef>(p_arguments));
+			t_count = OXTProperListGetLength(
+					static_cast<OXTProperListRef>(p_arguments));
 
 		for (uindex_t i = 0; i < t_count; i++)
 		{
-			MCValueRef t_element = nullptr;
+			OXTValueRef t_element = nullptr;
 			if (t_is_array)
 			{
-				if (!MCArrayFetchValueAtIndex(
-							static_cast<MCArrayRef>(p_arguments),
+				if (!OXTArrayFetchValueAtIndex(
+							static_cast<OXTArrayRef>(p_arguments),
 							(index_t)(i + 1), t_element))
 				{
 					r_wrong = "the arguments are not an array with the keys 1 to N";
@@ -973,53 +973,53 @@ static bool MCAsyncArgumentList(MCValueRef p_arguments, MCProperListRef& r_list,
 				}
 			}
 			else
-				t_element = MCProperListFetchElementAtIndex(
-						static_cast<MCProperListRef>(p_arguments), i);
+				t_element = OXTProperListFetchElementAtIndex(
+						static_cast<OXTProperListRef>(p_arguments), i);
 
-			MCValueTypeCode t_code = MCValueGetTypeCode(t_element);
-			if (t_code == kMCValueTypeCodeArray ||
-			    t_code == kMCValueTypeCodeProperList)
+			OXTValueTypeCode t_code = OXTValueGetTypeCode(t_element);
+			if (t_code == kOXTValueTypeCodeArray ||
+			    t_code == kOXTValueTypeCodeProperList)
 			{
 				r_wrong = "an argument is an array";
 				return false;
 			}
 
-			MCAutoStringRef t_string;
+			OXTAutoStringRef t_string;
 			if (!ctxt.ConvertToString(t_element, &t_string) ||
-			    !MCProperListPushElementOntoBack(*t_list, *t_string))
+			    !OXTProperListPushElementOntoBack(*t_list, *t_string))
 				return false;
 		}
 	}
 	else
 	{
-		MCAutoStringRef t_text;
+		OXTAutoStringRef t_text;
 		if (!ctxt.ConvertToString(p_arguments, &t_text))
 			return false;
 
 		/* As the lines of a chunk expression: a line feed at the very end
 		 * ends the last line and starts no other */
-		uindex_t t_length = MCStringGetLength(*t_text);
-		if (t_length != 0 && MCStringGetCharAtIndex(*t_text, t_length - 1) == '\n')
+		uindex_t t_length = OXTStringGetLength(*t_text);
+		if (t_length != 0 && OXTStringGetCharAtIndex(*t_text, t_length - 1) == '\n')
 			t_length -= 1;
 		for (uindex_t t_start = 0; t_start <= t_length && t_length != 0;)
 		{
 			uindex_t t_end;
-			if (!MCStringFirstIndexOfChar(*t_text, '\n', t_start,
-			                              kMCStringOptionCompareExact, t_end) ||
+			if (!OXTStringFirstIndexOfChar(*t_text, '\n', t_start,
+			                              kOXTStringOptionCompareExact, t_end) ||
 			    t_end > t_length)
 				t_end = t_length;
 
-			MCAutoStringRef t_line;
-			if (!MCStringCopySubstring(*t_text,
-			                           MCRangeMakeMinMax(t_start, t_end),
+			OXTAutoStringRef t_line;
+			if (!OXTStringCopySubstring(*t_text,
+			                           OXTRangeMakeMinMax(t_start, t_end),
 			                           &t_line) ||
-			    !MCProperListPushElementOntoBack(*t_list, *t_line))
+			    !OXTProperListPushElementOntoBack(*t_list, *t_line))
 				return false;
 			t_start = t_end + 1;
 		}
 	}
 
-	return MCProperListCopy(*t_list, r_list);
+	return OXTProperListCopy(*t_list, r_list);
 }
 
 #if defined(_WINDOWS)
@@ -1027,25 +1027,25 @@ static bool MCAsyncArgumentList(MCValueRef p_arguments, MCProperListRef& r_list,
  * back as it is here (the rules of CommandLineToArgvW: an argument with a
  * space or a quote in it goes in quotes, and a backslash counts only
  * before a quote) */
-static bool MCAsyncAppendQuotedArgument(MCStringRef x_line, MCStringRef p_argument)
+static bool OXTAsyncAppendQuotedArgument(OXTStringRef x_line, OXTStringRef p_argument)
 {
-	uindex_t t_length = MCStringGetLength(p_argument);
+	uindex_t t_length = OXTStringGetLength(p_argument);
 	bool t_plain = t_length != 0;
 	for (uindex_t i = 0; i < t_length && t_plain; i++)
 	{
-		unichar_t t_char = MCStringGetCharAtIndex(p_argument, i);
+		unichar_t t_char = OXTStringGetCharAtIndex(p_argument, i);
 		t_plain = t_char != ' ' && t_char != '\t' && t_char != '\n' &&
 				t_char != '\v' && t_char != '"';
 	}
 	if (t_plain)
-		return MCStringAppend(x_line, p_argument);
+		return OXTStringAppend(x_line, p_argument);
 
-	if (!MCStringAppendChar(x_line, '"'))
+	if (!OXTStringAppendChar(x_line, '"'))
 		return false;
 	for (uindex_t i = 0;; i++)
 	{
 		uindex_t t_backslashes = 0;
-		while (i < t_length && MCStringGetCharAtIndex(p_argument, i) == '\\')
+		while (i < t_length && OXTStringGetCharAtIndex(p_argument, i) == '\\')
 		{
 			i += 1;
 			t_backslashes += 1;
@@ -1055,42 +1055,42 @@ static bool MCAsyncAppendQuotedArgument(MCStringRef x_line, MCStringRef p_argume
 		 * backslash is doubled so that the quote stays what it is */
 		if (i == t_length)
 			t_backslashes *= 2;
-		else if (MCStringGetCharAtIndex(p_argument, i) == '"')
+		else if (OXTStringGetCharAtIndex(p_argument, i) == '"')
 			t_backslashes = t_backslashes * 2 + 1;
 		for (uindex_t j = 0; j < t_backslashes; j++)
-			if (!MCStringAppendChar(x_line, '\\'))
+			if (!OXTStringAppendChar(x_line, '\\'))
 				return false;
 
 		if (i == t_length)
 			break;
-		if (!MCStringAppendChar(x_line, MCStringGetCharAtIndex(p_argument, i)))
+		if (!OXTStringAppendChar(x_line, OXTStringGetCharAtIndex(p_argument, i)))
 			return false;
 	}
-	return MCStringAppendChar(x_line, '"');
+	return OXTStringAppendChar(x_line, '"');
 }
 #endif
 
 /* A job's number from what a script passed for it. 0, which is no job, for
  * anything that is not the number of one: a variable still empty because
  * no job was started is not an error to cancel. */
-static MCAsyncJobId MCAsyncJobFromValue(MCValueRef p_value)
+static OXTAsyncJobId OXTAsyncJobFromValue(OXTValueRef p_value)
 {
 	if (p_value == nullptr)
 		return 0;
 
 	real64_t t_number = 0.0;
-	if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeNumber)
-		t_number = MCNumberFetchAsReal(static_cast<MCNumberRef>(p_value));
-	else if (MCValueGetTypeCode(p_value) == kMCValueTypeCodeString ||
-	         MCValueGetTypeCode(p_value) == kMCValueTypeCodeName ||
-	         MCValueGetTypeCode(p_value) == kMCValueTypeCodeData)
+	if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeNumber)
+		t_number = OXTNumberFetchAsReal(static_cast<OXTNumberRef>(p_value));
+	else if (OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeString ||
+	         OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeName ||
+	         OXTValueGetTypeCode(p_value) == kOXTValueTypeCodeData)
 	{
-		MCExecContext ctxt(nil, nil, nil);
-		MCAutoStringRef t_string;
+		OXTExecContext ctxt(nil, nil, nil);
+		OXTAutoStringRef t_string;
 		if (!ctxt.ConvertToString(p_value, &t_string) ||
-		    !MCU_stor8(*t_string, t_number))
+		    !OXTU_stor8(*t_string, t_number))
 		{
-			MCErrorReset();
+			OXTErrorReset();
 			return 0;
 		}
 	}
@@ -1098,9 +1098,9 @@ static MCAsyncJobId MCAsyncJobFromValue(MCValueRef p_value)
 		return 0;
 
 	if (!(t_number >= 1.0 && t_number <= 4294967295.0) ||
-	    t_number != (real64_t)(MCAsyncJobId)t_number)
+	    t_number != (real64_t)(OXTAsyncJobId)t_number)
 		return 0;
-	return (MCAsyncJobId)t_number;
+	return (OXTAsyncJobId)t_number;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1108,99 +1108,99 @@ static MCAsyncJobId MCAsyncJobFromValue(MCValueRef p_value)
 //  WHAT THE LIBRARY BINDS TO
 //
 
-extern "C" MC_DLLEXPORT_DEF uint32_t MCAsyncJobsReadFile(MCStringRef p_path, MCStringRef p_message)
+extern "C" OXT_DLLEXPORT_DEF uint32_t OXTAsyncJobsReadFile(OXTStringRef p_path, OXTStringRef p_message)
 {
 	static const char *kHandler = "asyncReadFile";
-	MCAsyncJobRecord *t_record = MCAsyncBegin(
-			kHandler, kMCAsyncJobKindRead, kMCAsyncAccessDisk, p_message);
+	OXTAsyncJobRecord *t_record = OXTAsyncBegin(
+			kHandler, kOXTAsyncJobKindRead, kOXTAsyncAccessDisk, p_message);
 	if (t_record == nullptr)
 		return 0;
 
-	MCAutoStringRef t_native;
-	MCAsyncSystemString t_path;
-	if (!MCAsyncResolvePath(p_path, kMCAsyncPathRead, &t_native) ||
+	OXTAutoStringRef t_native;
+	OXTAsyncSystemString t_path;
+	if (!OXTAsyncResolvePath(p_path, kOXTAsyncPathRead, &t_native) ||
 	    !t_path.Lock(*t_native))
-		return MCAsyncAbandon(t_record, kHandler, "can't use that path");
+		return OXTAsyncAbandon(t_record, kHandler, "can't use that path");
 
-	return MCAsyncStarted(t_record, kHandler,
-	                      MCAsyncCoreReadFile(*t_path, t_record));
+	return OXTAsyncStarted(t_record, kHandler,
+	                      OXTAsyncCoreReadFile(*t_path, t_record));
 }
 
-extern "C" MC_DLLEXPORT_DEF uint32_t MCAsyncJobsWriteFile(MCStringRef p_path, MCDataRef p_data, bool p_append, MCStringRef p_message)
+extern "C" OXT_DLLEXPORT_DEF uint32_t OXTAsyncJobsWriteFile(OXTStringRef p_path, OXTDataRef p_data, bool p_append, OXTStringRef p_message)
 {
 	const char *t_handler = p_append ? "asyncAppendFile" : "asyncWriteFile";
-	MCAsyncJobRecord *t_record = MCAsyncBegin(
-			t_handler, kMCAsyncJobKindWrite, kMCAsyncAccessDisk, p_message);
+	OXTAsyncJobRecord *t_record = OXTAsyncBegin(
+			t_handler, kOXTAsyncJobKindWrite, kOXTAsyncAccessDisk, p_message);
 	if (t_record == nullptr)
 		return 0;
 
-	MCAutoStringRef t_native;
-	MCAsyncSystemString t_path;
-	if (!MCAsyncResolvePath(p_path, kMCAsyncPathWrite, &t_native) ||
+	OXTAutoStringRef t_native;
+	OXTAsyncSystemString t_path;
+	if (!OXTAsyncResolvePath(p_path, kOXTAsyncPathWrite, &t_native) ||
 	    !t_path.Lock(*t_native))
-		return MCAsyncAbandon(t_record, t_handler, "can't use that path");
+		return OXTAsyncAbandon(t_record, t_handler, "can't use that path");
 
 	/* The job's thread reads the value's own bytes: a copy that nothing
 	 * can change, which for a value that nothing can change is the value */
-	if (!MCDataCopy(p_data, t_record->borrowed))
-		return MCAsyncAbandon(t_record, t_handler, "out of memory");
+	if (!OXTDataCopy(p_data, t_record->borrowed))
+		return OXTAsyncAbandon(t_record, t_handler, "out of memory");
 
-	return MCAsyncStarted(
+	return OXTAsyncStarted(
 			t_record, t_handler,
-			MCAsyncCoreWriteFile(*t_path, MCDataGetBytePtr(t_record->borrowed),
-			                     MCDataGetLength(t_record->borrowed), p_append,
+			OXTAsyncCoreWriteFile(*t_path, OXTDataGetBytePtr(t_record->borrowed),
+			                     OXTDataGetLength(t_record->borrowed), p_append,
 			                     t_record));
 }
 
-extern "C" MC_DLLEXPORT_DEF uint32_t MCAsyncJobsCopyFile(MCStringRef p_from, MCStringRef p_to, MCStringRef p_message)
+extern "C" OXT_DLLEXPORT_DEF uint32_t OXTAsyncJobsCopyFile(OXTStringRef p_from, OXTStringRef p_to, OXTStringRef p_message)
 {
 	static const char *kHandler = "asyncCopyFile";
-	MCAsyncJobRecord *t_record = MCAsyncBegin(
-			kHandler, kMCAsyncJobKindCopy, kMCAsyncAccessDisk, p_message);
+	OXTAsyncJobRecord *t_record = OXTAsyncBegin(
+			kHandler, kOXTAsyncJobKindCopy, kOXTAsyncAccessDisk, p_message);
 	if (t_record == nullptr)
 		return 0;
 
-	MCAutoStringRef t_native_from;
-	MCAutoStringRef t_native_to;
-	MCAsyncSystemString t_from;
-	MCAsyncSystemString t_to;
-	if (!MCAsyncResolvePath(p_from, kMCAsyncPathRead, &t_native_from) ||
-	    !MCAsyncResolvePath(p_to, kMCAsyncPathWrite, &t_native_to) ||
+	OXTAutoStringRef t_native_from;
+	OXTAutoStringRef t_native_to;
+	OXTAsyncSystemString t_from;
+	OXTAsyncSystemString t_to;
+	if (!OXTAsyncResolvePath(p_from, kOXTAsyncPathRead, &t_native_from) ||
+	    !OXTAsyncResolvePath(p_to, kOXTAsyncPathWrite, &t_native_to) ||
 	    !t_from.Lock(*t_native_from) || !t_to.Lock(*t_native_to))
-		return MCAsyncAbandon(t_record, kHandler, "can't use that path");
+		return OXTAsyncAbandon(t_record, kHandler, "can't use that path");
 
-	return MCAsyncStarted(t_record, kHandler,
-	                      MCAsyncCoreCopyFile(*t_from, *t_to, t_record));
+	return OXTAsyncStarted(t_record, kHandler,
+	                      OXTAsyncCoreCopyFile(*t_from, *t_to, t_record));
 }
 
-extern "C" MC_DLLEXPORT_DEF uint32_t MCAsyncJobsListFolder(MCStringRef p_path, bool p_recursive, MCStringRef p_message)
+extern "C" OXT_DLLEXPORT_DEF uint32_t OXTAsyncJobsListFolder(OXTStringRef p_path, bool p_recursive, OXTStringRef p_message)
 {
 	static const char *kHandler = "asyncListFolder";
-	MCAsyncJobRecord *t_record = MCAsyncBegin(
-			kHandler, kMCAsyncJobKindList, kMCAsyncAccessDisk, p_message);
+	OXTAsyncJobRecord *t_record = OXTAsyncBegin(
+			kHandler, kOXTAsyncJobKindList, kOXTAsyncAccessDisk, p_message);
 	if (t_record == nullptr)
 		return 0;
 
-	MCAutoStringRef t_native;
-	MCAsyncSystemString t_path;
-	if (!MCAsyncResolvePath(p_path, kMCAsyncPathFolder, &t_native) ||
+	OXTAutoStringRef t_native;
+	OXTAsyncSystemString t_path;
+	if (!OXTAsyncResolvePath(p_path, kOXTAsyncPathFolder, &t_native) ||
 	    !t_path.Lock(*t_native))
-		return MCAsyncAbandon(t_record, kHandler, "can't use that path");
+		return OXTAsyncAbandon(t_record, kHandler, "can't use that path");
 
-	return MCAsyncStarted(
+	return OXTAsyncStarted(
 			t_record, kHandler,
-			MCAsyncCoreListFolder(*t_path, p_recursive, t_record));
+			OXTAsyncCoreListFolder(*t_path, p_recursive, t_record));
 }
 
 /* The command is run as shell() runs one on each system (dsklnx.cpp,
  * dskmac.cpp, dskw32.cpp), so that a script can change one call for the
  * other: by the shellCommand, which is given the command on its input (on
  * Windows, after "/C"), with its error output joined to its output. */
-extern "C" MC_DLLEXPORT_DEF uint32_t MCAsyncJobsShell(MCStringRef p_command, MCStringRef p_message)
+extern "C" OXT_DLLEXPORT_DEF uint32_t OXTAsyncJobsShell(OXTStringRef p_command, OXTStringRef p_message)
 {
 	static const char *kHandler = "asyncShell";
-	MCAsyncJobRecord *t_record = MCAsyncBegin(
-			kHandler, kMCAsyncJobKindShell, kMCAsyncAccessProcess, p_message);
+	OXTAsyncJobRecord *t_record = OXTAsyncBegin(
+			kHandler, kOXTAsyncJobKindShell, kOXTAsyncAccessProcess, p_message);
 	if (t_record == nullptr)
 		return 0;
 
@@ -1208,33 +1208,33 @@ extern "C" MC_DLLEXPORT_DEF uint32_t MCAsyncJobsShell(MCStringRef p_command, MCS
 	 * shellCommand either: the job's message says "not supported", as the
 	 * core's does for a program there (asyncProcessOpen), rather than the
 	 * call failing with an error */
-	if (MCStringIsEmpty(MCFilesProcessSettings() . shell_command) && MCAsyncCoreCanStartProcesses())
-		return MCAsyncAbandon(t_record, kHandler, "no shell");
+	if (OXTStringIsEmpty(OXTFilesProcessSettings() . shell_command) && OXTAsyncCoreCanStartProcesses())
+		return OXTAsyncAbandon(t_record, kHandler, "no shell");
 
-	MCAsyncProcessOptions t_options;
+	OXTAsyncProcessOptions t_options;
 	memset(&t_options, 0, sizeof(t_options));
 	t_options.close_input = true;
 	t_options.merge_error = true;
 	t_options.stream = false;
 
 #if defined(_WINDOWS)
-	MCAutoStringRef t_line;
-	MCAsyncSystemString t_line_bytes;
-	if (!MCStringFormat(&t_line, "%@ /C \"%@\"", MCFilesProcessSettings() . shell_command, p_command) ||
+	OXTAutoStringRef t_line;
+	OXTAsyncSystemString t_line_bytes;
+	if (!OXTStringFormat(&t_line, "%@ /C \"%@\"", OXTFilesProcessSettings() . shell_command, p_command) ||
 	    !t_line_bytes.Lock(*t_line))
-		return MCAsyncAbandon(t_record, kHandler, "out of memory");
+		return OXTAsyncAbandon(t_record, kHandler, "out of memory");
 
 	t_options.command_line = *t_line_bytes;
-	t_options.creation_flags = kMCAsyncCreateNewConsole;
-	t_options.hide_window = MCFilesProcessSettings() . hide_console_windows;
+	t_options.creation_flags = kOXTAsyncCreateNewConsole;
+	t_options.hide_window = OXTFilesProcessSettings() . hide_console_windows;
 #else
-	MCAsyncSystemString t_shell;
-	MCAutoStringRef t_input;
-	MCAsyncSystemString t_input_bytes;
-	if (!t_shell.Lock(MCFilesProcessSettings() . shell_command) ||
-	    !MCStringFormat(&t_input, "%@\n", p_command) ||
+	OXTAsyncSystemString t_shell;
+	OXTAutoStringRef t_input;
+	OXTAsyncSystemString t_input_bytes;
+	if (!t_shell.Lock(OXTFilesProcessSettings() . shell_command) ||
+	    !OXTStringFormat(&t_input, "%@\n", p_command) ||
 	    !t_input_bytes.Lock(*t_input))
-		return MCAsyncAbandon(t_record, kHandler, "out of memory");
+		return OXTAsyncAbandon(t_record, kHandler, "out of memory");
 
 	const char *t_arguments[3] = {*t_shell, "-s", nullptr};
 	t_options.arguments = t_arguments;
@@ -1242,41 +1242,41 @@ extern "C" MC_DLLEXPORT_DEF uint32_t MCAsyncJobsShell(MCStringRef p_command, MCS
 	t_options.input_length = strlen(*t_input_bytes);
 #endif
 
-	return MCAsyncStarted(t_record, kHandler,
-	                      MCAsyncCoreStartProcess(t_options, t_record));
+	return OXTAsyncStarted(t_record, kHandler,
+	                      OXTAsyncCoreStartProcess(t_options, t_record));
 }
 
-extern "C" MC_DLLEXPORT_DEF uint32_t MCAsyncJobsProcessOpen(MCStringRef p_program, MCValueRef p_arguments, MCStringRef p_message)
+extern "C" OXT_DLLEXPORT_DEF uint32_t OXTAsyncJobsProcessOpen(OXTStringRef p_program, OXTValueRef p_arguments, OXTStringRef p_message)
 {
 	static const char *kHandler = "asyncProcessOpen";
-	MCAsyncJobRecord *t_record = MCAsyncBegin(
-			kHandler, kMCAsyncJobKindProcess, kMCAsyncAccessProcess, p_message);
+	OXTAsyncJobRecord *t_record = OXTAsyncBegin(
+			kHandler, kOXTAsyncJobKindProcess, kOXTAsyncAccessProcess, p_message);
 	if (t_record == nullptr)
 		return 0;
 
-	if (MCStringIsEmpty(p_program))
-		return MCAsyncAbandon(t_record, kHandler, "no program");
+	if (OXTStringIsEmpty(p_program))
+		return OXTAsyncAbandon(t_record, kHandler, "no program");
 
-	MCAutoProperListRef t_list;
+	OXTAutoProperListRef t_list;
 	const char *t_wrong = nullptr;
-	if (!MCAsyncArgumentList(p_arguments, &t_list, t_wrong))
-		return MCAsyncAbandon(t_record, kHandler,
+	if (!OXTAsyncArgumentList(p_arguments, &t_list, t_wrong))
+		return OXTAsyncAbandon(t_record, kHandler,
 		                      t_wrong != nullptr ? t_wrong : "out of memory");
 
 	/* A program named with a folder is a path as a script writes one. A
 	 * bare name is looked for by the system, in PATH. */
-	MCAutoStringRef t_program;
+	OXTAutoStringRef t_program;
 	uindex_t t_slash;
-	if (MCStringFirstIndexOfChar(p_program, '/', 0, kMCStringOptionCompareExact,
+	if (OXTStringFirstIndexOfChar(p_program, '/', 0, kOXTStringOptionCompareExact,
 	                             t_slash))
 	{
-		if (!MCAsyncResolvePath(p_program, kMCAsyncPathWrite, &t_program))
-			return MCAsyncAbandon(t_record, kHandler, "can't use that path");
+		if (!OXTAsyncResolvePath(p_program, kOXTAsyncPathWrite, &t_program))
+			return OXTAsyncAbandon(t_record, kHandler, "can't use that path");
 	}
 	else
 		t_program = p_program;
 
-	MCAsyncProcessOptions t_options;
+	OXTAsyncProcessOptions t_options;
 	memset(&t_options, 0, sizeof(t_options));
 	t_options.stream = true;
 
@@ -1284,86 +1284,86 @@ extern "C" MC_DLLEXPORT_DEF uint32_t MCAsyncJobsProcessOpen(MCStringRef p_progra
 	/* Windows runs a batch file by handing the whole command line to
 	 * cmd.exe, which reads it by rules of its own that no quoting here
 	 * can make safe: an argument could become a command */
-	if (MCStringEndsWithCString(*t_program, (const char_t *)".bat",
-	                            kMCStringOptionCompareCaseless) ||
-	    MCStringEndsWithCString(*t_program, (const char_t *)".cmd",
-	                            kMCStringOptionCompareCaseless))
-		return MCAsyncAbandon(t_record, kHandler,
+	if (OXTStringEndsWithCString(*t_program, (const char_t *)".bat",
+	                            kOXTStringOptionCompareCaseless) ||
+	    OXTStringEndsWithCString(*t_program, (const char_t *)".cmd",
+	                            kOXTStringOptionCompareCaseless))
+		return OXTAsyncAbandon(t_record, kHandler,
 		                      "a batch file is run with asyncShell");
 	uindex_t t_quote;
-	if (MCStringFirstIndexOfChar(*t_program, '"', 0,
-	                             kMCStringOptionCompareExact, t_quote))
-		return MCAsyncAbandon(t_record, kHandler, "can't use that path");
+	if (OXTStringFirstIndexOfChar(*t_program, '"', 0,
+	                             kOXTStringOptionCompareExact, t_quote))
+		return OXTAsyncAbandon(t_record, kHandler, "can't use that path");
 
-	MCAutoStringRef t_line;
-	if (!MCStringCreateMutable(0, &t_line) ||
-	    !MCStringAppendChar(*t_line, '"') ||
-	    !MCStringAppend(*t_line, *t_program) ||
-	    !MCStringAppendChar(*t_line, '"'))
-		return MCAsyncAbandon(t_record, kHandler, "out of memory");
-	for (uindex_t i = 0; i < MCProperListGetLength(*t_list); i++)
-		if (!MCStringAppendChar(*t_line, ' ') ||
-		    !MCAsyncAppendQuotedArgument(
-					*t_line, static_cast<MCStringRef>(
-									 MCProperListFetchElementAtIndex(*t_list, i))))
-			return MCAsyncAbandon(t_record, kHandler, "out of memory");
+	OXTAutoStringRef t_line;
+	if (!OXTStringCreateMutable(0, &t_line) ||
+	    !OXTStringAppendChar(*t_line, '"') ||
+	    !OXTStringAppend(*t_line, *t_program) ||
+	    !OXTStringAppendChar(*t_line, '"'))
+		return OXTAsyncAbandon(t_record, kHandler, "out of memory");
+	for (uindex_t i = 0; i < OXTProperListGetLength(*t_list); i++)
+		if (!OXTStringAppendChar(*t_line, ' ') ||
+		    !OXTAsyncAppendQuotedArgument(
+					*t_line, static_cast<OXTStringRef>(
+									 OXTProperListFetchElementAtIndex(*t_list, i))))
+			return OXTAsyncAbandon(t_record, kHandler, "out of memory");
 
-	MCAsyncSystemString t_line_bytes;
+	OXTAsyncSystemString t_line_bytes;
 	if (!t_line_bytes.Lock(*t_line))
-		return MCAsyncAbandon(t_record, kHandler, "out of memory");
+		return OXTAsyncAbandon(t_record, kHandler, "out of memory");
 
 	/* As "open process" starts a program: in a console of its own, which
 	 * the hideConsoleWindows hides */
 	t_options.command_line = *t_line_bytes;
-	t_options.creation_flags = kMCAsyncCreateNewConsole;
-	t_options.hide_window = MCFilesProcessSettings() . hide_console_windows;
+	t_options.creation_flags = kOXTAsyncCreateNewConsole;
+	t_options.hide_window = OXTFilesProcessSettings() . hide_console_windows;
 #else
-	MCAsyncArguments t_arguments;
+	OXTAsyncArguments t_arguments;
 	if (!t_arguments.Append(*t_program))
-		return MCAsyncAbandon(t_record, kHandler, "out of memory");
-	for (uindex_t i = 0; i < MCProperListGetLength(*t_list); i++)
-		if (!t_arguments.Append(static_cast<MCStringRef>(
-					MCProperListFetchElementAtIndex(*t_list, i))))
-			return MCAsyncAbandon(t_record, kHandler, "out of memory");
+		return OXTAsyncAbandon(t_record, kHandler, "out of memory");
+	for (uindex_t i = 0; i < OXTProperListGetLength(*t_list); i++)
+		if (!t_arguments.Append(static_cast<OXTStringRef>(
+					OXTProperListFetchElementAtIndex(*t_list, i))))
+			return OXTAsyncAbandon(t_record, kHandler, "out of memory");
 	t_options.arguments = t_arguments.Ptr();
 #endif
 
-	return MCAsyncStarted(t_record, kHandler,
-	                      MCAsyncCoreStartProcess(t_options, t_record));
+	return OXTAsyncStarted(t_record, kHandler,
+	                      OXTAsyncCoreStartProcess(t_options, t_record));
 }
 
-extern "C" MC_DLLEXPORT_DEF bool MCAsyncJobsProcessWrite(MCValueRef p_job, MCDataRef p_data)
+extern "C" OXT_DLLEXPORT_DEF bool OXTAsyncJobsProcessWrite(OXTValueRef p_job, OXTDataRef p_data)
 {
-	bool t_written = MCAsyncCoreProcessWrite(
-			MCAsyncJobFromValue(p_job), MCDataGetBytePtr(p_data),
-			MCDataGetLength(p_data));
-	MCAsyncDrainIfWanted();
+	bool t_written = OXTAsyncCoreProcessWrite(
+			OXTAsyncJobFromValue(p_job), OXTDataGetBytePtr(p_data),
+			OXTDataGetLength(p_data));
+	OXTAsyncDrainIfWanted();
 	return t_written;
 }
 
-extern "C" MC_DLLEXPORT_DEF bool MCAsyncJobsProcessCloseInput(MCValueRef p_job)
+extern "C" OXT_DLLEXPORT_DEF bool OXTAsyncJobsProcessCloseInput(OXTValueRef p_job)
 {
-	bool t_closed = MCAsyncCoreProcessCloseInput(MCAsyncJobFromValue(p_job));
-	MCAsyncDrainIfWanted();
+	bool t_closed = OXTAsyncCoreProcessCloseInput(OXTAsyncJobFromValue(p_job));
+	OXTAsyncDrainIfWanted();
 	return t_closed;
 }
 
-extern "C" MC_DLLEXPORT_DEF bool MCAsyncJobsCancel(MCValueRef p_job)
+extern "C" OXT_DLLEXPORT_DEF bool OXTAsyncJobsCancel(OXTValueRef p_job)
 {
-	bool t_cancelled = MCAsyncCoreCancel(MCAsyncJobFromValue(p_job));
-	MCAsyncDrainIfWanted();
+	bool t_cancelled = OXTAsyncCoreCancel(OXTAsyncJobFromValue(p_job));
+	OXTAsyncDrainIfWanted();
 	return t_cancelled;
 }
 
 /* A Background Workers worker asks to end as soon as the process that
- * started it does, however that ends (see MCAsyncCoreEndWithParent). The
+ * started it does, however that ends (see OXTAsyncCoreEndWithParent). The
  * number is a process's, read as a job's number is. */
-extern "C" MC_DLLEXPORT_DEF bool MCAsyncJobsEndWithParent(MCValueRef p_parent)
+extern "C" OXT_DLLEXPORT_DEF bool OXTAsyncJobsEndWithParent(OXTValueRef p_parent)
 {
-	MCAsyncJobId t_parent = MCAsyncJobFromValue(p_parent);
+	OXTAsyncJobId t_parent = OXTAsyncJobFromValue(p_parent);
 	if (t_parent == 0)
 		return false;
-	return MCAsyncCoreEndWithParent(t_parent);
+	return OXTAsyncCoreEndWithParent(t_parent);
 }
 
 /* A worker of the Background Workers library is the engine started with
@@ -1373,7 +1373,7 @@ extern "C" MC_DLLEXPORT_DEF bool MCAsyncJobsEndWithParent(MCValueRef p_parent)
  * worker started from a stack on the desktop does not: asyncEndWithParent
  * then never ran, and a busy worker outlived a stack that crashed or was
  * killed. Nothing else sets the two, so no other engine notices. */
-void MCAsyncEndWithParentIfWorker(void)
+void OXTAsyncEndWithParentIfWorker(void)
 {
 	const char *t_worker = getenv("OXT_WORKER");
 	const char *t_parent = getenv("OXT_WORKER_PARENT");
@@ -1384,75 +1384,75 @@ void MCAsyncEndWithParentIfWorker(void)
 	unsigned long long t_number = strtoull(t_parent, &t_end, 10);
 	if (t_end == t_parent || *t_end != '\0' || t_number == 0)
 		return;
-	MCAsyncCoreEndWithParent(static_cast<uint64_t>(t_number));
+	OXTAsyncCoreEndWithParent(static_cast<uint64_t>(t_number));
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCAsyncJobsStatus(MCValueRef p_job, MCStringRef& r_status)
+extern "C" OXT_DLLEXPORT_DEF void OXTAsyncJobsStatus(OXTValueRef p_job, OXTStringRef& r_status)
 {
-	MCAsyncJobId t_job = MCAsyncJobFromValue(p_job);
-	MCAsyncStatus t_status = MCAsyncCoreStatus(t_job);
+	OXTAsyncJobId t_job = OXTAsyncJobFromValue(p_job);
+	OXTAsyncStatus t_status = OXTAsyncCoreStatus(t_job);
 
 	/* Over, with its last event still in the core: fetched now, so that a
 	 * job that is neither waiting nor running has its last message queued
 	 * (or has had it), which is all a script needs to tell apart */
-	if (t_status == kMCAsyncStatusFinished)
+	if (t_status == kOXTAsyncStatusFinished)
 	{
-		MCAsyncDrain();
-		t_status = MCAsyncCoreStatus(t_job);
+		OXTAsyncDrain();
+		t_status = OXTAsyncCoreStatus(t_job);
 	}
 	else
-		MCAsyncDrainIfWanted();
+		OXTAsyncDrainIfWanted();
 
 	switch (t_status)
 	{
-	case kMCAsyncStatusQueued:
-		r_status = MCValueRetain(MCSTR("queued"));
+	case kOXTAsyncStatusQueued:
+		r_status = OXTValueRetain(OXTSTR("queued"));
 		break;
-	case kMCAsyncStatusRunning:
-		r_status = MCValueRetain(MCSTR("running"));
+	case kOXTAsyncStatusRunning:
+		r_status = OXTValueRetain(OXTSTR("running"));
 		break;
 	default:
-		r_status = MCValueRetain(kMCEmptyString);
+		r_status = OXTValueRetain(kOXTEmptyString);
 		break;
 	}
 }
 
-extern "C" MC_DLLEXPORT_DEF void MCAsyncJobsProgress(MCValueRef p_job, MCStringRef& r_progress)
+extern "C" OXT_DLLEXPORT_DEF void OXTAsyncJobsProgress(OXTValueRef p_job, OXTStringRef& r_progress)
 {
-	MCAsyncDrainIfWanted();
+	OXTAsyncDrainIfWanted();
 	uint64_t t_done = 0;
 	uint64_t t_total = 0;
-	if (!MCAsyncCoreProgress(MCAsyncJobFromValue(p_job), t_done, t_total) ||
-	    !MCStringFormat(r_progress, "%llu,%llu", (unsigned long long)t_done,
+	if (!OXTAsyncCoreProgress(OXTAsyncJobFromValue(p_job), t_done, t_total) ||
+	    !OXTStringFormat(r_progress, "%llu,%llu", (unsigned long long)t_done,
 	                    (unsigned long long)t_total))
 	{
-		MCErrorReset();
-		r_progress = MCValueRetain(kMCEmptyString);
+		OXTErrorReset();
+		r_progress = OXTValueRetain(kOXTEmptyString);
 	}
 }
 
 /* The numbers of the jobs that have not had their last message queued, one
  * to a line, oldest first */
-extern "C" MC_DLLEXPORT_DEF void MCAsyncJobsList(MCStringRef& r_jobs)
+extern "C" OXT_DLLEXPORT_DEF void OXTAsyncJobsList(OXTStringRef& r_jobs)
 {
-	MCAsyncDrainIfWanted();
+	OXTAsyncDrainIfWanted();
 
-	MCAutoStringRef t_jobs;
-	bool t_success = MCStringCreateMutable(0, &t_jobs);
+	OXTAutoStringRef t_jobs;
+	bool t_success = OXTStringCreateMutable(0, &t_jobs);
 
-	MCAsyncJobRecord *t_oldest = s_jobs;
+	OXTAsyncJobRecord *t_oldest = s_jobs;
 	while (t_oldest != nullptr && t_oldest->next != nullptr)
 		t_oldest = t_oldest->next;
-	for (MCAsyncJobRecord *t_record = t_oldest;
+	for (OXTAsyncJobRecord *t_record = t_oldest;
 	     t_success && t_record != nullptr; t_record = t_record->previous)
-		t_success = MCStringAppendFormat(
+		t_success = OXTStringAppendFormat(
 				*t_jobs, t_record->previous != nullptr ? "%u\n" : "%u",
 				(unsigned int)t_record->job);
 
-	if (!t_success || !MCStringCopy(*t_jobs, r_jobs))
+	if (!t_success || !OXTStringCopy(*t_jobs, r_jobs))
 	{
-		MCErrorReset();
-		r_jobs = MCValueRetain(kMCEmptyString);
+		OXTErrorReset();
+		r_jobs = OXTValueRetain(kOXTEmptyString);
 	}
 }
 
@@ -1462,7 +1462,7 @@ extern "C" MC_DLLEXPORT_DEF void MCAsyncJobsList(MCStringRef& r_jobs)
 //
 // For an extension whose native code would otherwise hold the engine up, or
 // has threads of its own. Bound by name with "<builtin>", as the functions
-// above are; on the main thread, bar MCAsyncNativeWakeSignal.
+// above are; on the main thread, bar OXTAsyncNativeWakeSignal.
 
 /* Call a function of native code, void (*)(void *), with p_context on
  * another thread. The object whose script is running is sent
@@ -1472,26 +1472,26 @@ extern "C" MC_DLLEXPORT_DEF void MCAsyncJobsList(MCStringRef& r_jobs)
  * take, or 0 with an error thrown.
  *
  * The function must not touch the engine: no value, no handler, no call of
- * the engine but MCAsyncNativeWakeSignal. What p_context points to must stay
+ * the engine but OXTAsyncNativeWakeSignal. What p_context points to must stay
  * until the message. In a browser, where there are no threads, the function
  * is called before this returns. */
-extern "C" MC_DLLEXPORT_DEF uint32_t MCAsyncNativeCall(void *p_function, void *p_context, MCStringRef p_message)
+extern "C" OXT_DLLEXPORT_DEF uint32_t OXTAsyncNativeCall(void *p_function, void *p_context, OXTStringRef p_message)
 {
 	static const char *kHandler = "MCAsyncNativeCall";
 	if (p_function == nullptr)
 	{
-		MCAsyncThrow(kHandler, "no function to call");
+		OXTAsyncThrow(kHandler, "no function to call");
 		return 0;
 	}
 
-	MCAsyncJobRecord *t_record = MCAsyncBegin(
-			kHandler, kMCAsyncJobKindCall, kMCAsyncAccessNone, p_message);
+	OXTAsyncJobRecord *t_record = OXTAsyncBegin(
+			kHandler, kOXTAsyncJobKindCall, kOXTAsyncAccessNone, p_message);
 	if (t_record == nullptr)
 		return 0;
 
-	return MCAsyncStarted(
+	return OXTAsyncStarted(
 			t_record, kHandler,
-			MCAsyncCoreCall(reinterpret_cast<MCAsyncNativeFunction>(p_function),
+			OXTAsyncCoreCall(reinterpret_cast<OXTAsyncNativeFunction>(p_function),
 			                p_context, t_record));
 }
 
@@ -1500,99 +1500,99 @@ extern "C" MC_DLLEXPORT_DEF uint32_t MCAsyncNativeCall(void *p_function, void *p
  * since the message was last queued. Returns the wake's number (never 0), or
  * 0 with an error thrown. A wake lasts until it is deleted, its object is
  * deleted, or the engine quits. */
-extern "C" MC_DLLEXPORT_DEF uint32_t MCAsyncNativeWakeCreate(MCStringRef p_message)
+extern "C" OXT_DLLEXPORT_DEF uint32_t OXTAsyncNativeWakeCreate(OXTStringRef p_message)
 {
 	static const char *kHandler = "MCAsyncNativeWakeCreate";
-	if (MCStringIsEmpty(p_message))
+	if (OXTStringIsEmpty(p_message))
 	{
-		MCAsyncThrow(kHandler, "no message to send when the wake is signalled");
+		OXTAsyncThrow(kHandler, "no message to send when the wake is signalled");
 		return 0;
 	}
 
-	MCObject *t_target = MCAsyncCallerObject();
+	OXTObject *t_target = OXTAsyncCallerObject();
 	if (t_target == nullptr)
 		return 0;
 
-	if (!MCAsyncEnsureStarted())
+	if (!OXTAsyncEnsureStarted())
 	{
-		MCAsyncThrow(kHandler, "out of memory");
+		OXTAsyncThrow(kHandler, "out of memory");
 		return 0;
 	}
 
-	MCAsyncWakeRecord *t_record = new (nothrow) MCAsyncWakeRecord;
-	if (t_record == nullptr || !MCNameCreate(p_message, t_record->message))
+	OXTAsyncWakeRecord *t_record = new (nothrow) OXTAsyncWakeRecord;
+	if (t_record == nullptr || !OXTNameCreate(p_message, t_record->message))
 	{
-		MCAsyncWakeRecordDestroy(t_record);
-		MCErrorReset();
-		MCAsyncThrow(kHandler, "out of memory");
+		OXTAsyncWakeRecordDestroy(t_record);
+		OXTErrorReset();
+		OXTAsyncThrow(kHandler, "out of memory");
 		return 0;
 	}
 	t_record->target = t_target->GetHandle();
 
-	t_record->wake = MCAsyncCoreWakeCreate(t_record);
+	t_record->wake = OXTAsyncCoreWakeCreate(t_record);
 	if (t_record->wake == 0)
 	{
-		MCAsyncWakeRecordDestroy(t_record);
-		MCAsyncThrow(kHandler, "too many wakes");
+		OXTAsyncWakeRecordDestroy(t_record);
+		OXTAsyncThrow(kHandler, "too many wakes");
 		return 0;
 	}
 
 	t_record->next = s_wakes;
 	s_wakes = t_record;
-	MCAsyncDrainIfWanted();
+	OXTAsyncDrainIfWanted();
 	return t_record->wake;
 }
 
 /* Delete a wake: no message of it is queued after this (one already queued
  * is still delivered), and signalling it does nothing. False if there is no
  * such wake. */
-extern "C" MC_DLLEXPORT_DEF bool MCAsyncNativeWakeDelete(uint32_t p_wake)
+extern "C" OXT_DLLEXPORT_DEF bool OXTAsyncNativeWakeDelete(uint32_t p_wake)
 {
-	MCAsyncWakeRecord *t_record = MCAsyncWakeRecordFind(p_wake);
+	OXTAsyncWakeRecord *t_record = OXTAsyncWakeRecordFind(p_wake);
 	if (t_record == nullptr)
 		return false;
-	MCAsyncWakeRecordDestroy(t_record);
+	OXTAsyncWakeRecordDestroy(t_record);
 	return true;
 }
 
 /* Signal a wake. ON ANY THREAD, AT ANY TIME: it is what an extension's
  * native code calls from a thread of its own, with what
- * MCAsyncNativeWakeContext gave for the wake. It takes a lock for a moment,
+ * OXTAsyncNativeWakeContext gave for the wake. It takes a lock for a moment,
  * allocates nothing, waits for nothing and touches no value of the engine.
  * A wake that has been deleted, or any other pointer, does nothing. */
-extern "C" MC_DLLEXPORT_DEF void MCAsyncNativeWakeSignal(void *p_wake_context)
+extern "C" OXT_DLLEXPORT_DEF void OXTAsyncNativeWakeSignal(void *p_wake_context)
 {
-	MCAsyncWakeId t_wake = static_cast<MCAsyncWakeId>(
+	OXTAsyncWakeId t_wake = static_cast<OXTAsyncWakeId>(
 			reinterpret_cast<uintptr_t>(p_wake_context));
 
 #if defined(_ANDROID_MOBILE)
-	/* The engine is woken through Java (MCAsyncWake), which has to know
+	/* The engine is woken through Java (OXTAsyncWake), which has to know
 	 * the thread for as long as that takes */
 	bool t_attached = false;
-	if (MCJavaGetThreadEnv() == nil)
-		t_attached = MCJavaAttachCurrentThread() != nil;
+	if (OXTJavaGetThreadEnv() == nil)
+		t_attached = OXTJavaAttachCurrentThread() != nil;
 #endif
 
-	MCAsyncCoreWakeSignal(t_wake);
+	OXTAsyncCoreWakeSignal(t_wake);
 
 #if defined(_ANDROID_MOBILE)
 	if (t_attached)
-		MCJavaDetachCurrentThread();
+		OXTJavaDetachCurrentThread();
 #endif
 }
 
-/* The address of MCAsyncNativeWakeSignal, a void (*)(void *), for an
+/* The address of OXTAsyncNativeWakeSignal, a void (*)(void *), for an
  * extension to give its native code: the engine's functions are found by
  * name from an extension's Builder code on every platform, and from native
  * code on few */
-extern "C" MC_DLLEXPORT_DEF void *MCAsyncNativeWakeFunction(void)
+extern "C" OXT_DLLEXPORT_DEF void *OXTAsyncNativeWakeFunction(void)
 {
-	return reinterpret_cast<void *>(MCAsyncNativeWakeSignal);
+	return reinterpret_cast<void *>(OXTAsyncNativeWakeSignal);
 }
 
 /* What to call that function with to signal p_wake. Not an address:
  * nothing is to be read from it, or freed. */
-extern "C" MC_DLLEXPORT_DEF void *MCAsyncNativeWakeContext(uint32_t p_wake)
+extern "C" OXT_DLLEXPORT_DEF void *OXTAsyncNativeWakeContext(uint32_t p_wake)
 {
 	return reinterpret_cast<void *>(static_cast<uintptr_t>(p_wake));
 }

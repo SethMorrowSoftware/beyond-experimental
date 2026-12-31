@@ -1983,12 +1983,12 @@ const static LT lock_table[] =
 
 const static LT mark_table[] =
     {
-        {"all", TT_UNDEFINED, MC_ALL},
-        {"by", TT_UNDEFINED, MC_BY},
-        {"cards", TT_UNDEFINED, MC_CARDS},
-        {"cds", TT_UNDEFINED, MC_CARDS},
-        {"finding", TT_UNDEFINED, MC_FINDING},
-        {"where", TT_UNDEFINED, MC_WHERE}
+        {"all", TT_UNDEFINED, OXT_ALL},
+        {"by", TT_UNDEFINED, OXT_BY},
+        {"cards", TT_UNDEFINED, OXT_CARDS},
+        {"cds", TT_UNDEFINED, OXT_CARDS},
+        {"finding", TT_UNDEFINED, OXT_FINDING},
+        {"where", TT_UNDEFINED, OXT_WHERE}
     };
 
 const static LT mode_table[] =

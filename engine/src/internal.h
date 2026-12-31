@@ -21,31 +21,31 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCScriptPoint;
-class MCStatement;
+class OXTScriptPoint;
+class OXTStatement;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCInternalVerbInfo
+struct OXTInternalVerbInfo
 {
 	const char *first_token;
 	const char *second_token;
-	MCStatement *(*factory)(void);
+	OXTStatement *(*factory)(void);
 };
 
-class MCInternal: public MCStatement
+class OXTInternal: public OXTStatement
 {
-	MCStatement *f_statement;
+	OXTStatement *f_statement;
 
 public:
-	MCInternal(void);
+	OXTInternal(void);
 
-	virtual ~MCInternal(void);
-	virtual Parse_stat parse(MCScriptPoint&);
-    virtual void exec_ctxt(MCExecContext & ctxt);
+	virtual ~OXTInternal(void);
+	virtual Parse_stat parse(OXTScriptPoint&);
+    virtual void exec_ctxt(OXTExecContext & ctxt);
 };
 
-inline MCInternal::MCInternal(void)
+inline OXTInternal::OXTInternal(void)
   : f_statement(NULL)
 {
 }

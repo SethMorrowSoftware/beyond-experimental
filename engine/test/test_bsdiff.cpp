@@ -37,7 +37,7 @@ std::string number(int32_t p_value)
 	return std::string{ (char)(t_bits >> 24), (char)(t_bits >> 16), (char)(t_bits >> 8), (char)t_bits };
 }
 
-class Input: public MCBsDiffInputStream
+class Input: public OXTBsDiffInputStream
 {
 public:
 	// (p_has_size: whether it says how long it is)
@@ -82,7 +82,7 @@ private:
 	size_t m_at = 0;
 };
 
-class Output: public MCBsDiffOutputStream
+class Output: public OXTBsDiffOutputStream
 {
 public:
 	bool Rewind(void) override
@@ -125,7 +125,7 @@ TEST(bsdiff, a_patch_is_applied)
 {
 	Input t_patch(patch()), t_old("abcdefgh");
 	Output t_new;
-	EXPECT_TRUE(MCBsDiffApply(&t_patch, &t_old, &t_new));
+	EXPECT_TRUE(OXTBsDiffApply(&t_patch, &t_old, &t_new));
 	EXPECT_EQ(t_new.text, "bcdexyfgh");
 }
 
@@ -137,14 +137,14 @@ TEST(bsdiff, a_patch_that_ends_early_is_not)
 	{
 		Input t_patch(patch().substr(0, t_length)), t_old("abcdefgh");
 		Output t_new;
-		EXPECT_FALSE(MCBsDiffApply(&t_patch, &t_old, &t_new)) << t_length;
+		EXPECT_FALSE(OXTBsDiffApply(&t_patch, &t_old, &t_new)) << t_length;
 		EXPECT_EQ(t_new.text, "") << t_length;
 	}
 	for (size_t t_length = 16; t_length < patch().size(); t_length++)
 	{
 		Input t_patch(patch().substr(0, t_length)), t_old("abcdefgh");
 		Output t_new;
-		EXPECT_FALSE(MCBsDiffApply(&t_patch, &t_old, &t_new)) << t_length;
+		EXPECT_FALSE(OXTBsDiffApply(&t_patch, &t_old, &t_new)) << t_length;
 	}
 }
 
@@ -152,7 +152,7 @@ TEST(bsdiff, an_old_file_without_a_size_is_no_base)
 {
 	Input t_patch(patch()), t_old("abcdefgh", false);
 	Output t_new;
-	EXPECT_FALSE(MCBsDiffApply(&t_patch, &t_old, &t_new));
+	EXPECT_FALSE(OXTBsDiffApply(&t_patch, &t_old, &t_new));
 }
 
 #else
@@ -196,7 +196,7 @@ TEST(bsdiff, a_patch_makes_the_new_file_of_the_old)
 	{
 		Input t_old(t_pair[0] + t_long), t_new(t_long + t_pair[1]);
 		Output t_patch;
-		EXPECT_TRUE(MCBsDiffBuild(&t_old, &t_new, &t_patch));
+		EXPECT_TRUE(OXTBsDiffBuild(&t_old, &t_new, &t_patch));
 		EXPECT_EQ(patched(t_patch.text, t_pair[0] + t_long), t_long + t_pair[1]) << t_pair[1];
 	}
 }
@@ -213,7 +213,7 @@ TEST(bsdiff, there_is_no_patch_for_a_file_that_cannot_be_read)
 		if (t_case == 3)
 			t_new.Claim(100);
 		Output t_patch;
-		EXPECT_FALSE(MCBsDiffBuild(&t_old, &t_new, &t_patch)) << t_case;
+		EXPECT_FALSE(OXTBsDiffBuild(&t_old, &t_new, &t_patch)) << t_case;
 		EXPECT_EQ(t_patch.text, "") << t_case;
 	}
 }

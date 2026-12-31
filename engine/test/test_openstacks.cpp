@@ -34,7 +34,7 @@ namespace
 {
 
 // One that is open, without a window
-class OpenStack : public MCStack
+class OpenStack : public OXTStack
 {
 public:
 	OpenStack(Window_mode p_mode)
@@ -57,14 +57,14 @@ protected:
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
-		MCMessagesSetLocked(true);
-		MCOpenStacksInitialize();
+		OXTMessagesSetLocked(true);
+		OXTOpenStacksInitialize();
 	}
 
 	void TearDown() override
 	{
-		MCOpenStacksFinalize();
-		MCCurrentStacksForgetAll();
+		OXTOpenStacksFinalize();
+		OXTCurrentStacksForgetAll();
 		for (OpenStack *t_stack : m_stacks)
 			delete t_stack;
 		EngineWithObjects::TearDown();
@@ -73,22 +73,22 @@ protected:
 	OpenStack *open(Window_mode p_mode)
 	{
 		OpenStack *t_stack = new OpenStack(p_mode);
-		t_stack -> setparent(MCdispatcher);
+		t_stack -> setparent(OXTdispatcher);
 		m_stacks . push_back(t_stack);
-		MCOpenStacksAdd(t_stack);
+		OXTOpenStacksAdd(t_stack);
 		return t_stack;
 	}
 
-	static void expect_order(std::vector<MCStack *> p_stacks)
+	static void expect_order(std::vector<OXTStack *> p_stacks)
 	{
-		ASSERT_EQ(p_stacks . size(), MCOpenStacksGetCount());
+		ASSERT_EQ(p_stacks . size(), OXTOpenStacksGetCount());
 		for (uindex_t i = 0; i < p_stacks . size(); i++)
 		{
-			EXPECT_EQ(p_stacks[i], MCOpenStacksGet(i)) << i;
-			EXPECT_TRUE(MCOpenStacksHas(p_stacks[i])) << i;
-			EXPECT_EQ(p_stacks[i], MCOpenStacksGetAll()[i] . Get()) << i;
+			EXPECT_EQ(p_stacks[i], OXTOpenStacksGet(i)) << i;
+			EXPECT_TRUE(OXTOpenStacksHas(p_stacks[i])) << i;
+			EXPECT_EQ(p_stacks[i], OXTOpenStacksGetAll()[i] . Get()) << i;
 		}
-		EXPECT_EQ(nullptr, MCOpenStacksGet(p_stacks . size()));
+		EXPECT_EQ(nullptr, OXTOpenStacksGet(p_stacks . size()));
 	}
 };
 
@@ -97,105 +97,105 @@ protected:
 TEST_F(openstacks, begins_with_none)
 {
 	expect_order({});
-	EXPECT_EQ(nullptr, MCOpenStacksGetNumber(1));
-	EXPECT_TRUE(MCOpenStacksIsActive());
+	EXPECT_EQ(nullptr, OXTOpenStacksGetNumber(1));
+	EXPECT_TRUE(OXTOpenStacksIsActive());
 
 	// (None of these needs one)
-	MCOpenStacksTop(nil);
-	MCOpenStacksRaisePalettes(nil);
-	MCOpenStacksRestartIdle();
-	MCOpenStacksPutOnBackdrop();
-	MCOpenStacksPurgeFonts();
-	MCOpenStacksReopenWindows();
-	MCOpenStacksEnableForModal(nil, true);
-	MCOpenStacksCloseAll();
+	OXTOpenStacksTop(nil);
+	OXTOpenStacksRaisePalettes(nil);
+	OXTOpenStacksRestartIdle();
+	OXTOpenStacksPutOnBackdrop();
+	OXTOpenStacksPurgeFonts();
+	OXTOpenStacksReopenWindows();
+	OXTOpenStacksEnableForModal(nil, true);
+	OXTOpenStacksCloseAll();
 }
 
 TEST_F(openstacks, the_last_is_in_front)
 {
-	MCStack *t_one = open(WM_TOP_LEVEL);
+	OXTStack *t_one = open(WM_TOP_LEVEL);
 	expect_order({t_one});
-	MCStack *t_two = open(WM_TOP_LEVEL);
-	MCStack *t_three = open(WM_TOP_LEVEL);
+	OXTStack *t_two = open(WM_TOP_LEVEL);
+	OXTStack *t_three = open(WM_TOP_LEVEL);
 	expect_order({t_three, t_two, t_one});
-	EXPECT_EQ(t_three, MCTopStackGet());
+	EXPECT_EQ(t_three, OXTTopStackGet());
 
-	MCOpenStacksTop(t_one);
+	OXTOpenStacksTop(t_one);
 	expect_order({t_one, t_three, t_two});
-	EXPECT_EQ(t_one, MCTopStackGet());
+	EXPECT_EQ(t_one, OXTTopStackGet());
 
-	MCOpenStacksTop(t_one);
+	OXTOpenStacksTop(t_one);
 	expect_order({t_one, t_three, t_two});
 
-	MCOpenStacksTop(t_three);
+	OXTOpenStacksTop(t_three);
 	expect_order({t_three, t_one, t_two});
 }
 
 TEST_F(openstacks, one_goes)
 {
-	MCStack *t_one = open(WM_TOP_LEVEL);
-	MCStack *t_two = open(WM_TOP_LEVEL);
-	MCStack *t_three = open(WM_TOP_LEVEL);
+	OXTStack *t_one = open(WM_TOP_LEVEL);
+	OXTStack *t_two = open(WM_TOP_LEVEL);
+	OXTStack *t_three = open(WM_TOP_LEVEL);
 
-	MCOpenStacksRemove(t_two);
+	OXTOpenStacksRemove(t_two);
 	expect_order({t_three, t_one});
-	EXPECT_FALSE(MCOpenStacksHas(t_two));
-	EXPECT_EQ(t_three, MCTopStackGet());
+	EXPECT_FALSE(OXTOpenStacksHas(t_two));
+	EXPECT_EQ(t_three, OXTTopStackGet());
 
-	MCOpenStacksRemove(t_three);
+	OXTOpenStacksRemove(t_three);
 	expect_order({t_one});
-	EXPECT_EQ(t_one, MCTopStackGet());
+	EXPECT_EQ(t_one, OXTTopStackGet());
 
 	// One that is not there changes nothing
-	MCOpenStacksRemove(t_three);
-	MCOpenStacksTop(t_two);
+	OXTOpenStacksRemove(t_three);
+	OXTOpenStacksTop(t_two);
 	expect_order({t_one});
 
 	// The last one stays the top stack
-	MCOpenStacksRemove(t_one);
+	OXTOpenStacksRemove(t_one);
 	expect_order({});
-	EXPECT_EQ(t_one, MCTopStackGet());
+	EXPECT_EQ(t_one, OXTTopStackGet());
 }
 
 TEST_F(openstacks, top_stack_by_mode)
 {
-	MCStack *t_palette = open(WM_PALETTE);
-	EXPECT_EQ(t_palette, MCTopStackGet());
-	MCStack *t_modeless = open(WM_MODELESS);
-	EXPECT_EQ(t_modeless, MCTopStackGet());
-	MCStack *t_locked = open(WM_TOP_LEVEL_LOCKED);
-	EXPECT_EQ(t_locked, MCTopStackGet());
-	MCStack *t_open = open(WM_TOP_LEVEL);
-	EXPECT_EQ(t_open, MCTopStackGet());
+	OXTStack *t_palette = open(WM_PALETTE);
+	EXPECT_EQ(t_palette, OXTTopStackGet());
+	OXTStack *t_modeless = open(WM_MODELESS);
+	EXPECT_EQ(t_modeless, OXTTopStackGet());
+	OXTStack *t_locked = open(WM_TOP_LEVEL_LOCKED);
+	EXPECT_EQ(t_locked, OXTTopStackGet());
+	OXTStack *t_open = open(WM_TOP_LEVEL);
+	EXPECT_EQ(t_open, OXTTopStackGet());
 
-	MCOpenStacksTop(t_modeless);
-	MCOpenStacksTop(t_palette);
-	EXPECT_EQ(t_open, MCTopStackGet());
+	OXTOpenStacksTop(t_modeless);
+	OXTOpenStacksTop(t_palette);
+	EXPECT_EQ(t_open, OXTTopStackGet());
 
-	MCOpenStacksRemove(t_open);
-	EXPECT_EQ(t_locked, MCTopStackGet());
-	MCOpenStacksRemove(t_locked);
-	EXPECT_EQ(t_modeless, MCTopStackGet());
-	MCOpenStacksRemove(t_modeless);
-	EXPECT_EQ(t_palette, MCTopStackGet());
+	OXTOpenStacksRemove(t_open);
+	EXPECT_EQ(t_locked, OXTTopStackGet());
+	OXTOpenStacksRemove(t_locked);
+	EXPECT_EQ(t_modeless, OXTTopStackGet());
+	OXTOpenStacksRemove(t_modeless);
+	EXPECT_EQ(t_palette, OXTTopStackGet());
 }
 
 TEST_F(openstacks, numbers)
 {
-	MCStack *t_one = open(WM_TOP_LEVEL);
-	MCStack *t_two = open(WM_TOP_LEVEL);
-	EXPECT_EQ(t_two, MCOpenStacksGetNumber(1));
-	EXPECT_EQ(t_one, MCOpenStacksGetNumber(2));
-	EXPECT_EQ(nullptr, MCOpenStacksGetNumber(3));
-	EXPECT_EQ(t_two, MCOpenStacksGetNumber(0));
+	OXTStack *t_one = open(WM_TOP_LEVEL);
+	OXTStack *t_two = open(WM_TOP_LEVEL);
+	EXPECT_EQ(t_two, OXTOpenStacksGetNumber(1));
+	EXPECT_EQ(t_one, OXTOpenStacksGetNumber(2));
+	EXPECT_EQ(nullptr, OXTOpenStacksGetNumber(3));
+	EXPECT_EQ(t_two, OXTOpenStacksGetNumber(0));
 }
 
 TEST_F(openstacks, raised_palettes)
 {
-	MCStack *t_palette = open(WM_PALETTE);
-	MCStack *t_one = open(WM_TOP_LEVEL);
-	MCStack *t_other_palette = open(WM_PALETTE);
-	MCStack *t_two = open(WM_TOP_LEVEL);
+	OXTStack *t_palette = open(WM_PALETTE);
+	OXTStack *t_one = open(WM_TOP_LEVEL);
+	OXTStack *t_other_palette = open(WM_PALETTE);
+	OXTStack *t_two = open(WM_TOP_LEVEL);
 #ifdef _WINDOWS
 	// (Palettes are in front of the others all the time)
 	expect_order({t_other_palette, t_palette, t_two, t_one});
@@ -203,41 +203,41 @@ TEST_F(openstacks, raised_palettes)
 	expect_order({t_two, t_other_palette, t_one, t_palette});
 #endif
 
-	MCOpenStacksRaisePalettes(t_two);
+	OXTOpenStacksRaisePalettes(t_two);
 	expect_order({t_other_palette, t_palette, t_two, t_one});
-	EXPECT_EQ(t_two, MCTopStackGet());
+	EXPECT_EQ(t_two, OXTTopStackGet());
 
 	// Not for one of them
-	MCOpenStacksTop(t_one);
-	MCOpenStacksTop(t_two);
-	MCOpenStacksRaisePalettes(t_palette);
+	OXTOpenStacksTop(t_one);
+	OXTOpenStacksTop(t_two);
+	OXTOpenStacksRaisePalettes(t_palette);
 #ifndef _WINDOWS
 	expect_order({t_two, t_one, t_other_palette, t_palette});
 #endif
 
-	MCOpenStacksRaisePalettes(nil);
+	OXTOpenStacksRaisePalettes(nil);
 	expect_order({t_other_palette, t_palette, t_two, t_one});
 }
 
 TEST_F(openstacks, raised_palettes_with_nothing_else)
 {
-	MCStack *t_one = open(WM_PALETTE);
-	MCOpenStacksRaisePalettes(nil);
+	OXTStack *t_one = open(WM_PALETTE);
+	OXTOpenStacksRaisePalettes(nil);
 	expect_order({t_one});
 
-	MCStack *t_two = open(WM_PALETTE);
-	MCOpenStacksRaisePalettes(nil);
+	OXTStack *t_two = open(WM_PALETTE);
+	OXTOpenStacksRaisePalettes(nil);
 	expect_order({t_two, t_one});
 }
 
 TEST_F(openstacks, active)
 {
 	// (Without windows there is nothing to hide)
-	MCOpenStacksSetActive(false);
-	EXPECT_FALSE(MCOpenStacksIsActive());
-	MCOpenStacksSetActive(true);
-	EXPECT_TRUE(MCOpenStacksIsActive());
-	MCOpenStacksSetActive(false);
-	MCOpenStacksInitialize();
-	EXPECT_TRUE(MCOpenStacksIsActive());
+	OXTOpenStacksSetActive(false);
+	EXPECT_FALSE(OXTOpenStacksIsActive());
+	OXTOpenStacksSetActive(true);
+	EXPECT_TRUE(OXTOpenStacksIsActive());
+	OXTOpenStacksSetActive(false);
+	OXTOpenStacksInitialize();
+	EXPECT_TRUE(OXTOpenStacksIsActive());
 }

@@ -23,18 +23,18 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <cmath>
 #include <random>
 
-// MCU_r8tos formats whole numbers directly (HyperXTalk pull request #628).
+// OXTU_r8tos formats whole numbers directly (HyperXTalk pull request #628).
 // Every number here is also formatted the way it always was, by sprintf and
-// MCU_strip, and the two texts must be the same.
+// OXTU_strip, and the two texts must be the same.
 
 static void reference_r8tos(char *d, real8 n, uint2 fw, uint2 trailing, uint2 force)
 {
-    if (n < 0.0 && n >= -MC_EPSILON)
+    if (n < 0.0 && n >= -OXT_EPSILON)
         n = 0.0;
-    if (MCS_isfinite(n))
+    if (OXTS_isfinite(n))
     {
         sprintf(d, "%0*.*f", fw, trailing, n);
-        MCU_strip(d, trailing, force);
+        OXTU_strip(d, trailing, force);
     }
     else
         sprintf(d, "%f", n);
@@ -62,16 +62,16 @@ static void check(real8 n, uint2 fw, uint2 trailing, uint2 force)
     char t_buffer[R8L];
     char *t_text = t_buffer;
     uint4 t_size = R8L;
-    uint4 t_length = MCU_r8tos(t_text, t_size, n, fw, trailing, force);
+    uint4 t_length = OXTU_r8tos(t_text, t_size, n, fw, trailing, force);
     ASSERT_EQ(t_text, t_buffer);
     ASSERT_STREQ(t_text, t_expected) << n << " " << fw << " " << trailing << " " << force;
     ASSERT_EQ(t_length, strlen(t_expected));
 
-    MCAutoStringRef t_string;
-    ASSERT_TRUE(MCU_r8tos(n, fw, trailing, force, &t_string));
-    ASSERT_TRUE(MCStringIsEqualToCString(*t_string, t_expected, kMCStringOptionCompareExact));
+    OXTAutoStringRef t_string;
+    ASSERT_TRUE(OXTU_r8tos(n, fw, trailing, force, &t_string));
+    ASSERT_TRUE(OXTStringIsEqualToCString(*t_string, t_expected, kOXTStringOptionCompareExact));
     double t_numeric;
-    ASSERT_TRUE(MCStringGetNumericValue(*t_string, t_numeric));
+    ASSERT_TRUE(OXTStringGetNumericValue(*t_string, t_numeric));
     ASSERT_TRUE(t_numeric == n || (std::isnan(t_numeric) && std::isnan(n)));
 }
 
@@ -83,12 +83,12 @@ class numbertext : public ::testing::Test
 protected:
     void SetUp() override
     {
-        ASSERT_TRUE(MCInitialize());
+        ASSERT_TRUE(OXTInitialize());
     }
 
     void TearDown() override
     {
-        MCFinalize();
+        OXTFinalize();
     }
 };
 

@@ -50,7 +50,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 // What the engine does with time: the pending messages ("send ... in", idle,
 // the engine's own timers), a wait, and the moves (uidc.cpp). They go by an
-// MCClock (clock.h); here it is one that moves only when a wait sleeps, by
+// OXTClock (clock.h); here it is one that moves only when a wait sleeps, by
 // what the wait asked to sleep, so each test says to the second what is done
 // when, and takes no time.
 //
@@ -65,7 +65,7 @@ namespace
 // a double no more digits than it has there
 const double kStart = 1700000000.0;
 
-class FakeClock : public MCClock
+class FakeClock : public OXTClock
 {
 public:
 	double now = kStart;
@@ -106,7 +106,7 @@ private:
 };
 
 // An object that writes down what it is sent, and when
-class Listener : public MCObject
+class Listener : public OXTObject
 {
 public:
 	Listener(FakeClock& p_clock, std::vector<std::string>& p_log)
@@ -114,22 +114,22 @@ public:
 	{
 	}
 
-	bool visit_self(MCObjectVisitor *) override
+	bool visit_self(OXTObjectVisitor *) override
 	{
 		return true;
 	}
 
-	void timer(MCNameRef p_message, MCParameter *) override
+	void timer(OXTNameRef p_message, OXTParameter *) override
 	{
 		char t_line[128];
-		sprintf(t_line, "%s at %g", MCStringGetCString(MCNameGetString(p_message)), m_clock.now - kStart);
+		sprintf(t_line, "%s at %g", OXTStringGetCString(OXTNameGetString(p_message)), m_clock.now - kStart);
 		m_log.push_back(t_line);
 		m_clock.now += m_takes;
 		if (m_then != nullptr)
 		{
-			MCNameRef t_then = m_then;
+			OXTNameRef t_then = m_then;
 			m_then = nullptr;
-			MCscreen->addmessage(this, t_then, MCscreen->clocktime(), nullptr);
+			OXTscreen->addmessage(this, t_then, OXTscreen->clocktime(), nullptr);
 		}
 	}
 
@@ -140,7 +140,7 @@ public:
 	}
 
 	// What its handler sends, in 0 seconds
-	void then_sends(MCNameRef p_message)
+	void then_sends(OXTNameRef p_message)
 	{
 		m_then = p_message;
 	}
@@ -149,7 +149,7 @@ private:
 	FakeClock& m_clock;
 	std::vector<std::string>& m_log;
 	double m_takes = 0;
-	MCNameRef m_then = nullptr;
+	OXTNameRef m_then = nullptr;
 };
 
 typedef std::vector<std::string> Log;
@@ -160,65 +160,65 @@ class pending_messages : public ::testing::Test
 protected:
 	void SetUp() override
 	{
-		ASSERT_TRUE(MCInitialize());
+		ASSERT_TRUE(OXTInitialize());
 
 		// The parts of a running engine that an object and the pending
 		// messages reach. The system's is the engine's own, which an object
 		// that goes away asks for the time; no test goes by it.
-		if (MCsystem == nil)
-			MCS_preinit();
-		m_screen = MCscreen;
-		m_idle = MCM_idle;
-		m_idle_rate = MCInterfaceRateSettings() . idle_rate;
-		MCUndoInitialize();
-		ASSERT_TRUE(MCScriptResultInitialize());
-		MCM_idle = MCNAME("idle");
-		MCInterfaceChangeIdleRate(250);
-		MCDeletedObjectsSetup();
+		if (OXTsystem == nil)
+			OXTS_preinit();
+		m_screen = OXTscreen;
+		m_idle = OXTM_idle;
+		m_idle_rate = OXTInterfaceRateSettings() . idle_rate;
+		OXTUndoInitialize();
+		ASSERT_TRUE(OXTScriptResultInitialize());
+		OXTM_idle = OXTNAME("idle");
+		OXTInterfaceChangeIdleRate(250);
+		OXTDeletedObjectsSetup();
 
-		m_dc = new MCUIDC;
+		m_dc = new OXTUIDC;
 		m_dc->setclock(&m_clock);
-		MCScreenReplace(m_dc);
+		OXTScreenReplace(m_dc);
 		m_object = new Listener(m_clock, m_log);
 	}
 
 	void TearDown() override
 	{
 		delete m_object;
-		MCDeletedObjectsTeardown();
+		OXTDeletedObjectsTeardown();
 		delete m_dc;
-		MCScriptResultFinalize();
-		MCUndoFinalize();
-		MCScreenReplace(m_screen);
-		MCM_idle = m_idle;
-		MCInterfaceChangeIdleRate(m_idle_rate);
-		MCFinalize();
+		OXTScriptResultFinalize();
+		OXTUndoFinalize();
+		OXTScreenReplace(m_screen);
+		OXTM_idle = m_idle;
+		OXTInterfaceChangeIdleRate(m_idle_rate);
+		OXTFinalize();
 	}
 
 	// "send <name> to me in <delay> seconds"
 	bool send(const char *p_name, double p_delay)
 	{
-		MCNewAutoNameRef t_name;
-		return MCNameCreateWithNativeChars((const char_t *)p_name, strlen(p_name), &t_name) &&
+		OXTNewAutoNameRef t_name;
+		return OXTNameCreateWithNativeChars((const char_t *)p_name, strlen(p_name), &t_name) &&
 		       m_dc->addusermessage(m_object, *t_name, m_dc->clocktime() + p_delay, nullptr);
 	}
 
 	uint32_t sent_id(void)
 	{
 		// (the result, as the script gets it)
-		MCValueRef t_id = MCScriptResultGet();
-		return MCValueGetTypeCode(t_id) != kMCValueTypeCodeString ? 0 :
-		       uint32_t(atoi(MCStringGetCString(static_cast<MCStringRef>(t_id))));
+		OXTValueRef t_id = OXTScriptResultGet();
+		return OXTValueGetTypeCode(t_id) != kOXTValueTypeCodeString ? 0 :
+		       uint32_t(atoi(OXTStringGetCString(static_cast<OXTStringRef>(t_id))));
 	}
 
 	FakeClock m_clock;
 	Log m_log;
-	MCUIDC *m_dc = nullptr;
+	OXTUIDC *m_dc = nullptr;
 	Listener *m_object = nullptr;
 
 private:
-	MCUIDC *m_screen;
-	MCNameRef m_idle;
+	OXTUIDC *m_screen;
+	OXTNameRef m_idle;
 	int m_idle_rate;
 };
 
@@ -282,7 +282,7 @@ TEST_F(pending_messages, a_message_sent_in_a_handler_comes_after_those_that_are_
 	ASSERT_TRUE(send("first", 1));
 	ASSERT_TRUE(send("second", 1));
 	ASSERT_TRUE(send("later", 1.25));
-	m_object->then_sends(MCNAME("from_first"));
+	m_object->then_sends(OXTNAME("from_first"));
 	m_dc->wait(2, True, False);
 	EXPECT_EQ(m_log, Log({"first at 1", "second at 1", "from_first at 1", "later at 1.25"}));
 }
@@ -320,18 +320,18 @@ TEST_F(pending_messages, a_wait_for_messages_ends_after_one)
 TEST_F(pending_messages, a_message_from_a_notification_comes_at_once)
 {
 	// With windows a Mac wakes the application, and there is none here
-	bool t_has_ui = MCStartupHasUI();
-	MCStartupSetHasUI(false);
+	bool t_has_ui = OXTStartupHasUI();
+	OXTStartupSetHasUI(false);
 	m_clock.wake_at(0.5, [this]
 	{
-		MCNotifyPush([](void *p_object)
+		OXTNotifyPush([](void *p_object)
 		{
-			MCscreen->addmessage(static_cast<Listener *>(p_object), MCNAME("opened"), MCscreen->clocktime(), nullptr);
+			OXTscreen->addmessage(static_cast<Listener *>(p_object), OXTNAME("opened"), OXTscreen->clocktime(), nullptr);
 		}, m_object, false, false);
 	});
 	ASSERT_TRUE(send("other", 2));
 	m_dc->wait(3, True, False);
-	MCStartupSetHasUI(t_has_ui);
+	OXTStartupSetHasUI(t_has_ui);
 
 	EXPECT_EQ(m_log, Log({"opened at 0.5", "other at 2"}));
 	EXPECT_EQ(m_clock.now, kStart + 3);
@@ -355,7 +355,7 @@ TEST_F(pending_messages, a_wait_without_messages_leaves_the_scripts_own)
 
 TEST_F(pending_messages, the_engines_timers_come_in_any_wait)
 {
-	m_dc->addtimer(m_object, MCNAME("blink"), 500);
+	m_dc->addtimer(m_object, OXTNAME("blink"), 500);
 	ASSERT_TRUE(send("mine", 0.25));
 	m_dc->wait(1, False, False);
 	// Late, with a message of the script's before it in the queue: a wait
@@ -366,16 +366,16 @@ TEST_F(pending_messages, the_engines_timers_come_in_any_wait)
 	EXPECT_EQ(m_log, Log({"blink at 1"}));
 	// On time without
 	m_dc->cancelmessageid(sent_id());
-	m_dc->addtimer(m_object, MCNAME("blink"), 500);
+	m_dc->addtimer(m_object, OXTNAME("blink"), 500);
 	m_dc->wait(1, False, False);
 	EXPECT_EQ(m_log, Log({"blink at 1", "blink at 1.5"}));
 }
 
 TEST_F(pending_messages, a_timer_set_again_starts_again)
 {
-	m_dc->addtimer(m_object, MCNAME("blink"), 500);
+	m_dc->addtimer(m_object, OXTNAME("blink"), 500);
 	m_dc->wait(0.25, False, False);
-	m_dc->addtimer(m_object, MCNAME("blink"), 500);
+	m_dc->addtimer(m_object, OXTNAME("blink"), 500);
 	m_dc->wait(2, False, False);
 	EXPECT_EQ(m_log, Log({"blink at 0.75"}));
 	EXPECT_FALSE(m_dc->hasmessages());
@@ -383,7 +383,7 @@ TEST_F(pending_messages, a_timer_set_again_starts_again)
 
 TEST_F(pending_messages, idle_is_put_off_by_a_wait_without_messages)
 {
-	m_dc->addtimer(m_object, MCM_idle, 500);
+	m_dc->addtimer(m_object, OXTM_idle, 500);
 	m_dc->wait(2, False, False);
 	EXPECT_EQ(m_log, Log());
 	EXPECT_EQ(m_clock.now, kStart + 2);
@@ -413,8 +413,8 @@ TEST_F(pending_messages, an_objects_messages_are_cancelled_by_name_in_any_case)
 	ASSERT_TRUE(send("Tick", 1));
 	ASSERT_TRUE(send("tock", 1));
 	ASSERT_TRUE(send("tick", 2));
-	m_dc->addmessage(t_other, MCNAME("tick"), m_clock.now + 1.5, nullptr);
-	m_dc->cancelmessageobject(m_object, MCNAME("tick"));
+	m_dc->addmessage(t_other, OXTNAME("tick"), m_clock.now + 1.5, nullptr);
+	m_dc->cancelmessageobject(m_object, OXTNAME("tick"));
 	m_dc->wait(3, True, False);
 	EXPECT_EQ(m_log, Log({"tock at 1", "tick at 1.5"}));
 	delete t_other;
@@ -423,7 +423,7 @@ TEST_F(pending_messages, an_objects_messages_are_cancelled_by_name_in_any_case)
 TEST_F(pending_messages, a_message_to_an_object_that_is_gone_is_dropped)
 {
 	Listener *t_other = new Listener(m_clock, m_log);
-	m_dc->addmessage(t_other, MCNAME("never"), m_clock.now + 1, nullptr);
+	m_dc->addmessage(t_other, OXTNAME("never"), m_clock.now + 1, nullptr);
 	ASSERT_TRUE(send("b", 2));
 	delete t_other;
 	m_dc->wait(3, True, False);
@@ -456,11 +456,11 @@ TEST_F(pending_messages, when_the_clock_goes_back_messages_wait_for_their_time)
 
 TEST_F(pending_messages, a_script_can_have_65535_and_the_engine_more)
 {
-	MCNameRef t_name = MCNAME("many");
+	OXTNameRef t_name = OXTNAME("many");
 	for (uint32_t i = 0; i < 65535; i++)
 		ASSERT_TRUE(m_dc->addusermessage(m_object, t_name, kStart + 1, nullptr));
 	EXPECT_FALSE(m_dc->addusermessage(m_object, t_name, kStart + 1, nullptr));
-	m_dc->addtimer(m_object, MCNAME("blink"), 500);
+	m_dc->addtimer(m_object, OXTNAME("blink"), 500);
 	m_clock.now += 0.5;
 	m_dc->wait(0, True, False);
 	EXPECT_EQ(m_log, Log({"blink at 0.5"}));
@@ -471,9 +471,9 @@ TEST_F(pending_messages, a_script_can_have_65535_and_the_engine_more)
 TEST_F(pending_messages, a_locked_move_goes_on_from_where_it_was)
 {
 	// From 0,0 to 64,0 in 4 seconds: 16 pixels a second
-	MCPoint *t_points = new MCPoint[2];
-	t_points[0] = MCPointMake(0, 0);
-	t_points[1] = MCPointMake(64, 0);
+	OXTPoint *t_points = new OXTPoint[2];
+	t_points[0] = OXTPointMake(0, 0);
+	t_points[1] = OXTPointMake(64, 0);
 	double t_duration = 4;
 	m_dc->addmove(m_object, t_points, 2, t_duration, True);
 	EXPECT_EQ(t_duration, 4);
@@ -503,9 +503,9 @@ TEST_F(pending_messages, a_locked_move_goes_on_from_where_it_was)
 TEST_F(pending_messages, without_another_clock_the_time_is_the_machines)
 {
 	m_dc->setclock(nil);
-	double t_before = MCS_time();
+	double t_before = OXTS_time();
 	double t_time = m_dc->clocktime();
-	double t_after = MCS_time();
+	double t_after = OXTS_time();
 	EXPECT_LE(t_before, t_time);
 	EXPECT_LE(t_time, t_after);
 	// (seconds since 1970, and after 2025)

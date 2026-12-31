@@ -1228,14 +1228,14 @@ class TestLibrary(unittest.TestCase):
     """What the test library (tests/_testlib.livecodescript) says an Android
     standalone cannot do, so that a test needing it skips there instead of
     failing (an Android engine's shell() always fails:
-    MCAndroidSystem::Shell)."""
+    OXTAndroidSystem::Shell)."""
 
     @classmethod
     def setUpClass(cls):
         cls.lib = read('tests', '_testlib.livecodescript')
 
     def test_android_has_no_shell(self):
-        self.assertIn('bool MCAndroidSystem::Shell(MCStringRef filename, MCDataRef& r_data, int& r_retcode)\n'
+        self.assertIn('bool OXTAndroidSystem::Shell(OXTStringRef filename, OXTDataRef& r_data, int& r_retcode)\n'
                       '{\n\treturn false;\n}', read('engine', 'src', 'mblandroidprocess.cpp'))
 
     def test_run_stack_skips_before_it_runs_a_shell(self):
@@ -1363,13 +1363,13 @@ class TestLibrary(unittest.TestCase):
         self.assertEqual(names, {'9.6.3': ['TestPeerAddressIsEmptyOnMobile'], 'beyond': []})
 
     def test_the_mobile_peer_address_answers_empty(self):
-        # engine: the _MOBILE branch of MCNetworkEvalPeerAddress puts the
+        # engine: the _MOBILE branch of OXTNetworkEvalPeerAddress puts the
         # empty string into its answer, which was left unset
         text = read('engine', 'src', 'exec-network.cpp')
-        body = re.search(r'(?ms)^void MCNetworkEvalPeerAddress\b(.*?)^}', text).group(1)
+        body = re.search(r'(?ms)^void OXTNetworkEvalPeerAddress\b(.*?)^}', text).group(1)
         mobile = body[body.index('#ifndef _MOBILE'):]
         branch = mobile[mobile.index('#else'):mobile.index('#endif')]
-        self.assertIn('r_address = MCValueRetain(kMCEmptyString);', branch)
+        self.assertIn('r_address = OXTValueRetain(kOXTEmptyString);', branch)
 
 
 class Workflow(unittest.TestCase):

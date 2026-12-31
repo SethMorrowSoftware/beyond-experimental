@@ -29,19 +29,19 @@
  * HMODULE Handle Class
  * ================================================================ */
 
-/* The __MCSLibraryHandleWin32 class uses the standard Win32 HMODULE
+/* The __OXTSLibraryHandleWin32 class uses the standard Win32 HMODULE
  * manipulation functions to provide the handle functionality.
  */
 
-class __MCSLibraryHandleWin32
+class __OXTSLibraryHandleWin32
 {
 public:
-    __MCSLibraryHandleWin32(void)
+    __OXTSLibraryHandleWin32(void)
         : m_handle(nullptr)
     {
     }
     
-    ~__MCSLibraryHandleWin32(void)
+    ~__OXTSLibraryHandleWin32(void)
     {
         if (m_handle == nullptr)
             return;
@@ -53,19 +53,19 @@ public:
         return m_handle != nullptr;
     }
     
-    bool IsEqualTo(const __MCSLibraryHandleWin32& p_other) const
+    bool IsEqualTo(const __OXTSLibraryHandleWin32& p_other) const
     {
         return m_handle == p_other.m_handle;
     }
     
     bool Hash(void) const
     {
-        return MCHashPointer(static_cast<void *>(m_handle));
+        return OXTHashPointer(static_cast<void *>(m_handle));
     }
     
-    bool CreateWithNativePath(MCStringRef p_native_path)
+    bool CreateWithNativePath(OXTStringRef p_native_path)
     {
-        MCAutoStringRefAsWString t_wstring_path;
+        OXTAutoStringRefAsWString t_wstring_path;
         if (!t_wstring_path.Lock(p_native_path))
         {
             return false;
@@ -81,14 +81,14 @@ public:
              * is missing, is for another architecture, or needs a DLL that
              * isn't there. */
             DWORD t_error_code = GetLastError();
-            MCAutoStringRef t_reason;
+            OXTAutoStringRef t_reason;
             if (!CopyErrorDescription(t_error_code,
                                       &t_reason))
             {
                 return false;
             }
             
-            return __MCSLibraryThrowCreateWithNativePathFailed(p_native_path,
+            return __OXTSLibraryThrowCreateWithNativePathFailed(p_native_path,
                                                                *t_reason);
         }
 
@@ -103,15 +103,15 @@ public:
         {
             /* TODO: Use GetLastError() */
             m_handle = nullptr;
-            return __MCSLibraryThrowCreateWithAddressFailed(p_address);
+            return __OXTSLibraryThrowCreateWithAddressFailed(p_address);
         }
         
         return true;
     }
     
-    bool CopyNativePath(MCStringRef & r_native_path) const
+    bool CopyNativePath(OXTStringRef & r_native_path) const
     {
-        MCAutoArray<wchar_t> t_native_path;
+        OXTAutoArray<wchar_t> t_native_path;
         
         for (uindex_t i = 1; i < (UINDEX_MAX-1) / MAX_PATH; ++i)
         {
@@ -154,19 +154,19 @@ public:
             // is NUL, on non-Windows XP char t_native_path_size will be NUL, on
             // WindowsXP t_native_path_size will be the length of the filename
             // without NUL.
-            MCAssert(t_result_size < t_native_path.Size());
+            OXTAssert(t_result_size < t_native_path.Size());
             t_native_path[t_result_size] = '\0';
             
-            return MCStringCreateWithWString(t_native_path.Ptr(), r_native_path);
+            return OXTStringCreateWithWString(t_native_path.Ptr(), r_native_path);
         }
         
         /* TODO[20170221] Oh dear, the path is too long to fit into a UINDEX_MAX!?! */
-        return __MCSLibraryThrowResolvePathFailed();
+        return __OXTSLibraryThrowResolvePathFailed();
     }
 
-    void *LookupSymbol(MCStringRef p_symbol) const
+    void *LookupSymbol(OXTStringRef p_symbol) const
     {
-        MCAutoStringRefAsCString t_cstring_symbol;
+        OXTAutoStringRefAsCString t_cstring_symbol;
         if (!t_cstring_symbol.Lock(p_symbol))
         {
             /* MASKS_OOM */
@@ -185,7 +185,7 @@ private:
      * break FormatMessage ends it with. */
     static bool
     CopyErrorDescription(DWORD p_error_code,
-                         MCStringRef& r_description)
+                         OXTStringRef& r_description)
     {
         LPWSTR t_message = nullptr;
         DWORD t_length =
@@ -211,13 +211,13 @@ private:
         bool t_success;
         if (t_length > 0)
         {
-            t_success = MCStringCreateWithChars(reinterpret_cast<const unichar_t *>(t_message),
+            t_success = OXTStringCreateWithChars(reinterpret_cast<const unichar_t *>(t_message),
                                                 t_length,
                                                 r_description);
         }
         else
         {
-            t_success = MCStringFormat(r_description,
+            t_success = OXTStringFormat(r_description,
                                        "error %u",
                                        static_cast<unsigned int>(p_error_code));
         }
@@ -231,4 +231,4 @@ private:
     }
 };
 
-typedef class __MCSLibraryHandleWin32 __MCSLibraryHandle;
+typedef class __OXTSLibraryHandleWin32 __OXTSLibraryHandle;

@@ -64,22 +64,22 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 // group, card or stack with a background colour or pattern of its own,
 // keep the etched label, as before, and so does the web, whose dark theme
 // has edge colours of its own for it (em-theme.cpp). The background is the
-// one getforecolor gives the label, as MCButtonMenuItemIsOnDarkTheme reads it
-static bool MCButtonDisabledInkOnDarkTheme(MCButton *p_button, MCDC *p_dc, MCColor &r_ink)
+// one getforecolor gives the label, as OXTButtonMenuItemIsOnDarkTheme reads it
+static bool OXTButtonDisabledInkOnDarkTheme(OXTButton *p_button, OXTDC *p_dc, OXTColor &r_ink)
 {
 #if defined(__EMSCRIPTEN__)
 	return false;
 #else
 	// The objects getforecolor looks to for the colour, in its order
-	for (MCObject *t_object = p_button; t_object != nil && t_object != MCdispatcher; t_object = t_object -> getparent())
+	for (OXTObject *t_object = p_button; t_object != nil && t_object != OXTdispatcher; t_object = t_object -> getparent())
 	{
 		uint2 t_index;
 		if (t_object -> getcindex(DI_BACK, t_index) || t_object -> getpindex(DI_BACK, t_index))
 			return false;
 	}
 
-	MCColor t_back;
-	MCPatternRef t_pattern = nil;
+	OXTColor t_back;
+	OXTPatternRef t_pattern = nil;
 	int2 t_x, t_y;
 	if (!p_button -> getforecolor(DI_BACK, False, False, t_back, t_pattern, t_x, t_y, p_dc -> gettype(), p_button))
 		return false;
@@ -98,23 +98,23 @@ static bool MCButtonDisabledInkOnDarkTheme(MCButton *p_button, MCDC *p_dc, MCCol
 }
 
 #if defined(TARGET_PLATFORM_LINUX)
-static bool MCButtonMenuItemTextInkOnOwnColour(MCButton *p_item, MCDC *p_dc, MCColor &r_ink);
+static bool OXTButtonMenuItemTextInkOnOwnColour(OXTButton *p_item, OXTDC *p_dc, OXTColor &r_ink);
 #endif
 
 // MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
 #if defined(_MACOSX)
 // OXT-Beyond: how far a button's label is drawn above its centre on a Mac:
 // 2 pixels, or none for the label of a check box or radio button whose box
-// AppKit draws (MCButton::draw)
-static coord_t MCButtonMacLabelLift(bool p_beside_native_box)
+// AppKit draws (OXTButton::draw)
+static coord_t OXTButtonMacLabelLift(bool p_beside_native_box)
 {
 	return p_beside_native_box ? 0 : 2;
 }
 #endif
 
-void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool p_sprite)
+void OXTButton::draw(OXTDC *dc, const OXTRectangle& p_dirty, bool p_isolated, bool p_sprite)
 {
-	MCRectangle dirty;
+	OXTRectangle dirty;
 	dirty = p_dirty;
 
 	if (!p_isolated)
@@ -131,16 +131,16 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 			dc -> begin(false);
 		else
 		{
-			if (!dc -> begin_with_effects(m_bitmap_effects, MCU_reduce_rect(rect, -gettransient())))
+			if (!dc -> begin_with_effects(m_bitmap_effects, OXTU_reduce_rect(rect, -gettransient())))
 				return;
 			dirty = dc -> getclip();
 		}
 	}
 
-	MCRectangle shadowrect;
+	OXTRectangle shadowrect;
 	shadowrect = rect;
 	
-	MCRectangle t_content_rect;
+	OXTRectangle t_content_rect;
 	t_content_rect = rect;
 	
 	uint2 loff = 0;
@@ -172,7 +172,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 	Boolean isstdbtn = standardbtn();
 	uint2 i;
 	Boolean noback = isstdbtn && !getcindex(DI_BACK, i) && !getpindex(DI_BACK,i);
-	bool t_isvista = MCOSVersionGetCurrent() >= MCOSVersionMake(6,0,0) && MCThemeGetCurrent() != NULL;
+	bool t_isvista = OXTOSVersionGetCurrent() >= OXTOSVersionMake(6,0,0) && OXTThemeGetCurrent() != NULL;
 
 	bool t_themed_menu = false;
 	bool t_use_alpha_layer = false;
@@ -191,25 +191,25 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 		uint2 style = getstyleint(flags);
 		Boolean macoption = IsMacEmulatedLF() && style == F_MENU
 		                    && (menumode == WM_OPTION || menumode == WM_COMBO);
-		Boolean white = MCThemeGetLook() != LF_MOTIF && !macoption && !(t_isvista && style == F_MENU && menumode == WM_OPTION)
+		Boolean white = OXTThemeGetLook() != LF_MOTIF && !macoption && !(t_isvista && style == F_MENU && menumode == WM_OPTION)
 		                && ((style == F_MENU && (menumode == WM_OPTION || menumode == WM_COMBO))
 		                    || (flags & F_AUTO_ARM && state & CS_ARMED
 		                    && !(flags & F_SHOW_BORDER)));
-		if (flags & F_3D && MCThemeGetLook() == LF_WIN95
+		if (flags & F_3D && OXTThemeGetLook() == LF_WIN95
 		        && state & CS_HILITED && (style == F_STANDARD
 		                                  || (indicator && flags & F_SHOW_ICON)))
 			loff = 1;
 
-		if (style == F_MENU && menumode == WM_PULLDOWN && MCThemeGetCurrent() != NULL &&
+		if (style == F_MENU && menumode == WM_PULLDOWN && OXTThemeGetCurrent() != NULL &&
 			getstack() -> hasmenubar() && getparent() -> hasname(getstack() -> getmenubar()) &&
-			MCThemeGetCurrent() -> drawmenuheaderbackground(dc, dirty, this))
+			OXTThemeGetCurrent() -> drawmenuheaderbackground(dc, dirty, this))
 		{
 			t_themed_menu = true;
             //dc -> setforeground(getflag(F_DISABLED) ? dc -> getgray() : dc -> getblack());
             setforeground(dc, DI_PSEUDO_BUTTON_TEXT, False);
 		}
-		else if (menucontrol != MENUCONTROL_NONE && MCThemeGetCurrent() != NULL &&
-				MCThemeGetCurrent() -> drawmenuitembackground(dc, dirty, this))
+		else if (menucontrol != MENUCONTROL_NONE && OXTThemeGetCurrent() != NULL &&
+				OXTThemeGetCurrent() -> drawmenuitembackground(dc, dirty, this))
 		{
 			t_themed_menu = true;
 			indicator = False;
@@ -220,36 +220,36 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 		{
 		// tperry 2nd November 2025: Don't fill background for menu buttons when theme rendering is available
-		bool t_skip_background_fill = (style == F_MENU && MCThemeGetCurrent() != NULL && 
-		                               (MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_OPTIONBUTTON) ||
-		                                MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_PULLDOWN) ||
-		                                MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_COMBOBUTTON)));
+		bool t_skip_background_fill = (style == F_MENU && OXTThemeGetCurrent() != NULL && 
+		                               (OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_OPTIONBUTTON) ||
+		                                OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_PULLDOWN) ||
+		                                OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_COMBOBUTTON)));
 		
-		if (!t_skip_background_fill && flags & F_OPAQUE && (MCThemeGetCurrent() == NULL || !noback
+		if (!t_skip_background_fill && flags & F_OPAQUE && (OXTThemeGetCurrent() == NULL || !noback
 #else /* OXT-TOM: Windows */
 		{
-		if (flags & F_OPAQUE && (MCThemeGetCurrent() == NULL || !noback
+		if (flags & F_OPAQUE && (OXTThemeGetCurrent() == NULL || !noback
 #endif /* OXT-TOM */
-		                         || ((style == F_STANDARD && (MCThemeGetCurrent() != NULL &&
-		                                                     !MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_PUSHBUTTON))) ||
-		                             (style == F_RECTANGLE && (MCThemeGetCurrent() != NULL &&
-		                                                      !MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_BEVELBUTTON))))
+		                         || ((style == F_STANDARD && (OXTThemeGetCurrent() != NULL &&
+		                                                     !OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_PUSHBUTTON))) ||
+		                             (style == F_RECTANGLE && (OXTThemeGetCurrent() != NULL &&
+		                                                      !OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_BEVELBUTTON))))
 		                         || !(flags & F_SHOW_BORDER)
 		                         || flags & F_SHADOW))
 		{//define when to not draw using themes
-			MCRectangle trect = shadowrect;
+			OXTRectangle trect = shadowrect;
 			if (style != F_ROUNDRECT)
 			{
 				if (flags & F_SHOW_BORDER && !(isstdbtn && noback))
-					trect = MCU_reduce_rect(trect, borderwidth);
+					trect = OXTU_reduce_rect(trect, borderwidth);
 			}
 			else
 				if (flags & F_SHOW_BORDER)
-					trect = MCU_reduce_rect(trect, borderwidth >> 1);
+					trect = OXTU_reduce_rect(trect, borderwidth >> 1);
 			bool t_fill_rev = (((state & CS_HILITED && flags & F_HILITE_FILL)
 			               || (state & CS_ARMED && flags & F_ARM_FILL)
 			               || (state & CS_ARMED && !(flags & F_SHOW_BORDER)
-			               && MCThemeGetLook() != LF_MOTIF)) && loff == 0
+			               && OXTThemeGetLook() != LF_MOTIF)) && loff == 0
 			              && (flags & F_SHOW_ICON || !indicator))
 			              || (white && state & CS_KFOCUSED && !(state & CS_SUBMENU))
 			              || (macoption && state & CS_SUBMENU);
@@ -259,7 +259,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 			// OXT-Beyond: on the web, a push button or a tab panel that would
 			// take its colour from the card takes the theme's face instead
 			// (getwebthemeface); its hilited fill is as before
-			MCColor t_web_face;
+			OXTColor t_web_face;
 			if (!t_fill_rev && !t_fill_hilite && getwebthemeface(dc -> gettype(), t_web_face))
 			{
 				dc -> setforeground(t_web_face);
@@ -273,14 +273,14 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 			case F_RECTANGLE:
 			case F_STANDARD:
                     if ((isstdbtn && (state & CS_HILITED))
-                        || MCThemeGetCurrent() == NULL
-                        || !((getstack()->ismetal() && MCThemeGetCurrent()->drawmetalbackground(dc, dirty, trect, this))
-                              || (style == F_MENU && menumode == WM_TOP_LEVEL && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TABPANE))))
+                        || OXTThemeGetCurrent() == NULL
+                        || !((getstack()->ismetal() && OXTThemeGetCurrent()->drawmetalbackground(dc, dirty, trect, this))
+                              || (style == F_MENU && menumode == WM_TOP_LEVEL && OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TABPANE))))
 
 				{
 					if (isstdbtn && noback)
 					{
-						trect = MCU_reduce_rect(trect, 1);
+						trect = OXTU_reduce_rect(trect, 1);
 						if (state & CS_HILITED)
 						{
                             uint2 t_index;
@@ -295,7 +295,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 					{
 						if (style == F_MENU && menumode == WM_TOP_LEVEL)
 						{
-							uint2 theight = MCFontGetAscent(m_font) + 8 - 1;
+							uint2 theight = OXTFontGetAscent(m_font) + 8 - 1;
 							trect.y += theight;
 							trect.height -= theight;
 						}
@@ -312,18 +312,18 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 			}
 		}
 
-		if (state & CS_SHOW_DEFAULT && !MCThemeGetCurrent())
-			switch (MCThemeGetLook())
+		if (state & CS_SHOW_DEFAULT && !OXTThemeGetCurrent())
+			switch (OXTThemeGetLook())
 			{
 			case LF_MOTIF:
-				draw3d(dc, MCU_reduce_rect(shadowrect, -MOTIF_DEFAULT_WIDTH), ETCH_SUNKEN, borderwidth >> 1);
-				drawborder(dc,  MCU_reduce_rect(shadowrect, -MOTIF_DEFAULT_WIDTH), borderwidth >> 1);
+				draw3d(dc, OXTU_reduce_rect(shadowrect, -MOTIF_DEFAULT_WIDTH), ETCH_SUNKEN, borderwidth >> 1);
+				drawborder(dc,  OXTU_reduce_rect(shadowrect, -MOTIF_DEFAULT_WIDTH), borderwidth >> 1);
 				break;
 			case LF_MAC:
-				drawmacdefault(dc, MCU_reduce_rect(shadowrect, -3));
+				drawmacdefault(dc, OXTU_reduce_rect(shadowrect, -3));
 				break;
 			case LF_WIN95:
-				drawborder(dc, MCU_reduce_rect(shadowrect, -WIN95_DEFAULT_WIDTH), WIN95_DEFAULT_WIDTH);
+				drawborder(dc, OXTU_reduce_rect(shadowrect, -WIN95_DEFAULT_WIDTH), WIN95_DEFAULT_WIDTH);
 			default:
 				break;
 			}
@@ -334,7 +334,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 			{
 			case WM_PULLDOWN:
                     if ((state & CS_ARMED && !(flags & F_SHOW_BORDER) &&
-                         (MCThemeGetLook() == LF_MOTIF || (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK)))
+                         (OXTThemeGetLook() == LF_MOTIF || (OXTThemeGetCurrent() && OXTThemeGetCurrent()->getthemeid() == LF_NATIVEGTK)))
 				        || flags & F_SHOW_BORDER)
 					drawpulldown(dc, shadowrect);
 				break;
@@ -359,11 +359,11 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 			{
 				if ((state & CS_HILITED && flags & F_HILITE_BORDER)
 				        || (flags & F_AUTO_ARM && state & CS_ARMED && flags & F_ARM_BORDER
-				        && !indicator && MCThemeGetLook() == LF_MOTIF))
+				        && !indicator && OXTThemeGetLook() == LF_MOTIF))
 					if (isstdbtn && noback)
 						drawstandardbutton(dc, shadowrect);
 					else
-						if (MCThemeGetLook() != LF_MOTIF && state & CS_SHOW_DEFAULT
+						if (OXTThemeGetLook() != LF_MOTIF && state & CS_SHOW_DEFAULT
 						        && borderwidth == DEFAULT_BORDER)
 						{
 							setforeground(dc, DI_BOTTOM, False);
@@ -373,7 +373,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 							draw3d(dc, shadowrect, flags & F_SHOW_BORDER ? ETCH_SUNKEN_BUTTON
 							       : ETCH_RAISED, borderwidth);
 				else
-					if (flags & F_SHOW_BORDER || (MCThemeGetLook() == LF_MOTIF
+					if (flags & F_SHOW_BORDER || (OXTThemeGetLook() == LF_MOTIF
 					        && (state & (CS_ARMED | CS_KFOCUSED)) && flags & F_ARM_BORDER))
 					{
 						if (isstdbtn && noback)
@@ -386,7 +386,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 							       ? ETCH_SUNKEN_BUTTON : ETCH_RAISED, bwidth);
 						}
 					}
-					else if (!(flags & F_SHOW_BORDER) && MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK
+					else if (!(flags & F_SHOW_BORDER) && OXTThemeGetCurrent() && OXTThemeGetCurrent()->getthemeid() == LF_NATIVEGTK
                              && (!getcindex(DI_BACK, i) && !getpindex(DI_BACK,i))
 					         && flags & MENU_ITEM_FLAGS && flags & F_AUTO_ARM)
 					{
@@ -397,10 +397,10 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 
                         if (state & CS_ARMED)
                         {
-                            MCWidgetInfo winfo;
+                            OXTWidgetInfo winfo;
                             winfo.type = WTHEME_TYPE_MENUITEMHIGHLIGHT;
                             getwidgetthemeinfo(winfo);
-                            MCThemeGetCurrent()->drawwidget(dc, winfo, shadowrect);
+                            OXTThemeGetCurrent()->drawwidget(dc, winfo, shadowrect);
                         }
 					}
 
@@ -436,7 +436,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 
 		if (flags & F_DISABLED)
         {
-			if (MCThemeGetLook() == LF_MOTIF)
+			if (OXTThemeGetLook() == LF_MOTIF)
 			{
 				setforeground(dc, DI_FORE, False);
 				dc->setopacity(127);
@@ -448,8 +448,8 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 				// OXT-Beyond: a grey that can be told from the colour
 				// under the words, in a window that takes it from the stack
 				// that owns its own (getreadablewords)
-				MCColor t_gray = dc->getgray();
-				MCColor t_words;
+				OXTColor t_gray = dc->getgray();
+				OXTColor t_words;
 				if (!getreadablewords(DI_PSEUDO_BUTTON_TEXT, dc->gettype(), &t_gray, t_words))
 					t_words = t_gray;
 				dc->setforeground(t_words);
@@ -467,14 +467,14 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 			// as the menu keeps the focus: they are as without the focus
 			bool t_theme_covers_fill = IsNativeGTK() && style == F_MENU && menumode == WM_OPTION;
 			if ((white && !t_theme_covers_fill && state & CS_KFOCUSED && !(state & CS_SUBMENU)) ||
-				(isstdbtn && noback && (MCThemeGetCurrent() == NULL || (MCThemeGetCurrent()->getthemeid() != LF_NATIVEWIN && MCThemeGetCurrent()->getthemeid() != LF_NATIVEGTK)) && state & CS_HILITED && !kMCThemeIsAqua) ||
-				(MCThemeGetLook() != LF_MOTIF && style == F_MENU && flags & F_OPAQUE && state & CS_ARMED && !(flags & F_SHOW_BORDER)))
+				(isstdbtn && noback && (OXTThemeGetCurrent() == NULL || (OXTThemeGetCurrent()->getthemeid() != LF_NATIVEWIN && OXTThemeGetCurrent()->getthemeid() != LF_NATIVEGTK)) && state & CS_HILITED && !kOXTThemeIsAqua) ||
+				(OXTThemeGetLook() != LF_MOTIF && style == F_MENU && flags & F_OPAQUE && state & CS_ARMED && !(flags & F_SHOW_BORDER)))
 			{
 				setforeground(dc, DI_PSEUDO_BUTTON_TEXT_SEL, False, True);
 				// OXT-Beyond: a menu item hilited on the theme's hilite in
 				// the theme's hilited words when the colour it takes
 				// cannot be read there (getmenuitemarmedink)
-				MCColor t_armed_ink;
+				OXTColor t_armed_ink;
 				if (getmenuitemarmedink(dc, t_armed_ink))
 				{
 					dc->setforeground(t_armed_ink);
@@ -484,15 +484,15 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 			else
 			{
 				setforeground(dc, DI_FORE, ((state & CS_HILITED && flags & F_HILITE_FILL)
-				                            || ((state & CS_ARMED && flags & F_ARM_FILL) && flags & F_OPAQUE && ((MCThemeGetLook() != LF_WIN95 && !kMCThemeIsAqua)))
+				                            || ((state & CS_ARMED && flags & F_ARM_FILL) && flags & F_OPAQUE && ((OXTThemeGetLook() != LF_WIN95 && !kOXTThemeIsAqua)))
 				                            || style != F_STANDARD), False);
 #if defined(TARGET_PLATFORM_LINUX)
 				// OXT-Beyond: a menu item's words on a colour of its own
 				// that the theme's text colour cannot be read on, black or
 				// white by that colour, as its tick
-				// (MCButtonMenuItemTextInkOnOwnColour)
-				MCColor t_ink;
-				if (MCButtonMenuItemTextInkOnOwnColour(this, dc, t_ink))
+				// (OXTButtonMenuItemTextInkOnOwnColour)
+				OXTColor t_ink;
+				if (OXTButtonMenuItemTextInkOnOwnColour(this, dc, t_ink))
 				{
 					dc->setforeground(t_ink);
 					dc->setfillstyle(FillSolid, nil, 0, 0);
@@ -508,13 +508,13 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 		if (getflag(F_OPAQUE))
 			t_was_opaque = dc -> changeopaque(true);
 
-		MCStringRef t_label = getlabeltext();
+		OXTStringRef t_label = getlabeltext();
 		Boolean icondrawed = False;
 		
         // SN-2014-08-12: [[ Bug 13155 ]] Don't try to draw the icons if the button has not got any
         // SN-2014-12-17: [[ Bug 14249 ]] Do not try to draw the curicon if there is no current
         //  icon (as it may after loading a stack).
-		if (icons != NULL && icons -> curicon && m_icon_gravity != kMCGravityNone)
+		if (icons != NULL && icons -> curicon && m_icon_gravity != kOXTGravityNone)
 		{
 			// MW-2014-06-19: [[ IconGravity ]] Use iconGravity to place the icon.
 			int t_left, t_top, t_right, t_bottom;
@@ -523,7 +523,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 			t_right = rect . x + rect . width - rightmargin - borderwidth;
 			t_bottom = rect . y + rect . height - bottommargin - borderwidth;
 			
-			MCRectangle t_rect;
+			OXTRectangle t_rect;
 			if (t_left < t_right)
 				t_rect . x = t_left, t_rect . width = t_right - t_left;
 			else
@@ -537,18 +537,18 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 			icondrawed = True;
 		}
 		
-		if (flags & F_SHOW_NAME && !MCStringIsEmpty(t_label) && menucontrol != MENUCONTROL_SEPARATOR)
+		if (flags & F_SHOW_NAME && !OXTStringIsEmpty(t_label) && menucontrol != MENUCONTROL_SEPARATOR)
 		{
 			// Split the string on the newlines
-			MCAutoArrayRef lines;
-			/* UNCHECKED */ MCStringSplit(t_label, MCSTR("\n"), nil, kMCCompareExact, &lines);
-			uindex_t nlines = MCArrayGetCount(*lines);
+			OXTAutoArrayRef lines;
+			/* UNCHECKED */ OXTStringSplit(t_label, OXTSTR("\n"), nil, kOXTCompareExact, &lines);
+			uindex_t nlines = OXTArrayGetCount(*lines);
 			
             coord_t fascent, fdescent, fleading, fxheight;
-            fascent = MCFontGetAscent(m_font);
-            fdescent = MCFontGetDescent(m_font);
-            fleading = MCFontGetLeading(m_font);
-            fxheight = MCFontGetXHeight(m_font);
+            fascent = OXTFontGetAscent(m_font);
+            fdescent = OXTFontGetDescent(m_font);
+            fleading = OXTFontGetLeading(m_font);
+            fxheight = OXTFontGetXHeight(m_font);
 
 			coord_t fheight;
             fheight = fascent + fdescent + fleading;
@@ -564,7 +564,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
             // LiveCode Community centres it, level with its box. A check box
             // with an icon (no native box) or a menu's item is as before
             coord_t t_mac_label_lift;
-            t_mac_label_lift = MCButtonMacLabelLift(indicator && !(flags & F_SHOW_ICON) && !(flags & F_AUTO_ARM) && IsMacLFAM());
+            t_mac_label_lift = OXTButtonMacLabelLift(indicator && !(flags & F_SHOW_ICON) && !(flags & F_AUTO_ARM) && IsMacLFAM());
 #endif
             if (nlines == 1)
             {
@@ -600,7 +600,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
             dc->cliprect(t_content_rect);
 
             // MW-2014-06-19: [[ IconGravity ]] Use old method of calculating icon location if gravity is none.
-			if (flags & F_SHOW_ICON && icons != NULL && icons->curicon != NULL && m_icon_gravity == kMCGravityNone)
+			if (flags & F_SHOW_ICON && icons != NULL && icons->curicon != NULL && m_icon_gravity == kOXTGravityNone)
 			{
 				switch (flags & F_ALIGNMENT)
 				{
@@ -621,7 +621,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 					break;
 				}
 			}
-			if (flags & F_SHOW_ICON && icons != NULL && icons->curicon != NULL && m_icon_gravity == kMCGravityNone)
+			if (flags & F_SHOW_ICON && icons != NULL && icons->curicon != NULL && m_icon_gravity == kOXTGravityNone)
 			{
 				icons->curicon->drawcentered(dc, centerx + loff, centery + loff, (state & CS_HILITED) != 0);
 				icondrawed = True;
@@ -629,25 +629,25 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 			
 			// OXT-Beyond: a disabled label on a background the theme makes
 			// dark is drawn once, in a grey, not etched
-			// (MCButtonDisabledInkOnDarkTheme)
-			MCColor t_disabled_ink = {0, 0, 0};
+			// (OXTButtonDisabledInkOnDarkTheme)
+			OXTColor t_disabled_ink = {0, 0, 0};
 			bool t_flat_disabled;
-			t_flat_disabled = (flags & F_DISABLED) != 0 && !t_themed_menu && MCThemeGetLook() == LF_WIN95
-			                  && MCButtonDisabledInkOnDarkTheme(this, dc, t_disabled_ink);
+			t_flat_disabled = (flags & F_DISABLED) != 0 && !t_themed_menu && OXTThemeGetLook() == LF_WIN95
+			                  && OXTButtonDisabledInkOnDarkTheme(this, dc, t_disabled_ink);
 
 			uindex_t t_totallen = 0;
 			for (t_line = 0 ; t_line < nlines ; t_line++)
 			{
 				// Note: 'lines' is an array of strings
-				MCValueRef lineval = nil;
-				/* UNCHECKED */ MCArrayFetchValueAtIndex(*lines, t_line + 1, lineval);
-				MCStringRef line = (MCStringRef)(lineval);
+				OXTValueRef lineval = nil;
+				/* UNCHECKED */ OXTArrayFetchValueAtIndex(*lines, t_line + 1, lineval);
+				OXTStringRef line = (OXTStringRef)(lineval);
                 // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-                twidth = MCFontMeasureTextFloat(m_font, line, getstack() -> getdevicetransform());
+                twidth = OXTFontMeasureTextFloat(m_font, line, getstack() -> getdevicetransform());
 				
 				// Mnemonic position calculation
 				uindex_t t_mnemonic = 0;
-				uindex_t t_linelen = MCStringGetLength(line);
+				uindex_t t_linelen = OXTStringGetLength(line);
 				if (mnemonic > t_totallen && mnemonic <= t_totallen + t_linelen)
 					t_mnemonic = mnemonic - t_totallen;
 				
@@ -660,7 +660,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 						if (indicator && !(flags & F_SHOW_ICON))
 						{
 							sx += GetCheckSize() + leftmargin;
-							if (MCThemeGetLook() == LF_WIN95)
+							if (OXTThemeGetLook() == LF_WIN95)
 							{
 								sy++;
 								sx--;
@@ -677,7 +677,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 					if (menumode == WM_OPTION || menumode == WM_COMBO)
 						sx -= optionrect.width;
 					// MH-2007-03-16 [[ Bug 3598 ]] Centering of the label did not work correctly on mac os classic and non vista windows option buttons.
-					if (menumode == WM_OPTION && ((MCThemeGetLook() == LF_WIN95 && !t_themed_menu) || MCThemeGetLook() == LF_MAC))
+					if (menumode == WM_OPTION && ((OXTThemeGetLook() == LF_WIN95 && !t_themed_menu) || OXTThemeGetLook() == LF_MAC))
 						sx = t_content_rect . x + (t_content_rect . width - leftmargin) / 2 - twidth / 2;
 					if (menumode == WM_CASCADE)
 						sx -= rect.height >> 1;
@@ -695,7 +695,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 				fontstyle = gettextstyle();
 				if (t_flat_disabled)
 					dc -> setforeground(t_disabled_ink);
-				else if ((flags & F_DISABLED) != 0 && !t_themed_menu && MCThemeGetLook() == LF_WIN95)
+				else if ((flags & F_DISABLED) != 0 && !t_themed_menu && OXTThemeGetLook() == LF_WIN95)
 				{
 					drawlabel(dc, floorf(sx + 1 + loff), floorf(sy + 1 + loff), twidth, shadowrect, line, fontstyle, t_mnemonic);
 					if (getstyleint(flags) == F_MENU && menumode == WM_CASCADE)
@@ -722,11 +722,11 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
                 // does. A default button keeps its white label on the accent
                 // colour, and macOS 10.10 to 10.15 are as before
                 bool t_should_use_white_text = false;
-                if (IsMacLFAM() && MCOSVersionGetCurrent() >= MCOSVersionMake(10,10,0)
+                if (IsMacLFAM() && OXTOSVersionGetCurrent() >= OXTOSVersionMake(10,10,0)
                     && !(flags & F_DISABLED) && isstdbtn && getstyleint(flags) == F_STANDARD
-                    && (((state & CS_HILITED) && MCOSVersionGetCurrent() < MCOSVersionMake(10,16,0))
+                    && (((state & CS_HILITED) && OXTOSVersionGetCurrent() < OXTOSVersionMake(10,16,0))
                         || (state & CS_SHOW_DEFAULT))
-                    && rect.height <= 24 && MCUIDC::isapplicationactive())
+                    && rect.height <= 24 && OXTUIDC::isapplicationactive())
                     t_should_use_white_text = true;
                 
                 // tperry 18th October 2025: Default button with accent color needs white text
@@ -742,14 +742,14 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
                 if ((state & CS_SHOW_DEFAULT) && !(flags & F_DISABLED) && isstdbtn
                     && getstyleint(flags) == F_STANDARD
                     && !getcindex(DI_FORE, t_index) && !getpindex(DI_FORE, t_index)
-                    && MCUIDC::isapplicationactive())
+                    && OXTUIDC::isapplicationactive())
                 {
                     t_should_use_white_text = true;
                 }
                 
                 if (t_should_use_white_text)
                 {
-                    MCColor t_white;
+                    OXTColor t_white;
                     t_white.red = t_white.green = t_white.blue = 0xFFFF;
                     dc->setforeground(t_white);
                 }
@@ -760,10 +760,10 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 #ifdef _MACOSX
                 // FG-2014-10-29: [[ Bugfix 13842 ]] On Yosemite, glowing buttons
                 // should draw with white text.
-                if (IsMacLFAM() && MCOSVersionGetCurrent() >= MCOSVersionMake(10,10,0)
+                if (IsMacLFAM() && OXTOSVersionGetCurrent() >= OXTOSVersionMake(10,10,0)
                     && !(flags & F_DISABLED) && isstdbtn && getstyleint(flags) == F_STANDARD
                     && ((state & CS_HILITED) || (state & CS_SHOW_DEFAULT))
-                    && rect.height <= 24 && MCUIDC::isapplicationactive())
+                    && rect.height <= 24 && OXTUIDC::isapplicationactive())
                     setforeground(dc, DI_BACK, False, True);
                 // PM-2014-11-26: [[ Bug 14070 ]] [Removed code] Make sure text color in menuButton inverts when hilited
         
@@ -773,7 +773,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 
 				if (getstyleint(flags) == F_MENU && menumode == WM_CASCADE && !t_themed_menu)
 					drawcascade(dc, shadowrect); // draw arrow in text color
-				if ((flags & F_DISABLED && MCThemeGetLook() == LF_WIN95) || t_themed_menu)
+				if ((flags & F_DISABLED && OXTThemeGetLook() == LF_WIN95) || t_themed_menu)
 					setforeground(dc, DI_TOP, False);
 				sy += fheight;
 				
@@ -784,19 +784,19 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 
 			if (labelwidth != 0 && !isunnamed())
 			{
-				MCStringRef t_name = MCNameGetString(getname());
+				OXTStringRef t_name = OXTNameGetString(getname());
                 drawdirectionaltext(dc, rect.x + leftmargin, starty, t_name, m_font);
 			}
 			
 			// MW-2012-01-27: [[ Bug 9432 ]] Native GTK handles focus borders itself
 			//   so don't render the win95-style one.
-			if (MCThemeGetLook() == LF_WIN95 && !IsNativeGTK() && state & CS_KFOCUSED && !(flags & F_AUTO_ARM) && !white)
+			if (OXTThemeGetLook() == LF_WIN95 && !IsNativeGTK() && state & CS_KFOCUSED && !(flags & F_AUTO_ARM) && !white)
 			{
-				MCRectangle trect;
+				OXTRectangle trect;
 				if (indicator && nlines == 1)
-					MCU_set_rect(trect, sx - 1, starty - fascent, twidth + 2, fascent + fdescent);
+					OXTU_set_rect(trect, sx - 1, starty - fascent, twidth + 2, fascent + fdescent);
 				else
-					trect = MCU_reduce_rect(shadowrect, 3);
+					trect = OXTU_reduce_rect(shadowrect, 3);
 
 #if defined(X11) || defined(_WINDOWS)
 				dc->setforeground(dc->getblack());
@@ -816,7 +816,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 				setforeground(dc, DI_BACK, False);
 				dc->setbackground(dc->getblack());
 				dc->setfillstyle(FillOpaqueStippled, nil, 0, 0);
-				MCRectangle xrect = trect;
+				OXTRectangle xrect = trect;
 				xrect.height = 1;
 				dc->fillrect(xrect);
 				xrect.y = trect.y + trect.height - 1;
@@ -826,7 +826,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
 				dc->fillrect(xrect);
 				xrect.x = trect.x + trect.width - 1;
 				dc->fillrect(xrect);
-				dc->setbackground(MCscreen->zero_pixel);
+				dc->setbackground(OXTscreen->zero_pixel);
 				dc->setfillstyle(FillSolid, nil, 0 , 0);
 #endif
 
@@ -838,7 +838,7 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
             dc->end();
         }
         
-		if (flags & F_DISABLED && MCThemeGetLook() == LF_MOTIF)
+		if (flags & F_DISABLED && OXTThemeGetLook() == LF_MOTIF)
 			dc->setfillstyle(FillSolid, nil, 0 , 0);
 		if (indicator && !(flags & F_SHOW_ICON)
 		        && (state & CS_HILITED || !(flags & F_SHOW_HILITE)))
@@ -864,10 +864,10 @@ void MCButton::draw(MCDC *dc, const MCRectangle& p_dirty, bool p_isolated, bool 
     }
 }
 
-void MCButton::drawlabel(MCDC *dc, int2 sx, int sy, uint2 twidth, const MCRectangle &srect, MCStringRef p_label, uint2 fstyle, uindex_t p_mnemonic)
+void OXTButton::drawlabel(OXTDC *dc, int2 sx, int sy, uint2 twidth, const OXTRectangle &srect, OXTStringRef p_label, uint2 fstyle, uindex_t p_mnemonic)
 {
 	if (getstyleint(flags) == F_MENU && menumode == WM_OPTION
-	        && MCThemeGetLook() != LF_WIN95)
+	        && OXTThemeGetLook() != LF_WIN95)
 		sx += 2;
 	/*if (IsMacLFAM()
 	        && (getstyleint(flags) == F_STANDARD  || getstyleint(flags) == F_MENU
@@ -876,10 +876,10 @@ void MCButton::drawlabel(MCDC *dc, int2 sx, int sy, uint2 twidth, const MCRectan
 
     drawdirectionaltext(dc, sx, sy, p_label, m_font);
 	
-	if (!MCStringIsEmpty(acceltext))
+	if (!OXTStringIsEmpty(acceltext))
 	{
         // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-        uint2 awidth = MCFontMeasureText(m_font, acceltext, getstack() -> getdevicetransform());
+        uint2 awidth = OXTFontMeasureText(m_font, acceltext, getstack() -> getdevicetransform());
 		if (rightmargin == defaultmargin || menucontrol == MENUCONTROL_ITEM)
             drawdirectionaltext(dc, srect.x + srect.width - rightmargin - awidth, sy, acceltext, m_font);
 		else
@@ -891,20 +891,20 @@ void MCButton::drawlabel(MCDC *dc, int2 sx, int sy, uint2 twidth, const MCRectan
 	if (fstyle & FA_STRIKEOUT)
 	{
 		int32_t fascent;
-		fascent = MCFontGetAscent(m_font);
+		fascent = OXTFontGetAscent(m_font);
 		dc->drawline(sx, sy - (fascent >> 1), sx + twidth, sy - (fascent >> 1));
 	}
 	if (!IsMacLF() && mnemonic
-        && (gettheme() == kMCInterfaceThemeLegacy || (MCscreen->querymods() & MS_ALT)))
+        && (gettheme() == kOXTInterfaceThemeLegacy || (OXTscreen->querymods() & MS_ALT)))
 	{
 		if (p_mnemonic > 0)
 		{
-			MCRange t_before = MCRangeMake(0, mnemonic - 1);
-			MCRange t_letter = MCRangeMake(mnemonic - 1, 1);
+			OXTRange t_before = OXTRangeMake(0, mnemonic - 1);
+			OXTRange t_letter = OXTRangeMake(mnemonic - 1, 1);
             
 			// MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-            int32_t mstart = sx + MCFontMeasureTextSubstring(m_font, p_label, t_before, getstack() -> getdevicetransform());
-            int32_t mwidth = MCFontMeasureTextSubstring(m_font, p_label, t_letter, getstack() -> getdevicetransform());
+            int32_t mstart = sx + OXTFontMeasureTextSubstring(m_font, p_label, t_before, getstack() -> getdevicetransform());
+            int32_t mwidth = OXTFontMeasureTextSubstring(m_font, p_label, t_letter, getstack() -> getdevicetransform());
 
 #ifdef TARGET_PLATFORM_WINDOWS
 			// No idea why this fudge-factor is required on Windows...
@@ -923,11 +923,11 @@ void MCButton::drawlabel(MCDC *dc, int2 sx, int sy, uint2 twidth, const MCRectan
 // OXT-Beyond: whether one of the engine's menu items sits on a dark colour.
 // A menu item's tick, its radio dot and a submenu's arrow are white on a
 // dark appearance and black on a light one (tperry, January 2026). Linux's
-// systemAppearance is always light, though (MCUIDC::getsystemappearance): a
+// systemAppearance is always light, though (OXTUIDC::getsystemappearance): a
 // dark GTK theme comes in as the theme's colours, not as an appearance, so
 // they were black on a dark theme's menu (forum, rc.6.3: File >
 // Import Stack's HyperCard options looked unticked). There the colour behind
-// the item decides: the one the item fills its background with (MCButton::
+// the item decides: the one the item fills its background with (OXTButton::
 // draw: menu items are opaque), which is the first colour from the item up
 // (the item's, its menu's, then from the menu's button up) or the theme's.
 // Until 0.2.7-rc.6.14 a colour of its own anywhere on that way kept the
@@ -936,15 +936,15 @@ void MCButton::drawlabel(MCDC *dc, int2 sx, int sy, uint2 twidth, const MCRectan
 // white (forum, p=25972, rc.6.13 on Ubuntu MATE in the dark).
 // A light colour, a pattern (no one colour to read) and a stack used as a
 // menu keep their black marks, as before
-static bool MCButtonMenuItemIsOnDarkTheme(MCButton *p_item, MCDC *p_dc)
+static bool OXTButtonMenuItemIsOnDarkTheme(OXTButton *p_item, OXTDC *p_dc)
 {
 	if (p_item -> getmenucontrol() != MENUCONTROL_ITEM)
 		return false;
 
 	// The colour the item fills its background with: its own or the first
-	// above it (MCObject::getforecolor), else the theme's
-	MCColor t_color;
-	MCPatternRef t_pattern = nil;
+	// above it (OXTObject::getforecolor), else the theme's
+	OXTColor t_color;
+	OXTPatternRef t_pattern = nil;
 	int2 t_x, t_y;
 	if (!p_item -> getforecolor(DI_BACK, False, False, t_color, t_pattern, t_x, t_y, p_dc -> gettype(), p_item))
 		return false;
@@ -969,11 +969,11 @@ static bool MCButtonMenuItemIsOnDarkTheme(MCButton *p_item, MCDC *p_dc)
 // in a light theme the theme's dark grey on dark (Adwaita's on 48,52,58).
 // When the theme's text and that colour are both dark or both light, the
 // words are drawn white or black by that colour, as the item's tick
-// (MCButtonMenuItemIsOnDarkTheme). Nothing changes for an item with a text
+// (OXTButtonMenuItemIsOnDarkTheme). Nothing changes for an item with a text
 // colour or pattern of its own anywhere on the way, for one on the theme's
 // colour or on a pattern, for an armed item (drawn on the theme's hilite
 // colour, as before), nor where the theme's text can already be read
-static bool MCButtonMenuItemTextInkOnOwnColour(MCButton *p_item, MCDC *p_dc, MCColor &r_ink)
+static bool OXTButtonMenuItemTextInkOnOwnColour(OXTButton *p_item, OXTDC *p_dc, OXTColor &r_ink)
 {
 	if (p_item -> getmenucontrol() != MENUCONTROL_ITEM)
 		return false;
@@ -982,7 +982,7 @@ static bool MCButtonMenuItemTextInkOnOwnColour(MCButton *p_item, MCDC *p_dc, MCC
 	// text colour or pattern of the user's anywhere keeps the words as they
 	// are, and so does a background that is the theme's or a pattern
 	bool t_own_back = false;
-	for (MCObject *t_object = p_item; t_object != nil && t_object != MCdispatcher; t_object = t_object -> getparent())
+	for (OXTObject *t_object = p_item; t_object != nil && t_object != OXTdispatcher; t_object = t_object -> getparent())
 	{
 		uint2 t_index;
 		if (t_object -> getcindex(DI_FORE, t_index) || t_object -> getpindex(DI_FORE, t_index))
@@ -998,8 +998,8 @@ static bool MCButtonMenuItemTextInkOnOwnColour(MCButton *p_item, MCDC *p_dc, MCC
 	if (!t_own_back)
 		return false;
 
-	MCColor t_back, t_fore;
-	MCPatternRef t_pattern = nil;
+	OXTColor t_back, t_fore;
+	OXTPatternRef t_pattern = nil;
 	int2 t_x, t_y;
 	if (!p_item -> getforecolor(DI_BACK, False, False, t_back, t_pattern, t_x, t_y, p_dc -> gettype(), p_item) || t_pattern != nil)
 		return false;
@@ -1021,12 +1021,12 @@ static bool MCButtonMenuItemTextInkOnOwnColour(MCButton *p_item, MCDC *p_dc, MCC
 
 #if defined(__EMSCRIPTEN__)
 // em-theme.cpp: the colour of a check box's box in the dark appearance
-bool MCEmscriptenThemeGetCheckBoxColor(bool p_pressed, MCColor& r_color);
+bool OXTEmscriptenThemeGetCheckBoxColor(bool p_pressed, OXTColor& r_color);
 #endif
 
-void MCButton::drawcheck(MCDC *dc, MCRectangle &srect, Boolean white)
+void OXTButton::drawcheck(OXTDC *dc, OXTRectangle &srect, Boolean white)
 {
-	MCRectangle trect;
+	OXTRectangle trect;
 	trect.x = srect.x + leftmargin - 2;
 	trect.y = srect.y + ((srect.height - CHECK_SIZE) >> 1) + 1;
 	trect.width = trect.height = CHECK_SIZE;
@@ -1036,34 +1036,34 @@ void MCButton::drawcheck(MCDC *dc, MCRectangle &srect, Boolean white)
 	// colours having none, in the light appearance (LF_WIN95, below)
 	bool t_white_box = false;
 #endif
-	if (!(flags & F_AUTO_ARM) && MCThemeGetCurrent() &&
-	        MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_CHECKBOX))
+	if (!(flags & F_AUTO_ARM) && OXTThemeGetCurrent() &&
+	        OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_CHECKBOX))
 	{
         if (IsNativeGTK())
         {
             int32_t t_size, t_spacing;
-            t_size = MCThemeGetCurrent() -> getmetric(WTHEME_METRIC_CHECKBUTTON_INDICATORSIZE);
-            t_spacing = MCThemeGetCurrent() -> getmetric(WTHEME_METRIC_CHECKBUTTON_INDICATORSPACING);
+            t_size = OXTThemeGetCurrent() -> getmetric(WTHEME_METRIC_CHECKBUTTON_INDICATORSIZE);
+            t_spacing = OXTThemeGetCurrent() -> getmetric(WTHEME_METRIC_CHECKBUTTON_INDICATORSPACING);
             trect . x = srect . x + leftmargin - t_spacing;
             trect . y = srect . y;
             trect . width = t_size + 2*t_spacing;
             trect . height = srect . height;
         }
         
-		MCWidgetInfo widgetinfo;
+		OXTWidgetInfo widgetinfo;
 		widgetinfo.type = WTHEME_TYPE_CHECKBOX;
 		getwidgetthemeinfo(widgetinfo);
-		MCThemeGetCurrent()->drawwidget(dc, widgetinfo, IsMacLFAM()?rect:trect);
+		OXTThemeGetCurrent()->drawwidget(dc, widgetinfo, IsMacLFAM()?rect:trect);
 		return;
 	}
-	switch (MCThemeGetLook())
+	switch (OXTThemeGetLook())
 	{
 	case LF_MAC:
 		if (!(flags & F_AUTO_ARM))
 		{
 			trect.width--;
 			trect.height--;
-			trect = MCU_reduce_rect(trect, 1);
+			trect = OXTU_reduce_rect(trect, 1);
 			if (flags & F_DISABLED)
 			{
 				dc->setfillstyle(FillSolid, nil, 0, 0);
@@ -1073,7 +1073,7 @@ void MCButton::drawcheck(MCDC *dc, MCRectangle &srect, Boolean white)
 				break;
 			}
 			if (state & CS_MFOCUSED && !(state & CS_SELECTED)
-			        && MCU_point_in_rect(rect, mx, my))
+			        && OXTU_point_in_rect(rect, mx, my))
 			{
 				dc->setforeground(maccolors[MAC_SHADOW]);
 				dc->setfillstyle(FillSolid, nil, 0, 0);
@@ -1088,7 +1088,7 @@ void MCButton::drawcheck(MCDC *dc, MCRectangle &srect, Boolean white)
 			}
 			if (state & CS_HILITED)
 			{
-				MCPoint p[6];
+				OXTPoint p[6];
 				p[0].x = trect.x + 1;
 				p[1].x = p[4].x = trect.x + 4;
 				p[2].x = trect.x + 11;
@@ -1117,7 +1117,7 @@ void MCButton::drawcheck(MCDC *dc, MCRectangle &srect, Boolean white)
 				dc->setfillstyle(FillSolid, nil, 0, 0);
 				dc->drawlines(p, 2);
 			}
-			trect = MCU_reduce_rect(trect, -1);
+			trect = OXTU_reduce_rect(trect, -1);
 			dc->setforeground(dc->getblack());
 			dc->setfillstyle(FillSolid, nil, 0, 0);
 			dc->drawrect(trect);
@@ -1126,25 +1126,25 @@ void MCButton::drawcheck(MCDC *dc, MCRectangle &srect, Boolean white)
 		// fall through
 	case LF_WIN95:
 		if (flags & F_AUTO_ARM)
-			trect = MCU_reduce_rect(trect, 2);
+			trect = OXTU_reduce_rect(trect, 2);
 		else
 		{
 			draw3d(dc, trect, ETCH_SUNKEN, DEFAULT_BORDER);
-			trect = MCU_reduce_rect(trect, 2);
+			trect = OXTU_reduce_rect(trect, 2);
 			if (getcindex(DI_BACK, index) || getpindex(DI_BACK, index))
 				setforeground(dc, DI_BACK, False);
 			else
 			{
 				bool t_pressed;
 				t_pressed = state & CS_MFOCUSED && !(state & CS_SELECTED)
-				            && MCU_point_in_rect(rect, mx, my);
+				            && OXTU_point_in_rect(rect, mx, my);
 #if defined(__EMSCRIPTEN__)
 				// OXT-Beyond: on the web, in the dark appearance, the box is
 				// dark (em-theme.cpp), so an unticked box no longer looks
 				// ticked, and its tick is white (below). In the light
 				// appearance it is white, as before
-				MCColor t_box_color;
-				if (MCEmscriptenThemeGetCheckBoxColor(t_pressed, t_box_color))
+				OXTColor t_box_color;
+				if (OXTEmscriptenThemeGetCheckBoxColor(t_pressed, t_box_color))
 					dc->setforeground(t_box_color);
 				else
 #endif
@@ -1165,7 +1165,7 @@ void MCButton::drawcheck(MCDC *dc, MCRectangle &srect, Boolean white)
 		if (state & CS_HILITED)
 		{
 			// MM-2013-12-16: [[ Bug 11558 ]] Convert checkmark drawing to use polygons rather than lines.
-			MCPoint p[6];
+			OXTPoint p[6];
 			p[0].x = p[5].x = trect.x + 1;
 			p[1].x = p[4].x = p[0].x + 2;
 			p[2].x = p[3].x = p[1].x + 5;
@@ -1189,16 +1189,16 @@ void MCButton::drawcheck(MCDC *dc, MCRectangle &srect, Boolean white)
 #else /* OXT-TOM: Windows */
 			else
 			{
-				MCSystemAppearance t_appearance;
-				MCscreen->getsystemappearance(t_appearance);
+				OXTSystemAppearance t_appearance;
+				OXTscreen->getsystemappearance(t_appearance);
 #if defined(TARGET_PLATFORM_LINUX)
 				// OXT-Beyond: a menu item's tick, on Linux by the theme's
-				// menu (MCButtonMenuItemIsOnDarkTheme); a check box's stays
+				// menu (OXTButtonMenuItemIsOnDarkTheme); a check box's stays
 				// black on its white box. The theme alone decides, not the
 				// systemAppearance, which can say "dark" on a light GTK
 				// theme when a script follows the desktop's setting (the
 				// useDesktopAppearance)
-				t_appearance = MCButtonMenuItemIsOnDarkTheme(this, dc) ? kMCSystemAppearanceDark : kMCSystemAppearanceLight;
+				t_appearance = OXTButtonMenuItemIsOnDarkTheme(this, dc) ? kOXTSystemAppearanceDark : kOXTSystemAppearanceLight;
 #elif defined(__EMSCRIPTEN__)
 				// OXT-Beyond: a tick in a white box is always black. Until
 				// 0.2.7-rc.6.11 the box was white in the dark appearance too
@@ -1210,9 +1210,9 @@ void MCButton::drawcheck(MCDC *dc, MCRectangle &srect, Boolean white)
 				// item's tick and one in a box of a colour of its own are
 				// white in the dark appearance
 				if (t_white_box)
-					t_appearance = kMCSystemAppearanceLight;
+					t_appearance = kOXTSystemAppearanceLight;
 #endif
-				if (t_appearance == kMCSystemAppearanceDark)
+				if (t_appearance == kOXTSystemAppearanceDark)
 					dc->setforeground(dc->getwhite());
 				else
 					dc->setforeground(dc->getblack());
@@ -1230,24 +1230,24 @@ void MCButton::drawcheck(MCDC *dc, MCRectangle &srect, Boolean white)
 			       DEFAULT_BORDER);
 		else
 			drawborder(dc, trect, DEFAULT_BORDER);
-		trect = MCU_reduce_rect(trect, 2);
+		trect = OXTU_reduce_rect(trect, 2);
 		setforeground(dc, DI_BACK, (state & CS_HILITED) != 0);
 		dc->fillrect(trect);
 		break;
 	}
 }
 
-void MCButton::drawradio(MCDC *dc, MCRectangle &srect, Boolean white)
+void OXTButton::drawradio(OXTDC *dc, OXTRectangle &srect, Boolean white)
 {
-	MCPoint p[12];
-	MCRectangle trect;
+	OXTPoint p[12];
+	OXTRectangle trect;
 
 	int2 lx = srect.x + leftmargin - 1;
 	int2 cy = srect.y + (srect.height >> 1);
 	int2 ty = cy - (CHECK_SIZE >> 1);
 	uint2 index;
-	if (!(flags & F_AUTO_ARM) && MCThemeGetCurrent() &&
-	        MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_RADIOBUTTON))
+	if (!(flags & F_AUTO_ARM) && OXTThemeGetCurrent() &&
+	        OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_RADIOBUTTON))
 	{
 		if (!IsNativeGTK())
 		{
@@ -1258,21 +1258,21 @@ void MCButton::drawradio(MCDC *dc, MCRectangle &srect, Boolean white)
 		else
 		{
 			int32_t t_size, t_spacing;
-			t_size = MCThemeGetCurrent() -> getmetric(WTHEME_METRIC_RADIOBUTTON_INDICATORSIZE);
-			t_spacing = MCThemeGetCurrent() -> getmetric(WTHEME_METRIC_RADIOBUTTON_INDICATORSPACING);
+			t_size = OXTThemeGetCurrent() -> getmetric(WTHEME_METRIC_RADIOBUTTON_INDICATORSIZE);
+			t_spacing = OXTThemeGetCurrent() -> getmetric(WTHEME_METRIC_RADIOBUTTON_INDICATORSPACING);
 			trect . x = srect . x + leftmargin - t_spacing;
 			trect . y = srect . y;
 			trect . width = t_size + 2*t_spacing;
 			trect . height = srect . height;
 		}
 
-		MCWidgetInfo widgetinfo;
+		OXTWidgetInfo widgetinfo;
 		widgetinfo.type = WTHEME_TYPE_RADIOBUTTON;
 		getwidgetthemeinfo(widgetinfo);
-		MCThemeGetCurrent()->drawwidget(dc, widgetinfo, IsMacLFAM()?rect:trect);
+		OXTThemeGetCurrent()->drawwidget(dc, widgetinfo, IsMacLFAM()?rect:trect);
 		return;
 	}
-	switch (MCThemeGetLook())
+	switch (OXTThemeGetLook())
 	{
 	case LF_MAC:
 		if (!(flags & F_AUTO_ARM))
@@ -1286,7 +1286,7 @@ void MCButton::drawradio(MCDC *dc, MCRectangle &srect, Boolean white)
 			{
 				lx += 5;
 				if (state & CS_MFOCUSED && !(state & CS_SELECTED)
-				        && MCU_point_in_rect(rect, mx, my))
+				        && OXTU_point_in_rect(rect, mx, my))
 					if (state & CS_HILITED)
 						macrbhilitetrack->drawcentered(dc, lx, cy, False);
 					else
@@ -1377,7 +1377,7 @@ void MCButton::drawradio(MCDC *dc, MCRectangle &srect, Boolean white)
 			{
 				if (state & CS_MFOCUSED && !(state & CS_SELECTED)
 
-				        && MCU_point_in_rect(rect, mx, my))
+				        && OXTU_point_in_rect(rect, mx, my))
 					dc->setforeground(dc->getgray());
 				else
 					dc->setforeground(dc->getwhite());
@@ -1404,8 +1404,8 @@ void MCButton::drawradio(MCDC *dc, MCRectangle &srect, Boolean white)
 #if defined(TARGET_PLATFORM_LINUX)
 					// OXT-Beyond: a menu item's dot, which has no circle
 					// behind it, white on a dark theme's menu, as the tick
-					// in drawcheck (MCButtonMenuItemIsOnDarkTheme)
-					else if (MCButtonMenuItemIsOnDarkTheme(this, dc))
+					// in drawcheck (OXTButtonMenuItemIsOnDarkTheme)
+					else if (OXTButtonMenuItemIsOnDarkTheme(this, dc))
 						dc->setforeground(dc->getwhite());
 #endif
 					else
@@ -1440,7 +1440,7 @@ void MCButton::drawradio(MCDC *dc, MCRectangle &srect, Boolean white)
 		//dc->fillpolygon(p, 5);
 		dc->fillpolygon(p, 4);
 
-		MCPoint t_top_points[6];
+		OXTPoint t_top_points[6];
 		t_top_points[0] = p[0];
 		t_top_points[1] = p[1];
 		t_top_points[2] = p[2];
@@ -1451,7 +1451,7 @@ void MCButton::drawradio(MCDC *dc, MCRectangle &srect, Boolean white)
 		t_top_points[5] = p[0];
 		t_top_points[5].x += 3;
 
-		MCPoint t_bottom_points[6];
+		OXTPoint t_bottom_points[6];
 		t_bottom_points[0] = p[2];
 		t_bottom_points[1] = p[3];
 		t_bottom_points[2] = p[0];
@@ -1478,10 +1478,10 @@ void MCButton::drawradio(MCDC *dc, MCRectangle &srect, Boolean white)
 	}
 }
 
-void MCButton::drawpulldown(MCDC *dc, MCRectangle &srect)
+void OXTButton::drawpulldown(OXTDC *dc, OXTRectangle &srect)
 {
 #if defined(TARGET_PLATFORM_LINUX)
-	if (MCThemeGetCurrent() && MCThemeGetCurrent()->getthemeid() == LF_NATIVEGTK &&
+	if (OXTThemeGetCurrent() && OXTThemeGetCurrent()->getthemeid() == LF_NATIVEGTK &&
 	        state & CS_ARMED && !(flags & F_SHOW_BORDER))
 	{
 		// FG-2014-07-30: [[ Bugfix 9405 ]]
@@ -1489,39 +1489,39 @@ void MCButton::drawpulldown(MCDC *dc, MCRectangle &srect)
 		setforeground(dc, DI_BACK, False, False);
 		dc->fillrect(srect);
 
-		MCWidgetInfo winfo;
+		OXTWidgetInfo winfo;
 		winfo.type = WTHEME_TYPE_MENUITEMHIGHLIGHT;
 		getwidgetthemeinfo(winfo);
-		MCThemeGetCurrent()->drawwidget(dc, winfo, srect);
+		OXTThemeGetCurrent()->drawwidget(dc, winfo, srect);
 	}
 	else
 #endif
 		if (borderwidth)
 		{
-			if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_PULLDOWN))
+			if (OXTThemeGetCurrent() && OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_PULLDOWN))
 			{
-				MCWidgetInfo widgetinfo;
+				OXTWidgetInfo widgetinfo;
 				widgetinfo.type = WTHEME_TYPE_PULLDOWN;
 				getwidgetthemeinfo(widgetinfo);
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 #ifdef _MACOSX
 				uint2 i;
 				if (!getcindex(DI_BACK, i) && !getpindex(DI_BACK, i))
-					MCThemeGetCurrent()->drawwidget(dc, widgetinfo, srect);
+					OXTThemeGetCurrent()->drawwidget(dc, widgetinfo, srect);
 				else
 					draw3d(dc, srect, ETCH_RAISED, borderwidth);
 #else
-				MCThemeGetCurrent()->drawwidget(dc, widgetinfo, srect);
+				OXTThemeGetCurrent()->drawwidget(dc, widgetinfo, srect);
 #endif
 #else /* OXT-TOM: Windows */
 #ifdef _MACOSX
 				uint2 i;
 				if (!getcindex(DI_BACK, i) && !getpindex(DI_BACK, i))
-					MCThemeGetCurrent()->drawwidget(dc, widgetinfo, srect);
+					OXTThemeGetCurrent()->drawwidget(dc, widgetinfo, srect);
 				else
 					draw3d(dc, srect, ETCH_RAISED, borderwidth);
 #else
-				MCThemeGetCurrent()->drawwidget(dc, widgetinfo, srect);
+				OXTThemeGetCurrent()->drawwidget(dc, widgetinfo, srect);
 #endif
 #endif /* OXT-TOM */
 
@@ -1532,21 +1532,21 @@ void MCButton::drawpulldown(MCDC *dc, MCRectangle &srect)
 }
 
 // MH-2007-03-16: [[ Bug 3598 ]] Added r_content_rect parameter to return the content rect of the option button.
-void MCButton::drawoption(MCDC *dc, MCRectangle &srect, MCRectangle& r_content_rect)
+void OXTButton::drawoption(OXTDC *dc, OXTRectangle &srect, OXTRectangle& r_content_rect)
 {
-	MCRectangle trect;
+	OXTRectangle trect;
 	r_content_rect = rect;
-	if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_OPTIONBUTTON))
+	if (OXTThemeGetCurrent() && OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_OPTIONBUTTON))
 	{
-		MCWidgetInfo widgetinfo;
+		OXTWidgetInfo widgetinfo;
 		widgetinfo.type = WTHEME_TYPE_OPTIONBUTTON;
 		getwidgetthemeinfo(widgetinfo);
 		
-		r_content_rect . width -= MCThemeGetCurrent() -> getmetric(WTHEME_METRIC_OPTIONBUTTONARROWSIZE);
-		MCThemeGetCurrent()->drawwidget(dc, widgetinfo, rect);
+		r_content_rect . width -= OXTThemeGetCurrent() -> getmetric(WTHEME_METRIC_OPTIONBUTTONARROWSIZE);
+		OXTThemeGetCurrent()->drawwidget(dc, widgetinfo, rect);
 		return;
 	}
-	switch (MCThemeGetLook())
+	switch (OXTThemeGetLook())
 	{
 	case LF_MOTIF:
 		optionrect.y = srect.y + ((srect.height - optionrect.height) >> 1);
@@ -1566,13 +1566,13 @@ void MCButton::drawoption(MCDC *dc, MCRectangle &srect, MCRectangle& r_content_r
 		r_content_rect . width -= (25 + borderwidth);
 		break;
 	case LF_MAC:
-		trect = MCU_reduce_rect(srect, 1);
+		trect = OXTU_reduce_rect(srect, 1);
 		trect.width -= trect.height;
 		if (!(flags & F_DISABLED))
 			draw3d(dc, trect, state & CS_SUBMENU ? ETCH_SUNKEN : ETCH_RAISED, 1);
 		drawmacborder(dc, srect);
 		trect.x += trect.width;
-		trect = MCU_reduce_rect(trect, 1);
+		trect = OXTU_reduce_rect(trect, 1);
 		trect.width = trect.height;
 		drawmacpopup(dc, trect);
 		
@@ -1589,10 +1589,10 @@ void MCButton::drawoption(MCDC *dc, MCRectangle &srect, MCRectangle& r_content_r
 	}
 }
 
-void MCButton::drawcascade(MCDC *dc, MCRectangle &srect)
+void OXTButton::drawcascade(OXTDC *dc, OXTRectangle &srect)
 {
-	MCPoint arrow[3];
-	switch (MCThemeGetLook())
+	OXTPoint arrow[3];
+	switch (OXTThemeGetLook())
 	{
 	case LF_MOTIF:
 		{
@@ -1633,14 +1633,14 @@ void MCButton::drawcascade(MCDC *dc, MCRectangle &srect)
 		arrow[2].y = arrow[0].y - 4;
 		
 		//-- tperry 21st January 2026: Make cascade arrow dark mode aware
-		MCSystemAppearance t_appearance;
-		MCscreen->getsystemappearance(t_appearance);
+		OXTSystemAppearance t_appearance;
+		OXTscreen->getsystemappearance(t_appearance);
 #if defined(TARGET_PLATFORM_LINUX)
 		// OXT-Beyond: a submenu's arrow, on Linux by the theme's menu alone,
-		// as the tick in drawcheck (MCButtonMenuItemIsOnDarkTheme)
-		t_appearance = MCButtonMenuItemIsOnDarkTheme(this, dc) ? kMCSystemAppearanceDark : kMCSystemAppearanceLight;
+		// as the tick in drawcheck (OXTButtonMenuItemIsOnDarkTheme)
+		t_appearance = OXTButtonMenuItemIsOnDarkTheme(this, dc) ? kOXTSystemAppearanceDark : kOXTSystemAppearanceLight;
 #endif
-		if (t_appearance == kMCSystemAppearanceDark)
+		if (t_appearance == kOXTSystemAppearanceDark)
 			dc->setforeground(dc->getwhite());
 		else
 			dc->setforeground(dc->getblack());
@@ -1653,34 +1653,34 @@ void MCButton::drawcascade(MCDC *dc, MCRectangle &srect)
 		draw3d(dc, srect, ETCH_RAISED, borderwidth);
 }
 
-void MCButton::drawcombo(MCDC *dc, MCRectangle &srect)
+void OXTButton::drawcombo(OXTDC *dc, OXTRectangle &srect)
 {
-	MCRectangle trect = srect;
-	if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_COMBO))
+	OXTRectangle trect = srect;
+	if (OXTThemeGetCurrent() && OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_COMBO))
 	{
 		//draw frame around combobobox
-		MCWidgetInfo winfo;
+		OXTWidgetInfo winfo;
 		winfo.type = WTHEME_TYPE_COMBO;
 		getwidgetthemeinfo(winfo);
 		winfo.data = this;
-		winfo.datatype = WTHEME_DATA_MCOBJECT;
-		// OXT-Beyond: the inside of the field's frame, as MCField::draw has it
+		winfo.datatype = WTHEME_DATA_OXTOBJECT;
+		// OXT-Beyond: the inside of the field's frame, as OXTField::draw has it
 		if (entry != NULL && entry->getflag(F_OPAQUE) && IsNativeGTK() &&
-		    MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL))
+		    OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TEXTFIELD_FILL))
 		{
-			MCRectangle t_entry_rect;
+			OXTRectangle t_entry_rect;
 			winfo.part = WTHEME_PART_COMBOTEXT;
-			MCThemeGetCurrent()->getwidgetrect(winfo, WTHEME_METRIC_PARTSIZE, srect, t_entry_rect);
+			OXTThemeGetCurrent()->getwidgetrect(winfo, WTHEME_METRIC_PARTSIZE, srect, t_entry_rect);
 			winfo.type = WTHEME_TYPE_TEXTFIELD_FILL;
 			entry->setfillforeground(dc);
-			MCThemeGetCurrent()->drawwidget(dc, winfo, t_entry_rect);
+			OXTThemeGetCurrent()->drawwidget(dc, winfo, t_entry_rect);
 			winfo.type = WTHEME_TYPE_COMBO;
 			winfo.part = WTHEME_PART_UNDEFINED;
 		}
-		MCThemeGetCurrent()->drawwidget(dc, winfo, srect);
+		OXTThemeGetCurrent()->drawwidget(dc, winfo, srect);
 		return;
 	}
-	switch (MCThemeGetLook())
+	switch (OXTThemeGetLook())
 	{
 	case LF_MOTIF:
 		trect.x += trect.width - trect.height;
@@ -1701,7 +1701,7 @@ void MCButton::drawcombo(MCDC *dc, MCRectangle &srect)
 			setforeground(dc, DI_BACK, (state & CS_SUBMENU) != 0, False);
 			dc->fillrect(trect);
 			drawmacborder(dc, trect);
-			trect = MCU_reduce_rect(trect, 2);
+			trect = OXTU_reduce_rect(trect, 2);
 			drawmacpopup(dc, trect);
 		}
 		break;
@@ -1726,18 +1726,18 @@ void MCButton::drawcombo(MCDC *dc, MCRectangle &srect)
  * (48,52,58 on Adwaita's 74,144,217 and Adwaita-dark's 33,93,156, where
  * the theme draws white: rc.6.16's screenshot review). When the colour
  * the words would take and the theme's hilited words are not both dark or
- * both light (Rec. 601 luma, as MCButtonMenuItemTextInkOnOwnColour), the
+ * both light (Rec. 601 luma, as OXTButtonMenuItemTextInkOnOwnColour), the
  * words are the theme's. Nothing changes for a colour that is (a light
  * window's 236,236,236 on that blue, as before), for a pattern, for an
  * item with a background of its own (not on the theme's hilite), for one
  * that is not hilited, nor off Linux's GTK theme. Only the drawing
  * changes. */
-bool MCButton::getmenuitemarmedink(MCDC *dc, MCColor &r_ink)
+bool OXTButton::getmenuitemarmedink(OXTDC *dc, OXTColor &r_ink)
 {
 #if defined(TARGET_PLATFORM_LINUX)
 	if (menucontrol != MENUCONTROL_ITEM)
 		return false;
-	if (MCThemeGetCurrent() == NULL || MCThemeGetCurrent() -> getthemeid() != LF_NATIVEGTK)
+	if (OXTThemeGetCurrent() == NULL || OXTThemeGetCurrent() -> getthemeid() != LF_NATIVEGTK)
 		return false;
 	if (!(state & CS_ARMED) || (flags & F_SHOW_BORDER))
 		return false;
@@ -1746,8 +1746,8 @@ bool MCButton::getmenuitemarmedink(MCDC *dc, MCColor &r_ink)
 		return false;
 
 	// The words it would take, as draw sets them
-	MCColor t_words;
-	MCPatternRef t_pattern = nil;
+	OXTColor t_words;
+	OXTPatternRef t_pattern = nil;
 	int2 t_x, t_y;
 	if (!getforecolor(DI_PSEUDO_BUTTON_TEXT_SEL, False, True, t_words, t_pattern, t_x, t_y, dc -> gettype(), this) ||
 	    t_pattern != nil)
@@ -1755,14 +1755,14 @@ bool MCButton::getmenuitemarmedink(MCDC *dc, MCColor &r_ink)
 
 	// The theme's hilited words, as getforecolor reaches them when nothing
 	// on the way has a background colour of its own
-	MCColor t_theme;
-	MCPlatformControlType t_type;
-	MCPlatformControlPart t_part;
-	MCPlatformControlState t_state;
-	MCPlatformThemeProperty t_prop;
-	MCPlatformThemePropertyType t_prop_type;
+	OXTColor t_theme;
+	OXTPlatformControlType t_type;
+	OXTPlatformControlPart t_part;
+	OXTPlatformControlState t_state;
+	OXTPlatformThemeProperty t_prop;
+	OXTPlatformThemePropertyType t_prop_type;
 	if (!getthemeselectorsforprop(P_FORE_COLOR, t_type, t_part, t_state, t_prop, t_prop_type) ||
-	    !MCPlatformGetControlThemePropColor(t_type, t_part, MCPlatformControlState(t_state | kMCPlatformControlStateSelected), t_prop, t_theme))
+	    !OXTPlatformGetControlThemePropColor(t_type, t_part, OXTPlatformControlState(t_state | kOXTPlatformControlStateSelected), t_prop, t_theme))
 		return false;
 
 	// Rec. 601 luma, out of 65535
@@ -1779,38 +1779,38 @@ bool MCButton::getmenuitemarmedink(MCDC *dc, MCColor &r_ink)
 #endif
 }
 
-void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
+void OXTButton::drawtabs(OXTDC *dc, OXTRectangle &srect)
 {
-	MCPoint p[10];  //polygon for each tab
-	MCPoint box[6]; //polygon for outline the entire tab box
+	OXTPoint p[10];  //polygon for each tab
+	OXTPoint box[6]; //polygon for outline the entire tab box
 	int2 topx = 0;
 	uint2 topwidth = 0;
-    uint2 theight = ceilf(MCFontGetAscent(m_font) + MCFontGetDescent(m_font));
+    uint2 theight = ceilf(OXTFontGetAscent(m_font) + OXTFontGetDescent(m_font));
     uint2 t_tab_button_height = theight + 4;      // Magic number for padding
     uint2 t_pane_y_offset = t_tab_button_height;
 	int2 taboverlap,tabrightmargin,tableftmargin,tabstartoffset;
 	taboverlap = tabrightmargin = tableftmargin = 0;
 	tabstartoffset = 2;
 	//catch the values here
-	if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TAB))
+	if (OXTThemeGetCurrent() && OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TAB))
 	{
-		taboverlap = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABOVERLAP);
-		tabrightmargin = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABRIGHTMARGIN);
-		tableftmargin = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABLEFTMARGIN);
-		tabstartoffset = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABSTARTOFFSET);
+		taboverlap = OXTThemeGetCurrent()->getmetric(WTHEME_METRIC_TABOVERLAP);
+		tabrightmargin = OXTThemeGetCurrent()->getmetric(WTHEME_METRIC_TABRIGHTMARGIN);
+		tableftmargin = OXTThemeGetCurrent()->getmetric(WTHEME_METRIC_TABLEFTMARGIN);
+		tabstartoffset = OXTThemeGetCurrent()->getmetric(WTHEME_METRIC_TABSTARTOFFSET);
         
         // If the theme uses a fixed tab button height, force the height to it
-        uint2 t_fixed_height = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABBUTTON_HEIGHT);
+        uint2 t_fixed_height = OXTThemeGetCurrent()->getmetric(WTHEME_METRIC_TABBUTTON_HEIGHT);
         if (t_fixed_height != 0)
             t_tab_button_height = t_fixed_height;
         
         // If the theme uses tab buttons that overlap the pane, adjust the
         // offset at which the pane is drawn.
-        if (MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_TABBUTTONSOVERLAPPANE))
+        if (OXTThemeGetCurrent()->getthemepropbool(WTHEME_PROP_TABBUTTONSOVERLAPPANE))
             t_pane_y_offset = t_tab_button_height / 2;
 	}
 	int2 curx = srect.x + tabstartoffset;
-    int2 cury = srect.y + (t_tab_button_height - theight + 1)/2 + ceilf(MCFontGetAscent(m_font) + MCFontGetLeading(m_font));
+    int2 cury = srect.y + (t_tab_button_height - theight + 1)/2 + ceilf(OXTFontGetAscent(m_font) + OXTFontGetLeading(m_font));
 	int2 yoffset = 0;
 	uint2 i;
 	uint2 curtab = MAXUINT2;
@@ -1829,21 +1829,21 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 		box[5].x = box[0].x - 2;
 		box[0].y = box[5].y = srect.y + theight;
 	}
-	MCWidgetInfo tabwinfo;
+	OXTWidgetInfo tabwinfo;
 	tabwinfo.type = WTHEME_TYPE_TAB;
 	getwidgetthemeinfo(tabwinfo);
 	
 	uindex_t t_ntabs;
-	t_ntabs = MCArrayGetCount(tabs);
+	t_ntabs = OXTArrayGetCount(tabs);
 	for (i = 0 ; i < t_ntabs ; i++)
 	{
 		Boolean disabled = False;
-		MCValueRef t_tabval = nil;
-		/* UNCHECKED */ MCArrayFetchValueAtIndex(tabs, i + 1, t_tabval);
-		MCStringRef t_tab;
-		t_tab = (MCStringRef)t_tabval;
-		MCRange t_range = MCRangeMake(0, MCStringGetLength(t_tab));
-		if (MCStringGetCharAtIndex(t_tab, 0) == '(')
+		OXTValueRef t_tabval = nil;
+		/* UNCHECKED */ OXTArrayFetchValueAtIndex(tabs, i + 1, t_tabval);
+		OXTStringRef t_tab;
+		t_tab = (OXTStringRef)t_tabval;
+		OXTRange t_range = OXTRangeMake(0, OXTStringGetLength(t_tab));
+		if (OXTStringGetCharAtIndex(t_tab, 0) == '(')
 		{
 			disabled = True;
 			t_range.offset++;
@@ -1853,10 +1853,10 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 		// tab begins left of the window.
 		int2 textx;
         // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-        uint2 twidth = MCFontMeasureTextSubstring(m_font, t_tab, t_range, getstack() -> getdevicetransform());
+        uint2 twidth = OXTFontMeasureTextSubstring(m_font, t_tab, t_range, getstack() -> getdevicetransform());
 
-		if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TABPANE) &&
-		        MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TAB))
+		if (OXTThemeGetCurrent() && OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TABPANE) &&
+		        OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TAB))
 		{
 			textx = curx + tableftmargin;
 			twidth += tableftmargin + tabrightmargin;
@@ -1869,18 +1869,18 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 
 
 			//some themes require that you draw tab pane first to avoid major hacks
-			if ((MCThemeGetCurrent()->getthemepropbool( WTHEME_PROP_DRAWTABPANEFIRST) && i == 0) ||
-			        (i + 1 == menuhistory && !MCThemeGetCurrent()->getthemepropbool( WTHEME_PROP_DRAWTABPANEFIRST)))
+			if ((OXTThemeGetCurrent()->getthemepropbool( WTHEME_PROP_DRAWTABPANEFIRST) && i == 0) ||
+			        (i + 1 == menuhistory && !OXTThemeGetCurrent()->getthemepropbool( WTHEME_PROP_DRAWTABPANEFIRST)))
 			{
 				// MW-2010-04-26: [[ Bug ]] This rect was being computed with an extra pixel width
 				//   and height - 'compute_rect' treats corners as *inclusive*.
-				MCRectangle tabpanelrect = MCU_compute_rect(srect.x, srect.y + t_pane_y_offset,
+				OXTRectangle tabpanelrect = OXTU_compute_rect(srect.x, srect.y + t_pane_y_offset,
 				                           srect.x + srect.width - 1, srect.y + srect.height - 1);
-				MCWidgetInfo tabpanelwinfo;
+				OXTWidgetInfo tabpanelwinfo;
 				tabpanelwinfo.type = WTHEME_TYPE_TABPANE;
 				getwidgetthemeinfo(tabpanelwinfo);
 				tabpanelwinfo.state = flags & F_DISABLED? WTHEME_STATE_DISABLED: 0;
-				MCWidgetTabPaneInfo inf = { 0, 0 };
+				OXTWidgetTabPaneInfo inf = { 0, 0 };
 				if (i + 1 == menuhistory)
 				{
 					//tell tab pane where not to draw border for selected tab
@@ -1889,7 +1889,7 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 				}
 				tabpanelwinfo.datatype = WTHEME_DATA_TABPANE;
 				tabpanelwinfo.data = &inf;
-				MCThemeGetCurrent()->drawwidget(dc, tabpanelwinfo,tabpanelrect);
+				OXTThemeGetCurrent()->drawwidget(dc, tabpanelwinfo,tabpanelrect);
 			}
 			if (i + 1 == menuhistory)
 			{
@@ -1902,7 +1902,7 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 					tabwinfo.state |= WTHEME_STATE_PRESSED | WTHEME_STATE_HOVER;
 				else if (i == focusedtab && ishovering)
 					tabwinfo.state |= WTHEME_STATE_HOVER;
-				yoffset = MCThemeGetCurrent()->getmetric(WTHEME_METRIC_TABNONSELECTEDOFFSET);
+				yoffset = OXTThemeGetCurrent()->getmetric(WTHEME_METRIC_TABNONSELECTEDOFFSET);
 
 			}
 			if (i == 0)
@@ -1915,10 +1915,10 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
             if (i == (t_ntabs - 1))
 				tabwinfo.attributes |= WTHEME_ATT_LASTTAB;
             
-			MCRectangle tabrect = MCU_compute_rect(curx, srect.y + yoffset, curx + twidth, srect.y + t_tab_button_height);
-			if (MCThemeGetCurrent()->getthemeid() != LF_NATIVEGTK || (srect.x + srect.width > curx + twidth + 5 &&
+			OXTRectangle tabrect = OXTU_compute_rect(curx, srect.y + yoffset, curx + twidth, srect.y + t_tab_button_height);
+			if (OXTThemeGetCurrent()->getthemeid() != LF_NATIVEGTK || (srect.x + srect.width > curx + twidth + 5 &&
 			        srect.y + srect.height > (srect.y + theight * 2)))
-				MCThemeGetCurrent()->drawwidget(dc, tabwinfo, tabrect);
+				OXTThemeGetCurrent()->drawwidget(dc, tabwinfo, tabrect);
 			twidth -= taboverlap;
 
 #ifdef _MACOSX
@@ -1931,7 +1931,7 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 #endif
 		}
 		else
-			switch (MCThemeGetLook())
+			switch (OXTThemeGetLook())
 			{
 			case LF_MAC:
 				textx = curx + theight / 2 + 2;
@@ -2028,7 +2028,7 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 					// OXT-Beyond: on the web, the theme's face rather than
 					// the card's colour, as the tab panel's pane
 					// (getwebthemeface)
-					MCColor t_web_face;
+					OXTColor t_web_face;
 					if (getwebthemeface(dc -> gettype(), t_web_face))
 					{
 						dc -> setforeground(t_web_face);
@@ -2037,7 +2037,7 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 				}
 				else
 					setforeground(dc, DI_SHADOW, False);
-				MCRectangle trect;
+				OXTRectangle trect;
 				if (i + 1 == menuhistory)
 				{
 					trect.x = curx + 1;
@@ -2121,7 +2121,7 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 		if (disabled || flags & F_DISABLED)
 		{
 
-			switch (MCThemeGetLook())
+			switch (OXTThemeGetLook())
 			{
 			case LF_MOTIF:
 				setforeground(dc, DI_FORE, False);
@@ -2133,7 +2133,7 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 				break;
 			default:
 				setforeground(dc, DI_TOP, False);
-                dc -> drawtext_substring(textx, cury + yoffset + 1, t_tab, t_range, m_font, false, kMCDrawTextNoBreak);
+                dc -> drawtext_substring(textx, cury + yoffset + 1, t_tab, t_range, m_font, false, kOXTDrawTextNoBreak);
 				setforeground(dc, DI_BOTTOM, False);
 				break;
 			}
@@ -2144,15 +2144,15 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 			else
 				setforeground(dc, DI_PSEUDO_BUTTON_TEXT, False);
         // AL-2014-09-24: [[ Bug 13528 ]] Don't draw character indicating button is disabled
-        dc -> drawtext_substring(textx, cury + yoffset, t_tab, t_range, m_font, false, kMCDrawTextNoBreak);
-		if ((disabled || flags & F_DISABLED) && MCThemeGetLook() == LF_MOTIF)
+        dc -> drawtext_substring(textx, cury + yoffset, t_tab, t_range, m_font, false, kOXTDrawTextNoBreak);
+		if ((disabled || flags & F_DISABLED) && OXTThemeGetLook() == LF_MOTIF)
 			dc->setfillstyle(FillSolid, nil, 0 , 0);
 		curx += twidth;
 	} //end of tab buttons loop
-	if (!(MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TABPANE) &&
-	        MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TAB)))
+	if (!(OXTThemeGetCurrent() && OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TABPANE) &&
+	        OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_TAB)))
 	{//already done with draw panel
-		switch (MCThemeGetLook())
+		switch (OXTThemeGetLook())
 		{
 		case LF_MAC:
 			//draw the Black box first
@@ -2210,11 +2210,11 @@ void MCButton::drawtabs(MCDC *dc, MCRectangle &srect)
 	}
 }
 
-void MCButton::drawmacdefault(MCDC *dc, const MCRectangle &srect)
+void OXTButton::drawmacdefault(OXTDC *dc, const OXTRectangle &srect)
 {
 	int2 rx = srect.x + srect.width - 1;
 	int2 by = srect.y + srect.height - 1;
-	MCPoint p[20];
+	OXTPoint p[20];
 	p[0].x = p[5].x = srect.x + 3;
 	p[1].x = p[4].x = rx - 3;
 	p[2].x = p[3].x = rx;
@@ -2260,21 +2260,21 @@ void MCButton::drawmacdefault(MCDC *dc, const MCRectangle &srect)
 }
 
 
-void MCButton::drawstandardbutton(MCDC *dc, MCRectangle &srect)
+void OXTButton::drawstandardbutton(OXTDC *dc, OXTRectangle &srect)
 #if defined(_MACOSX) /* OXT-TOM: macOS */
 {
 	//-- tperry 2nd November 2025
 	// Let native NSButton rendering handle standard 3D buttons for proper antialiasing and shadows
-	// The theme rendering path (MCThemeGetCurrent()->drawwidget) will use NSButton on macOS 10.14+
+	// The theme rendering path (OXTThemeGetCurrent()->drawwidget) will use NSButton on macOS 10.14+
 	
 #else /* OXT-TOM: Windows */
 {
 #endif /* OXT-TOM */
-	if (MCThemeGetCurrent())
+	if (OXTThemeGetCurrent())
 	{
-		MCWidgetInfo winfo;
+		OXTWidgetInfo winfo;
 		winfo.type = getstyleint(flags) == F_STANDARD ? WTHEME_TYPE_PUSHBUTTON:WTHEME_TYPE_BEVELBUTTON;
-		if (MCThemeGetCurrent()->iswidgetsupported(winfo.type))
+		if (OXTThemeGetCurrent()->iswidgetsupported(winfo.type))
 		{
 			getwidgetthemeinfo(winfo);
 			if (state & CS_SHOW_DEFAULT)
@@ -2282,24 +2282,24 @@ void MCButton::drawstandardbutton(MCDC *dc, MCRectangle &srect)
 				winfo.state |= WTHEME_STATE_HASDEFAULT;
 			}
 			
-			if (MCInputGetMouseStack() != nil && MCInputGetMouseStack() == this->getstack())
+			if (OXTInputGetMouseStack() != nil && OXTInputGetMouseStack() == this->getstack())
 			{
 				// if the mouse button is down after clicking on a button, don't draw the default button animation
-				MCControl *t_control = MCInputGetMouseStack()->getcard()->getmfocused();
-				if (MCInputGetButtons() && t_control && t_control->gettype() == CT_BUTTON)
+				OXTControl *t_control = OXTInputGetMouseStack()->getcard()->getmfocused();
+				if (OXTInputGetButtons() && t_control && t_control->gettype() == CT_BUTTON)
                 {
                     // FG-2014-11-05: [[ Bugfix 13909 ]]
                     // Don't suppress the default on OSX Yosemite if it is this
                     // button being pressed but the mouse is outside the button.
-                    if (rect.x > MCInputGetMouseX() && MCInputGetMouseX() >= rect.x+rect.width
-                              && rect.y > MCInputGetMouseY() && MCInputGetMouseY() >= rect.y+rect.height)
+                    if (rect.x > OXTInputGetMouseX() && OXTInputGetMouseX() >= rect.x+rect.width
+                              && rect.y > OXTInputGetMouseY() && OXTInputGetMouseY() >= rect.y+rect.height)
                         winfo.state |= WTHEME_STATE_SUPPRESSDEFAULT;
                 }
 			}
 	
             // On Yosemite, the default button theme is only suppressed when the
             // app is not active.
-            if (getflag(F_DEFAULT) && IsMacLFAM() && MCOSVersionGetCurrent() >= MCOSVersionMake(10,10,0))
+            if (getflag(F_DEFAULT) && IsMacLFAM() && OXTOSVersionGetCurrent() >= OXTOSVersionMake(10,10,0))
             {
                 winfo.state &= ~WTHEME_STATE_SUPPRESSDEFAULT;
                 winfo.state |= WTHEME_STATE_HASDEFAULT;
@@ -2308,16 +2308,16 @@ void MCButton::drawstandardbutton(MCDC *dc, MCRectangle &srect)
 #ifdef _MACOSX
 			// MW-2010-12-05: [[ Bug 9210 ]] Make sure we disable the default look when the app is
 			//   in the background.
-			if (!MCUIDC::isapplicationactive())
+			if (!OXTUIDC::isapplicationactive())
 				winfo.state |= WTHEME_STATE_SUPPRESSDEFAULT;
 #endif
 			
-			MCThemeGetCurrent()->drawwidget(dc, winfo, srect);
+			OXTThemeGetCurrent()->drawwidget(dc, winfo, srect);
 
 #ifdef _MAC_DESKTOP
 			if ((winfo.state & WTHEME_STATE_HASDEFAULT) != 0 && (winfo.state & WTHEME_STATE_PRESSED) == 0 &&
 			    dc -> gettype() == CONTEXT_TYPE_SCREEN && (flags & F_DISABLED) == 0 && getstyleint(flags) == F_STANDARD)
-				posttick(MCM_internal, THROB_RATE);
+				posttick(OXTM_internal, THROB_RATE);
 #endif
 
 			return;
@@ -2329,7 +2329,7 @@ void MCButton::drawstandardbutton(MCDC *dc, MCRectangle &srect)
 		return;
 	int2 rx = srect.x + srect.width - 1;
 	int2 by = srect.y + srect.height - 1;
-	MCPoint p[5];
+	OXTPoint p[5];
 	p[0].x = srect.x + 1;
 	p[1].x = p[2].x = rx - 3;
 	p[3].x = p[4].x = rx - 2;
@@ -2374,11 +2374,11 @@ void MCButton::drawstandardbutton(MCDC *dc, MCRectangle &srect)
 	dc->drawlines(p, 5);
 }
 
-void MCButton::drawmacborder(MCDC *dc, MCRectangle &srect)
+void OXTButton::drawmacborder(OXTDC *dc, OXTRectangle &srect)
 {
 	int2 rx = srect.x + srect.width - 1;
 	int2 by = srect.y + srect.height - 1;
-	MCPoint p[9];
+	OXTPoint p[9];
 
 	p[0].x = p[5].x = srect.x + 2;
 	p[1].x = p[4].x = rx - 2;
@@ -2397,7 +2397,7 @@ void MCButton::drawmacborder(MCDC *dc, MCRectangle &srect)
 	dc->drawlines(p, 9);
 }
 
-void MCButton::drawmacpopup(MCDC *dc, MCRectangle &srect)
+void OXTButton::drawmacpopup(OXTDC *dc, OXTRectangle &srect)
 {
 	if (flags & F_DISABLED)
 	{
@@ -2410,7 +2410,7 @@ void MCButton::drawmacpopup(MCDC *dc, MCRectangle &srect)
 		draw3d(dc, srect, state & CS_SUBMENU ? ETCH_SUNKEN : ETCH_RAISED, 1);
 		dc->setforeground(maccolors[MAC_SHADOW]);
 		dc->setfillstyle(FillSolid, nil, 0, 0);
-		MCPoint p[5];
+		OXTPoint p[5];
 		p[0].x = srect.x;
 		p[1].x = p[2].x = srect.x + srect.width - 1;
 		p[3].x = p[4].x = p[1].x + 1;
@@ -2427,7 +2427,7 @@ void MCButton::drawmacpopup(MCDC *dc, MCRectangle &srect)
 }
 
 
-void MCButton::getwidgetthemeinfo(MCWidgetInfo &widgetinfo)
+void OXTButton::getwidgetthemeinfo(OXTWidgetInfo &widgetinfo)
 {
 	//sets the widgetinfo structure based on the objects current state & flags
 	//developer should always pass in structure with widgetinfo.type set because we
@@ -2436,18 +2436,18 @@ void MCButton::getwidgetthemeinfo(MCWidgetInfo &widgetinfo)
 	//in case structure changes
 	uint4 wstate = 0;
 
-	MCControl::getwidgetthemeinfo(widgetinfo);
+	OXTControl::getwidgetthemeinfo(widgetinfo);
 	if (flags & F_DISABLED)
 		wstate |= WTHEME_STATE_DISABLED;
 	else
 		if (state & CS_MFOCUSED && !(state & CS_SELECTED)
-		        && MCU_point_in_rect(rect, mx, my) &&
-		        (entry == NULL || !MCU_point_in_rect(entry->getrect(), mx, my))
+		        && OXTU_point_in_rect(rect, mx, my) &&
+		        (entry == NULL || !OXTU_point_in_rect(entry->getrect(), mx, my))
 		        && (widgetinfo.type != WTHEME_TYPE_PUSHBUTTON || state & CS_HILITED))
 			wstate |= WTHEME_STATE_PRESSED;
 	if (state & CS_HILITED)
 		wstate |= WTHEME_STATE_HILITED;
-	if (!(state & CS_SELECTED) && MCU_point_in_rect(rect, mx, my) && ishovering)
+	if (!(state & CS_SELECTED) && OXTU_point_in_rect(rect, mx, my) && ishovering)
 		wstate |= WTHEME_STATE_HOVER;
 	if (state & CS_KFOCUSED)
 		wstate |= WTHEME_STATE_HASFOCUS;
@@ -2462,7 +2462,7 @@ void MCButton::getwidgetthemeinfo(MCWidgetInfo &widgetinfo)
 
 // MW-2011-09-30: [[ Redraw ]] This method is used when state potentially changes
 //   to issue a redraw. It only does so if the button is not unadorned.
-void MCButton::mayberedrawall(void)
+void OXTButton::mayberedrawall(void)
 {
 	// If the button consists of potentially more than an icon, then redraw all.
 	if (!getflag(F_SHOW_ICON) ||
@@ -2495,7 +2495,7 @@ void MCButton::mayberedrawall(void)
 
 // MW-2011-09-20: [[ Collision ]] The button's shape could possibly be the icon it
 //   references so optimize for that.
-bool MCButton::lockshape(MCObjectShape& r_shape)
+bool OXTButton::lockshape(OXTObjectShape& r_shape)
 {
 	// Make sure we only consider the case where the button has only an icon.
 	if (!getflag(F_SHOW_ICON) ||
@@ -2506,7 +2506,7 @@ bool MCButton::lockshape(MCObjectShape& r_shape)
 		entry != nil)
 	{
 		// More work needed here to optimize opaque case.
-		r_shape . type = kMCObjectShapeComplex;
+		r_shape . type = kOXTObjectShapeComplex;
 		r_shape . bounds = getrect();
 		return true;
 	}
@@ -2515,43 +2515,43 @@ bool MCButton::lockshape(MCObjectShape& r_shape)
 	// should be a transparent button with just an icon!
 	
 	// Compute the center of the icon (taken from buttondraw).
-	MCRectangle shadowrect;
+	OXTRectangle shadowrect;
 	shadowrect = rect;
 	int2 centerx =  shadowrect.x + leftmargin + ((shadowrect.width - leftmargin - rightmargin) >> 1);
 	int2 centery =  shadowrect.y + topmargin + ((shadowrect.height - topmargin - bottommargin) >> 1);
 	
 	// Get the image object - if none, we must be empty.
-	MCImage *t_image;
+	OXTImage *t_image;
 	t_image = icons -> curicon;
 	if (t_image == nil)
 	{
-		r_shape . type = kMCObjectShapeEmpty;
+		r_shape . type = kOXTObjectShapeEmpty;
 		return true;
 	}
 	
-	MCRectangle t_image_rect;
+	OXTRectangle t_image_rect;
 	t_image_rect = t_image -> getrect();
 	
-	MCRectangle t_bounds;
+	OXTRectangle t_bounds;
 	t_bounds = getrect();
 	
-	MCPoint t_origin;
-	t_origin = MCPointMake(centerx - t_image_rect . width / 2, centery - t_image_rect . height / 2);
+	OXTPoint t_origin;
+	t_origin = OXTPointMake(centerx - t_image_rect . width / 2, centery - t_image_rect . height / 2);
 
 	return t_image -> lockbitmapshape(t_bounds, t_origin, r_shape);
 }
 
-void MCButton::unlockshape(MCObjectShape& p_shape)
+void OXTButton::unlockshape(OXTObjectShape& p_shape)
 {
-	if (p_shape . type == kMCObjectShapeMask)
+	if (p_shape . type == kOXTObjectShapeMask)
 		icons -> curicon -> unlockbitmap(p_shape . mask . bits);
 }
 
-int16_t MCButton::GetCheckSize() const
+int16_t OXTButton::GetCheckSize() const
 {
     // If we aren't using GTK at the theming engine, return the fixed size
     if (!IsNativeGTK())
         return CHECK_SIZE;
     
-    return MCThemeGetCurrent() -> getmetric(WTHEME_METRIC_CHECKBUTTON_INDICATORSIZE);
+    return OXTThemeGetCurrent() -> getmetric(WTHEME_METRIC_CHECKBUTTON_INDICATORSIZE);
 }

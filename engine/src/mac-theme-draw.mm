@@ -51,29 +51,29 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #import <AppKit/NSBezierPath.h>
 #import <AppKit/NSColor.h>
 
-extern CGBitmapInfo MCGPixelFormatToCGBitmapInfo(uint32_t p_pixel_format, bool p_alpha);
-extern bool MCMacPlatformGetImageColorSpace(CGColorSpaceRef &r_colorspace);
-extern bool MCPlatformGetSystemAppearanceIsDark(void);
+extern CGBitmapInfo OXTGPixelFormatToCGBitmapInfo(uint32_t p_pixel_format, bool p_alpha);
+extern bool OXTMacPlatformGetImageColorSpace(CGColorSpaceRef &r_colorspace);
+extern bool OXTPlatformGetSystemAppearanceIsDark(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static inline bool MCMacThemeHasState(const MCThemeDrawInfo& p_info, uint4 p_state)
+static inline bool OXTMacThemeHasState(const OXTThemeDrawInfo& p_info, uint4 p_state)
 {
 	return (p_info . state & p_state) != 0;
 }
 
 // (One that is off is not pressed)
-static inline bool MCMacThemeIsPressed(const MCThemeDrawInfo& p_info)
+static inline bool OXTMacThemeIsPressed(const OXTThemeDrawInfo& p_info)
 {
-	return MCMacThemeHasState(p_info, WTHEME_STATE_PRESSED) && !MCMacThemeHasState(p_info, WTHEME_STATE_DISABLED);
+	return OXTMacThemeHasState(p_info, WTHEME_STATE_PRESSED) && !OXTMacThemeHasState(p_info, WTHEME_STATE_DISABLED);
 }
 
-static inline CGRect MCMacThemeGetCGRect(const MCRectangle& p_rect)
+static inline CGRect OXTMacThemeGetCGRect(const OXTRectangle& p_rect)
 {
 	return CGRectMake(p_rect . x, p_rect . y, p_rect . width, p_rect . height);
 }
 
-static inline NSRect MCMacThemeGetNSRect(const MCRectangle& p_rect)
+static inline NSRect OXTMacThemeGetNSRect(const OXTRectangle& p_rect)
 {
 	return NSMakeRect(p_rect . x, p_rect . y, p_rect . width, p_rect . height);
 }
@@ -81,14 +81,14 @@ static inline NSRect MCMacThemeGetNSRect(const MCRectangle& p_rect)
 ////////////////////////////////////////////////////////////////////////////////
 
 // The appearance is the desktop's, but what is printed is in the light one
-static bool MCMacThemeIsDark(const MCThemeDrawInfo& p_info)
+static bool OXTMacThemeIsDark(const OXTThemeDrawInfo& p_info)
 {
-	return !p_info . light_appearance && MCPlatformGetSystemAppearanceIsDark();
+	return !p_info . light_appearance && OXTPlatformGetSystemAppearanceIsDark();
 }
 
-static NSAppearance *MCMacThemeGetAppearance(const MCThemeDrawInfo& p_info)
+static NSAppearance *OXTMacThemeGetAppearance(const OXTThemeDrawInfo& p_info)
 {
-	return [NSAppearance appearanceNamed: MCMacThemeIsDark(p_info) ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
+	return [NSAppearance appearanceNamed: OXTMacThemeIsDark(p_info) ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
 }
 
 // AppKit draws from the bottom up, and a picture of the engine goes from the top down. So
@@ -106,7 +106,7 @@ static NSAppearance *MCMacThemeGetAppearance(const MCThemeDrawInfo& p_info)
 // macOS 15 with 0.2.7: the face 255,255,255 at alpha 255 where AppKit,
 // asked for the dark appearance, draws white at alpha 64, which on a card
 // of 37,37,37 is the screen's 91,91,91).
-static void MCMacThemeDrawTurned(CGContextRef p_context, const MCThemeDrawInfo& p_info, NSRect p_frame, void (^p_draw)(void), bool p_flipped = false)
+static void OXTMacThemeDrawTurned(CGContextRef p_context, const OXTThemeDrawInfo& p_info, NSRect p_frame, void (^p_draw)(void), bool p_flipped = false)
 {
 	// (An image of no size cannot be drawn into)
 	if (p_frame . size . width <= 0 || p_frame . size . height <= 0)
@@ -115,7 +115,7 @@ static void MCMacThemeDrawTurned(CGContextRef p_context, const MCThemeDrawInfo& 
 	NSImage *t_image;
 	t_image = [[NSImage alloc] initWithSize: p_frame . size];
 	[t_image lockFocusFlipped: p_flipped];
-	[MCMacThemeGetAppearance(p_info) performAsCurrentDrawingAppearance: p_draw];
+	[OXTMacThemeGetAppearance(p_info) performAsCurrentDrawingAppearance: p_draw];
 	[t_image unlockFocus];
 
 	[NSGraphicsContext saveGraphicsState];
@@ -137,21 +137,21 @@ static void MCMacThemeDrawTurned(CGContextRef p_context, const MCThemeDrawInfo& 
 
 // OXT-Beyond: drawn in the whole rect of the control, at the largest size of
 // NSSlider that fits across it, and in the middle of it
-static void MCMacThemeDrawSlider(CGContextRef p_context, const MCThemeDrawInfo& p_info)
+static void OXTMacThemeDrawSlider(CGContextRef p_context, const OXTThemeDrawInfo& p_info)
 {
 	NSRect t_frame;
-	t_frame = MCMacThemeGetNSRect(p_info . dest);
+	t_frame = OXTMacThemeGetNSRect(p_info . dest);
 
 	bool t_vertical;
 	t_vertical = t_frame . size . height > t_frame . size . width;
 
 	NSSlider *t_slider;
 	t_slider = [[NSSlider alloc] initWithFrame: NSMakeRect(0, 0, t_frame . size . width, t_frame . size . height)];
-	[t_slider setAppearance: MCMacThemeGetAppearance(p_info)];
+	[t_slider setAppearance: OXTMacThemeGetAppearance(p_info)];
 	[t_slider setMinValue: 0];
 	[t_slider setMaxValue: p_info . track . length];
 	[t_slider setDoubleValue: p_info . track . value];
-	[t_slider setEnabled: !MCMacThemeHasState(p_info, WTHEME_STATE_DISABLED)];
+	[t_slider setEnabled: !OXTMacThemeHasState(p_info, WTHEME_STATE_DISABLED)];
 	[t_slider setVertical: t_vertical];
 
 	// The regular size, else the small, else the mini one
@@ -181,7 +181,7 @@ static void MCMacThemeDrawSlider(CGContextRef p_context, const MCThemeDrawInfo& 
 	[t_slider setFrame: t_rect];
 
 	// (The cell needs a view to know where its knob is, so it is given its own)
-	MCMacThemeDrawTurned(p_context, p_info, t_frame, ^{
+	OXTMacThemeDrawTurned(p_context, p_info, t_frame, ^{
 		[[t_slider cell] drawWithFrame: t_rect inView: t_slider];
 	});
 	[t_slider release];
@@ -191,15 +191,15 @@ static void MCMacThemeDrawSlider(CGContextRef p_context, const MCThemeDrawInfo& 
 
 // AppKit has two small arrows only as a stepper of its own size, so these are still drawn by
 // HITheme
-static void MCMacThemeDrawArrows(CGContextRef p_context, const MCThemeDrawInfo& p_info)
+static void OXTMacThemeDrawArrows(CGContextRef p_context, const OXTThemeDrawInfo& p_info)
 {
 	HIThemeButtonDrawInfo t_arrows = {};
 	t_arrows . kind = kThemeIncDecButton;
 	t_arrows . value = kThemeButtonOff;
 	t_arrows . adornment = kThemeAdornmentNone;
-	if (MCMacThemeHasState(p_info, WTHEME_STATE_DISABLED))
+	if (OXTMacThemeHasState(p_info, WTHEME_STATE_DISABLED))
 		t_arrows . state = kThemeStateInactive;
-	else if (!MCMacThemeIsPressed(p_info))
+	else if (!OXTMacThemeIsPressed(p_info))
 		t_arrows . state = kThemeStateActive;
 	else if (p_info . part == WTHEME_PART_ARROW_DEC)
 		t_arrows . state = kThemeStatePressedUp;
@@ -207,7 +207,7 @@ static void MCMacThemeDrawArrows(CGContextRef p_context, const MCThemeDrawInfo& 
 		t_arrows . state = kThemeStatePressedDown;
 
 	CGRect t_rect;
-	t_rect = MCMacThemeGetCGRect(p_info . dest);
+	t_rect = OXTMacThemeGetCGRect(p_info . dest);
 	t_rect . origin . x += 1;
 	t_rect . size . width -= 1;
 	HIThemeDrawButton(&t_rect, &t_arrows, p_context, kHIThemeOrientationNormal, NULL);
@@ -217,17 +217,17 @@ static void MCMacThemeDrawArrows(CGContextRef p_context, const MCThemeDrawInfo& 
 // too, as its track with no thumb, as on Windows and Linux; skipping it left
 // nothing of a scrollbar control whose thumbSize is its whole range. The
 // scrollbars of fields and groups that have nothing to scroll are still left
-// out, by MCScrollbar::draw.
-static void MCMacThemeDrawScrollbar(CGContextRef p_context, const MCThemeDrawInfo& p_info)
+// out, by OXTScrollbar::draw.
+static void OXTMacThemeDrawScrollbar(CGContextRef p_context, const OXTThemeDrawInfo& p_info)
 {
-	if (MCThemeMacScrollbarIsShort(p_info . dest))
+	if (OXTThemeMacScrollbarIsShort(p_info . dest))
 	{
-		MCMacThemeDrawArrows(p_context, p_info);
+		OXTMacThemeDrawArrows(p_context, p_info);
 		return;
 	}
 
 	NSRect t_frame;
-	t_frame = MCMacThemeGetNSRect(p_info . dest);
+	t_frame = OXTMacThemeGetNSRect(p_info . dest);
 
 	bool t_vertical;
 	t_vertical = t_frame . size . height > t_frame . size . width;
@@ -239,7 +239,7 @@ static void MCMacThemeDrawScrollbar(CGContextRef p_context, const MCThemeDrawInf
 	t_share = 0;
 	t_gone = 0;
 	if (t_can_scroll)
-		t_share = MCClamp(p_info . track . thumb / (t_vertical ? t_frame . size . height : t_frame . size . width), 0.01, 1.0);
+		t_share = OXTClamp(p_info . track . thumb / (t_vertical ? t_frame . size . height : t_frame . size . width), 0.01, 1.0);
 	if (p_info . track . length > 0)
 	{
 		t_gone = (double)p_info . track . value / p_info . track . length;
@@ -250,16 +250,16 @@ static void MCMacThemeDrawScrollbar(CGContextRef p_context, const MCThemeDrawInf
 
 	NSScroller *t_scroller;
 	t_scroller = [[NSScroller alloc] initWithFrame: t_frame];
-	[t_scroller setAppearance: MCMacThemeGetAppearance(p_info)];
+	[t_scroller setAppearance: OXTMacThemeGetAppearance(p_info)];
 	[t_scroller setScrollerStyle: NSScrollerStyleLegacy];
 	// (One that is off, too, so that its track is drawn in full)
 	[t_scroller setEnabled: YES];
 	[t_scroller setKnobProportion: t_share];
 	[t_scroller setDoubleValue: t_gone];
 
-	MCMacThemeDrawTurned(p_context, p_info, t_frame, ^{
+	OXTMacThemeDrawTurned(p_context, p_info, t_frame, ^{
 		[t_scroller drawKnobSlotInRect: NSMakeRect(0, 0, t_frame . size . width, t_frame . size . height) highlight: NO];
-		if (t_can_scroll && !MCMacThemeHasState(p_info, WTHEME_STATE_DISABLED))
+		if (t_can_scroll && !OXTMacThemeHasState(p_info, WTHEME_STATE_DISABLED))
 			[t_scroller drawKnob];
 	});
 	[t_scroller release];
@@ -267,21 +267,21 @@ static void MCMacThemeDrawScrollbar(CGContextRef p_context, const MCThemeDrawInf
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCMacThemeDrawProgressBar(CGContextRef p_context, const MCThemeDrawInfo& p_info)
+static void OXTMacThemeDrawProgressBar(CGContextRef p_context, const OXTThemeDrawInfo& p_info)
 {
 	NSRect t_frame;
-	t_frame = MCMacThemeGetNSRect(p_info . dest);
+	t_frame = OXTMacThemeGetNSRect(p_info . dest);
 
 	NSProgressIndicator *t_progress;
 	t_progress = [[NSProgressIndicator alloc] initWithFrame: t_frame];
-	[t_progress setAppearance: MCMacThemeGetAppearance(p_info)];
+	[t_progress setAppearance: OXTMacThemeGetAppearance(p_info)];
 	[t_progress setStyle: NSProgressIndicatorStyleBar];
 	[t_progress setIndeterminate: NO];
 	[t_progress setMinValue: 0];
 	[t_progress setMaxValue: p_info . track . length];
 	[t_progress setDoubleValue: p_info . track . value];
 
-	MCMacThemeDrawTurned(p_context, p_info, t_frame, ^{
+	OXTMacThemeDrawTurned(p_context, p_info, t_frame, ^{
 		[t_progress drawRect: NSMakeRect(0, 0, t_frame . size . width, t_frame . size . height)];
 	});
 	[t_progress release];
@@ -298,18 +298,18 @@ static void MCMacThemeDrawProgressBar(CGContextRef p_context, const MCThemeDrawI
 // NSBezelStyleFlexiblePush), with its rounded corners, as Windows and Linux
 // draw a tall button its whole height. The usual heights (LiveCode's 23, and
 // up to here) keep the push bezel, which nearly fills them
-#define kMCMacFlexiblePushHeight 30
+#define kOXTMacFlexiblePushHeight 30
 
 // Where AppKit has to draw a button, so that what is seen of it fills the rect of the control
-static NSRect MCMacThemeGetButtonFrame(const MCThemeDrawInfo& p_info)
+static NSRect OXTMacThemeGetButtonFrame(const OXTThemeDrawInfo& p_info)
 {
 	NSRect t_frame;
-	t_frame = MCMacThemeGetNSRect(p_info . dest);
+	t_frame = OXTMacThemeGetNSRect(p_info . dest);
 	switch (p_info . type)
 	{
 	case WTHEME_TYPE_PUSHBUTTON:
 		// (The push bezel has 5 points on either side that are empty)
-		if (p_info . dest . height <= kMCMacFlexiblePushHeight)
+		if (p_info . dest . height <= kOXTMacFlexiblePushHeight)
 			t_frame = NSInsetRect(t_frame, -5, 0);
 		break;
 	case WTHEME_TYPE_CHECKBOX:
@@ -338,10 +338,10 @@ static NSRect MCMacThemeGetButtonFrame(const MCThemeDrawInfo& p_info)
 }
 
 // The button of AppKit that looks as the control should
-static NSControl *MCMacThemeCreateButton(const MCThemeDrawInfo& p_info, NSRect p_frame)
+static NSControl *OXTMacThemeCreateButton(const OXTThemeDrawInfo& p_info, NSRect p_frame)
 {
 	bool t_hilited;
-	t_hilited = MCMacThemeHasState(p_info, WTHEME_STATE_HILITED);
+	t_hilited = OXTMacThemeHasState(p_info, WTHEME_STATE_HILITED);
 
 	if (p_info . type == WTHEME_TYPE_COMBO)
 	{
@@ -371,16 +371,16 @@ static NSControl *MCMacThemeCreateButton(const MCThemeDrawInfo& p_info, NSRect p
 		// (The mouse being down on it is not its being the chosen one)
 		[t_button setButtonType: NSRadioButton];
 		[t_button setState: t_hilited ? NSOnState : NSOffState];
-		if (MCMacThemeIsPressed(p_info))
+		if (OXTMacThemeIsPressed(p_info))
 			[t_button setHighlighted: YES];
 		break;
 	case WTHEME_TYPE_PUSHBUTTON:
 		[t_button setButtonType: NSMomentaryPushInButton];
-		[t_button setBezelStyle: p_info . dest . height > kMCMacFlexiblePushHeight ? NSBezelStyleRegularSquare : NSRoundedBezelStyle];
+		[t_button setBezelStyle: p_info . dest . height > kOXTMacFlexiblePushHeight ? NSBezelStyleRegularSquare : NSRoundedBezelStyle];
 		// (Return makes it the default button)
-		if (MCMacThemeHasState(p_info, WTHEME_STATE_HASDEFAULT) && !MCMacThemeHasState(p_info, WTHEME_STATE_PRESSED | WTHEME_STATE_SUPPRESSDEFAULT))
+		if (OXTMacThemeHasState(p_info, WTHEME_STATE_HASDEFAULT) && !OXTMacThemeHasState(p_info, WTHEME_STATE_PRESSED | WTHEME_STATE_SUPPRESSDEFAULT))
 			[t_button setKeyEquivalent: @"\r"];
-		if (t_hilited || MCMacThemeIsPressed(p_info))
+		if (t_hilited || OXTMacThemeIsPressed(p_info))
 			[t_button setHighlighted: YES];
 		break;
 	default:
@@ -392,22 +392,22 @@ static NSControl *MCMacThemeCreateButton(const MCThemeDrawInfo& p_info, NSRect p
 	return t_button;
 }
 
-static void MCMacThemeDrawButton(CGContextRef p_context, const MCThemeDrawInfo& p_info)
+static void OXTMacThemeDrawButton(CGContextRef p_context, const OXTThemeDrawInfo& p_info)
 {
 	NSRect t_frame;
-	t_frame = MCMacThemeGetButtonFrame(p_info);
+	t_frame = OXTMacThemeGetButtonFrame(p_info);
 
 	NSControl *t_button;
-	t_button = MCMacThemeCreateButton(p_info, t_frame);
-	[t_button setAppearance: MCMacThemeGetAppearance(p_info)];
-	[t_button setEnabled: !MCMacThemeHasState(p_info, WTHEME_STATE_DISABLED)];
+	t_button = OXTMacThemeCreateButton(p_info, t_frame);
+	[t_button setAppearance: OXTMacThemeGetAppearance(p_info)];
+	[t_button setEnabled: !OXTMacThemeHasState(p_info, WTHEME_STATE_DISABLED)];
 
 	// macOS 26 draws a combo box the other way up when its cell is given no view: the
 	// arrow pointed up. So it is drawn as in a window, flipped and with its control as the
 	// view: the right way up there, and on macOS 15 the same to the pixel
 	bool t_as_in_window;
 	t_as_in_window = p_info . type == WTHEME_TYPE_COMBO;
-	MCMacThemeDrawTurned(p_context, p_info, t_frame, ^{
+	OXTMacThemeDrawTurned(p_context, p_info, t_frame, ^{
 		[[t_button cell] drawWithFrame: NSMakeRect(0, 0, t_frame . size . width, t_frame . size . height) inView: t_as_in_window ? t_button : nil];
 	}, t_as_in_window);
 	[t_button release];
@@ -415,25 +415,25 @@ static void MCMacThemeDrawButton(CGContextRef p_context, const MCThemeDrawInfo& 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCMacThemeDrawBackground(CGContextRef p_context, const MCThemeDrawInfo& p_info)
+static void OXTMacThemeDrawBackground(CGContextRef p_context, const OXTThemeDrawInfo& p_info)
 {
 	NSRect t_frame;
-	t_frame = MCMacThemeGetNSRect(p_info . bounds);
-	MCMacThemeDrawTurned(p_context, p_info, t_frame, ^{
+	t_frame = OXTMacThemeGetNSRect(p_info . bounds);
+	OXTMacThemeDrawTurned(p_context, p_info, t_frame, ^{
 		[[NSColor windowBackgroundColor] setFill];
 		NSRectFill(NSMakeRect(0, 0, t_frame . size . width, t_frame . size . height));
 	});
 }
 
 // Three points wide, along the inside of the rect. Around a field that is outside of its frame
-static void MCMacThemeDrawFocusRing(CGContextRef p_context, const MCThemeDrawInfo& p_info)
+static void OXTMacThemeDrawFocusRing(CGContextRef p_context, const OXTThemeDrawInfo& p_info)
 {
 	NSRect t_frame;
-	t_frame = MCMacThemeGetNSRect(p_info . dest);
+	t_frame = OXTMacThemeGetNSRect(p_info . dest);
 	if (t_frame . size . width < 6 || t_frame . size . height < 6)
 		return;
 
-	MCMacThemeDrawTurned(p_context, p_info, t_frame, ^{
+	OXTMacThemeDrawTurned(p_context, p_info, t_frame, ^{
 		NSBezierPath *t_path;
 		t_path = [NSBezierPath bezierPathWithRoundedRect: NSMakeRect(1.5, 1.5, t_frame . size . width - 3, t_frame . size . height - 3)
 		                                         xRadius: 1.5
@@ -446,13 +446,13 @@ static void MCMacThemeDrawFocusRing(CGContextRef p_context, const MCThemeDrawInf
 
 ////////////////////////////////////////////////////////////////////////////////
 // OXT-Beyond: the frames of fields and groups, and the tabs and pane of a tabbed button.
-// These are drawn with Core Graphics straight into the bitmap that MCThemeDraw
+// These are drawn with Core Graphics straight into the bitmap that OXTThemeDraw
 // makes, whose transform already maps the control's own coordinates, in plain
 // colours chosen for the light and the dark appearance, so what they draw does
 // not depend on which NSAppearance is current while the engine redraws. (Drawn
 // with AppKit's colours, the frame of a field was white in the light one.)
 
-static void MCMacThemeSetGray(CGContextRef p_context, double p_gray, double p_alpha, bool p_fill)
+static void OXTMacThemeSetGray(CGContextRef p_context, double p_gray, double p_alpha, bool p_fill)
 {
 	if (p_fill)
 		CGContextSetRGBFillColor(p_context, p_gray, p_gray, p_gray, p_alpha);
@@ -462,7 +462,7 @@ static void MCMacThemeSetGray(CGContextRef p_context, double p_gray, double p_al
 
 // A one point frame along the inside of p_rect, made of four filled strips so
 // that it covers whole pixels at any scale.
-static void MCMacThemeFillFrame(CGContextRef p_context, CGRect p_rect)
+static void OXTMacThemeFillFrame(CGContextRef p_context, CGRect p_rect)
 {
 	if (p_rect.size.width < 2 || p_rect.size.height < 2)
 	{
@@ -480,7 +480,7 @@ static void MCMacThemeFillFrame(CGContextRef p_context, CGRect p_rect)
 // The outline of one tab: rounded on the left for the first tab and on the
 // right for the last. With p_closed false the left edge is left out, so that
 // two tabs side by side share a one point line.
-static CGPathRef MCMacThemeCreateTabPath(CGRect p_rect, double p_radius, bool p_round_left, bool p_round_right, bool p_closed)
+static CGPathRef OXTMacThemeCreateTabPath(CGRect p_rect, double p_radius, bool p_round_left, bool p_round_right, bool p_closed)
 {
 	double t_left = p_rect.origin.x, t_top = p_rect.origin.y;
 	double t_right = t_left + p_rect.size.width, t_bottom = t_top + p_rect.size.height;
@@ -534,70 +534,70 @@ static CGPathRef MCMacThemeCreateTabPath(CGRect p_rect, double p_radius, bool p_
 	return t_path;
 }
 
-static void MCMacThemeSetFrameGray(CGContextRef p_context, const MCThemeDrawInfo& p_info)
+static void OXTMacThemeSetFrameGray(CGContextRef p_context, const OXTThemeDrawInfo& p_info)
 {
-	bool t_disabled = MCMacThemeHasState(p_info, WTHEME_STATE_DISABLED);
+	bool t_disabled = OXTMacThemeHasState(p_info, WTHEME_STATE_DISABLED);
 	double t_gray;
-	if (MCMacThemeIsDark(p_info))
+	if (OXTMacThemeIsDark(p_info))
 		t_gray = t_disabled ? 0.30 : 0.42;
 	else
 		t_gray = t_disabled ? 0.82 : 0.70;
-	MCMacThemeSetGray(p_context, t_gray, 1.0, true);
+	OXTMacThemeSetGray(p_context, t_gray, 1.0, true);
 }
 
-static void MCMacThemeDrawFrame(CGContextRef p_context, const MCThemeDrawInfo& p_info)
+static void OXTMacThemeDrawFrame(CGContextRef p_context, const OXTThemeDrawInfo& p_info)
 {
 	// (One point in on each side)
-	const MCRectangle& t_dest = p_info . dest;
-	MCMacThemeSetFrameGray(p_context, p_info);
-	MCMacThemeFillFrame(p_context, CGRectMake(t_dest . x + 1, t_dest . y + 1, t_dest . width - 2, t_dest . height - 2));
+	const OXTRectangle& t_dest = p_info . dest;
+	OXTMacThemeSetFrameGray(p_context, p_info);
+	OXTMacThemeFillFrame(p_context, CGRectMake(t_dest . x + 1, t_dest . y + 1, t_dest . width - 2, t_dest . height - 2));
 }
 
-static void MCMacThemeDrawGroup(CGContextRef p_context, const MCThemeDrawInfo& p_info)
+static void OXTMacThemeDrawGroup(CGContextRef p_context, const OXTThemeDrawInfo& p_info)
 {
 	// (A frame goes over what is in the group, so only a fill has a colour inside)
 	if (p_info . type == WTHEME_TYPE_GROUP_FILL || p_info . type == WTHEME_TYPE_SECONDARYGROUP_FILL)
 	{
 		NSRect t_frame;
-		t_frame = MCMacThemeGetNSRect(p_info . bounds);
-		MCMacThemeDrawTurned(p_context, p_info, t_frame, ^{
+		t_frame = OXTMacThemeGetNSRect(p_info . bounds);
+		OXTMacThemeDrawTurned(p_context, p_info, t_frame, ^{
 			[[NSColor controlBackgroundColor] setFill];
 			NSRectFill(NSMakeRect(0, 0, t_frame . size . width, t_frame . size . height));
 		});
 	}
 
-	MCMacThemeSetFrameGray(p_context, p_info);
-	MCMacThemeFillFrame(p_context, MCMacThemeGetCGRect(p_info . bounds));
+	OXTMacThemeSetFrameGray(p_context, p_info);
+	OXTMacThemeFillFrame(p_context, OXTMacThemeGetCGRect(p_info . bounds));
 }
 
-static void MCMacThemeDrawTabPane(CGContextRef p_context, const MCThemeDrawInfo& p_info)
+static void OXTMacThemeDrawTabPane(CGContextRef p_context, const OXTThemeDrawInfo& p_info)
 {
-	bool t_dark = MCMacThemeIsDark(p_info);
+	bool t_dark = OXTMacThemeIsDark(p_info);
 
 	// One point down from the top (the pane's line runs through the middle of
 	// the tabs), and one shorter, so that the bottom edge stays inside the
 	// bitmap
-	CGRect t_rect = MCMacThemeGetCGRect(p_info.dest);
+	CGRect t_rect = OXTMacThemeGetCGRect(p_info.dest);
 	t_rect.origin.y += 1;
 	t_rect.size.height -= 1;
 	if (t_rect.size.width < 2 || t_rect.size.height < 2)
 		return;
 
-	CGPathRef t_path = MCMacThemeCreateTabPath(CGRectInset(t_rect, 0.5, 0.5), 5.0, true, true, true);
+	CGPathRef t_path = OXTMacThemeCreateTabPath(CGRectInset(t_rect, 0.5, 0.5), 5.0, true, true, true);
 
 	// Translucent, so that the pane is a little darker (lighter in the dark)
 	// than whatever colour the card behind it has
 	if (t_dark)
-		MCMacThemeSetGray(p_context, 1.0, 0.05, true);
+		OXTMacThemeSetGray(p_context, 1.0, 0.05, true);
 	else
-		MCMacThemeSetGray(p_context, 0.0, 0.04, true);
+		OXTMacThemeSetGray(p_context, 0.0, 0.04, true);
 	CGContextAddPath(p_context, t_path);
 	CGContextFillPath(p_context);
 
 	if (t_dark)
-		MCMacThemeSetGray(p_context, 1.0, 0.20, false);
+		OXTMacThemeSetGray(p_context, 1.0, 0.20, false);
 	else
-		MCMacThemeSetGray(p_context, 0.0, 0.20, false);
+		OXTMacThemeSetGray(p_context, 0.0, 0.20, false);
 	CGContextSetLineWidth(p_context, 1.0);
 	CGContextAddPath(p_context, t_path);
 	CGContextStrokePath(p_context);
@@ -607,16 +607,16 @@ static void MCMacThemeDrawTabPane(CGContextRef p_context, const MCThemeDrawInfo&
 
 // The chosen tab is the raised, lighter segment, and all names have the usual
 // text colour
-static void MCMacThemeDrawTab(CGContextRef p_context, const MCThemeDrawInfo& p_info)
+static void OXTMacThemeDrawTab(CGContextRef p_context, const OXTThemeDrawInfo& p_info)
 {
-	bool t_dark = MCMacThemeIsDark(p_info);
-	bool t_selected = MCMacThemeHasState(p_info, WTHEME_STATE_HILITED);
-	bool t_disabled = MCMacThemeHasState(p_info, WTHEME_STATE_DISABLED);
-	bool t_pressed = MCMacThemeHasState(p_info, WTHEME_STATE_PRESSED);
+	bool t_dark = OXTMacThemeIsDark(p_info);
+	bool t_selected = OXTMacThemeHasState(p_info, WTHEME_STATE_HILITED);
+	bool t_disabled = OXTMacThemeHasState(p_info, WTHEME_STATE_DISABLED);
+	bool t_pressed = OXTMacThemeHasState(p_info, WTHEME_STATE_PRESSED);
 	bool t_first = (p_info.attributes & WTHEME_ATT_FIRSTTAB) != 0;
 	bool t_last = (p_info.attributes & WTHEME_ATT_LASTTAB) != 0;
 
-	CGRect t_rect = MCMacThemeGetCGRect(p_info.bounds);
+	CGRect t_rect = OXTMacThemeGetCGRect(p_info.bounds);
 	if (t_rect.size.width < 2 || t_rect.size.height < 2)
 		return;
 
@@ -635,24 +635,24 @@ static void MCMacThemeDrawTab(CGContextRef p_context, const MCThemeDrawInfo& p_i
 		t_inner.origin.x -= 0.5;
 		t_inner.size.width += 0.5;
 	}
-	CGPathRef t_shape = MCMacThemeCreateTabPath(t_inner, 5.0, t_first, t_last, true);
+	CGPathRef t_shape = OXTMacThemeCreateTabPath(t_inner, 5.0, t_first, t_last, true);
 
 	// Opaque under the translucent disabled colours, so that the pane's top
 	// line does not show through the tab
 	if (t_disabled)
 	{
-		MCMacThemeSetGray(p_context, t_dark ? 0.16 : 0.97, 1.0, true);
+		OXTMacThemeSetGray(p_context, t_dark ? 0.16 : 0.97, 1.0, true);
 		CGContextAddPath(p_context, t_shape);
 		CGContextFillPath(p_context);
 	}
 
-	MCMacThemeSetGray(p_context, t_fill, t_alpha, true);
+	OXTMacThemeSetGray(p_context, t_fill, t_alpha, true);
 	CGContextAddPath(p_context, t_shape);
 	CGContextFillPath(p_context);
 	CGPathRelease(t_shape);
 
-	CGPathRef t_outline = MCMacThemeCreateTabPath(t_inner, 5.0, t_first, t_last, t_first);
-	MCMacThemeSetGray(p_context, t_border, t_alpha, false);
+	CGPathRef t_outline = OXTMacThemeCreateTabPath(t_inner, 5.0, t_first, t_last, t_first);
+	OXTMacThemeSetGray(p_context, t_border, t_alpha, false);
 	CGContextSetLineWidth(p_context, 1.0);
 	CGContextAddPath(p_context, t_outline);
 	CGContextStrokePath(p_context);
@@ -661,87 +661,87 @@ static void MCMacThemeDrawTab(CGContextRef p_context, const MCThemeDrawInfo& p_i
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCMacThemeDraw(CGContextRef p_context, MCThemeDrawType p_type, const MCThemeDrawInfo& p_info)
+static void OXTMacThemeDraw(CGContextRef p_context, OXTThemeDrawType p_type, const OXTThemeDrawInfo& p_info)
 {
 	switch (p_type)
 	{
 	case THEME_DRAW_TYPE_SLIDER:
-		MCMacThemeDrawSlider(p_context, p_info);
+		OXTMacThemeDrawSlider(p_context, p_info);
 		break;
 	case THEME_DRAW_TYPE_SCROLLBAR:
-		MCMacThemeDrawScrollbar(p_context, p_info);
+		OXTMacThemeDrawScrollbar(p_context, p_info);
 		break;
 	case THEME_DRAW_TYPE_PROGRESS:
-		MCMacThemeDrawProgressBar(p_context, p_info);
+		OXTMacThemeDrawProgressBar(p_context, p_info);
 		break;
 	case THEME_DRAW_TYPE_BUTTON:
-		MCMacThemeDrawButton(p_context, p_info);
+		OXTMacThemeDrawButton(p_context, p_info);
 		break;
 	case THEME_DRAW_TYPE_FRAME:
-		MCMacThemeDrawFrame(p_context, p_info);
+		OXTMacThemeDrawFrame(p_context, p_info);
 		break;
 	case THEME_DRAW_TYPE_GROUP:
-		MCMacThemeDrawGroup(p_context, p_info);
+		OXTMacThemeDrawGroup(p_context, p_info);
 		break;
 	case THEME_DRAW_TYPE_TAB:
-		MCMacThemeDrawTab(p_context, p_info);
+		OXTMacThemeDrawTab(p_context, p_info);
 		break;
 	case THEME_DRAW_TYPE_TAB_PANE:
-		MCMacThemeDrawTabPane(p_context, p_info);
+		OXTMacThemeDrawTabPane(p_context, p_info);
 		break;
 	case THEME_DRAW_TYPE_FOCUS_RECT:
-		MCMacThemeDrawFocusRing(p_context, p_info);
+		OXTMacThemeDrawFocusRing(p_context, p_info);
 		break;
 	case THEME_DRAW_TYPE_BACKGROUND:
-		MCMacThemeDrawBackground(p_context, p_info);
+		OXTMacThemeDrawBackground(p_context, p_info);
 		break;
 	case THEME_DRAW_TYPE_MENU:
 	case THEME_DRAW_TYPE_GTK:
-		MCUnreachable();
+		OXTUnreachable();
 		break;
 	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// IM-2014-01-24: [[ HiDPI ]] Factor out creation of CGBitmapContext for MCImageBitmap
-bool MCOSXCreateCGContextForBitmap(MCImageBitmap *p_bitmap, CGContextRef &r_context)
+// IM-2014-01-24: [[ HiDPI ]] Factor out creation of CGBitmapContext for OXTImageBitmap
+bool OXTOSXCreateCGContextForBitmap(OXTImageBitmap *p_bitmap, CGContextRef &r_context)
 {
 	r_context = nil;
 
 	CGColorSpaceRef t_colorspace;
-	if (!MCMacPlatformGetImageColorSpace(t_colorspace))
+	if (!OXTMacPlatformGetImageColorSpace(t_colorspace))
 		return false;
 
 	// IM-2013-08-21: [[ RefactorGraphics ]] Refactor CGImage creation code to be pixel-format independent
-	r_context = CGBitmapContextCreate(p_bitmap->data, p_bitmap->width, p_bitmap->height, 8, p_bitmap->stride, t_colorspace, MCGPixelFormatToCGBitmapInfo(kMCGPixelFormatNative, true));
+	r_context = CGBitmapContextCreate(p_bitmap->data, p_bitmap->width, p_bitmap->height, 8, p_bitmap->stride, t_colorspace, OXTGPixelFormatToCGBitmapInfo(kOXTGPixelFormatNative, true));
 	CGColorSpaceRelease(t_colorspace);
 	return r_context != nil;
 }
 
-bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInfo *p_info)
+bool OXTThemeDraw(OXTGContextRef p_context, OXTThemeDrawType p_type, OXTThemeDrawInfo *p_info)
 {
 	// IM-2014-01-23: [[ HiDPI ]] OSX theme rendering only supports 2x scale transform,
 	// so limit transform scale to 1.0 or 2.0
-	MCGAffineTransform t_transform;
-	t_transform = MCGContextGetDeviceTransform(p_context);
+	OXTGAffineTransform t_transform;
+	t_transform = OXTGContextGetDeviceTransform(p_context);
 	int32_t t_scale;
 	t_scale = 1;
-	if (MCGAffineTransformIsRectangular(t_transform) && MCGAffineTransformGetEffectiveScale(t_transform) > 1.0)
+	if (OXTGAffineTransformIsRectangular(t_transform) && OXTGAffineTransformGetEffectiveScale(t_transform) > 1.0)
 		t_scale = 2;
 
 	// IM-2014-01-20: [[ HiDPI ]] Improve scaled UI appearance by rendering to the temporary bitmap with the scale transform.
-	const MCRectangle& t_dest = p_info -> dest;
-	MCImageBitmap *t_bitmap;
+	const OXTRectangle& t_dest = p_info -> dest;
+	OXTImageBitmap *t_bitmap;
 	t_bitmap = nil;
-	if (!MCImageBitmapCreate(t_dest . width * t_scale, t_dest . height * t_scale, t_bitmap))
+	if (!OXTImageBitmapCreate(t_dest . width * t_scale, t_dest . height * t_scale, t_bitmap))
 		return false;
-	MCImageBitmapClear(t_bitmap);
+	OXTImageBitmapClear(t_bitmap);
 
 	CGContextRef t_cgcontext;
-	if (!MCOSXCreateCGContextForBitmap(t_bitmap, t_cgcontext))
+	if (!OXTOSXCreateCGContextForBitmap(t_bitmap, t_cgcontext))
 	{
-		MCImageFreeBitmap(t_bitmap);
+		OXTImageFreeBitmap(t_bitmap);
 		return false;
 	}
 
@@ -749,33 +749,33 @@ bool MCThemeDraw(MCGContextRef p_context, MCThemeDrawType p_type, MCThemeDrawInf
 	CGContextTranslateCTM(t_cgcontext, 0, t_bitmap -> height);
 	CGContextScaleCTM(t_cgcontext, t_scale, -t_scale);
 	CGContextTranslateCTM(t_cgcontext, -t_dest . x, -t_dest . y);
-	MCMacThemeDraw(t_cgcontext, p_type, *p_info);
+	OXTMacThemeDraw(t_cgcontext, p_type, *p_info);
 	CGContextRelease(t_cgcontext);
 
-	MCGRaster t_raster;
+	OXTGRaster t_raster;
 	t_raster.width = t_bitmap->width;
 	t_raster.height = t_bitmap->height;
 	t_raster.pixels = t_bitmap->data;
 	t_raster.stride = t_bitmap->stride;
-	t_raster.format = kMCGRasterFormat_ARGB;
+	t_raster.format = kOXTGRasterFormat_ARGB;
 
 	// MM-2013-12-16: [[ Bug 11567 ]] Use bilinear filter when drawing theme elements.
 	// MM-2014-01-27: [[ UpdateImageFilters ]] Updated to use new libgraphics image filter types (was bilinear).
-	MCGContextDrawPixels(p_context, t_raster, MCRectangleToMCGRectangle(t_dest), kMCGImageFilterMedium);
+	OXTGContextDrawPixels(p_context, t_raster, OXTRectangleToOXTGRectangle(t_dest), kOXTGImageFilterMedium);
 
-	MCImageFreeBitmap(t_bitmap);
+	OXTImageFreeBitmap(t_bitmap);
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // What a Mac has behind the controls of a window, as a pattern: the back of a stack without a color
-// of its own (MCObject::getforecolor)
-bool MCMacThemeGetBackgroundPattern(Window_mode p_mode, bool p_active, MCPatternRef &r_pattern)
+// of its own (OXTObject::getforecolor)
+bool OXTMacThemeGetBackgroundPattern(Window_mode p_mode, bool p_active, OXTPatternRef &r_pattern)
 {
 	bool t_success = true;
 	
-	static MCPatternRef s_patterns[8] = {nil, nil, nil, nil, nil, nil, nil, nil};
+	static OXTPatternRef s_patterns[8] = {nil, nil, nil, nil, nil, nil, nil, nil};
 	
 	ThemeBrush t_themebrush = 0;
 	uint32_t t_index = 0;
@@ -849,10 +849,10 @@ bool MCMacThemeGetBackgroundPattern(Window_mode p_mode, bool p_active, MCPattern
 	}
     
     CGColorSpaceRef t_colorspace;
-	/* UNCHECKED */ MCMacPlatformGetImageColorSpace(t_colorspace);
+	/* UNCHECKED */ OXTMacPlatformGetImageColorSpace(t_colorspace);
     
     CGContextRef t_context;
-    t_context = CGBitmapContextCreate(NULL, 64, 64, 8, 64 * 4, t_colorspace, MCGPixelFormatToCGBitmapInfo(kMCGPixelFormatNative, true));
+    t_context = CGBitmapContextCreate(NULL, 64, 64, 8, 64 * 4, t_colorspace, OXTGPixelFormatToCGBitmapInfo(kOXTGPixelFormatNative, true));
     
     HIThemeSetFill(t_themebrush, NULL, t_context, kHIThemeOrientationInverted);
 	
@@ -860,17 +860,17 @@ bool MCMacThemeGetBackgroundPattern(Window_mode p_mode, bool p_active, MCPattern
     
     CGContextFlush(t_context);
     
-	MCGRaster t_raster;
+	OXTGRaster t_raster;
 	t_raster.width = CGBitmapContextGetWidth(t_context);
 	t_raster.height = CGBitmapContextGetHeight(t_context);
 	t_raster.pixels = CGBitmapContextGetData(t_context);
 	t_raster.stride = CGBitmapContextGetBytesPerRow(t_context);
-	t_raster.format = kMCGRasterFormat_ARGB;
+	t_raster.format = kOXTGRasterFormat_ARGB;
 	
-	// IM-2014-05-14: [[ HiResPatterns ]] MCPatternCreate refactored to work with MCGRaster
-	// IM-2013-08-14: [[ ResIndependence ]] create MCPattern wrapper
+	// IM-2014-05-14: [[ HiResPatterns ]] OXTPatternCreate refactored to work with OXTGRaster
+	// IM-2013-08-14: [[ ResIndependence ]] create OXTPattern wrapper
 	if (t_success)
-		t_success = MCPatternCreate(t_raster, 1.0, kMCGImageFilterNone, r_pattern);
+		t_success = OXTPatternCreate(t_raster, 1.0, kOXTGImageFilterNone, r_pattern);
 
 	if (t_success)
 		s_patterns[t_index] = r_pattern;

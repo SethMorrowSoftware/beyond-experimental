@@ -30,11 +30,11 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 TEST(alarm, is_asked_for_once)
 {
-	EXPECT_FALSE(MCAlarmHasGoneOff());
-	MCAlarmGoesOff();
-	MCAlarmGoesOff();
-	EXPECT_TRUE(MCAlarmHasGoneOff());
-	EXPECT_FALSE(MCAlarmHasGoneOff());
+	EXPECT_FALSE(OXTAlarmHasGoneOff());
+	OXTAlarmGoesOff();
+	OXTAlarmGoesOff();
+	EXPECT_TRUE(OXTAlarmHasGoneOff());
+	EXPECT_FALSE(OXTAlarmHasGoneOff());
 }
 
 namespace
@@ -43,14 +43,14 @@ namespace
 class user_signals : public EngineWithObjects
 {
 protected:
-	MCStack *m_stack = nil;
-	MCCard *m_card = nil;
+	OXTStack *m_stack = nil;
+	OXTCard *m_card = nil;
 
 	void SetUp() override
 	{
 		EngineWithObjects::SetUp();
 		// (There is no script here to hear of them)
-		MCMessagesSetLocked(true);
+		OXTMessagesSetLocked(true);
 		m_stack = make_stack();
 		m_card = make_card(m_stack, "a");
 		m_stack -> appendcard(m_card);
@@ -58,9 +58,9 @@ protected:
 
 	void TearDown() override
 	{
-		MCCurrentStacksForgetAll();
+		OXTCurrentStacksForgetAll();
 		delete m_stack;
-		MCMessagesSetLocked(false);
+		OXTMessagesSetLocked(false);
 		EngineWithObjects::TearDown();
 	}
 };
@@ -69,22 +69,22 @@ protected:
 
 TEST_F(user_signals, are_answered_once)
 {
-	MCDefaultStackSet(m_stack);
-	EXPECT_FALSE(MCUserSignalsAnswer());
-	MCUserSignalCame(1);
-	MCUserSignalCame(2);
-	MCUserSignalCame(1);
-	EXPECT_TRUE(MCUserSignalsAnswer());
-	EXPECT_FALSE(MCUserSignalsAnswer());
+	OXTDefaultStackSet(m_stack);
+	EXPECT_FALSE(OXTUserSignalsAnswer());
+	OXTUserSignalCame(1);
+	OXTUserSignalCame(2);
+	OXTUserSignalCame(1);
+	EXPECT_TRUE(OXTUserSignalsAnswer());
+	EXPECT_FALSE(OXTUserSignalsAnswer());
 }
 
 // The engine starts: a script has no card yet that could hear of it
 TEST_F(user_signals, wait_for_the_first_stack)
 {
-	MCUserSignalCame(2);
-	EXPECT_FALSE(MCUserSignalsAnswer());
-	EXPECT_FALSE(MCUserSignalsAnswer());
-	MCDefaultStackSet(m_stack);
-	EXPECT_TRUE(MCUserSignalsAnswer());
-	EXPECT_FALSE(MCUserSignalsAnswer());
+	OXTUserSignalCame(2);
+	EXPECT_FALSE(OXTUserSignalsAnswer());
+	EXPECT_FALSE(OXTUserSignalsAnswer());
+	OXTDefaultStackSet(m_stack);
+	EXPECT_TRUE(OXTUserSignalsAnswer());
+	EXPECT_FALSE(OXTUserSignalsAnswer());
 }

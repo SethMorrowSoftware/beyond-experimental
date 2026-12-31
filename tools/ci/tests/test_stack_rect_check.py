@@ -151,7 +151,7 @@ class EngineFix(unittest.TestCase):
 
     def test_no_request_is_skipped_for_what_the_window_only_seems_to_have(self):
         text = read('engine', 'src', 'lnx-window.cpp')
-        start = text.index('void MCLinuxWindowRequests::ask(')
+        start = text.index('void OXTLinuxWindowRequests::ask(')
         body = text[start:text.index('\n}\n', start)]
         self.assertIn('t_last = p_now < m_asked_until ? m_asked : p_has;', body)
         for part in ('!is_same_place(p_has, p_wanted) || !is_same_place(t_last, p_wanted)',
@@ -160,17 +160,17 @@ class EngineFix(unittest.TestCase):
 
     def test_a_window_shown_again_is_asked_before_it_is_mapped(self):
         text = read('engine', 'src', 'lnx-window.cpp')
-        start = text.index('void MCStack::platform_openwindow')
+        start = text.index('void OXTStack::platform_openwindow')
         body = text[start:text.index('\n}\n', start)]
         asked = body.index('if (t_requests.returns_to_screen())')
         self.assertLess(asked, body.index('view_platform_setgeom(m_view_rect);'))
-        self.assertLess(asked, body.index('MCscreen -> openwindow(window, override);'))
+        self.assertLess(asked, body.index('OXTscreen -> openwindow(window, override);'))
 
     def test_configure_asks_again_before_the_stack_takes_the_size(self):
         text = read('engine', 'src', 'lnx-events.cpp')
-        start = text.index('void MCScreenDC::HandleConfigure')
+        start = text.index('void OXTScreenDC::HandleConfigure')
         body = text[start:text.index('\n}\n', start)]
-        self.assertLess(body.index('MCLinuxWindowConfigured('), body.index('wreshape'))
+        self.assertLess(body.index('OXTLinuxWindowConfigured('), body.index('wreshape'))
 
 
 if __name__ == '__main__':

@@ -48,12 +48,12 @@ static const uindex_t kPieceSize = 256 * 1024;
 // milliseconds: as long as GTK gives it, or up to twice that
 static const guint kIdleTimeMs = 30000;
 
-MCLinuxSelectionTransfers::~MCLinuxSelectionTransfers()
+OXTLinuxSelectionTransfers::~OXTLinuxSelectionTransfers()
 {
     Clear();
 }
 
-uindex_t MCLinuxSelectionTransfers::GetMaximumSize(GdkDisplay *p_display)
+uindex_t OXTLinuxSelectionTransfers::GetMaximumSize(GdkDisplay *p_display)
 {
     // Both sizes are in units of four bytes and are those of a request, which
     // has more in it than the data
@@ -64,7 +64,7 @@ uindex_t MCLinuxSelectionTransfers::GetMaximumSize(GdkDisplay *p_display)
     return uindex_t(t_units - 100) * 4;
 }
 
-bool MCLinuxSelectionTransfers::Begin(GdkWindow *p_requestor, GdkAtom p_property, GdkAtom p_type, MCDataRef p_data)
+bool OXTLinuxSelectionTransfers::Begin(GdkWindow *p_requestor, GdkAtom p_property, GdkAtom p_type, OXTDataRef p_data)
 {
     // One that the same window asked for before and did not finish is over
     m_transfers.remove_if([=](const Transfer& p_transfer)
@@ -75,7 +75,7 @@ bool MCLinuxSelectionTransfers::Begin(GdkWindow *p_requestor, GdkAtom p_property
     // The size that is announced is the least that will come. Its window's
     // events say when that has been read.
     static GdkAtom s_incr = gdk_atom_intern_static_string("INCR");
-    gulong t_size = MCDataGetLength(p_data);
+    gulong t_size = OXTDataGetLength(p_data);
     gdk_error_trap_push();
     gdk_window_set_events(p_requestor, GdkEventMask(gdk_window_get_events(p_requestor) | GDK_PROPERTY_CHANGE_MASK));
     gdk_property_change(p_requestor, p_property, s_incr, 32, GDK_PROP_MODE_REPLACE,
@@ -98,7 +98,7 @@ bool MCLinuxSelectionTransfers::Begin(GdkWindow *p_requestor, GdkAtom p_property
     return true;
 }
 
-bool MCLinuxSelectionTransfers::IsAbout(const Transfer& p_transfer, const GdkEvent *p_event)
+bool OXTLinuxSelectionTransfers::IsAbout(const Transfer& p_transfer, const GdkEvent *p_event)
 {
     if (p_event->type == GDK_DESTROY)
         return p_transfer.requestor.get() == p_event->any.window;
@@ -108,13 +108,13 @@ bool MCLinuxSelectionTransfers::IsAbout(const Transfer& p_transfer, const GdkEve
            p_transfer.property == p_event->property.atom;
 }
 
-bool MCLinuxSelectionTransfers::IsAbout(const GdkEvent *p_event) const
+bool OXTLinuxSelectionTransfers::IsAbout(const GdkEvent *p_event) const
 {
     return std::any_of(m_transfers.begin(), m_transfers.end(),
                        [=](const Transfer& p_transfer) { return IsAbout(p_transfer, p_event); });
 }
 
-void MCLinuxSelectionTransfers::HandleEvent(const GdkEvent *p_event)
+void OXTLinuxSelectionTransfers::HandleEvent(const GdkEvent *p_event)
 {
     if (p_event->type == GDK_DESTROY)
     {
@@ -128,11 +128,11 @@ void MCLinuxSelectionTransfers::HandleEvent(const GdkEvent *p_event)
     if (t_transfer == m_transfers.end())
         return;
     
-    uindex_t t_size = MCMin(MCDataGetLength(*t_transfer->data) - t_transfer->sent, kPieceSize);
+    uindex_t t_size = OXTMin(OXTDataGetLength(*t_transfer->data) - t_transfer->sent, kPieceSize);
     gdk_error_trap_push();
     gdk_property_change(t_transfer->requestor.get(), t_transfer->property, t_transfer->type, 8,
                         GDK_PROP_MODE_APPEND,
-                        (const guchar*)MCDataGetBytePtr(*t_transfer->data) + t_transfer->sent, t_size);
+                        (const guchar*)OXTDataGetBytePtr(*t_transfer->data) + t_transfer->sent, t_size);
     gdk_flush();
     bool t_is_gone = gdk_error_trap_pop() != 0;
     t_transfer->sent += t_size;
@@ -143,9 +143,9 @@ void MCLinuxSelectionTransfers::HandleEvent(const GdkEvent *p_event)
         m_transfers.erase(t_transfer);
 }
 
-gboolean MCLinuxSelectionTransfers::GiveUpIdle(gpointer p_self)
+gboolean OXTLinuxSelectionTransfers::GiveUpIdle(gpointer p_self)
 {
-    MCLinuxSelectionTransfers *self = static_cast<MCLinuxSelectionTransfers*>(p_self);
+    OXTLinuxSelectionTransfers *self = static_cast<OXTLinuxSelectionTransfers*>(p_self);
     std::list<Transfer>& t_transfers = self->m_transfers;
     t_transfers.remove_if([](const Transfer& p_transfer) { return !p_transfer.active; });
     for (Transfer& t_transfer : t_transfers)
@@ -157,7 +157,7 @@ gboolean MCLinuxSelectionTransfers::GiveUpIdle(gpointer p_self)
     return !t_transfers.empty();
 }
 
-void MCLinuxSelectionTransfers::Clear()
+void OXTLinuxSelectionTransfers::Clear()
 {
     m_transfers.clear();
     if (m_timer != 0)
@@ -170,8 +170,8 @@ void MCLinuxSelectionTransfers::Clear()
 // Puts the data of p_clipboard's selection in the form p_target into
 // p_property of p_requestor, as a conversion request for that target asks.
 // Returns false, having set nothing, if the selection has no such form.
-static bool ConvertSelectionTarget(MCLinuxRawClipboard *p_clipboard,
-                                   MCLinuxSelectionTransfers& x_transfers,
+static bool ConvertSelectionTarget(OXTLinuxRawClipboard *p_clipboard,
+                                   OXTLinuxSelectionTransfers& x_transfers,
                                    GdkWindow *p_requestor,
                                    GdkAtom p_target,
                                    GdkAtom p_property)
@@ -180,35 +180,35 @@ static bool ConvertSelectionTarget(MCLinuxRawClipboard *p_clipboard,
     if (p_target == s_targets)
     {
         // Get the list of types we can convert to
-        MCAutoDataRef t_targets;
+        OXTAutoDataRef t_targets;
         t_targets.Give(p_clipboard->CopyTargets());
         if (*t_targets == NULL)
             return false;
         
         // Set a property on the requestor containing the list of targets we
         // can convert to.
-        uindex_t t_atom_count = MCDataGetLength(*t_targets)/sizeof(gulong);
+        uindex_t t_atom_count = OXTDataGetLength(*t_targets)/sizeof(gulong);
         gdk_property_change(p_requestor, p_property,
                             GDK_SELECTION_TYPE_ATOM,
                             32,
                             GDK_PROP_MODE_REPLACE,
-                            (const guchar*)MCDataGetBytePtr(*t_targets),
+                            (const guchar*)OXTDataGetBytePtr(*t_targets),
                             t_atom_count);
         return true;
     }
     
     // Turn the requested selection into a string
-    MCAutoStringRef t_atom_string;
-    t_atom_string.Give(MCLinuxRawClipboard::CopyTypeForAtom(p_target));
+    OXTAutoStringRef t_atom_string;
+    t_atom_string.Give(OXTLinuxRawClipboard::CopyTypeForAtom(p_target));
     
     // Get the requested representation of the data
-    const MCRawClipboardItemRep* t_rep = NULL;
-    MCAutoRefcounted<const MCLinuxRawClipboardItem> t_item = p_clipboard->GetSelectionItem();
+    const OXTRawClipboardItemRep* t_rep = NULL;
+    OXTAutoRefcounted<const OXTLinuxRawClipboardItem> t_item = p_clipboard->GetSelectionItem();
     if (t_item != NULL)
         t_rep = t_item->FetchRepresentationByType(*t_atom_string);
     
     // Get the data in the requested form
-    MCAutoDataRef t_data;
+    OXTAutoDataRef t_data;
     if (t_rep != NULL)
         t_data.Give(t_rep->CopyData());
     if (*t_data == NULL)
@@ -216,7 +216,7 @@ static bool ConvertSelectionTarget(MCLinuxRawClipboard *p_clipboard,
     
     // OXT-Beyond: more than X takes at once did not arrive at all. What fits goes
     // out in one piece, as before: the engine to 0.2.9 can't read the pieces.
-    if (MCDataGetLength(*t_data) > MCLinuxSelectionTransfers::GetMaximumSize(MCLinuxRawClipboard::GetDisplay()))
+    if (OXTDataGetLength(*t_data) > OXTLinuxSelectionTransfers::GetMaximumSize(OXTLinuxRawClipboard::GetDisplay()))
         return x_transfers.Begin(p_requestor, p_property, p_target, *t_data);
     
     // Transfer the data to the requestor via the property that it specified
@@ -224,21 +224,21 @@ static bool ConvertSelectionTarget(MCLinuxRawClipboard *p_clipboard,
                         p_target,
                         8,
                         GDK_PROP_MODE_REPLACE,
-                        (const guchar*)MCDataGetBytePtr(*t_data),
-                        MCDataGetLength(*t_data));
+                        (const guchar*)OXTDataGetBytePtr(*t_data),
+                        OXTDataGetLength(*t_data));
     return true;
 }
 
 // The window that asked for a selection (NULL if it has gone). The event has its
 // XID with GDK 2 and a window with GDK 3.
-static MCLinuxWindowRef CopySelectionRequestor(GdkDisplay *p_display, GdkEvent *p_event)
+static OXTLinuxWindowRef CopySelectionRequestor(GdkDisplay *p_display, GdkEvent *p_event)
 {
 #ifdef _LINUX_GTK3
     if (p_event->selection.requestor == NULL)
         return nullptr;
-    return MCLinuxWindowRef((GdkWindow*)g_object_ref(p_event->selection.requestor));
+    return OXTLinuxWindowRef((GdkWindow*)g_object_ref(p_event->selection.requestor));
 #else
-    return MCLinuxWindowRef(x11::gdk_x11_window_foreign_new_for_display(p_display, p_event->selection.requestor));
+    return OXTLinuxWindowRef(x11::gdk_x11_window_foreign_new_for_display(p_display, p_event->selection.requestor));
 #endif
 }
 
@@ -268,18 +268,18 @@ static void AnswerSelectionRequest(GdkDisplay *p_display, GdkEvent *p_event, Gdk
     gdk_display_flush(p_display);
 }
 
-void MCScreenDC::HandleSelectionRequest(GdkEvent *p_event)
+void OXTScreenDC::HandleSelectionRequest(GdkEvent *p_event)
 {
     // Get the clipboard associated with the requested selection
     // Checking for ownership is unreliable in GDK so don't bother
     // -- we just fulfil the request anyway.
-    MCLinuxRawClipboard* t_clipboard;
+    OXTLinuxRawClipboard* t_clipboard;
     if (p_event->selection.selection == GDK_SELECTION_PRIMARY)
-        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemSelectionClipboard()->GetRawClipboard());
+        t_clipboard = static_cast<OXTLinuxRawClipboard*> (OXTClipboard::GetSystemSelectionClipboard()->GetRawClipboard());
     else if (p_event->selection.selection == GDK_SELECTION_CLIPBOARD)
-        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemClipboard()->GetRawClipboard());
-    else if (p_event->selection.selection == MCLinuxGetDragSelection())
-        t_clipboard = static_cast<MCLinuxRawClipboard*> (MCClipboard::GetSystemDragboard()->GetRawClipboard());
+        t_clipboard = static_cast<OXTLinuxRawClipboard*> (OXTClipboard::GetSystemClipboard()->GetRawClipboard());
+    else if (p_event->selection.selection == OXTLinuxGetDragSelection())
+        t_clipboard = static_cast<OXTLinuxRawClipboard*> (OXTClipboard::GetSystemDragboard()->GetRawClipboard());
     else
         t_clipboard = NULL;
     
@@ -288,7 +288,7 @@ void MCScreenDC::HandleSelectionRequest(GdkEvent *p_event)
         return;
     
     // Convert the requestor window XID into a GdkWindow
-    MCLinuxWindowRef t_requestor = CopySelectionRequestor(dpy, p_event);
+    OXTLinuxWindowRef t_requestor = CopySelectionRequestor(dpy, p_event);
     if (!t_requestor)
         return;
     
@@ -356,7 +356,7 @@ void MCScreenDC::HandleSelectionRequest(GdkEvent *p_event)
     else if (p_event->selection.target == s_timestamp)
     {
         // This should be handled by GDK
-        MCAssert(false);
+        OXTAssert(false);
         t_converted = false;
     }
     else
@@ -371,12 +371,12 @@ void MCScreenDC::HandleSelectionRequest(GdkEvent *p_event)
     AnswerSelectionRequest(dpy, p_event, t_converted ? t_property : GDK_NONE);
 }
 
-bool MCScreenDC::IsSelectionTransfer(const GdkEvent *p_event) const
+bool OXTScreenDC::IsSelectionTransfer(const GdkEvent *p_event) const
 {
     return m_selection_transfers.IsAbout(p_event);
 }
 
-void MCScreenDC::HandleSelectionTransfer(const GdkEvent *p_event)
+void OXTScreenDC::HandleSelectionTransfer(const GdkEvent *p_event)
 {
     m_selection_transfers.HandleEvent(p_event);
 }

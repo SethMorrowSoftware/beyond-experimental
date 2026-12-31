@@ -19,8 +19,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026) and Tom Perry (2026); its Git history and CHANGELOG.md
    say what changed. */
 
-#ifndef __MC_PARSE_ERRORS__
-#define __MC_PARSE_ERRORS__
+#ifndef __OXT_PARSE_ERRORS__
+#define __OXT_PARSE_ERRORS__
 
 // This file is processed automatically to produce the error strings that are
 // embedded in the IDE and Server engines. Take care when editing the file and
@@ -751,7 +751,7 @@ enum Parse_errors
 	// {PE-0239} max: bad parameter
 	PE_MAX_BADPARAM,
 	
-	// {PE-0240} MCISendString: bad source expression
+	// {PE-0240} OXTISendString: bad source expression
 	PE_MCISENDSTRING_BADPARAM,
 	
 	// {PE-0241} MD5digest: bad source expression
@@ -1826,7 +1826,7 @@ enum Parse_errors
     PE_CONSTANT_BADEXP,
 };
 
-extern const char *MCparsingerrors;
+extern const char *OXTparsingerrors;
 
 #endif
 

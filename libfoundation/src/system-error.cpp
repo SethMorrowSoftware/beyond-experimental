@@ -29,21 +29,21 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * ================================================================ */
 #	include <windows.h>
 
-MC_DLLEXPORT_DEF void
-MCSErrorReset ()
+OXT_DLLEXPORT_DEF void
+OXTSErrorReset ()
 {
 	SetLastError (0);
 }
 
-MC_DLLEXPORT_DEF uint32_t
-MCSErrorGetCode ()
+OXT_DLLEXPORT_DEF uint32_t
+OXTSErrorGetCode ()
 {
 	return GetLastError ();
 }
 
-MC_DLLEXPORT_DEF bool
-MCSErrorGetDescription (uint32_t p_code,
-                        MCStringRef& r_description)
+OXT_DLLEXPORT_DEF bool
+OXTSErrorGetDescription (uint32_t p_code,
+                        OXTStringRef& r_description)
 {
 	/* OXT-Beyond: the code that was asked for, and not the one that the last
 	 * call of the system gave */
@@ -52,7 +52,7 @@ MCSErrorGetDescription (uint32_t p_code,
 	/* No error has been recorded */
 	if (0 == t_code)
 	{
-		return MCStringCopy (kMCEmptyString, r_description);
+		return OXTStringCopy (kOXTEmptyString, r_description);
 	}
 
 	LPWSTR t_message_buffer = nil;
@@ -69,16 +69,16 @@ MCSErrorGetDescription (uint32_t p_code,
 		nil);   /* arguments... */
 
 	bool t_success = true;
-	MCAutoStringRef t_description;
+	OXTAutoStringRef t_description;
 
 	if (t_success)
-		t_success = MCStringCreateWithChars(t_message_buffer,
+		t_success = OXTStringCreateWithChars(t_message_buffer,
 		                                    t_message_len,
 		                                    &t_description);
 
 	LocalFree(t_message_buffer);
 
-	return MCStringCopy(*t_description, r_description);
+	return OXTStringCopy(*t_description, r_description);
 }
 
 #else /* !__WINDOWS__ */
@@ -88,23 +88,23 @@ MCSErrorGetDescription (uint32_t p_code,
 
 #include <errno.h>
 
-MC_DLLEXPORT_DEF void
-MCSErrorReset ()
+OXT_DLLEXPORT_DEF void
+OXTSErrorReset ()
 {
 	errno = 0;
 }
 
-MC_DLLEXPORT_DEF uint32_t
-MCSErrorGetCode ()
+OXT_DLLEXPORT_DEF uint32_t
+OXTSErrorGetCode ()
 {
 	return errno;
 }
 
-MC_DLLEXPORT_DEF bool
-MCSErrorGetDescription (uint32_t p_code,
-                        MCStringRef& r_description)
+OXT_DLLEXPORT_DEF bool
+OXTSErrorGetDescription (uint32_t p_code,
+                        OXTStringRef& r_description)
 {
-	return MCStringCreateWithCString(strerror(p_code),
+	return OXTStringCreateWithCString(strerror(p_code),
 	                                 r_description);
 }
 

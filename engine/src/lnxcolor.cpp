@@ -31,20 +31,20 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCuselcms = false;
-static bool MClcmsresolved = false;
+static bool OXTuselcms = false;
+static bool OXTlcmsresolved = false;
 
 extern "C" int initialise_weak_link_lcms(void);
 
-MCColorTransformRef MCScreenDC::createcolortransform(const MCColorSpaceInfo& p_info)
+OXTColorTransformRef OXTScreenDC::createcolortransform(const OXTColorSpaceInfo& p_info)
 {
-	if (!MClcmsresolved)
+	if (!OXTlcmsresolved)
 	{
-		MCuselcms = initialise_weak_link_lcms() != 0;
-		MClcmsresolved = true;
+		OXTuselcms = initialise_weak_link_lcms() != 0;
+		OXTlcmsresolved = true;
 	}
 
-	if (!MCuselcms)
+	if (!OXTuselcms)
 		return nil;
 
 	bool t_success;
@@ -52,7 +52,7 @@ MCColorTransformRef MCScreenDC::createcolortransform(const MCColorSpaceInfo& p_i
 
 	cmsHPROFILE t_in_profile, t_out_profile;
 	t_in_profile = t_out_profile = nil;
-	if (p_info . type == kMCColorSpaceEmbedded)
+	if (p_info . type == kOXTColorSpaceEmbedded)
 	{
 		if (t_success)
 		{
@@ -68,12 +68,12 @@ MCColorTransformRef MCScreenDC::createcolortransform(const MCColorSpaceInfo& p_i
 				t_success = false;
 		}
 	}
-	else if (p_info . type == kMCColorSpaceStandardRGB)
+	else if (p_info . type == kOXTColorSpaceStandardRGB)
 	{
 		// X11 is by default sRGB
 		t_success = false;
 	}
-	else if (p_info . type == kMCColorSpaceCalibratedRGB)
+	else if (p_info . type == kOXTColorSpaceCalibratedRGB)
 	{
 		if (t_success)
 		{
@@ -152,18 +152,18 @@ MCColorTransformRef MCScreenDC::createcolortransform(const MCColorSpaceInfo& p_i
 	return t_transform;
 }
 
-void MCScreenDC::destroycolortransform(MCColorTransformRef p_transform)
+void OXTScreenDC::destroycolortransform(OXTColorTransformRef p_transform)
 {
-	if (!MCuselcms)
+	if (!OXTuselcms)
 		return;
 
 	if (p_transform != nil)
 		cmsDeleteTransform(p_transform);
 }
 
-bool MCScreenDC::transformimagecolors(MCColorTransformRef p_transform, MCImageBitmap *p_image)
+bool OXTScreenDC::transformimagecolors(OXTColorTransformRef p_transform, OXTImageBitmap *p_image)
 {
-	if (!MCuselcms)
+	if (!OXTuselcms)
 		return false;
 
 	for(int32_t i = 0; i < p_image -> height; i++)

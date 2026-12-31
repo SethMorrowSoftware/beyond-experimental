@@ -17,7 +17,7 @@ You should have received a copy of the GNU General Public License
 along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /*
-Finding words no longer asks ICU about each char: MCUnicodeIsWhitespace
+Finding words no longer asks ICU about each char: OXTUnicodeIsWhitespace
 answers for the code points below U+0100 itself (tab to carriage return,
 space, U+0085 next line and U+00A0 no-break space), and the word scanners
 read the chars of an immutable native string in place

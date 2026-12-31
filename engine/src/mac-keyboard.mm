@@ -38,15 +38,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // OXT-Beyond: mac-modifier-keys.h names the engine's key codes without
 // platform.h, so that its C++ test builds anywhere; they must agree
-static_assert(kMCMacModifierRawKeyLeftShift == kMCPlatformKeyCodeLeftShift, "key code");
-static_assert(kMCMacModifierRawKeyRightShift == kMCPlatformKeyCodeRightShift, "key code");
-static_assert(kMCMacModifierRawKeyLeftControl == kMCPlatformKeyCodeLeftControl, "key code");
-static_assert(kMCMacModifierRawKeyRightControl == kMCPlatformKeyCodeRightControl, "key code");
-static_assert(kMCMacModifierRawKeyCapsLock == kMCPlatformKeyCodeCapsLock, "key code");
-static_assert(kMCMacModifierRawKeyLeftCommand == kMCPlatformKeyCodeLeftCommand, "key code");
-static_assert(kMCMacModifierRawKeyRightCommand == kMCPlatformKeyCodeRightCommand, "key code");
-static_assert(kMCMacModifierRawKeyLeftOption == kMCPlatformKeyCodeLeftOption, "key code");
-static_assert(kMCMacModifierRawKeyRightOption == kMCPlatformKeyCodeRightOption, "key code");
+static_assert(kOXTMacModifierRawKeyLeftShift == kOXTPlatformKeyCodeLeftShift, "key code");
+static_assert(kOXTMacModifierRawKeyRightShift == kOXTPlatformKeyCodeRightShift, "key code");
+static_assert(kOXTMacModifierRawKeyLeftControl == kOXTPlatformKeyCodeLeftControl, "key code");
+static_assert(kOXTMacModifierRawKeyRightControl == kOXTPlatformKeyCodeRightControl, "key code");
+static_assert(kOXTMacModifierRawKeyCapsLock == kOXTPlatformKeyCodeCapsLock, "key code");
+static_assert(kOXTMacModifierRawKeyLeftCommand == kOXTPlatformKeyCodeLeftCommand, "key code");
+static_assert(kOXTMacModifierRawKeyRightCommand == kOXTPlatformKeyCodeRightCommand, "key code");
+static_assert(kOXTMacModifierRawKeyLeftOption == kOXTPlatformKeyCodeLeftOption, "key code");
+static_assert(kOXTMacModifierRawKeyRightOption == kOXTPlatformKeyCodeRightOption, "key code");
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -92,144 +92,144 @@ static uint4 shift_keysyms[] = {
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 };
 
-static MCPlatformKeyCode s_mac_keycode_map[] =
+static OXTPlatformKeyCode s_mac_keycode_map[] =
 {
-	/* 0x00 */ kMCPlatformKeyCodeA,
-	/* 0x01 */ kMCPlatformKeyCodeS,
-	/* 0x02 */ kMCPlatformKeyCodeD,
-	/* 0x03 */ kMCPlatformKeyCodeF,
-	/* 0x04 */ kMCPlatformKeyCodeH,
-	/* 0x05 */ kMCPlatformKeyCodeG,
-	/* 0x06 */ kMCPlatformKeyCodeZ,
-	/* 0x07 */ kMCPlatformKeyCodeX,
-	/* 0x08 */ kMCPlatformKeyCodeC,
-	/* 0x09 */ kMCPlatformKeyCodeV,
-	/* 0x0A */ kMCPlatformKeyCodeISOSection,
-	/* 0x0B */ kMCPlatformKeyCodeB,
-	/* 0x0C */ kMCPlatformKeyCodeQ,
-	/* 0x0D */ kMCPlatformKeyCodeW,
-	/* 0x0E */ kMCPlatformKeyCodeE,
-	/* 0x0F */ kMCPlatformKeyCodeR,
-	/* 0x10 */ kMCPlatformKeyCodeY,
-	/* 0x11 */ kMCPlatformKeyCodeT,
-	/* 0x12 */ kMCPlatformKeyCode1,
-	/* 0x13 */ kMCPlatformKeyCode2,
-	/* 0x14 */ kMCPlatformKeyCode3,
-	/* 0x15 */ kMCPlatformKeyCode4,
-	/* 0x16 */ kMCPlatformKeyCode6,
-	/* 0x17 */ kMCPlatformKeyCode5,
-	/* 0x18 */ kMCPlatformKeyCodeEqual,
-	/* 0x19 */ kMCPlatformKeyCode9,
-	/* 0x1A */ kMCPlatformKeyCode7,
-	/* 0x1B */ kMCPlatformKeyCodeMinus,
-	/* 0x1C */ kMCPlatformKeyCode8,
-	/* 0x1D */ kMCPlatformKeyCode0,
-	/* 0x1E */ kMCPlatformKeyCodeRightBracket,
-	/* 0x1F */ kMCPlatformKeyCodeO,
-	/* 0x20 */ kMCPlatformKeyCodeU,
-	/* 0x21 */ kMCPlatformKeyCodeLeftBracket,
-	/* 0x22 */ kMCPlatformKeyCodeI,
-	/* 0x23 */ kMCPlatformKeyCodeP,
-	/* 0x24 */ kMCPlatformKeyCodeReturn,
-	/* 0x25 */ kMCPlatformKeyCodeL,
-	/* 0x26 */ kMCPlatformKeyCodeJ,
-	/* 0x27 */ kMCPlatformKeyCodeQuote,
-	/* 0x28 */ kMCPlatformKeyCodeK,
-	/* 0x29 */ kMCPlatformKeyCodeSemicolon,
-	/* 0x2A */ kMCPlatformKeyCodeBackslash,
-	/* 0x2B */ kMCPlatformKeyCodeComma,
-	/* 0x2C */ kMCPlatformKeyCodeSlash,
-	/* 0x2D */ kMCPlatformKeyCodeN,
-	/* 0x2E */ kMCPlatformKeyCodeM,
-	/* 0x2F */ kMCPlatformKeyCodePeriod,
-	/* 0x30 */ kMCPlatformKeyCodeTab,
-	/* 0x31 */ kMCPlatformKeyCodeSpace,
-	/* 0x32 */ kMCPlatformKeyCodeGrave,
-	/* 0x33 */ kMCPlatformKeyCodeBackspace,
-	/* 0x34 */ kMCPlatformKeyCodeUndefined,
-	/* 0x35 */ kMCPlatformKeyCodeEscape,
-	/* 0x36 */ kMCPlatformKeyCodeRightCommand,
-	/* 0x37 */ kMCPlatformKeyCodeLeftCommand,
-	/* 0x38 */ kMCPlatformKeyCodeLeftShift,
-	/* 0x39 */ kMCPlatformKeyCodeCapsLock,
-	/* 0x3A */ kMCPlatformKeyCodeLeftOption,
-	/* 0x3B */ kMCPlatformKeyCodeLeftControl,
-	/* 0x3C */ kMCPlatformKeyCodeRightShift,
-	/* 0x3D */ kMCPlatformKeyCodeRightOption,
-	/* 0x3E */ kMCPlatformKeyCodeRightControl,
-	/* 0x3F */ kMCPlatformKeyCodeFunction,
-	/* 0x40 */ kMCPlatformKeyCodeF17,
-	/* 0x41 */ kMCPlatformKeyCodeKeypadDecimal,
-	/* 0x42 */ kMCPlatformKeyCodeUndefined,
-	/* 0x43 */ kMCPlatformKeyCodeKeypadMultiply,
-	/* 0x44 */ kMCPlatformKeyCodeUndefined,
-	/* 0x45 */ kMCPlatformKeyCodeKeypadAdd,
-	/* 0x46 */ kMCPlatformKeyCodeUndefined,
-	/* 0x47 */ kMCPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!
-	/* 0x48 */ kMCPlatformKeyCodeVolumeUp,
-	/* 0x49 */ kMCPlatformKeyCodeVolumeDown,
-	/* 0x4A */ kMCPlatformKeyCodeMute,
-	/* 0x4B */ kMCPlatformKeyCodeKeypadDivide,
-	/* 0x4C */ kMCPlatformKeyCodeKeypadEnter,
-	/* 0x4D */ kMCPlatformKeyCodeUndefined,
-	/* 0x4E */ kMCPlatformKeyCodeKeypadSubtract,
-	/* 0x4F */ kMCPlatformKeyCodeF18,
-	/* 0x50 */ kMCPlatformKeyCodeF19,
-	/* 0x51 */ kMCPlatformKeyCodeKeypadEqual,
-	/* 0x52 */ kMCPlatformKeyCodeKeypad0,
-	/* 0x53 */ kMCPlatformKeyCodeKeypad1,
-	/* 0x54 */ kMCPlatformKeyCodeKeypad2,
-	/* 0x55 */ kMCPlatformKeyCodeKeypad3,
-	/* 0x56 */ kMCPlatformKeyCodeKeypad4,
-	/* 0x57 */ kMCPlatformKeyCodeKeypad5,
-	/* 0x58 */ kMCPlatformKeyCodeKeypad6,
-	/* 0x59 */ kMCPlatformKeyCodeKeypad7,
-	/* 0x5A */ kMCPlatformKeyCodeF20,
-	/* 0x5B */ kMCPlatformKeyCodeKeypad8,
-	/* 0x5C */ kMCPlatformKeyCodeKeypad9,
-	/* 0x5D */ kMCPlatformKeyCodeJISYen,
-	/* 0x5E */ kMCPlatformKeyCodeJISUnderscore,
-	/* 0x5F */ kMCPlatformKeyCodeJISKeypadComma,
-	/* 0x60 */ kMCPlatformKeyCodeF5,
-	/* 0x61 */ kMCPlatformKeyCodeF6,
-	/* 0x62 */ kMCPlatformKeyCodeF7,
-	/* 0x63 */ kMCPlatformKeyCodeF3,
-	/* 0x64 */ kMCPlatformKeyCodeF8,
-	/* 0x65 */ kMCPlatformKeyCodeF9,
-	/* 0x66 */ kMCPlatformKeyCodeJISEisu,
-	/* 0x67 */ kMCPlatformKeyCodeF11,
-	/* 0x68 */ kMCPlatformKeyCodeJISKana,
-	/* 0x69 */ kMCPlatformKeyCodeF13,
-	/* 0x6A */ kMCPlatformKeyCodeF16,
-	/* 0x6B */ kMCPlatformKeyCodeF14,
-	/* 0x6C */ kMCPlatformKeyCodeUndefined,
-	/* 0x6D */ kMCPlatformKeyCodeF10,
-	/* 0x6E */ kMCPlatformKeyCodeMenu,
-	/* 0x6F */ kMCPlatformKeyCodeF12,
-	/* 0x70 */ kMCPlatformKeyCodeUndefined,
-	/* 0x71 */ kMCPlatformKeyCodeF15,
-	/* 0x72 */ kMCPlatformKeyCodeHelp,
-	/* 0x73 */ kMCPlatformKeyCodeBegin,
-	/* 0x74 */ kMCPlatformKeyCodePrevious,
-	/* 0x75 */ kMCPlatformKeyCodeDelete,
-	/* 0x76 */ kMCPlatformKeyCodeF4,
-	/* 0x77 */ kMCPlatformKeyCodeEnd,
-	/* 0x78 */ kMCPlatformKeyCodeF2,
-	/* 0x79 */ kMCPlatformKeyCodeNext,
-	/* 0x7A */ kMCPlatformKeyCodeF1,
-	/* 0x7B */ kMCPlatformKeyCodeLeft,
-	/* 0x7C */ kMCPlatformKeyCodeRight,
-	/* 0x7D */ kMCPlatformKeyCodeDown,
-	/* 0x7E */ kMCPlatformKeyCodeUp,
-	/* 0x7F */ kMCPlatformKeyCodeUndefined,
+	/* 0x00 */ kOXTPlatformKeyCodeA,
+	/* 0x01 */ kOXTPlatformKeyCodeS,
+	/* 0x02 */ kOXTPlatformKeyCodeD,
+	/* 0x03 */ kOXTPlatformKeyCodeF,
+	/* 0x04 */ kOXTPlatformKeyCodeH,
+	/* 0x05 */ kOXTPlatformKeyCodeG,
+	/* 0x06 */ kOXTPlatformKeyCodeZ,
+	/* 0x07 */ kOXTPlatformKeyCodeX,
+	/* 0x08 */ kOXTPlatformKeyCodeC,
+	/* 0x09 */ kOXTPlatformKeyCodeV,
+	/* 0x0A */ kOXTPlatformKeyCodeISOSection,
+	/* 0x0B */ kOXTPlatformKeyCodeB,
+	/* 0x0C */ kOXTPlatformKeyCodeQ,
+	/* 0x0D */ kOXTPlatformKeyCodeW,
+	/* 0x0E */ kOXTPlatformKeyCodeE,
+	/* 0x0F */ kOXTPlatformKeyCodeR,
+	/* 0x10 */ kOXTPlatformKeyCodeY,
+	/* 0x11 */ kOXTPlatformKeyCodeT,
+	/* 0x12 */ kOXTPlatformKeyCode1,
+	/* 0x13 */ kOXTPlatformKeyCode2,
+	/* 0x14 */ kOXTPlatformKeyCode3,
+	/* 0x15 */ kOXTPlatformKeyCode4,
+	/* 0x16 */ kOXTPlatformKeyCode6,
+	/* 0x17 */ kOXTPlatformKeyCode5,
+	/* 0x18 */ kOXTPlatformKeyCodeEqual,
+	/* 0x19 */ kOXTPlatformKeyCode9,
+	/* 0x1A */ kOXTPlatformKeyCode7,
+	/* 0x1B */ kOXTPlatformKeyCodeMinus,
+	/* 0x1C */ kOXTPlatformKeyCode8,
+	/* 0x1D */ kOXTPlatformKeyCode0,
+	/* 0x1E */ kOXTPlatformKeyCodeRightBracket,
+	/* 0x1F */ kOXTPlatformKeyCodeO,
+	/* 0x20 */ kOXTPlatformKeyCodeU,
+	/* 0x21 */ kOXTPlatformKeyCodeLeftBracket,
+	/* 0x22 */ kOXTPlatformKeyCodeI,
+	/* 0x23 */ kOXTPlatformKeyCodeP,
+	/* 0x24 */ kOXTPlatformKeyCodeReturn,
+	/* 0x25 */ kOXTPlatformKeyCodeL,
+	/* 0x26 */ kOXTPlatformKeyCodeJ,
+	/* 0x27 */ kOXTPlatformKeyCodeQuote,
+	/* 0x28 */ kOXTPlatformKeyCodeK,
+	/* 0x29 */ kOXTPlatformKeyCodeSemicolon,
+	/* 0x2A */ kOXTPlatformKeyCodeBackslash,
+	/* 0x2B */ kOXTPlatformKeyCodeComma,
+	/* 0x2C */ kOXTPlatformKeyCodeSlash,
+	/* 0x2D */ kOXTPlatformKeyCodeN,
+	/* 0x2E */ kOXTPlatformKeyCodeM,
+	/* 0x2F */ kOXTPlatformKeyCodePeriod,
+	/* 0x30 */ kOXTPlatformKeyCodeTab,
+	/* 0x31 */ kOXTPlatformKeyCodeSpace,
+	/* 0x32 */ kOXTPlatformKeyCodeGrave,
+	/* 0x33 */ kOXTPlatformKeyCodeBackspace,
+	/* 0x34 */ kOXTPlatformKeyCodeUndefined,
+	/* 0x35 */ kOXTPlatformKeyCodeEscape,
+	/* 0x36 */ kOXTPlatformKeyCodeRightCommand,
+	/* 0x37 */ kOXTPlatformKeyCodeLeftCommand,
+	/* 0x38 */ kOXTPlatformKeyCodeLeftShift,
+	/* 0x39 */ kOXTPlatformKeyCodeCapsLock,
+	/* 0x3A */ kOXTPlatformKeyCodeLeftOption,
+	/* 0x3B */ kOXTPlatformKeyCodeLeftControl,
+	/* 0x3C */ kOXTPlatformKeyCodeRightShift,
+	/* 0x3D */ kOXTPlatformKeyCodeRightOption,
+	/* 0x3E */ kOXTPlatformKeyCodeRightControl,
+	/* 0x3F */ kOXTPlatformKeyCodeFunction,
+	/* 0x40 */ kOXTPlatformKeyCodeF17,
+	/* 0x41 */ kOXTPlatformKeyCodeKeypadDecimal,
+	/* 0x42 */ kOXTPlatformKeyCodeUndefined,
+	/* 0x43 */ kOXTPlatformKeyCodeKeypadMultiply,
+	/* 0x44 */ kOXTPlatformKeyCodeUndefined,
+	/* 0x45 */ kOXTPlatformKeyCodeKeypadAdd,
+	/* 0x46 */ kOXTPlatformKeyCodeUndefined,
+	/* 0x47 */ kOXTPlatformKeyCodeNumLock, // COCO-TODO: This should be keypad-clear - double-check!
+	/* 0x48 */ kOXTPlatformKeyCodeVolumeUp,
+	/* 0x49 */ kOXTPlatformKeyCodeVolumeDown,
+	/* 0x4A */ kOXTPlatformKeyCodeMute,
+	/* 0x4B */ kOXTPlatformKeyCodeKeypadDivide,
+	/* 0x4C */ kOXTPlatformKeyCodeKeypadEnter,
+	/* 0x4D */ kOXTPlatformKeyCodeUndefined,
+	/* 0x4E */ kOXTPlatformKeyCodeKeypadSubtract,
+	/* 0x4F */ kOXTPlatformKeyCodeF18,
+	/* 0x50 */ kOXTPlatformKeyCodeF19,
+	/* 0x51 */ kOXTPlatformKeyCodeKeypadEqual,
+	/* 0x52 */ kOXTPlatformKeyCodeKeypad0,
+	/* 0x53 */ kOXTPlatformKeyCodeKeypad1,
+	/* 0x54 */ kOXTPlatformKeyCodeKeypad2,
+	/* 0x55 */ kOXTPlatformKeyCodeKeypad3,
+	/* 0x56 */ kOXTPlatformKeyCodeKeypad4,
+	/* 0x57 */ kOXTPlatformKeyCodeKeypad5,
+	/* 0x58 */ kOXTPlatformKeyCodeKeypad6,
+	/* 0x59 */ kOXTPlatformKeyCodeKeypad7,
+	/* 0x5A */ kOXTPlatformKeyCodeF20,
+	/* 0x5B */ kOXTPlatformKeyCodeKeypad8,
+	/* 0x5C */ kOXTPlatformKeyCodeKeypad9,
+	/* 0x5D */ kOXTPlatformKeyCodeJISYen,
+	/* 0x5E */ kOXTPlatformKeyCodeJISUnderscore,
+	/* 0x5F */ kOXTPlatformKeyCodeJISKeypadComma,
+	/* 0x60 */ kOXTPlatformKeyCodeF5,
+	/* 0x61 */ kOXTPlatformKeyCodeF6,
+	/* 0x62 */ kOXTPlatformKeyCodeF7,
+	/* 0x63 */ kOXTPlatformKeyCodeF3,
+	/* 0x64 */ kOXTPlatformKeyCodeF8,
+	/* 0x65 */ kOXTPlatformKeyCodeF9,
+	/* 0x66 */ kOXTPlatformKeyCodeJISEisu,
+	/* 0x67 */ kOXTPlatformKeyCodeF11,
+	/* 0x68 */ kOXTPlatformKeyCodeJISKana,
+	/* 0x69 */ kOXTPlatformKeyCodeF13,
+	/* 0x6A */ kOXTPlatformKeyCodeF16,
+	/* 0x6B */ kOXTPlatformKeyCodeF14,
+	/* 0x6C */ kOXTPlatformKeyCodeUndefined,
+	/* 0x6D */ kOXTPlatformKeyCodeF10,
+	/* 0x6E */ kOXTPlatformKeyCodeMenu,
+	/* 0x6F */ kOXTPlatformKeyCodeF12,
+	/* 0x70 */ kOXTPlatformKeyCodeUndefined,
+	/* 0x71 */ kOXTPlatformKeyCodeF15,
+	/* 0x72 */ kOXTPlatformKeyCodeHelp,
+	/* 0x73 */ kOXTPlatformKeyCodeBegin,
+	/* 0x74 */ kOXTPlatformKeyCodePrevious,
+	/* 0x75 */ kOXTPlatformKeyCodeDelete,
+	/* 0x76 */ kOXTPlatformKeyCodeF4,
+	/* 0x77 */ kOXTPlatformKeyCodeEnd,
+	/* 0x78 */ kOXTPlatformKeyCodeF2,
+	/* 0x79 */ kOXTPlatformKeyCodeNext,
+	/* 0x7A */ kOXTPlatformKeyCodeF1,
+	/* 0x7B */ kOXTPlatformKeyCodeLeft,
+	/* 0x7C */ kOXTPlatformKeyCodeRight,
+	/* 0x7D */ kOXTPlatformKeyCodeDown,
+	/* 0x7E */ kOXTPlatformKeyCodeUp,
+	/* 0x7F */ kOXTPlatformKeyCodeUndefined,
 };
 
-bool MCMacPlatformMapKeyCode(uint32_t p_mac_keycode, uint32_t p_modifier_flags, MCPlatformKeyCode& r_keycode)
+bool OXTMacPlatformMapKeyCode(uint32_t p_mac_keycode, uint32_t p_modifier_flags, OXTPlatformKeyCode& r_keycode)
 {
 	if (p_mac_keycode > 0x7f)
 		return false;
     
-	if (s_mac_keycode_map[p_mac_keycode] == kMCPlatformKeyCodeUndefined)
+	if (s_mac_keycode_map[p_mac_keycode] == kOXTPlatformKeyCodeUndefined)
 		return false;
     
     // PLATFORM-TODO: Shifted keysym handling should be in the engine rather than
@@ -252,37 +252,37 @@ bool MCMacPlatformMapKeyCode(uint32_t p_mac_keycode, uint32_t p_modifier_flags, 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCPlatformModifiers MCMacPlatformMapNSModifiersToModifiers(NSUInteger p_modifiers)
+OXTPlatformModifiers OXTMacPlatformMapNSModifiersToModifiers(NSUInteger p_modifiers)
 {
-	MCPlatformModifiers t_modifiers;
+	OXTPlatformModifiers t_modifiers;
 	t_modifiers = 0;
 	
 	if ((p_modifiers & NSShiftKeyMask) != 0)
-		t_modifiers |= kMCPlatformModifierShift;
+		t_modifiers |= kOXTPlatformModifierShift;
 	if ((p_modifiers & NSAlternateKeyMask) != 0)
-		t_modifiers |= kMCPlatformModifierOption;
+		t_modifiers |= kOXTPlatformModifierOption;
 	
 	// COCOA-TODO: Abstract Command/Control switching.
 	if ((p_modifiers & NSControlKeyMask) != 0)
-		t_modifiers |= kMCPlatformModifierCommand;
+		t_modifiers |= kOXTPlatformModifierCommand;
 	if ((p_modifiers & NSCommandKeyMask) != 0)
-		t_modifiers |= kMCPlatformModifierControl;
+		t_modifiers |= kOXTPlatformModifierControl;
 	
 	if ((p_modifiers & NSAlphaShiftKeyMask) != 0)
-		t_modifiers |= kMCPlatformModifierCapsLock;
+		t_modifiers |= kOXTPlatformModifierCapsLock;
 
 	return t_modifiers;
 }
 
-MCPlatformModifiers MCPlatformGetModifiersState(void)
+OXTPlatformModifiers OXTPlatformGetModifiersState(void)
 {
-	return MCMacPlatformMapNSModifiersToModifiers([NSEvent modifierFlags]);
+	return OXTMacPlatformMapNSModifiersToModifiers([NSEvent modifierFlags]);
 }
 
-bool MCPlatformGetKeyState(MCPlatformKeyCode*& r_codes, uindex_t& r_code_count)
+bool OXTPlatformGetKeyState(OXTPlatformKeyCode*& r_codes, uindex_t& r_code_count)
 {
-	MCPlatformKeyCode *t_codes;
-	if (!MCMemoryNewArray(128, t_codes))
+	OXTPlatformKeyCode *t_codes;
+	if (!OXTMemoryNewArray(128, t_codes))
 		return false;
 	
 	uindex_t t_code_count;
@@ -294,8 +294,8 @@ bool MCPlatformGetKeyState(MCPlatformKeyCode*& r_codes, uindex_t& r_code_count)
 		
 		// (What the key types without Shift, whether Shift is down or not: that is what
 		// the keysDown has on this platform.)
-		MCPlatformKeyCode t_code;
-        if (MCMacPlatformMapKeyCode(i, 0, t_code))
+		OXTPlatformKeyCode t_code;
+        if (OXTMacPlatformMapKeyCode(i, 0, t_code))
 			t_codes[t_code_count++] = t_code;
 	}
 	
@@ -308,25 +308,25 @@ bool MCPlatformGetKeyState(MCPlatformKeyCode*& r_codes, uindex_t& r_code_count)
 ////////////////////////////////////////////////////////////////////////////////
 
 // The modifier keys as the engine has them: from the last event that said
-static MCPlatformModifiers s_last_modifiers = 0;
+static OXTPlatformModifiers s_last_modifiers = 0;
 
-void MCMacPlatformHandleModifiersChanged(MCPlatformModifiers p_modifiers)
+void OXTMacPlatformHandleModifiersChanged(OXTPlatformModifiers p_modifiers)
 {
 	if (s_last_modifiers != p_modifiers)
 	{
 		s_last_modifiers = p_modifiers;
-		MCPlatformCallbackSendModifiersChanged(p_modifiers);
+		OXTPlatformCallbackSendModifiersChanged(p_modifiers);
 	}
 }
 
-MCPlatformModifiers MCMacPlatformGetLastModifiers(void)
+OXTPlatformModifiers OXTMacPlatformGetLastModifiers(void)
 {
 	return s_last_modifiers;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCMacMapNSStringToCodepoint(NSString *p_string, codepoint_t& r_codepoint)
+bool OXTMacMapNSStringToCodepoint(NSString *p_string, codepoint_t& r_codepoint)
 {
 	// If the length of the string is zero, do nothing.
 	if ([p_string length] == 0)
@@ -349,112 +349,112 @@ bool MCMacMapNSStringToCodepoint(NSString *p_string, codepoint_t& r_codepoint)
 	t_low = [p_string characterAtIndex: 1];
 	
 	// If we don't have a high then a low, do nothing.
-	if (!MCUnicodeCodepointIsHighSurrogate(t_high) ||
-		!MCUnicodeCodepointIsLowSurrogate(t_low))
+	if (!OXTUnicodeCodepointIsHighSurrogate(t_high) ||
+		!OXTUnicodeCodepointIsLowSurrogate(t_low))
 		return false;
 	
 	// We have a valid surrogate pair so return its value!
-	r_codepoint = MCStringSurrogatesToCodepoint(t_high, t_low);
+	r_codepoint = OXTStringSurrogatesToCodepoint(t_high, t_low);
 	
 	return true;
 }
 
-bool MCMacMapCodepointToNSString(codepoint_t p_codepoint, NSString*& r_string)
+bool OXTMacMapCodepointToNSString(codepoint_t p_codepoint, NSString*& r_string)
 {
 	unichar_t t_chars[2];
 	unsigned int t_char_count;
-	t_char_count = MCStringCodepointToSurrogates(p_codepoint, t_chars);
+	t_char_count = OXTStringCodepointToSurrogates(p_codepoint, t_chars);
 	r_string = [[NSString alloc] initWithCharacters: t_chars length: t_char_count];
 	return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static struct { SEL selector; MCPlatformTextInputAction action; } s_mac_input_action_map[] =
+static struct { SEL selector; OXTPlatformTextInputAction action; } s_mac_input_action_map[] =
 {
-	{ @selector(capitalizeWord:), kMCPlatformTextInputActionCapitalizeWord },
-	{ @selector(changeCaseOfLetter:), kMCPlatformTextInputActionChangeCaseOfLetter },
-	{ @selector(deleteBackward:), kMCPlatformTextInputActionDeleteBackward },
-	{ @selector(deleteBackwardByDecomposingPreviousCharacter:), kMCPlatformTextInputActionDeleteBackwardByDecomposingPreviousCharacter },
-	{ @selector(deleteForward:), kMCPlatformTextInputActionDeleteForward },
-	{ @selector(deleteToBeginningOfLine:), kMCPlatformTextInputActionDeleteToBeginningOfLine },
-	{ @selector(deleteToBeginningOfParagraph:), kMCPlatformTextInputActionDeleteToBeginningOfParagraph },
-	{ @selector(deleteToEndOfLine:), kMCPlatformTextInputActionDeleteToEndOfLine },
-	{ @selector(deleteToEndOfParagraph:), kMCPlatformTextInputActionDeleteToEndOfParagraph },
-	{ @selector(deleteWordBackward:), kMCPlatformTextInputActionDeleteWordBackward },
-	{ @selector(deleteWordForward:), kMCPlatformTextInputActionDeleteWordForward },
-	{ @selector(insertBacktab:), kMCPlatformTextInputActionInsertBacktab },
-	{ @selector(insertContainerBreak:), kMCPlatformTextInputActionInsertContainerBreak },
-	{ @selector(insertLineBreak:), kMCPlatformTextInputActionInsertLineBreak },
-	{ @selector(insertNewline:), kMCPlatformTextInputActionInsertNewline },
-	{ @selector(insertParagraphSeparator:), kMCPlatformTextInputActionInsertParagraphSeparator },
-	{ @selector(insertTab:), kMCPlatformTextInputActionInsertTab },
-	{ @selector(lowercaseWord:), kMCPlatformTextInputActionLowercaseWord },
-	{ @selector(moveBackward:), kMCPlatformTextInputActionMoveBackward },
-	{ @selector(moveBackwardAndModifySelection:), kMCPlatformTextInputActionMoveBackwardAndModifySelection },
-	{ @selector(moveParagraphForwardAndModifySelection:), kMCPlatformTextInputActionMoveParagraphForwardAndModifySelection },
-	{ @selector(moveParagraphBackwardAndModifySelection:), kMCPlatformTextInputActionMoveParagraphBackwardAndModifySelection },
-	{ @selector(moveToBeginningOfDocumentAndModfySelection:), kMCPlatformTextInputActionMoveToBeginningOfDocumentAndModfySelection },
-	{ @selector(moveToEndOfDocumentAndModfySelection:), kMCPlatformTextInputActionMoveToEndOfDocumentAndModfySelection },
-	{ @selector(moveToBeginningOfLineAndModfySelection:), kMCPlatformTextInputActionMoveToBeginningOfLineAndModfySelection },
-	{ @selector(moveToEndOfLineAndModfySelection:), kMCPlatformTextInputActionMoveToEndOfLineAndModfySelection },
-	{ @selector(moveToBeginningOfParagraphAndModfySelection:), kMCPlatformTextInputActionMoveToBeginningOfParagraphAndModfySelection },
-	{ @selector(moveToEndOfParagraphAndModfySelection:), kMCPlatformTextInputActionMoveToEndOfParagraphAndModfySelection },
-	{ @selector(moveToLeftEndOfLine:), kMCPlatformTextInputActionMoveToLeftEndOfLine },
-	{ @selector(moveToLeftEndOfLineAndModfySelection:), kMCPlatformTextInputActionMoveToLeftEndOfLineAndModfySelection },
-	{ @selector(moveToRightEndOfLine:), kMCPlatformTextInputActionMoveToRightEndOfLine },
-	{ @selector(moveToRightEndOfLineAndModfySelection:), kMCPlatformTextInputActionMoveToRightEndOfLineAndModfySelection },
-	{ @selector(moveDown:), kMCPlatformTextInputActionMoveDown },
-	{ @selector(moveDownAndModifySelection:), kMCPlatformTextInputActionMoveDownAndModifySelection },
-	{ @selector(moveForward:), kMCPlatformTextInputActionMoveForward },
-	{ @selector(moveForwardAndModifySelection:), kMCPlatformTextInputActionMoveForwardAndModifySelection },
-	{ @selector(moveLeft:), kMCPlatformTextInputActionMoveLeft },
-	{ @selector(moveLeftAndModifySelection:), kMCPlatformTextInputActionMoveLeftAndModifySelection },
-	{ @selector(moveRight:), kMCPlatformTextInputActionMoveRight },
-	{ @selector(moveRightAndModifySelection:), kMCPlatformTextInputActionMoveRightAndModifySelection },
-	{ @selector(moveToBeginningOfDocument:), kMCPlatformTextInputActionMoveToBeginningOfDocument },
-	{ @selector(moveToBeginningOfLine:), kMCPlatformTextInputActionMoveToBeginningOfLine },
-	{ @selector(moveToBeginningOfParagraph:), kMCPlatformTextInputActionMoveToBeginningOfParagraph },
-	{ @selector(moveToEndOfDocument:), kMCPlatformTextInputActionMoveToEndOfDocument },
-	{ @selector(moveToEndOfLine:), kMCPlatformTextInputActionMoveToEndOfLine },
-	{ @selector(moveToEndOfParagraph:), kMCPlatformTextInputActionMoveToEndOfParagraph },
-	{ @selector(moveUp:), kMCPlatformTextInputActionMoveUp },
-	{ @selector(moveUpAndModifySelection:), kMCPlatformTextInputActionMoveUpAndModifySelection },
-	{ @selector(moveWordBackward:), kMCPlatformTextInputActionMoveWordBackward },
-	{ @selector(moveWordBackwardAndModifySelection:), kMCPlatformTextInputActionMoveWordBackwardAndModifySelection },
-	{ @selector(moveWordForward:), kMCPlatformTextInputActionMoveWordForward },
-	{ @selector(moveWordForwardAndModifySelection:), kMCPlatformTextInputActionMoveWordForwardAndModifySelection },
-	{ @selector(moveWordLeft:), kMCPlatformTextInputActionMoveWordLeft },
-	{ @selector(moveWordLeftAndModifySelection:), kMCPlatformTextInputActionMoveWordLeftAndModifySelection },
-	{ @selector(moveWordRight:), kMCPlatformTextInputActionMoveWordRight },
-	{ @selector(moveWordRightAndModifySelection:), kMCPlatformTextInputActionMoveWordRightAndModifySelection },
-	{ @selector(pageUp:), kMCPlatformTextInputActionPageUp },
-	{ @selector(pageUpAndModifySelection:), kMCPlatformTextInputActionPageUpAndModifySelection },
-	{ @selector(pageDown:), kMCPlatformTextInputActionPageDown },
-	{ @selector(pageDownAndModifySelection:), kMCPlatformTextInputActionPageDownAndModifySelection },
-	{ @selector(scrollToBeginningOfDocument:), kMCPlatformTextInputActionScrollToBeginningOfDocument },
-	{ @selector(scrollToEndOfDocument:), kMCPlatformTextInputActionScrollToEndOfDocument },
-	{ @selector(scrollLineUp:), kMCPlatformTextInputActionScrollLineUp },
-	{ @selector(scrollLineDown:), kMCPlatformTextInputActionScrollLineDown },
-	{ @selector(scrollPageUp:), kMCPlatformTextInputActionScrollPageUp },
-	{ @selector(scrollPageDown:), kMCPlatformTextInputActionScrollPageDown },
-	{ @selector(selectAll:), kMCPlatformTextInputActionSelectAll },
-	{ @selector(selectLine:), kMCPlatformTextInputActionSelectLine },
-	{ @selector(selectParagraph:), kMCPlatformTextInputActionSelectParagraph },
-	{ @selector(selectWord:), kMCPlatformTextInputActionSelectWord },
-	{ @selector(transpose:), kMCPlatformTextInputActionTranspose },
-	{ @selector(transposeWords:), kMCPlatformTextInputActionTransposeWords },
-	{ @selector(uppercaseWord:), kMCPlatformTextInputActionUppercaseWord },
-	{ @selector(yank:), kMCPlatformTextInputActionYank },
-	{ @selector(cut:), kMCPlatformTextInputActionCut },
-	{ @selector(copy:), kMCPlatformTextInputActionCopy },
-	{ @selector(paste:), kMCPlatformTextInputActionPaste },
-	{ @selector(undo:), kMCPlatformTextInputActionUndo },
-	{ @selector(redo:), kMCPlatformTextInputActionRedo },
-	{ @selector(delete:), kMCPlatformTextInputActionDelete },
+	{ @selector(capitalizeWord:), kOXTPlatformTextInputActionCapitalizeWord },
+	{ @selector(changeCaseOfLetter:), kOXTPlatformTextInputActionChangeCaseOfLetter },
+	{ @selector(deleteBackward:), kOXTPlatformTextInputActionDeleteBackward },
+	{ @selector(deleteBackwardByDecomposingPreviousCharacter:), kOXTPlatformTextInputActionDeleteBackwardByDecomposingPreviousCharacter },
+	{ @selector(deleteForward:), kOXTPlatformTextInputActionDeleteForward },
+	{ @selector(deleteToBeginningOfLine:), kOXTPlatformTextInputActionDeleteToBeginningOfLine },
+	{ @selector(deleteToBeginningOfParagraph:), kOXTPlatformTextInputActionDeleteToBeginningOfParagraph },
+	{ @selector(deleteToEndOfLine:), kOXTPlatformTextInputActionDeleteToEndOfLine },
+	{ @selector(deleteToEndOfParagraph:), kOXTPlatformTextInputActionDeleteToEndOfParagraph },
+	{ @selector(deleteWordBackward:), kOXTPlatformTextInputActionDeleteWordBackward },
+	{ @selector(deleteWordForward:), kOXTPlatformTextInputActionDeleteWordForward },
+	{ @selector(insertBacktab:), kOXTPlatformTextInputActionInsertBacktab },
+	{ @selector(insertContainerBreak:), kOXTPlatformTextInputActionInsertContainerBreak },
+	{ @selector(insertLineBreak:), kOXTPlatformTextInputActionInsertLineBreak },
+	{ @selector(insertNewline:), kOXTPlatformTextInputActionInsertNewline },
+	{ @selector(insertParagraphSeparator:), kOXTPlatformTextInputActionInsertParagraphSeparator },
+	{ @selector(insertTab:), kOXTPlatformTextInputActionInsertTab },
+	{ @selector(lowercaseWord:), kOXTPlatformTextInputActionLowercaseWord },
+	{ @selector(moveBackward:), kOXTPlatformTextInputActionMoveBackward },
+	{ @selector(moveBackwardAndModifySelection:), kOXTPlatformTextInputActionMoveBackwardAndModifySelection },
+	{ @selector(moveParagraphForwardAndModifySelection:), kOXTPlatformTextInputActionMoveParagraphForwardAndModifySelection },
+	{ @selector(moveParagraphBackwardAndModifySelection:), kOXTPlatformTextInputActionMoveParagraphBackwardAndModifySelection },
+	{ @selector(moveToBeginningOfDocumentAndModfySelection:), kOXTPlatformTextInputActionMoveToBeginningOfDocumentAndModfySelection },
+	{ @selector(moveToEndOfDocumentAndModfySelection:), kOXTPlatformTextInputActionMoveToEndOfDocumentAndModfySelection },
+	{ @selector(moveToBeginningOfLineAndModfySelection:), kOXTPlatformTextInputActionMoveToBeginningOfLineAndModfySelection },
+	{ @selector(moveToEndOfLineAndModfySelection:), kOXTPlatformTextInputActionMoveToEndOfLineAndModfySelection },
+	{ @selector(moveToBeginningOfParagraphAndModfySelection:), kOXTPlatformTextInputActionMoveToBeginningOfParagraphAndModfySelection },
+	{ @selector(moveToEndOfParagraphAndModfySelection:), kOXTPlatformTextInputActionMoveToEndOfParagraphAndModfySelection },
+	{ @selector(moveToLeftEndOfLine:), kOXTPlatformTextInputActionMoveToLeftEndOfLine },
+	{ @selector(moveToLeftEndOfLineAndModfySelection:), kOXTPlatformTextInputActionMoveToLeftEndOfLineAndModfySelection },
+	{ @selector(moveToRightEndOfLine:), kOXTPlatformTextInputActionMoveToRightEndOfLine },
+	{ @selector(moveToRightEndOfLineAndModfySelection:), kOXTPlatformTextInputActionMoveToRightEndOfLineAndModfySelection },
+	{ @selector(moveDown:), kOXTPlatformTextInputActionMoveDown },
+	{ @selector(moveDownAndModifySelection:), kOXTPlatformTextInputActionMoveDownAndModifySelection },
+	{ @selector(moveForward:), kOXTPlatformTextInputActionMoveForward },
+	{ @selector(moveForwardAndModifySelection:), kOXTPlatformTextInputActionMoveForwardAndModifySelection },
+	{ @selector(moveLeft:), kOXTPlatformTextInputActionMoveLeft },
+	{ @selector(moveLeftAndModifySelection:), kOXTPlatformTextInputActionMoveLeftAndModifySelection },
+	{ @selector(moveRight:), kOXTPlatformTextInputActionMoveRight },
+	{ @selector(moveRightAndModifySelection:), kOXTPlatformTextInputActionMoveRightAndModifySelection },
+	{ @selector(moveToBeginningOfDocument:), kOXTPlatformTextInputActionMoveToBeginningOfDocument },
+	{ @selector(moveToBeginningOfLine:), kOXTPlatformTextInputActionMoveToBeginningOfLine },
+	{ @selector(moveToBeginningOfParagraph:), kOXTPlatformTextInputActionMoveToBeginningOfParagraph },
+	{ @selector(moveToEndOfDocument:), kOXTPlatformTextInputActionMoveToEndOfDocument },
+	{ @selector(moveToEndOfLine:), kOXTPlatformTextInputActionMoveToEndOfLine },
+	{ @selector(moveToEndOfParagraph:), kOXTPlatformTextInputActionMoveToEndOfParagraph },
+	{ @selector(moveUp:), kOXTPlatformTextInputActionMoveUp },
+	{ @selector(moveUpAndModifySelection:), kOXTPlatformTextInputActionMoveUpAndModifySelection },
+	{ @selector(moveWordBackward:), kOXTPlatformTextInputActionMoveWordBackward },
+	{ @selector(moveWordBackwardAndModifySelection:), kOXTPlatformTextInputActionMoveWordBackwardAndModifySelection },
+	{ @selector(moveWordForward:), kOXTPlatformTextInputActionMoveWordForward },
+	{ @selector(moveWordForwardAndModifySelection:), kOXTPlatformTextInputActionMoveWordForwardAndModifySelection },
+	{ @selector(moveWordLeft:), kOXTPlatformTextInputActionMoveWordLeft },
+	{ @selector(moveWordLeftAndModifySelection:), kOXTPlatformTextInputActionMoveWordLeftAndModifySelection },
+	{ @selector(moveWordRight:), kOXTPlatformTextInputActionMoveWordRight },
+	{ @selector(moveWordRightAndModifySelection:), kOXTPlatformTextInputActionMoveWordRightAndModifySelection },
+	{ @selector(pageUp:), kOXTPlatformTextInputActionPageUp },
+	{ @selector(pageUpAndModifySelection:), kOXTPlatformTextInputActionPageUpAndModifySelection },
+	{ @selector(pageDown:), kOXTPlatformTextInputActionPageDown },
+	{ @selector(pageDownAndModifySelection:), kOXTPlatformTextInputActionPageDownAndModifySelection },
+	{ @selector(scrollToBeginningOfDocument:), kOXTPlatformTextInputActionScrollToBeginningOfDocument },
+	{ @selector(scrollToEndOfDocument:), kOXTPlatformTextInputActionScrollToEndOfDocument },
+	{ @selector(scrollLineUp:), kOXTPlatformTextInputActionScrollLineUp },
+	{ @selector(scrollLineDown:), kOXTPlatformTextInputActionScrollLineDown },
+	{ @selector(scrollPageUp:), kOXTPlatformTextInputActionScrollPageUp },
+	{ @selector(scrollPageDown:), kOXTPlatformTextInputActionScrollPageDown },
+	{ @selector(selectAll:), kOXTPlatformTextInputActionSelectAll },
+	{ @selector(selectLine:), kOXTPlatformTextInputActionSelectLine },
+	{ @selector(selectParagraph:), kOXTPlatformTextInputActionSelectParagraph },
+	{ @selector(selectWord:), kOXTPlatformTextInputActionSelectWord },
+	{ @selector(transpose:), kOXTPlatformTextInputActionTranspose },
+	{ @selector(transposeWords:), kOXTPlatformTextInputActionTransposeWords },
+	{ @selector(uppercaseWord:), kOXTPlatformTextInputActionUppercaseWord },
+	{ @selector(yank:), kOXTPlatformTextInputActionYank },
+	{ @selector(cut:), kOXTPlatformTextInputActionCut },
+	{ @selector(copy:), kOXTPlatformTextInputActionCopy },
+	{ @selector(paste:), kOXTPlatformTextInputActionPaste },
+	{ @selector(undo:), kOXTPlatformTextInputActionUndo },
+	{ @selector(redo:), kOXTPlatformTextInputActionRedo },
+	{ @selector(delete:), kOXTPlatformTextInputActionDelete },
 };
 
-bool MCMacMapSelectorToTextInputAction(SEL p_selector, MCPlatformTextInputAction& r_action)
+bool OXTMacMapSelectorToTextInputAction(SEL p_selector, OXTPlatformTextInputAction& r_action)
 {
 	for(uindex_t i = 0; i < sizeof(s_mac_input_action_map) / sizeof(s_mac_input_action_map[0]); i++)
 		if (p_selector == s_mac_input_action_map[i] . selector)
@@ -472,44 +472,44 @@ bool MCMacMapSelectorToTextInputAction(SEL p_selector, MCPlatformTextInputAction
 
 - (void)flagsChanged: (NSEvent *)event
 {
-	MCMacPlatformHandleModifiersChanged(MCMacPlatformMapNSModifiersToModifiers([event modifierFlags]));
+	OXTMacPlatformHandleModifiersChanged(OXTMacPlatformMapNSModifiersToModifiers([event modifierFlags]));
 
 	// OXT-Beyond: with the modifierRawKeys true, a modifier key pressed or
 	// let go of alone sends rawKeyDown or rawKeyUp, as on Windows and Linux
 	// (richmond62, openxtalk.org). macOS gives no key event for it, only this
 	// change of the flags; mac-modifier-keys.h says which key and which way.
-	if (MCInterfaceControlSettings() . modifier_raw_keys)
+	if (OXTInterfaceControlSettings() . modifier_raw_keys)
 		[self handleModifierKey: event];
 }
 
 - (void)handleModifierKey: (NSEvent *)event
 {
-	if (MCMacPlatformApplicationPseudoModalFor() != nil)
+	if (OXTMacPlatformApplicationPseudoModalFor() != nil)
 		return;
 
 	uint32_t t_key_code;
-	MCMacModifierKeyAction t_action;
-	if (!MCMacModifierKeyFromFlagsChanged([event keyCode], [event modifierFlags], t_key_code, t_action))
+	OXTMacModifierKeyAction t_action;
+	if (!OXTMacModifierKeyFromFlagsChanged([event keyCode], [event modifierFlags], t_key_code, t_action))
 		return;
 
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return;
 
-	if (t_action == kMCMacModifierKeyDown || t_action == kMCMacModifierKeyDownUp)
-		t_window -> ProcessModifierKey((MCPlatformKeyCode)t_key_code, true);
-	if (t_action == kMCMacModifierKeyUp || t_action == kMCMacModifierKeyDownUp)
-		t_window -> ProcessModifierKey((MCPlatformKeyCode)t_key_code, false);
+	if (t_action == kOXTMacModifierKeyDown || t_action == kOXTMacModifierKeyDownUp)
+		t_window -> ProcessModifierKey((OXTPlatformKeyCode)t_key_code, true);
+	if (t_action == kOXTMacModifierKeyUp || t_action == kOXTMacModifierKeyDownUp)
+		t_window -> ProcessModifierKey((OXTPlatformKeyCode)t_key_code, false);
 }
 
 // MW-2014-06-25: [[ Bug 12370 ]] Factor out key mapping code so it can be used by both
 //   IME and direct key events.
-void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, codepoint_t& r_mapped, codepoint_t& r_unmapped)
+void OXTMacPlatformMapKeyEvent(NSEvent *event, OXTPlatformKeyCode& r_key_code, codepoint_t& r_mapped, codepoint_t& r_unmapped)
 {
 	// (the engine does not know them all)
-	if (!MCMacPlatformMapKeyCode([event keyCode], [event modifierFlags], r_key_code))
-		r_key_code = kMCPlatformKeyCodeUndefined;
+	if (!OXTMacPlatformMapKeyCode([event keyCode], [event modifierFlags], r_key_code))
+		r_key_code = kOXTPlatformKeyCodeUndefined;
     
     // SN-2014-12-08: [[ Bug 14067 ]] If the key pressed was a numpad key, then we
     // do not produce a mapped char. That will allow a different treatment, as we
@@ -518,8 +518,8 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
     if (([event modifierFlags] & NSNumericPadKeyMask) != 0)
     {
         // (after an accent that does not go with it, it types the accent as well)
-        if (!MCMacMapNSStringToCodepoint([event characters], r_unmapped) &&
-            !MCMacMapNSStringToCodepoint([event charactersIgnoringModifiers], r_unmapped))
+        if (!OXTMacMapNSStringToCodepoint([event characters], r_unmapped) &&
+            !OXTMacMapNSStringToCodepoint([event charactersIgnoringModifiers], r_unmapped))
             r_unmapped = 0xffffffffU;
         r_mapped = r_unmapped;
         return;
@@ -535,10 +535,10 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
     //   flags, the characters / charactersIgnoringModifiers fields seem to be inverted.
     if (([event modifierFlags] & NSCommandKeyMask) == 0)
     {
-        if (!MCMacMapNSStringToCodepoint([event characters], r_mapped))
+        if (!OXTMacMapNSStringToCodepoint([event characters], r_mapped))
             r_mapped = 0xffffffffU;
         
-        if (!MCMacMapNSStringToCodepoint([event charactersIgnoringModifiers], r_unmapped))
+        if (!OXTMacMapNSStringToCodepoint([event charactersIgnoringModifiers], r_unmapped))
             r_unmapped = 0xffffffffU;
         
         // MW-2014-08-26: [[ Bug 13279 ]] If Ctrl is used, then Space onwards gets mapped to 0 onwards,
@@ -551,10 +551,10 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
     }
     else
     {
-        if (!MCMacMapNSStringToCodepoint([event charactersIgnoringModifiers], r_mapped))
+        if (!OXTMacMapNSStringToCodepoint([event charactersIgnoringModifiers], r_mapped))
             r_mapped = 0xffffffffU;
         
-        if (!MCMacMapNSStringToCodepoint([event characters], r_unmapped))
+        if (!OXTMacMapNSStringToCodepoint([event characters], r_unmapped))
             r_unmapped = 0xffffffffU;
     }
     
@@ -578,17 +578,17 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 	if ([self platformWindow] == nil)
 		return;
 	
-	MCMacPlatformHandleModifiersChanged(MCMacPlatformMapNSModifiersToModifiers([event modifierFlags]));
+	OXTMacPlatformHandleModifiersChanged(OXTMacPlatformMapNSModifiersToModifiers([event modifierFlags]));
 	
     // Make the event key code to a platform keycode and codepoints.
-    MCPlatformKeyCode t_key_code;
+    OXTPlatformKeyCode t_key_code;
     codepoint_t t_mapped_codepoint, t_unmapped_codepoint;
-    MCMacPlatformMapKeyEvent(event, t_key_code, t_mapped_codepoint, t_unmapped_codepoint);
+    OXTMacPlatformMapKeyEvent(event, t_key_code, t_mapped_codepoint, t_unmapped_codepoint);
     
     // Notify the host that a keyDown event has been received - this is to work around the
     // issue with IME not playing nice with rawKey messages. Eventually this should work
     // by completely separating rawKey messages from text input messages.
-    MCPlatformCallbackSendRawKeyDown([self platformWindow], t_key_code, t_mapped_codepoint, t_unmapped_codepoint);
+    OXTPlatformCallbackSendRawKeyDown([self platformWindow], t_key_code, t_mapped_codepoint, t_unmapped_codepoint);
     
 	if ([self useTextInput])
 	{
@@ -607,7 +607,7 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 
 - (void)keyUp: (NSEvent *)event
 {
-	MCMacPlatformHandleModifiersChanged(MCMacPlatformMapNSModifiersToModifiers([event modifierFlags]));
+	OXTMacPlatformHandleModifiersChanged(OXTMacPlatformMapNSModifiersToModifiers([event modifierFlags]));
 	
     // SN-2014-10-31: [[ Bug 13832 ]] We want the rawKeyUp and keyUp messages to be sent in their due course when
     //  useTextInput is true, since the key messages have been enqueued appropriately
@@ -618,7 +618,7 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 
 - (BOOL)useTextInput
 {
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return NO;
@@ -628,7 +628,7 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 
 - (void)insertText:(id)aString replacementRange:(NSRange)replacementRange
 {
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return;
@@ -637,8 +637,8 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 	// take the marked range if any, otherwise take the selected range.
 	if (replacementRange . location == NSNotFound)
 	{
-		MCRange t_marked_range, t_selected_range;
-		MCPlatformCallbackSendTextInputQueryTextRanges([self platformWindow], t_marked_range, t_selected_range);
+		OXTRange t_marked_range, t_selected_range;
+		OXTPlatformCallbackSendTextInputQueryTextRanges([self platformWindow], t_marked_range, t_selected_range);
 		if (t_marked_range . offset != UINDEX_MAX)
 			replacementRange = NSMakeRange(t_marked_range . offset, t_marked_range . length);
 		else
@@ -661,10 +661,10 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 	
 	// Insert the text replacing the given range and setting the selection after
 	// it... (It isn't clear what should - if anything - be selected after insert!).
-	MCPlatformCallbackSendTextInputInsertText(t_window,
+	OXTPlatformCallbackSendTextInputInsertText(t_window,
 											  t_chars, t_length,
-											  MCRangeMake(replacementRange . location, replacementRange . length),
-											  MCRangeMake(replacementRange . location + t_length, 0),
+											  OXTRangeMake(replacementRange . location, replacementRange . length),
+											  OXTRangeMake(replacementRange . location + t_length, 0),
 											  false);
 	
 	delete[] t_chars;
@@ -677,9 +677,9 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 
 - (void)doCommandBySelector:(SEL)aSelector
 {
-    //MCLog("doCommandBySelector:", 0);
+    //OXTLog("doCommandBySelector:", 0);
 	
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return;
@@ -697,10 +697,10 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 	}
 	else
 	{
-		MCPlatformTextInputAction t_action;
-		if (MCMacMapSelectorToTextInputAction(aSelector, t_action))
+		OXTPlatformTextInputAction t_action;
+		if (OXTMacMapSelectorToTextInputAction(aSelector, t_action))
 		{
-			MCPlatformCallbackSendTextInputAction([self platformWindow], t_action);
+			OXTPlatformCallbackSendTextInputAction([self platformWindow], t_action);
 			return;
 		}
 		
@@ -710,7 +710,7 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 
 - (void)setMarkedText:(id)aString selectedRange:(NSRange)newSelection replacementRange:(NSRange)replacementRange
 {
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return;
@@ -719,8 +719,8 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 	// take the marked range if any, otherwise take the selected range.
 	if (replacementRange . location == NSNotFound)
 	{
-		MCRange t_marked_range, t_selected_range;
-		MCPlatformCallbackSendTextInputQueryTextRanges(t_window, t_marked_range, t_selected_range);
+		OXTRange t_marked_range, t_selected_range;
+		OXTPlatformCallbackSendTextInputQueryTextRanges(t_window, t_marked_range, t_selected_range);
 		if (t_marked_range . offset != UINDEX_MAX)
 			replacementRange = NSMakeRange(t_marked_range . offset, t_marked_range . length);
 		else
@@ -741,10 +741,10 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 	
 	[t_string getCharacters: t_chars range: NSMakeRange(0, t_length)];
 
-	MCPlatformCallbackSendTextInputInsertText(t_window,
+	OXTPlatformCallbackSendTextInputInsertText(t_window,
 											  t_chars, t_length,
-											  MCRangeMake(replacementRange . location, replacementRange . length),
-											  MCRangeMake(replacementRange . location + newSelection . location, newSelection . length),
+											  OXTRangeMake(replacementRange . location, replacementRange . length),
+											  OXTRangeMake(replacementRange . location + newSelection . location, newSelection . length),
 											  true);
 
 	delete[] t_chars;
@@ -760,77 +760,77 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 
 - (void)unmarkText
 {
-    //MCLog("unmarkText", 0);
+    //OXTLog("unmarkText", 0);
 	
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return;
 	
 	// This is the 'commit' operation, any marked text currently in the buffer should be accepted.
 	// We do this by inserting an empty string, leaving the current selection untouched.
-	// OXT-Beyond: the nil is how MCPlatformHandleTextInputInsertText (desktop-keyboard.cpp) tells a
+	// OXT-Beyond: the nil is how OXTPlatformHandleTextInputInsertText (desktop-keyboard.cpp) tells a
 	// commit from an insert; it used to read the first of these no characters, and crashed.
 
-	MCRange t_marked_range, t_selected_range;
-	MCPlatformCallbackSendTextInputQueryTextRanges(t_window, t_marked_range, t_selected_range);
+	OXTRange t_marked_range, t_selected_range;
+	OXTPlatformCallbackSendTextInputQueryTextRanges(t_window, t_marked_range, t_selected_range);
 	
-	MCPlatformCallbackSendTextInputInsertText(t_window, nil, 0, MCRangeMake(0, 0), t_selected_range, false);
+	OXTPlatformCallbackSendTextInputInsertText(t_window, nil, 0, OXTRangeMake(0, 0), t_selected_range, false);
 	
 	[[self inputContext] discardMarkedText];
 }
 
 - (NSRange)selectedRange
 {
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return NSMakeRange(NSNotFound, 0);
 	
-	MCRange t_marked_range, t_selected_range;
-	MCPlatformCallbackSendTextInputQueryTextRanges(t_window, t_marked_range, t_selected_range);
-    //MCLog("selectedRange() = (%d, %d)", t_selected_range . offset, t_selected_range . length);
+	OXTRange t_marked_range, t_selected_range;
+	OXTPlatformCallbackSendTextInputQueryTextRanges(t_window, t_marked_range, t_selected_range);
+    //OXTLog("selectedRange() = (%d, %d)", t_selected_range . offset, t_selected_range . length);
 	return NSMakeRange(t_selected_range . offset, t_selected_range . length);
 }
 
 - (NSRange)markedRange
 {
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return NSMakeRange(NSNotFound, 0);
 	
-	MCRange t_marked_range, t_selected_range;
-	MCPlatformCallbackSendTextInputQueryTextRanges(t_window, t_marked_range, t_selected_range);
-    //MCLog("markedRange() = (%d, %d)", t_marked_range . offset, t_marked_range . length);
+	OXTRange t_marked_range, t_selected_range;
+	OXTPlatformCallbackSendTextInputQueryTextRanges(t_window, t_marked_range, t_selected_range);
+    //OXTLog("markedRange() = (%d, %d)", t_marked_range . offset, t_marked_range . length);
 	return NSMakeRange(t_marked_range . offset, t_marked_range . length);
 }
 
 - (BOOL)hasMarkedText
 {
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return NO;
 	
-	MCRange t_marked_range, t_selected_range;
-	MCPlatformCallbackSendTextInputQueryTextRanges(t_window, t_marked_range, t_selected_range);
-    //MCLog("hasMarkedText() = %d", t_marked_range . offset != UINDEX_MAX);
+	OXTRange t_marked_range, t_selected_range;
+	OXTPlatformCallbackSendTextInputQueryTextRanges(t_window, t_marked_range, t_selected_range);
+    //OXTLog("hasMarkedText() = %d", t_marked_range . offset != UINDEX_MAX);
 	return t_marked_range . offset != UINDEX_MAX;
 }
 
 - (NSAttributedString *)attributedSubstringForProposedRange:(NSRange)aRange actualRange:(NSRangePointer)actualRange
 {
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return nil;
 	
 	unichar_t *t_chars;
 	uindex_t t_char_count;
-	MCRange t_actual_range;
-	MCPlatformCallbackSendTextInputQueryText(t_window,
-											 MCRangeMake(aRange . location, aRange . length),
+	OXTRange t_actual_range;
+	OXTPlatformCallbackSendTextInputQueryText(t_window,
+											 OXTRangeMake(aRange . location, aRange . length),
 											 t_chars, t_char_count,
 											 t_actual_range);
 	
@@ -848,31 +848,31 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 
 - (NSArray*)validAttributesForMarkedText
 {
-    //MCLog("validAttributesForMarkedText() = []", nil);
+    //OXTLog("validAttributesForMarkedText() = []", nil);
 	return [NSArray array];
 }
 
 - (NSRect)firstRectForCharacterRange:(NSRange)aRange actualRange:(NSRangePointer)actualRange
 {
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return NSZeroRect;
 	
-	MCRange t_actual_range;
-	MCRectangle t_rect;
-	MCPlatformCallbackSendTextInputQueryTextRect(t_window,
-												 MCRangeMake(aRange . location, aRange . length),
+	OXTRange t_actual_range;
+	OXTRectangle t_rect;
+	OXTPlatformCallbackSendTextInputQueryTextRect(t_window,
+												 OXTRangeMake(aRange . location, aRange . length),
 												 t_rect,
 												 t_actual_range);
 	
 	NSRect t_ns_rect;
-	t_ns_rect = [self mapMCRectangleToNSRect: t_rect];
+	t_ns_rect = [self mapOXTRectangleToNSRect: t_rect];
 	
 	if (actualRange != nil)
 		*actualRange = NSMakeRange(t_actual_range . offset, t_actual_range . length);
 	
-    //MCLog("firstRectForCharacterRange(%d, %d -> %d, %d) = [%d, %d, %d, %d]", aRange . location, aRange . length, t_actual_range . offset, t_actual_range . length, t_rect . x, t_rect . y, t_rect . width, t_rect . height);
+    //OXTLog("firstRectForCharacterRange(%d, %d -> %d, %d) = [%d, %d, %d, %d]", aRange . location, aRange . length, t_actual_range . offset, t_actual_range . length, t_rect . x, t_rect . y, t_rect . width, t_rect . height);
 	
 	t_ns_rect . origin = [[self window] convertBaseToScreen: t_ns_rect . origin];
 	
@@ -883,18 +883,18 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 {
 	aPoint = [[self window] convertScreenToBase: aPoint];
 	
-	MCPoint t_location;
-	t_location = [self mapNSPointToMCPoint: aPoint];
+	OXTPoint t_location;
+	t_location = [self mapNSPointToOXTPoint: aPoint];
 	
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return 0;
 	
 	uindex_t t_index;
-	MCPlatformCallbackSendTextInputQueryTextIndex(t_window, t_location, t_index);
+	OXTPlatformCallbackSendTextInputQueryTextIndex(t_window, t_location, t_index);
 	
-    //MCLog("characterIndexForPoint(%d, %d) = %d", t_location . x, t_location . y, t_index);
+    //OXTLog("characterIndexForPoint(%d, %d) = %d", t_location . x, t_location . y, t_index);
 	
 	return t_index;
 }
@@ -906,7 +906,7 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 //   directly.
 - (void)synthesizeKeyPress: (uint32_t)p_key_code
 {
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return;
@@ -939,13 +939,13 @@ void MCMacPlatformMapKeyEvent(NSEvent *event, MCPlatformKeyCode& r_key_code, cod
 
 - (void)handleKeyPress: (NSEvent *)event isDown: (BOOL)pressed
 {
-	MCPlatformKeyCode t_key_code;
+	OXTPlatformKeyCode t_key_code;
 	codepoint_t t_mapped_codepoint;
 	codepoint_t t_unmapped_codepoint;
-    MCMacPlatformMapKeyEvent(event, t_key_code, t_mapped_codepoint, t_unmapped_codepoint);
+    OXTMacPlatformMapKeyEvent(event, t_key_code, t_mapped_codepoint, t_unmapped_codepoint);
     
 	// Finally we process.
-	MCMacPlatformWindow *t_window;
+	OXTMacPlatformWindow *t_window;
 	t_window = [self platformWindow];
 	if (t_window == nil)
 		return;

@@ -769,56 +769,56 @@ class EngineSource(unittest.TestCase):
     a Windows or a Mac desktop)."""
 
     def test_every_page_is_drawn_in_the_light_appearance(self):
-        page = body(source('printer.cpp'), 'void MCPrinter::DoPrint(')
-        order = [page.index(x) for x in ('t_was_light = MCscreen -> forcelightappearance(true);',
+        page = body(source('printer.cpp'), 'void OXTPrinter::DoPrint(')
+        order = [page.index(x) for x in ('t_was_light = OXTscreen -> forcelightappearance(true);',
                                          'p_card -> draw(t_context, p_src, false);',
                                          # (the parts of a theme are drawn when the page ends)
                                          'm_device -> End(t_context)',
-                                         'MCscreen -> forcelightappearance(t_was_light);')]
+                                         'OXTscreen -> forcelightappearance(t_was_light);')]
         self.assertEqual(order, sorted(order))
         # and nothing leaves in between, which would leave the screen light
         self.assertNotRegex(page[order[0]:order[-1]], r'\breturn\b|\bbreak\b|\bgoto\b')
 
     def test_it_is_put_back_and_nothing_is_told(self):
-        for name, start in (('w32-appearance.cpp', 'bool MCScreenDC::forcelightappearance(bool p_force)'),
-                            ('mac-system.mm', 'bool MCPlatformForceLightAppearance(bool p_force)'),
-                            ('em-dc.cpp', 'MCScreenDC::forcelightappearance(bool p_force)')):
+        for name, start in (('w32-appearance.cpp', 'bool OXTScreenDC::forcelightappearance(bool p_force)'),
+                            ('mac-system.mm', 'bool OXTPlatformForceLightAppearance(bool p_force)'),
+                            ('em-dc.cpp', 'OXTScreenDC::forcelightappearance(bool p_force)')):
             force = body(source(name), start)
             self.assertIn('t_was_forced = s_light_appearance_forced;', force, name)
             self.assertIn('return t_was_forced;', force, name)
             self.assertNotIn('Changed(', force, name)
             self.assertNotIn('dirtyall', force, name)
         # elsewhere, on Linux above all, a page is what it was
-        self.assertRegex(source('uidc.cpp'), r'bool MCUIDC::forcelightappearance\(bool p_force\)\s*\{\s*return false;\s*\}')
+        self.assertRegex(source('uidc.cpp'), r'bool OXTUIDC::forcelightappearance\(bool p_force\)\s*\{\s*return false;\s*\}')
         self.assertNotIn('forcelightappearance', source('lnxdc.cpp') + source('lnxdc.h'))
 
     def test_windows_takes_the_light_colours_and_keeps_a_scripts_own(self):
         appearance = source('w32-appearance.cpp')
-        read = body(appearance, 'void MCScreenDC::getsystemappearance(')
-        self.assertLess(read.index('if (MCWin32LightAppearanceIsForced())'), read.index('AppsUseLightTheme'))
-        colours = body(appearance, 'static void MCWin32SetDrawingColors(bool p_is_dark)')
+        read = body(appearance, 'void OXTScreenDC::getsystemappearance(')
+        self.assertLess(read.index('if (OXTWin32LightAppearanceIsForced())'), read.index('AppsUseLightTheme'))
+        colours = body(appearance, 'static void OXTWin32SetDrawingColors(bool p_is_dark)')
         self.assertIn('if (p_is_dark && !s_light_appearance_forced)', colours)
         # the brushColor, the penColor and the selectionHandleColor are a
         # script's to set: a page must not touch them
-        for name in ('MCbrushcolor', 'MCpencolor', 'MCselectioncolor'):
+        for name in ('OXTbrushcolor', 'OXTpencolor', 'OXTselectioncolor'):
             self.assertNotIn(name, colours)
         # the colours kept for the screen go on following Windows meanwhile
         self.assertIn('return s_light_appearance_forced && !s_system_colors_updating;',
-                      body(appearance, 'bool MCWin32LightAppearanceIsForced(void)'))
+                      body(appearance, 'bool OXTWin32LightAppearanceIsForced(void)'))
 
     def test_a_mac_draws_every_part_light(self):
         system = source('mac-system.mm')
-        self.assertIn('return !s_light_appearance_forced && MCMacPlatformAppAppearanceIsDark();',
-                      body(system, 'bool MCPlatformGetSystemAppearanceIsDark(void)'))
-        self.assertIn('if (MCPlatformLightAppearanceIsForced() || !MCMacPlatformSystemStyleIsDark())', system)
-        theme = body(source('mac-theme.mm'), 'bool MCPlatformGetControlThemePropColor(')
-        self.assertRegex(theme, r'if \(MCPlatformLightAppearanceIsForced\(\)\)\s*'
-                                r'p_state \|= kMCPlatformControlStateLightAppearance;')
+        self.assertIn('return !s_light_appearance_forced && OXTMacPlatformAppAppearanceIsDark();',
+                      body(system, 'bool OXTPlatformGetSystemAppearanceIsDark(void)'))
+        self.assertIn('if (OXTPlatformLightAppearanceIsForced() || !OXTMacPlatformSystemStyleIsDark())', system)
+        theme = body(source('mac-theme.mm'), 'bool OXTPlatformGetControlThemePropColor(')
+        self.assertRegex(theme, r'if \(OXTPlatformLightAppearanceIsForced\(\)\)\s*'
+                                r'p_state \|= kOXTPlatformControlStateLightAppearance;')
 
     def test_the_web_reads_its_colours_from_the_appearance(self):
-        self.assertIn('if (!s_light_appearance_forced && MCEmscriptenGetSystemAppearanceIsDark() != 0)',
-                      body(source('em-dc.cpp'), 'MCScreenDC::getsystemappearance('))
-        self.assertIn('MCscreen->getsystemappearance(t_appearance);',
+        self.assertIn('if (!s_light_appearance_forced && OXTEmscriptenGetSystemAppearanceIsDark() != 0)',
+                      body(source('em-dc.cpp'), 'OXTScreenDC::getsystemappearance('))
+        self.assertIn('OXTscreen->getsystemappearance(t_appearance);',
                       body(source('em-theme.cpp'), 'em_theme_is_dark(void)'))
 
 

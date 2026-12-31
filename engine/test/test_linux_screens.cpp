@@ -36,22 +36,22 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 namespace
 {
 
-std::string text(const MCRectangle& p_rect)
+std::string text(const OXTRectangle& p_rect)
 {
 	return std::to_string(p_rect . x) + "," + std::to_string(p_rect . y) + " " + std::to_string(p_rect . width) + "x" + std::to_string(p_rect . height);
 }
 
 // What a strut leaves of a monitor. The X screen is 3200 x 1080: a monitor of 1280 x 1024 and
 // at the right of it one of 1920 x 1080
-std::string left_of(MCRectangle p_monitor, const std::vector<unsigned long>& p_strut)
+std::string left_of(OXTRectangle p_monitor, const std::vector<unsigned long>& p_strut)
 {
 	EXPECT_EQ(12u, p_strut . size());
-	MCLinuxApplyStrut(p_strut . data(), 3200, 1080, p_monitor);
+	OXTLinuxApplyStrut(p_strut . data(), 3200, 1080, p_monitor);
 	return text(p_monitor);
 }
 
-const MCRectangle kLeft = {0, 0, 1280, 1024};
-const MCRectangle kRight = {1280, 0, 1920, 1080};
+const OXTRectangle kLeft = {0, 0, 1280, 1024};
+const OXTRectangle kRight = {1280, 0, 1920, 1080};
 
 }
 
@@ -109,13 +109,13 @@ namespace
 int scale_of(const char *p_string)
 {
 	int t_scale = 0;
-	return MCLinuxScaleFromString(p_string, t_scale) ? t_scale : 0;
+	return OXTLinuxScaleFromString(p_string, t_scale) ? t_scale : 0;
 }
 
 int scale_of_resources(const std::string& p_text)
 {
 	int t_scale = 0;
-	return MCLinuxScaleFromResources(p_text . data(), p_text . size(), t_scale) ? t_scale : 0;
+	return OXTLinuxScaleFromResources(p_text . data(), p_text . size(), t_scale) ? t_scale : 0;
 }
 
 }
@@ -186,9 +186,9 @@ public:
 	int find(const char *p_name, size_t p_length = SIZE_MAX) const
 	{
 		// (a copy of its own size, so that a tool that watches the memory sees one byte too many)
-		std::vector<uint8_t> t_data(m_data . begin(), m_data . begin() + MCMin(p_length, m_data . size()));
+		std::vector<uint8_t> t_data(m_data . begin(), m_data . begin() + OXTMin(p_length, m_data . size()));
 		int32_t t_value = 0;
-		return MCLinuxXSettingsFindInteger(t_data . data(), t_data . size(), p_name, t_value) ? t_value : 0;
+		return OXTLinuxXSettingsFindInteger(t_data . data(), t_data . size(), p_name, t_value) ? t_value : 0;
 	}
 
 	size_t size() const { return m_data . size(); }

@@ -53,53 +53,53 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "uidc.h"
 #endif
 
-int2 MCControl::defaultmargin = 4;
-int2 MCControl::xoffset;
-int2 MCControl::yoffset;
-double MCControl::aspect;
+int2 OXTControl::defaultmargin = 4;
+int2 OXTControl::xoffset;
+int2 OXTControl::yoffset;
+double OXTControl::aspect;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The rest of the engine, as all controls know it (control-host.h)
-static MCControlHost *s_control_host = nil;
+static OXTControlHost *s_control_host = nil;
 
-void MCControlSetHost(MCControlHost *p_host)
+void OXTControlSetHost(OXTControlHost *p_host)
 {
 	s_control_host = p_host;
 }
 
-MCControlHost *MCControlGetHost(void)
+OXTControlHost *OXTControlGetHost(void)
 {
 	return s_control_host;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCControl::MCControl()
+OXTControl::OXTControl()
 {
 	rect.x = rect.y = -1;
-	rect.width = MCminsize << 4;
-	rect.height = MCminsize << 2;
+	rect.width = OXTminsize << 4;
+	rect.height = OXTminsize << 2;
 	leftmargin = rightmargin = topmargin = bottommargin = defaultmargin;
 
 	// MW-2004-11-26: Initialise mx and my (VG)
 	mx = my = 0;
 
 	// MW-2009-06-09: [[ Bitmap Effects ]]
-	MCBitmapEffectsInitialize(m_bitmap_effects);
+	OXTBitmapEffectsInitialize(m_bitmap_effects);
 
 	// MW-2011-09-21: [[ Layers ]] Clear the layer attrs.
 	layer_resetattrs();
 	// MW-2011-09-21: [[ Layers ]] The layer starts off as static.
-	m_layer_mode_hint = kMCLayerModeHintStatic;
+	m_layer_mode_hint = kOXTLayerModeHintStatic;
     m_layer_has_clip_rect = false;
-    m_layer_clip_rect = kMCEmptyRectangle;
+    m_layer_clip_rect = kOXTEmptyRectangle;
 #ifdef _MAC_DESKTOP
 	m_tick_posted = false;
 #endif
 }
 
-MCControl::MCControl(const MCControl &cref) : MCObject(cref)
+OXTControl::OXTControl(const OXTControl &cref) : OXTObject(cref)
 {
 	leftmargin = cref.leftmargin;
 	rightmargin = cref.rightmargin;
@@ -112,8 +112,8 @@ MCControl::MCControl(const MCControl &cref) : MCObject(cref)
 
 	// MW-2009-06-09: [[ Bitmap Effects ]] Note that this is not currently robust
 	//   as the copy could silently fail.
-	MCBitmapEffectsInitialize(m_bitmap_effects);
-	MCBitmapEffectsAssign(m_bitmap_effects, cref . m_bitmap_effects);
+	OXTBitmapEffectsInitialize(m_bitmap_effects);
+	OXTBitmapEffectsAssign(m_bitmap_effects, cref . m_bitmap_effects);
 
 	// MW-2011-09-21: [[ Layers ]] Clear the layer attrs.
 	layer_resetattrs();
@@ -126,23 +126,23 @@ MCControl::MCControl(const MCControl &cref) : MCObject(cref)
 #endif
 }
 
-MCControl::~MCControl()
+OXTControl::~OXTControl()
 {
 	if (focused.IsBoundTo(this))
 		focused = nullptr;
     
-	MCscreen->stopmove(this, False);
+	OXTscreen->stopmove(this, False);
 
 	// MW-2009-06-11: [[ Bitmap Effects ]] Destroy the bitmap effects
-	MCBitmapEffectsFinalize(m_bitmap_effects);
+	OXTBitmapEffectsFinalize(m_bitmap_effects);
 }
 
-void MCControl::open()
+void OXTControl::open()
 {
 	if (opened == 0)
 	{
 		// MW-2011-10-01: [[ Bug 9777 ]] Special case for when 'open' / 'close' used to
-		//   reinitialize object (i.e. MCImage::reopen) - don't update layer attrs if
+		//   reinitialize object (i.e. OXTImage::reopen) - don't update layer attrs if
 		//   KEEP_LAYER is set.
 		if (!getstate(CS_KEEP_LAYER))
 			layer_resetattrs();
@@ -151,20 +151,20 @@ void MCControl::open()
 		state = (state & (CS_NO_MESSAGES | CS_NO_FILE | CS_SELECTED)) | (state & CS_KEEP_LAYER);
 	}
 	
-	MCObject::open();
+	OXTObject::open();
 }
 
-void MCControl::close()
+void OXTControl::close()
 {
 	// MW-2008-01-09: [[ Bug 5739 ]] Changing group layer cancels mousedown
 	if (opened == 1 && focused.IsBoundTo(this))
     {
         focused = nullptr;
     }
-	MCObject::close();
+	OXTObject::close();
 }
 
-void MCControl::kfocus()
+void OXTControl::kfocus()
 {
 	if (flags & F_TRAVERSAL_ON)
 	{
@@ -177,11 +177,11 @@ void MCControl::kfocus()
 		//   possible change in transient.
 		layer_transientchangedandredrawall(t_old_trans);;
 
-		message(MCM_focus_in);
+		message(OXTM_focus_in);
 	}
 }
 
-void MCControl::kunfocus()
+void OXTControl::kunfocus()
 {
 	if (state & CS_KFOCUSED)
 	{
@@ -194,20 +194,20 @@ void MCControl::kunfocus()
 		//   possible change in transient.
 		layer_transientchangedandredrawall(t_old_trans);
 
-		message(MCM_focus_out);
+		message(OXTM_focus_out);
 	}
 }
 
-Boolean MCControl::kdown(MCStringRef p_string, KeySym key)
+Boolean OXTControl::kdown(OXTStringRef p_string, KeySym key)
 {
-	if (MCObject::kdown(p_string, key))
+	if (OXTObject::kdown(p_string, key))
 		return True;
 	switch (key)
 	{
 	case XK_space:
 	case XK_Return:
 	case XK_KP_Enter:
-		message_with_valueref_args(MCM_mouse_up, MCSTR("1"));
+		message_with_valueref_args(OXTM_mouse_up, OXTSTR("1"));
 		return True;
 	default:
 		break;
@@ -215,17 +215,17 @@ Boolean MCControl::kdown(MCStringRef p_string, KeySym key)
 	return False;
 }
 
-Boolean MCControl::mfocus(int2 x, int2 y)
+Boolean OXTControl::mfocus(int2 x, int2 y)
 {
 	// SMR 594 do menu stuff before visibility check
 	if (state & CS_MENU_ATTACHED)
-		return MCObject::mfocus(x, y);
+		return OXTObject::mfocus(x, y);
 	if (!(flags & F_VISIBLE || showinvisible())
 	    || (flags & F_DISABLED && getstack()->gettool(this) == T_BROWSE))
 		return False;
 	if (state & CS_GRAB)
 	{
-		MCRectangle newrect = rect;
+		OXTRectangle newrect = rect;
 		newrect.x = x - xoffset;
 		newrect.y = y - yoffset;
 		mx = x;
@@ -233,17 +233,17 @@ Boolean MCControl::mfocus(int2 x, int2 y)
 		// MW-2011-08-18: [[ Layers ]] Set the rect.
 		if (newrect.x != rect.x || newrect.y != rect.y)
 			layer_setrect(newrect, false);
-		message_with_args(MCM_mouse_move, x, y);
+		message_with_args(OXTM_mouse_move, x, y);
 		return True;
 	}
 	if (state & CS_MOVE)
 	{
 		mx = x;
 		my = y;
-		MCSelectedObjectsContinueMove(x, y);
+		OXTSelectedObjectsContinueMove(x, y);
 		// MM-2012-09-05: [[ Property Listener ]] Moving object using IDE. Make sure location property is flagged as changed.
 		signallisteners(P_LOCATION);
-		message_with_args(MCM_mouse_move, x, y);
+		message_with_args(OXTM_mouse_move, x, y);
 		return True;
 	}
 	if (state & CS_SIZE)
@@ -251,27 +251,27 @@ Boolean MCControl::mfocus(int2 x, int2 y)
 		continuesize(x, y);
 		// MM-2012-09-05: [[ Property Listener ]] Resizing object using IDE. Make sure rect property is flagged as changed.
 		signallisteners(P_RECTANGLE);
-		message_with_args(MCM_mouse_move, x, y);
+		message_with_args(OXTM_mouse_move, x, y);
 		return True;
 	}
-	MCRectangle srect;
-	MCU_set_rect(srect, x, y, 1, 1);
+	OXTRectangle srect;
+	OXTU_set_rect(srect, x, y, 1, 1);
     
     mx = x;
     my = y;
     
 	Boolean is = maskrect(srect) || (state & CS_SELECTED
-	                                 && MCU_point_in_rect(geteffectiverect(), x, y)
+	                                 && OXTU_point_in_rect(geteffectiverect(), x, y)
 	                                 && sizehandles(x, y) != 0);
     
 	if (is || state & CS_MFOCUSED)
 	{
 		if (focused.IsBoundTo(this) || getstack() -> gettool(this) == T_POINTER)
 		{
-			if (MCDragDropIsTarget())
-				message_with_args(MCM_drag_move, x, y);
+			if (OXTDragDropIsTarget())
+				message_with_args(OXTM_drag_move, x, y);
 			else
-				message_with_args(MCM_mouse_move, x, y);
+				message_with_args(OXTM_mouse_move, x, y);
 		}
 	}
 	
@@ -301,7 +301,7 @@ Boolean MCControl::mfocus(int2 x, int2 y)
 	return is;
 }
 
-void MCControl::munfocus()
+void OXTControl::munfocus()
 {
 	if (focused.IsBoundTo(this))
 	{
@@ -310,7 +310,7 @@ void MCControl::munfocus()
 			mfocus(mx, my);
 			// IM-2013-08-07: [[ Bug 10671 ]] Release grabbed controls when removing focus
 			state &= ~(CS_MFOCUSED | CS_GRAB);
-			message(MCM_mouse_release);
+			message(OXTM_mouse_release);
 		}
 		else
 			leave();
@@ -319,7 +319,7 @@ void MCControl::munfocus()
 	my = rect.y - 1;
 }
 
-Boolean MCControl::doubledown(uint2 which)
+Boolean OXTControl::doubledown(uint2 which)
 {
 	switch (which)
 	{
@@ -334,7 +334,7 @@ Boolean MCControl::doubledown(uint2 which)
 		case T_IMAGE:
 		case T_GRAPHIC:
 		case T_POINTER:
-			message_with_valueref_args(MCM_mouse_double_down, MCSTR("1"));
+			message_with_valueref_args(OXTM_mouse_double_down, OXTSTR("1"));
 			break;
 		default:
 			return False;
@@ -342,13 +342,13 @@ Boolean MCControl::doubledown(uint2 which)
 		break;
 	case Button2:
 	case Button3:
-		message_with_args(MCM_mouse_double_down, which);
+		message_with_args(OXTM_mouse_double_down, which);
 		break;
 	}
 	return True;
 }
 
-Boolean MCControl::doubleup(uint2 which)
+Boolean OXTControl::doubleup(uint2 which)
 {
 	switch (which)
 	{
@@ -365,7 +365,7 @@ Boolean MCControl::doubleup(uint2 which)
 			// MW-2010-10-15: [[ Bug 9055 ]] Pass false here to prevent 'mouseUp' being sent.
 			end(false, false);
 		case T_BROWSE:
-			message_with_valueref_args(MCM_mouse_double_up, MCSTR("1"));
+			message_with_valueref_args(OXTM_mouse_double_up, OXTSTR("1"));
 			break;
 		default:
 			return False;
@@ -373,48 +373,48 @@ Boolean MCControl::doubleup(uint2 which)
 		break;
 	case Button2:
 	case Button3:
-		message_with_args(MCM_mouse_double_up, which);
+		message_with_args(OXTM_mouse_double_up, which);
 		break;
 	}
 	return True;
 }
 
-void MCControl::timer(MCNameRef mptr, MCParameter *params)
+void OXTControl::timer(OXTNameRef mptr, OXTParameter *params)
 {
-	if (MCNameIsEqualToCaseless(mptr, MCM_idle))
+	if (OXTNameIsEqualToCaseless(mptr, OXTM_idle))
 	{
 		if (opened && getstack()->gettool(this) == T_BROWSE)
 		{
 			Boolean again = False;
-			MCRectangle srect;
-			MCU_set_rect(srect, mx, my, 1, 1);
+			OXTRectangle srect;
+			OXTU_set_rect(srect, mx, my, 1, 1);
 			if (maskrect(srect))
 			{
-				if (conditionalmessage(HH_MOUSE_WITHIN, MCM_mouse_within) == ES_ERROR)
-					MCUncaughtErrorOfRepeatedMessage(this);
+				if (conditionalmessage(HH_MOUSE_WITHIN, OXTM_mouse_within) == ES_ERROR)
+					OXTUncaughtErrorOfRepeatedMessage(this);
 				else
 					again = True;
 			}
 			if (state & CS_MFOCUSED)
 			{
-				if (conditionalmessage(HH_MOUSE_STILL_DOWN, MCM_mouse_still_down) == ES_ERROR)
-					MCUncaughtErrorOfRepeatedMessage(this);
+				if (conditionalmessage(HH_MOUSE_STILL_DOWN, OXTM_mouse_still_down) == ES_ERROR)
+					OXTUncaughtErrorOfRepeatedMessage(this);
 				else
 					again = True;
 			}
 			if (hasownhandler(HH_IDLE))
 			{
-				if (message(MCM_idle) == ES_ERROR)
-					MCUncaughtErrorOfRepeatedMessage(this);
+				if (message(OXTM_idle) == ES_ERROR)
+					OXTUncaughtErrorOfRepeatedMessage(this);
 				else
 					again = True;
 			}
 			if (again)
-				MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
+				OXTscreen->addtimer(this, OXTM_idle, OXTInterfaceRateSettings() . idle_rate);
 		}
 	}
 	else
-		MCObject::timer(mptr, params);
+		OXTObject::timer(mptr, params);
 }
 
 #ifdef _MAC_DESKTOP
@@ -422,15 +422,15 @@ void MCControl::timer(MCNameRef mptr, MCParameter *params)
 // drawn again at every tick of a timer, which is not done any more. The ticks are still
 // there for as long as the control can be seen: each one ends a "wait for messages", and a
 // script may need that without knowing it
-void MCControl::posttick(MCNameRef p_message, uint4 p_delay)
+void OXTControl::posttick(OXTNameRef p_message, uint4 p_delay)
 {
 	if (m_tick_posted)
 		return;
 	m_tick_posted = true;
-	MCscreen -> addtimer(this, p_message, p_delay);
+	OXTscreen -> addtimer(this, p_message, p_delay);
 }
 
-void MCControl::tick(MCNameRef p_message, uint4 p_delay, bool p_again)
+void OXTControl::tick(OXTNameRef p_message, uint4 p_delay, bool p_again)
 {
 	m_tick_posted = false;
 	if (opened == 0 || !p_again || !isvisible())
@@ -443,21 +443,21 @@ void MCControl::tick(MCNameRef p_message, uint4 p_delay, bool p_again)
 }
 #endif
 
-uint2 MCControl::gettransient() const
+uint2 OXTControl::gettransient() const
 {
-	if (state & CS_KFOCUSED && MCThemeGetLook() == LF_MOTIF
+	if (state & CS_KFOCUSED && OXTThemeGetLook() == LF_MOTIF
 	        && !(extraflags & EF_NO_FOCUS_BORDER))
-		return MCfocuswidth;
+		return OXTfocuswidth;
 	return 0;
 }
 
-void MCControl::dirtyhandles(void)
+void OXTControl::dirtyhandles(void)
 {
 	if (getselected())
 		getcard()->dirtyselection(rect);
 }
 
-void MCControl::select()
+void OXTControl::select()
 {
 	state |= CS_SELECTED;
 	kunfocus();
@@ -465,7 +465,7 @@ void MCControl::select()
 	getcard()->dirtyselection(rect);
 }
 
-void MCControl::deselect()
+void OXTControl::deselect()
 {
 	if (state & CS_SELECTED)
 	{
@@ -475,44 +475,44 @@ void MCControl::deselect()
 	}
 }
 
-Boolean MCControl::del(bool p_check_flag)
+Boolean OXTControl::del(bool p_check_flag)
 {
 	if (!isdeletable(p_check_flag))
 	    return False;
 	
 	// A handler of the message may delete the control, or what it is on
-	MCObjectKeeper t_keeper(this);
-	MCObjectDeletion t_deletion(this);
+	OXTObjectKeeper t_keeper(this);
+	OXTObjectDeletion t_deletion(this);
 
     switch (gettype())
 	{
 	case CT_BUTTON:
-		t_deletion.message(MCM_delete_button);
+		t_deletion.message(OXTM_delete_button);
 		break;
 	case CT_EPS:
-		t_deletion.message(MCM_delete_eps);
+		t_deletion.message(OXTM_delete_eps);
 		break;
 	case CT_FIELD:
-		t_deletion.message(MCM_delete_field);
+		t_deletion.message(OXTM_delete_field);
 		break;
 	case CT_IMAGE:
-		t_deletion.message(MCM_delete_image);
+		t_deletion.message(OXTM_delete_image);
 		break;
 	case CT_SCROLLBAR:
-		t_deletion.message(MCM_delete_scrollbar);
+		t_deletion.message(OXTM_delete_scrollbar);
 		break;
 	case CT_PLAYER:
-		t_deletion.message(MCM_delete_player);
+		t_deletion.message(OXTM_delete_player);
 		break;
 	case CT_GRAPHIC:
-		t_deletion.message(MCM_delete_graphic);
+		t_deletion.message(OXTM_delete_graphic);
 		break;
 	case CT_GROUP:
-		t_deletion.message(MCM_delete_group);
-		t_deletion.message(MCM_delete_background);
+		t_deletion.message(OXTM_delete_group);
+		t_deletion.message(OXTM_delete_background);
 		break;
     case CT_WIDGET:
-        t_deletion.message(MCM_delete_widget);
+        t_deletion.message(OXTM_delete_widget);
         break;
 	default:
 		break;
@@ -536,47 +536,47 @@ Boolean MCControl::del(bool p_check_flag)
     // IM-2012-05-16 [[ BZ 10212 ]] deleting the dragtarget control in response
     // to a 'dragdrop' message would leave the drag pointing to the deleted
     // object, leading to an infinite loop if the target was a field
-    MCDragDropForgetObject(this, true);
+    OXTDragDropForgetObject(this, true);
     
 	if (!parent->dropcontrol(this))
 		return False;
 
-    // MCObject now does things on del(), so we must make sure we finish by
+    // OXTObject now does things on del(), so we must make sure we finish by
     // calling its implementation.
-    return MCObject::del(p_check_flag);
+    return OXTObject::del(p_check_flag);
 }
 
-void MCControl::paste(void)
+void OXTControl::paste(void)
 {
-	if (MCDefaultStackGet()->getmode() != WM_TOP_LEVEL)
+	if (OXTDefaultStackGet()->getmode() != WM_TOP_LEVEL)
 		return;
 
-	parent = MCDefaultStackGet()->getchild(CT_THIS, kMCEmptyString, CT_CARD);
-	MCCard *cptr = parent.GetAs<MCCard>();
+	parent = OXTDefaultStackGet()->getchild(CT_THIS, kOXTEmptyString, CT_CARD);
+	OXTCard *cptr = parent.GetAs<OXTCard>();
 	obj_id = 0;
 	//newcontrol->resetfontindex(oldstack);
-	if (!MCU_point_in_rect(cptr->getrect(), rect.x + (rect.width >> 1),
+	if (!OXTU_point_in_rect(cptr->getrect(), rect.x + (rect.width >> 1),
 	                       rect.y + (rect.height >> 1)))
-		setrect(MCU_center_rect(cptr->getrect(), rect));
+		setrect(OXTU_center_rect(cptr->getrect(), rect));
 	attach(OP_NONE, false);
 	if (!isdeleted() && getstack()->gettool(this) == T_POINTER && opened)
 	{
 		state |= CS_SELECTED;
-		MCSelectedObjectsReplace(this);
+		OXTSelectedObjectsReplace(this);
 		// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 		layer_redrawall();
 	}
 }
 
-/* The MCRereferenceChildrenVisitor visits each of a control's descendents
+/* The OXTRereferenceChildrenVisitor visits each of a control's descendents
  * recursively and makes sure they have a weak-proxy and that the parent is
  * updated. */
-class MCRereferenceChildrenVisitor: public MCObjectVisitor
+class OXTRereferenceChildrenVisitor: public OXTObjectVisitor
 {
 public:
-    static void Visit(MCControl *p_control)
+    static void Visit(OXTControl *p_control)
     {
-        MCRereferenceChildrenVisitor t_visitor(p_control);
+        OXTRereferenceChildrenVisitor t_visitor(p_control);
         
         /* Make sure the control has a weak proxy (needed to set the parent of
          * its children!). */
@@ -587,35 +587,35 @@ public:
     }
 
 private:
-    MCRereferenceChildrenVisitor(MCObject *p_new_parent)
+    OXTRereferenceChildrenVisitor(OXTObject *p_new_parent)
         : m_new_parent(p_new_parent)
     {
     }
 
-    bool OnControl(MCControl* p_control)
+    bool OnControl(OXTControl* p_control)
     {
         /* Update the control's parent */
         p_control->setparent(m_new_parent);
         
         /* Update its children */
-        MCRereferenceChildrenVisitor::Visit(p_control);
+        OXTRereferenceChildrenVisitor::Visit(p_control);
         
         return true;
     }
     
-    MCObject *m_new_parent;
+    OXTObject *m_new_parent;
 };
 
-void MCControl::getplace(uint2& r_layer, uint4& r_group)
+void OXTControl::getplace(uint2& r_layer, uint4& r_group)
 {
 	r_layer = 0;
 	getcard()->count(CT_LAYER, CT_UNDEFINED, this, r_layer, True);
 	r_group = parent->gettype() == CT_GROUP ? parent->getid() : 0;
 }
 
-void MCControl::undo(Ustruct *us)
+void OXTControl::undo(Ustruct *us)
 {
-	MCRectangle newrect = rect;
+	OXTRectangle newrect = rect;
 	switch (us->type)
 	{
 	case UT_MOVE:
@@ -633,13 +633,13 @@ void MCControl::undo(Ustruct *us)
 		break;
 	case UT_DELETE:
 		{
-			MCCard *card = (MCCard *)parent->getcard();
+			OXTCard *card = (OXTCard *)parent->getcard();
             
             /* Visit the control and its children, creating weak_proxys and
              * reparenting as we go. */
-            MCRereferenceChildrenVisitor::Visit(this);
+            OXTRereferenceChildrenVisitor::Visit(this);
             
-			MCObjectKeeper t_keeper(this);
+			OXTObjectKeeper t_keeper(this);
 			s_control_host->PutBack(card, this, us->ud.place.layer, us->ud.place.group);
 			// (Those that come back together are selected then)
 			us->type = UT_REPLACE;
@@ -671,25 +671,25 @@ void MCControl::undo(Ustruct *us)
 }
 
 // MW-2011-09-06: [[ Redraw ]] Added 'sprite' option - if true, ink and opacity are not set.
-void MCControl::draw(MCDC *dc, const MCRectangle &dirty, bool p_isolated, bool p_sprite)
+void OXTControl::draw(OXTDC *dc, const OXTRectangle &dirty, bool p_isolated, bool p_sprite)
 {
 	fprintf(stderr, "Control: ERROR tried to draw control id %d\n", obj_id);
 }
 
-Boolean MCControl::kfocusset(MCControl *target)
+Boolean OXTControl::kfocusset(OXTControl *target)
 {
 	if (target == this)
 		return True;
 	return False;
 }
 
-MCControl *MCControl::clone(Boolean attach, Object_pos p, bool invisible)
+OXTControl *OXTControl::clone(Boolean attach, Object_pos p, bool invisible)
 {
 	fprintf(stderr, "Control: ERROR tried to clone control id %d\n", obj_id);
 	return NULL;
 }
 
-MCControl *MCControl::findnum(Chunk_term type, uint2 &num)
+OXTControl *OXTControl::findnum(Chunk_term type, uint2 &num)
 {
 	if ((type == gettype() || type == CT_LAYER) && num-- == 0)
 		return this;
@@ -697,16 +697,16 @@ MCControl *MCControl::findnum(Chunk_term type, uint2 &num)
 		return NULL;
 }
 
-MCControl *MCControl::findname(Chunk_term type, MCNameRef p_name)
+OXTControl *OXTControl::findname(Chunk_term type, OXTNameRef p_name)
 {
 	if ((type == gettype() || type == CT_LAYER)
-	        && MCU_matchname(p_name, gettype(), getname()))
+	        && OXTU_matchname(p_name, gettype(), getname()))
 		return this;
 	else
 		return NULL;
 }
 
-MCControl *MCControl::findid(Chunk_term type, uint4 inid, Boolean alt)
+OXTControl *OXTControl::findid(Chunk_term type, uint4 inid, Boolean alt)
 {
 	if ((type == gettype() || type == CT_LAYER)
 	    && (inid == obj_id || (alt && inid == altid)))
@@ -715,7 +715,7 @@ MCControl *MCControl::findid(Chunk_term type, uint4 inid, Boolean alt)
 		return NULL;
 }
 
-Boolean MCControl::count(Chunk_term type, MCObject *stop, uint2 &num)
+Boolean OXTControl::count(Chunk_term type, OXTObject *stop, uint2 &num)
 {
 	if (type == gettype() || type == CT_LAYER)
 		num++;
@@ -724,55 +724,55 @@ Boolean MCControl::count(Chunk_term type, MCObject *stop, uint2 &num)
 	return False;
 }
 
-Boolean MCControl::maskrect(const MCRectangle &srect)
+Boolean OXTControl::maskrect(const OXTRectangle &srect)
 {
 	if (!(flags & F_VISIBLE || showinvisible()))
 		return False;
-	MCRectangle drect = MCU_intersect_rect(srect, rect);
+	OXTRectangle drect = OXTU_intersect_rect(srect, rect);
 	return drect.width != 0 && drect.height != 0;
 }
 
-void MCControl::installaccels(MCStack *stack)
+void OXTControl::installaccels(OXTStack *stack)
 { }
 
-void MCControl::removeaccels(MCStack *stack)
+void OXTControl::removeaccels(OXTStack *stack)
 { }
 
-MCCdata *MCControl::getdata(uint4 cardid, Boolean clone)
+OXTCdata *OXTControl::getdata(uint4 cardid, Boolean clone)
 {
 	return NULL;
 }
 
-void MCControl::replacedata(MCCdata *&data, uint4 newid)
+void OXTControl::replacedata(OXTCdata *&data, uint4 newid)
 { }
 
-void MCControl::compactdata()
+void OXTControl::compactdata()
 { }
 
-void MCControl::resetfontindex(MCStack *oldstack)
+void OXTControl::resetfontindex(OXTStack *oldstack)
 {
 }
 
-Exec_stat MCControl::hscroll(int4 offset, Boolean doredraw)
-{
-	return ES_NORMAL;
-}
-Exec_stat MCControl::vscroll(int4 offset, Boolean doredraw)
+Exec_stat OXTControl::hscroll(int4 offset, Boolean doredraw)
 {
 	return ES_NORMAL;
 }
-void MCControl::readscrollbars()
+Exec_stat OXTControl::vscroll(int4 offset, Boolean doredraw)
+{
+	return ES_NORMAL;
+}
+void OXTControl::readscrollbars()
 { }
-void MCControl::setsbrects()
+void OXTControl::setsbrects()
 { }
-void MCControl::resetscrollbars(Boolean move)
+void OXTControl::resetscrollbars(Boolean move)
 { }
-void MCControl::fliph()
+void OXTControl::fliph()
 { }
-void MCControl::flipv()
+void OXTControl::flipv()
 { }
 
-void MCControl::attach(Object_pos p, bool invisible)
+void OXTControl::attach(Object_pos p, bool invisible)
 {
 	int2 v1 = rect.x;
 	int2 v2 = rect.y;
@@ -781,9 +781,9 @@ void MCControl::attach(Object_pos p, bool invisible)
 	else
 		if (p == OP_OFFSET)
 		{
-			MCRectangle newrect = rect;
-			newrect.x += MCcloneoffset;
-			newrect.y += MCcloneoffset;
+			OXTRectangle newrect = rect;
+			newrect.x += OXTcloneoffset;
+			newrect.y += OXTcloneoffset;
 			setrect(newrect);
 		}
 	if (obj_id == 0)
@@ -802,7 +802,7 @@ void MCControl::attach(Object_pos p, bool invisible)
 	newmessage();
 }
 
-inline MCRectangle MCGRectangleGetPixelRect(const MCGRectangle &p_rect)
+inline OXTRectangle OXTGRectangleGetPixelRect(const OXTGRectangle &p_rect)
 {
 	int32_t t_left, t_right, t_top, t_bottom;
 	t_left = floorf(p_rect.origin.x);
@@ -810,21 +810,21 @@ inline MCRectangle MCGRectangleGetPixelRect(const MCGRectangle &p_rect)
 	t_right = floorf(p_rect.origin.x + p_rect.size.width);
 	t_bottom = floorf(p_rect.origin.y + p_rect.size.height);
 	
-	return MCRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
+	return OXTRectangleMake(t_left, t_top, t_right - t_left, t_bottom - t_top);
 }
 
-void MCControl::drawsnapshot(MCDC *dc, const MCRectangle& p_rect)
+void OXTControl::drawsnapshot(OXTDC *dc, const OXTRectangle& p_rect)
 {
 	// MW-2011-09-06: [[ Redraw ]] Render the control isolated, but not as a sprite.
 	draw(dc, p_rect, true, false);
 }
 
-bool MCControl::setlayer(MCCard *p_card, uint2 p_layer)
+bool OXTControl::setlayer(OXTCard *p_card, uint2 p_layer)
 {
 	return s_control_host -> Relayer(p_card, this, p_layer);
 }
 
-void MCControl::redraw(MCDC *dc, const MCRectangle &dirty)
+void OXTControl::redraw(OXTDC *dc, const OXTRectangle &dirty)
 {
     // SN-2014-11-14: [[ Bug 14028 ]] Use the current control visibility state
 	if (!opened || !(getflag(F_VISIBLE) || showinvisible()))
@@ -832,11 +832,11 @@ void MCControl::redraw(MCDC *dc, const MCRectangle &dirty)
 
 	// MW-2009-06-11: [[ Bitmap Effects ]] A control needs to be (partially)
 	//   redrawn if the dirty region touches it or one of its effects.
-	MCRectangle trect = MCU_intersect_rect(dirty, geteffectiverect());
+	OXTRectangle trect = OXTU_intersect_rect(dirty, geteffectiverect());
 
 	// OXT-Beyond: an image can take another size now, and is drawn with that one
 	if (trect.width != 0 && trect.height != 0 && updaterect())
-		trect = MCU_intersect_rect(dirty, geteffectiverect());
+		trect = OXTU_intersect_rect(dirty, geteffectiverect());
 
 	if (trect.width != 0 && trect.height != 0)
 	{
@@ -848,7 +848,7 @@ void MCControl::redraw(MCDC *dc, const MCRectangle &dirty)
         /* Apply the layerClipRect property, if set. */
         if (m_layer_has_clip_rect)
         {
-            trect = MCU_intersect_rect(trect, m_layer_clip_rect);
+            trect = OXTU_intersect_rect(trect, m_layer_clip_rect);
         }
         
 		dc->cliprect(trect);
@@ -861,12 +861,12 @@ void MCControl::redraw(MCDC *dc, const MCRectangle &dirty)
 	}
 }
 
-void MCControl::sizerects(const MCRectangle &p_object_rect, MCRectangle r_rects[8])
+void OXTControl::sizerects(const OXTRectangle &p_object_rect, OXTRectangle r_rects[8])
 {
 	int2 x[3];
 	int2 y[3];
 
-	uint2 handlesize = MCsizewidth;
+	uint2 handlesize = OXTsizewidth;
 
 	x[0] = p_object_rect.x - (handlesize >> 1);
 	x[1] = p_object_rect.x + ((p_object_rect.width - handlesize) >> 1);
@@ -889,16 +889,16 @@ void MCControl::sizerects(const MCRectangle &p_object_rect, MCRectangle r_rects[
 			}
 }
 
-void MCControl::drawselection(MCDC *dc, const MCRectangle& p_dirty)
+void OXTControl::drawselection(OXTDC *dc, const OXTRectangle& p_dirty)
 {
-    MCAssert(getopened() != 0 && (getflag(F_VISIBLE) || showinvisible()));
+    OXTAssert(getopened() != 0 && (getflag(F_VISIBLE) || showinvisible()));
     
     if (!getselected())
     {
         return;
     }
     
-	if (MCInputIsDragging())
+	if (OXTInputIsDragging())
 		return;
 
 	dc -> setopacity(255);
@@ -907,13 +907,13 @@ void MCControl::drawselection(MCDC *dc, const MCRectangle& p_dirty)
 
     drawmarquee(dc, rect);
     
-    MCRectangle rects[8];
+    OXTRectangle rects[8];
     sizerects(rect, rects);
     if (flags & F_LOCK_LOCATION)
         dc->setfillstyle(FillStippled, nil, 0, 0);
     else
         dc->setfillstyle(FillSolid, nil, 0, 0);
-    dc->setforeground(MCInterfaceSystemColorSettings() . selection_handle_color);
+    dc->setforeground(OXTInterfaceSystemColorSettings() . selection_handle_color);
 
     for (uint2 i = 0; i < 8; i++)
         dc->fillarc(rects[i], 0, 360, false);
@@ -925,22 +925,22 @@ void MCControl::drawselection(MCDC *dc, const MCRectangle& p_dirty)
 
 #if defined(__EMSCRIPTEN__)
 // OXT-Beyond: on the web, in the dark appearance (a page that follows the
-// browser's colour scheme: em-dc.cpp, MCScreenDC::getsystemappearance), an
-// arrow was drawn black on the theme's dark face (kMCWebThemeDarkFace,
+// browser's colour scheme: em-dc.cpp, OXTScreenDC::getsystemappearance), an
+// arrow was drawn black on the theme's dark face (kOXTWebThemeDarkFace,
 // em-theme.cpp), where it could not be seen: the scroll bars' and the
 // option menus' arrows of the web IDE in a dark browser. There an arrow on
 // a dark background is white, as the theme's text is; one on a light
 // background stays black. The light appearance draws as before.
-static bool MCControlArrowIsWhite(MCObject *p_back, MCDC *p_dc)
+static bool OXTControlArrowIsWhite(OXTObject *p_back, OXTDC *p_dc)
 {
-	MCSystemAppearance t_appearance;
-	MCscreen -> getsystemappearance(t_appearance);
-	if (t_appearance != kMCSystemAppearanceDark)
+	OXTSystemAppearance t_appearance;
+	OXTscreen -> getsystemappearance(t_appearance);
+	if (t_appearance != kOXTSystemAppearanceDark)
 		return false;
 
 	// The colour the arrow's box is filled with (a pattern keeps black)
-	MCColor t_color;
-	MCPatternRef t_pattern = nil;
+	OXTColor t_color;
+	OXTPatternRef t_pattern = nil;
 	int2 t_x, t_y;
 	if (!p_back -> getforecolor(DI_BACK, False, False, t_color, t_pattern, t_x, t_y, p_dc -> gettype(), p_back))
 		return false;
@@ -952,19 +952,19 @@ static bool MCControlArrowIsWhite(MCObject *p_back, MCDC *p_dc)
 }
 #endif
 
-void MCControl::drawarrow(MCDC *dc, int2 x, int2 y, uint2 size,
+void OXTControl::drawarrow(OXTDC *dc, int2 x, int2 y, uint2 size,
                           Arrow_direction dir, Boolean border, Boolean hilite)
 {
-	MCRectangle trect;
-	MCU_set_rect(trect, x, y, size, size);
-	MCPoint ap[5];
-	int2 ho = hilite && MCThemeGetLook() == LF_WIN95 ? 0 : -1;
-	if (MCThemeGetCurrent() && MCThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_ARROW))
+	OXTRectangle trect;
+	OXTU_set_rect(trect, x, y, size, size);
+	OXTPoint ap[5];
+	int2 ho = hilite && OXTThemeGetLook() == LF_WIN95 ? 0 : -1;
+	if (OXTThemeGetCurrent() && OXTThemeGetCurrent()->iswidgetsupported(WTHEME_TYPE_ARROW))
 	{
 		//fill winfo structure for arrow
 		return;//exit
 	}
-	switch (MCThemeGetLook())
+	switch (OXTThemeGetLook())
 	{
 	case LF_MOTIF:
 		if (dir == AD_UP || dir == AD_DOWN)
@@ -1115,11 +1115,11 @@ void MCControl::drawarrow(MCDC *dc, int2 x, int2 y, uint2 size,
 				if (hilite && !border && IsMacLF())
 					setforeground(dc, DI_BACK, False, True);
 				else
-					if (flags & F_DISABLED && MCThemeGetLook() != LF_MOTIF)
+					if (flags & F_DISABLED && OXTThemeGetLook() != LF_MOTIF)
 						dc->setforeground(dc->getgray());
 #if defined(__EMSCRIPTEN__)
 					// (the object whose colour the box is filled with, above)
-					else if (MCControlArrowIsWhite(gettype() == CT_SCROLLBAR && parent->gettype() == CT_FIELD
+					else if (OXTControlArrowIsWhite(gettype() == CT_SCROLLBAR && parent->gettype() == CT_FIELD
 					                               ? parent->getparent() : this, dc))
 						dc->setforeground(dc->getwhite());
 #endif
@@ -1134,12 +1134,12 @@ void MCControl::drawarrow(MCDC *dc, int2 x, int2 y, uint2 size,
 				if (IsMacLF())
 				{
 					size -= 2;
-					MCU_set_rect(trect, x, y, size, size);
+					OXTU_set_rect(trect, x, y, size, size);
 					draw3d(dc, trect, hilite ? ETCH_SUNKEN : ETCH_RAISED, 1);
 				}
 				else
 				{
-					MCU_set_rect(trect, x, y, size, size);
+					OXTU_set_rect(trect, x, y, size, size);
 					if (hilite)
 						drawborder(dc, trect, 1);
 					else
@@ -1151,34 +1151,34 @@ void MCControl::drawarrow(MCDC *dc, int2 x, int2 y, uint2 size,
 	}
 }
 
-Boolean MCControl::moveable()
+Boolean OXTControl::moveable()
 {
 	return !(flags & F_LOCK_LOCATION);
 }
 
-void MCControl::newmessage()
+void OXTControl::newmessage()
 {
 	bool t_success;
 	t_success = true;
 	
-	MCAutoStringRef t_message_str;
+	OXTAutoStringRef t_message_str;
 	if (t_success)
-		t_success = MCStringFormat(&t_message_str, "new%s", gettypestring());
+		t_success = OXTStringFormat(&t_message_str, "new%s", gettypestring());
 	
-	MCNewAutoNameRef t_message;
+	OXTNewAutoNameRef t_message;
 	if (t_success)
-		t_success = MCNameCreate(*t_message_str, &t_message);
+		t_success = OXTNameCreate(*t_message_str, &t_message);
 	
 	if (t_success)
 		message(*t_message);
 
 	if (gettype() == CT_GROUP)
-		message(MCM_new_background);
+		message(OXTM_new_background);
 }
 
-void MCControl::enter()
+void OXTControl::enter()
 {
-    MCControlHandle t_this(this);
+    OXTControlHandle t_this(this);
     
     if (focused.IsValid() && !focused.IsBoundTo(this))
     {
@@ -1190,95 +1190,95 @@ void MCControl::enter()
         return;
     }
     
-	if (MCDragDropIsTarget())
+	if (OXTDragDropIsTarget())
 	{
-		MCDragDropSetAction(DRAG_ACTION_NONE);
-		MCDragDropSetDestination(this);
+		OXTDragDropSetAction(DRAG_ACTION_NONE);
+		OXTDragDropSetDestination(this);
         
         // Give the script a chance to respond to the drag operation. If it
         // doesn't complete successfully or passes, attempt an
         // automatic drag-drop operation (if this is a field object).
-		if (message(MCM_drag_enter) != ES_NORMAL)
+		if (message(OXTM_drag_enter) != ES_NORMAL)
 			dragentered();
 	}
 	else
-		message(MCM_mouse_enter);
+		message(OXTM_mouse_enter);
     // AL-2013-01-14: [[ Bug 11343 ]] Add timer if the object handles mouseWithin in the behavior chain.
     if(!t_this.IsValid())
     {
         return;
     }
-    if (handlesmessage(MCM_mouse_within) && !hasownhandler(HH_IDLE))
-		MCscreen->addtimer(this, MCM_idle, MCInterfaceRateSettings() . idle_rate);
+    if (handlesmessage(OXTM_mouse_within) && !hasownhandler(HH_IDLE))
+		OXTscreen->addtimer(this, OXTM_idle, OXTInterfaceRateSettings() . idle_rate);
 	if (getstack()->gettool(this) == T_BROWSE)
 		s_control_host->SetToolTip(tooltip);
 	focused = this;
 }
 
-void MCControl::leave()
+void OXTControl::leave()
 {
-	MCControlHandle oldfocused = focused;
-	if (MCDragDropIsTarget())
+	OXTControlHandle oldfocused = focused;
+	if (OXTDragDropIsTarget())
 	{
 		if (oldfocused.IsValid())
         {
             oldfocused->dragleft(getstack());
-            oldfocused->message(MCM_drag_leave);
+            oldfocused->message(OXTM_drag_leave);
         }
-		MCDragDropSetAction(DRAG_ACTION_NONE);
-		MCDragDropSetDestination(nil);
+		OXTDragDropSetAction(DRAG_ACTION_NONE);
+		OXTDragDropSetDestination(nil);
 	}
 	else if (oldfocused.IsValid())
     {
-		oldfocused->message(MCM_mouse_leave);
+		oldfocused->message(OXTM_mouse_leave);
     }
     
     focused = nullptr;
 }
 
-Boolean MCControl::sbfocus(int2 x, int2 y, MCScrollbar *hsb, MCScrollbar *vsb)
+Boolean OXTControl::sbfocus(int2 x, int2 y, OXTScrollbar *hsb, OXTScrollbar *vsb)
 {
 	if (state & (CS_HSCROLL | CS_VSCROLL))
 	{
 		// OXT-Beyond: a handler of scrollbarDrag can delete it
-		MCObjectKeeper t_keeper(this);
+		OXTObjectKeeper t_keeper(this);
 		if (state & CS_HSCROLL && hsb != nil)
 			hsb->mfocus(x, y);
 		else if (vsb != nil)
 			vsb->mfocus(x, y);
 		readscrollbars();
-		MCscreen->sync(getw());
+		OXTscreen->sync(getw());
 		mx = x;
 		my = y;
-		message_with_args(MCM_mouse_move, x, y);
+		message_with_args(OXTM_mouse_move, x, y);
 		return True;
 	}
 	else
 		if (!(state & CS_SELECTED) &&
-		    ((flags & F_HSCROLLBAR && MCU_point_in_rect(hsb->getrect(), x, y)) ||
-		     (flags & F_VSCROLLBAR && MCU_point_in_rect(vsb->getrect(), x, y))) &&
+		    ((flags & F_HSCROLLBAR && OXTU_point_in_rect(hsb->getrect(), x, y)) ||
+		     (flags & F_VSCROLLBAR && OXTU_point_in_rect(vsb->getrect(), x, y))) &&
 		    (gettype() == CT_GROUP || getstack()->gettool(this) == T_BROWSE))
 		{
-			if(MCThemeGetCurrent() && MCThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING))
+			if(OXTThemeGetCurrent() && OXTThemeGetCurrent()->getthemepropbool(WTHEME_PROP_SUPPORTHOVERING))
 			{
-				if (flags & F_HSCROLLBAR && MCU_point_in_rect(hsb->getrect(), x, y))
+				if (flags & F_HSCROLLBAR && OXTU_point_in_rect(hsb->getrect(), x, y))
 					hsb->mfocus(x, y);
-				else if (flags & F_VSCROLLBAR && MCU_point_in_rect(vsb->getrect(), x, y))
+				else if (flags & F_VSCROLLBAR && OXTU_point_in_rect(vsb->getrect(), x, y))
 					vsb->mfocus(x, y);
 			}
 			mx = x;
 			my = y;
 			
 			bool t_drag_move;
-			t_drag_move = MCDragDropIsTarget();
+			t_drag_move = OXTDragDropIsTarget();
 			
-			MCObject *t_target;
+			OXTObject *t_target;
 			if (gettype() == CT_GROUP)
 				t_target = getcard();
 			else
 				t_target = this;
 
-			t_target -> message_with_args(t_drag_move ? MCM_drag_move : MCM_mouse_move, x, y);
+			t_target -> message_with_args(t_drag_move ? OXTM_drag_move : OXTM_mouse_move, x, y);
 
 			return True;
 		}
@@ -1292,10 +1292,10 @@ Boolean MCControl::sbfocus(int2 x, int2 y, MCScrollbar *hsb, MCScrollbar *vsb)
 	return False;
 }
 
-Boolean MCControl::sbdown(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
+Boolean OXTControl::sbdown(uint2 which, OXTScrollbar *hsb, OXTScrollbar *vsb)
 {
-	MCObjectKeeper t_keeper(this);
-	if (flags & F_HSCROLLBAR && MCU_point_in_rect(hsb->getrect(), mx, my))
+	OXTObjectKeeper t_keeper(this);
+	if (flags & F_HSCROLLBAR && OXTU_point_in_rect(hsb->getrect(), mx, my))
 	{
 		state |= CS_HSCROLL;
 		hsb->mfocus(mx, my);
@@ -1303,7 +1303,7 @@ Boolean MCControl::sbdown(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 		readscrollbars();
 		return True;
 	}
-	if (flags & F_VSCROLLBAR && MCU_point_in_rect(vsb->getrect(), mx, my))
+	if (flags & F_VSCROLLBAR && OXTU_point_in_rect(vsb->getrect(), mx, my))
 	{
 		state |= CS_VSCROLL;
 		vsb->mfocus(mx, my);
@@ -1316,9 +1316,9 @@ Boolean MCControl::sbdown(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 
 // MW-2007-08-30: [[ Bug 3118 ]] This can be called when hsb or vsb are NULL causing
 //   a crash.
-Boolean MCControl::sbup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
+Boolean OXTControl::sbup(uint2 which, OXTScrollbar *hsb, OXTScrollbar *vsb)
 {
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	if (state & CS_HSCROLL)
 	{
 		state &= ~CS_HSCROLL;
@@ -1338,12 +1338,12 @@ Boolean MCControl::sbup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 	return False;
 }
 
-Boolean MCControl::sbdoubledown(uint2 which, MCScrollbar *hsb,
-                                MCScrollbar *vsb)
+Boolean OXTControl::sbdoubledown(uint2 which, OXTScrollbar *hsb,
+                                OXTScrollbar *vsb)
 {
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	if (flags & F_HSCROLLBAR
-	        && MCU_point_in_rect(hsb->getrect(), mx, my))
+	        && OXTU_point_in_rect(hsb->getrect(), mx, my))
 	{
 		state |= CS_HSCROLL;
 		hsb->doubledown(which);
@@ -1351,7 +1351,7 @@ Boolean MCControl::sbdoubledown(uint2 which, MCScrollbar *hsb,
 		return True;
 	}
 	if (flags & F_VSCROLLBAR
-	        && MCU_point_in_rect(vsb->getrect(), mx, my))
+	        && OXTU_point_in_rect(vsb->getrect(), mx, my))
 	{
 		state |= CS_VSCROLL;
 		vsb->doubledown(which);
@@ -1361,9 +1361,9 @@ Boolean MCControl::sbdoubledown(uint2 which, MCScrollbar *hsb,
 	return False;
 }
 
-Boolean MCControl::sbdoubleup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
+Boolean OXTControl::sbdoubleup(uint2 which, OXTScrollbar *hsb, OXTScrollbar *vsb)
 {
-	MCObjectKeeper t_keeper(this);
+	OXTObjectKeeper t_keeper(this);
 	if (state & CS_HSCROLL)
 	{
 		state &= ~CS_HSCROLL;
@@ -1386,8 +1386,8 @@ Boolean MCControl::sbdoubleup(uint2 which, MCScrollbar *hsb, MCScrollbar *vsb)
 // OXT-Beyond: takes away the scrollbar of a field or a group. A script can do that in a
 //   handler of the message that this very scrollbar sends when the mouse moves it. It was
 //   freed at once then, which ended the engine. Now that is as with any other object that a
-//   script deletes, and who still needs it can keep it (MCObjectKeeper)
-void MCControl::discardscrollbar(MCScrollbar *&x_scrollbar)
+//   script deletes, and who still needs it can keep it (OXTObjectKeeper)
+void OXTControl::discardscrollbar(OXTScrollbar *&x_scrollbar)
 {
 	if (x_scrollbar == nullptr)
 		return;
@@ -1399,9 +1399,9 @@ void MCControl::discardscrollbar(MCScrollbar *&x_scrollbar)
 	x_scrollbar = nullptr;
 }
 
-Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
+Exec_stat OXTControl::setsbprop(Properties which, bool p_enable,
                                int4 tx, int4 ty, uint2 &sbw,
-                               MCScrollbar *&hsb, MCScrollbar *&vsb,
+                               OXTScrollbar *&hsb, OXTScrollbar *&vsb,
                                Boolean &dirty)
 {
 	dirty = False;
@@ -1431,7 +1431,7 @@ Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
 					hscroll(0, True);
 					
 					hsb->open();
-					MCRectangle trect = hsb->getrect();
+					OXTRectangle trect = hsb->getrect();
 					sbw = trect.height;
 					trect.width = trect.height + 1; // make sure SB is horizontal
 					hsb->setrect(trect);
@@ -1502,7 +1502,7 @@ Exec_stat MCControl::setsbprop(Properties which, bool p_enable,
 	return stat;
 }
 
-void MCControl::grab()
+void OXTControl::grab()
 {
 	if (state & CS_MFOCUSED)
 	{
@@ -1512,43 +1512,43 @@ void MCControl::grab()
 	}
 }
 
-void MCControl::ungrab(uint2 which)
+void OXTControl::ungrab(uint2 which)
 {
 	state &= ~CS_GRAB;
 	
 	// MW-2011-08-18: [[ Layers ]] Invalidate the whole object.
 	layer_redrawall();
 
-	message_with_args(MCM_mouse_up, which);
+	message_with_args(OXTM_mouse_up, which);
 }
 
-void MCControl::drawfocus(MCDC *dc, const MCRectangle &dirty)
+void OXTControl::drawfocus(OXTDC *dc, const OXTRectangle &dirty)
 {
-	if (MCThemeGetLook() == LF_WIN95 || extraflags & EF_NO_FOCUS_BORDER)
+	if (OXTThemeGetLook() == LF_WIN95 || extraflags & EF_NO_FOCUS_BORDER)
 		return;
-	MCRectangle trect;
-	trect = MCU_reduce_rect(rect, -MCfocuswidth);
+	OXTRectangle trect;
+	trect = OXTU_reduce_rect(rect, -OXTfocuswidth);
 	// (A theme draws it inside of a control that has nothing beyond its rect drawn again, as
 	// an image: around it, it would stay on the screen when the focus has gone)
-	if (MCThemeGetCurrent() == NULL ||
-		!MCThemeGetCurrent() -> drawfocusborder(dc, dirty, gettransient() == 0 ? rect : trect))
+	if (OXTThemeGetCurrent() == NULL ||
+		!OXTThemeGetCurrent() -> drawfocusborder(dc, dirty, gettransient() == 0 ? rect : trect))
 	{
 		setforeground(dc, DI_FOCUS, False, True);
 		if (IsMacEmulatedLF())
-			trect = MCU_reduce_rect(trect, 1);
-		drawborder(dc, trect, MCfocuswidth);
+			trect = OXTU_reduce_rect(trect, 1);
+		drawborder(dc, trect, OXTfocuswidth);
 	}
 }
 
 
-void MCControl::getwidgetthemeinfo(MCWidgetInfo &widgetinfo)
+void OXTControl::getwidgetthemeinfo(OXTWidgetInfo &widgetinfo)
 {
 	uint4 wstate = 0;
 	if (flags & F_DISABLED)
 		wstate |= WTHEME_STATE_DISABLED;
 	else
 		if (state & CS_MFOCUSED && !(state & CS_SELECTED)
-		        && MCU_point_in_rect(rect, mx, my))
+		        && OXTU_point_in_rect(rect, mx, my))
 			wstate |= WTHEME_STATE_PRESSED;
 	widgetinfo.state = wstate;
 	widgetinfo.part = WTHEME_PART_UNDEFINED;
@@ -1558,32 +1558,32 @@ void MCControl::getwidgetthemeinfo(MCWidgetInfo &widgetinfo)
 	widgetinfo.whichobject = this;
 }
 
-void MCControl::unlink(MCControl *p_control)
+void OXTControl::unlink(OXTControl *p_control)
 {
 }
 
 // MW-2011-08-18: [[ Layers ]] The effective rect is the rect encompassing the
 //   control on *it's* layer, any recursive affected area due to nested effects
 //   is handled by the layer mechanism.
-MCRectangle MCControl::geteffectiverect(void) const
+OXTRectangle OXTControl::geteffectiverect(void) const
 {
-	MCRectangle t_rect;
-	t_rect = MCU_reduce_rect(rect, -gettransient());
+	OXTRectangle t_rect;
+	t_rect = OXTU_reduce_rect(rect, -gettransient());
 
 	if (m_bitmap_effects != nil)
-		MCBitmapEffectsComputeBounds(m_bitmap_effects, t_rect, t_rect);
+		OXTBitmapEffectsComputeBounds(m_bitmap_effects, t_rect, t_rect);
 
 	return t_rect;
 }
 
-MCObject *MCControl::hittest(int32_t x, int32_t y)
+OXTObject *OXTControl::hittest(int32_t x, int32_t y)
 {
 	if (!(flags & F_VISIBLE || showinvisible()) ||
 	    (flags & F_DISABLED && getstack()->gettool(this) == T_BROWSE))
 		return nil;
 	
-	MCRectangle r;
-	MCU_set_rect(r, x, y, 1, 1);
+	OXTRectangle r;
+	OXTU_set_rect(r, x, y, 1, 1);
 	if (maskrect(r))
 		return this;
 	return nil;

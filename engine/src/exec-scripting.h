@@ -20,8 +20,8 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Emily-Elizabeth Howard (2026) and Stam Kapetanakis (2026); its Git
    history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_EXEC_SCRIPTING__
-#define __MC_EXEC_SCRIPTING__
+#ifndef __OXT_EXEC_SCRIPTING__
+#define __OXT_EXEC_SCRIPTING__
 
 // do as: other scripting languages.
 
@@ -29,15 +29,15 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCScriptingEvalAlternateLanguages(MCExecContext& ctxt, MCStringRef& r_list);
-void MCScriptingExecDoAsAlternateLanguage(MCExecContext& ctxt, MCStringRef p_script, MCStringRef p_language);
+void OXTScriptingEvalAlternateLanguages(OXTExecContext& ctxt, OXTStringRef& r_list);
+void OXTScriptingExecDoAsAlternateLanguage(OXTExecContext& ctxt, OXTStringRef p_script, OXTStringRef p_language);
 
-void MCScriptingExecSendToProgram(MCExecContext& ctxt, MCStringRef message, MCStringRef program, MCStringRef event_type, bool wait_for_reply);
-void MCScriptingExecReplyError(MCExecContext& ctxt, MCStringRef message);
-void MCScriptingExecReply(MCExecContext& ctxt, MCStringRef message, MCStringRef keyword);
-void MCScriptingExecRequestAppleEvent(MCExecContext& ctxt, int type, MCStringRef program);
-void MCScriptingExecRequestFromProgram(MCExecContext& ctxt, MCStringRef message, MCStringRef program);
+void OXTScriptingExecSendToProgram(OXTExecContext& ctxt, OXTStringRef message, OXTStringRef program, OXTStringRef event_type, bool wait_for_reply);
+void OXTScriptingExecReplyError(OXTExecContext& ctxt, OXTStringRef message);
+void OXTScriptingExecReply(OXTExecContext& ctxt, OXTStringRef message, OXTStringRef keyword);
+void OXTScriptingExecRequestAppleEvent(OXTExecContext& ctxt, int type, OXTStringRef program);
+void OXTScriptingExecRequestFromProgram(OXTExecContext& ctxt, OXTStringRef message, OXTStringRef program);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#endif // __MC_EXEC_SCRIPTING__
+#endif // __OXT_EXEC_SCRIPTING__

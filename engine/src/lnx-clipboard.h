@@ -30,54 +30,54 @@
 
 
 // Forward declarations of classes
-class MCLinuxRawClipboard;
-class MCLinuxRawClipboardItem;
-class MCLinuxRawClipboardItemRep;
+class OXTLinuxRawClipboard;
+class OXTLinuxRawClipboardItem;
+class OXTLinuxRawClipboardItemRep;
 
 
-class MCLinuxRawClipboardItemRep :
-  public MCRawClipboardItemRep
+class OXTLinuxRawClipboardItemRep :
+  public OXTRawClipboardItemRep
 {
 public:
     
-    // Inherited from MCRawClipboardItemRep
-    virtual MCStringRef CopyTypeString() const;
-    virtual MCDataRef CopyData() const;
+    // Inherited from OXTRawClipboardItemRep
+    virtual OXTStringRef CopyTypeString() const;
+    virtual OXTDataRef CopyData() const;
     
 private:
     
     // Cache of the type string and data for this representation
-    MCAutoStringRef m_type;
-    mutable MCAutoDataRef m_bytes;
+    OXTAutoStringRef m_type;
+    mutable OXTAutoDataRef m_bytes;
     
     // Where the data comes from when another program offers it: it is asked for
     // when it is first wanted, and m_source is NULL from then on
-    mutable MCLinuxRawClipboard* m_source;
+    mutable OXTLinuxRawClipboard* m_source;
     GdkAtom m_atom;
     
-    // Controlled by the parent MCLinuxRawClipboardItem
-    friend class MCLinuxRawClipboardItem;
-    MCLinuxRawClipboardItemRep(MCLinuxRawClipboard* p_clipboard, GdkAtom p_atom);
-    MCLinuxRawClipboardItemRep(MCStringRef p_type, MCDataRef p_bytes);
-    ~MCLinuxRawClipboardItemRep();
+    // Controlled by the parent OXTLinuxRawClipboardItem
+    friend class OXTLinuxRawClipboardItem;
+    OXTLinuxRawClipboardItemRep(OXTLinuxRawClipboard* p_clipboard, GdkAtom p_atom);
+    OXTLinuxRawClipboardItemRep(OXTStringRef p_type, OXTDataRef p_bytes);
+    ~OXTLinuxRawClipboardItemRep();
 };
 
 
-class MCLinuxRawClipboardItem :
-  public MCRawClipboardItem
+class OXTLinuxRawClipboardItem :
+  public OXTRawClipboardItem
 {
 public:
     
-    // Inherited from MCRawClipboardItem
+    // Inherited from OXTRawClipboardItem
     virtual uindex_t GetRepresentationCount() const;
-    virtual const MCLinuxRawClipboardItemRep* FetchRepresentationAtIndex(uindex_t p_index) const;
-    virtual bool AddRepresentation(MCStringRef p_type, MCDataRef p_bytes);
-    virtual bool AddRepresentation(MCStringRef p_type, render_callback_t, void* p_context);
+    virtual const OXTLinuxRawClipboardItemRep* FetchRepresentationAtIndex(uindex_t p_index) const;
+    virtual bool AddRepresentation(OXTStringRef p_type, OXTDataRef p_bytes);
+    virtual bool AddRepresentation(OXTStringRef p_type, render_callback_t, void* p_context);
     
 private:
     
     // Parent clipboard
-    MCLinuxRawClipboard* m_clipboard;
+    OXTLinuxRawClipboard* m_clipboard;
     
     // Indicates whether the cached reps are from an external source
     bool m_data_is_external;
@@ -86,14 +86,14 @@ private:
     mutable bool m_reps_are_listed;
     
     // Array caching the representations of this item
-    mutable MCAutoArray<MCLinuxRawClipboardItemRep*> m_reps;
+    mutable OXTAutoArray<OXTLinuxRawClipboardItemRep*> m_reps;
     
-    // Lifetime is managed by the parent MCLinuxRawClipboard
-    friend class MCLinuxRawClipboard;
-    friend class MCLinuxRawClipboardItemRep;
-    MCLinuxRawClipboardItem(MCLinuxRawClipboard* p_parent);
-    MCLinuxRawClipboardItem(MCLinuxRawClipboard* p_parent, GdkAtom p_selection, GdkDragContext *p_context);
-    ~MCLinuxRawClipboardItem();
+    // Lifetime is managed by the parent OXTLinuxRawClipboard
+    friend class OXTLinuxRawClipboard;
+    friend class OXTLinuxRawClipboardItemRep;
+    OXTLinuxRawClipboardItem(OXTLinuxRawClipboard* p_parent);
+    OXTLinuxRawClipboardItem(OXTLinuxRawClipboard* p_parent, GdkAtom p_selection, GdkDragContext *p_context);
+    ~OXTLinuxRawClipboardItem();
     
     // Ensures that the representations have been listed if the data is from an
     // external source. Does nothing if the data is local.
@@ -105,34 +105,34 @@ private:
 };
 
 
-class MCLinuxRawClipboard :
-  public MCRawClipboard
+class OXTLinuxRawClipboard :
+  public OXTRawClipboard
 {
 public:
     
-    // Inherited from MCRawClipboard
+    // Inherited from OXTRawClipboard
     virtual uindex_t GetItemCount() const;
-    virtual const MCLinuxRawClipboardItem* GetItemAtIndex(uindex_t p_index) const;
-    virtual MCLinuxRawClipboardItem* GetItemAtIndex(uindex_t p_index);
+    virtual const OXTLinuxRawClipboardItem* GetItemAtIndex(uindex_t p_index) const;
+    virtual OXTLinuxRawClipboardItem* GetItemAtIndex(uindex_t p_index);
     virtual void Clear();
     virtual bool IsOwned() const;
     virtual bool IsExternalData() const;
-    virtual MCLinuxRawClipboardItem* CreateNewItem();
-    virtual bool AddItem(MCRawClipboardItem* p_item);
+    virtual OXTLinuxRawClipboardItem* CreateNewItem();
+    virtual bool AddItem(OXTRawClipboardItem* p_item);
     virtual bool PushUpdates();
     virtual bool PullUpdates();
     virtual bool FlushData();
     virtual void KeepContents();
     virtual uindex_t GetMaximumItemCount() const;
-    virtual MCStringRef GetKnownTypeString(MCRawClipboardKnownType p_type) const;
-    virtual MCDataRef EncodeFileListForTransfer(MCStringRef p_file_list) const;
-    virtual MCStringRef DecodeTransferredFileList(MCDataRef p_data) const;
-	virtual MCDataRef EncodeHTMLFragmentForTransfer(MCDataRef p_html) const;
-	virtual MCDataRef DecodeTransferredHTML(MCDataRef p_html) const;
+    virtual OXTStringRef GetKnownTypeString(OXTRawClipboardKnownType p_type) const;
+    virtual OXTDataRef EncodeFileListForTransfer(OXTStringRef p_file_list) const;
+    virtual OXTStringRef DecodeTransferredFileList(OXTDataRef p_data) const;
+	virtual OXTDataRef EncodeHTMLFragmentForTransfer(OXTDataRef p_html) const;
+	virtual OXTDataRef DecodeTransferredHTML(OXTDataRef p_html) const;
     
     // Gets the item that was most recently pushed to the system (this is used
     // to respond to selection requests in order to perform copies)
-    const MCLinuxRawClipboardItem* GetSelectionItem() const;
+    const OXTLinuxRawClipboardItem* GetSelectionItem() const;
     
     // Sets the clipboard as being dirty
     void SetDirty();
@@ -147,11 +147,11 @@ public:
     // Returns a DataRef containing the contents of the "TARGETS" representation
     // for this clipboard (this is the representation that lists the other
     // supported representations)
-    MCDataRef CopyTargets() const;
+    OXTDataRef CopyTargets() const;
     
     // Asks the program that owns this selection for its data in one of the
     // forms that it offers. Returns NULL if it gives none.
-    MCDataRef FetchExternalData(MCStringRef p_type, GdkAtom p_target);
+    OXTDataRef FetchExternalData(OXTStringRef p_type, GdkAtom p_target);
     
     // Returns the window that asks other programs for their data
     GdkWindow* GetRequestWindow() const;
@@ -172,10 +172,10 @@ public:
     
     // Returns the atom for the given type string. If it hasn't been registered
     // yet, this function will do so and then return it.
-    static GdkAtom CopyAtomForType(MCStringRef p_type);
+    static GdkAtom CopyAtomForType(OXTStringRef p_type);
     
     // Returns the string associated with the given atom
-    static MCStringRef CopyTypeForAtom(GdkAtom p_atom);
+    static OXTStringRef CopyTypeForAtom(GdkAtom p_atom);
     
     // Returns the GdkDisplay in use by the engine
     static GdkDisplay* GetDisplay();
@@ -185,8 +185,8 @@ public:
     
     
     // Constructors
-    MCLinuxRawClipboard(const char* p_selection_atom_name);
-    MCLinuxRawClipboard(GdkAtom p_selection);
+    OXTLinuxRawClipboard(const char* p_selection_atom_name);
+    OXTLinuxRawClipboard(GdkAtom p_selection);
     
     
 private:
@@ -195,10 +195,10 @@ private:
     GdkAtom m_selection;
     
     // The one (and only) item on the clipboard
-    MCLinuxRawClipboardItem* m_item;
+    OXTLinuxRawClipboardItem* m_item;
     
     // A copy of the data item used to back the current selection
-    MCLinuxRawClipboardItem* m_selected_item;
+    OXTLinuxRawClipboardItem* m_selected_item;
     
     // Custom window, if any, to be used for this selection
     GdkWindow* m_window;
@@ -213,7 +213,7 @@ private:
     bool m_slow_owner;          // Its owner did not answer in time
     
     // Destructor
-    ~MCLinuxRawClipboard();
+    ~OXTLinuxRawClipboard();
     
     
     // Table for mapping the known-type constants

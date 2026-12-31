@@ -53,7 +53,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #include <process.h>
 #include <stdio.h>
 #include <wchar.h>
-#define MCASYNC_WINDOWS 1
+#define OXTASYNC_WINDOWS 1
 #else
 #include <pthread.h>
 #include <signal.h>
@@ -72,7 +72,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 #endif
 #endif
 #include "unixthread.h"
-#define MCASYNC_POSIX 1
+#define OXTASYNC_POSIX 1
 #endif
 
 #include <errno.h>
@@ -86,13 +86,13 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /* A process can be run on the desktop systems. Android could (it has fork
  * and exec) but the engine runs none there, and neither does this. */
-#if defined(MCASYNC_WINDOWS)
-#define MCASYNC_PROCESSES 1
+#if defined(OXTASYNC_WINDOWS)
+#define OXTASYNC_PROCESSES 1
 #elif defined(__EMSCRIPTEN__) || defined(__ANDROID__) || \
 		(defined(__APPLE__) && TARGET_OS_IPHONE)
-#define MCASYNC_PROCESSES 0
+#define OXTASYNC_PROCESSES 0
 #else
-#define MCASYNC_PROCESSES 1
+#define OXTASYNC_PROCESSES 1
 #include <poll.h>
 #include <sys/wait.h>
 #endif
@@ -101,37 +101,37 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 
 /* How much is read or written between two looks at whether the job has been
  * cancelled, and between two updates of its progress */
-static const size_t kMCAsyncFileChunk = 1024 * 1024;
+static const size_t kOXTAsyncFileChunk = 1024 * 1024;
 
 /* The most that a job can give: what a Data value of the engine can hold */
-static const uint64_t kMCAsyncDataLimit = 0xFFFFFFFEu;
+static const uint64_t kOXTAsyncDataLimit = 0xFFFFFFFEu;
 
-#if MCASYNC_PROCESSES
+#if OXTASYNC_PROCESSES
 /* How much is read from or written to a pipe at once */
-static const size_t kMCAsyncPipeChunk = 64 * 1024;
+static const size_t kOXTAsyncPipeChunk = 64 * 1024;
 
 /* Output read from a pipe joins the Data event before it in the queue (of
  * the same job and stream) up to this size, so that a main thread that is
  * busy finds a few large events, not thousands of small ones */
-static const size_t kMCAsyncDataEventLimit = 256 * 1024;
+static const size_t kOXTAsyncDataEventLimit = 256 * 1024;
 
 /* A streaming process whose output is not being drained is no longer read
  * from above this many bytes waiting, so that its pipe fills and it waits
  * too, as it would for any slow reader */
-static const size_t kMCAsyncHighWater = 8 * 1024 * 1024;
+static const size_t kOXTAsyncHighWater = 8 * 1024 * 1024;
 
 /* How long the output of a cancelled process is still read for. Killing
  * the process and those it started closes their ends of the pipes, but one
  * that left the group (a daemon) can hold an end open for ever. */
-static const unsigned int kMCAsyncCancelGraceMs = 500;
+static const unsigned int kOXTAsyncCancelGraceMs = 500;
 
 /* How often a process that has closed both its outputs, and so has no pipe
  * to end when it does, is asked whether it has ended */
-static const int kMCAsyncEndedPollMs = 200;
+static const int kOXTAsyncEndedPollMs = 200;
 #endif
 
 /* The size of the table of jobs (a power of two) */
-static const unsigned int kMCAsyncTableSize = 256;
+static const unsigned int kOXTAsyncTableSize = 256;
 
 ////////////////////////////////////////////////////////////////////////////////
 //
@@ -144,7 +144,7 @@ namespace
 class Lock
 {
 public:
-#if defined(MCASYNC_WINDOWS)
+#if defined(OXTASYNC_WINDOWS)
 	Lock() { InitializeCriticalSection(&m_section); }
 	~Lock() { DeleteCriticalSection(&m_section); }
 	void Enter() { EnterCriticalSection(&m_section); }
@@ -166,7 +166,7 @@ private:
 class Condition
 {
 public:
-#if defined(MCASYNC_WINDOWS)
+#if defined(OXTASYNC_WINDOWS)
 	Condition() { InitializeConditionVariable(&m_variable); }
 	~Condition() {}
 	void Wait(Lock& p_lock)
@@ -219,7 +219,7 @@ private:
 uint64_t
 NowMs(void)
 {
-#if defined(MCASYNC_WINDOWS)
+#if defined(OXTASYNC_WINDOWS)
 	return GetTickCount64();
 #else
 	struct timespec t_time;
@@ -234,7 +234,7 @@ struct ThreadStart
 {
 	ThreadEntry entry;
 	void *argument;
-	MCAsyncThreadCallback callback;
+	OXTAsyncThreadCallback callback;
 };
 
 void
@@ -250,7 +250,7 @@ ThreadRun(ThreadStart *p_start)
 		t_start.callback(false);
 }
 
-#if defined(MCASYNC_WINDOWS)
+#if defined(OXTASYNC_WINDOWS)
 unsigned __stdcall
 ThreadMain(void *p_start)
 {
@@ -269,7 +269,7 @@ ThreadMain(void *p_start)
 /* Start a thread that nothing joins: it ends when its entry returns. */
 bool
 ThreadCreate(ThreadEntry p_entry, void *p_argument,
-             MCAsyncThreadCallback p_callback)
+             OXTAsyncThreadCallback p_callback)
 {
 	ThreadStart *t_start =
 			static_cast<ThreadStart *>(malloc(sizeof(ThreadStart)));
@@ -279,7 +279,7 @@ ThreadCreate(ThreadEntry p_entry, void *p_argument,
 	t_start->argument = p_argument;
 	t_start->callback = p_callback;
 
-#if defined(MCASYNC_WINDOWS)
+#if defined(OXTASYNC_WINDOWS)
 	uintptr_t t_thread = _beginthreadex(nullptr, 0, ThreadMain, t_start, 0,
 	                                    nullptr);
 	if (t_thread == 0)
@@ -291,7 +291,7 @@ ThreadCreate(ThreadEntry p_entry, void *p_argument,
 	return true;
 #else
 	pthread_t t_thread;
-	if (!MCUnixStartThread(ThreadMain, t_start, t_thread))
+	if (!OXTUnixStartThread(ThreadMain, t_start, t_thread))
 	{
 		free(t_start);
 		return false;
@@ -333,8 +333,8 @@ BufferFree(Buffer& x_buffer)
 bool
 BufferReserve(Buffer& x_buffer, size_t p_extra)
 {
-	if (p_extra > kMCAsyncDataLimit ||
-	    x_buffer.length > kMCAsyncDataLimit - p_extra)
+	if (p_extra > kOXTAsyncDataLimit ||
+	    x_buffer.length > kOXTAsyncDataLimit - p_extra)
 		return false;
 
 	size_t t_needed = x_buffer.length + p_extra;
@@ -404,7 +404,7 @@ BufferTake(Buffer& x_buffer, size_t& r_length)
 //  PATHS, AS THE SYSTEM TAKES THEM
 //
 
-#if defined(MCASYNC_WINDOWS)
+#if defined(OXTASYNC_WINDOWS)
 
 typedef wchar_t PathChar;
 
@@ -503,7 +503,7 @@ enum
 
 struct QueuedEvent
 {
-	MCAsyncEvent event;
+	OXTAsyncEvent event;
 	QueuedEvent *next;
 };
 
@@ -513,7 +513,7 @@ struct Job
 {
 	std::atomic<int> references;
 
-	MCAsyncJobId id;
+	OXTAsyncJobId id;
 	JobKind kind;
 	void *context;
 
@@ -529,7 +529,7 @@ struct Job
 	bool recursive;
 
 	/* A native call's */
-	MCAsyncNativeFunction function;
+	OXTAsyncNativeFunction function;
 	void *function_context;
 
 	Process *process;
@@ -540,7 +540,7 @@ struct Job
 	/* The rest is the Core's, behind its lock */
 	Job *table_next;
 	Job *queue_next;
-	MCAsyncStatus status;
+	OXTAsyncStatus status;
 	uint64_t done;
 	uint64_t total;
 	/* The job's Done event, from when the job is made until it ends */
@@ -567,7 +567,7 @@ struct Core
 	std::atomic<int> references;
 
 	Lock lock;
-	/* MCAsyncCoreFinalize waits here for the threads to end */
+	/* OXTAsyncCoreFinalize waits here for the threads to end */
 	Condition ended;
 
 	/* Held while an append is written, so that each is whole in its file
@@ -576,14 +576,14 @@ struct Core
 	Lock append_lock;
 
 	bool shutdown;
-	MCAsyncWakeCallback wake;
+	OXTAsyncWakeCallback wake;
 	void *wake_context;
 	/* The wake has been called and the queue has not been drained since */
 	bool wake_sent;
-	MCAsyncThreadCallback thread_callback;
+	OXTAsyncThreadCallback thread_callback;
 
-	Job *table[kMCAsyncTableSize];
-	MCAsyncJobId last_id;
+	Job *table[kOXTAsyncTableSize];
+	OXTAsyncJobId last_id;
 
 	Pool pools[kPoolCount];
 	/* Every thread that has not ended: the pools' and the processes' */
@@ -635,7 +635,7 @@ JobCreate(JobKind p_kind, void *p_context)
 	t_job->pool = kPoolFiles;
 	t_job->table_next = nullptr;
 	t_job->queue_next = nullptr;
-	t_job->status = kMCAsyncStatusNone;
+	t_job->status = kOXTAsyncStatusNone;
 	t_job->done = 0;
 	t_job->total = 0;
 
@@ -665,11 +665,11 @@ JobRelease(Job *p_job)
 
 /* With the lock held */
 Job *
-JobFind(Core *p_core, MCAsyncJobId p_id)
+JobFind(Core *p_core, OXTAsyncJobId p_id)
 {
 	if (p_id == 0)
 		return nullptr;
-	for (Job *t_job = p_core->table[p_id & (kMCAsyncTableSize - 1)];
+	for (Job *t_job = p_core->table[p_id & (kOXTAsyncTableSize - 1)];
 	     t_job != nullptr; t_job = t_job->table_next)
 	{
 		if (t_job->id == p_id)
@@ -690,7 +690,7 @@ JobRegister(Core *p_core, Job *p_job)
 	while (p_core->last_id == 0 || JobFind(p_core, p_core->last_id) != nullptr);
 
 	p_job->id = p_core->last_id;
-	Job*& t_slot = p_core->table[p_job->id & (kMCAsyncTableSize - 1)];
+	Job*& t_slot = p_core->table[p_job->id & (kOXTAsyncTableSize - 1)];
 	p_job->table_next = t_slot;
 	t_slot = p_job;
 }
@@ -700,13 +700,13 @@ JobRegister(Core *p_core, Job *p_job)
 void
 JobUnregister(Core *p_core, Job *p_job)
 {
-	Job **t_link = &p_core->table[p_job->id & (kMCAsyncTableSize - 1)];
+	Job **t_link = &p_core->table[p_job->id & (kOXTAsyncTableSize - 1)];
 	while (*t_link != nullptr && *t_link != p_job)
 		t_link = &(*t_link)->table_next;
 	if (*t_link == p_job)
 		*t_link = p_job->table_next;
 	p_job->table_next = nullptr;
-	p_job->status = kMCAsyncStatusNone;
+	p_job->status = kOXTAsyncStatusNone;
 }
 
 /* With the lock held: wake the main thread, unless it has been woken and
@@ -737,14 +737,14 @@ EventQueue(Core *p_core, QueuedEvent *p_event)
 
 /* End a job: queue its Done event. p_data is handed over. On any thread. */
 void
-JobFinish(Core *p_core, Job *p_job, MCAsyncError p_error, uint32_t p_code,
+JobFinish(Core *p_core, Job *p_job, OXTAsyncError p_error, uint32_t p_code,
           char *p_data, size_t p_length)
 {
 	p_core->lock.Enter();
 
 	QueuedEvent *t_event = p_job->done_event;
 	p_job->done_event = nullptr;
-	p_job->status = kMCAsyncStatusFinished;
+	p_job->status = kOXTAsyncStatusFinished;
 
 	if (t_event == nullptr || p_core->shutdown)
 	{
@@ -757,7 +757,7 @@ JobFinish(Core *p_core, Job *p_job, MCAsyncError p_error, uint32_t p_code,
 
 	t_event->event.job = p_job->id;
 	t_event->event.context = p_job->context;
-	t_event->event.kind = kMCAsyncEventDone;
+	t_event->event.kind = kOXTAsyncEventDone;
 	t_event->event.stream = 0;
 	t_event->event.data = p_data;
 	t_event->event.length = p_length;
@@ -780,14 +780,14 @@ JobSetProgress(Core *p_core, Job *p_job, uint64_t p_done, uint64_t p_total)
 /* What a file job came to */
 struct Outcome
 {
-	MCAsyncError error;
+	OXTAsyncError error;
 	uint32_t code;
 	char *data;
 	size_t length;
 };
 
 bool
-OutcomeFail(Outcome& r_outcome, MCAsyncError p_error, uint32_t p_code)
+OutcomeFail(Outcome& r_outcome, OXTAsyncError p_error, uint32_t p_code)
 {
 	r_outcome.error = p_error;
 	r_outcome.code = p_code;
@@ -861,7 +861,7 @@ ListEntryCompare(const void *p_left, const void *p_right)
 
 /* Folders inside folders are listed by a function that calls itself, this
  * deep at most: a deeper folder is listed and not entered */
-static const unsigned int kMCAsyncListDepthLimit = 256;
+static const unsigned int kOXTAsyncListDepthLimit = 256;
 
 struct ListState
 {
@@ -894,9 +894,9 @@ ListFolderWalk(ListState& x_state, const PathChar *p_folder,
 	{
 		ListEntriesFree(t_entries);
 		if (t_no_memory)
-			return OutcomeFail(r_outcome, kMCAsyncErrorOutOfMemory, 0);
+			return OutcomeFail(r_outcome, kOXTAsyncErrorOutOfMemory, 0);
 		if (p_depth == 0)
-			return OutcomeFail(r_outcome, kMCAsyncErrorList, t_code);
+			return OutcomeFail(r_outcome, kOXTAsyncErrorList, t_code);
 		return true;
 	}
 
@@ -912,7 +912,7 @@ ListFolderWalk(ListState& x_state, const PathChar *p_folder,
 
 		if (x_state.job->cancelled.load())
 		{
-			t_success = OutcomeFail(r_outcome, kMCAsyncErrorCancelled, 0);
+			t_success = OutcomeFail(r_outcome, kOXTAsyncErrorCancelled, 0);
 			break;
 		}
 
@@ -924,9 +924,9 @@ ListFolderWalk(ListState& x_state, const PathChar *p_folder,
 		{
 			/* No memory, or a listing larger than a value can hold */
 			t_success = OutcomeFail(r_outcome,
-			                        x_state.listing.length > kMCAsyncDataLimit / 2
-			                                ? kMCAsyncErrorTooLarge
-			                                : kMCAsyncErrorOutOfMemory, 0);
+			                        x_state.listing.length > kOXTAsyncDataLimit / 2
+			                                ? kOXTAsyncErrorTooLarge
+			                                : kOXTAsyncErrorOutOfMemory, 0);
 			break;
 		}
 
@@ -935,7 +935,7 @@ ListFolderWalk(ListState& x_state, const PathChar *p_folder,
 			JobSetProgress(x_state.core, x_state.job, x_state.count, 0);
 
 		if (!x_state.job->recursive || !t_entry.enter ||
-		    p_depth + 1 >= kMCAsyncListDepthLimit)
+		    p_depth + 1 >= kOXTAsyncListDepthLimit)
 			continue;
 
 		PathChar *t_child = ListFolderChild(p_folder, t_entry.name);
@@ -945,7 +945,7 @@ ListFolderWalk(ListState& x_state, const PathChar *p_folder,
 		{
 			free(t_child);
 			free(t_child_prefix);
-			t_success = OutcomeFail(r_outcome, kMCAsyncErrorOutOfMemory, 0);
+			t_success = OutcomeFail(r_outcome, kOXTAsyncErrorOutOfMemory, 0);
 			break;
 		}
 		memcpy(t_child_prefix, p_prefix, t_prefix_length);
@@ -982,12 +982,12 @@ RunListFolder(Core *p_core, Job *p_job, Outcome& r_outcome)
 		BufferFree(t_state.listing);
 }
 
-#if defined(MCASYNC_POSIX)
+#if defined(OXTASYNC_POSIX)
 
 /* A system call again while a signal interrupts it. (These threads take no
  * signal, but the file jobs also run on the main thread where there are no
  * threads.) */
-#define MCASYNC_RETRY(m_result, m_call) \
+#define OXTASYNC_RETRY(m_result, m_call) \
 	do { m_result = (m_call); } while (m_result < 0 && errno == EINTR)
 
 #ifndef O_CLOEXEC
@@ -1005,23 +1005,23 @@ void
 RunReadFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 {
 	int t_fd;
-	MCASYNC_RETRY(t_fd, open(p_job->path, O_RDONLY | O_CLOEXEC));
+	OXTASYNC_RETRY(t_fd, open(p_job->path, O_RDONLY | O_CLOEXEC));
 	if (t_fd < 0)
 	{
-		OutcomeFail(r_outcome, kMCAsyncErrorOpen, (uint32_t)errno);
+		OutcomeFail(r_outcome, kOXTAsyncErrorOpen, (uint32_t)errno);
 		return;
 	}
 
 	struct stat t_stat;
 	if (fstat(t_fd, &t_stat) != 0)
 	{
-		OutcomeFail(r_outcome, kMCAsyncErrorOpen, (uint32_t)errno);
+		OutcomeFail(r_outcome, kOXTAsyncErrorOpen, (uint32_t)errno);
 		close(t_fd);
 		return;
 	}
 	if (S_ISDIR(t_stat.st_mode))
 	{
-		OutcomeFail(r_outcome, kMCAsyncErrorOpen, EISDIR);
+		OutcomeFail(r_outcome, kOXTAsyncErrorOpen, EISDIR);
 		close(t_fd);
 		return;
 	}
@@ -1031,9 +1031,9 @@ RunReadFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 	uint64_t t_total = 0;
 	if (S_ISREG(t_stat.st_mode) && t_stat.st_size > 0)
 		t_total = (uint64_t)t_stat.st_size;
-	if (t_total > kMCAsyncDataLimit)
+	if (t_total > kOXTAsyncDataLimit)
 	{
-		OutcomeFail(r_outcome, kMCAsyncErrorTooLarge, 0);
+		OutcomeFail(r_outcome, kOXTAsyncErrorTooLarge, 0);
 		close(t_fd);
 		return;
 	}
@@ -1046,13 +1046,13 @@ RunReadFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 	/* One byte more than the size, so that the read that finds the end of
 	 * the file does not make the buffer grow */
 	if (!BufferReserve(t_buffer, t_total > 0 ? (size_t)t_total + 1 : 65536))
-		t_success = OutcomeFail(r_outcome, kMCAsyncErrorOutOfMemory, 0);
+		t_success = OutcomeFail(r_outcome, kOXTAsyncErrorOutOfMemory, 0);
 
 	while (t_success)
 	{
 		if (p_job->cancelled.load())
 		{
-			t_success = OutcomeFail(r_outcome, kMCAsyncErrorCancelled, 0);
+			t_success = OutcomeFail(r_outcome, kOXTAsyncErrorCancelled, 0);
 			break;
 		}
 
@@ -1060,22 +1060,22 @@ RunReadFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 		    !BufferReserve(t_buffer, 65536))
 		{
 			t_success = OutcomeFail(r_outcome,
-			                        t_buffer.length >= kMCAsyncDataLimit - 65536
-			                                ? kMCAsyncErrorTooLarge
-			                                : kMCAsyncErrorOutOfMemory, 0);
+			                        t_buffer.length >= kOXTAsyncDataLimit - 65536
+			                                ? kOXTAsyncErrorTooLarge
+			                                : kOXTAsyncErrorOutOfMemory, 0);
 			break;
 		}
 
 		size_t t_want = t_buffer.capacity - t_buffer.length;
-		if (t_want > kMCAsyncFileChunk)
-			t_want = kMCAsyncFileChunk;
+		if (t_want > kOXTAsyncFileChunk)
+			t_want = kOXTAsyncFileChunk;
 
 		ssize_t t_read;
-		MCASYNC_RETRY(t_read, read(t_fd, t_buffer.bytes + t_buffer.length,
+		OXTASYNC_RETRY(t_read, read(t_fd, t_buffer.bytes + t_buffer.length,
 		                           t_want));
 		if (t_read < 0)
 		{
-			t_success = OutcomeFail(r_outcome, kMCAsyncErrorRead,
+			t_success = OutcomeFail(r_outcome, kOXTAsyncErrorRead,
 			                        (uint32_t)errno);
 			break;
 		}
@@ -1105,16 +1105,16 @@ WriteAll(Core *p_core, Job *p_job, int p_fd, const char *p_bytes,
 	while (t_offset < p_length)
 	{
 		if (p_job->cancelled.load())
-			return OutcomeFail(r_outcome, kMCAsyncErrorCancelled, 0);
+			return OutcomeFail(r_outcome, kOXTAsyncErrorCancelled, 0);
 
 		size_t t_want = p_length - t_offset;
-		if (t_want > kMCAsyncFileChunk)
-			t_want = kMCAsyncFileChunk;
+		if (t_want > kOXTAsyncFileChunk)
+			t_want = kOXTAsyncFileChunk;
 
 		ssize_t t_written;
-		MCASYNC_RETRY(t_written, write(p_fd, p_bytes + t_offset, t_want));
+		OXTASYNC_RETRY(t_written, write(p_fd, p_bytes + t_offset, t_want));
 		if (t_written < 0)
-			return OutcomeFail(r_outcome, kMCAsyncErrorWrite,
+			return OutcomeFail(r_outcome, kOXTAsyncErrorWrite,
 			                   (uint32_t)errno);
 
 		t_offset += (size_t)t_written;
@@ -1131,13 +1131,13 @@ RunWriteFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 	/* As the engine makes a file: for all to read and write, less what the
 	 * process's mask takes away */
 	int t_fd;
-	MCASYNC_RETRY(t_fd, open(p_job->path,
+	OXTASYNC_RETRY(t_fd, open(p_job->path,
 	                         O_WRONLY | O_CREAT | O_CLOEXEC |
 	                                 (p_job->append ? O_APPEND : O_TRUNC),
 	                         0666));
 	if (t_fd < 0)
 	{
-		OutcomeFail(r_outcome, kMCAsyncErrorOpen, (uint32_t)errno);
+		OutcomeFail(r_outcome, kOXTAsyncErrorOpen, (uint32_t)errno);
 		return;
 	}
 
@@ -1148,30 +1148,30 @@ RunWriteFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 	/* A file on a network can refuse what was written only when it is
 	 * closed */
 	if (close(t_fd) != 0 && errno != EINTR && t_success)
-		OutcomeFail(r_outcome, kMCAsyncErrorWrite, (uint32_t)errno);
+		OutcomeFail(r_outcome, kOXTAsyncErrorWrite, (uint32_t)errno);
 }
 
 void
 RunCopyFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 {
 	int t_in;
-	MCASYNC_RETRY(t_in, open(p_job->path, O_RDONLY | O_CLOEXEC));
+	OXTASYNC_RETRY(t_in, open(p_job->path, O_RDONLY | O_CLOEXEC));
 	if (t_in < 0)
 	{
-		OutcomeFail(r_outcome, kMCAsyncErrorOpen, (uint32_t)errno);
+		OutcomeFail(r_outcome, kOXTAsyncErrorOpen, (uint32_t)errno);
 		return;
 	}
 
 	struct stat t_stat;
 	if (fstat(t_in, &t_stat) != 0)
 	{
-		OutcomeFail(r_outcome, kMCAsyncErrorOpen, (uint32_t)errno);
+		OutcomeFail(r_outcome, kOXTAsyncErrorOpen, (uint32_t)errno);
 		close(t_in);
 		return;
 	}
 	if (S_ISDIR(t_stat.st_mode))
 	{
-		OutcomeFail(r_outcome, kMCAsyncErrorOpen, EISDIR);
+		OutcomeFail(r_outcome, kOXTAsyncErrorOpen, EISDIR);
 		close(t_in);
 		return;
 	}
@@ -1181,7 +1181,7 @@ RunCopyFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 	if (stat(p_job->other_path, &t_to_stat) == 0 &&
 	    t_to_stat.st_dev == t_stat.st_dev && t_to_stat.st_ino == t_stat.st_ino)
 	{
-		OutcomeFail(r_outcome, kMCAsyncErrorOpen, EEXIST);
+		OutcomeFail(r_outcome, kOXTAsyncErrorOpen, EEXIST);
 		close(t_in);
 		return;
 	}
@@ -1192,35 +1192,35 @@ RunCopyFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 	JobSetProgress(p_core, p_job, 0, t_total);
 
 	int t_out;
-	MCASYNC_RETRY(t_out, open(p_job->other_path,
+	OXTASYNC_RETRY(t_out, open(p_job->other_path,
 	                          O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC,
 	                          t_stat.st_mode & 0777));
 	if (t_out < 0)
 	{
-		OutcomeFail(r_outcome, kMCAsyncErrorOpen, (uint32_t)errno);
+		OutcomeFail(r_outcome, kOXTAsyncErrorOpen, (uint32_t)errno);
 		close(t_in);
 		return;
 	}
 
 	bool t_success = true;
-	char *t_chunk = static_cast<char *>(malloc(kMCAsyncFileChunk));
+	char *t_chunk = static_cast<char *>(malloc(kOXTAsyncFileChunk));
 	if (t_chunk == nullptr)
-		t_success = OutcomeFail(r_outcome, kMCAsyncErrorOutOfMemory, 0);
+		t_success = OutcomeFail(r_outcome, kOXTAsyncErrorOutOfMemory, 0);
 
 	uint64_t t_done = 0;
 	while (t_success)
 	{
 		if (p_job->cancelled.load())
 		{
-			t_success = OutcomeFail(r_outcome, kMCAsyncErrorCancelled, 0);
+			t_success = OutcomeFail(r_outcome, kOXTAsyncErrorCancelled, 0);
 			break;
 		}
 
 		ssize_t t_read;
-		MCASYNC_RETRY(t_read, read(t_in, t_chunk, kMCAsyncFileChunk));
+		OXTASYNC_RETRY(t_read, read(t_in, t_chunk, kOXTAsyncFileChunk));
 		if (t_read < 0)
 		{
-			t_success = OutcomeFail(r_outcome, kMCAsyncErrorRead,
+			t_success = OutcomeFail(r_outcome, kOXTAsyncErrorRead,
 			                        (uint32_t)errno);
 			break;
 		}
@@ -1251,7 +1251,7 @@ RunCopyFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 
 	close(t_in);
 	if (close(t_out) != 0 && errno != EINTR && t_success)
-		t_success = OutcomeFail(r_outcome, kMCAsyncErrorWrite,
+		t_success = OutcomeFail(r_outcome, kOXTAsyncErrorWrite,
 		                        (uint32_t)errno);
 
 	if (!t_success)
@@ -1335,7 +1335,7 @@ ListFolderChild(const PathChar *p_folder, const char *p_name)
 	return t_child;
 }
 
-#else  // MCASYNC_WINDOWS
+#else  // OXTASYNC_WINDOWS
 
 void
 RunReadFile(Core *p_core, Job *p_job, Outcome& r_outcome)
@@ -1347,7 +1347,7 @@ RunReadFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 			nullptr);
 	if (t_file == INVALID_HANDLE_VALUE)
 	{
-		OutcomeFail(r_outcome, kMCAsyncErrorOpen, GetLastError());
+		OutcomeFail(r_outcome, kOXTAsyncErrorOpen, GetLastError());
 		return;
 	}
 
@@ -1355,9 +1355,9 @@ RunReadFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 	LARGE_INTEGER t_size;
 	if (GetFileType(t_file) == FILE_TYPE_DISK && GetFileSizeEx(t_file, &t_size))
 		t_total = (uint64_t)t_size.QuadPart;
-	if (t_total > kMCAsyncDataLimit)
+	if (t_total > kOXTAsyncDataLimit)
 	{
-		OutcomeFail(r_outcome, kMCAsyncErrorTooLarge, 0);
+		OutcomeFail(r_outcome, kOXTAsyncErrorTooLarge, 0);
 		CloseHandle(t_file);
 		return;
 	}
@@ -1368,13 +1368,13 @@ RunReadFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 
 	bool t_success = true;
 	if (!BufferReserve(t_buffer, t_total > 0 ? (size_t)t_total + 1 : 65536))
-		t_success = OutcomeFail(r_outcome, kMCAsyncErrorOutOfMemory, 0);
+		t_success = OutcomeFail(r_outcome, kOXTAsyncErrorOutOfMemory, 0);
 
 	while (t_success)
 	{
 		if (p_job->cancelled.load())
 		{
-			t_success = OutcomeFail(r_outcome, kMCAsyncErrorCancelled, 0);
+			t_success = OutcomeFail(r_outcome, kOXTAsyncErrorCancelled, 0);
 			break;
 		}
 
@@ -1382,15 +1382,15 @@ RunReadFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 		    !BufferReserve(t_buffer, 65536))
 		{
 			t_success = OutcomeFail(r_outcome,
-			                        t_buffer.length >= kMCAsyncDataLimit - 65536
-			                                ? kMCAsyncErrorTooLarge
-			                                : kMCAsyncErrorOutOfMemory, 0);
+			                        t_buffer.length >= kOXTAsyncDataLimit - 65536
+			                                ? kOXTAsyncErrorTooLarge
+			                                : kOXTAsyncErrorOutOfMemory, 0);
 			break;
 		}
 
 		size_t t_want = t_buffer.capacity - t_buffer.length;
-		if (t_want > kMCAsyncFileChunk)
-			t_want = kMCAsyncFileChunk;
+		if (t_want > kOXTAsyncFileChunk)
+			t_want = kOXTAsyncFileChunk;
 
 		DWORD t_read = 0;
 		if (!ReadFile(t_file, t_buffer.bytes + t_buffer.length, (DWORD)t_want,
@@ -1400,7 +1400,7 @@ RunReadFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 			/* A pipe ends this way */
 			if (t_error == ERROR_BROKEN_PIPE || t_error == ERROR_HANDLE_EOF)
 				break;
-			t_success = OutcomeFail(r_outcome, kMCAsyncErrorRead, t_error);
+			t_success = OutcomeFail(r_outcome, kOXTAsyncErrorRead, t_error);
 			break;
 		}
 		if (t_read == 0)
@@ -1423,7 +1423,7 @@ RunWriteFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 {
 	JobSetProgress(p_core, p_job, 0, p_job->length);
 
-	/* Shared as the engine's own files are (MCS_open): a file that a script
+	/* Shared as the engine's own files are (OXTS_open): a file that a script
 	 * has open, or that another append is being written to, can be opened */
 	HANDLE t_file = CreateFileW(
 			p_job->path, p_job->append ? FILE_APPEND_DATA : GENERIC_WRITE,
@@ -1432,7 +1432,7 @@ RunWriteFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 			nullptr);
 	if (t_file == INVALID_HANDLE_VALUE)
 	{
-		OutcomeFail(r_outcome, kMCAsyncErrorOpen, GetLastError());
+		OutcomeFail(r_outcome, kOXTAsyncErrorOpen, GetLastError());
 		return;
 	}
 
@@ -1443,19 +1443,19 @@ RunWriteFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 	{
 		if (p_job->cancelled.load())
 		{
-			t_success = OutcomeFail(r_outcome, kMCAsyncErrorCancelled, 0);
+			t_success = OutcomeFail(r_outcome, kOXTAsyncErrorCancelled, 0);
 			break;
 		}
 
 		size_t t_want = p_job->length - t_offset;
-		if (t_want > kMCAsyncFileChunk)
-			t_want = kMCAsyncFileChunk;
+		if (t_want > kOXTAsyncFileChunk)
+			t_want = kOXTAsyncFileChunk;
 
 		DWORD t_written = 0;
 		if (!WriteFile(t_file, t_bytes + t_offset, (DWORD)t_want, &t_written,
 		               nullptr))
 		{
-			t_success = OutcomeFail(r_outcome, kMCAsyncErrorWrite,
+			t_success = OutcomeFail(r_outcome, kOXTAsyncErrorWrite,
 			                        GetLastError());
 			break;
 		}
@@ -1465,7 +1465,7 @@ RunWriteFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 	}
 
 	if (!CloseHandle(t_file) && t_success)
-		OutcomeFail(r_outcome, kMCAsyncErrorWrite, GetLastError());
+		OutcomeFail(r_outcome, kOXTAsyncErrorWrite, GetLastError());
 }
 
 struct CopyProgress
@@ -1491,7 +1491,7 @@ RunCopyFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 {
 	if (p_job->cancelled.load())
 	{
-		OutcomeFail(r_outcome, kMCAsyncErrorCancelled, 0);
+		OutcomeFail(r_outcome, kOXTAsyncErrorCancelled, 0);
 		return;
 	}
 
@@ -1508,7 +1508,7 @@ RunCopyFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 	{
 		/* Wine's copy leaves what it wrote; Windows has removed it */
 		DeleteFileW(p_job->other_path);
-		OutcomeFail(r_outcome, kMCAsyncErrorCancelled, 0);
+		OutcomeFail(r_outcome, kOXTAsyncErrorCancelled, 0);
 		return;
 	}
 
@@ -1527,10 +1527,10 @@ RunCopyFile(Core *p_core, Job *p_job, Outcome& r_outcome)
 	case ERROR_BAD_NETPATH:
 	case ERROR_INVALID_DRIVE:
 	case ERROR_DIRECTORY:
-		OutcomeFail(r_outcome, kMCAsyncErrorOpen, t_error);
+		OutcomeFail(r_outcome, kOXTAsyncErrorOpen, t_error);
 		break;
 	default:
-		OutcomeFail(r_outcome, kMCAsyncErrorWrite, t_error);
+		OutcomeFail(r_outcome, kOXTAsyncErrorWrite, t_error);
 		break;
 	}
 }
@@ -1647,11 +1647,11 @@ ListFolderChild(const PathChar *p_folder, const char *p_name)
 void
 RunQueuedJob(Core *p_core, Job *p_job)
 {
-	Outcome t_outcome = {kMCAsyncErrorNone, 0, nullptr, 0};
+	Outcome t_outcome = {kOXTAsyncErrorNone, 0, nullptr, 0};
 
 	/* Cancelled while it waited */
 	if (p_job->cancelled.load())
-		t_outcome.error = kMCAsyncErrorCancelled;
+		t_outcome.error = kOXTAsyncErrorCancelled;
 	else
 	{
 		switch (p_job->kind)
@@ -1731,7 +1731,7 @@ PoolThread(void *p_argument)
 			break;
 
 		Job *t_job = QueuePop(t_pool);
-		t_job->status = kMCAsyncStatusRunning;
+		t_job->status = kOXTAsyncStatusRunning;
 		t_pool->threads_busy += 1;
 		t_core->lock.Leave();
 
@@ -1750,7 +1750,7 @@ PoolThread(void *p_argument)
 
 /* Put a new job in the table and in its pool's queue, and see that a
  * thread will take it; without threads, run it here. Takes the job. */
-MCAsyncJobId
+OXTAsyncJobId
 QueuedJobStart(Job *p_job, unsigned int p_pool)
 {
 	Core *t_core = s_core;
@@ -1763,8 +1763,8 @@ QueuedJobStart(Job *p_job, unsigned int p_pool)
 	t_core->lock.Enter();
 
 	JobRegister(t_core, p_job);
-	MCAsyncJobId t_id = p_job->id;
-	p_job->status = kMCAsyncStatusQueued;
+	OXTAsyncJobId t_id = p_job->id;
+	p_job->status = kOXTAsyncStatusQueued;
 	p_job->pool = p_pool;
 
 	/* The queue's count, which the thread that runs the job releases */
@@ -1810,7 +1810,7 @@ QueuedJobStart(Job *p_job, unsigned int p_pool)
 		t_core->lock.Enter();
 		Job *t_job = QueuePop(t_pool);
 		if (t_job != nullptr)
-			t_job->status = kMCAsyncStatusRunning;
+			t_job->status = kOXTAsyncStatusRunning;
 		t_core->lock.Leave();
 		if (t_job == nullptr)
 			break;
@@ -1844,7 +1844,7 @@ struct Wake
 	/* 0 while the entry is free. The entry's index is in the low bits and
 	 * the count of the wakes it has been in the rest, so that the number of
 	 * a wake that was destroyed names no later one. */
-	MCAsyncWakeId id;
+	OXTAsyncWakeId id;
 	uint32_t uses;
 	void *context;
 	/* Signalled, with its event not yet given */
@@ -1860,7 +1860,7 @@ unsigned int s_wakes_signalled = 0;
 
 /* With the wake lock held */
 Wake *
-WakeFind(MCAsyncWakeId p_id)
+WakeFind(OXTAsyncWakeId p_id)
 {
 	if (p_id == 0)
 		return nullptr;
@@ -1873,7 +1873,7 @@ WakeFind(MCAsyncWakeId p_id)
 //  PROCESSES
 //
 
-#if MCASYNC_PROCESSES
+#if OXTASYNC_PROCESSES
 
 struct Process
 {
@@ -1893,7 +1893,7 @@ struct Process
 	/* Close it once what is queued has been written */
 	bool close_input;
 	/* The bytes of Data events not yet drained, and whether the thread has
-	 * stopped reading because of them (MCAsyncCoreDrain wakes it) */
+	 * stopped reading because of them (OXTAsyncCoreDrain wakes it) */
 	size_t waiting;
 	bool throttled;
 	/* The process has been killed, or has ended and been collected: then
@@ -1901,7 +1901,7 @@ struct Process
 	bool killed;
 	bool collected;
 
-#if defined(MCASYNC_WINDOWS)
+#if defined(OXTASYNC_WINDOWS)
 	HANDLE process;
 	/* The job object the process and those it starts are in (nullptr if
 	 * the system would not put it in one), which is how all are killed */
@@ -1933,7 +1933,7 @@ struct ProcessThreadStart
 };
 
 Process *
-ProcessCreate(const MCAsyncProcessOptions& p_options)
+ProcessCreate(const OXTAsyncProcessOptions& p_options)
 {
 	Process *t_process = static_cast<Process *>(calloc(1, sizeof(Process)));
 	if (t_process == nullptr)
@@ -1958,7 +1958,7 @@ ProcessCreate(const MCAsyncProcessOptions& p_options)
 		t_process->input_capacity = p_options.input_length;
 	}
 
-#if defined(MCASYNC_WINDOWS)
+#if defined(OXTASYNC_WINDOWS)
 	t_process->in_pipe = INVALID_HANDLE_VALUE;
 	t_process->out_pipe = INVALID_HANDLE_VALUE;
 	t_process->err_pipe = INVALID_HANDLE_VALUE;
@@ -1983,7 +1983,7 @@ ProcessFree(Process *p_process)
 void
 ProcessWake(Process *p_process)
 {
-#if defined(MCASYNC_WINDOWS)
+#if defined(OXTASYNC_WINDOWS)
 	if (p_process->wake_event != nullptr)
 		SetEvent(p_process->wake_event);
 #else
@@ -2004,7 +2004,7 @@ ProcessKill(Process *p_process)
 		return;
 	p_process->killed = true;
 
-#if defined(MCASYNC_WINDOWS)
+#if defined(OXTASYNC_WINDOWS)
 	if (p_process->job_object != nullptr)
 		TerminateJobObject(p_process->job_object, 1);
 	else if (p_process->process != nullptr)
@@ -2033,9 +2033,9 @@ ProcessPostData(Core *p_core, Job *p_job, int p_stream, const char *p_bytes,
 		return true;
 	}
 	QueuedEvent *t_last = p_core->events_last;
-	if (t_last != nullptr && t_last->event.kind == kMCAsyncEventData &&
+	if (t_last != nullptr && t_last->event.kind == kOXTAsyncEventData &&
 	    t_last->event.job == p_job->id && t_last->event.stream == p_stream &&
-	    t_last->event.length + p_length <= kMCAsyncDataEventLimit)
+	    t_last->event.length + p_length <= kOXTAsyncDataEventLimit)
 	{
 		char *t_grown = static_cast<char *>(
 				realloc(t_last->event.data, t_last->event.length + p_length));
@@ -2064,7 +2064,7 @@ ProcessPostData(Core *p_core, Job *p_job, int p_stream, const char *p_bytes,
 
 	t_event->event.job = p_job->id;
 	t_event->event.context = p_job->context;
-	t_event->event.kind = kMCAsyncEventData;
+	t_event->event.kind = kOXTAsyncEventData;
 	t_event->event.stream = p_stream;
 	t_event->event.data = t_data;
 	t_event->event.length = p_length;
@@ -2139,8 +2139,8 @@ ProcessTurnBegin(Core *p_core, Process *p_process, bool p_may_write,
 	{
 		r_turn.write_length =
 				p_process->input_length - p_process->input_offset;
-		if (r_turn.write_length > kMCAsyncPipeChunk)
-			r_turn.write_length = kMCAsyncPipeChunk;
+		if (r_turn.write_length > kOXTAsyncPipeChunk)
+			r_turn.write_length = kOXTAsyncPipeChunk;
 		memcpy(p_write_buffer, p_process->input + p_process->input_offset,
 		       r_turn.write_length);
 	}
@@ -2149,7 +2149,7 @@ ProcessTurnBegin(Core *p_core, Process *p_process, bool p_may_write,
 			p_may_write && r_turn.write_length == 0;
 
 	r_turn.throttled = p_process->stream &&
-			p_process->waiting > kMCAsyncHighWater;
+			p_process->waiting > kOXTAsyncHighWater;
 	p_process->throttled = r_turn.throttled;
 
 	p_core->lock.Leave();
@@ -2200,16 +2200,16 @@ ProcessFinish(ProcessOutput& x_output, uint32_t p_exit_code)
 	BufferFree(x_output.gathered[0]);
 	BufferFree(x_output.gathered[1]);
 
-	MCAsyncError t_error = kMCAsyncErrorNone;
+	OXTAsyncError t_error = kOXTAsyncErrorNone;
 	if (t_job->cancelled.load())
-		t_error = kMCAsyncErrorCancelled;
+		t_error = kOXTAsyncErrorCancelled;
 	else if (x_output.failed)
-		t_error = kMCAsyncErrorOutOfMemory;
+		t_error = kOXTAsyncErrorOutOfMemory;
 
 	JobFinish(x_output.core, t_job, t_error, p_exit_code, t_data, t_length);
 }
 
-#if defined(MCASYNC_POSIX)
+#if defined(OXTASYNC_POSIX)
 
 bool
 SetCloseOnExec(int p_fd)
@@ -2558,12 +2558,12 @@ ProcessSpawn(Process *x_process, const char *const *p_arguments,
 
 		int t_error = 0;
 		ssize_t t_read;
-		MCASYNC_RETRY(t_read, read(t_status[0], &t_error, sizeof(t_error)));
+		OXTASYNC_RETRY(t_read, read(t_status[0], &t_error, sizeof(t_error)));
 		if (t_read == (ssize_t)sizeof(t_error))
 		{
 			/* The program could not be run: the child has exited */
 			int t_wait;
-			MCASYNC_RETRY(t_wait, waitpid(t_pid, nullptr, 0));
+			OXTASYNC_RETRY(t_wait, waitpid(t_pid, nullptr, 0));
 			r_code = (uint32_t)t_error;
 			t_success = false;
 		}
@@ -2600,7 +2600,7 @@ ProcessAbandon(Process *x_process)
 {
 	kill(-x_process->pid, SIGKILL);
 	int t_wait;
-	MCASYNC_RETRY(t_wait, waitpid(x_process->pid, nullptr, 0));
+	OXTASYNC_RETRY(t_wait, waitpid(x_process->pid, nullptr, 0));
 	x_process->collected = true;
 
 	CloseFile(x_process->in_fd);
@@ -2617,7 +2617,7 @@ void
 ProcessReadPipe(ProcessOutput& x_output, int p_stream, int& x_fd,
                 char *p_buffer)
 {
-	ssize_t t_read = read(x_fd, p_buffer, kMCAsyncPipeChunk);
+	ssize_t t_read = read(x_fd, p_buffer, kOXTAsyncPipeChunk);
 	if (t_read > 0)
 	{
 		ProcessOutputTake(x_output, p_stream, p_buffer, (size_t)t_read);
@@ -2663,8 +2663,8 @@ ProcessThread(void *p_argument)
 	t_output.total = 0;
 	t_output.failed = false;
 
-	char *t_read_buffer = static_cast<char *>(malloc(kMCAsyncPipeChunk));
-	char *t_write_buffer = static_cast<char *>(malloc(kMCAsyncPipeChunk));
+	char *t_read_buffer = static_cast<char *>(malloc(kOXTAsyncPipeChunk));
+	char *t_write_buffer = static_cast<char *>(malloc(kOXTAsyncPipeChunk));
 	if (t_read_buffer == nullptr || t_write_buffer == nullptr)
 		t_output.failed = true;
 
@@ -2685,7 +2685,7 @@ ProcessThread(void *p_argument)
 		if ((t_output.failed || t_job->cancelled.load()) && !t_stopping)
 		{
 			t_stopping = true;
-			t_stop_at = NowMs() + kMCAsyncCancelGraceMs;
+			t_stop_at = NowMs() + kOXTAsyncCancelGraceMs;
 		}
 		if (t_output.failed)
 			break;
@@ -2724,8 +2724,8 @@ ProcessThread(void *p_argument)
 		{
 			if (ProcessHasEnded(t_process))
 				break;
-			if (t_timeout < 0 || t_timeout > kMCAsyncEndedPollMs)
-				t_timeout = kMCAsyncEndedPollMs;
+			if (t_timeout < 0 || t_timeout > kOXTAsyncEndedPollMs)
+				t_timeout = kOXTAsyncEndedPollMs;
 		}
 
 		struct pollfd t_fds[4];
@@ -2835,7 +2835,7 @@ ProcessThread(void *p_argument)
 	{
 		int t_status = 0;
 		pid_t t_waited;
-		MCASYNC_RETRY(t_waited, waitpid(t_process->pid, &t_status, 0));
+		OXTASYNC_RETRY(t_waited, waitpid(t_process->pid, &t_status, 0));
 		/* A process that a signal ended has the code a shell gives it. One
 		 * that the system collected itself (the engine ignores the signal
 		 * of its children while it quits) has none to tell. */
@@ -2866,7 +2866,7 @@ ProcessThread(void *p_argument)
 	CoreRelease(t_core);
 }
 
-#else  // MCASYNC_WINDOWS
+#else  // OXTASYNC_WINDOWS
 
 /* The number of pipes made, for their names. The main thread's. */
 unsigned long s_pipe_serial = 0;
@@ -2924,7 +2924,7 @@ CloseIfOpen(HANDLE& x_handle)
 
 /* Start the program. On the main thread. */
 bool
-ProcessSpawn(Process *x_process, const MCAsyncProcessOptions& p_options,
+ProcessSpawn(Process *x_process, const OXTAsyncProcessOptions& p_options,
              uint32_t& r_code)
 {
 	wchar_t *t_command = p_options.command_line != nullptr
@@ -3110,7 +3110,7 @@ PipeReaderInit(PipeReader& r_reader, HANDLE *p_pipe, int p_stream)
 	r_reader.ended = *p_pipe == INVALID_HANDLE_VALUE;
 	if (r_reader.ended)
 		return true;
-	r_reader.buffer = static_cast<char *>(malloc(kMCAsyncPipeChunk));
+	r_reader.buffer = static_cast<char *>(malloc(kOXTAsyncPipeChunk));
 	r_reader.overlapped.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
 	return r_reader.buffer != nullptr && r_reader.overlapped.hEvent != nullptr;
 }
@@ -3122,7 +3122,7 @@ PipeReaderStart(PipeReader& x_reader)
 		return;
 	/* A read that is done at once has signalled the event too: both are
 	 * taken up in PipeReaderFinish */
-	if (ReadFile(*x_reader.pipe, x_reader.buffer, (DWORD)kMCAsyncPipeChunk,
+	if (ReadFile(*x_reader.pipe, x_reader.buffer, (DWORD)kOXTAsyncPipeChunk,
 	             nullptr, &x_reader.overlapped) ||
 	    GetLastError() == ERROR_IO_PENDING)
 		x_reader.reading = true;
@@ -3190,7 +3190,7 @@ ProcessThread(void *p_argument)
 	    !PipeReaderInit(t_err, &t_process->err_pipe, 2))
 		t_output.failed = true;
 
-	char *t_write_buffer = static_cast<char *>(malloc(kMCAsyncPipeChunk));
+	char *t_write_buffer = static_cast<char *>(malloc(kOXTAsyncPipeChunk));
 	OVERLAPPED t_write;
 	ZeroMemory(&t_write, sizeof(t_write));
 	t_write.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -3212,7 +3212,7 @@ ProcessThread(void *p_argument)
 		if ((t_output.failed || t_job->cancelled.load()) && !t_stopping)
 		{
 			t_stopping = true;
-			t_stop_at = NowMs() + kMCAsyncCancelGraceMs;
+			t_stop_at = NowMs() + kOXTAsyncCancelGraceMs;
 		}
 		if (t_output.failed)
 			break;
@@ -3363,9 +3363,9 @@ ProcessThread(void *p_argument)
 	CoreRelease(t_core);
 }
 
-#endif  // MCASYNC_WINDOWS
+#endif  // OXTASYNC_WINDOWS
 
-#else  // !MCASYNC_PROCESSES
+#else  // !OXTASYNC_PROCESSES
 
 void
 ProcessFree(Process *)
@@ -3374,15 +3374,15 @@ ProcessFree(Process *)
 
 #endif
 
-#if MCASYNC_PROCESSES
+#if OXTASYNC_PROCESSES
 /* How often a worker asks whether its parent is still there, where it
  * cannot wait for it to end (all but Windows) */
-const unsigned int kMCAsyncParentPollMs = 200;
+const unsigned int kOXTAsyncParentPollMs = 200;
 
 /* The exit status of a worker whose parent has gone: no one reads it */
-const int kMCAsyncParentGoneStatus = 125;
+const int kOXTAsyncParentGoneStatus = 125;
 
-#if defined(MCASYNC_WINDOWS)
+#if defined(OXTASYNC_WINDOWS)
 void
 ParentWatch(void *p_handle)
 {
@@ -3390,7 +3390,7 @@ ParentWatch(void *p_handle)
 	WaitForSingleObject(t_parent, INFINITE);
 	/* Not ExitProcess: that runs what the DLLs do as they are unloaded,
 	 * which can wait for a lock the engine's thread holds */
-	TerminateProcess(GetCurrentProcess(), kMCAsyncParentGoneStatus);
+	TerminateProcess(GetCurrentProcess(), kOXTAsyncParentGoneStatus);
 }
 #else
 void
@@ -3402,8 +3402,8 @@ ParentWatch(void *p_parent)
 		/* A process whose parent ends is given another (init, or a
 		 * subreaper): its parent's number is then not the one it had */
 		if (getppid() != t_parent)
-			_exit(kMCAsyncParentGoneStatus);
-		poll(nullptr, 0, kMCAsyncParentPollMs);
+			_exit(kOXTAsyncParentGoneStatus);
+		poll(nullptr, 0, kOXTAsyncParentPollMs);
 	}
 }
 #endif
@@ -3417,8 +3417,8 @@ ParentWatch(void *p_parent)
 //
 
 bool
-MCAsyncCoreInitialize(MCAsyncWakeCallback p_wake, void *p_context,
-                      MCAsyncThreadCallback p_thread)
+OXTAsyncCoreInitialize(OXTAsyncWakeCallback p_wake, void *p_context,
+                      OXTAsyncThreadCallback p_thread)
 {
 	if (s_core != nullptr)
 		return false;
@@ -3433,7 +3433,7 @@ MCAsyncCoreInitialize(MCAsyncWakeCallback p_wake, void *p_context,
 	t_core->wake_context = p_context;
 	t_core->wake_sent = false;
 	t_core->thread_callback = p_thread;
-	for (unsigned int i = 0; i < kMCAsyncTableSize; i++)
+	for (unsigned int i = 0; i < kOXTAsyncTableSize; i++)
 		t_core->table[i] = nullptr;
 	t_core->last_id = 0;
 	for (unsigned int i = 0; i < kPoolCount; i++)
@@ -3471,13 +3471,13 @@ MCAsyncCoreInitialize(MCAsyncWakeCallback p_wake, void *p_context,
 }
 
 bool
-MCAsyncCoreIsInitialized(void)
+OXTAsyncCoreIsInitialized(void)
 {
 	return s_core != nullptr;
 }
 
 bool
-MCAsyncCoreFinishWrites(unsigned int p_wait_ms)
+OXTAsyncCoreFinishWrites(unsigned int p_wait_ms)
 {
 	Core *t_core = s_core;
 	if (t_core == nullptr)
@@ -3489,12 +3489,12 @@ MCAsyncCoreFinishWrites(unsigned int p_wait_ms)
 	for (;;)
 	{
 		t_finished = true;
-		for (unsigned int i = 0; i < kMCAsyncTableSize && t_finished; i++)
+		for (unsigned int i = 0; i < kOXTAsyncTableSize && t_finished; i++)
 			for (Job *t_job = t_core->table[i]; t_job != nullptr;
 			     t_job = t_job->table_next)
 				if (t_job->kind == kJobWrite &&
-				    (t_job->status == kMCAsyncStatusQueued ||
-				     t_job->status == kMCAsyncStatusRunning))
+				    (t_job->status == kOXTAsyncStatusQueued ||
+				     t_job->status == kOXTAsyncStatusRunning))
 				{
 					t_finished = false;
 					break;
@@ -3515,7 +3515,7 @@ MCAsyncCoreFinishWrites(unsigned int p_wait_ms)
 }
 
 bool
-MCAsyncCoreFinalize(unsigned int p_wait_ms)
+OXTAsyncCoreFinalize(unsigned int p_wait_ms)
 {
 	Core *t_core = s_core;
 	if (t_core == nullptr)
@@ -3559,13 +3559,13 @@ MCAsyncCoreFinalize(unsigned int p_wait_ms)
 	/* Every job that runs is told to stop, and every process is killed
 	 * here and now: its thread may not get to run again before the engine
 	 * has gone */
-	for (unsigned int i = 0; i < kMCAsyncTableSize; i++)
+	for (unsigned int i = 0; i < kOXTAsyncTableSize; i++)
 	{
 		for (Job *t_job = t_core->table[i]; t_job != nullptr;
 		     t_job = t_job->table_next)
 		{
 			t_job->cancelled.store(true);
-#if MCASYNC_PROCESSES
+#if OXTASYNC_PROCESSES
 			if (t_job->process != nullptr)
 			{
 				ProcessKill(t_job->process);
@@ -3593,14 +3593,14 @@ MCAsyncCoreFinalize(unsigned int p_wait_ms)
 	t_core->events_last = nullptr;
 
 	Job *t_jobs = nullptr;
-	for (unsigned int i = 0; i < kMCAsyncTableSize; i++)
+	for (unsigned int i = 0; i < kOXTAsyncTableSize; i++)
 	{
 		while (t_core->table[i] != nullptr)
 		{
 			Job *t_job = t_core->table[i];
 			t_core->table[i] = t_job->table_next;
 			t_job->table_next = t_jobs;
-			t_job->status = kMCAsyncStatusNone;
+			t_job->status = kOXTAsyncStatusNone;
 			t_jobs = t_job;
 		}
 	}
@@ -3634,7 +3634,7 @@ MCAsyncCoreFinalize(unsigned int p_wait_ms)
 }
 
 void
-MCAsyncCoreSetThreadLimit(unsigned int p_limit)
+OXTAsyncCoreSetThreadLimit(unsigned int p_limit)
 {
 	for (unsigned int i = 0; i < kPoolCount; i++)
 		s_thread_limits[i] = p_limit;
@@ -3647,8 +3647,8 @@ MCAsyncCoreSetThreadLimit(unsigned int p_limit)
 	}
 }
 
-MCAsyncJobId
-MCAsyncCoreReadFile(const char *p_path, void *p_context)
+OXTAsyncJobId
+OXTAsyncCoreReadFile(const char *p_path, void *p_context)
 {
 	if (s_core == nullptr || p_path == nullptr)
 		return 0;
@@ -3665,8 +3665,8 @@ MCAsyncCoreReadFile(const char *p_path, void *p_context)
 	return QueuedJobStart(t_job, kPoolFiles);
 }
 
-MCAsyncJobId
-MCAsyncCoreWriteFile(const char *p_path, const void *p_bytes, size_t p_length,
+OXTAsyncJobId
+OXTAsyncCoreWriteFile(const char *p_path, const void *p_bytes, size_t p_length,
                      bool p_append, void *p_context)
 {
 	if (s_core == nullptr || p_path == nullptr ||
@@ -3688,8 +3688,8 @@ MCAsyncCoreWriteFile(const char *p_path, const void *p_bytes, size_t p_length,
 	return QueuedJobStart(t_job, kPoolFiles);
 }
 
-MCAsyncJobId
-MCAsyncCoreCopyFile(const char *p_from, const char *p_to, void *p_context)
+OXTAsyncJobId
+OXTAsyncCoreCopyFile(const char *p_from, const char *p_to, void *p_context)
 {
 	if (s_core == nullptr || p_from == nullptr || p_to == nullptr)
 		return 0;
@@ -3707,8 +3707,8 @@ MCAsyncCoreCopyFile(const char *p_from, const char *p_to, void *p_context)
 	return QueuedJobStart(t_job, kPoolFiles);
 }
 
-MCAsyncJobId
-MCAsyncCoreListFolder(const char *p_path, bool p_recursive, void *p_context)
+OXTAsyncJobId
+OXTAsyncCoreListFolder(const char *p_path, bool p_recursive, void *p_context)
 {
 	if (s_core == nullptr || p_path == nullptr)
 		return 0;
@@ -3726,8 +3726,8 @@ MCAsyncCoreListFolder(const char *p_path, bool p_recursive, void *p_context)
 	return QueuedJobStart(t_job, kPoolFiles);
 }
 
-MCAsyncJobId
-MCAsyncCoreCall(MCAsyncNativeFunction p_function, void *p_function_context,
+OXTAsyncJobId
+OXTAsyncCoreCall(OXTAsyncNativeFunction p_function, void *p_function_context,
                 void *p_context)
 {
 	if (s_core == nullptr || p_function == nullptr)
@@ -3741,14 +3741,14 @@ MCAsyncCoreCall(MCAsyncNativeFunction p_function, void *p_function_context,
 	return QueuedJobStart(t_job, kPoolCalls);
 }
 
-MCAsyncWakeId
-MCAsyncCoreWakeCreate(void *p_context)
+OXTAsyncWakeId
+OXTAsyncCoreWakeCreate(void *p_context)
 {
 	Lock *t_lock = s_wake_lock.load();
 	if (s_core == nullptr || t_lock == nullptr)
 		return 0;
 
-	MCAsyncWakeId t_id = 0;
+	OXTAsyncWakeId t_id = 0;
 	t_lock->Enter();
 	for (unsigned int i = 0; i < kWakeLimit && t_id == 0; i++)
 	{
@@ -3771,7 +3771,7 @@ MCAsyncCoreWakeCreate(void *p_context)
 }
 
 bool
-MCAsyncCoreWakeDestroy(MCAsyncWakeId p_wake)
+OXTAsyncCoreWakeDestroy(OXTAsyncWakeId p_wake)
 {
 	Lock *t_lock = s_wake_lock.load();
 	if (t_lock == nullptr)
@@ -3792,7 +3792,7 @@ MCAsyncCoreWakeDestroy(MCAsyncWakeId p_wake)
 }
 
 void
-MCAsyncCoreWakeSignal(MCAsyncWakeId p_wake)
+OXTAsyncCoreWakeSignal(OXTAsyncWakeId p_wake)
 {
 	Lock *t_lock = s_wake_lock.load();
 	if (t_lock == nullptr)
@@ -3806,7 +3806,7 @@ MCAsyncCoreWakeSignal(MCAsyncWakeId p_wake)
 		s_wakes_signalled += 1;
 
 		/* The core is there for as long as the wake lock is held:
-		 * MCAsyncCoreFinalize takes it before anything else */
+		 * OXTAsyncCoreFinalize takes it before anything else */
 		Core *t_core = s_wake_core;
 		t_core->lock.Enter();
 		CoreWake(t_core);
@@ -3816,13 +3816,13 @@ MCAsyncCoreWakeSignal(MCAsyncWakeId p_wake)
 }
 
 bool
-MCAsyncCoreCanStartProcesses(void)
+OXTAsyncCoreCanStartProcesses(void)
 {
-	return MCASYNC_PROCESSES != 0;
+	return OXTASYNC_PROCESSES != 0;
 }
 
-MCAsyncJobId
-MCAsyncCoreStartProcess(const MCAsyncProcessOptions& p_options,
+OXTAsyncJobId
+OXTAsyncCoreStartProcess(const OXTAsyncProcessOptions& p_options,
                         void *p_context)
 {
 	Core *t_core = s_core;
@@ -3833,7 +3833,7 @@ MCAsyncCoreStartProcess(const MCAsyncProcessOptions& p_options,
 	if (t_job == nullptr)
 		return 0;
 
-#if MCASYNC_PROCESSES
+#if OXTASYNC_PROCESSES
 	t_job->process = ProcessCreate(p_options);
 	ProcessThreadStart *t_start = static_cast<ProcessThreadStart *>(
 			malloc(sizeof(ProcessThreadStart)));
@@ -3847,13 +3847,13 @@ MCAsyncCoreStartProcess(const MCAsyncProcessOptions& p_options,
 
 	t_core->lock.Enter();
 	JobRegister(t_core, t_job);
-	t_job->status = kMCAsyncStatusRunning;
+	t_job->status = kOXTAsyncStatusRunning;
 	t_core->lock.Leave();
-	MCAsyncJobId t_id = t_job->id;
+	OXTAsyncJobId t_id = t_job->id;
 
-#if MCASYNC_PROCESSES
+#if OXTASYNC_PROCESSES
 	uint32_t t_code = 0;
-#if defined(MCASYNC_WINDOWS)
+#if defined(OXTASYNC_WINDOWS)
 	bool t_spawned = ProcessSpawn(t_job->process, p_options, t_code);
 #else
 	bool t_spawned = ProcessSpawn(t_job->process, p_options.arguments, t_code);
@@ -3865,7 +3865,7 @@ MCAsyncCoreStartProcess(const MCAsyncProcessOptions& p_options,
 		t_job->process->collected = true;
 		t_job->process->input_open = false;
 		t_core->lock.Leave();
-		JobFinish(t_core, t_job, kMCAsyncErrorSpawn, t_code, nullptr, 0);
+		JobFinish(t_core, t_job, kOXTAsyncErrorSpawn, t_code, nullptr, 0);
 		return t_id;
 	}
 
@@ -3892,21 +3892,21 @@ MCAsyncCoreStartProcess(const MCAsyncProcessOptions& p_options,
 		free(t_start);
 		t_job->references.fetch_sub(1);
 		t_core->references.fetch_sub(1);
-		JobFinish(t_core, t_job, kMCAsyncErrorOutOfMemory, 0, nullptr, 0);
+		JobFinish(t_core, t_job, kOXTAsyncErrorOutOfMemory, 0, nullptr, 0);
 	}
 #else
 	(void)p_options;
-	JobFinish(t_core, t_job, kMCAsyncErrorNotSupported, 0, nullptr, 0);
+	JobFinish(t_core, t_job, kOXTAsyncErrorNotSupported, 0, nullptr, 0);
 #endif
 
 	return t_id;
 }
 
 bool
-MCAsyncCoreProcessWrite(MCAsyncJobId p_job, const void *p_bytes,
+OXTAsyncCoreProcessWrite(OXTAsyncJobId p_job, const void *p_bytes,
                         size_t p_length)
 {
-#if MCASYNC_PROCESSES
+#if OXTASYNC_PROCESSES
 	Core *t_core = s_core;
 	if (t_core == nullptr)
 		return false;
@@ -3978,9 +3978,9 @@ MCAsyncCoreProcessWrite(MCAsyncJobId p_job, const void *p_bytes,
 }
 
 bool
-MCAsyncCoreProcessCloseInput(MCAsyncJobId p_job)
+OXTAsyncCoreProcessCloseInput(OXTAsyncJobId p_job)
 {
-#if MCASYNC_PROCESSES
+#if OXTASYNC_PROCESSES
 	Core *t_core = s_core;
 	if (t_core == nullptr)
 		return false;
@@ -4004,7 +4004,7 @@ MCAsyncCoreProcessCloseInput(MCAsyncJobId p_job)
 }
 
 bool
-MCAsyncCoreCancel(MCAsyncJobId p_job)
+OXTAsyncCoreCancel(OXTAsyncJobId p_job)
 {
 	Core *t_core = s_core;
 	if (t_core == nullptr)
@@ -4013,10 +4013,10 @@ MCAsyncCoreCancel(MCAsyncJobId p_job)
 	t_core->lock.Enter();
 	Job *t_job = JobFind(t_core, p_job);
 	/* A job that is over, with its end not yet told, ends as it ended */
-	if (t_job != nullptr && t_job->status != kMCAsyncStatusFinished)
+	if (t_job != nullptr && t_job->status != kOXTAsyncStatusFinished)
 	{
 		t_job->cancelled.store(true);
-#if MCASYNC_PROCESSES
+#if OXTASYNC_PROCESSES
 		if (t_job->process != nullptr)
 		{
 			ProcessKill(t_job->process);
@@ -4028,23 +4028,23 @@ MCAsyncCoreCancel(MCAsyncJobId p_job)
 	return t_job != nullptr;
 }
 
-MCAsyncStatus
-MCAsyncCoreStatus(MCAsyncJobId p_job)
+OXTAsyncStatus
+OXTAsyncCoreStatus(OXTAsyncJobId p_job)
 {
 	Core *t_core = s_core;
 	if (t_core == nullptr)
-		return kMCAsyncStatusNone;
+		return kOXTAsyncStatusNone;
 
 	t_core->lock.Enter();
 	Job *t_job = JobFind(t_core, p_job);
-	MCAsyncStatus t_status =
-			t_job != nullptr ? t_job->status : kMCAsyncStatusNone;
+	OXTAsyncStatus t_status =
+			t_job != nullptr ? t_job->status : kOXTAsyncStatusNone;
 	t_core->lock.Leave();
 	return t_status;
 }
 
 bool
-MCAsyncCoreProgress(MCAsyncJobId p_job, uint64_t& r_done, uint64_t& r_total)
+OXTAsyncCoreProgress(OXTAsyncJobId p_job, uint64_t& r_done, uint64_t& r_total)
 {
 	Core *t_core = s_core;
 	if (t_core == nullptr)
@@ -4062,7 +4062,7 @@ MCAsyncCoreProgress(MCAsyncJobId p_job, uint64_t& r_done, uint64_t& r_total)
 }
 
 void
-MCAsyncCoreDrain(MCAsyncEventCallback p_callback, void *p_context)
+OXTAsyncCoreDrain(OXTAsyncEventCallback p_callback, void *p_context)
 {
 	Core *t_core = s_core;
 	if (t_core == nullptr)
@@ -4086,12 +4086,12 @@ MCAsyncCoreDrain(MCAsyncEventCallback p_callback, void *p_context)
 		Job *t_job = JobFind(t_core, t_event->event.job);
 		if (t_job != nullptr)
 		{
-			if (t_event->event.kind == kMCAsyncEventDone)
+			if (t_event->event.kind == kOXTAsyncEventDone)
 			{
 				JobUnregister(t_core, t_job);
 				t_ended = t_job;
 			}
-#if MCASYNC_PROCESSES
+#if OXTASYNC_PROCESSES
 			else if (t_job->process != nullptr)
 			{
 				Process *t_process = t_job->process;
@@ -4100,7 +4100,7 @@ MCAsyncCoreDrain(MCAsyncEventCallback p_callback, void *p_context)
 				else
 					t_process->waiting = 0;
 				if (t_process->throttled &&
-				    t_process->waiting <= kMCAsyncHighWater)
+				    t_process->waiting <= kOXTAsyncHighWater)
 				{
 					t_process->throttled = false;
 					ProcessWake(t_process);
@@ -4138,7 +4138,7 @@ MCAsyncCoreDrain(MCAsyncEventCallback p_callback, void *p_context)
 	if (t_wake_lock == nullptr)
 		return;
 
-	MCAsyncWakeId t_signalled[kWakeLimit];
+	OXTAsyncWakeId t_signalled[kWakeLimit];
 	unsigned int t_count = 0;
 	t_wake_lock->Enter();
 	if (s_wakes_signalled != 0)
@@ -4166,14 +4166,14 @@ MCAsyncCoreDrain(MCAsyncEventCallback p_callback, void *p_context)
 		if (t_wake == nullptr)
 			continue;
 
-		MCAsyncEvent t_event;
+		OXTAsyncEvent t_event;
 		t_event.job = t_signalled[i];
 		t_event.context = t_context;
-		t_event.kind = kMCAsyncEventWake;
+		t_event.kind = kOXTAsyncEventWake;
 		t_event.stream = 0;
 		t_event.data = nullptr;
 		t_event.length = 0;
-		t_event.error = kMCAsyncErrorNone;
+		t_event.error = kOXTAsyncErrorNone;
 		t_event.code = 0;
 		if (p_callback != nullptr)
 			p_callback(p_context, t_event);
@@ -4186,12 +4186,12 @@ MCAsyncCoreDrain(MCAsyncEventCallback p_callback, void *p_context)
 //
 
 bool
-MCAsyncCoreEndWithParent(uint64_t p_parent)
+OXTAsyncCoreEndWithParent(uint64_t p_parent)
 {
-#if !MCASYNC_PROCESSES
+#if !OXTASYNC_PROCESSES
 	(void)p_parent;
 	return false;
-#elif defined(MCASYNC_WINDOWS)
+#elif defined(OXTASYNC_WINDOWS)
 	/* (A process waiting for its own end would wait for ever) */
 	if (p_parent == 0 || p_parent > 0xFFFFFFFFu ||
 	    p_parent == GetCurrentProcessId())

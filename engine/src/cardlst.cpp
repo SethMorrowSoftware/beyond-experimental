@@ -42,59 +42,59 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #define MAX_FILL 32
 #define MIN_FILL 32
 
-class MCCardnode : public MCDLlist
+class OXTCardnode : public OXTDLlist
 {
 public:
-	MCCardHandle card;
+	OXTCardHandle card;
 
-	MCDLlistAdaptorFunctions(MCCardnode)
+	OXTDLlistAdaptorFunctions(OXTCardnode)
 };
 
 // A ring of cards. The next one of each is older, and the next one of the oldest is the
 // newest. A card in it can be gone: a stack that was made before the wait that is on now
 // (an answer dialog is one) stays until that is over when it is deleted, and so do its cards.
-class MCCardlist
+class OXTCardlist
 {
 	// Where go back and go forth are, and pop card: the newest, until they go elsewhere
-	MCCardnode *cards = nullptr;
-	MCCardnode *first = nullptr;
+	OXTCardnode *cards = nullptr;
+	OXTCardnode *first = nullptr;
 	uint2 interval = 0;
 
 	void trim();
 	bool stepoverdeleted(bool p_to_newer);
 public:
 	void clear();
-	bool GetRecent(MCExecContext& ctxt, MCStack *stack, Properties which, MCStringRef& r_props);
-	void addcard(MCCard *cptr);
-	void deletecard(MCCard *cptr);
-	void deletestack(MCStack *stack);
+	bool GetRecent(OXTExecContext& ctxt, OXTStack *stack, Properties which, OXTStringRef& r_props);
+	void addcard(OXTCard *cptr);
+	void deletecard(OXTCard *cptr);
+	void deletestack(OXTStack *stack);
 	// (False if there is no card to go to)
 	bool gorel(int2 offset);
-	MCCard *getrel(int2 offset);
+	OXTCard *getrel(int2 offset);
 	bool godirect(bool start);
-	MCCard *getcurrent() { return cards->card; }
-	void pushcard(MCCard *card);
-	MCCard *popcard();
+	OXTCard *getcurrent() { return cards->card; }
+	void pushcard(OXTCard *card);
+	OXTCard *popcard();
 };
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCRecentCardsState
+struct OXTRecentCardsState
 {
-	MCCardlist recent;
-	MCCardlist pushed;
+	OXTCardlist recent;
+	OXTCardlist pushed;
 	bool locked = false;
 };
 
-static MCRecentCardsState s_recent_cards;
+static OXTRecentCardsState s_recent_cards;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCCardlist::clear()
+void OXTCardlist::clear()
 {
 	while (cards != NULL)
 	{
-		MCCardnode *cptr = cards->remove
+		OXTCardnode *cptr = cards->remove
 		                   (cards);
 		delete cptr;
 	}
@@ -102,7 +102,7 @@ void MCCardlist::clear()
 	interval = 0;
 }
 
-void MCCardlist::trim()
+void OXTCardlist::trim()
 {
     // Check for and remove any dead cards from the list
     deletecard(nil);
@@ -110,7 +110,7 @@ void MCCardlist::trim()
     while (interval > MIN_FILL)
 	{
 		cards = cards->prev();
-		MCCardnode *cptr = cards->remove
+		OXTCardnode *cptr = cards->remove
 		                   (cards);
 		if (first == cptr)
 			first = cards;
@@ -119,19 +119,19 @@ void MCCardlist::trim()
 	}
 }
 
-bool MCCardlist::GetRecent(MCExecContext& ctxt, MCStack *stack, Properties which, MCStringRef& r_props)
+bool OXTCardlist::GetRecent(OXTExecContext& ctxt, OXTStack *stack, Properties which, OXTStringRef& r_props)
 {
 	// Get list of recent card short names or long ids
 	trim();
-	MCCardnode *tmp = cards;
+	OXTCardnode *tmp = cards;
 
-	MCAutoListRef t_prop_list;
+	OXTAutoListRef t_prop_list;
 
 	bool t_success;
 	t_success = true; 
 
 	if (t_success)
-		t_success = MCListCreateMutable('\n', &t_prop_list);
+		t_success = OXTListCreateMutable('\n', &t_prop_list);
 	
 	if (t_success && tmp != NULL)
 	{
@@ -139,7 +139,7 @@ bool MCCardlist::GetRecent(MCExecContext& ctxt, MCStack *stack, Properties which
 		{
 			if (stack == NULL || tmp->card->getstack() == stack)
 			{
-				MCAutoStringRef t_property;
+				OXTAutoStringRef t_property;
 				if (which == P_SHORT_NAME)
 					tmp -> card -> GetShortName(ctxt, &t_property);
 				else
@@ -147,7 +147,7 @@ bool MCCardlist::GetRecent(MCExecContext& ctxt, MCStack *stack, Properties which
 					
 				t_success = !ctxt . HasError();
 				if (t_success)
-					t_success = MCListAppend(*t_prop_list, *t_property);
+					t_success = OXTListAppend(*t_prop_list, *t_property);
 			}
 			tmp = tmp->next();
 		}
@@ -155,12 +155,12 @@ bool MCCardlist::GetRecent(MCExecContext& ctxt, MCStack *stack, Properties which
 	}
 
 	if (t_success)
-		t_success = MCListCopyAsString(*t_prop_list, r_props);
+		t_success = OXTListCopyAsString(*t_prop_list, r_props);
 
 	return t_success;
 }
 
-void MCCardlist::addcard(MCCard *card)
+void OXTCardlist::addcard(OXTCard *card)
 {
     // Prune all dead cards from the recent list
     trim();
@@ -178,7 +178,7 @@ void MCCardlist::addcard(MCCard *card)
     if (s_recent_cards . locked && (card == NULL || !card->getstack()->ishypertalkcompatible()))
 		return;
 
-	MCCardnode *nptr = new (nothrow) MCCardnode;
+	OXTCardnode *nptr = new (nothrow) OXTCardnode;
 	nptr->card = card;
 	
 	if (cards == NULL)
@@ -188,9 +188,9 @@ void MCCardlist::addcard(MCCard *card)
 		trim();
 }
 
-void MCCardlist::deletecard(MCCard *card)
+void OXTCardlist::deletecard(OXTCard *card)
 {
-	MCCardnode *tmp = cards;
+	OXTCardnode *tmp = cards;
 	Boolean restart;
 	if (tmp != NULL)
 		do
@@ -202,7 +202,7 @@ void MCCardlist::deletecard(MCCard *card)
 					first = tmp->next();
 				if (tmp == cards)
 				{
-					MCCardnode *tptr = cards->remove
+					OXTCardnode *tptr = cards->remove
 					                   (cards);
 					delete tptr;
 					interval--;
@@ -214,7 +214,7 @@ void MCCardlist::deletecard(MCCard *card)
 				}
 				else
 				{
-					MCCardnode *tptr = tmp->remove
+					OXTCardnode *tptr = tmp->remove
 					                   (tmp);
 					delete tptr;
 					interval--;
@@ -226,9 +226,9 @@ void MCCardlist::deletecard(MCCard *card)
 		while (restart || tmp != cards);
 }
 
-void MCCardlist::deletestack(MCStack *stack)
+void OXTCardlist::deletestack(OXTStack *stack)
 {
-	MCCardnode *tmp = cards;
+	OXTCardnode *tmp = cards;
 	Boolean restart;
 	if (tmp != NULL)
 		do
@@ -240,7 +240,7 @@ void MCCardlist::deletestack(MCStack *stack)
 					first = tmp->next();
 				if (tmp == cards)
 				{
-					MCCardnode *tptr = cards->remove
+					OXTCardnode *tptr = cards->remove
 					                   (cards);
 					delete tptr;
 					interval--;
@@ -252,7 +252,7 @@ void MCCardlist::deletestack(MCStack *stack)
 				}
 				else
 				{
-					MCCardnode *tptr = tmp->remove
+					OXTCardnode *tptr = tmp->remove
 					                   (tmp);
 					delete tptr;
 					interval--;
@@ -265,9 +265,9 @@ void MCCardlist::deletestack(MCStack *stack)
 }
 
 // Goes on from a card that is gone to the next one that is not, if there is one
-bool MCCardlist::stepoverdeleted(bool p_to_newer)
+bool OXTCardlist::stepoverdeleted(bool p_to_newer)
 {
-	MCCardnode *t_start = cards;
+	OXTCardnode *t_start = cards;
 	while (!cards->card.IsValid())
 	{
 		cards = p_to_newer ? cards->prev() : cards->next();
@@ -277,7 +277,7 @@ bool MCCardlist::stepoverdeleted(bool p_to_newer)
 	return true;
 }
 
-bool MCCardlist::gorel(int2 offset)
+bool OXTCardlist::gorel(int2 offset)
 {
 	if (cards == NULL)
 		return false;
@@ -291,12 +291,12 @@ bool MCCardlist::gorel(int2 offset)
 	return stepoverdeleted(t_to_newer);
 }
 
-MCCard *MCCardlist::getrel(int2 offset)
+OXTCard *OXTCardlist::getrel(int2 offset)
 {
 	if (cards == NULL)
 		return NULL;
 	// (It stays where it is)
-	MCCardnode *t_current = cards;
+	OXTCardnode *t_current = cards;
 	bool t_to_newer = offset > 0;
 	if (offset > 0)
 		while(offset--)
@@ -304,12 +304,12 @@ MCCard *MCCardlist::getrel(int2 offset)
 	else
 		while(offset++)
 			cards = cards->next();
-	MCCard *t_card = stepoverdeleted(t_to_newer) ? cards->card.Get() : nullptr;
+	OXTCard *t_card = stepoverdeleted(t_to_newer) ? cards->card.Get() : nullptr;
 	cards = t_current;
 	return t_card;
 }
 
-bool MCCardlist::godirect(bool start)
+bool OXTCardlist::godirect(bool start)
 {
 	if (cards == NULL)
 		return false;
@@ -320,22 +320,22 @@ bool MCCardlist::godirect(bool start)
 	return stepoverdeleted(start);
 }
 
-void MCCardlist::pushcard(MCCard *card)
+void OXTCardlist::pushcard(OXTCard *card)
 {
 	if (card == NULL)
 		return;
-	MCCardnode *nptr = new (nothrow) MCCardnode;
+	OXTCardnode *nptr = new (nothrow) OXTCardnode;
 	nptr->card = card;
 	nptr->insertto(cards);
 }
 
-MCCard *MCCardlist::popcard()
+OXTCard *OXTCardlist::popcard()
 {
 	while (cards != NULL)
 	{
-		MCCardnode *tptr = cards->remove
+		OXTCardnode *tptr = cards->remove
 		                   (cards);
-		MCCard *card = tptr->card.IsValid() ? tptr->card.Get() : nil;
+		OXTCard *card = tptr->card.IsValid() ? tptr->card.Get() : nil;
 		delete tptr;
 		if (card != nil)
 			return card;
@@ -345,8 +345,8 @@ MCCard *MCCardlist::popcard()
 	// home stack, as documented. There may be no home stack, or it may have
 	// no current card: return nil then, so that the callers throw an error
 	// instead of dereferencing a null card.
-	MCStack *t_home;
-	t_home = MCdispatcher -> gethome();
+	OXTStack *t_home;
+	t_home = OXTdispatcher -> gethome();
 	if (t_home == nil)
 		return nil;
 	return t_home -> getcurcard();
@@ -354,29 +354,29 @@ MCCard *MCCardlist::popcard()
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCRecentCardsInitialize(void)
+void OXTRecentCardsInitialize(void)
 {
-	s_recent_cards = MCRecentCardsState();
+	s_recent_cards = OXTRecentCardsState();
 }
 
-void MCRecentCardsFinalize(void)
+void OXTRecentCardsFinalize(void)
 {
-	MCRecentCardsForgetAll();
+	OXTRecentCardsForgetAll();
 }
 
-void MCRecentCardsForgetAll(void)
+void OXTRecentCardsForgetAll(void)
 {
 	s_recent_cards . recent . clear();
 	s_recent_cards . pushed . clear();
 }
 
-void MCRecentCardsForgetCard(MCCard *p_card)
+void OXTRecentCardsForgetCard(OXTCard *p_card)
 {
 	s_recent_cards . recent . deletecard(p_card);
 	s_recent_cards . pushed . deletecard(p_card);
 }
 
-void MCRecentCardsForgetStack(MCStack *p_stack)
+void OXTRecentCardsForgetStack(OXTStack *p_stack)
 {
 	s_recent_cards . recent . deletestack(p_stack);
 	s_recent_cards . pushed . deletestack(p_stack);
@@ -384,54 +384,54 @@ void MCRecentCardsForgetStack(MCStack *p_stack)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCRecentCardsAdd(MCCard *p_card)
+void OXTRecentCardsAdd(OXTCard *p_card)
 {
 	s_recent_cards . recent . addcard(p_card);
 }
 
-bool MCRecentCardsIsLocked(void)
+bool OXTRecentCardsIsLocked(void)
 {
 	return s_recent_cards . locked;
 }
 
-void MCRecentCardsSetLocked(bool p_locked)
+void OXTRecentCardsSetLocked(bool p_locked)
 {
 	s_recent_cards . locked = p_locked;
 }
 
-bool MCRecentCardsCopyList(MCExecContext& ctxt, MCStack *p_stack, Properties p_which, MCStringRef& r_list)
+bool OXTRecentCardsCopyList(OXTExecContext& ctxt, OXTStack *p_stack, Properties p_which, OXTStringRef& r_list)
 {
 	return s_recent_cards . recent . GetRecent(ctxt, p_stack, p_which, r_list);
 }
 
-MCCard *MCRecentCardsGetPrevious(void)
+OXTCard *OXTRecentCardsGetPrevious(void)
 {
 	return s_recent_cards . recent . getrel(-1);
 }
 
-bool MCRecentCardsMove(int2 p_offset)
+bool OXTRecentCardsMove(int2 p_offset)
 {
 	return s_recent_cards . recent . gorel(p_offset);
 }
 
-bool MCRecentCardsMoveToEnd(bool p_start)
+bool OXTRecentCardsMoveToEnd(bool p_start)
 {
 	return s_recent_cards . recent . godirect(p_start);
 }
 
-MCCard *MCRecentCardsGetCurrent(void)
+OXTCard *OXTRecentCardsGetCurrent(void)
 {
 	return s_recent_cards . recent . getcurrent();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCPushedCardsPush(MCCard *p_card)
+void OXTPushedCardsPush(OXTCard *p_card)
 {
 	s_recent_cards . pushed . pushcard(p_card);
 }
 
-MCCard *MCPushedCardsPop(void)
+OXTCard *OXTPushedCardsPop(void)
 {
 	return s_recent_cards . pushed . popcard();
 }

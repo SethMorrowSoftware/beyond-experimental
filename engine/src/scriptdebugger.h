@@ -18,12 +18,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#ifndef __MC_SCRIPT_DEBUGGER__
-#define __MC_SCRIPT_DEBUGGER__
+#ifndef __OXT_SCRIPT_DEBUGGER__
+#define __OXT_SCRIPT_DEBUGGER__
 
 #include "exec-context.h"
 
-class MCStatement;
+class OXTStatement;
 
 // What the script language tells the debugger, and asks it.
 //
@@ -34,11 +34,11 @@ class MCStatement;
 // debugger is in debug.h.
 //
 // So the debugger needs all of the engine, and the language only what is here: it tells it to
-// a MCScriptDebuggerHost (below).
+// a OXTScriptDebuggerHost (below).
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class MCScriptDebugger
+class OXTScriptDebugger
 {
 public:
 	// Whether it is to hear of each statement: it goes through a script step by step, or
@@ -61,13 +61,13 @@ protected:
 
 // If it follows: what is at this place in the script runs next. (Column 0 is where a handler
 // begins or ends)
-extern void MCB_trace(MCExecContext &ctxt, uint2 line, uint2 pos);
+extern void OXTB_trace(OXTExecContext &ctxt, uint2 line, uint2 pos);
 
 // The script has a "breakpoint" here
-extern void MCB_break(MCExecContext &ctxt, uint2 line, uint2 pos);
+extern void OXTB_break(OXTExecContext &ctxt, uint2 line, uint2 pos);
 
 // If it watches: the variable p_name of this script has a new value
-extern void MCB_variablechanged(MCExecContext &ctxt, MCNameRef p_name, bool p_is_global, const MCExecValue& p_value);
+extern void OXTB_variablechanged(OXTExecContext &ctxt, OXTNameRef p_name, bool p_is_global, const OXTExecValue& p_value);
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -86,45 +86,45 @@ extern void MCB_variablechanged(MCExecContext &ctxt, MCNameRef p_name, bool p_is
 // script go on, ends it or has nothing to do with the error, nothing runs
 // twice: what comes before the error in a statement (the handler of a function,
 // say) has been done.
-extern bool MCB_wantserror(uint2 p_own_try = 0);
-extern bool MCB_error(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id);
+extern bool OXTB_wantserror(uint2 p_own_try = 0);
+extern bool OXTB_error(OXTExecContext &ctxt, uint2 line, uint2 pos, uint2 id);
 
 // True if it is to be tried once more
-extern bool MCB_retry(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id, uint2 p_own_try = 0);
+extern bool OXTB_retry(OXTExecContext &ctxt, uint2 line, uint2 pos, uint2 id, uint2 p_own_try = 0);
 
 // The same for a statement that has failed, and runs it once more. Returns what
 // it came to in the end.
-extern Exec_stat MCB_retrystatement(MCExecContext &ctxt, MCStatement *p_statement, uint2 id, uint2 p_own_try = 0);
+extern Exec_stat OXTB_retrystatement(OXTExecContext &ctxt, OXTStatement *p_statement, uint2 id, uint2 p_own_try = 0);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // (This one is for the message box, not for the debugger.) A script has given "msg" a new
 // text: the IDE is told, or it goes to the terminal where nobody shows it
-extern void MCB_setmsg(MCExecContext &ctxt, MCStringRef p_string);
+extern void OXTB_setmsg(OXTExecContext &ctxt, OXTStringRef p_string);
 
 ////////////////////////////////////////////////////////////////////////////////
 
 // The debugger itself: what the functions above tell. The engine's own is in debug.cpp, and a
 // test can have another.
-class MCScriptDebuggerHost
+class OXTScriptDebuggerHost
 {
 public:
-	virtual void Trace(MCExecContext &ctxt, uint2 line, uint2 pos) = 0;
-	virtual void Break(MCExecContext &ctxt, uint2 line, uint2 pos) = 0;
-	virtual void VariableChanged(MCExecContext &ctxt, MCNameRef p_name, bool p_is_global, const MCExecValue& p_value) = 0;
+	virtual void Trace(OXTExecContext &ctxt, uint2 line, uint2 pos) = 0;
+	virtual void Break(OXTExecContext &ctxt, uint2 line, uint2 pos) = 0;
+	virtual void VariableChanged(OXTExecContext &ctxt, OXTNameRef p_name, bool p_is_global, const OXTExecValue& p_value) = 0;
 
 	// Whether somebody has heard of it
-	virtual bool Error(MCExecContext &ctxt, uint2 line, uint2 pos, uint2 id) = 0;
+	virtual bool Error(OXTExecContext &ctxt, uint2 line, uint2 pos, uint2 id) = 0;
 
-	virtual void SetMessageBox(MCExecContext &ctxt, MCStringRef p_string) = 0;
+	virtual void SetMessageBox(OXTExecContext &ctxt, OXTStringRef p_string) = 0;
 
 protected:
 	// (nobody deletes one)
-	~MCScriptDebuggerHost(void) = default;
+	~OXTScriptDebuggerHost(void) = default;
 };
 
 // As long as there is none, nobody hears of anything
-void MCScriptDebuggerSetHost(MCScriptDebuggerHost *p_host);
+void OXTScriptDebuggerSetHost(OXTScriptDebuggerHost *p_host);
 
 ////////////////////////////////////////////////////////////////////////////////
 

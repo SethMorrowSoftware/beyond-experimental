@@ -72,10 +72,10 @@ protected:
 	// The seconds of a local time
 	static double Seconds(int p_year, int p_month, int p_day, int p_hour, int p_minute)
 	{
-		MCDateTime t_datetime = { p_year, p_month, p_day, p_hour, p_minute, 0, 0 };
+		OXTDateTime t_datetime = { p_year, p_month, p_day, p_hour, p_minute, 0, 0 };
 		double t_seconds = 0;
-		EXPECT_TRUE(MCS_datetimetouniversal(t_datetime));
-		EXPECT_TRUE(MCS_datetimetoseconds(t_datetime, t_seconds));
+		EXPECT_TRUE(OXTS_datetimetouniversal(t_datetime));
+		EXPECT_TRUE(OXTS_datetimetoseconds(t_datetime, t_seconds));
 		return t_seconds;
 	}
 
@@ -94,9 +94,9 @@ protected:
 	// The local time, with the minutes that it is ahead of universal time
 	static std::string Local(double p_seconds)
 	{
-		MCDateTime t_datetime = {};
-		EXPECT_TRUE(MCS_secondstodatetime(p_seconds, t_datetime));
-		EXPECT_TRUE(MCS_datetimetolocal(t_datetime));
+		OXTDateTime t_datetime = {};
+		EXPECT_TRUE(OXTS_secondstodatetime(p_seconds, t_datetime));
+		EXPECT_TRUE(OXTS_datetimetolocal(t_datetime));
 		char t_text[80];
 		snprintf(t_text, sizeof(t_text), "%d-%d-%d %d:%02d:%02d %d", t_datetime.year, t_datetime.month, t_datetime.day,
 				 t_datetime.hour, t_datetime.minute, t_datetime.second, t_datetime.bias);
@@ -192,19 +192,19 @@ TEST_F(unix_date, seconds_before_1970)
 
 	for (double t = -5e9; t < 5e9; t += 12345677)
 	{
-		MCDateTime t_datetime = {};
+		OXTDateTime t_datetime = {};
 		double t_back = 0;
-		ASSERT_TRUE(MCS_secondstodatetime(t, t_datetime));
-		ASSERT_TRUE(MCS_datetimetoseconds(t_datetime, t_back));
+		ASSERT_TRUE(OXTS_secondstodatetime(t, t_datetime));
+		ASSERT_TRUE(OXTS_datetimetoseconds(t_datetime, t_back));
 		ASSERT_EQ(t_back, t);
 	}
 }
 
 TEST_F(unix_date, seconds_that_are_no_date)
 {
-	MCDateTime t_datetime = {};
+	OXTDateTime t_datetime = {};
 	for (double t_seconds : { 1e17, -1e17, 1e300, -1e300, (double)INFINITY, -(double)INFINITY, (double)NAN })
-		EXPECT_FALSE(MCS_secondstodatetime(t_seconds, t_datetime)) << t_seconds;
+		EXPECT_FALSE(OXTS_secondstodatetime(t_seconds, t_datetime)) << t_seconds;
 }
 
 #endif

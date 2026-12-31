@@ -50,7 +50,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-MCStack *MCStack::findstackd(Window w)
+OXTStack *OXTStack::findstackd(Window w)
 {
 	if (w == NULL)
 		return NULL;
@@ -59,29 +59,29 @@ MCStack *MCStack::findstackd(Window w)
 		return this;
 	if (substacks != NULL)
 	{
-		MCStack *tptr = substacks;
+		OXTStack *tptr = substacks;
 		do
 		{
 			if (w == tptr->window)
 				return tptr;
-			tptr = (MCStack *)tptr->next();
+			tptr = (OXTStack *)tptr->next();
 		}
 		while (tptr != substacks);
 	}
 	return NULL;
 }
 
-void MCStack::setsizehints()
+void OXTStack::setsizehints()
 {
 }
 
-void MCStack::sethints(void)
+void OXTStack::sethints(void)
 {
 }
 
 // MW-2011-09-12: [[ MacScroll ]] This is called to apply the Mac menu scroll. It
 //   causes the stack to be shrunk and the content to be shifted up.
-void MCStack::applyscroll(void)
+void OXTStack::applyscroll(void)
 {
 	int32_t t_new_scroll;
 	t_new_scroll = getnextscroll(false);
@@ -111,7 +111,7 @@ void MCStack::applyscroll(void)
 
 // MW-2011-09-12: [[ MacScroll ]] This is called to clear any currently applied
 //   Mac menu scroll.
-void MCStack::clearscroll(void)
+void OXTStack::clearscroll(void)
 {
 	if (m_scroll == 0)
 		return;
@@ -126,30 +126,30 @@ void MCStack::clearscroll(void)
 	syncscroll();
 }
 
-void MCStack::platform_openwindow(Boolean p_override)
+void OXTStack::platform_openwindow(Boolean p_override)
 {
 	if (window != NULL)
 	{
-		MCscreen -> openwindow(window, p_override);
+		OXTscreen -> openwindow(window, p_override);
 	}
 }
 
-void MCStack::redrawicon()
+void OXTStack::redrawicon()
 {
 }
 
-void MCStack::enablewindow(bool p_enable)
+void OXTStack::enablewindow(bool p_enable)
 {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCStack::configure_window_buffer()
+bool OXTStack::configure_window_buffer()
 {
 	return true;
 }
 
-void MCStack::release_window_buffer()
+void OXTStack::release_window_buffer()
 {
 }
 

@@ -16,18 +16,18 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_SEMAPHORE_H__
-#define __MC_SEMAPHORE_H__
+#ifndef __OXT_SEMAPHORE_H__
+#define __OXT_SEMAPHORE_H__
 
 /* This is a semaphore with an internal lock count.  It's a drop-in
  * replacement for a lock counter integer. */
 
-class MCSemaphore
+class OXTSemaphore
 {
  public:
 
 	/* Default constructor starts with 0 count */
-	MCSemaphore(const char *p_desc = nil) : m_counter(0)
+	OXTSemaphore(const char *p_desc = nil) : m_counter(0)
 	{
 #if defined(DEBUG_LOCKS)
 		m_desc = p_desc;
@@ -36,14 +36,14 @@ class MCSemaphore
 
 	/* We need a copy constructor to make postfix increment/decrement work
 	 * correctly. */
-	MCSemaphore(const MCSemaphore &p_copy) : m_counter(p_copy.m_counter)
+	OXTSemaphore(const OXTSemaphore &p_copy) : m_counter(p_copy.m_counter)
 	{
 #if defined(DEBUG_LOCKS)
 		m_desc = p_copy.m_desc;
 #endif /* DEBUG_LOCKS */
 	}
 
-	~MCSemaphore() {}
+	~OXTSemaphore() {}
 
 	/* ---------- Reset */
 	void Reset()
@@ -73,24 +73,24 @@ class MCSemaphore
 	/* ---------- Locking ops */
 	void Lock()
 	{
-		MCAssert(m_counter < INT_MAX);
+		OXTAssert(m_counter < INT_MAX);
 		++m_counter;
 
 #if defined(DEBUG_LOCKS)
-		MCLog("LOCK %p -> %i (%s)", this, m_counter,
+		OXTLog("LOCK %p -> %i (%s)", this, m_counter,
 		      m_desc ? m_desc : "unnamed");
 #endif /* DEBUG_LOCKS */
 	}
 
-	MCSemaphore & /*prefix*/ operator++()
+	OXTSemaphore & /*prefix*/ operator++()
 	{
 		Lock();
 		return *this;
 	}
 
-	MCSemaphore /*postfix*/ operator++(int)
+	OXTSemaphore /*postfix*/ operator++(int)
 	{
-		MCSemaphore tmp(*this); /* copy */
+		OXTSemaphore tmp(*this); /* copy */
 		Lock();
 		return tmp;             /* return old value */
 	}
@@ -98,24 +98,24 @@ class MCSemaphore
 	/* ---------- Unlocking ops */
 	void Unlock()
 	{
-		MCAssert(m_counter > 0);
+		OXTAssert(m_counter > 0);
 		--m_counter;
 
 #if defined(DEBUG_LOCKS)
-		MCLog("UNLOCK %p -> %i (%s)", this, m_counter,
+		OXTLog("UNLOCK %p -> %i (%s)", this, m_counter,
 		      m_desc ? m_desc : "unnamed");
 #endif /* DEBUG_LOCKS */
 	}
 
-	MCSemaphore & /*prefix*/ operator--()
+	OXTSemaphore & /*prefix*/ operator--()
 	{
 		Unlock();
 		return *this;
 	}
 
-	MCSemaphore /*postfix*/ operator--(int)
+	OXTSemaphore /*postfix*/ operator--(int)
 	{
-		MCSemaphore tmp(*this); /* copy */
+		OXTSemaphore tmp(*this); /* copy */
 		Unlock();
 		return tmp;             /* return old value */
 	}
@@ -128,4 +128,4 @@ class MCSemaphore
 #endif /* DEBUG_LOCKS */
 };
 
-#endif /* !__MC_SEMAPHORE_H__ */
+#endif /* !__OXT_SEMAPHORE_H__ */

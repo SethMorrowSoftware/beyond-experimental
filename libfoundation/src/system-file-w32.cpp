@@ -19,7 +19,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    (https://github.com/SethMorrowSoftware/OpenXTalk-Beyond), has changes by
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
-#define __MCS_INTERNAL_API__
+#define __OXTS_INTERNAL_API__
 #include <foundation.h>
 #include <foundation-system.h>
 #include <foundation-auto.h>
@@ -33,12 +33,12 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
  * ================================================================ */
 
 static bool
-__MCSFileErrorCodeGetDescription (DWORD p_error_code,
-                                  MCStringRef &r_description)
+__OXTSFileErrorCodeGetDescription (DWORD p_error_code,
+                                  OXTStringRef &r_description)
 {
 	if (p_error_code == ERROR_SUCCESS)
 	{
-		r_description = MCSTR("Unknown error");
+		r_description = OXTSTR("Unknown error");
 		return true;
 	}
 
@@ -55,37 +55,37 @@ __MCSFileErrorCodeGetDescription (DWORD p_error_code,
 	                              0, NULL);
 
 	if (0 == t_temp_size || NULL == t_temp)
-		r_description = MCSTR("Unknown error");
+		r_description = OXTSTR("Unknown error");
 	else
-		return MCStringCreateWithWString (t_temp, r_description);
+		return OXTStringCreateWithWString (t_temp, r_description);
 
 	return true;
 }
 
 static bool
-__MCSFileThrowIOErrorWithErrorCode (MCStringRef p_native_path,
-                                    MCStringRef p_message,
+__OXTSFileThrowIOErrorWithErrorCode (OXTStringRef p_native_path,
+                                    OXTStringRef p_message,
                                     DWORD p_error_code)
 {
-	MCAutoStringRef t_description;
-	MCAutoNumberRef t_error_code;
+	OXTAutoStringRef t_description;
+	OXTAutoNumberRef t_error_code;
 
-	/* UNCHECKED */ __MCSFileErrorCodeGetDescription (p_error_code,
+	/* UNCHECKED */ __OXTSFileErrorCodeGetDescription (p_error_code,
 	                                                  &t_description);
-	/* UNCHECKED */ MCNumberCreateWithInteger (p_error_code, &t_error_code);
+	/* UNCHECKED */ OXTNumberCreateWithInteger (p_error_code, &t_error_code);
 
-	MCAutoStringRef t_path;
-	/* UNCHECKED */ __MCSFilePathFromNative (p_native_path, &t_path);
+	OXTAutoStringRef t_path;
+	/* UNCHECKED */ __OXTSFilePathFromNative (p_native_path, &t_path);
 
 	if (p_message)
-		return MCErrorCreateAndThrowWithMessage (kMCSFileIOErrorTypeInfo,
+		return OXTErrorCreateAndThrowWithMessage (kOXTSFileIOErrorTypeInfo,
 		                                         p_message,
 		                                         "path", *t_path,
 		                                         "description", *t_description,
 		                                         "error_code", *t_error_code,
 		                                         NULL);
 	else
-		return MCErrorCreateAndThrow (kMCSFileIOErrorTypeInfo,
+		return OXTErrorCreateAndThrow (kOXTSFileIOErrorTypeInfo,
 		                              "path", *t_path,
 		                              "description", *t_description,
 		                              "error_code", *t_error_code,
@@ -93,24 +93,24 @@ __MCSFileThrowIOErrorWithErrorCode (MCStringRef p_native_path,
 }
 
 static bool
-__MCSFileThrowReadErrorWithErrorCode (MCStringRef p_native_path,
+__OXTSFileThrowReadErrorWithErrorCode (OXTStringRef p_native_path,
                                       DWORD p_error_code)
 {
-	return __MCSFileThrowIOErrorWithErrorCode (p_native_path, MCSTR("Failed to read from file '%{path}': %{description}"), p_error_code);
+	return __OXTSFileThrowIOErrorWithErrorCode (p_native_path, OXTSTR("Failed to read from file '%{path}': %{description}"), p_error_code);
 }
 
 static bool
-__MCSFileThrowWriteErrorWithErrorCode (MCStringRef p_native_path,
+__OXTSFileThrowWriteErrorWithErrorCode (OXTStringRef p_native_path,
                                        DWORD p_error_code)
 {
-	return __MCSFileThrowIOErrorWithErrorCode (p_native_path, MCSTR("Failed to write to file '%{path}': %{description}"), p_error_code);
+	return __OXTSFileThrowIOErrorWithErrorCode (p_native_path, OXTSTR("Failed to write to file '%{path}': %{description}"), p_error_code);
 }
 
 static bool
-__MCSFileThrowOpenErrorWithErrorCode (MCStringRef p_native_path,
+__OXTSFileThrowOpenErrorWithErrorCode (OXTStringRef p_native_path,
                                       DWORD p_error_code)
 {
-	return __MCSFileThrowIOErrorWithErrorCode (p_native_path, MCSTR("Failed to open file '%{path}': %{description}"), p_error_code);
+	return __OXTSFileThrowIOErrorWithErrorCode (p_native_path, OXTSTR("Failed to open file '%{path}': %{description}"), p_error_code);
 }
 
 /* ================================================================
@@ -127,13 +127,13 @@ __MCSFileThrowOpenErrorWithErrorCode (MCStringRef p_native_path,
  * 4) Read the file into the buffer in a single operation.
  */
 bool
-__MCSFileGetContents (MCStringRef p_native_path,
-                      MCDataRef & r_data)
+__OXTSFileGetContents (OXTStringRef p_native_path,
+                      OXTDataRef & r_data)
 {
 	/* ---------- 1) Open file handle */
 
 	/* Get a system path */
-	MCAutoStringRefAsWString t_path_w32;
+	OXTAutoStringRefAsWString t_path_w32;
 	if (!t_path_w32.Lock(p_native_path))
 		return false;
 
@@ -148,7 +148,7 @@ __MCSFileGetContents (MCStringRef p_native_path,
 
 	if (t_handle == INVALID_HANDLE_VALUE)
 	{
-		return __MCSFileThrowOpenErrorWithErrorCode (p_native_path, GetLastError());
+		return __OXTSFileThrowOpenErrorWithErrorCode (p_native_path, GetLastError());
 	}
 
 	/* OXT-Beyond: here, and not behind the first jump to error_cleanup, which
@@ -160,7 +160,7 @@ __MCSFileGetContents (MCStringRef p_native_path,
 	LARGE_INTEGER t_file_size_struct;
 	if (!GetFileSizeEx (t_handle, &t_file_size_struct))
 	{
-		__MCSFileThrowIOErrorWithErrorCode (p_native_path, MCSTR("Failed to read from '%{path}'; GetFileSizeEx() failed: %{description}"), GetLastError());
+		__OXTSFileThrowIOErrorWithErrorCode (p_native_path, OXTSTR("Failed to read from '%{path}'; GetFileSizeEx() failed: %{description}"), GetLastError());
 		goto error_cleanup;
 	}
 
@@ -169,14 +169,14 @@ __MCSFileGetContents (MCStringRef p_native_path,
 	/* Check that the file isn't too large (data can't hold 2^32 bytes) */
 	if (t_file_size_struct.QuadPart < 0 || t_file_size_struct.QuadPart > UINDEX_MAX)
 	{
-		__MCSFileThrowIOErrorWithErrorCode (p_native_path, MCSTR("File '%{path}' is too large"), 0);
+		__OXTSFileThrowIOErrorWithErrorCode (p_native_path, OXTSTR("File '%{path}' is too large"), 0);
 		goto error_cleanup;
 	}
 
 	size_t t_file_size;
 	t_file_size = t_file_size_struct.QuadPart;
 
-	if (!MCMemoryAllocate (t_file_size, t_buffer))
+	if (!OXTMemoryAllocate (t_file_size, t_buffer))
 		goto error_cleanup;
 
 	/* ---------- 4) Read the contents of the file */
@@ -189,12 +189,12 @@ __MCSFileGetContents (MCStringRef p_native_path,
 		uint32_t t_bytes_request;
 		DWORD t_bytes_read;
 
-		t_bytes_request = MCMin ((t_file_size - t_total_read), UINT32_MAX);
+		t_bytes_request = OXTMin ((t_file_size - t_total_read), UINT32_MAX);
 
 		if (!ReadFile (t_handle, t_buffer + t_total_read,
 		               t_bytes_request, &t_bytes_read, NULL))
 		{
-			__MCSFileThrowReadErrorWithErrorCode (p_native_path, GetLastError());
+			__OXTSFileThrowReadErrorWithErrorCode (p_native_path, GetLastError());
 			goto error_cleanup;
 		}
 
@@ -206,19 +206,19 @@ __MCSFileGetContents (MCStringRef p_native_path,
 		t_total_read += t_bytes_read;
 	}
 
-	/* ---------- 5) Create & return MCDataRef */
+	/* ---------- 5) Create & return OXTDataRef */
 
 	/* UNCHECKED */ CloseHandle (t_handle);
 
-	if (MCDataCreateWithBytesAndRelease (t_buffer, uindex_t (t_total_read), r_data))
+	if (OXTDataCreateWithBytesAndRelease (t_buffer, uindex_t (t_total_read), r_data))
 		return true;
 
-	MCMemoryDeallocate (t_buffer);
+	OXTMemoryDeallocate (t_buffer);
 	return false;
 
  error_cleanup:
 	/* UNCHECKED */ CloseHandle (t_handle);
-	MCMemoryDeallocate (t_buffer);
+	OXTMemoryDeallocate (t_buffer);
 	return false;
 }
 
@@ -227,9 +227,9 @@ __MCSFileGetContents (MCStringRef p_native_path,
  * all fail, for example on a full disk or a network share that drops), so
  * that a truncated file never replaces the one being saved. */
 static bool
-__MCSFileWriteAndFlush (MCStringRef p_native_path,
+__OXTSFileWriteAndFlush (OXTStringRef p_native_path,
                         const unichar_t *p_path_w32,
-                        MCDataRef p_data)
+                        OXTDataRef p_data)
 {
 	HANDLE t_handle;
 	t_handle = CreateFileW (p_path_w32,            /* filename */
@@ -240,11 +240,11 @@ __MCSFileWriteAndFlush (MCStringRef p_native_path,
 	                        FILE_ATTRIBUTE_NORMAL, /* flags & attrs. */
 	                        NULL);                 /* template file */
 	if (t_handle == INVALID_HANDLE_VALUE)
-		return __MCSFileThrowOpenErrorWithErrorCode (p_native_path,
+		return __OXTSFileThrowOpenErrorWithErrorCode (p_native_path,
 		                                             GetLastError());
 
-	const byte_t *t_bytes = MCDataGetBytePtr (p_data);
-	uindex_t t_remaining = MCDataGetLength (p_data);
+	const byte_t *t_bytes = OXTDataGetBytePtr (p_data);
+	uindex_t t_remaining = OXTDataGetLength (p_data);
 	DWORD t_error = ERROR_SUCCESS;
 	while (t_remaining > 0 && t_error == ERROR_SUCCESS)
 	{
@@ -267,7 +267,7 @@ __MCSFileWriteAndFlush (MCStringRef p_native_path,
 		t_error = GetLastError();
 
 	if (t_error != ERROR_SUCCESS)
-		return __MCSFileThrowWriteErrorWithErrorCode (p_native_path,
+		return __OXTSFileThrowWriteErrorWithErrorCode (p_native_path,
 		                                              t_error);
 
 	return true;
@@ -276,11 +276,11 @@ __MCSFileWriteAndFlush (MCStringRef p_native_path,
 /* Creates (or replaces) the file at p_native_path with a new file
  * containing p_data. */
 bool
-__MCSFileSetContents (MCStringRef p_native_path,
-                      MCDataRef p_data)
+__OXTSFileSetContents (OXTStringRef p_native_path,
+                      OXTDataRef p_data)
 {
 	/* Get a system path */
-	MCAutoStringRefAsWString t_path_w32;
+	OXTAutoStringRefAsWString t_path_w32;
 	if (!t_path_w32.Lock (p_native_path))
 		return false;
 
@@ -340,27 +340,27 @@ __MCSFileSetContents (MCStringRef p_native_path,
 		                                       t_tempdir_path_w32);
 		if (0 == t_tempdir_path_w32_len ||
 		    (MAX_PATH - 14) < t_tempdir_path_w32_len)
-			return __MCSFileThrowIOErrorWithErrorCode (kMCEmptyString, MCSTR("Failed to create temporary file; GetTempPath() failed: %{description}"), GetLastError());
+			return __OXTSFileThrowIOErrorWithErrorCode (kOXTEmptyString, OXTSTR("Failed to create temporary file; GetTempPath() failed: %{description}"), GetLastError());
 
 		t_temp_result = GetTempFileNameW (t_tempdir_path_w32, /* path name */
 		                                  NULL,               /* prefix */
 		                                  0,                  /* unique */
 		                                  t_temp_path_w32);   /* temp file name */
 		if (0 == t_temp_result)
-			return __MCSFileThrowIOErrorWithErrorCode (kMCEmptyString, MCSTR("Failed to create temporary file; GetTempFileNameW() failed: %{description}"), GetLastError());
+			return __OXTSFileThrowIOErrorWithErrorCode (kOXTEmptyString, OXTSTR("Failed to create temporary file; GetTempFileNameW() failed: %{description}"), GetLastError());
 
 		t_move_flags |= MOVEFILE_COPY_ALLOWED;
 	}
 
-	MCAutoStringRef t_temp_native_path;
-	if (!MCStringCreateWithWString (t_temp_path_w32, &t_temp_native_path))
+	OXTAutoStringRef t_temp_native_path;
+	if (!OXTStringCreateWithWString (t_temp_path_w32, &t_temp_native_path))
 	{
 		goto error_cleanup;
 	}
 
 	/* ---------- 2) Populate the temporary file */
 
-	if (!__MCSFileWriteAndFlush (*t_temp_native_path, t_temp_path_w32,
+	if (!__OXTSFileWriteAndFlush (*t_temp_native_path, t_temp_path_w32,
 	                             p_data))
 		goto error_cleanup;
 
@@ -370,18 +370,18 @@ __MCSFileSetContents (MCStringRef p_native_path,
 	{
 		/* Report rename error */
 		DWORD t_error = GetLastError();
-		MCAutoStringRef t_description, t_path, t_temp_path;
-		MCAutoNumberRef t_error_code;
-		/* UNCHECKED */ __MCSFileErrorCodeGetDescription (t_error,
+		OXTAutoStringRef t_description, t_path, t_temp_path;
+		OXTAutoNumberRef t_error_code;
+		/* UNCHECKED */ __OXTSFileErrorCodeGetDescription (t_error,
 		                                                  &t_description);
-		/* UNCHECKED */ MCNumberCreateWithInteger (t_error, &t_error_code);
-		/* UNCHECKED */ __MCSFilePathFromNative (p_native_path, &t_path);
-		/* UNCHECKED */ __MCSFilePathFromNative (*t_temp_native_path,
+		/* UNCHECKED */ OXTNumberCreateWithInteger (t_error, &t_error_code);
+		/* UNCHECKED */ __OXTSFilePathFromNative (p_native_path, &t_path);
+		/* UNCHECKED */ __OXTSFilePathFromNative (*t_temp_native_path,
 		                                         &t_temp_path);
 
-		MCErrorCreateAndThrowWithMessage (
-		    kMCSFileIOErrorTypeInfo,
-		    MCSTR("Failed to rename file '%{temp_path}' to '%{path}': %{description}"),
+		OXTErrorCreateAndThrowWithMessage (
+		    kOXTSFileIOErrorTypeInfo,
+		    OXTSTR("Failed to rename file '%{temp_path}' to '%{path}': %{description}"),
 		    "path", *t_path,
 		    "temp_path", *t_temp_path,
 		    "description", *t_description,
@@ -407,14 +407,14 @@ __MCSFileSetContents (MCStringRef p_native_path,
 
 /* For use only when operating on *native* paths. */
 static inline bool
-__MCSFileCharIsSeparator (codepoint_t p_char)
+__OXTSFileCharIsSeparator (codepoint_t p_char)
 {
 	return (p_char == '/' || p_char == '\\');
 }
 
 /* For use only when operating on *native* paths. */
 static inline bool
-__MCSFileCharIsDriveLetter (codepoint_t p_char)
+__OXTSFileCharIsDriveLetter (codepoint_t p_char)
 {
 	/* Windows drive letters must be A-Z */
 	return ((p_char >= 'A' && p_char <= 'Z') ||
@@ -425,15 +425,15 @@ __MCSFileCharIsDriveLetter (codepoint_t p_char)
  *
  * Tests whether p_path is a UNC path. */
 static inline bool
-__MCSFilePathIsUnc (MCStringRef p_native_path)
+__OXTSFilePathIsUnc (OXTStringRef p_native_path)
 {
-	if (2 > MCStringGetLength (p_native_path))
+	if (2 > OXTStringGetLength (p_native_path))
 	{
 		return false;
 	}
 
-	return (__MCSFileCharIsSeparator (MCStringGetCharAtIndex (p_native_path, 0)) &&
-	        __MCSFileCharIsSeparator (MCStringGetCharAtIndex (p_native_path, 1)));
+	return (__OXTSFileCharIsSeparator (OXTStringGetCharAtIndex (p_native_path, 0)) &&
+	        __OXTSFileCharIsSeparator (OXTStringGetCharAtIndex (p_native_path, 1)));
 }
 
 /* For use only when operating on *native* paths.
@@ -442,25 +442,25 @@ __MCSFilePathIsUnc (MCStringRef p_native_path)
  * N.b. that "\\?" and "\\." are treated as UNC paths rather than NT
  * namespace paths. */
 static bool
-__MCSFilePathIsNamespace (MCStringRef p_native_path)
+__OXTSFilePathIsNamespace (OXTStringRef p_native_path)
 {
-	if (4 > MCStringGetLength (p_native_path))
+	if (4 > OXTStringGetLength (p_native_path))
 	{
 		return false;
 	}
 
-	if (!__MCSFilePathIsUnc (p_native_path))
+	if (!__OXTSFilePathIsUnc (p_native_path))
 	{
 		return false;
 	}
 
-	codepoint_t t_char = MCStringGetCharAtIndex (p_native_path, 2);
+	codepoint_t t_char = OXTStringGetCharAtIndex (p_native_path, 2);
 	if ('.' != t_char && '?' != t_char)
 	{
 		return false;
 	}
 
-	if (!__MCSFileCharIsSeparator (MCStringGetCharAtIndex (p_native_path, 3)))
+	if (!__OXTSFileCharIsSeparator (OXTStringGetCharAtIndex (p_native_path, 3)))
 	{
 		return false;
 	}
@@ -472,9 +472,9 @@ __MCSFilePathIsNamespace (MCStringRef p_native_path)
  *
  * Tests whether p_path is a special Windows "device" path. */
 static inline bool
-__MCSFilePathIsDevice (MCStringRef p_native_path)
+__OXTSFilePathIsDevice (OXTStringRef p_native_path)
 {
-	static const char* const kMCSDeviceBaseNames[] = {
+	static const char* const kOXTSDeviceBaseNames[] = {
 		"CON",
 		"PRN",
 		"AUX",
@@ -484,19 +484,19 @@ __MCSFilePathIsDevice (MCStringRef p_native_path)
 	};
 
 	/* UNC paths are safe! */
-	if (__MCSFilePathIsUnc (p_native_path))
+	if (__OXTSFilePathIsUnc (p_native_path))
 		return false;
 
-	uindex_t t_len = MCStringGetLength (p_native_path);
+	uindex_t t_len = OXTStringGetLength (p_native_path);
 
 	/* Find the last separator in the path */
 	/* FIXME[2017-04-20] there should be a "basename" function */
 	uindex_t t_basename_offset = t_len;
 	while (t_basename_offset > 0)
 	{
-		codepoint_t t_char = MCStringGetCharAtIndex (p_native_path,
+		codepoint_t t_char = OXTStringGetCharAtIndex (p_native_path,
 		                                             t_basename_offset - 1);
-		if (__MCSFileCharIsSeparator (t_char))
+		if (__OXTSFileCharIsSeparator (t_char))
 			break;
 		--t_basename_offset;
 	}
@@ -505,7 +505,7 @@ __MCSFilePathIsDevice (MCStringRef p_native_path)
 	uindex_t t_basename_len = 0;
 	while (t_basename_len + t_basename_offset < t_len)
 	{
-		if ('.' == MCStringGetCharAtIndex (p_native_path,
+		if ('.' == OXTStringGetCharAtIndex (p_native_path,
 		                                   t_basename_offset + t_basename_len))
 		{
 			break;
@@ -519,19 +519,19 @@ __MCSFilePathIsDevice (MCStringRef p_native_path)
 		return false;
 	}
 
-	MCAutoStringRef t_basename;
-	if (!MCStringCopySubstring (p_native_path,
-	                            MCRangeMake (t_basename_offset, t_basename_len),
+	OXTAutoStringRef t_basename;
+	if (!OXTStringCopySubstring (p_native_path,
+	                            OXTRangeMake (t_basename_offset, t_basename_len),
 	                            &t_basename))
 	{
 		return false;
 	}
 
 	/* Check against static table of reserved device names */
-	for (const char* t_device_base : kMCSDeviceBaseNames)
+	for (const char* t_device_base : kOXTSDeviceBaseNames)
 	{
-		if (MCStringIsEqualToCString (*t_basename, t_device_base,
-		                              kMCStringOptionCompareCaseless))
+		if (OXTStringIsEqualToCString (*t_basename, t_device_base,
+		                              kOXTStringOptionCompareCaseless))
 		{
 			return true;
 		}
@@ -553,27 +553,27 @@ __MCSFilePathIsDevice (MCStringRef p_native_path)
  * underlying operating system APIs for them to error on.
  */
 bool
-__MCSFilePathToNative (MCStringRef p_path,
-                       MCStringRef & r_native_path)
+__OXTSFilePathToNative (OXTStringRef p_path,
+                       OXTStringRef & r_native_path)
 {
 	uindex_t t_len;
-	t_len = MCStringGetLength (p_path);
+	t_len = OXTStringGetLength (p_path);
 
 	if (0 == t_len)
-		return __MCSFileThrowInvalidPathError (p_path);
+		return __OXTSFileThrowInvalidPathError (p_path);
 
-	MCAutoArray<unichar_t> t_native_chars;
+	OXTAutoArray<unichar_t> t_native_chars;
 	if (!t_native_chars.New (t_len))
 		return false;
 
 	for (uindex_t i = 0; i < t_len; ++i)
 	{
-		unichar_t t_char = MCStringGetCharAtIndex (p_path, i);
+		unichar_t t_char = OXTStringGetCharAtIndex (p_path, i);
 
 		/* Explicitly reserved characters */
 		if (t_char < 32)
 		{
-			return __MCSFileThrowInvalidPathError (p_path);
+			return __OXTSFileThrowInvalidPathError (p_path);
 		}
 
 		switch (t_char)
@@ -585,7 +585,7 @@ __MCSFilePathToNative (MCStringRef p_path,
 			 * but Windows doesn't distinguish.  It's better to
 			 * enforce that the only path separator used in internal
 			 * paths is '/'. */
-			return __MCSFileThrowInvalidPathError (p_path);
+			return __OXTSFileThrowInvalidPathError (p_path);
 		case '/':
 			t_native_chars[i] = '\\';
 			break;
@@ -595,8 +595,8 @@ __MCSFilePathToNative (MCStringRef p_path,
 		}
 	}
 
-	MCAutoStringRef t_native_path;
-	if (!MCStringCreateWithChars (t_native_chars.Ptr(),
+	OXTAutoStringRef t_native_path;
+	if (!OXTStringCreateWithChars (t_native_chars.Ptr(),
 	                              t_native_chars.Size(),
 	                              &t_native_path))
 	{
@@ -605,12 +605,12 @@ __MCSFilePathToNative (MCStringRef p_path,
 
 	/* Verify that the file is not a device path.  Assume that COM1 is a valid
 	 * filename when a UNC path is used. */
-	if (__MCSFilePathIsDevice (*t_native_path))
+	if (__OXTSFilePathIsDevice (*t_native_path))
 	{
-		return __MCSFileThrowInvalidPathError (p_path);
+		return __OXTSFileThrowInvalidPathError (p_path);
 	}
 
-	return MCStringCopy (*t_native_path, r_native_path);
+	return OXTStringCopy (*t_native_path, r_native_path);
 }
 
 /* Convert a Windows path (using '\' as a separator) to LiveCode
@@ -618,27 +618,27 @@ __MCSFilePathToNative (MCStringRef p_path,
  * validation by truncating at nul bytes and ensuring that the path is
  * not a device path. */
 bool
-__MCSFilePathFromNative (MCStringRef p_native_path,
-                         MCStringRef & r_path)
+__OXTSFilePathFromNative (OXTStringRef p_native_path,
+                         OXTStringRef & r_path)
 {
 	uindex_t t_len;
-	t_len = MCStringGetLength (p_native_path);
+	t_len = OXTStringGetLength (p_native_path);
 
 	if (0 == t_len)
-		return MCStringCopy (p_native_path, r_path);
+		return OXTStringCopy (p_native_path, r_path);
 
-	if (__MCSFilePathIsDevice (p_native_path))
+	if (__OXTSFilePathIsDevice (p_native_path))
 	{
-		return __MCSFileThrowInvalidPathError (p_native_path);
+		return __OXTSFileThrowInvalidPathError (p_native_path);
 	}
 
-	MCAutoArray<unichar_t> t_internal_chars;
+	OXTAutoArray<unichar_t> t_internal_chars;
 	if (!t_internal_chars.New (t_len))
 		return false;
 
 	for (uindex_t i = 0; i < t_len; ++i)
 	{
-		unichar_t t_char = MCStringGetCharAtIndex (p_native_path, i);
+		unichar_t t_char = OXTStringGetCharAtIndex (p_native_path, i);
 
 		switch (t_char)
 		{
@@ -659,17 +659,17 @@ __MCSFilePathFromNative (MCStringRef p_native_path,
 		}
 	}
 
-	return MCStringCreateWithChars (t_internal_chars.Ptr(),
+	return OXTStringCreateWithChars (t_internal_chars.Ptr(),
 	                                t_internal_chars.Size(),
 	                                r_path);
 }
 
 bool
-__MCSFileGetCurrentDirectory (MCStringRef & r_native_path)
+__OXTSFileGetCurrentDirectory (OXTStringRef & r_native_path)
 {
 
 	DWORD t_length = 0;
-	MCAutoArray<unichar_t> t_native_chars;
+	OXTAutoArray<unichar_t> t_native_chars;
 	while (true)
 	{
 		t_length = GetCurrentDirectoryW (t_native_chars.Size(), t_native_chars.Ptr());
@@ -677,7 +677,7 @@ __MCSFileGetCurrentDirectory (MCStringRef & r_native_path)
 		/* On error, GetCurrentDirectoryW() returns 0 */
 		if (0 == t_length)
 		{
-			return __MCSFileThrowIOErrorWithErrorCode (kMCEmptyString, MCSTR("Failed to get current working directory: %{description}"), GetLastError());
+			return __OXTSFileThrowIOErrorWithErrorCode (kOXTEmptyString, OXTSTR("Failed to get current working directory: %{description}"), GetLastError());
 		}
 
 		/* On success, it returns the number of characters read, not
@@ -699,33 +699,33 @@ __MCSFileGetCurrentDirectory (MCStringRef & r_native_path)
 		}
 	}
 
-	return MCStringCreateWithWString (t_native_chars.Ptr(), r_native_path);
+	return OXTStringCreateWithWString (t_native_chars.Ptr(), r_native_path);
 }
 
 bool
-__MCSFilePathIsAbsolute (MCStringRef p_native_path)
+__OXTSFilePathIsAbsolute (OXTStringRef p_native_path)
 {
 	/* This case covers UNC paths and absolute paths on the current drive. */
-	if (MCStringIsEmpty (p_native_path))
+	if (OXTStringIsEmpty (p_native_path))
 	{
 		return false;
 	}
 
-	if (__MCSFileCharIsSeparator(MCStringGetCharAtIndex (p_native_path, 0)))
+	if (__OXTSFileCharIsSeparator(OXTStringGetCharAtIndex (p_native_path, 0)))
 	{
 		return true;
 	}
 
 	/* This case covers "C:\" absolute Windows paths.  Note that "C:foo\bar"
 	 * is actually a relative path. */
-	if (3 > MCStringGetLength (p_native_path))
+	if (3 > OXTStringGetLength (p_native_path))
 	{
 		return false;
 	}
 
-	if (__MCSFileCharIsDriveLetter (MCStringGetCharAtIndex (p_native_path, 0)) &&
-	    ':' == MCStringGetCharAtIndex (p_native_path, 1) &&
-	    __MCSFileCharIsSeparator (MCStringGetCharAtIndex (p_native_path, 2)))
+	if (__OXTSFileCharIsDriveLetter (OXTStringGetCharAtIndex (p_native_path, 0)) &&
+	    ':' == OXTStringGetCharAtIndex (p_native_path, 1) &&
+	    __OXTSFileCharIsSeparator (OXTStringGetCharAtIndex (p_native_path, 2)))
 	{
 		return true;
 	}
@@ -738,14 +738,14 @@ __MCSFilePathIsAbsolute (MCStringRef p_native_path)
  * ================================================================ */
 
 bool
-__MCSFileCreateStream (MCStringRef p_native_path,
+__OXTSFileCreateStream (OXTStringRef p_native_path,
                        intenum_t p_mode,
-                       MCStreamRef & r_stream)
+                       OXTStreamRef & r_stream)
 {
 	bool t_success = true;
 
 	/* Get a system path */
-	MCAutoStringRefAsWString t_path_w32;
+	OXTAutoStringRefAsWString t_path_w32;
 	if (!t_path_w32.Lock(p_native_path))
 		return false;
 
@@ -768,27 +768,27 @@ __MCSFileCreateStream (MCStringRef p_native_path,
 	DWORD t_desired_access = 0;
 	DWORD t_creation_disposition = 0;
 
-	if ((p_mode & kMCSFileOpenModeRead) && (p_mode & kMCSFileOpenModeWrite))
+	if ((p_mode & kOXTSFileOpenModeRead) && (p_mode & kOXTSFileOpenModeWrite))
 	{
 		t_desired_access |= GENERIC_READ | GENERIC_WRITE;
 
-		if (p_mode & kMCSFileOpenModeCreate)
+		if (p_mode & kOXTSFileOpenModeCreate)
 			t_creation_disposition = CREATE_NEW;
 		else
 			t_creation_disposition = OPEN_ALWAYS;
 	}
-	else if (p_mode & kMCSFileOpenModeRead)
+	else if (p_mode & kOXTSFileOpenModeRead)
 	{
 		t_desired_access |= GENERIC_READ;
 		t_creation_disposition = OPEN_EXISTING;
 	}
-	else if (p_mode & kMCSFileOpenModeWrite)
+	else if (p_mode & kOXTSFileOpenModeWrite)
 	{
 		t_desired_access |= GENERIC_WRITE;
 
-		if (p_mode & kMCSFileOpenModeCreate)
+		if (p_mode & kOXTSFileOpenModeCreate)
 			t_creation_disposition = CREATE_NEW;
-		else if (p_mode & kMCSFileOpenModeAppend)
+		else if (p_mode & kOXTSFileOpenModeAppend)
 			t_creation_disposition = OPEN_ALWAYS;
 		else
 			t_creation_disposition = CREATE_ALWAYS;
@@ -796,7 +796,7 @@ __MCSFileCreateStream (MCStringRef p_native_path,
 	else
 	{
 		/* (As on the other platforms, where fdopen(3) refuses it) */
-		return __MCSFileThrowOpenErrorWithErrno (p_native_path, EINVAL);
+		return __OXTSFileThrowOpenErrorWithErrno (p_native_path, EINVAL);
 	}
 
 	/* Open/create file */
@@ -811,7 +811,7 @@ __MCSFileCreateStream (MCStringRef p_native_path,
 
 	if (t_handle == INVALID_HANDLE_VALUE)
 	{
-		return __MCSFileThrowOpenErrorWithErrorCode (p_native_path,
+		return __OXTSFileThrowOpenErrorWithErrorCode (p_native_path,
 		                                             GetLastError());
 	}
 
@@ -822,9 +822,9 @@ __MCSFileCreateStream (MCStringRef p_native_path,
 	int t_oflags = 0;
 
 	/* Compute flags */
-	if ((p_mode & kMCSFileOpenModeRead) && !(p_mode & kMCSFileOpenModeWrite))
+	if ((p_mode & kOXTSFileOpenModeRead) && !(p_mode & kOXTSFileOpenModeWrite))
 		t_oflags |= _O_RDONLY;
-	else if (p_mode & kMCSFileOpenModeAppend)
+	else if (p_mode & kOXTSFileOpenModeAppend)
 		t_oflags |= _O_APPEND;
 
 	/* Create file descriptor */
@@ -837,24 +837,24 @@ __MCSFileCreateStream (MCStringRef p_native_path,
 	{
 		CloseHandle (t_handle);
 
-		return __MCSFileThrowOpenErrorWithErrno (p_native_path, t_save_errno);
+		return __OXTSFileThrowOpenErrorWithErrno (p_native_path, t_save_errno);
 	}
 
 	/* ---------- 3. Call _fdopen() */
 
 	/* Compute flags (yes, again) */
 	const char *t_stream_mode;
-	if ((p_mode & kMCSFileOpenModeRead) && (p_mode & kMCSFileOpenModeWrite))
+	if ((p_mode & kOXTSFileOpenModeRead) && (p_mode & kOXTSFileOpenModeWrite))
 	{
-		t_stream_mode = (p_mode & kMCSFileOpenModeAppend) ? "ab+" : "rb+";
+		t_stream_mode = (p_mode & kOXTSFileOpenModeAppend) ? "ab+" : "rb+";
 	}
-	else if (p_mode & kMCSFileOpenModeRead)
+	else if (p_mode & kOXTSFileOpenModeRead)
 	{
 		t_stream_mode = "r";
 	}
-	else if (p_mode & kMCSFileOpenModeWrite)
+	else if (p_mode & kOXTSFileOpenModeWrite)
 	{
-		t_stream_mode = (p_mode & kMCSFileOpenModeAppend) ? "ab" : "wb";
+		t_stream_mode = (p_mode & kOXTSFileOpenModeAppend) ? "ab" : "wb";
 	}
 
 	/* Create stream */
@@ -866,12 +866,12 @@ __MCSFileCreateStream (MCStringRef p_native_path,
 	{
 		/* UNCHECKED */ _close (t_fd); /* Also closes underlying handle */
 
-		return __MCSFileThrowOpenErrorWithErrno (p_native_path, t_save_errno);
+		return __OXTSFileThrowOpenErrorWithErrno (p_native_path, t_save_errno);
 	}
 
-	/* Store the newly-created cstdio stream in a new MCStream instance. */
-	MCStreamRef t_stream;
-	if (!__MCSStreamCreateWithStdio (t_cstream, t_stream))
+	/* Store the newly-created cstdio stream in a new OXTStream instance. */
+	OXTStreamRef t_stream;
+	if (!__OXTSStreamCreateWithStdio (t_cstream, t_stream))
 	{
 		/* UNCHECKED */ fclose (t_cstream); /* Also closes underlying handle */
 	}
@@ -885,73 +885,73 @@ __MCSFileCreateStream (MCStringRef p_native_path,
  * ================================================================ */
 
 bool
-__MCSFileDelete (MCStringRef p_native_path)
+__OXTSFileDelete (OXTStringRef p_native_path)
 {
 	/* Get a system path */
-	MCAutoStringRefAsWString t_path_w32;
+	OXTAutoStringRefAsWString t_path_w32;
 	if (!t_path_w32.Lock(p_native_path))
 		return false;
 
 	if (!DeleteFileW (*t_path_w32))
-		return __MCSFileThrowIOErrorWithErrorCode (p_native_path, MCSTR("Failed to delete file %{path}: %{description}"), GetLastError());
+		return __OXTSFileThrowIOErrorWithErrorCode (p_native_path, OXTSTR("Failed to delete file %{path}: %{description}"), GetLastError());
 
 	return true;
 }
 
 bool
-__MCSFileCreateDirectory (MCStringRef p_native_path)
+__OXTSFileCreateDirectory (OXTStringRef p_native_path)
 {
 	/* Get a system path */
-	MCAutoStringRefAsWString t_path_w32;
+	OXTAutoStringRefAsWString t_path_w32;
 	if (!t_path_w32.Lock(p_native_path))
 		return false;
 
 	if (!CreateDirectoryW (*t_path_w32, NULL))
-		return __MCSFileThrowIOErrorWithErrorCode (p_native_path, MCSTR("Failed to create directory %{path}: %{description}"), GetLastError());
+		return __OXTSFileThrowIOErrorWithErrorCode (p_native_path, OXTSTR("Failed to create directory %{path}: %{description}"), GetLastError());
 
 	return true;
 }
 
 bool
-__MCSFileDeleteDirectory (MCStringRef p_native_path)
+__OXTSFileDeleteDirectory (OXTStringRef p_native_path)
 {
 	/* Get a system path */
-	MCAutoStringRefAsWString t_path_w32;
+	OXTAutoStringRefAsWString t_path_w32;
 	if (!t_path_w32.Lock(p_native_path))
 		return false;
 
 	if (!RemoveDirectoryW (*t_path_w32))
-		return __MCSFileThrowIOErrorWithErrorCode (p_native_path, MCSTR("Failed to delete directory %{path}: %{description}"), GetLastError());
+		return __OXTSFileThrowIOErrorWithErrorCode (p_native_path, OXTSTR("Failed to delete directory %{path}: %{description}"), GetLastError());
 
 	return true;
 }
 
 bool
-__MCSFileGetDirectoryEntries (MCStringRef p_native_path,
-                              MCProperListRef & r_native_entries)
+__OXTSFileGetDirectoryEntries (OXTStringRef p_native_path,
+                              OXTProperListRef & r_native_entries)
 {
 	/* Windows needs the search string to be in a glob format.  To
 	 * match all directories, the glob string needs to end in "\\*".
 	 * However, the input path might already end in a directory
 	 * separator.  If so, remove it. */
-	MCAutoStringRef t_native_path;
-	if (MCStringEndsWithCString (p_native_path, (const char_t*)"\\",
-	                             kMCStringOptionCompareExact))
+	OXTAutoStringRef t_native_path;
+	if (OXTStringEndsWithCString (p_native_path, (const char_t*)"\\",
+	                             kOXTStringOptionCompareExact))
 		/* Trim last character */
-		MCStringCopySubstring (p_native_path,
-		    MCRangeMake (0, MCStringGetLength (p_native_path) - 1),
+		OXTStringCopySubstring (p_native_path,
+		    OXTRangeMake (0, OXTStringGetLength (p_native_path) - 1),
 		    &t_native_path);
 	else
-		MCStringCopy (p_native_path, &t_native_path);
+		OXTStringCopy (p_native_path, &t_native_path);
 
 	/* Add the glob suffix */
-	MCAutoStringRef t_native_search_path;
-	if (!MCStringFormat (&t_native_search_path, "%@\\*",
+	OXTAutoStringRef t_native_search_path;
+	if (!OXTStringFormat (&t_native_search_path, "%@\\*",
 	                     *t_native_path))
 		return false;
 
 	/* Get a system path */
-	MCAutoStringRefAsWString t_search_path_w32;
+	OXTAutoStringRefAsWString t_search_path_w32;
 	if (!t_search_path_w32.Lock(*t_native_search_path))
 		return false;
 
@@ -967,14 +967,14 @@ __MCSFileGetDirectoryEntries (MCStringRef p_native_path,
 
 		/* If the error *isn't* "file not found", throw an error */
 		if (ERROR_FILE_NOT_FOUND != t_error_code)
-			return __MCSFileThrowIOErrorWithErrorCode (p_native_path, MCSTR("Failed to get entries of directory %{path}: %{description}"), t_error_code);
+			return __OXTSFileThrowIOErrorWithErrorCode (p_native_path, OXTSTR("Failed to get entries of directory %{path}: %{description}"), t_error_code);
 
 		/* If the error *is* "file not found", then there can be two
 		 * reasons.  First, the p_native_path isn't a directory, in
 		 * which case we should throw an error.  If the p_native_path
 		 * is a directory, on the other hand, then we should return
 		 * the empty list. */
-		MCAutoStringRefAsWString t_path_w32;
+		OXTAutoStringRefAsWString t_path_w32;
 		if (!t_path_w32.Lock (*t_native_path))
 			return false;
 
@@ -983,11 +983,11 @@ __MCSFileGetDirectoryEntries (MCStringRef p_native_path,
 		if (INVALID_HANDLE_VALUE == t_find_handle ||
 		    !(FILE_ATTRIBUTE_DIRECTORY & t_find_data.dwFileAttributes))
 		{
-			return __MCSFileThrowIOErrorWithErrorCode (p_native_path, MCSTR("Failed to get entries of directory %{path}: %{path} is not a directory"), t_error_code);
+			return __OXTSFileThrowIOErrorWithErrorCode (p_native_path, OXTSTR("Failed to get entries of directory %{path}: %{path} is not a directory"), t_error_code);
 		}
 		else
 		{
-			return MCProperListCopy (kMCEmptyProperList, r_native_entries);
+			return OXTProperListCopy (kOXTEmptyProperList, r_native_entries);
 		}
 	}
 
@@ -995,20 +995,20 @@ __MCSFileGetDirectoryEntries (MCStringRef p_native_path,
 	 * OXT-Beyond: only those that are kept are counted. '.' and '..' had a
 	 * place each in the list with nothing in it, and every use of
 	 * "the entries of directory" ended the program. */
-	MCAutoStringRefArray t_entries;
+	OXTAutoStringRefArray t_entries;
 
-	MCStringRef t_curdir = MCSTR(".");
-	MCStringRef t_parentdir = MCSTR("..");
+	OXTStringRef t_curdir = OXTSTR(".");
+	OXTStringRef t_parentdir = OXTSTR("..");
 
 	do
 	{
-		MCAutoStringRef t_entry_name;
-		if (!MCStringCreateWithWString (t_find_data.cFileName, &t_entry_name))
+		OXTAutoStringRef t_entry_name;
+		if (!OXTStringCreateWithWString (t_find_data.cFileName, &t_entry_name))
 			goto error_cleanup;
 
 		/* Skip "." and ".." */
-		if (MCStringIsEqualTo (*t_entry_name, t_curdir, kMCStringOptionCompareExact) ||
-		    MCStringIsEqualTo (*t_entry_name, t_parentdir, kMCStringOptionCompareExact))
+		if (OXTStringIsEqualTo (*t_entry_name, t_curdir, kOXTStringOptionCompareExact) ||
+		    OXTStringIsEqualTo (*t_entry_name, t_parentdir, kOXTStringOptionCompareExact))
 			continue;
 
 		if (!t_entries.Push (*t_entry_name))
@@ -1026,12 +1026,12 @@ __MCSFileGetDirectoryEntries (MCStringRef p_native_path,
 }
 
 bool
-__MCSFileGetType (MCStringRef p_native_path,
+__OXTSFileGetType (OXTStringRef p_native_path,
                   bool p_follow_links,
-                  MCSFileType & r_type)
+                  OXTSFileType & r_type)
 {
 	/* Get a system path */
-	MCAutoStringRefAsWString t_path_w32;
+	OXTAutoStringRefAsWString t_path_w32;
 	if (!t_path_w32.Lock (p_native_path))
 		return false;
 
@@ -1039,22 +1039,22 @@ __MCSFileGetType (MCStringRef p_native_path,
 
 	if (INVALID_FILE_ATTRIBUTES == t_attributes)
 	{
-		return __MCSFileThrowIOErrorWithErrorCode (p_native_path, MCSTR("Failed to get attributes from file '%{path}': %{description}"), GetLastError());
+		return __OXTSFileThrowIOErrorWithErrorCode (p_native_path, OXTSTR("Failed to get attributes from file '%{path}': %{description}"), GetLastError());
 	}
 
 	/* Symbolic links are indicated by the reparse point flag.  But the other
 	 * relevant attributes are still present. */
 	if ((t_attributes & FILE_ATTRIBUTE_REPARSE_POINT) && !p_follow_links)
 	{
-		r_type = kMCSFileTypeSymbolicLink;
+		r_type = kOXTSFileTypeSymbolicLink;
 	}
 	else if (t_attributes & FILE_ATTRIBUTE_DIRECTORY)
 	{
-		r_type = kMCSFileTypeDirectory;
+		r_type = kOXTSFileTypeDirectory;
 	}
 	else
 	{
-		r_type = kMCSFileTypeRegular;
+		r_type = kOXTSFileTypeRegular;
 	}
 
 	return true;

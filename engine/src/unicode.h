@@ -14,7 +14,7 @@ for more details.
 You should have received a copy of the GNU General Public License
 along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
-#ifndef __MC_UNICODE__
-#define __MC_UNICODE__
+#ifndef __OXT_UNICODE__
+#define __OXT_UNICODE__
 
 #endif

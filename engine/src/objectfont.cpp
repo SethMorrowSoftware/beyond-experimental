@@ -45,28 +45,28 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 // MW-2012-02-19: [[ SplitTextAttrs ]] This method returns true if any of the font
 //   attrs are set.
-bool MCObject::hasfontattrs(void) const
+bool OXTObject::hasfontattrs(void) const
 {
 	return (m_font_flags & FF_HAS_ALL_FATTR) != 0;
 }
 
-bool MCObject::inheritfont() const
+bool OXTObject::inheritfont() const
 {
     return !hasfontattrs()
-        && (gettheme() == kMCInterfaceThemeLegacy)  /* Fonts depend on control type in non-legacy themes */
-        && (m_theme == kMCInterfaceThemeEmpty)      /* Can only inherit if theme is inherited too */
-        /*&& (m_theme_type == kMCPlatformControlTypeGeneric)*/;
+        && (gettheme() == kOXTInterfaceThemeLegacy)  /* Fonts depend on control type in non-legacy themes */
+        && (m_theme == kOXTInterfaceThemeEmpty)      /* Can only inherit if theme is inherited too */
+        /*&& (m_theme_type == kOXTPlatformControlTypeGeneric)*/;
 }
 
 // MW-2012-02-17: [[ LogFonts ]] Set the logical font attrs to the given values. Note
 //   that we ignore the object's settings of the font flags here since they might not
 //   reflect reality (i.e. on load).
-void MCObject::setfontattrs(uint32_t p_which, MCNameRef p_textfont, uint2 p_textsize, uint2 p_textstyle)
+void OXTObject::setfontattrs(uint32_t p_which, OXTNameRef p_textfont, uint2 p_textsize, uint2 p_textstyle)
 {
 	if (p_which == 0)
 	{
 		if (m_font_attrs != nil)
-			MCValueRelease(m_font_attrs -> name);
+			OXTValueRelease(m_font_attrs -> name);
 		delete m_font_attrs;
 		m_font_attrs = nil;
 		m_font_flags &= ~FF_HAS_ALL_FATTR;
@@ -74,14 +74,14 @@ void MCObject::setfontattrs(uint32_t p_which, MCNameRef p_textfont, uint2 p_text
 	}
 
 	if (m_font_attrs == nil)
-		/* UNCHECKED */ MCMemoryNew(m_font_attrs);
+		/* UNCHECKED */ OXTMemoryNew(m_font_attrs);
 
 	if ((p_which & FF_HAS_TEXTFONT) != 0)
 	{
-		MCValueRelease(m_font_attrs -> name);
-		if (p_textfont != nil && !MCNameIsEmpty(p_textfont))
+		OXTValueRelease(m_font_attrs -> name);
+		if (p_textfont != nil && !OXTNameIsEmpty(p_textfont))
 		{
-            m_font_attrs -> name = MCValueRetain(p_textfont);
+            m_font_attrs -> name = OXTValueRetain(p_textfont);
 			m_font_flags |= FF_HAS_TEXTFONT;
 		}
 		else
@@ -122,21 +122,21 @@ void MCObject::setfontattrs(uint32_t p_which, MCNameRef p_textfont, uint2 p_text
 
 // MW-2012-02-17: [[ LogFonts ]] Set the logical font attrs to the given values
 //   using a c-string for the name.
-void MCObject::setfontattrs(MCStringRef p_textfont, uint2 p_textsize, uint2 p_textstyle)
+void OXTObject::setfontattrs(OXTStringRef p_textfont, uint2 p_textsize, uint2 p_textstyle)
 {
-	MCNewAutoNameRef t_textfont_name;
-    /* UNCHECKED */ MCNameCreate(p_textfont, &t_textfont_name);
+	OXTNewAutoNameRef t_textfont_name;
+    /* UNCHECKED */ OXTNameCreate(p_textfont, &t_textfont_name);
 	setfontattrs(FF_HAS_ALL_FATTR, *t_textfont_name, p_textsize, p_textstyle);
 }
 
 // MW-2012-02-17: [[ LogFonts ]] Set all font attrs to empty.
-void MCObject::clearfontattrs(void)
+void OXTObject::clearfontattrs(void)
 {
 	if (m_font_attrs == nil)
 		return;
 
-	MCValueRelease(m_font_attrs -> name);
-	MCMemoryDelete(m_font_attrs); /* Allocated with MCMemoryNew() */
+	OXTValueRelease(m_font_attrs -> name);
+	OXTMemoryDelete(m_font_attrs); /* Allocated with OXTMemoryNew() */
 	m_font_attrs = nil;
 
 	// MW-2012-02-19: [[ SplitTextAttrs ]] Unset all the individual fontattr flags.
@@ -147,7 +147,7 @@ void MCObject::clearfontattrs(void)
 //   assumes m_font_attrs hasn't been initialized. Note that this is callled 
 //   from object-copy constructor, and the font flags for this are already the
 //   same as other.
-void MCObject::copyfontattrs(const MCObject& p_other)
+void OXTObject::copyfontattrs(const OXTObject& p_other)
 {
 	// If there are no font attrs, then do nothing.
 	if (!hasfontattrs())
@@ -156,9 +156,9 @@ void MCObject::copyfontattrs(const MCObject& p_other)
 		return;
 	}
 
-	/* UNCHECKED */ MCMemoryNew(m_font_attrs);
+	/* UNCHECKED */ OXTMemoryNew(m_font_attrs);
 	if ((m_font_flags & FF_HAS_TEXTFONT) != 0)
-        m_font_attrs -> name = MCValueRetain(p_other . m_font_attrs -> name);
+        m_font_attrs -> name = OXTValueRetain(p_other . m_font_attrs -> name);
 	if ((m_font_flags & FF_HAS_TEXTSIZE) != 0)
 		m_font_attrs -> size = p_other . m_font_attrs -> size;
 	if ((m_font_flags & FF_HAS_TEXTSTYLE) != 0)
@@ -167,7 +167,7 @@ void MCObject::copyfontattrs(const MCObject& p_other)
 
 // MW-2012-02-14: [[ FontRefs ]] New method for getting the font props from the
 //   object without creating a fontstruct.
-uint32_t MCObject::getfontattsnew(MCNameRef& fname, uint2 &size, uint2 &style)
+uint32_t OXTObject::getfontattsnew(OXTNameRef& fname, uint2 &size, uint2 &style)
 {
     // Flags for which font properties have been set explicitly at some level
     uint32_t t_explicit_flags;
@@ -177,31 +177,31 @@ uint32_t MCObject::getfontattsnew(MCNameRef& fname, uint2 &size, uint2 &style)
 	//   level, we must fetch the parent attrs first.
 	if ((m_font_flags & FF_HAS_ALL_FATTR) != FF_HAS_ALL_FATTR)
 	{
-		if (this != MCdispatcher)
+		if (this != OXTdispatcher)
 		{
 			if (parent)
 				t_explicit_flags = parent -> getfontattsnew(fname, size, style);
-            else if (MCDefaultStackGet() != nil)
-                t_explicit_flags = MCDefaultStackGet() -> getfontattsnew(fname, size, style);
+            else if (OXTDefaultStackGet() != nil)
+                t_explicit_flags = OXTDefaultStackGet() -> getfontattsnew(fname, size, style);
 		}
 
-        MCFontRef t_default_font;
+        OXTFontRef t_default_font;
         Boolean t_printer;
-        MCNameRef t_fname;
+        OXTNameRef t_fname;
         uint2 t_size, t_style;
         
-        MCFontStruct* t_font_struct = nil;
+        OXTFontStruct* t_font_struct = nil;
         
-        if (MCPlatformGetControlThemePropFont(getcontroltype(), getcontrolsubpart(), getcontrolstate(), kMCPlatformThemePropertyTextFont, t_default_font))
-            t_font_struct = MCFontGetFontStruct(t_default_font);
+        if (OXTPlatformGetControlThemePropFont(getcontroltype(), getcontrolsubpart(), getcontrolstate(), kOXTPlatformThemePropertyTextFont, t_default_font))
+            t_font_struct = OXTFontGetFontStruct(t_default_font);
 
         if (t_font_struct != nil)
         {
-            MCdispatcher->getfontlist()->getfontstructinfo(t_fname, t_size, t_style, t_printer, t_font_struct);
+            OXTdispatcher->getfontlist()->getfontstructinfo(t_fname, t_size, t_style, t_printer, t_font_struct);
         }
         else
         {
-            t_fname = MCNAME(DEFAULT_TEXT_FONT);
+            t_fname = OXTNAME(DEFAULT_TEXT_FONT);
             t_size = DEFAULT_TEXT_SIZE;
             t_style = 0;
             t_printer = false;
@@ -217,7 +217,7 @@ uint32_t MCObject::getfontattsnew(MCNameRef& fname, uint2 &size, uint2 &style)
             style = t_style;
         
         // This should never happen as the dispatcher always has font props set.
-        //MCUnreachable();
+        //OXTUnreachable();
 	}
 
     // These flags have been set explicitly
@@ -238,31 +238,31 @@ uint32_t MCObject::getfontattsnew(MCNameRef& fname, uint2 &size, uint2 &style)
     return t_explicit_flags;
 }
 
-MCNameRef MCObject::gettextfont(void)
+OXTNameRef OXTObject::gettextfont(void)
 {
-	MCNameRef fname;
+	OXTNameRef fname;
 	uint2 fsize, fstyle;
 	getfontattsnew(fname, fsize, fstyle);
 	return fname;
 }
 
-uint2 MCObject::gettextsize(void)
+uint2 OXTObject::gettextsize(void)
 {
-	MCNameRef fname;
+	OXTNameRef fname;
 	uint2 fsize, fstyle;
 	getfontattsnew(fname, fsize, fstyle);
 	return fsize;
 }
 
-uint2 MCObject::gettextstyle(void)
+uint2 OXTObject::gettextstyle(void)
 {
-	MCNameRef fname;
+	OXTNameRef fname;
 	uint2 fsize, fstyle;
 	getfontattsnew(fname, fsize, fstyle);
 	return fstyle;
 }
 
-uint2 MCObject::gettextheight(void)
+uint2 OXTObject::gettextheight(void)
 {
 	if (fontheight == 0)
 		return heightfromsize(gettextsize());
@@ -275,7 +275,7 @@ uint2 MCObject::gettextheight(void)
 
 // MW-2012-02-14: [[ FontRefs ]] New method which maps the object's concrete font
 //   on open.
-bool MCObject::mapfont(bool recursive)
+bool OXTObject::mapfont(bool recursive)
 {
     // This may be called even when the font has already been mapped
     if (m_font != nil)
@@ -315,54 +315,54 @@ bool MCObject::mapfont(bool recursive)
 	//   as this requires new font computation.
 	// If we have a font setting, then we create a new font. Otherwise we just
 	// copy the parent's font.
-	if (!inheritfont() || (gettype() == CT_STACK && static_cast<MCStack *>(this) -> getuseideallayout()))
+	if (!inheritfont() || (gettype() == CT_STACK && static_cast<OXTStack *>(this) -> getuseideallayout()))
 	{
         t_explicit_font = true;
         
         // MW-2012-02-19: [[ SplitTextAttrs ]] Compute the attrs to write out. If we don't
 		//   have all of the attrs, fetch the inherited ones.
-		MCNameRef t_textfont;
+		OXTNameRef t_textfont;
 		uint2 t_textstyle, t_textsize;
 		getfontattsnew(t_textfont, t_textsize, t_textstyle);
 
 		// Map the font style from a text style.
-		MCFontStyle t_font_style;
-		t_font_style = MCFontStyleFromTextStyle(t_textstyle);
+		OXTFontStyle t_font_style;
+		t_font_style = OXTFontStyleFromTextStyle(t_textstyle);
 
 		// If the parent has printer metrics, make sure we do too.
 		// MW-2012-08-30: [[ Bug 10295 ]] If this is a stack and it has formatForPrinting
 		//   set, make sure we create a printer font.
 		// MW-2013-12-04: [[ Bug 11513 ]] Make sure we check for ideal layout, rather than
 		//   just for formatForPrinting.
-		if ((parent && parent -> m_font != nil && MCFontHasPrinterMetrics(parent -> m_font)) ||
-		    (gettype() == CT_STACK && ((MCStack *)this) -> getuseideallayout()))
-			t_font_style |= kMCFontStylePrinterMetrics;
+		if ((parent && parent -> m_font != nil && OXTFontHasPrinterMetrics(parent -> m_font)) ||
+		    (gettype() == CT_STACK && ((OXTStack *)this) -> getuseideallayout()))
+			t_font_style |= kOXTFontStylePrinterMetrics;
 
         // If the font is explicitly requesting the default font for this
         // control type, use the themed font
-        if (MCNameIsEqualToCaseless(t_textfont, MCN_font_default))
+        if (OXTNameIsEqualToCaseless(t_textfont, OXTN_font_default))
         {
             // Don't inherit the parent's themed font
             if (recursive)
                 return false;
             
             // Get the appropriate themed font
-            MCPlatformGetControlThemePropFont(getcontroltype(), getcontrolsubpart(), getcontrolstate(), kMCPlatformThemePropertyTextFont, m_font);
+            OXTPlatformGetControlThemePropFont(getcontroltype(), getcontrolsubpart(), getcontrolstate(), kOXTPlatformThemePropertyTextFont, m_font);
         }
         else
         {
             // Explicit non-default font
-            /* UNCHECKED */ MCFontCreate(t_textfont, t_font_style, t_textsize, m_font);
+            /* UNCHECKED */ OXTFontCreate(t_textfont, t_font_style, t_textsize, m_font);
         }
 	}
 	else if (parent && t_explicit_font)
 	{
 		if (parent -> m_font == nil)
 		{
-			MCLog("[ %p ] parent font == nil (%d)", this, gettype());
+			OXTLog("[ %p ] parent font == nil (%d)", this, gettype());
 		}
 		else
-			m_font = MCFontRetain(parent -> m_font);
+			m_font = OXTFontRetain(parent -> m_font);
 	}
     else if (recursive)
     {
@@ -372,7 +372,7 @@ bool MCObject::mapfont(bool recursive)
     else
     {
         // No font style was found. Use the themed font
-        MCPlatformGetControlThemePropFont(getcontroltype(), getcontrolsubpart(), getcontrolstate(), kMCPlatformThemePropertyTextFont, m_font);
+        OXTPlatformGetControlThemePropFont(getcontroltype(), getcontrolsubpart(), getcontrolstate(), kOXTPlatformThemePropertyTextFont, m_font);
     }
 	
 	// MW-2012-03-02: [[ Bug 10044 ]] If we had to temporarily map the parent's font
@@ -387,15 +387,15 @@ bool MCObject::mapfont(bool recursive)
 
 // MW-2012-02-14: [[ FontRefs ]] New method which unmaps the object's concrete font
 //   on close.
-void MCObject::unmapfont(void)
+void OXTObject::unmapfont(void)
 {
-	MCFontRelease(m_font);
+	OXTFontRelease(m_font);
 	m_font = nil;
 }
 
 // MW-2012-02-14: [[ FontRefs ]] New method which updates the object's concrete font
 //   when a text property, or inherited text property changes.
-bool MCObject::recomputefonts(MCFontRef p_parent_font, bool p_force)
+bool OXTObject::recomputefonts(OXTFontRef p_parent_font, bool p_force)
 {
 	// MW-2012-02-19: [[ SplitTextAttrs ]] If the object has no font attrs, then just
 	//   inherit.
@@ -404,14 +404,14 @@ bool MCObject::recomputefonts(MCFontRef p_parent_font, bool p_force)
 		if (p_parent_font == m_font)
 			return p_force;
 
-		MCFontRelease(m_font);
-		m_font = MCFontRetain(p_parent_font);
+		OXTFontRelease(m_font);
+		m_font = OXTFontRetain(p_parent_font);
 
 		return true;
 	}
 
-	MCFontRef t_current_font;
-    t_current_font = m_font ? MCFontRetain(m_font) : nil;
+	OXTFontRef t_current_font;
+    t_current_font = m_font ? OXTFontRetain(m_font) : nil;
 	
 	unmapfont();
 	mapfont();
@@ -419,12 +419,12 @@ bool MCObject::recomputefonts(MCFontRef p_parent_font, bool p_force)
 	bool t_changed;
 	t_changed = t_current_font != m_font;
 
-	MCFontRelease(t_current_font);
+	OXTFontRelease(t_current_font);
 
 	return t_changed || p_force;
 }
 
-void MCObject::copyfont(MCFontRef& r_font)
+void OXTObject::copyfont(OXTFontRef& r_font)
 {
     bool t_need_unmap;
     t_need_unmap = false;
@@ -435,7 +435,7 @@ void MCObject::copyfont(MCFontRef& r_font)
     }
     
     if (m_font != nil)
-        r_font = MCFontRetain(m_font);
+        r_font = OXTFontRetain(m_font);
     else
         r_font = nil;
     
@@ -443,7 +443,7 @@ void MCObject::copyfont(MCFontRef& r_font)
         unmapfont();
 }
 
-MCRectangle MCObject::measuretext(MCStringRef p_text, bool p_is_unicode)
+OXTRectangle OXTObject::measuretext(OXTStringRef p_text, bool p_is_unicode)
 {
     bool t_mapped_font;
     t_mapped_font = false;
@@ -453,17 +453,17 @@ MCRectangle MCObject::measuretext(MCStringRef p_text, bool p_is_unicode)
         t_mapped_font = true;
     }
     
-    MCRectangle t_bounds;
+    OXTRectangle t_bounds;
     t_bounds . x = 0;
 	// MW-2013-08-23: [[ MeasureText ]] Shortcut if no text - useful for just
-	//   getting the font ascent/descent (as used in MCGroup methods).
+	//   getting the font ascent/descent (as used in OXTGroup methods).
     // MM-2014-04-16: [[ Bug 11964 ]] Pass through the transform of the stack to make sure the measurment is correct for scaled text.
-	if (MCStringGetLength(p_text) != 0)
-        t_bounds . width = MCFontMeasureText(m_font, p_text, getstack() -> getdevicetransform());
+	if (OXTStringGetLength(p_text) != 0)
+        t_bounds . width = OXTFontMeasureText(m_font, p_text, getstack() -> getdevicetransform());
 	else
 		t_bounds . width = 0;
-    t_bounds . y = -MCFontGetAscent(m_font);
-    t_bounds . height = MCFontGetDescent(m_font) + MCFontGetAscent(m_font);
+    t_bounds . y = -OXTFontGetAscent(m_font);
+    t_bounds . height = OXTFontGetDescent(m_font) + OXTFontGetAscent(m_font);
     
     if (t_mapped_font)
         unmapfont();
@@ -477,7 +477,7 @@ MCRectangle MCObject::measuretext(MCStringRef p_text, bool p_is_unicode)
 
 // MW-2013-11-07: [[ Bug 11393 ]] If the stack is formatForPrinting or has fullscreenmode
 //   set then ideal layout should be used (on Windows).
-bool MCStack::getuseideallayout(void)
+bool OXTStack::getuseideallayout(void)
 {
 #if !defined(_WINDOWS)
 	// If we are not on Windows, then we are already using ideal layout.
@@ -487,7 +487,7 @@ bool MCStack::getuseideallayout(void)
 		return true;
 
 	// IM-2014-02-12: [[ Bug 11783 ]] Only use ideal layout if stack is fullscreen and has a scaling fullscreenmode
-	if (view_getfullscreen() && m_view_fullscreenmode != kMCStackFullscreenResize && m_view_fullscreenmode != kMCStackFullscreenNoScale)
+	if (view_getfullscreen() && m_view_fullscreenmode != kOXTStackFullscreenResize && m_view_fullscreenmode != kOXTStackFullscreenNoScale)
 		return true;
 
 	return false;
@@ -497,34 +497,34 @@ bool MCStack::getuseideallayout(void)
 // MW-2012-02-14: [[ FontRefs ]] This method causes recursion throughout all the
 //   children (cards, controls and substacks) of the stack updating the font
 //   allocations.
-bool MCStack::recomputefonts(MCFontRef p_parent_font, bool p_force)
+bool OXTStack::recomputefonts(OXTFontRef p_parent_font, bool p_force)
 {
 	// MW-2012-02-17: [[ FontRefs ]] If the stack has formatForPrinting set,
 	//   make sure all its children inherit from a font with printer metrics
 	//   set.
 	if (getuseideallayout())
 	{
-		MCNameRef t_textfont;
+		OXTNameRef t_textfont;
 		uint2 t_textsize;
 		uint2 t_textstyle;
 		getfontattsnew(t_textfont, t_textsize, t_textstyle);
 
-		MCFontStyle t_fontstyle;
-		t_fontstyle = MCFontStyleFromTextStyle(t_textstyle) | kMCFontStylePrinterMetrics;
+		OXTFontStyle t_fontstyle;
+		t_fontstyle = OXTFontStyleFromTextStyle(t_textstyle) | kOXTFontStylePrinterMetrics;
 
-		MCFontRef t_printer_parent_font;
-		/* UNCHECKED */ MCFontCreate(t_textfont, t_fontstyle, t_textsize, t_printer_parent_font);
+		OXTFontRef t_printer_parent_font;
+		/* UNCHECKED */ OXTFontCreate(t_textfont, t_fontstyle, t_textsize, t_printer_parent_font);
 
 		bool t_changed;
-		t_changed = MCObject::recomputefonts(t_printer_parent_font, p_force);
+		t_changed = OXTObject::recomputefonts(t_printer_parent_font, p_force);
 
-		MCFontRelease(t_printer_parent_font);
+		OXTFontRelease(t_printer_parent_font);
 	}
 	else
 	{
 		// A stack's font is determined by the object, so defer there first and
 		// only continue if something changes.
-		if (!MCObject::recomputefonts(p_parent_font, p_force))
+		if (!OXTObject::recomputefonts(p_parent_font, p_force))
 			return false;
 	}
 
@@ -536,7 +536,7 @@ bool MCStack::recomputefonts(MCFontRef p_parent_font, bool p_force)
 	// Now iterate through all the sub-stacks, updating them.
 	if (substacks != NULL)
 	{
-		MCStack *sptr = substacks;
+		OXTStack *sptr = substacks;
 		do
 		{
 			if (sptr -> getopened() != 0)
@@ -548,11 +548,11 @@ bool MCStack::recomputefonts(MCFontRef p_parent_font, bool p_force)
 	
 	// If we are in the IDE engine and this is the home stack, we must update all
 	// stacks.
-	if (MCModeHasHomeStack() && MCdispatcher -> gethome() == this)
+	if (OXTModeHasHomeStack() && OXTdispatcher -> gethome() == this)
 	{
-		MCStack *t_stack;
-		t_stack = MCdispatcher -> gethome() -> next();
-		if (t_stack != MCdispatcher -> gethome())
+		OXTStack *t_stack;
+		t_stack = OXTdispatcher -> gethome() -> next();
+		if (t_stack != OXTdispatcher -> gethome())
 		{
 			do
 			{
@@ -560,7 +560,7 @@ bool MCStack::recomputefonts(MCFontRef p_parent_font, bool p_force)
 					t_stack -> recomputefonts(m_font, p_force);
 				t_stack = t_stack -> next();
 			}
-			while(t_stack != MCdispatcher -> gethome());
+			while(t_stack != OXTdispatcher -> gethome());
 		}
 	}
 
@@ -569,7 +569,7 @@ bool MCStack::recomputefonts(MCFontRef p_parent_font, bool p_force)
 	return true;
 }
 
-void MCStack::purgefonts()
+void OXTStack::purgefonts()
 {
 	recomputefonts(parent -> getfontref(), true);
 	recompute();

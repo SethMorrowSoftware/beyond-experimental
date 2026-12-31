@@ -32,15 +32,15 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCTextMessagingGetCanComposeTextMessage(MCExecContext& ctxt, bool& r_result)
+void OXTTextMessagingGetCanComposeTextMessage(OXTExecContext& ctxt, bool& r_result)
 {
-    r_result = MCSystemCanSendTextMessage();
+    r_result = OXTSystemCanSendTextMessage();
 }
 
-void MCTextMessagingExecComposeTextMessage(MCExecContext& ctxt, MCStringRef p_recipients, MCStringRef p_body)
+void OXTTextMessagingExecComposeTextMessage(OXTExecContext& ctxt, OXTStringRef p_recipients, OXTStringRef p_body)
 {
-    if (!MCSystemCanSendTextMessage())
-        ctxt . SetTheResultToValue(kMCFalse);
+    if (!OXTSystemCanSendTextMessage())
+        ctxt . SetTheResultToValue(kOXTFalse);
     else
-        MCSystemComposeTextMessage(p_recipients, p_body);
+        OXTSystemComposeTextMessage(p_recipients, p_body);
 }

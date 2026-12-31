@@ -36,7 +36,7 @@ enum Undo_type {
     UT_PAINT
 };
 
-struct MCImageBitmap;
+struct OXTImageBitmap;
 
 struct DTstruct
 {
@@ -45,15 +45,15 @@ struct DTstruct
 	// The return between two lines went, and there is no data for it
 	Boolean newline;
 	uint4 newchars;
-	MCParagraph *data;
+	OXTParagraph *data;
 };
 
 struct Ustruct
 {
 	Undo_type type;
 	union {
-		MCRectangle rect;
-		MCPoint deltas;
+		OXTRectangle rect;
+		OXTPoint deltas;
 		// Where a control was that has been deleted: its layer, and the id of the group
 		// that it was in, or 0
 		struct
@@ -63,13 +63,13 @@ struct Ustruct
 		} place;
 		DTstruct text;
 		// What the image was before it was painted in (UT_PAINT)
-		MCImageBitmap *picture;
+		OXTImageBitmap *picture;
 	} ud;
 
 	explicit Ustruct(Undo_type p_type)
 		: type(p_type)
 	{
-		MCMemoryClear(ud);
+		OXTMemoryClear(ud);
 	}
 };
 
@@ -86,25 +86,25 @@ struct Ustruct
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCUndoInitialize(void);
-void MCUndoFinalize(void);
+void OXTUndoInitialize(void);
+void OXTUndoFinalize(void);
 
 // One more record. (The state is the list's from now on.) False when it is gone again, as a
 // handler of undoChanged has done something else
-bool MCUndoSave(MCObject *p_object, Ustruct *p_state);
+bool OXTUndoSave(OXTObject *p_object, Ustruct *p_state);
 
 // Nothing can be undone any more, or nothing of this object, which is going away
-void MCUndoForget(void);
-void MCUndoForgetObject(MCObject *p_object);
+void OXTUndoForget(void);
+void OXTUndoForgetObject(OXTObject *p_object);
 
 // The state of the first record when that is one of this object, or nil. It is there until
 // the next message.
-Ustruct *MCUndoGetState(MCObject *p_object);
+Ustruct *OXTUndoGetState(OXTObject *p_object);
 // Whether that has been undone, so that what comes next does it again
-bool MCUndoIsUndone(void);
+bool OXTUndoIsUndone(void);
 
 // Take back what was done last, or do it again. False when there is nothing.
-bool MCUndoPerform(void);
+bool OXTUndoPerform(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 

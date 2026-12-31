@@ -56,7 +56,7 @@ int UnicodeToUTF8(const uint16_t *lpSrcStr, int cchSrc, char *lpDestStr, int cch
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCThrow(uint32_t p_error)
+bool OXTThrow(uint32_t p_error)
 {
 	return false;
 }
@@ -71,27 +71,27 @@ bool MCThrow(uint32_t p_error)
 #include <crtdbg.h>
 #include <dbghelp.h>
 
-void __MCAssert(const char *p_file, uint32_t p_line, const char *p_message)
+void __OXTAssert(const char *p_file, uint32_t p_line, const char *p_message)
 {
 	_CrtDbgReport(_CRT_ASSERT, p_file, p_line, NULL, "%s", p_message);
 }
 
-void __MCLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
+void __OXTLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
 {
 	char *t_string;
 	t_string = nil;
 
 	va_list t_args;
 	va_start(t_args, p_format);
-	MCCStringFormatV(t_string, p_format, t_args);
+	OXTCStringFormatV(t_string, p_format, t_args);
 	va_end(t_args);
 
 	_CrtDbgReport(_CRT_WARN, p_file, p_line, NULL, "[%u] %s\n", GetCurrentProcessId(), t_string);
 
-	MCCStringFree(t_string);
+	OXTCStringFree(t_string);
 }
 
-void __MCLogWithTrace(const char *p_file, uint32_t p_line, const char *p_format, ...)
+void __OXTLogWithTrace(const char *p_file, uint32_t p_line, const char *p_format, ...)
 {
 	typedef BOOL (WINAPI *SymFromAddrPtr)(HANDLE, DWORD64, PDWORD64, PSYMBOL_INFO);
 	typedef BOOL (WINAPI *SymGetLineFromAddr64Ptr)(HANDLE, DWORD64, PDWORD64, PIMAGEHLP_LINE64);
@@ -121,12 +121,12 @@ void __MCLogWithTrace(const char *p_file, uint32_t p_line, const char *p_format,
 
 	va_list t_args;
 	va_start(t_args, p_format);
-	MCCStringFormatV(t_string, p_format, t_args);
+	OXTCStringFormatV(t_string, p_format, t_args);
 	va_end(t_args);
 
 	_CrtDbgReport(_CRT_WARN, p_file, p_line, NULL, "[%u] %s\n", GetCurrentProcessId(), t_string);
 
-	MCCStringFree(t_string);
+	OXTCStringFree(t_string);
 
 	if (s_sym_from_addr != nil)
 	{
@@ -157,11 +157,11 @@ void __MCLogWithTrace(const char *p_file, uint32_t p_line, const char *p_format,
 
 #include <unistd.h>
 
-void __MCAssert(const char *p_file, uint32_t p_line, const char *p_message)
+void __OXTAssert(const char *p_file, uint32_t p_line, const char *p_message)
 {
 }
 
-void __MCLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
+void __OXTLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
 {
 	fprintf(stderr, "[%d] ", getpid());
 	va_list t_args;
@@ -175,11 +175,11 @@ void __MCLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
 
 #include <android/log.h>
 
-void __MCAssert(const char *p_file, uint32_t p_line, const char *p_message)
+void __OXTAssert(const char *p_file, uint32_t p_line, const char *p_message)
 {
 }
 
-void __MCLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
+void __OXTLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
 {
 	va_list args;
 	va_start(args, p_format);
@@ -193,7 +193,7 @@ void __MCLog(const char *p_file, uint32_t p_line, const char *p_format, ...)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCMemoryAllocate(uindex_t p_size, void*& r_block)
+bool OXTMemoryAllocate(uindex_t p_size, void*& r_block)
 {
 	void *t_block;
 	t_block = malloc(p_size);
@@ -205,17 +205,17 @@ bool MCMemoryAllocate(uindex_t p_size, void*& r_block)
 	return false;
 }
 
-bool MCMemoryAllocateCopy(const void *p_block, uindex_t p_block_size, void*& r_block)
+bool OXTMemoryAllocateCopy(const void *p_block, uindex_t p_block_size, void*& r_block)
 {
-	if (MCMemoryAllocate(p_block_size, r_block))
+	if (OXTMemoryAllocate(p_block_size, r_block))
 	{
-		MCMemoryCopy(r_block, p_block, p_block_size);
+		OXTMemoryCopy(r_block, p_block, p_block_size);
 		return true;
 	}
 	return false;
 }
 
-bool MCMemoryReallocate(void *p_block, uindex_t p_new_size, void*& r_new_block)
+bool OXTMemoryReallocate(void *p_block, uindex_t p_new_size, void*& r_new_block)
 {
 	void *t_new_block;
 	t_new_block = realloc(p_block, p_new_size);
@@ -227,93 +227,93 @@ bool MCMemoryReallocate(void *p_block, uindex_t p_new_size, void*& r_new_block)
 	return false;
 }
 
-void MCMemoryDeallocate(void *p_block)
+void OXTMemoryDeallocate(void *p_block)
 {
 	free(p_block);
 }
 
-bool MCMemoryNew(uindex_t p_size, void*& r_record)
+bool OXTMemoryNew(uindex_t p_size, void*& r_record)
 {
-	if (MCMemoryAllocate(p_size, r_record))
+	if (OXTMemoryAllocate(p_size, r_record))
 	{
-		MCMemoryClear(r_record, p_size);
+		OXTMemoryClear(r_record, p_size);
 		return true;
 	}
 	return false;
 }
 
-void MCMemoryDelete(void *p_record)
+void OXTMemoryDelete(void *p_record)
 {
-	MCMemoryDeallocate(p_record);
+	OXTMemoryDeallocate(p_record);
 }
 
-bool MCMemoryNewArray(uindex_t p_count, uindex_t p_size, void*& r_array)
+bool OXTMemoryNewArray(uindex_t p_count, uindex_t p_size, void*& r_array)
 {
-	if (MCMemoryAllocate(p_count * p_size, r_array))
+	if (OXTMemoryAllocate(p_count * p_size, r_array))
 	{
-		MCMemoryClear(r_array, p_count * p_size);
+		OXTMemoryClear(r_array, p_count * p_size);
 		return true;
 	}
 	return false;
 }
 
-bool MCMemoryResizeArray(uindex_t p_new_count, uindex_t p_size, void*& x_array, uindex_t& x_count)
+bool OXTMemoryResizeArray(uindex_t p_new_count, uindex_t p_size, void*& x_array, uindex_t& x_count)
 {
-	if (MCMemoryReallocate(x_array, p_new_count * p_size, x_array))
+	if (OXTMemoryReallocate(x_array, p_new_count * p_size, x_array))
 	{
 		if (p_new_count > x_count)
-			MCMemoryClear(static_cast<char *>(x_array) + x_count * p_size, (p_new_count - x_count) * p_size);
+			OXTMemoryClear(static_cast<char *>(x_array) + x_count * p_size, (p_new_count - x_count) * p_size);
 		x_count = p_new_count;
 		return true;
 	}
 	return false;
 }
 
-void MCMemoryDeleteArray(void *p_array)
+void OXTMemoryDeleteArray(void *p_array)
 {
-	MCMemoryDeallocate(p_array);
+	OXTMemoryDeallocate(p_array);
 }
 
-void MCMemoryClear(void *p_bytes, uindex_t p_size)
+void OXTMemoryClear(void *p_bytes, uindex_t p_size)
 {
 	memset(p_bytes, 0, p_size);
 }
 
-void MCMemoryCopy(void *p_dst, const void *p_src, uindex_t p_size)
+void OXTMemoryCopy(void *p_dst, const void *p_src, uindex_t p_size)
 {
 	memcpy(p_dst, p_src, p_size);
 }
 
-void MCMemoryMove(void *p_dst, const void *p_src, uindex_t p_size)
+void OXTMemoryMove(void *p_dst, const void *p_src, uindex_t p_size)
 {
 	memmove(p_dst, p_src, p_size);
 }
 
-bool MCMemoryEqual(const void *p_left, const void *p_right, uindex_t p_size)
+bool OXTMemoryEqual(const void *p_left, const void *p_right, uindex_t p_size)
 {
 	return memcmp(p_left, p_right, p_size) == 0;
 }
 
-compare_t MCMemoryCompare(const void *p_left, const void *p_right, uindex_t p_size)
+compare_t OXTMemoryCompare(const void *p_left, const void *p_right, uindex_t p_size)
 {
 	return memcmp(p_left, p_right, p_size);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint32_t MCCStringLength(const char *p_string)
+uint32_t OXTCStringLength(const char *p_string)
 {
 	if (p_string == nil)
 		return 0;
 	return strlen(p_string);
 }
 
-bool MCCStringIsEmpty(const char *p_string)
+bool OXTCStringIsEmpty(const char *p_string)
 {
 	return p_string == nil || *p_string == '\0';
 }
 
-bool MCCStringIsInteger(const char *p_string)
+bool OXTCStringIsInteger(const char *p_string)
 {
 	if (p_string == nil)
 		return false;
@@ -327,7 +327,7 @@ bool MCCStringIsInteger(const char *p_string)
 	return false;
 }
 
-bool MCCStringTokenize(const char *p_string, char**& r_elements, uint32_t& r_element_count)
+bool OXTCStringTokenize(const char *p_string, char**& r_elements, uint32_t& r_element_count)
 {
 	bool t_success;
 	t_success = true;
@@ -375,9 +375,9 @@ bool MCCStringTokenize(const char *p_string, char**& r_elements, uint32_t& r_ele
 				break;
 			
 			// Add a new element to the array, and clone the substring
-			t_success = MCMemoryResizeArray(t_element_count + 1, t_elements, t_element_count);
+			t_success = OXTMemoryResizeArray(t_element_count + 1, t_elements, t_element_count);
 			if (t_success)
-				t_success = MCCStringCloneSubstring(t_token, t_ptr - t_token, t_elements[t_element_count - 1]);
+				t_success = OXTCStringCloneSubstring(t_token, t_ptr - t_token, t_elements[t_element_count - 1]);
 		}
 	}
 	
@@ -389,14 +389,14 @@ bool MCCStringTokenize(const char *p_string, char**& r_elements, uint32_t& r_ele
 	else
 	{
 		for(uint32_t i = 0; i < t_element_count; i++)
-			MCCStringFree(t_elements[i]);
-		MCMemoryDeleteArray(t_elements);
+			OXTCStringFree(t_elements[i]);
+		OXTMemoryDeleteArray(t_elements);
 	}
 	
 	return t_success;
 }
 
-bool MCCStringSplit(const char *p_string, char p_split_char, char**& r_elements, uint32_t& r_element_count)
+bool OXTCStringSplit(const char *p_string, char p_split_char, char**& r_elements, uint32_t& r_element_count)
 {
 	bool t_success;
 	t_success = true;
@@ -420,9 +420,9 @@ bool MCCStringSplit(const char *p_string, char p_split_char, char**& r_elements,
 			t_next = strchr(t_ptr, p_split_char);
 			
 			// Add a new element to the array, and clone the substring
-			t_success = MCMemoryResizeArray(t_element_count + 1, t_elements, t_element_count);
+			t_success = OXTMemoryResizeArray(t_element_count + 1, t_elements, t_element_count);
 			if (t_success)
-				t_success = MCCStringCloneSubstring(t_ptr, (t_next == nil) ? MCCStringLength(t_ptr) : t_next - t_ptr, t_elements[t_element_count - 1]);
+				t_success = OXTCStringCloneSubstring(t_ptr, (t_next == nil) ? OXTCStringLength(t_ptr) : t_next - t_ptr, t_elements[t_element_count - 1]);
 			t_ptr = t_next + 1;
 		}
 	}
@@ -435,22 +435,22 @@ bool MCCStringSplit(const char *p_string, char p_split_char, char**& r_elements,
 	else
 	{
 		for(uint32_t i = 0; i < t_element_count; i++)
-			MCCStringFree(t_elements[i]);
-		MCMemoryDeleteArray(t_elements);
+			OXTCStringFree(t_elements[i]);
+		OXTMemoryDeleteArray(t_elements);
 	}
 	
 	return t_success;
 }
 
-bool MCCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string)
+bool OXTCStringCombine(const char * const *p_elements, uint32_t p_element_count, char p_separator, char*& r_string)
 {
 	uint32_t t_length;
 	t_length = 0;
 	for(uint32_t i = 0; i < p_element_count; i++)
-		t_length += MCCStringLength(p_elements[i]) + 1;
+		t_length += OXTCStringLength(p_elements[i]) + 1;
 	
 	char *t_string;
-	if (!MCMemoryNewArray(t_length, t_string))
+	if (!OXTMemoryNewArray(t_length, t_string))
 		return false;
 	
 	char *t_ptr;
@@ -461,8 +461,8 @@ bool MCCStringCombine(const char * const *p_elements, uint32_t p_element_count, 
 			*t_ptr++ = p_separator;
 		
 		uint32_t t_element_length;
-		t_element_length = MCCStringLength(p_elements[i]);
-		MCMemoryCopy(t_ptr, p_elements[i], t_element_length);
+		t_element_length = OXTCStringLength(p_elements[i]);
+		OXTMemoryCopy(t_ptr, p_elements[i], t_element_length);
 		t_ptr += t_element_length;
 	}
 	*t_ptr = '\0';
@@ -472,7 +472,7 @@ bool MCCStringCombine(const char * const *p_elements, uint32_t p_element_count, 
 	return true;
 }
 
-bool MCCStringFormat(char*& r_string, const char *p_format, ...)
+bool OXTCStringFormat(char*& r_string, const char *p_format, ...)
 {
 	va_list t_args;
 	int t_count;
@@ -485,11 +485,11 @@ bool MCCStringFormat(char*& r_string, const char *p_format, ...)
 	t_count = vsnprintf(nil, 0, p_format, t_args);
 	va_end(t_args);
 #else
-#error "Implement MCCStringFormat"
+#error "Implement OXTCStringFormat"
 #endif
 
 	char *t_new_string;
-	if (!MCMemoryAllocate(t_count + 1, t_new_string))
+	if (!OXTMemoryAllocate(t_count + 1, t_new_string))
 		return false;
 
 	va_start(t_args, p_format);
@@ -501,7 +501,7 @@ bool MCCStringFormat(char*& r_string, const char *p_format, ...)
 	return true;
 }
 
-bool MCCStringFormatV(char*& r_string, const char *p_format, va_list p_args)
+bool OXTCStringFormatV(char*& r_string, const char *p_format, va_list p_args)
 {
 	int t_count;
 #if defined(_WINDOWS) || defined(_WINDOWS_SERVER)
@@ -509,11 +509,11 @@ bool MCCStringFormatV(char*& r_string, const char *p_format, va_list p_args)
 #elif defined(_MACOSX) || defined(_LINUX) || defined(TARGET_SUBPLATFORM_ANDROID) || defined(__EMSCRIPTEN__)
 	t_count = vsnprintf(nil, 0, p_format, p_args);
 #else
-#error "Implement MCCStringFormat"
+#error "Implement OXTCStringFormat"
 #endif
 
 	char *t_new_string;
-	if (!MCMemoryAllocate(t_count + 1, t_new_string))
+	if (!OXTMemoryAllocate(t_count + 1, t_new_string))
 		return false;
 
 	vsprintf(t_new_string, p_format, p_args);
@@ -523,7 +523,7 @@ bool MCCStringFormatV(char*& r_string, const char *p_format, va_list p_args)
 	return true;
 }
 
-bool MCCStringAppendFormat(char*& x_string, const char *p_format, ...)
+bool OXTCStringAppendFormat(char*& x_string, const char *p_format, ...)
 {
 	va_list t_args;
 	int t_count;
@@ -536,13 +536,13 @@ bool MCCStringAppendFormat(char*& x_string, const char *p_format, ...)
 	t_count = vsnprintf(nil, 0, p_format, t_args);
 	va_end(t_args);
 #else
-#error "Implement MCCStringFormat"
+#error "Implement OXTCStringFormat"
 #endif
 
 	uint32_t t_old_length;
-	t_old_length = MCCStringLength(x_string);
+	t_old_length = OXTCStringLength(x_string);
 	
-	if (!MCMemoryReallocate(x_string, t_old_length + t_count + 1, x_string))
+	if (!OXTMemoryReallocate(x_string, t_old_length + t_count + 1, x_string))
 		return false;
 	
 	va_start(t_args, p_format);
@@ -552,21 +552,21 @@ bool MCCStringAppendFormat(char*& x_string, const char *p_format, ...)
 	return true;
 }
 
-bool MCCStringAppend(char*& x_string, const char *p_extra_string)
+bool OXTCStringAppend(char*& x_string, const char *p_extra_string)
 {
 	uint32_t t_old_length, t_new_length;
-	t_old_length = MCCStringLength(x_string);
-	t_new_length = MCCStringLength(p_extra_string);
+	t_old_length = OXTCStringLength(x_string);
+	t_new_length = OXTCStringLength(p_extra_string);
 	
-	if (!MCMemoryReallocate(x_string, t_old_length + t_new_length + 1, x_string))
+	if (!OXTMemoryReallocate(x_string, t_old_length + t_new_length + 1, x_string))
 		return false;
 	
-	MCMemoryCopy(x_string + t_old_length, p_extra_string, t_new_length + 1);
+	OXTMemoryCopy(x_string + t_old_length, p_extra_string, t_new_length + 1);
 
 	return true;
 }
 
-bool MCCStringClone(const char *p_string, char *& r_new_string)
+bool OXTCStringClone(const char *p_string, char *& r_new_string)
 {
 	if (p_string == nil)
 	{
@@ -574,27 +574,27 @@ bool MCCStringClone(const char *p_string, char *& r_new_string)
 		return true;
 	}
 
-	if (!MCMemoryAllocate(strlen(p_string) + 1, r_new_string))
+	if (!OXTMemoryAllocate(strlen(p_string) + 1, r_new_string))
 		return false;
 	strcpy(r_new_string, p_string);
 	return true;
 }
 
-bool MCCStringCloneSubstring(const char *p_string, uint32_t p_length, char*& r_new_string)
+bool OXTCStringCloneSubstring(const char *p_string, uint32_t p_length, char*& r_new_string)
 {
-	if (!MCMemoryAllocate(p_length + 1, r_new_string))
+	if (!OXTMemoryAllocate(p_length + 1, r_new_string))
 		return false;
-	MCMemoryCopy(r_new_string, p_string, p_length);
+	OXTMemoryCopy(r_new_string, p_string, p_length);
 	r_new_string[p_length] = '\0';
 	return true;
 }
 
-void MCCStringFree(char *p_string)
+void OXTCStringFree(char *p_string)
 {
-	MCMemoryDeallocate(p_string);
+	OXTMemoryDeallocate(p_string);
 }
 
-bool MCCStringArrayClone(const char *const *p_strings, uint32_t p_count, char**& r_new_strings)
+bool OXTCStringArrayClone(const char *const *p_strings, uint32_t p_count, char**& r_new_strings)
 {
 	bool t_success;
 	t_success = true;
@@ -602,38 +602,38 @@ bool MCCStringArrayClone(const char *const *p_strings, uint32_t p_count, char**&
 	char **t_array;
 	t_array = nil;
 	if (t_success)
-		t_success = MCMemoryNewArray(p_count, t_array);
+		t_success = OXTMemoryNewArray(p_count, t_array);
 
 	for(uint32_t i = 0; i < p_count && t_success; i++)
-		t_success = MCCStringClone(p_strings[i], t_array[i]);
+		t_success = OXTCStringClone(p_strings[i], t_array[i]);
 
 	if (t_success)
 		r_new_strings = t_array;
 	else
-		MCCStringArrayFree(t_array, p_count);
+		OXTCStringArrayFree(t_array, p_count);
 
 	return t_success;
 }
 
-void MCCStringArrayFree(char **p_strings, uint32_t p_count)
+void OXTCStringArrayFree(char **p_strings, uint32_t p_count)
 {
 	if (p_strings == nil)
 		return;
 
 	for(uint32_t i = 0; i < p_count; i++)
-		MCCStringFree(p_strings[i]);
-	MCMemoryDeleteArray(p_strings);
+		OXTCStringFree(p_strings[i]);
+	OXTMemoryDeleteArray(p_strings);
 }
 
-bool MCCStringToUnicode(const char *p_string, unichar_t*& r_unicode_string)
+bool OXTCStringToUnicode(const char *p_string, unichar_t*& r_unicode_string)
 {
 	uint32_t t_cstring_length;
-	t_cstring_length = MCCStringLength(p_string);
+	t_cstring_length = OXTCStringLength(p_string);
 	
 	uint32_t t_length;
 	t_length = UTF8ToUnicode(p_string, t_cstring_length, nil, 0) / 2;
 	
-	if (!MCMemoryNewArray(t_length + 1, r_unicode_string))
+	if (!OXTMemoryNewArray(t_length + 1, r_unicode_string))
 		return false;
 	
 	t_length = UTF8ToUnicode(p_string, t_cstring_length, (uint16_t *)r_unicode_string, t_length * 2) / 2;
@@ -642,7 +642,7 @@ bool MCCStringToUnicode(const char *p_string, unichar_t*& r_unicode_string)
 	return true;
 }
 
-bool MCCStringFromUnicode(const unichar_t *p_unicode_string, char*& r_string)
+bool OXTCStringFromUnicode(const unichar_t *p_unicode_string, char*& r_string)
 {
 	if (NULL == p_unicode_string)
 		return false;
@@ -653,15 +653,15 @@ bool MCCStringFromUnicode(const unichar_t *p_unicode_string, char*& r_string)
 	while(p_unicode_string[t_wstring_length] != 0)
 		t_wstring_length++;
 	
-	return MCCStringFromUnicodeSubstring(p_unicode_string, t_wstring_length, r_string);
+	return OXTCStringFromUnicodeSubstring(p_unicode_string, t_wstring_length, r_string);
 }
 
-bool MCCStringFromUnicodeSubstring(const unichar_t *p_chars, uint32_t p_char_count, char*& r_string)
+bool OXTCStringFromUnicodeSubstring(const unichar_t *p_chars, uint32_t p_char_count, char*& r_string)
 {
 	uint32_t t_length;
 	t_length = UnicodeToUTF8((const uint16_t *)p_chars, p_char_count * 2, nil, 0);
 	
-	if (!MCMemoryNewArray(t_length + 1, r_string))
+	if (!OXTMemoryNewArray(t_length + 1, r_string))
 		return false;
 
 	t_length = UnicodeToUTF8((const uint16_t *)p_chars, p_char_count * 2, r_string, t_length);
@@ -671,10 +671,10 @@ bool MCCStringFromUnicodeSubstring(const unichar_t *p_chars, uint32_t p_char_cou
 }
 
 #if defined(_MACOSX)
-bool MCCStringToNative(const char *p_string, char*& r_native_string)
+bool OXTCStringToNative(const char *p_string, char*& r_native_string)
 {
 	CFStringRef t_cfstring;
-	if (!MCCStringToCFString(p_string, t_cfstring))
+	if (!OXTCStringToCFString(p_string, t_cfstring))
 		return false;
 	
 	CFDataRef t_data;
@@ -689,13 +689,13 @@ bool MCCStringToNative(const char *p_string, char*& r_native_string)
 		t_bytes += 3, t_length -= 3;
 	
 	bool t_success;
-	t_success = MCCStringCloneSubstring((const char *)t_bytes, t_length, r_native_string);
+	t_success = OXTCStringCloneSubstring((const char *)t_bytes, t_length, r_native_string);
 	CFRelease(t_data);
 	CFRelease(t_cfstring);
 	return t_success;
 }
 
-bool MCCStringFromNative(const char *p_native, char*& r_cstring)
+bool OXTCStringFromNative(const char *p_native, char*& r_cstring)
 {
 	bool t_success;
 	t_success = true;
@@ -715,7 +715,7 @@ bool MCCStringFromNative(const char *p_native, char*& r_cstring)
 	if (t_success)
 	{
 		CFStringGetBytes(t_cfstring, CFRangeMake(0, CFStringGetLength(t_cfstring)), kCFStringEncodingUTF8, 0, false, nil, 0, &t_cstring_length);
-		t_success = MCMemoryNewArray(t_cstring_length + 1, t_buffer);
+		t_success = OXTMemoryNewArray(t_cstring_length + 1, t_buffer);
 	}
 	
 	if (t_success)
@@ -733,23 +733,23 @@ bool MCCStringFromNative(const char *p_native, char*& r_cstring)
 
 #elif defined(_WINDOWS)
 
-bool MCCStringToNative(const char *p_string, char *&r_native)
+bool OXTCStringToNative(const char *p_string, char *&r_native)
 {
 	bool t_success = true;
 
 	unichar_t *t_unistring = nil;
 	char *t_native = nil;
 
-	uint32_t t_string_len = MCCStringLength(p_string);
+	uint32_t t_string_len = OXTCStringLength(p_string);
 
 	if (t_success)
-		t_success = MCCStringToUnicode(p_string, t_unistring);
+		t_success = OXTCStringToUnicode(p_string, t_unistring);
 	if (t_success)
-		t_success = MCMemoryNewArray(t_string_len + 1, t_native);
+		t_success = OXTMemoryNewArray(t_string_len + 1, t_native);
 	if (t_success)
 		WideCharToMultiByte(1252, WC_NO_BEST_FIT_CHARS, t_unistring, -1, t_native, t_string_len + 1, "?", NULL);
 
-	MCMemoryDeleteArray(t_unistring);
+	OXTMemoryDeleteArray(t_unistring);
 
 	if (t_success)
 		r_native = t_native;
@@ -757,7 +757,7 @@ bool MCCStringToNative(const char *p_string, char *&r_native)
 	return t_success;
 }
 
-bool MCCStringFromNative(const char *p_native, char*& r_cstring)
+bool OXTCStringFromNative(const char *p_native, char*& r_cstring)
 {
 	bool t_success;
 	t_success = true;
@@ -767,23 +767,23 @@ bool MCCStringFromNative(const char *p_native, char*& r_cstring)
 	unichar_t *t_wstring;
 	t_wstring = nil;
 	if (t_success)
-		t_success = MCMemoryNewArray(MCCStringLength(p_native) + 1, t_wstring);
+		t_success = OXTMemoryNewArray(OXTCStringLength(p_native) + 1, t_wstring);
 
 	if (t_success)
 	{
-		MultiByteToWideChar(1252, 0, p_native, -1, t_wstring, MCCStringLength(p_native) + 1);
-		t_success = MCCStringFromUnicode(t_wstring, r_cstring);
+		MultiByteToWideChar(1252, 0, p_native, -1, t_wstring, OXTCStringLength(p_native) + 1);
+		t_success = OXTCStringFromUnicode(t_wstring, r_cstring);
 	}
 
-	MCMemoryDeleteArray(t_wstring);
+	OXTMemoryDeleteArray(t_wstring);
 
 	return t_success;
 }
 #elif defined(_LINUX)
-bool MCCStringFromNativeSubstring(const char *p_string, uint32_t p_length, char*& r_cstring)
+bool OXTCStringFromNativeSubstring(const char *p_string, uint32_t p_length, char*& r_cstring)
 {
 	char *t_native;
-	if (!MCMemoryNewArray(p_length * 2 + 1, t_native))
+	if (!OXTMemoryNewArray(p_length * 2 + 1, t_native))
 		return false;
 
 	const uint8_t *t_string;
@@ -807,18 +807,18 @@ bool MCCStringFromNativeSubstring(const char *p_string, uint32_t p_length, char*
 	return true;
 }
 
-bool MCCStringFromNative(const char *p_string, char*& r_cstring)
+bool OXTCStringFromNative(const char *p_string, char*& r_cstring)
 {
-	return MCCStringFromNativeSubstring(p_string, MCCStringLength(p_string), r_cstring);
+	return OXTCStringFromNativeSubstring(p_string, OXTCStringLength(p_string), r_cstring);
 }
 #endif
 
-compare_t MCCStringCompare(const char *p_left, const char *p_right)
+compare_t OXTCStringCompare(const char *p_left, const char *p_right)
 {
 	return strcmp(p_left, p_right);
 }
 
-compare_t MCCStringCompareCaseless(const char *p_left, const char *p_right)
+compare_t OXTCStringCompareCaseless(const char *p_left, const char *p_right)
 {
 #if defined(_WINDOWS) || defined(_WINDOWS_SERVER)
 	return _stricmp(p_left, p_right);
@@ -827,12 +827,12 @@ compare_t MCCStringCompareCaseless(const char *p_left, const char *p_right)
 #endif
 }
 
-bool MCCStringEqual(const char *p_left, const char *p_right)
+bool OXTCStringEqual(const char *p_left, const char *p_right)
 {
 	return strcmp(p_left, p_right) == 0;
 }
 
-bool MCCStringEqualCaseless(const char *p_left, const char *p_right)
+bool OXTCStringEqualCaseless(const char *p_left, const char *p_right)
 {
 #if defined(_WINDOWS) || defined(_WINDOWS_SERVER)
 	return _stricmp(p_left, p_right) == 0;
@@ -841,12 +841,12 @@ bool MCCStringEqualCaseless(const char *p_left, const char *p_right)
 #endif
 }
 
-bool MCCStringEqualSubstring(const char *p_left, const char *p_right, index_t p_length)
+bool OXTCStringEqualSubstring(const char *p_left, const char *p_right, index_t p_length)
 {
 	return strncmp(p_left, p_right, p_length) == 0;
 }
 
-bool MCCStringEqualSubstringCaseless(const char *p_left, const char *p_right, index_t p_length)
+bool OXTCStringEqualSubstringCaseless(const char *p_left, const char *p_right, index_t p_length)
 {
 #if defined(_WINDOWS) || defined(_WINDOWS_SERVER)
 	return _strnicmp(p_left, p_right, p_length) == 0;
@@ -855,27 +855,27 @@ bool MCCStringEqualSubstringCaseless(const char *p_left, const char *p_right, in
 #endif
 }
 
-bool MCCStringBeginsWith(const char *p_string, const char *p_prefix)
+bool OXTCStringBeginsWith(const char *p_string, const char *p_prefix)
 {
 	return strlen(p_string) >= strlen(p_prefix) && strncmp(p_string, p_prefix, strlen(p_prefix)) == 0;
 }
 
-bool MCCStringBeginsWithCaseless(const char *p_string, const char *p_prefix)
+bool OXTCStringBeginsWithCaseless(const char *p_string, const char *p_prefix)
 {
-	return strlen(p_string) >= strlen(p_prefix) && MCCStringEqualSubstringCaseless(p_string, p_prefix, strlen(p_prefix));
+	return strlen(p_string) >= strlen(p_prefix) && OXTCStringEqualSubstringCaseless(p_string, p_prefix, strlen(p_prefix));
 }
 
-bool MCCStringEndsWith(const char *p_string, const char *p_suffix)
+bool OXTCStringEndsWith(const char *p_string, const char *p_suffix)
 {
 	return strlen(p_string) >= strlen(p_suffix) && strcmp(p_string + strlen(p_string) - strlen(p_suffix), p_suffix) == 0;
 }
 
-bool MCCStringEndsWithCaseless(const char *p_string, const char *p_suffix)
+bool OXTCStringEndsWithCaseless(const char *p_string, const char *p_suffix)
 {
-	return strlen(p_string) >= strlen(p_suffix) && MCCStringEqualCaseless(p_string + strlen(p_string) - strlen(p_suffix), p_suffix);
+	return strlen(p_string) >= strlen(p_suffix) && OXTCStringEqualCaseless(p_string + strlen(p_string) - strlen(p_suffix), p_suffix);
 }
 
-bool MCCStringToCardinal(const char *p_string, uint32_t& r_value)
+bool OXTCStringToCardinal(const char *p_string, uint32_t& r_value)
 {
 	if (*p_string == 0)
 		return false;
@@ -900,7 +900,7 @@ bool MCCStringToCardinal(const char *p_string, uint32_t& r_value)
 
 	return true;
 }
-bool MCCStringFirstIndexOf(const char *p_string, char p_search, uint32_t &r_index)
+bool OXTCStringFirstIndexOf(const char *p_string, char p_search, uint32_t &r_index)
 {
 	if (p_string == nil)
 		return false;
@@ -916,7 +916,7 @@ bool MCCStringFirstIndexOf(const char *p_string, char p_search, uint32_t &r_inde
 		return false;
 }
 
-bool MCCStringFirstIndexOf(const char *p_string, const char *p_search, uint32_t &r_index)
+bool OXTCStringFirstIndexOf(const char *p_string, const char *p_search, uint32_t &r_index)
 {
 	if (p_string == nil)
 		return false;
@@ -932,7 +932,7 @@ bool MCCStringFirstIndexOf(const char *p_string, const char *p_search, uint32_t 
 		return false;
 }
 
-bool MCCStringLastIndexOf(const char *p_string, char p_search, uint32_t &r_index)
+bool OXTCStringLastIndexOf(const char *p_string, char p_search, uint32_t &r_index)
 {
 	if (p_string == nil)
 		return false;
@@ -948,7 +948,7 @@ bool MCCStringLastIndexOf(const char *p_string, char p_search, uint32_t &r_index
 		return false;
 }
 
-bool MCCStringLastIndexOf(const char *p_string, const char *p_search, uint32_t &r_index)
+bool OXTCStringLastIndexOf(const char *p_string, const char *p_search, uint32_t &r_index)
 {
 	if (p_string == nil)
 		return false;
@@ -970,16 +970,16 @@ bool MCCStringLastIndexOf(const char *p_string, const char *p_search, uint32_t &
 		return false;
 }
 
-bool MCCStringContains(const char *p_haystack, const char *p_needle)
+bool OXTCStringContains(const char *p_haystack, const char *p_needle)
 {
 	return strstr(p_haystack, p_needle) != nil;
 }
 
 #if defined(_MACOSX)
-bool MCCStringToCFString(const char *p_cstring, CFStringRef& r_cfstring)
+bool OXTCStringToCFString(const char *p_cstring, CFStringRef& r_cfstring)
 {
 	CFStringRef t_cfstring;
-	t_cfstring = CFStringCreateWithBytes(kCFAllocatorDefault, (const UInt8 *)p_cstring, MCCStringLength(p_cstring), kCFStringEncodingUTF8, false);
+	t_cfstring = CFStringCreateWithBytes(kCFAllocatorDefault, (const UInt8 *)p_cstring, OXTCStringLength(p_cstring), kCFStringEncodingUTF8, false);
 	if (t_cfstring == nil)
 		return false;
 	
@@ -987,12 +987,12 @@ bool MCCStringToCFString(const char *p_cstring, CFStringRef& r_cfstring)
 	return true;
 }
 
-bool MCCStringFromCFString(CFStringRef p_cfstring, char *&r_cstring)
+bool OXTCStringFromCFString(CFStringRef p_cfstring, char *&r_cstring)
 {
 	uint32_t t_buffer_size = CFStringGetMaximumSizeForEncoding(CFStringGetLength(p_cfstring), kCFStringEncodingUTF8) + 1;
 	
 	char *t_cstring = nil;
-	bool t_success = MCMemoryAllocate(t_buffer_size, t_cstring);
+	bool t_success = OXTMemoryAllocate(t_buffer_size, t_cstring);
 	
 	if (t_success)
 		t_success = CFStringGetCString(p_cfstring, t_cstring, t_buffer_size, kCFStringEncodingUTF8);
@@ -1000,7 +1000,7 @@ bool MCCStringFromCFString(CFStringRef p_cfstring, char *&r_cstring)
 	if (t_success)
 		r_cstring = t_cstring;
 	else
-		MCMemoryDeallocate(t_cstring);
+		OXTMemoryDeallocate(t_cstring);
 	
 	return t_success;
 }
@@ -1008,13 +1008,13 @@ bool MCCStringFromCFString(CFStringRef p_cfstring, char *&r_cstring)
 #endif
 
 #ifdef _WINDOWS
-bool MCCStringToBSTR(const char *p_cstring, BSTR& r_bstr)
+bool OXTCStringToBSTR(const char *p_cstring, BSTR& r_bstr)
 {
 	if (p_cstring == nil)
 		p_cstring = "";
 
 	uint32_t t_length;
-	t_length = MCCStringLength(p_cstring) + 1;
+	t_length = OXTCStringLength(p_cstring) + 1;
 
 	BSTR t_result;
 	t_result = SysAllocStringLen(nil, t_length);
@@ -1029,16 +1029,16 @@ bool MCCStringToBSTR(const char *p_cstring, BSTR& r_bstr)
 	return true;
 }
 
-bool MCCStringFromBSTR(BSTR p_bstr, char*& r_cstring)
+bool OXTCStringFromBSTR(BSTR p_bstr, char*& r_cstring)
 {
 	if (p_bstr == nil)
-		return MCCStringClone("", r_cstring);
+		return OXTCStringClone("", r_cstring);
 
 	uint32_t t_length;
 	t_length = SysStringLen(p_bstr) + 1;
 	
 	char *t_result;
-	if (!MCMemoryNewArray(t_length, t_result))
+	if (!OXTMemoryNewArray(t_length, t_result))
 		return false;
 
 	for(uint32_t i = 0; i < t_length; i++)
@@ -1052,12 +1052,12 @@ bool MCCStringFromBSTR(BSTR p_bstr, char*& r_cstring)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCList
+struct OXTList
 {
-	MCList *next;
+	OXTList *next;
 };
 
-void MCListPushBack(void*& x_list, void *p_element)
+void OXTListPushBack(void*& x_list, void *p_element)
 {
 	if (x_list == nil)
 	{
@@ -1065,15 +1065,15 @@ void MCListPushBack(void*& x_list, void *p_element)
 		return;
 	}
 
-	MCList *t_list, *t_element, *t_previous;
-	t_list = static_cast<MCList *>(x_list);
-	t_element = static_cast<MCList *>(p_element);
+	OXTList *t_list, *t_element, *t_previous;
+	t_list = static_cast<OXTList *>(x_list);
+	t_element = static_cast<OXTList *>(p_element);
 	for(t_previous = t_list; t_previous -> next != nil; t_previous = t_previous -> next)
 		;
 	t_previous -> next = t_element;
 }
 
-void *MCListPopFront(void*& x_list)
+void *OXTListPopFront(void*& x_list)
 {
 	void *t_element;
 	t_element = x_list;
@@ -1081,7 +1081,7 @@ void *MCListPopFront(void*& x_list)
 	return t_element;
 }
 
-void MCListPushFront(void*& x_list, void *p_element)
+void OXTListPushFront(void*& x_list, void *p_element)
 {
 	if (x_list == nil)
 	{
@@ -1089,19 +1089,19 @@ void MCListPushFront(void*& x_list, void *p_element)
 		return;
 	}
 
-	MCList *t_list, *t_element;
-	t_list = static_cast<MCList *>(x_list);
-	t_element = static_cast<MCList *>(p_element);
+	OXTList *t_list, *t_element;
+	t_list = static_cast<OXTList *>(x_list);
+	t_element = static_cast<OXTList *>(p_element);
 	t_element -> next = t_list;
 
 	x_list = t_element;
 }
 
-void MCListRemove(void*& x_list, void *p_element)
+void OXTListRemove(void*& x_list, void *p_element)
 {
-	MCList *t_list, *t_element;
-	t_list = static_cast<MCList *>(x_list);
-	t_element = static_cast<MCList *>(p_element);
+	OXTList *t_list, *t_element;
+	t_list = static_cast<OXTList *>(x_list);
+	t_element = static_cast<OXTList *>(p_element);
 
 	if (t_list == t_element)
 	{
@@ -1109,7 +1109,7 @@ void MCListRemove(void*& x_list, void *p_element)
 		return;
 	}
 
-	MCList *t_previous;
+	OXTList *t_previous;
 	for(t_previous = t_list; t_previous != nil && t_previous -> next != t_element; t_previous = t_previous -> next)
 		;
 	if (t_previous != nil)

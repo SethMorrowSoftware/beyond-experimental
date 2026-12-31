@@ -56,7 +56,7 @@ inline void stdc_qsort(void *base, size_t nel, size_t width, int (*compar)(void 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-struct MCTileCacheRectangle
+struct OXTTileCacheRectangle
 {
 	int32_t left;
 	int32_t top;
@@ -64,7 +64,7 @@ struct MCTileCacheRectangle
 	int32_t bottom;
 };
 
-struct MCTileCacheCell
+struct OXTTileCacheCell
 {
 	// The list of scenery tiles cached for this location.
 	uint16_t *tiles;
@@ -72,16 +72,16 @@ struct MCTileCacheCell
 	uint32_t tile_count;
 };
 
-struct MCTileCacheRenderer
+struct OXTTileCacheRenderer
 {
-	MCTileCacheRenderCallback callback;
+	OXTTileCacheRenderCallback callback;
 	void *context;
 };
 
-struct MCTileCacheSprite
+struct OXTTileCacheSprite
 {
 	// The render callback for the sprite.
-	MCTileCacheRenderer renderer;
+	OXTTileCacheRenderer renderer;
 	// The offset from the top-left of the sprite contents to (0, 0) in tile co-ords.
 	int32_t xorg, yorg;
 	// The maximum extent of the tiles array, in tile co-ords.
@@ -94,32 +94,32 @@ struct MCTileCacheSprite
 };
 
 // OXT-Beyond: a layer of the frame that is put together, or a scenery layer of the last one.
-struct MCTileCacheFrameLayer
+struct OXTTileCacheFrameLayer
 {
 	// The layer as it was handed in, but for its id, which is the one of this frame.
-	MCTileCacheLayer layer;
+	OXTTileCacheLayer layer;
 	// The part of its region that is seen.
-	MCRectangle32 visible_region;
+	OXTRectangle32 visible_region;
 	// Its id in the last frame, or 0 if it was not in it.
 	uint32_t old_id;
 	// Whether it is a sprite.
 	bool is_sprite;
 };
 
-struct MCTileCacheFrameLayerList
+struct OXTTileCacheFrameLayerList
 {
-	MCTileCacheFrameLayer *contents;
+	OXTTileCacheFrameLayer *contents;
 	uint32_t length;
 	uint32_t capacity;
 };
 
-struct MCTileCacheTileList
+struct OXTTileCacheTileList
 {
 	uint16_t first;
 	uint16_t last;
 };
 
-struct MCTileCacheTile
+struct OXTTileCacheTile
 {
 	// The layers covered by the tile. For sprites, last_layer will be zero.
 	uint16_t first_layer, last_layer;
@@ -138,14 +138,14 @@ struct MCTileCacheTile
 	void *data;
 };
 
-struct MCTileCacheRenderList
+struct OXTTileCacheRenderList
 {
 	uint16_t *contents;
 	uint32_t length;
 	uint32_t capacity;
 };
 
-struct MCTileCacheFrontier
+struct OXTTileCacheFrontier
 {
 	uint16_t first_layer;
 	uint16_t last_layer;
@@ -153,7 +153,7 @@ struct MCTileCacheFrontier
 	uint16_t old_last_layer;
 };
 
-struct MCTileCache
+struct OXTTileCache
 {
 	// If false, an error has occurred while processing an operation on the
 	// tilecache. It must be flushed before it can be used again.
@@ -173,27 +173,27 @@ struct MCTileCache
 	uint32_t cache_limit;
 	
 	// The type of compositor.
-	MCTileCacheCompositorType compositor_type;
+	OXTTileCacheCompositorType compositor_type;
 	// The compositor callbacks to use.
-	MCTileCacheCompositor compositor;
+	OXTTileCacheCompositor compositor;
 
 	// The viewport of the tilecache. The top-left of this rect is the tiling
 	// origin.
-	MCRectangle viewport;
+	OXTRectangle viewport;
 	
 	// The size of the viewport of the the tilecache in tiles.
 	int32_t tiles_across, tiles_down;
 	
 	// A 2d array of cells, listing the tiles for scenery layers at that location
 	// which are currently in the cache.
-	MCTileCacheCell *cells;
+	OXTTileCacheCell *cells;
 	
 	// The array of currently active sprites.
-	MCTileCacheSprite *sprites;
+	OXTTileCacheSprite *sprites;
 	uint32_t sprite_count;
 	
 	// The array of tiles.
-	MCTileCacheTile *tiles;
+	OXTTileCacheTile *tiles;
 	// The number of touched tiles - the size of empty + used lists.
 	uint32_t tile_count;
 	// The number of active tiles in the current frame.
@@ -203,11 +203,11 @@ struct MCTileCache
 	// The total capacity of the tiles array.
 	uint32_t tile_capacity;
 	// The list of tiles that contain cached images.
-	MCTileCacheTileList used_tiles;
+	OXTTileCacheTileList used_tiles;
 	// The list of tiles that are in use, but should be destroyed next frame.
-	MCTileCacheTileList dirty_tiles;
+	OXTTileCacheTileList dirty_tiles;
 	// The list of tiles that are empty and can be recycled.
-	MCTileCacheTileList empty_tiles;
+	OXTTileCacheTileList empty_tiles;
 	// The first tile in the used list which is not used in the current frame.
 	uint32_t inactive_tile_index;
 	
@@ -222,25 +222,25 @@ struct MCTileCache
 	uint32_t scenery_map_capacity;
 	
 	// The list of renderers mapped by scenery layer id.
-	MCTileCacheRenderer *scenery_renderers;
+	OXTTileCacheRenderer *scenery_renderers;
 	// The id of the last new scenery layer that was rendered.
 	uint32_t scenery_renderers_frontier;
 	// The total capacity of the scenery renderer array.
 	uint32_t scenery_renderers_capacity;
 	
 	// The list of scenery tiles to render for the current frame.
-	MCTileCacheRenderList scenery_render_list;
+	OXTTileCacheRenderList scenery_render_list;
 	
 	// The list of sprite tiles to render for the current frame.
-	MCTileCacheRenderList sprite_render_list;
+	OXTTileCacheRenderList sprite_render_list;
 	
 	// OXT-Beyond: the layers of the current frame, from the top to the bottom.
-	MCTileCacheFrameLayerList frame_layers;
+	OXTTileCacheFrameLayerList frame_layers;
 	// OXT-Beyond: the scenery layers of the last frame, the one with id 1 first.
-	MCTileCacheFrameLayerList last_scenery;
+	OXTTileCacheFrameLayerList last_scenery;
 	
 	// The 2d array of tile frontiers, used to calculate which tiles to render.
-	MCTileCacheFrontier *frontiers;
+	OXTTileCacheFrontier *frontiers;
 	
 	// The temporary tile (used during tiling).
 	void *temporary_tile;
@@ -249,40 +249,40 @@ struct MCTileCache
 ////////////////////////////////////////////////////////////////////////////////
 
 // Sets up the compositor hooks appropriately.
-static void MCTileCacheConfigureCompositor(MCTileCacheRef self, MCTileCacheCompositorType type);
+static void OXTTileCacheConfigureCompositor(OXTTileCacheRef self, OXTTileCacheCompositorType type);
 
 // Attempt to allocate a new tile to be filled later. If there is no room then
 // 'false' is returned and the cache is marked invalid.
-static bool MCTileCacheCreateTile(MCTileCacheRef self, uint32_t& r_tile);
+static bool OXTTileCacheCreateTile(OXTTileCacheRef self, uint32_t& r_tile);
 // Deallocate the given tile, placing it on the empty list if 'put on empty' is
 // true. Note that this call assumes the tile has been dereferenced from its
 // corresponding cell/sprite.
-static void MCTileCacheDestroyTile(MCTileCacheRef self, uint32_t index, bool put_on_empty);
+static void OXTTileCacheDestroyTile(OXTTileCacheRef self, uint32_t index, bool put_on_empty);
 // Flush the given tile, placing it on the empty tile if 'put on empty' is true.
 // Note this call will remove any references to the tile before destroying it.
-static void MCTileCacheFlushTile(MCTileCacheRef self, uint32_t index, bool put_on_empty);
+static void OXTTileCacheFlushTile(OXTTileCacheRef self, uint32_t index, bool put_on_empty);
 // Put the given tile on the dirty list, to be destroyed at the next opportunity.
-static void MCTileCacheDirtyTile(MCTileCacheRef self, uint32_t index);
+static void OXTTileCacheDirtyTile(OXTTileCacheRef self, uint32_t index);
 // Mark the tile as in-use, i.e. make sure it isn't flushed during this frame.
-static void MCTileCacheTouchTile(MCTileCacheRef self, uint32_t index);
+static void OXTTileCacheTouchTile(OXTTileCacheRef self, uint32_t index);
 // Fill the given tile with an image from context.
-static void MCTileCacheFillTile(MCTileCacheRef self, uint32_t index, MCImageBitmap *bitmap, int32_t x, int32_t y);
+static void OXTTileCacheFillTile(OXTTileCacheRef self, uint32_t index, OXTImageBitmap *bitmap, int32_t x, int32_t y);
 // Empty the tile's image (if any).
-static void MCTileCacheEmptyTile(MCTileCacheRef self, uint32_t index);
+static void OXTTileCacheEmptyTile(OXTTileCacheRef self, uint32_t index);
 
-static void MCTileCacheRenderListReset(MCTileCacheRef self, MCTileCacheRenderList& x_list);
-static void MCTileCacheRenderListDestroy(MCTileCacheRef self, MCTileCacheRenderList& x_list);
-static void MCTileCacheRenderListPush(MCTileCacheRef self, MCTileCacheRenderList& x_list, uint32_t tile);
+static void OXTTileCacheRenderListReset(OXTTileCacheRef self, OXTTileCacheRenderList& x_list);
+static void OXTTileCacheRenderListDestroy(OXTTileCacheRef self, OXTTileCacheRenderList& x_list);
+static void OXTTileCacheRenderListPush(OXTTileCacheRef self, OXTTileCacheRenderList& x_list, uint32_t tile);
 
-static void MCTileCacheFrameLayerListDestroy(MCTileCacheRef self, MCTileCacheFrameLayerList& x_list);
-static MCTileCacheFrameLayer *MCTileCacheFrameLayerListPush(MCTileCacheRef self, MCTileCacheFrameLayerList& x_list);
+static void OXTTileCacheFrameLayerListDestroy(OXTTileCacheRef self, OXTTileCacheFrameLayerList& x_list);
+static OXTTileCacheFrameLayer *OXTTileCacheFrameLayerListPush(OXTTileCacheRef self, OXTTileCacheFrameLayerList& x_list);
 
-static void MCTileCacheSyncLayers(MCTileCacheRef self);
-static void MCTileCacheTileScenery(MCTileCacheRef self, const MCTileCacheFrameLayer& layer);
-static void MCTileCacheTileSprite(MCTileCacheRef self, const MCTileCacheFrameLayer& layer);
+static void OXTTileCacheSyncLayers(OXTTileCacheRef self);
+static void OXTTileCacheTileScenery(OXTTileCacheRef self, const OXTTileCacheFrameLayer& layer);
+static void OXTTileCacheTileSprite(OXTTileCacheRef self, const OXTTileCacheFrameLayer& layer);
 
-static void MCTileCacheRenderSpriteTiles(MCTileCacheRef self);
-static void MCTileCacheRenderSceneryTiles(MCTileCacheRef self);
+static void OXTTileCacheRenderSpriteTiles(OXTTileCacheRef self);
+static void OXTTileCacheRenderSceneryTiles(OXTTileCacheRef self);
 
 ////////////////////////////////////////////////////////////////////////////////
 //
@@ -290,28 +290,28 @@ static void MCTileCacheRenderSceneryTiles(MCTileCacheRef self);
 //
 
 // Return the tile ptr for the given tile index.
-static inline MCTileCacheTile *MCTileCacheGetTile(MCTileCacheRef self, uint32_t p_index)
+static inline OXTTileCacheTile *OXTTileCacheGetTile(OXTTileCacheRef self, uint32_t p_index)
 {
 	return &self -> tiles[p_index];
 }
 
 // Return the scenery cell ptr at the given location.
-static inline MCTileCacheCell *MCTileCacheGetSceneryCell(MCTileCacheRef self, int32_t x, int32_t y)
+static inline OXTTileCacheCell *OXTTileCacheGetSceneryCell(OXTTileCacheRef self, int32_t x, int32_t y)
 {
 	return &self -> cells[y * self -> tiles_across + x];
 }
 
 // Return the sprite ptr for the given sprite index.
-static inline MCTileCacheSprite *MCTileCacheGetSprite(MCTileCacheRef self, uint32_t p_index)
+static inline OXTTileCacheSprite *OXTTileCacheGetSprite(OXTTileCacheRef self, uint32_t p_index)
 {
 	return &self -> sprites[p_index - 1];
 }
 
 // Return the sprite cell ptr (tile index ptr) for the given location.
-static inline uint16_t *MCTileCacheGetSpriteCell(MCTileCacheRef self, uint32_t p_id, int32_t x, int32_t y)
+static inline uint16_t *OXTTileCacheGetSpriteCell(OXTTileCacheRef self, uint32_t p_id, int32_t x, int32_t y)
 {
-	MCTileCacheSprite *t_sprite;
-	t_sprite = MCTileCacheGetSprite(self, p_id);
+	OXTTileCacheSprite *t_sprite;
+	t_sprite = OXTTileCacheGetSprite(self, p_id);
 	return &t_sprite -> tiles[(y - t_sprite -> top) * (t_sprite -> right - t_sprite -> left) + (x - t_sprite -> left)];
 }
 
@@ -322,7 +322,7 @@ static inline uint16_t *MCTileCacheGetSpriteCell(MCTileCacheRef self, uint32_t p
 
 // This computes the index of the nearest tile boundary less than z. We have
 // to be careful because of the definition of '/' when the numerator is -ve.
-static inline int32_t MCTileCacheTileFloor(MCTileCacheRef self, int32_t z)
+static inline int32_t OXTTileCacheTileFloor(OXTTileCacheRef self, int32_t z)
 {
 	// If positive we want the floor.
 	if (z >= 0)
@@ -334,7 +334,7 @@ static inline int32_t MCTileCacheTileFloor(MCTileCacheRef self, int32_t z)
 
 // This computes the index of the nearest tile boundary greater than z. We have
 // to be careful because of the definition of '/' when the numerator is -ve.
-static inline int32_t MCTileCacheTileCeiling(MCTileCacheRef self, int32_t z)
+static inline int32_t OXTTileCacheTileCeiling(OXTTileCacheRef self, int32_t z)
 {
 	// If positive we want the ceiling.
 	if (z >= 0)
@@ -350,9 +350,9 @@ static inline int32_t MCTileCacheTileCeiling(MCTileCacheRef self, int32_t z)
 //
 
 // Remove the given tile from the list.
-static inline void MCTileCacheTileListRemove(MCTileCacheRef self, MCTileCacheTileList& x_list, uint32_t p_index)
+static inline void OXTTileCacheTileListRemove(OXTTileCacheRef self, OXTTileCacheTileList& x_list, uint32_t p_index)
 {
-	MCTileCacheTile *t_tile;
+	OXTTileCacheTile *t_tile;
 	t_tile = &self -> tiles[p_index];
 
 	if (t_tile -> next != 0)
@@ -369,7 +369,7 @@ static inline void MCTileCacheTileListRemove(MCTileCacheRef self, MCTileCacheTil
 }
 
 // Remove the last tile from the list.
-static inline uint32_t MCTileCacheTileListPop(MCTileCacheRef self, MCTileCacheTileList& x_list)
+static inline uint32_t OXTTileCacheTileListPop(OXTTileCacheRef self, OXTTileCacheTileList& x_list)
 {
 	// If the list is empty, return.
 	if (x_list . last == 0)
@@ -378,13 +378,13 @@ static inline uint32_t MCTileCacheTileListPop(MCTileCacheRef self, MCTileCacheTi
 	// Otherwise remove the last entry from the list.
 	uint32_t t_tile_id;
 	t_tile_id = x_list . last;
-	MCTileCacheTileListRemove(self, x_list, t_tile_id);
+	OXTTileCacheTileListRemove(self, x_list, t_tile_id);
 
 	return t_tile_id;
 }
 
 // Pust the given tile onto the front of the list.
-static inline void MCTileCacheTileListPush(MCTileCacheRef self, MCTileCacheTileList& x_list, uint32_t p_index)
+static inline void OXTTileCacheTileListPush(OXTTileCacheRef self, OXTTileCacheTileList& x_list, uint32_t p_index)
 {
 	if (x_list . first != 0)
 	{
@@ -398,11 +398,11 @@ static inline void MCTileCacheTileListPush(MCTileCacheRef self, MCTileCacheTileL
 
 ////////////////////////////////////////////////////////////////////////////////
 
-bool MCTileCacheCreate(int32_t p_tile_size, uint32_t p_cache_limit, MCTileCacheRef& r_tilecache)
+bool OXTTileCacheCreate(int32_t p_tile_size, uint32_t p_cache_limit, OXTTileCacheRef& r_tilecache)
 {
-	MCTileCacheRef self;
+	OXTTileCacheRef self;
 	self = nil;
-	if (!MCMemoryNew(self))
+	if (!OXTMemoryNew(self))
 		return false;
 
 	// The cache starts life as valid.
@@ -420,162 +420,162 @@ bool MCTileCacheCreate(int32_t p_tile_size, uint32_t p_cache_limit, MCTileCacheR
 	return true;
 }
 
-void MCTileCacheDestroy(MCTileCacheRef self)
+void OXTTileCacheDestroy(OXTTileCacheRef self)
 {
 	if (self == nil)
 		return;
 
 	// Flush everything. This deletes all cached image data as well as freeing
 	// any ancilliary arrays used by sprites.
-	MCTileCacheFlush(self);
+	OXTTileCacheFlush(self);
 	
 	// Cleanup the compositor (if any)
 	if (self -> compositor . cleanup != nil)
 		self -> compositor . cleanup(self -> compositor . context);
 	
 	// Now delete the arrays themselves.
-	MCMemoryDeleteArray(self -> cells);
-	MCMemoryDeleteArray(self -> sprites);
-	MCMemoryDeleteArray(self -> tiles);
-	MCMemoryDeleteArray(self -> scenery_map);
-	MCMemoryDeleteArray(self -> scenery_renderers);
-	MCMemoryDeleteArray(self -> display_list);
-	MCTileCacheRenderListDestroy(self, self -> scenery_render_list);
-	MCTileCacheRenderListDestroy(self, self -> sprite_render_list);
-	MCTileCacheFrameLayerListDestroy(self, self -> frame_layers);
-	MCTileCacheFrameLayerListDestroy(self, self -> last_scenery);
+	OXTMemoryDeleteArray(self -> cells);
+	OXTMemoryDeleteArray(self -> sprites);
+	OXTMemoryDeleteArray(self -> tiles);
+	OXTMemoryDeleteArray(self -> scenery_map);
+	OXTMemoryDeleteArray(self -> scenery_renderers);
+	OXTMemoryDeleteArray(self -> display_list);
+	OXTTileCacheRenderListDestroy(self, self -> scenery_render_list);
+	OXTTileCacheRenderListDestroy(self, self -> sprite_render_list);
+	OXTTileCacheFrameLayerListDestroy(self, self -> frame_layers);
+	OXTTileCacheFrameLayerListDestroy(self, self -> last_scenery);
 	
 	// Finally the state structure.
-	MCMemoryDelete(self);
+	OXTMemoryDelete(self);
 }
 
-void MCTileCacheActivate(MCTileCacheRef self)
+void OXTTileCacheActivate(OXTTileCacheRef self)
 {	
-	MCTileCacheConfigureCompositor(self, self -> compositor_type);
+	OXTTileCacheConfigureCompositor(self, self -> compositor_type);
 	
 	self -> valid = true;
 }
 
-void MCTileCacheDeactivate(MCTileCacheRef self)
+void OXTTileCacheDeactivate(OXTTileCacheRef self)
 {
-	MCTileCacheFlush(self);
+	OXTTileCacheFlush(self);
 	
-	MCTileCacheConfigureCompositor(self, kMCTileCacheCompositorNone);
+	OXTTileCacheConfigureCompositor(self, kOXTTileCacheCompositorNone);
 	
 	self -> valid = false;
 }
 
-bool MCTileCacheIsValid(MCTileCacheRef self)
+bool OXTTileCacheIsValid(OXTTileCacheRef self)
 {
 	return self -> valid;
 }
 
-bool MCTileCacheIsClean(MCTileCacheRef self)
+bool OXTTileCacheIsClean(OXTTileCacheRef self)
 {
 	return self -> clean;
 }
 
-void MCTileCacheInvalidate(MCTileCacheRef self)
+void OXTTileCacheInvalidate(OXTTileCacheRef self)
 {
 	self -> valid = false;
 }
 
-void MCTileCacheSetCacheLimit(MCTileCacheRef self, uint32_t p_new_cache_limit)
+void OXTTileCacheSetCacheLimit(OXTTileCacheRef self, uint32_t p_new_cache_limit)
 {
 	// If the new cache limit is less than the current usage, we need to flush.
 	if (self -> cache_size > p_new_cache_limit)
-		MCTileCacheFlush(self);
+		OXTTileCacheFlush(self);
 	
 	// Set the new cache limit.
 	self -> cache_limit = p_new_cache_limit;
 }
 
-uint32_t MCTileCacheGetCacheLimit(MCTileCacheRef self)
+uint32_t OXTTileCacheGetCacheLimit(OXTTileCacheRef self)
 {
 	return self -> cache_limit;
 }
 
-void MCTileCacheSetTileSize(MCTileCacheRef self, uint32_t p_new_tile_size)
+void OXTTileCacheSetTileSize(OXTTileCacheRef self, uint32_t p_new_tile_size)
 {
 	// If the new tile size is different from the old, we need to flush.
 	if (self -> tile_size != p_new_tile_size)
-		MCTileCacheFlush(self);
+		OXTTileCacheFlush(self);
 		
 	// Set the new tile size.
 	self -> tile_size = p_new_tile_size;
 	
 	// Update the viewport - need to do this to recompute across/down (this
 	// is a little messy...)
-	MCRectangle t_old_viewport;
+	OXTRectangle t_old_viewport;
 	t_old_viewport = self -> viewport;
-	MCTileCacheSetViewport(self, MCU_make_rect(0, 0, 0, 0));
-	MCTileCacheSetViewport(self, t_old_viewport);
+	OXTTileCacheSetViewport(self, OXTU_make_rect(0, 0, 0, 0));
+	OXTTileCacheSetViewport(self, t_old_viewport);
 }
 
-int32_t MCTileCacheGetTileSize(MCTileCacheRef self)
+int32_t OXTTileCacheGetTileSize(OXTTileCacheRef self)
 {
 	return self -> tile_size;
 }
 
-void MCTileCacheSetCompositor(MCTileCacheRef self, MCTileCacheCompositorType p_type)
+void OXTTileCacheSetCompositor(OXTTileCacheRef self, OXTTileCacheCompositorType p_type)
 {
 	// Changing compositor always requires a flush.
-	MCTileCacheFlush(self);
+	OXTTileCacheFlush(self);
 	
 	// Store the type of compositor we are using.
 	self -> compositor_type = p_type;
 	
 	// Configure it.
-	MCTileCacheConfigureCompositor(self, self -> compositor_type);
+	OXTTileCacheConfigureCompositor(self, self -> compositor_type);
 }
 
-MCTileCacheCompositorType MCTileCacheGetCompositor(MCTileCacheRef self)
+OXTTileCacheCompositorType OXTTileCacheGetCompositor(OXTTileCacheRef self)
 {
 	return self -> compositor_type;
 }
 
-bool MCTileCacheSupportsCompositor(MCTileCacheCompositorType p_type)
+bool OXTTileCacheSupportsCompositor(OXTTileCacheCompositorType p_type)
 {
-	if (p_type == kMCTileCacheCompositorNone ||
-		p_type == kMCTileCacheCompositorSoftware)
+	if (p_type == kOXTTileCacheCompositorNone ||
+		p_type == kOXTTileCacheCompositorSoftware)
 		return true;
 	
 #if defined(_MAC_DESKTOP)
-	if (p_type == kMCTileCacheCompositorCoreGraphics)
+	if (p_type == kOXTTileCacheCompositorCoreGraphics)
 		return true;
 #endif
 	
 #if defined(TARGET_SUBPLATFORM_ANDROID)
-	if (p_type == kMCTileCacheCompositorStaticOpenGL)
+	if (p_type == kOXTTileCacheCompositorStaticOpenGL)
 		return true;
 #endif
 	
 	return false;
 }
 
-static void MCTileCacheConfigureCompositor(MCTileCacheRef self, MCTileCacheCompositorType p_type)
+static void OXTTileCacheConfigureCompositor(OXTTileCacheRef self, OXTTileCacheCompositorType p_type)
 {
 	// Cleanup the old compositor, if any.
 	if (self -> compositor . cleanup != nil)
 		self -> compositor . cleanup(self -> compositor . context);
 	
 	// Empty the hooks.
-	MCMemoryClear(&self -> compositor, sizeof(MCTileCacheCompositor));
+	OXTMemoryClear(&self -> compositor, sizeof(OXTTileCacheCompositor));
 	
 	// Now call the compositor config function.
 	switch(p_type)
 	{
-		case kMCTileCacheCompositorSoftware:
-			MCTileCacheSoftwareCompositorConfigure(self, self -> compositor);
+		case kOXTTileCacheCompositorSoftware:
+			OXTTileCacheSoftwareCompositorConfigure(self, self -> compositor);
 			break;
 #if defined(_MAC_DESKTOP)
-		case kMCTileCacheCompositorCoreGraphics:
-			MCTileCacheCoreGraphicsCompositorConfigure(self, self -> compositor);
+		case kOXTTileCacheCompositorCoreGraphics:
+			OXTTileCacheCoreGraphicsCompositorConfigure(self, self -> compositor);
 			break;
 #endif
 #if defined(TARGET_SUBPLATFORM_ANDROID)
-		case kMCTileCacheCompositorStaticOpenGL:
-			MCTileCacheOpenGLCompositorConfigure(self, self -> compositor);
+		case kOXTTileCacheCompositorStaticOpenGL:
+			OXTTileCacheOpenGLCompositorConfigure(self, self -> compositor);
 			break;
 #endif
 		default:
@@ -585,26 +585,26 @@ static void MCTileCacheConfigureCompositor(MCTileCacheRef self, MCTileCacheCompo
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCTileCacheSetViewport(MCTileCacheRef self, const MCRectangle& p_new_viewport)
+void OXTTileCacheSetViewport(OXTTileCacheRef self, const OXTRectangle& p_new_viewport)
 {
 	// Setting the viewport flushes if not valid.
 	if (!self -> valid)
-		MCTileCacheFlush(self);
+		OXTTileCacheFlush(self);
 
 	// If the viewport is the same, then do nothing.
-	if (MCU_equal_rect(self -> viewport, p_new_viewport))
+	if (OXTU_equal_rect(self -> viewport, p_new_viewport))
 		return;
 
 	// Compute the new size of the canvas in tiles.
 	int32_t t_new_tiles_across, t_new_tiles_down;
-	t_new_tiles_across = MCTileCacheTileCeiling(self, p_new_viewport . width);
-	t_new_tiles_down = MCTileCacheTileCeiling(self, p_new_viewport . height);
+	t_new_tiles_across = OXTTileCacheTileCeiling(self, p_new_viewport . width);
+	t_new_tiles_down = OXTTileCacheTileCeiling(self, p_new_viewport . height);
 
 	// Now try to allocate a new cells array.
-	MCTileCacheCell *t_new_cells;
-	if (!MCMemoryNewArray(t_new_tiles_across * t_new_tiles_down, t_new_cells))
+	OXTTileCacheCell *t_new_cells;
+	if (!OXTMemoryNewArray(t_new_tiles_across * t_new_tiles_down, t_new_cells))
 	{
-		MCTileCacheInvalidate(self);
+		OXTTileCacheInvalidate(self);
 		return;
 	}
 		
@@ -616,16 +616,16 @@ void MCTileCacheSetViewport(MCTileCacheRef self, const MCRectangle& p_new_viewpo
 		// As we must only copy across full tiles, we need to calculate the old
 		// number of complete tiles across and down.
 		int32_t t_old_tiles_across, t_old_tiles_down;
-		t_old_tiles_across = MCTileCacheTileFloor(self, self -> viewport . width);
-		t_old_tiles_down = MCTileCacheTileFloor(self, self -> viewport . height);
+		t_old_tiles_across = OXTTileCacheTileFloor(self, self -> viewport . width);
+		t_old_tiles_down = OXTTileCacheTileFloor(self, self -> viewport . height);
 		
 		// Now copy across the intesecting cells, clearing out the old ones.
-		for(int32_t y = 0; y < MCMin(t_old_tiles_down, t_new_tiles_down); y++)
-			for(int32_t x = 0; x < MCMin(t_old_tiles_across, t_new_tiles_across); x++)
+		for(int32_t y = 0; y < OXTMin(t_old_tiles_down, t_new_tiles_down); y++)
+			for(int32_t x = 0; x < OXTMin(t_old_tiles_across, t_new_tiles_across); x++)
 			{
 				// Get a ptr to the current scenery cell.
-				MCTileCacheCell *t_cell;
-				t_cell = MCTileCacheGetSceneryCell(self, x, y);
+				OXTTileCacheCell *t_cell;
+				t_cell = OXTTileCacheGetSceneryCell(self, x, y);
 				
 				// Copy across the old cell.
 				t_new_cells[y * t_new_tiles_across + x] = *t_cell;
@@ -641,20 +641,20 @@ void MCTileCacheSetViewport(MCTileCacheRef self, const MCRectangle& p_new_viewpo
 	for(int32_t y = 0; y < self -> tiles_down; y++)
 		for(int32_t x = 0; x < self -> tiles_across; x++)
 		{
-			MCTileCacheCell *t_cell;
-			t_cell = MCTileCacheGetSceneryCell(self, x, y);
+			OXTTileCacheCell *t_cell;
+			t_cell = OXTTileCacheGetSceneryCell(self, x, y);
 			
 			// Dirty any tiles that are in the cells list - these get destroyed
 			// at next start of frame.
 			for(uint32_t i = 0; i < t_cell -> tile_count; i++)
-				MCTileCacheDirtyTile(self, t_cell -> tiles[i]);
+				OXTTileCacheDirtyTile(self, t_cell -> tiles[i]);
 			
 			// Delete the tiles array.
-			MCMemoryDeleteArray(t_cell -> tiles);
+			OXTMemoryDeleteArray(t_cell -> tiles);
 		}
 		
 	// Delete the old cells array.
-	MCMemoryDeleteArray(self -> cells);
+	OXTMemoryDeleteArray(self -> cells);
 	
 	// Update the viewport and new cells array.
 	self -> viewport = p_new_viewport;
@@ -663,37 +663,37 @@ void MCTileCacheSetViewport(MCTileCacheRef self, const MCRectangle& p_new_viewpo
 	self -> tiles_down = t_new_tiles_down;
 }
 
-MCRectangle MCTileCacheGetViewport(MCTileCacheRef self)
+OXTRectangle OXTTileCacheGetViewport(OXTTileCacheRef self)
 {
 	return self -> viewport;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void MCTileCacheFlush(MCTileCacheRef self)
+void OXTTileCacheFlush(OXTTileCacheRef self)
 {
 	// First free all the tile lists in each cell.
 	for(int32_t y = 0; y < self -> tiles_down; y++)
 		for(int32_t x = 0; x < self -> tiles_across; x++)
-			MCMemoryDeleteArray(MCTileCacheGetSceneryCell(self, x, y) -> tiles);
+			OXTMemoryDeleteArray(OXTTileCacheGetSceneryCell(self, x, y) -> tiles);
 			
 	// Now free all the sprite tile arrays and reset them.
 	for(uint32_t i = 0; i < self -> sprite_count; i++)
-		MCMemoryDeleteArray(self -> sprites[i] . tiles);
+		OXTMemoryDeleteArray(self -> sprites[i] . tiles);
 		
 	// Now destroy all the tiles (if a tile is unused, DestroyTile is just a
 	// no-op).
 	for(uint32_t i = 0; i < self -> tile_count; i++)
-		MCTileCacheDestroyTile(self, i, false);
+		OXTTileCacheDestroyTile(self, i, false);
 
 	// If the compositor has a flush method, use it.
 	if (self -> compositor . flush != nil)
 		self -> compositor . flush(self -> compositor . context);
 	
 	// Clear the cells and sprites.
-	memset(self -> cells, 0, self -> tiles_across * self -> tiles_down * sizeof(MCTileCacheCell));
-	memset(self -> sprites, 0, self -> sprite_count * sizeof(MCTileCacheSprite));
-	memset(self -> tiles, 0, self -> tile_count * sizeof(MCTileCacheTile));
+	memset(self -> cells, 0, self -> tiles_across * self -> tiles_down * sizeof(OXTTileCacheCell));
+	memset(self -> sprites, 0, self -> sprite_count * sizeof(OXTTileCacheSprite));
+	memset(self -> tiles, 0, self -> tile_count * sizeof(OXTTileCacheTile));
 	
 	// Make sure the tile lists are empty.
 	self -> empty_tiles . first = 0;
@@ -721,11 +721,11 @@ void MCTileCacheFlush(MCTileCacheRef self)
 	self -> clean = true;
 }
 
-void MCTileCacheCompact(MCTileCacheRef self)
+void OXTTileCacheCompact(OXTTileCacheRef self)
 {
 	// Flush all inactive tiles.
 	while(self -> inactive_tile_index != 0)
-		MCTileCacheFlushTile(self, self -> used_tiles . last, true);
+		OXTTileCacheFlushTile(self, self -> used_tiles . last, true);
 	
 	// If the compositor has a flush method, use it.
 	if (self -> compositor . flush != nil)
@@ -734,11 +734,11 @@ void MCTileCacheCompact(MCTileCacheRef self)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCTileCacheCreateTile(MCTileCacheRef self, uint32_t& r_tile)
+static bool OXTTileCacheCreateTile(OXTTileCacheRef self, uint32_t& r_tile)
 {
 	// First see if we can pop a tile from the empty list.
 	uint32_t t_tile_id;
-	t_tile_id = MCTileCacheTileListPop(self, self -> empty_tiles);
+	t_tile_id = OXTTileCacheTileListPop(self, self -> empty_tiles);
 
 	// If that fails, see if there is room to allocate one already.
 	if (t_tile_id == 0 &&
@@ -749,9 +749,9 @@ static bool MCTileCacheCreateTile(MCTileCacheRef self, uint32_t& r_tile)
 	if (t_tile_id == 0)
 	{
 		if (self -> tile_count == self -> tile_limit ||
-			!MCMemoryResizeArray((self -> tile_capacity != 0 ? self -> tile_capacity * 2 : 4), self -> tiles, self -> tile_capacity))
+			!OXTMemoryResizeArray((self -> tile_capacity != 0 ? self -> tile_capacity * 2 : 4), self -> tiles, self -> tile_capacity))
 		{
-			MCTileCacheInvalidate(self);
+			OXTTileCacheInvalidate(self);
 			return false;
 		}
 
@@ -766,11 +766,11 @@ static bool MCTileCacheCreateTile(MCTileCacheRef self, uint32_t& r_tile)
 		self -> inactive_tile_index != 0)
 	{
 		t_tile_id = self -> used_tiles . last;
-		MCTileCacheFlushTile(self, t_tile_id, false);
+		OXTTileCacheFlushTile(self, t_tile_id, false);
 	}
 
 	// We have a tile (yay!) so place it on the active tiles list.
-	MCTileCacheTileListPush(self, self -> used_tiles, t_tile_id);
+	OXTTileCacheTileListPush(self, self -> used_tiles, t_tile_id);
 	// Increment the active tile count.
 	self -> active_tile_count += 1;
 
@@ -779,7 +779,7 @@ static bool MCTileCacheCreateTile(MCTileCacheRef self, uint32_t& r_tile)
 	return true;
 }
 
-static void MCTileCacheTouchTile(MCTileCacheRef self, uint32_t p_index)
+static void OXTTileCacheTouchTile(OXTTileCacheRef self, uint32_t p_index)
 {
 	// If the tile is the head of the inactive tiles, then adjust the inactive
 	// head index.
@@ -787,55 +787,55 @@ static void MCTileCacheTouchTile(MCTileCacheRef self, uint32_t p_index)
 		self -> inactive_tile_index = self -> tiles[p_index] . next;
 
 	// Remove the tile from used.
-	MCTileCacheTileListRemove(self, self -> used_tiles, p_index);
+	OXTTileCacheTileListRemove(self, self -> used_tiles, p_index);
 	// Push the tile onto the front of used.
-	MCTileCacheTileListPush(self, self -> used_tiles, p_index);
+	OXTTileCacheTileListPush(self, self -> used_tiles, p_index);
 	// Increment the active tile count.
 	self -> active_tile_count += 1;
 }
 
-static void MCTileCacheDestroyTile(MCTileCacheRef self, uint32_t p_index, bool p_relink)
+static void OXTTileCacheDestroyTile(OXTTileCacheRef self, uint32_t p_index, bool p_relink)
 {
 	if (p_index == 0)
 		return;
 
-	MCTileCacheTile *t_tile;
+	OXTTileCacheTile *t_tile;
 	t_tile = &self -> tiles[p_index];
 
 	// Empty the tile (should it be full).
-	MCTileCacheEmptyTile(self, p_index);
+	OXTTileCacheEmptyTile(self, p_index);
 
 	if (p_relink)
 	{
 		if (p_index == self -> inactive_tile_index)
 			self -> inactive_tile_index = t_tile -> next;
-		MCTileCacheTileListRemove(self, self -> used_tiles, p_index);
-		MCTileCacheTileListPush(self, self -> empty_tiles, p_index);
+		OXTTileCacheTileListRemove(self, self -> used_tiles, p_index);
+		OXTTileCacheTileListPush(self, self -> empty_tiles, p_index);
 	}
 }
 
-static void MCTileCacheDirtyTile(MCTileCacheRef self, uint32_t p_index)
+static void OXTTileCacheDirtyTile(OXTTileCacheRef self, uint32_t p_index)
 {
 	if (p_index == 0)
 		return;
 
-	MCTileCacheTile *t_tile;
+	OXTTileCacheTile *t_tile;
 	t_tile = &self -> tiles[p_index];
 	
 	if (p_index == self -> inactive_tile_index)
 		self -> inactive_tile_index = t_tile -> next;
-	MCTileCacheTileListRemove(self, self -> used_tiles, p_index);
-	MCTileCacheTileListPush(self, self -> dirty_tiles, p_index);
+	OXTTileCacheTileListRemove(self, self -> used_tiles, p_index);
+	OXTTileCacheTileListPush(self, self -> dirty_tiles, p_index);
 }
 
-static void MCTileCacheFlushTile(MCTileCacheRef self, uint32_t p_index, bool p_put_on_empty)
+static void OXTTileCacheFlushTile(OXTTileCacheRef self, uint32_t p_index, bool p_put_on_empty)
 {
 	if (p_index == 0)
 		return;
 
 	// Get the tile pointer.
-	MCTileCacheTile *t_tile;
-	t_tile = MCTileCacheGetTile(self, p_index);
+	OXTTileCacheTile *t_tile;
+	t_tile = OXTTileCacheGetTile(self, p_index);
 	
 	// We must remove the reference to the tile from the cache - how we do this
 	// depends on the type of layer.
@@ -843,13 +843,13 @@ static void MCTileCacheFlushTile(MCTileCacheRef self, uint32_t p_index, bool p_p
 	{
 		// This is a sprite layer, so just set the relevant cell in the sprite
 		// to 0.
-		*MCTileCacheGetSpriteCell(self, t_tile -> first_layer, t_tile -> x, t_tile -> y) = 0;
+		*OXTTileCacheGetSpriteCell(self, t_tile -> first_layer, t_tile -> x, t_tile -> y) = 0;
 	}
 	else
 	{
 		// This is a scenery layer, so we need to search the cells for the tile.
-		MCTileCacheCell *t_cell;
-		t_cell = MCTileCacheGetSceneryCell(self, t_tile -> x, t_tile -> y);
+		OXTTileCacheCell *t_cell;
+		t_cell = OXTTileCacheGetSceneryCell(self, t_tile -> x, t_tile -> y);
 
 		uint32_t t_index;
 		t_index = 0;
@@ -864,25 +864,25 @@ static void MCTileCacheFlushTile(MCTileCacheRef self, uint32_t p_index, bool p_p
 
 		if (t_cell -> tile_count == 0)
 		{
-			MCMemoryDeleteArray(t_cell -> tiles);
+			OXTMemoryDeleteArray(t_cell -> tiles);
 			t_cell -> tiles = nil;
 		}
 	}
 
 	// Empty the tile (should it be full).
-	MCTileCacheEmptyTile(self, p_index);
+	OXTTileCacheEmptyTile(self, p_index);
 
 	// Remove the tile from the used list.
 	if (p_index == self -> inactive_tile_index)
 		self -> inactive_tile_index = t_tile -> next;
-	MCTileCacheTileListRemove(self, self -> used_tiles, p_index);
+	OXTTileCacheTileListRemove(self, self -> used_tiles, p_index);
 
 	// Place the tile on the empty list, if requested.
 	if (p_put_on_empty)
-		MCTileCacheTileListPush(self, self -> empty_tiles, p_index);
+		OXTTileCacheTileListPush(self, self -> empty_tiles, p_index);
 }
 
-static void MCTileCacheCopyTileBits(int32_t p_size, uint32_t *p_dst_ptr, const uint32_t *p_src_ptr, uint32_t p_src_advance, uint32_t& r_or_mask, uint32_t& r_and_mask)
+static void OXTTileCacheCopyTileBits(int32_t p_size, uint32_t *p_dst_ptr, const uint32_t *p_src_ptr, uint32_t p_src_advance, uint32_t& r_or_mask, uint32_t& r_and_mask)
 {
 	uint32_t t_or_mask, t_and_mask;
 	t_or_mask = 0;
@@ -905,7 +905,7 @@ static void MCTileCacheCopyTileBits(int32_t p_size, uint32_t *p_dst_ptr, const u
 	r_and_mask = t_and_mask;
 }
 
-static bool MCTileCacheEnsureTile(MCTileCacheRef self)
+static bool OXTTileCacheEnsureTile(OXTTileCacheRef self)
 {
 	// Make sure we have room in the cache.
 	uint32_t t_tile_bytes;
@@ -916,23 +916,23 @@ static bool MCTileCacheEnsureTile(MCTileCacheRef self)
 		// invalid
 		if (self -> inactive_tile_index == 0)
 		{
-			MCTileCacheInvalidate(self);
+			OXTTileCacheInvalidate(self);
 			return false;
 		}
 		
 		// Flush the tile, hopefully making some room for ourselves.
-		MCTileCacheFlushTile(self, self -> used_tiles . last, true);
+		OXTTileCacheFlushTile(self, self -> used_tiles . last, true);
 	}
 	
 	// There's room for at least one tile!
 	return true;
 }
 
-static void MCTileCacheFillTile(MCTileCacheRef self, uint32_t p_index, MCImageBitmap *p_bitmap, int32_t p_x, int32_t p_y)
+static void OXTTileCacheFillTile(OXTTileCacheRef self, uint32_t p_index, OXTImageBitmap *p_bitmap, int32_t p_x, int32_t p_y)
 {	
 	// Get the tile ptr.
-	MCTileCacheTile *t_tile;
-	t_tile = MCTileCacheGetTile(self, p_index);
+	OXTTileCacheTile *t_tile;
+	t_tile = OXTTileCacheGetTile(self, p_index);
 
 	// Calculate the source tile offset / stride (in pixels).
 	uint32_t *t_src_bits;
@@ -950,16 +950,16 @@ static void MCTileCacheFillTile(MCTileCacheRef self, uint32_t p_index, MCImageBi
 	{
 		// Allocate the temporary tile, if it isn't already there.
 		if (self -> temporary_tile == nil &&
-			!MCMemoryAllocate(self -> tile_size * self -> tile_size * sizeof(uint32_t), self -> temporary_tile))
+			!OXTMemoryAllocate(self -> tile_size * self -> tile_size * sizeof(uint32_t), self -> temporary_tile))
 		{
-			MCTileCacheInvalidate(self);
+			OXTTileCacheInvalidate(self);
 			return;
 		}
 		
 		// Copy the tile from the context into the temporary buffer,
 		// accumulating a running total of the alpha byte as we go.
 		// (might be quicker to a running and/or instead...)
-		MCTileCacheCopyTileBits(self -> tile_size, (uint32_t *)self -> temporary_tile, t_src_bits, t_src_stride - self -> tile_size, t_or_bits, t_and_bits); 
+		OXTTileCacheCopyTileBits(self -> tile_size, (uint32_t *)self -> temporary_tile, t_src_bits, t_src_stride - self -> tile_size, t_or_bits, t_and_bits); 
 			
 		// Make sure we use the temporary copy (faster path in compositor as
 		// stride is tile size).
@@ -989,10 +989,10 @@ static void MCTileCacheFillTile(MCTileCacheRef self, uint32_t p_index, MCImageBi
 		t_tile -> constant = 1;
 		t_tile -> alpha = t_or_bits >> 24;
 
-		// IM-2013-08-23: [[ RefactorGraphics ]] Use MCGPixelUnpackNative to fix color swap issues
+		// IM-2013-08-23: [[ RefactorGraphics ]] Use OXTGPixelUnpackNative to fix color swap issues
 		t_tile -> data = (void *)t_or_bits;
 	}
-	else if (MCTileCacheEnsureTile(self))
+	else if (OXTTileCacheEnsureTile(self))
 	{
 		t_tile -> constant = 0;
 		t_tile -> alpha = (t_and_bits >> 24) == 255 ? 255 : 127;
@@ -1007,15 +1007,15 @@ static void MCTileCacheFillTile(MCTileCacheRef self, uint32_t p_index, MCImageBi
 		else
 		{
 			// Allocation failed so invalidate.
-			MCTileCacheInvalidate(self);
+			OXTTileCacheInvalidate(self);
 		}
 	}
 }
 
-static void MCTileCacheEmptyTile(MCTileCacheRef self, uint32_t p_index)
+static void OXTTileCacheEmptyTile(OXTTileCacheRef self, uint32_t p_index)
 {
-	MCTileCacheTile *t_tile;
-	t_tile = MCTileCacheGetTile(self, p_index);
+	OXTTileCacheTile *t_tile;
+	t_tile = OXTTileCacheGetTile(self, p_index);
 
 	if (t_tile -> data == nil || t_tile -> constant != 0)
 		return;
@@ -1034,36 +1034,36 @@ static void MCTileCacheEmptyTile(MCTileCacheRef self, uint32_t p_index)
 ////////////////////////////////////////////////////////////////////////////////
 
 // Computes the bounding box (in tiles) of all tiles touched by the given rect.
-static MCTileCacheRectangle MCTileCacheComputeTouchedTiles(MCTileCacheRef self, const MCRectangle32& p_rect)
+static OXTTileCacheRectangle OXTTileCacheComputeTouchedTiles(OXTTileCacheRef self, const OXTRectangle32& p_rect)
 {
-	MCTileCacheRectangle t_tile_rect;
-	t_tile_rect . left = MCMax(MCTileCacheTileFloor(self, p_rect . x - self -> viewport . x), 0);
-	t_tile_rect . top = MCMax(MCTileCacheTileFloor(self, p_rect . y - self -> viewport . y), 0);
-	t_tile_rect . right = MCMin(MCTileCacheTileCeiling(self, p_rect . x + p_rect . width - self -> viewport . x), self -> tiles_across);
-	t_tile_rect . bottom = MCMin(MCTileCacheTileCeiling(self, p_rect . y + p_rect . height - self -> viewport . y), self -> tiles_down);
+	OXTTileCacheRectangle t_tile_rect;
+	t_tile_rect . left = OXTMax(OXTTileCacheTileFloor(self, p_rect . x - self -> viewport . x), 0);
+	t_tile_rect . top = OXTMax(OXTTileCacheTileFloor(self, p_rect . y - self -> viewport . y), 0);
+	t_tile_rect . right = OXTMin(OXTTileCacheTileCeiling(self, p_rect . x + p_rect . width - self -> viewport . x), self -> tiles_across);
+	t_tile_rect . bottom = OXTMin(OXTTileCacheTileCeiling(self, p_rect . y + p_rect . height - self -> viewport . y), self -> tiles_down);
 	return t_tile_rect;
 }
 
 // Computes the bounding box (in tiles) of all tiles occluded by the given rect.
-static MCTileCacheRectangle MCTileCacheComputeOccludedTiles(MCTileCacheRef self, const MCRectangle32& p_rect)
+static OXTTileCacheRectangle OXTTileCacheComputeOccludedTiles(OXTTileCacheRef self, const OXTRectangle32& p_rect)
 {
-	MCTileCacheRectangle t_tile_rect;
-	t_tile_rect . left = MCMax(MCTileCacheTileCeiling(self, p_rect . x - self -> viewport . x), 0);
-	t_tile_rect . top = MCMax(MCTileCacheTileCeiling(self, p_rect . y - self -> viewport . y), 0);
-	t_tile_rect . right = MCMin(MCTileCacheTileFloor(self, p_rect . x + p_rect . width - self -> viewport . x), self -> tiles_across);
-	t_tile_rect . bottom = MCMin(MCTileCacheTileFloor(self, p_rect . y + p_rect . height - self -> viewport . y), self -> tiles_down);
+	OXTTileCacheRectangle t_tile_rect;
+	t_tile_rect . left = OXTMax(OXTTileCacheTileCeiling(self, p_rect . x - self -> viewport . x), 0);
+	t_tile_rect . top = OXTMax(OXTTileCacheTileCeiling(self, p_rect . y - self -> viewport . y), 0);
+	t_tile_rect . right = OXTMin(OXTTileCacheTileFloor(self, p_rect . x + p_rect . width - self -> viewport . x), self -> tiles_across);
+	t_tile_rect . bottom = OXTMin(OXTTileCacheTileFloor(self, p_rect . y + p_rect . height - self -> viewport . y), self -> tiles_down);
 	return t_tile_rect;
 }
 
-static void MCTileCacheFlushCellsContainingLayers(MCTileCacheRef self, uint32_t p_first_layer, uint32_t p_last_layer, const MCRectangle32& p_region)
+static void OXTTileCacheFlushCellsContainingLayers(OXTTileCacheRef self, uint32_t p_first_layer, uint32_t p_last_layer, const OXTRectangle32& p_region)
 {
 	// Do nothing if the tilecache is invalid, or there is no region.
 	if (!self -> valid || p_region . width <= 0 || p_region . height <= 0)
 		return;
 
 	// Compute the cells touched.
-	MCTileCacheRectangle t_affected_rect;
-	t_affected_rect = MCTileCacheComputeTouchedTiles(self, p_region);
+	OXTTileCacheRectangle t_affected_rect;
+	t_affected_rect = OXTTileCacheComputeTouchedTiles(self, p_region);
 
 	// Now loop over all touched cells, searching for any tiles within them that
 	// impinge on the range of layers.
@@ -1071,8 +1071,8 @@ static void MCTileCacheFlushCellsContainingLayers(MCTileCacheRef self, uint32_t 
 		for(int32_t x = t_affected_rect . left; x < t_affected_rect . right; x++)
 		{
 			// Fetch the cell pointer.
-			MCTileCacheCell *t_cell;
-			t_cell = MCTileCacheGetSceneryCell(self, x, y);
+			OXTTileCacheCell *t_cell;
+			t_cell = OXTTileCacheGetSceneryCell(self, x, y);
 			
 			// Loop through each tile, destroying any that have become invalid.
 			// MDW-2013-04-16: [[ x64 ]] was comparing signed and unsigned values
@@ -1085,13 +1085,13 @@ static void MCTileCacheFlushCellsContainingLayers(MCTileCacheRef self, uint32_t 
 				t_tile_index = t_cell -> tiles[i];
 				
 				// Fetch the tile pointer.
-				MCTileCacheTile *t_tile;
-				t_tile = MCTileCacheGetTile(self, t_tile_index);
+				OXTTileCacheTile *t_tile;
+				t_tile = OXTTileCacheGetTile(self, t_tile_index);
 				
 				// If the tile is in the affected range, dirty the tile and
 				// remove from the list. It will get destroyed at next frame.
 				if (p_first_layer >= t_tile -> first_layer && p_last_layer <= t_tile -> last_layer)
-					MCTileCacheDirtyTile(self, t_tile_index);
+					OXTTileCacheDirtyTile(self, t_tile_index);
 				else
 					t_cell -> tiles[t_new_tile_count++] = t_tile_index;
 			}
@@ -1100,10 +1100,10 @@ static void MCTileCacheFlushCellsContainingLayers(MCTileCacheRef self, uint32_t 
 			if (t_new_tile_count != t_cell -> tile_count)
 			{
 				if (t_new_tile_count != 0)
-					MCMemoryResizeArray(t_new_tile_count, t_cell -> tiles, t_cell -> tile_count);
+					OXTMemoryResizeArray(t_new_tile_count, t_cell -> tiles, t_cell -> tile_count);
 				else
 				{
-					MCMemoryDeleteArray(t_cell -> tiles);
+					OXTMemoryDeleteArray(t_cell -> tiles);
 					t_cell -> tiles = nil;
 				}
 				t_cell -> tile_count = t_new_tile_count;
@@ -1112,35 +1112,35 @@ static void MCTileCacheFlushCellsContainingLayers(MCTileCacheRef self, uint32_t 
 }
 
 // Throw away the tiles in the region that have the layer in them.
-static void MCTileCacheRemoveScenery(MCTileCacheRef self, uint32_t p_layer, const MCRectangle32& p_region)
+static void OXTTileCacheRemoveScenery(OXTTileCacheRef self, uint32_t p_layer, const OXTRectangle32& p_region)
 {
-	MCTileCacheFlushCellsContainingLayers(self, p_layer, p_layer, p_region);
+	OXTTileCacheFlushCellsContainingLayers(self, p_layer, p_layer, p_region);
 }
 
 // Throw away the tiles in the region that have both layers above and layers below the place
 // right under the given layer in them: they were drawn without what is there now.
-static void MCTileCacheInsertScenery(MCTileCacheRef self, uint32_t p_after_layer, const MCRectangle32& p_region)
+static void OXTTileCacheInsertScenery(OXTTileCacheRef self, uint32_t p_after_layer, const OXTRectangle32& p_region)
 {
 	// Nothing is cached for layers above the first.
 	if (p_after_layer == 0)
 		return;
 
-	MCTileCacheFlushCellsContainingLayers(self, p_after_layer, p_after_layer + 1, p_region);
+	OXTTileCacheFlushCellsContainingLayers(self, p_after_layer, p_after_layer + 1, p_region);
 }
 
-void MCTileCacheForgetScenery(MCTileCacheRef self, uint32_t p_layer)
+void OXTTileCacheForgetScenery(OXTTileCacheRef self, uint32_t p_layer)
 {
 	// If the tilecache is invalid or clean, or it is a new layer, there is nothing to do.
 	if (!self -> valid || self -> clean || p_layer == 0 || p_layer > self -> last_scenery . length)
 		return;
 
-	MCTileCacheRemoveScenery(self, p_layer, self -> last_scenery . contents[p_layer - 1] . visible_region);
+	OXTTileCacheRemoveScenery(self, p_layer, self -> last_scenery . contents[p_layer - 1] . visible_region);
 }
 
-void MCTileCacheUpdateScenery(MCTileCacheRef self, uint32_t p_layer, const MCRectangle32& p_region)
+void OXTTileCacheUpdateScenery(OXTTileCacheRef self, uint32_t p_layer, const OXTRectangle32& p_region)
 {
 	// When updating a scenery layer, we need only flush any tiles touching it and the update region.
-	MCTileCacheRemoveScenery(self, p_layer, p_region);
+	OXTTileCacheRemoveScenery(self, p_layer, p_region);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1148,13 +1148,13 @@ void MCTileCacheUpdateScenery(MCTileCacheRef self, uint32_t p_layer, const MCRec
 // This method ensures that the the 'window' of tiles currently cached for the
 // sprite contains req_rect. It updates the sprite origin and req_rect as
 // required.
-static bool MCTileCacheExpandSprite(MCTileCacheRef self, uint32_t p_sprite_id, MCTileCacheRectangle& x_req_rect)
+static bool OXTTileCacheExpandSprite(OXTTileCacheRef self, uint32_t p_sprite_id, OXTTileCacheRectangle& x_req_rect)
 {
-	MCTileCacheSprite *t_sprite;
-	t_sprite = MCTileCacheGetSprite(self, p_sprite_id);
+	OXTTileCacheSprite *t_sprite;
+	t_sprite = OXTTileCacheGetSprite(self, p_sprite_id);
 	
 	// The new rect we require starts off the same as the req rect.
-	MCTileCacheRectangle t_new_rect;
+	OXTTileCacheRectangle t_new_rect;
 	t_new_rect = x_req_rect;
 
 	// Expand the requested rect to take into account any currently cached
@@ -1194,12 +1194,12 @@ static bool MCTileCacheExpandSprite(MCTileCacheRef self, uint32_t p_sprite_id, M
 	{
 		t_dx = -t_new_rect . left;
 		t_new_rect . left = 0;
-		t_new_rect . right = MCMin(t_new_rect . right + t_dx, 255);
+		t_new_rect . right = OXTMin(t_new_rect . right + t_dx, 255);
 	}
 	else if (t_new_rect . right > 255)
 	{
 		t_dx = 255 - t_new_rect . right;
-		t_new_rect . left = MCMax(0, t_new_rect . left + t_dx);
+		t_new_rect . left = OXTMax(0, t_new_rect . left + t_dx);
 		t_new_rect . right = 255;
 	}
 	else
@@ -1210,12 +1210,12 @@ static bool MCTileCacheExpandSprite(MCTileCacheRef self, uint32_t p_sprite_id, M
 	{
 		t_dy = -t_new_rect . top;
 		t_new_rect . top = 0;
-		t_new_rect . bottom = MCMin(t_new_rect . bottom + t_dy, 255);
+		t_new_rect . bottom = OXTMin(t_new_rect . bottom + t_dy, 255);
 	}
 	else if (t_new_rect . bottom > 255)
 	{
 		t_dy = 255 - t_new_rect . bottom;
-		t_new_rect . top = MCMax(0, t_new_rect . top + t_dy);
+		t_new_rect . top = OXTMax(0, t_new_rect . top + t_dy);
 		t_new_rect . bottom = 255;
 	}
 	else
@@ -1223,9 +1223,9 @@ static bool MCTileCacheExpandSprite(MCTileCacheRef self, uint32_t p_sprite_id, M
 
 	// Construct a new tile array, big enough for the new window.
 	uint16_t *t_new_tiles;
-	if (!MCMemoryNewArray((t_new_rect . right - t_new_rect . left) * (t_new_rect . bottom - t_new_rect . top), t_new_tiles))
+	if (!OXTMemoryNewArray((t_new_rect . right - t_new_rect . left) * (t_new_rect . bottom - t_new_rect . top), t_new_tiles))
 	{
-		MCTileCacheInvalidate(self);
+		OXTTileCacheInvalidate(self);
 		return false;
 	}
 
@@ -1255,8 +1255,8 @@ static bool MCTileCacheExpandSprite(MCTileCacheRef self, uint32_t p_sprite_id, M
 			t_new_y = y + t_dy;
 			if (t_new_x >= 0 && t_new_x < 255 && t_new_y >= 0 && t_new_y < 255)
 			{
-				MCTileCacheTile *t_tile;
-				t_tile = MCTileCacheGetTile(self, t_tile_index);
+				OXTTileCacheTile *t_tile;
+				t_tile = OXTTileCacheGetTile(self, t_tile_index);
 				t_tile -> x = t_new_x;
 				t_tile -> y = t_new_y;
 				t_new_tiles[(t_new_y - t_new_rect . top) * (t_new_rect . right - t_new_rect . left) + (t_new_x - t_new_rect . left)] = t_tile_index;
@@ -1265,11 +1265,11 @@ static bool MCTileCacheExpandSprite(MCTileCacheRef self, uint32_t p_sprite_id, M
 
 			// Finally, if we get here, it means the tile isn't within the window
 			// any more so must be dirtied so that it is destroyed at next frame.
-			MCTileCacheDirtyTile(self, t_tile_index);
+			OXTTileCacheDirtyTile(self, t_tile_index);
 		}
 
 	// Delete the old sprite array.
-	MCMemoryDeleteArray(t_sprite -> tiles);
+	OXTMemoryDeleteArray(t_sprite -> tiles);
 
 	// Update the window and tiles.
 	t_sprite -> tiles = t_new_tiles;
@@ -1291,7 +1291,7 @@ static bool MCTileCacheExpandSprite(MCTileCacheRef self, uint32_t p_sprite_id, M
 	return true;
 }
 
-static bool MCTileCacheInsertSprite(MCTileCacheRef self, MCTileCacheRenderCallback p_callback, void *p_context, uint32_t& r_id)
+static bool OXTTileCacheInsertSprite(OXTTileCacheRef self, OXTTileCacheRenderCallback p_callback, void *p_context, uint32_t& r_id)
 {
 	// Look for the first unused sprite.
 	uint32_t t_id;
@@ -1308,10 +1308,10 @@ static bool MCTileCacheInsertSprite(MCTileCacheRef self, MCTileCacheRenderCallba
 		// If we can allocate no more sprites, or if extending the array fails
 		// then invalidate.
 		if (self -> sprite_count == 65536 ||
-			!MCMemoryResizeArray(self -> sprite_count != 0 ? self -> sprite_count * 2 : 4, self -> sprites, self -> sprite_count))
+			!OXTMemoryResizeArray(self -> sprite_count != 0 ? self -> sprite_count * 2 : 4, self -> sprites, self -> sprite_count))
 		
 		{
-			MCTileCacheInvalidate(self);
+			OXTTileCacheInvalidate(self);
 			return false;
 		}
 		
@@ -1322,8 +1322,8 @@ static bool MCTileCacheInsertSprite(MCTileCacheRef self, MCTileCacheRenderCallba
 	t_id += 1;
 	
 	// Compute the sprite ref.
-	MCTileCacheSprite *t_sprite;
-	t_sprite = MCTileCacheGetSprite(self, t_id);
+	OXTTileCacheSprite *t_sprite;
+	t_sprite = OXTTileCacheGetSprite(self, t_id);
 	
 	// Now initialize the renderer.
 	t_sprite -> renderer . callback = p_callback;
@@ -1356,7 +1356,7 @@ static bool MCTileCacheInsertSprite(MCTileCacheRef self, MCTileCacheRenderCallba
 	return true;
 }
 
-void MCTileCacheRemoveSprite(MCTileCacheRef self, uint32_t p_id)
+void OXTTileCacheRemoveSprite(OXTTileCacheRef self, uint32_t p_id)
 {
 	// Do nothing if the tilecache is invalid.
 	if (!self -> valid)
@@ -1370,35 +1370,35 @@ void MCTileCacheRemoveSprite(MCTileCacheRef self, uint32_t p_id)
 	if (p_id == 0)
 		return;
 
-	MCTileCacheForgetSprite(self, p_id);
+	OXTTileCacheForgetSprite(self, p_id);
 
 	// OXT-Beyond: make room for another sprite.
-	memset(MCTileCacheGetSprite(self, p_id), 0, sizeof(MCTileCacheSprite));
+	memset(OXTTileCacheGetSprite(self, p_id), 0, sizeof(OXTTileCacheSprite));
 }
 
-void MCTileCacheForgetSprite(MCTileCacheRef self, uint32_t p_id)
+void OXTTileCacheForgetSprite(OXTTileCacheRef self, uint32_t p_id)
 {
 	// If the tilecache is invalid or clean, or there is no sprite yet, there is nothing to do.
 	if (!self -> valid || self -> clean || p_id == 0)
 		return;
 
 	// Get the sprite ptr
-	MCTileCacheSprite *t_sprite;
-	t_sprite = MCTileCacheGetSprite(self, p_id);
+	OXTTileCacheSprite *t_sprite;
+	t_sprite = OXTTileCacheGetSprite(self, p_id);
 
 	// Dirty the tiles the sprite is currently using - these will be destroyed
 	// at next frame.
 	for(int32_t y = t_sprite -> top; y < t_sprite -> bottom; y++)
 		for(int32_t x = t_sprite -> left; x < t_sprite -> right; x++)
-			MCTileCacheDirtyTile(self, *MCTileCacheGetSpriteCell(self, p_id, x, y));
+			OXTTileCacheDirtyTile(self, *OXTTileCacheGetSpriteCell(self, p_id, x, y));
 
-	MCMemoryDeleteArray(t_sprite -> tiles);
+	OXTMemoryDeleteArray(t_sprite -> tiles);
 	t_sprite -> tiles = nil;
 	t_sprite -> left = t_sprite -> right = 0;
 	t_sprite -> top = t_sprite -> bottom = 0;
 }
 
-void MCTileCacheScrollSprite(MCTileCacheRef self, uint32_t p_id, int32_t p_dx, int32_t p_dy)
+void OXTTileCacheScrollSprite(OXTTileCacheRef self, uint32_t p_id, int32_t p_dx, int32_t p_dy)
 {
 	// Do nothing if the tilecache is invalid.
 	if (!self -> valid)
@@ -1413,15 +1413,15 @@ void MCTileCacheScrollSprite(MCTileCacheRef self, uint32_t p_id, int32_t p_dx, i
 		return;
 
 	// Get the sprite pointer.
-	MCTileCacheSprite *t_sprite;
-	t_sprite = MCTileCacheGetSprite(self, p_id);
+	OXTTileCacheSprite *t_sprite;
+	t_sprite = OXTTileCacheGetSprite(self, p_id);
 
 	// Scroll it.
 	t_sprite -> xorg -= p_dx;
 	t_sprite -> yorg -= p_dy;
 }
 
-void MCTileCacheUpdateSprite(MCTileCacheRef self, uint32_t p_id, const MCRectangle32& p_region)
+void OXTTileCacheUpdateSprite(OXTTileCacheRef self, uint32_t p_id, const OXTRectangle32& p_region)
 {
 	// Do nothing if the tilecache is invalid.
 	if (!self -> valid)
@@ -1436,32 +1436,32 @@ void MCTileCacheUpdateSprite(MCTileCacheRef self, uint32_t p_id, const MCRectang
 		return;
 	
 	// Get the sprite pointer.
-	MCTileCacheSprite *t_sprite;
-	t_sprite = MCTileCacheGetSprite(self, p_id);
+	OXTTileCacheSprite *t_sprite;
+	t_sprite = OXTTileCacheGetSprite(self, p_id);
 	
 	// The region passed in is in sprite layer co-ords, so first compute it
 	// in tile-coords.
-	MCRectangle32 t_tile_rect;
-	t_tile_rect = MCRectangle32Offset(p_region, t_sprite -> xorg, t_sprite -> yorg);
+	OXTRectangle32 t_tile_rect;
+	t_tile_rect = OXTRectangle32Offset(p_region, t_sprite -> xorg, t_sprite -> yorg);
 
 	// Compute the bounds of the touched cells.
 	int32_t t_left, t_top, t_right, t_bottom;
-    // AL-2014-10-28 : [[ Bug 13833 ]] Ensure we use the correct version of MCMax.
+    // AL-2014-10-28 : [[ Bug 13833 ]] Ensure we use the correct version of OXTMax.
     //  Using the uint8_t version causes incorrect values for bounds.
-	t_left = MCMax((int32_t)t_sprite -> left, MCTileCacheTileFloor(self, t_tile_rect . x));
-	t_top = MCMax((int32_t)t_sprite -> top, MCTileCacheTileFloor(self, t_tile_rect . y));
-	t_right = MCMin((int32_t)t_sprite -> right, MCTileCacheTileCeiling(self, t_tile_rect . x + t_tile_rect . width));
-	t_bottom = MCMin((int32_t)t_sprite -> bottom, MCTileCacheTileCeiling(self, t_tile_rect . y + t_tile_rect . height));
+	t_left = OXTMax((int32_t)t_sprite -> left, OXTTileCacheTileFloor(self, t_tile_rect . x));
+	t_top = OXTMax((int32_t)t_sprite -> top, OXTTileCacheTileFloor(self, t_tile_rect . y));
+	t_right = OXTMin((int32_t)t_sprite -> right, OXTTileCacheTileCeiling(self, t_tile_rect . x + t_tile_rect . width));
+	t_bottom = OXTMin((int32_t)t_sprite -> bottom, OXTTileCacheTileCeiling(self, t_tile_rect . y + t_tile_rect . height));
 	
 	// Now iterate over the tiles, dirtying those that are in the region.
 	for(int32_t y = t_top; y < t_bottom; y++)
 		for(int32_t x = t_left; x < t_right; x++)
 		{
 			uint16_t *t_cell;
-			t_cell = MCTileCacheGetSpriteCell(self, p_id, x, y);
+			t_cell = OXTTileCacheGetSpriteCell(self, p_id, x, y);
 			if (*t_cell != 0)
 			{
-				MCTileCacheDirtyTile(self, *t_cell);
+				OXTTileCacheDirtyTile(self, *t_cell);
 				*t_cell = 0;
 			}
 		}
@@ -1469,18 +1469,18 @@ void MCTileCacheUpdateSprite(MCTileCacheRef self, uint32_t p_id, const MCRectang
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void MCTileCacheDestroyDirtyTiles(MCTileCacheRef self)
+static void OXTTileCacheDestroyDirtyTiles(OXTTileCacheRef self)
 {
 	while(self -> dirty_tiles . first != 0)
 	{
 		uint32_t t_tile;
-		t_tile = MCTileCacheTileListPop(self, self -> dirty_tiles);
-		MCTileCacheTileListPush(self, self -> empty_tiles, t_tile);
-		MCTileCacheDestroyTile(self, t_tile, false);
+		t_tile = OXTTileCacheTileListPop(self, self -> dirty_tiles);
+		OXTTileCacheTileListPush(self, self -> empty_tiles, t_tile);
+		OXTTileCacheDestroyTile(self, t_tile, false);
 	}
 }
 
-void MCTileCacheBeginFrame(MCTileCacheRef self)
+void OXTTileCacheBeginFrame(OXTTileCacheRef self)
 {
 	// If the tilecache is invalid, do nothing.
 	if (!self -> valid)
@@ -1488,28 +1488,28 @@ void MCTileCacheBeginFrame(MCTileCacheRef self)
 	
 	// If the tilecache isn't clean, then allocate the scenery map array.
 	if (!self -> clean &&
-		!MCMemoryResizeArray(self -> scenery_renderers_frontier + 1, self -> scenery_map, self -> scenery_map_capacity))
+		!OXTMemoryResizeArray(self -> scenery_renderers_frontier + 1, self -> scenery_map, self -> scenery_map_capacity))
 	{
-		MCTileCacheInvalidate(self);
+		OXTTileCacheInvalidate(self);
 		return;
 	}
 	
 	// Allocate the frontiers array.
-	if (!MCMemoryNewArray(self -> tiles_across * self -> tiles_down, self -> frontiers))
+	if (!OXTMemoryNewArray(self -> tiles_across * self -> tiles_down, self -> frontiers))
 	{
-		MCTileCacheInvalidate(self);
+		OXTTileCacheInvalidate(self);
 		return;
 	}
 	
 	// Flush all the dirty tiles.
-	MCTileCacheDestroyDirtyTiles(self);
+	OXTTileCacheDestroyDirtyTiles(self);
 
 	// Reset the display list.
 	self -> display_list_frontier = 0;
 	
 	// Reset the render lists.
-	MCTileCacheRenderListReset(self, self -> scenery_render_list);
-	MCTileCacheRenderListReset(self, self -> sprite_render_list);
+	OXTTileCacheRenderListReset(self, self -> scenery_render_list);
+	OXTTileCacheRenderListReset(self, self -> sprite_render_list);
 	
 	// Reset the scenery control list.
 	self -> scenery_renderers_frontier = 0;
@@ -1526,47 +1526,47 @@ void MCTileCacheBeginFrame(MCTileCacheRef self)
 	self -> active_tile_count = 0;
 }
 
-void MCTileCacheEndFrame(MCTileCacheRef self)
+void OXTTileCacheEndFrame(OXTTileCacheRef self)
 {
 	// OXT-Beyond: now that all the layers are known, throw away what does not fit them any
 	// more, and then work out which tiles they need.
 	if (self -> valid)
 	{
-		MCTileCacheSyncLayers(self);
-		MCTileCacheDestroyDirtyTiles(self);
+		OXTTileCacheSyncLayers(self);
+		OXTTileCacheDestroyDirtyTiles(self);
 	}
 	for(uint32_t i = 0; self -> valid && i < self -> frame_layers . length; i++)
 	{
 		if (self -> frame_layers . contents[i] . is_sprite)
-			MCTileCacheTileSprite(self, self -> frame_layers . contents[i]);
+			OXTTileCacheTileSprite(self, self -> frame_layers . contents[i]);
 		else
-			MCTileCacheTileScenery(self, self -> frame_layers . contents[i]);
+			OXTTileCacheTileScenery(self, self -> frame_layers . contents[i]);
 	}
 	
 	// Destroy the frontiers array.
-	MCMemoryDeleteArray(self -> frontiers);
+	OXTMemoryDeleteArray(self -> frontiers);
 	self -> frontiers = nil;
 	
 	// Tell the compositor we are about to start generating tiles.
 	if (self -> valid && self -> compositor . begin_tiling != nil)
 		if (!self -> compositor . begin_tiling(self -> compositor . context))
-			MCTileCacheInvalidate(self);
+			OXTTileCacheInvalidate(self);
 	
 	// Render the sprites;
 	if (self -> valid)
-		MCTileCacheRenderSpriteTiles(self);
+		OXTTileCacheRenderSpriteTiles(self);
 	
 	// Render the scenery
 	if (self -> valid)
-		MCTileCacheRenderSceneryTiles(self);
+		OXTTileCacheRenderSceneryTiles(self);
 	
 	// Tell the compositor we are about to end generating tiles.
 	if (self -> valid && self -> compositor . end_tiling != nil)
 		if (!self -> compositor . end_tiling(self -> compositor . context))
-			MCTileCacheInvalidate(self);
+			OXTTileCacheInvalidate(self);
 			
 	// Free the temporary tile (if there).
-	MCMemoryDeallocate(self -> temporary_tile);
+	OXTMemoryDeallocate(self -> temporary_tile);
 	self -> temporary_tile = nil;
 
 	// OXT-Beyond: keep the scenery layers for the next frame.
@@ -1577,7 +1577,7 @@ void MCTileCacheEndFrame(MCTileCacheRef self)
 			self -> frame_layers . contents[t_scenery_count++] = self -> frame_layers . contents[i];
 	self -> frame_layers . length = t_scenery_count;
 	
-	MCTileCacheFrameLayerList t_last_scenery;
+	OXTTileCacheFrameLayerList t_last_scenery;
 	t_last_scenery = self -> last_scenery;
 	self -> last_scenery = self -> frame_layers;
 	self -> frame_layers = t_last_scenery;
@@ -1588,22 +1588,22 @@ void MCTileCacheEndFrame(MCTileCacheRef self)
 
 	// Some statistics
 #ifdef _DEBUG
-    MCLog("Frame - %d sprite tiles, %d scenery tiles, %d active tiles, %d instructions, %d bytes",
+    OXTLog("Frame - %d sprite tiles, %d scenery tiles, %d active tiles, %d instructions, %d bytes",
     			self -> sprite_render_list . length, self -> scenery_render_list . length, self -> active_tile_count, self -> display_list_frontier, self -> cache_size);
-    MCLog("      - %d tile count, %d sprite count, %d scenery count", self->tile_count, self->sprite_count, self->scenery_renderers_frontier);
+    OXTLog("      - %d tile count, %d sprite count, %d scenery count", self->tile_count, self->sprite_count, self->scenery_renderers_frontier);
 #endif
 }
 
-static void MCTileCacheDrawSprite(MCTileCacheRef self, uint32_t p_sprite_id, MCGContextRef p_context, const MCRectangle32& p_rect)
+static void OXTTileCacheDrawSprite(OXTTileCacheRef self, uint32_t p_sprite_id, OXTGContextRef p_context, const OXTRectangle32& p_rect)
 {
-	MCTileCacheSprite *t_sprite;
-	t_sprite = MCTileCacheGetSprite(self, p_sprite_id);
+	OXTTileCacheSprite *t_sprite;
+	t_sprite = OXTTileCacheGetSprite(self, p_sprite_id);
 	
 	if (!t_sprite -> renderer . callback(t_sprite -> renderer . context, p_context, p_rect))
-		MCTileCacheInvalidate(self);
+		OXTTileCacheInvalidate(self);
 }
 
-static void MCTileCacheRenderSpriteTiles(MCTileCacheRef self)
+static void OXTTileCacheRenderSpriteTiles(OXTTileCacheRef self)
 {
 	// At the moment sprites are not re-used so the required tiles for each
 	// sprite will be in a contiguous block... At some point, however, sprites
@@ -1616,12 +1616,12 @@ static void MCTileCacheRenderSpriteTiles(MCTileCacheRef self)
 	t_index = 0;
 	while(self -> valid && t_index < self -> sprite_render_list . length)
 	{
-		// IM-2014-07-03: [[ GraphicsPerformance ]] MCGRegion to collect dirty tile rects.
-		MCGRegionRef t_tile_region;
+		// IM-2014-07-03: [[ GraphicsPerformance ]] OXTGRegion to collect dirty tile rects.
+		OXTGRegionRef t_tile_region;
 		t_tile_region = nil;
 		
-		if (!MCGRegionCreate(t_tile_region))
-			MCTileCacheInvalidate(self);
+		if (!OXTGRegionCreate(t_tile_region))
+			OXTTileCacheInvalidate(self);
 		
 		// Record the first index
 		uint32_t t_sprite_index;
@@ -1633,21 +1633,21 @@ static void MCTileCacheRenderSpriteTiles(MCTileCacheRef self)
 
 		// At some point we'll support fully accurate regions for rendering, but for
 		// now we don't so just compute the tile bounds we require.
-		MCTileCacheRectangle t_required_tiles;
+		OXTTileCacheRectangle t_required_tiles;
 		t_required_tiles . left = t_required_tiles . top = INT32_MAX;
 		t_required_tiles . right = t_required_tiles . bottom = INT32_MIN;
 		while(self -> valid && t_index < self -> sprite_render_list . length)
 		{
 			// Fetch the current tile.
-			MCTileCacheTile *t_tile;
+			OXTTileCacheTile *t_tile;
 			t_tile = &self -> tiles[self -> sprite_render_list . contents[t_index]];
 
 			// Check to see if it is part of the same sprite.
 			if (t_tile -> first_layer != t_sprite_id)
 				break;
 
-			if (!MCGRegionAddRect(t_tile_region, MCGIntegerRectangleMake(t_tile->x * self->tile_size, t_tile->y * self->tile_size, self->tile_size, self->tile_size)))
-				MCTileCacheInvalidate(self);
+			if (!OXTGRegionAddRect(t_tile_region, OXTGIntegerRectangleMake(t_tile->x * self->tile_size, t_tile->y * self->tile_size, self->tile_size, self->tile_size)))
+				OXTTileCacheInvalidate(self);
 			
 			// Extend the required tiles rect.
 			if (t_tile -> x < t_required_tiles . left)
@@ -1664,77 +1664,77 @@ static void MCTileCacheRenderSpriteTiles(MCTileCacheRef self)
 		}
 
 		// Get the sprite pointer.
-		MCTileCacheSprite *t_sprite;
-		t_sprite = MCTileCacheGetSprite(self, t_sprite_id);
+		OXTTileCacheSprite *t_sprite;
+		t_sprite = OXTTileCacheGetSprite(self, t_sprite_id);
 
 		// IM-2014-07-03: [[ GraphicsPerformance ]] Offset region to sprite origin
-		MCGRegionTranslate(t_tile_region, -t_sprite->xorg, -t_sprite->yorg);
+		OXTGRegionTranslate(t_tile_region, -t_sprite->xorg, -t_sprite->yorg);
 		
 		// Compute the rect of the tiles
-		MCRectangle32 t_required_rect;
-		t_required_rect = MCRectangle32FromMCGIntegerRectangle(MCGRegionGetBounds(t_tile_region));
+		OXTRectangle32 t_required_rect;
+		t_required_rect = OXTRectangle32FromOXTGIntegerRectangle(OXTGRegionGetBounds(t_tile_region));
 
 		// Create a memory context of the appropriate size.
-		MCGContextRef t_context = nil;
-		MCImageBitmap *t_bitmap = nil;
+		OXTGContextRef t_context = nil;
+		OXTImageBitmap *t_bitmap = nil;
 
 		if (self -> valid)
 		{
 			bool t_success = true;
-			t_success = MCImageBitmapCreate(t_required_rect.width, t_required_rect.height, t_bitmap);
+			t_success = OXTImageBitmapCreate(t_required_rect.width, t_required_rect.height, t_bitmap);
 			if (t_success)
 			{
 				// IM-2013-08-22: [[ RefactorGraphics ]] clear sprite bitmap before rendering to it
-				MCImageBitmapClear(t_bitmap);
-				t_success = MCGContextCreateWithPixels(t_bitmap->width, t_bitmap->height, t_bitmap->stride, t_bitmap->data, true, t_context);
+				OXTImageBitmapClear(t_bitmap);
+				t_success = OXTGContextCreateWithPixels(t_bitmap->width, t_bitmap->height, t_bitmap->stride, t_bitmap->data, true, t_context);
 			}
 
 			if (!t_success)
-				MCTileCacheInvalidate(self);
+				OXTTileCacheInvalidate(self);
 		}
 
 		// Invoke the sprite renderer to draw it.
 		if (self -> valid)
 		{
 			// IM-2014-07-03: [[ GraphicsPerformance ]] Set the origin of the context to the topleft of the sprite
-			MCGContextTranslateCTM(t_context, -t_required_rect.x, -t_required_rect.y);
+			OXTGContextTranslateCTM(t_context, -t_required_rect.x, -t_required_rect.y);
 			// IM-2014-07-03: [[ GraphicsPerformance ]] Clip the context to only the damaged tiles
-			MCGContextClipToRegion(t_context, t_tile_region);
-			MCTileCacheDrawSprite(self, t_sprite_id, t_context, t_required_rect);
+			OXTGContextClipToRegion(t_context, t_tile_region);
+			OXTTileCacheDrawSprite(self, t_sprite_id, t_context, t_required_rect);
 		}
 
 		// Get rid of the temporary context.
-		MCGContextRelease(t_context);
+		OXTGContextRelease(t_context);
 
 		// Free the tile region
-		MCGRegionDestroy(t_tile_region);
+		OXTGRegionDestroy(t_tile_region);
 		
 		// Now extract each of the required tiles.
 		if (self -> valid)
 			for(uint32_t i = t_sprite_index; i < t_index; i++)
 			{
 				// Fetch the required tile.
-				MCTileCacheTile *t_tile;
-				t_tile = MCTileCacheGetTile(self, self -> sprite_render_list . contents[i]);
+				OXTTileCacheTile *t_tile;
+				t_tile = OXTTileCacheGetTile(self, self -> sprite_render_list . contents[i]);
 
 				// Update the sprites cache array.
 				uint16_t *t_cell;
-				t_cell = MCTileCacheGetSpriteCell(self, t_sprite_id, t_tile -> x, t_tile -> y);
+				t_cell = OXTTileCacheGetSpriteCell(self, t_sprite_id, t_tile -> x, t_tile -> y);
 				*t_cell = self -> sprite_render_list . contents[i];
 
 				// Fetch the tile's image.
-				MCTileCacheFillTile(self, self -> sprite_render_list . contents[i], t_bitmap, t_tile -> x - t_required_tiles . left, t_tile -> y - t_required_tiles . top);
+				OXTTileCacheFillTile(self, self -> sprite_render_list . contents[i], t_bitmap, t_tile -> x - t_required_tiles . left, t_tile -> y - t_required_tiles . top);
 			}
 
 		// free the temporary bitmap
-		MCImageFreeBitmap(t_bitmap);
+		OXTImageFreeBitmap(t_bitmap);
 	}
 }
 
-static int MCTileCacheSortRenderListByIncreasingTo(void *p_context, const void *p_left, const void *p_right)
+static int OXTTileCacheSortRenderListByIncreasingTo(void *p_context, const void *p_left, const void *p_right)
 {
-	MCTileCacheRef self;
-	self = (MCTileCacheRef)p_context;
+	OXTTileCacheRef self;
+	self = (OXTTileCacheRef)p_context;
 
 	uint16_t t_left, t_right;
 	t_left = *(const uint16_t *)p_left;
@@ -1743,10 +1743,10 @@ static int MCTileCacheSortRenderListByIncreasingTo(void *p_context, const void *
 	return self -> tiles[t_left] . last_layer - self -> tiles[t_right] . last_layer;
 }
 
-static int MCTileCacheSortRenderListByDecreasingFrom(void *p_context, const void *p_left, const void *p_right)
+static int OXTTileCacheSortRenderListByDecreasingFrom(void *p_context, const void *p_left, const void *p_right)
 {
-	MCTileCacheRef self;
-	self = (MCTileCacheRef)p_context;
+	OXTTileCacheRef self;
+	self = (OXTTileCacheRef)p_context;
 
 	uint16_t t_left, t_right;
 	t_left = *(const uint16_t *)p_left;
@@ -1755,12 +1755,12 @@ static int MCTileCacheSortRenderListByDecreasingFrom(void *p_context, const void
 	return self -> tiles[t_right] . first_layer - self -> tiles[t_left] . first_layer;
 }
 
-static int MCTileCacheSortRenderListByIncreasingYThenX(void *p_context, const void *p_left, const void *p_right)
+static int OXTTileCacheSortRenderListByIncreasingYThenX(void *p_context, const void *p_left, const void *p_right)
 {
-	MCTileCacheRef self;
-	self = (MCTileCacheRef)p_context;
+	OXTTileCacheRef self;
+	self = (OXTTileCacheRef)p_context;
 
-	MCTileCacheTile *t_left, *t_right;
+	OXTTileCacheTile *t_left, *t_right;
 	t_left = &self -> tiles[*(const uint16_t *)p_left];
 	t_right = &self -> tiles[*(const uint16_t *)p_right];
 
@@ -1772,13 +1772,13 @@ static int MCTileCacheSortRenderListByIncreasingYThenX(void *p_context, const vo
 	return d;
 }
 
-static void MCTileCacheDrawScenery(MCTileCacheRef self, uint32_t p_layer_id, MCGContextRef p_context, const MCRectangle32& p_rect)
+static void OXTTileCacheDrawScenery(OXTTileCacheRef self, uint32_t p_layer_id, OXTGContextRef p_context, const OXTRectangle32& p_rect)
 {
 	if (!self -> scenery_renderers[p_layer_id] . callback(self -> scenery_renderers[p_layer_id] . context, p_context, p_rect))
-		MCTileCacheInvalidate(self);
+		OXTTileCacheInvalidate(self);
 }
 
-static void MCTileCacheRenderSceneryTiles(MCTileCacheRef self)
+static void OXTTileCacheRenderSceneryTiles(OXTTileCacheRef self)
 {
 	// The scenery render list is a sequence of tiles representing from/to (inc.)
 	// ranges of layers to composite together. In each case the 'from' layer is
@@ -1801,38 +1801,38 @@ static void MCTileCacheRenderSceneryTiles(MCTileCacheRef self)
 	uint16_t *t_sorted_render_list;
 	t_sorted_render_list = nil;
 	if (self -> valid)
-		if (!MCMemoryNewArray(t_render_list_length, t_sorted_render_list))
-			MCTileCacheInvalidate(self);
+		if (!OXTMemoryNewArray(t_render_list_length, t_sorted_render_list))
+			OXTTileCacheInvalidate(self);
 
 	// Copy the original render list and sort by decreasing from layer. Then
 	// sort the original render list by increasing to layer.
 	if (self -> valid)
 	{
 		memcpy(t_sorted_render_list, t_render_list, sizeof(uint16_t) * t_render_list_length);
-		stdc_qsort(t_sorted_render_list, t_render_list_length, sizeof(uint16_t), MCTileCacheSortRenderListByDecreasingFrom, self);
-		stdc_qsort(t_render_list, t_render_list_length, sizeof(uint16_t), MCTileCacheSortRenderListByIncreasingTo, self);
+		stdc_qsort(t_sorted_render_list, t_render_list_length, sizeof(uint16_t), OXTTileCacheSortRenderListByDecreasingFrom, self);
+		stdc_qsort(t_render_list, t_render_list_length, sizeof(uint16_t), OXTTileCacheSortRenderListByIncreasingTo, self);
 	}
 
-	// IM-2014-07-02: [[ GraphicsPerformance ]] MCGRegion used to collect required tile rects.
-	MCGRegionRef t_tile_region;
+	// IM-2014-07-02: [[ GraphicsPerformance ]] OXTGRegion used to collect required tile rects.
+	OXTGRegionRef t_tile_region;
 	t_tile_region = nil;
 	
 	if (self->valid)
-		if (!MCGRegionCreate(t_tile_region))
-			MCTileCacheInvalidate(self);
+		if (!OXTGRegionCreate(t_tile_region))
+			OXTTileCacheInvalidate(self);
 	
 	// Work out the bounds of the update.
-	MCTileCacheRectangle t_required_tiles;
+	OXTTileCacheRectangle t_required_tiles;
 	t_required_tiles . left = t_required_tiles . top = INT32_MAX;
 	t_required_tiles . right = t_required_tiles . bottom = INT32_MIN;
 	for(uint32_t i = 0; i < t_render_list_length; i++)
 	{
 		// Fetch the current tile.
-		MCTileCacheTile *t_tile;
+		OXTTileCacheTile *t_tile;
 		t_tile = &self -> tiles[t_render_list[i]];
 
 		// IM-2014-07-02: [[ GraphicsPerformance ]] Add tile rect to redraw region
-		MCGRegionAddRect(t_tile_region, MCGIntegerRectangleMake(t_tile -> x * self -> tile_size, t_tile -> y * self -> tile_size, self -> tile_size, self -> tile_size));
+		OXTGRegionAddRect(t_tile_region, OXTGIntegerRectangleMake(t_tile -> x * self -> tile_size, t_tile -> y * self -> tile_size, self -> tile_size, self -> tile_size));
 		
 		// Extend the required tiles rect.
 		if (t_tile -> x < t_required_tiles . left)
@@ -1851,38 +1851,38 @@ static void MCTileCacheRenderSceneryTiles(MCTileCacheRef self)
 	t_required_height = t_required_tiles . bottom - t_required_tiles . top;
 
 	// Compute the rect of the tiles
-	MCRectangle32 t_required_rect;
+	OXTRectangle32 t_required_rect;
 	// IM-2014-07-02: [[ GraphicsPerformance ]] Required rect is the bounds of all required tile rects
-	t_required_rect = MCRectangle32FromMCGIntegerRectangle(MCGRegionGetBounds(t_tile_region));
+	t_required_rect = OXTRectangle32FromOXTGIntegerRectangle(OXTGRegionGetBounds(t_tile_region));
 
 	// While rendering, we need to keep track of the 'active' tiles so we know
 	// when to erase.
 	uint8_t *t_active_tiles;
 	t_active_tiles = nil;
 	if (self -> valid)
-		if (!MCMemoryNewArray(t_required_width * t_required_height, t_active_tiles))
-			MCTileCacheInvalidate(self);
+		if (!OXTMemoryNewArray(t_required_width * t_required_height, t_active_tiles))
+			OXTTileCacheInvalidate(self);
 
 	// Create a memory context of the appropriate size.
-	MCImageBitmap *t_bitmap = nil;
-	MCGContextRef t_context = nil;
+	OXTImageBitmap *t_bitmap = nil;
+	OXTGContextRef t_context = nil;
 	if (self -> valid)
 	{
 		bool t_success = true;
-		t_success = MCImageBitmapCreate(t_required_rect.width, t_required_rect.height, t_bitmap);
+		t_success = OXTImageBitmapCreate(t_required_rect.width, t_required_rect.height, t_bitmap);
 		if (t_success)
-			t_success = MCGContextCreateWithPixels(t_bitmap->width, t_bitmap->height, t_bitmap->stride, t_bitmap->data, true, t_context);
+			t_success = OXTGContextCreateWithPixels(t_bitmap->width, t_bitmap->height, t_bitmap->stride, t_bitmap->data, true, t_context);
 
 		if (!t_success)
-			MCTileCacheInvalidate(self);
+			OXTTileCacheInvalidate(self);
 	}
 
 	// Configure the context.
 	if (self -> valid)
 	{
-		MCGContextTranslateCTM(t_context, -t_required_rect.x, -t_required_rect.y);
+		OXTGContextTranslateCTM(t_context, -t_required_rect.x, -t_required_rect.y);
 		// IM-2014-07-02: [[ GraphicsPerformance ]] Clip context to only the tiles we need.
-		MCGContextClipToRegion(t_context, t_tile_region);
+		OXTGContextClipToRegion(t_context, t_tile_region);
 	}
 	
 	// Now we use the original render list in reverse to determine what layers
@@ -1900,7 +1900,7 @@ static void MCTileCacheRenderSceneryTiles(MCTileCacheRef self)
 		uint32_t t_next_layer;
 		while(t_input_index > 0)
 		{
-			MCTileCacheTile *t_tile;
+			OXTTileCacheTile *t_tile;
 			t_tile = &self -> tiles[t_render_list[t_input_index - 1]];
 
 			t_next_layer = t_tile -> last_layer;
@@ -1934,21 +1934,21 @@ static void MCTileCacheRenderSceneryTiles(MCTileCacheRef self)
 		{
 			// Render the current layer - but only if there are tiles from it we need.
 			if (t_output_index < t_render_list_length)
-				MCTileCacheDrawScenery(self, t_layer, t_context, t_required_rect);
+				OXTTileCacheDrawScenery(self, t_layer, t_context, t_required_rect);
 
 			// Extract any tiles that are now ready.
 			while(t_output_index < t_render_list_length)
 			{
 				// Fetch the required tile.
-				MCTileCacheTile *t_tile;
-				t_tile = MCTileCacheGetTile(self, t_sorted_render_list[t_output_index]);
+				OXTTileCacheTile *t_tile;
+				t_tile = OXTTileCacheGetTile(self, t_sorted_render_list[t_output_index]);
 
 				// If it isn't for this layer, then do nowt.
 				if (t_tile -> first_layer != t_layer)
 					break;
 
 				// Fetch the tile's image.
-				MCTileCacheFillTile(self, t_sorted_render_list[t_output_index], t_bitmap, t_tile -> x - t_required_tiles . left, t_tile -> y - t_required_tiles . top);
+				OXTTileCacheFillTile(self, t_sorted_render_list[t_output_index], t_bitmap, t_tile -> x - t_required_tiles . left, t_tile -> y - t_required_tiles . top);
 
 				// Mark the tile as inactive but used.
 				uint8_t *t_activity;
@@ -1965,20 +1965,20 @@ static void MCTileCacheRenderSceneryTiles(MCTileCacheRef self)
 	}
 
 	// Get rid of the context.
-	MCGContextRelease(t_context);
-	MCImageFreeBitmap(t_bitmap);
+	OXTGContextRelease(t_context);
+	OXTImageFreeBitmap(t_bitmap);
 
 	// Get rid of the active tiles array
-	MCMemoryDeleteArray(t_active_tiles);
+	OXTMemoryDeleteArray(t_active_tiles);
 
 	// Get rid of the tile region
-	MCGRegionDestroy(t_tile_region);
+	OXTGRegionDestroy(t_tile_region);
 
 	// Finally, update the tile cache list.
 	if (self -> valid)
 	{
 		// First sort the render list by y then x.
-		stdc_qsort(t_sorted_render_list, t_render_list_length, sizeof(uint16_t), MCTileCacheSortRenderListByIncreasingYThenX, self);
+		stdc_qsort(t_sorted_render_list, t_render_list_length, sizeof(uint16_t), OXTTileCacheSortRenderListByIncreasingYThenX, self);
 
 		// The current index in the render list.
 		uint32_t t_index;
@@ -1990,14 +1990,14 @@ static void MCTileCacheRenderSceneryTiles(MCTileCacheRef self)
 			for(int32_t x = 0; x < self -> tiles_across; x++)
 			{
 				// Get the cell ptr.
-				MCTileCacheCell *t_cell;
-				t_cell = MCTileCacheGetSceneryCell(self, x, y);
+				OXTTileCacheCell *t_cell;
+				t_cell = OXTTileCacheGetSceneryCell(self, x, y);
 				
 				// Update the layer ids via indirection through the scenery map.
 				for(uint32_t i = 0; i < t_cell -> tile_count; i++)
 				{
-					MCTileCacheTile *t_tile;
-					t_tile = MCTileCacheGetTile(self, t_cell -> tiles[i]);
+					OXTTileCacheTile *t_tile;
+					t_tile = OXTTileCacheGetTile(self, t_cell -> tiles[i]);
 					t_tile -> first_layer = self -> scenery_map[t_tile -> first_layer];
 					t_tile -> last_layer = self -> scenery_map[t_tile -> last_layer];
 				}
@@ -2007,8 +2007,8 @@ static void MCTileCacheRenderSceneryTiles(MCTileCacheRef self)
 				t_first_index = t_index;
 				while(t_index < t_render_list_length)
 				{
-					MCTileCacheTile *t_tile;
-					t_tile = MCTileCacheGetTile(self, t_sorted_render_list[t_index]);
+					OXTTileCacheTile *t_tile;
+					t_tile = OXTTileCacheGetTile(self, t_sorted_render_list[t_index]);
 					
 					// If the x or y has changed, we've moved to another cell.
 					if (t_tile -> x != x || t_tile -> y != y)
@@ -2022,19 +2022,19 @@ static void MCTileCacheRenderSceneryTiles(MCTileCacheRef self)
 				{
 					uint32_t t_old_tile_count;
 					t_old_tile_count = t_cell -> tile_count;
-					if (MCMemoryResizeArray(t_cell -> tile_count + (t_index - t_first_index), t_cell -> tiles, t_cell -> tile_count))
+					if (OXTMemoryResizeArray(t_cell -> tile_count + (t_index - t_first_index), t_cell -> tiles, t_cell -> tile_count))
 					{
 						for(uint32_t i = t_first_index; i < t_index; i++)
 							t_cell -> tiles[t_old_tile_count + i - t_first_index] = t_sorted_render_list[i];
 					}
 					else
-						MCTileCacheInvalidate(self);
+						OXTTileCacheInvalidate(self);
 				}
 			}
 	}
 
 	// Get rid of the sorted render list.
-	MCMemoryDeleteArray(t_sorted_render_list);
+	OXTMemoryDeleteArray(t_sorted_render_list);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2042,25 +2042,25 @@ static void MCTileCacheRenderSceneryTiles(MCTileCacheRef self)
 //  RENDER LIST MANAGEMENT
 //
 
-static void MCTileCacheRenderListDestroy(MCTileCacheRef self, MCTileCacheRenderList& x_list)
+static void OXTTileCacheRenderListDestroy(OXTTileCacheRef self, OXTTileCacheRenderList& x_list)
 {
-	MCMemoryDeleteArray(x_list . contents);
+	OXTMemoryDeleteArray(x_list . contents);
 	x_list . contents = nil;
 	x_list . capacity = 0;
 	x_list . length = 0;
 }
 
-static void MCTileCacheRenderListReset(MCTileCacheRef self, MCTileCacheRenderList& x_list)
+static void OXTTileCacheRenderListReset(OXTTileCacheRef self, OXTTileCacheRenderList& x_list)
 {
 	x_list . length = 0;
 }
 
-static void MCTileCacheRenderListPush(MCTileCacheRef self, MCTileCacheRenderList& x_list, uint32_t p_tile)
+static void OXTTileCacheRenderListPush(OXTTileCacheRef self, OXTTileCacheRenderList& x_list, uint32_t p_tile)
 {
 	if (x_list . length == x_list . capacity &&
-		!MCMemoryResizeArray(x_list . capacity != 0 ? x_list . capacity * 2 : 2, x_list . contents, x_list . capacity))
+		!OXTMemoryResizeArray(x_list . capacity != 0 ? x_list . capacity * 2 : 2, x_list . contents, x_list . capacity))
 	{
-		MCTileCacheInvalidate(self);
+		OXTTileCacheInvalidate(self);
 		return;
 	}
 
@@ -2078,27 +2078,27 @@ static void MCTileCacheRenderListPush(MCTileCacheRef self, MCTileCacheRenderList
 //  one that is not.
 //
 
-static void MCTileCacheFrameLayerListDestroy(MCTileCacheRef self, MCTileCacheFrameLayerList& x_list)
+static void OXTTileCacheFrameLayerListDestroy(OXTTileCacheRef self, OXTTileCacheFrameLayerList& x_list)
 {
-	MCMemoryDeleteArray(x_list . contents);
+	OXTMemoryDeleteArray(x_list . contents);
 	x_list . contents = nil;
 	x_list . capacity = 0;
 	x_list . length = 0;
 }
 
-static MCTileCacheFrameLayer *MCTileCacheFrameLayerListPush(MCTileCacheRef self, MCTileCacheFrameLayerList& x_list)
+static OXTTileCacheFrameLayer *OXTTileCacheFrameLayerListPush(OXTTileCacheRef self, OXTTileCacheFrameLayerList& x_list)
 {
 	if (x_list . length == x_list . capacity &&
-		!MCMemoryResizeArray(x_list . capacity != 0 ? x_list . capacity * 2 : 16, x_list . contents, x_list . capacity))
+		!OXTMemoryResizeArray(x_list . capacity != 0 ? x_list . capacity * 2 : 16, x_list . contents, x_list . capacity))
 	{
-		MCTileCacheInvalidate(self);
+		OXTTileCacheInvalidate(self);
 		return nil;
 	}
 
 	return &x_list . contents[x_list . length++];
 }
 
-static inline bool MCTileCacheIsSameRegion(const MCRectangle32& p_left, const MCRectangle32& p_right)
+static inline bool OXTTileCacheIsSameRegion(const OXTRectangle32& p_left, const OXTRectangle32& p_right)
 {
 	return p_left . x == p_right . x && p_left . y == p_right . y &&
 			p_left . width == p_right . width && p_left . height == p_right . height;
@@ -2107,12 +2107,12 @@ static inline bool MCTileCacheIsSameRegion(const MCRectangle32& p_left, const MC
 // Compare the layers with those of the last frame, and throw away what does not fit them:
 // the sprites that are gone, and the tiles of scenery with a layer in their range that is
 // new, gone or at another place. (That a layer shows something else cannot be seen here.
-// MCTileCacheUpdateSprite and MCTileCacheUpdateScenery are told so.)
-static void MCTileCacheSyncLayers(MCTileCacheRef self)
+// OXTTileCacheUpdateSprite and OXTTileCacheUpdateScenery are told so.)
+static void OXTTileCacheSyncLayers(OXTTileCacheRef self)
 {
 	for(uint32_t i = 0; i < self -> sprite_count; i++)
 		if (self -> sprites[i] . renderer . callback != nil && !self -> sprites[i] . in_frame)
-			MCTileCacheRemoveSprite(self, i + 1);
+			OXTTileCacheRemoveSprite(self, i + 1);
 	
 	// If the tilecache is clean, there was no last frame.
 	if (self -> clean)
@@ -2125,32 +2125,32 @@ static void MCTileCacheSyncLayers(MCTileCacheRef self)
 	t_last_id = 0;
 	for(uint32_t i = 0; i < self -> frame_layers . length; i++)
 	{
-		MCTileCacheFrameLayer& t_layer = self -> frame_layers . contents[i];
+		OXTTileCacheFrameLayer& t_layer = self -> frame_layers . contents[i];
 		if (t_layer . is_sprite)
 			continue;
 		
 		if (t_layer . old_id <= t_last_id || t_layer . old_id > self -> last_scenery . length)
 		{
 			t_layer . old_id = 0;
-			MCTileCacheInsertScenery(self, t_last_id, t_layer . visible_region);
+			OXTTileCacheInsertScenery(self, t_last_id, t_layer . visible_region);
 			continue;
 		}
 		
 		// The layers that were between this one and the one before are gone.
 		while(++t_last_id < t_layer . old_id)
 		{
-			MCTileCacheForgetScenery(self, t_last_id);
+			OXTTileCacheForgetScenery(self, t_last_id);
 			self -> scenery_map[t_last_id] = 0;
 		}
 		
 		// What a layer shows moves with its region, also where the part of it that is seen
 		// is the same as before.
-		const MCTileCacheFrameLayer& t_last_layer = self -> last_scenery . contents[t_last_id - 1];
-		if (!MCTileCacheIsSameRegion(t_layer . visible_region, t_last_layer . visible_region) ||
-			!MCTileCacheIsSameRegion(t_layer . layer . region, t_last_layer . layer . region))
+		const OXTTileCacheFrameLayer& t_last_layer = self -> last_scenery . contents[t_last_id - 1];
+		if (!OXTTileCacheIsSameRegion(t_layer . visible_region, t_last_layer . visible_region) ||
+			!OXTTileCacheIsSameRegion(t_layer . layer . region, t_last_layer . layer . region))
 		{
-			MCTileCacheForgetScenery(self, t_last_id);
-			MCTileCacheInsertScenery(self, t_last_id, t_layer . visible_region);
+			OXTTileCacheForgetScenery(self, t_last_id);
+			OXTTileCacheInsertScenery(self, t_last_id, t_layer . visible_region);
 		}
 		
 		self -> scenery_map[t_last_id] = t_layer . layer . id;
@@ -2158,7 +2158,7 @@ static void MCTileCacheSyncLayers(MCTileCacheRef self)
 	
 	while(++t_last_id <= self -> last_scenery . length)
 	{
-		MCTileCacheForgetScenery(self, t_last_id);
+		OXTTileCacheForgetScenery(self, t_last_id);
 		self -> scenery_map[t_last_id] = 0;
 	}
 }
@@ -2168,26 +2168,26 @@ static void MCTileCacheSyncLayers(MCTileCacheRef self)
 //  DISPLAY LIST MANAGEMENT
 //
 
-static void MCTileCacheDestroyDisplayList(MCTileCacheRef self)
+static void OXTTileCacheDestroyDisplayList(OXTTileCacheRef self)
 {
-	MCMemoryDeallocate(self -> display_list);
+	OXTMemoryDeallocate(self -> display_list);
 	self -> display_list = nil;
 	self -> display_list_frontier = 0;
 	self -> display_list_capacity = 0;
 }
 
-static void MCTileCacheResetDisplayList(MCTileCacheRef self)
+static void OXTTileCacheResetDisplayList(OXTTileCacheRef self)
 {
 	self -> display_list_frontier = 0;
 }
 
-static bool MCTileCacheEnsureDisplayList(MCTileCacheRef self, uint32_t p_amount)
+static bool OXTTileCacheEnsureDisplayList(OXTTileCacheRef self, uint32_t p_amount)
 {
 	if (self -> display_list_frontier + p_amount > self -> display_list_capacity)
 	{
-		if (!MCMemoryReallocate(self -> display_list, (self -> display_list_capacity != 0 ? self -> display_list_capacity * 2 : 16) * sizeof(self -> display_list[0]), self -> display_list))
+		if (!OXTMemoryReallocate(self -> display_list, (self -> display_list_capacity != 0 ? self -> display_list_capacity * 2 : 16) * sizeof(self -> display_list[0]), self -> display_list))
 		{
-			MCTileCacheInvalidate(self);
+			OXTTileCacheInvalidate(self);
 			return false;
 		}
 
@@ -2197,9 +2197,9 @@ static bool MCTileCacheEnsureDisplayList(MCTileCacheRef self, uint32_t p_amount)
 	return true;
 }
 
-static void MCTileCachePushCompositeOntoDisplayList(MCTileCacheRef self, uint32_t p_tile)
+static void OXTTileCachePushCompositeOntoDisplayList(OXTTileCacheRef self, uint32_t p_tile)
 {
-	if (!MCTileCacheEnsureDisplayList(self, 1))
+	if (!OXTTileCacheEnsureDisplayList(self, 1))
 		return;
 
 	self -> display_list[self -> display_list_frontier++] = p_tile;
@@ -2211,9 +2211,9 @@ static inline void _push_uint32(uint16_t *p_display_list, uint32_t &x_index, uin
 	p_display_list[x_index++] = p_value & 0xFFFF;
 }
 
-static void MCTileCachePushBeginLayerOntoDisplayList(MCTileCacheRef self, int32_t p_ox, int32_t p_oy, const MCRectangle32& p_clip, uint32_t p_opacity, uint32_t p_ink)
+static void OXTTileCachePushBeginLayerOntoDisplayList(OXTTileCacheRef self, int32_t p_ox, int32_t p_oy, const OXTRectangle32& p_clip, uint32_t p_opacity, uint32_t p_ink)
 {
-	if (!MCTileCacheEnsureDisplayList(self, 14))
+	if (!OXTTileCacheEnsureDisplayList(self, 14))
 		return;
 
 	// Note that the order is reversed from what you expect. This is because the
@@ -2241,7 +2241,7 @@ static inline uint32_t _pop_uint32(uint16_t *p_display_list, uint32_t &x_index)
 }
 
 // IM-2014-02-28: [[ Bug 11617 ]] Retrieve layer values from display list
-static void MCTileCachePopLayerFromDisplayList(uint16_t *p_display_list, uint32_t &x_index, int32_t &r_ox, int32_t &r_oy, MCRectangle32 &r_clip, uint32_t &r_opacity, uint32_t &r_ink)
+static void OXTTileCachePopLayerFromDisplayList(uint16_t *p_display_list, uint32_t &x_index, int32_t &r_ox, int32_t &r_oy, OXTRectangle32 &r_clip, uint32_t &r_opacity, uint32_t &r_ink)
 {
 	r_ox = _pop_uint32(p_display_list, x_index);
 	r_oy = _pop_uint32(p_display_list, x_index);
@@ -2255,9 +2255,9 @@ static void MCTileCachePopLayerFromDisplayList(uint16_t *p_display_list, uint32_
 	r_opacity = p_display_list[x_index] >> 8;
 }
 
-static void MCTileCachePushEndLayerOntoDisplayList(MCTileCacheRef self)
+static void OXTTileCachePushEndLayerOntoDisplayList(OXTTileCacheRef self)
 {
-	if (!MCTileCacheEnsureDisplayList(self, 1))
+	if (!OXTTileCacheEnsureDisplayList(self, 1))
 		return;
 
 	self -> display_list[self -> display_list_frontier++] = 0;
@@ -2268,29 +2268,29 @@ static void MCTileCachePushEndLayerOntoDisplayList(MCTileCacheRef self)
 //  SCENERY RENDERING
 //
 
-static inline bool MCTileCacheFrontierIsOccluded(MCTileCacheFrontier *self)
+static inline bool OXTTileCacheFrontierIsOccluded(OXTTileCacheFrontier *self)
 {
 	return self -> first_layer == 0 && self -> last_layer == 65535;
 }
 
-static inline bool MCTileCacheFrontierIsEmpty(MCTileCacheFrontier *self)
+static inline bool OXTTileCacheFrontierIsEmpty(OXTTileCacheFrontier *self)
 {
 	return self -> first_layer == 0 && self -> last_layer == 0;
 }
 
-static inline void MCTileCacheFrontierSetOccluded(MCTileCacheFrontier *self)
+static inline void OXTTileCacheFrontierSetOccluded(OXTTileCacheFrontier *self)
 {
 	self -> first_layer = 0;
 	self -> last_layer = 65535;
 }
 
-static inline void MCTileCacheFrontierSetEmpty(MCTileCacheFrontier *self)
+static inline void OXTTileCacheFrontierSetEmpty(OXTTileCacheFrontier *self)
 {
 	self -> first_layer = 0;
 	self -> last_layer = 0;
 }
 
-static void MCTileCacheRenderSceneryTile(MCTileCacheRef self, int32_t p_x, int32_t p_y, MCTileCacheFrontier *p_frontier, bool p_is_opaque)
+static void OXTTileCacheRenderSceneryTile(OXTTileCacheRef self, int32_t p_x, int32_t p_y, OXTTileCacheFrontier *p_frontier, bool p_is_opaque)
 {
 	// First look to see if there is an appropriate tile in the cache. (This is
 	// only possible if 'old_layer' ids are zero).
@@ -2298,19 +2298,19 @@ static void MCTileCacheRenderSceneryTile(MCTileCacheRef self, int32_t p_x, int32
 	t_tile_index = 0;
 	if (p_frontier -> old_first_layer != 0 && p_frontier -> old_last_layer != 0)
 	{
-		MCTileCacheCell *t_cell;
-		t_cell = MCTileCacheGetSceneryCell(self, p_x, p_y);
+		OXTTileCacheCell *t_cell;
+		t_cell = OXTTileCacheGetSceneryCell(self, p_x, p_y);
 		for(uint32_t i = 0; i < t_cell -> tile_count; i++)
 		{
-			MCTileCacheTile *t_tile;
-			t_tile = MCTileCacheGetTile(self, t_cell -> tiles[i]);
+			OXTTileCacheTile *t_tile;
+			t_tile = OXTTileCacheGetTile(self, t_cell -> tiles[i]);
 			if (t_tile -> first_layer == p_frontier -> old_first_layer &&
 				t_tile -> last_layer == p_frontier -> old_last_layer)
 			{
 				t_tile_index = t_cell -> tiles[i];
 
 				// Make sure we move the tile to the head of the used list.
-				MCTileCacheTouchTile(self, t_tile_index);
+				OXTTileCacheTouchTile(self, t_tile_index);
 
 				break;
 			}
@@ -2319,15 +2319,15 @@ static void MCTileCacheRenderSceneryTile(MCTileCacheRef self, int32_t p_x, int32
 	
 	// If we don't have a tile, we allocate a new one and push it onto the
 	// render list.
-	MCTileCacheTile *t_tile;
+	OXTTileCacheTile *t_tile;
 	if (t_tile_index == 0)
 	{
 		// First search for an unused tile.
-		if (!MCTileCacheCreateTile(self, t_tile_index))
+		if (!OXTTileCacheCreateTile(self, t_tile_index))
 			return;
 
 		// Get the tile's ptr
-		t_tile = MCTileCacheGetTile(self, t_tile_index);
+		t_tile = OXTTileCacheGetTile(self, t_tile_index);
 		
 		// Update the tile entry.
 		t_tile -> first_layer = p_frontier -> first_layer;
@@ -2340,25 +2340,25 @@ static void MCTileCacheRenderSceneryTile(MCTileCacheRef self, int32_t p_x, int32
 		t_tile -> alpha = p_is_opaque ? 255 : 127;
 
 		// Push the tile onto the render list.
-		MCTileCacheRenderListPush(self, self -> scenery_render_list, t_tile_index);
+		OXTTileCacheRenderListPush(self, self -> scenery_render_list, t_tile_index);
 	}
 	else	
-		t_tile = MCTileCacheGetTile(self, t_tile_index);
+		t_tile = OXTTileCacheGetTile(self, t_tile_index);
 
 	// Finally, push the tile onto the display list, but only if it is not
 	// fully transparent.
 	if (t_tile -> alpha != 0)
-		MCTileCachePushCompositeOntoDisplayList(self, t_tile_index);
+		OXTTileCachePushCompositeOntoDisplayList(self, t_tile_index);
 		
 	// Finally, update the frontier. If the tile we have just output is opaque we
 	// mark the frontier as occluded, else empty.
 	if (t_tile -> alpha == 255)
-		MCTileCacheFrontierSetOccluded(p_frontier);
+		OXTTileCacheFrontierSetOccluded(p_frontier);
 	else
-		MCTileCacheFrontierSetEmpty(p_frontier);
+		OXTTileCacheFrontierSetEmpty(p_frontier);
 }
 
-void MCTileCacheRenderScenery(MCTileCacheRef self, MCTileCacheLayer& x_layer)
+void OXTTileCacheRenderScenery(OXTTileCacheRef self, OXTTileCacheLayer& x_layer)
 {
 	// If the tilecache isn't valid, do nothing.
 	if (!self -> valid)
@@ -2370,9 +2370,9 @@ void MCTileCacheRenderScenery(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 	
 	// Ensure there is room in the renderer list.
 	if (self -> scenery_renderers_frontier >= self -> scenery_renderers_capacity &&
-		!MCMemoryResizeArray(self -> scenery_renderers_capacity != 0 ? self -> scenery_renderers_capacity * 2 : 4, self -> scenery_renderers, self -> scenery_renderers_capacity))
+		!OXTMemoryResizeArray(self -> scenery_renderers_capacity != 0 ? self -> scenery_renderers_capacity * 2 : 4, self -> scenery_renderers, self -> scenery_renderers_capacity))
 	{
-		MCTileCacheInvalidate(self);
+		OXTTileCacheInvalidate(self);
 		return;
 	}
 	
@@ -2381,13 +2381,13 @@ void MCTileCacheRenderScenery(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 	self -> scenery_renderers[self -> scenery_renderers_frontier] . context = x_layer . context;
 	
 	// Keep the layer until all of them are known.
-	MCTileCacheFrameLayer *t_layer;
-	t_layer = MCTileCacheFrameLayerListPush(self, self -> frame_layers);
+	OXTTileCacheFrameLayer *t_layer;
+	t_layer = OXTTileCacheFrameLayerListPush(self, self -> frame_layers);
 	if (t_layer == nil)
 		return;
 	t_layer -> layer = x_layer;
 	t_layer -> layer . id = t_layer_id;
-	t_layer -> visible_region = MCRectangle32Intersect(x_layer . region, x_layer . clip);
+	t_layer -> visible_region = OXTRectangle32Intersect(x_layer . region, x_layer . clip);
 	t_layer -> old_id = self -> clean ? 0 : x_layer . id;
 	t_layer -> is_sprite = false;
 	
@@ -2395,16 +2395,16 @@ void MCTileCacheRenderScenery(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 	x_layer . id = t_layer_id;
 }
 
-static void MCTileCacheTileScenery(MCTileCacheRef self, const MCTileCacheFrameLayer& p_layer)
+static void OXTTileCacheTileScenery(OXTTileCacheRef self, const OXTTileCacheFrameLayer& p_layer)
 {
 	// Nothing of it is seen.
 	if (p_layer . visible_region . width <= 0 || p_layer . visible_region . height <= 0)
 		return;
 	
 	// Compute the affected and occluded tiles.
-	MCTileCacheRectangle t_affected_cells, t_inside_cells;
-	t_affected_cells = MCTileCacheComputeTouchedTiles(self, p_layer . visible_region);
-	t_inside_cells = MCTileCacheComputeOccludedTiles(self, p_layer . visible_region);
+	OXTTileCacheRectangle t_affected_cells, t_inside_cells;
+	t_affected_cells = OXTTileCacheComputeTouchedTiles(self, p_layer . visible_region);
+	t_inside_cells = OXTTileCacheComputeOccludedTiles(self, p_layer . visible_region);
 
 	// Iterate over the affected frontiers from top to bottom.
 	for(int32_t y = t_affected_cells . top; y < t_affected_cells . bottom; y++)
@@ -2413,11 +2413,11 @@ static void MCTileCacheTileScenery(MCTileCacheRef self, const MCTileCacheFrameLa
 		for(int32_t x = t_affected_cells . left; x < t_affected_cells . right; x++)
 		{
 			// Get the frontier ptr.
-			MCTileCacheFrontier *t_frontier;
+			OXTTileCacheFrontier *t_frontier;
 			t_frontier = &self -> frontiers[y * self -> tiles_across + x];
 			
 			// Skip the cell if it is completely occluded.
-			if (MCTileCacheFrontierIsOccluded(t_frontier))
+			if (OXTTileCacheFrontierIsOccluded(t_frontier))
 				continue;
 				
 			// Check to see if the tile occludes or not.
@@ -2429,7 +2429,7 @@ static void MCTileCacheTileScenery(MCTileCacheRef self, const MCTileCacheFrameLa
 				t_occludes = false;
 				
 			// If the frontier is empty, then update the first layer.
-			if (MCTileCacheFrontierIsEmpty(t_frontier))
+			if (OXTTileCacheFrontierIsEmpty(t_frontier))
 			{
 				t_frontier -> first_layer = p_layer . layer . id;
 				t_frontier -> old_first_layer = p_layer . old_id;
@@ -2442,7 +2442,7 @@ static void MCTileCacheTileScenery(MCTileCacheRef self, const MCTileCacheFrameLa
 			// If the cell needs flushing, then flush it (which also marks the
 			// frontier as occluded).
 			if (t_occludes)
-				MCTileCacheRenderSceneryTile(self, x, y, t_frontier, true);
+				OXTTileCacheRenderSceneryTile(self, x, y, t_frontier, true);
 		}
 	}
 }
@@ -2452,34 +2452,34 @@ static void MCTileCacheTileScenery(MCTileCacheRef self, const MCTileCacheFrameLa
 //  SPRITE RENDERING
 //
 
-static void MCTileCacheRenderSpriteTile(MCTileCacheRef self, int32_t p_x, int32_t p_y, uint32_t p_id, bool p_is_opaque)
+static void OXTTileCacheRenderSpriteTile(OXTTileCacheRef self, int32_t p_x, int32_t p_y, uint32_t p_id, bool p_is_opaque)
 {
 	// Fetch the sprite ptr.
-	MCTileCacheSprite *t_sprite;
-	t_sprite = MCTileCacheGetSprite(self, p_id);
+	OXTTileCacheSprite *t_sprite;
+	t_sprite = OXTTileCacheGetSprite(self, p_id);
 	
 	// See if the tile is already cached.
 	uint32_t t_tile_index;
 	t_tile_index = 0;
 	if (p_x >= t_sprite -> left && p_x < t_sprite -> right && p_y >= t_sprite -> top && p_y < t_sprite -> bottom)
-		t_tile_index = *MCTileCacheGetSpriteCell(self, p_id, p_x, p_y);
+		t_tile_index = *OXTTileCacheGetSpriteCell(self, p_id, p_x, p_y);
 		
 	// If the tile is already cached, then touch it, otherwise we must allocate
 	// a new one and schedule rendering.
-	MCTileCacheTile *t_tile;
+	OXTTileCacheTile *t_tile;
 	if (t_tile_index != 0)
 	{
-		MCTileCacheTouchTile(self, t_tile_index);
-		t_tile = MCTileCacheGetTile(self, t_tile_index);
+		OXTTileCacheTouchTile(self, t_tile_index);
+		t_tile = OXTTileCacheGetTile(self, t_tile_index);
 	}
 	else
 	{
 		// Search for an unused tile.
-		if (!MCTileCacheCreateTile(self, t_tile_index))
+		if (!OXTTileCacheCreateTile(self, t_tile_index))
 			return;
 			
 		// Get the tile's ptr
-		t_tile = MCTileCacheGetTile(self, t_tile_index);
+		t_tile = OXTTileCacheGetTile(self, t_tile_index);
 		
 		// Update the tile's info to correspond to the sprite.
 		t_tile -> first_layer = p_id;
@@ -2492,16 +2492,16 @@ static void MCTileCacheRenderSpriteTile(MCTileCacheRef self, int32_t p_x, int32_
 		t_tile -> alpha = p_is_opaque ? 255 : 127;
 		
 		// Push the tile onto the render list.
-		MCTileCacheRenderListPush(self, self -> sprite_render_list, t_tile_index);
+		OXTTileCacheRenderListPush(self, self -> sprite_render_list, t_tile_index);
 	}
 	
 	// Finally, push the tile onto the display list for compositing - but only if
 	// it is not (fully) transparent.
 	if (t_tile -> alpha != 0)
-		MCTileCachePushCompositeOntoDisplayList(self, t_tile_index);
+		OXTTileCachePushCompositeOntoDisplayList(self, t_tile_index);
 }
 
-void MCTileCacheRenderSprite(MCTileCacheRef self, MCTileCacheLayer& x_layer)
+void OXTTileCacheRenderSprite(OXTTileCacheRef self, OXTTileCacheLayer& x_layer)
 {
 	// If the tilecache isn't valid, do nothing.
 	if (!self -> valid)
@@ -2510,42 +2510,42 @@ void MCTileCacheRenderSprite(MCTileCacheRef self, MCTileCacheLayer& x_layer)
 	// If the tilecache is clean, then reset the id. OXT-Beyond: The same if it is not (any
 	// more) the id of a sprite of this layer.
 	if (self -> clean || x_layer . id > self -> sprite_count ||
-		(x_layer . id != 0 && MCTileCacheGetSprite(self, x_layer . id) -> renderer . context != x_layer . context))
+		(x_layer . id != 0 && OXTTileCacheGetSprite(self, x_layer . id) -> renderer . context != x_layer . context))
 		x_layer . id = 0;
 	
 	// If the layer id is 0, then we must create the sprite.
 	if (x_layer . id == 0 &&
-		!MCTileCacheInsertSprite(self, x_layer . callback, x_layer . context, x_layer . id))
+		!OXTTileCacheInsertSprite(self, x_layer . callback, x_layer . context, x_layer . id))
 		return;
 	
-	MCTileCacheGetSprite(self, x_layer . id) -> in_frame = true;
+	OXTTileCacheGetSprite(self, x_layer . id) -> in_frame = true;
 	
 	// Keep the layer until all of them are known.
-	MCTileCacheFrameLayer *t_layer;
-	t_layer = MCTileCacheFrameLayerListPush(self, self -> frame_layers);
+	OXTTileCacheFrameLayer *t_layer;
+	t_layer = OXTTileCacheFrameLayerListPush(self, self -> frame_layers);
 	if (t_layer == nil)
 		return;
 	t_layer -> layer = x_layer;
-	t_layer -> visible_region = MCRectangle32Intersect(x_layer . region, x_layer . clip);
+	t_layer -> visible_region = OXTRectangle32Intersect(x_layer . region, x_layer . clip);
 	t_layer -> old_id = 0;
 	t_layer -> is_sprite = true;
 }
 
-static void MCTileCacheTileSprite(MCTileCacheRef self, const MCTileCacheFrameLayer& p_frame_layer)
+static void OXTTileCacheTileSprite(OXTTileCacheRef self, const OXTTileCacheFrameLayer& p_frame_layer)
 {
-	const MCTileCacheLayer& t_layer = p_frame_layer . layer;
+	const OXTTileCacheLayer& t_layer = p_frame_layer . layer;
 	
 	// Compute the visible region of the sprite in global co-ords.
-	MCRectangle32 t_visible;
-	t_visible = MCRectangle32Intersect(MCRectangle32FromMCRectangle(self -> viewport), p_frame_layer . visible_region);
+	OXTRectangle32 t_visible;
+	t_visible = OXTRectangle32Intersect(OXTRectangle32FromOXTRectangle(self -> viewport), p_frame_layer . visible_region);
 	
 	// Nothing of it is seen.
 	if (t_visible . width <= 0 || t_visible . height <= 0)
 		return;
 
 	// Compute the region of the canvas touched by the sprite (in tiles).
-	MCTileCacheRectangle t_affected_cells;
-	t_affected_cells = MCTileCacheComputeTouchedTiles(self, t_visible);
+	OXTTileCacheRectangle t_affected_cells;
+	t_affected_cells = OXTTileCacheComputeTouchedTiles(self, t_visible);
 	
 	// Iterate over the affected frontiers from top to bottom.
 	for(int32_t y = t_affected_cells . top; y < t_affected_cells . bottom; y++)
@@ -2554,43 +2554,43 @@ static void MCTileCacheTileSprite(MCTileCacheRef self, const MCTileCacheFrameLay
 		for(int32_t x = t_affected_cells . left; x < t_affected_cells . right; x++)
 		{
 			// Fetch a pointer to the frontier.
-			MCTileCacheFrontier *t_frontier;
+			OXTTileCacheFrontier *t_frontier;
 			t_frontier = &self -> frontiers[y * self -> tiles_across + x];
 			
 			// Skip the cell if it is occluded.
-			if (MCTileCacheFrontierIsOccluded(t_frontier))
+			if (OXTTileCacheFrontierIsOccluded(t_frontier))
 				continue;
 				
 			// Skip the cell if it is empty.
-			if (MCTileCacheFrontierIsEmpty(t_frontier))
+			if (OXTTileCacheFrontierIsEmpty(t_frontier))
 				continue;
 				
 			// Render the cell, which will also mark the frontier as either
 			// empty or occluded, depending on any previously cached tile's
 			// status.
-			MCTileCacheRenderSceneryTile(self, x, y, t_frontier, false);
+			OXTTileCacheRenderSceneryTile(self, x, y, t_frontier, false);
 		}
 	}
 	
 	// Get the sprite pointer.
-	MCTileCacheSprite *t_sprite;
-	t_sprite = MCTileCacheGetSprite(self, t_layer . id);
+	OXTTileCacheSprite *t_sprite;
+	t_sprite = OXTTileCacheGetSprite(self, t_layer . id);
 
 	// Compute the visible rect in tile co-ords.
-	MCRectangle32 t_visible_tile_rect;
-	t_visible_tile_rect = MCRectangle32Offset(t_visible, t_sprite->xorg - t_layer.origin_x, t_sprite->yorg - t_layer.origin_y);
+	OXTRectangle32 t_visible_tile_rect;
+	t_visible_tile_rect = OXTRectangle32Offset(t_visible, t_sprite->xorg - t_layer.origin_x, t_sprite->yorg - t_layer.origin_y);
 
 	// Compute the visible tiles of the sprite.
-	MCTileCacheRectangle t_visible_tiles;
-	t_visible_tiles . left = MCTileCacheTileFloor(self, t_visible_tile_rect . x);
-	t_visible_tiles . top = MCTileCacheTileFloor(self, t_visible_tile_rect . y);
-	t_visible_tiles . right = MCTileCacheTileCeiling(self, t_visible_tile_rect . x + t_visible_tile_rect . width);
-	t_visible_tiles . bottom = MCTileCacheTileCeiling(self, t_visible_tile_rect . y + t_visible_tile_rect . height);
+	OXTTileCacheRectangle t_visible_tiles;
+	t_visible_tiles . left = OXTTileCacheTileFloor(self, t_visible_tile_rect . x);
+	t_visible_tiles . top = OXTTileCacheTileFloor(self, t_visible_tile_rect . y);
+	t_visible_tiles . right = OXTTileCacheTileCeiling(self, t_visible_tile_rect . x + t_visible_tile_rect . width);
+	t_visible_tiles . bottom = OXTTileCacheTileCeiling(self, t_visible_tile_rect . y + t_visible_tile_rect . height);
 	
 	// Make sure the entire visible tiles rect fits in the sprites 'window'.
 	// This might alter one or other of the visible tiles array and sprite
 	// origin.
-	if (!MCTileCacheExpandSprite(self, t_layer . id, t_visible_tiles))
+	if (!OXTTileCacheExpandSprite(self, t_layer . id, t_visible_tiles))
 		return;
 
 	// This is true if we've already output the layer marker into the display
@@ -2605,21 +2605,21 @@ static void MCTileCacheTileSprite(MCTileCacheRef self, const MCTileCacheFrameLay
 		// Compute the top and bottom canvas cell the current row of sprite tiles
 		// covers - these can be between 0 and self -> tiles_down.
 		int32_t t_canvas_top, t_canvas_bottom;
-		t_canvas_top = MCMax(0, MCTileCacheTileFloor(self, t_layer . origin_y + y * self -> tile_size - t_sprite -> yorg));
-		t_canvas_bottom = MCMin(self -> tiles_down - 1, MCTileCacheTileCeiling(self, t_layer . origin_y + y * self -> tile_size - t_sprite -> yorg));
+		t_canvas_top = OXTMax(0, OXTTileCacheTileFloor(self, t_layer . origin_y + y * self -> tile_size - t_sprite -> yorg));
+		t_canvas_bottom = OXTMin(self -> tiles_down - 1, OXTTileCacheTileCeiling(self, t_layer . origin_y + y * self -> tile_size - t_sprite -> yorg));
 		for(int32_t x = t_visible_tiles . left; x < t_visible_tiles . right; x++)
 		{
 			// Compute the left and right canvas cell the current row of sprite
 			// tiles covers - these can be between 0 and self -> tiles_across.
 			int32_t t_canvas_left, t_canvas_right;
-			t_canvas_left = MCMax(0, MCTileCacheTileFloor(self, t_layer . origin_x + x * self -> tile_size - t_sprite -> xorg));
-			t_canvas_right = MCMin(self -> tiles_across - 1, MCTileCacheTileCeiling(self, t_layer . origin_x + x * self -> tile_size - t_sprite -> xorg));
+			t_canvas_left = OXTMax(0, OXTTileCacheTileFloor(self, t_layer . origin_x + x * self -> tile_size - t_sprite -> xorg));
+			t_canvas_right = OXTMin(self -> tiles_across - 1, OXTTileCacheTileCeiling(self, t_layer . origin_x + x * self -> tile_size - t_sprite -> xorg));
 
 			// Check to see if the sprite's tile is occluded
-			if (MCTileCacheFrontierIsOccluded(&self -> frontiers[t_canvas_top * self -> tiles_across + t_canvas_left]) &&
-				MCTileCacheFrontierIsOccluded(&self -> frontiers[t_canvas_bottom * self -> tiles_across + t_canvas_left]) &&
-				MCTileCacheFrontierIsOccluded(&self -> frontiers[t_canvas_top * self -> tiles_across + t_canvas_right]) &&
-				MCTileCacheFrontierIsOccluded(&self -> frontiers[t_canvas_bottom * self -> tiles_across + t_canvas_right]))
+			if (OXTTileCacheFrontierIsOccluded(&self -> frontiers[t_canvas_top * self -> tiles_across + t_canvas_left]) &&
+				OXTTileCacheFrontierIsOccluded(&self -> frontiers[t_canvas_bottom * self -> tiles_across + t_canvas_left]) &&
+				OXTTileCacheFrontierIsOccluded(&self -> frontiers[t_canvas_top * self -> tiles_across + t_canvas_right]) &&
+				OXTTileCacheFrontierIsOccluded(&self -> frontiers[t_canvas_bottom * self -> tiles_across + t_canvas_right]))
 				continue;
 
 			if (!t_layer_begun)
@@ -2627,18 +2627,18 @@ static void MCTileCacheTileSprite(MCTileCacheRef self, const MCTileCacheFrameLay
 				// We push the end-layer marker first, since the display list
 				// is run backwards (process front-to-back, render back-to-
 				// front).
-				MCTileCachePushEndLayerOntoDisplayList(self);
+				OXTTileCachePushEndLayerOntoDisplayList(self);
 				t_layer_begun = true;
 			}
 
-			MCTileCacheRenderSpriteTile(self, x, y, t_layer . id, t_layer . is_opaque);
+			OXTTileCacheRenderSpriteTile(self, x, y, t_layer . id, t_layer . is_opaque);
 		}
 	}
 	
 	// Push the layer 'begin' marker but only if we actually rendered any sprite
 	// tiles.
 	if (t_layer_begun)
-		MCTileCachePushBeginLayerOntoDisplayList(self,
+		OXTTileCachePushBeginLayerOntoDisplayList(self,
 					-t_sprite -> xorg + t_layer . origin_x - self -> viewport . x, -t_sprite -> yorg + t_layer . origin_y - self -> viewport . y,
 					t_layer . clip,
 					t_layer . opacity,
@@ -2649,8 +2649,8 @@ static void MCTileCacheTileSprite(MCTileCacheRef self, const MCTileCacheFrameLay
 	if (t_layer . is_opaque && t_layer . opacity == 255)
 	{
 		// Compute the region of the canvas touched by the sprite.
-		MCTileCacheRectangle t_inside_cells;
-		t_inside_cells = MCTileCacheComputeOccludedTiles(self, t_visible);
+		OXTTileCacheRectangle t_inside_cells;
+		t_inside_cells = OXTTileCacheComputeOccludedTiles(self, t_visible);
 
 		// Iterate over the affected frontiers from top to bottom.
 		for(int32_t y = t_inside_cells . top; y < t_inside_cells . bottom; y++)
@@ -2659,11 +2659,11 @@ static void MCTileCacheTileSprite(MCTileCacheRef self, const MCTileCacheFrameLay
 			for(int32_t x = t_inside_cells . left; x < t_inside_cells . right; x++)
 			{
 				// Fetch a pointer to the frontier.
-				MCTileCacheFrontier *t_frontier;
+				OXTTileCacheFrontier *t_frontier;
 				t_frontier = &self -> frontiers[y * self -> tiles_across + x];
 
 				// Mark the cell as occluded.
-				MCTileCacheFrontierSetOccluded(t_frontier);
+				OXTTileCacheFrontierSetOccluded(t_frontier);
 			}
 		}
 	}
@@ -2671,7 +2671,7 @@ static void MCTileCacheTileSprite(MCTileCacheRef self, const MCTileCacheFrameLay
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool MCTileCacheDoComposite(MCTileCacheRef self)
+static bool OXTTileCacheDoComposite(OXTTileCacheRef self)
 {
 	if (self -> display_list_frontier == 0)
 		return true;
@@ -2701,8 +2701,8 @@ static bool MCTileCacheDoComposite(MCTileCacheRef self)
 		if (self -> display_list[t_index] != 0)
 		{
 			// Non-zero means composite the tile, so first get the tile ptr.
-			MCTileCacheTile *t_tile;
-			t_tile = MCTileCacheGetTile(self, self -> display_list[t_index]);
+			OXTTileCacheTile *t_tile;
+			t_tile = OXTTileCacheGetTile(self, self -> display_list[t_index]);
 			
 			// Now compute its location.
 			int32_t t_x, t_y;
@@ -2724,15 +2724,15 @@ static bool MCTileCacheDoComposite(MCTileCacheRef self)
 		else if (!t_in_layer)
 		{
 			// A zero means start a layer if not in one.
-			MCRectangle32 t_clip;
+			OXTRectangle32 t_clip;
 			uint32_t t_ink, t_opacity;
 			
 			// IM-2014-02-28: [[ Bug 11617 ]] Call function to get layer values from display list
-			MCTileCachePopLayerFromDisplayList(self->display_list, t_index, t_ox, t_oy, t_clip, t_opacity, t_ink);
+			OXTTileCachePopLayerFromDisplayList(self->display_list, t_index, t_ox, t_oy, t_clip, t_opacity, t_ink);
 			
 			// Now we notify the compositor about starting a new layer.
 			if (self -> compositor . begin_layer != nil)
-				t_success = self -> compositor . begin_layer(self -> compositor . context, MCRectangle32ToMCRectangle(t_clip), t_opacity, t_ink);
+				t_success = self -> compositor . begin_layer(self -> compositor . context, OXTRectangle32ToOXTRectangle(t_clip), t_opacity, t_ink);
 			
 			// Mark ourselves as being within a layer.
 			t_in_layer = true;
@@ -2756,7 +2756,7 @@ static bool MCTileCacheDoComposite(MCTileCacheRef self)
 	return t_success;
 }
 
-bool MCTileCacheComposite(MCTileCacheRef self, MCStackSurface *p_surface, MCGRegionRef p_dirty_rgn)
+bool OXTTileCacheComposite(OXTTileCacheRef self, OXTStackSurface *p_surface, OXTGRegionRef p_dirty_rgn)
 {
 	// Keep track of whether the compositor calls succeeded.
 	bool t_success;
@@ -2768,7 +2768,7 @@ bool MCTileCacheComposite(MCTileCacheRef self, MCStackSurface *p_surface, MCGReg
 
 	// Next run through the display list (backwards).
 	if (t_success)
-		t_success = MCTileCacheDoComposite(self);
+		t_success = OXTTileCacheDoComposite(self);
 	
 	// Final step, tell the compositor we are done.
 	if (t_success && self -> compositor . end_frame != nil)
@@ -2777,7 +2777,7 @@ bool MCTileCacheComposite(MCTileCacheRef self, MCStackSurface *p_surface, MCGReg
 	return t_success;
 }
 
-bool MCTileCacheSnapshot(MCTileCacheRef self, MCRectangle p_area, MCGImageRef& r_image)
+bool OXTTileCacheSnapshot(OXTTileCacheRef self, OXTRectangle p_area, OXTGImageRef& r_image)
 {
 	if (self -> compositor . begin_snapshot == nil ||
 		self -> compositor . end_snapshot == nil)
@@ -2786,34 +2786,34 @@ bool MCTileCacheSnapshot(MCTileCacheRef self, MCRectangle p_area, MCGImageRef& r
 	bool t_success;
 	t_success = true;
     
-	MCGRaster t_raster;
+	OXTGRaster t_raster;
 	t_raster.width = p_area.width;
 	t_raster.height = p_area.height;
 	t_raster.pixels = nil;
 	t_raster.stride = p_area.width * sizeof(uint32_t);
 	// IM-2014-05-20: [[ GraphicsPerformance ]] Use opaque raster format for snapshot
-	t_raster.format = kMCGRasterFormat_xRGB;
+	t_raster.format = kOXTGRasterFormat_xRGB;
 	
 	if (t_success)
-		t_success = MCMemoryAllocate(t_raster.stride * t_raster.height, t_raster.pixels);
+		t_success = OXTMemoryAllocate(t_raster.stride * t_raster.height, t_raster.pixels);
 	
 	if (t_success)
 		t_success = self -> compositor . begin_snapshot(self -> compositor . context, p_area, t_raster);
 	
 	if (t_success)
-		t_success = MCTileCacheDoComposite(self);
+		t_success = OXTTileCacheDoComposite(self);
 	
 	if (t_success)
 		t_success = self -> compositor . end_snapshot(self -> compositor . context, p_area, t_raster);
 	
 	if (t_success)
 	{
-		t_success = MCGImageCreateWithRasterAndRelease(t_raster, r_image);
+		t_success = OXTGImageCreateWithRasterAndRelease(t_raster, r_image);
 		if (t_success)
 			t_raster.pixels = nil;
 	}
 
-	MCMemoryDeallocate(t_raster.pixels);
+	OXTMemoryDeallocate(t_raster.pixels);
 	
 	return t_success;
 }
