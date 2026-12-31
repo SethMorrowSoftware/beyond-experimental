@@ -30,7 +30,7 @@ numbers are those of 31 December 2026.
 | Headers that include each other in circles | None | Done, `engine_map.py` holds it |
 | Language and compilers | C++17 everywhere, Visual Studio 2022 | Done |
 | Layers: a file needs only what is below it | 407 of the 453 files on Linux, and about nine of ten on every other system; the rest stands above on purpose | Done, `engine_links.py` holds it in the build of every system |
-| Compiler warnings in our own code | 304 (Mac) to 697 (Android) | 0, and a new one stops a change (`compiler_warnings.py`) |
+| Compiler warnings in our own code | 304 (Mac) to 684 (Android) | 0, and a new one stops a change (`compiler_warnings.py`) |
 | A tool that searches the code for faults | None runs | One runs on every change, with no open finding |
 | A stack's window, written into the stack itself | 161 functions, 62 of them empty | One window class with a version for each system |
 | Shared files with code for one system in between | 144 files, about 550 places | Only where a written reason says so |
@@ -52,10 +52,8 @@ grep -rnE '^\s*delete\b|OXTValueRelease\(' engine/src | wc -l
 
 | Order | Pull request | What it is | Waits for |
 | --- | --- | --- | --- |
-| 1 | [79](https://github.com/oxt-beyond/beyond-experimental-dev/pull/79) | The engine's files, the Mac's classes and the engine's `rev` words get OXT names | Its checks |
-| 2 | [82](https://github.com/oxt-beyond/beyond-experimental-dev/pull/82) | The script language is a library with a test program of its own. This page | 79, which is merged into it already |
-| 3 | [85](https://github.com/oxt-beyond/beyond-experimental-dev/pull/85) | The layers are the same on every system, Android too, and are checked on each | 79 and 82 |
-| 4 | Not open yet: branch `claude/project-thread-hkkb1r` | Stage 1, first part: compiler warnings, and the faults that they showed | 82 |
+| 1 | [90](https://github.com/oxt-beyond/beyond-experimental-dev/pull/90) | The commands of the libraries and the IDE's own handlers get OXT names, and the old ones go on working | Its checks |
+| 2 | Not open yet: branch `claude/project-thread-hkkb1r` | Stage 1, first part: compiler warnings, and the faults that they showed | Nothing |
 
 Merge with "Create a merge commit": `.git-blame-ignore-revs` names commits that only
 rename, and squashing would lose them.
