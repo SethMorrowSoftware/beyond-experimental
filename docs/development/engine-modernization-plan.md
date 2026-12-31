@@ -14,6 +14,8 @@ Windows, macOS and Linux, with the web and Android engines beside them, so the
 plan now covers all of them. What a step does to one platform it says, and it
 names the platform that needs the step most.
 
+Whoever goes on with this work begins with [the handoff page](engine-handoff.md).
+
 A step goes ahead only once it has been agreed, one at a time. This document
 describes the steps; it does not start them.
 
@@ -1154,6 +1156,10 @@ on with what is open; `filter` with letters in brackets, `toUpper` of ß and ÿ,
 | Carbon's file calls leave macOS | No date | Lists on FAT and network disks, a few special folders, and resources: section 2.1 |
 
 ### 2.10 What is left, in order
+
+**The stages that were agreed on 31 December 2026 are on
+[a page of their own](engine-handoff.md)**, with what is open now, what "finished" means and
+what comes next. What follows is how it stood on 28 December.
 
 The wave that stood here is done (oxt-beyond/beyond-experimental-dev#38,
 oxt-beyond/beyond-experimental-dev#39 and oxt-beyond/beyond-experimental-dev#42),

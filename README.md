@@ -6192,8 +6192,10 @@ describes.
 
 New to the engine's source? The [guide to the untangled engine](docs/development/engine-guide.md)
 says how it is put together, where to look for what, and how to change a part of it.
-What was done to make the engine easier to test and change, and what comes next, is in the
+What was done to make the engine easier to test and change is in the
 [engine stabilization and modernization plan](docs/development/engine-modernization-plan.md).
+Whoever goes on with that work begins with [the handoff page](docs/development/engine-handoff.md):
+the goal, what is open and what comes next.
 
 ## Known limitations and plans
 
