@@ -204,6 +204,10 @@ class TheSplit(unittest.TestCase):
             got = self.step(job, 'Download the package')['with']
             self.assertEqual(got['name'], upload['name'])
             self.assertEqual(got['path'], 'dist')
+        # A download that stalls is stopped, and tried once more
+        first, second = (self.step(self.checks, 'Download the package' + x) for x in ('', ' (second try)'))
+        self.assertEqual((first['continue-on-error'], first['timeout-minutes']), (True, 8))
+        self.assertEqual((second['if'], second['with']), ("steps.%s.outcome != 'success'" % first['id'], first['with']))
         self.assertIn('make-package', self.checks['needs'])
         self.assertIn("needs.make-package.result == 'success'", self.checks['if'])
         # The outputs the moved checks read, from what was downloaded

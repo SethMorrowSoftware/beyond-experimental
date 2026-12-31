@@ -45,14 +45,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// (the name of the program is left out)
-static OXTStringRef s_command_line;
-
-OXTStringRef OXTWindowsGetCommandLine(void)
-{
-	return s_command_line;
-}
-
 // MW-2008-09-15: [[ Bug 7148 ]] Increase the maximum limit on the number of arguments to
 //   256 - should hopefully be enough for most people's applications!
 #define MAXARGS 256
@@ -251,7 +243,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	}
 
 	// SN-2014-11-19: [[ Bug 14058 ]] GetCommandLineW returns the executable name and the arguments, 
-	// but we do not want to include the former in s_command_line
+	// but we do not want to include the former in what is kept (dskw32.h)
 	csptr = lpWCmdLine;
 	if (*csptr == '"')
 	{
@@ -281,7 +273,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	
     // Ensure the command line variable gets set
 	// SN-2014-11-19: [[ Bug 14058 ]] We use the updated command line (a nil pointer is fine)
-    /* UNCHECKED */ OXTStringCreateWithWString(csptr, s_command_line);
+    OXTWindowsSetCommandLine(csptr);
     
 	// Convert the WStrings (UTF-16) into StringRefs
     LPWSTR *lpWargv = CommandLineToArgvW(lpWCmdLine, &argc);
@@ -383,7 +375,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	OXTWindowsUseErrnoOfThisThread();
 	int r = X_close();
     
-    OXTValueRelease(s_command_line);
+    OXTWindowsForgetCommandLine();
     
     OXTScriptFinalize();
 	OXTFinalize();

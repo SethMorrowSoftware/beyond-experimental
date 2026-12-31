@@ -2303,7 +2303,20 @@ jobs:
       # outputs its Package, Server zip and AppImage steps gave, so that
       # the checks below are the steps of before, unchanged. An artifact
       # keeps no file modes: the AppImage is made executable again
+      # (a download stalled for 75 minutes once: a time limit, and one more
+      # try)
       - name: Download the package
+        id: download
+        continue-on-error: true
+        timeout-minutes: 8
+        uses: actions/download-artifact@v8
+        with:
+          name: OXT-Beyond-linux-${{ matrix.arch }}-unchecked
+          path: dist
+
+      - name: Download the package (second try)
+        if: steps.download.outcome != 'success'
+        timeout-minutes: 8
         uses: actions/download-artifact@v8
         with:
           name: OXT-Beyond-linux-${{ matrix.arch }}-unchecked

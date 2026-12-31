@@ -104,14 +104,9 @@ The other nineteen have six files or fewer. Most of these groups come from what 
 things are: a card holds groups, a group holds buttons, and each of them asks the one
 that it is in. They may get smaller, but none is in the way of the layers.
 
-That is Linux, and the web is nearly the same. The other two are not as far:
-
-* **On the Mac and on Windows the largest group is larger,** 85 and 69 files. The
-  system's own files are in one group with the script language there.
-* **On Windows a ring is left at the top.** 52 files of layers 10 to 13 need each other:
-  the dispatcher, the chunks, stack files, commands, printing and the start. As far as the
-  source shows, it is because of one function: `w32relaunch.cpp` calls
-  `OXTWindowsGetCommandLine` (`dskw32main.cpp`), which stands in one file with `WinMain`.
+That is Linux, and the web is nearly the same. On the Mac and on Windows the largest group
+is larger, 85 and 69 files: the system's own files are in one group with the script
+language there.
 
 ### What the picture does not show
 
