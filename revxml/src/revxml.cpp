@@ -550,18 +550,19 @@ void XML_Init(char *args[], int nargs, char **retstring,
 			return;
 		}
 		else buffer[count] = lencode[buffer[count]-97];
-		passkey = computehash(buffer);
-		free(buffer);
-		if (atoi(args[1]) == passkey || REVXMLinited == True) {
-			*retstring = istrdup("TRUE");
-			REVXMLinited = True;
-		}
-		else {
-			*retstring = istrdup("FALSE");
-			littlecheat = True;
-		}
+	passkey = computehash(buffer);
+	free(buffer);
+	if (atoi(args[1]) == passkey || REVXMLinited == True) {
+		*retstring = istrdup("TRUE");
+		REVXMLinited = True;
 	}
-	else *error = True; *retstring = (char *)calloc(1, 1);
+	else {
+		*retstring = istrdup("FALSE");
+		littlecheat = True;
+	}
+	}
+	else *error = True;
+	*retstring = (char *)calloc(1, 1);
 }
 
 //------------------------------------DOCUMENT CALLBACKS--------------------------------------
