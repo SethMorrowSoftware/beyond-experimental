@@ -379,8 +379,6 @@ on ckShow
 end ckShow
 
 on ckFinished
-   local tTook
-   put cwAsk("ckFound", "took") into tTook
    set the text of field "note" of me to "Done. Nothing has been sent: see the report, and share it if you like."
 end ckFinished
 

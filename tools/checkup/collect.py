@@ -90,9 +90,9 @@ def failed(report):
 
 
 def markdown(reports):
-    out = ['| Beyond (build) | System | Processor | Installation | Engine tests | Text | Responsiveness | Speed |',
+    out = ['| Program (build) | System | Processor | Installation | Engine tests | Text | Responsiveness | Speed |',
            '| --- | --- | --- | --- | --- | --- | --- | --- |']
-    order = sorted(reports, key=lambda r: (r[1].get(('computer', 'beyond'), ''), r[1].get(('computer', 'system'), '')))
+    order = sorted(reports, key=lambda r: (r[1].get(('computer', 'version'), ''), r[1].get(('computer', 'system'), '')))
     broken = collections.defaultdict(list)
     for _, r in order:
         def get(section, name):
@@ -101,8 +101,9 @@ def markdown(reports):
         if failed(r):
             states[1] += ', %d failed' % len(failed(r))
         states[4] = get('speed', 'index')
-        out.append('| %s (%s) | %s | %s | %s |' % (get('computer', 'beyond'), get('computer', 'build'), get('computer', 'system'),
-                                                  get('computer', 'processor'), ' | '.join(states)))
+        out.append('| %s %s (%s) | %s | %s | %s |' % (get('computer', 'program'), get('computer', 'version'),
+                                                     get('computer', 'build'), get('computer', 'system'),
+                                                     get('computer', 'processor'), ' | '.join(states)))
         for name in failed(r):
             broken[name].append(get('computer', 'system'))
     if broken:

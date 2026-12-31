@@ -79,7 +79,8 @@ made\t2026-12-31 04:00 UTC
 from\tAda
 
 [computer]
-beyond\t0.2.10
+program\tOXT-Beyond
+version\t0.2.10
 build\t202612310019
 system\tWindows 10 26H2 build 26300
 processor\tx86_64
@@ -182,7 +183,7 @@ class TestReports(unittest.TestCase):
             reports, others = collect.gather([folder])
             self.assertEqual((len(reports), len(others)), (2, 1))
             table = collect.markdown(reports)
-            self.assertIn('| 0.2.10 (202612310019) | Windows 10 26H2 build 26300 | x86_64 |', table)
+            self.assertIn('| OXT-Beyond 0.2.10 (202612310019) | Windows 10 26H2 build 26300 | x86_64 |', table)
             self.assertIn('core/a.livecodescript TestB', table)
 
 

@@ -84,6 +84,9 @@ end ckPartNow
 -- What was found of a part: "state" (empty, running, good, look, bad or
 -- skipped), "headline", "lines" or "private"
 function ckFound pPart, pWhat
+   if pPart is not among the items of kParts then
+      return empty
+   end if
    return sFound[pPart][pWhat]
 end ckFound
 
@@ -380,10 +383,9 @@ end ckFileText
 function ckComputer
    local tOut, tKey, tText, tLine, tVersion, tKept
    put ckRootLine(".version") into tVersion
-   if tVersion is empty then
-      put "beyond" & tab & "not found" & return into tOut
-   else
-      put "beyond" & tab & tVersion & return into tOut
+   put "program" & tab & ckProgram() & return into tOut
+   if tVersion is not empty then
+      put "version" & tab & tVersion & return after tOut
       put "build" & tab & ckRootLine(".buildnumber") & return after tOut
       put "commit" & tab & char 1 to 10 of ckRootLine(".commit") & return after tOut
    end if
@@ -443,6 +445,20 @@ function ckComputer
    end repeat
    return line 1 to -1 of tKept
 end ckComputer
+
+-- What the IDE calls itself: the first words of its about.dat
+private function ckProgram
+   local tName
+   set the itemDelimiter to "%"
+   put item 1 of ckRootLine("about.dat") into tName
+   if tName is empty then
+      if the version contains "Beyond" then
+         return "OXT-Beyond"
+      end if
+      return "another program"
+   end if
+   return tName
+end ckProgram
 
 private function ckScreens
    local tOut, tIndex, tRects, tScales, tRect
@@ -557,9 +573,9 @@ private command ckInstallEnd pLog, pHow
          repeat for each line tLine in line 1 to 20 of tErrors
             ckLine "install", "   ", tLine
          end repeat
-         ckConclude "install", "bad", tCount && ckPlural(tCount, "script") && "of the IDE" && ckDoes(tCount, "do") && "not compile. Installing OXT-Beyond again may mend it."
+         ckConclude "install", "bad", tCount && ckPlural(tCount, "script") && "of the IDE" && ckDoes(tCount, "do") && "not compile. Installing it again may mend that."
       else if sFound["install"]["missing"] is true then
-         ckConclude "install", "bad", "Parts of the installation are missing. Installing OXT-Beyond again may mend it."
+         ckConclude "install", "bad", "Parts of the installation are missing. Installing it again may mend that."
       else
          ckConclude "install", "good", "All" && ckThousands(tScripts) && "scripts of the IDE compile."
       end if
@@ -1800,7 +1816,7 @@ function ckSummary
    repeat for each line tLine in tComputer
       put item 2 of tLine into tWhat[item 1 of tLine]
    end repeat
-   put "Beyond Checkup:" && "OXT-Beyond" && tWhat["beyond"] & ", build" && tWhat["build"] & return into tOut
+   put "Beyond Checkup:" && tWhat["program"] && tWhat["version"] & ", build" && tWhat["build"] & return into tOut
    put tWhat["system"] & "," && tWhat["processor"] & ", screen" && tWhat["screens"] & return after tOut
    repeat for each item tPart in "install" & tab & "engine" & tab & "text" & tab & "response" & tab & "speed"
       if sFound[tPart]["state"] is not empty then

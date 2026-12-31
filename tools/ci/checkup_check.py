@@ -18,21 +18,22 @@
 """Make Beyond Checkup (tools/checkup) with an installed OXT-Beyond, run it
 there from beginning to end, and read its report.
 
-  python3 tools/ci/checkup_check.py --root DIR --engine ENGINE
-      --standalone ENGINE --out DIR [--stack FILE] [--timeout SECONDS]
+  python3 tools/ci/checkup_check.py --install DIR --out DIR
+      [--platform PLATFORM] [--engine ENGINE] [--stack FILE]
+      [--timeout SECONDS]
 
---root is the folder with the Toolset, --engine the development engine and
---standalone an engine to open the stack in: it needs a screen (on Linux run
-this under xvfb-run). The stack finds the engine for its tests in the
-installation by itself, as it does for a user. --stack takes a stack that is
-made already.
+The installation's own engine makes the stack (--engine names another: on
+Windows, a copy of it when an IDE is open), and its standalone engine opens
+it. That needs a screen: on Linux, run this under xvfb-run. The stack finds
+the engine for its tests in the installation by itself, as it does for a
+user. --stack takes a stack that is made already.
 
 The check fails when the stack does not come to its end, when a part of the
 report is missing or says "bad", when fewer than 95 of 100 tests were run,
 when a benchmark could not be timed (SQLite's can not: no IDE has loaded
 revDB here), or when the report has this user's name, home folder or
 computer's name in it. What it writes stays in --out: the stack, report.txt,
-summary.txt, text.png and progress.txt.
+summary.txt, progress.txt, and pictures of the text sample and the window.
 
 Exit status 0 when all is well, 1 otherwise. Under GitHub Actions a failure
 is an annotation too.
@@ -45,10 +46,18 @@ import re
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(REPO, 'tools', 'oxt'))
+
+import media_check  # noqa: E402
+import package  # noqa: E402
+import run_livecode_check as rlc  # noqa: E402
+
 PARTS = ('install', 'engine', 'text', 'response', 'speed')
 NEED_THE_IDE = ('databaseWrite', 'databaseRead')
 
@@ -108,9 +117,9 @@ def judge(text, private):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    p.add_argument('--root', required=True)
-    p.add_argument('--engine', required=True)
-    p.add_argument('--standalone', required=True)
+    p.add_argument('--install', required=True)
+    p.add_argument('--platform', choices=list(package.PLATFORMS), default=rlc.default_platform())
+    p.add_argument('--engine')
     p.add_argument('--out', required=True)
     p.add_argument('--stack')
     p.add_argument('--timeout', type=float, default=600)
@@ -119,24 +128,29 @@ def main(argv=None):
         sys.stdout.reconfigure(errors='replace')
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
+    platform = package.PLATFORMS[args.platform]
+    args.bin_dir = args.package = None
+    layout = rlc.find_layout(args, platform, [])
     stack = args.stack and os.path.abspath(args.stack)
     if not stack:
         stack = os.path.join(out, 'Beyond Checkup.oxtstack')
         made = subprocess.run([sys.executable, os.path.join(REPO, 'tools', 'checkup', 'build_checkup.py'),
-                               '--engine', args.engine, '--out', stack])
+                               '--engine', layout.engine, '--out', stack])
         if made.returncode != 0:
             return 1
-    for name in ('report.txt', 'summary.txt', 'text.png', 'progress.txt'):
+    for name in ('report.txt', 'summary.txt', 'text.png', 'progress.txt', 'window.png', 'window-report.png'):
         if os.path.exists(os.path.join(out, name)):
             os.remove(os.path.join(out, name))
     env = dict(os.environ, OXT_CHECKUP_OUT=out.replace('\\', '/'),
-               OXT_CHECKUP_ROOT=os.path.abspath(args.root).replace('\\', '/'),
-               OXT_CHECKUP_IDE_ENGINE=os.path.abspath(args.engine).replace('\\', '/'))
+               OXT_CHECKUP_ROOT=layout.tools.replace('\\', '/'),
+               OXT_CHECKUP_IDE_ENGINE=os.path.abspath(layout.engine).replace('\\', '/'))
     began = time.time()
     log = os.path.join(out, 'engine.log')
-    with open(log, 'wb') as f:
+    base = os.environ.get('RUNNER_TEMP') or tempfile.gettempdir()
+    with open(log, 'wb') as f, tempfile.TemporaryDirectory(prefix='oxt-checkup-', dir=base) as work:
+        standalone, _ = media_check.stage_runtime(layout.tools, platform, work)
         try:
-            status = subprocess.run([os.path.abspath(args.standalone), stack.replace('\\', '/')], env=env,
+            status = subprocess.run([standalone, stack.replace('\\', '/')], env=env,
                                     timeout=args.timeout, stdin=subprocess.DEVNULL, stdout=f,
                                     stderr=subprocess.STDOUT).returncode
         except subprocess.TimeoutExpired:
