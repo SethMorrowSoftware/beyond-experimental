@@ -680,7 +680,7 @@ end ckIdeEngineCopy
 -- The standalone engine of this installation, which the tests are written
 -- for, ready to run; empty when there is none
 private function ckStandalone
-   local tRoot, tTry, tFile, tFound, tCopy, tLibrary
+   local tRoot, tTry, tFile, tFound, tCopy, tLibrary, tName
    if sTestEngine is not empty then
       return sTestEngine
    end if
@@ -737,14 +737,19 @@ private function ckStandalone
    if not ckCopy(tFound, tCopy) then
       return empty
    end if
-   if the platform is "Win32" then
-      set the itemDelimiter to "/"
-      put item 1 to -2 of tFound & "/Support/revsecurity.dll" into tLibrary
-      if there is a file tLibrary then
-         get ckCopy(tLibrary, sFolder & "/revsecurity.dll")
-      end if
-   else
+   if the platform is not "Win32" then
       get ckShell("chmod 755" && ckQuoted(tCopy))
+   end if
+   -- (the engine looks for its library of encryption beside itself)
+   if the platform is "Win32" then
+      put "revsecurity.dll" into tName
+   else
+      put "revsecurity.so" into tName
+   end if
+   set the itemDelimiter to "/"
+   put item 1 to -2 of tFound & "/Support/" & tName into tLibrary
+   if there is a file tLibrary then
+      get ckCopy(tLibrary, sFolder & "/" & tName)
    end if
    put tCopy into sTestEngine
    return sTestEngine

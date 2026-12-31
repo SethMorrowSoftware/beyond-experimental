@@ -397,6 +397,9 @@ end bench_smallFiles
 on bench_saveStack
    lock messages
    save stack "Checkup Bench Saved" as (sFolder & "/bench-save.livecode")
+   if the result is not empty then
+      throw the result
+   end if
    unlock messages
 end bench_saveStack
 
