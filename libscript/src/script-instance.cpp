@@ -1286,7 +1286,7 @@ bool OXTScriptForeignHandlerInfoParse(OXTStringRef p_binding, OXTScriptForeignHa
             return OXTScriptThrowMissingFunctionInForeignBindingError();
         }
         
-        OXTScriptThreadAffinity t_thread_affinity;
+        OXTScriptThreadAffinity t_thread_affinity = kOXTScriptThreadAffinityDefault;
         t_success = t_success && __OXTScriptGetThreadAffinity(*t_thread, t_thread_affinity);
         
         if (t_success)
@@ -1367,7 +1367,7 @@ bool OXTScriptForeignHandlerInfoParse(OXTStringRef p_binding, OXTScriptForeignHa
                                    OXTRangeMake(t_selector_start, UINDEX_MAX),
                                                        &t_selector_name);
         
-        OXTScriptThreadAffinity t_thread_affinity;
+        OXTScriptThreadAffinity t_thread_affinity = kOXTScriptThreadAffinityDefault;
         t_success = t_success && __OXTScriptGetThreadAffinity(*t_thread, t_thread_affinity);
         
         if (t_success)
@@ -1436,7 +1436,7 @@ bool OXTScriptForeignHandlerInfoParse(OXTStringRef p_binding, OXTScriptForeignHa
         t_success = t_success &&
                     __split_function_signature(*t_function_string, &t_function, &t_arguments, &t_return);
         
-        OXTScriptThreadAffinity t_thread_affinity;
+        OXTScriptThreadAffinity t_thread_affinity = kOXTScriptThreadAffinityDefault;
         t_success = t_success && __OXTScriptGetThreadAffinity(*t_thread, t_thread_affinity);
         
         if (t_success)
