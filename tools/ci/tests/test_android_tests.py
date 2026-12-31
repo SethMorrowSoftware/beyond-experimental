@@ -145,6 +145,124 @@ class RunLines(unittest.TestCase):
         self.assertEqual(r.error, 'cannot read oxt-tests/x')
 
 
+class LastWords(unittest.TestCase):
+    """What is shown of the device's log when the app stopped"""
+
+    def crash(self, frames):
+        at_ = 'F/DEBUG   ( 8347): '
+        return ['F/libc    ( 8203): Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR)', at_ + '*** ' * 16,
+                at_ + 'signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000018'] + \
+            [at_ + '    %s 0000000000000000  %s 00007ea495de2f90' % x for x in (('rax', 'rbx'), ('r8 ', 'r9 '), ('rip', 'rsp'))] + \
+            [at_ + 'backtrace:'] + [at_ + '      #%02d pc 00000000003191ca  librevandroid.so' % n for n in range(frames)]
+
+    def test_a_short_log_is_shown_whole(self):
+        lines = ['W/libc    ( 1): Access denied'] * 5 + self.crash(20)
+        self.assertEqual(at.crash_lines(lines), lines)
+
+    def test_a_deep_crash_shows_where_it_was(self):
+        shown = at.crash_lines(['W/libc    ( 1): Access denied'] * 90 + self.crash(20) + self.crash(200))
+        self.assertEqual(len(shown), 61)
+        self.assertIn('signal 11', shown[1])
+        self.assertTrue(any('#00 pc' in line for line in shown))
+        self.assertFalse(any(' rax ' in line or ' rip ' in line for line in shown))
+        self.assertIn('(143 lines left out)', shown)
+        self.assertIn('#199 pc', shown[-1])
+
+    def test_a_log_without_a_crash_shows_its_end(self):
+        lines = ['W/libc    ( 1): line %d' % n for n in range(100)]
+        self.assertEqual(at.crash_lines(lines), lines[-60:])
+
+
+class MemoryCheck(unittest.TestCase):
+    """--memory-check: the device's C library checks the app's memory"""
+
+    def device(self, users=('2000', '0'), keeps=True):
+        d = at.Device('/adb', 'emulator-5554')
+        d.asked, props, users = [], {}, list(users)
+
+        def a(*cmd, timeout=180):
+            d.asked.append(cmd)
+            if cmd == ('shell', 'id', '-u'):
+                return 0, (users.pop(0) if len(users) > 1 else users[0]) + '\n'
+            if cmd[:2] == ('shell', 'getprop'):
+                return 0, props.get(cmd[2], '') + '\n'
+            m = re.match(r'setprop (\S+) "(.*)"$', cmd[1]) if cmd[0] == 'shell' else None
+            if m and keeps:
+                props[m.group(1)] = m.group(2)
+            return 0, 'restarting adbd as root'
+        d.a = a
+        return d
+
+    def check(self, d):
+        waits = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            d.check_memory(wait=5, sleep=waits.append)
+        return waits
+
+    def test_it_is_asked_of_the_app_alone(self):
+        d = self.device()
+        # (adb was not root at once)
+        self.assertEqual(self.check(d), [1])
+        self.assertEqual(d.asked[0], ('root',))
+        asked = [x[1] for x in d.asked if x[1:2] and x[1].startswith('setprop')]
+        self.assertEqual(asked, ['setprop wrap.%s "LIBC_DEBUG_MALLOC_OPTIONS=\'%s\'"' % (
+            at.IDENTIFIER, at.MEMORY_CHECK)])
+
+    def test_it_fits_a_property(self):
+        # (Android's own limit is 91 characters: a longer value is not set)
+        self.assertLessEqual(len("LIBC_DEBUG_MALLOC_OPTIONS='%s'" % at.MEMORY_CHECK), 91)
+
+    def test_a_device_that_cannot_is_an_error(self):
+        # never a run that says it checked, and did not
+        with self.assertRaisesRegex(at.CheckError, 'adb is not root'):
+            self.check(self.device(users=('2000',)))
+        with self.assertRaisesRegex(at.CheckError, 'no memory check: wrap'):
+            self.check(self.device(keeps=False))
+
+    def test_what_it_says_is_kept_and_shown(self):
+        d = at.Device('/adb', 'emulator-5554')
+        fault = 'E/malloc_debug( 4321): +++ ALLOCATION 0x7b10 SIZE 24 HAS A CORRUPTED REAR GUARD\n'
+        d.lines = [line('BEGIN 1'), fault]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(d.take(), [line('BEGIN 1'), fault])
+        self.assertEqual(d.memory, [fault.rstrip()])
+        self.assertIn('CORRUPTED REAR GUARD', out.getvalue())
+        self.assertIsNone(at.says(fault))
+
+    def run_command(self, memory, *flags):
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, at.TESTS_JSON), 'w') as f:
+                json.dump(['x: TestOne'], f)
+            os.makedirs(os.path.join(tmp, 'out'))
+            open(os.path.join(tmp, 'out', 'debug.apk'), 'wb').close()
+            open(os.path.join(tmp, 'baseline.txt'), 'w').close()
+            d = FakeDevice(1)
+            d.memory = memory
+            did = []
+            d.install, d.listen, d.close = (lambda apk: did.append('install')), (lambda: did.append('listen')), lambda: None
+            d.check_memory = lambda: did.append('check')
+            real = at.run_tests
+
+            def runs(device, count, timeout, restarts, report=None, **kw):
+                return real(device, count, timeout, restarts, clock=d.clock, sleep=d.sleep, report=report, **kw)
+            with mock.patch.object(at, 'Device', lambda adb, serial: d), \
+                    mock.patch.object(at, 'adb_path', lambda sdk: '/adb'), \
+                    mock.patch.object(at, 'run_tests', runs), \
+                    mock.patch.dict(os.environ, {'GITHUB_STEP_SUMMARY': '', 'GITHUB_ACTIONS': ''}), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                status = at.main(['run', '--work', tmp, '--serial', 'emulator-5554', '--sdk', tmp, '--engine', 'beyond',
+                                  '--baseline', os.path.join(tmp, 'baseline.txt')] + list(flags))
+        return status, did
+
+    def test_a_fault_fails_a_run_whose_tests_passed(self):
+        fault = ['E/malloc_debug( 4321): +++ ALLOCATION 0x7b10 USED AFTER FREE']
+        # (it is asked for after the app is there, before it starts)
+        self.assertEqual(self.run_command(fault, '--memory-check'), (1, ['install', 'check', 'listen']))
+        self.assertEqual(self.run_command([], '--memory-check'), (0, ['install', 'check', 'listen']))
+        self.assertEqual(self.run_command([]), (0, ['install', 'listen']))
+
+
 class FakeDevice:
     """The tests' app on a stand-in device: it plays the tests (behaviour:
     {line: 'pass', 'fail', 'crash', 'hang', 'quit' (the runner cancels it,
@@ -179,6 +297,7 @@ class FakeDevice:
         self.hung = False
         self.agains = []
         self.dropped_lines = []
+        self.memory = []
 
     def clock(self):
         return self.now
@@ -1428,9 +1547,13 @@ class Workflow(unittest.TestCase):
                       self.steps['Unpack the IDE, and put this builder and the runtime into it']['run'])
 
     def test_the_engine_runs_them(self):
-        run = self.steps['Run the tests']['run']
+        step = self.steps['Run the tests']
+        run = step['run']
         self.assertIn('--engine "$ENGINE"', run)
-        self.assertIn('[ "$ENGINE" = beyond ] && flag=(--check-engine "$WORK/engine")', run)
+        self.assertIn('[ "$ENGINE" = beyond ] && flag+=(--check-engine "$WORK/engine")', run)
+        # started by hand, with the memory check
+        self.assertEqual(step['env'], {'MEMORY_CHECK': '${{ inputs.memory_check }}'})
+        self.assertIn('[ "$MEMORY_CHECK" = true ] && flag=(--timeout 240 --memory-check)', run)
         # each run shows that the tests whose lines the log lost can be
         # run again
         self.assertIn('--again-check', run)
@@ -1450,9 +1573,10 @@ class Workflow(unittest.TestCase):
 
     def test_by_hand(self):
         inputs = (self.wf.get('on') or self.wf[True])['workflow_dispatch']['inputs']
-        self.assertEqual({name: x['default'] for name, x in inputs.items()}, {'engine_run': '', 'filter': ''})
+        self.assertEqual({name: x['default'] for name, x in inputs.items()}, {'engine_run': '', 'filter': '',
+                                                                              'memory_check': False})
         # never a part of a command, which it could change
-        self.assertEqual(self.text.count('${{ inputs.'), 2)
+        self.assertEqual(self.text.count('${{ inputs.'), 3)
         for job in self.wf['jobs'].values():
             for step in job['steps']:
                 self.assertNotIn('inputs.', step.get('run', ''))
