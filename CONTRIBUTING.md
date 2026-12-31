@@ -271,7 +271,10 @@ and line endings). For new code, the upstream guides still apply:
   and CEF's wrapper library) is compiled as C++20, because CEF 156's
   headers need it: with the same compiler on Windows, and with g++-10 on
   Linux x86-64 (`tools/cxx_by_std.sh`; the system's compiler where there
-  is no g++-10).
+  is no g++-10). The names of the engine's classes, functions, constants
+  and macros begin with `OXT`, which was `MC` in LiveCode
+  ([the engine's names](docs/development/engine-names.md)); CI fails on an
+  old one.
 - xTalk Builder:
   [Builder Style Guide](docs/guides/Builder%20Style%20Guide.md).
 - xTalk script in the IDE: keep the style of the surrounding script.
@@ -391,6 +394,10 @@ header; see
   [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (or a new section for
   a new source), and say in the code, where it helps, where it came from.
   A reporter whose report led to a fix is named in the changelog line.
+  Its engine has the names that ours had before: run
+  `python3 tools/rename_engine_names.py` over the tree after copying code
+  in, or merge with its `--merge`
+  ([the engine's names](docs/development/engine-names.md)).
 - **A file from LiveCode Community, changed for the first time** needs
   its "Modified from LiveCode Community" notice (GPLv3 section 5(a); see
   [NOTICE-OF-MODIFICATIONS.md](NOTICE-OF-MODIFICATIONS.md)):

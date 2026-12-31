@@ -85,7 +85,7 @@ class TheEngine(unittest.TestCase):
         self.assertIn('extern "C" MC_DLLEXPORT_DEF void MCWidgetGetMyPaintForAppearance(uinteger_t p_type, '
                       'MCCanvasColorRef p_light, MCCanvasColorRef p_dark, MCCanvasPaintRef& r_paint)', self.syntax)
         lcb = read('engine', 'src', 'widget.lcb')
-        self.assertIn('public foreign handler MCWidgetGetMyPaintForAppearance(in pPaintType as CUInt, '
+        self.assertIn('public foreign handler MCWidgetGetMyPaintForAppearance(in pPaintType as CUInt, '  # an old name, kept
                       'in pLight as Color, in pDark as Color, out rPaint as Paint) returns nothing '
                       'binds to "<builtin>"', lcb)
 
@@ -115,7 +115,7 @@ class TheWidgets(unittest.TestCase):
                 source = read('extensions', 'widgets', name, name + '.lcb')
                 for paint in PAINTS:
                     self.assertNotIn('my %s paint' % paint, source)
-                self.assertIn('MCWidgetGetMyPaintForAppearance(pType,', source)
+                self.assertIn('MCWidgetGetMyPaintForAppearance(pType,', source)  # an old name, kept
                 for paint, (number, short, _prop) in PAINTS.items():
                     for call in re.findall(r'paintFor\((\d), k%sLight, k%sDark\)' % (short, short), source):
                         self.assertEqual(call, number, '%s: paintFor(%s, k%sLight...)' % (name, call, short))
@@ -235,7 +235,7 @@ class TheIconPicker(unittest.TestCase):
         self.assertIn('r_dark = MCWidgetIsInDarkAppearance(MCWidgetGetHost(MCWidgetGetCurrent()));', call)
         self.assertLess(syntax.index('static bool MCWidgetIsInDarkAppearance('),
                         syntax.index('MCWidgetGetMyAppearanceIsDark('))
-        self.assertIn('public foreign handler MCWidgetGetMyAppearanceIsDark(out rDark as CBool) returns nothing '
+        self.assertIn('public foreign handler MCWidgetGetMyAppearanceIsDark(out rDark as CBool) returns nothing '  # an old name, kept
                       'binds to "<builtin>"', read('engine', 'src', 'widget.lcb'))
 
     def test_every_colour_comes_from_getpaint(self):
@@ -244,7 +244,7 @@ class TheIconPicker(unittest.TestCase):
         self.assertNotIn('color kIconColor', body)
         self.assertNotIn('stringToColor(', body)
         self.assertEqual(body.count('getPaint("icon", "fill")'), 3)
-        self.assertIn('MCWidgetGetMyAppearanceIsDark(tDark)', self.source)
+        self.assertIn('MCWidgetGetMyAppearanceIsDark(tDark)', self.source)  # an old name, kept
 
     def test_the_light_colours_are_as_before(self):
         # each colour's light return is the one before the change, and the
@@ -332,7 +332,7 @@ class TheIconChooser(unittest.TestCase):
 
     def test_dark_icons_only_adds_to_the_engines_decision(self):
         dark = between(self.source, 'private handler isDarkAppearance() returns Boolean', '\nend handler\n')
-        self.assertLess(dark.index('if mDarkIcons then'), dark.index('MCWidgetGetMyAppearanceIsDark(tDark)'))
+        self.assertLess(dark.index('if mDarkIcons then'), dark.index('MCWidgetGetMyAppearanceIsDark(tDark)'))  # an old name, kept
         self.assertIn('return tDark', dark)
         setter = between(self.source, 'public handler setDarkIcons(in pDark as Boolean)', '\nend handler\n')
         self.assertIn('redraw all', setter)
