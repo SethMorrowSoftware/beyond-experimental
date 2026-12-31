@@ -104,12 +104,12 @@ public:
     }
 
     /* Allow the creation of an iterator over a const span from an
-     * iterator over a non-const span. */
-    constexpr OXTSpanIterator(const OXTSpanIterator<Span, false>& other)
+     * iterator over a non-const span.  (As a template it isn't the copy
+     * constructor of the non-const one, so copying is the compiler's.) */
+    template <bool OtherIsConst,
+              typename = typename std::enable_if<IsConst && !OtherIsConst>::type>
+    constexpr OXTSpanIterator(const OXTSpanIterator<Span, OtherIsConst>& other)
         : m_span(other.m_span), m_index(other.m_index) {}
-
-    /* ---------- Assignment ops */
-    OXTSpanIterator& operator=(const OXTSpanIterator& other) = default;
 
     /* ---------- Element access */
     constexpr reference operator*() const

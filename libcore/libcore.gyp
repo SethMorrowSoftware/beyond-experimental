@@ -30,25 +30,14 @@
 				'include/core.h',
 				'include/filesystem.h',
 				'include/thread.h',
-				'include/thunk.h',
 				
 				'src/core.cpp',
 				'src/filesystem.cpp',
 				'src/thread.cpp',
-				'src/thunk.cpp',
 			],
 			
 			'conditions':
 			[
-				[
-					'OS != "win"',
-					{
-						'sources!':
-						[
-							'src/thunk.cpp',
-						],
-					},
-				],
 				[
 					'OS == "win"',
 					{

@@ -68,28 +68,13 @@
 #include <dlfcn.h>
 #include <link.h>
 
-#if __ANDROID_API__ < 21
-extern "C" __attribute__((weak)) int
-dl_iterate_phdr(int (*)(struct dl_phdr_info *, size_t, void *),
-                void *);
-#endif
-
 class __OXTSLibraryHandleAndroid: public __OXTSLibraryHandlePosix
 {
 public:
     bool
     CopyNativePath(OXTStringRef& r_native_path) const
     {
-        const char *t_sys_filename = nullptr;
-        if (dl_iterate_phdr == nullptr)
-        {
-            t_sys_filename = CopyNativePathLegacy();
-        }
-        else
-        {
-            t_sys_filename = CopyNativePathModern(m_handle).Run();
-        }
-
+        const char *t_sys_filename = CopyNativePathModern(m_handle).Run();
         if (t_sys_filename == nullptr)
         {
             return __OXTSLibraryThrowResolvePathFailed();
@@ -190,29 +175,6 @@ private:
         void *m_handle;
         const char *m_filename;
     };
-    
-    const char *CopyNativePathLegacy(void) const
-    {
-        struct soinfo {
-            char        __padding[128];
-            const void* phdr;
-            size_t      phnum;
-            void*       entry;
-            void*       base;
-        };
-        
-        const struct soinfo* t_si =
-                static_cast<const struct soinfo*>(m_handle);
-        
-        Dl_info t_addr_info;
-        if (dladdr(t_si->base,
-                   &t_addr_info) == 0)
-        {
-            return nullptr;
-        }
-        
-        return t_addr_info.dli_fname;
-    }
 };
 
 typedef class __OXTSLibraryHandleAndroid __OXTSLibraryHandle;

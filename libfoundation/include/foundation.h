@@ -1056,9 +1056,12 @@ extern void __OXTUnreachable(void) ATTRIBUTE_NORETURN;
 
 #define OXTAssert(expr)  (void)(0 ? (expr) : 0)
 
-#define OXTLog(...) (void)(0 ? (__VA_ARGS__) : 0)
+// (What is logged is looked at by the compiler, but never worked out)
+static inline void __OXTLogNothing(const char *format, ...) { (void)format; }
 
-#define OXTLogWithTrace(...) (void)(0 ? (__VA_ARGS__) : 0)
+#define OXTLog(...) (void)(0 ? __OXTLogNothing(__VA_ARGS__) : (void)0)
+
+#define OXTLogWithTrace(...) (void)(0 ? __OXTLogNothing(__VA_ARGS__) : (void)0)
 
 #if defined(__clang__) || (defined(__GNUC__) && (__GNUC__ >  4 || (__GNUC__ == 4 && __GNUC_MINOR__ > 5)))
 

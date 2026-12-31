@@ -210,24 +210,34 @@ static hash_t __OXTNameIndexHash(const char_t *p_chars, uindex_t p_char_count)
     {
     case 11:
         t_hash.consume(*p_chars++);
+        [[fallthrough]];
     case 10:
         t_hash.consume(*p_chars++);
+        [[fallthrough]];
     case 9:
         t_hash.consume(*p_chars++);
+        [[fallthrough]];
     case 8:
         t_hash.consume(*p_chars++);
+        [[fallthrough]];
     case 7:
         t_hash.consume(*p_chars++);
+        [[fallthrough]];
     case 6:
         t_hash.consume(*p_chars++);
+        [[fallthrough]];
     case 5:
         t_hash.consume(*p_chars++);
+        [[fallthrough]];
     case 4:
         t_hash.consume(*p_chars++);
+        [[fallthrough]];
     case 3:
         t_hash.consume(*p_chars++);
+        [[fallthrough]];
     case 2:
         t_hash.consume(*p_chars++);
+        [[fallthrough]];
     case 1:
         t_hash.consume(*p_chars++);
         break;

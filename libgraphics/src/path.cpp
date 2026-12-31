@@ -320,19 +320,11 @@ enum OXTGPathArcBeginStyle
 // Approximate arc with angle <= 90 using Bezier curve
 static void _OXTGPathAcuteArcTo(OXTGPathRef self, OXTGPathArcBeginStyle p_begin, const OXTGPoint &p_center, const OXTGSize p_radii, OXTGFloat p_start_angle, OXTGFloat p_sweep, OXTGFloat p_x_angle)
 {
-#define RIGHT_ANGLE_SCALE 0.551784
-	OXTGSize t_k;
+	OXTGFloat t_h;
+	t_h = tanf(p_sweep / 4);
 	
-	if (p_sweep == M_PI_2)
-		t_k = OXTGSizeScale(p_radii, RIGHT_ANGLE_SCALE);
-	else if (p_sweep == -M_PI_2)
-		t_k = OXTGSizeScale(p_radii, -RIGHT_ANGLE_SCALE);
-	else
-	{
-		OXTGFloat t_h;
-		t_h = tanf(p_sweep / 4);
-		t_k = OXTGSizeScale(p_radii, 4 * t_h / 3);
-	}
+	OXTGSize t_k;
+	t_k = OXTGSizeScale(p_radii, 4 * t_h / 3);
 	
 	OXTGFloat t_cos_a, t_sin_a, t_cos_b, t_sin_b;
 	

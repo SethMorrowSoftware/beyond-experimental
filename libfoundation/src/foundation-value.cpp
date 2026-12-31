@@ -733,7 +733,7 @@ void __OXTValueDestroy(__OXTValue *self, __OXTNestedValues *x_nested)
         break;
     default:
         // Shouldn't get here
-        OXTUnreachableReturn();
+        { OXTUnreachable(); return; }
 	}
 	
 	// Ensure that an immediate abort will be caused in Debug mode if a destroyed OXTValueRef pointer is passed to

@@ -78,7 +78,9 @@ public:
 	{
 		for (const Bytes& t_name : Entries())
 			if (DeleteFile(t_name) != "none")
+			{
 				EXPECT_EQ(DeleteFolder(t_name), "none") << t_name;
+			}
 		EXPECT_EQ(DeleteFolder(""), "none");
 	}
 
@@ -129,7 +131,9 @@ public:
 		OXTSFileType t_type = OXTSFileType(0);
 		t_path.Give(Text(Path(p_name)));
 		if (!OXTSFileGetType(*t_path, p_follow, t_type))
+		{
 			EXPECT_EQ(Error(), kIOError);
+		}
 		return t_type;
 	}
 
