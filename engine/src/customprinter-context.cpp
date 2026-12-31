@@ -306,8 +306,8 @@ OXTRectangle OXTCustomPrinterInsetRectangle(const OXTRectangle &p_rect, uint32_t
 	/* TODO - fix half pixels lost when insetting by odd integers */
 	return OXTRectangleMake(p_rect.x + p_inset / 2,
 							 p_rect.y + p_inset / 2,
-							 OXTMax(0, (int32_t)p_rect.width - p_inset),
-							 OXTMax(0, (int32_t)p_rect.height - p_inset));
+							 OXTMax(0, (int32_t)p_rect.width - (int32_t)p_inset),
+							 OXTMax(0, (int32_t)p_rect.height - (int32_t)p_inset));
 }
 
 void OXTCustomMetaContext::domark(OXTMark *p_mark)

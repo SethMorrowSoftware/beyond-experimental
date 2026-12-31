@@ -525,6 +525,29 @@ TEST_F(printed_drawing, round_shapes)
 	}));
 }
 
+// There is nothing inside of a border that is thicker than the shape (its width went below
+// nothing, and came out as 65,530 or so)
+TEST_F(printed_drawing, shapes_thinner_than_their_border)
+{
+	EXPECT_EQ(printed([](OXTContext& p_card)
+	{
+		p_card . setlineatts(8, LineSolid, CapButt, JoinMiter);
+		p_card . fillrect(OXTRectangleMake(2, 3, 5, 20), true);
+		p_card . drawrect(OXTRectangleMake(2, 3, 20, 5), true);
+		p_card . fillroundrect(OXTRectangleMake(2, 3, 5, 20), 4, true);
+		p_card . drawroundrect(OXTRectangleMake(2, 3, 20, 5), 4, true);
+		p_card . fillarc(OXTRectangleMake(2, 3, 5, 20), 0, 360, true);
+		p_card . drawarc(OXTRectangleMake(2, 3, 20, 5), 90, 90, true);
+	}), Lines({
+		"fill; #000000",
+		"stroke; #000000; 8 butt miter 10",
+		"fill; #000000",
+		"stroke; #000000; 8 butt miter 10",
+		"fill; #000000",
+		"stroke; #000000; 8 butt miter 10",
+	}));
+}
+
 TEST_F(printed_drawing, paths)
 {
 	EXPECT_EQ(printed([](OXTContext& p_card)
