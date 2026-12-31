@@ -250,7 +250,7 @@ On the other systems the click comes in another way. From the stack on it is the
 | --- | --- |
 | Windows | `w32-mouse.cpp`, which calls the dispatcher as Linux does |
 | macOS | `mac-mouse.mm` tells `platform.cpp`, which tells an `OXTPlatformHost` (`platform-host.h`). The engine's own, in `platform-host.cpp`, hands the click to `desktop.cpp`, and that calls the stack or the open menu |
-| Web, Android | `em-dc.cpp` and `mbldc.cpp` put it into the engine's own queue, from which `OXTEventQueueDispatch` (`eventqueue.h`) gives it to the stack at the next turn of the main loop |
+| Web, Android | `em-dc.cpp` and `mbldc.cpp` put it into the engine's own queue, from which `OXTEventQueueDispatch` (`eventdispatch.cpp`) gives it to the stack at the next turn of the main loop |
 
 One thing may surprise you in step 1. `lnx-events.cpp` calls the dispatcher, and stands
 below it all the same. It can, because `wmdown` and its like are virtual functions, and they
@@ -284,7 +284,7 @@ like is kept as tiles in between (`tilecache.cpp`).
 
 1. Each system has a beginning of its own. It is `platform_main` in `dsklnxmain.cpp` and
    `mac-main.mm`, in `em-main.cpp` for the web and in `srvmain.cpp` for the server. On Windows it is
-   `WinMain` in `dskw32main.cpp`, and on Android Java calls `mblandroiddc.cpp`.
+   `WinMain` in `dskw32main.cpp`, and on Android Java calls `mblandroidstart.cpp`.
 2. `X_init` (`dskmain.cpp`) brings the engine up. The first thing is `X_clear_globals` (`globals.cpp`):
    it connects the layers to each other and sets every state to what it is at the start. Then
    come files, names, fonts and the arguments, and `X_open` (`globals.cpp`) makes the

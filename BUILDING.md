@@ -2161,8 +2161,8 @@ where `<runtime>` is the runtimes asset's `Runtime/Android` folder.
   engine draws with. One jar serves both engines: 9.6.3's draws with
   OpenGL ES 1 and calls `start()`, which makes the context it always
   had; an engine built from this tree draws with OpenGL ES 3 and calls
-  `startGLES(3)` (`kOXTAndroidOpenGLESVersion` in `mblandroiddc.cpp`). The
-  workflow runs it on the release's jar as well, so that each statement
+  `startGLES(3)` (`kOXTAndroidOpenGLESVersion` in
+  `mblandroidopengl.cpp`). The workflow runs it on the release's jar as well, so that each statement
   is known to hold of the jar that ships.
 - `rules` checks what Android asks of the code: today, that every
   `PendingIntent` says whether it is mutable (Android 12 and newer throw
@@ -4852,7 +4852,7 @@ with `--density-in-wait`: a tap makes the probe's `mouseUp` wait 20
 seconds with messages, and the density changes while it waits, so that
 the engine, let go on to finish as Android destroys the activity, yields
 to Android's thread again before it has finished: `doDestroy` (in
-`engine/src/mblandroiddc.cpp`) lets it go on until it has, where it
+`engine/src/mblandroidstart.cpp`) lets it go on until it has, where it
 once joined the engine thread at once and both waited for good. The
 script's wait then ends at once (`OXTScreenDC::wait`, with "wait:
 aborted"), and the check fails a process that held Android's thread for

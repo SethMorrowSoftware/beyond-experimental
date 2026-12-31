@@ -346,7 +346,7 @@ one says nothing (`tools/ci/tls_errors_check.py`). Fixed are:
 | Part | Where | What was done |
 | --- | --- | --- |
 | What other threads have for the engine to do | `notificationqueue.cpp`; the engine's own queue is in `notify.cpp` | Written anew. It is the same on every platform, and knows nothing of the engine. |
-| Waking the engine | `wakeup.h`; `dskunxwait.cpp`, `dskw32wait.cpp`, `mac-core.mm`, `mblandroiddc.cpp` | One function, which each platform has. It was spread over the queue and every wait. |
+| Waking the engine | `wakeup.h`; `dskunxwait.cpp`, `dskw32wait.cpp`, `mac-core.mm`, `mblandroidthreads.cpp` | One function, which each platform has. It was spread over the queue and every wait. |
 | Sleeping | `dskunxwait.cpp` for Linux, and for macOS without windows; `dskw32wait.cpp` for Windows without windows | Moved out of `dsklnx.cpp`, `dskmac.cpp` and `dskw32.cpp`. What Linux and macOS do alike is written once. |
 
 **The tests** are C++ ones for the most part (`test_notification_queue.cpp`,

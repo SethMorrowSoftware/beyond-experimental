@@ -195,14 +195,6 @@ static void handle_signal(int p_signal)
 #endif
 
 #if defined(_ANDROID_MOBILE)
-extern bool OXTIsPlatformMessage(OXTNameRef name);
-extern bool OXTHandlePlatformMessage(OXTNameRef name, OXTParameter *parameters, Exec_stat& r_result);
-static OXTHookGlobalHandlersDescriptor s_global_handlers_desc =
-{
-    OXTIsPlatformMessage,
-    OXTHandlePlatformMessage,
-};
-
 extern bool OXTNativeControlCreate(OXTNativeControlType type, OXTNativeControl*& r_control);
 static OXTHookNativeControlsDescriptor s_native_control_desc =
 {
@@ -220,7 +212,6 @@ void OXTS_common_init(void)
     OXTsystem -> SetErrno(errno);
     
 #if defined(_ANDROID_MOBILE)
-    OXTHookRegister(kOXTHookGlobalHandlers, &s_global_handlers_desc);
     OXTHookRegister(kOXTHookNativeControls, &s_native_control_desc);
 #endif
     

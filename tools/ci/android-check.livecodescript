@@ -113,7 +113,7 @@ along with OXT-Beyond.  If not see <http://www.gnu.org/licenses/>.  */
 -- put with no container is the engine's log line there, tag LiveCode:
 -- android_check.py device prints them), and turns kFailColor when any
 -- failed. A Java layer that throws does not stop the app: the engine's
--- call into Java clears the exception (engine/src/mblandroiddc.cpp; its
+-- call into Java clears the exception (engine/src/mblandroidthreads.cpp; its
 -- OXTLog line is compiled out of a release engine, so the log says
 -- nothing) and the call answers no notification. LiveCode 9.6.3's layer
 -- does that on Android 13 (Android builder run 42157367103). Its builds

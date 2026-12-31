@@ -24,6 +24,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "filedefs.h"
 #include "parsedef.h"
 #include "exec.h"
+#include "util.h"
 
 #include "mblandroidjava.h"
 
@@ -407,8 +408,36 @@ void OXTJavaFinalize(JNIEnv *env)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint32_t NativeToUnicode(const char *p_string, uint32_t p_string_length, unichar_t *p_buffer, uint32_t p_buffer_length);
-uint32_t UnicodeToNative(const unichar_t *p_string, uint32_t p_string_length, char *p_buffer, uint32_t p_buffer_length);
+uint32_t NativeToUnicode(const char *p_string, uint32_t p_string_length, unichar_t *p_buffer, uint32_t p_buffer_length)
+{
+	uint32_t t_to_write = OXTU_min(p_string_length, p_buffer_length);
+	if (p_buffer != nil)
+		// (A char has a sign on x86, and a byte of 128 or more has none)
+		for (uint32_t i = 0; i < t_to_write; i++)
+			p_buffer[i] = (uint8_t)p_string[i];
+	else
+		t_to_write = p_string_length;
+
+	return t_to_write;
+}
+
+uint32_t UnicodeToNative(const unichar_t *p_string, uint32_t p_string_length, char *p_buffer, uint32_t p_buffer_length)
+{
+	uint32_t t_to_write = OXTU_min(p_string_length, p_buffer_length);
+	if (p_buffer != nil)
+		for (uint32_t i = 0; i < t_to_write; i++)
+		{
+			if (p_string[i] & 0xFF00)
+				p_buffer[i] = '?';
+			else
+				p_buffer[i] = (char) p_string[i];
+		}
+	else
+		// (How much room it takes: this said none, and uniDecode with "ANSI" gave nothing)
+		t_to_write = p_string_length;
+
+	return t_to_write;
+}
 
 static bool native_to_unicode(const char *p_native, uint32_t p_length, unichar_t *&r_unicode)
 {

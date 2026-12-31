@@ -27,7 +27,6 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 
 #include "globals.h"
 #include "interface-settings.h"
-#include "printer.h"
 #include "stack.h"
 #include "card.h"
 #include "tilecache.h"
@@ -517,14 +516,12 @@ void OXTScreenDC::refresh_window(Window p_window)
 		t_new_stack->OnAttach();
 		
 		
-		do_fit_window(false, true);
+		do_fit_window();
 		
 		if (t_need_redraw)
 			t_new_stack -> dirtyall();
 	}
 }
-
-////////////////////////////////////////////////////////////////////////////////
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -584,7 +581,6 @@ Boolean OXTScreenDC::uinttowindow(uintptr_t, Window &w)
 {
 	return False;
 }
-
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -712,38 +708,10 @@ void OXTScreenDC::updatemenubar(Boolean force)
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class OXTDummyPrinter: public OXTPrinter
-{
-protected:
-	void DoInitialize(void) { }
-	void DoFinalize(void) { }
-	
-	bool DoReset(OXTStringRef name) { return false; }
-	bool DoResetSettings(OXTDataRef settings) { return false; }
-	void DoResync(void) {}
-	
-	bool DoFetchName(OXTStringRef& r_name) { return OXTStringCopy(kOXTEmptyString, r_name); }
-	void DoFetchSettings(void*& r_buffer, uint32_t& r_length) { r_length = 0; r_buffer = NULL; }
-	
-	OXTPrinterDialogResult DoPrinterSetup(bool p_window_modal, Window p_owner)  { return PRINTER_DIALOG_RESULT_ERROR; }
-	OXTPrinterDialogResult DoPageSetup(bool p_window_modal, Window p_owner) { return PRINTER_DIALOG_RESULT_ERROR; }
-	OXTPrinterResult DoBeginPrint(OXTStringRef p_document, OXTPrinterDevice*& r_device) { return PRINTER_RESULT_ERROR; }
-	OXTPrinterResult DoEndPrint(OXTPrinterDevice* p_device) { return PRINTER_RESULT_ERROR; }
-};
-
-OXTPrinter *OXTScreenDC::createprinter(void)
-{
-	return new OXTDummyPrinter;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
 bool OXTScreenDC::setselection(OXTPasteboard *p_pasteboard)
 {
 	return false;
 }
-
-////////////////////////////////////////////////////////////////////////////////
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -798,32 +766,6 @@ void OXTScreenDC::platform_boundrect(OXTRectangle &rect, Boolean title, Window_m
 	t_rect = screentologicalrect(t_rect);
 	
 	rect = t_rect;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-
-OXTPoint OXTScreenDC::logicaltoscreenpoint(const OXTPoint &p_point)
-{
-	OXTGFloat t_scale;
-	t_scale = logicaltoscreenscale();
-	return OXTPointTransform(p_point, OXTGAffineTransformMakeScale(t_scale, t_scale));
-}
-
-OXTPoint OXTScreenDC::screentologicalpoint(const OXTPoint &p_point)
-{
-	OXTGFloat t_scale;
-	t_scale = 1 / logicaltoscreenscale();
-	return OXTPointTransform(p_point, OXTGAffineTransformMakeScale(t_scale, t_scale));
-}
-
-OXTRectangle OXTScreenDC::logicaltoscreenrect(const OXTRectangle &p_rect)
-{
-	return OXTRectangleGetScaledInterior(p_rect, logicaltoscreenscale());
-}
-
-OXTRectangle OXTScreenDC::screentologicalrect(const OXTRectangle &p_rect)
-{
-	return OXTRectangleGetScaledBounds(p_rect, 1 / logicaltoscreenscale());
 }
 
 ////////////////////////////////////////////////////////////////////////////////

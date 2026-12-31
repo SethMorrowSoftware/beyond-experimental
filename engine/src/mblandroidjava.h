@@ -119,4 +119,9 @@ bool OXTJavaArrayToArrayRef(JNIEnv *p_env, jobjectArray p_object, OXTArrayRef& r
 bool OXTJavaObjectFromValueRef(JNIEnv *p_env, OXTValueRef p_value, jobject& r_object);
 bool OXTJavaObjectToValueRef(JNIEnv *p_env, jobject p_object, OXTValueRef &r_value);
 
+// Between the characters of the engine's own text (Latin 1) and Unicode. How many there are, or fit
+// (without a buffer: how many there would be)
+uint32_t NativeToUnicode(const char *p_string, uint32_t p_string_length, unichar_t *p_buffer, uint32_t p_buffer_length);
+uint32_t UnicodeToNative(const unichar_t *p_string, uint32_t p_string_length, char *p_buffer, uint32_t p_buffer_length);
+
 #endif //__MBLANDROIDJAVA_H__
