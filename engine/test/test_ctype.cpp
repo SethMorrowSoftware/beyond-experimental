@@ -90,3 +90,29 @@ TEST(ctype, bytes_over_127_as_signed_chars_have_no_class)
 }
 
 #endif
+
+// Each system has its own tables of the small letters and the capitals of native text (nativechars.cpp),
+// or a function. They are there from the start: a test program without the rest of the engine
+// starts no system
+TEST(ctype, small_letters_and_capitals)
+{
+    for (int c = 0; c < 128; c++)
+    {
+        EXPECT_EQ(OXTS_tolower(uint1(c)), c >= 'A' && c <= 'Z' ? c + 32 : c) << "character " << c;
+        EXPECT_EQ(OXTS_toupper(uint1(c)), c >= 'a' && c <= 'z' ? c - 32 : c) << "character " << c;
+    }
+
+    // e acute. Android knows no letters but those of ASCII, and on Windows it depends on the
+    // C library's locale
+#if !defined(_WIN32) && !defined(_ANDROID_MOBILE)
+#if defined(_MACOSX)
+    const uint1 kCapital = 0x83, kSmall = 0x8e;
+#else
+    const uint1 kCapital = 0xc9, kSmall = 0xe9;
+#endif
+    EXPECT_EQ(OXTS_tolower(kCapital), kSmall);
+    EXPECT_EQ(OXTS_toupper(kSmall), kCapital);
+    EXPECT_EQ(OXTS_tolower(kSmall), kSmall);
+    EXPECT_EQ(OXTS_toupper(kCapital), kCapital);
+#endif
+}

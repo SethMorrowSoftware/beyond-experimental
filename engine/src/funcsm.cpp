@@ -25,19 +25,10 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
 #include "objdefs.h"
 #include "parsedef.h"
 
+#include "valuefuncs.h"
 
-#include "hndlrlst.h"
-#include "scriptpt.h"
-#include "handler.h"
 #include "param.h"
-#include "funcs.h"
-#include "object.h"
-#include "field.h"
-#include "stack.h"
-#include "util.h"
-#include "osspec.h"
-
-#include "exec.h"
+#include "scriptpt.h"
 
 bool OXTParamFunction::params_to_doubles(OXTExecContext& ctxt, real64_t *&r_doubles, uindex_t &r_count)
 {

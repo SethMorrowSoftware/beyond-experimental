@@ -208,6 +208,7 @@
 			[
 				'libcpptest/libcpptest.gyp:run-test-libcpptest',
 				'libfoundation/libfoundation.gyp:run-test-libFoundation',
+				'engine/kernel-language.gyp:run-test-kernel-language',
 				'engine/kernel-standalone.gyp:run-test-kernel-standalone',
 			],
 

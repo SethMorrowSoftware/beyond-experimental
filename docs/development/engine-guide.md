@@ -64,7 +64,7 @@ nothing that stands above it.
 | 4 | What all controls share | `OXTControl` (`oxtcontrol.h`): place, layer, dragging, resizing; scrollbars | `control.cpp`, `scrolbar.cpp` |
 | 3 | What all objects derive from | `OXTObject` (`object.h`): name, id, script, colors, properties, owner | `object.cpp`, `exec-interface-object.cpp` |
 | 2 | Services | files, programs, sockets, sound, the clock, the screen, fonts, drawing, the pixels of pictures, messages on their way | `uidc.h`, `system.h`, `graphicscontext.cpp`, `objectmessages.cpp` |
-| 1 | The script language | text into statements and expressions, variables, numbers, dates, errors, and what these stand on | `handler.cpp`, `scriptpt.cpp`, `variable.cpp` |
+| 1 | The script language | text into statements and expressions, variables, numbers, dates, errors, and what these stand on; most of it is a library, `kernel-language` | `handler.cpp`, `scriptpt.cpp`, `variable.cpp` |
 
 So a scrollbar may use a font, and does not know what a field is. A card knows its
 buttons, and does not know the window that it is shown in. A stack knows its cards,
@@ -80,8 +80,8 @@ one, is with the fields because it needs them, and the clipboard is there for th
 reason.
 
 **The numbers,** in December 2026, for the Linux engine that standalones use (built for
-GTK 2): 450 source files, 402 of them on the ground. From layer 1 to layer 13 they are 57, 235,
-11, 8, 25, 21, 15, 23, 7, 2, 6, 4 and 36. When this was first counted, 64 were free. The
+GTK 2): 452 source files, 406 of them on the ground. From layer 1 to layer 13 they are 60, 235,
+11, 8, 25, 21, 15, 24, 7, 2, 6, 3 and 35. When this was first counted, 64 were free. The
 [map](https://sethmorrowsoftware.github.io/beyond-experimental/map/#engine) and
 `engine_links.py report` have the numbers of today.
 
@@ -92,7 +92,7 @@ such a group as one thing. The largest are:
 
 | Files | Group |
 | --- | --- |
-| 31 | the script language: an expression can hold a function, which runs a handler, which has expressions |
+| 34 | the script language: an expression can hold a function, which runs a handler, which has expressions |
 | 24 | fields and their text |
 | 15 | what the engine has for X11 |
 | 13 | stacks |
@@ -104,9 +104,8 @@ The other nineteen have six files or fewer. Most of these groups come from what 
 things are: a card holds groups, a group holds buttons, and each of them asks the one
 that it is in. They may get smaller, but none is in the way of the layers.
 
-That is Linux, and the web is nearly the same. On the Mac and on Windows the largest group
-is larger, 85 and 69 files: the system's own files are in one group with the script
-language there.
+That is Linux, and the other systems are nearly the same: the script language has the
+largest group there too, with 34 files on Windows and in the web engine, and 35 on the Mac.
 
 ### What the picture does not show
 
@@ -128,7 +127,7 @@ it has limits you should know:
   cases are on its list, which only gets shorter.)
 * **Each system has its own files.** The layers are those of Linux. The Windows, Mac
   and web builds are checked too, as far as they have the same files. On the ground are
-  402 of 456 files on Windows, 420 of 465 on the Mac and 381 of 425 in the web engine.
+  407 of 459 files on Windows, 424 of 467 on the Mac and 385 of 427 in the web engine.
   Android's build is not checked.
 
 ## Where to look
@@ -136,8 +135,8 @@ it has limits you should know:
 | You want to change | Look at |
 | --- | --- |
 | a command | its class in `cmds.h`, what it reads and runs in `cmds.cpp` and the files next to it, and what it does in `exec-interface.cpp`, `exec-files.cpp`, `exec-network.cpp`, ... |
-| a function | its class in `funcs.h`, and what it does in `exec-strings.cpp`, `exec-math.cpp`, `exec-datetime.cpp`, ... |
-| a word of the language | `lextable.cpp` has all words; `newobj.cpp` makes the class for one |
+| a function | its class in `funcs.h`, or in `valuefuncs.h` when it only works something out from its parameters, such as `round`; and what it does in `exec-strings.cpp`, `exec-math.cpp`, `exec-datetime.cpp`, ... |
+| a word of the language | `lextable.cpp` has all words; `syntaxfactory.cpp` makes the class for one that is the language's own, such as `repeat`, `if`, an operator or `round`, and `newobj.cpp` for all others |
 | a property of a control, card or stack | the table `kProperties` in `exec-interface-field.cpp` for a field, `exec-interface-stack.cpp` for a stack, and so on; what all have is in `exec-interface-object.cpp` |
 | a property of the engine, such as `the itemDelimiter` | `property.cpp`, and the function that the entry there names |
 | how a control reacts to the mouse and the keys | `mdown`, `mup`, `mfocus` and `kdown` of its class: `button.cpp`, `field.cpp`, `group.cpp`, ... |
@@ -484,6 +483,9 @@ you change the first.
 | `installer` | the engine in an installer | `kernel` and `kernel-installer` |
 | `server` | runs scripts on a web server, no windows | `kernel-server`, which compiles what it needs of the shared files again, with `_SERVER` |
 
+`kernel` brings the script language along, a library of its own (`kernel-language`). The server
+compiles the same files itself.
+
 What they do differently is in `mode.h` and the `mode_*.cpp` files. A change to a shared file
 is a change to all four, so build the server too before you open a pull request. `_SERVER`
 leaves a lot out there, and what compiles for the desktop may not compile for it.
@@ -519,7 +521,8 @@ to write and shows what users get, so prefer it. [How to test](testing.md) says 
 
 `engine/test/engine_with_objects.h` has a test class, `EngineWithObjects`, that makes stacks,
 cards and controls with no screen and no script. `engine/test/script_language.h` has the script
-language with nothing around it. To test how a part asks for something, give it a host of
+language with nothing around it, and `test-kernel-language` is a program that has nothing else of
+the engine ([what it can do](script-pipeline.md)). To test how a part asks for something, give it a host of
 your own:
 
 ```cpp

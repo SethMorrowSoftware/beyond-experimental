@@ -15,6 +15,7 @@
 		'module_test_sources':
 		[
 			'<@(engine_test_source_files)',
+			'<@(engine_language_test_source_files)',
 			'<@(engine_security_source_files)',
 		],
 		'module_test_include_dirs':
@@ -81,6 +82,7 @@
 			
 			'sources':
 			[
+				'<@(engine_language_source_files)',
 				'<@(engine_common_source_files)',
 				'<@(engine_server_source_files)',
 				'<@(engine_module_source_files)',

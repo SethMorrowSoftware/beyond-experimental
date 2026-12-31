@@ -52,13 +52,13 @@ Code its authors knew to be wrong or incomplete. 64 notes, by part of the reposi
 - [engine/src/em-system.cpp:977](engine/src/em-system.cpp#L977) `FIXME Implement ResolvePath()`
 - [engine/src/em-url.js:63](engine/src/em-url.js#L63) `FIXME maybe this needs a helper function in LiveCodeUtil`
 - [engine/src/em-url.js:307](engine/src/em-url.js#L307) `FIXME this isn't quite correct; we don't correctly`
-- [engine/src/funcs.h:1180](engine/src/funcs.h#L1180) `class OXTNativeCharToNum : public OXTUnaryFunctionCtxt<OXTStringRef, uinteger_t, OXTStringsEvalNativeCharToNum, EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM...`
-- [engine/src/funcs.h:1197](engine/src/funcs.h#L1197) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
-- [engine/src/funcs.h:1206](engine/src/funcs.h#L1206) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
-- [engine/src/funcs.h:1654](engine/src/funcs.h#L1654) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
-- [engine/src/globals.cpp:354](engine/src/globals.cpp#L354) `FIXME use OXTProperListRef`
+- [engine/src/globals.cpp:353](engine/src/globals.cpp#L353) `FIXME use OXTProperListRef`
 - [engine/src/oxtsemaphore.h:65](engine/src/oxtsemaphore.h#L65) `FIXME mark as explicit`
 - [engine/src/sysspec-url.cpp:362](engine/src/sysspec-url.cpp#L362) `FIXME if wait() returns non-zero, cancel the URL`
+- [engine/src/valuefuncs.h:473](engine/src/valuefuncs.h#L473) `class OXTNativeCharToNum : public OXTUnaryFunctionCtxt<OXTStringRef, uinteger_t, OXTStringsEvalNativeCharToNum, EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM...`
+- [engine/src/valuefuncs.h:490](engine/src/valuefuncs.h#L490) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
+- [engine/src/valuefuncs.h:499](engine/src/valuefuncs.h#L499) `EE_NUMTOCHAR_BADSOURCE, PE_NUMTOCHAR_BADPARAM> // FIXME`
+- [engine/src/valuefuncs.h:646](engine/src/valuefuncs.h#L646) `EE_CHARTONUM_BADSOURCE, PE_CHARTONUM_BADPARAM> // FIXME`
 - [engine/src/widget.lcb:922](engine/src/widget.lcb#L922) `FIXME not actually implemented`
 - [engine/src/widget.lcb:1502](engine/src/widget.lcb#L1502) `FIXME not implemented`
 
@@ -254,10 +254,10 @@ Work left for later. 403 notes, by part of the repository:
 - [engine/src/dispatch.cpp:247](engine/src/dispatch.cpp#L247) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:531](engine/src/dispatch.cpp#L531) `PLATFORM-TODO: This is needed at the moment to make sure that we don't`
 - [engine/src/dispatchsearch.cpp:85](engine/src/dispatchsearch.cpp#L85) `TODO: what about other 'special' chars added by unicode?`
-- [engine/src/dskmac.cpp:1203](engine/src/dskmac.cpp#L1203) `TODO assign relevant error code`
-- [engine/src/dskmac.cpp:1228](engine/src/dskmac.cpp#L1228) `void OXTS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
-- [engine/src/dskmac.cpp:1630](engine/src/dskmac.cpp#L1630) `TODO Add OXTSystemFileHandle::SetStream(char *newptr) ?`
-- [engine/src/dskmac.cpp:3233](engine/src/dskmac.cpp#L3233) `TODO: Report errno appropriately.`
+- [engine/src/dskmac.cpp:1200](engine/src/dskmac.cpp#L1200) `TODO assign relevant error code`
+- [engine/src/dskmac.cpp:1225](engine/src/dskmac.cpp#L1225) `void OXTS_mac_closeresourcefile(ResFileRefNum p_ref) // TODO: remove?`
+- [engine/src/dskmac.cpp:1627](engine/src/dskmac.cpp#L1627) `TODO Add OXTSystemFileHandle::SetStream(char *newptr) ?`
+- [engine/src/dskmac.cpp:3211](engine/src/dskmac.cpp#L3211) `TODO: Report errno appropriately.`
 - [engine/src/dskmain.cpp:254](engine/src/dskmain.cpp#L254) `TODO Remove -g,-geometry flag because it's not used any more`
 - [engine/src/dskw32path.cpp:156](engine/src/dskw32path.cpp#L156) `TODO: still necessary with GetFileAttributes instead of stat?`
 - [engine/src/dskw32path.cpp:166](engine/src/dskw32path.cpp#L166) `TODO: still necessary with GetFileAttributes instead of stat?`
@@ -267,7 +267,7 @@ Work left for later. 403 notes, by part of the repository:
 - [engine/src/em-util.js:336](engine/src/em-util.js#L336) `TODO - for now, treat functions as objects but we may wish to differentiate them later`
 - [engine/src/exec-extension.cpp:808](engine/src/exec-extension.cpp#L808) `TODO: Augment error`
 - [engine/src/exec-interface-stack.cpp:279](engine/src/exec-interface-stack.cpp#L279) `TODO`
-- [engine/src/exec-network.cpp:222](engine/src/exec-network.cpp#L222) `TODO - I.M. this is a bit odd, checking if we have permission to resolve a hostname AFTER we've`
+- [engine/src/exec-network.cpp:182](engine/src/exec-network.cpp#L182) `TODO - I.M. this is a bit odd, checking if we have permission to resolve a hostname AFTER we've`
 - [engine/src/exec-pasteboard.cpp:564](engine/src/exec-pasteboard.cpp#L564) `TODO: support multiple items`
 - [engine/src/exec-pasteboard.cpp:706](engine/src/exec-pasteboard.cpp#L706) `TODO: support multiple items`
 - [engine/src/exec-pasteboard.cpp:1384](engine/src/exec-pasteboard.cpp#L1384) `TODO: support multiple items`
@@ -344,7 +344,6 @@ Work left for later. 403 notes, by part of the repository:
 - [engine/src/mblandroidjava.cpp:1331](engine/src/mblandroidjava.cpp#L1331) `TODO`
 - [engine/src/mblandroidjava.cpp:1336](engine/src/mblandroidjava.cpp#L1336) `TODO`
 - [engine/src/mblandroidjava.cpp:1341](engine/src/mblandroidjava.cpp#L1341) `TODO`
-- [engine/src/mblandroidmisc.cpp:1394](engine/src/mblandroidmisc.cpp#L1394) `TODO: doing this properly requires a JNI call`
 - [engine/src/mblandroidstore.cpp:474](engine/src/mblandroidstore.cpp#L474) `TODO - handle errors`
 - [engine/src/mblandroidstore.cpp:586](engine/src/mblandroidstore.cpp#L586) `TODO - handle errors`
 - [engine/src/mixin-refcounted.h:58](engine/src/mixin-refcounted.h#L58) `TODO: atomic ops`
@@ -423,6 +422,7 @@ Work left for later. 403 notes, by part of the repository:
 - [engine/src/sysdefs.h:1353](engine/src/sysdefs.h#L1353) `TODO[C++11] constexpr OXTObjectPtr() = default;`
 - [engine/src/sysdefs.h:1355](engine/src/sysdefs.h#L1355) `TODO[C++11] constexpr`
 - [engine/src/sysspec.cpp:1391](engine/src/sysspec.cpp#L1391) `TODO Change to OXTDataRef or change Shell to OXTStringRef`
+- [engine/src/sysspec.cpp:1535](engine/src/sysspec.cpp#L1535) `TODO: doing this properly requires a JNI call`
 - [engine/src/w32-ds-player.cpp:1543](engine/src/w32-ds-player.cpp#L1543) `TODO - implement offscreen property`
 - [engine/src/w32-ds-player.cpp:1555](engine/src/w32-ds-player.cpp#L1555) `TODO - implement mirror property`
 - [engine/src/w32-ds-player.cpp:1799](engine/src/w32-ds-player.cpp#L1799) `TODO - implement track switching support`

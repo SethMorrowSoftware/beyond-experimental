@@ -44,26 +44,11 @@ extern bool OXTSystemLaunchUrl(OXTStringRef p_url);
 
 ////////////////////////////////////////////////////////////////////////////////
 
-uint1 *OXTlowercasingtable;
-uint1 *OXTuppercasingtable;
-
-////////////////////////////////////////////////////////////////////////////////
-
 bool OXTAndroidSystem::Initialize(void)
 {
     IO_stdin = OXTsystem -> OpenFd(0, kOXTOpenFileModeRead);
     IO_stdout = OXTsystem -> OpenFd(1, kOXTOpenFileModeWrite);
     IO_stderr = OXTsystem -> OpenFd(2, kOXTOpenFileModeWrite);
-    
-    // Initialize our case mapping tables
-    
-    OXTuppercasingtable = new (nothrow) uint1[256];
-    for(uint4 i = 0; i < 256; ++i)
-        OXTuppercasingtable[i] = (uint1)toupper((uint1)i);
-    
-    OXTlowercasingtable = new (nothrow) uint1[256];
-    for(uint4 i = 0; i < 256; ++i)
-        OXTlowercasingtable[i] = (uint1)tolower((uint1)i);
     
 	return true;
 }

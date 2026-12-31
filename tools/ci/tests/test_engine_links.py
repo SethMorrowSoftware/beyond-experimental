@@ -20,6 +20,7 @@ been tied to others again.
   python3 -m unittest discover -s tools/ci/tests
 """
 
+import ast
 import contextlib
 import io
 import json
@@ -77,8 +78,8 @@ class Objects(unittest.TestCase):
         with tempfile.TemporaryDirectory() as build:
             with self.assertRaises(engine_links.LinksError) as caught:
                 engine_links.objects(build)
-        self.assertIn('has kernel been built?', str(caught.exception))
-        for folder in ('obj.target', 'obj', 'kernel.build'):
+        self.assertIn('has kernel-language been built?', str(caught.exception))
+        for folder in ('obj.target', 'obj', 'kernel-language.build'):
             self.assertIn(folder, str(caught.exception))
 
     def test_objects_have_the_names_of_their_sources(self):
@@ -90,6 +91,20 @@ class Objects(unittest.TestCase):
             found = engine_links.objects(build, ['kernel'])
         self.assertEqual(sorted(found), ['src/chunk.cpp', 'src/mac-core.mm', 'src/made-by-the-build'])
         self.assertEqual(found['src/chunk.cpp'], os.path.join(folder, 'chunk.o'))
+
+    def test_a_file_that_moved_to_another_target(self):
+        # The folder of an earlier build still has the object it had there
+        for old, new in (('kernel', 'kernel-language'), ('kernel-language', 'kernel')):
+            with tempfile.TemporaryDirectory() as build:
+                made = {}
+                for time, target in enumerate((old, new), 1000):
+                    folder = os.path.join(build, 'out', 'Release', 'obj.target', target, 'engine', 'src')
+                    os.makedirs(folder)
+                    made[target] = os.path.join(folder, 'funcsm.o')
+                    open(made[target], 'w').close()
+                    os.utime(made[target], (time, time))
+                self.assertEqual(engine_links.objects(build, ['kernel-language', 'kernel']),
+                                 {'src/funcsm.cpp': made[new]})
 
     def test_the_folders_of_windows_and_the_mac(self):
         # What the build has written itself has its objects among the engine's
@@ -441,7 +456,12 @@ class TheBaseline(unittest.TestCase):
         sources = [name for name in engine_links.parts()
                    if name.endswith('.cpp') and name != 'src/rgb.cpp'
                    and engine_map.LANGUAGE.match(os.path.basename(name))]
-        self.assertGreater(len(sources), 30)
+        # and all of its library, bar what Linux does not compile
+        with open(os.path.join(engine_links.REPO, 'engine', 'engine-sources.gypi'), encoding='utf-8') as f:
+            library = ast.literal_eval(f.read())['variables']['engine_language_source_files']
+        sources += [name for name in library
+                    if name.endswith('.cpp') and engine_map.platform_of(name) in (None, 'linux')]
+        self.assertGreater(len(set(sources)), 50)
         self.assertEqual(sorted(set(sources) - set(ground)), [],
                          'these files of the script language need the dispatcher or the chunks, or are not on the list yet '
                          '(engine_links.py check, and then update)')

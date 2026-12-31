@@ -102,6 +102,7 @@ bool X_is_closing(void);
 bool X_open(int argc, OXTStringRef argv[], OXTStringRef envp[]);
 void X_clear_globals(void);
 void X_initialize_names(void);
+void OXTU_finalize_names(void);
 
 ///////////////////////////////////////////////////////////////////////////////
 

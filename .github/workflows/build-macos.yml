@@ -839,7 +839,7 @@ jobs:
             "$RUNNER_TEMP/xcodebuild-check.log" || true
           [ "$status" = 0 ]
           # Every test program has run: each wrote its log
-          for t in libcpptest libFoundation kernel-standalone kernel-server kernel-development kernel-installer; do
+          for t in libcpptest libFoundation kernel-language kernel-standalone kernel-server kernel-development kernel-installer; do
             test -s "_build/mac/Release/test-$t.log"
           done
 

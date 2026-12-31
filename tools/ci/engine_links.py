@@ -83,7 +83,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 BASELINE = os.path.join(HERE, 'engine-links-baseline.json')
-TARGETS = ('kernel', 'kernel-standalone', 'standalone', 'security-community')
+TARGETS = ('kernel-language', 'kernel', 'kernel-standalone', 'standalone', 'security-community')
 # What stands above all objects: the dispatcher and the chunks
 TOP = ('src/dispatch.cpp', 'src/chunk.cpp')
 # Only a build for GTK 3 has this one. There the system's GTK draws the controls,
@@ -111,7 +111,9 @@ FOLDERS = (
 
 
 def objects(build, targets=TARGETS):
-    """{source file, as src/text.cpp: its object}"""
+    """{source file, as src/text.cpp: its object}. A file that moved from one
+    target to another leaves its old object in the folder of an earlier build:
+    the newer one is its object."""
     found = {}
     for target in targets:
         folders = [(os.path.join(build, folder.format(target)), ending, mixed) for folder, ending, mixed in FOLDERS]
@@ -122,8 +124,10 @@ def objects(build, targets=TARGETS):
         folder, ending, mixed = there[0]
         for name in sorted(os.listdir(folder)):
             source = source_of(name[:-len(ending)])
+            path = os.path.join(folder, name)
             if name.endswith(ending) and not (mixed and '.' not in source):
-                found[source] = os.path.join(folder, name)
+                if source not in found or os.path.getmtime(path) >= os.path.getmtime(found[source]):
+                    found[source] = path
     return found
 
 

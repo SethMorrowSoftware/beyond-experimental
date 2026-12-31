@@ -182,19 +182,6 @@ public:
 	virtual void exec_ctxt(OXTExecContext &);
 };
 
-class OXTGet : public OXTStatement
-{
-	OXTExpression *value;
-public:
-	OXTGet()
-	{
-		value = NULL;
-	}
-	virtual ~OXTGet();
-	virtual Parse_stat parse(OXTScriptPoint &);
-	virtual void exec_ctxt(OXTExecContext&);
-};
-
 class OXTMarking : public OXTStatement
 {
 	OXTExpression *where;
@@ -306,31 +293,6 @@ class OXTReset : public OXTStatement
 public:
 	virtual Parse_stat parse(OXTScriptPoint &);
 	virtual void exec_ctxt(OXTExecContext &);
-};
-
-class OXTReturn : public OXTStatement
-{
-    enum Kind
-    {
-        kReturn,
-        kReturnValue,
-        kReturnError,
-        kReturnWithUrlResult,
-    };
-	OXTExpression *source;
-	OXTExpression *extra_source;
-    Kind kind;
-public:
-	OXTReturn()
-	{
-        source = NULL;
-        extra_source = NULL;
-        kind = kReturn;
-	}
-	virtual ~OXTReturn();
-	virtual Parse_stat parse(OXTScriptPoint &);
-    virtual void exec_ctxt(OXTExecContext &ctxt);
-	virtual uint4 linecount();
 };
 
 // relayer <control> ( before | after ) layer <expr>
@@ -1774,7 +1736,6 @@ public:
     virtual void exec_ctxt(OXTExecContext &ctxt);
 };
 
-
 // OXTStack manipulation comands in cmdss.cc
 
 class OXTCompact : public OXTStatement
@@ -2026,7 +1987,6 @@ public:
 		mode = WM_SHEET;
 	}
 };
-
 
 class OXTDrawer : public OXTSubwindow
 {
