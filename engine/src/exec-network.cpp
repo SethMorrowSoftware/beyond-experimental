@@ -65,46 +65,6 @@ static OXTNetworkFtpProxy s_ftp_proxy;
 // And the httpProxy, which libURL asks for. It begins as the system's.
 static OXTStringRef s_http_proxy = nil;
 
-// What the last URL gave (urlresult.h)
-static OXTVariable *s_url_result = nil;
-
-void OXTUrlResultInitialize(void)
-{
-	/* UNCHECKED */ OXTVariable::createwithname(OXTNAME("MCurlresult"), s_url_result);
-}
-
-void OXTUrlResultFinalize(void)
-{
-	delete s_url_result;
-	s_url_result = nil;
-}
-
-void OXTUrlResultClear(void)
-{
-	s_url_result -> clear();
-}
-
-bool OXTUrlResultSet(OXTValueRef p_value)
-{
-	return s_url_result -> setvalueref(p_value);
-}
-
-void OXTUrlResultAppend(OXTStringRef p_text)
-{
-	OXTExecContext ctxt;
-	s_url_result -> set(ctxt, p_text, kOXTVariableSetAfter);
-}
-
-OXTValueRef OXTUrlResultGet(void)
-{
-	return s_url_result -> getvalueref();
-}
-
-bool OXTUrlResultCopy(OXTValueRef& r_value)
-{
-	return s_url_result -> copyasvalueref(r_value);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 void OXTNetworkInitialize(void)
@@ -795,15 +755,6 @@ void OXTNetworkExecPutIntoUrl(OXTExecContext& ctxt, OXTValueRef p_value, int p_w
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-
-void OXTNetworkExecReturnValueAndUrlResult(OXTExecContext& ctxt, OXTValueRef p_result, OXTValueRef p_url_result)
-{
-	ctxt . SetTheResultToValue(p_result);
-	if (OXTUrlResultSet(p_url_result))
-		return;
-	
-	ctxt . Throw();
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 

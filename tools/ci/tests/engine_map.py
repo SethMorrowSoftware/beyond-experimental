@@ -118,7 +118,8 @@ LANGUAGE = re.compile(
     r'|scriptresult|scriptcontexts|scriptflow|scriptdebugger|scriptobject'
     r'|executionerrors|parseerrors'
     r'|randomnumbers|regex|patternmatcher|date|dateformat|calendardays'
-    r'|colornames|rgb'
+    r'|colornames|rgb|valuefuncs|funcsm|urlresult'
+    r'|numbertext|nativechars|filepath|hooks|foundation-legacy'
     r'|exec-(value|types|context|traits|keywords|logic|math'
     r'|strings|strings-chunk|array|filters|datetime))\.(cpp|h)$|^exec\.cpp$'
     r'|^(newobj|scriptcalls)\.h$')
