@@ -19,7 +19,7 @@ along with LiveCode.  If not see <http://www.gnu.org/licenses/>.  */
    Seth Morrow (2026); its Git history and CHANGELOG.md say what changed. */
 
 //
-// HyperOXTCard import functions
+// HyperCard import functions
 //
 
 #define HC_HEADER_SIZE 2048

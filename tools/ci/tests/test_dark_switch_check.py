@@ -1057,7 +1057,7 @@ class EngineSource(unittest.TestCase):
         # Up to 0.2.7 the name was compared as a wide string only, which never
         # matched, so the notice was never acted on.
         screen = source('w32dcs.cpp')
-        self.assertRegex(screen, r'invisiblehwnd = CreateWindowA\(OXT_WIN_CLASS_NAME, "OXTdummy"')
+        self.assertRegex(screen, r'invisiblehwnd = CreateWindowA\(OXT_WIN_CLASS_NAME, "MCdummy"')  # an old name, kept
         self.assertIn('RegisterClassA(&wc)', screen)
         proc = source('w32dcw32.cpp')
         case = proc[proc.index('case WM_SETTINGCHANGE:'):]

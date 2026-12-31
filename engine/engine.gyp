@@ -171,6 +171,7 @@
 				'../libgraphics/libgraphics.gyp:libGraphics',
 
 				'lcb-modules.gyp:engine_lcb_modules',
+				'old-names.gyp:engine-old-names',
 			],
 			
 			'sources':
@@ -242,6 +243,7 @@
 				'kernel-standalone.gyp:kernel-standalone',
 				'engine-common.gyp:security-community',
 				'lcb-modules.gyp:engine_lcb_modules',
+				'old-names.gyp:engine-old-names',
 			],
 			
 			'sources':
@@ -570,6 +572,7 @@
 				'kernel-installer.gyp:kernel-installer',
 				'engine-common.gyp:security-community',
 				'lcb-modules.gyp:engine_lcb_modules',
+				'old-names.gyp:engine-old-names',
 			],
 			
 			'sources':
@@ -663,6 +666,7 @@
 				'encode_environment_stack',
 				'engine-common.gyp:security-community',
 				'lcb-modules.gyp:engine_lcb_modules',
+				'old-names.gyp:engine-old-names',
 			],
 			
 			'sources':

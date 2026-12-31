@@ -372,6 +372,23 @@ struct EmittedBuiltin
     OXTScriptForeignPrimitiveType *parameter_types;
 };
 
+/* The function of the engine that a builtin stands for. A module names it as
+ * the engine did until 0.2.10: MCCanvasFillPath, for one (an old name, kept).
+ * Compiled modules have those names in them, those of the standard modules'
+ * handlers too, and every engine made so far looks for them. In the engine's
+ * source the names begin with "OXT" now, and the C++ made here is compiled
+ * with it. */
+static void FunctionOfBuiltin(const EmittedBuiltin *p_builtin, const char*& r_prefix, const char*& r_name)
+{
+    r_prefix = "";
+    r_name = cstring_from_nameref(p_builtin->name);
+    if (strncmp(r_name, "MC", 2) == 0)
+    {
+        r_prefix = "OXT";
+        r_name += 2;
+    }
+}
+
 static EmittedBuiltin *s_emitted_builtins = nullptr;
 static uindex_t s_emitted_builtin_count = 0;
 
@@ -524,11 +541,15 @@ static bool EmitEmittedBuiltins(void)
     
     for(uindex_t i = 0; i < s_emitted_builtin_count; i++)
     {
+        const char *t_function_prefix, *t_function_name;
+        FunctionOfBuiltin(t_builtins[i], t_function_prefix, t_function_name);
+        
         /* Generate extern for original function */
         if (0 > fprintf(t_file,
-                        "extern \"C\" %s %s(",
+                        "extern \"C\" %s %s%s(",
                         CTypeFromPrimitiveType(t_builtins[i]->return_type),
-                        cstring_from_nameref(t_builtins[i]->name)))
+                        t_function_prefix,
+                        t_function_name))
         {
             return false;
         }
@@ -567,8 +588,9 @@ static bool EmitEmittedBuiltins(void)
         }
             
         if (0 > fprintf(t_file,
-                        "%s(",
-                        cstring_from_nameref(t_builtins[i]->name)))
+                        "%s%s(",
+                        t_function_prefix,
+                        t_function_name))
         {
             return false;
         }

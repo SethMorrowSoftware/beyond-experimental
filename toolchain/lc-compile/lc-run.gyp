@@ -19,6 +19,7 @@
 				'../../libfoundation/libfoundation.gyp:libFoundation',
 				'../../libscript/libscript.gyp:libScript',
 				'../../libscript/libscript.gyp:stdscript',
+				'../../engine/old-names.gyp:lc-run-old-names',
 				'../../prebuilt/thirdparty.gyp:thirdparty_prebuilt_ffi',
 			],
 			
