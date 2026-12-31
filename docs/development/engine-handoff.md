@@ -29,7 +29,7 @@ numbers are those of 31 December 2026.
 | Variables that all of the engine shares | None (there were 306) | Done, `engine_map.py` holds it |
 | Headers that include each other in circles | None | Done, `engine_map.py` holds it |
 | Language and compilers | C++17 everywhere, Visual Studio 2022 | Done |
-| Layers: a file needs only what is below it | 406 of the 452 files on Linux, and Android is not checked | Checked on every system (`engine_links.py`); the rest stands above on purpose |
+| Layers: a file needs only what is below it | 407 of the 453 files on Linux, and about nine of ten on every other system; the rest stands above on purpose | Done, `engine_links.py` holds it in the build of every system |
 | Compiler warnings in our own code | 304 (Mac) to 697 (Android) | 0, and a new one stops a change (`compiler_warnings.py`) |
 | A tool that searches the code for faults | None runs | One runs on every change, with no open finding |
 | A stack's window, written into the stack itself | 161 functions, 62 of them empty | One window class with a version for each system |
@@ -160,6 +160,9 @@ Do as much as possible on one's own computer before.
   MinGW with stand-ins for the systems' headers. The rest shows in the first round.
 * **The C++ tests run in random order** in one check. A test must not count on what an
   earlier one left behind. The seed is in the log.
+* **Android's layers can be measured without Google's compiler.** `engine_links.py` reads the
+  objects of any compiler: Clang makes them on a Linux machine, with stand-ins for Android's
+  headers. A name that is used and defined nowhere shows there too, as a link would say it.
 * **The log of a job on the Mac leaves the warnings out.** They are in a file that the job
   uploads.
 * **`build-windows.yml`, `build-macos.yml` and `web-ide.yml` can be started by hand** for a

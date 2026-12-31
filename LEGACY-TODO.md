@@ -247,8 +247,8 @@ Work left for later. 403 notes, by part of the repository:
 - [engine/src/desktop-dc.cpp:221](engine/src/desktop-dc.cpp#L221) `COCOA-TODO: This is Mac specific`
 - [engine/src/desktop-dc.cpp:225](engine/src/desktop-dc.cpp#L225) `COCOA-TODO: These values should be queryable (once we figure out what`
 - [engine/src/desktop-menu.cpp:136](engine/src/desktop-menu.cpp#L136) `COCOA-TODO: Will require some restructuring in the engine menu code to support unicode`
-- [engine/src/desktop-stack.cpp:88](engine/src/desktop-stack.cpp#L88) `case WM_DRAWER: // COCOA-TODO: Implement drawers`
-- [engine/src/desktop-stack.cpp:237](engine/src/desktop-stack.cpp#L237) `COCOA-TODO: Make sure contained views also scroll (?)`
+- [engine/src/desktop-stack.cpp:89](engine/src/desktop-stack.cpp#L89) `case WM_DRAWER: // COCOA-TODO: Implement drawers`
+- [engine/src/desktop-stack.cpp:238](engine/src/desktop-stack.cpp#L238) `COCOA-TODO: Make sure contained views also scroll (?)`
 - [engine/src/desktop.cpp:627](engine/src/desktop.cpp#L627) `PLATFORM-TODO: Should we do more than this? i.e. Should the dragDrop`
 - [engine/src/dispatch.cpp:208](engine/src/dispatch.cpp#L208) `TODO[19681]: This can be removed when all engine messages are sent with`
 - [engine/src/dispatch.cpp:247](engine/src/dispatch.cpp#L247) `TODO[19681]: This can be removed when all engine messages are sent with`
@@ -339,11 +339,11 @@ Work left for later. 403 notes, by part of the repository:
 - [engine/src/mblandroidcalendar.cpp:195](engine/src/mblandroidcalendar.cpp#L195) `TODO - IMPLEMENT SUPPORT FOR API LEVEL 14`
 - [engine/src/mblandroidcalendar.cpp:203](engine/src/mblandroidcalendar.cpp#L203) `TODO - IMPLEMENT SUPPORT FOR API LEVEL 14`
 - [engine/src/mblandroiddialog.cpp:148](engine/src/mblandroiddialog.cpp#L148) `TODO - java -> stringref conversion`
-- [engine/src/mblandroidjava.cpp:788](engine/src/mblandroidjava.cpp#L788) `TODO: check for exceptions`
-- [engine/src/mblandroidjava.cpp:835](engine/src/mblandroidjava.cpp#L835) `TODO: check for exceptions`
-- [engine/src/mblandroidjava.cpp:1331](engine/src/mblandroidjava.cpp#L1331) `TODO`
-- [engine/src/mblandroidjava.cpp:1336](engine/src/mblandroidjava.cpp#L1336) `TODO`
-- [engine/src/mblandroidjava.cpp:1341](engine/src/mblandroidjava.cpp#L1341) `TODO`
+- [engine/src/mblandroidjava.cpp:817](engine/src/mblandroidjava.cpp#L817) `TODO: check for exceptions`
+- [engine/src/mblandroidjava.cpp:864](engine/src/mblandroidjava.cpp#L864) `TODO: check for exceptions`
+- [engine/src/mblandroidjava.cpp:1360](engine/src/mblandroidjava.cpp#L1360) `TODO`
+- [engine/src/mblandroidjava.cpp:1365](engine/src/mblandroidjava.cpp#L1365) `TODO`
+- [engine/src/mblandroidjava.cpp:1370](engine/src/mblandroidjava.cpp#L1370) `TODO`
 - [engine/src/mblandroidstore.cpp:474](engine/src/mblandroidstore.cpp#L474) `TODO - handle errors`
 - [engine/src/mblandroidstore.cpp:586](engine/src/mblandroidstore.cpp#L586) `TODO - handle errors`
 - [engine/src/mixin-refcounted.h:58](engine/src/mixin-refcounted.h#L58) `TODO: atomic ops`
