@@ -401,6 +401,40 @@ on TestPostgreSQLErrors
    __TestErrors "postgresql"
 end TestPostgreSQLErrors
 
+-- A placeholder whose number no value has is an error. PostgreSQL's driver
+-- took whatever lay in memory after the values for it. (The last number is -1
+-- for the drivers, which both looked it up in the memory before the values)
+
+private command __TestPlaceholders pDriver
+   __SkipUnlessServer pDriver
+   __Connect pDriver
+   __Exec "DROP TABLE IF EXISTS oxt_placeholders"
+   __Exec "CREATE TABLE oxt_placeholders (a VARCHAR(20), b VARCHAR(20))"
+   local tText, tOther, tResult
+   put "one" into tText
+   put "two" into tOther
+   revExecuteSQL lDatabaseID, "INSERT INTO oxt_placeholders VALUES (:2, :1)", "tText", "tOther"
+   TestAssert pDriver & ": the values in the order the query names them", \
+         revDataFromQuery(comma, return, lDatabaseID, "SELECT a, b FROM oxt_placeholders") is "two,one"
+   repeat for each item tNumber in "0,3,99,4294967295"
+      revExecuteSQL lDatabaseID, "INSERT INTO oxt_placeholders VALUES ('x', :" & tNumber & ")", "tText", "tOther"
+      put the result into tResult
+      TestDiagnostic pDriver & " :" & tNumber && "->" && line 1 of tResult
+      TestAssert pDriver & ": no value has the number :" & tNumber, tResult is not empty and tResult is not an integer
+      TestAssert pDriver & ": nothing is stored for :" & tNumber, __Count("oxt_placeholders") is 1
+   end repeat
+   __Exec "DROP TABLE oxt_placeholders"
+   __Disconnect
+end __TestPlaceholders
+
+on TestMySQLPlaceholders
+   __TestPlaceholders "mysql"
+end TestMySQLPlaceholders
+
+on TestPostgreSQLPlaceholders
+   __TestPlaceholders "postgresql"
+end TestPostgreSQLPlaceholders
+
 -- The client library itself: what changing it (MySQL Connector/C 6.0
 -- and libpq 9.4 to MariaDB Connector/C 3.4 and libpq 17, OXT-Beyond
 -- 0.2.8) could change for a script. tools/ci/compare_test_output.py

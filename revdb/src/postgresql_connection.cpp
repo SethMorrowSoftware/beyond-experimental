@@ -229,6 +229,10 @@ bool queryCallback(void *p_context, int p_placeholder, DBBuffer &p_output)
 	QueryMetadata *t_query_metadata;
 	t_query_metadata = (QueryMetadata *)p_context;
 
+	// There are only as many values as were given. (A number too large for an int can be negative here)
+	if (p_placeholder < 1 || p_placeholder > t_query_metadata -> argument_count)
+		return false;
+
 	DBString t_parameter_value;
 	t_parameter_value = t_query_metadata -> arguments[p_placeholder - 1];
 

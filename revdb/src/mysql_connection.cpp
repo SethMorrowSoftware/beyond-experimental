@@ -355,7 +355,7 @@ bool queryCallback(void *p_context, int p_placeholder, DBBuffer &p_output)
 	QueryMetadata *t_query_metadata;
 	t_query_metadata = (QueryMetadata *)p_context;
 
-	if (p_placeholder > t_query_metadata -> argument_count)
+	if (p_placeholder < 1 || p_placeholder > t_query_metadata -> argument_count)
 	{
 		// This means that the user has specified more placeholders in their query than they have provided variable names
 		// to bind with, an error is the result

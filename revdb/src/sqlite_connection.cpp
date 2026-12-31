@@ -399,8 +399,8 @@ bool queryCallback(void *p_context, int p_placeholder, DBBuffer& p_output)
     
     
     // SN-2015-06-01: [[ Bug 15416 ]] Make sure that we don't access an out-of-
-    //  bounds placeholder.
-    if (p_placeholder > t_query_metadata -> argument_count)
+    //  bounds placeholder. (A number too large for an int can be negative here.)
+    if (p_placeholder < 1 || p_placeholder > t_query_metadata -> argument_count)
         return false;
 
 	DBString t_parameter_value;

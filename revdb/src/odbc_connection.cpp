@@ -551,7 +551,7 @@ Bool DBConnection_ODBC::BindVariables(SQLHSTMT p_cursor, DBString *p_arguments, 
 	for(int i = 0; i < t_length; ++i)
 	{
 		DBString *t_value;
-		if (p_placeholder_map -> elements[i] > p_argument_count)
+		if (p_placeholder_map -> elements[i] < 1 || p_placeholder_map -> elements[i] > p_argument_count)
 			t_value = &t_default;
 		else
 			t_value = &p_arguments[p_placeholder_map -> elements[i] - 1];
