@@ -68,6 +68,8 @@ git commit
 
 It gives the result and the conflicts that `git merge --no-commit` would
 have given if both sides had had the new names from the start.
+`tools/ci/sync_beyond_main.py`, which keeps `main` up to date with
+OXT-Beyond's, merges this way.
 
 A branch of your own from before the change gets the new names first:
 
