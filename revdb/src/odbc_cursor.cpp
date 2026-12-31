@@ -54,20 +54,6 @@ typedef unsigned short uint2;
 int UTF8ToUnicode(const char * lpSrcStr, int cchSrc, uint2 * lpDestStr, int cchDest);
 int UnicodeToUTF8(uint2 *lpSrcStr, int cchSrc, char *lpDestStr, int cchDest);
 
-static char *unidecode(char *unistring, int tsize)
-{
-  int length = tsize >> 1;
-  char *sansiptr = new (nothrow) char[tsize];
-  char *ansiptr = sansiptr;
-  char *uniptr = unistring;  
-  while (length--)
-  {
-    *ansiptr++ = *++uniptr;
-    uniptr++;
-  }
-  *ansiptr++ = '\0';
-  return sansiptr;
-}
 /*Open - opens cursor and retrieves resultset from connection
 Output: False on error*/
 Bool DBCursor_ODBC::open(DBConnection *p_connection, SQLHSTMT p_statement, int p_rows)

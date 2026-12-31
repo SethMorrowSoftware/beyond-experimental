@@ -468,6 +468,12 @@ void CDBCursor::FreeFields()
 
 ////////////////////////////////////////////////////////////////////////////////
 
+#ifdef REVDB_BUILD
+// revDB itself, and a driver that is built into its program, load no libraries this way
+extern "C" LIBRARY_EXPORT void setcallbacksref(DBcallbacks *)
+{
+}
+#else
 static DBcallbacks *dbcallbacks = NULL;
 
 extern "C" LIBRARY_EXPORT void setcallbacksref(DBcallbacks *callbacks)
@@ -475,7 +481,6 @@ extern "C" LIBRARY_EXPORT void setcallbacksref(DBcallbacks *callbacks)
     dbcallbacks = callbacks;
 }
 
-#ifndef REVDB_BUILD
 extern "C" void *OXTSupportLibraryLoad(const char *p_path)
 {
     if (dbcallbacks == NULL)

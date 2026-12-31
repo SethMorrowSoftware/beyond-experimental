@@ -292,15 +292,6 @@ PGresult *DBConnection_POSTGRESQL::ExecuteQuery(char *p_query, DBString *p_argum
 	char *t_parsed_query;
 	t_parsed_query = p_query;
 
-	int *t_placeholders;
-	t_placeholders = NULL;
-
-	int t_placeholder_count;
-	t_placeholder_count = 0;
-
-	bool t_success;
-	t_success = true;
-
 	if (p_argument_count != 0)
 	{
 		QueryMetadata t_query_metadata;
@@ -310,7 +301,8 @@ PGresult *DBConnection_POSTGRESQL::ExecuteQuery(char *p_query, DBString *p_argum
 
 		DBBuffer t_query_buffer(t_query_length + 1);
 
-		t_success = processQuery(p_query, t_query_buffer, queryCallback, &t_query_metadata);
+		// (A placeholder that has no value is left out, which the server gives an error for)
+		processQuery(p_query, t_query_buffer, queryCallback, &t_query_metadata);
 
 		t_query_buffer . ensure(1);
 		*t_query_buffer . getFrontier() = '\0';

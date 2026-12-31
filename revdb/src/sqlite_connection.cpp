@@ -210,13 +210,6 @@ Bool DBConnection_SQLITE::sqlExecute(char *query, DBString *args, int numargs, u
 }
 
 
-int query_callback(void* res_ptr, int ncol, char** reslt, char** cols) 
-{
-	int *i = (int*)res_ptr;
-	*i++;
-	return 0;
-}
-
 /*Method to execute sql statements like SELECT and return Cursor
 Inputs:
 query- string containing sql query
@@ -302,16 +295,16 @@ char *DBConnection_SQLITE::getErrorMessage(Bool p_last)
     return (char*)DBNullValue;
 }
 
-char *replaceString(char *p_string, char *p_find, char *p_replace)
+char *replaceString(const char *p_string, const char *p_find, const char *p_replace)
 {
 
 
 	// Loop through p_string and work out how many ocurrences of p_find there are. From this, calculate
 	// the amount of memory required for the output buffer
-	char *t_current_string;
+	const char *t_current_string;
 	t_current_string = p_string;
 
-	char *t_matched_string;
+	const char *t_matched_string;
 	t_matched_string = NULL;
 
 	int t_matches;
@@ -505,9 +498,6 @@ char *DBConnection_SQLITE::BindVariables(char *p_query, int p_query_length, DBSt
 	int t_parsed_query_length;
 	t_parsed_query_length = p_query_length;
 
-	bool t_success;
-	t_success = true;
-
 	if (p_argument_count != 0)
 	{
 		QueryMetadata t_query_metadata;
@@ -517,7 +507,8 @@ char *DBConnection_SQLITE::BindVariables(char *p_query, int p_query_length, DBSt
 
 		DBBuffer t_query_buffer(t_parsed_query_length + 1);
 
-		t_success = processQuery(p_query, t_query_buffer, queryCallback, &t_query_metadata);
+		// (A placeholder that has no value is left out, which SQLite gives an error for)
+		processQuery(p_query, t_query_buffer, queryCallback, &t_query_metadata);
 
 		t_query_buffer . ensure(1);
 		*t_query_buffer . getFrontier() = '\0';
@@ -636,9 +627,6 @@ int DBConnection_SQLITE::basicExec(const char *q, unsigned int *rows)
 
 		*rows = 0;
 		t_return_value = sqlite3_exec(mDB.getHandle(), q, exec_callback, rows, &err);
-
-		int t_changed_rows;
-		t_changed_rows = sqlite3_changes(mDB.getHandle());
 
 		sqlite3_update_hook(mDB.getHandle(), NULL, NULL);
 		

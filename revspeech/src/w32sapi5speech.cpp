@@ -102,8 +102,6 @@ INarrator::~INarrator(void)
 //   Initialises instance variables
 WindowsSAPI5Narrator::WindowsSAPI5Narrator(void)
 {
-	strcpy(m_strLastError,"");
-	
 	bInited = FALSE;
 	isspeaking = FALSE;
 
@@ -128,8 +126,6 @@ bool WindowsSAPI5Narrator::Initialize(void)
 	if(IsInited())
 		return true;
 
-	Error(L"");	
-	
 	//sapi init
 	HRESULT hr = S_OK;		
 

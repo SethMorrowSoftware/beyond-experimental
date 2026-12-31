@@ -72,7 +72,7 @@ EM_JS(void, revspeech_js_speak, (const char *text, const char *voice, double rat
 	}
 	var utterance = new SpeechSynthesisUtterance(UTF8ToString(text));
 	var name = UTF8ToString(voice);
-	if (name != '') {
+	if (name != "") {
 		var voices = speechSynthesis.getVoices();
 		for (var i = 0; i < voices.length; i++) {
 			if (voices[i].name == name) {

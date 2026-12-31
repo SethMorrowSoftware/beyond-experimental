@@ -443,7 +443,7 @@ static int computehash(char *keystr)
 		value += tolower(*sptr++);
 		value = value * 3;
 	}
-	return value & 96000 -1;
+	return value & (96000 - 1);
 }
 #else
 extern int computehash(char *keystr);

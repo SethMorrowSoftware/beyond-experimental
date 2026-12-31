@@ -86,7 +86,7 @@ Bool DBCursor_SQLITE::open(DBConnection *newconnection)
 		if(recordCount != 0)
 			first();
 
-	} catch(DbErrors &e)
+	} catch(DbErrors &)
 	{
 		MDEBUG("***** Caught error [%s]\n", e.getMsg());
 		return False;
@@ -124,7 +124,7 @@ Bool DBCursor_SQLITE::first()
 		isBOF = True;
 		isEOF = False;
 
-	} catch(DbErrors &e) {
+	} catch(DbErrors &) {
 		MDEBUG("***** Caught error [%s]\n", e.getMsg());
 		return False;
 	}
@@ -147,7 +147,7 @@ Bool DBCursor_SQLITE::last()
 		isBOF = False;
 		isEOF = True;
 
-	} catch(DbErrors &e) {
+	} catch(DbErrors &) {
 		MDEBUG("***** Caught error [%s]\n", e.getMsg());
 		return False;
 	}
@@ -175,7 +175,7 @@ Bool DBCursor_SQLITE::next()
 		mDataset->next();
 		getRowData();
 
-	} catch(DbErrors &e) {
+	} catch(DbErrors &) {
 		MDEBUG("***** Caught error [%s]\n", e.getMsg());
 		return False;
 	}
@@ -203,7 +203,7 @@ Bool DBCursor_SQLITE::prev()
 		mDataset->prev();
 		getRowData();
 
-	} catch(DbErrors &e) {
+	} catch(DbErrors &) {
 		MDEBUG("***** Caught error [%s]\n", e.getMsg());
 		return False;
 	}
@@ -400,7 +400,7 @@ Bool DBCursor_SQLITE::getRowData()
 			MDEBUG("getRowData() -- fv=[%s]\n", fields[i]->data);
 		}
 
-	} catch(DbErrors &e) {
+	} catch(DbErrors &) {
 		ret = False;
 	}
 

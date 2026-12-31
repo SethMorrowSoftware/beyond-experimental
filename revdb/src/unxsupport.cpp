@@ -89,7 +89,8 @@ void OXTU_fix_path(char *cstr)
 char *OXTS_getcurdir()
 {
   char *t_path = new (nothrow) char[PATH_MAX + 2];
-  getcwd(t_path, PATH_MAX);
+  if (t_path != NULL && getcwd(t_path, PATH_MAX) == NULL)
+    t_path[0] = '\0';
   return t_path;
 }
 
